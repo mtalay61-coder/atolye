@@ -1,7 +1,8 @@
 -- =====================================================================================================================
 --  71-s-geri-al.sql — ÜRETİLDİ (stok-v2/guvenlik/71-s-uret.py; ELLE DÜZENLENMEZ).
---  PAKET S — GERİ ALMA (AYRI ONAYLA): tetikleyiciler, fonksiyonlar ve rezervasyondaki iki kimlik sütunu kalkar.
---  Ad sütunlarına ve diğer verilere dokunmaz. Sipariş kalemi ve üretimde ek alanına yazılmış kimlikler YERİNDE KALIR (zararsız; ad esas alınır).
+--  PAKET S — GERİ ALMA (AYRI ONAYLA): yalnız tetikleyiciler ve fonksiyonlar kalkar (doğrulama ve doldurma durur).
+--  KİMLİK BAĞLARI SİLİNMEZ: rezervasyondaki renk_id / olcu_id sütunları ve içerikleri, sipariş kalemi ve üretimde ek alanındaki kimlikler
+--  YERİNDE KALIR. Ad sütunlarına ve diğer verilere dokunmaz.
 --  SQL Editor: dosyanın TAMAMINI yapıştırıp bir kez Run. İlk ifade (do bloğu) ya bütünüyle uygulanır ya hiç; ikinci ifade salt okur.
 -- =====================================================================================================================
 do $$
@@ -13,11 +14,12 @@ begin
   drop trigger if exists tanim_kimlik_koru on public.uretim;
   drop trigger if exists tanim_kimlik_koru on public.stok_rezervasyonlari;
   drop function if exists public.s_kimlik_koru();
-  drop function if exists public.s_kimlik(p_tur text, p_urun text, p_ad text, p_id text, p_eski_ad text, p_eski_id text, p_yer text);
-  drop function if exists public.s_olcu_coz(p_urun text, p_ad text);
-  drop function if exists public.s_renk_coz(p_urun text, p_ad text);
+  drop function if exists public.s_kimlik(p_tur text, p_urun text, p_ad text, p_id text, p_eski_urun text, p_eski_ad text, p_eski_id text, p_iz jsonb, p_yer text);
+  drop function if exists public.s_coz(p_tur text, p_urun text, p_ad text);
+  drop function if exists public.s_bag(p_tur text, p_urun text, p_id text, p_ad text);
   drop function if exists public.s_eski_istemci();
-  alter table public.stok_rezervasyonlari drop column if exists renk_id;
-  alter table public.stok_rezervasyonlari drop column if exists olcu_id;
+  drop function if exists public.s_renk_coz(text,text);
+  drop function if exists public.s_olcu_coz(text,text);
 end $$;
-select 'Paket S' as paket, case when to_regprocedure('public.s_kimlik_koru()') is null and not exists (select 1 from pg_trigger g where not g.tgisinternal and g.tgname = 'tanim_kimlik_koru') then 'KURULU DEĞİL' else 'YARIM — sonucu gönder' end as durum;
+select 'Paket S' as paket, case when to_regprocedure('public.s_kimlik_koru()') is null and not exists (select 1 from pg_trigger g where not g.tgisinternal and g.tgname = 'tanim_kimlik_koru') then 'KURULU DEĞİL (kimlik bağları yerinde)' else 'YARIM — sonucu gönder' end as durum,
+       (select count(*) from public.stok_rezervasyonlari z where z.renk_id is not null or z.olcu_id is not null) as kimlikli_rezervasyon;

@@ -8,97 +8,77 @@
 # Kural: tek do bloğu, yalnız düz `$$`.
 import os, re
 D = os.path.dirname(os.path.abspath(__file__))
-ISTEMCI = "1.744.51"   # renk / ölçü kimliğini bilen ve gönderen ilk istemci sürümü
 def q(g): return "'" + g.strip("\n").replace("'", "''") + "'"
 F = {
-"s_eski_istemci": ("()", "boolean", "stable", """
+"s_bag": ("(p_tur text, p_urun text, p_id text, p_ad text)", "text", "stable", """
 declare
-  b jsonb; s text;
+  kad text; ktur text; kaktif boolean; tip text;
 begin
-  -- Kimlik alanlarını BİLMEYEN istemci: sürüm başlığı (x-atolye-surum) yok / biçimsiz ya da %s sürümünden eski. Böyle bir istemcinin
-  -- satırla birlikte taşıdığı kimlikler YETKİLİ SAYILMAZ (ek alanını olduğu gibi geri gönderir; sunucunun düzelttiği kimliği bilmez).
-  if auth.jwt() is null then return false; end if;
-  begin b := coalesce(nullif(current_setting('request.headers', true), ''), '{}')::jsonb; exception when others then b := '{}'::jsonb; end;
-  s := b ->> 'x-atolye-surum';
-  if coalesce(s, '') !~ '\\A[0-9]{1,5}\\.[0-9]{1,5}\\.[0-9]{1,5}\\Z' then return true; end if;
-  return string_to_array(s, '.')::int[] < string_to_array('%s', '.')::int[];
+  -- Bir renk / ölçü kimliğinin BU ürün ve BU ad için GEÇERLİ bağ olup olmadığı. Geçerliyse NULL, değilse "KOD|sebep" döner.
+  -- Yalnız "üründe o adla tek varyant var" yetmez; hepsi aranır: kayıt var · adı satırdaki adla aynı · kayıt ETKİN · (ölçüde) grubu ürünün
+  -- ölçü tipiyle (Beden / Boyut) aynı · (renkte) türü bilinen bir tür · kimlik ürünün VARYANTLARINDA geçiyor (ürün bağlantısı).
+  if p_tur = 'renk' then select x.ad, x.tur, x.aktif into kad, ktur, kaktif from public.stk_renk x where x.id = p_id;
+  else select x.ad, x.tur, x.aktif into kad, ktur, kaktif from public.stk_olcu x where x.id = p_id; end if;
+  if kad is null then return 'KR070|kimlik (' || p_id || ') bulunamadı'; end if;
+  if public.stk_nrm(kad) is distinct from public.stk_nrm(p_ad) then return 'KR071|ad "' || btrim(p_ad) || '" ama kimlik "' || kad || '" kaydını gösteriyor'; end if;
+  if not kaktif then return 'KR074|"' || kad || '" kaydı pasif'; end if;
+  if p_tur = 'renk' then
+    if ktur not in ('renk', 'model', 'serbest') then return 'KR074|"' || kad || '" kaydının türü (' || ktur || ') renk olarak kullanılamaz'; end if;
+    if not exists (select 1 from public.stk_varyant v where v.urun_id = p_urun and v.renk_id = p_id) then return 'KR073|"' || kad || '" bu ürünün varyantlarında yok'; end if;
+  else
+    select coalesce(nullif(btrim(u.olcu_tipi), ''), 'Beden') into tip from public.urunler u where u.id = p_urun;
+    if tip in ('Beden', 'Boyut') and ktur in ('Beden', 'Boyut') and ktur <> tip then return 'KR072|ürünün ölçü tipi ' || tip || ' ama "' || kad || '" ölçüsü ' || ktur || ' grubunda'; end if;
+    if not exists (select 1 from public.stk_varyant v where v.urun_id = p_urun and v.olcu_id = p_id) then return 'KR073|"' || kad || '" bu ürünün varyantlarında yok'; end if;
+  end if;
+  return null;
 end
-""" % (ISTEMCI, ISTEMCI)),
-"s_renk_coz": ("(p_urun text, p_ad text)", "text", "stable", """
+"""),
+"s_coz": ("(p_tur text, p_urun text, p_ad text)", "text", "stable", """
 declare
   n int; r text;
 begin
-  -- Kimliği verilmemiş renk adını BELİRSİZLİK YOKSA kimliğe çevirir; tahmin yapmaz. Önce ürünün KENDİ varyantları (o adla tek renk kaydı),
-  -- yoksa bütün ETKİN renk kayıtları içinde o adın tek karşılığı. Birden çok aday varsa NULL döner (kimlik boş kalır, ad yerinde durur).
-  if public.stk_yer_tutucu_mu(p_ad) then return null; end if;
-  select count(distinct v.renk_id), min(v.renk_id) into n, r from public.stk_varyant v join public.stk_renk x on x.id = v.renk_id
-   where v.urun_id = p_urun and public.stk_nrm(x.ad) = public.stk_nrm(p_ad);
-  if n = 1 then return r; elsif n > 1 then return null; end if;
-  select count(*), min(x.id) into n, r from public.stk_renk x where x.aktif and public.stk_nrm(x.ad) = public.stk_nrm(p_ad);
-  if n = 1 then return r; end if;
+  -- Kimliği verilmemiş adı kimliğe çevirir; tahmin yapmaz: ürünün KENDİ varyantlarında o adla TEK kayıt olmalı ve o kayıt s_bag
+  -- denetiminden (ad, etkinlik, tür, Beden / Boyut, ürün bağlantısı) geçmeli. Aksi hâlde NULL (kimlik boş kalır, ad yerinde durur).
+  if public.stk_yer_tutucu_mu(p_ad) or p_urun is null then return null; end if;
+  if p_tur = 'renk' then
+    select count(distinct v.renk_id), min(v.renk_id) into n, r from public.stk_varyant v join public.stk_renk x on x.id = v.renk_id where v.urun_id = p_urun and public.stk_nrm(x.ad) = public.stk_nrm(p_ad);
+  else
+    select count(distinct v.olcu_id), min(v.olcu_id) into n, r from public.stk_varyant v join public.stk_olcu x on x.id = v.olcu_id where v.urun_id = p_urun and public.stk_nrm(x.ad) = public.stk_nrm(p_ad);
+  end if;
+  if n = 1 and public.s_bag(p_tur, p_urun, r, p_ad) is null then return r; end if;
   return null;
 end
 """),
-"s_olcu_coz": ("(p_urun text, p_ad text)", "text", "stable", """
-declare
-  n int; r text; tip text;
-begin
-  -- Ölçü: önce ürünün kendi varyantları; yoksa ürünün ölçü grubundaki (Beden / Boyut) o adın tek etkin kaydı. Yalnız ada göre seçim yapılmaz:
-  -- grubu belli olmayan (Serbest) üründe ya da ad grupta tanımlı değilse NULL döner.
-  if public.stk_yer_tutucu_mu(p_ad) then return null; end if;
-  select count(distinct v.olcu_id), min(v.olcu_id) into n, r from public.stk_varyant v join public.stk_olcu x on x.id = v.olcu_id
-   where v.urun_id = p_urun and public.stk_nrm(x.ad) = public.stk_nrm(p_ad);
-  if n = 1 then return r; elsif n > 1 then return null; end if;
-  select coalesce(nullif(btrim(u.olcu_tipi), ''), 'Beden') into tip from public.urunler u where u.id = p_urun;
-  if tip is null or tip not in ('Beden', 'Boyut') then return null; end if;
-  select count(*), min(x.id) into n, r from public.stk_olcu x where x.aktif and x.tur = tip and public.stk_nrm(x.ad) = public.stk_nrm(p_ad);
-  if n = 1 then return r; end if;
-  return null;
-end
-"""),
-"s_kimlik": ("(p_tur text, p_urun text, p_ad text, p_id text, p_eski_ad text, p_eski_id text, p_yer text)", "text", "stable", """
+"s_kimlik": ("(p_tur text, p_urun text, p_ad text, p_id text, p_eski_urun text, p_eski_ad text, p_eski_id text, p_iz jsonb, p_yer text)", "text", "stable", """
 declare
   kid text := nullif(btrim(coalesce(p_id, '')), '');
   eid text := nullif(btrim(coalesce(p_eski_id, '')), '');
-  kad text; ktur text; tip text; jetonlu boolean := auth.jwt() is not null;
+  ayni boolean := p_eski_urun is not null and p_urun is not distinct from p_eski_urun and public.stk_nrm(p_ad) is not distinct from public.stk_nrm(p_eski_ad);
+  neden text;
 begin
-  -- Bir alanın (renk ya da ölçü) SON kimliğini verir. Sıra:
+  -- Bir alanın (renk / ölçü) SON kimliği. İSTEMCİ SÜRÜMÜ ÖLÇÜT DEĞİLDİR; her yazmada aynı kural, saklanan bağ her zaman geçerlidir:
   --   · ad yer tutucu / boş → kimlik yok;
-  --   · kimlik verilmemiş → s_renk_coz / s_olcu_coz (belirsizlik yoksa dolar, varsa boş kalır);
-  --   · kimlik ESKİ satırdakiyle aynı ama AD değişmiş → kimliği bilmeyen istemci eski kimliği taşıyor olabilir: kimlik yeni ada uyuyorsa
-  --     kalır, uymuyorsa bayat sayılır ve addan yeniden bulunur (ret YOK — eski istemcinin renk / beden düzeltmesi engellenmez);
-  --   · kimlik YENİ ya da değişmiş → sıkı doğrulama: kayıt var mı (KR070), adı satırdaki adla aynı mı (KR071), ölçüde grubu ürünün ölçü
-  --     tipiyle uyuşuyor mu (KR072). Uymuyorsa hiçbiri seçilmez, kayıt reddedilir.
+  --   · kimlik gönderilmemiş → ürün ve ad değişmediyse satırdaki kimlik kalır (kimlik silinemez), değiştiyse addan bulunur;
+  --   · gönderilen kimlik satırın ŞİMDİKİ kimliği → ürün ve ad değişmediyse kalır; ÜRÜN ya da AD değiştiyse eski kimlik KORUNMAZ:
+  --     yeni ürün / ad için geçerliyse kalır, değilse addan yeniden bulunur;
+  --   · gönderilen kimlik bu satırın sunucuda kayıtlı ÖNCEKİ kimliklerinden biri (iz) → kimliği bilmeyen cihazın bayat kopyası: yok
+  --     sayılır (yukarıdaki "gönderilmemiş" gibi). İz yalnız sunucunun kendi yazdığı kayıttan okunur; istemci uyduramaz;
+  --   · başka her kimlik YENİ seçimdir → s_bag ile sıkı doğrulama; geçmezse hiçbiri seçilmez, kayıt reddedilir (KR070–KR074).
   if public.stk_yer_tutucu_mu(p_ad) then return null; end if;
-  -- ESKİ İSTEMCİ: gönderdiği kimliğe bakılmaz. Ad değişmediyse satırdaki (sunucunun bildiği) kimlik korunur; ad değiştiyse ya da kimlik
-  -- hiç yoksa addan bulunur. Böylece eski sürüm hiçbir durumda kimlik yüzünden reddedilmez ve doğru kimliği bozamaz.
-  if public.s_eski_istemci() then
-    if eid is not null and public.stk_nrm(p_ad) is not distinct from public.stk_nrm(p_eski_ad) then return eid; end if;
-    return case p_tur when 'renk' then public.s_renk_coz(p_urun, p_ad) else public.s_olcu_coz(p_urun, p_ad) end;
-  end if;
+  if kid is not null and kid is distinct from eid and jsonb_typeof(p_iz) = 'array' and p_iz ? kid then kid := null; end if;
   if kid is null then
-    if eid is not null and public.stk_nrm(p_ad) is not distinct from public.stk_nrm(p_eski_ad) then return eid; end if;   -- kimlik silinemez: ad aynıysa mevcut kimlik kalır
-    return case p_tur when 'renk' then public.s_renk_coz(p_urun, p_ad) else public.s_olcu_coz(p_urun, p_ad) end;
+    if ayni and eid is not null then return eid; end if;
+    return public.s_coz(p_tur, p_urun, p_ad);
   end if;
-  if p_tur = 'renk' then select x.ad, x.tur into kad, ktur from public.stk_renk x where x.id = kid;
-  else select x.ad, x.tur into kad, ktur from public.stk_olcu x where x.id = kid; end if;
-  if kid is not distinct from eid and public.stk_nrm(p_ad) is distinct from public.stk_nrm(p_eski_ad) then
-    if kad is not null and public.stk_nrm(kad) = public.stk_nrm(p_ad) then return kid; end if;
-    return case p_tur when 'renk' then public.s_renk_coz(p_urun, p_ad) else public.s_olcu_coz(p_urun, p_ad) end;
+  if kid is not distinct from eid then
+    if ayni then return eid; end if;
+    if public.s_bag(p_tur, p_urun, kid, p_ad) is null then return kid; end if;
+    return public.s_coz(p_tur, p_urun, p_ad);
   end if;
-  if kid is not distinct from eid and public.stk_nrm(p_ad) is not distinct from public.stk_nrm(p_eski_ad) then return kid; end if;   -- satırın bu alanı değişmedi
-  if not jetonlu then return kid; end if;   -- yönetim bağlantısı: doğrulama yok (elle düzeltme yolu)
-  if kad is null then
-    raise exception 'KR070: % — gönderilen % kimliği (%) bulunamadı; hiçbir şey kaydedilmedi', p_yer, case p_tur when 'renk' then 'renk' else 'ölçü' end, kid using errcode = 'KR070';
-  end if;
-  if public.stk_nrm(kad) is distinct from public.stk_nrm(p_ad) then
-    raise exception 'KR071: % — % adı "%" ama gönderilen kimlik "%" kaydını gösteriyor; ikisinden biri sessizce seçilmedi, hiçbir şey kaydedilmedi', p_yer, case p_tur when 'renk' then 'renk' else 'ölçü' end, btrim(p_ad), kad using errcode = 'KR071';
-  end if;
-  if p_tur = 'olcu' then
-    select coalesce(nullif(btrim(u.olcu_tipi), ''), 'Beden') into tip from public.urunler u where u.id = p_urun;
-    if tip in ('Beden', 'Boyut') and ktur in ('Beden', 'Boyut') and ktur <> tip then
-      raise exception 'KR072: % — ürünün ölçü tipi % ama gönderilen "%" ölçüsü % grubunda; hiçbir şey kaydedilmedi', p_yer, tip, kad, ktur using errcode = 'KR072';
-    end if;
+  if auth.jwt() is null then return kid; end if;   -- yönetim bağlantısı (SQL Editor): elle düzeltme yolu, doğrulama yok
+  neden := public.s_bag(p_tur, p_urun, kid, p_ad);
+  if neden is not null then
+    raise exception '%: % — % %; hiçbiri seçilmedi, hiçbir şey kaydedilmedi', split_part(neden, '|', 1), p_yer, case p_tur when 'renk' then 'renk:' else 'ölçü:' end, split_part(neden, '|', 2) using errcode = split_part(neden, '|', 1);
   end if;
   return kid;
 end
@@ -106,37 +86,44 @@ end
 "s_kimlik_koru": ("()", "trigger", "", """
 declare
   o jsonb;   -- satırın ÖNCEKİ hâli (yoksa null)
-  e jsonb; oe jsonb; rid text; oid_ text; b record; harita jsonb := '{}'::jsonb; eski jsonb;
+  e jsonb; oe jsonb; rid text; oid_ text; b record; harita jsonb := '{}'::jsonb; eski jsonb; iz jsonb; yiz jsonb;
 begin
-  -- EKLE-YA-DA-GÜNCELLE (upsert) DE GÜNCELLEMEDİR: alt_yaz ve istemcinin tablo yazması var olan satırı "insert … on conflict do update" ile
-  -- yazar; PostgreSQL önce BEFORE INSERT'i çalıştırır (tg_op = INSERT). Aynı kimlikte satır varsa o "önceki hâl" sayılır — yoksa kimliği
-  -- bilmeyen istemcinin renk / beden düzeltmesi "yeni kayıt, kimlik uymuyor" diye reddedilirdi (s-sunucu-sina S7).
+  -- EKLE-YA-DA-GÜNCELLE (upsert) DE GÜNCELLEMEDİR: PostgreSQL önce BEFORE INSERT'i çalıştırır; aynı kimlikte satır varsa o "önceki hâl"dir.
   if tg_op = 'UPDATE' then o := to_jsonb(old);
   elsif tg_table_name = 'siparis_kalemleri' then select to_jsonb(x) into o from public.siparis_kalemleri x where x.id = new.id;
   elsif tg_table_name = 'uretim' then select to_jsonb(x) into o from public.uretim x where x.id = new.id;
   else select to_jsonb(x) into o from public.stok_rezervasyonlari x where x.id = new.id; end if;
-  if tg_table_name = 'stok_rezervasyonlari' then
-    new.renk_id := public.s_kimlik('renk', new.urun_id::text, new.renk, new.renk_id, o ->> 'renk', o ->> 'renk_id', 'rezervasyon');
-    new.olcu_id := public.s_kimlik('olcu', new.urun_id::text, new.beden, new.olcu_id, o ->> 'beden', o ->> 'olcu_id', 'rezervasyon');
+  if tg_table_name = 'stok_rezervasyonlari' then   -- kimlikler sütunda; eski istemci bu sütunları hiç göndermez, bayat kopya olmaz (iz gerekmez)
+    new.renk_id := public.s_kimlik('renk', new.urun_id::text, new.renk, new.renk_id, o ->> 'urun_id', o ->> 'renk', o ->> 'renk_id', null, 'rezervasyon');
+    new.olcu_id := public.s_kimlik('olcu', new.urun_id::text, new.beden, new.olcu_id, o ->> 'urun_id', o ->> 'beden', o ->> 'olcu_id', null, 'rezervasyon');
     return new;
   end if;
   e := case when jsonb_typeof(new.ek) = 'object' then new.ek else '{}'::jsonb end;
   oe := case when jsonb_typeof(o -> 'ek') = 'object' then o -> 'ek' else '{}'::jsonb end;
+  iz := case when jsonb_typeof(oe -> 'kimlikIzi') = 'object' then oe -> 'kimlikIzi' else '{}'::jsonb end;   -- yalnız ÖNCEKİ (sunucunun yazdığı) satırdan
+  yiz := iz;
   if tg_table_name = 'siparis_kalemleri' then
-    rid := public.s_kimlik('renk', new.urun_id::text, new.renk, e ->> 'renkId', o ->> 'renk', oe ->> 'renkId', 'sipariş kalemi');
-    oid_ := public.s_kimlik('olcu', new.urun_id::text, new.beden, e ->> 'olcuId', o ->> 'beden', oe ->> 'olcuId', 'sipariş kalemi');
+    rid := public.s_kimlik('renk', new.urun_id::text, new.renk, e ->> 'renkId', o ->> 'urun_id', o ->> 'renk', oe ->> 'renkId', iz -> 'renk', 'sipariş kalemi');
+    oid_ := public.s_kimlik('olcu', new.urun_id::text, new.beden, e ->> 'olcuId', o ->> 'urun_id', o ->> 'beden', oe ->> 'olcuId', iz -> 'olcu', 'sipariş kalemi');
+    if coalesce(oe ->> 'olcuId', '') <> '' and oid_ is distinct from (oe ->> 'olcuId') then
+      yiz := yiz || jsonb_build_object('olcu', (select coalesce(jsonb_agg(x), '[]'::jsonb) from (select distinct x from jsonb_array_elements_text(coalesce(iz -> 'olcu', '[]'::jsonb) || jsonb_build_array(oe ->> 'olcuId')) x limit 5) q));
+    end if;
     e := (e - 'renkId' - 'olcuId') || case when rid is null then '{}'::jsonb else jsonb_build_object('renkId', rid) end || case when oid_ is null then '{}'::jsonb else jsonb_build_object('olcuId', oid_) end;
   else   -- uretim: tek renk; bedenler beden_miktarlari dizisinde, kimlikleri ek.olcuIdleri {beden adı: kimlik}
-    rid := public.s_kimlik('renk', new.urun_id::text, new.renk, e ->> 'renkId', o ->> 'renk', oe ->> 'renkId', 'üretim');
+    rid := public.s_kimlik('renk', new.urun_id::text, new.renk, e ->> 'renkId', o ->> 'urun_id', o ->> 'renk', oe ->> 'renkId', iz -> 'renk', 'üretim');
     eski := case when jsonb_typeof(oe -> 'olcuIdleri') = 'object' then oe -> 'olcuIdleri' else '{}'::jsonb end;
     for b in select distinct x ->> 'beden' as ad from jsonb_array_elements(case when jsonb_typeof(new.beden_miktarlari) = 'array' then new.beden_miktarlari else '[]'::jsonb end) x
               where coalesce(x ->> 'beden', '') <> '' loop
       oid_ := public.s_kimlik('olcu', new.urun_id::text, b.ad, case when jsonb_typeof(e -> 'olcuIdleri') = 'object' then e -> 'olcuIdleri' ->> b.ad else null end,
-                              case when eski ? b.ad then b.ad else null end, eski ->> b.ad, 'üretim');
+                              case when eski ? b.ad then o ->> 'urun_id' else null end, b.ad, eski ->> b.ad, null, 'üretim');
       if oid_ is not null then harita := harita || jsonb_build_object(b.ad, oid_); end if;
     end loop;
     e := (e - 'renkId' - 'olcuIdleri') || case when rid is null then '{}'::jsonb else jsonb_build_object('renkId', rid) end || case when harita = '{}'::jsonb then '{}'::jsonb else jsonb_build_object('olcuIdleri', harita) end;
   end if;
+  if coalesce(oe ->> 'renkId', '') <> '' and rid is distinct from (oe ->> 'renkId') then
+    yiz := yiz || jsonb_build_object('renk', (select coalesce(jsonb_agg(x), '[]'::jsonb) from (select distinct x from jsonb_array_elements_text(coalesce(iz -> 'renk', '[]'::jsonb) || jsonb_build_array(oe ->> 'renkId')) x limit 5) q));
+  end if;
+  e := (e - 'kimlikIzi') || case when yiz = '{}'::jsonb then '{}'::jsonb else jsonb_build_object('kimlikIzi', yiz) end;   -- izi yalnız sunucu yazar
   if e is distinct from (case when jsonb_typeof(new.ek) = 'object' then new.ek else '{}'::jsonb end) then new.ek := e; end if;
   return new;
 end
@@ -152,31 +139,31 @@ BASLIK = """-- =================================================================
 -- =====================================================================================================================
 """
 OZET = """  select 'sipariş kalemi' as tablo, 'renk' as alan, count(*) filter (where not public.stk_yer_tutucu_mu(k.renk)) as adli, count(*) filter (where not public.stk_yer_tutucu_mu(k.renk) and coalesce(k.ek ->> 'renkId', '') <> '') as kimlikli,
-         count(*) filter (where not public.stk_yer_tutucu_mu(k.renk) and coalesce(k.ek ->> 'renkId', '') = '' and public.s_renk_coz(k.urun_id::text, k.renk) is not null) as doldurulabilir,
+         count(*) filter (where not public.stk_yer_tutucu_mu(k.renk) and coalesce(k.ek ->> 'renkId', '') = '' and public.s_coz('renk', k.urun_id::text, k.renk) is not null) as doldurulabilir,
          count(*) filter (where coalesce(k.ek ->> 'renkId', '') <> '' and not exists (select 1 from public.stk_renk r where r.id = k.ek ->> 'renkId' and public.stk_nrm(r.ad) = public.stk_nrm(k.renk))) as celiskili from public.siparis_kalemleri k
   union all select 'sipariş kalemi', 'ölçü', count(*) filter (where not public.stk_yer_tutucu_mu(k.beden)), count(*) filter (where not public.stk_yer_tutucu_mu(k.beden) and coalesce(k.ek ->> 'olcuId', '') <> ''),
-         count(*) filter (where not public.stk_yer_tutucu_mu(k.beden) and coalesce(k.ek ->> 'olcuId', '') = '' and public.s_olcu_coz(k.urun_id::text, k.beden) is not null),
+         count(*) filter (where not public.stk_yer_tutucu_mu(k.beden) and coalesce(k.ek ->> 'olcuId', '') = '' and public.s_coz('olcu', k.urun_id::text, k.beden) is not null),
          count(*) filter (where coalesce(k.ek ->> 'olcuId', '') <> '' and not exists (select 1 from public.stk_olcu r where r.id = k.ek ->> 'olcuId' and public.stk_nrm(r.ad) = public.stk_nrm(k.beden))) from public.siparis_kalemleri k
   union all select 'üretim', 'renk', count(*) filter (where not public.stk_yer_tutucu_mu(u.renk)), count(*) filter (where not public.stk_yer_tutucu_mu(u.renk) and coalesce(u.ek ->> 'renkId', '') <> ''),
-         count(*) filter (where not public.stk_yer_tutucu_mu(u.renk) and coalesce(u.ek ->> 'renkId', '') = '' and public.s_renk_coz(u.urun_id::text, u.renk) is not null),
+         count(*) filter (where not public.stk_yer_tutucu_mu(u.renk) and coalesce(u.ek ->> 'renkId', '') = '' and public.s_coz('renk', u.urun_id::text, u.renk) is not null),
          count(*) filter (where coalesce(u.ek ->> 'renkId', '') <> '' and not exists (select 1 from public.stk_renk r where r.id = u.ek ->> 'renkId' and public.stk_nrm(r.ad) = public.stk_nrm(u.renk))) from public.uretim u
   union all select 'üretim', 'ölçü (beden başına)', count(*), count(*) filter (where coalesce(u.ek -> 'olcuIdleri' ->> (x ->> 'beden'), '') <> ''),
-         count(*) filter (where coalesce(u.ek -> 'olcuIdleri' ->> (x ->> 'beden'), '') = '' and public.s_olcu_coz(u.urun_id::text, x ->> 'beden') is not null),
+         count(*) filter (where coalesce(u.ek -> 'olcuIdleri' ->> (x ->> 'beden'), '') = '' and public.s_coz('olcu', u.urun_id::text, x ->> 'beden') is not null),
          count(*) filter (where coalesce(u.ek -> 'olcuIdleri' ->> (x ->> 'beden'), '') <> '' and not exists (select 1 from public.stk_olcu r where r.id = u.ek -> 'olcuIdleri' ->> (x ->> 'beden') and public.stk_nrm(r.ad) = public.stk_nrm(x ->> 'beden')))
     from public.uretim u, jsonb_array_elements(case when jsonb_typeof(u.beden_miktarlari) = 'array' then u.beden_miktarlari else '[]'::jsonb end) x where not public.stk_yer_tutucu_mu(x ->> 'beden')"""
 REZ = """
   union all select 'rezervasyon', 'renk', count(*) filter (where not public.stk_yer_tutucu_mu(z.renk)), count(*) filter (where not public.stk_yer_tutucu_mu(z.renk) and z.renk_id is not null),
-         count(*) filter (where not public.stk_yer_tutucu_mu(z.renk) and z.renk_id is null and public.s_renk_coz(z.urun_id::text, z.renk) is not null),
+         count(*) filter (where not public.stk_yer_tutucu_mu(z.renk) and z.renk_id is null and public.s_coz('renk', z.urun_id::text, z.renk) is not null),
          count(*) filter (where z.renk_id is not null and not exists (select 1 from public.stk_renk r where r.id = z.renk_id and public.stk_nrm(r.ad) = public.stk_nrm(z.renk))) from public.stok_rezervasyonlari z
   union all select 'rezervasyon', 'ölçü', count(*) filter (where not public.stk_yer_tutucu_mu(z.beden)), count(*) filter (where not public.stk_yer_tutucu_mu(z.beden) and z.olcu_id is not null),
-         count(*) filter (where not public.stk_yer_tutucu_mu(z.beden) and z.olcu_id is null and public.s_olcu_coz(z.urun_id::text, z.beden) is not null),
+         count(*) filter (where not public.stk_yer_tutucu_mu(z.beden) and z.olcu_id is null and public.s_coz('olcu', z.urun_id::text, z.beden) is not null),
          count(*) filter (where z.olcu_id is not null and not exists (select 1 from public.stk_olcu r where r.id = z.olcu_id and public.stk_nrm(r.ad) = public.stk_nrm(z.beden))) from public.stok_rezervasyonlari z"""
 DURUM = f"""with o as (
 {OZET}{REZ}
 )
-select 0 as no, 'Paket S' as tablo, 'kurulum' as alan, (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname in ('s_eski_istemci', 's_renk_coz', 's_olcu_coz', 's_kimlik', 's_kimlik_koru'))::text || ' fonksiyon · '
+select 0 as no, 'Paket S' as tablo, 'kurulum' as alan, (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname in ('s_bag', 's_coz', 's_kimlik', 's_kimlik_koru'))::text || ' fonksiyon · '
        || (select count(*) from pg_trigger g where not g.tgisinternal and g.tgenabled = 'O' and g.tgname = 'tanim_kimlik_koru')::text || ' tetikleyici' as durum,
-       case when (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname in ('s_eski_istemci', 's_renk_coz', 's_olcu_coz', 's_kimlik', 's_kimlik_koru')) = 5
+       case when (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname in ('s_bag', 's_coz', 's_kimlik', 's_kimlik_koru')) = 4
              and (select count(*) from pg_trigger g where not g.tgisinternal and g.tgenabled = 'O' and g.tgname = 'tanim_kimlik_koru') = 3 then 'KURULU' else 'EKSİK' end as sonuc
 union all select row_number() over ()::int, o.tablo, o.alan, 'adı olan ' || o.adli || ' · kimlikli ' || o.kimlikli || ' · doldurulabilir ' || o.doldurulabilir || ' · belirsiz (boş kalır) ' || (o.adli - o.kimlikli - o.doldurulabilir) || ' · ad–kimlik çelişkili ' || o.celiskili,
        case when o.celiskili > 0 then 'ÇELİŞKİ VAR' when o.adli = o.kimlikli then 'tamamı kimlikli' else 'eksik var' end from o
@@ -195,17 +182,17 @@ def uygula():
         s += f"  drop trigger if exists tanim_kimlik_koru on public.{tablo};\n  create trigger tanim_kimlik_koru {zaman} on public.{tablo} for each row execute function public.s_kimlik_koru();\n"
     return s + "end $$;\n" + DURUM
 def geri():
-    s = BASLIK % ("geri-al", "GERİ ALMA (AYRI ONAYLA): tetikleyiciler, fonksiyonlar ve rezervasyondaki iki kimlik sütunu kalkar.\n--  Ad sütunlarına ve diğer verilere dokunmaz. Sipariş kalemi ve üretimde ek alanına yazılmış kimlikler YERİNDE KALIR (zararsız; ad esas alınır).")
+    s = BASLIK % ("geri-al", "GERİ ALMA (AYRI ONAYLA): yalnız tetikleyiciler ve fonksiyonlar kalkar (doğrulama ve doldurma durur).\n--  KİMLİK BAĞLARI SİLİNMEZ: rezervasyondaki renk_id / olcu_id sütunları ve içerikleri, sipariş kalemi ve üretimde ek alanındaki kimlikler\n--  YERİNDE KALIR. Ad sütunlarına ve diğer verilere dokunmaz.")
     s += "do $$\nbegin\n" + KAPI
     for tablo, zaman in TET: s += f"  drop trigger if exists tanim_kimlik_koru on public.{tablo};\n"
     for ad, (arg, don, oyn, govde) in reversed(list(F.items())): s += f"  drop function if exists public.{ad}{arg};\n"
-    s += "  alter table public.stok_rezervasyonlari drop column if exists renk_id;\n  alter table public.stok_rezervasyonlari drop column if exists olcu_id;\n"
-    return s + "end $$;\nselect 'Paket S' as paket, case when to_regprocedure('public.s_kimlik_koru()') is null and not exists (select 1 from pg_trigger g where not g.tgisinternal and g.tgname = 'tanim_kimlik_koru') then 'KURULU DEĞİL' else 'YARIM — sonucu gönder' end as durum;\n"
+    for eski in ("s_eski_istemci()", "s_renk_coz(text,text)", "s_olcu_coz(text,text)"): s += f"  drop function if exists public.{eski};\n"
+    return s + "end $$;\nselect 'Paket S' as paket, case when to_regprocedure('public.s_kimlik_koru()') is null and not exists (select 1 from pg_trigger g where not g.tgisinternal and g.tgname = 'tanim_kimlik_koru') then 'KURULU DEĞİL (kimlik bağları yerinde)' else 'YARIM — sonucu gönder' end as durum,\n       (select count(*) from public.stok_rezervasyonlari z where z.renk_id is not null or z.olcu_id is not null) as kimlikli_rezervasyon;\n"
 def doldur():
     s = BASLIK % ("doldur", "MEVCUT VERİYİ DÖNÜŞTÜRME (AYRI ONAYLA): var olan sipariş kalemi, üretim ve rezervasyon satırlarında BOŞ kimlikler, belirsizlik yoksa doldurulur.\n--  Yalnız kimlik alanları yazılır; ad, miktar, fiyat ve diğer alanlar AYNI kalır (dosya bunu kendi içinde karşılaştırır, tutmazsa tamamı geri alınır).\n--  Belirsiz olanlar (aynı ada birden çok aday) BOŞ bırakılır; mevcut kimliklere ve ad–kimlik çelişkili satırlara dokunulmaz.")
     s += "do $$\ndeclare\n  a0 text; a1 text; n1 int; n2 int; n3 int;\nbegin\n" + KAPI
     s += "  if to_regprocedure('public.s_kimlik_koru()') is null then raise exception 'Paket S kurulu değil. Hiçbir şey değişmedi.'; end if;\n"
-    ozet = "(select md5(coalesce((select string_agg(md5((to_jsonb(k) - 'ek')::text || (coalesce(k.ek, '{}'::jsonb) - 'renkId' - 'olcuId')::text), '' order by k.id) from public.siparis_kalemleri k), '') || coalesce((select string_agg(md5((to_jsonb(u) - 'ek' - 'surum')::text || (coalesce(u.ek, '{}'::jsonb) - 'renkId' - 'olcuIdleri')::text), '' order by u.id) from public.uretim u), '') || coalesce((select string_agg(md5((to_jsonb(z) - 'renk_id' - 'olcu_id' - 'surum')::text), '' order by z.id) from public.stok_rezervasyonlari z), '')))"
+    ozet = "(select md5(coalesce((select string_agg(md5((to_jsonb(k) - 'ek')::text || (coalesce(k.ek, '{}'::jsonb) - 'renkId' - 'olcuId' - 'kimlikIzi')::text), '' order by k.id) from public.siparis_kalemleri k), '') || coalesce((select string_agg(md5((to_jsonb(u) - 'ek' - 'surum')::text || (coalesce(u.ek, '{}'::jsonb) - 'renkId' - 'olcuIdleri' - 'kimlikIzi')::text), '' order by u.id) from public.uretim u), '') || coalesce((select string_agg(md5((to_jsonb(z) - 'renk_id' - 'olcu_id' - 'surum')::text), '' order by z.id) from public.stok_rezervasyonlari z), '')))"
     s += f"  lock table public.siparis_kalemleri, public.uretim, public.stok_rezervasyonlari in share row exclusive mode;\n  a0 := {ozet};\n"
     s += "  -- Dokunma güncellemesi: tetikleyici boş kimlikleri doldurur. Jetonsuz bağlantıda doğrulama hatası verilmez; çelişkili satır olduğu gibi kalır.\n"
     s += "  update public.siparis_kalemleri k set urun_id = k.urun_id where (not public.stk_yer_tutucu_mu(k.renk) and coalesce(k.ek ->> 'renkId', '') = '') or (not public.stk_yer_tutucu_mu(k.beden) and coalesce(k.ek ->> 'olcuId', '') = '');\n  get diagnostics n1 = row_count;\n"

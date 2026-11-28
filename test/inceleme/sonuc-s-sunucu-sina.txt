@@ -4,17 +4,22 @@ s-sunucu-sina · şablon b12_vo (beş paket + K + V + Ö)
 ■ SİPARİŞ KALEMİ (alt_yaz)
   ✓ S1 ESKİ istemci (kimlik göndermez): kalem yazıldı, sunucu kimlikleri doldurdu
   ✓ S2 YENİ istemci doğru kimliklerle: kabul; ek alanındaki diğer bilgi (kdvOrani) korundu
-    S3 → KR071: sipariş kalemi — renk adı "Siyah" ama gönderilen kimlik "V
+    S3 → KR071: sipariş kalemi — renk: ad "Siyah" ama kimlik "Vizon Yılan" 
   ✓ S3 ad Siyah, kimlik Vizon Yılan: açık hata (KR071), kalem yazılmadı
   ✓ S4 var olmayan kimlik: açık hata (KR070), kalem yazılmadı
-    S5 → KR072: sipariş kalemi — ürünün ölçü tipi Beden ama gönderilen "40" ölçüsü Bo
+    S5 → KR072: sipariş kalemi — ölçü: ürünün ölçü tipi Beden ama "40" ölçüsü Boyut
   ✓ S5 BEDEN / BOYUT: Beden ürününe Boyut grubundan ölçü kimliği: açık hata (KR072)
   ✓ S6 BEDEN / BOYUT: Boyut ürününde kimliksiz "40" → ürünün grubundaki Boyut kaydı (Beden değil); renk yer tutucu → kimlik yok
   ✓ S7 ESKİ istemci kalemin rengini / bedenini değiştirir, eski kimlikleri taşır: ret YOK, kimlikler yeni ada göre yenilendi
   ✓ S8 BELİRSİZ ad (iki etkin "Mavi", üründe varyant yok): kalem yazıldı, renk kimliği BOŞ bırakıldı (tahmin yok)
   ✓ S9 BEKLEYEN YAZMA: eski istemcinin bayat kimlikli aynı kaydı İKİ KEZ göndermesi (yeniden deneme): ikisi de kabul, sonuç aynı ve doğru kimlikli
-  ✓ S9b ESKİ istemci yanlış / başka gruptan kimlik taşıyor: ret YOK, kimlikler yok sayıldı ve addan doğru bulundu
-  ✓ S9c YENİ istemci kimlik alanlarını GÖNDERMEZSE (ad aynı): mevcut kimlikler silinmez
+  ✓ S9b SÜRÜM ÖLÇÜT DEĞİL: eski sürüm başlığıyla (1.744.48) gönderilen yanlış kimlik de reddedilir (KR071), kalem yazılmaz
+  ✓ S9c kimlik alanları GÖNDERİLMEZSE (ürün ve ad aynı): mevcut kimlikler silinmez
+  ✓ S9d ÜRÜN DEĞİŞTİ, ad aynı: eski ürünün renk kimliği korunmadı (yeni üründe o renk yok → boş); ölçü yeni üründe geçerli olduğu için kaldı
+    S9e → KR073: sipariş kalemi — renk: "Yeşil" bu ürünün varyantlarında yok; hiç
+  ✓ S9e ÜRÜN BAĞLANTISI: adı ve kimliği tutan ama bu ürünün varyantlarında olmayan renk: açık hata (KR073)
+  ✓ S9f ETKİNLİK: pasif renk kaydına yeni bağ: açık hata (KR074)
+  ✓ S9g pasif kayıttaki tek varyant: kimliksiz yazma kabul edilir ama kimlik DOLDURULMAZ (ad yerinde, bağ kurulmadı)
 ■ ÜRETİM
   ✓ S10 üretim (kimliksiz): renk ve her beden için kimlik dolduruldu; ek alanındaki diğer bilgi korundu
   ✓ S11 üretimde yanlış renk kimliği: açık hata (KR071), kayıt değişmedi
@@ -30,14 +35,14 @@ s-sunucu-sina · şablon b12_vo (beş paket + K + V + Ö)
   ✓ S17 doldurma: hata yok; kimlik dışındaki bütün alanlar (ad, miktar, fiyat …) aynı
   ✓ S18 eski satırlar doldu: kalem (Siyah Mat / 40), kombinasyon renkli kalemler, üretim (Taba, 40 ve 41), rezervasyon
   ✓ S19 belirsiz satır ("Mavi") BOŞ bırakıldı; ikinci çalıştırma hiçbir şeyi değiştirmedi
-    0 | Paket S | kurulum | 5 fonksiyon · 3 tetikleyici | KURULU
-    1 | sipariş kalemi | renk | adı olan 8 · kimlikli 6 · doldurulabilir 0 · belirsiz (boş kalır) 2 · ad–kimlik çelişkili 0 | eksik var
+    0 | Paket S | kurulum | 4 fonksiyon · 3 tetikleyici | KURULU
+    1 | sipariş kalemi | renk | adı olan 8 · kimlikli 4 · doldurulabilir 0 · belirsiz (boş kalır) 4 · ad–kimlik çelişkili 0 | eksik var
     2 | sipariş kalemi | ölçü | adı olan 9 · kimlikli 9 · doldurulabilir 0 · belirsiz (boş kalır) 0 · ad–kimlik çelişkili 0 | tamamı kimlikli
     3 | üretim | renk | adı olan 2 · kimlikli 2 · doldurulabilir 0 · belirsiz (boş kalır) 0 · ad–kimlik çelişkili 0 | tamamı kimlikli
     4 | üretim | ölçü (beden başına) | adı olan 4 · kimlikli 4 · doldurulabilir 0 · belirsiz (boş kalır) 0 · ad–kimlik çelişkili 0 | tamamı kimlikli
     5 | rezervasyon | renk | adı olan 2 · kimlikli 2 · doldurulabilir 0 · belirsiz (boş kalır) 0 · ad–kimlik çelişkili 0 | tamamı kimlikli
     6 | rezervasyon | ölçü | adı olan 2 · kimlikli 2 · doldurulabilir 0 · belirsiz (boş kalır) 0 · ad–kimlik çelişkili 0 | tamamı kimlikli
 ■ GERİ ALMA
-  ✓ S20 geri almadan sonra şema kurulum öncesiyle aynı; ad, miktar ve diğer alanlar aynı; kalem ve üretimde ek alanındaki kimlikler yerinde (zararsız)
+  ✓ S20 geri almadan sonra: doğrulama kalktı; rezervasyon kimlik SÜTUNLARI ve içerikleri YERİNDE; kalem ve üretimdeki kimlikler yerinde; şemada yalnız o iki sütun fazla
   ✓ S21 geri almadan sonra yazma eskisi gibi çalışır (doğrulama yok)
-SONUÇ: 25 geçti · 0 kaldı
+SONUÇ: 29 geçti · 0 kaldı
