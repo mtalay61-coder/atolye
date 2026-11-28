@@ -5,6 +5,8 @@
 --  SQL Editor: dosyanın TAMAMINI yapıştırıp bir kez Run. İlk ifade (do bloğu) ya bütünüyle uygulanır ya hiç; ikinci ifade salt okur.
 -- =====================================================================================================================
 do $$
+declare
+  tanim text;
 begin
   if current_user <> 'postgres' and not (select rolsuper from pg_roles where rolname = current_user) then
     raise exception 'Paket S postgres rolüyle çalıştırılmalı (şu an: %). Hiçbir şey değişmedi.', current_user;
@@ -135,6 +137,15 @@ end';
   create trigger tanim_kimlik_koru before insert or update of urun_id, renk, beden_miktarlari, ek on public.uretim for each row execute function public.s_kimlik_koru();
   drop trigger if exists tanim_kimlik_koru on public.stok_rezervasyonlari;
   create trigger tanim_kimlik_koru before insert or update of urun_id, renk, beden, renk_id, olcu_id on public.stok_rezervasyonlari for each row execute function public.s_kimlik_koru();
+  if not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'varyantlar' and column_name = 'varyant_id') then
+    tanim := pg_get_viewdef('public.stk_eski_varyantlar_g'::regclass, true);
+    if position('max(s.min_stok) AS min_stok' in tanim) = 0 or position('GROUP BY' in tanim) = 0 then
+      raise exception 'stk_eski_varyantlar_g görünümü beklenen biçimde değil. Hiçbir şey değişmedi — sonucu gönderin.';
+    end if;
+    tanim := replace(tanim, 'max(s.min_stok) AS min_stok', 'max(s.min_stok) AS min_stok, CASE WHEN count(*) = 1 THEN max(s.olcu_id) END AS olcu_id, CASE WHEN count(*) = 1 THEN max(s.renk_id) END AS renk_kimlik, CASE WHEN count(*) = 1 THEN max(s.varyant_id) END AS varyant_id, count(*)::integer AS kimlik_sayisi');
+    execute 'create or replace view public.stk_eski_varyantlar_g with (security_invoker = true) as ' || rtrim(btrim(tanim), ';');
+    execute 'create or replace view public.varyantlar with (security_invoker = true) as select urun_id, renk, renk_id, beden, miktar, min_stok, olcu_id, renk_kimlik, varyant_id, kimlik_sayisi from public.stk_eski_varyantlar_g';
+  end if;
 end $$;
 with o as (
   select 'sipariş kalemi' as tablo, 'renk' as alan, count(*) filter (where not public.stk_yer_tutucu_mu(k.renk)) as adli, count(*) filter (where not public.stk_yer_tutucu_mu(k.renk) and coalesce(k.ek ->> 'renkId', '') <> '') as kimlikli,

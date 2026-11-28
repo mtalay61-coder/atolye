@@ -2,7 +2,7 @@
 --  71-s-geri-al.sql — ÜRETİLDİ (stok-v2/guvenlik/71-s-uret.py; ELLE DÜZENLENMEZ).
 --  PAKET S — GERİ ALMA (AYRI ONAYLA): yalnız tetikleyiciler ve fonksiyonlar kalkar (doğrulama ve doldurma durur).
 --  KİMLİK BAĞLARI SİLİNMEZ: rezervasyondaki renk_id / olcu_id sütunları ve içerikleri, sipariş kalemi ve üretimde ek alanındaki kimlikler
---  YERİNDE KALIR. Ad sütunlarına ve diğer verilere dokunmaz.
+--  ve varyant görünümüne eklenen kimlik sütunları YERİNDE KALIR. Ad sütunlarına ve diğer verilere dokunmaz.
 --  SQL Editor: dosyanın TAMAMINI yapıştırıp bir kez Run. İlk ifade (do bloğu) ya bütünüyle uygulanır ya hiç; ikinci ifade salt okur.
 -- =====================================================================================================================
 do $$

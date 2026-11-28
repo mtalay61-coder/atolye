@@ -172,7 +172,7 @@ order by 1;
 KAPI = "  if current_user <> 'postgres' and not (select rolsuper from pg_roles where rolname = current_user) then\n    raise exception 'Paket S postgres rolüyle çalıştırılmalı (şu an: %). Hiçbir şey değişmedi.', current_user;\n  end if;\n"
 def uygula():
     s = BASLIK % ("uygula", "sipariş kalemi, üretim ve rezervasyonda renk / ölçü kimliği sunucuda doğrulanır; gönderilmemişse belirsizlik yoksa doldurulur.\n--  Ad sütunlarına DOKUNMAZ. MEVCUT SATIRLARI DÖNÜŞTÜRMEZ (o iş ayrı dosya, ayrı onay: 71-s-doldur.sql); yalnız bundan sonra yazılan satırlara bakar.")
-    s += "do $$\nbegin\n" + KAPI
+    s += "do $$\ndeclare\n  tanim text;\nbegin\n" + KAPI
     s += "  if to_regprocedure('public.stk_varyant_coz(text,text,text,text,text)') is null or to_regprocedure('public.stk_yer_tutucu_mu(text)') is null or to_regprocedure('public.stk_nrm(text)') is null\n     or (select count(*) from pg_trigger g where not g.tgisinternal and g.tgname = 'v_ikiz_varyant_koru') <> 1 then\n    raise exception 'Paket S önkoşulu eksik (Paket Ö ve Paket V kurulu olmalı). Hiçbir şey değişmedi.';\n  end if;\n"
     s += "  alter table public.stok_rezervasyonlari add column if not exists renk_id text;\n  alter table public.stok_rezervasyonlari add column if not exists olcu_id text;\n"
     for ad, (arg, don, oyn, govde) in F.items():
@@ -180,9 +180,18 @@ def uygula():
         s += f"  revoke all on function public.{ad}{arg} from public, anon, authenticated;\n"
     for tablo, zaman in TET:
         s += f"  drop trigger if exists tanim_kimlik_koru on public.{tablo};\n  create trigger tanim_kimlik_koru {zaman} on public.{tablo} for each row execute function public.s_kimlik_koru();\n"
+    # İSTEMCİNİN OKUDUĞU VARYANT GÖRÜNÜMÜNE KİMLİK SÜTUNLARI (yalnız SONA eklenir; mevcut sütunlar ve eski istemci aynen çalışır):
+    #   olcu_id · renk_kimlik (her türden rengin kimliği; mevcut renk_id yalnız düz renkte dolu) · varyant_id · kimlik_sayisi.
+    # Görünüm adla gruplar; aynı adla birden çok varyant varsa (kimlik_sayisi > 1) kimlikler BOŞ verilir — istemci tahmin etmesin.
+    s += "  if not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'varyantlar' and column_name = 'varyant_id') then\n"
+    s += "    tanim := pg_get_viewdef('public.stk_eski_varyantlar_g'::regclass, true);\n"
+    s += "    if position('max(s.min_stok) AS min_stok' in tanim) = 0 or position('GROUP BY' in tanim) = 0 then\n      raise exception 'stk_eski_varyantlar_g görünümü beklenen biçimde değil. Hiçbir şey değişmedi — sonucu gönderin.';\n    end if;\n"
+    s += "    tanim := replace(tanim, 'max(s.min_stok) AS min_stok', 'max(s.min_stok) AS min_stok, CASE WHEN count(*) = 1 THEN max(s.olcu_id) END AS olcu_id, CASE WHEN count(*) = 1 THEN max(s.renk_id) END AS renk_kimlik, CASE WHEN count(*) = 1 THEN max(s.varyant_id) END AS varyant_id, count(*)::integer AS kimlik_sayisi');\n"
+    s += "    execute 'create or replace view public.stk_eski_varyantlar_g with (security_invoker = true) as ' || rtrim(btrim(tanim), ';');\n"
+    s += "    execute 'create or replace view public.varyantlar with (security_invoker = true) as select urun_id, renk, renk_id, beden, miktar, min_stok, olcu_id, renk_kimlik, varyant_id, kimlik_sayisi from public.stk_eski_varyantlar_g';\n  end if;\n"
     return s + "end $$;\n" + DURUM
 def geri():
-    s = BASLIK % ("geri-al", "GERİ ALMA (AYRI ONAYLA): yalnız tetikleyiciler ve fonksiyonlar kalkar (doğrulama ve doldurma durur).\n--  KİMLİK BAĞLARI SİLİNMEZ: rezervasyondaki renk_id / olcu_id sütunları ve içerikleri, sipariş kalemi ve üretimde ek alanındaki kimlikler\n--  YERİNDE KALIR. Ad sütunlarına ve diğer verilere dokunmaz.")
+    s = BASLIK % ("geri-al", "GERİ ALMA (AYRI ONAYLA): yalnız tetikleyiciler ve fonksiyonlar kalkar (doğrulama ve doldurma durur).\n--  KİMLİK BAĞLARI SİLİNMEZ: rezervasyondaki renk_id / olcu_id sütunları ve içerikleri, sipariş kalemi ve üretimde ek alanındaki kimlikler\n--  ve varyant görünümüne eklenen kimlik sütunları YERİNDE KALIR. Ad sütunlarına ve diğer verilere dokunmaz.")
     s += "do $$\nbegin\n" + KAPI
     for tablo, zaman in TET: s += f"  drop trigger if exists tanim_kimlik_koru on public.{tablo};\n"
     for ad, (arg, don, oyn, govde) in reversed(list(F.items())): s += f"  drop function if exists public.{ad}{arg};\n"

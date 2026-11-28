@@ -1,6 +1,7 @@
 s-sunucu-sina · şablon b12_vo (beş paket + K + V + Ö)
   ✓ kurulum (CRLF, iki kez): KURULU; MEVCUT satırlara dokunmadı (kimlikler boş, diğer alanlar aynı)
   ✓ önceki korumalar aynı (41 · B1 · K · V · Ö)
+  ✓ görünüm: varyantlar eski sütunları aynen veriyor, sona kimlik sütunları eklendi (ölçü, her türden renk, varyant, kimlik sayısı)
 ■ SİPARİŞ KALEMİ (alt_yaz)
   ✓ S1 ESKİ istemci (kimlik göndermez): kalem yazıldı, sunucu kimlikleri doldurdu
   ✓ S2 YENİ istemci doğru kimliklerle: kabul; ek alanındaki diğer bilgi (kdvOrani) korundu
@@ -43,6 +44,6 @@ s-sunucu-sina · şablon b12_vo (beş paket + K + V + Ö)
     5 | rezervasyon | renk | adı olan 2 · kimlikli 2 · doldurulabilir 0 · belirsiz (boş kalır) 0 · ad–kimlik çelişkili 0 | tamamı kimlikli
     6 | rezervasyon | ölçü | adı olan 2 · kimlikli 2 · doldurulabilir 0 · belirsiz (boş kalır) 0 · ad–kimlik çelişkili 0 | tamamı kimlikli
 ■ GERİ ALMA
-  ✓ S20 geri almadan sonra: doğrulama kalktı; rezervasyon kimlik SÜTUNLARI ve içerikleri YERİNDE; kalem ve üretimdeki kimlikler yerinde; şemada yalnız o iki sütun fazla
+  ✓ S20 geri almadan sonra: doğrulama kalktı (fonksiyon 0, tetikleyici 0); rezervasyon kimlik sütunları ve içerikleri, kalem ve üretimdeki kimlikler, görünümdeki kimlik sütunları YERİNDE
   ✓ S21 geri almadan sonra yazma eskisi gibi çalışır (doğrulama yok)
-SONUÇ: 29 geçti · 0 kaldı
+SONUÇ: 30 geçti · 0 kaldı
