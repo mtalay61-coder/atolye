@@ -21,7 +21,7 @@ const k_ = (ad, g, b) => { const ok = JSON.stringify(g) === JSON.stringify(b); i
 const kisa = (s, n = 200) => String(s == null ? "" : s).replace(/\s+/g, " ").trim().slice(0, n);
 const HEDEF = GERCEK ? [SB_PG] : ["-U", "postgres", "-h", "localhost", "-d", DB];
 const psql = (dosya, crlf = true) => { let f = path.join(G, dosya); if (crlf) { f = path.join(os.tmpdir(), `${process.pid}-${dosya}`); fs.writeFileSync(f, fs.readFileSync(path.join(G, dosya), "utf8").replace(/\r?\n/g, "\r\n")); }
-  try { return execFileSync("psql", ["-X", "-q", "-A", "-t", "-v", "ON_ERROR_STOP=1", ...HEDEF, "-f", f], { stdio: ["ignore", "pipe", "pipe"], env: process.env }).toString().trim(); } catch (e) { return "HATA: " + kisa(String(e.stderr || e.message), 300); } };
+  try { return execFileSync("psql", ["-X", "-q", "-A", "-t", "-v", "ON_ERROR_STOP=1", ...HEDEF, "-f", f], { stdio: ["ignore", "pipe", "pipe"], env: process.env }).toString().trim(); } catch (e) { return "HATA: " + kisa(String(e.stderr || e.message), 1600); } };
 const iz = () => Object.fromEntries(psql("65-canli-veri-parmak-izi-salt-okur.sql", false).split("\n").map((x) => x.split("|")).map((x) => [x[0], `${x[2]}|${x[3]}`]));
 const degisen = (a, b) => Object.keys(b).filter((k) => a[k] !== b[k]).map(Number).sort((x, y) => x - y);
 (async () => {
@@ -95,10 +95,10 @@ const degisen = (a, b) => Object.keys(b).filter((k) => a[k] !== b[k]).map(Number
   k_("giriş MEVCUT 36 varyantına yazıldı (100 → 112); başka varyant değişmedi, yeni varyant yok", [s6, await vsay()], [{ ...s0, "TABAN ASTARI 36": 112 }, v0]);
   const red = (a.k.gunluk || []).filter((x) => !["GET", "HEAD", "OPTIONS"].includes(x.m) && x.durum >= 400).map((x) => `${x.m} ${x.yol.slice(0, 30)} ${x.durum} ${x.kod || ""}`);
   k_("reddedilen yazma ve sayfa hatası yok", [red, a.hatalar], [[], []]); await a.tarayici.close(); await a.k.kapat();
-  yaz(`\n■ 7 · GERİ DÖNÜŞ (68-toplu-onarim-geri-al.sql, CRLF) — Paket V ve Ö kuruluyken`);
-  const g1 = psql("68-toplu-onarim-geri-al.sql"); if (/HATA/.test(g1)) yaz(`  ${g1}`); const b7 = await baglar(), i7 = iz();
-  k_("14 bağın hepsi ilk değerine döndü; stok miktarları ve varyant sayısı aynı", [b7, await stok(), await vsay()], [b0, s6, v0]);
-  k_("reçetenin tamamı (23) ve varyant bağları (25) başlangıçtaki özetle aynı — geri dönüş bayt bayt", [i7["23"], i7["25"]], [i0["23"], i0["25"]]);
+  yaz(`\n■ 7 · GERİ DÖNÜŞ (68-toplu-onarim-geri-al.sql, CRLF) — onarılan varyantlarda artık HAREKET VAR (açılış, teslim + iptal, giriş)`);
+  const i6 = iz(); const g1 = psql("68-toplu-onarim-geri-al.sql"); yaz(`  ${kisa(g1, 330)}`); const b7 = await baglar(), i7 = iz();
+  k_("geri alma açık hatayla DURDU (hangi varyantta kaç hareket olduğunu yazdı)", [/Toplu geri alma DURDU/.test(g1), /ASTAR DANA/.test(g1) && /TABAN ASTARI/.test(g1)], [true, true]);
+  k_("durdurulan geri almadan sonra hiçbir şey değişmedi: 14 bağ onarılmış hâlinde, parmak izinde değişen kesit yok, stok aynı", [b7, degisen(i6, i7), await stok()], [b2, [], s6]);
   yaz(`\nSONUÇ: ${gecen} geçti · ${kalan} kaldı`);
   fs.writeFileSync(path.join(__dirname, `sonuc-ekran-toplu-onarim${GERCEK ? "-supabase" : ""}.txt`), satirlar.join("\n") + "\n");
   if (GERCEK) for (const d of ["59-v-geri-al.sql", "62-o-geri-al.sql"]) psql(d, false);

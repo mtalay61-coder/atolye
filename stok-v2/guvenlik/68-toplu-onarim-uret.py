@@ -59,6 +59,13 @@ def blok(ileri):
     s += f"  perform 1 from public.stk_varyant v where v.id in (select p.kayit from {P} where p.tur in ('V', 'O')) order by v.id for update;\n"
     s += f"  select count(*), count(*) filter (where ({SIMDI}) = {y}) into toplam, n from {P};\n"
     s += "  if n = toplam then raise notice 'Zaten bu durumda — hiçbir şey değişmedi.'; return; end if;\n"
+    if not ileri:
+        # GERİ ALMA, ONARIMDAN SONRA HAREKET OLUŞMUŞSA DURUR. Hareket ve fiş satırları yalnız varyant kimliğini ve adları taşır (renk / ölçü
+        # kimliği taşımaz), yani defter bozulmaz; ama bağ eski kayda dönünce sunucu o adı yine başka kayda çözer ve stok taşıyan varyant
+        # adla BULUNAMAZ — sonraki işlem ikinci varyant açar ya da reddedilir. Bu durumda otomatik geri dönüş güvenli değildir.
+        s += f"  select string_agg(p.aciklama || ' [' || p.kayit || ']: ' || q.n || ' hareket, net ' || q.net, ' | ') into sorun\n    from {P} join lateral (select count(*) as n, coalesce(sum(h.miktar) filter (where not coalesce(h.iptal, false)), 0) as net from public.stk_hareket h where h.varyant_id = p.kayit) q on true\n   where p.tur in ('V', 'O') and q.n > 0;\n"
+        s += "  if sorun is not null then raise exception 'Toplu geri alma DURDU — onarılan varyantlarda stok hareketi var; bağlar geri çevrilirse bu varyantlar adla bulunamaz. HİÇBİR ŞEY değişmedi: %', sorun; end if;\n"
+
     s += f"  select string_agg(p.no || ' ' || p.aciklama || ': ' || case when ({SIMDI}) is distinct from {e} then 'beklenen önceki değer değil (şimdi ' || coalesce({SIMDI}, 'yok') || ')' else {engel(y)} end, ' | ') into sorun\n    from {P} where ({SIMDI}) is distinct from {e} or {engel(y)} <> '';\n"
     s += "  if sorun is not null then raise exception 'Toplu onarım DURDU — kayıtlar beklenen durumda değil; HİÇBİR ŞEY değişmedi: %', sorun; end if;\n"
     s += "  select count(*) into nv from public.stk_varyant; select count(*) into nh from public.stk_hareket;\n"
@@ -71,7 +78,7 @@ def blok(ileri):
     return s + "end $$;\n" + PLAN
 N = len(L)
 for ad, ic in (("68-toplu-onarim-uygula.sql", BASLIK % ("uygula", f"TOPLU HAMMADDE BAĞ ONARIMI — {N} değişiklik: reçete satırlarında renkId, varyantlarda renk_id / olcu_id. Başka hiçbir alan değişmez.\n--  Yeni varyant açılmaz; renk / ölçü kaydı silinmez, birleştirilmez; varyant kimliği, stok, hareket ve barkodlar aynı kalır.") + blok(True)),
-               ("68-toplu-onarim-geri-al.sql", BASLIK % ("geri-al", f"GERİ ALMA (AYRI ONAYLA): aynı {N} bağ önceki değerine döner. Atomik: biri uymuyorsa hiçbiri dönmez.") + blok(False)),
+               ("68-toplu-onarim-geri-al.sql", BASLIK % ("geri-al", f"GERİ ALMA (AYRI ONAYLA): aynı {N} bağ önceki değerine döner. Atomik: biri uymuyorsa hiçbiri dönmez.\n--  Onarılan varyantlardan birinde STOK HAREKETİ varsa DURUR ve hiçbir şeyi değiştirmez (o durumda geri dönüş elle planlanır).") + blok(False)),
                ("68-toplu-onarim-onkosul-salt-okur.sql", f"-- TOPLU HAMMADDE BAĞ ONARIMI — ÖNKOŞUL VE ÖNCE / SONRA PLANI, SALT OKUR. Hiçbir şey yazmaz.\n-- Her satır bir değişiklik: şimdiki değer → planlanan değer, gerekçe, varyanttaki hareket / stok. Bütün satırlar 'hazır', GENEL 'HAZIR' olmalı.\n" + PLAN)):
     assert len(re.findall(r"\$", ic)) in (0, 4), (ad, "dolar")
     open(os.path.join(D, ad), "w", encoding="utf8", newline="\n").write(ic); print(ad, len(ic), "bayt", f"({N} değişiklik)")

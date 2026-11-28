@@ -29,8 +29,9 @@ ekran-toplu-onarim · istemci 1.744.48 · GERÇEK API KİPİ (yerel Supabase; gi
   ✓ giriş MEVCUT 36 varyantına yazıldı (100 → 112); başka varyant değişmedi, yeni varyant yok
   ✓ reddedilen yazma ve sayfa hatası yok
 
-■ 7 · GERİ DÖNÜŞ (68-toplu-onarim-geri-al.sql, CRLF) — Paket V ve Ö kuruluyken
-  ✓ 14 bağın hepsi ilk değerine döndü; stok miktarları ve varyant sayısı aynı
-  ✓ reçetenin tamamı (23) ve varyant bağları (25) başlangıçtaki özetle aynı — geri dönüş bayt bayt
+■ 7 · GERİ DÖNÜŞ (68-toplu-onarim-geri-al.sql, CRLF) — onarılan varyantlarda artık HAREKET VAR (açılış, teslim + iptal, giriş)
+  HATA: psql:/tmp/3086-68-toplu-onarim-geri-al.sql:142: ERROR: Toplu geri alma DURDU — onarılan varyantlarda stok hareketi var; bağlar geri çevrilirse bu varyantlar adla bulunamaz. HİÇBİR ŞEY değişmedi: ASTAR DANA · Kahve varyantı: renk kaydı bağı [vry-414c381d2808416ba7aec74c6d77680a]: 2 hareket, net 100 | TABAN ASTARI · 36 varya
+  ✓ geri alma açık hatayla DURDU (hangi varyantta kaç hareket olduğunu yazdı)
+  ✓ durdurulan geri almadan sonra hiçbir şey değişmedi: 14 bağ onarılmış hâlinde, parmak izinde değişen kesit yok, stok aynı
 
 SONUÇ: 12 geçti · 0 kaldı
