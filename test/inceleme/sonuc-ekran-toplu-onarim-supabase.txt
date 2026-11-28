@@ -1,0 +1,36 @@
+ekran-toplu-onarim · istemci 1.744.48 · GERÇEK API KİPİ (yerel Supabase; giriş ekrandan) · başlangıç: beş paket + Paket K
+  başlangıç stok: {"ASTAR Kahve (mevcut varyant)":100,"ASTAR Siyah":100,"TABAN ASTARI 36":100,"TABAN ASTARI 40":100,"TABAN Kahve 40":100,"TABAN Siyah 40":100}
+
+■ 1 · PAKET Ö (62-o-uygula.sql)
+  ✓ Paket Ö kuruldu; parmak izinde yalnız 32 (stk_varyant_coz gövdesi) değişti
+
+■ 2 · TOPLU ONARIM (68-toplu-onarim-uygula.sql, CRLF, iki kez)
+  ✓ önkoşul: 14 değişikliğin 14'ü 'hazır', GENEL HAZIR
+  ✓ parmak izinde yalnız 21, 23, 25 değişti (ürün TAM, reçete TAM, varyant TAM); 22 / 24 / 26 / 27 (diğer alanlar, varyant kimlikleri, stok bakiyesi) ve bütün diğer tablolar aynı
+  ✓ bağlar: astar varyantı etkin Kahve; altı reçete satırı etkin Kahve; yedi TABAN ASTARI varyantı Boyut kaydı
+  ✓ varyant sayısı ve stok miktarları onarımla değişmedi; ikinci çalıştırma 'zaten uygulanmış'
+
+■ 3 · PAKET V (59-v-uygula.sql)
+  ✓ Paket V kuruldu; parmak izinde yalnız 33 ve 34 (fonksiyon + tetikleyici) değişti
+
+■ 4 · TÜKETİM (gerçek teslim, 10 çift): astar ×2, taban ×1, taban astarı ×1
+  bildirim: Başka cihazdan güncellendi: Stok
+  stok: {"ASTAR Kahve (mevcut varyant)":80,"ASTAR Siyah":100,"TABAN ASTARI 36":100,"TABAN ASTARI 40":90,"TABAN Kahve 40":90,"TABAN Siyah 40":100}
+  ✓ tüketim doğru MEVCUT varyantlardan düştü: astar Kahve 80, taban Kahve 90, taban astarı 40 → 90; Siyah'lar ve 36 değişmedi; yeni varyant yok
+
+■ 5 · İPTAL (ekrandan Geri Al)
+  bildirim: "Dikim" için 10 adetlik teslim alma işlemi geri alındı — hammadde ve işçilik geri alındı
+  stok: {"ASTAR Kahve (mevcut varyant)":100,"ASTAR Siyah":100,"TABAN ASTARI 36":100,"TABAN ASTARI 40":100,"TABAN Kahve 40":100,"TABAN Siyah 40":100}
+  ✓ iptal başlangıca döndürdü: bütün varyantlar teslim öncesindeki miktarda, atama bekliyor, yeni varyant yok
+
+■ 6 · GİRİŞ (ekrandan stok girişi): TABAN ASTARI · 36 → +12
+  bildirim: Stok girişi kaydedildi — fiş: MNL-261128001
+  stok: {"ASTAR Kahve (mevcut varyant)":100,"ASTAR Siyah":100,"TABAN ASTARI 36":112,"TABAN ASTARI 40":100,"TABAN Kahve 40":100,"TABAN Siyah 40":100}
+  ✓ giriş MEVCUT 36 varyantına yazıldı (100 → 112); başka varyant değişmedi, yeni varyant yok
+  ✓ reddedilen yazma ve sayfa hatası yok
+
+■ 7 · GERİ DÖNÜŞ (68-toplu-onarim-geri-al.sql, CRLF) — Paket V ve Ö kuruluyken
+  ✓ 14 bağın hepsi ilk değerine döndü; stok miktarları ve varyant sayısı aynı
+  ✓ reçetenin tamamı (23) ve varyant bağları (25) başlangıçtaki özetle aynı — geri dönüş bayt bayt
+
+SONUÇ: 12 geçti · 0 kaldı
