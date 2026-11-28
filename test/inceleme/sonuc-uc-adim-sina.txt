@@ -23,12 +23,12 @@ uc-adim-sina · şablon b12_k_crlf (beş paket + Paket K) · onarılan varyantla
     Paket Ö geri alınamaz — toplu onarım hâlâ uygulanmış durumda (önce 68-toplu-onarim-geri-al.sql). Sı
   ✓ Paket Ö geri alınmadı (önce toplu onarım geri alınmalı); hiçbir şey değişmedi
 ■ 6 · EŞZAMANLILIK: geri dönüşten HEMEN ÖNCE başlamış, henüz bitmemiş bir stok girişi
-    geri dönüş 2058 ms bekledi → Geri dönüş BAŞLATILMADI — onarılan varyantlarda stok hareketi var; Paket Ö ve Paket V y
+    geri dönüş 2053 ms bekledi → Geri dönüş BAŞLATILMADI — onarılan varyantlarda stok hareketi var; Paket Ö ve Paket V y
   ✓ geri dönüş açık girişin bitmesini bekledi, hareketi GÖRDÜ ve başlamadı; giriş kaybolmadı, bağlar onarılmış hâlinde
-■ 7 · EŞZAMANLILIK: geri dönüş SÜRERKEN gelen stok girişi ve tüketim
-    giriş ve tüketim 2077 ms bekletildi (geri dönüş bitene kadar yazamadı)
-  ✓ geri dönüş bitene kadar hareket yazılamadı (≥ 1500 ms bekledi); sonra AYNI varyantlara yazıldı, yeni varyant açılmadı, hareket kaybolmadı
-  ✓ geri dönüş tamamlandı (üç adım da geri alınmış)
+■ 7 · EŞZAMANLILIK: geri dönüş SÜRERKEN bir cihaz stok girişi ve tüketim gönderiyor
+    geri dönüş → Geri dönüş İPTAL — şu anda bu tablolara yazmak için bekleyen bir işlem var (bir cihaz kayıt gönderiyor). Hİ� · gönderilen kayıt 1076 ms bekledi
+  ✓ geri dönüş bekleyen yazmayı gördü ve İPTAL oldu; üç adım uygulanmış hâlinde, Paket Ö ve V yerinde
+  ✓ bekleyen giriş ve tüketim kaybolmadı, AYNI varyantlara yazıldı; yeni varyant açılmadı
 ■ 8 · EŞZAMANLILIK: UYGULAMA sürerken gelen stok girişi
   ✓ uygulama bitene kadar hareket yazılamadı; sonra aynı varyanta yazıldı; üç adım uygulanmış
 SONUÇ: 15 geçti · 0 kaldı

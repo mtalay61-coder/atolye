@@ -1,7 +1,9 @@
 -- =====================================================================================================================
 --  69-uc-adim-geri-al.sql — ÜRETİLDİ (stok-v2/guvenlik/69-uc-adim-uret.py; ELLE DÜZENLENMEZ).
---  GERİ DÖNÜŞ TEK İŞLEMDE (AYRI ONAYLA): Paket V → toplu onarım → Paket Ö birlikte geri alınır.
---  Onarılan varyantlardan birinde STOK HAREKETİ varsa HİÇ BAŞLAMAZ: Paket Ö ve Paket V yerinde kalır, hiçbir şey değişmez.
+--  ACİL GERİ DÖNÜŞ — OLAĞAN BİR ADIM DEĞİLDİR; AYRI AÇIK ONAY GEREKİR. Paket V → toplu onarım → Paket Ö birlikte geri alınır ve
+--  ESKİ RİSKLER YENİDEN AÇILIR (aynı adla ikinci varyant, Beden / Boyut karışması, reçetede ad–kimlik çelişkisi).
+--  Onarılan varyantlardan birinde STOK HAREKETİ varsa ya da bir cihaz o anda kayıt gönderiyorsa HİÇ BAŞLAMAZ: Paket Ö ve Paket V yerinde kalır.
+--  Önce bütün cihazlarda uygulama kapatılır; 69-uc-adim-durum-salt-okur.sql 'GERİ DÖNÜŞ: AÇIK' göstermelidir.
 --  SQL Editor: dosyanın TAMAMINI yapıştırıp bir kez Run. TEK İŞLEM: üç adımın tamamı uygulanır ya da hiçbiri (ara durum oluşmaz).
 --  Herhangi bir denetim ya da doğrulama tutmazsa hata verir ve HİÇBİR ŞEY değişmez. İkinci kez çalıştırmak zararsızdır.
 -- =====================================================================================================================
@@ -286,6 +288,12 @@ begin
   end ';
   end;
   if not coalesce((select case md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) when '8420a7f901793cc7441eb9f895c46698' then 1 when 'c4356478fc7cb2346bf8ca4e0cacbed2' then 0 else -1 end from pg_proc p where p.oid = to_regprocedure('public.stk_varyant_coz(text,text,text,text,text)')) = 0, false) then raise exception 'Doğrulama tutmadı: Paket Ö beklenen durumda değil. Üç adımın TAMAMI geri alındı.'; end if;
+  -- BEKLEYEN YAZMA DENETİMİ: geri dönüş, kilit tutarken 2 saniye dinler; bu tablolara yazmak için SIRADA BEKLEYEN bir işlem varsa
+  -- (bir cihazda kayıt gönderiliyor demektir) geri dönüş İPTAL edilir — o yazma, korumalar kalkmış bir sisteme düşmesin.
+  perform pg_sleep(2);
+  if exists (select 1 from pg_locks l where not l.granted and l.locktype = 'relation' and l.relation in ('public.stk_varyant'::regclass, 'public.stk_hareket'::regclass, 'public.stk_fis'::regclass, 'public.urunler'::regclass)) then
+    raise exception 'Geri dönüş İPTAL — şu anda bu tablolara yazmak için bekleyen bir işlem var (bir cihaz kayıt gönderiyor). HİÇBİR ŞEY değişmedi; Paket Ö ve Paket V yerinde. Bütün cihazlar kapatıldıktan sonra yeniden denenir.';
+  end if;
   iz1 := jsonb_build_object(
       'varyant sayısı', (select count(*) from public.stk_varyant),
       'varyant kimlikleri ve bağ dışı sütunlar', (select md5(string_agg(md5((to_jsonb(x) - 'renk_id' - 'olcu_id')::text), '' order by x.id)) from public.stk_varyant x),

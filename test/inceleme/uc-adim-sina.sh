@@ -33,12 +33,12 @@ echo "■ 6 · EŞZAMANLILIK: geri dönüşten HEMEN ÖNCE başlamış, henüz b
 sleep 1; t0=$(date +%s%N); r=$(calistir 69-uc-adim-geri-al 95); ms=$(( ($(date +%s%N) - t0) / 1000000 )); wait
 echo "    geri dönüş $ms ms bekledi → $r"
 k "geri dönüş açık girişin bitmesini bekledi, hareketi GÖRDÜ ve başlamadı; giriş kaybolmadı, bağlar onarılmış hâlinde" "$(echo "$r" | grep -c 'BAŞLATILMADI')|$(Q -c "select count(*) from public.stk_hareket where id = 'h-yaris'")|$(durum | cut -d'|' -f1-3)" "1|1|KURULU|UYGULANMIŞ|KURULU"
-echo "■ 7 · EŞZAMANLILIK: geri dönüş SÜRERKEN gelen stok girişi ve tüketim"; tohum; calistir 69-uc-adim-uygula > /dev/null
-( { echo "begin;"; cat $T/69-uc-adim-geri-al.sql; echo "select pg_sleep(3); commit;"; } | psql -X -q -d $DB > /dev/null 2>&1 ) &
+echo "■ 7 · EŞZAMANLILIK: geri dönüş SÜRERKEN bir cihaz stok girişi ve tüketim gönderiyor"; tohum; calistir 69-uc-adim-uygula > /dev/null; iz 7
+( psql -X -q -v ON_ERROR_STOP=1 -d $DB -f $T/69-uc-adim-geri-al.sql > $T/g7.txt 2> $T/g7h.txt ) &
 sleep 1; t0=$(date +%s%N); psql -X -q -d $DB -c "set session_replication_role = replica; insert into public.stk_hareket (id, fis_id, varyant_id, urun_id, miktar, kaynak, tarih) values ('h-surerken', 'f-acilis', '$TA36', 'h-ta', 9, 'Giriş', now()), ('h-surerken-2', 'f-acilis', '$AV', 'h-astar', -4, 'Üretim', now())" > /dev/null 2>&1; ms=$(( ($(date +%s%N) - t0) / 1000000 )); wait
-echo "    giriş ve tüketim $ms ms bekletildi (geri dönüş bitene kadar yazamadı)"
-k "geri dönüş bitene kadar hareket yazılamadı (≥ 1500 ms bekledi); sonra AYNI varyantlara yazıldı, yeni varyant açılmadı, hareket kaybolmadı" "$([ $ms -ge 1500 ] && echo bekledi)|$(Q -c "select count(*) from public.stk_hareket where id in ('h-surerken', 'h-surerken-2')")|$(Q -c "select count(*) from public.stk_varyant where urun_id in ('h-astar', 'h-ta')")" "bekledi|2|10"
-k "geri dönüş tamamlandı (üç adım da geri alınmış)" "$(durum | cut -d'|' -f1-3)" "kurulu değil|uygulanmamış|kurulu değil"
+r=$(grep -m1 "ERROR" $T/g7h.txt | sed 's/.*ERROR: *//' | cut -c1-120); echo "    geri dönüş → ${r:-tamam} · gönderilen kayıt $ms ms bekledi"
+k "geri dönüş bekleyen yazmayı gördü ve İPTAL oldu; üç adım uygulanmış hâlinde, Paket Ö ve V yerinde" "$(echo "$r" | grep -c 'Geri dönüş İPTAL')|$(durum | cut -d'|' -f1-3)" "1|KURULU|UYGULANMIŞ|KURULU"
+k "bekleyen giriş ve tüketim kaybolmadı, AYNI varyantlara yazıldı; yeni varyant açılmadı" "$(Q -c "select count(*) from public.stk_hareket where id in ('h-surerken', 'h-surerken-2')")|$(Q -c "select count(*) from public.stk_varyant where urun_id in ('h-astar', 'h-ta')")" "2|10"
 echo "■ 8 · EŞZAMANLILIK: UYGULAMA sürerken gelen stok girişi"; tohum
 ( { echo "begin;"; cat $T/69-uc-adim-uygula.sql; echo "select pg_sleep(3); commit;"; } | psql -X -q -d $DB > /dev/null 2>&1 ) &
 sleep 1; t0=$(date +%s%N); psql -X -q -d $DB -c "set session_replication_role = replica; insert into public.stk_hareket (id, fis_id, varyant_id, urun_id, miktar, kaynak, tarih) values ('h-uyg', 'f-acilis', '$TA36', 'h-ta', 11, 'Giriş', now())" > /dev/null 2>&1; ms=$(( ($(date +%s%N) - t0) / 1000000 )); wait
