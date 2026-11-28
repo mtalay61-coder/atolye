@@ -230,3 +230,20 @@ dönüşüm gerekmiyor, eski kural aynen geçerli. (4) Ad bağlarının hacmi k�
   `claude/paket-f-fason`; yayın için 1.744.50 geri dönüş istemcisi eksik).
 - **Zorunlu kapsam:** ölçü eşlemesinde grup (Beden / Boyut) kimliğin parçasıdır; 36–42 iki grupta ayrı kimliklerle var, ad tek
   başına eşleşme anahtarı olamaz.
+
+## Durum kaydı — 28 Kasım (Paket Ö + toplu onarım + Paket V canlıda)
+
+- **Canlıda uygulandı** (ana proje `mqdgucoomgqcvhvgixbl`; kullanıcı SQL Editor'de, açık onayla, bütün cihazlar kapalıyken çalıştırdı):
+  `69-uc-adim-uygula.sql` `b700dcdb3e8a104838e36ce8914f76c39249f31efa4c9bc14ede7f5a73236612` — TEK İŞLEMDE Paket Ö (ölçü, ürünün Beden / Boyut
+  grubunda çözülür) + 14 bağın onarımı + Paket V (aynı adla ikinci varyant açılmaz). Dosyalar dal `claude/taban-astari-onarim`.
+- **14 bağ:** ASTAR DANA Kahve varyantı `renk_id` pasif Kahve → etkin Kahve (1); 27181 reçete satırları 7, 84–88 `renkId` Siyah → etkin Kahve
+  (6; üretim kararı: astar ve taban Kahve); TABAN ASTARI 36–42 varyantları `olcu_id` Beden → aynı adlı Boyut (7; kullanıcı: "beden girilmiş, yanlış").
+- **Doğrulama (kullanıcının gönderdiği çıktılar):** önkoşul 10/10 "HAZIR"; dosya çıktısı Ö KURULU · onarım UYGULANMIŞ · V KURULU; veri parmak izinde
+  (65) yalnız 21, 23, 25, 32, 33, 34 değişti — stok hareketleri (26), fişler (12), stok bakiyesi, barkodlar dahil ürün alanları, reçete miktarları,
+  varyant kimlikleri (951), renk / ölçü kayıtları ve diğer bütün tablolar "önce" kaydıyla aynı; 32–34'ün yeni özetleri yerel sınama kopyasıyla
+  birebir. 41 "tutarlı", B1 "KURULU", Paket K "KURULU".
+- **Geri dönüş:** `69-uc-adim-geri-al.sql` — ACİL yol, ayrı onay; onarılan sekiz varyanttan birinde stok hareketi oluşunca kendiliğinden kapanır
+  (durum: `69-uc-adim-durum-salt-okur.sql`). Uygulama anında AÇIK'tı.
+- **Dokunulmadı:** main, yayın, `surum.json`; kullanılmayan ikinci "Siyah" kaydı ve pasif "Kahve" / "Siyah" kayıtları (silinmedi, birleştirilmedi).
+- **Hazır, uygulanmadı:** portal girişi "cari mevcut ve etkin" (dal `claude/portal-giris-cari`); Paket F (dal `claude/paket-f-fason`).
+- **Açık:** B3b, B6, Y1; reçete ve fiş satırlarının renk / ölçü KİMLİĞİ taşıması (kalıcı kimlik dönüşümü — ad araması hâlâ kullanılıyor).
