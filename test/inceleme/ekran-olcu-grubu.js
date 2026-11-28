@@ -18,8 +18,8 @@ const { Client } = require(process.env.KOPRU_PG || "pg");
 const ISTEMCI = process.env.ISTEMCI_DIZIN || path.join(__dirname, "..", "..");
 const G = path.join(__dirname, "..", "..", "stok-v2", "guvenlik");
 const SABLON = process.env.EKRAN_SABLON || "b12_vo", DB = "b12_olcu";
-const PAKETLER = GERCEK ? (process.env.PAKETLER || "kvo") : (/_vo$/.test(SABLON) ? "kvo" : /_v$/.test(SABLON) ? "kv" : "k");
-const TAM = PAKETLER === "kvo";
+const PAKETLER = GERCEK ? (process.env.PAKETLER || "kvo") : (/_vos$/.test(SABLON) ? "kvos" : /_vo$/.test(SABLON) ? "kvo" : /_v$/.test(SABLON) ? "kv" : "k");
+const TAM = /^kvo/.test(PAKETLER), PAKET_S = /s/.test(PAKETLER);
 const satirlar = []; const yaz = (...a) => { const s = a.join(" "); satirlar.push(s); console.log(s); };
 let gecen = 0, kalan = 0;
 const k_ = (ad, g, b) => { const ok = JSON.stringify(g) === JSON.stringify(b); if (ok) gecen += 1; else kalan += 1; yaz(`  ${ok ? "✓" : "✗ KALDI"} ${ad}${ok ? "" : ` — görülen ${JSON.stringify(g)} · beklenen ${JSON.stringify(b)}`}`); };
@@ -32,6 +32,8 @@ const psqlSon = (args) => { const c = execFileSync("psql", ["-X", "-q", "-A", "-
     for (const d of ["59-v-geri-al.sql", "62-o-geri-al.sql"]) { try { psqlSon([SB_PG, "-f", path.join(G, d)]); } catch (e) { /* kurulu değilse */ } }
     psqlSon([SB_PG, "-f", path.join(G, "26-b1-uygula.sql")]); psqlSon([SB_PG, "-f", path.join(G, "52-k-uygula.sql")]);
     if (/v/.test(PAKETLER)) psqlSon([SB_PG, "-f", path.join(G, "59-v-uygula.sql")]); if (/o/.test(PAKETLER)) psqlSon([SB_PG, "-f", path.join(G, "62-o-uygula.sql")]);
+    try { psqlSon([SB_PG, "-f", path.join(G, "71-s-geri-al.sql")]); } catch (e) { /* kurulu değilse */ }
+    if (PAKET_S) psqlSon([SB_PG, "-f", path.join(G, "71-s-uygula.sql")]);
     psqlSon([SB_PG, "-c", "notify pgrst, 'reload schema'"]); c = new Client({ connectionString: SB_PG }); await c.connect();
   } else { const y = new Client({ host: "localhost", database: "postgres", user: "postgres" }); await y.connect();
     await y.query(`drop database if exists ${DB}`); await y.query(`create database ${DB} template ${SABLON}`); await y.end(); c = new Client({ host: "localhost", database: DB, user: "postgres" }); await c.connect(); }
@@ -64,7 +66,7 @@ const psqlSon = (args) => { const c = execFileSync("psql", ["-X", "-q", "-A", "-
     await s.locator("[data-stok-giris-urun]").first().selectOption(urun); await s.waitForTimeout(400);
     const n = await s.locator("[data-stok-giris-renk] option").count(); if (n > 1) await s.locator("[data-stok-giris-renk]").first().selectOption({ index: n - 1 }).catch(() => {}); await s.waitForTimeout(300);
     await s.locator(`[data-stok-giris-miktar="${beden}"]`).first().fill(String(miktar)); return s.locator("[data-stok-giris-seridi] .btn-save").first(); };
-  yaz(`ekran-olcu-grubu · istemci ${surum()} · ${GERCEK ? "GERÇEK API KİPİ (yerel Supabase; giriş ekrandan)" : `PostgreSQL kipi (şablon ${SABLON})`} · paketler: K${/v/.test(PAKETLER) ? " + V" : ""}${/o/.test(PAKETLER) ? " + Ö" : ""}`);
+  yaz(`ekran-olcu-grubu · istemci ${surum()} · ${GERCEK ? "GERÇEK API KİPİ (yerel Supabase; giriş ekrandan)" : `PostgreSQL kipi (şablon ${SABLON})`} · paketler: K${/v/.test(PAKETLER) ? " + V" : ""}${/o/.test(PAKETLER) ? " + Ö" : ""}${PAKET_S ? " + S" : ""}`);
   const a = await ac(); const s = a.sayfa;
   const v0 = await vary(); yaz(`  başlangıç: ${JSON.stringify(Object.fromEntries(Object.entries(v0).map(([k, m]) => [k.replace(/ · [^·]*$/, ""), m])))}`);
   yaz(`\n■ 1 · STOK GİRİŞİ (ekrandan): SÜNGER · 40 → +12   ("40" hem Beden hem Boyut grubunda tanımlı; ürün Boyut, renksiz)`);
@@ -78,6 +80,9 @@ const psqlSon = (args) => { const c = execFileSync("psql", ["-X", "-q", "-A", "-
   await f.locator("tr", { hasText: "SAĞLAM" }).locator("input").first().fill("10"); await s.waitForTimeout(300); await s.locator("[data-teslim-al]:visible").first().click(); await s.waitForTimeout(5000);
   const v2 = await vary(); yaz(`  bildirim: ${kisa(await toastlar(s))}`); yaz(`  değişen: ${JSON.stringify(fark(v1, v2))} · yeni varyant: ${JSON.stringify(yeniV(v1, v2))}`);
   if (TAM) k_("tüketim mevcut varyantlardan düştü: SÜNGER 40 [Boyut] −10, ölçüsüz ASTAR −20; yeni varyant yok", [fark(v1, v2), yeniV(v1, v2)], [{ "ASTAR · ölçüsüz": -20, "SÜNGER · 40 [Boyut]": -10 }, []]);
+  if (PAKET_S) { const ue = (await c.query(`select ek ->> 'renkId' r, ek -> 'olcuIdleri' ->> '40' o, renk, (select jsonb_agg(x ->> 'beden') from jsonb_array_elements(beden_miktarlari) x) b from public.uretim where id = 'og-1'`)).rows[0];
+    yaz(`  Paket S: teslimi alan ESKİ istemcinin yazdığı üretim satırı → renk "${ue.renk}" kimlik ${ue.r} · beden 40 kimlik ${ue.o}`);
+    k_("Paket S: eski istemcinin (1.744.48) teslimde yazdığı üretim satırına sunucu renk ve ölçü kimliğini ekledi; teslim reddedilmedi", [ue.r, ue.o], ["r-siyah", "b-40"]); }
   yaz(`\n■ 3 · İPTAL (ekrandan Geri Al)`);
   const GERI = 'span:has-text("Teslim Alındı") >> button:has-text("Geri Al")', TAMG = 'div:has-text("Atamalar:") >> button:has-text("Geri Al")'; let geri = null;
   for (let t = 0; t < 3 && !geri; t += 1) { if (await s.locator(GERI + ":visible").count()) geri = s.locator(GERI + ":visible"); else if (await s.locator(TAMG + ":visible").count()) geri = s.locator(TAMG + ":visible");
