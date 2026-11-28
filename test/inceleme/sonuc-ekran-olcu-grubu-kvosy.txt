@@ -1,4 +1,4 @@
-ekran-olcu-grubu · istemci 1.744.48 · PostgreSQL kipi (şablon b12_vosy) · paketler: K + V + Ö + S
+ekran-olcu-grubu · istemci 1.744.53 · PostgreSQL kipi (şablon b12_vosy) · paketler: K + V + Ö + S
   başlangıç: {"ASTAR · ölçüsüz":100,"SÜNGER · 40 [Boyut]":100,"ÇELİŞKİLİ · 40 [Boyut]":100}
 
 ■ 1 · STOK GİRİŞİ (ekrandan): SÜNGER · 40 → +12   ("40" hem Beden hem Boyut grubunda tanımlı; ürün Boyut, renksiz)
@@ -7,7 +7,7 @@ ekran-olcu-grubu · istemci 1.744.48 · PostgreSQL kipi (şablon b12_vosy) · pa
   ✓ giriş MEVCUT Boyut varyantına yazıldı (+12), yeni varyant açılmadı
 
 ■ 2 · TÜKETİM (gerçek teslim, 10 çift): SÜNGER 40 ×1, ölçüsüz + renksiz ASTAR ×2
-  bildirim: ÜRT-261128001 · OG1 tüm prosesler tamamlandı — mamul stoğa eklendi
+  bildirim: ÜRT-261129001 · OG1 tüm prosesler tamamlandı — mamul stoğa eklendi
   değişen: {"ASTAR · ölçüsüz":-20,"SÜNGER · 40 [Boyut]":-10} · yeni varyant: []
   ✓ tüketim mevcut varyantlardan düştü: SÜNGER 40 [Boyut] −10, ölçüsüz ASTAR −20; yeni varyant yok
   Paket S: teslimi alan ESKİ istemcinin yazdığı üretim satırı → renk "Siyah" kimlik r-siyah · beden 40 kimlik b-40
@@ -25,7 +25,7 @@ ekran-olcu-grubu · istemci 1.744.48 · PostgreSQL kipi (şablon b12_vosy) · pa
   ✓ iki cihazın eşzamanlı ilk girişi aynı tek varyanta yazıldı (toplam 7), ikiz açılmadı
 
 ■ 5 · ÇELİŞKİ: ÇELİŞKİLİ ürünün ölçü tipi Beden, varyantı 40 [Boyut] kaydında — ekrandan stok girişi +5
-  bildirim: Stok girişi kaydedilemedi — hiçbir değişiklik yapılmadı (KR062: "ÇELİŞKİLİ" ürününün ölçü tipi Beden ama "40" ölçüsü Boyut grubundaki kayda bağlı — ikisinden biri sessizce seçilmedi, hiçbir şey kaydedilmedi. Ürünün öl)
+  bildirim: Stok girişi kaydedilemedi — hiçbir değişiklik yapılmadı (KR062: "ÇELİŞKİLİ" ürününün ölçü tipi Beden ama gönderilen "40" ölçüsü Boyut grubunda — hiçbir şey kaydedilmedi. [KR062])
   değişen: {} · yeni varyant: []
   ✓ çelişkide açık hata (KR062); hiçbir varyant değişmedi, yeni varyant ve fiş yok
 
