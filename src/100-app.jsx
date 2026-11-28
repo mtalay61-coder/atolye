@@ -1641,8 +1641,8 @@ function AtolyeUygulamasi() {
   // başarıda ekran + yerel kopya + fark tabanı + fiş defteri. Döner: fiş numarası; yazılamazsa null (ekranda hiçbir şey değişmez,
   // kullanıcı uyarılır). Satır yoksa "" (fiş gerekmez). `anahtar` verilirse yanıt beklenirken aynı anahtarla ikinci fiş kesilmez.
   const stokFisiSuruyorRef = useRef(new Set());
-  const stokFisiKes = useCallback(async ({ fis, eskiStok, yeniStok, anahtar, hataEtiketi }) => {
-    const h = stokFisiYuku({ fis: { kullanici: damgaKullaniciAdi() || null, ...fis }, eskiStok, yeniStok, istek: uid("fis") });
+  const stokFisiKes = useCallback(async ({ fis, eskiStok, yeniStok, anahtar, hataEtiketi, kimlik }) => {
+    const h = stokFisiYuku({ fis: { kullanici: damgaKullaniciAdi() || null, ...fis }, eskiStok, yeniStok, istek: uid("fis"), kimlik });
     if (h.bos) return "";
     if (anahtar && stokFisiSuruyorRef.current.has(anahtar)) return null;
     if (anahtar) stokFisiSuruyorRef.current.add(anahtar);

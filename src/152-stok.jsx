@@ -410,7 +410,9 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
 
   // Herhangi bir siparişe bağlı olmadan, birden fazla beden için TEK seferde (atomik) stok girişi/çıkışı yapar.
   // bedenMiktarlari: { [beden]: miktarString }, yon: "Giriş" (+) veya "Çıkış" (-).
-  async function bagimsizStokGirisiYap(productId, renk, bedenMiktarlari, yon, not, cariBaglantisi) {
+  // `kimlikSatirlari` (v1.744.52): form kimlik esaslı çalıştıysa seçilen varyantlar — [{ varyantId, renkId, olcuId, beden, miktar }].
+  // Hareket yine ad taşır (ekran ve defter gösterimi); sunucuya giden satır varyant KİMLİĞİYLE gider (`kimlik` haritası, hareket kimliği →).
+  async function bagimsizStokGirisiYap(productId, renk, bedenMiktarlari, yon, not, cariBaglantisi, kimlikSatirlari) {
     // SIRALI NUMARA (16 Eylül): rastgele dört hane çakışabiliyordu — aynı numarayı taşıyan iki
     // ayrı giriş, geri alma ve defter eşleştirmesini bozar. `fisNoUret` sayaçlı ve tarihli.
     // TEK FİŞ DEFTERİ (v1.734.0): sunucu yolunda numarayı SUNUCU verir (MNL-…), fiş ve satırları tek işlemde; yazılamazsa form
@@ -422,27 +424,32 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
     let toplamMiktar = 0;
     let urunRef = null;
     const kaynak = cariBaglantisi ? (cariBaglantisi.tip === "Alış" ? "Satınalma" : "Satış") : "Manuel";
+    const kimlik = {};
     const next = items.map((p) => {
       if (p.id !== productId) return p;
       urunRef = p;
       const yeniHareketler = [];
-      Object.entries(bedenMiktarlari).forEach(([beden, miktarStr]) => {
+      const girdiler = kimlikSatirlari ? kimlikSatirlari.map((k) => [k.beden, k.miktar, k]) : Object.entries(bedenMiktarlari).map(([b, m]) => [b, m, null]);
+      girdiler.forEach(([beden, miktarStr, k]) => {
         const miktar = parseFloat(miktarStr) || 0;
         if (miktar <= 0) return;
         const delta = yon === "Çıkış" ? -miktar : miktar;
         toplamDegisen++;
         toplamMiktar += miktar;
-        yeniHareketler.push({
+        const h = {
           id: uid("hrk"), tarih, renk, beden, miktar: delta,
           kaynak, cariId: (cariBaglantisi && cariBaglantisi.cariId) || null, fisNo, not: not || "",
-        });
+        };
+        if (k && k.varyantId) kimlik[h.id] = { varyantId: k.varyantId, renkId: k.renkId || null, olcuId: k.olcuId || null };
+        yeniHareketler.push(h);
       });
       if (yeniHareketler.length === 0) return p;
       return {
         ...p,
         variants: p.variants.map((v) => {
-          const h = yeniHareketler.find((x) => x.renk === v.renk && x.beden === v.beden);
-          return h ? { ...v, miktar: stokYuvarla(v.miktar + h.miktar) } : v;
+          // Aynı adlı iki varyant kimlikle ayrı ayrı girildiyse ekrandaki (adla gruplu) satıra ikisinin toplamı işlenir.
+          const top = yeniHareketler.filter((x) => x.renk === v.renk && x.beden === v.beden).reduce((t, x) => t + x.miktar, 0);
+          return top ? { ...v, miktar: stokYuvarla(v.miktar + top) } : v;
         }),
         hareketler: [...yeniHareketler, ...(p.hareketler || [])].slice(0, HAREKET_GECMIS_SINIRI),
       };
@@ -455,6 +462,7 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
       const no = await onStokFisiKes({
         fis: { tur: yon === "Çıkış" ? "Çıkış" : "Giriş", onek: "MNL", kaynak, aciklama: `Bağımsız stok ${yon === "Çıkış" ? "çıkışı" : "girişi"}${not ? ` — ${not}` : ""}` },
         eskiStok: items, yeniStok: next, anahtar: `bagimsiz|${productId}|${renk}`, hataEtiketi: `Stok ${yon === "Çıkış" ? "çıkışı" : "girişi"}`,
+        kimlik,
       });
       if (!no) return false;
       showToast(`Stok ${yon === "Çıkış" ? "çıkışı" : "girişi"} kaydedildi — fiş: ${no}`);

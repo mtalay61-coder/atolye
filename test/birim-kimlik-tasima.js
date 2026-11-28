@@ -35,6 +35,14 @@ bekle("ürün nesnesi verilmezse (eski çağrı biçimi) çökmez, adla gider", 
 bekle("yer tutucu (Standart) için kimlik de ad da gitmez", kim(fisKesStokSatiri("u1", h("Standart", "Standart"), { id: "u1", variants: [{ renk: "Standart", beden: "Standart", renkKimlik: "x", olcuId: "y" }] })), { renkId: null, renk: null, olcuId: null, olcu: null });
 bekle("fisKesVaryantKimligi: eşleşme birebir adladır (boş ↔ boş)", fisKesVaryantKimligi({ variants: [{ renk: "", beden: "", renkKimlik: "r", olcuId: "o" }] }, {}), { renkId: "r", olcuId: "o" });
 
+// SEÇİCİDEN GELEN AÇIK KİMLİK (v1.744.52): kullanıcı mevcut varyantı kimliğiyle seçti → satır varyant kimliğiyle gider.
+const acikSatir = (s) => ({ varyantId: s.varyantId, renkId: s.renkId, renk: s.renk, olcuId: s.olcuId, olcu: s.olcu });
+bekle("açık seçim: varyant + ölçü kimliği gider; renksiz varyantta renk adı da kimliği de gitmez",
+  acikSatir(fisKesStokSatiri("u1", h("Standart", "40"), sunger, { varyantId: "v-b", renkId: null, olcuId: "olcu-boyut-40" })), { varyantId: "v-b", renkId: null, renk: null, olcuId: "olcu-boyut-40", olcu: "40" });
+bekle("açık seçim, AYNI ADLI iki varyant: ad aynı, giden kimlik SEÇİLEN varyantınki (addan arama yapılmaz)",
+  [acikSatir(fisKesStokSatiri("u1", h("Standart", "40"), sunger, { varyantId: "v-beden", renkId: null, olcuId: "b-40" })).olcuId, acikSatir(fisKesStokSatiri("u1", h("Standart", "40"), sunger, { varyantId: "v-boyut", renkId: null, olcuId: "olcu-boyut-40" })).olcuId], ["b-40", "olcu-boyut-40"]);
+bekle("açık seçim yoksa satırda varyantId ANAHTARI yok (öteki akışların yükü değişmedi)", "varyantId" in fisKesStokSatiri("u3", h("Siyah", "41"), bot), false);
+
 // Rezervasyon: kimlik yalnız sunucudan geldiyse geri gider; sütunu olmayan sunucuya gönderilmez.
 const rez = TABLO_SEMA.stok_rezervasyonlari.satir;
 const r0 = { id: "z1", urunId: "u3", urunAd: "Bot", renk: "Siyah", beden: "40", miktar: 2, siparisNo: "S-1" };

@@ -101,6 +101,56 @@ function ekiKokeAc(kayit) {
   return ek && typeof ek === "object" && !Array.isArray(ek) ? { ...ek, ...kalan } : kalan;
 }
 
+// KİMLİK DEPOSU (v1.744.52 — kullanıcı: "Renk/ölçü seçeneğinin değeri ID olsun; adı yalnız gösterilsin. Aynı adlı kayıtlar tür ve kod
+// gibi anlaşılır bilgilerle ayırt edilsin."). Ekranın okuduğu `varyantlar` görünümü ADLA grupludur: aynı adlı iki kaydı ayıramaz. Seçiciler
+// için sunucunun KENDİ kimlik tabloları (stk_varyant, stk_renk, stk_olcu — oturum açmış kullanıcıya zaten açık) ayrıca okunur ve burada
+// tutulur. Ürün nesnesine KONMAZ: ürün kaydı yerel kopyaya ve fark katmanına gider; oraya sızan alan şema dışı sayılıp sunucuya yazılırdı.
+// Okunamazsa (eski sunucu, ağ) depo boş kalır ve ekranlar bugünkü adlı seçime döner — kimlik UYDURULMAZ.
+const KIMLIK_DEPOSU = { hazir: false, urun: new Map(), renk: new Map(), olcu: new Map(), renkAdSayisi: new Map() };
+const kimlikAdAnahtari = (ad) => String(ad == null ? "" : ad).trim().replace(/\s+/g, " ").toLocaleLowerCase("tr");
+function kimlikDeposuKur(varyantSatir, renkSatir, olcuSatir) {
+  KIMLIK_DEPOSU.hazir = false;
+  KIMLIK_DEPOSU.urun = new Map(); KIMLIK_DEPOSU.renk = new Map(); KIMLIK_DEPOSU.olcu = new Map(); KIMLIK_DEPOSU.renkAdSayisi = new Map();
+  if (!Array.isArray(varyantSatir) || !Array.isArray(renkSatir) || !Array.isArray(olcuSatir)) return;
+  renkSatir.forEach((r) => {
+    KIMLIK_DEPOSU.renk.set(r.id, { id: r.id, ad: r.ad, tur: r.tur || "", kod: r.kod || r.barkod_kodu || r.renk_kodu || "", aktif: r.aktif !== false });
+    if (r.aktif !== false) { const k = kimlikAdAnahtari(r.ad); KIMLIK_DEPOSU.renkAdSayisi.set(k, (KIMLIK_DEPOSU.renkAdSayisi.get(k) || 0) + 1); }
+  });
+  olcuSatir.forEach((o) => KIMLIK_DEPOSU.olcu.set(o.id, { id: o.id, ad: o.ad, tur: o.tur || "", aktif: o.aktif !== false }));
+  varyantSatir.forEach((v) => {
+    const r = v.renk_id ? KIMLIK_DEPOSU.renk.get(v.renk_id) : null, o = v.olcu_id ? KIMLIK_DEPOSU.olcu.get(v.olcu_id) : null;
+    if ((v.renk_id && !r) || (v.olcu_id && !o)) return;   // bağı çözülemeyen varyant seçiciye girmez
+    if (!KIMLIK_DEPOSU.urun.has(v.urun_id)) KIMLIK_DEPOSU.urun.set(v.urun_id, []);
+    KIMLIK_DEPOSU.urun.get(v.urun_id).push({
+      varyantId: v.id, aktif: v.aktif !== false,
+      renkId: v.renk_id || null, renkAd: r ? r.ad : "Standart", renkTur: r ? r.tur : "", renkKod: r ? r.kod : "", renkAktif: r ? r.aktif : true,
+      olcuId: v.olcu_id || null, olcuAd: o ? o.ad : "Standart", olcuTur: o ? o.tur : "", olcuAktif: o ? o.aktif : true,
+    });
+  });
+  KIMLIK_DEPOSU.hazir = true;
+}
+// Ürünün kimlikli varyantları; depo hazır değilse ya da ürünün kaydı yoksa null (ekran adlı seçime döner).
+function urunKimlikVaryantlari(urunId) {
+  if (!KIMLIK_DEPOSU.hazir) return null;
+  const l = KIMLIK_DEPOSU.urun.get(urunId);
+  return l && l.length ? l : null;
+}
+// Görünüm satırının (ad + ad) kimliği: üründe o adlarla TEK varyant varsa onun kimlikleri; birden çoksa boş (tahmin yok).
+function kimlikVaryantBul(urunId, renk, beden) {
+  const l = urunKimlikVaryantlari(urunId);
+  if (!l) return null;
+  const es = l.filter((k) => k.renkAd === (renk || "Standart") && k.olcuAd === (beden || "Standart"));
+  return es.length === 1 ? es[0] : null;
+}
+const RENK_TUR_ETIKETI = { renk: "Renk", model: "Kombinasyon", serbest: "Serbest" };
+// Seçenek etiketi: ad; aynı adda başka ETKİN renk kaydı da varsa (ya da listede aynı ad yineleniyorsa) tür ve kodla ayırt edilir.
+function kimlikRenkEtiketi(k, listedeYinelenen) {
+  const ad = k.renkId ? k.renkAd : "Standart";
+  const cok = k.renkId && (listedeYinelenen || (KIMLIK_DEPOSU.renkAdSayisi.get(kimlikAdAnahtari(k.renkAd)) || 0) > 1);
+  const ek = cok ? [RENK_TUR_ETIKETI[k.renkTur] || k.renkTur, k.renkKod ? `kod ${k.renkKod}` : `no ${String(k.renkId).slice(-4)}`].filter(Boolean).join(" · ") : "";
+  return `${ad}${ek ? ` — ${ek}` : ""}${k.renkAktif === false ? " (pasif)" : ""}`;
+}
+
 function kayitaCevir(satir) {
   const k = {};
   Object.entries(satir || {}).forEach(([s, v]) => {
@@ -154,6 +204,14 @@ async function supabasedenOku(secenek = {}) {
   // `select=*` (v1.727.0): cari v2 sütunu (`cari_aktif`) cari-v2.sql çalıştırılmadan yok — sütun adıyla istenirse okuma
   // hata verir ve stok bayrağı da okunmazdı.
   const stokV2Ayari = yalniz ? null : v2AyarlariniOku();
+  // Kimlik tabloları (yukarıda KİMLİK DEPOSU): varyantlarla BİRLİKTE okunur; okunamazsa null → depo boş, ekranlar adlı seçimde kalır.
+  const kimlikOkumasi = okunur("varyantlar")
+    ? Promise.all([
+      supabaseTumSatirlar("stk_varyant", "select=id,urun_id,renk_id,olcu_id,aktif&order=id.asc"),
+      supabaseTumSatirlar("stk_renk", "select=id,ad,tur,kod,barkod_kodu,renk_kodu,aktif&order=id.asc"),
+      supabaseTumSatirlar("stk_olcu", "select=id,ad,tur,aktif&order=id.asc"),
+    ]).catch(() => null)
+    : null;
 
   const [
     tanimSatir, cariSatir, cariHareket, urunSatir, varyantSatir, hareketSatir,
@@ -179,6 +237,7 @@ async function supabasedenOku(secenek = {}) {
   ]);
 
   if (stokV2Ayari) await stokV2Ayari;
+  if (kimlikOkumasi) { const ks = await kimlikOkumasi; kimlikDeposuKur(ks && ks[0], ks && ks[1], ks && ks[2]); }
   if (okunur("urunler") && !secenek.resimsiz) urunDisSutunlariniKaydet(urunSatir);
 
   // Sürüm sayaçları uygulama kaydına DEĞİL, ayrı haritaya alınır (bkz. _surumler yorumu).
@@ -232,14 +291,18 @@ async function supabasedenOku(secenek = {}) {
 
   const stok = urunSatir.map((u) => ({
     ...ekiKokeAc(kayitaCevir(u)),
-    variants: (varyantMap.get(u.id) || []).map((v) => ({
-      renk: v.renk, renkId: v.renk_id || null, beden: v.beden,
-      miktar: stokYuvarla(v.miktar), minStok: v.min_stok || 0,
-      // KİMLİKLER (v1.744.51, Paket S görünümü): ölçü kimliği, HER türden rengin kimliği (renkId yalnız düz renkte dolu — ad değiştirme
-      // onu kullanır, dokunulmadı) ve varyant kimliği. Sunucu bu sütunları vermiyorsa (paket kurulu değil) alanlar hiç oluşmaz ve her şey
-      // eskisi gibi adla çalışır. Aynı adla birden çok varyant varsa sunucu kimlikleri BOŞ verir: istemci tahmin etmez.
-      ...(v.renk_kimlik ? { renkKimlik: v.renk_kimlik } : {}), ...(v.olcu_id ? { olcuId: v.olcu_id } : {}), ...(v.varyant_id ? { varyantId: v.varyant_id } : {}),
-    })),
+    variants: (varyantMap.get(u.id) || []).map((v) => {
+      // KİMLİKLER (v1.744.51 / .52): ölçü kimliği, HER türden rengin kimliği (renkId yalnız düz renkte dolu — ad değiştirme onu kullanır,
+      // dokunulmadı) ve varyant kimliği. Kaynak sırası: kimlik deposu (sunucunun varyant tablosu; üründe o adlarla TEK varyant varsa),
+      // yoksa görünümün kimlik sütunları (Paket S). İkisi de yoksa alanlar hiç oluşmaz ve her şey adla çalışır. Aynı adla birden çok
+      // varyant varsa kimlik BOŞ kalır: istemci tahmin etmez.
+      const k = kimlikVaryantBul(u.id, v.renk, v.beden) || (KIMLIK_DEPOSU.hazir ? null : { renkId: v.renk_kimlik, olcuId: v.olcu_id, varyantId: v.varyant_id });
+      return {
+        renk: v.renk, renkId: v.renk_id || null, beden: v.beden,
+        miktar: stokYuvarla(v.miktar), minStok: v.min_stok || 0,
+        ...(k && k.renkId ? { renkKimlik: k.renkId } : {}), ...(k && k.olcuId ? { olcuId: k.olcuId } : {}), ...(k && k.varyantId ? { varyantId: k.varyantId } : {}),
+      };
+    }),
     hareketler: (hareketMap.get(u.id) || []).map((h) => ekiKokeAc(kayitaCevir(h))),
   }));
 

@@ -37,9 +37,18 @@ function fisKesVaryantKimligi(urun, h) {
   const v = ((urun && urun.variants) || []).find((x) => (x.renk || "") === (h.renk || "") && (x.beden || "") === (h.beden || ""));
   return { renkId: (v && v.renkKimlik) || null, olcuId: (v && v.olcuId) || null };
 }
-function fisKesStokSatiri(urunId, h, urun) {
+// `acik` (v1.744.52): kullanıcı seçicide MEVCUT bir varyantı KİMLİĞİYLE seçtiyse { varyantId, renkId, olcuId } — satır varyant kimliğiyle
+// gider, sunucu ürün / renk / ölçü / etkinlik bağını doğrular (Paket Y). Ad yalnız gösterim ve tutarlılık denetimi için eşlik eder.
+function fisKesStokSatiri(urunId, h, urun, acik) {
   const cocuk = TABLO_SEMA.urunler.cocuklar.find((c) => c.tablo === "stok_hareketleri");
   const satir = cocuk.cikar({ id: urunId, hareketler: [h] })[0];
+  if (acik && acik.varyantId) {
+    return { ...stokV2HareketSatiri(satir, {
+      renkId: acik.renkId || null, olcuId: acik.olcuId || null,
+      renk: acik.renkId && !stokV2YerTutucuMu(satir.renk) ? satir.renk : null,
+      olcu: acik.olcuId && !stokV2YerTutucuMu(satir.beden) ? satir.beden : null,
+    }), varyantId: acik.varyantId };
+  }
   const kim = fisKesVaryantKimligi(urun, h);
   return stokV2HareketSatiri(satir, {
     renkId: stokV2YerTutucuMu(satir.renk) ? null : kim.renkId, olcuId: stokV2YerTutucuMu(satir.beden) ? null : kim.olcuId,
@@ -291,14 +300,14 @@ function fisKesStokUygula(setStok, etkStok, doldur) {
 
 // YALNIZ STOK SATIRLI FİŞ (saf, v1.733.1 — numune; ileride elle giriş, sayım, açılış): yerel hesabın yer tutuculu (FIS_YER) yeni
 // hareketlerinden `fis_kes` yükü. `fis`: { tur, onek, kaynak, aciklama, kullanici, ek, … } — aile "stok". Satır yoksa `bos`.
-function stokFisiYuku({ fis, eskiStok, yeniStok, istek }) {
+function stokFisiYuku({ fis, eskiStok, yeniStok, istek, kimlik }) {
   const etkStok = fisKesEtkilenen(eskiStok, yeniStok, fisKesDegisenIdler(eskiStok, yeniStok));
   const satirlar = [];
   const kalemler = [];
   const stokHareketleri = [];
   etkStok.yeniler.forEach((u) => (u.hareketler || []).forEach((h) => {
     if (h.fisNo !== FIS_YER) return;
-    satirlar.push(fisKesStokSatiri(u.id, h, u));
+    satirlar.push(fisKesStokSatiri(u.id, h, u, kimlik && kimlik[h.id]));
     kalemler.push({ urunId: u.id, urunAd: u.ad, renk: h.renk, beden: h.beden, miktar: h.miktar, hareketId: h.id });
     stokHareketleri.push({ ...h, urunId: u.id, urunAd: u.ad });
   }));

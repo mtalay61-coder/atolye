@@ -6,9 +6,39 @@ function BagimsizStokGirisiFormu({ items, asortiler, onKaydet, onAsortiOlustur, 
   const [not, setNot] = useState("");
 
   const urun = items.find((p) => p.id === urunId);
-  const renkler = urun ? Array.from(new Set(urun.variants.map((v) => v.renk))) : [];
+  // KİMLİK ESASLI SEÇİM (v1.744.52 — kullanıcı: "Renk/ölçü seçeneğinin değeri ID olsun; adı yalnız gösterilsin. Aynı adlı kayıtlar tür
+  // ve kod gibi anlaşılır bilgilerle ayırt edilsin."). Sunucunun varyant kayıtları okunabildiyse (045 kimlik deposu) seçenekler ürünün
+  // GERÇEK varyantlarıdır: renk seçeneğinin değeri renk kimliği, her miktar kutusu bir varyant kimliği. Kayıt varyant kimliğiyle gider.
+  // Depo yoksa (eski sunucu) form bugünkü adlı seçimle çalışır. Görünenler: etkin varyantlar + pasif olup stoğu kalanlar (düşülebilsin).
+  const RENKSIZ = "__renksiz__";
+  const kimlikli = urun ? urunKimlikVaryantlari(urun.id) : null;
+  const gorunur = kimlikli ? kimlikli.filter((k) => k.aktif || urun.variants.some((v) => v.renk === k.renkAd && v.beden === k.olcuAd)) : [];
+  const KIMLIK = gorunur.length > 0;
+  const renkSecenekleri = (() => {
+    const gorulen = new Map();
+    gorunur.forEach((k) => { const deger = k.renkId || RENKSIZ; if (!gorulen.has(deger)) gorulen.set(deger, k); });
+    const liste = [...gorulen.entries()];
+    const adSayisi = (ad) => liste.filter(([, k]) => kimlikAdAnahtari(k.renkAd) === kimlikAdAnahtari(ad)).length;
+    return liste.map(([deger, k]) => ({ deger, ad: k.renkAd, etiket: kimlikRenkEtiketi(k, adSayisi(k.renkAd) > 1), ipucu: k.renkId ? `${RENK_TUR_ETIKETI[k.renkTur] || k.renkTur || "Renk"}${k.renkKod ? ` · kod ${k.renkKod}` : ""} · kimlik ${k.renkId}` : "Renksiz" }));
+  })();
+  const seciliRenk = KIMLIK ? renkSecenekleri.find((r) => r.deger === renk) : null;
+  const olcuSatirlari = (() => {
+    if (!KIMLIK || !renk) return [];
+    const l = gorunur.filter((k) => (k.renkId || RENKSIZ) === renk);
+    const sira = bedenSirala(Array.from(new Set(l.map((k) => k.olcuAd))));
+    return l.slice().sort((a, b) => sira.indexOf(a.olcuAd) - sira.indexOf(b.olcuAd) || String(a.varyantId).localeCompare(String(b.varyantId)));
+  })();
+  const olcuAdSayisi = (ad) => olcuSatirlari.filter((k) => k.olcuAd === ad).length;
+  // Ölçü etiketi: ad; aynı ad bu renkte yineleniyorsa ya da ölçü kaydının grubu ürünün ölçü tipiyle çelişiyorsa grup da yazılır.
+  const olcuEki = (k) => {
+    const grupFarkli = ["Beden", "Boyut"].includes(urun.olcuTipi) && ["Beden", "Boyut"].includes(k.olcuTur) && k.olcuTur !== urun.olcuTipi;
+    return `${olcuAdSayisi(k.olcuAd) > 1 || grupFarkli ? ` [${k.olcuTur || "?"}]` : ""}${!k.aktif || k.olcuAktif === false ? " (pasif)" : ""}`;
+  };
+  const renkler = urun && !KIMLIK ? Array.from(new Set(urun.variants.map((v) => v.renk))) : [];
   // Bedenler küçükten büyüğe: varyantlar ekleme sırasında duruyor, beden ise SIRA ifade eder.
-  const bedenler = urun && renk
+  const bedenler = KIMLIK
+    ? Array.from(new Set(olcuSatirlari.map((k) => k.olcuAd)))
+    : urun && renk
     ? bedenSirala(urun.variants.filter((v) => v.renk === renk).map((v) => v.beden))
     : [];
   const [manuelYon, setManuelYon] = useState("Giriş");
@@ -32,7 +62,12 @@ function BagimsizStokGirisiFormu({ items, asortiler, onKaydet, onAsortiOlustur, 
     if (!urun || !renk || kaydediliyor) return;
     setKaydediliyor(true);
     let ok;
-    try { ok = await onKaydet(urunId, renk, bedenMiktarlar, gercekYon, not.trim(), null); } finally { setKaydediliyor(false); }
+    try {
+      ok = KIMLIK
+        ? await onKaydet(urunId, seciliRenk ? seciliRenk.ad : "Standart", {}, gercekYon, not.trim(), null,
+          olcuSatirlari.map((k) => ({ varyantId: k.varyantId, renkId: k.renkId, olcuId: k.olcuId, beden: k.olcuAd, miktar: bedenMiktarlar[k.varyantId] })))
+        : await onKaydet(urunId, renk, bedenMiktarlar, gercekYon, not.trim(), null);
+    } finally { setKaydediliyor(false); }
     if (ok === false) return;
     setUrunId(""); setRenk(""); setBedenMiktarlar({}); setNot(""); setManuelYon("Giriş");
     onKapat();
@@ -63,7 +98,9 @@ function BagimsizStokGirisiFormu({ items, asortiler, onKaydet, onAsortiOlustur, 
           <Field label="Renk">
             <select data-stok-giris-renk="1" value={renk} onChange={(e) => renkSec(e.target.value)} style={{ ...inputStyle, minWidth: 140 }}>
               <option value="">Renk seçin…</option>
-              {renkler.map((r) => <option key={r}>{r}</option>)}
+              {KIMLIK
+                ? renkSecenekleri.map((r) => <option key={r.deger} value={r.deger} title={r.ipucu} data-renk-ad={r.ad}>{r.etiket}</option>)
+                : renkler.map((r) => <option key={r}>{r}</option>)}
             </select>
           </Field>
         )}
@@ -98,21 +135,30 @@ function BagimsizStokGirisiFormu({ items, asortiler, onKaydet, onAsortiOlustur, 
             asortiler={asortiler}
             bedenSecenekleri={bedenler}
             olcuTipi={urun.olcuTipi}
-            onUygula={(sonuc) => setBedenMiktarlar({ ...bedenMiktarlar, ...sonuc })}
+            onUygula={(sonuc) => {
+              if (!KIMLIK) { setBedenMiktarlar({ ...bedenMiktarlar, ...sonuc }); return; }
+              // Asorti ölçü ADIYLA gelir: o adla bu renkte TEK varyant varsa ona yazılır; aynı adlı iki varyantta elle girilir.
+              const y = { ...bedenMiktarlar };
+              Object.entries(sonuc).forEach(([ad, m]) => { const es = olcuSatirlari.filter((k) => k.olcuAd === ad); if (es.length === 1) y[es[0].varyantId] = m; });
+              setBedenMiktarlar(y);
+            }}
           />
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            {bedenler.map((b) => {
-              const varyant = urun.variants.find((v) => v.renk === renk && v.beden === b);
+            {(KIMLIK ? olcuSatirlari.map((k) => ({ anahtar: k.varyantId, b: k.olcuAd, k })) : bedenler.map((b) => ({ anahtar: b, b, k: null }))).map(({ anahtar, b, k }) => {
+              // Mevcut miktar ekrandaki (adla gruplu) satırdan; aynı adlı iki varyantta satır ikisinin TOPLAMIDIR — yanıltmasın diye gösterilmez.
+              const varyant = urun.variants.find((v) => v.renk === (KIMLIK ? (seciliRenk ? seciliRenk.ad : "Standart") : renk) && v.beden === b);
+              const mevcut = k && olcuAdSayisi(b) > 1 ? "—" : varyant ? varyant.miktar : 0;
               return (
-                <label key={b} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 3 }}>
-                  <span className="mono" style={{ fontSize: 11, fontWeight: 700, color: "var(--erp-text)" }}>{olcuGoster(b, "Miktar")}</span>
-                  <span className="mono" style={{ fontSize: 9, color: "var(--erp-text-3)" }}>mevcut: {varyant ? varyant.miktar : 0}</span>
+                <label key={anahtar} title={k ? `varyant ${k.varyantId}${k.olcuId ? ` · ölçü ${k.olcuTur} · kimlik ${k.olcuId}` : ""}` : undefined} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 3 }}>
+                  <span className="mono" style={{ fontSize: 11, fontWeight: 700, color: "var(--erp-text)" }}>{olcuGoster(b, "Miktar")}{k ? olcuEki(k) : ""}</span>
+                  <span className="mono" style={{ fontSize: 9, color: "var(--erp-text-3)" }}>mevcut: {mevcut}</span>
                   <input
                     data-stok-giris-miktar={b}
+                    data-varyant-id={k ? k.varyantId : undefined}
                     type="number"
                     min="0"
-                    value={bedenMiktarlar[b] || ""}
-                    onChange={(e) => setBedenMiktarlar({ ...bedenMiktarlar, [b]: e.target.value })}
+                    value={bedenMiktarlar[anahtar] || ""}
+                    onChange={(e) => setBedenMiktarlar({ ...bedenMiktarlar, [anahtar]: e.target.value })}
                     style={{ ...inputStyle, width: 64, textAlign: "center", padding: "6px" }}
                   />
                 </label>
@@ -120,7 +166,7 @@ function BagimsizStokGirisiFormu({ items, asortiler, onKaydet, onAsortiOlustur, 
             })}
           </div>
           <AsortiOlusturTeklifi
-            degerler={bedenMiktarlar}
+            degerler={KIMLIK ? Object.fromEntries(olcuSatirlari.filter((k) => olcuAdSayisi(k.olcuAd) === 1 && bedenMiktarlar[k.varyantId]).map((k) => [k.olcuAd, bedenMiktarlar[k.varyantId]])) : bedenMiktarlar}
             bedenSecenekleri={bedenler}
             asortiler={asortiler}
             onOlustur={onAsortiOlustur}
