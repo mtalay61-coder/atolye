@@ -492,7 +492,7 @@ const VIRMAN_SEBEPLERI = [
   "Hesaplar arası aktarım",
   "Kasa devri",
 ];
-const SURUM = "1.744.52";
+const SURUM = "1.744.53";
 const SURUM_TARIHI = "2026-11-28";
 const SURUM_NOTU = "Stok girişinde renk ve ölçü kimlikle seçiliyor; aynı adlı kayıtlar tür ve kodla ayırt ediliyor";
 
@@ -525,6 +525,7 @@ function donemKilidiEngel(tarihler, showToast, islem = "Kayıt") {
 const SAYFA_SEKMESI_ALANI = { muhasebe: "odemetahsilat", cekler: "odemetahsilat", odemerapor: "odemetahsilat", bankaexcel: "odemetahsilat", teklif: "siparis" };   // teklif: v1.723.0, Sipariş'in alt sekmesi
 
 const SURUM_GECMISI = [
+  { surum: "1.744.53", tarih: "28.11.2026", eklenen: [], degisen: ["Kimlik yalnız ETKİN kayıtlarda kendiliğinden taşınır: pasif varyant ya da pasif renk / ölçü kaydında teslim ve fiş satırları bugünkü gibi adla gider (1.744.51–52 adayında, reçete rengi pasif renk kaydındaki varyanta denk gelince tüketim sessizce o varyanttan düşüyordu; sunucunun reddi korunmalıydı — yerel ölçümde yakalandı, yayınlanmadı). Stok girişi formunda pasif kayda giriş kutusu kapalı, çıkış açık. Görünüm sütunları (Paket S) artık kimlik kaynağı değil; tek kaynak sunucunun varyant tablosu."], duzeltilen: [] },
   { surum: "1.744.52", tarih: "28.11.2026", eklenen: ["Stok girişi (Bağımsız Stok Girişi / Çıkışı) kimlik esaslı: renk seçeneğinin değeri renk kimliği, her miktar kutusu bir varyant kimliği; ad yalnız gösterilir. Aynı adda birden çok renk kaydı varsa seçenek tür ve kodla, aynı adlı ölçüler grubuyla (Beden / Boyut) ayırt edilir. Kayıt varyant kimliğiyle gider; sunucu ürün, renk, ölçü ve etkinlik bağını doğrular."], degisen: ["Varyant kimlikleri artık sunucunun kendi varyant, renk ve ölçü tablolarından okunuyor (görünüm sütunlarına bağlı değil); okunamazsa ekranlar adlı seçimde kalır."], duzeltilen: [] },
   { surum: "1.744.51", tarih: "28.11.2026", eklenen: [], degisen: ["Kimlik dönüşümü (istemci, 1. adım): varyantların sunucudan gelen renk / ölçü kimliği okunuyor; fiş ve stok satırları (teslim, stok girişi / çıkışı, satış, alış) bu kimlikle gidiyor — sunucu kimlik varken adı aramıyor. Yeni sipariş kaleminde kimlik seçilen varyanttan alınıyor; rezervasyonda sunucudan gelen kimlik korunuyor. Kimlik vermeyen sunucuda (Paket S kurulu değilken) her şey eskisi gibi adla çalışır. İstemci addan kimlik uydurmaz.", "1.744.49 geri dönüş dosyasına, 1.744.50 yayınlanmamış fason paketine ayrıldığı için bu sürüm 1.744.51."], duzeltilen: [] },
   { surum: "1.744.48", tarih: "27.11.2026", eklenen: [], degisen: [], duzeltilen: ["Tanımlar › renk adı değiştirme: değişiklikten sonra ekrandaki Tanımlar eski adda kalıyordu (\"N üründe\" rozeti kayboluyordu). Daha önemlisi, aynı cihazdan sayfa yenilenmeden yapılan bir sonraki Tanımlar kaydı eski adı sunucuya geri yazabiliyor, sipariş kalemleri yeni adda kaldığı için bağ kopabiliyordu. Buluttan gelen Tanımlar artık ekrana işleniyor; başka cihazın Tanımlar değişikliği de açık ekrana yansıyor.", "Gönderilmeyi bekleyen bir Tanımlar değişikliği yeniden gönderilirken, başka cihaz bu arada AYNI öğeyi değiştirdiyse artık sessizce ezilmiyor: çakışma şeridi çıkıyor ve hangisinin geçerli olacağı soruluyor."] },

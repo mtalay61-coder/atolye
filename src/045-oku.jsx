@@ -293,10 +293,14 @@ async function supabasedenOku(secenek = {}) {
     ...ekiKokeAc(kayitaCevir(u)),
     variants: (varyantMap.get(u.id) || []).map((v) => {
       // KİMLİKLER (v1.744.51 / .52): ölçü kimliği, HER türden rengin kimliği (renkId yalnız düz renkte dolu — ad değiştirme onu kullanır,
-      // dokunulmadı) ve varyant kimliği. Kaynak sırası: kimlik deposu (sunucunun varyant tablosu; üründe o adlarla TEK varyant varsa),
-      // yoksa görünümün kimlik sütunları (Paket S). İkisi de yoksa alanlar hiç oluşmaz ve her şey adla çalışır. Aynı adla birden çok
-      // varyant varsa kimlik BOŞ kalır: istemci tahmin etmez.
-      const k = kimlikVaryantBul(u.id, v.renk, v.beden) || (KIMLIK_DEPOSU.hazir ? null : { renkId: v.renk_kimlik, olcuId: v.olcu_id, varyantId: v.varyant_id });
+      // dokunulmadı) ve varyant kimliği. Kaynak: kimlik deposu (sunucunun varyant tablosu) — üründe o adlarla TEK varyant varsa. Depo yoksa
+      // alanlar hiç oluşmaz ve her şey adla çalışır. Aynı adla birden çok varyant varsa kimlik BOŞ kalır: istemci tahmin etmez.
+      // YALNIZ ETKİN KAYITLAR (ölçüm, 28 Kasım — teslimde reçete rengi "Kahve", hammaddenin Kahve varyantı PASİF renk kaydında): kimlik
+      // kendiliğinden taşınınca tüketim sessizce o varyanttan düşüyordu; adla giderken sunucu reddediyordu (KR060). Pasif renk kaydına
+      // tüketim kuralı kullanıcı kararını bekliyor — karar gelene kadar pasif varyant / renk / ölçü kaydında kimlik TAŞINMAZ, satır bugünkü
+      // gibi adla gider ve sonuç değişmez. (Stok girişi formunda pasif kayıt AÇIKÇA seçilebilir; orada kullanıcı neyi seçtiğini görür.)
+      const kb = kimlikVaryantBul(u.id, v.renk, v.beden);
+      const k = kb && kb.aktif && kb.renkAktif !== false && kb.olcuAktif !== false ? kb : null;
       return {
         renk: v.renk, renkId: v.renk_id || null, beden: v.beden,
         miktar: stokYuvarla(v.miktar), minStok: v.min_stok || 0,

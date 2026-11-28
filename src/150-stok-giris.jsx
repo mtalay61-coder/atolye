@@ -149,7 +149,7 @@ function BagimsizStokGirisiFormu({ items, asortiler, onKaydet, onAsortiOlustur, 
               const varyant = urun.variants.find((v) => v.renk === (KIMLIK ? (seciliRenk ? seciliRenk.ad : "Standart") : renk) && v.beden === b);
               const mevcut = k && olcuAdSayisi(b) > 1 ? "—" : varyant ? varyant.miktar : 0;
               return (
-                <label key={anahtar} title={k ? `varyant ${k.varyantId}${k.olcuId ? ` · ölçü ${k.olcuTur} · kimlik ${k.olcuId}` : ""}` : undefined} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 3 }}>
+                <label key={anahtar} title={k ? `varyant ${k.varyantId}${k.olcuId ? ` · ölçü ${k.olcuTur} · kimlik ${k.olcuId}` : ""}${!k.aktif || k.renkAktif === false || k.olcuAktif === false ? " · PASİF kayıt: giriş yapılamaz, yalnız çıkış" : ""}` : undefined} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 3 }}>
                   <span className="mono" style={{ fontSize: 11, fontWeight: 700, color: "var(--erp-text)" }}>{olcuGoster(b, "Miktar")}{k ? olcuEki(k) : ""}</span>
                   <span className="mono" style={{ fontSize: 9, color: "var(--erp-text-3)" }}>mevcut: {mevcut}</span>
                   <input
@@ -158,6 +158,8 @@ function BagimsizStokGirisiFormu({ items, asortiler, onKaydet, onAsortiOlustur, 
                     type="number"
                     min="0"
                     value={bedenMiktarlar[anahtar] || ""}
+                    // Pasif varyanta / pasif renk-ölçü kaydına GİRİŞ yapılmaz (sunucu da reddeder, KR074); elde kalan stok ÇIKIŞLA düşülebilir.
+                    disabled={!!k && gercekYon === "Giriş" && (!k.aktif || k.renkAktif === false || k.olcuAktif === false)}
                     onChange={(e) => setBedenMiktarlar({ ...bedenMiktarlar, [anahtar]: e.target.value })}
                     style={{ ...inputStyle, width: 64, textAlign: "center", padding: "6px" }}
                   />
