@@ -42,6 +42,7 @@ node birim-personel-mesai.js || HATA=1
 node birim-ambalaj.js || HATA=1
 node birim-fiyat-kurali.js || HATA=1
 node birim-satir-esitle.js || HATA=1
+node birim-kimlik-tasima.js || HATA=1
 node birim-stok-no-onar.js || HATA=1
 node birim-degisiklik.js || HATA=1
 node birim-sunucu-carisi.js || HATA=1

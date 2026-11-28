@@ -308,6 +308,8 @@ const TABLO_SEMA = {
       siparis_no: r.siparisNo || null, uretim_no: r.uretimNo || null,
       miktar: r.miktar || 0, tuketilen: r.tuketilen || 0,
       tarih: r.tarih || new Date().toISOString(),
+      // Renk / ölçü kimliği (v1.744.51): yalnız sunucudan GELDİYSE geri gider — sütunu olmayan sunucuya hiç gönderilmez.
+      ...(r.renkId ? { renk_id: r.renkId } : {}), ...(r.olcuId ? { olcu_id: r.olcuId } : {}),
     }),
     cocuklar: [],
   },

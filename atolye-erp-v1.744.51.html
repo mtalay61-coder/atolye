@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Atölye ERP 1.744.46</title>
+<title>Atölye ERP 1.744.51</title>
 <!-- KURULABİLİR UYGULAMA (24 Eylül, v1.440.0 — kullanıcı: "uygulamayı kısayol olarak nasıl
      yapacağım masaüstüne / nerede var yükleme"). Tarayıcı bir sayfayı ancak şu üçü varsa
      "kurulabilir" sayıyor: manifest + ikonlar + fetch dinleyen bir servis çalışanı. Üçü de yoktu,
@@ -2319,9 +2319,9 @@ const VIRMAN_SEBEPLERI = [
     "Hesaplar arası aktarım",
     "Kasa devri",
 ];
-const SURUM = "1.744.46";
-const SURUM_TARIHI = "2026-11-27";
-const SURUM_NOTU = "Renk adı değişikliği sunucuda tek işlem; Tanımlar iki cihazdan aynı anda kaydedilince birinin eklediği artık kaybolmuyor";
+const SURUM = "1.744.51";
+const SURUM_TARIHI = "2026-11-28";
+const SURUM_NOTU = "Fiş ve stok satırları renk / ölçü kimliğiyle gidiyor; yeni sipariş kalemi kimliği seçilen varyanttan alıyor";
 // ================= SÜRÜM GEÇMİŞİ (23 Eylül, v1.421.0) =================
 // Kullanıcı: "Bundan sonra sürümlerde yaptığımız değişiklikleri sürüm geçmişine not edelim;
 // kullanıcılar bilgilensin. Tanımlar'da sürüm geçmişi kalsın: neler eklendi, değişti, hata vs."
@@ -2351,6 +2351,9 @@ function donemKilidiEngel(tarihler, showToast, islem = "Kayıt") {
 }
 const SAYFA_SEKMESI_ALANI = { muhasebe: "odemetahsilat", cekler: "odemetahsilat", odemerapor: "odemetahsilat", bankaexcel: "odemetahsilat", teklif: "siparis" }; // teklif: v1.723.0, Sipariş'in alt sekmesi
 const SURUM_GECMISI = [
+    { surum: "1.744.51", tarih: "28.11.2026", eklenen: [], degisen: ["Kimlik dönüşümü (istemci, 1. adım): varyantların sunucudan gelen renk / ölçü kimliği okunuyor; fiş ve stok satırları (teslim, stok girişi / çıkışı, satış, alış) bu kimlikle gidiyor — sunucu kimlik varken adı aramıyor. Yeni sipariş kaleminde kimlik seçilen varyanttan alınıyor; rezervasyonda sunucudan gelen kimlik korunuyor. Kimlik vermeyen sunucuda (Paket S kurulu değilken) her şey eskisi gibi adla çalışır. İstemci addan kimlik uydurmaz.", "1.744.49 geri dönüş dosyasına, 1.744.50 yayınlanmamış fason paketine ayrıldığı için bu sürüm 1.744.51."], duzeltilen: [] },
+    { surum: "1.744.48", tarih: "27.11.2026", eklenen: [], degisen: [], duzeltilen: ["Tanımlar › renk adı değiştirme: değişiklikten sonra ekrandaki Tanımlar eski adda kalıyordu (\"N üründe\" rozeti kayboluyordu). Daha önemlisi, aynı cihazdan sayfa yenilenmeden yapılan bir sonraki Tanımlar kaydı eski adı sunucuya geri yazabiliyor, sipariş kalemleri yeni adda kaldığı için bağ kopabiliyordu. Buluttan gelen Tanımlar artık ekrana işleniyor; başka cihazın Tanımlar değişikliği de açık ekrana yansıyor.", "Gönderilmeyi bekleyen bir Tanımlar değişikliği yeniden gönderilirken, başka cihaz bu arada AYNI öğeyi değiştirdiyse artık sessizce ezilmiyor: çakışma şeridi çıkıyor ve hangisinin geçerli olacağı soruluyor."] },
+    { surum: "1.744.47", tarih: "27.11.2026", eklenen: [], degisen: ["Bu numara geri dönüş dosyasına ayrıldı (1.744.44 ile aynı uygulama). Yeni özellik içermez."], duzeltilen: [] },
     { surum: "1.744.46", tarih: "27.11.2026", eklenen: [], degisen: [], duzeltilen: ["Tanımlar › renk adı değiştirme artık sunucuda TEK işlem (stok-v2/guvenlik/26-b1-renk-ad-degistir.sql kurulu ise): Tanımlar, sipariş kalemleri, üretim, rezervasyon, koliler, reçete, renk resimleri ve harici barkodlar aynı anda güncellenir; değişiklik sırasında bu kayıtlara başka yazma araya giremez. Eskiden bu cihazın henüz görmediği, başka cihazdan az önce girilmiş sipariş kalemi eski adda kalıyor ve varyant bağı kopuyordu. Değişiklikten sonra eski bir sekmenin eski adla gönderdiği kayıt da sunucuda yeni ada çevrilir. Buluta gönderilmeyi bekleyen kayıt varken ad değiştirilmez. Sunucu kurulumu yoksa ad değiştirilmez ve bunu açıkça söyler (eski, hatalı yönteme dönülmez). Bir rengin eski adı başka bir renge verilemez (Yönetici serbest bırakmadıkça); eski adı belirsiz ya da rengi silinmiş kayıt sessizce bağlanmaz, açık uyarıyla reddedilir.", "Tanımlar iki cihazdan aynı anda kaydedilince birinin eklediği (ör. yeni renk) artık kaybolmuyor: kayıt sunucudaki sürümle koşullu yazılıyor, arada başka cihaz yazdıysa güncel hâl yeniden okunup birleştiriliyor. İki cihaz AYNI öğeyi farklı değiştirdiyse hiçbiri sessizce seçilmiyor: bu cihazın değişikliği bekletiliyor, üstteki \"İnceleme gerekiyor\" şeridinde hangi öğede ne çakıştığı yazıyor; \"Benimkini uygula\" ya da \"Sunucudakini al\" seçilir. (1.744.38 numarası renk adı düzeltmesinin ayrı dalında.)"] },
     { surum: "1.744.45", tarih: "27.11.2026", eklenen: [], degisen: ["Bu numara geri dönüş dosyasına ayrıldı (1.744.37 ile aynı uygulama; yalnız gerektiğinde yayına alınır). Yeni özellik içermez."], duzeltilen: [] },
     { surum: "1.744.44", tarih: "27.11.2026", eklenen: [], degisen: [], duzeltilen: ["Silme yetkisi olmayan kullanıcıda fiş iptali ve Geri Al düğmeleri artık görünmüyor (sunucu zaten reddediyordu)"] },
@@ -7280,6 +7283,8 @@ const TABLO_SEMA = {
             siparis_no: r.siparisNo || null, uretim_no: r.uretimNo || null,
             miktar: r.miktar || 0, tuketilen: r.tuketilen || 0,
             tarih: r.tarih || new Date().toISOString(),
+            // Renk / ölçü kimliği (v1.744.51): yalnız sunucudan GELDİYSE geri gider — sütunu olmayan sunucuya hiç gönderilmez.
+            ...(r.renkId ? { renk_id: r.renkId } : {}), ...(r.olcuId ? { olcu_id: r.olcuId } : {}),
         }),
         cocuklar: [],
     },
@@ -9093,6 +9098,10 @@ async function supabasedenOku(secenek = {}) {
         variants: (varyantMap.get(u.id) || []).map((v) => ({
             renk: v.renk, renkId: v.renk_id || null, beden: v.beden,
             miktar: stokYuvarla(v.miktar), minStok: v.min_stok || 0,
+            // KİMLİKLER (v1.744.51, Paket S görünümü): ölçü kimliği, HER türden rengin kimliği (renkId yalnız düz renkte dolu — ad değiştirme
+            // onu kullanır, dokunulmadı) ve varyant kimliği. Sunucu bu sütunları vermiyorsa (paket kurulu değil) alanlar hiç oluşmaz ve her şey
+            // eskisi gibi adla çalışır. Aynı adla birden çok varyant varsa sunucu kimlikleri BOŞ verir: istemci tahmin etmez.
+            ...(v.renk_kimlik ? { renkKimlik: v.renk_kimlik } : {}), ...(v.olcu_id ? { olcuId: v.olcu_id } : {}), ...(v.varyant_id ? { varyantId: v.varyant_id } : {}),
         })),
         hareketler: (hareketMap.get(u.id) || []).map((h) => ekiKokeAc(kayitaCevir(h))),
     }));
@@ -15483,13 +15492,20 @@ function fisYerTutucuDoldur(x, fisNo, anaNo) {
     return JSON.parse(metin);
 }
 // ---- Sunucu satır biçimleri (saf) — yazma katmanının kullandığı dönüşümlerle AYNI ----
-// Stok hareketi: 035 şemasındaki hareket satırı → stk_yaz satırı (038 `stokV2HareketSatiri`). Renk / ölçü ADIYLA gider; sunucu
-// kimliğe çözer (stk_varyant_coz).
-function fisKesStokSatiri(urunId, h) {
+// Stok hareketi: 035 şemasındaki hareket satırı → stk_yaz satırı (038 `stokV2HareketSatiri`).
+// KİMLİK ESAS, AD GÖSTERİM (v1.744.51): hareketin düştüğü varyant ürünün varyantlarında bulunur (ekranın kullandığı birebir ad eşleşmesi)
+// ve o varyantın SUNUCUDAN gelen renk / ölçü kimliği satırla birlikte gider; sunucu kimlik verilmişse adı aramaz (stk_varyant_coz).
+// Kimlik yoksa (yeni açılan varyant, kimlik vermeyen sunucu, aynı adlı çift) eskisi gibi adla gider — istemci addan kimlik UYDURMAZ.
+function fisKesVaryantKimligi(urun, h) {
+    const v = ((urun && urun.variants) || []).find((x) => (x.renk || "") === (h.renk || "") && (x.beden || "") === (h.beden || ""));
+    return { renkId: (v && v.renkKimlik) || null, olcuId: (v && v.olcuId) || null };
+}
+function fisKesStokSatiri(urunId, h, urun) {
     const cocuk = TABLO_SEMA.urunler.cocuklar.find((c) => c.tablo === "stok_hareketleri");
     const satir = cocuk.cikar({ id: urunId, hareketler: [h] })[0];
+    const kim = fisKesVaryantKimligi(urun, h);
     return stokV2HareketSatiri(satir, {
-        renkId: null, olcuId: null,
+        renkId: stokV2YerTutucuMu(satir.renk) ? null : kim.renkId, olcuId: stokV2YerTutucuMu(satir.beden) ? null : kim.olcuId,
         renk: stokV2YerTutucuMu(satir.renk) ? null : satir.renk,
         olcu: stokV2YerTutucuMu(satir.beden) ? null : satir.beden,
     });
@@ -15773,7 +15789,7 @@ function stokFisiYuku({ fis, eskiStok, yeniStok, istek }) {
     etkStok.yeniler.forEach((u) => (u.hareketler || []).forEach((h) => {
         if (h.fisNo !== FIS_YER)
             return;
-        satirlar.push(fisKesStokSatiri(u.id, h));
+        satirlar.push(fisKesStokSatiri(u.id, h, u));
         kalemler.push({ urunId: u.id, urunAd: u.ad, renk: h.renk, beden: h.beden, miktar: h.miktar, hareketId: h.id });
         stokHareketleri.push({ ...h, urunId: u.id, urunAd: u.ad });
     }));
@@ -17219,7 +17235,7 @@ function uretimTeslimSunucuYuku({ siparis, prosesAdi, atamaFisAdi, eskiStok, yen
     etkStok.yeniler.forEach((u) => (u.hareketler || []).forEach((h) => {
         if (!buFisin(h))
             return;
-        stokSatirlari.push(fisKesStokSatiri(u.id, h));
+        stokSatirlari.push(fisKesStokSatiri(u.id, h, u));
         kalemler.push({ urunId: u.id, urunAd: u.ad, renk: h.renk, beden: h.beden, miktar: h.miktar, hareketId: h.id, uretimFisAdi: h.uretimFisAdi });
         stokHareketleri.push({ ...h, urunId: u.id, urunAd: u.ad });
     }));
@@ -18815,7 +18831,7 @@ function siparisTeslimSunucuYuku({ siparis, fisGovdesi2, sonuc, islenenler, deft
     const kimlikler = new Set([...(sonuc.kimlikler || new Map()).values()]);
     const stokSatirlari = [];
     (sonuc.stok || []).forEach((u) => (u.hareketler || []).forEach((h) => { if (kimlikler.has(h.id))
-        stokSatirlari.push(fisKesStokSatiri(u.id, h)); }));
+        stokSatirlari.push(fisKesStokSatiri(u.id, h, u)); }));
     const cariHareketleri = (sonuc.cariHareketleri || []).map((h) => ({
         ...h, id: h.id || uid("hrk"), fisNo: FIS_YER, zaman: h.zaman || zaman, kullanici: h.kullanici || kullaniciAd,
     }));
@@ -20693,7 +20709,7 @@ function stokFisiSunucuYuku({ cariId, tip, fis, fisGovdesi, sonuc, kalemler, kay
     const altSatirlar = etkSiparis.yeniler.flatMap((s) => fisKesSiparisKalemleri(s, bagliKalemler.filter((k) => k.siparis.id === s.id).map((k) => k.kalemId)));
     const stokSatirlari = [];
     (sonuc.stok || []).forEach((u) => (u.hareketler || []).forEach((h) => { if (kimlikler.has(h.id))
-        stokSatirlari.push(fisKesStokSatiri(u.id, h)); }));
+        stokSatirlari.push(fisKesStokSatiri(u.id, h, u)); }));
     const belgeNo = (fis.fisNo || "").trim();
     const yuk = {
         istek,
@@ -22478,7 +22494,7 @@ function useFisDefteriYazma(d) {
 //     değişikliği kaybolmaz, başka cihazın eklediği / değiştirdiği / sildiği öğe korunur — eski kopya bütünüyle gönderilmez.
 // Bu dosya App'e bağlı değil: `mevcut` verilir, uzlaşmış hâl döner; ekranı App günceller.
 // Döner: { tanimlar, ozet } | null (okunamadı). Okuma başarılıysa taban = sunucu hâli, tazelik işareti yenilenir.
-async function tanimlariSunucudanTazele(mevcut) {
+async function tanimlariSunucudanTazele(mevcut, secenek) {
     if (!supabaseAcikMi())
         return { tanimlar: mevcut, ozet: null };
     let bulut;
@@ -22505,6 +22521,16 @@ async function tanimlariSunucudanTazele(mevcut) {
     if (taban === undefined && bulut) {
         const bekleyenVar = typeof bekleyenYazmalariOku === "function" && !!bekleyenYazmalariOku()["tanimlar:data"];
         taban = bekleyenVar ? tabansizTaban(mevcut, bulut) : mevcut;
+    }
+    // ÇAKIŞMA VARSA UZLAŞTIRMA YOK (v1.744.48 — test/inceleme/ekran-tanim-tazele.js T4). Bekleyen tanım kaydı yeniden gönderilirken
+    // (100, `secenek.cakismaKontrol`) bu cihazın bekleyen değişikliği ile başka cihazın bu arada yaptığı değişiklik AYNI öğedeyse,
+    // aşağıdaki uzlaştırma bu cihazı kazandırıp TABANI sunucu hâline çekiyordu → ardından gelen sürüm koşullu yazma (030) çakışmayı
+    // göremiyor, bu cihaz öbürünü SESSİZCE eziyordu (çakışma şeridi hiç çıkmıyordu). Çakışma varken ekran ve taban OLDUĞU GİBİ bırakılır;
+    // yazma çakışmayı kendi bulur, değişiklik "inceleme"ye düşer, kullanıcıya sorulur ("Benimkini uygula" / "Sunucudakini al").
+    if (secenek && secenek.cakismaKontrol && bulut && taban !== undefined && typeof tanimCakismalari === "function"
+        && tanimCakismalari(mevcut, bulut, taban).length > 0) {
+        tanimlarOkundu();
+        return { tanimlar: mevcut, ozet: null, cakisma: true };
     }
     const u = tanimlarUzlastir(mevcut, bulut, taban, tanimSilinenleriOku());
     if (bulut)
@@ -24415,7 +24441,7 @@ function AtolyeUygulamasi() {
             isler.push(tanimIsiSirala(async () => {
                 if (bulutYazmaEngeli())
                     return;
-                const taze = await tanimlariSunucudanTazele(tanimRef.current || tanimlar);
+                const taze = await tanimlariSunucudanTazele(tanimRef.current || tanimlar, { cakismaKontrol: true });
                 if (!taze)
                     return;
                 if (bulutYazmaEngeli())
@@ -24511,6 +24537,8 @@ function AtolyeUygulamasi() {
     // Ekrandaki son hâl (v1.645.7): tazelemede buluttan gelenle karşılaştırmak için — aynıysa "başka cihaz" değil (047
     // `degisiklikIcerikAyni`). Her çizimde güncellenir; geri çağırma bayat kapanış yerine bunu okur.
     const guncelDurumRef = useRef({});
+    if (typeof window !== "undefined" && window.__TANI_AC)
+        window.__TANI = guncelDurumRef; // sınama gözlemi (yalnız okuma)
     guncelDurumRef.current = { stok, cariler, siparisler, uretim, stokRezervasyonlari, onaylar, cop, tanimlar, muhasebe, koliler, gorevler, faturalar, teklifler, fisDefteri, modeller };
     // FİYAT KUTULARI (v1.744.42, 094 `fiyatAlanYetkileri`): ekranlar kutuyu kapatmak için buradan okur (prop zinciri kurmadan).
     if (typeof window !== "undefined")
@@ -24591,8 +24619,17 @@ function AtolyeUygulamasi() {
                 // Tanımlar bulut hâli ekrandakine EKLENİR: yalnız buluttan gelen anahtarlar karşılaştırılır.
                 if (bulut.tanimlar) {
                     const mevcut = Object.fromEntries(Object.keys(bulut.tanimlar).map((k) => [k, (g.tanimlar || {})[k]]));
-                    if (!ayni(alan, mevcut))
+                    // KARŞILAŞTIRMA BULUTLA (v1.744.48): burada `ayni(alan, mevcut)` çağrılıyordu — o yardımcı ekrandaki Tanımlar'ı (g.tanimlar)
+                    // verilen değerle karşılaştırır, `mevcut` ise ekrandaki hâlin KENDİ alt kümesi: anahtar kümeleri aynıyken hep "aynı" çıkıyor,
+                    // buluttan gelen Tanımlar ekrana HİÇ işlenmiyordu; taban ise (aşağıda) bulut hâline geçiyordu. Sonuç (canlıda 27 Kasım, renk
+                    // adı sunucuda değiştikten sonra "N üründe" rozeti kayboldu): ekranda eski ad kalıyor, aynı cihazın SONRAKİ Tanımlar kaydı
+                    // eski adı "yerel değişiklik" sanıp sunucuya geri yazıyor, kalemler yeni adda kaldığı için bağ kopuyordu. Doğrusu: ekrandaki
+                    // değerler (bulutun getirdiği anahtarlar için) BULUT hâliyle karşılaştırılır.
+                    if (!degisiklikIcerikAyni(mevcut, bulut.tanimlar)) {
+                        degisen.push(alan);
+                        farklar[alan] = "içerik";
                         setTanimlar((t) => ({ ...t, ...bulut.tanimlar }));
+                    }
                     // TABAN + TAZELİK (v1.744.16): ekran sunucu hâline geçti — sonraki tanım yazması bununla üç yönlü uzlaşır.
                     tekilTabanAyarla("tanimlar", bulut.tanimlar);
                     tanimlarOkundu();
@@ -66502,6 +66539,9 @@ teklifKipi = false, teklifDuzenle = null, onTeklifKaydet, onTeklifVazgec, teklif
                     {
                         id: uid("kalem"), urunId: seciliUrun.id, urunAd: seciliUrun.ad, birim: seciliUrun.birim,
                         renk: kRenk, beden: x.beden, miktar: x.miktar, birimFiyat: olcuFiyati(x.beden), paraBirimi: kParaBirimi,
+                        // YENİ SEÇİMDE KİMLİK ESAS (v1.744.51): seçilen renk + ölçünün varyantından, sunucunun verdiği kimlikler kaleme yazılır
+                        // (ek alanında gider; sunucu doğrular). Kimlik yoksa alan hiç oluşmaz, sunucu belirsizlik yoksa kendisi doldurur.
+                        ...(() => { const kim = fisKesVaryantKimligi(seciliUrun, { renk: kRenk, beden: x.beden }); return { ...(kim.renkId ? { renkId: kim.renkId } : {}), ...(kim.olcuId ? { olcuId: kim.olcuId } : {}) }; })(),
                         // KDV oranı satırla birlikte yazılır (v1.502.0); eklendikten sonra değişmez.
                         ...(kdvAktif ? { kdvOrani: kKdvDeger } : {}),
                         // Kutu tercihi kaleme yazılır. Boşsa alan hiç oluşmaz; "seçildi ama rengi yok" gibi
@@ -74619,7 +74659,7 @@ class HataKalkani extends React.Component {
       style: { padding: 24, fontFamily: "ui-monospace, monospace", background: "#FCE7DA",
                color: "#7A3B22", minHeight: "100vh", whiteSpace: "pre-wrap", lineHeight: 1.6 }
     },
-      React.createElement("h2", { style: { marginTop: 0, color: "#B85C2E" } }, "Uygulama durdu (s\u00FCr\u00FCm 1.744.46)"),
+      React.createElement("h2", { style: { marginTop: 0, color: "#B85C2E" } }, "Uygulama durdu (s\u00FCr\u00FCm 1.744.51)"),
       React.createElement("p", null, "Bu ekran\u0131n g\u00F6r\u00FCnt\u00FCs\u00FCn\u00FC g\u00F6nderin. Verileriniz diskte duruyor, silinmedi."),
       React.createElement("pre", { style: { background: "#fff", padding: 12, borderRadius: 6, overflow: "auto" } },
         String(h && h.message || h) + "\n\n" + String(h && h.stack || "")),

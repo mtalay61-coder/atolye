@@ -235,6 +235,10 @@ async function supabasedenOku(secenek = {}) {
     variants: (varyantMap.get(u.id) || []).map((v) => ({
       renk: v.renk, renkId: v.renk_id || null, beden: v.beden,
       miktar: stokYuvarla(v.miktar), minStok: v.min_stok || 0,
+      // KİMLİKLER (v1.744.51, Paket S görünümü): ölçü kimliği, HER türden rengin kimliği (renkId yalnız düz renkte dolu — ad değiştirme
+      // onu kullanır, dokunulmadı) ve varyant kimliği. Sunucu bu sütunları vermiyorsa (paket kurulu değil) alanlar hiç oluşmaz ve her şey
+      // eskisi gibi adla çalışır. Aynı adla birden çok varyant varsa sunucu kimlikleri BOŞ verir: istemci tahmin etmez.
+      ...(v.renk_kimlik ? { renkKimlik: v.renk_kimlik } : {}), ...(v.olcu_id ? { olcuId: v.olcu_id } : {}), ...(v.varyant_id ? { varyantId: v.varyant_id } : {}),
     })),
     hareketler: (hareketMap.get(u.id) || []).map((h) => ekiKokeAc(kayitaCevir(h))),
   }));

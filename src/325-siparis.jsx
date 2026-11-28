@@ -662,6 +662,9 @@ function SiparisModule({ cop, aktifSekme, onSiparisGitGlobal, mobilBolumAyari, o
           {
             id: uid("kalem"), urunId: seciliUrun.id, urunAd: seciliUrun.ad, birim: seciliUrun.birim,
             renk: kRenk, beden: x.beden, miktar: x.miktar, birimFiyat: olcuFiyati(x.beden), paraBirimi: kParaBirimi,
+            // YENİ SEÇİMDE KİMLİK ESAS (v1.744.51): seçilen renk + ölçünün varyantından, sunucunun verdiği kimlikler kaleme yazılır
+            // (ek alanında gider; sunucu doğrular). Kimlik yoksa alan hiç oluşmaz, sunucu belirsizlik yoksa kendisi doldurur.
+            ...(() => { const kim = fisKesVaryantKimligi(seciliUrun, { renk: kRenk, beden: x.beden }); return { ...(kim.renkId ? { renkId: kim.renkId } : {}), ...(kim.olcuId ? { olcuId: kim.olcuId } : {}) }; })(),
             // KDV oranı satırla birlikte yazılır (v1.502.0); eklendikten sonra değişmez.
             ...(kdvAktif ? { kdvOrani: kKdvDeger } : {}),
             // Kutu tercihi kaleme yazılır. Boşsa alan hiç oluşmaz; "seçildi ama rengi yok" gibi

@@ -29,13 +29,20 @@ function fisYerTutucuDoldur(x, fisNo, anaNo) {
 }
 
 // ---- Sunucu satır biçimleri (saf) — yazma katmanının kullandığı dönüşümlerle AYNI ----
-// Stok hareketi: 035 şemasındaki hareket satırı → stk_yaz satırı (038 `stokV2HareketSatiri`). Renk / ölçü ADIYLA gider; sunucu
-// kimliğe çözer (stk_varyant_coz).
-function fisKesStokSatiri(urunId, h) {
+// Stok hareketi: 035 şemasındaki hareket satırı → stk_yaz satırı (038 `stokV2HareketSatiri`).
+// KİMLİK ESAS, AD GÖSTERİM (v1.744.51): hareketin düştüğü varyant ürünün varyantlarında bulunur (ekranın kullandığı birebir ad eşleşmesi)
+// ve o varyantın SUNUCUDAN gelen renk / ölçü kimliği satırla birlikte gider; sunucu kimlik verilmişse adı aramaz (stk_varyant_coz).
+// Kimlik yoksa (yeni açılan varyant, kimlik vermeyen sunucu, aynı adlı çift) eskisi gibi adla gider — istemci addan kimlik UYDURMAZ.
+function fisKesVaryantKimligi(urun, h) {
+  const v = ((urun && urun.variants) || []).find((x) => (x.renk || "") === (h.renk || "") && (x.beden || "") === (h.beden || ""));
+  return { renkId: (v && v.renkKimlik) || null, olcuId: (v && v.olcuId) || null };
+}
+function fisKesStokSatiri(urunId, h, urun) {
   const cocuk = TABLO_SEMA.urunler.cocuklar.find((c) => c.tablo === "stok_hareketleri");
   const satir = cocuk.cikar({ id: urunId, hareketler: [h] })[0];
+  const kim = fisKesVaryantKimligi(urun, h);
   return stokV2HareketSatiri(satir, {
-    renkId: null, olcuId: null,
+    renkId: stokV2YerTutucuMu(satir.renk) ? null : kim.renkId, olcuId: stokV2YerTutucuMu(satir.beden) ? null : kim.olcuId,
     renk: stokV2YerTutucuMu(satir.renk) ? null : satir.renk,
     olcu: stokV2YerTutucuMu(satir.beden) ? null : satir.beden,
   });
@@ -291,7 +298,7 @@ function stokFisiYuku({ fis, eskiStok, yeniStok, istek }) {
   const stokHareketleri = [];
   etkStok.yeniler.forEach((u) => (u.hareketler || []).forEach((h) => {
     if (h.fisNo !== FIS_YER) return;
-    satirlar.push(fisKesStokSatiri(u.id, h));
+    satirlar.push(fisKesStokSatiri(u.id, h, u));
     kalemler.push({ urunId: u.id, urunAd: u.ad, renk: h.renk, beden: h.beden, miktar: h.miktar, hareketId: h.id });
     stokHareketleri.push({ ...h, urunId: u.id, urunAd: u.ad });
   }));

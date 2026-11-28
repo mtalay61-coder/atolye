@@ -28,7 +28,7 @@ function uretimTeslimSunucuYuku({ siparis, prosesAdi, atamaFisAdi, eskiStok, yen
   const stokHareketleri = [];
   etkStok.yeniler.forEach((u) => (u.hareketler || []).forEach((h) => {
     if (!buFisin(h)) return;
-    stokSatirlari.push(fisKesStokSatiri(u.id, h));
+    stokSatirlari.push(fisKesStokSatiri(u.id, h, u));
     kalemler.push({ urunId: u.id, urunAd: u.ad, renk: h.renk, beden: h.beden, miktar: h.miktar, hareketId: h.id, uretimFisAdi: h.uretimFisAdi });
     stokHareketleri.push({ ...h, urunId: u.id, urunAd: u.ad });
   }));
