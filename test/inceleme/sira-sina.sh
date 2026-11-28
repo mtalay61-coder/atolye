@@ -26,6 +26,7 @@ insert into public.urunler (id, ad, kategori, mamul_tipi, olcu_tipi, birim, stok
                        when i between 84 and 88 then jsonb_build_object('id', 'rc-' || i, 'hammaddeUrunId', 'h-taban', 'renk', 'KAHVE', 'renkId', 'renk-mw7p1ue2-b6wc', 'beden', (36 + i - 84)::text, 'mamulRenk', '1052 - Kahve', 'proses', 'Üste', 'miktar', 1)
                        else jsonb_build_object('id', 'rc-' || i, 'hammaddeUrunId', 'h-ta', 'renk', 'Standart', 'beden', '36', 'mamulRenk', 'Başka', 'proses', 'Kesim', 'miktar', 1) end order by i) from generate_series(1, 114) i));
 SQL
+[ "${YALNIZ_TOHUM:-0}" = 1 ] && { echo "tohum hazır: $DB"; exit 0; }
 iz() { Q -F '|' -f $G/65-canli-veri-parmak-izi-salt-okur.sql > $T/$1; }
 degisen() { join -t'|' -j1 <(sort -t'|' -k1,1 $T/$1) <(sort -t'|' -k1,1 $T/$2) | awk -F'|' '$3 != $6 || $4 != $7 { printf "%s ", $1 }' | tr ' ' '\n' | sort -n | tr '\n' ' ' | sed 's/^ *//; s/ *$//'; }
 durum() { echo "41: $(Q -f $G/41-canli-paket-durum-salt-okur.sql | tail -1 | cut -d'|' -f3 | cut -c1-8) · B1: $(Q -f $G/26-b1-onkosul-salt-okur.sql | tail -1 | cut -d'|' -f5) · K: $(Q -f $G/52-k-durum-salt-okur.sql | tail -1 | cut -d'|' -f5)"; }
