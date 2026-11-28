@@ -1,0 +1,21 @@
+sira-sina · başlangıç şablonu b12_k_crlf (beş paket + Paket K)
+  başlangıç korumalar: 41: tutarlı · B1: KURULU · K: KURULU
+■ 1 · KAHVE ONARIMI (61-kahve-onarim-uygula.sql, iki kez)
+  ✓ parmak izinde yalnız 21, 23, 25 değişti (ürün TAM, reçete TAM, varyant TAM); 22, 24, 26, 27 ve bütün diğer tablolar aynı
+  ✓ önceki korumalar aynı
+■ 2 · PAKET Ö (62-o-uygula.sql, iki kez)
+  ✓ parmak izinde yalnız 32 değişti (stk_varyant_coz gövdesi); hiçbir veri kesiti değişmedi
+  ✓ önceki korumalar aynı
+  ✓ bu arada TABAN ASTARI'na adla istek açık hatayla reddedilir (KR062), veri değişmez
+■ 3 · TABAN ASTARI ONARIMI (64-taban-astari-uygula.sql, iki kez)
+  ✓ parmak izinde yalnız 25 değişti (varyant TAM); 26 (bağ dışı sütunlar), 27 (stok bakiyesi) ve bütün diğerleri aynı
+  ✓ önceki korumalar aynı
+■ 4 · PAKET V (59-v-uygula.sql, iki kez)
+  ✓ parmak izinde yalnız 33 ve 34 değişti (yeni fonksiyon + tetikleyici); hiçbir veri kesiti değişmedi
+  ✓ önceki korumalar aynı
+■ SON DURUM
+  ✓ Paket Ö ve V durum sorguları KURULU
+  ✓ baştan sona stok bakiyesi (27), varyant kimlikleri (26), reçetenin renkId dışındaki alanları (24) ve ürünlerin diğer alanları (22) hiç değişmedi
+  ✓ dört adımdan sonra adla istek doğru MEVCUT varyantı bulur: astar Kahve, TABAN ASTARI 36
+  ✓ ve hiçbir yeni varyant açılmadı (toplam sayı baştaki ile aynı)
+SONUÇ: 13 geçti · 0 kaldı
