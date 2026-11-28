@@ -53,4 +53,23 @@ select 0 as no, 'Paket S' as tablo, 'kurulum' as alan, (select count(*) from pg_
              and (select count(*) from pg_trigger g where not g.tgisinternal and g.tgenabled = 'O' and g.tgname = 'tanim_kimlik_koru') = 3 then 'KURULU' else 'EKSİK' end as sonuc
 union all select row_number() over ()::int, o.tablo, o.alan, 'adı olan ' || o.adli || ' · kimlikli ' || o.kimlikli || ' · doldurulabilir ' || o.doldurulabilir || ' · belirsiz (boş kalır) ' || (o.adli - o.kimlikli - o.doldurulabilir) || ' · ad–kimlik çelişkili ' || o.celiskili,
        case when o.celiskili > 0 then 'ÇELİŞKİ VAR' when o.adli = o.kimlikli then 'tamamı kimlikli' else 'eksik var' end from o
+-- VARYANT GÖRÜNÜMLERİ: kimlik sütunları SONDA mı, eski altı sütun yerinde mi, yetkiler kurulum öncesindeki gibi mi (yalnız oturum açmış kullanıcı okur; görünüm çağıranın yetkisiyle çalışır).
+union all select 100 + row_number() over (order by g.ad)::int, 'görünüm ' || g.ad, 'kimlik sütunları',
+       'sütunlar: ' || coalesce((select string_agg(c.column_name, ', ' order by c.ordinal_position) from information_schema.columns c where c.table_schema = 'public' and c.table_name = g.ad), 'GÖRÜNÜM YOK'),
+       case when (select string_agg(c.column_name, ',' order by c.ordinal_position) from information_schema.columns c where c.table_schema = 'public' and c.table_name = g.ad)
+                 = 'urun_id,renk,renk_id,beden,miktar,min_stok,olcu_id,renk_kimlik,varyant_id,kimlik_sayisi' then 'TAMAM' else 'BEKLENEN DEĞİL' end
+  from (values ('varyantlar'), ('stk_eski_varyantlar_g')) g(ad)
+union all select 110 + row_number() over (order by g.ad)::int, 'görünüm ' || g.ad, 'yetkiler',
+       'authenticated okur: ' || has_table_privilege('authenticated', 'public.' || g.ad, 'select')::text || ' · anon okur: ' || has_table_privilege('anon', 'public.' || g.ad, 'select')::text
+       || ' · çağıranın yetkisiyle: ' || coalesce((select (c.reloptions @> array['security_invoker=true'])::text from pg_class c where c.oid = to_regclass('public.' || g.ad)), 'false'),
+       case when has_table_privilege('authenticated', 'public.' || g.ad, 'select') and not has_table_privilege('anon', 'public.' || g.ad, 'select')
+             and coalesce((select c.reloptions @> array['security_invoker=true'] from pg_class c where c.oid = to_regclass('public.' || g.ad)), false) then 'TAMAM' else 'BEKLENEN DEĞİL' end
+  from (values ('varyantlar'), ('stk_eski_varyantlar_g')) g(ad)
+union all select 120, 'doğrulama fonksiyonları', 'yetkiler', 'anon / authenticated doğrudan çalıştırabilir mi: ' || (select coalesce(bool_or(has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute')), false)::text
+         from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname in ('s_bag', 's_coz', 's_kimlik', 's_kimlik_koru')),
+       case when (select coalesce(bool_or(has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute')), false)
+         from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname in ('s_bag', 's_coz', 's_kimlik', 's_kimlik_koru')) then 'AÇIK — beklenen değil' else 'TAMAM' end
+union all select 121, 'görünümden okunan kimlik', 'tutarlılık', 'kimlikli satır ' || (select count(*) from public.varyantlar where varyant_id is not null)::text || ' · aynı adla birden çok varyant (kimlik boş verilir) ' || (select count(*) from public.varyantlar where kimlik_sayisi > 1)::text
+       || ' · varyant tablosuyla uyuşmayan ' || (select count(*) from public.varyantlar g join public.stk_varyant v on v.id = g.varyant_id where v.urun_id is distinct from g.urun_id or v.renk_id is distinct from g.renk_kimlik or v.olcu_id is distinct from g.olcu_id)::text,
+       case when (select count(*) from public.varyantlar g join public.stk_varyant v on v.id = g.varyant_id where v.urun_id is distinct from g.urun_id or v.renk_id is distinct from g.renk_kimlik or v.olcu_id is distinct from g.olcu_id) = 0 then 'TAMAM' else 'UYUŞMAZLIK' end
 order by 1;

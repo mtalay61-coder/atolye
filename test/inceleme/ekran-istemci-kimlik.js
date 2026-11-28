@@ -18,7 +18,7 @@ const { Client } = require(process.env.KOPRU_PG || "pg");
 const ISTEMCI = process.env.ISTEMCI_DIZIN || path.join(__dirname, "..", "..");
 const G = path.join(__dirname, "..", "..", "stok-v2", "guvenlik");
 const SABLON = process.env.EKRAN_SABLON || "b12_vos", DB = "b12_ikim";
-const PAKETLER = GERCEK ? (process.env.PAKETLER || "kvos") : (/_vos$/.test(SABLON) ? "kvos" : "kvo");
+const PAKETLER = GERCEK ? (process.env.PAKETLER || "kvos") : (/_vosy$/.test(SABLON) ? "kvosy" : /_vos$/.test(SABLON) ? "kvos" : "kvo");
 const PAKET_S = /s/.test(PAKETLER);
 const satirlar = []; const yaz = (...a) => { const s = a.join(" "); satirlar.push(s); console.log(s); };
 let gecen = 0, kalan = 0;
@@ -30,9 +30,9 @@ const psqlSon = (args) => { const c = execFileSync("psql", ["-X", "-q", "-A", "-
 (async () => {
   let c;
   if (GERCEK) { execFileSync("bash", [path.join(__dirname, "../sb/sb-sifirla.sh"), "paketli"], { stdio: ["ignore", "pipe", "pipe"] });
-    for (const d of ["71-s-geri-al.sql", "59-v-geri-al.sql", "62-o-geri-al.sql"]) { try { psqlSon([SB_PG, "-f", path.join(G, d)]); } catch (e) { /* kurulu değilse */ } }
+    for (const d of ["73-y-geri-al.sql", "71-s-geri-al.sql", "59-v-geri-al.sql", "62-o-geri-al.sql"]) { try { psqlSon([SB_PG, "-f", path.join(G, d)]); } catch (e) { /* kurulu değilse */ } }
     for (const d of ["26-b1-uygula.sql", "52-k-uygula.sql", "59-v-uygula.sql", "62-o-uygula.sql"]) psqlSon([SB_PG, "-f", path.join(G, d)]);
-    if (PAKET_S) psqlSon([SB_PG, "-f", path.join(G, "71-s-uygula.sql")]);
+    if (PAKET_S) psqlSon([SB_PG, "-f", path.join(G, "71-s-uygula.sql")]); if (/y/.test(PAKETLER)) psqlSon([SB_PG, "-f", path.join(G, "73-y-uygula.sql")]);
     psqlSon([SB_PG, "-c", "notify pgrst, 'reload schema'"]); c = new Client({ connectionString: SB_PG }); await c.connect();
   } else { const y = new Client({ host: "localhost", database: "postgres", user: "postgres" }); await y.connect();
     await y.query(`drop database if exists ${DB}`); await y.query(`create database ${DB} template ${SABLON}`); await y.end(); c = new Client({ host: "localhost", database: DB, user: "postgres" }); await c.connect(); }
@@ -69,8 +69,10 @@ const psqlSon = (args) => { const c = execFileSync("psql", ["-X", "-q", "-A", "-
     const n = await s.locator("[data-stok-giris-renk] option").count(); const son = () => (n > 1 ? s.locator("[data-stok-giris-renk]").first().selectOption({ index: n - 1 }).catch(() => {}) : null);
     if (renk) await s.locator("[data-stok-giris-renk]").first().selectOption({ label: renk }, { timeout: 3000 }).catch(son); else await son();
     await s.waitForTimeout(300); const m = beden ? s.locator(`[data-stok-giris-miktar="${beden}"]`) : s.locator("[data-stok-giris-miktar]"); await m.first().fill(String(miktar), { timeout: 8000 }); return s.locator("[data-stok-giris-seridi] .btn-save").first(); };
-  yaz(`ekran-istemci-kimlik · istemci ${surum()} (${KIMLIKLI ? "kimlikli" : "adla giden"}) · ${GERCEK ? "GERÇEK API KİPİ (yerel Supabase; giriş ekrandan)" : `PostgreSQL kipi (şablon ${SABLON})`} · paketler: K + V + Ö${PAKET_S ? " + S" : " (S YOK: sunucu kimlik vermez)"}`);
-  const BEKLE = KIMLIKLI && PAKET_S;   // kimlik yalnız ikisi birlikteyken gider
+  yaz(`ekran-istemci-kimlik · istemci ${surum()} (${KIMLIKLI ? "kimlikli" : "adla giden"}) · ${GERCEK ? "GERÇEK API KİPİ (yerel Supabase; giriş ekrandan)" : `PostgreSQL kipi (şablon ${SABLON})`} · paketler: K + V + Ö${PAKET_S ? " + S" : " (S yok)"}${/y/.test(PAKETLER) ? " + Y" : ""}`);
+  // 1.744.52'den beri istemci kimlikleri sunucunun varyant tablolarından okur (DEPO): Paket S olmadan da kimlik gider.
+  const DEPO = fs.readFileSync(path.join(ISTEMCI, "src/045-oku.jsx"), "utf8").includes("KIMLIK_DEPOSU");
+  const BEKLE = KIMLIKLI && (PAKET_S || DEPO);
   const v0 = await vary();
   yaz(`\n■ 1 · STOK GİRİŞİ: SÜNGER · 40 → +12`); let b = giden.length;
   await (await girisHazirla("h-sunger", null, "40", 12)).click(); await s.waitForTimeout(5000); const v1 = await vary(); const y1 = stokSatirlari(b);
@@ -105,8 +107,8 @@ const psqlSon = (args) => { const c = execFileSync("psql", ["-X", "-q", "-A", "-
   const kal = (await c.query(`select k.renk, k.beden, k.miktar::float m, k.ek ->> 'renkId' r, k.ek ->> 'olcuId' o from public.siparis_kalemleri k join public.siparisler p on p.id = k.siparis_id where p.cari_id = 'ekr-musteri' and k.urun_id = 'ekr-bot' order by k.beden`)).rows;
   const gk = giden.slice(b).filter((x) => /alt_yaz|siparis_kalemleri|zarf/.test(x.yol) || true).flatMap((x) => bul(x.g, (o) => o.siparis_id && o.urun_id === "ekr-bot" && "beden" in o)).map((o) => `${o.renk}/${o.beden} ×${o.miktar} ek.renkId=${(o.ek || {}).renkId || o.renkId || "-"} ek.olcuId=${(o.ek || {}).olcuId || o.olcuId || "-"}`);
   yaz(`  ${sipHata ? "EKRAN ADIMI HATASI: " + sipHata : "kaydedildi"} · bildirim: ${kisa(await toastlar(s), 120)}`); yaz(`  giden kalem: ${JSON.stringify(gk)}`); yaz(`  veritabanındaki kalem: ${JSON.stringify(kal)}`);
-  k_(`yeni kalem ${KIMLIKLI && PAKET_S ? "İSTEMCİDEN kimlikle gitti" : "adla gitti"}; veritabanında kimlikler ${PAKET_S ? "dolu (r-siyah / b-41)" : "yok (Paket S kurulu değil)"}`, [[...new Set(gk)], kal.map((x) => `${x.renk}/${x.beden} ×${x.m} ${x.r || "-"}/${x.o || "-"}`)],
-    [[`Siyah/41 ×2 ek.renkId=${BEKLE ? "r-siyah" : "-"} ek.olcuId=${BEKLE ? "b-41" : "-"}`], [`Siyah/41 ×2 ${PAKET_S ? "r-siyah/b-41" : "-/-"}`]]);
+  k_(`yeni kalem ${BEKLE ? "İSTEMCİDEN kimlikle gitti" : "adla gitti"}; veritabanında kimlikler ${PAKET_S || BEKLE ? "dolu (r-siyah / b-41)" : "yok (Paket S kurulu değil)"}`, [[...new Set(gk)], kal.map((x) => `${x.renk}/${x.beden} ×${x.m} ${x.r || "-"}/${x.o || "-"}`)],
+    [[`Siyah/41 ×2 ek.renkId=${BEKLE ? "r-siyah" : "-"} ek.olcuId=${BEKLE ? "b-41" : "-"}`], [`Siyah/41 ×2 ${PAKET_S || BEKLE ? "r-siyah/b-41" : "-/-"}`]]);
   const red = (a.k.gunluk || []).filter((y) => !["GET", "HEAD", "OPTIONS"].includes(y.m) && y.durum >= 400).map((y) => `${y.m} ${y.yol.slice(0, 30)} ${y.durum} ${y.kod || ""}`);
   yaz(`\n  reddedilen yazmalar: ${JSON.stringify(red)} · sayfa hataları: ${JSON.stringify(a.hatalar)}`);
   k_(BEKLE ? "hiçbir yazma reddedilmedi, sayfa hatası yok" : "sayfa hatası yok", BEKLE ? [red, a.hatalar] : a.hatalar, BEKLE ? [[], []] : []);
