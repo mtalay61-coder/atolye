@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# PAKET S SUNUCU SINAMASI (28 Kasım): sipariş kalemi, üretim ve rezervasyonda renk / ölçü kimliği. Yalnız yerel PostgreSQL.
+# Şablon b12_vo = beş paket + K + V + Ö (canlının bugünkü hâli). İstemci yolu: jeton + authenticated rolü; eski istemci = kimlik göndermeyen yazma.
+set -uo pipefail
+cd "$(dirname "$0")/../.."; G=stok-v2/guvenlik; DB=s_sina; gecen=0; kalan=0; T=$(mktemp -d)
+psql -X -q -d postgres -c "drop database if exists $DB" -c "create database $DB template ${1:-b12_vo}" 2>/dev/null
+Q() { psql -X -q -At -v ON_ERROR_STOP=1 -d $DB "$@"; }
+k() { if [ "$2" = "$3" ]; then gecen=$((gecen + 1)); echo "  ✓ $1"; else kalan=$((kalan + 1)); echo "  ✗ KALDI $1 — görülen [$2] · beklenen [$3]"; fi; }
+SURUM=1.744.48   # eski istemci (yayındaki sürüm); YENI=1 ile kimlikleri bilen sürüm (1.744.51)
+ali() { Q -c "begin" -c "select set_config('request.jwt.claims', '{\"role\":\"authenticated\",\"email\":\"ali@atolye.local\"}', true), set_config('request.headers', '{\"x-atolye-surum\":\"$([ "${YENI:-0}" = 1 ] && echo 1.744.51 || echo $SURUM)\"}', true)" -c "set local role authenticated" -c "$1" -c "commit" 2>&1 | grep '^ERROR' | sed 's/^ERROR: *//' | cut -c1-${2:-130} | head -1; }
+kalem() { ali "select public.alt_yaz('{\"siparis_kalemleri\":{\"satirlar\":[$1]}}'::jsonb)" ${2:-130}; }
+ek() { Q -c "select coalesce(ek ->> 'renkId', '-') || '/' || coalesce(ek ->> 'olcuId', '-') from public.siparis_kalemleri where id = '$1'"; }
+for f in 71-s-uygula 71-s-geri-al 71-s-doldur; do sed 's/$/\r/' $G/$f.sql > $T/$f.sql; done
+Q <<'SQL'
+set session_replication_role = replica;
+insert into public.stk_renk (id, ad, tur, aktif) values ('sr-mavi-1', 'Mavi', 'renk', true), ('sr-mavi-2', 'Mavi', 'renk', true), ('sr-yesil', 'Yeşil', 'renk', true);
+insert into public.stk_olcu (id, ad, tur, aktif) values ('so-40-boyut', '40', 'Boyut', true);
+insert into public.urunler (id, ad, kategori, olcu_tipi, birim) values ('s-sunger', 'SÜNGER', 'Hammadde', 'Boyut', 'adet');
+insert into public.stk_varyant (id, urun_id, renk_id, olcu_id) values ('sv-sunger-40', 's-sunger', null, 'so-40-boyut');
+insert into public.siparis_kalemleri (id, siparis_id, urun_id, urun_ad, renk, beden, miktar, fiyat) values ('k-eski-1', 'sp-inc-1', 'ekr-bot', 'Ekran Bot', 'Siyah', '40', 5, 100), ('k-eski-2', 'sp-inc-1', 'ekr-bot', 'Ekran Bot', 'Mavi', '41', 2, 100);
+insert into public.uretim (id, siparis_no, takip_kodu, urun_id, asama, ek, renk, adet, model, beden_miktarlari, proses_ilerleme) values ('u-eski', 'UE1', 'UE1', 'ekr-bot', 'Planlandı', '{}', 'Taba', 5, 'Ekran Bot', '[{"beden":"40","miktar":3},{"beden":"41","miktar":2}]', '[]');
+SQL
+Q -c "set session_replication_role = replica; insert into public.stok_rezervasyonlari (id, urun_id, urun_ad, renk, beden, miktar, tuketilen, siparis_no, tarih) values ('z-eski', 'ekr-bot', 'Ekran Bot', 'Siyah', '41', 4, 0, 'SAT-9001', now())" > /dev/null
+iz() { Q -c "select md5(coalesce((select string_agg(md5((to_jsonb(k) - 'ek')::text), '' order by k.id) from public.siparis_kalemleri k), '') || coalesce((select string_agg(md5((to_jsonb(u) - 'ek' - 'surum')::text), '' order by u.id) from public.uretim u), '') || coalesce((select string_agg(md5((to_jsonb(z) - 'renk_id' - 'olcu_id' - 'surum')::text), '' order by z.id) from public.stok_rezervasyonlari z where z.id = 'z-eski'), ''))"; }
+onceki=$(pg_dump -s $DB | grep -v restrict | md5sum | cut -c1-12)
+echo "s-sunucu-sina · şablon ${1:-b12_vo} (beş paket + K + V + Ö)"
+i0=$(iz); r=$(Q -f $T/71-s-uygula.sql 2>&1 | grep -c KURULU); Q -f $T/71-s-uygula.sql > /dev/null 2>&1
+k "kurulum (CRLF, iki kez): KURULU; MEVCUT satırlara dokunmadı (kimlikler boş, diğer alanlar aynı)" "$r|$(ek k-eski-1)|$([ "$(iz)" = "$i0" ] && echo aynı)" "1|-/-|aynı"
+k "önceki korumalar aynı (41 · B1 · K · V · Ö)" "$(Q -f $G/41-canli-paket-durum-salt-okur.sql | tail -1 | cut -d'|' -f3 | cut -c1-8)|$(Q -f $G/26-b1-onkosul-salt-okur.sql | tail -1 | cut -d'|' -f5)|$(Q -f $G/52-k-durum-salt-okur.sql | tail -1 | cut -d'|' -f5)|$(Q -f $G/62-o-durum-salt-okur.sql | head -1 | grep -o 'YENİ')|$(Q -f $G/59-v-durum-salt-okur.sql | tail -1 | cut -d'|' -f5)" "tutarlı|KURULU|KURULU|YENİ|KURULU"
+echo "■ SİPARİŞ KALEMİ (alt_yaz)"
+r=$(kalem '{"id":"k1","siparis_id":"sp-inc-1","urun_id":"ekr-bot","urun_ad":"Ekran Bot","renk":"Siyah","beden":"40","miktar":3,"fiyat":10}'); k "S1 ESKİ istemci (kimlik göndermez): kalem yazıldı, sunucu kimlikleri doldurdu" "${r:-tamam}|$(ek k1)" "tamam|r-siyah/b-40"
+r=$(YENI=1 kalem '{"id":"k2","siparis_id":"sp-inc-1","urun_id":"ekr-bot","urun_ad":"Ekran Bot","renk":"Taba","beden":"41","miktar":1,"fiyat":10,"ek":{"renkId":"srenk-b0f70f1be079","olcuId":"b-41","kdvOrani":10}}'); k "S2 YENİ istemci doğru kimliklerle: kabul; ek alanındaki diğer bilgi (kdvOrani) korundu" "${r:-tamam}|$(ek k2)|$(Q -c "select ek ->> 'kdvOrani' from public.siparis_kalemleri where id = 'k2'")" "tamam|srenk-b0f70f1be079/b-41|10"
+r=$(YENI=1 kalem '{"id":"k3","siparis_id":"sp-inc-1","urun_id":"ekr-bot","urun_ad":"Ekran Bot","renk":"Siyah","beden":"40","miktar":1,"ek":{"renkId":"r-vizon"}}' 70); echo "    S3 → $r"; k "S3 ad Siyah, kimlik Vizon Yılan: açık hata (KR071), kalem yazılmadı" "$(echo "$r" | grep -o KR071)|$(Q -c "select count(*) from public.siparis_kalemleri where id = 'k3'")" "KR071|0"
+r=$(YENI=1 kalem '{"id":"k4","siparis_id":"sp-inc-1","urun_id":"ekr-bot","urun_ad":"Ekran Bot","renk":"Siyah","beden":"40","miktar":1,"ek":{"renkId":"yok-boyle-renk"}}' 60); k "S4 var olmayan kimlik: açık hata (KR070), kalem yazılmadı" "$(echo "$r" | grep -o KR070)|$(Q -c "select count(*) from public.siparis_kalemleri where id = 'k4'")" "KR070|0"
+r=$(YENI=1 kalem '{"id":"k5","siparis_id":"sp-inc-1","urun_id":"ekr-bot","urun_ad":"Ekran Bot","renk":"Siyah","beden":"40","miktar":1,"ek":{"olcuId":"so-40-boyut"}}' 90); echo "    S5 → $r"; k "S5 BEDEN / BOYUT: Beden ürününe Boyut grubundan ölçü kimliği: açık hata (KR072)" "$(echo "$r" | grep -o KR072)|$(Q -c "select count(*) from public.siparis_kalemleri where id = 'k5'")" "KR072|0"
+r=$(kalem '{"id":"k6","siparis_id":"sp-inc-1","urun_id":"s-sunger","urun_ad":"SÜNGER","renk":"Standart","beden":"40","miktar":1}'); k "S6 BEDEN / BOYUT: Boyut ürününde kimliksiz \"40\" → ürünün grubundaki Boyut kaydı (Beden değil); renk yer tutucu → kimlik yok" "${r:-tamam}|$(ek k6)" "tamam|-/so-40-boyut"
+r=$(kalem '{"id":"k1","siparis_id":"sp-inc-1","urun_id":"ekr-bot","urun_ad":"Ekran Bot","renk":"Taba","beden":"41","miktar":3,"fiyat":10,"ek":{"renkId":"r-siyah","olcuId":"b-40"}}'); k "S7 ESKİ istemci kalemin rengini / bedenini değiştirir, eski kimlikleri taşır: ret YOK, kimlikler yeni ada göre yenilendi" "${r:-tamam}|$(ek k1)" "tamam|srenk-b0f70f1be079/b-41"
+r=$(kalem '{"id":"k7","siparis_id":"sp-inc-1","urun_id":"inc-bot","urun_ad":"İnceleme Bot","renk":"Mavi","beden":"40","miktar":1}'); k "S8 BELİRSİZ ad (iki etkin \"Mavi\", üründe varyant yok): kalem yazıldı, renk kimliği BOŞ bırakıldı (tahmin yok)" "${r:-tamam}|$(ek k7)" "tamam|-/b-40"
+r=$(kalem '{"id":"k1","siparis_id":"sp-inc-1","urun_id":"ekr-bot","urun_ad":"Ekran Bot","renk":"Taba","beden":"41","miktar":9,"fiyat":10,"ek":{"renkId":"r-siyah","olcuId":"b-40"}}'); r2=$(kalem '{"id":"k1","siparis_id":"sp-inc-1","urun_id":"ekr-bot","urun_ad":"Ekran Bot","renk":"Taba","beden":"41","miktar":9,"fiyat":10,"ek":{"renkId":"r-siyah","olcuId":"b-40"}}')
+k "S9 BEKLEYEN YAZMA: eski istemcinin bayat kimlikli aynı kaydı İKİ KEZ göndermesi (yeniden deneme): ikisi de kabul, sonuç aynı ve doğru kimlikli" "${r:-tamam}|${r2:-tamam}|$(ek k1)|$(Q -c "select miktar from public.siparis_kalemleri where id = 'k1'")" "tamam|tamam|srenk-b0f70f1be079/b-41|9"
+r=$(kalem '{"id":"k8","siparis_id":"sp-inc-1","urun_id":"ekr-bot","urun_ad":"Ekran Bot","renk":"Siyah","beden":"40","miktar":1,"ek":{"renkId":"r-vizon","olcuId":"so-40-boyut"}}'); k "S9b ESKİ istemci yanlış / başka gruptan kimlik taşıyor: ret YOK, kimlikler yok sayıldı ve addan doğru bulundu" "${r:-tamam}|$(ek k8)" "tamam|r-siyah/b-40"
+r=$(YENI=1 kalem '{"id":"k2","siparis_id":"sp-inc-1","urun_id":"ekr-bot","urun_ad":"Ekran Bot","renk":"Taba","beden":"41","miktar":4,"fiyat":10,"ek":{"kdvOrani":10}}'); k "S9c YENİ istemci kimlik alanlarını GÖNDERMEZSE (ad aynı): mevcut kimlikler silinmez" "${r:-tamam}|$(ek k2)" "tamam|srenk-b0f70f1be079/b-41"
+echo "■ ÜRETİM"
+r=$(ali "insert into public.uretim (id, siparis_no, takip_kodu, urun_id, asama, ek, renk, adet, model, beden_miktarlari, proses_ilerleme) values ('u1', 'U1', 'U1', 'ekr-bot', 'Planlandı', '{\"not\":\"x\"}', 'Siyah', 5, 'Ekran Bot', '[{\"beden\":\"40\",\"miktar\":3},{\"beden\":\"41\",\"miktar\":2}]', '[]')")
+k "S10 üretim (kimliksiz): renk ve her beden için kimlik dolduruldu; ek alanındaki diğer bilgi korundu" "${r:-tamam}|$(Q -c "select (ek ->> 'renkId') || '|' || (ek -> 'olcuIdleri' ->> '40') || '|' || (ek -> 'olcuIdleri' ->> '41') || '|' || (ek ->> 'not') from public.uretim where id = 'u1'")" "tamam|r-siyah|b-40|b-41|x"
+r=$(YENI=1 ali "update public.uretim set ek = ek || '{\"renkId\":\"r-vizon\"}' where id = 'u1'" 60); k "S11 üretimde yanlış renk kimliği: açık hata (KR071), kayıt değişmedi" "$(echo "$r" | grep -o KR071)|$(Q -c "select ek ->> 'renkId' from public.uretim where id = 'u1'")" "KR071|r-siyah"
+r=$(ali "update public.uretim set asama = 'Dikim' where id = 'u1'"); k "S12 üretimde ilgisiz alan güncellemesi: kimlikler aynı kaldı" "${r:-tamam}|$(Q -c "select ek ->> 'renkId' from public.uretim where id = 'u1'")" "tamam|r-siyah"
+echo "■ REZERVASYON"
+r=$(ali "insert into public.stok_rezervasyonlari (id, urun_id, urun_ad, renk, beden, miktar, tuketilen, siparis_no, tarih) values ('z1', 'ekr-bot', 'Ekran Bot', 'Taba', '40', 2, 0, 'SAT-9001', now())"); k "S13 rezervasyon (kimliksiz): renk_id / olcu_id dolduruldu" "${r:-tamam}|$(Q -c "select renk_id || '/' || olcu_id from public.stok_rezervasyonlari where id = 'z1'")" "tamam|srenk-b0f70f1be079/b-40"
+r=$(YENI=1 ali "insert into public.stok_rezervasyonlari (id, urun_id, urun_ad, renk, beden, miktar, tuketilen, siparis_no, tarih, renk_id) values ('z2', 'ekr-bot', 'Ekran Bot', 'Taba', '40', 2, 0, 'SAT-9001', now(), 'r-siyah')" 60); k "S14 rezervasyonda ad Taba, kimlik Siyah: açık hata (KR071), kayıt yazılmadı" "$(echo "$r" | grep -o KR071)|$(Q -c "select count(*) from public.stok_rezervasyonlari where id = 'z2'")" "KR071|0"
+r=$(ali "update public.stok_rezervasyonlari set tuketilen = 1 where id = 'z1'"); k "S15 rezervasyonda tüketim güncellemesi: kimlikler aynı kaldı" "${r:-tamam}|$(Q -c "select renk_id || '/' || olcu_id || '/' || tuketilen from public.stok_rezervasyonlari where id = 'z1'")" "tamam|srenk-b0f70f1be079/b-40/1"
+echo "■ RENK ADI DEĞİŞİKLİĞİ (B1) İLE BİRLİKTE"
+r=$(ali "select public.tanim_renk_ad_degistir('{\"renk_id\":\"r-siyah\",\"eski_ad\":\"Siyah\",\"yeni_ad\":\"Siyah Mat\"}'::jsonb)" 110); echo "    ${r:-tamam}"
+k "S16 renk adı Siyah → Siyah Mat: kalem ve üretimde AD yenilendi, KİMLİK aynı renk kaydı (ad değişikliğinin dokunduğu eski kalem de kimliklendi)" "$(Q -c "select renk || ':' || (ek ->> 'renkId') from public.siparis_kalemleri where id = 'k-eski-1'")|$(Q -c "select renk || ':' || (ek ->> 'renkId') from public.uretim where id = 'u1'")|$(Q -c "select ad from public.stk_renk where id = 'r-siyah'")" "Siyah Mat:r-siyah|Siyah Mat:r-siyah|Siyah Mat"
+echo "■ MEVCUT VERİYİ DÖNÜŞTÜRME (71-s-doldur.sql — ayrı onaylı adım)"
+i1=$(iz); r=$(Q -f $T/71-s-doldur.sql 2>&1 | grep -c "ERROR"); i2=$(iz)
+k "S17 doldurma: hata yok; kimlik dışındaki bütün alanlar (ad, miktar, fiyat …) aynı" "$r|$([ "$i1" = "$i2" ] && echo aynı)" "0|aynı"
+k "S18 eski satırlar doldu: kalem (Siyah Mat / 40), kombinasyon renkli kalemler, üretim (Taba, 40 ve 41), rezervasyon" "$(ek k-eski-1)|$(ek kl-inc-40)|$(Q -c "select (ek ->> 'renkId') || '|' || (ek -> 'olcuIdleri' ->> '40') || '|' || (ek -> 'olcuIdleri' ->> '41') from public.uretim where id = 'u-eski'")|$(Q -c "select renk_id || '/' || olcu_id from public.stok_rezervasyonlari where id = 'z-eski'")" "r-siyah/b-40|k-1054/b-40|srenk-b0f70f1be079|b-40|b-41|r-siyah/b-41"
+k "S19 belirsiz satır (\"Mavi\") BOŞ bırakıldı; ikinci çalıştırma hiçbir şeyi değiştirmedi" "$(ek k-eski-2)|$(Q -f $T/71-s-doldur.sql > /dev/null 2>&1; [ "$(iz)" = "$i2" ] && echo aynı)" "-/b-41|aynı"
+Q -F ' | ' -f $G/71-s-durum-salt-okur.sql | sed 's/^/    /' | cut -c1-200
+echo "■ GERİ ALMA"
+Q -f $T/71-s-geri-al.sql > /dev/null 2>&1; Q -f $T/71-s-geri-al.sql > /dev/null 2>&1
+k "S20 geri almadan sonra şema kurulum öncesiyle aynı; ad, miktar ve diğer alanlar aynı; kalem ve üretimde ek alanındaki kimlikler yerinde (zararsız)" "$([ "$(pg_dump -s $DB | grep -v restrict | md5sum | cut -c1-12)" = "$onceki" ] && echo aynı)|$(Q -c "select ek ->> 'renkId' from public.siparis_kalemleri where id = 'k-eski-1'")" "aynı|r-siyah"
+r=$(kalem '{"id":"k9","siparis_id":"sp-inc-1","urun_id":"ekr-bot","urun_ad":"Ekran Bot","renk":"Taba","beden":"40","miktar":1,"ek":{"renkId":"r-vizon"}}'); k "S21 geri almadan sonra yazma eskisi gibi çalışır (doğrulama yok)" "${r:-tamam}" "tamam"
+rm -rf $T; echo "SONUÇ: $gecen geçti · $kalan kaldı"
