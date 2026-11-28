@@ -1,4 +1,4 @@
-ekran-k-istemci · PostgreSQL kipi (şablon b12_vos)
+ekran-k-istemci · PostgreSQL kipi (şablon b12_vosy)
 
 ■ C1 yeni cari + hemen cari virmanı
      sunucu: {"cari":1,"hareket":1,"yetim":0} · reddedilen: yok · bildirim: Cari virmanı kaydedildi — CVR-261128001 Geri al

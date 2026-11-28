@@ -1,0 +1,55 @@
+ekran-stok-kimlik-zincir · istemci 1.744.52 (kimlik esaslı seçici) · PostgreSQL kipi (şablon b12_vo) · paketler: K + V + Ö
+
+■ A · DERİ · Kahve (iki Kahve kaydından K2 olanı; ürünün varyantı r-kahve-b'de) → +5
+  EKRAN · renk seçenekleri: [{"deger":"r-kahve-b","etiket":"Kahve — Renk · kod K2"}]
+  EKRAN · seçilen renk: değer=r-kahve-b etiket="Kahve — Renk · kod K2" · miktar kutuları: [{"ad":"Standart","varyant":"v-deri-kahve","etiket":"Miktar"}]
+  GİDEN · [{"urunId":"h-deri","varyantId":"v-deri-kahve","renkId":"r-kahve-b","renk":"Kahve","olcuId":null,"olcu":null,"miktar":5}]
+  SUNUCU · bildirim: Stok girişi kaydedildi — fiş: MNL-261128001
+  HAREKET · fiş MNL-261128001 → [{"v":"v-deri-kahve","m":5}] · miktar farkı: {"v-deri-kahve":5}
+  ✓ A · ekrandaki seçenek değeri kimlik, etiketi ayırt edici
+  ✓ A · giden satır seçilen varyantın kimlikleriyle
+  ✓ A · hareket seçilen varyanta yazıldı, yalnız o varyant değişti
+  İPTAL · ekrandan Sil seçildi · fiş iptal: true · başlangıca göre fark: {}
+  ✓ A · iptalden sonra bütün varyantlar başlangıç miktarında
+
+■ A2 · SÜET · Kahve (öbür Kahve kaydı, K1) → +4
+  EKRAN · renk seçenekleri: [{"deger":"r-kahve-a","etiket":"Kahve — Renk · kod K1"}]
+  EKRAN · seçilen renk: değer=r-kahve-a etiket="Kahve — Renk · kod K1" · miktar kutuları: [{"ad":"Standart","varyant":"v-suet-kahve","etiket":"Miktar"}]
+  GİDEN · [{"urunId":"h-suet","varyantId":"v-suet-kahve","renkId":"r-kahve-a","renk":"Kahve","olcuId":null,"olcu":null,"miktar":4}]
+  SUNUCU · bildirim: Stok girişi kaydedildi — fiş: MNL-261128002
+  HAREKET · fiş MNL-261128002 → [{"v":"v-suet-kahve","m":4}] · miktar farkı: {"v-suet-kahve":4}
+  ✓ A2 · ekrandaki seçenek değeri kimlik, etiketi ayırt edici
+  ✓ A2 · giden satır seçilen varyantın kimlikleriyle
+  ✓ A2 · hareket seçilen varyanta yazıldı, yalnız o varyant değişti
+  İPTAL · ekrandan Sil seçildi · fiş iptal: true · başlangıca göre fark: {}
+  ✓ A2 · iptalden sonra bütün varyantlar başlangıç miktarında
+
+■ B · SÜNGER · 40 (Boyut kaydı; aynı ad Beden grubunda da var) → +12
+  EKRAN · renk seçenekleri: [{"deger":"__renksiz__","etiket":"Standart"}]
+  EKRAN · seçilen renk: değer=__renksiz__ etiket="Standart" · miktar kutuları: [{"ad":"40","varyant":"v-sunger-40","etiket":"40"}]
+  GİDEN · [{"urunId":"h-sunger","varyantId":"v-sunger-40","renkId":null,"renk":null,"olcuId":"olcu-mwng-40","olcu":"40","miktar":12}]
+  SUNUCU · bildirim: Stok girişi kaydedildi — fiş: MNL-261128003
+  HAREKET · fiş MNL-261128003 → [{"v":"v-sunger-40","m":12}] · miktar farkı: {"v-sunger-40":12}
+  ✓ B · ekrandaki seçenek değeri kimlik, etiketi ayırt edici
+  ✓ B · giden satır seçilen varyantın kimlikleriyle
+  ✓ B · hareket seçilen varyanta yazıldı, yalnız o varyant değişti
+  İPTAL · ekrandan Sil seçildi · fiş iptal: true · başlangıca göre fark: {}
+  ✓ B · iptalden sonra bütün varyantlar başlangıç miktarında
+
+■ C · İKİZ · aynı adlı iki "40" varyantından [Boyut] olanı → +7
+  EKRAN · renk seçenekleri: [{"deger":"__renksiz__","etiket":"Standart"}]
+  EKRAN · seçilen renk: değer=__renksiz__ etiket="Standart" · miktar kutuları: [{"ad":"40","varyant":"v-ikiz-beden","etiket":"40 [Beden]"},{"ad":"40","varyant":"v-ikiz-boyut","etiket":"40 [Boyut]"}]
+  GİDEN · [{"urunId":"h-ikiz","varyantId":"v-ikiz-boyut","renkId":null,"renk":null,"olcuId":"olcu-mwng-40","olcu":"40","miktar":7}]
+  SUNUCU · bildirim: Stok girişi kaydedildi — fiş: MNL-261128004
+  HAREKET · fiş MNL-261128004 → [{"v":"v-ikiz-boyut","m":7}] · miktar farkı: {"v-ikiz-boyut":7}
+  ✓ C · ekrandaki seçenek değeri kimlik, etiketi ayırt edici
+  ✓ C · giden satır seçilen varyantın kimlikleriyle
+  ✓ C · hareket seçilen varyanta yazıldı, yalnız o varyant değişti
+  İPTAL · ekrandan Sil seçildi · fiş iptal: true · başlangıca göre fark: {}
+  ✓ C · iptalden sonra bütün varyantlar başlangıç miktarında
+
+  reddedilen yazmalar: [] · sayfa hataları: []
+  ✓ beklenen dışında ret yok; sayfa hatası yok
+  ✓ sınama sonunda varyant sayısı aynı (yeni varyant açılmadı)
+
+SONUÇ: 18 geçti · 0 kaldı

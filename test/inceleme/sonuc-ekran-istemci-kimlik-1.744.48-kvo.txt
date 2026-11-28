@@ -1,4 +1,4 @@
-ekran-istemci-kimlik · istemci 1.744.48 (adla giden) · PostgreSQL kipi (şablon b12_vo) · paketler: K + V + Ö (S YOK: sunucu kimlik vermez)
+ekran-istemci-kimlik · istemci 1.744.48 (adla giden) · PostgreSQL kipi (şablon b12_vo) · paketler: K + V + Ö (S yok)
 
 ■ 1 · STOK GİRİŞİ: SÜNGER · 40 → +12
   giden satır: ["h-sunger +12 renk=-/- ölçü=40/-"] · bildirim: Başka cihazdan güncellendi: Stok
