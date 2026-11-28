@@ -122,15 +122,16 @@ select no, kontrol, beklenen, bulunan, case when no >= 4 then 'bilgi' when tamam
 union all select 99, 'GENEL', '', '', case when (select bool_and(tamam) from k) then 'HAZIR' else 'HAZIR DEĞİL — ENGEL satırlarını gönder' end
 order by 1;
 """
-def paket(ad, aciklama, govde):
+def paket(ad, aciklama, govde, ek=""):
     t = BASLIK % (ad, aciklama) + "do $$\ndeclare\n  o text;\nbegin\n"
     t += "  if current_user <> 'postgres' and not (select rolsuper from pg_roles where rolname = current_user) then\n    raise exception 'Paket Ö postgres rolüyle çalıştırılmalı (şu an: %). Hiçbir şey değişmedi.', current_user;\n  end if;\n"
+    t += ek
     t += f"  select {OZ_SQL} into o from pg_proc p where p.oid = to_regprocedure('{IMZA}');\n  if o is null then raise exception 'stk_varyant_coz bulunamadı. Hiçbir şey değişmedi.'; end if;\n"
     t += f"  if o not in ('{oz(YENI)}', '{oz(ESKI)}') then\n    raise exception 'stk_varyant_coz gövdesi beklenen iki sürümden biri değil (özet %). Hiçbir şey değişmedi — sonucu gönderin.', o;\n  end if;\n"
     t += f"  create or replace function public.stk_varyant_coz(p_urun_id text, p_renk_id text, p_renk text, p_olcu_id text, p_olcu text) returns text language plpgsql volatile security definer set search_path = public as {q(chr(10) + govde + ' ')};\n"
     return t + "end $$;\n" + DURUM
 for ad, ic in (("62-o-uygula.sql", paket("uygula", "ölçü, ürünün Beden / Boyut grubunda ve mevcut varyant kimlikleri üzerinden çözülür; yalnız ada göre seçim yapılmaz.\n--  Ürünün ölçü tipi ile ölçü kaydının grubu çelişirse açık hata verir. Yalnız stk_varyant_coz gövdesi değişir; veriye dokunmaz.", YENI)),
-               ("62-o-geri-al.sql", paket("geri-al", "GERİ ALMA (AYRI ONAYLA): stk_varyant_coz eski gövdesine döner (ölçü yalnız ada göre). Veriye dokunmaz.", ESKI)),
+               ("62-o-geri-al.sql", paket("geri-al", "GERİ ALMA (AYRI ONAYLA): stk_varyant_coz eski gövdesine döner (ölçü yalnız ada göre). Veriye dokunmaz.\n--  Toplu onarım hâlâ uygulanmışsa ya da dokunduğu varyantlarda stok hareketi varsa BAŞLAMAZ (koruma yerinde kalır).", ESKI, open(os.path.join(D, "68-geri-kosul-o.inc"), encoding="utf8").read())),
                ("62-o-durum-salt-okur.sql", "-- PAKET Ö DURUMU — SALT OKUR. Hiçbir şey yazmaz.\n" + DURUM), ("62-o-onkosul-salt-okur.sql", ONKOSUL)):
     assert len(re.findall(r"\$", ic)) in (0, 4), (ad, "dolar")
     open(os.path.join(D, ad), "w", encoding="utf8", newline="\n").write(ic); print(ad, len(ic), "bayt")

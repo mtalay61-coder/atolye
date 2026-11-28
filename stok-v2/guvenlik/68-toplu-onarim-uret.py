@@ -64,7 +64,7 @@ def blok(ileri):
         # kimliği taşımaz), yani defter bozulmaz; ama bağ eski kayda dönünce sunucu o adı yine başka kayda çözer ve stok taşıyan varyant
         # adla BULUNAMAZ — sonraki işlem ikinci varyant açar ya da reddedilir. Bu durumda otomatik geri dönüş güvenli değildir.
         s += f"  select string_agg(p.aciklama || ' [' || p.kayit || ']: ' || q.n || ' hareket, net ' || q.net, ' | ') into sorun\n    from {P} join lateral (select count(*) as n, coalesce(sum(h.miktar) filter (where not coalesce(h.iptal, false)), 0) as net from public.stk_hareket h where h.varyant_id = p.kayit) q on true\n   where p.tur in ('V', 'O') and q.n > 0;\n"
-        s += "  if sorun is not null then raise exception 'Toplu geri alma DURDU — onarılan varyantlarda stok hareketi var; bağlar geri çevrilirse bu varyantlar adla bulunamaz. HİÇBİR ŞEY değişmedi: %', sorun; end if;\n"
+        s += "  if sorun is not null then raise exception 'Geri dönüş BAŞLATILMADI — onarılan varyantlarda stok hareketi var; bağlar geri çevrilirse bu varyantlar adla bulunamaz. Paket Ö ve Paket V yerinde kalmalı. HİÇBİR ŞEY değişmedi: %', sorun; end if;\n"
 
     s += f"  select string_agg(p.no || ' ' || p.aciklama || ': ' || case when ({SIMDI}) is distinct from {e} then 'beklenen önceki değer değil (şimdi ' || coalesce({SIMDI}, 'yok') || ')' else {engel(y)} end, ' | ') into sorun\n    from {P} where ({SIMDI}) is distinct from {e} or {engel(y)} <> '';\n"
     s += "  if sorun is not null then raise exception 'Toplu onarım DURDU — kayıtlar beklenen durumda değil; HİÇBİR ŞEY değişmedi: %', sorun; end if;\n"
@@ -82,3 +82,22 @@ for ad, ic in (("68-toplu-onarim-uygula.sql", BASLIK % ("uygula", f"TOPLU HAMMAD
                ("68-toplu-onarim-onkosul-salt-okur.sql", f"-- TOPLU HAMMADDE BAĞ ONARIMI — ÖNKOŞUL VE ÖNCE / SONRA PLANI, SALT OKUR. Hiçbir şey yazmaz.\n-- Her satır bir değişiklik: şimdiki değer → planlanan değer, gerekçe, varyanttaki hareket / stok. Bütün satırlar 'hazır', GENEL 'HAZIR' olmalı.\n" + PLAN)):
     assert len(re.findall(r"\$", ic)) in (0, 4), (ad, "dolar")
     open(os.path.join(D, ad), "w", encoding="utf8", newline="\n").write(ic); print(ad, len(ic), "bayt", f"({N} değişiklik)")
+
+# --- GERİ DÖNÜŞ KOŞULU (Paket V ve Paket Ö geri alma dosyaları da bunu taşır; 59-v-uret.py ve 62-o-uret.py bu dosyayı okur) ---
+VO = [t for t in L if t[1] in ("V", "O")]
+VID = ", ".join(f"'{t[2]}'" for t in VO)
+VDEG = ", ".join(f"('{t[2]}', '{t[6]}')" for t in VO)
+def kosul(sira_denetimi):
+    k = "  -- GERİ DÖNÜŞ KOŞULU: toplu onarımın dokunduğu varyantlar kilitlenir (denetim ile işlem arasına yeni hareket GİREMEZ: hareket eklemek\n"
+    k += "  -- varyant satırına anahtar kilidi ister, bu kilit işlem bitene kadar onu bekletir); birinde stok hareketi varsa geri dönüş BAŞLAMAZ.\n"
+    k += "  declare kosul_sorun text;\n  begin\n"
+    k += f"    perform 1 from public.stk_varyant v where v.id in ({VID}) order by v.id for update;\n"
+    k += f"    select string_agg(p.aciklama || ' [' || p.kayit || ']: ' || q.n || ' hareket, net ' || q.net, ' | ') into kosul_sorun\n      from (values {VDEG}) p(kayit, aciklama)\n      join lateral (select count(*) as n, coalesce(sum(h.miktar) filter (where not coalesce(h.iptal, false)), 0) as net from public.stk_hareket h where h.varyant_id = p.kayit) q on true where q.n > 0;\n"
+    k += "    if kosul_sorun is not null then\n      raise exception 'Geri dönüş BAŞLATILMADI — onarılan varyantlarda stok hareketi var; Paket Ö ve Paket V yerinde kalmalı. HİÇBİR ŞEY değişmedi: %', kosul_sorun;\n    end if;\n"
+    if sira_denetimi:
+        odeg = ", ".join("('%s', '%s')" % (t[2], t[5]) for t in VO if t[1] == "O")
+        k += "    if exists (select 1 from (values " + odeg + ") p(kayit, sonra) join public.stk_varyant v on v.id = p.kayit and v.olcu_id = p.sonra) then\n"
+        k += "      raise exception 'Paket Ö geri alınamaz — toplu onarım hâlâ uygulanmış durumda (önce 68-toplu-onarim-geri-al.sql). Sıra: Paket V → toplu onarım → Paket Ö. HİÇBİR ŞEY değişmedi.';\n    end if;\n"
+    return k + "  end;\n"
+open(os.path.join(D, "68-geri-kosul-v.inc"), "w", encoding="utf8", newline="\n").write(kosul(False))
+open(os.path.join(D, "68-geri-kosul-o.inc"), "w", encoding="utf8", newline="\n").write(kosul(True))

@@ -1,17 +1,13 @@
 ekran-toplu-onarim · istemci 1.744.48 · PostgreSQL kipi · başlangıç: beş paket + Paket K
   başlangıç stok: {"ASTAR Kahve (mevcut varyant)":100,"ASTAR Siyah":100,"TABAN ASTARI 36":100,"TABAN ASTARI 40":100,"TABAN Kahve 40":100,"TABAN Siyah 40":100}
 
-■ 1 · PAKET Ö (62-o-uygula.sql)
-  ✓ Paket Ö kuruldu; parmak izinde yalnız 32 (stk_varyant_coz gövdesi) değişti
-
-■ 2 · TOPLU ONARIM (68-toplu-onarim-uygula.sql, CRLF, iki kez)
+■ 1–3 · ÜÇ ADIM TEK İŞLEMDE (69-uc-adim-uygula.sql, CRLF, iki kez): Paket Ö + 14 satırlık toplu onarım + Paket V
   ✓ önkoşul: 14 değişikliğin 14'ü 'hazır', GENEL HAZIR
-  ✓ parmak izinde yalnız 21, 23, 25 değişti (ürün TAM, reçete TAM, varyant TAM); 22 / 24 / 26 / 27 (diğer alanlar, varyant kimlikleri, stok bakiyesi) ve bütün diğer tablolar aynı
+  1|Paket Ö (ölçü grubu)|KURULU · 2|toplu onarım (14 bağ)|UYGULANMIŞ · 3|Paket V (ikiz varyant)|KURULU · 4|onarılan varyantlardaki stok hareketi|3 hareket · 3 varyant · 9|GERİ DÖNÜŞ|KAPALI — onarılan varyantlarda hareket var; Paket Ö ve Paket V yerinde kalır
+  ✓ tek işlemde uygulandı: Ö KURULU, onarım UYGULANMIŞ, V KURULU (bu kopyada onarılan varyantlarda açılış stoku olduğu için geri dönüş baştan KAPALI)
+  ✓ parmak izinde yalnız 21, 23, 25 (ürün / reçete / varyant TAM) ve 32, 33, 34 (Ö gövdesi, V fonksiyonu, tetikleyici) değişti; diğer alanlar, varyant kimlikleri, stok bakiyesi ve bütün diğer tablolar aynı
   ✓ bağlar: astar varyantı etkin Kahve; altı reçete satırı etkin Kahve; yedi TABAN ASTARI varyantı Boyut kaydı
-  ✓ varyant sayısı ve stok miktarları onarımla değişmedi; ikinci çalıştırma 'zaten uygulanmış'
-
-■ 3 · PAKET V (59-v-uygula.sql)
-  ✓ Paket V kuruldu; parmak izinde yalnız 33 ve 34 (fonksiyon + tetikleyici) değişti
+  ✓ varyant sayısı ve stok miktarları değişmedi; ikinci çalıştırma hata vermedi
 
 ■ 4 · TÜKETİM (gerçek teslim, 10 çift): astar ×2, taban ×1, taban astarı ×1
   bildirim: ÜRT-261128001 · TO1 tüm prosesler tamamlandı — mamul stoğa eklendi
@@ -29,9 +25,10 @@ ekran-toplu-onarim · istemci 1.744.48 · PostgreSQL kipi · başlangıç: beş 
   ✓ giriş MEVCUT 36 varyantına yazıldı (100 → 112); başka varyant değişmedi, yeni varyant yok
   ✓ reddedilen yazma ve sayfa hatası yok
 
-■ 7 · GERİ DÖNÜŞ (68-toplu-onarim-geri-al.sql, CRLF) — onarılan varyantlarda artık HAREKET VAR (açılış, teslim + iptal, giriş)
-  HATA: psql:/tmp/474-68-toplu-onarim-geri-al.sql:142: ERROR: Toplu geri alma DURDU — onarılan varyantlarda stok hareketi var; bağlar geri çevrilirse bu varyantlar adla bulunamaz. HİÇBİR ŞEY değişmedi: ASTAR DANA · Kahve varyantı: renk kaydı bağı [vry-414c381d2808416ba7aec74c6d77680a]: 2 hareket, net 100 | TABAN ASTARI · 36 varyan
-  ✓ geri alma açık hatayla DURDU (hangi varyantta kaç hareket olduğunu yazdı)
-  ✓ durdurulan geri almadan sonra hiçbir şey değişmedi: 14 bağ onarılmış hâlinde, parmak izinde değişen kesit yok, stok aynı
+■ 7 · GERİ DÖNÜŞ — onarılan varyantlarda artık HAREKET VAR (açılış, teslim + iptal, giriş)
+  salt okur durum: Paket Ö (ölçü grubu) → KURULU · toplu onarım (14 bağ) → UYGULANMIŞ · Paket V (ikiz varyant) → KURULU · onarılan varyantlardaki stok hareketi → 6 hareket · 3 varyant · GERİ DÖNÜŞ → KAPALI — onarılan varyantlarda hareket var; Paket Ö ve Paket V yerinde kalır
+  ✓ salt okur kontrol: geri dönüş KAPALI, Ö ve V yerinde kalır
+  ✓ tek işlem dosyası ve üç ayrı geri alma dosyasının dördü de BAŞLAMADI
+  ✓ hiçbir şey değişmedi: 14 bağ onarılmış hâlinde, parmak izinde değişen kesit yok, stok aynı; Paket Ö ve Paket V kurulu
 
 SONUÇ: 12 geçti · 0 kaldı

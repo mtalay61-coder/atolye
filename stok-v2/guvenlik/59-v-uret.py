@@ -104,8 +104,8 @@ def uygula():
     s += "  drop trigger if exists v_ikiz_varyant_koru on public.stk_varyant;\n  create trigger v_ikiz_varyant_koru before insert on public.stk_varyant for each row execute function public.v_ikiz_varyant_koru();\n"
     return s + "end $$;\n" + DURUM
 def geri():
-    s = BASLIK % ("geri-al", "GERİ ALMA (AYRI ONAYLA): tetikleyici ve fonksiyon kalkar. Veriye dokunmaz.")
-    s += "do $$\nbegin\n" + KAPI + "  drop trigger if exists v_ikiz_varyant_koru on public.stk_varyant;\n  drop function if exists public.v_ikiz_varyant_koru();\n"
+    s = BASLIK % ("geri-al", "GERİ ALMA (AYRI ONAYLA): tetikleyici ve fonksiyon kalkar. Veriye dokunmaz.\n--  Toplu onarımın dokunduğu varyantlarda stok hareketi varsa BAŞLAMAZ (koruma yerinde kalır).")
+    s += "do $$\nbegin\n" + KAPI + open(os.path.join(D, "68-geri-kosul-v.inc"), encoding="utf8").read() + "  drop trigger if exists v_ikiz_varyant_koru on public.stk_varyant;\n  drop function if exists public.v_ikiz_varyant_koru();\n"
     return s + "end $$;\n" + DURUM
 for ad, ic in (("59-v-uygula.sql", uygula()), ("59-v-geri-al.sql", geri()), ("59-v-durum-salt-okur.sql", "-- PAKET V DURUMU — SALT OKUR. Hiçbir şey yazmaz.\n" + DURUM), ("59-v-onkosul-salt-okur.sql", ONKOSUL)):
     assert len(re.findall(r"\$", ic)) in (0, 4), (ad, "dolar")
