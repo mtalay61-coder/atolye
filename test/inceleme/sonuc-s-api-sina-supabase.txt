@@ -5,7 +5,8 @@ s-api-sina · yerel Supabase (gerçek giriş, gerçek API) · Paket S: KURULU
   ✓ A4 YENİ istemci doğru kimliklerle: HTTP 200
   ✓ A5 YENİ istemci ad Siyah, kimlik Vizon Yılan: HTTP 400 KR071, kalem yazılmadı
   ✓ A6 YENİ istemci Beden ürününe Boyut grubundan ölçü kimliği: HTTP 400 KR072, kalem yazılmadı
+  ✓ A6b SÜRÜM ÖLÇÜT DEĞİL: aynı yanlış kimlik ESKİ sürüm başlığıyla gönderilirse de HTTP 400 KR071
   ✓ A7 ESKİ istemci üretim yazar (REST): kabul, renk ve iki beden kimliği dolduruldu
   ✓ A8 ESKİ istemci rezervasyon yazar ve yeniden gönderir (ekle-ya-da-güncelle): kabul (201, yeniden gönderimde 200), kimlikler dolu ve korunuyor
   ✓ A9 YENİ istemci rezervasyonda ad Taba, kimlik Siyah: HTTP 400 KR071, kayıt yazılmadı
-SONUÇ: 9 geçti · 0 kaldı
+SONUÇ: 10 geçti · 0 kaldı
