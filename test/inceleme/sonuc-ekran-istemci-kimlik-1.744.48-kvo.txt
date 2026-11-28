@@ -1,0 +1,29 @@
+ekran-istemci-kimlik · istemci 1.744.48 (adla giden) · PostgreSQL kipi (şablon b12_vo) · paketler: K + V + Ö (S YOK: sunucu kimlik vermez)
+
+■ 1 · STOK GİRİŞİ: SÜNGER · 40 → +12
+  giden satır: ["h-sunger +12 renk=-/- ölçü=40/-"] · bildirim: Başka cihazdan güncellendi: Stok
+  değişen: {"SÜNGER · renksiz · 40 [Boyut]":12}
+  ✓ giden satırda ölçü kimliği yok (adla); miktar mevcut Boyut varyantına yazıldı
+
+■ 2 · STOK GİRİŞİ: DERİ · Kahve → +5   ("Kahve" adında iki renk kaydı: r-kahve-a ve r-kahve-b, ikisi de etkin; varyant r-kahve-b kaydında)
+  giden satır: ["h-deri +5 renk=Kahve/- ölçü=-/-"] · bildirim: Stok girişi kaydedilemedi — hiçbir değişiklik yapılmadı (KR060: "DERİ" ürününde "Kahve" / "-" adlı varyant zaten var ama başka bir renk ya da ölçü kaydına bağlı — aynı adla ikinci varyant açılmadı, hi
+  değişen: {}
+  ✓ adla giden yazmada sunucu aynı adlı ÖBÜR kaydı seçti: ikiz varyant isteği Paket V ile reddedildi (KR060), hiçbir şey yazılmadı
+
+■ 3 · ÜRETİM TESLİMİ (OG1, 10 çift): SÜNGER 40 ×1, DERİ Kahve ×2 tüketim; Ekran Bot Siyah 40 girişi
+  giden satırlar: ["ekr-bot +10 renk=Siyah/- ölçü=40/-","h-deri -20 renk=Kahve/- ölçü=-/-","h-sunger -10 renk=-/- ölçü=40/-"]
+  bildirim: Teslim kaydedilemedi — hiçbir değişiklik yapılmadı (KR060: "DERİ" ürününde "Kahve" / "-" adlı varyant zaten var ama başka bir renk ya da ölçü kaydına bağlı — aynı adla ikinci varyant açılmadı, hiçbir 
+  değişen: {}
+  ✓ adla giden teslimde DERİ Kahve tüketimi öbür kayda çözüldü: teslim bütünüyle reddedildi (KR060), stok ve atama değişmedi
+
+■ 4 · YENİ SATIŞ SİPARİŞİ (ekrandan): Ekran Müşteri · Ekran Bot · Siyah · 41 ×2
+  kaydedildi · bildirim: 
+  giden kalem: ["Siyah/41 ×2 ek.renkId=- ek.olcuId=-"]
+  veritabanındaki kalem: [{"renk":"Siyah","beden":"41","m":2,"r":null,"o":null}]
+  ✓ yeni kalem adla gitti; veritabanında kimlikler yok (Paket S kurulu değil)
+
+  reddedilen yazmalar: ["POST rpc/fis_kes 400 KR060","POST rpc/fis_kes 400 KR060"] · sayfa hataları: []
+  ✓ sayfa hatası yok
+  ✓ sınama sonunda veritabanında ikiz varyant yok
+
+SONUÇ: 6 geçti · 0 kaldı
