@@ -86,14 +86,33 @@ F["rct_varyant_coz"] = ("(s jsonb)", "text", "volatile", r"""
 declare
   rsid text := nullif(btrim(coalesce(s ->> 'receteSatirId', '')), '');
   rurun text := nullif(btrim(coalesce(s ->> 'receteUrunId', '')), '');
-  x jsonb; vid text; mad text; hadi text; rid text; oid_ text; k_ad text; k_aktif boolean; v_aktif boolean; v_renk text; v_olcu text;
+  g_vid text := nullif(btrim(coalesce(s ->> 'varyantId', '')), '');
+  g_rid text := nullif(btrim(coalesce(s ->> 'renkId', '')), '');
+  g_oid text := nullif(btrim(coalesce(s ->> 'olcuId', '')), '');
+  g_rad text := s ->> 'renk';
+  g_oad text := coalesce(s ->> 'olcu', s ->> 'beden');
+  amb boolean := coalesce(s ->> 'ambalajRengi', '') = 'true';
+  x jsonb; hedef jsonb; vid text; mad text; hadi text; rid text; oid_ text; k_ad text; k_aktif boolean; v_aktif boolean; v_renk text; v_olcu text;
+  u_urun text; h_rid text; h_rad text; h_oid text; h_oad text;
 begin
   -- Reçete bağı taşımayan satır (eski istemci, reçetesiz hareket): Paket Y'nin doğrulamasından aynen geçer.
-  if rsid is null then return public.stk_varyant_coz_k(s); end if;
+  if rsid is null and rurun is null then return public.stk_varyant_coz_k(s); end if;
+  -- BAĞ İKİ ALANDIR (reçetenin ürünü + satır). Yalnız biri gelmişse satır "reçetesiz" sayılıp adla geçirilmez: yarım bağ reddedilir.
+  if rsid is null or rurun is null then
+    raise exception 'KR085: Tüketim satırının reçete bağı eksik (% var, % yok) — teslim kaydedilmedi, hiçbir şey yazılmadı. Sayfayı yenileyip yeniden deneyin.',
+      case when rsid is null then 'reçetenin ürünü' else 'reçete satırı' end, case when rsid is null then 'reçete satırı' else 'reçetenin ürünü' end using errcode = 'KR085'; end if;
   select u.ad, r.x into mad, x from public.urunler u left join lateral (select e as x from jsonb_array_elements(case when jsonb_typeof(u.recete) = 'array' then u.recete else '[]'::jsonb end) e where e ->> 'id' = rsid limit 1) r on true where u.id = rurun;
   if mad is null or x is null then
-    raise exception 'KR084: Tüketim satırının bağlı olduğu reçete satırı bulunamadı (%) — teslim kaydedilmedi, hiçbir şey yazılmadı. Sayfayı yenileyip yeniden deneyin.', coalesce(mad, rurun, '?') using errcode = 'KR084'; end if;
+    raise exception 'KR084: Tüketim satırının bağlı olduğu reçete satırı "%" reçetesinde bulunamadı (reçete değişmiş ya da satır başka bir reçeteye ait) — teslim kaydedilmedi, hiçbir şey yazılmadı. Sayfayı yenileyip yeniden deneyin.', coalesce(mad, rurun, '?') using errcode = 'KR084'; end if;
   hadi := coalesce(x ->> 'hammaddeAd', '?');
+  -- ÜRETİM EMRİ: reçeteye bağlı tüketim bir üretim emrinin tüketimidir; emir kimliği de gelmeli (yoksa bağ yarımdır) ve reçete o emrin
+  -- ÜRÜNÜNÜN reçetesi olmalı — aynı hammaddeyi kullanan BAŞKA bir reçetenin satırıyla düşülmez. (Emir satırı henüz sunucuya ulaşmamışsa
+  -- ürün karşılaştırması yapılamaz; öteki denetimler yine çalışır.)
+  if nullif(btrim(coalesce(s ->> 'uretimId', '')), '') is null then
+    raise exception 'KR085: Tüketim satırının reçete bağı eksik (üretim emri yok) — teslim kaydedilmedi, hiçbir şey yazılmadı. Sayfayı yenileyip yeniden deneyin.' using errcode = 'KR085'; end if;
+  select urun_id into u_urun from public.uretim where id = s ->> 'uretimId';
+  if found and u_urun is not null and u_urun is distinct from rurun then
+    raise exception 'KR083: Tüketim satırı "%" reçetesine bağlı ama üretim emri başka bir ürünün — teslim kaydedilmedi, hiçbir şey yazılmadı.', mad using errcode = 'KR083'; end if;
   if (x ->> 'hammaddeUrunId') is distinct from (s ->> 'urunId') then
     raise exception 'KR083: "%" reçetesindeki "%" satırı başka bir hammaddeye ait — teslim kaydedilmedi, hiçbir şey yazılmadı.', mad, hadi using errcode = 'KR083'; end if;
   -- SATIRIN SAĞLIĞI. Adı yer tutucu olan alanın kimliği yok sayılır (canlıdaki "Standart" satırları).
@@ -104,9 +123,7 @@ begin
     if not found then raise exception 'KR084: "%" reçetesinde "%" satırının renk kaydı YOK (silinmiş) — teslim kaydedilmedi, hiçbir şey yazılmadı. Reçetede rengi yeniden seçin.', mad, hadi using errcode = 'KR084'; end if;
     if public.stk_nrm(k_ad) is distinct from public.stk_nrm(x ->> 'renk') then
       raise exception 'KR081: "%" reçetesinde "%" satırının renk adı "%" ile kimliğin adı "%" çelişiyor — hangisinden düşüleceği belli değil, teslim kaydedilmedi, hiçbir şey yazılmadı.', mad, hadi, btrim(x ->> 'renk'), k_ad using errcode = 'KR081'; end if;
-    if not k_aktif then raise exception 'KR082: "%" reçetesinde "%" satırı PASİF renk kaydına ("%") bağlı — pasif renge tüketim yapılmadı, hiçbir şey yazılmadı.', mad, hadi, k_ad using errcode = 'KR082'; end if;
-    if nullif(btrim(coalesce(s ->> 'renkId', '')), '') is not null and (s ->> 'renkId') is distinct from rid and not coalesce((s ->> 'ambalajRengi')::boolean, false) then
-      raise exception 'KR083: "%" reçetesinde "%" satırının rengi ile tüketim satırının renk kimliği uyuşmuyor — teslim kaydedilmedi, hiçbir şey yazılmadı.', mad, hadi using errcode = 'KR083'; end if;
+    if not k_aktif and not amb then raise exception 'KR082: "%" reçetesinde "%" satırı PASİF renk kaydına ("%") bağlı — pasif renge tüketim yapılmadı, hiçbir şey yazılmadı.', mad, hadi, k_ad using errcode = 'KR082'; end if;
   end if;
   if oid_ is not null then
     select ad, aktif into k_ad, k_aktif from public.stk_olcu where id = oid_;
@@ -114,10 +131,36 @@ begin
     if public.stk_nrm(k_ad) is distinct from public.stk_nrm(x ->> 'beden') then
       raise exception 'KR081: "%" reçetesinde "%" satırının ölçü adı "%" ile kimliğin adı "%" çelişiyor — teslim kaydedilmedi, hiçbir şey yazılmadı.', mad, hadi, btrim(x ->> 'beden'), k_ad using errcode = 'KR081'; end if;
     if not k_aktif then raise exception 'KR082: "%" reçetesinde "%" satırı PASİF ölçü kaydına ("%") bağlı — tüketim yapılmadı, hiçbir şey yazılmadı.', mad, hadi, k_ad using errcode = 'KR082'; end if;
-    if nullif(btrim(coalesce(s ->> 'olcuId', '')), '') is not null and (s ->> 'olcuId') is distinct from oid_ then
-      raise exception 'KR083: "%" reçetesinde "%" satırının ölçüsü ile tüketim satırının ölçü kimliği uyuşmuyor — teslim kaydedilmedi, hiçbir şey yazılmadı.', mad, hadi using errcode = 'KR083'; end if;
   end if;
-  vid := public.stk_varyant_coz_k(s);
+  -- Tüketim satırındaki yer tutucu kaydın kimliği kimlik değildir (Paket Y ile aynı kural).
+  if g_rid is not null and public.stk_yer_tutucu_mu(g_rad) and exists (select 1 from public.stk_renk r where r.id = g_rid and public.stk_yer_tutucu_mu(r.ad)) then g_rid := null; end if;
+  if g_oid is not null and public.stk_yer_tutucu_mu(g_oad) and exists (select 1 from public.stk_olcu o where o.id = g_oid and public.stk_yer_tutucu_mu(o.ad)) then g_oid := null; end if;
+  -- HEDEF VARYANT REÇETEDEN ÇÖZÜLÜR. Tüketim satırının gönderdiği renk / ölçü yalnız KARŞILAŞTIRILIR: reçeteden farklıysa (ekranda
+  -- değiştirilmiş yük ya da istemcinin elindeki reçete BAYAT — satır bu arada başka cihazda değişmiş) tüketim reddedilir.
+  if amb then
+    -- SİPARİŞTE SEÇİLEN AMBALAJ RENGİ: renk reçeteden değil siparişten gelir (055 ambalajRengiUygula). Yalnız değişken ambalaj satırında.
+    if (x ->> 'ambalajDegisken') = 'false' then
+      raise exception 'KR083: "%" reçetesinde "%" satırı SABİT renkli — siparişteki ambalaj rengiyle değiştirilemez; teslim kaydedilmedi, hiçbir şey yazılmadı.', mad, hadi using errcode = 'KR083'; end if;
+    h_rid := g_rid; h_rad := g_rad;
+  else
+    if (case when public.stk_yer_tutucu_mu(g_rad) then '' else public.stk_nrm(g_rad) end) is distinct from (case when public.stk_yer_tutucu_mu(x ->> 'renk') then '' else public.stk_nrm(x ->> 'renk') end)
+       or (g_rid is not null and rid is not null and g_rid <> rid) then
+      raise exception 'KR083: "%" reçetesinde "%" satırının rengi "%"; tüketim satırı başka bir renk gösteriyor ("%") — reçete değişmiş olabilir. Teslim kaydedilmedi, hiçbir şey yazılmadı. Sayfayı yenileyip yeniden deneyin.',
+        mad, hadi, coalesce(nullif(btrim(coalesce(x ->> 'renk', '')), ''), 'renksiz'), coalesce(nullif(btrim(coalesce(g_rad, '')), ''), 'renksiz') using errcode = 'KR083'; end if;
+    h_rid := coalesce(rid, g_rid);   -- reçetede yalnız ad varsa (kimlik henüz yazılmamış satır) adı uyuşan gönderilen kimlik kullanılır
+    h_rad := case when public.stk_yer_tutucu_mu(x ->> 'renk') then null else x ->> 'renk' end;
+  end if;
+  if (case when public.stk_yer_tutucu_mu(g_oad) then '' else public.stk_nrm(g_oad) end) is distinct from (case when public.stk_yer_tutucu_mu(x ->> 'beden') then '' else public.stk_nrm(x ->> 'beden') end)
+     or (g_oid is not null and oid_ is not null and g_oid <> oid_) then
+    raise exception 'KR083: "%" reçetesinde "%" satırının ölçüsü "%"; tüketim satırı başka bir ölçü gösteriyor ("%") — reçete değişmiş olabilir. Teslim kaydedilmedi, hiçbir şey yazılmadı. Sayfayı yenileyip yeniden deneyin.',
+      mad, hadi, coalesce(nullif(btrim(coalesce(x ->> 'beden', '')), ''), 'ölçüsüz'), coalesce(nullif(btrim(coalesce(g_oad, '')), ''), 'ölçüsüz') using errcode = 'KR083'; end if;
+  h_oid := coalesce(oid_, g_oid);
+  h_oad := case when public.stk_yer_tutucu_mu(x ->> 'beden') then null else x ->> 'beden' end;
+  hedef := (s - 'varyantId' - 'renkId' - 'renk' - 'olcuId' - 'olcu' - 'beden') || jsonb_build_object('renkId', h_rid, 'renk', h_rad, 'olcuId', h_oid, 'olcu', h_oad);
+  vid := public.stk_varyant_coz_k(hedef);
+  -- Gönderilen varyant kimliği reçetenin çıktığı varyant değilse (ekran başka varyantı göstermiş): ret.
+  if g_vid is not null and g_vid <> vid then
+    raise exception 'KR083: "%" reçetesinde "%" satırı başka bir varyanta çıkıyor; tüketim satırının gösterdiği varyant o değil — teslim kaydedilmedi, hiçbir şey yazılmadı. Sayfayı yenileyip yeniden deneyin.', mad, hadi using errcode = 'KR083'; end if;
   -- PASİF RENGE / PASİF VARYANTA TÜKETİM REDDİ (kimlikli yolda da): düşülecek varyant ya da bağlı olduğu renk / ölçü kaydı pasifse.
   select v.aktif, r.ad, o.ad into v_aktif, v_renk, v_olcu from public.stk_varyant v left join public.stk_renk r on r.id = v.renk_id and not r.aktif left join public.stk_olcu o on o.id = v.olcu_id and not o.aktif where v.id = vid;
   if not coalesce(v_aktif, false) or v_renk is not null or v_olcu is not null then

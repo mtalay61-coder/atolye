@@ -18,6 +18,10 @@ set session_replication_role = replica;
 insert into public.stk_olcu (id, ad, tur, aktif) values ('ro-40', '40', 'Boyut', true), ('ro-41', '41', 'Boyut', true);
 insert into public.stk_renk (id, ad, tur, aktif) values ('r-kahve', 'Kahve', 'renk', true), ('rk-pasif', 'Mavi', 'renk', false), ('r-mavi', 'Mavi', 'renk', true), ('r-standart', 'Standart', 'renk', true), ('r-gri', 'Gri', 'renk', true);
 insert into public.urunler (id, ad, kategori, olcu_tipi, birim) values ('r-astar', 'ASTAR', 'Hammadde', 'Beden', 'desi'), ('r-sunger', 'SÜNGER', 'Hammadde', 'Boyut', 'adet'), ('r-diger', 'DİĞER', 'Hammadde', 'Beden', 'desi'), ('r-m', 'MODEL', 'Mamul', 'Beden', 'çift');
+insert into public.urunler (id, ad, kategori, olcu_tipi, birim) values ('r-m2', 'MODEL-2', 'Mamul', 'Beden', 'çift');
+insert into public.uretim (id, siparis_no, urun_id) values ('u-1', 'UE-1', 'r-m'), ('u-2', 'UE-2', 'r-m2');
+update public.urunler set recete = '[{"id":"b1","hammaddeUrunId":"r-astar","hammaddeAd":"ASTAR","renk":"Kahve","renkId":"r-kahve","beden":"Standart","mamulRenk":"Siyah","mamulBeden":"Tüm Bedenler","miktar":1},
+ {"id":"b2","hammaddeUrunId":"r-astar","hammaddeAd":"ASTAR","renk":"Siyah","beden":"Standart","mamulRenk":"Siyah","mamulBeden":"Tüm Bedenler","miktar":1}]'::jsonb where id = 'r-m2';
 insert into public.stk_varyant (id, urun_id, renk_id, olcu_id, aktif) values ('rv-siyah', 'r-astar', 'r-siyah', null, true), ('rv-kahve', 'r-astar', 'r-kahve', null, true), ('rv-mavi-pasif', 'r-astar', 'rk-pasif', null, true),
   ('rv-gri-pasifv', 'r-astar', 'r-gri', null, false), ('rv-sunger-40', 'r-sunger', null, 'ro-40', true), ('rv-diger', 'r-diger', 'r-siyah', null, true);
 update public.urunler set recete = '[
@@ -34,7 +38,7 @@ r1=$(Q -f $T 2>&1 | tail -1); r2=$(Q -f $G/78-r-uygula.sql 2>&1 | tail -1)
 echo "r-sunucu-sina · şablon $SABLON + Paket Y · Paket R: CRLF → $r1 · LF yeniden → $r2"
 k "kurulum CRLF ve LF yapıştırmayla, iki kez: KURULU" "$r1|$r2" "99|GENEL|KURULU|99|GENEL|KURULU"
 rc0=$(Q -c "select md5(recete::text) from public.urunler where id = 'r-m'")
-B='"receteUrunId":"r-m"'
+B='"receteUrunId":"r-m","uretimId":"u-1"'
 echo "— reçeteye bağlı tüketim (receteSatirId taşıyan satır)"
 r=$(fis "{@\"urunId\":\"r-astar\",\"varyantId\":\"rv-siyah\",\"renkId\":\"r-siyah\",\"renk\":\"Siyah\",\"miktar\":-2,\"receteSatirId\":\"s1\",$B}"); k "R1 sağlıklı satır, varyant kimliğiyle: tüketim o varyanttan düştü" "${r:-tamam}|$(mik rv-siyah)" "tamam|-2"
 r=$(fis "{@\"urunId\":\"r-sunger\",\"renkId\":\"r-standart\",\"renk\":\"Standart\",\"olcuId\":\"ro-40\",\"olcu\":\"40\",\"miktar\":-1,\"receteSatirId\":\"s4\",$B}"); k "R2 YER TUTUCU satır (reçetede \"Standart\" + Standart renk kaydının kimliği): kimlik yok sayıldı, renksiz mevcut varyanttan düştü, yeni varyant yok" "${r:-tamam}|$(mik rv-sunger-40)|$(Q -c "select count(*) from public.stk_varyant where urun_id = 'r-sunger'")" "tamam|-1|1"
@@ -56,6 +60,28 @@ r=$(fis '{@"urunId":"r-astar","renkId":null,"renk":"Kahve","olcuId":null,"olcu":
 i2=$(iz); r=$(fis '{@"urunId":"r-astar","renkId":null,"renk":"Mavi","olcuId":null,"olcu":null,"miktar":-1}'); k "R14 pasif renk kaydındaki varyant, adla: bugünkü ret AYNEN (KR060); hiçbir şey yazılmadı" "$r|$([ "$(iz)" = "$i2" ] && echo aynı)" "KR060|aynı"
 r=$(fis '{@"urunId":"r-sunger","renkId":null,"renk":null,"olcuId":null,"olcu":"40","miktar":-1}'); k "R15 renksiz hammadde adla: kabul" "${r:-tamam}|$(mik rv-sunger-40)" "tamam|-2"
 k "tüketimler reçeteyi DEĞİŞTİRMEDİ (yer tutucu satırlardaki kimlik dahil)" "$(Q -c "select md5(recete::text) from public.urunler where id = 'r-m'")|$(rec s4 renkId)" "$rc0|r-standart"
+echo "— hedef varyant reçeteden çözülür; bağ, değiştirilmiş yük, bayat reçete"
+B2='"receteUrunId":"r-m2","uretimId":"u-2"'; i4=$(iz); m4="$(mik rv-siyah)/$(mik rv-kahve)/$(mik rv-sunger-40)"
+r=$(fis "{@\"urunId\":\"r-astar\",\"renk\":\"Kahve\",\"miktar\":-1,\"receteSatirId\":\"b1\",$B}"); k "T1 BAŞKA REÇETENİN satır kimliği (b1, MODEL-2'nin aynı hammadde satırı) MODEL reçetesine bağlanmış: KR084" "$r" "KR084"
+r=$(fis "{@\"urunId\":\"r-astar\",\"renk\":\"Kahve\",\"miktar\":-1,\"receteSatirId\":\"b1\",\"receteUrunId\":\"r-m2\",\"uretimId\":\"u-1\"}"); k "T2 bağ kendi içinde tutarlı (MODEL-2 + b1) ama ÜRETİM EMRİ MODEL'in: KR083" "$r" "KR083"
+r=$(fis "{@\"urunId\":\"r-astar\",\"renk\":\"Siyah\",\"miktar\":-1,\"receteSatirId\":\"s1\",\"uretimId\":\"u-1\"}"); k "T3 iki bağ alanından YALNIZ receteSatirId: KR085 (adla geçirilmedi)" "$r" "KR085"
+r=$(fis "{@\"urunId\":\"r-astar\",\"renk\":\"Siyah\",\"miktar\":-1,\"receteUrunId\":\"r-m\",\"uretimId\":\"u-1\"}"); k "T4 iki bağ alanından YALNIZ receteUrunId: KR085" "$r" "KR085"
+r=$(fis "{@\"urunId\":\"r-astar\",\"renk\":\"Siyah\",\"miktar\":-1,\"receteSatirId\":\"s1\",\"receteUrunId\":\"r-m\"}"); k "T5 bağ var, üretim emri yok: KR085" "$r" "KR085"
+r=$(fis "{@\"urunId\":\"r-astar\",\"renk\":\"Kahve\",\"miktar\":-1,\"receteSatirId\":\"s1\",$B}"); k "T6 DEĞİŞTİRİLMİŞ RENK (satır Siyah, yük adla Kahve; kimlik yok): KR083 — Kahve'den düşmedi" "$r" "KR083"
+r=$(fis "{@\"urunId\":\"r-astar\",\"varyantId\":\"rv-kahve\",\"renk\":\"Siyah\",\"miktar\":-1,\"receteSatirId\":\"s1\",$B}"); k "T7 DEĞİŞTİRİLMİŞ VARYANT (ad doğru, varyant kimliği Kahve varyantı): KR083" "$r" "KR083"
+r=$(fis "{@\"urunId\":\"r-sunger\",\"olcuId\":\"ro-41\",\"olcu\":\"41\",\"miktar\":-1,\"receteSatirId\":\"s4\",$B}"); k "T8 DEĞİŞTİRİLMİŞ ÖLÇÜ (satır 40, yük 41): KR083 — yeni varyant açılmadı" "$r" "KR083"
+r=$(fis "{@\"urunId\":\"r-sunger\",\"olcu\":\"40\",\"renkId\":\"r-siyah\",\"renk\":\"Siyah\",\"miktar\":-1,\"receteSatirId\":\"s4\",$B}"); k "T9 renksiz (yer tutucu) satıra renk eklenmiş yük: KR083" "$r" "KR083"
+Q -c "update public.urunler set recete = (select jsonb_agg(case when x ->> 'id' = 's7' then x || '{\"renk\":\"Kahve\",\"renkId\":\"r-kahve\"}'::jsonb else x end order by o) from jsonb_array_elements(recete) with ordinality t(x, o)) where id = 'r-m'"
+i4=$(iz)
+r=$(fis "{@\"urunId\":\"r-astar\",\"renkId\":\"r-gri\",\"renk\":\"Gri\",\"miktar\":-1,\"receteSatirId\":\"s7\",$B}"); k "T10 BAYAT REÇETE (satır bu arada Gri → Kahve oldu; istemci eski hâliyle Gri gönderiyor): KR083" "$r" "KR083"
+Q -c "update public.urunler set recete = (select jsonb_agg(x order by o) from jsonb_array_elements(recete) with ordinality t(x, o) where x ->> 'id' <> 's7') where id = 'r-m'"
+r=$(fis "{@\"urunId\":\"r-astar\",\"renkId\":\"r-kahve\",\"renk\":\"Kahve\",\"miktar\":-1,\"receteSatirId\":\"s7\",$B}"); k "T11 BAYAT REÇETE (satır bu arada silindi): KR084" "$r" "KR084"
+r=$(fis "{@\"urunId\":\"r-astar\",\"varyantId\":\"rv-siyah\",\"renkId\":\"r-siyah\",\"renk\":\"Siyah\",\"miktar\":-1,\"receteSatirId\":\"s1\",$B}" "{@\"urunId\":\"r-astar\",\"renk\":\"Kahve\",\"miktar\":-1,\"receteSatirId\":\"s1\",$B}"); k "T12 iki satırlı fiş, ikincisi değiştirilmiş: fiş BÜTÜNÜYLE reddedildi (KR083)" "$r" "KR083"
+k "T1–T12 on iki reddedilen işlemden sonra varyant · hareket · fiş · renk · ölçü sayıları ve üç varyantın MİKTARI aynı" "$(iz)|$(mik rv-siyah)/$(mik rv-kahve)/$(mik rv-sunger-40)" "$i4|$m4"
+r=$(fis "{@\"urunId\":\"r-astar\",\"renk\":\"Siyah\",\"miktar\":-1,\"receteSatirId\":\"s1\",$B}"); k "T13 yük kimliksiz (yalnız ad, reçeteyle aynı): hedef REÇETEDEKİ kimlikten çözüldü, Siyah varyantından düştü" "${r:-tamam}|$(mik rv-siyah)" "tamam|-6"
+r=$(fis "{@\"urunId\":\"r-astar\",\"varyantId\":\"rv-siyah\",\"renkId\":\"r-siyah\",\"renk\":\"Siyah\",\"miktar\":-1,\"receteSatirId\":\"b2\",$B2}"); k "T14 reçete satırı YALNIZ adlı (kimlik henüz yazılmamış); yük adı uyuşan kimlikle: kabul, o varyanttan" "${r:-tamam}|$(mik rv-siyah)" "tamam|-7"
+r=$(fis "{@\"urunId\":\"r-astar\",\"renk\":\"Kahve\",\"miktar\":-1,\"receteSatirId\":\"b1\",\"ek\":{\"receteSatirId\":\"b1\",\"receteUrunId\":\"r-m2\"},$B2}"); k "T15 aynı satır KENDİ reçetesi ve kendi üretim emriyle (T1 / T2'nin doğru hâli): kabul" "${r:-tamam}|$(mik rv-kahve)" "tamam|-3"
+k "T16 istemcinin ek alanında da gönderdiği reçete bağı harekette saklandı (hareket → reçete satırı izlenebilir)" "$(Q -c "select count(*) from public.stk_hareket h where h.varyant_id = 'rv-kahve' and h.ek ->> 'receteSatirId' = 'b1' and h.ek ->> 'receteUrunId' = 'r-m2'")" "1"
 echo "— reçete kaydı (yalnız değişen / yeni satır doğrulanır)"
 ekle() { ali "update public.urunler set recete = recete || '[$1]'::jsonb where id = 'r-m'"; }
 degis() { ali "update public.urunler set recete = (select jsonb_agg(case when x ->> 'id' = '$1' then x || '$2'::jsonb else x end order by o) from jsonb_array_elements(recete) with ordinality t(x, o)) where id = 'r-m'"; }
@@ -72,13 +98,27 @@ r=$(degis s1 '{"renk":"Mor"}'); k "K10 ESKİ İSTEMCİ adı hammaddede olmayan b
 r=$(degis s6 '{"renk":"Siyah","renkId":"r-kahve"}'); k "K11 bayat kimlik, ikinci örnek (ad Kahve → Siyah, kimlik eski satırdaki gibi Kahve kaldı): reddedilmedi, kimlik Siyah'a çevrildi" "${r:-tamam}|$(rec s6 renkId)" "tamam|r-siyah"
 r=$(degis s6 '{"renk":"Kahve","renkId":"r-gri"}'); k "K12 ad DA kimlik DE değişti ve çelişiyor (ad Kahve, yeni kimlik Gri — bayat değil, açık çelişki): KR081, satır değişmedi" "$r|$(rec s6 renk)/$(rec s6 renkId)" "KR081|Siyah/r-siyah"
 r=$(degis s4 '{"miktar":9}'); k "K13 yer tutucu satırda yalnız miktar değişti: kabul; kimlik alanına dokunulmadı" "${r:-tamam}|$(rec s4 miktar)|$(rec s4 renkId)" "tamam|9|r-standart"
+echo "— \"yalnız değişen satır\" kuralı: miktar değişikliği · satır kopyalama · kimlik değiştirme"
+r=$(degis s2 '{"miktar":7,"birim":"desi","proses":"Saya","aciklama":"not"}'); k "D1 MİKTAR (ve birim / proses / açıklama) değişikliği, satır kimliği aynı, ÇELİŞKİLİ eski satırda: değişmemiş sayılır, doğrulanmaz — kabul" "${r:-tamam}|$(rec s2 miktar)|$(rec s2 renk)/$(rec s2 renkId)" "tamam|7|Kahve/r-siyah"
+r=$(degis s2 '{"mamulRenk":"Bordo","mamulBeden":"38"}'); k "D2 mamul rengi / bedeni değişikliği (mamul tarafı bu paketin kapsamı dışı): doğrulanmaz — kabul" "${r:-tamam}|$(rec s2 mamulRenk)" "tamam|Bordo"
+r=$(ekle '{"id":"kopya-s2","hammaddeUrunId":"r-astar","hammaddeAd":"ASTAR","renk":"Kahve","renkId":"r-siyah","beden":"Standart","miktar":2}'); k "D3 SATIR KOPYALAMA, çelişkili satırın kopyası (yeni satır kimliği): YENİ satır sayılır, tam doğrulanır — KR081, kopya yazılmadı" "$r|$(rec kopya-s2 id)" "KR081|"
+r=$(ali "update public.urunler set recete = (select jsonb_agg(case when x ->> 'id' = 's2' then x || '{\"id\":\"s2-yeni\",\"miktar\":8}'::jsonb else x end order by o) from jsonb_array_elements(recete) with ordinality t(x, o)) where id = 'r-m'"); k "D4 çelişkili satır SİLİNİP YENİ KİMLİKLE yeniden yazıldı (ekranın düzenleme biçimi; yalnız miktar farklı): yeni satır sayılır — KR081, eski satır yerinde" "$r|$(rec s2 miktar)|$(rec s2-yeni id)" "KR081|7|"
+r=$(ekle '{"id":"kopya-n1","hammaddeUrunId":"r-astar","hammaddeAd":"ASTAR","renk":"Kahve","renkId":"r-kahve","beden":"Standart","miktar":3}'); k "D5 sağlıklı satırın kopyası: kabul, kimlik aynen" "${r:-tamam}|$(rec kopya-n1 renkId)" "tamam|r-kahve"
+r=$(ekle '{"id":"kopya-s4","hammaddeUrunId":"r-sunger","hammaddeAd":"SÜNGER","renk":"Standart","renkId":"r-standart","beden":"40","miktar":1}'); k "D6 yer tutucu satırın kopyası: kabul; yer tutucu kimliği değiştirilmedi, doğrulanmadı" "${r:-tamam}|$(rec kopya-s4 renkId)" "tamam|r-standart"
+Q -c "set session_replication_role = replica" -c "insert into public.stk_renk (id, ad, tur, aktif) values ('r-kahve2', 'Kahve', 'model', true)"; i1=$(echo "$i1" | awk -F: '{print $1":"$2":"$3":"$4+1":"$5}')
+r=$(degis n1 '{"renkId":"r-kahve2"}'); k "D7 KİMLİK DEĞİŞTİRME, ad aynı, kimlik aynı adlı BAŞKA kayda (Kahve renk → Kahve model): doğrulanır, ad uyuşuyor — kabul" "${r:-tamam}|$(rec n1 renkId)" "tamam|r-kahve2"
+r=$(degis n1 '{"renkId":"r-gri"}'); k "D8 KİMLİK DEĞİŞTİRME, ad aynı kaldı, yeni kimlik başka adlı kayıt (Gri): KR081, satır değişmedi" "$r|$(rec n1 renkId)" "KR081|r-kahve2"
+r=$(degis n1 '{"renkId":"yok-kimlik"}'); k "D9 KİMLİK DEĞİŞTİRME, kayıtlı olmayan kimliğe: KR084, satır değişmedi" "$r|$(rec n1 renkId)" "KR084|r-kahve2"
+r=$(degis n1 '{"renkId":""}'); k "D10 KİMLİK KALDIRMA (ad duruyor): kabul — satır adlı satıra döner, çelişki yok; sunucu kimlik uydurmaz" "${r:-tamam}|$(rec n1 renk)/$(rec n1 renkId)" "tamam|Kahve/"
+r=$(degis n1 '{"renkId":"rk-pasif","renk":"Mavi"}'); k "D11 ad ve kimlik birlikte, tutarlı ama PASİF kayda: reçete kaydı kabul (engel tüketimde)" "${r:-tamam}|$(rec n1 renkId)" "tamam|rk-pasif"
+r=$(degis kopya-n1 '{"hammaddeUrunId":"r-diger","hammaddeAd":"DİĞER"}'); k "D12 HAMMADDE değişti, renk adı + kimliği aynı kaldı (tutarlı çift): doğrulanır — kabul" "${r:-tamam}|$(rec kopya-n1 hammaddeUrunId)" "tamam|r-diger"
 r=$(Q -c "update public.urunler set recete = recete || '[{\"id\":\"n9\",\"hammaddeUrunId\":\"r-astar\",\"renk\":\"Kahve\",\"renkId\":\"r-siyah\",\"beden\":\"Standart\"}]'::jsonb where id = 'r-m'" 2>&1 | grep -c ERROR); k "K14 yönetim bağlantısı (jetonsuz, SQL Editor): doğrulama yok — elle düzeltme yolu açık" "$r|$(rec n9 renkId)" "0|r-siyah"
 k "reçete kayıtları hiçbir varyant, renk ya da ölçü kaydı AÇMADI" "$(Q -c "select (select count(*) from public.stk_renk) || ':' || (select count(*) from public.stk_olcu)")" "$(echo "$i1" | cut -d: -f4-5)"
 echo "— geri alma"
 g=$(Q -f $G/73-y-geri-al.sql 2>&1 | grep -c "Paket R (reçete) kurulu"); k "G1 Paket R kuruluyken Paket Y geri alınamaz (açık hatayla durur, hiçbir şey değişmez)" "$g|$(Q -f $G/78-r-durum-salt-okur.sql | tail -1)" "1|99|GENEL|KURULU"
 i3=$(iz); rc3=$(Q -c "select md5(recete::text) from public.urunler where id = 'r-m'"); sed 's/$/\r/' $G/78-r-geri-al.sql > $T; g=$(Q -f $T 2>&1 | tail -1)
 k "G2 geri alma (CRLF): KURULU DEĞİL; fiş yolunun iki fonksiyonu Paket Y'li hâliyle BİREBİR; reçete, varyant, hareket aynı" "$g|$([ "$(src)" = "$s0" ] && echo aynı)|$([ "$(iz)" = "$i3" ] && echo aynı)|$([ "$(Q -c "select md5(recete::text) from public.urunler where id = 'r-m'")" = "$rc3" ] && echo aynı)" "99|GENEL|KURULU DEĞİL|aynı|aynı|aynı"
-r=$(fis "{@\"urunId\":\"r-astar\",\"renk\":\"Kahve\",\"miktar\":-1,\"receteSatirId\":\"s2\",$B}"); k "G3 geri alınınca reçete denetimi yok: aynı satır adla düşer (Paket Y davranışı)" "${r:-tamam}" "tamam"
+r=$(fis "{@\"urunId\":\"r-astar\",\"renk\":\"Siyah\",\"miktar\":-1,\"receteSatirId\":\"s2\",$B}"); k "G3 geri alınınca reçete denetimi yok: çelişkili satıra bağlı, reçeteden FARKLI renkli yük adla düşer (Paket Y davranışı)" "${r:-tamam}" "tamam"
 g=$(Q -f $G/73-y-geri-al.sql 2>&1 | tail -1); k "G4 ardından Paket Y de geri alınabildi" "$g" "99|GENEL|KURULU DEĞİL"
 Q -f $G/73-y-uygula.sql > /dev/null 2>&1; r=$(Q -f $G/78-r-uygula.sql 2>&1 | tail -1); k "G5 yeniden kurulum (Y sonra R): KURULU" "$r" "99|GENEL|KURULU"
 echo "SONUÇ: $gecen geçti · $kalan kaldı"
