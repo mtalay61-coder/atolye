@@ -152,9 +152,13 @@ r=$(Q -c "update public.urunler set recete = recete || '[{\"id\":\"n9\",\"hammad
 k "reçete kayıtları hiçbir varyant, renk ya da ölçü kaydı AÇMADI" "$(Q -c "select (select count(*) from public.stk_renk) || ':' || (select count(*) from public.stk_olcu)")" "$(echo "$i1" | cut -d: -f4-5)"
 echo "— geri alma"
 g=$(Q -f $G/73-y-geri-al.sql 2>&1 | grep -c "Paket R (reçete) kurulu"); k "G1 Paket R kuruluyken Paket Y geri alınamaz (açık hatayla durur, hiçbir şey değişmez)" "$g|$(Q -f $G/78-r-durum-salt-okur.sql | tail -1)" "1|99|GENEL|KURULU"
+sed 's/$/\r/' $G/71-s-geri-al.sql > $T; g=$(Q -f $T 2>&1 | grep -c "Paket R (reçete) kurulu"); k "G1b Paket R kuruluyken Paket S geri alınamaz (CRLF; açık hatayla durur): S tetikleyicileri ve R yerinde" "$g|$(Q -c "select count(*) from pg_trigger g where not g.tgisinternal and g.tgname = 'tanim_kimlik_koru'")|$(Q -f $G/78-r-durum-salt-okur.sql | tail -1)" "1|3|99|GENEL|KURULU"
 i3=$(iz); rc3=$(Q -c "select md5(recete::text) from public.urunler where id = 'r-m'"); sed 's/$/\r/' $G/78-r-geri-al.sql > $T; g=$(Q -f $T 2>&1 | tail -1)
 k "G2 geri alma (CRLF): KURULU DEĞİL; fiş yolunun iki fonksiyonu Paket Y'li hâliyle BİREBİR; reçete, varyant, hareket aynı" "$g|$([ "$(src)" = "$s0" ] && echo aynı)|$([ "$(iz)" = "$i3" ] && echo aynı)|$([ "$(Q -c "select md5(recete::text) from public.urunler where id = 'r-m'")" = "$rc3" ] && echo aynı)" "99|GENEL|KURULU DEĞİL|aynı|aynı|aynı"
 r=$(fis "{@\"urunId\":\"r-astar\",\"renk\":\"Siyah\",\"miktar\":-1,\"receteSatirId\":\"s2\",$B}"); k "G3 geri alınınca reçete denetimi yok: çelişkili satıra bağlı, reçeteden FARKLI renkli yük adla düşer (Paket Y davranışı)" "${r:-tamam}" "tamam"
 g=$(Q -f $G/73-y-geri-al.sql 2>&1 | tail -1); k "G4 ardından Paket Y de geri alınabildi" "$g" "99|GENEL|KURULU DEĞİL"
+g=$(Q -f $G/71-s-geri-al.sql 2>&1 | tail -1 | grep -c "KURULU DEĞİL"); k "G4b R ve Y kalkınca Paket S de geri alınabildi (tetikleyiciler kalktı)" "$g|$(Q -c "select count(*) from pg_trigger g where not g.tgisinternal and g.tgname = 'tanim_kimlik_koru'")" "1|0"
+r=$(Q -f $G/78-r-uygula.sql 2>&1 | grep -c "önkoşulu eksik"); k "G4c Paket S (ve Y) yokken Paket R KURULMAZ (önkoşul hatası, hiçbir şey değişmedi)" "$r|$(Q -c "select count(*) from pg_proc where proname like 'rct_%'")" "1|0"
+Q -f $G/71-s-uygula.sql > /dev/null 2>&1
 Q -f $G/73-y-uygula.sql > /dev/null 2>&1; r=$(Q -f $G/78-r-uygula.sql 2>&1 | tail -1); k "G5 yeniden kurulum (Y sonra R): KURULU" "$r" "99|GENEL|KURULU"
 echo "SONUÇ: $gecen geçti · $kalan kaldı"

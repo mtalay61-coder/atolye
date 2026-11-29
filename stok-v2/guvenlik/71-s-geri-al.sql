@@ -10,6 +10,9 @@ begin
   if current_user <> 'postgres' and not (select rolsuper from pg_roles where rolname = current_user) then
     raise exception 'Paket S postgres rolüyle çalıştırılmalı (şu an: %). Hiçbir şey değişmedi.', current_user;
   end if;
+  if to_regprocedure('public.rct_varyant_coz(jsonb)') is not null or exists (select 1 from pg_trigger g where not g.tgisinternal and g.tgname = 'rct_recete_koru') then
+    raise exception 'Paket R (reçete) kurulu: Paket S ondan önce geri alınamaz — Paket R üretim emrinin kimliğini bu paketten bekler. Önce 78-r-geri-al.sql çalıştırılmalı. Hiçbir şey değişmedi.';
+  end if;
   drop trigger if exists tanim_kimlik_koru on public.siparis_kalemleri;
   drop trigger if exists tanim_kimlik_koru on public.uretim;
   drop trigger if exists tanim_kimlik_koru on public.stok_rezervasyonlari;

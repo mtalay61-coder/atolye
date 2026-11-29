@@ -212,6 +212,9 @@ def uygula():
 def geri():
     s = BASLIK % ("geri-al", "GERİ ALMA (AYRI ONAYLA): yalnız tetikleyiciler ve fonksiyonlar kalkar (doğrulama ve doldurma durur).\n--  KİMLİK BAĞLARI SİLİNMEZ: rezervasyondaki renk_id / olcu_id sütunları ve içerikleri, sipariş kalemi ve üretimde ek alanındaki kimlikler\n--  ve varyant görünümüne eklenen kimlik sütunları YERİNDE KALIR. Ad sütunlarına ve diğer verilere dokunmaz.")
     s += "do $$\nbegin\n" + KAPI
+    # BAĞIMLILIK (29 Kasım): Paket R kimlikli tüketimde üretim emrinin kimliğini arar; o kimliği bu paketin tetikleyicisi yazar. R kuruluyken
+    # S kalkarsa yeni emirler kimliksiz açılır ve teslimleri KR088 ile durur. Önce R geri alınır.
+    s += "  if to_regprocedure('public.rct_varyant_coz(jsonb)') is not null or exists (select 1 from pg_trigger g where not g.tgisinternal and g.tgname = 'rct_recete_koru') then\n    raise exception 'Paket R (reçete) kurulu: Paket S ondan önce geri alınamaz — Paket R üretim emrinin kimliğini bu paketten bekler. Önce 78-r-geri-al.sql çalıştırılmalı. Hiçbir şey değişmedi.';\n  end if;\n"
     for tablo, zaman in TET: s += f"  drop trigger if exists tanim_kimlik_koru on public.{tablo};\n"
     for ad, (arg, don, oyn, govde) in reversed(list(F.items())): s += f"  drop function if exists public.{ad}{arg};\n"
     for eski in ("s_eski_istemci()", "s_renk_coz(text,text)", "s_olcu_coz(text,text)"): s += f"  drop function if exists public.{eski};\n"
