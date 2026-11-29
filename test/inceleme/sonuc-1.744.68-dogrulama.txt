@@ -1,0 +1,31 @@
+== 1.744.68 koşu: AYNI 273 · diğer:   senaryo yazma-kapisi ................. FARKLI  (diff altin-yazma-kapisi.txt /tmp/yeni-yazma-kapisi.txt)  · ── DAVRANIŞ DEĞİŞTİ ──
+== tek başına yazma-kapisi koşu 1: AYNI
+== tek başına yazma-kapisi koşu 2: FARKLI
+22c22
+<       "Siyah Süet",
+---
+>       "Siyah",
+26,32c26
+<     "gunluk": {
+<       "okunurOzet": true,
+<       "adGecmiyor": true,
+<       "cihazVar": true,
+<       "surumVar": true,
+<       "tetikleyenVar": true
+<     }
+== tek başına yazma-kapisi koşu 3: AYNI
+== Paket S + Y + R sürüm 7 şablonu: 99|GENEL|KURULU
+== 1.744.68 ekran-recete-renk-tuketim: SONUÇ: 3 geçti · 0 kaldı 
+== 1.744.68 ekran-olcu-grubu: SONUÇ: 9 geçti · 0 kaldı 
+== 1.744.68 ekran-istemci-kimlik: SONUÇ: 6 geçti · 0 kaldı 
+== 1.744.68 ekran-tanim-tazele: SONUÇ: 27 geçti · 0 kaldı 
+== 1.744.68 ekran-stok: ── ekran-stok: 24 geçti, 0 kaldı ──
+== 1.744.68 durdurma açıkken teslim: SONUÇ: 3 geçti · 0 kaldı 
+== BİTTİ
+
+[exited with code 0]
+
+NOT: yazma-kapisi FARKLI'sı geri dönüş kodunun BİLİNEN tanım eşitleme açığıdır (tanı 81; fark satır satır aynı). 1.744.67'de düzeltildi; 1.744.68 bilerek düzeltmesiz.
+
+1db2e8148945b70bd957ee6cff53df018411670f6442fcabfb72ded948d7e64f  atolye-erp-v1.744.67.html
+a733c8565baad2336d793a0bee3794c7a2fbbe109df551f508d34902bdb4dbda  atolye-erp-v1.744.68.html
