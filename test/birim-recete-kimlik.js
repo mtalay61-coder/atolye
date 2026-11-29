@@ -130,12 +130,20 @@ stokV2AktifAyarla(false); kimlikDeposuKur(null, null, null);
 bekle("stok v2 kapalı / kimlikler yok: satır seçimi bugünkü gibi ADLA", [receteSatiriMamulRenginde({ mamulRenk: "Siyah" }, "m", "Siyah", null), receteSatiriBedenAdi({ mamulBeden: "40" }, "m", ["40", "41"], null)], [true, "40"]);
 (async () => {
   console.log("Sunucuda reçete paketi var mı (tüketimden önce)");
-  const { recetePaketiDenetle, recetePaketiSifirla } = require("./erp.cjs");
-  const dene = async (yanit) => { recetePaketiSifirla(); const eski = global.fetch; global.fetch = async () => yanit; try { await recetePaketiDenetle(); return "tamam"; } catch (e) { return String(e.message).slice(0, 60); } finally { global.fetch = eski; } };
+  const { recetePaketiDenetle } = require("./erp.cjs");
+  const dene = async (yanit) => { const eski = global.fetch; global.fetch = async () => yanit; try { await recetePaketiDenetle(); return "tamam"; } catch (e) { return String(e.message).slice(0, 60); } finally { global.fetch = eski; } };
   const y = (durum, govde) => ({ ok: durum < 400, status: durum, headers: { get: () => "application/json" }, text: async () => JSON.stringify(govde), json: async () => govde });
-  const sonuclar = [await dene(y(200, 6)), await dene(y(200, 5)), await dene(y(404, { code: "PGRST202", message: "Could not find the function public.rct_surum" }))];
+  const sonuclar = [await dene(y(200, 7)), await dene(y(200, 6)), await dene(y(404, { code: "PGRST202", message: "Could not find the function public.rct_surum" }))];
   if (sonuclar.every((x) => /Supabase|bağlantı|doğrulanamadı/.test(x) && x !== "tamam")) console.log("  (birim ortamında bulut kapalı: paket denetimi ekran sınamasında ölçülür)");
-  else bekle("sürüm 6 → tamam · sürüm 5 → eski, gönderilmez · fonksiyon yok → paket kurulu değil, gönderilmez", sonuclar.map((x) => (x === "tamam" ? x : /eski/.test(x) ? "eski" : /kurulu değil/.test(x) ? "yok" : x)), ["tamam", "eski", "yok"]);
+  else bekle("sürüm 7 → tamam · sürüm 6 → eski, gönderilmez · fonksiyon yok → paket kurulu değil, gönderilmez", sonuclar.map((x) => (x === "tamam" ? x : /eski/.test(x) ? "eski" : /kurulu değil/.test(x) ? "yok" : x)), ["tamam", "eski", "yok"]);
+  // PAKET SONRADAN KALDIRILIRSA (v1.744.64 — inceleme bulgusu): olumlu yanıt SAKLANMAZ. Aynı açık sayfada ilk denetim geçtikten sonra paket
+  // geri alınırsa bir sonraki gönderim sunucuya YENİDEN sorar ve durur.
+  { let soru = 0; let kurulu = true; const eski = global.fetch;
+    global.fetch = async () => { soru += 1; return kurulu ? y(200, 7) : y(404, { code: "PGRST202", message: "Could not find the function public.rct_surum" }); };
+    const bir = async () => { try { await recetePaketiDenetle(); return "tamam"; } catch (e) { return /kurulu değil/.test(String(e.message)) ? "yok" : String(e.message).slice(0, 40); } };
+    const s1 = await bir(); const s2 = await bir(); kurulu = false; const s3 = await bir(); kurulu = true; const s4 = await bir(); global.fetch = eski;
+    if ([s1, s2, s3, s4].every((x) => x !== "tamam" && x !== "yok")) console.log("  (birim ortamında bulut kapalı: saklamama ekran / API sınamasında ölçülür)");
+    else bekle("paket kuruluyken iki gönderim → iki soru; paket KALDIRILINCA açık sayfa durur; yeniden kurulunca yenilemeden çalışır; dört gönderimde dört soru", [s1, s2, s3, s4, soru], ["tamam", "tamam", "yok", "tamam", 4]); }
   process.exit(hata);
 })();
 

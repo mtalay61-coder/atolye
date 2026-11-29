@@ -766,13 +766,11 @@ function uretimEmriKimliksizMi(u) {
 // SUNUCUDA REÇETE TÜKETİM DENETİMİ VAR MI (v1.744.60 — inceleme bulgusu: "Paket R eksikken yeni istemci tüketimi durdurmuyor"). Reçete bağı
 // taşıyan tüketim, sunucuda o bağı doğrulayan paket (Paket R, en az `RECETE_PAKET_SURUMU`) kurulu DEĞİLSE eski yoldan denetimsiz geçerdi.
 // Paket kendi sürümünü `rct_surum()` ile bildirir; istemci tüketimden önce sorar. Yoksa / eskiyse / okunamadıysa tüketim GÖNDERİLMEZ.
-// Olumlu yanıt oturum boyunca saklanır (paket geri alınırsa sunucu zaten eski yola döner; sayfa yenilenince yeniden sorulur);
-// olumsuz yanıt saklanmaz — paket kurulunca sayfa yenilemeden çalışır.
-const RECETE_PAKET_SURUMU = 6;
-let _recetePaketiTamam = false;
-function recetePaketiSifirla() { _recetePaketiTamam = false; }
+// SONUÇ SAKLANMAZ (v1.744.64 — inceleme bulgusu: olumlu yanıt oturum boyunca saklanıyordu; paket geri alınınca AÇIK kalan sayfa yeniden
+// sormuyor, reçeteye bağlı tüketimi denetimsiz eski yola gönderiyordu). Reçete bağı taşıyan HER gönderimden hemen önce yeniden sorulur:
+// küçük, salt okur bir istek; teslim başına bir kez. Olumsuz yanıt da saklanmaz — paket kurulunca sayfa yenilemeden çalışır.
+const RECETE_PAKET_SURUMU = 7;
 async function recetePaketiDenetle() {
-  if (_recetePaketiTamam) return;
   let s;
   // GET: yalnız okur (sunucuda `stable`); yazma kapılarına (çevrimdışı kilit, eksik yükleme) takılmaz, kapıları da gevşetmez.
   try { s = await supabaseIstek("rpc/rct_surum"); }
@@ -790,7 +788,6 @@ async function recetePaketiDenetle() {
     h.recetePaketiYok = true;
     throw h;
   }
-  _recetePaketiTamam = true;
 }
 async function receteBagiEmriBekle(satirlar) {
   const idler = Array.from(new Set((satirlar || []).filter((s) => s && s.receteSatirId && s.receteUrunId && s.uretimId).map((s) => String(s.uretimId))));

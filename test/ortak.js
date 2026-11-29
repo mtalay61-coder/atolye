@@ -117,7 +117,7 @@ async function uygulamaAc(tohum = {}, { hataYaz = true, onceRota = null, tarayic
   }
   // REÇETE PAKETİ SÜRÜMÜ (v1.744.60, 030 `recetePaketiDenetle`): sahte sunucu paketin kurulu olduğu sunucuyu taklit eder (gerçek köprü kullanan
   // sınamalarda bu rota köprüden ÖNCE kaydedildiği için istek gerçek veritabanına gider).
-  await sayfa.route("**/rest/v1/rpc/rct_surum**", (r) => r.fulfill({ status: 200, contentType: "application/json", body: "6" }));
+  await sayfa.route("**/rest/v1/rpc/rct_surum**", (r) => r.fulfill({ status: 200, contentType: "application/json", body: "7" }));
   if (onceRota) await onceRota(sayfa);
   // v2 AYAR SATIRI (v1.730.1, 045 `v2AyarlariniOku`): gerçek Supabase'de `stk_ayar` ya vardır ya 404 döner (v2 kurulmamış). Sahte
   // sunucu bilmiyorsa "kurulmamış" yanıtı verilir — istek düşerse uygulama ayarı "bilinmiyor" sayıp bütün yazmaları bekletirdi.
