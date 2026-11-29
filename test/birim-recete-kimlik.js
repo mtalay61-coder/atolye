@@ -82,4 +82,12 @@ bekle("bir satır silinip İKİ satır eklendi (bölme): biri eski kimliği alı
 bekle("başka mamul rengine KOPYALAMA (kaynak silinmiyor): yeni kimlik; silinen başka satırın kimliği yanlış satıra verilmez", idl(receteSatirKimlikleriniKoru(eskiR, ["c"], [rs(null, "Bordo", "40", "astar", "Standart"), rs(null, "Bordo", "41", "astar", "Standart")], uret)), ["yeni-3:Bordo/40/astar/Siyah/1", "yeni-4:Bordo/41/astar/Siyah/1"]);
 bekle("mamul rengi / bedeni değişen birebir düzenleme (silinen = eklenen sayısı): sırayla eşlenir, kimlik korunur", idl(receteSatirKimlikleriniKoru(eskiR, ["a", "b"], [rs(null, "Siyah", "Tüm Bedenler", "astar", "Standart"), rs(null, "Siyah", "42", "astar", "Standart")], uret)), ["a:Siyah/Tüm Bedenler/astar/Siyah/1", "b:Siyah/42/astar/Siyah/1"]);
 bekle("kimliğiyle gelen satır aynen; aynı kimlik iki satıra verilmez", idl(receteSatirKimlikleriniKoru(eskiR, ["a"], [rs("a", "Siyah", "40", "astar", "Standart"), rs(null, "Siyah", "40", "astar", "Standart")], uret)), ["a:Siyah/40/astar/Siyah/1", "yeni-5:Siyah/40/astar/Siyah/1"]);
+console.log("Üretim emri kimlikli mi");
+const { uretimEmriKimliksizMi } = require("./erp.cjs");
+const emir = (renk, bedenler, ek) => ({ id: "u1", siparis_no: "UE-1", renk, beden_miktarlari: bedenler.map((b) => ({ beden: b, miktar: 5 })), ek });
+bekle("renk ve her beden kimlikli: kimlikli emir", uretimEmriKimliksizMi(emir("Siyah", ["40", "41"], { renkId: "r1", olcuIdleri: { 40: "b40", 41: "b41" } })), false);
+bekle("ek boş (eski emir): KİMLİKSİZ", uretimEmriKimliksizMi(emir("Siyah", ["40"], {})), true);
+bekle("renk kimliği yok: KİMLİKSİZ", uretimEmriKimliksizMi(emir("Siyah", ["40"], { olcuIdleri: { 40: "b40" } })), true);
+bekle("bir bedenin kimliği yok: KİMLİKSİZ", uretimEmriKimliksizMi(emir("Siyah", ["40", "41"], { renkId: "r1", olcuIdleri: { 40: "b40" } })), true);
+bekle("renksiz / bedensiz (yer tutucu) emirde kimlik beklenmez", uretimEmriKimliksizMi(emir("Standart", ["Standart"], {})), false);
 process.exit(hata);

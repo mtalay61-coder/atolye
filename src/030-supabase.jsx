@@ -754,6 +754,15 @@ function uretimYazimiBekle() { const s = _uretimYazimSozu; return s ? Promise.re
 // REÇETEYE BAĞLI TÜKETİM SATIRLARININ ÜRETİM EMİRLERİ SUNUCUDA MI: yoldaki emir yazması beklenir, sonra emirler sunucudan sorulur
 // (kısa aralıkla üç kez). Yoksa istek GÖNDERİLMEZ (hata fırlatılır; hiçbir şey yazılmaz — sunucu da aynı durumda KR086 ile reddeder).
 // Sorgu yanıt vermezse (ağ) karar sunucuya bırakılır. Bağ taşımayan satırlarda hiçbir şey yapılmaz.
+// Üretim emri satırı (sunucu biçimi) kimlik taşıyor mu: yer tutucu olmayan renk için ek.renkId, yer tutucu olmayan her beden için
+// ek.olcuIdleri[beden]. Saf (sunucudaki KR088 koşuluyla aynı).
+function uretimEmriKimliksizMi(u) {
+  const ek = u && u.ek && typeof u.ek === "object" ? u.ek : {};
+  const yt = (x) => (typeof stokV2YerTutucuMu === "function" ? stokV2YerTutucuMu(x) : !String(x || "").trim());
+  if (!yt(u && u.renk) && !ek.renkId) return true;
+  const harita = ek.olcuIdleri && typeof ek.olcuIdleri === "object" ? ek.olcuIdleri : {};
+  return (Array.isArray(u && u.beden_miktarlari) ? u.beden_miktarlari : []).some((b) => b && !yt(b.beden) && !harita[b.beden]);
+}
 async function receteBagiEmriBekle(satirlar) {
   const idler = Array.from(new Set((satirlar || []).filter((s) => s && s.receteSatirId && s.receteUrunId && s.uretimId).map((s) => String(s.uretimId))));
   if (!idler.length) return;
@@ -762,11 +771,22 @@ async function receteBagiEmriBekle(satirlar) {
   let eksik = idler;
   for (let deneme = 0; deneme < 3; deneme += 1) {
     let r;
-    try { r = await supabaseIstek(`uretim?id=in.(${liste})&select=id`); } catch (e) { return; }
+    try { r = await supabaseIstek(`uretim?id=in.(${liste})&select=id,siparis_no,renk,beden_miktarlari,ek`); } catch (e) { return; }
     if (!Array.isArray(r)) return;
     const var_ = new Set(r.map((x) => String(x.id)));
     eksik = idler.filter((x) => !var_.has(x));
-    if (!eksik.length) return;
+    if (!eksik.length) {
+      // KİMLİKSİZ (ESKİ) EMİR (v1.744.59 — kullanıcı: "Kimliksiz emirle karşılaşılırsa açıklayıcı mesajla işlemi durdur; adla eşleştirme
+      // yolu ekleme"). Emrin rengi ve her bedeni kimliğiyle kayıtlı olmalı (sunucu yeni / değişen emre yazar: ek.renkId, ek.olcuIdleri).
+      // Değilse tüketim GÖNDERİLMEZ; emir silinmez, değiştirilmez. Sunucu aynı durumda KR088 ile reddeder.
+      const kimliksiz = r.find((u) => uretimEmriKimliksizMi(u));
+      if (kimliksiz) {
+        const h = new Error(`"${kimliksiz.siparis_no || kimliksiz.id}" üretim emri renk / beden kimliği taşımıyor (kimlikler yazılmadan önce açılmış bir emir) — tüketim gönderilmedi, hiçbir şey yazılmadı. Emir silinmedi, değiştirilmedi; durumu yöneticinize bildirin.`);
+        h.emirKimliksiz = true;
+        throw h;
+      }
+      return;
+    }
     await new Promise((coz) => setTimeout(coz, 1200));
     await uretimYazimiBekle();
   }
