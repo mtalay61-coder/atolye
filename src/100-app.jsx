@@ -822,6 +822,14 @@ function AtolyeUygulamasi() {
   }, []);
   // Yazma katmanının kural reddini (yukarıda `__supabaseHataBildir`) bildirime taşıyan köprü: showToast orada henüz tanımlı değil.
   useEffect(() => { window.__kuralReddiGoster = (metin) => showToast(metin); return () => { delete window.__kuralReddiGoster; }; }, [showToast]);
+  // KAYIT SEÇME PENCERESİ (v1.744.55, 045 `kimlikKaydiSec`): aynı adda birden çok renk / ölçü kaydı varken hangisi olduğu kullanıcıya
+  // sorulur; her ekran aynı pencereyi kullanır. Seçim kaydın KİMLİĞİDİR; vazgeçilirse null döner ve varyant açılmaz.
+  const [kimlikSorusu, setKimlikSorusu] = useState(null);
+  useEffect(() => {
+    window.__kimlikSor = (soru) => new Promise((coz) => setKimlikSorusu({ ...soru, coz }));
+    return () => { delete window.__kimlikSor; };
+  }, []);
+  const kimlikSorusuKapat = useCallback((id) => { setKimlikSorusu((s) => { if (s && s.coz) s.coz(id || null); return null; }); }, []);
 
   const toastKapat = useCallback(() => {
     if (toastZamanlayici.current) { clearTimeout(toastZamanlayici.current); toastZamanlayici.current = null; }
@@ -1616,12 +1624,14 @@ function AtolyeUygulamasi() {
     // ürün kendi satırında, sıkışma yok), yerele görselsiz.
     const { stok: yerelStok, gorseller } = gorselleriAyir(next);
     try {
-      await tabloYaz("stok:items", "urunler", next, yerelStok);
+      const yazim = await tabloYaz("stok:items", "urunler", next, yerelStok);
       // Görsel yazımı stok yazımını BEKLETMİYOR ve hatası stok kaydını düşürmüyor: görsel
       // kaybı can sıkıcı, stok kaybı iş durduran bir şey.
       gorselleriYaz(gorseller).catch((e) => console.error("Görsel yazılamadı:", e));
+      return yazim;   // { ok, hata, kaliciRet } — çağıran başarı bildirimini SUNUCU SONUCUNA göre verir (v1.744.55)
     } catch (e) {
       kaydetmeHatasiBildir(e, "Stok", yerelStok);
+      return { ok: false, yerel: true, hata: String((e && e.message) || e) };
     }
   }, [showToast, kaydetmeHatasiBildir]);
 
@@ -3591,7 +3601,9 @@ function AtolyeUygulamasi() {
   // etiketleri döner. `tanimRef` okunur: aynı tıklamada az önce `yeniRenkKaydet`in açtığı renk de görünsün (state
   // henüz tazelenmemiş olur). Kodlu ad olduğu gibi döner; değişiklik yoksa tanımlar yazılmaz.
   const mamulRenkEtiketleri = useCallback((adlar, secenek = {}) => {
-    const plan = mamulRenkKodlamaPlani(tanimRef.current, adlar, { uidUret: uid, renkKodlari: secenek.renkKodlari });
+    const plan = mamulRenkKodlamaPlani(tanimRef.current, adlar, { uidUret: uid, renkKodlari: secenek.renkKodlari, renkIdleri: secenek.renkIdleri });
+    // Aynı adda birden çok renk kaydı varken hangisi olduğu seçilmediyse model rengi AÇILMAZ (ilk kayıt sessizce seçilmez).
+    if (plan.belirsizler && plan.belirsizler.length) showToast(`Model rengi açılmadı: "${plan.belirsizler.join('", "')}" adında birden çok renk kaydı var — önce kaydı seçin.`);
     if (plan.degisti) {
       tanimlarKodluYaz(plan.tanimlar);
       const renkAdi = (id) => ((plan.tanimlar.renkler || []).find((r) => r.id === id) || {}).ad || "?";
@@ -6847,6 +6859,26 @@ function AtolyeUygulamasi() {
           ) : (
             <div style={{ fontSize: 12 }}>Bulut girişi denenmedi (Supabase bağlantısı tanımlı değil).</div>
           )}
+        </div>
+      )}
+
+      {kimlikSorusu && (
+        <div data-kimlik-sor={kimlikSorusu.tur} style={{ position: "fixed", inset: 0, zIndex: 4000, background: "rgba(16,24,40,0.45)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
+          <div style={{ background: "#fff", borderRadius: "var(--erp-r-md)", border: "1.5px solid var(--erp-purple)", padding: 16, maxWidth: 460, width: "100%" }}>
+            <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 6 }}>"{kimlikSorusu.ad}" adında {kimlikSorusu.adaylar.length} {kimlikSorusu.tur === "renk" ? "renk" : "ölçü"} kaydı var</div>
+            <div style={{ fontSize: 12, color: "var(--erp-text-2)", marginBottom: 10 }}>Hangisi olduğu addan anlaşılmıyor. Kullanılacak kaydı seçin; seçilmeden varyant açılmaz.</div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+              {kimlikSorusu.adaylar.map((k) => (
+                <button key={k.id} type="button" className="btn-ghost" data-kimlik-aday={k.id} onClick={() => kimlikSorusuKapat(k.id)}
+                  style={{ textAlign: "left", padding: "8px 10px", fontSize: 13 }}>
+                  <b>{k.ad}</b> — {[RENK_TUR_ETIKETI[k.tur] || k.tur, k.kod ? `kod ${k.kod}` : `no ${String(k.id).slice(-4)}`].filter(Boolean).join(" · ")}
+                </button>
+              ))}
+            </div>
+            <div style={{ textAlign: "right", marginTop: 10 }}>
+              <button type="button" className="btn-ghost" data-kimlik-vazgec="1" onClick={() => kimlikSorusuKapat(null)}>Vazgeç</button>
+            </div>
+          </div>
         </div>
       )}
 

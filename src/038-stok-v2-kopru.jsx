@@ -170,11 +170,28 @@ function stokV2Yuku({ varyantFarki, hareketFarki, eskiVaryant, eskiHareket, tani
   const renkIdAnahtari = (v, cz) => (v.renk_id ? `${v.urun_id}|id:${v.renk_id}|${stokV2SatirKimligi(v, cz, tip(v.urun_id)).anahtar.split("|")[2]}` : null);
   const renkIdIleSilinen = new Map();
   (vf.silinenKayitlar || []).forEach((v) => {
+    if (typeof kimlikReddiOku === "function" && kimlikReddiOku(v.urun_id, v.renk, v.beden)) return;   // sunucuda yok: kaldırma gitmez
     const kim = stokV2SatirKimligi(v, eskiCozucu, tip(v.urun_id));
     varyantKaldirHarita.set(kim.anahtar, { satir: v, kim });
     const ra = renkIdAnahtari(v, eskiCozucu);
     if (ra) renkIdIleSilinen.set(ra, kim.anahtar);
   });
+  // YENİ VARYANT ADA BAKARAK AÇILMAZ (v1.744.55): kullanıcının seçimi ya da ürünün mevcut varyantı kimliği vermiyorsa ad TEK kayda
+  // çıkmalı; belirsiz / okunamayan / pasif kayıtta varyant gönderilmez, `reddedilen`e yazılır (ekranda "Sunucuya kaydedilmedi").
+  // Daha önce reddedilmiş satır da gönderilmez — yoksa her yazmada yeniden gider ve öteki değişiklikleri de düşürür.
+  const reddedilen = [];
+  const retKalkan = [];
+  const kimlikDenetimiAcik = typeof kimlikYeniVaryantDenetimi === "function" && typeof KIMLIK_DEPOSU !== "undefined" && !!KIMLIK_DEPOSU.denendi;
+  const gonderilmez = (v) => {
+    if (typeof kimlikReddiOku === "function" && kimlikReddiOku(v.urun_id, v.renk, v.beden)) return true;
+    if (!kimlikDenetimiAcik) return false;
+    const d = kimlikYeniVaryantDenetimi(v.urun_id, v.renk, v.beden, tip(v.urun_id), tanimlar);
+    if (!d.hata) return false;
+    reddedilen.push({ urunId: v.urun_id, renk: v.renk, beden: v.beden, sebep: d.hata });
+    return true;
+  };
+  // Reddedilmiş (sunucuda hiç olmayan) satır kaldırılıyorsa sunucuya kaldırma gitmez; işaret kalkar.
+  (vf.silinenKayitlar || []).forEach((v) => { if (typeof kimlikReddiOku === "function" && kimlikReddiOku(v.urun_id, v.renk, v.beden)) retKalkan.push({ urunId: v.urun_id, renk: v.renk, beden: v.beden }); });
   const acilacak = new Map();
   const varyantAcEkle = (v, kim) => {
     acilacak.set(kim.anahtar, { urunId: v.urun_id, renkId: kim.renkId, renk: kim.renk, olcuId: kim.olcuId, olcu: kim.olcu, minStok: Number(v.min_stok) || 0 });
@@ -189,6 +206,7 @@ function stokV2Yuku({ varyantFarki, hareketFarki, eskiVaryant, eskiHareket, tani
       if ((Number(giden.satir.min_stok) || 0) !== (Number(v.min_stok) || 0)) varyantAcEkle(v, kim);
       return;
     }
+    if (gonderilmez(v)) return;
     varyantAcEkle(v, kim);
   });
   (vf.guncellenen || []).forEach((v) => {
@@ -196,6 +214,7 @@ function stokV2Yuku({ varyantFarki, hareketFarki, eskiVaryant, eskiHareket, tani
     // minimum stok değiştiyse gider.
     const o = eski(eskiVaryant, v.id);
     if (o && (Number(o.min_stok) || 0) === (Number(v.min_stok) || 0)) return;
+    if (typeof kimlikReddiOku === "function" && kimlikReddiOku(v.urun_id, v.renk, v.beden)) return;   // reddedilmiş satır yeniden gönderilmez
     varyantAcEkle(v, stokV2SatirKimligi(v, cozucu, tip(v.urun_id)));
   });
   // Aynı anahtar hem açılıyor hem kaldırılıyorsa (iki ad aynı kimliğe çıktı) kaldırılmaz.
@@ -222,7 +241,7 @@ function stokV2Yuku({ varyantFarki, hareketFarki, eskiVaryant, eskiHareket, tani
   });
   const iptal = (hf.silinen || []).map(String);
 
-  return {
+  const yuk = {
     varyantAc: Array.from(acilacak.values()),
     satirlar,
     iptal,
@@ -231,6 +250,23 @@ function stokV2Yuku({ varyantFarki, hareketFarki, eskiVaryant, eskiHareket, tani
     })),
     otoFis,
   };
+  // Gönderilmeyen satırlar yükün PARÇASI DEĞİL (sunucuya gitmez, yük karşılaştırmalarına girmez): sayılmayan özellik olarak eşlik eder.
+  Object.defineProperty(yuk, "reddedilen", { value: reddedilen, enumerable: false });
+  Object.defineProperty(yuk, "retKalkan", { value: retKalkan, enumerable: false });
+  return yuk;
+}
+// Köprünün göndermediği / sunucunun reddettiği varyant satırlarını işaretler (045 ret deposu) ve bir kez bildirir.
+function stokV2RetleriIsle(yuk) {
+  if (!yuk || typeof kimlikReddiYaz !== "function") return;
+  (yuk.retKalkan || []).forEach((r) => kimlikReddiSil(r.urunId, r.renk, r.beden));
+  const yeni = (yuk.reddedilen || []).filter((r) => kimlikReddiYaz(r.urunId, r.renk, r.beden, r.sebep, "istemci"));
+  if (yeni.length && typeof window !== "undefined" && window.__kuralReddiGoster) window.__kuralReddiGoster(`SUNUCUYA GÖNDERİLMEDİ — ${yeni[0].sebep}`);
+}
+// Sunucu varyant açmayı kimlik / varyant kuralıyla (KR060–KR076) reddetti: işlem bütünüyle geri alındı — o istekteki her varyant satırı
+// "sunucuya kaydedilmedi" olarak işaretlenir (bir daha gönderilmez). Hata yukarı gider (bekleyen defter davranışı değişmez).
+function stokV2SunucuReddiIsaretle(parca, e) {
+  if (!e || !e.kaliciRet || !/^KR0[67]\d$/.test(String(e.kod || "")) || typeof kimlikReddiYaz !== "function") return;
+  ((parca && parca.varyantAc) || []).forEach((x) => kimlikReddiYaz(x.urunId, x.renk || "Standart", x.olcu || "Standart", e.message, "sunucu"));
 }
 
 function stokV2YukBosMu(yuk) {
@@ -603,6 +639,7 @@ function v2KopruYuku(y) {
       oncekiTanimlar: _stokV2OncekiTanimlar,
       olcuTipleri,
     });
+    stokV2RetleriIsle(yuk);
     return { tur: "stok", yuk: stokV2YukBosMu(yuk) ? null : yuk };
   }
   if (y.tablo === "cariler" && cariV2Aktif()) {
@@ -670,7 +707,9 @@ async function v2KopruGonder(kopruler) {
     if (cari) p.cari = cariParcalari[0];
     if (altParcalari.length) p.alt = Object.fromEntries(altParcalari.map((a) => [a.tablo, a.parcalar[0]]));
     if (kasa) p.kasa = kasaParcalari[0];
-    const r = await supabaseIstek("rpc/fis_yaz", { method: "POST", body: JSON.stringify({ p }) });
+    let r;
+    try { r = await supabaseIstek("rpc/fis_yaz", { method: "POST", body: JSON.stringify({ p }) }); }
+    catch (e) { if (stok) stokV2SunucuReddiIsaretle(stokParcalari[0], e); throw e; }
     // GÖNDERİLEN HER PARÇA YANITTA OLMALI (v1.730.1 denetim): sunucudaki fis_yaz eski bir kurulum dosyasıyla daralırsa kasa / alt
     // parçasını hatasız atlıyordu, istemci "yazıldı" sanıp tabanı ilerletiyordu. Eksik parça → hata → bekleyen defter.
     const eksik = Object.keys(p).filter((k) => !r || r[k] === null || r[k] === undefined);
@@ -683,7 +722,9 @@ async function v2KopruGonder(kopruler) {
     if (stok) {
       const toplam = { varyantAc: 0, satir: 0, iptal: 0, varyantKaldir: 0, atlanan: [] };
       for (const parca of stokParcalari) {
-        const r = await supabaseIstek("rpc/stk_yaz", { method: "POST", body: JSON.stringify({ p: parca }) });
+        let r;
+        try { r = await supabaseIstek("rpc/stk_yaz", { method: "POST", body: JSON.stringify({ p: parca }) }); }
+        catch (e) { stokV2SunucuReddiIsaretle(parca, e); throw e; }
         if (r && typeof r === "object") {
           ["varyantAc", "satir", "iptal", "varyantKaldir"].forEach((k) => { toplam[k] += Number(r[k]) || 0; });
           if (Array.isArray(r.atlanan)) toplam.atlanan.push(...r.atlanan);

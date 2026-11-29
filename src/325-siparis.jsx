@@ -812,7 +812,7 @@ function SiparisModule({ cop, aktifSekme, onSiparisGitGlobal, mobilBolumAyari, o
     // NOTLAR istisna (v1.476.0): kilitli kalemin miktarı/fiyatı asıldan, NOTU formdan — notlar
     // üretimde canlı okunuyor, planlanmış işe not eklemek bu yüzden serbest (`grupNotDegistir`).
     const sonKalemler = kalemler.map((k) => {
-      if (!kilitliIdler.has(k.id)) return k;
+      if (!kilitliIdler.has(k.id)) return kalemKimligiYenile(k, stok);   // ürün / renk / ölçü değişmiş olabilir: kimlik yeniden çözülür
       const asil = asillar.find((a) => a.id === k.id);
       const notlar = kalemNotlari(k);
       return { ...asil, notlar: notlar.length ? notlar : undefined, aciklama: undefined };

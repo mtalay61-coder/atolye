@@ -200,7 +200,30 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
     });
   }
 
+  // KİMLİK ESASLI (v1.744.55): yeni ürünün HER varyantı yenidir — seçilen her renk ve ölçü adı tek bir KAYDA bağlanmalı. Aynı adda
+  // birden çok kayıt varsa hangisi olduğu sorulur (kayıt seçme penceresi); vazgeçilirse, kimlikler okunamıyorsa ya da kayıt pasifse
+  // ürün KAYDEDİLMEZ (hiçbir şey yazılmadan çıkılır). Seçilen kimlikler köprüye kadar taşınır (045 `kimlikSecimiYaz`).
+  // Sorular BEKLEME içerdiği için ayrı adımda: form ve matris bekleme ÖNCESİ alınır (pencere açıkken form değiştirilemez), kayıt
+  // gövdesi (`urunuKaydet`) aynı çizimin değerleriyle çalışır.
   async function saveProduct() {
+    const m = matrix, f = form;
+    if (!m) return;
+    const yeniUrunId = uid("stok");
+    const mamulBilesenleri = {};
+    for (const rHam of m.renkler) {
+      if (kombinasyonEtiketiFormatindaMi(rHam)) continue;   // model rengi etiketi: kodu tekil
+      const s = await kimlikKaydiSec("renk", rHam, null, tanimlar, null);
+      if (!s.tamam) { if (s.vazgecildi) showToast(`Ürün kaydedilmedi — "${rHam}" için renk kaydı seçilmedi`); return; }
+      if (s.id) { mamulBilesenleri[rHam] = s.id; kimlikSecimiYaz("renk", yeniUrunId, rHam, s.id); }
+    }
+    for (const b of m.bedenler) {
+      const s = await kimlikKaydiSec("olcu", b, f.olcuTipi || "Beden", tanimlar, null);
+      if (!s.tamam) { if (s.vazgecildi) showToast(`Ürün kaydedilmedi — "${b}" için ölçü kaydı seçilmedi`); return; }
+      if (s.id) kimlikSecimiYaz("olcu", yeniUrunId, b, s.id);
+    }
+    return urunuKaydet(yeniUrunId, mamulBilesenleri);
+  }
+  async function urunuKaydet(yeniUrunId, mamulBilesenleri) {
     if (!matrix) return;
 
     // MÜKERRER AD KONTROLÜ. Aynı ürünün iki kez açılması, stok ve reçetelerin ikiye bölünmesi
@@ -233,18 +256,18 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
     const variants = [];
     // MAMULDE DÜZ RENK ADI → KODLU MODEL RENGİ (v1.717.0, 083): formda listeden/yeni girilen tek renkler düz adla duruyor;
     // kayıtta Tanımlar'da 1 renkli model rengi açılır ("1058 - Siyah"). Kombinasyon biçimli olanlar olduğu gibi kalır.
-    const mamulEtiket = form.kategori === "Mamul" && onMamulRenkEtiketleri ? onMamulRenkEtiketleri(matrix.renkler) : {};
+    const mamulEtiket = form.kategori === "Mamul" && onMamulRenkEtiketleri ? onMamulRenkEtiketleri(matrix.renkler, { renkIdleri: mamulBilesenleri }) : {};
     matrix.renkler.forEach((rHam) => {
       const r = mamulEtiket[rHam] || rHam;
       matrix.bedenler.forEach((b) => {
-        variants.push({ renk: r, renkId: renkKimligiBul(r, (tanimlar.renkler || [])), beden: b, miktar: parseFloat(matrix.values[cellKey(rHam, b)]) || 0, minStok: varsayilanMinStok });
+        variants.push({ renk: r, renkId: (kimlikSatirKimligi("renk", yeniUrunId, r) || renkKimligiBul(r, (tanimlar.renkler || []))), beden: b, miktar: parseFloat(matrix.values[cellKey(rHam, b)]) || 0, minStok: varsayilanMinStok });
       });
     });
     const yeniStokKodu = (form.stokKodu || "").trim();
     const kodCakisan = yeniStokKodu && items.find((p) => stokKoduAnahtari(p.stokKodu) === stokKoduAnahtari(yeniStokKodu));
     if (kodCakisan) { showToast(`"${yeniStokKodu}" stok kodu "${kodCakisan.ad}" ürününde kullanılıyor`); return; }
     const product = {
-      id: uid("stok"),
+      id: yeniUrunId,
       ad: form.ad.trim(),
       ...(yeniStokKodu ? { stokKodu: yeniStokKodu } : {}),
       kategori: form.kategori,
@@ -547,6 +570,18 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
     showToast(kimlikSecimHatasi(tur, ad, s));
     return false;
   }
+  // Ekleme sonucu: sunucu yazmayı reddettiyse (ya da köprü kimlik yüzünden göndermediyse) satır "sunucuya kaydedilmedi" işaretlidir
+  // (045 ret deposu) ve bildirim bunu söyler; yoksa başarı bildirimi verilir. Ağ hatasında kayıt bekleyen deftere düşer (eski davranış).
+  function eklemeSonucunuBildir(yazim, urunId, basari, ne) {
+    const baslangic = Date.now();
+    showToast(`${ne} ekleniyor — sunucuya gönderiliyor…`);
+    Promise.resolve(yazim).then((r) => {
+      const retler = kimlikReddiUrunde(urunId).filter((x) => x.zaman >= baslangic);   // yalnız BU eklemenin reddi (önceki işaretler sayılmaz)
+      if (retler.length) showToast(`${ne} SUNUCUYA KAYDEDİLMEDİ — ${retler[retler.length - 1].sebep} Satır kartta "Sunucuya kaydedilmedi" olarak işaretlendi; kaldırıp düzelterek yeniden ekleyin.`);
+      else if (r && r.ok === false) showToast(`${ne} bu cihazda eklendi ama sunucuya henüz yazılamadı (${String(r.hata || "").slice(0, 140)}) — bekleyen kayıtlarda.`);
+      else showToast(basari);
+    });
+  }
   function addRenkToProduct(productId, renk, secenek = {}) {
     renk = renk.trim();
     if (!renk) return;
@@ -556,7 +591,8 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
     const hedef = items.find((p) => p.id === productId);
     let modelRengiOldu = false;
     if (hedef && hedef.kategori === "Mamul" && onMamulRenkEtiketleri && !kombinasyonEtiketiFormatindaMi(renk)) {
-      const etiketler = onMamulRenkEtiketleri([renk], { renkKodlari: secenek.renkKodu ? { [renk]: secenek.renkKodu } : undefined });
+      const bilesenId = stokV2Aktif() ? kimlikSatirKimligi("renk", productId, renk) : null;   // az önce `kimlikliEkleKontrol` yazdı (tek / seçilen kayıt)
+      const etiketler = onMamulRenkEtiketleri([renk], { renkKodlari: secenek.renkKodu ? { [renk]: secenek.renkKodu } : undefined, renkIdleri: bilesenId ? { [renk]: bilesenId } : undefined });
       modelRengiOldu = !!etiketler[renk] && etiketler[renk] !== renk;
       renk = etiketler[renk] || renk;
       // Model rengi etiketi ("1058 - Taba Süet") ayrı bir kayıttır (kodu tekil); o da tek anlamlı olmalı.
@@ -569,9 +605,12 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
       receteOzeti = s.receteOzeti;
       return s.urun;
     });
-    onSave(next);
+    const yazim = onSave(next);
     // Model rengine çevrildiyse etiket bildirimde görünsün: kullanıcı karttaki "1058 - Taba Süet" adının nereden geldiğini bilsin.
     const eklendi = modelRengiOldu ? `Model rengi ${renk} eklendi` : "Renk eklendi";
+    // BAŞARI BİLDİRİMİ SUNUCU SONUCUNA GÖRE (v1.744.55 — ölçüm: sunucu varyantı reddettiğinde ekranda "Renk eklendi" kalıyordu). Stok v2'de
+    // varyantı sunucu açar: önce "gönderiliyor", sonuç gelince "eklendi" ya da "EKLENMEDİ". Eski yolda bildirim eskisi gibi hemen verilir.
+    if (stokV2Aktif()) { eklemeSonucunuBildir(yazim, productId, eklendi, modelRengiOldu ? `Model rengi ${renk}` : `"${renk}" rengi`); return; }
     showToast(receteOzeti && (receteOzeti.satirlar.length || receteOzeti.bosGruplar.length)
       ? `${eklendi} · reçete: ${receteOzeti.satirlar.length} satır kopyalandı${receteOzeti.gecmisSayisi ? ` · ${receteOzeti.gecmisSayisi} renk geçmişten (kırmızı) — kontrol edin` : ""}${receteOzeti.bosGruplar.length ? ` · ${receteOzeti.bosGruplar.length} hammadde boş (turuncu "eşleştir…")` : ""}`
       : eklendi);
@@ -586,13 +625,13 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
       // Ürün hâlâ renksiz/bedensiz placeholder durumundaysa, yeni renk eklenince placeholder'ın
       // yerine geçilir (Standart/Standart satırı kalkar, gerçek renk devam eder).
       if (placeholderMi(p) && bosYerTutucuMu(p)) {   // stoklu/hareketli yer tutucu ezilmez (v1.568.0)
-        return { ...p, variants: [{ renk, renkId: renkKimligiBul(renk, (tanimlar.renkler || [])), beden: "Standart", miktar: 0, minStok: varsayilanMinStok }] };
+        return { ...p, variants: [{ renk, renkId: (kimlikSatirKimligi("renk", p.id, renk) || renkKimligiBul(renk, (tanimlar.renkler || []))), beden: "Standart", miktar: 0, minStok: varsayilanMinStok }] };
       }
       const bedenler = bedenSirala(Array.from(new Set(p.variants.map((v) => v.beden))));
       if (p.variants.some((v) => v.renk === renk)) return p;
       // Yeni varyant KİMLİKLE doğar: sonradan damgalanmayı beklemez, yeniden adlandırma
       // ilk andan itibaren güvenilir çalışır.
-      const yeniRenkId = renkKimligiBul(renk, (tanimlar.renkler || []));
+      const yeniRenkId = kimlikSatirKimligi("renk", p.id, renk) || renkKimligiBul(renk, (tanimlar.renkler || []));   // kartta seçilen kayıt önce
       const newVariants = bedenler.map((b) => ({ renk, renkId: yeniRenkId, beden: b, miktar: 0, minStok: varsayilanMinStok }));
       // REÇETE GEÇMİŞTEN (v1.564.0): yeni renk için reçete satırları mevcut renkten kopyalanır, hammadde rengi
       // aynı ad / geçmiş karar (kırmızı) / sabit malzeme kuralıyla; bilinmeyen boş kalır (turuncu "eşleştir…").
@@ -619,7 +658,8 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
       adlar.forEach((ad) => { sonuc = bedeniUrunEkle(sonuc, ad); });
       return sonuc;
     });
-    onSave(next);
+    const yazim = onSave(next);
+    if (stokV2Aktif()) { eklemeSonucunuBildir(yazim, productId, adlar.length > 1 ? `${adlar.length} ölçü eklendi` : `${tip} eklendi`, adlar.length > 1 ? `${adlar.length} ölçü` : `"${adlar[0]}" ölçüsü`); return; }
     showToast(adlar.length > 1 ? `${adlar.length} beden eklendi` : "Beden eklendi");
   }
 

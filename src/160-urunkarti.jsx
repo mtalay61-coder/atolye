@@ -674,6 +674,10 @@ function ProductMatrixCard({
   const [asortiForm, setAsortiForm] = useState(null);   // { renk, asortiId } — asorti barkodu ekleme (v1.579.0)
   const [showFiyatGecmisi, setShowFiyatGecmisi] = useState(false);
   const [addingBeden, setAddingBeden] = useState(false);
+  // "SUNUCUYA KAYDEDİLMEDİ" İŞARETİ (v1.744.55): sunucunun reddettiği ya da köprünün kimlik yüzünden göndermediği varyant satırı
+  // kartta normal kaydedilmiş gibi durmasın. Ret deposu (045) değişince kart yeniden çizilir.
+  const [, retYenile] = useState(0);
+  useEffect(() => kimlikReddiDinle(() => retYenile((x) => x + 1)), [retYenile]);
   const [serbestOlcuGiris, setSerbestOlcuGiris] = useState(false);
   const [newRenk, setNewRenk] = useState("");
   // TANIMSIZ RENK SORUSU (v1.555.0): yazılan renk tanımlarda yoksa "ortak renk açılsın mı?" — { ad, renkKodu }.
@@ -2278,6 +2282,15 @@ function ProductMatrixCard({
               return rs && bs ? `${rs} ${ra} × ${bs} beden` : rs ? `${rs} ${ra}` : bs ? `${bs} beden` : "tek stok kalemi";
             })()}
           </span>
+          {/* Başlık kapalıyken de görünsün (v1.744.55): sunucuya kaydedilmemiş satır varsa sayısı başlıkta. */}
+          {(() => {
+            const n = renkler.reduce((t, r) => t + bedenler.filter((b) => kimlikReddiOku(product.id, r, b)).length, 0);
+            return n ? (
+              <span data-kaydedilmeyen-satir={n} style={{ padding: "1px 8px", borderRadius: 10, fontSize: 11, fontWeight: 700, color: "#fff", background: "var(--erp-warn)", whiteSpace: "nowrap" }}>
+                {n} satır sunucuya kaydedilmedi
+              </span>
+            ) : null;
+          })()}
           <span style={{ marginLeft: "auto", display: "flex" }}>
             {stokMatrisAcik ? <ChevronDown size={18} color="var(--erp-text-3)" /> : <ChevronRight size={18} color="var(--erp-text-3)" />}
           </span>
@@ -2345,6 +2358,15 @@ function ProductMatrixCard({
                           {[kod.barkod, kod.ton].filter(Boolean).join(" · ")}
                         </span>
                       )}
+                      {(() => {
+                        const ret = bedenler.map((b) => kimlikReddiOku(product.id, r, b)).find(Boolean);
+                        return ret ? (
+                          <span data-sunucuya-kaydedilmedi={r} title={`${ret.sebep}\n\nBu satır yalnız bu ekranda duruyor; sunucuda YOK. Kaldırıp düzelterek yeniden ekleyin.`}
+                            style={{ marginLeft: 8, padding: "1px 7px", borderRadius: 10, fontSize: 10, fontWeight: 700, color: "#fff", background: "var(--erp-warn)", whiteSpace: "nowrap" }}>
+                            Sunucuya kaydedilmedi
+                          </span>
+                        ) : null;
+                      })()}
                       <SilOnayButonu onConfirm={() => onRemoveRenk(product.id, r)} boyut={12} baslikNormal={`${r} rengi bu üründen kaldırılsın mı?`} />
                     </td>
                     {bedenler.map((b) => {
@@ -2355,7 +2377,8 @@ function ProductMatrixCard({
                         ? mamulRezerveHesapla(product.id, r, b, siparisler)
                         : hammaddeRezerveHesapla(product.id, r, b, uretim, tumUrunler);
                       return (
-                        <td key={b} style={{ textAlign: "center" }}>
+                        <td key={b} data-hucre-kaydedilmedi={kimlikReddiOku(product.id, r, b) ? "1" : undefined} title={(kimlikReddiOku(product.id, r, b) || {}).sebep}
+                          style={{ textAlign: "center", ...(kimlikReddiOku(product.id, r, b) ? { background: "#FCEAEA", outline: "1px dashed var(--erp-warn)" } : {}) }}>
                           <StokGirisHucre
                             qty={qty}
                             low={low}

@@ -71,5 +71,52 @@ bekle("köprü: ürünün MEVCUT varyantının kimliği Tanımlar'daki ad eşle�
 kimlikSecimiYaz("renk", "u9", "Kahve", "r-b");
 bekle("köprü: kullanıcının kartta seçtiği kayıt (ürün + ad → kimlik) gönderilir", stokV2SatirKimligi({ urun_id: "u9", renk: "Kahve", beden: "Standart" }, cz, "Beden").renkId, "r-b");
 bekle("köprü: üründe aynı adla iki ölçü kaydı varsa depo kimlik VERMEZ (tahmin yok)", kimlikSatirKimligi("olcu", "u2", "40"), null);
+// ---- v1.744.55: HER FİŞ YOLUNDA VARYANT KİMLİĞİ · YENİ VARYANTTA DENETİM · REDDEDİLEN SATIR · MODEL RENGİ · KALEM KİMLİĞİ ----
+const { kimlikYeniVaryantDenetimi, kimlikReddiYaz, kimlikReddiOku, kimlikReddiSil, kalemKimligiYenile, stokV2Yuku, stokV2AktifAyarla, mamulRenkKodlamaPlani } = require("./erp.cjs");
+kimlikDeposuKur(
+  [{ id: "v1", urun_id: "u1", renk_id: "r-b", olcu_id: "o-40", aktif: true }, { id: "vp", urun_id: "u1", renk_id: "r-p", olcu_id: "o-40", aktif: true }, { id: "vk", urun_id: "u1", renk_id: "r-s", olcu_id: "o-40", aktif: false }],
+  [{ id: "r-a", ad: "Kahve", tur: "renk", kod: "K1", aktif: true }, { id: "r-b", ad: "Kahve", tur: "renk", kod: "K2", aktif: true }, { id: "r-s", ad: "Siyah", tur: "renk", aktif: true }, { id: "r-p", ad: "Eski", tur: "renk", aktif: false }, { id: "r-t", ad: "Taba", tur: "renk", aktif: true }],
+  [{ id: "b-40", ad: "40", tur: "Beden", aktif: true }, { id: "o-40", ad: "40", tur: "Boyut", aktif: true }, { id: "o-41", ad: "41", tur: "Boyut", aktif: true }]);
+stokV2AktifAyarla(true);
+const U1 = { id: "u1", ad: "DERİ", olcuTipi: "Boyut", variants: [{ renk: "Kahve", beden: "40" }, { renk: "Eski", beden: "40" }, { renk: "Siyah", beden: "40" }] };
+const hh = (renk, beden, miktar = -3) => ({ id: "h9", fisNo: "X", renk, beden, miktar, kaynak: "Üretim", tarih: "2026-11-29T10:00:00.000Z" });
+const tam = (s) => ({ varyantId: s.varyantId || null, renkId: s.renkId, renk: s.renk, olcuId: s.olcuId, olcu: s.olcu, hata: s._kimlikHatasi ? "var" : "yok" });
+bekle("fiş satırı (seçici olmayan yollar — teslim, tüketim, cari fişi): mevcut ETKİN varyantta varyant kimliği gider",
+  tam(fisKesStokSatiri("u1", hh("Kahve", "40"), U1)), { varyantId: "v1", renkId: "r-b", renk: "Kahve", olcuId: "o-40", olcu: "40", hata: "yok" });
+bekle("PASİF renk kaydındaki varyant: kimlik TAŞINMAZ, satır adla gider (pasif renge tüketimin sunucu reddi korunur)",
+  tam(fisKesStokSatiri("u1", hh("Eski", "40"), U1)), { varyantId: null, renkId: null, renk: "Eski", olcuId: null, olcu: "40", hata: "yok" });
+bekle("PASİF varyant: kimlik taşınmaz, adla gider", tam(fisKesStokSatiri("u1", hh("Siyah", "40"), U1)).varyantId, null);
+bekle("YENİ varyant (üründe yok), ad tek kayda çıkıyor: renk ve ölçü KİMLİĞİ taşınır, hata yok",
+  tam(fisKesStokSatiri("u1", hh("Taba", "41", 5), U1)), { varyantId: null, renkId: "r-t", renk: "Taba", olcuId: "o-41", olcu: "41", hata: "yok" });
+const u2 = { id: "u2", ad: "SÜET", olcuTipi: "Boyut", variants: [] };
+bekle("YENİ varyant, aynı adda iki renk kaydı ve seçim yok: satır HATALI işaretlenir (fiş gönderilmez)", tam(fisKesStokSatiri("u2", hh("Kahve", "40", 5), u2)).hata, "var");
+bekle("YENİ varyant, pasif renk kaydı: satır hatalı", tam(fisKesStokSatiri("u2", hh("Eski", "40", 5), u2)).hata, "var");
+kimlikSecimiYaz("renk", "u2", "Kahve", "r-a");
+bekle("YENİ varyant, kullanıcı kaydı SEÇMİŞ: seçilen kimlik gider, hata yok", [tam(fisKesStokSatiri("u2", hh("Kahve", "40", 5), u2)).renkId, tam(fisKesStokSatiri("u2", hh("Kahve", "40", 5), u2)).hata], ["r-a", "yok"]);
+bekle("yeni varyant denetimi: seçilen kayıt sonradan PASİF olduysa hata", !!kimlikYeniVaryantDenetimi("u3", "Eski", "40", "Boyut", null).hata, true);
+// KÖPRÜ: belirsiz yeni varyant gönderilmez; reddedilmiş satır yeniden gönderilmez; reddedilmişin kaldırılması sunucuya gitmez.
+const vf = (eklenen, silinen = []) => ({ eklenen, guncellenen: [], silinenKayitlar: silinen });
+const yk = (e, sil) => stokV2Yuku({ varyantFarki: vf(e, sil), hareketFarki: null, eskiVaryant: new Map(), eskiHareket: new Map(), tanimlar: T, oncekiTanimlar: null, olcuTipleri: new Map([["u5", "Boyut"], ["u6", "Boyut"]]) });
+const y1 = yk([{ id: "a", urun_id: "u5", renk: "Kahve", beden: "40", min_stok: 0 }, { id: "b", urun_id: "u5", renk: "Taba", beden: "40", min_stok: 0 }]);
+bekle("köprü: aynı adda iki kayıt + seçim yok → o varyant GÖNDERİLMEZ, geçerli olan gider; sebep `reddedilen`de", [y1.varyantAc.map((x) => x.renk), y1.reddedilen.map((x) => x.renk), /2 renk kaydı var/.test(y1.reddedilen[0].sebep)], [["Taba"], ["Kahve"], true]);
+bekle("köprü: `reddedilen` yükün sayılan alanı değil (sunucuya gitmez, yük karşılaştırmasını bozmaz)", Object.keys(y1).includes("reddedilen"), false);
+kimlikReddiYaz("u6", "Lacivert", "40", "KR074: pasif", "sunucu");
+const y2 = yk([{ id: "c", urun_id: "u6", renk: "Lacivert", beden: "40", min_stok: 0 }, { id: "d", urun_id: "u6", renk: "Taba", beden: "40", min_stok: 0 }]);
+bekle("köprü: sunucunun REDDETTİĞİ satır bir daha gönderilmez; aynı ürünün geçerli satırı gider", y2.varyantAc.map((x) => x.renk), ["Taba"]);
+const y3 = yk([], [{ id: "c", urun_id: "u6", renk: "Lacivert", beden: "40", min_stok: 0 }]);
+bekle("köprü: reddedilmiş (sunucuda olmayan) satır kaldırılınca sunucuya kaldırma GİTMEZ; işaretin kalkacağı bildirilir", [y3.varyantKaldir.length, y3.retKalkan.map((x) => x.renk)], [0, ["Lacivert"]]);
+kimlikReddiSil("u6", "Lacivert", "40"); bekle("ret işareti kaldırılabiliyor", kimlikReddiOku("u6", "Lacivert", "40"), null);
+// MODEL RENGİ: bileşen renk seçilen kayıtla; belirsizde açılmaz.
+const TM = { renkler: [{ id: "r-a", ad: "Kahve", kod: "101" }, { id: "r-b", ad: "Kahve", kod: "102" }, { id: "r-s", ad: "Siyah", kod: "103" }], renkKombinasyonlari: [] };
+const p1 = mamulRenkKodlamaPlani(TM, ["Kahve", "Siyah"], { uidUret: (o) => `${o}-x` });
+bekle("model rengi: aynı adda iki renk kaydı, seçim yok → AÇILMAZ (belirsizler), tek kayıtlı ad açılır", [p1.belirsizler, Object.keys(p1.etiketler), p1.acilanKombinasyonlar.map((k) => k.renkIdler[0])], [["Kahve"], ["Siyah"], ["r-s"]]);
+const p2 = mamulRenkKodlamaPlani(TM, ["Kahve"], { uidUret: (o) => `${o}-x`, renkIdleri: { Kahve: "r-b" } });
+bekle("model rengi: seçilen kayıt (r-b) bileşen olur — ilk kayıt (r-a) değil", [p2.belirsizler, p2.acilanKombinasyonlar.map((k) => k.renkIdler[0])], [[], ["r-b"]]);
+// SİPARİŞ KALEMİ: kayıtta kimlik yeniden çözülür.
+const stokK = [{ id: "ua", variants: [{ renk: "Siyah", beden: "40", renkKimlik: "r-s", olcuId: "b-40" }] }, { id: "ub", variants: [{ renk: "Siyah", beden: "40", renkKimlik: "r-s2", olcuId: "b-40x" }, { renk: "Taba", beden: "40" }] }];
+bekle("kalem: ÜRÜN değişti, renk / ölçü adı aynı → eski ürünün kimliği taşınmaz, yeni ürünün varyantından alınır",
+  [kalemKimligiYenile({ id: "k", urunId: "ub", renk: "Siyah", beden: "40", renkId: "r-s", olcuId: "b-40" }, stokK).renkId, kalemKimligiYenile({ id: "k", urunId: "ub", renk: "Siyah", beden: "40", renkId: "r-s", olcuId: "b-40" }, stokK).olcuId], ["r-s2", "b-40x"]);
+bekle("kalem: kimliği olmayan (pasif / bilinmeyen) varyanta geçildi → bayat kimlik alanları SİLİNİR", Object.keys(kalemKimligiYenile({ id: "k", urunId: "ub", renk: "Taba", beden: "40", renkId: "r-s", olcuId: "b-40" }, stokK)).filter((x) => /Id$/.test(x) && x !== "urunId"), []);
+stokV2AktifAyarla(false);
 kimlikDeposuKur(null, null, null);
 process.exit(hata);

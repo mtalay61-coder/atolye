@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Atölye ERP 1.744.52</title>
+<title>Atölye ERP 1.744.55</title>
 <!-- KURULABİLİR UYGULAMA (24 Eylül, v1.440.0 — kullanıcı: "uygulamayı kısayol olarak nasıl
      yapacağım masaüstüne / nerede var yükleme"). Tarayıcı bir sayfayı ancak şu üçü varsa
      "kurulabilir" sayıyor: manifest + ikonlar + fetch dinleyen bir servis çalışanı. Üçü de yoktu,
@@ -2319,9 +2319,9 @@ const VIRMAN_SEBEPLERI = [
     "Hesaplar arası aktarım",
     "Kasa devri",
 ];
-const SURUM = "1.744.52";
-const SURUM_TARIHI = "2026-11-28";
-const SURUM_NOTU = "Stok girişinde renk ve ölçü kimlikle seçiliyor; aynı adlı kayıtlar tür ve kodla ayırt ediliyor";
+const SURUM = "1.744.55";
+const SURUM_TARIHI = "2026-11-29";
+const SURUM_NOTU = "Yeni ürün, fiş ve sipariş yollarında varyant kimlikle; reddedilen satır kartta \"Sunucuya kaydedilmedi\" olarak işaretleniyor";
 // ================= SÜRÜM GEÇMİŞİ (23 Eylül, v1.421.0) =================
 // Kullanıcı: "Bundan sonra sürümlerde yaptığımız değişiklikleri sürüm geçmişine not edelim;
 // kullanıcılar bilgilensin. Tanımlar'da sürüm geçmişi kalsın: neler eklendi, değişti, hata vs."
@@ -2351,6 +2351,9 @@ function donemKilidiEngel(tarihler, showToast, islem = "Kayıt") {
 }
 const SAYFA_SEKMESI_ALANI = { muhasebe: "odemetahsilat", cekler: "odemetahsilat", odemerapor: "odemetahsilat", bankaexcel: "odemetahsilat", teklif: "siparis" }; // teklif: v1.723.0, Sipariş'in alt sekmesi
 const SURUM_GECMISI = [
+    { surum: "1.744.55", tarih: "29.11.2026", eklenen: ["Yeni ürün formu kimlik esaslı: seçilen her renk ve ölçü tek bir kayda bağlanır; aynı adda birden çok kayıt varsa hangisi olduğu sorulur (kayıt seçme penceresi, tür ve kodla). Seçilmezse, kimlikler okunamazsa ya da kayıt pasifse ürün kaydedilmez.", "Ürün kartında sunucunun reddettiği (ya da kimlik yüzünden gönderilmeyen) satır \"Sunucuya kaydedilmedi\" olarak işaretlenir; ekleme bildirimi sunucu sonucuna göre verilir (\"gönderiliyor\" → \"eklendi\" ya da \"SUNUCUYA KAYDEDİLMEDİ\")."], degisen: ["Bütün fiş yolları (stok girişi, üretim teslimi ve tüketim, sipariş teslimi, cari alış / satış fişi): hareket ürünün mevcut ve etkin tek varyantına denk geliyorsa satır varyant kimliğiyle gider. Yeni varyant açacak satırda seçilmiş / tek anlamlı renk ve ölçü kimliği taşınır; belirsiz, okunamayan ya da pasif kayıtta fiş hiç gönderilmez ve sebebi gösterilir. Pasif varyantta kimlik taşınmaz — pasif renge tüketimin reddi korunur.", "Mamul model rengi: bileşen renk seçilen kayıtla kurulur; aynı adda birden çok renk kaydı varken seçim yoksa model rengi açılmaz.", "Sipariş düzenlemede kalemin renk / ölçü kimliği kayıtta yeniden çözülür (ürün ya da renk değiştiyse eski kimlik taşınmaz)."], duzeltilen: ["Sunucunun kalıcı reddettiği varyant, aynı ürüne sonradan eklenen geçerli renkle birlikte yeniden gönderiliyor ve onu da düşürüyordu; reddedilen satır artık yeniden gönderilmiyor."] },
+    { surum: "1.744.54", tarih: "29.11.2026", eklenen: ["Ürün kartı › Renk / Beden / Boyut ekle kimlik esaslı: listeden seçilen renk ya da ölçü KAYDININ kimliği varyanta kadar taşınır (köprü adı Tanımlar'dan yeniden aramaz). Aynı adda birden çok renk kaydı varsa seçenek kodla ayrışır; ölçü seçeneğinin değeri kayıt kimliğidir, Beden ve Boyut ayrı listelenir."], degisen: ["Varyant ada bakılarak açılmaz (stok v2 açıkken): aynı adda birden çok kayıt olup seçim yapılmadıysa, kimlikler sunucudan okunamadıysa ya da kayıt pasifse hiçbir şey eklenmez ve sebebi bildirilir. Köprü (stk_yaz) satır kimliğini önce kullanıcının seçiminden, sonra ürünün mevcut varyantından alır; Tanımlar'dan ad eşleşmesi son çaredir."], duzeltilen: [] },
+    { surum: "1.744.53", tarih: "28.11.2026", eklenen: [], degisen: ["Kimlik yalnız ETKİN kayıtlarda kendiliğinden taşınır: pasif varyant ya da pasif renk / ölçü kaydında teslim ve fiş satırları bugünkü gibi adla gider (1.744.51–52 adayında, reçete rengi pasif renk kaydındaki varyanta denk gelince tüketim sessizce o varyanttan düşüyordu; sunucunun reddi korunmalıydı — yerel ölçümde yakalandı, yayınlanmadı). Stok girişi formunda pasif kayda giriş kutusu kapalı, çıkış açık. Görünüm sütunları (Paket S) artık kimlik kaynağı değil; tek kaynak sunucunun varyant tablosu."], duzeltilen: [] },
     { surum: "1.744.52", tarih: "28.11.2026", eklenen: ["Stok girişi (Bağımsız Stok Girişi / Çıkışı) kimlik esaslı: renk seçeneğinin değeri renk kimliği, her miktar kutusu bir varyant kimliği; ad yalnız gösterilir. Aynı adda birden çok renk kaydı varsa seçenek tür ve kodla, aynı adlı ölçüler grubuyla (Beden / Boyut) ayırt edilir. Kayıt varyant kimliğiyle gider; sunucu ürün, renk, ölçü ve etkinlik bağını doğrular."], degisen: ["Varyant kimlikleri artık sunucunun kendi varyant, renk ve ölçü tablolarından okunuyor (görünüm sütunlarına bağlı değil); okunamazsa ekranlar adlı seçimde kalır."], duzeltilen: [] },
     { surum: "1.744.51", tarih: "28.11.2026", eklenen: [], degisen: ["Kimlik dönüşümü (istemci, 1. adım): varyantların sunucudan gelen renk / ölçü kimliği okunuyor; fiş ve stok satırları (teslim, stok girişi / çıkışı, satış, alış) bu kimlikle gidiyor — sunucu kimlik varken adı aramıyor. Yeni sipariş kaleminde kimlik seçilen varyanttan alınıyor; rezervasyonda sunucudan gelen kimlik korunuyor. Kimlik vermeyen sunucuda (Paket S kurulu değilken) her şey eskisi gibi adla çalışır. İstemci addan kimlik uydurmaz.", "1.744.49 geri dönüş dosyasına, 1.744.50 yayınlanmamış fason paketine ayrıldığı için bu sürüm 1.744.51."], duzeltilen: [] },
     { surum: "1.744.48", tarih: "27.11.2026", eklenen: [], degisen: [], duzeltilen: ["Tanımlar › renk adı değiştirme: değişiklikten sonra ekrandaki Tanımlar eski adda kalıyordu (\"N üründe\" rozeti kayboluyordu). Daha önemlisi, aynı cihazdan sayfa yenilenmeden yapılan bir sonraki Tanımlar kaydı eski adı sunucuya geri yazabiliyor, sipariş kalemleri yeni adda kaldığı için bağ kopabiliyordu. Buluttan gelen Tanımlar artık ekrana işleniyor; başka cihazın Tanımlar değişikliği de açık ekrana yansıyor.", "Gönderilmeyi bekleyen bir Tanımlar değişikliği yeniden gönderilirken, başka cihaz bu arada AYNI öğeyi değiştirdiyse artık sessizce ezilmiyor: çakışma şeridi çıkıyor ve hangisinin geçerli olacağı soruluyor."] },
@@ -7415,8 +7418,12 @@ function stokV2Cozucu(tanimlar, onceki) {
 function stokV2SatirKimligi(satir, cozucu, olcuTipi) {
     const renkYok = stokV2YerTutucuMu(satir.renk);
     const olcuYok = stokV2YerTutucuMu(satir.beden);
-    const renkId = renkYok ? null : cozucu.renk(satir.renk);
-    const olcuId = olcuYok ? null : cozucu.olcu(satir.beden, olcuTipi);
+    // KİMLİK SIRASI (v1.744.54): kullanıcının ürün kartında seçtiği kayıt → ürünün o adla MEVCUT varyantının kimliği (sunucudan okunan
+    // kimlik deposu) → Tanımlar'dan ad eşleşmesi. İlk ikisi yokken (depo okunamadı, ad üründe yeni) eski yol aynen çalışır. Eskiden hep
+    // Tanımlar'dan adla çözülürdü: aynı adda iki kayıt varken ilki seçiliyor, varyant yanlış kayda açılabiliyordu.
+    const oncelikli = (tur, ad) => (typeof kimlikSatirKimligi === "function" ? kimlikSatirKimligi(tur, satir.urun_id, ad) : null);
+    const renkId = renkYok ? null : (oncelikli("renk", satir.renk) || cozucu.renk(satir.renk));
+    const olcuId = olcuYok ? null : (oncelikli("olcu", satir.beden) || cozucu.olcu(satir.beden, olcuTipi));
     const rk = renkYok ? "" : (renkId || `ad:${stokV2Nrm(satir.renk)}`);
     const ok = olcuYok ? "" : (olcuId || `ad:${stokV2Nrm(satir.beden)}`);
     return {
@@ -7468,12 +7475,34 @@ function stokV2Yuku({ varyantFarki, hareketFarki, eskiVaryant, eskiHareket, tani
     const renkIdAnahtari = (v, cz) => (v.renk_id ? `${v.urun_id}|id:${v.renk_id}|${stokV2SatirKimligi(v, cz, tip(v.urun_id)).anahtar.split("|")[2]}` : null);
     const renkIdIleSilinen = new Map();
     (vf.silinenKayitlar || []).forEach((v) => {
+        if (typeof kimlikReddiOku === "function" && kimlikReddiOku(v.urun_id, v.renk, v.beden))
+            return; // sunucuda yok: kaldırma gitmez
         const kim = stokV2SatirKimligi(v, eskiCozucu, tip(v.urun_id));
         varyantKaldirHarita.set(kim.anahtar, { satir: v, kim });
         const ra = renkIdAnahtari(v, eskiCozucu);
         if (ra)
             renkIdIleSilinen.set(ra, kim.anahtar);
     });
+    // YENİ VARYANT ADA BAKARAK AÇILMAZ (v1.744.55): kullanıcının seçimi ya da ürünün mevcut varyantı kimliği vermiyorsa ad TEK kayda
+    // çıkmalı; belirsiz / okunamayan / pasif kayıtta varyant gönderilmez, `reddedilen`e yazılır (ekranda "Sunucuya kaydedilmedi").
+    // Daha önce reddedilmiş satır da gönderilmez — yoksa her yazmada yeniden gider ve öteki değişiklikleri de düşürür.
+    const reddedilen = [];
+    const retKalkan = [];
+    const kimlikDenetimiAcik = typeof kimlikYeniVaryantDenetimi === "function" && typeof KIMLIK_DEPOSU !== "undefined" && !!KIMLIK_DEPOSU.denendi;
+    const gonderilmez = (v) => {
+        if (typeof kimlikReddiOku === "function" && kimlikReddiOku(v.urun_id, v.renk, v.beden))
+            return true;
+        if (!kimlikDenetimiAcik)
+            return false;
+        const d = kimlikYeniVaryantDenetimi(v.urun_id, v.renk, v.beden, tip(v.urun_id), tanimlar);
+        if (!d.hata)
+            return false;
+        reddedilen.push({ urunId: v.urun_id, renk: v.renk, beden: v.beden, sebep: d.hata });
+        return true;
+    };
+    // Reddedilmiş (sunucuda hiç olmayan) satır kaldırılıyorsa sunucuya kaldırma gitmez; işaret kalkar.
+    (vf.silinenKayitlar || []).forEach((v) => { if (typeof kimlikReddiOku === "function" && kimlikReddiOku(v.urun_id, v.renk, v.beden))
+        retKalkan.push({ urunId: v.urun_id, renk: v.renk, beden: v.beden }); });
     const acilacak = new Map();
     const varyantAcEkle = (v, kim) => {
         acilacak.set(kim.anahtar, { urunId: v.urun_id, renkId: kim.renkId, renk: kim.renk, olcuId: kim.olcuId, olcu: kim.olcu, minStok: Number(v.min_stok) || 0 });
@@ -7489,6 +7518,8 @@ function stokV2Yuku({ varyantFarki, hareketFarki, eskiVaryant, eskiHareket, tani
                 varyantAcEkle(v, kim);
             return;
         }
+        if (gonderilmez(v))
+            return;
         varyantAcEkle(v, kim);
     });
     (vf.guncellenen || []).forEach((v) => {
@@ -7497,6 +7528,8 @@ function stokV2Yuku({ varyantFarki, hareketFarki, eskiVaryant, eskiHareket, tani
         const o = eski(eskiVaryant, v.id);
         if (o && (Number(o.min_stok) || 0) === (Number(v.min_stok) || 0))
             return;
+        if (typeof kimlikReddiOku === "function" && kimlikReddiOku(v.urun_id, v.renk, v.beden))
+            return; // reddedilmiş satır yeniden gönderilmez
         varyantAcEkle(v, stokV2SatirKimligi(v, cozucu, tip(v.urun_id)));
     });
     // Aynı anahtar hem açılıyor hem kaldırılıyorsa (iki ad aynı kimliğe çıktı) kaldırılmaz.
@@ -7523,7 +7556,7 @@ function stokV2Yuku({ varyantFarki, hareketFarki, eskiVaryant, eskiHareket, tani
         satirEkle(h);
     });
     const iptal = (hf.silinen || []).map(String);
-    return {
+    const yuk = {
         varyantAc: Array.from(acilacak.values()),
         satirlar,
         iptal,
@@ -7532,6 +7565,26 @@ function stokV2Yuku({ varyantFarki, hareketFarki, eskiVaryant, eskiHareket, tani
         })),
         otoFis,
     };
+    // Gönderilmeyen satırlar yükün PARÇASI DEĞİL (sunucuya gitmez, yük karşılaştırmalarına girmez): sayılmayan özellik olarak eşlik eder.
+    Object.defineProperty(yuk, "reddedilen", { value: reddedilen, enumerable: false });
+    Object.defineProperty(yuk, "retKalkan", { value: retKalkan, enumerable: false });
+    return yuk;
+}
+// Köprünün göndermediği / sunucunun reddettiği varyant satırlarını işaretler (045 ret deposu) ve bir kez bildirir.
+function stokV2RetleriIsle(yuk) {
+    if (!yuk || typeof kimlikReddiYaz !== "function")
+        return;
+    (yuk.retKalkan || []).forEach((r) => kimlikReddiSil(r.urunId, r.renk, r.beden));
+    const yeni = (yuk.reddedilen || []).filter((r) => kimlikReddiYaz(r.urunId, r.renk, r.beden, r.sebep, "istemci"));
+    if (yeni.length && typeof window !== "undefined" && window.__kuralReddiGoster)
+        window.__kuralReddiGoster(`SUNUCUYA GÖNDERİLMEDİ — ${yeni[0].sebep}`);
+}
+// Sunucu varyant açmayı kimlik / varyant kuralıyla (KR060–KR076) reddetti: işlem bütünüyle geri alındı — o istekteki her varyant satırı
+// "sunucuya kaydedilmedi" olarak işaretlenir (bir daha gönderilmez). Hata yukarı gider (bekleyen defter davranışı değişmez).
+function stokV2SunucuReddiIsaretle(parca, e) {
+    if (!e || !e.kaliciRet || !/^KR0[67]\d$/.test(String(e.kod || "")) || typeof kimlikReddiYaz !== "function")
+        return;
+    ((parca && parca.varyantAc) || []).forEach((x) => kimlikReddiYaz(x.urunId, x.renk || "Standart", x.olcu || "Standart", e.message, "sunucu"));
 }
 function stokV2YukBosMu(yuk) {
     return !yuk || (!yuk.varyantAc.length && !yuk.satirlar.length && !yuk.iptal.length && !yuk.varyantKaldir.length);
@@ -7930,6 +7983,7 @@ function v2KopruYuku(y) {
             oncekiTanimlar: _stokV2OncekiTanimlar,
             olcuTipleri,
         });
+        stokV2RetleriIsle(yuk);
         return { tur: "stok", yuk: stokV2YukBosMu(yuk) ? null : yuk };
     }
     if (y.tablo === "cariler" && cariV2Aktif()) {
@@ -8003,7 +8057,15 @@ async function v2KopruGonder(kopruler) {
             p.alt = Object.fromEntries(altParcalari.map((a) => [a.tablo, a.parcalar[0]]));
         if (kasa)
             p.kasa = kasaParcalari[0];
-        const r = await supabaseIstek("rpc/fis_yaz", { method: "POST", body: JSON.stringify({ p }) });
+        let r;
+        try {
+            r = await supabaseIstek("rpc/fis_yaz", { method: "POST", body: JSON.stringify({ p }) });
+        }
+        catch (e) {
+            if (stok)
+                stokV2SunucuReddiIsaretle(stokParcalari[0], e);
+            throw e;
+        }
         // GÖNDERİLEN HER PARÇA YANITTA OLMALI (v1.730.1 denetim): sunucudaki fis_yaz eski bir kurulum dosyasıyla daralırsa kasa / alt
         // parçasını hatasız atlıyordu, istemci "yazıldı" sanıp tabanı ilerletiyordu. Eksik parça → hata → bekleyen defter.
         const eksik = Object.keys(p).filter((k) => !r || r[k] === null || r[k] === undefined);
@@ -8018,7 +8080,14 @@ async function v2KopruGonder(kopruler) {
         if (stok) {
             const toplam = { varyantAc: 0, satir: 0, iptal: 0, varyantKaldir: 0, atlanan: [] };
             for (const parca of stokParcalari) {
-                const r = await supabaseIstek("rpc/stk_yaz", { method: "POST", body: JSON.stringify({ p: parca }) });
+                let r;
+                try {
+                    r = await supabaseIstek("rpc/stk_yaz", { method: "POST", body: JSON.stringify({ p: parca }) });
+                }
+                catch (e) {
+                    stokV2SunucuReddiIsaretle(parca, e);
+                    throw e;
+                }
                 if (r && typeof r === "object") {
                     ["varyantAc", "satir", "iptal", "varyantKaldir"].forEach((k) => { toplam[k] += Number(r[k]) || 0; });
                     if (Array.isArray(r.atlanan))
@@ -8970,6 +9039,7 @@ const KIMLIK_DEPOSU = { hazir: false, urun: new Map(), renk: new Map(), olcu: ne
 const kimlikAdAnahtari = (ad) => String(ad == null ? "" : ad).trim().replace(/\s+/g, " ").toLocaleLowerCase("tr");
 function kimlikDeposuKur(varyantSatir, renkSatir, olcuSatir) {
     KIMLIK_DEPOSU.hazir = false;
+    KIMLIK_DEPOSU.denendi = true; // bu oturumda okuma denendi (başarısız da olsa): köprü denetimi yalnız o zaman çalışır (birim testinde değil)
     KIMLIK_DEPOSU.urun = new Map();
     KIMLIK_DEPOSU.renk = new Map();
     KIMLIK_DEPOSU.olcu = new Map();
@@ -9013,6 +9083,151 @@ function kimlikVaryantBul(urunId, renk, beden) {
     const es = l.filter((k) => k.renkAd === (renk || "Standart") && k.olcuAd === (beden || "Standart"));
     return es.length === 1 ? es[0] : null;
 }
+// AÇIK SEÇİM (v1.744.54): kullanıcı ürün kartında bir renk / ölçü KAYDINI seçtiğinde (ürün + ad → kimlik) burada tutulur; köprü
+// (038 `stokV2SatirKimligi`) varyantı açarken adı Tanımlar'dan yeniden aramaz, bu kimliği gönderir.
+const KIMLIK_SECIMI = new Map();
+function kimlikSecimiYaz(tur, urunId, ad, id) { if (id)
+    KIMLIK_SECIMI.set(`${tur}|${urunId}|${kimlikAdAnahtari(ad)}`, id); }
+// Köprü satırının kimliği: açık seçim → ürünün o adla MEVCUT varyantlarının (depo) tek kimliği → yoksa null (çağıran Tanımlar'a bakar).
+function kimlikSatirKimligi(tur, urunId, ad) {
+    const s = KIMLIK_SECIMI.get(`${tur}|${urunId}|${kimlikAdAnahtari(ad)}`);
+    if (s)
+        return s;
+    const l = urunKimlikVaryantlari(urunId);
+    if (!l)
+        return null;
+    const idler = new Set(l.filter((k) => (tur === "renk" ? k.renkAd : k.olcuAd) === ad).map((k) => (tur === "renk" ? k.renkId : k.olcuId)).filter(Boolean));
+    return idler.size === 1 ? [...idler][0] : null;
+}
+// YENİ VARYANT İÇİN KİMLİK ÇÖZÜMÜ (kullanıcı: "Kimlikler okunamazsa belirsiz ad eşleşmesiyle varyant oluşturma; açıklayıcı hata göster").
+// Adaylar: sunucudaki ETKİN kayıtlar (depo) + Tanımlar'da olup sunucuya henüz yansımamış kayıtlar. `tip`: ölçüde Beden / Boyut grubu.
+// Döner { durum, id, adaylar }:
+//   okunamadi — kimlik deposu yok (sunucudan okunamadı): ad eşleşmesine güvenilmez, varyant AÇILMAZ
+//   tek       — tek kayıt (ya da kullanıcının seçtiği kayıt)        cok   — aynı adda birden çok kayıt, seçim yok: AÇILMAZ
+//   pasif     — seçilen / bulunan tek kayıt sunucuda pasif: AÇILMAZ  yok   — hiçbir yerde yok (bu işlemde yeni tanım açılıyor)
+function kimlikSecimCoz(tur, ad, tip, tanimlar, secilenId) {
+    if (!KIMLIK_DEPOSU.hazir)
+        return { durum: "okunamadi", id: null, adaylar: [] };
+    const anahtar = kimlikAdAnahtari(ad);
+    const depo = tur === "renk" ? KIMLIK_DEPOSU.renk : KIMLIK_DEPOSU.olcu;
+    const grupUyar = (t) => tur === "renk" || !["Beden", "Boyut"].includes(tip) || t === tip;
+    if (secilenId) {
+        const k = depo.get(secilenId);
+        return k && !k.aktif ? { durum: "pasif", id: secilenId, adaylar: [k] } : { durum: "tek", id: secilenId, adaylar: k ? [k] : [] };
+    }
+    const adaylar = new Map();
+    depo.forEach((k) => { if (kimlikAdAnahtari(k.ad) === anahtar && grupUyar(k.tur))
+        adaylar.set(k.id, k); });
+    const t = tanimlar || {};
+    if (tur === "renk") {
+        (t.renkler || []).forEach((r) => { if (r && r.id && kimlikAdAnahtari(r.ad) === anahtar && !adaylar.has(r.id))
+            adaylar.set(r.id, { id: r.id, ad: r.ad, tur: "renk", kod: r.kod || r.barkodKodu || "", aktif: true }); });
+        const m = /^\s*(\S+)\s+-\s+\S/.exec(String(ad)); // model rengi etiketi "KOD - Ad1/Ad2": kod esas
+        if (m)
+            (t.renkKombinasyonlari || []).forEach((k) => { if (k && k.id && String(k.kod).trim() === m[1] && !adaylar.has(k.id))
+                adaylar.set(k.id, { id: k.id, ad, tur: "model", kod: String(k.kod), aktif: true }); });
+    }
+    else {
+        (t.bedenler || []).forEach((b) => { if (b && b.id && kimlikAdAnahtari(b.ad) === anahtar && grupUyar(b.tip || "Beden") && !adaylar.has(b.id))
+            adaylar.set(b.id, { id: b.id, ad: b.ad, tur: b.tip || "Beden", aktif: true }); });
+    }
+    const hepsi = [...adaylar.values()], etkin = hepsi.filter((k) => k.aktif);
+    if (etkin.length === 1)
+        return { durum: "tek", id: etkin[0].id, adaylar: etkin };
+    if (etkin.length > 1)
+        return { durum: "cok", id: null, adaylar: etkin };
+    if (hepsi.length)
+        return { durum: "pasif", id: hepsi[0].id, adaylar: hepsi };
+    return { durum: "yok", id: null, adaylar: [] };
+}
+// Kullanıcıya gösterilecek açıklama (durum "tek" / "yok" değilse); varyant açılmaz.
+function kimlikSecimHatasi(tur, ad, sonuc) {
+    const ne = tur === "renk" ? "renk" : "ölçü";
+    if (sonuc.durum === "okunamadi")
+        return `"${ad}" eklenmedi: ${ne} kimlikleri sunucudan okunamadı. Ada bakarak varyant açılmaz — sayfayı yenileyip yeniden deneyin.`;
+    if (sonuc.durum === "cok")
+        return `"${ad}" eklenmedi: bu adda ${sonuc.adaylar.length} ${ne} kaydı var (${sonuc.adaylar.map((k) => [RENK_TUR_ETIKETI[k.tur] || k.tur, k.kod ? `kod ${k.kod}` : `no ${String(k.id).slice(-4)}`].filter(Boolean).join(" ")).join(" · ")}). Hangisi olduğu addan anlaşılmaz — listeden kaydı seçin.`;
+    if (sonuc.durum === "pasif")
+        return `"${ad}" eklenmedi: bu ${ne} kaydı pasif. Pasif kayıtla varyant açılmaz — önce Tanımlar'da etkinleştirin.`;
+    return "";
+}
+// KAYIT SEÇTİR (v1.744.55): yeni varyant açacak her ekranın ortak adımı. Tek kayıt → kimliği; aynı adda birden çok kayıt → kullanıcıya
+// sorulur (100 `__kimlikSor` penceresi, tür ve kodla); okunamadı / pasif → açıklama gösterilir. Döner { tamam, id }; tamam değilse
+// çağıran varyantı AÇMAZ. Stok v2 kapalıyken (varyantı sunucu kimlikle açmıyor) ve yer tutucuda hep tamam.
+async function kimlikKaydiSec(tur, ad, tip, tanimlar, bilinenId) {
+    if (!stokV2Aktif() || stokV2YerTutucuMu(ad))
+        return { tamam: true, id: null };
+    const s = kimlikSecimCoz(tur, ad, tip, tanimlar, bilinenId);
+    if (s.durum === "tek")
+        return { tamam: true, id: s.id };
+    if (s.durum === "yok")
+        return { tamam: true, id: null };
+    if (s.durum === "cok" && typeof window !== "undefined" && window.__kimlikSor) {
+        const id = await window.__kimlikSor({ tur, ad, adaylar: s.adaylar });
+        return id ? { tamam: true, id } : { tamam: false, vazgecildi: true };
+    }
+    if (typeof window !== "undefined" && window.__kuralReddiGoster)
+        window.__kuralReddiGoster(kimlikSecimHatasi(tur, ad, s));
+    return { tamam: false };
+}
+// YENİ VARYANT AÇILABİLİR Mİ (saf; köprü ve fiş kapısı kullanır): `urunId` + renk adı + ölçü adı için, kullanıcının seçimi ya da ürünün
+// mevcut varyantından kimlik yoksa ad TEK kayda çıkmalı. Döner { renkId, olcuId, hata } — hata doluysa varyant açılmaz.
+function kimlikYeniVaryantDenetimi(urunId, renk, beden, olcuTipi, tanimlar) {
+    const sonuc = { renkId: null, olcuId: null, hata: "" };
+    for (const [tur, ad] of [["renk", renk], ["olcu", beden]]) {
+        if (stokV2YerTutucuMu(ad))
+            continue;
+        let id = kimlikSatirKimligi(tur, urunId, ad);
+        if (!id) {
+            const s = kimlikSecimCoz(tur, ad, tur === "olcu" ? olcuTipi : null, tanimlar, null);
+            if (s.durum === "tek")
+                id = s.id;
+            else if (s.durum !== "yok") {
+                sonuc.hata = kimlikSecimHatasi(tur, ad, s);
+                return sonuc;
+            }
+        }
+        else {
+            const k = (tur === "renk" ? KIMLIK_DEPOSU.renk : KIMLIK_DEPOSU.olcu).get(id);
+            if (k && !k.aktif) {
+                sonuc.hata = kimlikSecimHatasi(tur, ad, { durum: "pasif", adaylar: [k] });
+                return sonuc;
+            }
+        }
+        if (tur === "renk")
+            sonuc.renkId = id;
+        else
+            sonuc.olcuId = id;
+    }
+    return sonuc;
+}
+// REDDEDİLEN VARYANTLAR (v1.744.55 — kullanıcı: "sunucunun reddettiği satır normal kaydedilmiş gibi görünmesin: satırda 'Sunucuya
+// kaydedilmedi' durumu göster … kalıcı reddedilen isteğin tekrar gönderilme davranışını da doğrula"). Ölçüm (1.744.54): reddedilen
+// varyant kendiliğinden yeniden denenmiyordu, ama aynı ürüne sonra eklenen GEÇERLİ renkle birlikte yeniden gönderiliyor ve onu da
+// düşürüyordu. Reddedilen satır burada tutulur: ekranda işaretlenir, köprü onu bir daha göndermez (öteki değişiklikler takılmaz).
+// Satır yerelde durur (bekleyen yazma koruması gevşetilmedi); kullanıcı kaldırınca ya da sayfa yenilenince işaret kalkar.
+const KIMLIK_REDDI = new Map();
+const _kimlikReddiDinleyenler = new Set();
+const kimlikReddiAnahtari = (urunId, renk, beden) => `${urunId}|${stokV2YerTutucuMu(renk) ? "" : kimlikAdAnahtari(renk)}|${stokV2YerTutucuMu(beden) ? "" : kimlikAdAnahtari(beden)}`;
+function kimlikReddiOku(urunId, renk, beden) { return KIMLIK_REDDI.get(kimlikReddiAnahtari(urunId, renk, beden)) || null; }
+function kimlikReddiDuyur() { _kimlikReddiDinleyenler.forEach((f) => { try {
+    f();
+}
+catch (e) { /* dinleyen kapanmış */ } }); }
+// Döner: yeni işaretlendiyse true (aynı satır yeniden işaretlenmez — bildirim yinelenmesin).
+function kimlikReddiYaz(urunId, renk, beden, sebep, kaynak) {
+    const a = kimlikReddiAnahtari(urunId, renk, beden);
+    if (KIMLIK_REDDI.has(a))
+        return false;
+    KIMLIK_REDDI.set(a, { sebep: String(sebep || "").slice(0, 400), kaynak: kaynak || "sunucu", zaman: Date.now() });
+    kimlikReddiDuyur();
+    return true;
+}
+function kimlikReddiSil(urunId, renk, beden) { if (KIMLIK_REDDI.delete(kimlikReddiAnahtari(urunId, renk, beden)))
+    kimlikReddiDuyur(); }
+function kimlikReddiDinle(f) { _kimlikReddiDinleyenler.add(f); return () => { _kimlikReddiDinleyenler.delete(f); }; }
+// Ürünün reddedilmiş satırı var mı (başarı bildirimi için).
+function kimlikReddiUrunde(urunId) { const on = `${urunId}|`; return [...KIMLIK_REDDI.entries()].filter(([a]) => a.startsWith(on)).map(([, v]) => v); }
 const RENK_TUR_ETIKETI = { renk: "Renk", model: "Kombinasyon", serbest: "Serbest" };
 // Seçenek etiketi: ad; aynı adda başka ETKİN renk kaydı da varsa (ya da listede aynı ad yineleniyorsa) tür ve kodla ayırt edilir.
 function kimlikRenkEtiketi(k, listedeYinelenen) {
@@ -9170,10 +9385,14 @@ async function supabasedenOku(secenek = {}) {
         ...ekiKokeAc(kayitaCevir(u)),
         variants: (varyantMap.get(u.id) || []).map((v) => {
             // KİMLİKLER (v1.744.51 / .52): ölçü kimliği, HER türden rengin kimliği (renkId yalnız düz renkte dolu — ad değiştirme onu kullanır,
-            // dokunulmadı) ve varyant kimliği. Kaynak sırası: kimlik deposu (sunucunun varyant tablosu; üründe o adlarla TEK varyant varsa),
-            // yoksa görünümün kimlik sütunları (Paket S). İkisi de yoksa alanlar hiç oluşmaz ve her şey adla çalışır. Aynı adla birden çok
-            // varyant varsa kimlik BOŞ kalır: istemci tahmin etmez.
-            const k = kimlikVaryantBul(u.id, v.renk, v.beden) || (KIMLIK_DEPOSU.hazir ? null : { renkId: v.renk_kimlik, olcuId: v.olcu_id, varyantId: v.varyant_id });
+            // dokunulmadı) ve varyant kimliği. Kaynak: kimlik deposu (sunucunun varyant tablosu) — üründe o adlarla TEK varyant varsa. Depo yoksa
+            // alanlar hiç oluşmaz ve her şey adla çalışır. Aynı adla birden çok varyant varsa kimlik BOŞ kalır: istemci tahmin etmez.
+            // YALNIZ ETKİN KAYITLAR (ölçüm, 28 Kasım — teslimde reçete rengi "Kahve", hammaddenin Kahve varyantı PASİF renk kaydında): kimlik
+            // kendiliğinden taşınınca tüketim sessizce o varyanttan düşüyordu; adla giderken sunucu reddediyordu (KR060). Pasif renk kaydına
+            // tüketim kuralı kullanıcı kararını bekliyor — karar gelene kadar pasif varyant / renk / ölçü kaydında kimlik TAŞINMAZ, satır bugünkü
+            // gibi adla gider ve sonuç değişmez. (Stok girişi formunda pasif kayıt AÇIKÇA seçilebilir; orada kullanıcı neyi seçtiğini görür.)
+            const kb = kimlikVaryantBul(u.id, v.renk, v.beden);
+            const k = kb && kb.aktif && kb.renkAktif !== false && kb.olcuAktif !== false ? kb : null;
             return {
                 renk: v.renk, renkId: v.renk_id || null, beden: v.beden,
                 miktar: stokYuvarla(v.miktar), minStok: v.min_stok || 0,
@@ -15577,6 +15796,15 @@ function fisKesVaryantKimligi(urun, h) {
     const v = ((urun && urun.variants) || []).find((x) => (x.renk || "") === (h.renk || "") && (x.beden || "") === (h.beden || ""));
     return { renkId: (v && v.renkKimlik) || null, olcuId: (v && v.olcuId) || null };
 }
+// SİPARİŞ KALEMİNİN KİMLİĞİ KAYITTA YENİDEN ÇÖZÜLÜR (v1.744.55 — kullanıcı: "Ürün değiştiğinde, renk/beden adı aynı kalsa bile eski
+// ürünün kimliği korunmasın; yeniden doğrulansın"). Kalemin ürünü + renk adı + ölçü adına uyan ETKİN tek varyantın kimlikleri yazılır;
+// yoksa kimlik alanları SİLİNİR (bayat kimlik taşınmaz — sunucu belirsizlik yoksa kendisi doldurur). Saf.
+function kalemKimligiYenile(k, stok) {
+    const { renkId: _eskiRenk, olcuId: _eskiOlcu, ...kalan } = k || {};
+    const u = (stok || []).find((p) => p.id === kalan.urunId);
+    const kim = u ? fisKesVaryantKimligi(u, { renk: kalan.renk, beden: kalan.beden }) : { renkId: null, olcuId: null };
+    return { ...kalan, ...(kim.renkId ? { renkId: kim.renkId } : {}), ...(kim.olcuId ? { olcuId: kim.olcuId } : {}) };
+}
 // `acik` (v1.744.52): kullanıcı seçicide MEVCUT bir varyantı KİMLİĞİYLE seçtiyse { varyantId, renkId, olcuId } — satır varyant kimliğiyle
 // gider, sunucu ürün / renk / ölçü / etkinlik bağını doğrular (Paket Y). Ad yalnız gösterim ve tutarlılık denetimi için eşlik eder.
 function fisKesStokSatiri(urunId, h, urun, acik) {
@@ -15588,6 +15816,24 @@ function fisKesStokSatiri(urunId, h, urun, acik) {
                 renk: acik.renkId && !stokV2YerTutucuMu(satir.renk) ? satir.renk : null,
                 olcu: acik.olcuId && !stokV2YerTutucuMu(satir.beden) ? satir.beden : null,
             }), varyantId: acik.varyantId };
+    }
+    // HER FİŞ YOLUNDA (v1.744.55 — teslim, sipariş, cari fişi, tüketim): hareket ürünün MEVCUT ve ETKİN tek varyantına denk geliyorsa
+    // satır o varyantın kimliğiyle gider (yukarıdaki açık seçimle aynı biçim). Pasif varyant / pasif renk-ölçü kaydı ya da aynı adlı iki
+    // varyantta kimlik TAŞINMAZ: satır adla gider, sunucunun bugünkü kararı (pasif renge tüketimin reddi dahil) aynen korunur.
+    const kb = typeof kimlikVaryantBul === "function" ? kimlikVaryantBul(urunId, h.renk, h.beden) : null;
+    if (kb && kb.aktif && kb.renkAktif !== false && kb.olcuAktif !== false)
+        return fisKesStokSatiri(urunId, h, urun, { varyantId: kb.varyantId, renkId: kb.renkId, olcuId: kb.olcuId });
+    // YENİ VARYANT (üründe bu renk + ölçüyle varyant yok): seçilmiş / tek anlamlı renk ve ölçü KİMLİĞİ taşınır. Belirsiz, okunamayan ya da
+    // pasif kayıtta satıra `_kimlikHatasi` yazılır; `fisKesGonder` fişi GÖNDERMEZ (hiçbir şey yazılmaz), sebebi kullanıcıya gösterilir.
+    const urundeVar = !!((urun && urun.variants) || []).find((x) => (x.renk || "") === (h.renk || "") && (x.beden || "") === (h.beden || ""));
+    if (!urundeVar && !kb && typeof stokV2Aktif === "function" && stokV2Aktif() && typeof kimlikYeniVaryantDenetimi === "function" && KIMLIK_DEPOSU.denendi) {
+        const d = kimlikYeniVaryantDenetimi(urunId, h.renk, h.beden, (urun && urun.olcuTipi) || "Beden", typeof _stokV2Tanimlar !== "undefined" ? _stokV2Tanimlar : null);
+        const s = stokV2HareketSatiri(satir, {
+            renkId: d.renkId, olcuId: d.olcuId,
+            renk: stokV2YerTutucuMu(satir.renk) ? null : satir.renk,
+            olcu: stokV2YerTutucuMu(satir.beden) ? null : satir.beden,
+        });
+        return d.hata ? { ...s, _kimlikHatasi: `${(urun && urun.ad) || "Ürün"}: ${d.hata} Yeni rengi / ölçüyü önce ürün kartından ekleyin (kayıt orada seçilir).` } : s;
     }
     const kim = fisKesVaryantKimligi(urun, h);
     return stokV2HareketSatiri(satir, {
@@ -15700,6 +15946,11 @@ function fazlaTeslimOnayiAl(fazlalar, aktifKullanici, showToast, sor = (m) => wi
 // eder (zorlama F7'de, `stk_ayar.min_istemci_surum`); eski sunucu bilinmeyen alanı yok sayar — iki yönde de geriye uyumlu.
 const fisIstemciBilgisi = () => ({ surum: SURUM });
 async function fisKesGonder(yuk) {
+    // KİMLİK KAPISI (v1.744.55): yeni varyant açacak bir satırın kimliği belirsiz / okunamıyor / pasifse fiş HİÇ gönderilmez.
+    const stokSatirlari = (y) => [...((((y || {}).stok || {}).satirlar) || []), ...(((((y || {}).bagli || {}).stok || {}).satirlar) || [])];
+    const hatali = stokSatirlari(yuk).find((s) => s && s._kimlikHatasi);
+    if (hatali)
+        throw new Error(hatali._kimlikHatasi);
     const r = await supabaseIstek("rpc/fis_kes", { method: "POST", body: JSON.stringify({ p: { ...yuk, istemci: fisIstemciBilgisi() } }) });
     if (!r || !r.fisNo)
         throw new Error("Sunucu fiş numarası döndürmedi");
@@ -19646,6 +19897,10 @@ function mamulRenkKodlamaPlani(tanimlar, adlar, secenek = {}) {
     const renkKodlari = secenek.renkKodlari || {};
     let renkler = [...((tanimlar && tanimlar.renkler) || [])];
     let kombiler = [...((tanimlar && tanimlar.renkKombinasyonlari) || [])];
+    // `secenek.renkIdleri` (v1.744.55): { ad → renk kaydının kimliği } — kullanıcının SEÇTİĞİ kayıt. Aynı adda birden çok renk kaydı
+    // varken seçim yoksa o ad `belirsizler`e yazılır, etiketi ÜRETİLMEZ (eskiden ilk kayıt sessizce bileşen oluyordu).
+    const renkIdleri = secenek.renkIdleri || {};
+    const belirsizler = [];
     const etiketler = {};
     const acilanRenkler = [];
     const acilanKombinasyonlar = [];
@@ -19659,7 +19914,14 @@ function mamulRenkKodlamaPlani(tanimlar, adlar, secenek = {}) {
             etiketler[ad] = ad;
             return;
         }
-        let renk = renkler.find((r) => _adNrm(r.ad) === _adNrm(ad));
+        const ayniAdlilar = renkler.filter((r) => _adNrm(r.ad) === _adNrm(ad));
+        let renk = renkIdleri[ad] ? renkler.find((r) => r.id === renkIdleri[ad]) : null;
+        if (!renk && ayniAdlilar.length > 1) {
+            belirsizler.push(ad);
+            return;
+        }
+        if (!renk)
+            renk = ayniAdlilar[0];
         if (!renk) {
             const kullanilan = kullanilanKodlar();
             const renkKodlariSayi = renkler.map((r) => parseInt(r.kod, 10)).filter((n) => !isNaN(n));
@@ -19686,7 +19948,7 @@ function mamulRenkKodlamaPlani(tanimlar, adlar, secenek = {}) {
     const degisti = acilanRenkler.length > 0 || acilanKombinasyonlar.length > 0;
     return {
         tanimlar: degisti ? { ...tanimlar, renkler, renkKombinasyonlari: kombiler } : tanimlar,
-        etiketler, degisti, acilanRenkler, acilanKombinasyonlar,
+        etiketler, degisti, acilanRenkler, acilanKombinasyonlar, belirsizler,
     };
 }
 // Mamul ürünlerde kodsuz (düz adlı) renkler — Bakım aracının ön izlemesi. Döner: [{ urunId, urunAd, renk }], ürün sırasıyla.
@@ -24051,7 +24313,15 @@ function AtolyeUygulamasi() {
     const [yazmaDogrulama, setYazmaDogrulama] = useState(null);
     useEffect(() => {
         // Yazma katmanı bileşen dışında olduğu için hatayı bu köprüyle bildiriyor.
-        window.__supabaseHataBildir = (tablo, mesaj) => setYazmaHatasi({ tablo, mesaj, zaman: Date.now() });
+        window.__supabaseHataBildir = (tablo, mesaj) => {
+            setYazmaHatasi({ tablo, mesaj, zaman: Date.now() });
+            // KİMLİK KURALI REDDİ GÖRÜNÜR OLSUN (v1.744.54 — ölçüm: ürün kartında pasif renk kaydıyla varyant eklenince sunucu reddediyor
+            // (KR074), ekranda ise "Renk eklendi" kalıyor, başka hiçbir şey görünmüyordu; köşedeki küçük uyarı açık kartın arkasında kalıyor).
+            // Varyant / renk / ölçü kuralları (KR060–KR076) yeniden denemekle geçmez: sebebi hemen ve açıkça söylenir.
+            const m = /KR0(6\d|7\d)[^\n]*/.exec(String(mesaj || ""));
+            if (m && window.__kuralReddiGoster)
+                window.__kuralReddiGoster(`SUNUCUYA KAYDEDİLMEDİ — ${m[0].slice(0, 300)} Ekrandaki değişiklik sunucuda yok; sayfayı yenileyip düzelterek yeniden deneyin.`);
+        };
         // TEK PARÇA TABLO BİRLEŞTİ (v1.725.0, 030 `tekilYaz`): yazma sırasında buluttan gelen kayıtlar (başka cihazın yeni teklifi,
         // kasa hareketi…) ekrana da işlenir. Ekran o arada değiştiyse aynı üç yönlü kuralla (taban = gönderilen hâl) birleştirilir.
         window.__tekilBirlesti = (tablo, birlesik, gonderilen) => {
@@ -24331,6 +24601,17 @@ function AtolyeUygulamasi() {
         const toplam = secenek && secenek.geriAl ? Math.max(sure, 9000) : sure;
         toastZamanlayici.current = setTimeout(() => { setToast(null); setToastGeriAl(null); toastZamanlayici.current = null; }, toplam);
     }, []);
+    // Yazma katmanının kural reddini (yukarıda `__supabaseHataBildir`) bildirime taşıyan köprü: showToast orada henüz tanımlı değil.
+    useEffect(() => { window.__kuralReddiGoster = (metin) => showToast(metin); return () => { delete window.__kuralReddiGoster; }; }, [showToast]);
+    // KAYIT SEÇME PENCERESİ (v1.744.55, 045 `kimlikKaydiSec`): aynı adda birden çok renk / ölçü kaydı varken hangisi olduğu kullanıcıya
+    // sorulur; her ekran aynı pencereyi kullanır. Seçim kaydın KİMLİĞİDİR; vazgeçilirse null döner ve varyant açılmaz.
+    const [kimlikSorusu, setKimlikSorusu] = useState(null);
+    useEffect(() => {
+        window.__kimlikSor = (soru) => new Promise((coz) => setKimlikSorusu({ ...soru, coz }));
+        return () => { delete window.__kimlikSor; };
+    }, []);
+    const kimlikSorusuKapat = useCallback((id) => { setKimlikSorusu((s) => { if (s && s.coz)
+        s.coz(id || null); return null; }); }, []);
     const toastKapat = useCallback(() => {
         if (toastZamanlayici.current) {
             clearTimeout(toastZamanlayici.current);
@@ -25245,13 +25526,15 @@ function AtolyeUygulamasi() {
         // ürün kendi satırında, sıkışma yok), yerele görselsiz.
         const { stok: yerelStok, gorseller } = gorselleriAyir(next);
         try {
-            await tabloYaz("stok:items", "urunler", next, yerelStok);
+            const yazim = await tabloYaz("stok:items", "urunler", next, yerelStok);
             // Görsel yazımı stok yazımını BEKLETMİYOR ve hatası stok kaydını düşürmüyor: görsel
             // kaybı can sıkıcı, stok kaybı iş durduran bir şey.
             gorselleriYaz(gorseller).catch((e) => console.error("Görsel yazılamadı:", e));
+            return yazim; // { ok, hata, kaliciRet } — çağıran başarı bildirimini SUNUCU SONUCUNA göre verir (v1.744.55)
         }
         catch (e) {
             kaydetmeHatasiBildir(e, "Stok", yerelStok);
+            return { ok: false, yerel: true, hata: String((e && e.message) || e) };
         }
     }, [showToast, kaydetmeHatasiBildir]);
     // AÇILIŞ FİŞİ — stok önbelleğinin hareketlerle açıklanamayan kısmını tek satıra döker.
@@ -27333,7 +27616,10 @@ function AtolyeUygulamasi() {
     // etiketleri döner. `tanimRef` okunur: aynı tıklamada az önce `yeniRenkKaydet`in açtığı renk de görünsün (state
     // henüz tazelenmemiş olur). Kodlu ad olduğu gibi döner; değişiklik yoksa tanımlar yazılmaz.
     const mamulRenkEtiketleri = useCallback((adlar, secenek = {}) => {
-        const plan = mamulRenkKodlamaPlani(tanimRef.current, adlar, { uidUret: uid, renkKodlari: secenek.renkKodlari });
+        const plan = mamulRenkKodlamaPlani(tanimRef.current, adlar, { uidUret: uid, renkKodlari: secenek.renkKodlari, renkIdleri: secenek.renkIdleri });
+        // Aynı adda birden çok renk kaydı varken hangisi olduğu seçilmediyse model rengi AÇILMAZ (ilk kayıt sessizce seçilmez).
+        if (plan.belirsizler && plan.belirsizler.length)
+            showToast(`Model rengi açılmadı: "${plan.belirsizler.join('", "')}" adında birden çok renk kaydı var — önce kaydı seçin.`);
         if (plan.degisti) {
             tanimlarKodluYaz(plan.tanimlar);
             const renkAdi = (id) => ((plan.tanimlar.renkler || []).find((r) => r.id === id) || {}).ad || "?";
@@ -29523,6 +29809,23 @@ function AtolyeUygulamasi() {
                     React.createElement("div", null,
                         "Sebep: ",
                         React.createElement("b", null, bulutGirisAyrinti.sebep)))) : (React.createElement("div", { style: { fontSize: 12 } }, "Bulut giri\u015Fi denenmedi (Supabase ba\u011Flant\u0131s\u0131 tan\u0131ml\u0131 de\u011Fil).")))),
+            kimlikSorusu && (React.createElement("div", { "data-kimlik-sor": kimlikSorusu.tur, style: { position: "fixed", inset: 0, zIndex: 4000, background: "rgba(16,24,40,0.45)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 } },
+                React.createElement("div", { style: { background: "#fff", borderRadius: "var(--erp-r-md)", border: "1.5px solid var(--erp-purple)", padding: 16, maxWidth: 460, width: "100%" } },
+                    React.createElement("div", { style: { fontWeight: 700, fontSize: 14, marginBottom: 6 } },
+                        "\"",
+                        kimlikSorusu.ad,
+                        "\" ad\u0131nda ",
+                        kimlikSorusu.adaylar.length,
+                        " ",
+                        kimlikSorusu.tur === "renk" ? "renk" : "ölçü",
+                        " kayd\u0131 var"),
+                    React.createElement("div", { style: { fontSize: 12, color: "var(--erp-text-2)", marginBottom: 10 } }, "Hangisi oldu\u011Fu addan anla\u015F\u0131lm\u0131yor. Kullan\u0131lacak kayd\u0131 se\u00E7in; se\u00E7ilmeden varyant a\u00E7\u0131lmaz."),
+                    React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 6 } }, kimlikSorusu.adaylar.map((k) => (React.createElement("button", { key: k.id, type: "button", className: "btn-ghost", "data-kimlik-aday": k.id, onClick: () => kimlikSorusuKapat(k.id), style: { textAlign: "left", padding: "8px 10px", fontSize: 13 } },
+                        React.createElement("b", null, k.ad),
+                        " \u2014 ",
+                        [RENK_TUR_ETIKETI[k.tur] || k.tur, k.kod ? `kod ${k.kod}` : `no ${String(k.id).slice(-4)}`].filter(Boolean).join(" · "))))),
+                    React.createElement("div", { style: { textAlign: "right", marginTop: 10 } },
+                        React.createElement("button", { type: "button", className: "btn-ghost", "data-kimlik-vazgec": "1", onClick: () => kimlikSorusuKapat(null) }, "Vazge\u00E7"))))),
             toast && (React.createElement("div", { "data-toast": "1", onClick: toastKapat, title: "Kapatmak i\u00E7in dokunun", style: {
                     position: "fixed",
                     // ÜST ORTA (v1.487.0). Kullanıcı (fiş, "1 kalem eklendi" Kaydet düğmesinin üstünde):
@@ -35298,14 +35601,16 @@ function BagimsizStokGirisiFormu({ items, asortiler, onKaydet, onAsortiOlustur, 
                 // Mevcut miktar ekrandaki (adla gruplu) satırdan; aynı adlı iki varyantta satır ikisinin TOPLAMIDIR — yanıltmasın diye gösterilmez.
                 const varyant = urun.variants.find((v) => v.renk === (KIMLIK ? (seciliRenk ? seciliRenk.ad : "Standart") : renk) && v.beden === b);
                 const mevcut = k && olcuAdSayisi(b) > 1 ? "—" : varyant ? varyant.miktar : 0;
-                return (React.createElement("label", { key: anahtar, title: k ? `varyant ${k.varyantId}${k.olcuId ? ` · ölçü ${k.olcuTur} · kimlik ${k.olcuId}` : ""}` : undefined, style: { display: "flex", flexDirection: "column", alignItems: "center", gap: 3 } },
+                return (React.createElement("label", { key: anahtar, title: k ? `varyant ${k.varyantId}${k.olcuId ? ` · ölçü ${k.olcuTur} · kimlik ${k.olcuId}` : ""}${!k.aktif || k.renkAktif === false || k.olcuAktif === false ? " · PASİF kayıt: giriş yapılamaz, yalnız çıkış" : ""}` : undefined, style: { display: "flex", flexDirection: "column", alignItems: "center", gap: 3 } },
                     React.createElement("span", { className: "mono", style: { fontSize: 11, fontWeight: 700, color: "var(--erp-text)" } },
                         olcuGoster(b, "Miktar"),
                         k ? olcuEki(k) : ""),
                     React.createElement("span", { className: "mono", style: { fontSize: 9, color: "var(--erp-text-3)" } },
                         "mevcut: ",
                         mevcut),
-                    React.createElement("input", { "data-stok-giris-miktar": b, "data-varyant-id": k ? k.varyantId : undefined, type: "number", min: "0", value: bedenMiktarlar[anahtar] || "", onChange: (e) => setBedenMiktarlar({ ...bedenMiktarlar, [anahtar]: e.target.value }), style: { ...inputStyle, width: 64, textAlign: "center", padding: "6px" } })));
+                    React.createElement("input", { "data-stok-giris-miktar": b, "data-varyant-id": k ? k.varyantId : undefined, type: "number", min: "0", value: bedenMiktarlar[anahtar] || "", 
+                        // Pasif varyanta / pasif renk-ölçü kaydına GİRİŞ yapılmaz (sunucu da reddeder, KR074); elde kalan stok ÇIKIŞLA düşülebilir.
+                        disabled: !!k && gercekYon === "Giriş" && (!k.aktif || k.renkAktif === false || k.olcuAktif === false), onChange: (e) => setBedenMiktarlar({ ...bedenMiktarlar, [anahtar]: e.target.value }), style: { ...inputStyle, width: 64, textAlign: "center", padding: "6px" } })));
             })),
             React.createElement(AsortiOlusturTeklifi, { degerler: KIMLIK ? Object.fromEntries(olcuSatirlari.filter((k) => olcuAdSayisi(k.olcuAd) === 1 && bedenMiktarlar[k.varyantId]).map((k) => [k.olcuAd, bedenMiktarlar[k.varyantId]])) : bedenMiktarlar, bedenSecenekleri: bedenler, asortiler: asortiler, onOlustur: onAsortiOlustur }))),
         renk && (React.createElement(Field, { label: "Not (opsiyonel)" },
@@ -35512,7 +35817,44 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
             return { ...m, renkResimleri: ri };
         });
     }
+    // KİMLİK ESASLI (v1.744.55): yeni ürünün HER varyantı yenidir — seçilen her renk ve ölçü adı tek bir KAYDA bağlanmalı. Aynı adda
+    // birden çok kayıt varsa hangisi olduğu sorulur (kayıt seçme penceresi); vazgeçilirse, kimlikler okunamıyorsa ya da kayıt pasifse
+    // ürün KAYDEDİLMEZ (hiçbir şey yazılmadan çıkılır). Seçilen kimlikler köprüye kadar taşınır (045 `kimlikSecimiYaz`).
+    // Sorular BEKLEME içerdiği için ayrı adımda: form ve matris bekleme ÖNCESİ alınır (pencere açıkken form değiştirilemez), kayıt
+    // gövdesi (`urunuKaydet`) aynı çizimin değerleriyle çalışır.
     async function saveProduct() {
+        const m = matrix, f = form;
+        if (!m)
+            return;
+        const yeniUrunId = uid("stok");
+        const mamulBilesenleri = {};
+        for (const rHam of m.renkler) {
+            if (kombinasyonEtiketiFormatindaMi(rHam))
+                continue; // model rengi etiketi: kodu tekil
+            const s = await kimlikKaydiSec("renk", rHam, null, tanimlar, null);
+            if (!s.tamam) {
+                if (s.vazgecildi)
+                    showToast(`Ürün kaydedilmedi — "${rHam}" için renk kaydı seçilmedi`);
+                return;
+            }
+            if (s.id) {
+                mamulBilesenleri[rHam] = s.id;
+                kimlikSecimiYaz("renk", yeniUrunId, rHam, s.id);
+            }
+        }
+        for (const b of m.bedenler) {
+            const s = await kimlikKaydiSec("olcu", b, f.olcuTipi || "Beden", tanimlar, null);
+            if (!s.tamam) {
+                if (s.vazgecildi)
+                    showToast(`Ürün kaydedilmedi — "${b}" için ölçü kaydı seçilmedi`);
+                return;
+            }
+            if (s.id)
+                kimlikSecimiYaz("olcu", yeniUrunId, b, s.id);
+        }
+        return urunuKaydet(yeniUrunId, mamulBilesenleri);
+    }
+    async function urunuKaydet(yeniUrunId, mamulBilesenleri) {
         if (!matrix)
             return;
         // MÜKERRER AD KONTROLÜ. Aynı ürünün iki kez açılması, stok ve reçetelerin ikiye bölünmesi
@@ -35545,11 +35887,11 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
         const variants = [];
         // MAMULDE DÜZ RENK ADI → KODLU MODEL RENGİ (v1.717.0, 083): formda listeden/yeni girilen tek renkler düz adla duruyor;
         // kayıtta Tanımlar'da 1 renkli model rengi açılır ("1058 - Siyah"). Kombinasyon biçimli olanlar olduğu gibi kalır.
-        const mamulEtiket = form.kategori === "Mamul" && onMamulRenkEtiketleri ? onMamulRenkEtiketleri(matrix.renkler) : {};
+        const mamulEtiket = form.kategori === "Mamul" && onMamulRenkEtiketleri ? onMamulRenkEtiketleri(matrix.renkler, { renkIdleri: mamulBilesenleri }) : {};
         matrix.renkler.forEach((rHam) => {
             const r = mamulEtiket[rHam] || rHam;
             matrix.bedenler.forEach((b) => {
-                variants.push({ renk: r, renkId: renkKimligiBul(r, (tanimlar.renkler || [])), beden: b, miktar: parseFloat(matrix.values[cellKey(rHam, b)]) || 0, minStok: varsayilanMinStok });
+                variants.push({ renk: r, renkId: (kimlikSatirKimligi("renk", yeniUrunId, r) || renkKimligiBul(r, (tanimlar.renkler || []))), beden: b, miktar: parseFloat(matrix.values[cellKey(rHam, b)]) || 0, minStok: varsayilanMinStok });
             });
         });
         const yeniStokKodu = (form.stokKodu || "").trim();
@@ -35559,7 +35901,7 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
             return;
         }
         const product = {
-            id: uid("stok"),
+            id: yeniUrunId,
             ad: form.ad.trim(),
             ...(yeniStokKodu ? { stokKodu: yeniStokKodu } : {}),
             kategori: form.kategori,
@@ -35856,18 +36198,55 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
         return p.variants.length === 1 && !olcuGoster(p.variants[0].renk) && !olcuGoster(p.variants[0].beden);
     }
     // `secenek.renkKodu`: kartın "renk aç" sorusundan gelen görünüm rengi (yeni açılan renk tanımına yazılır).
+    // `secenek.renkId` (v1.744.54): kartta listeden SEÇİLEN renk kaydının kimliği. Varyant ada bakılarak açılmaz: kimlik tek değilse
+    // (aynı adda iki kayıt, seçim yok), okunamıyorsa ya da kayıt pasifse hiçbir şey eklenmez, sebebi söylenir (045 `kimlikSecimCoz`).
+    // Yalnız stok v2 açıkken (varyantı sunucu kimlikle açar); eski yolda davranış aynen.
+    function kimlikliEkleKontrol(tur, urunId, ad, tip, secilenId) {
+        if (!stokV2Aktif())
+            return true;
+        const s = kimlikSecimCoz(tur, ad, tip, tanimlar, secilenId);
+        if (s.durum === "tek") {
+            kimlikSecimiYaz(tur, urunId, ad, s.id);
+            return true;
+        }
+        if (s.durum === "yok")
+            return true; // hiçbir yerde kayıt yok: bu işlemde yeni tanım açılıyor, ad tek anlamlı
+        showToast(kimlikSecimHatasi(tur, ad, s));
+        return false;
+    }
+    // Ekleme sonucu: sunucu yazmayı reddettiyse (ya da köprü kimlik yüzünden göndermediyse) satır "sunucuya kaydedilmedi" işaretlidir
+    // (045 ret deposu) ve bildirim bunu söyler; yoksa başarı bildirimi verilir. Ağ hatasında kayıt bekleyen deftere düşer (eski davranış).
+    function eklemeSonucunuBildir(yazim, urunId, basari, ne) {
+        const baslangic = Date.now();
+        showToast(`${ne} ekleniyor — sunucuya gönderiliyor…`);
+        Promise.resolve(yazim).then((r) => {
+            const retler = kimlikReddiUrunde(urunId).filter((x) => x.zaman >= baslangic); // yalnız BU eklemenin reddi (önceki işaretler sayılmaz)
+            if (retler.length)
+                showToast(`${ne} SUNUCUYA KAYDEDİLMEDİ — ${retler[retler.length - 1].sebep} Satır kartta "Sunucuya kaydedilmedi" olarak işaretlendi; kaldırıp düzelterek yeniden ekleyin.`);
+            else if (r && r.ok === false)
+                showToast(`${ne} bu cihazda eklendi ama sunucuya henüz yazılamadı (${String(r.hata || "").slice(0, 140)}) — bekleyen kayıtlarda.`);
+            else
+                showToast(basari);
+        });
+    }
     function addRenkToProduct(productId, renk, secenek = {}) {
         renk = renk.trim();
         if (!renk)
+            return;
+        if (!kimlikliEkleKontrol("renk", productId, renk, null, secenek.renkId))
             return;
         // MAMULE TEK RENK DE MODEL RENGİ (v1.717.0, 083): "Taba Süet" → "1058 - Taba Süet". Sipariş/teklif formu zaten
         // böyle açıyordu; kart ve stok formu düz ad yazıyor, aynı ürünün renkleri iki biçimde kalıyordu.
         const hedef = items.find((p) => p.id === productId);
         let modelRengiOldu = false;
         if (hedef && hedef.kategori === "Mamul" && onMamulRenkEtiketleri && !kombinasyonEtiketiFormatindaMi(renk)) {
-            const etiketler = onMamulRenkEtiketleri([renk], { renkKodlari: secenek.renkKodu ? { [renk]: secenek.renkKodu } : undefined });
+            const bilesenId = stokV2Aktif() ? kimlikSatirKimligi("renk", productId, renk) : null; // az önce `kimlikliEkleKontrol` yazdı (tek / seçilen kayıt)
+            const etiketler = onMamulRenkEtiketleri([renk], { renkKodlari: secenek.renkKodu ? { [renk]: secenek.renkKodu } : undefined, renkIdleri: bilesenId ? { [renk]: bilesenId } : undefined });
             modelRengiOldu = !!etiketler[renk] && etiketler[renk] !== renk;
             renk = etiketler[renk] || renk;
+            // Model rengi etiketi ("1058 - Taba Süet") ayrı bir kayıttır (kodu tekil); o da tek anlamlı olmalı.
+            if (modelRengiOldu && !kimlikliEkleKontrol("renk", productId, renk, null, null))
+                return;
         }
         let receteOzeti = null;
         const next = items.map((p) => {
@@ -35877,9 +36256,15 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
             receteOzeti = s.receteOzeti;
             return s.urun;
         });
-        onSave(next);
+        const yazim = onSave(next);
         // Model rengine çevrildiyse etiket bildirimde görünsün: kullanıcı karttaki "1058 - Taba Süet" adının nereden geldiğini bilsin.
         const eklendi = modelRengiOldu ? `Model rengi ${renk} eklendi` : "Renk eklendi";
+        // BAŞARI BİLDİRİMİ SUNUCU SONUCUNA GÖRE (v1.744.55 — ölçüm: sunucu varyantı reddettiğinde ekranda "Renk eklendi" kalıyordu). Stok v2'de
+        // varyantı sunucu açar: önce "gönderiliyor", sonuç gelince "eklendi" ya da "EKLENMEDİ". Eski yolda bildirim eskisi gibi hemen verilir.
+        if (stokV2Aktif()) {
+            eklemeSonucunuBildir(yazim, productId, eklendi, modelRengiOldu ? `Model rengi ${renk}` : `"${renk}" rengi`);
+            return;
+        }
         showToast(receteOzeti && (receteOzeti.satirlar.length || receteOzeti.bosGruplar.length)
             ? `${eklendi} · reçete: ${receteOzeti.satirlar.length} satır kopyalandı${receteOzeti.gecmisSayisi ? ` · ${receteOzeti.gecmisSayisi} renk geçmişten (kırmızı) — kontrol edin` : ""}${receteOzeti.bosGruplar.length ? ` · ${receteOzeti.bosGruplar.length} hammadde boş (turuncu "eşleştir…")` : ""}`
             : eklendi);
@@ -35893,14 +36278,14 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
             // Ürün hâlâ renksiz/bedensiz placeholder durumundaysa, yeni renk eklenince placeholder'ın
             // yerine geçilir (Standart/Standart satırı kalkar, gerçek renk devam eder).
             if (placeholderMi(p) && bosYerTutucuMu(p)) { // stoklu/hareketli yer tutucu ezilmez (v1.568.0)
-                return { ...p, variants: [{ renk, renkId: renkKimligiBul(renk, (tanimlar.renkler || [])), beden: "Standart", miktar: 0, minStok: varsayilanMinStok }] };
+                return { ...p, variants: [{ renk, renkId: (kimlikSatirKimligi("renk", p.id, renk) || renkKimligiBul(renk, (tanimlar.renkler || []))), beden: "Standart", miktar: 0, minStok: varsayilanMinStok }] };
             }
             const bedenler = bedenSirala(Array.from(new Set(p.variants.map((v) => v.beden))));
             if (p.variants.some((v) => v.renk === renk))
                 return p;
             // Yeni varyant KİMLİKLE doğar: sonradan damgalanmayı beklemez, yeniden adlandırma
             // ilk andan itibaren güvenilir çalışır.
-            const yeniRenkId = renkKimligiBul(renk, (tanimlar.renkler || []));
+            const yeniRenkId = kimlikSatirKimligi("renk", p.id, renk) || renkKimligiBul(renk, (tanimlar.renkler || [])); // kartta seçilen kayıt önce
             const newVariants = bedenler.map((b) => ({ renk, renkId: yeniRenkId, beden: b, miktar: 0, minStok: varsayilanMinStok }));
             // REÇETE GEÇMİŞTEN (v1.564.0): yeni renk için reçete satırları mevcut renkten kopyalanır, hammadde rengi
             // aynı ad / geçmiş karar (kırmızı) / sabit malzeme kuralıyla; bilinmeyen boş kalır (turuncu "eşleştir…").
@@ -35913,10 +36298,17 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
     }
     // Tek beden ya da BEDEN LİSTESİ (beden grubu, 14 Eylül). Liste tek `onSave` ile yazılıyor: art
     // arda çağrılan tekil eklemeler birbirinin üstüne yazıyor ve yalnız sonuncusu kalıyordu.
-    function addBedenToProduct(productId, beden) {
+    // `secenek`: { olcuId — listeden seçilen ölçü kaydı (tek ölçü eklerken), olcuTipi — kartta seçilen grup (Beden / Boyut) }.
+    function addBedenToProduct(productId, beden, secenek = {}) {
         const adlar = (Array.isArray(beden) ? beden : [beden]).map((b) => String(b || "").trim()).filter(Boolean);
         if (adlar.length === 0)
             return;
+        const hedefUrun = items.find((p) => p.id === productId);
+        const tip = secenek.olcuTipi || (hedefUrun && hedefUrun.olcuTipi) || "Beden";
+        for (const ad of adlar) {
+            if (!kimlikliEkleKontrol("olcu", productId, ad, tip, adlar.length === 1 ? secenek.olcuId : null))
+                return false;
+        }
         const next = items.map((p) => {
             if (p.id !== productId)
                 return p;
@@ -35924,7 +36316,11 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
             adlar.forEach((ad) => { sonuc = bedeniUrunEkle(sonuc, ad); });
             return sonuc;
         });
-        onSave(next);
+        const yazim = onSave(next);
+        if (stokV2Aktif()) {
+            eklemeSonucunuBildir(yazim, productId, adlar.length > 1 ? `${adlar.length} ölçü eklendi` : `${tip} eklendi`, adlar.length > 1 ? `${adlar.length} ölçü` : `"${adlar[0]}" ölçüsü`);
+            return;
+        }
         showToast(adlar.length > 1 ? `${adlar.length} beden eklendi` : "Beden eklendi");
     }
     // Tek üründe tek beden: yeni ürün nesnesini döndürür, yazmaz (toplu ekleme için).
@@ -38837,6 +39233,10 @@ function ProductMatrixCard({ tanimlarTum, onKapasiteKaydet, kurlar, kurGecmisi, 
     const [asortiForm, setAsortiForm] = useState(null); // { renk, asortiId } — asorti barkodu ekleme (v1.579.0)
     const [showFiyatGecmisi, setShowFiyatGecmisi] = useState(false);
     const [addingBeden, setAddingBeden] = useState(false);
+    // "SUNUCUYA KAYDEDİLMEDİ" İŞARETİ (v1.744.55): sunucunun reddettiği ya da köprünün kimlik yüzünden göndermediği varyant satırı
+    // kartta normal kaydedilmiş gibi durmasın. Ret deposu (045) değişince kart yeniden çizilir.
+    const [, retYenile] = useState(0);
+    useEffect(() => kimlikReddiDinle(() => retYenile((x) => x + 1)), [retYenile]);
     const [serbestOlcuGiris, setSerbestOlcuGiris] = useState(false);
     const [newRenk, setNewRenk] = useState("");
     // TANIMSIZ RENK SORUSU (v1.555.0): yazılan renk tanımlarda yoksa "ortak renk açılsın mı?" — { ad, renkKodu }.
@@ -38891,10 +39291,13 @@ function ProductMatrixCard({ tanimlarTum, onKapasiteKaydet, kurlar, kurGecmisi, 
         // TEK RENK HAVUZU (9g, 13 Eylül): mamul rengi = stok renginin kendisi ya da stok
         // renklerinin kombinasyonu (model rengi). Ayrı "Mamul rengi" listesi kalktı.
         )
-            .map((r) => [r.ad, r])).values())
+            .map((r) => [r.id || r.ad, r])).values())
         : tanimlarRenkler.filter((r) => !renkler.includes(r.ad)
             && renkTipeUygunMu(r, product.malzemeTipi)
             && !kombinasyonEtiketiFormatindaMi(r.ad));
+    // Renk seçeneğinin etiketi: ad; Tanımlar'da aynı adda başka kayıt da varsa kod ile (yoksa kimliğin son dört hanesiyle) ayırt edilir.
+    const kartRenkEtiketi = (r) => ((tanimlarRenkler || []).filter((x) => kodEsit(x.ad, r.ad)).length > 1
+        ? `${r.ad} — Renk · ${r.kod || r.barkodKodu ? `kod ${r.kod || r.barkodKodu}` : `no ${String(r.id).slice(-4)}`}` : r.ad);
     const eklenebilirKombinasyonlar = (tanimlarKombinasyonlar || [])
         .map((k) => ({
         ...k,
@@ -40156,6 +40559,12 @@ function ProductMatrixCard({ tanimlarTum, onKapasiteKaydet, kurlar, kurGecmisi, 
                                     const ra = renkBasligi(product).toLocaleLowerCase("tr-TR");
                                     return rs && bs ? `${rs} ${ra} × ${bs} beden` : rs ? `${rs} ${ra}` : bs ? `${bs} beden` : "tek stok kalemi";
                                 })()),
+                                (() => {
+                                    const n = renkler.reduce((t, r) => t + bedenler.filter((b) => kimlikReddiOku(product.id, r, b)).length, 0);
+                                    return n ? (React.createElement("span", { "data-kaydedilmeyen-satir": n, style: { padding: "1px 8px", borderRadius: 10, fontSize: 11, fontWeight: 700, color: "#fff", background: "var(--erp-warn)", whiteSpace: "nowrap" } },
+                                        n,
+                                        " sat\u0131r sunucuya kaydedilmedi")) : null;
+                                })(),
                                 React.createElement("span", { style: { marginLeft: "auto", display: "flex" } }, stokMatrisAcik ? React.createElement(ChevronDown, { size: 18, color: "var(--erp-text-3)" }) : React.createElement(ChevronRight, { size: 18, color: "var(--erp-text-3)" }))),
                             stokMatrisAcik && (() => {
                                 // RENK KODU (v1.645.6 — kullanıcı: "renk kodları da yazsın"): satırda iki kod — barkod renk kodu (Tanımlar'daki
@@ -40202,6 +40611,10 @@ function ProductMatrixCard({ tanimlarTum, onKapasiteKaydet, kurlar, kurGecmisi, 
                                                             React.createElement(ColorSwatch, { src: (product.renkResimleri || {})[r] || product.kapakResmi, onUrlSave: (url) => onRenkResmiChange(product.id, r, url), onRemove: () => onRenkResmiRemove(product.id, r), size: 26, damga: stokResmiDamgasi(firmaBilgileri, [product.ad, kodEsit(r, OLCUSUZ_AD) ? "" : r]) }),
                                                             olcuGoster(r),
                                                             (kod.barkod || kod.ton) && (React.createElement("span", { className: "mono", "data-stok-renk-kodu": "1", style: { marginLeft: 8, fontSize: 11, fontWeight: 500, color: "var(--erp-text-3)" } }, [kod.barkod, kod.ton].filter(Boolean).join(" · "))),
+                                                            (() => {
+                                                                const ret = bedenler.map((b) => kimlikReddiOku(product.id, r, b)).find(Boolean);
+                                                                return ret ? (React.createElement("span", { "data-sunucuya-kaydedilmedi": r, title: `${ret.sebep}\n\nBu satır yalnız bu ekranda duruyor; sunucuda YOK. Kaldırıp düzelterek yeniden ekleyin.`, style: { marginLeft: 8, padding: "1px 7px", borderRadius: 10, fontSize: 10, fontWeight: 700, color: "#fff", background: "var(--erp-warn)", whiteSpace: "nowrap" } }, "Sunucuya kaydedilmedi")) : null;
+                                                            })(),
                                                             React.createElement(SilOnayButonu, { onConfirm: () => onRemoveRenk(product.id, r), boyut: 12, baslikNormal: `${r} rengi bu üründen kaldırılsın mı?` })),
                                                         bedenler.map((b) => {
                                                             const qty = getQty(r, b);
@@ -40210,7 +40623,7 @@ function ProductMatrixCard({ tanimlarTum, onKapasiteKaydet, kurlar, kurGecmisi, 
                                                             const rezerve = isMamul
                                                                 ? mamulRezerveHesapla(product.id, r, b, siparisler)
                                                                 : hammaddeRezerveHesapla(product.id, r, b, uretim, tumUrunler);
-                                                            return (React.createElement("td", { key: b, style: { textAlign: "center" } },
+                                                            return (React.createElement("td", { key: b, "data-hucre-kaydedilmedi": kimlikReddiOku(product.id, r, b) ? "1" : undefined, title: (kimlikReddiOku(product.id, r, b) || {}).sebep, style: { textAlign: "center", ...(kimlikReddiOku(product.id, r, b) ? { background: "#FCEAEA", outline: "1px dashed var(--erp-warn)" } : {}) } },
                                                                 React.createElement(StokGirisHucre, { qty: qty, low: low, minStok: minStok, rezerve: rezerve, onMinStokChange: (deger) => onMinStokGuncelle(product.id, r, b, deger), onGoToSiparis: onGoToSiparis, onGoToUretim: onGoToUretim })));
                                                         }),
                                                         React.createElement("td", null)));
@@ -40234,7 +40647,9 @@ function ProductMatrixCard({ tanimlarTum, onKapasiteKaydet, kurlar, kurGecmisi, 
                                         ? tanimlarRenkler.filter((r) => !renkler.includes(r.ad) && !renkTipeUygunMu(r, product.malzemeTipi) && !kombinasyonEtiketiFormatindaMi(r.ad))
                                         : [];
                                     const uygunSecenekler = !isMamul || renkEkleSayisi === 1
-                                        ? [...(isMamul && (tanimlarRenkler || []).some((r) => r.urunStok) ? eklenebilirRenkler.filter((r) => r.urunStok) : eklenebilirRenkler), ...digerTipRenkleri].map((r) => ({ id: r.id, etiket: r.ad }))
+                                        // KİMLİK ESASLI (v1.744.54): seçenek bir renk KAYDIDIR (id). Aynı adda birden çok kayıt varsa etiket tür ve kodla ayrışır
+                                        // ("Kahve — Renk · kod K2"); seçilince kaydın kimliği ürüne kadar taşınır, ad yalnız gösterimdir.
+                                        ? [...(isMamul && (tanimlarRenkler || []).some((r) => r.urunStok) ? eklenebilirRenkler.filter((r) => r.urunStok) : eklenebilirRenkler), ...digerTipRenkleri].map((r) => ({ id: r.id, ad: r.ad, etiket: kartRenkEtiketi(r) }))
                                         : eklenebilirKombinasyonlar.filter((k) => k.renkIdler.length === renkEkleSayisi);
                                     return (React.createElement("div", null,
                                         uygunSecenekler.length > 0 || !isMamul || renkEkleSayisi === 1 ? (React.createElement(React.Fragment, null,
@@ -40247,11 +40662,13 @@ function ProductMatrixCard({ tanimlarTum, onKapasiteKaydet, kurlar, kurGecmisi, 
                                                             return;
                                                         const secenek = uygunSecenekler.find((s) => kodEsit(s.etiket, ad));
                                                         if (secenek) {
-                                                            onAddRenk(product.id, secenek.etiket);
+                                                            // Tek renkte seçenek bir renk kaydı (ad + id); çok renklide model rengi (etiket = ad, id = model rengi kaydı).
+                                                            const secAd = secenek.ad || secenek.etiket;
+                                                            onAddRenk(product.id, secAd, { renkId: secenek.id });
                                                             // Hammaddede seçilen renk ürünün malzeme tipine bağlanır (v1.471.0) —
                                                             // yeni ürün formundaki kuralın aynısı; genel renk o tipin rengi olur.
                                                             if (!isMamul && product.malzemeTipi && onRenkleriTipeBagla)
-                                                                onRenkleriTipeBagla([secenek.etiket], product.malzemeTipi);
+                                                                onRenkleriTipeBagla([secAd], product.malzemeTipi);
                                                             setNewRenk("");
                                                             setAddingRenk(false);
                                                             setRenkEkleSayisi(1);
@@ -40268,11 +40685,18 @@ function ProductMatrixCard({ tanimlarTum, onKapasiteKaydet, kurlar, kurGecmisi, 
                                                             return;
                                                         }
                                                         // Tanımda VAR ama bu listede yok (ör. kombinasyon biçimli ad): tanımdaki adıyla eklenir.
-                                                        const tanimda = (tanimlarRenkler || []).find((r) => kodEsit(r.ad, ad));
+                                                        // Aynı adda BİRDEN ÇOK kayıt varsa yazılan ad hangisi olduğunu söylemez: ilki seçilmez, listeden seçtirilir.
+                                                        const tanimdakiler = (tanimlarRenkler || []).filter((r) => kodEsit(r.ad, ad));
+                                                        if (tanimdakiler.length > 1) {
+                                                            if (showToast)
+                                                                showToast(`"${ad}" adında ${tanimdakiler.length} renk kaydı var — listeden tür ve kodla ayrılan kaydı seçin`);
+                                                            return;
+                                                        }
+                                                        const tanimda = tanimdakiler[0];
                                                         if (tanimda) {
                                                             if (onYeniRenkKaydet)
                                                                 onYeniRenkKaydet(tanimda.ad, "Hammadde", !isMamul ? product.malzemeTipi : undefined);
-                                                            onAddRenk(product.id, tanimda.ad);
+                                                            onAddRenk(product.id, tanimda.ad, { renkId: tanimda.id });
                                                             setNewRenk("");
                                                             setAddingRenk(false);
                                                             setRenkEkleSayisi(1);
@@ -40359,22 +40783,26 @@ function ProductMatrixCard({ tanimlarTum, onKapasiteKaydet, kurlar, kurGecmisi, 
                                         React.createElement("button", { type: "button", className: "btn-ghost", onClick: () => setYeniModelRengiModu(false) }, "\u2190 Listeden Se\u00E7meye D\u00F6n")))),
                                 React.createElement("button", { className: "btn-ghost", style: { marginTop: 8 }, onClick: () => { setAddingRenk(false); setYeniModelRengiModu(false); setRenkEkleSayisi(1); setNewRenk(""); setYeniTekliRenkGiris(false); } },
                                     React.createElement(X, { size: 13 }),
-                                    " Vazge\u00E7"))) : (React.createElement("button", { className: "btn-ghost", onClick: () => { setAddingRenk(true); setYeniModelRengiModu(false); setRenkEkleSayisi(1); setYeniTekliRenkGiris(false); } },
+                                    " Vazge\u00E7"))) : (React.createElement("button", { className: "btn-ghost", "data-kart-renk-ekle-ac": "1", onClick: () => { setAddingRenk(true); setYeniModelRengiModu(false); setRenkEkleSayisi(1); setYeniTekliRenkGiris(false); } },
                                 React.createElement(Plus, { size: 13 }),
                                 " ",
                                 renkBasligi(product),
                                 " Ekle")),
                             addingBeden ? (React.createElement("div", { style: { display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" } },
-                                eklenebilirBedenler.length > 0 && !serbestOlcuGiris ? (React.createElement("select", { value: newBeden, onChange: (e) => setNewBeden(e.target.value), style: { ...inputStyle, width: 110 } },
+                                eklenebilirBedenler.length > 0 && !serbestOlcuGiris ? (React.createElement("select", { "data-kart-olcu-sec": eklemeOlcuTipi, value: newBeden, onChange: (e) => setNewBeden(e.target.value), style: { ...inputStyle, width: 110 } },
                                     React.createElement("option", { value: "" },
                                         eklemeOlcuTipi,
                                         " se\u00E7in"),
-                                    eklenebilirBedenler.map((b) => React.createElement("option", { key: b.id, value: b.ad }, b.ad)))) : (React.createElement("input", { autoFocus: true, value: newBeden, onChange: (e) => setNewBeden(e.target.value), placeholder: eklemeOlcuTipi === "Boyut" ? "örn. 16 cm" : `Yeni ${eklemeOlcuTipi.toLowerCase()}`, style: { ...inputStyle, width: 110 } })),
+                                    eklenebilirBedenler.map((b) => React.createElement("option", { key: b.id, value: b.id, "data-olcu-ad": b.ad },
+                                        b.ad,
+                                        eklenebilirBedenler.filter((x) => x.ad === b.ad).length > 1 ? ` — ${b.tip || "Beden"} · no ${String(b.id).slice(-4)}` : "")))) : (React.createElement("input", { autoFocus: true, value: newBeden, onChange: (e) => setNewBeden(e.target.value), placeholder: eklemeOlcuTipi === "Boyut" ? "örn. 16 cm" : `Yeni ${eklemeOlcuTipi.toLowerCase()}`, style: { ...inputStyle, width: 110 } })),
                                 eklenebilirBedenler.length > 0 && (React.createElement("button", { className: "btn-ghost", style: { padding: "6px 10px", fontSize: 12, borderStyle: serbestOlcuGiris ? "solid" : "dashed" }, title: serbestOlcuGiris ? "Tanımlı listeden seç" : `Listede olmayan bir ${eklemeOlcuTipi.toLocaleLowerCase("tr-TR")} yaz`, onClick: () => { setSerbestOlcuGiris((v) => !v); setNewBeden(""); } }, serbestOlcuGiris ? "Listeden seç" : React.createElement(React.Fragment, null,
                                     React.createElement(Plus, { size: 12 }),
                                     " Yeni"))),
-                                React.createElement("button", { className: "btn-ghost", onClick: () => {
-                                        const ad = (newBeden || "").trim();
+                                React.createElement("button", { className: "btn-ghost", "data-kart-olcu-ekle": "1", onClick: () => {
+                                        // Listeden seçildiyse `newBeden` ölçü KAYDININ kimliğidir; serbest yazımda addır.
+                                        const secilen = !serbestOlcuGiris ? eklenebilirBedenler.find((b) => b.id === newBeden) : null;
+                                        const ad = (secilen ? secilen.ad : (newBeden || "")).trim();
                                         if (!ad)
                                             return;
                                         // Tanımlarda yoksa önce oraya kaydedilir; boyutsa ürünün malzeme tipine bağlanır.
@@ -40382,7 +40810,7 @@ function ProductMatrixCard({ tanimlarTum, onKapasiteKaydet, kurlar, kurGecmisi, 
                                         if (!tanimliMi && onYeniOlcuKaydet) {
                                             onYeniOlcuKaydet(ad, eklemeOlcuTipi, eklemeOlcuTipi === "Boyut" ? product.malzemeTipi : "");
                                         }
-                                        onAddBeden(product.id, ad);
+                                        onAddBeden(product.id, ad, { olcuId: secilen ? secilen.id : null, olcuTipi: eklemeOlcuTipi });
                                         setNewBeden("");
                                         setSerbestOlcuGiris(false);
                                         setAddingBeden(false);
@@ -40393,16 +40821,17 @@ function ProductMatrixCard({ tanimlarTum, onKapasiteKaydet, kurlar, kurGecmisi, 
                                     React.createElement("span", { style: { fontSize: 11, color: "var(--erp-text-2)" } }, "grup:"),
                                     (tanimlarBedenGruplari || []).map((g) => (React.createElement("button", { key: g.id, type: "button", className: "btn-ghost", "data-beden-grup-ekle": g.ad, style: { padding: "4px 9px", fontSize: 11 }, title: `${(g.bedenler || []).join(", ")} — üründe olmayanlar eklenir`, onClick: () => {
                                             const eklenecek = (g.bedenler || []).filter((b) => !bedenler.includes(b));
-                                            if (eklenecek.length)
-                                                onAddBeden(product.id, eklenecek); // TEK yazma
+                                            // Kimlik çözülemezse (aynı adda iki kayıt, okunamadı) hiçbiri eklenmez; sebebi 152 söyler (false döner).
+                                            const oldu = eklenecek.length ? onAddBeden(product.id, eklenecek, { olcuTipi: "Beden" }) : true; // TEK yazma
                                             setAddingBeden(false);
                                             setNewBeden("");
-                                            showToast(eklenecek.length ? `${g.ad}: ${eklenecek.length} beden eklendi` : `${g.ad}: hepsi zaten var`);
+                                            if (oldu !== false)
+                                                showToast(eklenecek.length ? `${g.ad}: ${eklenecek.length} beden eklendi` : `${g.ad}: hepsi zaten var`);
                                         } }, g.ad))))))) : (React.createElement(React.Fragment, null,
-                                React.createElement("button", { className: "btn-ghost", onClick: () => { setEklemeOlcuTipi("Beden"); setAddingBeden(true); } },
+                                React.createElement("button", { className: "btn-ghost", "data-kart-beden-ekle-ac": "1", onClick: () => { setEklemeOlcuTipi("Beden"); setAddingBeden(true); } },
                                     React.createElement(Plus, { size: 13 }),
                                     " Beden Ekle"),
-                                !isMamul && (React.createElement("button", { className: "btn-ghost", onClick: () => { setEklemeOlcuTipi("Boyut"); setAddingBeden(true); } },
+                                !isMamul && (React.createElement("button", { className: "btn-ghost", "data-kart-boyut-ekle-ac": "1", onClick: () => { setEklemeOlcuTipi("Boyut"); setAddingBeden(true); } },
                                     React.createElement(Plus, { size: 13 }),
                                     " Boyut Ekle")))))) },
                 ] })),
@@ -66851,7 +67280,7 @@ teklifKipi = false, teklifDuzenle = null, onTeklifKaydet, onTeklifVazgec, teklif
         // üretimde canlı okunuyor, planlanmış işe not eklemek bu yüzden serbest (`grupNotDegistir`).
         const sonKalemler = kalemler.map((k) => {
             if (!kilitliIdler.has(k.id))
-                return k;
+                return kalemKimligiYenile(k, stok); // ürün / renk / ölçü değişmiş olabilir: kimlik yeniden çözülür
             const asil = asillar.find((a) => a.id === k.id);
             const notlar = kalemNotlari(k);
             return { ...asil, notlar: notlar.length ? notlar : undefined, aciklama: undefined };
@@ -74804,7 +75233,7 @@ class HataKalkani extends React.Component {
       style: { padding: 24, fontFamily: "ui-monospace, monospace", background: "#FCE7DA",
                color: "#7A3B22", minHeight: "100vh", whiteSpace: "pre-wrap", lineHeight: 1.6 }
     },
-      React.createElement("h2", { style: { marginTop: 0, color: "#B85C2E" } }, "Uygulama durdu (s\u00FCr\u00FCm 1.744.52)"),
+      React.createElement("h2", { style: { marginTop: 0, color: "#B85C2E" } }, "Uygulama durdu (s\u00FCr\u00FCm 1.744.55)"),
       React.createElement("p", null, "Bu ekran\u0131n g\u00F6r\u00FCnt\u00FCs\u00FCn\u00FC g\u00F6nderin. Verileriniz diskte duruyor, silinmedi."),
       React.createElement("pre", { style: { background: "#fff", padding: 12, borderRadius: 6, overflow: "auto" } },
         String(h && h.message || h) + "\n\n" + String(h && h.stack || "")),

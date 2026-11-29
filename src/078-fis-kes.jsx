@@ -37,6 +37,15 @@ function fisKesVaryantKimligi(urun, h) {
   const v = ((urun && urun.variants) || []).find((x) => (x.renk || "") === (h.renk || "") && (x.beden || "") === (h.beden || ""));
   return { renkId: (v && v.renkKimlik) || null, olcuId: (v && v.olcuId) || null };
 }
+// SİPARİŞ KALEMİNİN KİMLİĞİ KAYITTA YENİDEN ÇÖZÜLÜR (v1.744.55 — kullanıcı: "Ürün değiştiğinde, renk/beden adı aynı kalsa bile eski
+// ürünün kimliği korunmasın; yeniden doğrulansın"). Kalemin ürünü + renk adı + ölçü adına uyan ETKİN tek varyantın kimlikleri yazılır;
+// yoksa kimlik alanları SİLİNİR (bayat kimlik taşınmaz — sunucu belirsizlik yoksa kendisi doldurur). Saf.
+function kalemKimligiYenile(k, stok) {
+  const { renkId: _eskiRenk, olcuId: _eskiOlcu, ...kalan } = k || {};
+  const u = (stok || []).find((p) => p.id === kalan.urunId);
+  const kim = u ? fisKesVaryantKimligi(u, { renk: kalan.renk, beden: kalan.beden }) : { renkId: null, olcuId: null };
+  return { ...kalan, ...(kim.renkId ? { renkId: kim.renkId } : {}), ...(kim.olcuId ? { olcuId: kim.olcuId } : {}) };
+}
 // `acik` (v1.744.52): kullanıcı seçicide MEVCUT bir varyantı KİMLİĞİYLE seçtiyse { varyantId, renkId, olcuId } — satır varyant kimliğiyle
 // gider, sunucu ürün / renk / ölçü / etkinlik bağını doğrular (Paket Y). Ad yalnız gösterim ve tutarlılık denetimi için eşlik eder.
 function fisKesStokSatiri(urunId, h, urun, acik) {
@@ -48,6 +57,23 @@ function fisKesStokSatiri(urunId, h, urun, acik) {
       renk: acik.renkId && !stokV2YerTutucuMu(satir.renk) ? satir.renk : null,
       olcu: acik.olcuId && !stokV2YerTutucuMu(satir.beden) ? satir.beden : null,
     }), varyantId: acik.varyantId };
+  }
+  // HER FİŞ YOLUNDA (v1.744.55 — teslim, sipariş, cari fişi, tüketim): hareket ürünün MEVCUT ve ETKİN tek varyantına denk geliyorsa
+  // satır o varyantın kimliğiyle gider (yukarıdaki açık seçimle aynı biçim). Pasif varyant / pasif renk-ölçü kaydı ya da aynı adlı iki
+  // varyantta kimlik TAŞINMAZ: satır adla gider, sunucunun bugünkü kararı (pasif renge tüketimin reddi dahil) aynen korunur.
+  const kb = typeof kimlikVaryantBul === "function" ? kimlikVaryantBul(urunId, h.renk, h.beden) : null;
+  if (kb && kb.aktif && kb.renkAktif !== false && kb.olcuAktif !== false) return fisKesStokSatiri(urunId, h, urun, { varyantId: kb.varyantId, renkId: kb.renkId, olcuId: kb.olcuId });
+  // YENİ VARYANT (üründe bu renk + ölçüyle varyant yok): seçilmiş / tek anlamlı renk ve ölçü KİMLİĞİ taşınır. Belirsiz, okunamayan ya da
+  // pasif kayıtta satıra `_kimlikHatasi` yazılır; `fisKesGonder` fişi GÖNDERMEZ (hiçbir şey yazılmaz), sebebi kullanıcıya gösterilir.
+  const urundeVar = !!((urun && urun.variants) || []).find((x) => (x.renk || "") === (h.renk || "") && (x.beden || "") === (h.beden || ""));
+  if (!urundeVar && !kb && typeof stokV2Aktif === "function" && stokV2Aktif() && typeof kimlikYeniVaryantDenetimi === "function" && KIMLIK_DEPOSU.denendi) {
+    const d = kimlikYeniVaryantDenetimi(urunId, h.renk, h.beden, (urun && urun.olcuTipi) || "Beden", typeof _stokV2Tanimlar !== "undefined" ? _stokV2Tanimlar : null);
+    const s = stokV2HareketSatiri(satir, {
+      renkId: d.renkId, olcuId: d.olcuId,
+      renk: stokV2YerTutucuMu(satir.renk) ? null : satir.renk,
+      olcu: stokV2YerTutucuMu(satir.beden) ? null : satir.beden,
+    });
+    return d.hata ? { ...s, _kimlikHatasi: `${(urun && urun.ad) || "Ürün"}: ${d.hata} Yeni rengi / ölçüyü önce ürün kartından ekleyin (kayıt orada seçilir).` } : s;
   }
   const kim = fisKesVaryantKimligi(urun, h);
   return stokV2HareketSatiri(satir, {
@@ -154,6 +180,10 @@ function fazlaTeslimOnayiAl(fazlalar, aktifKullanici, showToast, sor = (m) => wi
 // eder (zorlama F7'de, `stk_ayar.min_istemci_surum`); eski sunucu bilinmeyen alanı yok sayar — iki yönde de geriye uyumlu.
 const fisIstemciBilgisi = () => ({ surum: SURUM });
 async function fisKesGonder(yuk) {
+  // KİMLİK KAPISI (v1.744.55): yeni varyant açacak bir satırın kimliği belirsiz / okunamıyor / pasifse fiş HİÇ gönderilmez.
+  const stokSatirlari = (y) => [...((((y || {}).stok || {}).satirlar) || []), ...(((((y || {}).bagli || {}).stok || {}).satirlar) || [])];
+  const hatali = stokSatirlari(yuk).find((s) => s && s._kimlikHatasi);
+  if (hatali) throw new Error(hatali._kimlikHatasi);
   const r = await supabaseIstek("rpc/fis_kes", { method: "POST", body: JSON.stringify({ p: { ...yuk, istemci: fisIstemciBilgisi() } }) });
   if (!r || !r.fisNo) throw new Error("Sunucu fiş numarası döndürmedi");
   fisKarsilananDuzeltmeBildir(r, "fis_kes");

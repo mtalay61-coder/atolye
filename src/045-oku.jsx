@@ -110,6 +110,7 @@ const KIMLIK_DEPOSU = { hazir: false, urun: new Map(), renk: new Map(), olcu: ne
 const kimlikAdAnahtari = (ad) => String(ad == null ? "" : ad).trim().replace(/\s+/g, " ").toLocaleLowerCase("tr");
 function kimlikDeposuKur(varyantSatir, renkSatir, olcuSatir) {
   KIMLIK_DEPOSU.hazir = false;
+  KIMLIK_DEPOSU.denendi = true;   // bu oturumda okuma denendi (başarısız da olsa): köprü denetimi yalnız o zaman çalışır (birim testinde değil)
   KIMLIK_DEPOSU.urun = new Map(); KIMLIK_DEPOSU.renk = new Map(); KIMLIK_DEPOSU.olcu = new Map(); KIMLIK_DEPOSU.renkAdSayisi = new Map();
   if (!Array.isArray(varyantSatir) || !Array.isArray(renkSatir) || !Array.isArray(olcuSatir)) return;
   renkSatir.forEach((r) => {
@@ -194,6 +195,62 @@ function kimlikSecimHatasi(tur, ad, sonuc) {
   if (sonuc.durum === "pasif") return `"${ad}" eklenmedi: bu ${ne} kaydı pasif. Pasif kayıtla varyant açılmaz — önce Tanımlar'da etkinleştirin.`;
   return "";
 }
+// KAYIT SEÇTİR (v1.744.55): yeni varyant açacak her ekranın ortak adımı. Tek kayıt → kimliği; aynı adda birden çok kayıt → kullanıcıya
+// sorulur (100 `__kimlikSor` penceresi, tür ve kodla); okunamadı / pasif → açıklama gösterilir. Döner { tamam, id }; tamam değilse
+// çağıran varyantı AÇMAZ. Stok v2 kapalıyken (varyantı sunucu kimlikle açmıyor) ve yer tutucuda hep tamam.
+async function kimlikKaydiSec(tur, ad, tip, tanimlar, bilinenId) {
+  if (!stokV2Aktif() || stokV2YerTutucuMu(ad)) return { tamam: true, id: null };
+  const s = kimlikSecimCoz(tur, ad, tip, tanimlar, bilinenId);
+  if (s.durum === "tek") return { tamam: true, id: s.id };
+  if (s.durum === "yok") return { tamam: true, id: null };
+  if (s.durum === "cok" && typeof window !== "undefined" && window.__kimlikSor) {
+    const id = await window.__kimlikSor({ tur, ad, adaylar: s.adaylar });
+    return id ? { tamam: true, id } : { tamam: false, vazgecildi: true };
+  }
+  if (typeof window !== "undefined" && window.__kuralReddiGoster) window.__kuralReddiGoster(kimlikSecimHatasi(tur, ad, s));
+  return { tamam: false };
+}
+// YENİ VARYANT AÇILABİLİR Mİ (saf; köprü ve fiş kapısı kullanır): `urunId` + renk adı + ölçü adı için, kullanıcının seçimi ya da ürünün
+// mevcut varyantından kimlik yoksa ad TEK kayda çıkmalı. Döner { renkId, olcuId, hata } — hata doluysa varyant açılmaz.
+function kimlikYeniVaryantDenetimi(urunId, renk, beden, olcuTipi, tanimlar) {
+  const sonuc = { renkId: null, olcuId: null, hata: "" };
+  for (const [tur, ad] of [["renk", renk], ["olcu", beden]]) {
+    if (stokV2YerTutucuMu(ad)) continue;
+    let id = kimlikSatirKimligi(tur, urunId, ad);
+    if (!id) {
+      const s = kimlikSecimCoz(tur, ad, tur === "olcu" ? olcuTipi : null, tanimlar, null);
+      if (s.durum === "tek") id = s.id;
+      else if (s.durum !== "yok") { sonuc.hata = kimlikSecimHatasi(tur, ad, s); return sonuc; }
+    } else {
+      const k = (tur === "renk" ? KIMLIK_DEPOSU.renk : KIMLIK_DEPOSU.olcu).get(id);
+      if (k && !k.aktif) { sonuc.hata = kimlikSecimHatasi(tur, ad, { durum: "pasif", adaylar: [k] }); return sonuc; }
+    }
+    if (tur === "renk") sonuc.renkId = id; else sonuc.olcuId = id;
+  }
+  return sonuc;
+}
+// REDDEDİLEN VARYANTLAR (v1.744.55 — kullanıcı: "sunucunun reddettiği satır normal kaydedilmiş gibi görünmesin: satırda 'Sunucuya
+// kaydedilmedi' durumu göster … kalıcı reddedilen isteğin tekrar gönderilme davranışını da doğrula"). Ölçüm (1.744.54): reddedilen
+// varyant kendiliğinden yeniden denenmiyordu, ama aynı ürüne sonra eklenen GEÇERLİ renkle birlikte yeniden gönderiliyor ve onu da
+// düşürüyordu. Reddedilen satır burada tutulur: ekranda işaretlenir, köprü onu bir daha göndermez (öteki değişiklikler takılmaz).
+// Satır yerelde durur (bekleyen yazma koruması gevşetilmedi); kullanıcı kaldırınca ya da sayfa yenilenince işaret kalkar.
+const KIMLIK_REDDI = new Map();
+const _kimlikReddiDinleyenler = new Set();
+const kimlikReddiAnahtari = (urunId, renk, beden) => `${urunId}|${stokV2YerTutucuMu(renk) ? "" : kimlikAdAnahtari(renk)}|${stokV2YerTutucuMu(beden) ? "" : kimlikAdAnahtari(beden)}`;
+function kimlikReddiOku(urunId, renk, beden) { return KIMLIK_REDDI.get(kimlikReddiAnahtari(urunId, renk, beden)) || null; }
+function kimlikReddiDuyur() { _kimlikReddiDinleyenler.forEach((f) => { try { f(); } catch (e) { /* dinleyen kapanmış */ } }); }
+// Döner: yeni işaretlendiyse true (aynı satır yeniden işaretlenmez — bildirim yinelenmesin).
+function kimlikReddiYaz(urunId, renk, beden, sebep, kaynak) {
+  const a = kimlikReddiAnahtari(urunId, renk, beden);
+  if (KIMLIK_REDDI.has(a)) return false;
+  KIMLIK_REDDI.set(a, { sebep: String(sebep || "").slice(0, 400), kaynak: kaynak || "sunucu", zaman: Date.now() });
+  kimlikReddiDuyur();
+  return true;
+}
+function kimlikReddiSil(urunId, renk, beden) { if (KIMLIK_REDDI.delete(kimlikReddiAnahtari(urunId, renk, beden))) kimlikReddiDuyur(); }
+function kimlikReddiDinle(f) { _kimlikReddiDinleyenler.add(f); return () => { _kimlikReddiDinleyenler.delete(f); }; }
+// Ürünün reddedilmiş satırı var mı (başarı bildirimi için).
+function kimlikReddiUrunde(urunId) { const on = `${urunId}|`; return [...KIMLIK_REDDI.entries()].filter(([a]) => a.startsWith(on)).map(([, v]) => v); }
 const RENK_TUR_ETIKETI = { renk: "Renk", model: "Kombinasyon", serbest: "Serbest" };
 // Seçenek etiketi: ad; aynı adda başka ETKİN renk kaydı da varsa (ya da listede aynı ad yineleniyorsa) tür ve kodla ayırt edilir.
 function kimlikRenkEtiketi(k, listedeYinelenen) {
