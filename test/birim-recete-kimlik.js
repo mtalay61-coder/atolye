@@ -90,4 +90,34 @@ bekle("ek boş (eski emir): KİMLİKSİZ", uretimEmriKimliksizMi(emir("Siyah", [
 bekle("renk kimliği yok: KİMLİKSİZ", uretimEmriKimliksizMi(emir("Siyah", ["40"], { olcuIdleri: { 40: "b40" } })), true);
 bekle("bir bedenin kimliği yok: KİMLİKSİZ", uretimEmriKimliksizMi(emir("Siyah", ["40", "41"], { renkId: "r1", olcuIdleri: { 40: "b40" } })), true);
 bekle("renksiz / bedensiz (yer tutucu) emirde kimlik beklenmez", uretimEmriKimliksizMi(emir("Standart", ["Standart"], {})), false);
+console.log("Mamul bağı: satır seçimi kimlikle, reçete satırına mamul kimliği");
+const { receteSatiriMamulRenginde, receteSatiriBedenAdi } = require("./erp.cjs");
+stokV2AktifAyarla(true);
+kimlikDeposuKur(
+  [{ id: "m-s40", urun_id: "m", renk_id: "r-siyah", olcu_id: "b-40" }, { id: "m-s41", urun_id: "m", renk_id: "r-siyah", olcu_id: "b-41" }, { id: "m-ka40", urun_id: "m", renk_id: "r-kahve-a", olcu_id: "b-40" }, { id: "m-kb40", urun_id: "m", renk_id: "r-kahve-b", olcu_id: "b-40" },
+    { id: "v-siyah", urun_id: "astar", renk_id: "r-siyah" }],
+  [{ id: "r-siyah", ad: "Siyah", tur: "renk" }, { id: "r-kahve-a", ad: "Kahve", tur: "renk", kod: "K1" }, { id: "r-kahve-b", ad: "Kahve", tur: "model", kod: "K2" }],
+  [{ id: "b-40", ad: "40", tur: "Beden" }, { id: "b-41", ad: "41", tur: "Beden" }, { id: "o-40", ad: "40", tur: "Boyut" }]);
+bekle("renk: satır ve emir kimlikli → kimlik karşılaştırılır (aynı adlı iki mamul rengi KARIŞMAZ)",
+  [receteSatiriMamulRenginde({ mamulRenk: "Kahve", mamulRenkId: "r-kahve-a" }, "m", "Kahve", "r-kahve-a"), receteSatiriMamulRenginde({ mamulRenk: "Kahve", mamulRenkId: "r-kahve-a" }, "m", "Kahve", "r-kahve-b")], [true, false]);
+bekle("renk: satır yalnız adlı, ad üründe TEK kayıt → kimliğe çözülür ve emrin kimliğiyle karşılaştırılır",
+  [receteSatiriMamulRenginde({ mamulRenk: "Siyah" }, "m", "Siyah", "r-siyah"), receteSatiriMamulRenginde({ mamulRenk: "Siyah" }, "m", "Kahve", "r-kahve-a")], [true, false]);
+bekle("renk: satır yalnız adlı ve ad üründe İKİ kayıt → kimlik çözülemez, ada göre (kararı sunucu verir: KR089)", receteSatiriMamulRenginde({ mamulRenk: "Kahve" }, "m", "Kahve", "r-kahve-b"), true);
+bekle("beden: kimlikle eşleşen emir bedeninin ADI döner; emirde olmayan beden → null",
+  [receteSatiriBedenAdi({ mamulBeden: "41", mamulOlcuId: "b-41" }, "m", ["40", "41"], { 40: "b-40", 41: "b-41" }), receteSatiriBedenAdi({ mamulBeden: "41", mamulOlcuId: "b-41" }, "m", ["40"], { 40: "b-40" })], ["41", null]);
+bekle("beden: aynı adlı başka gruptaki kayıt (Boyut 40) Beden 40 emrine uymaz", receteSatiriBedenAdi({ mamulBeden: "40", mamulOlcuId: "o-40" }, "m", ["40"], { 40: "b-40" }), null);
+bekle("beden: satır yalnız adlı → mamulün varyantından çözülür", receteSatiriBedenAdi({ mamulBeden: "40" }, "m", ["40", "41"], { 40: "b-40", 41: "b-41" }), "40");
+const mst = (recete) => [{ id: "astar", ad: "ASTAR", olcuTipi: "Beden", variants: [] }, { id: "m", ad: "MODEL", olcuTipi: "Beden", recete }];
+const mkim = (r) => `${r.mamulRenk}/${r.mamulRenkId || "-"}·${r.mamulBeden}/${r.mamulOlcuId || "-"}`;
+const mcalis = (eski, yeni) => { const c = receteKimlikleriniYaz(mst(eski), mst(yeni), null); return { satir: c.liste[1].recete.map(mkim), h: c.liste[1].recete.map((r) => r.renkId || "-"), belirsiz: c.belirsiz.map((b) => `${b.tur}:${b.ad}:${b.adaylar.length}`) }; };
+const ms = (id, mr, mb, ek) => ({ id, hammaddeUrunId: "astar", hammaddeAd: "ASTAR", renk: "Siyah", beden: "Standart", mamulRenk: mr, mamulBeden: mb, miktar: 1, ...(ek || {}) });
+bekle("YENİ satır: mamul rengi ve bedeni kimliği MAMULÜN kendi varyantlarından yazılır", mcalis([], [ms("a", "Siyah", "41")]).satir, ["Siyah/r-siyah·41/b-41"]);
+bekle("\"TÜM BEDENLER\" kapsamı: beden kimliği YAZILMAZ; var olan alana dokunulmaz", [mcalis([], [ms("a", "Siyah", "Tüm Bedenler")]).satir[0], mcalis([], [ms("a", "Siyah", "Tüm Bedenler", { mamulOlcuId: "x" })]).satir[0]], ["Siyah/r-siyah·Tüm Bedenler/-", "Siyah/r-siyah·Tüm Bedenler/x"]);
+const mes = [ms("a", "Siyah", "40", { renkId: "r-yanlis" })];
+bekle("yalnız MAMUL tarafı değişti (beden 40 → 41): mamul kimliği yazılır; hammadde tarafına (çelişkili olsa da) dokunulmaz", [mcalis(mes, [{ ...mes[0], mamulBeden: "41" }]).satir[0], mcalis(mes, [{ ...mes[0], mamulBeden: "41" }]).h[0]], ["Siyah/r-siyah·41/b-41", "r-yanlis"]);
+bekle("yalnız miktar değişti: iki tarafa da dokunulmaz (mevcut satır doldurulmaz)", mcalis(mes, [{ ...mes[0], miktar: 9 }]).satir[0], "Siyah/-·40/-");
+const mb2 = mcalis([], [ms("a", "Kahve", "40")]);
+bekle("mamulde AYNI ADLI iki renk: kimlik yazılmaz, `belirsiz` (kayıt sorulur)", [mb2.satir[0], mb2.belirsiz], ["Kahve/-·40/b-40", ["renk:Kahve:2"]]);
+stokV2AktifAyarla(false); kimlikDeposuKur(null, null, null);
+bekle("stok v2 kapalı / kimlikler yok: satır seçimi bugünkü gibi ADLA", [receteSatiriMamulRenginde({ mamulRenk: "Siyah" }, "m", "Siyah", null), receteSatiriBedenAdi({ mamulBeden: "40" }, "m", ["40", "41"], null)], [true, "40"]);
 process.exit(hata);

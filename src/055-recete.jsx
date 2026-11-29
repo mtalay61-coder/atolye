@@ -30,7 +30,7 @@ function siparisHammaddeIhtiyaci(siparis, stok, tumSiparisler, stokRez, kurlar) 
     if (satinAlinanMi(urun)) return;
     if (!urun || !Array.isArray(urun.recete) || urun.recete.length === 0) { recetesizKalem++; return; }
     const satirlar = urun.recete.filter(
-      (r) => r.mamulRenk === k.renk && (r.mamulBeden === "Tüm Bedenler" || r.mamulBeden === k.beden)
+      (r) => receteSatiriMamulRenginde(r, k.urunId, k.renk, k.renkId) && (r.mamulBeden === "Tüm Bedenler" || receteSatiriBedenAdi(r, k.urunId, [k.beden], { [k.beden]: k.olcuId }) === k.beden)
     );
     if (satirlar.length === 0) { recetesizKalem++; return; }
 
@@ -217,6 +217,35 @@ function ambalajRengiUygula(receteSatiri, siparis, stok, kalem) {
   if (tercih.urunId) return receteSatiri.hammaddeUrunId === tercih.urunId ? tercih.renk : receteSatiri.renk;
   const urun = (stok || []).find((x) => x.id === receteSatiri.hammaddeUrunId);
   return ambalajDegiskenSatirMi(receteSatiri, urun) ? tercih.renk : receteSatiri.renk;
+}
+
+// REÇETE SATIRI HANGİ MAMUL RENGİNİN / BEDENİNİN (v1.744.60 — kullanıcı: "reçete satırı seçimi renk/beden kimliğiyle yapılsın … 'Tüm
+// Bedenler' kapsamı korunsun"). Üretim emri ve sipariş kalemi için satır seçimi ADLA yapılıyordu (`r.mamulRenk === emir.renk`): üründe
+// aynı adlı iki renk kaydı (düz renk + model etiketi) varsa ya da adın yazımı farklıysa yanlış satır seçilebiliyordu. Artık KİMLİKLE:
+//   satırın kimliği = satırda yazılı `mamulRenkId` / `mamulOlcuId` → yoksa adının MAMULÜN KENDİ varyantlarındaki tek kaydı
+//   hedefin kimliği = emrin / kalemin sunucunun yazdığı kimliği (`renkId`, `olcuIdleri` / `olcuId`) → yoksa aynı yolla adından
+// İki kimlik de biliniyorsa onlar karşılaştırılır; biri bilinmiyorsa (kimlikler okunamadı, stok v2 kapalı, yer tutucu) bugünkü ad
+// karşılaştırması. Sunucu (Paket R sürüm 5) aynı uygunluğu tüketimde ayrıca doğrular (KR089). "Tüm Bedenler" bir kapsamdır: çağıran
+// onu ayrıca ele alır, burada beden kaydı gibi çözülmez.
+function receteMamulKimligi(tur, urunId, ad, yazili) {
+  if (yazili) return yazili;
+  if (!urunId || typeof stokV2Aktif !== "function" || !stokV2Aktif() || stokV2YerTutucuMu(ad) || typeof urunKimlikVaryantlari !== "function") return null;
+  const idler = new Set((urunKimlikVaryantlari(urunId) || []).filter((v) => kimlikAdAnahtari(tur === "renk" ? v.renkAd : v.olcuAd) === kimlikAdAnahtari(ad)).map((v) => (tur === "renk" ? v.renkId : v.olcuId)).filter(Boolean));
+  return idler.size === 1 ? [...idler][0] : null;
+}
+function receteSatiriMamulRenginde(r, urunId, renk, renkId) {
+  const satir = receteMamulKimligi("renk", urunId, r.mamulRenk, r.mamulRenkId), hedef = receteMamulKimligi("renk", urunId, renk, renkId);
+  return satir && hedef ? satir === hedef : r.mamulRenk === renk;
+}
+// Satırın geçerli olduğu beden ADI (hedefin beden adları içinden) ya da null. `olcuIdleri`: { beden adı: ölçü kimliği } (emirde sunucu yazar).
+function receteSatiriBedenAdi(r, urunId, bedenAdlari, olcuIdleri) {
+  const satir = receteMamulKimligi("olcu", urunId, r.mamulBeden, r.mamulOlcuId);
+  let adla = null;
+  for (const ad of bedenAdlari || []) {
+    const hedef = receteMamulKimligi("olcu", urunId, ad, (olcuIdleri || {})[ad]);
+    if (satir && hedef) { if (satir === hedef) return ad; } else if (ad === r.mamulBeden && adla === null) adla = ad;
+  }
+  return adla;
 }
 
 // TÜKETİM HAREKETİNİN REÇETE BAĞI (v1.744.57): reçeteden düşen hareket hangi ürünün reçetesindeki hangi satırdan geldiğini taşır. Sunucu

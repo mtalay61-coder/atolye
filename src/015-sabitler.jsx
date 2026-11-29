@@ -493,9 +493,9 @@ const VIRMAN_SEBEPLERI = [
   "Hesaplar arası aktarım",
   "Kasa devri",
 ];
-const SURUM = "1.744.59";
+const SURUM = "1.744.60";
 const SURUM_TARIHI = "2026-11-29";
-const SURUM_NOTU = "Kimlik taşımayan (eski) üretim emrinde reçeteye bağlı tüketim açıklayıcı mesajla durur";
+const SURUM_NOTU = "Üretimde reçete satırı mamul rengi ve bedeninin kimliğiyle seçiliyor; reçete satırına mamul rengi / bedeni kimliği yazılıyor";
 
 // ================= SÜRÜM GEÇMİŞİ (23 Eylül, v1.421.0) =================
 // Kullanıcı: "Bundan sonra sürümlerde yaptığımız değişiklikleri sürüm geçmişine not edelim;
@@ -526,6 +526,7 @@ function donemKilidiEngel(tarihler, showToast, islem = "Kayıt") {
 const SAYFA_SEKMESI_ALANI = { muhasebe: "odemetahsilat", cekler: "odemetahsilat", odemerapor: "odemetahsilat", bankaexcel: "odemetahsilat", teklif: "siparis" };   // teklif: v1.723.0, Sipariş'in alt sekmesi
 
 const SURUM_GECMISI = [
+  { surum: "1.744.60", tarih: "29.11.2026", eklenen: ["Üretim teslimi, ara proses tüketimi, üretim kartındaki hammadde hesapları, planlama ve hammadde ihtiyacı: bir üretim emrine ya da sipariş kalemine hangi reçete satırlarının uygulanacağı mamul rengi ve bedeninin KİMLİĞİYLE belirlenir (ad yalnız gösterim). Üründe aynı adlı iki renk kaydı varsa satırlar karışmaz. Sunucu (Paket R kuruluysa) tüketimde satırın emrin rengine ve bedenine uygunluğunu ayrıca doğrular; yanlış mamul satırıyla tüketim reddedilir.", "Reçete: yeni ya da mamul tarafı değişen satıra mamul rengi ve bedeni kaydının kimliği yazılır. Aynı adda birden çok kayıt varsa hangisi olduğu sorulur."], degisen: ["\"Tüm Bedenler\" bir kapsam seçeneği olarak kalır: beden kimliği yazılmaz, her bedende geçerlidir.", "Kimlikler okunamadıysa (ya da üründe ad tek kayda çıkmıyorsa) satır seçimi bugünkü gibi ada göre yapılır; kararı sunucu verir."], duzeltilen: [] },
   { surum: "1.744.59", tarih: "29.11.2026", eklenen: ["Üretim emri renk / beden kimliği taşımıyorsa (kimlikler yazılmadan önce açılmış emir) reçeteye bağlı tüketim gönderilmez: açıklayıcı mesaj gösterilir, hiçbir şey yazılmaz. Emir silinmez, değiştirilmez; ada bakarak eşleştirme yapılmaz."], degisen: [], duzeltilen: [] },
   { surum: "1.744.58", tarih: "29.11.2026", eklenen: ["Üretim tüketimi, üretim emri sunucuya kaydedilmeden gönderilmez: yoldaki emir yazması beklenir, emir sunucuda yoksa teslim gönderilmez ve açıklama gösterilir (hiçbir şey yazılmaz).", "Tüketim satırı reçetenin ekranda görülen birim miktarını ve prosesini de bildirir; reçete bu arada başka cihazda değiştiyse sunucu (Paket R) eski miktarla tüketimi reddeder — sayfa yenilenip güncel reçeteyle teslim alınır."], degisen: ["Reçete satırı düzenlenince (miktar, renk, açıklama, pozisyon…) satır kimliği KORUNUR; yalnız gerçek kopya ve yeni eklenen satır yeni kimlik alır. Miktar değişikliği artık sunucuda \"yeni satır\" sayılmaz, açık teslim formunun reçete bağı kopmaz."], duzeltilen: [] },
   { surum: "1.744.57", tarih: "29.11.2026", eklenen: ["Reçete: yeni ya da değişen satıra hammaddenin renk ve ölçü KAYDININ kimliği yazılır (ad yalnız gösterim). Hammaddede aynı adda birden çok renk / ölçü kaydı varsa reçete kaydedilirken hangisi olduğu sorulur (kayıt seçme penceresi, tür ve kodla); seçilmezse reçete kaydedilmez.", "Üretim tüketimi (proses teslimi ve ara proses) düşen her hareketle birlikte hangi ürünün reçetesindeki hangi satırdan geldiğini gönderir; sunucu (Paket R kuruluysa) düşülecek varyantı o reçete satırından çözer. Reçete bu arada başka cihazda değiştiyse ya da satır silindiyse teslim bütünüyle reddedilir, hiçbir şey yazılmaz."], degisen: ["Değişmeyen reçete satırlarına dokunulmaz (mevcut veri doldurulmaz); rengi / ölçüsü \"Standart\" olan satırın kimlik alanı olduğu gibi kalır.", "Siparişte seçilen ambalaj rengiyle düşen tüketim, rengin siparişten geldiğini bildirir (sunucu o satırda rengi reçeteyle karşılaştırmaz)."], duzeltilen: [] },

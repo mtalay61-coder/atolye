@@ -28,7 +28,7 @@ function mrpHesapla(siparisler, stok, uretim, sadeceUretimPlanli, kurlar) {
       // Satın alınan ürün (v1.744.29) üretilmez: işaretlenmeden önce kalmış bir reçetesi olsa da hammadde ihtiyacı doğurmaz.
       if (satinAlinanMi(urun)) return;
       const eslesenler = urun.recete.filter(
-        (r) => r.mamulRenk === k.renk && (r.mamulBeden === k.beden || r.mamulBeden === "Tüm Bedenler")
+        (r) => receteSatiriMamulRenginde(r, k.urunId, k.renk, k.renkId) && (r.mamulBeden === "Tüm Bedenler" || receteSatiriBedenAdi(r, k.urunId, [k.beden], { [k.beden]: k.olcuId }) === k.beden)
       );
       eslesenler.forEach((r) => {
         // KURAL 2: Üretime planlanmışsa ve bu prosesin hammaddesi zaten tüketildiyse, tekrar sayma.

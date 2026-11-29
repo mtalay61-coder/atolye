@@ -283,6 +283,8 @@ function receteKimlikleriniYaz(eskiStok, yeniStok, tanimlar) {
     if (secim && depo.get(secim) && kimlikAdAnahtari(depo.get(secim).ad) === kimlikAdAnahtari(ad)) return { id: secim };
     const k = eldeki ? depo.get(eldeki) : null;
     if (k && kimlikAdAnahtari(k.ad) === kimlikAdAnahtari(ad)) return { id: eldeki };
+    // YENİDEN ADLANDIRMA: depo (sunucudan son okunan) eski adı taşıyor olabilir; Tanımlar'da AYNI kimlik yeni adla duruyorsa kimlik korunur.
+    if (eldeki) { const tl = tur === "renk" ? ((tanimlar || {}).renkler || []) : ((tanimlar || {}).bedenler || []); const tk = tl.find((q) => q && q.id === eldeki); if (tk && kimlikAdAnahtari(tk.ad) === kimlikAdAnahtari(ad)) return { id: eldeki }; }
     const idler = Array.from(new Set((urunKimlikVaryantlari(hammaddeId) || [])
       .filter((v) => kimlikAdAnahtari(tur === "renk" ? v.renkAd : v.olcuAd) === kimlikAdAnahtari(ad)).map((v) => (tur === "renk" ? v.renkId : v.olcuId)).filter(Boolean)));
     if (idler.length === 1) return { id: idler[0] };
@@ -301,16 +303,28 @@ function receteKimlikleriniYaz(eskiStok, yeniStok, tanimlar) {
     const recete = u.recete.map((r) => {
       if (!r || !r.hammaddeUrunId) return r;
       const o = r.id ? eskiSatir.get(r.id) : null;
-      if (o && o.hammaddeUrunId === r.hammaddeUrunId && (o.renk || "") === (r.renk || "") && (o.renkId || "") === (r.renkId || "")
-        && (o.beden || "") === (r.beden || "") && (o.olcuId || "") === (r.olcuId || "")) return r;
+      // İKİ TARAF AYRI İZLENİR (v1.744.60, sunucudaki `rct_satir_denetle` ile aynı): hammadde tarafı (hammadde, renk, ölçü) ve mamul tarafı
+      // (mamul rengi, mamul bedeni). Değişmeyen tarafa dokunulmaz; miktar / proses hiçbir tarafı değiştirmez.
+      const hAyni = !!o && o.hammaddeUrunId === r.hammaddeUrunId && (o.renk || "") === (r.renk || "") && (o.renkId || "") === (r.renkId || "")
+        && (o.beden || "") === (r.beden || "") && (o.olcuId || "") === (r.olcuId || "");
+      const mAyni = !!o && (o.mamulRenk || "") === (r.mamulRenk || "") && (o.mamulRenkId || "") === (r.mamulRenkId || "")
+        && (o.mamulBeden || "") === (r.mamulBeden || "") && (o.mamulOlcuId || "") === (r.mamulOlcuId || "");
+      if (hAyni && mAyni) return r;
       const h = urunBul(r.hammaddeUrunId);
+      const alanlar = [];
+      if (!hAyni) alanlar.push(["renk", r.hammaddeUrunId, r.renk, "renkId", (h && h.olcuTipi) || "Beden", (h && h.ad) || r.hammaddeAd || ""], ["olcu", r.hammaddeUrunId, r.beden, "olcuId", (h && h.olcuTipi) || "Beden", (h && h.ad) || r.hammaddeAd || ""]);
+      // MAMUL TARAFI: kimlik MAMULÜN renk / beden kaydıdır. "Tüm Bedenler" kapsamdır — beden kimliği yazılmaz, var olan alana dokunulmaz.
+      if (!mAyni) {
+        alanlar.push(["renk", u.id, r.mamulRenk, "mamulRenkId", u.olcuTipi || "Beden", `${u.ad || ""} · mamul rengi`]);
+        if (r.mamulBeden !== "Tüm Bedenler") alanlar.push(["olcu", u.id, r.mamulBeden, "mamulOlcuId", u.olcuTipi || "Beden", `${u.ad || ""} · mamul bedeni`]);
+      }
       let y = r;
-      [["renk", r.renk, "renkId"], ["olcu", r.beden, "olcuId"]].forEach(([tur, ad, alan]) => {
+      alanlar.forEach(([tur, sahipId, ad, alan, tip, sahipAd]) => {
         if (stokV2YerTutucuMu(ad)) return;
-        const c = alanCoz(tur, r.hammaddeUrunId, ad, r[alan] || null, (h && h.olcuTipi) || "Beden");
+        const c = alanCoz(tur, sahipId, ad, r[alan] || null, tip);
         if (c.adaylar && c.adaylar.length > 1) {
-          const a = `${tur}|${r.hammaddeUrunId}|${kimlikAdAnahtari(ad)}`;
-          if (!belirsizAnahtar.has(a)) { belirsizAnahtar.add(a); sonuc.belirsiz.push({ hammaddeId: r.hammaddeUrunId, hammaddeAd: (h && h.ad) || r.hammaddeAd || "", tur, ad, adaylar: c.adaylar }); }
+          const a = `${tur}|${sahipId}|${kimlikAdAnahtari(ad)}`;
+          if (!belirsizAnahtar.has(a)) { belirsizAnahtar.add(a); sonuc.belirsiz.push({ hammaddeId: sahipId, hammaddeAd: sahipAd, tur, ad, adaylar: c.adaylar }); }
         }
         if ((c.id || "") === (r[alan] || "")) return;
         if (y === r) y = { ...r };

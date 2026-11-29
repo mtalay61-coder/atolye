@@ -141,7 +141,7 @@ function isEmriHammaddeMatrisiHesapla(o, stok, prosesAdi, mamulBedenleri) {
   const satirlar = [];
   const yuvarla = (n) => Math.round(n * 1000) / 1000;
   urunKaydi.recete
-    .filter((r) => r.proses === prosesAdi && r.mamulRenk === o.renk)
+    .filter((r) => r.proses === prosesAdi && receteSatiriMamulRenginde(r, o.urunId, o.renk, o.renkId))
     .forEach((r) => {
       const etkinRenk = ambalajRengiUygula(r, o, stok);
       // ANAHTARDA HAMMADDE BEDENİ YOK.
@@ -253,7 +253,7 @@ function UretimSiparisKarti({ order: o, onTamEkran, baslangicAcik, acikDisaridan
     if (!urun || !Array.isArray(urun.recete)) return [];
     const gorulen = new Map();
     urun.recete
-      .filter((r) => r.mamulRenk === o.renk)
+      .filter((r) => receteSatiriMamulRenginde(r, o.urunId, o.renk, o.renkId))
       .forEach((r) => { if (!gorulen.has(r.hammaddeUrunId)) gorulen.set(r.hammaddeUrunId, { id: r.hammaddeUrunId, ad: r.hammaddeAd }); });
     return Array.from(gorulen.values());
   })();
@@ -272,11 +272,11 @@ function UretimSiparisKarti({ order: o, onTamEkran, baslangicAcik, acikDisaridan
     const index = {};
     const liste = [];
     urun.recete
-      .filter((r) => r.mamulRenk === o.renk && (r.proses || "") === prosesAdi)
+      .filter((r) => receteSatiriMamulRenginde(r, o.urunId, o.renk, o.renkId) && (r.proses || "") === prosesAdi)
       .forEach((r) => {
         const adet = r.mamulBeden === "Tüm Bedenler"
           ? toplamAdet
-          : ((atama.bedenMiktarlari || {})[r.mamulBeden] || 0);
+          : ((atama.bedenMiktarlari || {})[receteSatiriBedenAdi(r, o.urunId, Object.keys(atama.bedenMiktarlari || {}), o.olcuIdleri)] || 0);
         if (!adet) return;
         const etkinRenk = ambalajRengiUygula(r, o, stok);
         const anahtar = `${r.hammaddeUrunId}|${etkinRenk}|${r.beden}`;
@@ -355,10 +355,10 @@ function UretimSiparisKarti({ order: o, onTamEkran, baslangicAcik, acikDisaridan
     const index = {};
     const liste = [];
     urun.recete
-      .filter((r) => r.proses === prosesAdi && r.mamulRenk === o.renk)
+      .filter((r) => r.proses === prosesAdi && receteSatiriMamulRenginde(r, o.urunId, o.renk, o.renkId))
       .forEach((r) => {
         const toplamAdet = (o.bedenMiktarlari || []).reduce((s, bm) => s + (bm.miktar || 0), 0);
-        const bm = (o.bedenMiktarlari || []).find((x) => x.beden === r.mamulBeden);
+        const bm = (o.bedenMiktarlari || []).find((x) => x.beden === receteSatiriBedenAdi(r, o.urunId, (o.bedenMiktarlari || []).map((y) => y.beden), o.olcuIdleri));
         const adet = r.mamulBeden === "Tüm Bedenler" ? toplamAdet : (bm ? bm.miktar : 0);
         if (!adet) return;
         // Beklenen tüketim de GERÇEK çıkış rengi üzerinden gösterilir (kutu tercihi uygulanmış).
@@ -1243,11 +1243,11 @@ function UretimSiparisKarti({ order: o, onTamEkran, baslangicAcik, acikDisaridan
               const index = {};
               const liste = [];
               (urun.recete || [])
-                .filter((r) => r.mamulRenk === o.renk)
+                .filter((r) => receteSatiriMamulRenginde(r, o.urunId, o.renk, o.renkId))
                 .forEach((r) => {
                   const adet = r.mamulBeden === "Tüm Bedenler"
                     ? toplamAdet
-                    : ((o.bedenMiktarlari || []).find((bm) => bm.beden === r.mamulBeden) || {}).miktar || 0;
+                    : ((o.bedenMiktarlari || []).find((bm) => bm.beden === receteSatiriBedenAdi(r, o.urunId, (o.bedenMiktarlari || []).map((y) => y.beden), o.olcuIdleri)) || {}).miktar || 0;
                   if (!adet) return;
                   const etkinRenk = ambalajRengiUygula(r, o, stok);
                   const anahtar = `${r.hammaddeUrunId}|${etkinRenk}|${r.beden}|${r.proses || ""}`;

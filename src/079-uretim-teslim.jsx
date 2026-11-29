@@ -259,7 +259,7 @@ const uretimProsesAtamaTeslimAl = useCallback((uretimId, prosesAdi, atamaId, son
           // KISMİ TESLİMİN KALANI (v1.639.0, denetim — kritik): ilk teslimde VERİLEN hammaddenin tamamı düşüldü;
           // kalan atama reçeteden bir daha düşmesin (32 çiftte 300 desi veriliyor, 20+12 teslimde 300 + 112,5 çıkıyordu).
           if (atama.hammaddeDusuldu) return false;
-          if (r.proses !== prosesAdi || r.mamulRenk !== siparis.renk || r.hammaddeUrunId !== p.id) return false;
+          if (r.proses !== prosesAdi || !receteSatiriMamulRenginde(r, urun && urun.id, siparis.renk, siparis.renkId) || r.hammaddeUrunId !== p.id) return false;
           // TAMİR atamasında reçetenin TAMAMI değil, yalnızca SEÇİLEN hammaddeler yeniden çıkar.
           // Sökülüp yeniden kullanılan parçalar için ikinci kez malzeme düşmek, stoğu yanlış
           // gösterir; hiç düşmemek de kullanılan malzemeyi görünmez kılardı. Seçim kullanıcıda.
@@ -269,7 +269,7 @@ const uretimProsesAtamaTeslimAl = useCallback((uretimId, prosesAdi, atamaId, son
         .forEach((r) => {
           const uretilenMiktar = r.mamulBeden === "Tüm Bedenler"
             ? Object.values(atamaBedenMiktarlari).reduce((s, m) => s + m, 0)
-            : (atamaBedenMiktarlari[r.mamulBeden] || 0);
+            : (atamaBedenMiktarlari[receteSatiriBedenAdi(r, urun && urun.id, Object.keys(atamaBedenMiktarlari), siparis.olcuIdleri)] || 0);
           if (!uretilenMiktar) return;
           // ELLE VERİLEN MİKTAR REÇETEYİ EZER (kullanıcı, 19 Eylül: "elle doldurduğumuzda
           // yazılıyor ama yine reçeteden çekiyor... burada sadece elle girilen miktarı üretime

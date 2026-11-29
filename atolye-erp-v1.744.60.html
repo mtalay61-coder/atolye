@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Atölye ERP 1.744.57</title>
+<title>Atölye ERP 1.744.60</title>
 <!-- KURULABİLİR UYGULAMA (24 Eylül, v1.440.0 — kullanıcı: "uygulamayı kısayol olarak nasıl
      yapacağım masaüstüne / nerede var yükleme"). Tarayıcı bir sayfayı ancak şu üçü varsa
      "kurulabilir" sayıyor: manifest + ikonlar + fetch dinleyen bir servis çalışanı. Üçü de yoktu,
@@ -2320,9 +2320,9 @@ const VIRMAN_SEBEPLERI = [
     "Hesaplar arası aktarım",
     "Kasa devri",
 ];
-const SURUM = "1.744.57";
+const SURUM = "1.744.60";
 const SURUM_TARIHI = "2026-11-29";
-const SURUM_NOTU = "Reçete satırı hammaddenin renk ve ölçü kaydına kimlikle bağlanıyor; üretim tüketimi reçete satırı bağını taşıyor";
+const SURUM_NOTU = "Üretimde reçete satırı mamul rengi ve bedeninin kimliğiyle seçiliyor; reçete satırına mamul rengi / bedeni kimliği yazılıyor";
 // ================= SÜRÜM GEÇMİŞİ (23 Eylül, v1.421.0) =================
 // Kullanıcı: "Bundan sonra sürümlerde yaptığımız değişiklikleri sürüm geçmişine not edelim;
 // kullanıcılar bilgilensin. Tanımlar'da sürüm geçmişi kalsın: neler eklendi, değişti, hata vs."
@@ -2352,6 +2352,9 @@ function donemKilidiEngel(tarihler, showToast, islem = "Kayıt") {
 }
 const SAYFA_SEKMESI_ALANI = { muhasebe: "odemetahsilat", cekler: "odemetahsilat", odemerapor: "odemetahsilat", bankaexcel: "odemetahsilat", teklif: "siparis" }; // teklif: v1.723.0, Sipariş'in alt sekmesi
 const SURUM_GECMISI = [
+    { surum: "1.744.60", tarih: "29.11.2026", eklenen: ["Üretim teslimi, ara proses tüketimi, üretim kartındaki hammadde hesapları, planlama ve hammadde ihtiyacı: bir üretim emrine ya da sipariş kalemine hangi reçete satırlarının uygulanacağı mamul rengi ve bedeninin KİMLİĞİYLE belirlenir (ad yalnız gösterim). Üründe aynı adlı iki renk kaydı varsa satırlar karışmaz. Sunucu (Paket R kuruluysa) tüketimde satırın emrin rengine ve bedenine uygunluğunu ayrıca doğrular; yanlış mamul satırıyla tüketim reddedilir.", "Reçete: yeni ya da mamul tarafı değişen satıra mamul rengi ve bedeni kaydının kimliği yazılır. Aynı adda birden çok kayıt varsa hangisi olduğu sorulur."], degisen: ["\"Tüm Bedenler\" bir kapsam seçeneği olarak kalır: beden kimliği yazılmaz, her bedende geçerlidir.", "Kimlikler okunamadıysa (ya da üründe ad tek kayda çıkmıyorsa) satır seçimi bugünkü gibi ada göre yapılır; kararı sunucu verir."], duzeltilen: [] },
+    { surum: "1.744.59", tarih: "29.11.2026", eklenen: ["Üretim emri renk / beden kimliği taşımıyorsa (kimlikler yazılmadan önce açılmış emir) reçeteye bağlı tüketim gönderilmez: açıklayıcı mesaj gösterilir, hiçbir şey yazılmaz. Emir silinmez, değiştirilmez; ada bakarak eşleştirme yapılmaz."], degisen: [], duzeltilen: [] },
+    { surum: "1.744.58", tarih: "29.11.2026", eklenen: ["Üretim tüketimi, üretim emri sunucuya kaydedilmeden gönderilmez: yoldaki emir yazması beklenir, emir sunucuda yoksa teslim gönderilmez ve açıklama gösterilir (hiçbir şey yazılmaz).", "Tüketim satırı reçetenin ekranda görülen birim miktarını ve prosesini de bildirir; reçete bu arada başka cihazda değiştiyse sunucu (Paket R) eski miktarla tüketimi reddeder — sayfa yenilenip güncel reçeteyle teslim alınır."], degisen: ["Reçete satırı düzenlenince (miktar, renk, açıklama, pozisyon…) satır kimliği KORUNUR; yalnız gerçek kopya ve yeni eklenen satır yeni kimlik alır. Miktar değişikliği artık sunucuda \"yeni satır\" sayılmaz, açık teslim formunun reçete bağı kopmaz."], duzeltilen: [] },
     { surum: "1.744.57", tarih: "29.11.2026", eklenen: ["Reçete: yeni ya da değişen satıra hammaddenin renk ve ölçü KAYDININ kimliği yazılır (ad yalnız gösterim). Hammaddede aynı adda birden çok renk / ölçü kaydı varsa reçete kaydedilirken hangisi olduğu sorulur (kayıt seçme penceresi, tür ve kodla); seçilmezse reçete kaydedilmez.", "Üretim tüketimi (proses teslimi ve ara proses) düşen her hareketle birlikte hangi ürünün reçetesindeki hangi satırdan geldiğini gönderir; sunucu (Paket R kuruluysa) düşülecek varyantı o reçete satırından çözer. Reçete bu arada başka cihazda değiştiyse ya da satır silindiyse teslim bütünüyle reddedilir, hiçbir şey yazılmaz."], degisen: ["Değişmeyen reçete satırlarına dokunulmaz (mevcut veri doldurulmaz); rengi / ölçüsü \"Standart\" olan satırın kimlik alanı olduğu gibi kalır.", "Siparişte seçilen ambalaj rengiyle düşen tüketim, rengin siparişten geldiğini bildirir (sunucu o satırda rengi reçeteyle karşılaştırmaz)."], duzeltilen: [] },
     { surum: "1.744.56", tarih: "29.11.2026", eklenen: ["Cari alış / satış fişi kalem girişi: seçilen renk + ölçü aynı adla birden çok varyanta denk geliyorsa (eski veri: aynı ad hem Beden hem Boyut kaydında) kalem eklenmeden önce hangi kayıt olduğu sorulur; seçilen varyantın kimliği fişe taşınır, vazgeçilirse kalem eklenmez. (Form yalnız ürünün mevcut varyantlarını sunar; tek varyantta satır zaten varyant kimliğiyle gidiyor.)"], degisen: ["Stok yazması, yoldaki Tanımlar yazmasını bekler: mamule yeni renk eklenince açılan model rengi önce sunucuya yazılır, varyant isteği sonra gider (yerel ölçümde varyant isteği henüz kayıtlı olmayan renk kimliğiyle gidip reddediliyordu)."], duzeltilen: ["Sunucunun reddettiği renk / ölçü satırının izi, aynı tablonun sonraki başarılı yazmasında kayboluyordu (bekleyenlerdeki \"inceleme gerekiyor\" kaydı siliniyor, sayfa yenilenince satır da işaret de gidiyordu). Artık her ret satır düzeyinde kalıcı inceleme kaydı: başka yazmalar silmez, sayfa yenilense de \"İnceleme gerekiyor\" şeridinde durur; \"Kaydı kapat\" ile ya da renk yeniden eklenince kalkar."] },
     { surum: "1.744.55", tarih: "29.11.2026", eklenen: ["Yeni ürün formu kimlik esaslı: seçilen her renk ve ölçü tek bir kayda bağlanır; aynı adda birden çok kayıt varsa hangisi olduğu sorulur (kayıt seçme penceresi, tür ve kodla). Seçilmezse, kimlikler okunamazsa ya da kayıt pasifse ürün kaydedilmez.", "Ürün kartında sunucunun reddettiği (ya da kimlik yüzünden gönderilmeyen) satır \"Sunucuya kaydedilmedi\" olarak işaretlenir; ekleme bildirimi sunucu sonucuna göre verilir (\"gönderiliyor\" → \"eklendi\" ya da \"SUNUCUYA KAYDEDİLMEDİ\")."], degisen: ["Bütün fiş yolları (stok girişi, üretim teslimi ve tüketim, sipariş teslimi, cari alış / satış fişi): hareket ürünün mevcut ve etkin tek varyantına denk geliyorsa satır varyant kimliğiyle gider. Yeni varyant açacak satırda seçilmiş / tek anlamlı renk ve ölçü kimliği taşınır; belirsiz, okunamayan ya da pasif kayıtta fiş hiç gönderilmez ve sebebi gösterilir. Pasif varyantta kimlik taşınmaz — pasif renge tüketimin reddi korunur.", "Mamul model rengi: bileşen renk seçilen kayıtla kurulur; aynı adda birden çok renk kaydı varken seçim yoksa model rengi açılmaz.", "Sipariş düzenlemede kalemin renk / ölçü kimliği kayıtta yeniden çözülür (ürün ya da renk değiştiyse eski kimlik taşınmaz)."], duzeltilen: ["Sunucunun kalıcı reddettiği varyant, aynı ürüne sonradan eklenen geçerli renkle birlikte yeniden gönderiliyor ve onu da düşürüyordu; reddedilen satır artık yeniden gönderilmiyor."] },
@@ -6076,6 +6079,69 @@ catch (e) { /* */ } }
 let _tanimYazimSozu = null;
 function tanimYazimiBekle() { const s = _tanimYazimSozu; return s ? Promise.resolve(s).then(() => { }, () => { }) : Promise.resolve(); }
 // Tanımlar yazmasının sözünü kaydeder ve AYNEN geri verir (çağıran `tekilYaz("tanimlar:data", …)` sonucunu bununla sarar).
+// ÜRETİM EMRİ YAZIMI (v1.744.58 — kullanıcı: "Kimlikli tüketimde üretim emri sunucuda yoksa işlemi reddet; istemci önce emrin başarıyla
+// kaydedilmesini beklesin"). Yoldaki son `uretim` tablosu yazması burada tutulur (040 `tabloYaz` kaydeder); reçeteye bağlı tüketim
+// gönderilmeden önce beklenir (`receteBagiEmriBekle`). Yazma düşmüşse beklemek yetmez — sunucuda emrin varlığı ayrıca sorulur.
+let _uretimYazimSozu = null;
+function uretimYazimiIzle(soz) {
+    _uretimYazimSozu = soz;
+    Promise.resolve(soz).then(() => { if (_uretimYazimSozu === soz)
+        _uretimYazimSozu = null; }, () => { if (_uretimYazimSozu === soz)
+        _uretimYazimSozu = null; });
+    return soz;
+}
+function uretimYazimiBekle() { const s = _uretimYazimSozu; return s ? Promise.resolve(s).then(() => { }, () => { }) : Promise.resolve(); }
+// REÇETEYE BAĞLI TÜKETİM SATIRLARININ ÜRETİM EMİRLERİ SUNUCUDA MI: yoldaki emir yazması beklenir, sonra emirler sunucudan sorulur
+// (kısa aralıkla üç kez). Yoksa istek GÖNDERİLMEZ (hata fırlatılır; hiçbir şey yazılmaz — sunucu da aynı durumda KR086 ile reddeder).
+// Sorgu yanıt vermezse (ağ) karar sunucuya bırakılır. Bağ taşımayan satırlarda hiçbir şey yapılmaz.
+// Üretim emri satırı (sunucu biçimi) kimlik taşıyor mu: yer tutucu olmayan renk için ek.renkId, yer tutucu olmayan her beden için
+// ek.olcuIdleri[beden]. Saf (sunucudaki KR088 koşuluyla aynı).
+function uretimEmriKimliksizMi(u) {
+    const ek = u && u.ek && typeof u.ek === "object" ? u.ek : {};
+    const yt = (x) => (typeof stokV2YerTutucuMu === "function" ? stokV2YerTutucuMu(x) : !String(x || "").trim());
+    if (!yt(u && u.renk) && !ek.renkId)
+        return true;
+    const harita = ek.olcuIdleri && typeof ek.olcuIdleri === "object" ? ek.olcuIdleri : {};
+    return (Array.isArray(u && u.beden_miktarlari) ? u.beden_miktarlari : []).some((b) => b && !yt(b.beden) && !harita[b.beden]);
+}
+async function receteBagiEmriBekle(satirlar) {
+    const idler = Array.from(new Set((satirlar || []).filter((s) => s && s.receteSatirId && s.receteUrunId && s.uretimId).map((s) => String(s.uretimId))));
+    if (!idler.length)
+        return;
+    await uretimYazimiBekle();
+    const liste = idler.map((x) => encodeURIComponent(`"${x.replace(/"/g, '\\"')}"`)).join(",");
+    let eksik = idler;
+    for (let deneme = 0; deneme < 3; deneme += 1) {
+        let r;
+        try {
+            r = await supabaseIstek(`uretim?id=in.(${liste})&select=id,siparis_no,renk,beden_miktarlari,ek`);
+        }
+        catch (e) {
+            return;
+        }
+        if (!Array.isArray(r))
+            return;
+        const var_ = new Set(r.map((x) => String(x.id)));
+        eksik = idler.filter((x) => !var_.has(x));
+        if (!eksik.length) {
+            // KİMLİKSİZ (ESKİ) EMİR (v1.744.59 — kullanıcı: "Kimliksiz emirle karşılaşılırsa açıklayıcı mesajla işlemi durdur; adla eşleştirme
+            // yolu ekleme"). Emrin rengi ve her bedeni kimliğiyle kayıtlı olmalı (sunucu yeni / değişen emre yazar: ek.renkId, ek.olcuIdleri).
+            // Değilse tüketim GÖNDERİLMEZ; emir silinmez, değiştirilmez. Sunucu aynı durumda KR088 ile reddeder.
+            const kimliksiz = r.find((u) => uretimEmriKimliksizMi(u));
+            if (kimliksiz) {
+                const h = new Error(`"${kimliksiz.siparis_no || kimliksiz.id}" üretim emri renk / beden kimliği taşımıyor (kimlikler yazılmadan önce açılmış bir emir) — tüketim gönderilmedi, hiçbir şey yazılmadı. Emir silinmedi, değiştirilmedi; durumu yöneticinize bildirin.`);
+                h.emirKimliksiz = true;
+                throw h;
+            }
+            return;
+        }
+        await new Promise((coz) => setTimeout(coz, 1200));
+        await uretimYazimiBekle();
+    }
+    const e = new Error("Üretim emri sunucuya henüz kaydedilmemiş — tüketim gönderilmedi, hiçbir şey yazılmadı. Bağlantıyı kontrol edin; emir kaydedilince yeniden deneyin.");
+    e.emirYok = true;
+    throw e;
+}
 function tanimYazimiIzle(soz) {
     _tanimYazimSozu = soz;
     Promise.resolve(soz).then(() => { if (_tanimYazimSozu === soz)
@@ -7470,7 +7536,8 @@ function stokV2ReceteBagi(ek) {
     const e = ek || {};
     if (!e.receteSatirId || !e.receteUrunId)
         return {};
-    return { receteSatirId: String(e.receteSatirId), receteUrunId: String(e.receteUrunId), ...(e.ambalajRengi === true ? { ambalajRengi: true } : {}) };
+    return { receteSatirId: String(e.receteSatirId), receteUrunId: String(e.receteUrunId), receteMiktar: Number(e.receteMiktar) || 0, receteProses: e.receteProses || "",
+        ...(e.ambalajRengi === true ? { ambalajRengi: true } : {}) };
 }
 // FARK → `stk_yaz` YÜKÜ. Saf.
 //   varyantFarki / hareketFarki: 040'ın alt tablo farkları ({ eklenen, guncellenen, silinen, silinenKayitlar }).
@@ -8085,6 +8152,8 @@ async function v2KopruGonder(kopruler) {
         if (kasa)
             p.kasa = kasaParcalari[0];
         let r;
+        if (stok)
+            await receteBagiEmriBekle(stokParcalari[0].satirlar);
         try {
             r = await supabaseIstek("rpc/fis_yaz", { method: "POST", body: JSON.stringify({ p }) });
         }
@@ -8108,6 +8177,7 @@ async function v2KopruGonder(kopruler) {
             const toplam = { varyantAc: 0, satir: 0, iptal: 0, varyantKaldir: 0, atlanan: [] };
             for (const parca of stokParcalari) {
                 let r;
+                await receteBagiEmriBekle(parca.satirlar);
                 try {
                     r = await supabaseIstek("rpc/stk_yaz", { method: "POST", body: JSON.stringify({ p: parca }) });
                 }
@@ -8882,6 +8952,8 @@ function tabloYaz(anahtar, tablo, kayitlar, yerelKayitlar, secenek) {
     bulutYazmaBasladi(tablo);
     const bulutIsi = supabaseTabloEsitle(tablo, kayitlar, secenek);
     bulutIsi.then(() => bulutYazmaBitti(tablo), () => bulutYazmaBitti(tablo));
+    if (tablo === "uretim")
+        uretimYazimiIzle(bulutIsi); // reçeteye bağlı tüketim emrin yazılmasını bekler (030)
     return Promise.all([
         yerel,
         bulutIsi.then((sayim) => {
@@ -9294,6 +9366,13 @@ function receteKimlikleriniYaz(eskiStok, yeniStok, tanimlar) {
         const k = eldeki ? depo.get(eldeki) : null;
         if (k && kimlikAdAnahtari(k.ad) === kimlikAdAnahtari(ad))
             return { id: eldeki };
+        // YENİDEN ADLANDIRMA: depo (sunucudan son okunan) eski adı taşıyor olabilir; Tanımlar'da AYNI kimlik yeni adla duruyorsa kimlik korunur.
+        if (eldeki) {
+            const tl = tur === "renk" ? ((tanimlar || {}).renkler || []) : ((tanimlar || {}).bedenler || []);
+            const tk = tl.find((q) => q && q.id === eldeki);
+            if (tk && kimlikAdAnahtari(tk.ad) === kimlikAdAnahtari(ad))
+                return { id: eldeki };
+        }
         const idler = Array.from(new Set((urunKimlikVaryantlari(hammaddeId) || [])
             .filter((v) => kimlikAdAnahtari(tur === "renk" ? v.renkAd : v.olcuAd) === kimlikAdAnahtari(ad)).map((v) => (tur === "renk" ? v.renkId : v.olcuId)).filter(Boolean)));
         if (idler.length === 1)
@@ -9318,20 +9397,34 @@ function receteKimlikleriniYaz(eskiStok, yeniStok, tanimlar) {
             if (!r || !r.hammaddeUrunId)
                 return r;
             const o = r.id ? eskiSatir.get(r.id) : null;
-            if (o && o.hammaddeUrunId === r.hammaddeUrunId && (o.renk || "") === (r.renk || "") && (o.renkId || "") === (r.renkId || "")
-                && (o.beden || "") === (r.beden || "") && (o.olcuId || "") === (r.olcuId || ""))
+            // İKİ TARAF AYRI İZLENİR (v1.744.60, sunucudaki `rct_satir_denetle` ile aynı): hammadde tarafı (hammadde, renk, ölçü) ve mamul tarafı
+            // (mamul rengi, mamul bedeni). Değişmeyen tarafa dokunulmaz; miktar / proses hiçbir tarafı değiştirmez.
+            const hAyni = !!o && o.hammaddeUrunId === r.hammaddeUrunId && (o.renk || "") === (r.renk || "") && (o.renkId || "") === (r.renkId || "")
+                && (o.beden || "") === (r.beden || "") && (o.olcuId || "") === (r.olcuId || "");
+            const mAyni = !!o && (o.mamulRenk || "") === (r.mamulRenk || "") && (o.mamulRenkId || "") === (r.mamulRenkId || "")
+                && (o.mamulBeden || "") === (r.mamulBeden || "") && (o.mamulOlcuId || "") === (r.mamulOlcuId || "");
+            if (hAyni && mAyni)
                 return r;
             const h = urunBul(r.hammaddeUrunId);
+            const alanlar = [];
+            if (!hAyni)
+                alanlar.push(["renk", r.hammaddeUrunId, r.renk, "renkId", (h && h.olcuTipi) || "Beden", (h && h.ad) || r.hammaddeAd || ""], ["olcu", r.hammaddeUrunId, r.beden, "olcuId", (h && h.olcuTipi) || "Beden", (h && h.ad) || r.hammaddeAd || ""]);
+            // MAMUL TARAFI: kimlik MAMULÜN renk / beden kaydıdır. "Tüm Bedenler" kapsamdır — beden kimliği yazılmaz, var olan alana dokunulmaz.
+            if (!mAyni) {
+                alanlar.push(["renk", u.id, r.mamulRenk, "mamulRenkId", u.olcuTipi || "Beden", `${u.ad || ""} · mamul rengi`]);
+                if (r.mamulBeden !== "Tüm Bedenler")
+                    alanlar.push(["olcu", u.id, r.mamulBeden, "mamulOlcuId", u.olcuTipi || "Beden", `${u.ad || ""} · mamul bedeni`]);
+            }
             let y = r;
-            [["renk", r.renk, "renkId"], ["olcu", r.beden, "olcuId"]].forEach(([tur, ad, alan]) => {
+            alanlar.forEach(([tur, sahipId, ad, alan, tip, sahipAd]) => {
                 if (stokV2YerTutucuMu(ad))
                     return;
-                const c = alanCoz(tur, r.hammaddeUrunId, ad, r[alan] || null, (h && h.olcuTipi) || "Beden");
+                const c = alanCoz(tur, sahipId, ad, r[alan] || null, tip);
                 if (c.adaylar && c.adaylar.length > 1) {
-                    const a = `${tur}|${r.hammaddeUrunId}|${kimlikAdAnahtari(ad)}`;
+                    const a = `${tur}|${sahipId}|${kimlikAdAnahtari(ad)}`;
                     if (!belirsizAnahtar.has(a)) {
                         belirsizAnahtar.add(a);
-                        sonuc.belirsiz.push({ hammaddeId: r.hammaddeUrunId, hammaddeAd: (h && h.ad) || r.hammaddeAd || "", tur, ad, adaylar: c.adaylar });
+                        sonuc.belirsiz.push({ hammaddeId: sahipId, hammaddeAd: sahipAd, tur, ad, adaylar: c.adaylar });
                     }
                 }
                 if ((c.id || "") === (r[alan] || ""))
@@ -10371,7 +10464,7 @@ function siparisHammaddeIhtiyaci(siparis, stok, tumSiparisler, stokRez, kurlar) 
             recetesizKalem++;
             return;
         }
-        const satirlar = urun.recete.filter((r) => r.mamulRenk === k.renk && (r.mamulBeden === "Tüm Bedenler" || r.mamulBeden === k.beden));
+        const satirlar = urun.recete.filter((r) => receteSatiriMamulRenginde(r, k.urunId, k.renk, k.renkId) && (r.mamulBeden === "Tüm Bedenler" || receteSatiriBedenAdi(r, k.urunId, [k.beden], { [k.beden]: k.olcuId }) === k.beden));
         if (satirlar.length === 0) {
             recetesizKalem++;
             return;
@@ -10561,6 +10654,41 @@ function ambalajRengiUygula(receteSatiri, siparis, stok, kalem) {
     const urun = (stok || []).find((x) => x.id === receteSatiri.hammaddeUrunId);
     return ambalajDegiskenSatirMi(receteSatiri, urun) ? tercih.renk : receteSatiri.renk;
 }
+// REÇETE SATIRI HANGİ MAMUL RENGİNİN / BEDENİNİN (v1.744.60 — kullanıcı: "reçete satırı seçimi renk/beden kimliğiyle yapılsın … 'Tüm
+// Bedenler' kapsamı korunsun"). Üretim emri ve sipariş kalemi için satır seçimi ADLA yapılıyordu (`r.mamulRenk === emir.renk`): üründe
+// aynı adlı iki renk kaydı (düz renk + model etiketi) varsa ya da adın yazımı farklıysa yanlış satır seçilebiliyordu. Artık KİMLİKLE:
+//   satırın kimliği = satırda yazılı `mamulRenkId` / `mamulOlcuId` → yoksa adının MAMULÜN KENDİ varyantlarındaki tek kaydı
+//   hedefin kimliği = emrin / kalemin sunucunun yazdığı kimliği (`renkId`, `olcuIdleri` / `olcuId`) → yoksa aynı yolla adından
+// İki kimlik de biliniyorsa onlar karşılaştırılır; biri bilinmiyorsa (kimlikler okunamadı, stok v2 kapalı, yer tutucu) bugünkü ad
+// karşılaştırması. Sunucu (Paket R sürüm 5) aynı uygunluğu tüketimde ayrıca doğrular (KR089). "Tüm Bedenler" bir kapsamdır: çağıran
+// onu ayrıca ele alır, burada beden kaydı gibi çözülmez.
+function receteMamulKimligi(tur, urunId, ad, yazili) {
+    if (yazili)
+        return yazili;
+    if (!urunId || typeof stokV2Aktif !== "function" || !stokV2Aktif() || stokV2YerTutucuMu(ad) || typeof urunKimlikVaryantlari !== "function")
+        return null;
+    const idler = new Set((urunKimlikVaryantlari(urunId) || []).filter((v) => kimlikAdAnahtari(tur === "renk" ? v.renkAd : v.olcuAd) === kimlikAdAnahtari(ad)).map((v) => (tur === "renk" ? v.renkId : v.olcuId)).filter(Boolean));
+    return idler.size === 1 ? [...idler][0] : null;
+}
+function receteSatiriMamulRenginde(r, urunId, renk, renkId) {
+    const satir = receteMamulKimligi("renk", urunId, r.mamulRenk, r.mamulRenkId), hedef = receteMamulKimligi("renk", urunId, renk, renkId);
+    return satir && hedef ? satir === hedef : r.mamulRenk === renk;
+}
+// Satırın geçerli olduğu beden ADI (hedefin beden adları içinden) ya da null. `olcuIdleri`: { beden adı: ölçü kimliği } (emirde sunucu yazar).
+function receteSatiriBedenAdi(r, urunId, bedenAdlari, olcuIdleri) {
+    const satir = receteMamulKimligi("olcu", urunId, r.mamulBeden, r.mamulOlcuId);
+    let adla = null;
+    for (const ad of bedenAdlari || []) {
+        const hedef = receteMamulKimligi("olcu", urunId, ad, (olcuIdleri || {})[ad]);
+        if (satir && hedef) {
+            if (satir === hedef)
+                return ad;
+        }
+        else if (ad === r.mamulBeden && adla === null)
+            adla = ad;
+    }
+    return adla;
+}
 // TÜKETİM HAREKETİNİN REÇETE BAĞI (v1.744.57): reçeteden düşen hareket hangi ürünün reçetesindeki hangi satırdan geldiğini taşır. Sunucu
 // (Paket R) hedef varyantı O SATIRDAN çözer ve gönderilen renk / ölçüyü reçeteyle karşılaştırır: reçete bu arada değişmişse (bayat) ya da
 // yük başka varyantı gösteriyorsa teslim bütünüyle reddedilir. `ambalajRengi`: renk reçeteden değil siparişteki kutu tercihinden geldi
@@ -10568,7 +10696,47 @@ function ambalajRengiUygula(receteSatiri, siparis, stok, kalem) {
 function receteTuketimBagi(mamul, receteSatiri, etkinRenk) {
     if (!mamul || !mamul.id || !receteSatiri || !receteSatiri.id)
         return {};
-    return { receteUrunId: mamul.id, receteSatirId: receteSatiri.id, ...((etkinRenk || "") !== (receteSatiri.renk || "") ? { ambalajRengi: true } : {}) };
+    // GÖRÜLEN REÇETE (v1.744.58): hesabın dayandığı birim miktar ve proses de gider. Açık üretim emri reçeteyi dondurmaz — tüketim teslim
+    // anındaki GÜNCEL reçeteyle yapılır; sunucudaki satır bu arada değiştiyse (başka cihaz) eski miktarla tüketim reddedilir (KR087).
+    return { receteUrunId: mamul.id, receteSatirId: receteSatiri.id, receteMiktar: Number(receteSatiri.miktar) || 0, receteProses: receteSatiri.proses || "",
+        ...((etkinRenk || "") !== (receteSatiri.renk || "") ? { ambalajRengi: true } : {}) };
+}
+// REÇETE DÜZENLEMESİNDE SATIR KİMLİĞİ KORUNUR (v1.744.58 — kullanıcı: "Reçete satırı düzenlemesinde mevcut satır kimliğini koru; yalnız
+// gerçek kopyada yeni kimlik üret. Böylece miktar değişikliği yeni satır sayılmasın ve açık teslim formunun bağı gereksiz yere kopmasın").
+// Ekran bir satırı düzenlerken eskisini silip yenisini kimliksiz ekliyordu (`receteGrubuGuncelle`): her düzenleme yeni satır kimliği
+// üretiyor, miktar değişikliği bile sunucuda "yeni satır" sayılıyor, tüketim bağı kopuyordu. Burada kimliksiz her yeni satır, AYNI
+// çağrıda silinen satırlardan birinin YERİNE geçiyorsa onun kimliğini alır. Eşleme (her eski kimlik bir kez): aynı mamul rengi + mamul
+// bedeni + hammadde + hammadde ölçüsü → aynı mamul rengi + mamul bedeni + hammadde → aynı mamul rengi + mamul bedeni (hammadde değişimi)
+// → silinen ve eklenen sayısı eşitse sırayla. Karşılığı olmayan yeni satır (gerçek kopya / yeni ekleme) yeni kimlik alır. Kimliğiyle
+// gelen satır aynen. Saf: `kimlikUret` sınamada sabitlenebilir.
+function receteSatirKimlikleriniKoru(eskiRecete, silinecekIdler, yeniSatirlar, kimlikUret) {
+    const uret = kimlikUret || (() => uid("recete"));
+    const sil = new Set(silinecekIdler || []);
+    const eskiler = (eskiRecete || []).filter((r) => r && r.id && sil.has(r.id));
+    const kullanilan = new Set((yeniSatirlar || []).map((s) => s && s.id).filter(Boolean));
+    const a = (x) => String(x == null ? "" : x);
+    const kurallar = [
+        (o, s) => a(o.mamulRenk) === a(s.mamulRenk) && a(o.mamulBeden) === a(s.mamulBeden) && o.hammaddeUrunId === s.hammaddeUrunId && a(o.beden) === a(s.beden),
+        (o, s) => a(o.mamulRenk) === a(s.mamulRenk) && a(o.mamulBeden) === a(s.mamulBeden) && o.hammaddeUrunId === s.hammaddeUrunId,
+        (o, s) => a(o.mamulRenk) === a(s.mamulRenk) && a(o.mamulBeden) === a(s.mamulBeden),
+    ];
+    const sonuc = (yeniSatirlar || []).map((s) => (s && s.id ? s : null));
+    kurallar.forEach((uyar) => {
+        (yeniSatirlar || []).forEach((s, i) => {
+            if (sonuc[i] || !s)
+                return;
+            const o = eskiler.find((e) => !kullanilan.has(e.id) && uyar(e, s));
+            if (o) {
+                kullanilan.add(o.id);
+                sonuc[i] = { ...s, id: o.id };
+            }
+        });
+    });
+    const bos = eskiler.filter((e) => !kullanilan.has(e.id));
+    const kalan = sonuc.map((x, i) => (x ? -1 : i)).filter((i) => i >= 0);
+    if (kalan.length && eskiler.length === (yeniSatirlar || []).length && bos.length === kalan.length)
+        kalan.forEach((i, n) => { sonuc[i] = { ...yeniSatirlar[i], id: bos[n].id }; });
+    return sonuc.map((x, i) => x || { ...yeniSatirlar[i], id: uret() });
 }
 // ================= REÇETE GERÇEKLEŞMESİ =================
 //
@@ -16190,6 +16358,8 @@ async function fisKesGonder(yuk) {
     const hatali = stokSatirlari(yuk).find((s) => s && s._kimlikHatasi);
     if (hatali)
         throw new Error(hatali._kimlikHatasi);
+    // EMİR KAPISI (v1.744.58): reçeteye bağlı tüketim, üretim emri sunucuya kaydedilmeden gönderilmez (030 `receteBagiEmriBekle`).
+    await receteBagiEmriBekle(stokSatirlari(yuk));
     const r = await supabaseIstek("rpc/fis_kes", { method: "POST", body: JSON.stringify({ p: { ...yuk, istemci: fisIstemciBilgisi() } }) });
     if (!r || !r.fisNo)
         throw new Error("Sunucu fiş numarası döndürmedi");
@@ -17007,9 +17177,9 @@ function usePlanlama(d) {
                 // Hammadde+renk+beden bazında toplam ihtiyaç
                 const ihtiyac = {};
                 mamul.recete
-                    .filter((r) => r.mamulRenk === u.renk)
+                    .filter((r) => receteSatiriMamulRenginde(r, u.urunId, u.renk, u.renkId))
                     .forEach((r) => {
-                    const bm = (u.bedenMiktarlari || []).find((x) => x.beden === r.mamulBeden);
+                    const bm = (u.bedenMiktarlari || []).find((x) => x.beden === receteSatiriBedenAdi(r, u.urunId, (u.bedenMiktarlari || []).map((y) => y.beden), u.olcuIdleri));
                     const adet = r.mamulBeden === "Tüm Bedenler" ? toplamAdet : (bm ? bm.miktar : 0);
                     if (!adet)
                         return;
@@ -18037,7 +18207,7 @@ function useUretimTeslim(d) {
                     // kalan atama reçeteden bir daha düşmesin (32 çiftte 300 desi veriliyor, 20+12 teslimde 300 + 112,5 çıkıyordu).
                     if (atama.hammaddeDusuldu)
                         return false;
-                    if (r.proses !== prosesAdi || r.mamulRenk !== siparis.renk || r.hammaddeUrunId !== p.id)
+                    if (r.proses !== prosesAdi || !receteSatiriMamulRenginde(r, urun && urun.id, siparis.renk, siparis.renkId) || r.hammaddeUrunId !== p.id)
                         return false;
                     // TAMİR atamasında reçetenin TAMAMI değil, yalnızca SEÇİLEN hammaddeler yeniden çıkar.
                     // Sökülüp yeniden kullanılan parçalar için ikinci kez malzeme düşmek, stoğu yanlış
@@ -18049,7 +18219,7 @@ function useUretimTeslim(d) {
                     .forEach((r) => {
                     const uretilenMiktar = r.mamulBeden === "Tüm Bedenler"
                         ? Object.values(atamaBedenMiktarlari).reduce((s, m) => s + m, 0)
-                        : (atamaBedenMiktarlari[r.mamulBeden] || 0);
+                        : (atamaBedenMiktarlari[receteSatiriBedenAdi(r, urun && urun.id, Object.keys(atamaBedenMiktarlari), siparis.olcuIdleri)] || 0);
                     if (!uretilenMiktar)
                         return;
                     // ELLE VERİLEN MİKTAR REÇETEYİ EZER (kullanıcı, 19 Eylül: "elle doldurduğumuzda
@@ -19223,9 +19393,9 @@ function useProsesVer(d) {
                     let variants = p.variants;
                     const yeniHareketler = [];
                     urun.recete
-                        .filter((r) => r.proses === oncekiAdim.proses && r.mamulRenk === siparis.renk && r.hammaddeUrunId === p.id)
+                        .filter((r) => r.proses === oncekiAdim.proses && receteSatiriMamulRenginde(r, urun.id, siparis.renk, siparis.renkId) && r.hammaddeUrunId === p.id)
                         .forEach((r) => {
-                        const bm = siparis.bedenMiktarlari.find((x) => x.beden === r.mamulBeden);
+                        const bm = siparis.bedenMiktarlari.find((x) => x.beden === receteSatiriBedenAdi(r, urun.id, siparis.bedenMiktarlari.map((y) => y.beden), siparis.olcuIdleri));
                         const uretilenMiktar = r.mamulBeden === "Tüm Bedenler" ? toplamAdet : (bm ? bm.miktar : 0);
                         if (!uretilenMiktar)
                             return;
@@ -36822,7 +36992,8 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
                 return urunRenkEkleHali(p, hammaddeRengi.renk).urun;
             if (p.id !== productId)
                 return p;
-            const eklenenler = yeniSatirlar.map((s) => ({ id: uid("recete"), ...s }));
+            // Düzenlenen satır KİMLİĞİNİ korur (v1.744.58, 055 `receteSatirKimlikleriniKoru`); yalnız karşılığı olmayan (gerçek kopya / yeni) satır yeni kimlik alır.
+            const eklenenler = receteSatirKimlikleriniKoru(p.recete, silinecekIdler, yeniSatirlar);
             // YERİNDE GÜNCELLE (v1.567.0): değişen satırlar (renk, boy, açıklama…) silinip SONA ekleniyordu; reçete kartı
             // her düzenlemede listenin sonuna kayıyordu. Yeni satırlar ilk silinen satırın yerine konur; silme yoksa sona.
             const sil = new Set(silinecekIdler);
@@ -47640,7 +47811,7 @@ function mrpHesapla(siparisler, stok, uretim, sadeceUretimPlanli, kurlar) {
             // Satın alınan ürün (v1.744.29) üretilmez: işaretlenmeden önce kalmış bir reçetesi olsa da hammadde ihtiyacı doğurmaz.
             if (satinAlinanMi(urun))
                 return;
-            const eslesenler = urun.recete.filter((r) => r.mamulRenk === k.renk && (r.mamulBeden === k.beden || r.mamulBeden === "Tüm Bedenler"));
+            const eslesenler = urun.recete.filter((r) => receteSatiriMamulRenginde(r, k.urunId, k.renk, k.renkId) && (r.mamulBeden === "Tüm Bedenler" || receteSatiriBedenAdi(r, k.urunId, [k.beden], { [k.beden]: k.olcuId }) === k.beden));
             eslesenler.forEach((r) => {
                 // KURAL 2: Üretime planlanmışsa ve bu prosesin hammaddesi zaten tüketildiyse, tekrar sayma.
                 if (k.planlama && k.planlama.tip === "Üretim" && r.proses && prosesTamamlandiMi(k.planlama.referansNo, r.proses)) {
@@ -64914,7 +65085,7 @@ function isEmriHammaddeMatrisiHesapla(o, stok, prosesAdi, mamulBedenleri) {
     const satirlar = [];
     const yuvarla = (n) => Math.round(n * 1000) / 1000;
     urunKaydi.recete
-        .filter((r) => r.proses === prosesAdi && r.mamulRenk === o.renk)
+        .filter((r) => r.proses === prosesAdi && receteSatiriMamulRenginde(r, o.urunId, o.renk, o.renkId))
         .forEach((r) => {
         const etkinRenk = ambalajRengiUygula(r, o, stok);
         // ANAHTARDA HAMMADDE BEDENİ YOK.
@@ -65029,7 +65200,7 @@ function UretimSiparisKarti({ order: o, onTamEkran, baslangicAcik, acikDisaridan
             return [];
         const gorulen = new Map();
         urun.recete
-            .filter((r) => r.mamulRenk === o.renk)
+            .filter((r) => receteSatiriMamulRenginde(r, o.urunId, o.renk, o.renkId))
             .forEach((r) => { if (!gorulen.has(r.hammaddeUrunId))
             gorulen.set(r.hammaddeUrunId, { id: r.hammaddeUrunId, ad: r.hammaddeAd }); });
         return Array.from(gorulen.values());
@@ -65049,11 +65220,11 @@ function UretimSiparisKarti({ order: o, onTamEkran, baslangicAcik, acikDisaridan
         const index = {};
         const liste = [];
         urun.recete
-            .filter((r) => r.mamulRenk === o.renk && (r.proses || "") === prosesAdi)
+            .filter((r) => receteSatiriMamulRenginde(r, o.urunId, o.renk, o.renkId) && (r.proses || "") === prosesAdi)
             .forEach((r) => {
             const adet = r.mamulBeden === "Tüm Bedenler"
                 ? toplamAdet
-                : ((atama.bedenMiktarlari || {})[r.mamulBeden] || 0);
+                : ((atama.bedenMiktarlari || {})[receteSatiriBedenAdi(r, o.urunId, Object.keys(atama.bedenMiktarlari || {}), o.olcuIdleri)] || 0);
             if (!adet)
                 return;
             const etkinRenk = ambalajRengiUygula(r, o, stok);
@@ -65131,10 +65302,10 @@ function UretimSiparisKarti({ order: o, onTamEkran, baslangicAcik, acikDisaridan
         const index = {};
         const liste = [];
         urun.recete
-            .filter((r) => r.proses === prosesAdi && r.mamulRenk === o.renk)
+            .filter((r) => r.proses === prosesAdi && receteSatiriMamulRenginde(r, o.urunId, o.renk, o.renkId))
             .forEach((r) => {
             const toplamAdet = (o.bedenMiktarlari || []).reduce((s, bm) => s + (bm.miktar || 0), 0);
-            const bm = (o.bedenMiktarlari || []).find((x) => x.beden === r.mamulBeden);
+            const bm = (o.bedenMiktarlari || []).find((x) => x.beden === receteSatiriBedenAdi(r, o.urunId, (o.bedenMiktarlari || []).map((y) => y.beden), o.olcuIdleri));
             const adet = r.mamulBeden === "Tüm Bedenler" ? toplamAdet : (bm ? bm.miktar : 0);
             if (!adet)
                 return;
@@ -65647,11 +65818,11 @@ function UretimSiparisKarti({ order: o, onTamEkran, baslangicAcik, acikDisaridan
                     const index = {};
                     const liste = [];
                     (urun.recete || [])
-                        .filter((r) => r.mamulRenk === o.renk)
+                        .filter((r) => receteSatiriMamulRenginde(r, o.urunId, o.renk, o.renkId))
                         .forEach((r) => {
                         const adet = r.mamulBeden === "Tüm Bedenler"
                             ? toplamAdet
-                            : ((o.bedenMiktarlari || []).find((bm) => bm.beden === r.mamulBeden) || {}).miktar || 0;
+                            : ((o.bedenMiktarlari || []).find((bm) => bm.beden === receteSatiriBedenAdi(r, o.urunId, (o.bedenMiktarlari || []).map((y) => y.beden), o.olcuIdleri)) || {}).miktar || 0;
                         if (!adet)
                             return;
                         const etkinRenk = ambalajRengiUygula(r, o, stok);
@@ -75549,7 +75720,7 @@ class HataKalkani extends React.Component {
       style: { padding: 24, fontFamily: "ui-monospace, monospace", background: "#FCE7DA",
                color: "#7A3B22", minHeight: "100vh", whiteSpace: "pre-wrap", lineHeight: 1.6 }
     },
-      React.createElement("h2", { style: { marginTop: 0, color: "#B85C2E" } }, "Uygulama durdu (s\u00FCr\u00FCm 1.744.57)"),
+      React.createElement("h2", { style: { marginTop: 0, color: "#B85C2E" } }, "Uygulama durdu (s\u00FCr\u00FCm 1.744.60)"),
       React.createElement("p", null, "Bu ekran\u0131n g\u00F6r\u00FCnt\u00FCs\u00FCn\u00FC g\u00F6nderin. Verileriniz diskte duruyor, silinmedi."),
       React.createElement("pre", { style: { background: "#fff", padding: 12, borderRadius: 6, overflow: "auto" } },
         String(h && h.message || h) + "\n\n" + String(h && h.stack || "")),
