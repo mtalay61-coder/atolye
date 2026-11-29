@@ -76,6 +76,17 @@ reçete paketinden önce Y'ye "adı yer tutucu olan renk / ölçü kaydı kimlik
 **Canlıda satır satır karşılaştırma:** `77-canli-recete-tuketim-karsilastirma-salt-okur.sql` (salt okur) — her satır için bugünkü varyant
 ile kimlikli kuralın bulduğu varyant; yer tutucu satırlarda reçetedeki kimlik ↔ bulunan varyantın renk / ölçü bağı ve etkinliği.
 
+## 0c. Canlıda satır satır karşılaştırma (sorgu 77, 29 Kasım) — SONUÇ
+
+221 / 221 satırda bugünkü yol (ad) ile kimlikli kural AYNI varyanta ulaşıyor; farklı / çözülemeyen **0**.
+- 131 satır: renk kimliği zaten doğru (A1).
+- 90 satır: rengi yer tutucu; satırdaki kimlik ("Standart" renk kaydı, kimlik sonu …hftl) yok sayılınca bugünkü RENKSİZ varyant (A2).
+  23 hammadde + ölçü grubunun hepsinde bulunan varyant etkin, renk bağı boş, ölçü bağı tek kayıtta (SÜNGER / TABAN ASTARI Boyut,
+  FUSPET Beden — ürünlerin kendi gruplarıyla tutarlı; envanterde grup çelişkisi 0).
+- "Standart" renk kaydına bağlı varyant 0; Tanımlar'ın renk listesinde adı yer tutucu olan 1 kayıt var (kimliğin kaynağı).
+- Kapsam: 46 satır ölçüsüz hammadde, 46 satır "bütün bedenler"; 175 satırda ölçü ve mamul bedeni tek kayıtta.
+Sonuç: düzeltilecek veri yok. Kimliğe geçiş bu veride tüketimin sonucunu DEĞİŞTİRMEZ; tek koşul "yer tutucu adda kimlik yok sayılır".
+
 ## 1. Bugün ne var
 
 **Reçete satırı** (`urunler.recete`, jsonb dizi; mamul ürünün içinde):
