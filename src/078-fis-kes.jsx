@@ -33,18 +33,39 @@ function fisYerTutucuDoldur(x, fisNo, anaNo) {
 // KİMLİK ESAS, AD GÖSTERİM (v1.744.51): hareketin düştüğü varyant ürünün varyantlarında bulunur (ekranın kullandığı birebir ad eşleşmesi)
 // ve o varyantın SUNUCUDAN gelen renk / ölçü kimliği satırla birlikte gider; sunucu kimlik verilmişse adı aramaz (stk_varyant_coz).
 // Kimlik yoksa (yeni açılan varyant, kimlik vermeyen sunucu, aynı adlı çift) eskisi gibi adla gider — istemci addan kimlik UYDURMAZ.
+// BELİRSİZLİKTE İLK KAYIT SEÇİLMEZ (v1.744.60 — inceleme bulgusu: aynı adlı iki varyantta `.find()` ilk kaydı alıyordu; K2 seçilmiş sipariş
+// kalemi kayıtta K1'e dönüşüyordu). Ad birden çok varyanta denk geliyorsa bir alanın kimliği YALNIZ hepsinde aynıysa döner; değilse boş.
 function fisKesVaryantKimligi(urun, h) {
-  const v = ((urun && urun.variants) || []).find((x) => (x.renk || "") === (h.renk || "") && (x.beden || "") === (h.beden || ""));
-  return { renkId: (v && v.renkKimlik) || null, olcuId: (v && v.olcuId) || null };
+  const es = ((urun && urun.variants) || []).filter((x) => (x.renk || "") === (h.renk || "") && (x.beden || "") === (h.beden || ""));
+  const ortak = (al) => { const s = new Set(es.map((x) => al(x) || "")); return s.size === 1 ? ([...s][0] || null) : null; };
+  return { renkId: ortak((x) => x.renkKimlik), olcuId: ortak((x) => x.olcuId) };
 }
-// SİPARİŞ KALEMİNİN KİMLİĞİ KAYITTA YENİDEN ÇÖZÜLÜR (v1.744.55 — kullanıcı: "Ürün değiştiğinde, renk/beden adı aynı kalsa bile eski
-// ürünün kimliği korunmasın; yeniden doğrulansın"). Kalemin ürünü + renk adı + ölçü adına uyan ETKİN tek varyantın kimlikleri yazılır;
-// yoksa kimlik alanları SİLİNİR (bayat kimlik taşınmaz — sunucu belirsizlik yoksa kendisi doldurur). Saf.
+// SİPARİŞ KALEMİNİN KİMLİĞİ KAYITTA DOĞRULANIR (v1.744.55 — kullanıcı: "Ürün değiştiğinde, renk/beden adı aynı kalsa bile eski ürünün
+// kimliği korunmasın; yeniden doğrulansın"; v1.744.60 — inceleme: "Geçerli seçilmiş kimliği korusun; belirsizlikte ilk kaydı seçmesin").
+//   1) Kalemdeki (seçilmiş) kimlik, kalemin ÜRÜNÜNDE o renk + ölçü adıyla bir varyanta aitse AYNEN KORUNUR — aynı adlı K1 / K2'den
+//      kullanıcının seçtiği kayıt, sipariş ürün ya da renk değişmeden kaydedilse de değişmez.
+//   2) Ait değilse (ürün / renk / ölçü değişmiş: bayat kimlik) taşınmaz; ada uyan TEK varyant varsa onun kimlikleri yazılır.
+//   3) Ad birden çok varyanta denk geliyorsa ve geçerli seçim yoksa kimlik YAZILMAZ (tahmin yok — sunucu da belirsizlikte doldurmaz).
+// Varyantlar: sunucunun kimlik deposu (045, aynı adlı kayıtları ayırır); okunamadıysa ürünün yerel varyantları. Saf.
 function kalemKimligiYenile(k, stok) {
-  const { renkId: _eskiRenk, olcuId: _eskiOlcu, ...kalan } = k || {};
+  const { renkId: eskiRenk, olcuId: eskiOlcu, ...kalan } = k || {};
   const u = (stok || []).find((p) => p.id === kalan.urunId);
-  const kim = u ? fisKesVaryantKimligi(u, { renk: kalan.renk, beden: kalan.beden }) : { renkId: null, olcuId: null };
-  return { ...kalan, ...(kim.renkId ? { renkId: kim.renkId } : {}), ...(kim.olcuId ? { olcuId: kim.olcuId } : {}) };
+  if (!u) return kalan;
+  const depo = typeof urunKimlikVaryantlari === "function" ? urunKimlikVaryantlari(u.id) : null;
+  const ad = (x) => (x && !(typeof stokV2YerTutucuMu === "function" && stokV2YerTutucuMu(x)) ? String(x) : "");
+  const liste = depo ? depo.map((v) => ({ renkId: v.renkId || null, olcuId: v.olcuId || null, renk: ad(v.renkAd), beden: ad(v.olcuAd) }))
+    : (u.variants || []).map((v) => ({ renkId: v.renkKimlik || null, olcuId: v.olcuId || null, renk: ad(v.renk), beden: ad(v.beden) }));
+  const es = liste.filter((v) => v.renk === ad(kalan.renk) && v.beden === ad(kalan.beden));
+  const yaz = (renkId, olcuId) => ({ ...kalan, ...(renkId ? { renkId } : {}), ...(olcuId ? { olcuId } : {}) });
+  if (eskiRenk || eskiOlcu) {
+    const secili = es.filter((v) => (!eskiRenk || v.renkId === eskiRenk) && (!eskiOlcu || v.olcuId === eskiOlcu));
+    if (secili.length) {
+      const tek = (al) => { const s = new Set(secili.map((v) => al(v) || "")); return s.size === 1 ? ([...s][0] || null) : null; };
+      return yaz(eskiRenk || tek((v) => v.renkId), eskiOlcu || tek((v) => v.olcuId));
+    }
+  }
+  const ortak = (al) => { const s = new Set(es.map((v) => al(v) || "")); return s.size === 1 ? ([...s][0] || null) : null; };
+  return yaz(ortak((v) => v.renkId), ortak((v) => v.olcuId));
 }
 // `acik` (v1.744.52): kullanıcı seçicide MEVCUT bir varyantı KİMLİĞİYLE seçtiyse { varyantId, renkId, olcuId } — satır varyant kimliğiyle
 // gider, sunucu ürün / renk / ölçü / etkinlik bağını doğrular (Paket Y). Ad yalnız gösterim ve tutarlılık denetimi için eşlik eder.

@@ -117,6 +117,21 @@ const stokK = [{ id: "ua", variants: [{ renk: "Siyah", beden: "40", renkKimlik: 
 bekle("kalem: ÜRÜN değişti, renk / ölçü adı aynı → eski ürünün kimliği taşınmaz, yeni ürünün varyantından alınır",
   [kalemKimligiYenile({ id: "k", urunId: "ub", renk: "Siyah", beden: "40", renkId: "r-s", olcuId: "b-40" }, stokK).renkId, kalemKimligiYenile({ id: "k", urunId: "ub", renk: "Siyah", beden: "40", renkId: "r-s", olcuId: "b-40" }, stokK).olcuId], ["r-s2", "b-40x"]);
 bekle("kalem: kimliği olmayan (pasif / bilinmeyen) varyanta geçildi → bayat kimlik alanları SİLİNİR", Object.keys(kalemKimligiYenile({ id: "k", urunId: "ub", renk: "Taba", beden: "40", renkId: "r-s", olcuId: "b-40" }, stokK)).filter((x) => /Id$/.test(x) && x !== "urunId"), []);
+// İNCELEME BULGUSU (v1.744.60): aynı adlı K1 / K2 varyantında seçilmiş kimlik kayıtta İLK kayda dönüşüyordu.
+kimlikDeposuKur(
+  [{ id: "v-k1", urun_id: "uk", renk_id: "r-k1", olcu_id: "b-40" }, { id: "v-k2", urun_id: "uk", renk_id: "r-k2", olcu_id: "b-40" }, { id: "v-s", urun_id: "uk", renk_id: "r-s", olcu_id: "b-40" }, { id: "v-o", urun_id: "uo", renk_id: "r-k1", olcu_id: "b-40" }],
+  [{ id: "r-k1", ad: "Kahve", tur: "renk", kod: "K1" }, { id: "r-k2", ad: "Kahve", tur: "renk", kod: "K2" }, { id: "r-s", ad: "Siyah", tur: "renk" }], [{ id: "b-40", ad: "40", tur: "Beden" }]);
+const stokIkiz = [{ id: "uk", variants: [{ renk: "Kahve", beden: "40", renkKimlik: "r-k1", olcuId: "b-40" }, { renk: "Kahve", beden: "40", renkKimlik: "r-k2", olcuId: "b-40" }, { renk: "Siyah", beden: "40", renkKimlik: "r-s", olcuId: "b-40" }] },
+  { id: "uo", variants: [{ renk: "Kahve", beden: "40", renkKimlik: "r-k1", olcuId: "b-40" }] }];
+const kk = (k) => { const y = kalemKimligiYenile(k, stokIkiz); return `${y.renkId || "-"}/${y.olcuId || "-"}`; };
+bekle("kalem: aynı adlı K1 / K2'den SEÇİLMİŞ K2, sipariş hiçbir şey değişmeden kaydedildi → K2 KORUNUR (ilk kayda dönüşmez)", kk({ id: "k", urunId: "uk", renk: "Kahve", beden: "40", renkId: "r-k2", olcuId: "b-40" }), "r-k2/b-40");
+bekle("kalem: seçilmiş K1 de korunur (sıra değil seçim belirler)", kk({ id: "k", urunId: "uk", renk: "Kahve", beden: "40", renkId: "r-k1", olcuId: "b-40" }), "r-k1/b-40");
+bekle("kalem: aynı adlı iki varyant, seçim YOK → renk kimliği YAZILMAZ (ilk kayıt seçilmez); ortak ölçü kimliği yazılır", kk({ id: "k", urunId: "uk", renk: "Kahve", beden: "40" }), "-/b-40");
+bekle("kalem: rengi Siyah'a çevrildi, eski (K2) kimliği taşıyor → bayat kimlik taşınmaz, Siyah'ın tek kaydı yazılır", kk({ id: "k", urunId: "uk", renk: "Siyah", beden: "40", renkId: "r-k2", olcuId: "b-40" }), "r-s/b-40");
+bekle("kalem: ÜRÜN değişti (yeni üründe aynı ad tek kayıt K1), eski ürünün K2 kimliği taşınmaz → yeni ürünün kaydı", kk({ id: "k", urunId: "uo", renk: "Kahve", beden: "40", renkId: "r-k2", olcuId: "b-40" }), "r-k1/b-40");
+bekle("fiş satırı: aynı adlı iki varyantta `fisKesVaryantKimligi` ilk kaydı seçmez (renk boş, ortak ölçü dolu)", fisKesVaryantKimligi(stokIkiz[0], { renk: "Kahve", beden: "40" }), { renkId: null, olcuId: "b-40" });
+kimlikDeposuKur(null, null, null);
+bekle("kalem: kimlik deposu okunamadı → yerel varyantlardan aynı kural (seçilmiş K2 korunur; seçimsiz belirsizlikte boş)", [kk({ id: "k", urunId: "uk", renk: "Kahve", beden: "40", renkId: "r-k2", olcuId: "b-40" }), kk({ id: "k", urunId: "uk", renk: "Kahve", beden: "40" })], ["r-k2/b-40", "-/b-40"]);
 stokV2AktifAyarla(false);
 kimlikDeposuKur(null, null, null);
 process.exit(hata);

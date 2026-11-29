@@ -763,8 +763,38 @@ function uretimEmriKimliksizMi(u) {
   const harita = ek.olcuIdleri && typeof ek.olcuIdleri === "object" ? ek.olcuIdleri : {};
   return (Array.isArray(u && u.beden_miktarlari) ? u.beden_miktarlari : []).some((b) => b && !yt(b.beden) && !harita[b.beden]);
 }
+// SUNUCUDA REÇETE TÜKETİM DENETİMİ VAR MI (v1.744.60 — inceleme bulgusu: "Paket R eksikken yeni istemci tüketimi durdurmuyor"). Reçete bağı
+// taşıyan tüketim, sunucuda o bağı doğrulayan paket (Paket R, en az `RECETE_PAKET_SURUMU`) kurulu DEĞİLSE eski yoldan denetimsiz geçerdi.
+// Paket kendi sürümünü `rct_surum()` ile bildirir; istemci tüketimden önce sorar. Yoksa / eskiyse / okunamadıysa tüketim GÖNDERİLMEZ.
+// Olumlu yanıt oturum boyunca saklanır (paket geri alınırsa sunucu zaten eski yola döner; sayfa yenilenince yeniden sorulur);
+// olumsuz yanıt saklanmaz — paket kurulunca sayfa yenilemeden çalışır.
+const RECETE_PAKET_SURUMU = 6;
+let _recetePaketiTamam = false;
+function recetePaketiSifirla() { _recetePaketiTamam = false; }
+async function recetePaketiDenetle() {
+  if (_recetePaketiTamam) return;
+  let s;
+  // GET: yalnız okur (sunucuda `stable`); yazma kapılarına (çevrimdışı kilit, eksik yükleme) takılmaz, kapıları da gevşetmez.
+  try { s = await supabaseIstek("rpc/rct_surum"); }
+  catch (e) {
+    const yok = /Supabase 404|PGRST202|Could not find the function/i.test(String((e && e.message) || ""));
+    const h = new Error(yok
+      ? "Sunucuda reçete tüketim denetimi (Paket R) kurulu değil — reçeteye bağlı tüketim gönderilmedi, hiçbir şey yazılmadı. Durumu yöneticinize bildirin."
+      : "Sunucudaki reçete tüketim denetimi doğrulanamadı (bağlantı) — tüketim gönderilmedi, hiçbir şey yazılmadı. Yeniden deneyin.");
+    h.recetePaketiYok = yok;
+    throw h;
+  }
+  if (!(Number(s) >= RECETE_PAKET_SURUMU)) {
+    const h = new Error(`Sunucudaki reçete tüketim denetimi eski (sürüm ${Number(s) || "?"}, gereken ${RECETE_PAKET_SURUMU}) — reçeteye bağlı tüketim gönderilmedi, hiçbir şey yazılmadı. Durumu yöneticinize bildirin.`);
+    h.recetePaketiYok = true;
+    throw h;
+  }
+  _recetePaketiTamam = true;
+}
 async function receteBagiEmriBekle(satirlar) {
   const idler = Array.from(new Set((satirlar || []).filter((s) => s && s.receteSatirId && s.receteUrunId && s.uretimId).map((s) => String(s.uretimId))));
+  if (!(satirlar || []).some((s) => s && (s.receteSatirId || s.receteUrunId))) return;
+  await recetePaketiDenetle();
   if (!idler.length) return;
   await uretimYazimiBekle();
   const liste = idler.map((x) => encodeURIComponent(`"${x.replace(/"/g, '\\"')}"`)).join(",");

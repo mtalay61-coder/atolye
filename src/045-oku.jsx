@@ -271,7 +271,7 @@ const RECETE_KIMLIK_SECIMI = new Map();
 function receteKimlikSecimiYaz(tur, hammaddeId, ad, id) { if (id) RECETE_KIMLIK_SECIMI.set(`${tur}|${hammaddeId}|${kimlikAdAnahtari(ad)}`, id); }
 function receteKimlikSecimiTemizle() { RECETE_KIMLIK_SECIMI.clear(); }
 function receteKimlikleriniYaz(eskiStok, yeniStok, tanimlar) {
-  const sonuc = { liste: yeniStok, belirsiz: [] };
+  const sonuc = { liste: yeniStok, belirsiz: [], pasif: [] };
   if (typeof stokV2Aktif !== "function" || !stokV2Aktif() || !Array.isArray(yeniStok)) return sonuc;
   const eskiUrun = new Map((eskiStok || []).map((u) => [u.id, u]));
   const urunBul = (id) => yeniStok.find((u) => u.id === id);
@@ -326,6 +326,10 @@ function receteKimlikleriniYaz(eskiStok, yeniStok, tanimlar) {
           const a = `${tur}|${sahipId}|${kimlikAdAnahtari(ad)}`;
           if (!belirsizAnahtar.has(a)) { belirsizAnahtar.add(a); sonuc.belirsiz.push({ hammaddeId: sahipId, hammaddeAd: sahipAd, tur, ad, adaylar: c.adaylar }); }
         }
+        // YENİ PASİF BAĞLANTI YOK (v1.744.60, inceleme): yeni / bağlantısı değişen alanda kimlik pasif bir kayda çıkıyorsa reçete kaydedilmez
+        // (sunucu aynı durumda KR082 verir). Eski satırın değişmeyen bağlantısı ve yalnız miktar düzenlemesi buraya hiç gelmez.
+        const kd = c.id ? (tur === "renk" ? KIMLIK_DEPOSU.renk : KIMLIK_DEPOSU.olcu).get(c.id) : null;
+        if (kd && kd.aktif === false) sonuc.pasif.push({ sahipAd, tur, ad });
         if ((c.id || "") === (r[alan] || "")) return;
         if (y === r) y = { ...r };
         if (c.id) y[alan] = c.id; else delete y[alan];

@@ -118,6 +118,24 @@ bekle("yalnız MAMUL tarafı değişti (beden 40 → 41): mamul kimliği yazıl�
 bekle("yalnız miktar değişti: iki tarafa da dokunulmaz (mevcut satır doldurulmaz)", mcalis(mes, [{ ...mes[0], miktar: 9 }]).satir[0], "Siyah/-·40/-");
 const mb2 = mcalis([], [ms("a", "Kahve", "40")]);
 bekle("mamulde AYNI ADLI iki renk: kimlik yazılmaz, `belirsiz` (kayıt sorulur)", [mb2.satir[0], mb2.belirsiz], ["Kahve/-·40/b-40", ["renk:Kahve:2"]]);
+kimlikDeposuKur(
+  [{ id: "v-siyah", urun_id: "astar", renk_id: "r-siyah" }, { id: "v-p", urun_id: "astar", renk_id: "r-pasif" }, { id: "m-s40", urun_id: "m", renk_id: "r-siyah", olcu_id: "b-40" }],
+  [{ id: "r-siyah", ad: "Siyah", tur: "renk" }, { id: "r-pasif", ad: "Mavi", tur: "renk", aktif: false }], [{ id: "b-40", ad: "40", tur: "Beden" }]);
+const pas = (eski, yeni) => receteKimlikleriniYaz(mst(eski), mst(yeni), null).pasif.map((x) => `${x.tur}:${x.ad}`);
+const pe = [{ id: "p", hammaddeUrunId: "astar", hammaddeAd: "ASTAR", renk: "Mavi", renkId: "r-pasif", beden: "Standart", mamulRenk: "Siyah", mamulBeden: "40", miktar: 1 }];
+bekle("YENİ satır pasif renk kaydına bağlanıyor → `pasif` döner (reçete kaydedilmez)", pas([], [{ ...pe[0], renkId: undefined }]), ["renk:Mavi"]);
+bekle("pasif renge bağlı ESKİ satırda yalnız miktar değişti → pasif bildirilmez (eski satır kaydı engellemez)", pas(pe, [{ ...pe[0], miktar: 5 }]), []);
+bekle("mevcut satırın rengi pasif kayda ÇEVRİLDİ → `pasif`", pas([{ ...pe[0], renk: "Siyah", renkId: "r-siyah" }], pe), ["renk:Mavi"]);
 stokV2AktifAyarla(false); kimlikDeposuKur(null, null, null);
 bekle("stok v2 kapalı / kimlikler yok: satır seçimi bugünkü gibi ADLA", [receteSatiriMamulRenginde({ mamulRenk: "Siyah" }, "m", "Siyah", null), receteSatiriBedenAdi({ mamulBeden: "40" }, "m", ["40", "41"], null)], [true, "40"]);
-process.exit(hata);
+(async () => {
+  console.log("Sunucuda reçete paketi var mı (tüketimden önce)");
+  const { recetePaketiDenetle, recetePaketiSifirla } = require("./erp.cjs");
+  const dene = async (yanit) => { recetePaketiSifirla(); const eski = global.fetch; global.fetch = async () => yanit; try { await recetePaketiDenetle(); return "tamam"; } catch (e) { return String(e.message).slice(0, 60); } finally { global.fetch = eski; } };
+  const y = (durum, govde) => ({ ok: durum < 400, status: durum, headers: { get: () => "application/json" }, text: async () => JSON.stringify(govde), json: async () => govde });
+  const sonuclar = [await dene(y(200, 6)), await dene(y(200, 5)), await dene(y(404, { code: "PGRST202", message: "Could not find the function public.rct_surum" }))];
+  if (sonuclar.every((x) => /Supabase|bağlantı|doğrulanamadı/.test(x) && x !== "tamam")) console.log("  (birim ortamında bulut kapalı: paket denetimi ekran sınamasında ölçülür)");
+  else bekle("sürüm 6 → tamam · sürüm 5 → eski, gönderilmez · fonksiyon yok → paket kurulu değil, gönderilmez", sonuclar.map((x) => (x === "tamam" ? x : /eski/.test(x) ? "eski" : /kurulu değil/.test(x) ? "yok" : x)), ["tamam", "eski", "yok"]);
+  process.exit(hata);
+})();
+

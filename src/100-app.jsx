@@ -1628,6 +1628,11 @@ function AtolyeUygulamasi() {
       rk = receteKimlikleriniYaz(guncelDurumRef.current.stok, suz.liste, guncelDurumRef.current.tanimlar);
     }
     receteKimlikSecimiTemizle();
+    if (rk.pasif.length) {
+      const p0 = rk.pasif[0];
+      showToast(`Reçete KAYDEDİLMEDİ — ${p0.sahipAd}: "${p0.ad}" ${p0.tur === "renk" ? "rengi" : "ölçüsü"} pasif bir kayda bağlı. Pasif kayıtla yeni reçete bağlantısı kurulmaz; önce Tanımlar'da etkinleştirin ya da başka kayıt seçin.`);
+      return { ok: false, hata: "pasif kayıt" };
+    }
     const next = rk.liste;
     if (suz.geriAlinan > 0) {
       showToast(`Fiyat değişikliği KAYDEDİLMEDİ — yetkiniz yok (${[suz.satis ? "satış fiyatı: sipariş düzenleme" : "", suz.alis ? "alış fiyatı: muhasebe düzenleme" : ""].filter(Boolean).join("; ")}). Öteki alanlar kaydedildi.`);
