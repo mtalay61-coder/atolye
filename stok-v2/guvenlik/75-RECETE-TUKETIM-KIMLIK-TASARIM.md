@@ -173,7 +173,45 @@ Kullanıcının üç kararı: (1) yer tutucu renk / ölçü kaydı kimlik olarak
 - **Tüketim** — `rct_varyant_coz(s)`: fiş satırı `receteSatirId` + `receteUrunId` taşıyorsa satır reçeteden okunur: satır yok KR084 · başka hammadde KR083 · reçetedeki ad–kimlik çelişkisi KR081 · pasif renk / ölçü kaydı ya da pasif varyant KR082; sonra `stk_varyant_coz_k`. Bağ taşımayan satır (ESKİ istemci) doğrudan Paket Y yoluna gider — bugünkü davranış aynen. `stk_yaz` (2 yer) ve `stk_fis_kaydet` (1 yer) bu fonksiyonu çağırır.
 - **Doldurma yok, mevcut satıra dokunma yok.** Önkoşul: Paket Y (KR077'li). Geri alma sırası: R → Y (Y geri-al, R kuruluyken durur).
 - **Sınama:** `test/inceleme/y-sunucu-sina.sh` 38 · `r-sunucu-sina.sh` 39 · `r-api-sina.sh` (gerçek giriş, REST PATCH + `fis_kes`) 13.
-- **İstemci henüz `receteSatirId` göndermiyor** → kurulduğunda tüketim retleri (KR081–084) istemci geçene kadar devreye girmez; reçete kaydı denetimi ve KR077 hemen etkilidir.
+- (İlk sürümde istemci bağ göndermiyordu; 1.744.57 ile gönderiyor — bkz. 5b.)
+
+## 5b. Paket R — ikinci sürüm (29 Kasım): hedef varyant REÇETEDEN çözülür · istemci 1.744.57
+
+**Tüketim (`rct_varyant_coz`).** İstemci (1.744.57) reçeteden düşen her hareketle üç alan gönderir: `receteUrunId` (reçetenin ürünü), `receteSatirId` (satır), `uretimId` (üretim emri). Sunucu:
+
+| Durum | Sonuç |
+|---|---|
+| İki bağ alanı da yok (eski istemci, reçetesiz hareket) | Paket Y yolu — bugünkü davranış |
+| İki bağ alanından yalnız biri, ya da bağ var üretim emri yok | **KR085** (yarım bağ adla geçirilmez) |
+| Satır o ürünün reçetesinde yok (silinmiş / başka reçetenin satır kimliği) | **KR084** |
+| Bağ kendi içinde tutarlı ama üretim emri başka ürünün | **KR083** |
+| Satır başka hammaddenin | **KR083** |
+| Satırın kimliği kayıtsız / adıyla çelişkili / pasif kayıt | **KR084 / KR081 / KR082** |
+| Yükteki renk ya da ölçü (ad ya da kimlik) reçetedekinden farklı — değiştirilmiş yük ya da BAYAT reçete | **KR083** |
+| Yükteki varyant kimliği reçetenin çıktığı varyant değil | **KR083** |
+| Düşülecek varyant ya da renk / ölçü kaydı pasif | **KR082** |
+
+Hedef varyant yükten değil **reçete satırından** kurulur (`urunId` + satırın `renkId` / `renk` + `olcuId` / `beden`) ve Paket Y çözücüsüne verilir; yük yalnız karşılaştırılır. Yük kimliksiz (yalnız ad) gelse de hedef reçetedeki kimlikten çıkar. Reçete satırı henüz yalnız adlıysa (kimlik yazılmamış eski satır) adı uyuşan gönderilen kimlik kullanılır. Yer tutucu alan: kimlik yok sayılır, renksiz / ölçüsüz varyant. `ambalajRengi: true` (renk siparişteki kutu tercihinden): renk yükten alınır; satır `ambalajDegisken: false` ise KR083. Emir satırı sunucuda henüz yoksa ürün karşılaştırması yapılamaz (öteki denetimler çalışır). Her ret fişi bütünüyle geri alır: fiş, hareket, varyant, miktar değişmez. İstemci bağı `ek` alanında da bıraktığı için hareket hangi reçete satırından düştüğünü saklar.
+
+**"Yalnız değişen reçete satırı denetlenir" — kesin tanım (sunucu `rct_satir_denetle`, istemci `receteKimlikleriniYaz` aynı kural).** Satırlar **satır kimliğiyle (`id`)** eşlenir. Bir satır, eski reçetede aynı kimlikli satır varsa VE şu beş alan aynıysa *değişmemiştir*: `hammaddeUrunId`, `renk`, `renkId`, `beden`, `olcuId`.
+
+| İşlem | Nasıl ele alınır |
+|---|---|
+| **Miktar** (ve birim, proses, açıklama, mamul rengi / bedeni) değişikliği, satır kimliği aynı | Değişmemiş sayılır: doğrulanmaz, kimliğe dokunulmaz — çelişkili eski satırda bile kabul. |
+| **Satır kopyalama** (yeni satır kimliği) | YENİ satırdır, tam doğrulanır. Sağlıklı satırın kopyası kabul; çelişkili satırın kopyası KR081; yer tutucu satırın kopyası kabul (kimlik alanı değiştirilmez, doğrulanmaz). |
+| Satırın **silinip yeni kimlikle yeniden yazılması** (ekranın düzenleme biçimi; yalnız miktar farklı olsa da) | Kopyayla aynı: yeni satır. Çelişkili satır böyle yeniden yazılamaz (KR081) — önce rengi düzeltilir. Canlıda çelişkili satır yok (envanter: 0). |
+| **Kimlik değiştirme**, ad aynı, kimlik aynı adlı başka kayda | Doğrulanır; ad uyuştuğu için kabul. |
+| Kimlik değiştirme, yeni kimlik başka adlı ya da kayıtsız | KR081 / KR084; satır değişmez. |
+| **Kimlik kaldırma** (ad duruyor) | Kabul: satır adlı satıra döner, çelişki yok; sunucu kimlik uydurmaz. |
+| Ad değişti, kimlik eski kaldı (kimliği güncellemeyen eski istemci — bayat kimlik) | Reddedilmez: kimlik hammaddenin o adla tek varyantından yeniden bulunur, yoksa boşaltılır. |
+| Ad ve kimlik birlikte değişti, tutarlı ama pasif kayıt | Reçete kaydı kabul; engel tüketimde (KR082). |
+| Hammadde değişti | Doğrulanır (renk / ölçü kimliği adıyla, ölçü grubu hammaddeyle uyuşmalı). |
+
+**İstemci (1.744.57).** Reçete renk seçicisinde aynı adlı kayıtlar ayrı seçenektir (değer kayıt kimliği, etiket tür · kod); seçilen kimlik satıra yazılır. Seçicisiz yollarda (şablon, kopya, ölçü) yeni / değişen satıra kimlik kayıtta yazılır: hammaddenin o adla tek varyant kaydı → yoksa Tanımlar'da tek etkin kayıt; birden çok aday varsa kayıt sorulur, seçilmezse reçete kaydedilmez. Değişmeyen satır doldurulmaz. Tüketimde düşülecek varyantı istemci aynı adlı iki kayıt arasında seçmez (yük adla gider); kararı sunucu reçeteden verir.
+
+**Sınama.** `r-sunucu-sina.sh` 68 · `r-api-sina.sh` 28 (gerçek giriş, REST + `fis_kes`) · `ekran-recete-zincir.js` 6 (seçici → reçete satırı → K2 varyantı → geri alma → bayat reçetede ret) · `birim-recete-kimlik.js` 20 · kalıcılık: `EKRAN_HTTP=1 ekran-kimlik-yollar.js` (HTTPS kökeni, yerel depo geri konmadan) 13.
+
+**Kapsam dışı (sonraki adımlar):** mamul renk / beden kimlikleri (`mamulRenk` üretim emrinin rengiyle sunucuda karşılaştırılmıyor); mevcut satırların doldurulması; reçetedeki ölçü seçicisinin kayıt bazlı seçeneği (bugün belirsizlikte kayıtta sorulur).
 
 ## 6. İstemci
 
