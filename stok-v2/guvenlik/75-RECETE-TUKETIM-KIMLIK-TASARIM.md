@@ -213,6 +213,26 @@ Hedef varyant yükten değil **reçete satırından** kurulur (`urunId` + satır
 
 **Kapsam dışı (sonraki adımlar):** mamul renk / beden kimlikleri (`mamulRenk` üretim emrinin rengiyle sunucuda karşılaştırılmıyor); mevcut satırların doldurulması; reçetedeki ölçü seçicisinin kayıt bazlı seçeneği (bugün belirsizlikte kayıtta sorulur).
 
+## 5c. Paket R — üçüncü sürüm (29 Kasım) · istemci 1.744.58
+
+**Üretim emri sunucuda kayıtlı olmalı.** Reçeteye bağlı tüketimde emir kimliği sunucuda yoksa **KR086** (sürüm 2'de bu durumda ürün karşılaştırması atlanıyordu — kaldırıldı). Kapsadığı durumlar: emir henüz kaydedilmemiş, emir silinmiş, kimlik başka bir firmaya ait. Firmalar AYRI veritabanıdır (tablolarda firma sütunu yok; firma kodu → ayrı Supabase projesi): bu veritabanında olmayan emir bu firmanın emri değildir. Emir var ama başka ürünün → KR083 (değişmedi). İstemci: yoldaki `uretim` yazması beklenir (`uretimYazimiBekle`), emir sunucudan sorulur (üç deneme); yoksa istek HİÇ gönderilmez ve açıklama gösterilir (`receteBagiEmriBekle` — `fis_kes` ve köprü `stk_yaz` / `fis_yaz` öncesi).
+
+**Reçete değişikliği MEVCUT (açık) üretime hangi kuralla uygulanır.** *Açık üretim emri reçeteyi dondurmaz: tüketim, teslimin yapıldığı andaki GÜNCEL reçeteyle hesaplanır.* (Uygulamanın bugünkü davranışı da budur — reçete teslim anında okunur; emirde reçete kopyası tutulmaz.) Buna göre:
+
+| Değişiklik | Açık üretime etkisi |
+|---|---|
+| Birim **miktar** değişti | Bundan SONRAKİ teslimler yeni miktarla düşer. Daha önce alınmış (kısmi) teslimlerin hareketleri değişmez. Ekranı eski reçeteyle açık duran kullanıcı eski miktarla teslim alamaz: **KR087**, yenileyip güncel miktarla alır. |
+| **Proses** değişti | Satır artık yeni prosesin teslimiyle düşer. Eski prosesin teslimi o satırı düşmeye çalışırsa **KR087**. |
+| **Renk / ölçü** değişti | Sonraki teslimler yeni varyanttan. Eski hâliyle gönderilen yük **KR083**. |
+| Satır **silindi** | Sonraki teslimler o hammaddeyi düşmez. Eski hâliyle gönderilen yük **KR084**. |
+| "Elle verilen" miktar (iş verirken girilen toplam) | Düşülen TOPLAM kullanıcının girdiği miktardır (reçete × adet değil) — bu bilinçli bir üzerine yazmadır ve korunur; yine de istemci güncel reçeteyi görmüş olmalı (aynı denetim). |
+
+Denetimin yolu: istemci her tüketim satırıyla hesabında kullandığı `receteMiktar` (birim miktar) ve `receteProses` değerlerini gönderir; sunucu güncel satırla karşılaştırır. Biri gönderilmemişse KR085 (denetimsiz geçirilmez). Sayı biçimi (3 / 3.0) ve baştaki-sondaki boşluk fark sayılmaz. Bağ taşımayan eski istemci bu denetimden geçmez (bugünkü davranış).
+
+**Reçete düzenlemesinde satır kimliği korunur (istemci, `055 receteSatirKimlikleriniKoru`).** Ekran satırı silip kimliksiz yeniden ekliyordu → her düzenleme yeni kimlik. Artık kimliksiz yeni satır aynı çağrıda silinen satırın YERİNE geçiyorsa onun kimliğini alır (eşleme: mamul rengi + mamul bedeni + hammadde + ölçü → … + hammadde → mamul rengi + bedeni → silinen = eklenen sayısıysa sırayla). Karşılığı olmayan satır (gerçek kopya, yeni ekleme, bölmede ikinci satır) yeni kimlik alır. Sonuç: miktar değişikliği sunucuda "değişmemiş satır"dır (çelişkili eski satırda da kabul); renk değişikliği "değişen satır"dır (doğrulanır) ama yeni satır değildir; açık teslim formunun bağı kimlik yüzünden kopmaz — bayatlık artık içerikle (renk / ölçü / miktar / proses) yakalanır. 5b tablosundaki "silinip yeni kimlikle yeniden yazım" satırı yalnız ESKİ istemciler (≤ 1.744.57) için geçerlidir.
+
+**Sınama.** `r-sunucu-sina.sh` 81 (E1–E4 emir, M1–M7 miktar / proses) · `r-api-sina.sh` 38 (A27–A35) · `ekran-recete-zincir.js` 12 (kimlik korunması, miktar düzenleme, bayat miktar / renk / proses, emir yok, güncel reçeteyle teslim) · `birim-recete-kimlik.js` 29.
+
 ## 6. İstemci
 
 | Yer | Değişiklik |
