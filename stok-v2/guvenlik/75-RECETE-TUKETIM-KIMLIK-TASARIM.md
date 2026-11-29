@@ -233,6 +233,18 @@ Denetimin yolu: istemci her tüketim satırıyla hesabında kullandığı `recet
 
 **Sınama.** `r-sunucu-sina.sh` 81 (E1–E4 emir, M1–M7 miktar / proses) · `r-api-sina.sh` 38 (A27–A35) · `ekran-recete-zincir.js` 12 (kimlik korunması, miktar düzenleme, bayat miktar / renk / proses, emir yok, güncel reçeteyle teslim) · `birim-recete-kimlik.js` 29.
 
+## 5d. Paket R — dördüncü sürüm (29 Kasım) · istemci 1.744.59: kimliksiz üretim emri
+
+**Kullanıcı kararı:** "Eski üretim emri uyumluluğu için ekstra çalışma yapma. Kimliksiz emirle karşılaşılırsa açıklayıcı mesajla işlemi durdur; adla eşleştirme yolu ekleme. … Mevcut üretimleri silme."
+
+- **Kural:** reçeteye bağlı (kimlikli) tüketimde üretim emrinin rengi ve HER bedeni kimliğiyle kayıtlı olmalı: yer tutucu olmayan renk için `ek.renkId`, yer tutucu olmayan her beden için `ek.olcuIdleri[beden]`. Değilse **KR088** — teslim bütünüyle reddedilir, hiçbir şey yazılmaz; emir silinmez, değiştirilmez. Adla eşleştirme yolu YOK.
+- **Kimliği kim yazar:** Paket S (`tanim_kimlik_koru`, `uretim` tablosu) yeni / değişen emre sunucuda yazar; istemci göndermez. Bu yüzden **Paket R'nin önkoşulu artık Paket S** (kurulumda denetlenir; durum sorgusu 9. satır). Rengi / bedeni tek bir kayda bağlanamayan emirde S kimlik yazamaz → o emir de KR088'e düşer (tahmin yok).
+- **İstemci:** `030 uretimEmriKimliksizMi` + `receteBagiEmriBekle` — emir sunucudan sorulurken kimlikleri de okunur; kimliksizse istek gönderilmez, mesaj: "… üretim emri renk / beden kimliği taşımıyor … Emir silinmedi, değiştirilmedi; durumu yöneticinize bildirin."
+- **Eski istemci** (bağ göndermeyen) kimliksiz emirle bugünkü gibi çalışır (N4).
+- **Mevcut emirler:** paket hiçbir emri değiştirmez. Canlıdaki açık emirlerin kaçının kimliksiz olduğu durum sorgusunun 10. satırında görünür (salt okur). Bunların ne yapılacağı (S'nin doldurma dosyası, kapatma, bekletme) ayrı karar.
+- **Sınama:** `r-sunucu-sina.sh` 89 (N1–N7) · `r-api-sina.sh` 42 (A36–A39) · `ekran-emir-kimlik-zincir.js` 5 (ekrandan yeni emir → kimlikli oluştu → iş verme → teslim → tüketim + mamul girişi → geri alma → kimliksiz emirde durma) · birim 34.
+- **Hâlâ yapılmayan (mamul bağının kalanı, 79 A bölümü):** reçete satırının `mamulRenk` / `mamulBeden`'i emrin kimliğiyle sunucuda karşılaştırılmıyor; satır seçimi istemcide adla.
+
 ## 6. İstemci
 
 | Yer | Değişiklik |

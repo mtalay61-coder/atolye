@@ -1,0 +1,27 @@
+ekran-emir-kimlik-zincir · istemci 1.744.59 · PostgreSQL kipi (şablon b12_vosyr) · rct_varyant_coz, stk_varyant_coz_k
+  başlangıç (ASTAR): {"k1":100,"k2":100,"siyah":100}
+
+■ 1 · YENİ ÜRETİM EMRİ ekrandan: Üretim › Yeni Üretim Siparişi
+  SUNUCU · yeni emir: {"id":"uretim-mx1xdoga-0u09","siparis_no":"10001","renk":"Siyah","ek":{"beden":"Siyah · 40:10","renkId":"r-siyah","olcuIdleri":{"40":"b-40"}},"beden_miktarlari":[{"beden":"40","miktar":10}]}
+  ✓ 1 · ekrandan açılan YENİ emir sunucuda renk ve beden KİMLİĞİYLE oluştu (istemci kimlik göndermedi; Paket S yazdı)
+
+■ 2 · İŞ VERME → TESLİM → TÜKETİM: emir 10001 · Dikim (10 çift × 2 desi = 20)
+  EKRAN · iş verme bildirimi: 10 adet (40:10) Ekran Usta'a verildi · sunucuda atama: [{"verildi_mi":true,"miktar":10}]
+  GİDEN · tüketim satırı: [{"renk":"Siyah","miktar":-20,"receteUrunId":"ekr-bot","receteSatirId":"rc-0","uretimId":"uretim-mx1xdoga-0u09","receteMiktar":2}]
+  SUNUCU · bildirim: ÜRT-261129001 · 10001 tüm prosesler tamamlandı — mamul stoğa eklendi
+  HAREKET · [{"v":"v-astar-siyah","m":-20,"rs":"rc-0","f":"ÜRT-261129001"},{"v":"vry-ekr-Siyah-40","m":10,"rs":null,"f":"ÜRT-261129001"}] · ASTAR: {"k1":100,"k2":100,"siyah":80} · mamul: {"Siyah-40":10,"Siyah-41":0,"Taba-40":0,"Taba-41":0}
+  ✓ 2a · tüketim satırı reçete bağı + YENİ emrin kimliğiyle gitti; sunucu kabul etti
+  ✓ 2b · hammadde reçete satırının varyantından düştü (Siyah −20), mamul emrin renk + beden varyantına girdi (Siyah 40 +10); başka varyant değişmedi
+
+■ 3 · İPTAL: teslim ekrandan geri alınır
+  EKRAN · Üretim kartı › detay / geri al › Geri Al · bildirim: "Dikim" için 10 adetlik teslim alma işlemi geri alındı — hammadde ve işçilik geri alındı · fişler: [{"id":"ÜRT-261129001","iptal":true}] · ASTAR: {"k1":100,"k2":100,"siyah":100} · mamul: {"Siyah-40":0,"Siyah-41":0,"Taba-40":0,"Taba-41":0}
+  ✓ 3 · iptalden sonra hammadde ve mamul bütün varyantlarda başlangıç miktarında; teslim fişi iptal
+
+■ 4 · KİMLİKSİZ (ESKİ) EMİR: ESK1 (renk ve beden adla, kimlik yok) teslim alınmak istenir
+  EKRAN · açık teslim formu sayısı: 1 · kart: Teslim Al · 10 adet verilmişti BEDEN 40 Σ VERİLEN 10 10 SAĞLAM 10 TAMİR HURDA Ar
+  giden fis_kes isteği: 0 · bildirim: Teslim kaydedilemedi — hiçbir değişiklik yapılmadı ("ESK1" üretim emri renk / beden kimliği taşımıyor (kimlikler yazılmadan önce açılmış bir emir) — tüketim gönderilmedi, hiçbir şey yazılmadı. Emir silinmedi, değ)
+  kayıtlar AYNI · ASTAR: {"k1":100,"k2":100,"siyah":100}
+  ✓ 4 · kimliksiz emirde tüketim GÖNDERİLMEDİ; açıklayıcı mesaj gösterildi; fiş, hareket, cari, varyant ve miktarlar AYNI; emir ve ataması SİLİNMEDİ, DEĞİŞMEDİ
+
+  sayfa hatası: []
+SONUÇ: 5 geçti · 0 kaldı

@@ -84,6 +84,13 @@ k "A27–A33 yedi reddedilen istekten sonra varyant · hareket · fiş sayılar�
 h=$(degis s1 '{"miktar":4,"proses":"Dikim"}'); h2=$(fis "{@$BS,\"uretimId\":\"u-1\",\"miktar\":-2,\"receteMiktar\":2,\"receteProses\":\"\"}" 1.744.58); k "A34 reçete API'den değişti (miktar 2 → 4, proses Dikim; satır kimliği aynı — HTTP 204), eski hâliyle tüketim: HTTP 400 KR087" "$h|$h2|$(kod)" "204|400|KR087"
 h=$(fis "{@$BS,\"uretimId\":\"u-1\",\"miktar\":-4,\"receteMiktar\":4,\"receteProses\":\"Dikim\"}" 1.744.58); k "A35 güncel hâliyle: HTTP 200" "$h" "200"
 psql -X -q "${P%/postgres}/postgres" -c "drop database if exists firma_b" > /dev/null 2>&1
+echo "— kimliksiz (eski) emir · yeni emir kimlikle (HTTP)"
+Q -c "set session_replication_role = replica" -c "insert into public.uretim (id, siparis_no, urun_id, renk, beden_miktarlari, ek) values ('u-eski', 'ESKI-1', 'r-m', 'Siyah', '[{\"beden\":\"40\",\"miktar\":5}]', '{}')" -c "insert into public.stk_varyant (id, urun_id, renk_id, olcu_id, aktif) values ('rv-m-40', 'r-m', 'r-siyah', 'b-40', true)"
+i4=$(iz); m4=$(mik rv-siyah); u4=$(Q -c "select md5(to_jsonb(u)::text) from public.uretim u where id = 'u-eski'")
+h=$(fis "{@$BS,\"uretimId\":\"u-eski\"}" 1.744.59); k "A36 KİMLİKSİZ emir: HTTP 400 KR088; hiçbir şey yazılmadı; emir silinmedi, değişmedi" "$h|$(kod)|$([ "$(iz)|$(mik rv-siyah)|$(Q -c "select md5(to_jsonb(u)::text) from public.uretim u where id = 'u-eski'")" = "$i4|$m4|$u4" ] && echo aynı)" "400|KR088|aynı"
+h=$(ist POST uretim '{"id":"u-yeni","siparis_no":"YENI-1","urun_id":"r-m","renk":"Siyah","beden_miktarlari":[{"beden":"40","miktar":5}],"ek":{}}' 1.744.59); k "A37 YENİ emir REST ile (kimlik gönderilmeden) açıldı: sunucu renk ve beden kimliğini yazdı" "$h|$(Q -c "select (ek ->> 'renkId') || '/' || (ek -> 'olcuIdleri' ->> '40') from public.uretim where id = 'u-yeni'")" "201|r-siyah/b-40"
+h=$(fis "{@$BS,\"uretimId\":\"u-yeni\",\"miktar\":-4,\"receteMiktar\":4,\"receteProses\":\"Dikim\"}" 1.744.59); k "A38 yeni (kimlikli) emirle tüketim: HTTP 200, 4 düştü" "$h|$(mik rv-siyah)" "200|$(awk "BEGIN{print $m4-4}")"
+fno=$(Q -c "select fis_id from public.stk_hareket where uretim_id = 'u-yeni' and not iptal limit 1"); h=$(ist POST rpc/fis_iptal "{\"p\":{\"no\":\"$fno\"}}" 1.744.59); k "A39 fiş API'den iptal: miktar tüketim öncesine döndü" "$h|$(mik rv-siyah)|$(Q -c "select iptal from public.stk_fis where id = '$fno'")" "200|$m4|t"
 for d in 78-r-geri-al.sql 73-y-geri-al.sql 71-s-geri-al.sql 59-v-geri-al.sql 62-o-geri-al.sql; do Q -f $G/$d > /dev/null 2>&1 || true; done
 echo "  (sınama sonunda yerel Supabase'deki paketler geri alındı: $(Q -f $G/78-r-durum-salt-okur.sql 2>/dev/null | tail -1 | cut -d'|' -f3))"
 echo "SONUÇ: $gecen geçti · $kalan kaldı"
