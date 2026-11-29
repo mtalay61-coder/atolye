@@ -1,4 +1,4 @@
-ekran-olcu-grubu · istemci 1.744.48 · PostgreSQL kipi (şablon b12_vosyr) · paketler: K + V + Ö + S
+ekran-olcu-grubu · istemci 1.744.63 · PostgreSQL kipi (şablon b12_vosyr) · paketler: K + V + Ö + S
   başlangıç: {"ASTAR · ölçüsüz":100,"SÜNGER · 40 [Boyut]":100,"ÇELİŞKİLİ · 40 [Boyut]":100}
 
 ■ 1 · STOK GİRİŞİ (ekrandan): SÜNGER · 40 → +12   ("40" hem Beden hem Boyut grubunda tanımlı; ürün Boyut, renksiz)

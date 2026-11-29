@@ -1,4 +1,4 @@
-ekran-tanim-tazele · istemci 1.744.48 (/home/user/atolye-46) · PostgreSQL kipi (şablon b12_vosyr: dört paket + B1, CRLF kurulum)
+ekran-tanim-tazele · istemci 1.744.63 (/home/user/atolye-g63) · PostgreSQL kipi (şablon b12_vosyr: dört paket + B1, CRLF kurulum)
 
 ■ T1 aynı cihaz: "Vizon Yılan" → "Vizon Deri", ardından aynı cihazdan renk eklenir, sayfa yenilenir
   ✓ T1 başlangıç: rozet var, kopuk bağ yok

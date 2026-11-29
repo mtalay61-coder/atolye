@@ -1,0 +1,30 @@
+== y-sunucu: SONUÇ: 38 geçti · 0 kaldı
+== r-sunucu: SONUÇ: 129 geçti · 0 kaldı
+== s-sunucu: SONUÇ: 30 geçti · 0 kaldı
+== yetki matrisi: ── b3a2-matris reg_rm: 448 uyumlu · 0 AÇIK · 0 fazla kısıt / yanlış gerekçe ──
+== 1.744.62 teslim ölçümü: SONUÇ: 3 geçti · 0 kaldı 
+== 1.744.62 olcu-grubu: SONUÇ: 9 geçti · 0 kaldı 
+== 1.744.62 istemci-kimlik: SONUÇ: 6 geçti · 0 kaldı 
+== 1.744.62 ekran-stok: ── ekran-stok: 24 geçti, 0 kaldı ── 
+== 1.744.62 tanim-tazele: SONUÇ: 27 geçti · 0 kaldı 
+== 1.744.62 reçete zinciri: SONUÇ: 12 geçti · 0 kaldı 
+== 1.744.62 emir kimlik zinciri: SONUÇ: 6 geçti · 0 kaldı 
+== 1.744.62 sipariş K1/K2 kimliği: SONUÇ: 3 geçti · 0 kaldı 
+== 1.744.62 zincir: SONUÇ: 19 geçti · 0 kaldı 
+== 1.744.62 ürün kartı: SONUÇ: 11 geçti · 0 kaldı 
+== 1.744.62 kimlik yolları (HTTPS kökeni, geri koyma yok): SONUÇ: 13 geçti · 0 kaldı 
+== 1.744.62 k-istemci: SONUÇ: 11 geçti · 0 kaldı 
+== 1.744.62 ekran-kasa: ── ekran-kasa: 29 geçti, 0 kaldı ── 
+== 1.744.62 ekran-cari-virman: ── ekran-cari-virman: 29 ✓ / 0 ✗ ── 
+== 1.744.48 teslim ölçümü: SONUÇ: 3 geçti · 0 kaldı 
+== 1.744.48 olcu-grubu: SONUÇ: 9 geçti · 0 kaldı 
+== 1.744.48 istemci-kimlik: SONUÇ: 6 geçti · 0 kaldı 
+== 1.744.48 ekran-stok: ── ekran-stok: 24 geçti, 0 kaldı ── 
+== 1.744.48 tanim-tazele: SONUÇ: 27 geçti · 0 kaldı 
+== 1.744.63 teslim ölçümü: SONUÇ: 3 geçti · 0 kaldı 
+== 1.744.63 olcu-grubu: SONUÇ: 9 geçti · 0 kaldı 
+== 1.744.63 istemci-kimlik: SONUÇ: 6 geçti · 0 kaldı 
+== 1.744.63 ekran-stok: ── ekran-stok: 24 geçti, 0 kaldı ── 
+== 1.744.63 tanim-tazele: SONUÇ: 27 geçti · 0 kaldı 
+== personel-akis:   ✓ [Selin İZİNLİ: urunler satış fiyatı PATCH → geçti, değer yazıldı] [true,1,120]   ✓ [Murat İZİNLİ: urunler alış fiyatı PATCH → geçti, değer yazıldı] [true,1,60] ── ekran-personel-akis: 118 geçti · 0 kaldı ── 
+== BİTTİ
