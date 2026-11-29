@@ -30,6 +30,13 @@ begin
   v_urun text; v_renk text; v_olcu text; v_aktif boolean; v_yeni boolean;
   sonuc text;
 begin
+  -- YER TUTUCU ADLI KAYIT KİMLİK DEĞİLDİR (29 Kasım — canlıda adı "Standart" olan bir renk kaydı var ve 90 reçete satırı onun kimliğini
+  -- taşıyor; o kimlik gönderilirse renksiz varyantın yanında "Standart" kaydına bağlı YENİ varyant açılıyordu). Gönderilen renk / ölçü
+  -- kimliği adı yer tutucu ("Standart" / boş) olan bir kaydı gösteriyorsa ve satırın adı da yer tutucuysa (ya da boşsa) kimlik YOK
+  -- SAYILIR: satır renksiz / ölçüsüzdür (bugünkü adlı yolun sonucu). Satırın adı başka bir şeyse aşağıda ad–kimlik çelişkisi (KR071).
+  -- Bu, GEÇERLİ kimlikle birlikte boş ad gönderilmesinden farklıdır: orada kayıt gerçek bir renktir ve kimlik aynen kullanılır.
+  if rid is not null and public.stk_yer_tutucu_mu(rad) and exists (select 1 from public.stk_renk r where r.id = rid and public.stk_yer_tutucu_mu(r.ad)) then rid := null; end if;
+  if oid_ is not null and public.stk_yer_tutucu_mu(oad) and exists (select 1 from public.stk_olcu o where o.id = oid_ and public.stk_yer_tutucu_mu(o.ad)) then oid_ := null; end if;
   -- Kimlik taşımayan satır: bugünkü kural (ad → ürünün varyantı / grubu; Paket Ö ve V korumaları) aynen.
   if vid is null and rid is null and oid_ is null then
     return public.stk_varyant_coz(urun, null, rad, null, oad);
@@ -70,6 +77,10 @@ begin
   --    Eşzamanlı iki istek: stk_varyant_tekil dizini (ürün, renk kimliği, ölçü kimliği) ve Paket V kilidi tek varyant bırakır.
   sonuc := public.stk_varyant_coz(urun, rid, rad, oid_, oad);
   select (olusturma >= transaction_timestamp()) into v_yeni from public.stk_varyant where id = sonuc;
+  -- Son güvence: hangi yoldan gelirse gelsin, adı yer tutucu olan renk / ölçü kaydına bağlı YENİ varyant açılmaz.
+  if v_yeni and exists (select 1 from public.stk_varyant v left join public.stk_renk r on r.id = v.renk_id left join public.stk_olcu o on o.id = v.olcu_id
+                         where v.id = sonuc and ((v.renk_id is not null and public.stk_yer_tutucu_mu(r.ad)) or (v.olcu_id is not null and public.stk_yer_tutucu_mu(o.ad)))) then
+    raise exception ''KR077: "%" ürününde adı yer tutucu ("Standart") olan renk / ölçü kaydı kimlik olarak kullanılamaz — yeni varyant açılmadı, hiçbir şey kaydedilmedi.'', uad using errcode = ''KR077''; end if;
   if v_yeni and (coalesce(r_aktif, true) = false or coalesce(o_aktif, true) = false) then
     raise exception ''KR074: "%" ürününde pasif renk / ölçü kaydıyla yeni varyant açılmadı — hiçbir şey kaydedilmedi.'', uad using errcode = ''KR074''; end if;
   return sonuc;
@@ -104,17 +115,18 @@ end';
   end if;
 end $$;
 select 1 as no, 'doğrulama fonksiyonu stk_varyant_coz_k' as kontrol, case when to_regprocedure('public.stk_varyant_coz_k(jsonb)') is null then 'yok' else 'var' end as durum
-union all select 2, 'fiş kesici (stk_fis_kaydet) doğrulamadan geçiyor', (select case when position('stk_varyant_coz_k(s)' in prosrc) > 0 then 'evet' else 'hayır' end from pg_proc where oid = to_regprocedure('public.stk_fis_kaydet(jsonb)'))
-union all select 3, 'köprü (stk_yaz) doğrulamadan geçiyor', (select case when (length(prosrc) - length(replace(prosrc, 'stk_varyant_coz_k(s)', ''))) / length('stk_varyant_coz_k(s)') = 2 then 'evet (2 yer)' else 'hayır' end from pg_proc where oid = to_regprocedure('public.stk_yaz(jsonb)'))
+union all select 2, 'fiş kesici (stk_fis_kaydet) doğrulamadan geçiyor', (select case when position('stk_varyant_coz_k(s)' in prosrc) > 0 then 'evet' when position('rct_varyant_coz(s)' in prosrc) > 0 then 'evet (Paket R sarmalayıcısı üzerinden)' else 'hayır' end from pg_proc where oid = to_regprocedure('public.stk_fis_kaydet(jsonb)'))
+union all select 3, 'köprü (stk_yaz) doğrulamadan geçiyor', (select case when (length(prosrc) - length(replace(prosrc, 'stk_varyant_coz_k(s)', ''))) / length('stk_varyant_coz_k(s)') = 2 then 'evet (2 yer)' when (length(prosrc) - length(replace(prosrc, 'rct_varyant_coz(s)', ''))) / length('rct_varyant_coz(s)') = 2 then 'evet (2 yer, Paket R sarmalayıcısı üzerinden)' else 'hayır' end from pg_proc where oid = to_regprocedure('public.stk_yaz(jsonb)'))
 union all select 4, 'varyant açma (stk_varyant_ac) doğrulamadan geçiyor', (select case when position('stk_varyant_coz_k(p)' in prosrc) > 0 then 'evet' else 'hayır' end from pg_proc where oid = to_regprocedure('public.stk_varyant_ac(jsonb)'))
 union all select 5, 'doğrulama fonksiyonu yalnız sunucu içinden çağrılır (anon / authenticated çalıştıramaz)', (select case when to_regprocedure('public.stk_varyant_coz_k(jsonb)') is null then '-' when has_function_privilege('anon', 'public.stk_varyant_coz_k(jsonb)', 'execute') or has_function_privilege('authenticated', 'public.stk_varyant_coz_k(jsonb)', 'execute') then 'HAYIR — açık' else 'evet' end)
 union all select 6, 'aynı üründe aynı renk ve ölçü kimliğiyle ikinci varyantı engelleyen tekil dizin (stk_varyant_tekil)', (select case when count(*) = 1 then 'var' else 'YOK' end from pg_indexes where schemaname = 'public' and indexname = 'stk_varyant_tekil')
+union all select 7, 'yer tutucu adlı renk / ölçü kaydı kimlik sayılmıyor (KR077 son güvence dahil)', (select case when to_regprocedure('public.stk_varyant_coz_k(jsonb)') is null then '-' when position('KR077' in prosrc) > 0 then 'evet' else 'HAYIR — eski sürüm' end from pg_proc where oid = to_regprocedure('public.stk_varyant_coz_k(jsonb)'))
 union all select 99, 'GENEL', case when to_regprocedure('public.stk_varyant_coz_k(jsonb)') is not null
-    and (select position('stk_varyant_coz_k(s)' in prosrc) > 0 from pg_proc where oid = to_regprocedure('public.stk_fis_kaydet(jsonb)'))
-    and (select (length(prosrc) - length(replace(prosrc, 'stk_varyant_coz_k(s)', ''))) / length('stk_varyant_coz_k(s)') = 2 from pg_proc where oid = to_regprocedure('public.stk_yaz(jsonb)'))
+    and (select position('stk_varyant_coz_k(s)' in prosrc) > 0 or position('rct_varyant_coz(s)' in prosrc) > 0 from pg_proc where oid = to_regprocedure('public.stk_fis_kaydet(jsonb)'))
+    and (select (length(prosrc) - length(replace(prosrc, 'stk_varyant_coz_k(s)', ''))) / length('stk_varyant_coz_k(s)') = 2 or (length(prosrc) - length(replace(prosrc, 'rct_varyant_coz(s)', ''))) / length('rct_varyant_coz(s)') = 2 from pg_proc where oid = to_regprocedure('public.stk_yaz(jsonb)'))
     and (select position('stk_varyant_coz_k(p)' in prosrc) > 0 from pg_proc where oid = to_regprocedure('public.stk_varyant_ac(jsonb)')) then 'KURULU'
   when to_regprocedure('public.stk_varyant_coz_k(jsonb)') is null
-    and (select position('stk_varyant_coz_k' in prosrc) = 0 from pg_proc where oid = to_regprocedure('public.stk_fis_kaydet(jsonb)'))
-    and (select position('stk_varyant_coz_k' in prosrc) = 0 from pg_proc where oid = to_regprocedure('public.stk_yaz(jsonb)'))
+    and (select position('stk_varyant_coz_k' in prosrc) = 0 and position('rct_varyant_coz' in prosrc) = 0 from pg_proc where oid = to_regprocedure('public.stk_fis_kaydet(jsonb)'))
+    and (select position('stk_varyant_coz_k' in prosrc) = 0 and position('rct_varyant_coz' in prosrc) = 0 from pg_proc where oid = to_regprocedure('public.stk_yaz(jsonb)'))
     and (select position('stk_varyant_coz_k' in prosrc) = 0 from pg_proc where oid = to_regprocedure('public.stk_varyant_ac(jsonb)')) then 'KURULU DEĞİL' else 'YARIM — sonucu gönder' end
 order by 1;

@@ -18,7 +18,7 @@ const { Client } = require(process.env.KOPRU_PG || "pg");
 const ISTEMCI = process.env.ISTEMCI_DIZIN || path.join(__dirname, "..", "..");
 const G = path.join(__dirname, "..", "..", "stok-v2", "guvenlik");
 const SABLON = process.env.EKRAN_SABLON || "b12_vosy", DB = "b12_zincir";
-const PAKETLER = GERCEK ? (process.env.PAKETLER || "kvosy") : (SABLON.match(/_(vosy|vos|vo)$/) ? "k" + SABLON.match(/_(vosy|vos|vo)$/)[1] : "kvosy");
+const PAKETLER = GERCEK ? (process.env.PAKETLER || "kvosy") : (SABLON.match(/_(vosyr|vosy|vos|vo)$/) ? "k" + SABLON.match(/_(vosyr|vosy|vos|vo)$/)[1] : "kvosy");
 const PAKET_Y = /y/.test(PAKETLER);
 const satirlar = []; const yaz = (...a) => { const s = a.join(" "); satirlar.push(s); console.log(s); };
 let gecen = 0, kalan = 0;
