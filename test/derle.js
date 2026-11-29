@@ -20,7 +20,7 @@ const DISA_AKTAR = [
   "renkAdVaryantReceteUygula",
   "fiyatAlanYetkileri", "fiyatDegisiklikleriniSuz", "cariFiyatGrubuSuz",
   "fisIptalYetkisi", "fisIptalDugmesiGizli",   // fiş iptali / Geri Al düğmeleri (v1.744.44)
-  "tanimCakismalari", "tabansizTaban", "tanimOtomatikBirlestir", "tanimCakismaMetni", "tanimYeniKodlariAyir",   // Tanımlar sürüm koşullu yazma (B2)
+  "tanimCakismalari", "tabansizTaban", "tanimKayipTaban", "tanimBekleyenTabanSakla", "tanimBekleyenTabanSil", "tanimTabanKayipMi", "tanimOtomatikBirlestir", "tanimCakismaMetni", "tanimYeniKodlariAyir",   // Tanımlar sürüm koşullu yazma (B2)
   "receteKimlikleriniYaz", "recetePaketiDenetle", "receteSatiriMamulRenginde", "receteSatiriBedenAdi", "uretimEmriKimliksizMi", "receteSatirKimlikleriniKoru", "receteKimlikSecimiYaz", "receteTuketimBagi", "stokV2HareketSatiri", "stokV2ReceteBagi", "fisKesStokSatiri", "fisKesVaryantKimligi", "kimlikDeposuKur", "kimlikYeniVaryantDenetimi", "kimlikReddiYaz", "kimlikReddiOku", "kimlikReddiSil", "kimlikReddiUrunde", "kalemKimligiYenile", "kimlikSecimCoz", "kimlikSecimHatasi", "kimlikSecimiYaz", "kimlikSatirKimligi", "kimlikVaryantBul", "stokV2SatirKimligi", "stokV2Cozucu", "fisKesCariSatiri", "fisKesKasaHareketi", "fisKesGonder", "fisIptalGonder", "fisKesTabaniKur", "fisKesKasaTabaniKur", "fisYerTutucuDoldur",
   "FIS_YER", "ANA_FIS_YER", "fisDefteriKuruluAyarla", "fisKesYolu", "defterSunucuFisleriyleBirlestir", "stokFisiSunucuYuku", "stokFisiSunucuSonucu",
   "fisKesEtkilenen", "fisKesDegisenIdler", "kasadanBaglariCikar", "fisSiparisleriGuncelle", "sunucuFisleriniOku", "stokMiktarlariniHesapla", "fisDefterKaydiKur", "siparisTeslimSunucuYuku", "fisKesSiparisKalemleri", "fisKesKalemArtisi", "fisKesKalemleriUygula",   // tek fiş defteri (v1.732.0)

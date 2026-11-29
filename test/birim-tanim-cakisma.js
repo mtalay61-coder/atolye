@@ -1,7 +1,7 @@
 // BİRİM TESTİ — TANIM ÇAKIŞMASI (v1.744.38, inceleme 25 B2, 089 tanimCakismalari). İki cihaz Tanımlar'ı aynı anda değiştirdiğinde:
 // farklı öğeler / aynı öğenin farklı alanları sessizce birleşir; AYNI alana iki farklı değer, ya da bir tarafın sildiğini öbürünün
 // değiştirmesi ÇAKIŞMA olarak listelenir (eskiden yerel değer sessizce seçiliyordu). Sayaçlar çakışma değildir (büyüğü).
-const { tanimCakismalari, tanimOtomatikBirlestir, tanimlarUzlastir, tanimYeniKodlariAyir, tabansizTaban } = require("./erp.cjs");
+const { tanimCakismalari, tanimOtomatikBirlestir, tanimlarUzlastir, tanimYeniKodlariAyir, tabansizTaban, tanimKayipTaban } = require("./erp.cjs");
 let hata = 0;
 const bekle = (ad, a, b) => { const ok = JSON.stringify(a) === JSON.stringify(b); console.log(`  ${ok ? "✓" : "✗"} ${ad}`); if (!ok) { hata = 1; console.log("    beklenen:", JSON.stringify(b), "· çıkan:", JSON.stringify(a)); } };
 const taban = { renkler: [{ id: "r1", ad: "Siyah", kod: "11" }, { id: "r2", ad: "Vizon Yılan", kod: "12" }], bedenler: [{ id: "b1", ad: "40" }], kodSayaclari: { renk: 12 } };
@@ -86,5 +86,22 @@ bekle("8 düz alan", tanimCakismalari({ ...taban, x: 1 }, { ...taban, x: 2 }, { 
   bekle("17 gerçek taban: silinen öğe bu cihazda DEĞİŞTİYSE çakışma", tanimCakismalari({ renkler: [tg.renkler[0], { id: "r-gri", ad: "Koyu Gri" }] }, bg, tg).map((c) => c.tur), ["silindi-bulut"]);
   bekle("17 gerçek taban: silinen öğeye bu cihaz dokunmadıysa çakışma yok ve öğe yeniden oluşmaz", [tanimCakismalari(tg, bg, tg), ad(tanimlarUzlastir({ renkler: [...tg.renkler, { id: "r-mor", ad: "Yerel Mor" }] }, bg, tg, {}).tanimlar)], [[], ["Siyah", "Yerel Mor"]]);
   bekle("18 gerçek taban: aynı öğede iki farklı ad → çakışma (yazma durur)", tanimCakismalari({ renkler: [{ id: "r1", ad: "Siyah Mat" }] }, { renkler: [{ id: "r1", ad: "Siyah Süet" }] }, { renkler: [{ id: "r1", ad: "Siyah" }] }).map((c) => [c.yol, c.tur]), [["renkler › Siyah Mat › ad", "deger"]]); }
+// ───────── TABAN KAYBOLMUŞKEN (vardı, saklanamadı): ortak kayıttaki fark sessizce sunucuya çevrilmez (v1.744.66) ─────────
+{ const ad = (t) => (t.renkler || []).map((r) => r.ad + (r.kod ? "/" + r.kod : "")).sort();
+  const yerel = { renkler: [{ id: "r1", ad: "Siyah Mat", kod: "101" }, { id: "r2", ad: "Taba", kod: "102" }, { id: "r-gri", ad: "Eski Gri" }, { id: "r-mor", ad: "Yerel Mor" }], firma: { ad: "A", tel: "1" }, not: "yerel", kodSayaclari: { renk: 5 } };
+  const bulut = { renkler: [{ id: "r1", ad: "Siyah Süet", kod: "101" }, { id: "r2", ad: "Taba", kod: "777", yeniAlan: 1 }, { id: "r-lac", ad: "Lacivert" }], __silinenler: { "r-gri": Date.now() }, firma: { ad: "A", tel: "2" }, not: "sunucu", kodSayaclari: { renk: 9 } };
+  const tb = tanimKayipTaban(yerel, bulut);
+  bekle("19 kayıp taban: ortak öğede yalnız iki tarafta AYNI alanlar; farklı alan tabanda yok", tb.renkler.filter((r) => r.id === "r1" || r.id === "r2"), [{ id: "r1", kod: "101" }, { id: "r2", ad: "Taba" }]);
+  const c = tanimCakismalari(yerel, bulut, tb);
+  bekle("20 ortak kayıttaki HER fark çakışma: ad, kod, kimliksiz alan (firma tel), düz değer (not); otomatik sayaç ve yalnız bir tarafta olan alan çakışma DEĞİL", c.map((x) => x.yol).sort(), ["firma › tel", "not", "renkler › Siyah Mat › ad", "renkler › Taba › kod"].sort());
+  bekle("20 çakışma kaydı iki değeri de taşır (inceleme için)", c.filter((x) => /Siyah Mat/.test(x.yol)).map((x) => [x.yerel, x.bulut]), [["Siyah Mat", "Siyah Süet"]]);
+  bekle("21 (karşılaştırma) taban hiç yoktuysa aynı veri çakışma vermez — sunucu esas", tanimCakismalari(yerel, bulut, tabansizTaban(yerel, bulut)), []);
+  // Onaylanınca (yazma devam eder) üç yönlü birleştirme: çakışan yaprakta bu cihaz, başka cihazın EKLEDİĞİ ve silme korunur.
+  const u = tanimlarUzlastir(yerel, bulut, tb, {});
+  bekle("22 onaydan sonra: bu cihazın değerleri gitti, başka cihazın eklediği korundu, silinen kayıt yeniden oluşmadı, yerel yeni öğe kaldı", ad(u.tanimlar), ["Lacivert", "Siyah Mat/101", "Taba/102", "Yerel Mor"]);
+  bekle("22 başka cihazın yalnız kendisinde olan alanı korundu", u.tanimlar.renkler.find((r) => r.id === "r2").yeniAlan, 1);
+  // Ortak kayıtlarda fark yoksa (iki taraf yalnız ekledi) çakışma yok.
+  const y2 = { renkler: [{ id: "r1", ad: "Siyah" }, { id: "r-mor", ad: "Yerel Mor" }] }; const b2 = { renkler: [{ id: "r1", ad: "Siyah" }, { id: "r-lac", ad: "Lacivert" }] };
+  bekle("23 ortak kayıtlarda fark yok: çakışma yok, iki taraf da eklediğini korur", [tanimCakismalari(y2, b2, tanimKayipTaban(y2, b2)), ad(tanimlarUzlastir(y2, b2, tanimKayipTaban(y2, b2), {}).tanimlar)], [[], ["Lacivert", "Siyah", "Yerel Mor"]]); }
 console.log(hata ? "── tanım çakışması testi HATALI ──" : "── tanım çakışması testi temiz ──");
 process.exit(hata);

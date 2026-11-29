@@ -723,16 +723,33 @@ const TANIM_BEKLEYEN_TABAN = "tanimlar:bekleyen-taban";
 function tanimBekleyenTabanOku() {
   try { const m = window.localStorage.getItem(TANIM_BEKLEYEN_TABAN); return m ? JSON.parse(m) : undefined; } catch (e) { return undefined; }
 }
+// TABAN KAYBOLDU İŞARETİ (v1.744.66 — kullanıcı, 29 Kasım: "Bekleyen tanım yazması varken gerçek taban kaybolmuşsa, ortak kayıttaki
+// farklı değerleri sessizce sunucudakiyle değiştirme. Yerel değişikliğin kopyasını inceleme için koru ve açık karar iste").
+// Bu cihazın bir tabanı VARDI (Tanımlar sunucudan okunmuştu) ama bekleyen kayıtla birlikte saklanamadı: 1,5 MB sınırını aştı ya da
+// depolama hata verdi (kota). Sayfa yenilenince taban yoktur; "hiç okumamış cihaz" (eski kopya → sunucu esas) ile KARIŞTIRILMAMALI:
+// burada bekleyen kayıt kullanıcının GERÇEK değişikliği olabilir. Küçük bir işaret kalır (yerel depo + bellek); işaret varken
+// tabansız birleştirme, ortak kayıttaki her farkı ÇAKIŞMA sayar (091 `tanimKayipTaban`) — yazma durur, kullanıcıya sorulur.
+// Başarılı tanım yazmasında ve "Sunucudakini al" kararında tabanla birlikte silinir.
+const TANIM_TABAN_KAYIP = "tanimlar:bekleyen-taban-kayip";
+let _tanimTabanKayipBellek = false;
+function tanimTabanKayipMi() {
+  if (_tanimTabanKayipBellek) return true;
+  try { return window.localStorage.getItem(TANIM_TABAN_KAYIP) === "1"; } catch (e) { return false; }
+}
 function tanimBekleyenTabanSakla(taban) {
-  if (!taban) return;
+  if (!taban) return;   // taban hiç yoktu (sunucu hiç okunmadı): kaybolan bir şey yok — tabansız kural (091 `tabansizTaban`)
   try {
     if (window.localStorage.getItem(TANIM_BEKLEYEN_TABAN)) return;   // ilk düşüşteki taban kalır
     const m = JSON.stringify(taban);
-    if (m.length > 1.5 * 1024 * 1024) return;
+    if (m.length > 1.5 * 1024 * 1024) throw new Error("taban büyük");
     window.localStorage.setItem(TANIM_BEKLEYEN_TABAN, m);
-  } catch (e) { /* kota / erişim yok — iki yönlü birleştirmeye düşer */ }
+  } catch (e) {
+    // Saklanamadı (büyük / kota / erişim yok): işaret bırakılır. İşaret de yazılamazsa bellekte kalır (bu oturum için geçerli).
+    _tanimTabanKayipBellek = true;
+    try { window.localStorage.setItem(TANIM_TABAN_KAYIP, "1"); } catch (e2) { /* */ }
+  }
 }
-function tanimBekleyenTabanSil() { try { window.localStorage.removeItem(TANIM_BEKLEYEN_TABAN); } catch (e) { /* */ } }
+function tanimBekleyenTabanSil() { _tanimTabanKayipBellek = false; try { window.localStorage.removeItem(TANIM_BEKLEYEN_TABAN); window.localStorage.removeItem(TANIM_TABAN_KAYIP); } catch (e) { /* */ } }
 
 // TANIMLAR YAZMASI YOLDAYKEN STOK YAZMASI BEKLER (v1.744.56 — ölçüm: mamule kartta yeni renk eklenince açılan model rengi Tanımlar'a
 // yazılırken stok isteği AYNI ANDA gidiyordu; varyant isteği henüz sunucuda olmayan renk kimliğini taşıyor, Paket Y "kimlik kayıtlı değil"
@@ -886,7 +903,8 @@ function tekilYaz(anahtar, tablo, veri, secenek = {}) {
       // karşılaştırma yapılamıyor, iki yönlü birleştirmede aynı kimlikte bu cihaz kazanıyordu. Taban, tazelemeyle AYNI kuralla kurulur
       // (091 `tabansizTaban`): yalnız bu cihazda olan öğe bu cihazın eklediğidir; ortak kimlikte sunucu hâli esas — eski kopya
       // başka cihazın değişikliğini geri almaz, başka cihazda silinmiş kayıt yeniden oluşmaz.
-      const taban = (tabanCagri === undefined && bulut && typeof tabansizTaban === "function") ? tabansizTaban(veri, bulut) : tabanCagri;
+      // TABAN KAYBOLDUYSA (işaret, yukarıda) ortak kayıttaki farklar çakışmadır: aşağıdaki denetim yazmayı durdurur.
+      const taban = (tabanCagri === undefined && bulut && typeof tabansizTaban === "function") ? (tanimTabanKayipMi() ? tanimKayipTaban(veri, bulut) : tabansizTaban(veri, bulut)) : tabanCagri;
       // ONAY YALNIZ GÖRÜLEN ÇAKIŞMAYI ÇÖZER (kullanıcı, 27 Kasım: "'Benimkini uygula' seçildiğinde sürümü yeniden denetle; bu sırada
       // başka cihazın eklediği kayıt silinmemeli; yalnız onaylanan çatışma çözülmeli"). Kullanıcı şeritte gördüğü listeyi onaylar
       // (`secenek.onaylananCakismalar`); her denemede çakışmalar YENİDEN hesaplanır, onaylanan sayılan yalnız aynı yol + aynı iki değer.

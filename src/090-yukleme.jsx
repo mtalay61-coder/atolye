@@ -111,7 +111,21 @@ useEffect(() => {
               const o = await guvenliOku("tanimlar:data", null);
               // ÜÇ YÖNLÜ (v1.744.16): bekleyen değişikliğin dayandığı taban saklıysa (030 `tanimBekleyenTabanOku`) yalnız bu
               // cihazın GERÇEK değişikliği kazanır; başka cihazın bu arada değiştirdiği ad / kod eski kopyayla geri alınmaz.
-              if (o.deger) bulut.tanimlar = tanimlarUzlastir(JSON.parse(o.deger), bulut.tanimlar, bulut.tanimlar ? (tanimBekleyenTabanOku() !== undefined ? tanimBekleyenTabanOku() : tabansizTaban(JSON.parse(o.deger), bulut.tanimlar)) : undefined, tanimSilinenleriOku()).tanimlar;   // saklı taban yoksa TABANSIZ TABAN (091, v1.744.66): iki yönlü birleştirmede aynı kimlikte eski kopya kazanıp başka cihazın değişikliğini geri alıyordu
+              // TABAN (v1.744.66): saklı taban → yoksa taban KAYBOLMUŞSA (030 işareti) `tanimKayipTaban`, hiç yoktuysa `tabansizTaban`
+              // (iki yönlü birleştirmede aynı kimlikte eski kopya kazanıp başka cihazın değişikliğini geri alıyordu).
+              // ÇAKIŞMA VARSA AÇILIŞTA UZLAŞTIRILMAZ: ekran bu cihazın hâlinde kalır ve bellekteki taban sunucu hâline DEĞİL bu
+              // tabana çekilir — yoksa yeniden gönderim çakışmayı göremez, bu cihaz öbürünü sessizce ezerdi. Yazma çakışmayı bulur,
+              // kayıt "inceleme"ye düşer, kullanıcıya sorulur.
+              if (o.deger) {
+                const yerelT = JSON.parse(o.deger);
+                if (!bulut.tanimlar) bulut.tanimlar = tanimlarUzlastir(yerelT, bulut.tanimlar, undefined, tanimSilinenleriOku()).tanimlar;
+                else {
+                  const sakli = tanimBekleyenTabanOku();
+                  const tb = sakli !== undefined ? sakli : (tanimTabanKayipMi() ? tanimKayipTaban(yerelT, bulut.tanimlar) : tabansizTaban(yerelT, bulut.tanimlar));
+                  if (tanimCakismalari(yerelT, bulut.tanimlar, tb).length > 0) { bulut.tanimlar = yerelT; tekilTabanAyarla("tanimlar", tb); }
+                  else bulut.tanimlar = tanimlarUzlastir(yerelT, bulut.tanimlar, tb, tanimSilinenleriOku()).tanimlar;
+                }
+              }
             } catch (e) { /* */ }
           }
           if (Object.keys(bekleyenler).length > 0) {

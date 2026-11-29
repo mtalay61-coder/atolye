@@ -17,7 +17,7 @@
 //      dokunmadı; bu cihaz "Yerel Mor" ekledi (bekleyen). → Eski Gri yeniden oluşmaz, Yerel Mor ve Siyah Süet gider.
 //   K4 SUNUCU OKUNAMIYOR: bağlantı olayı gelir ama Tanımlar okunamaz → hiçbir tanım yazması yok (tabansız yazma yapılmaz),
 //      kayıt defterde kalır.
-const { uygulamaAc } = require("./ortak.js");
+const { uygulamaAc, TEST_KOK } = require("./ortak.js");
 const { TOHUM } = require("./tohum.js");
 
 function sahteSunucu(ilk) {
@@ -125,11 +125,93 @@ async function kos(durum, sira) {
   return sonuc;
 }
 
+// ───────── ZİNCİR: taban VARDI → bekleyen yazma düştü → (taban saklanamadı) → sayfa yenilendi → yeniden gönderim ─────────
+// Cihaz Tanımlar'ı sunucudan OKUYARAK açılır (taban bellekte). Kullanıcı bir değişiklik yapar, yazma düşer (sunucu okunamıyor) →
+// kayıt bekleyen deftere iner; tabanın saklanması durumdan duruma değişir. Başka cihaz bu arada sunucuyu değiştirir. Sayfa YENİLENİR
+// (bellekteki taban gider), sunucu okunur, bağlantı olayı gelir; iki iş zorlanmış sırayla bırakılır.
+//   K5 BÜYÜK TABAN (1,5 MB sınırını aşar → saklanmaz, "taban kayboldu" işareti): bu cihaz r1 → "Siyah Mat", başka cihaz → "Siyah Süet".
+//   K6 DEPOLAMA HATASI (tabanı yazarken kota hatası → işaret): aynı değişiklikler.
+//   K7 TABAN SAKLANDI (karşılaştırma — gerçek tabanla aynı çakışma).
+//   K8 TABAN KAYIP, bu cihaz yalnız "Yerel Mor" EKLEDİ, başka cihaz r1'in adını değiştirdi: hangi tarafın değiştirdiği bilinemez →
+//      sunucudaki ad SESSİZCE alınmaz, sorulur.
+//   K9 TABAN KAYIP, ortak kayıtlarda fark YOK (iki taraf da yalnız ekledi): çakışma yok, ikisi de gider, defter ve işaret temizlenir.
+// K5–K8: tanım yazması GİTMEZ, sunucu değişmez, bu cihazın değeri yerelde durur, kayıt defterde KALIR (başarılı sayılıp silinmez),
+// inceleme şeridi çakışmayı listeler. K5'te ayrıca karar: "Benimkini uygula" → bu cihazın değeri gider, başka cihazın EKLEDİĞİ korunur.
+async function kosZincir(durum, sira) {
+  const tam = (id, ad, n) => ({ id, ad, tip: "Hammadde", renkKodu: "#C9B99A", kod: "", malzemeTipleri: [], barkodKodu: n });
+  const tohumTan = JSON.parse(TOHUM["tanimlar:data"]);
+  const tan0 = { ...tohumTan, renkler: tohumTan.renkler.map((r, i) => tam(r.id, r.ad, i + 1)), ...(durum === "K5" ? { buyukNot: "x".repeat(1600 * 1024) } : {}) };
+  const mor = tam("r-mor", "Yerel Mor", 4); const lac = tam("r-lac", "Lacivert", 5);
+  const yerelDegisiklik = (t) => (durum === "K8" || durum === "K9") ? { ...t, renkler: [...t.renkler, mor] } : { ...t, renkler: t.renkler.map((r) => (r.id === "r1" ? { ...r, ad: "Siyah Mat" } : r)) };
+  const baskaCihaz = (t) => ({ ...t, renkler: [...t.renkler.map((r) => (r.id === "r1" && durum !== "K9" ? { ...r, ad: "Siyah Süet" } : r)), lac] });
+  const S = sahteSunucu(tan0); S.D.mod = "ok";
+  const hatalar = [];
+  const rota = async (s) => {
+    await S.kur(s);
+    await s.addInitScript((kotaHatasi) => {
+      window.__tanimIsBirak = {};
+      window.__tanimIsBeklet = { bekleyen: new Promise((b) => { window.__tanimIsBirak.bekleyen = b; }), otomatik: new Promise((b) => { window.__tanimIsBirak.otomatik = b; }) };
+      if (kotaHatasi) { const yaz = Storage.prototype.setItem; Storage.prototype.setItem = function (k) { if (k === "tanimlar:bekleyen-taban") throw new DOMException("kota doldu (sınama)", "QuotaExceededError"); return yaz.apply(this, arguments); }; }
+    }, durum === "K6" || durum === "K8" || durum === "K9");   // K8 / K9: taban depolama hatasıyla kaybolur
+  };
+  // HTTPS KÖKENİ (ortak.js TEST_KOK — gerçek sitedeki gibi): zincirde sayfa YENİLENİYOR. Dosya adresli sayfada Chromium yeniden yüklenen
+  // belgeye yerel depoyu ara sıra boş veriyor (ortak.js notu: file:// 55 koşuda 9 kayıp, https 110'da 0); bekleyen defter ve işaret
+  // de o depoda durduğu için dosya adresinde bu zincir kendiliğinden bozuluyordu (ölçüldü: bekleyen kayıt yenilemeyle kayboldu).
+  // Yerel depo sınama tarafından GERİ KONMAZ; yalnız uygulamanın bellek içi veri kutusundaki Tanımlar kopyası taşınır.
+  const { tarayici, sayfa } = await uygulamaAc({ ...TOHUM, "tanimlar:data": JSON.stringify(tan0) }, { hataYaz: false, onceRota: rota, tanimTazelemeKapisi: true, adres: TEST_KOK + "test.html" });
+  sayfa.on("pageerror", (e) => hatalar.push(e.message.split("\n")[0])); sayfa.on("dialog", (d) => d.accept().catch(() => {}));
+  await durulsun(sayfa, S.D, 1500);
+  // 1) kullanıcı değişikliği, yazma DÜŞER (sunucu okunamıyor)
+  S.D.mod = "hata";
+  const yerelYeni = yerelDegisiklik(JSON.parse(await sayfa.evaluate(() => window.__depo["tanimlar:data"])));
+  await sayfa.evaluate((v) => window.__erp.tekilYaz("tanimlar:data", "tanimlar", v, { tetikleyen: "sınama" }).catch(() => {}), yerelYeni);
+  await durulsun(sayfa, S.D);
+  const depoDurumu = () => sayfa.evaluate(() => ({ defterdeTanim: !!JSON.parse(localStorage.getItem("bekleyen:yazma") || "{}")["tanimlar:data"], sakliTaban: localStorage.getItem("tanimlar:bekleyen-taban") !== null, tabanKayipIsareti: localStorage.getItem("tanimlar:bekleyen-taban-kayip") === "1" }));
+  const dusustenSonra = await depoDurumu();
+  // 2) başka cihaz sunucuyu değiştirir; 3) sayfa yenilenir (bellekteki taban gider; yerel kopya yerinde)
+  S.D.bulut = baskaCihaz(S.D.bulut); S.D.mod = "ok"; const sunucuOnce = JSON.stringify(renkler(S.D.bulut)); const yazmaOnce = S.D.postlar.length;
+  const yerelKopya = await sayfa.evaluate(() => window.__depo["tanimlar:data"]);
+  await sayfa.addInitScript((v) => { window.__depo["tanimlar:data"] = v; }, yerelKopya);
+  await sayfa.reload(); await sayfa.waitForTimeout(300);
+  await sayfa.evaluate(() => { const kok = window.__ReactDOMClient.createRoot(document.getElementById("kok")); kok.render(window.__React.createElement(window.__App)); });
+  await durulsun(sayfa, S.D, 1500);
+  const yenilemedenSonra = { tanimYazildi: S.D.postlar.length > yazmaOnce, ...(await depoDurumu()) };
+  // 4) bağlantı olayı; işler zorlanmış sırayla
+  const [ilk, ikinci] = sira === "bekleyen-once" ? ["bekleyen", "otomatik"] : ["otomatik", "bekleyen"];
+  await sayfa.evaluate(() => window.dispatchEvent(new Event("online")));
+  await durulsun(sayfa, S.D);
+  await sayfa.evaluate((e) => { window.__tanimIsBirak[e](); }, ilk); await durulsun(sayfa, S.D);
+  await sayfa.evaluate((e) => { window.__tanimIsBirak[e](); }, ikinci); await durulsun(sayfa, S.D);
+  const yerelRenk = () => sayfa.evaluate(() => (JSON.parse(window.__depo["tanimlar:data"] || "{}").renkler || []).map((r) => r.ad).sort());
+  const inceleme = () => sayfa.evaluate(() => { const d = JSON.parse(localStorage.getItem("bekleyen:inceleme") || "{}"); const t = d.tanimlar && (d.tanimlar.tekil || Object.values(d.tanimlar)[0]); return t ? { kod: t.kod || null, cakisan: (t.cakismalar || []).map((c) => c.yol) } : null; });
+  const sonuc = {
+    ilkBirakilan: ilk, dusustenSonra, yenilemedenSonra,
+    tanimYazildi: S.D.postlar.length > yazmaOnce,
+    sunucudakiRenkler: renkler(S.D.bulut), sunucuDegisti: JSON.stringify(renkler(S.D.bulut)) !== sunucuOnce,
+    yereldekiRenkler: await yerelRenk(), ...(await depoDurumu()), inceleme: await inceleme(),
+    seritteCakisma: await sayfa.locator("[data-tanim-cakisma-satir]").count(),
+    hatalar,
+  };
+  // 5) KARAR (yalnız K5): şeritten "Benimkini uygula"
+  if (durum === "K5") {
+    const dugme = sayfa.locator("[data-tanim-cakisma-benim]").first();
+    if (await dugme.count()) { await dugme.click(); await durulsun(sayfa, S.D, 1500); }
+    sonuc.kararBenimkiniUygula = { dugmeVar: (await dugme.count()) > 0 || sonuc.seritteCakisma > 0, sunucudakiRenkler: renkler(S.D.bulut), ...(await depoDurumu()), inceleme: await inceleme() };
+  }
+  await tarayici.close();
+  return sonuc;
+}
+
 async function calistir() {
   const cikti = {};
   for (const durum of ["K1", "K2", "K3", "K4"]) {
     const b = await kos(durum, "bekleyen-once"); const o = await kos(durum, "otomatik-once");
     const ozet = (x) => JSON.stringify({ ...x, ilkBirakilan: null, ilkIstenSonra: null, gunluk: null });
+    cikti[durum] = { "bekleyen-once": b, "otomatik-once": o, sonucSiradanBagimsiz: ozet(b) === ozet(o) };
+  }
+  for (const durum of ["K5", "K6", "K7", "K8", "K9"]) {
+    const b = await kosZincir(durum, "bekleyen-once"); const o = await kosZincir(durum, "otomatik-once");
+    const ozet = (x) => JSON.stringify({ ...x, ilkBirakilan: null });
     cikti[durum] = { "bekleyen-once": b, "otomatik-once": o, sonucSiradanBagimsiz: ozet(b) === ozet(o) };
   }
   return cikti;

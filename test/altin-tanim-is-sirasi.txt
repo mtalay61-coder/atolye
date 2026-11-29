@@ -295,5 +295,402 @@
       "hatalar": []
     },
     "sonucSiradanBagimsiz": true
+  },
+  "K5": {
+    "bekleyen-once": {
+      "ilkBirakilan": "bekleyen",
+      "dusustenSonra": {
+        "defterdeTanim": true,
+        "sakliTaban": false,
+        "tabanKayipIsareti": true
+      },
+      "yenilemedenSonra": {
+        "tanimYazildi": false,
+        "defterdeTanim": true,
+        "sakliTaban": false,
+        "tabanKayipIsareti": true
+      },
+      "tanimYazildi": false,
+      "sunucudakiRenkler": [
+        "Lacivert",
+        "Siyah Süet",
+        "Taba"
+      ],
+      "sunucuDegisti": false,
+      "yereldekiRenkler": [
+        "Siyah Mat",
+        "Taba"
+      ],
+      "defterdeTanim": true,
+      "sakliTaban": false,
+      "tabanKayipIsareti": true,
+      "inceleme": {
+        "kod": "CAKISMA",
+        "cakisan": [
+          "renkler › Siyah Mat › ad"
+        ]
+      },
+      "seritteCakisma": 1,
+      "hatalar": [],
+      "kararBenimkiniUygula": {
+        "dugmeVar": true,
+        "sunucudakiRenkler": [
+          "Lacivert",
+          "Siyah Mat",
+          "Taba"
+        ],
+        "defterdeTanim": false,
+        "sakliTaban": false,
+        "tabanKayipIsareti": false,
+        "inceleme": null
+      }
+    },
+    "otomatik-once": {
+      "ilkBirakilan": "otomatik",
+      "dusustenSonra": {
+        "defterdeTanim": true,
+        "sakliTaban": false,
+        "tabanKayipIsareti": true
+      },
+      "yenilemedenSonra": {
+        "tanimYazildi": false,
+        "defterdeTanim": true,
+        "sakliTaban": false,
+        "tabanKayipIsareti": true
+      },
+      "tanimYazildi": false,
+      "sunucudakiRenkler": [
+        "Lacivert",
+        "Siyah Süet",
+        "Taba"
+      ],
+      "sunucuDegisti": false,
+      "yereldekiRenkler": [
+        "Siyah Mat",
+        "Taba"
+      ],
+      "defterdeTanim": true,
+      "sakliTaban": false,
+      "tabanKayipIsareti": true,
+      "inceleme": {
+        "kod": "CAKISMA",
+        "cakisan": [
+          "renkler › Siyah Mat › ad"
+        ]
+      },
+      "seritteCakisma": 1,
+      "hatalar": [],
+      "kararBenimkiniUygula": {
+        "dugmeVar": true,
+        "sunucudakiRenkler": [
+          "Lacivert",
+          "Siyah Mat",
+          "Taba"
+        ],
+        "defterdeTanim": false,
+        "sakliTaban": false,
+        "tabanKayipIsareti": false,
+        "inceleme": null
+      }
+    },
+    "sonucSiradanBagimsiz": true
+  },
+  "K6": {
+    "bekleyen-once": {
+      "ilkBirakilan": "bekleyen",
+      "dusustenSonra": {
+        "defterdeTanim": true,
+        "sakliTaban": false,
+        "tabanKayipIsareti": true
+      },
+      "yenilemedenSonra": {
+        "tanimYazildi": false,
+        "defterdeTanim": true,
+        "sakliTaban": false,
+        "tabanKayipIsareti": true
+      },
+      "tanimYazildi": false,
+      "sunucudakiRenkler": [
+        "Lacivert",
+        "Siyah Süet",
+        "Taba"
+      ],
+      "sunucuDegisti": false,
+      "yereldekiRenkler": [
+        "Siyah Mat",
+        "Taba"
+      ],
+      "defterdeTanim": true,
+      "sakliTaban": false,
+      "tabanKayipIsareti": true,
+      "inceleme": {
+        "kod": "CAKISMA",
+        "cakisan": [
+          "renkler › Siyah Mat › ad"
+        ]
+      },
+      "seritteCakisma": 1,
+      "hatalar": []
+    },
+    "otomatik-once": {
+      "ilkBirakilan": "otomatik",
+      "dusustenSonra": {
+        "defterdeTanim": true,
+        "sakliTaban": false,
+        "tabanKayipIsareti": true
+      },
+      "yenilemedenSonra": {
+        "tanimYazildi": false,
+        "defterdeTanim": true,
+        "sakliTaban": false,
+        "tabanKayipIsareti": true
+      },
+      "tanimYazildi": false,
+      "sunucudakiRenkler": [
+        "Lacivert",
+        "Siyah Süet",
+        "Taba"
+      ],
+      "sunucuDegisti": false,
+      "yereldekiRenkler": [
+        "Siyah Mat",
+        "Taba"
+      ],
+      "defterdeTanim": true,
+      "sakliTaban": false,
+      "tabanKayipIsareti": true,
+      "inceleme": {
+        "kod": "CAKISMA",
+        "cakisan": [
+          "renkler › Siyah Mat › ad"
+        ]
+      },
+      "seritteCakisma": 1,
+      "hatalar": []
+    },
+    "sonucSiradanBagimsiz": true
+  },
+  "K7": {
+    "bekleyen-once": {
+      "ilkBirakilan": "bekleyen",
+      "dusustenSonra": {
+        "defterdeTanim": true,
+        "sakliTaban": true,
+        "tabanKayipIsareti": false
+      },
+      "yenilemedenSonra": {
+        "tanimYazildi": false,
+        "defterdeTanim": true,
+        "sakliTaban": true,
+        "tabanKayipIsareti": false
+      },
+      "tanimYazildi": false,
+      "sunucudakiRenkler": [
+        "Lacivert",
+        "Siyah Süet",
+        "Taba"
+      ],
+      "sunucuDegisti": false,
+      "yereldekiRenkler": [
+        "Siyah Mat",
+        "Taba"
+      ],
+      "defterdeTanim": true,
+      "sakliTaban": true,
+      "tabanKayipIsareti": false,
+      "inceleme": {
+        "kod": "CAKISMA",
+        "cakisan": [
+          "renkler › Siyah Mat › ad"
+        ]
+      },
+      "seritteCakisma": 1,
+      "hatalar": []
+    },
+    "otomatik-once": {
+      "ilkBirakilan": "otomatik",
+      "dusustenSonra": {
+        "defterdeTanim": true,
+        "sakliTaban": true,
+        "tabanKayipIsareti": false
+      },
+      "yenilemedenSonra": {
+        "tanimYazildi": false,
+        "defterdeTanim": true,
+        "sakliTaban": true,
+        "tabanKayipIsareti": false
+      },
+      "tanimYazildi": false,
+      "sunucudakiRenkler": [
+        "Lacivert",
+        "Siyah Süet",
+        "Taba"
+      ],
+      "sunucuDegisti": false,
+      "yereldekiRenkler": [
+        "Siyah Mat",
+        "Taba"
+      ],
+      "defterdeTanim": true,
+      "sakliTaban": true,
+      "tabanKayipIsareti": false,
+      "inceleme": {
+        "kod": "CAKISMA",
+        "cakisan": [
+          "renkler › Siyah Mat › ad"
+        ]
+      },
+      "seritteCakisma": 1,
+      "hatalar": []
+    },
+    "sonucSiradanBagimsiz": true
+  },
+  "K8": {
+    "bekleyen-once": {
+      "ilkBirakilan": "bekleyen",
+      "dusustenSonra": {
+        "defterdeTanim": true,
+        "sakliTaban": false,
+        "tabanKayipIsareti": true
+      },
+      "yenilemedenSonra": {
+        "tanimYazildi": false,
+        "defterdeTanim": true,
+        "sakliTaban": false,
+        "tabanKayipIsareti": true
+      },
+      "tanimYazildi": false,
+      "sunucudakiRenkler": [
+        "Lacivert",
+        "Siyah Süet",
+        "Taba"
+      ],
+      "sunucuDegisti": false,
+      "yereldekiRenkler": [
+        "Siyah",
+        "Taba",
+        "Yerel Mor"
+      ],
+      "defterdeTanim": true,
+      "sakliTaban": false,
+      "tabanKayipIsareti": true,
+      "inceleme": {
+        "kod": "CAKISMA",
+        "cakisan": [
+          "renkler › Siyah › ad"
+        ]
+      },
+      "seritteCakisma": 1,
+      "hatalar": []
+    },
+    "otomatik-once": {
+      "ilkBirakilan": "otomatik",
+      "dusustenSonra": {
+        "defterdeTanim": true,
+        "sakliTaban": false,
+        "tabanKayipIsareti": true
+      },
+      "yenilemedenSonra": {
+        "tanimYazildi": false,
+        "defterdeTanim": true,
+        "sakliTaban": false,
+        "tabanKayipIsareti": true
+      },
+      "tanimYazildi": false,
+      "sunucudakiRenkler": [
+        "Lacivert",
+        "Siyah Süet",
+        "Taba"
+      ],
+      "sunucuDegisti": false,
+      "yereldekiRenkler": [
+        "Siyah",
+        "Taba",
+        "Yerel Mor"
+      ],
+      "defterdeTanim": true,
+      "sakliTaban": false,
+      "tabanKayipIsareti": true,
+      "inceleme": {
+        "kod": "CAKISMA",
+        "cakisan": [
+          "renkler › Siyah › ad"
+        ]
+      },
+      "seritteCakisma": 1,
+      "hatalar": []
+    },
+    "sonucSiradanBagimsiz": true
+  },
+  "K9": {
+    "bekleyen-once": {
+      "ilkBirakilan": "bekleyen",
+      "dusustenSonra": {
+        "defterdeTanim": true,
+        "sakliTaban": false,
+        "tabanKayipIsareti": true
+      },
+      "yenilemedenSonra": {
+        "tanimYazildi": true,
+        "defterdeTanim": false,
+        "sakliTaban": false,
+        "tabanKayipIsareti": false
+      },
+      "tanimYazildi": true,
+      "sunucudakiRenkler": [
+        "Lacivert",
+        "Siyah",
+        "Taba",
+        "Yerel Mor"
+      ],
+      "sunucuDegisti": true,
+      "yereldekiRenkler": [
+        "Lacivert",
+        "Siyah",
+        "Taba",
+        "Yerel Mor"
+      ],
+      "defterdeTanim": false,
+      "sakliTaban": false,
+      "tabanKayipIsareti": false,
+      "inceleme": null,
+      "seritteCakisma": 0,
+      "hatalar": []
+    },
+    "otomatik-once": {
+      "ilkBirakilan": "otomatik",
+      "dusustenSonra": {
+        "defterdeTanim": true,
+        "sakliTaban": false,
+        "tabanKayipIsareti": true
+      },
+      "yenilemedenSonra": {
+        "tanimYazildi": true,
+        "defterdeTanim": false,
+        "sakliTaban": false,
+        "tabanKayipIsareti": false
+      },
+      "tanimYazildi": true,
+      "sunucudakiRenkler": [
+        "Lacivert",
+        "Siyah",
+        "Taba",
+        "Yerel Mor"
+      ],
+      "sunucuDegisti": true,
+      "yereldekiRenkler": [
+        "Lacivert",
+        "Siyah",
+        "Taba",
+        "Yerel Mor"
+      ],
+      "defterdeTanim": false,
+      "sakliTaban": false,
+      "tabanKayipIsareti": false,
+      "inceleme": null,
+      "seritteCakisma": 0,
+      "hatalar": []
+    },
+    "sonucSiradanBagimsiz": true
   }
 }
