@@ -190,6 +190,7 @@ union all select 6, 'reçete satırı (bilgi; paket mevcut satırlara dokunmaz)'
        || ' · rengi yer tutucu olup kimlik alanı dolu (yok sayılır) ' || (select count(*) from satir where renk_id is not null and public.stk_yer_tutucu_mu(renk))::text
 union all select 7, 'bugün tüketimi reddedilecek satır (bilgi): ad–kimlik çelişkili / kaydı yok / pasif renk', (select count(*) filter (where r.id is not null and public.stk_nrm(r.ad) is distinct from public.stk_nrm(s.renk))::text || ' / ' || count(*) filter (where r.id is null)::text || ' / ' || count(*) filter (where r.id is not null and not r.aktif)::text
        from satir s left join public.stk_renk r on r.id = s.renk_id where s.renk_id is not null and not public.stk_yer_tutucu_mu(s.renk))
+union all select 8, 'paket sürümü', (select case when p.oid is null then '-' when position('KR085' in p.prosrc) > 0 then 'sürüm 2 — hedef varyant reçeteden çözülür; yarım bağ ve üretim emri denetimi var' else 'sürüm 1 (ESKİ) — 78-r-uygula.sql yeniden çalıştırılmalı' end from (select 1) x left join pg_proc p on p.oid = to_regprocedure('public.rct_varyant_coz(jsonb)'))
 union all select 99, 'GENEL', case
     when (select count(*) from pg_trigger g where not g.tgisinternal and g.tgenabled = 'O' and g.tgname = 'rct_recete_koru') = 1
      and (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname in ('rct_satir_denetle', 'rct_recete_koru', 'rct_varyant_coz')) = 3
