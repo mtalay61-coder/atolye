@@ -51,14 +51,45 @@ Taba", taban = sunucu hâli; yazma doğru hâli gönderir. B sonra gelir: fark y
 - Aday 1.744.64 bu kodu DEĞİŞTİRMEDİ (`git diff origin/main` ilgili dosyalarda boş); 1.744.48 ve geri dönüş 1.744.65 aynı davranışı taşır.
 - Senaryo adayda 274 koşunun 273'ünde AYNI; FARKLI çıkan tek koşu bu sıradır. Yüksüz tek koşuda AYNI çıkması sorunu kapatmaz.
 
-## Önerilen düzeltme (UYGULANMADI — ayrı karar)
+## Düzeltme (dal `claude/tanim-taban-duzeltme`, v1.744.66 — yayın adayına dahil edilmek üzere; YAYINLANMADI)
 
-1. `091 tanimlariSunucudanTazele`: çakışma dalında, taban tabansız kurulduysa bellekteki tabanı da o tabana ayarla — yazma aynı tabanı
-   görür: gerçek çakışmada durur (inceleme şeridi), çakışma yoksa üç yönlü doğru birleşir. "Taban yokken iki yönlü, yerel kazanır" yolu
-   bekleyen tanım kaydında kapanır.
-2. `089 tanimCakismalari` / `tabansizTaban`: tabanda BOŞ kalan kimlikli liste "kimlikli" sayılsın — yalnız bu cihazda olan öğe "bu cihazın
-   eklediği"dir, çakışma değil.
-3. Senaryoya iki sıranın da açıkça zorlandığı (B önce / İ önce) birer adım: ikisinde de sunucuya "Siyah Süet" gitmeli.
+İnceleme sırasında İKİNCİ bir delik de görüldü: otomatik iş (İ) önce çalışınca tazeleme çakışma denetimi yapmadan uzlaştırıp tabanı
+sunucuya çekiyor, bekleyen GERÇEK çakışma "bu cihazın temiz değişikliği" sayılıp sessizce yazılıyordu (K2, düzeltmesiz kodda ölçüldü).
 
-Bu, bekleyen yazma korumasını gevşetmez (sıkılaştırır) ama Tanımlar eşitlemesine dokunur; yayın adayının kapsamı dışında, ayrı sürüm ve
-ayrı onay konusu.
+| Dosya | Değişiklik |
+|---|---|
+| `091 tanimlariSunucudanTazele` | Kurulan (tabansız) taban belleğe de yazılır — çakışma dalından dönünce yazma aynı tabanı görür. Çakışma denetimi HER tazelemede (yalnız bekleyen işte değil) |
+| `091 tabansizTaban` | Sunucuda hiç olmayan liste tabana konmaz (boş liste yanlış çakışma üretiyordu). Sunucunun silinenler defterindeki (`__silinenler`) öğe tabanda TUTULUR: "tabanda var, sunucuda yok, bu cihazda değişmemiş" = silme uygulanır, kayıt yeniden oluşmaz. Defterde olmayan, yalnız bu cihazda bulunan öğe bu cihazın yenisidir ve kalır |
+| `089 tanimCakismalari` | Bir tarafta hiç olmayan kimlikli liste boş liste sayılır; öğe öğe bakılır |
+| `030 tanimSurumlu` | Tabansız yazma yok: taban bilinmiyorsa aynı kuralla kurulur ("iki yönlü, aynı kimlikte bu cihaz kazanır" yolu kapandı). Sunucu okunamıyorsa yazma zaten yapılmıyordu — korunuyor |
+| `090` açılış | Bekleyen tanım kaydı var, saklı taban yok → tabansız tabanla birleştirir (eskiden iki yönlü) |
+| `100` | Çakışma varken otomatik tanım işi yazmaz (`sebep: "cakisma"`, günlüğe yazılır). Sınama anahtarı `window.__tanimIsBeklet` (etiketli iş sıraya söz çözülünce girer; uygulamada yok) |
+
+**Sınama — `senaryo-tanim-is-sirasi`** (her durum İKİ SIRAYLA, sıra zamanlamaya bırakılmadan zorlanır):
+
+| Durum | Düzeltmesiz kod | Düzeltmeli kod (iki sırada da) |
+|---|---|---|
+| K1 tabansız: ad + kod değişikliği, silme (defterli), yerel yeni öğe | B önce: sunucuya "Siyah", kod 777 SİLİNDİ. İ önce: doğru | Siyah Süet, kod 777, Lacivert, Yerel Mor; Eski Gri yeniden oluşmadı; defter boş |
+| K2 gerçek çakışma (saklı taban) | B önce: durur. İ önce: "Siyah Mat" SESSİZCE yazıldı, başka cihazın değişikliği ezildi | Yazma yok; sunucu "Siyah Süet"; yerelde "Siyah Mat" duruyor; inceleme CAKISMA (`renkler › Siyah Mat › ad`); kayıt defterde |
+| K3 gerçek tabanla silme + yerel yeni öğe | doğru | Eski Gri yeniden oluşmadı; Yerel Mor ve Siyah Süet gitti |
+| K4 sunucu okunamıyor | yazma yok | Yazma yok; kayıt defterde |
+
+Düzeltmesiz kodun çıktısı: `test/inceleme/sonuc-tanim-is-sirasi-ONCE-duzeltmesiz.txt`. Birim: `birim-tanim-cakisma` 12–18.
+`yazma-kapisi` altını DEĞİŞMEDİ; düzeltmeli kodda yapay yük altında 12 koşuda 12 AYNI (düzeltmesiz: 6'da 2 – 3 FARKLI).
+
+**Bilinen sınırlar.** (1) Tabansız durumda ortak kimlikteki farkın eski kopya mı, bu cihazın değişikliği mi olduğu bilinemez; kural
+"sunucu esas". Bu cihazın gerçek kullanıcı değişikliği tabansız oluşamaz (çevrimdışı kilit + eksik yükleme kilidi; düşen yazma tabanıyla
+saklanır) — tek istisna tabanın 1,5 MB'ı aştığı için saklanmaması. (2) Silinenler defteri 120 gün tutulur; daha eski bir silme ve o süre
+boyunca hiç açılmamış bir cihaz birlikte olursa silinen kayıt "bu cihazın yenisi" sayılır. (3) Açılış normalleştirmesinin öğeye eklediği
+alanlar "bu cihazda değişti" sayılır; gerçek veride kayıtlar zaten o biçimdedir.
+
+## `recete-genis` senaryosu (aynı koşuda FARKLI) — ayrı neden, uygulama dışı
+
+Fark tek satır: `"zoom": "1.1"` yerine `"1"` (Boyut ayarı "Büyük" uygulanmamış). Senaryo ayarı `localStorage.setItem` ile yazıp hemen
+`reload` ediyordu. İzle ölçüldü (`test/inceleme/sonuc-recete-genis-yerel-depo-izi.txt`): yenilemeden önce yerel depoda beş anahtar var;
+yeniden yüklenen belgenin EN BAŞINDA (uygulama kodu çalışmadan önce) yalnız düzeneğin o an yazdığı `firma:secim` var — öteki dört
+anahtar yok, uygulamadan `removeItem` / `clear` çağrısı yok. Yani yerel depoyu boş veren tarayıcıdır (dosya adresli sayfa + anında
+yenileme; yük altında 22 koşuda 1; izleme eklenince daha seyrek). Uygulama `gorunum:boyut`'u hiçbir yerde silmiyor.
+Tanım düzeltmesiyle ilgisi yok (senaryo ve `386` `main` ile aynı). Senaryonun KURULUMU düzeltildi: ayar belge başında yazılıyor
+(beklenen çıktı aynı); yük altında 24 koşuda 24 AYNI. Ölçülmeyen: aynı kaybın gerçek (https) adreste olup olmadığı — bu turda yük
+altında denenmedi; önceki HTTPS kökenli kalıcılık sınaması (13/13) tek koşudur.
