@@ -1,0 +1,23 @@
+== 1.744.67 koşu: AYNI 275 · diğer:  · ── tarayıcı testleri temiz ──
+== yük altında yazma-kapisi: 10 koşuda AYNI 10 · FARKLI 0
+== yük altında recete-genis: 10 koşuda AYNI 10 · FARKLI 0
+== yük altında tanim-is-sirasi: 4 koşuda AYNI 4 · FARKLI 0
+== 1.744.67 tanim-tazele: SONUÇ: 27 geçti · 0 kaldı 
+== 1.744.67 tanim-yaris [SENARYO=ekle]: ── ekran-tanim-yaris (ekle, yarış): 5 geçti · 0 kaldı ── 
+== 1.744.67 tanim-yaris [SENARYO=cakisma]:   ✗ [B'de çakışma şeridi: hangi öğe] [] · beklenen ["renkler › Vizon Rugan › ad"]   ✗ [B'nin değişikliği bekleyen defterde (kaybolmadı)] false · beklenen true ── ekran-tanim-yaris (cakisma, yarış): 1 geçti · 3 kaldı ── 
+== 1.744.67 tanim-yaris [SENARYO=cakisma ALAN=kod]: ── ekran-tanim-yaris (cakisma, yarış): 6 geçti · 0 kaldı ── 
+== 1.744.67 tanim-yaris [SENARYO=ekle YARIS=0]: ── ekran-tanim-yaris (ekle, kontrol): 5 geçti · 0 kaldı ── 
+== 1.744.67 ekran-istemci-kimlik: SONUÇ: 6 geçti · 0 kaldı 
+== 1.744.67 ekran-emir-kimlik-zincir: ■ 5 · PAKET AÇIK SAYFA VARKEN KALDIRILIR: bu sayfa paketi daha önce 4 kez sordu, yanıtlar [200,200,200,200]. Paket R geri alınır (S ve Y kurulu kalır), sayfa YENİLENMEZ, kimlikli YEN2 emri t
+== 1.744.67 ekran-recete-zincir: SONUÇ: 12 geçti · 0 kaldı 
+== 1.744.67 ekran-siparis-ikiz-kimlik: SONUÇ: 3 geçti · 0 kaldı 
+== 1.744.67 ekran-olcu-grubu: SONUÇ: 9 geçti · 0 kaldı 
+== 1.744.67 kimlik yolları (HTTPS): SONUÇ: 13 geçti · 0 kaldı 
+
+[exited with code 0]
+
+NOT — tanim-yaris [SENARYO=cakisma] (ALAN=ad) satırı: bu kip, renk adının Tanımlar yazmasıyla değiştiği dönem (B1 öncesi) içindir. Paket B1
+kuruluyken ad değişikliği sunucu işlemiyle (tanim_renk_ad_degistir) yapılır; sınama dosyasının kendi notuna göre doğru kip SENARYO=ad_yaris.
+Aynı kip 1.744.48 ve 1.744.64 ile de aynı sonucu verir (düzeltmeden bağımsız). Doğru kiple:
+== 1.744.67 tanim-yaris [SENARYO=ad_yaris]: 4 geçti · 0 kaldı (ikinci istek KR021 ile reddedildi, ilk gelen ezilmedi, açık ret iletisi)
+== 1.744.67 ekran-emir-kimlik-zincir: SONUÇ: 8 geçti · 0 kaldı
