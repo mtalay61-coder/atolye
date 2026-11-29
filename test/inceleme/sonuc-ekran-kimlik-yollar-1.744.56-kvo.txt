@@ -1,0 +1,36 @@
+ekran-kimlik-yollar · istemci 1.744.56 · PostgreSQL kipi (şablon b12_vo) · paketler: K + V + Ö
+
+■ 1 · YENİ ÜRÜN FORMU: hammadde "FORM DERİ", renk "Kahve" (iki kayıt) › Kaydet › pencerede VAZGEÇ
+  EKRAN · kayıt seçme penceresi adayları: ["r-kahve-a · Kahve — Renk · kod K1","r-kahve-b · Kahve — Renk · kod K2"]
+  EKRAN · bildirim: Ürün kaydedilmedi — "Kahve" için renk kaydı seçilmedi · SUNUCU · "FORM DERİ" ürünü: 0
+  ✓ 1 · aynı adlı iki renk için kayıt SORULDU (tür + kodla); vazgeçilince ürün kaydedilmedi, istek gitmedi
+
+■ 2 · AYNI FORM › Kaydet › pencerede K2 seçilir
+  GİDEN · [["stok-mx1ndxls-i0ps:Kahve:r-kahve-b"]] · bildirim: FORM DERİ: barkod oluşturuldu — stok no 0001 · SUNUCU · varyantlar: ["r-kahve-b/-"]
+  ✓ 2 · seçilen K2 kaydının kimliği köprüye taşındı; ürün açıldı, varyantı r-kahve-b'de
+
+■ 3–6 · ATLANDI: Paket Y kurulu değil — sunucu pasif renk kaydıyla varyant açmayı reddetmiyor (bugünkü sunucu davranışı); ret işareti ölçülemez
+
+■ 7 · CARİ SATIŞ FİŞİ: Ekran Müşteri › STOKLU · Bordo × 4
+  kaydedildi · GİDEN · [{"urunId":"h-stok","varyantId":"v-stok-bordo","renkId":"r-bordo","renk":"Bordo","miktar":-4}] · bildirim: Satış fişi kaydedildi — SF-261129001 · 1 kalem · 40 $ Geri al · SUNUCU · varyant miktarı: 46
+  ✓ 7 · cari satış fişinin stok satırı mevcut varyantın KİMLİĞİYLE gitti ve o varyanttan düştü (50 → 46)
+
+■ 8 · CARİ FİŞİ, AYNI ADLI İKİ VARYANT: İKİZ · "40" (biri Beden, biri Boyut kaydında) × 2
+  kaydedildi · pencere adayları: ["b-40 · 40 — Beden · no b-40","olcu-mwng-40 · 40 — Boyut · no g-40"] · vazgeçince bildirim: Kalem eklenmedi — "40" için kayıt seçilmedi
+  GİDEN · [{"urunId":"h-ikiz","varyantId":"v-ikiz-boyut","olcuId":"olcu-mwng-40","olcu":"40","miktar":-2}] · bildirim: Satış fişi kaydedildi — SF-261129002 · 1 kalem · 20 $ Geri al · SUNUCU · İKİZ varyant miktarları: {"v-ikiz-beden":30,"v-ikiz-boyut":28}
+  ✓ 8 · fişte aynı adlı iki varyant: hangi KAYIT olduğu soruldu (Beden / Boyut); vazgeçince kalem eklenmedi; Boyut seçilince satır o varyantın kimliğiyle gitti ve YALNIZ o varyanttan düştü
+
+■ 9 · MAMUL MODEL RENGİ: Ekran Bot › Renk Ekle › yalnız "Kahve" (belirsiz), sonra "Kahve — Renk · kod K2"
+  tamam · öneriler: ["Kahve — Renk · kod K1","Kahve — Renk · kod K2"] · yalnız ad yazınca: "Kahve" adında 2 renk kaydı var — listeden tür ve kodla ayrılan kaydı seçin
+  bildirim: Ekran Bot: barkod oluşturuldu — 1 renk tanımlandı (Taba) · stok no 0003 · SUNUCU · Kahve bileşenli model renkleri (bileşen kimlikleri): [["r-kahve-b"]] · Ekran Bot'un yeni varyant rengi: ["KOD - Kahve [model]"]
+  ✓ 9 · yalnız ad yazılınca model rengi AÇILMADI; K2 seçilince model renginin bileşeni r-kahve-b oldu (ilk kayıt r-kahve-a değil), varyant o model rengiyle açıldı
+
+■ 10 · SİPARİŞ DÜZENLEME: SAT-K1 kalemi Ekran Bot · Siyah · 40 (kimlik r-siyah / b-40) → renk "Taba" yapılır
+  kaydedildi · GİDEN (kalem) · ["Taba ek={\"renkId\":\"renk-mx1nfgjm-qs7p\",\"olcuId\":\"b-40\"}"] · bildirim:  · SUNUCU · kalem: {"renk":"Taba","beden":"40","r":"renk-mx1nfgjm-qs7p","o":"b-40"}
+  Ekran Bot · Taba · 40 varyantının sunucudaki renk kimliği: renk-mx1nfgjm-qs7p
+  ✓ 10 · kalemin rengi değişti: eski renk kimliği (r-siyah) TAŞINMADI; istemci YENİ varyantın (Taba · 40) kimliğini gönderdi, sunucuda kalem o kimlikle
+
+  reddedilen yazmalar: [] · sayfa hataları: []
+  ✓ reddedilen yazma yok; sayfa hatası yok
+
+SONUÇ: 7 geçti · 0 kaldı

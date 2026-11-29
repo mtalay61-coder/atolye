@@ -6,7 +6,7 @@ ekran-kimlik-yollar · istemci 1.744.56 · PostgreSQL kipi (şablon b12_vosy) ·
   ✓ 1 · aynı adlı iki renk için kayıt SORULDU (tür + kodla); vazgeçilince ürün kaydedilmedi, istek gitmedi
 
 ■ 2 · AYNI FORM › Kaydet › pencerede K2 seçilir
-  GİDEN · [["stok-mx1mij0m-kjpc:Kahve:r-kahve-b"]] · bildirim: FORM DERİ: barkod oluşturuldu — stok no 0001 · SUNUCU · varyantlar: ["r-kahve-b/-"]
+  GİDEN · [["stok-mx1n9a23-8gt2:Kahve:r-kahve-b"]] · bildirim: FORM DERİ: barkod oluşturuldu — stok no 0001 · SUNUCU · varyantlar: ["r-kahve-b/-"]
   ✓ 2 · seçilen K2 kaydının kimliği köprüye taşındı; ürün açıldı, varyantı r-kahve-b'de
 
 ■ 3 · ÜRÜN KARTI: PASİF › Renk Ekle › Lacivert (Ekle'den hemen önce sunucuda pasife alındı)
@@ -48,8 +48,8 @@ ekran-kimlik-yollar · istemci 1.744.56 · PostgreSQL kipi (şablon b12_vosy) ·
   ✓ 9 · yalnız ad yazılınca model rengi AÇILMADI; K2 seçilince model renginin bileşeni r-kahve-b oldu (ilk kayıt r-kahve-a değil), varyant o model rengiyle açıldı
 
 ■ 10 · SİPARİŞ DÜZENLEME: SAT-K1 kalemi Ekran Bot · Siyah · 40 (kimlik r-siyah / b-40) → renk "Taba" yapılır
-  kaydedildi · GİDEN (kalem) · ["Taba ek={\"renkId\":\"renk-mx1mm7br-s4pp\",\"olcuId\":\"b-40\"}"] · bildirim:  · SUNUCU · kalem: {"renk":"Taba","beden":"40","r":"renk-mx1mm7br-s4pp","o":"b-40"}
-  Ekran Bot · Taba · 40 varyantının sunucudaki renk kimliği: renk-mx1mm7br-s4pp
+  kaydedildi · GİDEN (kalem) · ["Taba ek={\"renkId\":\"renk-mx1ncyjt-tea8\",\"olcuId\":\"b-40\"}"] · bildirim:  · SUNUCU · kalem: {"renk":"Taba","beden":"40","r":"renk-mx1ncyjt-tea8","o":"b-40"}
+  Ekran Bot · Taba · 40 varyantının sunucudaki renk kimliği: renk-mx1ncyjt-tea8
   ✓ 10 · kalemin rengi değişti: eski renk kimliği (r-siyah) TAŞINMADI; istemci YENİ varyantın (Taba · 40) kimliğini gönderdi, sunucuda kalem o kimlikle
 
   reddedilen yazmalar: ["POST rpc/stk_yaz 400 KR074"] · sayfa hataları: []
