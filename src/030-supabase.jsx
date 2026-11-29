@@ -777,7 +777,8 @@ async function recetePaketiDenetle() {
   // GET: yalnız okur (sunucuda `stable`); yazma kapılarına (çevrimdışı kilit, eksik yükleme) takılmaz, kapıları da gevşetmez.
   try { s = await supabaseIstek("rpc/rct_surum"); }
   catch (e) {
-    const yok = /Supabase 404|PGRST202|Could not find the function/i.test(String((e && e.message) || ""));
+    // 404 / PGRST202: fonksiyon yok. 42883: fonksiyon az önce kaldırılmış, sunucunun şema önbelleği henüz bayat (aynı anlam).
+    const yok = /Supabase 404|PGRST202|Could not find the function|42883|rct_surum\(\) does not exist/i.test(String((e && e.message) || ""));
     const h = new Error(yok
       ? "Sunucuda reçete tüketim denetimi (Paket R) kurulu değil — reçeteye bağlı tüketim gönderilmedi, hiçbir şey yazılmadı. Durumu yöneticinize bildirin."
       : "Sunucudaki reçete tüketim denetimi doğrulanamadı (bağlantı) — tüketim gönderilmedi, hiçbir şey yazılmadı. Yeniden deneyin.");
