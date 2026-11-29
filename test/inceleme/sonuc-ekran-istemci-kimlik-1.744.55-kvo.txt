@@ -1,0 +1,29 @@
+ekran-istemci-kimlik · istemci 1.744.55 (kimlikli) · PostgreSQL kipi (şablon b12_vo) · paketler: K + V + Ö (S yok)
+
+■ 1 · STOK GİRİŞİ: SÜNGER · 40 → +12
+  giden satır: ["h-sunger +12 renk=-/- ölçü=40/olcu-mwng-40"] · bildirim: Başka cihazdan güncellendi: Stok
+  değişen: {"SÜNGER · renksiz · 40 [Boyut]":12}
+  ✓ giden satırda ölçü kimliği VAR (Boyut kaydı); miktar mevcut Boyut varyantına yazıldı
+
+■ 2 · STOK GİRİŞİ: DERİ · Kahve → +5   ("Kahve" adında iki renk kaydı: r-kahve-a ve r-kahve-b, ikisi de etkin; varyant r-kahve-b kaydında)
+  giden satır: ["h-deri +5 renk=Kahve/r-kahve-b ölçü=-/-"] · bildirim: Stok girişi kaydedildi — fiş: MNL-261129002
+  değişen: {"DERİ · Kahve [r-kahve-b] · ölçüsüz":5}
+  ✓ giden satırda renk kimliği r-kahve-b; miktar MEVCUT varyanta yazıldı, yeni varyant yok
+
+■ 3 · ÜRETİM TESLİMİ (OG1, 10 çift): SÜNGER 40 ×1, DERİ Kahve ×2 tüketim; Ekran Bot Siyah 40 girişi
+  giden satırlar: ["ekr-bot +10 renk=Siyah/r-siyah ölçü=40/b-40","h-deri -20 renk=Kahve/r-kahve-b ölçü=-/-","h-sunger -10 renk=-/- ölçü=40/olcu-mwng-40"]
+  bildirim: ÜRT-261129001 · OG1 tüm prosesler tamamlandı — mamul stoğa eklendi
+  değişen: {"DERİ · Kahve [r-kahve-b] · ölçüsüz":-20,"Ekran Bot · Siyah [r-siyah] · 40 [Beden]":10,"SÜNGER · renksiz · 40 [Boyut]":-10}
+  ✓ teslimin üç stok satırı da kimlikle gitti; tüketim ve giriş mevcut varyantlarda, yeni varyant yok
+
+■ 4 · YENİ SATIŞ SİPARİŞİ (ekrandan): Ekran Müşteri · Ekran Bot · Siyah · 41 ×2
+  kaydedildi · bildirim: 
+  giden kalem: ["Siyah/41 ×2 ek.renkId=r-siyah ek.olcuId=b-41"]
+  veritabanındaki kalem: [{"renk":"Siyah","beden":"41","m":2,"r":"r-siyah","o":"b-41"}]
+  ✓ yeni kalem İSTEMCİDEN kimlikle gitti; veritabanında kimlikler dolu (r-siyah / b-41)
+
+  reddedilen yazmalar: [] · sayfa hataları: []
+  ✓ hiçbir yazma reddedilmedi, sayfa hatası yok
+  ✓ sınama sonunda veritabanında ikiz varyant yok
+
+SONUÇ: 6 geçti · 0 kaldı

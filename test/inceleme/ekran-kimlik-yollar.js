@@ -78,6 +78,9 @@ const psqlSon = (args) => { const c = execFileSync("psql", ["-X", "-q", "-A", "-
   const renkEkle = async (yazi, oneri, once) => { await s.locator("[data-kart-renk-ekle-ac]:visible").first().click(); await s.waitForTimeout(400); const k = s.locator("[data-kart-renk-arama]:visible").first(); await k.click(); await k.fill(yazi); await s.waitForTimeout(400);
     await s.locator(`[data-aramali-oneri="${oneri}"]`).first().dispatchEvent("mousedown"); await s.waitForTimeout(300); if (once) await once(); await s.locator("[data-kart-renk-ekle]:visible").first().click(); };
   const isaret = () => s.locator("[data-sunucuya-kaydedilmedi]:visible").evaluateAll((es) => es.map((e) => `${e.getAttribute("data-sunucuya-kaydedilmedi")}: ${e.textContent.trim()}`));
+  const PAKET_Y = /y/.test(PAKETLER);
+  if (!PAKET_Y) yaz("\n■ 3–6 · ATLANDI: Paket Y kurulu değil — sunucu pasif renk kaydıyla varyant açmayı reddetmiyor (bugünkü sunucu davranışı); ret işareti ölçülemez");
+  else {
   yaz(`\n■ 3 · ÜRÜN KARTI: PASİF › Renk Ekle › Lacivert (Ekle'den hemen önce sunucuda pasife alındı)`);
   await kart("PASİF"); let b = kopru.length; await renkEkle("Lac", "Lacivert", () => sessiz(`update public.stk_renk set aktif = false where id = 'r-lacivert'`));
   await s.waitForTimeout(6500); const t3 = kisa(await toastlar(s), 330); const baslik3 = await s.locator("[data-kaydedilmeyen-satir]:visible").first().textContent().catch(() => "");
@@ -100,6 +103,7 @@ const psqlSon = (args) => { const c = execFileSync("psql", ["-X", "-q", "-A", "-
   yaz(`  GİDEN · ${JSON.stringify(kopru.slice(b))} · EKRAN · satır işareti: ${JSON.stringify(await isaret())} · bildirim: ${kisa(await toastlar(s), 120)} · SUNUCU · varyantlar: ${JSON.stringify(await vary("h-pasif"))}`);
   k_("6 · işaretli satır kaldırıldı: sunucuya Lacivert için kaldırma / açma isteği gitmedi, işaret kalktı, sunucudaki varyantlar değişmedi", [once6, kopru.slice(b).flatMap((x) => [...x.ac, ...x.kaldir]).filter((x) => /Lacivert/.test(x)), await isaret(), await s.locator("[data-kaydedilmeyen-satir]:visible").count(), await vary("h-pasif")], [["Lacivert: Sunucuya kaydedilmedi"], [], [], 0, ["r-bordo/-", "r-kahve-a/-"]]);
 
+  }
   // ---- 7 · CARİ FİŞİ
   yaz(`\n■ 7 · CARİ SATIŞ FİŞİ: Ekran Müşteri › STOKLU · Bordo × 4`);
   const a7 = await ekranAc(GERCEK ? undefined : DB, {}); const s7 = a7.sayfa; s7.on("dialog", (d) => d.accept().catch(() => {})); const f7 = [];
@@ -117,7 +121,7 @@ const psqlSon = (args) => { const c = execFileSync("psql", ["-X", "-q", "-A", "-
   k_("7 · cari satış fişinin stok satırı mevcut varyantın KİMLİĞİYLE gitti ve o varyanttan düştü (50 → 46)", [f7, await m7()], [[{ urunId: "h-stok", varyantId: "v-stok-bordo", renkId: "r-bordo", renk: "Bordo", miktar: -4 }], 46]);
   const hata = [a, a7].flatMap((x) => x.hatalar); const red = [a, a7].flatMap((x) => (x.k.gunluk || []).filter((y) => !["GET", "HEAD", "OPTIONS"].includes(y.m) && y.durum >= 400).map((y) => `${y.m} ${y.yol.slice(0, 30)} ${y.durum} ${y.kod || ""}`));
   yaz(`\n  reddedilen yazmalar: ${JSON.stringify(red)} · sayfa hataları: ${JSON.stringify(hata)}`);
-  k_("sunucunun reddettiği TEK istek 3. adımdaki (KR074) — reddedilen satır bir daha gönderilmedi; sayfa hatası yok", [red, hata], [["POST rpc/stk_yaz 400 KR074"], []]);
+  k_(PAKET_Y ? "sunucunun reddettiği TEK istek 3. adımdaki (KR074) — reddedilen satır bir daha gönderilmedi; sayfa hatası yok" : "reddedilen yazma yok; sayfa hatası yok", [red, hata], [PAKET_Y ? ["POST rpc/stk_yaz 400 KR074"] : [], []]);
   yaz(`\nSONUÇ: ${gecen} geçti · ${kalan} kaldı`);
   fs.writeFileSync(path.join(__dirname, `sonuc-ekran-kimlik-yollar-${surum()}-${PAKETLER}${GERCEK ? "-supabase" : ""}.txt`), satirlar.join("\n") + "\n");
   for (const x of [a, a7]) { await x.tarayici.close().catch(() => {}); await x.k.kapat().catch(() => {}); } await c.end(); process.exit(kalan ? 1 : 0);

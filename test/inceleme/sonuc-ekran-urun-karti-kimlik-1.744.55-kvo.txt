@@ -1,0 +1,50 @@
+ekran-urun-karti-kimlik · istemci 1.744.55 · PostgreSQL kipi (şablon b12_vo) · paketler: K + V + Ö
+
+■ 1 · İLK VARYANT: YENİ (hiç varyantı yok) › Boyut Ekle › 40   ("40" Beden grubunda da tanımlı)
+  EKRAN · Boyut seçenekleri: [{"deger":"olcu-mwng-40","ad":"40","etiket":"40"},{"deger":"olcu-mwng-41","ad":"41","etiket":"41"}] · seçilen değer: olcu-mwng-40
+  GİDEN · [{"urunId":"h-yeni","renkId":null,"renk":null,"olcuId":"olcu-mwng-40","olcu":"40"}] · bildirim: Boyut eklendi
+  SUNUCU · YENİ varyantları (renk/ölçü kimliği): ["-/olcu-mwng-40"]
+  ✓ 1 · seçenek değeri ölçü kimliği; ilk varyant Boyut 40 kaydında açıldı (Beden 40 değil), giden yükte ölçü kimliği
+
+■ 2 · AYNI ADLI İKİ RENK: YENİ › Renk Ekle › "Kahve — Renk · kod K2"
+  EKRAN · "Kah" yazınca öneriler: ["Kahve — Renk · kod K1","Kahve — Renk · kod K2"]
+  GİDEN · [{"urunId":"h-yeni","renkId":"r-kahve-b","renk":"Kahve","olcuId":"olcu-mwng-40","olcu":"40"}] · bildirim: Renk eklendi
+  SUNUCU · YENİ varyantları: ["r-kahve-b/olcu-mwng-40"]
+  ✓ 2 · iki Kahve kaydı ekranda kodla ayrışıyor; seçilen K2 kaydının kimliği gitti, varyant r-kahve-b'de açıldı
+
+■ 3 · BELİRSİZ AD: EŞ › Renk Ekle › yalnız "Kahve" yazıp Ekle (listeden seçmeden)
+  EKRAN · bildirim: "Kahve" adında 2 renk kaydı var — listeden tür ve kodla ayrılan kaydı seçin
+  GİDEN · [] · SUNUCU · EŞ varyantları: []
+  ✓ 3 · ada bakarak varyant açılmadı: açıklama gösterildi, sunucuya istek gitmedi, varyant yok
+
+■ 4 · EŞZAMANLI: iki cihaz aynı anda EŞ › Boyut Ekle › 41
+  GİDEN · cihaz 1: [] · cihaz 2: [{"urunId":"h-es","renkId":null,"renk":null,"olcuId":"olcu-mwng-41","olcu":"41"}]
+  EKRAN · cihaz 1: [] · cihaz 2: []
+  SUNUCU · EŞ varyantları: ["-/olcu-mwng-41"]
+  NOT: ürün kartı yazması önce ürün satırını SÜRÜM KOŞULUYLA günceller; aynı anda gelen iki cihazdan biri orada çakışma alır ve varyant isteğini
+       o turda göndermez (tazeleyince varyantı görür). İki varyant isteğinin sunucuya AYNI ANDA ulaştığı durum y-sunucu-sina Y17'de ölçülür (tek varyant).
+  ✓ 4 · iki cihaz aynı anda ilk varyantı ekledi: sunucuda TEK varyant (Boyut 41 kaydında); giden her istek ölçü kimliğiyle
+
+■ 5 · PASİF RENK KAYDI: PASİF › Renk Ekle › Lacivert (sayfa açıldıktan sonra sunucuda pasife alındı; ekran bunu bilmiyor)
+  GİDEN · [{"urunId":"h-es","renkId":null,"renk":null,"olcuId":"olcu-mwng-41","olcu":"41"},{"urunId":"h-pasif","renkId":"r-lacivert","renk":"Lacivert","olcuId":null,"olcu":null}]
+  EKRAN · bildirim: 
+  SUNUCU · PASİF varyantları: ["r-bordo/-","r-lacivert/-"]
+  EKRAN (pasifliği bilen yeni oturum) · bildirim: "Lacivert" bu üründe zaten var · giden: [] · varyantlar: ["r-bordo/-","r-lacivert/-"]
+  (Paket Y yok: bayat ekranın isteğini sunucu reddetmedi — pasif renk kaydıyla varyant AÇILDI; bu bugünkü sunucu davranışı, 5a / 5b ölçülmedi)
+
+■ 6 · PASİF VARYANTA GİRİŞ: STOKLU · Bordo (ekranda etkin görünüyor, sunucuda pasife alındı) › Stok girişi +5
+  EKRAN (bayat) · giriş kutusu kapalı mı: false · bildirim: Stok girişi kaydedildi — fiş: MNL-261129001
+  SUNUCU · varyant miktarı: 55
+  EKRAN (yenilenince) · giriş kutusu kapalı mı: true · kutu etiketi: "Miktar (pasif)" · renk seçenekleri: ["Bordo"]
+  ✓ 6b · sayfa yenilenince pasif varyantın giriş kutusu kapalı ve "(pasif)" işaretli
+
+■ 7 · KİMLİKLER OKUNAMAZSA: kimlik tabloları (stk_varyant / stk_renk / stk_olcu) okunamayan cihazda OKUNMAZ › Boyut Ekle › 41
+  EKRAN · bildirim: "41" eklenmedi: ölçü kimlikleri sunucudan okunamadı. Ada bakarak varyant açılmaz — sayfayı yenileyip yeniden deneyin.
+  GİDEN · [] · SUNUCU · OKUNMAZ varyantları: []
+  ✓ 7 · kimlikler okunamayınca varyant açılmadı: açıklama gösterildi, istek gitmedi
+
+  reddedilen yazmalar: [] · sayfa hataları: []
+  ✓ beklenen dışında ret yok; sayfa hatası yok
+  ✓ sınama sonunda veritabanında ikiz varyant yok
+
+SONUÇ: 8 geçti · 0 kaldı

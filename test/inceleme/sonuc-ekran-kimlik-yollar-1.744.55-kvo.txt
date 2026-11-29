@@ -1,0 +1,21 @@
+ekran-kimlik-yollar · istemci 1.744.55 · PostgreSQL kipi (şablon b12_vo) · paketler: K + V + Ö
+
+■ 1 · YENİ ÜRÜN FORMU: hammadde "FORM DERİ", renk "Kahve" (iki kayıt) › Kaydet › pencerede VAZGEÇ
+  EKRAN · kayıt seçme penceresi adayları: ["r-kahve-a · Kahve — Renk · kod K1","r-kahve-b · Kahve — Renk · kod K2"]
+  EKRAN · bildirim: Ürün kaydedilmedi — "Kahve" için renk kaydı seçilmedi · SUNUCU · "FORM DERİ" ürünü: 0
+  ✓ 1 · aynı adlı iki renk için kayıt SORULDU (tür + kodla); vazgeçilince ürün kaydedilmedi, istek gitmedi
+
+■ 2 · AYNI FORM › Kaydet › pencerede K2 seçilir
+  GİDEN · [["stok-mx1l4cz9-5027:Kahve:r-kahve-b"]] · bildirim: FORM DERİ: barkod oluşturuldu — stok no 0001 · SUNUCU · varyantlar: ["r-kahve-b/-"]
+  ✓ 2 · seçilen K2 kaydının kimliği köprüye taşındı; ürün açıldı, varyantı r-kahve-b'de
+
+■ 3–6 · ATLANDI: Paket Y kurulu değil — sunucu pasif renk kaydıyla varyant açmayı reddetmiyor (bugünkü sunucu davranışı); ret işareti ölçülemez
+
+■ 7 · CARİ SATIŞ FİŞİ: Ekran Müşteri › STOKLU · Bordo × 4
+  kaydedildi · GİDEN · [{"urunId":"h-stok","varyantId":"v-stok-bordo","renkId":"r-bordo","renk":"Bordo","miktar":-4}] · bildirim: Satış fişi kaydedildi — SF-261129001 · 1 kalem · 40 $ Geri al · SUNUCU · varyant miktarı: 46
+  ✓ 7 · cari satış fişinin stok satırı mevcut varyantın KİMLİĞİYLE gitti ve o varyanttan düştü (50 → 46)
+
+  reddedilen yazmalar: [] · sayfa hataları: []
+  ✓ reddedilen yazma yok; sayfa hatası yok
+
+SONUÇ: 4 geçti · 0 kaldı
