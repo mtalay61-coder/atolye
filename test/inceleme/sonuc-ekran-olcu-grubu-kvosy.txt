@@ -1,4 +1,4 @@
-ekran-olcu-grubu · istemci 1.744.63 · PostgreSQL kipi (şablon b12_vosyr) · paketler: K + V + Ö + S
+ekran-olcu-grubu · istemci 1.744.64 · PostgreSQL kipi (şablon b12_vosyr) · paketler: K + V + Ö + S
   başlangıç: {"ASTAR · ölçüsüz":100,"SÜNGER · 40 [Boyut]":100,"ÇELİŞKİLİ · 40 [Boyut]":100}
 
 ■ 1 · STOK GİRİŞİ (ekrandan): SÜNGER · 40 → +12   ("40" hem Beden hem Boyut grubunda tanımlı; ürün Boyut, renksiz)
@@ -25,7 +25,7 @@ ekran-olcu-grubu · istemci 1.744.63 · PostgreSQL kipi (şablon b12_vosyr) · p
   ✓ iki cihazın eşzamanlı ilk girişi aynı tek varyanta yazıldı (toplam 7), ikiz açılmadı
 
 ■ 5 · ÇELİŞKİ: ÇELİŞKİLİ ürünün ölçü tipi Beden, varyantı 40 [Boyut] kaydında — ekrandan stok girişi +5
-  bildirim: Stok girişi kaydedilemedi — hiçbir değişiklik yapılmadı (KR062: "ÇELİŞKİLİ" ürününün ölçü tipi Beden ama "40" ölçüsü Boyut grubundaki kayda bağlı — ikisinden biri sessizce seçilmedi, hiçbir şey kaydedilmedi. Ürünün öl)
+  bildirim: Stok girişi kaydedilemedi — hiçbir değişiklik yapılmadı (KR062: "ÇELİŞKİLİ" ürününün ölçü tipi Beden ama gönderilen "40" ölçüsü Boyut grubunda — hiçbir şey kaydedilmedi. [KR062])
   değişen: {} · yeni varyant: []
   ✓ çelişkide açık hata (KR062); hiçbir varyant değişmedi, yeni varyant ve fiş yok
 

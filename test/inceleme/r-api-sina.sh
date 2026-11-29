@@ -106,6 +106,13 @@ AL '{"ambalajSecenekleri":["Siyah","Kahve"]}'; h=$(fis "$AMB" 1.744.64); k "C2 i
 AL '{"ambalajSecenekleri":[]}'; h=$(fis "$AMB" 1.744.64); k "C3 izin listesi BOŞ = tüm renkler: HTTP 200" "$h|$(mik rv-kutu-kahve)" "200|-3"; AL '{}'
 h=$(degis s3 '{"hammaddeUrunId":"r-sunger","hammaddeAd":"SÜNGER"}'); k "C4 pasif renge bağlı eski satırın HAMMADDESİ değişti, renk adı / kimliği aynı (REST PATCH): HTTP 400 KR082, satır değişmedi" "$h|$(kod)|$(rec s3 hammaddeUrunId)/$(rec s3 renkId)" "400|KR082|r-astar/rk-pasif"
 h=$(degis s3 '{"miktar":9}'); k "C5 aynı satırda aynı hammaddede yalnız miktar: HTTP 204 (istisna korunuyor)" "$h|$(rec s3 miktar)" "204|9"
+echo "— durdurma kipi (HTTP): geri almadan önce reçeteye bağlı tüketim sunucuda durdurulur"
+Q -f $G/78-r-durdur.sql > /dev/null 2>&1; i7=$(iz); m7=$(mik rv-kutu-kahve)
+h=$(ist GET rpc/rct_surum "" 1.744.64); k "D1 durdurma açık: istemcinin sorusu HTTP 200, 0 (istemci göndermez)" "$h|$(cat /tmp/r-api.out)" "200|0"
+h=$(fis "$AMB" 1.744.64); k "D2 durdurma açıkken reçeteye bağlı tüketim doğrudan API'ye gönderildi: HTTP 400 KR090; sayılar ve miktar AYNI" "$h|$(kod)|$([ "$(iz)" = "$i7" ] && echo aynı)|$(mik rv-kutu-kahve)" "400|KR090|aynı|$m7"
+h=$(fis '{@"urunId":"r-astar","renkId":null,"renk":"Siyah","olcuId":null,"olcu":null,"miktar":-1}' 1.744.65); k "D3 durdurma açıkken reçete bağı taşımayan tüketim (geri dönüş istemcisi): HTTP 200" "$h" "200"
+k "D4 geçiş sorgusu: durduruldu; son 15 dakikada reçete bağlı tüketim sayısı ve kullanıcı satırları okunuyor" "$(Q -f $G/78-r-gecis-salt-okur.sql | head -1 | cut -d'|' -f3 | cut -c1-10)|$(Q -f $G/78-r-gecis-salt-okur.sql | grep -c 'kullanıcı ')" "DURDURULDU|1"
+Q -f $G/78-r-surdur.sql > /dev/null 2>&1
 h=$(ist GET rpc/rct_surum "" 1.744.61); k "B7 istemcinin sorduğu sürüm (GET rpc/rct_surum, oturum açmış kullanıcı): HTTP 200, 7" "$h|$(cat /tmp/r-api.out)" "200|7"
 echo "— kimliksiz (eski) emir · yeni emir kimlikle (HTTP)"
 Q -c "set session_replication_role = replica" -c "insert into public.uretim (id, siparis_no, urun_id, renk, beden_miktarlari, ek) values ('u-eski', 'ESKI-1', 'r-m', 'Siyah', '[{\"beden\":\"40\",\"miktar\":5}]', '{}')" -c "insert into public.stk_varyant (id, urun_id, renk_id, olcu_id, aktif) values ('rv-m-40', 'r-m', 'r-siyah', 'b-40', true)"

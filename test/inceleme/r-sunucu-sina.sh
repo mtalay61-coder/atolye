@@ -227,6 +227,17 @@ r=$(Q -c "update public.urunler set recete = recete || '[{\"id\":\"n9\",\"hammad
 k "reçete kayıtları hiçbir varyant, renk ya da ölçü kaydı AÇMADI" "$(Q -c "select (select count(*) from public.stk_renk) || ':' || (select count(*) from public.stk_olcu)")" "$(echo "$i1" | cut -d: -f4-5)"
 echo "— sürüm bildirimi (istemci tüketimden önce sorar)"
 k "V1 oturum açmış kullanıcı rct_surum() çağırabiliyor: 7; anon çağıramıyor; öteki üç fonksiyon dışarıdan çağrılamıyor" "$(Q -c "begin" -c "$JW" -c "set local role authenticated" -c "select public.rct_surum()" -c "commit" | tail -1)|$(Q -c "select has_function_privilege('anon', 'public.rct_surum()', 'execute') || '/' || has_function_privilege('authenticated', 'public.rct_varyant_coz(jsonb)', 'execute') || '/' || has_function_privilege('authenticated', 'public.rct_satir_denetle(jsonb, jsonb, text)', 'execute')")" "7|false/false/false"
+echo "— durdurma kipi (geri alma hazırlığı): paket kurulu kalır, reçeteye bağlı tüketim reddedilir"
+BAGLI='{@"urunId":"r-kutu","renk":"Siyah","miktar":-1,"receteSatirId":"ak","receteUrunId":"r-m","uretimId":"u-1"}'; BAGSIZ='{@"urunId":"r-astar","renkId":null,"renk":"Siyah","olcuId":null,"olcu":null,"miktar":-1}'
+SUR() { Q -c "begin" -c "$JW" -c "set local role authenticated" -c "select public.rct_surum()" -c "commit" | tail -1; }
+m0=$(mik rv-kutu-siyah); r=$(fis "$BAGLI"); k "S1 durdurmadan önce reçeteye bağlı tüketim kabul (karşılaştırma)" "${r:-tamam}|$(mik rv-kutu-siyah)" "tamam|$((m0 - 1))"
+sed 's/$/\r/' $G/78-r-durdur.sql > $T; d=$(Q -f $T 2>&1 | tail -1); k "S2 78-r-durdur.sql (CRLF): paket KURULU kaldı, durum DURDURULDU; istemcinin sorusu 0 döndü" "$d|$(SUR)" "99|GENEL|KURULU — DURDURULDU|0"
+is=$(iz); ms="$(mik rv-kutu-siyah)/$(mik rv-siyah)"; r=$(fis "$BAGLI"); k "S3 durdurma açıkken reçeteye bağlı tüketim (istemci sormadan doğrudan gönderse de): KR090; sayılar ve miktarlar AYNI" "$r|$([ "$(iz)" = "$is" ] && echo aynı)|$(mik rv-kutu-siyah)/$(mik rv-siyah)" "KR090|aynı|$ms"
+ma=$(mik rv-siyah); r=$(fis "$BAGSIZ"); k "S4 durdurma açıkken reçete bağı TAŞIMAYAN tüketim (geri dönüş / eski istemci): kabul — etkilenmedi" "${r:-tamam}|$(mik rv-siyah)" "tamam|$((ma - 1))"
+r=$(ekle '{"id":"n-dur","hammaddeUrunId":"r-astar","hammaddeAd":"ASTAR","renk":"Kahve","renkId":"r-kahve","beden":"Standart","miktar":1}'); r2=$(ekle '{"id":"n-dur2","hammaddeUrunId":"r-astar","hammaddeAd":"ASTAR","renk":"Mavi","renkId":"rk-pasif","beden":"Standart","miktar":1}'); k "S5 durdurma açıkken reçete KAYDI denetimi sürüyor: sağlıklı satır kabul, pasif bağlantı KR082" "${r:-tamam}|$r2" "tamam|KR082"
+k "S6 geçiş sorgusu (salt okur): 1. satır DURDURULDU" "$(Q -f $G/78-r-gecis-salt-okur.sql | head -1 | cut -d'|' -f3 | cut -c1-10)" "DURDURULDU"
+d=$(Q -f $G/78-r-durdur.sql 2>&1 | tail -1); k "S7 durdurma ikinci kez (LF): aynı durum, hata yok" "$d" "99|GENEL|KURULU — DURDURULDU"
+d=$(Q -f $G/78-r-surdur.sql 2>&1 | tail -1); r=$(fis "$BAGLI"); k "S8 78-r-surdur.sql: durum KURULU, soru 7, reçeteye bağlı tüketim yeniden kabul" "$d|$(SUR)|${r:-tamam}" "99|GENEL|KURULU|7|tamam"
 echo "— geri alma"
 g=$(Q -f $G/73-y-geri-al.sql 2>&1 | grep -c "Paket R (reçete) kurulu"); k "G1 Paket R kuruluyken Paket Y geri alınamaz (açık hatayla durur, hiçbir şey değişmez)" "$g|$(Q -f $G/78-r-durum-salt-okur.sql | tail -1)" "1|99|GENEL|KURULU"
 sed 's/$/\r/' $G/71-s-geri-al.sql > $T; g=$(Q -f $T 2>&1 | grep -c "Paket R (reçete) kurulu"); k "G1b Paket R kuruluyken Paket S geri alınamaz (CRLF; açık hatayla durur): S tetikleyicileri ve R yerinde" "$g|$(Q -c "select count(*) from pg_trigger g where not g.tgisinternal and g.tgname = 'tanim_kimlik_koru'")|$(Q -f $G/78-r-durum-salt-okur.sql | tail -1)" "1|3|99|GENEL|KURULU"
@@ -237,6 +248,8 @@ k "G3b geri alınınca rct_surum da yok (istemci \"paket kurulu değil\" görür
 g=$(Q -f $G/73-y-geri-al.sql 2>&1 | tail -1); k "G4 ardından Paket Y de geri alınabildi" "$g" "99|GENEL|KURULU DEĞİL"
 g=$(Q -f $G/71-s-geri-al.sql 2>&1 | tail -1 | grep -c "KURULU DEĞİL"); k "G4b R ve Y kalkınca Paket S de geri alınabildi (tetikleyiciler kalktı)" "$g|$(Q -c "select count(*) from pg_trigger g where not g.tgisinternal and g.tgname = 'tanim_kimlik_koru'")" "1|0"
 r=$(Q -f $G/78-r-uygula.sql 2>&1 | grep -c "önkoşulu eksik"); k "G4c Paket S (ve Y) yokken Paket R KURULMAZ (önkoşul hatası, hiçbir şey değişmedi)" "$r|$(Q -c "select count(*) from pg_proc where proname like 'rct_%'")" "1|0"
+d=$(Q -f $G/78-r-durdur.sql 2>&1 | grep -c "kurulu değil"); k "S10 paket yokken 78-r-durdur.sql: açık hatayla durur, hiçbir şey değişmez" "$d|$(Q -c "select count(*) from pg_proc where proname = 'rct_surum'")" "1|0"
+k "S11 geçiş sorgusu paket yokken de hatasız çalışır (salt okur)" "$(Q -f $G/78-r-gecis-salt-okur.sql | head -1 | cut -d'|' -f3)" "Paket R yok"
 Q -f $G/71-s-uygula.sql > /dev/null 2>&1
 Q -f $G/73-y-uygula.sql > /dev/null 2>&1; r=$(Q -f $G/78-r-uygula.sql 2>&1 | tail -1); k "G5 yeniden kurulum (Y sonra R): KURULU" "$r" "99|GENEL|KURULU"
 echo "SONUÇ: $gecen geçti · $kalan kaldı"

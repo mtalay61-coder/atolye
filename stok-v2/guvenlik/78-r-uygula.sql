@@ -164,6 +164,11 @@ begin
   -- Reçete bağı taşımayan satır (eski istemci, reçetesiz hareket): Paket Y''nin doğrulamasından aynen geçer.
   if rsid is null and rurun is null then return public.stk_varyant_coz_k(s); end if;
   -- BAĞ İKİ ALANDIR (reçetenin ürünü + satır). Yalnız biri gelmişse satır "reçetesiz" sayılıp adla geçirilmez: yarım bağ reddedilir.
+  -- DURDURMA KİPİ (geri alma hazırlığı; `78-r-durdur.sql`): paket KURULU kalır, reçeteye bağlı tüketim REDDEDİLİR. Paket kaldırılmadan
+  -- önce açılır: açık sayfası yeni istemcide kalan cihaz tüketimi eski yoldan DENETİMSİZ geçiremez (paket yerinde ve reddediyor); istemci de
+  -- `rct_surum()` 0 döndüğü için göndermez. Reçete bağı taşımayan satır (geri dönüş istemcisi, eski istemci) yukarıda Y yoluna gitti: etkilenmez.
+  if public.rct_surum() < 7 then
+    raise exception ''KR090: Reçeteye bağlı tüketim sunucuda geçici olarak DURDURULDU (uygulama sürümü değişiyor) — teslim kaydedilmedi, hiçbir şey yazılmadı. Sayfayı yenileyin; uygulama güncel sürüme geçince yeniden deneyin.'' using errcode = ''KR090''; end if;
   if rsid is null or rurun is null then
     raise exception ''KR085: Tüketim satırının reçete bağı eksik (% var, % yok) — teslim kaydedilmedi, hiçbir şey yazılmadı. Sayfayı yenileyip yeniden deneyin.'',
       case when rsid is null then ''reçetenin ürünü'' else ''reçete satırı'' end, case when rsid is null then ''reçete satırı'' else ''reçetenin ürünü'' end using errcode = ''KR085''; end if;
@@ -353,12 +358,12 @@ union all select 7, 'bugün tüketimi reddedilecek satır (bilgi): ad–kimlik �
 union all select 9, 'önkoşul: Paket S (üretim emrine kimlik yazan tetikleyici)', (select case when count(*) = 1 then 'evet' else 'HAYIR' end from pg_trigger g where not g.tgisinternal and g.tgenabled = 'O' and g.tgname = 'tanim_kimlik_koru' and g.tgrelid = 'public.uretim'::regclass)
 union all select 10, 'kimlik taşımayan üretim emri (bilgi; bu emirlerde kimlikli tüketim KR088 ile durur — emirler silinmez, değiştirilmez)', (select count(*) filter (where k)::text || ' / ' || count(*)::text || ' emir' from (select (not public.stk_yer_tutucu_mu(u.renk) and coalesce(u.ek ->> 'renkId', '') = '')
        or exists (select 1 from jsonb_array_elements(case when jsonb_typeof(u.beden_miktarlari) = 'array' then u.beden_miktarlari else '[]'::jsonb end) b where not public.stk_yer_tutucu_mu(b ->> 'beden') and coalesce(case when jsonb_typeof(u.ek -> 'olcuIdleri') = 'object' then u.ek -> 'olcuIdleri' ->> (b ->> 'beden') else null end, '') = '') as k from public.uretim u) q)
-union all select 8, 'paket sürümü (istemci rct_surum ile sorar; yoksa / eskiyse reçeteye bağlı tüketimi göndermez)', (select case when to_regprocedure('public.rct_surum()') is null then 'ESKİ sürüm (rct_surum yok) — 78-r-uygula.sql yeniden çalıştırılmalı' else (select 'sürüm ' || coalesce(substring(p.prosrc from 'return ([0-9]+)'), '?') || ' · oturum açmış kullanıcı sorabilir: ' || case when has_function_privilege('authenticated', p.oid, 'execute') then 'evet' else 'HAYIR' end from pg_proc p where p.oid = to_regprocedure('public.rct_surum()')) end)
+union all select 8, 'paket sürümü (istemci rct_surum ile sorar; yoksa / eskiyse reçeteye bağlı tüketimi göndermez)', (select case when to_regprocedure('public.rct_surum()') is null then 'ESKİ sürüm (rct_surum yok) — 78-r-uygula.sql yeniden çalıştırılmalı' else (select case when substring(p.prosrc from 'return ([0-9]+)') = '0' then 'DURDURULDU (rct_surum 0: reçeteye bağlı tüketim KR090 ile reddedilir; sürdürmek için 78-r-surdur.sql)' else 'sürüm ' || coalesce(substring(p.prosrc from 'return ([0-9]+)'), '?') end || ' · oturum açmış kullanıcı sorabilir: ' || case when has_function_privilege('authenticated', p.oid, 'execute') then 'evet' else 'HAYIR' end from pg_proc p where p.oid = to_regprocedure('public.rct_surum()')) end)
 union all select 99, 'GENEL', case
     when (select count(*) from pg_trigger g where not g.tgisinternal and g.tgenabled = 'O' and g.tgname = 'rct_recete_koru') = 1
      and (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname in ('rct_satir_denetle', 'rct_recete_koru', 'rct_varyant_coz', 'rct_surum')) = 4
      and (select position('rct_varyant_coz(s)' in prosrc) > 0 from pg_proc where oid = to_regprocedure('public.stk_fis_kaydet(jsonb)'))
-     and (select (length(prosrc) - length(replace(prosrc, 'rct_varyant_coz(s)', ''))) / length('rct_varyant_coz(s)') = 2 from pg_proc where oid = to_regprocedure('public.stk_yaz(jsonb)')) then 'KURULU'
+     and (select (length(prosrc) - length(replace(prosrc, 'rct_varyant_coz(s)', ''))) / length('rct_varyant_coz(s)') = 2 from pg_proc where oid = to_regprocedure('public.stk_yaz(jsonb)')) then case when (select substring(prosrc from 'return ([0-9]+)') = '0' from pg_proc where oid = to_regprocedure('public.rct_surum()')) then 'KURULU — DURDURULDU' else 'KURULU' end
     when (select count(*) from pg_trigger g where not g.tgisinternal and g.tgname = 'rct_recete_koru') = 0
      and (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname in ('rct_satir_denetle', 'rct_recete_koru', 'rct_varyant_coz', 'rct_surum')) = 0
      and (select position('rct_varyant_coz' in prosrc) = 0 from pg_proc where oid = to_regprocedure('public.stk_fis_kaydet(jsonb)'))

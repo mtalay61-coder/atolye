@@ -162,6 +162,11 @@ begin
   -- Reçete bağı taşımayan satır (eski istemci, reçetesiz hareket): Paket Y'nin doğrulamasından aynen geçer.
   if rsid is null and rurun is null then return public.stk_varyant_coz_k(s); end if;
   -- BAĞ İKİ ALANDIR (reçetenin ürünü + satır). Yalnız biri gelmişse satır "reçetesiz" sayılıp adla geçirilmez: yarım bağ reddedilir.
+  -- DURDURMA KİPİ (geri alma hazırlığı; `78-r-durdur.sql`): paket KURULU kalır, reçeteye bağlı tüketim REDDEDİLİR. Paket kaldırılmadan
+  -- önce açılır: açık sayfası yeni istemcide kalan cihaz tüketimi eski yoldan DENETİMSİZ geçiremez (paket yerinde ve reddediyor); istemci de
+  -- `rct_surum()` 0 döndüğü için göndermez. Reçete bağı taşımayan satır (geri dönüş istemcisi, eski istemci) yukarıda Y yoluna gitti: etkilenmez.
+  if public.rct_surum() < SURUM_SABITI then
+    raise exception 'KR090: Reçeteye bağlı tüketim sunucuda geçici olarak DURDURULDU (uygulama sürümü değişiyor) — teslim kaydedilmedi, hiçbir şey yazılmadı. Sayfayı yenileyin; uygulama güncel sürüme geçince yeniden deneyin.' using errcode = 'KR090'; end if;
   if rsid is null or rurun is null then
     raise exception 'KR085: Tüketim satırının reçete bağı eksik (% var, % yok) — teslim kaydedilmedi, hiçbir şey yazılmadı. Sayfayı yenileyip yeniden deneyin.',
       case when rsid is null then 'reçetenin ürünü' else 'reçete satırı' end, case when rsid is null then 'reçete satırı' else 'reçetenin ürünü' end using errcode = 'KR085'; end if;
@@ -313,6 +318,7 @@ end
 # İstemci tüketimden önce rpc/rct_surum çağırır; fonksiyon yoksa (paket kurulu değil) ya da sürüm eskiyse tüketimi GÖNDERMEZ.
 PAKET_SURUMU = 7
 F["rct_surum"] = ("()", "integer", "stable", "begin return %d; end" % PAKET_SURUMU)
+F["rct_varyant_coz"] = F["rct_varyant_coz"][:3] + (F["rct_varyant_coz"][3].replace("SURUM_SABITI", str(PAKET_SURUMU)),)
 ACIK = {"rct_surum"}   # oturum açmış kullanıcı çağırabilir (yalnız bir sayı döner); ötekiler yalnız sunucu içinden
 ESKI, YENI = "public.stk_varyant_coz_k(s)", "public.rct_varyant_coz(s)"
 BASLIK = """-- =====================================================================================================================
@@ -339,12 +345,12 @@ union all select 7, 'bugün tüketimi reddedilecek satır (bilgi): ad–kimlik �
 union all select 9, 'önkoşul: Paket S (üretim emrine kimlik yazan tetikleyici)', (select case when count(*) = 1 then 'evet' else 'HAYIR' end from pg_trigger g where not g.tgisinternal and g.tgenabled = 'O' and g.tgname = 'tanim_kimlik_koru' and g.tgrelid = 'public.uretim'::regclass)
 union all select 10, 'kimlik taşımayan üretim emri (bilgi; bu emirlerde kimlikli tüketim KR088 ile durur — emirler silinmez, değiştirilmez)', (select count(*) filter (where k)::text || ' / ' || count(*)::text || ' emir' from (select (not public.stk_yer_tutucu_mu(u.renk) and coalesce(u.ek ->> 'renkId', '') = '')
        or exists (select 1 from jsonb_array_elements(case when jsonb_typeof(u.beden_miktarlari) = 'array' then u.beden_miktarlari else '[]'::jsonb end) b where not public.stk_yer_tutucu_mu(b ->> 'beden') and coalesce(case when jsonb_typeof(u.ek -> 'olcuIdleri') = 'object' then u.ek -> 'olcuIdleri' ->> (b ->> 'beden') else null end, '') = '') as k from public.uretim u) q)
-union all select 8, 'paket sürümü (istemci rct_surum ile sorar; yoksa / eskiyse reçeteye bağlı tüketimi göndermez)', (select case when to_regprocedure('public.rct_surum()') is null then 'ESKİ sürüm (rct_surum yok) — 78-r-uygula.sql yeniden çalıştırılmalı' else (select 'sürüm ' || coalesce(substring(p.prosrc from 'return ([0-9]+)'), '?') || ' · oturum açmış kullanıcı sorabilir: ' || case when has_function_privilege('authenticated', p.oid, 'execute') then 'evet' else 'HAYIR' end from pg_proc p where p.oid = to_regprocedure('public.rct_surum()')) end)
+union all select 8, 'paket sürümü (istemci rct_surum ile sorar; yoksa / eskiyse reçeteye bağlı tüketimi göndermez)', (select case when to_regprocedure('public.rct_surum()') is null then 'ESKİ sürüm (rct_surum yok) — 78-r-uygula.sql yeniden çalıştırılmalı' else (select case when substring(p.prosrc from 'return ([0-9]+)') = '0' then 'DURDURULDU (rct_surum 0: reçeteye bağlı tüketim KR090 ile reddedilir; sürdürmek için 78-r-surdur.sql)' else 'sürüm ' || coalesce(substring(p.prosrc from 'return ([0-9]+)'), '?') end || ' · oturum açmış kullanıcı sorabilir: ' || case when has_function_privilege('authenticated', p.oid, 'execute') then 'evet' else 'HAYIR' end from pg_proc p where p.oid = to_regprocedure('public.rct_surum()')) end)
 union all select 99, 'GENEL', case
     when (select count(*) from pg_trigger g where not g.tgisinternal and g.tgenabled = 'O' and g.tgname = 'rct_recete_koru') = 1
      and (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname in ('rct_satir_denetle', 'rct_recete_koru', 'rct_varyant_coz', 'rct_surum')) = 4
      and (select position('rct_varyant_coz(s)' in prosrc) > 0 from pg_proc where oid = to_regprocedure('public.stk_fis_kaydet(jsonb)'))
-     and (select (length(prosrc) - length(replace(prosrc, 'rct_varyant_coz(s)', ''))) / length('rct_varyant_coz(s)') = 2 from pg_proc where oid = to_regprocedure('public.stk_yaz(jsonb)')) then 'KURULU'
+     and (select (length(prosrc) - length(replace(prosrc, 'rct_varyant_coz(s)', ''))) / length('rct_varyant_coz(s)') = 2 from pg_proc where oid = to_regprocedure('public.stk_yaz(jsonb)')) then case when (select substring(prosrc from 'return ([0-9]+)') = '0' from pg_proc where oid = to_regprocedure('public.rct_surum()')) then 'KURULU — DURDURULDU' else 'KURULU' end
     when (select count(*) from pg_trigger g where not g.tgisinternal and g.tgname = 'rct_recete_koru') = 0
      and (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname in ('rct_satir_denetle', 'rct_recete_koru', 'rct_varyant_coz', 'rct_surum')) = 0
      and (select position('rct_varyant_coz' in prosrc) = 0 from pg_proc where oid = to_regprocedure('public.stk_fis_kaydet(jsonb)'))
@@ -381,6 +387,38 @@ def geri():
     s += "  drop function if exists public.rct_satir_denetle(jsonb, jsonb);\n"
     for ad, (arg, don, oyn, govde) in reversed(list(F.items())): s += f"  drop function if exists public.{ad}{re.sub(r'[a-z_]+ jsonb', 'jsonb', arg)};\n"
     return s + "end $$;\n" + DURUM
-for ad, ic in (("78-r-uygula.sql", uygula()), ("78-r-geri-al.sql", geri()), ("78-r-durum-salt-okur.sql", "-- PAKET R DURUMU — SALT OKUR. Hiçbir şey yazmaz.\n" + DURUM)):
+def kip(deger, ad, aciklama):
+    s = BASLIK % (ad, aciklama)
+    s += "do $$\nbegin\n" + KAPI
+    s += "  if to_regprocedure('public.rct_surum()') is null or to_regprocedure('public.rct_varyant_coz(jsonb)') is null\n     or (select position('KR090' in prosrc) = 0 from pg_proc where oid = to_regprocedure('public.rct_varyant_coz(jsonb)')) then\n"
+    s += "    raise exception 'Paket R (sürüm %d) kurulu değil — durdurma kipi yalnız kurulu pakette değişir. Hiçbir şey değişmedi.';\n  end if;\n" % PAKET_SURUMU
+    s += "  create or replace function public.rct_surum() returns integer language plpgsql stable security definer set search_path = public as %s;\n" % q("begin return %d; end" % deger)
+    return s + "end $$;\n" + DURUM
+GECIS = """-- PAKET R — GERİ DÖNÜŞ GEÇİŞ DENETİMİ — SALT OKUR. Hiçbir şey yazmaz. Paket gerektirmez (yoksa 1. satır "yok" der).
+-- Ne gösterir: yeni istemci (reçete bağı GÖNDEREN) ile geri dönüş / eski istemcinin (bağ GÖNDERMEYEN) üretim tüketimleri, kullanıcı kullanıcı.
+-- Paket R kaldırılmadan önce beklenen: durdurma açık (1. satır), durdurmadan sonra reçete bağlı tüketim YOK (2. satır 0); her üretim
+-- kullanıcısının SON tüketimi "bağsız" (geri dönüş istemcisi) ya da durdurmadan önce. Sunucu hiç işlem yapmayan açık cihazı GÖREMEZ:
+-- o cihazlar ekrandan (Tanımlar > sürüm) doğrulanır; doğrulanamayan cihazda da durdurma açıkken reçeteye bağlı tüketim geçmez.
+with tuk as (
+  select f.id, f.olusturma, coalesce(nullif(f.kullanici, ''), nullif(f.olusturan, ''), '?') as kim,
+         exists (select 1 from public.stk_hareket h where h.fis_id = f.id and coalesce(h.ek ->> 'receteSatirId', '') <> '') as bagli
+    from public.stk_fis f
+   where f.olusturma > now() - interval '7 days'
+     and exists (select 1 from public.stk_hareket h where h.fis_id = f.id and h.miktar < 0 and (h.uretim_id is not null or f.uretim_id is not null))
+)
+select 1 as sira, 'paket durumu' as konu, (select case when to_regprocedure('public.rct_surum()') is null then 'Paket R yok'
+         when (select substring(prosrc from 'return ([0-9]+)') = '0' from pg_proc where oid = to_regprocedure('public.rct_surum()')) then 'DURDURULDU — reçeteye bağlı tüketim reddediliyor'
+         else 'AÇIK — reçeteye bağlı tüketim kabul ediliyor (kaldırmadan önce 78-r-durdur.sql)' end) as deger
+union all select 2, 'son 15 dakikada reçete bağlı (yeni istemci) üretim tüketimi', (select count(*)::text from tuk where bagli and olusturma > now() - interval '15 minutes')
+union all select 3, 'son reçete bağlı üretim tüketimi (zaman · kullanıcı)', coalesce((select to_char(olusturma, 'YYYY-MM-DD HH24:MI:SS') || ' · ' || kim from tuk where bagli order by olusturma desc limit 1), 'son 7 günde yok')
+union all select 4, 'son bağsız (geri dönüş / eski istemci) üretim tüketimi (zaman · kullanıcı)', coalesce((select to_char(olusturma, 'YYYY-MM-DD HH24:MI:SS') || ' · ' || kim from tuk where not bagli order by olusturma desc limit 1), 'son 7 günde yok')
+union all select 10 + (row_number() over (order by k.kim))::int, 'kullanıcı ' || k.kim, 'son tüketim ' || to_char(k.son, 'YYYY-MM-DD HH24:MI:SS') || ' · ' || case when k.son_bagli then 'REÇETE BAĞLI (yeni istemci)' else 'bağsız (geri dönüş / eski istemci)' end
+  from (select kim, max(olusturma) as son, (array_agg(bagli order by olusturma desc))[1] as son_bagli from tuk group by kim) k
+order by 1;
+"""
+EK = (("78-r-durdur.sql", kip(0, "durdur", "DURDURMA (AYRI ONAYLA): paket kurulu kalır; reçeteye bağlı tüketim KR090 ile reddedilir, istemci de göndermez.\n--  Paket R geri alınmadan ÖNCE çalıştırılır. Reçete kaydı denetimi ve reçete bağı taşımayan tüketim (geri dönüş istemcisi) etkilenmez. VERİYE DOKUNMAZ.")),
+      ("78-r-surdur.sql", kip(PAKET_SURUMU, "surdur", "SÜRDÜRME (AYRI ONAYLA): durdurma kipini kapatır; reçeteye bağlı tüketim yeniden kabul edilir. VERİYE DOKUNMAZ.")),
+      ("78-r-gecis-salt-okur.sql", GECIS))
+for ad, ic in (("78-r-uygula.sql", uygula()), ("78-r-geri-al.sql", geri()), ("78-r-durum-salt-okur.sql", "-- PAKET R DURUMU — SALT OKUR. Hiçbir şey yazmaz.\n" + DURUM)) + EK:
     assert len(re.findall(r"\$", ic)) in (0, 4), (ad, "dolar", len(re.findall(r"\$", ic)))
     open(os.path.join(D, ad), "w", encoding="utf8", newline="\n").write(ic); print(ad, len(ic), "bayt")

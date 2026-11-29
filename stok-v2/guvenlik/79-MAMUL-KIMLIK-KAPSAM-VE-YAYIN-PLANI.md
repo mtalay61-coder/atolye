@@ -61,13 +61,26 @@ Her adım AYRI ve AÇIK onayla; bir adımın doğrulaması tamamlanmadan sonraki
 - Geri alma sırası R → Y → S. Paket Y ve Paket S geri almaları Paket R kuruluyken DURUR ("önce 78-r-geri-al.sql").
 - **İstemci 1.744.64, Paket R sürüm 7 kurulu değilken yayınlanmamalı:** istemci tüketimden önce paketi sorar, yoksa üretim teslimleri durur (denetimsiz geçmesin diye bilerek). Paket R, istemci 1.744.64 yayındayken geri alınırsa da aynı şey olur — o durumda önce istemci 1.744.65'e döndürülür.
 - Geri dönüş istemcisi 1.744.65 (ve 1.744.48) reçete bağı göndermez; S + Y + R kuruluyken sınandı, paketlerle uyumlu.
-- **Paket denetimi saklanmaz (1.744.64):** istemci reçeteye bağlı HER gönderimden hemen önce paketi yeniden sorar; paket, sayfa açıkken geri alınırsa o sayfa da tüketimi göndermez (ekran sınaması 5. adım). Soru ile gönderim arasındaki kısa aralık istemciden kapatılamaz — o aralıkta paket kaldırılırsa istek eski yoldan geçer. Bu yüzden aşağıdaki sıra bağlayıcıdır: Paket R, istemci 1.744.64 yayındayken geri alınmaz; önce istemci 1.744.65.
+- **Paket denetimi saklanmaz (1.744.64):** istemci reçeteye bağlı HER gönderimden hemen önce paketi yeniden sorar; paket, sayfa açıkken geri alınırsa o sayfa da tüketimi göndermez (ekran sınaması 5. adım). Soru ile gönderim arasındaki kısa aralık istemciden kapatılamaz — o aralıkta paket kaldırılırsa istek eski yoldan geçer. Bu aralığı sunucudaki durdurma kipi kapatır (aşağıda G2): paket kaldırılmadan önce, kuruluyken reddetmeye başlar.
 - Sürüm numaraları: 1.744.63 önceki geri dönüş adayının numarasıydı; aday 1.744.64 olunca geri dönüş 1.744.65 oldu (dal adı `claude/geri-donus-1744-63` aynı kaldı).
 
 **Geri dönüş sıraları.**
-- *Yalnız istemci sorunu:* `surum.json` → 1.744.65. Sunucu paketleri kalır.
+- *Yalnız istemci sorunu:* `surum.json` → 1.744.65. Sunucu paketleri kalır. Açık cihazlar bir süre 1.744.64'te çalışmaya devam edebilir (uygulama yeni sürüme açılışta ve 10 dakikadan uzun arka plandan dönünce geçer; çalışırken yalnız şerit gösterir) — paket yerinde olduğu için bu cihazların tüketimi denetimli geçer; ek adım gerekmez.
 - *Sunucu paketi sorunu, istemci 1.744.48 / 1.744.65 yayındayken:* ilgili paketin geri alması (R → Y → S).
-- *Sunucu paketi sorunu, istemci 1.744.64 yayındayken:* ÖNCE istemci 1.744.65, sonra paket geri alması.
+- *Paket R'nin geri alınması, istemci 1.744.64 yayındayken:* **yalnız `surum.json`'u değiştirmek YETERLİ DEĞİLDİR.** Aşağıdaki sıra bağlayıcıdır; her adım ayrı onayla:
+
+| # | Adım | Kim | Geçme ölçütü |
+|---|---|---|---|
+| G1 | `surum.json` → 1.744.65 (PR → main) | ben (PR) + siz | Yeni açılan cihaz 1.744.65 açar |
+| G2 | `78-r-durdur.sql` — **durdurma kipi**: paket KURULU kalır, reçeteye bağlı tüketim sunucuda KR090 ile reddedilir; `rct_surum()` 0 döner | siz | Durum: `KURULU — DURDURULDU` |
+| G3 | Cihazların geçişi doğrulanır | siz | (a) her cihazda Tanımlar ekranındaki sürüm 1.744.65; (b) `78-r-gecis-salt-okur.sql`: 2. satır 0 (son 15 dakikada reçete bağlı tüketim yok), üretim yapan her kullanıcının son tüketimi "bağsız" ya da durdurmadan önce |
+| G4 | `78-r-geri-al.sql` | siz | Durum: `KURULU DEĞİL` |
+
+  - **G2'den itibaren geçmeyen cihazda üretim teslimi durur** — iki katmanda: 1.744.64 her gönderimden önce sorar, 0 görünce tüketimi göndermez; sormadan gönderilen istek de sunucuda KR090 ile reddedilir (paket hâlâ kurulu, eski yola düşmez). Hiçbir fiş, hareket, miktar yazılmaz. Cihaz sayfayı yenileyince 1.744.65'e geçer ve çalışmaya devam eder.
+  - 1.744.65 / 1.744.48 reçete bağı göndermez: durdurma açıkken de teslimleri kabul edilir (sınandı).
+  - G3'ün sınırı: sunucu, hiç işlem yapmayan açık cihazı göremez (istemci sürümü sunucuda kayda geçmez; sürüm başlığı da güvenlik ölçütü yapılmadı). O cihaz (a) ile ekrandan doğrulanır; doğrulanamazsa da G2 nedeniyle reçeteye bağlı tüketim yapamaz. G4'ten sonra da 1.744.64 her gönderimde sorar ve "paket kurulu değil" görüp durur.
+  - Durdurma kipi yalnız reçeteye bağlı TÜKETİMİ durdurur; reçete kaydı denetimi (KR080–KR085, KR062) çalışmaya devam eder. Vazgeçilirse `78-r-surdur.sql` kipi kapatır.
+  - 1.744.64'ün durdurma sırasındaki mesajı "Sunucudaki reçete tüketim denetimi eski (sürüm ?, gereken 7)…" biçimindedir (istemci 0'ı eski sürüm sayar); işlem durur, ama metin "durduruldu" demez. İstemci sürüm numarası değişmesin diye bilerek dokunulmadı.
 
 **Her adımda kural.** SQL Editor'de dosyanın tamamı, bir kez Run · önce durum, sonra uygula, sonra yine durum · canlıda deneme teslimi / deneme kaydı yapılmaz · G-25 deneme projesine yazılmaz · mevcut emirler silinmez, değiştirilmez · B3b, B6, Y1 açık kalır · 10001 ve deneme kartlarına dokunulmaz.
 
