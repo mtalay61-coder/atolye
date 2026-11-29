@@ -734,6 +734,18 @@ function tanimBekleyenTabanSakla(taban) {
 }
 function tanimBekleyenTabanSil() { try { window.localStorage.removeItem(TANIM_BEKLEYEN_TABAN); } catch (e) { /* */ } }
 
+// TANIMLAR YAZMASI YOLDAYKEN STOK YAZMASI BEKLER (v1.744.56 — ölçüm: mamule kartta yeni renk eklenince açılan model rengi Tanımlar'a
+// yazılırken stok isteği AYNI ANDA gidiyordu; varyant isteği henüz sunucuda olmayan renk kimliğini taşıyor, Paket Y "kimlik kayıtlı değil"
+// (KR070) diye reddediyordu. Eskiden sunucu bilinmeyen kimlikte sessizce ada düşüp aynı adla serbest renk kaydı açıyordu.) Son Tanımlar
+// yazmasının sözü burada tutulur; stok yazması (100 `saveStok`) göndermeden önce onu bekler. Hata stok yazmasını durdurmaz.
+let _tanimYazimSozu = null;
+function tanimYazimiBekle() { const s = _tanimYazimSozu; return s ? Promise.resolve(s).then(() => {}, () => {}) : Promise.resolve(); }
+// Tanımlar yazmasının sözünü kaydeder ve AYNEN geri verir (çağıran `tekilYaz("tanimlar:data", …)` sonucunu bununla sarar).
+function tanimYazimiIzle(soz) {
+  _tanimYazimSozu = soz;
+  Promise.resolve(soz).then(() => { if (_tanimYazimSozu === soz) _tanimYazimSozu = null; }, () => { if (_tanimYazimSozu === soz) _tanimYazimSozu = null; });
+  return soz;
+}
 function tekilYaz(anahtar, tablo, veri, secenek = {}) {
   // SUNUCU FİŞLERİ (v1.732.0, 078 fiş kes): `sunucu: true` işaretli defter kaydı fiş defteri tablosunda (stk_fis) duruyor;
   // eski liste tablosuna (fis_defteri) yazılırsa ikinci kopya olur. Yerel kopyaya da yazılmaz — açılışta sunucudan okunur.

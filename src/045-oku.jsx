@@ -141,7 +141,13 @@ function kimlikVaryantBul(urunId, renk, beden) {
   const l = urunKimlikVaryantlari(urunId);
   if (!l) return null;
   const es = l.filter((k) => k.renkAd === (renk || "Standart") && k.olcuAd === (beden || "Standart"));
-  return es.length === 1 ? es[0] : null;
+  if (es.length === 1) return es[0];
+  if (es.length < 2) return null;
+  // AYNI ADLI BİRDEN ÇOK VARYANT (eski veri; v1.744.56): kullanıcı ekranda kaydı SEÇTİYSE (açık seçim) o varyant; seçim yoksa hiçbiri.
+  const sr = KIMLIK_SECIMI.get(`renk|${urunId}|${kimlikAdAnahtari(renk || "Standart")}`), so = KIMLIK_SECIMI.get(`olcu|${urunId}|${kimlikAdAnahtari(beden || "Standart")}`);
+  if (!sr && !so) return null;
+  const dar = es.filter((k) => (!sr || k.renkId === sr) && (!so || k.olcuId === so));
+  return dar.length === 1 ? dar[0] : null;
 }
 // AÇIK SEÇİM (v1.744.54): kullanıcı ürün kartında bir renk / ölçü KAYDINI seçtiğinde (ürün + ad → kimlik) burada tutulur; köprü
 // (038 `stokV2SatirKimligi`) varyantı açarken adı Tanımlar'dan yeniden aramaz, bu kimliği gönderir.
@@ -210,6 +216,26 @@ async function kimlikKaydiSec(tur, ad, tip, tanimlar, bilinenId) {
   if (typeof window !== "undefined" && window.__kuralReddiGoster) window.__kuralReddiGoster(kimlikSecimHatasi(tur, ad, s));
   return { tamam: false };
 }
+// AYNI ADLI BİRDEN ÇOK VARYANTTA KAYIT SOR (cari fişi ve sipariş kalem girişi ortak adımı): ürün + renk adı + ölçü adları için, ad
+// birden çok varyanta denk geliyorsa hangi renk / ölçü KAYDI olduğu sorulur ve seçim yazılır (`kimlikSecimiYaz`). Tek varyantta ya da
+// kimlikler okunamıyorsa soru yok. Döner: true (devam) · false (kullanıcı vazgeçti — kalem eklenmez; sorulan ad `vazgecilen`de).
+async function ikizVaryantSor(urunId, renk, olcuAdlari, nrm) {
+  const liste = typeof urunKimlikVaryantlari === "function" ? urunKimlikVaryantlari(urunId) : null;
+  if (!liste || typeof window === "undefined" || !window.__kimlikSor) return { tamam: true };
+  const n = nrm || ((x) => kimlikAdAnahtari(x));
+  for (const b of olcuAdlari || []) {
+    const es = liste.filter((k) => n(k.renkAd) === n(renk || "Standart") && n(k.olcuAd) === n(b || "Standart"));
+    if (es.length < 2 || kimlikVaryantBul(urunId, es[0].renkAd, es[0].olcuAd)) continue;   // tek varyant ya da kayıt zaten seçilmiş
+    for (const [tur, idAl, depo, ad] of [["renk", (k) => k.renkId, KIMLIK_DEPOSU.renk, es[0].renkAd], ["olcu", (k) => k.olcuId, KIMLIK_DEPOSU.olcu, es[0].olcuAd]]) {
+      const idler = Array.from(new Set(es.map(idAl).filter(Boolean)));
+      if (idler.length < 2) continue;
+      const id = await window.__kimlikSor({ tur, ad, adaylar: idler.map((x) => depo.get(x)).filter(Boolean) });
+      if (!id) return { tamam: false, vazgecilen: ad };
+      kimlikSecimiYaz(tur, urunId, ad, id);
+    }
+  }
+  return { tamam: true };
+}
 // YENİ VARYANT AÇILABİLİR Mİ (saf; köprü ve fiş kapısı kullanır): `urunId` + renk adı + ölçü adı için, kullanıcının seçimi ya da ürünün
 // mevcut varyantından kimlik yoksa ad TEK kayda çıkmalı. Döner { renkId, olcuId, hata } — hata doluysa varyant açılmaz.
 function kimlikYeniVaryantDenetimi(urunId, renk, beden, olcuTipi, tanimlar) {
@@ -234,8 +260,24 @@ function kimlikYeniVaryantDenetimi(urunId, renk, beden, olcuTipi, tanimlar) {
 // varyant kendiliğinden yeniden denenmiyordu, ama aynı ürüne sonra eklenen GEÇERLİ renkle birlikte yeniden gönderiliyor ve onu da
 // düşürüyordu. Reddedilen satır burada tutulur: ekranda işaretlenir, köprü onu bir daha göndermez (öteki değişiklikler takılmaz).
 // Satır yerelde durur (bekleyen yazma koruması gevşetilmedi); kullanıcı kaldırınca ya da sayfa yenilenince işaret kalkar.
+// KALICI KAYIT (v1.744.56 — kullanıcı: "reddedilen değişikliğin sonraki başarılı yazmada inceleme kaydını kaybetmesini düzelt"):
+// ret yalnız bellekte tutuluyordu; bekleyen defterdeki "inceleme gerekiyor" kaydı ise aynı tablonun SONRAKİ başarılı yazmasında
+// siliniyordu — reddedilen değişikliğin izi kalmıyor, sayfa yenilenince satır da işaret de kayboluyordu. Artık her ret satır düzeyinde
+// İNCELEME KAYDI olur (030 `incelemeEkle`, tablo `kimlik_reddi`, yerel depoda kalıcı): başka yazmalar onu silmez, sayfa yenilense de
+// "İnceleme gerekiyor" şeridinde durur; kullanıcı satırı kaldırınca / kaydı kapatınca ya da aynı rengi yeniden ekleyince kalkar.
+// Bellekteki harita o kaydın aynasıdır (hücre başına depo okumamak için); `kimlikReddiEsitle` ikisini eşitler.
+const KIMLIK_REDDI_TABLO = "kimlik_reddi";
 const KIMLIK_REDDI = new Map();
 const _kimlikReddiDinleyenler = new Set();
+function kimlikReddiEsitle(inceleme) {
+  let d = inceleme;
+  if (!d) { try { d = typeof incelemeOku === "function" && typeof window !== "undefined" ? incelemeOku() : {}; } catch (e) { d = {}; } }
+  const kayitlar = (d && d[KIMLIK_REDDI_TABLO]) || {};
+  const once = [...KIMLIK_REDDI.keys()].sort().join("\n");
+  KIMLIK_REDDI.clear();
+  Object.entries(kayitlar).forEach(([a, v]) => KIMLIK_REDDI.set(a, { sebep: (v && v.hamSebep) || (v && v.sebep) || "", kaynak: (v && v.kaynak) || "sunucu", zaman: (v && v.zamanMs) || 0 }));
+  if ([...KIMLIK_REDDI.keys()].sort().join("\n") !== once) kimlikReddiDuyur();
+}
 const kimlikReddiAnahtari = (urunId, renk, beden) => `${urunId}|${stokV2YerTutucuMu(renk) ? "" : kimlikAdAnahtari(renk)}|${stokV2YerTutucuMu(beden) ? "" : kimlikAdAnahtari(beden)}`;
 function kimlikReddiOku(urunId, renk, beden) { return KIMLIK_REDDI.get(kimlikReddiAnahtari(urunId, renk, beden)) || null; }
 function kimlikReddiDuyur() { _kimlikReddiDinleyenler.forEach((f) => { try { f(); } catch (e) { /* dinleyen kapanmış */ } }); }
@@ -243,11 +285,36 @@ function kimlikReddiDuyur() { _kimlikReddiDinleyenler.forEach((f) => { try { f()
 function kimlikReddiYaz(urunId, renk, beden, sebep, kaynak) {
   const a = kimlikReddiAnahtari(urunId, renk, beden);
   if (KIMLIK_REDDI.has(a)) return false;
-  KIMLIK_REDDI.set(a, { sebep: String(sebep || "").slice(0, 400), kaynak: kaynak || "sunucu", zaman: Date.now() });
+  const kayit = { sebep: String(sebep || "").slice(0, 400), kaynak: kaynak || "sunucu", zaman: Date.now() };
+  KIMLIK_REDDI.set(a, kayit);
+  // Kalıcı inceleme kaydı: şeritte "ÜRÜN · renk / ölçü — sebep" olarak okunur; `kimlikReddi` satırın kendisini taşır.
+  if (typeof incelemeEkle === "function" && typeof window !== "undefined") {
+    const kod = (/KR0\d\d/.exec(kayit.sebep) || [])[0] || (kaynak === "istemci" ? "KIMLIK" : null);
+    try { incelemeEkle(KIMLIK_REDDI_TABLO, a, { kod, kaynak: kayit.kaynak, hamSebep: kayit.sebep, zamanMs: kayit.zaman, kimlikReddi: { urunId, renk: renk || "Standart", beden: beden || "Standart" },
+      sebep: `${stokV2YerTutucuMu(renk) ? "renksiz" : renk} / ${stokV2YerTutucuMu(beden) ? "ölçüsüz" : beden} — sunucuya kaydedilmedi: ${kayit.sebep}` }); } catch (e) { /* depo yoksa yalnız bellekte */ }
+  }
   kimlikReddiDuyur();
   return true;
 }
-function kimlikReddiSil(urunId, renk, beden) { if (KIMLIK_REDDI.delete(kimlikReddiAnahtari(urunId, renk, beden))) kimlikReddiDuyur(); }
+function kimlikReddiSil(urunId, renk, beden) {
+  const a = kimlikReddiAnahtari(urunId, renk, beden);
+  if (!KIMLIK_REDDI.delete(a)) return;
+  if (typeof incelemeSil === "function" && typeof window !== "undefined") { try { incelemeSil(KIMLIK_REDDI_TABLO, a); } catch (e) { /* */ } }
+  kimlikReddiDuyur();
+}
+// Kullanıcı aynı rengi / ölçüyü YENİDEN ekliyor (sebebi düzeltmiş olabilir): o ürün + renk (ya da ölçü) için eski ret işaretleri kalkar,
+// yoksa köprü yeni denemeyi de "önceki ret" diye göndermezdi.
+function kimlikReddiTemizle(urunId, renk, beden) {
+  const on = `${urunId}|`;
+  [...KIMLIK_REDDI.keys()].filter((a) => a.startsWith(on)).forEach((a) => {
+    const [, r, b] = a.split("|");
+    if ((renk != null && r === (stokV2YerTutucuMu(renk) ? "" : kimlikAdAnahtari(renk))) || (beden != null && b === (stokV2YerTutucuMu(beden) ? "" : kimlikAdAnahtari(beden)))) {
+      KIMLIK_REDDI.delete(a);
+      if (typeof incelemeSil === "function" && typeof window !== "undefined") { try { incelemeSil(KIMLIK_REDDI_TABLO, a); } catch (e) { /* */ } }
+    }
+  });
+  kimlikReddiDuyur();
+}
 function kimlikReddiDinle(f) { _kimlikReddiDinleyenler.add(f); return () => { _kimlikReddiDinleyenler.delete(f); }; }
 // Ürünün reddedilmiş satırı var mı (başarı bildirimi için).
 function kimlikReddiUrunde(urunId) { const on = `${urunId}|`; return [...KIMLIK_REDDI.entries()].filter(([a]) => a.startsWith(on)).map(([, v]) => v); }

@@ -564,6 +564,7 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
   // Yalnız stok v2 açıkken (varyantı sunucu kimlikle açar); eski yolda davranış aynen.
   function kimlikliEkleKontrol(tur, urunId, ad, tip, secilenId) {
     if (!stokV2Aktif()) return true;
+    kimlikReddiTemizle(urunId, tur === "renk" ? ad : null, tur === "olcu" ? ad : null);   // yeniden deneme: eski ret işareti kalkar
     const s = kimlikSecimCoz(tur, ad, tip, tanimlar, secilenId);
     if (s.durum === "tek") { kimlikSecimiYaz(tur, urunId, ad, s.id); return true; }
     if (s.durum === "yok") return true;   // hiçbir yerde kayıt yok: bu işlemde yeni tanım açılıyor, ad tek anlamlı

@@ -621,7 +621,17 @@ function SiparisModule({ cop, aktifSekme, onSiparisGitGlobal, mobilBolumAyari, o
       : `${cozum.urun.ad} · ${cozum.renk} · ${cozum.asorti.ad}: ${cozum.toplam} çift eklendi`, true);
   }
 
-  function kalemEkle() {
+  // AYNI ADLI BİRDEN ÇOK VARYANT (v1.744.56): seçilen renk + ölçü birden çok varyanta denk geliyorsa hangi kayıt olduğu sorulur;
+  // seçilen kimlik kaleme yazılır, vazgeçilirse kalem eklenmez. Bekleme içerdiği için ayrı adımda (değerler bekleme öncesi alınır).
+  async function kalemEkle() {
+    const u = seciliUrun, renk = kRenk, miktarlar = kMiktarlar;
+    if (u && renk) {
+      const s = await ikizVaryantSor(u.id, renk, Object.keys(miktarlar || {}).filter((b) => (parseFloat(miktarlar[b]) || 0) > 0));
+      if (!s.tamam) { showToast(`Kalem eklenmedi — "${s.vazgecilen}" için kayıt seçilmedi`); return; }
+    }
+    return kalemEkleGovde();
+  }
+  function kalemEkleGovde() {
     if (!seciliUrun || !kRenk) return showToast("Ürün ve renk seçin");
     const fiyat = parseFloat(kFiyat) || 0;
     // Beden başına fiyat (v1.482.0): elle yazıldıysa o, yazılmadıysa bedenin kuralı (yoksa kutudaki).
@@ -664,7 +674,7 @@ function SiparisModule({ cop, aktifSekme, onSiparisGitGlobal, mobilBolumAyari, o
             renk: kRenk, beden: x.beden, miktar: x.miktar, birimFiyat: olcuFiyati(x.beden), paraBirimi: kParaBirimi,
             // YENİ SEÇİMDE KİMLİK ESAS (v1.744.51): seçilen renk + ölçünün varyantından, sunucunun verdiği kimlikler kaleme yazılır
             // (ek alanında gider; sunucu doğrular). Kimlik yoksa alan hiç oluşmaz, sunucu belirsizlik yoksa kendisi doldurur.
-            ...(() => { const kim = fisKesVaryantKimligi(seciliUrun, { renk: kRenk, beden: x.beden }); return { ...(kim.renkId ? { renkId: kim.renkId } : {}), ...(kim.olcuId ? { olcuId: kim.olcuId } : {}) }; })(),
+            ...(() => { const kb = kimlikVaryantBul(seciliUrun.id, kRenk, x.beden); const kim = kb && kb.aktif && kb.renkAktif !== false && kb.olcuAktif !== false ? { renkId: kb.renkId, olcuId: kb.olcuId } : fisKesVaryantKimligi(seciliUrun, { renk: kRenk, beden: x.beden }); return { ...(kim.renkId ? { renkId: kim.renkId } : {}), ...(kim.olcuId ? { olcuId: kim.olcuId } : {}) }; })(),
             // KDV oranı satırla birlikte yazılır (v1.502.0); eklendikten sonra değişmez.
             ...(kdvAktif ? { kdvOrani: kKdvDeger } : {}),
             // Kutu tercihi kaleme yazılır. Boşsa alan hiç oluşmaz; "seçildi ama rengi yok" gibi

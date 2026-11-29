@@ -158,7 +158,9 @@ function AtolyeUygulamasi() {
   // İNCELEME GEREKEN SATIRLAR (v1.744.0, F2 — 030 incelemeOku): sunucunun kalıcı olarak reddettiği satırlar; ayrı şerit.
   const [incelemeKayitlari, setIncelemeKayitlari] = useState(() => (typeof incelemeOku === "function" ? incelemeOku() : {}));
   useEffect(() => {
-    window.__incelemeDegisti = (d) => setIncelemeKayitlari({ ...d });
+    // Kimlik retleri de inceleme kaydıdır (045): depo değişince (başka sekme, "kaydı kapat") bellekteki ayna eşitlenir.
+    window.__incelemeDegisti = (d) => { kimlikReddiEsitle(d); setIncelemeKayitlari({ ...d }); };
+    kimlikReddiEsitle();   // açılış: önceki oturumdan kalan ret kayıtları işaretleri geri getirir
     return () => { window.__incelemeDegisti = null; };
   }, []);
   const [surumSeridiKapali, setSurumSeridiKapali] = useState(false);
@@ -1503,7 +1505,7 @@ function AtolyeUygulamasi() {
     setTanimlar(kodlu);
     tanimRef.current = kodlu;   // v1.744.16: sıradaki tanım işi (otomatik / yeniden gönderme) render beklemeden bu hâli görür
     try {
-      await tekilYaz("tanimlar:data", "tanimlar", kodlu, { tetikleyen: secenek.tetikleyen });
+      await tanimYazimiIzle(tekilYaz("tanimlar:data", "tanimlar", kodlu, { tetikleyen: secenek.tetikleyen }));
     } catch (e) {
       kaydetmeHatasiBildir(e, "Tanımlar", kodlu);
     }
@@ -1624,6 +1626,7 @@ function AtolyeUygulamasi() {
     // ürün kendi satırında, sıkışma yok), yerele görselsiz.
     const { stok: yerelStok, gorseller } = gorselleriAyir(next);
     try {
+      await tanimYazimiBekle();   // yeni açılan renk / model rengi önce sunucuya yazılsın (030): varyant isteği onun kimliğini taşır
       const yazim = await tabloYaz("stok:items", "urunler", next, yerelStok);
       // Görsel yazımı stok yazımını BEKLETMİYOR ve hatası stok kaydını düşürmüyor: görsel
       // kaybı can sıkıcı, stok kaybı iş durduran bir şey.
@@ -3115,7 +3118,7 @@ function AtolyeUygulamasi() {
     tanimSilinenleriCopeAt(kodlu);
     setTanimlar(kodlu);
     tanimRef.current = kodlu;
-    kodluYazSonRef.current = yazimiIzle(tekilYaz("tanimlar:data", "tanimlar", kodlu, { tetikleyen }), "Tanımlar", kodlu);   // otomatik tanım işi (sıralı) bunu bekler
+    kodluYazSonRef.current = tanimYazimiIzle(yazimiIzle(tekilYaz("tanimlar:data", "tanimlar", kodlu, { tetikleyen }), "Tanımlar", kodlu));   // otomatik tanım işi (sıralı) bunu bekler
     return kodlu;
   }, [tanimSilinenleriCopeAt]);
 
@@ -5374,7 +5377,7 @@ function AtolyeUygulamasi() {
             <b>İnceleme gerekiyor — sunucu bu değişiklikleri kural gereği reddetti (kendiliğinden yeniden gönderilmez):</b>
             {Object.entries(incelemeKayitlari).flatMap(([tablo, satirlar]) => Object.entries(satirlar || {}).map(([sid, v]) => (
               <div key={`${tablo}:${sid}`} data-inceleme-satir={sid} style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", color: "var(--erp-text)" }}>
-                <span style={{ flex: "1 1 320px" }}><b>{tabloAciklamasi(tablo).ad}</b> · {String(v.sebep || "").replace(/^Supabase \d+:\s*/, "")}</span>
+                <span style={{ flex: "1 1 320px" }}><b>{tabloAciklamasi(tablo).ad}</b> · {tablo === KIMLIK_REDDI_TABLO && v.kimlikReddi ? `${((stok || []).find((p) => p.id === v.kimlikReddi.urunId) || {}).ad || "ürün"} · ` : ""}{String(v.sebep || "").replace(/^Supabase \d+:\s*/, "")}</span>
                 <span className="mono" style={{ fontSize: 10, color: "var(--erp-text-2)" }}>{v.zaman ? tarihYaz(v.zaman) : ""}</span>
                 {/* TANIM ÇAKIŞMASI (v1.744.38, B2): iki cihaz aynı öğeyi farklı değiştirdi; hiçbiri sessizce seçilmedi. Bu cihazın değişikliği
                     yerelde duruyor. Kullanıcı açıkça seçer: kendi değerleri (yazma yine sürüm koşullu) ya da sunucudaki hâl (yerel kopya
@@ -5409,6 +5412,23 @@ function AtolyeUygulamasi() {
                     </span>
                   </span>
                 )}
+                {/* KİMLİK REDDİ (v1.744.56): satır sunucuda YOK. "Yeniden dene" anlamsız (aynı kural yine reddeder) — sebep düzeltilip renk / ölçü
+                    yeniden eklenir. "Kaydı kapat" satırı bu ekrandan da kaldırır ve inceleme kaydını siler; günlüğe yazılır. */}
+                {tablo === KIMLIK_REDDI_TABLO && (
+                  <button type="button" className="btn-ghost" data-kimlik-reddi-kapat={sid} style={{ padding: "3px 8px", fontSize: 11 }}
+                    onClick={() => {
+                      const kr = v.kimlikReddi || {};
+                      gunlukYaz(`Kimlik reddi kapatıldı: ${v.sebep || sid}`, "guvenlik", { satir: sid, kod: v.kod, kimlikReddi: kr });
+                      const mevcut = guncelDurumRef.current.stok || [];
+                      const u = mevcut.find((p) => p.id === kr.urunId);
+                      const kaldirilacak = u && (u.variants || []).some((x) => kimlikReddiAnahtari(u.id, x.renk, x.beden) === sid);
+                      // Satır ekranda duruyorsa önce o kaldırılır (köprü işaretli satır için sunucuya istek göndermez, işareti kendisi kaldırır).
+                      if (kaldirilacak) saveStok(mevcut.map((p) => (p.id === u.id ? { ...p, variants: p.variants.filter((x) => kimlikReddiAnahtari(u.id, x.renk, x.beden) !== sid) } : p)));
+                      incelemeSil(tablo, sid);
+                      showToast("Kayıt kapatıldı — reddedilen satır bu ekrandan da kaldırıldı");
+                    }}>Kaydı kapat</button>
+                )}
+                {tablo !== KIMLIK_REDDI_TABLO && (<>
                 <button type="button" className="btn-ghost" data-inceleme-yeniden={sid} style={{ padding: "3px 8px", fontSize: 11 }}
                   onClick={() => {
                     incelemeSil(tablo, sid);
@@ -5429,6 +5449,7 @@ function AtolyeUygulamasi() {
                       setTimeout(() => window.location.reload(), 1200);
                     }}>Yerel hâli bırak, sunucudakini al</button>
                 )}
+                </>)}
               </div>
             )))}
           </div>

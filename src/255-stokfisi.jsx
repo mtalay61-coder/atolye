@@ -290,7 +290,21 @@ function StokFisiFormu({ pencereId, tip, cari: gelenCari, cariler, stok, asortil
     return v ? v.miktar : 0;
   }
 
-  function kalemEkle() {
+  // KİMLİK ESASLI KALEM (v1.744.56 — kullanıcı: "Cari fişi ve sipariş seçicilerini de kimlik esaslı tamamla"). Bu form yalnız ürünün
+  // MEVCUT varyantlarını sunar (renk listesi ve ölçü kutuları ürünün varyantlarından); üründe olmayan renk / ölçüye miktar girilemez.
+  // Seçilen renk + ölçü tek varyanta denk geliyorsa fiş satırı o varyantın kimliğiyle gider (078). Aynı adla BİRDEN ÇOK varyant varsa
+  // (eski veri: "40" hem Beden hem Boyut kaydında) ad hangisi olduğunu söylemez: kalem eklenmeden önce KAYIT sorulur (kayıt seçme
+  // penceresi); seçilen kimlik fişe kadar taşınır, vazgeçilirse kalem EKLENMEZ. Kimlikler okunamıyorsa bugünkü yol (ad) aynen.
+  // Soru bekleme içerdiği için ayrı adımda; değerler bekleme ÖNCESİ alınır (pencere açıkken form değiştirilemez).
+  async function kalemEkle() {
+    const u = seciliUrun, renk = kRenk, olculer = gosterilecekOlculer, miktarlar = kMiktarlar;
+    if (u && renk) {
+      const s = await ikizVaryantSor(u.id, renk, olculer.filter((x) => (parseFloat(miktarlar[x]) || 0) > 0), stokAnahtarNrm);
+      if (!s.tamam) { showToast(`Kalem eklenmedi — "${s.vazgecilen}" için kayıt seçilmedi`); return; }
+    }
+    return kalemEkleGovde();
+  }
+  function kalemEkleGovde() {
     if (!seciliUrun || !kRenk) return showToast("Ürün ve renk seçin");
     const fiyat = parseFloat(kFiyat) || 0;
     // Ölçü başına fiyat: elle yazıldıysa o, yazılmadıysa ölçünün kuralı (yoksa kutudaki fiyat).
