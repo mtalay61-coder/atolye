@@ -69,6 +69,21 @@ h=$(ekle '{"id":"kopya-s2","hammaddeUrunId":"r-astar","hammaddeAd":"ASTAR","renk
 h=$(ekle '{"id":"kopya-s4","hammaddeUrunId":"r-sunger","hammaddeAd":"SÜNGER","renk":"Standart","renkId":"r-standart","beden":"40","miktar":1}'); k "A24 yer tutucu satırın kopyası: HTTP 204, kimlik alanı değiştirilmedi" "$h|$(rec kopya-s4 renkId)" "204|r-standart"
 h=$(degis n1 '{"renkId":"r-kahve"}'); k "A25 KİMLİK DEĞİŞTİRME, ad Siyah kaldı, kimlik Kahve kaydına: HTTP 400 KR081, satır değişmedi" "$h|$(kod)|$(rec n1 renkId)" "400|KR081|r-siyah"
 h=$(degis n1 '{"renk":"Kahve","renkId":"r-kahve"}'); k "A26 ad ve kimlik birlikte, tutarlı: HTTP 204" "$h|$(rec n1 renk)/$(rec n1 renkId)" "204|Kahve/r-kahve"
+echo "— üretim emri sunucuda olmalı · bayat birim miktar / proses (HTTP)"
+Q -c "set session_replication_role = replica" -c "insert into public.uretim (id, siparis_no, urun_id) values ('u-sil', 'UE-9', 'r-m')" -c "delete from public.uretim where id = 'u-sil'"
+psql -X -q "${P%/postgres}/postgres" -c "drop database if exists firma_b" -c "create database firma_b" > /dev/null 2>&1; psql -X -q "${P%/postgres}/firma_b" -c "create table uretim (id text primary key, urun_id text)" -c "insert into uretim values ('u-firma-b', 'r-m')" > /dev/null 2>&1
+i3=$(iz); m3="$(mik rv-siyah)/$(mik rv-kahve)/$(mik rv-sunger-40)"; BS='"urunId":"r-astar","renk":"Siyah","miktar":-1,"receteSatirId":"s1","receteUrunId":"r-m"'
+h=$(fis "{@$BS,\"uretimId\":\"yok-emir\"}" 1.744.58); k "A27 BULUNAMAYAN emir: HTTP 400 KR086" "$h|$(kod)" "400|KR086"
+h=$(fis "{@$BS,\"uretimId\":\"u-sil\"}" 1.744.58); k "A28 SİLİNMİŞ emir: HTTP 400 KR086" "$h|$(kod)" "400|KR086"
+h=$(fis "{@$BS,\"uretimId\":\"u-firma-b\"}" 1.744.58); k "A29 BAŞKA FİRMANIN emri (ayrı veritabanında var: $(psql -X -At "${P%/postgres}/firma_b" -c "select count(*) from uretim where id = 'u-firma-b'" 2>/dev/null), bu firmanın API'sinde yok): HTTP 400 KR086" "$h|$(kod)" "400|KR086"
+h=$(fis "{@\"urunId\":\"r-astar\",\"renk\":\"Kahve\",\"miktar\":-1,\"receteSatirId\":\"b1\",\"receteUrunId\":\"r-m2\",\"uretimId\":\"u-1\"}" 1.744.58); k "A30 BAŞKA ÜRÜNÜN emri: HTTP 400 KR083" "$h|$(kod)" "400|KR083"
+h=$(fis "{@$BS,\"uretimId\":\"u-1\",\"receteMiktar\":99,\"receteProses\":\"\"}" 1.744.58); k "A31 BAYAT MİKTAR (istemcinin gördüğü birim miktar sunucudakinden farklı): HTTP 400 KR087" "$h|$(kod)" "400|KR087"
+h=$(fis "{@$BS,\"uretimId\":\"u-1\",\"receteMiktar\":$(rec s1 miktar),\"receteProses\":\"Eski Proses\"}" 1.744.58); k "A32 BAYAT PROSES: HTTP 400 KR087" "$h|$(kod)" "400|KR087"
+h=$(fis "{@$BS,\"uretimId\":\"u-1\",\"receteMiktar\":null,\"receteProses\":\"\"}" 1.744.58); k "A33 görülen birim miktar gönderilmemiş: HTTP 400 KR085" "$h|$(kod)" "400|KR085"
+k "A27–A33 yedi reddedilen istekten sonra varyant · hareket · fiş sayıları ve üç varyantın miktarı AYNI" "$(iz)|$(mik rv-siyah)/$(mik rv-kahve)/$(mik rv-sunger-40)" "$i3|$m3"
+h=$(degis s1 '{"miktar":4,"proses":"Dikim"}'); h2=$(fis "{@$BS,\"uretimId\":\"u-1\",\"miktar\":-2,\"receteMiktar\":2,\"receteProses\":\"\"}" 1.744.58); k "A34 reçete API'den değişti (miktar 2 → 4, proses Dikim; satır kimliği aynı — HTTP 204), eski hâliyle tüketim: HTTP 400 KR087" "$h|$h2|$(kod)" "204|400|KR087"
+h=$(fis "{@$BS,\"uretimId\":\"u-1\",\"miktar\":-4,\"receteMiktar\":4,\"receteProses\":\"Dikim\"}" 1.744.58); k "A35 güncel hâliyle: HTTP 200" "$h" "200"
+psql -X -q "${P%/postgres}/postgres" -c "drop database if exists firma_b" > /dev/null 2>&1
 for d in 78-r-geri-al.sql 73-y-geri-al.sql 71-s-geri-al.sql 59-v-geri-al.sql 62-o-geri-al.sql; do Q -f $G/$d > /dev/null 2>&1 || true; done
 echo "  (sınama sonunda yerel Supabase'deki paketler geri alındı: $(Q -f $G/78-r-durum-salt-okur.sql 2>/dev/null | tail -1 | cut -d'|' -f3))"
 echo "SONUÇ: $gecen geçti · $kalan kaldı"
