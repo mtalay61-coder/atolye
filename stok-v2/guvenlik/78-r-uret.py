@@ -93,7 +93,7 @@ declare
   g_oad text := coalesce(s ->> 'olcu', s ->> 'beden');
   amb boolean := coalesce(s ->> 'ambalajRengi', '') = 'true';
   x jsonb; hedef jsonb; vid text; mad text; hadi text; rid text; oid_ text; k_ad text; k_aktif boolean; v_aktif boolean; v_renk text; v_olcu text;
-  u_urun text; h_rid text; h_rad text; h_oid text; h_oad text; g_mik numeric; r_mik numeric;
+  u_urun text; u_renk text; u_no text; u_ek jsonb; u_bm jsonb; h_rid text; h_rad text; h_oid text; h_oad text; g_mik numeric; r_mik numeric;
 begin
   -- Reçete bağı taşımayan satır (eski istemci, reçetesiz hareket): Paket Y'nin doğrulamasından aynen geçer.
   if rsid is null and rurun is null then return public.stk_varyant_coz_k(s); end if;
@@ -110,11 +110,19 @@ begin
   -- ayrı veritabanıdır, burada olmayan emir bu firmanın emri değildir) ve reçete o emrin ÜRÜNÜNÜN reçetesi olmalı (KR083).
   if nullif(btrim(coalesce(s ->> 'uretimId', '')), '') is null then
     raise exception 'KR085: Tüketim satırının reçete bağı eksik (üretim emri yok) — teslim kaydedilmedi, hiçbir şey yazılmadı. Sayfayı yenileyip yeniden deneyin.' using errcode = 'KR085'; end if;
-  select urun_id into u_urun from public.uretim where id = s ->> 'uretimId';
+  select urun_id, renk, siparis_no, case when jsonb_typeof(ek) = 'object' then ek else '{}'::jsonb end, case when jsonb_typeof(beden_miktarlari) = 'array' then beden_miktarlari else '[]'::jsonb end
+    into u_urun, u_renk, u_no, u_ek, u_bm from public.uretim where id = s ->> 'uretimId';
   if not found then
     raise exception 'KR086: Tüketim satırının üretim emri sunucuda kayıtlı değil — teslim kaydedilmedi, hiçbir şey yazılmadı. Emir henüz kaydedilmemiş ya da silinmiş olabilir; sayfayı yenileyip yeniden deneyin.' using errcode = 'KR086'; end if;
   if u_urun is distinct from rurun then
     raise exception 'KR083: Tüketim satırı "%" reçetesine bağlı ama üretim emri başka bir ürünün — teslim kaydedilmedi, hiçbir şey yazılmadı.', mad using errcode = 'KR083'; end if;
+  -- KİMLİKSİZ (ESKİ) ÜRETİM EMRİ (kullanıcı kararı, 29 Kasım: "Kimliksiz emirle karşılaşılırsa açıklayıcı mesajla işlemi durdur; adla
+  -- eşleştirme yolu ekleme"). Emrin rengi ve her bedeni kimliğiyle kayıtlı olmalı (Paket S yeni / değişen emre yazar: ek.renkId,
+  -- ek.olcuIdleri). Kimliği yazılmamış emirde kimlikli tüketim YAPILMAZ; emir silinmez, değiştirilmez.
+  if (not public.stk_yer_tutucu_mu(u_renk) and coalesce(u_ek ->> 'renkId', '') = '')
+     or exists (select 1 from jsonb_array_elements(u_bm) b where not public.stk_yer_tutucu_mu(b ->> 'beden')
+                  and coalesce(case when jsonb_typeof(u_ek -> 'olcuIdleri') = 'object' then u_ek -> 'olcuIdleri' ->> (b ->> 'beden') else null end, '') = '') then
+    raise exception 'KR088: "%" üretim emri renk / beden KİMLİĞİ taşımıyor (kimlikler yazılmadan önce açılmış ya da rengi / bedeni tek bir kayda bağlanamamış emir) — teslim kaydedilmedi, hiçbir şey yazılmadı. Emir silinmedi, değiştirilmedi; durumu yöneticinize bildirin.', coalesce(u_no, s ->> 'uretimId') using errcode = 'KR088'; end if;
   -- REÇETENİN GÖRÜLEN HÂLİ (bayat miktar / proses). Açık üretim emri reçeteyi DONDURMAZ: tüketim teslim anındaki GÜNCEL reçeteyle yapılır.
   -- İstemci hesabında kullandığı birim miktarı ve prosesi bildirir; sunucudaki satırla aynı değilse (reçete bu arada başka cihazda
   -- değişmiş) eski miktarla tüketim sessizce kabul EDİLMEZ — teslim reddedilir, kullanıcı yenileyip güncel reçeteyle teslim alır.
@@ -203,7 +211,10 @@ union all select 6, 'reçete satırı (bilgi; paket mevcut satırlara dokunmaz)'
        || ' · rengi yer tutucu olup kimlik alanı dolu (yok sayılır) ' || (select count(*) from satir where renk_id is not null and public.stk_yer_tutucu_mu(renk))::text
 union all select 7, 'bugün tüketimi reddedilecek satır (bilgi): ad–kimlik çelişkili / kaydı yok / pasif renk', (select count(*) filter (where r.id is not null and public.stk_nrm(r.ad) is distinct from public.stk_nrm(s.renk))::text || ' / ' || count(*) filter (where r.id is null)::text || ' / ' || count(*) filter (where r.id is not null and not r.aktif)::text
        from satir s left join public.stk_renk r on r.id = s.renk_id where s.renk_id is not null and not public.stk_yer_tutucu_mu(s.renk))
-union all select 8, 'paket sürümü', (select case when p.oid is null then '-' when position('KR087' in p.prosrc) > 0 then 'sürüm 3 — hedef reçeteden; emir sunucuda kayıtlı olmalı; bayat miktar / proses reddedilir' else 'ESKİ sürüm — 78-r-uygula.sql yeniden çalıştırılmalı' end from (select 1) x left join pg_proc p on p.oid = to_regprocedure('public.rct_varyant_coz(jsonb)'))
+union all select 9, 'önkoşul: Paket S (üretim emrine kimlik yazan tetikleyici)', (select case when count(*) = 1 then 'evet' else 'HAYIR' end from pg_trigger g where not g.tgisinternal and g.tgenabled = 'O' and g.tgname = 'tanim_kimlik_koru' and g.tgrelid = 'public.uretim'::regclass)
+union all select 10, 'kimlik taşımayan üretim emri (bilgi; bu emirlerde kimlikli tüketim KR088 ile durur — emirler silinmez, değiştirilmez)', (select count(*) filter (where k)::text || ' / ' || count(*)::text || ' emir' from (select (not public.stk_yer_tutucu_mu(u.renk) and coalesce(u.ek ->> 'renkId', '') = '')
+       or exists (select 1 from jsonb_array_elements(case when jsonb_typeof(u.beden_miktarlari) = 'array' then u.beden_miktarlari else '[]'::jsonb end) b where not public.stk_yer_tutucu_mu(b ->> 'beden') and coalesce(case when jsonb_typeof(u.ek -> 'olcuIdleri') = 'object' then u.ek -> 'olcuIdleri' ->> (b ->> 'beden') else null end, '') = '') as k from public.uretim u) q)
+union all select 8, 'paket sürümü', (select case when p.oid is null then '-' when position('KR088' in p.prosrc) > 0 then 'sürüm 4 — hedef reçeteden; emir sunucuda kayıtlı ve KİMLİKLİ olmalı; bayat miktar / proses reddedilir' else 'ESKİ sürüm — 78-r-uygula.sql yeniden çalıştırılmalı' end from (select 1) x left join pg_proc p on p.oid = to_regprocedure('public.rct_varyant_coz(jsonb)'))
 union all select 99, 'GENEL', case
     when (select count(*) from pg_trigger g where not g.tgisinternal and g.tgenabled = 'O' and g.tgname = 'rct_recete_koru') = 1
      and (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname in ('rct_satir_denetle', 'rct_recete_koru', 'rct_varyant_coz')) = 3
@@ -230,7 +241,7 @@ def yama(a, b):
 def uygula():
     s = BASLIK % ("uygula", "reçete satırındaki hammadde renk / ölçü kimliği sunucuda doğrulanır; reçeteye bağlı tüketimde eksik / çelişkili / pasif satır reddedilir.\n--  VERİYE DOKUNMAZ: mevcut reçete satırları dönüştürülmez, doldurulmaz; yer tutucu satırlardaki kimlik alanı değiştirilmez (yok sayılır).\n--  Yalnız bundan sonra DEĞİŞEN reçete satırına ve receteSatirId taşıyan tüketim satırına bakar; eski istemcinin yazmaları bugünkü gibi çalışır.")
     s += "do $$\ndeclare\n  tanim text; n int;\nbegin\n" + KAPI
-    s += "  if to_regprocedure('public.stk_varyant_coz_k(jsonb)') is null or (select position('KR077' in prosrc) = 0 from pg_proc where oid = to_regprocedure('public.stk_varyant_coz_k(jsonb)'))\n     or to_regprocedure('public.stk_fis_kaydet(jsonb)') is null or to_regprocedure('public.stk_yaz(jsonb)') is null or to_regprocedure('public.stk_yer_tutucu_mu(text)') is null then\n    raise exception 'Paket R önkoşulu eksik (Paket Y, yer tutucu kuralıyla kurulu olmalı). Hiçbir şey değişmedi.';\n  end if;\n"
+    s += "  if to_regprocedure('public.stk_varyant_coz_k(jsonb)') is null or (select position('KR077' in prosrc) = 0 from pg_proc where oid = to_regprocedure('public.stk_varyant_coz_k(jsonb)'))\n     or to_regprocedure('public.stk_fis_kaydet(jsonb)') is null or to_regprocedure('public.stk_yaz(jsonb)') is null or to_regprocedure('public.stk_yer_tutucu_mu(text)') is null\n     or not exists (select 1 from pg_trigger g where not g.tgisinternal and g.tgenabled = 'O' and g.tgname = 'tanim_kimlik_koru' and g.tgrelid = 'public.uretim'::regclass) then\n    raise exception 'Paket R önkoşulu eksik (Paket Y yer tutucu kuralıyla ve Paket S — üretim emrine kimlik yazan tetikleyici — kurulu olmalı). Hiçbir şey değişmedi.';\n  end if;\n"
     for ad, (arg, don, oyn, govde) in F.items():
         s += f"  create or replace function public.{ad}{arg} returns {don} language plpgsql {oyn} security definer set search_path = public as {q(govde)};\n"
         s += f"  revoke all on function public.{ad}{arg} from public, anon, authenticated;\n"
