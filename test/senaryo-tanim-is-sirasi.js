@@ -3,7 +3,7 @@
 // Bağlantı gelince iki tanım işi aynı sıraya girer: (B) "bekleyen kayıt yeniden gönderme" ve (İ) "işçilik gider kartı tamamlama"
 // (otomatik tanım yazması). Hangisinin önce girdiği zamanlamaya bağlıydı; yük altında B öne geçince başka cihazın AD değişikliği bu
 // cihazın eski kopyasıyla sessizce geri alınıyordu (`yazma-kapisi` senaryosu yük altında FARKLI çıkıyordu). Burada sıra ZAMANLAMAYA
-// BIRAKILMAZ: `window.__tanimIsBeklet` (100 `tanimIsiSirala`) ile bir iş, öbürü bitene kadar sıraya SOKULMAZ. Her durum iki sırayla
+// BIRAKILMAZ: `window.__tanimIsBeklet` (100 `tanimIsiSirala`) ile iki iş de belge başından kilitlidir; önce biri, o bitince öbürü bırakılır. Her durum iki sırayla
 // koşulur; sonuç sıradan BAĞIMSIZ olmalıdır.
 //
 // Her durumda cihaz, Tanımlar sunucudan OKUNAMAZKEN açılır (bellekte taban yok), defterde bekleyen tanım kaydı vardır.
@@ -81,29 +81,37 @@ async function kos(durum, sira) {
     await s.addInitScript((taban) => {
       localStorage.setItem("bekleyen:yazma", JSON.stringify({ "tanimlar:data": { tablo: "tanimlar", zaman: "2026-11-29T08:00:00.000Z", deneme: 1, hata: "ağ" } }));
       if (taban) localStorage.setItem("tanimlar:bekleyen-taban", JSON.stringify(taban));
+      // SIRA KİLİDİ BELGE BAŞINDA: iki iş de söz çözülene kadar sıraya GİREMEZ — açılışta başlayıp yolda kalan bir iş de olamaz
+      // (yük altında kilit sonradan kurulunca açılıştaki otomatik iş araya girebiliyordu).
+      window.__tanimIsBirak = {};
+      window.__tanimIsBeklet = { bekleyen: new Promise((b) => { window.__tanimIsBirak.bekleyen = b; }), otomatik: new Promise((b) => { window.__tanimIsBirak.otomatik = b; }) };
     }, sakliTaban);
   };
   const { tarayici, sayfa } = await uygulamaAc(tohum, { hataYaz: false, onceRota: rota, tanimTazelemeKapisi: true });
   sayfa.on("pageerror", (e) => hatalar.push(e.message.split("\n")[0]));
   await durulsun(sayfa, S.D, 1500);
   const acilistaYazma = S.D.postlar.length;
-  // SIRA ZORLANIR: öbür iş, söz çözülene kadar sıraya giremez.
-  const bekleyen = sira === "bekleyen-once" ? "otomatik" : "bekleyen";
-  await sayfa.evaluate((etiket) => { window.__tanimIsBeklet = { [etiket]: new Promise((birak) => { window.__tanimIsBirak = birak; }) }; }, bekleyen);
+  // SIRA ZORLANIR: iki iş de kilitli; bağlantı olayından sonra önce biri, o bitince öbürü bırakılır.
+  const [ilk, ikinci] = sira === "bekleyen-once" ? ["bekleyen", "otomatik"] : ["otomatik", "bekleyen"];
   if (sunucuOkunur) S.D.mod = "ok";
   S.D.gunluk.length = 0;
   await sayfa.evaluate(() => window.dispatchEvent(new Event("online")));
   await durulsun(sayfa, S.D);
-  const ilkIstenSonra = { yazma: S.D.postlar.length - acilistaYazma, sunucu: renkler(S.D.bulut) };
-  await sayfa.evaluate(() => { window.__tanimIsBirak(); });
+  const kilitliykenYazma = S.D.postlar.length - acilistaYazma;
+  await sayfa.evaluate((e) => { window.__tanimIsBirak[e](); }, ilk);
+  await durulsun(sayfa, S.D);
+  // Yazma SAYISI ölçülmez (aynı iş birden çok tetikleyiciyle sıraya girebilir; sayı zamanlamaya bağlı) — yalnız "yazdı mı" ve sonuç.
+  const ilkIstenSonra = { yazdi: S.D.postlar.length - acilistaYazma > 0, sunucu: renkler(S.D.bulut) };
+  await sayfa.evaluate((e) => { window.__tanimIsBirak[e](); }, ikinci);
   await durulsun(sayfa, S.D);
   // Açılıştaki (sunucu okunamazken) "yapılmadı" kayıtları geç yazılabilir; sıra kanıtına karışmasın.
   const tetik = S.D.gunluk.filter((g) => /Tanım|tanım/.test(g.eylem || "") && !(sunucuOkunur && /sunucudan okunamadı/.test(g.eylem || ""))).map((g) => `${(g.ayrinti || {}).tetikleyen || "?"}: ${String(g.eylem).replace(/\(.*?\)/g, "").replace(/\s+/g, " ").replace(/: (başka|fark|\d).*$/, "").trim()}`);
   const son = S.D.postlar[S.D.postlar.length - 1] || null;
   const sonuc = {
-    ilkCalisan: (tetik[0] || "").split(":")[0] || null,
+    ilkBirakilan: ilk,
+    kilitliykenYazma,
     ilkIstenSonra,
-    tanimYazmasi: S.D.postlar.length - acilistaYazma,
+    tanimYazildi: S.D.postlar.length - acilistaYazma > 0,
     sonGidenRenkler: son ? renkler(son) : null,
     sunucudakiRenkler: renkler(S.D.bulut),
     sunucuDegisti: JSON.stringify(renkler(S.D.bulut)) !== sunucuOnce,
@@ -121,7 +129,7 @@ async function calistir() {
   const cikti = {};
   for (const durum of ["K1", "K2", "K3", "K4"]) {
     const b = await kos(durum, "bekleyen-once"); const o = await kos(durum, "otomatik-once");
-    const ozet = (x) => JSON.stringify({ ...x, ilkCalisan: null, ilkIstenSonra: null, gunluk: null });
+    const ozet = (x) => JSON.stringify({ ...x, ilkBirakilan: null, ilkIstenSonra: null, gunluk: null });
     cikti[durum] = { "bekleyen-once": b, "otomatik-once": o, sonucSiradanBagimsiz: ozet(b) === ozet(o) };
   }
   return cikti;

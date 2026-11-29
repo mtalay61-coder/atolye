@@ -20,7 +20,11 @@ async function calistir(ekran) {
   t["stok:items"] = JSON.stringify(stok);
   const { tarayici, sayfa } = await uygulamaAc(t, { hataYaz: false });
   const hatalar = []; sayfa.on("pageerror", (e) => hatalar.push(e.message.split("\n")[0]));
-  await sayfa.evaluate(() => localStorage.setItem("gorunum:boyut", JSON.stringify({ genel: "buyuk", dugme: "normal", kutu: "normal" })));
+  // BOYUT AYARI BELGE BAŞINDA YAZILIR (v1.744.66). Eskiden `setItem` → hemen `reload` idi: dosya adresli sayfada Chromium, yeniden
+  // yüklenen belgeye yerel depoyu ara sıra BOŞ veriyordu (yük altında ~20 koşuda 1; izle ölçüldü: belge başında — uygulama kodu
+  // çalışmadan önce — anahtarların tamamı yok, uygulamadan silme çağrısı yok). Ayar gelmeyince zoom "1" ölçülüyor, senaryo
+  // FARKLI çıkıyordu. Ayarın yenilemeden sağ çıkması bu senaryonun konusu değil; konu "Büyük" boyutta reçete ekranının yerleşimi.
+  await sayfa.addInitScript(() => { try { localStorage.setItem("gorunum:boyut", JSON.stringify({ genel: "buyuk", dugme: "normal", kutu: "normal" })); } catch (e) { /* */ } });
   await sayfa.reload(); await sayfa.waitForTimeout(300);
   await sayfa.evaluate(() => { const kok = window.__ReactDOMClient.createRoot(document.getElementById("kok")); kok.render(window.__React.createElement(window.__App)); });
   await sayfa.setViewportSize({ width: 1400, height: 900 });
