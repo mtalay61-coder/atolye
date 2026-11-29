@@ -536,9 +536,21 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
   }
 
   // `secenek.renkKodu`: kartın "renk aç" sorusundan gelen görünüm rengi (yeni açılan renk tanımına yazılır).
+  // `secenek.renkId` (v1.744.54): kartta listeden SEÇİLEN renk kaydının kimliği. Varyant ada bakılarak açılmaz: kimlik tek değilse
+  // (aynı adda iki kayıt, seçim yok), okunamıyorsa ya da kayıt pasifse hiçbir şey eklenmez, sebebi söylenir (045 `kimlikSecimCoz`).
+  // Yalnız stok v2 açıkken (varyantı sunucu kimlikle açar); eski yolda davranış aynen.
+  function kimlikliEkleKontrol(tur, urunId, ad, tip, secilenId) {
+    if (!stokV2Aktif()) return true;
+    const s = kimlikSecimCoz(tur, ad, tip, tanimlar, secilenId);
+    if (s.durum === "tek") { kimlikSecimiYaz(tur, urunId, ad, s.id); return true; }
+    if (s.durum === "yok") return true;   // hiçbir yerde kayıt yok: bu işlemde yeni tanım açılıyor, ad tek anlamlı
+    showToast(kimlikSecimHatasi(tur, ad, s));
+    return false;
+  }
   function addRenkToProduct(productId, renk, secenek = {}) {
     renk = renk.trim();
     if (!renk) return;
+    if (!kimlikliEkleKontrol("renk", productId, renk, null, secenek.renkId)) return;
     // MAMULE TEK RENK DE MODEL RENGİ (v1.717.0, 083): "Taba Süet" → "1058 - Taba Süet". Sipariş/teklif formu zaten
     // böyle açıyordu; kart ve stok formu düz ad yazıyor, aynı ürünün renkleri iki biçimde kalıyordu.
     const hedef = items.find((p) => p.id === productId);
@@ -547,6 +559,8 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
       const etiketler = onMamulRenkEtiketleri([renk], { renkKodlari: secenek.renkKodu ? { [renk]: secenek.renkKodu } : undefined });
       modelRengiOldu = !!etiketler[renk] && etiketler[renk] !== renk;
       renk = etiketler[renk] || renk;
+      // Model rengi etiketi ("1058 - Taba Süet") ayrı bir kayıttır (kodu tekil); o da tek anlamlı olmalı.
+      if (modelRengiOldu && !kimlikliEkleKontrol("renk", productId, renk, null, null)) return;
     }
     let receteOzeti = null;
     const next = items.map((p) => {
@@ -592,9 +606,13 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
 
   // Tek beden ya da BEDEN LİSTESİ (beden grubu, 14 Eylül). Liste tek `onSave` ile yazılıyor: art
   // arda çağrılan tekil eklemeler birbirinin üstüne yazıyor ve yalnız sonuncusu kalıyordu.
-  function addBedenToProduct(productId, beden) {
+  // `secenek`: { olcuId — listeden seçilen ölçü kaydı (tek ölçü eklerken), olcuTipi — kartta seçilen grup (Beden / Boyut) }.
+  function addBedenToProduct(productId, beden, secenek = {}) {
     const adlar = (Array.isArray(beden) ? beden : [beden]).map((b) => String(b || "").trim()).filter(Boolean);
     if (adlar.length === 0) return;
+    const hedefUrun = items.find((p) => p.id === productId);
+    const tip = secenek.olcuTipi || (hedefUrun && hedefUrun.olcuTipi) || "Beden";
+    for (const ad of adlar) { if (!kimlikliEkleKontrol("olcu", productId, ad, tip, adlar.length === 1 ? secenek.olcuId : null)) return false; }
     const next = items.map((p) => {
       if (p.id !== productId) return p;
       let sonuc = p;

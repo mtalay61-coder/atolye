@@ -142,6 +142,58 @@ function kimlikVaryantBul(urunId, renk, beden) {
   const es = l.filter((k) => k.renkAd === (renk || "Standart") && k.olcuAd === (beden || "Standart"));
   return es.length === 1 ? es[0] : null;
 }
+// AÇIK SEÇİM (v1.744.54): kullanıcı ürün kartında bir renk / ölçü KAYDINI seçtiğinde (ürün + ad → kimlik) burada tutulur; köprü
+// (038 `stokV2SatirKimligi`) varyantı açarken adı Tanımlar'dan yeniden aramaz, bu kimliği gönderir.
+const KIMLIK_SECIMI = new Map();
+function kimlikSecimiYaz(tur, urunId, ad, id) { if (id) KIMLIK_SECIMI.set(`${tur}|${urunId}|${kimlikAdAnahtari(ad)}`, id); }
+// Köprü satırının kimliği: açık seçim → ürünün o adla MEVCUT varyantlarının (depo) tek kimliği → yoksa null (çağıran Tanımlar'a bakar).
+function kimlikSatirKimligi(tur, urunId, ad) {
+  const s = KIMLIK_SECIMI.get(`${tur}|${urunId}|${kimlikAdAnahtari(ad)}`);
+  if (s) return s;
+  const l = urunKimlikVaryantlari(urunId);
+  if (!l) return null;
+  const idler = new Set(l.filter((k) => (tur === "renk" ? k.renkAd : k.olcuAd) === ad).map((k) => (tur === "renk" ? k.renkId : k.olcuId)).filter(Boolean));
+  return idler.size === 1 ? [...idler][0] : null;
+}
+// YENİ VARYANT İÇİN KİMLİK ÇÖZÜMÜ (kullanıcı: "Kimlikler okunamazsa belirsiz ad eşleşmesiyle varyant oluşturma; açıklayıcı hata göster").
+// Adaylar: sunucudaki ETKİN kayıtlar (depo) + Tanımlar'da olup sunucuya henüz yansımamış kayıtlar. `tip`: ölçüde Beden / Boyut grubu.
+// Döner { durum, id, adaylar }:
+//   okunamadi — kimlik deposu yok (sunucudan okunamadı): ad eşleşmesine güvenilmez, varyant AÇILMAZ
+//   tek       — tek kayıt (ya da kullanıcının seçtiği kayıt)        cok   — aynı adda birden çok kayıt, seçim yok: AÇILMAZ
+//   pasif     — seçilen / bulunan tek kayıt sunucuda pasif: AÇILMAZ  yok   — hiçbir yerde yok (bu işlemde yeni tanım açılıyor)
+function kimlikSecimCoz(tur, ad, tip, tanimlar, secilenId) {
+  if (!KIMLIK_DEPOSU.hazir) return { durum: "okunamadi", id: null, adaylar: [] };
+  const anahtar = kimlikAdAnahtari(ad);
+  const depo = tur === "renk" ? KIMLIK_DEPOSU.renk : KIMLIK_DEPOSU.olcu;
+  const grupUyar = (t) => tur === "renk" || !["Beden", "Boyut"].includes(tip) || t === tip;
+  if (secilenId) {
+    const k = depo.get(secilenId);
+    return k && !k.aktif ? { durum: "pasif", id: secilenId, adaylar: [k] } : { durum: "tek", id: secilenId, adaylar: k ? [k] : [] };
+  }
+  const adaylar = new Map();
+  depo.forEach((k) => { if (kimlikAdAnahtari(k.ad) === anahtar && grupUyar(k.tur)) adaylar.set(k.id, k); });
+  const t = tanimlar || {};
+  if (tur === "renk") {
+    (t.renkler || []).forEach((r) => { if (r && r.id && kimlikAdAnahtari(r.ad) === anahtar && !adaylar.has(r.id)) adaylar.set(r.id, { id: r.id, ad: r.ad, tur: "renk", kod: r.kod || r.barkodKodu || "", aktif: true }); });
+    const m = /^\s*(\S+)\s+-\s+\S/.exec(String(ad));   // model rengi etiketi "KOD - Ad1/Ad2": kod esas
+    if (m) (t.renkKombinasyonlari || []).forEach((k) => { if (k && k.id && String(k.kod).trim() === m[1] && !adaylar.has(k.id)) adaylar.set(k.id, { id: k.id, ad, tur: "model", kod: String(k.kod), aktif: true }); });
+  } else {
+    (t.bedenler || []).forEach((b) => { if (b && b.id && kimlikAdAnahtari(b.ad) === anahtar && grupUyar(b.tip || "Beden") && !adaylar.has(b.id)) adaylar.set(b.id, { id: b.id, ad: b.ad, tur: b.tip || "Beden", aktif: true }); });
+  }
+  const hepsi = [...adaylar.values()], etkin = hepsi.filter((k) => k.aktif);
+  if (etkin.length === 1) return { durum: "tek", id: etkin[0].id, adaylar: etkin };
+  if (etkin.length > 1) return { durum: "cok", id: null, adaylar: etkin };
+  if (hepsi.length) return { durum: "pasif", id: hepsi[0].id, adaylar: hepsi };
+  return { durum: "yok", id: null, adaylar: [] };
+}
+// Kullanıcıya gösterilecek açıklama (durum "tek" / "yok" değilse); varyant açılmaz.
+function kimlikSecimHatasi(tur, ad, sonuc) {
+  const ne = tur === "renk" ? "renk" : "ölçü";
+  if (sonuc.durum === "okunamadi") return `"${ad}" eklenmedi: ${ne} kimlikleri sunucudan okunamadı. Ada bakarak varyant açılmaz — sayfayı yenileyip yeniden deneyin.`;
+  if (sonuc.durum === "cok") return `"${ad}" eklenmedi: bu adda ${sonuc.adaylar.length} ${ne} kaydı var (${sonuc.adaylar.map((k) => [RENK_TUR_ETIKETI[k.tur] || k.tur, k.kod ? `kod ${k.kod}` : `no ${String(k.id).slice(-4)}`].filter(Boolean).join(" ")).join(" · ")}). Hangisi olduğu addan anlaşılmaz — listeden kaydı seçin.`;
+  if (sonuc.durum === "pasif") return `"${ad}" eklenmedi: bu ${ne} kaydı pasif. Pasif kayıtla varyant açılmaz — önce Tanımlar'da etkinleştirin.`;
+  return "";
+}
 const RENK_TUR_ETIKETI = { renk: "Renk", model: "Kombinasyon", serbest: "Serbest" };
 // Seçenek etiketi: ad; aynı adda başka ETKİN renk kaydı da varsa (ya da listede aynı ad yineleniyorsa) tür ve kodla ayırt edilir.
 function kimlikRenkEtiketi(k, listedeYinelenen) {

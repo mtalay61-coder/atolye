@@ -528,7 +528,14 @@ function AtolyeUygulamasi() {
 
   useEffect(() => {
     // Yazma katmanı bileşen dışında olduğu için hatayı bu köprüyle bildiriyor.
-    window.__supabaseHataBildir = (tablo, mesaj) => setYazmaHatasi({ tablo, mesaj, zaman: Date.now() });
+    window.__supabaseHataBildir = (tablo, mesaj) => {
+      setYazmaHatasi({ tablo, mesaj, zaman: Date.now() });
+      // KİMLİK KURALI REDDİ GÖRÜNÜR OLSUN (v1.744.54 — ölçüm: ürün kartında pasif renk kaydıyla varyant eklenince sunucu reddediyor
+      // (KR074), ekranda ise "Renk eklendi" kalıyor, başka hiçbir şey görünmüyordu; köşedeki küçük uyarı açık kartın arkasında kalıyor).
+      // Varyant / renk / ölçü kuralları (KR060–KR076) yeniden denemekle geçmez: sebebi hemen ve açıkça söylenir.
+      const m = /KR0(6\d|7\d)[^\n]*/.exec(String(mesaj || ""));
+      if (m && window.__kuralReddiGoster) window.__kuralReddiGoster(`SUNUCUYA KAYDEDİLMEDİ — ${m[0].slice(0, 300)} Ekrandaki değişiklik sunucuda yok; sayfayı yenileyip düzelterek yeniden deneyin.`);
+    };
     // TEK PARÇA TABLO BİRLEŞTİ (v1.725.0, 030 `tekilYaz`): yazma sırasında buluttan gelen kayıtlar (başka cihazın yeni teklifi,
     // kasa hareketi…) ekrana da işlenir. Ekran o arada değiştiyse aynı üç yönlü kuralla (taban = gönderilen hâl) birleştirilir.
     window.__tekilBirlesti = (tablo, birlesik, gonderilen) => {
@@ -813,6 +820,8 @@ function AtolyeUygulamasi() {
     const toplam = secenek && secenek.geriAl ? Math.max(sure, 9000) : sure;
     toastZamanlayici.current = setTimeout(() => { setToast(null); setToastGeriAl(null); toastZamanlayici.current = null; }, toplam);
   }, []);
+  // Yazma katmanının kural reddini (yukarıda `__supabaseHataBildir`) bildirime taşıyan köprü: showToast orada henüz tanımlı değil.
+  useEffect(() => { window.__kuralReddiGoster = (metin) => showToast(metin); return () => { delete window.__kuralReddiGoster; }; }, [showToast]);
 
   const toastKapat = useCallback(() => {
     if (toastZamanlayici.current) { clearTimeout(toastZamanlayici.current); toastZamanlayici.current = null; }

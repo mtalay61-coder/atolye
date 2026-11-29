@@ -733,7 +733,7 @@ function ProductMatrixCard({
               // TEK RENK HAVUZU (9g, 13 Eylül): mamul rengi = stok renginin kendisi ya da stok
               // renklerinin kombinasyonu (model rengi). Ayrı "Mamul rengi" listesi kalktı.
             )
-            .map((r) => [r.ad, r])
+            .map((r) => [r.id || r.ad, r])
         ).values()
       )
     : tanimlarRenkler.filter(
@@ -741,6 +741,9 @@ function ProductMatrixCard({
           && renkTipeUygunMu(r, product.malzemeTipi)
           && !kombinasyonEtiketiFormatindaMi(r.ad)
       );
+  // Renk seçeneğinin etiketi: ad; Tanımlar'da aynı adda başka kayıt da varsa kod ile (yoksa kimliğin son dört hanesiyle) ayırt edilir.
+  const kartRenkEtiketi = (r) => ((tanimlarRenkler || []).filter((x) => kodEsit(x.ad, r.ad)).length > 1
+    ? `${r.ad} — Renk · ${r.kod || r.barkodKodu ? `kod ${r.kod || r.barkodKodu}` : `no ${String(r.id).slice(-4)}`}` : r.ad);
   const eklenebilirKombinasyonlar = (tanimlarKombinasyonlar || [])
     .map((k) => ({
       ...k,
@@ -2408,7 +2411,9 @@ function ProductMatrixCard({
                 ? tanimlarRenkler.filter((r) => !renkler.includes(r.ad) && !renkTipeUygunMu(r, product.malzemeTipi) && !kombinasyonEtiketiFormatindaMi(r.ad))
                 : [];
               const uygunSecenekler = !isMamul || renkEkleSayisi === 1
-                ? [...(isMamul && (tanimlarRenkler || []).some((r) => r.urunStok) ? eklenebilirRenkler.filter((r) => r.urunStok) : eklenebilirRenkler), ...digerTipRenkleri].map((r) => ({ id: r.id, etiket: r.ad }))
+                // KİMLİK ESASLI (v1.744.54): seçenek bir renk KAYDIDIR (id). Aynı adda birden çok kayıt varsa etiket tür ve kodla ayrışır
+                // ("Kahve — Renk · kod K2"); seçilince kaydın kimliği ürüne kadar taşınır, ad yalnız gösterimdir.
+                ? [...(isMamul && (tanimlarRenkler || []).some((r) => r.urunStok) ? eklenebilirRenkler.filter((r) => r.urunStok) : eklenebilirRenkler), ...digerTipRenkleri].map((r) => ({ id: r.id, ad: r.ad, etiket: kartRenkEtiketi(r) }))
                 : eklenebilirKombinasyonlar.filter((k) => k.renkIdler.length === renkEkleSayisi);
               return (
                 <div>
@@ -2439,20 +2444,25 @@ function ProductMatrixCard({
                           if (!ad) return;
                           const secenek = uygunSecenekler.find((s) => kodEsit(s.etiket, ad));
                           if (secenek) {
-                            onAddRenk(product.id, secenek.etiket);
+                            // Tek renkte seçenek bir renk kaydı (ad + id); çok renklide model rengi (etiket = ad, id = model rengi kaydı).
+                            const secAd = secenek.ad || secenek.etiket;
+                            onAddRenk(product.id, secAd, { renkId: secenek.id });
                             // Hammaddede seçilen renk ürünün malzeme tipine bağlanır (v1.471.0) —
                             // yeni ürün formundaki kuralın aynısı; genel renk o tipin rengi olur.
-                            if (!isMamul && product.malzemeTipi && onRenkleriTipeBagla) onRenkleriTipeBagla([secenek.etiket], product.malzemeTipi);
+                            if (!isMamul && product.malzemeTipi && onRenkleriTipeBagla) onRenkleriTipeBagla([secAd], product.malzemeTipi);
                             setNewRenk(""); setAddingRenk(false); setRenkEkleSayisi(1);
                             return;
                           }
                           if (renkler.some((r) => kodEsit(r, ad))) { if (showToast) showToast(`"${ad}" bu üründe zaten var`); return; }
                           if (isMamul && renkEkleSayisi > 1) { if (showToast) showToast("Çok renkli model rengi listeden seçilir ya da aşağıdan oluşturulur"); return; }
                           // Tanımda VAR ama bu listede yok (ör. kombinasyon biçimli ad): tanımdaki adıyla eklenir.
-                          const tanimda = (tanimlarRenkler || []).find((r) => kodEsit(r.ad, ad));
+                          // Aynı adda BİRDEN ÇOK kayıt varsa yazılan ad hangisi olduğunu söylemez: ilki seçilmez, listeden seçtirilir.
+                          const tanimdakiler = (tanimlarRenkler || []).filter((r) => kodEsit(r.ad, ad));
+                          if (tanimdakiler.length > 1) { if (showToast) showToast(`"${ad}" adında ${tanimdakiler.length} renk kaydı var — listeden tür ve kodla ayrılan kaydı seçin`); return; }
+                          const tanimda = tanimdakiler[0];
                           if (tanimda) {
                             if (onYeniRenkKaydet) onYeniRenkKaydet(tanimda.ad, "Hammadde", !isMamul ? product.malzemeTipi : undefined);
-                            onAddRenk(product.id, tanimda.ad);
+                            onAddRenk(product.id, tanimda.ad, { renkId: tanimda.id });
                             setNewRenk(""); setAddingRenk(false); setRenkEkleSayisi(1);
                             return;
                           }
@@ -2611,7 +2621,7 @@ function ProductMatrixCard({
             </button>
           </div>
         ) : (
-          <button className="btn-ghost" onClick={() => { setAddingRenk(true); setYeniModelRengiModu(false); setRenkEkleSayisi(1); setYeniTekliRenkGiris(false); }}><Plus size={13} /> {renkBasligi(product)} Ekle</button>
+          <button className="btn-ghost" data-kart-renk-ekle-ac="1" onClick={() => { setAddingRenk(true); setYeniModelRengiModu(false); setRenkEkleSayisi(1); setYeniTekliRenkGiris(false); }}><Plus size={13} /> {renkBasligi(product)} Ekle</button>
         )}
 
         {addingBeden ? (
@@ -2620,9 +2630,10 @@ function ProductMatrixCard({
                 Serbest yazılan bir BOYUT, ürünün malzeme tipine bağlanarak Tanımlar'a kaydedilir —
                 bağcık ürününde eklenen "16 cm" bağcık boyutu olur, kutu ürününde listelenmez. */}
             {eklenebilirBedenler.length > 0 && !serbestOlcuGiris ? (
-              <select value={newBeden} onChange={(e) => setNewBeden(e.target.value)} style={{ ...inputStyle, width: 110 }}>
+              <select data-kart-olcu-sec={eklemeOlcuTipi} value={newBeden} onChange={(e) => setNewBeden(e.target.value)} style={{ ...inputStyle, width: 110 }}>
                 <option value="">{eklemeOlcuTipi} seçin</option>
-                {eklenebilirBedenler.map((b) => <option key={b.id} value={b.ad}>{b.ad}</option>)}
+                {/* Seçeneğin DEĞERİ ölçü kaydının kimliği (v1.744.54); ad gösterimdir. Aynı adda iki kayıt varsa kimliğin son hanesiyle ayrışır. */}
+                {eklenebilirBedenler.map((b) => <option key={b.id} value={b.id} data-olcu-ad={b.ad}>{b.ad}{eklenebilirBedenler.filter((x) => x.ad === b.ad).length > 1 ? ` — ${b.tip || "Beden"} · no ${String(b.id).slice(-4)}` : ""}</option>)}
               </select>
             ) : (
               <input
@@ -2645,8 +2656,11 @@ function ProductMatrixCard({
             )}
             <button
               className="btn-ghost"
+              data-kart-olcu-ekle="1"
               onClick={() => {
-                const ad = (newBeden || "").trim();
+                // Listeden seçildiyse `newBeden` ölçü KAYDININ kimliğidir; serbest yazımda addır.
+                const secilen = !serbestOlcuGiris ? eklenebilirBedenler.find((b) => b.id === newBeden) : null;
+                const ad = (secilen ? secilen.ad : (newBeden || "")).trim();
                 if (!ad) return;
                 // Tanımlarda yoksa önce oraya kaydedilir; boyutsa ürünün malzeme tipine bağlanır.
                 const tanimliMi = (tanimlarBedenler || []).some(
@@ -2655,7 +2669,7 @@ function ProductMatrixCard({
                 if (!tanimliMi && onYeniOlcuKaydet) {
                   onYeniOlcuKaydet(ad, eklemeOlcuTipi, eklemeOlcuTipi === "Boyut" ? product.malzemeTipi : "");
                 }
-                onAddBeden(product.id, ad);
+                onAddBeden(product.id, ad, { olcuId: secilen ? secilen.id : null, olcuTipi: eklemeOlcuTipi });
                 setNewBeden("");
                 setSerbestOlcuGiris(false);
                 setAddingBeden(false);
@@ -2675,9 +2689,10 @@ function ProductMatrixCard({
                     title={`${(g.bedenler || []).join(", ")} — üründe olmayanlar eklenir`}
                     onClick={() => {
                       const eklenecek = (g.bedenler || []).filter((b) => !bedenler.includes(b));
-                      if (eklenecek.length) onAddBeden(product.id, eklenecek);   // TEK yazma
+                      // Kimlik çözülemezse (aynı adda iki kayıt, okunamadı) hiçbiri eklenmez; sebebi 152 söyler (false döner).
+                      const oldu = eklenecek.length ? onAddBeden(product.id, eklenecek, { olcuTipi: "Beden" }) : true;   // TEK yazma
                       setAddingBeden(false); setNewBeden("");
-                      showToast(eklenecek.length ? `${g.ad}: ${eklenecek.length} beden eklendi` : `${g.ad}: hepsi zaten var`);
+                      if (oldu !== false) showToast(eklenecek.length ? `${g.ad}: ${eklenecek.length} beden eklendi` : `${g.ad}: hepsi zaten var`);
                     }}>
                     {g.ad}
                   </button>
@@ -2687,12 +2702,12 @@ function ProductMatrixCard({
           </div>
         ) : (
           <>
-            <button className="btn-ghost" onClick={() => { setEklemeOlcuTipi("Beden"); setAddingBeden(true); }}>
+            <button className="btn-ghost" data-kart-beden-ekle-ac="1" onClick={() => { setEklemeOlcuTipi("Beden"); setAddingBeden(true); }}>
               <Plus size={13} /> Beden Ekle
             </button>
             {/* Boyut yalnızca HAMMADDE ve YARI MAMULDE: ayakkabı bedenle ölçülür, boyutla değil. */}
             {!isMamul && (
-              <button className="btn-ghost" onClick={() => { setEklemeOlcuTipi("Boyut"); setAddingBeden(true); }}>
+              <button className="btn-ghost" data-kart-boyut-ekle-ac="1" onClick={() => { setEklemeOlcuTipi("Boyut"); setAddingBeden(true); }}>
                 <Plus size={13} /> Boyut Ekle
               </button>
             )}

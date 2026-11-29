@@ -115,8 +115,12 @@ function stokV2Cozucu(tanimlar, onceki) {
 function stokV2SatirKimligi(satir, cozucu, olcuTipi) {
   const renkYok = stokV2YerTutucuMu(satir.renk);
   const olcuYok = stokV2YerTutucuMu(satir.beden);
-  const renkId = renkYok ? null : cozucu.renk(satir.renk);
-  const olcuId = olcuYok ? null : cozucu.olcu(satir.beden, olcuTipi);
+  // KİMLİK SIRASI (v1.744.54): kullanıcının ürün kartında seçtiği kayıt → ürünün o adla MEVCUT varyantının kimliği (sunucudan okunan
+  // kimlik deposu) → Tanımlar'dan ad eşleşmesi. İlk ikisi yokken (depo okunamadı, ad üründe yeni) eski yol aynen çalışır. Eskiden hep
+  // Tanımlar'dan adla çözülürdü: aynı adda iki kayıt varken ilki seçiliyor, varyant yanlış kayda açılabiliyordu.
+  const oncelikli = (tur, ad) => (typeof kimlikSatirKimligi === "function" ? kimlikSatirKimligi(tur, satir.urun_id, ad) : null);
+  const renkId = renkYok ? null : (oncelikli("renk", satir.renk) || cozucu.renk(satir.renk));
+  const olcuId = olcuYok ? null : (oncelikli("olcu", satir.beden) || cozucu.olcu(satir.beden, olcuTipi));
   const rk = renkYok ? "" : (renkId || `ad:${stokV2Nrm(satir.renk)}`);
   const ok = olcuYok ? "" : (olcuId || `ad:${stokV2Nrm(satir.beden)}`);
   return {
