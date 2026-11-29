@@ -55,6 +55,27 @@ olup olmadığını sayar.
 dönük. 9-C (pasif) — bugün 0 satır. Doldurma adımının kapsamı: 175 satıra ölçü kimliği, 221 satıra mamul renk kimliği, 175 satıra mamul
 beden kimliği; 90 satırdaki yer tutucu renk kimliğinin temizlenmesi ayrı karar (bkz. 9-E).
 
+## 0b. Düzeltilmiş envanter (sürüm 2, canlı) ve yer tutucu doğrulaması
+
+Canlı sonuç (sürüm 2): sorunlu satır **0**. Renk: 131 kesin eşleşen + 90 "yer tutucu, kimlik alanı dolu". Ölçü: 175 tek aday + 46
+ölçüsüz. Mamul bedeni: 175 tek aday + 46 "bütün bedenler". Tüketim: 221 / 221 tek etkin varyant. "Standart" renk kaydına bağlı varyant: **0**.
+
+**Kod üzerinden doğrulama:**
+- "Standart" yer tutucudur — istemci `stokV2YerTutucuMu` (038: boş ya da "standart"), sunucu `stk_yer_tutucu_mu` (aynı kural); renksiz /
+  ölçüsüz varyant ekrana `COALESCE(renk_ad, 'Standart')` / `COALESCE(olcu_ad, 'Standart')` ile gelir (`stk_eski_varyantlar_g`). Yani
+  "Standart" bir renk ya da ölçü ADI değil, "bağ yok" demektir — hammadde rengi için de, hammadde ölçüsü için de.
+- "Tüm Bedenler" kapsam seçeneğidir — `055-recete`: `r.mamulBeden === "Tüm Bedenler" || r.mamulBeden === k.beden`; şablon uygulama ve
+  bedensiz hammadde satırları bu değeri yazar. Eksik beden DEĞİLDİR.
+
+**Yerel karşılaştırma** (`test/inceleme/recete-tuketim-karsilastir.sh`; canlıdaki biçimlerin yerel kopyası; sunucunun GERÇEK çözücüsü,
+geri alınan işlemde): bugünkü yol (yalnız ad) ile kimlikli yol 8 / 8 satırda AYNI varyanta ulaşıyor. Yer tutucu satırdaki renk kimliği
+olduğu gibi gönderilseydi 5 / 5 satırda sunucu "Standart" renk kaydına bağlı YENİ bir varyant açıyor — bu yüzden "yer tutucu adda kimlik
+yok sayılır" kuralı zorunlu. PAKET Y BOŞLUĞU: Paket Y bu durumu reddetmiyor (ad yer tutucu olduğu için ad–kimlik denetimi atlanıyor);
+reçete paketinden önce Y'ye "adı yer tutucu olan renk / ölçü kaydı kimlik olarak kabul edilmez" kuralı eklenmeli (öneri; uygulanmadı).
+
+**Canlıda satır satır karşılaştırma:** `77-canli-recete-tuketim-karsilastirma-salt-okur.sql` (salt okur) — her satır için bugünkü varyant
+ile kimlikli kuralın bulduğu varyant; yer tutucu satırlarda reçetedeki kimlik ↔ bulunan varyantın renk / ölçü bağı ve etkinliği.
+
 ## 1. Bugün ne var
 
 **Reçete satırı** (`urunler.recete`, jsonb dizi; mamul ürünün içinde):
