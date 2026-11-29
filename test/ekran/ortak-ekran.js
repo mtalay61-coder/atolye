@@ -16,7 +16,10 @@ async function ekranAc(veritabani, { mudahale = null, kullanici = "Ali" } = {}) 
   const ayar = (await k.sorgu("select row_to_json(a) as r from public.stk_ayar a"))[0].r;
   process.env.TEST_HTML = path.join(W, "test/test.html");
   const hatalar = [];
-  const { tarayici, sayfa } = await O.uygulamaAc({}, { hataYaz: false, stkAyar: ayar, onceRota: async (s) => {
+  // EKRAN_HTTP=1 (29 Kasım): sayfa dosya adresinden değil HTTPS kökeninden açılır (ortak.js TEST_KOK — gerçek sitedeki gibi). Dosya
+  // adresinde Chromium yenilemede yerel depoyu ara sıra boş getiriyor; kalıcılık (yerel depo) ölçen sınamalar bu kipte koşar.
+  const adres = process.env.EKRAN_HTTP && O.TEST_KOK ? O.TEST_KOK + "test.html" : undefined;
+  const { tarayici, sayfa } = await O.uygulamaAc({}, { hataYaz: false, stkAyar: ayar, adres, onceRota: async (s) => {
     // gerçek API kipinde (KOPRU_SUPABASE) sahte oturum KONMAZ: giriş ekrandan, gerçek Auth hesabıyla yapılır (girisYap)
     if (!process.env.KOPRU_SUPABASE) await s.addInitScript((e) => { localStorage.setItem("atolye:oturum", JSON.stringify({ erisim: `yerel-test:${e}`, yenileme: `yerel-test:${e}`, sonaErme: Date.now() + 864e5, email: e })); }, eposta);
     await k.bagla(s);

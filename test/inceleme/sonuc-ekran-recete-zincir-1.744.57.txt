@@ -1,0 +1,29 @@
+ekran-recete-zincir · istemci 1.744.57 · PostgreSQL kipi (şablon b12_vosyr) · rct_varyant_coz, stk_varyant_coz_k
+  başlangıç: {"k1":100,"k2":100,"siyah":100} · reçete: [{"id":"rc-0","renk":"Siyah","renk_id":"r-siyah","beden":"Standart"}]
+
+■ 1 · EKRAN → REÇETE SATIRI: Ürün Stok › Ekran Bot › Reçete › ASTAR satırının rengi
+  EKRAN · seçenekler: [{"ad":"Kahve","kimlik":"r-kahve-a","etiket":"Kahve — Renk · kod K1"},{"ad":"Kahve","kimlik":"r-kahve-b","etiket":"Kahve — Renk · kod K2"},{"ad":"Siyah","kimlik":null,"etiket":"✓ Siyah"}]
+  GİDEN · urunler yazması, reçete satırları (renk / renk kimliği): [["Kahve/r-kahve-b"]]
+  SUNUCU · reçete: [{"id":"recete-mx1t08rk-go7p","renk":"Kahve","renk_id":"r-kahve-b","beden":"Standart"}] · bildirim: 
+  ✓ 1a · aynı adlı iki kayıt seçicide AYRI seçenek: değer kayıt kimliği, etiket kodla ayırt edici
+  ✓ 1b · kaydedilen reçete satırı SEÇİLEN kaydın (K2) kimliğini taşıyor; soru penceresi çıkmadı
+
+■ 2 · REÇETE SATIRI → TÜKETİLEN VARYANT: Üretim › RZ1 › Dikim teslimi (10 çift × 2 desi = 20)
+  GİDEN · tüketim satırı: [{"varyantId":null,"renkId":null,"renk":"Kahve","miktar":-20,"receteUrunId":"ekr-bot","receteSatirId":"recete-mx1t08rk-go7p","uretimId":"rz-rz1"}]
+  SUNUCU · bildirim: ÜRT-261129001 · RZ1 tüm prosesler tamamlandı — mamul stoğa eklendi
+  HAREKET · [{"v":"v-astar-k2","m":-20,"rs":"recete-mx1t08rk-go7p","ru":"ekr-bot","f":"ÜRT-261129001"}] · miktarlar: {"k1":100,"k2":80,"siyah":100}
+  ✓ 2a · giden tüketim satırı reçete bağını taşıyor (reçetenin ürünü + satır + üretim emri)
+  ✓ 2b · hareket reçete satırının gösterdiği varyanta (Kahve K2) yazıldı; yalnız o varyant değişti; harekette bağ saklı
+
+■ 3 · İPTAL: teslim ekrandan geri alınır
+  EKRAN · Üretim kartı › detay / geri al › Geri Al · fiş ÜRT-261129001 iptal: true · bildirim: "Dikim" için 10 adetlik teslim alma işlemi geri alındı — hammadde ve işçilik geri alındı · miktarlar: {"k1":100,"k2":100,"siyah":100}
+  ✓ 3 · iptalden sonra bütün varyantlar başlangıç miktarında; fiş iptal
+
+■ 4 · BAYAT REÇETE: RZ2 teslim formu açıkken reçete satırı BAŞKA CİHAZDAN değişir (Kahve K2 → Siyah), ekran yenilenmeden teslim alınır
+  GİDEN · tüketim satırı: [{"varyantId":null,"renkId":null,"renk":"Kahve","miktar":-20,"receteUrunId":"ekr-bot","receteSatirId":"recete-mx1t08rk-go7p","uretimId":"rz-rz2"}]
+  SUNUCU · bildirim: Teslim kaydedilemedi — hiçbir değişiklik yapılmadı (KR083: "Ekran Bot" reçetesinde "ASTAR" satırının rengi "Siyah"; tüketim satırı başka bir renk gösteriyor ("Kahve") — reçete değişmiş olabilir. Teslim kaydedilme)
+  miktarlar: {"k1":100,"k2":100,"siyah":100} · kayıt izi AYNI
+  ✓ 4 · bayat reçeteyle teslim REDDEDİLDİ (KR083); fiş, hareket, cari, varyant, renk, atama, üretim kaydı ve miktarlar AYNI
+
+  sayfa hatası: []
+SONUÇ: 6 geçti · 0 kaldı
