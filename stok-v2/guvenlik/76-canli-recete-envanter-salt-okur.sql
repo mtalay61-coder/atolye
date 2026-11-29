@@ -5,6 +5,9 @@
 --    renk  : satırdaki renk ADI ve (varsa) renk KİMLİĞİ ↔ renk kayıtları ↔ hammaddenin kendi varyantları
 --    ölçü  : satırdaki ölçü ADI (kimlik alanı yok) ↔ hammaddenin kendi varyantları ↔ Beden / Boyut grubu
 --    mamul : satırın geçerli olduğu mamul rengi / bedeni ADI ↔ mamulün kendi varyantları
+--  SÜRÜM 2 (29 Kasım, canlı sonucundan sonra): (a) rengi yer tutucu ("Standart") olup kimlik alanı dolu satır ayrı sınıf (R0b) — ilk sürüm
+--  bunu "hammaddede bu renkle varyant yok" (R7) sayıyordu; (b) mamul bedeni "Tüm Bedenler" = bütün bedenler (M0) — ilk sürüm "eşleşmeyen" (M3)
+--  sayıyordu; (c) bölüm 6: adı yer tutucu olan renk / ölçü KAYITLARI ve onlara bağlı varyantlar.
 --  Bölüm 1 özet · 2 renk sınıfları · 3 ölçü sınıfları · 4 mamul tarafı · 5 bugün ADLA tüketim nereye düşer · 9 sorunlu satırların listesi (en çok 300).
 -- =====================================================================================================================
 with satir as (
@@ -25,6 +28,7 @@ sinif as (
     case
       when not h.ham_var then 'A0 hammadde ürünü kayıtlı değil'
       when public.stk_yer_tutucu_mu(h.renk) and h.renk_id is null then 'R0 renksiz (yer tutucu) — kimlik gerekmez'
+      when public.stk_yer_tutucu_mu(h.renk) then 'R0b renksiz (yer tutucu) ama kimlik alanı DOLU — kimlik yok sayılmalı'
       when h.renk_id is not null and not exists (select 1 from public.stk_renk r where r.id = h.renk_id) then 'R6 kimlik dolu ama renk kaydı YOK'
       when h.renk_id is not null and exists (select 1 from public.stk_renk r where r.id = h.renk_id and public.stk_nrm(r.ad) is distinct from public.stk_nrm(h.renk)) then 'R5 ID–ad ÇELİŞKİLİ'
       when h.renk_id is not null and exists (select 1 from public.stk_renk r where r.id = h.renk_id and not r.aktif) then 'R4 PASİF renk kaydına bağlı'
@@ -57,7 +61,7 @@ sinif as (
         when 0 then 'M3 EŞLEŞMEYEN (mamulde bu adla renk yok)' when 1 then 'M2 doldurulabilir (tek aday)' else 'M8 ÇOKLU eşleşen' end
     end as mamul_renk_durum,
     case
-      when public.stk_yer_tutucu_mu(h.mamul_beden) then 'M0 bütün bedenler (boş)'
+      when public.stk_yer_tutucu_mu(h.mamul_beden) or public.stk_nrm(h.mamul_beden) = public.stk_nrm('Tüm Bedenler') then 'M0 bütün bedenler (boş / Tüm Bedenler)'
       else case (select count(distinct v.olcu_id) from public.stk_varyant v join public.stk_olcu o on o.id = v.olcu_id where v.urun_id = h.urun_id and public.stk_nrm(o.ad) = public.stk_nrm(h.mamul_beden))
         when 0 then 'M3 EŞLEŞMEYEN (mamulde bu adla beden yok)' when 1 then 'M2 doldurulabilir (tek aday)' else 'M8 ÇOKLU eşleşen' end
     end as mamul_beden_durum,
@@ -75,7 +79,7 @@ sinif as (
 ),
 sorunlu as (
   select s.*, row_number() over (order by s.urun_ad, s.sira) as rn from sinif s
-   where s.renk_durum !~ '^(R0|R1|R2) ' or s.olcu_durum !~ '^(O0|O2) ' or s.tuketim_bugun !~ '^T1 ' or s.mamul_renk_durum ~ '^M[38] ' or s.mamul_beden_durum ~ '^M[38] '
+   where s.renk_durum !~ '^(R0|R0b|R1|R2) ' or s.olcu_durum !~ '^(O0|O2) ' or s.tuketim_bugun !~ '^T1 ' or s.mamul_renk_durum ~ '^M[38] ' or s.mamul_beden_durum ~ '^M[38] '
 )
 select 1 as bolum, 'ÖZET' as baslik, 'reçetesi olan ürün' as sinif, (select count(distinct urun_id) from satir)::text as adet, '' as ayrinti
 union all select 1, 'ÖZET', 'reçete satırı (toplam)', (select count(*) from satir)::text, 'pasif üründeki satır: ' || (select count(*) from satir where urun_pasif)::text
@@ -86,6 +90,10 @@ union all select 3, 'HAMMADDE ÖLÇÜSÜ', olcu_durum, count(*)::text, 'ürün: 
 union all select 4, 'MAMUL RENGİ', mamul_renk_durum, count(*)::text, 'ürün: ' || count(distinct urun_id)::text from sinif group by mamul_renk_durum
 union all select 4, 'MAMUL BEDENİ', mamul_beden_durum, count(*)::text, 'ürün: ' || count(distinct urun_id)::text from sinif group by mamul_beden_durum
 union all select 5, 'BUGÜN TÜKETİM (adla)', tuketim_bugun, count(*)::text, 'ürün: ' || count(distinct urun_id)::text from sinif group by tuketim_bugun
+union all select 6, 'YER TUTUCU ADLI KAYIT', 'renk kaydı "' || r.ad || '" [' || r.tur || case when r.aktif then '' else ', pasif' end || ']', (select count(*) from public.stk_varyant v where v.renk_id = r.id)::text,
+       'bu kayda bağlı varyant sayısı (sıfırdan büyükse: renksiz sayılması gereken varyant bir renk kaydına bağlı)' from public.stk_renk r where public.stk_yer_tutucu_mu(r.ad)
+union all select 6, 'YER TUTUCU ADLI KAYIT', 'ölçü kaydı "' || o.ad || '" [' || o.tur || case when o.aktif then '' else ', pasif' end || ']', (select count(*) from public.stk_varyant v where v.olcu_id = o.id)::text,
+       'bu kayda bağlı varyant sayısı' from public.stk_olcu o where public.stk_yer_tutucu_mu(o.ad)
 union all select 9, 'SORUNLU SATIR ' || lpad(rn::text, 3, '0'), s.urun_ad || ' · satır ' || s.sira || ' → ' || coalesce(s.ham_ad, s.hammadde_ad_yazan, '?'),
        'renk "' || coalesce(s.renk, '') || '"' || case when s.renk_id is not null then ' [kimlik: ' || coalesce((select r.ad || case when r.aktif then '' else ' (pasif)' end from public.stk_renk r where r.id = s.renk_id), 'KAYIT YOK') || ']' else '' end
          || ' · ölçü "' || coalesce(s.beden, '') || '" · mamul ' || coalesce(nullif(s.mamul_renk, ''), 'tümü') || ' / ' || coalesce(nullif(s.mamul_beden, ''), 'tümü'),

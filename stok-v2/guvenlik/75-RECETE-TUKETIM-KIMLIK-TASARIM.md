@@ -1,4 +1,4 @@
-# Reçete + tüketim: kimliğe geçiş tasarımı (29 Kasım — TASARIM, uygulanmadı · REVİZYON 2)
+# Reçete + tüketim: kimliğe geçiş tasarımı (29 Kasım — TASARIM, uygulanmadı · REVİZYON 3: canlı envanter sonucuyla)
 
 Kullanıcı: "Pasif renge tüketim reddi korunsun. Reçete ve tüketim geçişini birlikte tasarla."
 
@@ -16,7 +16,7 @@ Bu belge yalnız tasarımdır. Canlıya, main'e, yayına dokunmaz; veri düzeltm
 ## 0. Envanter (salt okur) — `76-canli-recete-envanter-salt-okur.sql`
 
 Tek SELECT; hiçbir şey yazmaz. Yerelde on sınıfı içeren örnekle, LF ve CRLF yapıştırmayla, salt okur işlem içinde koşuldu; veri parmak izi
-değişmedi. SHA-256: `44b10cff28b8a434ee9cec40104a7f9be2b3da3c529284a45b0f3258366c02bb`.
+değişmedi. Sürüm 2 SHA-256: `42f6507ebe1c8f6f4d01cd6736452522b9c41ca1758a2b624a577e566fd1cde6` (sürüm 1: `44b10cff…02bb`).
 
 | Bölüm | İçerik |
 |---|---|
@@ -26,6 +26,34 @@ değişmedi. SHA-256: `44b10cff28b8a434ee9cec40104a7f9be2b3da3c529284a45b0f32583
 | 4 | mamul tarafı (rengi / bedeni): M0 tümü · M2 doldurulabilir · M3 eşleşmeyen · M8 çoklu |
 | 5 | BUGÜN adla tüketim: T1 tek etkin varyant · T3 varyant yok · T4 tek varyant ama pasif (bugün reddediliyor) · T8 aynı adlarla birden çok varyant |
 | 9 | sorunlu satırların listesi (en çok 300): ürün · satır · hammadde · renk [kimliğin adı] · ölçü · sınıflar |
+
+## 0a. Canlı sonuç (29 Kasım, sorgunun 1. sürümü) ve okunması
+
+Reçetesi olan 3 ürün (27001, 27181, DENEME ÜRÜN), 221 satır.
+
+| Ölçülen | Sonuç | Anlamı |
+|---|---|---|
+| Bugün adla tüketim | **221 / 221 "tek ETKİN varyant"** | hiçbir satır pasif, çoklu ya da varyantsız değil — tüketim bugün her satırda tek varyanta düşüyor |
+| Hammadde rengi | 131 kesin eşleşen · 90 "R7" | çelişkili (R5), pasif (R4), çoklu (R8), kaydı olmayan (R6), eşleşmeyen (R3) satır **YOK** |
+| Hammadde ölçüsü | 175 doldurulabilir (tek aday) · 46 ölçüsüz | çoklu / grup çelişkili / pasif **YOK** |
+| Mamul rengi | 221 doldurulabilir (tek aday) | — |
+| Mamul bedeni | 175 doldurulabilir · 46 "M3" | — |
+
+**Sorgunun iki yanlış sınıflaması (sürüm 2'de düzeltildi; veri sorunu DEĞİL):**
+- **90 satır "R7"**: rengi "Standart" (yer tutucu — renksiz hammadde) ama satırın kimlik alanı DOLU ve "Standart" adlı bir renk KAYDINI
+  gösteriyor. Hammaddenin varyantı renksiz olduğu için sorgu "o renkle varyant yok" dedi. Tüketim etkilenmiyor (T1). Doğru sınıf:
+  "R0b yer tutucu ama kimlik dolu — kimlik yok sayılmalı".
+- **46 satır "M3"**: mamul bedeni "Tüm Bedenler" — bu bir beden adı değil, "bütün bedenler" işareti. Doğru sınıf M0.
+
+**Asıl bulgu — "Standart" adlı renk kaydı:** canlıda adı yer tutucu olan etkin bir renk kaydı var ve 90 reçete satırı onun kimliğini
+taşıyor. Bugün zararsız (tüketim reçetedeki renk kimliğini kullanmıyor; istemci yer tutucuda kimlik göndermiyor). Kimliğe geçişte KURAL:
+adı yer tutucu olan satırda renk kimliği YOK SAYILIR (sunucu ve istemci); yoksa renksiz varyantın yanında "Standart" renk kaydına bağlı
+ikinci bir varyant açılabilirdi (Paket V bunu yakalamaz: biri adsız, öbürü "standart" adlı). Sürüm 2'nin 6. bölümü bu kayda bağlı varyant
+olup olmadığını sayar.
+
+**Kararlara etkisi:** 9-B (çelişkili eski satırlar) — konu yok, 0 satır. 9-A (varyantı olmayan hammadde) — bugün 0 satır; kural ileriye
+dönük. 9-C (pasif) — bugün 0 satır. Doldurma adımının kapsamı: 175 satıra ölçü kimliği, 221 satıra mamul renk kimliği, 175 satıra mamul
+beden kimliği; 90 satırdaki yer tutucu renk kimliğinin temizlenmesi ayrı karar (bkz. 9-E).
 
 ## 1. Bugün ne var
 
@@ -93,6 +121,7 @@ Neden varyant kimliği değil de renk + ölçü kimliği: reçete satırı çoğ
 3. Ölçü: `olcuId` verilmişse kayıt var mı, adla uyuşuyor mu, hammaddenin Beden / Boyut grubunda mı (KR082).
 4. Kimlik verilmemişse: hammaddenin KENDİ varyantlarında o adla tek aday varsa doldurulur; yoksa boş kalır (tahmin yok) ve `kimlikDurumu = belirsiz`.
 5. Mamul tarafı (`mamulRenkId`, `mamulOlcuId`): aynı kurallar, ürünün kendisi üzerinde.
+0. Renk ya da ölçü ADI yer tutucuysa ("Standart" / boş) o alanın kimliği YOK SAYILIR ve doğrulanmaz (canlıda 90 satır böyle).
 6. Pasif renk / ölçü kaydı: satır yazılır ama `kimlikDurumu = pasif` (reçeteyi yazmayı engellemek eski reçetelerin düzenlenmesini kilitlerdi; engel tüketimde).
 
 **Mevcut satırlara dokunmaz:** Paket S'deki "kimlik izi" yaklaşımı — yalnız DEĞİŞEN satır doğrulanır; değişmeyen eski satır (çelişkili olsa da) kaydı engellemez. Sürüm başlığı ölçüt değildir.
@@ -153,6 +182,10 @@ Bağımlılıklar: Paket Ö, V kurulu (canlıda var); Paket S ve Y kurulu olmal�
 - **B · Çelişkili eski satırlar** (27181 türü): Paket R kurulunca kaç ürün etkilenir? Envanter sonucuna göre tek tek mi, toplu karar listesiyle mi düzeltilecek?
 - **C · Pasif kayıt:** ret korunuyor. Reçete EKRANINDA pasif kayda bağlı satır yalnız uyarı mı alsın, kaydetme de mi engellensin? Tasarım: uyarı (kaydı engellemez), tüketimde ret.
 - **D · Mamul tarafı kimlikleri** (`mamulRenkId`, `mamulOlcuId`) aynı pakette mi, sonraki adımda mı? Hammadde tarafı tüketimi doğrudan etkiliyor; mamul tarafı "hangi satır hangi mamul rengine uygulanır" eşleşmesi. Öneri: aynı veri modeli, ama istemci tarafı ikinci adımda.
+
+- **E · Yer tutucu satırlardaki renk kimliği** (90 satır, "Standart" kaydı): doldurma adımında bu alan (a) boşaltılsın mı, (b) olduğu gibi
+  bırakılıp yalnız yok mu sayılsın? Öneri (b): veriye dokunmadan kural koymak; boşaltma, "Standart" kaydına bağlı varyant olmadığı
+  görüldükten sonra ayrı adım. "Standart" renk kaydının kendisine dokunulmaz (kullanılmayan renkleri silme / birleştirme yasağı).
 
 ## 10. Sınama planı (yerel; canlıya benzeyen kopya)
 
