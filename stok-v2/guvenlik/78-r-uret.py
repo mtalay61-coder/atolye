@@ -93,7 +93,7 @@ declare
   g_oad text := coalesce(s ->> 'olcu', s ->> 'beden');
   amb boolean := coalesce(s ->> 'ambalajRengi', '') = 'true';
   x jsonb; hedef jsonb; vid text; mad text; hadi text; rid text; oid_ text; k_ad text; k_aktif boolean; v_aktif boolean; v_renk text; v_olcu text;
-  u_urun text; h_rid text; h_rad text; h_oid text; h_oad text;
+  u_urun text; h_rid text; h_rad text; h_oid text; h_oad text; g_mik numeric; r_mik numeric;
 begin
   -- Reçete bağı taşımayan satır (eski istemci, reçetesiz hareket): Paket Y'nin doğrulamasından aynen geçer.
   if rsid is null and rurun is null then return public.stk_varyant_coz_k(s); end if;
@@ -105,14 +105,27 @@ begin
   if mad is null or x is null then
     raise exception 'KR084: Tüketim satırının bağlı olduğu reçete satırı "%" reçetesinde bulunamadı (reçete değişmiş ya da satır başka bir reçeteye ait) — teslim kaydedilmedi, hiçbir şey yazılmadı. Sayfayı yenileyip yeniden deneyin.', coalesce(mad, rurun, '?') using errcode = 'KR084'; end if;
   hadi := coalesce(x ->> 'hammaddeAd', '?');
-  -- ÜRETİM EMRİ: reçeteye bağlı tüketim bir üretim emrinin tüketimidir; emir kimliği de gelmeli (yoksa bağ yarımdır) ve reçete o emrin
-  -- ÜRÜNÜNÜN reçetesi olmalı — aynı hammaddeyi kullanan BAŞKA bir reçetenin satırıyla düşülmez. (Emir satırı henüz sunucuya ulaşmamışsa
-  -- ürün karşılaştırması yapılamaz; öteki denetimler yine çalışır.)
+  -- ÜRETİM EMRİ: reçeteye bağlı tüketim bir üretim emrinin tüketimidir. Emir kimliği gelmeli (yoksa bağ yarımdır — KR085), emir SUNUCUDA
+  -- KAYITLI olmalı (yoksa KR086: istemci emri henüz kaydedememiş, emir silinmiş ya da kimlik başka bir firmanın veritabanına ait — firmalar
+  -- ayrı veritabanıdır, burada olmayan emir bu firmanın emri değildir) ve reçete o emrin ÜRÜNÜNÜN reçetesi olmalı (KR083).
   if nullif(btrim(coalesce(s ->> 'uretimId', '')), '') is null then
     raise exception 'KR085: Tüketim satırının reçete bağı eksik (üretim emri yok) — teslim kaydedilmedi, hiçbir şey yazılmadı. Sayfayı yenileyip yeniden deneyin.' using errcode = 'KR085'; end if;
   select urun_id into u_urun from public.uretim where id = s ->> 'uretimId';
-  if found and u_urun is not null and u_urun is distinct from rurun then
+  if not found then
+    raise exception 'KR086: Tüketim satırının üretim emri sunucuda kayıtlı değil — teslim kaydedilmedi, hiçbir şey yazılmadı. Emir henüz kaydedilmemiş ya da silinmiş olabilir; sayfayı yenileyip yeniden deneyin.' using errcode = 'KR086'; end if;
+  if u_urun is distinct from rurun then
     raise exception 'KR083: Tüketim satırı "%" reçetesine bağlı ama üretim emri başka bir ürünün — teslim kaydedilmedi, hiçbir şey yazılmadı.', mad using errcode = 'KR083'; end if;
+  -- REÇETENİN GÖRÜLEN HÂLİ (bayat miktar / proses). Açık üretim emri reçeteyi DONDURMAZ: tüketim teslim anındaki GÜNCEL reçeteyle yapılır.
+  -- İstemci hesabında kullandığı birim miktarı ve prosesi bildirir; sunucudaki satırla aynı değilse (reçete bu arada başka cihazda
+  -- değişmiş) eski miktarla tüketim sessizce kabul EDİLMEZ — teslim reddedilir, kullanıcı yenileyip güncel reçeteyle teslim alır.
+  begin g_mik := (s ->> 'receteMiktar')::numeric; exception when others then g_mik := null; end;
+  begin r_mik := (x ->> 'miktar')::numeric; exception when others then r_mik := null; end;
+  if g_mik is null or not (s ? 'receteProses') then
+    raise exception 'KR085: Tüketim satırının reçete bağı eksik (reçetenin görülen birim miktarı / prosesi yok) — teslim kaydedilmedi, hiçbir şey yazılmadı. Sayfayı yenileyip yeniden deneyin.' using errcode = 'KR085'; end if;
+  if g_mik is distinct from r_mik then
+    raise exception 'KR087: "%" reçetesinde "%" satırının birim miktarı değişmiş (şimdi %, ekranda %) — eski miktarla tüketim yapılmadı, teslim kaydedilmedi, hiçbir şey yazılmadı. Sayfayı yenileyip güncel reçeteyle yeniden deneyin.', mad, hadi, coalesce(r_mik::text, '?'), g_mik using errcode = 'KR087'; end if;
+  if btrim(coalesce(s ->> 'receteProses', '')) is distinct from btrim(coalesce(x ->> 'proses', '')) then
+    raise exception 'KR087: "%" reçetesinde "%" satırının prosesi değişmiş (şimdi "%", ekranda "%") — teslim kaydedilmedi, hiçbir şey yazılmadı. Sayfayı yenileyip güncel reçeteyle yeniden deneyin.', mad, hadi, btrim(coalesce(x ->> 'proses', '')), btrim(coalesce(s ->> 'receteProses', '')) using errcode = 'KR087'; end if;
   if (x ->> 'hammaddeUrunId') is distinct from (s ->> 'urunId') then
     raise exception 'KR083: "%" reçetesindeki "%" satırı başka bir hammaddeye ait — teslim kaydedilmedi, hiçbir şey yazılmadı.', mad, hadi using errcode = 'KR083'; end if;
   -- SATIRIN SAĞLIĞI. Adı yer tutucu olan alanın kimliği yok sayılır (canlıdaki "Standart" satırları).
@@ -190,7 +203,7 @@ union all select 6, 'reçete satırı (bilgi; paket mevcut satırlara dokunmaz)'
        || ' · rengi yer tutucu olup kimlik alanı dolu (yok sayılır) ' || (select count(*) from satir where renk_id is not null and public.stk_yer_tutucu_mu(renk))::text
 union all select 7, 'bugün tüketimi reddedilecek satır (bilgi): ad–kimlik çelişkili / kaydı yok / pasif renk', (select count(*) filter (where r.id is not null and public.stk_nrm(r.ad) is distinct from public.stk_nrm(s.renk))::text || ' / ' || count(*) filter (where r.id is null)::text || ' / ' || count(*) filter (where r.id is not null and not r.aktif)::text
        from satir s left join public.stk_renk r on r.id = s.renk_id where s.renk_id is not null and not public.stk_yer_tutucu_mu(s.renk))
-union all select 8, 'paket sürümü', (select case when p.oid is null then '-' when position('KR085' in p.prosrc) > 0 then 'sürüm 2 — hedef varyant reçeteden çözülür; yarım bağ ve üretim emri denetimi var' else 'sürüm 1 (ESKİ) — 78-r-uygula.sql yeniden çalıştırılmalı' end from (select 1) x left join pg_proc p on p.oid = to_regprocedure('public.rct_varyant_coz(jsonb)'))
+union all select 8, 'paket sürümü', (select case when p.oid is null then '-' when position('KR087' in p.prosrc) > 0 then 'sürüm 3 — hedef reçeteden; emir sunucuda kayıtlı olmalı; bayat miktar / proses reddedilir' else 'ESKİ sürüm — 78-r-uygula.sql yeniden çalıştırılmalı' end from (select 1) x left join pg_proc p on p.oid = to_regprocedure('public.rct_varyant_coz(jsonb)'))
 union all select 99, 'GENEL', case
     when (select count(*) from pg_trigger g where not g.tgisinternal and g.tgenabled = 'O' and g.tgname = 'rct_recete_koru') = 1
      and (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname in ('rct_satir_denetle', 'rct_recete_koru', 'rct_varyant_coz')) = 3
