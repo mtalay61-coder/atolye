@@ -1,0 +1,58 @@
+ekran-kimlik-yollar · istemci 1.744.59 · PostgreSQL kipi (şablon b12_vosyr) · paketler: K + V + Ö + S + Y + R
+
+■ 1 · YENİ ÜRÜN FORMU: hammadde "FORM DERİ", renk "Kahve" (iki kayıt) › Kaydet › pencerede VAZGEÇ
+  EKRAN · kayıt seçme penceresi adayları: ["r-kahve-a · Kahve — Renk · kod K1","r-kahve-b · Kahve — Renk · kod K2"]
+  EKRAN · bildirim: Ürün kaydedilmedi — "Kahve" için renk kaydı seçilmedi · SUNUCU · "FORM DERİ" ürünü: 0
+  ✓ 1 · aynı adlı iki renk için kayıt SORULDU (tür + kodla); vazgeçilince ürün kaydedilmedi, istek gitmedi
+
+■ 2 · AYNI FORM › Kaydet › pencerede K2 seçilir
+  GİDEN · [["stok-mx1y2hk2-hjn8:Kahve:r-kahve-b"]] · bildirim: FORM DERİ: barkod oluşturuldu — stok no 0001 · SUNUCU · varyantlar: ["r-kahve-b/-"]
+  ✓ 2 · seçilen K2 kaydının kimliği köprüye taşındı; ürün açıldı, varyantı r-kahve-b'de
+
+■ 3 · ÜRÜN KARTI: PASİF › Renk Ekle › Lacivert (Ekle'den hemen önce sunucuda pasife alındı)
+  EKRAN · bildirim: "Lacivert" rengi SUNUCUYA KAYDEDİLMEDİ — KR074: "PASİF" ürününde pasif renk / ölçü kaydıyla yeni varyant açılmadı — hiçbir şey kaydedilmedi. [KR074] Satır kartta "Sunucuya kaydedilmedi" olarak işaretlendi; kaldırıp düzelterek yeniden ekleyin.
+  EKRAN · başlıktaki uyarı (matris kapalıyken): "1 satır sunucuya kaydedilmedi"
+  EKRAN · satır işareti: ["Lacivert: Sunucuya kaydedilmedi"] · işaretli hücre: 1 · SUNUCU · varyantlar: ["r-bordo/-"]
+  ✓ 3 · reddedilen satır kartta "Sunucuya kaydedilmedi" işaretli (başlıkta da uyarı); bildirim başarı DEĞİL ("SUNUCUYA KAYDEDİLMEDİ" + KR074); sunucuda varyant yok
+
+■ 4 · 75 saniye beklenir (kendiliğinden yeniden gönderim var mı)
+  bu sürede giden köprü isteği: [] · bekleyen şeridi: Buluta gönderilemeyen kayıt var: Stok kartları — inceleme gerekiyor (kendiliğinden denenmez) Bu cihazdaki veri güncel; diğer cihazlar eksik görür, kap
+  ✓ 4 · kalıcı reddedilen istek kendiliğinden yeniden gönderilmedi; kayıt bekleyenlerde "inceleme gerekiyor" olarak duruyor (bekleyen yazma koruması yerinde)
+
+■ 5 · AYNI ÜRÜNE GEÇERLİ RENK: PASİF › Renk Ekle › "Kahve — Renk · kod K1"
+  GİDEN · [["h-pasif:Kahve:r-kahve-a"]] · bildirim: Renk eklendi
+  EKRAN · satır işareti: ["Lacivert: Sunucuya kaydedilmedi"] · SUNUCU · varyantlar: ["r-bordo/-","r-kahve-a/-"]
+  ✓ 5 · istekte YALNIZ geçerli renk gitti (reddedilen Lacivert yeniden gönderilmedi); Kahve K1 kaydedildi, bildirim "eklendi"; Lacivert işareti duruyor
+  EKRAN · inceleme şeridi (başarılı yazmadan SONRA): ["Varyant (renk / ölçü) · PASİF · Lacivert / ölçüsüz — sunucuya kaydedilmedi: KR074: \"PASİF\" ürününde pasif renk"]
+  ✓ 5b · reddedilen değişikliğin inceleme kaydı sonraki BAŞARILI yazmadan sonra da duruyor (ürün, renk ve sebep yazılı)
+
+■ 6 · SAYFA YENİLENİR (uygulama buluttan yeniden açılır) · köken: https://atolye-test.invalid · yerel depo geri koyma: YOK
+  yerel depodaki inceleme kaydı (yenilendikten sonra): ["h-pasif|lacivert|"]
+  EKRAN · inceleme şeridi (yenilendikten sonra): ["Varyant (renk / ölçü) · PASİF · Lacivert / ölçüsüz — sunucuya kaydedilmedi: KR074: \"PASİF\" ürününde pasif renk"] · karttaki renkler: ["Bordo","Kahve"] · satır işareti: []
+  ✓ 6 · yenilenen sayfada reddedilen satır kartta YOK (sunucuda olmadığı için) ama inceleme kaydı DURUYOR
+  "Kaydı kapat" sonrası inceleme şeridi: [] · giden: [] · SUNUCU · varyantlar: ["r-bordo/-","r-kahve-a/-"]
+  ✓ 6b · "Kaydı kapat" inceleme kaydını sildi; sunucuya istek gitmedi, varyantlar değişmedi
+
+■ 7 · CARİ SATIŞ FİŞİ: Ekran Müşteri › STOKLU · Bordo × 4
+  kaydedildi · GİDEN · [{"urunId":"h-stok","varyantId":"v-stok-bordo","renkId":"r-bordo","renk":"Bordo","miktar":-4}] · bildirim: Satış fişi kaydedildi — SF-261129001 · 1 kalem · 40 $ Geri al · SUNUCU · varyant miktarı: 46
+  ✓ 7 · cari satış fişinin stok satırı mevcut varyantın KİMLİĞİYLE gitti ve o varyanttan düştü (50 → 46)
+
+■ 8 · CARİ FİŞİ, AYNI ADLI İKİ VARYANT: İKİZ · "40" (biri Beden, biri Boyut kaydında) × 2
+  kaydedildi · pencere adayları: ["b-40 · 40 — Beden · no b-40","olcu-mwng-40 · 40 — Boyut · no g-40"] · vazgeçince bildirim: Kalem eklenmedi — "40" için kayıt seçilmedi
+  GİDEN · [{"urunId":"h-ikiz","varyantId":"v-ikiz-boyut","olcuId":"olcu-mwng-40","olcu":"40","miktar":-2}] · bildirim: Satış fişi kaydedildi — SF-261129002 · 1 kalem · 20 $ Geri al · SUNUCU · İKİZ varyant miktarları: {"v-ikiz-beden":30,"v-ikiz-boyut":28}
+  ✓ 8 · fişte aynı adlı iki varyant: hangi KAYIT olduğu soruldu (Beden / Boyut); vazgeçince kalem eklenmedi; Boyut seçilince satır o varyantın kimliğiyle gitti ve YALNIZ o varyanttan düştü
+
+■ 9 · MAMUL MODEL RENGİ: Ekran Bot › Renk Ekle › yalnız "Kahve" (belirsiz), sonra "Kahve — Renk · kod K2"
+  tamam · öneriler: ["Kahve — Renk · kod K1","Kahve — Renk · kod K2"] · yalnız ad yazınca: "Kahve" adında 2 renk kaydı var — listeden tür ve kodla ayrılan kaydı seçin
+  bildirim: Ekran Bot: barkod oluşturuldu — 1 renk tanımlandı (Taba) · stok no 0003 · SUNUCU · Kahve bileşenli model renkleri (bileşen kimlikleri): [["r-kahve-b"]] · Ekran Bot'un yeni varyant rengi: ["KOD - Kahve [model]"]
+  ✓ 9 · yalnız ad yazılınca model rengi AÇILMADI; K2 seçilince model renginin bileşeni r-kahve-b oldu (ilk kayıt r-kahve-a değil), varyant o model rengiyle açıldı
+
+■ 10 · SİPARİŞ DÜZENLEME: SAT-K1 kalemi Ekran Bot · Siyah · 40 (kimlik r-siyah / b-40) → renk "Taba" yapılır
+  kaydedildi · GİDEN (kalem) · ["Taba ek={\"renkId\":\"renk-mx1y66j8-5wou\",\"olcuId\":\"b-40\"}"] · bildirim:  · SUNUCU · kalem: {"renk":"Taba","beden":"40","r":"renk-mx1y66j8-5wou","o":"b-40"}
+  Ekran Bot · Taba · 40 varyantının sunucudaki renk kimliği: renk-mx1y66j8-5wou
+  ✓ 10 · kalemin rengi değişti: eski renk kimliği (r-siyah) TAŞINMADI; istemci YENİ varyantın (Taba · 40) kimliğini gönderdi, sunucuda kalem o kimlikle
+
+  reddedilen yazmalar: ["POST rpc/stk_yaz 400 KR074"] · sayfa hataları: []
+  ✓ sunucunun reddettiği TEK istek 3. adımdaki (KR074) — reddedilen satır bir daha gönderilmedi; sayfa hatası yok
+
+SONUÇ: 13 geçti · 0 kaldı

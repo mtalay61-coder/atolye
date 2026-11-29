@@ -50,7 +50,7 @@ const psqlSon = (args) => { const c = execFileSync("psql", ["-X", "-q", "-A", "-
     { id: "rc-1", hammaddeUrunId: "h-sunger", hammaddeAd: "SÜNGER", renk: "Standart", beden: "40", mamulRenk: "Siyah", mamulBeden: "40", proses: "Dikim", miktar: 1, birim: "adet" },
     { id: "rc-2", hammaddeUrunId: "h-astar", hammaddeAd: "ASTAR", renk: "Standart", beden: "Standart", mamulRenk: "Siyah", mamulBeden: "40", proses: "Dikim", miktar: 2, birim: "desi" }])]);
   await c.query(`insert into public.uretim (id, siparis_no, takip_kodu, urun_id, asama, ek, renk, adet, model, beden_miktarlari, proses_ilerleme, olusturuldu)
-    values ('og-1', 'OG1', 'OG1', 'ekr-bot', 'Dikim', '{}'::jsonb, 'Siyah', 10, 'Ekran Bot', '[{"beden": "40", "miktar": 10}]'::jsonb, $1::jsonb, '2026-11-28T08:00:00.000Z')`, [JSON.stringify([{ proses: "Dikim", sira: 1, verildiMi: true, tamamlandiMi: false }])]);
+    values ('og-1', 'OG1', 'OG1', 'ekr-bot', 'Dikim', '{"renkId":"r-siyah","olcuIdleri":{"40":"b-40"}}'::jsonb, 'Siyah', 10, 'Ekran Bot', '[{"beden": "40", "miktar": 10}]'::jsonb, $1::jsonb, '2026-11-28T08:00:00.000Z')`, [JSON.stringify([{ proses: "Dikim", sira: 1, verildiMi: true, tamamlandiMi: false }])]);
   await c.query(`insert into public.uretim_atamalari (id, uretim_id, proses, personel_id, beden_miktarlari, miktar, verildi_mi, verilme_tarihi, tamamlandi_mi, tamir_mi, tamir_ucret, ek)
     values ('og-1-a', 'og-1', 'Dikim', null, '{"40": 10}'::jsonb, 10, true, '2026-11-28T08:10:00.000Z', false, false, 0, '{}'::jsonb)`);
   await c.query("commit"); if (GERCEK) await new Promise((r) => setTimeout(r, 1500));
