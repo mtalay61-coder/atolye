@@ -219,6 +219,15 @@ function ambalajRengiUygula(receteSatiri, siparis, stok, kalem) {
   return ambalajDegiskenSatirMi(receteSatiri, urun) ? tercih.renk : receteSatiri.renk;
 }
 
+// TÜKETİM HAREKETİNİN REÇETE BAĞI (v1.744.57): reçeteden düşen hareket hangi ürünün reçetesindeki hangi satırdan geldiğini taşır. Sunucu
+// (Paket R) hedef varyantı O SATIRDAN çözer ve gönderilen renk / ölçüyü reçeteyle karşılaştırır: reçete bu arada değişmişse (bayat) ya da
+// yük başka varyantı gösteriyorsa teslim bütünüyle reddedilir. `ambalajRengi`: renk reçeteden değil siparişteki kutu tercihinden geldi
+// (`ambalajRengiUygula`) — sunucu o satırda rengi yükten alır. Kimliği olmayan (çok eski) reçete satırında bağ YOK: bugünkü adlı yol.
+function receteTuketimBagi(mamul, receteSatiri, etkinRenk) {
+  if (!mamul || !mamul.id || !receteSatiri || !receteSatiri.id) return {};
+  return { receteUrunId: mamul.id, receteSatirId: receteSatiri.id, ...((etkinRenk || "") !== (receteSatiri.renk || "") ? { ambalajRengi: true } : {}) };
+}
+
 
 // ================= REÇETE GERÇEKLEŞMESİ =================
 //

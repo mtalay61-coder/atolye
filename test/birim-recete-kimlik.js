@@ -1,0 +1,70 @@
+// BİRİM TESTİ — REÇETE SATIRI KİMLİĞİ VE TÜKETİM BAĞI (v1.744.57)
+//
+// Kullanıcı: "Reçete seçicilerini kimlik esaslı tamamla; tüketimde reçete satırı bağını gönder ve hedef varyantı sunucuda reçeteden çöz.
+// … 'Yalnız değişen reçete satırı denetlenir' kuralında miktar değişikliğinin, satır kopyalamanın ve kimlik değiştirmenin nasıl ele
+// alındığını açıkça belgeleyip doğrula."
+const { receteKimlikleriniYaz, receteTuketimBagi, stokV2HareketSatiri, kimlikDeposuKur, receteKimlikSecimiYaz, stokV2AktifAyarla, TABLO_SEMA } = require("./erp.cjs");
+let hata = 0;
+const bekle = (ad, a, b) => { const ok = JSON.stringify(a) === JSON.stringify(b); console.log(`  ${ok ? "✓" : "✗"} ${ad}`); if (!ok) { hata = 1; console.log("    beklenen:", JSON.stringify(b), "· çıkan:", JSON.stringify(a)); } };
+console.log("Reçete satırı kimliği");
+stokV2AktifAyarla(true);
+kimlikDeposuKur(
+  [{ id: "v-siyah", urun_id: "astar", renk_id: "r-siyah" }, { id: "v-kahve-a", urun_id: "astar", renk_id: "r-kahve-a" }, { id: "v-kahve-b", urun_id: "astar", renk_id: "r-kahve-b" },
+    { id: "v-s40", urun_id: "sunger", olcu_id: "o-40" }, { id: "v-std", urun_id: "astar", renk_id: "r-standart" }],
+  [{ id: "r-siyah", ad: "Siyah", tur: "renk" }, { id: "r-kahve-a", ad: "Kahve", tur: "renk", kod: "K1" }, { id: "r-kahve-b", ad: "Kahve", tur: "model", kod: "K2" }, { id: "r-standart", ad: "Standart", tur: "renk" }, { id: "r-gri", ad: "Gri", tur: "renk" }],
+  [{ id: "o-40", ad: "40", tur: "Boyut" }, { id: "b-40", ad: "40", tur: "Beden" }]);
+const hammadde = [{ id: "astar", ad: "ASTAR", olcuTipi: "Beden", variants: [] }, { id: "sunger", ad: "SÜNGER", olcuTipi: "Boyut", variants: [] }];
+const st = (recete) => [...hammadde, { id: "m", ad: "MODEL", recete }];
+const s = (id, hid, renk, beden, ek) => ({ id, hammaddeUrunId: hid, hammaddeAd: hid, renk, beden, miktar: 1, ...(ek || {}) });
+const kim = (r) => `${r.renk}/${r.renkId || "-"}·${r.beden}/${r.olcuId || "-"}`;
+const calis = (eski, yeni) => { const c = receteKimlikleriniYaz(st(eski), st(yeni), null); return { satir: c.liste[2].recete.map(kim), belirsiz: c.belirsiz.map((b) => `${b.tur}:${b.ad}:${b.adaylar.length}`), ayniListe: c.liste[2].recete === yeni }; };
+
+const eski = [s("a", "astar", "Siyah", "Standart"), s("b", "astar", "Kahve", "Standart", { renkId: "r-siyah" }), s("c", "sunger", "Standart", "40", { renkId: "r-standart" })];
+bekle("YENİ satır: hammaddenin o adla tek varyant kaydının kimliği yazılır (renk ve ölçü ayrı ayrı; ölçü hammaddenin KENDİ grubundan — Boyut 40)",
+  calis(eski, [...eski, s("y1", "astar", "Siyah", "Standart"), s("y2", "sunger", "Standart", "40")]).satir.slice(3), ["Siyah/r-siyah·Standart/-", "Standart/-·40/o-40"]);
+bekle("DEĞİŞMEYEN satırlara dokunulmaz: kimliksiz eski satır doldurulmaz, çelişkili eski satır düzeltilmez, yer tutucu kimliği yerinde",
+  calis(eski, [...eski, s("y1", "astar", "Siyah", "Standart")]).satir.slice(0, 3), ["Siyah/-·Standart/-", "Kahve/r-siyah·Standart/-", "Standart/r-standart·40/-"]);
+const mik = calis(eski, eski.map((r) => (r.id === "b" ? { ...r, miktar: 9, proses: "Saya", mamulRenk: "Bordo" } : r)));
+bekle("MİKTAR (ve proses / mamul rengi) değişikliği, satır kimliği aynı: satır değişmemiş sayılır — kimliğe dokunulmaz", [mik.satir[1], mik.ayniListe], ["Kahve/r-siyah·Standart/-", true]);
+bekle("YER TUTUCU: yeni satırda da \"Standart\" alanının kimliği yazılmaz; kopyalanan satırdaki yer tutucu kimliği DEĞİŞTİRİLMEZ",
+  calis(eski, [...eski, s("k1", "sunger", "Standart", "40", { renkId: "r-standart" })]).satir[3], "Standart/r-standart·40/o-40");
+bekle("SATIR KOPYALAMA (yeni satır kimliği), sağlıklı kaynak: kimlik adıyla uyuşuyor — aynen kalır",
+  calis(eski, [...eski, s("k2", "astar", "Siyah", "Standart", { renkId: "r-siyah" })]).satir[3], "Siyah/r-siyah·Standart/-");
+const kopya = calis(eski, [...eski, s("k3", "astar", "Kahve", "Standart", { renkId: "r-siyah" })]);
+bekle("SATIR KOPYALAMA, çelişkili kaynak (ad Kahve, kimlik Siyah): yeni satır sayılır; çelişkili kimlik TAŞINMAZ, ad iki kayda çıktığı için kullanıcıya sorulur",
+  [kopya.satir[3], kopya.belirsiz], ["Kahve/-·Standart/-", ["renk:Kahve:2"]]);
+bekle("AD DEĞİŞTİ, kimlik eski kaldı (bayat): eski kimlik saklanmaz, yeni adın tek kaydı yazılır",
+  calis([s("a", "astar", "Gri", "Standart", { renkId: "r-gri" })], [s("a", "astar", "Siyah", "Standart", { renkId: "r-gri" })]).satir[0], "Siyah/r-siyah·Standart/-");
+bekle("AD DEĞİŞTİ, yeni adın hiçbir kaydı yok: kimlik alanı BOŞ kalır (uydurma yok)",
+  calis([s("a", "astar", "Siyah", "Standart", { renkId: "r-siyah" })], [s("a", "astar", "Mor", "Standart", { renkId: "r-siyah" })]).satir[0], "Mor/-·Standart/-");
+bekle("KİMLİK DEĞİŞTİRME, aynı adlı başka kayda (Kahve K1 → Kahve K2): adıyla uyuşan kimlik aynen kabul",
+  calis([s("a", "astar", "Kahve", "Standart", { renkId: "r-kahve-a" })], [s("a", "astar", "Kahve", "Standart", { renkId: "r-kahve-b" })]).satir[0], "Kahve/r-kahve-b·Standart/-");
+const bel = calis(eski, [...eski, s("y3", "astar", "Kahve", "Standart")]);
+bekle("AYNI ADDA İKİ KAYIT (Kahve renk K1 + Kahve model K2), seçim yok: kimlik yazılmaz, `belirsiz` döner (çağıran sorar; vazgeçilirse reçete kaydedilmez)",
+  [bel.satir[3], bel.belirsiz], ["Kahve/-·Standart/-", ["renk:Kahve:2"]]);
+receteKimlikSecimiYaz("renk", "astar", "Kahve", "r-kahve-b");
+const sec = calis(eski, [...eski, s("y3", "astar", "Kahve", "Standart")]);
+bekle("kullanıcı kaydı seçince (model K2) o kimlik yazılır, belirsiz kalmaz", [sec.satir[3], sec.belirsiz], ["Kahve/r-kahve-b·Standart/-", []]);
+bekle("seçicide KAYIT seçildiyse (aynı ad, başka kayıt) mevcut satırın tutarlı kimliğinin önüne geçer: K1 → K2",
+  calis([s("a", "astar", "Kahve", "Standart", { renkId: "r-kahve-a" })], [s("a2", "astar", "Kahve", "Standart", { renkId: "r-kahve-a" })]).satir[0], "Kahve/r-kahve-b·Standart/-");
+kimlikDeposuKur(null, null, null);
+bekle("KİMLİKLER OKUNAMADI: yeni satıra kimlik uydurulmaz; adı değişen satırdaki eski kimlik saklanmaz",
+  [calis(eski, [...eski, s("y1", "astar", "Siyah", "Standart")]).satir[3], calis([s("a", "astar", "Gri", "Standart", { renkId: "r-gri" })], [s("a", "astar", "Siyah", "Standart", { renkId: "r-gri" })]).satir[0]], ["Siyah/-·Standart/-", "Siyah/-·Standart/-"]);
+stokV2AktifAyarla(false);
+bekle("stok v2 kapalıyken hiçbir şey yapılmaz", calis(eski, [...eski, s("y1", "astar", "Siyah", "Standart")]).ayniListe, true);
+
+console.log("Tüketim hareketinin reçete bağı");
+const mamul = { id: "m", ad: "MODEL" };
+bekle("reçeteden düşen hareket iki bağ alanını birlikte taşır", receteTuketimBagi(mamul, { id: "s1", renk: "Siyah" }, "Siyah"), { receteUrunId: "m", receteSatirId: "s1" });
+bekle("renk siparişteki ambalaj tercihinden geldiyse `ambalajRengi` işareti", receteTuketimBagi(mamul, { id: "s1", renk: "Standart" }, "Kırmızı"), { receteUrunId: "m", receteSatirId: "s1", ambalajRengi: true });
+bekle("kimliği olmayan (çok eski) reçete satırında bağ YOK — yarım bağ gönderilmez", receteTuketimBagi(mamul, { renk: "Siyah" }, "Siyah"), {});
+const cocuk = TABLO_SEMA.urunler.cocuklar.find((c) => c.tablo === "stok_hareketleri");
+const satir = (h) => stokV2HareketSatiri(cocuk.cikar({ id: "astar", hareketler: [h] })[0], { renkId: "r-siyah", renk: "Siyah", olcuId: null, olcu: null });
+const g = satir({ id: "h1", fisNo: "ÜRT-1", renk: "Siyah", beden: "Standart", miktar: -2, kaynak: "Üretim", uretimId: "u1", receteUrunId: "m", receteSatirId: "s1" });
+bekle("giden satır: bağ ÜST düzeyde (sunucu oradan okur) + üretim emri; `ek`te de durur (harekette saklanır)",
+  [g.receteUrunId, g.receteSatirId, g.uretimId, g.ek.receteSatirId, "ambalajRengi" in g], ["m", "s1", "u1", "s1", false]);
+const g2 = satir({ id: "h2", fisNo: "SG-1", renk: "Siyah", beden: "Standart", miktar: 5, kaynak: "Stok Girişi" });
+bekle("reçeteye bağlı olmayan hareket (stok girişi, eski kayıt): bağ alanı YOK — bugünkü yük", ["receteUrunId" in g2, "receteSatirId" in g2], [false, false]);
+const g3 = satir({ id: "h3", fisNo: "ÜRT-1", renk: "Siyah", beden: "Standart", miktar: -2, kaynak: "Üretim", receteSatirId: "s1" });
+bekle("yalnız bir bağ alanı taşıyan hareket: istemci YARIM bağ göndermez", ["receteUrunId" in g3, "receteSatirId" in g3], [false, false]);
+process.exit(hata);

@@ -256,7 +256,7 @@ function ReceteRenkSecimi({ hammaddeId, yr, onChange, children, value, style, ti
           style={{ position: "fixed", inset: 0, zIndex: 3000, background: "transparent" }}>
           <div style={{ position: "fixed", left: konum.left, ...(konum.top != null ? { top: konum.top } : { bottom: konum.bottom }), width: konum.genislik }}>
             <ReceteRenkArama hammaddeId={hammaddeId} yr={yr} secili={value} onKapat={() => setKonum(null)}
-              onSec={(ad) => { if (ad !== value) onChange({ target: { value: ad } }); }} />
+              onSec={(ad, kayitSecildi) => { if (ad !== value || kayitSecildi) onChange({ target: { value: ad } }); }} />
           </div>
         </div>,
         document.body
@@ -273,9 +273,19 @@ function ReceteRenkArama({ hammaddeId, yr, onSec, onKapat, secili }) {
   const t = nrm(q);
   const uyan = (ad) => !t || nrm(ad).includes(t);
   const sirala = (l) => l.filter(uyan).sort((a, b) => (nrm(b).startsWith(t) ? 1 : 0) - (nrm(a).startsWith(t) ? 1 : 0));
-  const sonuc = [...sirala(kart).map((ad) => ({ ad, kartta: true })), ...(t ? sirala(tanim).map((ad) => ({ ad, kartta: false })) : [])].slice(0, 30);
+  // KİMLİKLİ SEÇENEK (v1.744.57 — "seçeneğin değeri ID olsun; aynı adlı kayıtlar tür ve kodla ayırt edilsin"): hammaddede aynı adla
+  // birden çok ETKİN renk kaydı varsa her kayıt AYRI seçenek olur (etiket: tür · kod); seçilen kaydın kimliği reçete satırına yazılır
+  // (045 `receteKimlikSecimiYaz` → kayıtta `receteKimlikleriniYaz`). Tek kayıtlı adda seçenek eskisi gibi; kimlik kayıtta kendiliğinden yazılır.
+  const kayitlar = (ad) => {
+    const l = (typeof urunKimlikVaryantlari === "function" && urunKimlikVaryantlari(hammaddeId)) || [];
+    const m = new Map();
+    l.filter((v) => v.renkId && v.aktif && v.renkAktif !== false && nrm(v.renkAd) === nrm(ad)).forEach((v) => { if (!m.has(v.renkId)) m.set(v.renkId, v); });
+    return m.size > 1 ? [...m.values()] : [];
+  };
+  const sonuc = [...sirala(kart).flatMap((ad) => { const ks = kayitlar(ad); return ks.length ? ks.map((v) => ({ ad, kartta: true, renkId: v.renkId, etiket: kimlikRenkEtiketi(v, true) })) : [{ ad, kartta: true }]; }),
+    ...(t ? sirala(tanim).map((ad) => ({ ad, kartta: false })) : [])].slice(0, 30);
   const tam = t && [...kart, ...tanim].some((ad) => nrm(ad) === t);
-  const sec = (ad, yeni) => { yr.sec(hammaddeId, ad, yeni, renkKodu, onSec); onKapat(); };
+  const sec = (ad, yeni, renkId) => { if (renkId) receteKimlikSecimiYaz("renk", hammaddeId, ad, renkId); yr.sec(hammaddeId, ad, yeni, renkKodu, (x) => onSec(x, !!renkId)); onKapat(); };
   const kutu = { fontSize: 13, padding: "3px 6px", border: "1px solid var(--erp-accent)", borderRadius: "var(--erp-r-sm)", minWidth: 0, flex: 1 };
   return (
     <span data-recete-renk-arama="1" style={{ display: "flex", flexDirection: "column", gap: 3, width: "100%", boxSizing: "border-box", textAlign: "left",
@@ -291,9 +301,9 @@ function ReceteRenkArama({ hammaddeId, yr, onSec, onKapat, secili }) {
       </span>
       <span style={{ display: "flex", flexDirection: "column", maxHeight: 220, overflowY: "auto" }}>
         {sonuc.map((s) => (
-          <button key={s.ad} type="button" data-recete-renk-secenek={s.ad} onMouseDown={(e) => e.preventDefault()} onClick={() => sec(s.ad, false)}
+          <button key={s.renkId || s.ad} type="button" data-recete-renk-secenek={s.ad} data-recete-renk-kimlik={s.renkId || undefined} onMouseDown={(e) => e.preventDefault()} onClick={() => sec(s.ad, false, s.renkId)}
             style={{ textAlign: "left", border: "none", background: s.ad === secili ? "var(--erp-hover)" : "transparent", fontWeight: s.ad === secili ? 700 : 400, padding: "6px 8px", fontSize: 14, cursor: "pointer", borderRadius: "var(--erp-r-sm)" }}>
-            {s.ad === secili ? "✓ " : ""}{s.ad}{!s.kartta && <span style={{ marginLeft: 6, fontSize: 11, color: "var(--erp-text-3)" }}>tanımlı · stoğa eklenir</span>}
+            {s.ad === secili && !s.renkId ? "✓ " : ""}{s.etiket || s.ad}{!s.kartta && <span style={{ marginLeft: 6, fontSize: 11, color: "var(--erp-text-3)" }}>tanımlı · stoğa eklenir</span>}
           </button>
         ))}
         {t && sonuc.length === 0 && <span style={{ fontSize: 12, color: "var(--erp-text-3)", padding: "3px 6px" }}>"{q.trim()}" ile eşleşen renk yok</span>}

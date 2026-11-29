@@ -348,6 +348,7 @@ const uretimProsesVer = useCallback((uretimId, prosesAdi, personelId, bedenMikta
               id: uid("hrk"), tarih: new Date().toISOString(),
               renk: etkinRenk, beden: r.beden, miktar: -tuketilecek,
               kaynak: "Üretim", cariId: null, siparisNo: siparis.siparisNo, uretimId: siparis.id, fisNo: satirFisNo(araFisNo), ...satirTuru(araFisNo),
+              ...receteTuketimBagi(urun, r, etkinRenk),
             });
           });
         if (!pDegisti) return p;

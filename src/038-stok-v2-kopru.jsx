@@ -142,7 +142,16 @@ function stokV2HareketSatiri(h, kim) {
     siparisId: h.siparis_id || null, siparisNo: h.siparis_no || null, kalemId: h.kalem_id || null,
     cariId: h.cari_id || null, uretimId: h.uretim_id || null, rezervasyonSiparisId: h.rezervasyon_siparis_id || null,
     fazlaGonderim: !!h.fazla_gonderim, aciklama: h.aciklama || null, ek: h.ek || {},
+    // REÇETE BAĞI (v1.744.57): reçeteden düşen tüketim satırı hangi reçetenin hangi satırından geldiğini taşır (079 / 080 harekete yazar,
+    // şema dışı alan olarak `ek`te durur). Sunucu (Paket R `rct_varyant_coz`) hedef varyantı o satırdan çözer; gönderilen renk / ölçü
+    // yalnız karşılaştırılır. İki alan BİRLİKTE gider (yarım bağ sunucuda reddedilir — KR085); bağı olmayan satır bugünkü gibi.
+    ...stokV2ReceteBagi(h.ek),
   };
+}
+function stokV2ReceteBagi(ek) {
+  const e = ek || {};
+  if (!e.receteSatirId || !e.receteUrunId) return {};
+  return { receteSatirId: String(e.receteSatirId), receteUrunId: String(e.receteUrunId), ...(e.ambalajRengi === true ? { ambalajRengi: true } : {}) };
 }
 
 // FARK → `stk_yaz` YÜKÜ. Saf.

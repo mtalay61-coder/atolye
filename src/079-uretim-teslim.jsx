@@ -314,6 +314,7 @@ const uretimProsesAtamaTeslimAl = useCallback((uretimId, prosesAdi, atamaId, son
             renk: etkinRenk, beden: r.beden, miktar: -tuketilecek,
             kaynak: "Üretim", cariId: null, siparisNo: siparis.siparisNo, uretimId: siparis.id,
             fisNo: satirFisNo(fisNo), ...satirTuru(fisNo),
+            ...receteTuketimBagi(urun, r, etkinRenk),
           });
         });
       if (!pDegisti) return p;

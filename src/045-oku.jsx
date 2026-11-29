@@ -255,6 +255,88 @@ function kimlikYeniVaryantDenetimi(urunId, renk, beden, olcuTipi, tanimlar) {
   }
   return sonuc;
 }
+// REÇETE SATIRININ HAMMADDE KİMLİĞİ (v1.744.57 — kullanıcı: "Reçete seçicilerini kimlik esaslı tamamla"). Reçete satırı hammaddenin rengini
+// ve ölçüsünü ADLA tutuyordu; aynı adlı iki kayıt olan hammaddede tüketim adın ilk çıktığı kayda düşebiliyordu. Artık YENİ / DEĞİŞEN
+// satıra hammadde renk kaydının (`renkId`) ve ölçü kaydının (`olcuId`) kimliği yazılır; sunucu (Paket R) tüketimde hedef varyantı bu
+// satırdan çözer. Kurallar (sunucudaki `rct_satir_denetle` ile aynı):
+//   · DEĞİŞMEYEN satıra dokunulmaz (mevcut veri doldurulmaz). "Değişen": yeni satır kimliği ya da hammadde / renk / ölçü adı ya da kimliği.
+//   · Adı YER TUTUCU ("Standart" / boş) alanın kimliğine dokunulmaz (canlıda 90 satır "Standart" kaydının kimliğini taşıyor — kullanıcı kararı).
+//   · Kimlik: kullanıcının seçicide seçtiği kayıt → satırda adıyla uyuşan kimlik varsa aynen → hammaddenin o adla TEK varyant kaydı → hiç varyantı
+//     yoksa Tanımlar'da tek etkin kayıt. Aynı adda birden çok aday → `belirsiz` (kayıt kullanıcıya sorulur). Bulunamazsa alan BOŞ kalır;
+//     adı değişmiş satırdaki eski kimlik saklanmaz. Kimlikler okunamadıysa (depo yok) yalnız bu son kural çalışır — kimlik uydurulmaz.
+// Saf. Döner { liste, belirsiz: [{ hammaddeId, hammaddeAd, tur, ad, adaylar }] } — hiçbir satır değişmediyse `liste` verilen dizinin KENDİSİ.
+// Reçete seçicisinde (160 `ReceteRenkArama`) ya da kayıt sorusunda seçilen kayıt: hammadde + ad → kimlik. YALNIZ bir sonraki reçete kaydı
+// içindir (100 `saveStok` kayıttan sonra temizler) — başka bir reçetenin aynı adlı satırına sessizce taşınmaz.
+const RECETE_KIMLIK_SECIMI = new Map();
+function receteKimlikSecimiYaz(tur, hammaddeId, ad, id) { if (id) RECETE_KIMLIK_SECIMI.set(`${tur}|${hammaddeId}|${kimlikAdAnahtari(ad)}`, id); }
+function receteKimlikSecimiTemizle() { RECETE_KIMLIK_SECIMI.clear(); }
+function receteKimlikleriniYaz(eskiStok, yeniStok, tanimlar) {
+  const sonuc = { liste: yeniStok, belirsiz: [] };
+  if (typeof stokV2Aktif !== "function" || !stokV2Aktif() || !Array.isArray(yeniStok)) return sonuc;
+  const eskiUrun = new Map((eskiStok || []).map((u) => [u.id, u]));
+  const urunBul = (id) => yeniStok.find((u) => u.id === id);
+  const belirsizAnahtar = new Set();
+  const alanCoz = (tur, hammaddeId, ad, eldeki, tip) => {
+    const depo = tur === "renk" ? KIMLIK_DEPOSU.renk : KIMLIK_DEPOSU.olcu;
+    if (!KIMLIK_DEPOSU.hazir) return { id: null };
+    const secim = RECETE_KIMLIK_SECIMI.get(`${tur}|${hammaddeId}|${kimlikAdAnahtari(ad)}`);   // kullanıcının BU kayıtta seçtiği kayıt her şeyin önünde
+    if (secim && depo.get(secim) && kimlikAdAnahtari(depo.get(secim).ad) === kimlikAdAnahtari(ad)) return { id: secim };
+    const k = eldeki ? depo.get(eldeki) : null;
+    if (k && kimlikAdAnahtari(k.ad) === kimlikAdAnahtari(ad)) return { id: eldeki };
+    const idler = Array.from(new Set((urunKimlikVaryantlari(hammaddeId) || [])
+      .filter((v) => kimlikAdAnahtari(tur === "renk" ? v.renkAd : v.olcuAd) === kimlikAdAnahtari(ad)).map((v) => (tur === "renk" ? v.renkId : v.olcuId)).filter(Boolean)));
+    if (idler.length === 1) return { id: idler[0] };
+    if (idler.length > 1) return { id: null, adaylar: idler.map((x) => depo.get(x)).filter(Boolean) };
+    const s = kimlikSecimCoz(tur, ad, tur === "olcu" ? tip : null, tanimlar, null);
+    if (s.durum === "tek") return { id: s.id };
+    if (s.durum === "cok") return { id: null, adaylar: s.adaylar };
+    return { id: null };
+  };
+  let listeDegisti = false;
+  const liste = yeniStok.map((u) => {
+    const e = eskiUrun.get(u.id);
+    if (!Array.isArray(u.recete) || !u.recete.length || (e && e.recete === u.recete)) return u;
+    const eskiSatir = new Map(((e && e.recete) || []).filter((r) => r && r.id).map((r) => [r.id, r]));
+    let degisti = false;
+    const recete = u.recete.map((r) => {
+      if (!r || !r.hammaddeUrunId) return r;
+      const o = r.id ? eskiSatir.get(r.id) : null;
+      if (o && o.hammaddeUrunId === r.hammaddeUrunId && (o.renk || "") === (r.renk || "") && (o.renkId || "") === (r.renkId || "")
+        && (o.beden || "") === (r.beden || "") && (o.olcuId || "") === (r.olcuId || "")) return r;
+      const h = urunBul(r.hammaddeUrunId);
+      let y = r;
+      [["renk", r.renk, "renkId"], ["olcu", r.beden, "olcuId"]].forEach(([tur, ad, alan]) => {
+        if (stokV2YerTutucuMu(ad)) return;
+        const c = alanCoz(tur, r.hammaddeUrunId, ad, r[alan] || null, (h && h.olcuTipi) || "Beden");
+        if (c.adaylar && c.adaylar.length > 1) {
+          const a = `${tur}|${r.hammaddeUrunId}|${kimlikAdAnahtari(ad)}`;
+          if (!belirsizAnahtar.has(a)) { belirsizAnahtar.add(a); sonuc.belirsiz.push({ hammaddeId: r.hammaddeUrunId, hammaddeAd: (h && h.ad) || r.hammaddeAd || "", tur, ad, adaylar: c.adaylar }); }
+        }
+        if ((c.id || "") === (r[alan] || "")) return;
+        if (y === r) y = { ...r };
+        if (c.id) y[alan] = c.id; else delete y[alan];
+      });
+      if (y !== r) degisti = true;
+      return y;
+    });
+    if (!degisti) return u;
+    listeDegisti = true;
+    return { ...u, recete };
+  });
+  if (listeDegisti) sonuc.liste = liste;
+  return sonuc;
+}
+// Belirsiz reçete kimliklerini kullanıcıya sorar (100 `__kimlikSor`; tür ve kodla ayırt edilir), seçimi yazar (`receteKimlikSecimiYaz`) — çağıran
+// `receteKimlikleriniYaz`ı yeniden çalıştırır. Döner: true (hepsi seçildi) · false (kullanıcı vazgeçti: reçete KAYDEDİLMEZ).
+async function receteKimlikBelirsizleriSor(belirsiz) {
+  for (const b of belirsiz || []) {
+    if (typeof window === "undefined" || !window.__kimlikSor) return false;
+    const id = await window.__kimlikSor({ tur: b.tur, ad: b.ad, adaylar: b.adaylar, baglam: `Reçete · ${b.hammaddeAd}` });
+    if (!id) return false;
+    receteKimlikSecimiYaz(b.tur, b.hammaddeId, b.ad, id);
+  }
+  return true;
+}
 // REDDEDİLEN VARYANTLAR (v1.744.55 — kullanıcı: "sunucunun reddettiği satır normal kaydedilmiş gibi görünmesin: satırda 'Sunucuya
 // kaydedilmedi' durumu göster … kalıcı reddedilen isteğin tekrar gönderilme davranışını da doğrula"). Ölçüm (1.744.54): reddedilen
 // varyant kendiliğinden yeniden denenmiyordu, ama aynı ürüne sonra eklenen GEÇERLİ renkle birlikte yeniden gönderiliyor ve onu da

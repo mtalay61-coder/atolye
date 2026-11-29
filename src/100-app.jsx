@@ -1592,11 +1592,13 @@ function AtolyeUygulamasi() {
     const yeniRecete = [...kopyalanan, ...otomatik.satirlar.map((r) => ({ id: uid("recete"), ...r }))];
 
     setStok((prev) => {
-      const next = prev.map((p) =>
+      // Kopyalanan / kendiliğinden eşleşen reçete satırlarına hammadde kimliği (v1.744.57): tek anlamlıysa yazılır, belirsizse BOŞ kalır
+      // (bu yolda soru yok — satır adla durur, kullanıcı reçetede rengi seçince kimlik sorulur).
+      const next = receteKimlikleriniYaz(prev, prev.map((p) =>
         p.id === urunId
           ? { ...p, variants: [...p.variants, ...yeniVariants], recete: [...(p.recete || []), ...yeniRecete] }
           : p
-      );
+      ), tanimlar).liste;
       yazimiIzle(tabloYaz("stok:items", "urunler", next), "Stok kartları", next);
       return next;
     });
@@ -1614,7 +1616,19 @@ function AtolyeUygulamasi() {
     // Sunucu aynı kuralı uygular (29-b3a2) — burada ayıklanmasa kaydın TAMAMI reddedilirdi.
     const fy = fiyatAlanYetkileri(guncelDurumRef.current.tanimlar, aktifKullaniciRef.current);
     const suz = fiyatDegisiklikleriniSuz(guncelDurumRef.current.stok, nextHam, fy);
-    const next = suz.liste;
+    // REÇETE SATIRINA HAMMADDE KİMLİĞİ (v1.744.57, 045 `receteKimlikleriniYaz`): yeni / değişen satıra renk ve ölçü KAYDININ kimliği yazılır.
+    // Aynı adda birden çok kayıt varsa hangisi olduğu SORULUR; kullanıcı vazgeçerse reçete kaydedilmez (ada bakarak tahmin yok).
+    let rk = receteKimlikleriniYaz(guncelDurumRef.current.stok, suz.liste, guncelDurumRef.current.tanimlar);
+    if (rk.belirsiz.length) {
+      if (!(await receteKimlikBelirsizleriSor(rk.belirsiz))) {
+        receteKimlikSecimiTemizle();
+        showToast("Reçete KAYDEDİLMEDİ — aynı adda birden çok renk / ölçü kaydı var ve hangisi olduğu seçilmedi.");
+        return { ok: false, vazgecildi: true, hata: "kimlik seçilmedi" };
+      }
+      rk = receteKimlikleriniYaz(guncelDurumRef.current.stok, suz.liste, guncelDurumRef.current.tanimlar);
+    }
+    receteKimlikSecimiTemizle();
+    const next = rk.liste;
     if (suz.geriAlinan > 0) {
       showToast(`Fiyat değişikliği KAYDEDİLMEDİ — yetkiniz yok (${[suz.satis ? "satış fiyatı: sipariş düzenleme" : "", suz.alis ? "alış fiyatı: muhasebe düzenleme" : ""].filter(Boolean).join("; ")}). Öteki alanlar kaydedildi.`);
       gunlukYaz(`Yetkisiz fiyat değişikliği kayıttan ayıklandı: ${suz.satis} satış, ${suz.alis} alış`, "guvenlik", { satis: suz.satis, alis: suz.alis });
@@ -6886,6 +6900,7 @@ function AtolyeUygulamasi() {
       {kimlikSorusu && (
         <div data-kimlik-sor={kimlikSorusu.tur} style={{ position: "fixed", inset: 0, zIndex: 4000, background: "rgba(16,24,40,0.45)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
           <div style={{ background: "#fff", borderRadius: "var(--erp-r-md)", border: "1.5px solid var(--erp-purple)", padding: 16, maxWidth: 460, width: "100%" }}>
+            {kimlikSorusu.baglam ? <div data-kimlik-sor-baglam style={{ fontSize: 11.5, color: "var(--erp-ink-soft)", marginBottom: 4 }}>{kimlikSorusu.baglam}</div> : null}
             <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 6 }}>"{kimlikSorusu.ad}" adında {kimlikSorusu.adaylar.length} {kimlikSorusu.tur === "renk" ? "renk" : "ölçü"} kaydı var</div>
             <div style={{ fontSize: 12, color: "var(--erp-text-2)", marginBottom: 10 }}>Hangisi olduğu addan anlaşılmıyor. Kullanılacak kaydı seçin; seçilmeden varyant açılmaz.</div>
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
