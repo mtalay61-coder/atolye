@@ -52,6 +52,13 @@ begin
       if n = 1 then x := jsonb_set(x, ''{renkId}'', to_jsonb(aday)); else x := x - ''renkId''; end if;
     end if;
   end if;
+  -- YENİ PASİF BAĞLANTI ENGELLENİR (sürüm 6, inceleme bulgusu): yeni satırda ya da BAĞLANTISI DEĞİŞEN alanda (ad ya da kimlik eski satırdan
+  -- farklı) kimlik pasif bir kayda çıkıyorsa reçete kaydedilmez. Eski satırın değişmeyen pasif bağlantısı (ör. yalnız ölçüsü ya da miktarı
+  -- değişen satır) kaydı engellemez — o satırın engeli tüketimdedir.
+  if (x ->> ''renkId'') is not null and not public.stk_yer_tutucu_mu(rad)
+     and (eski is null or (eski ->> ''renk'') is distinct from (yeni ->> ''renk'') or nullif(eski ->> ''renkId'', '''') is distinct from nullif(x ->> ''renkId'', ''''))
+     and exists (select 1 from public.stk_renk r where r.id = x ->> ''renkId'' and not r.aktif) then
+    raise exception ''KR082: "%" satırında "%" rengi PASİF bir kayda bağlı — pasif kayıtla yeni reçete bağlantısı kurulmaz, reçete kaydedilmedi. Kaydı Tanımlar''''da etkinleştirin ya da başka kayıt seçin.'', hadi, btrim(rad) using errcode = ''KR082''; end if;
   -- ÖLÇÜ (aynı kurallar + Beden / Boyut grubu).
   if oid_ is not null and not public.stk_yer_tutucu_mu(oad) then
     k_ad := null;
@@ -68,6 +75,10 @@ begin
       raise exception ''KR062: "%" hammaddesinin ölçü tipi % ama reçete satırındaki "%" ölçüsü % grubunda — reçete kaydedilmedi.'', hadi, tip, k_ad, k_tur using errcode = ''KR062'';
     end if;
   end if;
+  if (x ->> ''olcuId'') is not null and not public.stk_yer_tutucu_mu(oad)
+     and (eski is null or (eski ->> ''beden'') is distinct from (yeni ->> ''beden'') or nullif(eski ->> ''olcuId'', '''') is distinct from nullif(x ->> ''olcuId'', ''''))
+     and exists (select 1 from public.stk_olcu o where o.id = x ->> ''olcuId'' and not o.aktif) then
+    raise exception ''KR082: "%" satırında "%" ölçüsü PASİF bir kayda bağlı — pasif kayıtla yeni reçete bağlantısı kurulmaz, reçete kaydedilmedi.'', hadi, btrim(oad) using errcode = ''KR082''; end if;
   end if;
   -- MAMUL TARAFI (sürüm 5): satırın mamul rengi / bedeni kimliği kayıtlı olmalı ve adıyla uyuşmalı. "Tüm Bedenler" bir KAPSAMDIR, beden
   -- kaydı değildir: kimliği doğrulanmaz, değiştirilmez (yer tutucu alanla aynı kural). Bayat kimlik (ad değişti, kimlik eski kaldı)
@@ -88,6 +99,10 @@ begin
         if n = 1 then x := jsonb_set(x, ''{mamulRenkId}'', to_jsonb(aday)); else x := x - ''mamulRenkId''; end if;
       end if;
     end if;
+    if (x ->> ''mamulRenkId'') is not null and not public.stk_yer_tutucu_mu(mrad)
+       and (eski is null or (eski ->> ''mamulRenk'') is distinct from (yeni ->> ''mamulRenk'') or nullif(eski ->> ''mamulRenkId'', '''') is distinct from nullif(x ->> ''mamulRenkId'', ''''))
+       and exists (select 1 from public.stk_renk r where r.id = x ->> ''mamulRenkId'' and not r.aktif) then
+      raise exception ''KR082: "%" reçetesinde mamul rengi "%" PASİF bir kayda bağlı — pasif kayıtla yeni reçete bağlantısı kurulmaz, reçete kaydedilmedi.'', madi, btrim(mrad) using errcode = ''KR082''; end if;
     if moid is not null and btrim(coalesce(mbad, '''')) <> ''Tüm Bedenler'' and not public.stk_yer_tutucu_mu(mbad) then
       k_ad := null; k_tur := null;
       select ad, tur into k_ad, k_tur from public.stk_olcu where id = moid;
@@ -103,6 +118,10 @@ begin
         raise exception ''KR062: "%" mamulünün ölçü tipi % ama reçete satırındaki mamul bedeni "%" % grubunda — reçete kaydedilmedi.'', madi, mtip, k_ad, k_tur using errcode = ''KR062'';
       end if;
     end if;
+    if (x ->> ''mamulOlcuId'') is not null and btrim(coalesce(mbad, '''')) <> ''Tüm Bedenler'' and not public.stk_yer_tutucu_mu(mbad)
+       and (eski is null or (eski ->> ''mamulBeden'') is distinct from (yeni ->> ''mamulBeden'') or nullif(eski ->> ''mamulOlcuId'', '''') is distinct from nullif(x ->> ''mamulOlcuId'', ''''))
+       and exists (select 1 from public.stk_olcu o where o.id = x ->> ''mamulOlcuId'' and not o.aktif) then
+      raise exception ''KR082: "%" reçetesinde mamul bedeni "%" PASİF bir kayda bağlı — pasif kayıtla yeni reçete bağlantısı kurulmaz, reçete kaydedilmedi.'', madi, btrim(mbad) using errcode = ''KR082''; end if;
   end if;
   return x;
 end';
@@ -136,7 +155,7 @@ end';
   g_oad text := coalesce(s ->> ''olcu'', s ->> ''beden'');
   amb boolean := coalesce(s ->> ''ambalajRengi'', '''') = ''true'';
   x jsonb; hedef jsonb; vid text; mad text; hadi text; rid text; oid_ text; k_ad text; k_aktif boolean; v_aktif boolean; v_renk text; v_olcu text;
-  u_urun text; u_renk text; u_no text; u_ek jsonb; u_bm jsonb; h_rid text; h_rad text; h_oid text; h_oad text; g_mik numeric; r_mik numeric; e_rid text; m_ad text; m_id text; m_n int;
+  u_urun text; u_renk text; u_no text; u_ek jsonb; u_bm jsonb; h_rid text; h_rad text; h_oid text; h_oad text; g_mik numeric; r_mik numeric; e_rid text; m_ad text; m_id text; m_n int; u_amb jsonb; a_kat text; a_tip text; a_renk text;
 begin
   -- Reçete bağı taşımayan satır (eski istemci, reçetesiz hareket): Paket Y''nin doğrulamasından aynen geçer.
   if rsid is null and rurun is null then return public.stk_varyant_coz_k(s); end if;
@@ -153,8 +172,8 @@ begin
   -- ayrı veritabanıdır, burada olmayan emir bu firmanın emri değildir) ve reçete o emrin ÜRÜNÜNÜN reçetesi olmalı (KR083).
   if nullif(btrim(coalesce(s ->> ''uretimId'', '''')), '''') is null then
     raise exception ''KR085: Tüketim satırının reçete bağı eksik (üretim emri yok) — teslim kaydedilmedi, hiçbir şey yazılmadı. Sayfayı yenileyip yeniden deneyin.'' using errcode = ''KR085''; end if;
-  select urun_id, renk, siparis_no, case when jsonb_typeof(ek) = ''object'' then ek else ''{}''::jsonb end, case when jsonb_typeof(beden_miktarlari) = ''array'' then beden_miktarlari else ''[]''::jsonb end
-    into u_urun, u_renk, u_no, u_ek, u_bm from public.uretim where id = s ->> ''uretimId'';
+  select urun_id, renk, siparis_no, case when jsonb_typeof(ek) = ''object'' then ek else ''{}''::jsonb end, case when jsonb_typeof(beden_miktarlari) = ''array'' then beden_miktarlari else ''[]''::jsonb end, to_jsonb(ambalaj)
+    into u_urun, u_renk, u_no, u_ek, u_bm, u_amb from public.uretim where id = s ->> ''uretimId'';
   if not found then
     raise exception ''KR086: Tüketim satırının üretim emri sunucuda kayıtlı değil — teslim kaydedilmedi, hiçbir şey yazılmadı. Emir henüz kaydedilmemiş ya da silinmiş olabilir; sayfayı yenileyip yeniden deneyin.'' using errcode = ''KR086''; end if;
   if u_urun is distinct from rurun then
@@ -239,9 +258,22 @@ begin
   -- HEDEF VARYANT REÇETEDEN ÇÖZÜLÜR. Tüketim satırının gönderdiği renk / ölçü yalnız KARŞILAŞTIRILIR: reçeteden farklıysa (ekranda
   -- değiştirilmiş yük ya da istemcinin elindeki reçete BAYAT — satır bu arada başka cihazda değişmiş) tüketim reddedilir.
   if amb then
-    -- SİPARİŞTE SEÇİLEN AMBALAJ RENGİ: renk reçeteden değil siparişten gelir (055 ambalajRengiUygula). Yalnız değişken ambalaj satırında.
-    if (x ->> ''ambalajDegisken'') = ''false'' then
-      raise exception ''KR083: "%" reçetesinde "%" satırı SABİT renkli — siparişteki ambalaj rengiyle değiştirilemez; teslim kaydedilmedi, hiçbir şey yazılmadı.'', mad, hadi using errcode = ''KR083''; end if;
+    -- SİPARİŞTE SEÇİLEN AMBALAJ RENGİ (055 ambalajRengiUygula): renk reçeteden değil emirdeki tercihten gelir. İSTEĞİN İŞARETİNE GÜVENİLMEZ
+    -- (sürüm 6, inceleme bulgusu: işaret sıradan bir hammadde satırına eklenerek reçetenin renk denetimi aşılabiliyordu). Sunucu KENDİ
+    -- verisinden doğrular: (1) satır değişken ambalaj mı — satırda `ambalajDegisken` true, ya da alan yoksa hammadde "Ambalaj" tipli ve
+    -- mamul değil (istemcideki `ambalajDegiskenSatirMi` ile aynı kural); (2) emirde ambalaj tercihi var mı ve gönderilen renk O renk mi
+    -- (tercih belirli bir ambalaj ürününe bağlıysa bu hammadde o ürün mü); (3) o renk hammaddenin ETKİN bir varyantı mı (izinli seçenek).
+    select kategori, coalesce(malzeme_tipi, '''') into a_kat, a_tip from public.urunler where id = s ->> ''urunId'';
+    if not (case when x ? ''ambalajDegisken'' then coalesce(x ->> ''ambalajDegisken'', '''') = ''true'' else coalesce(a_kat, '''') <> ''Mamul'' and a_tip = ''Ambalaj'' end) then
+      raise exception ''KR083: "%" reçetesinde "%" satırı değişken ambalaj satırı DEĞİL — rengi siparişten gelemez; reçetedeki renkten başka renkle tüketim yapılmadı, teslim kaydedilmedi, hiçbir şey yazılmadı.'', mad, hadi using errcode = ''KR083''; end if;
+    a_renk := nullif(btrim(coalesce(case when jsonb_typeof(u_amb) = ''object'' then u_amb ->> ''renk'' else null end, '''')), '''');
+    if a_renk is null or public.stk_nrm(a_renk) is distinct from public.stk_nrm(g_rad)
+       or (coalesce(u_amb ->> ''urunId'', '''') <> '''' and (u_amb ->> ''urunId'') is distinct from (s ->> ''urunId'')) then
+      raise exception ''KR083: "%" üretim emrinin ambalaj tercihi "%"; tüketim satırı "%" rengini gösteriyor — siparişte seçilmemiş ambalaj rengiyle tüketim yapılmadı, teslim kaydedilmedi, hiçbir şey yazılmadı.'',
+        coalesce(u_no, s ->> ''uretimId''), coalesce(a_renk, ''yok''), coalesce(nullif(btrim(coalesce(g_rad, '''')), ''''), ''renksiz'') using errcode = ''KR083''; end if;
+    if not exists (select 1 from public.stk_varyant v join public.stk_renk r on r.id = v.renk_id where v.urun_id = s ->> ''urunId'' and v.aktif and r.aktif
+                     and public.stk_nrm(r.ad) = public.stk_nrm(g_rad) and (g_rid is null or r.id = g_rid)) then
+      raise exception ''KR083: "%" ambalajının "%" renginde etkin bir stok kartı satırı yok — izinli olmayan ambalaj rengiyle tüketim yapılmadı, teslim kaydedilmedi, hiçbir şey yazılmadı.'', hadi, btrim(coalesce(g_rad, '''')) using errcode = ''KR083''; end if;
     h_rid := g_rid; h_rad := g_rad;
   else
     if (case when public.stk_yer_tutucu_mu(g_rad) then '''' else public.stk_nrm(g_rad) end) is distinct from (case when public.stk_yer_tutucu_mu(x ->> ''renk'') then '''' else public.stk_nrm(x ->> ''renk'') end)
@@ -269,6 +301,9 @@ begin
   return vid;
 end';
   revoke all on function public.rct_varyant_coz(s jsonb) from public, anon, authenticated;
+  create or replace function public.rct_surum() returns integer language plpgsql stable security definer set search_path = public as 'begin return 6; end';
+  revoke all on function public.rct_surum() from public, anon, authenticated;
+  grant execute on function public.rct_surum() to authenticated;
   drop trigger if exists rct_recete_koru on public.urunler;
   create trigger rct_recete_koru before insert or update of recete on public.urunler for each row execute function public.rct_recete_koru();
   tanim := pg_get_functiondef(to_regprocedure('public.stk_yaz(jsonb)'));
@@ -295,7 +330,7 @@ with satir as (
     from public.urunler u cross join lateral jsonb_array_elements(case when jsonb_typeof(u.recete) = 'array' then u.recete else '[]'::jsonb end) as s(x)
 )
 select 1 as no, 'reçete tetikleyicisi (urunler.recete)' as kontrol, (select count(*) from pg_trigger g where not g.tgisinternal and g.tgenabled = 'O' and g.tgname = 'rct_recete_koru' and g.tgrelid = 'public.urunler'::regclass)::text || ' tetikleyici' as durum
-union all select 2, 'fonksiyonlar (rct_satir_denetle, rct_recete_koru, rct_varyant_coz)', (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname in ('rct_satir_denetle', 'rct_recete_koru', 'rct_varyant_coz'))::text || ' / 3'
+union all select 2, 'fonksiyonlar (rct_satir_denetle, rct_recete_koru, rct_varyant_coz, rct_surum)', (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname in ('rct_satir_denetle', 'rct_recete_koru', 'rct_varyant_coz', 'rct_surum'))::text || ' / 4'
 union all select 3, 'fiş yolu reçete denetiminden geçiyor (stk_yaz 2 yer, stk_fis_kaydet 1 yer → rct_varyant_coz)', (select case when (length(prosrc) - length(replace(prosrc, 'rct_varyant_coz(s)', ''))) / length('rct_varyant_coz(s)') = 2 then 'stk_yaz evet' else 'stk_yaz HAYIR' end from pg_proc where oid = to_regprocedure('public.stk_yaz(jsonb)'))
        || ' · ' || (select case when position('rct_varyant_coz(s)' in prosrc) > 0 then 'stk_fis_kaydet evet' else 'stk_fis_kaydet HAYIR' end from pg_proc where oid = to_regprocedure('public.stk_fis_kaydet(jsonb)'))
 union all select 4, 'fonksiyonlar yalnız sunucu içinden çağrılır (anon / authenticated çalıştıramaz)', (select case when count(*) = 0 then '-' when bool_or(has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute')) then 'HAYIR — açık' else 'evet' end
@@ -308,14 +343,14 @@ union all select 7, 'bugün tüketimi reddedilecek satır (bilgi): ad–kimlik �
 union all select 9, 'önkoşul: Paket S (üretim emrine kimlik yazan tetikleyici)', (select case when count(*) = 1 then 'evet' else 'HAYIR' end from pg_trigger g where not g.tgisinternal and g.tgenabled = 'O' and g.tgname = 'tanim_kimlik_koru' and g.tgrelid = 'public.uretim'::regclass)
 union all select 10, 'kimlik taşımayan üretim emri (bilgi; bu emirlerde kimlikli tüketim KR088 ile durur — emirler silinmez, değiştirilmez)', (select count(*) filter (where k)::text || ' / ' || count(*)::text || ' emir' from (select (not public.stk_yer_tutucu_mu(u.renk) and coalesce(u.ek ->> 'renkId', '') = '')
        or exists (select 1 from jsonb_array_elements(case when jsonb_typeof(u.beden_miktarlari) = 'array' then u.beden_miktarlari else '[]'::jsonb end) b where not public.stk_yer_tutucu_mu(b ->> 'beden') and coalesce(case when jsonb_typeof(u.ek -> 'olcuIdleri') = 'object' then u.ek -> 'olcuIdleri' ->> (b ->> 'beden') else null end, '') = '') as k from public.uretim u) q)
-union all select 8, 'paket sürümü', (select case when p.oid is null then '-' when position('KR089' in p.prosrc) > 0 then 'sürüm 5 — hedef reçeteden; emir kayıtlı ve kimlikli; satır emrin mamul rengine / bedenine uygun olmalı; bayat miktar / proses reddedilir' else 'ESKİ sürüm — 78-r-uygula.sql yeniden çalıştırılmalı' end from (select 1) x left join pg_proc p on p.oid = to_regprocedure('public.rct_varyant_coz(jsonb)'))
+union all select 8, 'paket sürümü (istemci rct_surum ile sorar; yoksa / eskiyse reçeteye bağlı tüketimi göndermez)', (select case when to_regprocedure('public.rct_surum()') is null then 'ESKİ sürüm (rct_surum yok) — 78-r-uygula.sql yeniden çalıştırılmalı' else (select 'sürüm ' || coalesce(substring(p.prosrc from 'return ([0-9]+)'), '?') || ' · oturum açmış kullanıcı sorabilir: ' || case when has_function_privilege('authenticated', p.oid, 'execute') then 'evet' else 'HAYIR' end from pg_proc p where p.oid = to_regprocedure('public.rct_surum()')) end)
 union all select 99, 'GENEL', case
     when (select count(*) from pg_trigger g where not g.tgisinternal and g.tgenabled = 'O' and g.tgname = 'rct_recete_koru') = 1
-     and (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname in ('rct_satir_denetle', 'rct_recete_koru', 'rct_varyant_coz')) = 3
+     and (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname in ('rct_satir_denetle', 'rct_recete_koru', 'rct_varyant_coz', 'rct_surum')) = 4
      and (select position('rct_varyant_coz(s)' in prosrc) > 0 from pg_proc where oid = to_regprocedure('public.stk_fis_kaydet(jsonb)'))
      and (select (length(prosrc) - length(replace(prosrc, 'rct_varyant_coz(s)', ''))) / length('rct_varyant_coz(s)') = 2 from pg_proc where oid = to_regprocedure('public.stk_yaz(jsonb)')) then 'KURULU'
     when (select count(*) from pg_trigger g where not g.tgisinternal and g.tgname = 'rct_recete_koru') = 0
-     and (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname in ('rct_satir_denetle', 'rct_recete_koru', 'rct_varyant_coz')) = 0
+     and (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname in ('rct_satir_denetle', 'rct_recete_koru', 'rct_varyant_coz', 'rct_surum')) = 0
      and (select position('rct_varyant_coz' in prosrc) = 0 from pg_proc where oid = to_regprocedure('public.stk_fis_kaydet(jsonb)'))
      and (select position('rct_varyant_coz' in prosrc) = 0 from pg_proc where oid = to_regprocedure('public.stk_yaz(jsonb)')) then 'KURULU DEĞİL' else 'YARIM — sonucu gönder' end
 order by 1;
