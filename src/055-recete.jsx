@@ -225,7 +225,43 @@ function ambalajRengiUygula(receteSatiri, siparis, stok, kalem) {
 // (`ambalajRengiUygula`) — sunucu o satırda rengi yükten alır. Kimliği olmayan (çok eski) reçete satırında bağ YOK: bugünkü adlı yol.
 function receteTuketimBagi(mamul, receteSatiri, etkinRenk) {
   if (!mamul || !mamul.id || !receteSatiri || !receteSatiri.id) return {};
-  return { receteUrunId: mamul.id, receteSatirId: receteSatiri.id, ...((etkinRenk || "") !== (receteSatiri.renk || "") ? { ambalajRengi: true } : {}) };
+  // GÖRÜLEN REÇETE (v1.744.58): hesabın dayandığı birim miktar ve proses de gider. Açık üretim emri reçeteyi dondurmaz — tüketim teslim
+  // anındaki GÜNCEL reçeteyle yapılır; sunucudaki satır bu arada değiştiyse (başka cihaz) eski miktarla tüketim reddedilir (KR087).
+  return { receteUrunId: mamul.id, receteSatirId: receteSatiri.id, receteMiktar: Number(receteSatiri.miktar) || 0, receteProses: receteSatiri.proses || "",
+    ...((etkinRenk || "") !== (receteSatiri.renk || "") ? { ambalajRengi: true } : {}) };
+}
+
+// REÇETE DÜZENLEMESİNDE SATIR KİMLİĞİ KORUNUR (v1.744.58 — kullanıcı: "Reçete satırı düzenlemesinde mevcut satır kimliğini koru; yalnız
+// gerçek kopyada yeni kimlik üret. Böylece miktar değişikliği yeni satır sayılmasın ve açık teslim formunun bağı gereksiz yere kopmasın").
+// Ekran bir satırı düzenlerken eskisini silip yenisini kimliksiz ekliyordu (`receteGrubuGuncelle`): her düzenleme yeni satır kimliği
+// üretiyor, miktar değişikliği bile sunucuda "yeni satır" sayılıyor, tüketim bağı kopuyordu. Burada kimliksiz her yeni satır, AYNI
+// çağrıda silinen satırlardan birinin YERİNE geçiyorsa onun kimliğini alır. Eşleme (her eski kimlik bir kez): aynı mamul rengi + mamul
+// bedeni + hammadde + hammadde ölçüsü → aynı mamul rengi + mamul bedeni + hammadde → aynı mamul rengi + mamul bedeni (hammadde değişimi)
+// → silinen ve eklenen sayısı eşitse sırayla. Karşılığı olmayan yeni satır (gerçek kopya / yeni ekleme) yeni kimlik alır. Kimliğiyle
+// gelen satır aynen. Saf: `kimlikUret` sınamada sabitlenebilir.
+function receteSatirKimlikleriniKoru(eskiRecete, silinecekIdler, yeniSatirlar, kimlikUret) {
+  const uret = kimlikUret || (() => uid("recete"));
+  const sil = new Set(silinecekIdler || []);
+  const eskiler = (eskiRecete || []).filter((r) => r && r.id && sil.has(r.id));
+  const kullanilan = new Set((yeniSatirlar || []).map((s) => s && s.id).filter(Boolean));
+  const a = (x) => String(x == null ? "" : x);
+  const kurallar = [
+    (o, s) => a(o.mamulRenk) === a(s.mamulRenk) && a(o.mamulBeden) === a(s.mamulBeden) && o.hammaddeUrunId === s.hammaddeUrunId && a(o.beden) === a(s.beden),
+    (o, s) => a(o.mamulRenk) === a(s.mamulRenk) && a(o.mamulBeden) === a(s.mamulBeden) && o.hammaddeUrunId === s.hammaddeUrunId,
+    (o, s) => a(o.mamulRenk) === a(s.mamulRenk) && a(o.mamulBeden) === a(s.mamulBeden),
+  ];
+  const sonuc = (yeniSatirlar || []).map((s) => (s && s.id ? s : null));
+  kurallar.forEach((uyar) => {
+    (yeniSatirlar || []).forEach((s, i) => {
+      if (sonuc[i] || !s) return;
+      const o = eskiler.find((e) => !kullanilan.has(e.id) && uyar(e, s));
+      if (o) { kullanilan.add(o.id); sonuc[i] = { ...s, id: o.id }; }
+    });
+  });
+  const bos = eskiler.filter((e) => !kullanilan.has(e.id));
+  const kalan = sonuc.map((x, i) => (x ? -1 : i)).filter((i) => i >= 0);
+  if (kalan.length && eskiler.length === (yeniSatirlar || []).length && bos.length === kalan.length) kalan.forEach((i, n) => { sonuc[i] = { ...yeniSatirlar[i], id: bos[n].id }; });
+  return sonuc.map((x, i) => x || { ...yeniSatirlar[i], id: uret() });
 }
 
 

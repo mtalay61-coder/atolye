@@ -184,6 +184,8 @@ async function fisKesGonder(yuk) {
   const stokSatirlari = (y) => [...((((y || {}).stok || {}).satirlar) || []), ...(((((y || {}).bagli || {}).stok || {}).satirlar) || [])];
   const hatali = stokSatirlari(yuk).find((s) => s && s._kimlikHatasi);
   if (hatali) throw new Error(hatali._kimlikHatasi);
+  // EMİR KAPISI (v1.744.58): reçeteye bağlı tüketim, üretim emri sunucuya kaydedilmeden gönderilmez (030 `receteBagiEmriBekle`).
+  await receteBagiEmriBekle(stokSatirlari(yuk));
   const r = await supabaseIstek("rpc/fis_kes", { method: "POST", body: JSON.stringify({ p: { ...yuk, istemci: fisIstemciBilgisi() } }) });
   if (!r || !r.fisNo) throw new Error("Sunucu fiş numarası döndürmedi");
   fisKarsilananDuzeltmeBildir(r, "fis_kes");

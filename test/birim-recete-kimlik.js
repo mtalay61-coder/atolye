@@ -3,7 +3,7 @@
 // Kullanıcı: "Reçete seçicilerini kimlik esaslı tamamla; tüketimde reçete satırı bağını gönder ve hedef varyantı sunucuda reçeteden çöz.
 // … 'Yalnız değişen reçete satırı denetlenir' kuralında miktar değişikliğinin, satır kopyalamanın ve kimlik değiştirmenin nasıl ele
 // alındığını açıkça belgeleyip doğrula."
-const { receteKimlikleriniYaz, receteTuketimBagi, stokV2HareketSatiri, kimlikDeposuKur, receteKimlikSecimiYaz, stokV2AktifAyarla, TABLO_SEMA } = require("./erp.cjs");
+const { receteSatirKimlikleriniKoru, receteKimlikleriniYaz, receteTuketimBagi, stokV2HareketSatiri, kimlikDeposuKur, receteKimlikSecimiYaz, stokV2AktifAyarla, TABLO_SEMA } = require("./erp.cjs");
 let hata = 0;
 const bekle = (ad, a, b) => { const ok = JSON.stringify(a) === JSON.stringify(b); console.log(`  ${ok ? "✓" : "✗"} ${ad}`); if (!ok) { hata = 1; console.log("    beklenen:", JSON.stringify(b), "· çıkan:", JSON.stringify(a)); } };
 console.log("Reçete satırı kimliği");
@@ -55,16 +55,31 @@ bekle("stok v2 kapalıyken hiçbir şey yapılmaz", calis(eski, [...eski, s("y1"
 
 console.log("Tüketim hareketinin reçete bağı");
 const mamul = { id: "m", ad: "MODEL" };
-bekle("reçeteden düşen hareket iki bağ alanını birlikte taşır", receteTuketimBagi(mamul, { id: "s1", renk: "Siyah" }, "Siyah"), { receteUrunId: "m", receteSatirId: "s1" });
-bekle("renk siparişteki ambalaj tercihinden geldiyse `ambalajRengi` işareti", receteTuketimBagi(mamul, { id: "s1", renk: "Standart" }, "Kırmızı"), { receteUrunId: "m", receteSatirId: "s1", ambalajRengi: true });
+bekle("reçeteden düşen hareket iki bağ alanını birlikte taşır", receteTuketimBagi(mamul, { id: "s1", renk: "Siyah", miktar: 2, proses: "Dikim" }, "Siyah"), { receteUrunId: "m", receteSatirId: "s1", receteMiktar: 2, receteProses: "Dikim" });
+bekle("renk siparişteki ambalaj tercihinden geldiyse `ambalajRengi` işareti", receteTuketimBagi(mamul, { id: "s1", renk: "Standart" }, "Kırmızı"), { receteUrunId: "m", receteSatirId: "s1", receteMiktar: 0, receteProses: "", ambalajRengi: true });
 bekle("kimliği olmayan (çok eski) reçete satırında bağ YOK — yarım bağ gönderilmez", receteTuketimBagi(mamul, { renk: "Siyah" }, "Siyah"), {});
 const cocuk = TABLO_SEMA.urunler.cocuklar.find((c) => c.tablo === "stok_hareketleri");
 const satir = (h) => stokV2HareketSatiri(cocuk.cikar({ id: "astar", hareketler: [h] })[0], { renkId: "r-siyah", renk: "Siyah", olcuId: null, olcu: null });
-const g = satir({ id: "h1", fisNo: "ÜRT-1", renk: "Siyah", beden: "Standart", miktar: -2, kaynak: "Üretim", uretimId: "u1", receteUrunId: "m", receteSatirId: "s1" });
-bekle("giden satır: bağ ÜST düzeyde (sunucu oradan okur) + üretim emri; `ek`te de durur (harekette saklanır)",
-  [g.receteUrunId, g.receteSatirId, g.uretimId, g.ek.receteSatirId, "ambalajRengi" in g], ["m", "s1", "u1", "s1", false]);
+const g = satir({ id: "h1", fisNo: "ÜRT-1", renk: "Siyah", beden: "Standart", miktar: -2, kaynak: "Üretim", uretimId: "u1", receteUrunId: "m", receteSatirId: "s1", receteMiktar: 2, receteProses: "Dikim" });
+bekle("giden satır: bağ ÜST düzeyde (sunucu oradan okur) + üretim emri + görülen birim miktar / proses; `ek`te de durur (harekette saklanır)",
+  [g.receteUrunId, g.receteSatirId, g.uretimId, g.receteMiktar, g.receteProses, g.ek.receteSatirId, "ambalajRengi" in g], ["m", "s1", "u1", 2, "Dikim", "s1", false]);
 const g2 = satir({ id: "h2", fisNo: "SG-1", renk: "Siyah", beden: "Standart", miktar: 5, kaynak: "Stok Girişi" });
 bekle("reçeteye bağlı olmayan hareket (stok girişi, eski kayıt): bağ alanı YOK — bugünkü yük", ["receteUrunId" in g2, "receteSatirId" in g2], [false, false]);
 const g3 = satir({ id: "h3", fisNo: "ÜRT-1", renk: "Siyah", beden: "Standart", miktar: -2, kaynak: "Üretim", receteSatirId: "s1" });
 bekle("yalnız bir bağ alanı taşıyan hareket: istemci YARIM bağ göndermez", ["receteUrunId" in g3, "receteSatirId" in g3], [false, false]);
+console.log("Reçete düzenlemesinde satır kimliği");
+let sayac = 0; const uret = () => `yeni-${(sayac += 1)}`;
+const rs = (id, mr, mb, hid, beden, ek) => ({ ...(id ? { id } : {}), mamulRenk: mr, mamulBeden: mb, hammaddeUrunId: hid, beden, renk: "Siyah", miktar: 1, ...(ek || {}) });
+const eskiR = [rs("a", "Siyah", "40", "astar", "Standart"), rs("b", "Siyah", "41", "astar", "Standart"), rs("c", "Taba", "40", "astar", "Standart")];
+const idl = (l) => l.map((x) => `${x.id}:${x.mamulRenk}/${x.mamulBeden}/${x.hammaddeUrunId}/${x.renk}/${x.miktar}`);
+bekle("MİKTAR düzenlemesi (ekran satırı silip kimliksiz yeniden ekliyor): satır KİMLİĞİ korunur", idl(receteSatirKimlikleriniKoru(eskiR, ["a"], [rs(null, "Siyah", "40", "astar", "Standart", { miktar: 7 })], uret)), ["a:Siyah/40/astar/Siyah/7"]);
+bekle("RENK düzenlemesi: kimlik korunur (sunucu satırı DEĞİŞMİŞ sayıp doğrular, yeni satır saymaz)", idl(receteSatirKimlikleriniKoru(eskiR, ["a"], [rs(null, "Siyah", "40", "astar", "Standart", { renk: "Kahve" })], uret)), ["a:Siyah/40/astar/Kahve/1"]);
+bekle("grup düzenlemesi (birden çok satır, sıra karışık): her satır KENDİ kimliğini alır (mamul rengi + bedeniyle eşlenir, sıraya göre değil)",
+  idl(receteSatirKimlikleriniKoru(eskiR, ["a", "b", "c"], [rs(null, "Taba", "40", "astar", "Standart", { miktar: 3 }), rs(null, "Siyah", "41", "astar", "Standart", { miktar: 3 }), rs(null, "Siyah", "40", "astar", "Standart", { miktar: 3 })], uret)), ["c:Taba/40/astar/Siyah/3", "b:Siyah/41/astar/Siyah/3", "a:Siyah/40/astar/Siyah/3"]);
+bekle("HAMMADDE değişimi (stok değiştir): aynı mamul rengi + bedenindeki satırın kimliği korunur", idl(receteSatirKimlikleriniKoru(eskiR, ["a"], [rs(null, "Siyah", "40", "sunger", "40")], uret)), ["a:Siyah/40/sunger/Siyah/1"]);
+bekle("GERÇEK KOPYA / yeni ekleme (silinen satır yok): YENİ kimlik", idl(receteSatirKimlikleriniKoru(eskiR, [], [rs(null, "Siyah", "40", "astar", "Standart")], uret)), ["yeni-1:Siyah/40/astar/Siyah/1"]);
+bekle("bir satır silinip İKİ satır eklendi (bölme): biri eski kimliği alır, öteki yeni kimlik", idl(receteSatirKimlikleriniKoru(eskiR, ["a"], [rs(null, "Siyah", "40", "astar", "Standart"), rs(null, "Siyah", "40", "astar", "Standart", { miktar: 2 })], uret)), ["a:Siyah/40/astar/Siyah/1", "yeni-2:Siyah/40/astar/Siyah/2"]);
+bekle("başka mamul rengine KOPYALAMA (kaynak silinmiyor): yeni kimlik; silinen başka satırın kimliği yanlış satıra verilmez", idl(receteSatirKimlikleriniKoru(eskiR, ["c"], [rs(null, "Bordo", "40", "astar", "Standart"), rs(null, "Bordo", "41", "astar", "Standart")], uret)), ["yeni-3:Bordo/40/astar/Siyah/1", "yeni-4:Bordo/41/astar/Siyah/1"]);
+bekle("mamul rengi / bedeni değişen birebir düzenleme (silinen = eklenen sayısı): sırayla eşlenir, kimlik korunur", idl(receteSatirKimlikleriniKoru(eskiR, ["a", "b"], [rs(null, "Siyah", "Tüm Bedenler", "astar", "Standart"), rs(null, "Siyah", "42", "astar", "Standart")], uret)), ["a:Siyah/Tüm Bedenler/astar/Siyah/1", "b:Siyah/42/astar/Siyah/1"]);
+bekle("kimliğiyle gelen satır aynen; aynı kimlik iki satıra verilmez", idl(receteSatirKimlikleriniKoru(eskiR, ["a"], [rs("a", "Siyah", "40", "astar", "Standart"), rs(null, "Siyah", "40", "astar", "Standart")], uret)), ["a:Siyah/40/astar/Siyah/1", "yeni-5:Siyah/40/astar/Siyah/1"]);
 process.exit(hata);

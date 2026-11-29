@@ -151,7 +151,8 @@ function stokV2HareketSatiri(h, kim) {
 function stokV2ReceteBagi(ek) {
   const e = ek || {};
   if (!e.receteSatirId || !e.receteUrunId) return {};
-  return { receteSatirId: String(e.receteSatirId), receteUrunId: String(e.receteUrunId), ...(e.ambalajRengi === true ? { ambalajRengi: true } : {}) };
+  return { receteSatirId: String(e.receteSatirId), receteUrunId: String(e.receteUrunId), receteMiktar: Number(e.receteMiktar) || 0, receteProses: e.receteProses || "",
+    ...(e.ambalajRengi === true ? { ambalajRengi: true } : {}) };
 }
 
 // FARK → `stk_yaz` YÜKÜ. Saf.
@@ -717,6 +718,7 @@ async function v2KopruGonder(kopruler) {
     if (altParcalari.length) p.alt = Object.fromEntries(altParcalari.map((a) => [a.tablo, a.parcalar[0]]));
     if (kasa) p.kasa = kasaParcalari[0];
     let r;
+    if (stok) await receteBagiEmriBekle(stokParcalari[0].satirlar);
     try { r = await supabaseIstek("rpc/fis_yaz", { method: "POST", body: JSON.stringify({ p }) }); }
     catch (e) { if (stok) stokV2SunucuReddiIsaretle(stokParcalari[0], e); throw e; }
     // GÖNDERİLEN HER PARÇA YANITTA OLMALI (v1.730.1 denetim): sunucudaki fis_yaz eski bir kurulum dosyasıyla daralırsa kasa / alt
@@ -732,6 +734,7 @@ async function v2KopruGonder(kopruler) {
       const toplam = { varyantAc: 0, satir: 0, iptal: 0, varyantKaldir: 0, atlanan: [] };
       for (const parca of stokParcalari) {
         let r;
+        await receteBagiEmriBekle(parca.satirlar);
         try { r = await supabaseIstek("rpc/stk_yaz", { method: "POST", body: JSON.stringify({ p: parca }) }); }
         catch (e) { stokV2SunucuReddiIsaretle(parca, e); throw e; }
         if (r && typeof r === "object") {

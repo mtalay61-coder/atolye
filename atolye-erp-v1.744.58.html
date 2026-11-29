@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Atölye ERP 1.744.55</title>
+<title>Atölye ERP 1.744.58</title>
 <!-- KURULABİLİR UYGULAMA (24 Eylül, v1.440.0 — kullanıcı: "uygulamayı kısayol olarak nasıl
      yapacağım masaüstüne / nerede var yükleme"). Tarayıcı bir sayfayı ancak şu üçü varsa
      "kurulabilir" sayıyor: manifest + ikonlar + fetch dinleyen bir servis çalışanı. Üçü de yoktu,
@@ -2157,6 +2157,7 @@ const SEZONLAR = ["İlkbahar/Yaz", "Sonbahar/Kış", "Tüm Sezon"];
 // tıklayınca."* Şerit yalnız tablo adını yazıyordu (`urunler (1×)`); kullanıcı için bu, hangi
 // işinin havada kaldığını söylemiyor. Tablo adı VERİTABANININ dili, kullanıcının değil.
 const TABLO_ACIKLAMALARI = {
+    kimlik_reddi: { ad: "Varyant (renk / ölçü)", ayrinti: "Sunucunun kimlik kuralıyla reddettiği ya da kimliği belirsiz olduğu için gönderilmeyen renk / ölçü satırı." },
     urunler: { ad: "Stok kartları", ayrinti: "Ürünler, renk/beden miktarları ve stok hareketleri" },
     cariler: { ad: "Cari kartları", ayrinti: "Müşteri/tedarikçi kartları, ekstre hareketleri ve fişler" },
     siparisler: { ad: "Siparişler", ayrinti: "Alış ve satış siparişleri, kalemleri ve karşılanan miktarlar" },
@@ -2319,9 +2320,9 @@ const VIRMAN_SEBEPLERI = [
     "Hesaplar arası aktarım",
     "Kasa devri",
 ];
-const SURUM = "1.744.55";
+const SURUM = "1.744.58";
 const SURUM_TARIHI = "2026-11-29";
-const SURUM_NOTU = "Yeni ürün, fiş ve sipariş yollarında varyant kimlikle; reddedilen satır kartta \"Sunucuya kaydedilmedi\" olarak işaretleniyor";
+const SURUM_NOTU = "Reçete düzenlemesi satır kimliğini koruyor; tüketim üretim emrinin kaydını bekliyor ve reçetenin görülen miktarını bildiriyor";
 // ================= SÜRÜM GEÇMİŞİ (23 Eylül, v1.421.0) =================
 // Kullanıcı: "Bundan sonra sürümlerde yaptığımız değişiklikleri sürüm geçmişine not edelim;
 // kullanıcılar bilgilensin. Tanımlar'da sürüm geçmişi kalsın: neler eklendi, değişti, hata vs."
@@ -2351,6 +2352,9 @@ function donemKilidiEngel(tarihler, showToast, islem = "Kayıt") {
 }
 const SAYFA_SEKMESI_ALANI = { muhasebe: "odemetahsilat", cekler: "odemetahsilat", odemerapor: "odemetahsilat", bankaexcel: "odemetahsilat", teklif: "siparis" }; // teklif: v1.723.0, Sipariş'in alt sekmesi
 const SURUM_GECMISI = [
+    { surum: "1.744.58", tarih: "29.11.2026", eklenen: ["Üretim tüketimi, üretim emri sunucuya kaydedilmeden gönderilmez: yoldaki emir yazması beklenir, emir sunucuda yoksa teslim gönderilmez ve açıklama gösterilir (hiçbir şey yazılmaz).", "Tüketim satırı reçetenin ekranda görülen birim miktarını ve prosesini de bildirir; reçete bu arada başka cihazda değiştiyse sunucu (Paket R) eski miktarla tüketimi reddeder — sayfa yenilenip güncel reçeteyle teslim alınır."], degisen: ["Reçete satırı düzenlenince (miktar, renk, açıklama, pozisyon…) satır kimliği KORUNUR; yalnız gerçek kopya ve yeni eklenen satır yeni kimlik alır. Miktar değişikliği artık sunucuda \"yeni satır\" sayılmaz, açık teslim formunun reçete bağı kopmaz."], duzeltilen: [] },
+    { surum: "1.744.57", tarih: "29.11.2026", eklenen: ["Reçete: yeni ya da değişen satıra hammaddenin renk ve ölçü KAYDININ kimliği yazılır (ad yalnız gösterim). Hammaddede aynı adda birden çok renk / ölçü kaydı varsa reçete kaydedilirken hangisi olduğu sorulur (kayıt seçme penceresi, tür ve kodla); seçilmezse reçete kaydedilmez.", "Üretim tüketimi (proses teslimi ve ara proses) düşen her hareketle birlikte hangi ürünün reçetesindeki hangi satırdan geldiğini gönderir; sunucu (Paket R kuruluysa) düşülecek varyantı o reçete satırından çözer. Reçete bu arada başka cihazda değiştiyse ya da satır silindiyse teslim bütünüyle reddedilir, hiçbir şey yazılmaz."], degisen: ["Değişmeyen reçete satırlarına dokunulmaz (mevcut veri doldurulmaz); rengi / ölçüsü \"Standart\" olan satırın kimlik alanı olduğu gibi kalır.", "Siparişte seçilen ambalaj rengiyle düşen tüketim, rengin siparişten geldiğini bildirir (sunucu o satırda rengi reçeteyle karşılaştırmaz)."], duzeltilen: [] },
+    { surum: "1.744.56", tarih: "29.11.2026", eklenen: ["Cari alış / satış fişi kalem girişi: seçilen renk + ölçü aynı adla birden çok varyanta denk geliyorsa (eski veri: aynı ad hem Beden hem Boyut kaydında) kalem eklenmeden önce hangi kayıt olduğu sorulur; seçilen varyantın kimliği fişe taşınır, vazgeçilirse kalem eklenmez. (Form yalnız ürünün mevcut varyantlarını sunar; tek varyantta satır zaten varyant kimliğiyle gidiyor.)"], degisen: ["Stok yazması, yoldaki Tanımlar yazmasını bekler: mamule yeni renk eklenince açılan model rengi önce sunucuya yazılır, varyant isteği sonra gider (yerel ölçümde varyant isteği henüz kayıtlı olmayan renk kimliğiyle gidip reddediliyordu)."], duzeltilen: ["Sunucunun reddettiği renk / ölçü satırının izi, aynı tablonun sonraki başarılı yazmasında kayboluyordu (bekleyenlerdeki \"inceleme gerekiyor\" kaydı siliniyor, sayfa yenilenince satır da işaret de gidiyordu). Artık her ret satır düzeyinde kalıcı inceleme kaydı: başka yazmalar silmez, sayfa yenilense de \"İnceleme gerekiyor\" şeridinde durur; \"Kaydı kapat\" ile ya da renk yeniden eklenince kalkar."] },
     { surum: "1.744.55", tarih: "29.11.2026", eklenen: ["Yeni ürün formu kimlik esaslı: seçilen her renk ve ölçü tek bir kayda bağlanır; aynı adda birden çok kayıt varsa hangisi olduğu sorulur (kayıt seçme penceresi, tür ve kodla). Seçilmezse, kimlikler okunamazsa ya da kayıt pasifse ürün kaydedilmez.", "Ürün kartında sunucunun reddettiği (ya da kimlik yüzünden gönderilmeyen) satır \"Sunucuya kaydedilmedi\" olarak işaretlenir; ekleme bildirimi sunucu sonucuna göre verilir (\"gönderiliyor\" → \"eklendi\" ya da \"SUNUCUYA KAYDEDİLMEDİ\")."], degisen: ["Bütün fiş yolları (stok girişi, üretim teslimi ve tüketim, sipariş teslimi, cari alış / satış fişi): hareket ürünün mevcut ve etkin tek varyantına denk geliyorsa satır varyant kimliğiyle gider. Yeni varyant açacak satırda seçilmiş / tek anlamlı renk ve ölçü kimliği taşınır; belirsiz, okunamayan ya da pasif kayıtta fiş hiç gönderilmez ve sebebi gösterilir. Pasif varyantta kimlik taşınmaz — pasif renge tüketimin reddi korunur.", "Mamul model rengi: bileşen renk seçilen kayıtla kurulur; aynı adda birden çok renk kaydı varken seçim yoksa model rengi açılmaz.", "Sipariş düzenlemede kalemin renk / ölçü kimliği kayıtta yeniden çözülür (ürün ya da renk değiştiyse eski kimlik taşınmaz)."], duzeltilen: ["Sunucunun kalıcı reddettiği varyant, aynı ürüne sonradan eklenen geçerli renkle birlikte yeniden gönderiliyor ve onu da düşürüyordu; reddedilen satır artık yeniden gönderilmiyor."] },
     { surum: "1.744.54", tarih: "29.11.2026", eklenen: ["Ürün kartı › Renk / Beden / Boyut ekle kimlik esaslı: listeden seçilen renk ya da ölçü KAYDININ kimliği varyanta kadar taşınır (köprü adı Tanımlar'dan yeniden aramaz). Aynı adda birden çok renk kaydı varsa seçenek kodla ayrışır; ölçü seçeneğinin değeri kayıt kimliğidir, Beden ve Boyut ayrı listelenir."], degisen: ["Varyant ada bakılarak açılmaz (stok v2 açıkken): aynı adda birden çok kayıt olup seçim yapılmadıysa, kimlikler sunucudan okunamadıysa ya da kayıt pasifse hiçbir şey eklenmez ve sebebi bildirilir. Köprü (stk_yaz) satır kimliğini önce kullanıcının seçiminden, sonra ürünün mevcut varyantından alır; Tanımlar'dan ad eşleşmesi son çaredir."], duzeltilen: [] },
     { surum: "1.744.53", tarih: "28.11.2026", eklenen: [], degisen: ["Kimlik yalnız ETKİN kayıtlarda kendiliğinden taşınır: pasif varyant ya da pasif renk / ölçü kaydında teslim ve fiş satırları bugünkü gibi adla gider (1.744.51–52 adayında, reçete rengi pasif renk kaydındaki varyanta denk gelince tüketim sessizce o varyanttan düşüyordu; sunucunun reddi korunmalıydı — yerel ölçümde yakalandı, yayınlanmadı). Stok girişi formunda pasif kayda giriş kutusu kapalı, çıkış açık. Görünüm sütunları (Paket S) artık kimlik kaynağı değil; tek kaynak sunucunun varyant tablosu."], duzeltilen: [] },
@@ -6066,6 +6070,63 @@ function tanimBekleyenTabanSil() { try {
     window.localStorage.removeItem(TANIM_BEKLEYEN_TABAN);
 }
 catch (e) { /* */ } }
+// TANIMLAR YAZMASI YOLDAYKEN STOK YAZMASI BEKLER (v1.744.56 — ölçüm: mamule kartta yeni renk eklenince açılan model rengi Tanımlar'a
+// yazılırken stok isteği AYNI ANDA gidiyordu; varyant isteği henüz sunucuda olmayan renk kimliğini taşıyor, Paket Y "kimlik kayıtlı değil"
+// (KR070) diye reddediyordu. Eskiden sunucu bilinmeyen kimlikte sessizce ada düşüp aynı adla serbest renk kaydı açıyordu.) Son Tanımlar
+// yazmasının sözü burada tutulur; stok yazması (100 `saveStok`) göndermeden önce onu bekler. Hata stok yazmasını durdurmaz.
+let _tanimYazimSozu = null;
+function tanimYazimiBekle() { const s = _tanimYazimSozu; return s ? Promise.resolve(s).then(() => { }, () => { }) : Promise.resolve(); }
+// Tanımlar yazmasının sözünü kaydeder ve AYNEN geri verir (çağıran `tekilYaz("tanimlar:data", …)` sonucunu bununla sarar).
+// ÜRETİM EMRİ YAZIMI (v1.744.58 — kullanıcı: "Kimlikli tüketimde üretim emri sunucuda yoksa işlemi reddet; istemci önce emrin başarıyla
+// kaydedilmesini beklesin"). Yoldaki son `uretim` tablosu yazması burada tutulur (040 `tabloYaz` kaydeder); reçeteye bağlı tüketim
+// gönderilmeden önce beklenir (`receteBagiEmriBekle`). Yazma düşmüşse beklemek yetmez — sunucuda emrin varlığı ayrıca sorulur.
+let _uretimYazimSozu = null;
+function uretimYazimiIzle(soz) {
+    _uretimYazimSozu = soz;
+    Promise.resolve(soz).then(() => { if (_uretimYazimSozu === soz)
+        _uretimYazimSozu = null; }, () => { if (_uretimYazimSozu === soz)
+        _uretimYazimSozu = null; });
+    return soz;
+}
+function uretimYazimiBekle() { const s = _uretimYazimSozu; return s ? Promise.resolve(s).then(() => { }, () => { }) : Promise.resolve(); }
+// REÇETEYE BAĞLI TÜKETİM SATIRLARININ ÜRETİM EMİRLERİ SUNUCUDA MI: yoldaki emir yazması beklenir, sonra emirler sunucudan sorulur
+// (kısa aralıkla üç kez). Yoksa istek GÖNDERİLMEZ (hata fırlatılır; hiçbir şey yazılmaz — sunucu da aynı durumda KR086 ile reddeder).
+// Sorgu yanıt vermezse (ağ) karar sunucuya bırakılır. Bağ taşımayan satırlarda hiçbir şey yapılmaz.
+async function receteBagiEmriBekle(satirlar) {
+    const idler = Array.from(new Set((satirlar || []).filter((s) => s && s.receteSatirId && s.receteUrunId && s.uretimId).map((s) => String(s.uretimId))));
+    if (!idler.length)
+        return;
+    await uretimYazimiBekle();
+    const liste = idler.map((x) => encodeURIComponent(`"${x.replace(/"/g, '\\"')}"`)).join(",");
+    let eksik = idler;
+    for (let deneme = 0; deneme < 3; deneme += 1) {
+        let r;
+        try {
+            r = await supabaseIstek(`uretim?id=in.(${liste})&select=id`);
+        }
+        catch (e) {
+            return;
+        }
+        if (!Array.isArray(r))
+            return;
+        const var_ = new Set(r.map((x) => String(x.id)));
+        eksik = idler.filter((x) => !var_.has(x));
+        if (!eksik.length)
+            return;
+        await new Promise((coz) => setTimeout(coz, 1200));
+        await uretimYazimiBekle();
+    }
+    const e = new Error("Üretim emri sunucuya henüz kaydedilmemiş — tüketim gönderilmedi, hiçbir şey yazılmadı. Bağlantıyı kontrol edin; emir kaydedilince yeniden deneyin.");
+    e.emirYok = true;
+    throw e;
+}
+function tanimYazimiIzle(soz) {
+    _tanimYazimSozu = soz;
+    Promise.resolve(soz).then(() => { if (_tanimYazimSozu === soz)
+        _tanimYazimSozu = null; }, () => { if (_tanimYazimSozu === soz)
+        _tanimYazimSozu = null; });
+    return soz;
+}
 function tekilYaz(anahtar, tablo, veri, secenek = {}) {
     // SUNUCU FİŞLERİ (v1.732.0, 078 fiş kes): `sunucu: true` işaretli defter kaydı fiş defteri tablosunda (stk_fis) duruyor;
     // eski liste tablosuna (fis_defteri) yazılırsa ikinci kopya olur. Yerel kopyaya da yazılmaz — açılışta sunucudan okunur.
@@ -7443,7 +7504,18 @@ function stokV2HareketSatiri(h, kim) {
         siparisId: h.siparis_id || null, siparisNo: h.siparis_no || null, kalemId: h.kalem_id || null,
         cariId: h.cari_id || null, uretimId: h.uretim_id || null, rezervasyonSiparisId: h.rezervasyon_siparis_id || null,
         fazlaGonderim: !!h.fazla_gonderim, aciklama: h.aciklama || null, ek: h.ek || {},
+        // REÇETE BAĞI (v1.744.57): reçeteden düşen tüketim satırı hangi reçetenin hangi satırından geldiğini taşır (079 / 080 harekete yazar,
+        // şema dışı alan olarak `ek`te durur). Sunucu (Paket R `rct_varyant_coz`) hedef varyantı o satırdan çözer; gönderilen renk / ölçü
+        // yalnız karşılaştırılır. İki alan BİRLİKTE gider (yarım bağ sunucuda reddedilir — KR085); bağı olmayan satır bugünkü gibi.
+        ...stokV2ReceteBagi(h.ek),
     };
+}
+function stokV2ReceteBagi(ek) {
+    const e = ek || {};
+    if (!e.receteSatirId || !e.receteUrunId)
+        return {};
+    return { receteSatirId: String(e.receteSatirId), receteUrunId: String(e.receteUrunId), receteMiktar: Number(e.receteMiktar) || 0, receteProses: e.receteProses || "",
+        ...(e.ambalajRengi === true ? { ambalajRengi: true } : {}) };
 }
 // FARK → `stk_yaz` YÜKÜ. Saf.
 //   varyantFarki / hareketFarki: 040'ın alt tablo farkları ({ eklenen, guncellenen, silinen, silinenKayitlar }).
@@ -8058,6 +8130,8 @@ async function v2KopruGonder(kopruler) {
         if (kasa)
             p.kasa = kasaParcalari[0];
         let r;
+        if (stok)
+            await receteBagiEmriBekle(stokParcalari[0].satirlar);
         try {
             r = await supabaseIstek("rpc/fis_yaz", { method: "POST", body: JSON.stringify({ p }) });
         }
@@ -8081,6 +8155,7 @@ async function v2KopruGonder(kopruler) {
             const toplam = { varyantAc: 0, satir: 0, iptal: 0, varyantKaldir: 0, atlanan: [] };
             for (const parca of stokParcalari) {
                 let r;
+                await receteBagiEmriBekle(parca.satirlar);
                 try {
                     r = await supabaseIstek("rpc/stk_yaz", { method: "POST", body: JSON.stringify({ p: parca }) });
                 }
@@ -8855,6 +8930,8 @@ function tabloYaz(anahtar, tablo, kayitlar, yerelKayitlar, secenek) {
     bulutYazmaBasladi(tablo);
     const bulutIsi = supabaseTabloEsitle(tablo, kayitlar, secenek);
     bulutIsi.then(() => bulutYazmaBitti(tablo), () => bulutYazmaBitti(tablo));
+    if (tablo === "uretim")
+        uretimYazimiIzle(bulutIsi); // reçeteye bağlı tüketim emrin yazılmasını bekler (030)
     return Promise.all([
         yerel,
         bulutIsi.then((sayim) => {
@@ -9081,7 +9158,16 @@ function kimlikVaryantBul(urunId, renk, beden) {
     if (!l)
         return null;
     const es = l.filter((k) => k.renkAd === (renk || "Standart") && k.olcuAd === (beden || "Standart"));
-    return es.length === 1 ? es[0] : null;
+    if (es.length === 1)
+        return es[0];
+    if (es.length < 2)
+        return null;
+    // AYNI ADLI BİRDEN ÇOK VARYANT (eski veri; v1.744.56): kullanıcı ekranda kaydı SEÇTİYSE (açık seçim) o varyant; seçim yoksa hiçbiri.
+    const sr = KIMLIK_SECIMI.get(`renk|${urunId}|${kimlikAdAnahtari(renk || "Standart")}`), so = KIMLIK_SECIMI.get(`olcu|${urunId}|${kimlikAdAnahtari(beden || "Standart")}`);
+    if (!sr && !so)
+        return null;
+    const dar = es.filter((k) => (!sr || k.renkId === sr) && (!so || k.olcuId === so));
+    return dar.length === 1 ? dar[0] : null;
 }
 // AÇIK SEÇİM (v1.744.54): kullanıcı ürün kartında bir renk / ölçü KAYDINI seçtiğinde (ürün + ad → kimlik) burada tutulur; köprü
 // (038 `stokV2SatirKimligi`) varyantı açarken adı Tanımlar'dan yeniden aramaz, bu kimliği gönderir.
@@ -9170,6 +9256,30 @@ async function kimlikKaydiSec(tur, ad, tip, tanimlar, bilinenId) {
         window.__kuralReddiGoster(kimlikSecimHatasi(tur, ad, s));
     return { tamam: false };
 }
+// AYNI ADLI BİRDEN ÇOK VARYANTTA KAYIT SOR (cari fişi ve sipariş kalem girişi ortak adımı): ürün + renk adı + ölçü adları için, ad
+// birden çok varyanta denk geliyorsa hangi renk / ölçü KAYDI olduğu sorulur ve seçim yazılır (`kimlikSecimiYaz`). Tek varyantta ya da
+// kimlikler okunamıyorsa soru yok. Döner: true (devam) · false (kullanıcı vazgeçti — kalem eklenmez; sorulan ad `vazgecilen`de).
+async function ikizVaryantSor(urunId, renk, olcuAdlari, nrm) {
+    const liste = typeof urunKimlikVaryantlari === "function" ? urunKimlikVaryantlari(urunId) : null;
+    if (!liste || typeof window === "undefined" || !window.__kimlikSor)
+        return { tamam: true };
+    const n = nrm || ((x) => kimlikAdAnahtari(x));
+    for (const b of olcuAdlari || []) {
+        const es = liste.filter((k) => n(k.renkAd) === n(renk || "Standart") && n(k.olcuAd) === n(b || "Standart"));
+        if (es.length < 2 || kimlikVaryantBul(urunId, es[0].renkAd, es[0].olcuAd))
+            continue; // tek varyant ya da kayıt zaten seçilmiş
+        for (const [tur, idAl, depo, ad] of [["renk", (k) => k.renkId, KIMLIK_DEPOSU.renk, es[0].renkAd], ["olcu", (k) => k.olcuId, KIMLIK_DEPOSU.olcu, es[0].olcuAd]]) {
+            const idler = Array.from(new Set(es.map(idAl).filter(Boolean)));
+            if (idler.length < 2)
+                continue;
+            const id = await window.__kimlikSor({ tur, ad, adaylar: idler.map((x) => depo.get(x)).filter(Boolean) });
+            if (!id)
+                return { tamam: false, vazgecilen: ad };
+            kimlikSecimiYaz(tur, urunId, ad, id);
+        }
+    }
+    return { tamam: true };
+}
 // YENİ VARYANT AÇILABİLİR Mİ (saf; köprü ve fiş kapısı kullanır): `urunId` + renk adı + ölçü adı için, kullanıcının seçimi ya da ürünün
 // mevcut varyantından kimlik yoksa ad TEK kayda çıkmalı. Döner { renkId, olcuId, hata } — hata doluysa varyant açılmaz.
 function kimlikYeniVaryantDenetimi(urunId, renk, beden, olcuTipi, tanimlar) {
@@ -9201,13 +9311,145 @@ function kimlikYeniVaryantDenetimi(urunId, renk, beden, olcuTipi, tanimlar) {
     }
     return sonuc;
 }
+// REÇETE SATIRININ HAMMADDE KİMLİĞİ (v1.744.57 — kullanıcı: "Reçete seçicilerini kimlik esaslı tamamla"). Reçete satırı hammaddenin rengini
+// ve ölçüsünü ADLA tutuyordu; aynı adlı iki kayıt olan hammaddede tüketim adın ilk çıktığı kayda düşebiliyordu. Artık YENİ / DEĞİŞEN
+// satıra hammadde renk kaydının (`renkId`) ve ölçü kaydının (`olcuId`) kimliği yazılır; sunucu (Paket R) tüketimde hedef varyantı bu
+// satırdan çözer. Kurallar (sunucudaki `rct_satir_denetle` ile aynı):
+//   · DEĞİŞMEYEN satıra dokunulmaz (mevcut veri doldurulmaz). "Değişen": yeni satır kimliği ya da hammadde / renk / ölçü adı ya da kimliği.
+//   · Adı YER TUTUCU ("Standart" / boş) alanın kimliğine dokunulmaz (canlıda 90 satır "Standart" kaydının kimliğini taşıyor — kullanıcı kararı).
+//   · Kimlik: kullanıcının seçicide seçtiği kayıt → satırda adıyla uyuşan kimlik varsa aynen → hammaddenin o adla TEK varyant kaydı → hiç varyantı
+//     yoksa Tanımlar'da tek etkin kayıt. Aynı adda birden çok aday → `belirsiz` (kayıt kullanıcıya sorulur). Bulunamazsa alan BOŞ kalır;
+//     adı değişmiş satırdaki eski kimlik saklanmaz. Kimlikler okunamadıysa (depo yok) yalnız bu son kural çalışır — kimlik uydurulmaz.
+// Saf. Döner { liste, belirsiz: [{ hammaddeId, hammaddeAd, tur, ad, adaylar }] } — hiçbir satır değişmediyse `liste` verilen dizinin KENDİSİ.
+// Reçete seçicisinde (160 `ReceteRenkArama`) ya da kayıt sorusunda seçilen kayıt: hammadde + ad → kimlik. YALNIZ bir sonraki reçete kaydı
+// içindir (100 `saveStok` kayıttan sonra temizler) — başka bir reçetenin aynı adlı satırına sessizce taşınmaz.
+const RECETE_KIMLIK_SECIMI = new Map();
+function receteKimlikSecimiYaz(tur, hammaddeId, ad, id) { if (id)
+    RECETE_KIMLIK_SECIMI.set(`${tur}|${hammaddeId}|${kimlikAdAnahtari(ad)}`, id); }
+function receteKimlikSecimiTemizle() { RECETE_KIMLIK_SECIMI.clear(); }
+function receteKimlikleriniYaz(eskiStok, yeniStok, tanimlar) {
+    const sonuc = { liste: yeniStok, belirsiz: [] };
+    if (typeof stokV2Aktif !== "function" || !stokV2Aktif() || !Array.isArray(yeniStok))
+        return sonuc;
+    const eskiUrun = new Map((eskiStok || []).map((u) => [u.id, u]));
+    const urunBul = (id) => yeniStok.find((u) => u.id === id);
+    const belirsizAnahtar = new Set();
+    const alanCoz = (tur, hammaddeId, ad, eldeki, tip) => {
+        const depo = tur === "renk" ? KIMLIK_DEPOSU.renk : KIMLIK_DEPOSU.olcu;
+        if (!KIMLIK_DEPOSU.hazir)
+            return { id: null };
+        const secim = RECETE_KIMLIK_SECIMI.get(`${tur}|${hammaddeId}|${kimlikAdAnahtari(ad)}`); // kullanıcının BU kayıtta seçtiği kayıt her şeyin önünde
+        if (secim && depo.get(secim) && kimlikAdAnahtari(depo.get(secim).ad) === kimlikAdAnahtari(ad))
+            return { id: secim };
+        const k = eldeki ? depo.get(eldeki) : null;
+        if (k && kimlikAdAnahtari(k.ad) === kimlikAdAnahtari(ad))
+            return { id: eldeki };
+        const idler = Array.from(new Set((urunKimlikVaryantlari(hammaddeId) || [])
+            .filter((v) => kimlikAdAnahtari(tur === "renk" ? v.renkAd : v.olcuAd) === kimlikAdAnahtari(ad)).map((v) => (tur === "renk" ? v.renkId : v.olcuId)).filter(Boolean)));
+        if (idler.length === 1)
+            return { id: idler[0] };
+        if (idler.length > 1)
+            return { id: null, adaylar: idler.map((x) => depo.get(x)).filter(Boolean) };
+        const s = kimlikSecimCoz(tur, ad, tur === "olcu" ? tip : null, tanimlar, null);
+        if (s.durum === "tek")
+            return { id: s.id };
+        if (s.durum === "cok")
+            return { id: null, adaylar: s.adaylar };
+        return { id: null };
+    };
+    let listeDegisti = false;
+    const liste = yeniStok.map((u) => {
+        const e = eskiUrun.get(u.id);
+        if (!Array.isArray(u.recete) || !u.recete.length || (e && e.recete === u.recete))
+            return u;
+        const eskiSatir = new Map(((e && e.recete) || []).filter((r) => r && r.id).map((r) => [r.id, r]));
+        let degisti = false;
+        const recete = u.recete.map((r) => {
+            if (!r || !r.hammaddeUrunId)
+                return r;
+            const o = r.id ? eskiSatir.get(r.id) : null;
+            if (o && o.hammaddeUrunId === r.hammaddeUrunId && (o.renk || "") === (r.renk || "") && (o.renkId || "") === (r.renkId || "")
+                && (o.beden || "") === (r.beden || "") && (o.olcuId || "") === (r.olcuId || ""))
+                return r;
+            const h = urunBul(r.hammaddeUrunId);
+            let y = r;
+            [["renk", r.renk, "renkId"], ["olcu", r.beden, "olcuId"]].forEach(([tur, ad, alan]) => {
+                if (stokV2YerTutucuMu(ad))
+                    return;
+                const c = alanCoz(tur, r.hammaddeUrunId, ad, r[alan] || null, (h && h.olcuTipi) || "Beden");
+                if (c.adaylar && c.adaylar.length > 1) {
+                    const a = `${tur}|${r.hammaddeUrunId}|${kimlikAdAnahtari(ad)}`;
+                    if (!belirsizAnahtar.has(a)) {
+                        belirsizAnahtar.add(a);
+                        sonuc.belirsiz.push({ hammaddeId: r.hammaddeUrunId, hammaddeAd: (h && h.ad) || r.hammaddeAd || "", tur, ad, adaylar: c.adaylar });
+                    }
+                }
+                if ((c.id || "") === (r[alan] || ""))
+                    return;
+                if (y === r)
+                    y = { ...r };
+                if (c.id)
+                    y[alan] = c.id;
+                else
+                    delete y[alan];
+            });
+            if (y !== r)
+                degisti = true;
+            return y;
+        });
+        if (!degisti)
+            return u;
+        listeDegisti = true;
+        return { ...u, recete };
+    });
+    if (listeDegisti)
+        sonuc.liste = liste;
+    return sonuc;
+}
+// Belirsiz reçete kimliklerini kullanıcıya sorar (100 `__kimlikSor`; tür ve kodla ayırt edilir), seçimi yazar (`receteKimlikSecimiYaz`) — çağıran
+// `receteKimlikleriniYaz`ı yeniden çalıştırır. Döner: true (hepsi seçildi) · false (kullanıcı vazgeçti: reçete KAYDEDİLMEZ).
+async function receteKimlikBelirsizleriSor(belirsiz) {
+    for (const b of belirsiz || []) {
+        if (typeof window === "undefined" || !window.__kimlikSor)
+            return false;
+        const id = await window.__kimlikSor({ tur: b.tur, ad: b.ad, adaylar: b.adaylar, baglam: `Reçete · ${b.hammaddeAd}` });
+        if (!id)
+            return false;
+        receteKimlikSecimiYaz(b.tur, b.hammaddeId, b.ad, id);
+    }
+    return true;
+}
 // REDDEDİLEN VARYANTLAR (v1.744.55 — kullanıcı: "sunucunun reddettiği satır normal kaydedilmiş gibi görünmesin: satırda 'Sunucuya
 // kaydedilmedi' durumu göster … kalıcı reddedilen isteğin tekrar gönderilme davranışını da doğrula"). Ölçüm (1.744.54): reddedilen
 // varyant kendiliğinden yeniden denenmiyordu, ama aynı ürüne sonra eklenen GEÇERLİ renkle birlikte yeniden gönderiliyor ve onu da
 // düşürüyordu. Reddedilen satır burada tutulur: ekranda işaretlenir, köprü onu bir daha göndermez (öteki değişiklikler takılmaz).
 // Satır yerelde durur (bekleyen yazma koruması gevşetilmedi); kullanıcı kaldırınca ya da sayfa yenilenince işaret kalkar.
+// KALICI KAYIT (v1.744.56 — kullanıcı: "reddedilen değişikliğin sonraki başarılı yazmada inceleme kaydını kaybetmesini düzelt"):
+// ret yalnız bellekte tutuluyordu; bekleyen defterdeki "inceleme gerekiyor" kaydı ise aynı tablonun SONRAKİ başarılı yazmasında
+// siliniyordu — reddedilen değişikliğin izi kalmıyor, sayfa yenilenince satır da işaret de kayboluyordu. Artık her ret satır düzeyinde
+// İNCELEME KAYDI olur (030 `incelemeEkle`, tablo `kimlik_reddi`, yerel depoda kalıcı): başka yazmalar onu silmez, sayfa yenilense de
+// "İnceleme gerekiyor" şeridinde durur; kullanıcı satırı kaldırınca / kaydı kapatınca ya da aynı rengi yeniden ekleyince kalkar.
+// Bellekteki harita o kaydın aynasıdır (hücre başına depo okumamak için); `kimlikReddiEsitle` ikisini eşitler.
+const KIMLIK_REDDI_TABLO = "kimlik_reddi";
 const KIMLIK_REDDI = new Map();
 const _kimlikReddiDinleyenler = new Set();
+function kimlikReddiEsitle(inceleme) {
+    let d = inceleme;
+    if (!d) {
+        try {
+            d = typeof incelemeOku === "function" && typeof window !== "undefined" ? incelemeOku() : {};
+        }
+        catch (e) {
+            d = {};
+        }
+    }
+    const kayitlar = (d && d[KIMLIK_REDDI_TABLO]) || {};
+    const once = [...KIMLIK_REDDI.keys()].sort().join("\n");
+    KIMLIK_REDDI.clear();
+    Object.entries(kayitlar).forEach(([a, v]) => KIMLIK_REDDI.set(a, { sebep: (v && v.hamSebep) || (v && v.sebep) || "", kaynak: (v && v.kaynak) || "sunucu", zaman: (v && v.zamanMs) || 0 }));
+    if ([...KIMLIK_REDDI.keys()].sort().join("\n") !== once)
+        kimlikReddiDuyur();
+}
 const kimlikReddiAnahtari = (urunId, renk, beden) => `${urunId}|${stokV2YerTutucuMu(renk) ? "" : kimlikAdAnahtari(renk)}|${stokV2YerTutucuMu(beden) ? "" : kimlikAdAnahtari(beden)}`;
 function kimlikReddiOku(urunId, renk, beden) { return KIMLIK_REDDI.get(kimlikReddiAnahtari(urunId, renk, beden)) || null; }
 function kimlikReddiDuyur() { _kimlikReddiDinleyenler.forEach((f) => { try {
@@ -9219,12 +9461,50 @@ function kimlikReddiYaz(urunId, renk, beden, sebep, kaynak) {
     const a = kimlikReddiAnahtari(urunId, renk, beden);
     if (KIMLIK_REDDI.has(a))
         return false;
-    KIMLIK_REDDI.set(a, { sebep: String(sebep || "").slice(0, 400), kaynak: kaynak || "sunucu", zaman: Date.now() });
+    const kayit = { sebep: String(sebep || "").slice(0, 400), kaynak: kaynak || "sunucu", zaman: Date.now() };
+    KIMLIK_REDDI.set(a, kayit);
+    // Kalıcı inceleme kaydı: şeritte "ÜRÜN · renk / ölçü — sebep" olarak okunur; `kimlikReddi` satırın kendisini taşır.
+    if (typeof incelemeEkle === "function" && typeof window !== "undefined") {
+        const kod = (/KR0\d\d/.exec(kayit.sebep) || [])[0] || (kaynak === "istemci" ? "KIMLIK" : null);
+        try {
+            incelemeEkle(KIMLIK_REDDI_TABLO, a, { kod, kaynak: kayit.kaynak, hamSebep: kayit.sebep, zamanMs: kayit.zaman, kimlikReddi: { urunId, renk: renk || "Standart", beden: beden || "Standart" },
+                sebep: `${stokV2YerTutucuMu(renk) ? "renksiz" : renk} / ${stokV2YerTutucuMu(beden) ? "ölçüsüz" : beden} — sunucuya kaydedilmedi: ${kayit.sebep}` });
+        }
+        catch (e) { /* depo yoksa yalnız bellekte */ }
+    }
     kimlikReddiDuyur();
     return true;
 }
-function kimlikReddiSil(urunId, renk, beden) { if (KIMLIK_REDDI.delete(kimlikReddiAnahtari(urunId, renk, beden)))
-    kimlikReddiDuyur(); }
+function kimlikReddiSil(urunId, renk, beden) {
+    const a = kimlikReddiAnahtari(urunId, renk, beden);
+    if (!KIMLIK_REDDI.delete(a))
+        return;
+    if (typeof incelemeSil === "function" && typeof window !== "undefined") {
+        try {
+            incelemeSil(KIMLIK_REDDI_TABLO, a);
+        }
+        catch (e) { /* */ }
+    }
+    kimlikReddiDuyur();
+}
+// Kullanıcı aynı rengi / ölçüyü YENİDEN ekliyor (sebebi düzeltmiş olabilir): o ürün + renk (ya da ölçü) için eski ret işaretleri kalkar,
+// yoksa köprü yeni denemeyi de "önceki ret" diye göndermezdi.
+function kimlikReddiTemizle(urunId, renk, beden) {
+    const on = `${urunId}|`;
+    [...KIMLIK_REDDI.keys()].filter((a) => a.startsWith(on)).forEach((a) => {
+        const [, r, b] = a.split("|");
+        if ((renk != null && r === (stokV2YerTutucuMu(renk) ? "" : kimlikAdAnahtari(renk))) || (beden != null && b === (stokV2YerTutucuMu(beden) ? "" : kimlikAdAnahtari(beden)))) {
+            KIMLIK_REDDI.delete(a);
+            if (typeof incelemeSil === "function" && typeof window !== "undefined") {
+                try {
+                    incelemeSil(KIMLIK_REDDI_TABLO, a);
+                }
+                catch (e) { /* */ }
+            }
+        }
+    });
+    kimlikReddiDuyur();
+}
 function kimlikReddiDinle(f) { _kimlikReddiDinleyenler.add(f); return () => { _kimlikReddiDinleyenler.delete(f); }; }
 // Ürünün reddedilmiş satırı var mı (başarı bildirimi için).
 function kimlikReddiUrunde(urunId) { const on = `${urunId}|`; return [...KIMLIK_REDDI.entries()].filter(([a]) => a.startsWith(on)).map(([, v]) => v); }
@@ -10330,6 +10610,55 @@ function ambalajRengiUygula(receteSatiri, siparis, stok, kalem) {
         return receteSatiri.hammaddeUrunId === tercih.urunId ? tercih.renk : receteSatiri.renk;
     const urun = (stok || []).find((x) => x.id === receteSatiri.hammaddeUrunId);
     return ambalajDegiskenSatirMi(receteSatiri, urun) ? tercih.renk : receteSatiri.renk;
+}
+// TÜKETİM HAREKETİNİN REÇETE BAĞI (v1.744.57): reçeteden düşen hareket hangi ürünün reçetesindeki hangi satırdan geldiğini taşır. Sunucu
+// (Paket R) hedef varyantı O SATIRDAN çözer ve gönderilen renk / ölçüyü reçeteyle karşılaştırır: reçete bu arada değişmişse (bayat) ya da
+// yük başka varyantı gösteriyorsa teslim bütünüyle reddedilir. `ambalajRengi`: renk reçeteden değil siparişteki kutu tercihinden geldi
+// (`ambalajRengiUygula`) — sunucu o satırda rengi yükten alır. Kimliği olmayan (çok eski) reçete satırında bağ YOK: bugünkü adlı yol.
+function receteTuketimBagi(mamul, receteSatiri, etkinRenk) {
+    if (!mamul || !mamul.id || !receteSatiri || !receteSatiri.id)
+        return {};
+    // GÖRÜLEN REÇETE (v1.744.58): hesabın dayandığı birim miktar ve proses de gider. Açık üretim emri reçeteyi dondurmaz — tüketim teslim
+    // anındaki GÜNCEL reçeteyle yapılır; sunucudaki satır bu arada değiştiyse (başka cihaz) eski miktarla tüketim reddedilir (KR087).
+    return { receteUrunId: mamul.id, receteSatirId: receteSatiri.id, receteMiktar: Number(receteSatiri.miktar) || 0, receteProses: receteSatiri.proses || "",
+        ...((etkinRenk || "") !== (receteSatiri.renk || "") ? { ambalajRengi: true } : {}) };
+}
+// REÇETE DÜZENLEMESİNDE SATIR KİMLİĞİ KORUNUR (v1.744.58 — kullanıcı: "Reçete satırı düzenlemesinde mevcut satır kimliğini koru; yalnız
+// gerçek kopyada yeni kimlik üret. Böylece miktar değişikliği yeni satır sayılmasın ve açık teslim formunun bağı gereksiz yere kopmasın").
+// Ekran bir satırı düzenlerken eskisini silip yenisini kimliksiz ekliyordu (`receteGrubuGuncelle`): her düzenleme yeni satır kimliği
+// üretiyor, miktar değişikliği bile sunucuda "yeni satır" sayılıyor, tüketim bağı kopuyordu. Burada kimliksiz her yeni satır, AYNI
+// çağrıda silinen satırlardan birinin YERİNE geçiyorsa onun kimliğini alır. Eşleme (her eski kimlik bir kez): aynı mamul rengi + mamul
+// bedeni + hammadde + hammadde ölçüsü → aynı mamul rengi + mamul bedeni + hammadde → aynı mamul rengi + mamul bedeni (hammadde değişimi)
+// → silinen ve eklenen sayısı eşitse sırayla. Karşılığı olmayan yeni satır (gerçek kopya / yeni ekleme) yeni kimlik alır. Kimliğiyle
+// gelen satır aynen. Saf: `kimlikUret` sınamada sabitlenebilir.
+function receteSatirKimlikleriniKoru(eskiRecete, silinecekIdler, yeniSatirlar, kimlikUret) {
+    const uret = kimlikUret || (() => uid("recete"));
+    const sil = new Set(silinecekIdler || []);
+    const eskiler = (eskiRecete || []).filter((r) => r && r.id && sil.has(r.id));
+    const kullanilan = new Set((yeniSatirlar || []).map((s) => s && s.id).filter(Boolean));
+    const a = (x) => String(x == null ? "" : x);
+    const kurallar = [
+        (o, s) => a(o.mamulRenk) === a(s.mamulRenk) && a(o.mamulBeden) === a(s.mamulBeden) && o.hammaddeUrunId === s.hammaddeUrunId && a(o.beden) === a(s.beden),
+        (o, s) => a(o.mamulRenk) === a(s.mamulRenk) && a(o.mamulBeden) === a(s.mamulBeden) && o.hammaddeUrunId === s.hammaddeUrunId,
+        (o, s) => a(o.mamulRenk) === a(s.mamulRenk) && a(o.mamulBeden) === a(s.mamulBeden),
+    ];
+    const sonuc = (yeniSatirlar || []).map((s) => (s && s.id ? s : null));
+    kurallar.forEach((uyar) => {
+        (yeniSatirlar || []).forEach((s, i) => {
+            if (sonuc[i] || !s)
+                return;
+            const o = eskiler.find((e) => !kullanilan.has(e.id) && uyar(e, s));
+            if (o) {
+                kullanilan.add(o.id);
+                sonuc[i] = { ...s, id: o.id };
+            }
+        });
+    });
+    const bos = eskiler.filter((e) => !kullanilan.has(e.id));
+    const kalan = sonuc.map((x, i) => (x ? -1 : i)).filter((i) => i >= 0);
+    if (kalan.length && eskiler.length === (yeniSatirlar || []).length && bos.length === kalan.length)
+        kalan.forEach((i, n) => { sonuc[i] = { ...yeniSatirlar[i], id: bos[n].id }; });
+    return sonuc.map((x, i) => x || { ...yeniSatirlar[i], id: uret() });
 }
 // ================= REÇETE GERÇEKLEŞMESİ =================
 //
@@ -15951,6 +16280,8 @@ async function fisKesGonder(yuk) {
     const hatali = stokSatirlari(yuk).find((s) => s && s._kimlikHatasi);
     if (hatali)
         throw new Error(hatali._kimlikHatasi);
+    // EMİR KAPISI (v1.744.58): reçeteye bağlı tüketim, üretim emri sunucuya kaydedilmeden gönderilmez (030 `receteBagiEmriBekle`).
+    await receteBagiEmriBekle(stokSatirlari(yuk));
     const r = await supabaseIstek("rpc/fis_kes", { method: "POST", body: JSON.stringify({ p: { ...yuk, istemci: fisIstemciBilgisi() } }) });
     if (!r || !r.fisNo)
         throw new Error("Sunucu fiş numarası döndürmedi");
@@ -17855,6 +18186,7 @@ function useUretimTeslim(d) {
                         renk: etkinRenk, beden: r.beden, miktar: -tuketilecek,
                         kaynak: "Üretim", cariId: null, siparisNo: siparis.siparisNo, uretimId: siparis.id,
                         fisNo: satirFisNo(fisNo), ...satirTuru(fisNo),
+                        ...receteTuketimBagi(urun, r, etkinRenk),
                     });
                 });
                 if (!pDegisti)
@@ -19003,6 +19335,7 @@ function useProsesVer(d) {
                             id: uid("hrk"), tarih: new Date().toISOString(),
                             renk: etkinRenk, beden: r.beden, miktar: -tuketilecek,
                             kaynak: "Üretim", cariId: null, siparisNo: siparis.siparisNo, uretimId: siparis.id, fisNo: satirFisNo(araFisNo), ...satirTuru(araFisNo),
+                            ...receteTuketimBagi(urun, r, etkinRenk),
                         });
                     });
                     if (!pDegisti)
@@ -23891,7 +24224,9 @@ function AtolyeUygulamasi() {
     // İNCELEME GEREKEN SATIRLAR (v1.744.0, F2 — 030 incelemeOku): sunucunun kalıcı olarak reddettiği satırlar; ayrı şerit.
     const [incelemeKayitlari, setIncelemeKayitlari] = useState(() => (typeof incelemeOku === "function" ? incelemeOku() : {}));
     useEffect(() => {
-        window.__incelemeDegisti = (d) => setIncelemeKayitlari({ ...d });
+        // Kimlik retleri de inceleme kaydıdır (045): depo değişince (başka sekme, "kaydı kapat") bellekteki ayna eşitlenir.
+        window.__incelemeDegisti = (d) => { kimlikReddiEsitle(d); setIncelemeKayitlari({ ...d }); };
+        kimlikReddiEsitle(); // açılış: önceki oturumdan kalan ret kayıtları işaretleri geri getirir
         return () => { window.__incelemeDegisti = null; };
     }, []);
     const [surumSeridiKapali, setSurumSeridiKapali] = useState(false);
@@ -25407,7 +25742,7 @@ function AtolyeUygulamasi() {
         setTanimlar(kodlu);
         tanimRef.current = kodlu; // v1.744.16: sıradaki tanım işi (otomatik / yeniden gönderme) render beklemeden bu hâli görür
         try {
-            await tekilYaz("tanimlar:data", "tanimlar", kodlu, { tetikleyen: secenek.tetikleyen });
+            await tanimYazimiIzle(tekilYaz("tanimlar:data", "tanimlar", kodlu, { tetikleyen: secenek.tetikleyen }));
         }
         catch (e) {
             kaydetmeHatasiBildir(e, "Tanımlar", kodlu);
@@ -25498,9 +25833,11 @@ function AtolyeUygulamasi() {
         const otomatik = yeniRenkReceteSatirlari({ ...urun, recete: [...(urun.recete || []), ...kopyalanan] }, ad, stok);
         const yeniRecete = [...kopyalanan, ...otomatik.satirlar.map((r) => ({ id: uid("recete"), ...r }))];
         setStok((prev) => {
-            const next = prev.map((p) => p.id === urunId
+            // Kopyalanan / kendiliğinden eşleşen reçete satırlarına hammadde kimliği (v1.744.57): tek anlamlıysa yazılır, belirsizse BOŞ kalır
+            // (bu yolda soru yok — satır adla durur, kullanıcı reçetede rengi seçince kimlik sorulur).
+            const next = receteKimlikleriniYaz(prev, prev.map((p) => p.id === urunId
                 ? { ...p, variants: [...p.variants, ...yeniVariants], recete: [...(p.recete || []), ...yeniRecete] }
-                : p);
+                : p), tanimlar).liste;
             yazimiIzle(tabloYaz("stok:items", "urunler", next), "Stok kartları", next);
             return next;
         });
@@ -25514,7 +25851,19 @@ function AtolyeUygulamasi() {
         // Sunucu aynı kuralı uygular (29-b3a2) — burada ayıklanmasa kaydın TAMAMI reddedilirdi.
         const fy = fiyatAlanYetkileri(guncelDurumRef.current.tanimlar, aktifKullaniciRef.current);
         const suz = fiyatDegisiklikleriniSuz(guncelDurumRef.current.stok, nextHam, fy);
-        const next = suz.liste;
+        // REÇETE SATIRINA HAMMADDE KİMLİĞİ (v1.744.57, 045 `receteKimlikleriniYaz`): yeni / değişen satıra renk ve ölçü KAYDININ kimliği yazılır.
+        // Aynı adda birden çok kayıt varsa hangisi olduğu SORULUR; kullanıcı vazgeçerse reçete kaydedilmez (ada bakarak tahmin yok).
+        let rk = receteKimlikleriniYaz(guncelDurumRef.current.stok, suz.liste, guncelDurumRef.current.tanimlar);
+        if (rk.belirsiz.length) {
+            if (!(await receteKimlikBelirsizleriSor(rk.belirsiz))) {
+                receteKimlikSecimiTemizle();
+                showToast("Reçete KAYDEDİLMEDİ — aynı adda birden çok renk / ölçü kaydı var ve hangisi olduğu seçilmedi.");
+                return { ok: false, vazgecildi: true, hata: "kimlik seçilmedi" };
+            }
+            rk = receteKimlikleriniYaz(guncelDurumRef.current.stok, suz.liste, guncelDurumRef.current.tanimlar);
+        }
+        receteKimlikSecimiTemizle();
+        const next = rk.liste;
         if (suz.geriAlinan > 0) {
             showToast(`Fiyat değişikliği KAYDEDİLMEDİ — yetkiniz yok (${[suz.satis ? "satış fiyatı: sipariş düzenleme" : "", suz.alis ? "alış fiyatı: muhasebe düzenleme" : ""].filter(Boolean).join("; ")}). Öteki alanlar kaydedildi.`);
             gunlukYaz(`Yetkisiz fiyat değişikliği kayıttan ayıklandı: ${suz.satis} satış, ${suz.alis} alış`, "guvenlik", { satis: suz.satis, alis: suz.alis });
@@ -25526,6 +25875,7 @@ function AtolyeUygulamasi() {
         // ürün kendi satırında, sıkışma yok), yerele görselsiz.
         const { stok: yerelStok, gorseller } = gorselleriAyir(next);
         try {
+            await tanimYazimiBekle(); // yeni açılan renk / model rengi önce sunucuya yazılsın (030): varyant isteği onun kimliğini taşır
             const yazim = await tabloYaz("stok:items", "urunler", next, yerelStok);
             // Görsel yazımı stok yazımını BEKLETMİYOR ve hatası stok kaydını düşürmüyor: görsel
             // kaybı can sıkıcı, stok kaybı iş durduran bir şey.
@@ -27069,7 +27419,7 @@ function AtolyeUygulamasi() {
         tanimSilinenleriCopeAt(kodlu);
         setTanimlar(kodlu);
         tanimRef.current = kodlu;
-        kodluYazSonRef.current = yazimiIzle(tekilYaz("tanimlar:data", "tanimlar", kodlu, { tetikleyen }), "Tanımlar", kodlu); // otomatik tanım işi (sıralı) bunu bekler
+        kodluYazSonRef.current = tanimYazimiIzle(yazimiIzle(tekilYaz("tanimlar:data", "tanimlar", kodlu, { tetikleyen }), "Tanımlar", kodlu)); // otomatik tanım işi (sıralı) bunu bekler
         return kodlu;
     }, [tanimSilinenleriCopeAt]);
     // ================= OTOMATİK TANIM YAZMA GİRİŞİ (v1.744.16) =================
@@ -29253,6 +29603,7 @@ function AtolyeUygulamasi() {
                         React.createElement("span", { style: { flex: "1 1 320px" } },
                             React.createElement("b", null, tabloAciklamasi(tablo).ad),
                             " \u00B7 ",
+                            tablo === KIMLIK_REDDI_TABLO && v.kimlikReddi ? `${((stok || []).find((p) => p.id === v.kimlikReddi.urunId) || {}).ad || "ürün"} · ` : "",
                             String(v.sebep || "").replace(/^Supabase \d+:\s*/, "")),
                         React.createElement("span", { className: "mono", style: { fontSize: 10, color: "var(--erp-text-2)" } }, v.zaman ? tarihYaz(v.zaman) : ""),
                         tablo === "tanimlar" && v.kod === "CAKISMA" && (React.createElement("span", { "data-tanim-cakisma": "1", style: { flexBasis: "100%", display: "flex", flexDirection: "column", gap: 4 } },
@@ -29289,29 +29640,42 @@ function AtolyeUygulamasi() {
                                         tanimBekleyenTabanSil();
                                         bulutDegisikligiUygula(["tanimlar"]).then(() => showToast("Sunucudaki Tanımlar alındı")).catch((e) => showToast(`Tanımlar alınamadı: ${e && e.message}`));
                                     } }, "Sunucudakini al")))),
-                        React.createElement("button", { type: "button", className: "btn-ghost", "data-inceleme-yeniden": sid, style: { padding: "3px 8px", fontSize: 11 }, onClick: () => {
+                        tablo === KIMLIK_REDDI_TABLO && (React.createElement("button", { type: "button", className: "btn-ghost", "data-kimlik-reddi-kapat": sid, style: { padding: "3px 8px", fontSize: 11 }, onClick: () => {
+                                const kr = v.kimlikReddi || {};
+                                gunlukYaz(`Kimlik reddi kapatıldı: ${v.sebep || sid}`, "guvenlik", { satir: sid, kod: v.kod, kimlikReddi: kr });
+                                const mevcut = guncelDurumRef.current.stok || [];
+                                const u = mevcut.find((p) => p.id === kr.urunId);
+                                const kaldirilacak = u && (u.variants || []).some((x) => kimlikReddiAnahtari(u.id, x.renk, x.beden) === sid);
+                                // Satır ekranda duruyorsa önce o kaldırılır (köprü işaretli satır için sunucuya istek göndermez, işareti kendisi kaldırır).
+                                if (kaldirilacak)
+                                    saveStok(mevcut.map((p) => (p.id === u.id ? { ...p, variants: p.variants.filter((x) => kimlikReddiAnahtari(u.id, x.renk, x.beden) !== sid) } : p)));
                                 incelemeSil(tablo, sid);
-                                if (v.anahtar)
-                                    bekleyenYazmaEkle(v.anahtar, tablo, "inceleme: elle yeniden deneme");
-                                bekleyenleriYenidenGonder(false);
-                            } }, "Yeniden dene"),
-                        (!aktifKullanici || aktifKullanici.rol === "Yönetici") && (React.createElement("button", { type: "button", className: "btn-ghost", "data-inceleme-birak": sid, style: { padding: "3px 8px", fontSize: 11, color: "var(--erp-danger, #B3261E)", borderColor: "var(--erp-danger, #B3261E)" }, onClick: () => {
-                                if (!window.confirm(`${tabloAciklamasi(tablo).ad}: sunucunun reddettiği bu değişiklik BIRAKILACAK; sunucudaki hâl geçerli kalır.\n\n`
-                                    + "Bu cihazdaki reddedilen hâlin kopyası günlüğe (güvenlik) yazılır. Sayfa buluttan yeniden açılır. Devam?"))
-                                    return;
-                                gunlukYaz(`İnceleme bırakıldı: ${tabloAciklamasi(tablo).ad} ${sid}`, "guvenlik", { tablo, satir: sid, kod: v.kod, sebep: v.sebep, yerelYedek: v.kayit || null });
-                                try {
-                                    window.localStorage.setItem(`inceleme-yedek:${tablo}:${sid}:${Date.now()}`, JSON.stringify(v));
-                                }
-                                catch (e) { /* */ }
-                                incelemeSil(tablo, sid);
-                                if (v.anahtar) {
-                                    bekleyenKayitTemizle(tablo);
-                                    bekleyenYazmaSil(v.anahtar);
-                                }
-                                showToast("Bırakıldı — sayfa buluttan yeniden açılıyor");
-                                setTimeout(() => window.location.reload(), 1200);
-                            } }, "Yerel h\u00E2li b\u0131rak, sunucudakini al")))))))),
+                                showToast("Kayıt kapatıldı — reddedilen satır bu ekrandan da kaldırıldı");
+                            } }, "Kayd\u0131 kapat")),
+                        tablo !== KIMLIK_REDDI_TABLO && (React.createElement(React.Fragment, null,
+                            React.createElement("button", { type: "button", className: "btn-ghost", "data-inceleme-yeniden": sid, style: { padding: "3px 8px", fontSize: 11 }, onClick: () => {
+                                    incelemeSil(tablo, sid);
+                                    if (v.anahtar)
+                                        bekleyenYazmaEkle(v.anahtar, tablo, "inceleme: elle yeniden deneme");
+                                    bekleyenleriYenidenGonder(false);
+                                } }, "Yeniden dene"),
+                            (!aktifKullanici || aktifKullanici.rol === "Yönetici") && (React.createElement("button", { type: "button", className: "btn-ghost", "data-inceleme-birak": sid, style: { padding: "3px 8px", fontSize: 11, color: "var(--erp-danger, #B3261E)", borderColor: "var(--erp-danger, #B3261E)" }, onClick: () => {
+                                    if (!window.confirm(`${tabloAciklamasi(tablo).ad}: sunucunun reddettiği bu değişiklik BIRAKILACAK; sunucudaki hâl geçerli kalır.\n\n`
+                                        + "Bu cihazdaki reddedilen hâlin kopyası günlüğe (güvenlik) yazılır. Sayfa buluttan yeniden açılır. Devam?"))
+                                        return;
+                                    gunlukYaz(`İnceleme bırakıldı: ${tabloAciklamasi(tablo).ad} ${sid}`, "guvenlik", { tablo, satir: sid, kod: v.kod, sebep: v.sebep, yerelYedek: v.kayit || null });
+                                    try {
+                                        window.localStorage.setItem(`inceleme-yedek:${tablo}:${sid}:${Date.now()}`, JSON.stringify(v));
+                                    }
+                                    catch (e) { /* */ }
+                                    incelemeSil(tablo, sid);
+                                    if (v.anahtar) {
+                                        bekleyenKayitTemizle(tablo);
+                                        bekleyenYazmaSil(v.anahtar);
+                                    }
+                                    showToast("Bırakıldı — sayfa buluttan yeniden açılıyor");
+                                    setTimeout(() => window.location.reload(), 1200);
+                                } }, "Yerel h\u00E2li b\u0131rak, sunucudakini al")))))))))),
                 Object.keys(bekleyenYazmalar).length > 0 && (React.createElement("div", { "data-bekleyen-yazma": Object.keys(bekleyenYazmalar).length, style: { display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 8, background: "var(--erp-orange-bg)",
                         border: "1.5px solid #E1611F", borderRadius: "var(--erp-r-md)", padding: "7px 12px", fontSize: 12, color: "#8A3F1A" } },
                     React.createElement("b", null, "Buluta g\u00F6nderilemeyen kay\u0131t var:"),
@@ -29811,6 +30175,7 @@ function AtolyeUygulamasi() {
                         React.createElement("b", null, bulutGirisAyrinti.sebep)))) : (React.createElement("div", { style: { fontSize: 12 } }, "Bulut giri\u015Fi denenmedi (Supabase ba\u011Flant\u0131s\u0131 tan\u0131ml\u0131 de\u011Fil).")))),
             kimlikSorusu && (React.createElement("div", { "data-kimlik-sor": kimlikSorusu.tur, style: { position: "fixed", inset: 0, zIndex: 4000, background: "rgba(16,24,40,0.45)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 } },
                 React.createElement("div", { style: { background: "#fff", borderRadius: "var(--erp-r-md)", border: "1.5px solid var(--erp-purple)", padding: 16, maxWidth: 460, width: "100%" } },
+                    kimlikSorusu.baglam ? React.createElement("div", { "data-kimlik-sor-baglam": true, style: { fontSize: 11.5, color: "var(--erp-ink-soft)", marginBottom: 4 } }, kimlikSorusu.baglam) : null,
                     React.createElement("div", { style: { fontWeight: 700, fontSize: 14, marginBottom: 6 } },
                         "\"",
                         kimlikSorusu.ad,
@@ -36204,6 +36569,7 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
     function kimlikliEkleKontrol(tur, urunId, ad, tip, secilenId) {
         if (!stokV2Aktif())
             return true;
+        kimlikReddiTemizle(urunId, tur === "renk" ? ad : null, tur === "olcu" ? ad : null); // yeniden deneme: eski ret işareti kalkar
         const s = kimlikSecimCoz(tur, ad, tip, tanimlar, secilenId);
         if (s.durum === "tek") {
             kimlikSecimiYaz(tur, urunId, ad, s.id);
@@ -36548,7 +36914,8 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
                 return urunRenkEkleHali(p, hammaddeRengi.renk).urun;
             if (p.id !== productId)
                 return p;
-            const eklenenler = yeniSatirlar.map((s) => ({ id: uid("recete"), ...s }));
+            // Düzenlenen satır KİMLİĞİNİ korur (v1.744.58, 055 `receteSatirKimlikleriniKoru`); yalnız karşılığı olmayan (gerçek kopya / yeni) satır yeni kimlik alır.
+            const eklenenler = receteSatirKimlikleriniKoru(p.recete, silinecekIdler, yeniSatirlar);
             // YERİNDE GÜNCELLE (v1.567.0): değişen satırlar (renk, boy, açıklama…) silinip SONA ekleniyordu; reçete kartı
             // her düzenlemede listenin sonuna kayıyordu. Yeni satırlar ilk silinen satırın yerine konur; silme yoksa sona.
             const sil = new Set(silinecekIdler);
@@ -38817,7 +39184,7 @@ function ReceteRenkSecimi({ hammaddeId, yr, onChange, children, value, style, ti
         konum && createPortal(React.createElement("div", { onMouseDown: (e) => { if (e.target === e.currentTarget)
                 setKonum(null); }, style: { position: "fixed", inset: 0, zIndex: 3000, background: "transparent" } },
             React.createElement("div", { style: { position: "fixed", left: konum.left, ...(konum.top != null ? { top: konum.top } : { bottom: konum.bottom }), width: konum.genislik } },
-                React.createElement(ReceteRenkArama, { hammaddeId: hammaddeId, yr: yr, secili: value, onKapat: () => setKonum(null), onSec: (ad) => { if (ad !== value)
+                React.createElement(ReceteRenkArama, { hammaddeId: hammaddeId, yr: yr, secili: value, onKapat: () => setKonum(null), onSec: (ad, kayitSecildi) => { if (ad !== value || kayitSecildi)
                         onChange({ target: { value: ad } }); } }))), document.body)));
 }
 function ReceteRenkArama({ hammaddeId, yr, onSec, onKapat, secili }) {
@@ -38829,9 +39196,21 @@ function ReceteRenkArama({ hammaddeId, yr, onSec, onKapat, secili }) {
     const t = nrm(q);
     const uyan = (ad) => !t || nrm(ad).includes(t);
     const sirala = (l) => l.filter(uyan).sort((a, b) => (nrm(b).startsWith(t) ? 1 : 0) - (nrm(a).startsWith(t) ? 1 : 0));
-    const sonuc = [...sirala(kart).map((ad) => ({ ad, kartta: true })), ...(t ? sirala(tanim).map((ad) => ({ ad, kartta: false })) : [])].slice(0, 30);
+    // KİMLİKLİ SEÇENEK (v1.744.57 — "seçeneğin değeri ID olsun; aynı adlı kayıtlar tür ve kodla ayırt edilsin"): hammaddede aynı adla
+    // birden çok ETKİN renk kaydı varsa her kayıt AYRI seçenek olur (etiket: tür · kod); seçilen kaydın kimliği reçete satırına yazılır
+    // (045 `receteKimlikSecimiYaz` → kayıtta `receteKimlikleriniYaz`). Tek kayıtlı adda seçenek eskisi gibi; kimlik kayıtta kendiliğinden yazılır.
+    const kayitlar = (ad) => {
+        const l = (typeof urunKimlikVaryantlari === "function" && urunKimlikVaryantlari(hammaddeId)) || [];
+        const m = new Map();
+        l.filter((v) => v.renkId && v.aktif && v.renkAktif !== false && nrm(v.renkAd) === nrm(ad)).forEach((v) => { if (!m.has(v.renkId))
+            m.set(v.renkId, v); });
+        return m.size > 1 ? [...m.values()] : [];
+    };
+    const sonuc = [...sirala(kart).flatMap((ad) => { const ks = kayitlar(ad); return ks.length ? ks.map((v) => ({ ad, kartta: true, renkId: v.renkId, etiket: kimlikRenkEtiketi(v, true) })) : [{ ad, kartta: true }]; }),
+        ...(t ? sirala(tanim).map((ad) => ({ ad, kartta: false })) : [])].slice(0, 30);
     const tam = t && [...kart, ...tanim].some((ad) => nrm(ad) === t);
-    const sec = (ad, yeni) => { yr.sec(hammaddeId, ad, yeni, renkKodu, onSec); onKapat(); };
+    const sec = (ad, yeni, renkId) => { if (renkId)
+        receteKimlikSecimiYaz("renk", hammaddeId, ad, renkId); yr.sec(hammaddeId, ad, yeni, renkKodu, (x) => onSec(x, !!renkId)); onKapat(); };
     const kutu = { fontSize: 13, padding: "3px 6px", border: "1px solid var(--erp-accent)", borderRadius: "var(--erp-r-sm)", minWidth: 0, flex: 1 };
     return (React.createElement("span", { "data-recete-renk-arama": "1", style: { display: "flex", flexDirection: "column", gap: 3, width: "100%", boxSizing: "border-box", textAlign: "left",
             background: "#fff", border: "1px solid var(--erp-line)", borderRadius: "var(--erp-r-md)", padding: 5, boxShadow: "0 6px 18px rgba(16,24,40,0.10)" } },
@@ -38849,9 +39228,9 @@ function ReceteRenkArama({ hammaddeId, yr, onSec, onKapat, secili }) {
                 } }),
             React.createElement("button", { type: "button", title: "Vazge\u00E7", onClick: onKapat, style: { border: "none", background: "none", cursor: "pointer", color: "var(--erp-text-3)", fontWeight: 700 } }, "\u00D7")),
         React.createElement("span", { style: { display: "flex", flexDirection: "column", maxHeight: 220, overflowY: "auto" } },
-            sonuc.map((s) => (React.createElement("button", { key: s.ad, type: "button", "data-recete-renk-secenek": s.ad, onMouseDown: (e) => e.preventDefault(), onClick: () => sec(s.ad, false), style: { textAlign: "left", border: "none", background: s.ad === secili ? "var(--erp-hover)" : "transparent", fontWeight: s.ad === secili ? 700 : 400, padding: "6px 8px", fontSize: 14, cursor: "pointer", borderRadius: "var(--erp-r-sm)" } },
-                s.ad === secili ? "✓ " : "",
-                s.ad,
+            sonuc.map((s) => (React.createElement("button", { key: s.renkId || s.ad, type: "button", "data-recete-renk-secenek": s.ad, "data-recete-renk-kimlik": s.renkId || undefined, onMouseDown: (e) => e.preventDefault(), onClick: () => sec(s.ad, false, s.renkId), style: { textAlign: "left", border: "none", background: s.ad === secili ? "var(--erp-hover)" : "transparent", fontWeight: s.ad === secili ? 700 : 400, padding: "6px 8px", fontSize: 14, cursor: "pointer", borderRadius: "var(--erp-r-sm)" } },
+                s.ad === secili && !s.renkId ? "✓ " : "",
+                s.etiket || s.ad,
                 !s.kartta && React.createElement("span", { style: { marginLeft: 6, fontSize: 11, color: "var(--erp-text-3)" } }, "tan\u0131ml\u0131 \u00B7 sto\u011Fa eklenir")))),
             t && sonuc.length === 0 && React.createElement("span", { style: { fontSize: 12, color: "var(--erp-text-3)", padding: "3px 6px" } },
                 "\"",
@@ -53925,7 +54304,24 @@ function StokFisiFormu({ pencereId, tip, cari: gelenCari, cariler, stok, asortil
         const v = seciliUrun.variants.find((x) => stokAnahtarNrm(x.renk) === stokAnahtarNrm(renk) && stokAnahtarNrm(x.beden) === stokAnahtarNrm(beden));
         return v ? v.miktar : 0;
     }
-    function kalemEkle() {
+    // KİMLİK ESASLI KALEM (v1.744.56 — kullanıcı: "Cari fişi ve sipariş seçicilerini de kimlik esaslı tamamla"). Bu form yalnız ürünün
+    // MEVCUT varyantlarını sunar (renk listesi ve ölçü kutuları ürünün varyantlarından); üründe olmayan renk / ölçüye miktar girilemez.
+    // Seçilen renk + ölçü tek varyanta denk geliyorsa fiş satırı o varyantın kimliğiyle gider (078). Aynı adla BİRDEN ÇOK varyant varsa
+    // (eski veri: "40" hem Beden hem Boyut kaydında) ad hangisi olduğunu söylemez: kalem eklenmeden önce KAYIT sorulur (kayıt seçme
+    // penceresi); seçilen kimlik fişe kadar taşınır, vazgeçilirse kalem EKLENMEZ. Kimlikler okunamıyorsa bugünkü yol (ad) aynen.
+    // Soru bekleme içerdiği için ayrı adımda; değerler bekleme ÖNCESİ alınır (pencere açıkken form değiştirilemez).
+    async function kalemEkle() {
+        const u = seciliUrun, renk = kRenk, olculer = gosterilecekOlculer, miktarlar = kMiktarlar;
+        if (u && renk) {
+            const s = await ikizVaryantSor(u.id, renk, olculer.filter((x) => (parseFloat(miktarlar[x]) || 0) > 0), stokAnahtarNrm);
+            if (!s.tamam) {
+                showToast(`Kalem eklenmedi — "${s.vazgecilen}" için kayıt seçilmedi`);
+                return;
+            }
+        }
+        return kalemEkleGovde();
+    }
+    function kalemEkleGovde() {
         if (!seciliUrun || !kRenk)
             return showToast("Ürün ve renk seçin");
         const fiyat = parseFloat(kFiyat) || 0;
@@ -67072,7 +67468,20 @@ teklifKipi = false, teklifDuzenle = null, onTeklifKaydet, onTeklifVazgec, teklif
             ? `${cozum.urun.ad} · ${cozum.renk} · ${cozum.asorti.ad}: ${cozum.toplam} çift eklendi — ${cozum.eksikBedenler.join(", ")} bedeni üründe yok`
             : `${cozum.urun.ad} · ${cozum.renk} · ${cozum.asorti.ad}: ${cozum.toplam} çift eklendi`, true);
     }
-    function kalemEkle() {
+    // AYNI ADLI BİRDEN ÇOK VARYANT (v1.744.56): seçilen renk + ölçü birden çok varyanta denk geliyorsa hangi kayıt olduğu sorulur;
+    // seçilen kimlik kaleme yazılır, vazgeçilirse kalem eklenmez. Bekleme içerdiği için ayrı adımda (değerler bekleme öncesi alınır).
+    async function kalemEkle() {
+        const u = seciliUrun, renk = kRenk, miktarlar = kMiktarlar;
+        if (u && renk) {
+            const s = await ikizVaryantSor(u.id, renk, Object.keys(miktarlar || {}).filter((b) => (parseFloat(miktarlar[b]) || 0) > 0));
+            if (!s.tamam) {
+                showToast(`Kalem eklenmedi — "${s.vazgecilen}" için kayıt seçilmedi`);
+                return;
+            }
+        }
+        return kalemEkleGovde();
+    }
+    function kalemEkleGovde() {
         if (!seciliUrun || !kRenk)
             return showToast("Ürün ve renk seçin");
         const fiyat = parseFloat(kFiyat) || 0;
@@ -67115,7 +67524,7 @@ teklifKipi = false, teklifDuzenle = null, onTeklifKaydet, onTeklifVazgec, teklif
                         renk: kRenk, beden: x.beden, miktar: x.miktar, birimFiyat: olcuFiyati(x.beden), paraBirimi: kParaBirimi,
                         // YENİ SEÇİMDE KİMLİK ESAS (v1.744.51): seçilen renk + ölçünün varyantından, sunucunun verdiği kimlikler kaleme yazılır
                         // (ek alanında gider; sunucu doğrular). Kimlik yoksa alan hiç oluşmaz, sunucu belirsizlik yoksa kendisi doldurur.
-                        ...(() => { const kim = fisKesVaryantKimligi(seciliUrun, { renk: kRenk, beden: x.beden }); return { ...(kim.renkId ? { renkId: kim.renkId } : {}), ...(kim.olcuId ? { olcuId: kim.olcuId } : {}) }; })(),
+                        ...(() => { const kb = kimlikVaryantBul(seciliUrun.id, kRenk, x.beden); const kim = kb && kb.aktif && kb.renkAktif !== false && kb.olcuAktif !== false ? { renkId: kb.renkId, olcuId: kb.olcuId } : fisKesVaryantKimligi(seciliUrun, { renk: kRenk, beden: x.beden }); return { ...(kim.renkId ? { renkId: kim.renkId } : {}), ...(kim.olcuId ? { olcuId: kim.olcuId } : {}) }; })(),
                         // KDV oranı satırla birlikte yazılır (v1.502.0); eklendikten sonra değişmez.
                         ...(kdvAktif ? { kdvOrani: kKdvDeger } : {}),
                         // Kutu tercihi kaleme yazılır. Boşsa alan hiç oluşmaz; "seçildi ama rengi yok" gibi
@@ -75233,7 +75642,7 @@ class HataKalkani extends React.Component {
       style: { padding: 24, fontFamily: "ui-monospace, monospace", background: "#FCE7DA",
                color: "#7A3B22", minHeight: "100vh", whiteSpace: "pre-wrap", lineHeight: 1.6 }
     },
-      React.createElement("h2", { style: { marginTop: 0, color: "#B85C2E" } }, "Uygulama durdu (s\u00FCr\u00FCm 1.744.55)"),
+      React.createElement("h2", { style: { marginTop: 0, color: "#B85C2E" } }, "Uygulama durdu (s\u00FCr\u00FCm 1.744.58)"),
       React.createElement("p", null, "Bu ekran\u0131n g\u00F6r\u00FCnt\u00FCs\u00FCn\u00FC g\u00F6nderin. Verileriniz diskte duruyor, silinmedi."),
       React.createElement("pre", { style: { background: "#fff", padding: 12, borderRadius: 6, overflow: "auto" } },
         String(h && h.message || h) + "\n\n" + String(h && h.stack || "")),

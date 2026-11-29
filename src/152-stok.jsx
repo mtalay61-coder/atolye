@@ -909,7 +909,8 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
     const next = items.map((p) => {
       if (hammaddeRengi && p.id === hammaddeRengi.hammaddeId && p.id !== productId) return urunRenkEkleHali(p, hammaddeRengi.renk).urun;
       if (p.id !== productId) return p;
-      const eklenenler = yeniSatirlar.map((s) => ({ id: uid("recete"), ...s }));
+      // Düzenlenen satır KİMLİĞİNİ korur (v1.744.58, 055 `receteSatirKimlikleriniKoru`); yalnız karşılığı olmayan (gerçek kopya / yeni) satır yeni kimlik alır.
+      const eklenenler = receteSatirKimlikleriniKoru(p.recete, silinecekIdler, yeniSatirlar);
       // YERİNDE GÜNCELLE (v1.567.0): değişen satırlar (renk, boy, açıklama…) silinip SONA ekleniyordu; reçete kartı
       // her düzenlemede listenin sonuna kayıyordu. Yeni satırlar ilk silinen satırın yerine konur; silme yoksa sona.
       const sil = new Set(silinecekIdler);

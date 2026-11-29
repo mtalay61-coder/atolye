@@ -741,6 +741,39 @@ function tanimBekleyenTabanSil() { try { window.localStorage.removeItem(TANIM_BE
 let _tanimYazimSozu = null;
 function tanimYazimiBekle() { const s = _tanimYazimSozu; return s ? Promise.resolve(s).then(() => {}, () => {}) : Promise.resolve(); }
 // Tanımlar yazmasının sözünü kaydeder ve AYNEN geri verir (çağıran `tekilYaz("tanimlar:data", …)` sonucunu bununla sarar).
+// ÜRETİM EMRİ YAZIMI (v1.744.58 — kullanıcı: "Kimlikli tüketimde üretim emri sunucuda yoksa işlemi reddet; istemci önce emrin başarıyla
+// kaydedilmesini beklesin"). Yoldaki son `uretim` tablosu yazması burada tutulur (040 `tabloYaz` kaydeder); reçeteye bağlı tüketim
+// gönderilmeden önce beklenir (`receteBagiEmriBekle`). Yazma düşmüşse beklemek yetmez — sunucuda emrin varlığı ayrıca sorulur.
+let _uretimYazimSozu = null;
+function uretimYazimiIzle(soz) {
+  _uretimYazimSozu = soz;
+  Promise.resolve(soz).then(() => { if (_uretimYazimSozu === soz) _uretimYazimSozu = null; }, () => { if (_uretimYazimSozu === soz) _uretimYazimSozu = null; });
+  return soz;
+}
+function uretimYazimiBekle() { const s = _uretimYazimSozu; return s ? Promise.resolve(s).then(() => {}, () => {}) : Promise.resolve(); }
+// REÇETEYE BAĞLI TÜKETİM SATIRLARININ ÜRETİM EMİRLERİ SUNUCUDA MI: yoldaki emir yazması beklenir, sonra emirler sunucudan sorulur
+// (kısa aralıkla üç kez). Yoksa istek GÖNDERİLMEZ (hata fırlatılır; hiçbir şey yazılmaz — sunucu da aynı durumda KR086 ile reddeder).
+// Sorgu yanıt vermezse (ağ) karar sunucuya bırakılır. Bağ taşımayan satırlarda hiçbir şey yapılmaz.
+async function receteBagiEmriBekle(satirlar) {
+  const idler = Array.from(new Set((satirlar || []).filter((s) => s && s.receteSatirId && s.receteUrunId && s.uretimId).map((s) => String(s.uretimId))));
+  if (!idler.length) return;
+  await uretimYazimiBekle();
+  const liste = idler.map((x) => encodeURIComponent(`"${x.replace(/"/g, '\\"')}"`)).join(",");
+  let eksik = idler;
+  for (let deneme = 0; deneme < 3; deneme += 1) {
+    let r;
+    try { r = await supabaseIstek(`uretim?id=in.(${liste})&select=id`); } catch (e) { return; }
+    if (!Array.isArray(r)) return;
+    const var_ = new Set(r.map((x) => String(x.id)));
+    eksik = idler.filter((x) => !var_.has(x));
+    if (!eksik.length) return;
+    await new Promise((coz) => setTimeout(coz, 1200));
+    await uretimYazimiBekle();
+  }
+  const e = new Error("Üretim emri sunucuya henüz kaydedilmemiş — tüketim gönderilmedi, hiçbir şey yazılmadı. Bağlantıyı kontrol edin; emir kaydedilince yeniden deneyin.");
+  e.emirYok = true;
+  throw e;
+}
 function tanimYazimiIzle(soz) {
   _tanimYazimSozu = soz;
   Promise.resolve(soz).then(() => { if (_tanimYazimSozu === soz) _tanimYazimSozu = null; }, () => { if (_tanimYazimSozu === soz) _tanimYazimSozu = null; });
