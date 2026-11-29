@@ -18,13 +18,13 @@ insert into public.urunler (id, ad, kategori, olcu_tipi, birim) values ('r-astar
 insert into public.urunler (id, ad, kategori, olcu_tipi, birim) values ('r-m2', 'MODEL-2', 'Mamul', 'Beden', 'çift');
 insert into public.uretim (id, siparis_no, urun_id, renk, beden_miktarlari, ek) values ('u-1', 'UE-1', 'r-m', 'Siyah', '[{"beden":"40","miktar":5}]', '{"renkId":"r-siyah","olcuIdleri":{"40":"b-40"}}'), ('u-2', 'UE-2', 'r-m2', 'Siyah', '[{"beden":"40","miktar":5}]', '{"renkId":"r-siyah","olcuIdleri":{"40":"b-40"}}');
 insert into public.stk_varyant (id, urun_id, renk_id, olcu_id, aktif) values ('rv-m-s40', 'r-m', 'r-siyah', 'b-40', true), ('rv-m-s41', 'r-m', 'r-siyah', 'b-41', true), ('rv-m-t40', 'r-m', 'srenk-b0f70f1be079', 'b-40', true), ('rv-m2-s40', 'r-m2', 'r-siyah', 'b-40', true);
-update public.urunler set recete = '[{"id":"b1","hammaddeUrunId":"r-astar","hammaddeAd":"ASTAR","renk":"Kahve","renkId":"r-kahve","beden":"Standart","miktar":1}]'::jsonb where id = 'r-m2';
+update public.urunler set recete = '[{"id":"b1","hammaddeUrunId":"r-astar","hammaddeAd":"ASTAR","mamulRenk":"Siyah","mamulBeden":"Tüm Bedenler","renk":"Kahve","renkId":"r-kahve","beden":"Standart","miktar":1}]'::jsonb where id = 'r-m2';
 insert into public.stk_varyant (id, urun_id, renk_id, olcu_id, aktif) values ('rv-siyah', 'r-astar', 'r-siyah', null, true), ('rv-kahve', 'r-astar', 'r-kahve', null, true), ('rv-mavi-pasif', 'r-astar', 'rk-pasif', null, true), ('rv-sunger-40', 'r-sunger', null, 'ro-40', true);
 update public.urunler set recete = '[
- {"id":"s1","hammaddeUrunId":"r-astar","hammaddeAd":"ASTAR","renk":"Siyah","renkId":"r-siyah","beden":"Standart","miktar":2},
- {"id":"s2","hammaddeUrunId":"r-astar","hammaddeAd":"ASTAR","renk":"Kahve","renkId":"r-siyah","beden":"Standart","miktar":2},
- {"id":"s3","hammaddeUrunId":"r-astar","hammaddeAd":"ASTAR","renk":"Mavi","renkId":"rk-pasif","beden":"Standart","miktar":2},
- {"id":"s4","hammaddeUrunId":"r-sunger","hammaddeAd":"SÜNGER","renk":"Standart","renkId":"r-standart","beden":"40","miktar":1}]'::jsonb where id = 'r-m';
+ {"id":"s1","hammaddeUrunId":"r-astar","hammaddeAd":"ASTAR","mamulRenk":"Siyah","mamulBeden":"Tüm Bedenler","renk":"Siyah","renkId":"r-siyah","beden":"Standart","miktar":2},
+ {"id":"s2","hammaddeUrunId":"r-astar","hammaddeAd":"ASTAR","mamulRenk":"Siyah","mamulBeden":"Tüm Bedenler","renk":"Kahve","renkId":"r-siyah","beden":"Standart","miktar":2},
+ {"id":"s3","hammaddeUrunId":"r-astar","hammaddeAd":"ASTAR","mamulRenk":"Siyah","mamulBeden":"Tüm Bedenler","renk":"Mavi","renkId":"rk-pasif","beden":"Standart","miktar":2},
+ {"id":"s4","hammaddeUrunId":"r-sunger","hammaddeAd":"SÜNGER","mamulRenk":"Siyah","mamulBeden":"Tüm Bedenler","renk":"Standart","renkId":"r-standart","beden":"40","miktar":1}]'::jsonb where id = 'r-m';
 SQL
 J=$(curl -s -X POST "$U/auth/v1/token?grant_type=password" -H "apikey: $A" -H "Content-Type: application/json" -d '{"email":"ali@atolye.local","password":"yerel-sinama"}' | sed 's/.*"access_token":"\([^"]*\)".*/\1/')
 ist() { curl -s -o /tmp/r-api.out -w "%{http_code}" -X "$1" "$U/rest/v1/$2" -H "apikey: $A" -H "Authorization: Bearer $J" -H "Content-Type: application/json" -H "x-atolye-surum: ${4:-1.744.48}" -H "Prefer: return=minimal" -d "$3"; }
@@ -37,8 +37,8 @@ mik() { Q -c "select coalesce(sum(h.miktar) filter (where not h.iptal), 0)::floa
 iz() { Q -c "select (select count(*) from public.stk_varyant) || ':' || (select count(*) from public.stk_hareket) || ':' || (select count(*) from public.stk_fis)"; }
 echo "r-api-sina · yerel Supabase (gerçek giriş, gerçek API) · $(Q -f $G/73-y-durum-salt-okur.sql | tail -1 | cut -d'|' -f2-) (Y) · $(Q -f $G/78-r-durum-salt-okur.sql | tail -1 | cut -d'|' -f2-) (R)"
 B='"receteUrunId":"r-m","uretimId":"u-1"'
-h=$(ekle '{"id":"n1","hammaddeUrunId":"r-astar","hammaddeAd":"ASTAR","renk":"Kahve","renkId":"r-kahve","beden":"Standart","miktar":1}'); k "A1 reçeteye sağlıklı satır (REST PATCH): kabul; eski çelişkili / pasif satırlar kaydı engellemedi" "$h|$(rec n1 renkId)" "204|r-kahve"
-h=$(ekle '{"id":"n2","hammaddeUrunId":"r-astar","hammaddeAd":"ASTAR","renk":"Kahve","renkId":"r-siyah","beden":"Standart","miktar":1}'); k "A2 yeni satır, ad Kahve + kimlik Siyah: HTTP 400 KR081, reçete değişmedi" "$h|$(kod)|$(rec n2 id)" "400|KR081|"
+h=$(ekle '{"id":"n1","hammaddeUrunId":"r-astar","hammaddeAd":"ASTAR","mamulRenk":"Siyah","mamulBeden":"Tüm Bedenler","renk":"Kahve","renkId":"r-kahve","beden":"Standart","miktar":1}'); k "A1 reçeteye sağlıklı satır (REST PATCH): kabul; eski çelişkili / pasif satırlar kaydı engellemedi" "$h|$(rec n1 renkId)" "204|r-kahve"
+h=$(ekle '{"id":"n2","hammaddeUrunId":"r-astar","hammaddeAd":"ASTAR","mamulRenk":"Siyah","mamulBeden":"Tüm Bedenler","renk":"Kahve","renkId":"r-siyah","beden":"Standart","miktar":1}'); k "A2 yeni satır, ad Kahve + kimlik Siyah: HTTP 400 KR081, reçete değişmedi" "$h|$(kod)|$(rec n2 id)" "400|KR081|"
 h=$(degis s1 '{"renk":"Kahve"}'); k "A3 ESKİ İSTEMCİ adı değiştirdi, kimliği taşıdı (bayat): HTTP 204, kimlik yeniden bulundu" "$h|$(rec s1 renk)/$(rec s1 renkId)" "204|Kahve/r-kahve"
 h=$(degis s1 '{"renk":"Siyah","renkId":"r-siyah"}' ); k "A4 YENİ istemci ad + doğru kimlik: HTTP 204" "$h|$(rec s1 renk)/$(rec s1 renkId)" "204|Siyah/r-siyah"
 h=$(fis "{@\"urunId\":\"r-astar\",\"varyantId\":\"rv-siyah\",\"renkId\":\"r-siyah\",\"renk\":\"Siyah\",\"miktar\":-2,\"receteSatirId\":\"s1\",$B}" 1.744.57); k "A5 reçeteye bağlı tüketim, sağlıklı satır: HTTP 200, varyanttan düştü" "$h|$(mik rv-siyah)" "200|-2"
@@ -66,8 +66,8 @@ k "A13–A20 sekiz reddedilen istekten sonra varyant · hareket · fiş sayılar
 h=$(fis "{@\"urunId\":\"r-astar\",\"renk\":\"Siyah\",\"miktar\":-1,\"receteSatirId\":\"n1\",$B}" 1.744.57); k "A21 aynı satır güncel hâliyle, yük kimliksiz (yalnız ad): HTTP 200, hedef reçetedeki kimlikten — Siyah varyantı" "$h|$(mik rv-siyah)" "200|-4"
 echo "— \"yalnız değişen satır\" kuralı (REST PATCH)"
 h=$(degis s2 '{"miktar":7}'); k "A22 MİKTAR değişikliği, çelişkili eski satırda (satır kimliği aynı): HTTP 204 — doğrulanmadı" "$h|$(rec s2 miktar)|$(rec s2 renkId)" "204|7|r-siyah"
-h=$(ekle '{"id":"kopya-s2","hammaddeUrunId":"r-astar","hammaddeAd":"ASTAR","renk":"Kahve","renkId":"r-siyah","beden":"Standart","miktar":2}'); k "A23 çelişkili satırın KOPYASI (yeni satır kimliği): HTTP 400 KR081, yazılmadı" "$h|$(kod)|$(rec kopya-s2 id)" "400|KR081|"
-h=$(ekle '{"id":"kopya-s4","hammaddeUrunId":"r-sunger","hammaddeAd":"SÜNGER","renk":"Standart","renkId":"r-standart","beden":"40","miktar":1}'); k "A24 yer tutucu satırın kopyası: HTTP 204, kimlik alanı değiştirilmedi" "$h|$(rec kopya-s4 renkId)" "204|r-standart"
+h=$(ekle '{"id":"kopya-s2","hammaddeUrunId":"r-astar","hammaddeAd":"ASTAR","mamulRenk":"Siyah","mamulBeden":"Tüm Bedenler","renk":"Kahve","renkId":"r-siyah","beden":"Standart","miktar":2}'); k "A23 çelişkili satırın KOPYASI (yeni satır kimliği): HTTP 400 KR081, yazılmadı" "$h|$(kod)|$(rec kopya-s2 id)" "400|KR081|"
+h=$(ekle '{"id":"kopya-s4","hammaddeUrunId":"r-sunger","hammaddeAd":"SÜNGER","mamulRenk":"Siyah","mamulBeden":"Tüm Bedenler","renk":"Standart","renkId":"r-standart","beden":"40","miktar":1}'); k "A24 yer tutucu satırın kopyası: HTTP 204, kimlik alanı değiştirilmedi" "$h|$(rec kopya-s4 renkId)" "204|r-standart"
 h=$(degis n1 '{"renkId":"r-kahve"}'); k "A25 KİMLİK DEĞİŞTİRME, ad Siyah kaldı, kimlik Kahve kaydına: HTTP 400 KR081, satır değişmedi" "$h|$(kod)|$(rec n1 renkId)" "400|KR081|r-siyah"
 h=$(degis n1 '{"renk":"Kahve","renkId":"r-kahve"}'); k "A26 ad ve kimlik birlikte, tutarlı: HTTP 204" "$h|$(rec n1 renk)/$(rec n1 renkId)" "204|Kahve/r-kahve"
 echo "— üretim emri sunucuda olmalı · bayat birim miktar / proses (HTTP)"
@@ -85,6 +85,20 @@ k "A27–A33 yedi reddedilen istekten sonra varyant · hareket · fiş sayılar�
 h=$(degis s1 '{"miktar":4,"proses":"Dikim"}'); h2=$(fis "{@$BS,\"uretimId\":\"u-1\",\"miktar\":-2,\"receteMiktar\":2,\"receteProses\":\"\"}" 1.744.58); k "A34 reçete API'den değişti (miktar 2 → 4, proses Dikim; satır kimliği aynı — HTTP 204), eski hâliyle tüketim: HTTP 400 KR087" "$h|$h2|$(kod)" "204|400|KR087"
 h=$(fis "{@$BS,\"uretimId\":\"u-1\",\"miktar\":-4,\"receteMiktar\":4,\"receteProses\":\"Dikim\"}" 1.744.58); k "A35 güncel hâliyle: HTTP 200" "$h" "200"
 psql -X -q "${P%/postgres}/postgres" -c "drop database if exists firma_b" > /dev/null 2>&1
+echo "— inceleme bulguları (HTTP): ambalaj işareti · yeni pasif bağlantı · paket sürümü"
+Q -c "set session_replication_role = replica" -c "insert into public.urunler (id, ad, kategori, malzeme_tipi, olcu_tipi, birim) values ('r-kutu', 'KUTU', 'Hammadde', 'Ambalaj', 'Beden', 'adet')" \
+  -c "insert into public.stk_varyant (id, urun_id, renk_id, olcu_id, aktif) values ('rv-kutu-siyah', 'r-kutu', 'r-siyah', null, true), ('rv-kutu-kahve', 'r-kutu', 'r-kahve', null, true)" \
+  -c "insert into public.uretim (id, siparis_no, urun_id, renk, beden_miktarlari, ek, ambalaj) values ('u-amb', 'UE-A', 'r-m', 'Siyah', '[{\"beden\":\"40\",\"miktar\":5}]', '{\"renkId\":\"r-siyah\",\"olcuIdleri\":{\"40\":\"b-40\"}}', '{\"renk\":\"Kahve\"}')" \
+  -c "update public.urunler set recete = recete || '[{\"id\":\"ak\",\"hammaddeUrunId\":\"r-kutu\",\"hammaddeAd\":\"KUTU\",\"renk\":\"Siyah\",\"renkId\":\"r-siyah\",\"beden\":\"Standart\",\"mamulRenk\":\"Siyah\",\"mamulBeden\":\"Tüm Bedenler\",\"miktar\":1}]'::jsonb where id = 'r-m'"
+i5=$(iz); m5="$(mik rv-siyah)/$(mik rv-kahve)/$(mik rv-kutu-kahve)"
+h=$(fis "{@\"urunId\":\"r-astar\",\"renk\":\"Kahve\",\"miktar\":-1,\"receteSatirId\":\"s1\",\"receteUrunId\":\"r-m\",\"uretimId\":\"u-amb\",\"ambalajRengi\":true}" 1.744.61); k "B1 NORMAL HAMMADDE satırına ambalajRengi işareti eklenip başka renkten tüketim: HTTP 400 KR083 (işaret renk denetimini aşamadı)" "$h|$(kod)" "400|KR083"
+h=$(fis "{@\"urunId\":\"r-kutu\",\"renk\":\"Siyah\",\"miktar\":-1,\"receteSatirId\":\"ak\",\"receteUrunId\":\"r-m\",\"uretimId\":\"u-1\",\"ambalajRengi\":true}" 1.744.61); k "B2 ambalaj satırı, emirde ambalaj tercihi yok: HTTP 400 KR083" "$h|$(kod)" "400|KR083"
+h=$(fis "{@\"urunId\":\"r-kutu\",\"renk\":\"Siyah\",\"miktar\":-1,\"receteSatirId\":\"ak\",\"receteUrunId\":\"r-m\",\"uretimId\":\"u-amb\",\"ambalajRengi\":true}" 1.744.61); k "B3 emrin tercihi Kahve, yük Siyah: HTTP 400 KR083" "$h|$(kod)" "400|KR083"
+k "B1–B3 üç retten sonra sayılar ve miktarlar AYNI" "$(iz)|$(mik rv-siyah)/$(mik rv-kahve)/$(mik rv-kutu-kahve)" "$i5|$m5"
+h=$(fis "{@\"urunId\":\"r-kutu\",\"renk\":\"Kahve\",\"miktar\":-1,\"receteSatirId\":\"ak\",\"receteUrunId\":\"r-m\",\"uretimId\":\"u-amb\",\"ambalajRengi\":true}" 1.744.61); k "B4 meşru ambalaj rengi (değişken ambalaj satırı, emrin tercihi, etkin varyant): HTTP 200" "$h|$(mik rv-kutu-kahve)" "200|-1"
+h=$(ekle '{"id":"pasif-yeni","hammaddeUrunId":"r-astar","hammaddeAd":"ASTAR","renk":"Mavi","renkId":"rk-pasif","beden":"Standart","mamulRenk":"Siyah","mamulBeden":"Tüm Bedenler","miktar":1}'); k "B5 YENİ reçete satırı pasif renk kaydına bağlı (REST PATCH): HTTP 400 KR082, yazılmadı" "$h|$(kod)|$(rec pasif-yeni id)" "400|KR082|"
+h=$(degis s3 '{"miktar":8}'); k "B6 pasif renge bağlı ESKİ satırda yalnız miktar: HTTP 204 (eski satır kaydı engellemez)" "$h|$(rec s3 miktar)" "204|8"
+h=$(ist GET rpc/rct_surum "" 1.744.61); k "B7 istemcinin sorduğu sürüm (GET rpc/rct_surum, oturum açmış kullanıcı): HTTP 200, 6" "$h|$(cat /tmp/r-api.out)" "200|6"
 echo "— kimliksiz (eski) emir · yeni emir kimlikle (HTTP)"
 Q -c "set session_replication_role = replica" -c "insert into public.uretim (id, siparis_no, urun_id, renk, beden_miktarlari, ek) values ('u-eski', 'ESKI-1', 'r-m', 'Siyah', '[{\"beden\":\"40\",\"miktar\":5}]', '{}')" -c "insert into public.stk_varyant (id, urun_id, renk_id, olcu_id, aktif) values ('rv-m-40', 'r-m', 'r-siyah', 'b-40', true)"
 i4=$(iz); m4=$(mik rv-siyah); u4=$(Q -c "select md5(to_jsonb(u)::text) from public.uretim u where id = 'u-eski'")
@@ -93,5 +107,6 @@ h=$(ist POST uretim '{"id":"u-yeni","siparis_no":"YENI-1","urun_id":"r-m","renk"
 h=$(fis "{@$BS,\"uretimId\":\"u-yeni\",\"miktar\":-4,\"receteMiktar\":4,\"receteProses\":\"Dikim\"}" 1.744.59); k "A38 yeni (kimlikli) emirle tüketim: HTTP 200, 4 düştü" "$h|$(mik rv-siyah)" "200|$(awk "BEGIN{print $m4-4}")"
 fno=$(Q -c "select fis_id from public.stk_hareket where uretim_id = 'u-yeni' and not iptal limit 1"); h=$(ist POST rpc/fis_iptal "{\"p\":{\"no\":\"$fno\"}}" 1.744.59); k "A39 fiş API'den iptal: miktar tüketim öncesine döndü" "$h|$(mik rv-siyah)|$(Q -c "select iptal from public.stk_fis where id = '$fno'")" "200|$m4|t"
 for d in 78-r-geri-al.sql 73-y-geri-al.sql 71-s-geri-al.sql 59-v-geri-al.sql 62-o-geri-al.sql; do Q -f $G/$d > /dev/null 2>&1 || true; done
+Q -c "notify pgrst, 'reload schema'" > /dev/null; sleep 2; h=$(ist GET rpc/rct_surum "" 1.744.61); k "B8 paket geri alınınca aynı soru: HTTP 404 (istemci \"paket kurulu değil\" görür ve tüketimi göndermez)" "$h|$(kod)" "404|PGRST202"
 echo "  (sınama sonunda yerel Supabase'deki paketler geri alındı: $(Q -f $G/78-r-durum-salt-okur.sql 2>/dev/null | tail -1 | cut -d'|' -f3))"
 echo "SONUÇ: $gecen geçti · $kalan kaldı"
