@@ -20,7 +20,8 @@ insert into public.stk_olcu (id, ad, tur, aktif) values ('ro-40', '40', 'Boyut',
 insert into public.stk_renk (id, ad, tur, aktif) values ('r-kahve', 'Kahve', 'renk', true), ('rk-pasif', 'Mavi', 'renk', false), ('r-mavi', 'Mavi', 'renk', true), ('r-standart', 'Standart', 'renk', true), ('r-gri', 'Gri', 'renk', true);
 insert into public.urunler (id, ad, kategori, olcu_tipi, birim) values ('r-astar', 'ASTAR', 'Hammadde', 'Beden', 'desi'), ('r-sunger', 'SÜNGER', 'Hammadde', 'Boyut', 'adet'), ('r-diger', 'DİĞER', 'Hammadde', 'Beden', 'desi'), ('r-m', 'MODEL', 'Mamul', 'Beden', 'çift');
 insert into public.urunler (id, ad, kategori, olcu_tipi, birim) values ('r-m2', 'MODEL-2', 'Mamul', 'Beden', 'çift');
-insert into public.uretim (id, siparis_no, urun_id) values ('u-1', 'UE-1', 'r-m'), ('u-2', 'UE-2', 'r-m2');
+insert into public.uretim (id, siparis_no, urun_id, renk, beden_miktarlari, ek) values ('u-1', 'UE-1', 'r-m', 'Siyah', '[{"beden":"40","miktar":5}]', '{"renkId":"r-siyah","olcuIdleri":{"40":"b-40"}}'), ('u-2', 'UE-2', 'r-m2', 'Siyah', '[{"beden":"40","miktar":5}]', '{"renkId":"r-siyah","olcuIdleri":{"40":"b-40"}}');
+insert into public.stk_varyant (id, urun_id, renk_id, olcu_id, aktif) values ('rv-m-s40', 'r-m', 'r-siyah', 'b-40', true), ('rv-m-s41', 'r-m', 'r-siyah', 'b-41', true), ('rv-m-t40', 'r-m', 'srenk-b0f70f1be079', 'b-40', true), ('rv-m2-s40', 'r-m2', 'r-siyah', 'b-40', true);
 update public.urunler set recete = '[{"id":"b1","hammaddeUrunId":"r-astar","hammaddeAd":"ASTAR","renk":"Kahve","renkId":"r-kahve","beden":"Standart","mamulRenk":"Siyah","mamulBeden":"Tüm Bedenler","miktar":1},
  {"id":"b2","hammaddeUrunId":"r-astar","hammaddeAd":"ASTAR","renk":"Siyah","beden":"Standart","mamulRenk":"Siyah","mamulBeden":"Tüm Bedenler","miktar":1}]'::jsonb where id = 'r-m2';
 insert into public.stk_varyant (id, urun_id, renk_id, olcu_id, aktif) values ('rv-siyah', 'r-astar', 'r-siyah', null, true), ('rv-kahve', 'r-astar', 'r-kahve', null, true), ('rv-mavi-pasif', 'r-astar', 'rk-pasif', null, true),
@@ -86,7 +87,7 @@ k "T16 istemcinin ek alanında da gönderdiği reçete bağı harekette sakland�
 echo "— üretim emri sunucuda olmalı (bulunamayan · silinmiş · başka firmanın emri)"
 psql -X -q -d postgres -c "drop database if exists r_sina_b" -c "create database r_sina_b template $SABLON" 2>/dev/null
 psql -X -q -d r_sina_b -c "set session_replication_role = replica" -c "insert into public.uretim (id, siparis_no, urun_id) values ('u-firma-b', 'B-1', 'r-m')"
-Q -c "set session_replication_role = replica" -c "insert into public.uretim (id, siparis_no, urun_id) values ('u-sil', 'UE-9', 'r-m')" -c "delete from public.uretim where id = 'u-sil'"
+Q -c "set session_replication_role = replica" -c "insert into public.uretim (id, siparis_no, urun_id, renk, ek) values ('u-sil', 'UE-9', 'r-m', 'Siyah', '{\"renkId\":\"r-siyah\"}')" -c "delete from public.uretim where id = 'u-sil'"
 i5=$(iz); m5="$(mik rv-siyah)/$(mik rv-kahve)/$(mik rv-sunger-40)"; ib=$(psql -X -At -d r_sina_b -c "select (select count(*) from public.stk_hareket) || ':' || (select count(*) from public.stk_fis) || ':' || (select count(*) from public.stk_varyant)")
 r=$(fis "{@\"urunId\":\"r-astar\",\"renk\":\"Siyah\",\"miktar\":-1,\"receteSatirId\":\"s1\",\"receteUrunId\":\"r-m\",\"uretimId\":\"yok-emir\"}"); k "E1 BULUNAMAYAN emir (kimlik sunucuda yok): KR086" "$r" "KR086"
 r=$(fis "{@\"urunId\":\"r-astar\",\"renk\":\"Siyah\",\"miktar\":-1,\"receteSatirId\":\"s1\",\"receteUrunId\":\"r-m\",\"uretimId\":\"u-sil\"}"); k "E2 SİLİNMİŞ emir: KR086" "$r" "KR086"
@@ -118,6 +119,31 @@ r=$(fis "{@$S6,\"miktar\":-20,\"receteMiktar\":\"2\",\"receteProses\":\"Dikim\"}
 k "M1–M5 beş retten sonra sayılar ve miktarlar AYNI" "$(iz)|$(mik rv-siyah)/$(mik rv-kahve)" "$i6|$m6"
 r=$(fis "{@$S6,\"miktar\":-30,\"receteMiktar\":3,\"receteProses\":\"Dikim\"}"); k "M6 GÜNCEL reçeteyle (3, Dikim): kabul — 30 düştü" "${r:-tamam}|$(mik rv-kahve)" "tamam|$(echo "$m6" | cut -d/ -f2 | awk '{print $1-30}')"
 r=$(fis "{@$S6,\"miktar\":-37.5,\"receteMiktar\":3.0,\"receteProses\":\" Dikim \"}"); k "M7 ELLE VERİLEN miktar (toplam 37,5 — birim miktarla çarpım değil) + güncel reçete: kabul; sayı biçimi (3.0) ve boşluk fark sayılmaz" "${r:-tamam}" "tamam"
+echo "— mamul bağı: satır emrin mamul rengine / bedenine uygun olmalı (kimlikle); \"Tüm Bedenler\" kapsam"
+Q -c "set session_replication_role = replica" -c "insert into public.uretim (id, siparis_no, urun_id, renk, beden_miktarlari, ek) values ('u-t', 'UE-T', 'r-m', 'Taba', '[{\"beden\":\"40\",\"miktar\":5}]', '{\"renkId\":\"srenk-b0f70f1be079\",\"olcuIdleri\":{\"40\":\"b-40\"}}'), ('u-41', 'UE-41', 'r-m', 'Siyah', '[{\"beden\":\"41\",\"miktar\":5}]', '{\"renkId\":\"r-siyah\",\"olcuIdleri\":{\"41\":\"b-41\"}}')" \
+  -c "update public.urunler set recete = recete || '[{\"id\":\"mt1\",\"hammaddeUrunId\":\"r-astar\",\"hammaddeAd\":\"ASTAR\",\"renk\":\"Siyah\",\"renkId\":\"r-siyah\",\"beden\":\"Standart\",\"mamulRenk\":\"Taba\",\"mamulBeden\":\"Tüm Bedenler\",\"miktar\":1},
+   {\"id\":\"ms41\",\"hammaddeUrunId\":\"r-astar\",\"hammaddeAd\":\"ASTAR\",\"renk\":\"Siyah\",\"renkId\":\"r-siyah\",\"beden\":\"Standart\",\"mamulRenk\":\"Siyah\",\"mamulRenkId\":\"r-siyah\",\"mamulBeden\":\"41\",\"mamulOlcuId\":\"b-41\",\"miktar\":1},
+   {\"id\":\"ms40ad\",\"hammaddeUrunId\":\"r-astar\",\"hammaddeAd\":\"ASTAR\",\"renk\":\"Siyah\",\"renkId\":\"r-siyah\",\"beden\":\"Standart\",\"mamulRenk\":\"Siyah\",\"mamulBeden\":\"40\",\"miktar\":1},
+   {\"id\":\"mc\",\"hammaddeUrunId\":\"r-astar\",\"hammaddeAd\":\"ASTAR\",\"renk\":\"Siyah\",\"renkId\":\"r-siyah\",\"beden\":\"Standart\",\"mamulRenk\":\"Siyah\",\"mamulRenkId\":\"srenk-b0f70f1be079\",\"mamulBeden\":\"Tüm Bedenler\",\"miktar\":1},
+   {\"id\":\"mx\",\"hammaddeUrunId\":\"r-astar\",\"hammaddeAd\":\"ASTAR\",\"renk\":\"Siyah\",\"renkId\":\"r-siyah\",\"beden\":\"Standart\",\"mamulRenk\":\"Mor\",\"mamulBeden\":\"Tüm Bedenler\",\"miktar\":1}]'::jsonb where id = 'r-m'"
+MP() { echo "{@\"urunId\":\"r-astar\",\"renk\":\"Siyah\",\"miktar\":-1,\"receteSatirId\":\"$1\",\"receteUrunId\":\"r-m\",\"uretimId\":\"$2\"}"; }
+i8=$(iz); m8="$(mik rv-siyah)/$(mik rv-kahve)"
+r=$(fis "$(MP mt1 u-1)"); k "P1 YANLIŞ MAMUL SATIRI: Taba renginin satırı, Siyah üretim emriyle: KR089" "$r" "KR089"
+r=$(fis "$(MP ms41 u-1)"); k "P2 YANLIŞ BEDEN SATIRI: 41 bedeninin satırı (kimlikli), emirde yalnız 40 var: KR089" "$r" "KR089"
+r=$(fis "$(MP ms40ad u-41)"); k "P3 yanlış beden, satır yalnız adlı (40; kimlik mamulün varyantından çözüldü), emirde yalnız 41 var: KR089" "$r" "KR089"
+r=$(fis "$(MP mc u-1)"); k "P4 satırın mamul rengi adı Siyah, kimliği Taba (çelişkili): KR081" "$r" "KR081"
+r=$(fis "$(MP mx u-1)"); k "P5 satırın mamul rengi (Mor) üründe hiçbir kayda bağlanamıyor: KR089 (tahmin yok)" "$r" "KR089"
+r=$(fis "$(MP s1 u-t)"); k "P6 Siyah renginin \"Tüm Bedenler\" satırı, Taba emriyle: KR089" "$r" "KR089"
+k "P1–P6 altı retten sonra varyant · hareket · fiş · renk · ölçü sayıları ve miktarlar AYNI" "$(iz)|$(mik rv-siyah)/$(mik rv-kahve)" "$i8|$m8"
+m9=$(mik rv-siyah)
+r=$(fis "$(MP mt1 u-t)"); k "P7 Taba satırı (yalnız adlı), Taba emriyle: kabul — kimlik mamulün kendi varyantından çözüldü" "${r:-tamam}|$(mik rv-siyah)" "tamam|$(awk "BEGIN{print $m9-1}")"
+r=$(fis "$(MP ms41 u-41)"); k "P8 41 bedeninin satırı (kimlikli), 41 bedenli emirle: kabul" "${r:-tamam}|$(mik rv-siyah)" "tamam|$(awk "BEGIN{print $m9-2}")"
+r=$(fis "$(MP ms40ad u-1)"); k "P9 40 bedeninin satırı (adlı), 40 bedenli emirle: kabul" "${r:-tamam}|$(mik rv-siyah)" "tamam|$(awk "BEGIN{print $m9-3}")"
+r=$(fis "$(MP s1 u-41)"); k "P10 \"TÜM BEDENLER\" kapsamı korunuyor: Siyah'ın kapsam satırı 41 bedenli emirde de geçerli — kabul" "${r:-tamam}|$(mik rv-siyah)" "tamam|$(awk "BEGIN{print $m9-4}")"
+Q -c "set session_replication_role = replica" -c "insert into public.stk_renk (id, ad, tur, aktif) values ('r-taba2', 'Taba', 'model', true)" -c "insert into public.stk_varyant (id, urun_id, renk_id, olcu_id, aktif) values ('rv-m-t2', 'r-m', 'r-taba2', 'b-41', true)"
+i9=$(iz); r=$(fis "$(MP mt1 u-t)"); k "P11 üründe AYNI ADLI iki mamul rengi (Taba ×2), satır yalnız adlı: hangi rengin satırı belli değil — KR089, hiçbir şey yazılmadı" "$r|$([ "$(iz)" = "$i9" ] && echo aynı)" "KR089|aynı"
+Q -c "set session_replication_role = replica" -c "delete from public.stk_varyant where id = 'rv-m-t2'" -c "delete from public.stk_renk where id = 'r-taba2'"
+r=$(fis '{@"urunId":"r-astar","renkId":null,"renk":"Siyah","olcuId":null,"olcu":null,"miktar":-1,"uretimId":"u-t"}'); k "P12 ESKİ İSTEMCİ (bağ yok): mamul denetimi yok, bugünkü gibi kabul" "${r:-tamam}" "tamam"
 echo "— reçete kaydı (yalnız değişen / yeni satır doğrulanır)"
 ekle() { ali "update public.urunler set recete = recete || '[$1]'::jsonb where id = 'r-m'"; }
 degis() { ali "update public.urunler set recete = (select jsonb_agg(case when x ->> 'id' = '$1' then x || '$2'::jsonb else x end order by o) from jsonb_array_elements(recete) with ordinality t(x, o)) where id = 'r-m'"; }
@@ -148,6 +174,15 @@ r=$(degis n1 '{"renkId":"yok-kimlik"}'); k "D9 KİMLİK DEĞİŞTİRME, kayıtl�
 r=$(degis n1 '{"renkId":""}'); k "D10 KİMLİK KALDIRMA (ad duruyor): kabul — satır adlı satıra döner, çelişki yok; sunucu kimlik uydurmaz" "${r:-tamam}|$(rec n1 renk)/$(rec n1 renkId)" "tamam|Kahve/"
 r=$(degis n1 '{"renkId":"rk-pasif","renk":"Mavi"}'); k "D11 ad ve kimlik birlikte, tutarlı ama PASİF kayda: reçete kaydı kabul (engel tüketimde)" "${r:-tamam}|$(rec n1 renkId)" "tamam|rk-pasif"
 r=$(degis kopya-n1 '{"hammaddeUrunId":"r-diger","hammaddeAd":"DİĞER"}'); k "D12 HAMMADDE değişti, renk adı + kimliği aynı kaldı (tutarlı çift): doğrulanır — kabul" "${r:-tamam}|$(rec kopya-n1 hammaddeUrunId)" "tamam|r-diger"
+echo "— reçete kaydı, mamul tarafı"
+r=$(ekle '{"id":"mk1","hammaddeUrunId":"r-astar","hammaddeAd":"ASTAR","renk":"Siyah","renkId":"r-siyah","beden":"Standart","mamulRenk":"Siyah","mamulRenkId":"srenk-b0f70f1be079","mamulBeden":"Tüm Bedenler","miktar":1}'); k "MK1 yeni satır, mamul rengi adı Siyah + kimliği Taba: KR081, yazılmadı" "$r|$(rec mk1 id)" "KR081|"
+r=$(ekle '{"id":"mk2","hammaddeUrunId":"r-astar","hammaddeAd":"ASTAR","renk":"Siyah","renkId":"r-siyah","beden":"Standart","mamulRenk":"Siyah","mamulRenkId":"yok-renk","mamulBeden":"Tüm Bedenler","miktar":1}'); k "MK2 kayıtlı olmayan mamul rengi kimliği: KR084" "$r|$(rec mk2 id)" "KR084|"
+r=$(ekle '{"id":"mk3","hammaddeUrunId":"r-astar","hammaddeAd":"ASTAR","renk":"Siyah","renkId":"r-siyah","beden":"Standart","mamulRenk":"Siyah","mamulRenkId":"r-siyah","mamulBeden":"40","mamulOlcuId":"b-40","miktar":1}'); k "MK3 tutarlı mamul rengi + bedeni kimliği: kabul" "${r:-tamam}|$(rec mk3 mamulRenkId)/$(rec mk3 mamulOlcuId)" "tamam|r-siyah/b-40"
+r=$(ekle '{"id":"mk4","hammaddeUrunId":"r-astar","hammaddeAd":"ASTAR","renk":"Siyah","renkId":"r-siyah","beden":"Standart","mamulRenk":"Siyah","mamulRenkId":"r-siyah","mamulBeden":"Tüm Bedenler","mamulOlcuId":"herhangi","miktar":1}'); k "MK4 \"Tüm Bedenler\" satırında beden kimliği alanı doğrulanmaz, değiştirilmez (kapsam, beden kaydı değil): kabul" "${r:-tamam}|$(rec mk4 mamulOlcuId)" "tamam|herhangi"
+r=$(ekle '{"id":"mk5","hammaddeUrunId":"r-astar","hammaddeAd":"ASTAR","renk":"Siyah","renkId":"r-siyah","beden":"Standart","mamulRenk":"Siyah","mamulBeden":"40","mamulOlcuId":"ro-40","miktar":1}'); k "MK5 Beden tipli mamule Boyut grubundan beden kimliği: KR062" "$r|$(rec mk5 id)" "KR062|"
+r=$(degis mk3 '{"mamulBeden":"41"}'); k "MK6 bayat mamul bedeni kimliği (ad 40 → 41, kimlik eski kaldı): reddedilmedi, mamulün varyantından yeniden bulundu" "${r:-tamam}|$(rec mk3 mamulBeden)/$(rec mk3 mamulOlcuId)" "tamam|41/b-41"
+r=$(degis s2 '{"mamulRenk":"Siyah","mamulRenkId":"r-siyah"}'); k "MK7 hammadde tarafı ÇELİŞKİLİ eski satırda yalnız mamul tarafı değişti: yalnız mamul tarafı doğrulandı — kabul; hammadde tarafına dokunulmadı" "${r:-tamam}|$(rec s2 mamulRenkId)|$(rec s2 renk)/$(rec s2 renkId)" "tamam|r-siyah|Kahve/r-siyah"
+r=$(degis mk3 '{"miktar":9}'); k "MK8 miktar değişikliği: iki taraf da değişmemiş sayılır — kabul" "${r:-tamam}|$(rec mk3 miktar)" "tamam|9"
 r=$(Q -c "update public.urunler set recete = recete || '[{\"id\":\"n9\",\"hammaddeUrunId\":\"r-astar\",\"renk\":\"Kahve\",\"renkId\":\"r-siyah\",\"beden\":\"Standart\"}]'::jsonb where id = 'r-m'" 2>&1 | grep -c ERROR); k "K14 yönetim bağlantısı (jetonsuz, SQL Editor): doğrulama yok — elle düzeltme yolu açık" "$r|$(rec n9 renkId)" "0|r-siyah"
 k "reçete kayıtları hiçbir varyant, renk ya da ölçü kaydı AÇMADI" "$(Q -c "select (select count(*) from public.stk_renk) || ':' || (select count(*) from public.stk_olcu)")" "$(echo "$i1" | cut -d: -f4-5)"
 echo "— geri alma"

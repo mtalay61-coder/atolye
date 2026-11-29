@@ -16,7 +16,8 @@ insert into public.stk_olcu (id, ad, tur, aktif) values ('ro-40', '40', 'Boyut',
 insert into public.stk_renk (id, ad, tur, aktif) values ('r-kahve', 'Kahve', 'renk', true), ('rk-pasif', 'Mavi', 'renk', false), ('r-mavi', 'Mavi', 'renk', true), ('r-standart', 'Standart', 'renk', true);
 insert into public.urunler (id, ad, kategori, olcu_tipi, birim) values ('r-astar', 'ASTAR', 'Hammadde', 'Beden', 'desi'), ('r-sunger', 'SÜNGER', 'Hammadde', 'Boyut', 'adet'), ('r-m', 'MODEL', 'Mamul', 'Beden', 'çift');
 insert into public.urunler (id, ad, kategori, olcu_tipi, birim) values ('r-m2', 'MODEL-2', 'Mamul', 'Beden', 'çift');
-insert into public.uretim (id, siparis_no, urun_id) values ('u-1', 'UE-1', 'r-m'), ('u-2', 'UE-2', 'r-m2');
+insert into public.uretim (id, siparis_no, urun_id, renk, beden_miktarlari, ek) values ('u-1', 'UE-1', 'r-m', 'Siyah', '[{"beden":"40","miktar":5}]', '{"renkId":"r-siyah","olcuIdleri":{"40":"b-40"}}'), ('u-2', 'UE-2', 'r-m2', 'Siyah', '[{"beden":"40","miktar":5}]', '{"renkId":"r-siyah","olcuIdleri":{"40":"b-40"}}');
+insert into public.stk_varyant (id, urun_id, renk_id, olcu_id, aktif) values ('rv-m-s40', 'r-m', 'r-siyah', 'b-40', true), ('rv-m-s41', 'r-m', 'r-siyah', 'b-41', true), ('rv-m-t40', 'r-m', 'srenk-b0f70f1be079', 'b-40', true), ('rv-m2-s40', 'r-m2', 'r-siyah', 'b-40', true);
 update public.urunler set recete = '[{"id":"b1","hammaddeUrunId":"r-astar","hammaddeAd":"ASTAR","renk":"Kahve","renkId":"r-kahve","beden":"Standart","miktar":1}]'::jsonb where id = 'r-m2';
 insert into public.stk_varyant (id, urun_id, renk_id, olcu_id, aktif) values ('rv-siyah', 'r-astar', 'r-siyah', null, true), ('rv-kahve', 'r-astar', 'r-kahve', null, true), ('rv-mavi-pasif', 'r-astar', 'rk-pasif', null, true), ('rv-sunger-40', 'r-sunger', null, 'ro-40', true);
 update public.urunler set recete = '[
@@ -70,7 +71,7 @@ h=$(ekle '{"id":"kopya-s4","hammaddeUrunId":"r-sunger","hammaddeAd":"SÜNGER","r
 h=$(degis n1 '{"renkId":"r-kahve"}'); k "A25 KİMLİK DEĞİŞTİRME, ad Siyah kaldı, kimlik Kahve kaydına: HTTP 400 KR081, satır değişmedi" "$h|$(kod)|$(rec n1 renkId)" "400|KR081|r-siyah"
 h=$(degis n1 '{"renk":"Kahve","renkId":"r-kahve"}'); k "A26 ad ve kimlik birlikte, tutarlı: HTTP 204" "$h|$(rec n1 renk)/$(rec n1 renkId)" "204|Kahve/r-kahve"
 echo "— üretim emri sunucuda olmalı · bayat birim miktar / proses (HTTP)"
-Q -c "set session_replication_role = replica" -c "insert into public.uretim (id, siparis_no, urun_id) values ('u-sil', 'UE-9', 'r-m')" -c "delete from public.uretim where id = 'u-sil'"
+Q -c "set session_replication_role = replica" -c "insert into public.uretim (id, siparis_no, urun_id, renk, ek) values ('u-sil', 'UE-9', 'r-m', 'Siyah', '{\"renkId\":\"r-siyah\"}')" -c "delete from public.uretim where id = 'u-sil'"
 psql -X -q "${P%/postgres}/postgres" -c "drop database if exists firma_b" -c "create database firma_b" > /dev/null 2>&1; psql -X -q "${P%/postgres}/firma_b" -c "create table uretim (id text primary key, urun_id text)" -c "insert into uretim values ('u-firma-b', 'r-m')" > /dev/null 2>&1
 i3=$(iz); m3="$(mik rv-siyah)/$(mik rv-kahve)/$(mik rv-sunger-40)"; BS='"urunId":"r-astar","renk":"Siyah","miktar":-1,"receteSatirId":"s1","receteUrunId":"r-m"'
 h=$(fis "{@$BS,\"uretimId\":\"yok-emir\"}" 1.744.58); k "A27 BULUNAMAYAN emir: HTTP 400 KR086" "$h|$(kod)" "400|KR086"
