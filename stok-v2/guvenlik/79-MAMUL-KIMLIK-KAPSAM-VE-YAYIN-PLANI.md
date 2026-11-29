@@ -39,7 +39,7 @@ A bölümündeki 1–6. maddeler UYGULANDI (Paket R sürüm 5–6, istemci 1.744
 ## B. KESİN YAYIN PLANI (29 Kasım)
 
 **Bugün canlıda:** sunucu K, Ö, V (+ 14 bağ onarımı) · istemci 1.744.48.
-**Hazır, kurulu / yayında DEĞİL:** Paket S (`71-s-*`; geri alma dosyası değişti), Paket Y (`73-y-*`), Paket R sürüm 6 (`78-r-*`), yayın adayı istemci **1.744.62** (dal `claude/istemci-kimlik`), geri dönüş istemcisi **1.744.63** (dal `claude/geri-donus-1744-63`; 1.744.48'in kodu).
+**Hazır, kurulu / yayında DEĞİL:** Paket S (`71-s-*`; geri alma dosyası değişti), Paket Y (`73-y-*`), Paket R sürüm 7 (`78-r-*`), yayın adayı istemci **1.744.64** (dal `claude/istemci-kimlik`), geri dönüş istemcisi **1.744.65** (dal `claude/geri-donus-1744-63`; 1.744.48'in kodu).
 
 Her adım AYRI ve AÇIK onayla; bir adımın doğrulaması tamamlanmadan sonrakine geçilmez.
 
@@ -49,23 +49,25 @@ Her adım AYRI ve AÇIK onayla; bir adımın doğrulaması tamamlanmadan sonraki
 | 1 | Hazırlık | siz | Sunulan dosyaların SHA-256'sı listedekiyle aynı; `71-s`, `73-y`, `78-r` durum sorguları | Üçü de "KURULU DEĞİL"; yedek güncel | — |
 | 2 | Paket S | siz | `71-s-uygula.sql` | `71-s-durum`: KURULU. Canlıdaki 1.744.48 ile gün içi işlemler ret almadan sürüyor | `71-s-geri-al.sql` |
 | 3 | Paket Y | siz | `73-y-uygula.sql` | `73-y-durum`: KURULU | `73-y-geri-al.sql` |
-| 4 | Paket R (sürüm 6) | siz | `78-r-uygula.sql` | `78-r-durum`: KURULU; 8. satır "sürüm 6 · oturum açmış kullanıcı sorabilir: evet"; 9. satır "evet"; 7. satır 0 / 0 / 0; **10. satır: kimliksiz emir sayısı** | `78-r-geri-al.sql` |
+| 4 | Paket R (sürüm 7) | siz | `78-r-uygula.sql` | `78-r-durum`: KURULU; 8. satır "sürüm 7 · oturum açmış kullanıcı sorabilir: evet"; 9. satır "evet"; 7. satır 0 / 0 / 0; **10. satır: kimliksiz emir sayısı** | `78-r-geri-al.sql` |
 | 5 | Gözlem (eski istemciyle) | — | En az bir iş günü 1.744.48 + S + Y + R | Durum sorguları; reddedilen işlem yok; `80` sorgusu yeniden (S yazdıkça B azalır) | 4 → 3 → 2 sırasıyla geri alma |
 | 6 | Kimliksiz emir kararı | siz | 10. satır / `80` sorgusu sıfır değilse karar: bekle (emre yapılan her yazma kimliği yazdırır), `71-s-doldur.sql` (AYRI onay, veri yazar), ya da istemci yayınını ertele | Karar verilmeden 7. adıma geçilmez | — |
-| 7 | İstemci 1.744.62 | ben (PR) + siz (birleştirme onayı) | PR → main → `surum.json` 1.744.62; depoda `atolye-erp-v1.744.62.html` ve geri dönüş için `atolye-erp-v1.744.63.html` birlikte bulunur | Açılışta sürüm 1.744.62; ilk reçete düzenlemesi, ilk sipariş, ilk üretim teslimi izlenir; "İnceleme gerekiyor" şeridi boş | `surum.json` → 1.744.63 (tek satır değişiklik; uygulama düşük numaraya dönmez) |
+| 7 | İstemci 1.744.64 | ben (PR) + siz (birleştirme onayı) | PR → main → `surum.json` 1.744.64; depoda `atolye-erp-v1.744.64.html` ve geri dönüş için `atolye-erp-v1.744.65.html` birlikte bulunur | Açılışta sürüm 1.744.64; ilk reçete düzenlemesi, ilk sipariş, ilk üretim teslimi izlenir; "İnceleme gerekiyor" şeridi boş | `surum.json` → 1.744.65 (tek satır değişiklik; uygulama düşük numaraya dönmez) |
 | 8 | Gözlem | — | Birkaç iş günü | KR08x retleri beklenen mi (kimliksiz emir, bayat reçete); sorgu 77 (tüketim karşılaştırma) farkı 0 | 7'nin geri dönüşü; gerekirse 4 → 3 → 2 |
 | 9 | Veri doldurma | siz | Sipariş / emir / rezervasyon (`71-s-doldur`), sonra reçete kimlikleri (hazırlanacak) | Salt okur ön sayım = doldurulan sayı | Geri alınmaz — ayrı onay, ayrı yedek |
 
 **Bağımlılıklar (dosyalar kendileri denetler).**
 - Kurulum sırası S → Y → R. Paket R, Paket Y (KR077'li) ve Paket S yoksa KURULMAZ.
 - Geri alma sırası R → Y → S. Paket Y ve Paket S geri almaları Paket R kuruluyken DURUR ("önce 78-r-geri-al.sql").
-- **İstemci 1.744.62, Paket R sürüm 6 kurulu değilken yayınlanmamalı:** istemci tüketimden önce paketi sorar, yoksa üretim teslimleri durur (denetimsiz geçmesin diye bilerek). Paket R, istemci 1.744.62 yayındayken geri alınırsa da aynı şey olur — o durumda önce istemci 1.744.63'e döndürülür.
-- Geri dönüş istemcisi 1.744.63 (ve 1.744.48) reçete bağı göndermez; S + Y + R kuruluyken sınandı, paketlerle uyumlu.
+- **İstemci 1.744.64, Paket R sürüm 7 kurulu değilken yayınlanmamalı:** istemci tüketimden önce paketi sorar, yoksa üretim teslimleri durur (denetimsiz geçmesin diye bilerek). Paket R, istemci 1.744.64 yayındayken geri alınırsa da aynı şey olur — o durumda önce istemci 1.744.65'e döndürülür.
+- Geri dönüş istemcisi 1.744.65 (ve 1.744.48) reçete bağı göndermez; S + Y + R kuruluyken sınandı, paketlerle uyumlu.
+- **Paket denetimi saklanmaz (1.744.64):** istemci reçeteye bağlı HER gönderimden hemen önce paketi yeniden sorar; paket, sayfa açıkken geri alınırsa o sayfa da tüketimi göndermez (ekran sınaması 5. adım). Soru ile gönderim arasındaki kısa aralık istemciden kapatılamaz — o aralıkta paket kaldırılırsa istek eski yoldan geçer. Bu yüzden aşağıdaki sıra bağlayıcıdır: Paket R, istemci 1.744.64 yayındayken geri alınmaz; önce istemci 1.744.65.
+- Sürüm numaraları: 1.744.63 önceki geri dönüş adayının numarasıydı; aday 1.744.64 olunca geri dönüş 1.744.65 oldu (dal adı `claude/geri-donus-1744-63` aynı kaldı).
 
 **Geri dönüş sıraları.**
-- *Yalnız istemci sorunu:* `surum.json` → 1.744.63. Sunucu paketleri kalır.
-- *Sunucu paketi sorunu, istemci 1.744.48 / 1.744.63 yayındayken:* ilgili paketin geri alması (R → Y → S).
-- *Sunucu paketi sorunu, istemci 1.744.62 yayındayken:* ÖNCE istemci 1.744.63, sonra paket geri alması.
+- *Yalnız istemci sorunu:* `surum.json` → 1.744.65. Sunucu paketleri kalır.
+- *Sunucu paketi sorunu, istemci 1.744.48 / 1.744.65 yayındayken:* ilgili paketin geri alması (R → Y → S).
+- *Sunucu paketi sorunu, istemci 1.744.64 yayındayken:* ÖNCE istemci 1.744.65, sonra paket geri alması.
 
 **Her adımda kural.** SQL Editor'de dosyanın tamamı, bir kez Run · önce durum, sonra uygula, sonra yine durum · canlıda deneme teslimi / deneme kaydı yapılmaz · G-25 deneme projesine yazılmaz · mevcut emirler silinmez, değiştirilmez · B3b, B6, Y1 açık kalır · 10001 ve deneme kartlarına dokunulmaz.
 

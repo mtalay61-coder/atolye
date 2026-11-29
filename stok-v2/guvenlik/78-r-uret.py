@@ -51,8 +51,11 @@ begin
   -- YENİ PASİF BAĞLANTI ENGELLENİR (sürüm 6, inceleme bulgusu): yeni satırda ya da BAĞLANTISI DEĞİŞEN alanda (ad ya da kimlik eski satırdan
   -- farklı) kimlik pasif bir kayda çıkıyorsa reçete kaydedilmez. Eski satırın değişmeyen pasif bağlantısı (ör. yalnız ölçüsü ya da miktarı
   -- değişen satır) kaydı engellemez — o satırın engeli tüketimdedir.
+  -- HAMMADDESİ DEĞİŞEN SATIR da yeni bağlantıdır (sürüm 7, inceleme bulgusu): renk / ölçü kimliği aynı kalsa bile bağ artık BAŞKA bir
+  -- hammaddenin o rengine / ölçüsüne kurulur; pasifse reddedilir. Aynı hammaddede yalnız miktar düzenleme istisnası sürer.
   if (x ->> 'renkId') is not null and not public.stk_yer_tutucu_mu(rad)
-     and (eski is null or (eski ->> 'renk') is distinct from (yeni ->> 'renk') or nullif(eski ->> 'renkId', '') is distinct from nullif(x ->> 'renkId', ''))
+     and (eski is null or (eski ->> 'hammaddeUrunId') is distinct from (yeni ->> 'hammaddeUrunId')   -- sürüm 7: hammadde değişimi de YENİ bağlantıdır
+          or (eski ->> 'renk') is distinct from (yeni ->> 'renk') or nullif(eski ->> 'renkId', '') is distinct from nullif(x ->> 'renkId', ''))
      and exists (select 1 from public.stk_renk r where r.id = x ->> 'renkId' and not r.aktif) then
     raise exception 'KR082: "%" satırında "%" rengi PASİF bir kayda bağlı — pasif kayıtla yeni reçete bağlantısı kurulmaz, reçete kaydedilmedi. Kaydı Tanımlar''da etkinleştirin ya da başka kayıt seçin.', hadi, btrim(rad) using errcode = 'KR082'; end if;
   -- ÖLÇÜ (aynı kurallar + Beden / Boyut grubu).
@@ -72,7 +75,8 @@ begin
     end if;
   end if;
   if (x ->> 'olcuId') is not null and not public.stk_yer_tutucu_mu(oad)
-     and (eski is null or (eski ->> 'beden') is distinct from (yeni ->> 'beden') or nullif(eski ->> 'olcuId', '') is distinct from nullif(x ->> 'olcuId', ''))
+     and (eski is null or (eski ->> 'hammaddeUrunId') is distinct from (yeni ->> 'hammaddeUrunId')
+          or (eski ->> 'beden') is distinct from (yeni ->> 'beden') or nullif(eski ->> 'olcuId', '') is distinct from nullif(x ->> 'olcuId', ''))
      and exists (select 1 from public.stk_olcu o where o.id = x ->> 'olcuId' and not o.aktif) then
     raise exception 'KR082: "%" satırında "%" ölçüsü PASİF bir kayda bağlı — pasif kayıtla yeni reçete bağlantısı kurulmaz, reçete kaydedilmedi.', hadi, btrim(oad) using errcode = 'KR082'; end if;
   end if;
@@ -272,6 +276,12 @@ begin
     if not exists (select 1 from public.stk_varyant v join public.stk_renk r on r.id = v.renk_id where v.urun_id = s ->> 'urunId' and v.aktif and r.aktif
                      and public.stk_nrm(r.ad) = public.stk_nrm(g_rad) and (g_rid is null or r.id = g_rid)) then
       raise exception 'KR083: "%" ambalajının "%" renginde etkin bir stok kartı satırı yok — izinli olmayan ambalaj rengiyle tüketim yapılmadı, teslim kaydedilmedi, hiçbir şey yazılmadı.', hadi, btrim(coalesce(g_rad, '')) using errcode = 'KR083'; end if;
+    -- (4) REÇETENİN İZİN LİSTESİ (sürüm 7, inceleme bulgusu): satırda DOLU bir `ambalajSecenekleri` listesi varsa renk o listede olmalı —
+    -- stokta etkin ama reçetede izin verilmemiş renk, emrin tercihine yazılmış olsa da geçmez. Liste yoksa / boşsa / dizi değilse anlamı
+    -- "hammaddenin güncel TÜM renkleri"dir (055 `ambalajRenkSecenekleri` ile aynı kural); o durumda (3) yeterlidir.
+    if jsonb_typeof(x -> 'ambalajSecenekleri') = 'array' and jsonb_array_length(x -> 'ambalajSecenekleri') > 0
+       and not exists (select 1 from jsonb_array_elements_text(x -> 'ambalajSecenekleri') i where public.stk_nrm(i) = public.stk_nrm(g_rad)) then
+      raise exception 'KR083: "%" reçetesinde "%" ambalajı için "%" rengi izinli seçenekler arasında değil — reçetenin izin vermediği ambalaj rengiyle tüketim yapılmadı, teslim kaydedilmedi, hiçbir şey yazılmadı.', mad, hadi, btrim(coalesce(g_rad, '')) using errcode = 'KR083'; end if;
     h_rid := g_rid; h_rad := g_rad;
   else
     if (case when public.stk_yer_tutucu_mu(g_rad) then '' else public.stk_nrm(g_rad) end) is distinct from (case when public.stk_yer_tutucu_mu(x ->> 'renk') then '' else public.stk_nrm(x ->> 'renk') end)
@@ -301,7 +311,7 @@ end
 """)
 # İSTEMCİNİN SORDUĞU SÜRÜM (sürüm 6, inceleme bulgusu: paket yokken yeni istemci reçete bağlı tüketimi eski yoldan denetimsiz gönderiyordu).
 # İstemci tüketimden önce rpc/rct_surum çağırır; fonksiyon yoksa (paket kurulu değil) ya da sürüm eskiyse tüketimi GÖNDERMEZ.
-PAKET_SURUMU = 6
+PAKET_SURUMU = 7
 F["rct_surum"] = ("()", "integer", "stable", "begin return %d; end" % PAKET_SURUMU)
 ACIK = {"rct_surum"}   # oturum açmış kullanıcı çağırabilir (yalnız bir sayı döner); ötekiler yalnız sunucu içinden
 ESKI, YENI = "public.stk_varyant_coz_k(s)", "public.rct_varyant_coz(s)"

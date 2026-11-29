@@ -262,6 +262,14 @@ Denetimin yolu: istemci her tüketim satırıyla hesabında kullandığı `recet
 
 **Sınama.** `r-sunucu-sina.sh` 129 · `r-api-sina.sh` 51 · ekran: `ekran-recete-zincir.js` 12, `ekran-emir-kimlik-zincir.js` 6 (paket yokken durma dahil), `ekran-siparis-ikiz-kimlik.js` 3 · birim: `birim-recete-kimlik.js` 50, `birim-kimlik-tasima.js` 48.
 
+## 5f. Paket R — sürüm 7 (29 Kasım) · istemci 1.744.64: ikinci inceleme
+
+İncelenen uçlar: istemci `061c5b5`, sunucu `81b33af`. Üç bulgu:
+
+1. *Paket kaldırılınca açık istemci denetimsiz devam edebiliyordu.* Olumlu `rct_surum` yanıtı oturum boyunca saklanıyordu. Artık **saklanmaz**: reçete bağı taşıyan her gönderimden hemen önce yeniden sorulur (salt okur küçük bir GET; teslim başına bir kez). Gereken en düşük sürüm 7. Sınama: birim (dört gönderim → dört soru; paket kalkınca durur, yeniden kurulunca yenilemeden çalışır) ve ekran (`ekran-emir-kimlik-zincir` 5. adım: sayfa paketi daha önce olumlu sormuşken paket geri alınır, sayfa YENİLENMEZ, teslim gönderilmez, kayıt ve miktarlar aynı). Kalan sınır: soru ile gönderim arasındaki aralık; yayın planındaki sıra (önce geri dönüş istemcisi, sonra paket geri alma) bunu kapatır.
+2. *Ambalajın izin listesi sunucuda denetlenmiyordu.* Değişken ambalaj satırında DOLU `ambalajSecenekleri` varsa gönderilen renk o listede olmalı; değilse KR083 (emrin tercihinde yazılı ve stokta etkin olsa da). Liste yok / boş / dizi değil = hammaddenin güncel tüm renkleri (istemcideki `ambalajRenkSecenekleri` ile aynı anlam). İşaretsiz satır (tercih yok) listeden etkilenmez: reçetedeki renkten düşer. Sınama: R11k–R11o, C1–C3.
+3. *Hammadde değişince pasif bağlantı denetimi atlanıyordu.* "Yeni bağlantı" koşuluna hammadde kimliğinin değişmesi eklendi (renk ve ölçü için): renk / ölçü adı ve kimliği aynı kalsa da bağ başka hammaddeye kurulduğundan pasif kayıt KR082 ile reddedilir. Aynı hammaddede yalnız miktar (ve bağlantıya dokunmayan alan) düzenlemesi serbest kalır. Sınama: K7e–K7h, C4–C5.
+
 ## 6. İstemci
 
 | Yer | Değişiklik |

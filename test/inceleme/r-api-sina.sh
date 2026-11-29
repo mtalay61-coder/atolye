@@ -98,7 +98,15 @@ k "B1–B3 üç retten sonra sayılar ve miktarlar AYNI" "$(iz)|$(mik rv-siyah)/
 h=$(fis "{@\"urunId\":\"r-kutu\",\"renk\":\"Kahve\",\"miktar\":-1,\"receteSatirId\":\"ak\",\"receteUrunId\":\"r-m\",\"uretimId\":\"u-amb\",\"ambalajRengi\":true}" 1.744.61); k "B4 meşru ambalaj rengi (değişken ambalaj satırı, emrin tercihi, etkin varyant): HTTP 200" "$h|$(mik rv-kutu-kahve)" "200|-1"
 h=$(ekle '{"id":"pasif-yeni","hammaddeUrunId":"r-astar","hammaddeAd":"ASTAR","renk":"Mavi","renkId":"rk-pasif","beden":"Standart","mamulRenk":"Siyah","mamulBeden":"Tüm Bedenler","miktar":1}'); k "B5 YENİ reçete satırı pasif renk kaydına bağlı (REST PATCH): HTTP 400 KR082, yazılmadı" "$h|$(kod)|$(rec pasif-yeni id)" "400|KR082|"
 h=$(degis s3 '{"miktar":8}'); k "B6 pasif renge bağlı ESKİ satırda yalnız miktar: HTTP 204 (eski satır kaydı engellemez)" "$h|$(rec s3 miktar)" "204|8"
-h=$(ist GET rpc/rct_surum "" 1.744.61); k "B7 istemcinin sorduğu sürüm (GET rpc/rct_surum, oturum açmış kullanıcı): HTTP 200, 6" "$h|$(cat /tmp/r-api.out)" "200|6"
+echo "— ikinci inceleme (HTTP, sürüm 7): ambalaj izin listesi · hammaddesi değişen satır"
+AL() { Q -c "update public.urunler set recete = (select jsonb_agg(case when x ->> 'id' = 'ak' then (x - 'ambalajSecenekleri') || '$1'::jsonb else x end order by o) from jsonb_array_elements(recete) with ordinality t(x, o)) where id = 'r-m'" > /dev/null; }
+AMB="{@\"urunId\":\"r-kutu\",\"renk\":\"Kahve\",\"miktar\":-1,\"receteSatirId\":\"ak\",\"receteUrunId\":\"r-m\",\"uretimId\":\"u-amb\",\"ambalajRengi\":true}"
+AL '{"ambalajSecenekleri":["Siyah"]}'; i6=$(iz); h=$(fis "$AMB" 1.744.64); k "C1 reçetenin izin listesi [Siyah]; emrin tercihi Kahve ve kutunun etkin Kahve varyantı var (B4'te kabul edilen aynı istek): HTTP 400 KR083; sayılar ve miktar AYNI" "$h|$(kod)|$([ "$(iz)" = "$i6" ] && echo aynı)|$(mik rv-kutu-kahve)" "400|KR083|aynı|-1"
+AL '{"ambalajSecenekleri":["Siyah","Kahve"]}'; h=$(fis "$AMB" 1.744.64); k "C2 izin listesi [Siyah, Kahve]: HTTP 200, Kahve kutudan düştü" "$h|$(mik rv-kutu-kahve)" "200|-2"
+AL '{"ambalajSecenekleri":[]}'; h=$(fis "$AMB" 1.744.64); k "C3 izin listesi BOŞ = tüm renkler: HTTP 200" "$h|$(mik rv-kutu-kahve)" "200|-3"; AL '{}'
+h=$(degis s3 '{"hammaddeUrunId":"r-sunger","hammaddeAd":"SÜNGER"}'); k "C4 pasif renge bağlı eski satırın HAMMADDESİ değişti, renk adı / kimliği aynı (REST PATCH): HTTP 400 KR082, satır değişmedi" "$h|$(kod)|$(rec s3 hammaddeUrunId)/$(rec s3 renkId)" "400|KR082|r-astar/rk-pasif"
+h=$(degis s3 '{"miktar":9}'); k "C5 aynı satırda aynı hammaddede yalnız miktar: HTTP 204 (istisna korunuyor)" "$h|$(rec s3 miktar)" "204|9"
+h=$(ist GET rpc/rct_surum "" 1.744.61); k "B7 istemcinin sorduğu sürüm (GET rpc/rct_surum, oturum açmış kullanıcı): HTTP 200, 7" "$h|$(cat /tmp/r-api.out)" "200|7"
 echo "— kimliksiz (eski) emir · yeni emir kimlikle (HTTP)"
 Q -c "set session_replication_role = replica" -c "insert into public.uretim (id, siparis_no, urun_id, renk, beden_miktarlari, ek) values ('u-eski', 'ESKI-1', 'r-m', 'Siyah', '[{\"beden\":\"40\",\"miktar\":5}]', '{}')" -c "insert into public.stk_varyant (id, urun_id, renk_id, olcu_id, aktif) values ('rv-m-40', 'r-m', 'r-siyah', 'b-40', true)"
 i4=$(iz); m4=$(mik rv-siyah); u4=$(Q -c "select md5(to_jsonb(u)::text) from public.uretim u where id = 'u-eski'")

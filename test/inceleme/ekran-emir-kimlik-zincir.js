@@ -106,14 +106,15 @@ const surum = () => (fs.readFileSync(path.join(ISTEMCI, "src/015-sabitler.jsx"),
   const t4 = gorulen.join(" ‖ "); const s1 = await sayim();
   yaz(`  giden fis_kes isteği: ${istekler.slice(b).filter((x) => x.yol === "rpc/fis_kes").length} · bildirim: ${kisa(t4, 460)}`); yaz(`  kayıtlar ${s0 === s1 ? "AYNI" : `DEĞİŞTİ ${s0} → ${s1}`} · ASTAR: ${JSON.stringify(await mik())}`);
   k_("4 · kimliksiz emirde tüketim GÖNDERİLMEDİ; açıklayıcı mesaj gösterildi; fiş, hareket, cari, varyant ve miktarlar AYNI; emir ve ataması SİLİNMEDİ, DEĞİŞMEDİ", [istekler.slice(b).filter((x) => x.yol === "rpc/fis_kes").length, /üretim emri renk \/ beden kimliği taşımıyor/.test(t4), s0 === s1, await mik()], [0, true, true, m4]);
-  yaz(`\n■ 5 · SUNUCUDA REÇETE PAKETİ YOK: Paket R geri alınır (S ve Y kurulu kalır), sayfa yenilenir, kimlikli YEN2 emri teslim alınmak istenir`);
+  const onceki = (a.k.gunluk || []).filter((x) => /rct_surum/.test(x.yol)).map((x) => x.durum);
+  yaz(`\n■ 5 · PAKET AÇIK SAYFA VARKEN KALDIRILIR: bu sayfa paketi daha önce ${onceki.length} kez sordu, yanıtlar ${JSON.stringify(onceki)}. Paket R geri alınır (S ve Y kurulu kalır), sayfa YENİLENMEZ, kimlikli YEN2 emri teslim alınmak istenir`);
   require("child_process").execFileSync("psql", ["-X", "-q", "-v", "ON_ERROR_STOP=1", "-d", DB, "-f", path.join(__dirname, "..", "..", "stok-v2", "guvenlik", "78-r-geri-al.sql")], { stdio: ["ignore", "pipe", "pipe"], env: process.env });
-  await yenile(s); await s.waitForTimeout(1500); const m5 = await mik(); const s5 = await sayim(); b = istekler.length; await kartAc("YEN2", () => s.locator("[data-teslim-al]:visible"));
+  await c.query("notify pgrst, 'reload schema'").catch(() => {}); await s.waitForTimeout(1500); const m5 = await mik(); const s5 = await sayim(); b = istekler.length; await kartAc("YEN2", () => s.locator("[data-teslim-al]:visible"));
   const f5 = s.locator("[data-teslim-al]:visible").first().locator("xpath=ancestor::div[.//table][1]");
   await f5.locator("tr", { hasText: "SAĞLAM" }).locator("input").first().fill("10"); await s.waitForTimeout(300); await s.locator("[data-teslim-al]:visible").first().click(); await izle(16);
   const t5 = gorulen.join(" ‖ "); const sur = (a.k.gunluk || []).filter((x) => /rct_surum/.test(x.yol)).slice(-1).map((x) => `${x.m} ${x.yol} ${x.durum}`);
   yaz(`  istemcinin sürüm sorusu: ${JSON.stringify(sur)} · giden fis_kes isteği: ${istekler.slice(b).filter((x) => x.yol === "rpc/fis_kes").length} · bildirim: ${kisa(t5, 420)}`); yaz(`  kayıtlar ${s5 === (await sayim()) ? "AYNI" : "DEĞİŞTİ"} · ASTAR: ${JSON.stringify(await mik())}`);
-  k_("5 · reçete paketi kurulu değilken reçeteye bağlı tüketim GÖNDERİLMEDİ (eski yoldan denetimsiz geçmedi); açıklayıcı mesaj; hiçbir kayıt ve miktar değişmedi", [istekler.slice(b).filter((x) => x.yol === "rpc/fis_kes").length, /Paket R\) kurulu değil/.test(t5), s5 === (await sayim()), await mik()], [0, true, true, m5]);
+  k_("5 · paket açık sayfa varken kaldırıldı, sayfa yenilenmedi: istemci YENİDEN sordu, reçeteye bağlı tüketim GÖNDERİLMEDİ (eski yoldan denetimsiz geçmedi); açıklayıcı mesaj; hiçbir kayıt ve miktar değişmedi", [istekler.slice(b).filter((x) => x.yol === "rpc/fis_kes").length, /Paket R\) kurulu değil/.test(t5), s5 === (await sayim()), await mik()], [0, true, true, m5]);
   yaz(`\n  sayfa hatası: ${JSON.stringify(a.hatalar)}`); yaz(`SONUÇ: ${gecen} geçti · ${kalan} kaldı`);
   fs.writeFileSync(path.join(__dirname, `sonuc-ekran-emir-kimlik-zincir-${surum()}.txt`), satirlar.join("\n") + "\n");
   await a.tarayici.close(); await a.k.kapat(); await c.end(); process.exit(kalan ? 1 : 0);
