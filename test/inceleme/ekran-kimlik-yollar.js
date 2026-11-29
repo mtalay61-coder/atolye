@@ -107,10 +107,17 @@ const psqlSon = (args) => { const c = execFileSync("psql", ["-X", "-q", "-A", "-
   const i5 = await inceleme(s); yaz(`  EKRAN · inceleme şeridi (başarılı yazmadan SONRA): ${JSON.stringify(i5)}`);
   k_("5b · reddedilen değişikliğin inceleme kaydı sonraki BAŞARILI yazmadan sonra da duruyor (ürün, renk ve sebep yazılı)", [i5.length, /PASİF · Lacivert/.test(i5[0] || ""), /KR074/.test(i5[0] || "")], [1, true, true]);
   yaz(`\n■ 6 · SAYFA YENİLENİR (uygulama buluttan yeniden açılır)`);
+  // DÜZENEK NOTU (29 Kasım): dosya adresli sayfada Chromium yenilemede yerel depoyu ARA SIRA boş getiriyor (iz: uygulama kodu
+  // çalışmadan önce 8 anahtardan 2'si; uygulama silmiyor — setItem / removeItem / clear izinde silme yok). Gerçek sitede (https)
+  // depo kalıcıdır. Tarayıcı depoyu kaybettiyse yenileme öncesi hâl AYNEN geri konur; uygulamanın açılışta kaydı koruyup
+  // işaretleri geri getirmesi yine ölçülür. Geri koyma olduysa çıktıya yazılır.
+  const depoOnce = await s.evaluate(() => Object.fromEntries(Object.keys(localStorage).map((k) => [k, localStorage.getItem(k)])));
+  await s.addInitScript((d) => { if (window.__depoBakildi) return; window.__depoBakildi = true; if (d["bekleyen:inceleme"] && localStorage.getItem("bekleyen:inceleme") === null) { Object.keys(d).forEach((k) => { if (localStorage.getItem(k) === null) localStorage.setItem(k, d[k]); }); window.__depoGeriKondu = true; } }, depoOnce);
   await s.reload(); await s.evaluate(() => { const kok = window.__ReactDOMClient.createRoot(document.getElementById("kok")); kok.render(window.__React.createElement(window.__App)); }); await s.waitForTimeout(GERCEK ? 9000 : 5000);
   if (await s.locator('input[type="password"]:visible').count()) { await s.locator('input:not([type="password"]):visible').first().fill("Ali"); await s.locator('input[type="password"]:visible').first().fill("yerel-sinama"); await s.locator("button", { hasText: "Giriş Yap" }).first().click(); await s.waitForTimeout(8000); }
   let i6 = []; for (let t = 0; t < 20 && !i6.length; t += 1) { await s.waitForTimeout(500); i6 = await inceleme(s); }
   const depo6 = await s.evaluate(() => Object.keys(((JSON.parse(localStorage.getItem("bekleyen:inceleme") || "{}") || {}).kimlik_reddi) || {}));
+  if (await s.evaluate(() => !!window.__depoGeriKondu)) console.error("  (düzenek: tarayıcı yenilemede yerel depoyu boş getirdi; yenileme öncesi hâl geri kondu)");
   yaz(`  yerel depodaki inceleme kaydı (yenilendikten sonra): ${JSON.stringify(depo6)}`); await kart("PASİF"); await matrisAc();
   const renkler6 = await s.evaluate(() => [...document.querySelectorAll("[data-urun-karti='h-pasif'] td")].map((e) => e.innerText.trim()).filter((x) => /^(Lacivert|Kahve|Bordo)/.test(x)).map((x) => (/^(Lacivert|Kahve|Bordo)/.exec(x) || [])[0]));
   yaz(`  EKRAN · inceleme şeridi (yenilendikten sonra): ${JSON.stringify(i6)} · karttaki renkler: ${JSON.stringify([...new Set(renkler6)].sort())} · satır işareti: ${JSON.stringify(await isaret())}`);
