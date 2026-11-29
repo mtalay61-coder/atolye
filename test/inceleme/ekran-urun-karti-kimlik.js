@@ -104,10 +104,11 @@ const psqlSon = (args) => { const c = execFileSync("psql", ["-X", "-q", "-A", "-
   await kartAc(s, "PASİF"); b = a.giden.length; const v5 = await vary("h-pasif"); await renkYaz(s, "Lac"); await s.locator('[data-aramali-oneri="Lacivert"]').first().dispatchEvent("mousedown").catch(() => {}); await s.waitForTimeout(300);
   await pasifYap(`update public.stk_renk set aktif = false where id = 'r-lacivert'`); await renkEkleDugme(s).click().catch(() => {}); await s.waitForTimeout(6000);
   const t5 = kisa(await toastlar(s), 420); yaz(`  GİDEN · ${JSON.stringify(a.giden.slice(b))}`); yaz(`  EKRAN · bildirim: ${t5}`); yaz(`  SUNUCU · PASİF varyantları: ${JSON.stringify(await vary("h-pasif"))}`);
-  if (PAKET_Y) k_("5a · bayat ekrandan pasif renk kaydıyla varyant açma sunucuda reddedildi (KR074), ekranda gösterildi; varyant açılmadı", [/KR074/.test(t5), [...new Set(a.giden.slice(b).map((x) => x.renkId))], await vary("h-pasif")], [true, ["r-lacivert"], v5]);
+  if (PAKET_Y) k_("5a · bayat ekrandan pasif renk kaydıyla varyant açma sunucuda reddedildi (KR074), ekranda gösterildi; varyant açılmadı", [/KR074/.test(t5), [...new Set(a.giden.slice(b).filter((x) => x.urunId === "h-pasif").map((x) => x.renkId))], await vary("h-pasif")], [true, ["r-lacivert"], v5]);
   const a5 = await ac(); await kartAc(a5.sayfa, "PASİF"); await renkYaz(a5.sayfa, "Lacivert"); await a5.sayfa.keyboard.press("Escape").catch(() => {}); await renkEkleDugme(a5.sayfa).click().catch(() => {}); await a5.sayfa.waitForTimeout(2500);
   const t5b = kisa(await toastlar(a5.sayfa), 300); yaz(`  EKRAN (pasifliği bilen yeni oturum) · bildirim: ${t5b} · giden: ${JSON.stringify(a5.giden)} · varyantlar: ${JSON.stringify(await vary("h-pasif"))}`);
-  k_("5b · pasifliği bilen ekran isteği hiç göndermedi, sebebini söyledi; varyant açılmadı", [/kaydı pasif/.test(t5b), a5.giden, await vary("h-pasif")], [true, [], v5]);
+  if (PAKET_Y) k_("5b · pasifliği bilen ekran isteği hiç göndermedi, sebebini söyledi; varyant açılmadı", [/kaydı pasif/.test(t5b), a5.giden, await vary("h-pasif")], [true, [], v5]);
+  else yaz("  (Paket Y yok: bayat ekranın isteğini sunucu reddetmedi — pasif renk kaydıyla varyant AÇILDI; bu bugünkü sunucu davranışı, 5a / 5b ölçülmedi)");
   await a5.tarayici.close().catch(() => {}); await a5.k.kapat().catch(() => {});
 
   yaz(`\n■ 6 · PASİF VARYANTA GİRİŞ: STOKLU · Bordo (ekranda etkin görünüyor, sunucuda pasife alındı) › Stok girişi +5`);

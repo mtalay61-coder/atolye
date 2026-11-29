@@ -1,4 +1,4 @@
-ekran-recete-renk-tuketim · istemci 1.744.53 · PostgreSQL kipi (şablon b12_vo)
+ekran-recete-renk-tuketim · istemci 1.744.54 · PostgreSQL kipi (şablon b12_vo)
   kurulum: ASTAR ve TABAN hammaddelerinde birer "Kahve" ve "Siyah" varyantı, her biri 100 stok. ASTAR'ın Kahve'si PASİF ve Tanımlar'da olmayan renk kaydına, TABAN'ınki etkin kayda bağlı (canlıdaki gibi).
 
 ■ 1 · reçetede renk adı "KAHVE", kimlik Siyah (canlıdaki altı satırın biçimi) — 10 çift teslim; reçeteye göre tüketim: astar 20, taban 10
@@ -25,7 +25,7 @@ ekran-recete-renk-tuketim · istemci 1.744.53 · PostgreSQL kipi (şablon b12_vo
 
 ■ 3 · karşılaştırma: renk adı "Siyah", kimlik Siyah (uyumlu satır) — 10 çift teslim; reçeteye göre tüketim: astar 20, taban 10
   başlangıç: {"astar-kahve":100,"astar-siyah":100,"taban-kahve":100,"taban-siyah":100}
-  bildirim: ÜRT-261128001 · RR1 tüm prosesler tamamlandı — mamul stoğa eklendi
+  bildirim: ÜRT-261129001 · RR1 tüm prosesler tamamlandı — mamul stoğa eklendi
   teslimden sonra: {"astar-kahve":100,"astar-siyah":80,"taban-kahve":100,"taban-siyah":90}
   kesilen fişin çıkış satırları: ["v-astar-siyah -20 [varyantın rengi: Siyah]","v-taban-siyah -10 [varyantın rengi: Siyah]"]
   kayıt sayıları önce → sonra: fis 1→2 · stok_hareketi 4→7 · cari_hareketi 0→0 · varyant 10→10 · renk 6→6 · kasa_hareketi 0→0 · atama_teslim false→true · asama Dikim→Tamamlandı · üretim kaydı DEĞİŞTİ
