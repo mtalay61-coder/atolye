@@ -1,0 +1,293 @@
+{
+  "K1": {
+    "bekleyen-once": {
+      "ilkCalisan": "bekleyen kayıt yeniden gönderme",
+      "ilkIstenSonra": {
+        "yazma": 1,
+        "sunucu": [
+          "Lacivert",
+          "Siyah",
+          "Taba",
+          "Yerel Mor"
+        ]
+      },
+      "tanimYazmasi": 2,
+      "sonGidenRenkler": [
+        "Lacivert",
+        "Siyah",
+        "Taba",
+        "Yerel Mor"
+      ],
+      "sunucudakiRenkler": [
+        "Lacivert",
+        "Siyah",
+        "Taba",
+        "Yerel Mor"
+      ],
+      "sunucuDegisti": true,
+      "yereldekiRenkler": [
+        "Lacivert",
+        "Siyah",
+        "Taba",
+        "Yerel Mor"
+      ],
+      "defterdeTanim": false,
+      "inceleme": null,
+      "gunluk": [
+        "bekleyen kayıt yeniden gönderme: Tanımlar bulutla birleştirildi",
+        "işçilik gider kartı tamamlama: Tanımlar bulutla birleştirildi"
+      ],
+      "hatalar": []
+    },
+    "otomatik-once": {
+      "ilkCalisan": "işçilik gider kartı tamamlama",
+      "ilkIstenSonra": {
+        "yazma": 1,
+        "sunucu": [
+          "Lacivert",
+          "Siyah Süet",
+          "Taba [kod 777]",
+          "Yerel Mor"
+        ]
+      },
+      "tanimYazmasi": 2,
+      "sonGidenRenkler": [
+        "Lacivert",
+        "Siyah Süet",
+        "Taba [kod 777]",
+        "Yerel Mor"
+      ],
+      "sunucudakiRenkler": [
+        "Lacivert",
+        "Siyah Süet",
+        "Taba [kod 777]",
+        "Yerel Mor"
+      ],
+      "sunucuDegisti": true,
+      "yereldekiRenkler": [
+        "Lacivert",
+        "Siyah Süet",
+        "Taba [kod 777]",
+        "Yerel Mor"
+      ],
+      "defterdeTanim": false,
+      "inceleme": null,
+      "gunluk": [
+        "işçilik gider kartı tamamlama: Tanımlar sunucudan tazelendi",
+        "işçilik gider kartı tamamlama: Tanımlar bulutla birleştirildi",
+        "bekleyen kayıt yeniden gönderme: Tanımlar bulutla birleştirildi"
+      ],
+      "hatalar": []
+    },
+    "sonucSiradanBagimsiz": false
+  },
+  "K2": {
+    "bekleyen-once": {
+      "ilkCalisan": null,
+      "ilkIstenSonra": {
+        "yazma": 0,
+        "sunucu": [
+          "Lacivert",
+          "Siyah Süet",
+          "Taba"
+        ]
+      },
+      "tanimYazmasi": 0,
+      "sonGidenRenkler": null,
+      "sunucudakiRenkler": [
+        "Lacivert",
+        "Siyah Süet",
+        "Taba"
+      ],
+      "sunucuDegisti": false,
+      "yereldekiRenkler": [
+        "Siyah Mat",
+        "Taba"
+      ],
+      "defterdeTanim": true,
+      "inceleme": {
+        "kod": "CAKISMA",
+        "cakisan": [
+          "renkler › Siyah Mat › ad"
+        ]
+      },
+      "gunluk": [],
+      "hatalar": []
+    },
+    "otomatik-once": {
+      "ilkCalisan": "işçilik gider kartı tamamlama",
+      "ilkIstenSonra": {
+        "yazma": 1,
+        "sunucu": [
+          "Lacivert",
+          "Siyah Mat",
+          "Taba"
+        ]
+      },
+      "tanimYazmasi": 2,
+      "sonGidenRenkler": [
+        "Lacivert",
+        "Siyah Mat",
+        "Taba"
+      ],
+      "sunucudakiRenkler": [
+        "Lacivert",
+        "Siyah Mat",
+        "Taba"
+      ],
+      "sunucuDegisti": true,
+      "yereldekiRenkler": [
+        "Lacivert",
+        "Siyah Mat",
+        "Taba"
+      ],
+      "defterdeTanim": false,
+      "inceleme": null,
+      "gunluk": [
+        "işçilik gider kartı tamamlama: Tanımlar sunucudan tazelendi",
+        "işçilik gider kartı tamamlama: Tanımlar bulutla birleştirildi",
+        "bekleyen kayıt yeniden gönderme: Tanımlar bulutla birleştirildi"
+      ],
+      "hatalar": []
+    },
+    "sonucSiradanBagimsiz": false
+  },
+  "K3": {
+    "bekleyen-once": {
+      "ilkCalisan": "bekleyen kayıt yeniden gönderme",
+      "ilkIstenSonra": {
+        "yazma": 1,
+        "sunucu": [
+          "Siyah Süet",
+          "Taba",
+          "Yerel Mor"
+        ]
+      },
+      "tanimYazmasi": 2,
+      "sonGidenRenkler": [
+        "Siyah Süet",
+        "Taba",
+        "Yerel Mor"
+      ],
+      "sunucudakiRenkler": [
+        "Siyah Süet",
+        "Taba",
+        "Yerel Mor"
+      ],
+      "sunucuDegisti": true,
+      "yereldekiRenkler": [
+        "Siyah Süet",
+        "Taba",
+        "Yerel Mor"
+      ],
+      "defterdeTanim": false,
+      "inceleme": null,
+      "gunluk": [
+        "bekleyen kayıt yeniden gönderme: Tanımlar sunucuyla uzlaştırıldı",
+        "bekleyen kayıt yeniden gönderme: Tanımlar bulutla birleştirildi",
+        "işçilik gider kartı tamamlama: Tanımlar bulutla birleştirildi"
+      ],
+      "hatalar": []
+    },
+    "otomatik-once": {
+      "ilkCalisan": "işçilik gider kartı tamamlama",
+      "ilkIstenSonra": {
+        "yazma": 1,
+        "sunucu": [
+          "Siyah Süet",
+          "Taba",
+          "Yerel Mor"
+        ]
+      },
+      "tanimYazmasi": 2,
+      "sonGidenRenkler": [
+        "Siyah Süet",
+        "Taba",
+        "Yerel Mor"
+      ],
+      "sunucudakiRenkler": [
+        "Siyah Süet",
+        "Taba",
+        "Yerel Mor"
+      ],
+      "sunucuDegisti": true,
+      "yereldekiRenkler": [
+        "Siyah Süet",
+        "Taba",
+        "Yerel Mor"
+      ],
+      "defterdeTanim": false,
+      "inceleme": null,
+      "gunluk": [
+        "işçilik gider kartı tamamlama: Tanımlar sunucudan tazelendi",
+        "işçilik gider kartı tamamlama: Tanımlar bulutla birleştirildi",
+        "bekleyen kayıt yeniden gönderme: Tanımlar bulutla birleştirildi"
+      ],
+      "hatalar": []
+    },
+    "sonucSiradanBagimsiz": true
+  },
+  "K4": {
+    "bekleyen-once": {
+      "ilkCalisan": "işçilik gider kartı tamamlama",
+      "ilkIstenSonra": {
+        "yazma": 0,
+        "sunucu": [
+          "Lacivert",
+          "Siyah Süet",
+          "Taba"
+        ]
+      },
+      "tanimYazmasi": 0,
+      "sonGidenRenkler": null,
+      "sunucudakiRenkler": [
+        "Lacivert",
+        "Siyah Süet",
+        "Taba"
+      ],
+      "sunucuDegisti": false,
+      "yereldekiRenkler": [
+        "Siyah",
+        "Taba",
+        "Yerel Mor"
+      ],
+      "defterdeTanim": true,
+      "inceleme": null,
+      "gunluk": [
+        "işçilik gider kartı tamamlama: Otomatik tanım yazması yapılmadı : tanımlar sunucudan okunamadı"
+      ],
+      "hatalar": []
+    },
+    "otomatik-once": {
+      "ilkCalisan": "işçilik gider kartı tamamlama",
+      "ilkIstenSonra": {
+        "yazma": 0,
+        "sunucu": [
+          "Lacivert",
+          "Siyah Süet",
+          "Taba"
+        ]
+      },
+      "tanimYazmasi": 0,
+      "sonGidenRenkler": null,
+      "sunucudakiRenkler": [
+        "Lacivert",
+        "Siyah Süet",
+        "Taba"
+      ],
+      "sunucuDegisti": false,
+      "yereldekiRenkler": [
+        "Siyah",
+        "Taba",
+        "Yerel Mor"
+      ],
+      "defterdeTanim": true,
+      "inceleme": null,
+      "gunluk": [
+        "işçilik gider kartı tamamlama: Otomatik tanım yazması yapılmadı : tanımlar sunucudan okunamadı"
+      ],
+      "hatalar": []
+    },
+    "sonucSiradanBagimsiz": true
+  }
+}
