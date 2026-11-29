@@ -1,9 +1,10 @@
 {
   "K1": {
     "bekleyen-once": {
-      "ilkCalisan": "bekleyen kayıt yeniden gönderme",
+      "ilkBirakilan": "bekleyen",
+      "kilitliykenYazma": 0,
       "ilkIstenSonra": {
-        "yazma": 1,
+        "yazdi": true,
         "sunucu": [
           "Lacivert",
           "Siyah",
@@ -11,7 +12,7 @@
           "Yerel Mor"
         ]
       },
-      "tanimYazmasi": 2,
+      "tanimYazildi": true,
       "sonGidenRenkler": [
         "Lacivert",
         "Siyah",
@@ -40,9 +41,10 @@
       "hatalar": []
     },
     "otomatik-once": {
-      "ilkCalisan": "işçilik gider kartı tamamlama",
+      "ilkBirakilan": "otomatik",
+      "kilitliykenYazma": 0,
       "ilkIstenSonra": {
-        "yazma": 1,
+        "yazdi": true,
         "sunucu": [
           "Lacivert",
           "Siyah Süet",
@@ -50,7 +52,7 @@
           "Yerel Mor"
         ]
       },
-      "tanimYazmasi": 2,
+      "tanimYazildi": true,
       "sonGidenRenkler": [
         "Lacivert",
         "Siyah Süet",
@@ -83,16 +85,17 @@
   },
   "K2": {
     "bekleyen-once": {
-      "ilkCalisan": null,
+      "ilkBirakilan": "bekleyen",
+      "kilitliykenYazma": 0,
       "ilkIstenSonra": {
-        "yazma": 0,
+        "yazdi": false,
         "sunucu": [
           "Lacivert",
           "Siyah Süet",
           "Taba"
         ]
       },
-      "tanimYazmasi": 0,
+      "tanimYazildi": false,
       "sonGidenRenkler": null,
       "sunucudakiRenkler": [
         "Lacivert",
@@ -115,16 +118,17 @@
       "hatalar": []
     },
     "otomatik-once": {
-      "ilkCalisan": "işçilik gider kartı tamamlama",
+      "ilkBirakilan": "otomatik",
+      "kilitliykenYazma": 0,
       "ilkIstenSonra": {
-        "yazma": 1,
+        "yazdi": true,
         "sunucu": [
           "Lacivert",
           "Siyah Mat",
           "Taba"
         ]
       },
-      "tanimYazmasi": 2,
+      "tanimYazildi": true,
       "sonGidenRenkler": [
         "Lacivert",
         "Siyah Mat",
@@ -154,16 +158,17 @@
   },
   "K3": {
     "bekleyen-once": {
-      "ilkCalisan": "bekleyen kayıt yeniden gönderme",
+      "ilkBirakilan": "bekleyen",
+      "kilitliykenYazma": 0,
       "ilkIstenSonra": {
-        "yazma": 1,
+        "yazdi": true,
         "sunucu": [
           "Siyah Süet",
           "Taba",
           "Yerel Mor"
         ]
       },
-      "tanimYazmasi": 2,
+      "tanimYazildi": true,
       "sonGidenRenkler": [
         "Siyah Süet",
         "Taba",
@@ -190,16 +195,17 @@
       "hatalar": []
     },
     "otomatik-once": {
-      "ilkCalisan": "işçilik gider kartı tamamlama",
+      "ilkBirakilan": "otomatik",
+      "kilitliykenYazma": 0,
       "ilkIstenSonra": {
-        "yazma": 1,
+        "yazdi": true,
         "sunucu": [
           "Siyah Süet",
           "Taba",
           "Yerel Mor"
         ]
       },
-      "tanimYazmasi": 2,
+      "tanimYazildi": true,
       "sonGidenRenkler": [
         "Siyah Süet",
         "Taba",
@@ -229,16 +235,17 @@
   },
   "K4": {
     "bekleyen-once": {
-      "ilkCalisan": "işçilik gider kartı tamamlama",
+      "ilkBirakilan": "bekleyen",
+      "kilitliykenYazma": 0,
       "ilkIstenSonra": {
-        "yazma": 0,
+        "yazdi": false,
         "sunucu": [
           "Lacivert",
           "Siyah Süet",
           "Taba"
         ]
       },
-      "tanimYazmasi": 0,
+      "tanimYazildi": false,
       "sonGidenRenkler": null,
       "sunucudakiRenkler": [
         "Lacivert",
@@ -259,16 +266,17 @@
       "hatalar": []
     },
     "otomatik-once": {
-      "ilkCalisan": "işçilik gider kartı tamamlama",
+      "ilkBirakilan": "otomatik",
+      "kilitliykenYazma": 0,
       "ilkIstenSonra": {
-        "yazma": 0,
+        "yazdi": false,
         "sunucu": [
           "Lacivert",
           "Siyah Süet",
           "Taba"
         ]
       },
-      "tanimYazmasi": 0,
+      "tanimYazildi": false,
       "sonGidenRenkler": null,
       "sunucudakiRenkler": [
         "Lacivert",

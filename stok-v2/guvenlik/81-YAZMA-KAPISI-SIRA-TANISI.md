@@ -51,7 +51,7 @@ Taba", taban = sunucu hâli; yazma doğru hâli gönderir. B sonra gelir: fark y
 - Aday 1.744.64 bu kodu DEĞİŞTİRMEDİ (`git diff origin/main` ilgili dosyalarda boş); 1.744.48 ve geri dönüş 1.744.65 aynı davranışı taşır.
 - Senaryo adayda 274 koşunun 273'ünde AYNI; FARKLI çıkan tek koşu bu sıradır. Yüksüz tek koşuda AYNI çıkması sorunu kapatmaz.
 
-## Düzeltme (dal `claude/tanim-taban-duzeltme`, v1.744.66 — yayın adayına dahil edilmek üzere; YAYINLANMADI)
+## Düzeltme (dal `claude/tanim-taban-duzeltme`, v1.744.67; 1.744.66 ilk derlemesiydi — yayın adayına dahil edilmek üzere; YAYINLANMADI)
 
 İnceleme sırasında İKİNCİ bir delik de görüldü: otomatik iş (İ) önce çalışınca tazeleme çakışma denetimi yapmadan uzlaştırıp tabanı
 sunucuya çekiyor, bekleyen GERÇEK çakışma "bu cihazın temiz değişikliği" sayılıp sessizce yazılıyordu (K2, düzeltmesiz kodda ölçüldü).
@@ -75,11 +75,38 @@ sunucuya çekiyor, bekleyen GERÇEK çakışma "bu cihazın temiz değişikliği
 | K4 sunucu okunamıyor | yazma yok | Yazma yok; kayıt defterde |
 
 Düzeltmesiz kodun çıktısı: `test/inceleme/sonuc-tanim-is-sirasi-ONCE-duzeltmesiz.txt`. Birim: `birim-tanim-cakisma` 12–18.
-`yazma-kapisi` altını DEĞİŞMEDİ; düzeltmeli kodda yapay yük altında 12 koşuda 12 AYNI (düzeltmesiz: 6'da 2 – 3 FARKLI).
+`yazma-kapisi` altını DEĞİŞMEDİ; düzeltmeli kodda yapay yük altında 12 koşuda 12 AYNI (düzeltmesiz 1.744.48: 6 koşuda 2 FARKLI).
 
-**Bilinen sınırlar.** (1) Tabansız durumda ortak kimlikteki farkın eski kopya mı, bu cihazın değişikliği mi olduğu bilinemez; kural
-"sunucu esas". Bu cihazın gerçek kullanıcı değişikliği tabansız oluşamaz (çevrimdışı kilit + eksik yükleme kilidi; düşen yazma tabanıyla
-saklanır) — tek istisna tabanın 1,5 MB'ı aştığı için saklanmaması. (2) Silinenler defteri 120 gün tutulur; daha eski bir silme ve o süre
+## Taban KAYBOLMUŞSA: sessiz "sunucu esas" yok (kullanıcı isteği, 29 Kasım)
+
+İki durum ayrıldı:
+
+| Durum | Nasıl anlaşılır | Kural |
+|---|---|---|
+| Taban HİÇ YOKTU (cihaz Tanımlar'ı sunucudan hiç okumadı; bekleyen kayıt açılıştaki otomatik yazmadan) | işaret yok | `tabansizTaban`: sunucu esas — eski kopya başka cihazın değişikliğini geri almaz |
+| Taban VARDI, bekleyen kayıtla saklanamadı (1,5 MB'ı aştı / depolama hatası) | `tanimlar:bekleyen-taban-kayip` işareti (+ bellek) | `tanimKayipTaban`: taban = iki tarafın AYNI olduğu alanlar. Ortak kayıttaki HER fark çakışmadır → yazma durur, kayıt defterde kalır, İnceleme şeridi iki değeri gösterir, karar istenir |
+
+Bedeli: taban kayıpken kullanıcının dokunmadığı ama başka cihazın değiştirdiği kayıt da sorulur (hangisinin değiştirdiği bilinemez — K8).
+Açılış (`090`): bekleyen tanım kaydı varken çakışma varsa uzlaştırılmaz; bellekteki taban sunucuya değil o tabana çekilir.
+
+**Zincir sınaması (K5–K9; HTTPS kökeni; iki sırayla):** taban vardı → yazma düştü → taban saklanamadı → sayfa yenilendi → yeniden gönderim.
+
+| Durum | Kuralsız (önceki commit `a2c5640`) | Kuralla |
+|---|---|---|
+| K5 büyük taban (1,6 MB) · bu cihaz "Siyah Mat", başka cihaz "Siyah Süet" | Yazma GİTTİ, yerel "Siyah Mat" sessizce "Siyah Süet" oldu, bekleyen kayıt SİLİNDİ | Yazma yok; sunucu "Siyah Süet"; yerelde "Siyah Mat"; kayıt defterde; şerit `renkler › Siyah Mat › ad`. "Benimkini uygula" → sunucu "Siyah Mat" + başka cihazın eklediği "Lacivert"; defter ve işaret temiz |
+| K6 depolama (kota) hatası · aynı değişiklikler | K5 ile aynı sessiz kayıp | Yazma yok; kayıt defterde; şerit sorar |
+| K7 taban saklandı (karşılaştırma) | doğru (çakışma) | doğru (çakışma) |
+| K8 taban kayıp · bu cihaz yalnız "Yerel Mor" ekledi, başka cihaz r1'in adını değiştirdi | Sunucudaki ad sessizce alındı, yazma gitti | Yazma yok; şerit `renkler › Siyah › ad` sorar |
+| K9 taban kayıp · ortak kayıtlarda fark yok | gider | çakışmasız gider; defter ve işaret temiz |
+
+Kuralsız çıktı: `test/inceleme/sonuc-tanim-zincir-ONCE-taban-kayip-kuralsiz.txt`. Birim: `birim-tanim-cakisma` 19–23.
+Dosya adresli sayfada bu zincir kendiliğinden bozuluyordu (yenilemede yerel depo — bekleyen defter ve işaret dahil — boş gelebiliyor;
+`test/ortak.js` TEST_KOK notu: file:// 55 koşuda 9 kayıp, https 110'da 0). Zincir HTTPS kökeninde koşar; üç koşu bayt bayt aynı.
+Yerel depo sınama tarafından geri konmaz.
+
+**Bilinen sınırlar.** (1) Taban hiç yoktuysa ortak kimlikteki fark için kural "sunucu esas" kalır (yukarıdaki ilk satır). İşaret de
+yazılamazsa (yerel depo tümüyle erişilmez) kayıp bilgisi yalnız o oturumda bellekte durur; yenilemeden sonra "hiç yoktu" gibi davranır.
+(2) Silinenler defteri 120 gün tutulur; daha eski bir silme ve o süre
 boyunca hiç açılmamış bir cihaz birlikte olursa silinen kayıt "bu cihazın yenisi" sayılır. (3) Açılış normalleştirmesinin öğeye eklediği
 alanlar "bu cihazda değişti" sayılır; gerçek veride kayıtlar zaten o biçimdedir.
 
@@ -91,5 +118,5 @@ yeniden yüklenen belgenin EN BAŞINDA (uygulama kodu çalışmadan önce) yaln�
 anahtar yok, uygulamadan `removeItem` / `clear` çağrısı yok. Yani yerel depoyu boş veren tarayıcıdır (dosya adresli sayfa + anında
 yenileme; yük altında 22 koşuda 1; izleme eklenince daha seyrek). Uygulama `gorunum:boyut`'u hiçbir yerde silmiyor.
 Tanım düzeltmesiyle ilgisi yok (senaryo ve `386` `main` ile aynı). Senaryonun KURULUMU düzeltildi: ayar belge başında yazılıyor
-(beklenen çıktı aynı); yük altında 24 koşuda 24 AYNI. Ölçülmeyen: aynı kaybın gerçek (https) adreste olup olmadığı — bu turda yük
-altında denenmedi; önceki HTTPS kökenli kalıcılık sınaması (13/13) tek koşudur.
+(beklenen çıktı aynı); yük altında 24 koşuda 24 AYNI. Aynı kayıp https kökeninde görülmüyor: projenin 17 Kasım ölçümü (`test/ortak.js`, TEST_KOK notu) file:// 55 koşuda 9 kayıp, https 110 koşuda 0;
+bu turda HTTPS kökenli zincir senaryosu üç koşuda bayt bayt aynı çıktı. Gerçek uygulama https adresinden açılır.
