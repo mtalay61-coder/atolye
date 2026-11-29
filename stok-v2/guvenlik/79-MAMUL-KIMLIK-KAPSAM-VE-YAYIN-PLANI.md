@@ -32,26 +32,41 @@ Canlı envanter (sorgu 76): 221 satır; mamul bedeni 175 satırda tek aday, 46 s
 - Eski istemci (bağ göndermeyen) hiçbir yeni denetime girmez. Yeni istemci + kimliksiz (eski) emir: **KARAR VERİLDİ (29 Kasım) — açıklayıcı mesajla durur, adla eşleştirme yok; mevcut emirler silinmez.** Paket R sürüm 4 ve istemci 1.744.59'da uygulandı (KR088).
 - Tahmini büyüklük: sunucu 1 fonksiyon genişletme + 1 yeni denetim; istemci 7 dosyada satır seçimi; sınama: sunucu ~25, ekran zinciri ~8 yeni denetim.
 
-## B. Yayın planı (hazır paketler)
+## A-son. Mamul bağının durumu (29 Kasım)
 
-**Bugün canlıda:** sunucu K, Ö, V (+ 14 bağ onarımı) · istemci 1.744.48. **Hazır, kurulu değil:** Paket S (`71-s-*`), Paket Y (`73-y-*`), Paket R sürüm 4 (`78-r-*`), istemci 1.744.59.
+A bölümündeki 1–6. maddeler UYGULANDI (Paket R sürüm 5–6, istemci 1.744.60–62): reçete satırı `mamulRenkId` / `mamulOlcuId`, sunucuda reçete kaydı ve tüketim denetimi (KR089), istemcide kimlikle satır seçimi, "Tüm Bedenler" kapsamı. Kimliksiz emir kararı uygulandı (KR088). **Yapılmayan:** 7 (mevcut satırları doldurma — ayrı onay) ve reçete düzenleyicisinin kendi içindeki ada göre gruplaması (kayıtlar arası bağ değil).
 
-| # | Adım | Ne değişir | Doğrulama | Geri dönüş |
-|---|---|---|---|---|
-| 0 | Hazırlık | — | Altı + dört dosyanın SHA-256'sı sunulanla aynı; `71-s`, `73-y`, `78-r` durum sorguları "KURULU DEĞİL"; yedek güncel | — |
-| 1 | Paket S | sipariş kalemi / üretim / rezervasyona kimlik izi; eski istemci aynen çalışır | `71-s-durum`: KURULU; gün içi işlemlerde ret yok | `71-s-geri-al.sql` |
-| 2 | Paket Y | varyant açma kimlikle doğrulanır; yer tutucu kayıt kimlik olamaz (KR077) | `73-y-durum`: KURULU, 7. satır | `73-y-geri-al.sql` |
-| 3 | Paket R (sürüm 4) | reçete kaydı denetimi hemen; tüketim retleri YALNIZ bağ gönderen istemcide | `78-r-durum`: KURULU, "sürüm 4"; 7. satır (reddedilecek satır) 0 / 0 / 0; **10. satır: kimliksiz emir sayısı — istemci yayınından ÖNCE karar verilecek** | `78-r-geri-al.sql` (önce R, sonra Y, sonra S) |
-| 4 | Geri dönüş sürümü | 1.744.48'in kodu yayın adayından bir üst numarayla (1.744.60) derlenir, DAĞITILMAZ, hazır bekler | derleme + senaryo takımı | — |
-| 5 | İstemci 1.744.59 | PR → main → `surum.json` | açılışta sürüm; ilk reçete düzenlemesi ve ilk teslim izlenir; "İnceleme gerekiyor" şeridi | `surum.json` → 1.744.60 (uygulama düşük numaraya dönmez) |
-| 6 | Gözlem (en az birkaç iş günü) | — | durum sorguları; KR08x retleri; sorgu 77 (tüketim karşılaştırma) yeniden: fark 0 | — |
-| 7 | Veri doldurma | S doldurma (`71-s-doldur`), sonra reçete kimlikleri | salt okur ön sayım = doldurulan sayı | doldurma geri alınmaz — ayrı onay ve ayrı yedek |
-| 8 | Mamul bağı (A bölümü) | — | — | — |
+## B. KESİN YAYIN PLANI (29 Kasım)
 
-**Sıra gerekçesi.** Sunucu paketleri eski istemciyle (1.744.48) uyumlu sınandı (teslim, stok, tanım, personel, yetki matrisi); bu yüzden sunucu önce kurulur ve eski istemciyle bir süre gözlenir. İstemci 1.744.59, Paket R yokken de çalışır (bağ alanları harekete yazılır, denetlenmez) — sıra tersine dönerse veri bozulmaz, yalnız koruma devreye girmez. Paket R, KR077'li Paket Y ve Paket S olmadan kurulmaz; Y geri alması R kuruluyken durur. **Paket S, R kuruluyken geri alınmamalı** (S'nin geri alması bunu denetlemiyor): geri alınırsa yeni emirler kimliksiz açılır ve yeni istemcide teslimleri KR088 ile durur.
+**Bugün canlıda:** sunucu K, Ö, V (+ 14 bağ onarımı) · istemci 1.744.48.
+**Hazır, kurulu / yayında DEĞİL:** Paket S (`71-s-*`; geri alma dosyası değişti), Paket Y (`73-y-*`), Paket R sürüm 6 (`78-r-*`), yayın adayı istemci **1.744.62** (dal `claude/istemci-kimlik`), geri dönüş istemcisi **1.744.63** (dal `claude/geri-donus-1744-63`; 1.744.48'in kodu).
 
-**Yayından önce bilinmesi gereken (kimliksiz emirler).** İstemci 1.744.59 yayınlandığı anda, Paket S kurulmadan ÖNCE açılmış ve sonradan değişmemiş açık emirlerde teslim DURUR (karar gereği). Paket S kurulduktan sonra bu emirlerin sayısı `78-r-durum` 10. satırında okunur; sayı sıfır değilse seçenekler: S'nin doldurma dosyası (ayrı onay, veri yazar), emirlerin eski istemciyle kapatılması, ya da istemci yayınının ertelenmesi. Hiçbiri kendiliğinden yapılmaz.
+Her adım AYRI ve AÇIK onayla; bir adımın doğrulaması tamamlanmadan sonrakine geçilmez.
 
-**Her adımda kural.** Ayrı ve açık onay · SQL Editor'de tek do-bloğu, bir kez Run · önce durum sorgusu, sonra uygula, sonra yine durum · canlıda deneme teslimi / deneme kaydı yapılmaz · G-25 deneme projesine yazılmaz · B3b, B6, Y1 açık kalır · 10001 ve deneme kartlarına dokunulmaz.
+| # | Adım | Kim | Ne yapılır | Doğrulama (geçmezse DUR) | Geri dönüş |
+|---|---|---|---|---|---|
+| 0 | Ön sayım | siz, SQL Editor | `80-canli-kimliksiz-emir-salt-okur.sql` (salt okur, paket gerektirmez) | Sonucu gönderin: açık emir sayısı; B (yazılabilir) ve C (yazılamaz) sınıfları | — |
+| 1 | Hazırlık | siz | Sunulan dosyaların SHA-256'sı listedekiyle aynı; `71-s`, `73-y`, `78-r` durum sorguları | Üçü de "KURULU DEĞİL"; yedek güncel | — |
+| 2 | Paket S | siz | `71-s-uygula.sql` | `71-s-durum`: KURULU. Canlıdaki 1.744.48 ile gün içi işlemler ret almadan sürüyor | `71-s-geri-al.sql` |
+| 3 | Paket Y | siz | `73-y-uygula.sql` | `73-y-durum`: KURULU | `73-y-geri-al.sql` |
+| 4 | Paket R (sürüm 6) | siz | `78-r-uygula.sql` | `78-r-durum`: KURULU; 8. satır "sürüm 6 · oturum açmış kullanıcı sorabilir: evet"; 9. satır "evet"; 7. satır 0 / 0 / 0; **10. satır: kimliksiz emir sayısı** | `78-r-geri-al.sql` |
+| 5 | Gözlem (eski istemciyle) | — | En az bir iş günü 1.744.48 + S + Y + R | Durum sorguları; reddedilen işlem yok; `80` sorgusu yeniden (S yazdıkça B azalır) | 4 → 3 → 2 sırasıyla geri alma |
+| 6 | Kimliksiz emir kararı | siz | 10. satır / `80` sorgusu sıfır değilse karar: bekle (emre yapılan her yazma kimliği yazdırır), `71-s-doldur.sql` (AYRI onay, veri yazar), ya da istemci yayınını ertele | Karar verilmeden 7. adıma geçilmez | — |
+| 7 | İstemci 1.744.62 | ben (PR) + siz (birleştirme onayı) | PR → main → `surum.json` 1.744.62; depoda `atolye-erp-v1.744.62.html` ve geri dönüş için `atolye-erp-v1.744.63.html` birlikte bulunur | Açılışta sürüm 1.744.62; ilk reçete düzenlemesi, ilk sipariş, ilk üretim teslimi izlenir; "İnceleme gerekiyor" şeridi boş | `surum.json` → 1.744.63 (tek satır değişiklik; uygulama düşük numaraya dönmez) |
+| 8 | Gözlem | — | Birkaç iş günü | KR08x retleri beklenen mi (kimliksiz emir, bayat reçete); sorgu 77 (tüketim karşılaştırma) farkı 0 | 7'nin geri dönüşü; gerekirse 4 → 3 → 2 |
+| 9 | Veri doldurma | siz | Sipariş / emir / rezervasyon (`71-s-doldur`), sonra reçete kimlikleri (hazırlanacak) | Salt okur ön sayım = doldurulan sayı | Geri alınmaz — ayrı onay, ayrı yedek |
 
-**Bilinen sınırlar (yayın notuna girecek).** Aynı adlı iki kayıtta tüketim yükü adla gider, kararı sunucu reçeteden verir · ölçü seçicisinde kayıt bazlı seçenek yok (kayıtta sorulur) · mamul rengi emirle karşılaştırılmıyor (A bölümü) · reddedilen varyant satırı ekranda yenilenene kadar durur.
+**Bağımlılıklar (dosyalar kendileri denetler).**
+- Kurulum sırası S → Y → R. Paket R, Paket Y (KR077'li) ve Paket S yoksa KURULMAZ.
+- Geri alma sırası R → Y → S. Paket Y ve Paket S geri almaları Paket R kuruluyken DURUR ("önce 78-r-geri-al.sql").
+- **İstemci 1.744.62, Paket R sürüm 6 kurulu değilken yayınlanmamalı:** istemci tüketimden önce paketi sorar, yoksa üretim teslimleri durur (denetimsiz geçmesin diye bilerek). Paket R, istemci 1.744.62 yayındayken geri alınırsa da aynı şey olur — o durumda önce istemci 1.744.63'e döndürülür.
+- Geri dönüş istemcisi 1.744.63 (ve 1.744.48) reçete bağı göndermez; S + Y + R kuruluyken sınandı, paketlerle uyumlu.
+
+**Geri dönüş sıraları.**
+- *Yalnız istemci sorunu:* `surum.json` → 1.744.63. Sunucu paketleri kalır.
+- *Sunucu paketi sorunu, istemci 1.744.48 / 1.744.63 yayındayken:* ilgili paketin geri alması (R → Y → S).
+- *Sunucu paketi sorunu, istemci 1.744.62 yayındayken:* ÖNCE istemci 1.744.63, sonra paket geri alması.
+
+**Her adımda kural.** SQL Editor'de dosyanın tamamı, bir kez Run · önce durum, sonra uygula, sonra yine durum · canlıda deneme teslimi / deneme kaydı yapılmaz · G-25 deneme projesine yazılmaz · mevcut emirler silinmez, değiştirilmez · B3b, B6, Y1 açık kalır · 10001 ve deneme kartlarına dokunulmaz.
+
+**Yayın notuna girecek bilinen sınırlar.** Aynı adlı iki kayıtta hammadde tüketim yükü adla gider, kararı sunucu reçeteden verir · reçete ölçü seçicisinde kayıt bazlı seçenek yok (kayıtta sorulur) · mevcut reçete satırlarında mamul / hammadde kimliği yazılı değil (ad tek kayda çıkıyorsa sunucu çözer; çıkmıyorsa teslim KR089 ile durur — 0. adımın reçete karşılığı olan sorgu 76'da canlıda belirsiz satır yoktu) · reddedilen varyant satırı ekranda yenilenene kadar durur · reçete miktar kutusunda Enter ile kayıt sınamada tetiklenmedi (kutudan çıkınca kaydediyor; eski kod, ayrıca bakılacak).
