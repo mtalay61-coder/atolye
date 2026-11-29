@@ -1,0 +1,42 @@
+r-teslim-beden-sina · şablon b12_vosyr · Paket R: KURULU · sürüm 7 · oturum açmış kullanıcı sorabilir: evet
+— 1 · 40 ve 41'li emirde YALNIZ 41 teslim edilir (iş: 40×5 + 41×5; teslim 41×5, kalan 40×5)
+  ✗ KALDI B1 BULGU: 41 teslim edilirken 40'ın reçete satırıyla (t40, 2 × 5 = 10) tüketim: REDDEDİLMELİ — görülen [] · beklenen [KR093]
+  ✗ KALDI B1 retten sonra fiş, hareket, varyant, atama ve miktarlar AYNI; iş teslim alınmadı — görülen [8:2:1:2:1:0f337b57bc9d8492c0e82f3630f7809c|-10/-5|t] · beklenen [8:0:0:1:0:4cd41796b4cdcdf3da516e77b671e3a5|0/0|f]
+  ✗ KALDI B2 41 satırı ama miktar 40 + 41 kadar (3 × 10 = 25… yanlış adet): reddedilir — görülen [Bu iş başka cihazda zaten teslim alınmış (atama at1) — ekranı yenileyin. Hiçbir şey kaydedilmedi.] · beklenen [KR093]
+  ✗ KALDI B3 'Tüm Bedenler' satırı emrin TAMAMI kadar (1 × 10) tüketildi, teslim 5: reddedilir — görülen [Bu iş başka cihazda zaten teslim alınmış (atama at1) — ekranı yenileyin. Hiçbir şey kaydedilmedi.] · beklenen [KR093]
+  ✗ KALDI B4 teslimde tüketilmesi gereken 41 satırı (t41) EKSİK: reddedilir — görülen [Bu iş başka cihazda zaten teslim alınmış (atama at1) — ekranı yenileyin. Hiçbir şey kaydedilmedi.] · beklenen [KR093]
+  ✗ KALDI B5 aynı reçete satırı iki kez: reddedilir — görülen [Bu iş başka cihazda zaten teslim alınmış (atama at1) — ekranı yenileyin. Hiçbir şey kaydedilmedi.] · beklenen [KR093]
+  ✗ KALDI B2–B5 retlerden sonra hiçbir şey değişmedi — görülen [8:2:1:2:1:0f337b57bc9d8492c0e82f3630f7809c|-10/-5|t] · beklenen [8:0:0:1:0:4cd41796b4cdcdf3da516e77b671e3a5|0/0|f]
+  ✗ KALDI B6 MEŞRU: yalnız 41 satırı (3 × 5) + 'Tüm Bedenler' (1 × 5): kabul; iş teslim alındı, kalan 40×5 açıldı — görülen [Bu iş başka cihazda zaten teslim alınmış (atama at1) — ekranı yenileyin. Hiçbir şey kaydedilmedi.|-10/-5|t|f] · beklenen [tamam|-15/-5|t|f]
+— 2 · kalan iş (40×5): hammaddesi ilk teslimde düşülmüş sayılır (istemci kuralı) — bağlı tüketim yapılmaz
+  ✗ KALDI K1 kalan işin tesliminde (hammaddeDusuldu) yeniden tüketim: reddedilir — görülen [] · beklenen [KR093]
+  ✗ KALDI K1 retten sonra hiçbir şey değişmedi — görülen [8:4:2:2:2:f4008d842c13d825c7016b130ea5165f|-20/-10] · beklenen [8:2:1:2:1:0f337b57bc9d8492c0e82f3630f7809c|-10/-5]
+  ✗ KALDI K2 kalan iş tüketimsiz teslim: kabul — görülen [Bu iş başka cihazda zaten teslim alınmış (atama at1-k) — ekranı yenileyin. Hiçbir şey kaydedilmedi.|t] · beklenen [tamam|t]
+— 3 · teslim dağılımı verilen işi aşamaz (iş 40×5 + 41×5; teslim 41×6 + 40×4 — toplam aynı)
+  ✗ KALDI D1 41'den verilenden fazla teslim (6 > 5): reddedilir — görülen [ teslim 6, kalan 0, verilen 5) — iş başka cihazda değişmiş olabilir; ekranı yenileyin. Hiçbir şey kaydedilmedi.] · beklenen [KR093]
+  ✓ D1 hiçbir şey değişmedi
+  ✓ D2 MEŞRU tam teslim (40×5 + 41×5): kabul
+— 4 · AÇIK TESLİM FORMU sırasında reçete değişir (başka cihaz; satır kimliği aynı kalır). İstemci formu açtığı andaki reçeteyle hesaplar
+  ✗ KALDI F1 form açıkken t40'ın bedeni 40 → 41 yapıldı; istemci (eski reçete) t40'ı atladı: t40 artık bu teslimde tüketilmeli → reddedilir — görülen [] · beklenen [KR093]
+  ✗ KALDI F2 form açıkken t41'in bedeni 41 → 40 yapıldı; istemci t41'i 41 sanıp gönderdi: satır artık bu teslimde olmayan bedenin → reddedilir — görülen [Bu iş başka cihazda zaten teslim alınmış (atama at4) — ekranı yenileyin. Hiçbir şey kaydedilmedi.] · beklenen [KR093]
+  ✗ KALDI F3 form açıkken 'Tüm Bedenler' → 41 yapıldı (tam teslim); istemci 1 × 10 gönderdi, güncel reçeteye göre 1 × 5: reddedilir — görülen [Bu iş başka cihazda zaten teslim alınmış (atama at4) — ekranı yenileyin. Hiçbir şey kaydedilmedi.] · beklenen [KR093]
+  ✗ KALDI F4 form açıkken t41 '41' → 'Tüm Bedenler' yapıldı (tam teslim); istemci 3 × 5 gönderdi, güncel reçeteye göre 3 × 10: reddedilir — görülen [Bu iş başka cihazda zaten teslim alınmış (atama at4) — ekranı yenileyin. Hiçbir şey kaydedilmedi.] · beklenen [KR093]
+  ✗ KALDI F1–F4 retlerden sonra fiş, hareket, varyant, atama ve miktarlar AYNI — görülen [8:9:4:5:4:db8a5f90d6a84e1b06d5b121f9d3ca00|-60/-25|t] · beklenen [8:7:3:4:3:9a777ad0bc0856c66616429e15609aa1|-45/-20|f]
+  ✗ KALDI F5 sayfa yenilenip güncel reçeteyle (t41 'Tüm Bedenler' 3 × 10) gönderildi: kabul — görülen [Bu iş başka cihazda zaten teslim alınmış (atama at4) — ekranı yenileyin. Hiçbir şey kaydedilmedi.|t] · beklenen [tamam|t]
+— 5 · elle verilen miktar (iş verirken), tamir, ara proses
+  ✗ KALDI V1 iş verilirken ASTAR elle 12 verildi; tüketim reçeteden (15): reddedilir — görülen [] · beklenen [KR093]
+  ✗ KALDI V1 hiçbir şey değişmedi — görülen [8:11:5:6:5:1b4b9e73b9b0b2db3684b6da5e8495e8] · beklenen [8:9:4:6:4:d151677c8fb5d63c37708a26d4672ca3]
+  ✗ KALDI V2 elle verilen 12 tüketildi: kabul — görülen [Bu iş başka cihazda zaten teslim alınmış (atama at5) — ekranı yenileyin. Hiçbir şey kaydedilmedi.] · beklenen [tamam]
+  ✗ KALDI T1 tamir işinde SEÇİLMEMİŞ hammadde (ASTAR) tüketildi: reddedilir — görülen [] · beklenen [KR093]
+  ✗ KALDI T1 hiçbir şey değişmedi — görülen [8:13:6:7:6:dbf2cb3555a73e675c9de94f925a54f3] · beklenen [8:11:5:7:5:4c8a3c7c54fe5df8ef5af110f9ec3446]
+  ✗ KALDI T2 tamirde yalnız seçilen hammadde: kabul — görülen [Bu iş başka cihazda zaten teslim alınmış (atama at6) — ekranı yenileyin. Hiçbir şey kaydedilmedi.] · beklenen [tamam]
+  ✗ KALDI A1 ara proses (Boya) tamamlanırken emrin YARISI kadar tüketim (emir 10 çift): reddedilir — görülen [] · beklenen [KR093]
+  ✗ KALDI A2 ara proses OLMAYAN adımda, teslim edilen iş olmadan tüketim: reddedilir — görülen [] · beklenen [KR092]
+  ✗ KALDI A1–A2 hiçbir şey değişmedi — görülen [8:15:8:7:6:dbf2cb3555a73e675c9de94f925a54f3] · beklenen [8:13:6:7:6:dbf2cb3555a73e675c9de94f925a54f3]
+  ✓ A3 ara proses emrin tamamı kadar (1 × 10): kabul
+— 6 · eski istemci ve doğrudan yazma
+  ✓ E1 ESKİ İSTEMCİ (reçete bağı ve işaret yok) teslim + adla tüketim: bugünkü gibi kabul
+  ✓ E2 reçeteye bağlı tüketim teslim işlemi DIŞINDAN (doğrudan stk_yaz): reddedilir
+  ✓ E2 hiçbir şey değişmedi
+  (E2 sunucu yanıtı: Hareket rt-h-17959910950845852189343 fişsiz — fişsiz hareket yazılamaz)
+SONUÇ: 6 geçti · 27 kaldı

@@ -167,8 +167,13 @@ begin
   -- DURDURMA KİPİ (geri alma hazırlığı; `78-r-durdur.sql`): paket KURULU kalır, reçeteye bağlı tüketim REDDEDİLİR. Paket kaldırılmadan
   -- önce açılır: açık sayfası yeni istemcide kalan cihaz tüketimi eski yoldan DENETİMSİZ geçiremez (paket yerinde ve reddediyor); istemci de
   -- `rct_surum()` 0 döndüğü için göndermez. Reçete bağı taşımayan satır (geri dönüş istemcisi, eski istemci) yukarıda Y yoluna gitti: etkilenmez.
-  if public.rct_surum() < 7 then
+  if public.rct_surum() < 8 then
     raise exception ''KR090: Reçeteye bağlı tüketim sunucuda geçici olarak DURDURULDU (uygulama sürümü değişiyor) — teslim kaydedilmedi, hiçbir şey yazılmadı. Sayfayı yenileyin; uygulama güncel sürüme geçince yeniden deneyin.'' using errcode = ''KR090''; end if;
+  -- YALNIZ TESLİM / ARA PROSES İŞLEMİNDEN (sürüm 8): reçeteye bağlı tüketimin bu teslimin beden dağılımına uygunluğu `fis_kes` içinde,
+  -- teslim edilen işle (atama) birlikte denetlenir (`rct_teslim_denetle`). O bağlam olmadan (doğrudan stk_yaz / eski fiş kaydı yolu)
+  -- reçeteye bağlı tüketim yazılmaz. Reçete bağı taşımayan satır (eski istemci) yukarıda Paket Y yoluna gitti: etkilenmez.
+  if coalesce(current_setting(''rct.fis_kes'', true), '''') <> ''1'' then
+    raise exception ''KR091: Reçeteye bağlı tüketim yalnız üretim teslimi ya da ara proses işleminde (fiş defteri) yazılır — teslim kaydedilmedi, hiçbir şey yazılmadı. Sayfayı yenileyip işlemi üretim kartından yeniden yapın.'' using errcode = ''KR091''; end if;
   if rsid is null or rurun is null then
     raise exception ''KR085: Tüketim satırının reçete bağı eksik (% var, % yok) — teslim kaydedilmedi, hiçbir şey yazılmadı. Sayfayı yenileyip yeniden deneyin.'',
       case when rsid is null then ''reçetenin ürünü'' else ''reçete satırı'' end, case when rsid is null then ''reçete satırı'' else ''reçetenin ürünü'' end using errcode = ''KR085''; end if;
@@ -316,11 +321,204 @@ begin
   return vid;
 end';
   revoke all on function public.rct_varyant_coz(s jsonb) from public, anon, authenticated;
-  create or replace function public.rct_surum() returns integer language plpgsql stable security definer set search_path = public as 'begin return 7; end';
+  create or replace function public.rct_sayi(v jsonb) returns numeric language plpgsql immutable security definer set search_path = public as 'begin
+  if jsonb_typeof(v) = ''number'' then return (v #>> ''{}'')::numeric; end if;
+  if jsonb_typeof(v) = ''string'' and btrim(v #>> ''{}'') ~ ''^-?[0-9]+([.][0-9]+)?\Z'' then return btrim(v #>> ''{}'')::numeric; end if;
+  return null;
+end';
+  revoke all on function public.rct_sayi(v jsonb) from public, anon, authenticated;
+  create or replace function public.rct_js(v jsonb) returns text language plpgsql immutable security definer set search_path = public as 'begin
+  if v is null then return ''undefined''; end if;
+  if jsonb_typeof(v) = ''null'' then return ''null''; end if;
+  if jsonb_typeof(v) = ''string'' then return v #>> ''{}''; end if;
+  return v::text;
+end';
+  revoke all on function public.rct_js(v jsonb) from public, anon, authenticated;
+  create or replace function public.rct_mamul_kimligi(p_tur text, p_urun text, p_ad text, p_yazili text) returns text language plpgsql stable security definer set search_path = public as 'declare n int; aday text;
+begin
+  if nullif(btrim(coalesce(p_yazili, '''')), '''') is not null then return btrim(p_yazili); end if;
+  if public.stk_yer_tutucu_mu(p_ad) then return null; end if;
+  if p_tur = ''renk'' then
+    select count(distinct v.renk_id), min(v.renk_id) into n, aday from public.stk_varyant v join public.stk_renk r on r.id = v.renk_id
+     where v.urun_id = p_urun and public.stk_nrm(r.ad) = public.stk_nrm(p_ad);
+  else
+    select count(distinct v.olcu_id), min(v.olcu_id) into n, aday from public.stk_varyant v join public.stk_olcu o on o.id = v.olcu_id
+     where v.urun_id = p_urun and public.stk_nrm(o.ad) = public.stk_nrm(p_ad);
+  end if;
+  return case when n = 1 then aday else null end;
+end';
+  revoke all on function public.rct_mamul_kimligi(p_tur text, p_urun text, p_ad text, p_yazili text) from public, anon, authenticated;
+  create or replace function public.rct_mamul_renk_uygun(x jsonb, urun text, u_renk text, u_rid text) returns boolean language plpgsql stable security definer set search_path = public as 'declare satir text := public.rct_mamul_kimligi(''renk'', urun, x ->> ''mamulRenk'', x ->> ''mamulRenkId'');
+        hedef text := public.rct_mamul_kimligi(''renk'', urun, u_renk, u_rid);
+begin
+  if satir is not null and hedef is not null then return satir = hedef; end if;
+  return coalesce(x ->> ''mamulRenk'', '''') = coalesce(u_renk, '''');
+end';
+  revoke all on function public.rct_mamul_renk_uygun(x jsonb, urun text, u_renk text, u_rid text) from public, anon, authenticated;
+  create or replace function public.rct_teslim_bedeni(x jsonb, urun text, dag jsonb, olcu_idleri jsonb) returns text language plpgsql stable security definer set search_path = public as 'declare satir text := public.rct_mamul_kimligi(''olcu'', urun, x ->> ''mamulBeden'', x ->> ''mamulOlcuId''); hedef text; b text; adla text;
+begin
+  for b in select k from jsonb_object_keys(dag) k loop
+    hedef := public.rct_mamul_kimligi(''olcu'', urun, b, case when jsonb_typeof(olcu_idleri) = ''object'' then olcu_idleri ->> b end);
+    if satir is not null and hedef is not null then
+      if satir = hedef then return b; end if;
+    elsif b = (x ->> ''mamulBeden'') and adla is null then
+      adla := b;
+    end if;
+  end loop;
+  return adla;
+end';
+  revoke all on function public.rct_teslim_bedeni(x jsonb, urun text, dag jsonb, olcu_idleri jsonb) from public, anon, authenticated;
+  create or replace function public.rct_teslim_fis_denetle(f jsonb, satirlar jsonb, atamalar jsonb) returns void language plpgsql volatile security definer set search_path = public as 'declare
+  isaret boolean := coalesce(f -> ''ek'' ->> ''receteTuketimi'', '''') = ''true'';
+  bagli jsonb; un int; uid_ text;
+  u_urun text; u_renk text; u_no text; u_ek jsonb; u_bm jsonb; u_pi jsonb; u_amb jsonb;
+  rec jsonb; mad text; pr text; ne int; n jsonb; e public.uretim_atamalari;
+  dag jsonb; toplam numeric; tamir boolean; tamir_h jsonb; dusuldu boolean; verilen jsonb; dagmetin text; isad text;
+  x jsonb; s jsonb; hid text; hadi text; b text; adet numeric; birim numeric; tutar numeric; anahtar text; degisken boolean; etkin text;
+  a_kat text; a_tip text; bek jsonb; gruplar jsonb; q numeric; rid text; sayi int; gtut numeric; tercih jsonb;
+begin
+  select coalesce(jsonb_agg(s0), ''[]''::jsonb) into bagli from jsonb_array_elements(coalesce(satirlar, ''[]''::jsonb)) s0
+   where nullif(btrim(coalesce(s0 ->> ''receteSatirId'', '''')), '''') is not null and nullif(btrim(coalesce(s0 ->> ''receteUrunId'', '''')), '''') is not null;
+  if jsonb_array_length(bagli) = 0 and not isaret then return; end if;   -- eski istemci / reçetesiz fiş: bugünkü yol
+  select count(distinct z), min(z) into un, uid_ from (
+    select nullif(btrim(coalesce(s0 ->> ''uretimId'', '''')), '''') as z from jsonb_array_elements(bagli) s0
+    union all select nullif(btrim(coalesce(f ->> ''uretimId'', '''')), '''')) q0 where z is not null;
+  if un = 0 then return; end if;
+  if un > 1 then
+    raise exception ''KR093: Bir fişte birden çok üretim emrinin reçeteye bağlı tüketimi var — teslim kaydedilmedi, hiçbir şey yazılmadı.'' using errcode = ''KR093''; end if;
+  select urun_id, renk, siparis_no, case when jsonb_typeof(ek) = ''object'' then ek else ''{}''::jsonb end,
+         case when jsonb_typeof(beden_miktarlari) = ''array'' then beden_miktarlari else ''[]''::jsonb end,
+         case when jsonb_typeof(proses_ilerleme) = ''array'' then proses_ilerleme else ''[]''::jsonb end, to_jsonb(ambalaj)
+    into u_urun, u_renk, u_no, u_ek, u_bm, u_pi, u_amb from public.uretim where id = uid_;
+  if not found then return; end if;   -- bağlı satırda emir yoksa satır doğrulaması (KR086) zaten reddetti
+  select u0.ad, case when jsonb_typeof(u0.recete) = ''array'' then u0.recete else ''[]''::jsonb end into mad, rec from public.urunler u0 where u0.id = u_urun;
+  rec := coalesce(rec, ''[]''::jsonb); mad := coalesce(mad, u_urun);
+  if exists (select 1 from jsonb_array_elements(bagli) s0 where coalesce(public.rct_sayi(s0 -> ''miktar''), 0) >= 0) then
+    raise exception ''KR093: Reçeteye bağlı satır tüketim (eksi miktar) olmalı — teslim kaydedilmedi, hiçbir şey yazılmadı.'' using errcode = ''KR093''; end if;
+  for pr in select distinct coalesce(s0 ->> ''receteProses'', '''') from jsonb_array_elements(bagli) s0
+            union select coalesce(f -> ''ek'' ->> ''proses'', '''') where isaret loop
+    -- BAĞLAM: bu istekte teslim alınan iş ya da ara proses
+    select count(*) into ne from jsonb_array_elements(coalesce(atamalar, ''[]''::jsonb)) a
+     where coalesce((a ->> ''tamamlandi_mi'')::boolean, false) and a ->> ''uretim_id'' = uid_ and coalesce(a ->> ''proses'', '''') = pr;
+    if ne > 1 then
+      raise exception ''KR093: "%" üretiminde "%" adımında aynı istekte birden çok iş teslim ediliyor — reçeteye bağlı tüketim hangi teslime ait belli değil; teslim kaydedilmedi, hiçbir şey yazılmadı.'', coalesce(u_no, uid_), pr using errcode = ''KR093''; end if;
+    tamir := false; tamir_h := ''[]''::jsonb; dusuldu := false; verilen := ''{}''::jsonb;
+    if ne = 1 then
+      select a into n from jsonb_array_elements(atamalar) a
+       where coalesce((a ->> ''tamamlandi_mi'')::boolean, false) and a ->> ''uretim_id'' = uid_ and coalesce(a ->> ''proses'', '''') = pr;
+      select * into e from public.uretim_atamalari where id = n ->> ''id'';
+      if not found then
+        raise exception ''KR093: Teslim alınan iş sunucuda yok (atama %) — teslim kaydedilmedi, hiçbir şey yazılmadı. Sayfayı yenileyin.'', n ->> ''id'' using errcode = ''KR093''; end if;
+      select coalesce(jsonb_object_agg(z.bd, z.m), ''{}''::jsonb) into dag from (
+        select bd, sum(m) as m from (
+          select kv.key as bd, public.rct_sayi(kv.value) as m from jsonb_each(case when jsonb_typeof(n -> ''sonuc'' -> ''saglam'') = ''object'' then n -> ''sonuc'' -> ''saglam'' else ''{}''::jsonb end) kv
+          union all select y ->> ''beden'', public.rct_sayi(y -> ''miktar'') from jsonb_array_elements(case when jsonb_typeof(n -> ''sonuc'' -> ''tamir'') = ''array'' then n -> ''sonuc'' -> ''tamir'' else ''[]''::jsonb end) y
+          union all select y ->> ''beden'', public.rct_sayi(y -> ''miktar'') from jsonb_array_elements(case when jsonb_typeof(n -> ''sonuc'' -> ''hurda'') = ''array'' then n -> ''sonuc'' -> ''hurda'' else ''[]''::jsonb end) y
+        ) w where coalesce(bd, '''') <> '''' and m is not null group by bd having sum(m) > 0) z;
+      for b, q in select key, value::numeric from jsonb_each_text(dag) loop
+        if q > coalesce(public.rct_sayi(case when jsonb_typeof(e.beden_miktarlari) = ''object'' then e.beden_miktarlari -> b end), 0) then
+          raise exception ''KR093: "%" üretiminde "%" işinin teslimi % bedeninden % adet gösteriyor; iş bu bedenden % adet verilmiş — teslim kaydedilmedi, hiçbir şey yazılmadı. Sayfayı yenileyin.'',
+            coalesce(u_no, uid_), pr, b, q, coalesce(public.rct_sayi(case when jsonb_typeof(e.beden_miktarlari) = ''object'' then e.beden_miktarlari -> b end), 0) using errcode = ''KR093''; end if;
+      end loop;
+      tamir := coalesce(e.tamir_mi, false);
+      tamir_h := case when jsonb_typeof(e.tamir_hammaddeler) = ''array'' then e.tamir_hammaddeler else ''[]''::jsonb end;
+      dusuldu := coalesce(e.ek ->> ''hammaddeDusuldu'', '''') = ''true'';
+      verilen := case when jsonb_typeof(e.ek -> ''verilenHammaddeler'') = ''object'' then e.ek -> ''verilenHammaddeler'' else ''{}''::jsonb end;
+      isad := ''teslim edilen iş'';
+    else
+      if not exists (select 1 from jsonb_array_elements(u_pi) y where coalesce(y ->> ''proses'', '''') = pr
+                       and coalesce(nullif(btrim(coalesce(y ->> ''araProsesId'', '''')), ''''), nullif(btrim(coalesce(y ->> ''araProsesCariId'', '''')), '''')) is not null) then
+        if not exists (select 1 from jsonb_array_elements(bagli) s0 where coalesce(s0 ->> ''receteProses'', '''') = pr) then continue; end if;
+        raise exception ''KR092: "%" reçetesinin "%" adımı için reçeteye bağlı tüketim var ama bu istekte o adımın teslim edilen işi yok (ara proses de değil) — tüketim yalnız teslimle birlikte yapılır; teslim kaydedilmedi, hiçbir şey yazılmadı. Sayfayı yenileyip yeniden deneyin.'', mad, pr using errcode = ''KR092''; end if;
+      select coalesce(jsonb_object_agg(z.bd, z.m), ''{}''::jsonb) into dag from (
+        select y ->> ''beden'' as bd, sum(public.rct_sayi(y -> ''miktar'')) as m from jsonb_array_elements(u_bm) y
+         where coalesce(y ->> ''beden'', '''') <> '''' group by 1 having sum(public.rct_sayi(y -> ''miktar'')) > 0) z;
+      isad := ''ara proses (emrin tamamı)'';
+    end if;
+    select coalesce(sum(value::numeric), 0) into toplam from jsonb_each_text(dag);
+    dagmetin := coalesce((select string_agg(key || '' × '' || value, '', '' order by key) from jsonb_each_text(dag)), ''yok'');
+    -- BEKLENEN: güncel reçeteden (istemci 079 / 080 ile aynı seçim)
+    bek := ''{}''::jsonb; gruplar := ''{}''::jsonb;
+    if not dusuldu then
+      for x in select r from jsonb_array_elements(rec) r where nullif(btrim(coalesce(r ->> ''id'', '''')), '''') is not null and coalesce(r ->> ''proses'', '''') = pr loop
+        hid := x ->> ''hammaddeUrunId'';
+        select kategori, coalesce(malzeme_tipi, '''') into a_kat, a_tip from public.urunler where id = hid;
+        if not found then continue; end if;
+        if tamir and not (tamir_h ? hid) then continue; end if;
+        if not public.rct_mamul_renk_uygun(x, u_urun, u_renk, nullif(btrim(coalesce(u_ek ->> ''renkId'', '''')), '''')) then continue; end if;
+        if btrim(coalesce(x ->> ''mamulBeden'', '''')) = ''Tüm Bedenler'' then b := ''Tüm Bedenler''; adet := toplam;
+        else b := public.rct_teslim_bedeni(x, u_urun, dag, u_ek -> ''olcuIdleri''); adet := coalesce(public.rct_sayi(dag -> b), 0); end if;
+        if adet <= 0 then continue; end if;
+        -- ELLE VERİLEN (anahtar istemcideki gibi: hammadde | siparişin kutu rengi uygulanmış renk | boy)
+        degisken := case when x ? ''ambalajDegisken'' then coalesce(x ->> ''ambalajDegisken'', '''') = ''true'' else coalesce(a_kat, '''') <> ''Mamul'' and a_tip = ''Ambalaj'' end;
+        tercih := case when jsonb_typeof(u_amb) = ''object'' then u_amb else null end;
+        if tercih is null or coalesce(tercih ->> ''renk'', '''') = '''' then etkin := public.rct_js(x -> ''renk'');
+        elsif coalesce(tercih ->> ''urunId'', '''') <> '''' then etkin := case when hid = tercih ->> ''urunId'' then tercih ->> ''renk'' else public.rct_js(x -> ''renk'') end;
+        else etkin := case when degisken then tercih ->> ''renk'' else public.rct_js(x -> ''renk'') end;
+        end if;
+        anahtar := hid || ''|'' || etkin || ''|'' || public.rct_js(x -> ''beden'');
+        birim := public.rct_sayi(x -> ''miktar'');
+        if verilen ? anahtar and public.rct_sayi(verilen -> anahtar -> ''verilen'') is not null then
+          if not gruplar ? anahtar then gruplar := gruplar || jsonb_build_object(anahtar, round(public.rct_sayi(verilen -> anahtar -> ''verilen''), 2)); end if;
+          bek := bek || jsonb_build_object(x ->> ''id'', jsonb_build_object(''grup'', anahtar, ''beden'', b, ''adet'', adet));
+        else
+          if birim is null then continue; end if;
+          tutar := round(birim * adet, 2);
+          if tutar <= 0 then continue; end if;
+          bek := bek || jsonb_build_object(x ->> ''id'', jsonb_build_object(''tutar'', tutar, ''beden'', b, ''adet'', adet, ''birim'', birim));
+        end if;
+      end loop;
+    end if;
+    -- KARŞILAŞTIRMA
+    for s in select s0 from jsonb_array_elements(bagli) s0 where coalesce(s0 ->> ''receteProses'', '''') = pr loop
+      rid := s ->> ''receteSatirId''; q := abs(public.rct_sayi(s -> ''miktar''));
+      select r into x from jsonb_array_elements(rec) r where r ->> ''id'' = rid limit 1;
+      hadi := coalesce(x ->> ''hammaddeAd'', s ->> ''urunId'', ''?'');
+      if not bek ? rid then
+        if dusuldu then
+          raise exception ''KR093: "%" üretiminde "%" işinin hammaddesi ilk (kısmi) teslimde düşüldü — kalan teslimde reçeteden ("%") yeniden tüketim yapılmaz; teslim kaydedilmedi, hiçbir şey yazılmadı. Sayfayı yenileyin.'', coalesce(u_no, uid_), pr, hadi using errcode = ''KR093''; end if;
+        if tamir and not (tamir_h ? (x ->> ''hammaddeUrunId'')) then
+          raise exception ''KR093: "%" üretiminin "%" tamir işinde "%" hammaddesi seçilmemiş — tamirde yalnız seçilen hammaddeler tüketilir; teslim kaydedilmedi, hiçbir şey yazılmadı.'', coalesce(u_no, uid_), pr, hadi using errcode = ''KR093''; end if;
+        raise exception ''KR093: "%" reçetesinde "%" satırı (mamul bedeni "%") bu teslimde tüketilemez — bu teslim (%): %. Satır bu teslimde olmayan bedenin satırı ya da reçete form açıkken değişmiş; sayfayı yenileyip yeniden deneyin. Teslim kaydedilmedi, hiçbir şey yazılmadı.'',
+          mad, hadi, coalesce(x ->> ''mamulBeden'', ''?''), isad, dagmetin using errcode = ''KR093''; end if;
+      select count(*) into sayi from jsonb_array_elements(bagli) s0 where s0 ->> ''receteSatirId'' = rid and coalesce(s0 ->> ''receteProses'', '''') = pr;
+      if sayi > 1 then
+        raise exception ''KR093: "%" reçetesinde "%" satırı bu teslimde % kez tüketiliyor — teslim kaydedilmedi, hiçbir şey yazılmadı.'', mad, hadi, sayi using errcode = ''KR093''; end if;
+      if bek -> rid ? ''tutar'' and abs(q - (bek -> rid ->> ''tutar'')::numeric) > 0.005 then
+        raise exception ''KR093: "%" reçetesinde "%" satırının tüketimi %; bu teslime göre % olmalı (birim % × % — %, bu teslim: %). Reçete form açıkken değişmiş olabilir; sayfayı yenileyip yeniden deneyin. Teslim kaydedilmedi, hiçbir şey yazılmadı.'',
+          mad, hadi, q, bek -> rid ->> ''tutar'', bek -> rid ->> ''birim'', bek -> rid ->> ''adet'', bek -> rid ->> ''beden'', dagmetin using errcode = ''KR093''; end if;
+    end loop;
+    for anahtar, gtut in select key, value::numeric from jsonb_each_text(gruplar) loop
+      select count(*), coalesce(sum(abs(public.rct_sayi(s0 -> ''miktar''))), 0) into sayi, q from jsonb_array_elements(bagli) s0
+       where coalesce(s0 ->> ''receteProses'', '''') = pr and (bek -> (s0 ->> ''receteSatirId'') ->> ''grup'') = anahtar;
+      if (gtut > 0 and (sayi <> 1 or abs(q - gtut) > 0.005)) or (gtut <= 0 and sayi > 0) then
+        raise exception ''KR093: "%" üretiminde "%" işi verilirken "%" elle % verildi; bu teslimde tüketim % (% satır) — elle verilen miktar tek satırda tüketilir. Teslim kaydedilmedi, hiçbir şey yazılmadı.'', coalesce(u_no, uid_), pr, split_part(anahtar, ''|'', 1), gtut, q, sayi using errcode = ''KR093''; end if;
+    end loop;
+    for rid in select key from jsonb_each(bek) where value ? ''tutar'' loop
+      if not exists (select 1 from jsonb_array_elements(bagli) s0 where s0 ->> ''receteSatirId'' = rid and coalesce(s0 ->> ''receteProses'', '''') = pr) then
+        select r into x from jsonb_array_elements(rec) r where r ->> ''id'' = rid limit 1;
+        raise exception ''KR093: "%" reçetesinde "%" satırı (mamul bedeni "%") bu teslimde tüketilmedi — bu teslim (%): %, beklenen tüketim %. Reçete form açıkken değişmiş olabilir; sayfayı yenileyip yeniden deneyin. Teslim kaydedilmedi, hiçbir şey yazılmadı.'',
+          mad, coalesce(x ->> ''hammaddeAd'', ''?''), coalesce(x ->> ''mamulBeden'', ''?''), isad, dagmetin, bek -> rid ->> ''tutar'' using errcode = ''KR093''; end if;
+    end loop;
+  end loop;
+end';
+  revoke all on function public.rct_teslim_fis_denetle(f jsonb, satirlar jsonb, atamalar jsonb) from public, anon, authenticated;
+  create or replace function public.rct_teslim_denetle(p jsonb) returns void language plpgsql volatile security definer set search_path = public as 'declare fj jsonb; sj jsonb; atamalar jsonb := public.stk_dizi(p -> ''alt'' -> ''uretim_atamalari'' -> ''satirlar'');
+begin
+  for fj, sj in select p -> ''fis'', public.stk_dizi(p -> ''stok'' -> ''satirlar'')
+                union all select p -> ''bagli'' -> ''fis'', public.stk_dizi(p -> ''bagli'' -> ''stok'' -> ''satirlar'') where jsonb_typeof(p -> ''bagli'') = ''object'' loop
+    perform public.rct_teslim_fis_denetle(coalesce(fj, ''{}''::jsonb), coalesce(sj, ''[]''::jsonb), atamalar);
+  end loop;
+end';
+  revoke all on function public.rct_teslim_denetle(p jsonb) from public, anon, authenticated;
+  create or replace function public.rct_surum() returns integer language plpgsql stable security definer set search_path = public as 'begin return 8; end';
   revoke all on function public.rct_surum() from public, anon, authenticated;
   grant execute on function public.rct_surum() to authenticated;
   drop trigger if exists rct_recete_koru on public.urunler;
   create trigger rct_recete_koru before insert or update of recete on public.urunler for each row execute function public.rct_recete_koru();
+  if to_regprocedure('public.fis_kes(jsonb)') is null or to_regprocedure('public.b4_teslim_denetle(jsonb)') is null then
+    raise exception 'Paket R sürüm 8 önkoşulu eksik: fis_kes ve B4 teslim denetimi (b4_teslim_denetle) kurulu olmalı. Hiçbir şey değişmedi.';
+  end if;
   tanim := pg_get_functiondef(to_regprocedure('public.stk_yaz(jsonb)'));
   n := (length(tanim) - length(replace(tanim, 'public.stk_varyant_coz_k(s)', ''))) / length('public.stk_varyant_coz_k(s)');
   if n = 0 and (length(tanim) - length(replace(tanim, 'public.rct_varyant_coz(s)', ''))) / length('public.rct_varyant_coz(s)') = 2 then
@@ -339,6 +537,22 @@ end';
   else
     execute replace(tanim, 'public.stk_varyant_coz_k(s)', 'public.rct_varyant_coz(s)');
   end if;
+  tanim := pg_get_functiondef(to_regprocedure('public.fis_kes(jsonb)'));
+  if position('  perform set_config(''rct.fis_kes'', ''1'', true);   -- Paket R: reçeteye bağlı tüketim yalnız bu yoldan (KR091)' in tanim) > 0 then
+    null;   -- zaten kurulu
+  elsif (length(tanim) - length(replace(tanim, '  fid := public.fis_tek_kes(p -> ''fis'', p -> ''stok'', p -> ''cari'', p -> ''kasa'', v_istek);', ''))) / length('  fid := public.fis_tek_kes(p -> ''fis'', p -> ''stok'', p -> ''cari'', p -> ''kasa'', v_istek);') <> 1 then
+    raise exception 'fis_kes beklenen biçimde değil (Paket R sürüm 8 yaması). Hiçbir şey değişmedi — sonucu gönderin.';
+  else
+    tanim := replace(tanim, '  fid := public.fis_tek_kes(p -> ''fis'', p -> ''stok'', p -> ''cari'', p -> ''kasa'', v_istek);', '  perform set_config(''rct.fis_kes'', ''1'', true);   -- Paket R: reçeteye bağlı tüketim yalnız bu yoldan (KR091)' || chr(10) || '  fid := public.fis_tek_kes(p -> ''fis'', p -> ''stok'', p -> ''cari'', p -> ''kasa'', v_istek);');
+  end if;
+  if position('  perform public.rct_teslim_denetle(p);   -- Paket R sürüm 8: tüketim × bu teslimin beden dağılımı (KR092 / KR093)' in tanim) > 0 then
+    null;   -- zaten kurulu
+  elsif (length(tanim) - length(replace(tanim, '  if jsonb_typeof(p -> ''alt'') = ''object'' then', ''))) / length('  if jsonb_typeof(p -> ''alt'') = ''object'' then') <> 1 then
+    raise exception 'fis_kes beklenen biçimde değil (Paket R sürüm 8 yaması). Hiçbir şey değişmedi — sonucu gönderin.';
+  else
+    tanim := replace(tanim, '  if jsonb_typeof(p -> ''alt'') = ''object'' then', '  perform public.rct_teslim_denetle(p);   -- Paket R sürüm 8: tüketim × bu teslimin beden dağılımı (KR092 / KR093)' || chr(10) || '  if jsonb_typeof(p -> ''alt'') = ''object'' then');
+  end if;
+  execute tanim;
 end $$;
 with satir as (
   select s.x ->> 'hammaddeUrunId' as hid, s.x ->> 'renk' as renk, nullif(btrim(coalesce(s.x ->> 'renkId', '')), '') as renk_id, s.x ->> 'beden' as beden, nullif(btrim(coalesce(s.x ->> 'olcuId', '')), '') as olcu_id, nullif(btrim(coalesce(s.x ->> 'mamulRenkId', '')), '') as mamul_renk_id, nullif(btrim(coalesce(s.x ->> 'mamulOlcuId', '')), '') as mamul_olcu_id, s.x ->> 'mamulBeden' as mamul_beden
@@ -363,9 +577,13 @@ union all select 99, 'GENEL', case
     when (select count(*) from pg_trigger g where not g.tgisinternal and g.tgenabled = 'O' and g.tgname = 'rct_recete_koru') = 1
      and (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname in ('rct_satir_denetle', 'rct_recete_koru', 'rct_varyant_coz', 'rct_surum')) = 4
      and (select position('rct_varyant_coz(s)' in prosrc) > 0 from pg_proc where oid = to_regprocedure('public.stk_fis_kaydet(jsonb)'))
-     and (select (length(prosrc) - length(replace(prosrc, 'rct_varyant_coz(s)', ''))) / length('rct_varyant_coz(s)') = 2 from pg_proc where oid = to_regprocedure('public.stk_yaz(jsonb)')) then case when (select substring(prosrc from 'return ([0-9]+)') = '0' from pg_proc where oid = to_regprocedure('public.rct_surum()')) then 'KURULU — DURDURULDU' else 'KURULU' end
+     and (select (length(prosrc) - length(replace(prosrc, 'rct_varyant_coz(s)', ''))) / length('rct_varyant_coz(s)') = 2 from pg_proc where oid = to_regprocedure('public.stk_yaz(jsonb)'))
+     and (select position('rct_teslim_denetle(p)' in prosrc) > 0 and position('rct.fis_kes' in prosrc) > 0 from pg_proc where oid = to_regprocedure('public.fis_kes(jsonb)'))
+     and to_regprocedure('public.rct_teslim_fis_denetle(jsonb,jsonb,jsonb)') is not null then case when (select substring(prosrc from 'return ([0-9]+)') = '0' from pg_proc where oid = to_regprocedure('public.rct_surum()')) then 'KURULU — DURDURULDU' else 'KURULU' end
     when (select count(*) from pg_trigger g where not g.tgisinternal and g.tgname = 'rct_recete_koru') = 0
      and (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname in ('rct_satir_denetle', 'rct_recete_koru', 'rct_varyant_coz', 'rct_surum')) = 0
      and (select position('rct_varyant_coz' in prosrc) = 0 from pg_proc where oid = to_regprocedure('public.stk_fis_kaydet(jsonb)'))
-     and (select position('rct_varyant_coz' in prosrc) = 0 from pg_proc where oid = to_regprocedure('public.stk_yaz(jsonb)')) then 'KURULU DEĞİL' else 'YARIM — sonucu gönder' end
+     and (select position('rct_varyant_coz' in prosrc) = 0 from pg_proc where oid = to_regprocedure('public.stk_yaz(jsonb)'))
+     and coalesce((select position('rct_teslim_denetle' in prosrc) = 0 and position('rct.fis_kes' in prosrc) = 0 from pg_proc where oid = to_regprocedure('public.fis_kes(jsonb)')), true)
+     and to_regprocedure('public.rct_teslim_denetle(jsonb)') is null then 'KURULU DEĞİL' else 'YARIM — sonucu gönder' end
 order by 1;

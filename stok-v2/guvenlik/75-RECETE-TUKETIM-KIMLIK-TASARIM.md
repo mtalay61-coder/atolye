@@ -272,6 +272,30 @@ Denetimin yolu: istemci her tüketim satırıyla hesabında kullandığı `recet
 
 **Durdurma kipi (geri alma hazırlığı; sürüm 7).** İstek: "Paket R kaldırılmadan önce bu cihazların geri dönüş sürümüne geçtiği doğrulansın; geçmeyen cihazlarda üretim işlemleri durdurulsun." `78-r-durdur.sql` yalnız `rct_surum()`'u 0 döndürecek biçimde değiştirir (veriye dokunmaz, paket kurulu kalır). `rct_varyant_coz`, reçete bağı taşıyan satırda `rct_surum() < 7` ise **KR090** ile reddeder; bağ taşımayan satır (geri dönüş / eski istemci) Paket Y yoluna önceden ayrıldığı için etkilenmez. Böylece "soru ile gönderim arası" aralık kapanır: paket kaldırılmadan önce, kuruluyken reddetmeye başlar. `78-r-surdur.sql` kipi kapatır. `78-r-gecis-salt-okur.sql` (salt okur, paket gerektirmez) son reçete bağlı / bağsız üretim tüketimlerini kullanıcı kullanıcı gösterir. Yalnız yardımcı gözlemdir: bağsız tüketim "cihaz geri dönüş sürümüne geçti" kanıtı SAYILMAZ; kanıt cihaz ekranındaki sürümdür. Ölçüt istemci sürümü değil, isteğin içeriğidir (reçete bağı). Sınama: S1–S11 (sunucu), D1–D4 (API), ekran 4a (yarış: soru olumlu → durdurma → bekleyen fiş isteği KR090) ve 4b.
 
+## 5g. Paket R — sürüm 8 (29 Kasım) · istemci 1.744.69: tüketim × bu teslimin beden dağılımı
+
+**Bulgu (son inceleme).** Sunucu reçete satırının mamul bedeninin EMİRDE bulunmasına bakıyordu (KR089), teslimde bulunmasına bakmıyordu. 40 + 41'li emirde yalnız 41 teslim edilirken 40'ın reçete satırıyla tüketim geçiyordu; açık teslim formu sırasında reçetenin mamul bedeni / "Tüm Bedenler" kapsamı başka cihazda değişirse istemcinin eski hesabı da geçiyordu (ölçüldü: sürüm 7 + 1.744.67, ekran sınaması 2. adım kabul edildi, miktarlar değişti).
+
+**Kural.** Reçeteye bağlı tüketim, BU TESLİMİN beden dağılımına birebir uymalı (`rct_teslim_denetle`, `fis_kes` içinde, satır doğrulamalarından sonra, atama yazmasından önce; tek işlem — retten sonra hiçbir kayıt ve miktar değişmez):
+
+| Konu | Kural |
+|---|---|
+| Dağılım | Aynı istekte teslim alınan iş (atama): teslim sonucu (sağlam + tamir + hurda, beden beden); her beden sunucudaki verilen işi aşamaz. Teslim alınan iş yoksa adım emrin ARA PROSESİ olmalı → dağılım = emrin beden dağılımı; ikisi de değilse KR092 |
+| Beklenen satırlar | Güncel reçetenin o prosese ait, emrin mamul rengine uyan satırları (istemci 079 / 080 ile aynı seçim). "Tüm Bedenler" → toplam adet; beden satırı → dağılımdaki o bedenin adedi (kimlikle; kimlik yoksa adla, mamulün kendi varyantlarından) |
+| Tutar | birim × adet (2 basamak). İş verilirken hammadde elle verildiyse (`ek.verilenHammaddeler`, anahtar hammadde\|renk\|boy) o anahtarın satırlarından TEK satır, tutar = elle verilen |
+| İstisnalar | Kalan (kısmi) iş (`ek.hammaddeDusuldu`): tüketim yok. Tamir işi: yalnız seçilen hammaddeler |
+| Ret (KR093) | Bu teslimde olmayan bedenin satırı · yanlış tutar · aynı satır iki kez · EKSİK satır · verilen işi aşan teslim · kalan / tamir kuralı dışı tüketim |
+| KR091 | Reçeteye bağlı tüketim yalnız `fis_kes` yolundan (doğrudan `stk_yaz` / eski `stk_fis_kaydet` reddedilir) |
+| Eski istemci | Reçete bağı ve işaret (`fis.ek.receteTuketimi`) yoksa denetim yapılmaz — bugünkü yol |
+
+**Neden işaret.** Eksik satır ancak işaretle anlaşılır: form açıkken bedeni değişen satır için istemci hiç tüketim satırı göndermemiş olabilir (ekran sınaması 2. adım). İstemci 1.744.69 üretim fişine `receteTuketimi: true` koyar ve en az sürüm 8 ister.
+
+**Kurulum.** `fis_kes` iki tek satırlık noktadan yamanır (satırlardan önce `rct.fis_kes` işareti, atamalardan önce denetim); kalıplar tek satır ve `chr(10)` ile — canlıdaki gövde CRLF ile yapıştırılmış olabilir. Geri alma yamayı kaldırır, `fis_kes` birebir eski hâline döner (yerelde CRLF / LF karışık iki sırayla sınandı). Önkoşul: `fis_kes` ve B4 (`b4_teslim_denetle`).
+
+**Sınama.** `r-teslim-beden-sina.sh` 36/36 (önce, sürüm 7: 6/33); `ekran-teslim-beden.js` 5/5 (önce, sürüm 7 + 1.744.67: 2. adımda bayat hesap kabul edildi); gerçek istemci zincirleri (reçete zinciri 12, emir zinciri 8, teslim ölçümü 3) sürüm 8 ile temiz. `r-sunucu-sina.sh` satır kurallarını serbest miktarla sınar: bu betikte teslim denetimi yalnız sınama veritabanında etkisiz kılınır (149/149).
+
+**Sınırlar.** Sunucu, istemcinin teslim sonucu kaydını (sağlam / tamir / hurda) ölçüt alır ve bunu verilen işle sınırlar; ustanın gerçekte kaç çift getirdiğini bilemez. Ara proseste tüketim emrin tamamıyla yapılır (istemci kuralı); ara proses için teslim kaydı yoktur.
+
 ## 6. İstemci
 
 | Yer | Değişiklik |

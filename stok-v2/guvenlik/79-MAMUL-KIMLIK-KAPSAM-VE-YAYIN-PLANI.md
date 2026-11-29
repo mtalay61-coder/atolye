@@ -39,9 +39,9 @@ A bölümündeki 1–6. maddeler UYGULANDI (Paket R sürüm 5–6, istemci 1.744
 ## B. KESİN YAYIN PLANI (29 Kasım)
 
 **Bugün canlıda:** sunucu K, Ö, V (+ 14 bağ onarımı) · istemci 1.744.48.
-**Hazır, kurulu / yayında DEĞİL:** Paket S (`71-s-*`; geri alma dosyası değişti), Paket Y (`73-y-*`), Paket R sürüm 7 (`78-r-*`), yayın adayı istemci **1.744.67** (dal `claude/istemci-kimlik`), geri dönüş istemcisi **1.744.68** (dal `claude/geri-donus-1744-63`; 1.744.48'in kodu).
+**Hazır, kurulu / yayında DEĞİL:** Paket S (`71-s-*`; geri alma dosyası değişti), Paket Y (`73-y-*`), Paket R sürüm 8 (`78-r-*`), yayın adayı istemci **1.744.69** (dal `claude/istemci-kimlik`), geri dönüş istemcisi **1.744.70** (dal `claude/geri-donus-1744-63`; 1.744.48'in kodu).
 
-**İki istemcinin kesin commitleri (son inceleme).** Aday 1.744.67: dal `claude/istemci-kimlik`, commit `557d2db`. Geri dönüş 1.744.68: dal `claude/geri-donus-1744-63`, commit `26487b8` (kaynak `main`den yalnız `src/015-sabitler.jsx` ve derlemenin ürettiği `src/.satir-haritasi.json` ile ayrılır). HTML özetleri raporda.
+**İki istemcinin kesin commitleri (son inceleme).** Aday 1.744.69: dal `claude/istemci-kimlik`, commit `557d2db`. Geri dönüş 1.744.70: dal `claude/geri-donus-1744-63`, commit `26487b8` (kaynak `main`den yalnız `src/015-sabitler.jsx` ve derlemenin ürettiği `src/.satir-haritasi.json` ile ayrılır). HTML özetleri raporda.
 
 Her adım AYRI ve AÇIK onayla; bir adımın doğrulaması tamamlanmadan sonrakine geçilmez.
 
@@ -51,47 +51,48 @@ Her adım AYRI ve AÇIK onayla; bir adımın doğrulaması tamamlanmadan sonraki
 | 1 | Hazırlık | siz | Sunulan dosyaların SHA-256'sı listedekiyle aynı; `71-s`, `73-y`, `78-r` durum sorguları | Üçü de "KURULU DEĞİL"; yedek güncel | — |
 | 2 | Paket S | siz | `71-s-uygula.sql` | `71-s-durum`: KURULU. Canlıdaki 1.744.48 ile gün içi işlemler ret almadan sürüyor | `71-s-geri-al.sql` |
 | 3 | Paket Y | siz | `73-y-uygula.sql` | `73-y-durum`: KURULU | `73-y-geri-al.sql` |
-| 4 | Paket R (sürüm 7) | siz | `78-r-uygula.sql` | `78-r-durum`: KURULU; 8. satır "sürüm 7 · oturum açmış kullanıcı sorabilir: evet"; 9. satır "evet"; 7. satır 0 / 0 / 0; **10. satır: kimliksiz emir sayısı** | `78-r-geri-al.sql` |
+| 4 | Paket R (sürüm 8) | siz | `78-r-uygula.sql` | `78-r-durum`: KURULU; 8. satır "sürüm 8 · oturum açmış kullanıcı sorabilir: evet"; 9. satır "evet"; 7. satır 0 / 0 / 0; **10. satır: kimliksiz emir sayısı** | `78-r-geri-al.sql` |
 | 5 | Gözlem (eski istemciyle) | — | En az bir iş günü 1.744.48 + S + Y + R | Durum sorguları; reddedilen işlem yok; `80` sorgusu yeniden (S yazdıkça B azalır) | 4 → 3 → 2 sırasıyla geri alma |
 | 6 | Kimliksiz emir kararı | siz | 10. satır / `80` sorgusu sıfır değilse karar: bekle (emre yapılan her yazma kimliği yazdırır), `71-s-doldur.sql` (AYRI onay, veri yazar), ya da istemci yayınını ertele | Karar verilmeden 7. adıma geçilmez | — |
-| 7 | İstemci 1.744.67 | ben (PR) + siz (birleştirme onayı) | PR → main → `surum.json` 1.744.67; depoda `atolye-erp-v1.744.67.html` ve geri dönüş için `atolye-erp-v1.744.68.html` birlikte bulunur | Açılışta sürüm 1.744.67; ilk reçete düzenlemesi, ilk sipariş, ilk üretim teslimi izlenir; "İnceleme gerekiyor" şeridi boş | `surum.json` → 1.744.68 (tek satır değişiklik; uygulama düşük numaraya dönmez) |
+| 7 | İstemci 1.744.69 | ben (PR) + siz (birleştirme onayı) | PR → main → `surum.json` 1.744.69; depoda `atolye-erp-v1.744.69.html` ve geri dönüş için `atolye-erp-v1.744.70.html` birlikte bulunur | Açılışta sürüm 1.744.69; ilk reçete düzenlemesi, ilk sipariş, ilk üretim teslimi izlenir; "İnceleme gerekiyor" şeridi boş | `surum.json` → 1.744.70 (tek satır değişiklik; uygulama düşük numaraya dönmez) |
 | 8 | Gözlem | — | Birkaç iş günü | KR08x retleri beklenen mi (kimliksiz emir, bayat reçete); sorgu 77 (tüketim karşılaştırma) farkı 0 | 7'nin geri dönüşü; gerekirse 4 → 3 → 2 |
 | 9 | Veri doldurma | siz | Sipariş / emir / rezervasyon (`71-s-doldur`), sonra reçete kimlikleri (hazırlanacak) | Salt okur ön sayım = doldurulan sayı | Geri alınmaz — ayrı onay, ayrı yedek |
 
 **Bağımlılıklar (dosyalar kendileri denetler).**
+- **Paket R sürüm 8** `fis_kes`i yamar (teslim beden denetimi) ve B4'ü (`b4_teslim_denetle`) önkoşul ister; geri alması `fis_kes`i birebir eski hâline döndürür. Yeni kodlar: KR091 (reçeteye bağlı tüketim yalnız teslim yolundan), KR092 (teslim edilen iş yokken tüketim), KR093 (tüketim bu teslimin beden dağılımına uymuyor).
 - Kurulum sırası S → Y → R. Paket R, Paket Y (KR077'li) ve Paket S yoksa KURULMAZ.
 - Geri alma sırası R → Y → S. Paket Y ve Paket S geri almaları Paket R kuruluyken DURUR ("önce 78-r-geri-al.sql").
-- **İstemci 1.744.67, Paket R sürüm 7 kurulu değilken yayınlanmamalı:** istemci tüketimden önce paketi sorar, yoksa üretim teslimleri durur (denetimsiz geçmesin diye bilerek). Paket R, istemci 1.744.67 yayındayken geri alınırsa da aynı şey olur — o durumda önce istemci 1.744.68'e döndürülür.
-- Geri dönüş istemcisi 1.744.68 (ve 1.744.48) reçete bağı göndermez; S + Y + R kuruluyken sınandı, paketlerle uyumlu.
-- **Paket denetimi saklanmaz (1.744.67):** istemci reçeteye bağlı HER gönderimden hemen önce paketi yeniden sorar; paket, sayfa açıkken geri alınırsa o sayfa da tüketimi göndermez (ekran sınaması 5. adım). Soru ile gönderim arasındaki kısa aralık istemciden kapatılamaz — o aralıkta paket kaldırılırsa istek eski yoldan geçer. Bu aralığı sunucudaki durdurma kipi kapatır (aşağıda G2): paket kaldırılmadan önce, kuruluyken reddetmeye başlar.
-- Sürüm numaraları: 1.744.63 ve 1.744.65 önceki geri dönüş adaylarının, 1.744.64 ve 1.744.66 önceki yayın adaylarının numaralarıydı (hiçbiri yayınlanmadı). Aday tanım düzeltmesiyle 1.744.67 oldu; geri dönüş 1.744.68 (dal adı `claude/geri-donus-1744-63` aynı kaldı).
+- **İstemci 1.744.69, Paket R sürüm 8 kurulu değilken yayınlanmamalı:** istemci tüketimden önce paketi sorar, yoksa üretim teslimleri durur (denetimsiz geçmesin diye bilerek). Paket R, istemci 1.744.69 yayındayken geri alınırsa da aynı şey olur — o durumda önce istemci 1.744.70'e döndürülür.
+- Geri dönüş istemcisi 1.744.70 (ve 1.744.48) reçete bağı göndermez; S + Y + R kuruluyken sınandı, paketlerle uyumlu.
+- **Paket denetimi saklanmaz (1.744.69):** istemci reçeteye bağlı HER gönderimden hemen önce paketi yeniden sorar; paket, sayfa açıkken geri alınırsa o sayfa da tüketimi göndermez (ekran sınaması 5. adım). Soru ile gönderim arasındaki kısa aralık istemciden kapatılamaz — o aralıkta paket kaldırılırsa istek eski yoldan geçer. Bu aralığı sunucudaki durdurma kipi kapatır (aşağıda G2): paket kaldırılmadan önce, kuruluyken reddetmeye başlar.
+- Sürüm numaraları: 1.744.63 / 1.744.65 / 1.744.68 önceki geri dönüş adaylarının, 1.744.64 / 1.744.66 / 1.744.67 önceki yayın adaylarının numaralarıydı (hiçbiri yayınlanmadı). Aday, teslim beden denetimi (Paket R sürüm 8) ile 1.744.69; geri dönüş 1.744.70 (dal adı `claude/geri-donus-1744-63` aynı kaldı).
 
-**GERİ DÖNÜŞ İSTEMCİSİ 1.744.68'İN BİLİNEN AÇIĞI — tanım eşitlemesi (açıkça kabul edilerek).** 1.744.68 yayındaki 1.744.48'in kodudur; 1.744.67'deki tanım tabanı düzeltmesi (tanı: `81-YAZMA-KAPISI-SIRA-TANISI.md`) ONDA YOKTUR. Geri dönüş yapılırsa şu açık geri gelir (bugün canlıda da vardır):
+**GERİ DÖNÜŞ İSTEMCİSİ 1.744.70'İN BİLİNEN AÇIĞI — tanım eşitlemesi (açıkça kabul edilerek).** 1.744.70 yayındaki 1.744.48'in kodudur; 1.744.69'deki tanım tabanı düzeltmesi (tanı: `81-YAZMA-KAPISI-SIRA-TANISI.md`) ONDA YOKTUR. Geri dönüş yapılırsa şu açık geri gelir (bugün canlıda da vardır):
 - Tanımlar sunucudan okunamadan açılan cihazda (kısa bağlantı kesintisi) bekleyen tanım kaydı varsa, bağlantı gelince iki tanım işinin sırasına göre başka cihazın AYNI öğede yaptığı ad / kod değişikliği bu cihazın eski kopyasıyla SESSİZCE geri alınabilir (ölçüldü: yük altında 6 koşuda 2; çakışma şeridi çıkmaz).
 - Bekleyen tanım değişikliği başka cihazınkiyle çakışırken otomatik tanım işi (işçilik gider kartı tamamlama vb.) önce çalışırsa çakışma sorulmadan bu cihazın değeri yazılır.
 - Bekleyen kaydın tabanı saklanamadıysa (1,5 MB üstü / depolama hatası) yenilemeden sonra ortak kayıttaki fark sessizce sunucudakiyle değiştirilir ve kayıt başarılı sayılıp silinir.
 - Stok, fiş, hareket, cari kayıtları etkilenmez; yalnız Tanımlar tek satırı. Çevrimdışı kilit ve bekleyen defter mekanizması aynıdır.
 - Geri dönüş sırasında yapılacak ek önlem: geri dönüş sürümü yayındayken Tanımlar'da ad / kod değişikliğini mümkünse tek cihazdan yapın; "Başka cihazdan güncellendi: Tanımlar" bildirimi ya da beklenmeyen ad değişikliği görülürse günlükteki "Tanımlar bulutla birleştirildi (bekleyen kayıt yeniden gönderme)" kayıtlarına bakın.
-- Bu açığı kapatan sürüm 1.744.67'dir; geri dönüşten sonra aday yeniden yayınlanacaksa numarası 1.744.68'den YÜKSEK olmalıdır (uygulama düşük numaraya dönmez).
+- Bu açığı kapatan sürüm 1.744.69'dir; geri dönüşten sonra aday yeniden yayınlanacaksa numarası 1.744.70'den YÜKSEK olmalıdır (uygulama düşük numaraya dönmez).
 
 **Geri dönüş sıraları.**
-- *Yalnız istemci sorunu:* `surum.json` → 1.744.68. Sunucu paketleri kalır. Açık cihazlar bir süre 1.744.67'te çalışmaya devam edebilir (uygulama yeni sürüme açılışta ve 10 dakikadan uzun arka plandan dönünce geçer; çalışırken yalnız şerit gösterir) — paket yerinde olduğu için bu cihazların tüketimi denetimli geçer; ek adım gerekmez.
-- *Sunucu paketi sorunu, istemci 1.744.48 / 1.744.68 yayındayken:* ilgili paketin geri alması (R → Y → S).
-- *Paket R'nin geri alınması, istemci 1.744.67 yayındayken:* **yalnız `surum.json`'u değiştirmek YETERLİ DEĞİLDİR.** Aşağıdaki sıra bağlayıcıdır; her adım ayrı onayla:
+- *Yalnız istemci sorunu:* `surum.json` → 1.744.70. Sunucu paketleri kalır. Açık cihazlar bir süre 1.744.69'te çalışmaya devam edebilir (uygulama yeni sürüme açılışta ve 10 dakikadan uzun arka plandan dönünce geçer; çalışırken yalnız şerit gösterir) — paket yerinde olduğu için bu cihazların tüketimi denetimli geçer; ek adım gerekmez.
+- *Sunucu paketi sorunu, istemci 1.744.48 / 1.744.70 yayındayken:* ilgili paketin geri alması (R → Y → S).
+- *Paket R'nin geri alınması, istemci 1.744.69 yayındayken:* **yalnız `surum.json`'u değiştirmek YETERLİ DEĞİLDİR.** Aşağıdaki sıra bağlayıcıdır; her adım ayrı onayla:
 
 | # | Adım | Kim | Geçme ölçütü |
 |---|---|---|---|
-| G1 | `surum.json` → 1.744.68 (PR → main) | ben (PR) + siz | Yeni açılan cihaz 1.744.68 açar |
+| G1 | `surum.json` → 1.744.70 (PR → main) | ben (PR) + siz | Yeni açılan cihaz 1.744.70 açar |
 | G2 | `78-r-durdur.sql` — **durdurma kipi**: paket KURULU kalır, reçeteye bağlı tüketim sunucuda KR090 ile reddedilir; `rct_surum()` 0 döner | siz | Durum: `KURULU — DURDURULDU` |
-| G3 | **Açık cihazların sürümü ekrandan doğrulanır** | siz | Uygulamanın açık olduğu HER cihazda kullanıcı menüsünün altındaki sürüm satırı `v1.744.68` (gerekirse sayfa yenilenir ya da uygulama kapatılır). Doğrulanamayan cihaz varsa G4 yapılmaz. Yardımcı gözlem: `78-r-gecis-salt-okur.sql` 2. satır 0 olmalı; > 0 ise bir cihaz hâlâ yeni istemcide |
+| G3 | **Açık cihazların sürümü ekrandan doğrulanır** | siz | Uygulamanın açık olduğu HER cihazda kullanıcı menüsünün altındaki sürüm satırı `v1.744.70` (gerekirse sayfa yenilenir ya da uygulama kapatılır). Doğrulanamayan cihaz varsa G4 yapılmaz. Yardımcı gözlem: `78-r-gecis-salt-okur.sql` 2. satır 0 olmalı; > 0 ise bir cihaz hâlâ yeni istemcide |
 | G4 | `78-r-geri-al.sql` | siz | Durum: `KURULU DEĞİL` |
 
-  - **G2'den itibaren geçmeyen cihazda üretim teslimi durur** — iki katmanda: 1.744.67 her gönderimden önce sorar, 0 görünce tüketimi göndermez; sormadan gönderilen istek de sunucuda KR090 ile reddedilir (paket hâlâ kurulu, eski yola düşmez). Hiçbir fiş, hareket, miktar yazılmaz. Cihaz sayfayı yenileyince 1.744.68'e geçer ve çalışmaya devam eder.
-  - 1.744.68 / 1.744.48 reçete bağı göndermez: durdurma açıkken de teslimleri kabul edilir (sınandı).
-  - G3'te kanıt yalnız ekrandaki sürümdür. Sunucu cihazların sürümünü kayda geçirmez (sürüm başlığı güvenlik ölçütü yapılmadı); geçiş sorgusundaki "bağsız" tüketim cihazın geçtiğini KANITLAMAZ (reçetesiz hareket, başka cihaz, hiç işlem yapmamış açık sayfa aynı görünür). Sorgu yalnız olumsuz yönde iş görür: reçete bağlı tüketim görünüyorsa bir cihaz hâlâ yeni istemcidedir. Gözden kaçan bir cihaz kalırsa G2 nedeniyle reçeteye bağlı tüketim yapamaz; G4'ten sonra da 1.744.67 her gönderimde sorar ve "paket kurulu değil" görüp durur.
+  - **G2'den itibaren geçmeyen cihazda üretim teslimi durur** — iki katmanda: 1.744.69 her gönderimden önce sorar, 0 görünce tüketimi göndermez; sormadan gönderilen istek de sunucuda KR090 ile reddedilir (paket hâlâ kurulu, eski yola düşmez). Hiçbir fiş, hareket, miktar yazılmaz. Cihaz sayfayı yenileyince 1.744.70'e geçer ve çalışmaya devam eder.
+  - 1.744.70 / 1.744.48 reçete bağı göndermez: durdurma açıkken de teslimleri kabul edilir (sınandı).
+  - G3'te kanıt yalnız ekrandaki sürümdür. Sunucu cihazların sürümünü kayda geçirmez (sürüm başlığı güvenlik ölçütü yapılmadı); geçiş sorgusundaki "bağsız" tüketim cihazın geçtiğini KANITLAMAZ (reçetesiz hareket, başka cihaz, hiç işlem yapmamış açık sayfa aynı görünür). Sorgu yalnız olumsuz yönde iş görür: reçete bağlı tüketim görünüyorsa bir cihaz hâlâ yeni istemcidedir. Gözden kaçan bir cihaz kalırsa G2 nedeniyle reçeteye bağlı tüketim yapamaz; G4'ten sonra da 1.744.69 her gönderimde sorar ve "paket kurulu değil" görüp durur.
   - Yarış sınandı: istemcinin paket sorusu olumlu döndükten sonra durdurma açılıp bekleyen fiş isteği gönderildiğinde sunucu KR090 verir, hiçbir kayıt ve miktar değişmez (ekran sınaması 4a; doğrudan API: D2).
   - Durdurma kipi yalnız reçeteye bağlı TÜKETİMİ durdurur; reçete kaydı denetimi (KR080–KR085, KR062) çalışmaya devam eder. Vazgeçilirse `78-r-surdur.sql` kipi kapatır.
-  - 1.744.67'ün durdurma sırasındaki mesajı "Sunucudaki reçete tüketim denetimi eski (sürüm ?, gereken 7)…" biçimindedir (istemci 0'ı eski sürüm sayar); işlem durur, ama metin "durduruldu" demez. İstemci sürüm numarası değişmesin diye bilerek dokunulmadı.
+  - 1.744.69'ün durdurma sırasındaki mesajı "Sunucudaki reçete tüketim denetimi eski (sürüm ?, gereken 8)…" biçimindedir (istemci 0'ı eski sürüm sayar); işlem durur, ama metin "durduruldu" demez. İstemci sürüm numarası değişmesin diye bilerek dokunulmadı.
 
 **Her adımda kural.** SQL Editor'de dosyanın tamamı, bir kez Run · önce durum, sonra uygula, sonra yine durum · canlıda deneme teslimi / deneme kaydı yapılmaz · G-25 deneme projesine yazılmaz · mevcut emirler silinmez, değiştirilmez · B3b, B6, Y1 açık kalır · 10001 ve deneme kartlarına dokunulmaz.
 

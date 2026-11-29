@@ -1,0 +1,40 @@
+ekran-teslim-beden · istemci 1.744.67 · PostgreSQL kipi (şablon b12_vosyr7) · reçete: ["rb40:40","rb41:41","rball:Tüm Bedenler"]
+  başlangıç: {"v-astar":100,"v-taban":100}
+
+■ 1 · TB1: teslim formunda YALNIZ 41 × 5 (iş 40 × 5 + 41 × 5)
+  form: 2 kutu · bedenler ["40","41"]
+  giden reçete bağlı tüketim: ["rb41 -15","rball -5"] · bildirim: ÜRT-261130001 · 10 adetlik atama teslim alındı (ASTAR -15 desi [3×5 (41)], TABAN -5 çift [1×5]) — bu kısım mamul stoğa eklendi — 5 çift ustada kaldı; aynı ustada açık iş olarak duruyor, sonra teslim alınabilir.
+  sunucu: atamalar ["açık {\"40\":5}","teslim {\"41\":5}"] · miktarlar {"v-astar":85,"v-taban":95}
+  ✓ 1 · yalnız 41 teslimi kabul; tüketim yalnız 41'in satırı (rb41 3 × 5) + Tüm Bedenler (rball 1 × 5); 40'ın satırı (rb40) DÜŞMEDİ; kalan 40 × 5 açık iş
+
+■ 2 · TB2: form AÇIK; başka cihaz rb40'ın mamul bedenini 40 → 41 yapar (satır kimliği aynı); ekran yenilenmeden yalnız 41 teslim
+  form: 2 kutu · bedenler ["40","41"]
+  sunucudaki reçete (başka cihazdan sonra): ["rb40:41","rb41:41","rball:Tüm Bedenler"]
+  giden reçete bağlı tüketim: ["rb41 -15","rball -5"] · bildirim: ÜRT-261130002 · 10 adetlik atama teslim alındı (ASTAR -15 desi [3×5 (41)], TABAN -5 çift [1×5]) — bu kısım mamul stoğa eklendi — 5 çift ustada kaldı; aynı ustada açık iş olarak duruyor, sonra teslim alınabilir. ‖ Başka cihazdan güncellendi: Stok
+  ✗ KALDI 2 · istemci eski reçeteyle rb40'ı atladı; sunucu REDDETTİ (KR093 — satır artık bu teslimde tüketilmeli); fiş, hareket, cari, varyant, atama, üretim ve miktarlar AYNI — görülen [["rb41 -15","rball -5"],false,false,{"v-astar":70,"v-taban":90}] · beklenen [["rb41 -15","rball -5"],true,true,{"v-astar":85,"v-taban":95}]
+
+■ 3 · TB2: ekran yenilenir (istemci artık rb40 = 41 biliyor), form AÇIK; başka cihaz rball'ı "Tüm Bedenler" → 40 yapar; yalnız 41 teslim
+  sunucudaki reçete: ["rb40:41","rb41:41","rball:40"]
+HATA locator.click: Timeout 30000ms exceeded.
+Call log:
+[2m  - waiting for locator('[data-teslim-al]:visible').first()[22m
+[2m    - locator resolved to <button disabled data-teslim-al="1" class="btn-primary">…</button>[22m
+[2m  - attempting click action[22m
+[2m    2 × waiting for element to be visible, enabled and stable[22m
+[2m      - element is not enabled[22m
+[2m    - retrying click action[22m
+[2m    - waiting 20ms[22m
+[2m    2 × waiting for element to be visible, enabled and stable[22m
+[2m      - element is not enabled[22m
+[2m    - retrying click action[22m
+[2m      - waiting 100ms[22m
+[2m    58 × waiting for element to be visible, enabled and stable[22m
+[2m       - element is not enabled[22m
+[2m     - retrying click action[22m
+[2m       - waiting 500ms[22m
+
+    at /home/user/atolye-r/test/inceleme/ekran-teslim-beden.js:69:159
+    at async teslimEt (/home/user/atolye-r/test/inceleme/ekran-teslim-beden.js:69:35)
+    at async /home/user/atolye-r/test/inceleme/ekran-teslim-beden.js:95:14 {
+  name: 'TimeoutError'
+}

@@ -11,6 +11,18 @@ begin
   if current_user <> 'postgres' and not (select rolsuper from pg_roles where rolname = current_user) then
     raise exception 'Paket R postgres rolüyle çalıştırılmalı (şu an: %). Hiçbir şey değişmedi.', current_user;
   end if;
+  if to_regprocedure('public.fis_kes(jsonb)') is not null then
+    tanim := pg_get_functiondef(to_regprocedure('public.fis_kes(jsonb)'));
+    tanim := replace(replace(tanim, '  perform set_config(''rct.fis_kes'', ''1'', true);   -- Paket R: reçeteye bağlı tüketim yalnız bu yoldan (KR091)' || chr(13) || chr(10), ''), '  perform set_config(''rct.fis_kes'', ''1'', true);   -- Paket R: reçeteye bağlı tüketim yalnız bu yoldan (KR091)' || chr(10), '');
+    if position('  perform set_config(''rct.fis_kes'', ''1'', true);   -- Paket R: reçeteye bağlı tüketim yalnız bu yoldan (KR091)' in tanim) > 0 then
+      raise exception 'fis_kes beklenen biçimde değil (Paket R sürüm 8 geri alması). Hiçbir şey değişmedi — sonucu gönderin.';
+    end if;
+    tanim := replace(replace(tanim, '  perform public.rct_teslim_denetle(p);   -- Paket R sürüm 8: tüketim × bu teslimin beden dağılımı (KR092 / KR093)' || chr(13) || chr(10), ''), '  perform public.rct_teslim_denetle(p);   -- Paket R sürüm 8: tüketim × bu teslimin beden dağılımı (KR092 / KR093)' || chr(10), '');
+    if position('  perform public.rct_teslim_denetle(p);   -- Paket R sürüm 8: tüketim × bu teslimin beden dağılımı (KR092 / KR093)' in tanim) > 0 then
+      raise exception 'fis_kes beklenen biçimde değil (Paket R sürüm 8 geri alması). Hiçbir şey değişmedi — sonucu gönderin.';
+    end if;
+    execute tanim;
+  end if;
   tanim := pg_get_functiondef(to_regprocedure('public.stk_yaz(jsonb)'));
   n := (length(tanim) - length(replace(tanim, 'public.rct_varyant_coz(s)', ''))) / length('public.rct_varyant_coz(s)');
   if n = 0 and (length(tanim) - length(replace(tanim, 'public.stk_varyant_coz_k(s)', ''))) / length('public.stk_varyant_coz_k(s)') = 2 then
@@ -32,6 +44,13 @@ begin
   drop trigger if exists rct_recete_koru on public.urunler;
   drop function if exists public.rct_satir_denetle(jsonb, jsonb);
   drop function if exists public.rct_surum();
+  drop function if exists public.rct_teslim_denetle(jsonb);
+  drop function if exists public.rct_teslim_fis_denetle(jsonb, jsonb, jsonb);
+  drop function if exists public.rct_teslim_bedeni(jsonb, urun text, jsonb, jsonb);
+  drop function if exists public.rct_mamul_renk_uygun(jsonb, urun text, u_renk text, u_rid text);
+  drop function if exists public.rct_mamul_kimligi(p_tur text, p_urun text, p_ad text, p_yazili text);
+  drop function if exists public.rct_js(jsonb);
+  drop function if exists public.rct_sayi(jsonb);
   drop function if exists public.rct_varyant_coz(jsonb);
   drop function if exists public.rct_recete_koru();
   drop function if exists public.rct_satir_denetle(jsonb, jsonb, mamul text);
@@ -59,9 +78,13 @@ union all select 99, 'GENEL', case
     when (select count(*) from pg_trigger g where not g.tgisinternal and g.tgenabled = 'O' and g.tgname = 'rct_recete_koru') = 1
      and (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname in ('rct_satir_denetle', 'rct_recete_koru', 'rct_varyant_coz', 'rct_surum')) = 4
      and (select position('rct_varyant_coz(s)' in prosrc) > 0 from pg_proc where oid = to_regprocedure('public.stk_fis_kaydet(jsonb)'))
-     and (select (length(prosrc) - length(replace(prosrc, 'rct_varyant_coz(s)', ''))) / length('rct_varyant_coz(s)') = 2 from pg_proc where oid = to_regprocedure('public.stk_yaz(jsonb)')) then case when (select substring(prosrc from 'return ([0-9]+)') = '0' from pg_proc where oid = to_regprocedure('public.rct_surum()')) then 'KURULU — DURDURULDU' else 'KURULU' end
+     and (select (length(prosrc) - length(replace(prosrc, 'rct_varyant_coz(s)', ''))) / length('rct_varyant_coz(s)') = 2 from pg_proc where oid = to_regprocedure('public.stk_yaz(jsonb)'))
+     and (select position('rct_teslim_denetle(p)' in prosrc) > 0 and position('rct.fis_kes' in prosrc) > 0 from pg_proc where oid = to_regprocedure('public.fis_kes(jsonb)'))
+     and to_regprocedure('public.rct_teslim_fis_denetle(jsonb,jsonb,jsonb)') is not null then case when (select substring(prosrc from 'return ([0-9]+)') = '0' from pg_proc where oid = to_regprocedure('public.rct_surum()')) then 'KURULU — DURDURULDU' else 'KURULU' end
     when (select count(*) from pg_trigger g where not g.tgisinternal and g.tgname = 'rct_recete_koru') = 0
      and (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname in ('rct_satir_denetle', 'rct_recete_koru', 'rct_varyant_coz', 'rct_surum')) = 0
      and (select position('rct_varyant_coz' in prosrc) = 0 from pg_proc where oid = to_regprocedure('public.stk_fis_kaydet(jsonb)'))
-     and (select position('rct_varyant_coz' in prosrc) = 0 from pg_proc where oid = to_regprocedure('public.stk_yaz(jsonb)')) then 'KURULU DEĞİL' else 'YARIM — sonucu gönder' end
+     and (select position('rct_varyant_coz' in prosrc) = 0 from pg_proc where oid = to_regprocedure('public.stk_yaz(jsonb)'))
+     and coalesce((select position('rct_teslim_denetle' in prosrc) = 0 and position('rct.fis_kes' in prosrc) = 0 from pg_proc where oid = to_regprocedure('public.fis_kes(jsonb)')), true)
+     and to_regprocedure('public.rct_teslim_denetle(jsonb)') is null then 'KURULU DEĞİL' else 'YARIM — sonucu gönder' end
 order by 1;
