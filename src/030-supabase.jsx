@@ -882,7 +882,11 @@ function tekilYaz(anahtar, tablo, veri, secenek = {}) {
       const bulut = satir ? satir.veri : null;
       const surum = satir ? Number(satir.surum) : NaN;
       if (typeof tanimlarOkundu === "function") tanimlarOkundu();
-      const taban = tabanCagri;
+      // TABANSIZ YAZMA YOK (v1.744.66 — tanı 81): taban bilinmiyorsa (bu cihaz Tanımlar'ı sunucudan hiç okumamış) üç yönlü
+      // karşılaştırma yapılamıyor, iki yönlü birleştirmede aynı kimlikte bu cihaz kazanıyordu. Taban, tazelemeyle AYNI kuralla kurulur
+      // (091 `tabansizTaban`): yalnız bu cihazda olan öğe bu cihazın eklediğidir; ortak kimlikte sunucu hâli esas — eski kopya
+      // başka cihazın değişikliğini geri almaz, başka cihazda silinmiş kayıt yeniden oluşmaz.
+      const taban = (tabanCagri === undefined && bulut && typeof tabansizTaban === "function") ? tabansizTaban(veri, bulut) : tabanCagri;
       // ONAY YALNIZ GÖRÜLEN ÇAKIŞMAYI ÇÖZER (kullanıcı, 27 Kasım: "'Benimkini uygula' seçildiğinde sürümü yeniden denetle; bu sırada
       // başka cihazın eklediği kayıt silinmemeli; yalnız onaylanan çatışma çözülmeli"). Kullanıcı şeritte gördüğü listeyi onaylar
       // (`secenek.onaylananCakismalar`); her denemede çakışmalar YENİDEN hesaplanır, onaylanan sayılan yalnız aynı yol + aynı iki değer.

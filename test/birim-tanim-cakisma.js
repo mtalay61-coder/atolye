@@ -1,7 +1,7 @@
 // BİRİM TESTİ — TANIM ÇAKIŞMASI (v1.744.38, inceleme 25 B2, 089 tanimCakismalari). İki cihaz Tanımlar'ı aynı anda değiştirdiğinde:
 // farklı öğeler / aynı öğenin farklı alanları sessizce birleşir; AYNI alana iki farklı değer, ya da bir tarafın sildiğini öbürünün
 // değiştirmesi ÇAKIŞMA olarak listelenir (eskiden yerel değer sessizce seçiliyordu). Sayaçlar çakışma değildir (büyüğü).
-const { tanimCakismalari, tanimOtomatikBirlestir, tanimlarUzlastir, tanimYeniKodlariAyir } = require("./erp.cjs");
+const { tanimCakismalari, tanimOtomatikBirlestir, tanimlarUzlastir, tanimYeniKodlariAyir, tabansizTaban } = require("./erp.cjs");
 let hata = 0;
 const bekle = (ad, a, b) => { const ok = JSON.stringify(a) === JSON.stringify(b); console.log(`  ${ok ? "✓" : "✗"} ${ad}`); if (!ok) { hata = 1; console.log("    beklenen:", JSON.stringify(b), "· çıkan:", JSON.stringify(a)); } };
 const taban = { renkler: [{ id: "r1", ad: "Siyah", kod: "11" }, { id: "r2", ad: "Vizon Yılan", kod: "12" }], bedenler: [{ id: "b1", ad: "40" }], kodSayaclari: { renk: 12 } };
@@ -66,5 +66,25 @@ bekle("8 düz alan", tanimCakismalari({ ...taban, x: 1 }, { ...taban, x: 2 }, { 
   const a = tanimYeniKodlariAyir(y, b);
   bekle("11 kombinasyon kodu: açık çakışma", a.kombiCakismalari.map((c) => [c.yol, c.tur]), [["kombinasyonlar › kod 1003", "kod"]]);
   bekle("11 kombinasyon kodu değişmedi", a.tanimlar.renkKombinasyonlari.map((k) => k.kod), ["1003", "1003"]); }
+// ───────── TABANSIZ TABAN + SIRA BAĞIMSIZLIĞI (v1.744.66; tanı stok-v2/guvenlik/81) ─────────
+{ const ad = (t) => (t.renkler || []).map((r) => r.ad + (r.kod ? "/" + r.kod : "")).sort();
+  const yerel = { renkler: [{ id: "r1", ad: "Siyah" }, { id: "r2", ad: "Taba" }, { id: "r-gri", ad: "Eski Gri" }, { id: "r-mor", ad: "Yerel Mor" }], ozelKodAlanlari: [{ id: "oka-1", ad: "Özel Kod 1" }], firma: "A" };
+  const bulut = { renkler: [{ id: "r1", ad: "Siyah Süet" }, { id: "r2", ad: "Taba", kod: "777" }, { id: "r-lac", ad: "Lacivert" }], __silinenler: { "r-gri": Date.now() }, firma: "A" };
+  const tb = tabansizTaban(yerel, bulut);
+  bekle("12 tabansız taban: ortak kimlikler yerel hâliyle; başka cihazda SİLİNMİŞ (defterde) öğe tabanda KALIR; yalnız bu cihazda olan yeni öğe tabanda YOK", tb.renkler.map((r) => r.id), ["r1", "r2", "r-gri"]);
+  bekle("12 sunucuda hiç olmayan liste tabanda da yok (boş liste değil)", "ozelKodAlanlari" in tb, false);
+  bekle("13 YANLIŞ ÇAKIŞMA YOK: yalnız bu cihazda olan varsayılan kayıt (sunucuda liste yok) çakışma sayılmaz", tanimCakismalari(yerel, bulut, tb), []);
+  const u = tanimlarUzlastir(yerel, bulut, tb, {});
+  bekle("14 uzlaştırma: AD ve KOD değişikliği sunucudan alındı, başka cihazın eklediği korundu, silinmiş kayıt YENİDEN OLUŞMADI, yerel yeni öğe kaldı", ad(u.tanimlar), ["Lacivert", "Siyah Süet", "Taba/777", "Yerel Mor"]);
+  bekle("14 yerel yeni liste (özel kod alanı) kaldı", (u.tanimlar.ozelKodAlanlari || []).map((x) => x.id), ["oka-1"]);
+  // Eski davranışın kanıtı: tabansız (undefined) iki yönlü birleştirmede aynı kimlikte bu cihaz kazanır — bu yol artık yazmada kullanılmaz.
+  bekle("15 (karşılaştırma) taban YOKKEN iki yönlü birleştirme başka cihazın ad / kod değişikliğini GERİ ALIR", ad(tanimlarUzlastir(yerel, bulut, undefined, {}).tanimlar), ["Lacivert", "Siyah", "Taba", "Yerel Mor"]);
+  // Boş taban listesi + sunucuda liste yok + yerelde öğe (eski tabansız tabanın ürettiği durum): çakışma değil.
+  bekle("16 tabanda BOŞ liste, sunucuda liste yok, bu cihazda öğe: çakışma değil", tanimCakismalari({ ozelKodAlanlari: [{ id: "a", ad: "X" }] }, {}, { ozelKodAlanlari: [] }), []);
+  // GERÇEK tabanla: tabanda olan öğeyi başka cihaz sildi, bu cihaz DEĞİŞTİRDİ → gerçek çakışma; dokunmadıysa silme uygulanır.
+  const tg = { renkler: [{ id: "r1", ad: "Siyah" }, { id: "r-gri", ad: "Eski Gri" }] }; const bg = { renkler: [{ id: "r1", ad: "Siyah" }] };
+  bekle("17 gerçek taban: silinen öğe bu cihazda DEĞİŞTİYSE çakışma", tanimCakismalari({ renkler: [tg.renkler[0], { id: "r-gri", ad: "Koyu Gri" }] }, bg, tg).map((c) => c.tur), ["silindi-bulut"]);
+  bekle("17 gerçek taban: silinen öğeye bu cihaz dokunmadıysa çakışma yok ve öğe yeniden oluşmaz", [tanimCakismalari(tg, bg, tg), ad(tanimlarUzlastir({ renkler: [...tg.renkler, { id: "r-mor", ad: "Yerel Mor" }] }, bg, tg, {}).tanimlar)], [[], ["Siyah", "Yerel Mor"]]);
+  bekle("18 gerçek taban: aynı öğede iki farklı ad → çakışma (yazma durur)", tanimCakismalari({ renkler: [{ id: "r1", ad: "Siyah Mat" }] }, { renkler: [{ id: "r1", ad: "Siyah Süet" }] }, { renkler: [{ id: "r1", ad: "Siyah" }] }).map((c) => [c.yol, c.tur]), [["renkler › Siyah Mat › ad", "deger"]]); }
 console.log(hata ? "── tanım çakışması testi HATALI ──" : "── tanım çakışması testi temiz ──");
 process.exit(hata);

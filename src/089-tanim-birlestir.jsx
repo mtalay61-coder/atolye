@@ -140,9 +140,14 @@ function tanimCakismalari(yerel, bulut, taban, yol) {
   if (es(yerel, taban) || es(bulut, taban) || es(yerel, bulut)) return [];
   if (yolu.length === 1 && TANIM_OTOMATIK_ALANLAR.has(yolu[0])) return [];
   const ad = (x) => (x && typeof x === "object" && (x.ad || x.kod || x.kullaniciAdi)) ? `${x.ad || x.kod || x.kullaniciAdi}` : (x && x.id) || "?";
+  const kimlikliDizi = (d) => Array.isArray(d) && d.every((x) => x && typeof x === "object" && !Array.isArray(x) && x.id !== undefined);
+  // KİMLİKLİ LİSTE BİR TARAFTA HİÇ YOKSA BOŞ LİSTE SAYILIR (v1.744.66): liste alanı sunucuda yok + tabanda boş + bu cihazda öğe var
+  // durumu "sunucu sildi, bu cihaz değiştirdi" çakışması sanılıyordu. Öğe öğe bakılır: yalnız bu cihazda olan öğe bu cihazın
+  // eklediğidir (çakışma değil); tabanda olup sunucuda olmayan ve bu cihazda DEĞİŞMİŞ öğe yine gerçek çakışmadır (aşağıda).
+  if (Array.isArray(yerel) && yerel.length && kimlikliDizi(yerel) && (bulut === undefined || bulut === null) && (taban === undefined || taban === null || kimlikliDizi(taban))) bulut = [];
+  else if (Array.isArray(bulut) && bulut.length && kimlikliDizi(bulut) && yerel === undefined && (taban === undefined || taban === null || kimlikliDizi(taban))) yerel = [];
   if (yerel === undefined) return [{ yol: yolu.join(" › "), yerel: "(bu cihazda silindi)", bulut, tur: "silindi-yerel" }];
   if (bulut === undefined || bulut === null) return [{ yol: yolu.join(" › "), yerel, bulut: "(başka cihazda silindi)", tur: "silindi-bulut" }];
-  const kimlikliDizi = (d) => Array.isArray(d) && d.every((x) => x && typeof x === "object" && !Array.isArray(x) && x.id !== undefined);
   if (kimlikliDizi(yerel) && kimlikliDizi(bulut)) {
     const tH = new Map(kimlikliDizi(taban) ? taban.map((x) => [x.id, x]) : []);
     const bH = new Map(bulut.map((x) => [x.id, x]));

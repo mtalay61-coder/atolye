@@ -111,7 +111,7 @@ useEffect(() => {
               const o = await guvenliOku("tanimlar:data", null);
               // ÜÇ YÖNLÜ (v1.744.16): bekleyen değişikliğin dayandığı taban saklıysa (030 `tanimBekleyenTabanOku`) yalnız bu
               // cihazın GERÇEK değişikliği kazanır; başka cihazın bu arada değiştirdiği ad / kod eski kopyayla geri alınmaz.
-              if (o.deger) bulut.tanimlar = tanimlarUzlastir(JSON.parse(o.deger), bulut.tanimlar, bulut.tanimlar ? tanimBekleyenTabanOku() : undefined, tanimSilinenleriOku()).tanimlar;
+              if (o.deger) bulut.tanimlar = tanimlarUzlastir(JSON.parse(o.deger), bulut.tanimlar, bulut.tanimlar ? (tanimBekleyenTabanOku() !== undefined ? tanimBekleyenTabanOku() : tabansizTaban(JSON.parse(o.deger), bulut.tanimlar)) : undefined, tanimSilinenleriOku()).tanimlar;   // saklı taban yoksa TABANSIZ TABAN (091, v1.744.66): iki yönlü birleştirmede aynı kimlikte eski kopya kazanıp başka cihazın değişikliğini geri alıyordu
             } catch (e) { /* */ }
           }
           if (Object.keys(bekleyenler).length > 0) {

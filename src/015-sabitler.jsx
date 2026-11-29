@@ -493,9 +493,9 @@ const VIRMAN_SEBEPLERI = [
   "Hesaplar arası aktarım",
   "Kasa devri",
 ];
-const SURUM = "1.744.64";
+const SURUM = "1.744.66";
 const SURUM_TARIHI = "2026-11-29";
-const SURUM_NOTU = "Reçeteye bağlı her tüketimden önce sunucudaki reçete denetimi yeniden doğrulanıyor (sonuç saklanmıyor)";
+const SURUM_NOTU = "Tanımlar: bağlantı gelince bekleyen tanım kaydı başka cihazın ad / kod değişikliğini geri almıyor (işlerin sırasından bağımsız)";
 
 // ================= SÜRÜM GEÇMİŞİ (23 Eylül, v1.421.0) =================
 // Kullanıcı: "Bundan sonra sürümlerde yaptığımız değişiklikleri sürüm geçmişine not edelim;
@@ -526,6 +526,7 @@ function donemKilidiEngel(tarihler, showToast, islem = "Kayıt") {
 const SAYFA_SEKMESI_ALANI = { muhasebe: "odemetahsilat", cekler: "odemetahsilat", odemerapor: "odemetahsilat", bankaexcel: "odemetahsilat", teklif: "siparis" };   // teklif: v1.723.0, Sipariş'in alt sekmesi
 
 const SURUM_GECMISI = [
+  { surum: "1.744.66", tarih: "29.11.2026", eklenen: [], degisen: [], duzeltilen: ["Tanımlar sunucudan hiç okunamadan açılan cihazda bekleyen tanım kaydı, bağlantı gelince başka cihazın aynı öğede yaptığı ad / kod değişikliğini eski kopyayla sessizce geri alabiliyordu (iki tanım işinin sırasına bağlıydı; yük altında ortaya çıkıyordu). Geçici taban artık yazmaya da taşınıyor, tabansız yazma yapılmıyor; yalnız bu cihazda olan öğe çakışma sayılmıyor, başka cihazda silinmiş kayıt yeniden oluşmuyor; gerçek çakışmada otomatik işler de yazmıyor. (1.744.65 numarası geri dönüş sürümüne ayrıldı.)"] },
   { surum: "1.744.64", tarih: "29.11.2026", eklenen: [], degisen: ["Sunucudaki reçete tüketim denetimi (Paket R, en az sürüm 7) reçeteye bağlı HER gönderimden önce yeniden soruluyor; olumlu yanıt artık oturum boyunca saklanmıyor — paket sonradan kaldırılırsa açık kalan sayfa da tüketimi göndermiyor. (1.744.63 numarası geri dönüş sürümüne ayrıldığı için atlandı.)"], duzeltilen: [] },
   { surum: "1.744.62", tarih: "29.11.2026", eklenen: [], degisen: ["Sunucudaki reçete tüketim denetimi az önce kaldırılmışsa (sunucu önbelleği bayatken dönen hata) da \"kurulu değil\" olarak tanınır ve doğru açıklama gösterilir; tüketim iki durumda da gönderilmez."], duzeltilen: [] },
   { surum: "1.744.61", tarih: "29.11.2026", eklenen: ["Reçeteye bağlı tüketimden önce sunucudaki reçete tüketim denetiminin (Paket R, sürüm 6) kurulu olduğu doğrulanır; kurulu değilse ya da eskiyse tüketim gönderilmez, açıklayıcı mesaj gösterilir.", "Reçete: yeni ya da bağlantısı değişen satır pasif bir renk / ölçü kaydına bağlanıyorsa reçete kaydedilmez (eski satırın yalnız miktarını düzenlemek engellenmez)."], degisen: [], duzeltilen: ["Sipariş: ürününde aynı adlı iki renk kaydı (ör. Kahve K1 / K2) varken seçilmiş kayıt, sipariş kaydedilirken ilk kayda dönüşebiliyordu — ürün ya da renk değiştirilmese bile. Seçilmiş geçerli kimlik artık korunuyor; seçim yokken belirsizlikte hiçbir kayıt seçilmiyor."] },

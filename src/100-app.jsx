@@ -502,10 +502,13 @@ function AtolyeUygulamasi() {
   // ilerletiyordu; ikincisi işe başlarken aldığı ESKİ ekran kopyasıyla ("Siyah") uzlaştırınca bu, "bu cihaz geri adlandırdı"
   // sayılıp sunucuya gidiyordu. Her iş öncekinin YAZMASI bitince başlar ve ekran hâlini o anda (tanimRef) alır.
   const tanimIsZinciriRef = useRef(Promise.resolve());
-  const tanimIsiSirala = (is) => {
-    const p = tanimIsZinciriRef.current.then(is, is);
-    tanimIsZinciriRef.current = p.catch(() => {});
-    return p;
+  // SINAMA ANAHTARI (`window.__tanimIsBeklet`, v1.744.66): { "bekleyen" | "otomatik": Promise } — o etiketli iş sıraya ancak söz
+  // çözülünce girer. İki işin sırası zamanlamaya bağlıydı (yük altında değişiyordu); senaryo iki sırayı da ZORLAR
+  // (senaryo-tanim-is-sirasi). Uygulamada anahtar yoktur: davranış aynı.
+  const tanimIsiSirala = (is, etiket) => {
+    const sirala = () => { const p = tanimIsZinciriRef.current.then(is, is); tanimIsZinciriRef.current = p.catch(() => {}); return p; };
+    const beklet = typeof window !== "undefined" && window.__tanimIsBeklet && etiket ? window.__tanimIsBeklet[etiket] : null;
+    return beklet && typeof beklet.then === "function" ? beklet.then(sirala, sirala) : sirala();
   };
   // TANIM BAYATLIK DALGASI (v1.744.16, 030 `tanimlarBayatla`): bağlantı geri geldi / uzun süre arka planda kaldı. Otomatik tanım
   // yazan efektler bağımlılığına alır — okuyamadığı için vazgeçmiş yazma bu anda (önce sunucudan tazeleyerek) yeniden denenir.
@@ -1012,7 +1015,7 @@ function AtolyeUygulamasi() {
             { tetikleyen: "bekleyen kayıt yeniden gönderme", ozet: taze.ozet.metin });
         }
         await tekilYaz("tanimlar:data", "tanimlar", taze.tanimlar, { tetikleyen: "bekleyen kayıt yeniden gönderme" });
-      }));
+      }, "bekleyen"));
     }
     if (d["muhasebe:data"]) isler.push(tekilYaz("muhasebe:data", "muhasebe", muhasebe));
     if (d["koli:data"]) isler.push(tekilYaz("koli:data", "koliler", koliler));
@@ -3152,7 +3155,7 @@ function AtolyeUygulamasi() {
   // Döner: { yazildi, sebep, tanimlar } — sebep: "oturum-kapali" | "eksik-yukleme" | "tazeleme-basarisiz" | "degisiklik-yok".
   // İş SIRASI GELİNCE en son çizimin işlevleriyle çalışır (ref) — sırada beklerken eskiyen kapanış kullanılmaz.
   const otomatikTanimYazIsiRef = useRef(null);
-  const otomatikTanimYaz = (tetikleyen, hesapla, secenek = {}) => tanimIsiSirala(() => otomatikTanimYazIsiRef.current(tetikleyen, hesapla, secenek));
+  const otomatikTanimYaz = (tetikleyen, hesapla, secenek = {}) => tanimIsiSirala(() => otomatikTanimYazIsiRef.current(tetikleyen, hesapla, secenek), "otomatik");
   const otomatikTanimYazIsi = async (tetikleyen, hesapla, { kodlu = false } = {}) => {
     const engel = supabaseAcikMi() ? bulutYazmaEngeli() : null;
     if (engel) return { yazildi: false, sebep: engel.kod };
@@ -3163,6 +3166,13 @@ function AtolyeUygulamasi() {
       if (!taze) {
         gunlukYaz(`Otomatik tanım yazması yapılmadı (${tetikleyen}): tanımlar sunucudan okunamadı`, "tanimlar", { tetikleyen, bayatlik });
         return { yazildi: false, sebep: "tazeleme-basarisiz" };
+      }
+      // ÇAKIŞMA VARKEN OTOMATİK YAZMA YOK (v1.744.66): bu cihazın bekleyen değişikliği ile başka cihazın değişikliği aynı öğede.
+      // Otomatik iş kendi değişikliğini o hâlin üstüne yazmaz; bekleyen kayıt yeniden gönderilirken yazma çakışmayı bulur,
+      // değişiklik "inceleme"ye düşer ve kullanıcıya sorulur. Sonraki denemede (karar verildikten sonra) yeniden çalışır.
+      if (taze.cakisma) {
+        gunlukYaz(`Otomatik tanım yazması yapılmadı (${tetikleyen}): bekleyen tanım değişikliği sunucudakiyle çakışıyor`, "tanimlar", { tetikleyen, bayatlik });
+        return { yazildi: false, sebep: "cakisma" };
       }
       // Okuma sürerken oturum kapanmış / kilit inmiş olabilir.
       const engel2 = bulutYazmaEngeli();
