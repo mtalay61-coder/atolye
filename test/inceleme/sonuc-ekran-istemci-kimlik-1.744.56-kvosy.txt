@@ -1,7 +1,7 @@
-ekran-istemci-kimlik · istemci 1.744.56 (kimlikli) · PostgreSQL kipi (şablon b12_vosy) · paketler: K + V + Ö + S + Y
+ekran-istemci-kimlik · istemci 1.744.56 (kimlikli) · PostgreSQL kipi (şablon b12_vosyr) · paketler: K + V + Ö + S + Y
 
 ■ 1 · STOK GİRİŞİ: SÜNGER · 40 → +12
-  giden satır: ["h-sunger +12 renk=-/- ölçü=40/olcu-mwng-40"] · bildirim: Stok girişi kaydedildi — fiş: MNL-261129001
+  giden satır: ["h-sunger +12 renk=-/- ölçü=40/olcu-mwng-40"] · bildirim: Başka cihazdan güncellendi: Stok
   değişen: {"SÜNGER · renksiz · 40 [Boyut]":12}
   ✓ giden satırda ölçü kimliği VAR (Boyut kaydı); miktar mevcut Boyut varyantına yazıldı
 

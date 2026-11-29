@@ -162,6 +162,19 @@ Neden varyant kimliği değil de renk + ölçü kimliği: reçete satırı çoğ
 
 Geri alma: tetikleyici ve fonksiyonlar kalkar; satırlara yazılmış kimlik alanları YERİNDE kalır.
 
+## 5a. Paket R — YAZILAN HÂLİ (29 Kasım, `78-r-*`, dal `claude/paket-r-recete`) — 5. bölümdeki tasarımdan farkları
+
+Kullanıcının üç kararı: (1) yer tutucu renk / ölçü kaydı kimlik olarak kullanılamaz — Paket Y'ye KR077; geçerli kimlik + boş ad bu durumla karıştırılmaz. (2) Canlıdaki 90 satırın kimliği DEĞİŞTİRİLMEZ; yer tutucu satırda tüketim sırasında yok sayılır, sunucu denetimi de aynı davranır. (3) Mamul renk / beden kimlikleri SONRAKİ adım.
+
+- **Paket Y (73-y) değişti:** `stk_varyant_coz_k` başında, ad yer tutucuysa VE kimliğin gösterdiği kayıt da yer tutucu adlıysa kimlik boşaltılır (renksiz / ölçüsüz varyant aranır); sonda, yeni açılan varyant yer tutucu adlı kayda bağlanacaksa KR077. Geçerli kimlik + boş ad aynen kullanılır.
+- **Reçete kaydı** — `rct_recete_koru` (urunler, `before insert or update of recete`) → `rct_satir_denetle(yeni, eski)`: yalnız DEĞİŞEN satır denetlenir. KR080 hammadde yok · KR081 ad–kimlik çelişkisi (yeni satırda) · KR084 kimliğin kaydı yok · KR062 ölçü grubu. ESKİ istemci adı değiştirip kimliği olduğu gibi taşırsa (bayat kimlik) reddedilmez: kimlik hammaddenin kendi varyantlarından yeniden bulunur, bulunamazsa boşaltılır. Jetonsuz (yönetim) bağlantıda doğrulama yok.
+- **`kimlikDurumu` alanı YAZILMIYOR** (5. bölümün 4. ve 6. maddeleri): satıra yeni alan eklemek veri doldurma sayılırdı; pasif kayıt reçeteye yazılabilir, engel tüketimde (KR082).
+- **Mamul tarafı (5. madde) YOK** — karar 3.
+- **Tüketim** — `rct_varyant_coz(s)`: fiş satırı `receteSatirId` + `receteUrunId` taşıyorsa satır reçeteden okunur: satır yok KR084 · başka hammadde KR083 · reçetedeki ad–kimlik çelişkisi KR081 · pasif renk / ölçü kaydı ya da pasif varyant KR082; sonra `stk_varyant_coz_k`. Bağ taşımayan satır (ESKİ istemci) doğrudan Paket Y yoluna gider — bugünkü davranış aynen. `stk_yaz` (2 yer) ve `stk_fis_kaydet` (1 yer) bu fonksiyonu çağırır.
+- **Doldurma yok, mevcut satıra dokunma yok.** Önkoşul: Paket Y (KR077'li). Geri alma sırası: R → Y (Y geri-al, R kuruluyken durur).
+- **Sınama:** `test/inceleme/y-sunucu-sina.sh` 38 · `r-sunucu-sina.sh` 39 · `r-api-sina.sh` (gerçek giriş, REST PATCH + `fis_kes`) 13.
+- **İstemci henüz `receteSatirId` göndermiyor** → kurulduğunda tüketim retleri (KR081–084) istemci geçene kadar devreye girmez; reçete kaydı denetimi ve KR077 hemen etkilidir.
+
 ## 6. İstemci
 
 | Yer | Değişiklik |
