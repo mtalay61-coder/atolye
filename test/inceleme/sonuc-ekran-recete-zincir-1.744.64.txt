@@ -31,7 +31,7 @@ ekran-recete-zincir · istemci 1.744.64 · PostgreSQL kipi (şablon b12_vosyr) �
 
 ■ 5 · BAYAT RENK: sayfa yenilenir (güncel reçete: Kahve K2 · 5); RZ2 formu açıkken satırın rengi başka cihazdan Siyah yapılır
   GİDEN · tüketim satırı: [{"varyantId":null,"renkId":null,"renk":"Kahve","miktar":-50,"receteUrunId":"ekr-bot","receteSatirId":"rc-0","uretimId":"rz-rz2","receteMiktar":5,"receteProses":"Dikim"}]
-  SUNUCU · bildirim: Teslim kaydedilemedi — hiçbir değişiklik yapılmadı (KR083: "Ekran Bot" reçetesinde "ASTAR" satırının rengi "Siyah"; tüketim satırı başka bir renk gösteriyor ("Kahve") — reçete değişmiş olabilir. Teslim kaydedilme)
+  SUNUCU · bildirim: Teslim kaydedilemedi — hiçbir değişiklik yapılmadı (KR083: "Ekran Bot" reçetesinde "ASTAR" satırının rengi "Siyah"; tüketim satırı başka bir renk gösteriyor ("Kahve") — reçete değişmiş olabilir. Teslim kaydedilme) ‖ Başka cihazdan güncellendi: Stok
   miktarlar: {"k1":100,"k2":100,"siyah":100} · kayıt izi AYNI
   ✓ 5 · yenilenen ekran güncel birim miktarı (5) gönderdi; rengi bayat olduğu için teslim reddedildi (KR083); hiçbir kayıt ve miktar değişmedi
 
