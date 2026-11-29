@@ -1,8 +1,31 @@
-# Reçete + tüketim: kimliğe geçiş tasarımı (29 Kasım — TASARIM, uygulanmadı)
+# Reçete + tüketim: kimliğe geçiş tasarımı (29 Kasım — TASARIM, uygulanmadı · REVİZYON 2)
 
 Kullanıcı: "Pasif renge tüketim reddi korunsun. Reçete ve tüketim geçişini birlikte tasarla."
 
-Bu belge yalnız tasarımdır. Canlıya, main'e, yayına dokunmaz; veri doldurmaz.
+Bu belge yalnız tasarımdır. Canlıya, main'e, yayına dokunmaz; veri düzeltmez, doldurmaz.
+
+**Revizyon 2'de değişenler** (kullanıcı: "Reçete için önce salt okunur envanter ve yukarıdaki kurallara göre tasarım revizyonu hazırla"):
+- Envanter sorgusu hazır ve yerelde sınandı: `76-canli-recete-envanter-salt-okur.sql` (bölüm 0). Sayılar gelmeden paket yazılmaz.
+- Tüketim kararları, bu çalışmada yerleşen kurallara bağlandı (bölüm 3a): yeni varyant yalnız belirsiz / okunamayan / pasif kayıtta
+  açılmaz; kimliği tek anlamlı ve etkin kayıtta bugünkü davranış sürer. Revizyon 1'deki "varyant yoksa tüketim reddedilsin" varsayımı
+  KALDIRILDI — bu, kuralların ötesinde yeni bir kısıttı; ayrı karar olarak 9-A'da duruyor.
+- Reddedilen reçete satırı için ürün kartındaki mekanizma (satırda "Sunucuya kaydedilmedi", kalıcı inceleme kaydı, yeniden gönderilmeme)
+  aynen kullanılır (bölüm 6).
+- Envanter sınıfı → kural eşlemesi eklendi (bölüm 7).
+
+## 0. Envanter (salt okur) — `76-canli-recete-envanter-salt-okur.sql`
+
+Tek SELECT; hiçbir şey yazmaz. Yerelde on sınıfı içeren örnekle, LF ve CRLF yapıştırmayla, salt okur işlem içinde koşuldu; veri parmak izi
+değişmedi. SHA-256: `44b10cff28b8a434ee9cec40104a7f9be2b3da3c529284a45b0f3258366c02bb`.
+
+| Bölüm | İçerik |
+|---|---|
+| 1 | özet: reçetesi olan ürün, satır sayısı, renk kimliği dolu satır, sorunlu satır / etkilenen ürün |
+| 2 | hammadde RENGİ: R0 renksiz · R1 kesin eşleşen · R2 doldurulabilir · R3 eşleşmeyen · R4 pasif kayda bağlı · R5 ID–ad çelişkili · R6 kimlik dolu, kayıt yok · R7 kimlik tamam, hammaddede o renkle varyant yok · R8 çoklu eşleşen · A0 hammadde ürünü yok |
+| 3 | hammadde ÖLÇÜSÜ (satırda kimlik alanı yok): O0 ölçüsüz · O2 doldurulabilir · O3 eşleşmeyen · O4 pasif · O5 grup çelişkili (Beden ↔ Boyut) · O8 çoklu |
+| 4 | mamul tarafı (rengi / bedeni): M0 tümü · M2 doldurulabilir · M3 eşleşmeyen · M8 çoklu |
+| 5 | BUGÜN adla tüketim: T1 tek etkin varyant · T3 varyant yok · T4 tek varyant ama pasif (bugün reddediliyor) · T8 aynı adlarla birden çok varyant |
+| 9 | sorunlu satırların listesi (en çok 300): ürün · satır · hammadde · renk [kimliğin adı] · ölçü · sınıflar |
 
 ## 1. Bugün ne var
 
@@ -30,6 +53,17 @@ Bu belge yalnız tasarımdır. Canlıya, main'e, yayına dokunmaz; veri doldurma
 - **S3 · Mamul tarafı adla.** Mamul rengi yeniden adlandırılınca satırın `mamulRenk` adı ayrıca güncelleniyor (B1 bunu yapıyor); kimlik olsaydı gerek kalmazdı.
 - **S4 · Tüketim hangi varyanttan düşeceğini ekranda adla seçiyor.** Aynı adlı iki varyant ya da adı tutmayan satırda sonuç sunucunun ad çözümüne kalıyor.
 - **S5 · Pasif kayıt.** Hammaddenin varyantı pasif renk kaydındaysa bugün tüketim reddediliyor. Bu KORUNACAK.
+
+## 3a. Bu çalışmada yerleşen kurallar (tasarım bunlara uyar)
+
+1. Mevcut varyant seçildiyse **varyant kimliği** esastır; ürün, renk, ölçü ve etkinlik bağı sunucuda doğrulanır; çelişen yük reddedilir.
+2. Yeni varyantta **seçilmiş renk ve ölçü kimliği** taşınır. **Belirsiz, okunamayan ya da pasif** kayıtta yeni varyant açılmaz.
+3. **Dolu kimlik adla çelişiyorsa** üründe tek eşleşme bulunsa bile ad sessizce üstün tutulmaz.
+4. **Pasif renge tüketim reddi korunur.** Pasif kayıtta kimlik kendiliğinden taşınmaz.
+5. **İstemci sürümü güvenlik ölçütü değildir;** kural yükün içeriğine bakar. Eski istemci, kimlik taşımayan yüküyle bugünkü gibi çalışır.
+6. Sunucunun reddettiği satır **kaydedilmiş gibi görünmez**; kalıcı inceleme kaydı olur, kendiliğinden yeniden gönderilmez, bekleyen yazma
+   koruması gevşetilmez.
+7. **Mevcut veri otomatik değişmez.** Doldurma ayrı adım ve ayrı onay; belirsiz kayıt tahminle düzeltilmez.
 
 ## 3. Hedef kural (tek cümle)
 
@@ -77,26 +111,32 @@ Geri alma: tetikleyici ve fonksiyonlar kalkar; satırlara yazılmış kimlik ala
 | Şablon uygulama, renk kopyalama (`055` `yeniRenkReceteSatirlari`, `sablonuUruneUygula`) | ad eşleştirmesi kimliğe çevrilir; tek aday yoksa satır boş bırakılır (bugünkü "turuncu eşleştir…" durumu) |
 | Tüketim (`079`, `080`) | varyant satırın **kimliğiyle** bulunur: `ürün + renkId + olcuId` → kimlik deposundaki varyant → fiş satırı `varyantId` + `receteSatirId` ile gider |
 | İhtiyaç / rezervasyon (`055`, `235`) | aynı çözüm; ekrandaki ihtiyaç ile tüketimin aynı varyanta bakması garanti olur |
+| Reddedilen satır | ürün kartındaki mekanizma aynen: sunucunun (Paket R) reddettiği reçete satırı "Sunucuya kaydedilmedi" işaretli, kalıcı inceleme kaydı (`kimlik_reddi` benzeri, satır kimliğiyle), kendiliğinden yeniden gönderilmez; bekleyen yazma koruması gevşetilmez |
 | Üretim reçete kapısı (`uretimReceteKapisi`) | `kimlikDurumu ≠ tamam` satırı olan üründe üretim planlanırken UYARI (engel değil; engel tüketimde) |
 
 **Ambalaj rengi** (`ambalajRengiUygula`): sipariş kalemindeki ambalaj seçimi de kimlikle tutulur (kalem `ek.ambalajRenkId`); etkin renk kimliği oradan gelir.
 
-## 7. Tüketimde karar tablosu (pasif reddi dahil)
+## 7. Envanter sınıfı → kural (tüketim ve reçete ekranı)
 
-| Satırın durumu | Tüketim |
-|---|---|
-| kimlik tamam, varyant var ve etkin | o varyanttan düşer (`varyantId`) |
-| kimlik tamam, varyant henüz yok | **düşmez**: "hammaddenin bu rengi / ölçüsü stok kartında yok" (bugün sessizce yeni varyant açılıp eksiye düşebiliyor — Paket V yalnız ikizi engelliyor) — *karar gerekir, bkz. 9-A* |
-| varyant ya da renk / ölçü kaydı **pasif** | **reddedilir** (bugünkü davranış korunur; ileti: "pasif kayıt — Tanımlar'da etkinleştirin ya da reçeteyi düzeltin") |
-| `celiski` (ad ↔ kimlik) | **reddedilir**; hiçbiri sessizce seçilmez |
-| `belirsiz` (aynı adda birden çok aday) | **reddedilir** |
-| kimliği olmayan eski satır, ad tek etkin varyanta çıkıyor | geçiş süresince bugünkü gibi çalışır (adla → tek varyant → `varyantId`); satır "kimliği doldurulabilir" sayılır |
+| Envanter sınıfı | Reçete ekranında | Tüketimde | Doldurma adımında |
+|---|---|---|---|
+| R1 kesin eşleşen + O2 + T1 | normal | varyant kimliğiyle düşer | ölçü kimliği yazılır |
+| R2 / O2 doldurulabilir, T1 | "kimlik eksik" bilgi işareti | geçiş süresince bugünkü gibi (ad → tek etkin varyant → varyant kimliği) | renk ve ölçü kimliği yazılır |
+| R4 / O4 / T4 **pasif** | uyarı: "pasif kayıt" | **reddedilir** (kural 4 — bugünkü davranış) | DOKUNULMAZ; kullanıcı kararı |
+| R5 **ID–ad çelişkili** | kırmızı: "ad ile kimlik çelişiyor — hangisi doğru?" | **reddedilir**; hiçbiri seçilmez (kural 3) | DOKUNULMAZ; tek tek karar |
+| R6 kimlik dolu, kayıt yok | kırmızı: "renk kaydı silinmiş" | **reddedilir** (okunamayan kimlik — kural 2) | DOKUNULMAZ |
+| R8 / O8 / T8 **çoklu** | "kayıt seçin" (kayıt seçme penceresi) | **reddedilir** (belirsiz — kural 2) | DOKUNULMAZ |
+| O5 grup çelişkili (Beden ↔ Boyut) | kırmızı | **reddedilir** (Paket Ö, KR062 — bugün de) | DOKUNULMAZ |
+| R3 / O3 eşleşmeyen, R7, T3 (hammaddede o varyant yok) | uyarı: "hammaddenin bu rengi / ölçüsü stok kartında yok" | kimlik tek anlamlı ve etkinse bugünkü davranış: varyant açılır, stok eksiye düşer (eksi stok kırpılmaz). Kimlik yoksa ve ad tek etkin kayda çıkmıyorsa reddedilir. *(9-A: bunu da reddetmek ayrı karar)* | kimlik yazılabiliyorsa yazılır; varyant AÇILMAZ |
+| A0 hammadde ürünü yok | kırmızı: "hammadde silinmiş" | reddedilir (bugün de ürün bulunamaz) | DOKUNULMAZ |
+| M3 / M8 mamul tarafı | uyarı | etkilemez (satır o mamul rengine uygulanmaz / uygulanır — bugünkü ad eşleşmesi) | 9-D kararına bağlı |
 
-Teslim bütünüyle tek işlemdir: bir satır reddedilirse fiş, stok, cari, atama — hiçbiri yazılmaz (bugünkü `fis_kes` davranışı).
+Teslim tek işlemdir: bir satır reddedilirse fiş, stok, cari, atama — hiçbiri yazılmaz (bugünkü `fis_kes` davranışı). İstemci reddi
+satır adıyla gösterir; reçetede o satır "Sunucuya kaydedilmedi" mantığıyla işaretlenir ve inceleme kaydı açılır (kural 6).
 
 ## 8. Geçiş sırası (her adım ayrı paket / ayrı onay)
 
-1. **Envanter (salt okur):** canlıdaki reçete satırlarını sınıflandır — kimliği tam · doldurulabilir · belirsiz · çelişkili · pasife bağlı · hammaddede varyantı yok. Sayılar gelmeden sonraki adımlar kesinleşmez.
+1. **Envanter (salt okur) — HAZIR:** `76-canli-recete-envanter-salt-okur.sql` canlıda çalıştırılır, sonuç tablosu gönderilir. Sayılar gelmeden sonraki adımlar kesinleşmez (özellikle R5 / R8 / T3 / T4 kaç satır).
 2. **Paket R** (sunucu doğrulaması; mevcut satırlara dokunmaz) + yerel sınama.
 3. **İstemci — reçete seçicileri** (yeni / değişen satır kimlikle yazılır).
 4. **İstemci — tüketim** kimlikle (7. tablodaki kararlarla).
@@ -107,7 +147,9 @@ Bağımlılıklar: Paket Ö, V kurulu (canlıda var); Paket S ve Y kurulu olmal�
 
 ## 9. Sizden gereken kararlar
 
-- **A · Hammaddenin o rengi / ölçüsü stok kartında hiç yoksa** tüketim (a) reddedilsin mi, (b) bugünkü gibi varyant açılıp eksiye mi düşsün? Tasarım (a) varsayıyor: yeni varyant açmayan tüketim. "Eksi stok kırpılmaz" kuralı etkilenmez — eksiye düşmek değil, YENİ varyant açmak engellenir.
+- **A · Hammaddenin o rengi / ölçüsü stok kartında hiç yoksa** (envanterde T3 / R7): tasarım bugünkü davranışı koruyor — kimlik tek
+  anlamlı ve etkinse varyant açılır, stok eksiye düşer. İsterseniz bu da reddedilebilir ("tüketim yeni varyant açmasın"); o zaman T3
+  sayısı kadar satırın hammaddesi önce stok kartına eklenmelidir. Envanterdeki T3 sayısını görmeden karar vermenizi önermem.
 - **B · Çelişkili eski satırlar** (27181 türü): Paket R kurulunca kaç ürün etkilenir? Envanter sonucuna göre tek tek mi, toplu karar listesiyle mi düzeltilecek?
 - **C · Pasif kayıt:** ret korunuyor. Reçete EKRANINDA pasif kayda bağlı satır yalnız uyarı mı alsın, kaydetme de mi engellensin? Tasarım: uyarı (kaydı engellemez), tüketimde ret.
 - **D · Mamul tarafı kimlikleri** (`mamulRenkId`, `mamulOlcuId`) aynı pakette mi, sonraki adımda mı? Hammadde tarafı tüketimi doğrudan etkiliyor; mamul tarafı "hangi satır hangi mamul rengine uygulanır" eşleşmesi. Öneri: aynı veri modeli, ama istemci tarafı ikinci adımda.
