@@ -31,6 +31,12 @@ const surum = () => (fs.readFileSync(path.join(ISTEMCI, "src/015-sabitler.jsx"),
   for (const v of ["v-astar-k1", "v-astar-k2", "v-astar-siyah"]) await c.query(`insert into public.stk_hareket (id, fis_id, varyant_id, urun_id, miktar, kaynak, tarih) values ($1, 'f-acilis', $2, 'h-astar', 100, 'Sayım', now())`, [`h-ac-${v}`, v]);
   await c.query(`update public.urunler set recete = $1::jsonb where id = 'ekr-bot'`, [JSON.stringify([{ id: "rc-0", hammaddeUrunId: "h-astar", hammaddeAd: "ASTAR", renk: "Siyah", renkId: "r-siyah", beden: "Standart",
     mamulRenk: "Siyah", mamulBeden: "Tüm Bedenler", proses: "Dikim", miktar: 2, birim: "desi" }])]);
+  { const id = "rz-yen2";
+    await c.query(`insert into public.uretim (id, siparis_no, takip_kodu, urun_id, asama, ek, renk, adet, model, beden_miktarlari, proses_ilerleme, olusturuldu)
+      values ($1, 'YEN2', 'YEN2', 'ekr-bot', 'Dikim', '{"renkId":"r-siyah","olcuIdleri":{"40":"b-40"}}'::jsonb, 'Siyah', 10, 'Ekran Bot', '[{"beden": "40", "miktar": 10}]'::jsonb, $2::jsonb, '2026-11-28T08:00:00.000Z')`,
+      [id, JSON.stringify([{ proses: "Dikim", sira: 1, verildiMi: true, tamamlandiMi: false, personelId: "ekr-usta" }])]);
+    await c.query(`insert into public.uretim_atamalari (id, uretim_id, proses, personel_id, beden_miktarlari, miktar, verildi_mi, verilme_tarihi, tamamlandi_mi, tamir_mi, tamir_ucret, ek)
+      values ('rz-yen2-a', $1, 'Dikim', null, '{"40": 10}'::jsonb, 10, true, '2026-11-28T08:10:00.000Z', false, false, 0, '{}'::jsonb)`, [id]); }
   for (const no of ["ESK1"]) { const id = `rz-${no.toLowerCase()}`;
     await c.query(`insert into public.uretim (id, siparis_no, takip_kodu, urun_id, asama, ek, renk, adet, model, beden_miktarlari, proses_ilerleme, olusturuldu)
       values ($1, $2, $2, 'ekr-bot', 'Dikim', '{}'::jsonb, 'Siyah', 10, 'Ekran Bot', '[{"beden": "40", "miktar": 10}]'::jsonb, $3::jsonb, '2026-11-28T08:00:00.000Z')`,
@@ -55,7 +61,7 @@ const surum = () => (fs.readFileSync(path.join(ISTEMCI, "src/015-sabitler.jsx"),
   await s.locator("button:visible", { hasText: /^Siyah$/ }).first().click(); await s.waitForTimeout(1000);
   await s.locator('input[type="number"]:visible').first().fill("10"); await s.waitForTimeout(300);
   await s.locator("button:visible", { hasText: /^Oluştur$/ }).first().click();
-  let yeni = null; for (let i = 0; i < 30 && !yeni; i += 1) { await s.waitForTimeout(500); yeni = (await c.query(`select id, siparis_no, renk, ek, beden_miktarlari from public.uretim where id <> 'rz-esk1'`)).rows[0] || null; }
+  let yeni = null; for (let i = 0; i < 30 && !yeni; i += 1) { await s.waitForTimeout(500); yeni = (await c.query(`select id, siparis_no, renk, ek, beden_miktarlari from public.uretim where id not in ('rz-esk1', 'rz-yen2')`)).rows[0] || null; }
   yaz(`  SUNUCU · yeni emir: ${JSON.stringify(yeni)}`);
   k_("1 · ekrandan açılan YENİ emir sunucuda renk ve beden KİMLİĞİYLE oluştu (istemci kimlik göndermedi; Paket S yazdı)", [yeni && yeni.ek.renkId, yeni && yeni.ek.olcuIdleri], ["r-siyah", { 40: "b-40" }]);
   const NO = yeni.siparis_no, UID = yeni.id;
@@ -100,6 +106,14 @@ const surum = () => (fs.readFileSync(path.join(ISTEMCI, "src/015-sabitler.jsx"),
   const t4 = gorulen.join(" ‖ "); const s1 = await sayim();
   yaz(`  giden fis_kes isteği: ${istekler.slice(b).filter((x) => x.yol === "rpc/fis_kes").length} · bildirim: ${kisa(t4, 460)}`); yaz(`  kayıtlar ${s0 === s1 ? "AYNI" : `DEĞİŞTİ ${s0} → ${s1}`} · ASTAR: ${JSON.stringify(await mik())}`);
   k_("4 · kimliksiz emirde tüketim GÖNDERİLMEDİ; açıklayıcı mesaj gösterildi; fiş, hareket, cari, varyant ve miktarlar AYNI; emir ve ataması SİLİNMEDİ, DEĞİŞMEDİ", [istekler.slice(b).filter((x) => x.yol === "rpc/fis_kes").length, /üretim emri renk \/ beden kimliği taşımıyor/.test(t4), s0 === s1, await mik()], [0, true, true, m4]);
+  yaz(`\n■ 5 · SUNUCUDA REÇETE PAKETİ YOK: Paket R geri alınır (S ve Y kurulu kalır), sayfa yenilenir, kimlikli YEN2 emri teslim alınmak istenir`);
+  require("child_process").execFileSync("psql", ["-X", "-q", "-v", "ON_ERROR_STOP=1", "-d", DB, "-f", path.join(__dirname, "..", "..", "stok-v2", "guvenlik", "78-r-geri-al.sql")], { stdio: ["ignore", "pipe", "pipe"], env: process.env });
+  await yenile(s); await s.waitForTimeout(1500); const m5 = await mik(); const s5 = await sayim(); b = istekler.length; await kartAc("YEN2", () => s.locator("[data-teslim-al]:visible"));
+  const f5 = s.locator("[data-teslim-al]:visible").first().locator("xpath=ancestor::div[.//table][1]");
+  await f5.locator("tr", { hasText: "SAĞLAM" }).locator("input").first().fill("10"); await s.waitForTimeout(300); await s.locator("[data-teslim-al]:visible").first().click(); await izle(16);
+  const t5 = gorulen.join(" ‖ "); const sur = (a.k.gunluk || []).filter((x) => /rct_surum/.test(x.yol)).slice(-1).map((x) => `${x.m} ${x.yol} ${x.durum}`);
+  yaz(`  istemcinin sürüm sorusu: ${JSON.stringify(sur)} · giden fis_kes isteği: ${istekler.slice(b).filter((x) => x.yol === "rpc/fis_kes").length} · bildirim: ${kisa(t5, 420)}`); yaz(`  kayıtlar ${s5 === (await sayim()) ? "AYNI" : "DEĞİŞTİ"} · ASTAR: ${JSON.stringify(await mik())}`);
+  k_("5 · reçete paketi kurulu değilken reçeteye bağlı tüketim GÖNDERİLMEDİ (eski yoldan denetimsiz geçmedi); açıklayıcı mesaj; hiçbir kayıt ve miktar değişmedi", [istekler.slice(b).filter((x) => x.yol === "rpc/fis_kes").length, /Paket R\) kurulu değil/.test(t5), s5 === (await sayim()), await mik()], [0, true, true, m5]);
   yaz(`\n  sayfa hatası: ${JSON.stringify(a.hatalar)}`); yaz(`SONUÇ: ${gecen} geçti · ${kalan} kaldı`);
   fs.writeFileSync(path.join(__dirname, `sonuc-ekran-emir-kimlik-zincir-${surum()}.txt`), satirlar.join("\n") + "\n");
   await a.tarayici.close(); await a.k.kapat(); await c.end(); process.exit(kalan ? 1 : 0);
