@@ -106,10 +106,17 @@ const surum = () => (fs.readFileSync(path.join(ISTEMCI, "src/015-sabitler.jsx"),
   const t4 = gorulen.join(" ‖ "); const s1 = await sayim();
   yaz(`  giden fis_kes isteği: ${istekler.slice(b).filter((x) => x.yol === "rpc/fis_kes").length} · bildirim: ${kisa(t4, 460)}`); yaz(`  kayıtlar ${s0 === s1 ? "AYNI" : `DEĞİŞTİ ${s0} → ${s1}`} · ASTAR: ${JSON.stringify(await mik())}`);
   k_("4 · kimliksiz emirde tüketim GÖNDERİLMEDİ; açıklayıcı mesaj gösterildi; fiş, hareket, cari, varyant ve miktarlar AYNI; emir ve ataması SİLİNMEDİ, DEĞİŞMEDİ", [istekler.slice(b).filter((x) => x.yol === "rpc/fis_kes").length, /üretim emri renk \/ beden kimliği taşımıyor/.test(t4), s0 === s1, await mik()], [0, true, true, m4]);
-  yaz(`\n■ 4b · DURDURMA KİPİ (geri alma hazırlığı): 78-r-durdur.sql çalıştırılır, paket KURULU kalır, sayfa YENİLENMEZ, kimlikli YEN2 emri teslim alınmak istenir`);
   const sql = (ad) => require("child_process").execFileSync("psql", ["-X", "-q", "-v", "ON_ERROR_STOP=1", "-d", DB, "-f", path.join(__dirname, "..", "..", "stok-v2", "guvenlik", ad)], { stdio: ["ignore", "pipe", "pipe"], env: process.env });
   const teslimDene = async () => { await kartAc("YEN2", () => s.locator("[data-teslim-al]:visible")); const fx = s.locator("[data-teslim-al]:visible").first().locator("xpath=ancestor::div[.//table][1]");
     await fx.locator("tr", { hasText: "SAĞLAM" }).locator("input").first().fill("10"); await s.waitForTimeout(300); await s.locator("[data-teslim-al]:visible").first().click(); await izle(16); return gorulen.join(" ‖ "); };
+  yaz(`\n■ 4a · YARIŞ: istemcinin paket sorusu OLUMLU döndükten SONRA durdurma açılır, bekleyen fiş isteği sunucuya ondan sonra ulaşır`);
+  { const m4a = await mik(); const s4a = await sayim(); b = istekler.length; let tutulan = 0; let soruOnce = null;
+    const tut = async (route) => { tutulan += 1; soruOnce = (a.k.gunluk || []).filter((x) => /rct_surum/.test(x.yol)).slice(-1).map((x) => x.durum)[0]; sql("78-r-durdur.sql"); await route.continue(); };
+    await s.route("**/rpc/fis_kes**", tut); const t4a = await teslimDene(); await s.unroute("**/rpc/fis_kes**", tut);
+    const kur = (await c.query("select substring(prosrc from 'return ([0-9]+)') v from pg_proc where oid = to_regprocedure('public.rct_surum()')")).rows[0].v;
+    yaz(`  istemcinin son paket sorusu (fiş isteğinden önce): ${soruOnce} · yolda tutulan fis_kes isteği: ${tutulan} · durdurma o anda açıldı (rct_surum → ${kur}) · bildirim: ${kisa(t4a, 420)}`); yaz(`  kayıtlar ${s4a === (await sayim()) ? "AYNI" : "DEĞİŞTİ"} · ASTAR: ${JSON.stringify(await mik())}`);
+    k_("4a · paket sorusu olumlu (200) döndü, fiş isteği yoldayken durdurma açıldı: istek sunucuya ULAŞTI ve KR090 ile reddedildi; fiş, hareket, cari, varyant, emir ve miktarlar AYNI", [soruOnce, tutulan >= 1, kur, /KR090|geçici olarak DURDURULDU/.test(t4a), s4a === (await sayim()), await mik()], [200, true, "0", true, true, m4a]); }
+  yaz(`\n■ 4b · DURDURMA KİPİ (geri alma hazırlığı): 78-r-durdur.sql açık, paket KURULU kalır, sayfa YENİLENMEZ, kimlikli YEN2 emri teslim alınmak istenir`);
   sql("78-r-durdur.sql"); await s.waitForTimeout(800); const m4b = await mik(); const s4b = await sayim(); b = istekler.length; const t4b = await teslimDene();
   const sur4b = (a.k.gunluk || []).filter((x) => /rct_surum/.test(x.yol)).slice(-1).map((x) => `${x.m} ${x.yol} ${x.durum}`);
   yaz(`  istemcinin sürüm sorusu: ${JSON.stringify(sur4b)} · giden fis_kes isteği: ${istekler.slice(b).filter((x) => x.yol === "rpc/fis_kes").length} · bildirim: ${kisa(t4b, 420)}`); yaz(`  kayıtlar ${s4b === (await sayim()) ? "AYNI" : "DEĞİŞTİ"} · ASTAR: ${JSON.stringify(await mik())}`);

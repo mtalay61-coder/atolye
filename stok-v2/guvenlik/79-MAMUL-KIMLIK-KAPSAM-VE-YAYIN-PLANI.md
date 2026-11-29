@@ -73,12 +73,13 @@ Her adım AYRI ve AÇIK onayla; bir adımın doğrulaması tamamlanmadan sonraki
 |---|---|---|---|
 | G1 | `surum.json` → 1.744.65 (PR → main) | ben (PR) + siz | Yeni açılan cihaz 1.744.65 açar |
 | G2 | `78-r-durdur.sql` — **durdurma kipi**: paket KURULU kalır, reçeteye bağlı tüketim sunucuda KR090 ile reddedilir; `rct_surum()` 0 döner | siz | Durum: `KURULU — DURDURULDU` |
-| G3 | Cihazların geçişi doğrulanır | siz | (a) her cihazda Tanımlar ekranındaki sürüm 1.744.65; (b) `78-r-gecis-salt-okur.sql`: 2. satır 0 (son 15 dakikada reçete bağlı tüketim yok), üretim yapan her kullanıcının son tüketimi "bağsız" ya da durdurmadan önce |
+| G3 | **Açık cihazların sürümü ekrandan doğrulanır** | siz | Uygulamanın açık olduğu HER cihazda kullanıcı menüsünün altındaki sürüm satırı `v1.744.65` (gerekirse sayfa yenilenir ya da uygulama kapatılır). Doğrulanamayan cihaz varsa G4 yapılmaz. Yardımcı gözlem: `78-r-gecis-salt-okur.sql` 2. satır 0 olmalı; > 0 ise bir cihaz hâlâ yeni istemcide |
 | G4 | `78-r-geri-al.sql` | siz | Durum: `KURULU DEĞİL` |
 
   - **G2'den itibaren geçmeyen cihazda üretim teslimi durur** — iki katmanda: 1.744.64 her gönderimden önce sorar, 0 görünce tüketimi göndermez; sormadan gönderilen istek de sunucuda KR090 ile reddedilir (paket hâlâ kurulu, eski yola düşmez). Hiçbir fiş, hareket, miktar yazılmaz. Cihaz sayfayı yenileyince 1.744.65'e geçer ve çalışmaya devam eder.
   - 1.744.65 / 1.744.48 reçete bağı göndermez: durdurma açıkken de teslimleri kabul edilir (sınandı).
-  - G3'ün sınırı: sunucu, hiç işlem yapmayan açık cihazı göremez (istemci sürümü sunucuda kayda geçmez; sürüm başlığı da güvenlik ölçütü yapılmadı). O cihaz (a) ile ekrandan doğrulanır; doğrulanamazsa da G2 nedeniyle reçeteye bağlı tüketim yapamaz. G4'ten sonra da 1.744.64 her gönderimde sorar ve "paket kurulu değil" görüp durur.
+  - G3'te kanıt yalnız ekrandaki sürümdür. Sunucu cihazların sürümünü kayda geçirmez (sürüm başlığı güvenlik ölçütü yapılmadı); geçiş sorgusundaki "bağsız" tüketim cihazın geçtiğini KANITLAMAZ (reçetesiz hareket, başka cihaz, hiç işlem yapmamış açık sayfa aynı görünür). Sorgu yalnız olumsuz yönde iş görür: reçete bağlı tüketim görünüyorsa bir cihaz hâlâ yeni istemcidedir. Gözden kaçan bir cihaz kalırsa G2 nedeniyle reçeteye bağlı tüketim yapamaz; G4'ten sonra da 1.744.64 her gönderimde sorar ve "paket kurulu değil" görüp durur.
+  - Yarış sınandı: istemcinin paket sorusu olumlu döndükten sonra durdurma açılıp bekleyen fiş isteği gönderildiğinde sunucu KR090 verir, hiçbir kayıt ve miktar değişmez (ekran sınaması 4a; doğrudan API: D2).
   - Durdurma kipi yalnız reçeteye bağlı TÜKETİMİ durdurur; reçete kaydı denetimi (KR080–KR085, KR062) çalışmaya devam eder. Vazgeçilirse `78-r-surdur.sql` kipi kapatır.
   - 1.744.64'ün durdurma sırasındaki mesajı "Sunucudaki reçete tüketim denetimi eski (sürüm ?, gereken 7)…" biçimindedir (istemci 0'ı eski sürüm sayar); işlem durur, ama metin "durduruldu" demez. İstemci sürüm numarası değişmesin diye bilerek dokunulmadı.
 

@@ -394,11 +394,12 @@ def kip(deger, ad, aciklama):
     s += "    raise exception 'Paket R (sürüm %d) kurulu değil — durdurma kipi yalnız kurulu pakette değişir. Hiçbir şey değişmedi.';\n  end if;\n" % PAKET_SURUMU
     s += "  create or replace function public.rct_surum() returns integer language plpgsql stable security definer set search_path = public as %s;\n" % q("begin return %d; end" % deger)
     return s + "end $$;\n" + DURUM
-GECIS = """-- PAKET R — GERİ DÖNÜŞ GEÇİŞ DENETİMİ — SALT OKUR. Hiçbir şey yazmaz. Paket gerektirmez (yoksa 1. satır "yok" der).
--- Ne gösterir: yeni istemci (reçete bağı GÖNDEREN) ile geri dönüş / eski istemcinin (bağ GÖNDERMEYEN) üretim tüketimleri, kullanıcı kullanıcı.
--- Paket R kaldırılmadan önce beklenen: durdurma açık (1. satır), durdurmadan sonra reçete bağlı tüketim YOK (2. satır 0); her üretim
--- kullanıcısının SON tüketimi "bağsız" (geri dönüş istemcisi) ya da durdurmadan önce. Sunucu hiç işlem yapmayan açık cihazı GÖREMEZ:
--- o cihazlar ekrandan (Tanımlar > sürüm) doğrulanır; doğrulanamayan cihazda da durdurma açıkken reçeteye bağlı tüketim geçmez.
+GECIS = """-- PAKET R — GERİ DÖNÜŞ GEÇİŞİNDE YARDIMCI GÖZLEM — SALT OKUR. Hiçbir şey yazmaz. Paket gerektirmez (yoksa 1. satır "yok" der).
+-- Ne gösterir: reçete bağı GÖNDEREN (yeni istemci) ve GÖNDERMEYEN üretim tüketimleri, kullanıcı kullanıcı; saatler UTC.
+-- NE KANITLAR: yalnız OLUMSUZ yönde. 2. satır > 0 ya da bir kullanıcının son tüketimi "REÇETE BAĞLI" ise o cihaz HÂLÂ yeni istemcidedir.
+-- NE KANITLAMAZ: "bağsız" tüketim, cihazın geri dönüş sürümüne GEÇTİĞİNİ göstermez (reçetesiz hareket, eski kayıt, başka cihaz, hiç işlem
+-- yapmamış açık sayfa aynı görünür). Cihazların sürümü EKRANDAN doğrulanır (kullanıcı menüsünün altındaki "v1.744.x" satırı); Paket R,
+-- açık cihazların tamamı ekrandan doğrulanmadan geri alınmaz. Bu sorgu o doğrulamanın yerine geçmez.
 with tuk as (
   select f.id, f.olusturma, coalesce(nullif(f.kullanici, ''), nullif(f.olusturan, ''), '?') as kim,
          exists (select 1 from public.stk_hareket h where h.fis_id = f.id and coalesce(h.ek ->> 'receteSatirId', '') <> '') as bagli
@@ -411,8 +412,8 @@ select 1 as sira, 'paket durumu' as konu, (select case when to_regprocedure('pub
          else 'AÇIK — reçeteye bağlı tüketim kabul ediliyor (kaldırmadan önce 78-r-durdur.sql)' end) as deger
 union all select 2, 'son 15 dakikada reçete bağlı (yeni istemci) üretim tüketimi', (select count(*)::text from tuk where bagli and olusturma > now() - interval '15 minutes')
 union all select 3, 'son reçete bağlı üretim tüketimi (zaman · kullanıcı)', coalesce((select to_char(olusturma, 'YYYY-MM-DD HH24:MI:SS') || ' · ' || kim from tuk where bagli order by olusturma desc limit 1), 'son 7 günde yok')
-union all select 4, 'son bağsız (geri dönüş / eski istemci) üretim tüketimi (zaman · kullanıcı)', coalesce((select to_char(olusturma, 'YYYY-MM-DD HH24:MI:SS') || ' · ' || kim from tuk where not bagli order by olusturma desc limit 1), 'son 7 günde yok')
-union all select 10 + (row_number() over (order by k.kim))::int, 'kullanıcı ' || k.kim, 'son tüketim ' || to_char(k.son, 'YYYY-MM-DD HH24:MI:SS') || ' · ' || case when k.son_bagli then 'REÇETE BAĞLI (yeni istemci)' else 'bağsız (geri dönüş / eski istemci)' end
+union all select 4, 'son bağsız üretim tüketimi (zaman · kullanıcı) — yalnız gözlem, geçiş kanıtı DEĞİL', coalesce((select to_char(olusturma, 'YYYY-MM-DD HH24:MI:SS') || ' · ' || kim from tuk where not bagli order by olusturma desc limit 1), 'son 7 günde yok')
+union all select 10 + (row_number() over (order by k.kim))::int, 'kullanıcı ' || k.kim, 'son tüketim ' || to_char(k.son, 'YYYY-MM-DD HH24:MI:SS') || ' · ' || case when k.son_bagli then 'REÇETE BAĞLI — cihaz hâlâ yeni istemcide' else 'bağsız — geçiş kanıtı değil; cihaz ekrandan doğrulanmalı' end
   from (select kim, max(olusturma) as son, (array_agg(bagli order by olusturma desc))[1] as son_bagli from tuk group by kim) k
 order by 1;
 """
