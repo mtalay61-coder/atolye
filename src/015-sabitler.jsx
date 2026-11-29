@@ -493,9 +493,9 @@ const VIRMAN_SEBEPLERI = [
   "Hesaplar arası aktarım",
   "Kasa devri",
 ];
-const SURUM = "1.744.67";
+const SURUM = "1.744.69";
 const SURUM_TARIHI = "2026-11-29";
-const SURUM_NOTU = "Tanımlar: bağlantı gelince bekleyen tanım kaydı başka cihazın ad / kod değişikliğini geri almıyor (işlerin sırasından bağımsız)";
+const SURUM_NOTU = "Üretim teslimindeki reçete tüketimi sunucuda teslimin beden dağılımıyla da doğrulanıyor (Paket R sürüm 8 gerekir)";
 
 // ================= SÜRÜM GEÇMİŞİ (23 Eylül, v1.421.0) =================
 // Kullanıcı: "Bundan sonra sürümlerde yaptığımız değişiklikleri sürüm geçmişine not edelim;
@@ -526,6 +526,7 @@ function donemKilidiEngel(tarihler, showToast, islem = "Kayıt") {
 const SAYFA_SEKMESI_ALANI = { muhasebe: "odemetahsilat", cekler: "odemetahsilat", odemerapor: "odemetahsilat", bankaexcel: "odemetahsilat", teklif: "siparis" };   // teklif: v1.723.0, Sipariş'in alt sekmesi
 
 const SURUM_GECMISI = [
+  { surum: "1.744.69", tarih: "29.11.2026", eklenen: [], degisen: ["Üretim teslimi ve ara proses fişine \"reçeteye göre tüketildi\" işareti eklendi; sunucudaki reçete tüketim denetimi en az sürüm 8 olmalı. Sunucu artık tüketimi BU TESLİMİN beden dağılımıyla karşılaştırır: yalnız 41 teslim edilirken 40'ın reçete satırıyla tüketim, yanlış adetle tüketim ve teslim formu açıkken reçetede bedeni / \"Tüm Bedenler\" kapsamı değişen satırın eski hesabı reddedilir; hiçbir kayıt ve miktar değişmez, sayfa yenilenip yeniden denenir. (1.744.68 numarası geri dönüş sürümüne ayrıldı.)"], duzeltilen: [] },
   { surum: "1.744.67", tarih: "29.11.2026", eklenen: [], degisen: [], duzeltilen: ["(1.744.66 bu düzeltmenin ilk derlemesiydi; yayınlanmadı.) Tanımlar sunucudan hiç okunamadan açılan cihazda bekleyen tanım kaydı, bağlantı gelince başka cihazın aynı öğede yaptığı ad / kod değişikliğini eski kopyayla sessizce geri alabiliyordu (iki tanım işinin sırasına bağlıydı; yük altında ortaya çıkıyordu). Geçici taban artık yazmaya da taşınıyor, tabansız yazma yapılmıyor; yalnız bu cihazda olan öğe çakışma sayılmıyor, başka cihazda silinmiş kayıt yeniden oluşmuyor; gerçek çakışmada otomatik işler de yazmıyor. Bekleyen tanım kaydının tabanı saklanamadıysa (çok büyük ya da depolama hatası) ortak kayıttaki farklar artık sessizce sunucudakiyle değiştirilmiyor: yazma duruyor, bu cihazın değeri korunuyor ve İnceleme şeridinde karar isteniyor. (1.744.65 numarası geri dönüş sürümüne ayrıldı.)"] },
   { surum: "1.744.64", tarih: "29.11.2026", eklenen: [], degisen: ["Sunucudaki reçete tüketim denetimi (Paket R, en az sürüm 7) reçeteye bağlı HER gönderimden önce yeniden soruluyor; olumlu yanıt artık oturum boyunca saklanmıyor — paket sonradan kaldırılırsa açık kalan sayfa da tüketimi göndermiyor. (1.744.63 numarası geri dönüş sürümüne ayrıldığı için atlandı.)"], duzeltilen: [] },
   { surum: "1.744.62", tarih: "29.11.2026", eklenen: [], degisen: ["Sunucudaki reçete tüketim denetimi az önce kaldırılmışsa (sunucu önbelleği bayatken dönen hata) da \"kurulu değil\" olarak tanınır ve doğru açıklama gösterilir; tüketim iki durumda da gönderilmez."], duzeltilen: [] },

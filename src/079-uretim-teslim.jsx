@@ -58,7 +58,11 @@ function uretimTeslimSunucuYuku({ siparis, prosesAdi, atamaFisAdi, eskiStok, yen
       aciklama: `Üretim ${siparis.siparisNo} · ${prosesAdi} teslimi — ${siparis.model || ""}${siparis.renk ? ` ${siparis.renk}` : ""}`.trim(),
       kullanici: kullaniciAd, kalemler,
       // Atamanın eski usul adı: fiş defterinden üretime dönüş (hangi adım, hangi atama) bununla kurulur.
-      ek: { proses: prosesAdi, uretimFisAdi: atamaFisAdi },
+      // REÇETE TÜKETİMİ İŞARETİ (v1.744.69 — Paket R sürüm 8): bu fişin tüketimi istemcide REÇETEDEN hesaplandı. Sunucu tüketimi bu
+      // teslimin beden dağılımıyla karşılaştırır (`rct_teslim_denetle`): beklenmeyen satır, yanlış miktar ve EKSİK satır reddedilir.
+      // Eksik satır ancak işaretle anlaşılır: form açıkken reçetede bedeni değişen satır için istemci hiç tüketim satırı göndermemiş
+      // olabilir. Eski istemci işaret göndermez — sunucu onların fişinde bugünkü yolu sürdürür.
+      ek: { proses: prosesAdi, uretimFisAdi: atamaFisAdi, receteTuketimi: true },
     },
     stok: { satirlar: stokSatirlari },
     cari: { satirlar: cariSatirlari },
