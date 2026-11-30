@@ -53,6 +53,8 @@ begin
   drop function if exists public.rct_sayi(jsonb);
   drop function if exists public.rct_varyant_coz(jsonb);
   drop function if exists public.rct_recete_koru();
+  drop function if exists public.rct_kopya_anahtar(jsonb);
+  drop function if exists public.rct_yerine_anahtar(jsonb);
   drop function if exists public.rct_satir_denetle(jsonb, jsonb, mamul text);
 end $$;
 with satir as (

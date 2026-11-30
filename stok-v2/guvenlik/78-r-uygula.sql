@@ -130,18 +130,66 @@ begin
   return x;
 end';
   revoke all on function public.rct_satir_denetle(yeni jsonb, eski jsonb, mamul text) from public, anon, authenticated;
+  create or replace function public.rct_yerine_anahtar(r jsonb) returns jsonb language plpgsql immutable security definer set search_path = public as 'begin
+  return r - array_remove(array[''id'', ''renkGecmisten'',
+    case when nullif(btrim(coalesce(r ->> ''renkId'', '''')), '''') is not null then ''renk'' end,
+    case when nullif(btrim(coalesce(r ->> ''olcuId'', '''')), '''') is not null then ''beden'' end,
+    case when nullif(btrim(coalesce(r ->> ''mamulRenkId'', '''')), '''') is not null then ''mamulRenk'' end,
+    case when nullif(btrim(coalesce(r ->> ''mamulOlcuId'', '''')), '''') is not null then ''mamulBeden'' end], null);
+end';
+  revoke all on function public.rct_yerine_anahtar(r jsonb) from public, anon, authenticated;
+  create or replace function public.rct_kopya_anahtar(r jsonb) returns jsonb language plpgsql immutable security definer set search_path = public as 'begin
+  return r - array[''id'', ''renkGecmisten'', ''renk'', ''mamulRenk'', ''mamulRenkId''];
+end';
+  revoke all on function public.rct_kopya_anahtar(r jsonb) from public, anon, authenticated;
   create or replace function public.rct_recete_koru() returns trigger language plpgsql volatile security definer set search_path = public as 'declare
   x jsonb; e jsonb; y jsonb; sonuc jsonb := ''[]''::jsonb; degisti boolean := false;
+  eski_idler text[] := ''{}''; yeni_idler text[] := ''{}''; silinen jsonb := ''[]''::jsonb; yeni_esz jsonb := ''[]''::jsonb;
+  k jsonb; ns int; ny int; belirsiz boolean; nasil text;
 begin
   if new.recete is null or jsonb_typeof(new.recete) <> ''array'' then return new; end if;
   if tg_op = ''UPDATE'' and new.recete is not distinct from old.recete then return new; end if;
   if auth.jwt() is null then return new; end if;   -- yönetim bağlantısı (SQL Editor): elle düzeltme yolu, doğrulama yok
+  if tg_op = ''UPDATE'' and jsonb_typeof(old.recete) = ''array'' then
+    eski_idler := array(select o ->> ''id'' from jsonb_array_elements(old.recete) o where coalesce(o ->> ''id'', '''') <> '''');
+    yeni_idler := array(select n ->> ''id'' from jsonb_array_elements(new.recete) n where coalesce(n ->> ''id'', '''') <> '''');
+    select coalesce(jsonb_agg(o), ''[]''::jsonb) into silinen from jsonb_array_elements(old.recete) o
+     where coalesce(o ->> ''id'', '''') <> '''' and not ((o ->> ''id'') = any(yeni_idler));
+    select coalesce(jsonb_agg(n), ''[]''::jsonb) into yeni_esz from jsonb_array_elements(new.recete) n
+     where coalesce(n ->> ''id'', '''') = '''' or not ((n ->> ''id'') = any(eski_idler));
+  end if;
   for x in select * from jsonb_array_elements(new.recete) loop
-    e := null;
+    e := null; belirsiz := false; nasil := null;
     if tg_op = ''UPDATE'' and jsonb_typeof(old.recete) = ''array'' and coalesce(x ->> ''id'', '''') <> '''' then
       select o into e from jsonb_array_elements(old.recete) o where o ->> ''id'' = x ->> ''id'' limit 1;
     end if;
-    y := public.rct_satir_denetle(x, e, new.id::text);
+    if e is null and tg_op = ''UPDATE'' and jsonb_typeof(old.recete) = ''array'' then
+      -- YERİNE KOYMA (silinen satırla bire bir)
+      k := public.rct_yerine_anahtar(x);
+      select count(*), min(o::text) into ns, nasil from jsonb_array_elements(silinen) o where public.rct_yerine_anahtar(o) = k;
+      if ns > 0 then
+        select count(*) into ny from jsonb_array_elements(yeni_esz) n where public.rct_yerine_anahtar(n) = k;
+        if ns = 1 and ny = 1 then e := nasil::jsonb; else belirsiz := true; end if;
+      else
+        -- KOPYALAMA (değişmeden duran kaynak satır; adaylar aynı renk adı + kimliğini taşımalı)
+        k := public.rct_kopya_anahtar(x);
+        select count(*), count(distinct jsonb_build_array(o -> ''renk'', o -> ''renkId'')), min(o::text) into ns, ny, nasil
+          from jsonb_array_elements(old.recete) o where coalesce(o ->> ''id'', '''') <> '''' and (o ->> ''id'') = any(yeni_idler) and public.rct_kopya_anahtar(o) = k;
+        if ns > 0 then
+          if ny = 1 then e := nasil::jsonb; else belirsiz := true; end if;
+        end if;
+      end if;
+    end if;
+    if belirsiz then
+      begin
+        y := public.rct_satir_denetle(x, null, new.id::text);
+      exception when sqlstate ''KR081'' or sqlstate ''KR084'' then
+        raise exception ''KR081: % — bu satır kaydedilen değişiklikte birden çok satırla eşleşiyor; hangisinin yerine geçtiği belli olmadığı için kimliği addan yeniden bulunmadı, reçete kaydedilmedi. Sayfayı yenileyip satırı yeniden düzenleyin.'',
+          regexp_replace(sqlerrm, ''^KR08[14]: '', '''') using errcode = ''KR081'';
+      end;
+    else
+      y := public.rct_satir_denetle(x, e, new.id::text);
+    end if;
     if y is distinct from x then degisti := true; end if;
     sonuc := sonuc || jsonb_build_array(y);
   end loop;
@@ -167,7 +215,7 @@ begin
   -- DURDURMA KİPİ (geri alma hazırlığı; `78-r-durdur.sql`): paket KURULU kalır, reçeteye bağlı tüketim REDDEDİLİR. Paket kaldırılmadan
   -- önce açılır: açık sayfası yeni istemcide kalan cihaz tüketimi eski yoldan DENETİMSİZ geçiremez (paket yerinde ve reddediyor); istemci de
   -- `rct_surum()` 0 döndüğü için göndermez. Reçete bağı taşımayan satır (geri dönüş istemcisi, eski istemci) yukarıda Y yoluna gitti: etkilenmez.
-  if public.rct_surum() < 9 then
+  if public.rct_surum() < 10 then
     raise exception ''KR090: Reçeteye bağlı tüketim sunucuda geçici olarak DURDURULDU (uygulama sürümü değişiyor) — teslim kaydedilmedi, hiçbir şey yazılmadı. Sayfayı yenileyin; uygulama güncel sürüme geçince yeniden deneyin.'' using errcode = ''KR090''; end if;
   -- YALNIZ TESLİM / ARA PROSES İŞLEMİNDEN (sürüm 8): reçeteye bağlı tüketimin bu teslimin beden dağılımına uygunluğu `fis_kes` içinde,
   -- teslim edilen işle (atama) birlikte denetlenir (`rct_teslim_denetle`). O bağlam olmadan (doğrudan stk_yaz / eski fiş kaydı yolu)
@@ -540,7 +588,7 @@ begin
   end loop;
 end';
   revoke all on function public.rct_teslim_denetle(p jsonb) from public, anon, authenticated;
-  create or replace function public.rct_surum() returns integer language plpgsql stable security definer set search_path = public as 'begin return 9; end';
+  create or replace function public.rct_surum() returns integer language plpgsql stable security definer set search_path = public as 'begin return 10; end';
   revoke all on function public.rct_surum() from public, anon, authenticated;
   grant execute on function public.rct_surum() to authenticated;
   drop trigger if exists rct_recete_koru on public.urunler;

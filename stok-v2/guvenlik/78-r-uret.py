@@ -126,19 +126,88 @@ begin
   return x;
 end
 """)
+# ───────── SÜRÜM 10: SATIR KİMLİĞİ DEĞİŞEN SATIRIN ESKİSİ (30 Kasım, canlı gözlem bulgusu) ─────────
+# Bulgu: yayındaki 1.744.48 (ve geri dönüş 1.744.72) ürün kartında hammadde rengini değiştirirken satırı SİLİP kimliksiz kopyasını ekler
+# (`{...rest, renk: yeni}`: 160-urunkarti 3943, 4103, 4687, 4711, 4931) ya da eksik model rengi için başka model renginin satırını SİLMEDEN
+# kopyalar (`{...rest, mamulRenk, renk}`: 4249, 4760, 5012). Kopya eski satırın renk kimliğini taşır; sunucu yeni satırı eskisiyle satır
+# kimliğinden eşleştiremediği için "bayat kimlik" istisnası çalışmıyor, kayıt KR081 ile reddediliyordu (canlı: "Bej" ile "Standart").
+# Kural (kullanıcı: "yalnız aynı hammadde + aynı eski renk kimliği eşleşmesini yeterli sayma; birden fazla silinen / yeni satırda yanlış
+# eşleştirme yapılmamalı; belirsizlikte açıkça reddet"):
+#   • Satır kimliğiyle eşleşen eski satır varsa o (bugünkü yol).
+#   • YERİNE KOYMA: satır kimliği yeni olan satır, bu kayıtta SİLİNEN satırlardan TEK BİRİYLE "yerine koyma anahtarı"nda birebir aynıysa
+#     ve o anahtarı taşıyan yeni satır da TEK ise, silinen satır onun eskisidir. Anahtar = satırın bütün alanları, satır kimliği ve
+#     `renkGecmisten` hariç; dört ad / kimlik çiftinin (renk / renkId, beden / olcuId, mamulRenk / mamulRenkId, mamulBeden / mamulOlcuId)
+#     her birinde kimlik DOLUYSA ad dışarıda (değişebilir, kimlik eşleşmeli), kimlik BOŞSA ad içeride (eşleşmeli). Miktar, birim, proses,
+#     açıklama, hammadde, öteki her alan birebir.
+#   • KOPYALAMA: yerine koyma eşleşmesi yoksa, bu kayıtta DEĞİŞMEDEN duran (satır kimliği eski ve yeni reçetede olan) satırlar arasında
+#     "kopya anahtarı" aynı olan kaynak aranır. Anahtar = bütün alanlar; satır kimliği, `renkGecmisten`, renk adı, mamul rengi adı ve
+#     kimliği hariç (renk kimliği İÇERİDE). Birden çok kaynak varsa hepsi aynı renk adı + kimliğini taşımalı; taşımıyorsa belirsiz.
+#   • Bulunan eski satır `rct_satir_denetle`ye verilir: değişmeyen taraf doğrulanmaz, adı değişip kimliği eski kalan taraf "bayat" sayılır
+#     ve kimlik YENİ ADDAN yeniden bulunur (bulunamazsa boşaltılır) — satır kimliği aynı kalan satırla aynı kural.
+#   • BELİRSİZ (birden çok silinen aday, aynı anahtarlı birden çok yeni satır ya da çelişen kaynaklar): eski satır verilmez; satır yeni
+#     satır olarak TAM doğrulanır ve ad / kimlik çelişkisi varsa KR081 "eşleşme belirsiz" iletisiyle reddedilir. Hiçbir satır tahminle
+#     eşleştirilmez. Eşleşme hiç yoksa satır bugünkü gibi yeni satırdır (gerçek çelişki reddedilir).
+F["rct_yerine_anahtar"] = ("(r jsonb)", "jsonb", "immutable", r"""
+begin
+  return r - array_remove(array['id', 'renkGecmisten',
+    case when nullif(btrim(coalesce(r ->> 'renkId', '')), '') is not null then 'renk' end,
+    case when nullif(btrim(coalesce(r ->> 'olcuId', '')), '') is not null then 'beden' end,
+    case when nullif(btrim(coalesce(r ->> 'mamulRenkId', '')), '') is not null then 'mamulRenk' end,
+    case when nullif(btrim(coalesce(r ->> 'mamulOlcuId', '')), '') is not null then 'mamulBeden' end], null);
+end""")
+F["rct_kopya_anahtar"] = ("(r jsonb)", "jsonb", "immutable", r"""
+begin
+  return r - array['id', 'renkGecmisten', 'renk', 'mamulRenk', 'mamulRenkId'];
+end""")
 F["rct_recete_koru"] = ("()", "trigger", "volatile", r"""
 declare
   x jsonb; e jsonb; y jsonb; sonuc jsonb := '[]'::jsonb; degisti boolean := false;
+  eski_idler text[] := '{}'; yeni_idler text[] := '{}'; silinen jsonb := '[]'::jsonb; yeni_esz jsonb := '[]'::jsonb;
+  k jsonb; ns int; ny int; belirsiz boolean; nasil text;
 begin
   if new.recete is null or jsonb_typeof(new.recete) <> 'array' then return new; end if;
   if tg_op = 'UPDATE' and new.recete is not distinct from old.recete then return new; end if;
   if auth.jwt() is null then return new; end if;   -- yönetim bağlantısı (SQL Editor): elle düzeltme yolu, doğrulama yok
+  if tg_op = 'UPDATE' and jsonb_typeof(old.recete) = 'array' then
+    eski_idler := array(select o ->> 'id' from jsonb_array_elements(old.recete) o where coalesce(o ->> 'id', '') <> '');
+    yeni_idler := array(select n ->> 'id' from jsonb_array_elements(new.recete) n where coalesce(n ->> 'id', '') <> '');
+    select coalesce(jsonb_agg(o), '[]'::jsonb) into silinen from jsonb_array_elements(old.recete) o
+     where coalesce(o ->> 'id', '') <> '' and not ((o ->> 'id') = any(yeni_idler));
+    select coalesce(jsonb_agg(n), '[]'::jsonb) into yeni_esz from jsonb_array_elements(new.recete) n
+     where coalesce(n ->> 'id', '') = '' or not ((n ->> 'id') = any(eski_idler));
+  end if;
   for x in select * from jsonb_array_elements(new.recete) loop
-    e := null;
+    e := null; belirsiz := false; nasil := null;
     if tg_op = 'UPDATE' and jsonb_typeof(old.recete) = 'array' and coalesce(x ->> 'id', '') <> '' then
       select o into e from jsonb_array_elements(old.recete) o where o ->> 'id' = x ->> 'id' limit 1;
     end if;
-    y := public.rct_satir_denetle(x, e, new.id::text);
+    if e is null and tg_op = 'UPDATE' and jsonb_typeof(old.recete) = 'array' then
+      -- YERİNE KOYMA (silinen satırla bire bir)
+      k := public.rct_yerine_anahtar(x);
+      select count(*), min(o::text) into ns, nasil from jsonb_array_elements(silinen) o where public.rct_yerine_anahtar(o) = k;
+      if ns > 0 then
+        select count(*) into ny from jsonb_array_elements(yeni_esz) n where public.rct_yerine_anahtar(n) = k;
+        if ns = 1 and ny = 1 then e := nasil::jsonb; else belirsiz := true; end if;
+      else
+        -- KOPYALAMA (değişmeden duran kaynak satır; adaylar aynı renk adı + kimliğini taşımalı)
+        k := public.rct_kopya_anahtar(x);
+        select count(*), count(distinct jsonb_build_array(o -> 'renk', o -> 'renkId')), min(o::text) into ns, ny, nasil
+          from jsonb_array_elements(old.recete) o where coalesce(o ->> 'id', '') <> '' and (o ->> 'id') = any(yeni_idler) and public.rct_kopya_anahtar(o) = k;
+        if ns > 0 then
+          if ny = 1 then e := nasil::jsonb; else belirsiz := true; end if;
+        end if;
+      end if;
+    end if;
+    if belirsiz then
+      begin
+        y := public.rct_satir_denetle(x, null, new.id::text);
+      exception when sqlstate 'KR081' or sqlstate 'KR084' then
+        raise exception 'KR081: % — bu satır kaydedilen değişiklikte birden çok satırla eşleşiyor; hangisinin yerine geçtiği belli olmadığı için kimliği addan yeniden bulunmadı, reçete kaydedilmedi. Sayfayı yenileyip satırı yeniden düzenleyin.',
+          regexp_replace(sqlerrm, '^KR08[14]: ', '') using errcode = 'KR081';
+      end;
+    else
+      y := public.rct_satir_denetle(x, e, new.id::text);
+    end if;
     if y is distinct from x then degisti := true; end if;
     sonuc := sonuc || jsonb_build_array(y);
   end loop;
@@ -574,7 +643,7 @@ begin
   end loop;
 end""")
 
-PAKET_SURUMU = 9
+PAKET_SURUMU = 10
 F["rct_surum"] = ("()", "integer", "stable", "begin return %d; end" % PAKET_SURUMU)
 F["rct_varyant_coz"] = F["rct_varyant_coz"][:3] + (F["rct_varyant_coz"][3].replace("SURUM_SABITI", str(PAKET_SURUMU)),)
 ACIK = {"rct_surum"}   # oturum açmış kullanıcı çağırabilir (yalnız bir sayı döner); ötekiler yalnız sunucu içinden

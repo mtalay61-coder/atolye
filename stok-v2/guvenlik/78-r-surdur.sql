@@ -10,9 +10,9 @@ begin
   end if;
   if to_regprocedure('public.rct_surum()') is null or to_regprocedure('public.rct_varyant_coz(jsonb)') is null
      or (select position('KR090' in prosrc) = 0 from pg_proc where oid = to_regprocedure('public.rct_varyant_coz(jsonb)')) then
-    raise exception 'Paket R (sürüm 9) kurulu değil — durdurma kipi yalnız kurulu pakette değişir. Hiçbir şey değişmedi.';
+    raise exception 'Paket R (sürüm 10) kurulu değil — durdurma kipi yalnız kurulu pakette değişir. Hiçbir şey değişmedi.';
   end if;
-  create or replace function public.rct_surum() returns integer language plpgsql stable security definer set search_path = public as 'begin return 9; end';
+  create or replace function public.rct_surum() returns integer language plpgsql stable security definer set search_path = public as 'begin return 10; end';
 end $$;
 with satir as (
   select s.x ->> 'hammaddeUrunId' as hid, s.x ->> 'renk' as renk, nullif(btrim(coalesce(s.x ->> 'renkId', '')), '') as renk_id, s.x ->> 'beden' as beden, nullif(btrim(coalesce(s.x ->> 'olcuId', '')), '') as olcu_id, nullif(btrim(coalesce(s.x ->> 'mamulRenkId', '')), '') as mamul_renk_id, nullif(btrim(coalesce(s.x ->> 'mamulOlcuId', '')), '') as mamul_olcu_id, s.x ->> 'mamulBeden' as mamul_beden
