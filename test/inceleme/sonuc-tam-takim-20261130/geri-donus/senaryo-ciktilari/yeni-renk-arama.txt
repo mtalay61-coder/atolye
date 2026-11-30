@@ -1,0 +1,61 @@
+{
+ "cipler": [
+  "Siyah Süet",
+  "Nohut Deri"
+ ],
+ "enterSonrasi": {
+  "kutuBos": true,
+  "liste": [
+   "Kahve Süet",
+   "Taba Süet",
+   "Siyah Deri",
+   "Nohut Deri",
+   "Kırık Siyah",
+   "Siyah Deri H",
+   "Taba Deri H",
+   "Krem Astar"
+  ]
+ },
+ "eslesmeYok": true,
+ "hammadde": {
+  "bosBasliyor": true,
+  "cikarildi": true,
+  "der": [
+   "Siyah Deri",
+   "Nohut Deri",
+   "Siyah Deri H",
+   "Taba Deri H"
+  ],
+  "etiketler": [
+   "Siyah Deri"
+  ],
+  "kutuVar": true
+ },
+ "hatalar": [],
+ "kutuVar": true,
+ "ozelKod": {
+  "deger": "147",
+  "kutuVar": true,
+  "oneriler": [
+   "147"
+  ],
+  "serbest": "999X"
+ },
+ "siy": [
+  "Siyah Süet",
+  "Siyah Deri",
+  "Kırık Siyah",
+  "Siyah Deri H"
+ ],
+ "tumu": [
+  "Siyah Süet",
+  "Kahve Süet",
+  "Taba Süet",
+  "Siyah Deri",
+  "Nohut Deri",
+  "Kırık Siyah",
+  "Siyah Deri H",
+  "Taba Deri H",
+  "Krem Astar"
+ ]
+}

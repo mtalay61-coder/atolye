@@ -1,0 +1,29 @@
+{
+ "bosDurum": {
+  "hazirDugmesi": true,
+  "kartYok": true
+ },
+ "hatalar": [],
+ "karsiliksizReddedildi": true,
+ "kartSecici": true,
+ "kartSilme": {
+  "kalanHareket": 0,
+  "kartAcildi": 0,
+  "kartKilitli": 1
+ },
+ "kayit": [
+  "Çıkış:12000:İşyeri kirası:yonetim:fişNo"
+ ],
+ "sonListe": [
+  "İşyeri kirası | Gider | Nakit | TL Kasa"
+ ],
+ "tanimlar": {
+  "elleEklenen": [
+   "Numune giderleri:uretim:gider"
+  ],
+  "hazirSayisi": 17,
+  "kiraKarti": [
+   "yonetim:770"
+  ]
+ }
+}

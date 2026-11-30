@@ -1,0 +1,54 @@
+{
+ "fisler": {
+  "cipler": [
+   "İşçilik (1)",
+   "Maaş (1)",
+   "Diğer (5)"
+  ],
+  "serit": [
+   "anasayfa:ikon:Anasayfa",
+   "uretim:ikon:Üretim",
+   "gelirgider:ikon:Gelir / Gider",
+   "fisler:ikon:Fişler"
+  ]
+ },
+ "giderKarti": {
+  "bolumKarti": [
+   "Kesimhane işçiliği · uretim · gider"
+  ],
+  "kart": {
+   "rozet": true,
+   "satir": "Kesimhane işçiliği 730 bölüm · maaş tahakkuku 20.000 ₺ Hareketler"
+  },
+  "kartEkstre": "GG.AA.YYYY Maaş tahakkuku · Personel C Kesimhane — AY YYYY maaşı MAAS-<tarih>03 −20.000"
+ },
+ "hatalar": [],
+ "karZarar": {
+  "bolumSatiri": "▸ Kesimhane tahakkuk 90 ₺ (3 adet) maaş 20.000 ₺ çift başı 6.666,67 ₺ zarar 19.910 ₺",
+  "dokum": {
+   "acik": true,
+   "aylar": [
+    "YYYY-AA 3 90 ₺ 20.000 ₺ %0 6.666,67 ₺ -19.910 ₺"
+   ],
+   "girisler": [
+    "GG.AA.YYYY 1002 Bot · Siyah Kesim Personel C 3 30 ₺ 90 ₺"
+   ],
+   "personel": [
+    "Personel C · 3 adet · 90 ₺"
+   ]
+  },
+  "giderGrubu": "Üretim gideri %100 20.000 ₺ Kesimhane işçiliği · 20.000 ₺",
+  "giderSatiri": "-20.000 ₺",
+  "iscilikToplam": "yok"
+ },
+ "maasOnce": [
+  "MAAS-YYYY-MM-0003 · Maaş · Alacak · 20000"
+ ],
+ "teslim": {
+  "adimTamam": true,
+  "tahakkuk": [
+   "Kesimhane · Kesim · 3 × 30 = 90 · 1002-Kesim-İşçilik"
+  ],
+  "yeniCariHareketleri": []
+ }
+}

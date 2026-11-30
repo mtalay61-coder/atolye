@@ -1,0 +1,6 @@
+== şablon b12_vosyr: 99|GENEL|KURULU · sürüm 9 · oturum açmış kullanıcı sorabilir: evet
+== y-sunucu: SONUÇ: 38 geçti · 0 kaldı
+== r-sunucu: SONUÇ: 149 geçti · 0 kaldı
+== s-sunucu: SONUÇ: 30 geçti · 0 kaldı
+== r-teslim-beden (teslim denetimi AÇIK): SONUÇ: 64 geçti · 0 kaldı
+== yetki matrisi: ── b3a2-matris reg_rm: 448 uyumlu · 0 AÇIK · 0 fazla kısıt / yanlış gerekçe ──

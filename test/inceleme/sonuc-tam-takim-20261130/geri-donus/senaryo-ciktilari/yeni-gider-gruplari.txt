@@ -1,0 +1,20 @@
+{
+ "hatalar": [],
+ "sonuc": {
+  "adlar": [
+   "Üretim maliyeti",
+   "Satış ve pazarlama",
+   "Genel yönetim",
+   "Finansman",
+   "Diğer gelir",
+   "Satışlar",
+   "Fason işçilik",
+   "Hurda satışı"
+  ],
+  "baslangicSayisi": 6,
+  "turler": [
+   "Fason işçilik:gider",
+   "Hurda satışı:gelir"
+  ]
+ }
+}

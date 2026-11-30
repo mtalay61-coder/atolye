@@ -1,0 +1,11 @@
+{
+ "fisFiyati": {
+  "tlCari": "322.56",
+  "usdCari": "6.72"
+ },
+ "hatalar": [],
+ "kural": [
+  "fiyatGrubu:6.72:USD"
+ ],
+ "oneri": "6.72"
+}

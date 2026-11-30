@@ -1,0 +1,70 @@
+{
+ "birAcik": {
+  "basliklar": [
+   "Prosesler:açık",
+   "Ara Prosesler:kapalı",
+   "Atölye İçi Bölümler:kapalı",
+   "Reçete şablonları:kapalı"
+  ],
+  "bolumEkleKutusuGorunur": false,
+  "prosesKutusuGorunur": true
+ },
+ "bolumUretimde": true,
+ "hatalar": [],
+ "kapaliBaslangic": {
+  "basliklar": [
+   "Prosesler:kapalı",
+   "Ara Prosesler:kapalı",
+   "Atölye İçi Bölümler:kapalı",
+   "Reçete şablonları:kapalı"
+  ],
+  "bolumEkleKutusuGorunur": false,
+  "prosesKutusuGorunur": false
+ },
+ "kullanicilar": {
+  "baslik": true,
+  "girisAnahtariGorunur": false
+ },
+ "kullanicilarAcik": true,
+ "tekrarKapali": false,
+ "urunAlt": {
+  "basliklar": [
+   "Sezonlar:açık"
+  ],
+  "bolumEkleKutusuGorunur": false,
+  "prosesKutusuGorunur": false
+ },
+ "urunAltSekmeler": [
+  "renk",
+  "beden",
+  "asorti",
+  "birim",
+  "tip",
+  "fire",
+  "sezon",
+  "fiyat",
+  "ozel"
+ ],
+ "urunArama": [
+  "Renkler:açık",
+  "Model Rengi:açık",
+  "Bedenler & Boyutlar:açık",
+  "Asortiler:açık",
+  "Birimler:açık",
+  "Ürün Tipleri:açık",
+  "Sezonlar:açık",
+  "Fire Sebepleri:açık",
+  "Fiyat Grupları:açık",
+  "Özel Kod Alanları:açık"
+ ],
+ "yenilemeSonrasi": {
+  "basliklar": [
+   "Prosesler:açık",
+   "Ara Prosesler:kapalı",
+   "Atölye İçi Bölümler:kapalı",
+   "Reçete şablonları:kapalı"
+  ],
+  "bolumEkleKutusuGorunur": false,
+  "prosesKutusuGorunur": true
+ }
+}

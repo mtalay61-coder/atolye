@@ -1,0 +1,38 @@
+{
+ "alisDevam": {
+  "durum": "Bekliyor",
+  "not": "Kaynak: SAT-Y (iptal)",
+  "zincir": null
+ },
+ "fisCariHareketi": {
+  "bagli": false,
+  "siparisNo": "SAT-Y (iptal)",
+  "tutar": 400
+ },
+ "fisStokHareketi": {
+  "bagli": false,
+  "fisNo": "SF-Y",
+  "miktar": -4,
+  "siparisNo": "SAT-Y (iptal)"
+ },
+ "fissizAlisSilme": {
+  "alisSilindi": true,
+  "bagGorunuyor": true,
+  "kip": "sil",
+  "satisPlanlamasiBos": null
+ },
+ "hatalar": [],
+ "ikinciOnayKipi": "sil",
+ "ikinciSilmedenSonraFisVar": true,
+ "ikinciSilmedenSonraSiparisVar": true,
+ "iptalOnayi": {
+  "alisGorunuyor": true,
+  "fisGorunuyor": true,
+  "kip": "iptal",
+  "satisPlanlamasiGorunuyor": false
+ },
+ "rezervasyonKaldi": false,
+ "siparisDurumu": "İptal",
+ "stok4040": 6,
+ "yetimUyarisi": false
+}

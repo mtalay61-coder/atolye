@@ -1,0 +1,37 @@
+istemci: 1.744.71 · dizin /home/user/atolye-i · commit 2c60760 (claude/istemci-kimlik)
+atolye-erp-v1.744.71.html SHA-256: 14203f92a718714a32f3687b1b4cfd7edae0bd44ff659672242320952d46cd85
+test/test.html SHA-256 (sınanan dosya): d1f06fb9f008cdff110c44dfce33ac987b4c0dbf043fa6592f66e3257c5c858f
+Paket R (şablon b12_vosyr): 9 · 78-r-uygula.sql SHA-256 95513c7026833ab42b9aacd8d2f9773084bfc7097fc2b23a0ea1e4104d7ffc34
+tarih: 2026-11-30T08:43:35Z
+— 1.744.71 teslim x beden dağılımı
+ekran-teslim-beden · istemci 1.744.71 · PostgreSQL kipi (şablon b12_vosyr) · reçete: ["rb40:40","rb41:41","rball:Tüm Bedenler"]
+  başlangıç: {"v-astar":100,"v-taban":100}
+
+■ 1 · TB1: teslim formunda YALNIZ 41 × 5 (iş 40 × 5 + 41 × 5)
+  form: 2 kutu · bedenler ["40","41"]
+  giden reçete bağlı tüketim: ["rb41 -15","rball -5"] · bildirim: ÜRT-261130001 · 10 adetlik atama teslim alındı (ASTAR -15 desi [3×5 (41)], TABAN -5 çift [1×5]) — bu kısım mamul stoğa eklendi — 5 çift ustada kaldı; aynı ustada açık iş olarak duruyor, sonra teslim alınabilir.
+  sunucu: atamalar ["açık {\"40\":5}","teslim {\"41\":5}"] · miktarlar {"v-astar":85,"v-taban":95}
+  ✓ 1 · yalnız 41 teslimi kabul; tüketim yalnız 41'in satırı (rb41 3 × 5) + Tüm Bedenler (rball 1 × 5); 40'ın satırı (rb40) DÜŞMEDİ; kalan 40 × 5 açık iş
+
+■ 2 · TB2: form AÇIK; başka cihaz rb40'ın mamul bedenini 40 → 41 yapar (satır kimliği aynı); ekran yenilenmeden yalnız 41 teslim
+  form: 2 kutu · bedenler ["40","41"]
+  sunucudaki reçete (başka cihazdan sonra): ["rb40:41","rb41:41","rball:Tüm Bedenler"]
+  giden reçete bağlı tüketim: ["rb41 -15","rball -5"] · bildirim: Teslim kaydedilemedi — hiçbir değişiklik yapılmadı (KR093: "Ekran Bot" reçetesinde "ASTAR" satırı (mamul bedeni "41") bu teslimde tüketilmedi — bu teslim (teslim edilen iş): 41 × 5, beklenen tüketim 10.00. Reçete) ‖ Başka cihazdan güncellendi: Stok
+  ✓ 2 · istemci eski reçeteyle rb40'ı atladı; sunucu REDDETTİ (KR093 — satır artık bu teslimde tüketilmeli); fiş, hareket, cari, varyant, atama, üretim ve miktarlar AYNI
+
+■ 3 · TB2: ekran yenilenir (istemci artık rb40 = 41 biliyor), form AÇIK; başka cihaz rball'ı "Tüm Bedenler" → 40 yapar; yalnız 41 teslim
+  sunucudaki reçete: ["rb40:41","rb41:41","rball:40"]
+  giden reçete bağlı tüketim: ["rb40 -10","rb41 -15","rball -5"] · bildirim: Teslim kaydedilemedi — hiçbir değişiklik yapılmadı (KR093: "Ekran Bot" reçetesinde "TABAN" satırı (mamul bedeni "40") bu teslimde tüketilemez — bu teslim (teslim edilen iş): 41 × 5. Satır bu teslimde olmayan bede) ‖ Başka cihazdan güncellendi: Stok
+  ✓ 3 · istemci rball'ı 'Tüm Bedenler' sanıp 1 × 5 gönderdi; satır artık 40'ın — sunucu REDDETTİ (KR093); hiçbir kayıt ve miktar değişmedi
+
+■ 3b · TB2: ekran yenilenir (istemci: rb40 = 41, rball = Tüm Bedenler), form AÇIK; başka cihaz rb40'ı 41 → 40 yapar; yalnız 41 teslim
+  sunucudaki reçete: ["rb40:40","rb41:41","rball:Tüm Bedenler"]
+  giden reçete bağlı tüketim: ["rb40 -10","rb41 -15","rball -5"] · bildirim: Teslim kaydedilemedi — hiçbir değişiklik yapılmadı (KR093: "Ekran Bot" reçetesinde "ASTAR" satırı (mamul bedeni "40") bu teslimde tüketilemez — bu teslim (teslim edilen iş): 41 × 5. Satır bu teslimde olmayan bede) ‖ Başka cihazdan güncellendi: Stok
+  ✓ 3b · BULGUNUN EKRANDAN HÂLİ: yalnız 41 teslim edilirken 40'a ait reçete satırıyla (rb40 2 × 5) tüketim gönderildi — sunucu REDDETTİ (KR093); hiçbir kayıt ve miktar değişmedi
+
+■ 4 · sayfa yenilenir (güncel reçete: rb40 = 40, rb41 = 41, rball = Tüm Bedenler) → TB2 yalnız 41 × 5
+  giden reçete bağlı tüketim: ["rb41 -15","rball -5"] · bildirim: ÜRT-261130002 · 10 adetlik atama teslim alındı (ASTAR -15 desi [3×5 (41)], TABAN -5 çift [1×5]) — bu kısım mamul stoğa eklendi — 5 çift ustada kaldı; aynı ustada açık iş olarak duruyor, sonra teslim alınabilir. ‖ Başka cihazdan güncellendi: · miktarlar {"v-astar":70,"v-taban":90}
+  ✓ 4 · güncel reçeteyle kabul: rb41 3 × 5 + rball 1 × 5; rb40 düşmedi
+
+  sayfa hatası: []
+SONUÇ: 5 geçti · 0 kaldı

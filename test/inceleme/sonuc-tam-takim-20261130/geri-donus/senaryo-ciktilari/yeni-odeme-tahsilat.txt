@@ -1,0 +1,92 @@
+{
+ "menuVar": true,
+ "ekran": true,
+ "bosDurum": true,
+ "hesapCipleri": [
+  "TL Kasa"
+ ],
+ "tekSatir": {
+  "satirSayisi": 1,
+  "odemeSekliAlaniYok": true,
+  "cariKartiYok": true
+ },
+ "kayittanSonraBos": "",
+ "kasa": [
+  [
+   "Giriş",
+   500
+  ]
+ ],
+ "cariTahsilat": [
+  [
+   500,
+   "Nakit"
+  ]
+ ],
+ "sonListe": [
+  "Müşteri B | Tahsilat | Nakit | TL Kasa"
+ ],
+ "kartHesaplari": [
+  "Ziraat"
+ ],
+ "bankaHareketi": [
+  [
+   "Giriş",
+   200,
+   "2099-02-15"
+  ]
+ ],
+ "kartCariHareketi": [
+  [
+   200,
+   "2099-02-15"
+  ]
+ ],
+ "cekFormu": {
+  "sekil": "Çek",
+  "cekBilgileri": true
+ },
+ "ozetKartlariYok": true,
+ "seritGiris": [
+  "odemetahsilat:seçili",
+  "muhasebe:-",
+  "cekler:-",
+  "odemerapor:-",
+  "bankaexcel:-"
+ ],
+ "seritKasa": [
+  "odemetahsilat:-",
+  "muhasebe:seçili",
+  "cekler:-",
+  "odemerapor:-",
+  "bankaexcel:-"
+ ],
+ "seritCek": [
+  "odemetahsilat:-",
+  "muhasebe:-",
+  "cekler:seçili",
+  "odemerapor:-",
+  "bankaexcel:-"
+ ],
+ "rapor": {
+  "ozet": [
+   "Nakit | 500,00 ₺ | 0,00 ₺ | 500,00 ₺ | 1",
+   "Kredi Kartı | 200,00 ₺ | 0,00 ₺ | 200,00 ₺ | 1",
+   "Toplam | 700,00 ₺ | 0,00 ₺ | 700,00 ₺ | 2"
+  ],
+  "hesaplar": [
+   "Kasa · TL Kasa | 500,00 ₺ | 0,00 ₺ | 500,00 ₺ | 500,00 ₺",
+   "Banka · Ziraat | 0,00 ₺ | 0,00 ₺ | 0,00 ₺ | 200,00 ₺"
+  ],
+  "liste": [
+   "Müşteri B | Tahsilat | Kredi Kartı | 200,00 ₺ | Test Kullanıcısı",
+   "Müşteri B | Tahsilat | Nakit | 500,00 ₺ | Test Kullanıcısı"
+  ]
+ },
+ "ustSeritSekmeleri": [
+  "anasayfa",
+  "odemetahsilat"
+ ],
+ "donusteSonEkran": true,
+ "hatalar": []
+}

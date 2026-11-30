@@ -1,0 +1,56 @@
+{
+ "depoOgeleri": [
+  "Stok",
+  "Ürün Stok",
+  "Fiyat Listesi",
+  "Depo",
+  "Paketleme",
+  "Sevkiyat",
+  "Alış / Satış"
+ ],
+ "hatalar": [],
+ "mamul": {
+  "baslik": "Ürün Stok",
+  "bot": true,
+  "deri": false,
+  "kategoriSekmeleri": []
+ },
+ "seritDonusu": {
+  "kart": "Bot",
+  "tab": "mamulstok"
+ },
+ "sezonYil": {
+  "bosken": [
+   "İlkbahar/Yaz",
+   "Sonbahar/Kış",
+   "Tüm Sezon"
+  ],
+  "eslesmeyen": "",
+  "secilen": "Sonbahar/Kış",
+  "seciliykenListe": [
+   "İlkbahar/Yaz",
+   "Tüm Sezon"
+  ],
+  "son": [
+   "Sonbahar/Kış"
+  ],
+  "yarimYazim": "İlkbahar/Yaz",
+  "yil": "2026",
+  "yilOneri": [
+   "2026",
+   "2027"
+  ]
+ },
+ "stok": {
+  "baslik": "Stok Yönetimi",
+  "bot": false,
+  "deri": true,
+  "kategoriSekmeleri": [
+   "Tümü",
+   "Hammadde",
+   "Yarı Mamul",
+   "Hizmet"
+  ]
+ },
+ "yeniUrunMamul": true
+}

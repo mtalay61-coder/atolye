@@ -1,0 +1,3 @@
+== 1.744.48 teslim ölçümü: SONUÇ: 3 geçti · 0 kaldı 
+== 1.744.48 olcu-grubu: SONUÇ: 9 geçti · 0 kaldı 
+== 1.744.48 istemci-kimlik: SONUÇ: 6 geçti · 0 kaldı 

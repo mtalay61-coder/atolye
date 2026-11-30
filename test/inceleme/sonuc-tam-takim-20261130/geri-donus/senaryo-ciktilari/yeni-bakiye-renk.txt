@@ -1,0 +1,16 @@
+{
+ "beklenen": {
+  "KIRMIZI": "rgb(184, 92, 46)",
+  "YESIL": "rgb(78, 107, 78)"
+ },
+ "ekstreRenkleri": {
+  "kosanBakiye": "rgb(47, 125, 74)",
+  "toplamNet": "rgb(47, 125, 74)"
+ },
+ "hatalar": [],
+ "listeRenkleri": {
+  "+1.500 ₺": "rgb(47, 125, 74)",
+  "-30 ₺": "rgb(161, 92, 7)",
+  "-900 ₺": "rgb(161, 92, 7)"
+ }
+}

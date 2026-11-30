@@ -1,0 +1,27 @@
+{
+ "buAy": {
+  "brutKar": "5.000 ₺",
+  "giderler": "-21.500 ₺",
+  "iscilik": null,
+  "maliyet": "-4.000 ₺",
+  "netKar": "-16.500 ₺",
+  "satisGeliri": "9.000 ₺"
+ },
+ "dokum": {
+  "gruplar": [
+   "uretim",
+   "yonetim"
+  ],
+  "kartAdlariGorunuyor": true
+ },
+ "gecenAy": {
+  "brutKar": "0 ₺",
+  "giderler": "-0 ₺",
+  "iscilik": null,
+  "maliyet": "-0 ₺",
+  "netKar": "0 ₺",
+  "satisGeliri": "0 ₺"
+ },
+ "hatalar": [],
+ "kartsizUyari": false
+}

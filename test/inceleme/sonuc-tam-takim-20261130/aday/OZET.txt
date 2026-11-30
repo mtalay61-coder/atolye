@@ -1,0 +1,17 @@
+== 1.744.71 teslim ölçümü: SONUÇ: 3 geçti · 0 kaldı 
+== 1.744.71 olcu-grubu: SONUÇ: 9 geçti · 0 kaldı 
+== 1.744.71 istemci-kimlik: SONUÇ: 6 geçti · 0 kaldı 
+== 1.744.71 ekran-stok: ── ekran-stok: 24 geçti, 0 kaldı ── 
+== 1.744.71 tanim-tazele: SONUÇ: 27 geçti · 0 kaldı 
+== 1.744.71 reçete zinciri: SONUÇ: 12 geçti · 0 kaldı 
+== 1.744.71 emir kimlik zinciri: ■ 5 · PAKET AÇIK SAYFA VARKEN KALDIRILIR: bu sayfa paketi daha önce 4 kez sordu, yanıtlar [200,200,200,200]. Paket R geri alınır (S ve Y kurulu kalır), sayfa YENİLENMEZ, kimlikli YEN2 emri teslim alınmak istenir SONUÇ: 8 geçti · 0 kaldı 
+== 1.744.71 teslim x beden dağılımı: SONUÇ: 5 geçti · 0 kaldı 
+== 1.744.71 iki kısmi teslim = tam teslim: SONUÇ: 8 geçti · 0 kaldı 
+== 1.744.71 sipariş K1-K2 kimliği: SONUÇ: 3 geçti · 0 kaldı 
+== 1.744.71 zincir: SONUÇ: 19 geçti · 0 kaldı 
+== 1.744.71 ürün kartı: SONUÇ: 11 geçti · 0 kaldı 
+== 1.744.71 kimlik yolları (HTTPS kökeni, geri koyma yok): SONUÇ: 13 geçti · 0 kaldı 
+== 1.744.71 k-istemci: SONUÇ: 11 geçti · 0 kaldı 
+== 1.744.71 ekran-kasa: ── ekran-kasa: 29 geçti, 0 kaldı ── 
+== 1.744.71 ekran-cari-virman: ── ekran-cari-virman: 29 ✓ / 0 ✗ ── 
+== 1.744.71 personel-akis:   ✓ [Selin İZİNLİ: urunler satış fiyatı PATCH → geçti, değer yazıldı] [true,1,120]   ✓ [Murat İZİNLİ: urunler alış fiyatı PATCH → geçti, değer yazıldı] [true,1,60] ── ekran-personel-akis: 118 geçti · 0 kaldı ── 

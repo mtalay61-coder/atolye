@@ -1,0 +1,24 @@
+{
+ "alanKaydi": {
+  "ad": "Kalınlık",
+  "kapsamlar": [
+   "malzeme|Deri"
+  ],
+  "kimlikVar": true
+ },
+ "bosDurum": {
+  "blokVar": true,
+  "ekleDugmesi": true,
+  "sebepYazili": true
+ },
+ "formdaGorundu": true,
+ "hatalar": [],
+ "karttaEkleme": {
+  "ekleDugmesi": true
+ },
+ "karttanEklenen": {
+  "ad": "Sezon Notu",
+  "kapsamlar": [],
+  "kimlikVar": true
+ }
+}

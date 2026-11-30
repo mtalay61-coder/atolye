@@ -1,0 +1,26 @@
+{
+ "hatalar": [],
+ "genis": {
+  "tasan": [],
+  "yatayKaydirma": false,
+  "ilkSatir": [
+   "Müşteri",
+   "Sipariş Tarihi",
+   "Teslim Tarihi",
+   "Müşteri Sipariş Kodu (op",
+   "Belge No",
+   "Sezon",
+   "Not"
+  ]
+ },
+ "telefon": {
+  "tasan": [],
+  "yatayKaydirma": false,
+  "ilkSatir": [
+   "Müşteri"
+  ]
+ },
+ "kasaKutusuVar": false,
+ "oneri": [],
+ "secilen": null
+}

@@ -1,0 +1,61 @@
+{
+ "aktifGrupAcikKaldi": true,
+ "daraltilmis": {
+  "grupSayisi": 4,
+  "navSayisi": 5
+ },
+ "depoAcik": [
+  "Anasayfa",
+  "Stok",
+  "Ürün Stok",
+  "Fiyat Listesi",
+  "Depo",
+  "Paketleme",
+  "Sevkiyat",
+  "Alış / Satış",
+  "Planlama",
+  "Sohbet",
+  "Kılavuz",
+  "Günlük"
+ ],
+ "finansAltinda": [
+  "Anasayfa",
+  "Planlama",
+  "Cari",
+  "Ödeme & Tahsilat",
+  "Cari Mutabakat",
+  "Finans Raporu",
+  "Gelir / Gider",
+  "Fişler",
+  "Sohbet",
+  "Kılavuz",
+  "Günlük"
+ ],
+ "fisKarti": {
+  "cariAdiTiklanabilir": true,
+  "ikinciCariDugmesiYok": true,
+  "islemlerDugmesi": true,
+  "menuKapaliBasliyor": true
+ },
+ "genis": {
+  "gruplar": [
+   "Depo",
+   "Üretim",
+   "Siparişler",
+   "Finans"
+  ],
+  "grupsuzlar": [
+   "Anasayfa",
+   "Planlama",
+   "Sohbet",
+   "Kılavuz",
+   "Günlük"
+  ]
+ },
+ "hatalar": [],
+ "menuAcik": true,
+ "paraFisleri": {
+  "basligi": false,
+  "uretimFisiYok": false
+ }
+}
