@@ -51,3 +51,19 @@ Kod, barkod, stok numarası, e-posta, parola alanları ad alanı değildir; ad d
 - Makine ve kalıp adları: Tanımlar içinde İÇ İÇE nesnede (kapasite: `makineler`, `kaliplar`); geçit yalnız üst düzey listelere bakıyor.
 - Gider grupları: öğeler `id` yerine `key` taşıyor; geçit tanımıyor.
 - Diğer `tanimlarKodluYaz` çağıranları ve iç içe listeler ayrıca taranacak (bu liste koddan çıkarıldı; ekranda henüz sınanmadı).
+
+## 3 · 1.744.85 — YALNIZ KULLANICININ YAZDIĞI AD (kullanıcı kararı a, 30 Kasım)
+1.744.81'in kayıt geçidi uygulamanın kendi açtığı kartları da düzeltiyordu ("Kesim işçiliği" → "Kesim İşçiliği", "Satış gelirleri",
+"Alışlar (mal ve hammadde)" → "… (Mal Ve Hammadde)"); 1.744.81 / 1.744.83 takımlarında 4 senaryo FARKLI + `kesimhane` HATALI (kart tam adla
+aranıyordu). Karar: otomatik kart adları DEĞİŞMEZ; kullanıcının yeni girdiği adlarda her kelime büyük; "ve", "ile" de "Ve", "İle"; kısaltma
+ve kod istisnaları aynen.
+Uygulama (013): GİRDİ KAYDI — kullanıcının metin kutusuna (input / textarea, parola hariç) yazdığı ya da `kullaniciAdSor` (prompt) ile verdiği
+değerler bellekte tutulur; geçit yeni kaydın adını yalnız bu değerlerden biriyse düzeltir. Bütün geçitler (stok, cari, tanımlar, modeller,
+muhasebe); ad soran 4 prompt `kullaniciAdSor`'a geçti.
+Sınır: kayıt bellekte ve sekmeye özgü — kullanıcı adı yazıp kaydetmeden sayfayı yenilerse girdi kaybolur (kaydedilen değer de yoktur,
+sorun değil). Başka cihazdan gelen kayıt bu cihazın geçidinden geçmez (o cihazın kendi geçidinden geçmiştir).
+
+## 4 · Sayım düzeltmesi
+Önceki raporlarda "1.744.81: 275 = 267 AYNI + 7 FARKLI" ve "1.744.83: 275 = 270 AYNI + 4 FARKLI" yazıldı — İKİSİ DE EKSİK: her iki koşuda
+`kesimhane` HATALI (çıkış 1, "Kesimhane işçiliği" kartı tam adla bulunamadı, 30 sn zaman aşımı). Doğrusu: 275 = 267 + 7 + 1 HATALI ve
+275 = 270 + 4 + 1 HATALI. Sayım betiği artık AYNI + FARKLI + HATALI + diğer'i ayrı sayar ve AYNI dışındaki her satırı listeler.

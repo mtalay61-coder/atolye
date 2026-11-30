@@ -1,3 +1,9 @@
+### SF-261130001 "—" — HÜKÜM YOK (canlı sorgu sonucu bekleniyor)
+`stok-v2/guvenlik/93-canli-sf-261130001-salt-okur.sql` (salt okur) dört durumu ayırır: GÖSTERİM SORUNU (veri tam, ad farklı) · fiyatsız cari
+satırı · ortak kimliksiz stok satırı · ad aynı. Canlı sonucu gelmeden "gösterim sorunu" ya da "veri eksik değil" sonucuna VARILMAZ. Yerel
+sınamada görülen iki ayrı mekanizma yalnız OLASI açıklamadır: BR. FİYAT "—" ad değişikliğinden (fiyat adla aranıyordu), TUTAR "—" satış
+satırının eksi işaretinden. Canlı kayıtta cari satırının fiyatı ya da ortak kimliği eksikse bunlar geçerli olmaz.
+
 # Ürün (stok kartı) adı değişince eski adın kaldığı yerler — tanı ve düzeltme tasarımı (30 Kasım 2026)
 
 Kullanıcı (ekran görüntüleriyle): "Stok kartının adını değiştirdim, bazı yerlerde eski adı kaldı. Kart ID'si üzerinden bu alanları izle.
