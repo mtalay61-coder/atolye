@@ -37,6 +37,14 @@ async function kos(ad, en, boy) {
   // MENÜDEN MODÜL: telefonda "Tümü" → modül; tablette üst menü öğesi ([data-nav], kullanıcının Depo › Ürün Stok tıklaması).
   const menudenAc = async (anahtar, etiket) => {
     if (telefon) {
+      // BİLDİRİM BEKLEMESİ: açılıştaki bildirim (ör. "… açılış fişine bağlandı") birkaç saniye alt çubuğun ÜSTÜNDE durur (gözlem, ayrı
+      // bulgu); "Tümü" düğmesi gerçekten önde olana kadar (en çok 10 sn) beklenir ve bekleme kayda geçer.
+      let bekleme = 0;
+      for (; bekleme < 40; bekleme += 1) {
+        const onde = await sayfa.evaluate(() => { const b = [...document.querySelectorAll("[data-mobil-tumu]")].find((x) => x.getBoundingClientRect().width > 0); if (!b) return false; const r = b.getBoundingClientRect(); const u = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!u && (u === b || b.contains(u)); });
+        if (onde) break; await sayfa.waitForTimeout(250);
+      }
+      if (bekleme) yaz(`  (alt çubuk ${bekleme * 250} ms başka bir öğenin — bildirimin — altında kaldı; beklendi)`);
       // Kısa bekleme ve hata yakalama: düzeltmeden önce kart alt çubuğu / "Tümü" listesini örtüyordu; tıklanamayan adım KAYDEDİLİR, sınama sürer.
       const t1 = await sayfa.locator("[data-mobil-tumu]:visible").first().click({ timeout: 5000 }).then(() => true).catch(() => false); await sayfa.waitForTimeout(400);
       const t2 = t1 && await sayfa.locator(`[data-mobil-menu-modul="${anahtar}"]:visible`).first().click({ timeout: 5000 }).then(() => true).catch(() => false);
@@ -53,7 +61,16 @@ async function kos(ad, en, boy) {
     const pencereSekmeleri = [...document.querySelectorAll("[data-serit-pencere]")].filter((e) => e.getBoundingClientRect().width > 0).length;
     return { kartlar, baslikOnde: onde, pencereSekmeleri };
   }, baslik);
-  const kartAc = async (urunAd) => { await sayfa.locator(`text="${urunAd}" >> visible=true`).first().click({ timeout: 8000 }).catch(() => {}); await sayfa.waitForTimeout(1200); };
+  // Satır ekranın ORTASINA kaydırılıp tıklanır: telefonda listenin son satırı sabit alt çubuğun hemen arkasına düşebiliyor, Playwright'ın
+  // "görünür alana kaydır"ı onu çubuğun altında bırakıyor ve tıklama çubuğa gidiyordu (1.744.81 ilk koşu: kart hiç açılmadı). Tıklama
+  // hatası artık SESSİZ geçmez, çıktıya yazılır.
+  const kartAc = async (urunAd) => {
+    const l = sayfa.locator(`text="${urunAd}" >> visible=true`).first();
+    await l.evaluate((e) => e.scrollIntoView({ block: "center" })).catch(() => {});
+    const h = await l.click({ timeout: 8000 }).then(() => null).catch((e) => String(e.message || e).split("\n").find((x) => /intercepts|Timeout/.test(x)) || "tıklanamadı");
+    if (h) yaz(`  (kart satırı tıklanamadı: ${urunAd} — ${h.trim().slice(0, 160)})`);
+    await sayfa.waitForTimeout(1200);
+  };
 
   yaz(`■ 1 · Stok → TEST HAMMADDE kartı → menüden "Ürün Stok"`);
   await menudenAc("stok", "Stok"); await kartAc("TEST HAMMADDE");
