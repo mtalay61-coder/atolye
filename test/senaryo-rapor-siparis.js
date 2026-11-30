@@ -194,7 +194,8 @@ async function calistir() {
   const tik2 = (sel) => sayfa2.evaluate((sel) => { const b = document.querySelector(sel); if (b) b.click(); return !!b; }, sel);
   await tik2('[data-ust-sekme="raporlar"]');
   await sayfa2.waitForTimeout(500);
-  const kayitliVar = await tik2('[data-kayitli-rapor="Renk bazında kalan"]');
+  // v1.744.81 ad düzeni: yazılan yeni rapor adı kaydedilirken düzenlenir ("Renk bazında kalan" → "Renk Bazında Kalan").
+  const kayitliVar = await tik2('[data-kayitli-rapor="Renk Bazında Kalan"]');
   await sayfa2.waitForTimeout(500);
   const acilan = await sayfa2.evaluate(() => {
     const tb = document.querySelector("[data-rapor-tablo]");

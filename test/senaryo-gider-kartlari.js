@@ -41,7 +41,8 @@ async function calistir() {
   const kartlar = (await depoOku(sayfa, "tanimlar:data")).giderKartlari || [];
   const tanimlar = {
     hazirSayisi: kartlar.length,
-    elleEklenen: kartlar.filter((k) => k.ad === "Numune giderleri").map((k) => `${k.ad}:${k.grup}:${k.tur}`),
+    // v1.744.81 ad düzeni: elle yazılan YENİ kart adı kaydedilirken düzenlenir ("Numune giderleri" → "Numune Giderleri").
+    elleEklenen: kartlar.filter((k) => k.ad === "Numune Giderleri").map((k) => `${k.ad}:${k.grup}:${k.tur}`),
     kiraKarti: kartlar.filter((k) => /kira/i.test(k.ad)).map((k) => `${k.grup}:${k.tdhp}`),
   };
   await tarayici.close();
