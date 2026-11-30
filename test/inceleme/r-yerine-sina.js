@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-// PAKET R SÜRÜM 10 — SATIR KİMLİĞİ DEĞİŞEN SATIRIN ESKİSİ (yerine koyma / kopyalama) — SUNUCU SINAMASI (30 Kasım). Yalnız yerel PostgreSQL.
+// PAKET R SÜRÜM 10 / 11 — SATIR KİMLİĞİ DEĞİŞEN SATIRIN ESKİSİ (yerine koyma / kopyalama) — SUNUCU SINAMASI (30 Kasım). Yalnız yerel PostgreSQL.
 // Kullanıcı: "Düzeltmede yalnız 'aynı hammadde + aynı eski renk kimliği' eşleşmesini yeterli sayma; birden fazla silinen / yeni satırda
 // yanlış eşleştirme yapılmamalı. Belirsizlikte açıkça reddet. Gerçek çelişkili yeni satırların hâlâ reddedildiğini doğrula."
 // Her durumda: temel reçete yönetim bağlantısıyla kurulur, değişiklik OTURUM AÇMIŞ KULLANICI olarak yazılır (tetikleyici yalnız o yolda
 // çalışır). Reçete satırları canlıdaki gibi mamul rengi kimliği TAŞIMAZ (canlı: "mamul rengi kimliği dolu 0").
-// Kullanım: node r-yerine-sina.js [şablon]  (şablon: S + Y + R kurulu; varsayılan b12_vosyr10)
+// Kullanım: node r-yerine-sina.js [şablon]  (şablon: S + Y + R kurulu; varsayılan b12_vosyr11)
 const { Client } = require(process.env.KOPRU_PG || "pg");
-const SABLON = process.argv[2] || "b12_vosyr10", DB = "r_yerine";
+const SABLON = process.argv[2] || "b12_vosyr11", DB = "r_yerine";
 let gecen = 0, kalan = 0;
 const k = (ad, g, b) => { const ok = JSON.stringify(g) === JSON.stringify(b); if (ok) gecen += 1; else kalan += 1; console.log(`  ${ok ? "✓" : "✗ KALDI"} ${ad}${ok ? "" : ` — görülen ${JSON.stringify(g)} · beklenen ${JSON.stringify(b)}`}`); };
 const S = (id, renk, renkId, mr, ek = {}) => ({ id, hammaddeUrunId: "h1", hammaddeAd: "DERİ", renk, renkId, beden: "Standart", mamulRenk: mr, mamulBeden: "Tüm Bedenler", proses: "Kesim", miktar: 2, birim: "desi", ...ek });
@@ -16,9 +16,9 @@ const kimliksiz = ({ id, ...r }) => r;   // 1.744.48: `const { id, ...rest } = s
   await y.query(`drop database if exists ${DB}`); await y.query(`create database ${DB} template ${SABLON}`); await y.end();
   const c = new Client({ host: "localhost", database: DB, user: "postgres" }); await c.connect();
   await c.query("set session_replication_role = replica");
-  await c.query(`insert into public.stk_renk (id, ad, tur, aktif) values ('r-kahve', 'Kahve', 'renk', true), ('r-bej', 'Bej', 'renk', true), ('r-mor', 'Mor', 'renk', true), ('r-taba', 'Taba', 'renk', true) on conflict (id) do nothing`);
+  await c.query(`insert into public.stk_renk (id, ad, tur, aktif) values ('r-kahve', 'Kahve', 'renk', true), ('r-bej', 'Bej', 'renk', true), ('r-mor', 'Mor', 'renk', true), ('r-taba', 'Taba', 'renk', true), ('r-bor1', 'Bordo', 'renk', true), ('r-bor2', 'Bordo', 'renk', true) on conflict (id) do nothing`);
   await c.query(`insert into public.urunler (id, ad, kategori, olcu_tipi, birim) values ('m', 'MODEL', 'Mamul', 'Beden', 'çift'), ('h1', 'DERİ', 'Hammadde', 'Beden', 'desi')`);
-  await c.query(`insert into public.stk_varyant (id, urun_id, renk_id, olcu_id, aktif) values ('v1', 'h1', 'r-siyah', null, true), ('v2', 'h1', 'r-kahve', null, true), ('v3', 'h1', 'r-bej', null, true), ('vm1', 'm', 'r-siyah', null, true), ('vm2', 'm', 'r-taba', null, true)`);
+  await c.query(`insert into public.stk_varyant (id, urun_id, renk_id, olcu_id, aktif) values ('v1', 'h1', 'r-siyah', null, true), ('v2', 'h1', 'r-kahve', null, true), ('v3', 'h1', 'r-bej', null, true), ('vm1', 'm', 'r-siyah', null, true), ('vm2', 'm', 'r-taba', null, true), ('vm3', 'm', 'r-bor1', null, true), ('vm4', 'm', 'r-bor2', null, true)`);
   await c.query("set session_replication_role = origin");
   const surum = (await c.query("select public.rct_surum() s")).rows[0].s;
   console.log(`r-yerine-sina · şablon ${SABLON} · Paket R sürüm ${surum}`);
@@ -88,11 +88,41 @@ const kimliksiz = ({ id, ...r }) => r;   // 1.744.48: `const { id, ...rest } = s
   // K4: 1.744.71'in yazdığı (mamul rengi kimlikli) satırı geri dönüş istemcisi (1.744.72 = 1.744.48 kodu) eksik model rengi için kopyalar:
   // model rengi adı değişir, kimlik kaynaktan eski kalır. Veri "ad Siyah + kimlik Taba" görünür ama kaynak satır DEĞİŞMEDEN duruyor ve
   // tutarlı (Taba / r-taba): bu bayat kimliktir, ret değil — kimlik yeni addan (mamulün varyantlarından) yeniden bulunur.
-  k("K4 geri dönüş istemcisinin kopyası, kaynak mamul rengi kimlikli (Taba / r-taba) → Siyah modeli: kabul, mamul rengi kimliği r-siyah (addan)",
-    [r.kod, (await c.query(`select x ->> 'mamulRenkId' i from public.urunler u, jsonb_array_elements(u.recete) x where u.id = 'm' and x ->> 'mamulRenk' = 'Siyah'`)).rows.map((z) => z.i)], ["tamam", ["r-siyah"]]);
+  // SÜRÜM 11 (kullanıcı: "Mamul kimliği varsa kimliği esas al"): kopyanın mamul rengi kimliği (r-taba) kaynakla AYNI → aynı mamul rengine
+  // kopya sayılır, istisna yok → satır yeni satır olarak doğrulanır: ad Siyah + kimlik Taba → KR081. Sürüm 10'da kabul ediliyordu. Bu,
+  // gerçek bir yolun DURMASIDIR: 1.744.71'in yazdığı (mamul rengi kimlikli) satırı geri dönüş istemcisi 1.744.72 eksik model rengine
+  // kopyalayamaz. Kullanıcı kararı gereği istisna genişletilmedi (canlıda bugün mamul rengi kimlikli satır 0).
+  k("K4 [SÜRÜM 11: YOL DURDU] geri dönüş istemcisinin kopyası, kaynak mamul rengi kimlikli (Taba / r-taba), kopya kimliği r-taba taşıyor → Siyah modeli: kimlik esas → aynı mamul rengi → KR081, reçete aynı",
+    [r.kod, await iz()], ["KR081", i0]);
   await kur([S("k5", "Siyah", "r-siyah", "Siyah", { mamulRenkId: "r-taba" })]); i0 = await iz();
   r = await yaz([S("k5", "Siyah", "r-siyah", "Siyah", { mamulRenkId: "r-taba" }), S("k5n", "Siyah", "r-siyah", "Siyah", { mamulRenkId: "r-taba", miktar: 2 })]);
   k("K5 ÇELİŞKİLİ kaynağın (mamul rengi adı Siyah + kimliği Taba) adı ve kimliği AYNEN kopyalandı: bayat değil → KR081, reçete aynı", [r.kod, await iz()], ["KR081", i0]);
+
+  console.log("— sürüm 11: kopya yalnız kaynaktan FARKLI mamul rengine, tek anlamlı eşleşmede (her retten sonra reçete AYNI)");
+  const ham = async () => (await c.query(`select recete::text t from public.urunler where id = 'm'`)).rows[0].t;
+  const kaynak = async (id) => (await c.query(`select x::text t from public.urunler u, jsonb_array_elements(u.recete) x where u.id = 'm' and x ->> 'id' = $1`, [id])).rows.map((z) => z.t);
+  const C7 = S("c7", "Kahve", "r-siyah", "Siyah", { miktar: 7 });   // çelişkili eski satır (A23'teki s2), anahtarı A'dan farklı
+  await kur([A, C7]); let h0 = await ham();
+  r = await yaz([A, C7, { ...kimliksiz(A), renk: "Kahve" }]);
+  k("K6 A23 · AYNI mamul rengine (Siyah) kopya, ad Kahve + kimlik r-siyah: istisna yok → KR081 (eşleşme belirsiz iletisi değil), reçete birebir aynı", [r.kod, /birden çok/.test(r.ileti), (await ham()) === h0], ["KR081", false, true]);
+  await kur([A]); const a0 = await kaynak("a");
+  r = await yaz([A, { ...kimliksiz(A), mamulRenk: "Taba", renk: "Kahve" }]);
+  k("K7 FARKLI mamul rengine (Taba) geçerli kopya: kabul, kopya r-kahve; kaynak satır birebir aynı", [r.kod, await durum(), JSON.stringify(await kaynak("a")) === JSON.stringify(a0)], ["tamam", ["Siyah:Siyah:r-siyah", "Taba:Kahve:r-kahve"], true]);
+  const LV = S("lv", "Siyah", "r-siyah", "Bordo");   // mamul rengi adı modelin varyantlarında İKİ kayda (r-bor1, r-bor2) çıkıyor
+  await kur([LV]); h0 = await ham();
+  r = await yaz([LV, { ...kimliksiz(LV), mamulRenk: "Taba", renk: "Kahve" }]);
+  k("K8 BELİRSİZ kaynak: kaynağın mamul rengi adı aynı adlı iki kayda çıkıyor (Bordo): tahmin yok → KR081 'birden çok satırla eşleşiyor', reçete aynı", [r.kod, /birden çok satırla eşleşiyor/.test(r.ileti), (await ham()) === h0], ["KR081", true, true]);
+  await kur([A]); h0 = await ham();
+  r = await yaz([A, { ...kimliksiz(A), mamulRenk: "Taba", mamulRenkId: "r-kahve", renk: "Kahve" }]);
+  k("K9 ÇELİŞKİLİ mamul kimliği (ad Taba + kimlik r-kahve) olan kopya: KR081, reçete aynı", [r.kod, (await ham()) === h0], ["KR081", true]);
+  r = await yaz([A, { ...kimliksiz(A), mamulRenk: "Taba", renk: "Kahve", miktar: 3 }]);
+  k("K10 farklı mamul rengine kopya, renk + MİKTAR birlikte değişti: kaynak yok → KR081, reçete aynı", [r.kod, (await ham()) === h0], ["KR081", true]);
+  r = await yaz([A, { ...kimliksiz(A), mamulRenk: "Taba", renk: "Kahve", proses: "Dikim" }]);
+  k("K11 farklı mamul rengine kopya, renk + PROSES birlikte değişti: KR081, reçete aynı", [r.kod, (await ham()) === h0], ["KR081", true]);
+  r = await yaz([{ ...A, aciklama: "değişti" }, { ...kimliksiz(A), mamulRenk: "Taba", renk: "Kahve" }]);
+  k("K12 kaynak satır AYNI kayıtta değiştirilmiş: kaynak sayılmaz → KR081, reçete aynı", [r.kod, (await ham()) === h0], ["KR081", true]);
+  r = await yaz([A, { ...kimliksiz(A), mamulRenk: "Taba", renk: "Kahve", renkId: "r-kahve" }]);
+  k("K13 yeni istemci kopyası (farklı mamul rengi, tutarlı ad + kimlik): kabul; kaynak birebir aynı", [r.kod, await durum(), JSON.stringify(await kaynak("a")) === JSON.stringify(a0)], ["tamam", ["Siyah:Siyah:r-siyah", "Taba:Kahve:r-kahve"], true]);
 
   console.log("— değişmeyen davranış");
   await kur([A, B]);

@@ -163,11 +163,45 @@ F["rct_kopya_anahtar"] = ("(r jsonb)", "jsonb", "immutable", r"""
 begin
   return r - array['id', 'renkGecmisten', 'renk', 'mamulRenk', 'mamulRenkId'];
 end""")
+# SÜRÜM 11 (30 Kasım, kullanıcı: "Kopyalama istisnası yalnız kaynaktan farklı mamul rengine yapılan, tek anlamlı eşleşmede çalışsın.
+# Mamul kimliği varsa kimliği esas al; aynı adlı farklı kayıtları veya belirsizliği tahminle çözme."). Bulgu r-api A23: sürüm 10, aynı
+# mamul rengine eklenen "ad Kahve + kimlik Siyah" satırını sağlıklı Siyah satırının kopyası sayıp kimliği addan yazıyordu. 1.744.48'in
+# hücre yolu kopyayı HER ZAMAN başka (eksik) bir model rengine yapar; aynı model rengine kopya o yol değildir → istisna uygulanmaz.
+# rct_mamul_renk_ayri(a, b, mamul): iki satırın mamul rengi KESİN farklı mı. true / false; karar verilemiyorsa NULL (belirsiz).
+#   • Mamul rengi kimliği (yer tutucu adda yok sayılır) doluysa kimlik esastır — ad bakılmaz.
+#   • Kimlik boşsa ad MAMULÜN varyantlarında aranır: tek kayıt → o kaydın kimliği; birden çok → NULL (aynı adlı farklı kayıtlar, tahmin
+#     yok); hiç → yalnız ad.
+#   • İki taraf da kimlikliyse kimlikler; ikisi de yalnız adsa normalize adlar karşılaştırılır. Biri kimlikli öteki yalnız ad ise: ad,
+#     kimlikli kaydın adıyla da öteki adla da farklıysa farklı; değilse NULL.
+F["rct_mamul_renk_ayri"] = ("(a jsonb, b jsonb, mamul text)", "boolean", "stable", r"""
+declare
+  ad_a text := btrim(coalesce(a ->> 'mamulRenk', '')); ad_b text := btrim(coalesce(b ->> 'mamulRenk', ''));
+  yt_a boolean := public.stk_yer_tutucu_mu(nullif(ad_a, '')); yt_b boolean := public.stk_yer_tutucu_mu(nullif(ad_b, ''));
+  id_a text; id_b text; n int; kad text;
+begin
+  if yt_a or yt_b then return not (yt_a and yt_b); end if;
+  id_a := nullif(btrim(coalesce(a ->> 'mamulRenkId', '')), ''); id_b := nullif(btrim(coalesce(b ->> 'mamulRenkId', '')), '');
+  if id_a is null then
+    select count(distinct v.renk_id), min(v.renk_id) into n, id_a from public.stk_varyant v join public.stk_renk r on r.id = v.renk_id
+     where v.urun_id = mamul and public.stk_nrm(r.ad) = public.stk_nrm(ad_a);
+    if n > 1 then return null; end if;
+  end if;
+  if id_b is null then
+    select count(distinct v.renk_id), min(v.renk_id) into n, id_b from public.stk_varyant v join public.stk_renk r on r.id = v.renk_id
+     where v.urun_id = mamul and public.stk_nrm(r.ad) = public.stk_nrm(ad_b);
+    if n > 1 then return null; end if;
+  end if;
+  if id_a is not null and id_b is not null then return id_a <> id_b; end if;
+  if id_a is null and id_b is null then return public.stk_nrm(ad_a) is distinct from public.stk_nrm(ad_b); end if;
+  select ad into kad from public.stk_renk where id = coalesce(id_a, id_b);
+  if public.stk_nrm(ad_a) is distinct from public.stk_nrm(ad_b) and public.stk_nrm(coalesce(kad, '')) is distinct from public.stk_nrm(case when id_a is null then ad_a else ad_b end) then return true; end if;
+  return null;
+end""")
 F["rct_recete_koru"] = ("()", "trigger", "volatile", r"""
 declare
   x jsonb; e jsonb; y jsonb; sonuc jsonb := '[]'::jsonb; degisti boolean := false;
   eski_idler text[] := '{}'; yeni_idler text[] := '{}'; silinen jsonb := '[]'::jsonb; yeni_esz jsonb := '[]'::jsonb;
-  k jsonb; ns int; ny int; belirsiz boolean; nasil text;
+  k jsonb; ns int; ny int; nb int; na int; belirsiz boolean; nasil text;
 begin
   if new.recete is null or jsonb_typeof(new.recete) <> 'array' then return new; end if;
   if tg_op = 'UPDATE' and new.recete is not distinct from old.recete then return new; end if;
@@ -194,9 +228,19 @@ begin
         if ns = 1 and ny = 1 then e := nasil::jsonb; else belirsiz := true; end if;
       else
         -- KOPYALAMA (değişmeden duran kaynak satır; adaylar aynı renk adı + kimliğini taşımalı)
+        -- Sürüm 11: kaynak bu kayıtta BİREBİR aynı duruyor olmalı (değişmiş satır kaynak sayılmaz); her adayın mamul rengi yeni satırınkinden
+        -- KESİN farklı olmalı (rct_mamul_renk_ayri true). Aynı mamul rengine (false) ya da karar verilemeyen (NULL) bir aday varsa satır
+        -- hücre yolunun kopyası olamaz / tek anlamlı değildir: istisna yok — aynı renkte aday → yeni satır olarak tam doğrulanır (A23: KR081);
+        -- karar verilemeyen aday → belirsiz. Adaylar aynı renk adı + kimliği + mamul rengi kimliğini taşımalı (sonuç tek anlamlı).
         k := public.rct_kopya_anahtar(x);
-        select count(*), count(distinct jsonb_build_array(o -> 'renk', o -> 'renkId')), min(o::text) into ns, ny, nasil
-          from jsonb_array_elements(old.recete) o where coalesce(o ->> 'id', '') <> '' and (o ->> 'id') = any(yeni_idler) and public.rct_kopya_anahtar(o) = k;
+        select count(*), count(distinct jsonb_build_array(o -> 'renk', o -> 'renkId', nullif(o ->> 'mamulRenkId', ''))), min(o::text),
+               count(*) filter (where public.rct_mamul_renk_ayri(o, x, new.id::text) is null),
+               count(*) filter (where public.rct_mamul_renk_ayri(o, x, new.id::text) = false)
+          into ns, ny, nasil, nb, na
+          from jsonb_array_elements(old.recete) o where coalesce(o ->> 'id', '') <> '' and (o ->> 'id') = any(yeni_idler) and public.rct_kopya_anahtar(o) = k
+           and exists (select 1 from jsonb_array_elements(new.recete) z where z ->> 'id' = o ->> 'id' and z = o);
+        if ns > 0 and na > 0 then ns := 0; end if;
+        if ns > 0 and nb > 0 then belirsiz := true; ns := 0; end if;
         if ns > 0 then
           -- Kopya YENİ bir bağdır: "değişmeyen taraf doğrulanmaz" istisnası UYGULANMAZ (`__kopya`). Kaynaktan yalnız "adı değişti, kimliği
           -- eski kaldı" (bayat) bilgisi kullanılır: 1.744.48 model rengini ve hammadde rengini değiştirip eski kimlikleri taşır → kimlikler
@@ -650,7 +694,7 @@ begin
   end loop;
 end""")
 
-PAKET_SURUMU = 10
+PAKET_SURUMU = 11
 F["rct_surum"] = ("()", "integer", "stable", "begin return %d; end" % PAKET_SURUMU)
 F["rct_varyant_coz"] = F["rct_varyant_coz"][:3] + (F["rct_varyant_coz"][3].replace("SURUM_SABITI", str(PAKET_SURUMU)),)
 ACIK = {"rct_surum"}   # oturum açmış kullanıcı çağırabilir (yalnız bir sayı döner); ötekiler yalnız sunucu içinden
