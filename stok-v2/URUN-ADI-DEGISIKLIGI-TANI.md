@@ -31,7 +31,7 @@ düzeltme yapma." Canlıdaki durum: "DENEME ÜRÜN" → "Deneme Ürün"; satış
 **Reçete ve tüketim bağı KOPMAZ**: reçete satırı `hammaddeUrunId`, tüketim stoktan kimlikle düşer (`079:262`), reçete grupları kimlikle (`145`, `055`).
 Reçete satırındaki `hammaddeAd` yalnız gösterim kopyasıdır (eski ad görünür, bağ sağlam). Paket R sunucu denetimi de kimlikle.
 
-## Önerilen düzeltme (UYGULANMADI — onay ve sınama bekler)
+## Önerilen düzeltme (ilk tasarım — UYGULANAN hâli aşağıda, 1.744.83)
 1. **Kimlik yaz (bundan sonra):** yeni cari hareketine / fiş kalemine `urunId` yazılır (yanında `urunAd` kopyası kalır). Mevcut kayıtlara
    dokunulmaz (toplu düzeltme yok).
 2. **Ad geçmişi (eski kayıtlar için, veri dönüştürmeden):** kart adı değişince eski ad kartın `adGecmisi` listesine eklenir. Adla bakan her yer
@@ -45,3 +45,53 @@ Reçete satırındaki `hammaddeAd` yalnız gösterim kopyasıdır (eski ad gör�
    Öneri: belge (fatura, gönderilmiş rapor) = işlem anındaki ad; ekran = güncel ad, gerekirse yanında "(eski ad: …)". Karar kullanıcının.
 6. **Sınama:** gerçek ekranda ad değiştir → fiş detayı fiyat sütunları dolu, gün sonu fiş satırı yeni ad, maliyet / son alış eşleşmesi sürüyor,
    reçete ve tüketim bağı sağlam; sayfa yenileme sonrası aynı; İKİNCİ tarayıcıda (aynı veritabanı, PostgreSQL kipi) aynı.
+
+## UYGULANAN DÜZELTME — 1.744.83 (dal `claude/urun-adi-kimlik`, canlıya / main'e / yayına GİTMEDİ)
+Kullanıcı kararı (30 Kasım): fiş + gün sonu güncel adı kimlikten göstersin, işlem anındaki ad ayrıca korunsun, önceki belgeler ve canlı
+geçmiş topluca değiştirilmesin; fiyat stok–cari satırını ortak kimlikle eşlesin; son alış / maliyet kimlikle, kimliksiz eski kayıtta tahmin
+yok, belirsizlik görünsün. İlk tasarımdaki "ad geçmişi" (eski adla eşleştirme) UYGULANMADI — adla tahmin yasağına aykırı.
+
+Ayrı commit'ler: `fe80847` (93 salt okur SQL) · `85760fe` (önce sınaması) · `98b7a58` (a) · `2f0f8a7` (b) · `3bbebd2` (c) · `bbc62c4` (b eki) ·
+`4522b7a` (ekran sonuçları).
+
+### Kimlik nasıl çözülür (074-urun-kimlik)
+1. Cari satırındaki `urunId` — 1.744.83'ten sonra `fisYaz` yazar (bulutta `ek` içinde; şema göçü yok).
+2. Yoksa ORTAK HAREKET KİMLİĞİ: fişin stok satırı ile cari satırı v1.41'den beri aynı kimliği taşır (sunucuda `stk_hareket.id = car_hareket.id`,
+   fiş kesme yolu da aynı kimliği yazar — `fisKesCariSatiri`). Stok satırı kartın içinde olduğu için ürün kesin bilinir.
+3. İkisi de yoksa kimlik BİLİNMEZ (null). Adla eşleştirme yok.
+
+### Ne değişti
+- Fişler / cari kartı / sipariş kartı: satırlar kimlikle gruplanır (aynı adlı iki kart birleşmez); ad = güncel kart adı, işlem anındaki ad
+  parantezde (`data-fis-islem-adi`). Fiyat / kur / tutar / KDV aynı kimlikli cari satırından (`fisDetaySatirlari`); farklı fiyatlı satırlar ayrı
+  satırda; eşleşmeyen satır fiyat uydurmaz (turuncu "—" + açıklama).
+- Gün sonu (ekran + e-posta raporu): fiş kalemi güncel adla (`islemAdi`, `urunId` ayrıca); stok tutarındaki son alış fiyatı kimlikle.
+  `supabase-gun-sonu-fonksiyonu.ts` yeniden üretildi — e-posta raporu için kullanıcı Supabase'e yeniden yapıştırmalı (yayın adımı).
+- Son alış (ürün kartı, alış fişi notu), maliyet (son 3 ay ortalaması — maliyet sekmesi, kâr / zarar, finans raporu, modelhane) kimlikle.
+- Ürün kartı: adı kartla aynı ama kimliği çözülemeyen eski alışlar "bağlanmadı" uyarısıyla listelenir (`data-kimliksiz-alis`).
+
+### Sınamada çıkan ek bulgular (ad değişikliğinden bağımsız, eski kodda vardı)
+- Aynı fişte aynı ürün + renk + ölçüden farklı fiyatlı iki satır tek satırda son fiyatla gösteriliyordu: 10 × 5 + 4 × 7 → "7 ₺ / 98 ₺" (doğrusu 78).
+- Aynı adlı iki ayrı kart fiş detayında tek satırdı: "200 ₺ / 400 ₺" (doğrusu 300); maliyette ikisinin ortalaması (150).
+- Satış fişinin detayında TUTAR hep "—" (stok miktarı eksi işaretli; miktar × fiyat eksi çıkıyordu).
+- Sayfa yenilenince Fişler ESKİ adı gösteriyordu: açılışta `defterdenEksikAlanlariTamamla` (077) stok hareketinin `urunAd`ını fiş defterinin
+  kopyasından o günkü adla dolduruyor; eski kod `h.urunAd || p.ad` okuyordu. Kullanıcının "Fişler'de yansımış / gün sonunda yansımamış"
+  gözlemi oturuma (yenilenmiş mi) bağlıydı.
+
+### SF-261130001 "—"
+`stok-v2/guvenlik/93-canli-sf-261130001-salt-okur.sql` (salt okur) dört durumu ayırır: GÖSTERİM SORUNU (veri tam, ad farklı) · fiyatsız cari satırı ·
+ortak kimliksiz stok satırı · ad aynı. Canlı sonucu kullanıcıdan bekleniyor; koddan beklenen: BR. FİYAT "—" ad değişikliğinden (gösterim),
+TUTAR "—" ad değişikliğinden bağımsız (satış işareti) — ikisi de veri eksikliği değil. Sorgu sonucu gelene dek bu bir beklentidir, doğrulama değil.
+
+### Sınama
+- `test/birim-urun-adi-kimlik.js`: önce (1.744.81) 16 adım KALDI → sonra 33/33 (eski kayıt yolu, kimliksiz kayıt, aynı adlı iki kart dahil).
+- `test/inceleme/ekran-urun-adi-kimlik.js` (gerçek ekran, yerel kip, eski kayıt biçimi): önce 6/16 → sonra 16/16. Kimlikler, stok, cari
+  bakiye, reçete bağı, cari satırı adları değişmedi; yeni sayfa aynı.
+- Eski birim testleri `birim-son-alis`, `birim-alis-ortalama`, `birim-gun-sonu-sunucu` adla eşleşmeyi bekliyordu; veri gerçek kayıt biçimine
+  uyarlandı (urunId / ortak kimlik) ve kimliksiz satırın bağlanmadığı ayrıca sınanıyor.
+
+### Açık sınırlar (tamamlanmış sayılmaz)
+- "Başka cihaz" yerel kipte aynı depoyla açılan ikinci tarayıcıdır; sunucu (PG) kipinde iki cihazla sınanmadı.
+- Stok satırı yerelde geçmiş sınırından (`HAREKET_GECMIS_SINIRI`) düşmüş VE kart adı değişmişse kimliksiz uyarısı çıkmaz (bağ da kurulmaz).
+- Tanıdaki öteki adla bakan yerler (`335` planlama, `340` sipariş kartı karşılama listesi, `070` / `310` renk başlığı, `275` yazdırma
+  görseli) bu turda DEĞİŞMEDİ (340 yalnız görsel / gruplama). Ayrı iş.
+- Gün sonu e-posta raporu: kullanıcı yeni `supabase-gun-sonu-fonksiyonu.ts`'i yapıştırana dek sunucu eski davranışta.
