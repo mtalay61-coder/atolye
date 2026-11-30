@@ -252,8 +252,17 @@ const uretimProsesAtamaTeslimAl = useCallback((uretimId, prosesAdi, atamaId, son
     }
   }
 
+  // KISMİ TESLİMDE İKİ AYRI DURUM (1.744.71; kullanıcı: "elle verilen toplam ilk teslimde tamamen düşüldü ile reçeteden yalnız teslim
+  // edilen adet kadar düşüldü durumlarını ayır … tek genel bayrak bunları ayıramaz"). Eskiden kalan iş tek bayrakla (`hammaddeDusuldu`)
+  // işaretleniyor, kalan teslimde HİÇBİR hammadde düşülmüyordu: elle verilen için doğru (toplamın tamamı ilk teslimde çıktı), ama
+  // reçeteden hesaplanan hammadde için yanlıştı — 20 + 12 teslimde yalnız 20 çiftin malzemesi düşüyordu. Şimdi:
+  //   • elle verilen anahtar (hammadde|renk|boy): toplamın TAMAMI bu işin İLK teslimde düşülür (bu teslimde o anahtarın bedeni olmasa
+  //     bile — malzeme ustaya bütünüyle verildi) ve anahtar kalan işin `dusulenHammaddeler` listesine yazılır;
+  //   • reçeteden hesaplanan anahtar: her teslimde yalnız o teslimin adedi kadar; kalan iş kendi tesliminde kendi adedini düşer.
+  // İki kısmi teslimin toplamı tam teslimle aynıdır. Sunucu (Paket R sürüm 9) aynı kuralı ve kalan işin listesini doğrular.
+  const dusulenAnahtarlar = new Set(Array.isArray(atama.dusulenHammaddeler) ? atama.dusulenHammaddeler : []);
+  const verilenDusuldu = new Set();
   if (urun && urun.recete) {
-    const verilenDusuldu = new Set();
     nextStok = stok.map((p) => {
       let pDegisti = false;
       let variants = p.variants;
@@ -262,7 +271,10 @@ const uretimProsesAtamaTeslimAl = useCallback((uretimId, prosesAdi, atamaId, son
         .filter((r) => {
           // KISMİ TESLİMİN KALANI (v1.639.0, denetim — kritik): ilk teslimde VERİLEN hammaddenin tamamı düşüldü;
           // kalan atama reçeteden bir daha düşmesin (32 çiftte 300 desi veriliyor, 20+12 teslimde 300 + 112,5 çıkıyordu).
-          if (atama.hammaddeDusuldu) return false;
+          // ESKİ KALAN İŞ (1.744.71 öncesi): tek genel bayrak, anahtar listesi yok → bugünkü gibi hiç düşülmez (eski emirlere dokunulmaz).
+          // Yeni kalan işte karar ANAHTAR başına (aşağıda `dusulenAnahtarlar`): elle verilen toplamı ilk teslimde tamamen düşülen
+          // anahtar atlanır, reçeteden hesaplanan anahtar kalan teslimin kendi adedi kadar düşülür.
+          if (atama.hammaddeDusuldu && !Array.isArray(atama.dusulenHammaddeler)) return false;
           if (r.proses !== prosesAdi || !receteSatiriMamulRenginde(r, urun && urun.id, siparis.renk, siparis.renkId) || r.hammaddeUrunId !== p.id) return false;
           // TAMİR atamasında reçetenin TAMAMI değil, yalnızca SEÇİLEN hammaddeler yeniden çıkar.
           // Sökülüp yeniden kullanılan parçalar için ikinci kez malzeme düşmek, stoğu yanlış
@@ -274,7 +286,6 @@ const uretimProsesAtamaTeslimAl = useCallback((uretimId, prosesAdi, atamaId, son
           const uretilenMiktar = r.mamulBeden === "Tüm Bedenler"
             ? Object.values(atamaBedenMiktarlari).reduce((s, m) => s + m, 0)
             : (atamaBedenMiktarlari[receteSatiriBedenAdi(r, urun && urun.id, Object.keys(atamaBedenMiktarlari), siparis.olcuIdleri)] || 0);
-          if (!uretilenMiktar) return;
           // ELLE VERİLEN MİKTAR REÇETEYİ EZER (kullanıcı, 19 Eylül: "elle doldurduğumuzda
           // yazılıyor ama yine reçeteden çekiyor... burada sadece elle girilen miktarı üretime
           // çıkış yapması gerekiyor").
@@ -286,6 +297,10 @@ const uretimProsesAtamaTeslimAl = useCallback((uretimId, prosesAdi, atamaId, son
           const _etkinRenkOn = ambalajRengiUygula(r, siparis, stok);
           const _verilenAnahtar = `${r.hammaddeUrunId}|${_etkinRenkOn}|${r.beden}`;
           const _verilenKayit = (atama.verilenHammaddeler || {})[_verilenAnahtar];
+          // Bu anahtarın elle verilen toplamı bu işin önceki (kısmi) tesliminde tamamen düşüldü → bir daha düşülmez.
+          if (dusulenAnahtarlar.has(_verilenAnahtar)) return;
+          // Elle verilen anahtar adetten bağımsız (toplamın tamamı tek satırda); reçeteden hesaplanan satır bu teslimde adedi yoksa düşmez.
+          if (!(_verilenKayit && _verilenKayit.verilen != null) && !uretilenMiktar) return;
           // VERİLEN TOPLAM BİR KEZ (v1.568.0, denetim — kritik): verilen miktar hammadde|renk|boy başına TOPLAMDIR
           // (310: o anahtara düşen bütün reçete satırları toplanır). Aynı anahtara birden çok satır düşünce (beden beden
           // satır, boy hep "Standart"/"120 cm") her satır toplamın TAMAMINI düşüyordu — 3 bedende 3 kat çıkış.
@@ -310,8 +325,9 @@ const uretimProsesAtamaTeslimAl = useCallback((uretimId, prosesAdi, atamaId, son
           });
           if (!tuketimDetay[r.hammaddeAd]) tuketimDetay[r.hammaddeAd] = { toplam: 0, birim: hammaddeBirimi(r.hammaddeUrunId, stok, r.birim), parcalar: [] };
           tuketimDetay[r.hammaddeAd].toplam = Math.round((tuketimDetay[r.hammaddeAd].toplam + tuketilecek) * 1000) / 1000;
-          tuketimDetay[r.hammaddeAd].parcalar.push(
-            `${r.miktar}×${uretilenMiktar}${r.mamulBeden === "Tüm Bedenler" ? "" : ` (${r.mamulBeden})`}`
+          tuketimDetay[r.hammaddeAd].parcalar.push(_verilenKayit && _verilenKayit.verilen != null
+            ? `elle verilen ${tuketilecek}`
+            : `${r.miktar}×${uretilenMiktar}${r.mamulBeden === "Tüm Bedenler" ? "" : ` (${r.mamulBeden})`}`
           );
           yeniHareketler.push({
             id: uid("hrk"), tarih: new Date().toISOString(),
@@ -408,9 +424,15 @@ const uretimProsesAtamaTeslimAl = useCallback((uretimId, prosesAdi, atamaId, son
       id: uid("atama"), personelId: atama.personelId || null,
       bedenMiktarlari: { ...kalanBedenleri }, miktar: stokYuvarla(atama.miktar - sonucToplam),
       verildiMi: true, verilmeTarihi: atama.verilmeTarihi || new Date().toISOString(),
-      // Verilen hammadde ilk teslimde hesaplandı; kalan kısım reçeteye göre düşülür (ikinci kez "verilen" sayılmasın).
+      // Elle verilen toplamlar bu teslimde tamamen düşüldü; kalan iş "verilen" taşımaz (ikinci kez düşülmesin).
       verilenHammaddeler: null,
-      // Hammadde bu atamanın tamamı için ilk teslimde düşüldü (verilen miktar) — kalan teslimde yeniden düşülmez (v1.639.0).
+      // ANAHTAR BAŞINA (1.744.71): elle verilen toplamı tamamen düşülmüş anahtarlar (öncekilerle birlikte). Listede olmayan hammadde kalan
+      // teslimde reçeteden, kalan teslimin adedi kadar düşülür. Sıralı: sunucu listeyi birebir karşılaştırır.
+      // ESKİ kalan işin (listesiz) kalanı eski biçimde kalır: ilk teslimde neyin elle verildiği bilinmiyor, listeyle reçeteden düşmek
+      // elle verileni ikinci kez düşürebilirdi.
+      ...(atama.hammaddeDusuldu && !Array.isArray(atama.dusulenHammaddeler) ? {} : { dusulenHammaddeler: [...new Set([...dusulenAnahtarlar, ...verilenDusuldu])].sort() }),
+      // Genel bayrak GERİ DÖNÜŞ istemcisi için kalır: liste bilmeyen eski istemci (1.744.70 / 1.744.48) kalan teslimde hiç düşmez — eski
+      // eksik düşüm, ama elle verilenin İKİ KEZ düşülmesinden güvenli. Yeni istemci listeyi görünce bayrağı yok sayar.
       hammaddeDusuldu: true,
       // Barkod: parça kodu taşıyan (bölünmüş) işte kalan kısım YENİ parça kodu alır — aynı kod sonraki proseste
       // "zaten alındı" sayılır ve kalan parça oraya hiç akamazdı. Ana kodla ilerleyen işte kod aynı kalır.
@@ -421,7 +443,8 @@ const uretimProsesAtamaTeslimAl = useCallback((uretimId, prosesAdi, atamaId, son
         return parcaBarkoduUret(anaKod, kodlar);
       })(),
       tamamlandiMi: false, tamamlanmaTarihi: null,
-      ...(atama.tamirMi ? { tamirMi: true, tamirKaynakProses: atama.tamirKaynakProses, tamirSebep: atama.tamirSebep, tamirUcret: atama.tamirUcret, tamirHammaddeler: [] } : {}),
+      // Tamirin seçili hammaddeleri kalan işe de geçer (1.744.71): eskiden [] yazılıyor, kalan tamir çiftlerinin malzemesi hiç düşmüyordu.
+      ...(atama.tamirMi ? { tamirMi: true, tamirKaynakProses: atama.tamirKaynakProses, tamirSebep: atama.tamirSebep, tamirUcret: atama.tamirUcret, tamirHammaddeler: [...(atama.tamirHammaddeler || [])] } : {}),
       kismiKalanKaynak: atama.id,
     } : null;
     const yeniAtamalar = [...(p.atamalar || []).map((a) =>

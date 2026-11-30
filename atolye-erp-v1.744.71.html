@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Atölye ERP 1.744.66</title>
+<title>Atölye ERP 1.744.71</title>
 <!-- KURULABİLİR UYGULAMA (24 Eylül, v1.440.0 — kullanıcı: "uygulamayı kısayol olarak nasıl
      yapacağım masaüstüne / nerede var yükleme"). Tarayıcı bir sayfayı ancak şu üçü varsa
      "kurulabilir" sayıyor: manifest + ikonlar + fetch dinleyen bir servis çalışanı. Üçü de yoktu,
@@ -2320,9 +2320,9 @@ const VIRMAN_SEBEPLERI = [
     "Hesaplar arası aktarım",
     "Kasa devri",
 ];
-const SURUM = "1.744.66";
-const SURUM_TARIHI = "2026-11-29";
-const SURUM_NOTU = "Tanımlar: bağlantı gelince bekleyen tanım kaydı başka cihazın ad / kod değişikliğini geri almıyor (işlerin sırasından bağımsız)";
+const SURUM = "1.744.71";
+const SURUM_TARIHI = "2026-11-30";
+const SURUM_NOTU = "Kısmi teslimde reçeteden hesaplanan hammadde kalan teslimde de düşülüyor; elle verilen toplam yalnız ilk teslimde (Paket R sürüm 9 gerekir)";
 // ================= SÜRÜM GEÇMİŞİ (23 Eylül, v1.421.0) =================
 // Kullanıcı: "Bundan sonra sürümlerde yaptığımız değişiklikleri sürüm geçmişine not edelim;
 // kullanıcılar bilgilensin. Tanımlar'da sürüm geçmişi kalsın: neler eklendi, değişti, hata vs."
@@ -2352,7 +2352,9 @@ function donemKilidiEngel(tarihler, showToast, islem = "Kayıt") {
 }
 const SAYFA_SEKMESI_ALANI = { muhasebe: "odemetahsilat", cekler: "odemetahsilat", odemerapor: "odemetahsilat", bankaexcel: "odemetahsilat", teklif: "siparis" }; // teklif: v1.723.0, Sipariş'in alt sekmesi
 const SURUM_GECMISI = [
-    { surum: "1.744.66", tarih: "29.11.2026", eklenen: [], degisen: [], duzeltilen: ["Tanımlar sunucudan hiç okunamadan açılan cihazda bekleyen tanım kaydı, bağlantı gelince başka cihazın aynı öğede yaptığı ad / kod değişikliğini eski kopyayla sessizce geri alabiliyordu (iki tanım işinin sırasına bağlıydı; yük altında ortaya çıkıyordu). Geçici taban artık yazmaya da taşınıyor, tabansız yazma yapılmıyor; yalnız bu cihazda olan öğe çakışma sayılmıyor, başka cihazda silinmiş kayıt yeniden oluşmuyor; gerçek çakışmada otomatik işler de yazmıyor. (1.744.65 numarası geri dönüş sürümüne ayrıldı.)"] },
+    { surum: "1.744.71", tarih: "30.11.2026", eklenen: [], degisen: ["Sunucudaki reçete tüketim denetimi en az sürüm 9 olmalı (kısmi teslimin kalan işi hammadde başına doğrulanıyor). (1.744.70 geri dönüş paketinin numarasıdır; bu sürüm 1.744.69'un yerine geçer.)"], duzeltilen: ["Kısmi teslimde kalan çiftlerin reçeteden hesaplanan hammaddesi hiç düşülmüyordu (ör. 20 + 12 teslimde yalnız 20 çiftin malzemesi). Artık her hammadde için ayrı karar veriliyor: iş verilirken ELLE girilen miktar ilk teslimde bir kez ve tamamen düşülür, reçeteden hesaplanan hammadde her teslimde o teslimin adedi kadar düşülür; iki kısmi teslimin toplamı tam teslimle aynı.", "Kısmi teslim edilen tamir işinin kalan çiftlerinde seçilen tamir hammaddeleri de düşülüyor."] },
+    { surum: "1.744.69", tarih: "29.11.2026", eklenen: [], degisen: ["Üretim teslimi ve ara proses fişine \"reçeteye göre tüketildi\" işareti eklendi; sunucudaki reçete tüketim denetimi en az sürüm 8 olmalı. Sunucu artık tüketimi BU TESLİMİN beden dağılımıyla karşılaştırır: yalnız 41 teslim edilirken 40'ın reçete satırıyla tüketim, yanlış adetle tüketim ve teslim formu açıkken reçetede bedeni / \"Tüm Bedenler\" kapsamı değişen satırın eski hesabı reddedilir; hiçbir kayıt ve miktar değişmez, sayfa yenilenip yeniden denenir. (1.744.68 numarası geri dönüş sürümüne ayrıldı.)"], duzeltilen: [] },
+    { surum: "1.744.67", tarih: "29.11.2026", eklenen: [], degisen: [], duzeltilen: ["(1.744.66 bu düzeltmenin ilk derlemesiydi; yayınlanmadı.) Tanımlar sunucudan hiç okunamadan açılan cihazda bekleyen tanım kaydı, bağlantı gelince başka cihazın aynı öğede yaptığı ad / kod değişikliğini eski kopyayla sessizce geri alabiliyordu (iki tanım işinin sırasına bağlıydı; yük altında ortaya çıkıyordu). Geçici taban artık yazmaya da taşınıyor, tabansız yazma yapılmıyor; yalnız bu cihazda olan öğe çakışma sayılmıyor, başka cihazda silinmiş kayıt yeniden oluşmuyor; gerçek çakışmada otomatik işler de yazmıyor. Bekleyen tanım kaydının tabanı saklanamadıysa (çok büyük ya da depolama hatası) ortak kayıttaki farklar artık sessizce sunucudakiyle değiştirilmiyor: yazma duruyor, bu cihazın değeri korunuyor ve İnceleme şeridinde karar isteniyor. (1.744.65 numarası geri dönüş sürümüne ayrıldı.)"] },
     { surum: "1.744.64", tarih: "29.11.2026", eklenen: [], degisen: ["Sunucudaki reçete tüketim denetimi (Paket R, en az sürüm 7) reçeteye bağlı HER gönderimden önce yeniden soruluyor; olumlu yanıt artık oturum boyunca saklanmıyor — paket sonradan kaldırılırsa açık kalan sayfa da tüketimi göndermiyor. (1.744.63 numarası geri dönüş sürümüne ayrıldığı için atlandı.)"], duzeltilen: [] },
     { surum: "1.744.62", tarih: "29.11.2026", eklenen: [], degisen: ["Sunucudaki reçete tüketim denetimi az önce kaldırılmışsa (sunucu önbelleği bayatken dönen hata) da \"kurulu değil\" olarak tanınır ve doğru açıklama gösterilir; tüketim iki durumda da gönderilmez."], duzeltilen: [] },
     { surum: "1.744.61", tarih: "29.11.2026", eklenen: ["Reçeteye bağlı tüketimden önce sunucudaki reçete tüketim denetiminin (Paket R, sürüm 6) kurulu olduğu doğrulanır; kurulu değilse ya da eskiyse tüketim gönderilmez, açıklayıcı mesaj gösterilir.", "Reçete: yeni ya da bağlantısı değişen satır pasif bir renk / ölçü kaydına bağlanıyorsa reçete kaydedilmez (eski satırın yalnız miktarını düzenlemek engellenmez)."], degisen: [], duzeltilen: ["Sipariş: ürününde aynı adlı iki renk kaydı (ör. Kahve K1 / K2) varken seçilmiş kayıt, sipariş kaydedilirken ilk kayda dönüşebiliyordu — ürün ya da renk değiştirilmese bile. Seçilmiş geçerli kimlik artık korunuyor; seçim yokken belirsizlikte hiçbir kayıt seçilmiyor."] },
@@ -6059,21 +6061,48 @@ function tanimBekleyenTabanOku() {
         return undefined;
     }
 }
+// TABAN KAYBOLDU İŞARETİ (v1.744.66 — kullanıcı, 29 Kasım: "Bekleyen tanım yazması varken gerçek taban kaybolmuşsa, ortak kayıttaki
+// farklı değerleri sessizce sunucudakiyle değiştirme. Yerel değişikliğin kopyasını inceleme için koru ve açık karar iste").
+// Bu cihazın bir tabanı VARDI (Tanımlar sunucudan okunmuştu) ama bekleyen kayıtla birlikte saklanamadı: 1,5 MB sınırını aştı ya da
+// depolama hata verdi (kota). Sayfa yenilenince taban yoktur; "hiç okumamış cihaz" (eski kopya → sunucu esas) ile KARIŞTIRILMAMALI:
+// burada bekleyen kayıt kullanıcının GERÇEK değişikliği olabilir. Küçük bir işaret kalır (yerel depo + bellek); işaret varken
+// tabansız birleştirme, ortak kayıttaki her farkı ÇAKIŞMA sayar (091 `tanimKayipTaban`) — yazma durur, kullanıcıya sorulur.
+// Başarılı tanım yazmasında ve "Sunucudakini al" kararında tabanla birlikte silinir.
+const TANIM_TABAN_KAYIP = "tanimlar:bekleyen-taban-kayip";
+let _tanimTabanKayipBellek = false;
+function tanimTabanKayipMi() {
+    if (_tanimTabanKayipBellek)
+        return true;
+    try {
+        return window.localStorage.getItem(TANIM_TABAN_KAYIP) === "1";
+    }
+    catch (e) {
+        return false;
+    }
+}
 function tanimBekleyenTabanSakla(taban) {
     if (!taban)
-        return;
+        return; // taban hiç yoktu (sunucu hiç okunmadı): kaybolan bir şey yok — tabansız kural (091 `tabansizTaban`)
     try {
         if (window.localStorage.getItem(TANIM_BEKLEYEN_TABAN))
             return; // ilk düşüşteki taban kalır
         const m = JSON.stringify(taban);
         if (m.length > 1.5 * 1024 * 1024)
-            return;
+            throw new Error("taban büyük");
         window.localStorage.setItem(TANIM_BEKLEYEN_TABAN, m);
     }
-    catch (e) { /* kota / erişim yok — iki yönlü birleştirmeye düşer */ }
+    catch (e) {
+        // Saklanamadı (büyük / kota / erişim yok): işaret bırakılır. İşaret de yazılamazsa bellekte kalır (bu oturum için geçerli).
+        _tanimTabanKayipBellek = true;
+        try {
+            window.localStorage.setItem(TANIM_TABAN_KAYIP, "1");
+        }
+        catch (e2) { /* */ }
+    }
 }
-function tanimBekleyenTabanSil() { try {
+function tanimBekleyenTabanSil() { _tanimTabanKayipBellek = false; try {
     window.localStorage.removeItem(TANIM_BEKLEYEN_TABAN);
+    window.localStorage.removeItem(TANIM_TABAN_KAYIP);
 }
 catch (e) { /* */ } }
 // TANIMLAR YAZMASI YOLDAYKEN STOK YAZMASI BEKLER (v1.744.56 — ölçüm: mamule kartta yeni renk eklenince açılan model rengi Tanımlar'a
@@ -6114,7 +6143,9 @@ function uretimEmriKimliksizMi(u) {
 // SONUÇ SAKLANMAZ (v1.744.64 — inceleme bulgusu: olumlu yanıt oturum boyunca saklanıyordu; paket geri alınınca AÇIK kalan sayfa yeniden
 // sormuyor, reçeteye bağlı tüketimi denetimsiz eski yola gönderiyordu). Reçete bağı taşıyan HER gönderimden hemen önce yeniden sorulur:
 // küçük, salt okur bir istek; teslim başına bir kez. Olumsuz yanıt da saklanmaz — paket kurulunca sayfa yenilemeden çalışır.
-const RECETE_PAKET_SURUMU = 7;
+// Sürüm 8 (v1.744.69): sunucu tüketimi bu teslimin beden dağılımıyla da karşılaştırır (KR092 / KR093) — istemci fişe işaret koyar.
+// Sürüm 9 (v1.744.71): kısmi teslimin kalan işi hammadde anahtarı başına (`dusulenHammaddeler`) — sunucu listeyi ve kalan tüketimi doğrular.
+const RECETE_PAKET_SURUMU = 9;
 async function recetePaketiDenetle() {
     let s;
     // GET: yalnız okur (sunucuda `stable`); yazma kapılarına (çevrimdışı kilit, eksik yükleme) takılmaz, kapıları da gevşetmez.
@@ -6250,7 +6281,8 @@ function tekilYaz(anahtar, tablo, veri, secenek = {}) {
             // karşılaştırma yapılamıyor, iki yönlü birleştirmede aynı kimlikte bu cihaz kazanıyordu. Taban, tazelemeyle AYNI kuralla kurulur
             // (091 `tabansizTaban`): yalnız bu cihazda olan öğe bu cihazın eklediğidir; ortak kimlikte sunucu hâli esas — eski kopya
             // başka cihazın değişikliğini geri almaz, başka cihazda silinmiş kayıt yeniden oluşmaz.
-            const taban = (tabanCagri === undefined && bulut && typeof tabansizTaban === "function") ? tabansizTaban(veri, bulut) : tabanCagri;
+            // TABAN KAYBOLDUYSA (işaret, yukarıda) ortak kayıttaki farklar çakışmadır: aşağıdaki denetim yazmayı durdurur.
+            const taban = (tabanCagri === undefined && bulut && typeof tabansizTaban === "function") ? (tanimTabanKayipMi() ? tanimKayipTaban(veri, bulut) : tabansizTaban(veri, bulut)) : tabanCagri;
             // ONAY YALNIZ GÖRÜLEN ÇAKIŞMAYI ÇÖZER (kullanıcı, 27 Kasım: "'Benimkini uygula' seçildiğinde sürümü yeniden denetle; bu sırada
             // başka cihazın eklediği kayıt silinmemeli; yalnız onaylanan çatışma çözülmeli"). Kullanıcı şeritte gördüğü listeyi onaylar
             // (`secenek.onaylananCakismalar`); her denemede çakışmalar YENİDEN hesaplanır, onaylanan sayılan yalnız aynı yol + aynı iki değer.
@@ -18079,7 +18111,11 @@ function uretimTeslimSunucuYuku({ siparis, prosesAdi, atamaFisAdi, eskiStok, yen
             aciklama: `Üretim ${siparis.siparisNo} · ${prosesAdi} teslimi — ${siparis.model || ""}${siparis.renk ? ` ${siparis.renk}` : ""}`.trim(),
             kullanici: kullaniciAd, kalemler,
             // Atamanın eski usul adı: fiş defterinden üretime dönüş (hangi adım, hangi atama) bununla kurulur.
-            ek: { proses: prosesAdi, uretimFisAdi: atamaFisAdi },
+            // REÇETE TÜKETİMİ İŞARETİ (v1.744.69 — Paket R sürüm 8): bu fişin tüketimi istemcide REÇETEDEN hesaplandı. Sunucu tüketimi bu
+            // teslimin beden dağılımıyla karşılaştırır (`rct_teslim_denetle`): beklenmeyen satır, yanlış miktar ve EKSİK satır reddedilir.
+            // Eksik satır ancak işaretle anlaşılır: form açıkken reçetede bedeni değişen satır için istemci hiç tüketim satırı göndermemiş
+            // olabilir. Eski istemci işaret göndermez — sunucu onların fişinde bugünkü yolu sürdürür.
+            ek: { proses: prosesAdi, uretimFisAdi: atamaFisAdi, receteTuketimi: true },
         },
         stok: { satirlar: stokSatirlari },
         cari: { satirlar: cariSatirlari },
@@ -18261,8 +18297,17 @@ function useUretimTeslim(d) {
                     "Bu bedenler için hammadde DÜŞÜLMEDİ. Ürün kartı > Reçete sekmesinden tamamlayın.");
             }
         }
+        // KISMİ TESLİMDE İKİ AYRI DURUM (1.744.71; kullanıcı: "elle verilen toplam ilk teslimde tamamen düşüldü ile reçeteden yalnız teslim
+        // edilen adet kadar düşüldü durumlarını ayır … tek genel bayrak bunları ayıramaz"). Eskiden kalan iş tek bayrakla (`hammaddeDusuldu`)
+        // işaretleniyor, kalan teslimde HİÇBİR hammadde düşülmüyordu: elle verilen için doğru (toplamın tamamı ilk teslimde çıktı), ama
+        // reçeteden hesaplanan hammadde için yanlıştı — 20 + 12 teslimde yalnız 20 çiftin malzemesi düşüyordu. Şimdi:
+        //   • elle verilen anahtar (hammadde|renk|boy): toplamın TAMAMI bu işin İLK teslimde düşülür (bu teslimde o anahtarın bedeni olmasa
+        //     bile — malzeme ustaya bütünüyle verildi) ve anahtar kalan işin `dusulenHammaddeler` listesine yazılır;
+        //   • reçeteden hesaplanan anahtar: her teslimde yalnız o teslimin adedi kadar; kalan iş kendi tesliminde kendi adedini düşer.
+        // İki kısmi teslimin toplamı tam teslimle aynıdır. Sunucu (Paket R sürüm 9) aynı kuralı ve kalan işin listesini doğrular.
+        const dusulenAnahtarlar = new Set(Array.isArray(atama.dusulenHammaddeler) ? atama.dusulenHammaddeler : []);
+        const verilenDusuldu = new Set();
         if (urun && urun.recete) {
-            const verilenDusuldu = new Set();
             nextStok = stok.map((p) => {
                 let pDegisti = false;
                 let variants = p.variants;
@@ -18271,7 +18316,10 @@ function useUretimTeslim(d) {
                     .filter((r) => {
                     // KISMİ TESLİMİN KALANI (v1.639.0, denetim — kritik): ilk teslimde VERİLEN hammaddenin tamamı düşüldü;
                     // kalan atama reçeteden bir daha düşmesin (32 çiftte 300 desi veriliyor, 20+12 teslimde 300 + 112,5 çıkıyordu).
-                    if (atama.hammaddeDusuldu)
+                    // ESKİ KALAN İŞ (1.744.71 öncesi): tek genel bayrak, anahtar listesi yok → bugünkü gibi hiç düşülmez (eski emirlere dokunulmaz).
+                    // Yeni kalan işte karar ANAHTAR başına (aşağıda `dusulenAnahtarlar`): elle verilen toplamı ilk teslimde tamamen düşülen
+                    // anahtar atlanır, reçeteden hesaplanan anahtar kalan teslimin kendi adedi kadar düşülür.
+                    if (atama.hammaddeDusuldu && !Array.isArray(atama.dusulenHammaddeler))
                         return false;
                     if (r.proses !== prosesAdi || !receteSatiriMamulRenginde(r, urun && urun.id, siparis.renk, siparis.renkId) || r.hammaddeUrunId !== p.id)
                         return false;
@@ -18286,8 +18334,6 @@ function useUretimTeslim(d) {
                     const uretilenMiktar = r.mamulBeden === "Tüm Bedenler"
                         ? Object.values(atamaBedenMiktarlari).reduce((s, m) => s + m, 0)
                         : (atamaBedenMiktarlari[receteSatiriBedenAdi(r, urun && urun.id, Object.keys(atamaBedenMiktarlari), siparis.olcuIdleri)] || 0);
-                    if (!uretilenMiktar)
-                        return;
                     // ELLE VERİLEN MİKTAR REÇETEYİ EZER (kullanıcı, 19 Eylül: "elle doldurduğumuzda
                     // yazılıyor ama yine reçeteden çekiyor... burada sadece elle girilen miktarı üretime
                     // çıkış yapması gerekiyor").
@@ -18299,6 +18345,12 @@ function useUretimTeslim(d) {
                     const _etkinRenkOn = ambalajRengiUygula(r, siparis, stok);
                     const _verilenAnahtar = `${r.hammaddeUrunId}|${_etkinRenkOn}|${r.beden}`;
                     const _verilenKayit = (atama.verilenHammaddeler || {})[_verilenAnahtar];
+                    // Bu anahtarın elle verilen toplamı bu işin önceki (kısmi) tesliminde tamamen düşüldü → bir daha düşülmez.
+                    if (dusulenAnahtarlar.has(_verilenAnahtar))
+                        return;
+                    // Elle verilen anahtar adetten bağımsız (toplamın tamamı tek satırda); reçeteden hesaplanan satır bu teslimde adedi yoksa düşmez.
+                    if (!(_verilenKayit && _verilenKayit.verilen != null) && !uretilenMiktar)
+                        return;
                     // VERİLEN TOPLAM BİR KEZ (v1.568.0, denetim — kritik): verilen miktar hammadde|renk|boy başına TOPLAMDIR
                     // (310: o anahtara düşen bütün reçete satırları toplanır). Aynı anahtara birden çok satır düşünce (beden beden
                     // satır, boy hep "Standart"/"120 cm") her satır toplamın TAMAMINI düşüyordu — 3 bedende 3 kat çıkış.
@@ -18324,7 +18376,9 @@ function useUretimTeslim(d) {
                     if (!tuketimDetay[r.hammaddeAd])
                         tuketimDetay[r.hammaddeAd] = { toplam: 0, birim: hammaddeBirimi(r.hammaddeUrunId, stok, r.birim), parcalar: [] };
                     tuketimDetay[r.hammaddeAd].toplam = Math.round((tuketimDetay[r.hammaddeAd].toplam + tuketilecek) * 1000) / 1000;
-                    tuketimDetay[r.hammaddeAd].parcalar.push(`${r.miktar}×${uretilenMiktar}${r.mamulBeden === "Tüm Bedenler" ? "" : ` (${r.mamulBeden})`}`);
+                    tuketimDetay[r.hammaddeAd].parcalar.push(_verilenKayit && _verilenKayit.verilen != null
+                        ? `elle verilen ${tuketilecek}`
+                        : `${r.miktar}×${uretilenMiktar}${r.mamulBeden === "Tüm Bedenler" ? "" : ` (${r.mamulBeden})`}`);
                     yeniHareketler.push({
                         id: uid("hrk"), tarih: new Date().toISOString(),
                         renk: etkinRenk, beden: r.beden, miktar: -tuketilecek,
@@ -18419,9 +18473,15 @@ function useUretimTeslim(d) {
                 id: uid("atama"), personelId: atama.personelId || null,
                 bedenMiktarlari: { ...kalanBedenleri }, miktar: stokYuvarla(atama.miktar - sonucToplam),
                 verildiMi: true, verilmeTarihi: atama.verilmeTarihi || new Date().toISOString(),
-                // Verilen hammadde ilk teslimde hesaplandı; kalan kısım reçeteye göre düşülür (ikinci kez "verilen" sayılmasın).
+                // Elle verilen toplamlar bu teslimde tamamen düşüldü; kalan iş "verilen" taşımaz (ikinci kez düşülmesin).
                 verilenHammaddeler: null,
-                // Hammadde bu atamanın tamamı için ilk teslimde düşüldü (verilen miktar) — kalan teslimde yeniden düşülmez (v1.639.0).
+                // ANAHTAR BAŞINA (1.744.71): elle verilen toplamı tamamen düşülmüş anahtarlar (öncekilerle birlikte). Listede olmayan hammadde kalan
+                // teslimde reçeteden, kalan teslimin adedi kadar düşülür. Sıralı: sunucu listeyi birebir karşılaştırır.
+                // ESKİ kalan işin (listesiz) kalanı eski biçimde kalır: ilk teslimde neyin elle verildiği bilinmiyor, listeyle reçeteden düşmek
+                // elle verileni ikinci kez düşürebilirdi.
+                ...(atama.hammaddeDusuldu && !Array.isArray(atama.dusulenHammaddeler) ? {} : { dusulenHammaddeler: [...new Set([...dusulenAnahtarlar, ...verilenDusuldu])].sort() }),
+                // Genel bayrak GERİ DÖNÜŞ istemcisi için kalır: liste bilmeyen eski istemci (1.744.70 / 1.744.48) kalan teslimde hiç düşmez — eski
+                // eksik düşüm, ama elle verilenin İKİ KEZ düşülmesinden güvenli. Yeni istemci listeyi görünce bayrağı yok sayar.
                 hammaddeDusuldu: true,
                 // Barkod: parça kodu taşıyan (bölünmüş) işte kalan kısım YENİ parça kodu alır — aynı kod sonraki proseste
                 // "zaten alındı" sayılır ve kalan parça oraya hiç akamazdı. Ana kodla ilerleyen işte kod aynı kalır.
@@ -18433,7 +18493,8 @@ function useUretimTeslim(d) {
                     return parcaBarkoduUret(anaKod, kodlar);
                 })(),
                 tamamlandiMi: false, tamamlanmaTarihi: null,
-                ...(atama.tamirMi ? { tamirMi: true, tamirKaynakProses: atama.tamirKaynakProses, tamirSebep: atama.tamirSebep, tamirUcret: atama.tamirUcret, tamirHammaddeler: [] } : {}),
+                // Tamirin seçili hammaddeleri kalan işe de geçer (1.744.71): eskiden [] yazılıyor, kalan tamir çiftlerinin malzemesi hiç düşmüyordu.
+                ...(atama.tamirMi ? { tamirMi: true, tamirKaynakProses: atama.tamirKaynakProses, tamirSebep: atama.tamirSebep, tamirUcret: atama.tamirUcret, tamirHammaddeler: [...(atama.tamirHammaddeler || [])] } : {}),
                 kismiKalanKaynak: atama.id,
             } : null;
             const yeniAtamalar = [...(p.atamalar || []).map((a) => a.id === atamaId
@@ -22513,8 +22574,26 @@ function useAcilisYukleme(d) {
                                 const o = await guvenliOku("tanimlar:data", null);
                                 // ÜÇ YÖNLÜ (v1.744.16): bekleyen değişikliğin dayandığı taban saklıysa (030 `tanimBekleyenTabanOku`) yalnız bu
                                 // cihazın GERÇEK değişikliği kazanır; başka cihazın bu arada değiştirdiği ad / kod eski kopyayla geri alınmaz.
-                                if (o.deger)
-                                    bulut.tanimlar = tanimlarUzlastir(JSON.parse(o.deger), bulut.tanimlar, bulut.tanimlar ? (tanimBekleyenTabanOku() !== undefined ? tanimBekleyenTabanOku() : tabansizTaban(JSON.parse(o.deger), bulut.tanimlar)) : undefined, tanimSilinenleriOku()).tanimlar; // saklı taban yoksa TABANSIZ TABAN (091, v1.744.66): iki yönlü birleştirmede aynı kimlikte eski kopya kazanıp başka cihazın değişikliğini geri alıyordu
+                                // TABAN (v1.744.66): saklı taban → yoksa taban KAYBOLMUŞSA (030 işareti) `tanimKayipTaban`, hiç yoktuysa `tabansizTaban`
+                                // (iki yönlü birleştirmede aynı kimlikte eski kopya kazanıp başka cihazın değişikliğini geri alıyordu).
+                                // ÇAKIŞMA VARSA AÇILIŞTA UZLAŞTIRILMAZ: ekran bu cihazın hâlinde kalır ve bellekteki taban sunucu hâline DEĞİL bu
+                                // tabana çekilir — yoksa yeniden gönderim çakışmayı göremez, bu cihaz öbürünü sessizce ezerdi. Yazma çakışmayı bulur,
+                                // kayıt "inceleme"ye düşer, kullanıcıya sorulur.
+                                if (o.deger) {
+                                    const yerelT = JSON.parse(o.deger);
+                                    if (!bulut.tanimlar)
+                                        bulut.tanimlar = tanimlarUzlastir(yerelT, bulut.tanimlar, undefined, tanimSilinenleriOku()).tanimlar;
+                                    else {
+                                        const sakli = tanimBekleyenTabanOku();
+                                        const tb = sakli !== undefined ? sakli : (tanimTabanKayipMi() ? tanimKayipTaban(yerelT, bulut.tanimlar) : tabansizTaban(yerelT, bulut.tanimlar));
+                                        if (tanimCakismalari(yerelT, bulut.tanimlar, tb).length > 0) {
+                                            bulut.tanimlar = yerelT;
+                                            tekilTabanAyarla("tanimlar", tb);
+                                        }
+                                        else
+                                            bulut.tanimlar = tanimlarUzlastir(yerelT, bulut.tanimlar, tb, tanimSilinenleriOku()).tanimlar;
+                                    }
+                                }
                             }
                             catch (e) { /* */ }
                         }
@@ -23352,7 +23431,9 @@ async function tanimlariSunucudanTazele(mevcut, secenek) {
     let taban = tekilTabanOku("tanimlar");
     if (taban === undefined && bulut) {
         const bekleyenVar = typeof bekleyenYazmalariOku === "function" && !!bekleyenYazmalariOku()["tanimlar:data"];
-        taban = bekleyenVar ? tabansizTaban(mevcut, bulut) : mevcut;
+        //   · bekleyen VAR ve taban KAYBOLMUŞ (vardı, saklanamadı — 030 `tanimTabanKayipMi`) → `tanimKayipTaban`: ortak kayıttaki her fark
+        //     çakışmadır; aşağıdaki denetim uzlaştırmayı ve yazmayı durdurur, kullanıcıya sorulur (sunucu sessizce esas alınmaz).
+        taban = bekleyenVar ? (tanimTabanKayipMi() ? tanimKayipTaban(mevcut, bulut) : tabansizTaban(mevcut, bulut)) : mevcut;
         // KURULAN TABAN BELLEĞE DE YAZILIR (v1.744.66 — tanı: stok-v2/guvenlik/81). Eskiden yalnız bu işlevin yerel değişkenindeydi:
         // aşağıdaki çakışma dalı "taban olduğu gibi kalsın, yazma çakışmayı kendi bulur" diyerek dönünce yazma (030 `tanimSurumlu`)
         // TABANSIZ kalıyor, tabansızken çakışma görülemiyor ve iki yönlü birleştirmede aynı kimlikte bu cihaz kazanıyordu — başka
@@ -23398,6 +23479,39 @@ function tabansizTaban(yerel, bulut) {
         // sunucuda YENİDEN oluşurdu. Defterde olmayan, yalnız bu cihazda bulunan öğe ise bu cihazın yenisidir ve kalır.
         const silinmis = (bulut && bulut.__silinenler && typeof bulut.__silinenler === "object") ? bulut.__silinenler : {};
         t[alan] = y.filter((x) => bulutta.has(x.id) || silinmis[x.id]);
+    });
+    return t;
+}
+// TABAN KAYBOLMUŞKEN TABAN (v1.744.66). Bu cihazın bekleyen GERÇEK değişikliği olabilir ama hangi öğede olduğu bilinemez (taban
+// saklanamadı). Taban, iki tarafın ÜZERİNDE ANLAŞTIĞI kısımdır: ortak kimlikli öğede yalnız iki tarafta AYNI olan alanlar; farklı
+// alan tabanda YOKTUR → çakışma hesabı (089) "iki taraf da tabandan farklı" der ve o alanı listeler ("renkler › Siyah › ad").
+// Yalnız bir tarafta olan alan çakışma değildir (öbür tarafın eklediği). Kimliksiz üst alanlarda (ayarlar, firma bilgisi) da aynı
+// kural. Yalnız bu cihazda olan öğe ve sunucunun silinenler defteri `tabansizTaban` ile aynı. Otomatik alanlar (sayaçlar, silinenler
+// defteri) birleştirmenin kendi kuralıyla gider. Saf.
+function tanimKayipTaban(yerel, bulut) {
+    const t = tabansizTaban(yerel, bulut);
+    const es = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
+    const duz = (o) => o && typeof o === "object" && !Array.isArray(o);
+    const ortak = (y, b) => { const o = {}; Object.keys(y).forEach((k) => { if (k in b ? es(y[k], b[k]) : true)
+        o[k] = y[k]; }); return o; };
+    const kimlikli = (d) => Array.isArray(d) && d.length > 0 && d.every((x) => x && typeof x === "object" && x.id);
+    Object.keys(t).forEach((alan) => {
+        if (alan === "__silinenler" || alan === "kodSayaclari")
+            return;
+        const y = (yerel || {})[alan];
+        const b = (bulut || {})[alan];
+        if (b === undefined || b === null) {
+            delete t[alan];
+            return;
+        } // sunucuda yok: bu cihazın eklediği — taban da "yok"
+        if (kimlikli(t[alan]) && Array.isArray(b)) {
+            const bH = new Map(b.filter((x) => x && x.id).map((x) => [x.id, x]));
+            t[alan] = t[alan].map((x) => (bH.has(x.id) && duz(x) && duz(bH.get(x.id)) ? ortak(x, bH.get(x.id)) : x));
+        }
+        else if (duz(y) && duz(b))
+            t[alan] = ortak(y, b);
+        else if (!es(y, b))
+            delete t[alan];
     });
     return t;
 }
@@ -75825,7 +75939,7 @@ class HataKalkani extends React.Component {
       style: { padding: 24, fontFamily: "ui-monospace, monospace", background: "#FCE7DA",
                color: "#7A3B22", minHeight: "100vh", whiteSpace: "pre-wrap", lineHeight: 1.6 }
     },
-      React.createElement("h2", { style: { marginTop: 0, color: "#B85C2E" } }, "Uygulama durdu (s\u00FCr\u00FCm 1.744.66)"),
+      React.createElement("h2", { style: { marginTop: 0, color: "#B85C2E" } }, "Uygulama durdu (s\u00FCr\u00FCm 1.744.71)"),
       React.createElement("p", null, "Bu ekran\u0131n g\u00F6r\u00FCnt\u00FCs\u00FCn\u00FC g\u00F6nderin. Verileriniz diskte duruyor, silinmedi."),
       React.createElement("pre", { style: { background: "#fff", padding: 12, borderRadius: 6, overflow: "auto" } },
         String(h && h.message || h) + "\n\n" + String(h && h.stack || "")),

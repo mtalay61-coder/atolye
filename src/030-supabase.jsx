@@ -787,7 +787,8 @@ function uretimEmriKimliksizMi(u) {
 // sormuyor, reçeteye bağlı tüketimi denetimsiz eski yola gönderiyordu). Reçete bağı taşıyan HER gönderimden hemen önce yeniden sorulur:
 // küçük, salt okur bir istek; teslim başına bir kez. Olumsuz yanıt da saklanmaz — paket kurulunca sayfa yenilemeden çalışır.
 // Sürüm 8 (v1.744.69): sunucu tüketimi bu teslimin beden dağılımıyla da karşılaştırır (KR092 / KR093) — istemci fişe işaret koyar.
-const RECETE_PAKET_SURUMU = 8;
+// Sürüm 9 (v1.744.71): kısmi teslimin kalan işi hammadde anahtarı başına (`dusulenHammaddeler`) — sunucu listeyi ve kalan tüketimi doğrular.
+const RECETE_PAKET_SURUMU = 9;
 async function recetePaketiDenetle() {
   let s;
   // GET: yalnız okur (sunucuda `stable`); yazma kapılarına (çevrimdışı kilit, eksik yükleme) takılmaz, kapıları da gevşetmez.
