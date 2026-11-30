@@ -1,7 +1,7 @@
 ekran-k-istemci · PostgreSQL kipi (şablon b12_vosyr)
 
 ■ C1 yeni cari + hemen cari virmanı
-     sunucu: {"cari":1,"hareket":1,"yetim":0} · reddedilen: yok · bildirim: Cari virmanı kaydedildi — CVR-261129001 Geri al
+     sunucu: {"cari":1,"hareket":1,"yetim":0} · reddedilen: yok · bildirim: Cari virmanı kaydedildi — CVR-261130001 Geri al
   ✓ C1 yeni cari ve hemen ardından yazılan hareketi sunucuda; carisiz hareket yok; ret yok
   ✓ C1 sayfa hatası yok
 

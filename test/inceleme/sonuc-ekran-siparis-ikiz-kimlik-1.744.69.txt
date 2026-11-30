@@ -1,0 +1,17 @@
+ekran-siparis-ikiz-kimlik · istemci 1.744.69 · PostgreSQL kipi (şablon b12_vosyr) · Ekran Bot varyantları: Kahve K1 × 40, Kahve K2 × 40 (aynı ad, iki renk kaydı)
+
+■ 1 · YENİ SATIŞ SİPARİŞİ: Ekran Müşteri · Ekran Bot · Kahve · 40 ×2 — kayıt sorulur, K2 seçilir
+  kaydedildi · kayıt sorusu: ["r-kahve-a=Kahve — Renk · kod K1","r-kahve-b=Kahve — Renk · kod K2"] · bildirim: 
+  SUNUCU · kalem: ["Kahve/40 ×2 r-kahve-b/b-40"]
+  ✓ 1 · aynı adlı iki kayıt soruldu (K1 / K2 ayırt edilir); seçilen K2 kimliğiyle kaydedildi
+
+■ 2 · SİPARİŞ DÜZENLENİR, hiçbir şey değiştirilmeden kaydedilir
+  kaydedildi · bildirim:  · SUNUCU · kalem: ["Kahve/40 ×2 r-kahve-b/b-40"]
+  ✓ 2 · değişiklik yapılmadan kaydedilen siparişte kalem hâlâ K2 (ilk kayda dönüşmedi)
+
+■ 3 · SİPARİŞ DÜZENLENİR, miktar 2 → 5 yapılıp kaydedilir
+  kaydedildi · bildirim:  · SUNUCU · kalem: ["Kahve/40 ×5 r-kahve-b/b-40"]
+  ✓ 3 · miktarı değiştirilen kalem hâlâ K2
+
+  sayfa hatası: []
+SONUÇ: 3 geçti · 0 kaldı
