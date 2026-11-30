@@ -493,9 +493,9 @@ const VIRMAN_SEBEPLERI = [
   "Hesaplar arası aktarım",
   "Kasa devri",
 ];
-const SURUM = "1.744.83";
+const SURUM = "1.744.85";
 const SURUM_TARIHI = "2026-11-30";
-const SURUM_NOTU = "Stok kartının adı değişince fişler, gün sonu, fiyat, son alış ve maliyet ürünü kimliğiyle buluyor; güncel ad görünüyor, işlem anındaki ad korunuyor";
+const SURUM_NOTU = "Ad düzeni yalnız kullanıcının yazdığı yeni adlara uygulanıyor; stok kartının adı değişince fişler, gün sonu, fiyat, son alış ve maliyet ürünü kimliğiyle buluyor; güncel ad görünüyor, işlem anındaki ad korunuyor";
 
 // ================= SÜRÜM GEÇMİŞİ (23 Eylül, v1.421.0) =================
 // Kullanıcı: "Bundan sonra sürümlerde yaptığımız değişiklikleri sürüm geçmişine not edelim;
@@ -526,6 +526,7 @@ function donemKilidiEngel(tarihler, showToast, islem = "Kayıt") {
 const SAYFA_SEKMESI_ALANI = { muhasebe: "odemetahsilat", cekler: "odemetahsilat", odemerapor: "odemetahsilat", bankaexcel: "odemetahsilat", teklif: "siparis" };   // teklif: v1.723.0, Sipariş'in alt sekmesi
 
 const SURUM_GECMISI = [
+  { surum: "1.744.85", tarih: "30.11.2026", eklenen: [], degisen: ["Yeni kayıt adlarının \"her kelime büyük\" düzeni (1.744.81) artık YALNIZ kullanıcının bir kutuya yazdığı ya da sorulduğunda girdiği adlara uygulanıyor. Uygulamanın kendiliğinden açtığı kartların adları (\"Kesim işçiliği\", \"Üretim hammadde gideri\", \"Satış gelirleri\" gibi) değişmiyor. \"ve\", \"ile\" gibi bağlaçlar da her kelime gibi büyük başlıyor (\"Ve\", \"İle\"); kısaltma ve kod istisnaları aynen."], duzeltilen: [] },
   { surum: "1.744.83", tarih: "30.11.2026", eklenen: [], degisen: [], duzeltilen: ["Stok kartının adı değişince fiş ve gün sonu satırları ürünü KİMLİĞİYLE buluyor ve kartın güncel adını gösteriyor; fiş kesildiğindeki ad ayrıca korunuyor (Fişler ekranında parantez içinde). Geçmiş kayıtlar değiştirilmedi. Fiş satırları, cari kartı ve sipariş kartında aynı adlı iki ayrı kart artık tek satırda birleşmiyor.", "Fişler ekranında satırın birim fiyatı, kuru ve tutarı ürün adıyla değil, stok satırıyla ortak hareket kimliğiyle bulunuyor: kart adı değişince fiyat \"—\" kalmıyor; aynı fişte aynı ürünün farklı fiyatlı iki satırı ayrı satırda kendi fiyatıyla görünüyor. Fiyat satırı kimlikle bulunamazsa tahmin edilmiyor, \"—\" açıklamasıyla kalıyor.", "Son alış fiyatları (ürün kartı, alış fişindeki son alış notu), hammadde maliyeti (son 3 ay alış ortalaması) ve gün sonu stok tutarı ürünü KİMLİĞİYLE buluyor: kart adı değişince alışlar karttan kopmuyor, aynı adlı iki ayrı kart birbirinin fiyatını almıyor. Ürün kimliği bilinmeyen eski alış kaydı hiçbir karta tahminle bağlanmıyor; ürün kartında \"kimliksiz, bağlanmadı\" diye ayrıca listeleniyor."] },
   { surum: "1.744.81", tarih: "30.11.2026", eklenen: ["Yeni kayıtların adları otomatik düzenleniyor: her kelimenin ilk harfi büyük, kalanı küçük (DİAMOND → Diamond, DENEME HAMMADDE → Deneme Hammadde; Türkçe İ/i, I/ı kurallarıyla). Ad kutusu terk edilince düzeltilmiş hâl görünür; kaydet'e doğrudan basılsa da uygulanır. Rakam içeren kelimeler (27001, MT268), e-posta / adresler ve kısaltmalar (LTD, ŞTİ, A.Ş., PVC, EVA, MM, KDV…; Tanımlar › Ürün › Özel'den eklenebilir) değişmez. Var olan kayıtların adları değişmez; ölçü (beden / boyut) adları düzenlenmez."], degisen: [], duzeltilen: [] },
   { surum: "1.744.80", tarih: "30.11.2026", eklenen: [], degisen: [], duzeltilen: ["Ürün kartı (ya da sipariş, üretim gibi bir kayıt penceresi) açıkken menüden, mobil alt çubuktan, \"Tümü\" listesinden ya da sekme şeridinden bir ekran seçilince o ekran öne geliyor; açık kart kapanmadan şeritte bekliyor (içindeki değişiklikler korunur). Önce yalnız sekme şeridi böyle çalışıyordu, menü seçimi kartın arkasında kalıyordu.", "Telefonda tam ekran pencereler (ürün kartı, sipariş, üretim, yazdırma, fatura…) alt çubuğun üstüne binmiyor; kart açıkken de menüye ulaşılıyor. (1.744.79 geri dönüş paketinin numarasıdır.)"] },

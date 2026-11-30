@@ -1670,7 +1670,7 @@ function ProductMatrixCard({
                       value={editForm.tedarikciId || ""}
                       onChange={(e) => {
                         if (e.target.value === "__yeni__") {
-                          const ad = window.prompt("Yeni tedarikçi unvanı:");
+                          const ad = kullaniciAdSor("Yeni tedarikçi unvanı:");
                           if (!ad || !ad.trim()) return;
                           const yeniId = onHizliCariEkle && onHizliCariEkle(ad, "Tedarikçi");
                           if (yeniId) setEditForm({ ...editForm, tedarikciId: yeniId });
@@ -1799,7 +1799,7 @@ function ProductMatrixCard({
                         // Yeni tedarikçi buradan da açılabilir — ürün düzenlerken listede yoksa
                         // formu kapatıp Cari modülüne gitmek gereksiz bir yol.
                         if (e.target.value === "__yeni__") {
-                          const ad = window.prompt("Yeni tedarikçi unvanı:");
+                          const ad = kullaniciAdSor("Yeni tedarikçi unvanı:");
                           if (!ad || !ad.trim()) return;
                           const yeniId = onHizliCariEkle && onHizliCariEkle(ad, "Tedarikçi");
                           if (yeniId) setEditForm({ ...editForm, tedarikciId: yeniId });
@@ -2884,7 +2884,7 @@ function ProductMatrixCard({
             {(product.recete || []).length > 0 && onReceteSablonuKaydet && (
               <button type="button" className="btn-ghost" data-recete-sablon-kaydet="1"
                 onClick={() => {
-                  const ad = window.prompt("Şablon adı (örn. Standart bot malzemeleri):", "");
+                  const ad = kullaniciAdSor("Şablon adı (örn. Standart bot malzemeleri):", "");
                   if (!ad || !ad.trim()) return;
                   const { satirlar, atlananlar } = recetedenSablonSatirlari(product.recete, product.variants);
                   if (satirlar.length === 0) { (showToast || (() => {}))("Şablona girecek satır yok — şablon oluşmadı"); return; }
@@ -7057,7 +7057,7 @@ function ProductMatrixCard({
                                     <select value={gr ? gr.id : ""} data-fk-renk-grup={r} title="Fiyat grubu — aynı gruptaki renkler aynı fiyatı alır"
                                       onChange={(e) => {
                                         const v = e.target.value;
-                                        if (v === "__yeni__") { const ad = (window.prompt("Yeni grup adı (ör. Süetler):", "") || "").trim(); if (ad) renkGrubaAta(r, null, ad); return; }
+                                        if (v === "__yeni__") { const ad = (kullaniciAdSor("Yeni grup adı (ör. Süetler):", "") || "").trim(); if (ad) renkGrubaAta(r, null, ad); return; }
                                         renkGrubaAta(r, v || null);
                                       }}
                                       style={{ marginLeft: 6, fontSize: 10, fontWeight: 700, padding: "1px 2px", borderRadius: "var(--erp-r-pill)", maxWidth: 110,

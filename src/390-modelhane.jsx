@@ -550,7 +550,7 @@ function ModelKarti({ model, onGuncelle, onAsamaDegistir, onKoleksiyonaAl, showT
               {satirlar.length > 0 && onReceteSablonuKaydet && (
                 <button type="button" className="btn-ghost" data-model-sablon-kaydet="1" style={{ fontSize: 12, padding: "6px 10px", alignSelf: "flex-end" }}
                   onClick={() => {
-                    const ad = window.prompt("Şablon adı:", "");
+                    const ad = kullaniciAdSor("Şablon adı:", "");
                     if (!ad || !ad.trim()) return;
                     onReceteSablonuKaydet({ id: uid("rsab"), ad: ad.trim(), satirlar: satirlar.map((r) => ({ id: uid("ss"),
                       hammaddeUrunId: r.hammaddeUrunId, hammaddeAd: r.hammaddeAd, renk: r.renk || "Standart", beden: r.beden || "Standart",

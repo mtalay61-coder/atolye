@@ -1,7 +1,7 @@
 // BİRİM TESTİ — YENİ KAYITLARDA AD DÜZENİ (v1.744.81). Kullanıcı: "DİAMOND → Diamond, DENEME HAMMADDE → Deneme Hammadde. Her kelimenin ilk
 // harfi büyük, kalanı küçük olsun; Türkçe İ/i ve I/ı kurallarına uyulsun … Kod, barkod, stok numarası, e-posta, URL, parola ve belirlenen
 // kısaltmalar değişmesin. Mevcut kayıtlar topluca değiştirilmesin."
-const { adDuzenle, yeniKayitAdlari, yeniTanimAdlari } = require("./erp.cjs");
+const { adDuzenle, yeniKayitAdlari, yeniTanimAdlari, kullaniciAdGirdisiKaydet, kullaniciAdGirdisiMi } = require("./erp.cjs");
 let hata = 0;
 const bekle = (ad, a, b) => { const ok = JSON.stringify(a) === JSON.stringify(b); console.log(`  ${ok ? "✓" : "✗"} ${ad}`); if (!ok) { hata = 1; console.log("    beklenen:", JSON.stringify(b), "· çıkan:", JSON.stringify(a)); } };
 bekle("kullanıcının örnekleri", [adDuzenle("DİAMOND"), adDuzenle("DENEME HAMMADDE")], ["Diamond", "Deneme Hammadde"]);
@@ -24,5 +24,18 @@ const t1 = { ...t0, renkler: [...t0.renkler, { id: "r2", ad: "KAHVE SÜET" }], b
 const t2 = yeniTanimAdlari(t0, t1);
 bekle("Tanımlar: yeni renk / kullanıcı düzenlenir; var olan SİYAH / ALİ aynen; ölçü (beden / boyut) listesi DÜZENLENMEZ (XL, PLATFORM)",
   [t2.renkler.map((x) => x.ad), t2.kullanicilar.map((x) => x.ad), t2.bedenler.map((x) => x.ad)], [["SİYAH", "Kahve Süet"], ["ALİ", "Veli Usta"], ["36", "XL", "PLATFORM"]]);
+// v1.744.85 (kullanıcı kararı): bağlaçlar da her kelime gibi büyük başlar; kısaltma / kod istisnaları aynen.
+bekle("bağlaçlar: KUMAŞ VE DERİ → Kumaş Ve Deri; BOYA İLE CİLA → Boya İle Cila; alışlar (mal ve hammadde) → Alışlar (Mal Ve Hammadde)",
+  [adDuzenle("KUMAŞ VE DERİ"), adDuzenle("BOYA İLE CİLA"), adDuzenle("alışlar (mal ve hammadde)")], ["Kumaş Ve Deri", "Boya İle Cila", "Alışlar (Mal Ve Hammadde)"]);
+// v1.744.85: kayıt geçidi YALNIZ kullanıcının yazdığı adı düzeltir; uygulamanın otomatik kurduğu ad ("Kesim işçiliği") değişmez.
+kullaniciAdGirdisiKaydet("  NUMUNE   giderleri ");
+const g0 = [{ id: "k0", ad: "Eski Kart" }];
+const g1 = [...g0, { id: "k1", ad: "NUMUNE giderleri" }, { id: "k2", ad: "Kesim işçiliği" }, { id: "k3", ad: "Satış gelirleri" }];
+const g2 = yeniKayitAdlari(g0, g1, ["ad"], [], { yalnizGirilen: kullaniciAdGirdisiMi });
+bekle("geçit + girdi kaydı: yazılan 'NUMUNE giderleri' (boşluk farkıyla) düzelir; otomatik 'Kesim işçiliği', 'Satış gelirleri' AYNEN",
+  g2.map((x) => x.ad), ["Eski Kart", "Numune Giderleri", "Kesim işçiliği", "Satış gelirleri"]);
+const t3 = yeniTanimAdlari({ giderKartlari: g0 }, { giderKartlari: g1 }, { yalnizGirilen: kullaniciAdGirdisiMi });
+bekle("Tanımlar geçidi de aynı kuralla", t3.giderKartlari.map((x) => x.ad), ["Eski Kart", "Numune Giderleri", "Kesim işçiliği", "Satış gelirleri"]);
+bekle("seçenek verilmezse (saf kullanım) eskisi gibi hepsi", yeniKayitAdlari(g0, g1, ["ad"]).map((x) => x.ad), ["Eski Kart", "Numune Giderleri", "Kesim İşçiliği", "Satış Gelirleri"]);
 console.log(hata ? "BAŞARISIZ" : "TAMAM");
 process.exit(hata);
