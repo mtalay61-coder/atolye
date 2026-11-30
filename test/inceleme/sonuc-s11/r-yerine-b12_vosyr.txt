@@ -1,0 +1,35 @@
+r-yerine-sina · şablon b12_vosyr · Paket R sürüm 9
+— yerine koyma (1.744.48: satır silinir, kimliksiz kopyası eklenir)
+  ✗ KALDI Y1 tek satır Siyah → Kahve (kopya r-siyah taşır): kabul; kimlik addan yeniden bulundu (r-kahve); öteki satır aynen — görülen ["KR081",["Siyah:Siyah:r-siyah","Taba:Siyah:r-siyah"]] · beklenen ["tamam",["Siyah:Kahve:r-kahve","Taba:Siyah:r-siyah"]]
+  ✗ KALDI Y2 iki satır birden, iki model rengi (mamul rengi kimliği yok, model adı eşleşir): her biri kendi silinen satırıyla eşleşti — görülen ["KR081",["Siyah:Siyah:r-siyah","Taba:Siyah:r-siyah"]] · beklenen ["tamam",["Siyah:Kahve:r-kahve","Taba:Bej:r-bej"]]
+  ✗ KALDI Y3 yer tutucu adlı satır (Standart) → Bej (canlıdaki durum): kabul; r-bej — görülen ["KR081",["Siyah:Standart:r-siyah"]] · beklenen ["tamam",["Siyah:Bej:r-bej"]]
+  ✗ KALDI Y4 yeni ad hammaddenin varyantlarında yok (Mor): kabul, kimlik BOŞALTILDI (uydurma yok) — görülen ["KR081",["Siyah:Siyah:r-siyah"]] · beklenen ["tamam",["Siyah:Mor:-"]]
+— belirsizlik ve katılık (her retten sonra reçete AYNI)
+  ✗ KALDI B1 iki İKİZ satır silindi, iki yeni satır farklı renklere (hangisi hangisinin yerine belli değil): KR081 'birden çok satırla eşleşiyor' — görülen ["KR081",false,"[\"Siyah:Siyah:r-siyah\",\"Siyah:Siyah:r-siyah\"]"] · beklenen ["KR081",true,"[\"Siyah:Siyah:r-siyah\",\"Siyah:Siyah:r-siyah\"]"]
+  ✗ KALDI B2 bir satır silindi, aynı anahtarlı İKİ yeni satır (Kahve, Bej): belirsiz → KR081, reçete aynı — görülen ["KR081",false,"[\"Siyah:Siyah:r-siyah\"]"] · beklenen ["KR081",true,"[\"Siyah:Siyah:r-siyah\"]"]
+  ✓ B3 rengi ve MİKTARI birlikte değişen kopya (anahtar tutmaz → yeni satır): gerçek çelişki KR081 (eşleşme belirsiz iletisi değil)
+  ✓ B4 rengi ve PROSESİ birlikte değişen kopya: eşleşmez, KR081
+  ✓ B5 GERÇEK ÇELİŞKİLİ YENİ SATIR (hiçbir şey silinmedi, kaynak yok; ad Kahve + kimlik Siyah): KR081
+  ✗ KALDI B6 b silindi, yerine aynı model (Taba) + aynı kimlik (r-siyah) + öteki alanları aynı, adı Kahve olan yeni satır: tek aday → eşleşir, kimlik yeniden bulunur — görülen ["KR081",["Siyah:Siyah:r-siyah","Taba:Siyah:r-siyah"]] · beklenen ["tamam",["Siyah:Siyah:r-siyah","Taba:Kahve:r-kahve"]]
+  ✓ B7 silinen satırın kimliği (r-siyah) DEĞİL başka kimlik (r-bej) taşıyan çelişkili yeni satır: eşleşmez, KR081
+— kopyalama (1.744.48: eksik model rengi için satır silinmeden kopyalanır)
+  ✗ KALDI K1 kaynak değişmeden duruyor, kopya Taba modeline Kahve (r-siyah taşır): kabul, r-kahve; kaynak aynen — görülen ["KR081",["Siyah:Siyah:r-siyah"]] · beklenen ["tamam",["Siyah:Siyah:r-siyah","Taba:Kahve:r-kahve"]]
+  ✗ KALDI K2 iki kaynak aday, ikisi de aynı renk adı + kimlik (Siyah / r-siyah): sonuç aynı, kabul (r-bej) — görülen ["KR081",[]] · beklenen ["tamam",["Taba:Bej:r-bej"]]
+  ✗ KALDI K3 iki kaynak aday FARKLI renk adı taşıyor (Siyah / Koyu Siyah, ikisi r-siyah): belirsiz → KR081, reçete aynı — görülen ["KR081",false,"[\"Lacivert:Koyu Siyah:r-siyah\",\"Siyah:Siyah:r-siyah\"]"] · beklenen ["KR081",true,"[\"Lacivert:Koyu Siyah:r-siyah\",\"Siyah:Siyah:r-siyah\"]"]
+  ✓ K4 [SÜRÜM 11: YOL DURDU] geri dönüş istemcisinin kopyası, kaynak mamul rengi kimlikli (Taba / r-taba), kopya kimliği r-taba taşıyor → Siyah modeli: kimlik esas → aynı mamul rengi → KR081, reçete aynı
+  ✓ K5 ÇELİŞKİLİ kaynağın (mamul rengi adı Siyah + kimliği Taba) adı ve kimliği AYNEN kopyalandı: bayat değil → KR081, reçete aynı
+— sürüm 11: kopya yalnız kaynaktan FARKLI mamul rengine, tek anlamlı eşleşmede (her retten sonra reçete AYNI)
+  ✓ K6 A23 · AYNI mamul rengine (Siyah) kopya, ad Kahve + kimlik r-siyah: istisna yok → KR081 (eşleşme belirsiz iletisi değil), reçete birebir aynı
+  ✗ KALDI K7 FARKLI mamul rengine (Taba) geçerli kopya: kabul, kopya r-kahve; kaynak satır birebir aynı — görülen ["KR081",["Siyah:Siyah:r-siyah"],true] · beklenen ["tamam",["Siyah:Siyah:r-siyah","Taba:Kahve:r-kahve"],true]
+  ✗ KALDI K8 BELİRSİZ kaynak: kaynağın mamul rengi adı aynı adlı iki kayda çıkıyor (Bordo): tahmin yok → KR081 'birden çok satırla eşleşiyor', reçete aynı — görülen ["KR081",false,true] · beklenen ["KR081",true,true]
+  ✓ K9 ÇELİŞKİLİ mamul kimliği (ad Taba + kimlik r-kahve) olan kopya: KR081, reçete aynı
+  ✓ K10 farklı mamul rengine kopya, renk + MİKTAR birlikte değişti: kaynak yok → KR081, reçete aynı
+  ✓ K11 farklı mamul rengine kopya, renk + PROSES birlikte değişti: KR081, reçete aynı
+  ✓ K12 kaynak satır AYNI kayıtta değiştirilmiş: kaynak sayılmaz → KR081, reçete aynı
+  ✓ K13 yeni istemci kopyası (farklı mamul rengi, tutarlı ad + kimlik): kabul; kaynak birebir aynı
+— değişmeyen davranış
+  ✓ D1 satır kimliği AYNI, ad değişti kimlik eski (sürüm 9'daki bayat yol): kabul, r-kahve
+  ✓ D2 yeni istemci: tutarlı ad + kimlik ve tutarlı yeni satır: kabul, aynen
+  ✓ D3 1.744.48 proses değiştirme (satırlar kimliksiz yeniden eklenir, renk aynı): kabul
+  ✓ D4 1.744.48 miktar değiştirme (kimliksiz yeniden ekleme): kabul
+SONUÇ: 16 geçti · 12 kaldı
