@@ -16,9 +16,9 @@ const kimliksiz = ({ id, ...r }) => r;   // 1.744.48: `const { id, ...rest } = s
   await y.query(`drop database if exists ${DB}`); await y.query(`create database ${DB} template ${SABLON}`); await y.end();
   const c = new Client({ host: "localhost", database: DB, user: "postgres" }); await c.connect();
   await c.query("set session_replication_role = replica");
-  await c.query(`insert into public.stk_renk (id, ad, tur, aktif) values ('r-kahve', 'Kahve', 'renk', true), ('r-bej', 'Bej', 'renk', true), ('r-mor', 'Mor', 'renk', true) on conflict (id) do nothing`);
+  await c.query(`insert into public.stk_renk (id, ad, tur, aktif) values ('r-kahve', 'Kahve', 'renk', true), ('r-bej', 'Bej', 'renk', true), ('r-mor', 'Mor', 'renk', true), ('r-taba', 'Taba', 'renk', true) on conflict (id) do nothing`);
   await c.query(`insert into public.urunler (id, ad, kategori, olcu_tipi, birim) values ('m', 'MODEL', 'Mamul', 'Beden', 'çift'), ('h1', 'DERİ', 'Hammadde', 'Beden', 'desi')`);
-  await c.query(`insert into public.stk_varyant (id, urun_id, renk_id, olcu_id, aktif) values ('v1', 'h1', 'r-siyah', null, true), ('v2', 'h1', 'r-kahve', null, true), ('v3', 'h1', 'r-bej', null, true)`);
+  await c.query(`insert into public.stk_varyant (id, urun_id, renk_id, olcu_id, aktif) values ('v1', 'h1', 'r-siyah', null, true), ('v2', 'h1', 'r-kahve', null, true), ('v3', 'h1', 'r-bej', null, true), ('vm1', 'm', 'r-siyah', null, true), ('vm2', 'm', 'r-taba', null, true)`);
   await c.query("set session_replication_role = origin");
   const surum = (await c.query("select public.rct_surum() s")).rows[0].s;
   console.log(`r-yerine-sina · şablon ${SABLON} · Paket R sürüm ${surum}`);
@@ -82,6 +82,10 @@ const kimliksiz = ({ id, ...r }) => r;   // 1.744.48: `const { id, ...rest } = s
   await kur([L1, L2]); i0 = await iz();
   r = await yaz([L1, L2, { ...kimliksiz(L1), mamulRenk: "Taba", renk: "Kahve" }]);
   k("K3 iki kaynak aday FARKLI renk adı taşıyor (Siyah / Koyu Siyah, ikisi r-siyah): belirsiz → KR081, reçete aynı", [r.kod, /birden çok satırla eşleşiyor/.test(r.ileti), await iz()], ["KR081", true, i0]);
+
+  await kur([S("k4", "Siyah", "r-siyah", "Taba", { mamulRenkId: "r-taba" })]); i0 = await iz();
+  r = await yaz([S("k4", "Siyah", "r-siyah", "Taba", { mamulRenkId: "r-taba" }), S("k4n", "Siyah", "r-siyah", "Siyah", { mamulRenkId: "r-taba" })]);
+  k("K4 kopya görünümlü GERÇEK ÇELİŞKİ: mamul rengi adı Siyah + kimliği Taba (eski istemci mamul kimliği yazmaz): KR081, reçete aynı", [r.kod, await iz()], ["KR081", i0]);
 
   console.log("— değişmeyen davranış");
   await kur([A, B]);

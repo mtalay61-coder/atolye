@@ -1,4 +1,4 @@
-ekran-recete-zincir · istemci 1.744.71 · PostgreSQL kipi (şablon b12_vosyr) · rct_varyant_coz, stk_varyant_coz_k
+ekran-recete-zincir · istemci 1.744.71 · PostgreSQL kipi (şablon b12_vosyr10) · rct_varyant_coz, stk_varyant_coz_k
   başlangıç: {"k1":100,"k2":100,"siyah":100} · reçete: [{"id":"rc-0","renk":"Siyah","renk_id":"r-siyah","beden":"Standart","miktar":"2"}]
 
 ■ 1 · EKRAN → REÇETE SATIRI: Ürün Stok › Ekran Bot › Reçete › ASTAR satırının rengi

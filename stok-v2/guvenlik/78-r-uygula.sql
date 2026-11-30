@@ -176,7 +176,10 @@ begin
         select count(*), count(distinct jsonb_build_array(o -> ''renk'', o -> ''renkId'')), min(o::text) into ns, ny, nasil
           from jsonb_array_elements(old.recete) o where coalesce(o ->> ''id'', '''') <> '''' and (o ->> ''id'') = any(yeni_idler) and public.rct_kopya_anahtar(o) = k;
         if ns > 0 then
-          if ny = 1 then e := nasil::jsonb; else belirsiz := true; end if;
+          -- Kaynak yalnız HAMMADDE tarafının eskisidir: eski istemci mamul rengi kimliği yazmaz (canlıda hiç yok), kopyada taşınan bir
+          -- mamul kimliği de olamaz. Eskiye yeni satırın mamul rengi adı konur, kimliği çıkarılır: yeni satır mamul rengi kimliği
+          -- taşıyorsa mamul tarafı YENİ satır gibi tam doğrulanır (adla çelişen kimlik KR081 — `r-sunucu` MK1).
+          if ny = 1 then e := (nasil::jsonb - ''mamulRenkId'') || jsonb_build_object(''mamulRenk'', x -> ''mamulRenk''); else belirsiz := true; end if;
         end if;
       end if;
     end if;
