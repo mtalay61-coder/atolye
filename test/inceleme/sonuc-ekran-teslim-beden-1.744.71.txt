@@ -1,4 +1,4 @@
-ekran-teslim-beden · istemci 1.744.71 · PostgreSQL kipi (şablon b12_vosyr10) · reçete: ["rb40:40","rb41:41","rball:Tüm Bedenler"]
+ekran-teslim-beden · istemci 1.744.71 · PostgreSQL kipi (şablon b12_vosyr11) · reçete: ["rb40:40","rb41:41","rball:Tüm Bedenler"]
   başlangıç: {"v-astar":100,"v-taban":100}
 
 ■ 1 · TB1: teslim formunda YALNIZ 41 × 5 (iş 40 × 5 + 41 × 5)

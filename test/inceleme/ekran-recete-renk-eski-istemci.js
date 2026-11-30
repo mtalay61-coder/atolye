@@ -29,7 +29,11 @@ const surum = () => (fs.readFileSync(path.join(ISTEMCI, "src/015-sabitler.jsx"),
   await c.query(`insert into public.urunler (id, ad, kategori, malzeme_tipi, olcu_tipi, birim, stok_no) values ('h-deri', 'DERİ', 'Hammadde', 'Deri', 'Beden', 'desi', 920), ('h-astar', 'ASTAR', 'Hammadde', 'Deri', 'Beden', 'desi', 921), ('h-tela', 'TELA', 'Hammadde', 'Deri', 'Beden', 'desi', 922)`);
   await c.query(`insert into public.stk_varyant (id, urun_id, renk_id, olcu_id) values ('v-deri-std', 'h-deri', 'r-standart', null), ('v-deri-bej', 'h-deri', 'r-bej', null), ('v-astar-siyah', 'h-astar', 'r-siyah', null), ('v-astar-kahve', 'h-astar', 'r-kahve', null), ('v-tela-siyah', 'h-tela', 'r-siyah', null), ('v-tela-kahve', 'h-tela', 'r-kahve', null)`);
   // Mamulün iki rengi (Siyah, Taba) için de satır: ekran grubu "renk eksik" sormadan hücre seçicilerini çizer.
-  const rs = (id, hid, had, renk, renkId, mr, mrId) => ({ id, hammaddeUrunId: hid, hammaddeAd: had, renk, renkId, beden: "Standart", mamulRenk: mr, mamulRenkId: mrId, mamulBeden: "Tüm Bedenler", proses: "Kesim", miktar: 2, birim: "desi" });
+  // MAMUL_KIMLIKSIZ=1 (sürüm 11): satırlar CANLIDAKİ gibi mamul rengi kimliği TAŞIMAZ (canlı 83: 222 satırın 222'si M3, kimlik 0). Kimlikli
+  // hâl (varsayılan) 1.744.71'in yazdığı satırı temsil eder; o satırı 1.744.48 / 1.744.72 eksik hücreye kopyalarsa sürüm 11'de yol 3
+  // durur (r-yerine K4 ile aynı yol, kullanıcı kararıyla istisna genişletilmedi).
+  const MK = process.env.MAMUL_KIMLIKSIZ === "1";
+  const rs = (id, hid, had, renk, renkId, mr, mrId) => ({ id, hammaddeUrunId: hid, hammaddeAd: had, renk, renkId, beden: "Standart", mamulRenk: mr, ...(MK ? {} : { mamulRenkId: mrId }), mamulBeden: "Tüm Bedenler", proses: "Kesim", miktar: 2, birim: "desi" });
   await c.query(`update public.urunler set recete = $1::jsonb where id = 'ekr-bot'`, [JSON.stringify([
     rs("rc-deri-s", "h-deri", "DERİ", "Standart", "r-standart", "Siyah", "r-siyah"), rs("rc-deri-t", "h-deri", "DERİ", "Standart", "r-standart", "Taba", "srenk-b0f70f1be079"),
     rs("rc-astar-s", "h-astar", "ASTAR", "Siyah", "r-siyah", "Siyah", "r-siyah"), rs("rc-astar-t", "h-astar", "ASTAR", "Siyah", "r-siyah", "Taba", "srenk-b0f70f1be079"),

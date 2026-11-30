@@ -1,4 +1,4 @@
-ekran-kismi-teslim · istemci 1.744.71 · PostgreSQL kipi (şablon b12_vosyr10) · Paket R sürüm 10
+ekran-kismi-teslim · istemci 1.744.71 · PostgreSQL kipi (şablon b12_vosyr11) · Paket R sürüm 11
   başlangıç: {"v-astar":200,"v-taban":200}
 
 ■ M0 · elle miktar yok

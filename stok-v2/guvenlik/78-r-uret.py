@@ -252,9 +252,11 @@ begin
     if belirsiz then
       begin
         y := public.rct_satir_denetle(x, null, new.id::text);
-      exception when sqlstate 'KR081' or sqlstate 'KR084' then
+      -- Sürüm 11: yalnız ad / kimlik ÇELİŞKİSİ (KR081) "eşleşme belirsiz" iletisine çevrilir. "Kimlik kayıtlı değil" (KR084) eşleşmeden
+      -- bağımsız bir olgudur; KR081'e çevrilince kullanıcı yanlış neden görüyordu (r-sunucu MK2) — kendi koduyla geçer.
+      exception when sqlstate 'KR081' then
         raise exception 'KR081: % — bu satır kaydedilen değişiklikte birden çok satırla eşleşiyor; hangisinin yerine geçtiği belli olmadığı için kimliği addan yeniden bulunmadı, reçete kaydedilmedi. Sayfayı yenileyip satırı yeniden düzenleyin.',
-          regexp_replace(sqlerrm, '^KR08[14]: ', '') using errcode = 'KR081';
+          regexp_replace(sqlerrm, '^KR081: ', '') using errcode = 'KR081';
       end;
     else
       y := public.rct_satir_denetle(x, e, new.id::text);

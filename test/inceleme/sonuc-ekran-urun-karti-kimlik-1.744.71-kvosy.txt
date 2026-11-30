@@ -1,4 +1,4 @@
-ekran-urun-karti-kimlik · istemci 1.744.71 · PostgreSQL kipi (şablon b12_vosyr10) · paketler: K + V + Ö + S + Y
+ekran-urun-karti-kimlik · istemci 1.744.71 · PostgreSQL kipi (şablon b12_vosyr11) · paketler: K + V + Ö + S + Y
 
 ■ 1 · İLK VARYANT: YENİ (hiç varyantı yok) › Boyut Ekle › 40   ("40" Beden grubunda da tanımlı)
   EKRAN · Boyut seçenekleri: [{"deger":"olcu-mwng-40","ad":"40","etiket":"40"},{"deger":"olcu-mwng-41","ad":"41","etiket":"41"}] · seçilen değer: olcu-mwng-40
@@ -18,7 +18,7 @@ ekran-urun-karti-kimlik · istemci 1.744.71 · PostgreSQL kipi (şablon b12_vosy
   ✓ 3 · ada bakarak varyant açılmadı: açıklama gösterildi, sunucuya istek gitmedi, varyant yok
 
 ■ 4 · EŞZAMANLI: iki cihaz aynı anda EŞ › Boyut Ekle › 41
-  GİDEN · cihaz 1: [{"urunId":"h-es","renkId":null,"renk":null,"olcuId":"olcu-mwng-41","olcu":"41"}] · cihaz 2: []
+  GİDEN · cihaz 1: [] · cihaz 2: [{"urunId":"h-es","renkId":null,"renk":null,"olcuId":"olcu-mwng-41","olcu":"41"}]
   EKRAN · cihaz 1: [] · cihaz 2: []
   SUNUCU · EŞ varyantları: ["-/olcu-mwng-41"]
   NOT: ürün kartı yazması önce ürün satırını SÜRÜM KOŞULUYLA günceller; aynı anda gelen iki cihazdan biri orada çakışma alır ve varyant isteğini
@@ -26,7 +26,7 @@ ekran-urun-karti-kimlik · istemci 1.744.71 · PostgreSQL kipi (şablon b12_vosy
   ✓ 4 · iki cihaz aynı anda ilk varyantı ekledi: sunucuda TEK varyant (Boyut 41 kaydında); giden her istek ölçü kimliğiyle
 
 ■ 5 · PASİF RENK KAYDI: PASİF › Renk Ekle › Lacivert (sayfa açıldıktan sonra sunucuda pasife alındı; ekran bunu bilmiyor)
-  GİDEN · [{"urunId":"h-pasif","renkId":"r-lacivert","renk":"Lacivert","olcuId":null,"olcu":null}]
+  GİDEN · [{"urunId":"h-es","renkId":null,"renk":null,"olcuId":"olcu-mwng-41","olcu":"41"},{"urunId":"h-pasif","renkId":"r-lacivert","renk":"Lacivert","olcuId":null,"olcu":null}]
   EKRAN · bildirim: "Lacivert" rengi SUNUCUYA KAYDEDİLMEDİ — KR074: "PASİF" ürününde pasif renk / ölçü kaydıyla yeni varyant açılmadı — hiçbir şey kaydedilmedi. [KR074] Satır kartta "Sunucuya kaydedilmedi" olarak işaretlendi; kaldırıp düzelterek yeniden ekleyin.
   SUNUCU · PASİF varyantları: ["r-bordo/-"]
   ✓ 5a · bayat ekrandan pasif renk kaydıyla varyant açma sunucuda reddedildi (KR074), ekranda gösterildi; varyant açılmadı

@@ -1,4 +1,4 @@
-ekran-recete-renk-tuketim · istemci 1.744.48 · PostgreSQL kipi (şablon b12_vosyr10d)
+ekran-recete-renk-tuketim · istemci 1.744.48 · PostgreSQL kipi (şablon b12_vosyr11d)
   kurulum: ASTAR ve TABAN hammaddelerinde birer "Kahve" ve "Siyah" varyantı, her biri 100 stok. ASTAR'ın Kahve'si PASİF ve Tanımlar'da olmayan renk kaydına, TABAN'ınki etkin kayda bağlı (canlıdaki gibi).
 
 ■ 1 · reçetede renk adı "KAHVE", kimlik Siyah (canlıdaki altı satırın biçimi) — 10 çift teslim; reçeteye göre tüketim: astar 20, taban 10

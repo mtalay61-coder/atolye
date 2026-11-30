@@ -1,0 +1,46 @@
+y-sunucu-sina · şablon b12_vos · Paket Y: CRLF → 99|GENEL|KURULU · LF yeniden → 99|GENEL|KURULU
+  ✓ kurulum CRLF ve LF yapıştırmayla, iki kez: KURULU
+— mevcut varyant seçimi (varyant kimliği esas)
+  ✓ Y1 varyant + ölçü kimliği (Boyut 40): kabul, miktar O varyanta
+  ✓ Y2 aynı adlı iki renkten İKİNCİSİ (r-kahve-b) seçildi: kabul, miktar o varyanta, yeni varyant yok
+  ✓ Y3 varyant r-kahve-b'de, yük r-kahve-a diyor (ad aynı!): KR076
+  ✓ Y4 başka ürünün varyantı: KR075
+  ✓ Y5 kayıtlı olmayan varyant kimliği: KR075
+  ✓ Y6 varyant kimliği var, renk kimliği yok ama ad var: KR076 (ad tek başına bağ sayılmaz)
+  ✓ Y7 varyantın ölçüsü 40, yük 41 kimliği: KR076
+  ✓ Y8 ölçü kimliği 40, adı 41: KR071
+  ✓ Y9 kayıtlı olmayan renk kimliği (eskiden sessizce ada düşerdi): KR070
+  ✓ Y10 renk kimliği Kahve, adı Siyah: KR071
+  ✓ Y11 Beden ürününe Boyut grubundan ölçü kimliği: KR062
+  ✓ Y12 PASİF varyanta giriş: KR074
+  ✓ Y13 PASİF renk kaydındaki varyanta giriş: KR074
+  ✓ Y14 pasif ölçü kaydıyla YENİ varyant: KR074, varyant açılmadı
+  ✓ Y3–Y14 reddedilen 12 yükten sonra varyant, hareket ve fiş sayısı AYNI (kısmi yazma yok)
+  ✓ Y15 pasif varyanttan ÇIKIŞ serbest (elde kalan stok düşülebilsin)
+— ilk varyant (ürün + renk kimliği + ölçü kimliği)
+  ✓ Y16 ilk varyant ölçü kimliğiyle açıldı: Boyut 41 kaydına bağlı tek varyant, miktar 4
+  ✓ Y17 EŞZAMANLI iki ilk giriş (aynı ürün, aynı ölçü kimliği): TEK varyant, iki hareket de ona yazıldı (toplam 3)
+  ✓ Y18 üründe Kahve varyantı r-kahve-b'de; r-kahve-a kimliğiyle ikinci (aynı adlı) varyant: Paket V reddeder (KR060)
+— bütün yazma yolları aynı doğrulamadan geçer
+  ✓ Y19 varyant açma (stk_varyant_ac) çelişen yük: KR076
+  ✓ Y20 köprü (stk_yaz) çelişen yük: KR076
+  ✓ Y21 köprü (stk_yaz) kayıtlı olmayan renk kimliği: KR070
+  ✓ Y22 varyant açma pasif varyantı kimliğiyle yeniden etkinleştirebilir (miktarsız istek)
+— kimlik taşımayan (eski istemci) yazmalar bugünkü kuraldan geçer
+  ✓ Y23 adla gelen satır (1.744.48 biçimi): kabul, mevcut Boyut varyantına
+  ✓ Y24 adla gelen Kahve: sunucu ilk kaydı seçer, ikiz isteği Paket V ile reddedilir (KR060) — bugünkü davranış, değişmedi
+  ✓ Y25 sürüm başlığı ölçüt değil: aynı çelişen yük başka sürüm başlığıyla da KR076
+— yer tutucu adlı kayıt kimlik değildir (canlıdaki "Standart" renk kaydı)
+  ✓ Y29 ad "Standart" + "Standart" renk kaydının kimliği: kimlik YOK SAYILDI, renksiz MEVCUT varyanttan düştü, yeni varyant yok
+  ✓ Y30 aynı kimlik, ad BOŞ: yine yok sayıldı, aynı varyant
+  ✓ Y31 varyant kimliği + yer tutucu renk kimliği: çelişki sayılmadı (KR076 yok), aynı varyant
+  ✓ Y32 renk ve ölçü ikisi de yer tutucu kaydın kimliği: renksiz + ölçüsüz mevcut varyant
+  ✓ Y33 yer tutucu kaydın kimliği + BAŞKA bir ad (Kahve): ad–kimlik çelişkisi, KR071
+  ✓ Y34 GEÇERLİ kimlik + boş ad (yer tutucu durumuyla karıştırılmadı): kimlik aynen kullanıldı, Kahve varyantına yazıldı
+  ✓ Y35 GEÇERLİ renk kimliği + boş ad ile YENİ varyant: gerçek renk kaydına bağlı açıldı (yok sayılmadı)
+  ✓ Y36 hiçbir durumda yer tutucu adlı kayda bağlı varyant açılmadı
+— geri alma
+  ✓ Y26 geri alma (CRLF): KURULU DEĞİL; üç fonksiyonun gövdesi kurulum öncesiyle BİREBİR; varyant / hareket / fiş aynı (kimlik bağları yerinde)
+  ✓ Y27 geri alınınca eski davranış: bilinmeyen kimlik yine sessizce ada düşer (burada V'ye takılır, KR060)
+  ✓ Y28 yeniden kurulum: KURULU
+SONUÇ: 38 geçti · 0 kaldı

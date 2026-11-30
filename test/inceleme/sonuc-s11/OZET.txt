@@ -1,4 +1,0 @@
-== şablon b12_vosyr11 (9 → 11): sürüm 11 · 99|GENEL|KURULU
-== r-yerine (b12_vosyr11): SONUÇ: 28 geçti · 0 kaldı
-== r-yerine (b12_vosyr10 = sürüm 10, ÖNCE): SONUÇ: 24 geçti · 4 kaldı
-== r-yerine (b12_vosyr = sürüm 9, ÖNCE): SONUÇ: 16 geçti · 12 kaldı
