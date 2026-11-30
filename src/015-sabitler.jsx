@@ -493,7 +493,7 @@ const VIRMAN_SEBEPLERI = [
   "Hesaplar arası aktarım",
   "Kasa devri",
 ];
-const SURUM = "1.744.75";
+const SURUM = "1.744.76";
 const SURUM_TARIHI = "2026-11-30";
 const SURUM_NOTU = "Renksiz varyantın barkodu ayrılmış 0000 koduyla; eski etiketler okunmaya devam eder. Stok kartında renksiz satır \"Renksiz\", renk eklemek ile renksize renk atamak ayrı işlem";
 
@@ -526,6 +526,7 @@ function donemKilidiEngel(tarihler, showToast, islem = "Kayıt") {
 const SAYFA_SEKMESI_ALANI = { muhasebe: "odemetahsilat", cekler: "odemetahsilat", odemerapor: "odemetahsilat", bankaexcel: "odemetahsilat", teklif: "siparis" };   // teklif: v1.723.0, Sipariş'in alt sekmesi
 
 const SURUM_GECMISI = [
+  { surum: "1.744.76", tarih: "30.11.2026", eklenen: [], degisen: [], duzeltilen: ["Renksiz ayrımı renk kimliğiyle yapılıyor: Tanımlar'daki gerçek \"Standart\" renk kaydına bağlı varyant renksiz sayılmıyor — \"Renksiz\" yazılmıyor, ona renk atanamıyor, adıyla ve kaydın kodlarıyla görünüyor.", "Sunucudaki varyant kimlikleri okunamadığında, renksiz ile \"Standart\" kaydının birleşip birleşmediği doğrulanamayan satırlara barkod basılmıyor ve okutulan kod çözülmüyor (tahmin yok)."] },
   { surum: "1.744.75", tarih: "30.11.2026", eklenen: [], degisen: [], duzeltilen: ["Aynı ürün ve ölçüde renksiz varyant ile \"Standart\" adlı renk kaydına bağlı varyant birlikte varsa (ekranda tek satır görünürler) bu satıra barkod basılmaz ve okutulan kod satıra çözülmez; etiket iki varyanttan birine sessizce yönelmez. Eski barkod iki varyantta aynı olduğundan hangisi için basıldığı bilinemez."] },
   { surum: "1.744.74", tarih: "30.11.2026", eklenen: [], degisen: ["Renksiz varyantın barkodunda renk kodu ayrılmış 0000. Tanımlar'da \"Standart\" adlı bir renk kaydı varsa renksiz varyant artık onun kodunu almıyor; o kayda kimlikle bağlı bir varyant varsa onun barkodu değişmez. Eski etiketler (renksiz için basılmış, kaydın koduyla) okutulunca yine aynı renksiz varyanta çıkar; 0000 yalnız renksize çıkar."], duzeltilen: [] },
   { surum: "1.744.73", tarih: "30.11.2026", eklenen: ["Stok kartında \"Renksiz varyanta renk ata\": renksiz satır seçilen renge dönüşür. Renksizin stoğu, hareketi, reçete / sipariş / üretim bağı ya da tedarikçi barkodu varsa, ya da renk kartta zaten varsa atama yapılmaz ve nedeni yazılır (iki varyant birleştirilmez); onaydan önce eski ve yeni barkod gösterilir."], degisen: ["\"Renk Ekle\" her zaman yeni renk açar; renksiz varyantı artık ne yerine koyar ne sessizce kaldırır.", "Kartın renk başlığı gerçek renk sayısını, renksiz satırı ve varyant sayısını ayrı yazar (ör. \"1 renk + renksiz · 2 varyant\")."], duzeltilen: ["Renksiz satır \"Renksiz\" yazıyor; Tanımlar'daki \"Standart\" adlı renk kaydının kodları artık renksiz satırda görünmüyor.", "\"Standart\" (renksiz) adı açılışta, yeni varyantta ve reçete satırında Tanımlar'daki \"Standart\" kaydının kimliğine bağlanmıyor (reçetede ad değişince çıkan çelişki hatasının kaynağı)."] },

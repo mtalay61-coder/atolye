@@ -18,7 +18,7 @@ const cikti = process.argv[3] || path.join(__dirname, "erp.cjs");
 // Dışa aktarılacak üst düzey adlar. Test neye bakacaksa buraya eklenir.
 const DISA_AKTAR = [
   "renkAdVaryantReceteUygula",
-  "renkKimligiBul", "renkKimlikleriniDamgala",   // renksiz ("Standart") kimlik almaz (v1.744.73)
+  "renkKimligiBul", "renkKimlikleriniDamgala", "varyantRenksizMi", "renkKimligiTanimli", "barkodSatiriCokVaryantMi", "KIMLIK_DEPOSU", "stokV2AktifAyarla",   // renksiz ("Standart") kimlik almaz (v1.744.73)
   "fiyatAlanYetkileri", "fiyatDegisiklikleriniSuz", "cariFiyatGrubuSuz",
   "fisIptalYetkisi", "fisIptalDugmesiGizli",   // fiş iptali / Geri Al düğmeleri (v1.744.44)
   "tanimCakismalari", "tabansizTaban", "tanimKayipTaban", "tanimBekleyenTabanSakla", "tanimBekleyenTabanSil", "tanimTabanKayipMi", "tanimOtomatikBirlestir", "tanimCakismaMetni", "tanimYeniKodlariAyir",   // Tanımlar sürüm koşullu yazma (B2)

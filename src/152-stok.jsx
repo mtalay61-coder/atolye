@@ -770,7 +770,8 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
   function renksizAtamaDurumu(product, renk) {
     const ad = String(renk || "").trim();
     const engeller = [];
-    const renksizler = (product.variants || []).filter((v) => !olcuGoster(v.renk));
+    // Kimlikle (v1.744.76): gerçek "Standart" kaydına bağlı varyant renksiz değildir, atamaya girmez.
+    const renksizler = (product.variants || []).filter((v) => varyantRenksizMi(v, tanimlar));
     if (!renksizler.length) engeller.push("bu kartta renksiz varyant yok");
     if (product.kategori === "Mamul") engeller.push("mamulde renksize renk ataması yok (model rengi ayrı açılır)");
     if (!ad || !olcuGoster(ad)) engeller.push("atanacak rengi seçin");
@@ -803,7 +804,7 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
     if (secilenId) kimlikSecimiYaz("renk", productId, ad, secilenId);
     const next = items.map((p) => (p.id !== productId ? p : {
       ...p,
-      variants: (p.variants || []).map((v) => (olcuGoster(v.renk) ? v : { ...v, renk: ad, renkId })),
+      variants: (p.variants || []).map((v) => (varyantRenksizMi(v, tanimlar) ? { ...v, renk: ad, renkId } : v)),
     }));
     onSave(next);
     showToast(`Renksiz varyanta "${ad}" atandı`);

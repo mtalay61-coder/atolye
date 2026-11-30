@@ -525,21 +525,44 @@ function urunBarkoduKur(seviye, { stokNo, renkKod, bedenKod, asortiKod } = {}) {
 
 // Bir varyantın çift barkodu. Etiket basan her yer buradan geçiyor ki kodun nasıl kurulduğu
 // tek yerde kalsın.
+// RENKSİZ KİMLİKLE AYRILIR (v1.744.76 — kullanıcı: "Gerçek 'Standart' kaydı renk atamada hâlâ renksiz sayılıyor … Renksiz ayrımını kimlik
+// üzerinden yap"). Varyant RENKSİZDİR ancak adı yer tutucu ("Standart" / boş) VE renk kimliği hiçbir tanıma (renk kaydı ya da model rengi)
+// çıkmıyorsa. Kullanıcının açtığı gerçek "Standart" renk kaydına KİMLİKLE bağlı varyant renksiz DEĞİLDİR: renk atanmaz, "Renksiz" yazılmaz,
+// barkodu kaydın kodunu taşır. Ad tek başına karar vermez.
+function renkKimligiTanimli(tanimlar, id) {
+  return !!id && (((tanimlar && tanimlar.renkler) || []).some((r) => r.id === id) || !!modelRengiTanimiBul(tanimlar, id, ""));
+}
+function varyantRenksizMi(v, tanimlar) {
+  return !!v && !olcuGoster(v.renk) && !renkKimligiTanimli(tanimlar, v.renkId);
+}
+
 // SUNUCUDA BİRDEN ÇOK VARYANTA KARŞILIK GELEN SATIR (v1.744.75). İstemcinin okuduğu `varyantlar` görünümü varyantları ADLA gruplar: aynı
 // ürün + ölçüde renksiz (renk_id boş, ad "Standart") ile gerçek "Standart" renk kaydına bağlı varyant TEK satır olur (kimlik_sayisi 2,
 // varyant_id boş). Böyle bir satırın barkodu iki sunucu varyantından hangisine ait belli değildir: etiket BASILMAZ (barkod boş) ve okutulan
 // kod bu satıra ÇÖZÜLMEZ (null) — sessizce birine yönelmez. Kaynak: sunucu kimlik deposu (045 `urunKimlikVaryantlari`); depo okunamadıysa
 // (birim testleri, çevrimdışı açılış) bilinmez sayılır ve eski davranış sürer. Canlıda bugün böyle satır yok (89 D, 90 D).
-function barkodSatiriCokVaryantMi(urunId, renk, beden) {
-  if (typeof urunKimlikVaryantlari !== "function") return false;
-  const l = urunKimlikVaryantlari(urunId);
-  if (!l) return false;
-  return l.filter((k) => k.renkAd === (renk || "Standart") && k.olcuAd === (beden || "Standart")).length > 1;
+// DEPO OKUNAMAZSA KORUMA KALKMAZ (v1.744.76 — kullanıcı: "PostgreSQL kipinde kimlikler doğrulanamıyorsa belirsiz satıra barkod basılmamalı
+// ve okutma tahminle çözülmemeli"). Önce depo okunamayınca `false` dönüyordu: koruma sessizce kalkıyordu. Şimdi:
+//   · depo OKUNDU → sunucuda o ad ikilisiyle kaç varyant var, ona bakılır (ürünün kaydı yoksa birleşme de yok);
+//   · depo OKUNAMADI ve stok v2 (PostgreSQL kipi, kimlik tablolu sunucu) açık → birleşme bilinemez. Birleşebilecek satırlar, yani adı
+//     yer tutucu olan ("Standart") satırlar, Tanımlar'da yer tutucu adlı GERÇEK bir renk kaydı varken (canlı: "Standart", kod 21) DOĞRULANAMAZ
+//     sayılır → barkod basılmaz, kod çözülmez. Tanımlar'da öyle bir kayıt yoksa renksiz ile kayıtlı varyant birleşemez, eski davranış sürer;
+//   · stok v2 kapalı (eski yerel kip, birim testleri) → kimlik tablosu yok, birleşme de yok: eski davranış.
+function barkodSatiriCokVaryantMi(urunId, renk, beden, tanimlar) {
+  const depoHazir = typeof KIMLIK_DEPOSU !== "undefined" && KIMLIK_DEPOSU.hazir;
+  if (depoHazir) {
+    const l = urunKimlikVaryantlari(urunId);
+    if (!l) return false;
+    return l.filter((k) => k.renkAd === (renk || "Standart") && k.olcuAd === (beden || "Standart")).length > 1;
+  }
+  if (!(typeof stokV2Aktif === "function" && stokV2Aktif())) return false;
+  if (olcuGoster(renk)) return false;
+  return ((tanimlar && tanimlar.renkler) || []).some((r) => !olcuGoster(r.ad));
 }
 
 function varyantinBarkodu(urun, variant, tanimlar) {
   if (!urun || !variant) return "";
-  if (barkodSatiriCokVaryantMi(urun.id, variant.renk, variant.beden)) return "";
+  if (barkodSatiriCokVaryantMi(urun.id, variant.renk, variant.beden, tanimlar)) return "";
   return urunBarkoduKur("beden", {
     stokNo: urun.stokNo,
     renkKod: renkKoduBul(tanimlar, variant.renkId, variant.renk),
@@ -697,7 +720,7 @@ function semaBarkoduCoz(kod, stok, tanimlar) {
   // v1.744.74: 0 kodu YALNIZ renksize çıkar — adı "Standart" olsa da kimliği bir tanıma bağlı varyant (gerçek "Standart" kaydı) renksiz
   // değildir, kendi kaydının koduyla okunur. Tanımlı bir koda hem kimlikle bağlı hem yalnız adla eşleşen (kimliksiz) varyant çıkıyorsa
   // KİMLİKLE BAĞLI ÖNCE gelir; adla eşleşen kalır ki eski etiketler okunsun (Tanımlar'daki "Standart" kaydının 0021'i → renksiz varyant).
-  const tanimli = (id) => !!id && (((tanimlar && tanimlar.renkler) || []).some((r) => r.id === id) || !!modelRengiTanimiBul(tanimlar, id, ""));
+  const tanimli = (id) => renkKimligiTanimli(tanimlar, id);
   const renkVaryantlari = (urun.variants || []).filter((v) => (renkTanim
     ? (v.renkId ? v.renkId === renkTanim.id : kodEsit(v.renk, renkTanim.ad))
     : !olcuGoster(v.renk) && !tanimli(v.renkId)))
@@ -712,7 +735,7 @@ function semaBarkoduCoz(kod, stok, tanimlar) {
     if (renkVaryantlari.some((v) => !v.renkId && idliBedenler.has(stokAnahtarNrm(v.beden)))) return null;
   }
   // Sunucuda iki varyanta karşılık gelen (adla birleşmiş) satır: bu renkte böyle bir satır varsa kod çözülmez.
-  if (renkVaryantlari.some((v) => barkodSatiriCokVaryantMi(urun.id, v.renk, v.beden))) return null;
+  if (renkVaryantlari.some((v) => barkodSatiriCokVaryantMi(urun.id, v.renk, v.beden, tanimlar))) return null;
   const renk = renkVaryantlari[0].renk;
   if (temiz.length === BARKOD_UZUNLUK.renk) return { seviye: "renk", urun, renk, renkTanim };
 

@@ -23,8 +23,11 @@ const surum = () => (fs.readFileSync(path.join(ISTEMCI, "src/015-sabitler.jsx"),
   await c.query(`insert into public.stk_renk (id, ad, tur, kod, barkod_kodu, aktif) values ('r-std21', 'Standart', 'renk', '109', '21', true), ('r-bej', 'Bej', 'renk', '103', '15', true), ('r-kahve', 'Kahve', 'renk', null, '17', true) on conflict (id) do nothing`);
   await c.query(`update public.tanimlar set veri = jsonb_set(veri, '{renkler}', (veri -> 'renkler') || '[{"id":"r-std21","ad":"Standart","barkodKodu":"21","kod":"109"},{"id":"r-bej","ad":"Bej","barkodKodu":"15","kod":"103"},{"id":"r-kahve","ad":"Kahve","barkodKodu":"17"}]'::jsonb) where id = 'tekil'`);
   // dh1 DENEME HAMMADDE (renksiz + Bej, renksizde iptal hareket, reçete bağı) · dh2 renk ekleme · dh3 temiz atama · dh4 yalnız iptal hareketli atama
-  await c.query(`insert into public.urunler (id, ad, kategori, olcu_tipi, birim, stok_no) values ('dh1', 'DENEME HAMMADDE', 'Hammadde', 'Beden', 'çift', 969), ('dh2', 'EKLEME HAMMADDE', 'Hammadde', 'Beden', 'çift', 970), ('dh3', 'ATAMA HAMMADDE', 'Hammadde', 'Beden', 'çift', 971), ('dh4', 'IPTALLI HAMMADDE', 'Hammadde', 'Beden', 'çift', 972), ('du1', 'DENEME URUN', 'Mamul', 'Beden', 'çift', 968)`);
-  await c.query(`insert into public.stk_varyant (id, urun_id, renk_id, olcu_id, aktif) values ('dv1-r', 'dh1', null, null, true), ('dv1-b', 'dh1', 'r-bej', null, true), ('dv2-r', 'dh2', null, null, true), ('dv3-r', 'dh3', null, null, true), ('dv4-r', 'dh4', null, null, true)`);
+  await c.query(`insert into public.urunler (id, ad, kategori, olcu_tipi, birim, stok_no) values ('dh1', 'DENEME HAMMADDE', 'Hammadde', 'Beden', 'çift', 969), ('dh2', 'EKLEME HAMMADDE', 'Hammadde', 'Beden', 'çift', 970), ('dh3', 'ATAMA HAMMADDE', 'Hammadde', 'Beden', 'çift', 971), ('dh4', 'IPTALLI HAMMADDE', 'Hammadde', 'Beden', 'çift', 972), ('du1', 'DENEME URUN', 'Mamul', 'Beden', 'çift', 968), ('dh8', 'STANDART BAGLI', 'Hammadde', 'Beden', 'çift', 973), ('dh10', 'KARISIK HAMMADDE', 'Hammadde', 'Beden', 'çift', 974)`);
+  // dh8: yalnız gerçek "Standart" kaydına KİMLİKLE bağlı varyant. dh10: 36'da renksiz (kimliksiz), 37'de gerçek Standart'a bağlı (v1.744.76).
+  await c.query(`insert into public.stk_olcu (id, ad, tur, aktif) values ('ro-36', '36', 'Beden', true), ('ro-37', '37', 'Beden', true) on conflict (id) do nothing`);
+  await c.query(`update public.tanimlar set veri = jsonb_set(veri, '{bedenler}', coalesce(veri -> 'bedenler', '[]'::jsonb) || '[{"id":"ro-36","ad":"36","tip":"Beden","barkodKodu":"86"},{"id":"ro-37","ad":"37","tip":"Beden","barkodKodu":"87"}]'::jsonb) where id = 'tekil'`);
+  await c.query(`insert into public.stk_varyant (id, urun_id, renk_id, olcu_id, aktif) values ('dv1-r', 'dh1', null, null, true), ('dv1-b', 'dh1', 'r-bej', null, true), ('dv2-r', 'dh2', null, null, true), ('dv3-r', 'dh3', null, null, true), ('dv4-r', 'dh4', null, null, true), ('dv8-std', 'dh8', 'r-std21', null, true), ('dv10-r36', 'dh10', null, 'ro-36', true), ('dv10-std37', 'dh10', 'r-std21', 'ro-37', true)`);
   await c.query(`insert into public.stk_fis (id, tur, kaynak, iptal, onek) values ('f-ipt1', 'Giriş', 'Elle', true, 'GRS'), ('f-ipt4', 'Giriş', 'Elle', true, 'GRS')`);
   await c.query(`insert into public.stk_hareket (id, fis_id, varyant_id, urun_id, miktar, kaynak, iptal) values ('h-ipt1', 'f-ipt1', 'dv1-r', 'dh1', 2, 'Elle', true), ('h-ipt4', 'f-ipt4', 'dv4-r', 'dh4', 2, 'Elle', true)`);
   await c.query(`update public.urunler set recete = $1::jsonb where id = 'du1'`, [JSON.stringify([
@@ -99,6 +102,27 @@ const surum = () => (fs.readFileSync(path.join(ISTEMCI, "src/015-sabitler.jsx"),
   yaz(`\n■ 6 · Yenileme sonrası DENEME HAMMADDE değişmedi (2. adımdaki engel hiçbir şey yazmadı)`);
   await yenile(s); await s.waitForTimeout(1500); await kartAc("DENEME HAMMADDE", "dh1"); const e6 = await ekran();
   k_("6 · sunucuda dh1: (renksiz) + Bej, renksizin iptal hareketi yerinde; ekran aynı", [await varyantlar("dh1"), e6.satir], [["(renksiz):1h", "Bej"], ["Bej (0015 · 103)", "[Renksiz]"]]);
+
+  yaz(`\n■ 7 · STANDART BAGLI (yalnız gerçek "Standart" kaydına KİMLİKLE bağlı varyant): renksiz SAYILMAZ (v1.744.76)`);
+  await kartAc("STANDART BAGLI", "dh8"); const e7 = await ekran(); const ata7 = await s.locator("[data-renksiz-ata-ac]:visible").count();
+  yaz(`  ekran: ${JSON.stringify(e7)} · "Renksiz varyanta renk ata" düğmesi: ${ata7}`);
+  k_("7 · satır \"Standart (0021 · 109)\" (Renksiz değil, kaydın kodlarıyla); başlık \"1 renk · 1 varyant\"; atama düğmesi YOK; sunucuda varyant aynı",
+     [e7.satir, e7.baslik, ata7, await varyantlar("dh8")], [["Standart (0021 · 109)"], "1 renk · 1 varyant", 0, ["Standart"]]);
+
+  yaz(`\n■ 8 · KARISIK HAMMADDE (36: renksiz kimliksiz · 37: gerçek "Standart" kaydına bağlı): atama → Kahve yalnız RENKSİZİ değiştirir`);
+  const s8 = (await c.query(`select id, renk_id, olcu_id, aktif from public.stk_varyant where id = 'dv10-std37'`)).rows[0];
+  await kartAc("KARISIK HAMMADDE", "dh10"); const e8a = await ekran();
+  yaz(`  önce ekran: ${JSON.stringify(e8a)}`);
+  await s.locator("[data-renksiz-ata-ac]:visible").first().click(); await s.waitForTimeout(400);
+  await s.locator("[data-renksiz-ata-renk]:visible").first().fill("Kahve"); await s.waitForTimeout(500);
+  const etki8 = await s.locator("[data-renksiz-ata-etki]:visible").first().innerText().catch(() => "");
+  yaz(`  önizleme: ${etki8.replace(/\s+/g, " ").slice(0, 200)}`);
+  await s.locator("[data-renksiz-ata-onay]:visible").first().click(); await s.waitForTimeout(4000);
+  const sonra8 = (await c.query(`select v.id, coalesce(r.ad, '(renksiz)') renk, o.ad olcu, v.aktif from public.stk_varyant v left join public.stk_renk r on r.id = v.renk_id left join public.stk_olcu o on o.id = v.olcu_id where v.urun_id = 'dh10' order by 3, 2`)).rows.map((x) => `${x.renk}/${x.olcu}${x.aktif ? "" : "(pasif)"}${x.id === "dv10-std37" ? "#std37" : ""}`);
+  const s8b = (await c.query(`select id, renk_id, olcu_id, aktif from public.stk_varyant where id = 'dv10-std37'`)).rows[0];
+  yaz(`  sunucu sonra: ${JSON.stringify(sonra8)} · gerçek Standart varyantı önce ${JSON.stringify(s8)} sonra ${JSON.stringify(s8b)}`);
+  k_("8 · önizleme yalnız 36'yı gösterir; sunucuda 36 Kahve, 37 gerçek Standart varyantı AYNI kimlik + AYNI renk_id (r-std21) + etkin",
+     [/36/.test(etki8) && !/37/.test(etki8), sonra8, JSON.stringify(s8b) === JSON.stringify(s8)], [true, ["Kahve/36", "Standart/37#std37"], true]);
 
   yaz(`\n  sayfa hatası: ${JSON.stringify(a.hatalar)}`); yaz(`SONUÇ: ${gecen} geçti · ${kalan} kaldı`);
   fs.writeFileSync(path.join(__dirname, `sonuc-ekran-renksiz-varyant-${surum()}.txt`), satirlar.join("\n") + "\n");

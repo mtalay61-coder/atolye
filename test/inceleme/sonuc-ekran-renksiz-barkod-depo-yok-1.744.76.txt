@@ -1,0 +1,15 @@
+ekran-renksiz-barkod-depo-yok · istemci 1.744.76 · PostgreSQL kipi (şablon b12_vosyr11)
+
+■ A · kimlik deposu OKUNDU (karşılaştırma)
+  {"yeni":{"urun":"RENKSIZ HAMMADDE","isaretli":["Standart/Standart"]},"eski":{"urun":"RENKSIZ HAMMADDE","isaretli":["Standart/Standart"]},"bej":{"urun":"RENKSIZ HAMMADDE","isaretli":["Bej/Standart"]},"std":{"urun":"STANDART KAYITLI","isaretli":["Standart/Standart"]},"kart1":["900969000000","900969001500"],"kart2":["900970002100"],"dusen":0,"hatalar":[]}
+  ✓ A · renksiz: yeni 0000 ve eski 0021 aynı satır; Bej çözülür; Standart kaydına bağlı 0021 çözülür; kart: renksiz 0000 + Bej, Standart 0021
+
+■ B · kimlik deposu OKUNAMADI (stk_varyant HTTP 500)
+  {"yeni":{"tanimsiz":true},"eski":{"tanimsiz":true},"bej":{"urun":"RENKSIZ HAMMADDE","isaretli":["Bej/Standart"]},"std":{"tanimsiz":true},"kart1":["900969001500"],"kart2":[],"dusen":1,"hatalar":[]}
+  ✓ B · stk_varyant isteği gerçekten düştü (en az 1)
+  ✓ B · renksiz: yeni 0000 ve eski 0021 ÇÖZÜLMEZ (tahmin yok); Standart adlı (kayda bağlı) 0021 de doğrulanamaz → çözülmez
+  ✓ B · gerçek renk etkilenmez: Bej etiketi çözülür, kartta Bej barkodu durur; renksiz ve Standart satırına barkod BASILMAZ
+  ✓ okutma ve kart açma salt okumadır: sunucuda varyant / hareket / fiş sayıları AYNI
+
+  sayfa hatası: A [] · B []
+SONUÇ: 5 geçti · 0 kaldı
