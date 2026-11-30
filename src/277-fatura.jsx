@@ -34,7 +34,7 @@ function FaturaPenceresi({ fisNo, faturalar, cariler, stok, tanimlar, muhasebe, 
     </>
   );
   const cerceve = (icerik) => (
-    <div data-fatura-penceresi={fisNo} style={{ position: "fixed", top: PENCERE_SERIT_YUKSEKLIGI, left: "var(--menu-genislik, 0px)", right: 0, bottom: 0,
+    <div data-fatura-penceresi={fisNo} style={{ position: "fixed", top: PENCERE_SERIT_YUKSEKLIGI, left: "var(--menu-genislik, 0px)", right: 0, bottom: "var(--alt-cubuk-h, 0px)",
       zIndex: 100, background: "rgba(34,27,20,.55)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
       <div style={{ background: "#fff", borderRadius: "var(--erp-r-lg)", maxWidth: 900, width: "100%", maxHeight: "92vh", overflow: "auto" }}>{icerik}</div>
     </div>

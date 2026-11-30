@@ -41,7 +41,7 @@ function ReceteYazdir({ product, tumUrunler, tanimlarProsesler, tanimlarAraProse
       style={{
         // Sekme şeridi ekranın üstünü kapladığından pencere onun ALTINDAN başlar; aksi halde
         // pencerenin kapat/küçült bölgesi şeridin altında kalıp erişilemez oluyordu.
-        position: "fixed", top: PENCERE_SERIT_YUKSEKLIGI, left: "var(--menu-genislik, 0px)", right: 0, bottom: 0,
+        position: "fixed", top: PENCERE_SERIT_YUKSEKLIGI, left: "var(--menu-genislik, 0px)", right: 0, bottom: "var(--alt-cubuk-h, 0px)",
         zIndex: 100, background: "rgba(34,27,20,.55)",
         display: "flex", alignItems: "center", justifyContent: "center", padding: 16,
       }}
@@ -228,7 +228,7 @@ function FisYazdir({ fis, siparis, cari, stok, onClose, onMinimize, firmaBilgile
       style={{
         // Sekme şeridi ekranın üstünü kapladığından pencere onun ALTINDAN başlar; aksi halde
         // pencerenin kapat/küçült bölgesi şeridin altında kalıp erişilemez oluyordu.
-        position: "fixed", top: PENCERE_SERIT_YUKSEKLIGI, left: "var(--menu-genislik, 0px)", right: 0, bottom: 0,
+        position: "fixed", top: PENCERE_SERIT_YUKSEKLIGI, left: "var(--menu-genislik, 0px)", right: 0, bottom: "var(--alt-cubuk-h, 0px)",
         zIndex: 100, background: "rgba(34,27,20,.55)",
         display: "flex", alignItems: "center", justifyContent: "center", padding: 16,
       }}
@@ -433,7 +433,7 @@ function CariEkstre({ cari, onClose, onMinimize, firmaBilgileri, defterFiltre })
       style={{
         // Sekme şeridi ekranın üstünü kapladığından pencere onun ALTINDAN başlar; aksi halde
         // pencerenin kapat/küçült bölgesi şeridin altında kalıp erişilemez oluyordu.
-        position: "fixed", top: PENCERE_SERIT_YUKSEKLIGI, left: "var(--menu-genislik, 0px)", right: 0, bottom: 0,
+        position: "fixed", top: PENCERE_SERIT_YUKSEKLIGI, left: "var(--menu-genislik, 0px)", right: 0, bottom: "var(--alt-cubuk-h, 0px)",
         zIndex: 100, background: "rgba(34,27,20,.55)",
         display: "flex", alignItems: "center", justifyContent: "center", padding: 16,
       }}
@@ -688,7 +688,7 @@ function MaliyetYazdir({ product, tumUrunler, tanimlarProsesler, tanimlarAraPros
   const td = { fontSize: 12, padding: "4px 8px", borderBottom: "1px solid #E0D6C7", textAlign: "right" };
 
   return (
-    <div style={{ position: "fixed", top: PENCERE_SERIT_YUKSEKLIGI, left: "var(--menu-genislik, 0px)", right: 0, bottom: 0,
+    <div style={{ position: "fixed", top: PENCERE_SERIT_YUKSEKLIGI, left: "var(--menu-genislik, 0px)", right: 0, bottom: "var(--alt-cubuk-h, 0px)",
       zIndex: 100, background: "rgba(34,27,20,.55)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
       <div style={{ background: "#fff", borderRadius: "var(--erp-r-lg)", maxWidth: 820, width: "100%", maxHeight: "90vh", overflow: "auto" }}>
         <div className="yazdir-alani" data-maliyet-yazdir="1" style={{ padding: 28 }}>
@@ -805,7 +805,7 @@ const CEK_BELGE_ADLARI = {
 function CekYazdir({ cek, satir, cariler, gorsel, firmaBilgileri, onClose, onMinimize }) {
   if (!cek) {
     return (
-      <div style={{ position: "fixed", top: PENCERE_SERIT_YUKSEKLIGI, left: 0, right: 0, bottom: 0, zIndex: 100, background: "rgba(34,27,20,.55)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+      <div style={{ position: "fixed", top: PENCERE_SERIT_YUKSEKLIGI, left: 0, right: 0, bottom: "var(--alt-cubuk-h, 0px)", zIndex: 100, background: "rgba(34,27,20,.55)", display: "flex", alignItems: "center", justifyContent: "center" }}>
         <div style={{ background: "#fff", borderRadius: "var(--erp-r-lg)", padding: 24 }}>
           Çek kaydı bulunamadı (silinmiş olabilir). <button className="btn-ghost" onClick={onClose}><X size={14} /> Kapat</button>
         </div>
@@ -849,7 +849,7 @@ function CekYazdir({ cek, satir, cariler, gorsel, firmaBilgileri, onClose, onMin
   return (
     <div
       style={{
-        position: "fixed", top: PENCERE_SERIT_YUKSEKLIGI, left: "var(--menu-genislik, 0px)", right: 0, bottom: 0,
+        position: "fixed", top: PENCERE_SERIT_YUKSEKLIGI, left: "var(--menu-genislik, 0px)", right: 0, bottom: "var(--alt-cubuk-h, 0px)",
         zIndex: 100, background: "rgba(34,27,20,.55)",
         display: "flex", alignItems: "center", justifyContent: "center", padding: 16,
       }}

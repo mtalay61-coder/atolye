@@ -586,6 +586,17 @@ function AtolyeUygulamasi() {
     acikUrunIdleri, acikUretimIdleri, acikSiparisPencereleri,
     pencereAc, pencereKapat, pencereKucult,
   } = usePencereler(kayitliArayuz);
+  // MENÜDEN / ŞERİTTEN SEKME SEÇİMİ (v1.744.80 — kullanıcı: "Deneme Ürün kartı açıkken menüden 'Ürün Stok' seçiyorum. Sekmesi açılıyor
+  // ama ekran önceki ürün kartında kalıyor. Başka ekranlarda da benzeri oluyor."). Kayıt pencereleri (ürün kartı, üretim, sipariş…) kendi
+  // modüllerinin İÇİNDE tam ekran çiziliyor ve `aktifPencereId` doluyken modülün önünü örtüyor. Kullanıcının bir modülü SEÇTİĞİ her yol
+  // (üst menü, mobil alt çubuk, mobil "Tümü", sekme şeridi) bu işlevden geçer: modül öne gelir, etkin pencere KÜÇÜLTÜLÜR — kapatılmaz,
+  // şeritte kalır, içindeki form durumu korunur (bileşen açık kalır); kapatma onayları olduğu gibi. Eskiden yalnız şerit küçültüyordu.
+  // Program içinden sekme değiştiren akışlar (pencere açıp onun modülüne geçen `siparisPenceresiAc` gibi) `setTab`'ı kullanmaya devam eder:
+  // `setTab`'ın kendisi pencereyi küçültseydi, pencereyi açıp hemen ardından sekme değiştiren akışlar yeni pencereyi gizlerdi.
+  const menudenSekmeSec = useCallback((anahtar, dogrudan) => {
+    setTab(anahtar, dogrudan);
+    setAktifPencereId(null);
+  }, [setTab, setAktifPencereId]);
 
   // Ekranın hâli her değişimde kaydediliyor; yenilemede geri gelsin (bkz. 095-pencereler).
   useEffect(() => {
@@ -4649,6 +4660,24 @@ function AtolyeUygulamasi() {
     mobilDuzenRef.current = mobilDuzen;
     setMobilDuzenSurumu((n) => n + 1);   // menü genişliği yeniden hesaplansın
   }, [mobilDuzen]);
+  // ALT ÇUBUK PENCERELERİN ALTINDA KALMASIN (v1.744.80). Tam ekran pencereler (ürün kartı, sipariş, üretim, yazdırma, fatura…)
+  // `bottom: 0` ile açılıyordu: telefonda mobil alt çubuğu (`nav.mobile-tabs`) tamamen örtüyor, kart açıkken menüye ulaşılamıyordu.
+  // Çubuğun GERÇEK yüksekliği (güvenli alan payı dahil) `--alt-cubuk-h` değişkenine yazılır; pencereler alt kenarını ona göre bırakır.
+  // Masaüstünde çubuk gizli → 0.
+  useLayoutEffect(() => {
+    const kok = document.documentElement;
+    const olc = () => {
+      const n = document.querySelector("nav.mobile-tabs");
+      const h = n && getComputedStyle(n).display !== "none" ? Math.ceil(n.getBoundingClientRect().height) : 0;
+      kok.style.setProperty("--alt-cubuk-h", `${h}px`);
+    };
+    olc();
+    const n = document.querySelector("nav.mobile-tabs");
+    const ro = typeof ResizeObserver === "function" && n ? new ResizeObserver(olc) : null;
+    if (ro) ro.observe(n);
+    window.addEventListener("resize", olc);
+    return () => { if (ro) ro.disconnect(); window.removeEventListener("resize", olc); };
+  }, [mobilDuzen]);
 
   // Ekran düzeni kaydı için en güncel tanımlar (bkz. ekranDuzeniDegeri). KANCA BURADA — aşağıdaki erken dönüşlerden
   // (giriş ekranları) ÖNCE; sonrasında olsaydı çizimler arasında kanca sayısı değişir, uygulama çökerdi.
@@ -5009,7 +5038,7 @@ function AtolyeUygulamasi() {
         })().map((t) => (
           <button
             key={t.key}
-            onClick={() => setTab(t.key)}
+            onClick={() => menudenSekmeSec(t.key)}
             style={{
               flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 2,
               padding: "6px 4px", borderRadius: "var(--erp-r-md)", border: "none",
@@ -5049,7 +5078,8 @@ function AtolyeUygulamasi() {
       {/* TÜMÜ paneli: görünür bütün modüller + "Masaüstü görünümü" düğmesi. */}
       {mobilMenuAcik && (
         <div data-mobil-menu="1" onClick={() => setMobilMenuAcik(false)}
-          style={{ position: "fixed", inset: 0, zIndex: 40, background: "rgba(34,27,20,.45)", display: "flex", alignItems: "flex-end" }}>
+          // zIndex 520 (v1.744.80): kayıt pencereleri (100–200) açıkken "Tümü" listesi kartın ARKASINDA açılıyordu; üst menü (510) gibi önde.
+          style={{ position: "fixed", inset: 0, zIndex: 520, background: "rgba(34,27,20,.45)", display: "flex", alignItems: "flex-end" }}>
           <div onClick={(e) => e.stopPropagation()}
             style={{ background: "var(--erp-panel-2)", width: "100%", maxHeight: "80vh", overflowY: "auto",
               borderRadius: "14px 14px 0 0", padding: 14, paddingBottom: "calc(14px + env(safe-area-inset-bottom))" }}>
@@ -5063,7 +5093,7 @@ function AtolyeUygulamasi() {
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))", gap: 8 }}>
               {mobilGorunum.gorunur.map((k) => (
                 <button key={k} type="button" data-mobil-menu-modul={k}
-                  onClick={() => { setTab(k); setMobilMenuAcik(false); }}
+                  onClick={() => { menudenSekmeSec(k); setMobilMenuAcik(false); }}
                   style={{ padding: "12px 10px", borderRadius: "var(--erp-r-lg)", border: `1px solid ${tab === k ? "var(--erp-text)" : "var(--erp-border)"}`,
                     background: tab === k ? "var(--erp-hover)" : "#fff", fontSize: 14, fontWeight: 600, cursor: "pointer", textAlign: "left" }}>
                   {(MOBIL_MODULLER.find((m) => m.key === k) || {}).ad || k}
@@ -5097,7 +5127,7 @@ function AtolyeUygulamasi() {
           gizli (CSS): orada alt sekme çubuğu var. */}
       {!panelKullanicisi && (() => {
         const grupAc = (ad) => setAcikUstMenu((o) => (o === ad ? null : ad));
-        const git = (anahtar) => { setTab(anahtar); setAcikUstMenu(null); };
+        const git = (anahtar) => { menudenSekmeSec(anahtar); setAcikUstMenu(null); };
         const benId = aktifKullanici ? aktifKullanici.id : null;
         // ROZET = açık görevlerim + okunmamış mesajlar (eski yan menüdeki hesap, aynen).
         const sohbetRozeti = (() => {
@@ -6468,7 +6498,7 @@ function AtolyeUygulamasi() {
                   <div
                     key={`sayfa-${k}`}
                     data-serit-sekme={k}
-                    onClick={() => { setTab(k); setAktifPencereId(null); }}
+                    onClick={() => menudenSekmeSec(k)}
                     // Etkin sekme görünür kalsın (v1.639.0, denetim): çok sekmede şerit kayıyor, etkin sekme ekran dışında kalıyordu.
                     ref={aktifMi ? (el) => { if (el && el.scrollIntoView) el.scrollIntoView({ block: "nearest", inline: "nearest" }); } : undefined}
                     title={bilgi.ad}
@@ -6672,7 +6702,7 @@ function AtolyeUygulamasi() {
                     key={p.id}
                     style={{
                       display: aktifPencereId === p.id ? "flex" : "none",
-                      position: "fixed", top: PENCERE_SERIT_YUKSEKLIGI, left: "var(--menu-genislik, 0px)", right: 0, bottom: 0,
+                      position: "fixed", top: PENCERE_SERIT_YUKSEKLIGI, left: "var(--menu-genislik, 0px)", right: 0, bottom: "var(--alt-cubuk-h, 0px)",
                       zIndex: 100, background: "rgba(34,27,20,.55)",
                       alignItems: "stretch", justifyContent: "center",
                     }}

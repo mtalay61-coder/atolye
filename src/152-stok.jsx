@@ -2926,7 +2926,7 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
             // 760px'lik dar bir pencerede tablolar sürekli kaydırma çubuğuna düşüyordu. Artık pencere
             // ekranı doldurur; başlık sabit kalır, yalnızca içerik kayar.
             style={{
-              position: "fixed", top: PENCERE_SERIT_YUKSEKLIGI, left: "var(--menu-genislik, 0px)", right: 0, bottom: 0,
+              position: "fixed", top: PENCERE_SERIT_YUKSEKLIGI, left: "var(--menu-genislik, 0px)", right: 0, bottom: "var(--alt-cubuk-h, 0px)",
               zIndex: 100, background: "rgba(34,27,20,.55)",
               display: gorunur ? "flex" : "none", alignItems: "stretch", justifyContent: "center", padding: 0,
             }}

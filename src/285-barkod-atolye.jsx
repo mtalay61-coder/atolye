@@ -345,7 +345,7 @@ function BarkodAtolyeEkrani({ cariler, uretim, stok, onProsesVer, onProsesTamaml
   // (kullanıcı bildirdi, 6 Eylül). Diğer tam ekran paneller zaten `top: PENCERE_SERIT_YUKSEKLIGI`
   // kullanıyordu; bu ikisi o kuralın dışında kalmıştı.
   return (
-    <div style={{ position: "fixed", top: PENCERE_SERIT_YUKSEKLIGI, left: 0, right: 0, bottom: 0, background: "var(--erp-text)", zIndex: 200, display: "flex", flexDirection: "column", padding: 16, overflowY: "auto" }}>
+    <div style={{ position: "fixed", top: PENCERE_SERIT_YUKSEKLIGI, left: 0, right: 0, bottom: "var(--alt-cubuk-h, 0px)", background: "var(--erp-text)", zIndex: 200, display: "flex", flexDirection: "column", padding: 16, overflowY: "auto" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12 }}>
         <ScanLine size={20} color="var(--erp-panel-2)" />
         <span style={{ fontSize: 18, fontWeight: 700, color: "var(--erp-panel-2)" }}>Barkodla Atölye</span>
