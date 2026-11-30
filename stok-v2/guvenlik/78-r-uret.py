@@ -333,11 +333,23 @@ end
 #   BEKLENEN: güncel reçetenin o prosese ait, emrin mamul rengine uyan her satırı (istemci 079 / 080 ile AYNI seçim): "Tüm Bedenler" →
 #     toplam adet; beden satırı → dağılımdaki o bedenin adedi (kimlikle; kimlik yoksa adla); adet 0 ise satır bu teslimde tüketilmez.
 #     Tutar = birim × adet (2 basamak). İş verilirken hammadde ELLE verildiyse (sunucudaki işin ek.verilenHammaddeler, anahtar
-#     hammadde|renk|boy) o anahtarın satırlarından TEK satır, tutar = elle verilen. Kalan (kısmi) işte (ek.hammaddeDusuldu) tüketim yok;
+#     hammadde|renk|boy) o anahtarın satırlarından TEK satır, tutar = elle verilen. Kalan (kısmi) işte: bkz. SÜRÜM 9 (aşağıda);
 #     tamir işinde yalnız seçilen hammaddeler (tamir_hammaddeler).
 #   KARŞILAŞTIRMA: beklenmeyen satır, aynı satır iki kez, yanlış tutar, EKSİK satır → KR093; teslim bütünüyle reddedilir (tek işlem).
 # Denetim `fis_kes` içinde, satır doğrulamalarından (KR080–KR090) SONRA, alt kayıtlardan (atama) ÖNCE çalışır. İşaret
 # (`fis.ek.receteTuketimi`, istemci 1.744.69+) ya da bağlı satır yoksa (eski istemci) denetim yapılmaz — bugünkü yol.
+# ───────── SÜRÜM 9: KISMİ TESLİMİN KALANI ANAHTAR BAŞINA (30 Kasım, inceleme bulgusu) ─────────
+# Bulgu: kalan iş tek genel bayrakla (ek.hammaddeDusuldu) işaretleniyordu; kalan teslimde HİÇBİR tüketim beklenmiyordu. Elle verilen
+# toplam için doğru (ilk teslimde tamamen düştü), reçeteden hesaplanan hammadde için yanlış: 20 + 12 teslimde yalnız 20 çiftin malzemesi.
+# Kullanıcı: "Aynı işte bazı hammaddeler elle verilmiş, bazıları reçeteden hesaplanmış olabilir; tek genel bayrak bunları ayıramaz."
+#   • Elle verilen anahtar (iş verilirken ek.verilenHammaddeler; hammadde|renk|boy): toplamın tamamı işin İLK tesliminde, tek satırda —
+#     bu teslimde o anahtarın bedeni olmasa da (malzeme ustaya bütünüyle verildi).
+#   • Kısmi teslimde aynı istekte açılan kalan iş (ek.kismiKalanKaynak) ek.dusulenHammaddeler'de bu teslimde (ve öncekilerde) tamamen
+#     düşülen anahtarları TAM taşır (küme eşitliği); verilen taşımaz. Kalan teslimde listedeki anahtar tüketilmez, öteki anahtarlar
+#     reçeteden kalan teslimin adedi kadar. İki kısmi teslimin toplamı = tam teslim.
+#   • Listesiz kalan iş (1.744.71 öncesi; genel bayrak): bugünkü gibi tüketim yok, kalanı da listesiz (eski emirlere dokunulmaz).
+#   • Genel bayrak yeni kalan işte de yazılır: liste bilmeyen geri dönüş istemcisi kalan teslimde hiç düşmez (eski eksik düşüm; elle
+#     verilenin iki kez düşülmesinden güvenli).
 F["rct_sayi"] = ("(v jsonb)", "numeric", "immutable", r"""
 begin
   if jsonb_typeof(v) = 'number' then return (v #>> '{}')::numeric; end if;
@@ -395,7 +407,7 @@ declare
   bagli jsonb; un int; uid_ text;
   u_urun text; u_renk text; u_no text; u_ek jsonb; u_bm jsonb; u_pi jsonb; u_amb jsonb;
   rec jsonb; mad text; pr text; ne int; n jsonb; e public.uretim_atamalari;
-  dag jsonb; toplam numeric; tamir boolean; tamir_h jsonb; dusuldu boolean; verilen jsonb; dagmetin text; isad text;
+  dag jsonb; toplam numeric; tamir boolean; tamir_h jsonb; dusuldu boolean; verilen jsonb; dagmetin text; isad text; dusulen jsonb; kl jsonb; kn int; gerek jsonb; yazili jsonb;
   x jsonb; s jsonb; hid text; hadi text; b text; adet numeric; birim numeric; tutar numeric; anahtar text; degisken boolean; etkin text;
   a_kat text; a_tip text; bek jsonb; gruplar jsonb; q numeric; rid text; sayi int; gtut numeric; tercih jsonb;
 begin
@@ -424,7 +436,7 @@ begin
      where coalesce((a ->> 'tamamlandi_mi')::boolean, false) and a ->> 'uretim_id' = uid_ and coalesce(a ->> 'proses', '') = pr;
     if ne > 1 then
       raise exception 'KR093: "%" üretiminde "%" adımında aynı istekte birden çok iş teslim ediliyor — reçeteye bağlı tüketim hangi teslime ait belli değil; teslim kaydedilmedi, hiçbir şey yazılmadı.', coalesce(u_no, uid_), pr using errcode = 'KR093'; end if;
-    tamir := false; tamir_h := '[]'::jsonb; dusuldu := false; verilen := '{}'::jsonb;
+    tamir := false; tamir_h := '[]'::jsonb; dusuldu := false; verilen := '{}'::jsonb; dusulen := '[]'::jsonb; n := null; e := null;
     if ne = 1 then
       select a into n from jsonb_array_elements(atamalar) a
        where coalesce((a ->> 'tamamlandi_mi')::boolean, false) and a ->> 'uretim_id' = uid_ and coalesce(a ->> 'proses', '') = pr;
@@ -444,7 +456,11 @@ begin
       end loop;
       tamir := coalesce(e.tamir_mi, false);
       tamir_h := case when jsonb_typeof(e.tamir_hammaddeler) = 'array' then e.tamir_hammaddeler else '[]'::jsonb end;
-      dusuldu := coalesce(e.ek ->> 'hammaddeDusuldu', '') = 'true';
+      -- SÜRÜM 9: kalan işte karar ANAHTAR başına. Liste (ek.dusulenHammaddeler) varsa: listedeki anahtarın elle verilen toplamı önceki
+      -- teslimde tamamen düşüldü (tüketim yok), öteki anahtarlar reçeteden bu teslimin adedi kadar. Liste YOKSA eski kalan iş (1.744.71
+      -- öncesi; genel bayrak) → bugünkü gibi hiç tüketim (eski emirlere dokunulmaz).
+      dusulen := case when jsonb_typeof(e.ek -> 'dusulenHammaddeler') = 'array' then e.ek -> 'dusulenHammaddeler' else '[]'::jsonb end;
+      dusuldu := coalesce(e.ek ->> 'hammaddeDusuldu', '') = 'true' and jsonb_typeof(e.ek -> 'dusulenHammaddeler') is distinct from 'array';
       verilen := case when jsonb_typeof(e.ek -> 'verilenHammaddeler') = 'object' then e.ek -> 'verilenHammaddeler' else '{}'::jsonb end;
       isad := 'teslim edilen iş';
     else
@@ -470,7 +486,6 @@ begin
         if not public.rct_mamul_renk_uygun(x, u_urun, u_renk, nullif(btrim(coalesce(u_ek ->> 'renkId', '')), '')) then continue; end if;
         if btrim(coalesce(x ->> 'mamulBeden', '')) = 'Tüm Bedenler' then b := 'Tüm Bedenler'; adet := toplam;
         else b := public.rct_teslim_bedeni(x, u_urun, dag, u_ek -> 'olcuIdleri'); adet := coalesce(public.rct_sayi(dag -> b), 0); end if;
-        if adet <= 0 then continue; end if;
         -- ELLE VERİLEN (anahtar istemcideki gibi: hammadde | siparişin kutu rengi uygulanmış renk | boy)
         degisken := case when x ? 'ambalajDegisken' then coalesce(x ->> 'ambalajDegisken', '') = 'true' else coalesce(a_kat, '') <> 'Mamul' and a_tip = 'Ambalaj' end;
         tercih := case when jsonb_typeof(u_amb) = 'object' then u_amb else null end;
@@ -480,6 +495,10 @@ begin
         end if;
         anahtar := hid || '|' || etkin || '|' || public.rct_js(x -> 'beden');
         birim := public.rct_sayi(x -> 'miktar');
+        -- Elle verilen toplamı önceki kısmi teslimde düşülmüş anahtar: bu teslimde tüketilmez (sürüm 9).
+        if dusulen ? anahtar then continue; end if;
+        -- Elle verilen anahtar ADETTEN BAĞIMSIZ: toplamın tamamı işin ilk tesliminde, tek satırda (bu teslimde o bedeni olmasa da).
+        if not (verilen ? anahtar and public.rct_sayi(verilen -> anahtar -> 'verilen') is not null) and adet <= 0 then continue; end if;
         if verilen ? anahtar and public.rct_sayi(verilen -> anahtar -> 'verilen') is not null then
           if not gruplar ? anahtar then gruplar := gruplar || jsonb_build_object(anahtar, round(public.rct_sayi(verilen -> anahtar -> 'verilen'), 2)); end if;
           bek := bek || jsonb_build_object(x ->> 'id', jsonb_build_object('grup', anahtar, 'beden', b, 'adet', adet));
@@ -497,6 +516,8 @@ begin
       select r into x from jsonb_array_elements(rec) r where r ->> 'id' = rid limit 1;
       hadi := coalesce(x ->> 'hammaddeAd', s ->> 'urunId', '?');
       if not bek ? rid then
+        if x is not null and dusulen ? (coalesce(x ->> 'hammaddeUrunId', '') || '|' || public.rct_js(x -> 'renk') || '|' || public.rct_js(x -> 'beden')) then
+          raise exception 'KR093: "%" üretiminde "%" işinde "%" elle verilen toplamı ilk (kısmi) teslimde tamamen düşüldü — kalan teslimde yeniden tüketilmez; teslim kaydedilmedi, hiçbir şey yazılmadı. Sayfayı yenileyin.', coalesce(u_no, uid_), pr, hadi using errcode = 'KR093'; end if;
         if dusuldu then
           raise exception 'KR093: "%" üretiminde "%" işinin hammaddesi ilk (kısmi) teslimde düşüldü — kalan teslimde reçeteden ("%") yeniden tüketim yapılmaz; teslim kaydedilmedi, hiçbir şey yazılmadı. Sayfayı yenileyin.', coalesce(u_no, uid_), pr, hadi using errcode = 'KR093'; end if;
         if tamir and not (tamir_h ? (x ->> 'hammaddeUrunId')) then
@@ -522,6 +543,26 @@ begin
         raise exception 'KR093: "%" reçetesinde "%" satırı (mamul bedeni "%") bu teslimde tüketilmedi — bu teslim (%): %, beklenen tüketim %. Reçete form açıkken değişmiş olabilir; sayfayı yenileyip yeniden deneyin. Teslim kaydedilmedi, hiçbir şey yazılmadı.',
           mad, coalesce(x ->> 'hammaddeAd', '?'), coalesce(x ->> 'mamulBeden', '?'), isad, dagmetin, bek -> rid ->> 'tutar' using errcode = 'KR093'; end if;
     end loop;
+    -- KALAN İŞ (sürüm 9): bu teslim kısmiyse aynı istekte açılan kalan iş (ek.kismiKalanKaynak = bu iş) elle verilen toplamı bu teslimde
+    -- (ya da daha önce) tamamen düşülen anahtarları TAM olarak taşımalı: eksik liste ikinci teslimde elle verileni yeniden düşürür, fazla
+    -- liste reçeteden düşülmesi gerekeni atlatır, listesiz (eski biçim) kalan iş reçeteden hiç düşmez. Kalan iş "verilen" de taşımaz.
+    if n is not null and isaret then
+      select count(*), min(a::text)::jsonb into kn, kl from jsonb_array_elements(coalesce(atamalar, '[]'::jsonb)) a
+       where coalesce(a -> 'ek' ->> 'kismiKalanKaynak', '') = n ->> 'id' and a ->> 'uretim_id' = uid_
+         and not exists (select 1 from public.uretim_atamalari a0 where a0.id = a ->> 'id');
+      if kn > 1 then
+        raise exception 'KR093: "%" üretiminde "%" işinin kısmi tesliminde birden çok kalan iş açılıyor — teslim kaydedilmedi, hiçbir şey yazılmadı.', coalesce(u_no, uid_), pr using errcode = 'KR093'; end if;
+      if kn = 1 then
+        select coalesce(jsonb_agg(distinct z order by z), '[]'::jsonb) into gerek from (
+          select jsonb_array_elements_text(dusulen) z union select jsonb_object_keys(gruplar)) q;
+        yazili := case when jsonb_typeof(kl -> 'ek' -> 'dusulenHammaddeler') = 'array'
+                       then (select coalesce(jsonb_agg(distinct z order by z), '[]'::jsonb) from jsonb_array_elements_text(kl -> 'ek' -> 'dusulenHammaddeler') z) end;
+        if dusuldu then gerek := null; end if;   -- eski kalan işin kalanı: eski biçim sürer (liste yok)
+        if yazili is distinct from gerek or (jsonb_typeof(kl -> 'ek' -> 'verilenHammaddeler') = 'object' and kl -> 'ek' -> 'verilenHammaddeler' <> '{}'::jsonb) then
+          raise exception 'KR093: "%" üretiminde "%" işinin kalan işi düşülen hammadde listesini yanlış taşıyor (yazılan %, olması gereken %) — kalan teslimde tüketim yanlış olurdu; teslim kaydedilmedi, hiçbir şey yazılmadı. Sayfayı yenileyin.',
+            coalesce(u_no, uid_), pr, coalesce(yazili::text, 'liste yok'), coalesce(gerek::text, 'liste yok') using errcode = 'KR093'; end if;
+      end if;
+    end if;
   end loop;
 end""")
 F["rct_teslim_denetle"] = ("(p jsonb)", "void", "volatile", r"""
@@ -533,7 +574,7 @@ begin
   end loop;
 end""")
 
-PAKET_SURUMU = 8
+PAKET_SURUMU = 9
 F["rct_surum"] = ("()", "integer", "stable", "begin return %d; end" % PAKET_SURUMU)
 F["rct_varyant_coz"] = F["rct_varyant_coz"][:3] + (F["rct_varyant_coz"][3].replace("SURUM_SABITI", str(PAKET_SURUMU)),)
 ACIK = {"rct_surum"}   # oturum açmış kullanıcı çağırabilir (yalnız bir sayı döner); ötekiler yalnız sunucu içinden

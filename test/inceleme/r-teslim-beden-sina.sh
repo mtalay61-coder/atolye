@@ -39,12 +39,17 @@ ATAMA() { Q -c "set session_replication_role = replica" -c "insert into public.u
 SATIR() { local h=$( [ "$1" = t40 ] || [ "$1" = t41 ] && echo r-astar || echo r-diger ); local m=$(Q -c "select x ->> 'miktar' from public.urunler u, jsonb_array_elements(u.recete) x where u.id = 'r-mt' and x ->> 'id' = '$1'"); local p=$(Q -c "select x ->> 'proses' from public.urunler u, jsonb_array_elements(u.recete) x where u.id = 'r-mt' and x ->> 'id' = '$1'")
   echo "{\"id\":\"rt-h-$(date +%s%N)$RANDOM\",\"urunId\":\"$h\",\"renkId\":\"r-siyah\",\"renk\":\"Siyah\",\"olcuId\":null,\"olcu\":null,\"miktar\":$2,\"receteSatirId\":\"$1\",\"receteUrunId\":\"r-mt\",\"uretimId\":\"u-t\",\"receteMiktar\":${3:-$m},\"receteProses\":\"$p\"}"; }
 TESLIM() { local at=$1 pr=$2 sg=$3 kl=$4; shift 4; local n=$(date +%s%N)$RANDOM; local s=$(IFS=,; echo "$*")
+  # Her satır teslimin adını taşır (istemci gibi): teslim geri alınırken (fis_iptal + B4) fiş bu adla işe bağlanır.
+  s=$(echo "$s" | sed "s/{\"id\":/{\"ek\":{\"uretimFisAdi\":\"UT-$pr-$n\"},\"id\":/g")
   local alt=""; if [ "$at" != "-" ]; then
     local bm=$(Q -c "select '$sg'::jsonb::text"); local tm=$(Q -c "select coalesce(sum(v::numeric),0) from jsonb_each_text('$sg'::jsonb) t(k, v)")
     local satirlar="{\"id\":\"$at\",\"uretim_id\":\"u-t\",\"proses\":\"$pr\",\"beden_miktarlari\":$bm,\"miktar\":$tm,\"verildi_mi\":true,\"tamamlandi_mi\":true,\"sonuc\":{\"saglam\":$bm,\"tamir\":[],\"hurda\":[]},\"ek\":{\"fisNo\":\"UT-$pr-$n\"}}"
-    if [ "$kl" != "-" ]; then local km=$(Q -c "select coalesce(sum(v::numeric),0) from jsonb_each_text('$kl'::jsonb) t(k, v)"); satirlar="$satirlar,{\"id\":\"$at-k\",\"uretim_id\":\"u-t\",\"proses\":\"$pr\",\"beden_miktarlari\":$kl,\"miktar\":$km,\"verildi_mi\":true,\"tamamlandi_mi\":false,\"ek\":{\"kismiKalanKaynak\":\"$at\",\"hammaddeDusuldu\":true}}"; fi
+    if [ "$kl" != "-" ]; then local km=$(Q -c "select coalesce(sum(v::numeric),0) from jsonb_each_text('$kl'::jsonb) t(k, v)"); local kek="\"kismiKalanKaynak\":\"$at\",\"hammaddeDusuldu\":true"; [ "${DUS-[]}" != "YOK" ] && kek="$kek,\"dusulenHammaddeler\":${DUS-[]}"
+      satirlar="$satirlar,{\"id\":\"$at-k\",\"uretim_id\":\"u-t\",\"proses\":\"$pr\",\"beden_miktarlari\":$kl,\"miktar\":$km,\"verildi_mi\":true,\"tamamlandi_mi\":false,\"ek\":{$kek}}"; fi
     alt=",\"alt\":{\"uretim_atamalari\":{\"satirlar\":[$satirlar],\"sil\":[]}}"; fi
   ${TAM:-ali} "select public.fis_kes('{\"istek\":\"rt-ist-$n\",\"fis\":{\"tur\":\"Üretim\",\"onek\":\"ÜRT\",\"kaynak\":\"Üretim\",\"aile\":\"$( [ -n "$s" ] && echo stok || echo para)\",\"defter\":\"Genel\",\"uretimId\":\"u-t\",\"kalemler\":[],\"ek\":{\"proses\":\"$pr\",\"uretimFisAdi\":\"UT-$pr-$n\"${ISARET-,\"receteTuketimi\":true}}},\"stok\":{\"satirlar\":[$s]}$alt}'::jsonb)"; }
+# Mamul girişi (son proses değil ama fişin stok ailesinde kalması için; tüketimsiz teslimlerde): MAMUL <beden> <adet>
+MAMUL() { echo "{\"id\":\"rt-mamul-$(date +%s%N)$RANDOM\",\"urunId\":\"r-mt\",\"renkId\":\"r-siyah\",\"renk\":\"Siyah\",\"olcuId\":\"b-$1\",\"olcu\":\"$1\",\"miktar\":$2}"; }
 tamam() { Q -c "select tamamlandi_mi from public.uretim_atamalari where id = '$1'"; }
 echo "r-teslim-beden-sina · şablon $SABLON · Paket R: $(durum) · $(Q -f $G/78-r-durum-salt-okur.sql | grep '^8|' | cut -d'|' -f3)"
 echo "— 1 · 40 ve 41'li emirde YALNIZ 41 teslim edilir (iş: 40×5 + 41×5; teslim 41×5, kalan 40×5)"
@@ -57,12 +62,14 @@ r=$(TESLIM at1 Dikim '{"41":5}' '{"40":5}' "$(SATIR tall -5)"); k "B4 teslimde t
 r=$(TESLIM at1 Dikim '{"41":5}' '{"40":5}' "$(SATIR t41 -15)" "$(SATIR t41 -15)" "$(SATIR tall -5)"); k "B5 aynı reçete satırı iki kez: reddedilir" "$r" "KR093"
 k "B2–B5 retlerden sonra hiçbir şey değişmedi" "$(iz)|$(mik rv-siyah)/$(mik rv-diger)|$(tamam at1)" "$i0|$m0|f"
 r=$(TESLIM at1 Dikim '{"41":5}' '{"40":5}' "$(SATIR t41 -15)" "$(SATIR tall -5)"); k "B6 MEŞRU: yalnız 41 satırı (3 × 5) + 'Tüm Bedenler' (1 × 5): kabul; iş teslim alındı, kalan 40×5 açıldı" "${r:-tamam}|$(mik rv-siyah)/$(mik rv-diger)|$(tamam at1)|$(tamam at1-k)" "tamam|-15/-5|t|f"
-echo "— 2 · kalan iş (40×5): hammaddesi ilk teslimde düşülmüş sayılır (istemci kuralı) — bağlı tüketim yapılmaz"
+echo "— 2 · kalan iş (40×5), elle verilen YOK (sürüm 9): reçeteden hesaplanan hammadde kalan teslimde KENDİ ADEDİ kadar düşülür"
+echo "    (sürüm 8 beklentisi yanlıştı: kalan iş tek genel bayrakla 'hammaddesi düşüldü' sayılıyor, 40×5'in malzemesi hiç düşmüyordu)"
 i1=$(iz); m1="$(mik rv-siyah)/$(mik rv-diger)"
-r=$(TESLIM at1-k Dikim '{"40":5}' - "$(SATIR t40 -10)" "$(SATIR tall -5)"); k "K1 kalan işin tesliminde (hammaddeDusuldu) yeniden tüketim: reddedilir" "$r" "KR093"
-k "K1 retten sonra hiçbir şey değişmedi" "$(iz)|$(mik rv-siyah)/$(mik rv-diger)" "$i1|$m1"
 mamul='{"id":"rt-mamul-1","urunId":"r-mt","renkId":"r-siyah","renk":"Siyah","olcuId":"b-40","olcu":"40","miktar":5}'
-r=$(TESLIM at1-k Dikim '{"40":5}' - "$mamul"); k "K2 kalan iş hammadde tüketimsiz teslim (yalnız mamul girişi 40 × 5): kabul" "${r:-tamam}|$(tamam at1-k)|$(mik rv-mt-s40)" "tamam|t|5"
+r=$(TESLIM at1-k Dikim '{"40":5}' - "$mamul"); k "K2 kalan iş hammadde TÜKETİMSİZ teslim (yalnız mamul girişi): reddedilir — 40'ın satırı (t40 2 × 5) ve Tüm Bedenler (1 × 5) eksik" "$r" "KR093"
+k "K2 retten sonra hiçbir şey değişmedi" "$(iz)|$(mik rv-siyah)/$(mik rv-diger)|$(mik rv-mt-s40)" "$i1|$m1|0"
+r=$(TESLIM at1-k Dikim '{"40":5}' - "$(SATIR t40 -10)" "$(SATIR tall -5)" "$mamul"); k "K1 kalan teslimde 40'ın satırı (2 × 5) + Tüm Bedenler (1 × 5): kabul" "${r:-tamam}|$(tamam at1-k)|$(mik rv-mt-s40)" "tamam|t|5"
+k "K3 iki kısmi teslimin toplamı (ASTAR / DİĞER) = tam teslim (40×5 + 41×5: 2×5 + 3×5 = 25 / 1×10 = 10)" "$(mik rv-siyah)/$(mik rv-diger)" "-25/-10"
 echo "— 3 · teslim dağılımı verilen işi aşamaz (iş 40×5 + 41×5; teslim 41×6 + 40×4 — toplam aynı)"
 ATAMA at3 Dikim '{"40":5,"41":5}'; i3=$(iz)
 r=$(TESLIM at3 Dikim '{"40":4,"41":6}' - "$(SATIR t40 -8)" "$(SATIR t41 -18)" "$(SATIR tall -10)"); k "D1 41'den verilenden fazla teslim (6 > 5): reddedilir (B4 denetimi, KR031)" "$(echo "$r" | grep -c "verilen 5")" "1"
@@ -112,4 +119,47 @@ i9=$(iz); bagli=$(SATIR t41 -15 | sed 's/^{/{"fisId":"RT-DOGRUDAN",/')
 r=$(ali "select public.stk_yaz('{\"satirlar\":[$bagli]}'::jsonb)"); k "E2 reçeteye bağlı tüketim teslim işlemi DIŞINDAN (doğrudan stk_yaz, fiş var): KR091" "$r" "KR091"
 k "E2 hiçbir şey değişmedi" "$(iz)" "$i9"
 echo "  (E2 sunucu yanıtı: $(ali_tam "select public.stk_yaz('{\"satirlar\":[$bagli]}'::jsonb)" | cut -c1-200))"
+echo "— 7 · İKİ KISMİ TESLİM = TAM TESLİM (sürüm 9) — elle miktar yok / tamamında elle / karma; ardından bütün iptaller → başlangıç"
+SONFIS() { Q -c "select id from public.stk_fis where uretim_id = 'u-t' and not iptal order by olusturma desc, id desc limit 1"; }
+# IPTAL <fiş> <atama>: istemcinin teslim geri alması gibi — fiş iptali + atama "teslim alınmadı" (kalan iş silinmez, açık kalır)
+IPTAL() { local sat=$(Q -c "select jsonb_build_object('id', id, 'uretim_id', uretim_id, 'proses', proses, 'beden_miktarlari', beden_miktarlari, 'miktar', miktar, 'verildi_mi', true, 'tamamlandi_mi', false, 'ek', ek)::text from public.uretim_atamalari where id = '$2'")
+  ali "select public.fis_iptal('{\"no\":\"$1\",\"alt\":{\"uretim_atamalari\":{\"satirlar\":[$sat],\"sil\":[]}}}'::jsonb)"; }
+A='r-astar|Siyah|Standart'; D='r-diger|Siyah|Standart'
+i_bas=$(mik rv-siyah)/$(mik rv-diger); fisler=()
+durum_() { local ad=$1 ek=$2 tam=$3 ilk=$4 dus=$5 kal=$6; local t0 p0 tt pt
+  echo "  · $ad — iş verilirken: $ek"
+  ATAMA "c-$ad-t" Dikim '{"40":5,"41":5}' "$ek"; ATAMA "c-$ad-p" Dikim '{"40":5,"41":5}' "$ek"
+  t0="$(mik rv-siyah)/$(mik rv-diger)"
+  r=$(eval "TESLIM c-$ad-t Dikim '{\"40\":5,\"41\":5}' - $tam"); fisler+=("$(SONFIS):c-$ad-t")
+  tt=$(Q -c "select ($(mik rv-siyah) - (${t0%/*}))::float || '/' || ($(mik rv-diger) - (${t0#*/}))::float"); k "$ad TAM teslim (40×5 + 41×5): kabul" "${r:-tamam}" "tamam"
+  p0="$(mik rv-siyah)/$(mik rv-diger)"
+  r=$(eval "DUS='$dus' TESLIM c-$ad-p Dikim '{\"41\":5}' '{\"40\":5}' $ilk"); fisler+=("$(SONFIS):c-$ad-p"); k "$ad 1. kısmi teslim (41×5): kabul; kalan işin düşülen listesi $dus" "${r:-tamam}|$(Q -c "select ek -> 'dusulenHammaddeler' from public.uretim_atamalari where id = 'c-$ad-p-k'")" "tamam|$dus"
+  r=$(eval "TESLIM c-$ad-p-k Dikim '{\"40\":5}' - $kal"); fisler+=("$(SONFIS):c-$ad-p-k"); k "$ad 2. kısmi teslim (kalan 40×5): kabul" "${r:-tamam}" "tamam"
+  pt=$(Q -c "select ($(mik rv-siyah) - (${p0%/*}))::float || '/' || ($(mik rv-diger) - (${p0#*/}))::float")
+  k "$ad İKİ KISMİ TESLİMİN TOPLAMI (ASTAR/DİĞER) = TAM TESLİM" "$pt" "$tt"; echo "    tam: $tt · kısmi toplam: $pt"; }
+durum_ "M0" '{}' '"$(SATIR t40 -10)" "$(SATIR t41 -15)" "$(SATIR tall -10)"' '"$(SATIR t41 -15)" "$(SATIR tall -5)"' '[]' '"$(SATIR t40 -10)" "$(SATIR tall -5)"'
+durum_ "M1" '{"verilenHammaddeler":{"r-astar|Siyah|Standart":{"verilen":30},"r-diger|Siyah|Standart":{"verilen":11}}}' '"$(SATIR t40 -30)" "$(SATIR tall -11)"' '"$(SATIR t40 -30)" "$(SATIR tall -11)"' "[\"$A\", \"$D\"]" '"$(MAMUL 40 5)"'
+durum_ "M2" '{"verilenHammaddeler":{"r-astar|Siyah|Standart":{"verilen":30}}}' '"$(SATIR t40 -30)" "$(SATIR tall -10)"' '"$(SATIR t40 -30)" "$(SATIR tall -5)"' "[\"$A\"]" '"$(SATIR tall -5)"'
+echo "  · ret durumları (karma iş; her retten sonra hiçbir şey değişmez)"
+ATAMA c-R Dikim '{"40":5,"41":5}' '{"verilenHammaddeler":{"r-astar|Siyah|Standart":{"verilen":30}}}'; iR=$(iz); mR="$(mik rv-siyah)/$(mik rv-diger)"
+r=$(TESLIM c-R Dikim '{"41":5}' '{"40":5}' "$(SATIR t41 -15)" "$(SATIR tall -5)"); k "R1 karma, 1. kısmi teslimde elle verilen ASTAR reçeteden (3 × 5) düşüldü: reddedilir" "$r" "KR093"
+r=$(DUS='[]' TESLIM c-R Dikim '{"41":5}' '{"40":5}' "$(SATIR t40 -30)" "$(SATIR tall -5)"); k "R2 kalan iş düşülen listesini EKSİK taşıyor ([] — ASTAR ikinci kez düşerdi): reddedilir" "$r" "KR093"
+r=$(DUS="[\"$A\", \"$D\"]" TESLIM c-R Dikim '{"41":5}' '{"40":5}' "$(SATIR t40 -30)" "$(SATIR tall -5)"); k "R3 kalan iş listeyi FAZLA taşıyor (reçeteden düşülen DİĞER de listede — kalanı hiç düşmezdi): reddedilir" "$r" "KR093"
+r=$(DUS=YOK TESLIM c-R Dikim '{"41":5}' '{"40":5}' "$(SATIR t40 -30)" "$(SATIR tall -5)"); k "R4 kalan iş ESKİ biçimde (yalnız genel bayrak, liste yok): reddedilir" "$r" "KR093"
+k "R1–R4 hiçbir şey değişmedi" "$(iz)|$(mik rv-siyah)/$(mik rv-diger)" "$iR|$mR"
+r=$(DUS="[\"$A\"]" TESLIM c-R Dikim '{"41":5}' '{"40":5}' "$(SATIR t40 -30)" "$(SATIR tall -5)"); fisler+=("$(SONFIS):c-R"); k "R5 doğru liste: kabul" "${r:-tamam}" "tamam"
+iR=$(iz); mR="$(mik rv-siyah)/$(mik rv-diger)"
+r=$(TESLIM c-R-k Dikim '{"40":5}' - "$(SATIR t40 -10)" "$(SATIR tall -5)"); k "R6 kalan teslimde elle verilmiş (listede) ASTAR reçeteden yeniden düşüldü: reddedilir" "$r" "KR093"
+r=$(TESLIM c-R-k Dikim '{"40":5}' - "$(SATIR t40 -30)" "$(SATIR tall -5)"); k "R7 kalan teslimde elle verilen ASTAR toplamı ikinci kez: reddedilir" "$r" "KR093"
+r=$(TESLIM c-R-k Dikim '{"40":5}' - "$(MAMUL 40 5)"); k "R8 kalan teslimde reçeteden düşülecek DİĞER eksik (işaretli fiş, satır yok): reddedilir" "$r" "KR093"
+k "R6–R8 hiçbir şey değişmedi" "$(iz)|$(mik rv-siyah)/$(mik rv-diger)" "$iR|$mR"
+r=$(TESLIM c-R-k Dikim '{"40":5}' - "$(SATIR tall -5)"); fisler+=("$(SONFIS):c-R-k"); k "R9 kalan teslimde yalnız DİĞER (1 × 5): kabul" "${r:-tamam}" "tamam"
+echo "  · eski kalan iş (1.744.71 öncesi; genel bayrak, liste yok) — eski biçim sürer (eski emirlere dokunulmaz)"
+ATAMA c-E Dikim '{"40":5}' '{"kismiKalanKaynak":"eski","hammaddeDusuldu":true}'; iE=$(iz)
+r=$(TESLIM c-E Dikim '{"40":5}' - "$(SATIR t40 -10)" "$(SATIR tall -5)"); k "L1 eski kalan işte reçeteden tüketim: reddedilir (eski kural)" "$r" "KR093"
+k "L1 hiçbir şey değişmedi" "$(iz)" "$iE"
+echo "  · İPTALLER (sondan başa; istemcinin teslim geri alması gibi): bütün miktarlar 7. bölümün başına döner"
+for ((j=${#fisler[@]}-1; j>=0; j--)); do f=${fisler[$j]%%:*}; a=${fisler[$j]#*:}; r=$(IPTAL "$f" "$a"); [ -n "$r" ] && echo "    iptal $f ($a): $r"; done
+k "İ1 ${#fisler[@]} teslim fişinin iptalinden sonra ASTAR / DİĞER başlangıçta" "$(mik rv-siyah)/$(mik rv-diger)" "$i_bas"
+k "İ2 iptal edilen her teslimin işi yeniden açık (teslim alınmadı)" "$(Q -c "select count(*) filter (where tamamlandi_mi) from public.uretim_atamalari where id like 'c-%' and id <> 'c-E'")" "0"
 echo "SONUÇ: $gecen geçti · $kalan kaldı"
