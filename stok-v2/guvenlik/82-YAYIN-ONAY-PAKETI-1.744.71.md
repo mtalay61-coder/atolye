@@ -105,7 +105,7 @@ kaydı yok · G-25'e yazılmaz · mevcut emirler silinmez, değiştirilmez · 10
 
 | # | Adım | Kontrol (geçmezse DUR) | Durma koşulu / geri dönüş |
 |---|---|---|---|
-| 0 | **Ön sayım** — `80-canli-kimliksiz-emir-salt-okur.sql` (salt okur, paket gerektirmez) | Sonucu gönderin: 1. satır toplam / açık emir; 2–4 A / B / C; 99 B + C | Sonuç okunamazsa ya da dosya özeti farklıysa DUR. B + C > 0 ise 6. adımda karar gerekir |
+| 0 | **Ön sayım** — `80-canli-kimliksiz-emir-salt-okur.sql` (salt okur, paket gerektirmez) | Sonucu gönderin: 1. satır toplam / açık emir; 2–4 A / B / C; 99 B + C. **Okuma:** sorgu yalnız kimlik ALANLARININ doluluğunu ve adın tek kayda çıkıp çıkmadığını sayar; kimliklerin geçerliliğini (kaydın var / aktif olması, adla uyuşması) ve teslimin öteki koşullarını (reçete, beden dağılımı, kısmi kalan) DOĞRULAMAZ. A = "kimlik alanları dolu" demektir, "yeni istemcide çalışır" DEĞİL (sorgu çıktısındaki 2. satır etiketi bu anlamda okunmalı; dosya inceleme için sunulduğu hâliyle değiştirilmedi) | Sonuç okunamazsa ya da dosya özeti farklıysa DUR. B + C > 0 ise 6. adımda karar gerekir |
 | 1 | Hazırlık | Dosya özetleri §2 ile aynı; `71-s`, `73-y`, `78-r` durumları "KURULU DEĞİL"; güncel yedek | Özet farklı / bir paket zaten kurulu / yedek yok → DUR |
 | 2 | **Paket S** — `71-s-uygula.sql` | `71-s-durum`: KURULU; yayındaki 1.744.48 ile gün içi işlemler ret almadan sürüyor | Kurulum hata verirse hiçbir şey değişmez (tek blok) → DUR. Ret görülürse `71-s-geri-al.sql` |
 | 3 | **Paket Y** — `73-y-uygula.sql` | `73-y-durum`: KURULU | Hata → DUR. Sorun → `73-y-geri-al.sql` (R kuruluysa önce R geri alınır) |
@@ -137,15 +137,25 @@ kaydı yok · G-25'e yazılmaz · mevcut emirler silinmez, değiştirilmez · 10
 - 1.744.72 reçete bağı göndermediği için Paket R'nin teslim denetimi (beden dağılımı, kısmi kalan) bu istemcide UYGULANMAZ (eski yol).
 
 **Geri dönüş sırasında üretim kullanımının sınırları:**
-1. Mümkünse **kısmi teslim yapmayın**: işi bütün olarak teslim alın. Kısmi teslim gerekiyorsa kalan teslimde reçeteden düşülmesi gereken
-   malzemeyi (kalan çift × reçete birimi) not edin; sayım farkı olarak sonra düzeltilir. 1.744.71'den kalan açık kalan işler için de aynı.
-2. Kısmi teslim edilmiş **tamir işlerinin** kalanında tamir malzemesi düşmez — aynı not.
-3. **Tanımlar'da ad / kod değişikliğini tek cihazdan** yapın; "Başka cihazdan güncellendi: Tanımlar" bildirimi ya da beklenmeyen ad değişikliği
-   görülürse günlükte "Tanımlar bulutla birleştirildi (bekleyen kayıt yeniden gönderme)" kayıtlarına bakın.
-4. Paket R'nin geri alınması gerekiyorsa yalnız `surum.json` YETMEZ: G1 `surum.json` → 1.744.72 · G2 `78-r-durdur.sql` (durdurma; KURULU —
+Eksik tüketimi not edip sonra düzeltmek yeterli güvence DEĞİLDİR. 1.744.72 kullanılırsa:
+1. **Mevcut kısmi işlerin kalan teslimleri DURDURULUR:** daha önce kısmi teslim edilmiş bir işin kalanı (1.744.71'in ya da 1.744.48'in
+   açtığı) 1.744.72 kullanılırken teslim ALINMAZ; iş ustada açık bekletilir, teslim yeniden 1.744.71 (ya da daha yüksek düzeltilmiş
+   sürüm) ve Paket R sürüm 9 ile alınır. 1.744.72'de alınırsa reçeteden düşülmesi gereken malzeme düşmez ve bu sonradan otomatik düzelmez.
+2. **Kısmi tamirlerin kalan teslimleri de DURDURULUR** (aynı gerekçe: seçilen tamir malzemesi düşmez).
+3. **Yeni kısmi teslim yapılmaz:** 1.744.72'de iş yalnız BÜTÜN olarak teslim alınır; kısmi teslim yeni bir "kalan" doğurur ve 1. madde
+   kapsamına girer.
+4. Bu durdurma **yazılımla zorlanmaz:** 1.744.72 reçete bağı göndermediği için Paket R bu teslimleri tanımaz ve reddetmez. Kural
+   işletme talimatıdır; geri dönüş başlamadan önce üretim sorumlularına iletilmeli, açık kalan işler (ekranda "ustada kaldı, açık iş")
+   listelenip bekletilmelidir. Bu güvence yeterli görülmezse geri dönüş süresince üretim teslimi tümüyle durdurulur.
+5. **Tanımlar açığı işletme önlemiyle kapanmaz:** Tanımlar'ı tek cihazdan değiştirmek, öteki açık cihazların OTOMATİK tanım yazmalarını
+   (bekleyen kayıt yeniden gönderme, otomatik tanım işleri) engellemez; açık, 1.744.72 çalışan herhangi bir cihaz kaldıkça sürer. Etkisi
+   Tanımlar tek satırıyla sınırlıdır (stok, fiş, hareket, cari etkilenmez). Geri dönüş süresi kısa tutulmalı; o süre içinde Tanımlar'da
+   ad / kod değişikliği yapılmaması önerilir ama bu da otomatik yazmaları durdurmaz. Beklenmeyen ad / kod değişikliği görülürse günlükte
+   "Tanımlar bulutla birleştirildi (bekleyen kayıt yeniden gönderme)" kayıtlarına bakılır ve düzeltme aday sürüme dönüşte yapılır.
+6. Paket R'nin geri alınması gerekiyorsa yalnız `surum.json` YETMEZ: G1 `surum.json` → 1.744.72 · G2 `78-r-durdur.sql` (durdurma; KURULU —
    DURDURULDU) · G3 açık HER cihazda ekrandaki sürüm `v1.744.72` (kanıt yalnız ekrandaki sürüm; geçiş sorgusu yalnız yardımcı gözlem) ·
    G4 `78-r-geri-al.sql`. G2'den sonra 1.744.71'de kalan cihazda reçeteye bağlı tüketim DURUR (KR090; hiçbir şey yazılmaz).
-5. Aday yeniden yayınlanacaksa numarası 1.744.72'den YÜKSEK olmalı (uygulama düşük numaraya dönmez) — yeni derleme demektir; §9.
+7. Aday yeniden yayınlanacaksa numarası 1.744.72'den YÜKSEK olmalı (uygulama düşük numaraya dönmez) — yeni derleme demektir; §9.
 
 ## 9 · Kod ya da paket değişirse yenilenecek doğrulamalar
 

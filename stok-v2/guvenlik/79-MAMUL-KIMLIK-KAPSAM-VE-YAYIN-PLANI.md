@@ -47,7 +47,7 @@ Her adım AYRI ve AÇIK onayla; bir adımın doğrulaması tamamlanmadan sonraki
 
 | # | Adım | Kim | Ne yapılır | Doğrulama (geçmezse DUR) | Geri dönüş |
 |---|---|---|---|---|---|
-| 0 | Ön sayım | siz, SQL Editor | `80-canli-kimliksiz-emir-salt-okur.sql` (salt okur, paket gerektirmez) | Sonucu gönderin: açık emir sayısı; B (yazılabilir) ve C (yazılamaz) sınıfları | — |
+| 0 | Ön sayım | siz, SQL Editor | `80-canli-kimliksiz-emir-salt-okur.sql` (salt okur, paket gerektirmez) | Sonucu gönderin: açık emir sayısı; B (yazılabilir) ve C (yazılamaz) sınıfları. A yalnız "kimlik alanları dolu" demektir; kimliklerin geçerliliği ve teslimin öteki koşulları bu sorguda doğrulanmaz (bkz. 82 §7) | — |
 | 1 | Hazırlık | siz | Sunulan dosyaların SHA-256'sı listedekiyle aynı; `71-s`, `73-y`, `78-r` durum sorguları | Üçü de "KURULU DEĞİL"; yedek güncel | — |
 | 2 | Paket S | siz | `71-s-uygula.sql` | `71-s-durum`: KURULU. Canlıdaki 1.744.48 ile gün içi işlemler ret almadan sürüyor | `71-s-geri-al.sql` |
 | 3 | Paket Y | siz | `73-y-uygula.sql` | `73-y-durum`: KURULU | `73-y-geri-al.sql` |
@@ -73,7 +73,8 @@ Her adım AYRI ve AÇIK onayla; bir adımın doğrulaması tamamlanmadan sonraki
 - Bekleyen tanım değişikliği başka cihazınkiyle çakışırken otomatik tanım işi (işçilik gider kartı tamamlama vb.) önce çalışırsa çakışma sorulmadan bu cihazın değeri yazılır.
 - Bekleyen kaydın tabanı saklanamadıysa (1,5 MB üstü / depolama hatası) yenilemeden sonra ortak kayıttaki fark sessizce sunucudakiyle değiştirilir ve kayıt başarılı sayılıp silinir.
 - Stok, fiş, hareket, cari kayıtları etkilenmez; yalnız Tanımlar tek satırı. Çevrimdışı kilit ve bekleyen defter mekanizması aynıdır.
-- Geri dönüş sırasında yapılacak ek önlem: geri dönüş sürümü yayındayken Tanımlar'da ad / kod değişikliğini mümkünse tek cihazdan yapın; "Başka cihazdan güncellendi: Tanımlar" bildirimi ya da beklenmeyen ad değişikliği görülürse günlükteki "Tanımlar bulutla birleştirildi (bekleyen kayıt yeniden gönderme)" kayıtlarına bakın.
+- Tanımlar'ı tek cihazdan değiştirmek bu açığı KAPATMAZ: öteki açık cihazların otomatik tanım yazmaları (bekleyen kayıt yeniden gönderme, otomatik tanım işleri) sürer. Geri dönüş süresi kısa tutulur; beklenmeyen ad / kod değişikliğinde günlükteki "Tanımlar bulutla birleştirildi (bekleyen kayıt yeniden gönderme)" kayıtlarına bakılır.
+- **Kısmi teslim:** 1.744.72 kullanılırken mevcut kısmi işlerin ve kısmi tamirlerin KALAN teslimleri durdurulur, yeni kısmi teslim yapılmaz (eksik tüketimi not edip sonra düzeltmek yeterli güvence değildir; durdurma yazılımla zorlanmaz, işletme talimatıdır) — ayrıntı 82 §8.
 - Bu açığı kapatan sürüm 1.744.71'dir; geri dönüşten sonra aday yeniden yayınlanacaksa numarası 1.744.72'den YÜKSEK olmalıdır (uygulama düşük numaraya dönmez).
 
 **Geri dönüş sıraları.**
