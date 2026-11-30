@@ -1,0 +1,61 @@
+{
+ "bagliCari": 1,
+ "cariParaBirimi": [
+  "USD"
+ ],
+ "cekteGizli": true,
+ "cevrim": {
+  "alanVar": true,
+  "kurGosteriliyor": true
+ },
+ "ekstreGorunumu": {
+  "aciklamaTekrari": 0,
+  "hesapRozeti": [
+   "Tahsilat · Nakit · TL Kasa"
+  ],
+  "rozetRenkleri": [
+   "rgb(47, 125, 74)"
+  ]
+ },
+ "hatalar": [],
+ "hesapAdiEkstrede": true,
+ "hesapAlaniVar": true,
+ "kasaHareketleri": [
+  [
+   "Giriş",
+   750,
+   true
+  ]
+ ],
+ "kurKaydi": {
+  "cariPB": "USD",
+  "cariTutari": 100,
+  "kasaTutari": 4200,
+  "kur": 42
+ },
+ "secenekler": {
+  "liste": [
+   "Peşin yok (açık hesap)",
+   "Kasa: TL Kasa"
+  ],
+  "varsayilan": ""
+ },
+ "seciciVar": true,
+ "sekmeRenkleri": [
+  {
+   "ad": "Müşteri",
+   "yazi": "rgb(47, 125, 74)",
+   "zemin": "color(srgb 0.184314 0.490196 0.290196 / 0.08)"
+  },
+  {
+   "ad": "Tedarikçi",
+   "yazi": "rgb(161, 92, 7)",
+   "zemin": "color(srgb 0.631373 0.360784 0.027451 / 0.08)"
+  },
+  {
+   "ad": "Personel",
+   "yazi": "rgb(28, 109, 181)",
+   "zemin": "color(srgb 0.109804 0.427451 0.709804 / 0.08)"
+  }
+ ]
+}

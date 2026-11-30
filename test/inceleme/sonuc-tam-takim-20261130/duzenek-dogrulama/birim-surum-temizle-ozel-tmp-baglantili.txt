@@ -1,0 +1,65 @@
+kip: baglantili · istemci 1.744.71 2c60760 · birim-surum-temizle.js · çıkış kodu 1
+1) bugünkü olay: yayında 1.744.22, yayınlanmamış 23/24/25
+node:child_process:955
+    throw err;
+    ^
+
+Error: Command failed: git commit -q -m ilk
+error: Debug: Namespace set to "git" (ignored)
+Debug: Key file set to "/home/claude/.ssh/commit_signing_key.pub" (ignored, using server key)
+Error: signing failed: Error: Cannot read file /tmp/.git_signing_buffer_tmpredTa7: cannot open file /tmp/.git_signing_buffer_tmpredTa7: open /tmp/.git_signing_buffer_tmpredTa7: no such file or directory
+Usage:
+  environment-runner code-sign [flags]
+
+Flags:
+  -h, --help   help for code-sign
+
+Error: signing failed: Error: Cannot read file /tmp/.git_signing_buffer_tmpredTa7: cannot open file /tmp/.git_signing_buffer_tmpredTa7: open /tmp/.git_signing_buffer_tmpredTa7: no such file or directory
+
+fatal: failed to write commit object
+
+    at genericNodeError (node:internal/errors:983:15)
+    at wrappedFn (node:internal/errors:537:14)
+    at checkExecSyncError (node:child_process:916:11)
+    at execFileSync (node:child_process:952:15)
+    at g (/home/user/atolye-i/test/birim-surum-temizle.js:15:23)
+    at depo (/home/user/atolye-i/test/birim-surum-temizle.js:19:19)
+    at Object.<anonymous> (/home/user/atolye-i/test/birim-surum-temizle.js:27:13)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Object..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32) {
+  status: 128,
+  signal: null,
+  output: [
+    null,
+    Buffer(0) [Uint8Array] [],
+    Buffer(674) [Uint8Array] [
+      101, 114, 114, 111, 114,  58,  32,  68, 101,  98, 117, 103,
+       58,  32,  78,  97, 109, 101, 115, 112,  97,  99, 101,  32,
+      115, 101, 116,  32, 116, 111,  32,  34, 103, 105, 116,  34,
+       32,  40, 105, 103, 110, 111, 114, 101, 100,  41,  10,  68,
+      101,  98, 117, 103,  58,  32,  75, 101, 121,  32, 102, 105,
+      108, 101,  32, 115, 101, 116,  32, 116, 111,  32,  34,  47,
+      104, 111, 109, 101,  47,  99, 108,  97, 117, 100, 101,  47,
+       46, 115, 115, 104,  47,  99, 111, 109, 109, 105, 116,  95,
+      115, 105, 103, 110,
+      ... 574 more items
+    ]
+  ],
+  pid: 3358,
+  stdout: Buffer(0) [Uint8Array] [],
+  stderr: Buffer(674) [Uint8Array] [
+    101, 114, 114, 111, 114,  58,  32,  68, 101,  98, 117, 103,
+     58,  32,  78,  97, 109, 101, 115, 112,  97,  99, 101,  32,
+    115, 101, 116,  32, 116, 111,  32,  34, 103, 105, 116,  34,
+     32,  40, 105, 103, 110, 111, 114, 101, 100,  41,  10,  68,
+    101,  98, 117, 103,  58,  32,  75, 101, 121,  32, 102, 105,
+    108, 101,  32, 115, 101, 116,  32, 116, 111,  32,  34,  47,
+    104, 111, 109, 101,  47,  99, 108,  97, 117, 100, 101,  47,
+     46, 115, 115, 104,  47,  99, 111, 109, 109, 105, 116,  95,
+    115, 105, 103, 110,
+    ... 574 more items
+  ]
+}
+
+Node.js v22.23.4

@@ -1,0 +1,28 @@
+istemci: 1.744.72 · commit 5d734fe · kaydedilmemiş değişiklik: 0
+birim-surum-temizle.js SHA-256: 9b745aab692609722b2f4c90e92ce52b5040b742e10271de7c257b4530a74b50
+ortam: gerçek /tmp (bağlama ad alanı YOK) · /tmp/code-sign → /opt/env-runner/environment-manager · commit.gpgsign=true · tarih 2026-11-30T08:36:54Z
+1) bugünkü olay: yayında 1.744.22, yayınlanmamış 23/24/25
+  ✓ çıkış 0
+  ✓ yayındaki 1.744.22 kaldı, son 3 kaldı, yalnız 21 silindi
+  ✓ silme git'e işlendi (staged D)
+2) olağan: yayındaki en yenilerden biri
+  ✓ çıkış 0
+  ✓ son 3 kaldı
+3) sort -V: 1.744.9 < 1.744.10
+  ✓ en eski (1.744.9) silindi
+4) surum.json yok / bozuk / url geçersiz → hiçbir şey silinmez
+  ✓ yok: çıkış 0, atlandı
+  ✓ yok: 5 dosya duruyor
+  ✓ bozuk JSON: çıkış 0, atlandı
+  ✓ bozuk JSON: 5 dosya duruyor
+  ✓ url boş: çıkış 0, atlandı
+  ✓ url boş: 5 dosya duruyor
+  ✓ url başka dosya: çıkış 0, atlandı
+  ✓ url başka dosya: 5 dosya duruyor
+5) yayındaki dosya diskte yok → DUR (çıkış 1)
+  ✓ çıkış 1 ve DUR iletisi
+6) yap.sh temizliği bu betikle yapıyor (doğrudan silme kalmadı)
+  ✓ yap.sh surum-temizle.sh'ı çağırıyor ve başarısızlıkta duruyor
+  ✓ yap.sh'ta başka 'git rm' yok
+── surum-temizle: 17 geçti, 0 kaldı ──
+ÇIKIŞ KODU: 0

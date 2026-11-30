@@ -1,0 +1,133 @@
+{
+ "deri": {
+  "kip": false,
+  "sira": [
+   "stok*",
+   "siparisler",
+   "fiyat",
+   "hareketler",
+   "kodlar",
+   "kullanim"
+  ]
+ },
+ "hatalar": [],
+ "ikiKipKapandi": true,
+ "ikisiBirden": true,
+ "kayitSekmeler": [
+  "siparisler",
+  "maliyet",
+  "kapasite",
+  "stok",
+  "recete",
+  "fiyat",
+  "hareketler",
+  "barkodlar(gizli)",
+  "teknik",
+  "kodlar",
+  "kullanim"
+ ],
+ "kayitStok": [
+  "renkBedenEkle",
+  "stokDurumu(gizli)",
+  "renkBeden"
+ ],
+ "kipte": {
+  "gozler": [
+   "recete",
+   "maliyet",
+   "kapasite",
+   "fiyat",
+   "siparisler",
+   "hareketler",
+   "barkodlar",
+   "teknik",
+   "kodlar"
+  ],
+  "kip": true,
+  "sira": [
+   "stok",
+   "recete",
+   "maliyet",
+   "kapasite",
+   "fiyat",
+   "siparisler",
+   "hareketler",
+   "barkodlar",
+   "teknik",
+   "kodlar"
+  ]
+ },
+ "kipteSonra": {
+  "gozler": [
+   "recete",
+   "siparisler",
+   "maliyet",
+   "kapasite",
+   "fiyat",
+   "hareketler",
+   "barkodlar",
+   "teknik",
+   "kodlar"
+  ],
+  "kip": true,
+  "sira": [
+   "stok",
+   "recete",
+   "siparisler",
+   "maliyet",
+   "kapasite",
+   "fiyat",
+   "hareketler",
+   "barkodlar(gizli)",
+   "teknik",
+   "kodlar"
+  ]
+ },
+ "sekmeKaydi": {
+  "kip": false,
+  "sira": [
+   "stok*",
+   "recete",
+   "siparisler",
+   "maliyet",
+   "kapasite",
+   "fiyat",
+   "hareketler",
+   "teknik",
+   "kodlar"
+  ]
+ },
+ "stokGozler": [
+  "stokDurumu",
+  "renkBedenEkle"
+ ],
+ "stokKaydi": [
+  "renkBedenEkle",
+  "renkBeden"
+ ],
+ "stokVarsayilan": [
+  "stokDurumu",
+  "renkBeden",
+  "renkBedenEkle"
+ ],
+ "tekCubuk": true,
+ "ustSerit": {
+  "duzenIkonu": true,
+  "sekmeSatirindaIkonYok": true
+ },
+ "varsayilan": {
+  "kip": false,
+  "sira": [
+   "stok*",
+   "recete",
+   "maliyet",
+   "kapasite",
+   "fiyat",
+   "siparisler",
+   "hareketler",
+   "barkodlar",
+   "teknik",
+   "kodlar"
+  ]
+ }
+}

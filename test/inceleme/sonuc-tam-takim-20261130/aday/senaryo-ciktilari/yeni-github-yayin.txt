@@ -1,0 +1,10 @@
+{
+  "anahtarSilindi": true,
+  "tanimlar": {
+    "yayinSekmesi": false,
+    "githubFormu": false,
+    "surumGecmisiSekmesi": true
+  },
+  "surumGecmisiAcildi": true,
+  "hatalar": []
+}

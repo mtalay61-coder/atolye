@@ -1,0 +1,34 @@
+{
+ "cekSenet": {
+  "baslik": "Çek & Senet",
+  "cekEkrani": true,
+  "sekmeler": []
+ },
+ "donus": [
+  "Kasa",
+  "Banka"
+ ],
+ "finansOgeleri": [
+  "Cari",
+  "Ödeme & Tahsilat",
+  "Cari Mutabakat",
+  "Finans Raporu",
+  "Gelir / Gider",
+  "Fişler"
+ ],
+ "hatalar": [],
+ "kasaBanka": {
+  "baslik": "Kasa & Banka",
+  "sekmeler": [
+   "Kasa",
+   "Banka"
+  ]
+ },
+ "pasif": {
+  "aktifeAlVar": true,
+  "bildirim": true,
+  "dugmeVar": true,
+  "kayit": false,
+  "listedeKaldi": false
+ }
+}

@@ -1,0 +1,42 @@
+{
+ "genislikEtiketi": "3/12",
+ "gozler": [
+  "not",
+  "tedarik",
+  "koliler",
+  "teslim"
+ ],
+ "hatalar": [],
+ "ikonSayisi": 1,
+ "kayit": [
+  "not:3(gizli)",
+  "tedarik:tam",
+  "kalemler:tam",
+  "teslim:tam",
+  "koliler:tam"
+ ],
+ "kayittanSonra": {
+  "notGorunur": false,
+  "sira": [
+   "tedarik",
+   "kalemler",
+   "teslim",
+   "koliler"
+  ]
+ },
+ "ustSerit": {
+  "duzenIkonu": true,
+  "metin": "Bekliyor Notlar (1)Fiş P.Birimi:TRYUSDEURToplam: 500 ₺",
+  "pbPaneli": true
+ },
+ "varsayilan": {
+  "notGorunur": true,
+  "sira": [
+   "not",
+   "kalemler",
+   "tedarik",
+   "koliler",
+   "teslim"
+  ]
+ }
+}

@@ -1,0 +1,54 @@
+{
+ "hatalar": [],
+ "vurgu": {
+  "satir": 1,
+  "hucre": 5
+ },
+ "vurguSondu": true,
+ "eskiSonucYok": true,
+ "dugmeMenusu": {
+  "baslik": true,
+  "ogeler": [
+   "duzenle:Düzenle",
+   "odeme:Tahsilat Gir",
+   "sil:İptal et / Sil"
+  ],
+  "dugmeYok": true
+ },
+ "kapandi": true,
+ "sagTikMenusu": {
+  "baslik": true,
+  "ogeler": [
+   "duzenle:Düzenle",
+   "odeme:Tahsilat Gir",
+   "sil:İptal et / Sil"
+  ]
+ },
+ "kartFormu": {
+  "tip": "Tahsilat",
+  "tutar": "150"
+ },
+ "cariFormu": {
+  "cariEkrani": true,
+  "kart": "Müşteri B",
+  "tutar": "150",
+  "pb": "USD",
+  "aciklama": "Sipariş SAT-9"
+ },
+ "listeSagTik": {
+  "baslik": true,
+  "ogeler": [
+   "odeme"
+  ],
+  "paylas": 4
+ },
+ "cikti": {
+  "bolum": "1",
+  "baslik": true,
+  "fis": true,
+  "kasa": true,
+  "eksiSatir": true,
+  "kalan": "150",
+  "odemesizBolumYok": true
+ }
+}

@@ -1,0 +1,37 @@
+{
+ "hatalar": [],
+ "serit": {
+  "dugmeler": [
+   "Yazdır",
+   "PDF indir",
+   "WhatsApp",
+   "E-posta"
+  ],
+  "menudeSiparisNo": true,
+  "seritteDugmeYok": true,
+  "yazdirPdfinUstunde": true
+ },
+ "yazdirma": {
+  "anaPencereCagrisi": 0,
+  "baskaSiparisYok": true,
+  "baslik": "SAT-9001 - Müşteri B",
+  "cerceveCagrisi": 1,
+  "kalemVar": true,
+  "menuYok": true,
+  "metin": [
+   "Test Atölye",
+   "SATIŞ SİPARİŞİ",
+   "SAT-9001",
+   "Tarih: <tarih> · Teslim: <tarih>",
+   "Müşteri",
+   "Müşteri B",
+   "Bot",
+   "Renk\t40\t41\tAdet\tBirim\tTutar",
+   "Siyah\t4\t2\t6 çift\t900 ₺\t5.400 ₺",
+   "Genel toplam\t6 çift\t5.400 ₺",
+   "Atölye ERP · <bugün>"
+  ],
+  "musteriVar": true,
+  "siparisNoVar": true
+ }
+}

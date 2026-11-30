@@ -1,0 +1,18 @@
+{
+ "eklenen": {
+  "kalem": "Kesim işçiliği:3000",
+  "kutuBos": true
+ },
+ "hatalar": [],
+ "ozet": {
+  "grupBasligi": true,
+  "hedefeGore": "20,7 ₺",
+  "kartSecici": true,
+  "sapma": true,
+  "soforCiftBasi": true,
+  "toplam": "62.100 ₺"
+ },
+ "suzulen": [
+  "Kesim işçiliğiGenel yönetim"
+ ]
+}

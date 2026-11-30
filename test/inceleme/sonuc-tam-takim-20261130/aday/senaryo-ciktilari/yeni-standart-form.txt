@@ -1,0 +1,11 @@
+{
+ "formMatrisi": "MİKTAR 0",
+ "formdaStandartYok": true,
+ "hatalar": [],
+ "kartMatrisi": "MİKTAR 0 min: 0",
+ "karttaStandartYok": true,
+ "kayit": [
+  "Standart/Standart"
+ ],
+ "ozet": "tek stok kalemi"
+}

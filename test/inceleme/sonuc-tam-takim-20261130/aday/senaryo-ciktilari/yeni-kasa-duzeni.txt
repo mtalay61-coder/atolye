@@ -1,0 +1,50 @@
+{
+ "altYaziliDugme": 0,
+ "asagiSurukleyince": [
+  "islem",
+  "defter",
+  "hareketler"
+ ],
+ "defterAltta": [
+  "islem",
+  "hareketler",
+  "defter"
+ ],
+ "defterTablonunAltinda": true,
+ "dugmeRenkleri": {
+  "odeme": null,
+  "tahsilat": null
+ },
+ "duzenlemede": {
+  "form": 1,
+  "serit": [
+   "duzen:kasaDetay"
+  ]
+ },
+ "gozler": [
+  "islem"
+ ],
+ "hatalar": [],
+ "kayit": [
+  "islem",
+  "hareketler",
+  "defter"
+ ],
+ "kayittanSonra": [
+  "islem",
+  "hareketler",
+  "defter"
+ ],
+ "onizlemeKisa": true,
+ "sadeAciklamaSayisi": 0,
+ "seritIkonlari": [
+  "duzenle",
+  "pasif",
+  "duzen:kasaDetay"
+ ],
+ "varsayilan": [
+  "islem",
+  "defter",
+  "hareketler"
+ ]
+}

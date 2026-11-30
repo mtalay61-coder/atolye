@@ -1,0 +1,34 @@
+{
+ "cari": {
+  "kapali": [
+   "tam-ekran",
+   "duzenle"
+  ]
+ },
+ "hatalar": [],
+ "kasa": {
+  "duzenlemede": [
+   "kaydet",
+   "vazgec"
+  ],
+  "kapali": [
+   "duzenle",
+   "pasif",
+   "sil"
+  ]
+ },
+ "siparis": {
+  "acik": [
+   "duzenle"
+  ]
+ },
+ "urun": {
+  "duzenlemede": [
+   "kaydet",
+   "vazgec"
+  ],
+  "kapali": [
+   "duzenle"
+  ]
+ }
+}

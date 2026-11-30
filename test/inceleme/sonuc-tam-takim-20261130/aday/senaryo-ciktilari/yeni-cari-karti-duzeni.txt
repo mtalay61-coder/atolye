@@ -1,0 +1,27 @@
+{
+ "fisFormuAcildi": true,
+ "hareketGozler": [
+  "islem"
+ ],
+ "hareketKaydi": [
+  "islem:yarim",
+  "liste:tam",
+  "filtre:tam"
+ ],
+ "hareketVarsayilan": [
+  "islem:tam",
+  "filtre:tam",
+  "liste:tam"
+ ],
+ "hatalar": [],
+ "kayitHareket": [
+  "islem:yarim",
+  "liste:tam",
+  "filtre:tam"
+ ],
+ "ustSerit": {
+  "altSatir": "Genel: 0 ₺Resmi: 0 ₺",
+  "duzenIkonu": true,
+  "kartDuzeniYok": true
+ }
+}

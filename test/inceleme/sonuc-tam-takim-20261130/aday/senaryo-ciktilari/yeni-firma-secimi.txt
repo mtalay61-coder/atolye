@@ -1,0 +1,48 @@
+{
+ "hatalar": [],
+ "satir": "Firma: nds Değiştir",
+ "kurulumDosyasi": {
+  "ad": true,
+  "icerik": true
+ },
+ "secim": {
+  "kod": "deneme",
+  "url": "https://abcdefghij12.supabase.co",
+  "anahtar": "sb_publishable_DENEMEANAHTARI_1"
+ },
+ "yeniProjeyeGidiyor": true,
+ "baglanti": {
+  "pencere": true,
+  "kod": "deneme",
+  "engel": true,
+  "baskaProjeyeEngel": {
+   "hata": true,
+   "sonucGorunur": true,
+   "secimAyni": true
+  }
+ },
+ "gizliAnahtar": {
+  "hata": true,
+  "secimDegismedi": true
+ },
+ "kapi": {
+  "kodEkrani": true,
+  "vazgecYok": true,
+  "uygulamaYok": true,
+  "kod": "NDS",
+  "sonra": {
+   "secim": "nds",
+   "bekleyenYerinde": true,
+   "oturumYerinde": true,
+   "sakliKutuYok": true
+  }
+ },
+ "demoyaGecis": {
+  "engelYok": true,
+  "sonra": {
+   "secim": "demo",
+   "defterOrtada": false,
+   "defterKutuda": true
+  }
+ }
+}
