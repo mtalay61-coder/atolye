@@ -1,0 +1,7 @@
+Paket R sürüm 10 · dal claude/paket-r-s10-satir-yerine · commit 5b6f233
+78-r-uygula.sql SHA-256 598aaec736063ec859e0914a02f10c5a3f905863ef0896cd8a67f8647e8491a0
+78-r-geri-al.sql SHA-256 8bee31983cc5bb4a68c401f915a5ddaafc767babc172d1fa97fa39e52de001ca
+78-r-durum-salt-okur.sql SHA-256 de311258d2440c87f327a717bdbe0b80bdfa19da7bd24d0d33b8c1213925365d
+78-r-durdur.sql SHA-256 cba6753cbddbb98ddafd51b9dbca25d1be56c8da0899e0c7874ab1e0ea2f64b9
+78-r-surdur.sql SHA-256 4c807488c77285455a0de588022aabd6dd91c80b1cb4567570cc4c1b7ef2cbe6
+tarih: 2026-11-30T12:53:00Z
