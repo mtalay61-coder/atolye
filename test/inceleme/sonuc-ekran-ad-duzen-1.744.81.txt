@@ -14,10 +14,13 @@ ekran-ad-duzen · istemci 1.744.81
   ✓ 3 · var olan ürün TEST HAMMADDE aynen (toplu değişiklik yok)
 
 ■ 4 · Cari Ekle: "DİAMOND AYAKKABI LTD. ŞTİ."
-  ✗ KALDI 4b · ad DIŞI alanlar aynen: barkod kodu, e-posta, e-fatura etiketi (URN), adres metni — görülen [] · beklenen [["4321","Info@NewDiamond.COM.tr","urn:mail:DefaultPK@NewDiamond.com.tr","ATATÜRK CAD. NO:5 İSTANBUL"]]
-  cari kodu (otomatik): []
-  terk edince: Diamond Ayakkabı LTD. ŞTİ. · kayıt: []
-  ✗ KALDI 4 · cari ünvanı terk edince ve kayıtta "Diamond Ayakkabı LTD. ŞTİ." (kısaltmalar aynen) — görülen ["Diamond Ayakkabı LTD. ŞTİ.",[]] · beklenen ["Diamond Ayakkabı LTD. ŞTİ.",["Diamond Ayakkabı LTD. ŞTİ."]]
+  ✓ 4b · ad DIŞI alanlar aynen: e-posta, e-fatura etiketi (URN), adres metni
+  cari kodu (otomatik): [4]
+  terk edince: Diamond Ayakkabı LTD. ŞTİ. · kayıt: ["Diamond Ayakkabı LTD. ŞTİ."]
+  ✓ 4 · cari ünvanı terk edince ve kayıtta "Diamond Ayakkabı LTD. ŞTİ." (kısaltmalar aynen)
+
+■ 4c · Cari Ekle (Personel): "AHMET YILMAZ", barkod kodu "4321"
+  ✓ 4c · personel: ad "Ahmet Yılmaz", tip Personel, barkod kodu yazıldığı gibi "4321"
 
   sayfa hatası: []
-SONUÇ: 6 geçti · 2 kaldı
+SONUÇ: 9 geçti · 0 kaldı
