@@ -25,6 +25,7 @@
      "tarih": "<tarih>",
      "tutar": 480,
      "urunAd": "Deri",
+     "urunId": "u1",
      "vade": "",
      "yon": "Alacak",
      "zaman": "<zaman>"
@@ -52,6 +53,7 @@
      "tarih": "<tarih>",
      "tutar": 3600,
      "urunAd": "Bot",
+     "urunId": "u2",
      "vade": "",
      "yon": "Alacak",
      "zaman": "<zaman>"
