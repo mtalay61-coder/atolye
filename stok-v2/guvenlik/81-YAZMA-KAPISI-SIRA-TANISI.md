@@ -120,3 +120,61 @@ yenileme; yük altında 22 koşuda 1; izleme eklenince daha seyrek). Uygulama `g
 Tanım düzeltmesiyle ilgisi yok (senaryo ve `386` `main` ile aynı). Senaryonun KURULUMU düzeltildi: ayar belge başında yazılıyor
 (beklenen çıktı aynı); yük altında 24 koşuda 24 AYNI. Aynı kayıp https kökeninde görülmüyor: projenin 17 Kasım ölçümü (`test/ortak.js`, TEST_KOK notu) file:// 55 koşuda 9 kayıp, https 110 koşuda 0;
 bu turda HTTPS kökenli zincir senaryosu üç koşuda bayt bayt aynı çıktı. Gerçek uygulama https adresinden açılır.
+
+## `tanim-is-sirasi` — 1.744.71 takımında iki FARKLI ve HTTPS doğrulaması (30 Kasım)
+
+Kullanıcı: "mamul-renk-kodlu ve tanim-is-sirasi senaryolarını HTTPS kökeninde, yerel depoyu geri koymadan doğrula. Fark çıkarsa ilk farklı
+çıktıyı ve o andaki depo durumunu koru; file:// kaynaklı olduğunu kanıtsız varsayma." / "K1 için yazmanın neden başlamadığını gösteren
+kanıt yoksa bulguyu açık tut. Tekrarların geçmesini kök neden kanıtı sayma."
+
+Düzenek (`test/inceleme/https-kok-onyukle.js`, dallara dokunmadan önyükleyici): her açılış `https://atolye-test.invalid/test.html`;
+uygulamanın veri kutusu (`window.__depo` — ortak.js her belge yüklemesinde onu TOHUMDAN kurar) kökenin sessionStorage'ında kalıcı,
+yenilemeyi kendisi atlatır; senaryonun kutuyu geri koyan init betiği ATLANIR ve sayılır; her tarayıcı kapanırken depo ve istek
+günlüğü (Tanımlar okuma / yazmaları, bağlantı olayı, iş bırakma anları) dökülür. Sonuçlar `test/inceleme/sonuc-https-1.744.71/`
+(BASLIK: istemci, commit, HTML ve test.html SHA-256; ILK-FARKLI-* korunur).
+
+**mamul-renk-kodlu:** HTTPS, geri koymasız 11/11 AYNI (3 tek, 8 yük altında). Takımdaki FARKLI çıktısı görülemedi (geri dönüş takımı
+aynı `/tmp/yeni-*` dosyasını ezmişti — bu yüzden tam takım artık istemci başına özel /tmp ile koşar: `tam-takim-ayri.sh`).
+
+### K9 — eski düzenekte yeniden tetiklenen açılış göçü nedeniyle ARA ÖLÇÜM farkı; son durum aynı
+
+HTTPS + kalıcı depoda 11/11 koşuda AYNI fark (bayt bayt): yalnız K9'un iki sırasında `yenilemedenSonra` (yenilemeden hemen sonra,
+bağlantı olayı ve iş bırakmadan ÖNCE) — beklenen "tanım yazıldı, defter boş", görülen "yazılmadı, defterde, taban kayıp işareti var".
+Son durum (sunucu, yerel, defter, inceleme) beklenenle aynı. Neden (belirleyici, tek durum sürücüsü `tanim-durum-tek.js` ile):
+- Eski düzenek yenilemede yalnız Tanımlar kopyasını geri koyar; `stok:items` ve `cari:data` ham tohuma döner. Uygulama açılışta
+  stoğu yeniden göç ettirir (`acilisGocuUygula`: "5 varyantın hareketsiz başlangıç miktarı açılış fişine bağlandı") ve göç Tanımlar'ı
+  yazar (`tekilYaz(... "açılış göçü (stok başlangıç)")`). Beklenen çıktıdaki ara değer bu yazmadan gelir.
+- Ayırma: yalnız Tanımlar kalıcı → beklenen; Tanımlar + `stok:items` + `cari:data` kalıcı → fark; yalnız biri eklenince fark yok.
+  Her yazmada kutuyu serileştirmek yerine kapanışta yazınca da aynı (yavaşlık değil).
+- Gerçek cihazda (kalıcı depo) göç ilk açılışta bir kez yapılmıştır; yenilemede Tanımlar yazılmaz, bekleyen kayıt bağlantı olayından
+  sonra sıradaki işle gider. Beklenen çıktı DEĞİŞTİRİLMEDİ (file:// + geri koyma düzeneğinin çıktısıdır).
+
+### Açılış göçünün SIRA KUYRUĞU DIŞINDAKİ Tanımlar yazması (kayıt)
+
+Göç Tanımlar'ı `tanimIsiSirala` kuyruğundan değil, doğrudan `tekilYaz` ile yazar; senaryonun "bekleyen" / "otomatik" kilitleri bu
+yazmayı tutmaz. Korumalar kuyrukta değil `tekilYaz`ın Tanımlar yolundadır (030 `tanimSurumlu`): yazmadan önce sunucu okunur; taban
+yoksa ve kayıp işareti varsa `tanimKayipTaban`, yoksa `tabansizTaban`; `tanimCakismalari` gerçek çakışmada yazmayı CAKISMA ile durdurur
+(değişiklik bekletilir); uzlaştırma + sürüm koşullu yazma. Ölçüm (`sonuc-goc-tani-1.744.71/`, göçün tetiklendiği kip = eski düzenek
+eşdeğeri, yenilemeden ilk iş bırakmaya kadar olan pencere):
+
+| Durum | Göç | Sürümlü okuma | Tanımlar yazması | Son: sunucu / defter / inceleme |
+|---|---|---|---|---|
+| K5 büyük taban (saklanmaz → kayıp işareti) | çalıştı | 3 | 0 | değişmedi / defterde / CAKISMA |
+| K6 taban depolama hatası (kayıp) | çalıştı | 3 | 0 | değişmedi / defterde / CAKISMA |
+| K7 taban saklı, gerçek çakışma | çalıştı | 3 | 0 | değişmedi / defterde / CAKISMA |
+| K8 taban kayıp, ortak kayıtta fark | çalıştı | 3 | 0 | değişmedi / defterde / CAKISMA |
+| K9 taban kayıp, fark yok | çalıştı | 3 | 2 (birleştirerek) | başka cihazın eklediği korundu / temiz / yok |
+
+Kalıcı kipte (gerçek cihaz) göç çalışmaz (sürümlü okuma 1, yazma 0) ve son durumlar aynıdır. Sonuç: kuyruk dışı yazma çakışma ve kayıp
+taban korumalarından geçiyor; gerçek çakışmada yazmadı, sunucuyu değiştirmedi, bekleyen kaydı silmedi. Kuyruk dışında olması bir
+sıralama garantisi değildir — senaryonun zorladığı sıra bu yazmayı kapsamaz; bilinçli olarak kayda geçirildi.
+
+### K1 — takımdaki FARKLI: AÇIK BULGU
+
+1.744.71 takım koşusunda (file://, 4 paralel + zincir yükü) K1 `otomatik-once`: iki iş de bırakıldığı hâlde HİÇBİR Tanımlar yazması
+gitmedi, iş günlüğü boş; bekleyen kayıt defterde, sunucu değişmedi, yerel listede "Yerel Mor" VAR (önceki raporda "görünmüyordu"
+denmişti — yanlıştı). O koşunun istek günlüğü ve depo dökümü YOK (düzenek o zaman kayıt tutmuyordu); yazmanın neden başlamadığını
+gösteren kanıt yok. Sonradan: tek başına 3, yük altında 8, HTTPS'te 11, file:// kayıt kipinde (`k1-yakala.sh`, YALNIZ_KAYIT) 24 koşu
+AYNI — bunlar kök neden kanıtı DEĞİLDİR. Bulgu açık; file:// kaynaklı olduğu varsayılmaz (önceki tahmin geri çekildi: kayıp yazma
+kalıbı defterin de kaybolmasıdır, burada defter duruyordu). Yeniden görülürse `k1-yakala.sh` ilk farklı sonucu, iş bırakma işaretli istek
+günlüğünü ve depoyu korur.
