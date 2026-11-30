@@ -1,0 +1,63 @@
+ürün adı değişikliği · ESKİ kod (düzeltme öncesi)
+  önce: {"sonAlis":[["h1",[5,7]],["t1",[100,200]],["t2",[100,200]]],"maliyet":[["h1",5.5714],["t1",150],["t2",150]],"gunSonuFiyat":[["DENEME HAMMADDE",5,true],["İKİZ KART",100,true],["İKİZ KART",100,true]]}
+
+■ 0 · Ad değişmeden önce doğru mu (aynı fişte farklı fiyatlı iki satır, aynı adlı iki kart)
+  ✗ KALDI 0a · son alış: DENEME HAMMADDE [5, 7]; İKİZ KART t1 yalnız [100], t2 yalnız [200] (adla eşleşince ikisi de [100, 200])
+      beklenen: [["h1",[5,7]],["t1",[100]],["t2",[200]]] 
+      çıkan:    [["h1",[5,7]],["t1",[100,200]],["t2",[100,200]]]
+  ✗ KALDI 0b · maliyet (son 3 ay, miktar ağırlıklı): h1 (10×5 + 4×7) / 14 = 5,5714; t1 100; t2 200
+      beklenen: [["h1",5.5714],["t1",100],["t2",200]] 
+      çıkan:    [["h1",5.5714],["t1",150],["t2",150]]
+  ✗ KALDI 0c · fiş satırları ortak hareket kimliğiyle: her satır KENDİ fiyatı ve tutarıyla (10 × 5 = 50, 4 × 7 = 28; 2 × 50, 1 × 60)
+      beklenen: [["AF-261130001",[["DENEME HAMMADDE",10,5,50],["DENEME HAMMADDE",4,7,28],["İKİZ KART",1,100,100],["İKİZ KART",1,200,200]]],["SF-261130001",[["DENEME ÜRÜN",-2,50,100],["DENEME ÜRÜN",-1,60,60]]]] 
+      çıkan:    "işlev yok (eski kod: fiyat bileşen içinde ÜRÜN ADI + renk + beden anahtarıyla taşınıyor)"
+  sonra: {"sonAlis":[["h1",[]],["t1",[100,200]],["t2",[100,200]]],"maliyet":[["h1",null],["t1",150],["t2",150]],"gunSonuFiyat":[["Deneme Kumaş",1,false],["İKİZ KART",100,true],["İKİZ KART",100,true]]}
+
+■ 1 · Ad değişikliğinden sonra DEĞİŞMEMESİ gerekenler
+  ✓ 1a · kart / varyant kimlikleri aynı
+  ✓ 1b · stok miktarları aynı
+  ✓ 1c · fiş toplamları aynı
+  ✓ 1d · cari bakiyeleri aynı
+  ✓ 1e · reçete bağı aynı (kimlikle: h1)
+  ✗ KALDI 1f · son alış fiyatları aynı
+      beklenen: [["h1",[5,7]],["t1",[100,200]],["t2",[100,200]]] 
+      çıkan:    [["h1",[]],["t1",[100,200]],["t2",[100,200]]]
+  ✗ KALDI 1g · maliyet aynı
+      beklenen: [["h1",5.5714],["t1",150],["t2",150]] 
+      çıkan:    [["h1",null],["t1",150],["t2",150]]
+  ✗ KALDI 1h · gün sonu stok alış fiyatı aynı ve son alıştan
+      beklenen: [["DENEME HAMMADDE",5,true],["İKİZ KART",100,true],["İKİZ KART",100,true]] 
+      çıkan:    [["Deneme Kumaş",1,false],["İKİZ KART",100,true],["İKİZ KART",100,true]]
+  ✗ KALDI 1i · gün sonu stok fiyatı son alıştan (kart fiyatına düşmüyor) ve İKİZ KART'lar ayrı (100 / 200)
+      beklenen: [[5,true],[100,true],[200,true]] 
+      çıkan:    [[1,false],[100,true],[100,true]]
+  ✗ KALDI 1j · fiş satırları ad değişince de aynı fiyat / tutarla
+      beklenen: "işlev var" 
+      çıkan:    "işlev yok (eski kod: fiyat bileşen içinde ÜRÜN ADI + renk + beden anahtarıyla taşınıyor)"
+
+■ 2 · Gösterim: güncel ad + işlem anındaki ad ayrıca korunur
+  ✗ KALDI 2a · gün sonu fiş kalemi GÜNCEL adla (kimlikten)
+      beklenen: ["Deneme Kumaş","Deneme Kumaş","İKİZ KART","İKİZ KART","Deneme Ürün","Deneme Ürün"] 
+      çıkan:    ["DENEME HAMMADDE","DENEME HAMMADDE","İKİZ KART","İKİZ KART","DENEME ÜRÜN","DENEME ÜRÜN"]
+  ✗ KALDI 2b · işlem anındaki ad ayrıca (cari satırındaki kopya — kayıt DEĞİŞTİRİLMEDİ)
+      beklenen: ["DENEME HAMMADDE","DENEME HAMMADDE","İKİZ KART","İKİZ KART","DENEME ÜRÜN","DENEME ÜRÜN"] 
+      çıkan:    [null,null,null,null,null,null]
+  ✗ KALDI 2c · fiş satırı güncel adla
+      beklenen: [["AF-261130001",["Deneme Kumaş","İKİZ KART"]],["SF-261130001",["Deneme Ürün"]]] 
+      çıkan:    "işlev yok (eski kod: fiyat bileşen içinde ÜRÜN ADI + renk + beden anahtarıyla taşınıyor)"
+  ✓ 2d · cari satırlarındaki ad kopyası olduğu gibi (toplu değişiklik yok)
+
+■ 3 · Kimliği OLMAYAN eski kayıt: tahminle bağ kurulmaz, belirsizlik görünür
+  ✗ KALDI 3a · son alış listesine GİRMEZ (999 yok)
+      beklenen: [5,7] 
+      çıkan:    [999]
+  ✗ KALDI 3b · maliyete GİRMEZ
+      beklenen: 5.5714 
+      çıkan:    999
+  ✗ KALDI 3c · belirsiz kayıt ayrıca raporlanır (ürün kartında uyarı)
+      beklenen: [["AF-250101001",999]] 
+      çıkan:    "işlev yok"
+  ✗ KALDI 3d · aynı adlı iki kart: kimliksiz 'İKİZ KART' kaydı hiçbirine bağlanmaz
+      beklenen: [[100],[200]] 
+      çıkan:    [[100,200,555],[100,200,555]]
+BAŞARISIZ
