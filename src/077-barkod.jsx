@@ -421,7 +421,14 @@ function olcuTanimiBul(tanimlar, bedenAd, olcuTipi) {
 
 // Kod yoksa NULL dönüyor, sıfır değil: sıfır artık geçerli bir kod ("Standart"). İkisini tek
 // değere ezmek, kodu atanmamış bir rengi ölçüsüz sanmak demekti.
+// RENKSİZ → 0000 (v1.744.74 — kullanıcı kararı "Renksiz 0000 kullansın"). Renk KİMLİĞİ bir tanıma (renk ya da model rengi) bağlı
+// varyant o tanımın kodunu korur — kullanıcının açtığı gerçek "Standart" renk kaydına KİMLİKLE bağlı varyant dahil (barkodu değişmez).
+// Kimliği olmayan ve adı yer tutucu ("Standart" / boş) olan varyant RENKSİZDİR: ayrılmış 0 kodunu alır. Eskiden ad Tanımlar'da arandığı
+// için renksiz varyant, Tanımlar'da "Standart" adlı bir kayıt varsa onun kodunu alıyordu (canlı: 26 renksiz varyant … 0021 …; 88/89).
+// Eski 0021'li etiketler okunmaya devam eder: çözücü (`semaBarkoduCoz`) o kaydın koduna kimliksiz "Standart" varyantı da eşler.
 const renkKoduBul = (tanimlar, renkId, renkAd) => {
+  const kimlikli = renkId ? (((tanimlar && tanimlar.renkler) || []).find((r) => r.id === renkId) || modelRengiTanimiBul(tanimlar, renkId, "")) : null;
+  if (!kimlikli && !olcuGoster(renkAd)) return OLCUSUZ_KOD;
   const t = renkTanimiBul(tanimlar, renkId, renkAd);
   if (t) return t.barkodKodu ? Number(t.barkodKodu) : null;
   return kodEsit(renkAd, OLCUSUZ_AD) ? OLCUSUZ_KOD : null;
@@ -674,9 +681,14 @@ function semaBarkoduCoz(kod, stok, tanimlar) {
   if (!renkTanim && renkKod !== OLCUSUZ_KOD) return null;
   // Kod doğru olabilir ama o renk BU üründe olmayabilir; olmayan bir satırı döndürmek, sipariş
   // ekranına karşılığı üretilemeyecek bir kalem yazdırırdı.
+  // v1.744.74: 0 kodu YALNIZ renksize çıkar — adı "Standart" olsa da kimliği bir tanıma bağlı varyant (gerçek "Standart" kaydı) renksiz
+  // değildir, kendi kaydının koduyla okunur. Tanımlı bir koda hem kimlikle bağlı hem yalnız adla eşleşen (kimliksiz) varyant çıkıyorsa
+  // KİMLİKLE BAĞLI ÖNCE gelir; adla eşleşen kalır ki eski etiketler okunsun (Tanımlar'daki "Standart" kaydının 0021'i → renksiz varyant).
+  const tanimli = (id) => !!id && (((tanimlar && tanimlar.renkler) || []).some((r) => r.id === id) || !!modelRengiTanimiBul(tanimlar, id, ""));
   const renkVaryantlari = (urun.variants || []).filter((v) => (renkTanim
     ? (v.renkId ? v.renkId === renkTanim.id : kodEsit(v.renk, renkTanim.ad))
-    : kodEsit(v.renk, OLCUSUZ_AD)));
+    : !olcuGoster(v.renk) && !tanimli(v.renkId)))
+    .sort((x, y) => (renkTanim ? Number(y.renkId === renkTanim.id) - Number(x.renkId === renkTanim.id) : 0));
   if (renkVaryantlari.length === 0) return null;
   const renk = renkVaryantlari[0].renk;
   if (temiz.length === BARKOD_UZUNLUK.renk) return { seviye: "renk", urun, renk, renkTanim };

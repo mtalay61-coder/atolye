@@ -493,9 +493,9 @@ const VIRMAN_SEBEPLERI = [
   "Hesaplar arası aktarım",
   "Kasa devri",
 ];
-const SURUM = "1.744.73";
+const SURUM = "1.744.74";
 const SURUM_TARIHI = "2026-11-30";
-const SURUM_NOTU = "Stok kartında renksiz satır \"Renksiz\" yazıyor; renk eklemek ile renksiz varyanta renk atamak ayrı işlem, işlem görmüş varyant sessizce silinmiyor";
+const SURUM_NOTU = "Renksiz varyantın barkodu ayrılmış 0000 koduyla; eski etiketler okunmaya devam eder. Stok kartında renksiz satır \"Renksiz\", renk eklemek ile renksize renk atamak ayrı işlem";
 
 // ================= SÜRÜM GEÇMİŞİ (23 Eylül, v1.421.0) =================
 // Kullanıcı: "Bundan sonra sürümlerde yaptığımız değişiklikleri sürüm geçmişine not edelim;
@@ -526,6 +526,7 @@ function donemKilidiEngel(tarihler, showToast, islem = "Kayıt") {
 const SAYFA_SEKMESI_ALANI = { muhasebe: "odemetahsilat", cekler: "odemetahsilat", odemerapor: "odemetahsilat", bankaexcel: "odemetahsilat", teklif: "siparis" };   // teklif: v1.723.0, Sipariş'in alt sekmesi
 
 const SURUM_GECMISI = [
+  { surum: "1.744.74", tarih: "30.11.2026", eklenen: [], degisen: ["Renksiz varyantın barkodunda renk kodu ayrılmış 0000. Tanımlar'da \"Standart\" adlı bir renk kaydı varsa renksiz varyant artık onun kodunu almıyor; o kayda kimlikle bağlı bir varyant varsa onun barkodu değişmez. Eski etiketler (renksiz için basılmış, kaydın koduyla) okutulunca yine aynı renksiz varyanta çıkar; 0000 yalnız renksize çıkar."], duzeltilen: [] },
   { surum: "1.744.73", tarih: "30.11.2026", eklenen: ["Stok kartında \"Renksiz varyanta renk ata\": renksiz satır seçilen renge dönüşür. Renksizin stoğu, hareketi, reçete / sipariş / üretim bağı ya da tedarikçi barkodu varsa, ya da renk kartta zaten varsa atama yapılmaz ve nedeni yazılır (iki varyant birleştirilmez); onaydan önce eski ve yeni barkod gösterilir."], degisen: ["\"Renk Ekle\" her zaman yeni renk açar; renksiz varyantı artık ne yerine koyar ne sessizce kaldırır.", "Kartın renk başlığı gerçek renk sayısını, renksiz satırı ve varyant sayısını ayrı yazar (ör. \"1 renk + renksiz · 2 varyant\")."], duzeltilen: ["Renksiz satır \"Renksiz\" yazıyor; Tanımlar'daki \"Standart\" adlı renk kaydının kodları artık renksiz satırda görünmüyor.", "\"Standart\" (renksiz) adı açılışta, yeni varyantta ve reçete satırında Tanımlar'daki \"Standart\" kaydının kimliğine bağlanmıyor (reçetede ad değişince çıkan çelişki hatasının kaynağı)."] },
   { surum: "1.744.71", tarih: "30.11.2026", eklenen: [], degisen: ["Sunucudaki reçete tüketim denetimi en az sürüm 9 olmalı (kısmi teslimin kalan işi hammadde başına doğrulanıyor). (1.744.70 geri dönüş paketinin numarasıdır; bu sürüm 1.744.69'un yerine geçer.)"], duzeltilen: ["Kısmi teslimde kalan çiftlerin reçeteden hesaplanan hammaddesi hiç düşülmüyordu (ör. 20 + 12 teslimde yalnız 20 çiftin malzemesi). Artık her hammadde için ayrı karar veriliyor: iş verilirken ELLE girilen miktar ilk teslimde bir kez ve tamamen düşülür, reçeteden hesaplanan hammadde her teslimde o teslimin adedi kadar düşülür; iki kısmi teslimin toplamı tam teslimle aynı.", "Kısmi teslim edilen tamir işinin kalan çiftlerinde seçilen tamir hammaddeleri de düşülüyor."] },
   { surum: "1.744.69", tarih: "29.11.2026", eklenen: [], degisen: ["Üretim teslimi ve ara proses fişine \"reçeteye göre tüketildi\" işareti eklendi; sunucudaki reçete tüketim denetimi en az sürüm 8 olmalı. Sunucu artık tüketimi BU TESLİMİN beden dağılımıyla karşılaştırır: yalnız 41 teslim edilirken 40'ın reçete satırıyla tüketim, yanlış adetle tüketim ve teslim formu açıkken reçetede bedeni / \"Tüm Bedenler\" kapsamı değişen satırın eski hesabı reddedilir; hiçbir kayıt ve miktar değişmez, sayfa yenilenip yeniden denenir. (1.744.68 numarası geri dönüş sürümüne ayrıldı.)"], duzeltilen: [] },

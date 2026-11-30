@@ -85,8 +85,8 @@ const surum = () => (fs.readFileSync(path.join(ISTEMCI, "src/015-sabitler.jsx"),
   yaz(`  önizleme: ${etki4}`);
   await s.locator("[data-renksiz-ata-onay]:visible").first().click(); await s.waitForTimeout(4000);
   const e4 = await ekran(); yaz(`  ekran: ${JSON.stringify(e4)} · bildirim: ${kisa(await toastlar(s), 160)}`);
-  k_("4 · önizleme eski (90 0971 0021 00: renksizin barkodu bugün Tanımlar'daki Standart kaydının kodunu taşır) ve yeni (90 0971 0017 00) barkodu gösterir; sunucuda dh3 yalnız Kahve (hareketsiz renksiz silindi); ekran \"1 renk · 1 varyant\"",
-     [/900971002100 → 900971001700/.test(etki4), await varyantlar("dh3"), e4.baslik],
+  k_("4 · önizleme eski (90 0971 0000 00 — v1.744.74'ten beri renksiz 0000; 1.744.73'te 0021'di) ve yeni (90 0971 0017 00) barkodu gösterir; sunucuda dh3 yalnız Kahve (hareketsiz renksiz silindi); ekran \"1 renk · 1 varyant\"",
+     [/900971000000 → 900971001700/.test(etki4), await varyantlar("dh3"), e4.baslik],
      [true, ["Kahve"], "1 renk · 1 varyant"]);
 
   yaz(`\n■ 5 · IPTALLI HAMMADDE (renksizin yalnız sunucuda İPTAL edilmiş hareketi var; istemci görmez): atama → Kahve — renksiz SİLİNMEZ, pasif kalır, geçmiş onda`);
