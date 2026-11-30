@@ -1,0 +1,50 @@
+ekran-urun-adi-kimlik · istemci 1.744.83 · gün 2026-11-30
+  veri: cari satırlarında urunId 0 (eski kayıt biçimi) · ortak hareket kimliği 6/6
+
+■ 1 · Fişler — ad değişmeden
+  AF: [["DENEME HAMMADDE","5 ₺","50 ₺"],["DENEME HAMMADDE","7 ₺","28 ₺"],["İKİZ KART","100 ₺","100 ₺"],["İKİZ KART","200 ₺","200 ₺"]]
+  SF: [["DENEME ÜRÜN","50 ₺","100 ₺"],["DENEME ÜRÜN","60 ₺","60 ₺"]]
+  ✓ 1a · AF: aynı hammaddenin 10 × 5 ve 4 × 7 satırı KENDİ fiyatı ve tutarıyla; İKİZ KART iki ayrı satır (100 / 200)
+  ✓ 1b · SF: 2 × 50 ve 1 × 60 kendi fiyatı ve tutarıyla
+
+■ 2 · Stok › kart › Düzenle: DENEME HAMMADDE → Deneme Kumaş, DENEME ÜRÜN → Deneme Ürün
+  ✓ 2 · kayıtta yeni adlar
+
+■ 3 · Fişler — ad değiştikten sonra
+  AF: [["Deneme Kumaş(DENEME HAMMADDE)","5 ₺","50 ₺"],["Deneme Kumaş(DENEME HAMMADDE)","7 ₺","28 ₺"],["İKİZ KART","100 ₺","100 ₺"],["İKİZ KART","200 ₺","200 ₺"]]
+  SF: [["Deneme Ürün(DENEME ÜRÜN)","50 ₺","100 ₺"],["Deneme Ürün(DENEME ÜRÜN)","60 ₺","60 ₺"]]
+  ✓ 3a · AF fiyat / tutar ad değişmeden öncekiyle aynı (— değil)
+  ✓ 3b · SF fiyat / tutar aynı (canlı SF-261130001 durumu: yalnız harf değişikliği)
+  ✓ 3c · güncel ad görünür, işlem anındaki ad parantezde
+
+■ 4 · Gün sonu
+  fiş satırları:
+    Alış | AF-261130001 | Deneme Tedarikçi | Deneme Kumaş | Siyah |  | 14 | 14 metre | 78,00 ₺
+    Alış | AF-261130001 | Deneme Tedarikçi | İKİZ KART | Siyah |  | 2 | 2 adet | 300,00 ₺
+    Satış | SF-261130001 | Deneme Müşteri | Deneme Ürün | Siyah | 3 |  | 3 çift | 160,00 ₺
+  stok satırları:
+    Hammadde | Deneme Kumaş | 14 metre | 5,00 ₺ (son alış 30.11.2026) | 70,00 ₺
+    Hammadde | İKİZ KART | 1 adet | 100,00 ₺ (son alış 30.11.2026) | 100,00 ₺
+    Hammadde | İKİZ KART | 1 adet | 200,00 ₺ (son alış 30.11.2026) | 200,00 ₺
+  ✓ 4a · fiş kalemleri GÜNCEL adla (eski ad yok)
+  ✓ 4b · stok: Deneme Kumaş alış fiyatı SON ALIŞTAN (kart fiyatı 1 ₺'ye düşmüyor)
+  ✓ 4c · stok: İKİZ KART iki ayrı kart kendi son alışıyla (100 ve 200)
+
+■ 5 · Ürün kartı › son alış fiyatları (Deneme Kumaş)
+  son alış satırları: ["5 ₺","7 ₺"]
+  ✓ 5 · son alış listesinde 5 ve 7 (ad değişince boşalmıyor)
+
+■ 6 · Kayıtlar (değişmemesi gerekenler)
+  ✓ 6a · kart / varyant kimlikleri, stok miktarları, stok hareket kimlikleri aynı
+  ✓ 6b · cari bakiyeleri aynı
+  ✓ 6c · reçete bağı aynı (hammaddeUrunId uk-h1)
+  ✓ 6d · cari satırlarındaki ad ve tutar olduğu gibi (geçmiş kayıt topluca değiştirilmedi)
+
+■ 7 · Yeni sayfa / ikinci tarayıcı — aynı kayıtlı veriyle (yerel kip)
+  stok hareketleri (ilk sayfa): [["uk-h1",2,[null,null]],["uk-m1",2,[null,null]],["uk-t1",1,[null]],["uk-t2",1,[null]]]
+  stok hareketleri (yeni sayfa): [["uk-h1",2,["DENEME HAMMADDE","DENEME HAMMADDE"]],["uk-m1",2,["DENEME ÜRÜN","DENEME ÜRÜN"]],["uk-t1",1,["İKİZ KART"]],["uk-t2",1,["İKİZ KART"]]]
+  ✓ 7a · Fişler aynı (ad, fiyat, tutar)
+  ✓ 7b · gün sonu fiş ve stok satırları aynı
+
+  sayfa hatası: []
+SONUÇ: 16 geçti · 0 kaldı
