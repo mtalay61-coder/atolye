@@ -44,6 +44,32 @@ function kasaFisTipi(fisNo) {
   const on = Object.keys(KASA_FIS_TIPLERI).find((o) => String(fisNo || "").startsWith(o));
   return on ? KASA_FIS_TIPLERI[on] : null;
 }
+// FİŞ DETAY SATIRLARI (v1.744.83) — stok satırına fiyat ORTAK HAREKET KİMLİĞİYLE taşınır.
+// Fişin malı stok satırında, parası (birim fiyat, kur, tutar, KDV) cari satırında. İkisi aynı kimliği taşır (078 `fisYaz` `kimlikler`;
+// sunucuda stk_hareket.id = car_hareket.id). Eskiden fiyat `urunAd|renk|beden` anahtarıyla aranıyordu (250):
+//   • kart adı değişince stok satırının adı (güncel) cari satırınınkiyle (işlem anındaki) tutmuyor, fiyat ve tutar "—" kalıyordu
+//     (canlı SF-261130001 — 93 salt okur sorgusu bunu ayırt eder);
+//   • aynı fişte aynı ürün + renk + ölçüden farklı fiyatlı iki satır aynı anahtara düşüyor, ikinci fiyat ilkinin üstüne yazılıyordu.
+// Kimlikle eşleşmeyen stok satırı fiyat UYDURMAZ: fiyat alanları boş kalır, `fiyatEslesmedi` işaretlenir (ekranda "—" ve açıklama).
+// Tutar cari satırınınki (kesilen tutar; KDV varsa dahil) — miktar × fiyatı yeniden hesaplamak yuvarlama ve satış işaretiyle sapıyordu.
+// Stok satırı olmayan fiş (ödeme, tahsilat, eski kayıt) cari satırlarıyla döner.
+const FIS_DETAY_PARA_ALANLARI = ["birimFiyat", "paraBirimi", "kalemParaBirimi", "hamBirimFiyat", "kur", "kurHedef", "birim", "tutar", "matrah", "kdvOrani", "kdvTutari"];
+function fisDetaySatirlari(f, stok) {
+  const hareketler = (f && f.hareketler) || [];
+  const stokH = hareketler.filter((h) => h.kaynakTip === "stok");
+  const cariH = hareketler.filter((h) => h.kaynakTip === "cari");
+  if (stokH.length === 0) return cariH;
+  const cariKimlik = new Map();
+  cariH.forEach((h) => { if (h.id != null) cariKimlik.set(String(h.id), h); });
+  return stokH.map((h) => {
+    const c = h.id != null ? cariKimlik.get(String(h.id)) : null;
+    if (!c) return cariH.length ? { ...h, fiyatEslesmedi: true } : h;
+    const ek = {};
+    FIS_DETAY_PARA_ALANLARI.forEach((a) => { if (c[a] != null) ek[a] = c[a]; });
+    return { ...h, ...ek };
+  });
+}
+
 function tumFisleriTopla(cariler, stok, kasa) {
   const tumHareketler = [];
   (cariler || []).forEach((c) => {

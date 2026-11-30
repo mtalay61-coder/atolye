@@ -1277,7 +1277,10 @@ function FisKalemMatrisi({ urunGruplari, stok, kompakt }) {
                     ? `${tekGirilen.toLocaleString("tr-TR", { maximumFractionDigits: 4 })} ${girilenSembol}`
                     : girilenler.length > 1
                       ? <span style={{ color: "var(--erp-warn)" }} title="Bedenler farklı birim fiyatta">farklı</span>
-                      : <span style={{ color: "var(--erp-line-soft)" }} title="Bu eski kayıtta birim fiyat saklanmamış">—</span>}
+                      : items.some((h) => h.fiyatEslesmedi)
+                        // ORTAK KİMLİK YOK (v1.744.83, 200 `fisDetaySatirlari`): stok satırının fiyat satırı kimlikle bulunamadı; adla tahmin edilmez.
+                        ? <span data-fis-fiyat-eslesmedi="1" style={{ color: "var(--erp-warn)" }} title="Bu stok satırının fiyat (cari) satırı ortak kimlikle bulunamadı — adla tahmin edilmedi">—</span>
+                        : <span style={{ color: "var(--erp-line-soft)" }} title="Bu eski kayıtta birim fiyat saklanmamış">—</span>}
                 </td>
                 {/* İŞLEM AÇIKÇA YAZILIR: "× 48,1 = 12,03 ₺". Kur sözleşmesi "1 yabancı = X TRY"
                     olduğu için yabancıdan TL'ye ÇARPILIR, TL'den yabancıya BÖLÜNÜR; iki yabancı
@@ -1333,7 +1336,9 @@ function FisKalemMatrisi({ urunGruplari, stok, kompakt }) {
 // Bir fiş grubu içindeki hareketleri ürün+renk bazında toplar (yapılandırılmış ürün bilgisi olanlar için).
 // `stok` verilirse (v1.744.83) cari satırının ürünü kimlikten çözülür (074 `hareketUrunAdi`): grup GÜNCEL adı taşır, işlem anındaki ad
 // `islemAdi`nda. Stok satırları kimliği zaten taşır (200 `tumFisleriTopla`).
-function urunRenkGrupla(hareketler, stok) {
+// `fiyatAyri` (v1.744.83): girilen birim fiyat + para birimi de grup anahtarına girer — aynı ürün + renkte farklı fiyatlı satırlar ayrı
+// satır olur; bir satırın fiyatı diğerine karışmaz.
+function urunRenkGrupla(hareketler, stok, secenek) {
   const g = [];
   const idx = {};
   hareketler.forEach((h0) => {
@@ -1345,7 +1350,9 @@ function urunRenkGrupla(hareketler, stok) {
     if (!h.urunAd) return;
     // KİMLİKLE GRUPLA (v1.744.83, 074): ad anahtarı aynı adlı iki ayrı kartı tek satıra topluyor, kart adı değişince de aynı ürünü
     // "eski ad" + "yeni ad" diye ikiye bölüyordu. Kimlik bilinmiyorsa (çok eski kayıt) adla — o satır zaten başka karta bağlanamaz.
-    const key = `${h.urunId ? `#${h.urunId}` : h.urunAd}__${h.renk}`;
+    const fiyatAnahtari = secenek && secenek.fiyatAyri
+      ? `__${(h.kalemParaBirimi && h.hamBirimFiyat != null) ? h.hamBirimFiyat : (h.birimFiyat != null ? h.birimFiyat : "")}|${h.kalemParaBirimi || h.paraBirimi || ""}` : "";
+    const key = `${h.urunId ? `#${h.urunId}` : h.urunAd}__${h.renk}${fiyatAnahtari}`;
     if (!(key in idx)) {
       idx[key] = g.length;
       g.push({ key, urunId: h.urunId || null, urunAd: h.urunAd, islemAdi: h.islemAdi || null, renk: h.renk, birim: h.birim, items: [] });

@@ -343,26 +343,14 @@ function FislerModule({ tanimlar, kapsam, muhasebe, cariler, stok, siparisler, u
             // ÇİFT SAYIM: bir fiş HEM stok hareketi HEM cari hareketi taşır ve ikisi de aynı
             // ürün+renk+beden'i yazar. İkisini birden gruplamak miktarı İKİ KATI gösteriyordu
             // ("10 m" yerine "20 m"). Mal hareketinin doğru kaynağı stok tarafıdır; para tarafı
-            // (`f.toplam`) zaten yalnızca cari hareketlerden hesaplanıyor.
-            const stokHareketleri = f.hareketler.filter((h) => h.kaynakTip === "stok");
+            // (`f.toplam`) zaten yalnızca cari hareketlerden hesaplanıyor. (Seçim `fisDetaySatirlari`nda.)
             const cariHareketleri = f.hareketler.filter((h) => h.kaynakTip === "cari");
-            // Birim fiyat yalnızca cari hareketinde duruyor; stok satırına oradan taşınır.
-            const fiyatIndeksi = {};
-            cariHareketleri.forEach((h) => {
-              if (!h.urunAd || h.birimFiyat == null) return;
-              fiyatIndeksi[`${h.urunAd}|${h.renk}|${h.beden}`] = {
-                // `birim` de buradan taşınır: stok hareketinde birim alanı yok, "Top: 15" diye
-                // birimsiz bir sayı çıkıyordu.
-                birimFiyat: h.birimFiyat, paraBirimi: h.paraBirimi, kalemParaBirimi: h.kalemParaBirimi,
-                // Ham fiyat ve kur da taşınır; yoksa KUR sütunu "0 $" gibi anlamsız çıkıyordu.
-                hamBirimFiyat: h.hamBirimFiyat, kur: h.kur, kurHedef: h.kurHedef,
-                birim: h.birim,
-              };
-            });
-            // Stok hareketi olmayan fişlerde (ödeme, tahsilat) cari tarafına düşülür.
-            const detayHareketleri = (stokHareketleri.length > 0 ? stokHareketleri : cariHareketleri)
-              .map((h) => ({ ...h, ...(fiyatIndeksi[`${h.urunAd}|${h.renk}|${h.beden}`] || {}) }));
-            const urunGruplari = urunRenkGrupla(detayHareketleri, stok);
+            // Birim fiyat yalnızca cari hareketinde duruyor; stok satırına ORTAK HAREKET KİMLİĞİYLE taşınır (v1.744.83, 200
+            // `fisDetaySatirlari`). Eskiden `urunAd|renk|beden` anahtarıyla taşınıyordu: kart adı değişince fiyat "—" kalıyor, aynı fişte
+            // aynı ürünün farklı fiyatlı iki satırı birbirinin fiyatını alıyordu. Stok hareketi olmayan fişlerde cari satırları.
+            const detayHareketleri = fisDetaySatirlari(f, stok);
+            // Gruplama fiyatı da ayırır: aynı ürün + renkte farklı fiyatlı satırlar ayrı satırda görünür (tek satırda "farklı" yazmaz).
+            const urunGruplari = urunRenkGrupla(detayHareketleri, stok, { fiyatAyri: true });
             const yapisizHareketler = cariHareketleri.filter((h) => !h.urunAd);
             // Kasa satırları (v1.741.0): yalnız kasa satırlı sunucu fişinde var — hangi hesaptan / hesaba, ne kadar.
             const kasaHareketleri = f.hareketler.filter((h) => h.kaynakTip === "kasa");
