@@ -6,11 +6,11 @@ neyin EKSİK olduğunu ayırır; eksikler tamamlanmış kapsam gibi sunulmaz.
 ## Korunan içerik — ifade düzeltmesi
 Önceki raporda "e-posta ve adresler değişmez" denmişti; doğrusu: **ad metninin içindeki e-posta (`@`) ve URL (`://`, `www.`) parçaları
 değişmez.** Normal adres metnini (cadde, mahalle…) ad düzeninin dışında tutmak AYRICA KARARLAŞTIRILMADI. Bugünkü durum: adres ayrı bir alan,
-ad alanı değil — düzenlenmiyor (ekranda doğrulandı: cari adresi "ATATÜRK CAD. NO:5 İSTANBUL" aynen). Bir ADIN içinde adres yazılırsa
+ad alanı değil — düzenlenmiyor (ekranda sınanıyor: cari adresi "ATATÜRK CAD. NO:5 İSTANBUL" aynen kalmalı — `ekran-ad-duzen` 4b; sonuç raporda). Bir ADIN içinde adres yazılırsa
 ("ATATÜRK CAD. MAĞAZASI") kelimeleri düzenlenir. (Kod yorumu ve 1.744.81 sürüm notundaki "adresler" ifadesi sonraki düzeltmede "e-posta ve
 web adresi (URL)" olarak düzeltilecek.)
 
-Kod, barkod, stok numarası, e-posta, parola alanları ad alanı değildir; ad düzeni onlara dokunmaz. Ekranda doğrulanan: ürün stok kodu
+Kod, barkod, stok numarası, e-posta, parola alanları ad alanı değildir; ad düzeni onlara dokunmaz. Ekranda SINANAN (`ekran-ad-duzen` 1c, 1d, 4b; sonuç raporda): ürün stok kodu
 ("dmd-02 AbC"), stok numarası ve ondan kurulan barkod, cari barkod kodu, e-posta, e-fatura etiketi (URN), adres metni (`ekran-ad-duzen`).
 
 ## 1 · Alanı terk edince düzeltme — YALNIZ 12 FORMDA (tamamlanmış kapsam DEĞİL)
