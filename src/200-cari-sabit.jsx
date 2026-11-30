@@ -66,6 +66,10 @@ function fisDetaySatirlari(f, stok) {
     if (!c) return cariH.length ? { ...h, fiyatEslesmedi: true } : h;
     const ek = {};
     FIS_DETAY_PARA_ALANLARI.forEach((a) => { if (c[a] != null) ek[a] = c[a]; });
+    // İŞLEM ANINDAKİ AD cari satırından: fiş kesilirken yazılır ve değişmez. Stok satırının `urunAd`ı GÜVENİLMEZ — açılışta fiş
+    // defterinin kopyasından doldurulur (077 `defterdenEksikAlanlariTamamla`), ilk oturumda boştur; ondan okumak parantezdeki eski adı
+    // oturuma göre gösterip gizliyordu (ekran-urun-adi-kimlik 3c / 7a).
+    if (c.urunAd) ek.islemAdi = c.urunAd;
     return { ...h, ...ek };
   });
 }
@@ -79,8 +83,10 @@ function tumFisleriTopla(cariler, stok, kasa) {
   });
   (stok || []).forEach((p) => {
     (p.hareketler || []).forEach((h) => {
-      // `urunId` (v1.744.83): stok satırının ürünü kesin — içinde durduğu kart; ad GÜNCEL kart adı (satıra kopyalanmış eski ad
-      // varsa `islemAdi`). Fiş detayı ve gruplama kimlikle çalışır (074).
+      // `urunId` (v1.744.83): stok satırının ürünü kesin — içinde durduğu kart; ad GÜNCEL kart adı. Eskiden `h.urunAd || p.ad`:
+      // stok satırının `urunAd`ı açılışta fiş defterinden o günkü adla doldurulduğu için (077 `defterdenEksikAlanlariTamamla`)
+      // sayfa yenilenince Fişler ESKİ adı gösteriyordu. Satırdaki kopya `islemAdi` (asıl işlem anındaki ad cari satırında — 200
+      // `fisDetaySatirlari`). Fiş detayı ve gruplama kimlikle çalışır (074).
       tumHareketler.push({ ...h, kaynakTip: "stok", urunId: p.id, urunAd: p.ad || h.urunAd, islemAdi: h.urunAd || null, cariAd: h.cariAd || null });
     });
   });
