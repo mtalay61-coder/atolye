@@ -65,3 +65,21 @@ r-teslim-beden-sina · şablon b12_vosyr10 · Paket R: KURULU · sürüm 10 · o
   ✓ M2 İKİ KISMİ TESLİMİN TOPLAMI (ASTAR/DİĞER) = TAM TESLİM
     tam: -30/-10 · kısmi toplam: -30/-10
   · ret durumları (karma iş; her retten sonra hiçbir şey değişmez)
+  ✓ R1 karma, 1. kısmi teslimde elle verilen ASTAR reçeteden (3 × 5) düşüldü: reddedilir
+  ✓ R2 kalan iş düşülen listesini EKSİK taşıyor ([] — ASTAR ikinci kez düşerdi): reddedilir
+  ✓ R3 kalan iş listeyi FAZLA taşıyor (reçeteden düşülen DİĞER de listede — kalanı hiç düşmezdi): reddedilir
+  ✓ R4 kalan iş ESKİ biçimde (yalnız genel bayrak, liste yok): reddedilir
+  ✓ R1–R4 hiçbir şey değişmedi
+  ✓ R5 doğru liste: kabul
+  ✓ R6 kalan teslimde elle verilmiş (listede) ASTAR reçeteden yeniden düşüldü: reddedilir
+  ✓ R7 kalan teslimde elle verilen ASTAR toplamı ikinci kez: reddedilir
+  ✓ R8 kalan teslimde reçeteden düşülecek DİĞER eksik (işaretli fiş, satır yok): reddedilir
+  ✓ R6–R8 hiçbir şey değişmedi
+  ✓ R9 kalan teslimde yalnız DİĞER (1 × 5): kabul
+  · eski kalan iş (1.744.71 öncesi; genel bayrak, liste yok) — eski biçim sürer (eski emirlere dokunulmaz)
+  ✓ L1 eski kalan işte reçeteden tüketim: reddedilir (eski kural)
+  ✓ L1 hiçbir şey değişmedi
+  · İPTALLER (sondan başa; istemcinin teslim geri alması gibi): bütün miktarlar 7. bölümün başına döner
+  ✓ İ1 11 teslim fişinin iptalinden sonra ASTAR / DİĞER başlangıçta
+  ✓ İ2 iptal edilen her teslimin işi yeniden açık (teslim alınmadı)
+SONUÇ: 64 geçti · 0 kaldı

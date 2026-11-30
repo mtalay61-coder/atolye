@@ -1,3 +1,28 @@
 == şablon b12_vosyr10 (9 → 10): sürüm 10 · 99|GENEL|KURULU
 == r-yerine (b12_vosyr10): SONUÇ: 20 geçti · 0 kaldı
 == r-yerine (b12_vosyr = sürüm 9, ÖNCE): SONUÇ: 9 geçti · 11 kaldı
+== r-teslim-beden (teslim denetimi açık): SONUÇ: 64 geçti · 0 kaldı
+== r-sunucu: SONUÇ: 149 geçti · 0 kaldı
+== y-sunucu: SONUÇ: 38 geçti · 0 kaldı
+== s-sunucu: SONUÇ: 30 geçti · 0 kaldı
+== kurulum LF / geri alma LF: [99|GENEL|KURULU · sürüm 10] → [99|GENEL|KURULU DEĞİL] · bütün public işlevleri özgün: evet
+== kurulum CRLF / geri alma LF: [99|GENEL|KURULU · sürüm 10] → [99|GENEL|KURULU DEĞİL] · bütün public işlevleri özgün: evet
+== kurulum LF / geri alma CRLF: [99|GENEL|KURULU · sürüm 10] → [99|GENEL|KURULU DEĞİL] · bütün public işlevleri özgün: evet
+== kurulum CRLF / geri alma CRLF: [99|GENEL|KURULU · sürüm 10] → [99|GENEL|KURULU DEĞİL] · bütün public işlevleri özgün: evet
+== yükseltme: sürüm 9 → 10 · fis_kes teslim denetimi çağrısı 1 kez · geri alınca bütün public işlevleri özgün: evet
+== 1.744.48 eski istemci reçete rengi: SONUÇ: 3 geçti · 0 kaldı
+== 1.744.72 eski istemci reçete rengi: SONUÇ: 3 geçti · 0 kaldı
+== 1.744.71 reçete zinciri: SONUÇ: 12 geçti · 0 kaldı
+== 1.744.71 emir kimlik zinciri: SONUÇ: 8 geçti · 0 kaldı
+== 1.744.71 teslim x beden: SONUÇ: 5 geçti · 0 kaldı
+== 1.744.71 kısmi teslim: SONUÇ: 8 geçti · 0 kaldı
+== 1.744.71 ürün kartı: SONUÇ: 11 geçti · 0 kaldı
+== 1.744.71 teslim ölçümü: SONUÇ: 0 geçti · 0 kaldı
+== 1.744.48 teslim ölçümü: SONUÇ: 0 geçti · 0 kaldı
+== 1.744.72 teslim ölçümü: SONUÇ: 0 geçti · 0 kaldı
+== durdurma: 99|GENEL|KURULU — DURDURULDU
+== 1.744.72 durdurma açıkken teslim: SONUÇ: 3 geçti · 0 kaldı
+== 1.744.48 durdurma açıkken teslim: SONUÇ: 3 geçti · 0 kaldı
+== r-api teslim denetimi AÇIK: SONUÇ: 29 geçti · 0 kaldı
+== r-api teslim denetimi KAPALI (satır kuralları): SONUÇ: 59 geçti · 1 kaldı
+== BİTTİ 2026-11-30T13:13:54Z

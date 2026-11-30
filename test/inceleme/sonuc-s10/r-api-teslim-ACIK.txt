@@ -1,0 +1,37 @@
+r-api-teslim-sina · yerel Supabase (gerçek giriş, gerçek API) · Paket R: sürüm 10 · oturum açmış kullanıcı sorabilir: evet · GENEL|KURULU
+  sha256 78-r-uygula.sql: 598aaec736063ec859e0914a02f10c5a3f905863ef0896cd8a67f8647e8491a0
+  ✓ T0 TESLİM DENETİMİ AÇIK: rct_teslim_denetle gerçek gövdeyle kurulu (rct_teslim_fis_denetle'yi çağırıyor), fis_kes onu çağırıyor, giriş belirteci alındı
+— M0 · iş verilirken: {}
+  ✓ M0 TAM teslim (API): HTTP 200
+  ✓ M0 1. kısmi teslim (41×5): HTTP 200; kalan işin düşülen listesi []
+  ✓ M0 2. kısmi teslim (kalan 40×5): HTTP 200
+  ✓ M0 İKİ KISMİ TESLİMİN TOPLAMI (ASTAR/DİĞER) = TAM TESLİM (-25/-10)
+— M1 · iş verilirken: {"verilenHammaddeler":{"r-astar|Siyah|Standart":{"verilen":30},"r-diger|Siyah|Standart":{"verilen":11}}}
+  ✓ M1 TAM teslim (API): HTTP 200
+  ✓ M1 1. kısmi teslim (41×5): HTTP 200; kalan işin düşülen listesi ["r-astar|Siyah|Standart", "r-diger|Siyah|Standart"]
+  ✓ M1 2. kısmi teslim (kalan 40×5): HTTP 200
+  ✓ M1 İKİ KISMİ TESLİMİN TOPLAMI (ASTAR/DİĞER) = TAM TESLİM (-30/-11)
+— M2 · iş verilirken: {"verilenHammaddeler":{"r-astar|Siyah|Standart":{"verilen":30}}}
+  ✓ M2 TAM teslim (API): HTTP 200
+  ✓ M2 1. kısmi teslim (41×5): HTTP 200; kalan işin düşülen listesi ["r-astar|Siyah|Standart"]
+  ✓ M2 2. kısmi teslim (kalan 40×5): HTTP 200
+  ✓ M2 İKİ KISMİ TESLİMİN TOPLAMI (ASTAR/DİĞER) = TAM TESLİM (-30/-10)
+  ✓ tam teslim tüketimleri: M0 25/10 (reçete) · M1 30/11 (elle) · M2 30/10 (karma) — ölçüm yukarıda; toplam bu üç durumda
+— retler (karma iş; HTTP 400 KR093, hiçbir şey yazılmaz)
+  ✓ R1 elle verilen ASTAR reçeteden (3 × 5) düşüldü
+  ✓ R2 kalan işin listesi EKSİK
+  ✓ R3 kalan işin listesi FAZLA
+  ✓ R4 kalan iş listesiz (eski biçim)
+  ✓ R1–R4 retlerden sonra varyant · hareket · fiş · cari · atama AYNI; miktarlar AYNI
+  ✓ R5 doğru liste: HTTP 200
+  ✓ R6 kalan teslimde listedeki ASTAR reçeteden yeniden
+  ✓ R7 kalan teslimde elle verilen ASTAR ikinci kez
+  ✓ R8 kalan teslimde reçeteden düşülecek DİĞER eksik
+  ✓ R6–R8 retlerden sonra hiçbir şey değişmedi
+  ✓ R9 kalan teslimde yalnız DİĞER (1 × 5): HTTP 200
+— İPTAL ZİNCİRİ (rpc/fis_iptal, sondan başa; teslim geri alması gibi atama 'teslim alınmadı')
+  ✓ İ1 11 teslim fişinin hepsi API'den iptal edildi (HTTP 200)
+  ✓ İ2 iptallerden sonra ASTAR / DİĞER başlangıçta
+  ✓ İ3 iptal edilen her teslimin işi açık (teslim alınmadı); fişler iptal işaretli
+  ✓ İ4 aynı fişin ikinci iptali (yanıt kaybı tekrarı): HTTP 200, miktarlar değişmedi
+SONUÇ: 29 geçti · 0 kaldı
