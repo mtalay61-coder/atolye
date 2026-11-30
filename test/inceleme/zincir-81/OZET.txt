@@ -1,0 +1,22 @@
+== kosu atolye-sg 1b28668 const SURUM = "1.744.81": senaryo 275 · AYNI 267 · FARKLI 7 · birim ✗ 0
+      senaryo uctan-uca ................. FARKLI  (diff altin-uctan-uca.txt /tmp/yeni-uctan-uca.txt)
+      senaryo rapor-siparis ................. FARKLI  (diff altin-rapor-siparis.txt /tmp/yeni-rapor-siparis.txt)
+      senaryo bekleyen-yazma ................. FARKLI  (diff altin-bekleyen-yazma.txt /tmp/yeni-bekleyen-yazma.txt)
+      senaryo gider-kartlari ................. FARKLI  (diff altin-gider-kartlari.txt /tmp/yeni-gider-kartlari.txt)
+      senaryo yazma-kapisi ................. FARKLI  (diff altin-yazma-kapisi.txt /tmp/yeni-yazma-kapisi.txt)
+      senaryo genel-gider ................. FARKLI  (diff altin-genel-gider.txt /tmp/yeni-genel-gider.txt)
+      senaryo tanim-basliklari ................. FARKLI  (diff altin-tanim-basliklari.txt /tmp/yeni-tanim-basliklari.txt)
+== kosu atolye-g82 140d52b const SURUM = "1.744.82": senaryo 274 · AYNI 274 · FARKLI 0 · birim ✗ 0
+== 1.744.81 ekran-renksiz-varyant: SONUÇ: 9 geçti · 0 kaldı
+== 1.744.81 ekran-renksiz-barkod-okut: SONUÇ: 9 geçti · 0 kaldı
+== 1.744.81 ekran-renksiz-barkod-depo-yok: SONUÇ: 5 geçti · 0 kaldı
+== 1.744.81 ekran-ad-duzen: SONUÇ: 6 geçti · 2 kaldı
+== 1.744.81 ekran-sekme-gecis: SONUÇ: 10 geçti · 0 kaldı
+== 1.744.81 × R11 ekran-recete-zincir: SONUÇ: 12 geçti · 0 kaldı
+== 1.744.81 × R11 ekran-emir-kimlik-zincir: SONUÇ: 8 geçti · 0 kaldı
+== 1.744.81 × R11 ekran-teslim-beden: SONUÇ: 5 geçti · 0 kaldı
+== 1.744.81 × R11 ekran-kismi-teslim: SONUÇ: 8 geçti · 0 kaldı
+== 1.744.81 × R11 ekran-urun-karti-kimlik: SONUÇ: 11 geçti · 0 kaldı
+== 1.744.81 × R11 ekran-recete-renk-tuketim: SONUÇ: 0 geçti · 0 kaldı
+== 1.744.82 geri dönüş 0000 okutma: SONUÇ: 4 geçti · 0 kaldı
+== BİTTİ 2026-11-30T20:25:15Z

@@ -4,6 +4,9 @@ ekran-ad-duzen · istemci 1.744.81
   yazılan: DİAMOND TEST HAMMADDE · terk edince: Diamond Test Hammadde
   ✓ 1 · yazarken olduğu gibi, terk edince "Diamond Test Hammadde"
   ✓ 1b · kayıtta da "Diamond Test Hammadde"
+  ✓ 1c · KOD / STOK NO: stok kodu yazıldığı gibi "dmd-02 AbC"; stok numarası atanmış (sayı)
+  stok no 1 · kart barkodları ["900001000000"]
+  ✓ 1d · BARKOD: kartta barkod var ve 90 + stok no (0001) ile başlıyor
 
 ■ 2 · Ürün Ekle: "DENEME KAYIT" yazılır, kutu TERK EDİLMEDEN Kaydet'e doğrudan basılır
   kaydet anında odak: DENEME KAYIT · kayıt: ["Deneme Kayıt"]
@@ -11,8 +14,10 @@ ekran-ad-duzen · istemci 1.744.81
   ✓ 3 · var olan ürün TEST HAMMADDE aynen (toplu değişiklik yok)
 
 ■ 4 · Cari Ekle: "DİAMOND AYAKKABI LTD. ŞTİ."
-  terk edince: Diamond Ayakkabı LTD. ŞTİ. · kayıt: ["Diamond Ayakkabı LTD. ŞTİ."]
-  ✓ 4 · cari ünvanı terk edince ve kayıtta "Diamond Ayakkabı LTD. ŞTİ." (kısaltmalar aynen)
+  ✗ KALDI 4b · ad DIŞI alanlar aynen: barkod kodu, e-posta, e-fatura etiketi (URN), adres metni — görülen [] · beklenen [["4321","Info@NewDiamond.COM.tr","urn:mail:DefaultPK@NewDiamond.com.tr","ATATÜRK CAD. NO:5 İSTANBUL"]]
+  cari kodu (otomatik): []
+  terk edince: Diamond Ayakkabı LTD. ŞTİ. · kayıt: []
+  ✗ KALDI 4 · cari ünvanı terk edince ve kayıtta "Diamond Ayakkabı LTD. ŞTİ." (kısaltmalar aynen) — görülen ["Diamond Ayakkabı LTD. ŞTİ.",[]] · beklenen ["Diamond Ayakkabı LTD. ŞTİ.",["Diamond Ayakkabı LTD. ŞTİ."]]
 
   sayfa hatası: []
-SONUÇ: 5 geçti · 0 kaldı
+SONUÇ: 6 geçti · 2 kaldı

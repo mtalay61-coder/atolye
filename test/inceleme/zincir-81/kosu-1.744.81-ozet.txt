@@ -1,0 +1,8 @@
+  senaryo uctan-uca ................. FARKLI  (diff altin-uctan-uca.txt /tmp/yeni-uctan-uca.txt)
+  senaryo rapor-siparis ................. FARKLI  (diff altin-rapor-siparis.txt /tmp/yeni-rapor-siparis.txt)
+  senaryo bekleyen-yazma ................. FARKLI  (diff altin-bekleyen-yazma.txt /tmp/yeni-bekleyen-yazma.txt)
+  senaryo gider-kartlari ................. FARKLI  (diff altin-gider-kartlari.txt /tmp/yeni-gider-kartlari.txt)
+  senaryo yazma-kapisi ................. FARKLI  (diff altin-yazma-kapisi.txt /tmp/yeni-yazma-kapisi.txt)
+  senaryo genel-gider ................. FARKLI  (diff altin-genel-gider.txt /tmp/yeni-genel-gider.txt)
+  senaryo tanim-basliklari ................. FARKLI  (diff altin-tanim-basliklari.txt /tmp/yeni-tanim-basliklari.txt)
+── DAVRANIŞ DEĞİŞTİ ──
