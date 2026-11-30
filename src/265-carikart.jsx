@@ -1694,7 +1694,7 @@ function CariCard({ onParaFisi, siteYonetici = false, tanimlar, onTanimlarKaydet
               kosanBakiyeler[grupPB] = (kosanBakiyeler[grupPB] || 0) + (g.yon === "Borç" ? toplamTutar : -toplamTutar);
               const defterlerSet = new Set(g.hareketler.map((h) => h.defter || "Genel"));
               const defterEtiketi = defterlerSet.size > 1 ? "Muhasebe (Genel+Resmi)" : [...defterlerSet][0];
-              const urunGruplari = urunRenkGrupla(tekilHareketler);
+              const urunGruplari = urunRenkGrupla(tekilHareketler, stok);
               const yapisizHareketler = tekilHareketler.filter((h) => !h.urunAd);
               return { g, ilk, toplamTutar, defterEtiketi, urunGruplari, yapisizHareketler, grupPB, kosanBakiye: kosanBakiyeler[grupPB] };
             }).reverse();

@@ -37,7 +37,7 @@ const yanit = (durum: number, govde: unknown) =>
   new Response(JSON.stringify(govde), { status: durum, headers: { ...CORS, "Content-Type": "application/json" } });
 
 // ---- ÇEKİRDEK: atolye-erp.jsx'ten OTOMATİK çıkarıldı (gun-sonu-sunucu.js) — ELLE DÜZENLEMEYİN ----
-// Tanımlar: alisPbKodu, OKUMA_ISTISNA, alanAdi, ekiKokeAc, kayitaCevir, TARIH_BICIM, SAAT_BICIM, tarihYaz, stokYuvarla, FIS_ON_EKI, fisOnEki, PDF_CIKTI_STILI, pdfCiktiBelgesi, bakiyeMetni, hareketDefterde, cariDefterHareketleri, defterKapsar, PARA_SEMBOLU, cariMutabakatBakiyesi, gunSonuGun, gunSonuPara, gunSonuPBToplam, gunSonuSonAlislar, gunSonuAlisFiyati, gunSonuVerisi, gunSonuPBMetni, GUN_SONU_HARF_BEDEN, gunSonuBedenSirala, gunSonuMatris, gunSonuMatrisBolumu, gunSonuBolumleri, fisDenetimiSorunSayisi, karsilananHTML, fisDenetimiHTML, gunSonuHTML, gunSonuAlicilari, htmlKacis
+// Tanımlar: alisPbKodu, OKUMA_ISTISNA, alanAdi, ekiKokeAc, kayitaCevir, TARIH_BICIM, SAAT_BICIM, tarihYaz, stokYuvarla, stokHareketUrunOnbellek, stokHareketUrunDizini, hareketUrunKimligi, urunAdDizinOnbellek, urunAdDizini, hareketUrunAdi, FIS_ON_EKI, fisOnEki, PDF_CIKTI_STILI, pdfCiktiBelgesi, bakiyeMetni, hareketDefterde, cariDefterHareketleri, defterKapsar, PARA_SEMBOLU, cariMutabakatBakiyesi, gunSonuGun, gunSonuPara, gunSonuPBToplam, gunSonuSonAlislar, gunSonuAlisFiyati, gunSonuVerisi, gunSonuPBMetni, GUN_SONU_HARF_BEDEN, gunSonuBedenSirala, gunSonuMatris, gunSonuMatrisBolumu, gunSonuBolumleri, fisDenetimiSorunSayisi, karsilananHTML, fisDenetimiHTML, gunSonuHTML, gunSonuAlicilari, htmlKacis
 
 function alisPbKodu(urun) {
   const ham = String((urun && urun.alisParaBirimi) || "").trim();
@@ -105,6 +105,44 @@ function tarihYaz(deger, saatliMi) {
 
 function stokYuvarla(sayi) {
   return Math.round((Number(sayi) || 0) * 1e6) / 1e6;
+}
+
+const stokHareketUrunOnbellek = new WeakMap();
+
+function stokHareketUrunDizini(stok) {
+  if (!Array.isArray(stok)) return new Map();
+  const onceki = stokHareketUrunOnbellek.get(stok);
+  if (onceki) return onceki;
+  const m = new Map();
+  stok.forEach((p) => { if (p && p.id) (p.hareketler || []).forEach((h) => { if (h && h.id != null) m.set(String(h.id), p.id); }); });
+  stokHareketUrunOnbellek.set(stok, m);
+  return m;
+}
+
+function hareketUrunKimligi(h, stok) {
+  if (!h) return null;
+  if (h.urunId) return String(h.urunId);
+  if (h.id == null) return null;
+  return stokHareketUrunDizini(stok).get(String(h.id)) || null;
+}
+
+const urunAdDizinOnbellek = new WeakMap();
+
+function urunAdDizini(stok) {
+  if (!Array.isArray(stok)) return new Map();
+  const onceki = urunAdDizinOnbellek.get(stok);
+  if (onceki) return onceki;
+  const m = new Map();
+  stok.forEach((p) => { if (p && p.id) m.set(String(p.id), p.ad); });
+  urunAdDizinOnbellek.set(stok, m);
+  return m;
+}
+
+function hareketUrunAdi(h, stok) {
+  const urunId = hareketUrunKimligi(h, stok);
+  const guncel = urunId ? urunAdDizini(stok).get(urunId) : undefined;
+  const islemAdi = (h && h.urunAd) || "";
+  return { urunId, ad: guncel || islemAdi, islemAdi, adFarkli: !!(guncel && islemAdi && guncel !== islemAdi) };
 }
 
 const FIS_ON_EKI = { "Alış": "AF", "Satış": "SF", "Ödeme": "ODM", "Tahsilat": "THS" };
@@ -214,7 +252,11 @@ function gunSonuVerisi({ gun, defter = "Tümü", cariler, muhasebe, stok, uretim
           const a = `${c.id}|${h.fisNo}`;
           if (!fisMap.has(a)) fisMap.set(a, { fisNo: h.fisNo, cari: c.unvan, cariTip: c.tip || "", tur: h.yon === "Borç" ? "Satış" : "Alış", kalemler: [], toplam: {}, defter: h.defter || "Genel" });
           const f = fisMap.get(a);
-          f.kalemler.push({ urun: h.urunAd, renk: h.renk || "", beden: h.beden || "", miktar: h.miktar || 0, birim: h.birim || "", birimFiyat: h.birimFiyat || 0, tutar: h.tutar || 0, pb: h.paraBirimi || "TRY" });
+          // GÜNCEL AD KİMLİKTEN (v1.744.83, 074): kalem adı cari satırına işlem anında kopyalanmıştı; kart adı değişince rapor eski adı
+          // gösteriyordu. Kimlik (satırdaki `urunId` ya da stok satırıyla ortak hareket kimliği) çözülürse kartın bugünkü adı; çözülmezse
+          // satırdaki ad. İşlem anındaki ad `islemAdi`nda korunur (kayıt değiştirilmez).
+          const ua = hareketUrunAdi(h, stok);
+          f.kalemler.push({ urun: ua.ad, islemAdi: ua.islemAdi, urunId: ua.urunId, renk: h.renk || "", beden: h.beden || "", miktar: h.miktar || 0, birim: h.birim || "", birimFiyat: h.birimFiyat || 0, tutar: h.tutar || 0, pb: h.paraBirimi || "TRY" });
           const pb = h.paraBirimi || "TRY";
           f.toplam[pb] = stokYuvarla((f.toplam[pb] || 0) + (h.tutar || 0));
         } else {
@@ -265,7 +307,7 @@ function gunSonuVerisi({ gun, defter = "Tümü", cariler, muhasebe, stok, uretim
       : (p.variants || []).reduce((t, v) => t + (Number(v.miktar) || 0), 0));
     if (!miktar) return;
     const fiyat = gunSonuAlisFiyati(p, gun, sonAlislar);
-    stokMiktarlari.push({ urun: p.ad, kategori: p.kategori || "", miktar, birim: p.birim || "",
+    stokMiktarlari.push({ urun: p.ad, urunId: p.id, kategori: p.kategori || "", miktar, birim: p.birim || "",
       fiyat: fiyat ? fiyat.fiyat : null, pb: fiyat ? fiyat.pb : "", kaynak: fiyat ? fiyat.kaynak : "",
       tutar: fiyat ? stokYuvarla(miktar * fiyat.fiyat) : null });
   });

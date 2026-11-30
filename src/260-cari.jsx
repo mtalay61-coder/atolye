@@ -1164,7 +1164,8 @@ function FisKalemMatrisi({ urunGruplari, stok, kompakt }) {
   // RENK SÜTUNUNUN BAŞLIĞI (v1.494.0 — kullanıcı: "stok hareketlerinde ortak isim olduğunda üst başlık
   // ortak olsun, değişince ayrı satır eklesin"). Ürünün `renkBasligi` (Baskı, Kalınlık…): hepsi aynıysa
   // sütun başlığı o; karışıksa başlıklar birlikte yazar ve başlık değiştiği her yerde ara satır açılır.
-  const ugUrunu = (ug) => (stok || []).find((p) => p.ad === ug.urunAd);
+  // Ürün KİMLİKLE (v1.744.83); kimliksiz eski grupta adla (yalnız görsel / renk başlığı için — hesap değil).
+  const ugUrunu = (ug) => (stok || []).find((p) => (ug.urunId ? p.id === ug.urunId : p.ad === ug.urunAd));
   const ugBaslik = (ug) => renkBasligi(ugUrunu(ug));
   const ortakBaslik = ortakRenkBasligi(urunGruplari.map((ug) => ugUrunu(ug) || {}));
   const renkSutunBasligi = ortakBaslik || Array.from(new Set(urunGruplari.map(ugBaslik))).join(" / ");
@@ -1226,7 +1227,7 @@ function FisKalemMatrisi({ urunGruplari, stok, kompakt }) {
             // Çevrilmiş birim fiyat: kur sütununda "= X ₺" olarak gösterilir.
             const cevrilmisBirim = Array.from(new Set(items.map((h) => h.birimFiyat).filter((f) => f != null)));
             const tekCevrilmis = cevrilmisBirim.length === 1 ? cevrilmisBirim[0] : null;
-            const urun = (stok || []).find((p) => p.ad === ug.urunAd);
+            const urun = ugUrunu(ug);
             const gorsel = urun ? ((urun.renkResimleri || {})[ug.renk] || urun.kapakResmi) : null;
             // Miktarı OLMAYAN kayıt hücreye 0 yazdırmaz: eski kayıtlarda miktar hiç saklanmamış,
             // "0 aldım" ile "kaç aldığım kayıtlı değil" apayrı şeyler.
@@ -1249,6 +1250,10 @@ function FisKalemMatrisi({ urunGruplari, stok, kompakt }) {
                   <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
                     <ColorSwatch src={gorsel} editable={false} size={kompakt ? 16 : 20} />
                     {ug.urunAd}
+                    {/* İŞLEM ANINDAKİ AD (v1.744.83): kart adı sonradan değiştiyse fişteki eski ad ayrıca görünür; kayıt değişmez. */}
+                    {ug.islemAdi && ug.islemAdi !== ug.urunAd && (
+                      <span data-fis-islem-adi={ug.islemAdi} title="Fiş kesildiğindeki ürün adı" style={{ fontWeight: 400, fontSize: yazi - 1, color: "var(--erp-text-3)" }}>({ug.islemAdi})</span>
+                    )}
                   </span>
                 </td>
                 <td className="mono" style={{ ...td, color: "var(--erp-text-2)" }}>{olcuGoster(ug.renk)}</td>
@@ -1326,15 +1331,24 @@ function FisKalemMatrisi({ urunGruplari, stok, kompakt }) {
 }
 
 // Bir fiş grubu içindeki hareketleri ürün+renk bazında toplar (yapılandırılmış ürün bilgisi olanlar için).
-function urunRenkGrupla(hareketler) {
+// `stok` verilirse (v1.744.83) cari satırının ürünü kimlikten çözülür (074 `hareketUrunAdi`): grup GÜNCEL adı taşır, işlem anındaki ad
+// `islemAdi`nda. Stok satırları kimliği zaten taşır (200 `tumFisleriTopla`).
+function urunRenkGrupla(hareketler, stok) {
   const g = [];
   const idx = {};
-  hareketler.forEach((h) => {
+  hareketler.forEach((h0) => {
+    let h = h0;
+    if (stok && h0 && h0.urunAd && h0.kaynakTip !== "stok") {
+      const ua = hareketUrunAdi(h0, stok);
+      if (ua.urunId) h = { ...h0, urunId: ua.urunId, urunAd: ua.ad, islemAdi: ua.islemAdi };
+    }
     if (!h.urunAd) return;
-    const key = `${h.urunAd}__${h.renk}`;
+    // KİMLİKLE GRUPLA (v1.744.83, 074): ad anahtarı aynı adlı iki ayrı kartı tek satıra topluyor, kart adı değişince de aynı ürünü
+    // "eski ad" + "yeni ad" diye ikiye bölüyordu. Kimlik bilinmiyorsa (çok eski kayıt) adla — o satır zaten başka karta bağlanamaz.
+    const key = `${h.urunId ? `#${h.urunId}` : h.urunAd}__${h.renk}`;
     if (!(key in idx)) {
       idx[key] = g.length;
-      g.push({ key, urunAd: h.urunAd, renk: h.renk, birim: h.birim, items: [] });
+      g.push({ key, urunId: h.urunId || null, urunAd: h.urunAd, islemAdi: h.islemAdi || null, renk: h.renk, birim: h.birim, items: [] });
     }
     g[idx[key]].items.push(h);
   });

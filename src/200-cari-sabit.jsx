@@ -53,7 +53,9 @@ function tumFisleriTopla(cariler, stok, kasa) {
   });
   (stok || []).forEach((p) => {
     (p.hareketler || []).forEach((h) => {
-      tumHareketler.push({ ...h, kaynakTip: "stok", urunAd: h.urunAd || p.ad, cariAd: h.cariAd || null });
+      // `urunId` (v1.744.83): stok satırının ürünü kesin — içinde durduğu kart; ad GÜNCEL kart adı (satıra kopyalanmış eski ad
+      // varsa `islemAdi`). Fiş detayı ve gruplama kimlikle çalışır (074).
+      tumHareketler.push({ ...h, kaynakTip: "stok", urunId: p.id, urunAd: p.ad || h.urunAd, islemAdi: h.urunAd || null, cariAd: h.cariAd || null });
     });
   });
   if (kasa && kasa.muhasebe && kasa.sunucuNolari && kasa.sunucuNolari.size) {

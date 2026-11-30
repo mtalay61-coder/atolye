@@ -362,7 +362,7 @@ function FislerModule({ tanimlar, kapsam, muhasebe, cariler, stok, siparisler, u
             // Stok hareketi olmayan fişlerde (ödeme, tahsilat) cari tarafına düşülür.
             const detayHareketleri = (stokHareketleri.length > 0 ? stokHareketleri : cariHareketleri)
               .map((h) => ({ ...h, ...(fiyatIndeksi[`${h.urunAd}|${h.renk}|${h.beden}`] || {}) }));
-            const urunGruplari = urunRenkGrupla(detayHareketleri);
+            const urunGruplari = urunRenkGrupla(detayHareketleri, stok);
             const yapisizHareketler = cariHareketleri.filter((h) => !h.urunAd);
             // Kasa satırları (v1.741.0): yalnız kasa satırlı sunucu fişinde var — hangi hesaptan / hesaba, ne kadar.
             const kasaHareketleri = f.hareketler.filter((h) => h.kaynakTip === "kasa");

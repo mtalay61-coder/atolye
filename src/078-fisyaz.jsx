@@ -217,6 +217,9 @@ function fisYaz(stok, cariler, fis) {
     if (kSip) ortak.siparisNo = kSip.siparisNo;
     ortak.fisNo = fis.fisNo;
     if (kSip) { ortak.siparisId = kSip.id; ortak.kalemId = k.kalemId; }
+    // ÜRÜN KİMLİĞİ (v1.744.83, 074): cari satırı ürünü artık kimliğiyle de taşır; `urunAd` işlem anındaki ad olarak kalır.
+    // Kart adı değişince fiyat / son alış / maliyet / gün sonu bağı adla kopuyordu. Bulutta sütun yok — `ek` içinde (035 semaDisiHam).
+    ortak.urunId = k.urunId;
     ortak.urunAd = k.urunAd; ortak.renk = k.renk; ortak.beden = k.beden;
     ortak.miktar = k.miktar; ortak.birim = k.birim || "";
     ortak.birimFiyat = c.birimFiyat;
