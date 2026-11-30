@@ -20,10 +20,17 @@ ekran-renksiz-barkod-okut · istemci 1.744.74 · PostgreSQL kipi (şablon b12_vo
 ■ 4 · 0000 başka ürünün varyantına çıkmaz: var olmayan stok numarası ve renksizi olmayan ürün
   ✓ 4 · 900971000000 (stok no 971 yok) → tanımsız
 
+■ 4b · IKILI HAMMADDE (stok no 973): aynı ürün + ölçüde renksiz VE gerçek "Standart" kaydına bağlı varyant. 1.744.73'e kadar ikisinin barkodu AYNIYDI (… 0021 …)
+  eski 0021 900973002100 → {"urun":"IKILI HAMMADDE","isaretli":["Standart/Standart"]}
+  yeni 0000 900973000000 → {"tanimsiz":"900973000000 — Barkod ürün şemasına uyuyor ama bu kodda bir ürün/renk/beden yok — ürün silinmiş ya da etiket eski olabil"}
+  ✗ KALDI 4b · BEKLENEN: eski 0021 etiketi BELİRSİZ → hiçbir varyanta yönelmez (ürün sonucu yok); yeni 0000 → renksiz satır (sunucuda v7-r) — görülen [false,null,null,["v7-r"]] · beklenen [true,"IKILI HAMMADDE",["Standart/Standart"],["v7-r"]]
+
 ■ 5 · Kartın Barkodlar sekmesi (etiketin basılacağı barkod): renksiz 0000, Bej 0015, Standart kaydına bağlı 0021
+  IKILI HAMMADDE: ["900973002100"]
+  ✗ KALDI 5b · ikili kartta yeni basılacak barkodlar ayrışır: renksiz 900973000000, Standart kaydına bağlı 900973002100 — görülen [["900973002100"]] · beklenen [["900973000000","900973002100"]]
   RENKSIZ HAMMADDE: ["900969000000","900969001500"] · STANDART KAYITLI: ["900970002100"]
   ✓ 5 · kart: RENKSIZ HAMMADDE 900969000000 + 900969001500 (0021 yok); STANDART KAYITLI 900970002100 (değişmedi)
   ✓ 6 · okutma salt okumadır: sunucuda varyant / hareket / fiş sayıları AYNI
 
   sayfa hatası: []
-SONUÇ: 6 geçti · 0 kaldı
+SONUÇ: 6 geçti · 2 kaldı

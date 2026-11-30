@@ -26,7 +26,18 @@ bekle("boş adlı renksiz: yeni 0000 etiketi → u4#0 (eski kodda boş ad Tanım
 bekle("ölçülü renksiz (\"Standart\", 36): yeni 90·0051·0000·02, yeni ve ESKİ 0021 etiketi aynı varyant (u5#0)", [varyantinBarkodu(u5, u5.variants[0], T), coz("900051000002"), coz("900051002102")], ["900051000002", "u5#0", "u5#0"]);
 bekle("Standart kaydına bağlı varyantın barkodu (0021) → o varyant (u2#0)", coz("900070002100"), "u2#0");
 bekle("0000 renksizi olmayan üründe hiçbir varyanta çıkmaz (u2, yalnız kimlikli Standart)", coz("900070000000"), null);
-bekle("ikisi bir arada (u3): 0000 → renksiz (u3#0), 0021 → kimlikli Standart (u3#1)", [coz("900071000000"), coz("900071002100")], ["u3#0", "u3#1"]);
+// BEKLENEN DAVRANIŞ (açık): aynı ürün + ölçüde renksiz (kimliksiz "Standart") VE gerçek "Standart" kaydına kimlikle bağlı varyant birlikte.
+// 1.744.73'e kadar ikisinin barkodu AYNIYDI (… 0021 …); eski 0021 etiketi hangisi için basıldı bilinemez → ÇÖZÜLMEZ (null), hiçbir varyanta
+// yönelmez. Yeni 0000 etiketi yalnız renksize çıkar. Kart barkodları: renksiz 0000, kimlikli Standart 0021 (yeni basılan etiketler ayrışır).
+bekle("ikisi bir arada (u3): yeni 0000 → renksiz (u3#0); ESKİ 0021 → BELİRSİZ, çözülmez (null) — sessizce kimlikli Standart'a da renksize de gitmez",
+  [coz("900071000000"), coz("900071002100")], ["u3#0", null]);
+bekle("ikisi bir arada (u3): kart barkodları ayrışır — renksiz 900071000000, kimlikli Standart 900071002100",
+  [varyantinBarkodu(u3, u3.variants[0], T), varyantinBarkodu(u3, u3.variants[1], T)], ["900071000000", "900071002100"]);
+// Karşı sınama: genel renklerde bu kural yalnız AYNI ölçüde ikilik varsa devreye girer; farklı ölçülerde eski (kimliksiz) ve yeni (kimlikli)
+// varyantlar yan yana durabilir, renk etiketleri okunmaya devam eder.
+const u6 = { id: "u6", stokNo: 52, olcuTipi: "Beden", variants: [{ renk: "Bej", renkId: "r-bej", beden: "36" }, { renk: "Bej", beden: "Standart" }] };
+stok.push(u6);
+bekle("Bej: 36 kimlikli, ölçüsüz kimliksiz (karışık eski veri) — ikisi de çözülür, renk etiketi de", [coz("900052001502"), coz("900052001500"), (urunBarkoduCoz("9000520015", stok, T) || {}).seviye], ["u6#0", "u6#1", "renk"]);
 bekle("Bej etiketi → Bej (u1#1)", coz("900069001500"), "u1#1");
 console.log(hata ? "BAŞARISIZ" : "TAMAM");
 process.exit(hata);

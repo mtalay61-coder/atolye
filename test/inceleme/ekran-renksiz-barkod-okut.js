@@ -24,8 +24,8 @@ const surum = () => (fs.readFileSync(path.join(ISTEMCI, "src/015-sabitler.jsx"),
   await c.query(`update public.tanimlar set veri = jsonb_set(jsonb_set(veri, '{renkler}', (veri -> 'renkler') || '[{"id":"r-std21","ad":"Standart","barkodKodu":"21","kod":"109"},{"id":"r-bej","ad":"Bej","barkodKodu":"15","kod":"103"}]'::jsonb),
     '{bedenler}', coalesce(veri -> 'bedenler', '[]'::jsonb) || '[{"id":"ro-36","ad":"36","tip":"Beden","barkodKodu":"88"}]'::jsonb) where id = 'tekil'`);
   // dh1 renksiz + Bej (DENEME HAMMADDE gibi) · dh5 ölçülü renksiz (FUSPET / SÜNGER gibi) · dh2 gerçek "Standart" kaydına KİMLİKLE bağlı
-  await c.query(`insert into public.urunler (id, ad, kategori, olcu_tipi, birim, stok_no) values ('dh1', 'RENKSIZ HAMMADDE', 'Hammadde', 'Beden', 'çift', 969), ('dh5', 'OLCULU HAMMADDE', 'Hammadde', 'Beden', 'çift', 950), ('dh2', 'STANDART KAYITLI', 'Hammadde', 'Beden', 'çift', 970)`);
-  await c.query(`insert into public.stk_varyant (id, urun_id, renk_id, olcu_id, aktif) values ('v1-r', 'dh1', null, null, true), ('v1-b', 'dh1', 'r-bej', null, true), ('v5-r36', 'dh5', null, 'ro-36', true), ('v2-std', 'dh2', 'r-std21', null, true)`);
+  await c.query(`insert into public.urunler (id, ad, kategori, olcu_tipi, birim, stok_no) values ('dh1', 'RENKSIZ HAMMADDE', 'Hammadde', 'Beden', 'çift', 969), ('dh5', 'OLCULU HAMMADDE', 'Hammadde', 'Beden', 'çift', 950), ('dh2', 'STANDART KAYITLI', 'Hammadde', 'Beden', 'çift', 970), ('dh7', 'IKILI HAMMADDE', 'Hammadde', 'Beden', 'çift', 973)`);
+  await c.query(`insert into public.stk_varyant (id, urun_id, renk_id, olcu_id, aktif) values ('v1-r', 'dh1', null, null, true), ('v1-b', 'dh1', 'r-bej', null, true), ('v5-r36', 'dh5', null, 'ro-36', true), ('v2-std', 'dh2', 'r-std21', null, true), ('v7-r', 'dh7', null, null, true), ('v7-std', 'dh7', 'r-std21', null, true)`);
   await c.query("commit");
   const varyantKimligi = async (urun, renksiz, renkId, olcuAd) => (await c.query(
     `select v.id from public.stk_varyant v left join public.stk_olcu o on o.id = v.olcu_id where v.urun_id = $1 and v.aktif
@@ -75,6 +75,16 @@ const surum = () => (fs.readFileSync(path.join(ISTEMCI, "src/015-sabitler.jsx"),
   const z4 = await okut("900971000000");
   k_("4 · 900971000000 (stok no 971 yok) → tanımsız", [!!z4.tanimsiz], [true]);
 
+  yaz(`\n■ 4b · IKILI HAMMADDE (stok no 973): aynı ürün + ölçüde renksiz VE gerçek "Standart" kaydına bağlı varyant. 1.744.73'e kadar ikisinin barkodu AYNIYDI (… 0021 …)`);
+  const e7 = await okut("900973002100"), y7 = await okut("900973000000");
+  yaz(`  eski 0021 900973002100 → ${JSON.stringify(e7)}`); yaz(`  yeni 0000 900973000000 → ${JSON.stringify(y7)}`);
+  // GERÇEK VERİ YOLU: istemcinin okuduğu `varyantlar` görünümü ADLA gruplar → v7-r ve v7-std istemcide TEK satır (renk_id r-std21,
+  // kimlik_sayisi 2, varyant_id boş). Renksiz ayrı satır olarak istemcide YOK; birim testindeki iki ayrı nesne gerçek yolda oluşmaz.
+  const gorunum7 = (await c.query(`select renk, renk_id, kimlik_sayisi, varyant_id from public.varyantlar where urun_id = 'dh7'`)).rows;
+  yaz(`  istemcinin okuduğu görünüm satırı: ${JSON.stringify(gorunum7)} · sunucu varyantları: ${JSON.stringify([...(await varyantKimligi("dh7", true, null, "")), ...(await varyantKimligi("dh7", false, "r-std21", ""))])}`);
+  k_("4b · BEKLENEN (1.744.75): eski 0021 de yeni 0000 da ÇÖZÜLMEZ (ürün sonucu yok) — iki sunucu varyantından birine sessizce yönelmez; görünümde tek satır, kimlik_sayisi 2",
+     [!!e7.tanimsiz, !!y7.tanimsiz, gorunum7.length, gorunum7[0] && gorunum7[0].kimlik_sayisi], [true, true, 1, 2]);
+
   yaz(`\n■ 5 · Kartın Barkodlar sekmesi (etiketin basılacağı barkod): renksiz 0000, Bej 0015, Standart kaydına bağlı 0021`);
   const kartBarkodlari = async (ad, id) => {
     await s.locator('button:has-text("Kapat"):visible').first().click({ timeout: 2000 }).catch(() => {});
@@ -85,6 +95,9 @@ const surum = () => (fs.readFileSync(path.join(ISTEMCI, "src/015-sabitler.jsx"),
     return [...new Set(t.match(/90\d{10}/g) || [])].sort();
   };
   const kb1 = await kartBarkodlari("RENKSIZ HAMMADDE", "dh1"), kb2 = await kartBarkodlari("STANDART KAYITLI", "dh2");
+  const kb7 = await kartBarkodlari("IKILI HAMMADDE", "dh7");
+  yaz(`  IKILI HAMMADDE: ${JSON.stringify(kb7)}`);
+  k_("5b · ikili kartta (tek birleşik satır) barkod BASILMAZ — iki varyanttan hangisine ait olduğu belli olmayan etiket üretilmez", [kb7], [[]]);
   yaz(`  RENKSIZ HAMMADDE: ${JSON.stringify(kb1)} · STANDART KAYITLI: ${JSON.stringify(kb2)}`);
   k_("5 · kart: RENKSIZ HAMMADDE 900969000000 + 900969001500 (0021 yok); STANDART KAYITLI 900970002100 (değişmedi)",
      [kb1.includes("900969000000") && kb1.includes("900969001500") && !kb1.includes("900969002100"), kb2.includes("900970002100") && !kb2.includes("900970000000")], [true, true]);

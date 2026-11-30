@@ -525,8 +525,21 @@ function urunBarkoduKur(seviye, { stokNo, renkKod, bedenKod, asortiKod } = {}) {
 
 // Bir varyantın çift barkodu. Etiket basan her yer buradan geçiyor ki kodun nasıl kurulduğu
 // tek yerde kalsın.
+// SUNUCUDA BİRDEN ÇOK VARYANTA KARŞILIK GELEN SATIR (v1.744.75). İstemcinin okuduğu `varyantlar` görünümü varyantları ADLA gruplar: aynı
+// ürün + ölçüde renksiz (renk_id boş, ad "Standart") ile gerçek "Standart" renk kaydına bağlı varyant TEK satır olur (kimlik_sayisi 2,
+// varyant_id boş). Böyle bir satırın barkodu iki sunucu varyantından hangisine ait belli değildir: etiket BASILMAZ (barkod boş) ve okutulan
+// kod bu satıra ÇÖZÜLMEZ (null) — sessizce birine yönelmez. Kaynak: sunucu kimlik deposu (045 `urunKimlikVaryantlari`); depo okunamadıysa
+// (birim testleri, çevrimdışı açılış) bilinmez sayılır ve eski davranış sürer. Canlıda bugün böyle satır yok (89 D, 90 D).
+function barkodSatiriCokVaryantMi(urunId, renk, beden) {
+  if (typeof urunKimlikVaryantlari !== "function") return false;
+  const l = urunKimlikVaryantlari(urunId);
+  if (!l) return false;
+  return l.filter((k) => k.renkAd === (renk || "Standart") && k.olcuAd === (beden || "Standart")).length > 1;
+}
+
 function varyantinBarkodu(urun, variant, tanimlar) {
   if (!urun || !variant) return "";
+  if (barkodSatiriCokVaryantMi(urun.id, variant.renk, variant.beden)) return "";
   return urunBarkoduKur("beden", {
     stokNo: urun.stokNo,
     renkKod: renkKoduBul(tanimlar, variant.renkId, variant.renk),
@@ -690,6 +703,16 @@ function semaBarkoduCoz(kod, stok, tanimlar) {
     : !olcuGoster(v.renk) && !tanimli(v.renkId)))
     .sort((x, y) => (renkTanim ? Number(y.renkId === renkTanim.id) - Number(x.renkId === renkTanim.id) : 0));
   if (renkVaryantlari.length === 0) return null;
+  // BELİRSİZ ETİKET YANLIŞ VARYANTA GİTMEZ (v1.744.74 — kullanıcı: "Aynı ürün/ölçüde hem renksiz hem gerçek 'Standart' varyantı varsa eski
+  // 0021 etiketi sessizce yanlış varyanta yönelmemeli"). Bir ölçüde koda hem KİMLİKLE bağlı hem yalnız ADLA eşleşen (kimliksiz) varyant
+  // çıkıyorsa etiket ikisinden biri için basılmış olabilir (1.744.73'e kadar renksiz de kaydın kodunu alıyordu: iki varyantın barkodu
+  // AYNIYDI). Tahmin yok: kod çözülmez (null) — okutma "bu kodda ürün yok" der, sipariş / sayım ekranına hiçbir satır yazılmaz.
+  if (renkTanim) {
+    const idliBedenler = new Set(renkVaryantlari.filter((v) => v.renkId === renkTanim.id).map((v) => stokAnahtarNrm(v.beden)));
+    if (renkVaryantlari.some((v) => !v.renkId && idliBedenler.has(stokAnahtarNrm(v.beden)))) return null;
+  }
+  // Sunucuda iki varyanta karşılık gelen (adla birleşmiş) satır: bu renkte böyle bir satır varsa kod çözülmez.
+  if (renkVaryantlari.some((v) => barkodSatiriCokVaryantMi(urun.id, v.renk, v.beden))) return null;
   const renk = renkVaryantlari[0].renk;
   if (temiz.length === BARKOD_UZUNLUK.renk) return { seviye: "renk", urun, renk, renkTanim };
 
