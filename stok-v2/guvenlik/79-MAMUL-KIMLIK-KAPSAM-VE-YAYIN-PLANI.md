@@ -41,7 +41,7 @@ A bölümündeki 1–6. maddeler UYGULANDI (Paket R sürüm 5–6, istemci 1.744
 **Bugün canlıda:** sunucu K, Ö, V (+ 14 bağ onarımı) · istemci 1.744.48.
 **Hazır, kurulu / yayında DEĞİL:** Paket S (`71-s-*`; geri alma dosyası değişti), Paket Y (`73-y-*`), Paket R sürüm 9 (`78-r-*`), yayın adayı istemci **1.744.71** (dal `claude/istemci-kimlik`), geri dönüş istemcisi **1.744.72** (dal `claude/geri-donus-1744-63`; 1.744.48'in kodu).
 
-**İki istemcinin kesin commitleri (son inceleme).** Aday 1.744.71: dal `claude/istemci-kimlik`, commit `2c60760`. Geri dönüş 1.744.72: dal `claude/geri-donus-1744-63`, commit `5d734fe` (kaynak `main`den yalnız `src/015-sabitler.jsx` ve derlemenin ürettiği `src/.satir-haritasi.json` ile ayrılır). HTML SHA-256: 1.744.71 `14203f92a718714a32f3687b1b4cfd7edae0bd44ff659672242320952d46cd85`, 1.744.72 `3061bd72d8c1a76a63686b3989b4a24f42802099d35bc995c752a39c90367dd0`. Paket R sürüm 9: uygula `95513c70…4eb4067c2a`, geri-al `d2af0f98…4f67328`.
+**İki istemcinin kesin commitleri (son inceleme).** Aday 1.744.71: dal `claude/istemci-kimlik`, commit `2c60760`. Geri dönüş 1.744.72: dal `claude/geri-donus-1744-63`, commit `5d734fe` (kaynak `main`den yalnız `src/015-sabitler.jsx` ve derlemenin ürettiği `src/.satir-haritasi.json` ile ayrılır). HTML SHA-256: 1.744.71 `14203f92a718714a32f3687b1b4cfd7edae0bd44ff659672242320952d46cd85`, 1.744.72 `3061bd72d8c1a76a63686b3989b4a24f42802099d35bc995c752a39c90367dd0`. Paket R sürüm 9: uygula `95513c7026833ab42b9aacd8d2f9773084bfc7097fc2b23a0ea1e4104d7ffc34`, geri-al `d2af0f9836cb4707ffaa4155983ee8d6741daafab7434c60c50b0f4345d67328`.
 
 Her adım AYRI ve AÇIK onayla; bir adımın doğrulaması tamamlanmadan sonrakine geçilmez.
 
