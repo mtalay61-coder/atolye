@@ -330,6 +330,7 @@ function ProductMatrixCard({
   onFiseGitNo,
   product, tanimlarRenkler, tanimlarBedenler, tanimlarBedenGruplari, onYeniOlcuKaydet, onYeniOzelKodAlani, onFiyatGrubuMarj, onDefterDuzeltmeYaz, baslangicSekme,
   stokRezervasyonlari, tumSiparisler, onAddRenk, onAddBeden, onRemoveRenk, onRemoveBeden, onRemoveProduct, onPasifDegistir,
+  renksizAtamaDurumu, onRenksizeRenkAta,
   onTeknikCizimEkle, onTeknikCizimSil, onTeknikCizimGuncelle, onTeknikNotChange, onTeknikCizimAc,
   onRenkResmiChange, onRenkResmiRemove, onKategoriChange, onKapakResmiChange, cariler, onGoToCari, onRemoveHareketGlobal,
   onEkFiyatEkle, onEkFiyatSil, tumUrunler, onKullanilanUrunAc, onHizliCariEkle, onHizliHammaddeEkle, onReceteSilToplu, onReceteGrubuGuncelle: receteGrubuGuncelleHam, onProsesUcretGuncelle, tanimlarProsesler, tanimlarAraProsesler, tanimlarBirimler, tanimlarHammaddeTipleri, onUrunGuncelle,
@@ -623,6 +624,8 @@ function ProductMatrixCard({
   const [showEdit, setShowEdit] = useState(false);
   const [editForm, setEditForm] = useState(null);
   const [addingRenk, setAddingRenk] = useState(false);
+  // Renksiz varyanta renk ata (v1.744.73): "yeni renk ekle"den AYRI panel; seçilen renk adı ve (listeden seçildiyse) kaydın kimliği.
+  const [renksizAta, setRenksizAta] = useState(null);
   const [yeniModelRengiModu, setYeniModelRengiModu] = useState(false); // 2. sistem: tanımlı listede yoksa, kaç-renk mantığıyla yeni Model Rengi oluştur
   const [renkEkleSayisi, setRenkEkleSayisi] = useState(1);
   const [yeniTekliRenkGiris, setYeniTekliRenkGiris] = useState(false);
@@ -2283,13 +2286,20 @@ function ProductMatrixCard({
           {/* Başlık ürünün renk başlığıyla (v1.494.0): "Kalınlık ve Bedenler", "Baskı ve Bedenler". */}
           <span style={{ fontWeight: 700, fontSize: 13, color: "var(--erp-text)" }}>{renkBasligi(product) === "Renk" ? "Renkler" : renkBasligi(product)} ve {(product.olcuTipi || "Beden") === "Boyut" ? "Boyutlar" : "Bedenler"}</span>
           <span className="mono" style={{ fontSize: 12, color: "var(--erp-text-2)" }}>
-            {/* Yer tutucu sayılmıyor: renksiz-ölçüsüz üründe "1 renk × 1 beden" yanıltıyordu. */}
+            {/* Yer tutucu sayılmıyor: renksiz-ölçüsüz üründe "1 renk × 1 beden" yanıltıyordu.
+                GERÇEK RENK · RENKSİZ · VARYANT AYRI (v1.744.73 — kullanıcı: "Başlık gerçek renk sayısıyla varyant sayısını ayrı ve tutarlı
+                göstersin"): DENEME HAMMADDE'de başlık "1 renk" derken tabloda iki satır (Bej + renksiz) vardı. Renksiz satır ayrıca yazılır,
+                varyant sayısı tablodaki hücre sayısıdır. */}
             {(() => {
               const rs = renkler.filter((r) => olcuGoster(r)).length;
+              const renksiz = renkler.some((r) => !olcuGoster(r));
               const bs = bedenler.filter((b) => olcuGoster(b)).length;
+              const vs = (product.variants || []).length;
               // Sıfır olan taraf yazılmıyor: bedensiz renkli üründe "2 renk × 0 beden" garip duruyordu.
               const ra = renkBasligi(product).toLocaleLowerCase("tr-TR");
-              return rs && bs ? `${rs} ${ra} × ${bs} beden` : rs ? `${rs} ${ra}` : bs ? `${bs} beden` : "tek stok kalemi";
+              const renkMetni = [rs ? `${rs} ${ra}` : "", renksiz ? "renksiz" : ""].filter(Boolean).join(" + ");
+              const ust = [renkMetni, bs ? `${bs} beden` : ""].filter(Boolean).join(" × ") || "tek stok kalemi";
+              return <span data-renk-baslik-sayim={`${rs}|${renksiz ? 1 : 0}|${bs}|${vs}`}>{ust} · {vs} varyant</span>;
             })()}
           </span>
           {/* Başlık kapalıyken de görünsün (v1.744.55): sunucuya kaydedilmemiş satır varsa sayısı başlıkta. */}
@@ -2310,6 +2320,9 @@ function ProductMatrixCard({
           // RENK KODU (v1.645.6 — kullanıcı: "renk kodları da yazsın"): satırda iki kod — barkod renk kodu (Tanımlar'daki
           // 4 haneli "Renk kodu", etikette basılı olan) ve varsa kullanıcının elle girdiği ton kodu (`renk.kod`).
           const renkKodlari = (r) => {
+            // RENKSİZ SATIRA KOD YAZILMAZ (v1.744.73): kimliği yok, ad ("Standart") Tanımlar'da aranınca kullanıcının açtığı gerçek "Standart"
+            // renk kaydının kodları (0021 · 109) renksiz satıra yapışıyordu. Barkod HESABI değişmedi (077: tanımlı "Standart" kodu kazanır).
+            if (!olcuGoster(r)) return { barkod: "", ton: "" };
             const v = (product.variants || []).find((x) => kodEsit(x.renk, r));
             const t = renkTanimiBul(barkodTanimlari, v && v.renkId, r);
             const barkod = t && t.barkodKodu ? String(t.barkodKodu).padStart(4, "0") : "";
@@ -2362,7 +2375,10 @@ function ProductMatrixCard({
                         size={26}
                         damga={stokResmiDamgasi(firmaBilgileri, [product.ad, kodEsit(r, OLCUSUZ_AD) ? "" : r])}
                       />
-                      {olcuGoster(r)}
+                      {olcuGoster(r) || (
+                        // "Renksiz" (v1.744.73): ad boş kalıyordu; satırın renksiz varyant olduğu yazılır.
+                        <span data-renksiz-satir="1" style={{ fontStyle: "italic", fontWeight: 500, color: "var(--erp-text-2)" }}>Renksiz</span>
+                      )}
                       {(kod.barkod || kod.ton) && (
                         <span className="mono" data-stok-renk-kodu="1" style={{ marginLeft: 8, fontSize: 11, fontWeight: 500, color: "var(--erp-text-3)" }}>
                           {[kod.barkod, kod.ton].filter(Boolean).join(" · ")}
@@ -2377,7 +2393,7 @@ function ProductMatrixCard({
                           </span>
                         ) : null;
                       })()}
-                      <SilOnayButonu onConfirm={() => onRemoveRenk(product.id, r)} boyut={12} baslikNormal={`${r} rengi bu üründen kaldırılsın mı?`} />
+                      <SilOnayButonu onConfirm={() => onRemoveRenk(product.id, r)} boyut={12} baslikNormal={olcuGoster(r) ? `${r} rengi bu üründen kaldırılsın mı?` : "Renksiz varyant bu üründen kaldırılsın mı?"} />
                     </td>
                     {bedenler.map((b) => {
                       const qty = getQty(r, b);
@@ -2654,7 +2670,52 @@ function ProductMatrixCard({
             </button>
           </div>
         ) : (
-          <button className="btn-ghost" data-kart-renk-ekle-ac="1" onClick={() => { setAddingRenk(true); setYeniModelRengiModu(false); setRenkEkleSayisi(1); setYeniTekliRenkGiris(false); }}><Plus size={13} /> {renkBasligi(product)} Ekle</button>
+          <span style={{ display: "inline-flex", gap: 8, flexWrap: "wrap", alignItems: "flex-start" }}>
+            <button className="btn-ghost" data-kart-renk-ekle-ac="1" onClick={() => { setAddingRenk(true); setRenksizAta(null); setYeniModelRengiModu(false); setRenkEkleSayisi(1); setYeniTekliRenkGiris(false); }}><Plus size={13} /> {renkBasligi(product)} Ekle</button>
+            {/* RENKSİZ VARYANTA RENK ATA (v1.744.73) — "yeni renk ekle"den AYRI işlem. Yalnız hammaddede ve kartta renksiz varyant varken. */}
+            {!isMamul && renksizAtamaDurumu && onRenksizeRenkAta && renkler.some((r) => !olcuGoster(r)) && (
+              renksizAta ? (() => {
+                const d = renksizAtamaDurumu(product, renksizAta.ad);
+                const secenekler = (tanimlarRenkler || []).filter((x) => olcuGoster(x.ad));
+                return (
+                  <div data-renksiz-ata-panel="1" style={{ background: "var(--erp-panel)", border: "1px solid var(--erp-line-soft)", borderRadius: "var(--erp-r-md)", padding: 12, minWidth: 300, maxWidth: 520 }}>
+                    <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 6 }}>Renksiz varyanta renk ata</div>
+                    <div style={{ fontSize: 12, color: "var(--erp-text-2)", marginBottom: 8 }}>
+                      Yeni varyant AÇILMAZ: renksiz satır seçilen renge dönüşür. Renksizin stoğu, hareketi, reçete / sipariş / üretim bağı ya da
+                      tedarikçi barkodu varsa, ya da renk kartta zaten varsa atama yapılmaz (birleştirme yok).
+                    </div>
+                    <div style={{ width: 240, marginBottom: 8 }}>
+                      <AramaliMetin veriAdi="data-renksiz-ata-renk" deger={renksizAta.ad} onDegis={(v) => setRenksizAta({ ad: v, id: null })}
+                        oneriler={secenekler.map((x) => x.ad)} placeholder="Renk yazın ya da seçin…" />
+                    </div>
+                    {d.engeller.length > 0 ? (
+                      <ul data-renksiz-ata-engel={d.engeller.length} style={{ margin: "0 0 8px 16px", padding: 0, fontSize: 12, color: "var(--erp-warn)" }}>
+                        {d.engeller.map((e) => <li key={e}>{e}</li>)}
+                      </ul>
+                    ) : (
+                      <div data-renksiz-ata-etki="1" style={{ fontSize: 12, marginBottom: 8 }}>
+                        {d.barkodlar.map((b) => (
+                          <div key={b.olcu} className="mono">{olcuGoster(b.olcu) ? `${b.olcu}: ` : ""}barkod {b.eski || "—"} → {b.yeni || "—"}</div>
+                        ))}
+                        <div style={{ color: "var(--erp-text-2)", marginTop: 4 }}>Renksiz için basılmış etiket bu karttaki bir varyanta artık çıkmaz. Sunucuda iptal edilmiş hareketi olan renksiz silinmez, pasif kalır.</div>
+                      </div>
+                    )}
+                    <div style={{ display: "flex", gap: 8 }}>
+                      <button className="btn-primary" data-renksiz-ata-onay="1" disabled={d.engeller.length > 0}
+                        onClick={() => {
+                          const kayit = secenekler.filter((x) => kodEsit(x.ad, renksizAta.ad));
+                          if (kayit.length > 1) { if (showToast) showToast(`"${renksizAta.ad}" adında ${kayit.length} renk kaydı var — Tanımlar'da ayırın`); return; }
+                          if (onRenksizeRenkAta(product.id, (kayit[0] && kayit[0].ad) || renksizAta.ad, kayit[0] && kayit[0].id)) setRenksizAta(null);
+                        }}>Renk ata</button>
+                      <button className="btn-ghost" onClick={() => setRenksizAta(null)}><X size={13} /> Vazgeç</button>
+                    </div>
+                  </div>
+                );
+              })() : (
+                <button className="btn-ghost" data-renksiz-ata-ac="1" onClick={() => { setRenksizAta({ ad: "", id: null }); setAddingRenk(false); }}>Renksiz varyanta renk ata</button>
+              )
+            )}
+          </span>
         )}
 
         {addingBeden ? (

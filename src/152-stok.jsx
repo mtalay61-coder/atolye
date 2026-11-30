@@ -625,7 +625,13 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
       const varsayilanMinStok = (p.variants[0] || {}).minStok || 0;
       // Ürün hâlâ renksiz/bedensiz placeholder durumundaysa, yeni renk eklenince placeholder'ın
       // yerine geçilir (Standart/Standart satırı kalkar, gerçek renk devam eder).
-      if (placeholderMi(p) && bosYerTutucuMu(p)) {   // stoklu/hareketli yer tutucu ezilmez (v1.568.0)
+      // YENİ RENK EKLE RENKSİZİ ELLEMEZ (v1.744.73 — kullanıcı: "Bu üründe yeni bir renk mi ekliyorum, yoksa mevcut renksiz varyanta renk
+      // mı atıyorum, uygulama bunu ayırsın"; "İşlem görmüş varyant sessizce silinmesin"). Eskiden tek renksiz varyantlı kartta renksiz
+      // SESSİZCE yeni rengin yerine geçiyor, değilse engelsizse sessizce kaldırılıyordu (`standartYerTutucuyuKaldir`). İstemci iptal
+      // edilmiş hareketleri görmediği için "hareketsiz" sandığı varyantı kaldırabiliyordu (canlı: DENEME HAMMADDE, 4 iptal hareket).
+      // Artık renksiz yerinde kalır; ona renk vermek ayrı işlemdir (`renksizeRenkAta`), kaldırmak satırdaki silme düğmesidir.
+      // Hiç varyantı olmayan kart (reçeteden hızlı açılan hammadde) için ilk renk tek satır olarak açılır — yoksa hiçbir şey eklenmezdi.
+      if (!p.variants || p.variants.length === 0) {
         return { ...p, variants: [{ renk, renkId: (kimlikSatirKimligi("renk", p.id, renk) || renkKimligiBul(renk, (tanimlar.renkler || []))), beden: "Standart", miktar: 0, minStok: varsayilanMinStok }] };
       }
       const bedenler = bedenSirala(Array.from(new Set(p.variants.map((v) => v.beden))));
@@ -639,7 +645,7 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
       const rc = yeniRenkReceteSatirlari(p, renk, items);
       receteOzeti = rc;
       const yeniRecete = rc.satirlar.map((r) => ({ id: uid("recete"), ...r }));
-      return standartYerTutucuyuKaldir({ ...p, variants: [...p.variants, ...newVariants], ...(yeniRecete.length ? { recete: [...(p.recete || []), ...yeniRecete] } : {}) }, "renk");
+      return { ...p, variants: [...p.variants, ...newVariants], ...(yeniRecete.length ? { recete: [...(p.recete || []), ...yeniRecete] } : {}) };
     })();
     return { urun, receteOzeti };
   }
@@ -753,6 +759,55 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
     if (kendiRecete > 0) engeller.push(`kendi reçetesinde ${kendiRecete} satıra bağlı`);
 
     return engeller;
+  }
+
+  // RENKSİZ VARYANTA RENK ATA (v1.744.73) — tasarım ve etki tablosu: stok-v2/RENKSIZ-VARYANT-TASARIM.md §3.
+  // Sunucuda bu işlem "yeni renkli varyant aç + renksizi kaldır" olarak yürür (köprü varyantı renk KİMLİĞİYLE anahtarlar; aynı varyant
+  // kaydının rengini değiştiren yol yok). Bu yüzden renksizin taşıdığı hiçbir şey yeni renge AKTARILMAZ ve aktarılması gereken bir bağ
+  // varsa işlem YAPILMAZ: hedef renk kartta varsa (birleştirme yok), stok, istemcinin gördüğü hareket, sipariş / üretim, reçete bağı,
+  // tedarikçi barkodu. Sunucuda yalnız İPTAL edilmiş hareketi olan renksiz silinmez, pasife alınır (geçmiş onda kalır).
+  // Döner { engeller, barkodlar: [{ olcu, eski, yeni }], renkId }; engel yoksa atama yapılabilir.
+  function renksizAtamaDurumu(product, renk) {
+    const ad = String(renk || "").trim();
+    const engeller = [];
+    const renksizler = (product.variants || []).filter((v) => !olcuGoster(v.renk));
+    if (!renksizler.length) engeller.push("bu kartta renksiz varyant yok");
+    if (product.kategori === "Mamul") engeller.push("mamulde renksize renk ataması yok (model rengi ayrı açılır)");
+    if (!ad || !olcuGoster(ad)) engeller.push("atanacak rengi seçin");
+    if (ad && olcuGoster(ad) && (product.variants || []).some((v) => olcuGoster(v.renk) && kodEsit(v.renk, ad))) {
+      engeller.push(`"${ad}" bu kartta zaten ayrı bir varyant — iki varyant otomatik birleştirilmez, ikisi olduğu gibi kalır`);
+    }
+    const yazimlar = Array.from(new Set(renksizler.map((v) => (v.renk == null ? "" : v.renk))));
+    yazimlar.forEach((y) => renkBedenSilmeEngelleri(product, { renk: y }).forEach((e) => engeller.push(`renksiz varyant: ${e}`)));
+    // Hareketlerde renksiz "Standart" ya da boş yazılabilir (`stokAnahtarNrm`); ikisi de geçmiştir, yeni renge taşınmaz.
+    const hrk = (product.hareketler || []).filter((h) => stokAnahtarNrm(h.renk) === "").length;
+    if (hrk) engeller.push(`renksiz varyant: ${hrk} stok hareketi var — geçmiş yeni renge taşınmaz`);
+    const harici = (product.hariciBarkodlar || []).filter((x) => !olcuGoster(x.renk)).length;
+    if (harici) engeller.push(`renksiz varyanta bağlı ${harici} tedarikçi barkodu var`);
+    const renkId = ad ? (kimlikSatirKimligi("renk", product.id, ad) || renkKimligiBul(ad, (tanimlar.renkler || []))) : null;
+    const barkodlar = renksizler.map((v) => ({
+      olcu: v.beden,
+      eski: varyantinBarkodu(product, v, tanimlar) || "",
+      yeni: ad ? (varyantinBarkodu(product, { ...v, renk: ad, renkId }, tanimlar) || "") : "",
+    }));
+    return { engeller: Array.from(new Set(engeller)), barkodlar, renkId };
+  }
+
+  function renksizeRenkAta(productId, renk, secilenId) {
+    const product = items.find((p) => p.id === productId);
+    if (!product) return false;
+    const d = renksizAtamaDurumu(product, renk);
+    if (d.engeller.length) { showToast(`Renk atanmadı — ${d.engeller.join(" · ")}`); return false; }
+    const ad = String(renk).trim();
+    const renkId = secilenId || d.renkId;
+    if (secilenId) kimlikSecimiYaz("renk", productId, ad, secilenId);
+    const next = items.map((p) => (p.id !== productId ? p : {
+      ...p,
+      variants: (p.variants || []).map((v) => (olcuGoster(v.renk) ? v : { ...v, renk: ad, renkId })),
+    }));
+    onSave(next);
+    showToast(`Renksiz varyanta "${ad}" atandı`);
+    return true;
   }
 
   function removeRenkFromProduct(productId, renk) {
@@ -2960,6 +3015,8 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
                   onRenkleriTipeBagla={onRenkleriTipeBagla}
                   onAddBeden={addBedenToProduct}
                   onRemoveRenk={removeRenkFromProduct}
+                  renksizAtamaDurumu={renksizAtamaDurumu}
+                  onRenksizeRenkAta={renksizeRenkAta}
                   onRemoveBeden={removeBedenFromProduct}
                   onRemoveProduct={(id, cascade) => { if (removeProduct(id, cascade) && onPencereKapat) onPencereKapat(pencereId); }}
                   onEkFiyatEkle={ekFiyatEkle}

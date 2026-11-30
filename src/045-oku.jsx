@@ -640,7 +640,11 @@ async function supabasedenOku(secenek = {}) {
 //
 // Kimliği olmayan eski kayıtlar ada göre eşleştirilip damgalanır (bkz. renkKimlikleriniDamgala).
 function renkKimligiBul(ad, tanimliRenkler) {
-  if (!ad) return null;
+  // YER TUTUCU KİMLİK ALMAZ (v1.744.73): "Standart" / boş renk RENKSİZ demektir, bir renk kaydı değil. Tanımlar'da kullanıcının açtığı
+  // gerçek bir "Standart" kaydı varsa (canlı: barkod 21, ton 109) ad eşlemesi renksiz varyantı ve reçete satırını O KAYDA bağlıyordu:
+  // kart renksiz satıra o kaydın kodlarını yazıyor, reçetede ad değişince kimlik "Standart" kalıyor → KR081 (30 Kasım 12:05).
+  // Sunucu ve köprü zaten yer tutucuyu kimliksiz yazar (Paket Y, 038 `stokV2YerTutucuMu`); damga da artık atılmaz. Mevcut veri değişmez.
+  if (!ad || !olcuGoster(ad)) return null;
   const n = String(ad).trim().toLocaleLowerCase("tr-TR");
   const bulunan = (tanimliRenkler || []).find(
     (r) => String(r.ad || "").trim().toLocaleLowerCase("tr-TR") === n
