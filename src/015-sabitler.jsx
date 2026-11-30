@@ -492,8 +492,8 @@ const VIRMAN_SEBEPLERI = [
   "Hesaplar arası aktarım",
   "Kasa devri",
 ];
-const SURUM = "1.744.70";
-const SURUM_TARIHI = "2026-11-29";
+const SURUM = "1.744.72";
+const SURUM_TARIHI = "2026-11-30";
 const SURUM_NOTU = "Önceki sağlam sürüme (1.744.48) dönüş — işlev aynı, yalnız sürüm numarası yüksek";
 
 // ================= SÜRÜM GEÇMİŞİ (23 Eylül, v1.421.0) =================
@@ -525,6 +525,7 @@ function donemKilidiEngel(tarihler, showToast, islem = "Kayıt") {
 const SAYFA_SEKMESI_ALANI = { muhasebe: "odemetahsilat", cekler: "odemetahsilat", odemerapor: "odemetahsilat", bankaexcel: "odemetahsilat", teklif: "siparis" };   // teklif: v1.723.0, Sipariş'in alt sekmesi
 
 const SURUM_GECMISI = [
+  { surum: "1.744.72", tarih: "30.11.2026", eklenen: [], degisen: ["GERİ DÖNÜŞ SÜRÜMÜ: 1.744.49–1.744.71 arasındaki değişiklikler (kimlik esaslı seçiciler, reçete / tüketim bağı) bu sürümde YOK; kod 1.744.48 ile aynıdır. Uygulama düşük numaraya dönmediği için önceki sağlam kod daha yüksek numarayla yayınlanır. Sunucudaki paketlerle (S, Y, R) uyumludur: reçete bağı göndermez, sunucu bugünkü yoldan işler. KISMİ TESLİM: 1.744.71 ile açılan kalan işin tesliminde bu sürüm (1.744.48 gibi) hammadde düşmez — reçeteden hesaplanan hammaddede eksik düşüm (1.744.48'deki eski davranış), elle verilenin iki kez düşülmesi yok. BİLİNEN AÇIK (1.744.48'den gelir, 1.744.67 ve sonrasında düzeltildi): Tanımlar sunucudan okunamadan açılan cihazda bekleyen tanım kaydı, bağlantı gelince başka cihazın aynı öğedeki ad / kod değişikliğini eski kopyayla sessizce geri alabilir; bekleyen tanım değişikliği başka cihazınkiyle çakışırsa otomatik tanım işi çakışmayı ezebilir."], duzeltilen: [] },
   { surum: "1.744.70", tarih: "29.11.2026", eklenen: [], degisen: ["GERİ DÖNÜŞ SÜRÜMÜ: 1.744.49–1.744.69 arasındaki değişiklikler (kimlik esaslı seçiciler, reçete / tüketim bağı) bu sürümde YOK; kod 1.744.48 ile aynıdır. Uygulama düşük numaraya dönmediği için önceki sağlam kod daha yüksek numarayla yayınlanır. Sunucudaki paketlerle (S, Y, R) uyumludur: reçete bağı göndermez, sunucu bugünkü yoldan işler. BİLİNEN AÇIK (1.744.48'den gelir, 1.744.67 ve sonrasında düzeltildi): Tanımlar sunucudan okunamadan açılan cihazda bekleyen tanım kaydı, bağlantı gelince başka cihazın aynı öğedeki ad / kod değişikliğini eski kopyayla sessizce geri alabilir; bekleyen tanım değişikliği başka cihazınkiyle çakışırsa otomatik tanım işi çakışmayı ezebilir."], duzeltilen: [] },
   { surum: "1.744.48", tarih: "27.11.2026", eklenen: [], degisen: [], duzeltilen: ["Tanımlar › renk adı değiştirme: değişiklikten sonra ekrandaki Tanımlar eski adda kalıyordu (\"N üründe\" rozeti kayboluyordu). Daha önemlisi, aynı cihazdan sayfa yenilenmeden yapılan bir sonraki Tanımlar kaydı eski adı sunucuya geri yazabiliyor, sipariş kalemleri yeni adda kaldığı için bağ kopabiliyordu. Buluttan gelen Tanımlar artık ekrana işleniyor; başka cihazın Tanımlar değişikliği de açık ekrana yansıyor.", "Gönderilmeyi bekleyen bir Tanımlar değişikliği yeniden gönderilirken, başka cihaz bu arada AYNI öğeyi değiştirdiyse artık sessizce ezilmiyor: çakışma şeridi çıkıyor ve hangisinin geçerli olacağı soruluyor."] },
   { surum: "1.744.47", tarih: "27.11.2026", eklenen: [], degisen: ["Bu numara geri dönüş dosyasına ayrıldı (1.744.44 ile aynı uygulama). Yeni özellik içermez."], duzeltilen: [] },
