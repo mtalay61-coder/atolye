@@ -8,7 +8,13 @@
 #    o klasöre kopyalanır (sabit adlı sonuç dosyaları istemciler arasında ezilmesin).
 #  · Her klasörün BASLIK.txt'i: istemci sürümü, commit, kaydedilmemiş değişiklik, yayın HTML'i ve sınanan test.html'in SHA-256 özeti.
 set -uo pipefail
-K=$1; ADAY=$2; GERI=$3; ESKI=$4; GT=${5:-$K.tmp}   # GT: özel /tmp'lerin kökü (tarayıcı profilleri de oraya yazılır — depo dışında tutulur)
+K=$1; ADAY=$2; GERI=$3; ESKI=$4; GT=${5:-/root/tam-takim-tmp}   # GT: özel /tmp'lerin kökü (tarayıcı profilleri de oraya yazılır — depo dışında)
+# ÖZEL /tmp KÖKÜ /tmp ALTINDA OLAMAZ (30 Kasım düzeltmesi): ad alanının içinde gerçek /tmp gizlenir. Git commit imzalama aracı
+# (/tmp/code-sign → ortam yöneticisi) git'in yazdığı imza tamponunu ad alanının DIŞINDAN okuyor; tampon özel /tmp'de kalınca okuyamıyor,
+# `birim-surum-temizle.js`in geçici deposundaki commit "failed to write commit object" ile düşüyordu (1. tam takım koşusu, iki istemcide).
+# Çözüm, yalıtımı bozmadan: özel klasör /tmp DIŞINDA; içeride /tmp'ye bağlanır VE TMPDIR o klasörün gerçek yolu (git tamponu oraya
+# yazar, dışarıdan da görünür); imzalama aracının bağlantısı özel klasöre kopyalanır. /tmp/yeni-* yine istemciye özel kalır.
+case "$GT" in /tmp|/tmp/*) echo "özel /tmp kökü /tmp altında olamaz: $GT"; exit 2;; esac
 R=$(cd "$(dirname "$0")/../.." && pwd); G=$R/stok-v2/guvenlik; T=b12_vosyr
 export PGHOST=localhost PGUSER=postgres PW_CHROMIUM=${PW_CHROMIUM:-/opt/pw-browsers/chromium}
 mkdir -p "$K"
@@ -29,7 +35,9 @@ kos() { local C=$1 ad=$2; shift 2; pgac; mkdir -p "$C/ekran"; local isaret=$(mkt
 # 1 · senaryo takımları (özel /tmp)
 for e in "aday:$ADAY" "geri-donus:$GERI"; do ad=${e%%:*}; I=${e#*:}; C="$K/$ad"; mkdir -p "$C"; OT="$GT/$ad"; rm -rf "$OT"; mkdir -p "$OT"
   (cd "$I/test" && node derle.js > /dev/null && node paket-test.js > /dev/null); baslik "$I" "$C"
-  unshare -m bash -c "mount --bind '$OT' /tmp && cd '$I' && KOSU_IS=4 ./test/kosu.sh" > "$C/kosu.log" 2>&1
+  [ -L /tmp/code-sign ] && ln -sfn "$(readlink /tmp/code-sign)" "$OT/code-sign"
+  echo "özel /tmp: $OT (TMPDIR aynı yol) · imzalama aracı bağlantısı: $(readlink "$OT/code-sign" 2>/dev/null || echo yok)" >> "$C/BASLIK.txt"
+  unshare -m bash -c "mount --bind '$OT' /tmp && export TMPDIR='$OT' && cd '$I' && KOSU_IS=4 ./test/kosu.sh" > "$C/kosu.log" 2>&1
   mkdir -p "$C/senaryo-ciktilari"; cp "$OT"/yeni-*.txt "$OT"/yeni-*.cikis "$C/senaryo-ciktilari/" 2>/dev/null
   { cat "$C/BASLIK.txt"; echo "senaryo AYNI: $(grep -a -c 'senaryo .* AYNI' "$C/kosu.log") · ötekiler: $(grep -a 'senaryo .*\(FARKLI\|ATLANDI\|HATA\)\|HATALI ──' "$C/kosu.log" | tr '\n' ' ')"; echo "son satır: $(tail -1 "$C/kosu.log")"; } > "$C/KOSU-OZET.txt"
   # FARKLI çıkan her senaryonun o koşudaki çıktısı özel /tmp'de durur; altınla farkı yanına yazılır
