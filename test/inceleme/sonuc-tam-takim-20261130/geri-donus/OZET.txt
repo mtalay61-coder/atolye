@@ -1,0 +1,7 @@
+== 1.744.72 teslim ölçümü: SONUÇ: 3 geçti · 0 kaldı 
+== 1.744.72 olcu-grubu: SONUÇ: 9 geçti · 0 kaldı 
+== 1.744.72 istemci-kimlik: SONUÇ: 6 geçti · 0 kaldı 
+== 1.744.72 ekran-stok: ── ekran-stok: 24 geçti, 0 kaldı ── 
+== 1.744.72 tanim-tazele: SONUÇ: 27 geçti · 0 kaldı 
+== 1.744.72 ÖNCE: iki kısmi teslim (eski kod):   ✗ KALDI kalan işin düşülen listesi: M0 yok · M1 ASTAR + TABAN · M2 yalnız ASTAR — görülen [null,null,null] · beklenen [[],["h-astar|Siyah|Standart","h-taban|Siyah|Standart"],["h-astar|Siyah|Standart"]]   ✗ KALDI 2. kısmi (kalan 40 × 5): elle verilen yeniden düşmedi; reçeteden hesaplanan kalan 40 × 5 kadar — görülen [[],[],[]] · beklenen [["rb40 -10","rball -5"],[],["rball -5"]] SONUÇ: 2 
+== 1.744.72 durdurma açıkken teslim ölçümü: SONUÇ: 3 geçti · 0 kaldı 

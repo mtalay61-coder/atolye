@@ -44,3 +44,15 @@ ekran-stok · b12_reg · istemci ERP test · kurallar KAPALI
 8 · yanıt kaybı (Taba 40:3)
   ✓ [8 · yanıt kaybı (Taba 40:3) · sunucu (stk_stok)] {"Siyah/40":5,"Siyah/41":4,"Taba/40":5,"Taba/41":4}
   ✓ [8 · yanıt kaybı (Taba 40:3) · ekran ("mevcut:")] {"Siyah/40":5,"Siyah/41":4,"Taba/40":5,"Taba/41":4}
+9 · sayfa yenilendi
+  ✓ [9 · sayfa yenilendi · sunucu (stk_stok)] {"Siyah/40":5,"Siyah/41":4,"Taba/40":5,"Taba/41":4}
+  ✓ [9 · sayfa yenilendi · ekran ("mevcut:")] {"Siyah/40":5,"Siyah/41":4,"Taba/40":5,"Taba/41":4}
+FİŞLER (sunucu)
+    MNL-261130001 Giriş geçerli Siyah/40:5,Siyah/41:3
+    MNL-261130002 Giriş geçerli Taba/40:2
+    MNL-261130003 Çıkış İPTAL —
+    MNL-261130004 Giriş geçerli Taba/41:4
+    MNL-261130005 Giriş geçerli Siyah/41:1
+    MNL-261130006 Giriş geçerli Taba/40:3
+  ağ: 144 istek, hatalı 0 []
+── ekran-stok: 24 geçti, 0 kaldı ──

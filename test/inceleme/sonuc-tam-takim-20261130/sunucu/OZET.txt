@@ -4,3 +4,5 @@
 == s-sunucu: SONUÇ: 30 geçti · 0 kaldı
 == r-teslim-beden (teslim denetimi AÇIK): SONUÇ: 64 geçti · 0 kaldı
 == yetki matrisi: ── b3a2-matris reg_rm: 448 uyumlu · 0 AÇIK · 0 fazla kısıt / yanlış gerekçe ──
+== durdurma: 99|GENEL|KURULU — DURDURULDU
+== BİTTİ 2026-11-30T09:43:50Z

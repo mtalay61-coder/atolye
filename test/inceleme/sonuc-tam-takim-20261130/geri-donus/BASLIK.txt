@@ -1,5 +1,5 @@
 istemci: 1.744.72 · dizin /home/user/atolye-g63 · commit 5d734fe (claude/geri-donus-1744-63)
 atolye-erp-v1.744.72.html SHA-256: 3061bd72d8c1a76a63686b3989b4a24f42802099d35bc995c752a39c90367dd0
 test/test.html SHA-256 (sınanan dosya): f1e75811ffe28d480dba75743129b2962977decf5455cfb6ca1d018796adc367
-Paket R (şablon b12_vosyr): psql: error: connection to server at "localhost" (127.0.0.1), port 5432 failed: Connection refused · 78-r-uygula.sql SHA-256 95513c7026833ab42b9aacd8d2f9773084bfc7097fc2b23a0ea1e4104d7ffc34
-tarih: 2026-11-30T08:26:11Z
+Paket R (şablon b12_vosyr): 9 · 78-r-uygula.sql SHA-256 95513c7026833ab42b9aacd8d2f9773084bfc7097fc2b23a0ea1e4104d7ffc34
+tarih: 2026-11-30T09:27:54Z
