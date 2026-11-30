@@ -360,3 +360,22 @@ Bağımlılıklar: Paket Ö, V kurulu (canlıda var); Paket S ve Y kurulu olmal�
 - Zincir: reçetede seçilen kayıt → satırdaki kimlik → teslimde giden `varyantId` → düşen varyant → iptal sonrası miktar.
 - Eski istemci (1.744.48) + Paket R: reçete kaydı ve teslim bugünkü gibi çalışmalı.
 - Regresyon: 274 senaryo, yetki matrisi, personel akışı, stok / kasa / virman.
+
+## 5h. Paket R — sürüm 9 (30 Kasım) · istemci 1.744.71: kısmi teslimin kalanı hammadde başına
+
+**Bulgu.** Kısmi teslimde kalan iş tek genel bayrakla (`ek.hammaddeDusuldu`) açılıyordu; istemci de sunucu (sürüm 8) da kalan teslimde
+hiç tüketim beklemiyordu. Elle verilen toplam için doğru, reçeteden hesaplanan hammadde için yanlış: iki kısmi teslimin toplamı tam
+teslimden az (yerel: tam 25 / 10, kısmi toplam 15 / 5). Aynı işte bazı hammaddeler elle, bazıları reçeteden olabilir; tek bayrak ayıramaz.
+
+**Kural.**
+- Elle verilen anahtar (`ek.verilenHammaddeler`, hammadde|renk|boy): toplamın tamamı işin İLK tesliminde, tek satırda, adetten bağımsız.
+- Kısmi teslimde aynı istekte açılan kalan iş (`ek.kismiKalanKaynak`) `ek.dusulenHammaddeler` taşır: bu teslimde düşülen elle verilen
+  anahtarlar ∪ işin önceki listesi. Sunucu kümeyi birebir karşılaştırır; eksik (elle verilen ikinci kez düşerdi), fazla (reçeteden düşülmesi
+  gereken atlanırdı), listesiz kalan iş ya da verilen taşıyan kalan iş → KR093.
+- Kalan teslimde listedeki anahtar beklenmez (gelirse KR093); öteki hammadde reçeteden kalan teslimin adedi kadar beklenir (eksikse KR093).
+- Listesiz eski kalan iş (genel bayrak, sürüm 8 öncesi kayıt) eski kuralla sürer: tüketim yok, kalanının kalanı da listesiz.
+- Genel bayrak yeni kalan işte de yazılır (geri dönüş istemcisi listeyi bilmez → kalan teslimde hiç düşmez; iki kez düşmekten güvenli).
+
+**Sınama.** `test/inceleme/r-teslim-beden-sina.sh` bölüm 2 (B6–K2 düzeltildi) ve 7 (M0 / M1 / M2 kısmi = tam, R1–R9, L1, iptaller) —
+sürüm 8'de 46/64 (önce: `sonuc-r-teslim-beden-ONCE-surum8.txt`), sürüm 9'da 64/64. `test/inceleme/ekran-kismi-teslim.js` gerçek istemciyle.
+
