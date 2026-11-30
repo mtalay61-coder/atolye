@@ -493,7 +493,7 @@ const VIRMAN_SEBEPLERI = [
   "Hesaplar arası aktarım",
   "Kasa devri",
 ];
-const SURUM = "1.744.76";
+const SURUM = "1.744.78";
 const SURUM_TARIHI = "2026-11-30";
 const SURUM_NOTU = "Renksiz varyantın barkodu ayrılmış 0000 koduyla; eski etiketler okunmaya devam eder. Stok kartında renksiz satır \"Renksiz\", renk eklemek ile renksize renk atamak ayrı işlem";
 
@@ -526,6 +526,7 @@ function donemKilidiEngel(tarihler, showToast, islem = "Kayıt") {
 const SAYFA_SEKMESI_ALANI = { muhasebe: "odemetahsilat", cekler: "odemetahsilat", odemerapor: "odemetahsilat", bankaexcel: "odemetahsilat", teklif: "siparis" };   // teklif: v1.723.0, Sipariş'in alt sekmesi
 
 const SURUM_GECMISI = [
+  { surum: "1.744.78", tarih: "30.11.2026", eklenen: [], degisen: [], duzeltilen: ["Renk kimliği dolu ama Tanımlar'da bulunamayan \"Standart\" adlı varyant renksiz sayılmıyor: barkodu basılmıyor (0000'a geçmiyor), okutulan kod ona çözülmüyor, renk atamasına girmiyor; kartta \"Renk kaydı bulunamadı\" uyarısıyla görünüyor. (1.744.77 geri dönüş paketinin numarasıdır.)"] },
   { surum: "1.744.76", tarih: "30.11.2026", eklenen: [], degisen: [], duzeltilen: ["Renksiz ayrımı renk kimliğiyle yapılıyor: Tanımlar'daki gerçek \"Standart\" renk kaydına bağlı varyant renksiz sayılmıyor — \"Renksiz\" yazılmıyor, ona renk atanamıyor, adıyla ve kaydın kodlarıyla görünüyor.", "Sunucudaki varyant kimlikleri okunamadığında, renksiz ile \"Standart\" kaydının birleşip birleşmediği doğrulanamayan satırlara barkod basılmıyor ve okutulan kod çözülmüyor (tahmin yok)."] },
   { surum: "1.744.75", tarih: "30.11.2026", eklenen: [], degisen: [], duzeltilen: ["Aynı ürün ve ölçüde renksiz varyant ile \"Standart\" adlı renk kaydına bağlı varyant birlikte varsa (ekranda tek satır görünürler) bu satıra barkod basılmaz ve okutulan kod satıra çözülmez; etiket iki varyanttan birine sessizce yönelmez. Eski barkod iki varyantta aynı olduğundan hangisi için basıldığı bilinemez."] },
   { surum: "1.744.74", tarih: "30.11.2026", eklenen: [], degisen: ["Renksiz varyantın barkodunda renk kodu ayrılmış 0000. Tanımlar'da \"Standart\" adlı bir renk kaydı varsa renksiz varyant artık onun kodunu almıyor; o kayda kimlikle bağlı bir varyant varsa onun barkodu değişmez. Eski etiketler (renksiz için basılmış, kaydın koduyla) okutulunca yine aynı renksiz varyanta çıkar; 0000 yalnız renksize çıkar."], duzeltilen: [] },

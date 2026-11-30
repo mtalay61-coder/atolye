@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Atölye ERP 1.744.74</title>
+<title>Atölye ERP 1.744.78</title>
 <!-- KURULABİLİR UYGULAMA (24 Eylül, v1.440.0 — kullanıcı: "uygulamayı kısayol olarak nasıl
      yapacağım masaüstüne / nerede var yükleme"). Tarayıcı bir sayfayı ancak şu üçü varsa
      "kurulabilir" sayıyor: manifest + ikonlar + fetch dinleyen bir servis çalışanı. Üçü de yoktu,
@@ -2320,7 +2320,7 @@ const VIRMAN_SEBEPLERI = [
     "Hesaplar arası aktarım",
     "Kasa devri",
 ];
-const SURUM = "1.744.74";
+const SURUM = "1.744.78";
 const SURUM_TARIHI = "2026-11-30";
 const SURUM_NOTU = "Renksiz varyantın barkodu ayrılmış 0000 koduyla; eski etiketler okunmaya devam eder. Stok kartında renksiz satır \"Renksiz\", renk eklemek ile renksize renk atamak ayrı işlem";
 // ================= SÜRÜM GEÇMİŞİ (23 Eylül, v1.421.0) =================
@@ -2352,6 +2352,9 @@ function donemKilidiEngel(tarihler, showToast, islem = "Kayıt") {
 }
 const SAYFA_SEKMESI_ALANI = { muhasebe: "odemetahsilat", cekler: "odemetahsilat", odemerapor: "odemetahsilat", bankaexcel: "odemetahsilat", teklif: "siparis" }; // teklif: v1.723.0, Sipariş'in alt sekmesi
 const SURUM_GECMISI = [
+    { surum: "1.744.78", tarih: "30.11.2026", eklenen: [], degisen: [], duzeltilen: ["Renk kimliği dolu ama Tanımlar'da bulunamayan \"Standart\" adlı varyant renksiz sayılmıyor: barkodu basılmıyor (0000'a geçmiyor), okutulan kod ona çözülmüyor, renk atamasına girmiyor; kartta \"Renk kaydı bulunamadı\" uyarısıyla görünüyor. (1.744.77 geri dönüş paketinin numarasıdır.)"] },
+    { surum: "1.744.76", tarih: "30.11.2026", eklenen: [], degisen: [], duzeltilen: ["Renksiz ayrımı renk kimliğiyle yapılıyor: Tanımlar'daki gerçek \"Standart\" renk kaydına bağlı varyant renksiz sayılmıyor — \"Renksiz\" yazılmıyor, ona renk atanamıyor, adıyla ve kaydın kodlarıyla görünüyor.", "Sunucudaki varyant kimlikleri okunamadığında, renksiz ile \"Standart\" kaydının birleşip birleşmediği doğrulanamayan satırlara barkod basılmıyor ve okutulan kod çözülmüyor (tahmin yok)."] },
+    { surum: "1.744.75", tarih: "30.11.2026", eklenen: [], degisen: [], duzeltilen: ["Aynı ürün ve ölçüde renksiz varyant ile \"Standart\" adlı renk kaydına bağlı varyant birlikte varsa (ekranda tek satır görünürler) bu satıra barkod basılmaz ve okutulan kod satıra çözülmez; etiket iki varyanttan birine sessizce yönelmez. Eski barkod iki varyantta aynı olduğundan hangisi için basıldığı bilinemez."] },
     { surum: "1.744.74", tarih: "30.11.2026", eklenen: [], degisen: ["Renksiz varyantın barkodunda renk kodu ayrılmış 0000. Tanımlar'da \"Standart\" adlı bir renk kaydı varsa renksiz varyant artık onun kodunu almıyor; o kayda kimlikle bağlı bir varyant varsa onun barkodu değişmez. Eski etiketler (renksiz için basılmış, kaydın koduyla) okutulunca yine aynı renksiz varyanta çıkar; 0000 yalnız renksize çıkar."], duzeltilen: [] },
     { surum: "1.744.73", tarih: "30.11.2026", eklenen: ["Stok kartında \"Renksiz varyanta renk ata\": renksiz satır seçilen renge dönüşür. Renksizin stoğu, hareketi, reçete / sipariş / üretim bağı ya da tedarikçi barkodu varsa, ya da renk kartta zaten varsa atama yapılmaz ve nedeni yazılır (iki varyant birleştirilmez); onaydan önce eski ve yeni barkod gösterilir."], degisen: ["\"Renk Ekle\" her zaman yeni renk açar; renksiz varyantı artık ne yerine koyar ne sessizce kaldırır.", "Kartın renk başlığı gerçek renk sayısını, renksiz satırı ve varyant sayısını ayrı yazar (ör. \"1 renk + renksiz · 2 varyant\")."], duzeltilen: ["Renksiz satır \"Renksiz\" yazıyor; Tanımlar'daki \"Standart\" adlı renk kaydının kodları artık renksiz satırda görünmüyor.", "\"Standart\" (renksiz) adı açılışta, yeni varyantta ve reçete satırında Tanımlar'daki \"Standart\" kaydının kimliğine bağlanmıyor (reçetede ad değişince çıkan çelişki hatasının kaynağı)."] },
     { surum: "1.744.71", tarih: "30.11.2026", eklenen: [], degisen: ["Sunucudaki reçete tüketim denetimi en az sürüm 9 olmalı (kısmi teslimin kalan işi hammadde başına doğrulanıyor). (1.744.70 geri dönüş paketinin numarasıdır; bu sürüm 1.744.69'un yerine geçer.)"], duzeltilen: ["Kısmi teslimde kalan çiftlerin reçeteden hesaplanan hammaddesi hiç düşülmüyordu (ör. 20 + 12 teslimde yalnız 20 çiftin malzemesi). Artık her hammadde için ayrı karar veriliyor: iş verilirken ELLE girilen miktar ilk teslimde bir kez ve tamamen düşülür, reçeteden hesaplanan hammadde her teslimde o teslimin adedi kadar düşülür; iki kısmi teslimin toplamı tam teslimle aynı.", "Kısmi teslim edilen tamir işinin kalan çiftlerinde seçilen tamir hammaddeleri de düşülüyor."] },
@@ -14881,8 +14884,9 @@ function olcuTanimiBul(tanimlar, bedenAd, olcuTipi) {
 // Eski 0021'li etiketler okunmaya devam eder: çözücü (`semaBarkoduCoz`) o kaydın koduna kimliksiz "Standart" varyantı da eşler.
 const renkKoduBul = (tanimlar, renkId, renkAd) => {
     const kimlikli = renkId ? (((tanimlar && tanimlar.renkler) || []).find((r) => r.id === renkId) || modelRengiTanimiBul(tanimlar, renkId, "")) : null;
+    // Yer tutucu adlı varyant: kimlik BOŞSA renksiz → 0; kimlik DOLU ama tanımda yoksa doğrulanamaz → kod yok (barkod basılmaz, 0000'a geçmez).
     if (!kimlikli && !olcuGoster(renkAd))
-        return OLCUSUZ_KOD;
+        return String(renkId || "").trim() ? null : OLCUSUZ_KOD;
     const t = renkTanimiBul(tanimlar, renkId, renkAd);
     if (t)
         return t.barkodKodu ? Number(t.barkodKodu) : null;
@@ -14990,8 +14994,54 @@ function urunBarkoduKur(seviye, { stokNo, renkKod, bedenKod, asortiKod } = {}) {
 }
 // Bir varyantın çift barkodu. Etiket basan her yer buradan geçiyor ki kodun nasıl kurulduğu
 // tek yerde kalsın.
+// RENKSİZ KİMLİKLE AYRILIR (v1.744.76 — kullanıcı: "Gerçek 'Standart' kaydı renk atamada hâlâ renksiz sayılıyor … Renksiz ayrımını kimlik
+// üzerinden yap"). Varyant RENKSİZDİR ancak adı yer tutucu ("Standart" / boş) VE renk kimliği hiçbir tanıma (renk kaydı ya da model rengi)
+// çıkmıyorsa. Kullanıcının açtığı gerçek "Standart" renk kaydına KİMLİKLE bağlı varyant renksiz DEĞİLDİR: renk atanmaz, "Renksiz" yazılmaz,
+// barkodu kaydın kodunu taşır. Ad tek başına karar vermez.
+function renkKimligiTanimli(tanimlar, id) {
+    return !!id && (((tanimlar && tanimlar.renkler) || []).some((r) => r.id === id) || !!modelRengiTanimiBul(tanimlar, id, ""));
+}
+// v1.744.78 (kullanıcı: "renk kimliği dolu fakat Tanımlar'da bulunamayan varyant renksiz sayılmamalı. Bu bozuk ya da okunamayan kimlik
+// olabilir; 0000 barkoda veya renk atamasına sessizce geçmesin"): renksiz = ad yer tutucu VE renk kimliği BOŞ. Kimliği dolu ama tanımda
+// bulunamayan yer tutucu adlı varyant ne renksizdir ne kayıtlıdır: DOĞRULANAMAZ (`renkKimligiDogrulanamaz`) — barkodu yok, renk atanmaz,
+// "Renksiz" yazılmaz; ekranda kimliğin bulunamadığı gösterilir. (`tanimlar` imza uyumu için duruyor.)
+// eslint-disable-next-line no-unused-vars
+function varyantRenksizMi(v, tanimlar) {
+    return !!v && !olcuGoster(v.renk) && !String(v.renkId || "").trim();
+}
+function renkKimligiDogrulanamaz(v, tanimlar) {
+    return !!v && !!String(v.renkId || "").trim() && !renkKimligiTanimli(tanimlar, v.renkId);
+}
+// SUNUCUDA BİRDEN ÇOK VARYANTA KARŞILIK GELEN SATIR (v1.744.75). İstemcinin okuduğu `varyantlar` görünümü varyantları ADLA gruplar: aynı
+// ürün + ölçüde renksiz (renk_id boş, ad "Standart") ile gerçek "Standart" renk kaydına bağlı varyant TEK satır olur (kimlik_sayisi 2,
+// varyant_id boş). Böyle bir satırın barkodu iki sunucu varyantından hangisine ait belli değildir: etiket BASILMAZ (barkod boş) ve okutulan
+// kod bu satıra ÇÖZÜLMEZ (null) — sessizce birine yönelmez. Kaynak: sunucu kimlik deposu (045 `urunKimlikVaryantlari`); depo okunamadıysa
+// (birim testleri, çevrimdışı açılış) bilinmez sayılır ve eski davranış sürer. Canlıda bugün böyle satır yok (89 D, 90 D).
+// DEPO OKUNAMAZSA KORUMA KALKMAZ (v1.744.76 — kullanıcı: "PostgreSQL kipinde kimlikler doğrulanamıyorsa belirsiz satıra barkod basılmamalı
+// ve okutma tahminle çözülmemeli"). Önce depo okunamayınca `false` dönüyordu: koruma sessizce kalkıyordu. Şimdi:
+//   · depo OKUNDU → sunucuda o ad ikilisiyle kaç varyant var, ona bakılır (ürünün kaydı yoksa birleşme de yok);
+//   · depo OKUNAMADI ve stok v2 (PostgreSQL kipi, kimlik tablolu sunucu) açık → birleşme bilinemez. Birleşebilecek satırlar, yani adı
+//     yer tutucu olan ("Standart") satırlar, Tanımlar'da yer tutucu adlı GERÇEK bir renk kaydı varken (canlı: "Standart", kod 21) DOĞRULANAMAZ
+//     sayılır → barkod basılmaz, kod çözülmez. Tanımlar'da öyle bir kayıt yoksa renksiz ile kayıtlı varyant birleşemez, eski davranış sürer;
+//   · stok v2 kapalı (eski yerel kip, birim testleri) → kimlik tablosu yok, birleşme de yok: eski davranış.
+function barkodSatiriCokVaryantMi(urunId, renk, beden, tanimlar) {
+    const depoHazir = typeof KIMLIK_DEPOSU !== "undefined" && KIMLIK_DEPOSU.hazir;
+    if (depoHazir) {
+        const l = urunKimlikVaryantlari(urunId);
+        if (!l)
+            return false;
+        return l.filter((k) => k.renkAd === (renk || "Standart") && k.olcuAd === (beden || "Standart")).length > 1;
+    }
+    if (!(typeof stokV2Aktif === "function" && stokV2Aktif()))
+        return false;
+    if (olcuGoster(renk))
+        return false;
+    return ((tanimlar && tanimlar.renkler) || []).some((r) => !olcuGoster(r.ad));
+}
 function varyantinBarkodu(urun, variant, tanimlar) {
     if (!urun || !variant)
+        return "";
+    if (barkodSatiriCokVaryantMi(urun.id, variant.renk, variant.beden, tanimlar))
         return "";
     return urunBarkoduKur("beden", {
         stokNo: urun.stokNo,
@@ -15164,12 +15214,24 @@ function semaBarkoduCoz(kod, stok, tanimlar) {
     // v1.744.74: 0 kodu YALNIZ renksize çıkar — adı "Standart" olsa da kimliği bir tanıma bağlı varyant (gerçek "Standart" kaydı) renksiz
     // değildir, kendi kaydının koduyla okunur. Tanımlı bir koda hem kimlikle bağlı hem yalnız adla eşleşen (kimliksiz) varyant çıkıyorsa
     // KİMLİKLE BAĞLI ÖNCE gelir; adla eşleşen kalır ki eski etiketler okunsun (Tanımlar'daki "Standart" kaydının 0021'i → renksiz varyant).
-    const tanimli = (id) => !!id && (((tanimlar && tanimlar.renkler) || []).some((r) => r.id === id) || !!modelRengiTanimiBul(tanimlar, id, ""));
+    const tanimli = (id) => renkKimligiTanimli(tanimlar, id);
     const renkVaryantlari = (urun.variants || []).filter((v) => (renkTanim
         ? (v.renkId ? v.renkId === renkTanim.id : kodEsit(v.renk, renkTanim.ad))
-        : !olcuGoster(v.renk) && !tanimli(v.renkId)))
+        : varyantRenksizMi(v, tanimlar)))
         .sort((x, y) => (renkTanim ? Number(y.renkId === renkTanim.id) - Number(x.renkId === renkTanim.id) : 0));
     if (renkVaryantlari.length === 0)
+        return null;
+    // BELİRSİZ ETİKET YANLIŞ VARYANTA GİTMEZ (v1.744.74 — kullanıcı: "Aynı ürün/ölçüde hem renksiz hem gerçek 'Standart' varyantı varsa eski
+    // 0021 etiketi sessizce yanlış varyanta yönelmemeli"). Bir ölçüde koda hem KİMLİKLE bağlı hem yalnız ADLA eşleşen (kimliksiz) varyant
+    // çıkıyorsa etiket ikisinden biri için basılmış olabilir (1.744.73'e kadar renksiz de kaydın kodunu alıyordu: iki varyantın barkodu
+    // AYNIYDI). Tahmin yok: kod çözülmez (null) — okutma "bu kodda ürün yok" der, sipariş / sayım ekranına hiçbir satır yazılmaz.
+    if (renkTanim) {
+        const idliBedenler = new Set(renkVaryantlari.filter((v) => v.renkId === renkTanim.id).map((v) => stokAnahtarNrm(v.beden)));
+        if (renkVaryantlari.some((v) => !v.renkId && idliBedenler.has(stokAnahtarNrm(v.beden))))
+            return null;
+    }
+    // Sunucuda iki varyanta karşılık gelen (adla birleşmiş) satır: bu renkte böyle bir satır varsa kod çözülmez.
+    if (renkVaryantlari.some((v) => barkodSatiriCokVaryantMi(urun.id, v.renk, v.beden, tanimlar)))
         return null;
     const renk = renkVaryantlari[0].renk;
     if (temiz.length === BARKOD_UZUNLUK.renk)
@@ -37107,9 +37169,14 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
     function renksizAtamaDurumu(product, renk) {
         const ad = String(renk || "").trim();
         const engeller = [];
-        const renksizler = (product.variants || []).filter((v) => !olcuGoster(v.renk));
+        // Kimlikle (v1.744.76): gerçek "Standart" kaydına bağlı varyant renksiz değildir, atamaya girmez.
+        const renksizler = (product.variants || []).filter((v) => varyantRenksizMi(v, tanimlar));
         if (!renksizler.length)
             engeller.push("bu kartta renksiz varyant yok");
+        // Kimliği dolu ama Tanımlar'da bulunamayan "Standart" adlı varyant renksiz SAYILMAZ (v1.744.78): atamaya girmez, nedeni yazılır.
+        const dogrulanamayan = (product.variants || []).filter((v) => !olcuGoster(v.renk) && renkKimligiDogrulanamaz(v, tanimlar)).length;
+        if (dogrulanamayan)
+            engeller.push(`${dogrulanamayan} varyantın renk kimliği Tanımlar'da bulunamadı (bozuk ya da okunamayan kimlik) — renksiz sayılmadı, atamaya girmez`);
         if (product.kategori === "Mamul")
             engeller.push("mamulde renksize renk ataması yok (model rengi ayrı açılır)");
         if (!ad || !olcuGoster(ad))
@@ -37149,7 +37216,7 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
             kimlikSecimiYaz("renk", productId, ad, secilenId);
         const next = items.map((p) => (p.id !== productId ? p : {
             ...p,
-            variants: (p.variants || []).map((v) => (olcuGoster(v.renk) ? v : { ...v, renk: ad, renkId })),
+            variants: (p.variants || []).map((v) => (varyantRenksizMi(v, tanimlar) ? { ...v, renk: ad, renkId } : v)),
         }));
         onSave(next);
         showToast(`Renksiz varyanta "${ad}" atandı`);
@@ -39878,6 +39945,11 @@ function ProductMatrixCard({ tanimlarTum, onKapasiteKaydet, kurlar, kurGecmisi, 
     ${barkodSvg(kod, { birim: 2, yukseklik: 30 })}
   `;
     const barkodluVaryantlar = (product.variants || []).filter((v) => varyantinBarkodu(product, v, barkodTanimlari));
+    // Satır (renk adı) RENKSİZ mi — KİMLİKLE (v1.744.76): adı yer tutucu ve o adlı hiçbir varyantın kimliği bir tanıma çıkmıyorsa. Gerçek
+    // "Standart" kaydına bağlı satır renksiz değildir: adıyla ve kaydın kodlarıyla gösterilir, "Renksiz varyanta renk ata" ona açılmaz.
+    const renksizSatir = (r) => !olcuGoster(r) && !(product.variants || []).some((v) => kodEsit(v.renk || "", r || "") && String(v.renkId || "").trim());
+    // Kimliği dolu ama tanımda bulunamayan yer tutucu adlı satır (v1.744.78): renksiz de kayıtlı da değil — kod yazılmaz, uyarı gösterilir.
+    const kimligiBulunamayanSatir = (r) => !olcuGoster(r) && (product.variants || []).some((v) => kodEsit(v.renk || "", r || "") && renkKimligiDogrulanamaz(v, barkodTanimlari));
     const bedenEtiketiBas = (varyantlar, kopya = 1) => {
         const etiketler = [];
         varyantlar.forEach((v) => {
@@ -41313,8 +41385,8 @@ function ProductMatrixCard({ tanimlarTum, onKapasiteKaydet, kurlar, kurGecmisi, 
                                     " ve ",
                                     (product.olcuTipi || "Beden") === "Boyut" ? "Boyutlar" : "Bedenler"),
                                 React.createElement("span", { className: "mono", style: { fontSize: 12, color: "var(--erp-text-2)" } }, (() => {
-                                    const rs = renkler.filter((r) => olcuGoster(r)).length;
-                                    const renksiz = renkler.some((r) => !olcuGoster(r));
+                                    const rs = renkler.filter((r) => !renksizSatir(r)).length;
+                                    const renksiz = renkler.some((r) => renksizSatir(r));
                                     const bs = bedenler.filter((b) => olcuGoster(b)).length;
                                     const vs = (product.variants || []).length;
                                     // Sıfır olan taraf yazılmıyor: bedensiz renkli üründe "2 renk × 0 beden" garip duruyordu.
@@ -41340,7 +41412,7 @@ function ProductMatrixCard({ tanimlarTum, onKapasiteKaydet, kurlar, kurGecmisi, 
                                 const renkKodlari = (r) => {
                                     // RENKSİZ SATIRA KOD YAZILMAZ (v1.744.73): kimliği yok, ad ("Standart") Tanımlar'da aranınca kullanıcının açtığı gerçek "Standart"
                                     // renk kaydının kodları (0021 · 109) renksiz satıra yapışıyordu. Barkod HESABI değişmedi (077: tanımlı "Standart" kodu kazanır).
-                                    if (!olcuGoster(r))
+                                    if (renksizSatir(r) || kimligiBulunamayanSatir(r))
                                         return { barkod: "", ton: "" };
                                     const v = (product.variants || []).find((x) => kodEsit(x.renk, r));
                                     const t = renkTanimiBul(barkodTanimlari, v && v.renkId, r);
@@ -41381,13 +41453,14 @@ function ProductMatrixCard({ tanimlarTum, onKapasiteKaydet, kurlar, kurGecmisi, 
                                                     return (React.createElement("tr", { key: r },
                                                         React.createElement("td", { style: { fontWeight: 600, whiteSpace: "nowrap" } },
                                                             React.createElement(ColorSwatch, { src: (product.renkResimleri || {})[r] || product.kapakResmi, onUrlSave: (url) => onRenkResmiChange(product.id, r, url), onRemove: () => onRenkResmiRemove(product.id, r), size: 26, damga: stokResmiDamgasi(firmaBilgileri, [product.ad, kodEsit(r, OLCUSUZ_AD) ? "" : r]) }),
-                                                            olcuGoster(r) || (React.createElement("span", { "data-renksiz-satir": "1", style: { fontStyle: "italic", fontWeight: 500, color: "var(--erp-text-2)" } }, "Renksiz")),
+                                                            kimligiBulunamayanSatir(r) && (React.createElement("span", { "data-renk-kimligi-bulunamadi": "1", title: "Bu sat\u0131r\u0131n renk kimli\u011Fi Tan\u0131mlar'da bulunamad\u0131 (bozuk ya da okunamayan kimlik). Renksiz say\u0131lmaz; barkodu bas\u0131lmaz, renk atanmaz.", style: { marginRight: 6, padding: "1px 7px", borderRadius: 10, fontSize: 10, fontWeight: 700, color: "#fff", background: "var(--erp-warn)" } }, "Renk kayd\u0131 bulunamad\u0131")),
+                                                            !renksizSatir(r) ? (olcuGoster(r) || r) : (React.createElement("span", { "data-renksiz-satir": "1", style: { fontStyle: "italic", fontWeight: 500, color: "var(--erp-text-2)" } }, "Renksiz")),
                                                             (kod.barkod || kod.ton) && (React.createElement("span", { className: "mono", "data-stok-renk-kodu": "1", style: { marginLeft: 8, fontSize: 11, fontWeight: 500, color: "var(--erp-text-3)" } }, [kod.barkod, kod.ton].filter(Boolean).join(" · "))),
                                                             (() => {
                                                                 const ret = bedenler.map((b) => kimlikReddiOku(product.id, r, b)).find(Boolean);
                                                                 return ret ? (React.createElement("span", { "data-sunucuya-kaydedilmedi": r, title: `${ret.sebep}\n\nBu satır yalnız bu ekranda duruyor; sunucuda YOK. Kaldırıp düzelterek yeniden ekleyin.`, style: { marginLeft: 8, padding: "1px 7px", borderRadius: 10, fontSize: 10, fontWeight: 700, color: "#fff", background: "var(--erp-warn)", whiteSpace: "nowrap" } }, "Sunucuya kaydedilmedi")) : null;
                                                             })(),
-                                                            React.createElement(SilOnayButonu, { onConfirm: () => onRemoveRenk(product.id, r), boyut: 12, baslikNormal: olcuGoster(r) ? `${r} rengi bu üründen kaldırılsın mı?` : "Renksiz varyant bu üründen kaldırılsın mı?" })),
+                                                            React.createElement(SilOnayButonu, { onConfirm: () => onRemoveRenk(product.id, r), boyut: 12, baslikNormal: !renksizSatir(r) ? `${r} rengi bu üründen kaldırılsın mı?` : "Renksiz varyant bu üründen kaldırılsın mı?" })),
                                                         bedenler.map((b) => {
                                                             const qty = getQty(r, b);
                                                             const minStok = getMinStok(r, b);
@@ -41561,7 +41634,7 @@ function ProductMatrixCard({ tanimlarTum, onKapasiteKaydet, kurlar, kurGecmisi, 
                                     " ",
                                     renkBasligi(product),
                                     " Ekle"),
-                                !isMamul && renksizAtamaDurumu && onRenksizeRenkAta && renkler.some((r) => !olcuGoster(r)) && (renksizAta ? (() => {
+                                !isMamul && renksizAtamaDurumu && onRenksizeRenkAta && (product.variants || []).some((v) => varyantRenksizMi(v, barkodTanimlari)) && (renksizAta ? (() => {
                                     const d = renksizAtamaDurumu(product, renksizAta.ad);
                                     const secenekler = (tanimlarRenkler || []).filter((x) => olcuGoster(x.ad));
                                     return (React.createElement("div", { "data-renksiz-ata-panel": "1", style: { background: "var(--erp-panel)", border: "1px solid var(--erp-line-soft)", borderRadius: "var(--erp-r-md)", padding: 12, minWidth: 300, maxWidth: 520 } },
@@ -76067,7 +76140,7 @@ class HataKalkani extends React.Component {
       style: { padding: 24, fontFamily: "ui-monospace, monospace", background: "#FCE7DA",
                color: "#7A3B22", minHeight: "100vh", whiteSpace: "pre-wrap", lineHeight: 1.6 }
     },
-      React.createElement("h2", { style: { marginTop: 0, color: "#B85C2E" } }, "Uygulama durdu (s\u00FCr\u00FCm 1.744.74)"),
+      React.createElement("h2", { style: { marginTop: 0, color: "#B85C2E" } }, "Uygulama durdu (s\u00FCr\u00FCm 1.744.78)"),
       React.createElement("p", null, "Bu ekran\u0131n g\u00F6r\u00FCnt\u00FCs\u00FCn\u00FC g\u00F6nderin. Verileriniz diskte duruyor, silinmedi."),
       React.createElement("pre", { style: { background: "#fff", padding: 12, borderRadius: 6, overflow: "auto" } },
         String(h && h.message || h) + "\n\n" + String(h && h.stack || "")),

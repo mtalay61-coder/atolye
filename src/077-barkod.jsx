@@ -428,7 +428,8 @@ function olcuTanimiBul(tanimlar, bedenAd, olcuTipi) {
 // Eski 0021'li etiketler okunmaya devam eder: çözücü (`semaBarkoduCoz`) o kaydın koduna kimliksiz "Standart" varyantı da eşler.
 const renkKoduBul = (tanimlar, renkId, renkAd) => {
   const kimlikli = renkId ? (((tanimlar && tanimlar.renkler) || []).find((r) => r.id === renkId) || modelRengiTanimiBul(tanimlar, renkId, "")) : null;
-  if (!kimlikli && !olcuGoster(renkAd)) return OLCUSUZ_KOD;
+  // Yer tutucu adlı varyant: kimlik BOŞSA renksiz → 0; kimlik DOLU ama tanımda yoksa doğrulanamaz → kod yok (barkod basılmaz, 0000'a geçmez).
+  if (!kimlikli && !olcuGoster(renkAd)) return String(renkId || "").trim() ? null : OLCUSUZ_KOD;
   const t = renkTanimiBul(tanimlar, renkId, renkAd);
   if (t) return t.barkodKodu ? Number(t.barkodKodu) : null;
   return kodEsit(renkAd, OLCUSUZ_AD) ? OLCUSUZ_KOD : null;
@@ -532,8 +533,16 @@ function urunBarkoduKur(seviye, { stokNo, renkKod, bedenKod, asortiKod } = {}) {
 function renkKimligiTanimli(tanimlar, id) {
   return !!id && (((tanimlar && tanimlar.renkler) || []).some((r) => r.id === id) || !!modelRengiTanimiBul(tanimlar, id, ""));
 }
+// v1.744.78 (kullanıcı: "renk kimliği dolu fakat Tanımlar'da bulunamayan varyant renksiz sayılmamalı. Bu bozuk ya da okunamayan kimlik
+// olabilir; 0000 barkoda veya renk atamasına sessizce geçmesin"): renksiz = ad yer tutucu VE renk kimliği BOŞ. Kimliği dolu ama tanımda
+// bulunamayan yer tutucu adlı varyant ne renksizdir ne kayıtlıdır: DOĞRULANAMAZ (`renkKimligiDogrulanamaz`) — barkodu yok, renk atanmaz,
+// "Renksiz" yazılmaz; ekranda kimliğin bulunamadığı gösterilir. (`tanimlar` imza uyumu için duruyor.)
+// eslint-disable-next-line no-unused-vars
 function varyantRenksizMi(v, tanimlar) {
-  return !!v && !olcuGoster(v.renk) && !renkKimligiTanimli(tanimlar, v.renkId);
+  return !!v && !olcuGoster(v.renk) && !String(v.renkId || "").trim();
+}
+function renkKimligiDogrulanamaz(v, tanimlar) {
+  return !!v && !!String(v.renkId || "").trim() && !renkKimligiTanimli(tanimlar, v.renkId);
 }
 
 // SUNUCUDA BİRDEN ÇOK VARYANTA KARŞILIK GELEN SATIR (v1.744.75). İstemcinin okuduğu `varyantlar` görünümü varyantları ADLA gruplar: aynı
@@ -723,7 +732,7 @@ function semaBarkoduCoz(kod, stok, tanimlar) {
   const tanimli = (id) => renkKimligiTanimli(tanimlar, id);
   const renkVaryantlari = (urun.variants || []).filter((v) => (renkTanim
     ? (v.renkId ? v.renkId === renkTanim.id : kodEsit(v.renk, renkTanim.ad))
-    : !olcuGoster(v.renk) && !tanimli(v.renkId)))
+    : varyantRenksizMi(v, tanimlar)))
     .sort((x, y) => (renkTanim ? Number(y.renkId === renkTanim.id) - Number(x.renkId === renkTanim.id) : 0));
   if (renkVaryantlari.length === 0) return null;
   // BELİRSİZ ETİKET YANLIŞ VARYANTA GİTMEZ (v1.744.74 — kullanıcı: "Aynı ürün/ölçüde hem renksiz hem gerçek 'Standart' varyantı varsa eski

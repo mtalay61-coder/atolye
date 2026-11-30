@@ -23,11 +23,14 @@ const surum = () => (fs.readFileSync(path.join(ISTEMCI, "src/015-sabitler.jsx"),
   await c.query(`insert into public.stk_renk (id, ad, tur, kod, barkod_kodu, aktif) values ('r-std21', 'Standart', 'renk', '109', '21', true), ('r-bej', 'Bej', 'renk', '103', '15', true), ('r-kahve', 'Kahve', 'renk', null, '17', true) on conflict (id) do nothing`);
   await c.query(`update public.tanimlar set veri = jsonb_set(veri, '{renkler}', (veri -> 'renkler') || '[{"id":"r-std21","ad":"Standart","barkodKodu":"21","kod":"109"},{"id":"r-bej","ad":"Bej","barkodKodu":"15","kod":"103"},{"id":"r-kahve","ad":"Kahve","barkodKodu":"17"}]'::jsonb) where id = 'tekil'`);
   // dh1 DENEME HAMMADDE (renksiz + Bej, renksizde iptal hareket, reçete bağı) · dh2 renk ekleme · dh3 temiz atama · dh4 yalnız iptal hareketli atama
-  await c.query(`insert into public.urunler (id, ad, kategori, olcu_tipi, birim, stok_no) values ('dh1', 'DENEME HAMMADDE', 'Hammadde', 'Beden', 'çift', 969), ('dh2', 'EKLEME HAMMADDE', 'Hammadde', 'Beden', 'çift', 970), ('dh3', 'ATAMA HAMMADDE', 'Hammadde', 'Beden', 'çift', 971), ('dh4', 'IPTALLI HAMMADDE', 'Hammadde', 'Beden', 'çift', 972), ('du1', 'DENEME URUN', 'Mamul', 'Beden', 'çift', 968), ('dh8', 'STANDART BAGLI', 'Hammadde', 'Beden', 'çift', 973), ('dh10', 'KARISIK HAMMADDE', 'Hammadde', 'Beden', 'çift', 974)`);
+  await c.query(`insert into public.urunler (id, ad, kategori, olcu_tipi, birim, stok_no) values ('dh1', 'DENEME HAMMADDE', 'Hammadde', 'Beden', 'çift', 969), ('dh2', 'EKLEME HAMMADDE', 'Hammadde', 'Beden', 'çift', 970), ('dh3', 'ATAMA HAMMADDE', 'Hammadde', 'Beden', 'çift', 971), ('dh4', 'IPTALLI HAMMADDE', 'Hammadde', 'Beden', 'çift', 972), ('du1', 'DENEME URUN', 'Mamul', 'Beden', 'çift', 968), ('dh8', 'STANDART BAGLI', 'Hammadde', 'Beden', 'çift', 973), ('dh10', 'KARISIK HAMMADDE', 'Hammadde', 'Beden', 'çift', 974), ('dh11', 'YETIM KIMLIK', 'Hammadde', 'Beden', 'çift', 975)`);
+  // dh11 (v1.744.78): varyant SUNUCUDA bir "Standart" renk kaydına bağlı (tur renk) ama o kayıt Tanımlar'ın renk listesinde YOK → istemcide
+  // kimlik dolu, tanımda bulunamıyor (bozuk / okunamayan kimlik).
+  await c.query(`insert into public.stk_renk (id, ad, tur, aktif) values ('r-std-yetim', 'Standart', 'renk', true) on conflict (id) do nothing`);
   // dh8: yalnız gerçek "Standart" kaydına KİMLİKLE bağlı varyant. dh10: 36'da renksiz (kimliksiz), 37'de gerçek Standart'a bağlı (v1.744.76).
   await c.query(`insert into public.stk_olcu (id, ad, tur, aktif) values ('ro-36', '36', 'Beden', true), ('ro-37', '37', 'Beden', true) on conflict (id) do nothing`);
   await c.query(`update public.tanimlar set veri = jsonb_set(veri, '{bedenler}', coalesce(veri -> 'bedenler', '[]'::jsonb) || '[{"id":"ro-36","ad":"36","tip":"Beden","barkodKodu":"86"},{"id":"ro-37","ad":"37","tip":"Beden","barkodKodu":"87"}]'::jsonb) where id = 'tekil'`);
-  await c.query(`insert into public.stk_varyant (id, urun_id, renk_id, olcu_id, aktif) values ('dv1-r', 'dh1', null, null, true), ('dv1-b', 'dh1', 'r-bej', null, true), ('dv2-r', 'dh2', null, null, true), ('dv3-r', 'dh3', null, null, true), ('dv4-r', 'dh4', null, null, true), ('dv8-std', 'dh8', 'r-std21', null, true), ('dv10-r36', 'dh10', null, 'ro-36', true), ('dv10-std37', 'dh10', 'r-std21', 'ro-37', true)`);
+  await c.query(`insert into public.stk_varyant (id, urun_id, renk_id, olcu_id, aktif) values ('dv1-r', 'dh1', null, null, true), ('dv1-b', 'dh1', 'r-bej', null, true), ('dv2-r', 'dh2', null, null, true), ('dv3-r', 'dh3', null, null, true), ('dv4-r', 'dh4', null, null, true), ('dv8-std', 'dh8', 'r-std21', null, true), ('dv10-r36', 'dh10', null, 'ro-36', true), ('dv10-std37', 'dh10', 'r-std21', 'ro-37', true), ('dv11-y', 'dh11', 'r-std-yetim', null, true)`);
   await c.query(`insert into public.stk_fis (id, tur, kaynak, iptal, onek) values ('f-ipt1', 'Giriş', 'Elle', true, 'GRS'), ('f-ipt4', 'Giriş', 'Elle', true, 'GRS')`);
   await c.query(`insert into public.stk_hareket (id, fis_id, varyant_id, urun_id, miktar, kaynak, iptal) values ('h-ipt1', 'f-ipt1', 'dv1-r', 'dh1', 2, 'Elle', true), ('h-ipt4', 'f-ipt4', 'dv4-r', 'dh4', 2, 'Elle', true)`);
   await c.query(`update public.urunler set recete = $1::jsonb where id = 'du1'`, [JSON.stringify([
@@ -51,7 +54,7 @@ const surum = () => (fs.readFileSync(path.join(ISTEMCI, "src/015-sabitler.jsx"),
   const ekran = async () => s.evaluate(() => {
     const tablo = document.querySelector("[data-stok-matrisi='kart']");
     const satir = tablo ? [...tablo.querySelectorAll("tbody tr")].map((tr) => { const td = tr.querySelector("td"); const kod = td && td.querySelector("[data-stok-renk-kodu]");
-      return `${td && td.querySelector("[data-renksiz-satir]") ? "[Renksiz]" : ""}${(td ? td.childNodes : []).length ? [...td.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join("") : ""}${kod ? ` (${kod.textContent.trim()})` : ""}`; }) : null;
+      return `${td && td.querySelector("[data-renk-kimligi-bulunamadi]") ? "[KimlikYok]" : ""}${td && td.querySelector("[data-renksiz-satir]") ? "[Renksiz]" : ""}${(td ? td.childNodes : []).length ? [...td.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join("") : ""}${kod ? ` (${kod.textContent.trim()})` : ""}`; }) : null;
     const b = document.querySelector("[data-renk-baslik-sayim]");
     return { satir, sayim: b ? b.getAttribute("data-renk-baslik-sayim") : null, baslik: b ? b.textContent.trim() : null };
   });
@@ -123,6 +126,16 @@ const surum = () => (fs.readFileSync(path.join(ISTEMCI, "src/015-sabitler.jsx"),
   yaz(`  sunucu sonra: ${JSON.stringify(sonra8)} · gerçek Standart varyantı önce ${JSON.stringify(s8)} sonra ${JSON.stringify(s8b)}`);
   k_("8 · önizleme yalnız 36'yı gösterir; sunucuda 36 Kahve, 37 gerçek Standart varyantı AYNI kimlik + AYNI renk_id (r-std21) + etkin",
      [/36/.test(etki8) && !/37/.test(etki8), sonra8, JSON.stringify(s8b) === JSON.stringify(s8)], [true, ["Kahve/36", "Standart/37#std37"], true]);
+
+  yaz(`\n■ 9 · YETIM KIMLIK (renk kimliği DOLU, Tanımlar'da YOK): renksiz SAYILMAZ, 0000'a ve renk atamasına sessizce geçmez (v1.744.78)`);
+  const v9a = (await c.query(`select id, renk_id, aktif from public.stk_varyant where urun_id = 'dh11'`)).rows;
+  await kartAc("YETIM KIMLIK", "dh11"); const e9 = await ekran(); const ata9 = await s.locator("[data-renksiz-ata-ac]:visible").count();
+  await s.locator('button:has-text("Barkodlar"):visible').first().click({ timeout: 5000 }).catch(() => {}); await s.waitForTimeout(900);
+  const kart9 = [...new Set(((await s.locator('[data-urun-karti="dh11"]:visible').first().innerText().catch(() => "")).match(/90\d{10}/g) || []))];
+  const v9b = (await c.query(`select id, renk_id, aktif from public.stk_varyant where urun_id = 'dh11'`)).rows;
+  yaz(`  ekran: ${JSON.stringify(e9)} · atama düğmesi: ${ata9} · kart barkodları: ${JSON.stringify(kart9)} · sunucu önce ${JSON.stringify(v9a)} sonra ${JSON.stringify(v9b)}`);
+  k_("9 · satır \"Renk kaydı bulunamadı\" uyarılı, [Renksiz] DEĞİL, kodsuz; atama düğmesi YOK; kartta barkod YOK (0000 yok); sunucuda varyant AYNI",
+     [e9.satir, ata9, kart9, JSON.stringify(v9b) === JSON.stringify(v9a)], [["[KimlikYok]Standart"], 0, [], true]);
 
   yaz(`\n  sayfa hatası: ${JSON.stringify(a.hatalar)}`); yaz(`SONUÇ: ${gecen} geçti · ${kalan} kaldı`);
   fs.writeFileSync(path.join(__dirname, `sonuc-ekran-renksiz-varyant-${surum()}.txt`), satirlar.join("\n") + "\n");

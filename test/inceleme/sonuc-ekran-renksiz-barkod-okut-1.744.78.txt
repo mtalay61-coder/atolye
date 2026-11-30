@@ -1,0 +1,42 @@
+ekran-renksiz-barkod-okut · istemci 1.744.78 · PostgreSQL kipi (şablon b12_vosyr11)
+
+■ 1 · RENKSIZ HAMMADDE (stok no 969, renksiz + Bej): yeni 0000 ve ESKİ 0021 etiketi
+  yeni 900969000000 → {"urun":"RENKSIZ HAMMADDE","isaretli":["Standart/Standart"]}
+  eski 900969002100 → {"urun":"RENKSIZ HAMMADDE","isaretli":["Standart/Standart"]}
+  Bej  900969001500 → {"urun":"RENKSIZ HAMMADDE","isaretli":["Bej/Standart"]}
+  sunucuda bu satırın (dh1 · renksiz · ölçüsüz) varyant kimliği: ["v1-r"]
+  ✓ 1 · yeni ve eski etiket AYNI ürün ve AYNI işaretli satıra çıkar; o satır sunucuda TEK varyant (v1-r); Bej ayrı satır
+
+■ 2 · OLCULU HAMMADDE (stok no 950, renksiz · 36): yeni 0000·88 ve eski 0021·88
+  yeni 900950000088 → {"urun":"OLCULU HAMMADDE","isaretli":["Standart/36"]}
+  eski 900950002188 → {"urun":"OLCULU HAMMADDE","isaretli":["Standart/36"]}
+  ✓ 2 · yeni ve eski etiket aynı ürün + aynı işaretli satır (36); sunucuda tek varyant (v5-r36)
+
+■ 3 · STANDART KAYITLI (stok no 970, gerçek "Standart" kaydına KİMLİKLE bağlı): 0021 barkodu değişmez, 0000 hiçbir varyanta çıkmaz
+  0021 900970002100 → {"urun":"STANDART KAYITLI","isaretli":["Standart/Standart"]}
+  0000 900970000000 → {"tanimsiz":"900970000000 — Barkod ürün şemasına uyuyor ama bu kodda bir ürün/renk/beden yok — ürün silinmiş ya da etiket eski olabil"}
+  ✓ 3 · 0021 → STANDART KAYITLI (tek işaretli satır, sunucuda v2-std); 0000 → ürün sonucu YOK (tanımsız)
+
+■ 4 · 0000 başka ürünün varyantına çıkmaz: var olmayan stok numarası ve renksizi olmayan ürün
+  ✓ 4 · 900971000000 (stok no 971 yok) → tanımsız
+
+■ 4b · IKILI HAMMADDE (stok no 973): aynı ürün + ölçüde renksiz VE gerçek "Standart" kaydına bağlı varyant. 1.744.73'e kadar ikisinin barkodu AYNIYDI (… 0021 …)
+  eski 0021 900973002100 → {"tanimsiz":"900973002100 — Barkod ürün şemasına uyuyor ama bu kodda bir ürün/renk/beden yok — ürün silinmiş ya da etiket eski olabil"}
+  yeni 0000 900973000000 → {"tanimsiz":"900973000000 — Barkod ürün şemasına uyuyor ama bu kodda bir ürün/renk/beden yok — ürün silinmiş ya da etiket eski olabil"}
+  istemcinin okuduğu görünüm satırı: [{"renk":"Standart","renk_id":"r-std21","kimlik_sayisi":2,"varyant_id":null}] · sunucu varyantları: ["v7-r","v7-std"]
+  ✓ 4b · BEKLENEN (1.744.75): eski 0021 de yeni 0000 da ÇÖZÜLMEZ (ürün sonucu yok) — iki sunucu varyantından birine sessizce yönelmez; görünümde tek satır, kimlik_sayisi 2
+
+■ 4c · YETIM KIMLIK (stok no 975, renk kimliği dolu ama Tanımlar'da yok): 0000 ve 0021 okutması
+  0000 900975000000 → {"tanimsiz":"900975000000 — Barkod ürün şemasına uyuyor ama bu kodda bir ürün/renk/beden yok — ürün silinmiş ya da etiket eski olabil"}
+  0021 900975002100 → {"tanimsiz":"900975002100 — Barkod ürün şemasına uyuyor ama bu kodda bir ürün/renk/beden yok — ürün silinmiş ya da etiket eski olabil"}
+  ✓ 4c · kimliği bulunamayan varyanta ne 0000 ne 0021 çözülür (sessiz geçiş yok)
+
+■ 5 · Kartın Barkodlar sekmesi (etiketin basılacağı barkod): renksiz 0000, Bej 0015, Standart kaydına bağlı 0021
+  IKILI HAMMADDE: []
+  ✓ 5b · ikili kartta (tek birleşik satır) barkod BASILMAZ — iki varyanttan hangisine ait olduğu belli olmayan etiket üretilmez
+  RENKSIZ HAMMADDE: ["900969000000","900969001500"] · STANDART KAYITLI: ["900970002100"]
+  ✓ 5 · kart: RENKSIZ HAMMADDE 900969000000 + 900969001500 (0021 yok); STANDART KAYITLI 900970002100 (değişmedi)
+  ✓ 6 · okutma salt okumadır: sunucuda varyant / hareket / fiş sayıları AYNI
+
+  sayfa hatası: []
+SONUÇ: 9 geçti · 0 kaldı

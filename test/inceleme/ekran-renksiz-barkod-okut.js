@@ -24,8 +24,9 @@ const surum = () => (fs.readFileSync(path.join(ISTEMCI, "src/015-sabitler.jsx"),
   await c.query(`update public.tanimlar set veri = jsonb_set(jsonb_set(veri, '{renkler}', (veri -> 'renkler') || '[{"id":"r-std21","ad":"Standart","barkodKodu":"21","kod":"109"},{"id":"r-bej","ad":"Bej","barkodKodu":"15","kod":"103"}]'::jsonb),
     '{bedenler}', coalesce(veri -> 'bedenler', '[]'::jsonb) || '[{"id":"ro-36","ad":"36","tip":"Beden","barkodKodu":"88"}]'::jsonb) where id = 'tekil'`);
   // dh1 renksiz + Bej (DENEME HAMMADDE gibi) · dh5 ölçülü renksiz (FUSPET / SÜNGER gibi) · dh2 gerçek "Standart" kaydına KİMLİKLE bağlı
-  await c.query(`insert into public.urunler (id, ad, kategori, olcu_tipi, birim, stok_no) values ('dh1', 'RENKSIZ HAMMADDE', 'Hammadde', 'Beden', 'çift', 969), ('dh5', 'OLCULU HAMMADDE', 'Hammadde', 'Beden', 'çift', 950), ('dh2', 'STANDART KAYITLI', 'Hammadde', 'Beden', 'çift', 970), ('dh7', 'IKILI HAMMADDE', 'Hammadde', 'Beden', 'çift', 973)`);
-  await c.query(`insert into public.stk_varyant (id, urun_id, renk_id, olcu_id, aktif) values ('v1-r', 'dh1', null, null, true), ('v1-b', 'dh1', 'r-bej', null, true), ('v5-r36', 'dh5', null, 'ro-36', true), ('v2-std', 'dh2', 'r-std21', null, true), ('v7-r', 'dh7', null, null, true), ('v7-std', 'dh7', 'r-std21', null, true)`);
+  await c.query(`insert into public.urunler (id, ad, kategori, olcu_tipi, birim, stok_no) values ('dh1', 'RENKSIZ HAMMADDE', 'Hammadde', 'Beden', 'çift', 969), ('dh5', 'OLCULU HAMMADDE', 'Hammadde', 'Beden', 'çift', 950), ('dh2', 'STANDART KAYITLI', 'Hammadde', 'Beden', 'çift', 970), ('dh7', 'IKILI HAMMADDE', 'Hammadde', 'Beden', 'çift', 973), ('dh6', 'YETIM KIMLIK', 'Hammadde', 'Beden', 'çift', 975)`);
+  await c.query(`insert into public.stk_renk (id, ad, tur, aktif) values ('r-std-yetim', 'Standart', 'renk', true) on conflict (id) do nothing`);
+  await c.query(`insert into public.stk_varyant (id, urun_id, renk_id, olcu_id, aktif) values ('v1-r', 'dh1', null, null, true), ('v1-b', 'dh1', 'r-bej', null, true), ('v5-r36', 'dh5', null, 'ro-36', true), ('v2-std', 'dh2', 'r-std21', null, true), ('v7-r', 'dh7', null, null, true), ('v7-std', 'dh7', 'r-std21', null, true), ('v6-y', 'dh6', 'r-std-yetim', null, true)`);
   await c.query("commit");
   const varyantKimligi = async (urun, renksiz, renkId, olcuAd) => (await c.query(
     `select v.id from public.stk_varyant v left join public.stk_olcu o on o.id = v.olcu_id where v.urun_id = $1 and v.aktif
@@ -84,6 +85,11 @@ const surum = () => (fs.readFileSync(path.join(ISTEMCI, "src/015-sabitler.jsx"),
   yaz(`  istemcinin okuduğu görünüm satırı: ${JSON.stringify(gorunum7)} · sunucu varyantları: ${JSON.stringify([...(await varyantKimligi("dh7", true, null, "")), ...(await varyantKimligi("dh7", false, "r-std21", ""))])}`);
   k_("4b · BEKLENEN (1.744.75): eski 0021 de yeni 0000 da ÇÖZÜLMEZ (ürün sonucu yok) — iki sunucu varyantından birine sessizce yönelmez; görünümde tek satır, kimlik_sayisi 2",
      [!!e7.tanimsiz, !!y7.tanimsiz, gorunum7.length, gorunum7[0] && gorunum7[0].kimlik_sayisi], [true, true, 1, 2]);
+
+  yaz(`\n■ 4c · YETIM KIMLIK (stok no 975, renk kimliği dolu ama Tanımlar'da yok): 0000 ve 0021 okutması`);
+  const y6 = await okut("900975000000"), e6 = await okut("900975002100");
+  yaz(`  0000 900975000000 → ${JSON.stringify(y6)}`); yaz(`  0021 900975002100 → ${JSON.stringify(e6)}`);
+  k_("4c · kimliği bulunamayan varyanta ne 0000 ne 0021 çözülür (sessiz geçiş yok)", [!!y6.tanimsiz, !!e6.tanimsiz], [true, true]);
 
   yaz(`\n■ 5 · Kartın Barkodlar sekmesi (etiketin basılacağı barkod): renksiz 0000, Bej 0015, Standart kaydına bağlı 0021`);
   const kartBarkodlari = async (ad, id) => {

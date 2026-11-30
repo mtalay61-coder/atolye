@@ -580,7 +580,9 @@ function ProductMatrixCard({
   const barkodluVaryantlar = (product.variants || []).filter((v) => varyantinBarkodu(product, v, barkodTanimlari));
   // Satır (renk adı) RENKSİZ mi — KİMLİKLE (v1.744.76): adı yer tutucu ve o adlı hiçbir varyantın kimliği bir tanıma çıkmıyorsa. Gerçek
   // "Standart" kaydına bağlı satır renksiz değildir: adıyla ve kaydın kodlarıyla gösterilir, "Renksiz varyanta renk ata" ona açılmaz.
-  const renksizSatir = (r) => !olcuGoster(r) && !(product.variants || []).some((v) => kodEsit(v.renk || "", r || "") && renkKimligiTanimli(barkodTanimlari, v.renkId));
+  const renksizSatir = (r) => !olcuGoster(r) && !(product.variants || []).some((v) => kodEsit(v.renk || "", r || "") && String(v.renkId || "").trim());
+  // Kimliği dolu ama tanımda bulunamayan yer tutucu adlı satır (v1.744.78): renksiz de kayıtlı da değil — kod yazılmaz, uyarı gösterilir.
+  const kimligiBulunamayanSatir = (r) => !olcuGoster(r) && (product.variants || []).some((v) => kodEsit(v.renk || "", r || "") && renkKimligiDogrulanamaz(v, barkodTanimlari));
   const bedenEtiketiBas = (varyantlar, kopya = 1) => {
     const etiketler = [];
     varyantlar.forEach((v) => {
@@ -2325,7 +2327,7 @@ function ProductMatrixCard({
           const renkKodlari = (r) => {
             // RENKSİZ SATIRA KOD YAZILMAZ (v1.744.73): kimliği yok, ad ("Standart") Tanımlar'da aranınca kullanıcının açtığı gerçek "Standart"
             // renk kaydının kodları (0021 · 109) renksiz satıra yapışıyordu. Barkod HESABI değişmedi (077: tanımlı "Standart" kodu kazanır).
-            if (renksizSatir(r)) return { barkod: "", ton: "" };
+            if (renksizSatir(r) || kimligiBulunamayanSatir(r)) return { barkod: "", ton: "" };
             const v = (product.variants || []).find((x) => kodEsit(x.renk, r));
             const t = renkTanimiBul(barkodTanimlari, v && v.renkId, r);
             const barkod = t && t.barkodKodu ? String(t.barkodKodu).padStart(4, "0") : "";
@@ -2378,6 +2380,10 @@ function ProductMatrixCard({
                         size={26}
                         damga={stokResmiDamgasi(firmaBilgileri, [product.ad, kodEsit(r, OLCUSUZ_AD) ? "" : r])}
                       />
+                      {kimligiBulunamayanSatir(r) && (
+                        <span data-renk-kimligi-bulunamadi="1" title="Bu satırın renk kimliği Tanımlar'da bulunamadı (bozuk ya da okunamayan kimlik). Renksiz sayılmaz; barkodu basılmaz, renk atanmaz."
+                          style={{ marginRight: 6, padding: "1px 7px", borderRadius: 10, fontSize: 10, fontWeight: 700, color: "#fff", background: "var(--erp-warn)" }}>Renk kaydı bulunamadı</span>
+                      )}
                       {!renksizSatir(r) ? (olcuGoster(r) || r) : (
                         // "Renksiz" (v1.744.73): ad boş kalıyordu; satırın renksiz varyant olduğu yazılır.
                         <span data-renksiz-satir="1" style={{ fontStyle: "italic", fontWeight: 500, color: "var(--erp-text-2)" }}>Renksiz</span>

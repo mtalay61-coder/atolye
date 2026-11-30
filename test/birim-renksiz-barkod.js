@@ -3,7 +3,7 @@
 // … 0021 … idi. Ölçülen: renksiz yeni barkodu 0000; "Standart" kaydına KİMLİKLE bağlı varyantın barkodu değişmez (0021); eski 0021 etiketi
 // ve yeni 0000 etiketi AYNI varyant nesnesine çıkar; 0000 renksizi olmayan üründe hiçbir varyanta çıkmaz; ikisi bir arada olan üründe
 // 0021 kimlikli olana, 0000 renksize çıkar; gerçek renkler (Bej) değişmez. Ekranda okutma: test/inceleme/ekran-renksiz-barkod-okut.js.
-const { varyantinBarkodu, urunBarkoduCoz, varyantRenksizMi, barkodSatiriCokVaryantMi, KIMLIK_DEPOSU, stokV2AktifAyarla } = require("./erp.cjs");
+const { varyantinBarkodu, urunBarkoduCoz, varyantRenksizMi, renkKimligiDogrulanamaz, barkodSatiriCokVaryantMi, KIMLIK_DEPOSU, stokV2AktifAyarla } = require("./erp.cjs");
 let hata = 0;
 const bekle = (ad, a, b) => { const ok = JSON.stringify(a) === JSON.stringify(b); console.log(`  ${ok ? "✓" : "✗"} ${ad}`); if (!ok) { hata = 1; console.log("    beklenen:", JSON.stringify(b), "· çıkan:", JSON.stringify(a)); } };
 const T = { renkler: [{ id: "r-std", ad: "Standart", barkodKodu: "21" }, { id: "r-bej", ad: "Bej", barkodKodu: "15" }],
@@ -41,9 +41,16 @@ bekle("Bej: 36 kimlikli, ölçüsüz kimliksiz (karışık eski veri) — ikisi 
 bekle("Bej etiketi → Bej (u1#1)", coz("900069001500"), "u1#1");
 
 // ---- v1.744.76: RENKSİZ KİMLİKLE ----
-bekle("renksiz mi (kimlikle): kimliksiz Standart EVET · gerçek Standart kaydına bağlı HAYIR · boş ad EVET · Bej HAYIR · tanımda olmayan kimlikli Standart EVET",
+// v1.744.78 (kullanıcı): kimliği DOLU ama Tanımlar'da bulunamayan varyant renksiz SAYILMAZ (1.744.76'da EVET sayılıyordu — beklenti bilerek değişti).
+bekle("renksiz mi (kimlikle): kimliksiz Standart EVET · gerçek Standart kaydına bağlı HAYIR · boş ad EVET · Bej HAYIR · tanımda OLMAYAN kimlikli Standart HAYIR",
   [varyantRenksizMi(u1.variants[0], T), varyantRenksizMi(u2.variants[0], T), varyantRenksizMi(u4.variants[0], T), varyantRenksizMi(u1.variants[1], T), varyantRenksizMi({ renk: "Standart", renkId: "silinmis" }, T)],
-  [true, false, true, false, true]);
+  [true, false, true, false, false]);
+const u7 = { id: "u7", stokNo: 53, olcuTipi: "Beden", variants: [{ renk: "Standart", renkId: "bozuk-kimlik", beden: "Standart" }] };
+stok.push(u7);
+bekle("kimliği bulunamayan Standart (u7): doğrulanamaz; barkodu YOK (0000'a da 0021'e de geçmez); 0000 ve 0021 okutması ÇÖZÜLMEZ",
+  [renkKimligiDogrulanamaz(u7.variants[0], T), varyantinBarkodu(u7, u7.variants[0], T), coz("900053000000"), coz("900053002100")], [true, "", null, null]);
+bekle("doğrulanamaz yalnız kimlik DOLU ve tanımsızsa: kimliksiz renksiz HAYIR, gerçek Standart HAYIR, Bej HAYIR",
+  [renkKimligiDogrulanamaz(u1.variants[0], T), renkKimligiDogrulanamaz(u2.variants[0], T), renkKimligiDogrulanamaz(u1.variants[1], T)], [false, false, false]);
 
 // ---- v1.744.76: KİMLİK DEPOSU OKUNAMAZSA KORUMA KALKMAZ (PostgreSQL kipi = stok v2 açık) ----
 stokV2AktifAyarla(true); KIMLIK_DEPOSU.hazir = false;

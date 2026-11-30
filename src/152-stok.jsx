@@ -773,6 +773,9 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
     // Kimlikle (v1.744.76): gerçek "Standart" kaydına bağlı varyant renksiz değildir, atamaya girmez.
     const renksizler = (product.variants || []).filter((v) => varyantRenksizMi(v, tanimlar));
     if (!renksizler.length) engeller.push("bu kartta renksiz varyant yok");
+    // Kimliği dolu ama Tanımlar'da bulunamayan "Standart" adlı varyant renksiz SAYILMAZ (v1.744.78): atamaya girmez, nedeni yazılır.
+    const dogrulanamayan = (product.variants || []).filter((v) => !olcuGoster(v.renk) && renkKimligiDogrulanamaz(v, tanimlar)).length;
+    if (dogrulanamayan) engeller.push(`${dogrulanamayan} varyantın renk kimliği Tanımlar'da bulunamadı (bozuk ya da okunamayan kimlik) — renksiz sayılmadı, atamaya girmez`);
     if (product.kategori === "Mamul") engeller.push("mamulde renksize renk ataması yok (model rengi ayrı açılır)");
     if (!ad || !olcuGoster(ad)) engeller.push("atanacak rengi seçin");
     if (ad && olcuGoster(ad) && (product.variants || []).some((v) => olcuGoster(v.renk) && kodEsit(v.renk, ad))) {
