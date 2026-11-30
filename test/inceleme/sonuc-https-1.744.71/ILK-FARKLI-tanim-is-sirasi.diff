@@ -1,0 +1,20 @@
+634,635c634,635
+<         "tanimYazildi": true,
+<         "defterdeTanim": false,
+---
+>         "tanimYazildi": false,
+>         "defterdeTanim": true,
+637c637
+<         "tabanKayipIsareti": false
+---
+>         "tabanKayipIsareti": true
+668,669c668,669
+<         "tanimYazildi": true,
+<         "defterdeTanim": false,
+---
+>         "tanimYazildi": false,
+>         "defterdeTanim": true,
+671c671
+<         "tabanKayipIsareti": false
+---
+>         "tabanKayipIsareti": true
