@@ -29,6 +29,7 @@ let gecen = 0, kalan = 0;
 const k_ = (ad, g, b) => { const ok = JSON.stringify(g) === JSON.stringify(b); if (ok) gecen += 1; else kalan += 1; yaz(`  ${ok ? "✓" : "✗ KALDI"} ${ad}${ok ? "" : ` — görülen ${JSON.stringify(g)} · beklenen ${JSON.stringify(b)}`}`); };
 const kisa = (s, n = 260) => String(s == null ? "" : s).replace(/\s+/g, " ").trim().slice(0, n);
 const surum = () => (fs.readFileSync(path.join(ISTEMCI, "src/015-sabitler.jsx"), "utf8").match(/const SURUM = "([^"]+)"/) || [])[1];
+const surumEnAz = (h) => { const p = (x) => String(x || "0").split(".").map(Number); const a = p(surum()), b = p(h); for (let i = 0; i < 3; i += 1) { if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0); } return true; };
 const psqlSon = (args) => { const c = execFileSync("psql", ["-X", "-q", "-A", "-t", "-v", "ON_ERROR_STOP=1", ...args], { stdio: ["ignore", "pipe", "pipe"], env: process.env }).toString().trim().split("\n"); return c[c.length - 1]; };
 (async () => {
   let c;
@@ -82,7 +83,9 @@ const psqlSon = (args) => { const c = execFileSync("psql", ["-X", "-q", "-A", "-
   await s.locator('[data-aramali-oneri="Kahve — Renk · kod K2"]').first().dispatchEvent("mousedown").catch(() => {}); await s.waitForTimeout(300); await renkEkleDugme(s).click().catch(() => {}); await s.waitForTimeout(5000);
   yaz(`  GİDEN · ${JSON.stringify(a.giden.slice(b))} · bildirim: ${kisa(await toastlar(s), 120)}`); yaz(`  SUNUCU · YENİ varyantları: ${JSON.stringify(await vary("h-yeni"))}`);
   k_("2 · iki Kahve kaydı ekranda kodla ayrışıyor; seçilen K2 kaydının kimliği gitti, varyant r-kahve-b'de açıldı", [on2.filter((x) => /^Kahve/.test(x)).sort(), [...new Set(a.giden.slice(b).map((x) => x.renkId))], await vary("h-yeni")],
-    [["Kahve — Renk · kod K1", "Kahve — Renk · kod K2"], ["r-kahve-b"], ["r-kahve-b/olcu-mwng-40"]]);
+    // 1.744.73 ve sonrası (kullanıcı kararı "Yeni renk ekle renksizi ne yerine koyar ne sessizce kaldırır"): 1. adımın açtığı renksiz Boyut 40
+    // varyantı YERİNDE KALIR, Kahve ayrı varyant açılır. 1.744.71 ve öncesi renksizi sessizce yeni rengin yerine koyuyordu.
+    [["Kahve — Renk · kod K1", "Kahve — Renk · kod K2"], ["r-kahve-b"], surumEnAz("1.744.73") ? ["-/olcu-mwng-40", "r-kahve-b/olcu-mwng-40"] : ["r-kahve-b/olcu-mwng-40"]]);
 
   yaz(`\n■ 3 · BELİRSİZ AD: EŞ › Renk Ekle › yalnız "Kahve" yazıp Ekle (listeden seçmeden)`);
   await kartAc(s, "EŞ"); b = a.giden.length; const v3 = await vary("h-es"); await renkYaz(s, "Kahve"); await s.keyboard.press("Escape").catch(() => {}); await renkEkleDugme(s).click().catch(() => {}); await s.waitForTimeout(2500);
