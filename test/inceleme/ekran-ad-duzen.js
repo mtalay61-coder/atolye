@@ -23,6 +23,7 @@ const k_ = (ad, g, b) => { const ok = JSON.stringify(g) === JSON.stringify(b); i
   t["stok:items"] = JSON.stringify(stok);
   const { tarayici, sayfa } = await uygulamaAc(t, { hataYaz: false });
   const hatalar = []; sayfa.on("pageerror", (e) => hatalar.push(e.message.split("\n")[0]));
+  sayfa.on("dialog", (d) => { yaz(`  [onay penceresi reddedildi] ${d.message().slice(0, 160)}`); d.dismiss().catch(() => {}); });
   await sayfa.waitForTimeout(2300);
   yaz(`ekran-ad-duzen · istemci ${surum()}`);
   const urunFormuAc = async () => {
@@ -77,21 +78,39 @@ const k_ = (ad, g, b) => { const ok = JSON.stringify(g) === JSON.stringify(b); i
   await sayfa.evaluate(() => { const b = [...document.querySelectorAll("button")].find((x) => /Cari Ekle/.test(x.textContent) && x.getBoundingClientRect().width > 0); if (b) b.click(); });
   await sayfa.waitForTimeout(600);
   await adKutusu().click(); await adKutusu().fill("DİAMOND AYAKKABI LTD. ŞTİ."); await sayfa.keyboard.press("Tab"); await sayfa.waitForTimeout(300);
-  // Ad DIŞI alanlar yazıldığı gibi kalmalı: barkod kodu, e-posta, e-fatura etiketi (URN), normal adres metni (ad alanı değil — kapsam dışı).
-  await sayfa.locator("[data-yeni-cari-barkod]:visible").first().fill("4321").catch(() => {});
-  await sayfa.locator("[data-yeni-cari-eposta]:visible").first().fill("Info@NewDiamond.COM.tr").catch(() => {});
-  await sayfa.locator('input[placeholder^="urn:mail"]:visible').first().fill("urn:mail:DefaultPK@NewDiamond.com.tr").catch(() => {});
-  await sayfa.locator('input[placeholder="Opsiyonel"]:visible').first().fill("ATATÜRK CAD. NO:5 İSTANBUL").catch(() => {});
+  // Ad DIŞI alanlar yazıldığı gibi kalmalı: e-posta, e-fatura etiketi (URN), normal adres metni (ad alanı değil — kapsam dışı).
+  // Uygulama kuralı (260 `yeniCariEkBilgileri`): e-fatura etiketi YALNIZ "Mükellef (e-Fatura)" seçiliyken, barkod kodu YALNIZ Personel'de
+  // kaydedilir — sınama önce bunları seçer (önceki hâli Müşteri'de gizli barkod kutusuna yazmaya çalışıp zaman aşımına düşüyor, kayıt
+  // hiç yapılmıyordu: 4 / 4b "kayıt: []" — uygulama hatası değil, sınama hatası).
+  await sayfa.locator("[data-yeni-cari-efatura]:visible").first().selectOption("evet", { timeout: 4000 }).catch(() => {});
+  await sayfa.waitForTimeout(200);
+  await sayfa.locator("[data-yeni-cari-eposta]:visible").first().fill("Info@NewDiamond.COM.tr", { timeout: 4000 }).catch(() => {});
+  await sayfa.locator('input[placeholder^="urn:mail"]:visible').first().fill("urn:mail:DefaultPK@NewDiamond.com.tr", { timeout: 4000 }).catch(() => {});
+  // ADRES kutusu: ilk "Opsiyonel" kutusu VERGİ NO'dur — önceki sınama adresi oraya yazıyor, uygulama "Vergi no yalnız rakam olmalı" diye
+  // soruyor, onay reddedilince kayıt yapılmıyordu (uygulama doğru davrandı). Vergi no kutusu dışlanır; onay pencereleri çıktıya yazılır.
+  await sayfa.locator('input[placeholder="Opsiyonel"]:not([data-yeni-cari-vergi-no]):visible').first().fill("ATATÜRK CAD. NO:5 İSTANBUL", { timeout: 4000 }).catch(() => {});
   const c4 = await adKutusu().inputValue();
   await sayfa.evaluate(() => { const b = [...document.querySelectorAll("button.btn-save")].find((x) => x.getBoundingClientRect().width > 0); if (b) b.click(); });
   await sayfa.waitForTimeout(1200);
   const cr = ((await depoOku(sayfa, "cari:data")) || []).filter((c) => /diamond ayakkab/i.test(c.unvan));
   const ck = cr.map((c) => c.unvan);
-  k_("4b · ad DIŞI alanlar aynen: barkod kodu, e-posta, e-fatura etiketi (URN), adres metni", cr.map((c) => [c.barkodKodu, c.eposta, c.efaturaEtiket, c.adres]),
-    [["4321", "Info@NewDiamond.COM.tr", "urn:mail:DefaultPK@NewDiamond.com.tr", "ATATÜRK CAD. NO:5 İSTANBUL"]]);
+  k_("4b · ad DIŞI alanlar aynen: e-posta, e-fatura etiketi (URN), adres metni", cr.map((c) => [c.eposta, c.efaturaEtiket, c.adres]),
+    [["Info@NewDiamond.COM.tr", "urn:mail:DefaultPK@NewDiamond.com.tr", "ATATÜRK CAD. NO:5 İSTANBUL"]]);
   yaz(`  cari kodu (otomatik): ${JSON.stringify(cr.map((c) => c.kod))}`);
   yaz(`  terk edince: ${c4} · kayıt: ${JSON.stringify(ck)}`);
   k_("4 · cari ünvanı terk edince ve kayıtta \"Diamond Ayakkabı LTD. ŞTİ.\" (kısaltmalar aynen)", [c4, ck], ["Diamond Ayakkabı LTD. ŞTİ.", ["Diamond Ayakkabı LTD. ŞTİ."]]);
+
+  yaz(`\n■ 4c · Cari Ekle (Personel): "AHMET YILMAZ", barkod kodu "4321"`);
+  await sayfa.evaluate(() => { const b = [...document.querySelectorAll("button")].find((x) => /Cari Ekle/.test(x.textContent) && x.getBoundingClientRect().width > 0); if (b) b.click(); });
+  await sayfa.waitForTimeout(600);
+  await sayfa.locator('select:visible:has(option[value="Personel"])').first().selectOption("Personel", { timeout: 4000 }).catch(() => {});
+  await sayfa.waitForTimeout(300);
+  await adKutusu().click(); await adKutusu().fill("AHMET YILMAZ"); await sayfa.keyboard.press("Tab"); await sayfa.waitForTimeout(300);
+  await sayfa.locator("[data-yeni-cari-barkod]:visible").first().fill("4321", { timeout: 4000 }).catch(() => {});
+  await sayfa.evaluate(() => { const b = [...document.querySelectorAll("button.btn-save")].find((x) => x.getBoundingClientRect().width > 0); if (b) b.click(); });
+  await sayfa.waitForTimeout(1200);
+  const pr = ((await depoOku(sayfa, "cari:data")) || []).filter((c) => /ahmet yıl/i.test(c.unvan));
+  k_("4c · personel: ad \"Ahmet Yılmaz\", tip Personel, barkod kodu yazıldığı gibi \"4321\"", pr.map((c) => [c.unvan, c.tip, c.barkodKodu]), [["Ahmet Yılmaz", "Personel", "4321"]]);
   yaz(`\n  sayfa hatası: ${JSON.stringify(hatalar)}`); yaz(`SONUÇ: ${gecen} geçti · ${kalan} kaldı`);
   fs.writeFileSync(path.join(__dirname, `sonuc-ekran-ad-duzen-${surum()}.txt`), satirlar.join("\n") + "\n");
   await tarayici.close(); process.exit(kalan ? 1 : 0);
