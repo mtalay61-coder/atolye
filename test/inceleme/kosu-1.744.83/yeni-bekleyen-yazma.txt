@@ -1,0 +1,242 @@
+{
+ "bulguOnce": "1",
+ "defter": {
+  "cari:data": {
+   "deneme": "var",
+   "hata": "Failed to fetch — POST cariler · gövde N KB · adres 7 karakter",
+   "tablo": "cariler",
+   "zaman": "<zaman>"
+  },
+  "fisdefter:data": {
+   "deneme": "var",
+   "hata": "Failed to fetch — GET fis_defteri · gövde N KB · adres 35 karakter",
+   "tablo": "fis_defteri",
+   "zaman": "<zaman>"
+  },
+  "stok:items": {
+   "deneme": "var",
+   "hata": "Failed to fetch — POST urunler · gövde N KB · adres 7 karakter",
+   "tablo": "urunler",
+   "zaman": "<zaman>"
+  },
+  "tanimlar:data": {
+   "deneme": "var",
+   "hata": "Tanımlar sunucudan okunamadı — eski kopya gönderilmedi (Failed to fetch — GET tanimlar · gövde N KB · adres 38 karakter)",
+   "tablo": "tanimlar",
+   "zaman": "<zaman>"
+  }
+ },
+ "hatalar": [],
+ "onarim": {
+  "kaldirildi": true
+ },
+ "serit": 4,
+ "yerelKazandi": {
+  "eskiBulutGorunuyor": false,
+  "yerelUrunGorunuyor": true
+ },
+ "yerelTanimlar": {
+  "acilisGocuYapildi": true,
+  "alisGiderKartId": "#1",
+  "araProsesler": [],
+  "asortiler": [],
+  "bedenler": [
+   {
+    "ad": "40",
+    "barkodKodu": 1,
+    "id": "b1",
+    "tip": "Beden"
+   },
+   {
+    "ad": "41",
+    "barkodKodu": 2,
+    "id": "b2",
+    "tip": "Beden"
+   },
+   {
+    "ad": "42",
+    "barkodKodu": 3,
+    "id": "b3",
+    "tip": "Beden"
+   }
+  ],
+  "birimler": [
+   {
+    "ad": "adet",
+    "id": "birim-adet"
+   },
+   {
+    "ad": "çift",
+    "id": "birim-çift"
+   },
+   {
+    "ad": "metre",
+    "id": "birim-metre"
+   }
+  ],
+  "fireSebepleri": [],
+  "firmaBilgileri": {
+   "adres": "",
+   "email": "",
+   "logo": "",
+   "telefon": "",
+   "unvan": "Test Atölye",
+   "vergiNo": "",
+   "website": ""
+  },
+  "fiyatGruplari": [],
+  "giderGruplari": [
+   {
+    "ad": "Üretim gideri",
+    "key": "uretim",
+    "tdhp": "730",
+    "tur": "gider"
+   },
+   {
+    "ad": "Satış ve pazarlama",
+    "key": "satis",
+    "tdhp": "760",
+    "tur": "gider"
+   },
+   {
+    "ad": "Genel yönetim",
+    "key": "yonetim",
+    "tdhp": "770",
+    "tur": "gider"
+   },
+   {
+    "ad": "Finansman",
+    "key": "finansman",
+    "tdhp": "780",
+    "tur": "gider"
+   },
+   {
+    "ad": "Diğer gelir",
+    "key": "gelir",
+    "tdhp": "649",
+    "tur": "gelir"
+   },
+   {
+    "ad": "Satışlar",
+    "key": "satislar",
+    "tdhp": "600",
+    "tur": "gelir"
+   }
+  ],
+  "giderKartlari": [
+   {
+    "ad": "Kesim İşçiliği",
+    "grup": "uretim",
+    "id": "#2",
+    "tdhp": "730",
+    "tur": "gider"
+   },
+   {
+    "ad": "Üretim Hammadde Gideri",
+    "grup": "uretim",
+    "id": "#3",
+    "tdhp": "730",
+    "tur": "gider"
+   },
+   {
+    "ad": "Stok Girişi (Sayım Fazlası)",
+    "grup": "gelir",
+    "id": "#4",
+    "tdhp": "649",
+    "tur": "gelir"
+   },
+   {
+    "ad": "Stok Çıkışı (Fire / Sayım Eksiği)",
+    "grup": "uretim",
+    "id": "#5",
+    "tdhp": "730",
+    "tur": "gider"
+   },
+   {
+    "ad": "Satış Gelirleri",
+    "grup": "satislar",
+    "id": "#6",
+    "tdhp": "600",
+    "tur": "gelir"
+   },
+   {
+    "ad": "Alışlar (Mal Ve Hammadde)",
+    "grup": "uretim",
+    "id": "#1",
+    "tdhp": "730",
+    "tur": "gider"
+   }
+  ],
+  "girisAktifMi": false,
+  "hammaddeCikisGiderKartId": "#3",
+  "hammaddeTipleri": [],
+  "kodSayaclari": {
+   "beden": 3,
+   "cari": 3,
+   "renk": 3
+  },
+  "kullanicilar": [
+   {
+    "ad": "Test",
+    "id": "k1",
+    "sifre": "",
+    "yetkiler": {}
+   }
+  ],
+  "mamulTipleri": [],
+  "ozelKodAlanlari": [
+   {
+    "ad": "Özel Kod 1",
+    "id": "#7",
+    "kapsamAd": "",
+    "kapsamTuru": "genel"
+   }
+  ],
+  "ozelKodEtiketleri": [
+   "Özel Kod 1"
+  ],
+  "prosesGiderKartlari": {
+   "Kesim": "#2"
+  },
+  "prosesler": [
+   {
+    "ad": "Kesim",
+    "id": "p1",
+    "sira": 1
+   }
+  ],
+  "renkKombinasyonlari": [],
+  "renkler": [
+   {
+    "ad": "Siyah",
+    "barkodKodu": 1,
+    "id": "r1",
+    "kod": "",
+    "malzemeTipleri": [],
+    "renkKodu": "#C9B99A",
+    "tip": "Hammadde"
+   },
+   {
+    "ad": "Taba",
+    "barkodKodu": 2,
+    "id": "r2",
+    "kod": "",
+    "malzemeTipleri": [],
+    "renkKodu": "#C9B99A",
+    "tip": "Hammadde"
+   },
+   {
+    "ad": "Bordo",
+    "barkodKodu": 3,
+    "id": "#8",
+    "kod": "101",
+    "renkKodu": "#C9B99A",
+    "tip": "Hammadde"
+   }
+  ],
+  "satisGelirKartId": "#6",
+  "satisGrubuKuruldu": true,
+  "stokCikisGiderKartId": "#5",
+  "stokGirisGelirKartId": "#4"
+ }
+}
