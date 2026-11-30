@@ -129,5 +129,16 @@ const CARI4 = CARI.map((c) => (c.id === "c1" ? { ...c, hareketler: [...c.hareket
   { id: "eski-2", fisNo: "AF-250101002", tarih: GUN, zaman: `${GUN}T08:00:00.000Z`, yon: "Alacak", tutar: 555, paraBirimi: "TRY", urunAd: "İKİZ KART", renk: "Siyah", beden: "Standart", miktar: 1, birimFiyat: 555 }] } : c));
 bekle("3d · aynı adlı iki kart: kimliksiz 'İKİZ KART' kaydı hiçbirine bağlanmaz", [sonAlis(STOK2, CARI4, "t1"), sonAlis(STOK2, CARI4, "t2")], [[100], [200]]);
 
+console.log("\n■ 4 · 1.744.83 ÖNCESİ yazılmış kayıt (cari satırında urunId YOK — canlıdaki SF-261130001 gibi): ortak hareket kimliğiyle çözülür");
+const CARI_ESKI = CARI.map((c) => ({ ...c, hareketler: c.hareketler.map(({ urunId, ...h }) => h) }));
+bekle("4a · eski kayıtlarda urunId gerçekten yok", CARI_ESKI.flatMap((c) => c.hareketler).filter((h) => h.urunId).length, 0);
+const eskiSonra = olc(STOK2, CARI_ESKI);
+["fisToplami", "bakiye", "sonAlis", "maliyet", "gunSonuFiyat", "gunSonuKalemAdlari", "gunSonuIslemAdlari", "fisSatirlari"].forEach((a) =>
+  bekle(`4b · ${a}: urunId'siz eski kayıtta da ad değişikliği sonrası aynı`, eskiSonra[a], sonra[a]));
+// Stok satırı yerelde geçmiş sınırından düşmüşse (ortak kimlik bulunamaz) eski satır bağlanmaz — tahmin yok, belirsiz görünür.
+const STOK_KESIK = STOK2.map((p) => (p.id === "h1" ? { ...p, hareketler: [] } : p));
+bekle("4c · stok satırı yoksa (geçmiş sınırı): h1'e bağlanmaz, son alış boş; kimliksiz olarak raporlanır (ad = güncel ad değil → 0; eski adla 2 değil)",
+  [sonAlis(STOK_KESIK, CARI_ESKI, "h1"), YENI ? E.kimliksizAlislar(CARI_ESKI, STOK_KESIK, urun(STOK_KESIK, "h1")).length : "işlev yok"], [[], 0]);
+
 console.log(hata ? "BAŞARISIZ" : "TAMAM");
 process.exit(hata);

@@ -213,12 +213,12 @@ function gunSonuPBToplam(liste, tutarAl, pbAl) {
   return m;
 }
 
-function gunSonuSonAlislar(cariler, gun) {
+function gunSonuSonAlislar(cariler, gun, stok) {
   const onEk = `${fisOnEki("Alış")}-`;
   const m = new Map();
   (cariler || []).forEach((c) => (c.hareketler || []).forEach((h) => {
     if (!h || !h.fisNo || !String(h.fisNo).startsWith(onEk) || gunSonuGun(h.tarih) > gun) return;
-    const ad = String(h.urunAd || "").toLocaleLowerCase("tr-TR").trim();
+    const ad = hareketUrunKimligi(h, stok);
     const cevrildi = h.hamBirimFiyat != null && h.kalemParaBirimi;
     const fiyat = Number(cevrildi ? h.hamBirimFiyat : h.birimFiyat);
     if (!ad || !(fiyat > 0)) return;
@@ -230,7 +230,7 @@ function gunSonuSonAlislar(cariler, gun) {
 }
 
 function gunSonuAlisFiyati(urun, gun, sonAlislar) {
-  const son = sonAlislar.get(String(urun.ad || "").toLocaleLowerCase("tr-TR").trim());
+  const son = urun.id ? sonAlislar.get(String(urun.id)) : null;
   if (son) return son;
   const f = Number(urun.alisFiyati) || 0;
   return f > 0 ? { fiyat: f, pb: alisPbKodu(urun), kaynak: "kart" } : null;
@@ -291,7 +291,7 @@ function gunSonuVerisi({ gun, defter = "Tümü", cariler, muhasebe, stok, uretim
   // ---- 3) STOK: günün hareketleri (üretim ayrı başlıkta) + gün sonu miktarları ----
   const stokHareketleri = [];
   const uretimHareketleri = [];
-  const sonAlislar = gunSonuSonAlislar(cariler, gun);
+  const sonAlislar = gunSonuSonAlislar(cariler, gun, stok);
   const stokMiktarlari = [];
   (stok || []).forEach((p) => {
     if (!p || p.kategori === "Hizmet") return;

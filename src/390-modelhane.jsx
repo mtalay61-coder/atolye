@@ -504,7 +504,7 @@ function ModelKarti({ model, onGuncelle, onAsamaDegistir, onKoleksiyonaAl, showT
         // PARA BİRİMİ (20 Eylül): USD/EUR alış fiyatı kurla TL'ye.
         // Renk ve boy dahil (21 Eylül) — ürün kartıyla aynı yardımcı.
         // Son alış önce (v1.499.0, 077-alis-ortalama) — ürün kartıyla aynı maliyet.
-        const fiyatR = (r) => hammaddeBirimFiyati(hammaddeler.find((u) => u.id === r.hammaddeUrunId), r.renk, r.beden, kurlar, { cariler, kurGecmisi }).tl;
+        const fiyatR = (r) => hammaddeBirimFiyati(hammaddeler.find((u) => u.id === r.hammaddeUrunId), r.renk, r.beden, kurlar, { cariler, kurGecmisi, stok }).tl;
         const fiyat = (id) => alisFiyatiTL(hammaddeler.find((u) => u.id === id), kurlar);
         const birim = (id) => { const h = hammaddeler.find((u) => u.id === id); return h ? (h.birim || "") : ""; };
         const toplam = satirlar.reduce((t, r) => t + (parseFloat(r.miktar) || 0) * fiyatR(r), 0);

@@ -1646,8 +1646,10 @@ function StokFisiFormu({ pencereId, tip, cari: gelenCari, cariler, stok, asortil
                               sondan farklıysa turuncu — fark ekranda, kaydetmeden önce görülsün. */}
                           {tip === "Alış" && alt.kalemler.length > 0 && (() => {
                             const ilk = alt.kalemler[0];
-                            const son = (sonAlisFiyatlari(cariler, ilk.urunAd, { renk: ilk.renk, sinir: 1 })[0]
-                              || sonAlisFiyatlari(cariler, ilk.urunAd, { sinir: 1 })[0]) || null;
+                            // Ürün KİMLİĞİYLE (v1.744.83): kalemin ürünü stoktan; adla eşleştirme yok.
+                            const ilkUrun = (stok || []).find((p) => p.id === ilk.urunId) || null;
+                            const son = (sonAlisFiyatlari(cariler, ilkUrun, { renk: ilk.renk, sinir: 1, stok })[0]
+                              || sonAlisFiyatlari(cariler, ilkUrun, { sinir: 1, stok })[0]) || null;
                             if (!son) return null;
                             const ayniBirim = (grupPB || ilk.paraBirimi || "TRY") === son.paraBirimi;
                             const farkli = ayniBirim && !fiyatlarFarkli && Math.abs((ilk.birimFiyat || 0) - son.fiyat) > 0.005;

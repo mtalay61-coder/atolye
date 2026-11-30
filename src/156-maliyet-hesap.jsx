@@ -43,7 +43,7 @@ function urunMaliyetHesabi(urun, ctx = {}) {
         const hm = (ctx.tumUrunler || []).find((p) => p.id === s.hammaddeUrunId);
         const ad = hm ? hm.ad : (s.hammaddeAd || "?");
         if (!hm) { eksikler.push(`${ad}: stok kartı bulunamadı`); return; }
-        const bf = hammaddeBirimFiyati(hm, s.renk, s.beden, kurlar, { cariler: ctx.cariler || [], kurGecmisi: ctx.kurGecmisi || [] });
+        const bf = hammaddeBirimFiyati(hm, s.renk, s.beden, kurlar, { cariler: ctx.cariler || [], kurGecmisi: ctx.kurGecmisi || [], stok: ctx.tumUrunler || null });
         if (!(bf.kendiFiyat > 0)) eksikler.push(`${ad}${s.renk ? ` · ${s.renk}` : ""}: fiyatı yok`);
         else if (bf.pb !== "TRY" && !(parseFloat(kurlar[bf.pb]) > 0)) eksikler.push(`${bf.pb} kuru girilmemiş (${ad})`);
         hammadde += (s.miktar || 0) * bf.tl;

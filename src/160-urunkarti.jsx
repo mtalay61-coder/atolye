@@ -5283,7 +5283,7 @@ function ProductMatrixCard({
                   // PARA BİRİMİ (20 Eylül): USD/EUR alış fiyatı kurla TL'ye çevriliyor.
                   // RENK VE BOY DAHİL fiyat (21 Eylül): boy kuralındaki fiyat da okunuyor.
                   // SON ALIŞ ÖNCE (v1.499.0, 077-alis-ortalama): son 3 ayın alış ortalaması / eski alış USD ile.
-                  const bf = hammaddeBirimFiyati(hammadde, g.satirlar[0].renk, g.satirlar[0].beden, kurlar, { cariler, kurGecmisi });
+                  const bf = hammaddeBirimFiyati(hammadde, g.satirlar[0].renk, g.satirlar[0].beden, kurlar, { cariler, kurGecmisi, stok: tumUrunler });
                   const fiyat = bf.tl;
                   if (bf.kendiFiyat > 0 && bf.pb !== "TRY" && !(parseFloat((kurlar || {})[bf.pb]) > 0)) kuruEksikler.add(bf.pb);
                   hammaddeToplami += miktar * fiyat;
@@ -6752,7 +6752,7 @@ function ProductMatrixCard({
                 yan yana — fark % ile. Kaynak cari hareketleri (bkz. sonAlisFiyatlari); ayrı bir kayıt
                 tutulmuyor, fiş silinince liste kendiliğinden düzeliyor. */}
             {(() => {
-              const alislar = sonAlisFiyatlari(cariler, product.ad, { sinir: 10 });
+              const alislar = sonAlisFiyatlari(cariler, product, { sinir: 10, stok: tumUrunler });
               const kartFiyati = product.alisFiyati || 0;
               const kartPB = paraKoduna(product.alisParaBirimi) || "TRY";
               return (
@@ -6801,6 +6801,19 @@ function ProductMatrixCard({
                       </tbody>
                     </table>
                   )}
+                  {/* KİMLİKSİZ ESKİ ALIŞLAR (v1.744.83, 075 `kimliksizAlislar`): adı bu kartla aynı ama ürün kimliği çözülemeyen alış satırları
+                      bu karta BAĞLANMAZ (son alışa ve maliyete girmez) — belirsizlik burada açıkça görünür, tahminle bağ kurulmaz. */}
+                  {(() => {
+                    const kimliksiz = kimliksizAlislar(cariler, tumUrunler, product);
+                    if (!kimliksiz.length) return null;
+                    const ayniAdli = kimliksiz[0].ayniAdliKart || 0;
+                    return (
+                      <div data-kimliksiz-alis={kimliksiz.length} style={{ marginTop: 8, fontSize: 11, color: "var(--erp-warn)", lineHeight: 1.4 }}>
+                        {kimliksiz.length} eski alış kaydı bu adı taşıyor ama ürün kimliği yok — bu karta bağlanmadı (son alış ve maliyete girmiyor)
+                        {ayniAdli > 1 ? `; bu adla ${ayniAdli} kart var` : ""}: {kimliksiz.slice(0, 5).map((a) => `${a.fisNo}${a.fiyat != null ? ` (${a.fiyat.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ${PARA_SEMBOLU[a.paraBirimi] || a.paraBirimi})` : ""}`).join(", ")}{kimliksiz.length > 5 ? " …" : ""}
+                      </div>
+                    );
+                  })()}
                 </div>
               );
             })()}

@@ -94,7 +94,7 @@ function karZararHesapla({ stok, cariler, muhasebe, giderKartlari, donem, defter
   //   • Hammadde vb. (doğrudan satılan): kendi son alış ortalaması → kural → kart.
   // Fiyat BUGÜNÜN maliyeti (satış günününki değil) — ekrandaki açıklama bunu söylüyor.
   // ALAN ADI (20 Eylül): kart `alisParaBirimi` yazıyor — `alisFiyatiTL` onu okuyor.
-  const maliyetBaglami = { cariler, kurGecmisi: muhasebe && muhasebe.kurGecmisi };
+  const maliyetBaglami = { cariler, stok, kurGecmisi: muhasebe && muhasebe.kurGecmisi };
   const birimMaliyetOnbellek = new Map();
   const kzBirimMaliyet = (p, h) => {
     const anahtar = `${p.id}|${stokAnahtarNrm(h.renk)}|${stokAnahtarNrm(h.beden)}`;

@@ -25,7 +25,9 @@ const kurlar = { USD: 40, EUR: 45 };
 const kurGecmisi = [{ tarih: "2026-09-01T12:00:00Z", USD: 40 }, { tarih: "2026-03-02T12:00:00Z", USD: 32 }];
 const deri = { id: "d", ad: "Deri", kategori: "Hammadde", alisFiyati: 70, variants: [] };
 const fermuar = { id: "f", ad: "Fermuar", kategori: "Hammadde", alisFiyati: 3, variants: [] };
-const hr = (fisNo, tarih, urunAd, renk, beden, miktar, birimFiyat, ek = {}) => ({ id: fisNo + urunAd + renk + beden, fisNo, tarih, urunAd, renk, beden, miktar, birimFiyat, paraBirimi: "TRY", ...ek });
+// v1.744.83: alışlar ürüne KİMLİKLE bağlanır — satırlar 1.744.83 sonrası yazım gibi `urunId` taşır.
+const URUN_KIMLIGI = { Deri: "d", Fermuar: "f" };
+const hr = (fisNo, tarih, urunAd, renk, beden, miktar, birimFiyat, ek = {}) => ({ id: fisNo + urunAd + renk + beden, fisNo, tarih, urunId: URUN_KIMLIGI[urunAd], urunAd, renk, beden, miktar, birimFiyat, paraBirimi: "TRY", ...ek });
 const cariler = [{ id: "t", unvan: "Tedarikçi", hareketler: [
   hr("AF-1", "2026-09-10", "Deri", "Siyah", "", 10, 100),
   hr("AF-2", "2026-08-01", "Deri", "Siyah", "", 30, 80),
@@ -41,6 +43,9 @@ const cariler = [{ id: "t", unvan: "Tedarikçi", hareketler: [
   hr("AF-8", "2026-09-03", "Deri", "Beyaz", "", 30, 120, { hamBirimFiyat: 3, kalemParaBirimi: "USD" }),
   // Hiç kur geçmişi olmayan tarihte eski TL alış
   hr("AF-9", "2025-01-10", "Deri", "Gri", "", 10, 50),
+  // KİMLİKSİZ eski satır (v1.744.83): adı "Deri" ama ürün kimliği yok, stokta ortak kimlikli satır yok → maliyete GİRMEZ. 1000 metre × 1 ₺:
+  // bağlansaydı Siyah ortalaması 85 yerine ~3,3 çıkardı — ilk iddia bunu da sınıyor.
+  { id: "kimliksiz", fisNo: "AF-K", tarih: "2026-09-11", urunAd: "Deri", renk: "Siyah", beden: "", miktar: 1000, birimFiyat: 1, paraBirimi: "TRY" },
 ] }];
 const b = { cariler, kurGecmisi, bugun };
 

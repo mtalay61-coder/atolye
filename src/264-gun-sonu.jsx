@@ -32,12 +32,14 @@ function gunSonuPBToplam(liste, tutarAl, pbAl) {
 
 // ALIŞ FİYATI: ürünün gün sonuna kadarki EN SON alış fişi fiyatı (renk/beden ayırmadan; kalemin kendi birimi — çevrildiyse
 // ham fiyat, 077 `alisDizini` ile aynı okuma); alış fişi yoksa kart alış fiyatı (`alisFiyati` + `alisPbKodu`).
-function gunSonuSonAlislar(cariler, gun) {
+// ÜRÜN KİMLİĞİYLE (v1.744.83, 074): anahtar ürün kimliği (satırdaki `urunId` ya da stok satırıyla ortak hareket kimliği). Eskiden ürün
+// adıyla — kart adı değişince stok tutarı kart fiyatına düşüyor, aynı adlı iki kart aynı fiyatı alıyordu. Kimliksiz eski satır bağlanmaz.
+function gunSonuSonAlislar(cariler, gun, stok) {
   const onEk = `${fisOnEki("Alış")}-`;
   const m = new Map();
   (cariler || []).forEach((c) => (c.hareketler || []).forEach((h) => {
     if (!h || !h.fisNo || !String(h.fisNo).startsWith(onEk) || gunSonuGun(h.tarih) > gun) return;
-    const ad = String(h.urunAd || "").toLocaleLowerCase("tr-TR").trim();
+    const ad = hareketUrunKimligi(h, stok);
     const cevrildi = h.hamBirimFiyat != null && h.kalemParaBirimi;
     const fiyat = Number(cevrildi ? h.hamBirimFiyat : h.birimFiyat);
     if (!ad || !(fiyat > 0)) return;
@@ -48,7 +50,7 @@ function gunSonuSonAlislar(cariler, gun) {
   return m;
 }
 function gunSonuAlisFiyati(urun, gun, sonAlislar) {
-  const son = sonAlislar.get(String(urun.ad || "").toLocaleLowerCase("tr-TR").trim());
+  const son = urun.id ? sonAlislar.get(String(urun.id)) : null;
   if (son) return son;
   const f = Number(urun.alisFiyati) || 0;
   return f > 0 ? { fiyat: f, pb: alisPbKodu(urun), kaynak: "kart" } : null;
@@ -109,7 +111,7 @@ function gunSonuVerisi({ gun, defter = "Tümü", cariler, muhasebe, stok, uretim
   // ---- 3) STOK: günün hareketleri (üretim ayrı başlıkta) + gün sonu miktarları ----
   const stokHareketleri = [];
   const uretimHareketleri = [];
-  const sonAlislar = gunSonuSonAlislar(cariler, gun);
+  const sonAlislar = gunSonuSonAlislar(cariler, gun, stok);
   const stokMiktarlari = [];
   (stok || []).forEach((p) => {
     if (!p || p.kategori === "Hizmet") return;

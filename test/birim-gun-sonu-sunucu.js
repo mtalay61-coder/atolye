@@ -46,7 +46,9 @@ function veritabani(gunSonuAyar, fisDenetimi) {
     ],
     varyantlar: [],
     stok_hareketleri: [
-      { id: "h1", urun_id: "u1", renk: "Siyah", beden: "", miktar: 10, kaynak: "Satınalma", tarih: `${BUGUN}T08:00:00.000Z`, fis_no: "AF-1" },
+      // Kimlik cari satırıyla ORTAK ("a1"): gerçek fişte stok ve cari satırı aynı kimliği taşır (078 fisYaz). Son alış fiyatı ürüne bu bağla
+      // bulunur (v1.744.83, ad değil kimlik); eskiden test farklı kimlik veriyor, eşleşme ürün adından geliyordu.
+      { id: "a1", urun_id: "u1", renk: "Siyah", beden: "", miktar: 10, kaynak: "Satınalma", tarih: `${BUGUN}T08:00:00.000Z`, fis_no: "AF-1" },
       { id: "h2", urun_id: "u1", renk: "Taba", beden: "", miktar: 5, kaynak: "Açılış", tarih: "2026-01-01T08:00:00.000Z", fis_no: "AC-1" },
       { id: "h3", urun_id: "u2", renk: "Siyah", beden: "41", miktar: 6, kaynak: "Üretim", tarih: "2026-01-01T08:00:00.000Z", fis_no: "1001" },
       { id: "h4", urun_id: "u2", renk: "Siyah", beden: "42", miktar: 4, kaynak: "Üretim", tarih: "2026-01-01T08:00:00.000Z", fis_no: "1001" },
