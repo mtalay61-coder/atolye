@@ -1,0 +1,5 @@
+istemci: 1.744.71 · commit 2c60760 · test.html SHA-256 d1f06fb9f008cdff110c44dfce33ac987b4c0dbf043fa6592f66e3257c5c858f
+sürücü: tanim-durum-tek.js (o anki adıyla kz.js; aynı içerik) · önyükleyici https-kok-onyukle.js · köken HTTPS
+goc-*    : DEPO_KALICI_YALNIZ=tanimlar:data — yenilemede yalnız Tanımlar kopyası taşınır, stok / cari tohuma döner (ESKİ DÜZENEĞİN EŞDEĞERİ) → açılış göçü yeniden çalışır
+kalici-* : bütün depo kalıcı (gerçek cihaz gibi) → açılış göçü yenilemede çalışmaz
+durum: K5–K9, sıra bekleyen-once · tarih: 2026-11-30T08:03:24Z

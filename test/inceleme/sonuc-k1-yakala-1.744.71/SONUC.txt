@@ -1,0 +1,25 @@
+t1-2 otomatik-once: AYNI
+t1-3 bekleyen-once: AYNI
+t1-4 otomatik-once: AYNI
+t1-1 bekleyen-once: AYNI
+t2-1 bekleyen-once: AYNI
+t2-4 otomatik-once: AYNI
+t2-3 bekleyen-once: AYNI
+t2-2 otomatik-once: AYNI
+t3-4 otomatik-once: AYNI
+t3-2 otomatik-once: AYNI
+t3-1 bekleyen-once: AYNI
+t3-3 bekleyen-once: AYNI
+t4-2 otomatik-once: AYNI
+t4-1 bekleyen-once: AYNI
+t4-4 otomatik-once: AYNI
+t4-3 bekleyen-once: AYNI
+t5-1 bekleyen-once: AYNI
+t5-3 bekleyen-once: AYNI
+t5-2 otomatik-once: AYNI
+t5-4 otomatik-once: AYNI
+t6-2 otomatik-once: AYNI
+t6-1 bekleyen-once: AYNI
+t6-4 otomatik-once: AYNI
+t6-3 bekleyen-once: AYNI
+K1 (file://, yük altında): 24 AYNI · 0 FARKLI

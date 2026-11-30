@@ -8,7 +8,7 @@
 #    o klasöre kopyalanır (sabit adlı sonuç dosyaları istemciler arasında ezilmesin).
 #  · Her klasörün BASLIK.txt'i: istemci sürümü, commit, kaydedilmemiş değişiklik, yayın HTML'i ve sınanan test.html'in SHA-256 özeti.
 set -uo pipefail
-K=$1; ADAY=$2; GERI=$3; ESKI=$4
+K=$1; ADAY=$2; GERI=$3; ESKI=$4; GT=${5:-$K.tmp}   # GT: özel /tmp'lerin kökü (tarayıcı profilleri de oraya yazılır — depo dışında tutulur)
 R=$(cd "$(dirname "$0")/../.." && pwd); G=$R/stok-v2/guvenlik; T=b12_vosyr
 export PGHOST=localhost PGUSER=postgres PW_CHROMIUM=${PW_CHROMIUM:-/opt/pw-browsers/chromium}
 mkdir -p "$K"
@@ -27,12 +27,13 @@ kos() { local C=$1 ad=$2; shift 2; pgac; mkdir -p "$C/ekran"; local isaret=$(mkt
   find "$R/test/inceleme" -maxdepth 1 -name 'sonuc-*' -newer "$isaret" -exec cp {} "$C/ekran/" \; ; rm -f "$isaret"
   echo "== $ad: $(ozet < "$dosya")" >> "$C/OZET.txt"; }
 # 1 · senaryo takımları (özel /tmp)
-for e in "aday:$ADAY" "geri-donus:$GERI"; do ad=${e%%:*}; I=${e#*:}; C="$K/$ad"; mkdir -p "$C/tmp"
+for e in "aday:$ADAY" "geri-donus:$GERI"; do ad=${e%%:*}; I=${e#*:}; C="$K/$ad"; mkdir -p "$C"; OT="$GT/$ad"; rm -rf "$OT"; mkdir -p "$OT"
   (cd "$I/test" && node derle.js > /dev/null && node paket-test.js > /dev/null); baslik "$I" "$C"
-  unshare -m bash -c "mount --bind '$C/tmp' /tmp && cd '$I' && KOSU_IS=4 ./test/kosu.sh" > "$C/kosu.log" 2>&1
+  unshare -m bash -c "mount --bind '$OT' /tmp && cd '$I' && KOSU_IS=4 ./test/kosu.sh" > "$C/kosu.log" 2>&1
+  mkdir -p "$C/senaryo-ciktilari"; cp "$OT"/yeni-*.txt "$OT"/yeni-*.cikis "$C/senaryo-ciktilari/" 2>/dev/null
   { cat "$C/BASLIK.txt"; echo "senaryo AYNI: $(grep -a -c 'senaryo .* AYNI' "$C/kosu.log") · ötekiler: $(grep -a 'senaryo .*\(FARKLI\|ATLANDI\|HATA\)\|HATALI ──' "$C/kosu.log" | tr '\n' ' ')"; echo "son satır: $(tail -1 "$C/kosu.log")"; } > "$C/KOSU-OZET.txt"
   # FARKLI çıkan her senaryonun o koşudaki çıktısı özel /tmp'de durur; altınla farkı yanına yazılır
-  for s in $(grep -a -o 'senaryo [a-z0-9-]* \.* FARKLI' "$C/kosu.log" | awk '{print $2}'); do diff "$I/test/altin-$s.txt" "$C/tmp/yeni-$s.txt" > "$C/FARKLI-$s.diff"; done
+  for s in $(grep -a -o 'senaryo [a-z0-9-]* \.* FARKLI' "$C/kosu.log" | awk '{print $2}'); do diff "$I/test/altin-$s.txt" "$OT/yeni-$s.txt" > "$C/FARKLI-$s.diff"; done
 done
 # 2 · sunucu sınamaları (istemcisiz) — kendi klasörü
 C="$K/sunucu"; mkdir -p "$C"; { echo "istemcisiz · atolye-r commit $(git -C "$R" rev-parse --short HEAD)"; echo "78-r-uygula.sql SHA-256 $(sha256sum $G/78-r-uygula.sql | cut -d' ' -f1)"; echo "tarih: $(date -u +%FT%TZ)"; } > "$C/BASLIK.txt"

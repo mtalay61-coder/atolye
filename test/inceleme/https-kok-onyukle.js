@@ -83,20 +83,28 @@ Module._load = function (istek, ust, anaMi) {
     if (!KOK) throw new Error("ortak.js TEST_KOK yok — bu istemci HTTPS kökenini desteklemiyor");
     m.uygulamaAc = async (tohum, ops = {}) => {
       const o = { ...ops }; const once = o.onceRota; const n = (sayac.acilis += 1);
-      o.adres = KOK + "test.html";
+      // YALNIZ_KAYIT=1: köken ve depo DEĞİŞMEZ (senaryonun kendi kökeni, geri koyması dahil) — yalnız istek günlüğü ve depo dökümü
+      // (K1'in file:// kökenindeki farkını kanıtıyla yakalamak için).
+      const yalnizKayit = process.env.YALNIZ_KAYIT === "1";
+      if (!yalnizKayit) o.adres = KOK + "test.html";
       o.onceRota = async (s) => {
         const ekle = s.addInitScript.bind(s);
-        s.addInitScript = async (fn, arg) => {
+        if (!yalnizKayit) s.addInitScript = async (fn, arg) => {
           if (typeof fn === "function" && /window\.__depo\s*\[[^\]]+\]\s*=/.test(String(fn))) { sayac.geriKoymaAtlandi += 1; return undefined; }
           return ekle(fn, arg);
         };
         // İstek günlüğü (dökümde): okuma dışı istekler ve belge yüklemeleri — yenilemeden sonra NE yazıldığını görmek için.
         const gunluk = []; s.__sinamaIstekGunlugu = gunluk; const t0 = Date.now();
+        // Tanımlar OKUMALARI da (sorgusuyla): `tekilYaz` sürüm koşullu yazmadan önce "tanimlar?...select=veri,surum" okur — yazma
+        // denemesinin izi, yazma reddedilse de görünür. Senaryonun bağlantı olayı ve iş bırakma anları işaret olarak eklenir.
+        s.on("request", (r) => { if (r.method() === "GET" && /\/rest\/v1\/tanimlar\?/.test(r.url())) gunluk.push(`${Date.now() - t0}ms GET ${r.url().replace(/^https?:\/\/[^/]+/, "")}`); });
+        const asilDegerlendir = s.evaluate.bind(s);
+        s.evaluate = (fn, ...a) => { const k = String(fn); if (/__tanimIsBirak\[/.test(k)) gunluk.push(`${Date.now() - t0}ms ── İŞ BIRAKILDI: ${a[0]}`); else if (/new Event\("online"\)/.test(k)) gunluk.push(`${Date.now() - t0}ms ── BAĞLANTI OLAYI`); return asilDegerlendir(fn, ...a); };
         s.on("request", (r) => { if (r.method() !== "GET" && r.method() !== "HEAD" && r.method() !== "OPTIONS") { const yol = r.url().replace(/^https?:\/\/[^/]+/, "").split("?")[0]; const govde = /\/(tanimlar|gunluk)$/.test(yol) ? " " + String(r.postData() || "").replace(/\s+/g, " ").slice(0, Number(process.env.DEPO_GOVDE || 0)) : ""; gunluk.push(`${Date.now() - t0}ms ${r.method()} ${yol}${govde}`); } });
         s.on("load", () => gunluk.push(`${Date.now() - t0}ms YÜKLENDİ ${s.url()}`));
         if (once) await once(s);
         if (process.env.DEPO_KALICI_ANINDA === "1") await ekle(() => { window.__sinamaDepoAninda = true; });
-        await ekle(kaliciDepo, { anahtar: KALICI_ANAHTAR, yalniz: YALNIZ, haric: HARIC });   // ortak.js'in tohum kutusundan SONRA: yenilemede kalıcı kopya geçerli
+        if (!yalnizKayit) await ekle(kaliciDepo, { anahtar: KALICI_ANAHTAR, yalniz: YALNIZ, haric: HARIC });   // ortak.js'in tohum kutusundan SONRA: yenilemede kalıcı kopya geçerli
       };
       const r = await asil(tohum, o);
       const kapat = r.tarayici.close.bind(r.tarayici);

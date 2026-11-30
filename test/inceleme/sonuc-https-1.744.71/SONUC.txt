@@ -10,3 +10,15 @@ mamul-renk-kodlu yuk2-3: AYNI · açılış/geri koyma atlandı: "acilis":1,"ger
 mamul-renk-kodlu yuk2-4: AYNI · açılış/geri koyma atlandı: "acilis":1,"geriKoymaAtlandi":0 · köken: "koken":"https://atolye-test.invalid" 
 mamul-renk-kodlu yuk2-2: AYNI · açılış/geri koyma atlandı: "acilis":1,"geriKoymaAtlandi":0 · köken: "koken":"https://atolye-test.invalid" 
 tanim-is-sirasi tek1: FARKLI (çıkış 0) · açılış/geri koyma atlandı: "acilis":18,"geriKoymaAtlandi":10 · köken: "koken":"https://atolye-test.invalid" 
+tanim-is-sirasi tek2: FARKLI (çıkış 0) · açılış/geri koyma atlandı: "acilis":18,"geriKoymaAtlandi":10 · köken: "koken":"https://atolye-test.invalid" 
+tanim-is-sirasi tek3: FARKLI (çıkış 0) · açılış/geri koyma atlandı: "acilis":18,"geriKoymaAtlandi":10 · köken: "koken":"https://atolye-test.invalid" 
+tanim-is-sirasi yuk1-4: FARKLI (çıkış 0) · açılış/geri koyma atlandı: "acilis":18,"geriKoymaAtlandi":10 · köken: "koken":"https://atolye-test.invalid" 
+tanim-is-sirasi yuk1-3: FARKLI (çıkış 0) · açılış/geri koyma atlandı: "acilis":18,"geriKoymaAtlandi":10 · köken: "koken":"https://atolye-test.invalid" 
+tanim-is-sirasi yuk1-1: FARKLI (çıkış 0) · açılış/geri koyma atlandı: "acilis":18,"geriKoymaAtlandi":10 · köken: "koken":"https://atolye-test.invalid" 
+tanim-is-sirasi yuk1-2: FARKLI (çıkış 0) · açılış/geri koyma atlandı: "acilis":18,"geriKoymaAtlandi":10 · köken: "koken":"https://atolye-test.invalid" 
+tanim-is-sirasi yuk2-3: FARKLI (çıkış 0) · açılış/geri koyma atlandı: "acilis":18,"geriKoymaAtlandi":10 · köken: "koken":"https://atolye-test.invalid" 
+tanim-is-sirasi yuk2-2: FARKLI (çıkış 0) · açılış/geri koyma atlandı: "acilis":18,"geriKoymaAtlandi":10 · köken: "koken":"https://atolye-test.invalid" 
+tanim-is-sirasi yuk2-1: FARKLI (çıkış 0) · açılış/geri koyma atlandı: "acilis":18,"geriKoymaAtlandi":10 · köken: "koken":"https://atolye-test.invalid" 
+tanim-is-sirasi yuk2-4: FARKLI (çıkış 0) · açılış/geri koyma atlandı: "acilis":18,"geriKoymaAtlandi":10 · köken: "koken":"https://atolye-test.invalid" 
+mamul-renk-kodlu: 11 AYNI · 0 FARKLI
+tanim-is-sirasi: 0 AYNI · 11 FARKLI

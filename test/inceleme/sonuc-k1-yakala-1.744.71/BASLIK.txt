@@ -1,0 +1,3 @@
+istemci: 1.744.71 · commit 2c60760 · test.html SHA-256 d1f06fb9f008cdff110c44dfce33ac987b4c0dbf043fa6592f66e3257c5c858f
+köken: senaryonun kendisi (K1: file://) · önyükleyici YALNIZ_KAYIT=1 (köken ve depo değişmez)
+tarih: 2026-11-30T08:03:28Z

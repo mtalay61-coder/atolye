@@ -1,0 +1,18 @@
+Pencere = sayfa yenilendikten sonra, senaryonun ilk iş bırakmasından ÖNCE (sıra kilitleri kapalıyken) giden istekler.
+goc    K5: göç günlüğü 1 · sürümlü Tanımlar okuması 3 · Tanımlar yazması 0 | son: yazıldı=False sunucu değişti=False defterde=True taban kayıp işareti=True inceleme=CAKISMA sunucu=['Lacivert', 'Siyah Süet', 'Taba'] yerel=['Siyah Mat', 'Taba']
+         Açılış göçü: 5 varyantın hareketsiz başlangıç miktarı açılış fişine bağlandı
+goc    K6: göç günlüğü 1 · sürümlü Tanımlar okuması 3 · Tanımlar yazması 0 | son: yazıldı=False sunucu değişti=False defterde=True taban kayıp işareti=True inceleme=CAKISMA sunucu=['Lacivert', 'Siyah Süet', 'Taba'] yerel=['Siyah Mat', 'Taba']
+         Açılış göçü: 5 varyantın hareketsiz başlangıç miktarı açılış fişine bağlandı
+goc    K7: göç günlüğü 1 · sürümlü Tanımlar okuması 3 · Tanımlar yazması 0 | son: yazıldı=False sunucu değişti=False defterde=True taban kayıp işareti=False inceleme=CAKISMA sunucu=['Lacivert', 'Siyah Süet', 'Taba'] yerel=['Siyah Mat', 'Taba']
+         Açılış göçü: 5 varyantın hareketsiz başlangıç miktarı açılış fişine bağlandı
+goc    K8: göç günlüğü 1 · sürümlü Tanımlar okuması 3 · Tanımlar yazması 0 | son: yazıldı=False sunucu değişti=False defterde=True taban kayıp işareti=True inceleme=CAKISMA sunucu=['Lacivert', 'Siyah Süet', 'Taba'] yerel=['Siyah', 'Taba', 'Yerel Mor']
+         Açılış göçü: 5 varyantın hareketsiz başlangıç miktarı açılış fişine bağlandı
+goc    K9: göç günlüğü 3 · sürümlü Tanımlar okuması 3 · Tanımlar yazması 2 | son: yazıldı=True sunucu değişti=True defterde=False taban kayıp işareti=False inceleme=None sunucu=['Lacivert', 'Siyah', 'Taba', 'Yerel Mor'] yerel=['Lacivert', 'Siyah', 'Taba', 'Yerel Mor']
+         Açılış göçü: 5 varyantın hareketsiz başlangıç miktarı açılış fişine bağlandı
+         Tanımlar bulutla birleştirildi (açılış göçü): başka cihazdan 1 öğe korundu (renkler 1); 3 öğede sunucudaki değişiklik korundu (ölçüler 3)
+         Tanımlar bulutla birleştirildi (açılış göçü (stok başlangıç)): başka cihazdan 1 öğe korundu (renkler 1); 3 öğede sunucudaki değişiklik korundu (ölçüler 3)
+kalici K5: göç günlüğü 0 · sürümlü Tanımlar okuması 1 · Tanımlar yazması 0 | son: yazıldı=False sunucu değişti=False defterde=True taban kayıp işareti=True inceleme=CAKISMA sunucu=['Lacivert', 'Siyah Süet', 'Taba'] yerel=['Siyah Mat', 'Taba']
+kalici K6: göç günlüğü 0 · sürümlü Tanımlar okuması 1 · Tanımlar yazması 0 | son: yazıldı=False sunucu değişti=False defterde=True taban kayıp işareti=True inceleme=CAKISMA sunucu=['Lacivert', 'Siyah Süet', 'Taba'] yerel=['Siyah Mat', 'Taba']
+kalici K7: göç günlüğü 0 · sürümlü Tanımlar okuması 1 · Tanımlar yazması 0 | son: yazıldı=False sunucu değişti=False defterde=True taban kayıp işareti=False inceleme=CAKISMA sunucu=['Lacivert', 'Siyah Süet', 'Taba'] yerel=['Siyah Mat', 'Taba']
+kalici K8: göç günlüğü 0 · sürümlü Tanımlar okuması 1 · Tanımlar yazması 0 | son: yazıldı=False sunucu değişti=False defterde=True taban kayıp işareti=True inceleme=CAKISMA sunucu=['Lacivert', 'Siyah Süet', 'Taba'] yerel=['Siyah', 'Taba', 'Yerel Mor']
+kalici K9: göç günlüğü 0 · sürümlü Tanımlar okuması 1 · Tanımlar yazması 0 | son: yazıldı=True sunucu değişti=True defterde=False taban kayıp işareti=False inceleme=None sunucu=['Lacivert', 'Siyah', 'Taba', 'Yerel Mor'] yerel=['Lacivert', 'Siyah', 'Taba', 'Yerel Mor']
