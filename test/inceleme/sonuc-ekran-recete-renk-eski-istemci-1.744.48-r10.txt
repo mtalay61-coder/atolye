@@ -1,4 +1,4 @@
-ekran-recete-renk-eski-istemci · istemci 1.744.48 · PostgreSQL kipi (şablon b12_vosyr10) · Paket R sürüm 10
+ekran-recete-renk-eski-istemci · istemci 1.744.48 · PostgreSQL kipi (şablon b12_vosyr10b) · Paket R sürüm 10
   başlangıç reçete: ["ASTAR/Siyah:Siyah:r-siyah","ASTAR/Taba:Siyah:r-siyah","DERİ/Siyah:Standart:r-standart","DERİ/Taba:Standart:r-standart","TELA/Siyah:Siyah:r-siyah"]
 
 ■ 1 · Ürün kartı › Reçete › DERİ şeridi "kartına sonradan renk eklendi": Siyah modeli için hammadde rengi "Bej" (Standart satır; canlıdaki durum)

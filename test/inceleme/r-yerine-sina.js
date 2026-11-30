@@ -85,7 +85,14 @@ const kimliksiz = ({ id, ...r }) => r;   // 1.744.48: `const { id, ...rest } = s
 
   await kur([S("k4", "Siyah", "r-siyah", "Taba", { mamulRenkId: "r-taba" })]); i0 = await iz();
   r = await yaz([S("k4", "Siyah", "r-siyah", "Taba", { mamulRenkId: "r-taba" }), S("k4n", "Siyah", "r-siyah", "Siyah", { mamulRenkId: "r-taba" })]);
-  k("K4 kopya görünümlü GERÇEK ÇELİŞKİ: mamul rengi adı Siyah + kimliği Taba (eski istemci mamul kimliği yazmaz): KR081, reçete aynı", [r.kod, await iz()], ["KR081", i0]);
+  // K4: 1.744.71'in yazdığı (mamul rengi kimlikli) satırı geri dönüş istemcisi (1.744.72 = 1.744.48 kodu) eksik model rengi için kopyalar:
+  // model rengi adı değişir, kimlik kaynaktan eski kalır. Veri "ad Siyah + kimlik Taba" görünür ama kaynak satır DEĞİŞMEDEN duruyor ve
+  // tutarlı (Taba / r-taba): bu bayat kimliktir, ret değil — kimlik yeni addan (mamulün varyantlarından) yeniden bulunur.
+  k("K4 geri dönüş istemcisinin kopyası, kaynak mamul rengi kimlikli (Taba / r-taba) → Siyah modeli: kabul, mamul rengi kimliği r-siyah (addan)",
+    [r.kod, (await c.query(`select x ->> 'mamulRenkId' i from public.urunler u, jsonb_array_elements(u.recete) x where u.id = 'm' and x ->> 'mamulRenk' = 'Siyah'`)).rows.map((z) => z.i)], ["tamam", ["r-siyah"]]);
+  await kur([S("k5", "Siyah", "r-siyah", "Siyah", { mamulRenkId: "r-taba" })]); i0 = await iz();
+  r = await yaz([S("k5", "Siyah", "r-siyah", "Siyah", { mamulRenkId: "r-taba" }), S("k5n", "Siyah", "r-siyah", "Siyah", { mamulRenkId: "r-taba", miktar: 2 })]);
+  k("K5 ÇELİŞKİLİ kaynağın (mamul rengi adı Siyah + kimliği Taba) adı ve kimliği AYNEN kopyalandı: bayat değil → KR081, reçete aynı", [r.kod, await iz()], ["KR081", i0]);
 
   console.log("— değişmeyen davranış");
   await kur([A, B]);

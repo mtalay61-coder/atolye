@@ -34,6 +34,8 @@ begin
      and nullif(eski ->> ''renkId'', '''') is not distinct from rid and (eski ->> ''beden'') is not distinct from (yeni ->> ''beden'') and nullif(eski ->> ''olcuId'', '''') is not distinct from oid_;
   m_ayni := eski is not null and (eski ->> ''mamulRenk'') is not distinct from (yeni ->> ''mamulRenk'') and nullif(eski ->> ''mamulRenkId'', '''') is not distinct from mrid
      and (eski ->> ''mamulBeden'') is not distinct from (yeni ->> ''mamulBeden'') and nullif(eski ->> ''mamulOlcuId'', '''') is not distinct from moid;
+  -- KOPYA (sürüm 10, `rct_recete_koru` kopyalama eşleşmesi): eski satır yalnız bayat kimlik tespiti içindir; iki taraf da doğrulanır.
+  if coalesce(eski ->> ''__kopya'', '''') = ''true'' then h_ayni := false; m_ayni := false; end if;
   if h_ayni and m_ayni then return yeni; end if;
   if not h_ayni and hid is not null then   -- hammaddesi henüz seçilmemiş taslak satırda hammadde tarafı yok
   select ad, coalesce(nullif(btrim(olcu_tipi), ''''), ''Beden'') into hadi, tip from public.urunler where id = hid;
@@ -176,10 +178,10 @@ begin
         select count(*), count(distinct jsonb_build_array(o -> ''renk'', o -> ''renkId'')), min(o::text) into ns, ny, nasil
           from jsonb_array_elements(old.recete) o where coalesce(o ->> ''id'', '''') <> '''' and (o ->> ''id'') = any(yeni_idler) and public.rct_kopya_anahtar(o) = k;
         if ns > 0 then
-          -- Kaynak yalnız HAMMADDE tarafının eskisidir: eski istemci mamul rengi kimliği yazmaz (canlıda hiç yok), kopyada taşınan bir
-          -- mamul kimliği de olamaz. Eskiye yeni satırın mamul rengi adı konur, kimliği çıkarılır: yeni satır mamul rengi kimliği
-          -- taşıyorsa mamul tarafı YENİ satır gibi tam doğrulanır (adla çelişen kimlik KR081 — `r-sunucu` MK1).
-          if ny = 1 then e := (nasil::jsonb - ''mamulRenkId'') || jsonb_build_object(''mamulRenk'', x -> ''mamulRenk''); else belirsiz := true; end if;
+          -- Kopya YENİ bir bağdır: "değişmeyen taraf doğrulanmaz" istisnası UYGULANMAZ (`__kopya`). Kaynaktan yalnız "adı değişti, kimliği
+          -- eski kaldı" (bayat) bilgisi kullanılır: 1.744.48 model rengini ve hammadde rengini değiştirip eski kimlikleri taşır → kimlikler
+          -- YENİ adlardan yeniden bulunur. Çelişkili bir kaynağın adı da kimliği de AYNEN kopyalanırsa bayat değildir → KR081 (`r-sunucu` MK1).
+          if ny = 1 then e := nasil::jsonb || ''{"__kopya": true}''::jsonb; else belirsiz := true; end if;
         end if;
       end if;
     end if;
