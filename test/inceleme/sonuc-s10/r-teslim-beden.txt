@@ -1,0 +1,85 @@
+r-teslim-beden-sina · şablon b12_vosyr10 · Paket R: KURULU · sürüm 10 · oturum açmış kullanıcı sorabilir: evet
+— 1 · 40 ve 41'li emirde YALNIZ 41 teslim edilir (iş: 40×5 + 41×5; teslim 41×5, kalan 40×5)
+  ✓ B1 BULGU: 41 teslim edilirken 40'ın reçete satırıyla (t40, 2 × 5 = 10) tüketim: REDDEDİLMELİ
+  ✓ B1 retten sonra fiş, hareket, varyant, atama ve miktarlar AYNI; iş teslim alınmadı
+  ✓ B2 41 satırı ama miktar 40 + 41 kadar (3 × 10 = 25… yanlış adet): reddedilir
+  ✓ B3 'Tüm Bedenler' satırı emrin TAMAMI kadar (1 × 10) tüketildi, teslim 5: reddedilir
+  ✓ B4 teslimde tüketilmesi gereken 41 satırı (t41) EKSİK: reddedilir
+  ✓ B5 aynı reçete satırı iki kez: reddedilir
+  ✓ B2–B5 retlerden sonra hiçbir şey değişmedi
+  ✓ B6 MEŞRU: yalnız 41 satırı (3 × 5) + 'Tüm Bedenler' (1 × 5): kabul; iş teslim alındı, kalan 40×5 açıldı
+— 2 · kalan iş (40×5), elle verilen YOK (sürüm 9): reçeteden hesaplanan hammadde kalan teslimde KENDİ ADEDİ kadar düşülür
+    (sürüm 8 beklentisi yanlıştı: kalan iş tek genel bayrakla 'hammaddesi düşüldü' sayılıyor, 40×5'in malzemesi hiç düşmüyordu)
+  ✓ K2 kalan iş hammadde TÜKETİMSİZ teslim (yalnız mamul girişi): reddedilir — 40'ın satırı (t40 2 × 5) ve Tüm Bedenler (1 × 5) eksik
+  ✓ K2 retten sonra hiçbir şey değişmedi
+  ✓ K1 kalan teslimde 40'ın satırı (2 × 5) + Tüm Bedenler (1 × 5): kabul
+  ✓ K3 iki kısmi teslimin toplamı (ASTAR / DİĞER) = tam teslim (40×5 + 41×5: 2×5 + 3×5 = 25 / 1×10 = 10)
+— 3 · teslim dağılımı verilen işi aşamaz (iş 40×5 + 41×5; teslim 41×6 + 40×4 — toplam aynı)
+  ✓ D1 41'den verilenden fazla teslim (6 > 5): reddedilir (B4 denetimi, KR031)
+  ✓ D1 hiçbir şey değişmedi
+  ✓ D2 MEŞRU tam teslim (40×5 + 41×5): kabul
+— 4 · AÇIK TESLİM FORMU sırasında reçete değişir (başka cihaz; satır kimliği aynı kalır). İstemci formu açtığı andaki reçeteyle hesaplar
+  ✓ F1 form açıkken t40'ın bedeni 40 → 41 yapıldı; istemci (eski reçete) t40'ı atladı: t40 artık bu teslimde tüketilmeli → reddedilir
+  ✓ F2 form açıkken t41'in bedeni 41 → 40 yapıldı; istemci t41'i 41 sanıp gönderdi: satır artık bu teslimde olmayan bedenin → reddedilir
+  ✓ F3 form açıkken 'Tüm Bedenler' → 41 yapıldı (tam teslim); istemci 1 × 10 gönderdi, güncel reçeteye göre 1 × 5: reddedilir
+  ✓ F4 form açıkken t41 '41' → 'Tüm Bedenler' yapıldı (tam teslim); istemci 3 × 5 gönderdi, güncel reçeteye göre 3 × 10: reddedilir
+  ✓ F1–F4 retlerden sonra fiş, hareket, varyant, atama ve miktarlar AYNI
+  ✓ F5 sayfa yenilenip güncel reçeteyle (t41 'Tüm Bedenler' 3 × 10) gönderildi: kabul
+— 4b · reçete satırları YALNIZ ADLI (mamul renk / beden kimliği yazılmamış eski satırlar): beden adı mamulün kendi varyantlarından çözülür
+  ✓ N1 adlı satırlarla da: 41 teslim edilirken 40'ın satırı reddedilir
+  ✓ N1 hiçbir şey değişmedi
+  ✓ N2 adlı satırlarla meşru 41 teslimi: kabul
+— 5 · elle verilen miktar (iş verirken), tamir, ara proses
+  ✓ V1 iş verilirken ASTAR elle 12 verildi; tüketim reçeteden (15): reddedilir
+  ✓ V1 hiçbir şey değişmedi
+  ✓ V2 elle verilen 12 tüketildi: kabul
+  ✓ T1 tamir işinde SEÇİLMEMİŞ hammadde (ASTAR) tüketildi: reddedilir
+  ✓ T1 hiçbir şey değişmedi
+  ✓ T2 tamirde yalnız seçilen hammadde: kabul
+  ✓ A1 ara proses (Boya) tamamlanırken emrin YARISI kadar tüketim (emir 10 çift): reddedilir
+  ✓ A2 ara proses OLMAYAN adımda, teslim edilen iş olmadan tüketim: reddedilir
+  ✓ A1–A2 hiçbir şey değişmedi
+  ✓ A3 ara proses emrin tamamı kadar (1 × 10): kabul
+— 6 · eski istemci ve doğrudan yazma
+  ✓ E1 ESKİ İSTEMCİ (reçete bağı ve işaret yok) teslim + adla tüketim: bugünkü gibi kabul
+  ✓ E2 reçeteye bağlı tüketim teslim işlemi DIŞINDAN (doğrudan stk_yaz, fiş var): KR091
+  ✓ E2 hiçbir şey değişmedi
+  (E2 sunucu yanıtı: KR091: Reçeteye bağlı tüketim yalnız üretim teslimi ya da ara proses işleminde (fiş defteri) yazılır — teslim kaydedilmedi, hiçbir şey yazılmadı. Sayfayı yenileyip işlemi üretim kar)
+— 7 · İKİ KISMİ TESLİM = TAM TESLİM (sürüm 9) — elle miktar yok / tamamında elle / karma; ardından bütün iptaller → başlangıç
+  · M0 — iş verilirken: {}
+  ✓ M0 TAM teslim (40×5 + 41×5): kabul
+  ✓ M0 1. kısmi teslim (41×5): kabul; kalan işin düşülen listesi []
+  ✓ M0 2. kısmi teslim (kalan 40×5): kabul
+  ✓ M0 İKİ KISMİ TESLİMİN TOPLAMI (ASTAR/DİĞER) = TAM TESLİM
+    tam: -25/-10 · kısmi toplam: -25/-10
+  · M1 — iş verilirken: {"verilenHammaddeler":{"r-astar|Siyah|Standart":{"verilen":30},"r-diger|Siyah|Standart":{"verilen":11}}}
+  ✓ M1 TAM teslim (40×5 + 41×5): kabul
+  ✓ M1 1. kısmi teslim (41×5): kabul; kalan işin düşülen listesi ["r-astar|Siyah|Standart", "r-diger|Siyah|Standart"]
+  ✓ M1 2. kısmi teslim (kalan 40×5): kabul
+  ✓ M1 İKİ KISMİ TESLİMİN TOPLAMI (ASTAR/DİĞER) = TAM TESLİM
+    tam: -30/-11 · kısmi toplam: -30/-11
+  · M2 — iş verilirken: {"verilenHammaddeler":{"r-astar|Siyah|Standart":{"verilen":30}}}
+  ✓ M2 TAM teslim (40×5 + 41×5): kabul
+  ✓ M2 1. kısmi teslim (41×5): kabul; kalan işin düşülen listesi ["r-astar|Siyah|Standart"]
+  ✓ M2 2. kısmi teslim (kalan 40×5): kabul
+  ✓ M2 İKİ KISMİ TESLİMİN TOPLAMI (ASTAR/DİĞER) = TAM TESLİM
+    tam: -30/-10 · kısmi toplam: -30/-10
+  · ret durumları (karma iş; her retten sonra hiçbir şey değişmez)
+  ✓ R1 karma, 1. kısmi teslimde elle verilen ASTAR reçeteden (3 × 5) düşüldü: reddedilir
+  ✓ R2 kalan iş düşülen listesini EKSİK taşıyor ([] — ASTAR ikinci kez düşerdi): reddedilir
+  ✓ R3 kalan iş listeyi FAZLA taşıyor (reçeteden düşülen DİĞER de listede — kalanı hiç düşmezdi): reddedilir
+  ✓ R4 kalan iş ESKİ biçimde (yalnız genel bayrak, liste yok): reddedilir
+  ✓ R1–R4 hiçbir şey değişmedi
+  ✓ R5 doğru liste: kabul
+  ✓ R6 kalan teslimde elle verilmiş (listede) ASTAR reçeteden yeniden düşüldü: reddedilir
+  ✓ R7 kalan teslimde elle verilen ASTAR toplamı ikinci kez: reddedilir
+  ✓ R8 kalan teslimde reçeteden düşülecek DİĞER eksik (işaretli fiş, satır yok): reddedilir
+  ✓ R6–R8 hiçbir şey değişmedi
+  ✓ R9 kalan teslimde yalnız DİĞER (1 × 5): kabul
+  · eski kalan iş (1.744.71 öncesi; genel bayrak, liste yok) — eski biçim sürer (eski emirlere dokunulmaz)
+  ✓ L1 eski kalan işte reçeteden tüketim: reddedilir (eski kural)
+  ✓ L1 hiçbir şey değişmedi
+  · İPTALLER (sondan başa; istemcinin teslim geri alması gibi): bütün miktarlar 7. bölümün başına döner
+  ✓ İ1 11 teslim fişinin iptalinden sonra ASTAR / DİĞER başlangıçta
+  ✓ İ2 iptal edilen her teslimin işi yeniden açık (teslim alınmadı)
+SONUÇ: 64 geçti · 0 kaldı

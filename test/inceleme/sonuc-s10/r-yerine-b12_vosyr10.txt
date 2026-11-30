@@ -1,0 +1,25 @@
+r-yerine-sina · şablon b12_vosyr10 · Paket R sürüm 10
+— yerine koyma (1.744.48: satır silinir, kimliksiz kopyası eklenir)
+  ✓ Y1 tek satır Siyah → Kahve (kopya r-siyah taşır): kabul; kimlik addan yeniden bulundu (r-kahve); öteki satır aynen
+  ✓ Y2 iki satır birden, iki model rengi (mamul rengi kimliği yok, model adı eşleşir): her biri kendi silinen satırıyla eşleşti
+  ✓ Y3 yer tutucu adlı satır (Standart) → Bej (canlıdaki durum): kabul; r-bej
+  ✓ Y4 yeni ad hammaddenin varyantlarında yok (Mor): kabul, kimlik BOŞALTILDI (uydurma yok)
+— belirsizlik ve katılık (her retten sonra reçete AYNI)
+  ✓ B1 iki İKİZ satır silindi, iki yeni satır farklı renklere (hangisi hangisinin yerine belli değil): KR081 'birden çok satırla eşleşiyor'
+  ✓ B2 bir satır silindi, aynı anahtarlı İKİ yeni satır (Kahve, Bej): belirsiz → KR081, reçete aynı
+  ✓ B3 rengi ve MİKTARI birlikte değişen kopya (anahtar tutmaz → yeni satır): gerçek çelişki KR081 (eşleşme belirsiz iletisi değil)
+  ✓ B4 rengi ve PROSESİ birlikte değişen kopya: eşleşmez, KR081
+  ✓ B5 GERÇEK ÇELİŞKİLİ YENİ SATIR (hiçbir şey silinmedi, kaynak yok; ad Kahve + kimlik Siyah): KR081
+  ✓ B6 b silindi, yerine aynı model (Taba) + aynı kimlik (r-siyah) + öteki alanları aynı, adı Kahve olan yeni satır: tek aday → eşleşir, kimlik yeniden bulunur
+  ✓ B7 silinen satırın kimliği (r-siyah) DEĞİL başka kimlik (r-bej) taşıyan çelişkili yeni satır: eşleşmez, KR081
+— kopyalama (1.744.48: eksik model rengi için satır silinmeden kopyalanır)
+  ✓ K1 kaynak değişmeden duruyor, kopya Taba modeline Kahve (r-siyah taşır): kabul, r-kahve; kaynak aynen
+  ✓ K2 iki kaynak aday, ikisi de aynı renk adı + kimlik (Siyah / r-siyah): sonuç aynı, kabul (r-bej)
+  ✓ K3 iki kaynak aday FARKLI renk adı taşıyor (Siyah / Koyu Siyah, ikisi r-siyah): belirsiz → KR081, reçete aynı
+  ✓ K4 kopya görünümlü GERÇEK ÇELİŞKİ: mamul rengi adı Siyah + kimliği Taba (eski istemci mamul kimliği yazmaz): KR081, reçete aynı
+— değişmeyen davranış
+  ✓ D1 satır kimliği AYNI, ad değişti kimlik eski (sürüm 9'daki bayat yol): kabul, r-kahve
+  ✓ D2 yeni istemci: tutarlı ad + kimlik ve tutarlı yeni satır: kabul, aynen
+  ✓ D3 1.744.48 proses değiştirme (satırlar kimliksiz yeniden eklenir, renk aynı): kabul
+  ✓ D4 1.744.48 miktar değiştirme (kimliksiz yeniden ekleme): kabul
+SONUÇ: 19 geçti · 0 kaldı

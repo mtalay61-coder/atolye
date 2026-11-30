@@ -1,0 +1,4 @@
+== şablon b12_vosyr10 (9 → 10): sürüm 10 · 99|GENEL|KURULU
+== r-yerine (b12_vosyr10): SONUÇ: 19 geçti · 0 kaldı
+== r-yerine (b12_vosyr = sürüm 9, ÖNCE): SONUÇ: 9 geçti · 10 kaldı
+== r-teslim-beden (teslim denetimi açık): SONUÇ: 64 geçti · 0 kaldı

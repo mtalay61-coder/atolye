@@ -1,0 +1,3 @@
+r-sunucu-sina · şablon b12_vos + Paket Y · Paket R: CRLF → 99|GENEL|KURULU · LF yeniden → 99|GENEL|KURULU
+  ✓ kurulum CRLF ve LF yapıştırmayla, iki kez: KURULU
+— reçeteye bağlı tüketim (receteSatirId taşıyan satır)
