@@ -1,0 +1,8 @@
+== atolye-uk cf75f40 const SURUM = "1.744.83": senaryo 275 · AYNI 270 · FARKLI 4
+  senaryo uctan-uca ................. FARKLI  (diff altin-uctan-uca.txt /tmp/yeni-uctan-uca.txt)
+  senaryo bekleyen-yazma ................. FARKLI  (diff altin-bekleyen-yazma.txt /tmp/yeni-bekleyen-yazma.txt)
+  senaryo yazma-kapisi ................. FARKLI  (diff altin-yazma-kapisi.txt /tmp/yeni-yazma-kapisi.txt)
+  senaryo genel-gider ................. FARKLI  (diff altin-genel-gider.txt /tmp/yeni-genel-gider.txt)
+== atolye-g84 0f21f66 const SURUM = "1.744.84": senaryo 274 · AYNI 273 · FARKLI 1
+  senaryo recete-genis ................. FARKLI  (diff altin-recete-genis.txt /tmp/yeni-recete-genis.txt)
+== BİTTİ
