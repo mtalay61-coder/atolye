@@ -35,6 +35,8 @@ const k_ = (ad, g, b) => { const ok = JSON.stringify(g) === JSON.stringify(b); i
   yaz(`\n■ 1 · Ürün Ekle: "DİAMOND TEST HAMMADDE" yazılır, kutu terk edilir`);
   await urunFormuAc();
   await adKutusu().click(); await adKutusu().fill("DİAMOND TEST HAMMADDE"); const yazilan = await adKutusu().inputValue();
+  // KOD ALANI (stok kodu) yazıldığı gibi kalmalı — büyük / küçük karışık, rakamlı.
+  await sayfa.locator("[data-yeni-stok-kodu]:visible").first().fill("dmd-02 AbC");
   await sayfa.keyboard.press("Tab"); await sayfa.waitForTimeout(300); const terk = await adKutusu().inputValue();
   yaz(`  yazılan: ${yazilan} · terk edince: ${terk}`);
   k_("1 · yazarken olduğu gibi, terk edince \"Diamond Test Hammadde\"", [yazilan, terk], ["DİAMOND TEST HAMMADDE", "Diamond Test Hammadde"]);
@@ -42,8 +44,18 @@ const k_ = (ad, g, b) => { const ok = JSON.stringify(g) === JSON.stringify(b); i
   await sayfa.waitForTimeout(400);
   await sayfa.evaluate(() => { const b = [...document.querySelectorAll("button.btn-save")].find((x) => x.getBoundingClientRect().width > 0); if (b) b.click(); });
   await sayfa.waitForTimeout(1200);
-  const k1 = ((await depoOku(sayfa, "stok:items")) || []).map((p) => p.ad).filter((a) => /diamond test/i.test(a));
+  const u1 = ((await depoOku(sayfa, "stok:items")) || []).filter((p) => /diamond test/i.test(p.ad));
+  const k1 = u1.map((p) => p.ad);
   k_("1b · kayıtta da \"Diamond Test Hammadde\"", [k1], [["Diamond Test Hammadde"]]);
+  k_("1c · KOD / STOK NO: stok kodu yazıldığı gibi \"dmd-02 AbC\"; stok numarası atanmış (sayı)", [u1.map((p) => p.stokKodu), u1.map((p) => Number.isInteger(Number(p.stokNo)) && Number(p.stokNo) > 0)], [["dmd-02 AbC"], [true]]);
+  // BARKOD: kartın Barkodlar sekmesindeki barkod stok numarasıyla kurulur (ad düzeninden etkilenmez).
+  const sn1 = u1[0] && String(u1[0].stokNo).padStart(4, "0");
+  await sayfa.locator(`text="Diamond Test Hammadde" >> visible=true`).first().click({ timeout: 6000 }).catch(() => {}); await sayfa.waitForTimeout(1200);
+  await sayfa.locator('button:has-text("Barkodlar"):visible').first().click({ timeout: 5000 }).catch(() => {}); await sayfa.waitForTimeout(800);
+  const kb1 = [...new Set(((await sayfa.locator(`[data-urun-karti="${u1[0] && u1[0].id}"]:visible`).first().innerText().catch(() => "")).match(/90\d{8,11}/g) || []))];
+  yaz(`  stok no ${u1[0] && u1[0].stokNo} · kart barkodları ${JSON.stringify(kb1)}`);
+  k_("1d · BARKOD: kartta barkod var ve 90 + stok no (" + sn1 + ") ile başlıyor", [kb1.length > 0 && kb1.every((b) => b.startsWith("90" + sn1))], [true]);
+  await sayfa.locator('button:has-text("Kapat"):visible').first().click({ timeout: 2000 }).catch(() => {}); await sayfa.waitForTimeout(500);
 
   yaz(`\n■ 2 · Ürün Ekle: "DENEME KAYIT" yazılır, kutu TERK EDİLMEDEN Kaydet'e doğrudan basılır`);
   await urunFormuAc();
@@ -65,10 +77,19 @@ const k_ = (ad, g, b) => { const ok = JSON.stringify(g) === JSON.stringify(b); i
   await sayfa.evaluate(() => { const b = [...document.querySelectorAll("button")].find((x) => /Cari Ekle/.test(x.textContent) && x.getBoundingClientRect().width > 0); if (b) b.click(); });
   await sayfa.waitForTimeout(600);
   await adKutusu().click(); await adKutusu().fill("DİAMOND AYAKKABI LTD. ŞTİ."); await sayfa.keyboard.press("Tab"); await sayfa.waitForTimeout(300);
+  // Ad DIŞI alanlar yazıldığı gibi kalmalı: barkod kodu, e-posta, e-fatura etiketi (URN), normal adres metni (ad alanı değil — kapsam dışı).
+  await sayfa.locator("[data-yeni-cari-barkod]:visible").first().fill("4321").catch(() => {});
+  await sayfa.locator("[data-yeni-cari-eposta]:visible").first().fill("Info@NewDiamond.COM.tr").catch(() => {});
+  await sayfa.locator('input[placeholder^="urn:mail"]:visible').first().fill("urn:mail:DefaultPK@NewDiamond.com.tr").catch(() => {});
+  await sayfa.locator('input[placeholder="Opsiyonel"]:visible').first().fill("ATATÜRK CAD. NO:5 İSTANBUL").catch(() => {});
   const c4 = await adKutusu().inputValue();
   await sayfa.evaluate(() => { const b = [...document.querySelectorAll("button.btn-save")].find((x) => x.getBoundingClientRect().width > 0); if (b) b.click(); });
   await sayfa.waitForTimeout(1200);
-  const ck = ((await depoOku(sayfa, "cari:data")) || []).map((c) => c.unvan).filter((u) => /diamond ayakkab/i.test(u));
+  const cr = ((await depoOku(sayfa, "cari:data")) || []).filter((c) => /diamond ayakkab/i.test(c.unvan));
+  const ck = cr.map((c) => c.unvan);
+  k_("4b · ad DIŞI alanlar aynen: barkod kodu, e-posta, e-fatura etiketi (URN), adres metni", cr.map((c) => [c.barkodKodu, c.eposta, c.efaturaEtiket, c.adres]),
+    [["4321", "Info@NewDiamond.COM.tr", "urn:mail:DefaultPK@NewDiamond.com.tr", "ATATÜRK CAD. NO:5 İSTANBUL"]]);
+  yaz(`  cari kodu (otomatik): ${JSON.stringify(cr.map((c) => c.kod))}`);
   yaz(`  terk edince: ${c4} · kayıt: ${JSON.stringify(ck)}`);
   k_("4 · cari ünvanı terk edince ve kayıtta \"Diamond Ayakkabı LTD. ŞTİ.\" (kısaltmalar aynen)", [c4, ck], ["Diamond Ayakkabı LTD. ŞTİ.", ["Diamond Ayakkabı LTD. ŞTİ."]]);
   yaz(`\n  sayfa hatası: ${JSON.stringify(hatalar)}`); yaz(`SONUÇ: ${gecen} geçti · ${kalan} kaldı`);
