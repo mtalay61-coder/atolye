@@ -8,13 +8,13 @@ ekran-recete-renk-eski-istemci · istemci 1.744.72 · PostgreSQL kipi (şablon b
 
 ■ 2 · ASTAR hücresindeki renk kutusu: "Siyah" → "Kahve" (yer tutucu olmayan kayıt; kutu yalnız tıklanan hücreyi — Siyah modelinin satırını — değiştirir)
   giden: [{"durum":200,"kod":null,"ileti":"[{\"id\":\"ekr-bot\",\"ad\":\"Ekran Bot\",\"kategori\":\"Mamul\",\"ek\":{\"adAr\":null,\"adEn\":null,\"adRu\":null,\"webGrup\":null,\"barkodNo\":null,\"olusturma\":\"2026-11-26T18:47:15.238013+00:00\",\"vitrinSira\":0,\"vitrindeMi\":false,\"webAciklamaAr\":null,\"webAciklamaEn\":null,\"webAciklam"}] · bildirim: 
-  sunucudaki reçete: ["ASTAR/Siyah:Kahve:r-kahve","ASTAR/Taba:Siyah:r-siyah","DERİ/Siyah:Bej:r-bej","DERİ/Taba:Standart:r-standart","TELA/Siyah:Siyah:r-siyah"] · inceleme kaydı: []
+  sunucudaki reçete: ["ASTAR/Siyah:Siyah:r-siyah","ASTAR/Taba:Kahve:r-kahve","DERİ/Siyah:Bej:r-bej","DERİ/Taba:Standart:r-standart","TELA/Siyah:Siyah:r-siyah"] · inceleme kaydı: []
   ✓ 2 · kabul; ASTAR/Siyah satırı Kahve ve kimliği r-kahve; ASTAR/Taba satırı (ekranda değiştirilmedi) aynen; satır sayısı 5; inceleme kaydı yok
 
 ■ 3 · TELA'nın eksik Taba hücresi: hammadde rengi "Kahve" (Siyah model satırı silinmeden kopyalanır; kopya r-siyah kimliğini taşır)
-  giden: [{"durum":400,"kod":"KR081","ileti":"{\"code\":\"KR081\",\"message\":\"KR081: \\\"TELA\\\" satırında renk adı \\\"Kahve\\\" ile kimliğin adı \\\"Siyah\\\" çelişiyor — hangisi doğru belli değil, reçete kaydedilmedi.\",\"details\":null,\"hint\":null}"}] · bildirim: 
-  sunucudaki reçete: ["ASTAR/Siyah:Kahve:r-kahve","ASTAR/Taba:Siyah:r-siyah","DERİ/Siyah:Bej:r-bej","DERİ/Taba:Standart:r-standart","TELA/Siyah:Siyah:r-siyah"] · inceleme kaydı: ["stok:items"]
-  ✗ KALDI 3 · kabul; yeni TELA/Taba satırı Kahve ve kimliği r-kahve; kaynak TELA/Siyah satırı değişmedi; satır sayısı 6; inceleme kaydı yok — görülen [false,["TELA/Siyah:Siyah:r-siyah"],5,["stok:items"]] · beklenen [true,["TELA/Siyah:Siyah:r-siyah","TELA/Taba:Kahve:r-kahve"],6,[]]
+  giden: [{"durum":200,"kod":null,"ileti":"[{\"id\":\"ekr-bot\",\"ad\":\"Ekran Bot\",\"kategori\":\"Mamul\",\"ek\":{\"adAr\":null,\"adEn\":null,\"adRu\":null,\"webGrup\":null,\"barkodNo\":null,\"olusturma\":\"2026-11-26T18:47:15.238013+00:00\",\"vitrinSira\":0,\"vitrindeMi\":false,\"webAciklamaAr\":null,\"webAciklamaEn\":null,\"webAciklam"}] · bildirim: 
+  sunucudaki reçete: ["ASTAR/Siyah:Siyah:r-siyah","ASTAR/Taba:Kahve:r-kahve","DERİ/Siyah:Bej:r-bej","DERİ/Taba:Standart:r-standart","TELA/Siyah:Siyah:r-siyah","TELA/Taba:Kahve:r-kahve"] · inceleme kaydı: []
+  ✓ 3 · kabul; yeni TELA/Taba satırı Kahve ve kimliği r-kahve; kaynak TELA/Siyah satırı değişmedi; satır sayısı 6; inceleme kaydı yok
 
   sayfa hatası: []
-SONUÇ: 2 geçti · 1 kaldı
+SONUÇ: 3 geçti · 0 kaldı

@@ -75,3 +75,11 @@ r-teslim-beden-sina · şablon b12_vosyr11 · Paket R: KURULU · sürüm 11 · o
   ✓ R7 kalan teslimde elle verilen ASTAR toplamı ikinci kez: reddedilir
   ✓ R8 kalan teslimde reçeteden düşülecek DİĞER eksik (işaretli fiş, satır yok): reddedilir
   ✓ R6–R8 hiçbir şey değişmedi
+  ✓ R9 kalan teslimde yalnız DİĞER (1 × 5): kabul
+  · eski kalan iş (1.744.71 öncesi; genel bayrak, liste yok) — eski biçim sürer (eski emirlere dokunulmaz)
+  ✓ L1 eski kalan işte reçeteden tüketim: reddedilir (eski kural)
+  ✓ L1 hiçbir şey değişmedi
+  · İPTALLER (sondan başa; istemcinin teslim geri alması gibi): bütün miktarlar 7. bölümün başına döner
+  ✓ İ1 11 teslim fişinin iptalinden sonra ASTAR / DİĞER başlangıçta
+  ✓ İ2 iptal edilen her teslimin işi yeniden açık (teslim alınmadı)
+SONUÇ: 64 geçti · 0 kaldı

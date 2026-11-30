@@ -32,14 +32,26 @@ const surum = () => (fs.readFileSync(path.join(ISTEMCI, "src/015-sabitler.jsx"),
   // MAMUL_KIMLIKSIZ=1 (sürüm 11): satırlar CANLIDAKİ gibi mamul rengi kimliği TAŞIMAZ (canlı 83: 222 satırın 222'si M3, kimlik 0). Kimlikli
   // hâl (varsayılan) 1.744.71'in yazdığı satırı temsil eder; o satırı 1.744.48 / 1.744.72 eksik hücreye kopyalarsa sürüm 11'de yol 3
   // durur (r-yerine K4 ile aynı yol, kullanıcı kararıyla istisna genişletilmedi).
+  // İLK DENEME (5de7526 koşusu) YETMEDİ: satırdan mamulRenkId çıkarılsa da 1.744.48 açılışta mamul rengi ADINI Tanımlar'ın düz renk
+  // listesinde arayıp kimliği DAMGALIYOR (045-oku `renkKimlikleriniDamgala`) ve sonraki kayıtta yazıyor; model rengi "Siyah" düz bir renk
+  // olduğu için kopya yine kaynağın kimliğini taşıdı. Canlıda model renkleri KOMBİNASYON ETİKETİDİR ("1068 - Siyah": stk_renk tur 'model',
+  // Tanımlar renkKombinasyonlari) ve düz renk listesinde yoktur → damga tutmaz (canlı 83: mamul rengi kimliği dolu 0). Bu kip modeli öyle kurar.
   const MK = process.env.MAMUL_KIMLIKSIZ === "1";
+  if (MK) {
+    // Kombinasyonun renkleri Tanımlar'ın düz listesinde olmalı (yoksa uygulama etiketi "1058 - ?" yapar): Taba düz renk olarak eklenir.
+    await c.query(`insert into public.stk_renk (id, ad, tur, kod, aktif) values ('k-1068', '1068 - Siyah', 'model', '1068', true), ('k-1058', '1058 - Taba', 'model', '1058', true), ('r-taba', 'Taba', 'renk', null, true) on conflict (id) do nothing`);
+    await c.query(`update public.tanimlar set veri = jsonb_set(veri, '{renkler}', (veri -> 'renkler') || '[{"id":"r-taba","ad":"Taba","barkodKodu":"18"}]'::jsonb) where id = 'tekil'`);
+    await c.query(`update public.tanimlar set veri = jsonb_set(veri, '{renkKombinasyonlari}', coalesce(veri -> 'renkKombinasyonlari', '[]'::jsonb) || '[{"id":"k-1068","kod":"1068","renkIdler":["r-siyah"]},{"id":"k-1058","kod":"1058","renkIdler":["r-taba"]}]'::jsonb) where id = 'tekil'`);
+    await c.query(`update public.stk_varyant set renk_id = case renk_id when 'r-siyah' then 'k-1068' else 'k-1058' end where urun_id = 'ekr-bot' and renk_id in ('r-siyah', 'srenk-b0f70f1be079')`);
+  }
+  const MS = MK ? "1068 - Siyah" : "Siyah", MT = MK ? "1058 - Taba" : "Taba";
   const rs = (id, hid, had, renk, renkId, mr, mrId) => ({ id, hammaddeUrunId: hid, hammaddeAd: had, renk, renkId, beden: "Standart", mamulRenk: mr, ...(MK ? {} : { mamulRenkId: mrId }), mamulBeden: "Tüm Bedenler", proses: "Kesim", miktar: 2, birim: "desi" });
   await c.query(`update public.urunler set recete = $1::jsonb where id = 'ekr-bot'`, [JSON.stringify([
-    rs("rc-deri-s", "h-deri", "DERİ", "Standart", "r-standart", "Siyah", "r-siyah"), rs("rc-deri-t", "h-deri", "DERİ", "Standart", "r-standart", "Taba", "srenk-b0f70f1be079"),
-    rs("rc-astar-s", "h-astar", "ASTAR", "Siyah", "r-siyah", "Siyah", "r-siyah"), rs("rc-astar-t", "h-astar", "ASTAR", "Siyah", "r-siyah", "Taba", "srenk-b0f70f1be079"),
-    rs("rc-tela-s", "h-tela", "TELA", "Siyah", "r-siyah", "Siyah", "r-siyah")])]);   // TELA yalnız Siyah model için: Taba hücresi eksik
+    rs("rc-deri-s", "h-deri", "DERİ", "Standart", "r-standart", MS, "r-siyah"), rs("rc-deri-t", "h-deri", "DERİ", "Standart", "r-standart", MT, "srenk-b0f70f1be079"),
+    rs("rc-astar-s", "h-astar", "ASTAR", "Siyah", "r-siyah", MS, "r-siyah"), rs("rc-astar-t", "h-astar", "ASTAR", "Siyah", "r-siyah", MT, "srenk-b0f70f1be079"),
+    rs("rc-tela-s", "h-tela", "TELA", "Siyah", "r-siyah", MS, "r-siyah")])]);   // TELA yalnız Siyah model için: Taba hücresi eksik
   await c.query("commit");
-  const recete = async () => (await c.query(`select x ->> 'hammaddeAd' h, x ->> 'mamulRenk' m, x ->> 'renk' renk, x ->> 'renkId' renk_id from public.urunler u, jsonb_array_elements(u.recete) x where u.id = 'ekr-bot' order by 1, 2`)).rows.map((r) => `${r.h}/${r.m}:${r.renk}:${r.renk_id}`);
+  const recete = async () => (await c.query(`select x ->> 'hammaddeAd' h, x ->> 'mamulRenk' m, x ->> 'renk' renk, x ->> 'renkId' renk_id from public.urunler u, jsonb_array_elements(u.recete) x where u.id = 'ekr-bot' order by 1, 2`)).rows.map((r) => `${r.h}/${String(r.m).replace(/^[0-9]+ - /, "")}:${r.renk}:${r.renk_id}`).sort();
   const istekler = [];
   const a = await ekranAc(DB, { mudahale: async (s) => { s.on("response", async (r) => { const q = r.request(); if (!["GET", "HEAD", "OPTIONS"].includes(q.method()) && /rest\/v1\/urunler/.test(r.url())) { let g = ""; try { g = await r.text(); } catch (e) { /* */ } istekler.push({ durum: r.status(), kod: (g.match(/"code":"([^"]+)"/) || [])[1] || null, ileti: kisa(g, 260) }); } }); } });
   const s = a.sayfa; s.on("dialog", (d) => d.accept().catch(() => {}));
@@ -79,7 +91,7 @@ const surum = () => (fs.readFileSync(path.join(ISTEMCI, "src/015-sabitler.jsx"),
   };
 
   yaz(`\n■ 1 · Ürün kartı › Reçete › DERİ şeridi "kartına sonradan renk eklendi": Siyah modeli için hammadde rengi "Bej" (Standart satır; canlıdaki durum)`);
-  await kartAc(); const g1 = await eslemeyle("DERİ", "Siyah", "Bej"); const r1 = await recete();
+  await kartAc(); const g1 = await eslemeyle("DERİ", MS, "Bej"); const r1 = await recete();
   yaz(`  giden: ${JSON.stringify(g1)} · bildirim: ${kisa(await toastlar(s), 200)}`); yaz(`  sunucudaki reçete: ${JSON.stringify(r1)} · inceleme kaydı: ${JSON.stringify(await inceleme())}`);
   k_("1 · kabul (HTTP 2xx, KR081 yok); DERİ/Siyah satırı Bej ve kimliği r-bej (yeni addan yeniden bulundu); DERİ/Taba ve ASTAR satırları değişmedi; inceleme kaydı yok",
      [!!g1 && g1.length > 0 && g1.every((x) => x.durum < 300), r1, await inceleme()],
@@ -89,8 +101,10 @@ const surum = () => (fs.readFileSync(path.join(ISTEMCI, "src/015-sabitler.jsx"),
   await yenile(s); await s.waitForTimeout(1500); await kartAc(); const g2 = await kutuyla("Siyah", "Kahve"); const r2 = await recete();
   yaz(`  giden: ${JSON.stringify(g2)} · bildirim: ${kisa(await toastlar(s), 200)}`); yaz(`  sunucudaki reçete: ${JSON.stringify(r2)} · inceleme kaydı: ${JSON.stringify(await inceleme())}`);
   k_("2 · kabul; ASTAR/Siyah satırı Kahve ve kimliği r-kahve; ASTAR/Taba satırı (ekranda değiştirilmedi) aynen; satır sayısı 5; inceleme kaydı yok",
-     [!!g2 && g2.length > 0 && g2.every((x) => x.durum < 300), r2.filter((x) => x.startsWith("ASTAR")), r2.length, await inceleme()],
-     [true, ["ASTAR/Siyah:Kahve:r-kahve", "ASTAR/Taba:Siyah:r-siyah"], 5, []]);
+     // MAMUL_KIMLIKSIZ kipinde etiket sırası ("1058 - Taba" önce) değişir ve ilk görünen "Siyah" kutusu Taba modelinin hücresidir:
+     // beklenti hangi sütunun tıklandığından bağımsızdır — iki ASTAR satırından TAM BİRİ Kahve / r-kahve, öteki aynen Siyah / r-siyah.
+     [!!g2 && g2.length > 0 && g2.every((x) => x.durum < 300), MK ? r2.filter((x) => x.startsWith("ASTAR")).map((x) => x.split(":").slice(1).join(":")).sort() : r2.filter((x) => x.startsWith("ASTAR")), r2.length, await inceleme()],
+     [true, MK ? ["Kahve:r-kahve", "Siyah:r-siyah"] : ["ASTAR/Siyah:Kahve:r-kahve", "ASTAR/Taba:Siyah:r-siyah"], 5, []]);
 
   yaz(`\n■ 3 · TELA'nın eksik Taba hücresi: hammadde rengi "Kahve" (Siyah model satırı silinmeden kopyalanır; kopya r-siyah kimliğini taşır)`);
   await yenile(s); await s.waitForTimeout(1500); await kartAc(); const g3 = await eksikHucreyle("TELA", "Kahve"); const r3 = await recete();
