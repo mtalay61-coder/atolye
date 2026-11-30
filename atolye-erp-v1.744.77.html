@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Atölye ERP 1.744.49</title>
+<title>Atölye ERP 1.744.77</title>
 <!-- KURULABİLİR UYGULAMA (24 Eylül, v1.440.0 — kullanıcı: "uygulamayı kısayol olarak nasıl
      yapacağım masaüstüne / nerede var yükleme"). Tarayıcı bir sayfayı ancak şu üçü varsa
      "kurulabilir" sayıyor: manifest + ikonlar + fetch dinleyen bir servis çalışanı. Üçü de yoktu,
@@ -2319,9 +2319,9 @@ const VIRMAN_SEBEPLERI = [
     "Hesaplar arası aktarım",
     "Kasa devri",
 ];
-const SURUM = "1.744.49";
-const SURUM_TARIHI = "2026-11-27";
-const SURUM_NOTU = "Geri dönüş sürümü: 1.744.44 ile aynı uygulama (yalnız sürüm numarası yüksek)";
+const SURUM = "1.744.77";
+const SURUM_TARIHI = "2026-11-30";
+const SURUM_NOTU = "Önceki sağlam sürüme (1.744.48) dönüş — işlev aynı, yalnız sürüm numarası yüksek";
 // ================= SÜRÜM GEÇMİŞİ (23 Eylül, v1.421.0) =================
 // Kullanıcı: "Bundan sonra sürümlerde yaptığımız değişiklikleri sürüm geçmişine not edelim;
 // kullanıcılar bilgilensin. Tanımlar'da sürüm geçmişi kalsın: neler eklendi, değişti, hata vs."
@@ -2351,8 +2351,13 @@ function donemKilidiEngel(tarihler, showToast, islem = "Kayıt") {
 }
 const SAYFA_SEKMESI_ALANI = { muhasebe: "odemetahsilat", cekler: "odemetahsilat", odemerapor: "odemetahsilat", bankaexcel: "odemetahsilat", teklif: "siparis" }; // teklif: v1.723.0, Sipariş'in alt sekmesi
 const SURUM_GECMISI = [
-    { surum: "1.744.49", tarih: "27.11.2026", eklenen: [], degisen: ["Geri dönüş sürümü: 1.744.44 ile aynı uygulama. 1.744.48 geri alınmak istenirse bu dosya yayına alınır (uygulama düşük numaraya dönmez; 1.744.46 bilinen hatası nedeniyle geri dönüş olarak kullanılmaz). Yeni özellik içermez."], duzeltilen: [] },
-    { surum: "1.744.47", tarih: "27.11.2026", eklenen: [], degisen: ["Geri dönüş sürümü: 1.744.44 ile aynı uygulama. Uygulama düşük numaralı sürüme dönmediği için, 1.744.46 geri alınmak istenirse bu dosya yayına alınır. Yeni özellik içermez."], duzeltilen: [] },
+    { surum: "1.744.77", tarih: "30.11.2026", eklenen: [], degisen: ["GERİ DÖNÜŞ SÜRÜMÜ: 1.744.49–1.744.76 arasındaki değişiklikler (kimlik esaslı seçiciler, reçete / tüketim bağı, renksiz varyant gösterimi ve ayrı renk atama, renksiz barkodu 0000) bu sürümde YOK; kod 1.744.48 ile aynıdır. Uygulama düşük numaraya dönmediği için önceki sağlam kod daha yüksek numarayla (aday 1.744.76'nın üstünde) yayınlanır. BARKOD: bu sürüm renksiz varyantın barkodunu 1.744.48 gibi hesaplar — Tanımlar'da \"Standart\" adlı renk kaydı varsa onun kodu (… 0021 …). 1.744.74 ve sonrasının bastığı 0000'lı renksiz etiketleri okutunca aynı renksiz varyanta çıkarır. 1.744.72'nin kaydındaki KISMİ TESLİM ve BİLİNEN AÇIK notları aynen geçerlidir."], duzeltilen: [] },
+    { surum: "1.744.72", tarih: "30.11.2026", eklenen: [], degisen: ["GERİ DÖNÜŞ SÜRÜMÜ: 1.744.49–1.744.71 arasındaki değişiklikler (kimlik esaslı seçiciler, reçete / tüketim bağı) bu sürümde YOK; kod 1.744.48 ile aynıdır. Uygulama düşük numaraya dönmediği için önceki sağlam kod daha yüksek numarayla yayınlanır. Sunucudaki paketlerle (S, Y, R) uyumludur: reçete bağı göndermez, sunucu bugünkü yoldan işler. KISMİ TESLİM: 1.744.71 ile açılan kalan işin tesliminde bu sürüm (1.744.48 gibi) hammadde düşmez — reçeteden hesaplanan hammaddede eksik düşüm (1.744.48'deki eski davranış), elle verilenin iki kez düşülmesi yok. BİLİNEN AÇIK (1.744.48'den gelir, 1.744.67 ve sonrasında düzeltildi): Tanımlar sunucudan okunamadan açılan cihazda bekleyen tanım kaydı, bağlantı gelince başka cihazın aynı öğedeki ad / kod değişikliğini eski kopyayla sessizce geri alabilir; bekleyen tanım değişikliği başka cihazınkiyle çakışırsa otomatik tanım işi çakışmayı ezebilir."], duzeltilen: [] },
+    { surum: "1.744.70", tarih: "29.11.2026", eklenen: [], degisen: ["GERİ DÖNÜŞ SÜRÜMÜ: 1.744.49–1.744.69 arasındaki değişiklikler (kimlik esaslı seçiciler, reçete / tüketim bağı) bu sürümde YOK; kod 1.744.48 ile aynıdır. Uygulama düşük numaraya dönmediği için önceki sağlam kod daha yüksek numarayla yayınlanır. Sunucudaki paketlerle (S, Y, R) uyumludur: reçete bağı göndermez, sunucu bugünkü yoldan işler. BİLİNEN AÇIK (1.744.48'den gelir, 1.744.67 ve sonrasında düzeltildi): Tanımlar sunucudan okunamadan açılan cihazda bekleyen tanım kaydı, bağlantı gelince başka cihazın aynı öğedeki ad / kod değişikliğini eski kopyayla sessizce geri alabilir; bekleyen tanım değişikliği başka cihazınkiyle çakışırsa otomatik tanım işi çakışmayı ezebilir."], duzeltilen: [] },
+    { surum: "1.744.48", tarih: "27.11.2026", eklenen: [], degisen: [], duzeltilen: ["Tanımlar › renk adı değiştirme: değişiklikten sonra ekrandaki Tanımlar eski adda kalıyordu (\"N üründe\" rozeti kayboluyordu). Daha önemlisi, aynı cihazdan sayfa yenilenmeden yapılan bir sonraki Tanımlar kaydı eski adı sunucuya geri yazabiliyor, sipariş kalemleri yeni adda kaldığı için bağ kopabiliyordu. Buluttan gelen Tanımlar artık ekrana işleniyor; başka cihazın Tanımlar değişikliği de açık ekrana yansıyor.", "Gönderilmeyi bekleyen bir Tanımlar değişikliği yeniden gönderilirken, başka cihaz bu arada AYNI öğeyi değiştirdiyse artık sessizce ezilmiyor: çakışma şeridi çıkıyor ve hangisinin geçerli olacağı soruluyor."] },
+    { surum: "1.744.47", tarih: "27.11.2026", eklenen: [], degisen: ["Bu numara geri dönüş dosyasına ayrıldı (1.744.44 ile aynı uygulama). Yeni özellik içermez."], duzeltilen: [] },
+    { surum: "1.744.46", tarih: "27.11.2026", eklenen: [], degisen: [], duzeltilen: ["Tanımlar › renk adı değiştirme artık sunucuda TEK işlem (stok-v2/guvenlik/26-b1-renk-ad-degistir.sql kurulu ise): Tanımlar, sipariş kalemleri, üretim, rezervasyon, koliler, reçete, renk resimleri ve harici barkodlar aynı anda güncellenir; değişiklik sırasında bu kayıtlara başka yazma araya giremez. Eskiden bu cihazın henüz görmediği, başka cihazdan az önce girilmiş sipariş kalemi eski adda kalıyor ve varyant bağı kopuyordu. Değişiklikten sonra eski bir sekmenin eski adla gönderdiği kayıt da sunucuda yeni ada çevrilir. Buluta gönderilmeyi bekleyen kayıt varken ad değiştirilmez. Sunucu kurulumu yoksa ad değiştirilmez ve bunu açıkça söyler (eski, hatalı yönteme dönülmez). Bir rengin eski adı başka bir renge verilemez (Yönetici serbest bırakmadıkça); eski adı belirsiz ya da rengi silinmiş kayıt sessizce bağlanmaz, açık uyarıyla reddedilir.", "Tanımlar iki cihazdan aynı anda kaydedilince birinin eklediği (ör. yeni renk) artık kaybolmuyor: kayıt sunucudaki sürümle koşullu yazılıyor, arada başka cihaz yazdıysa güncel hâl yeniden okunup birleştiriliyor. İki cihaz AYNI öğeyi farklı değiştirdiyse hiçbiri sessizce seçilmiyor: bu cihazın değişikliği bekletiliyor, üstteki \"İnceleme gerekiyor\" şeridinde hangi öğede ne çakıştığı yazıyor; \"Benimkini uygula\" ya da \"Sunucudakini al\" seçilir. (1.744.38 numarası renk adı düzeltmesinin ayrı dalında.)"] },
+    { surum: "1.744.45", tarih: "27.11.2026", eklenen: [], degisen: ["Bu numara geri dönüş dosyasına ayrıldı (1.744.37 ile aynı uygulama; yalnız gerektiğinde yayına alınır). Yeni özellik içermez."], duzeltilen: [] },
     { surum: "1.744.44", tarih: "27.11.2026", eklenen: [], degisen: [], duzeltilen: ["Silme yetkisi olmayan kullanıcıda fiş iptali ve Geri Al düğmeleri artık görünmüyor (sunucu zaten reddediyordu)"] },
     { surum: "1.744.43", tarih: "27.11.2026", eklenen: [], degisen: ["Birleşik sürüm: 1.744.41 (üretimde \"İşi Ver\" ve \"Geri Al\" iletileri gerçek sonuca bağlı) ile 1.744.42 (fiyat alanları yetkiye bağlı) tek pakette; yeni davranış yok"], duzeltilen: [] },
     { surum: "1.744.42", tarih: "27.11.2026", eklenen: [], degisen: ["Fiyat alanları yetkiye bağlandı (sunucu kuralıyla birlikte): satış fiyatı ve satış fiyat kuralları \"Sipariş › düzenleme\", alış fiyatı ve alış fiyat kuralları \"Muhasebe › düzenleme\" yetkisi ister; yetkisi olmayan kullanıcıda fiyat kutuları kapalıdır. Yetkisiz bir fiyat değişikliği kayda girerse yalnız fiyat eski değerine döner, ürünün öteki alanları kaydedilir ve kullanıcıya söylenir", "Cari kartı: müşterinin fiyat grubunu değiştirmek \"Sipariş › düzenleme\" ve \"Cari › düzenleme\" yetkisi ister"], duzeltilen: [] },
@@ -5834,7 +5839,7 @@ async function supabaseIstek(yol, secenekler = {}, tekrarMi = false, islemDeneme
         }
         catch (e) { /* geçersiz yanıt: normal hata */ }
         // Bu SQLSTATE'lerde transaction tamamen geri alınmıştır. Aynı istek kimliğiyle sınırlı tekrar güvenlidir.
-        const atomikRpc = /^rpc\/(?:fis_(?:kes|iptal|iptal_toplu|bag_coz)|kas_yaz|alt_yaz|stk_yaz)(?:\?|$)/.test(yol);
+        const atomikRpc = /^rpc\/(?:fis_(?:kes|iptal|iptal_toplu|bag_coz)|kas_yaz|alt_yaz|stk_yaz|tanim_renk_ad_degistir)(?:\?|$)/.test(yol);
         if (atomikRpc && (islemKodu === "40P01" || islemKodu === "40001") && islemDenemesi < 2) {
             await new Promise((r) => setTimeout(r, 40 * (islemDenemesi + 1)));
             return supabaseIstek(yol, secenekler, tekrarMi, islemDenemesi + 1);
@@ -6072,6 +6077,11 @@ function tekilYaz(anahtar, tablo, veri, secenek = {}) {
     if (typeof VERI_KILIDI !== "undefined" && VERI_KILIDI.aktif)
         return yerel;
     bulutYazmaBasladi(tablo);
+    // TABAN YAZMA ÇAĞRILDIĞI AN YAKALANIR (v1.744.39, B2 3. tur — ölçüldü: ekran-tanim-yaris ALAN=kod). `veri` bu cihazın O ANKİ bildiği
+    // sunucu hâline (taban) göre yapılmış değişikliktir. Yazma yoldayken açılış / tazeleme / yoklama tabanı başka cihazın yeni hâline
+    // çekebiliyordu (045, 091, 100); yeniden denemede o hâl "bu cihazın bildiği" sanılıyor, çakışma görünmüyor ve bu cihaz öbürünü
+    // SESSİZCE eziyordu. Artık her deneme çağrı anındaki tabanla üç yönlü karşılaştırır.
+    const tabanCagri = tekilTabanOku(tablo);
     const benimSiram = (_tekilSayac[anahtar] = (_tekilSayac[anahtar] || 0) + 1);
     // TANIMLAR BULUTLA BİRLEŞEREK YAZILIR (v1.552.0, 089). Tanımlar tek satır; bütün hâli yazılınca başka
     // cihazda açılmış model renkleri/renkler bu cihazın eski listesiyle siliniyordu (kullanıcı: Paketleme'de
@@ -6092,29 +6102,86 @@ function tekilYaz(anahtar, tablo, veri, secenek = {}) {
     // (2) ÜÇ YÖNLÜ (089 `tanimlarUzlastir`): bu cihazın bildiği son sunucu hâli (taban) varsa başka cihazın DEĞİŞTİRDİĞİ öğe
     // de korunur (eskiden aynı kimlikte bu cihaz kazanıyordu); eklenen / silinen koruması (`tanimlariBirlestir`) aynen sürer.
     const tetikleyen = secenek.tetikleyen || "kayıt";
-    const isi = () => (birlestir
-        ? supabaseIstek("tanimlar?id=eq.tekil&select=veri").catch((e) => {
-            const h = new Error(`Tanımlar sunucudan okunamadı — eski kopya gönderilmedi (${String((e && e.message) || e).slice(0, 120)})`);
-            if (e && e.yazmaKapisi)
-                h.yazmaKapisi = e.yazmaKapisi;
-            throw h;
-        }).then((r) => {
-            const bulut = Array.isArray(r) && r[0] ? r[0].veri : null;
+    // TANIMLAR SÜRÜM KOŞULLU (v1.744.38, inceleme 25 B2 — kanıt test/inceleme/ekran-tanim-yaris.js). Oku → birleştir → KOŞULSUZ yaz
+    // yolunda, okuma ile yazma arasında başka cihaz yazarsa onun eklediği SESSİZCE siliniyordu (son yazan kazanır; tanimlar_surum
+    // tetikleyicisi sürümü artırıyordu ama yazma koşul göndermiyordu). Şimdi: sürümle birlikte okunur, üç yönlü birleştirilir ve
+    // `surum=eq.N` koşuluyla yazılır; 0 satır = arada başka yazma oldu → YENİDEN okunur ve birleştirilir (taban aynı kalır: bu cihazın
+    // dayandığı hâl). İki taraf AYNI öğeyi farklı değiştirdiyse (089 `tanimCakismalari`) sessizce seçilmez: yazma durur, değişiklik
+    // bekleyen deftere "inceleme" olarak düşer (kendiliğinden yeniden gönderilmez, yoklama ekranı ezmez), şerit hangi öğede ne çakıştığını
+    // gösterir; kullanıcı "Benimkini uygula" (`secenek.cakismaKarari = "yerel"`) ya da "Sunucudakini al" der (100).
+    const tanimSurumlu = async () => {
+        for (let deneme = 0; deneme < 6; deneme++) {
+            let r;
+            try {
+                r = await supabaseIstek("tanimlar?id=eq.tekil&select=veri,surum");
+            }
+            catch (e) {
+                const h = new Error(`Tanımlar sunucudan okunamadı — eski kopya gönderilmedi (${String((e && e.message) || e).slice(0, 120)})`);
+                if (e && e.yazmaKapisi)
+                    h.yazmaKapisi = e.yazmaKapisi;
+                throw h;
+            }
+            const satir = Array.isArray(r) && r[0] ? r[0] : null;
+            const bulut = satir ? satir.veri : null;
+            const surum = satir ? Number(satir.surum) : NaN;
             if (typeof tanimlarOkundu === "function")
                 tanimlarOkundu();
-            const u = tanimlarUzlastir(veri, bulut, tekilTabanOku("tanimlar"), tanimSilinenleriOku());
-            // Ortak silinenler (`__silinenler`) her yazmada buluta taşınır; yerel/ekran yalnız öğe eklendi/çıkarıldı/değiştiyse.
-            if (u.toplam === 0)
-                return u.tanimlar;
-            // katman-muaf: tekilYaz'ın kendi gövdesi — birleşik hâl yerele de yazılır (arada daha yeni kayıt yoksa).
-            if (_tekilSayac[anahtar] === benimSiram)
-                guvenliYaz(anahtar, JSON.stringify(u.tanimlar), true);
-            console.info(`Tanımlar bulutla birleştirildi (${tetikleyen}): ${u.metin}`);
-            if (typeof window !== "undefined" && window.__tanimlarBirlesti)
-                window.__tanimlarBirlesti({ birlesik: u.tanimlar, gonderilen: veri, ozet: u, tetikleyen });
-            return u.tanimlar;
-        })
-        : ucYonlu
+            const taban = tabanCagri;
+            // ONAY YALNIZ GÖRÜLEN ÇAKIŞMAYI ÇÖZER (kullanıcı, 27 Kasım: "'Benimkini uygula' seçildiğinde sürümü yeniden denetle; bu sırada
+            // başka cihazın eklediği kayıt silinmemeli; yalnız onaylanan çatışma çözülmeli"). Kullanıcı şeritte gördüğü listeyi onaylar
+            // (`secenek.onaylananCakismalar`); her denemede çakışmalar YENİDEN hesaplanır, onaylanan sayılan yalnız aynı yol + aynı iki değer.
+            // Karar verilirken başka cihaz o öğeyi yeniden değiştirdiyse ya da yeni bir çakışma doğduysa yazma yine durur ve yeniden sorulur;
+            // çakışmayan değişiklikler (başka cihazın eklediği kayıt dahil) her zamanki gibi birleşir.
+            const onay = Array.isArray(secenek.onaylananCakismalar) ? secenek.onaylananCakismalar : [];
+            const ayni = (a, c) => a.yol === c.yol && JSON.stringify(a.bulut) === JSON.stringify(c.bulut) && JSON.stringify(a.yerel) === JSON.stringify(c.yerel);
+            const cak = bulut ? tanimCakismalari(veri, bulut, taban) : [];
+            const kalan = cak.filter((c) => !onay.some((a) => ayni(a, c)));
+            const u = tanimlarUzlastir(veri, bulut, taban, tanimSilinenleriOku());
+            // Yeni öğenin kodu sunucudakiyle çakışıyorsa yalnız yeni öğe sıradaki koda geçer; kombinasyon kodu çakışması açık çakışma.
+            const ka = tanimYeniKodlariAyir(tanimOtomatikBirlestir(u.tanimlar, veri, bulut), bulut);
+            kalan.push(...ka.kombiCakismalari);
+            if (kalan.length) {
+                const e = new Error(`Tanımlar çakışması — başka cihaz aynı öğeleri değiştirdi; bu cihazın değişikliği BEKLETİLİYOR (gönderilmedi): ${tanimCakismaMetni(kalan)}`);
+                e.kaliciRet = true;
+                e.kod = "CAKISMA";
+                e.cakismalar = kalan;
+                throw e;
+            }
+            const v = ka.tanimlar;
+            if (ka.degisenler.length) {
+                console.info(`Tanımlar: yeni öğenin kodu sunucudakiyle çakıştı, sıradaki koda geçti: ${ka.degisenler.map((d) => `${d.ad} ${d.alan} ${d.eski}→${d.yeni}`).join(", ")}`);
+                if (typeof window !== "undefined" && window.__tanimKodlariAyrildi)
+                    window.__tanimKodlariAyrildi(ka.degisenler);
+            }
+            if (satir && Number.isFinite(surum)) {
+                const yazilan = await supabaseIstek(`tanimlar?id=eq.tekil&surum=eq.${surum}`, {
+                    method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ veri: v }),
+                });
+                if (!Array.isArray(yazilan) || yazilan.length === 0) { // arada başka yazma → yeniden oku-birleştir
+                    await new Promise((ok) => setTimeout(ok, 60 * (deneme + 1)));
+                    continue;
+                }
+            }
+            else {
+                // Satır hiç yok (ilk kurulum) ya da sürüm sütunu yok: tek satırı ilk kez yazan.
+                await supabaseIstek("tanimlar", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify([{ id: "tekil", veri: v }]) });
+            }
+            if (u.toplam !== 0 || v !== u.tanimlar) {
+                // katman-muaf: tekilYaz'ın kendi gövdesi — birleşik hâl yerele de yazılır (arada daha yeni kayıt yoksa).
+                if (_tekilSayac[anahtar] === benimSiram)
+                    guvenliYaz(anahtar, JSON.stringify(v), true);
+                console.info(`Tanımlar bulutla birleştirildi (${tetikleyen}${deneme ? `, ${deneme + 1}. deneme` : ""}): ${u.metin}`);
+                if (typeof window !== "undefined" && window.__tanimlarBirlesti)
+                    window.__tanimlarBirlesti({ birlesik: v, gonderilen: veri, ozet: u, tetikleyen });
+            }
+            return v;
+        }
+        throw new Error("Tanımlar art arda başka cihazlarca değiştirildi — bu cihazın değişikliği yazılamadı, yeniden denenecek");
+    };
+    const isi = () => (birlestir
+        ? tanimSurumlu()
+        // Öbür tek parça tablolar: üç yönlü birleştir → yaz (tanımlar bu yoldan GİTMEZ — yukarıda kendi koşullu yazması var).
+        : (ucYonlu
             ? supabaseIstek(`${tablo}?id=eq.tekil&select=veri`).then((r) => {
                 const bulut = Array.isArray(r) && r[0] ? r[0].veri : null;
                 if (bulut === null || bulut === undefined)
@@ -6130,17 +6197,17 @@ function tekilYaz(anahtar, tablo, veri, secenek = {}) {
                 return b;
             })
             : Promise.resolve(veri)).then((v) => supabaseIstek(tablo, {
-        method: "POST",
-        headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
-        body: JSON.stringify([{ id: "tekil", veri: v }]),
-    }).then(() => {
+            method: "POST",
+            headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
+            body: JSON.stringify([{ id: "tekil", veri: v }]),
+        }).then(() => v))).then((v) => {
         // Taban = bu cihazın ekranındaki hâl (gönderdiği), birleşik hâl değil: ekran henüz birleşiği göstermiyorsa bir sonraki
         // yazmada buluttan gelen kayıtlar "bu cihaz sildi" sayılmasın. Ekran birleşiğe geçince (yoklama) taban da güncellenir.
         // TANIMLAR (v1.744.16): ekran birleşik hâle hemen geçer (100 `__tanimlarBirlesti`) — taban sunucuya giden birleşik hâl.
         tekilTabanAyarla(tablo, birlestir ? v : gonderilen);
         if (tablo === "tanimlar")
             tanimBekleyenTabanSil();
-    }));
+    });
     // KASA & BANKA v2 (v1.729.0, 038 `kasaV2Yuku`): geçiş yapıldıysa (`stk_ayar.kasa_aktif`) belge YAZILMAZ — `muhasebe` artık
     // salt-okur görünüm. Bu cihazın tabanla yeni hâl arasındaki farkı satır olarak `kas_yaz`a gider: başka cihazın kaydına
     // dokunulmaz, bayat ya da boş liste hiçbir şeyi silemez, silme iptaldir. Fark kuyrukta SIRASI GELİNCE hesaplanır (önceki
@@ -6177,7 +6244,8 @@ function tekilYaz(anahtar, tablo, veri, secenek = {}) {
     gidecek.then(() => bulutYazmaBitti(tablo), () => bulutYazmaBitti(tablo));
     return Promise.all([
         yerel,
-        gidecek.then(() => { bekleyenYazmaSil(anahtar); if (typeof window !== "undefined" && window.__supabaseBasariBildir)
+        gidecek.then(() => { bekleyenYazmaSil(anahtar); if (tablo === "tanimlar" && typeof incelemeSil === "function" && incelemeOku().tanimlar)
+            incelemeSil("tanimlar", "tekil"); if (typeof window !== "undefined" && window.__supabaseBasariBildir)
             window.__supabaseBasariBildir(tablo); }).catch((e) => {
             console.error("Supabase yazma hatası:", tablo, e);
             // Toplu silme engeli (Kasa & Banka / liste v2, 038) bekleyen yazma DEĞİLDİR — 040 tabloYaz ile aynı kural.
@@ -6187,6 +6255,10 @@ function tekilYaz(anahtar, tablo, veri, secenek = {}) {
                 return;
             if (tablo === "tanimlar")
                 tanimBekleyenTabanSakla(_tekilTaban.tanimlar);
+            // TANIM ÇAKIŞMASI (B2): şeritte (100) hangi öğede ne çakıştığı ve iki seçenek — kendiliğinden yeniden gönderilmez.
+            if (tablo === "tanimlar" && e && e.kod === "CAKISMA" && typeof incelemeEkle === "function") {
+                incelemeEkle("tanimlar", "tekil", { kod: "CAKISMA", sebep: e.message, anahtar, cakismalar: (e.cakismalar || []).slice(0, 30) });
+            }
             if (!(e && e.topluSilmeEngeli) || bekleyenYazmalariOku()[anahtar])
                 bekleyenYazmaEkle(anahtar, tablo, e && e.message, e && e.kaliciRet ? { inceleme: true, kod: e.kod } : undefined);
             if (typeof window !== "undefined" && window.__supabaseHataBildir) {
@@ -19086,7 +19158,7 @@ function atamaBedenAdlariniCevir(at, es, yeniAd) {
     return { ...at, ...(at.bedenMiktarlari ? { bedenMiktarlari: haritaCevir(at.bedenMiktarlari) } : {}), ...(at.sonuc ? { sonuc } : {}) };
 }
 function useAdDegistirme(d) {
-    const { tanimlar, stok, siparisler, uretim, koliler, stokRezervasyonlari, showToast, setStok, setSiparisler, setUretim, saveTanimlar, saveKoliler, setTanimlar, setKoliler, setStokRezervasyonlari, cariler, } = d;
+    const { tanimlar, stok, siparisler, uretim, koliler, stokRezervasyonlari, showToast, setStok, setSiparisler, setUretim, saveTanimlar, saveKoliler, setTanimlar, setKoliler, setStokRezervasyonlari, cariler, buluttanTazele, } = d;
     const olcuAdDegistir = useCallback((olcuId, yeniAdHam) => {
         const yeniAd = String(yeniAdHam || "").trim();
         const eski = (tanimlar.bedenler || []).find((b) => b.id === olcuId);
@@ -19246,146 +19318,201 @@ function useAdDegistirme(d) {
             showToast(`"${yeniAd}" adında bir renk zaten var — iki rengi birleştirmek ad değiştirmekle yapılmaz`);
             return;
         }
-        // Bu rengi içeren her model rengi kombinasyonu için eski/yeni etiketi hesapla.
-        const etiketEslesmeleri = (tanimlar.renkKombinasyonlari || [])
-            .filter((k) => k.renkIdler.includes(renkId))
-            .map((k) => {
-            const adGetir = (id, kullanilacakAd) => id === renkId ? kullanilacakAd : ((tanimlar.renkler.find((r) => r.id === id) || {}).ad || "?");
-            const eskiEtiket = `${k.kod} - ${k.renkIdler.map((id) => adGetir(id, eskiAd)).join("/")}`;
-            const yeniEtiket = `${k.kod} - ${k.renkIdler.map((id) => adGetir(id, yeniAd)).join("/")}`;
-            return { eskiEtiket, yeniEtiket };
-        });
-        const nextTanimlar = { ...tanimlar, renkler: tanimlar.renkler.map((r) => (r.id === renkId ? { ...r, ad: yeniAd } : r)) };
-        setTanimlar(nextTanimlar);
-        yazimiIzle(tekilYaz("tanimlar:data", "tanimlar", nextTanimlar), "Tanımlar", nextTanimlar);
-        // Rengin DOĞRUDAN kullanıldığı yerler de eşlemeye eklenir.
-        //
-        // Önceki sürüm yalnızca KOMBİNASYON etiketlerini ("1010 - Bej/Siyah") güncelliyordu. Ama bir
-        // renk çoğu zaman doğrudan kullanılıyor: hammadde varyantı "T-28", reçete satırının hammadde
-        // rengi "T-28", stok hareketi "T-28". Bu kayıtlar eski adla kalıyor ve renk iki farklı isimle
-        // var olmaya başlıyordu — eşleşme kurulamadığı için üretim malzemeyi bulamıyor.
-        //
-        // Kombinasyonu olmayan bir rengi yeniden adlandırmak, hiçbir şeyi güncellemiyordu.
-        // `duz`: rengin KENDİ adı (kimlikle eşleşir, kimlik damgalanır). Kombinasyon etiketleri ("1054 - KAHVE SÜET/VİZON YILAN") YALNIZ
-        // ADLA eşleşir ve renk kimliğiyle DAMGALANMAZ — bkz. aşağıdaki not (v1.744.37).
-        const tumEslesmeler = [...etiketEslesmeleri.map((e) => ({ ...e, duz: false })), { eskiEtiket: eskiAd, yeniEtiket: yeniAd, duz: true }];
-        // Eşleştirme BÜYÜK/KÜÇÜK HARF ve BOŞLUK farkını yok sayar.
-        //
-        // Sebebi: geçmişte başarısız kalmış bir yeniden adlandırma, kayıtları öksüz bırakabiliyor —
-        // tanımda "T-28", stokta "t-28". Sonraki denemede tam eşleşme aranırsa hiçbir şey bulunamaz
-        // ve kullanıcı "değiştirdim ama olmadı" der. Oysa "t-28" ile "T-28" aynı renktir.
-        //
-        // Bu, aynı zamanda kopuklukları KENDİLİĞİNDEN onarır: bir kez yeniden adlandırınca
-        // eski yazımdaki tüm kayıtlar yeni ada hizalanır.
-        const normalize = (x) => String(x || "").trim().toLocaleLowerCase("tr-TR").replace(/\s+/g, " ");
-        const eslesmeBul = (deger) => {
-            const n = normalize(deger);
-            return tumEslesmeler.find((e) => normalize(e.eskiEtiket) === n);
-        };
-        // Kaç kayıt güncellendiği SAYILIR ve kullanıcıya söylenir.
-        //
-        // "senkronize edildi" demek, hiçbir şey bulunamadığında da aynı görünüyordu; kullanıcı
-        // değişikliğin işe yarayıp yaramadığını anlayamıyordu. Sayı görünce belli oluyor:
-        // 0 ise eşleşme yok demektir ve sebebi aranabilir.
-        let guncellenenSayisi = 0;
-        if (tumEslesmeler.length > 0) {
-            const nextStok = stok.map((p) => {
-                let degisti = false;
-                let nextVariants = p.variants;
-                let nextRenkResimleri = p.renkResimleri;
-                let nextRecete = p.recete;
-                let nextHareketler = p.hareketler;
-                let nextHarici = p.hariciBarkodlar;
-                tumEslesmeler.forEach(({ eskiEtiket, yeniEtiket, duz }) => {
-                    // KİMLİK ÖNCELİKLİ EŞLEŞTİRME.
-                    //
-                    // Kayıt damgalanmışsa kimlikle bulunur: ad ne kadar bozuk olursa olsun doğru kaydı
-                    // yakalar ve önbellekteki adı tazeler. Damgalanmamış eski kayıtlar için ada düşülür.
-                    //
-                    // Bu, "tanımda T-283 ama stokta t-28" gibi kopuklukların bir daha oluşmamasını sağlar:
-                    // kimlik metinden bağımsızdır.
-                    const es = (deger) => normalize(deger) === normalize(eskiEtiket);
-                    // Varyant ve reçete eşleşmesi saf yardımcıda (046-renk-ad-eslesme.jsx), birim testi oradan sınar.
-                    const vr = renkAdVaryantReceteUygula(nextVariants, nextRecete, { eskiEtiket, yeniEtiket, duz }, renkId);
-                    if (vr.degisti) {
-                        degisti = true;
-                        nextVariants = vr.variants;
-                        nextRecete = vr.recete;
-                    }
-                    // Görsel anahtarı da farklı yazımda olabilir; tam eşleşme yerine tarayarak bulunur.
-                    const gorselAnahtar = Object.keys(nextRenkResimleri || {}).find((k) => es(k));
-                    if (gorselAnahtar) {
-                        degisti = true;
-                        const { [gorselAnahtar]: gorsel, ...kalan } = nextRenkResimleri;
-                        nextRenkResimleri = { ...kalan, [yeniEtiket]: gorsel };
-                    }
-                    // Stok hareketleri de güncellenmeli: aksi halde geçmiş, artık var olmayan bir
-                    // renk adına bakar ve varyant eşleşmesi kurulamaz (defter tutmaz).
-                    if ((nextHareketler || []).some((h) => es(h.renk))) {
-                        degisti = true;
-                        nextHareketler = nextHareketler.map((h) => (es(h.renk) ? { ...h, renk: yeniEtiket } : h));
-                    }
-                    // Harici barkodlar renk ADIYLA (v1.639.0, denetim): hizalanmayınca tedarikçi/kutu etiketi tanınmaz oluyordu.
-                    if (Array.isArray(nextHarici) && nextHarici.some((h) => es(h.renk))) {
-                        degisti = true;
-                        nextHarici = nextHarici.map((h) => (es(h.renk) ? { ...h, renk: yeniEtiket } : h));
-                    }
-                });
-                if (degisti)
-                    guncellenenSayisi++;
-                return degisti ? { ...p, variants: nextVariants, renkResimleri: nextRenkResimleri, recete: nextRecete, hareketler: nextHareketler, ...(Array.isArray(nextHarici) ? { hariciBarkodlar: nextHarici } : {}) } : p;
-            });
-            setStok(nextStok);
-            // KİLİT İZNİ (v1.724.0): renk adı değişince o rengin bütün varyant satırları silinip yeniden yazılır (anahtar
-            // urun_id+renk+beden); yaygın renkte toplu silme kilidi yazmayı düşürüyordu. Kullanıcının açık isteği: izinle.
-            yazimiIzle(tabloYaz("stok:items", "urunler", nextStok, undefined, { topluSilmeIzni: true }), "Stok kartları", nextStok);
-            const nextSiparisler = siparisler.map((s) => {
-                let degisti = false;
-                const nextKalemler = s.kalemler.map((k) => {
-                    const eslesme = eslesmeBul(k.renk);
-                    if (!eslesme)
-                        return k;
-                    degisti = true;
-                    return { ...k, renk: eslesme.yeniEtiket };
-                });
-                return degisti ? { ...s, kalemler: nextKalemler } : s;
-            });
-            setSiparisler(nextSiparisler);
-            yazimiIzle(tabloYaz("siparis:data", "siparisler", nextSiparisler), "Siparişler", nextSiparisler);
-            const nextUretim = uretim.map((o) => {
-                const eslesme = eslesmeBul(o.renk);
-                return eslesme ? { ...o, renk: eslesme.yeniEtiket } : o;
-            });
-            setUretim(nextUretim);
-            yazimiIzle(tabloYaz("uretim:siparisler", "uretim", nextUretim), "Üretim", nextUretim);
-            // Koliler de renk ADIYLA (v1.639.0, denetim; ölçü sürümü koliyi güncelliyordu, renk sürümü değil): 237 koli kalemini
-            // sipariş kalemiyle renkle eşliyor — adı değişen mamulün hazır kolisi sevkiyatta "siparişte yok" sayılıyordu.
-            const nextKoliler = (koliler || []).map((k) => {
-                const kalemler = (k.kalemler || []).map((x) => { const e = eslesmeBul(x.renk); return e ? { ...x, renk: e.yeniEtiket } : x; });
-                return kalemler.some((x, i) => x !== (k.kalemler || [])[i]) ? { ...k, kalemler } : k;
-            });
-            if (nextKoliler.some((k, i) => k !== (koliler || [])[i])) {
-                setKoliler(nextKoliler);
-                yazimiIzle(tekilYaz("koli:data", "koliler", nextKoliler), "Koliler", nextKoliler);
+        // SUNUCUDA TEK İŞLEM (v1.744.38, inceleme 25 B1 — kanıt test/inceleme/ekran-ad-bag.js). Sipariş kalemi, üretim, rezervasyon, koli,
+        // reçete, renk resmi ve harici barkod renge ADIYLA bağlı. Aşağıdaki eski yol bunları BU CİHAZIN belleğinden çevirip 5–6 ayrı yazmayla
+        // gönderiyordu: başka cihazın az önce eklediği (bu cihazın henüz görmediği) kalem eski adda kalıyor, varyant bağı kopuyordu. Önce
+        // tazelemek de çözmez — tazelemeden hemen sonra başka cihaz yazabilir. Şimdi değişikliği sunucu yapar (`tanim_renk_ad_degistir`,
+        // stok-v2/guvenlik/26-b1-renk-ad-degistir.sql): Tanımlar + bütün bağlar aynı işlemde, ilgili tablolar kilitli; sonra eski adla gelen
+        // bayat yazmayı sunucu tetikleyicisi güncel ada çevirir. Bu cihaz yalnız sonucu buluttan TAZELER.
+        // · Sunucuda fonksiyon yoksa (SQL henüz çalıştırılmamış: PGRST202) ESKİ YOLA DÖNÜLMEZ (kullanıcı, 27 Kasım: "güvenlik düzeltmesi
+        //   yayınlandığında sunucu fonksiyonu yoksa hatalı eski yöntemle ad değiştirmeye devam etmesin"): işlem açık iletiyle durur, hiçbir
+        //   kayıt değişmez. Sunucu kurulumu (26-b1-renk-ad-degistir.sql, doğrulama 26-b1-onkosul-salt-okur.sql) YAYIN ÖNKOŞULU.
+        // · Bulut kapalıysa (yalnız yerel çalışma, tek cihaz) eski yol — orada başka cihaz yok.
+        // · Bu alanlarda buluta GİTMEMİŞ yazma varsa değişiklik yapılmaz: tazeleme bekleyen yerel değişikliği ezerdi.
+        if (typeof supabaseAcikMi === "function" && supabaseAcikMi() && typeof buluttanTazele === "function") {
+            const bekleyen = bekleyenYazmalariOku();
+            const ilgili = ["tanimlar:data", "stok:items", "siparis:data", "uretim:siparisler", "stokrez:data", "koli:data"].filter((a) => bekleyen[a]);
+            if (ilgili.length) {
+                showToast(`Renk adı değiştirilmedi — buluta gönderilmeyi bekleyen kayıt var (${ilgili.length} bölüm). Önce bekleyen kayıtları gönderin, sonra tekrar deneyin.`);
+                return;
             }
-            // Stok rezervasyonları da renk taşıyor. Güncellenmezse rezervasyon, adı değişmiş
-            // hammaddeyle eşleşmez ve talep karşılanmamış görünür.
-            // Güncel listeden (v1.713.1): kapanış listesi bayatsa silinmiş üretimin satırları buluta geri gelirdi.
-            setStokRezervasyonlari((onceki) => {
-                const nextRez = (onceki || []).map((r) => {
-                    const eslesme = eslesmeBul(r.renk);
-                    return eslesme ? { ...r, renk: eslesme.yeniEtiket } : r;
-                });
-                if (!nextRez.some((r, i) => r !== (onceki || [])[i]))
-                    return onceki;
-                yazimiIzle(tabloYaz("stokrez:data", "stok_rezervasyonlari", nextRez), "Stok rezervasyonları", nextRez);
-                return nextRez;
-            });
+            (async () => {
+                let r;
+                try {
+                    r = await supabaseIstek("rpc/tanim_renk_ad_degistir", { method: "POST", body: JSON.stringify({ p: { renk_id: renkId, yeni_ad: yeniAd, eski_ad: eskiAd } }) });
+                }
+                catch (e) {
+                    const m = String((e && e.message) || e);
+                    if (/PGRST202|Could not find the function/i.test(m)) {
+                        showToast("Renk adı değiştirilemedi — sunucuda güvenli ad değiştirme kurulumu yok (26-b1-renk-ad-degistir.sql). "
+                            + "Yönetici kurulumu yapana kadar renk adı değiştirilemez. Hiçbir kayıt değişmedi.");
+                        gunlukYaz(`Renk adı değiştirilemedi (sunucu kurulumu yok): ${eskiAd} → ${yeniAd}`, "tanimlar", { renkId });
+                        return;
+                    }
+                    showToast(`Renk adı değiştirilemedi — hiçbir kayıt değişmedi. ${m.slice(0, 200)}`);
+                    return;
+                }
+                try {
+                    await buluttanTazele(["tanimlar", "stok", "siparisler", "uretim", "stokRezervasyonlari", "koliler"]);
+                }
+                catch (e) {
+                    console.warn("Ad değişikliği sonrası tazeleme:", e && e.message);
+                }
+                if (r && r.zaten) {
+                    showToast(`Renk adı zaten "${yeniAd}"`);
+                    return;
+                }
+                const n = r || {};
+                gunlukYaz(`Renk adı değişti (sunucu): ${eskiAd} → ${yeniAd}`, "tanimlar", { renkId, ...n });
+                showToast(`Renk adı "${eskiAd}" → "${yeniAd}" — ${n.kalem || 0} sipariş kalemi, ${n.uretim || 0} üretim, ${n.urun || 0} ürün, `
+                    + `${n.koli || 0} koli, ${n.rezervasyon || 0} rezervasyon güncellendi`
+                    + (n.celiskili_recete_satiri ? ` · ${n.celiskili_recete_satiri} reçete satırında renk kimliği ile adı çelişiyor, dokunulmadı` : ""));
+            })();
+            return;
         }
-        showToast(guncellenenSayisi > 0
-            ? `Renk adı "${eskiAd}" → "${yeniAd}" — ${guncellenenSayisi} üründe güncellendi`
-            : `Renk adı "${eskiAd}" → "${yeniAd}" olarak değişti. Hiçbir üründe kullanılmıyordu.`);
-    }, [tanimlar, stok, siparisler, uretim, stokRezervasyonlari, koliler, showToast]);
+        eskiYol();
+        function eskiYol() {
+            // Bu rengi içeren her model rengi kombinasyonu için eski/yeni etiketi hesapla.
+            const etiketEslesmeleri = (tanimlar.renkKombinasyonlari || [])
+                .filter((k) => k.renkIdler.includes(renkId))
+                .map((k) => {
+                const adGetir = (id, kullanilacakAd) => id === renkId ? kullanilacakAd : ((tanimlar.renkler.find((r) => r.id === id) || {}).ad || "?");
+                const eskiEtiket = `${k.kod} - ${k.renkIdler.map((id) => adGetir(id, eskiAd)).join("/")}`;
+                const yeniEtiket = `${k.kod} - ${k.renkIdler.map((id) => adGetir(id, yeniAd)).join("/")}`;
+                return { eskiEtiket, yeniEtiket };
+            });
+            const nextTanimlar = { ...tanimlar, renkler: tanimlar.renkler.map((r) => (r.id === renkId ? { ...r, ad: yeniAd } : r)) };
+            setTanimlar(nextTanimlar);
+            yazimiIzle(tekilYaz("tanimlar:data", "tanimlar", nextTanimlar), "Tanımlar", nextTanimlar);
+            // Rengin DOĞRUDAN kullanıldığı yerler de eşlemeye eklenir.
+            //
+            // Önceki sürüm yalnızca KOMBİNASYON etiketlerini ("1010 - Bej/Siyah") güncelliyordu. Ama bir
+            // renk çoğu zaman doğrudan kullanılıyor: hammadde varyantı "T-28", reçete satırının hammadde
+            // rengi "T-28", stok hareketi "T-28". Bu kayıtlar eski adla kalıyor ve renk iki farklı isimle
+            // var olmaya başlıyordu — eşleşme kurulamadığı için üretim malzemeyi bulamıyor.
+            //
+            // Kombinasyonu olmayan bir rengi yeniden adlandırmak, hiçbir şeyi güncellemiyordu.
+            // `duz`: rengin KENDİ adı (kimlikle eşleşir, kimlik damgalanır). Kombinasyon etiketleri ("1054 - KAHVE SÜET/VİZON YILAN") YALNIZ
+            // ADLA eşleşir ve renk kimliğiyle DAMGALANMAZ — bkz. aşağıdaki not (v1.744.37).
+            const tumEslesmeler = [...etiketEslesmeleri.map((e) => ({ ...e, duz: false })), { eskiEtiket: eskiAd, yeniEtiket: yeniAd, duz: true }];
+            // Eşleştirme BÜYÜK/KÜÇÜK HARF ve BOŞLUK farkını yok sayar.
+            //
+            // Sebebi: geçmişte başarısız kalmış bir yeniden adlandırma, kayıtları öksüz bırakabiliyor —
+            // tanımda "T-28", stokta "t-28". Sonraki denemede tam eşleşme aranırsa hiçbir şey bulunamaz
+            // ve kullanıcı "değiştirdim ama olmadı" der. Oysa "t-28" ile "T-28" aynı renktir.
+            //
+            // Bu, aynı zamanda kopuklukları KENDİLİĞİNDEN onarır: bir kez yeniden adlandırınca
+            // eski yazımdaki tüm kayıtlar yeni ada hizalanır.
+            const normalize = (x) => String(x || "").trim().toLocaleLowerCase("tr-TR").replace(/\s+/g, " ");
+            const eslesmeBul = (deger) => {
+                const n = normalize(deger);
+                return tumEslesmeler.find((e) => normalize(e.eskiEtiket) === n);
+            };
+            // Kaç kayıt güncellendiği SAYILIR ve kullanıcıya söylenir.
+            //
+            // "senkronize edildi" demek, hiçbir şey bulunamadığında da aynı görünüyordu; kullanıcı
+            // değişikliğin işe yarayıp yaramadığını anlayamıyordu. Sayı görünce belli oluyor:
+            // 0 ise eşleşme yok demektir ve sebebi aranabilir.
+            let guncellenenSayisi = 0;
+            if (tumEslesmeler.length > 0) {
+                const nextStok = stok.map((p) => {
+                    let degisti = false;
+                    let nextVariants = p.variants;
+                    let nextRenkResimleri = p.renkResimleri;
+                    let nextRecete = p.recete;
+                    let nextHareketler = p.hareketler;
+                    let nextHarici = p.hariciBarkodlar;
+                    tumEslesmeler.forEach(({ eskiEtiket, yeniEtiket, duz }) => {
+                        // KİMLİK ÖNCELİKLİ EŞLEŞTİRME.
+                        //
+                        // Kayıt damgalanmışsa kimlikle bulunur: ad ne kadar bozuk olursa olsun doğru kaydı
+                        // yakalar ve önbellekteki adı tazeler. Damgalanmamış eski kayıtlar için ada düşülür.
+                        //
+                        // Bu, "tanımda T-283 ama stokta t-28" gibi kopuklukların bir daha oluşmamasını sağlar:
+                        // kimlik metinden bağımsızdır.
+                        const es = (deger) => normalize(deger) === normalize(eskiEtiket);
+                        // Varyant ve reçete eşleşmesi saf yardımcıda (046-renk-ad-eslesme.jsx), birim testi oradan sınar.
+                        const vr = renkAdVaryantReceteUygula(nextVariants, nextRecete, { eskiEtiket, yeniEtiket, duz }, renkId);
+                        if (vr.degisti) {
+                            degisti = true;
+                            nextVariants = vr.variants;
+                            nextRecete = vr.recete;
+                        }
+                        // Görsel anahtarı da farklı yazımda olabilir; tam eşleşme yerine tarayarak bulunur.
+                        const gorselAnahtar = Object.keys(nextRenkResimleri || {}).find((k) => es(k));
+                        if (gorselAnahtar) {
+                            degisti = true;
+                            const { [gorselAnahtar]: gorsel, ...kalan } = nextRenkResimleri;
+                            nextRenkResimleri = { ...kalan, [yeniEtiket]: gorsel };
+                        }
+                        // Stok hareketleri de güncellenmeli: aksi halde geçmiş, artık var olmayan bir
+                        // renk adına bakar ve varyant eşleşmesi kurulamaz (defter tutmaz).
+                        if ((nextHareketler || []).some((h) => es(h.renk))) {
+                            degisti = true;
+                            nextHareketler = nextHareketler.map((h) => (es(h.renk) ? { ...h, renk: yeniEtiket } : h));
+                        }
+                        // Harici barkodlar renk ADIYLA (v1.639.0, denetim): hizalanmayınca tedarikçi/kutu etiketi tanınmaz oluyordu.
+                        if (Array.isArray(nextHarici) && nextHarici.some((h) => es(h.renk))) {
+                            degisti = true;
+                            nextHarici = nextHarici.map((h) => (es(h.renk) ? { ...h, renk: yeniEtiket } : h));
+                        }
+                    });
+                    if (degisti)
+                        guncellenenSayisi++;
+                    return degisti ? { ...p, variants: nextVariants, renkResimleri: nextRenkResimleri, recete: nextRecete, hareketler: nextHareketler, ...(Array.isArray(nextHarici) ? { hariciBarkodlar: nextHarici } : {}) } : p;
+                });
+                setStok(nextStok);
+                // KİLİT İZNİ (v1.724.0): renk adı değişince o rengin bütün varyant satırları silinip yeniden yazılır (anahtar
+                // urun_id+renk+beden); yaygın renkte toplu silme kilidi yazmayı düşürüyordu. Kullanıcının açık isteği: izinle.
+                yazimiIzle(tabloYaz("stok:items", "urunler", nextStok, undefined, { topluSilmeIzni: true }), "Stok kartları", nextStok);
+                const nextSiparisler = siparisler.map((s) => {
+                    let degisti = false;
+                    const nextKalemler = s.kalemler.map((k) => {
+                        const eslesme = eslesmeBul(k.renk);
+                        if (!eslesme)
+                            return k;
+                        degisti = true;
+                        return { ...k, renk: eslesme.yeniEtiket };
+                    });
+                    return degisti ? { ...s, kalemler: nextKalemler } : s;
+                });
+                setSiparisler(nextSiparisler);
+                yazimiIzle(tabloYaz("siparis:data", "siparisler", nextSiparisler), "Siparişler", nextSiparisler);
+                const nextUretim = uretim.map((o) => {
+                    const eslesme = eslesmeBul(o.renk);
+                    return eslesme ? { ...o, renk: eslesme.yeniEtiket } : o;
+                });
+                setUretim(nextUretim);
+                yazimiIzle(tabloYaz("uretim:siparisler", "uretim", nextUretim), "Üretim", nextUretim);
+                // Koliler de renk ADIYLA (v1.639.0, denetim; ölçü sürümü koliyi güncelliyordu, renk sürümü değil): 237 koli kalemini
+                // sipariş kalemiyle renkle eşliyor — adı değişen mamulün hazır kolisi sevkiyatta "siparişte yok" sayılıyordu.
+                const nextKoliler = (koliler || []).map((k) => {
+                    const kalemler = (k.kalemler || []).map((x) => { const e = eslesmeBul(x.renk); return e ? { ...x, renk: e.yeniEtiket } : x; });
+                    return kalemler.some((x, i) => x !== (k.kalemler || [])[i]) ? { ...k, kalemler } : k;
+                });
+                if (nextKoliler.some((k, i) => k !== (koliler || [])[i])) {
+                    setKoliler(nextKoliler);
+                    yazimiIzle(tekilYaz("koli:data", "koliler", nextKoliler), "Koliler", nextKoliler);
+                }
+                // Stok rezervasyonları da renk taşıyor. Güncellenmezse rezervasyon, adı değişmiş
+                // hammaddeyle eşleşmez ve talep karşılanmamış görünür.
+                // Güncel listeden (v1.713.1): kapanış listesi bayatsa silinmiş üretimin satırları buluta geri gelirdi.
+                setStokRezervasyonlari((onceki) => {
+                    const nextRez = (onceki || []).map((r) => {
+                        const eslesme = eslesmeBul(r.renk);
+                        return eslesme ? { ...r, renk: eslesme.yeniEtiket } : r;
+                    });
+                    if (!nextRez.some((r, i) => r !== (onceki || [])[i]))
+                        return onceki;
+                    yazimiIzle(tabloYaz("stokrez:data", "stok_rezervasyonlari", nextRez), "Stok rezervasyonları", nextRez);
+                    return nextRez;
+                });
+            }
+            showToast(guncellenenSayisi > 0
+                ? `Renk adı "${eskiAd}" → "${yeniAd}" — ${guncellenenSayisi} üründe güncellendi`
+                : `Renk adı "${eskiAd}" → "${yeniAd}" olarak değişti. Hiçbir üründe kullanılmıyordu.`);
+        }
+    }, [tanimlar, stok, siparisler, uretim, stokRezervasyonlari, koliler, showToast, buluttanTazele]);
     // Blok içinde duran onarım/çevirme işleri de buradan veriliyor: ikisi de AD/ÖLÇÜ hizalamasıyla
     // aynı aileden — "kayıtlar birbirini tutmuyorsa düzelt" işi.
     return {
@@ -21016,6 +21143,153 @@ function tanimlarUzlastir(yerel, bulut, taban, silinenler) {
     ].filter(Boolean).join("; ") || "fark yok";
     return { tanimlar: sonuc, eklenen, cikarilan, degisen, toplam: te + tc + td, metin };
 }
+// GERÇEK ÇAKIŞMALAR (v1.744.38, inceleme 25 B2 — kanıt test/inceleme/ekran-tanim-yaris.js). `ucYonluBirlestir` iki taraf da
+// değiştirdiğinde düz değerde YEREL'i seçiyordu: başka cihazın aynı alana yaptığı değişiklik SESSİZCE eziliyordu (kullanıcı, 27 Kasım:
+// "çakışma sessizce ezilmesin; kullanıcının bekleyen değişikliği korunsun; güncel veriyle güvenli birleştirme veya açık çakışma
+// bildirimi"). Bu işlev, üç yönlü birleştirmenin "ikisi de değişti ve farklı" dediği YAPRAKLARI listeler — birleştirme ancak liste boşsa
+// sessiz yapılır; doluysa yazma durur, kullanıcıya hangi öğede ne çakıştığı gösterilir (030, 100 inceleme şeridi).
+// Çakışma sayılan: (a) aynı yaprakta iki farklı yeni değer, (b) bir tarafın sildiği öğeyi öbür tarafın değiştirmesi. Taban yoksa
+// (bulut hiç okunamamıştı) çakışma bilinemez → boş liste (eski birleşim davranışı). Otomatik çözülenler ÇAKIŞMA SAYILMAZ:
+// `kodSayaclari` (iki cihazın sayacı → büyüğü), `__silinenler` (birleşim). Saf; birim testi `birim-tanim-cakisma`.
+// Döner: [{ yol: "renkler › Vizon Yılan › ad", yerel, bulut, tur: "deger" | "silindi-yerel" | "silindi-bulut" }]
+const TANIM_OTOMATIK_ALANLAR = new Set(["kodSayaclari", "__silinenler"]);
+function tanimCakismalari(yerel, bulut, taban, yol) {
+    const es = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
+    const yolu = yol || [];
+    // "Taban bilinmiyor" YALNIZ EN ÜSTTE: içeride `undefined` = alan tabanda YOK (iki taraf da sonradan ekledi) — karıştırılınca iki cihazın
+    // aynı alana (ör. renk ton kodu) verdiği farklı değerler çakışma sayılmıyor, yerel sessizce kazanıyordu (ekran-tanim-yaris ALAN=kod).
+    if (taban === undefined && yolu.length === 0)
+        return [];
+    if (es(yerel, taban) || es(bulut, taban) || es(yerel, bulut))
+        return [];
+    if (yolu.length === 1 && TANIM_OTOMATIK_ALANLAR.has(yolu[0]))
+        return [];
+    const ad = (x) => (x && typeof x === "object" && (x.ad || x.kod || x.kullaniciAdi)) ? `${x.ad || x.kod || x.kullaniciAdi}` : (x && x.id) || "?";
+    if (yerel === undefined)
+        return [{ yol: yolu.join(" › "), yerel: "(bu cihazda silindi)", bulut, tur: "silindi-yerel" }];
+    if (bulut === undefined || bulut === null)
+        return [{ yol: yolu.join(" › "), yerel, bulut: "(başka cihazda silindi)", tur: "silindi-bulut" }];
+    const kimlikliDizi = (d) => Array.isArray(d) && d.every((x) => x && typeof x === "object" && !Array.isArray(x) && x.id !== undefined);
+    if (kimlikliDizi(yerel) && kimlikliDizi(bulut)) {
+        const tH = new Map(kimlikliDizi(taban) ? taban.map((x) => [x.id, x]) : []);
+        const bH = new Map(bulut.map((x) => [x.id, x]));
+        const yH = new Map(yerel.map((x) => [x.id, x]));
+        const sonuc = [];
+        yerel.forEach((x) => {
+            const etiket = [...yolu, ad(x)];
+            if (bH.has(x.id))
+                sonuc.push(...tanimCakismalari(x, bH.get(x.id), tH.get(x.id), etiket));
+            else if (tH.has(x.id) && !es(x, tH.get(x.id)))
+                sonuc.push({ yol: etiket.join(" › "), yerel: x, bulut: "(başka cihazda silindi)", tur: "silindi-bulut" });
+        });
+        bulut.forEach((y) => {
+            if (yH.has(y.id))
+                return;
+            if (tH.has(y.id) && !es(y, tH.get(y.id)))
+                sonuc.push({ yol: [...yolu, ad(y)].join(" › "), yerel: "(bu cihazda silindi)", bulut: y, tur: "silindi-yerel" });
+        });
+        return sonuc;
+    }
+    const duzNesne = (o) => o && typeof o === "object" && !Array.isArray(o);
+    if (duzNesne(yerel) && duzNesne(bulut)) {
+        const t = duzNesne(taban) ? taban : {};
+        const sonuc = [];
+        new Set([...Object.keys(bulut), ...Object.keys(yerel)]).forEach((k) => {
+            sonuc.push(...tanimCakismalari(yerel[k], bulut[k], duzNesne(taban) ? t[k] : undefined, [...yolu, yolu.length === 0 ? tanimAlanOkunurAdi(k) : k]));
+        });
+        return sonuc;
+    }
+    return [{ yol: yolu.join(" › "), yerel, bulut, tur: "deger" }];
+}
+// Otomatik alanların birleşimi: sayaçlarda büyük olan (iki cihaz aynı sayacı ilerletti → ikisinin de verdiği kod korunsun).
+function tanimOtomatikBirlestir(birlesik, yerel, bulut) {
+    const ys = (yerel && yerel.kodSayaclari) || {};
+    const bs = (bulut && bulut.kodSayaclari) || {};
+    if (!Object.keys(ys).length && !Object.keys(bs).length)
+        return birlesik;
+    const s = { ...bs, ...ys };
+    Object.keys(s).forEach((k) => { const a = Number(ys[k]); const b = Number(bs[k]); if (Number.isFinite(a) || Number.isFinite(b))
+        s[k] = Math.max(Number.isFinite(a) ? a : -Infinity, Number.isFinite(b) ? b : -Infinity); });
+    return { ...birlesik, kodSayaclari: s };
+}
+// YENİ ÖĞENİN KODU ÇAKIŞIRSA (v1.744.39, B2 — kullanıcı, 27 Kasım: "büyük sayacı almak iki cihazın aynı kodu üretmesini tek başına
+// engellemez"). İki cihaz aynı sayaçtan aynı kodu verir (ölçüldü: iki yeni renk de ton kodu 101). Birleştirme anında, BU CİHAZIN henüz
+// sunucuya gitmemiş yeni öğesi (bulutta kimliği yok) sunucudaki başka bir öğenin koduyla çakışıyorsa yalnız O yeni öğeye sıradaki boş kod
+// verilir — sunucudaki öğenin (etiketi basılmış olabilir) koduna DOKUNULMAZ. Aileler: renk ton kodu `kod` (renk + kombinasyon numaraları
+// atlanır), renk / beden / asorti `barkodKodu` (077 kodSayacIlerlet; renk ailesinde kombinasyon kodları da dolu sayılır).
+// KOMBİNASYON kodu etikette görünür ("1003 - Siyah/Taba") ve varyantlara metin olarak geçmiş olabilir → sessizce değiştirilmez:
+// `kombiCakismalari` olarak döner, çağıran açık çakışma bildirir. Saf. Döner: { tanimlar, degisenler: [{ aile, ad, alan, eski, yeni }],
+// kombiCakismalari: [{ yol, yerel, bulut, tur: "kod" }] }.
+function tanimYeniKodlariAyir(birlesik, bulut) {
+    const t = birlesik || {};
+    const b = bulut || {};
+    const degisenler = [];
+    const kombiCakismalari = [];
+    const sayaclar = { ...(t.kodSayaclari || {}) };
+    const sonuc = { ...t };
+    const bulutIdleri = (alan) => new Set(((b[alan]) || []).map((x) => x && x.id).filter(Boolean));
+    const kombiNo = new Set((t.renkKombinasyonlari || []).map((k) => Number(k.kod)).filter((v) => v > 0));
+    // Kombinasyon: bu cihazın yeni kombinasyonu sunucudaki başka bir kombinasyonla aynı kodda
+    {
+        const bIds = bulutIdleri("renkKombinasyonlari");
+        const bKod = new Map((b.renkKombinasyonlari || []).map((k) => [String(k.kod), k]));
+        (t.renkKombinasyonlari || []).forEach((k) => {
+            if (bIds.has(k.id))
+                return;
+            const d = bKod.get(String(k.kod));
+            if (d && d.id !== k.id)
+                kombiCakismalari.push({ yol: `kombinasyonlar › kod ${k.kod}`, yerel: k, bulut: d, tur: "kod" });
+        });
+    }
+    const ayir = (alan, kodAlani, aile) => {
+        const liste = sonuc[alan] || []; // önceki ayırmanın sonucu (renkte önce ton kodu, sonra barkod kodu)
+        if (!liste.length)
+            return;
+        const bIds = bulutIdleri(alan);
+        const sunucuKodlari = new Set(liste.filter((x) => bIds.has(x.id)).map((x) => String(x[kodAlani] == null ? "" : x[kodAlani])).filter((v) => v !== ""));
+        const kullanilan = new Set(liste.map((x) => Number(x[kodAlani])).filter((v) => v > 0));
+        if (aile === "renk" || kodAlani === "kod")
+            kombiNo.forEach((v) => kullanilan.add(v));
+        let degisti = false;
+        const yeni = liste.map((x) => {
+            if (bIds.has(x.id))
+                return x;
+            const v = x[kodAlani] == null ? "" : String(x[kodAlani]);
+            if (v === "" || !sunucuKodlari.has(v))
+                return x;
+            let n;
+            if (kodAlani === "barkodKodu") {
+                n = kodSayacIlerlet(sayaclar, aile, kullanilan);
+                if (n === null)
+                    return x;
+            }
+            else {
+                n = Math.max(100, ...[...kullanilan].filter((z) => z < 1000)) + 1;
+                while (kullanilan.has(n))
+                    n += 1;
+                kullanilan.add(n);
+                n = String(n);
+            }
+            degisti = true;
+            degisenler.push({ aile: alan, ad: x.ad, alan: kodAlani, eski: v, yeni: n });
+            return { ...x, [kodAlani]: n };
+        });
+        if (degisti)
+            sonuc[alan] = yeni;
+    };
+    ayir("renkler", "kod", "renk");
+    ayir("renkler", "barkodKodu", "renk");
+    ayir("bedenler", "barkodKodu", "beden");
+    ayir("asortiler", "barkodKodu", "asorti");
+    if (degisenler.length)
+        sonuc.kodSayaclari = sayaclar;
+    return { tanimlar: degisenler.length ? sonuc : birlesik, degisenler, kombiCakismalari };
+}
+function tanimCakismaMetni(liste) {
+    const kisa = (v) => { const m = typeof v === "string" ? v : JSON.stringify(v); return m && m.length > 60 ? `${m.slice(0, 57)}…` : m; };
+    return (liste || []).slice(0, 8).map((c) => `${c.yol}: bu cihazda ${kisa(c.yerel)} · sunucuda ${kisa(c.bulut)}`).join(" | ")
+        + ((liste || []).length > 8 ? ` | … +${liste.length - 8}` : "");
+}
 const TANIM_ALAN_OKUNUR = {
     renkler: "renkler", bedenler: "ölçüler", birimler: "birimler", prosesler: "prosesler", araProsesler: "ara prosesler",
     kullanicilar: "kullanıcılar", asortiler: "asortiler", fiyatGruplari: "fiyat grupları", ozelKodAlanlari: "özel kod alanları",
@@ -22209,7 +22483,7 @@ function useFisDefteriYazma(d) {
 //     değişikliği kaybolmaz, başka cihazın eklediği / değiştirdiği / sildiği öğe korunur — eski kopya bütünüyle gönderilmez.
 // Bu dosya App'e bağlı değil: `mevcut` verilir, uzlaşmış hâl döner; ekranı App günceller.
 // Döner: { tanimlar, ozet } | null (okunamadı). Okuma başarılıysa taban = sunucu hâli, tazelik işareti yenilenir.
-async function tanimlariSunucudanTazele(mevcut) {
+async function tanimlariSunucudanTazele(mevcut, secenek) {
     if (!supabaseAcikMi())
         return { tanimlar: mevcut, ozet: null };
     let bulut;
@@ -22236,6 +22510,16 @@ async function tanimlariSunucudanTazele(mevcut) {
     if (taban === undefined && bulut) {
         const bekleyenVar = typeof bekleyenYazmalariOku === "function" && !!bekleyenYazmalariOku()["tanimlar:data"];
         taban = bekleyenVar ? tabansizTaban(mevcut, bulut) : mevcut;
+    }
+    // ÇAKIŞMA VARSA UZLAŞTIRMA YOK (v1.744.48 — test/inceleme/ekran-tanim-tazele.js T4). Bekleyen tanım kaydı yeniden gönderilirken
+    // (100, `secenek.cakismaKontrol`) bu cihazın bekleyen değişikliği ile başka cihazın bu arada yaptığı değişiklik AYNI öğedeyse,
+    // aşağıdaki uzlaştırma bu cihazı kazandırıp TABANI sunucu hâline çekiyordu → ardından gelen sürüm koşullu yazma (030) çakışmayı
+    // göremiyor, bu cihaz öbürünü SESSİZCE eziyordu (çakışma şeridi hiç çıkmıyordu). Çakışma varken ekran ve taban OLDUĞU GİBİ bırakılır;
+    // yazma çakışmayı kendi bulur, değişiklik "inceleme"ye düşer, kullanıcıya sorulur ("Benimkini uygula" / "Sunucudakini al").
+    if (secenek && secenek.cakismaKontrol && bulut && taban !== undefined && typeof tanimCakismalari === "function"
+        && tanimCakismalari(mevcut, bulut, taban).length > 0) {
+        tanimlarOkundu();
+        return { tanimlar: mevcut, ozet: null, cakisma: true };
     }
     const u = tanimlarUzlastir(mevcut, bulut, taban, tanimSilinenleriOku());
     if (bulut)
@@ -24146,7 +24430,7 @@ function AtolyeUygulamasi() {
             isler.push(tanimIsiSirala(async () => {
                 if (bulutYazmaEngeli())
                     return;
-                const taze = await tanimlariSunucudanTazele(tanimRef.current || tanimlar);
+                const taze = await tanimlariSunucudanTazele(tanimRef.current || tanimlar, { cakismaKontrol: true });
                 if (!taze)
                     return;
                 if (bulutYazmaEngeli())
@@ -24242,6 +24526,8 @@ function AtolyeUygulamasi() {
     // Ekrandaki son hâl (v1.645.7): tazelemede buluttan gelenle karşılaştırmak için — aynıysa "başka cihaz" değil (047
     // `degisiklikIcerikAyni`). Her çizimde güncellenir; geri çağırma bayat kapanış yerine bunu okur.
     const guncelDurumRef = useRef({});
+    if (typeof window !== "undefined" && window.__TANI_AC)
+        window.__TANI = guncelDurumRef; // sınama gözlemi (yalnız okuma)
     guncelDurumRef.current = { stok, cariler, siparisler, uretim, stokRezervasyonlari, onaylar, cop, tanimlar, muhasebe, koliler, gorevler, faturalar, teklifler, fisDefteri, modeller };
     // FİYAT KUTULARI (v1.744.42, 094 `fiyatAlanYetkileri`): ekranlar kutuyu kapatmak için buradan okur (prop zinciri kurmadan).
     if (typeof window !== "undefined")
@@ -24322,8 +24608,17 @@ function AtolyeUygulamasi() {
                 // Tanımlar bulut hâli ekrandakine EKLENİR: yalnız buluttan gelen anahtarlar karşılaştırılır.
                 if (bulut.tanimlar) {
                     const mevcut = Object.fromEntries(Object.keys(bulut.tanimlar).map((k) => [k, (g.tanimlar || {})[k]]));
-                    if (!ayni(alan, mevcut))
+                    // KARŞILAŞTIRMA BULUTLA (v1.744.48): burada `ayni(alan, mevcut)` çağrılıyordu — o yardımcı ekrandaki Tanımlar'ı (g.tanimlar)
+                    // verilen değerle karşılaştırır, `mevcut` ise ekrandaki hâlin KENDİ alt kümesi: anahtar kümeleri aynıyken hep "aynı" çıkıyor,
+                    // buluttan gelen Tanımlar ekrana HİÇ işlenmiyordu; taban ise (aşağıda) bulut hâline geçiyordu. Sonuç (canlıda 27 Kasım, renk
+                    // adı sunucuda değiştikten sonra "N üründe" rozeti kayboldu): ekranda eski ad kalıyor, aynı cihazın SONRAKİ Tanımlar kaydı
+                    // eski adı "yerel değişiklik" sanıp sunucuya geri yazıyor, kalemler yeni adda kaldığı için bağ kopuyordu. Doğrusu: ekrandaki
+                    // değerler (bulutun getirdiği anahtarlar için) BULUT hâliyle karşılaştırılır.
+                    if (!degisiklikIcerikAyni(mevcut, bulut.tanimlar)) {
+                        degisen.push(alan);
+                        farklar[alan] = "içerik";
                         setTanimlar((t) => ({ ...t, ...bulut.tanimlar }));
+                    }
                     // TABAN + TAZELİK (v1.744.16): ekran sunucu hâline geçti — sonraki tanım yazması bununla üç yönlü uzlaşır.
                     tekilTabanAyarla("tanimlar", bulut.tanimlar);
                     tanimlarOkundu();
@@ -26381,7 +26676,7 @@ function AtolyeUygulamasi() {
     // AD DEĞİŞTİRME (ÖLÇÜ VE RENK) AYRI DOSYADA (19 Eylül, 2. madde, 9. tur): `082-ad-degistir.jsx`.
     const { olcuAdDegistir, kullanimdakiOlculer, hammaddeRenkAdDegistir, tanimsizOlcuCevir, } = useAdDegistirme({
         tanimlar, stok, siparisler, uretim, koliler, stokRezervasyonlari, showToast, setStok, setSiparisler, setUretim, saveTanimlar, saveKoliler,
-        setTanimlar, setKoliler, setStokRezervasyonlari, cariler,
+        setTanimlar, setKoliler, setStokRezervasyonlari, cariler, buluttanTazele: bulutDegisikligiUygula,
     });
     // TANIMLARI KODLU YAZ (26 Eylül, v1.467.0 — kullanıcı: "renk kodunu otomatik veriyor, burada
     // vermemiş; stok kartı içerisinden açılan renk bu, tüm açılan renklere otomatik renk kodu versin").
@@ -26622,6 +26917,12 @@ function AtolyeUygulamasi() {
                 bolumKartImzaRef.current = false;
         });
     }, [loading, baglantiYok, tanimlar, saveTanimlar, showToast, yazmaOturumu, tanimBayatDalgasi]);
+    // YENİ ÖĞE KODU AYRILDI (v1.744.39, B2 — 030 / 089 `tanimYeniKodlariAyir`): iki cihaz aynı kodu vermişti; bu cihazın henüz yazılmamış
+    // yeni öğesi sıradaki koda geçti (sunucudakine dokunulmadı) — söylenir.
+    useEffect(() => {
+        window.__tanimKodlariAyrildi = (liste) => showToast(`Kod çakışması önlendi — başka cihaz aynı kodu az önce vermişti: ${(liste || []).map((d) => `${d.ad} ${d.alan === "kod" ? "renk kodu" : "barkod kodu"} ${d.eski} → ${d.yeni}`).join(" · ")}`);
+        return () => { window.__tanimKodlariAyrildi = null; };
+    }, [showToast]);
     // KOD ÇAKIŞMASI KENDİLİĞİNDEN ONARILIR (v1.556.0, 089 `tanimKodlariniOnar`). Kullanıcı: "Renk kodları
     // çakışıyor, burayı düzeltmiştik daha önce!" — iki cihazın aynı anda verdiği barkod kodları tanım
     // birleştirmesiyle yan yana geldi. Tanımlar her değiştiğinde (açılış, bulutla birleştirme, kayıt) denetlenir;
@@ -28571,6 +28872,40 @@ function AtolyeUygulamasi() {
                             " \u00B7 ",
                             String(v.sebep || "").replace(/^Supabase \d+:\s*/, "")),
                         React.createElement("span", { className: "mono", style: { fontSize: 10, color: "var(--erp-text-2)" } }, v.zaman ? tarihYaz(v.zaman) : ""),
+                        tablo === "tanimlar" && v.kod === "CAKISMA" && (React.createElement("span", { "data-tanim-cakisma": "1", style: { flexBasis: "100%", display: "flex", flexDirection: "column", gap: 4 } },
+                            (v.cakismalar || []).map((c, i) => (React.createElement("span", { key: i, "data-tanim-cakisma-satir": c.yol, style: { fontSize: 11, color: "var(--erp-text)" } },
+                                React.createElement("b", null, c.yol),
+                                ": bu cihazda ",
+                                React.createElement("span", { className: "mono" }, typeof c.yerel === "string" ? c.yerel : JSON.stringify(c.yerel)),
+                                " \u00B7 sunucuda ",
+                                React.createElement("span", { className: "mono" }, typeof c.bulut === "string" ? c.bulut : JSON.stringify(c.bulut))))),
+                            React.createElement("span", { style: { display: "flex", gap: 6, flexWrap: "wrap" } },
+                                React.createElement("button", { type: "button", className: "btn-primary", "data-tanim-cakisma-benim": "1", style: { padding: "3px 8px", fontSize: 11 }, onClick: () => {
+                                        if ((v.cakismalar || []).some((c) => c.tur === "kod")) {
+                                            showToast("Kombinasyon kodu çakışması 'Benimkini uygula' ile çözülmez (kod etikette görünür) — 'Sunucudakini al' deyip kombinasyonu yeniden açın");
+                                            return;
+                                        }
+                                        if (!window.confirm("Yukarıda listelenen çakışan öğelerde BU CİHAZDAKİ değerler yazılacak; başka cihazın yalnız bu öğelerdeki değişikliği geri alınır, öbür değişiklikleri korunur. Bu arada yeni bir çakışma olduysa yeniden sorulur. Devam?"))
+                                            return;
+                                        gunlukYaz("Tanım çakışması: bu cihazın değerleri uygulandı", "tanimlar", { cakismalar: v.cakismalar || [] });
+                                        incelemeSil(tablo, sid);
+                                        // Yalnız GÖRÜLEN çakışmalar onaylanır; arada yenisi doğduysa yazma yine durur ve şerit yeniden sorar (030).
+                                        yazimiIzle(tekilYaz("tanimlar:data", "tanimlar", tanimlar, { onaylananCakismalar: v.cakismalar || [], tetikleyen: "çakışma kararı" }), "Tanımlar", tanimlar);
+                                    } }, "Benimkini uygula"),
+                                React.createElement("button", { type: "button", className: "btn-ghost", "data-tanim-cakisma-sunucu": "1", style: { padding: "3px 8px", fontSize: 11 }, onClick: () => {
+                                        if (!window.confirm("Bu cihazın gönderilmemiş Tanımlar değişiklikleri BIRAKILACAK; sunucudaki hâl geçerli olur (yerel kopya günlüğe yedeklenir). Devam?"))
+                                            return;
+                                        gunlukYaz("Tanım çakışması: sunucudaki hâl alındı, yerel değişiklik bırakıldı", "tanimlar", { cakismalar: v.cakismalar || [], yerelYedek: tanimlar });
+                                        try {
+                                            window.localStorage.setItem(`inceleme-yedek:tanimlar:${Date.now()}`, JSON.stringify(tanimlar));
+                                        }
+                                        catch (e) { /* */ }
+                                        incelemeSil(tablo, sid);
+                                        if (v.anahtar)
+                                            bekleyenYazmaSil(v.anahtar);
+                                        tanimBekleyenTabanSil();
+                                        bulutDegisikligiUygula(["tanimlar"]).then(() => showToast("Sunucudaki Tanımlar alındı")).catch((e) => showToast(`Tanımlar alınamadı: ${e && e.message}`));
+                                    } }, "Sunucudakini al")))),
                         React.createElement("button", { type: "button", className: "btn-ghost", "data-inceleme-yeniden": sid, style: { padding: "3px 8px", fontSize: 11 }, onClick: () => {
                                 incelemeSil(tablo, sid);
                                 if (v.anahtar)
@@ -74310,7 +74645,7 @@ class HataKalkani extends React.Component {
       style: { padding: 24, fontFamily: "ui-monospace, monospace", background: "#FCE7DA",
                color: "#7A3B22", minHeight: "100vh", whiteSpace: "pre-wrap", lineHeight: 1.6 }
     },
-      React.createElement("h2", { style: { marginTop: 0, color: "#B85C2E" } }, "Uygulama durdu (s\u00FCr\u00FCm 1.744.49)"),
+      React.createElement("h2", { style: { marginTop: 0, color: "#B85C2E" } }, "Uygulama durdu (s\u00FCr\u00FCm 1.744.77)"),
       React.createElement("p", null, "Bu ekran\u0131n g\u00F6r\u00FCnt\u00FCs\u00FCn\u00FC g\u00F6nderin. Verileriniz diskte duruyor, silinmedi."),
       React.createElement("pre", { style: { background: "#fff", padding: 12, borderRadius: 6, overflow: "auto" } },
         String(h && h.message || h) + "\n\n" + String(h && h.stack || "")),
