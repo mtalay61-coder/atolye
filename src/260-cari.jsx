@@ -836,7 +836,7 @@ function CariModule({ onParaFisi, onFisIptal, tanimlar, onTanimlarKaydet, onMuha
           </KayitSeridi>
           <div style={{ display: "grid", gridTemplateColumns: "1.6fr 1fr 1fr 1fr", gap: 10 }}>
             <Field label="Unvan / Ad Soyad">
-              <input value={form.unvan} onChange={(e) => setForm({ ...form, unvan: e.target.value })} placeholder="Örn. Deniz Ayakkabıcılık" style={inputStyle} />
+              <input data-ad-alani="1" value={form.unvan} onChange={(e) => setForm({ ...form, unvan: e.target.value })} placeholder="Örn. Deniz Ayakkabıcılık" style={inputStyle} />
             </Field>
             <Field label="Tip">
               <CariTipSecici tip={form.tip} altTip={form.altTip} cariler={cariler} tanimlar={tanimlar} style={inputStyle}

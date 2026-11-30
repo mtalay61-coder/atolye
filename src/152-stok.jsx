@@ -1726,7 +1726,7 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "1.6fr 1fr 1fr 0.8fr", gap: 10 }}>
             <Field label="Ürün Adı">
-              <input value={form.ad} onChange={(e) => setForm({ ...form, ad: e.target.value })} placeholder="Örn. Klasik Loafer 402" style={inputStyle} />
+              <input data-ad-alani="1" value={form.ad} onChange={(e) => setForm({ ...form, ad: e.target.value })} placeholder="Örn. Klasik Loafer 402" style={inputStyle} />
             </Field>
             <Field label="Stok Kodu">
               <input data-yeni-stok-kodu value={form.stokKodu || ""} onChange={(e) => setForm({ ...form, stokKodu: e.target.value })} placeholder="opsiyonel, örn. AYK-402" style={inputStyle} />

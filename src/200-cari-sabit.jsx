@@ -1292,7 +1292,7 @@ function CariTipleriTanimi({ tanimlar, onSave, cariler, onCarilerKaydet, showToa
         ana tip gibi davranır — sipariş/fiş listelerinde ve üretimde o ana tipin yerinde görünür. Kullanılan tip silinmez.
       </p>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 10 }}>
-        <input data-cari-tipi-yeni value={yeni.ad} onChange={(e) => setYeni({ ...yeni, ad: e.target.value })} placeholder="Örn. Fasoncu"
+        <input data-ad-alani="1" data-cari-tipi-yeni value={yeni.ad} onChange={(e) => setYeni({ ...yeni, ad: e.target.value })} placeholder="Örn. Fasoncu"
           onKeyDown={(e) => e.key === "Enter" && ekle()} style={{ ...inputStyle, width: 180 }} />
         <select value={yeni.temel} onChange={(e) => setYeni({ ...yeni, temel: e.target.value })} style={{ ...inputStyle, width: 170 }}>
           {CARI_TIPLERI.map((t) => <option key={t} value={t}>{t} gibi</option>)}

@@ -1099,6 +1099,9 @@ function AtolyeUygulamasi() {
   const guncelDurumRef = useRef({});
   if (typeof window !== "undefined" && window.__TANI_AC) window.__TANI = guncelDurumRef;   // sınama gözlemi (yalnız okuma)
   guncelDurumRef.current = { stok, cariler, siparisler, uretim, stokRezervasyonlari, onaylar, cop, tanimlar, muhasebe, koliler, gorevler, faturalar, teklifler, fisDefteri, modeller };
+  // AD ALANINI TERK ETME (v1.744.81, 013 `adAlaniDinleyicisi`): `data-ad-alani` işaretli kutu terk edilince "Her Kelime Büyük" düzenine
+  // geçer; kısaltma listesi o anki Tanımlar'dan okunur. Tek dinleyici, bütün formlar.
+  useEffect(() => adAlaniDinleyicisi(() => (guncelDurumRef.current.tanimlar || {}).adKisaltmalari), []);
   // FİYAT KUTULARI (v1.744.42, 094 `fiyatAlanYetkileri`): ekranlar kutuyu kapatmak için buradan okur (prop zinciri kurmadan).
   if (typeof window !== "undefined") window.__fiyatYetki = fiyatAlanYetkileri(tanimlar, aktifKullanici);
   // FİŞ İPTALİ / GERİ AL DÜĞMELERİ (v1.744.44, 094 `fisIptalYetkisi`): sunucu altı modülden birinde silme ister; yetkisi olmayan
@@ -1509,7 +1512,10 @@ function AtolyeUygulamasi() {
   }, []);
 
   // `secenek.tetikleyen` (v1.744.16): günlükte bu yazmayı neyin başlattığı ("kayıt" = kullanıcı; otomatik yollar kendi adını verir).
-  const saveTanimlar = useCallback(async (next, secenek = {}) => {
+  const saveTanimlar = useCallback(async (nextHam, secenek = {}) => {
+    // YENİ ÖĞELERİN ADI (v1.744.81, 013 `yeniTanimAdlari`): renk, beden, proses, gider kartı, kullanıcı… listelerinde YENİ öğenin adı
+    // "Her kelime büyük harfle" düzenlenir; var olan öğelere dokunulmaz.
+    const next = yeniTanimAdlari(guncelDurumRef.current && guncelDurumRef.current.tanimlar, nextHam);
     // YENİ TANIMA KODU ANINDA VERİLİYOR. Kod atamayı ayrı bir düğmeye bırakmak, kullanıcının rengi
     // tanımlayıp etiket basmaya kalktığında "kod atanmamış" görmesi demekti. `kodlariAta` kodu
     // OLANA dokunmuyor, o yüzden her kayıtta güvenle çağrılabilir.
@@ -1625,7 +1631,9 @@ function AtolyeUygulamasi() {
     return true;
   }, [stok, showToast, tanimlar]);
 
-  const saveStok = useCallback(async (nextHam) => {
+  const saveStok = useCallback(async (nextHamGelen) => {
+    // YENİ ÜRÜNÜN ADI (v1.744.81, 013 `yeniKayitAdlari`): kaydet'e doğrudan basılsa da düzenlenir; var olan ürünlerin adı değişmez.
+    const nextHam = yeniKayitAdlari(guncelDurumRef.current.stok, nextHamGelen, ["ad"], (guncelDurumRef.current.tanimlar || {}).adKisaltmalari);
     // FİYAT ALANI YETKİSİ (v1.744.42, B3a-2): yetkisiz fiyat değişikliği eski değerine döner; ürünün öteki alanları kaydedilir.
     // Sunucu aynı kuralı uygular (29-b3a2) — burada ayıklanmasa kaydın TAMAMI reddedilirdi.
     const fy = fiyatAlanYetkileri(guncelDurumRef.current.tanimlar, aktifKullaniciRef.current);
@@ -2182,7 +2190,8 @@ function AtolyeUygulamasi() {
     });
   }, [showToast]);
 
-  const saveModeller = useCallback((next) => {
+  const saveModeller = useCallback((nextHam) => {
+    const next = yeniKayitAdlari(modelRef.current, nextHam, ["ad"], (guncelDurumRef.current.tanimlar || {}).adKisaltmalari);   // v1.744.81
     // Silinen model çöpe (v1.549.0).
     if (copaAtRef.current) listedenDusenler(modelRef.current, next).forEach((m) => {
       copaAtRef.current("model", `${m.kod || ""} ${m.ad || ""}`.trim() || "Model", m, { ozet: `Modelhane · aşama: ${m.asama || "—"}` });
@@ -2481,7 +2490,9 @@ function AtolyeUygulamasi() {
     // MÜŞTERİNİN FİYAT GRUBU (v1.744.42, B3a-2): sipariş düzenleme VE cari düzenleme ister; yetkisiz değişiklik eski değerine döner.
     const fgIzin = fiyatAlanYetkileri(guncelDurumRef.current.tanimlar, aktifKullaniciRef.current).cariFiyatGrubu;
     const fgSuz = (eski, yeni) => {
-      const z = cariFiyatGrubuSuz(eski, yeni, fgIzin);
+      // YENİ CARİNİN ÜNVANI (v1.744.81): müşteri, tedarikçi, personel — iki yol da (liste / fonksiyon) buradan geçer.
+      const z0 = cariFiyatGrubuSuz(eski, yeni, fgIzin);
+      const z = { ...z0, liste: yeniKayitAdlari(eski, z0.liste, ["unvan"], (guncelDurumRef.current.tanimlar || {}).adKisaltmalari) };
       if (z.geriAlinan > 0) showToast("Müşterinin fiyat grubu DEĞİŞTİRİLMEDİ — yetkiniz yok (sipariş düzenleme ve cari düzenleme gerekir). Öteki alanlar kaydedildi.");
       return z.liste;
     };
@@ -2943,7 +2954,8 @@ function AtolyeUygulamasi() {
   // Sessizce "geri yüklendi" demek, tutarsız bir veriyi doğruymuş gibi göstermek olurdu.
   // ---------------------------------------------------------------------------------------------
   // `secenek.zarf` (v1.729.0): kasa tahsilat / ödemesi cari satırıyla tek sunucu işleminde (205, 040 `yazmaZarfi`).
-  const saveMuhasebe = useCallback(async (next, secenek) => {
+  const saveMuhasebe = useCallback(async (nextHam, secenek) => {
+    const next = yeniTanimAdlari(guncelDurumRef.current && guncelDurumRef.current.muhasebe, nextHam);   // v1.744.81: yeni hesap / kalem adları
     setMuhasebe(next);
     try {
       await tekilYaz("muhasebe:data", "muhasebe", next, secenek || {});

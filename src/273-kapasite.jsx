@@ -189,7 +189,7 @@ function KapasiteTanimi({ tanimlar, onSave, cariler, stok, onCariHareketEkle, on
           Kalıp ve bıçak bir makinede kullanılır; saatlik adedi beden beden girin. Boş bırakılan beden o kalıpla kesilmiyor demektir.
         </p>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 10 }}>
-          <input data-kalip-yeni value={yeniKalip.ad} onChange={(e) => setYeniKalip({ ...yeniKalip, ad: e.target.value })} onKeyDown={(e) => e.key === "Enter" && kalipEkle()}
+          <input data-ad-alani="1" data-kalip-yeni value={yeniKalip.ad} onChange={(e) => setYeniKalip({ ...yeniKalip, ad: e.target.value })} onKeyDown={(e) => e.key === "Enter" && kalipEkle()}
             placeholder="Örn. 27080 kesim kalıbı" style={{ ...inputStyle, width: 200 }} />
           <select value={yeniKalip.tur} onChange={(e) => setYeniKalip({ ...yeniKalip, tur: e.target.value })} style={{ ...inputStyle, width: 100 }}>
             <option>Kalıp</option><option>Bıçak</option>

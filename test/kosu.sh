@@ -71,6 +71,7 @@ node birim-hareket-etiketi.js || HATA=1
 node birim-barkod-semasi.js || HATA=1
 node birim-renksiz-damga.js || HATA=1
 node birim-renksiz-barkod.js || HATA=1
+node birim-ad-duzen.js || HATA=1
 node birim-gorsel-eslestirme.js || HATA=1
 node birim-ozel-kod.js || HATA=1
 node birim-defter.js || HATA=1

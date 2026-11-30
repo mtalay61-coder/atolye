@@ -1150,7 +1150,7 @@ function TanimlarModule({ onaylar, onYetimRezervasyonSil, onDefterFisIptal, onCa
 
       <Bolum baslik="Renkler" renk="var(--erp-brown)">
         <div style={{ display: "flex", gap: 8, marginBottom: 10 }}>
-          <input
+          <input data-ad-alani="1"
             value={yeniRenkHammadde}
             onChange={(e) => setYeniRenkHammadde(e.target.value)}
             placeholder="Örn. Ham Bej"
@@ -1301,7 +1301,7 @@ function TanimlarModule({ onaylar, onYetimRezervasyonSil, onDefterFisIptal, onCa
             <div style={{ display: "grid", gap: 8 }}>
               <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "flex-end" }}>
                 <Field label="Grup adı">
-                  <input value={yeniGrup.ad} data-beden-grup-ad="1" onChange={(e) => setYeniGrup({ ...yeniGrup, ad: e.target.value })}
+                  <input data-ad-alani="1" value={yeniGrup.ad} data-beden-grup-ad="1" onChange={(e) => setYeniGrup({ ...yeniGrup, ad: e.target.value })}
                     placeholder="örn. 36-40" style={{ ...inputStyle, width: 140 }} />
                 </Field>
                 <Field label="Baştan">
@@ -1531,7 +1531,7 @@ function TanimlarModule({ onaylar, onYetimRezervasyonSil, onDefterFisIptal, onCa
           bu türü seçebilir, Stok listesinde bu türe göre filtreleyebilirsiniz.
         </p>
         <div style={{ display: "flex", gap: 8, marginBottom: 10 }}>
-          <input
+          <input data-ad-alani="1"
             value={yeniMamulTipi}
             onChange={(e) => setYeniMamulTipi(e.target.value)}
             placeholder="Örn. Sandalet"
@@ -1549,7 +1549,7 @@ function TanimlarModule({ onaylar, onYetimRezervasyonSil, onDefterFisIptal, onCa
           hammadde stok kartı oluştururken de bu türü seçebilirsiniz.
         </p>
         <div style={{ display: "flex", gap: 8, marginBottom: 10 }}>
-          <input
+          <input data-ad-alani="1"
             value={yeniHammaddeTipi}
             onChange={(e) => setYeniHammaddeTipi(e.target.value)}
             placeholder="Örn. Taban"
@@ -1581,7 +1581,7 @@ function TanimlarModule({ onaylar, onYetimRezervasyonSil, onDefterFisIptal, onCa
           Fire raporu bu sebeplere göre gruplanır.
         </p>
         <div style={{ display: "flex", gap: 8, marginBottom: 10 }}>
-          <input
+          <input data-ad-alani="1"
             value={yeniFireSebep}
             onChange={(e) => setYeniFireSebep(e.target.value)}
             placeholder="Örn. Deri yırtığı"
@@ -1626,7 +1626,7 @@ function TanimlarModule({ onaylar, onYetimRezervasyonSil, onDefterFisIptal, onCa
           <option value="USD">$ USD</option>
           <option value="EUR">€ EUR</option>
         </select>
-        <input
+        <input data-ad-alani="1"
           value={yeniFiyatGrubu}
           onChange={(e) => setYeniFiyatGrubu(e.target.value)}
           placeholder="Örn. Toptan Müşteri"
@@ -1705,6 +1705,25 @@ function TanimlarModule({ onaylar, onYetimRezervasyonSil, onDefterFisIptal, onCa
     )}
     {urunAltGoster("ozel") && (
     <>
+    {/* AD DÜZENİ KISALTMALARI (v1.744.81, 013): yeni kayıtların adları "Her Kelime Büyük" düzenine geçer; bu listedeki kelimeler
+        (ve başlangıç listesi) OLDUĞU GİBİ kalır. Virgülle ayrılır; kutu terk edilince kaydedilir. */}
+    <div style={{ marginTop: 28 }} data-ad-kisaltmalari-bolum="1">
+    <div style={{ background: "var(--erp-panel)", border: "1px solid var(--erp-line-soft)", borderRadius: "var(--erp-r-lg)", padding: 16 }}>
+      <TanimBasligi ad="Ad Düzeni Kısaltmaları" />
+      <p style={{ fontSize: 12, color: "var(--erp-text-2)", margin: "0 0 10px" }}>
+        Yeni ürün, cari ve tanım adları kaydedilirken her kelimenin ilk harfi büyük, kalanı küçük yazılır (DİAMOND → Diamond).
+        Rakam içeren kelimeler, e-posta / adresler ve aşağıdaki kısaltmalar değişmez. Başlangıç listesi: {VARSAYILAN_AD_KISALTMALARI.join(", ")}.
+        Var olan kayıtların adları değişmez.
+      </p>
+      <input data-ad-kisaltmalari="1" key={(tanimlar.adKisaltmalari || []).join(",")} defaultValue={(tanimlar.adKisaltmalari || []).join(", ")}
+        placeholder="Eklenecek kısaltmalar, örn. ABS, NBR, TR"
+        onBlur={(e) => {
+          const liste = Array.from(new Set(e.target.value.split(",").map((x) => x.trim().toLocaleUpperCase("tr-TR")).filter(Boolean)));
+          if (liste.join(",") !== (tanimlar.adKisaltmalari || []).join(",")) onSave({ ...tanimlar, adKisaltmalari: liste });
+        }}
+        style={{ ...inputStyle, width: "100%", maxWidth: 520 }} />
+    </div>
+    </div>
     <div style={{ marginTop: 28 }}>
     <div style={{ background: "var(--erp-panel)", border: "1px solid var(--erp-line-soft)", borderRadius: "var(--erp-r-lg)", padding: 16 }}>
       <TanimBasligi ad="Özel Kod Alanları" />
@@ -1719,7 +1738,7 @@ function TanimlarModule({ onaylar, onYetimRezervasyonSil, onDefterFisIptal, onCa
       {/* YENİ ALAN — ad + kapsam birlikte. Kapsamı sonradan seçtiren bir akış, alanın nereye ait
           olduğunu belirsiz bırakırdı. */}
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginBottom: 14 }}>
-        <input
+        <input data-ad-alani="1"
           value={yeniKodAd}
           onChange={(e) => setYeniKodAd(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter") ozelKodAlaniEkle(); }}
@@ -1858,7 +1877,7 @@ function TanimlarModule({ onaylar, onYetimRezervasyonSil, onDefterFisIptal, onCa
           hangi proseste kullanıldığını seçebilirsiniz; reçete listesi de bu sıraya göre gruplanır.
         </p>
         <div style={{ display: "flex", gap: 8, marginBottom: 10 }}>
-          <input
+          <input data-ad-alani="1"
             value={yeniProses}
             onChange={(e) => setYeniProses(e.target.value)}
             placeholder="Yeni proses, örn. Kesim"

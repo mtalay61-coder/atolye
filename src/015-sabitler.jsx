@@ -493,9 +493,9 @@ const VIRMAN_SEBEPLERI = [
   "Hesaplar arası aktarım",
   "Kasa devri",
 ];
-const SURUM = "1.744.80";
+const SURUM = "1.744.81";
 const SURUM_TARIHI = "2026-11-30";
-const SURUM_NOTU = "Ürün kartı ya da başka bir kayıt penceresi açıkken menüden seçilen ekran öne geliyor; telefonda kart alt çubuğu örtmüyor";
+const SURUM_NOTU = "Yeni kayıtların adları her kelimenin ilk harfi büyük yazılıyor (DİAMOND → Diamond); kayıt penceresi açıkken menüden seçilen ekran öne geliyor";
 
 // ================= SÜRÜM GEÇMİŞİ (23 Eylül, v1.421.0) =================
 // Kullanıcı: "Bundan sonra sürümlerde yaptığımız değişiklikleri sürüm geçmişine not edelim;
@@ -526,6 +526,7 @@ function donemKilidiEngel(tarihler, showToast, islem = "Kayıt") {
 const SAYFA_SEKMESI_ALANI = { muhasebe: "odemetahsilat", cekler: "odemetahsilat", odemerapor: "odemetahsilat", bankaexcel: "odemetahsilat", teklif: "siparis" };   // teklif: v1.723.0, Sipariş'in alt sekmesi
 
 const SURUM_GECMISI = [
+  { surum: "1.744.81", tarih: "30.11.2026", eklenen: ["Yeni kayıtların adları otomatik düzenleniyor: her kelimenin ilk harfi büyük, kalanı küçük (DİAMOND → Diamond, DENEME HAMMADDE → Deneme Hammadde; Türkçe İ/i, I/ı kurallarıyla). Ad kutusu terk edilince düzeltilmiş hâl görünür; kaydet'e doğrudan basılsa da uygulanır. Rakam içeren kelimeler (27001, MT268), e-posta / adresler ve kısaltmalar (LTD, ŞTİ, A.Ş., PVC, EVA, MM, KDV…; Tanımlar › Ürün › Özel'den eklenebilir) değişmez. Var olan kayıtların adları değişmez; ölçü (beden / boyut) adları düzenlenmez."], degisen: [], duzeltilen: [] },
   { surum: "1.744.80", tarih: "30.11.2026", eklenen: [], degisen: [], duzeltilen: ["Ürün kartı (ya da sipariş, üretim gibi bir kayıt penceresi) açıkken menüden, mobil alt çubuktan, \"Tümü\" listesinden ya da sekme şeridinden bir ekran seçilince o ekran öne geliyor; açık kart kapanmadan şeritte bekliyor (içindeki değişiklikler korunur). Önce yalnız sekme şeridi böyle çalışıyordu, menü seçimi kartın arkasında kalıyordu.", "Telefonda tam ekran pencereler (ürün kartı, sipariş, üretim, yazdırma, fatura…) alt çubuğun üstüne binmiyor; kart açıkken de menüye ulaşılıyor. (1.744.79 geri dönüş paketinin numarasıdır.)"] },
   { surum: "1.744.78", tarih: "30.11.2026", eklenen: [], degisen: [], duzeltilen: ["Renk kimliği dolu ama Tanımlar'da bulunamayan \"Standart\" adlı varyant renksiz sayılmıyor: barkodu basılmıyor (0000'a geçmiyor), okutulan kod ona çözülmüyor, renk atamasına girmiyor; kartta \"Renk kaydı bulunamadı\" uyarısıyla görünüyor. (1.744.77 geri dönüş paketinin numarasıdır.)"] },
   { surum: "1.744.76", tarih: "30.11.2026", eklenen: [], degisen: [], duzeltilen: ["Renksiz ayrımı renk kimliğiyle yapılıyor: Tanımlar'daki gerçek \"Standart\" renk kaydına bağlı varyant renksiz sayılmıyor — \"Renksiz\" yazılmıyor, ona renk atanamıyor, adıyla ve kaydın kodlarıyla görünüyor.", "Sunucudaki varyant kimlikleri okunamadığında, renksiz ile \"Standart\" kaydının birleşip birleşmediği doğrulanamayan satırlara barkod basılmıyor ve okutulan kod çözülmüyor (tahmin yok)."] },

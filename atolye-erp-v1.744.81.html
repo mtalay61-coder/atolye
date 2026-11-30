@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Atölye ERP 1.744.76</title>
+<title>Atölye ERP 1.744.81</title>
 <!-- KURULABİLİR UYGULAMA (24 Eylül, v1.440.0 — kullanıcı: "uygulamayı kısayol olarak nasıl
      yapacağım masaüstüne / nerede var yükleme"). Tarayıcı bir sayfayı ancak şu üçü varsa
      "kurulabilir" sayıyor: manifest + ikonlar + fetch dinleyen bir servis çalışanı. Üçü de yoktu,
@@ -1766,6 +1766,137 @@ function acilisFarklariniHareketeCevir(urunler, { tarih, fisNoUret }) {
     });
     return { urunler: sonuc, yazilan, satirlar };
 }
+// =============================================================================================================
+// YENİ KAYITLARDA AD DÜZENİ (v1.744.80) — "DİAMOND" → "Diamond", "DENEME HAMMADDE" → "Deneme Hammadde"
+// =============================================================================================================
+// Kullanıcı (30 Kasım): "Yeni kayıtların ad alanlarını kaydetmeden önce otomatik düzenle … Her kelimenin ilk harfi büyük, kalanı küçük
+// olsun; Türkçe İ/i ve I/ı kurallarına uyulsun. Kullanıcı alanı terk ettiğinde düzeltilmiş hâli görsün; kaydetmeye doğrudan bassa da kural
+// uygulansın. Kod, barkod, stok numarası, e-posta, URL, parola ve belirlenen kısaltmalar değişmesin. Mevcut kayıtlar topluca
+// değiştirilmesin." Kararlar: BÜTÜN yeni ad alanları; kısaltma listesi sabit + Tanımlar'dan eklenebilir (`tanimlar.adKisaltmalari`).
+//
+// İKİ NOKTA:
+//   1. ALANI TERK ETME: `data-ad-alani` işaretli kutu terk edilince (focusout) değer düzeltilir ve React'e bildirilir (`adAlaniDinleyicisi`,
+//      100'de bir kez kurulur). İşaret yeni kayıt formlarının ad kutularında.
+//   2. KAYDETME GEÇİDİ: tabloların kayıt işlevleri (`saveStok`, `saveCariler`, `saveTanimlar`…) YENİ kayıtların (önceki listede kimliği
+//      olmayan) ad alanlarını `yeniKayitAdlari` ile düzeltir — kaydet'e doğrudan basılsa da. Var olan kayıtlar değişmez (adını elle
+//      büyük harfle düzelten kullanıcının kaydı ezilmez); toplu dönüştürme YOK.
+//
+// KELİME KURALI: boşlukla ayrılan her parça; parça içinde "-", "/", "(" sonrası da kelime başıdır, kesme işaretinden (') sonrası DEĞİLDİR
+// (Ali'nin). Dokunulmayan parçalar: RAKAM içeren (27001, MT268, 4MM, 15MM), "@" ya da "://" / "www." içeren (e-posta, adres), kısaltma
+// listesinde olan (noktalı biçimler dahil: A.Ş.). Türkçe: büyük → küçük `tr-TR` (I → ı, İ → i), ilk harf büyük `tr-TR` (i → İ, ı → I).
+const VARSAYILAN_AD_KISALTMALARI = ["LTD", "ŞTİ", "A.Ş.", "AŞ", "SAN", "TİC", "PVC", "EVA", "TPU", "PU", "MM", "CM", "KG", "TL", "USD", "EUR", "KDV", "XS", "XL", "XXL", "XXXL"];
+function adKisaltmaKumesi(ek) {
+    const s = new Set();
+    [...VARSAYILAN_AD_KISALTMALARI, ...((Array.isArray(ek) ? ek : []))].forEach((k) => {
+        const t = String(k || "").trim();
+        if (t)
+            s.add(t.toLocaleUpperCase("tr-TR"));
+    });
+    return s;
+}
+function adParcaDuzenle(parca, kisaltmalar) {
+    if (!parca)
+        return parca;
+    if (/\d/.test(parca) || /@|:\/\/|^www\./i.test(parca))
+        return parca;
+    // Kısaltma: noktalama dışında harfleri listeyle karşılaştır ("(PVC)" → PVC, "A.Ş.," → A.Ş.).
+    const cekirdek = parca.replace(/^[("'«“]+|[)"'»”,;:!?]+$/g, "");
+    // Sonda nokta: "LTD." da "A.Ş." da kısaltmadır — noktalı ve noktasız biçim ayrı ayrı denenir.
+    const buyuk = cekirdek.toLocaleUpperCase("tr-TR");
+    if (cekirdek && (kisaltmalar.has(buyuk) || kisaltmalar.has(buyuk.replace(/\.+$/, ""))))
+        return parca;
+    const kucuk = parca.toLocaleLowerCase("tr-TR");
+    // Kelime başları: ilk harf ve "-", "/", "(" sonrası (kesme işaretinden sonrası değil).
+    let sonuc = "", bas = true;
+    for (const h of kucuk) {
+        if (bas && /\p{L}/u.test(h)) {
+            sonuc += h.toLocaleUpperCase("tr-TR");
+            bas = false;
+            continue;
+        }
+        sonuc += h;
+        if (h === "-" || h === "/" || h === "(")
+            bas = true;
+    }
+    return sonuc;
+}
+// Ad düzenle: baş / son boşluk ve çoklu boşluk sadeleşir; boş değer olduğu gibi döner.
+function adDuzenle(metin, ekKisaltmalar) {
+    if (metin == null)
+        return metin;
+    const s = String(metin);
+    if (!s.trim())
+        return s;
+    const k = adKisaltmaKumesi(ekKisaltmalar);
+    return s.trim().split(/\s+/).map((p) => adParcaDuzenle(p, k)).join(" ");
+}
+// Kaydetme geçidi: `sonraki` listedeki YENİ kayıtların (`onceki`de kimliği yok) `alanlar`ı düzeltilir. Değişiklik yoksa aynı dizi döner.
+function yeniKayitAdlari(onceki, sonraki, alanlar, ekKisaltmalar) {
+    if (!Array.isArray(sonraki))
+        return sonraki;
+    const eski = new Set((Array.isArray(onceki) ? onceki : []).map((x) => x && x.id).filter(Boolean));
+    let degisti = false;
+    const yeni = sonraki.map((x) => {
+        if (!x || !x.id || eski.has(x.id))
+            return x;
+        let y = x;
+        alanlar.forEach((a) => {
+            if (typeof y[a] !== "string")
+                return;
+            const d = adDuzenle(y[a], ekKisaltmalar);
+            if (d !== y[a]) {
+                y = y === x ? { ...x } : y;
+                y[a] = d;
+            }
+        });
+        if (y !== x)
+            degisti = true;
+        return y;
+    });
+    return degisti ? yeni : sonraki;
+}
+// Ölçü (beden / boyut) adları KOD niteliğindedir (36, XL, 4 MM, JUT): Tanımlar'ın `bedenler` listesi düzenlenmez.
+const AD_DUZENI_DISI_TANIM_LISTELERI = ["bedenler"];
+// Tanımlar: içindeki her liste (renkler, bedenler, prosesler, gider kartları, kullanıcılar, fiyat grupları…) — öğesi `id` + `ad`
+// taşıyan her dizide yeni öğelerin `ad`ı düzeltilir. Adı kimlik / kod olan listeler (`adKisaltmalari` gibi düz metin dizileri) dokunulmaz.
+function yeniTanimAdlari(onceki, sonraki) {
+    if (!sonraki || typeof sonraki !== "object")
+        return sonraki;
+    const ek = sonraki.adKisaltmalari;
+    let degisti = false;
+    const yeni = { ...sonraki };
+    Object.keys(sonraki).forEach((anahtar) => {
+        const liste = sonraki[anahtar];
+        if (AD_DUZENI_DISI_TANIM_LISTELERI.includes(anahtar))
+            return;
+        if (!Array.isArray(liste) || !liste.some((x) => x && typeof x === "object" && x.id && typeof x.ad === "string"))
+            return;
+        const d = yeniKayitAdlari(onceki && onceki[anahtar], liste, ["ad"], ek);
+        if (d !== liste) {
+            yeni[anahtar] = d;
+            degisti = true;
+        }
+    });
+    return degisti ? yeni : sonraki;
+}
+// ALANI TERK ETME: `data-ad-alani` işaretli kutu terk edilince değer düzeltilir. Kontrollü React kutusunda değer doğrudan yazılırsa
+// React durumu eski kalır: yerel değer ayarlayıcıyla yazılıp "input" olayı tetiklenir (onChange çalışır, form durumu da düzelir).
+// Kısaltma listesi `kisaltmaOku()` ile o anki Tanımlar'dan okunur.
+function adAlaniDinleyicisi(kisaltmaOku) {
+    const dinle = (e) => {
+        const el = e.target;
+        if (!el || el.tagName !== "INPUT" || !el.hasAttribute("data-ad-alani"))
+            return;
+        const d = adDuzenle(el.value, kisaltmaOku ? kisaltmaOku() : []);
+        if (d === el.value)
+            return;
+        const ayarla = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set;
+        ayarla.call(el, d);
+        el.dispatchEvent(new Event("input", { bubbles: true }));
+    };
+    document.addEventListener("focusout", dinle, true);
+    return () => document.removeEventListener("focusout", dinle, true);
+}
 // ================= KARŞILANAN MİKTARI TÜRETME =================
 //
 // Kullanıcı (20 Eylül): *"Karşılanan miktarı da stok hareketlerinden türetmek; stok miktarında
@@ -2320,9 +2451,9 @@ const VIRMAN_SEBEPLERI = [
     "Hesaplar arası aktarım",
     "Kasa devri",
 ];
-const SURUM = "1.744.76";
+const SURUM = "1.744.81";
 const SURUM_TARIHI = "2026-11-30";
-const SURUM_NOTU = "Renksiz varyantın barkodu ayrılmış 0000 koduyla; eski etiketler okunmaya devam eder. Stok kartında renksiz satır \"Renksiz\", renk eklemek ile renksize renk atamak ayrı işlem";
+const SURUM_NOTU = "Yeni kayıtların adları her kelimenin ilk harfi büyük yazılıyor (DİAMOND → Diamond); kayıt penceresi açıkken menüden seçilen ekran öne geliyor";
 // ================= SÜRÜM GEÇMİŞİ (23 Eylül, v1.421.0) =================
 // Kullanıcı: "Bundan sonra sürümlerde yaptığımız değişiklikleri sürüm geçmişine not edelim;
 // kullanıcılar bilgilensin. Tanımlar'da sürüm geçmişi kalsın: neler eklendi, değişti, hata vs."
@@ -2352,6 +2483,9 @@ function donemKilidiEngel(tarihler, showToast, islem = "Kayıt") {
 }
 const SAYFA_SEKMESI_ALANI = { muhasebe: "odemetahsilat", cekler: "odemetahsilat", odemerapor: "odemetahsilat", bankaexcel: "odemetahsilat", teklif: "siparis" }; // teklif: v1.723.0, Sipariş'in alt sekmesi
 const SURUM_GECMISI = [
+    { surum: "1.744.81", tarih: "30.11.2026", eklenen: ["Yeni kayıtların adları otomatik düzenleniyor: her kelimenin ilk harfi büyük, kalanı küçük (DİAMOND → Diamond, DENEME HAMMADDE → Deneme Hammadde; Türkçe İ/i, I/ı kurallarıyla). Ad kutusu terk edilince düzeltilmiş hâl görünür; kaydet'e doğrudan basılsa da uygulanır. Rakam içeren kelimeler (27001, MT268), e-posta / adresler ve kısaltmalar (LTD, ŞTİ, A.Ş., PVC, EVA, MM, KDV…; Tanımlar › Ürün › Özel'den eklenebilir) değişmez. Var olan kayıtların adları değişmez; ölçü (beden / boyut) adları düzenlenmez."], degisen: [], duzeltilen: [] },
+    { surum: "1.744.80", tarih: "30.11.2026", eklenen: [], degisen: [], duzeltilen: ["Ürün kartı (ya da sipariş, üretim gibi bir kayıt penceresi) açıkken menüden, mobil alt çubuktan, \"Tümü\" listesinden ya da sekme şeridinden bir ekran seçilince o ekran öne geliyor; açık kart kapanmadan şeritte bekliyor (içindeki değişiklikler korunur). Önce yalnız sekme şeridi böyle çalışıyordu, menü seçimi kartın arkasında kalıyordu.", "Telefonda tam ekran pencereler (ürün kartı, sipariş, üretim, yazdırma, fatura…) alt çubuğun üstüne binmiyor; kart açıkken de menüye ulaşılıyor. (1.744.79 geri dönüş paketinin numarasıdır.)"] },
+    { surum: "1.744.78", tarih: "30.11.2026", eklenen: [], degisen: [], duzeltilen: ["Renk kimliği dolu ama Tanımlar'da bulunamayan \"Standart\" adlı varyant renksiz sayılmıyor: barkodu basılmıyor (0000'a geçmiyor), okutulan kod ona çözülmüyor, renk atamasına girmiyor; kartta \"Renk kaydı bulunamadı\" uyarısıyla görünüyor. (1.744.77 geri dönüş paketinin numarasıdır.)"] },
     { surum: "1.744.76", tarih: "30.11.2026", eklenen: [], degisen: [], duzeltilen: ["Renksiz ayrımı renk kimliğiyle yapılıyor: Tanımlar'daki gerçek \"Standart\" renk kaydına bağlı varyant renksiz sayılmıyor — \"Renksiz\" yazılmıyor, ona renk atanamıyor, adıyla ve kaydın kodlarıyla görünüyor.", "Sunucudaki varyant kimlikleri okunamadığında, renksiz ile \"Standart\" kaydının birleşip birleşmediği doğrulanamayan satırlara barkod basılmıyor ve okutulan kod çözülmüyor (tahmin yok)."] },
     { surum: "1.744.75", tarih: "30.11.2026", eklenen: [], degisen: [], duzeltilen: ["Aynı ürün ve ölçüde renksiz varyant ile \"Standart\" adlı renk kaydına bağlı varyant birlikte varsa (ekranda tek satır görünürler) bu satıra barkod basılmaz ve okutulan kod satıra çözülmez; etiket iki varyanttan birine sessizce yönelmez. Eski barkod iki varyantta aynı olduğundan hangisi için basıldığı bilinemez."] },
     { surum: "1.744.74", tarih: "30.11.2026", eklenen: [], degisen: ["Renksiz varyantın barkodunda renk kodu ayrılmış 0000. Tanımlar'da \"Standart\" adlı bir renk kaydı varsa renksiz varyant artık onun kodunu almıyor; o kayda kimlikle bağlı bir varyant varsa onun barkodu değişmez. Eski etiketler (renksiz için basılmış, kaydın koduyla) okutulunca yine aynı renksiz varyanta çıkar; 0000 yalnız renksize çıkar."], duzeltilen: [] },
@@ -14883,8 +15017,9 @@ function olcuTanimiBul(tanimlar, bedenAd, olcuTipi) {
 // Eski 0021'li etiketler okunmaya devam eder: çözücü (`semaBarkoduCoz`) o kaydın koduna kimliksiz "Standart" varyantı da eşler.
 const renkKoduBul = (tanimlar, renkId, renkAd) => {
     const kimlikli = renkId ? (((tanimlar && tanimlar.renkler) || []).find((r) => r.id === renkId) || modelRengiTanimiBul(tanimlar, renkId, "")) : null;
+    // Yer tutucu adlı varyant: kimlik BOŞSA renksiz → 0; kimlik DOLU ama tanımda yoksa doğrulanamaz → kod yok (barkod basılmaz, 0000'a geçmez).
     if (!kimlikli && !olcuGoster(renkAd))
-        return OLCUSUZ_KOD;
+        return String(renkId || "").trim() ? null : OLCUSUZ_KOD;
     const t = renkTanimiBul(tanimlar, renkId, renkAd);
     if (t)
         return t.barkodKodu ? Number(t.barkodKodu) : null;
@@ -14999,8 +15134,16 @@ function urunBarkoduKur(seviye, { stokNo, renkKod, bedenKod, asortiKod } = {}) {
 function renkKimligiTanimli(tanimlar, id) {
     return !!id && (((tanimlar && tanimlar.renkler) || []).some((r) => r.id === id) || !!modelRengiTanimiBul(tanimlar, id, ""));
 }
+// v1.744.78 (kullanıcı: "renk kimliği dolu fakat Tanımlar'da bulunamayan varyant renksiz sayılmamalı. Bu bozuk ya da okunamayan kimlik
+// olabilir; 0000 barkoda veya renk atamasına sessizce geçmesin"): renksiz = ad yer tutucu VE renk kimliği BOŞ. Kimliği dolu ama tanımda
+// bulunamayan yer tutucu adlı varyant ne renksizdir ne kayıtlıdır: DOĞRULANAMAZ (`renkKimligiDogrulanamaz`) — barkodu yok, renk atanmaz,
+// "Renksiz" yazılmaz; ekranda kimliğin bulunamadığı gösterilir. (`tanimlar` imza uyumu için duruyor.)
+// eslint-disable-next-line no-unused-vars
 function varyantRenksizMi(v, tanimlar) {
-    return !!v && !olcuGoster(v.renk) && !renkKimligiTanimli(tanimlar, v.renkId);
+    return !!v && !olcuGoster(v.renk) && !String(v.renkId || "").trim();
+}
+function renkKimligiDogrulanamaz(v, tanimlar) {
+    return !!v && !!String(v.renkId || "").trim() && !renkKimligiTanimli(tanimlar, v.renkId);
 }
 // SUNUCUDA BİRDEN ÇOK VARYANTA KARŞILIK GELEN SATIR (v1.744.75). İstemcinin okuduğu `varyantlar` görünümü varyantları ADLA gruplar: aynı
 // ürün + ölçüde renksiz (renk_id boş, ad "Standart") ile gerçek "Standart" renk kaydına bağlı varyant TEK satır olur (kimlik_sayisi 2,
@@ -15207,7 +15350,7 @@ function semaBarkoduCoz(kod, stok, tanimlar) {
     const tanimli = (id) => renkKimligiTanimli(tanimlar, id);
     const renkVaryantlari = (urun.variants || []).filter((v) => (renkTanim
         ? (v.renkId ? v.renkId === renkTanim.id : kodEsit(v.renk, renkTanim.ad))
-        : !olcuGoster(v.renk) && !tanimli(v.renkId)))
+        : varyantRenksizMi(v, tanimlar)))
         .sort((x, y) => (renkTanim ? Number(y.renkId === renkTanim.id) - Number(x.renkId === renkTanim.id) : 0));
     if (renkVaryantlari.length === 0)
         return null;
@@ -25052,6 +25195,17 @@ function AtolyeUygulamasi() {
     // Pencere açma/kapatma/küçültme mantığı kendi dosyasına (`095-pencereler.jsx`) taşındı;
     // App yalnız sonucu kullanıyor.
     const { acikPencereler, setAcikPencereler, aktifPencereId, setAktifPencereId, acikUrunIdleri, acikUretimIdleri, acikSiparisPencereleri, pencereAc, pencereKapat, pencereKucult, } = usePencereler(kayitliArayuz);
+    // MENÜDEN / ŞERİTTEN SEKME SEÇİMİ (v1.744.80 — kullanıcı: "Deneme Ürün kartı açıkken menüden 'Ürün Stok' seçiyorum. Sekmesi açılıyor
+    // ama ekran önceki ürün kartında kalıyor. Başka ekranlarda da benzeri oluyor."). Kayıt pencereleri (ürün kartı, üretim, sipariş…) kendi
+    // modüllerinin İÇİNDE tam ekran çiziliyor ve `aktifPencereId` doluyken modülün önünü örtüyor. Kullanıcının bir modülü SEÇTİĞİ her yol
+    // (üst menü, mobil alt çubuk, mobil "Tümü", sekme şeridi) bu işlevden geçer: modül öne gelir, etkin pencere KÜÇÜLTÜLÜR — kapatılmaz,
+    // şeritte kalır, içindeki form durumu korunur (bileşen açık kalır); kapatma onayları olduğu gibi. Eskiden yalnız şerit küçültüyordu.
+    // Program içinden sekme değiştiren akışlar (pencere açıp onun modülüne geçen `siparisPenceresiAc` gibi) `setTab`'ı kullanmaya devam eder:
+    // `setTab`'ın kendisi pencereyi küçültseydi, pencereyi açıp hemen ardından sekme değiştiren akışlar yeni pencereyi gizlerdi.
+    const menudenSekmeSec = useCallback((anahtar, dogrudan) => {
+        setTab(anahtar, dogrudan);
+        setAktifPencereId(null);
+    }, [setTab, setAktifPencereId]);
     // Ekranın hâli her değişimde kaydediliyor; yenilemede geri gelsin (bkz. 095-pencereler).
     useEffect(() => {
         arayuzDurumuYaz({ tab, acikSekmeler, sekmeGecmisi: sekmeGecmisi.current, acikPencereler, aktifPencereId });
@@ -25598,6 +25752,9 @@ function AtolyeUygulamasi() {
     if (typeof window !== "undefined" && window.__TANI_AC)
         window.__TANI = guncelDurumRef; // sınama gözlemi (yalnız okuma)
     guncelDurumRef.current = { stok, cariler, siparisler, uretim, stokRezervasyonlari, onaylar, cop, tanimlar, muhasebe, koliler, gorevler, faturalar, teklifler, fisDefteri, modeller };
+    // AD ALANINI TERK ETME (v1.744.81, 013 `adAlaniDinleyicisi`): `data-ad-alani` işaretli kutu terk edilince "Her Kelime Büyük" düzenine
+    // geçer; kısaltma listesi o anki Tanımlar'dan okunur. Tek dinleyici, bütün formlar.
+    useEffect(() => adAlaniDinleyicisi(() => (guncelDurumRef.current.tanimlar || {}).adKisaltmalari), []);
     // FİYAT KUTULARI (v1.744.42, 094 `fiyatAlanYetkileri`): ekranlar kutuyu kapatmak için buradan okur (prop zinciri kurmadan).
     if (typeof window !== "undefined")
         window.__fiyatYetki = fiyatAlanYetkileri(tanimlar, aktifKullanici);
@@ -26088,7 +26245,10 @@ function AtolyeUygulamasi() {
         return () => { window.__tanimlarBirlesti = null; };
     }, []);
     // `secenek.tetikleyen` (v1.744.16): günlükte bu yazmayı neyin başlattığı ("kayıt" = kullanıcı; otomatik yollar kendi adını verir).
-    const saveTanimlar = useCallback(async (next, secenek = {}) => {
+    const saveTanimlar = useCallback(async (nextHam, secenek = {}) => {
+        // YENİ ÖĞELERİN ADI (v1.744.81, 013 `yeniTanimAdlari`): renk, beden, proses, gider kartı, kullanıcı… listelerinde YENİ öğenin adı
+        // "Her kelime büyük harfle" düzenlenir; var olan öğelere dokunulmaz.
+        const next = yeniTanimAdlari(guncelDurumRef.current && guncelDurumRef.current.tanimlar, nextHam);
         // YENİ TANIMA KODU ANINDA VERİLİYOR. Kod atamayı ayrı bir düğmeye bırakmak, kullanıcının rengi
         // tanımlayıp etiket basmaya kalktığında "kod atanmamış" görmesi demekti. `kodlariAta` kodu
         // OLANA dokunmuyor, o yüzden her kayıtta güvenle çağrılabilir.
@@ -26202,7 +26362,9 @@ function AtolyeUygulamasi() {
             : `"${ad}" rengi eklendi — reçete kopyalanmadı, Stok ekranından tanımlayın`);
         return true;
     }, [stok, showToast, tanimlar]);
-    const saveStok = useCallback(async (nextHam) => {
+    const saveStok = useCallback(async (nextHamGelen) => {
+        // YENİ ÜRÜNÜN ADI (v1.744.81, 013 `yeniKayitAdlari`): kaydet'e doğrudan basılsa da düzenlenir; var olan ürünlerin adı değişmez.
+        const nextHam = yeniKayitAdlari(guncelDurumRef.current.stok, nextHamGelen, ["ad"], (guncelDurumRef.current.tanimlar || {}).adKisaltmalari);
         // FİYAT ALANI YETKİSİ (v1.744.42, B3a-2): yetkisiz fiyat değişikliği eski değerine döner; ürünün öteki alanları kaydedilir.
         // Sunucu aynı kuralı uygular (29-b3a2) — burada ayıklanmasa kaydın TAMAMI reddedilirdi.
         const fy = fiyatAlanYetkileri(guncelDurumRef.current.tanimlar, aktifKullaniciRef.current);
@@ -26773,7 +26935,8 @@ function AtolyeUygulamasi() {
             return next;
         });
     }, [showToast]);
-    const saveModeller = useCallback((next) => {
+    const saveModeller = useCallback((nextHam) => {
+        const next = yeniKayitAdlari(modelRef.current, nextHam, ["ad"], (guncelDurumRef.current.tanimlar || {}).adKisaltmalari); // v1.744.81
         // Silinen model çöpe (v1.549.0).
         if (copaAtRef.current)
             listedenDusenler(modelRef.current, next).forEach((m) => {
@@ -27096,7 +27259,9 @@ function AtolyeUygulamasi() {
         // MÜŞTERİNİN FİYAT GRUBU (v1.744.42, B3a-2): sipariş düzenleme VE cari düzenleme ister; yetkisiz değişiklik eski değerine döner.
         const fgIzin = fiyatAlanYetkileri(guncelDurumRef.current.tanimlar, aktifKullaniciRef.current).cariFiyatGrubu;
         const fgSuz = (eski, yeni) => {
-            const z = cariFiyatGrubuSuz(eski, yeni, fgIzin);
+            // YENİ CARİNİN ÜNVANI (v1.744.81): müşteri, tedarikçi, personel — iki yol da (liste / fonksiyon) buradan geçer.
+            const z0 = cariFiyatGrubuSuz(eski, yeni, fgIzin);
+            const z = { ...z0, liste: yeniKayitAdlari(eski, z0.liste, ["unvan"], (guncelDurumRef.current.tanimlar || {}).adKisaltmalari) };
             if (z.geriAlinan > 0)
                 showToast("Müşterinin fiyat grubu DEĞİŞTİRİLMEDİ — yetkiniz yok (sipariş düzenleme ve cari düzenleme gerekir). Öteki alanlar kaydedildi.");
             return z.liste;
@@ -27583,7 +27748,8 @@ function AtolyeUygulamasi() {
     // Sessizce "geri yüklendi" demek, tutarsız bir veriyi doğruymuş gibi göstermek olurdu.
     // ---------------------------------------------------------------------------------------------
     // `secenek.zarf` (v1.729.0): kasa tahsilat / ödemesi cari satırıyla tek sunucu işleminde (205, 040 `yazmaZarfi`).
-    const saveMuhasebe = useCallback(async (next, secenek) => {
+    const saveMuhasebe = useCallback(async (nextHam, secenek) => {
+        const next = yeniTanimAdlari(guncelDurumRef.current && guncelDurumRef.current.muhasebe, nextHam); // v1.744.81: yeni hesap / kalem adları
         setMuhasebe(next);
         try {
             await tekilYaz("muhasebe:data", "muhasebe", next, secenek || {});
@@ -29414,6 +29580,26 @@ function AtolyeUygulamasi() {
         mobilDuzenRef.current = mobilDuzen;
         setMobilDuzenSurumu((n) => n + 1); // menü genişliği yeniden hesaplansın
     }, [mobilDuzen]);
+    // ALT ÇUBUK PENCERELERİN ALTINDA KALMASIN (v1.744.80). Tam ekran pencereler (ürün kartı, sipariş, üretim, yazdırma, fatura…)
+    // `bottom: 0` ile açılıyordu: telefonda mobil alt çubuğu (`nav.mobile-tabs`) tamamen örtüyor, kart açıkken menüye ulaşılamıyordu.
+    // Çubuğun GERÇEK yüksekliği (güvenli alan payı dahil) `--alt-cubuk-h` değişkenine yazılır; pencereler alt kenarını ona göre bırakır.
+    // Masaüstünde çubuk gizli → 0.
+    useLayoutEffect(() => {
+        const kok = document.documentElement;
+        const olc = () => {
+            const n = document.querySelector("nav.mobile-tabs");
+            const h = n && getComputedStyle(n).display !== "none" ? Math.ceil(n.getBoundingClientRect().height) : 0;
+            kok.style.setProperty("--alt-cubuk-h", `${h}px`);
+        };
+        olc();
+        const n = document.querySelector("nav.mobile-tabs");
+        const ro = typeof ResizeObserver === "function" && n ? new ResizeObserver(olc) : null;
+        if (ro)
+            ro.observe(n);
+        window.addEventListener("resize", olc);
+        return () => { if (ro)
+            ro.disconnect(); window.removeEventListener("resize", olc); };
+    }, [mobilDuzen]);
     // Ekran düzeni kaydı için en güncel tanımlar (bkz. ekranDuzeniDegeri). KANCA BURADA — aşağıdaki erken dönüşlerden
     // (giriş ekranları) ÖNCE; sonrasında olsaydı çizimler arasında kanca sayısı değişir, uygulama çökerdi.
     const ekranTanimRef = useRef(tanimlar);
@@ -29734,7 +29920,7 @@ function AtolyeUygulamasi() {
                     return mobilGorunum.gorunur.slice(0, mobilGorunum.altCubukSayisi).map((k) => ({
                         key: k, label: (MOBIL_MODULLER.find((m) => m.key === k) || {}).ad || k, icon: ikonlar[k] || React.createElement(Home, { size: 18 }),
                     }));
-                })().map((t) => (React.createElement("button", { key: t.key, onClick: () => setTab(t.key), style: {
+                })().map((t) => (React.createElement("button", { key: t.key, onClick: () => menudenSekmeSec(t.key), style: {
                         flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 2,
                         padding: "6px 4px", borderRadius: "var(--erp-r-md)", border: "none",
                         borderTop: "2px solid transparent",
@@ -29755,20 +29941,22 @@ function AtolyeUygulamasi() {
                     } },
                     React.createElement(Layers, { size: 18 }),
                     React.createElement("span", null, "T\u00FCm\u00FC"))),
-            mobilMenuAcik && (React.createElement("div", { "data-mobil-menu": "1", onClick: () => setMobilMenuAcik(false), style: { position: "fixed", inset: 0, zIndex: 40, background: "rgba(34,27,20,.45)", display: "flex", alignItems: "flex-end" } },
+            mobilMenuAcik && (React.createElement("div", { "data-mobil-menu": "1", onClick: () => setMobilMenuAcik(false), 
+                // zIndex 520 (v1.744.80): kayıt pencereleri (100–200) açıkken "Tümü" listesi kartın ARKASINDA açılıyordu; üst menü (510) gibi önde.
+                style: { position: "fixed", inset: 0, zIndex: 520, background: "rgba(34,27,20,.45)", display: "flex", alignItems: "flex-end" } },
                 React.createElement("div", { onClick: (e) => e.stopPropagation(), style: { background: "var(--erp-panel-2)", width: "100%", maxHeight: "80vh", overflowY: "auto",
                         borderRadius: "14px 14px 0 0", padding: 14, paddingBottom: "calc(14px + env(safe-area-inset-bottom))" } },
                     React.createElement("div", { style: { display: "flex", alignItems: "center", marginBottom: 10 } },
                         React.createElement("b", { style: { fontSize: 15 } }, "T\u00FCm ekranlar"),
                         React.createElement("button", { type: "button", onClick: () => setMobilMenuAcik(false), style: { marginLeft: "auto", border: "none", background: "none", cursor: "pointer", color: "var(--erp-text-2)", display: "flex" } },
                             React.createElement(X, { size: 18 }))),
-                    React.createElement("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))", gap: 8 } }, mobilGorunum.gorunur.map((k) => (React.createElement("button", { key: k, type: "button", "data-mobil-menu-modul": k, onClick: () => { setTab(k); setMobilMenuAcik(false); }, style: { padding: "12px 10px", borderRadius: "var(--erp-r-lg)", border: `1px solid ${tab === k ? "var(--erp-text)" : "var(--erp-border)"}`,
+                    React.createElement("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))", gap: 8 } }, mobilGorunum.gorunur.map((k) => (React.createElement("button", { key: k, type: "button", "data-mobil-menu-modul": k, onClick: () => { menudenSekmeSec(k); setMobilMenuAcik(false); }, style: { padding: "12px 10px", borderRadius: "var(--erp-r-lg)", border: `1px solid ${tab === k ? "var(--erp-text)" : "var(--erp-border)"}`,
                             background: tab === k ? "var(--erp-hover)" : "#fff", fontSize: 14, fontWeight: 600, cursor: "pointer", textAlign: "left" } }, (MOBIL_MODULLER.find((m) => m.key === k) || {}).ad || k)))),
                     React.createElement("button", { type: "button", "data-mobil-masaustu": "1", onClick: () => { mobilDuzenKipiAyarla("kapali"); setMobilMenuAcik(false); showToast("Masaüstü görünümüne geçildi — geri dönmek için Tanımlar > Mobil Görünüm"); }, style: { marginTop: 12, width: "100%", padding: "13px", borderRadius: "var(--erp-r-lg)", border: "1px solid #6B4E8A",
                             background: "#6B4E8A1A", color: "var(--erp-purple)", fontSize: 14, fontWeight: 700, cursor: "pointer" } }, "Masa\u00FCst\u00FC g\u00F6r\u00FCn\u00FCm\u00FCne ge\u00E7")))),
             !panelKullanicisi && (() => {
                 const grupAc = (ad) => setAcikUstMenu((o) => (o === ad ? null : ad));
-                const git = (anahtar) => { setTab(anahtar); setAcikUstMenu(null); };
+                const git = (anahtar) => { menudenSekmeSec(anahtar); setAcikUstMenu(null); };
                 const benId = aktifKullanici ? aktifKullanici.id : null;
                 // ROZET = açık görevlerim + okunmamış mesajlar (eski yan menüdeki hesap, aynen).
                 const sohbetRozeti = (() => {
@@ -30371,7 +30559,7 @@ function AtolyeUygulamasi() {
                                 // İKON + MODÜL RENGİ (v1.589.0 — kullanıcı: "sekmeler logo ile ve renkli olsun"): ikon her zaman modül
                                 // renginde; etkin sekmede yazı da o renkte ve üstte 3 piksel renkli çizgi — menüdeki renk diliyle aynı.
                                 const renk = MODUL_RENK[k] || "var(--erp-text-2)";
-                                return (React.createElement("div", { key: `sayfa-${k}`, "data-serit-sekme": k, onClick: () => { setTab(k); setAktifPencereId(null); }, 
+                                return (React.createElement("div", { key: `sayfa-${k}`, "data-serit-sekme": k, onClick: () => menudenSekmeSec(k), 
                                     // Etkin sekme görünür kalsın (v1.639.0, denetim): çok sekmede şerit kayıyor, etkin sekme ekran dışında kalıyordu.
                                     ref: aktifMi ? (el) => { if (el && el.scrollIntoView)
                                         el.scrollIntoView({ block: "nearest", inline: "nearest" }); } : undefined, title: bilgi.ad, style: {
@@ -30448,7 +30636,7 @@ function AtolyeUygulamasi() {
                         const fisAlisMi = fisMi && p.veri.tip === "Alış";
                         return (React.createElement("div", { key: p.id, style: {
                                 display: aktifPencereId === p.id ? "flex" : "none",
-                                position: "fixed", top: PENCERE_SERIT_YUKSEKLIGI, left: "var(--menu-genislik, 0px)", right: 0, bottom: 0,
+                                position: "fixed", top: PENCERE_SERIT_YUKSEKLIGI, left: "var(--menu-genislik, 0px)", right: 0, bottom: "var(--alt-cubuk-h, 0px)",
                                 zIndex: 100, background: "rgba(34,27,20,.55)",
                                 alignItems: "stretch", justifyContent: "center",
                             }, onClick: (e) => { if (e.target === e.currentTarget)
@@ -33773,7 +33961,7 @@ function TanimlarModule({ onaylar, onYetimRezervasyonSil, onDefterFisIptal, onCa
                         React.createElement("button", { type: "button", className: "btn-primary", "data-renk-kod-duzelt": "1", style: { padding: "4px 10px", fontSize: 11, marginLeft: "auto" }, onClick: cakisanRenkKodlariniDuzelt }, "D\u00FCzelt"))),
                     React.createElement(Bolum, { baslik: "Renkler", renk: "var(--erp-brown)" },
                         React.createElement("div", { style: { display: "flex", gap: 8, marginBottom: 10 } },
-                            React.createElement("input", { value: yeniRenkHammadde, onChange: (e) => setYeniRenkHammadde(e.target.value), placeholder: "\u00D6rn. Ham Bej", style: inputStyle, onKeyDown: (e) => e.key === "Enter" && addRenk() }),
+                            React.createElement("input", { "data-ad-alani": "1", value: yeniRenkHammadde, onChange: (e) => setYeniRenkHammadde(e.target.value), placeholder: "\u00D6rn. Ham Bej", style: inputStyle, onKeyDown: (e) => e.key === "Enter" && addRenk() }),
                             React.createElement("button", { className: "btn-primary", onClick: () => addRenk() },
                                 React.createElement(Plus, { size: 14 }))),
                         (tanimlar.hammaddeTipleri || []).length > 0 && (React.createElement("div", { style: { display: "flex", gap: 5, flexWrap: "wrap", marginBottom: 10 } }, ["Tümü", "Genel", ...(tanimlar.hammaddeTipleri || []).map((h) => h.ad)].map((t) => {
@@ -33843,7 +34031,7 @@ function TanimlarModule({ onaylar, onYetimRezervasyonSil, onDefterFisIptal, onCa
                         return (React.createElement("div", { style: { display: "grid", gap: 8 } },
                             React.createElement("div", { style: { display: "flex", gap: 6, flexWrap: "wrap", alignItems: "flex-end" } },
                                 React.createElement(Field, { label: "Grup ad\u0131" },
-                                    React.createElement("input", { value: yeniGrup.ad, "data-beden-grup-ad": "1", onChange: (e) => setYeniGrup({ ...yeniGrup, ad: e.target.value }), placeholder: "\u00F6rn. 36-40", style: { ...inputStyle, width: 140 } })),
+                                    React.createElement("input", { "data-ad-alani": "1", value: yeniGrup.ad, "data-beden-grup-ad": "1", onChange: (e) => setYeniGrup({ ...yeniGrup, ad: e.target.value }), placeholder: "\u00F6rn. 36-40", style: { ...inputStyle, width: 140 } })),
                                 React.createElement(Field, { label: "Ba\u015Ftan" },
                                     React.createElement("select", { value: yeniGrup.bas, "data-beden-grup-bas": "1", onChange: (e) => setYeniGrup({ ...yeniGrup, bas: e.target.value }), style: { ...inputStyle, width: 110 } },
                                         React.createElement("option", { value: "" }, "Se\u00E7in\u2026"),
@@ -33945,14 +34133,14 @@ function TanimlarModule({ onaylar, onYetimRezervasyonSil, onDefterFisIptal, onCa
                 React.createElement(Bolum, { baslik: "Mamul Tipleri", renk: "var(--erp-info)" },
                     React.createElement("p", { style: { fontSize: 11, color: "var(--erp-text-3)", margin: "0 0 8px" } }, "Spor Ayakkab\u0131, Sandalet, Bot gibi \u00FCr\u00FCn t\u00FCrlerini tan\u0131mlay\u0131n \u2014 mamul stok kart\u0131 olu\u015Ftururken bu t\u00FCr\u00FC se\u00E7ebilir, Stok listesinde bu t\u00FCre g\u00F6re filtreleyebilirsiniz."),
                     React.createElement("div", { style: { display: "flex", gap: 8, marginBottom: 10 } },
-                        React.createElement("input", { value: yeniMamulTipi, onChange: (e) => setYeniMamulTipi(e.target.value), placeholder: "\u00D6rn. Sandalet", style: inputStyle, onKeyDown: (e) => e.key === "Enter" && addMamulTipi() }),
+                        React.createElement("input", { "data-ad-alani": "1", value: yeniMamulTipi, onChange: (e) => setYeniMamulTipi(e.target.value), placeholder: "\u00D6rn. Sandalet", style: inputStyle, onKeyDown: (e) => e.key === "Enter" && addMamulTipi() }),
                         React.createElement("button", { className: "btn-primary", title: "Mamul tipi ekle", onClick: addMamulTipi },
                             React.createElement(Plus, { size: 14 }))),
                     React.createElement(TanimListesi, { list: mamulTipleriGorunen, onRemove: removeMamulTipi, emptyText: "Hen\u00FCz mamul tipi tan\u0131mlanmad\u0131." })),
                 React.createElement(Bolum, { baslik: "Hammadde Malzeme Tipleri", renk: "var(--erp-purple)" },
                     React.createElement("p", { style: { fontSize: 11, color: "var(--erp-text-3)", margin: "0 0 8px" } }, "Deri, taban, ba\u011Fc\u0131k gibi malzeme t\u00FCrlerini tan\u0131mlay\u0131n \u2014 her hammadde rengini bir t\u00FCre atayabilir, hammadde stok kart\u0131 olu\u015Ftururken de bu t\u00FCr\u00FC se\u00E7ebilirsiniz."),
                     React.createElement("div", { style: { display: "flex", gap: 8, marginBottom: 10 } },
-                        React.createElement("input", { value: yeniHammaddeTipi, onChange: (e) => setYeniHammaddeTipi(e.target.value), placeholder: "\u00D6rn. Taban", style: inputStyle, onKeyDown: (e) => e.key === "Enter" && addHammaddeTipi() }),
+                        React.createElement("input", { "data-ad-alani": "1", value: yeniHammaddeTipi, onChange: (e) => setYeniHammaddeTipi(e.target.value), placeholder: "\u00D6rn. Taban", style: inputStyle, onKeyDown: (e) => e.key === "Enter" && addHammaddeTipi() }),
                         React.createElement("button", { className: "btn-primary", title: "Hammadde tipi ekle", onClick: addHammaddeTipi },
                             React.createElement(Plus, { size: 14 }))),
                     React.createElement(TanimListesi, { list: hammaddeTipleriGorunen, onRemove: removeHammaddeTipi, emptyText: "Hen\u00FCz malzeme tipi tan\u0131mlanmad\u0131." })))),
@@ -33964,7 +34152,7 @@ function TanimlarModule({ onaylar, onYetimRezervasyonSil, onDefterFisIptal, onCa
                 React.createElement(Bolum, { baslik: "Fire Sebepleri", renk: "var(--erp-warn)" },
                     React.createElement("p", { style: { fontSize: 11, color: "var(--erp-text-2)", margin: "0 0 8px" } }, "\u00DCretimde bir \u00E7ift hurdaya \u00E7\u0131kt\u0131\u011F\u0131nda ya da tamire g\u00F6nderildi\u011Finde se\u00E7ilecek sebepler. Fire raporu bu sebeplere g\u00F6re gruplan\u0131r."),
                     React.createElement("div", { style: { display: "flex", gap: 8, marginBottom: 10 } },
-                        React.createElement("input", { value: yeniFireSebep, onChange: (e) => setYeniFireSebep(e.target.value), placeholder: "\u00D6rn. Deri y\u0131rt\u0131\u011F\u0131", style: inputStyle, onKeyDown: (e) => e.key === "Enter" && addFireSebep() }),
+                        React.createElement("input", { "data-ad-alani": "1", value: yeniFireSebep, onChange: (e) => setYeniFireSebep(e.target.value), placeholder: "\u00D6rn. Deri y\u0131rt\u0131\u011F\u0131", style: inputStyle, onKeyDown: (e) => e.key === "Enter" && addFireSebep() }),
                         React.createElement("button", { className: "btn-primary", title: "Fire sebebi ekle", onClick: addFireSebep },
                             React.createElement(Plus, { size: 14 }))),
                     (tanimlar.fireSebepleri || []).length === 0 && (React.createElement("div", { style: { background: "var(--erp-hover)", border: "1px solid #C9A063", borderRadius: "var(--erp-r-md)", padding: 9, marginBottom: 10, fontSize: 11, color: "#7A3B22", lineHeight: 1.6 } }, "Sebep tan\u0131mlanmad\u0131. Bu durumda teslim alma ekran\u0131nda varsay\u0131lan liste kullan\u0131l\u0131r: Malzeme hatas\u0131, \u0130\u015F\u00E7ilik hatas\u0131, Kal\u0131p / \u00F6l\u00E7\u00FC, Makine ar\u0131zas\u0131, \u0130kinci kalite. Kendi sebeplerinizi ekleyerek bu listeyi de\u011Fi\u015Ftirebilirsiniz.")),
@@ -33981,7 +34169,7 @@ function TanimlarModule({ onaylar, onYetimRezervasyonSil, onDefterFisIptal, onCa
                             React.createElement("option", { value: "TRY" }, "\u20BA TRY"),
                             React.createElement("option", { value: "USD" }, "$ USD"),
                             React.createElement("option", { value: "EUR" }, "\u20AC EUR")),
-                        React.createElement("input", { value: yeniFiyatGrubu, onChange: (e) => setYeniFiyatGrubu(e.target.value), placeholder: "\u00D6rn. Toptan M\u00FC\u015Fteri", style: inputStyle, onKeyDown: (e) => { if (e.key === "Enter") {
+                        React.createElement("input", { "data-ad-alani": "1", value: yeniFiyatGrubu, onChange: (e) => setYeniFiyatGrubu(e.target.value), placeholder: "\u00D6rn. Toptan M\u00FC\u015Fteri", style: inputStyle, onKeyDown: (e) => { if (e.key === "Enter") {
                                 fiyatGrubuEkle(yeniFiyatGrubu, yeniFiyatGrubuTipi, yeniFiyatGrubuPb);
                                 setYeniFiyatGrubu("");
                             } } }),
@@ -34017,6 +34205,18 @@ function TanimlarModule({ onaylar, onYetimRezervasyonSil, onDefterFisIptal, onCa
                                     onSave({ ...tanimlar, fiyatGruplari: tanimlar.fiyatGruplari.map((x) => (x.id === g.id ? { ...x, marj: v } : x)) }); }, style: { width: 54, fontSize: 12, padding: "3px 6px", border: "1px solid var(--erp-border-2)", borderRadius: "var(--erp-r-sm)", textAlign: "right", fontWeight: 700 } }))),
                         React.createElement(SilOnayButonu, { onConfirm: () => fiyatGrubuSil(g.id), boyut: 13, baslikNormal: `"${g.ad}" fiyat grubu silinsin mi? Bu gruba atanmış carilerin grubu boşalır.` }))))))))),
             urunAltGoster("ozel") && (React.createElement(React.Fragment, null,
+                React.createElement("div", { style: { marginTop: 28 }, "data-ad-kisaltmalari-bolum": "1" },
+                    React.createElement("div", { style: { background: "var(--erp-panel)", border: "1px solid var(--erp-line-soft)", borderRadius: "var(--erp-r-lg)", padding: 16 } },
+                        React.createElement(TanimBasligi, { ad: "Ad D\u00FCzeni K\u0131saltmalar\u0131" }),
+                        React.createElement("p", { style: { fontSize: 12, color: "var(--erp-text-2)", margin: "0 0 10px" } },
+                            "Yeni \u00FCr\u00FCn, cari ve tan\u0131m adlar\u0131 kaydedilirken her kelimenin ilk harfi b\u00FCy\u00FCk, kalan\u0131 k\u00FC\u00E7\u00FCk yaz\u0131l\u0131r (D\u0130AMOND \u2192 Diamond). Rakam i\u00E7eren kelimeler, e-posta / adresler ve a\u015Fa\u011F\u0131daki k\u0131saltmalar de\u011Fi\u015Fmez. Ba\u015Flang\u0131\u00E7 listesi: ",
+                            VARSAYILAN_AD_KISALTMALARI.join(", "),
+                            ". Var olan kay\u0131tlar\u0131n adlar\u0131 de\u011Fi\u015Fmez."),
+                        React.createElement("input", { "data-ad-kisaltmalari": "1", key: (tanimlar.adKisaltmalari || []).join(","), defaultValue: (tanimlar.adKisaltmalari || []).join(", "), placeholder: "Eklenecek k\u0131saltmalar, \u00F6rn. ABS, NBR, TR", onBlur: (e) => {
+                                const liste = Array.from(new Set(e.target.value.split(",").map((x) => x.trim().toLocaleUpperCase("tr-TR")).filter(Boolean)));
+                                if (liste.join(",") !== (tanimlar.adKisaltmalari || []).join(","))
+                                    onSave({ ...tanimlar, adKisaltmalari: liste });
+                            }, style: { ...inputStyle, width: "100%", maxWidth: 520 } }))),
                 React.createElement("div", { style: { marginTop: 28 } },
                     React.createElement("div", { style: { background: "var(--erp-panel)", border: "1px solid var(--erp-line-soft)", borderRadius: "var(--erp-r-lg)", padding: 16 } },
                         React.createElement(TanimBasligi, { ad: "\u00D6zel Kod Alanlar\u0131" }),
@@ -34030,7 +34230,7 @@ function TanimlarModule({ onaylar, onYetimRezervasyonSil, onDefterFisIptal, onCa
                             " ",
                             "ba\u011Flanabilir: sat\u0131rdaki tip rozetlerine dokunarak ekleyip \u00E7\u0131kar\u0131n. Hi\u00E7 tip se\u00E7ilmeyen alan \"Genel\"dir, her \u00FCr\u00FCnde g\u00F6r\u00FCn\u00FCr. Ba\u015Fl\u0131k sonradan de\u011Fi\u015Fse de girilmi\u015F de\u011Ferler yerinde kal\u0131r \u2014 de\u011Fer ba\u015Fl\u0131\u011Fa de\u011Fil alan\u0131n K\u0130ML\u0130\u011E\u0130NE ba\u011Fl\u0131d\u0131r."),
                         React.createElement("div", { style: { display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginBottom: 14 } },
-                            React.createElement("input", { value: yeniKodAd, onChange: (e) => setYeniKodAd(e.target.value), onKeyDown: (e) => { if (e.key === "Enter")
+                            React.createElement("input", { "data-ad-alani": "1", value: yeniKodAd, onChange: (e) => setYeniKodAd(e.target.value), onKeyDown: (e) => { if (e.key === "Enter")
                                     ozelKodAlaniEkle(); }, placeholder: "\u00D6rn. Kal\u0131nl\u0131k", title: "Yeni \u00F6zel kod alan\u0131 ad\u0131", style: { ...inputStyle, maxWidth: 220 } }),
                             React.createElement("select", { value: yeniKodKapsam, onChange: (e) => setYeniKodKapsam(e.target.value), title: "Alan\u0131n kapsam\u0131", style: { ...inputStyle, maxWidth: 260 } },
                                 React.createElement("option", { value: "genel|" }, "Genel \u2014 her \u00FCr\u00FCnde"),
@@ -34108,7 +34308,7 @@ function TanimlarModule({ onaylar, onYetimRezervasyonSil, onDefterFisIptal, onCa
                     React.createElement(TanimBasligi, { ad: "Prosesler" }),
                     React.createElement("p", { style: { fontSize: 12, color: "var(--erp-text-2)", margin: "0 0 12px" } }, "\u00DCretim a\u015Famalar\u0131n\u0131 s\u0131ras\u0131yla tan\u0131mlay\u0131n (\u00F6rn. 1. Kesim, 2. Dikim, 3. Montaj). Re\u00E7etede hammadde eklerken hangi proseste kullan\u0131ld\u0131\u011F\u0131n\u0131 se\u00E7ebilirsiniz; re\u00E7ete listesi de bu s\u0131raya g\u00F6re gruplan\u0131r."),
                     React.createElement("div", { style: { display: "flex", gap: 8, marginBottom: 10 } },
-                        React.createElement("input", { value: yeniProses, onChange: (e) => setYeniProses(e.target.value), placeholder: "Yeni proses, \u00F6rn. Kesim", style: inputStyle, onKeyDown: (e) => e.key === "Enter" && addProses() }),
+                        React.createElement("input", { "data-ad-alani": "1", value: yeniProses, onChange: (e) => setYeniProses(e.target.value), placeholder: "Yeni proses, \u00F6rn. Kesim", style: inputStyle, onKeyDown: (e) => e.key === "Enter" && addProses() }),
                         React.createElement("button", { className: "btn-primary", title: "Proses ekle", onClick: addProses },
                             React.createElement(Plus, { size: 14 }))),
                     (tanimlar.prosesler || []).length === 0 ? (React.createElement(EmptyState, { text: "Hen\u00FCz proses tan\u0131mlanmad\u0131." })) : (React.createElement("div", { style: { border: "1px solid var(--erp-line-soft)", borderRadius: "var(--erp-r-md)", overflow: "hidden", background: "#fff" } }, [...tanimlar.prosesler].sort((a, b) => a.sira - b.sira).map((p, i, arr) => (React.createElement("div", { key: p.id, 
@@ -37163,6 +37363,10 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
         const renksizler = (product.variants || []).filter((v) => varyantRenksizMi(v, tanimlar));
         if (!renksizler.length)
             engeller.push("bu kartta renksiz varyant yok");
+        // Kimliği dolu ama Tanımlar'da bulunamayan "Standart" adlı varyant renksiz SAYILMAZ (v1.744.78): atamaya girmez, nedeni yazılır.
+        const dogrulanamayan = (product.variants || []).filter((v) => !olcuGoster(v.renk) && renkKimligiDogrulanamaz(v, tanimlar)).length;
+        if (dogrulanamayan)
+            engeller.push(`${dogrulanamayan} varyantın renk kimliği Tanımlar'da bulunamadı (bozuk ya da okunamayan kimlik) — renksiz sayılmadı, atamaya girmez`);
         if (product.kategori === "Mamul")
             engeller.push("mamulde renksize renk ataması yok (model rengi ayrı açılır)");
         if (!ad || !olcuGoster(ad))
@@ -37860,7 +38064,7 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
                 React.createElement("div", { style: { fontSize: 11, color: "var(--erp-text-3)", marginBottom: 8 } }, "Renkten ba\u011F\u0131ms\u0131z, \u00FCr\u00FCn\u00FCn genel g\u00F6rseli \u2014 listede detaya girmeden g\u00F6r\u00FCn\u00FCr.")),
             React.createElement("div", { style: { display: "grid", gridTemplateColumns: "1.6fr 1fr 1fr 0.8fr", gap: 10 } },
                 React.createElement(Field, { label: "\u00DCr\u00FCn Ad\u0131" },
-                    React.createElement("input", { value: form.ad, onChange: (e) => setForm({ ...form, ad: e.target.value }), placeholder: "\u00D6rn. Klasik Loafer 402", style: inputStyle })),
+                    React.createElement("input", { "data-ad-alani": "1", value: form.ad, onChange: (e) => setForm({ ...form, ad: e.target.value }), placeholder: "\u00D6rn. Klasik Loafer 402", style: inputStyle })),
                 React.createElement(Field, { label: "Stok Kodu" },
                     React.createElement("input", { "data-yeni-stok-kodu": true, value: form.stokKodu || "", onChange: (e) => setForm({ ...form, stokKodu: e.target.value }), placeholder: "opsiyonel, \u00F6rn. AYK-402", style: inputStyle })),
                 React.createElement(Field, { label: "Kategori" },
@@ -38405,7 +38609,7 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
                 // 760px'lik dar bir pencerede tablolar sürekli kaydırma çubuğuna düşüyordu. Artık pencere
                 // ekranı doldurur; başlık sabit kalır, yalnızca içerik kayar.
                 style: {
-                    position: "fixed", top: PENCERE_SERIT_YUKSEKLIGI, left: "var(--menu-genislik, 0px)", right: 0, bottom: 0,
+                    position: "fixed", top: PENCERE_SERIT_YUKSEKLIGI, left: "var(--menu-genislik, 0px)", right: 0, bottom: "var(--alt-cubuk-h, 0px)",
                     zIndex: 100, background: "rgba(34,27,20,.55)",
                     display: gorunur ? "flex" : "none", alignItems: "stretch", justifyContent: "center", padding: 0,
                 }, onClick: (e) => { if (e.target === e.currentTarget && onPencereKucult)
@@ -39933,7 +40137,9 @@ function ProductMatrixCard({ tanimlarTum, onKapasiteKaydet, kurlar, kurGecmisi, 
     const barkodluVaryantlar = (product.variants || []).filter((v) => varyantinBarkodu(product, v, barkodTanimlari));
     // Satır (renk adı) RENKSİZ mi — KİMLİKLE (v1.744.76): adı yer tutucu ve o adlı hiçbir varyantın kimliği bir tanıma çıkmıyorsa. Gerçek
     // "Standart" kaydına bağlı satır renksiz değildir: adıyla ve kaydın kodlarıyla gösterilir, "Renksiz varyanta renk ata" ona açılmaz.
-    const renksizSatir = (r) => !olcuGoster(r) && !(product.variants || []).some((v) => kodEsit(v.renk || "", r || "") && renkKimligiTanimli(barkodTanimlari, v.renkId));
+    const renksizSatir = (r) => !olcuGoster(r) && !(product.variants || []).some((v) => kodEsit(v.renk || "", r || "") && String(v.renkId || "").trim());
+    // Kimliği dolu ama tanımda bulunamayan yer tutucu adlı satır (v1.744.78): renksiz de kayıtlı da değil — kod yazılmaz, uyarı gösterilir.
+    const kimligiBulunamayanSatir = (r) => !olcuGoster(r) && (product.variants || []).some((v) => kodEsit(v.renk || "", r || "") && renkKimligiDogrulanamaz(v, barkodTanimlari));
     const bedenEtiketiBas = (varyantlar, kopya = 1) => {
         const etiketler = [];
         varyantlar.forEach((v) => {
@@ -41396,7 +41602,7 @@ function ProductMatrixCard({ tanimlarTum, onKapasiteKaydet, kurlar, kurGecmisi, 
                                 const renkKodlari = (r) => {
                                     // RENKSİZ SATIRA KOD YAZILMAZ (v1.744.73): kimliği yok, ad ("Standart") Tanımlar'da aranınca kullanıcının açtığı gerçek "Standart"
                                     // renk kaydının kodları (0021 · 109) renksiz satıra yapışıyordu. Barkod HESABI değişmedi (077: tanımlı "Standart" kodu kazanır).
-                                    if (renksizSatir(r))
+                                    if (renksizSatir(r) || kimligiBulunamayanSatir(r))
                                         return { barkod: "", ton: "" };
                                     const v = (product.variants || []).find((x) => kodEsit(x.renk, r));
                                     const t = renkTanimiBul(barkodTanimlari, v && v.renkId, r);
@@ -41437,6 +41643,7 @@ function ProductMatrixCard({ tanimlarTum, onKapasiteKaydet, kurlar, kurGecmisi, 
                                                     return (React.createElement("tr", { key: r },
                                                         React.createElement("td", { style: { fontWeight: 600, whiteSpace: "nowrap" } },
                                                             React.createElement(ColorSwatch, { src: (product.renkResimleri || {})[r] || product.kapakResmi, onUrlSave: (url) => onRenkResmiChange(product.id, r, url), onRemove: () => onRenkResmiRemove(product.id, r), size: 26, damga: stokResmiDamgasi(firmaBilgileri, [product.ad, kodEsit(r, OLCUSUZ_AD) ? "" : r]) }),
+                                                            kimligiBulunamayanSatir(r) && (React.createElement("span", { "data-renk-kimligi-bulunamadi": "1", title: "Bu sat\u0131r\u0131n renk kimli\u011Fi Tan\u0131mlar'da bulunamad\u0131 (bozuk ya da okunamayan kimlik). Renksiz say\u0131lmaz; barkodu bas\u0131lmaz, renk atanmaz.", style: { marginRight: 6, padding: "1px 7px", borderRadius: 10, fontSize: 10, fontWeight: 700, color: "#fff", background: "var(--erp-warn)" } }, "Renk kayd\u0131 bulunamad\u0131")),
                                                             !renksizSatir(r) ? (olcuGoster(r) || r) : (React.createElement("span", { "data-renksiz-satir": "1", style: { fontStyle: "italic", fontWeight: 500, color: "var(--erp-text-2)" } }, "Renksiz")),
                                                             (kod.barkod || kod.ton) && (React.createElement("span", { className: "mono", "data-stok-renk-kodu": "1", style: { marginLeft: 8, fontSize: 11, fontWeight: 500, color: "var(--erp-text-3)" } }, [kod.barkod, kod.ton].filter(Boolean).join(" · "))),
                                                             (() => {
@@ -45754,7 +45961,7 @@ function CariTipleriTanimi({ tanimlar, onSave, cariler, onCarilerKaydet, showToa
         React.createElement(TanimBasligi, { ad: "Cari Tipleri" }),
         React.createElement("p", { style: { fontSize: 12, color: "var(--erp-text-2)", margin: "0 0 10px" } }, "M\u00FC\u015Fteri, Tedarik\u00E7i, Personel ve Her \u0130kisi sabittir. Kendi tiplerinizi (Fasoncu, Kargo\u2026) buradan ekleyin; her tip bir ana tip gibi davran\u0131r \u2014 sipari\u015F/fi\u015F listelerinde ve \u00FCretimde o ana tipin yerinde g\u00F6r\u00FCn\u00FCr. Kullan\u0131lan tip silinmez."),
         React.createElement("div", { style: { display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 10 } },
-            React.createElement("input", { "data-cari-tipi-yeni": true, value: yeni.ad, onChange: (e) => setYeni({ ...yeni, ad: e.target.value }), placeholder: "\u00D6rn. Fasoncu", onKeyDown: (e) => e.key === "Enter" && ekle(), style: { ...inputStyle, width: 180 } }),
+            React.createElement("input", { "data-ad-alani": "1", "data-cari-tipi-yeni": true, value: yeni.ad, onChange: (e) => setYeni({ ...yeni, ad: e.target.value }), placeholder: "\u00D6rn. Fasoncu", onKeyDown: (e) => e.key === "Enter" && ekle(), style: { ...inputStyle, width: 180 } }),
             React.createElement("select", { value: yeni.temel, onChange: (e) => setYeni({ ...yeni, temel: e.target.value }), style: { ...inputStyle, width: 170 } }, CARI_TIPLERI.map((t) => React.createElement("option", { key: t, value: t },
                 t,
                 " gibi"))),
@@ -56546,7 +56753,7 @@ function CariModule({ onParaFisi, onFisIptal, tanimlar, onTanimlarKaydet, onMuha
                     " Vazge\u00E7")),
             React.createElement("div", { style: { display: "grid", gridTemplateColumns: "1.6fr 1fr 1fr 1fr", gap: 10 } },
                 React.createElement(Field, { label: "Unvan / Ad Soyad" },
-                    React.createElement("input", { value: form.unvan, onChange: (e) => setForm({ ...form, unvan: e.target.value }), placeholder: "\u00D6rn. Deniz Ayakkab\u0131c\u0131l\u0131k", style: inputStyle })),
+                    React.createElement("input", { "data-ad-alani": "1", value: form.unvan, onChange: (e) => setForm({ ...form, unvan: e.target.value }), placeholder: "\u00D6rn. Deniz Ayakkab\u0131c\u0131l\u0131k", style: inputStyle })),
                 React.createElement(Field, { label: "Tip" },
                     React.createElement(CariTipSecici, { tip: form.tip, altTip: form.altTip, cariler: cariler, tanimlar: tanimlar, style: inputStyle, onDegis: ({ tip, altTip }) => setForm({ ...form, tip, altTip }) })),
                 React.createElement(Field, { label: "Telefon" },
@@ -58656,7 +58863,7 @@ function CariCard({ onParaFisi, siteYonetici = false, tanimlar, onTanimlarKaydet
             // 100, üst menü 510 katmanında — kart onların ALTINDA (90) ve üst menünün altından başlar; pencere üstte açılır.
             // v1.703.2 (kullanıcı: "ekran yine kayıyor"): üst menünün değil SEKME ŞERİDİNİN altından başlar — şerit (500)
             // menünün hemen altında duruyor ve kartın başlığını örtüyordu.
-            ? { position: "fixed", top: PENCERE_SERIT_YUKSEKLIGI, left: 0, right: 0, bottom: 0, zIndex: 90, background: "var(--erp-panel)", overflow: "auto", padding: 12 }
+            ? { position: "fixed", top: PENCERE_SERIT_YUKSEKLIGI, left: 0, right: 0, bottom: "var(--alt-cubuk-h, 0px)", zIndex: 90, background: "var(--erp-panel)", overflow: "auto", padding: 12 }
             : { background: "var(--erp-panel)", border: "1px solid var(--erp-line-soft)", borderRadius: "var(--erp-r-md)", overflow: "hidden" } },
         React.createElement(SagTikMenusu, { konum: sagMenu, onKapat: () => setSagMenu(null), veri: "cari", baslik: `CARİ · ${cari.unvan}`, ogeler: [
                 { k: "ac", etiket: open ? "Kartı kapat" : "Kartı aç", ikon: open ? ChevronUp : ChevronDown, onClick: () => setOpen((v) => !v) },
@@ -61824,7 +62031,7 @@ function KapasiteTanimi({ tanimlar, onSave, cariler, stok, onCariHareketEkle, on
             React.createElement(TanimBasligi, { ad: "Kal\u0131p / B\u0131\u00E7ak" }),
             React.createElement("p", { style: { fontSize: 12, color: "var(--erp-text-2)", margin: "0 0 10px" } }, "Kal\u0131p ve b\u0131\u00E7ak bir makinede kullan\u0131l\u0131r; saatlik adedi beden beden girin. Bo\u015F b\u0131rak\u0131lan beden o kal\u0131pla kesilmiyor demektir."),
             React.createElement("div", { style: { display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 10 } },
-                React.createElement("input", { "data-kalip-yeni": true, value: yeniKalip.ad, onChange: (e) => setYeniKalip({ ...yeniKalip, ad: e.target.value }), onKeyDown: (e) => e.key === "Enter" && kalipEkle(), placeholder: "\u00D6rn. 27080 kesim kal\u0131b\u0131", style: { ...inputStyle, width: 200 } }),
+                React.createElement("input", { "data-ad-alani": "1", "data-kalip-yeni": true, value: yeniKalip.ad, onChange: (e) => setYeniKalip({ ...yeniKalip, ad: e.target.value }), onKeyDown: (e) => e.key === "Enter" && kalipEkle(), placeholder: "\u00D6rn. 27080 kesim kal\u0131b\u0131", style: { ...inputStyle, width: 200 } }),
                 React.createElement("select", { value: yeniKalip.tur, onChange: (e) => setYeniKalip({ ...yeniKalip, tur: e.target.value }), style: { ...inputStyle, width: 100 } },
                     React.createElement("option", null, "Kal\u0131p"),
                     React.createElement("option", null, "B\u0131\u00E7ak")),
@@ -62400,7 +62607,7 @@ function ReceteYazdir({ product, tumUrunler, tanimlarProsesler, tanimlarAraProse
     return (React.createElement("div", { style: {
             // Sekme şeridi ekranın üstünü kapladığından pencere onun ALTINDAN başlar; aksi halde
             // pencerenin kapat/küçült bölgesi şeridin altında kalıp erişilemez oluyordu.
-            position: "fixed", top: PENCERE_SERIT_YUKSEKLIGI, left: "var(--menu-genislik, 0px)", right: 0, bottom: 0,
+            position: "fixed", top: PENCERE_SERIT_YUKSEKLIGI, left: "var(--menu-genislik, 0px)", right: 0, bottom: "var(--alt-cubuk-h, 0px)",
             zIndex: 100, background: "rgba(34,27,20,.55)",
             display: "flex", alignItems: "center", justifyContent: "center", padding: 16,
         } },
@@ -62541,7 +62748,7 @@ function FisYazdir({ fis, siparis, cari, stok, onClose, onMinimize, firmaBilgile
     return (React.createElement("div", { style: {
             // Sekme şeridi ekranın üstünü kapladığından pencere onun ALTINDAN başlar; aksi halde
             // pencerenin kapat/küçült bölgesi şeridin altında kalıp erişilemez oluyordu.
-            position: "fixed", top: PENCERE_SERIT_YUKSEKLIGI, left: "var(--menu-genislik, 0px)", right: 0, bottom: 0,
+            position: "fixed", top: PENCERE_SERIT_YUKSEKLIGI, left: "var(--menu-genislik, 0px)", right: 0, bottom: "var(--alt-cubuk-h, 0px)",
             zIndex: 100, background: "rgba(34,27,20,.55)",
             display: "flex", alignItems: "center", justifyContent: "center", padding: 16,
         } },
@@ -62708,7 +62915,7 @@ function CariEkstre({ cari, onClose, onMinimize, firmaBilgileri, defterFiltre })
     return (React.createElement("div", { style: {
             // Sekme şeridi ekranın üstünü kapladığından pencere onun ALTINDAN başlar; aksi halde
             // pencerenin kapat/küçült bölgesi şeridin altında kalıp erişilemez oluyordu.
-            position: "fixed", top: PENCERE_SERIT_YUKSEKLIGI, left: "var(--menu-genislik, 0px)", right: 0, bottom: 0,
+            position: "fixed", top: PENCERE_SERIT_YUKSEKLIGI, left: "var(--menu-genislik, 0px)", right: 0, bottom: "var(--alt-cubuk-h, 0px)",
             zIndex: 100, background: "rgba(34,27,20,.55)",
             display: "flex", alignItems: "center", justifyContent: "center", padding: 16,
         } },
@@ -62942,7 +63149,7 @@ function MaliyetYazdir({ product, tumUrunler, tanimlarProsesler, tanimlarAraPros
         grupFiyatlari.unshift({ ad: "Genel", fiyat: parseFloat(product.satisFiyati), pb: alisPbKodu({ alisParaBirimi: product.satisParaBirimi }) });
     const th = { fontSize: 10, textTransform: "uppercase", letterSpacing: ".04em", padding: "5px 8px", borderBottom: "2px solid var(--erp-line)", textAlign: "right" };
     const td = { fontSize: 12, padding: "4px 8px", borderBottom: "1px solid #E0D6C7", textAlign: "right" };
-    return (React.createElement("div", { style: { position: "fixed", top: PENCERE_SERIT_YUKSEKLIGI, left: "var(--menu-genislik, 0px)", right: 0, bottom: 0,
+    return (React.createElement("div", { style: { position: "fixed", top: PENCERE_SERIT_YUKSEKLIGI, left: "var(--menu-genislik, 0px)", right: 0, bottom: "var(--alt-cubuk-h, 0px)",
             zIndex: 100, background: "rgba(34,27,20,.55)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 } },
         React.createElement("div", { style: { background: "#fff", borderRadius: "var(--erp-r-lg)", maxWidth: 820, width: "100%", maxHeight: "90vh", overflow: "auto" } },
             React.createElement("div", { className: "yazdir-alani", "data-maliyet-yazdir": "1", style: { padding: 28 } },
@@ -63058,7 +63265,7 @@ const CEK_BELGE_ADLARI = {
 };
 function CekYazdir({ cek, satir, cariler, gorsel, firmaBilgileri, onClose, onMinimize }) {
     if (!cek) {
-        return (React.createElement("div", { style: { position: "fixed", top: PENCERE_SERIT_YUKSEKLIGI, left: 0, right: 0, bottom: 0, zIndex: 100, background: "rgba(34,27,20,.55)", display: "flex", alignItems: "center", justifyContent: "center" } },
+        return (React.createElement("div", { style: { position: "fixed", top: PENCERE_SERIT_YUKSEKLIGI, left: 0, right: 0, bottom: "var(--alt-cubuk-h, 0px)", zIndex: 100, background: "rgba(34,27,20,.55)", display: "flex", alignItems: "center", justifyContent: "center" } },
             React.createElement("div", { style: { background: "#fff", borderRadius: "var(--erp-r-lg)", padding: 24 } },
                 "\u00C7ek kayd\u0131 bulunamad\u0131 (silinmi\u015F olabilir). ",
                 React.createElement("button", { className: "btn-ghost", onClick: onClose },
@@ -63106,7 +63313,7 @@ function CekYazdir({ cek, satir, cariler, gorsel, firmaBilgileri, onClose, onMin
         " ",
         deger) : null);
     return (React.createElement("div", { style: {
-            position: "fixed", top: PENCERE_SERIT_YUKSEKLIGI, left: "var(--menu-genislik, 0px)", right: 0, bottom: 0,
+            position: "fixed", top: PENCERE_SERIT_YUKSEKLIGI, left: "var(--menu-genislik, 0px)", right: 0, bottom: "var(--alt-cubuk-h, 0px)",
             zIndex: 100, background: "rgba(34,27,20,.55)",
             display: "flex", alignItems: "center", justifyContent: "center", padding: 16,
         } },
@@ -63539,7 +63746,7 @@ function FaturaPenceresi({ fisNo, faturalar, cariler, stok, tanimlar, muhasebe, 
         React.createElement("button", { className: "btn-ghost", onClick: onClose },
             React.createElement(X, { size: 14 }),
             " Kapat")));
-    const cerceve = (icerik) => (React.createElement("div", { "data-fatura-penceresi": fisNo, style: { position: "fixed", top: PENCERE_SERIT_YUKSEKLIGI, left: "var(--menu-genislik, 0px)", right: 0, bottom: 0,
+    const cerceve = (icerik) => (React.createElement("div", { "data-fatura-penceresi": fisNo, style: { position: "fixed", top: PENCERE_SERIT_YUKSEKLIGI, left: "var(--menu-genislik, 0px)", right: 0, bottom: "var(--alt-cubuk-h, 0px)",
             zIndex: 100, background: "rgba(34,27,20,.55)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 } },
         React.createElement("div", { style: { background: "#fff", borderRadius: "var(--erp-r-lg)", maxWidth: 900, width: "100%", maxHeight: "92vh", overflow: "auto" } }, icerik)));
     if (!fis || !faturaKesilebilirFisMi(fis)) {
@@ -63892,7 +64099,7 @@ function AtolyeEkrani({ cariler, orders, stok, siparisler, onProsesTamamla, onPr
     // şeridinin zIndex'i daha yüksek (500 > 200): şerit bu ekranın başlığının ÜZERİNE oturuyordu
     // (kullanıcı bildirdi, 6 Eylül). Diğer tam ekran paneller zaten `top: PENCERE_SERIT_YUKSEKLIGI`
     // kullanıyordu; bu ikisi o kuralın dışında kalmıştı.
-    return (React.createElement("div", { style: { position: "fixed", top: PENCERE_SERIT_YUKSEKLIGI, left: 0, right: 0, bottom: 0, zIndex: 200, background: "var(--erp-panel-2)", display: "flex", flexDirection: "column" } },
+    return (React.createElement("div", { style: { position: "fixed", top: PENCERE_SERIT_YUKSEKLIGI, left: 0, right: 0, bottom: "var(--alt-cubuk-h, 0px)", zIndex: 200, background: "var(--erp-panel-2)", display: "flex", flexDirection: "column" } },
         React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 12, padding: "12px 16px", background: "#4B3625", flexShrink: 0 } },
             (personelId || secilenIs || alinacakIs) && (React.createElement("button", { onClick: () => {
                     if (secilenIs)
@@ -64544,7 +64751,7 @@ function BarkodAtolyeEkrani({ cariler, uretim, stok, onProsesVer, onProsesTamaml
     // şeridinin zIndex'i daha yüksek (500 > 200): şerit bu ekranın başlığının ÜZERİNE oturuyordu
     // (kullanıcı bildirdi, 6 Eylül). Diğer tam ekran paneller zaten `top: PENCERE_SERIT_YUKSEKLIGI`
     // kullanıyordu; bu ikisi o kuralın dışında kalmıştı.
-    return (React.createElement("div", { style: { position: "fixed", top: PENCERE_SERIT_YUKSEKLIGI, left: 0, right: 0, bottom: 0, background: "var(--erp-text)", zIndex: 200, display: "flex", flexDirection: "column", padding: 16, overflowY: "auto" } },
+    return (React.createElement("div", { style: { position: "fixed", top: PENCERE_SERIT_YUKSEKLIGI, left: 0, right: 0, bottom: "var(--alt-cubuk-h, 0px)", background: "var(--erp-text)", zIndex: 200, display: "flex", flexDirection: "column", padding: 16, overflowY: "auto" } },
         React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 10, marginBottom: 12 } },
             React.createElement(ScanLine, { size: 20, color: "var(--erp-panel-2)" }),
             React.createElement("span", { style: { fontSize: 18, fontWeight: 700, color: "var(--erp-panel-2)" } }, "Barkodla At\u00F6lye"),
@@ -64754,7 +64961,7 @@ function UretimModule({ panelKipi, orders, cop, onAtamaPersonelVer, onSave, show
             // Etkin olmayan kart KURULU KALIYOR, yalnız gizli: içindeki yarım girişler korunuyor.
             const gorunur = aktifPencereId === `uretim-${tamEkranUretimId}`;
             return (React.createElement("div", { key: tamEkranUretimId, "data-uretim-karti": tamEkranUretimId, style: {
-                    position: "fixed", top: PENCERE_SERIT_YUKSEKLIGI, left: "var(--menu-genislik, 0px)", right: 0, bottom: 0,
+                    position: "fixed", top: PENCERE_SERIT_YUKSEKLIGI, left: "var(--menu-genislik, 0px)", right: 0, bottom: "var(--alt-cubuk-h, 0px)",
                     background: "var(--erp-panel-2)", zIndex: 200, overflowY: "auto",
                     display: gorunur ? undefined : "none",
                 } },
@@ -68485,7 +68692,7 @@ teklifKipi = false, teklifDuzenle = null, onTeklifKaydet, onTeklifVazgec, teklif
             // Etkin olmayan kart KURULU KALIYOR, yalnız gizli: içindeki yarım girişler korunuyor.
             const gorunur = aktifPencereId === `siparis-${tamEkranSiparisId}`;
             return (React.createElement("div", { key: pn.id, "data-siparis-karti": tamEkranSiparisId, style: {
-                    position: "fixed", top: PENCERE_SERIT_YUKSEKLIGI, left: "var(--menu-genislik, 0px)", right: 0, bottom: 0,
+                    position: "fixed", top: PENCERE_SERIT_YUKSEKLIGI, left: "var(--menu-genislik, 0px)", right: 0, bottom: "var(--alt-cubuk-h, 0px)",
                     zIndex: 100, background: "rgba(34,27,20,.55)",
                     display: gorunur ? "flex" : "none", alignItems: "stretch", justifyContent: "center", padding: 0,
                 }, onClick: (e) => { if (e.target === e.currentTarget && onPencereKucult)
@@ -68527,7 +68734,7 @@ teklifKipi = false, teklifDuzenle = null, onTeklifKaydet, onTeklifVazgec, teklif
             // YENİ SİPARİŞ DE TAM EKRAN (v1.688.10 — kullanıcı: "yeni sipariş girişi tam ekranda olsun"): liste ve süzgeçler
             // formun altında kalıyor, uzun siparişte form sayfanın ortasında sıkışıyordu. Düzenlemeyle aynı katman.
             style: showForm ? {
-                position: "fixed", top: PENCERE_SERIT_YUKSEKLIGI, left: "var(--menu-genislik, 0px)", right: 0, bottom: 0,
+                position: "fixed", top: PENCERE_SERIT_YUKSEKLIGI, left: "var(--menu-genislik, 0px)", right: 0, bottom: "var(--alt-cubuk-h, 0px)",
                 zIndex: 110, background: "var(--erp-panel-2)", overflowY: "auto", padding: "0 0 16px",
             } : undefined },
             duzenlenenId && (() => {
@@ -76123,7 +76330,7 @@ class HataKalkani extends React.Component {
       style: { padding: 24, fontFamily: "ui-monospace, monospace", background: "#FCE7DA",
                color: "#7A3B22", minHeight: "100vh", whiteSpace: "pre-wrap", lineHeight: 1.6 }
     },
-      React.createElement("h2", { style: { marginTop: 0, color: "#B85C2E" } }, "Uygulama durdu (s\u00FCr\u00FCm 1.744.76)"),
+      React.createElement("h2", { style: { marginTop: 0, color: "#B85C2E" } }, "Uygulama durdu (s\u00FCr\u00FCm 1.744.81)"),
       React.createElement("p", null, "Bu ekran\u0131n g\u00F6r\u00FCnt\u00FCs\u00FCn\u00FC g\u00F6nderin. Verileriniz diskte duruyor, silinmedi."),
       React.createElement("pre", { style: { background: "#fff", padding: 12, borderRadius: 6, overflow: "auto" } },
         String(h && h.message || h) + "\n\n" + String(h && h.stack || "")),
