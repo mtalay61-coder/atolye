@@ -8,6 +8,7 @@
 --  Bilgi (durdurmaz ama görülsün): mamul rengi BOŞ satırlar (içe aktarma / taslak) hiçbir renge uymaz — durmanın en olası nedeni.
 --  Kapsam dışı (R12 bunları DURDURMAZ): renk uyuyor ama bu teslimin bedeni yok; tamir işinde seçilmeyen hammadde; eski istemci (işaretsiz fiş).
 --  Açık üretim = tamamlanmamış en az bir adımı olan üretim kaydı. Adım = proses_ilerleme öğesi (ara proses dahil), tamamlandiMi değil.
+--  Çıktı: 0 ÖZET · 1 duracak her açık adım (üretim başına) · 2 REÇETE AÇIĞI (ürün – üretim rengi – proses; etkilenen üretimlerle).
 --  Ürün / üretim adları sizin verinizdir; paylaşmadan önce bakın. SQL Editor: dosyanın tamamını yapıştırıp bir kez Run.
 -- =====================================================================================================================
 with adim as (
@@ -40,9 +41,16 @@ sonuc as (
 )
 select 1 as sira, * from sonuc where r12 = 'DURUR'
 union all
+-- REÇETE AÇIĞI LİSTESİ: DURUR satırları ürün – üretim rengi – proses olarak (her biri tamamlanması gereken bir reçete boşluğu).
+-- takip sütununda o boşluktan etkilenen açık üretimler. Reçete KENDİLİĞİNDEN tamamlanmaz; bu yalnız liste.
+select 2, 'REÇETE AÇIĞI', count(*) || ' açık üretim: ' || string_agg(takip, ', ' order by takip), urun, uretim_rengi, proses, max(tur),
+       max(adim_recete_satiri), 0, max(mamul_rengi_bos), max(satirlarin_mamul_renkleri)
+  from sonuc where r12 = 'DURUR' group by urun, uretim_rengi, proses
+union all
 select 0, 'ÖZET', 'açık adım ' || (select count(*) from sonuc) || ' · DURUR ' || (select count(*) from sonuc where r12 = 'DURUR')
        || ' (üretim ' || (select count(distinct takip) from sonuc where r12 = 'DURUR') || ', ürün ' || (select count(distinct urun) from sonuc where r12 = 'DURUR') || ')'
        || ' · reçetesiz adım ' || (select count(*) from sonuc where r12 = 'durmaz (reçetesiz adım)')
-       || ' · DURUR olanlardan mamul rengi boş satırlı ' || (select count(*) from sonuc where r12 = 'DURUR' and mamul_rengi_bos > 0),
+       || ' · DURUR olanlardan mamul rengi boş satırlı ' || (select count(*) from sonuc where r12 = 'DURUR' and mamul_rengi_bos > 0)
+       || ' · reçete açığı (ürün–renk–proses) ' || (select count(*) from (select distinct urun, uretim_rengi, proses from sonuc where r12 = 'DURUR') z),
        null, null, null, null, null, null, null, null
 order by 1, 3, 5;

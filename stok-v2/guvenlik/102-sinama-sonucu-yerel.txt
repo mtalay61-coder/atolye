@@ -1,10 +1,14 @@
-102 yerel sınama (kurgu: b12_vosyr11 + DERİ, Ekran Bot reçetesi Kesim Siyah / Dikim mamul rengi boş / Ütü silinmiş hammadde; P1 Siyah 4 açık adım, P2 Taba Kesim açık + Dikim tamam, P3 'SİYAH ESKİ' adı + r-siyah kimliği)
-beklenen: P1 Dikim DURUR (boş renk), P2 Kesim DURUR, P1 Kesim / P3 Kesim durmaz (P3 kimlikle uyar), P1 Ütü + Paket reçetesiz
- sira |  r12  |                                                  takip                                                   |   urun    | uretim_rengi | proses | tur | adim_recete_satiri | renge_uyan | mamul_rengi_bos | satirlarin_mamul_renkleri 
-------+-------+----------------------------------------------------------------------------------------------------------+-----------+--------------+--------+-----+--------------------+------------+-----------------+---------------------------
-    0 | ÖZET  | açık adım 6 · DURUR 2 (üretim 2, ürün 1) · reçetesiz adım 2 · DURUR olanlardan mamul rengi boş satırlı 1 |           |              |        |     |                    |            |                 | 
-    1 | DURUR | P1                                                                                                       | Ekran Bot | Siyah        | Dikim  |     |                  1 |          0 |               1 | (boş)
-    1 | DURUR | P2                                                                                                       | Ekran Bot | Taba         | Kesim  |     |                  1 |          0 |               0 | Siyah
-(3 rows)
+102 yerel sınama (kurgu: b12_vosyr11 + DERİ; Ekran Bot reçetesi: Kesim satırı Siyah, Dikim satırı mamul rengi BOŞ, Ütü satırı silinmiş hammadde)
+üretimler: P1 Siyah (Kesim, Dikim, Ütü, Paket açık) · P2 Taba (Kesim açık, Dikim tamam) · P3 'SİYAH ESKİ' adı + r-siyah kimliği (Kesim açık) · P4 Taba (Kesim açık)
+beklenen: DURUR P1 Dikim (boş renk), P2 Kesim, P4 Kesim · REÇETE AÇIĞI 2 (Ekran Bot–Siyah–Dikim; Ekran Bot–Taba–Kesim: P2, P4) · P3 kimlikle uyar · P1 Ütü + Paket reçetesiz
+ sira |     r12      |                                                                    takip                                                                     |   urun    | uretim_rengi | proses | tur | adim_recete_satiri | renge_uyan | mamul_rengi_bos | satirlarin_mamul_renkleri 
+------+--------------+----------------------------------------------------------------------------------------------------------------------------------------------+-----------+--------------+--------+-----+--------------------+------------+-----------------+---------------------------
+    0 | ÖZET         | açık adım 7 · DURUR 3 (üretim 3, ürün 1) · reçetesiz adım 2 · DURUR olanlardan mamul rengi boş satırlı 1 · reçete açığı (ürün–renk–proses) 2 |           |              |        |     |                    |            |                 | 
+    1 | DURUR        | P1                                                                                                                                           | Ekran Bot | Siyah        | Dikim  |     |                  1 |          0 |               1 | (boş)
+    1 | DURUR        | P2                                                                                                                                           | Ekran Bot | Taba         | Kesim  |     |                  1 |          0 |               0 | Siyah
+    1 | DURUR        | P4                                                                                                                                           | Ekran Bot | Taba         | Kesim  |     |                  1 |          0 |               0 | Siyah
+    2 | REÇETE AÇIĞI | 1 açık üretim: P1                                                                                                                            | Ekran Bot | Siyah        | Dikim  |     |                  1 |          0 |               1 | (boş)
+    2 | REÇETE AÇIĞI | 2 açık üretim: P2, P4                                                                                                                        | Ekran Bot | Taba         | Kesim  |     |                  1 |          0 |               0 | Siyah
+(6 rows)
 
-LF md5 b4628cb8954e832fed03d0a2d05dabaa · CRLF md5 b4628cb8954e832fed03d0a2d05dabaa · salt okur oturumda (default_transaction_read_only=on) hatasız
+LF md5 3cc99f15dcc2f2b28b72952b309516bf · CRLF md5 3cc99f15dcc2f2b28b72952b309516bf · salt okur oturumda (default_transaction_read_only=on) hatasız

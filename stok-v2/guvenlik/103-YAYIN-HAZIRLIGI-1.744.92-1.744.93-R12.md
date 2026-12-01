@@ -18,7 +18,7 @@ gün sonu fonksiyonu olduğu gibi kalır.
 | | | | `78-r-durum-salt-okur.sql` · `de311258d2440c87f327a717bdbe0b80bdfa19da7bd24d0d33b8c1213925365d` (R11 ile AYNI) |
 | R12'den geri iniş (= R11 kurulumu) | `claude/paket-r-s11-kopya-dar` | `5de7526` | `78-r-uygula.sql` · `92857e1a62b947630c1356a3b388e7f3b7b3701a3a4712856f21b7eb6f061f9d` |
 | Salt okur tarama 100 | `claude/paket-r-recete` | `c9fa0db` | `c977f4a25220edd3be3a3976a57bf6d8ecce6cc54941b8c2a94e2c58ce4af505` |
-| Salt okur etki 102 | `claude/paket-r-recete` | `f4cf525` | `903a52e8596c3c39e901646b3c328a40c429ba391dbff4696f2c7c32317aa32f` |
+| Salt okur etki 102 | `claude/paket-r-recete` | `f4cf525` | `d888af62c533c8842bd4bbb1c3c1ac8cb9dfa1bb97e80471d20e5ed299b6ecd2` (reçete açığı grubu eklendi) |
 | Yayındaki | `main` | `40001ef` | `atolye-erp-v1.744.90.html` · `315e340f04fcac27bd0428c1e9f31c2d770342ab8aa55bd06f843761249cd6a9` |
 
 ## 2. Ne değişiyor
@@ -94,6 +94,9 @@ Bu R12 ile değişmedi; ayrı karar konusu.
 - **Veri:** R12 hiçbir mevcut kaydı değiştirmez; yalnız yeni teslimi reddeder.
 
 ## 6. Açık kalanlar
+
+- 1.744.92'nin R12'siz tek başına yayın seçeneği: `104-YAYIN-SECENEGI-1.744.92-TEK-BASINA.md`.
+- R12 kapsam dışı yollar (beden, eski istemci): `105-ACIK-IS-R12-KAPSAM-DISI.md`.
 
 - 100 ve 102'nin canlı sonuçları bekleniyor (aday listesi hatalı teslim sayılmaz).
 - K1, `recete-genis`, SF-261130001 — açık.
