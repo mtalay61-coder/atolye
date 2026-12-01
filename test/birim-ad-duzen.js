@@ -1,7 +1,7 @@
 // BİRİM TESTİ — YENİ KAYITLARDA AD DÜZENİ (v1.744.81). Kullanıcı: "DİAMOND → Diamond, DENEME HAMMADDE → Deneme Hammadde. Her kelimenin ilk
 // harfi büyük, kalanı küçük olsun; Türkçe İ/i ve I/ı kurallarına uyulsun … Kod, barkod, stok numarası, e-posta, URL, parola ve belirlenen
 // kısaltmalar değişmesin. Mevcut kayıtlar topluca değiştirilmesin."
-const { adDuzenle, yeniKayitAdlari, yeniTanimAdlari, kullaniciAdGirdisiKaydet, kullaniciAdGirdisiMi } = require("./erp.cjs");
+const { adDuzenle, yeniKayitAdlari, yeniTanimAdlari, kullaniciKaydi, sistemKaydi } = require("./erp.cjs");
 let hata = 0;
 const bekle = (ad, a, b) => { const ok = JSON.stringify(a) === JSON.stringify(b); console.log(`  ${ok ? "✓" : "✗"} ${ad}`); if (!ok) { hata = 1; console.log("    beklenen:", JSON.stringify(b), "· çıkan:", JSON.stringify(a)); } };
 bekle("kullanıcının örnekleri", [adDuzenle("DİAMOND"), adDuzenle("DENEME HAMMADDE")], ["Diamond", "Deneme Hammadde"]);
@@ -27,15 +27,25 @@ bekle("Tanımlar: yeni renk / kullanıcı düzenlenir; var olan SİYAH / ALİ ay
 // v1.744.85 (kullanıcı kararı): bağlaçlar da her kelime gibi büyük başlar; kısaltma / kod istisnaları aynen.
 bekle("bağlaçlar: KUMAŞ VE DERİ → Kumaş Ve Deri; BOYA İLE CİLA → Boya İle Cila; alışlar (mal ve hammadde) → Alışlar (Mal Ve Hammadde)",
   [adDuzenle("KUMAŞ VE DERİ"), adDuzenle("BOYA İLE CİLA"), adDuzenle("alışlar (mal ve hammadde)")], ["Kumaş Ve Deri", "Boya İle Cila", "Alışlar (Mal Ve Hammadde)"]);
-// v1.744.85: kayıt geçidi YALNIZ kullanıcının yazdığı adı düzeltir; uygulamanın otomatik kurduğu ad ("Kesim işçiliği") değişmez.
-kullaniciAdGirdisiKaydet("  NUMUNE   giderleri ");
+// v1.744.87: KAYIT KAYNAĞI kayıtta — kullanıcı kaydı oluşturma anında düzelir; sistem kaydına ve kaynaksız kayda geçit dokunmaz.
+const ku = kullaniciKaydi({ id: "k1", ad: "NUMUNE   giderleri" }, ["ad"], ["ABS"]);
+bekle("kullaniciKaydi: ad oluşturma anında düzelir, kaynak 'kullanici' yazılır (kalıcı alan)", [ku.ad, ku.kayitKaynagi], ["Numune Giderleri", "kullanici"]);
+const si = sistemKaydi({ id: "k2", ad: "Kesim işçiliği" });
+bekle("sistemKaydi: ad AYNEN, kaynak 'sistem'", [si.ad, si.kayitKaynagi], ["Kesim işçiliği", "sistem"]);
+bekle("kullaniciKaydi: kod / kısaltma istisnaları ve unvan alanı (Cari: DİAMOND AYAKKABI LTD. ŞTİ.)",
+  kullaniciKaydi({ id: "c", unvan: "DİAMOND AYAKKABI LTD. ŞTİ.", kod: "dmd-02" }, ["unvan"], []), { id: "c", unvan: "Diamond Ayakkabı LTD. ŞTİ.", kod: "dmd-02", kayitKaynagi: "kullanici" });
 const g0 = [{ id: "k0", ad: "Eski Kart" }];
-const g1 = [...g0, { id: "k1", ad: "NUMUNE giderleri" }, { id: "k2", ad: "Kesim işçiliği" }, { id: "k3", ad: "Satış gelirleri" }];
-const g2 = yeniKayitAdlari(g0, g1, ["ad"], [], { yalnizGirilen: kullaniciAdGirdisiMi });
-bekle("geçit + girdi kaydı: yazılan 'NUMUNE giderleri' (boşluk farkıyla) düzelir; otomatik 'Kesim işçiliği', 'Satış gelirleri' AYNEN",
+// Kaynağı kullanıcı olan ama adı sonradan büyük harfle değiştirilmiş yeni kayıt (ikinci savunma), sistem kaydı, kaynaksız kayıt (içe aktarma vb.).
+const g1 = [...g0, { id: "k1", ad: "NUMUNE giderleri", kayitKaynagi: "kullanici" }, { id: "k2", ad: "Kesim işçiliği", kayitKaynagi: "sistem" }, { id: "k3", ad: "Satış gelirleri" }];
+const g2 = yeniKayitAdlari(g0, g1, ["ad"], [], { yalnizKullanici: true });
+bekle("geçit (yalnizKullanici): yalnız 'kullanici' kaynaklı yeni kayıt düzelir; sistem ve kaynaksız AYNEN; var olan AYNEN",
   g2.map((x) => x.ad), ["Eski Kart", "Numune Giderleri", "Kesim işçiliği", "Satış gelirleri"]);
-const t3 = yeniTanimAdlari({ giderKartlari: g0 }, { giderKartlari: g1 }, { yalnizGirilen: kullaniciAdGirdisiMi });
+const t3 = yeniTanimAdlari({ giderKartlari: g0 }, { giderKartlari: g1 }, { yalnizKullanici: true });
 bekle("Tanımlar geçidi de aynı kuralla", t3.giderKartlari.map((x) => x.ad), ["Eski Kart", "Numune Giderleri", "Kesim işçiliği", "Satış gelirleri"]);
+// SAYFA YENİLENMESİ / BAŞKA YOL: kaynak JSON'a yazılıp okununca (depo, bulut ek alanı) da durur — bellek kaydına bağlı değil.
+const yeniden = JSON.parse(JSON.stringify(g1));
+bekle("JSON'dan geri okunan kayıtta kaynak durur; geçit aynı sonucu verir (yenileme / başka cihaz)",
+  yeniKayitAdlari(g0, yeniden, ["ad"], [], { yalnizKullanici: true }).map((x) => x.ad), ["Eski Kart", "Numune Giderleri", "Kesim işçiliği", "Satış gelirleri"]);
 bekle("seçenek verilmezse (saf kullanım) eskisi gibi hepsi", yeniKayitAdlari(g0, g1, ["ad"]).map((x) => x.ad), ["Eski Kart", "Numune Giderleri", "Kesim İşçiliği", "Satış Gelirleri"]);
 console.log(hata ? "BAŞARISIZ" : "TAMAM");
 process.exit(hata);

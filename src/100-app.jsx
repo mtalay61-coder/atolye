@@ -1101,7 +1101,11 @@ function AtolyeUygulamasi() {
   guncelDurumRef.current = { stok, cariler, siparisler, uretim, stokRezervasyonlari, onaylar, cop, tanimlar, muhasebe, koliler, gorevler, faturalar, teklifler, fisDefteri, modeller };
   // AD ALANINI TERK ETME (v1.744.81, 013 `adAlaniDinleyicisi`): `data-ad-alani` işaretli kutu terk edilince "Her Kelime Büyük" düzenine
   // geçer; kısaltma listesi o anki Tanımlar'dan okunur. Tek dinleyici, bütün formlar.
-  useEffect(() => adAlaniDinleyicisi(() => (guncelDurumRef.current.tanimlar || {}).adKisaltmalari), []);
+  useEffect(() => {
+    // Kullanıcı kaydı oluşturulurken (013 `kullaniciKaydi`) kısaltma listesi buradan okunur.
+    adKisaltmaOkuyucuAyarla(() => (guncelDurumRef.current.tanimlar || {}).adKisaltmalari);
+    return adAlaniDinleyicisi(() => (guncelDurumRef.current.tanimlar || {}).adKisaltmalari);
+  }, []);
   // FİYAT KUTULARI (v1.744.42, 094 `fiyatAlanYetkileri`): ekranlar kutuyu kapatmak için buradan okur (prop zinciri kurmadan).
   if (typeof window !== "undefined") window.__fiyatYetki = fiyatAlanYetkileri(tanimlar, aktifKullanici);
   // FİŞ İPTALİ / GERİ AL DÜĞMELERİ (v1.744.44, 094 `fisIptalYetkisi`): sunucu altı modülden birinde silme ister; yetkisi olmayan
@@ -1515,7 +1519,7 @@ function AtolyeUygulamasi() {
   const saveTanimlar = useCallback(async (nextHam, secenek = {}) => {
     // YENİ ÖĞELERİN ADI (v1.744.81, 013 `yeniTanimAdlari`): renk, beden, proses, gider kartı, kullanıcı… listelerinde YENİ öğenin adı
     // "Her kelime büyük harfle" düzenlenir; var olan öğelere dokunulmaz.
-    const next = yeniTanimAdlari(guncelDurumRef.current && guncelDurumRef.current.tanimlar, nextHam, { yalnizGirilen: kullaniciAdGirdisiMi });   // v1.744.85: yalnız kullanıcının yazdığı ad
+    const next = yeniTanimAdlari(guncelDurumRef.current && guncelDurumRef.current.tanimlar, nextHam, { yalnizKullanici: true });   // v1.744.87: yalnız kaynağı "kullanici" olan yeni kayıt (013)
     // YENİ TANIMA KODU ANINDA VERİLİYOR. Kod atamayı ayrı bir düğmeye bırakmak, kullanıcının rengi
     // tanımlayıp etiket basmaya kalktığında "kod atanmamış" görmesi demekti. `kodlariAta` kodu
     // OLANA dokunmuyor, o yüzden her kayıtta güvenle çağrılabilir.
@@ -1633,7 +1637,7 @@ function AtolyeUygulamasi() {
 
   const saveStok = useCallback(async (nextHamGelen) => {
     // YENİ ÜRÜNÜN ADI (v1.744.81, 013 `yeniKayitAdlari`): kaydet'e doğrudan basılsa da düzenlenir; var olan ürünlerin adı değişmez.
-    const nextHam = yeniKayitAdlari(guncelDurumRef.current.stok, nextHamGelen, ["ad"], (guncelDurumRef.current.tanimlar || {}).adKisaltmalari, { yalnizGirilen: kullaniciAdGirdisiMi });
+    const nextHam = yeniKayitAdlari(guncelDurumRef.current.stok, nextHamGelen, ["ad"], (guncelDurumRef.current.tanimlar || {}).adKisaltmalari, { yalnizKullanici: true });
     // FİYAT ALANI YETKİSİ (v1.744.42, B3a-2): yetkisiz fiyat değişikliği eski değerine döner; ürünün öteki alanları kaydedilir.
     // Sunucu aynı kuralı uygular (29-b3a2) — burada ayıklanmasa kaydın TAMAMI reddedilirdi.
     const fy = fiyatAlanYetkileri(guncelDurumRef.current.tanimlar, aktifKullaniciRef.current);
@@ -2191,7 +2195,7 @@ function AtolyeUygulamasi() {
   }, [showToast]);
 
   const saveModeller = useCallback((nextHam) => {
-    const next = yeniKayitAdlari(modelRef.current, nextHam, ["ad"], (guncelDurumRef.current.tanimlar || {}).adKisaltmalari, { yalnizGirilen: kullaniciAdGirdisiMi });   // v1.744.81
+    const next = yeniKayitAdlari(modelRef.current, nextHam, ["ad"], (guncelDurumRef.current.tanimlar || {}).adKisaltmalari, { yalnizKullanici: true });   // v1.744.81
     // Silinen model çöpe (v1.549.0).
     if (copaAtRef.current) listedenDusenler(modelRef.current, next).forEach((m) => {
       copaAtRef.current("model", `${m.kod || ""} ${m.ad || ""}`.trim() || "Model", m, { ozet: `Modelhane · aşama: ${m.asama || "—"}` });
@@ -2492,7 +2496,7 @@ function AtolyeUygulamasi() {
     const fgSuz = (eski, yeni) => {
       // YENİ CARİNİN ÜNVANI (v1.744.81): müşteri, tedarikçi, personel — iki yol da (liste / fonksiyon) buradan geçer.
       const z0 = cariFiyatGrubuSuz(eski, yeni, fgIzin);
-      const z = { ...z0, liste: yeniKayitAdlari(eski, z0.liste, ["unvan"], (guncelDurumRef.current.tanimlar || {}).adKisaltmalari, { yalnizGirilen: kullaniciAdGirdisiMi }) };
+      const z = { ...z0, liste: yeniKayitAdlari(eski, z0.liste, ["unvan"], (guncelDurumRef.current.tanimlar || {}).adKisaltmalari, { yalnizKullanici: true }) };
       if (z.geriAlinan > 0) showToast("Müşterinin fiyat grubu DEĞİŞTİRİLMEDİ — yetkiniz yok (sipariş düzenleme ve cari düzenleme gerekir). Öteki alanlar kaydedildi.");
       return z.liste;
     };
@@ -2955,7 +2959,7 @@ function AtolyeUygulamasi() {
   // ---------------------------------------------------------------------------------------------
   // `secenek.zarf` (v1.729.0): kasa tahsilat / ödemesi cari satırıyla tek sunucu işleminde (205, 040 `yazmaZarfi`).
   const saveMuhasebe = useCallback(async (nextHam, secenek) => {
-    const next = yeniTanimAdlari(guncelDurumRef.current && guncelDurumRef.current.muhasebe, nextHam, { yalnizGirilen: kullaniciAdGirdisiMi });   // v1.744.81: yeni hesap / kalem adları
+    const next = yeniTanimAdlari(guncelDurumRef.current && guncelDurumRef.current.muhasebe, nextHam, { yalnizKullanici: true });   // v1.744.81: yeni hesap / kalem adları
     setMuhasebe(next);
     try {
       await tekilYaz("muhasebe:data", "muhasebe", next, secenek || {});
@@ -3111,14 +3115,15 @@ function AtolyeUygulamasi() {
     );
     if (mevcut) { showToast(`"${ad}" zaten kayıtlı — mevcut cari seçildi`); return mevcut.id; }
 
-    const cari = {
+    // Kullanıcı kaydı (v1.744.87, 013): unvan oluşturma anında düzelir. Çağıranlar dönen KİMLİĞİ kullanır, adı değil.
+    const cari = kullaniciKaydi({
       id: uid("cari"), unvan: ad, tip: tip || "Tedarikçi",
       telefon: "", vergiNo: "", adres: "", notlar: "", hareketler: [],
       // Yeni müşteride sitede ödeme şekli sorulur (v1.652.0, bkz. 260 cari ekleme).
       ...(tip === "Müşteri" || tip === "Her İkisi" ? { siteOdemeSor: true } : {}),
-    };
+    }, ["unvan"]);
     saveCariler([cari, ...cariler]);
-    showToast(`"${ad}" ${(tip || "Tedarikçi").toLowerCase()} olarak eklendi`);
+    showToast(`"${cari.unvan}" ${(tip || "Tedarikçi").toLowerCase()} olarak eklendi`);
     return cari.id;
   }, [cariler, showToast, saveCariler]);
 
@@ -3519,7 +3524,8 @@ function AtolyeUygulamasi() {
     const mevcut = tanimlar.hammaddeTipleri || [];
     const zatenVarOlan = mevcut.find((h) => h.ad.toLowerCase() === temizAd.toLowerCase());
     if (zatenVarOlan) return zatenVarOlan.ad;
-    const yeniTip = { id: uid("htip"), ad: temizAd };
+    // Kullanıcı kaydı (v1.744.87, 013): ad oluşturma anında düzelir; çağıran DÖNEN adı ürüne yazar (152) — bağ tutarlı kalır.
+    const yeniTip = kullaniciKaydi({ id: uid("htip"), ad: temizAd });
     const nextTanimlar = { ...tanimlar, hammaddeTipleri: [...mevcut, yeniTip] };
     tanimlarKodluYaz(nextTanimlar);
     return yeniTip.ad;
@@ -3591,7 +3597,8 @@ function AtolyeUygulamasi() {
     const tur = kapsamTuru || "genel";
     // AYNI ADLI ALAN VARSA ONA BU TİP EKLENİR (v1.636.0, bkz. 008 ozelKodAlaniAdla) — tip başına ikiz alan açılmaz.
     const sonuc = ozelKodAlaniAdla(tanimlar.ozelKodAlanlari || [], temizAd, tur === "genel" ? "" : `${tur}|${kapsamAd || ""}`, uid("oka"));
-    if (sonuc.degisti) tanimlarKodluYaz({ ...tanimlar, ozelKodAlanlari: sonuc.alanlar });
+    // Yeni alan kullanıcı kaydı (v1.744.87, 013) — geçitsiz yol (tanimlarKodluYaz) da düzeltilmiş adı yazar.
+    if (sonuc.degisti) tanimlarKodluYaz({ ...tanimlar, ozelKodAlanlari: sonuc.yeniMi ? sonuc.alanlar.map((a) => (a.id === sonuc.id ? kullaniciKaydi(a) : a)) : sonuc.alanlar });
     return sonuc.id;
   }, [tanimlar, tanimlarKodluYaz]);
 
@@ -3613,7 +3620,8 @@ function AtolyeUygulamasi() {
     const mevcut = tanimlar.mamulTipleri || [];
     const zatenVarOlan = mevcut.find((m) => m.ad.toLowerCase() === temizAd.toLowerCase());
     if (zatenVarOlan) return zatenVarOlan.ad;
-    const yeniTip = { id: uid("mtip"), ad: temizAd };
+    // Kullanıcı kaydı (v1.744.87, 013): ad oluşturma anında düzelir; çağıran DÖNEN adı ürüne yazar (152) — bağ tutarlı kalır.
+    const yeniTip = kullaniciKaydi({ id: uid("mtip"), ad: temizAd });
     const nextTanimlar = { ...tanimlar, mamulTipleri: [...mevcut, yeniTip] };
     tanimlarKodluYaz(nextTanimlar);
     return yeniTip.ad;

@@ -1195,10 +1195,13 @@ function ProductMatrixCard({
       .filter((g) => g.id !== id)
       .map((g) => ({ ...g, renkler: g.renkler.filter((r) => !form.renkler.includes(r)) }))
       .filter((g) => g.renkler.length > 0);
-    const yeniGruplar = [...gruplar, { id, ad, renkler: [...form.renkler] }];
+    // YENİ grup kullanıcı kaydı (v1.744.87, 013): adı oluşturma anında düzelir; var olan grubun düzenlenmesinde ad olduğu gibi.
+    const grupKaydi = { id, ad, renkler: [...form.renkler] };
+    const sonGrup = form.id ? (eski ? { ...eski, ...grupKaydi } : grupKaydi) : kullaniciKaydi(grupKaydi);
+    const yeniGruplar = [...gruplar, sonGrup];
     const ortak = eski ? ortakRenkFiyati(eski.renkler) : null;
     const eklenen = form.renkler.filter((r) => !(eski && eski.renkler.includes(r)));
-    if (ortak && eklenen.length) renkFiyatlariTopluKaydet(eklenen, ortak.fiyat, ortak.paraBirimi, `Grup ${ad}`, { fiyatRenkGruplari: yeniGruplar });
+    if (ortak && eklenen.length) renkFiyatlariTopluKaydet(eklenen, ortak.fiyat, ortak.paraBirimi, `Grup ${sonGrup.ad}`, { fiyatRenkGruplari: yeniGruplar });
     else onUrunGuncelle(product.id, { fiyatRenkGruplari: yeniGruplar });
     setFkGrupForm(null);
   }
@@ -1212,7 +1215,7 @@ function ProductMatrixCard({
     const hedef = ayniAdli ? ayniAdli.id : hedefId;
     let gruplar = mevcut.map((g) => ({ ...g, renkler: g.renkler.filter((x) => x !== r) }));
     if (hedef) gruplar = gruplar.map((g) => (g.id === hedef ? { ...g, renkler: [...g.renkler, r] } : g));
-    else if (yeniAd) gruplar.push({ id: uid("frg"), ad: yeniAd, renkler: [r] });
+    else if (yeniAd) gruplar.push(kullaniciKaydi({ id: uid("frg"), ad: yeniAd, renkler: [r] }));   // kullanıcı kaydı (v1.744.87, 013)
     gruplar = gruplar.filter((g) => g.renkler.length > 0);
     const eski = hedef ? mevcut.find((g) => g.id === hedef) : null;
     const ortak = eski ? ortakRenkFiyati(eski.renkler.filter((x) => x !== r)) : null;
@@ -1240,7 +1243,7 @@ function ProductMatrixCard({
       const var_ = gruplar.find((g) => kodEsit(g.ad, ad));
       if (!var_ && l.length < 2) return;
       sayi += l.length;
-      gruplar = var_ ? gruplar.map((g) => (g.id === var_.id ? { ...g, renkler: [...g.renkler, ...l] } : g)) : [...gruplar, { id: uid("frg"), ad, renkler: l }];
+      gruplar = var_ ? gruplar.map((g) => (g.id === var_.id ? { ...g, renkler: [...g.renkler, ...l] } : g)) : [...gruplar, sistemKaydi({ id: uid("frg"), ad, renkler: l })];   // otomatik gruplama: ad renk adından türer (sistem)
     });
     if (!sayi) { if (showToast) showToast("Otomatik gruplanacak renk yok (adının son kelimesi aynı olan en az iki grupsuz renk gerekir)"); return; }
     onUrunGuncelle(product.id, { fiyatRenkGruplari: gruplar });
@@ -1670,7 +1673,7 @@ function ProductMatrixCard({
                       value={editForm.tedarikciId || ""}
                       onChange={(e) => {
                         if (e.target.value === "__yeni__") {
-                          const ad = kullaniciAdSor("Yeni tedarikçi unvanı:");
+                          const ad = window.prompt("Yeni tedarikçi unvanı:");
                           if (!ad || !ad.trim()) return;
                           const yeniId = onHizliCariEkle && onHizliCariEkle(ad, "Tedarikçi");
                           if (yeniId) setEditForm({ ...editForm, tedarikciId: yeniId });
@@ -1799,7 +1802,7 @@ function ProductMatrixCard({
                         // Yeni tedarikçi buradan da açılabilir — ürün düzenlerken listede yoksa
                         // formu kapatıp Cari modülüne gitmek gereksiz bir yol.
                         if (e.target.value === "__yeni__") {
-                          const ad = kullaniciAdSor("Yeni tedarikçi unvanı:");
+                          const ad = window.prompt("Yeni tedarikçi unvanı:");
                           if (!ad || !ad.trim()) return;
                           const yeniId = onHizliCariEkle && onHizliCariEkle(ad, "Tedarikçi");
                           if (yeniId) setEditForm({ ...editForm, tedarikciId: yeniId });
@@ -2884,12 +2887,12 @@ function ProductMatrixCard({
             {(product.recete || []).length > 0 && onReceteSablonuKaydet && (
               <button type="button" className="btn-ghost" data-recete-sablon-kaydet="1"
                 onClick={() => {
-                  const ad = kullaniciAdSor("Şablon adı (örn. Standart bot malzemeleri):", "");
+                  const ad = window.prompt("Şablon adı (örn. Standart bot malzemeleri):", "");
                   if (!ad || !ad.trim()) return;
                   const { satirlar, atlananlar } = recetedenSablonSatirlari(product.recete, product.variants);
                   if (satirlar.length === 0) { (showToast || (() => {}))("Şablona girecek satır yok — şablon oluşmadı"); return; }
                   const pozisyonlu = satirlar.filter((x) => x.pozisyon).length;
-                  onReceteSablonuKaydet({ id: uid("rsab"), ad: ad.trim(), satirlar, iscilik: urundenSablonIsciligi(product) });
+                  onReceteSablonuKaydet(kullaniciKaydi({ id: uid("rsab"), ad: ad.trim(), satirlar, iscilik: urundenSablonIsciligi(product) }));
                   (showToast || (() => {}))(`"${ad.trim()}" şablonu ${satirlar.length} malzemeyle kaydedildi`
                     + (pozisyonlu ? ` · ${pozisyonlu} malzemenin rengi mamul renginden alınacak` : "")
                     + " · işçilik ve ara prosesler dahil"
@@ -7057,7 +7060,7 @@ function ProductMatrixCard({
                                     <select value={gr ? gr.id : ""} data-fk-renk-grup={r} title="Fiyat grubu — aynı gruptaki renkler aynı fiyatı alır"
                                       onChange={(e) => {
                                         const v = e.target.value;
-                                        if (v === "__yeni__") { const ad = (kullaniciAdSor("Yeni grup adı (ör. Süetler):", "") || "").trim(); if (ad) renkGrubaAta(r, null, ad); return; }
+                                        if (v === "__yeni__") { const ad = (window.prompt("Yeni grup adı (ör. Süetler):", "") || "").trim(); if (ad) renkGrubaAta(r, null, ad); return; }
                                         renkGrubaAta(r, v || null);
                                       }}
                                       style={{ marginLeft: 6, fontSize: 10, fontWeight: 700, padding: "1px 2px", borderRadius: "var(--erp-r-pill)", maxWidth: 110,

@@ -94,7 +94,8 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
     const birim = (tanimlar.birimler && tanimlar.birimler.length > 0) ? tanimlar.birimler[0].ad : "";
     if (!birim) { showToast("Önce Tanımlar → Birimler bölümünden en az bir birim ekleyin"); return null; }
 
-    const urun = {
+    // Kullanıcı kaydı (v1.744.87, 013): yazılan ad oluşturma anında düzelir; çağıran (ürün seçici) kimliği kullanır.
+    const urun = kullaniciKaydi({
       id: uid("stok"), ad: yeniAd, kategori: "Hammadde", birim,
       alisFiyati: 0, alisParaBirimi: "₺", satisFiyati: 0, satisParaBirimi: "₺",
       tedarikciId: "", kapakResmi: "", olcuTipi: "Boyut",
@@ -108,10 +109,10 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
       // Yer tutucu satır, ilk gerçek renk eklendiğinde onun yerini alır (bkz. placeholderMi).
       variants: [{ renk: "Standart", beden: "Standart", miktar: 0, minStok: 0 }],
       renkResimleri: {},
-    };
+    });
     onSave([urun, ...items]);
     if (onBarkodTamamla) onBarkodTamamla(urun.id, true);   // v1.603.0: barkod kendiliğinden (stok no + kodlar)
-    showToast(`"${yeniAd}" hammadde olarak eklendi — ayrıntıları Stok kartından tamamlayın`);
+    showToast(`"${urun.ad}" hammadde olarak eklendi — ayrıntıları Stok kartından tamamlayın`);
     return urun.id;
   }
 
@@ -266,7 +267,8 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
     const yeniStokKodu = (form.stokKodu || "").trim();
     const kodCakisan = yeniStokKodu && items.find((p) => stokKoduAnahtari(p.stokKodu) === stokKoduAnahtari(yeniStokKodu));
     if (kodCakisan) { showToast(`"${yeniStokKodu}" stok kodu "${kodCakisan.ad}" ürününde kullanılıyor`); return; }
-    const product = {
+    // Kullanıcı kaydı (v1.744.87, 013): ad oluşturma anında düzelir — hangi yoldan kaydedilirse kaydedilsin.
+    const product = kullaniciKaydi({
       id: yeniUrunId,
       ad: form.ad.trim(),
       ...(yeniStokKodu ? { stokKodu: yeniStokKodu } : {}),
@@ -318,7 +320,7 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
       prosesUcretleri: {},
       variants,
       renkResimleri: matrix.renkResimleri || {},
-    };
+    });
     // TEK FİŞ DEFTERİ (v1.739.0): sunucu yolunda başlangıç miktarı AÇILIŞ FİŞİ (ACL-…). Fişin satırı ürünü sunucuda bulmalı: önce
     // ürün STOKSUZ kaydedilir (kart + renk/ölçü), sonra miktarlar fişle. Fiş yazılamazsa ürün sıfır stokla kalır, kullanıcı uyarılır
     // (Stok Girişi'nden girilebilir). Listeler bekleme ÖNCESİ kurulur.

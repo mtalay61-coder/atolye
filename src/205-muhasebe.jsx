@@ -19,10 +19,11 @@ function MuhasebeModule({ onParaFisiKes, onFisIptal, sunucuFisiMi, kapsam = "gen
   // YAZMIYORDU — bu düğmeyle güncellenen kurun geçmişi kayboluyordu.
 
   function hesapEkle(tur, veri) {
-    const yeni = { id: uid(tur), hareketler: [], ...veri };
+    // Kullanıcı kaydı (v1.744.87, 013): hesap adı oluşturma anında düzelir.
+    const yeni = kullaniciKaydi({ id: uid(tur), hareketler: [], ...veri });
     const key = tur === "kasa" ? "kasalar" : "bankalar";
     onSave({ ...muhasebe, [key]: [...muhasebe[key], yeni] });
-    showToast(`"${veri.ad}" eklendi`);
+    showToast(`"${yeni.ad}" eklendi`);
   }
   // HESAP BİLGİSİ GÜNCELLEME (19 Eylül): ad, banka, IBAN. Para birimi ve hareketler
   // DEĞİŞMİYOR — hareketler o para biriminde yazıldı, sonradan değiştirmek geçmişi yanlış

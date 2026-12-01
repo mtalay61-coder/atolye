@@ -97,7 +97,8 @@ function ModelhaneModule({ receteSablonlari, onReceteSablonuKaydet, kurlar, cari
     const ad = String(ilham.modelAdi || "").trim();
     if (!ad) return showToast("Model adı yazın, sonra \"Model Yap\" deyin");
     const kod = sonrakiModelKodu(modeller);
-    const kayit = {
+    // Kullanıcı kaydı (v1.744.87, 013): model adı oluşturma anında düzelir.
+    const kayit = kullaniciKaydi({
       id: uid("model"), kod, ad, sezon: "", modelci: "",
       asama: "fikir", kalip: "", taban: ilham.taban || "", topuk: "", bedenSerisi: "",
       not: ilham.not || "",
@@ -106,11 +107,12 @@ function ModelhaneModule({ receteSablonlari, onReceteSablonuKaydet, kurlar, cari
       teknikCizimler: [], teknikNot: "", recete: [],
       olusturuldu: new Date().toISOString(),
       gecmis: [{ zaman: new Date().toISOString(), olay: `Model resimden oluşturuldu${ilham.taban ? ` · düşünülen taban: ${ilham.taban}` : ""}` }],
-    };
+
+    });
     onSave([kayit, ...(modeller || []).filter((m) => m.id !== ilham.id)]);
     setAnaSekme("modeller");
     setAcikModelId(kayit.id);
-    showToast(`${kod} · ${ad} oluşturuldu`);
+    showToast(`${kod} · ${kayit.ad} oluşturuldu`);
   }
 
   function modelEkle() {
@@ -120,12 +122,13 @@ function ModelhaneModule({ receteSablonlari, onReceteSablonuKaydet, kurlar, cari
     if ((modeller || []).some((m) => String(m.kod || "").toLocaleLowerCase("tr-TR") === kod.toLocaleLowerCase("tr-TR"))) {
       return showToast(`"${kod}" kodu zaten kullanılıyor`);
     }
-    const kayit = {
+    const kayit = kullaniciKaydi({
       id: uid("model"), kod, ad, sezon: yeni.sezon.trim(), modelci: yeni.modelci.trim(),
       asama: "fikir", kalip: "", taban: "", topuk: "", bedenSerisi: "",
       tasarimGorselleri: [], teknikCizimler: [], teknikNot: "", recete: [],
       olusturuldu: new Date().toISOString(), gecmis: [{ zaman: new Date().toISOString(), olay: "Model açıldı" }],
-    };
+
+    });
     onSave([kayit, ...(modeller || [])]);
     setYeni({ kod: "", ad: "", sezon: "", modelci: "" });
     setYeniAcik(false);
@@ -550,11 +553,11 @@ function ModelKarti({ model, onGuncelle, onAsamaDegistir, onKoleksiyonaAl, showT
               {satirlar.length > 0 && onReceteSablonuKaydet && (
                 <button type="button" className="btn-ghost" data-model-sablon-kaydet="1" style={{ fontSize: 12, padding: "6px 10px", alignSelf: "flex-end" }}
                   onClick={() => {
-                    const ad = kullaniciAdSor("Şablon adı:", "");
+                    const ad = window.prompt("Şablon adı:", "");
                     if (!ad || !ad.trim()) return;
-                    onReceteSablonuKaydet({ id: uid("rsab"), ad: ad.trim(), satirlar: satirlar.map((r) => ({ id: uid("ss"),
+                    onReceteSablonuKaydet(kullaniciKaydi({ id: uid("rsab"), ad: ad.trim(), satirlar: satirlar.map((r) => ({ id: uid("ss"),
                       hammaddeUrunId: r.hammaddeUrunId, hammaddeAd: r.hammaddeAd, renk: r.renk || "Standart", beden: r.beden || "Standart",
-                      miktar: parseFloat(r.miktar) || 0, birim: r.birim || "", proses: r.proses || "" })) });
+                      miktar: parseFloat(r.miktar) || 0, birim: r.birim || "", proses: r.proses || "" })) }));
                     showToast && showToast(`"${ad.trim()}" şablonu kaydedildi`);
                   }}>
                   Şablon olarak kaydet

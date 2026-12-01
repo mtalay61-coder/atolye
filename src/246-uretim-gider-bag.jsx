@@ -197,7 +197,7 @@ function prosesGiderKartlariniTamamla(tanimlar) {
   const kartBulAc = (ad) => {
     const var_ = kartlar.find((k) => kodEsit(k.ad, ad));
     if (var_) return var_.id;
-    const yeni = { id: uid("gkart"), ad, grup: grup.key, tur: grup.tur, tdhp: grup.tdhp };
+    const yeni = sistemKaydi({ id: uid("gkart"), ad, grup: grup.key, tur: grup.tur, tdhp: grup.tdhp });   // uygulamanın açtığı kart (013)
     kartlar = [...kartlar, yeni];
     return yeni.id;
   };
@@ -212,7 +212,7 @@ function prosesGiderKartlariniTamamla(tanimlar) {
   if (!sgId || !kartlar.some((k) => k.id === sgId)) {
     const gg = gruplar.find((g) => g.tur === "gelir") || { key: "gelir", tur: "gelir", tdhp: "649" };
     const var_ = kartlar.find((k) => kodEsit(k.ad, "Stok girişi (sayım fazlası)"));
-    if (var_) sgId = var_.id; else { const y = { id: uid("gkart"), ad: "Stok girişi (sayım fazlası)", grup: gg.key, tur: gg.tur, tdhp: gg.tdhp }; kartlar = [...kartlar, y]; sgId = y.id; }
+    if (var_) sgId = var_.id; else { const y = sistemKaydi({ id: uid("gkart"), ad: "Stok girişi (sayım fazlası)", grup: gg.key, tur: gg.tur, tdhp: gg.tdhp }); kartlar = [...kartlar, y]; sgId = y.id; }
     degisti = true;
   }
   if (!scId || !kartlar.some((k) => k.id === scId)) { scId = kartBulAc("Stok çıkışı (fire / sayım eksiği)"); degisti = true; }
@@ -221,7 +221,7 @@ function prosesGiderKartlariniTamamla(tanimlar) {
   if (!saId || !kartlar.some((k) => k.id === saId)) {
     const gg = gruplar.find((g) => g.tur === "gelir") || { key: "gelir", tur: "gelir", tdhp: "649" };
     const var_ = kartlar.find((k) => kodEsit(k.ad, "Satış gelirleri"));
-    if (var_) saId = var_.id; else { const y = { id: uid("gkart"), ad: "Satış gelirleri", grup: gg.key, tur: gg.tur, tdhp: "600" }; kartlar = [...kartlar, y]; saId = y.id; }
+    if (var_) saId = var_.id; else { const y = sistemKaydi({ id: uid("gkart"), ad: "Satış gelirleri", grup: gg.key, tur: gg.tur, tdhp: "600" }); kartlar = [...kartlar, y]; saId = y.id; }
     degisti = true;
   }
   if (!alId || !kartlar.some((k) => k.id === alId)) { alId = kartBulAc("Alışlar (mal ve hammadde)"); degisti = true; }

@@ -153,7 +153,8 @@ function CariModule({ onParaFisi, onFisIptal, tanimlar, onTanimlarKaydet, onMuha
     // aynı firmanın hem müşteri hem tedarikçi kaydı gibi bilinçli durumlar olabilir).
     const vergiUyarilari = vergiNoUyarilari(cariler, form.vergiNo);
     if (vergiUyarilari.length && !window.confirm(`${vergiUyarilari.join("\n")}\n\nYine de kaydedilsin mi?`)) return;
-    const cari = {
+    // Kullanıcı kaydı (v1.744.87, 013): unvan oluşturma anında düzelir — hangi yoldan kaydedilirse kaydedilsin.
+    const cari = kullaniciKaydi({
       id: uid("cari"),
       unvan: form.unvan.trim(),
       tip: form.tip,
@@ -172,7 +173,7 @@ function CariModule({ onParaFisi, onFisIptal, tanimlar, onTanimlarKaydet, onMuha
       // müşteri için bu şekilde olsun"): yeni müşteride açık başlar; eski müşterilerde kapalı (cari kartından açılır).
       ...(form.tip === "Müşteri" || form.tip === "Her İkisi" ? { siteOdemeSor: true } : {}),
       hareketler: [],
-    };
+    }, ["unvan"]);
     onSave([cari, ...cariler]);
     setForm(emptyForm());
     setShowForm(false);

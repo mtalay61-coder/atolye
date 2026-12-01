@@ -6,7 +6,10 @@
 //   2 · Kutu TERK EDİLMEDEN (odak kutudayken, değer yazılıp) Kaydet'e doğrudan basılır → kayıtta düzeltilmiş ad.
 //   3 · Var olan ürün (TEST HAMMADDE, büyük harfli) yeni kayıttan sonra da AYNEN.
 //   4 · Cari › Cari Ekle: "DİAMOND AYAKKABI LTD. ŞTİ." → terk edince "Diamond Ayakkabı LTD. ŞTİ."; kayıtta da öyle.
-//   5 · Tanımlar › Ürün › Özel: kısaltma listesi alanı görünür ve kaydedilir.
+//   4c · Personel: barkod kodu yazıldığı gibi.
+//   5 · KAYIT KAYNAĞI (v1.744.87): Tanımlar › proses (kullanıcı kaydı) + uygulamanın aynı anda açtığı işçilik kartı (sistem kaydı, ad korunur).
+//   6 · Geçitsiz yol: Gelir / Gider › gider grubu.
+//   7 · Yeni sayfa (aynı kayıtlı veri): kaynak ve adlar durur; yeni cari yine kaydetme anında düzelir; sistem adları aynı.
 const path = require("path"), fs = require("fs");
 const { uygulamaAc, depoOku, modulAc } = require(path.join(__dirname, "..", "ortak.js"));
 const { TOHUM } = require(path.join(__dirname, "..", "tohum.js"));
@@ -111,6 +114,54 @@ const k_ = (ad, g, b) => { const ok = JSON.stringify(g) === JSON.stringify(b); i
   await sayfa.waitForTimeout(1200);
   const pr = ((await depoOku(sayfa, "cari:data")) || []).filter((c) => /ahmet yıl/i.test(c.unvan));
   k_("4c · personel: ad \"Ahmet Yılmaz\", tip Personel, barkod kodu yazıldığı gibi \"4321\"", pr.map((c) => [c.unvan, c.tip, c.barkodKodu]), [["Ahmet Yılmaz", "Personel", "4321"]]);
+  // ---- 5 · KAYIT KAYNAĞI (v1.744.87): kullanıcı kaydı ile sistem kaydı aynı yazımda --------------------------------------------
+  // Tanımlar › proses "SAYA DİKİM" + Enter (kutu terk edilmeden). Uygulama aynı yazımda "<Proses> işçiliği" gider kartını kendisi açar.
+  yaz(`\n■ 5 · Tanımlar › proses "SAYA DİKİM" (Enter) — aynı anda uygulama "… işçiliği" kartını açar`);
+  await modulAc(sayfa, "Tanımlar / Ayarlar").catch(async () => { await sayfa.getByRole("button", { name: "Tanımlar / Ayarlar", exact: true }).first().click(); }); await sayfa.waitForTimeout(700);
+  let pk = sayfa.locator('input[placeholder="Yeni proses, örn. Kesim"]:visible').first();
+  // Tanımlar sekmesi "Üretim" (ana menüde de aynı adlı düğme var — sonuncusu Tanımlar'ın sekmesi).
+  if (!(await pk.count())) { await sayfa.getByRole("button", { name: "Üretim", exact: true }).last().click({ timeout: 3000 }).catch(() => {}); await sayfa.waitForTimeout(600); pk = sayfa.locator('input[placeholder="Yeni proses, örn. Kesim"]:visible').first(); }
+  await pk.click(); await pk.fill("SAYA DİKİM"); await pk.press("Enter"); await sayfa.waitForTimeout(1200);
+  const t5 = (await depoOku(sayfa, "tanimlar:data")) || {};
+  const pr5 = (t5.prosesler || []).filter((x) => /saya dik/i.test(x.ad)).map((x) => [x.ad, x.kayitKaynagi || null]);
+  const gk5 = (t5.giderKartlari || []).filter((x) => /saya dik/i.test(x.ad)).map((x) => [x.ad, x.kayitKaynagi || null]);
+  yaz(`  proses: ${JSON.stringify(pr5)} · gider kartı: ${JSON.stringify(gk5)}`);
+  k_("5a · proses kullanıcı kaydı: \"Saya Dikim\", kaynak kullanici", pr5, [["Saya Dikim", "kullanici"]]);
+  k_("5b · uygulamanın açtığı kart sistem kaydı: \"Saya Dikim işçiliği\" (işçiliği küçük — sistem adı korunur), kaynak sistem", gk5, [["Saya Dikim işçiliği", "sistem"]]);
+  const sistemOnce = (t5.giderKartlari || []).filter((x) => x.kayitKaynagi !== "kullanici").map((x) => x.ad).sort();
+  yaz(`  sistem / eski kart adları: ${JSON.stringify(sistemOnce)}`);
+
+  // ---- 6 · GEÇİTSİZ YOL: Gelir / Gider › yeni gider grubu (anahtarla bağlı, kayıt geçidinden geçmez) -----------------------------
+  yaz(`\n■ 6 · Gelir / Gider › yeni gider grubu "FASON İŞÇİLİK" (geçitsiz yol)`);
+  await sayfa.evaluate(() => { const b = document.querySelector('[data-nav="Gelir / Gider"]'); if (b) b.click(); }); await sayfa.waitForTimeout(800);
+  await sayfa.locator("[data-gider-yeni-grup]:visible").first().fill("FASON İŞÇİLİK", { timeout: 5000 }).catch(() => {});
+  await sayfa.evaluate(() => { const b = document.querySelector("[data-gider-grup-ekle]"); if (b) b.click(); }); await sayfa.waitForTimeout(1000);
+  const t6 = (await depoOku(sayfa, "tanimlar:data")) || {};
+  const gg6 = (t6.giderGruplari || []).filter((x) => /fason/i.test(x.ad)).map((x) => [x.ad, x.kayitKaynagi || null]);
+  k_("6 · gider grubu \"Fason İşçilik\", kaynak kullanici (1.744.81'de bu yol düzeltilmiyordu)", gg6, [["Fason İşçilik", "kullanici"]]);
+
+  // ---- 7 · YENİ SAYFA, AYNI KAYITLI VERİ (sayfa yenileme): kaynak ve ad kayıtta durur; yeni kayıt yine düzelir; sistem adları aynı ------
+  yaz(`\n■ 7 · Yeni sayfa (aynı kayıtlı veri) — yenileme sonrası`);
+  const dokum = await sayfa.evaluate(() => ({ ...window.__depo }));
+  const B = await uygulamaAc(dokum, { hataYaz: false }); const s2 = B.sayfa; await s2.waitForTimeout(2300);
+  s2.on("dialog", (d) => { yaz(`  [onay penceresi reddedildi] ${d.message().slice(0, 160)}`); d.dismiss().catch(() => {}); });
+  const t7 = (await depoOku(s2, "tanimlar:data")) || {};
+  k_("7a · yenilemeden sonra kayıtta: proses / kart / grup adları ve kaynakları aynı",
+    [(t7.prosesler || []).filter((x) => /saya dik/i.test(x.ad)).map((x) => [x.ad, x.kayitKaynagi]), (t7.giderKartlari || []).filter((x) => /saya dik/i.test(x.ad)).map((x) => [x.ad, x.kayitKaynagi]),
+     (t7.giderGruplari || []).filter((x) => /fason/i.test(x.ad)).map((x) => [x.ad, x.kayitKaynagi])],
+    [[["Saya Dikim", "kullanici"]], [["Saya Dikim işçiliği", "sistem"]], [["Fason İşçilik", "kullanici"]]]);
+  await modulAc(s2, "Cari"); await s2.waitForTimeout(700);
+  await s2.evaluate(() => { const b = [...document.querySelectorAll("button")].find((x) => /Cari Ekle/.test(x.textContent) && x.getBoundingClientRect().width > 0); if (b) b.click(); });
+  await s2.waitForTimeout(600);
+  const ak2 = s2.locator('[data-ad-alani]:visible').first(); await ak2.click(); await ak2.fill("YENİ SAYFA CARİSİ VE ORTAKLARI");
+  await s2.evaluate(() => { const b = [...document.querySelectorAll("button.btn-save")].find((x) => x.getBoundingClientRect().width > 0); if (b) b.click(); });
+  await s2.waitForTimeout(1200);
+  const c7 = ((await depoOku(s2, "cari:data")) || []).filter((c) => /yeni sayfa car/i.test(c.unvan)).map((c) => [c.unvan, c.kayitKaynagi || null]);
+  k_("7b · yeni sayfada kutu terk edilmeden kaydedilen cari: \"Yeni Sayfa Carisi Ve Ortakları\" (ve → Ve), kaynak kullanici", c7, [["Yeni Sayfa Carisi Ve Ortakları", "kullanici"]]);
+  const t7b = (await depoOku(s2, "tanimlar:data")) || {};
+  k_("7c · sistem / eski kart adları yeni sayfada da DEĞİŞMEDİ", (t7b.giderKartlari || []).filter((x) => x.kayitKaynagi !== "kullanici").map((x) => x.ad).sort(), sistemOnce);
+  await B.tarayici.close();
+
   yaz(`\n  sayfa hatası: ${JSON.stringify(hatalar)}`); yaz(`SONUÇ: ${gecen} geçti · ${kalan} kaldı`);
   fs.writeFileSync(path.join(__dirname, `sonuc-ekran-ad-duzen-${surum()}.txt`), satirlar.join("\n") + "\n");
   await tarayici.close(); process.exit(kalan ? 1 : 0);

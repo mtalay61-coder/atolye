@@ -62,7 +62,7 @@ function TanimlarModule({ onaylar, onYetimRezervasyonSil, onDefterFisIptal, onCa
     if (mevcut.some((x) => (typeof x === "string" ? x : x.ad).toLocaleLowerCase("tr-TR") === ad.toLocaleLowerCase("tr-TR"))) {
       return showToast("Bu sebep zaten tanımlı");
     }
-    onSave({ ...tanimlar, fireSebepleri: [...mevcut, { id: uid("fsebep"), ad }] });
+    onSave({ ...tanimlar, fireSebepleri: [...mevcut, kullaniciKaydi({ id: uid("fsebep"), ad })] });
     setYeniFireSebep("");
   }
   function removeFireSebep(id) {
@@ -93,7 +93,7 @@ function TanimlarModule({ onaylar, onYetimRezervasyonSil, onDefterFisIptal, onCa
     if (tanimlar.renkler.some((r) => String(r.ad || "").toLocaleLowerCase("tr-TR") === ad.toLocaleLowerCase("tr-TR"))) {
       return showToast("Bu renk zaten tanımlı");
     }
-    onSave({ ...tanimlar, renkler: [...tanimlar.renkler, { id: uid("renk"), ad, tip: "Hammadde", renkKodu: "#C9B99A", kod: sonrakiRenkKodu() }] });
+    onSave({ ...tanimlar, renkler: [...tanimlar.renkler, kullaniciKaydi({ id: uid("renk"), ad, tip: "Hammadde", renkKodu: "#C9B99A", kod: sonrakiRenkKodu() })] });
     setYeniRenkHammadde("");
   }
 
@@ -248,7 +248,7 @@ function TanimlarModule({ onaylar, onYetimRezervasyonSil, onDefterFisIptal, onCa
     if ((tanimlar.birimler || []).some((b) => b.ad.toLowerCase() === ad.toLowerCase())) {
       return showToast("Bu birim zaten tanımlı");
     }
-    onSave({ ...tanimlar, birimler: [...(tanimlar.birimler || []), { id: uid("birim"), ad }] });
+    onSave({ ...tanimlar, birimler: [...(tanimlar.birimler || []), kullaniciKaydi({ id: uid("birim"), ad })] });
     setYeniBirim("");
   }
 
@@ -258,7 +258,7 @@ function TanimlarModule({ onaylar, onYetimRezervasyonSil, onDefterFisIptal, onCa
     if ((tanimlar.hammaddeTipleri || []).some((h) => h.ad.toLowerCase() === ad.toLowerCase())) {
       return showToast("Bu malzeme tipi zaten tanımlı");
     }
-    onSave({ ...tanimlar, hammaddeTipleri: [...(tanimlar.hammaddeTipleri || []), { id: uid("htip"), ad }] });
+    onSave({ ...tanimlar, hammaddeTipleri: [...(tanimlar.hammaddeTipleri || []), kullaniciKaydi({ id: uid("htip"), ad })] });
     setYeniHammaddeTipi("");
   }
 
@@ -280,7 +280,7 @@ function TanimlarModule({ onaylar, onYetimRezervasyonSil, onDefterFisIptal, onCa
     if ((tanimlar.mamulTipleri || []).some((m) => m.ad.toLowerCase() === ad.toLowerCase())) {
       return showToast("Bu mamül tipi zaten tanımlı");
     }
-    onSave({ ...tanimlar, mamulTipleri: [...(tanimlar.mamulTipleri || []), { id: uid("mtip"), ad }] });
+    onSave({ ...tanimlar, mamulTipleri: [...(tanimlar.mamulTipleri || []), kullaniciKaydi({ id: uid("mtip"), ad })] });
     setYeniMamulTipi("");
   }
 
@@ -326,7 +326,7 @@ function TanimlarModule({ onaylar, onYetimRezervasyonSil, onDefterFisIptal, onCa
     let aday = 1000;
     while (kullanilanBaslangiclar.has(aday)) aday += 1000;
     // Yeni prosese "<Proses> işçiliği" gider kartı da açılıp bağlanır (v1.693, 246).
-    onSave(prosesGiderKartlariniTamamla({ ...tanimlar, prosesler: [...mevcut, { id: uid("proses"), ad, sira: maxSira + 1, baslangicNo: aday }] }));
+    onSave(prosesGiderKartlariniTamamla({ ...tanimlar, prosesler: [...mevcut, kullaniciKaydi({ id: uid("proses"), ad, sira: maxSira + 1, baslangicNo: aday })] }));
     setYeniProses("");
   }
 
@@ -415,7 +415,7 @@ function TanimlarModule({ onaylar, onYetimRezervasyonSil, onDefterFisIptal, onCa
     if (mevcut.some((p) => p.ad.toLowerCase() === temizAd.toLowerCase())) {
       return showToast("Bu ara proses zaten tanımlı");
     }
-    onSave(prosesGiderKartlariniTamamla({ ...tanimlar, araProsesler: [...mevcut, { id: uid("araproses"), ad: temizAd, cariId, ucret: parseFloat(ucret) || 0 }] }));
+    onSave(prosesGiderKartlariniTamamla({ ...tanimlar, araProsesler: [...mevcut, kullaniciKaydi({ id: uid("araproses"), ad: temizAd, cariId, ucret: parseFloat(ucret) || 0 })] }));
   }
 
   function araProsesUcretGuncelle(id, ucret) {
@@ -442,7 +442,7 @@ function TanimlarModule({ onaylar, onYetimRezervasyonSil, onDefterFisIptal, onCa
     if (mevcut.some((g) => g.ad.toLowerCase() === temizAd.toLowerCase() && g.tip === tip)) {
       return showToast("Bu isimde bir grup zaten var");
     }
-    onSave({ ...tanimlar, fiyatGruplari: [...mevcut, { id: uid("fgrup"), ad: temizAd, tip, paraBirimi }] });
+    onSave({ ...tanimlar, fiyatGruplari: [...mevcut, kullaniciKaydi({ id: uid("fgrup"), ad: temizAd, tip, paraBirimi })] });
   }
 
   // Atölye içi bölümler (v1.585.0).
@@ -451,7 +451,7 @@ function TanimlarModule({ onaylar, onYetimRezervasyonSil, onDefterFisIptal, onCa
     if (!temiz) return showToast("Bölüm adı gerekli");
     if ((tanimlar.bolumler || []).some((b) => kodEsit(b.ad, temiz))) return showToast("Bu adda bölüm zaten var");
     // Bölümle birlikte gider kartı da açılır (v1.587.0): "<Bölüm> işçiliği" — maaş tahakkukları bu karta işlenir.
-    onSave(bolumKartlariniTamamla({ ...tanimlar, bolumler: [...(tanimlar.bolumler || []), { id: uid("bolum"), ad: temiz, prosesler: [], personel: [] }] }));
+    onSave(bolumKartlariniTamamla({ ...tanimlar, bolumler: [...(tanimlar.bolumler || []), kullaniciKaydi({ id: uid("bolum"), ad: temiz, prosesler: [], personel: [] })] }));
   }
   function bolumGuncelle(id, alanlar) {
     const bolumler = (tanimlar.bolumler || []).map((b) => (b.id === id ? { ...b, ...alanlar } : b));
@@ -498,7 +498,7 @@ function TanimlarModule({ onaylar, onYetimRezervasyonSil, onDefterFisIptal, onCa
     const yoneticiVar = mevcut.some((k) => k.rol === "Yönetici");
     const nihaiRol = yoneticiVar ? (rol || "Kullanıcı") : "Yönetici";
     if (!yoneticiVar && rol !== "Yönetici") showToast("İlk kullanıcı Yönetici olarak eklendi — listede yönetici yoktu");
-    const yeni = { id: uid("kullanici"), ad: temizAd, kullaniciAdi: temizKA, rol: nihaiRol, yetkiler: bosYetkiler };
+    const yeni = kullaniciKaydi({ id: uid("kullanici"), ad: temizAd, kullaniciAdi: temizKA, rol: nihaiRol, yetkiler: bosYetkiler });
     const eposta = kullaniciEposta(yeni);
 
     // OTURUMSUZ EKLEME = PANELDE AÇILMIŞ HESABI DOĞRULAMA (24 Eylül, v1.445.0). Hesap açan
@@ -653,7 +653,8 @@ function TanimlarModule({ onaylar, onYetimRezervasyonSil, onDefterFisIptal, onCa
     // açılmaz, seçilen tip ona eklenir (bkz. 008 ozelKodAlaniAdla). Önce tip başına ikiz "Taban"lar açılıyordu.
     const sonuc = ozelKodAlaniAdla(tanimlar.ozelKodAlanlari || [], ad, yeniKodKapsam, uid("oka"));
     if (!sonuc.degisti) return showToast(`"${ad}" bu kapsamda zaten var`);
-    onSave({ ...tanimlar, ozelKodAlanlari: sonuc.alanlar });
+    // Yeni alan kullanıcı kaydı (v1.744.87): adı oluşturma anında düzelir; var olan alana kapsam eklemekte ad değişmez.
+    onSave({ ...tanimlar, ozelKodAlanlari: sonuc.yeniMi ? sonuc.alanlar.map((a) => (a.id === sonuc.id ? kullaniciKaydi(a) : a)) : sonuc.alanlar });
     if (!sonuc.yeniMi) showToast(`"${ad}" zaten vardı — seçilen tip bu alana eklendi`);
     setYeniKodAd("");
   }
@@ -699,10 +700,10 @@ function TanimlarModule({ onaylar, onYetimRezervasyonSil, onDefterFisIptal, onCa
     }
     onSave({
       ...tanimlar,
-      asortiler: [...(tanimlar.asortiler || []), {
+      asortiler: [...(tanimlar.asortiler || []), kullaniciKaydi({
         id: uid("asorti"), ad: temizAd,
         oranlar: dolular.map((o) => ({ beden: o.beden, oran: parseFloat(o.oran) })),
-      }],
+      })],
     });
   }
 
@@ -1323,7 +1324,8 @@ function TanimlarModule({ onaylar, onYetimRezervasyonSil, onDefterFisIptal, onCa
                     const secilen = bedenAdlari.slice(Math.min(i, j), Math.max(i, j) + 1);
                     const ad = yeniGrup.ad.trim() || `${secilen[0]}-${secilen[secilen.length - 1]}`;
                     if (gruplar.some((g) => g.ad.toLocaleLowerCase("tr-TR") === ad.toLocaleLowerCase("tr-TR"))) return showToast("Bu grup adı zaten var");
-                    kaydet([...gruplar, { id: uid("bgrup"), ad, bedenler: secilen }]);
+                    // Ad yazıldıysa kullanıcı kaydı; boşsa uygulama "36-40" gibi ölçü aralığından kurar (sistem adı, dokunulmaz).
+                    kaydet([...gruplar, (yeniGrup.ad.trim() ? kullaniciKaydi : sistemKaydi)({ id: uid("bgrup"), ad, bedenler: secilen })]);
                     setYeniGrup({ ad: "", bas: "", son: "" });
                     showToast(`${ad}: ${secilen.length} beden`);
                   }}>
@@ -1498,7 +1500,7 @@ function TanimlarModule({ onaylar, onYetimRezervasyonSil, onDefterFisIptal, onCa
                 <button
                   key={b}
                   type="button"
-                  onClick={() => onSave({ ...tanimlar, birimler: [...(tanimlar.birimler || []), { id: uid("birim"), ad: b }] })}
+                  onClick={() => onSave({ ...tanimlar, birimler: [...(tanimlar.birimler || []), sistemKaydi({ id: uid("birim"), ad: b })] })}
                   style={{ display: "flex", alignItems: "center", gap: 5, padding: "3px 10px", borderRadius: "var(--erp-r-pill)", fontSize: 11, fontWeight: 700, cursor: "pointer", border: "1.5px solid #C9A063", background: "#fff", color: "#7A3B22" }}
                 >
                   <Plus size={11} /> {b}
@@ -2183,7 +2185,7 @@ function TanimlarModule({ onaylar, onYetimRezervasyonSil, onDefterFisIptal, onCa
             placeholder="Yeni şablon: Standart bot malzemeleri" style={{ ...inputStyle, maxWidth: 280 }} />
           <button type="button" className="btn-ghost" data-yeni-sablon-ekle="1" onClick={() => {
             const ad = String(yeniSablonAdi || "").trim(); if (!ad) return showToast("Şablon adı gerekli");
-            onSave({ ...tanimlar, receteSablonlari: [...(tanimlar.receteSablonlari || []), { id: uid("rsab"), ad, satirlar: [] }] });
+            onSave({ ...tanimlar, receteSablonlari: [...(tanimlar.receteSablonlari || []), kullaniciKaydi({ id: uid("rsab"), ad, satirlar: [] })] });
             setYeniSablonAdi(""); showToast(`"${ad}" şablonu açıldı — malzeme ekleyin`);
           }}><Plus size={12} /> Şablon aç</button>
         </div>

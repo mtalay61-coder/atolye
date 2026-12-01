@@ -34,7 +34,7 @@ function SiparisSezonlariPaneli({ tanimlar, onSave, showToast, siparisler }) {
     const a = String(ad || "").trim();
     if (!a) return false;
     if (liste.some((s) => s.ad.toLocaleLowerCase("tr-TR") === a.toLocaleLowerCase("tr-TR"))) { showToast(`"${a}" zaten tanımlı`); return false; }
-    yaz([...liste, { id: uid("szn"), ad: a, pasif: false }]);
+    yaz([...liste, kullaniciKaydi({ id: uid("szn"), ad: a, pasif: false })]);   // kullanıcı kaydı (v1.744.87, 013)
     return true;
   };
   const kullanim = (ad) => (siparisler || []).filter((s) => s && s.sezon === ad).length;
