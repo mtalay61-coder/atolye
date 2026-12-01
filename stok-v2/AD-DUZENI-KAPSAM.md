@@ -67,3 +67,29 @@ sorun değil). Başka cihazdan gelen kayıt bu cihazın geçidinden geçmez (o c
 Önceki raporlarda "1.744.81: 275 = 267 AYNI + 7 FARKLI" ve "1.744.83: 275 = 270 AYNI + 4 FARKLI" yazıldı — İKİSİ DE EKSİK: her iki koşuda
 `kesimhane` HATALI (çıkış 1, "Kesimhane işçiliği" kartı tam adla bulunamadı, 30 sn zaman aşımı). Doğrusu: 275 = 267 + 7 + 1 HATALI ve
 275 = 270 + 4 + 1 HATALI. Sayım betiği artık AYNI + FARKLI + HATALI + diğer'i ayrı sayar ve AYNI dışındaki her satırı listeler.
+
+## 5 · 1.744.87 — KAYIT KAYNAĞI (1 Aralık; 1.744.85'in girdi kaydının YERİNE)
+Kullanıcı: "Ad düzenini bellekte tutulan metin eşleşmesine bağlama. Kullanıcının oluşturduğu kayıt ile sistemin oluşturduğu kaydı açıkça ayır.
+Kullanıcı kaydı, sayfa yenilense veya başka kayıt yolundan gönderilse de kaydetme anında düzenlensin. Sistem adları korunsun."
+- Kayıt kalıcı `kayitKaynagi` alanını taşır: `"kullanici"` (013 `kullaniciKaydi` — ad OLUŞTURMA ANINDA düzelir) ya da `"sistem"` (013
+  `sistemKaydi` — ada dokunulmaz). Kayıt geçidi yeni kayıtlardan yalnız `"kullanici"` olanı yeniden düzeltir (ikinci savunma). Bellekte metin
+  tutulmaz; ad kayda düzeltilmiş girdiği için geçitsiz yazma yolu, bekleyen kayıt defteri, yenileme sonrası kayıt fark etmez.
+- İşaret kullanıcı tarafında (gözden kaçan yol en kötü adı düzeltmez; sistem adını asla bozmaz).
+
+**Kullanıcı kaydı (ad oluşturma anında düzelir):** ürün (Ürün Ekle, hızlı hammadde) · cari (Cari Ekle — personel dahil, hızlı cari / yeni
+tedarikçi) · Tanımlar: fire sebebi, hammadde rengi (Tanımlar formu), birim (elle yazılan), malzeme tipi ve mamul tipi (Tanımlar + ürün formundaki
+hızlı ekleme; dönen ad ürüne yazılır), proses, ara proses, fiyat grubu (Tanımlar + fiyat listesi), bölüm, kullanıcı, özel kod alanı (Tanımlar +
+ürün kartı), asorti (Tanımlar), beden grubu (ad yazıldıysa), reçete şablonu (Tanımlar, ürün kartı, modelhane) · sipariş sezonu · ürün kartı renk
+fiyat grubu · kasa / banka hesabı · yeni rapor · kapasite makine / kalıp (iç içe liste) · model (form + resimden) · gider kartı · gider grubu
+(anahtarla bağlı) · site grubu (×2).
+**Sistem kaydı (ad korunur):** bölüm / proses işçilik kartları, Üretim hammadde gideri, Stok giriş / çıkış, Satış gelirleri, Alışlar, hazır
+gider kartı seti, önerilen birimler, otomatik renk fiyat grupları, adsız beden grubu ("36-40").
+**Kapsam dışı (ad yazıldığı gibi kalır — gerekçe):**
+- Ürün / reçete / sipariş formlarındaki hızlı RENK ekleme ve hızlı ASORTİ oluşturma: çağıran yazılan adı aynı anda ürüne / varyanta bağlıyor,
+  işlev ad döndürmüyor; kayıt düzeltilip bağ ham adla kalsaydı renk / asorti adla bulunamazdı. Düzeltmek için çağıranların değişmesi gerekir.
+- Cari tipi: öğeler kimliksiz, carilere adla bağlı (aynı neden).
+- Genel gider kalemi: adı seçilen gider kartından kopyalanır (sistem kartıysa sistem adı korunmalı).
+- İçe aktarma (Excel / yedek): kaynağı yok → geçit dokunmaz.
+- Var olan kayıtların adları (toplu dönüştürme yok — önceki karar).
+Sınama: `birim-ad-duzen` (kaynak, sistem, geçit, JSON'dan geri okuma); `ekran-ad-duzen` 15/15 (proses + aynı anda açılan sistem kartı,
+geçitsiz gider grubu, yeni sayfada kaynak / adlar ve yeni cari).
