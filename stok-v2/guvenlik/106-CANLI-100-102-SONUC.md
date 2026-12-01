@@ -37,4 +37,24 @@ Ayrıca adım kuralı ADLA eşleştiriyor; tüketim kuralı (055 / R11) kimlikle
 
 - Bugün R13 kurulsa hiçbir açık üretim durmaz (açık üretim yok). 1.744.94 bugün yayınlansa ölçülen hiçbir ürün–renk için açılış engellenmez.
 - **Payda bilinmiyor:** 107 kaç reçeteli ürünü / ürün–renk çiftini değerlendirdiğini yazmaz; bölüm 3 renkli varyantı olmayan reçeteli
-  ürünlere bakamaz. "0" bu yüzden henüz "reçeteler tamam" sayılmaz → **109** (payda, salt okur) sonucu bekleniyor.
+  ürünlere bakamaz. "0" bu yüzden henüz "reçeteler tamam" sayılmaz → **109** (payda, salt okur).
+
+## 109 · 107'nin paydası (canlı, 1 Aralık)
+
+`reçeteli ürün 3 · reçete satırı (sayılan) 222 · değerlendirilen ürün–renk çifti 8 (uyan 8, açılış engeli 0) · renkli varyantı OLMAYAN reçeteli ürün 0 · üretim kaydı 1`
+
+| Ürün | Renk | Uyan satır |
+|---|---|---|
+| 27001 | 1022 - Kahve Süet/Kahve Napa | 24 |
+| 27001 | 1027 - Siyah Süet/Siyah Napa | 35 |
+| 27001 | 1032 - Haki Süet/Haki Napa | 24 |
+| 27001 | 1053 - Bej Süet/BEJ NAPA | 23 |
+| 27181 | 1001 - Siyah Süet/Siyah Flother/Vizon Yılan | 57 |
+| 27181 | 1052 - Kahve Süet/Kahve Flother/Vizon Yılan | 57 |
+| Deneme Ürün | 1009 - Bordo Süet | 1 |
+| Deneme Ürün | 1068 - Siyah | 1 |
+
+- 107'nin sıfırları **"bakıldı, sorun yok"**: üç reçeteli ürünün etkin varyant renklerinin sekizinin de reçetede kimlikle uyan satırı var;
+  bakılamayan reçeteli ürün yok. Tek üretim kaydı (10001) tamamlanmış.
+- Sınır: yalnız BUGÜN etkin varyantı olan renkler ölçüldü. Sonradan eklenen renk ya da değişen reçete yeni açık yaratabilir — 1.744.94'ün
+  açılış kapısı ve R13 bunu o anda yakalar (amaç bu); taramalar o anın fotoğrafı.
