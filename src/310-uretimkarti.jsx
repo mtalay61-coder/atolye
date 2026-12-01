@@ -298,22 +298,34 @@ function UretimSiparisKarti({ order: o, onTamEkran, baslangicAcik, acikDisaridan
     ? tanimlarFireSebepleri.map((x) => (typeof x === "string" ? x : x.ad))
     : ["Malzeme hatası", "İşçilik hatası", "Kalıp / ölçü", "Makine arızası", "İkinci kalite"];
 
-  function buProseseAitMi(h, prosesAdi) {
+  // BU PROSESİN HAMMADDE HAREKETİ Mİ? (v1.744.92 — canlı bulgu: Üretim 10001 Kesim teslimi hammaddeyi DOĞRU düşmüştü, kart "ÇIKAN 0 ·
+  // 2 eksik" gösteriyordu.) Eski kural hareketi FİŞ NUMARASIYLA arıyordu (`${siparisNo}-${proses}` ve `…-` ile başlayanlar). Tek fiş
+  // defterinden (v1.733) beri sunucu fişinin numarası "ÜRT-…"; satırın eski adı yalnız `uretimFisAdi`nda kalır (079) → hiçbir sunucu
+  // fişi eşleşmiyordu. Şimdi:
+  //   1. ÜRETİM KİMLİĞİ: hareket `uretimId` taşıyorsa bu kartın kimliği olmalı (sipariş numarası başka üretimde yeniden kullanılabilir).
+  //   2. PROSES BAĞI: satırın adı (`uretimFisAdi`, yoksa eski usul `fisNo`) bu prosesin fiş ailesinden olmalı — taban
+  //      `${siparisNo}-${proses}[atama eki]`, `-İade`, `-EkMalzeme`. Adı bu prosesin adıyla BAŞLAYAN başka bir proses varsa
+  //      ("Kesim" / "Kesim-Ön") onun satırları ayrılır.
+  //   3. Mamul girişi (`-Giriş`, ya da kartın kendi ürünü) ve işçilik (`-İşçilik`) hammadde DEĞİLDİR; eski kural `-Giriş`i de alıyordu.
+  //   4. İPTAL edilen satır (geri alınan teslim / iptal edilen fiş) sayılmaz — yoksa geri al + yeniden teslim çıkışı ikiye katlardı.
+  // `uretimId` taşımayan ESKİ kayıtlarda yalnız ad yeterli sayılır (bu alan eklenmeden önceki üretimlerin detayı kaybolmasın).
+  const prosesAdlari = (o.prosesIlerleme || []).map((x) => x.proses);
+  function buProseseAitMi(h, prosesAdi, urunId) {
+    if (!h || h.iptal) return false;
+    if (urunId && urunId === o.urunId) return false;
+    if (h.uretimId && h.uretimId !== o.id) return false;
+    const ad = String(h.uretimFisAdi || h.fisNo || "");
     const on = `${o.siparisNo}-${prosesAdi}`;
-    const onekEslesiyor = h.fisNo === on || (h.fisNo && h.fisNo.startsWith(on + "-"));
-    if (!onekEslesiyor) return false;
-    // uretimId alanı VARSA (yeni kayıtlarda hep var) kesin doğrulama için de kontrol edilir — yanlış
-    // eşleşme riskini sıfırlar. Bu alan YOKSA (bu özellik eklenmeden önce oluşmuş eski kayıtlar), sadece
-    // fişNo ön ek eşleşmesi yeterli sayılır — aksi halde eski üretimlerde hammadde/işçilik detayı hiç
-    // görünmez hale gelirdi.
-    if (h.uretimId) return h.uretimId === o.id;
+    if (!(ad === on || ad.startsWith(on + "-"))) return false;
+    if (prosesAdlari.some((pa) => pa !== prosesAdi && pa.startsWith(prosesAdi + "-") && (ad === `${o.siparisNo}-${pa}` || ad.startsWith(`${o.siparisNo}-${pa}-`)))) return false;
+    if (/-(Giriş|İşçilik)$/.test(ad)) return false;
     return true;
   }
   function hammaddeDetayiGetir(prosesAdi) {
     const gruplar = [];
     const index = {};
     (stok || []).forEach((p) => {
-      (p.hareketler || []).filter((h) => buProseseAitMi(h, prosesAdi)).forEach((h) => {
+      (p.hareketler || []).filter((h) => buProseseAitMi(h, prosesAdi, p.id)).forEach((h) => {
         if (!(p.id in index)) {
           index[p.id] = gruplar.length;
           gruplar.push({ urunId: p.id, urunAd: p.ad, renkResimleri: p.renkResimleri || {}, hareketler: [] });
@@ -322,6 +334,14 @@ function UretimSiparisKarti({ order: o, onTamEkran, baslangicAcik, acikDisaridan
       });
     });
     return gruplar;
+  }
+  // Güncel reçetede bu prosesin satır sayısı — "hiç satır yok" (meşru tüketimsiz proses) ile "satır var ama bu üretimin rengine /
+  // bedenine uymuyor" (eşleşme hatası adayı) ayrı gösterilir. İkisinde de teslim yalnız mamul yazar ve sunucu kabul eder (R11 beklenen
+  // tüketimi aynı reçete kuralıyla hesaplar); ayrım ancak reçeteye bakarak yapılabilir. GÜNCEL reçete: teslim anındaki reçete farklı
+  // olabilir, ileti bunu söyler.
+  function prosesReceteSatirSayisi(prosesAdi) {
+    const urun = uretimUrunu(o, stok);
+    return urun && Array.isArray(urun.recete) ? urun.recete.filter((r) => r.proses === prosesAdi).length : 0;
   }
 
   // Bu üretim için reçeteye göre BEKLENEN toplam tüketim. Gerçekleşenle karşılaştırmak, eksik
@@ -1108,10 +1128,17 @@ function UretimSiparisKarti({ order: o, onTamEkran, baslangicAcik, acikDisaridan
                         return satirlar[k];
                       };
                       beklenenler.forEach((b) => { const x = satir(b.ad, b.renk, b.birim); x.beklenen[b.beden || ""] = (x.beklenen[b.beden || ""] || 0) + b.toplam; });
+                      // ÇIKAN = NET çıkış (v1.744.92): çıkış eksi, artan iadesi (`-İade`) artı yazılır. Eskiden mutlak değer toplanıyordu →
+                      // iade çıkışa EKLENİYORDU (10 çıkıp 2 iade edilen 12 görünüyordu).
                       hammaddeGruplari.forEach((g) => g.hareketler.forEach((h) => {
-                        const x = satir(g.urunAd, h.renk); x.cikan[h.beden || ""] = (x.cikan[h.beden || ""] || 0) + Math.abs(h.miktar || 0);
+                        const x = satir(g.urunAd, h.renk); x.cikan[h.beden || ""] = (x.cikan[h.beden || ""] || 0) - (Number(h.miktar) || 0);
                       }));
-                      if (!sira.length) return <div style={{ color: "var(--erp-text-3)", fontSize: 11, marginBottom: 8 }}>Bu proses için reçetede hammadde tanımlı değildi.</div>;
+                      if (!sira.length) {
+                        const n = prosesReceteSatirSayisi(p.proses);
+                        return n > 0
+                          ? <div data-uretim-recete-eslesmedi style={{ color: "var(--erp-warn)", fontSize: 11, marginBottom: 8 }}>Güncel reçetede bu proses için {n} satır var ama hiçbiri bu üretimin rengine / bedenine uymuyor — teslimde hammadde düşülmedi. Reçeteyi kontrol edin (Ürün kartı › Reçete); teslim anındaki reçete farklı olabilir.</div>
+                          : <div style={{ color: "var(--erp-text-3)", fontSize: 11, marginBottom: 8 }}>Güncel reçetede bu proses için hammadde tanımlı değil; teslimde hammadde düşülmedi.</div>;
+                      }
                       const yuv = (v) => Math.round((v || 0) * 1000) / 1000;
                       const bedenler = Array.from(new Set(sira.flatMap((k) => [...Object.keys(satirlar[k].cikan), ...Object.keys(satirlar[k].beklenen)])))
                         .sort((x, y) => (parseFloat(x) || 0) - (parseFloat(y) || 0) || String(x).localeCompare(String(y)));

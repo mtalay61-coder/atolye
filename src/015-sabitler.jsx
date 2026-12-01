@@ -493,9 +493,9 @@ const VIRMAN_SEBEPLERI = [
   "Hesaplar arası aktarım",
   "Kasa devri",
 ];
-const SURUM = "1.744.90";
+const SURUM = "1.744.92";
 const SURUM_TARIHI = "2026-12-01";
-const SURUM_NOTU = "Gün sonu (ekran, e-posta, Excel) ürünleri kimliğiyle grupluyor: aynı adlı kartlar ayrı, yeniden adlandırmada toplamlar aynı; ad düzeni kullanıcının oluşturduğu kayıtlarda kayıt anında, sistem adlarına dokunmadan; stok kartının adı değişince fişler, gün sonu, fiyat, son alış ve maliyet ürünü kimliğiyle buluyor; güncel ad görünüyor, işlem anındaki ad korunuyor";
+const SURUM_NOTU = "Üretim kartı proses detayında Çıkan sütunu sunucu fişli teslimlerde de doğru (üretim kimliği ve proses bağıyla); reçete satırı olup bu üretime uymayan proses, reçetesiz prosesten ayrı uyarıyla gösteriliyor";
 
 // ================= SÜRÜM GEÇMİŞİ (23 Eylül, v1.421.0) =================
 // Kullanıcı: "Bundan sonra sürümlerde yaptığımız değişiklikleri sürüm geçmişine not edelim;
@@ -526,6 +526,7 @@ function donemKilidiEngel(tarihler, showToast, islem = "Kayıt") {
 const SAYFA_SEKMESI_ALANI = { muhasebe: "odemetahsilat", cekler: "odemetahsilat", odemerapor: "odemetahsilat", bankaexcel: "odemetahsilat", teklif: "siparis" };   // teklif: v1.723.0, Sipariş'in alt sekmesi
 
 const SURUM_GECMISI = [
+  { surum: "1.744.92", tarih: "01.12.2026", eklenen: [], degisen: [], duzeltilen: ["Üretim kartında tamamlanan prosesin detayındaki hammadde tablosu, sunucu fişiyle (ÜRT-…) kesilen teslimlerde Çıkan'ı 0 ve \"eksik\" gösteriyordu; hareketler artık üretim kimliği ve prosesin fiş ailesiyle bulunuyor. Geri alınan (iptal) teslimler sayılmıyor, artan iadesi çıkıştan düşülüyor, mamul girişi tabloya girmiyor. Güncel reçetede proses için satır olduğu hâlde hiçbiri üretimin rengine / bedenine uymuyorsa ayrı uyarı çıkıyor (reçetesiz proses iletisinden ayrı)."] },
   { surum: "1.744.90", tarih: "01.12.2026", eklenen: [], degisen: [], duzeltilen: ["Gün sonunda ürün bağı doğrulanamayan (ürün kimliği bulunamayan eski) fiş satırları artık aynı adlı başka satırlarla birleşmiyor: her biri kendi satır kimliğiyle, o da yoksa tek başına ayrı satırda ve \"(ürün bağı doğrulanamadı)\" işaretiyle görünüyor; hiçbir karta tahminle bağlanmıyor (ekran, e-posta, Excel)."] },
   { surum: "1.744.89", tarih: "01.12.2026", eklenen: [], degisen: [], duzeltilen: ["Gün sonu raporu (ekran, e-posta ve Excel) fiş, üretim ve diğer stok hareketi satırlarını ürün ADIYLA değil KİMLİĞİYLE grupluyor: aynı adlı iki ayrı kart artık tek satırda toplanmıyor; kart yeniden adlandırılınca satırlar ve toplamlar değişmiyor, görünen ad güncel ad. Üretim proses atamalarında model adı da kartın güncel adı."] },
   { surum: "1.744.87", tarih: "01.12.2026", eklenen: [], degisen: ["Ad düzeni artık kaydın kaynağına bakıyor: kullanıcının oluşturduğu kayıt (ürün, cari, Tanımlar listeleri, model, makine / kalıp, gider kartı ve grubu, rapor, hesap, sezon, site grubu) oluşturulurken adı düzenlenir ve \"kullanıcı kaydı\" işaretini taşır; uygulamanın kendiliğinden açtığı kartlar \"sistem kaydı\"dır, adı değişmez. Sayfa yenilense, kayıt başka yoldan (hızlı ekleme, özel kod alanı, site grupları) gitse de kural aynı. Önceki sürümdeki yazılan metni hatırlama yöntemi kaldırıldı."], duzeltilen: ["Telefonda bildirim artık alt menünün ÜSTÜNDE çıkıyor: bildirim görünürken de alt çubuktan ve \"Tümü\" listesinden ekran seçilebiliyor (önceden 4–12 sn örtüyordu). Bildirim yine dokununca kapanır; tablet ve masaüstünde yeri değişmedi."] },
