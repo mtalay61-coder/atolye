@@ -256,7 +256,7 @@ begin
   -- DURDURMA KİPİ (geri alma hazırlığı; `78-r-durdur.sql`): paket KURULU kalır, reçeteye bağlı tüketim REDDEDİLİR. Paket kaldırılmadan
   -- önce açılır: açık sayfası yeni istemcide kalan cihaz tüketimi eski yoldan DENETİMSİZ geçiremez (paket yerinde ve reddediyor); istemci de
   -- `rct_surum()` 0 döndüğü için göndermez. Reçete bağı taşımayan satır (geri dönüş istemcisi, eski istemci) yukarıda Y yoluna gitti: etkilenmez.
-  if public.rct_surum() < 12 then
+  if public.rct_surum() < 13 then
     raise exception ''KR090: Reçeteye bağlı tüketim sunucuda geçici olarak DURDURULDU (uygulama sürümü değişiyor) — teslim kaydedilmedi, hiçbir şey yazılmadı. Sayfayı yenileyin; uygulama güncel sürüme geçince yeniden deneyin.'' using errcode = ''KR090''; end if;
   -- YALNIZ TESLİM / ARA PROSES İŞLEMİNDEN (sürüm 8): reçeteye bağlı tüketimin bu teslimin beden dağılımına uygunluğu `fis_kes` içinde,
   -- teslim edilen işle (atama) birlikte denetlenir (`rct_teslim_denetle`). O bağlam olmadan (doğrudan stk_yaz / eski fiş kaydı yolu)
@@ -468,6 +468,25 @@ end';
 begin
   select coalesce(jsonb_agg(s0), ''[]''::jsonb) into bagli from jsonb_array_elements(coalesce(satirlar, ''[]''::jsonb)) s0
    where nullif(btrim(coalesce(s0 ->> ''receteSatirId'', '''')), '''') is not null and nullif(btrim(coalesce(s0 ->> ''receteUrunId'', '''')), '''') is not null;
+  -- SÜRÜM 13 — ÜRÜN DÜZEYİ RENK AÇIĞI (KR095; AÇIK-4). İŞARETTEN ve BAĞLI SATIRDAN ÖNCE: eski (işaretsiz) istemci ve reçete bağı taşımayan
+  -- teslim de denetlenir. Adım adına ("Üretim") bakılmaz: üretimin ürününün reçetesinde kimlikli, hammaddesi kayıtlı satır VAR ve hiçbiri
+  -- emrin mamul rengine (`rct_mamul_renk_uygun`, tüketimle aynı kimlik esaslı kural) uymuyorsa bu üretime teslim kabul edilmez. Reçetesiz
+  -- ürün (sayılacak satır yok) ve ürün kartı olmayan üretim (numune) bugünkü yoldan geçer.
+  if coalesce(f ->> ''tur'', '''') = ''Üretim'' and nullif(btrim(coalesce(f ->> ''uretimId'', '''')), '''') is not null then
+    select urun_id, renk, case when jsonb_typeof(ek) = ''object'' then ek else ''{}''::jsonb end into u_urun, u_renk, u_ek from public.uretim where id = f ->> ''uretimId'';
+    if found then
+      select u0.ad, case when jsonb_typeof(u0.recete) = ''array'' then u0.recete else ''[]''::jsonb end into mad, rec from public.urunler u0 where u0.id = u_urun;
+      if found then
+        select count(*), count(*) filter (where public.rct_mamul_renk_uygun(r, u_urun, u_renk, nullif(btrim(coalesce(u_ek ->> ''renkId'', '''')), '''')))
+          into pn, rn from jsonb_array_elements(coalesce(rec, ''[]''::jsonb)) r
+         where nullif(btrim(coalesce(r ->> ''id'', '''')), '''') is not null and exists (select 1 from public.urunler h where h.id = r ->> ''hammaddeUrunId'');
+        -- İleti kısa, önemli kısım başta (istemciler ilk 160 karakteri gösterir).
+        if pn > 0 and rn = 0 then
+          raise exception ''KR095: Reçetede bu üretimin "%" rengine bağlı hiçbir satır yok — teslim kaydedilmedi. Reçeteye bu rengin satırlarını ekleyin (ürün: %, reçete satırı: %).'',
+            coalesce(u_renk, ''?''), coalesce(mad, u_urun), pn using errcode = ''KR095''; end if;
+      end if;
+    end if;
+  end if;
   if jsonb_array_length(bagli) = 0 and not isaret then return; end if;   -- eski istemci / reçetesiz fiş: bugünkü yol
   select count(distinct z), min(z) into un, uid_ from (
     select nullif(btrim(coalesce(s0 ->> ''uretimId'', '''')), '''') as z from jsonb_array_elements(bagli) s0
@@ -638,7 +657,7 @@ begin
   end loop;
 end';
   revoke all on function public.rct_teslim_denetle(p jsonb) from public, anon, authenticated;
-  create or replace function public.rct_surum() returns integer language plpgsql stable security definer set search_path = public as 'begin return 12; end';
+  create or replace function public.rct_surum() returns integer language plpgsql stable security definer set search_path = public as 'begin return 13; end';
   revoke all on function public.rct_surum() from public, anon, authenticated;
   grant execute on function public.rct_surum() to authenticated;
   drop trigger if exists rct_recete_koru on public.urunler;
