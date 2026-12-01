@@ -105,3 +105,11 @@ verirse yeniden denenmez; Ö2 alınıp durulur. Ö2'de stok ya da bakiye Ö0'a d
   DENEME USTA 0 / 0 satır, bu üretimin cari satırı yok (KESİMHANE). A: aşama Tamamlandı · stoğa eklendi true · bölüm tahakkuku **1**.
   B: teslim true · teslim zamanı 2026-12-01 20:17:09 UTC · sonuc {saglam 40:2} · fisNo 10002-Kesim. X değişmedi. Z: geçerli 1 · mamul +2
   · hammadde −2. Paket R 15 teslimi kabul etti (işaretli, üretim bağlı, reçete uyumlu).
+- **Ö2 ilk deneme — YANLIŞ ÜRETİM (kullanıcı: "yanlış üretimi geri aldım"):** geri alma 10002 yerine önceki deneme üretimi **10001**'in
+  kartında yapıldı. Sonuç: ÜRT-261201007 (10001'in geçerli teslimi; Bej −2, Bordo Süet +2) **İPTAL**, iki satırı da İPTAL olarak duruyor
+  (fiş izi korunmuş); 10002'nin ÜRT-261201008'i **geçerli**, ataması teslimli, tahakkuk 1 — değişmedi. Stok Bej −2 / Bordo Süet −2
+  sayıca Ö0'a eşit ama 007'nin iptalinden (10002'nin geri alması değil) → ölçüt SAĞLANMADI sayılmaz, geçersiz ölçüm. Cari 0, değişmedi.
+  Durduruldu. **Yeni hedef (10002 doğru geri alındıktan sonra):** 007 de iptal kaldığı için Ö0 değil, Ö0 − 007'nin etkisi: Bej / ölçüsüz
+  **0**, Bordo Süet / 40 **−4**, Siyah / 40 −4, renksiz 0; 008 İPTAL; tahakkuk 0; cari 0. 10001'in geri alması ayrıca 114 ile (10001)
+  doğrulanır. `115-deneme-geri-alma-tani-salt-okur.sql` (fiş iptal sebebi / eden, atamalar, günlük) hazırlandı; kullanıcı açıklaması
+  sonrası gerekmedi, yalnız gerekirse kullanılır.
