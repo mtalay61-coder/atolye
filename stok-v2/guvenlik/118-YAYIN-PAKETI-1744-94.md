@@ -140,3 +140,8 @@ Kayıt: `test/inceleme/kosu-yayin-1.744.94/kosu.log`. Altın dosyalarına bu tur
   (not = `SURUM_NOTU`). Pages koşu 46746612377: build / report-build-status / deploy **success** (21:15 UTC). Siteden: `surum.json` 1.744.94;
   hedef `atolye-erp-v1.744.94.html` HTTP 200, SHA-256 `5a2e3f74f9c52fc78be6e8748f3f78e0dd2d9d55779fdb7c7c353fe8b8021751` (rapordakiyle aynı).
   Canlı veritabanına dokunulmadı. Cihaz kontrolleri kullanıcıda (sürüm, açılış uyarısı, Çıkan). Geri dönüş 1.744.95 hazır, ayrı onay.
+- **Cihaz kontrolü 2 (kullanıcı ekranı, 00:21):** kullanıcı Deneme Ürün'e sonradan **1047 - BEJ NAPA** rengini ekledi → reçete onay imzası
+  (055 `receteImzasi`: reçete satırları + **varyant renk|beden kümesi** + ek prosesler) değişti → mevcut reçete onay kapısı (v1.634)
+  "reçete onaydan sonra değişti — üretim için reçeteyi yeniden onaylayın", Oluştur pasif. Bu 1.744.90'da da aynı (1.744.94 değişikliği değil);
+  300'de kapı sırası: önce onay, sonra 1.744.94 renk kapısı → renk kapısının iletisi onay bekleyen üründe GÖRÜNMEZ (beklenen, tasarım).
+  Beklenmedik sonuç değil; geri dönüş gerekmez. Renk kapısını görmek için reçetenin yeniden onaylanması gerekir (kullanıcı kararı).
