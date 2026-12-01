@@ -158,3 +158,9 @@ Kalıntı alan (`sonuc`, `fisNo`, aşama) düzeltmesi bu plandan ayrı.
   (br. 123 ₺, 492 ₺) ve **SF-261130001** (30.11 22:36, Satış Fişi, Deneme Cari) **1068 - Siyah / 40 −4**. Bordo Süet / 40'ın bütün üretim
   girişleri (ÜRT-261201001…008, 114 X) İPTAL → geçerli toplam = satış −4 → stk_stok −4; Siyah / 40 −4 = SF-261130001. Eksi stok bilinçli
   deneme satışından; kırpılmaz, düzeltme kaydı yok. (Ekran iptal satırları göstermez; iptal izi dahil tam liste 116 ile.)
+- **10001 doğrulaması (`6-DENEME-10001`, kullanıcının çıktısı) — temiz:** üretim `uretim-mx4osjna-us86` · atama `atama-mx4uque2-1jhf` (DENEME
+  USTA, 40:2) teslim **false**, teslim zamanı **yok**, verildi true, verilen anahtar 1; `sonuc` {saglam 40:2} + `fisNo` 10001-Kesim kalıntı
+  (kural 5). Üç ÜRT fişinin hepsi **İPTAL olarak duruyor**, sebep hepsinde "Üretim teslimi geri alındı (10001 · Kesim)", her birinin 2 satırı
+  iptal işaretli: 005 (oluşturma 12:42 → iptal 15:28), 006 (15:28 → 15:29), **007 (15:29 → 20:18 — yanlışlıkla yapılan geri alma)**.
+  Stoğa eklendi false · bölüm tahakkuku 0 · aşama Kesim · cari 0. Z: fiş 3 (geçerli 0) · toplamlar 0. Sonuç: 10001'in geri alması da
+  kurala uygun; yanlış kartta yapılmış olması dışında veri tutarlı (yalnız deneme ürününe etki, iz korunmuş).
