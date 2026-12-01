@@ -2,7 +2,7 @@
 
 `95-YAYIN-PLANI-1.744.85-1.744.86.md`'nin yerini alır (92, 94, 95 tarihçe olarak kalır). Onay adımları ve geri dönüş koşulları 82 / 92 ile aynı.
 **Hiçbiri yapılmadı ve her biri ayrı açık onay ister:** canlıya paket kurulumu, canlı veri / barkod değişikliği, main birleştirmesi,
-`surum.json`, yayın, Supabase gün sonu fonksiyonunun yeniden yapıştırılması. **Bağımsız kod incelemesi beklenir.**
+`surum.json`, yayın, Supabase gün sonu fonksiyonunun yeniden yapıştırılması. **Bağımsız inceleme aday `27a8613` (kod `ae724ea`) ve geri dönüş `499eea1` üzerinde; bu commit'ler SABİT. K1, `recete-genis` ve SF-261130001 AÇIK.**
 
 ## 1. Commit'ler ve özetler
 
@@ -38,12 +38,38 @@
   ortak ortalaması ayrılır; kimliksiz eski alışlar ortalamadan çıkar.
 - **Veri biçimi:** yeni cari satırları `urunId` taşır (bulutta `ek` içinde; şema göçü yok). Geri dönüş 1.744.88 bu alanı kullanmaz ama korur
   (yazarken `ek`e gider, okurken köke açılır — denetlendi).
-- **Ad düzeni (1.744.81 + 1.744.87):** kullanıcının oluşturduğu kayıt (`kayitKaynagi: "kullanici"`) adı oluşturma anında kelime başı büyük
-  ("ve" → "Ve", "ile" → "İle"; kısaltma / kod istisnaları aynen) — sayfa yenilense, geçitsiz yoldan gitse de. Uygulamanın açtığı kart
-  (`kayitKaynagi: "sistem"`) adı DEĞİŞMEZ ("Kesim işçiliği" aynen). Kapsam ve gerekçeli kapsam dışı: `AD-DUZENI-KAPSAM.md` §5.
+- **Ad düzeni (1.744.81 + 1.744.87) — BÜTÜN YENİ KAYITLAR DEĞİL:** kullanıcının oluşturduğu kayıt, `kullaniciKaydi` ile işaretlenmiş YOLLARDAN
+  açıldıysa (`kayitKaynagi: "kullanici"`), adı oluşturma anında kelime başı büyük olur ("ve" → "Ve", "ile" → "İle"; kısaltma / kod istisnaları
+  aynen) — sayfa yenilense, geçitsiz yoldan gitse de. Uygulamanın açtığı kart (`kayitKaynagi: "sistem"`) adı DEĞİŞMEZ ("Kesim işçiliği" aynen).
+  **Kapsam DIŞI kalan yollarda ad yazıldığı gibi kaydedilir (açık, §6.4):** ürün / reçete / sipariş formlarındaki hızlı renk ekleme ve hızlı
+  asorti oluşturma, cari tipi, genel gider kalemi, içe aktarma (Excel / yedek); var olan kayıtların adları da değişmez. Liste ve gerekçeler:
+  `AD-DUZENI-KAPSAM.md` §5. Alanı terk edince görünür düzeltme yine yalnız 12 formda.
   **Veri biçimi:** yeni kayıtlar `kayitKaynagi` alanını taşır (ürün / cari `ek` içinde, Tanımlar / Muhasebe jsonb; şema göçü yok). Geri dönüş
   1.744.88 kullanmaz ama korur (ürün ve cari için yazma / okuma denetlendi).
 - **Bildirim (1.744.87):** telefonda alt menünün 8 px üstünde, "Tümü" listesinin altında (katman 515); masaüstü / tablette yeri değişmedi.
+
+## 3a. GERİ DÖNÜŞ 1.744.88'İN BİLİNEN SINIRLARI (kod 1.744.48 ile aynı — hepsi geri dönüşte GEÇERLİ)
+
+Geri dönüş yalnız numarası yüksek 1.744.48'dir; 1.744.49–1.744.87'deki düzeltmelerin HİÇBİRİNİ taşımaz. Geri dönüş kararından önce bilinmeli:
+
+1. **Tanımlar eşitleme açığı** (1.744.48'den; adayda 1.744.67+ ile kapalı): Tanımlar sunucudan okunamadan açılan cihazdaki bekleyen tanım kaydı,
+   bağlantı gelince başka cihazın aynı öğedeki ad / kod değişikliğini eski kopyayla sessizce geri alabilir; bekleyen tanım değişikliği başka
+   cihazınkiyle çakışırsa otomatik tanım işi çakışmayı ezebilir. (1.744.72 sürüm kaydı, "BİLİNEN AÇIK".)
+2. **Kısmi teslimde eksik tüketim:** 1.744.71 ile açılan kalan işin tesliminde geri dönüş (1.744.48 gibi) hammadde düşmez — reçeteden hesaplanan
+   hammaddede eksik düşüm; elle verilenin iki kez düşülmesi yok. (1.744.72 sürüm kaydı, "KISMİ TESLİM".)
+3. **Eski reçete kopyalama kısıtı (Paket R 11, KR081):** adayın (1.744.71+) mamul rengi KİMLİKLİ yazdığı reçete satırını geri dönüş istemcisi eksik
+   model rengine kopyalayamaz — sunucu KR081 ile reddeder, hiçbir şey yazılmaz. Canlıda mamul rengi kimlikli satır 0 (aday yayınlanıp geri
+   dönülürse oluşabilir). İstisna kullanıcı kararıyla genişletilmedi. (92 §5.7.)
+4. **Bildirim telefonda alt menüyü örter:** 4–12 sn alt çubuk ve "Tümü" kullanılamaz (bildirime dokununca kapanır). 1.744.87 düzeltmesi yok.
+   (`BULGU-BILDIRIM-ALT-CUBUK.md`; düzeltme öncesi ölçüm: taşma 36 / 50 px, beş düğmenin beşi örtülü.)
+5. **Barkod:** renksiz varyant için 0021'li barkod basar (Tanımlar'daki "Standart" kaydının kodu); adayın bastığı 0000'lı etiketleri okur
+   (0000 okutma 4/4). Adayın renksiz ayrımı, ayrı renk atama ve kimlik korumaları yok (92 §5.8).
+6. **Sekme:** kart / kayıt penceresi açıkken menüden seçilen ekran kartın arkasında kalabilir; telefonda kart alt çubuğu örtebilir (1.744.80 yok).
+7. **Ürün adı:** kart adı değişince fişte fiyat "—", gün sonunda eski ad, son alış / maliyet adla eşleşir; aynı fişte aynı ürünün farklı fiyatlı
+   satırları tek satırda karışır; aynı adlı iki kart birleşir; satış fişi detayında TUTAR "—" (1.744.83 yok).
+8. **Ad düzeni yok:** yeni kayıtlar yazıldığı gibi kaydedilir. Adayın yazdığı `urunId` ve `kayitKaynagi` alanları kullanılmaz ama silinmez.
+9. Gün sonu e-posta fonksiyonu: aday için yeniden yapıştırıldıysa geri dönüşte eski fonksiyon (1.744.48 dalındaki dosya) yeniden yapıştırılmalı;
+   yapıştırılmazsa e-posta raporu adayın davranışında kalır (uygulama ekranı geri dönüşün).
 
 ## 4. Doğrulamalar (kod sabitken; zincir-87, `eb3dfc4`)
 
@@ -66,10 +92,12 @@ geçitsiz yol). Ön koşu: 275 = 273 + 2 FARKLI (bu ikisi) + 0 + 0.
    aday takımlarında AYNI. Geçen koşular kapatma kanıtı değildir; nedeni belirlenmedi.
 3. **Bildirim alt menüyü örtüyordu — 1.744.87'de DÜZELTİLDİ (yayınlanmadı).** `BULGU-BILDIRIM-ALT-CUBUK.md`. Geri dönüş 1.744.88 bu hatayı taşır
    (1.744.48 kodu).
-4. **Ad düzeni kapsam dışı yollar (gerekçeli):** hızlı renk / asorti ekleme, cari tipi, genel gider kalemi, içe aktarma — `AD-DUZENI-KAPSAM.md` §5.
-   1.744.81'in geçit eksikleri (site grupları, iç içe makine / kalıp, gider grupları) 1.744.87'de kapsamda. Terk edince düzeltme yine 12 formda.
+4. **Ad düzeni kapsam dışı yollar — AÇIK, kapanmadı:** hızlı renk ekleme ve hızlı asorti oluşturma (ürün / reçete / sipariş formları), cari tipi,
+   genel gider kalemi, içe aktarma — bu yollardan açılan kayıtların adı DÜZELTİLMEZ. "Bütün yeni kayıtlar otomatik düzeliyor" DEĞİLDİR. İlk ikisi
+   çağıranın yazılan adı aynı anda ürüne bağlamasından (düzeltmek için çağıranlar değişmeli); ayrıntı `AD-DUZENI-KAPSAM.md` §5. Terk edince
+   görünür düzeltme yalnız 12 formda. 1.744.81'in geçit eksikleri (site grupları, iç içe makine / kalıp, gider grupları) 1.744.87'de kapsamda.
 5. Ürün adı: "başka cihaz" yalnız yerel kipte aynı depoyla ikinci tarayıcı olarak sınandı (sunucu kipinde iki cihaz DEĞİL); geçmiş sınırından
    düşmüş stok satırı + ad değişikliğinde kimliksiz uyarısı çıkmaz; 335 / 340 / 070 / 310 / 275'teki adla bakan yerler bu turda değişmedi.
-6. **SF-261130001: HÜKÜM YOK.** 93 salt okur sorgusunun canlı sonucu gelmeden "gösterim sorunu" ya da "veri eksik değil" denemez. Yerelde
+6. **SF-261130001: AÇIK — HÜKÜM YOK.** 93 salt okur sorgusunun canlı sonucu gelmeden "gösterim sorunu" ya da "veri eksik değil" denemez. Yerelde
    görülen iki mekanizma (fiyatın adla aranması, satış satırının eksi işareti) yalnız olası açıklamadır.
-7. 92 §5.3–5.8 aynen geçerli.
+7. 92 §5.3–5.8 aynen geçerli; geri dönüşün sınırları ayrıca §3a'da.
