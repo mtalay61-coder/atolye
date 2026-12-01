@@ -68,7 +68,7 @@ açılış kapısı, adım kurulumu ve kartın Çıkan gösterimi.
 | Sınama | Sonuç |
 |---|---|
 | `./yap.sh` (yayın dalında yeniden) | bütün denetimler TEMİZ · ölü kod TEMİZ · derleme OK · **HTML SHA-256 aynı** (`5a2e3f74…021751`) |
-| `./test/kosu.sh` (yayın dalı, KOSU_IS=4) | **§3a'ya bakın** (bu turda yeniden koşuldu) |
+| `./test/kosu.sh` (yayın dalı `f17cf8b` kodu, KOSU_IS=4, 1 Aralık) | **275 senaryo · 275 AYNI · 0 FARKLI · 0 HATALI · 0 diğer; birim ✗ yok; çıkış 0** |
 | `kosu.sh` (dal `claude/uretim-cikan`, 1.744.94 ilk koşu) | 275 senaryo · 275 AYNI · 0 FARKLI · 0 HATALI · 0 diğer; birim ✗ yok |
 | `birim-uretim-adim-kimlik` | 21 / 21 (renk adı değişikliği, aynı adlı farklı kimlik, eşleşmeyen renk, reçetesiz ürün, hammaddesiz ek proses; stok v2 açık / kapalı) |
 | `ekran-uretim-cikan` | 1.744.92 × R11 13/13, × R12 13/13 · 1.744.94 × R12 / R13 / R14 14/14 · × R15 14/14 (1.744.90: 6/12 KALDI) |
@@ -76,7 +76,8 @@ açılış kapısı, adım kurulumu ve kartın Çıkan gösterimi.
 
 ### 3a. Yayın dalında kosu.sh
 
-(koşu bitince doldurulur)
+275 senaryo · **275 AYNI** · 0 FARKLI · 0 HATALI · 0 diğer · birim / sürüm / sunucu birim testlerinde ✗ yok · çıkış kodu 0.
+Kayıt: `test/inceleme/kosu-yayin-1.744.94/kosu.log`. Altın dosyalarına bu turda dokunulmadı.
 
 ## 4. Canlı etki (salt okur ölçümler, `claude/paket-r-recete` 100 / 107 / 109 / 110)
 
