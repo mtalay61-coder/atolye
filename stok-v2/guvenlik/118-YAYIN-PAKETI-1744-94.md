@@ -125,3 +125,13 @@ Kayıt: `test/inceleme/kosu-yayin-1.744.94/kosu.log`. Altın dosyalarına bu tur
 - **AÇIK-6** Tedarikçi tipindeki fasoncular üretim kartı iş verme listesinde yok — mevcut cari tipleri DEĞİŞTİRİLMEZ; seçenekler ayrı.
 - AÇIK-3 (tamir seçimi, eski kalan iş, durdurma kipi), ürün kartı 5a sınama sertleştirmesi, K1, `recete-genis`, SF-261130001.
 - Deneme kayıtlarının temizliği (kullanıcı kararı, şimdilik silinmez).
+
+## 8. Uygulama günlüğü
+
+- **1 Aralık · main birleştirmesi (kullanıcı onayı):** birleştirme öncesi yayın dalında (`050d85f`) iki HTML'in SHA-256'sı rapordakiyle aynı.
+  PR [mtalay61-coder/atolye#375](https://github.com/mtalay61-coder/atolye/pull/375) (32 dosya, `surum.json` yok) merge commit ile birleşti → main
+  **`7ddf17d0043ce9cf66bf654c44d48cb74f7db122`**. Main'de `atolye-erp-v1.744.94.html` `5a2e3f74f9c52fc78be6e8748f3f78e0dd2d9d55779fdb7c7c353fe8b8021751`
+  ve `atolye-erp-v1.744.95.html` `9ff654673856131925c88d666fb89c58fbf0e8f1b2ce110a13b6b9417040be40` — aynı; `surum.json` 40001ef ile birebir
+  (1.744.90). GitHub Pages "pages build and deployment" koşu 46745930319: build / report-build-status / deploy **success** (21:11 UTC).
+  Siteden indirilen dosyalar: iki HTML de 200 ve aynı SHA-256; `surum.json` 1.744.90. Kullanıcılar 1.744.90'da. Canlı veritabanına dokunulmadı.
+  Sıradaki: `surum.json` → 1.744.94 (ayrı onay).
