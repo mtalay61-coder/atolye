@@ -178,3 +178,9 @@ Kalıntı alan (`sonuc`, `fisNo`, aşama) düzeltmesi bu plandan ayrı.
   Bej 0, Bordo Süet / 40 −4, Siyah / 40 −4; Deneme Fason 0 / 0 satır; tahakkuk 0; fiş 0. Teslime onay verildi. **Yazılı Ö1 beklentisi:**
   1 ÜRT fişi; DENEME HAMMADDE renksiz / ölçüsüz −5 ("Standart" yer tutucu; aksi varyant çıkarsa ayrıca incelenir), Siyah / 40 −4 → +1;
   cari satırı aynı fiş, Alacak 50 TRY, geçerli; Deneme Fason Alacak 50; tahakkuk 0. Ö2: hepsi İPTAL izli, renksiz 0, Siyah / 40 −4, cari 0.
+- **Ek B · Ö1 (teslim sonrası, kullanıcının çıktısı) — yazılı beklentiyle birebir:** fiş **ÜRT-261201009** geçerli · işaretli · eski ad 10003-Kesim ·
+  2 stok satırı: DENEME HAMMADDE **renksiz / ölçüsüz −5** (reçete satırı `recete-mx4or9gt-6f5i`; "Standart" yer tutucu → renksiz varyant,
+  beklendiği gibi) + Deneme Ürün **Siyah / 40 +5**; **cari satırı aynı fiş ÜRT-261201009 · Deneme Fason · Alacak 50 TRY · geçerli ·
+  "Kesim işçilik ücreti — Deneme Ürün · 5 adet × 10 ₺"**. Stok: renksiz 0 → −5, Siyah / 40 −4 → +1; Bej 0, Bordo Süet −4 değişmedi.
+  Deneme Fason: Alacak 0 → 50 (1 satır). Bölüm tahakkuku **0** (fasoncu). Atama teslim true 20:45:32 UTC, sonuc 40:5, fisNo 10003-Kesim.
+  Aşama Tamamlandı, stoğa eklendi true. X değişmedi. R15 kabul etti.
