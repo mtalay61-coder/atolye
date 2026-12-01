@@ -1,0 +1,54 @@
+ekran-recete-zincir · istemci 1.744.87 · PostgreSQL kipi (şablon b12_vosyr11) · rct_varyant_coz, stk_varyant_coz_k
+  başlangıç: {"k1":100,"k2":100,"siyah":100} · reçete: [{"id":"rc-0","renk":"Siyah","renk_id":"r-siyah","beden":"Standart","miktar":"2"}]
+
+■ 1 · EKRAN → REÇETE SATIRI: Ürün Stok › Ekran Bot › Reçete › ASTAR satırının rengi
+  EKRAN · seçenekler: [{"ad":"Kahve","kimlik":"r-kahve-a","etiket":"Kahve — Renk · kod K1"},{"ad":"Kahve","kimlik":"r-kahve-b","etiket":"Kahve — Renk · kod K2"},{"ad":"Siyah","kimlik":null,"etiket":"✓ Siyah"}]
+  GİDEN · urunler yazması, reçete satırları (renk / renk kimliği): [["Kahve/r-kahve-b"]]
+  SUNUCU · reçete: [{"id":"rc-0","renk":"Kahve","renk_id":"r-kahve-b","beden":"Standart","miktar":"2"}] · bildirim: 
+  ✓ 1a · aynı adlı iki kayıt seçicide AYRI seçenek: değer kayıt kimliği, etiket kodla ayırt edici
+  ✓ 1b · kaydedilen reçete satırı SEÇİLEN kaydın (K2) kimliğini taşıyor; soru penceresi çıkmadı
+  ✓ 1c · renk düzenlemesi satır KİMLİĞİNİ korudu (rc-0) — yeni satır sayılmadı
+  (miktar yazması sunucuya 0.5 sn'de ulaştı)
+  EKRAN · miktar kutusu 2 → 3 · SUNUCU · reçete: [{"id":"rc-0","renk":"Kahve","renk_id":"r-kahve-b","beden":"Standart","miktar":"3"}]
+  ✓ 1d · MİKTAR düzenlemesi (2 → 3): satır kimliği AYNI, renk kimliği yerinde, sunucuda miktar 3
+
+■ 2 · REÇETE SATIRI → TÜKETİLEN VARYANT: Üretim › RZ1 › Dikim teslimi (10 çift × 3 desi = 30)
+  GİDEN · tüketim satırı: [{"varyantId":null,"renkId":null,"renk":"Kahve","miktar":-30,"receteUrunId":"ekr-bot","receteSatirId":"rc-0","uretimId":"rz-rz1","receteMiktar":3,"receteProses":"Dikim"}]
+  SUNUCU · bildirim: ÜRT-261201001 · RZ1 tüm prosesler tamamlandı — mamul stoğa eklendi
+  HAREKET · [{"v":"v-astar-k2","m":-30,"rs":"rc-0","ru":"ekr-bot","f":"ÜRT-261201001"}] · miktarlar: {"k1":100,"k2":70,"siyah":100}
+  ✓ 2a · giden tüketim satırı reçete bağını taşıyor (reçetenin ürünü + satır + üretim emri + görülen birim miktar ve proses)
+  ✓ 2b · hareket reçete satırının gösterdiği varyanta (Kahve K2) yazıldı; yalnız o varyant değişti; harekette bağ saklı
+
+■ 3 · İPTAL: teslim ekrandan geri alınır
+  EKRAN · Üretim kartı › detay / geri al › Geri Al · fiş ÜRT-261201001 iptal: true · bildirim: "Dikim" için 10 adetlik teslim alma işlemi geri alındı — hammadde ve işçilik geri alındı · miktarlar: {"k1":100,"k2":100,"siyah":100}
+  ✓ 3 · iptalden sonra bütün varyantlar başlangıç miktarında; fiş iptal
+
+■ 4 · BAYAT MİKTAR: RZ2 teslim formu açıkken reçetenin birim miktarı BAŞKA CİHAZDAN değişir (3 → 5), ekran yenilenmeden teslim alınır
+  GİDEN · tüketim satırı: [{"varyantId":null,"renkId":null,"renk":"Kahve","miktar":-30,"receteUrunId":"ekr-bot","receteSatirId":"rc-0","uretimId":"rz-rz2","receteMiktar":3,"receteProses":"Dikim"}]
+  SUNUCU · bildirim: Teslim kaydedilemedi — hiçbir değişiklik yapılmadı (KR087: "Ekran Bot" reçetesinde "ASTAR" satırının birim miktarı değişmiş (şimdi 5, ekranda 3) — eski miktarla tüketim yapılmadı, teslim kaydedilmedi, hiçbir şey )
+  miktarlar: {"k1":100,"k2":100,"siyah":100} · kayıt izi AYNI
+  ✓ 4 · eski birim miktarla (3 → toplam 30) tüketim SESSİZCE KABUL EDİLMEDİ: teslim reddedildi (KR087); fiş, hareket, cari, varyant, atama, üretim kaydı ve miktarlar AYNI
+
+■ 5 · BAYAT RENK: sayfa yenilenir (güncel reçete: Kahve K2 · 5); RZ2 formu açıkken satırın rengi başka cihazdan Siyah yapılır
+  GİDEN · tüketim satırı: [{"varyantId":null,"renkId":null,"renk":"Kahve","miktar":-50,"receteUrunId":"ekr-bot","receteSatirId":"rc-0","uretimId":"rz-rz2","receteMiktar":5,"receteProses":"Dikim"}]
+  SUNUCU · bildirim: Teslim kaydedilemedi — hiçbir değişiklik yapılmadı (KR083: "Ekran Bot" reçetesinde "ASTAR" satırının rengi "Siyah"; tüketim satırı başka bir renk gösteriyor ("Kahve") — reçete değişmiş olabilir. Teslim kaydedilme) ‖ Başka cihazdan güncellendi: Stok
+  miktarlar: {"k1":100,"k2":100,"siyah":100} · kayıt izi AYNI
+  ✓ 5 · yenilenen ekran güncel birim miktarı (5) gönderdi; rengi bayat olduğu için teslim reddedildi (KR083); hiçbir kayıt ve miktar değişmedi
+
+■ 6 · BAYAT PROSES: sayfa yenilenir; RZ2 formu açıkken satır başka cihazdan "Saya" prosesine alınır
+  GİDEN · tüketim satırı: [{"varyantId":"v-astar-siyah","renkId":"r-siyah","renk":"Siyah","miktar":-50,"receteUrunId":"ekr-bot","receteSatirId":"rc-0","uretimId":"rz-rz2","receteMiktar":5,"receteProses":"Dikim"}]
+  SUNUCU · bildirim: Teslim kaydedilemedi — hiçbir değişiklik yapılmadı (KR087: "Ekran Bot" reçetesinde "ASTAR" satırının prosesi değişmiş (şimdi "Saya", ekranda "Dikim") — teslim kaydedilmedi, hiçbir şey yazılmadı. Sayfayı yenileyip) ‖ Başka cihazdan güncellendi: Stok
+  miktarlar: {"k1":100,"k2":100,"siyah":100} · kayıt izi AYNI
+  ✓ 6 · satır artık Dikim'in değil; ekran eski prosesle gönderdi → teslim reddedildi (KR087); hiçbir kayıt ve miktar değişmedi
+
+■ 7 · ÜRETİM EMRİ SUNUCUDA YOK: RZ3 teslim formu açıkken emir sunucudan silinir (ekranda duruyor)
+  giden fis_kes isteği: 0 · bildirim: Başka cihazdan güncellendi: Üretim ‖ Teslim kaydedilemedi — hiçbir değişiklik yapılmadı (Üretim emri sunucuya henüz kaydedilmemiş — tüketim gönderilmedi, hiçbir şey yazılmadı. Bağlantıyı kontrol edin; emir kaydedilince yeniden deneyin.) ‖ Teslim kaydedilemedi — hiçbir değişiklik yapılmadı (Üretim emri sunucuya henüz kaydedilmemiş — tüketim gönderilmedi, hiçbir şey yazılmadı. Bağlantıyı kontrol edin; emir kaydedilince · miktarlar: {"k1":100,"k2":100,"siyah":100} · kayıt sayıları AYNI
+  ✓ 7 · emir sunucuda yokken tüketim GÖNDERİLMEDİ (istemci emri sordu, bulamadı); açıklama gösterildi; hiçbir kayıt ve miktar değişmedi
+
+■ 8 · GÜNCEL REÇETEYLE: sayfa yenilenir, RZ2 teslim alınır (reçete şimdi Siyah · 5 · Dikim)
+  GİDEN · tüketim satırı: [{"varyantId":"v-astar-siyah","renkId":"r-siyah","renk":"Siyah","miktar":-50,"receteUrunId":"ekr-bot","receteSatirId":"rc-0","uretimId":"rz-rz2","receteMiktar":5,"receteProses":"Dikim"}]
+  SUNUCU · bildirim: ÜRT-261201002 · RZ2 tüm prosesler tamamlandı — mamul stoğa eklendi ‖ Başka cihazdan güncellendi: Stok · miktarlar: {"k1":100,"k2":100,"siyah":50}
+  ✓ 8 · yenilenen ekran güncel reçeteyle teslim aldı: 10 çift × 5 = 50, Siyah varyantından; satır kimliği hâlâ rc-0
+
+  sayfa hatası: []
+SONUÇ: 12 geçti · 0 kaldı
