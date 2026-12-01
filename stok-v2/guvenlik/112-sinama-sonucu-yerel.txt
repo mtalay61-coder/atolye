@@ -1,0 +1,31 @@
+112 yerel sınama
+== b12_vosyr11
+ sira |                                kontrol                                |                        deger                         
+------+-----------------------------------------------------------------------+------------------------------------------------------
+    1 | paket sürümü (rct_surum)                                              | 11
+    2 | KR094 adım düzeyi renk açığı (sürüm 12)                               | yok
+    3 | KR095 ürün düzeyi renk açığı (sürüm 13)                               | yok
+    4 | KR096 beden kapsamı (sürüm 14)                                        | yok
+    5 | KR097 işaretsiz / bağsız üretim fişi (sürüm 15)                       | yok
+    6 | fis_kes teslim denetimi çağrısı (1 olmalı)                            | 1
+    7 | teslim denetimi işlevleri dışarıdan çağrılamaz (anon / authenticated) | evet
+    8 | sürüm kapısı (bu paket DEĞİŞTİRMEZ)                                   | min_istemci_surum = BOŞ · fiş kuralları açık = false
+    9 | açık üretim (tamamlanmamış adımı olan)                                | 0
+(9 rows)
+
+LF md5 3f4093a2d0b8d801e2bc5cc891d1454d · CRLF md5 3f4093a2d0b8d801e2bc5cc891d1454d · salt okur: hatasız
+== b12_vosyr15
+ sira |                                kontrol                                |                        deger                         
+------+-----------------------------------------------------------------------+------------------------------------------------------
+    1 | paket sürümü (rct_surum)                                              | 15
+    2 | KR094 adım düzeyi renk açığı (sürüm 12)                               | var
+    3 | KR095 ürün düzeyi renk açığı (sürüm 13)                               | var
+    4 | KR096 beden kapsamı (sürüm 14)                                        | var
+    5 | KR097 işaretsiz / bağsız üretim fişi (sürüm 15)                       | var
+    6 | fis_kes teslim denetimi çağrısı (1 olmalı)                            | 1
+    7 | teslim denetimi işlevleri dışarıdan çağrılamaz (anon / authenticated) | evet
+    8 | sürüm kapısı (bu paket DEĞİŞTİRMEZ)                                   | min_istemci_surum = BOŞ · fiş kuralları açık = false
+    9 | açık üretim (tamamlanmamış adımı olan)                                | 0
+(9 rows)
+
+LF md5 9ca6701d90aadcdc5d25a45767cdcb1f · CRLF md5 9ca6701d90aadcdc5d25a45767cdcb1f · salt okur: hatasız
