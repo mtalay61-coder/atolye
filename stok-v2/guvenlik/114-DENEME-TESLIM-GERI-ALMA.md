@@ -113,3 +113,14 @@ verirse yeniden denenmez; Ö2 alınıp durulur. Ö2'de stok ya da bakiye Ö0'a d
   **0**, Bordo Süet / 40 **−4**, Siyah / 40 −4, renksiz 0; 008 İPTAL; tahakkuk 0; cari 0. 10001'in geri alması ayrıca 114 ile (10001)
   doğrulanır. `115-deneme-geri-alma-tani-salt-okur.sql` (fiş iptal sebebi / eden, atamalar, günlük) hazırlandı; kullanıcı açıklaması
   sonrası gerekmedi, yalnız gerekirse kullanılır.
+- **Ö2 (10002 doğru geri alındıktan sonra, kullanıcının çıktısı) — düzeltilmiş hedefle birebir:** ÜRT-261201008 **duruyor, İPTAL**
+  2026-12-01 20:19 UTC · sebep "Üretim teslimi geri alındı (10002 · Kesim)" · 2 satır, ikisi de iptal işaretli (Bej −2 reçete bağı korunmuş,
+  Bordo Süet / 40 +2). Stok: Bej / ölçüsüz **0**, Bordo Süet / 40 **−4**, Siyah / 40 −4, renksiz 0 (= Ö0 − ÜRT-261201007'nin etkisi; 008'in
+  net etkisi 0). Cari DENEME USTA 0 / 0 satır (üç ölçümde de 0). A: stoğa eklendi **false**, bölüm tahakkuku **0** (Ö0 ile aynı), aşama
+  "Kesim" (Ö0 "Planlandı" — kural 5 kalıntısı). B: teslim **false**, teslim zamanı **yok**; personel DENEME USTA, miktar 2, bedenler 40:2,
+  verildi true, verilen anahtar 1 → Ö0 ile aynı; `sonuc` {saglam 40:2} ve `fisNo` 10002-Kesim **kalıntı** (kural 5, canlıda doğrulandı).
+  Z: geçerli 0 · iptal 1 · toplamlar 0. X: yeni dış hareket yok (yalnız 007'nin İPTAL'i, 10001'in geri alması).
+  **Sonuç:** R15 + 1.744.90 ile teslim (reçete tüketimi + mamul girişi + KESİMHANE tahakkuku) ve geri alma (fiş / satır iptal izi, stok,
+  tahakkuk, atama teslim durumu) koddan yazılan beklentiyle uyumlu. Açık: (1) kalıntı alanlar (`sonuc`, `fisNo`, aşama) — istemci
+  düzeltmesi ayrı onay; (2) cari yolu (fasoncu) bu denemede ölçülmedi; (3) 10001'in geri alması `6-DENEME-10001` ile doğrulanabilir;
+  (4) 10001 ve 10002 açık deneme üretimi olarak kaldı (iş personelde) — silme / bırakma ayrı karar.
