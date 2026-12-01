@@ -83,3 +83,11 @@ Bölüm 3 için ürünün renkleri `stk_varyant` (etkin) + `stk_renk` (etkin) ka
 
 AÇIK-1 (beden eşleşmesi), AÇIK-3 (tamir seçimi, eski kalan iş, durdurma kipi) — 105. AÇIK-2 (eski istemci) kısmen kapandı: ürün düzeyi renk
 açığında eski istemci de reddedilir (KR095); işaretsiz fişte öteki teslim denetimleri (R8–R12) hâlâ yapılmaz. K1, `recete-genis`, SF-261130001.
+
+## 8. Taze yedek (1 Aralık 17:23 UTC, kullanıcı onayıyla — yalnız yedek)
+
+GitHub Actions koşusu `46702583583` (Gece yedeği, workflow_dispatch, main) — **success**:
+`döküm 75 sn · public.dump 2652 KB · 45 tablo` → `SINAMA TAMAM: 45 tablonun satır sayıları, fonksiyon / tetikleyici özetleri, kullanıcı ve dosya
+kayıtları canlıyla AYNI` → `OneDrive 2026-12-01-2026: 12 dosya, OneDrive'daki kopyalar yereldekiyle bayt bayt aynı (boyut + özet)` → saklama:
+19 klasör, 0 silindi → OneDrive erişimi yenilendi ve saklandı. (Ondan önce: zamanlanmış koşu `46687474009`, 16:08 UTC, success.)
+Geri yükleme kabındaki pg_cron / pg_net / supabase_vault "yok" hataları Supabase'e özgü eklentilerdir; sınama `public` envanterini karşılaştırır.
