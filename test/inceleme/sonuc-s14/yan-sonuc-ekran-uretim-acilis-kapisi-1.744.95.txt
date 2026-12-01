@@ -1,0 +1,18 @@
+ekran-uretim-acilis-kapisi · istemci 1.744.95 · PostgreSQL kipi (şablon b12_vosyr14) · Paket R sürüm 14
+
+■ S1 · Ekran Bot · "Kömür" (renk kaydının yeni adı; reçete satırlarında eski ad "Siyah", kimlik aynı r-siyah) — 40 × 2
+  renk düğmeleri: ["Kömür","Taba"] · kapı: null · Oluştur pasif: false · yeni üretim: ["ekr-bot|Kömür|r-siyah|Üretim"] · bildirim: Üretim siparişi oluşturuldu
+  ✗ KALDI S1 · renk adı değişmiş: kapı YOK, üretim açıldı; adımlar reçeteden KİMLİKLE (Kesim, Dikim — eski adla kural tek 'Üretim' adımı verirdi) — görülen [null,["Üretim"]] · beklenen [null,["Kesim,Dikim"]]
+
+■ S2 · Ekran Bot · "Taba" (reçetede Taba satırı yok) — 40 × 2
+  kapı: null · Oluştur pasif: false · yeni üretim: ["ekr-bot|Taba|srenk-b0f70f1be079|Üretim"] · bildirim: Üretim siparişi oluşturuldu
+  ✗ KALDI S2 · eşleşmeyen renk: açılış ENGELLİ (uyarı renk eksiği olarak işaretli, 'Oluştur' pasif, kayıt yok) — görülen [false,false,["ekr-bot|Taba|srenk-b0f70f1be079|Üretim"]] · beklenen [true,true,[]]
+  ✗ KALDI S2b · uyarı eksik bağlantıyı açıkça söyler: seçilen renk + reçetedeki mamul renkleri + yapılacak iş — görülen false · beklenen true
+
+■ S3 · İnceleme Bot (reçetesiz) · model rengi 1054 — 40 × 1
+  renk düğmeleri: ["1054 - Kömür/Vizon Yılan"]
+  kapı: null · Oluştur pasif: false · yeni üretim: ["inc-bot|1054 - Kömür/Vizon Yılan|k-1054|Üretim"] · bildirim: Üretim siparişi oluşturuldu
+  ✓ S3 · gerçekten reçetesiz ürün: bugünkü akış — kapı YOK, açıldı, tek 'Üretim' adımı
+
+  sayfa hatası: []
+SONUÇ: 1 geçti · 3 kaldı
