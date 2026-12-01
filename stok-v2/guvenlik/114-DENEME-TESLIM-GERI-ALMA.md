@@ -164,3 +164,7 @@ Kalıntı alan (`sonuc`, `fisNo`, aşama) düzeltmesi bu plandan ayrı.
   iptal işaretli: 005 (oluşturma 12:42 → iptal 15:28), 006 (15:28 → 15:29), **007 (15:29 → 20:18 — yanlışlıkla yapılan geri alma)**.
   Stoğa eklendi false · bölüm tahakkuku 0 · aşama Kesim · cari 0. Z: fiş 3 (geçerli 0) · toplamlar 0. Sonuç: 10001'in geri alması da
   kurala uygun; yanlış kartta yapılmış olması dışında veri tutarlı (yalnız deneme ürününe etki, iz korunmuş).
+- **Ek B · Ö0 (10003, kullanıcının çıktısı):** planla iki fark — üretim önceden açılmış, **1068 - Siyah · 40:5** (Bordo Süet 40:2 değil) ve iş
+  Ö-plan alınmadan "Deneme Fason"a verilmiş (atama-mx55rdqs-zk4f, verilen DENEME HAMMADDE Standart / Standart 5). Fiş 0, eski iz yok. P:
+  hammadde Standart / Standart −5 (satır `…6f5i`), Siyah / 40 +5, **işçilik "bölüm KESİMHANE tahakkuku 50" — fasoncu SAYILMIYOR** →
+  teslim ALINMADI. Neden: canlıda Tanımlar'daki Fasoncu tipi "Tedarikçi gibi"; cari kaydının alt tipi kontrol ediliyor (117, salt okur).
