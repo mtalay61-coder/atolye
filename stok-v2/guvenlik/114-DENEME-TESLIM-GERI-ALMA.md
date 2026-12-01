@@ -184,3 +184,12 @@ Kalıntı alan (`sonuc`, `fisNo`, aşama) düzeltmesi bu plandan ayrı.
   "Kesim işçilik ücreti — Deneme Ürün · 5 adet × 10 ₺"**. Stok: renksiz 0 → −5, Siyah / 40 −4 → +1; Bej 0, Bordo Süet −4 değişmedi.
   Deneme Fason: Alacak 0 → 50 (1 satır). Bölüm tahakkuku **0** (fasoncu). Atama teslim true 20:45:32 UTC, sonuc 40:5, fisNo 10003-Kesim.
   Aşama Tamamlandı, stoğa eklendi true. X değişmedi. R15 kabul etti.
+- **Ek B · Ö2 (geri alma sonrası, kullanıcının çıktısı) — Ö0 ile birebir:** ÜRT-261201009 **duruyor, İPTAL** 2026-12-01 20:47 UTC · sebep "Üretim
+  teslimi geri alındı (10003 · Kesim)" · 2 stok satırı iptal işaretli; **cari satırı (Deneme Fason, Alacak 50 TRY) İPTAL olarak duruyor**.
+  Stok: renksiz / ölçüsüz **0**, Siyah / 40 **−4**, Bej 0, Bordo Süet / 40 −4 (= Ö0). Deneme Fason **Borç 0 · Alacak 0 · geçerli satır 0**
+  (= Ö0). Tahakkuk 0 · stoğa eklendi false. Atama teslim false · teslim zamanı yok · personel / miktar / bedenler / verilen = Ö0; `sonuc` /
+  `fisNo` / aşama "Kesim" kalıntısı (kural 5). Z: geçerli 0 · iptal 1 · cari satır 1 (geçerli 0). P yeniden Ö0'daki beklentiyi veriyor.
+  **Ek B sonucu:** fasoncu işçiliği teslimde aynı ÜRT fişiyle cariye ALACAK yazılıyor, geri almada iptal izli olarak kalkıyor; bakiye
+  Ö0'a dönüyor. Üç yol (stok, bölüm tahakkuku, cari) canlıda R15 + 1.744.90 ile doğrulandı.
+  Açık kalanlar: kalıntı alan düzeltmesi (ayrı onay); gerçek fasoncuların Tedarikçi tipinde olup iş verme listesinde çıkmaması (bulgu);
+  Tanımlar'daki kullanılmayan "Fasoncu1" tipi; açık deneme üretimleri 10001 / 10002 / 10003 ve Deneme Fason carisi (silme / bırakma kararı).
