@@ -172,3 +172,9 @@ Kayıt: `test/inceleme/kosu-yayin-1.744.94/kosu.log`. Altın dosyalarına bu tur
   **AÇIK-7 genişledi (ayrı iş, onay bekler):** (i) yeni renkte kopyalanan satırın `renkId`'si yeniden çözülmeli / yer tutucuda boşaltılmalı;
   (ii) hem renkli hem renksiz hammaddede "Standart" tahmini işaretsiz yazılmamalı; (iii) reçete tablosunda renksiz "Standart" değil
   "Renksiz" yazılmalı; (iv) canlıdaki etkilenmiş satırlar için salt okur tarama + kullanıcı onaylı düzeltme. 1.744.94 geri dönüşü gerekmez.
+- **Cihaz kontrolü 1 (kullanıcı):** sürüm **1.744.94** görünüyor ✔.
+- **Cihaz kontrolü 3 — yapılamıyor (koddan):** Çıkan tablosu (310, "Beklenen vs gerçekleşen" matrisi) yalnız **tamamlanmış** adımın detayında
+  çizilir (`p.tamamlandiMi && detayAcik`). 10001 / 10002 / 10003'ün Kesim adımları geri alındığı için tamamlanmamış → tablo hiç görünmez.
+  Canlıda şu an iptal geçmişi olan tamamlanmış bir adım yok. Seçenek: (a) yerel sınamaya dayan (ekran-uretim-cikan × R15 14/14, iptal +
+  yeniden teslim maddesi dahil); (b) kullanıcı onayıyla bir deneme üretiminde yeniden teslim (ör. 10002 → Çıkan yalnız yeni teslimin 2'si,
+  iptal edilen 008 sayılmaz) ve ardından geri alma.
