@@ -90,3 +90,8 @@ K3 / K4 / K9, `r-beden-kapsam` B10, `r-teslim-beden` E1, `surum-kapisi` T2, `ekr
   dışarıdan çağrılamaz, bugün reddedilecek satır 0 / 0 / 0, kimliksiz emir 0 / 1. 112: sürüm 11 · KR094–KR097 yok · teslim denetimi
   çağrısı 1 · dışarıdan çağrılamaz evet · kapı BOŞ · fiş kuralları false · açık üretim 0. **Bütün koşullar sağlandı** → kurulum dosyası
   (`684360b6…1f0c41`, yeniden denetlendi) kullanıcıya gönderildi.
+- **Adım 2 · kurulum:** kullanıcı `78-r-uygula.sql` (`684360b6…1f0c41`) dosyasını SQL Editor'de çalıştırdı.
+- **Adım 3 · kurulum sonrası genel durum (kullanıcının çıktısı):** `99|GENEL|KURULU` · satır 8 **sürüm 15** (oturumlu kullanıcı sorabilir
+  evet) · tetikleyici 1 · işlevler 4/4 · fiş yolu stk_yaz / stk_fis_kaydet evet · dışarıdan çağrılamaz evet · Paket Y / S önkoşulları evet ·
+  reçete satırı 222 (bilgi değerleri kurulum öncesiyle aynı) · reddedilecek 0 / 0 / 0 · kimliksiz emir 0 / 1. Beklentiyle uyumlu.
+  112 kurulum sonrası çıktısı (dört kural, çağrı sayısı, kapı) bekleniyor.
