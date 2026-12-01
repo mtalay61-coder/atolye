@@ -145,3 +145,9 @@ Kayıt: `test/inceleme/kosu-yayin-1.744.94/kosu.log`. Altın dosyalarına bu tur
   "reçete onaydan sonra değişti — üretim için reçeteyi yeniden onaylayın", Oluştur pasif. Bu 1.744.90'da da aynı (1.744.94 değişikliği değil);
   300'de kapı sırası: önce onay, sonra 1.744.94 renk kapısı → renk kapısının iletisi onay bekleyen üründe GÖRÜNMEZ (beklenen, tasarım).
   Beklenmedik sonuç değil; geri dönüş gerekmez. Renk kapısını görmek için reçetenin yeniden onaylanması gerekir (kullanıcı kararı).
+- **Cihaz kontrolü 2 (devam, 00:24):** kullanıcı reçeteyi yeniden onayladı (02.12 00:22). Reçete tablosunda DENEME HAMMADDE · 1047 - BEJ NAPA
+  hücresi **"Standart"** — mevcut kendiliğinden eşleştirme (160 v1.564 / v1.605: yeni mamul rengi eklenince çözülebilen boş eşleşmeler,
+  renksiz hammaddede "Standart", sessizce doldurulur; onaydan önce tabloda görünür). Böylece 1047'ye bağlı reçete satırı VAR → 1.744.94 renk
+  kapısı doğru olarak engellemiyor, üretim açılıyor. Kapının tetiklendiği durum (onaylı reçete + seçilen renge kimlik / adla uyan satır yok —
+  canlı olay 10001) Deneme Ürün'de artık yok; canlıda doğrulanması için reçeteyi bilerek bozmak gerekir → yapılmadı. Kapı yerel ekran
+  sınamasında 4/4 (yayındaki 1.744.90: 1/3 kaldı). Beklenmedik sonuç değil.
