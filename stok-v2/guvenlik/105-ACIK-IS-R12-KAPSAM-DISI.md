@@ -25,7 +25,7 @@ Aşağıdaki yollarda hammadde düşülmeden yalnız mamul yazan teslim R12 kuru
 - **Karar bekleyen:** işaretsiz ÜRT teslimleri sunucuda tümden reddedilsin mi (eski istemciyi zorla günceller; geri dönüş istemcisi
   1.744.48 tabanlı olursa onu da durdurur — 1.744.93 işaretli olduğu için etkilenmez)?
 
-## AÇIK-4 · Varsayılan "Üretim" adımı (canlı olayın asıl yolu — 106)
+## AÇIK-4 · Varsayılan "Üretim" adımı (canlı olayın asıl yolu — 106) — YERELDE TAMAMLANDI (108: 1.744.94 + R13; canlıya uygulanmadı)
 
 - **Durum:** üretim açılırken reçetede rengine ADLA uyan satır yoksa üretim tek "Üretim" adımı alır (`080-proses-ver.jsx` 55–67); teslimde
   bu adımın reçete satırı olmadığı için yalnız mamul yazılır. Sunucu (R11 ve R12) bunu "reçetesiz adım" sayar, kabul eder.
