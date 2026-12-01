@@ -30,3 +30,11 @@ Ayrıca adım kuralı ADLA eşleştiriyor; tüketim kuralı (055 / R11) kimlikle
 - Canlıda tamamlanmamış adımı olan **hiç üretim yok**; R12 bugün kurulsa **hiçbir üretimi durdurmaz**. Reçete açığı listesi BOŞ.
 - 0 sonucu "reçeteler tamam" demek DEĞİLDİR: yalnız şu an açık üretim olmadığı için ölçülecek adım yok. Yeni açılacak üretimlerde
   açık çıkabilir; R12 kurulursa ilk teslimde KR094 ile görünür.
+
+## 107 · güncel etki (canlı, 1 Aralık)
+
+`açık üretim 0 · KR095 0 · KR094 0 · açılış engeli (ürün–renk) 0 · mamul rengi boş 0 · "Üretim" adımlı açık üretim 0`
+
+- Bugün R13 kurulsa hiçbir açık üretim durmaz (açık üretim yok). 1.744.94 bugün yayınlansa ölçülen hiçbir ürün–renk için açılış engellenmez.
+- **Payda bilinmiyor:** 107 kaç reçeteli ürünü / ürün–renk çiftini değerlendirdiğini yazmaz; bölüm 3 renkli varyantı olmayan reçeteli
+  ürünlere bakamaz. "0" bu yüzden henüz "reçeteler tamam" sayılmaz → **109** (payda, salt okur) sonucu bekleniyor.

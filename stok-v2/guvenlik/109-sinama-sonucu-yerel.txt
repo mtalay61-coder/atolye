@@ -1,0 +1,11 @@
+109 yerel sınama (107 kurgusu + reçeteli ama varyantı olmayan 'Renksiz Model'): beklenen reçeteli ürün 3, çift Ekran Bot Siyah/Taba (uyar) + İnceleme Bot 1054 (engel), bakılamayan Renksiz Model
+ sira |                     bolum                     |                                                                                satir                                                                                 
+------+-----------------------------------------------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------
+    0 | ÖZET                                          | reçeteli ürün 3 · reçete satırı (sayılan) 4 · değerlendirilen ürün–renk çifti 3 (uyan 2, açılış engeli 1) · renkli varyantı OLMAYAN reçeteli ürün 1 · üretim kaydı 4
+    1 | değerlendirilen ürün–renk                     | Ekran Bot · Siyah · uyan satır 1
+    1 | değerlendirilen ürün–renk                     | Ekran Bot · Taba · uyan satır 1
+    1 | değerlendirilen ürün–renk                     | İnceleme Bot · 1054 - Siyah/Vizon Yılan · uyan satır 0
+    2 | BAKILAMAYAN: reçeteli ama renkli varyantı yok | Renksiz Model · reçete renkleri: Lacivert
+(5 rows)
+
+LF md5 7094565287636634677e056ea8f40ee8 · CRLF md5 7094565287636634677e056ea8f40ee8 · salt okur oturumda: hatasız
