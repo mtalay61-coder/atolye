@@ -1,0 +1,36 @@
+r-recete-acik-sina · şablon b12_vosyr12 · Paket R: KURULU · sürüm 12 · beklenen (A, H): KR094
+— A · Kesim satırı yalnız Taba mamul için; emir Siyah; teslim yalnız mamul (işaretli)
+  ✓ A1 proses satırı var, hiçbiri emrin rengine uymuyor: KR094
+  ✓ A2 retten sonra fiş, hareket, varyant, atama ve miktarlar AYNI; iş teslim alınmadı
+  ✓ A3 ileti (istemcinin gösterdiği ilk 160 karakterde) adımı, rengi ve yapılacak işi söyler
+— B · Kesim'de reçete satırı hiç yok (Dikim satırı var, Siyah)
+  ✓ B1 tüketimi olmayan proses: kabul, iş teslim alındı
+— C · A'nın durumu, İŞARETSİZ yük (eski istemci)
+  ✓ C1 eski istemci (işaretsiz): bugünkü yol, kabul
+— D · tamir işi, hammadde seçilmemiş, satır rengi uymuyor
+  ✓ D1 tamirde seçilen hammadde yok → sayılacak satır yok: kabul
+— E · satırın hammaddesi kayıtlı değil
+  ✓ E1 hammaddesi kayıtlı olmayan satır sayılmaz: kabul
+— F · mamul rengi adı farklı ('SİYAH ESKİ'), kimliği emrinki (r-siyah)
+  ✓ F1 kimlikle uyuyor → KR094 DEĞİL; tüketimsiz teslim eksik satırdan KR093
+  ✓ F2 tüketimli yük: mevcut satır kuralı (ad–kimlik çelişkisi KR081) — KR094 değil
+— G · Kesim'de bir satır Siyah (uyar), bir satır Taba (uymaz)
+  ✓ G1 en az bir satır uyuyor: uyan tüketilir, kabul
+— H · ara proses Boya: satırı yalnız Taba için; Dikim teslimiyle birlikte (aynı istekte iki fiş değil, Boya fişi tek başına)
+  ✓ H1 ara proses satırı var, hiçbiri uymuyor: KR094
+  ✓ H2 retten sonra hiçbir şey yazılmadı
+— K · ÜRÜN DÜZEYİ (sürüm 13, AÇIK-4): ürünün reçetesinde emrin rengine uyan HİÇBİR satır yok — beklenen: tamam
+  ✓ K1 eşleşmeyen renk (reçete yalnız Taba, emir Siyah), adım Kesim, işaretli: KR094 (sürüm 12: adım düzeyi)
+  ✓ K2 CANLI OLAY: varsayılan 'Üretim' adımı (adımın satırı yok), işaretli: tamam (sürüm 12'de 'reçetesiz adım' sayılıp kabul)
+  ✓ K3 aynı durum ESKİ İSTEMCİ (işaretsiz, bağsız): tamam
+  ✓ K4 eski istemci, adım adı 'Üretim' DEĞİL (Dikim): karar adla değil reçeteyle — tamam
+  · RENK ADI DEĞİŞİKLİĞİ: satırın mamul rengi adı 'Kömür' ama kimliği emrinki (r-siyah)
+  ✓ K6 renk adı değişmiş satır KİMLİKLE uyuyor: ürün düzeyi açık YOK; Dikim (satırı yok) meşru tüketimsiz adım — kabul
+  · AYNI ADLI FARKLI KİMLİK: satır 'Siyah' adlı ama r-siyah2 kaydına bağlı; emir Siyah / r-siyah
+  ✓ K7 aynı ad, farklı kimlik: adla eşleşmiş SAYILMAZ — tamam
+  · GERÇEKTEN REÇETESİZ ÜRÜN ve MEŞRU TÜKETİMSİZ PROSES
+  ✓ K8 reçetesiz ürün, 'Üretim' adımı: bugünkü yol, kabul
+  ✓ K9 reçetesiz ürün, eski istemci: kabul
+  ✓ K10 reçete Siyah'a uyar (Kesim), teslim Dikim (satırı yok): meşru tüketimsiz proses, kabul
+  ✓ K11 yalnız hammaddesi silinmiş satır (Taba): sayılmaz → reçetesiz, kabul
+SONUÇ: 22 geçti · 0 kaldı
