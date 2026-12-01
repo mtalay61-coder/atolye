@@ -61,7 +61,15 @@ const surum = () => (fs.readFileSync(path.join(ISTEMCI, "src/015-sabitler.jsx"),
   await s.locator('button:has-text("Barkodlar"):visible').first().click({ timeout: 5000 }).catch(() => {}); await s.waitForTimeout(900);
   const kart = [...new Set(((await s.locator('[data-urun-karti="dh1"]:visible').first().innerText().catch(() => "")).match(/90\d{10}/g) || []))].sort();
   yaz(`  kart barkodları: ${JSON.stringify(kart)}`);
-  k_("3 · geri dönüş renksiz için 0021 basar (1.744.48 davranışı), Bej 0015", [kart], [["900969001500", "900969002100"]]);
+  // GERİ DÖNÜŞÜN KOD TABANI (1 Aralık): 1.744.77…1.744.91 geri dönüşleri 1.744.48 kodudur → renksizde 0021 basar. 1.744.93 ise 1.744.90
+  // kodudur (yayındaki); 1.744.74+ renksizi 0000 basar. Taban, istemcinin SURUM_GECMISI'ndeki ilk kaydın "GERİ DÖNÜŞ … kod X ile aynıdır"
+  // cümlesinden okunur; bulunamazsa eski beklenti (1.744.48).
+  const gecmis = fs.readFileSync(path.join(ISTEMCI, "src/015-sabitler.jsx"), "utf8");
+  const taban = ((gecmis.match(/kod (1\.744\.\d+)(?: \(yayındaki\))? ile aynıdır/) || [])[1]) || "1.744.48";
+  const yeniBasar = Number(taban.split(".")[2]) >= 74;
+  yaz(`  geri dönüşün kod tabanı: ${taban} → renksizde ${yeniBasar ? "0000" : "0021"} basması beklenir`);
+  k_(`3 · geri dönüş renksiz için ${yeniBasar ? "0000 basar (1.744.74+ davranışı, yayındaki 1.744.90 ile aynı)" : "0021 basar (1.744.48 davranışı)"}, Bej 0015`, [kart],
+     [yeniBasar ? ["900969000000", "900969001500"] : ["900969001500", "900969002100"]]);
   k_("4 · okutma salt okumadır: sunucuda varyant / hareket / fiş sayıları AYNI", [await iz()], [i0]);
   yaz(`\n  sayfa hatası: ${JSON.stringify(a.hatalar)}`); yaz(`SONUÇ: ${gecen} geçti · ${kalan} kaldı`);
   fs.writeFileSync(path.join(__dirname, `sonuc-ekran-geri-donus-0000-okut-${surum()}.txt`), satirlar.join("\n") + "\n");

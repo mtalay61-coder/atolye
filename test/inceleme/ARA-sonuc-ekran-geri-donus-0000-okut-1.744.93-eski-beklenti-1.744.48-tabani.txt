@@ -1,0 +1,20 @@
+ekran-geri-donus-0000-okut · istemci 1.744.93 (/home/user/atolye-g93) · PostgreSQL kipi (şablon b12_vosyr12)
+
+■ 1 · RENKSIZ HAMMADDE (stok no 969): YENİ 0000 etiketi (adayın basacağı) ve ESKİ 0021 (geri dönüşün bastığı)
+  yeni 900969000000 → {"urun":"RENKSIZ HAMMADDE","isaretli":["Standart/Standart"]}
+  eski 900969002100 → {"urun":"RENKSIZ HAMMADDE","isaretli":["Standart/Standart"]}
+  Bej  900969001500 → {"urun":"RENKSIZ HAMMADDE","isaretli":["Bej/Standart"]}
+  ✓ 1 · yeni 0000 ve eski 0021 AYNI ürün + AYNI işaretli satır; sunucuda tek varyant (v1-r); Bej ayrı satır
+
+■ 2 · OLCULU HAMMADDE (stok no 950, renksiz · 36): yeni 0000·88 ve eski 0021·88
+  yeni 900950000088 → {"urun":"OLCULU HAMMADDE","isaretli":["Standart/36"]}
+  eski 900950002188 → {"urun":"OLCULU HAMMADDE","isaretli":["Standart/36"]}
+  ✓ 2 · yeni ve eski etiket aynı ürün + aynı işaretli satır (36); sunucuda tek varyant (v5-r36)
+
+■ 3 · Geri dönüşün kartta basacağı barkod (ölçüm: 1.744.48 gibi renksizde Tanımlar'daki Standart kaydının kodu)
+  kart barkodları: ["900969000000","900969001500"]
+  ✗ KALDI 3 · geri dönüş renksiz için 0021 basar (1.744.48 davranışı), Bej 0015 — görülen [["900969000000","900969001500"]] · beklenen [["900969001500","900969002100"]]
+  ✓ 4 · okutma salt okumadır: sunucuda varyant / hareket / fiş sayıları AYNI
+
+  sayfa hatası: []
+SONUÇ: 3 geçti · 1 kaldı
