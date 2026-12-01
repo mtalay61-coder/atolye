@@ -1,4 +1,4 @@
-# 114 · R15 sonrası kontrollü deneme teslimi ve geri alma (1 Aralık)
+# 114 · R15 sonrası kontrollü deneme teslimi ve geri alma (1 Aralık) — TAMAMLANDI
 
 **Onay (kullanıcı):** R15 doğrulandı (112 beklenen değerler). Yayındaki **1.744.90** ile kontrollü deneme teslimi ve geri alma. Gerçek
 sipariş kullanılmaz; ayrı bir deneme üretimi. Önce mamul / hammadde / üretim miktarları kaydedilir; teslimde mamul girişi ve reçete
@@ -193,3 +193,16 @@ Kalıntı alan (`sonuc`, `fisNo`, aşama) düzeltmesi bu plandan ayrı.
   Ö0'a dönüyor. Üç yol (stok, bölüm tahakkuku, cari) canlıda R15 + 1.744.90 ile doğrulandı.
   Açık kalanlar: kalıntı alan düzeltmesi (ayrı onay); gerçek fasoncuların Tedarikçi tipinde olup iş verme listesinde çıkmaması (bulgu);
   Tanımlar'daki kullanılmayan "Fasoncu1" tipi; açık deneme üretimleri 10001 / 10002 / 10003 ve Deneme Fason carisi (silme / bırakma kararı).
+
+## Kapanış (1 Aralık) — canlı denemeler TAMAMLANDI
+
+Kullanıcı kararı: canlı denemeler tamamlandı; deneme kayıtları (10001 / 10002 / 10003 üretimleri, Deneme Fason carisi, Tanımlar'daki
+"Fasoncu1" tipi) şimdilik SİLİNMEZ. Sonuç: R15 + 1.744.90 ile teslim ve geri alma stok, bölüm tahakkuku ve fasoncu cari yollarında
+koddan yazılan beklentiyle birebir; geri almada fiş / stok satırı / cari satırı iptal izli kalıyor.
+
+Ayrı açık işler (bu belgenin kapsamı dışında, ayrı onayla):
+- **AÇIK-5 · geri alma kalıntı alanları:** atamanın `sonuc`, `fisNo` alanları ve üretimin saklı `aşama`sı teslim öncesine dönmüyor
+  (079-fisgerial yalnız `tamamlandiMi` / `tamamlanmaTarihi`). Stok / cari / fiş etkisi yok; hurdalı / tamirli teslim geri alınırsa Fire
+  sekmesi geri alınmış hurdayı göstermeye devam edebilir. İstemci düzeltmesi.
+- **AÇIK-6 · fasoncular iş verme listesinde yok:** gerçek fasoncular tip Tedarikçi (Tanımlar: Fasoncu = Tedarikçi gibi); üretim kartı yalnız
+  Personel / Her İkisi listeliyor. Mevcut carilerin tipi DEĞİŞTİRİLMEZ (kullanıcı kararı); çözüm seçenekleri ayrı.
