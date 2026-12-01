@@ -3,6 +3,7 @@
 # Reçete kaydı REST PATCH ile (uygulamanın yolu), tüketim fis_kes RPC'si ile. Kurulum: paketli sıfırlama + B1, K, V, Ö, S, Y, R.
 set -uo pipefail
 cd "$(dirname "$0")/../.."; G=stok-v2/guvenlik
+PS=$(grep -o "^PAKET_SURUMU = [0-9]*" stok-v2/guvenlik/78-r-uret.py | grep -o "[0-9]*$")   # beklenen rct_surum(): üreticideki sabit (sürüm 12, 1 Aralık)
 U=$KOPRU_SUPABASE; A=$KOPRU_SUPABASE_ANAHTAR; P="postgresql://postgres:postgres@127.0.0.1:54322/postgres"; gecen=0; kalan=0
 Q() { psql -X -q -At -v ON_ERROR_STOP=1 "$P" "$@"; }
 k() { if [ "$2" = "$3" ]; then gecen=$((gecen + 1)); echo "  ✓ $1"; else kalan=$((kalan + 1)); echo "  ✗ KALDI $1 — görülen [$2] · beklenen [$3]"; fi; }
@@ -147,7 +148,7 @@ h=$(fis "$AMB" 1.744.64); k "D2 durdurma açıkken reçeteye bağlı tüketim do
 h=$(fis '{@"urunId":"r-astar","renkId":null,"renk":"Siyah","olcuId":null,"olcu":null,"miktar":-1}' 1.744.65); k "D3 durdurma açıkken reçete bağı taşımayan tüketim (geri dönüş istemcisi): HTTP 200" "$h" "200"
 k "D4 geçiş sorgusu: durduruldu; son 15 dakikada reçete bağlı tüketim sayısı ve kullanıcı satırları okunuyor" "$(Q -f $G/78-r-gecis-salt-okur.sql | head -1 | cut -d'|' -f3 | cut -c1-10)|$(Q -f $G/78-r-gecis-salt-okur.sql | grep -c 'kullanıcı ')" "DURDURULDU|1"
 Q -f $G/78-r-surdur.sql > /dev/null 2>&1
-h=$(ist GET rpc/rct_surum "" 1.744.61); k "B7 istemcinin sorduğu sürüm (GET rpc/rct_surum, oturum açmış kullanıcı): HTTP 200, 11" "$h|$(cat /tmp/r-api.out)" "200|11"
+h=$(ist GET rpc/rct_surum "" 1.744.61); k "B7 istemcinin sorduğu sürüm (GET rpc/rct_surum, oturum açmış kullanıcı): HTTP 200, $PS" "$h|$(cat /tmp/r-api.out)" "200|$PS"
 echo "— kimliksiz (eski) emir · yeni emir kimlikle (HTTP)"
 Q -c "set session_replication_role = replica" -c "insert into public.uretim (id, siparis_no, urun_id, renk, beden_miktarlari, ek) values ('u-eski', 'ESKI-1', 'r-m', 'Siyah', '[{\"beden\":\"40\",\"miktar\":5}]', '{}')" -c "insert into public.stk_varyant (id, urun_id, renk_id, olcu_id, aktif) values ('rv-m-40', 'r-m', 'r-siyah', 'b-40', true)"
 i4=$(iz); m4=$(mik rv-siyah); u4=$(Q -c "select md5(to_jsonb(u)::text) from public.uretim u where id = 'u-eski'")

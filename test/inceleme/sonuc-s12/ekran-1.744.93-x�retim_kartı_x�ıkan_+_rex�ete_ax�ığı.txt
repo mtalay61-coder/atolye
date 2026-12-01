@@ -1,0 +1,62 @@
+istemci 1.744.93 · commit 5170d6e · test.html SHA-256 e4b860d0cf556f8d52c6b1fe548a506f0c511ecf45fbe0e11dca9ca674d31aaa
+— üretim kartı çıkan + reçete açığı
+ekran-uretim-cikan · istemci 1.744.93 · PostgreSQL kipi (şablon b12_vosyr12) · Paket R sürüm 12
+
+■ UT · Siyah 40×1 41×1 · Kesim tam teslim → geri al → yeniden teslim (reçete: DERİ 1 × 2 = 2)
+  teslim: ÜRT-261201001 · UT tüm prosesler tamamlandı — mamul stoğa eklendi
+  tam teslimden sonra: sunucu {"deri":-2,"mamul":2,"bagli":1} · fişler ["Kesim işaret=true · ekr-bot 1, ekr-bot 1, h-deri -2 [rk1]"]
+    kart: ["DERİ · Siyah | çıkan 0 ad | beklenen 2 (2 eksik)"]
+  ✓ UT-1 · sunucu: DERİ −2 reçete satırına bağlı, mamul +2
+  ✗ KALDI UT-2 · kart: Çıkan = Beklenen = 2, eksik yok — görülen [["DERİ · Siyah","0 ad","2 (2 eksik)"]] · beklenen [["DERİ · Siyah","2 ad","2"]]
+  geri al: 1 teslimden sonuncusu geri alındı · bildirim: "Kesim" için 2 adetlik teslim alma işlemi geri alındı — hammadde ve işçilik geri alındı
+  geri almadan sonra: sunucu {"deri":0,"mamul":0,"bagli":0} · fişler ["İPTAL Kesim işaret=true · ekr-bot 1, ekr-bot 1, h-deri -2 [rk1]"]
+    kart: ["adım tamamlanmadı (detay yok)"]
+  ✓ UT-3 · geri alma: sunucuda geçerli hareket kalmadı, adım açık (kartta matris yok)
+  yeniden teslim: ÜRT-261201002 · UT tüm prosesler tamamlandı — mamul stoğa eklendi
+  yeniden teslimden sonra: sunucu {"deri":-2,"mamul":2,"bagli":1} · fişler ["İPTAL Kesim işaret=true · ekr-bot 1, ekr-bot 1, h-deri -2 [rk1]","Kesim işaret=true · ekr-bot 1, ekr-bot 1, h-deri -2 [rk1]"]
+    kart: ["DERİ · Siyah | çıkan 0 ad | beklenen 2 (2 eksik)"]
+  ✗ KALDI UT-4 · yeniden teslim: iptal edilen fiş Çıkan'a SAYILMAZ (2, 4 değil) — görülen [{"deri":-2,"mamul":2,"bagli":1},[["DERİ · Siyah","0 ad","2 (2 eksik)"]]] · beklenen [{"deri":-2,"mamul":2,"bagli":1},[["DERİ · Siyah","2 ad","2"]]]
+
+■ UK · Siyah 40×2 41×2 · Kesim kısmi (41×2) → kalan (40×2) → son teslimi geri al → kalanı yeniden teslim (beklenen 4)
+  1. kısmi: ÜRT-261201003 · 4 adetlik atama teslim alındı (DERİ -2 ad [1×2]) — bu kısım mamul stoğa eklendi — 2 çift ustada kaldı; aynı ustada açık iş olarak duruyor, sonra teslim alınabilir.
+  1. kısmiden sonra: sunucu {"deri":-2,"mamul":2,"bagli":1} · fişler ["Kesim işaret=true · ekr-bot 2, h-deri -2 [rk1]"]
+    kart: ["adım tamamlanmadı (detay yok)"]
+  ✓ UK-1 · kısmi: sunucu DERİ −2 / mamul +2; adım tamamlanmadı
+  2. kısmi (kalan): ÜRT-261201004 · UK tüm prosesler tamamlandı — mamul stoğa eklendi
+  2. kısmiden sonra: sunucu {"deri":-4,"mamul":4,"bagli":2} · fişler ["Kesim işaret=true · ekr-bot 2, h-deri -2 [rk1]","Kesim işaret=true · ekr-bot 2, h-deri -2 [rk1]"]
+    kart: ["DERİ · Siyah | çıkan 0 ad | beklenen 4 (4 eksik)"]
+  ✗ KALDI UK-2 · iki kısmi teslim TOPLANIR: sunucu DERİ −4, kart Çıkan 4 = Beklenen 4 — görülen [{"deri":-4,"mamul":4,"bagli":2},[["DERİ · Siyah","0 ad","4 (4 eksik)"]]] · beklenen [{"deri":-4,"mamul":4,"bagli":2},[["DERİ · Siyah","4 ad","4"]]]
+  geri al (son teslim): 2 teslimden sonuncusu geri alındı · bildirim: "Kesim" için 2 adetlik teslim alma işlemi geri alındı — hammadde ve işçilik geri alındı
+  son teslim geri alındıktan sonra: sunucu {"deri":-2,"mamul":2,"bagli":1} · fişler ["Kesim işaret=true · ekr-bot 2, h-deri -2 [rk1]","İPTAL Kesim işaret=true · ekr-bot 2, h-deri -2 [rk1]"]
+    kart: ["adım tamamlanmadı (detay yok)"]
+  ✓ UK-3 · son teslim geri alındı: sunucu DERİ −2, adım yeniden açık
+  kalan yeniden teslim: ÜRT-261201005 · UK tüm prosesler tamamlandı — mamul stoğa eklendi
+  kalan yeniden teslim edildikten sonra: sunucu {"deri":-4,"mamul":4,"bagli":2} · fişler ["Kesim işaret=true · ekr-bot 2, h-deri -2 [rk1]","İPTAL Kesim işaret=true · ekr-bot 2, h-deri -2 [rk1]","Kesim işaret=true · ekr-bot 2, h-deri -2 [rk1]"]
+    kart: ["DERİ · Siyah | çıkan 0 ad | beklenen 4 (4 eksik)"]
+  ✗ KALDI UK-4 · yeniden tamamlandı: Çıkan 4 (iptal edilen 2. teslim sayılmadı) = Beklenen 4 — görülen [{"deri":-4,"mamul":4,"bagli":2},[["DERİ · Siyah","0 ad","4 (4 eksik)"]]] · beklenen [{"deri":-4,"mamul":4,"bagli":2},[["DERİ · Siyah","4 ad","4"]]]
+
+■ UE · Taba 40×2 · Kesim — reçetenin Kesim satırı yalnız Siyah mamul için (EŞLEŞME YOK)
+  teslim: Teslim kaydedilemedi — hiçbir değişiklik yapılmadı (KR094: Reçetede "Kesim" adımının "Taba" rengine uyan satırı yok — teslim kaydedilmedi. Reçeteye bu rengin satırını ekleyin (ürün: Ekran Bot, adımın satırı: 1). )
+  teslimden sonra: sunucu {"deri":0,"mamul":0,"bagli":0} · fişler []
+    kart: ["adım tamamlanmadı (detay yok)"]
+  ✓ UE-1 · R12: teslim DURDU — fiş yok, stok yok, atama açık, ekranda KR094 nedeni ve yapılacak iş görünür
+
+■ UD · Siyah 40×2 · Dikim — reçetede Dikim satırı HİÇ yok (meşru tüketimsiz proses)
+  teslim: ÜRT-261201006 · UD tüm prosesler tamamlandı — mamul stoğa eklendi
+  teslimden sonra: sunucu {"deri":0,"mamul":2,"bagli":0} · fişler ["Dikim işaret=true · ekr-bot 2"]
+    kart: ["tablo yok","Bu proses için reçetede hammadde tanımlı değildi."]
+  ✓ UD-1 · sunucu: DERİ 0, mamul +2 (meşru)
+  ✓ UD-2 · R12: reçetesiz proses (Dikim) DURMADI; kart "tanımlı değil" der
+
+■ UB · Siyah 40×2 · Ütü — rengi uyan satır var ama yalnız 41 bedeni için (sürüm 12 kapsamı DIŞI: renk uyuyor)
+  teslim: ÜRT-261201007 · UB tüm prosesler tamamlandı — mamul stoğa eklendi
+  teslimden sonra: sunucu {"deri":0,"mamul":2,"bagli":0} · fişler ["Ütü işaret=true · ekr-bot 2"]
+    kart: ["tablo yok","Bu proses için reçetede hammadde tanımlı değildi."]
+  ✗ KALDI UB-1 · beden uyumsuzluğu durdurulmaz (kural yalnız renk): DERİ 0, mamul +2; kart "uymuyor" uyarısı gösterir — görülen [{"deri":0,"mamul":2,"bagli":0},false] · beklenen [{"deri":0,"mamul":2,"bagli":0},true]
+
+■ UO · eski usul kayıt (fiş no = satır adı, üretim kimliği yok): DERİ −3, iade +1, mamul girişi +2 · beklenen 2
+    kart: ["DERİ · Siyah | çıkan 4 ad | beklenen 2","Ekran Bot · Siyah | çıkan 2 | beklenen —"]
+  ✗ KALDI UO · eski kayıt hâlâ bulunur; Çıkan NET (3 − 1 iade = 2), mamul girişi hammadde tablosuna girmez — görülen [["DERİ · Siyah","4 ad","2"],["Ekran Bot · Siyah","2","—"]] · beklenen [["DERİ · Siyah","2 ad","2"]]
+
+  sayfa hatası: []
+SONUÇ: 7 geçti · 6 kaldı

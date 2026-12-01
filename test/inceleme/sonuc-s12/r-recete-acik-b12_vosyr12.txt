@@ -1,0 +1,22 @@
+r-recete-acik-sina · şablon b12_vosyr12 · Paket R: KURULU · sürüm 12 · beklenen (A, H): KR094
+— A · Kesim satırı yalnız Taba mamul için; emir Siyah; teslim yalnız mamul (işaretli)
+  ✓ A1 proses satırı var, hiçbiri emrin rengine uymuyor: KR094
+  ✓ A2 retten sonra fiş, hareket, varyant, atama ve miktarlar AYNI; iş teslim alınmadı
+  ✓ A3 ileti (istemcinin gösterdiği ilk 160 karakterde) adımı, rengi ve yapılacak işi söyler
+— B · Kesim'de reçete satırı hiç yok (Dikim satırı var, Siyah)
+  ✓ B1 tüketimi olmayan proses: kabul, iş teslim alındı
+— C · A'nın durumu, İŞARETSİZ yük (eski istemci)
+  ✓ C1 eski istemci (işaretsiz): bugünkü yol, kabul
+— D · tamir işi, hammadde seçilmemiş, satır rengi uymuyor
+  ✓ D1 tamirde seçilen hammadde yok → sayılacak satır yok: kabul
+— E · satırın hammaddesi kayıtlı değil
+  ✓ E1 hammaddesi kayıtlı olmayan satır sayılmaz: kabul
+— F · mamul rengi adı farklı ('SİYAH ESKİ'), kimliği emrinki (r-siyah)
+  ✓ F1 kimlikle uyuyor → KR094 DEĞİL; tüketimsiz teslim eksik satırdan KR093
+  ✓ F2 tüketimli yük: mevcut satır kuralı (ad–kimlik çelişkisi KR081) — KR094 değil
+— G · Kesim'de bir satır Siyah (uyar), bir satır Taba (uymaz)
+  ✓ G1 en az bir satır uyuyor: uyan tüketilir, kabul
+— H · ara proses Boya: satırı yalnız Taba için; Dikim teslimiyle birlikte (aynı istekte iki fiş değil, Boya fişi tek başına)
+  ✓ H1 ara proses satırı var, hiçbiri uymuyor: KR094
+  ✓ H2 retten sonra hiçbir şey yazılmadı
+SONUÇ: 12 geçti · 0 kaldı

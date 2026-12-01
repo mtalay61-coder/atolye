@@ -1,0 +1,167 @@
+r-sunucu-sina · şablon b12_vos + Paket Y · Paket R: CRLF → 99|GENEL|KURULU · LF yeniden → 99|GENEL|KURULU
+  ✓ kurulum CRLF ve LF yapıştırmayla, iki kez: KURULU
+— reçeteye bağlı tüketim (receteSatirId taşıyan satır)
+  ✓ R1 sağlıklı satır, varyant kimliğiyle: tüketim o varyanttan düştü
+  ✓ R2 YER TUTUCU satır (reçetede "Standart" + Standart renk kaydının kimliği): kimlik yok sayıldı, renksiz mevcut varyanttan düştü, yeni varyant yok
+  ✓ R3 ÇELİŞKİLİ satır (ad Kahve, kimlik Siyah): KR081
+  ✓ R4 PASİF renk kaydına bağlı satır: KR082 (pasif renge tüketim reddi kimlikli yolda da)
+  ✓ R5 EKSİK: satırın renk kaydı yok (silinmiş): KR084
+  ✓ R6 EKSİK: reçete satırı bulunamıyor: KR084
+  ✓ R7 satır başka hammaddeye ait: KR083
+  ✓ R8 satırın rengi Siyah, tüketim satırı Kahve kimliği gönderiyor: KR083
+  ✓ R9 satır sağlıklı ama düşülecek VARYANT pasif: KR082
+  ✓ R10 iki satırlı fiş, biri sağlıklı biri çelişkili: fiş BÜTÜNÜYLE reddedildi (KR081)
+  ✓ R3–R10 sekiz reddedilen işlemden sonra varyant · hareket · fiş · renk · ölçü sayıları AYNI (hiçbir hareket ya da varyant oluşmadı)
+  ✓ sağlıklı satırın varyantı reddedilen fişlerden etkilenmedi
+— ambalaj rengi istisnası: işarete güvenilmez, sunucu kendi verisinden doğrular
+  ✓ R11 NORMAL HAMMADDE satırına ambalaj işareti eklenip başka renkten (Kahve) tüketim denendi: KR083 — işaret reçetenin renk denetimini AŞAMADI
+  ✓ R11b aynı deneme, ambalaj tercihi olmayan emirle ve renk kimliğiyle: KR083
+  ✓ R11c ambalaj hammaddesi ama satır SABİT (ambalajDegisken false): KR083
+  ✓ R11d değişken ambalaj satırı, emirde ambalaj tercihi YOK: KR083
+  ✓ R11e emrin tercihi Gri, yük başka renk (Siyah) gönderiyor: KR083
+  ✓ R11f emrin tercihi Gri ama kutunun Gri varyantı yok (izinli seçenek değil): KR083 — yeni varyant açılmadı
+  ✓ R11g emrin tercihi Mavi; kutunun Mavi varyantı pasif renk kaydında: KR083
+  ✓ R11–R11g yedi retten sonra sayılar ve dört varyantın miktarı AYNI
+  ✓ R11h MEŞRU: değişken ambalaj satırı (ambalaj tipli hammadde), emrin tercihi Kahve, kutunun etkin Kahve varyantı var: kabul — Kahve kutudan düştü
+  ✓ R11i satırda ambalajDegisken AÇIKÇA true (ürün tipi ne olursa olsun — istemci kuralı), tercih Kahve, etkin varyant var: kabul
+  ✓ R11j aynı ambalaj satırı işaretsiz (tercih yok): reçetedeki renkten (Siyah) düştü
+— ambalaj izin listesi (sürüm 7): reçetenin DOLU listesi dışındaki renk, emrin tercihinde ve stokta etkin olsa da reddedilir
+  ✓ R11k izin listesi [Siyah]; emrin tercihi Kahve, kutunun ETKİN Kahve varyantı var (R11h'de kabul edilen aynı istek): KR083
+  ✓ R11k retten sonra sayılar ve kutu varyantlarının miktarı AYNI
+  ✓ R11l izin listesi [Siyah, Kahve]: aynı istek kabul — Kahve kutudan düştü
+  ✓ R11m izin listesi BOŞ = tüm renkler: kabul
+  ✓ R11n izin listesi YOK = tüm renkler: kabul
+  ✓ R11o dolu liste, işaretsiz satır (tercih yok): reçetedeki renkten düşmeye engel değil
+— eski istemci (receteSatirId yok, yalnız ad): bugünkü davranış aynen
+  ✓ R12 adla tüketim: kabul, mevcut varyanttan
+  ✓ R13 reçetesi çelişkili satırın rengi adla (Kahve): bugünkü gibi ada göre Kahve varyantından düştü (paket eski yolu değiştirmedi)
+  ✓ R14 pasif renk kaydındaki varyant, adla: bugünkü ret AYNEN (KR060); hiçbir şey yazılmadı
+  ✓ R15 renksiz hammadde adla: kabul
+  ✓ tüketimler reçeteyi DEĞİŞTİRMEDİ (yer tutucu satırlardaki kimlik dahil)
+— hedef varyant reçeteden çözülür; bağ, değiştirilmiş yük, bayat reçete
+  ✓ T1 BAŞKA REÇETENİN satır kimliği (b1, MODEL-2'nin aynı hammadde satırı) MODEL reçetesine bağlanmış: KR084
+  ✓ T2 bağ kendi içinde tutarlı (MODEL-2 + b1) ama ÜRETİM EMRİ MODEL'in: KR083
+  ✓ T3 iki bağ alanından YALNIZ receteSatirId: KR085 (adla geçirilmedi)
+  ✓ T4 iki bağ alanından YALNIZ receteUrunId: KR085
+  ✓ T5 bağ var, üretim emri yok: KR085
+  ✓ T6 DEĞİŞTİRİLMİŞ RENK (satır Siyah, yük adla Kahve; kimlik yok): KR083 — Kahve'den düşmedi
+  ✓ T7 DEĞİŞTİRİLMİŞ VARYANT (ad doğru, varyant kimliği Kahve varyantı): KR083
+  ✓ T8 DEĞİŞTİRİLMİŞ ÖLÇÜ (satır 40, yük 41): KR083 — yeni varyant açılmadı
+  ✓ T9 renksiz (yer tutucu) satıra renk eklenmiş yük: KR083
+  ✓ T10 BAYAT REÇETE (satır bu arada Gri → Kahve oldu; istemci eski hâliyle Gri gönderiyor): KR083
+  ✓ T11 BAYAT REÇETE (satır bu arada silindi): KR084
+  ✓ T12 iki satırlı fiş, ikincisi değiştirilmiş: fiş BÜTÜNÜYLE reddedildi (KR083)
+  ✓ T1–T12 on iki reddedilen işlemden sonra varyant · hareket · fiş · renk · ölçü sayıları ve üç varyantın MİKTARI aynı
+  ✓ T13 yük kimliksiz (yalnız ad, reçeteyle aynı): hedef REÇETEDEKİ kimlikten çözüldü, Siyah varyantından düştü
+  ✓ T14 reçete satırı YALNIZ adlı (kimlik henüz yazılmamış); yük adı uyuşan kimlikle: kabul, o varyanttan
+  ✓ T15 aynı satır KENDİ reçetesi ve kendi üretim emriyle (T1 / T2'nin doğru hâli): kabul
+  ✓ T16 istemcinin ek alanında da gönderdiği reçete bağı harekette saklandı (hareket → reçete satırı izlenebilir)
+— üretim emri sunucuda olmalı (bulunamayan · silinmiş · başka firmanın emri)
+  ✓ E1 BULUNAMAYAN emir (kimlik sunucuda yok): KR086
+  ✓ E2 SİLİNMİŞ emir: KR086
+  ✓ E3 BAŞKA FİRMANIN emri (emir B firmasının veritabanında var: 1, bu firmada yok: 0): KR086
+  ✓ E4 BAŞKA ÜRÜNÜN emri (emir var ama MODEL'in; bağ MODEL-2 reçetesine): KR083
+  ✓ E1–E4 dört retten sonra bu firmada varyant · hareket · fiş · renk · ölçü sayıları ve miktarlar AYNI; B firmasının kayıtları da aynı
+— kimliksiz (eski) üretim emri: açıklayıcı ret, adla eşleştirme yok; yeni emir kimlikle oluşur
+  ✓ N1 KİMLİKSİZ emir (renk ve beden adla, ek boş): KR088 — adla eşleştirilip geçirilmedi
+  ✓ N2 emrin bir bedeninin kimliği yok (41): KR088
+  ✓ N3 emrin renk kimliği yok (beden kimlikleri var): KR088
+  ✓ N1–N3 üç retten sonra sayılar ve miktarlar AYNI; üretim emirleri SİLİNMEDİ, DEĞİŞMEDİ
+  ✓ N4 ESKİ İSTEMCİ (reçete bağı yok) kimliksiz emirle: bugünkü gibi kabul — paket eski yolu değiştirmedi
+  ✓ N5 YENİ emir istemci yoluyla (kimlik göndermeden) açıldı: Paket S renk ve HER bedenin kimliğini yazdı
+  ✓ N6 yeni (kimlikli) emirle reçeteye bağlı tüketim: kabul, 10 düştü
+  ✓ N7 fiş iptal edildi: miktar tüketim öncesine döndü, fiş iptal
+— bayat reçete: birim miktar ve proses (açık üretim güncel reçeteyle tüketir; eski miktar sessizce kabul edilmez)
+  ✓ M1 BAYAT MİKTAR (reçete 2 → 3 oldu; istemci eski 2 ile 10 çift için 20 düşmek istiyor): KR087 — eski miktarla tüketim kabul edilmedi
+  ✓ M2 BAYAT PROSES (satır bu arada Dikim prosesine alındı; istemci eski, prosessiz hâliyle gönderiyor): KR087
+  ✓ M3 görülen birim miktar gönderilmemiş: KR085 (denetimsiz geçirilmedi)
+  ✓ M4 görülen proses gönderilmemiş: KR085
+  ✓ M5 iki satırlı fiş, biri bayat miktarlı: fiş BÜTÜNÜYLE reddedildi (KR087)
+  ✓ M1–M5 beş retten sonra sayılar ve miktarlar AYNI
+  ✓ M6 GÜNCEL reçeteyle (3, Dikim): kabul — 30 düştü
+  ✓ M7 ELLE VERİLEN miktar (toplam 37,5 — birim miktarla çarpım değil) + güncel reçete: kabul; sayı biçimi (3.0) ve boşluk fark sayılmaz
+— mamul bağı: satır emrin mamul rengine / bedenine uygun olmalı (kimlikle); "Tüm Bedenler" kapsam
+  ✓ P1 YANLIŞ MAMUL SATIRI: Taba renginin satırı, Siyah üretim emriyle: KR089
+  ✓ P2 YANLIŞ BEDEN SATIRI: 41 bedeninin satırı (kimlikli), emirde yalnız 40 var: KR089
+  ✓ P3 yanlış beden, satır yalnız adlı (40; kimlik mamulün varyantından çözüldü), emirde yalnız 41 var: KR089
+  ✓ P4 satırın mamul rengi adı Siyah, kimliği Taba (çelişkili): KR081
+  ✓ P5 satırın mamul rengi (Mor) üründe hiçbir kayda bağlanamıyor: KR089 (tahmin yok)
+  ✓ P6 Siyah renginin "Tüm Bedenler" satırı, Taba emriyle: KR089
+  ✓ P1–P6 altı retten sonra varyant · hareket · fiş · renk · ölçü sayıları ve miktarlar AYNI
+  ✓ P7 Taba satırı (yalnız adlı), Taba emriyle: kabul — kimlik mamulün kendi varyantından çözüldü
+  ✓ P8 41 bedeninin satırı (kimlikli), 41 bedenli emirle: kabul
+  ✓ P9 40 bedeninin satırı (adlı), 40 bedenli emirle: kabul
+  ✓ P10 "TÜM BEDENLER" kapsamı korunuyor: Siyah'ın kapsam satırı 41 bedenli emirde de geçerli — kabul
+  ✓ P11 üründe AYNI ADLI iki mamul rengi (Taba ×2), satır yalnız adlı: hangi rengin satırı belli değil — KR089, hiçbir şey yazılmadı
+  ✓ P12 ESKİ İSTEMCİ (bağ yok): mamul denetimi yok, bugünkü gibi kabul
+— reçete kaydı (yalnız değişen / yeni satır doğrulanır)
+  ✓ K1 yeni sağlıklı satır eklendi; reçetedeki ESKİ çelişkili / pasif / eksik satırlar kaydı engellemedi
+  ✓ K2 yeni satır, ad Kahve + kimlik Siyah: KR081, satır yazılmadı
+  ✓ K3 yeni satır, kayıtlı olmayan renk kimliği: KR084
+  ✓ K4 yeni satır, hammadde kayıtlı değil: KR080
+  ✓ K5 Boyut hammaddesine Beden grubundan ölçü kimliği: KR062
+  ✓ K6 yer tutucu renk (kimliği dolu) + geçerli ölçü kimliği: kabul; yer tutucu kimliği DEĞİŞTİRİLMEDEN yazıldı
+  ✓ K7 YENİ satır PASİF renk kaydına bağlı: KR082, satır yazılmadı (yeni pasif bağlantı kurulmaz)
+  ✓ K7b pasif renge bağlı ESKİ satırda (s3) yalnız miktar değişti: kabul — eski satır kaydı engellemez
+  ✓ K7c aynı eski satırda renk bağlantısı DEĞİŞMEDEN başka alan değişti (ölçü yazımı): renk bağlantısı yeniden denetlenmedi — kabul
+  ✓ K7d YENİ satır PASİF ölçü kaydına bağlı: KR082
+— hammaddesi değişen satır YENİ bağlantıdır (sürüm 7)
+  ✓ K7e pasif renge bağlı ESKİ satırın (s3) HAMMADDESİ değişti, renk adı ve kimliği aynı kaldı: KR082, satır değişmedi
+  ✓ K7f pasif ölçüye bağlı eski satırın (sp-o) HAMMADDESİ değişti, ölçü adı ve kimliği aynı kaldı: KR082, satır değişmedi
+  ✓ K7g aynı iki satırda AYNI hammaddede yalnız miktar değişti: kabul (istisna korunuyor)
+  ✓ K7h hammaddesi değişen satır ETKİN renge bağlı: kabul (engel yalnız pasif bağlantıda)
+  ✓ K8 ESKİ İSTEMCİ: kimliksiz yeni satır kabul; sunucu kimlik UYDURMADI (doldurma ayrı adım)
+  ✓ K9 ESKİ İSTEMCİ adı değiştirdi, kimliği olduğu gibi taşıdı (bayat kimlik): REDDEDİLMEDİ; kimlik hammaddenin o adla tek varyantından yeniden bulundu
+  ✓ K10 ESKİ İSTEMCİ adı hammaddede olmayan bir renge çevirdi, kimlik bayat: reddedilmedi; bayat kimlik o satırdan kaldırıldı (yanlış kimlik saklanmadı)
+  ✓ K11 bayat kimlik, ikinci örnek (ad Kahve → Siyah, kimlik eski satırdaki gibi Kahve kaldı): reddedilmedi, kimlik Siyah'a çevrildi
+  ✓ K12 ad DA kimlik DE değişti ve çelişiyor (ad Kahve, yeni kimlik Gri — bayat değil, açık çelişki): KR081, satır değişmedi
+  ✓ K13 yer tutucu satırda yalnız miktar değişti: kabul; kimlik alanına dokunulmadı
+— "yalnız değişen satır" kuralı: miktar değişikliği · satır kopyalama · kimlik değiştirme
+  ✓ D1 MİKTAR (ve birim / proses / açıklama) değişikliği, satır kimliği aynı, ÇELİŞKİLİ eski satırda: değişmemiş sayılır, doğrulanmaz — kabul
+  ✓ D2 mamul rengi / bedeni değişikliği (mamul tarafı bu paketin kapsamı dışı): doğrulanmaz — kabul
+  ✓ D3 SATIR KOPYALAMA, çelişkili satırın kopyası (yeni satır kimliği): YENİ satır sayılır, tam doğrulanır — KR081, kopya yazılmadı
+  ✓ D4 çelişkili satır SİLİNİP YENİ KİMLİKLE yeniden yazıldı (ekranın düzenleme biçimi; yalnız miktar farklı): yeni satır sayılır — KR081, eski satır yerinde
+  ✓ D5 sağlıklı satırın kopyası: kabul, kimlik aynen
+  ✓ D6 yer tutucu satırın kopyası: kabul; yer tutucu kimliği değiştirilmedi, doğrulanmadı
+  ✓ D7 KİMLİK DEĞİŞTİRME, ad aynı, kimlik aynı adlı BAŞKA kayda (Kahve renk → Kahve model): doğrulanır, ad uyuşuyor — kabul
+  ✓ D8 KİMLİK DEĞİŞTİRME, ad aynı kaldı, yeni kimlik başka adlı kayıt (Gri): KR081, satır değişmedi
+  ✓ D9 KİMLİK DEĞİŞTİRME, kayıtlı olmayan kimliğe: KR084, satır değişmedi
+  ✓ D10 KİMLİK KALDIRMA (ad duruyor): kabul — satır adlı satıra döner, çelişki yok; sunucu kimlik uydurmaz
+  ✓ D11 mevcut satırın bağlantısı PASİF kayda ÇEVRİLDİ (ad ve kimlik tutarlı): KR082, satır değişmedi
+  ✓ D12 HAMMADDE değişti, renk adı + kimliği aynı kaldı (tutarlı çift): doğrulanır — kabul
+— reçete kaydı, mamul tarafı
+  ✓ MK1 yeni satır, mamul rengi adı Siyah + kimliği Taba: KR081, yazılmadı
+  ✓ MK2 kayıtlı olmayan mamul rengi kimliği: KR084
+  ✓ MK3 tutarlı mamul rengi + bedeni kimliği: kabul
+  ✓ MK4 "Tüm Bedenler" satırında beden kimliği alanı doğrulanmaz, değiştirilmez (kapsam, beden kaydı değil): kabul
+  ✓ MK5 Beden tipli mamule Boyut grubundan beden kimliği: KR062
+  ✓ MK6 bayat mamul bedeni kimliği (ad 40 → 41, kimlik eski kaldı): reddedilmedi, mamulün varyantından yeniden bulundu
+  ✓ MK7 hammadde tarafı ÇELİŞKİLİ eski satırda yalnız mamul tarafı değişti: yalnız mamul tarafı doğrulandı — kabul; hammadde tarafına dokunulmadı
+  ✓ MK9 yeni satırın MAMUL rengi pasif kayda bağlı: KR082
+  ✓ MK8 miktar değişikliği: iki taraf da değişmemiş sayılır — kabul
+  ✓ K14 yönetim bağlantısı (jetonsuz, SQL Editor): doğrulama yok — elle düzeltme yolu açık
+  ✓ reçete kayıtları hiçbir varyant, renk ya da ölçü kaydı AÇMADI
+— sürüm bildirimi (istemci tüketimden önce sorar)
+  ✗ KALDI V1 oturum açmış kullanıcı rct_surum() çağırabiliyor: 11; anon çağıramıyor; öteki üç fonksiyon dışarıdan çağrılamıyor — görülen [12|false/false/false] · beklenen [11|false/false/false]
+— durdurma kipi (geri alma hazırlığı): paket kurulu kalır, reçeteye bağlı tüketim reddedilir
+  ✓ S1 durdurmadan önce reçeteye bağlı tüketim kabul (karşılaştırma)
+  ✓ S2 78-r-durdur.sql (CRLF): paket KURULU kaldı, durum DURDURULDU; istemcinin sorusu 0 döndü
+  ✓ S3 durdurma açıkken reçeteye bağlı tüketim (istemci sormadan doğrudan gönderse de): KR090; sayılar ve miktarlar AYNI
+  ✓ S4 durdurma açıkken reçete bağı TAŞIMAYAN tüketim (geri dönüş / eski istemci): kabul — etkilenmedi
+  ✓ S5 durdurma açıkken reçete KAYDI denetimi sürüyor: sağlıklı satır kabul, pasif bağlantı KR082
+  ✓ S6 geçiş sorgusu (salt okur): 1. satır DURDURULDU
+  ✓ S7 durdurma ikinci kez (LF): aynı durum, hata yok
+  ✗ KALDI S8 78-r-surdur.sql: durum KURULU, soru 11, reçeteye bağlı tüketim yeniden kabul — görülen [99|GENEL|KURULU|12|tamam] · beklenen [99|GENEL|KURULU|11|tamam]
+— geri alma
+  ✓ G1 Paket R kuruluyken Paket Y geri alınamaz (açık hatayla durur, hiçbir şey değişmez)
+  ✓ G1b Paket R kuruluyken Paket S geri alınamaz (CRLF; açık hatayla durur): S tetikleyicileri ve R yerinde
+  ✓ G2 geri alma (CRLF): KURULU DEĞİL; fiş yolunun iki fonksiyonu Paket Y'li hâliyle BİREBİR; reçete, varyant, hareket aynı
+  ✓ G3 geri alınınca reçete denetimi yok: çelişkili satıra bağlı, reçeteden FARKLI renkli yük adla düşer (Paket Y davranışı)
+  ✓ G3b geri alınınca rct_surum da yok (istemci "paket kurulu değil" görür)
+  ✓ G4 ardından Paket Y de geri alınabildi
+  ✓ G4b R ve Y kalkınca Paket S de geri alınabildi (tetikleyiciler kalktı)
+  ✓ G4c Paket S (ve Y) yokken Paket R KURULMAZ (önkoşul hatası, hiçbir şey değişmedi)
+  ✓ S10 paket yokken 78-r-durdur.sql: açık hatayla durur, hiçbir şey değişmez
+  ✓ S11 geçiş sorgusu paket yokken de hatasız çalışır (salt okur)
+  ✓ G5 yeniden kurulum (Y sonra R): KURULU
+SONUÇ: 147 geçti · 2 kaldı

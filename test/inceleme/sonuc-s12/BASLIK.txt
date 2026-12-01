@@ -1,0 +1,7 @@
+Paket R sürüm 12 · dal claude/paket-r-s12 · commit 5fda803
+78-r-uygula.sql SHA-256 70194b1dd22cfb3402cfcf2dc80ef4f817082ded75c8af7a9ff9a42d1343eb72
+78-r-geri-al.sql SHA-256 a9f067c1ebeb1de5604af848d3b38929402cf9efeefed5fb3b50d03df7c724cf
+78-r-durum-salt-okur.sql SHA-256 de311258d2440c87f327a717bdbe0b80bdfa19da7bd24d0d33b8c1213925365d
+78-r-durdur.sql SHA-256 7e7c9fb355c07bb7ceb89cf4c1a81a86c5e27308664308f7719ce37607938d54
+78-r-surdur.sql SHA-256 15e214502082cedba32fe73e6d27350134c9f33eb10d213bcd46f698d3ce7714
+tarih: 2026-12-01T14:17:13Z

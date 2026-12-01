@@ -1,0 +1,47 @@
+== şablon b12_vosyr12 (11 → 12): sürüm 12 · 99|GENEL|KURULU
+== r-recete-acik (b12_vosyr12): SONUÇ: 12 geçti · 0 kaldı
+== r-recete-acik (b12_vosyr11 = sürüm 11, ÖNCE: A ve H kabul): SONUÇ: 9 geçti · 0 kaldı
+== r-yerine (b12_vosyr12): SONUÇ: 28 geçti · 0 kaldı
+== r-teslim-beden (teslim denetimi açık): SONUÇ: 64 geçti · 0 kaldı
+== r-sunucu: SONUÇ: 147 geçti · 2 kaldı
+== y-sunucu: SONUÇ: 38 geçti · 0 kaldı
+== s-sunucu: SONUÇ: 30 geçti · 0 kaldı
+== kurulum LF / geri alma LF: [99|GENEL|KURULU · sürüm 12] → [99|GENEL|KURULU DEĞİL] · bütün public işlevleri özgün: evet
+== kurulum CRLF / geri alma LF: [99|GENEL|KURULU · sürüm 12] → [99|GENEL|KURULU DEĞİL] · bütün public işlevleri özgün: evet
+== kurulum LF / geri alma CRLF: [99|GENEL|KURULU · sürüm 12] → [99|GENEL|KURULU DEĞİL] · bütün public işlevleri özgün: evet
+== kurulum CRLF / geri alma CRLF: [99|GENEL|KURULU · sürüm 12] → [99|GENEL|KURULU DEĞİL] · bütün public işlevleri özgün: evet
+== yükseltme: sürüm 9 → 12 · fis_kes teslim denetimi çağrısı 1 kez · geri alınca bütün public işlevleri özgün: evet
+== yükseltme: sürüm 11 → 12 · fis_kes teslim denetimi çağrısı 1 kez · geri alınca bütün public işlevleri özgün: evet
+== geri iniş: 11 → 12 → 11 · KR094 gövdede: f · işlevler R11 kurulumuyla birebir: evet
+== geri iniş sonrası geri alma: bütün public işlevleri özgün: evet
+== 1.744.92 üretim kartı çıkan + reçete açığı: SONUÇ: 13 geçti · 0 kaldı
+== 1.744.92 reçete zinciri: SONUÇ: 12 geçti · 0 kaldı
+== 1.744.92 emir kimlik zinciri: SONUÇ: 8 geçti · 0 kaldı
+== 1.744.92 teslim x beden: SONUÇ: 5 geçti · 0 kaldı
+== 1.744.92 kısmi teslim: SONUÇ: 8 geçti · 0 kaldı
+== 1.744.92 ürün kartı: SONUÇ: 11 geçti · 0 kaldı
+== 1.744.93 üretim kartı çıkan + reçete açığı: SONUÇ: 7 geçti · 6 kaldı
+== 1.744.93 reçete zinciri: SONUÇ: 12 geçti · 0 kaldı
+== 1.744.93 emir kimlik zinciri: SONUÇ: 8 geçti · 0 kaldı
+== 1.744.93 teslim x beden: SONUÇ: 5 geçti · 0 kaldı
+== 1.744.93 kısmi teslim: SONUÇ: 8 geçti · 0 kaldı
+== 1.744.93 ürün kartı: SONUÇ: 11 geçti · 0 kaldı
+== 1.744.91 eski istemci reçete rengi: SONUÇ: 2 geçti · 1 kaldı
+== 1.744.91 eski istemci reçete rengi MAMUL KİMLİKSİZ (canlıya denk): SONUÇ: 3 geçti · 0 kaldı
+== 1.744.92 teslim ölçümü: SONUÇ: 0 geçti · 0 kaldı
+== 1.744.93 teslim ölçümü: SONUÇ: 0 geçti · 0 kaldı
+== 1.744.91 teslim ölçümü: SONUÇ: 0 geçti · 0 kaldı
+== durdurma: 99|GENEL|KURULU — DURDURULDU
+== 1.744.93 durdurma açıkken teslim: SONUÇ: 2 geçti · 1 kaldı
+== 1.744.91 durdurma açıkken teslim: SONUÇ: 3 geçti · 0 kaldı
+== r-api teslim denetimi AÇIK: SONUÇ: 29 geçti · 0 kaldı
+== r-api teslim denetimi KAPALI (satır kuralları): SONUÇ: 66 geçti · 1 kaldı
+== BİTTİ 2026-12-01T15:00:55Z
+== YENİDEN KOŞU (sınama düzeltmesi, paket değişmedi): r-sunucu V1/S8 ve r-api B7 beklentiye "11" sabit yazılmıştı; beklenti üreticideki
+   PAKET_SURUMU'ndan okunuyor → r-sunucu: SONUÇ: 149 geçti · 0 kaldı · r-api KAPALI: SONUÇ: 67 geçti · 0 kaldı (ilk koşular *-ILK-* dosyalarında)
+== EK: durdurma kipinde 1.744.93 2/3 — R12'den BAĞIMSIZ: R11 durdurmada da aynı (ek-R11-durdurma-1.744.93.txt 2/3, ek-R11-durdurma-1.744.92.txt 2/3).
+   1.744.69+ istemci durdurmada rct_surum = 0 görür, reçeteli tüketimi göndermez → uyumlu teslim de durur (paket tasarımı: "istemci de
+   göndermez"). Sınamanın 3. beklentisi eski istemciler (1.744.48 / 1.744.72) için yazılmış; 1.744.91 (= 1.744.48) 3/3.
+== EK: 1.744.93 üretim kartı 7/13 — kalan 6 madde geri dönüşte BEKLENEN eski gösterim (Çıkan 0, iade toplanır, mamul satırı, "uymuyor"
+   iletisi yok). Veri tarafı ve R12 reddi (UE-1) geçti.
+== EK: 1.744.91 eski istemci reçete rengi 2/3 — sürüm 11'deki bilinen yol 3 (NOT-yol3.md), değişmedi. MAMUL KİMLİKSİZ (canlıya denk) 3/3.
