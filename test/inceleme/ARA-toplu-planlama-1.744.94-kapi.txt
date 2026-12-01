@@ -1,0 +1,37 @@
+{
+ "acilirBolum": {
+  "basta": false,
+  "dokununca": true,
+  "tekrarDokununca": false
+ },
+ "alisNolariFarkli": true,
+ "alisSonucu": {
+  "sayi": "4",
+  "tip": "Satınalma",
+  "whatsapp": "905321112233"
+ },
+ "alislar": [
+  "c1 · Beyaz 42:1",
+  "c1 · Kahve 40:3",
+  "c1 · Siyah 40:2 Siyah 41:1",
+  "c1 · Taba 41:2"
+ ],
+ "hatalar": [],
+ "kutular": [
+  "Bot|Siyah",
+  "Bot|Kahve",
+  "Bot|Taba",
+  "Bot|Beyaz"
+ ],
+ "planlama": [
+  "Siyah 40: Satınalma",
+  "Siyah 41: Satınalma",
+  "Kahve 40: Satınalma",
+  "Taba 41: Satınalma",
+  "Beyaz 42: Satınalma"
+ ],
+ "tumuSecilince": "4",
+ "uretimNolariFarkli": true,
+ "uretimSonucu": null,
+ "uretimler": []
+}
