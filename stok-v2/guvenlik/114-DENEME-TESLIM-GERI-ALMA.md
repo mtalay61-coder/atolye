@@ -173,3 +173,8 @@ Kalıntı alan (`sonuc`, `fisNo`, aşama) düzeltmesi bu plandan ayrı.
   (Tedarikçi gibi), **Fasoncu (Tedarikçi gibi)**, Fasoncu1 (Personel gibi). **Bulgu:** üretim kartının iş verme listesi yalnız tip Personel /
   Her İkisi carileri gösterir (300 `personelListesi`) → bugünkü gerçek fasoncular normal prosese iş alamaz; fasoncu → cari işçilik yolunu
   canlıda kullanan cari yok. Düzeltme (kullanıcı): Deneme Fason alt tipini tam "Fasoncu" yap (tip Personel kalsın), 117 + Ö0 yeniden.
+- **Ek B · Ö0 yenilendi (Deneme Fason: tip Tedarikçi, alt tip "Fasoncu" — 117):** P işçilik **"cari ALACAK 50 TRY → Deneme Fason (10 × 5)"**,
+  fiş "1 ÜRT stok fişi (hammadde / mamul + işçilik)"; hammadde Standart / Standart −5 (satır `…6f5i`), Siyah / 40 +5. Başlangıç: renksiz 0,
+  Bej 0, Bordo Süet / 40 −4, Siyah / 40 −4; Deneme Fason 0 / 0 satır; tahakkuk 0; fiş 0. Teslime onay verildi. **Yazılı Ö1 beklentisi:**
+  1 ÜRT fişi; DENEME HAMMADDE renksiz / ölçüsüz −5 ("Standart" yer tutucu; aksi varyant çıkarsa ayrıca incelenir), Siyah / 40 −4 → +1;
+  cari satırı aynı fiş, Alacak 50 TRY, geçerli; Deneme Fason Alacak 50; tahakkuk 0. Ö2: hepsi İPTAL izli, renksiz 0, Siyah / 40 −4, cari 0.
