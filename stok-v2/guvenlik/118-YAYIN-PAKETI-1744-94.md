@@ -135,3 +135,8 @@ Kayıt: `test/inceleme/kosu-yayin-1.744.94/kosu.log`. Altın dosyalarına bu tur
   (1.744.90). GitHub Pages "pages build and deployment" koşu 46745930319: build / report-build-status / deploy **success** (21:11 UTC).
   Siteden indirilen dosyalar: iki HTML de 200 ve aynı SHA-256; `surum.json` 1.744.90. Kullanıcılar 1.744.90'da. Canlı veritabanına dokunulmadı.
   Sıradaki: `surum.json` → 1.744.94 (ayrı onay).
+- **1 Aralık · geçiş (kullanıcı onayı, yalnız surum.json):** PR [mtalay61-coder/atolye#376](https://github.com/mtalay61-coder/atolye/pull/376)
+  (1 dosya: `surum.json`) → main **`224bc488593da78dc9884b38ea0bb3bdeacd849e`**. `surum.json` = `{"surum": "1.744.94", "url": "atolye-erp-v1.744.94.html", …}`
+  (not = `SURUM_NOTU`). Pages koşu 46746612377: build / report-build-status / deploy **success** (21:15 UTC). Siteden: `surum.json` 1.744.94;
+  hedef `atolye-erp-v1.744.94.html` HTTP 200, SHA-256 `5a2e3f74f9c52fc78be6e8748f3f78e0dd2d9d55779fdb7c7c353fe8b8021751` (rapordakiyle aynı).
+  Canlı veritabanına dokunulmadı. Cihaz kontrolleri kullanıcıda (sürüm, açılış uyarısı, Çıkan). Geri dönüş 1.744.95 hazır, ayrı onay.
