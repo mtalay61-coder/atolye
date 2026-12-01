@@ -99,3 +99,9 @@ verirse yeniden denenmez; Ö2 alınıp durulur. Ö2'de stok ya da bakiye Ö0'a d
   değil" kolu, birebir. Stok: Bej / ölçüsüz −2 · Bordo Süet / 40 −2 · Siyah / 40 −4 · renksiz 0. Cari DENEME USTA: Borç 0 · Alacak 0 · 0
   satır. Aşama Planlandı · tahakkuk 0 · fiş 0. X Ö-plan ile aynı (yeni dış hareket yok). Bu denemede cari etkisi oluşmaz; işçilik
   tahakkuk olarak ölçülür (A: bölüm tahakkuku 0 → 1 → 0), cari bakiyenin üç ölçümde de 0 kalması beklenir.
+- **Ö1 (teslim sonrası, kullanıcının çıktısı) — beklentiyle birebir:** fiş **ÜRT-261201008** geçerli · tür / kaynak Üretim ·
+  `receteTuketimi true` · eski ad 10002-Kesim · 2 satır: DENEME HAMMADDE Bej / ölçüsüz **−2** (reçete satırı `recete-mx4or9gt-be1k`) +
+  Deneme Ürün Bordo Süet / 40 **+2**. Stok: Bej −2 → **−4**, Bordo Süet / 40 −2 → **0**; Siyah / 40 −4 ve renksiz 0 değişmedi. Cari
+  DENEME USTA 0 / 0 satır, bu üretimin cari satırı yok (KESİMHANE). A: aşama Tamamlandı · stoğa eklendi true · bölüm tahakkuku **1**.
+  B: teslim true · teslim zamanı 2026-12-01 20:17:09 UTC · sonuc {saglam 40:2} · fisNo 10002-Kesim. X değişmedi. Z: geçerli 1 · mamul +2
+  · hammadde −2. Paket R 15 teslimi kabul etti (işaretli, üretim bağlı, reçete uyumlu).
