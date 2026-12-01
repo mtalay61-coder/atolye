@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// EKRAN · ÜRETİM KARTI "ÇIKAN" SÜTUNU + EŞLEŞMEYEN REÇETEDE YALNIZ MAMUL YAZILAN TESLİM (1 Aralık; istemci 1.744.90 → 1.744.92, Paket R sürüm 11).
+// EKRAN · ÜRETİM KARTI "ÇIKAN" SÜTUNU + EŞLEŞMEYEN REÇETEDE YALNIZ MAMUL YAZILAN TESLİM (1 Aralık; istemci 1.744.90 → 1.744.92, Paket R sürüm 11 / 12).
+// Paket R sürüm 12 kuruluysa (rct_surum ≥ 12) UE'nin beklentisi değişir: teslim KR094 ile durur, hiçbir şey yazılmaz.
 // Canlı bulgu (99 sorgusu): Üretim 10001 Kesim teslimi ÜRT-261201005 hammaddeyi DOĞRU düşmüş (DENEME HAMMADDE Bej −2, reçete satırı bağlı),
 // ama üretim kartı "ÇIKAN 0 · 2 eksik" gösteriyor. Neden (koddan): kart hareketi `${siparisNo}-${proses}` FİŞ NUMARASIYLA arıyor; tek fiş
 // defterinden (v1.733) beri numara "ÜRT-…", eski ad yalnız `uretimFisAdi`nda → hiçbir sunucu fişi eşleşmiyor.
@@ -11,6 +12,7 @@
 //   UK  Siyah 40×2 41×2 Kesim — kısmi (41×2) → kalan (40×2) → son teslimi geri al → kalanı yeniden teslim
 //   UE  Taba  40×2      Kesim — reçetenin Kesim satırı yalnız SİYAH mamul için → eşleşme yok
 //   UD  Siyah 40×2      Dikim — Dikim'de reçete satırı hiç yok → meşru tüketimsiz proses
+//   UB  Siyah 40×2      Ütü   — Ütü satırı rengi uyan ama yalnız 41 bedeni için (sürüm 12 kapsamı dışı: yalnız renk denetlenir)
 //   UO  Siyah 40×2      Kesim — ESKİ USUL kayıt (v1.733 öncesi): fiş no = satır adı, harekette üretim kimliği yok; −3 çıkış, +1 iade, +2 mamul
 // Her adımda: sunucudaki stok hareketleri (DERİ, mamul), kesilen fişin satırları ve kartın hammadde matrisi (Çıkan / Beklenen / eksik).
 const fs = require("fs"), path = require("path");
@@ -29,18 +31,22 @@ const URETIMLER = [
   { no: "UK", renk: "Siyah", renkId: "r-siyah", proses: "Kesim", bm: { 40: 2, 41: 2 } },
   { no: "UE", renk: "Taba", renkId: TABA, proses: "Kesim", bm: { 40: 2 } },
   { no: "UD", renk: "Siyah", renkId: "r-siyah", proses: "Dikim", bm: { 40: 2 } },
+  { no: "UB", renk: "Siyah", renkId: "r-siyah", proses: "Ütü", bm: { 40: 2 } },
 ];
 (async () => {
   const y = new Client({ host: "localhost", database: "postgres", user: "postgres" }); await y.connect();
   await y.query(`drop database if exists ${DB}`); await y.query(`create database ${DB} template ${SABLON}`); await y.end();
   const c = new Client({ host: "localhost", database: DB, user: "postgres" }); await c.connect(); await c.query("begin"); await c.query("set local session_replication_role = replica");
-  await c.query(`update public.tanimlar set veri = veri || '{"prosesler":[{"id":"p-kesim","ad":"Kesim","sira":1},{"id":"p-dikim","ad":"Dikim","sira":2}]}'::jsonb where id = 'tekil'`);
+  await c.query(`update public.tanimlar set veri = veri || '{"prosesler":[{"id":"p-kesim","ad":"Kesim","sira":1},{"id":"p-dikim","ad":"Dikim","sira":2},{"id":"p-utu","ad":"Ütü","sira":3}]}'::jsonb where id = 'tekil'`);
   await c.query(`insert into public.urunler (id, ad, kategori, malzeme_tipi, olcu_tipi, birim, stok_no) values ('h-deri', 'DERİ', 'Hammadde', 'Deri', 'Standart', 'ad', 920)`);
   await c.query(`insert into public.stk_varyant (id, urun_id, renk_id, olcu_id) values ('v-deri', 'h-deri', 'r-siyah', null)`);
   await c.query(`insert into public.stk_fis (id, tur, tarih) values ('f-acilis', 'Sayım', now())`);
   await c.query(`insert into public.stk_hareket (id, fis_id, varyant_id, urun_id, miktar, kaynak, tarih) values ('h-ac-deri', 'f-acilis', 'v-deri', 'h-deri', 100, 'Sayım', now())`);
   await c.query(`update public.urunler set recete = $1::jsonb where id = 'ekr-bot'`, [JSON.stringify([{ id: "rk1", hammaddeUrunId: "h-deri", hammaddeAd: "DERİ", renk: "Siyah", renkId: "r-siyah",
-    beden: "Standart", mamulRenk: "Siyah", mamulRenkId: "r-siyah", mamulBeden: "Tüm Bedenler", proses: "Kesim", miktar: 1, birim: "ad" }])]);
+    beden: "Standart", mamulRenk: "Siyah", mamulRenkId: "r-siyah", mamulBeden: "Tüm Bedenler", proses: "Kesim", miktar: 1, birim: "ad" },
+    // Ütü: rengi uyan ama yalnız 41 bedeninin satırı (UB yalnız 40) — sürüm 12'nin KAPSAMI DIŞI (renk uyuyor, beden bu teslimde yok).
+    { id: "rk2", hammaddeUrunId: "h-deri", hammaddeAd: "DERİ", renk: "Siyah", renkId: "r-siyah", beden: "Standart", mamulRenk: "Siyah", mamulRenkId: "r-siyah",
+      mamulBeden: "41", mamulOlcuId: "b-41", proses: "Ütü", miktar: 1, birim: "ad" }])]);
   for (const u of URETIMLER) { const id = `uc-${u.no.toLowerCase()}`; const bm = Object.entries(u.bm).map(([b, m]) => ({ beden: b, miktar: m }));
     const adet = bm.reduce((t, x) => t + x.miktar, 0);
     await c.query(`insert into public.uretim (id, siparis_no, takip_kodu, urun_id, asama, ek, renk, adet, model, beden_miktarlari, proses_ilerleme, olusturuldu)
@@ -69,7 +75,8 @@ const URETIMLER = [
       from public.stk_fis f where f.uretim_id = $1 order by f.olusturma, f.id`, [`uc-${no.toLowerCase()}`])).rows
     .map((x) => `${x.iptal ? "İPTAL " : ""}${x.proses} işaret=${x.isaret} · ${x.satir}`);
   const a = await ekranAc(DB, {}); const s = a.sayfa; s.on("dialog", (d) => d.accept().catch(() => {}));
-  yaz(`ekran-uretim-cikan · istemci ${surum()} · PostgreSQL kipi (şablon ${SABLON}) · Paket R sürüm ${(await c.query("select public.rct_surum() s")).rows[0].s}`);
+  const RS = Number((await c.query("select public.rct_surum() s")).rows[0].s);
+  yaz(`ekran-uretim-cikan · istemci ${surum()} · PostgreSQL kipi (şablon ${SABLON}) · Paket R sürüm ${RS}`);
   const gorulen = []; const izle = async (n = 14) => { gorulen.length = 0; for (let i = 0; i < n; i += 1) { await s.waitForTimeout(400); const x = kisa(await toastlar(s), 400); if (x && !gorulen.includes(x)) gorulen.push(x); } };
   const kartAc = async (no) => { await yenile(s); await s.waitForTimeout(1500); await O.modulAc(s, "Üretim"); await s.waitForTimeout(900);
     await s.locator("button:visible", { hasText: /^Tümü \(/ }).first().click().catch(() => {}); await s.waitForTimeout(600);
@@ -138,16 +145,26 @@ const URETIMLER = [
   k_("UK-4 · yeniden tamamlandı: Çıkan 4 (iptal edilen 2. teslim sayılmadı) = Beklenen 4", [r.sv, cikanBeklenen(r.m)], [{ deri: -4, mamul: 4, bagli: 2 }, [["DERİ · Siyah", "4 ad", "4"]]]);
 
   yaz(`\n■ UE · Taba 40×2 · Kesim — reçetenin Kesim satırı yalnız Siyah mamul için (EŞLEŞME YOK)`);
-  yaz(`  teslim: ${kisa(await teslim("UE", { 40: 2 }), 200)}`);
+  const sonTeslim = await teslim("UE", { 40: 2 }); yaz(`  teslim: ${kisa(sonTeslim, 400)}`);
   const ue = await adim("UE", "teslimden sonra");
-  k_("UE-1 · istemci yalnız mamul yazdı, sunucu (R11) KABUL ETTİ: DERİ 0, mamul +2, fiş işaretli (receteTuketimi)", [ue.sv, (await fisler("UE")).map((x) => x.split(" · ")[0])], [{ deri: 0, mamul: 2, bagli: 0 }, ["Kesim işaret=true"]]);
+  const ueAtama = (await c.query(`select tamamlandi_mi t from public.uretim_atamalari where uretim_id = 'uc-ue'`)).rows.map((x) => x.t);
+  // Sürüm 12 (KR094): proses satırı var, hiçbiri Taba'ya uymuyor → teslim durur, HİÇBİR şey yazılmaz (fiş yok, atama açık).
+  if (RS >= 12) { k_("UE-1 · R12: teslim DURDU — fiş yok, stok yok, atama açık, ekranda KR094 nedeni ve yapılacak iş görünür", [ue.sv, await fisler("UE"), ueAtama, ue.m.durum, /Reçetede "Kesim" adımının "Taba" rengine uyan satırı yok — teslim kaydedilmedi\. Reçeteye bu rengin satırını ekleyin/.test(sonTeslim)],
+    [{ deri: 0, mamul: 0, bagli: 0 }, [], [false], "adım tamamlanmadı (detay yok)", true]); }
+  else k_("UE-1 · istemci yalnız mamul yazdı, sunucu (R11) KABUL ETTİ: DERİ 0, mamul +2, fiş işaretli (receteTuketimi)", [ue.sv, (await fisler("UE")).map((x) => x.split(" · ")[0])], [{ deri: 0, mamul: 2, bagli: 0 }, ["Kesim işaret=true"]]);
 
   yaz(`\n■ UD · Siyah 40×2 · Dikim — reçetede Dikim satırı HİÇ yok (meşru tüketimsiz proses)`);
   yaz(`  teslim: ${kisa(await teslim("UD", { 40: 2 }), 200)}`);
   const ud = await adim("UD", "teslimden sonra");
   k_("UD-1 · sunucu: DERİ 0, mamul +2 (meşru)", ud.sv, { deri: 0, mamul: 2, bagli: 0 });
   // Ayrım: sunucu yükü ikisinde AYNI (yalnız mamul, işaretli). Ayrım ancak reçeteden: prosesin satırı var ama bu üretime uymuyor ↔ hiç yok.
-  k_("AYRIM · kart eşleşmeyen reçeteyi (UE) meşru tüketimsiz prosesten (UD) ayrı gösterir", [ue.m.ileti && ue.m.ileti.some((t) => /uymuyor/.test(t)), ud.m.ileti && ud.m.ileti.some((t) => /tanımlı değil/.test(t)) && !ud.m.ileti.some((t) => /uymuyor/.test(t))], [true, true]);
+  if (RS < 12) k_("AYRIM · kart eşleşmeyen reçeteyi (UE) meşru tüketimsiz prosesten (UD) ayrı gösterir", [ue.m.ileti && ue.m.ileti.some((t) => /uymuyor/.test(t)), ud.m.ileti && ud.m.ileti.some((t) => /tanımlı değil/.test(t)) && !ud.m.ileti.some((t) => /uymuyor/.test(t))], [true, true]);
+  else k_("UD-2 · R12: reçetesiz proses (Dikim) DURMADI; kart \"tanımlı değil\" der", [ud.m.ileti && ud.m.ileti.some((t) => /tanımlı değil/.test(t))], [true]);
+
+  yaz(`\n■ UB · Siyah 40×2 · Ütü — rengi uyan satır var ama yalnız 41 bedeni için (sürüm 12 kapsamı DIŞI: renk uyuyor)`);
+  yaz(`  teslim: ${kisa(await teslim("UB", { 40: 2 }), 300)}`);
+  const ub = await adim("UB", "teslimden sonra");
+  k_("UB-1 · beden uyumsuzluğu durdurulmaz (kural yalnız renk): DERİ 0, mamul +2; kart \"uymuyor\" uyarısı gösterir", [ub.sv, ub.m.ileti && ub.m.ileti.some((t) => /uymuyor/.test(t))], [{ deri: 0, mamul: 2, bagli: 0 }, true]);
 
   yaz(`\n■ UO · eski usul kayıt (fiş no = satır adı, üretim kimliği yok): DERİ −3, iade +1, mamul girişi +2 · beklenen 2`);
   const uo = await matris("UO"); yaz(`    kart: ${JSON.stringify(ozet(uo))}`);
