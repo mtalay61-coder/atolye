@@ -153,3 +153,8 @@ cariye **ALACAK** yazılır (ücret × sağlam adet, para birimi her zaman TRY �
    Teslim reddedilirse ya da geri alma hata verirse dur (Ö1 = Ö0 olmalı / yeniden deneme yok).
 
 Kalıntı alan (`sonuc`, `fisNo`, aşama) düzeltmesi bu plandan ayrı.
+- **Bordo Süet / 40 = −4 açıklaması (kullanıcının ekran görüntüsü, ürün kartı · Stok Hareketleri, 1 Aralık 23:23):** geçerli yalnız 2 fiş,
+  Giriş +0 · Çıkış −8 · Net −8: **SF-261201001** (01.12 15:33 yerel = 12:33 UTC, Satış Fişi, Deneme Cari) **1009 - Bordo Süet / 40 −4**
+  (br. 123 ₺, 492 ₺) ve **SF-261130001** (30.11 22:36, Satış Fişi, Deneme Cari) **1068 - Siyah / 40 −4**. Bordo Süet / 40'ın bütün üretim
+  girişleri (ÜRT-261201001…008, 114 X) İPTAL → geçerli toplam = satış −4 → stk_stok −4; Siyah / 40 −4 = SF-261130001. Eksi stok bilinçli
+  deneme satışından; kırpılmaz, düzeltme kaydı yok. (Ekran iptal satırları göstermez; iptal izi dahil tam liste 116 ile.)
