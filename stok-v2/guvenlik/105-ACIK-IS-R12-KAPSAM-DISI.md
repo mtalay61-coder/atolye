@@ -25,6 +25,18 @@ Aşağıdaki yollarda hammadde düşülmeden yalnız mamul yazan teslim R12 kuru
 - **Karar bekleyen:** işaretsiz ÜRT teslimleri sunucuda tümden reddedilsin mi (eski istemciyi zorla günceller; geri dönüş istemcisi
   1.744.48 tabanlı olursa onu da durdurur — 1.744.93 işaretli olduğu için etkilenmez)?
 
+## AÇIK-4 · Varsayılan "Üretim" adımı (canlı olayın asıl yolu — 106)
+
+- **Durum:** üretim açılırken reçetede rengine ADLA uyan satır yoksa üretim tek "Üretim" adımı alır (`080-proses-ver.jsx` 55–67); teslimde
+  bu adımın reçete satırı olmadığı için yalnız mamul yazılır. Sunucu (R11 ve R12) bunu "reçetesiz adım" sayar, kabul eder.
+- **Kanıt:** canlı 100: silinen üretimin 6 teslim fişinin `ek.proses`'i "Üretim".
+- **İkinci kusur:** adım kuralı adla (`r.mamulRenk === renk`), tüketim kuralı kimlikle (`receteSatiriMamulRenginde`, R11
+  `rct_mamul_renk_uygun`) — renk adı değişen / takma adlı satırda üretim yanlış adım kümesi alabilir.
+- **Seçenekler (karar bekliyor, uygulanmadı):** (a) üretim açılışında reçete var ama bu renge satır yoksa uyarı / engel (istemci);
+  (b) sunucuda R12'ye ek: adım "Üretim" (varsayılan) ve ürünün reçetesinde kimlikli hammaddeli satır var ama hiçbiri emrin rengine
+  uymuyor → KR094; (c) adım kuralını kimlikli eşleşmeye geçirmek (055 ile aynı işlev). (b) canlı olayı doğrudan durdururdu; (a) ve (c)
+  nedeni kaynağında giderir.
+
 ## AÇIK-3 · Diğer atlanan durumlar (bilgi)
 
 - Tamir işinde hiçbir hammadde seçilmemiş (`tamir_hammaddeler` boş) → sayılacak satır yok, kabul (r-recete-acik D1). Tasarım gereği.
