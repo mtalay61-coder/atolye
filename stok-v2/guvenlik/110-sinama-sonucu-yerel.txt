@@ -1,0 +1,13 @@
+110 yerel sınama (kurgu: b12_ucikan — ekran-uretim-cikan'ın ÜRT fişleri + min_istemci_surum 1.744.7 + 1 başlıksız stk_fis yazması 2 gün önce + 1 site yazması + yayın sonrası 1 işaretsiz ÜRT fişi)
+ sira |                                 bolum                                 |                                                                                                                                                                                                                                  deger                                                                                                                                                                                                                                   
+------+-----------------------------------------------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+    1 | KAPI · mevcut ayar                                                    | min_istemci_surum = 1.744.7 · fiş kuralları açık = true
+    2 | KAPI · tetikleyici (stk_istemci_koru) bağlı tablo sayısı              | 38 tablo: car_hareket, cariler, cek_gorselleri, cekler, cop, degisiklik, fis_cek_iz, fis_karsilanan_iz, fis_sayac, gun_sonu_gonderim, gunluk, hesap_hareketleri, hesaplar, icerik, kas_ayar, kas_cek, kas_hareket, kas_hesap, lst_kayit, medya, onaylar, profil, silinen_arsiv, siparis_kalemleri, siparisler, stk_ayar, stk_fis, stk_hareket, stk_olcu, stk_renk, stk_varyant, stok_rezervasyonlari, surum, tanimlar, uretim, uretim_atamalari, uretim_silinen, urunler
+    3 | BAŞLIKSIZ YAZMA (≤1.743) · son 30 gün                                 | 2026-11-29 stk_fis INSERT × 1
+    4 | BAŞLIKSIZ YAZMA (≤1.743) · en son                                     | 2026-11-29 17:32:37.498095+00
+    5 | ÜRT fişi · istemci kuşağı · gün                                       | 2026-12-01 · işaretli (1.744.69+) · 7 fiş (iptal 2) · son 16:52 UTC · kullanıcı ali@atolye.local
+    5 | ÜRT fişi · istemci kuşağı · gün                                       | 2026-12-01 · İŞARETSİZ (1.744.69 öncesi) · 1 fiş (iptal 0) · son 17:32 UTC · kullanıcı eski@atolye.local
+    6 | ÜRT fişi · 1.744.90 yayınından (2026-12-01 11:21 UTC) SONRA işaretsiz | 1 · ÜRT-261201099 17:32
+(7 rows)
+
+LF md5 1755a3db13648564df33ed3600c32840 · CRLF md5 1755a3db13648564df33ed3600c32840 · salt okur oturumda: hatasız
