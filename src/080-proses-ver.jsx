@@ -52,14 +52,18 @@ function iscilikSiraliSatirlar(urun, tanimlarProsesler, tanimlarAraProsesler) {
   });
   return sonuc;
 }
-function uretimProsesAdimlari(urun, renk, tanimlar) {
+// RENK EŞLEŞMESİ KİMLİKLE (v1.744.94 — AÇIK-4 (c)): adımlar eskiden ADLA (`r.mamulRenk === renk`) seçiliyordu; tüketim ise kimlikle
+// (`receteSatiriMamulRenginde`, sunucuda `rct_mamul_renk_uygun`). Renk adı değişmiş ya da aynı adlı iki renk kaydı olan üründe üretim
+// tüketimin göreceğinden FARKLI adım kümesi alabiliyordu (en kötü hâli: hiç adım bulunamaz → tek "Üretim" adımı → hammaddesiz teslim).
+// `renkId`: emrin bilinen renk kimliği (telafi / planlama); yoksa işlev adından ürünün kendi varyantlarıyla çözer.
+function uretimProsesAdimlari(urun, renk, tanimlar, renkId) {
   const siraMap = {};
   ((tanimlar && tanimlar.prosesler) || []).forEach((p) => { siraMap[p.ad] = p.sira ?? 999; });
   const araTanimlari = (tanimlar && tanimlar.araProsesler) || [];
   const araAdlari = new Set(araTanimlari.map((ap) => ap.ad));
   // Hammaddesiz prosesler de adım (v1.593.0, `receteEkProsesler`).
   const asillar = Array.from(new Set([
-    ...((urun && urun.recete) || []).filter((r) => r.mamulRenk === renk && r.proses && !araAdlari.has(r.proses)).map((r) => r.proses),
+    ...((urun && urun.recete) || []).filter((r) => r.proses && !araAdlari.has(r.proses) && receteSatiriMamulRenginde(r, urun && urun.id, renk, renkId)).map((r) => r.proses),
     ...((urun && urun.receteEkProsesler) || []).filter((p) => p && !araAdlari.has(p)),
   ]));
   if (asillar.length === 0) {

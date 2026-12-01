@@ -29,11 +29,16 @@ const planlaUretim = useCallback((satisSiparisId, girdiler) => {
     const urunIdleri = Array.from(new Set(girdiListesi
       .map((g) => kaynak && (kaynak.kalemler || []).find((k) => k.id === g.kalemId))
       .filter(Boolean).map((k) => k.urunId)));
-    const engeller = urunIdleri
-      .map((id) => uretimReceteKapisi((stok || []).find((p) => p.id === id), stok))
+    // REÇETE ↔ RENK BAĞI (v1.744.94, AÇIK-4): her (ürün, renk) grubu ayrı; reçetesi olup bu renge satırı olmayan grup engeller.
+    const renkEngelleri = Array.from(new Map(girdiListesi
+      .map((g) => kaynak && (kaynak.kalemler || []).find((k) => k.id === g.kalemId)).filter(Boolean)
+      .map((k) => [`${k.urunId}|${k.renk}`, k])).values())
+      .map((k) => uretimReceteRenkEksigi((stok || []).find((p) => p.id === k.urunId), k.renk, k.renkId || null, stok));
+    const engeller = [...urunIdleri
+      .map((id) => uretimReceteKapisi((stok || []).find((p) => p.id === id), stok)), ...renkEngelleri]
       .filter(Boolean);
     if (engeller.length > 0) {
-      showToast(engeller.length === 1 ? engeller[0] : `${engeller.length} modelin reçetesi onaylı değil — üretim açılmadı. ${engeller[0]}`);
+      showToast(engeller.length === 1 ? engeller[0] : `${engeller.length} model / renk için reçete engeli — üretim açılmadı. ${engeller[0]}`);
       // false: çağıran ekran formu temizlemesin / yönlendirmesin (kullanıcı reçeteyi onaylayıp aynı seçimle dönebilsin).
       return false;
     }
@@ -57,7 +62,7 @@ const planlaUretim = useCallback((satisSiparisId, girdiler) => {
       // birleşiyor, üretimin `ambalaj`ı yalnız ilk satırın kutusunu taşıyor — öbür satırlar yanlış kutudan düşüyordu.
       const grupAnahtari = `${k.urunId}|${k.renk}|${(k.ambalaj && k.ambalaj.renk) || ""}`;
       if (!renkGruplari[grupAnahtari]) renkGruplari[grupAnahtari] = [];
-      renkGruplari[grupAnahtari].push({ renk: k.renk, kalemId: k.id, beden: k.beden, miktar, urunAd: k.urunAd, urunId: k.urunId, ambalaj: k.ambalaj || null });
+      renkGruplari[grupAnahtari].push({ renk: k.renk, renkId: k.renkId || null, kalemId: k.id, beden: k.beden, miktar, urunAd: k.urunAd, urunId: k.urunId, ambalaj: k.ambalaj || null });
     });
 
     const yeniUretimler = [];
@@ -77,7 +82,7 @@ const planlaUretim = useCallback((satisSiparisId, girdiler) => {
       const urun = stok.find((p) => p.id === satirlar[0].urunId);
       // Elle açılan üretimle AYNI adım kuralı (v1.477.0, `uretimProsesAdimlari`): ara prosesler baştan
       // yerinde (önceden iş verilirken sonradan ekleniyordu) ve ara proses adı normal adım olmuyor.
-      const prosesIlerleme = uretimProsesAdimlari(urun, renk, tanimlar);
+      const prosesIlerleme = uretimProsesAdimlari(urun, renk, tanimlar, (satirlar.find((x) => x.renkId) || {}).renkId || null);
       yeniUretimler.push({
         id: uid("uretim"),
         siparisNo: uretimNo,

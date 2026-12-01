@@ -13,6 +13,7 @@
 //   UE  Taba  40×2      Kesim — reçetenin Kesim satırı yalnız SİYAH mamul için → eşleşme yok
 //   UD  Siyah 40×2      Dikim — Dikim'de reçete satırı hiç yok → meşru tüketimsiz proses
 //   UB  Siyah 40×2      Ütü   — Ütü satırı rengi uyan ama yalnız 41 bedeni için (sürüm 12 kapsamı dışı: yalnız renk denetlenir)
+//   UV  Taba  40×2      Üretim — CANLI OLAY: varsayılan tek adım; R13'te KR095, öncekilerde yalnız mamul kabul
 //   UO  Siyah 40×2      Kesim — ESKİ USUL kayıt (v1.733 öncesi): fiş no = satır adı, harekette üretim kimliği yok; −3 çıkış, +1 iade, +2 mamul
 // Her adımda: sunucudaki stok hareketleri (DERİ, mamul), kesilen fişin satırları ve kartın hammadde matrisi (Çıkan / Beklenen / eksik).
 const fs = require("fs"), path = require("path");
@@ -32,6 +33,8 @@ const URETIMLER = [
   { no: "UE", renk: "Taba", renkId: TABA, proses: "Kesim", bm: { 40: 2 } },
   { no: "UD", renk: "Siyah", renkId: "r-siyah", proses: "Dikim", bm: { 40: 2 } },
   { no: "UB", renk: "Siyah", renkId: "r-siyah", proses: "Ütü", bm: { 40: 2 } },
+  // UV · CANLI OLAYIN KOPYASI (AÇIK-4): yayındaki adım kuralıyla açılmış üretim — reçetede Taba satırı yok → tek varsayılan "Üretim" adımı.
+  { no: "UV", renk: "Taba", renkId: TABA, proses: "Üretim", bm: { 40: 2 } },
 ];
 (async () => {
   const y = new Client({ host: "localhost", database: "postgres", user: "postgres" }); await y.connect();
@@ -149,7 +152,10 @@ const URETIMLER = [
   const ue = await adim("UE", "teslimden sonra");
   const ueAtama = (await c.query(`select tamamlandi_mi t from public.uretim_atamalari where uretim_id = 'uc-ue'`)).rows.map((x) => x.t);
   // Sürüm 12 (KR094): proses satırı var, hiçbiri Taba'ya uymuyor → teslim durur, HİÇBİR şey yazılmaz (fiş yok, atama açık).
-  if (RS >= 12) { k_("UE-1 · R12: teslim DURDU — fiş yok, stok yok, atama açık, ekranda KR094 nedeni ve yapılacak iş görünür", [ue.sv, await fisler("UE"), ueAtama, ue.m.durum, /Reçetede "Kesim" adımının "Taba" rengine uyan satırı yok — teslim kaydedilmedi\. Reçeteye bu rengin satırını ekleyin/.test(sonTeslim)],
+  if (RS >= 13) { k_("UE-1 · R13: teslim DURDU — ürünün reçetesinde Taba'ya bağlı HİÇ satır yok (KR095); fiş yok, stok yok, atama açık, ekranda neden ve yapılacak iş görünür",
+    [ue.sv, await fisler("UE"), ueAtama, ue.m.durum, /Reçetede bu üretimin "Taba" rengine bağlı hiçbir satır yok — teslim kaydedilmedi\. Reçeteye bu rengin satırlarını ekleyin/.test(sonTeslim)],
+    [{ deri: 0, mamul: 0, bagli: 0 }, [], [false], "adım tamamlanmadı (detay yok)", true]); }
+  else if (RS >= 12) { k_("UE-1 · R12: teslim DURDU — fiş yok, stok yok, atama açık, ekranda KR094 nedeni ve yapılacak iş görünür", [ue.sv, await fisler("UE"), ueAtama, ue.m.durum, /Reçetede "Kesim" adımının "Taba" rengine uyan satırı yok — teslim kaydedilmedi\. Reçeteye bu rengin satırını ekleyin/.test(sonTeslim)],
     [{ deri: 0, mamul: 0, bagli: 0 }, [], [false], "adım tamamlanmadı (detay yok)", true]); }
   else k_("UE-1 · istemci yalnız mamul yazdı, sunucu (R11) KABUL ETTİ: DERİ 0, mamul +2, fiş işaretli (receteTuketimi)", [ue.sv, (await fisler("UE")).map((x) => x.split(" · ")[0])], [{ deri: 0, mamul: 2, bagli: 0 }, ["Kesim işaret=true"]]);
 
@@ -165,6 +171,13 @@ const URETIMLER = [
   yaz(`  teslim: ${kisa(await teslim("UB", { 40: 2 }), 300)}`);
   const ub = await adim("UB", "teslimden sonra");
   k_("UB-1 · beden uyumsuzluğu durdurulmaz (kural yalnız renk): DERİ 0, mamul +2; kart \"uymuyor\" uyarısı gösterir", [ub.sv, ub.m.ileti && ub.m.ileti.some((t) => /uymuyor/.test(t))], [{ deri: 0, mamul: 2, bagli: 0 }, true]);
+
+  yaz(`\n■ UV · CANLI OLAY: Taba 40×2, tek varsayılan "Üretim" adımı (reçetede Taba satırı yok)`);
+  const uvTeslim = await teslim("UV", { 40: 2 }); yaz(`  teslim: ${kisa(uvTeslim, 400)}`);
+  const uv = await adim("UV", "teslimden sonra");
+  const uvAtama = (await c.query(`select tamamlandi_mi t from public.uretim_atamalari where uretim_id = 'uc-uv'`)).rows.map((x) => x.t);
+  if (RS >= 13) k_("UV-1 · R13: 'Üretim' adımlı mevcut üretimin teslimi DURDU (KR095) — fiş / stok yok, atama açık", [uv.sv, await fisler("UV"), uvAtama, /KR095/.test(uvTeslim)], [{ deri: 0, mamul: 0, bagli: 0 }, [], [false], true]);
+  else k_(`UV-1 · R${RS}: canlıdaki gibi KABUL — yalnız mamul +2, hammadde 0 (açık)`, [uv.sv, uvAtama], [{ deri: 0, mamul: 2, bagli: 0 }, [true]]);
 
   yaz(`\n■ UO · eski usul kayıt (fiş no = satır adı, üretim kimliği yok): DERİ −3, iade +1, mamul girişi +2 · beklenen 2`);
   const uo = await matris("UO"); yaz(`    kart: ${JSON.stringify(ozet(uo))}`);

@@ -1033,6 +1033,26 @@ function satinAlinanMi(urun) {
   return !!(urun && urun.kategori === "Mamul" && urun.satinAlinan);
 }
 
+// ÜRETİM AÇILIŞINDA REÇETE ↔ RENK BAĞI (v1.744.94 — AÇIK-4, canlı bulgu: silinen 10001 üretimi açıldığında reçetede Bordo Süet'e uyan satır
+// yoktu; üretim tek "Üretim" adımı aldı ve teslimleri hammaddesiz yalnız mamul yazdı). Kullanıcı: "Üründe reçete varsa fakat seçilen renge
+// uygun satır yoksa üretim açılışı engellensin; eksik bağlantı açıkça gösterilsin. Gerçekten reçetesiz ürünlerin mevcut akışı korunsun."
+// Satır sayımı sunucunun (Paket R sürüm 13, KR095) sayımıyla aynı: hammaddesi seçili VE kayıtlı (stokta kartı olan) satır. Renk uyumu
+// tüketimle AYNI işlevden (`receteSatiriMamulRenginde`, kimlik esaslı; kimlik bilinmiyorsa ad). Sorun yoksa null, varsa kullanıcı cümlesi.
+// Reçetesiz ürün (sayılacak satır yok) → null: o ürünün bugünkü akışı (reçete onay kapısı, tek "Üretim" adımı) değişmez.
+function uretimReceteRenkEksigi(urun, renk, renkId, stok) {
+  if (!urun) return null;
+  const kayitli = (id) => !stok || (stok || []).some((p) => p && p.id === id);
+  const satirlar = (urun.recete || []).filter((r) => r && r.hammaddeUrunId && kayitli(r.hammaddeUrunId));
+  if (satirlar.length === 0) return null;
+  if (satirlar.some((r) => receteSatiriMamulRenginde(r, urun.id, renk, renkId))) return null;
+  const renkler = Array.from(new Set(satirlar.map((r) => (r.mamulRenk && String(r.mamulRenk).trim()) || "(mamul rengi boş)")));
+  // Aynı ADLI satır var ama kimlik başka bir renk kaydını gösteriyor: adı aynı göründüğü için kullanıcı "satır var" sanır — ayrıca söylenir.
+  const adiAyni = satirlar.some((r) => kimlikAdAnahtari(r.mamulRenk) === kimlikAdAnahtari(renk));
+  return `${urun.ad || "Ürün"}: reçetede "${renk}" rengine bağlı satır yok — üretim açılamaz. Reçetedeki mamul renkleri: ${renkler.join(", ")}.`
+    + (adiAyni ? ` Reçetedeki "${renk}" satırları aynı adlı BAŞKA bir renk kaydına bağlı (kimlik farklı).` : "")
+    + " Ürün kartı › Reçete'de bu rengin satırlarını ekleyin.";
+}
+
 function uretimReceteKapisi(urun, stok) {
   if (!urun) return "Ürün bulunamadı";
   // Satın alınan ürün reçete onay serbestisinden ÖNCE: test kısayolu da onu üretime sokmasın.

@@ -21,10 +21,14 @@ const hurdaTelafiUretimiAc = useCallback((kaynakUretimId, bedenMiktarlari) => {
   const uretimNo = String(enBuyukUretimNo(uretim, cop) + 1);
 
   const urun = stok.find((p) => p.id === kaynak.urunId);
+  // REÇETE ↔ RENK BAĞI (v1.744.94, AÇIK-4): telafi de bir üretim açılışıdır — kaynağın rengine reçete satırı yoksa açılmaz (bu yolda
+  // reçete onay kapısı yoktu; onay kapısı burada da EKLENMEDİ: kaynak üretim zaten onaydan geçmişti, yalnız renk bağı yeniden bakılır).
+  const renkEksigi = uretimReceteRenkEksigi(urun, kaynak.renk, kaynak.renkId || null, stok);
+  if (renkEksigi) { if (showToast) showToast(renkEksigi); return; }
   // ADIMLAR ORTAK KURALDAN (v1.639.0, denetim): planlama (078) ve elle üretim (300) `uretimProsesAdimlari` kullanırken
   // burada yalnız reçetedeki proses adları alınıyordu — ara prosesler, hammaddesiz prosesler (v1.593) ve `atamalar` yoktu;
   // ara proses adına bağlı hammadde satırı normal adım olarak açılıyordu.
-  const prosesIlerleme = uretimProsesAdimlari(urun, kaynak.renk, tanimlar);
+  const prosesIlerleme = uretimProsesAdimlari(urun, kaynak.renk, tanimlar, kaynak.renkId || null);
 
   const toplam = satirlar.reduce((s, x) => s + x.miktar, 0);
   const yeni = {
