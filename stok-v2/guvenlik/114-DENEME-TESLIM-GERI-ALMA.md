@@ -124,3 +124,32 @@ verirse yeniden denenmez; Ö2 alınıp durulur. Ö2'de stok ya da bakiye Ö0'a d
   tahakkuk, atama teslim durumu) koddan yazılan beklentiyle uyumlu. Açık: (1) kalıntı alanlar (`sonuc`, `fisNo`, aşama) — istemci
   düzeltmesi ayrı onay; (2) cari yolu (fasoncu) bu denemede ölçülmedi; (3) 10001'in geri alması `6-DENEME-10001` ile doğrulanabilir;
   (4) 10001 ve 10002 açık deneme üretimi olarak kaldı (iş personelde) — silme / bırakma ayrı karar.
+
+## Ek A · 10001 doğrulaması ve Bordo Süet / 40 = −4 (1 Aralık, salt okur; düzeltme kaydı yok)
+
+- `6-DENEME-10001` = 114 (takip '10001'). Beklenen (kural 5): ÜRT-261201007 İPTAL · sebep "Üretim teslimi geri alındı (10001 · Kesim)" · 2 satır
+  iptal işaretli; 10001 ataması teslim false, teslim zamanı yok, `sonuc` / `fisNo` kalıntı; stoğa eklendi false; bölüm tahakkuku 0; aşama Kesim.
+- `116-deneme-mamul-stok-hareket-salt-okur.sql`: Bordo Süet / 40 (vry-d173…) ve Siyah / 40 (vry-9bd0…) varyantlarının bütün hareketleri
+  KİMLİKLE, geçerli birikimli toplam + stk_stok ile özet. Ön okuma (114 X bölümü, yalnız son 1 gün): ÜRT-261201001…008'in hepsi şimdi İPTAL;
+  geçerli kalan tek Deneme Ürün hareketi SF-261201001 −4 (12:33 UTC) — hangi varyanta düştüğü 116 ile kesinleşir.
+
+## Ek B · Fasoncu işçiliği: cariye yazılma ve geri alma (plan; canlı denemeyi kullanıcı yapar)
+
+Kural 3 (015 `iscilikBolumu`): personelin alt tipi **Fasoncu** ise bölüm araması yapılmaz → KESİMHANE'ye bağlı Kesim'de bile işçilik
+cariye **ALACAK** yazılır (ücret × sağlam adet, para birimi her zaman TRY — carinin para birimi değil), teslim fişinin (ÜRT) içinde.
+
+1. **Fasoncu cari** — tip Personel, alt tip **Fasoncu**; Kesim'e bağlı personel varsa iş verme listesi YALNIZ bağlıları gösterir →
+   carinin "Bağlı Prosesler"inde **Kesim** olmalı. Gerçek bir fasoncu yerine deneme carisi (ör. "DENEME FASON") önerilir: iptal edilen
+   satırlar ekstrede görünmez ama tabloda iz olarak kalır.
+2. **Yeni deneme üretimi** — Deneme Ürün · 1009 - Bordo Süet · 40:2, sipariş bağı / ambalaj yok. Takip kodu 10003 değilse bildirin
+   (hazır dosya `8-FASON-10003` '10003' ile).
+3. **Ö-plan** → **iş ver** (Kesim → fasoncu, verilen kutusuna dokunmadan) → **Ö0**: P "4 İŞÇİLİK · cari ALACAK 20 TRY → <fasoncu> (10 × 2)",
+   "5 FİŞ · 1 ÜRT stok fişi (hammadde / mamul + işçilik …)"; K: fasoncunun Ö0 bakiyesi.
+4. **Teslim al** (tamamı sağlam) → **Ö1**: 1 ÜRT fişi; D: Bej −2, Bordo Süet / 40 +2; **K: bu üretimin cari satırı — fiş = aynı ÜRT, yön
+   Alacak, tutar 20 TRY, "Kesim işçilik ücreti — … · 2 adet × 10 ₺", geçerli; fasoncu Alacak +20**; A: bölüm tahakkuku **0** (fasoncu).
+   Stok: Bej 0 → −2, Bordo Süet / 40 −4 → −2 (10002 Ö2 sonrası değerlerden; araya başka hareket girmezse).
+5. **Geri al** — kartta takip kodunun **10003** olduğunu doğrulayarak → **Ö2**: ÜRT fişi İPTAL, 2 stok satırı + **cari satırı İPTAL olarak
+   duruyor**; fasoncu bakiyesi Ö0 ile aynı; stok Bej 0, Bordo Süet / 40 −4; tahakkuk 0; atama teslim false (+ kural 5 kalıntıları).
+   Teslim reddedilirse ya da geri alma hata verirse dur (Ö1 = Ö0 olmalı / yeniden deneme yok).
+
+Kalıntı alan (`sonuc`, `fisNo`, aşama) düzeltmesi bu plandan ayrı.
