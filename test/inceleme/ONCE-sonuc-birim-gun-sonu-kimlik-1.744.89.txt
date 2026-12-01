@@ -1,0 +1,35 @@
+gün sonu gruplaması · ürün kimliği
+■ 1 · Aynı adlı iki AYRI kart (İKİZ KART t1 3 × 100, t2 5 × 200) ayrı satırda kalır
+  ✓ 1a · HTML / e-posta + ekran · fiş bölümü: İKİZ KART İKİ satır (tutar 300 ₺ ve 1.000 ₺; tek satırda toplanmaz)
+  ✓ 1b · Diğer stok hareketleri: İKİZ KART İKİ satır (3 ve 5)
+  ✓ 1c · Excel Fişler: İKİZ KART İKİ satır (300 / 1000)
+  ✓ 1d · Excel Stok hareketleri: İKİZ KART İKİ satır
+  ✓ 1e · HTML metninde İKİZ KART satırları: fiş 2 + stok hareketi 2 + gün sonu stok 2 = 6
+■ 2 · Kart yeniden adlandırılınca: toplamlar ve satır sayıları aynı, görünen ad güncel
+  ✓ 2a · bütün bölümlerin toplamları / tutarları ve satır sayıları değişmedi (HTML + Excel)
+  ✓ 2b · görünen adlar GÜNCEL (eski ad hiçbir bölümde yok)
+  ✓ 2c · Üretim — stok hareketleri: güncel ad, toplam 4 (HTML ve Excel)
+  ✓ 2d · Üretim — proses atamaları: model adı kimlikten GÜNCEL (üretim kaydındaki kopya 'DENEME ÜRÜN' değil)
+■ 3 · 1.744.83 öncesi kayıt (cari satırında urunId yok)
+  ✓ 3 · eski kayıtta da (ad değişikliği sonrası) bölümler aynı
+■ 4 · İki kimliksiz aynı adlı satır (biri satır kimlikli, biri kimliksiz) — tahmin yok, ayrı satır, işaretli
+  ✗ KALDI 4a · HTML / e-posta + ekran: İKİ ayrı satır (20 ₺ / 2 metre, 60 ₺ / 3 metre), ikisi de 'ürün bağı doğrulanamadı'
+      beklenen: [["ESKİ KUMAŞ (ürün bağı doğrulanamadı)","20,00 ₺","2 metre"],["ESKİ KUMAŞ (ürün bağı doğrulanamadı)","60,00 ₺","3 metre"]] 
+      çıkan:    [["ESKİ KUMAŞ","80,00 ₺","5 metre"]]
+  ✗ KALDI 4b · Excel Fişler: İKİ ayrı satır (20 / 60), işaretli
+      beklenen: [["ESKİ KUMAŞ (ürün bağı doğrulanamadı)",20,2],["ESKİ KUMAŞ (ürün bağı doğrulanamadı)",60,3]] 
+      çıkan:    [["ESKİ KUMAŞ",80,5]]
+  ✗ KALDI 4c · HTML metninde işaret iki kez
+      beklenen: 2 
+      çıkan:    0
+■ 5 · Karışık: aynı adlı GERÇEK kart (kimlikli 4 × 30) + iki kimliksiz satır — kimliksizler karta katılmaz
+  ✗ KALDI 5a · HTML: kimlikli 'ESKİ KUMAŞ' 120 ₺ / 4 metre AYRI; iki kimliksiz ayrı ve işaretli (toplam 3 satır)
+      beklenen: [["ESKİ KUMAŞ (ürün bağı doğrulanamadı)","20,00 ₺","2 metre"],["ESKİ KUMAŞ (ürün bağı doğrulanamadı)","60,00 ₺","3 metre"],["ESKİ KUMAŞ","120,00 ₺","4 metre"]] 
+      çıkan:    [["ESKİ KUMAŞ","120,00 ₺","4 metre"],["ESKİ KUMAŞ","80,00 ₺","5 metre"]]
+  ✗ KALDI 5b · Excel: aynı üç satır
+      beklenen: [["ESKİ KUMAŞ (ürün bağı doğrulanamadı)",20,2],["ESKİ KUMAŞ (ürün bağı doğrulanamadı)",60,3],["ESKİ KUMAŞ",120,4]] 
+      çıkan:    [["ESKİ KUMAŞ",80,5],["ESKİ KUMAŞ",120,4]]
+  ✗ KALDI 5c · kart adı değişince: kimlikli satır 'Eski Kumaş Yeni' 120 ₺; kimliksizler değişmeden ayrı ve işaretli
+      beklenen: [[["Eski Kumaş Yeni","120,00 ₺"]],[["ESKİ KUMAŞ (ürün bağı doğrulanamadı)","20,00 ₺","2 metre"],["ESKİ KUMAŞ (ürün bağı doğrulanamadı)","60,00 ₺","3 metre"]]] 
+      çıkan:    [[["Eski Kumaş Yeni","120,00 ₺"]],[["ESKİ KUMAŞ","80,00 ₺","5 metre"]]]
+BAŞARISIZ

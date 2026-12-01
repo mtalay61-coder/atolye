@@ -256,7 +256,9 @@ function gunSonuVerisi({ gun, defter = "Tümü", cariler, muhasebe, stok, uretim
           // gösteriyordu. Kimlik (satırdaki `urunId` ya da stok satırıyla ortak hareket kimliği) çözülürse kartın bugünkü adı; çözülmezse
           // satırdaki ad. İşlem anındaki ad `islemAdi`nda korunur (kayıt değiştirilmez).
           const ua = hareketUrunAdi(h, stok);
-          f.kalemler.push({ urun: ua.ad, islemAdi: ua.islemAdi, urunId: ua.urunId, renk: h.renk || "", beden: h.beden || "", miktar: h.miktar || 0, birim: h.birim || "", birimFiyat: h.birimFiyat || 0, tutar: h.tutar || 0, pb: h.paraBirimi || "TRY" });
+          // ÜRÜN BAĞI DOĞRULANAMADI (v1.744.90): kimlik çözülemediyse (satırda urunId yok, aynı kimlikli stok satırı yok) ürün TAHMİN
+          // EDİLMEZ; görünen ad işlem anındaki ad + işaret, satır kendi hareket kimliğiyle ayrı tutulur (`gunSonuMatris`).
+          f.kalemler.push({ urun: ua.urunId ? ua.ad : `${ua.ad} (ürün bağı doğrulanamadı)`, islemAdi: ua.islemAdi, urunId: ua.urunId, hareketId: h.id != null ? String(h.id) : null, urunBagiDogrulanamadi: !ua.urunId, renk: h.renk || "", beden: h.beden || "", miktar: h.miktar || 0, birim: h.birim || "", birimFiyat: h.birimFiyat || 0, tutar: h.tutar || 0, pb: h.paraBirimi || "TRY" });
           const pb = h.paraBirimi || "TRY";
           f.toplam[pb] = stokYuvarla((f.toplam[pb] || 0) + (h.tutar || 0));
         } else {
@@ -370,9 +372,14 @@ function gunSonuBedenSirala(liste) {
 function gunSonuMatris(liste, anahtar) {
   const m = new Map();
   const bedenler = new Set();
-  (liste || []).forEach((x) => {
+  (liste || []).forEach((x, sira) => {
     const alanlar = anahtar(x);
-    const k = JSON.stringify([x && x.urunId != null ? String(x.urunId) : null, alanlar]);
+    // Kaynak satırına göre ayırma YALNIZ ürün bağı doğrulanamayan satırda (`urunBagiDogrulanamadi` — fiş kalemi, 264 gunSonuVerisi). Stok ve
+    // üretim satırları kartın içinden gelir, hep `urunId` taşır. Ürün bilgisi taşımayan genel satır (matrisin kendi kullanımı / eski çağıran)
+    // eskisi gibi görünen alanlarla toplanır — aynı ürün satırının bedenleri bir satırda sütun olur.
+    const bag = x && x.urunId != null ? `urun:${x.urunId}`
+      : x && x.urunBagiDogrulanamadi ? (x.hareketId != null ? `satir:${x.hareketId}` : `kaynak:${sira}`) : null;
+    const k = JSON.stringify([bag, alanlar]);
     if (!m.has(k)) m.set(k, { alanlar, hucre: {}, toplam: 0, birim: x.birim || "", tutar: {} });
     const g = m.get(k);
     const beden = String(x.beden || "") || "—";

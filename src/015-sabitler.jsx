@@ -493,7 +493,7 @@ const VIRMAN_SEBEPLERI = [
   "Hesaplar arası aktarım",
   "Kasa devri",
 ];
-const SURUM = "1.744.89";
+const SURUM = "1.744.90";
 const SURUM_TARIHI = "2026-12-01";
 const SURUM_NOTU = "Gün sonu (ekran, e-posta, Excel) ürünleri kimliğiyle grupluyor: aynı adlı kartlar ayrı, yeniden adlandırmada toplamlar aynı; ad düzeni kullanıcının oluşturduğu kayıtlarda kayıt anında, sistem adlarına dokunmadan; stok kartının adı değişince fişler, gün sonu, fiyat, son alış ve maliyet ürünü kimliğiyle buluyor; güncel ad görünüyor, işlem anındaki ad korunuyor";
 
@@ -526,6 +526,7 @@ function donemKilidiEngel(tarihler, showToast, islem = "Kayıt") {
 const SAYFA_SEKMESI_ALANI = { muhasebe: "odemetahsilat", cekler: "odemetahsilat", odemerapor: "odemetahsilat", bankaexcel: "odemetahsilat", teklif: "siparis" };   // teklif: v1.723.0, Sipariş'in alt sekmesi
 
 const SURUM_GECMISI = [
+  { surum: "1.744.90", tarih: "01.12.2026", eklenen: [], degisen: [], duzeltilen: ["Gün sonunda ürün bağı doğrulanamayan (ürün kimliği bulunamayan eski) fiş satırları artık aynı adlı başka satırlarla birleşmiyor: her biri kendi satır kimliğiyle, o da yoksa tek başına ayrı satırda ve \"(ürün bağı doğrulanamadı)\" işaretiyle görünüyor; hiçbir karta tahminle bağlanmıyor (ekran, e-posta, Excel)."] },
   { surum: "1.744.89", tarih: "01.12.2026", eklenen: [], degisen: [], duzeltilen: ["Gün sonu raporu (ekran, e-posta ve Excel) fiş, üretim ve diğer stok hareketi satırlarını ürün ADIYLA değil KİMLİĞİYLE grupluyor: aynı adlı iki ayrı kart artık tek satırda toplanmıyor; kart yeniden adlandırılınca satırlar ve toplamlar değişmiyor, görünen ad güncel ad. Üretim proses atamalarında model adı da kartın güncel adı."] },
   { surum: "1.744.87", tarih: "01.12.2026", eklenen: [], degisen: ["Ad düzeni artık kaydın kaynağına bakıyor: kullanıcının oluşturduğu kayıt (ürün, cari, Tanımlar listeleri, model, makine / kalıp, gider kartı ve grubu, rapor, hesap, sezon, site grubu) oluşturulurken adı düzenlenir ve \"kullanıcı kaydı\" işaretini taşır; uygulamanın kendiliğinden açtığı kartlar \"sistem kaydı\"dır, adı değişmez. Sayfa yenilense, kayıt başka yoldan (hızlı ekleme, özel kod alanı, site grupları) gitse de kural aynı. Önceki sürümdeki yazılan metni hatırlama yöntemi kaldırıldı."], duzeltilen: ["Telefonda bildirim artık alt menünün ÜSTÜNDE çıkıyor: bildirim görünürken de alt çubuktan ve \"Tümü\" listesinden ekran seçilebiliyor (önceden 4–12 sn örtüyordu). Bildirim yine dokununca kapanır; tablet ve masaüstünde yeri değişmedi."] },
   { surum: "1.744.85", tarih: "30.11.2026", eklenen: [], degisen: ["Yeni kayıt adlarının \"her kelime büyük\" düzeni (1.744.81) artık YALNIZ kullanıcının bir kutuya yazdığı ya da sorulduğunda girdiği adlara uygulanıyor. Uygulamanın kendiliğinden açtığı kartların adları (\"Kesim işçiliği\", \"Üretim hammadde gideri\", \"Satış gelirleri\" gibi) değişmiyor. \"ve\", \"ile\" gibi bağlaçlar da her kelime gibi büyük başlıyor (\"Ve\", \"İle\"); kısaltma ve kod istisnaları aynen."], duzeltilen: [] },

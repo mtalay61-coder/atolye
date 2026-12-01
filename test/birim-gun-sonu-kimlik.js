@@ -98,5 +98,39 @@ const CARI_ESKI = CARI.map((c) => ({ ...c, hareketler: c.hareketler.map(({ urunI
 console.log("■ 3 · 1.744.83 öncesi kayıt (cari satırında urunId yok)");
 bekle("3 · eski kayıtta da (ad değişikliği sonrası) bölümler aynı", olc(STOK2, CARI_ESKI), sonra);
 
+// ■ 4–5 · KİMLİĞİ ÇÖZÜLEMEYEN SATIRLAR (v1.744.90 — kullanıcı: "kimliği çözülemeyen aynı adlı satırlar hâlâ birleşiyor. Bu satırlara ürün
+// tahmin etme; ortak hareket / satır kimliğiyle ayrı tut, o da yoksa her kaynak satırı ayrı bırak. Gerekirse 'ürün bağı doğrulanamadı' belirt.")
+// Aynı fiş (AF-261201001), aynı cari (c1), aynı renk (Siyah), aynı ad "ESKİ KUMAŞ": ürün kimliği YOK, stokta aynı kimlikli satır YOK.
+//   e1: satır kimliği var (2 × 10)   e2: satır kimliği de yok (3 × 20)
+// Karışık: "ESKİ KUMAŞ" adlı GERÇEK kart (k9) — aynı fişte kimlikli satırı (fisYaz, 4 × 30) + yukarıdaki iki kimliksiz satır.
+const K9 = { id: "k9", ad: "ESKİ KUMAŞ", kategori: "Hammadde", birim: "metre", alisFiyati: 1, variants: [{ renk: "Siyah", beden: "Standart", miktar: 0 }], hareketler: [], recete: [] };
+const kimliksiz = (cariler) => cariler.map((c) => (c.id === "c1" ? { ...c, hareketler: [...c.hareketler,
+  { id: "e1", fisNo: "AF-261201001", tarih: GUN, zaman: `${GUN}T09:00:00.000Z`, yon: "Alacak", tutar: 20, paraBirimi: "TRY", urunAd: "ESKİ KUMAŞ", renk: "Siyah", beden: "Standart", miktar: 2, birim: "metre", birimFiyat: 10, defter: "Genel" },
+  { fisNo: "AF-261201001", tarih: GUN, zaman: `${GUN}T09:00:00.000Z`, yon: "Alacak", tutar: 60, paraBirimi: "TRY", urunAd: "ESKİ KUMAŞ", renk: "Siyah", beden: "Standart", miktar: 3, birim: "metre", birimFiyat: 20, defter: "Genel" }] } : c));
+const esk = (o) => ({
+  html: Array.isArray(o.fis) ? o.fis.filter((s) => /ESKİ KUMAŞ/.test(s[1])).map((s) => [s[1], s[2], s[3]]).sort() : o.fis,
+  excel: Array.isArray(o.excelFis) ? o.excelFis.filter((s) => /ESKİ KUMAŞ/.test(s[1])).map((s) => [s[1], s[2], s[3]]).sort((a, b) => a[1] - b[1]) : o.excelFis,
+});
+const DOG = "ESKİ KUMAŞ (ürün bağı doğrulanamadı)";
+console.log("■ 4 · İki kimliksiz aynı adlı satır (biri satır kimlikli, biri kimliksiz) — tahmin yok, ayrı satır, işaretli");
+const o4 = olc(STOK, kimliksiz(CARI));
+const html4 = gunSonuHTML(gunSonuVerisi({ gun: GUN, cariler: kimliksiz(CARI), stok: STOK, muhasebe: {}, uretim: URETIM }), { unvan: "Test" }, "01.12.2026 10:00");
+bekle("4a · HTML / e-posta + ekran: İKİ ayrı satır (20 ₺ / 2 metre, 60 ₺ / 3 metre), ikisi de 'ürün bağı doğrulanamadı'", esk(o4).html,
+  [[DOG, "20,00 ₺", "2 metre"], [DOG, "60,00 ₺", "3 metre"]]);
+bekle("4b · Excel Fişler: İKİ ayrı satır (20 / 60), işaretli", esk(o4).excel, [[DOG, 20, 2], [DOG, 60, 3]]);
+bekle("4c · HTML metninde işaret iki kez", (html4.match(/ürün bağı doğrulanamadı/g) || []).length, 2);
+console.log("■ 5 · Karışık: aynı adlı GERÇEK kart (kimlikli 4 × 30) + iki kimliksiz satır — kimliksizler karta katılmaz");
+const KAR_STOK = [...STOK, K9];
+let rk = fisYaz(kopya(KAR_STOK), kopya(CARI), fis("AF-261201001", "Alış", "c1", [k(K9, "Siyah", "Standart", 4, 30)]));
+const o5 = olc(rk.stok, kimliksiz(rk.cariler));
+bekle("5a · HTML: kimlikli 'ESKİ KUMAŞ' 120 ₺ / 4 metre AYRI; iki kimliksiz ayrı ve işaretli (toplam 3 satır)", esk(o5).html,
+  [["ESKİ KUMAŞ", "120,00 ₺", "4 metre"], [DOG, "20,00 ₺", "2 metre"], [DOG, "60,00 ₺", "3 metre"]].sort());
+bekle("5b · Excel: aynı üç satır", esk(o5).excel, [[DOG, 20, 2], [DOG, 60, 3], ["ESKİ KUMAŞ", 120, 4]]);
+// Kart yeniden adlandırılınca kimlikli satır güncel adla, kimliksizler işlem anındaki adla + işaretle kalır; toplamlar aynı.
+const o5b = olc(rk.stok.map((p) => (p.id === "k9" ? { ...p, ad: "Eski Kumaş Yeni" } : p)), kimliksiz(rk.cariler));
+bekle("5c · kart adı değişince: kimlikli satır 'Eski Kumaş Yeni' 120 ₺; kimliksizler değişmeden ayrı ve işaretli",
+  [Array.isArray(o5b.fis) ? o5b.fis.filter((s) => /Eski Kumaş Yeni/.test(s[1])).map((s) => [s[1], s[2]]) : o5b.fis, esk(o5b).html],
+  [[["Eski Kumaş Yeni", "120,00 ₺"]], [[DOG, "20,00 ₺", "2 metre"], [DOG, "60,00 ₺", "3 metre"]]]);
+
 console.log(hata ? "BAŞARISIZ" : "TAMAM");
 process.exit(hata);
