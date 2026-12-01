@@ -65,8 +65,8 @@ Teslim yolu da aynı: alt 1.744.90 iken işaretsiz ÜRT teslimi başlık 1.744.4
 
 **Öneri (iki aşama; her biri ayrı onaylı canlı yazma):**
 1. **Şimdi — alt sınır `1.744.90`.** Yayımlanmış her işaretsiz sürümü (≤1.744.48) ve başlıksız istemciyi durdurur; yayındaki 1.744.90 ve
-   geri dönüş 1.744.93 / 1.744.95 geçer. Geçen tek işaretsiz numara 1.744.91'dir: hiç yayımlanmadı, dosyası main'de yok (sitede 404),
-   hiçbir cihaz onu yükleyemez → **1.744.91 kalıcı olarak kullanılmaz** (yayın listesine alınmaz, main'e girmez).
+   geri dönüş 1.744.93 / 1.744.95 geçer. Geçen tek işaretsiz numara 1.744.91'dir: hiç yayımlanmadı, dosyası BUGÜN main'de yok (sitede 404).
+   **Düzeltme (§6):** 404 yalnız bugünkü yayın durumudur; "hiçbir cihaz yükleyemez" bir güvence DEĞİLDİR.
 2. **1.744.94 yayınından ve gözlemden sonra — alt sınır `1.744.93`.** 1.744.91'i numarayla da kapatır; geri dönüş 1.744.93 / 1.744.95 geçer;
    1.744.90'da kalmış açık sekmeler yenileyene kadar yazamaz (AT001 "uygulamayı yenileyin"). 1.744.94 yayınından ÖNCE uygulanamaz
    (yayındaki 1.744.90'ı durdurur).
@@ -98,3 +98,48 @@ R14, R13'ü (KR095) ve R12'yi (KR094) içerir. İstemci tarafı değişmedi (1.7
 | 1.744.95 ekran | çıkan 9/14 (UB artık sunucuda duruyor; 5 beklenen eski gösterim) · açılış 1/4 (beklenen) · öteki zincirler 1.744.94 ile aynı (teslim × beden 5/5, ürün kartı 11/11) · durdurma 2/3 (R'den bağımsız) |
 | 1.744.91 | reçete rengi 2/3 (bilinen yol 3) · kimliksiz 3/3 · durdurma 3/3 |
 | r-api (yerel Supabase) | 29/29 + 67/67 |
+
+## 6. Düzeltmeler ve yeni bulgular (1 Aralık, 110 canlı sonucundan sonra)
+
+### 6.1 "1.744.91'i hiçbir cihaz yükleyemez" — yanlış güvence
+404 yalnız bugünkü yayının (main → Pages) durumunu gösterir. 1.744.91 HTML'i `claude/geri-donus-1744-91` dalında durur; dal main'e
+birleşirse ya da dosya indirilip başka yerden (yerel dosya, başka bir sunucu) açılırsa çalışır: içinde yayın anahtarı (publishable) ve
+sunucu adresi gömülüdür, başlığa "1.744.91" yazar. Alt sınır 1.744.90 bu istemciyi GEÇİRİR. Güvence ancak (a) alt sınırın 1.744.91'in
+üstünde olması ya da (b) sunucunun işaretsiz üretim teslimini sürümden bağımsız reddetmesiyle sağlanır (§6.3).
+
+### 6.2 110 canlı sonucu — kapı ve fiş kuralları KAPALI
+`min_istemci_surum = BOŞ · fiş kuralları açık = false` · tetikleyici 38 tabloda kurulu · başlıksız yazma: hiç yok · ÜRT fişleri:
+27 Kasım işaretsiz 3 (3 iptal), 30 Kasım işaretsiz 2 (2 iptal), 1 Aralık işaretli 7 (6 iptal) · yayından sonra işaretsiz ÜRT: 0.
+**Sonuç:** kapı hiç açılmamış; fiş kuralları (9) da açılmamış. `fis_kural_aktif()` = `fis_aktif OR min_istemci_surum dolu` → alt sınırı
+doldurmak fiş kurallarını da AÇAR (hareket yalnız fis_kes ile, silinmez, kesilmiş fiş değişmez). `10-surum-kapisi-ac.sql` bu yüzden
+9'un uygulanmış olmasını şart koşar. "Alt sınır 1.744.90" önerisi = iki ayrı canlı değişiklik (9 + 10); yayındaki 1.744.90 ile fiş
+kuralları açıkken tam sınama yapılmadı (yerel şablonlar da `fis_aktif = false`).
+
+### 6.3 AÇIK-2 için iki yol (karar bekliyor; hiçbiri uygulanmadı)
+- **A · 9 + 10:** fiş kuralları + sürüm kapısı. Geniş etki; önce 1.744.90 / 1.744.94 tam takımı ve ekran zincirleri fiş kuralları AÇIK
+  şablonla koşulmalı; kapı yalnız numaraya bakar (1.744.91 boşluğu sürer, §3).
+- **B · dar sunucu kuralı (önerilen):** Paket R'de `Üretim` türü, üretim kimlikli fiş işaretsizse (`fis.ek.receteTuketimi` yok) teslim
+  reddedilir. Üretim fişini yalnız `uretimTeslimSunucuYuku` (079 teslim, 080 ara proses) kurar ve 1.744.69'dan beri HER zaman işaretler
+  (kaynak doğrulandı; `110-navigasyon`'daki `tur: "Üretim"` fiş değil, bildirim öğesi). Sürüm başlığına bakmaz → 1.744.91 dahil her
+  işaretsiz istemciyi durdurur; fiş kurallarını açmaz; öteki yazmalara dokunmaz. Yazılması + sınanması gerekir (R15).
+
+### 6.4 1.744.95 durdurma kipi sınamasındaki kalan madde
+`ekran-recete-renk-tuketim` (PAKET_V, `b12_vosyr14d` durduruldu) madde 3 "uyumlu satırla meşru teslim geçti" beklentisi ESKİ istemci
+içindir. 1.744.95 (1.744.90 kodu) durdurmada `rct_surum()` = 0 görür ve reçeteli tüketimi HİÇ göndermez: "Sunucudaki reçete tüketim
+denetimi eski (sürüm ?, gereken 9) — … hiçbir şey yazılmadı". **Durması gereken bir yazma GEÇMİYOR; tersine meşru teslim de duruyor.**
+Kayıt sayıları önce = sonra (fiş 1→1, stok hareketi 4→4, varyant 10→10, atama teslim false→false), stok miktarları aynı → **stok etkisi
+yok.** R11 durdurmada da aynı (103 §4b) — Paket R sürümünden bağımsız, paketin tasarımı ("istemci de göndermez").
+
+### 6.5 "Önceki kısmi teslimde düşülmüş hammadde" — 20 + 12 = 32 çift (`r-kismi-32-sina.sh`, R14 24/24, R13 23/23)
+Emir 40 × 20 + 41 × 12; reçete ASTAR 40: 2/çift, 41: 3/çift, DİĞER Tüm Bedenler 1/çift.
+
+| Durum | 1. kısmi (40 × 20) | 2. kısmi (41 × 12) | Toplam (ASTAR / DİĞER / mamul) = tam teslim |
+|---|---|---|---|
+| M0 elle yok | −40 / −20 / +20 | −36 / −12 / +12 | −76 / −32 / +32 ✓ |
+| M1 tamamı elle (ASTAR 80, DİĞER 34) | −80 / −34 / +20 | 0 / 0 / +12 | −80 / −34 / +32 ✓ |
+| M2 karma (ASTAR elle 80) | −80 / −20 / +20 | 0 / −12 / +12 | −80 / −32 / +32 ✓ |
+| M3 reçetede ASTAR 41 YOK, ASTAR elle 80 | −80 / −20 / +20 | 0 / −12 / +12 — R14 muafiyeti, kabul | −80 / −32 / +32 ✓ |
+| M4 aynı reçete, ASTAR elle VERİLMEDİ | −40 / −20 / +20 | **R14 KR096** (R13'te kabul) | 12 çift ASTARSIZ giriş yok ✓ |
+
+Çift tüketim (kalan teslimde elle ASTAR ikinci kez; düşülmüş ASTAR reçeteden yeniden) ve eksik / fazla (DİĞER yok; DİĞER 32) denemeleri
+KR093 ile reddedildi, hiçbir şey değişmedi. Muafiyet yalnız düşülen / elle verilen anahtara uygulanır (M3 ↔ M4).
