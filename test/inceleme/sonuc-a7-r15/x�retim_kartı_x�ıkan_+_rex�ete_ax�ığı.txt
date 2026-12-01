@@ -1,0 +1,9 @@
+istemci 1.744.97 · commit a72639b · test.html SHA-256 2f85467bb225c6bbea9ade4fcd5a0afb3bd605f1ce9d419af7199015433cbc9b
+ekran-uretim-cikan · istemci 1.744.97 · PostgreSQL kipi (şablon b12_vosyr15) · Paket R sürüm 15
+
+■ UT · Siyah 40×1 41×1 · Kesim tam teslim → geri al → yeniden teslim (reçete: DERİ 1 × 2 = 2)
+  teslim: ÜRT-261202001 · UT tüm prosesler tamamlandı — mamul stoğa eklendi
+  tam teslimden sonra: sunucu {"deri":-2,"mamul":2,"bagli":1} · fişler ["Kesim işaret=true · ekr-bot 1, ekr-bot 1, h-deri -2 [rk1]"]
+    kart: ["DERİ · Siyah | çıkan 2 ad | beklenen 2"]
+  ✓ UT-1 · sunucu: DERİ −2 reçete satırına bağlı, mamul +2
+  ✓ UT-2 · kart: Çıkan = Beklenen = 2, eksik yok
