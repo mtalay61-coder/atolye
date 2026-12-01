@@ -8,10 +8,40 @@ Kapsam dışı: main, `surum.json`, yayın, paket geri alma (R11'e iniş), denem
 **Kim yapar:** uygulama adımlarını kullanıcı 1.744.90'da yapar (asistanın canlı oturumu / veritabanı erişimi yok, istenmez). Asistan
 ölçüm sorgusunu verir, üç çıktıyı karşılaştırır.
 
+## Koddan kesinleşen kurallar (yayındaki 1.744.90 — kod tabanı `40001ef`; 1.744.93 dalında src farkı yalnız sürüm sabitleri)
+
+Teslim (`079-uretim-teslim.jsx` `uretimProsesAtamaTeslimAl`), iş verme (`310-uretimkarti.jsx` `atamaHammaddeleri` + "Ver" düğmesi),
+işçilik bölümü (`015-sabitler.jsx` `iscilikBolumu`), geri alma (`100-app.jsx` `uretimProsesAtamaTeslimGeriAl` → `079-fisgerial.jsx`).
+
+1. **Hammadde** — yalnız `proses` alanı TESLİM EDİLEN ADIMIN adı olan ve mamul rengi üretimin rengine uyan (kimlikle; kimlik yoksa adla)
+   reçete satırları. Adet: `Tüm Bedenler` satırında teslim toplamı, bedenli satırda o bedenin teslim adedi; tüketim = satır miktarı × adet.
+   Üretim kartından iş verilirken her anahtar (hammadde | renk | ölçü) için **verilen** miktar atamaya yazılır (dokunulmazsa reçete
+   beklentisi); **tam teslimde düşülen bu verilen miktardır**. Başka adımın reçete satırı bu teslimde düşülmez.
+2. **Mamul girişi** — **yalnız teslim edilen adım üretimin SON adımıysa** (proses listesinde son sıra, ara proses dahil sayılır): sağlam
+   adet, üretimin rengi / her beden. Son adım değilse mamul girişi **yoktur**; ilk adım için "+N" kendiliğinden beklenmez.
+3. **İşçilik** — ücret = ürünün o proses ücreti (tamir değil). Ücret 0 / tanımsız → işçilik yok. Ücret > 0 ise:
+   personel **fasoncu** → cari ALACAK; fasoncu değil ve bir **bölümün personeli** ya da proses bir **bölüme bağlı** → cariye yazılmaz,
+   üretim kaydına bölüm tahakkuku (fiş satırı değil); ikisi de değilse → cari **ALACAK** = ücret × (teslim − hurda), para birimi TRY,
+   açıklama "<proses> işçilik ücreti — <model> · N adet × ücret ₺".
+4. **Fiş** — hammadde ya da mamul satırı varsa tek ÜRT **stok** fişi (işçilik varsa aynı fişte); yalnız cari işçilik varsa ÜRT **para**
+   fişi; hiçbiri yoksa **fiş kesilmez** (sunucu teslim denetimi çalışmaz → o adım deneme için uygun değil).
+5. **Geri alma** — `fis_iptal_toplu`: fiş ve bütün stok / cari satırları **silinmez, iptal işaretlenir** (stok ve bakiye iptali saymaz).
+   Atama: `tamamlandı = false`, `teslim zamanı = null`; personel / miktar / bedenler / verildi / verilen hammadde aynı kalır (iş personelde).
+   Bölüm tahakkuku (varsa) üretim kaydından düşer; son adımsa `stoğa eklendi = false`.
+   **Kalıntı (kod gereği, Ö0'a dönmez):** atamanın teslimde yazılan `sonuc` (sağlam / tamir / hurda) ve `fisNo` alanları **kalır**;
+   üretimin saklı `aşama` alanı adımın adı olur. Stok / cari / fiş etkisi yok; `sonuc` yalnız hurda / tamir girilmişse Fire sekmesinde
+   görünür (bu denemede girilmez), yeniden teslimde iki alan da üzerine yazılır. Ayrı bulgu olarak kaydedilir; düzeltmesi istemci
+   değişikliği ister (ayrı onay).
+
+Yerel sınama (Paket R 15 şablonundan `b12_dn114`): ilk adım Kesim (2 adımlı, reçete yalnız Dikim'de) — bölümsüz personel + proses
+bölümü → "tahakkuk, fiş kesilmez"; fasoncu → "cari ALACAK 30 TRY, para fişi"; bölüm üyesi → tahakkuk. Son adım Dikim → reçete
+hesabı (2×2, 3×1, 1×3), verilen hammadde, mamul +2 / +1, cari ALACAK 22,5 TRY, tek stok fişi. Geri alınmış teslim (`b12_tkismi`
+M2K): fiş + 6 satır İPTAL olarak duruyor, stok başlangıçta, atamada `sonuc` ve `fisNo` kalıntısı — kural 5 ile aynı.
+
 ## Ölçüm sorgusu
 
-`114-deneme-teslim-olcum-salt-okur.sql` — salt okur, tek değiştirilecek yer `'BURAYA-TAKIP-KODU'`. Takip kodu 0 ya da >1 üretime uyarsa
-yalnız UYARI satırı döner. Bölümler: A üretim + adımlar · B atamalar · C bu üretimin fişleri (iptaller dahil) · D fiş satırları ·
+`114-deneme-teslim-olcum-salt-okur.sql` (SHA-256 `ee69a11c757dff9d0891617286e66bfbf245897939c45fa5c43eee0fd767ba29`) — salt okur, tek değiştirilecek yer `'BURAYA-TAKIP-KODU'`. Takip kodu 0 ya da >1 üretime uyarsa
+yalnız UYARI satırı döner. Bölümler: **P BEKLENEN (koddan)** — her adım için açık atama (yoksa iş verilmemiş adımın planı) üzerinden hammadde (verilen + reçete hesabı), mamul, işçilik ve fiş beklentisi; A üretim + adımlar · B atamalar (teslim zamanı, sonuc, fisNo, verilen anahtar sayısı dahil) · C bu üretimin fişleri (iptaller dahil) · D fiş satırları ·
 E reçete satırları · S mamul ve reçete hammaddelerinin bütün varyant stokları (`stk_stok`, iptal sayılmaz) · K atamadaki personel
 carilerinin bakiyesi + bu üretimin cari satırları · X aynı ürünlere son 1 günde bu üretim dışından yazılan hareket · Z özet.
 
@@ -20,32 +50,36 @@ teslim (`b12_fteslim` FT1: Alacak 350 TRY, bakiye satırı), bulunamayan kod (UY
 
 ## Adımlar (her adım kullanıcıda; bir adım beklenmedik sonuç verirse DUR)
 
-1. **Deneme üretimi aç** — DENEME ÜRÜN, sipariş bağı yok, küçük miktar (ör. 1–2 adet, tek beden). Renk: reçetede o renge uyan satırı
-   olan renk (10001'de 1009 - Bordo Süet kullanılmıştı ve DENEME HAMMADDE Bej tüketmişti). Takip kodunu not edin.
-2. **İşi ver** — ilk (tercihen tek) prosesi bir personele verin. İşçilik etkisi görülmek isteniyorsa o proses için ücreti tanımlı
-   bir personel. (Normal proses verilirken fiş kesilmez; ara proses varsa kendi fişi kesilir ve Ö0'da C bölümünde görünür.)
-3. **Ö0** — sorguyu takip koduyla çalıştırın, çıktıyı saklayın / yapıştırın.
-4. **Teslim al** — o atamayı teslim alın (tamamı).
-5. **Ö1** — aynı sorgu.
-6. **Geri al** — üretim kartında o atamanın "Teslim Alındı · Geri Al" düğmesi (sunucuda `fis_iptal_toplu`; fiş silinmez, iptal edilir).
-7. **Ö2** — aynı sorgu.
+1. **Deneme üretimi aç** — DENEME ÜRÜN, sipariş bağı yok, ambalaj yok, küçük miktar (1–2 adet, tek beden), rengi reçetede karşılığı olan
+   renk (10001: 1009 - Bordo Süet). Üretim açmak fiş kesmez. Takip kodunu not edin.
+2. **Ö-plan** — sorguyu çalıştırıp gönderin. P bölümü her adımın plan beklentisini, C boş olmalı. **Asistan buradan seçilecek adımı ve
+   o adımın kesin beklenen hareketlerini (hangi hammadde ne kadar, mamul girişi var / yok, hangi cari tutar) yazılı verir; o yazılmadan
+   iş verilmez.** Seçim ölçütü: iş verilebilen adım (çok adımlıda yalnız ilk adım), fiş kesilen (kural 4), tercihen hammadde + son adım
+   (mamul de ölçülür), ücretli ise işçilik görülecek personel türü (kural 3).
+3. **İşi ver** — üretim kartından seçilen adımı, belirlenen personele; verilen hammadde kutularına **dokunmayın** (reçete beklentisi gider).
+4. **Ö0** — sorgu. P bölümü bu kez atamanın gerçek personeli ve verilen hammaddesiyle; asistanın yazılı beklentisiyle aynı olmalı.
+5. **Teslim al** — tamamı sağlam; hurda / tamir / iade / ek malzeme girmeyin.
+6. **Ö1** — sorgu.
+7. **Geri al** — üretim kartında o atamanın "Teslim Alındı · Geri Al" düğmesi.
+8. **Ö2** — sorgu. Ö0 / Ö1 / Ö2 çıktılarını gönderin.
 
-## Kabul ölçütleri
+## Kabul ölçütleri (Ö0'daki P beklentisine göre)
 
-| | Ö1 (teslim sonrası), Ö0'a göre | Ö2 (geri alma sonrası), Ö0'a göre |
+| | Ö1 (teslim sonrası) | Ö2 (geri alma sonrası) |
 |---|---|---|
-| C fiş | +1 ÜRT fişi · geçerli · `receteTuketimi true` · tür/kaynak Üretim | aynı fiş **duruyor** · İPTAL · sebep "Üretim teslimi geri alındı (… · proses)" |
-| D satır | mamul +N (renk / beden doğru) · her uyan reçete satırı için hammadde −(adet başı × N), `reçete satırı` kimliği dolu | aynı satırlar duruyor · hepsi İPTAL |
-| S stok | mamul varyantı +N · hammadde varyant(lar)ı −tüketim · başka varyant değişmez | **her satır Ö0 ile aynı** |
-| K cari | işçilik varsa: personel Alacak +ücret×N, bu üretimin cari satırı geçerli | bakiye **Ö0 ile aynı** · cari satır İPTAL olarak duruyor |
-| A / B | atama teslim true · adım tamamlandı true · (son proses ise) stoğa eklendi true | atama teslim **false**, verildi true (iş personelde kalır) · adım tamamlandı false |
+| C fiş | P'deki fiş türüyle 1 yeni ÜRT fişi · geçerli · `receteTuketimi true` | aynı fiş **duruyor** · İPTAL · sebep "Üretim teslimi geri alındı (<takip> · <proses>)" |
+| D satır | P'deki her hammadde çıkışı (miktar, renk / ölçü, reçete satırı kimliği dolu) · mamul satırı **yalnız P "GİRİŞ VAR" ise** | aynı satırlar duruyor · hepsi İPTAL |
+| S stok | hammadde varyantı P'deki çıkış kadar azalmış · mamul yalnız "GİRİŞ VAR" ise artmış · başka varyant değişmemiş | **her satır Ö0 ile aynı** |
+| K cari | P "cari ALACAK X TRY" ise o personelin Alacak'ı +X ve bu üretimin cari satırı geçerli; P "YOK" / "tahakkuk" ise cari değişmemiş | bakiye **Ö0 ile aynı** · cari satırı İPTAL olarak duruyor |
+| A | "GİRİŞ VAR" ise stoğa eklendi true; tahakkuk ise bölüm tahakkuku +1 | stoğa eklendi / bölüm tahakkuku Ö0 ile aynı · aşama adımın adı (kalıntı, kural 5) |
+| B atama | teslim true · teslim zamanı dolu · sonuc / fisNo dolu | teslim **false** · teslim zamanı **yok** · personel, miktar, bedenler, verildi, verilen anahtar sayısı **Ö0 ile aynı** · sonuc / fisNo kalıntı (kural 5) |
 | X | yeni satır yok (varsa karşılaştırma o satırla düzeltilir) | aynı |
-| Z | geçerli 1 · mamul toplamı +N · hammadde toplamı −tüketim | geçerli 0 · iptal 1 · toplamlar 0 |
+| Z | geçerli 1 · toplamlar P ile aynı | geçerli 0 · iptal 1 · toplamlar 0 · cari geçerli tutar 0 |
 
-**Durma koşulları:** teslim KR09x / başka bir iletiyle reddedilirse Ö1 alınır (Ö0 ile aynı olmalı: ret sonrası hiçbir şey değişmez) ve
-durulur. Geri alma hata verirse yeniden denenmez; Ö2 alınıp durulur. Ö2 Ö0'a dönmezse paket geri alma / düzeltme ayrı konuşulur.
+**Durma koşulları:** teslim KR09x / başka bir iletiyle reddedilirse Ö1 alınır (Ö0 ile birebir aynı olmalı) ve durulur. Geri alma hata
+verirse yeniden denenmez; Ö2 alınıp durulur. Ö2'de stok ya da bakiye Ö0'a dönmezse ayrı konuşulur.
 
-**Sonrası:** deneme üretimi açık kalır (iş personelde, teslim alınmamış, fişi iptal). Silmek ya da bırakmak ayrı karar.
+**Sonrası:** deneme üretimi açık kalır (iş personelde, fişi iptal). Silmek ya da bırakmak ayrı karar.
 
 ## Günlük
 
