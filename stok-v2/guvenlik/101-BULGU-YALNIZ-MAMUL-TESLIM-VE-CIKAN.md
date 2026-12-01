@@ -46,6 +46,10 @@ Sınırlar: kısmi teslimde adım tamamlanmadığı için kart tabloyu gösterme
 ölçüldü. Beklenen sütunu **güncel** reçeteden hesaplanır; reçete teslimden sonra değiştiyse beklenen de değişir (değiştirilmedi;
 ileti bunu söyler).
 
+**Dal / commit:** `claude/uretim-cikan` — kod `a876ca8`, derleme + sonuç `8ee6710`. `atolye-erp-v1.744.92.html` SHA-256
+`2d55114e115c548f6b435b547018d9ebff20c2305c2b13a2b69aaee25cf7ed52`. `./yap.sh` temiz; `kosu.sh` 275 senaryo · 275 AYNI · 0 FARKLI · 0 HATALI ·
+0 diğer; birim ✗ yok. Gün sonu fonksiyonu değişmedi.
+
 ## 3. B — yalnız mamul yazan teslim: neden kabul ediliyor
 
 **İstemci** (`079-uretim-teslim.jsx:278`): tüketim satırı yalnız `r.proses === proses && receteSatiriMamulRenginde(…)` olan reçete
