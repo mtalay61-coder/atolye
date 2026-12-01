@@ -151,3 +151,12 @@ Kayıt: `test/inceleme/kosu-yayin-1.744.94/kosu.log`. Altın dosyalarına bu tur
   kapısı doğru olarak engellemiyor, üretim açılıyor. Kapının tetiklendiği durum (onaylı reçete + seçilen renge kimlik / adla uyan satır yok —
   canlı olay 10001) Deneme Ürün'de artık yok; canlıda doğrulanması için reçeteyi bilerek bozmak gerekir → yapılmadı. Kapı yerel ekran
   sınamasında 4/4 (yayındaki 1.744.90: 1/3 kaldı). Beklenmedik sonuç değil.
+- **Kullanıcı itirazı (00:3x): "neye göre renk atıyor, eskiden kırmızı / eşleşmeyen renkler uyarısı çıkıyordu".** Koddan (055 `grupYeniRenkSatirlari`
+  → `sablonRengiCoz`; 1.744.90 ile AYNI, bu yayında değişmedi): yeni mamul rengi eklenince her reçete grubu için sırayla (a) en az iki mamul
+  renginde aynı hammadde rengi → o (sabit malzeme); (1) hammaddede mamul rengiyle aynı adlı renk; (2) başka reçetelerdeki geçmiş karar →
+  KIRMIZI (`renkGecmisten`); (3) **hammaddenin "Standart" rengi varsa → "Standart", işaretsiz**; (4) hammaddenin tek rengi varsa o; yoksa BOŞ
+  → turuncu "eşleştir…" + üstte "N boş renk eşleşmesi". DENEME HAMMADDE'de Bej + renksiz ("Standart") varyant var; Bordo → Bej, Siyah → Standart
+  (renkler farklı → a yok), "1047 - BEJ NAPA" adı Bej ile aynı değil (1 yok), geçmiş yok (2 yok) → **(3) Standart**, kırmızı değil. Kullanıcının
+  hatırladığı kırmızı / turuncu durum: hammaddede Standart rengi yokken (2) ya da (4)/boş. **AÇIK-7 (ayrı iş, onay bekler):** hem renkli hem
+  "Standart" varyantı olan hammaddede (3) kuralı tahmini sessizce yazıyor; öneri: böyle hammaddede yeni renk boş (turuncu) kalsın ya da
+  en azından kırmızı "kontrol edin" işareti alsın. 1047 hücresi kullanıcıda; 1047 üretimi açmadan önce doğru renk seçilmeli.
