@@ -178,3 +178,8 @@ Kayıt: `test/inceleme/kosu-yayin-1.744.94/kosu.log`. Altın dosyalarına bu tur
   Canlıda şu an iptal geçmişi olan tamamlanmış bir adım yok. Seçenek: (a) yerel sınamaya dayan (ekran-uretim-cikan × R15 14/14, iptal +
   yeniden teslim maddesi dahil); (b) kullanıcı onayıyla bir deneme üretiminde yeniden teslim (ör. 10002 → Çıkan yalnız yeni teslimin 2'si,
   iptal edilen 008 sayılmaz) ve ardından geri alma.
+- **Kapanış (kullanıcı kararı, 2 Aralık): Çıkan kontrolü için yerel sınama yeterli** (ekran-uretim-cikan × R15 14/14; canlıda ek teslim yok).
+  **1.744.94 YAYINI TAMAMLANDI:** main `224bc48`, `surum.json` 1.744.94, Pages success, site SHA-256 aynı, cihazda sürüm 1.744.94; açılış kapısı
+  canlıda doğru biçimde geçiyor (1047'ye bağlı satır var), Çıkan yerel sınamayla. Geri dönüş 1.744.95 sitede hazır, kullanılmadı.
+  Açık: AÇIK-5, AÇIK-6, AÇIK-7 (bayat renkId + işaretsiz "Standart" tahmini + "Renksiz" yazısı + canlı tarama), AÇIK-3, K1, `recete-genis`,
+  SF-261130001; deneme kayıtları (silinmedi).
