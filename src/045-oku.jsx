@@ -289,6 +289,14 @@ function receteKimlikleriniYaz(eskiStok, yeniStok, tanimlar) {
       .filter((v) => kimlikAdAnahtari(tur === "renk" ? v.renkAd : v.olcuAd) === kimlikAdAnahtari(ad)).map((v) => (tur === "renk" ? v.renkId : v.olcuId)).filter(Boolean)));
     if (idler.length === 1) return { id: idler[0] };
     if (idler.length > 1) return { id: null, adaylar: idler.map((x) => depo.get(x)).filter(Boolean) };
+    // AYNI KAYITTA AÇILAN RENK (v1.744.96, AÇIK-7): ürüne yeni renk eklenip reçetesi aynı kayıtta kuruluyorsa yeni renk kaydı ve varyant
+    // henüz sunucudan okunmadı (depo / Tanımlar listesi bilmiyor) — satır kimliksiz kalıyordu. Ürünün KENDİ (bu kayıttaki) varyantlarında
+    // bu adla TEK kimlik varsa o yazılır (varyantı açan seçimin kimliği; tahmin değil). Birden çoksa aşağıdaki kurallar / soru.
+    if (tur === "renk") {
+      const yerel = Array.from(new Set(((urunBul(hammaddeId) || {}).variants || [])
+        .filter((v) => v && v.renkId && kimlikAdAnahtari(v.renk) === kimlikAdAnahtari(ad)).map((v) => v.renkId)));
+      if (yerel.length === 1) return { id: yerel[0] };
+    }
     const s = kimlikSecimCoz(tur, ad, tur === "olcu" ? tip : null, tanimlar, null);
     if (s.durum === "tek") return { id: s.id };
     if (s.durum === "cok") return { id: null, adaylar: s.adaylar };

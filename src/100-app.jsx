@@ -3675,6 +3675,8 @@ function AtolyeUygulamasi() {
       const renkNotu = plan.acilanRenkler.map((r) => `"${r.ad}" renk kodu ${r.kod}`).join(", ");
       showToast(`Model rengi açıldı: ${acilan.join(", ")}${renkNotu ? ` · ${renkNotu}` : ""}`);
     }
+    // `secenek.kimlikSonuc` verildiyse ad → model rengi kaydının kimliği oraya yazılır (v1.744.96; dönüş değeri aynı kalır).
+    if (secenek.kimlikSonuc && plan.kimlikler) Object.assign(secenek.kimlikSonuc, plan.kimlikler);
     return plan.etiketler;
   }, [tanimlarKodluYaz, showToast]);
 

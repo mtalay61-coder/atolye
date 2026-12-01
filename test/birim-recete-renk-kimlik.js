@@ -4,7 +4,7 @@
 // kimlik korunmalı; yeni renge kopyalanan satır yeni rengin kimliğini taşımalı. Renksiz ile Standart ayrımını açık tut."
 // Canlı bulgu (119 / 120): Deneme Ürün'e 1047 - BEJ NAPA ve 1069 - Haki Napa eklenince DENEME HAMMADDE satırı Bordo Süet satırından
 // kopyalandı; ad "Standart" oldu ama renk kimliği Bej'de kaldı. Bu test aynı kurguyu yeniden kurar.
-const { yeniRenkReceteSatirlari, receteSatirKimlikTemizle, receteKimlikleriniYaz, kimlikDeposuKur, stokV2AktifAyarla, renkAdVaryantReceteUygula } = require("./erp.cjs");
+const { yeniRenkReceteSatirlari, receteSatirKimlikTemizle, receteKimlikleriniYaz, kimlikDeposuKur, stokV2AktifAyarla, renkAdVaryantReceteUygula, mamulRenkKodlamaPlani } = require("./erp.cjs");
 let hata = 0;
 const bekle = (ad, a, b) => {
   const ok = JSON.stringify(a) === JSON.stringify(b);
@@ -67,6 +67,17 @@ bekle("Tanımlar'da gerçek \"Standart\" kaydı olsa da yeni renksiz satır ona 
 // RENK ADI DEĞİŞİKLİĞİ: Tanımlar'da r-bej'in adı "Krem" oldu; satır adı yeni ada çevrildi, kimlik aynı.
 bekle("RENK ADI DEĞİŞİKLİĞİ (Bej → Krem, aynı kayıt): kimlik KORUNUR",
   kaydet(recete, [{ ...recete[0], renk: "Krem" }, recete[1]], { renkler: [{ id: "r-bej", ad: "Krem" }] })[0], "1009 - Bordo Süet/r-bordo · Krem/r-bej");
+
+// AYNI KAYITTA AÇILAN MODEL RENGİ: kayıt sunucu deposunda ve Tanımlar'da henüz yok; ürünün KENDİ yeni varyantı kimliği taşıyor.
+const yeniVaryantli = [hm, { id: "du", ad: "Deneme Ürün", olcuTipi: "Beden", variants: [{ renk: "1068 - Siyah", renkId: "r-siyah", beden: "40" }, { renk: "1099 - Haki Napa", renkId: "kombi-yeni", beden: "40" }],
+  recete: [...recete, { ...bozukKopya, id: "s-haki", mamulRenk: "1099 - Haki Napa" }] }];
+bekle("aynı kayıtta açılan model rengi (depoda / Tanımlar'da yok): mamul kimliği ürünün KENDİ yeni varyantından (kombi-yeni)",
+  kim(receteKimlikleriniYaz(st(recete), yeniVaryantli, null).liste[1].recete[2]), "1099 - Haki Napa/kombi-yeni · Standart/-");
+const iki = [hm, { ...yeniVaryantli[1], variants: [...yeniVaryantli[1].variants, { renk: "1099 - Haki Napa", renkId: "kombi-baska", beden: "41" }] }];
+bekle("ürünün varyantlarında aynı adla İKİ kimlik varsa uydurulmaz (yazılmaz)",
+  kim(receteKimlikleriniYaz(st(recete), iki, null).liste[1].recete[2]), "1099 - Haki Napa/- · Standart/-");
+const plan = mamulRenkKodlamaPlani({ renkler: [{ id: "r-haki", ad: "Haki Napa", kod: "40" }], renkKombinasyonlari: [{ id: "k-1050", kod: "1050", renkIdler: ["r-bej"] }] }, ["Haki Napa"], { uidUret: (o) => `${o}-yeni` });
+bekle("083 model rengi planı açtığı kaydın kimliğini döndürür (etiket → kimlik)", [plan.etiketler["Haki Napa"], plan.kimlikler["Haki Napa"]], ["1051 - Haki Napa", "kombi-yeni"]);
 
 console.log("Renk adı değişikliği reçeteye uygulanırken (046 renkAdVaryantReceteUygula)");
 const vr = renkAdVaryantReceteUygula([{ renk: "Bej", renkId: "r-bej", beden: "" }], [{ ...recete[0] }, { ...recete[1] }], { eskiEtiket: "Bej", yeniEtiket: "Krem", duz: true }, "r-bej");

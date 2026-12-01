@@ -34,6 +34,9 @@ function mamulRenkKodlamaPlani(tanimlar, adlar, secenek = {}) {
   const renkIdleri = secenek.renkIdleri || {};
   const belirsizler = [];
   const etiketler = {};
+  // ETİKETİN KAYDI (v1.744.96, AÇIK-7): ad → model rengi (kombinasyon) kaydının kimliği. Aynı tıklamada açılan model rengini çağıran
+  // (ürün kartına renk ekleme) varyanta ve reçete satırına bu kimlikle yazar — kayıt anında Tanımlar / sunucu henüz bilmiyor.
+  const kimlikler = {};
   const acilanRenkler = [];
   const acilanKombinasyonlar = [];
   const kombiEtiketi = (k) => `${k.kod} - ${(k.renkIdler || []).map((id) => ((renkler.find((r) => r.id === id) || {}).ad || "?")).join("/")}`;
@@ -64,11 +67,12 @@ function mamulRenkKodlamaPlani(tanimlar, adlar, secenek = {}) {
       kombiler.push(kombi); acilanKombinasyonlar.push(kombi);
     }
     etiketler[ad] = kombiEtiketi(kombi);
+    kimlikler[ad] = kombi.id;
   });
   const degisti = acilanRenkler.length > 0 || acilanKombinasyonlar.length > 0;
   return {
     tanimlar: degisti ? { ...tanimlar, renkler, renkKombinasyonlari: kombiler } : tanimlar,
-    etiketler, degisti, acilanRenkler, acilanKombinasyonlar, belirsizler,
+    etiketler, kimlikler, degisti, acilanRenkler, acilanKombinasyonlar, belirsizler,
   };
 }
 
