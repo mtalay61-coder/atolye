@@ -12,7 +12,7 @@
 //   UK  Siyah 40×2 41×2 Kesim — kısmi (41×2) → kalan (40×2) → son teslimi geri al → kalanı yeniden teslim
 //   UE  Taba  40×2      Kesim — reçetenin Kesim satırı yalnız SİYAH mamul için → eşleşme yok
 //   UD  Siyah 40×2      Dikim — Dikim'de reçete satırı hiç yok → meşru tüketimsiz proses
-//   UB  Siyah 40×2      Ütü   — Ütü satırı rengi uyan ama yalnız 41 bedeni için (sürüm 12 kapsamı dışı: yalnız renk denetlenir)
+//   UB  Siyah 40×2      Ütü   — Ütü satırı rengi uyan ama yalnız 41 bedeni için (R12/R13 kapsamı dışı, kabul; R14: KR096 ile durur)
 //   UV  Taba  40×2      Üretim — CANLI OLAY: varsayılan tek adım; R13'te KR095, öncekilerde yalnız mamul kabul
 //   UO  Siyah 40×2      Kesim — ESKİ USUL kayıt (v1.733 öncesi): fiş no = satır adı, harekette üretim kimliği yok; −3 çıkış, +1 iade, +2 mamul
 // Her adımda: sunucudaki stok hareketleri (DERİ, mamul), kesilen fişin satırları ve kartın hammadde matrisi (Çıkan / Beklenen / eksik).
@@ -168,9 +168,12 @@ const URETIMLER = [
   else k_("UD-2 · R12: reçetesiz proses (Dikim) DURMADI; kart \"tanımlı değil\" der", [ud.m.ileti && ud.m.ileti.some((t) => /tanımlı değil/.test(t))], [true]);
 
   yaz(`\n■ UB · Siyah 40×2 · Ütü — rengi uyan satır var ama yalnız 41 bedeni için (sürüm 12 kapsamı DIŞI: renk uyuyor)`);
-  yaz(`  teslim: ${kisa(await teslim("UB", { 40: 2 }), 300)}`);
+  const ubTeslim = await teslim("UB", { 40: 2 }); yaz(`  teslim: ${kisa(ubTeslim, 300)}`);
   const ub = await adim("UB", "teslimden sonra");
-  k_("UB-1 · beden uyumsuzluğu durdurulmaz (kural yalnız renk): DERİ 0, mamul +2; kart \"uymuyor\" uyarısı gösterir", [ub.sv, ub.m.ileti && ub.m.ileti.some((t) => /uymuyor/.test(t))], [{ deri: 0, mamul: 2, bagli: 0 }, true]);
+  // Sürüm 14 (KR096, AÇIK-1): rengi uyan Ütü satırı yalnız 41 için, teslim 40 → 40'ın kapsamı yok, mamul girişi ve tüketim birlikte reddedilir.
+  if (RS >= 14) k_("UB-1 · R14: beden kapsamı yok (Ütü satırı yalnız 41, teslim 40) — teslim DURDU (KR096); fiş / stok yok, ekranda neden ve yapılacak iş",
+    [ub.sv, await fisler("UB"), /Reçetede "Ütü" adımında "DERİ" için "40" bedeninin satırı yok — teslim kaydedilmedi\. Reçeteye bu bedenin satırını ekleyin/.test(ubTeslim)], [{ deri: 0, mamul: 0, bagli: 0 }, [], true]);
+  else k_("UB-1 · beden uyumsuzluğu durdurulmaz (kural yalnız renk): DERİ 0, mamul +2; kart \"uymuyor\" uyarısı gösterir", [ub.sv, ub.m.ileti && ub.m.ileti.some((t) => /uymuyor/.test(t))], [{ deri: 0, mamul: 2, bagli: 0 }, true]);
 
   yaz(`\n■ UV · CANLI OLAY: Taba 40×2, tek varsayılan "Üretim" adımı (reçetede Taba satırı yok)`);
   const uvTeslim = await teslim("UV", { 40: 2 }); yaz(`  teslim: ${kisa(uvTeslim, 400)}`);
