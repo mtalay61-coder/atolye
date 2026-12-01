@@ -18,6 +18,12 @@ async function calistir(ekranGoruntusu) {
   const t = { ...TOHUM };
   const cariler = JSON.parse(TOHUM["cari:data"]).map((c) => (c.id === "c1" ? { ...c, whatsapp: "05321112233" } : c));
   t["cari:data"] = JSON.stringify(cariler);
+  // REÇETE ↔ RENK KAPISI (v1.744.94, AÇIK-4): ortak tohumda Bot'un reçetesi yalnız Siyah'ı kapsıyor; Kahve üretime planlanınca kapı
+  // toplu planlamayı bütünüyle durdurur (planlamanın "biri engelliyse hiçbiri açılmaz" kuralı). Bu senaryo planlama akışını ölçer —
+  // kapıyı değil (o: birim-uretim-adim-kimlik, inceleme/ekran-uretim-acilis-kapisi) — bu yüzden YALNIZ bu senaryonun tohumunda Bot
+  // reçetesine Kahve satırı eklenir. Ortak tohum değişmez. İlk 1.744.94 koşusundaki farkın çıktısı: inceleme/ARA-toplu-planlama-1.744.94-kapi.txt.
+  t["stok:items"] = JSON.stringify(JSON.parse(TOHUM["stok:items"]).map((p) => (p.id === "u2" ? { ...p, recete: [...(p.recete || []),
+    { proses: "Kesim", hammaddeUrunId: "u1", hammaddeAd: "Deri", renk: "Siyah", beden: "", mamulRenk: "Kahve", mamulBeden: "Tüm Bedenler", miktar: 2, birim: "metre" }] } : p)));
   const kalem = (id, renk, beden, miktar) => ({ id, urunId: "u2", urunAd: "Bot", renk, beden, miktar, karsilanan: 0, birim: "çift", birimFiyat: 100, paraBirimi: "TRY" });
   const satis = JSON.parse(TOHUM["siparis:data"] || "[]").filter((s) => s.id !== "st1");
   t["siparis:data"] = JSON.stringify([{

@@ -32,6 +32,10 @@ function UretimModule({ panelKipi, orders, cop, onAtamaPersonelVer, onSave, show
     ? bedenSirala(Array.from(new Set(seciliUrun.variants.filter((v) => v.renk === renk).map((v) => v.beden))))
     : [];
   const personelListesi = (cariler || []).filter((c) => c.tip === "Personel" || c.tip === "Her İkisi");
+  // AÇILIŞ KAPILARI: önce reçete onayı (v1.634.0), sonra reçete ↔ seçilen renk bağı (v1.744.94, AÇIK-4). Renk seçilir seçilmez
+  // gösterilir, "Oluştur" pasif. Renk kimliği formda yok (varyant görünümü adla); işlev adından ürünün kendi varyantlarıyla çözer.
+  const receteRenkEksigi = seciliUrun && renk ? uretimReceteRenkEksigi(seciliUrun, renk, null, stok) : null;
+  const acilisKapisi = (seciliUrun && uretimReceteKapisi(seciliUrun, stok)) || receteRenkEksigi;
 
   function resetForm() {
     setUrunId(""); setRenk(""); setBedenMiktarlar({}); setTermin(""); setNot("");
@@ -51,6 +55,8 @@ function UretimModule({ panelKipi, orders, cop, onAtamaPersonelVer, onSave, show
     const receteKapisi = uretimReceteKapisi(seciliUrun, stok);
     if (receteKapisi) return showToast(receteKapisi);
     if (!renk) return showToast("Renk seçin");
+    const renkEksigi = uretimReceteRenkEksigi(seciliUrun, renk, null, stok);
+    if (renkEksigi) return showToast(renkEksigi);
     const bedenMiktarlari = bedenSecenekleri
       .map((b) => ({ beden: b, miktar: parseFloat(bedenMiktarlar[b]) || 0 }))
       .filter((x) => x.miktar > 0);
@@ -246,11 +252,11 @@ function UretimModule({ panelKipi, orders, cop, onAtamaPersonelVer, onSave, show
 
           {/* REÇETE ONAY UYARISI (v1.634.0): kullanıcı miktarları girip "Oluştur"a bastıktan sonra öğrenmesin;
               ürün seçilir seçilmez söyleniyor, "Oluştur" pasif. */}
-          {seciliUrun && uretimReceteKapisi(seciliUrun, stok) && (
-            <div data-uretim-recete-kapisi="1" style={{ marginTop: 12, padding: "10px 12px", borderRadius: "var(--erp-r-md)",
+          {acilisKapisi && (
+            <div data-uretim-recete-kapisi="1" data-uretim-recete-renk-eksigi={receteRenkEksigi && !uretimReceteKapisi(seciliUrun, stok) ? "1" : undefined} style={{ marginTop: 12, padding: "10px 12px", borderRadius: "var(--erp-r-md)",
               background: "var(--erp-orange-bg)", border: "1.5px solid #E1611F", color: "#7A3B22", fontSize: 13, display: "flex", gap: 8, alignItems: "flex-start" }}>
               <AlertTriangle size={15} color="var(--erp-warn)" style={{ flexShrink: 0, marginTop: 2 }} />
-              <span>{uretimReceteKapisi(seciliUrun, stok)}</span>
+              <span>{acilisKapisi}</span>
             </div>
           )}
 
@@ -323,8 +329,8 @@ function UretimModule({ panelKipi, orders, cop, onAtamaPersonelVer, onSave, show
 
           <div style={{ display: "flex", gap: 8, marginTop: 14 }}>
             <button className="btn-primary" data-uretim-olustur="1" onClick={addOrder}
-              disabled={!!(seciliUrun && uretimReceteKapisi(seciliUrun, stok))}
-              style={seciliUrun && uretimReceteKapisi(seciliUrun, stok) ? { opacity: 0.5, cursor: "not-allowed" } : undefined}>Oluştur</button>
+              disabled={!!acilisKapisi}
+              style={acilisKapisi ? { opacity: 0.5, cursor: "not-allowed" } : undefined}>Oluştur</button>
             <button className="btn-ghost" onClick={() => { setShowForm(false); resetForm(); }}><X size={14} /> Vazgeç</button>
           </div>
         </div>
