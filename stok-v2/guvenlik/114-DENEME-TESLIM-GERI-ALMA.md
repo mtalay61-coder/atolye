@@ -84,3 +84,12 @@ verirse yeniden denenmez; Ö2 alınıp durulur. Ö2'de stok ya da bakiye Ö0'a d
 ## Günlük
 
 - (bekleniyor) Ö0 / Ö1 / Ö2 çıktıları.
+- **Ö-plan (10002, kullanıcının çıktısı):** üretim `uretim-mx54tpda-jzxz` · Deneme Ürün · 1009 - Bordo Süet · 40:2 · tek adım Kesim (1/1 → son
+  proses) · aşama Planlandı · sipariş bağı / ambalaj yok · C boş (fiş 0). Reçete: Bej satırı (`recete-mx4or9gt-be1k`, mamul Bordo Süet,
+  Tüm Bedenler, 1/adet) uyar; Standart satırı (mamul 1068 - Siyah) uymaz. Ürün Kesim ücreti 10; Kesim prosesi KESİMHANE bölümüne bağlı.
+  Başlangıç stokları: DENEME HAMMADDE Bej / ölçüsüz −2 · Deneme Ürün Bordo Süet / 40 −2 (önceki denemelerden; X: son geçerli
+  ÜRT-261201007, SF-261201001).
+  **Yazılı beklenti (Kesim, 40:2 tam teslim):** DENEME HAMMADDE Bej / ölçüsüz **−2** (reçete satırı `…be1k`, "Standart" ölçü yer tutucu →
+  ölçüsüz varyant) · Deneme Ürün Bordo Süet / 40 **+2** (son adım) · tek ÜRT stok fişi. İşçilik 10 × 2 = **20**: personel **Fasoncu** ise
+  aynı fişte cari **ALACAK 20 TRY** o personele; fasoncu değilse (KESİMHANE proses bölümü) **cari satırı yok**, üretim kaydına KESİMHANE
+  tahakkuku 20. Ö1 stok: Bej −4, Bordo Süet / 40 0. Ö2: Bej −2, Bordo Süet / 40 −2, cari bakiye / tahakkuk Ö0 ile aynı.
