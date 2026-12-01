@@ -65,14 +65,19 @@ const tur = async (AD, baslik) => {
      (select count(*) from public.stk_varyant)::int varyant, (select count(*) from public.stk_renk)::int renk, (select count(*) from public.kas_hareket)::int kasa_hareketi,
      (select tamamlandi_mi from public.uretim_atamalari where id = 'rr-rr1-a') atama_teslim, (select asama from public.uretim where id = 'rr-rr1') asama,
      (select md5(proses_ilerleme::text || ek::text) from public.uretim where id = 'rr-rr1') uretim_ozet`)).rows[0];
+  const r15 = (await c.query(`select coalesce((select position('KR097' in prosrc) > 0 from pg_proc where oid = to_regprocedure('public.rct_teslim_fis_denetle(jsonb,jsonb,jsonb)')), false) v`)).rows[0].v;
+  const isaretsiz = !/receteTuketimi: true/.test(fs.readFileSync(path.join(ISTEMCI, "src/079-uretim-teslim.jsx"), "utf8"));
   const i0 = await iz();
   const s0 = await stok(); yaz(`\n■ ${baslik} — 10 çift teslim; reçeteye göre tüketim: astar 20, taban 10`); yaz(`  başlangıç: ${JSON.stringify(s0)}`);
   await teslim("RR1"); const s1 = await stok();
-  yaz(`  bildirim: ${kisa(await toastlar(s))}`);
+  const toastlar_son = kisa(await toastlar(s), 600); yaz(`  bildirim: ${kisa(toastlar_son)}`);
   yaz(`  teslimden sonra: ${JSON.stringify(s1)}`); yaz(`  kesilen fişin çıkış satırları: ${JSON.stringify(await fisSatir("rr-rr1"))}`);
   const i1 = await iz(); const degisen = Object.keys(i1).filter((k) => String(i1[k]) !== String(i0[k]));
   yaz(`  kayıt sayıları önce → sonra: ${Object.keys(i1).filter((k) => k !== "uretim_ozet").map((k) => `${k} ${i0[k]}→${i1[k]}`).join(" · ")} · üretim kaydı ${i0.uretim_ozet === i1.uretim_ozet ? "aynı" : "DEĞİŞTİ"}`);
   if (BEKLENEN_RET.includes(AD)) k_(`"${AD}": teslim reddedildi ve HİÇBİR tabloda değişiklik kalmadı (fiş, stok, cari, kasa, atama, üretim, varyant, renk)`, [degisen, JSON.stringify(s1) === JSON.stringify(s0)], [[], true]);
+  // PAKET R SÜRÜM 15 (KR097): işaretsiz (1.744.69 öncesi kod) istemcinin üretim teslimi, sürüm başlığından bağımsız reddedilir. Durdurma
+  // kipinde rct_surum() 0 döndüğü için kural, teslim denetimi gövdesinden okunur; istemcinin kuşağı kendi kaynağındaki işaretten.
+  else if (PAKET_V && r15 && isaretsiz) k_(`"${AD}": eski (işaretsiz) istemci — Paket R 15 teslimi REDDETTİ (KR097), hiçbir tabloda değişiklik yok`, [/KR097/.test(toastlar_son), degisen, JSON.stringify(s1) === JSON.stringify(s0)], [true, [], true]);
   else if (PAKET_V) k_(`"${AD}": meşru teslim geçti (atama teslim alındı, fiş kesildi, yeni varyant açılmadı)`, [i1.atama_teslim, i1.fis - i0.fis >= 1, i1.varyant - i0.varyant], [true, true, 0]);
   yaz(`  DEĞİŞEN: ${JSON.stringify(Object.fromEntries(Object.keys(s1).filter((k) => s1[k] !== s0[k]).map((k) => [k, s1[k] - (s0[k] || 0)])))}`);
   const red = (a.k.gunluk || []).filter((x) => !["GET", "HEAD", "OPTIONS"].includes(x.m) && x.durum >= 400).map((x) => `${x.m} ${x.yol.slice(0, 40)} ${x.durum} ${x.kod || ""}`);

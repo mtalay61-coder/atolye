@@ -1,0 +1,26 @@
+r-beden-kapsam-sina · şablon b12_vosyr15 · Paket R: KURULU · sürüm 15 · beklenen (B2–B5, B7): KR096
+— B1 · reçete 40 + 41; 40 × 5 + 41 × 5 iş, YALNIZ 41 × 5 teslim
+  ✓ B1 yalnız 41 teslimi (40'ın kapsamı aranmaz): kabul
+— B2 · reçete yalnız 40 (41 satırı yok); 41 × 5 teslim
+  ✓ B2 41'in ASTAR kapsamı yok: KR096
+  ✓ B2b retten sonra fiş, hareket, varyant, atama ve miktarlar AYNI (mamul girişi de tüketim de yazılmadı); iş teslim alınmadı
+  ✓ B2c ileti adımı, hammaddeyi ve bedeni söyler (ilk 160 karakter)
+— B3 · aynı reçete, TAM teslim 40 + 41
+  ✓ B3 tam teslimde 41 kapsamsız: KR096
+— B4 · AÇIK ÜRETİMDE REÇETE DEĞİŞİKLİĞİ: iş 40 + 41 reçeteyle verildi, sonra 41 satırı silindi
+  ✓ B4a değişiklikten sonra 41 teslimi: KR096
+  ✓ B4b aynı emirde 40 teslimi (kapsamlı): kabul
+— B5 · HURDA TELAFİSİ: emir telafi işaretli (istemcide bu yolda reçete onay kapısı yok), reçete yalnız 40
+  ✓ B5 telafi emrinde 41 kapsamsız: KR096
+— B6 · ÖLÇÜ ADI DEĞİŞİKLİĞİ: b-41 kaydının adı '41 Geniş' oldu; reçete satırı yeni adı taşıyor (41 Geniş / b-41), emir ESKİ adla ('41' → b-41)
+  ✓ B6a adlar farklı ('41' ↔ '41 Geniş'), kimlik aynı (b-41): KİMLİKLE kapsanıyor, kabul
+  ✓ B6b satır eski adla, kimliği yeniden adlandırılmış kayıtta: mevcut satır kuralı KR081 (R14'ten bağımsız)
+— B7 · AYNI AD FARKLI KİMLİK: satır '41' ama b-41x (başka bir '41' kaydı)
+  ✓ B7 ad '41' eşleşiyor ama kimlik farklı: KR096
+— B8 · reçete yalnız Tüm Bedenler
+  ✓ B8 Tüm Bedenler her bedeni kapsar: kabul
+— B9 · tamir işi, hiçbir hammadde seçilmemiş; reçete yalnız 40
+  ✓ B9 tamirde seçilen hammadde yok: kabul
+— B10 · ESKİ İSTEMCİ (işaretsiz) B2 yükü
+  ✓ B10 işaretsiz fiş: KR097 (sürüm 15 — AÇIK-2 kapandı)
+SONUÇ: 14 geçti · 0 kaldı

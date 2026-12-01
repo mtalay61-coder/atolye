@@ -1,0 +1,41 @@
+istemci 1.744.95 · commit 64e7c8d · test.html SHA-256 e8e982ea45a2539912875a1d5cfc9b94b8349c508e66d43492c1026b490492b5
+— kısmi teslim
+ekran-kismi-teslim · istemci 1.744.95 · PostgreSQL kipi (şablon b12_vosyr15) · Paket R sürüm 15
+  başlangıç: {"v-astar":200,"v-taban":200}
+
+■ M0 · elle miktar yok
+  TAM teslim (40 × 5 + 41 × 5): giden ["rb40 -10","rb41 -15","rball -10"] · tüketim {"astar":-25,"taban":-10} · bildirim: ÜRT-261201001 · M0T tüm prosesler tamamlandı — mamul stoğa eklendi ‖ Başka cihazdan güncellendi: Stok
+  1. kısmi (41 × 5): giden ["rb41 -15","rball -5"] · tüketim {"astar":-15,"taban":-5} · kalan iş {"40":5} düşülen [] · bildirim: ÜRT-261201002 · 10 adetlik atama teslim alındı (ASTAR -15 desi [3×5 (41)], TABAN -5 çift [1×5]) — bu kısım mamul stoğa eklendi — 5 çift ustada kaldı; aynı ustada açık iş olarak duruyor, sonra teslim a
+  2. kısmi (kalan 40 × 5): form bedenleri ["40"] · giden ["rb40 -10","rball -5"] · tüketim {"astar":-10,"taban":-5} · bildirim: ÜRT-261201003 · M0K tüm prosesler tamamlandı — mamul stoğa eklendi ‖ Başka cihazdan güncellendi: Stok
+  ✓ M0 · iki kısmi teslim kabul ve kalan iş teslim alındı; İKİ KISMİ TESLİMİN TOPLAMI = TAM TESLİM (fiş tüketimi ve net stok)
+
+■ M1 · tamamında elle (ASTAR 30, TABAN 11)
+  TAM teslim (40 × 5 + 41 × 5): giden ["rb40 -30","rball -11"] · tüketim {"astar":-25,"taban":-10} · bildirim: ÜRT-261201004 · M1T tüm prosesler tamamlandı — mamul stoğa eklendi — artan stoğa döndü: ASTAR 5 desi, TABAN 1 çift
+  1. kısmi (41 × 5): giden ["rb40 -30","rball -11"] · tüketim {"astar":-25,"taban":-10} · kalan iş {"40":5} düşülen ["h-astar|Siyah|Standart","h-taban|Siyah|Standart"] · bildirim: ÜRT-261201005 · 10 adetlik atama teslim alındı (ASTAR -30 desi [elle verilen 30], TABAN -11 çift [elle verilen 11]) — bu kısım mamul stoğa eklendi — 5 çift ustada kaldı; aynı ustada açık iş olarak dur
+  2. kısmi (kalan 40 × 5): form bedenleri ["40"] · giden [] · tüketim {"astar":0,"taban":0} · bildirim: ÜRT-261201006 · M1K tüm prosesler tamamlandı — mamul stoğa eklendi
+  ✓ M1 · iki kısmi teslim kabul ve kalan iş teslim alındı; İKİ KISMİ TESLİMİN TOPLAMI = TAM TESLİM (fiş tüketimi ve net stok)
+
+■ M2 · karma (ASTAR elle 30, TABAN reçeteden)
+  TAM teslim (40 × 5 + 41 × 5): giden ["rb40 -30","rball -10"] · tüketim {"astar":-25,"taban":-10} · bildirim: ÜRT-261201007 · M2T tüm prosesler tamamlandı — mamul stoğa eklendi — artan stoğa döndü: ASTAR 5 desi
+  1. kısmi (41 × 5): giden ["rb40 -30","rball -5"] · tüketim {"astar":-25,"taban":-5} · kalan iş {"40":5} düşülen ["h-astar|Siyah|Standart"] · bildirim: ÜRT-261201008 · 10 adetlik atama teslim alındı (ASTAR -30 desi [elle verilen 30], TABAN -5 çift [1×5]) — bu kısım mamul stoğa eklendi — 5 çift ustada kaldı; aynı ustada açık iş olarak duruyor, sonra t
+  2. kısmi (kalan 40 × 5): form bedenleri ["40"] · giden ["rball -5"] · tüketim {"astar":0,"taban":-5} · bildirim: ÜRT-261201009 · M2K tüm prosesler tamamlandı — mamul stoğa eklendi
+  ✓ M2 · iki kısmi teslim kabul ve kalan iş teslim alındı; İKİ KISMİ TESLİMİN TOPLAMI = TAM TESLİM (fiş tüketimi ve net stok)
+  ✓ tam teslim fiş tüketimi: M0 reçete (rb40 2×5, rb41 3×5, rball 1×10) · M1 elle (ASTAR 30, TABAN 11 tek satırda) · M2 karma (ASTAR 30 elle, rball 1×10)
+  ✓ 1. kısmi (41 × 5): elle verilen toplamın TAMAMI düştü (bu teslimde 40 olmasa da), reçeteden hesaplanan yalnız 41 × 5 kadar
+  ✓ kalan işin düşülen listesi: M0 yok · M1 ASTAR + TABAN · M2 yalnız ASTAR
+  ✓ 2. kısmi (kalan 40 × 5): elle verilen yeniden düşmedi; reçeteden hesaplanan kalan 40 × 5 kadar
+
+■ İPTALLER: her emirde teslimler ekrandaki "Geri Al" ile SONDAN BAŞA geri alınır
+  M2K: 2 teslimden sonuncusu geri alındı · stok {"v-astar":50,"v-taban":140} → {"v-astar":50,"v-taban":145} · bildirim: "Dikim" için 5 adetlik teslim alma işlemi geri alındı — hammadde ve işçilik geri alındı
+  M2K: 1 teslimden sonuncusu geri alındı · stok {"v-astar":50,"v-taban":145} → {"v-astar":75,"v-taban":150} · bildirim: "Dikim" için 5 adetlik teslim alma işlemi geri alındı — hammadde ve işçilik geri alındı
+  M2T: 1 teslimden sonuncusu geri alındı · stok {"v-astar":75,"v-taban":150} → {"v-astar":100,"v-taban":160} · bildirim: "Dikim" için 10 adetlik teslim alma işlemi geri alındı — hammadde ve işçilik geri alındı
+  M1K: 2 teslimden sonuncusu geri alındı · stok {"v-astar":100,"v-taban":160} → {"v-astar":100,"v-taban":160} · bildirim: "Dikim" için 5 adetlik teslim alma işlemi geri alındı — hammadde ve işçilik geri alındı
+  M1K: 1 teslimden sonuncusu geri alındı · stok {"v-astar":100,"v-taban":160} → {"v-astar":125,"v-taban":170} · bildirim: "Dikim" için 5 adetlik teslim alma işlemi geri alındı — hammadde ve işçilik geri alındı
+  M1T: 1 teslimden sonuncusu geri alındı · stok {"v-astar":125,"v-taban":170} → {"v-astar":150,"v-taban":180} · bildirim: "Dikim" için 10 adetlik teslim alma işlemi geri alındı — hammadde ve işçilik geri alındı
+  M0K: 2 teslimden sonuncusu geri alındı · stok {"v-astar":150,"v-taban":180} → {"v-astar":160,"v-taban":185} · bildirim: "Dikim" için 5 adetlik teslim alma işlemi geri alındı — hammadde ve işçilik geri alındı
+  M0K: 1 teslimden sonuncusu geri alındı · stok {"v-astar":160,"v-taban":185} → {"v-astar":175,"v-taban":190} · bildirim: "Dikim" için 5 adetlik teslim alma işlemi geri alındı — hammadde ve işçilik geri alındı
+  M0T: 1 teslimden sonuncusu geri alındı · stok {"v-astar":175,"v-taban":190} → {"v-astar":200,"v-taban":200} · bildirim: "Dikim" için 10 adetlik teslim alma işlemi geri alındı — hammadde ve işçilik geri alındı
+  ✓ bütün teslimler geri alındıktan sonra ASTAR ve TABAN başlangıçta; hiçbir iş teslim alınmış görünmüyor
+
+  sayfa hatası: []
+SONUÇ: 8 geçti · 0 kaldı

@@ -1,0 +1,53 @@
+== şablon b12_vosyr15 (11 → 15): sürüm 15 · 99|GENEL|KURULU
+== r-isaretsiz (b12_vosyr15): SONUÇ: 32 geçti · 0 kaldı
+== r-isaretsiz (b12_vosyr14 = sürüm 14, ÖNCE: I ve B kabul): SONUÇ: 27 geçti · 0 kaldı
+== r-kismi-32 (b12_vosyr15): SONUÇ: 24 geçti · 0 kaldı
+== r-beden-kapsam (b12_vosyr15): SONUÇ: 14 geçti · 0 kaldı
+== r-beden-kapsam (b12_vosyr13 = sürüm 13, ÖNCE): SONUÇ: 12 geçti · 0 kaldı
+== r-recete-acik (b12_vosyr15): SONUÇ: 24 geçti · 0 kaldı
+== r-yerine (b12_vosyr15): SONUÇ: 28 geçti · 0 kaldı
+== r-teslim-beden (teslim denetimi açık): SONUÇ: 64 geçti · 0 kaldı
+== r-sunucu: SONUÇ: 149 geçti · 0 kaldı
+== y-sunucu: SONUÇ: 38 geçti · 0 kaldı
+== s-sunucu: SONUÇ: 30 geçti · 0 kaldı
+== kurulum LF / geri alma LF: [99|GENEL|KURULU · sürüm 15] → [99|GENEL|KURULU DEĞİL] · bütün public işlevleri özgün: evet
+== kurulum CRLF / geri alma LF: [99|GENEL|KURULU · sürüm 15] → [99|GENEL|KURULU DEĞİL] · bütün public işlevleri özgün: evet
+== kurulum LF / geri alma CRLF: [99|GENEL|KURULU · sürüm 15] → [99|GENEL|KURULU DEĞİL] · bütün public işlevleri özgün: evet
+== kurulum CRLF / geri alma CRLF: [99|GENEL|KURULU · sürüm 15] → [99|GENEL|KURULU DEĞİL] · bütün public işlevleri özgün: evet
+== yükseltme: sürüm 9 → 15 · fis_kes teslim denetimi çağrısı 1 kez · geri alınca bütün public işlevleri özgün: evet
+== yükseltme: sürüm 14 → 15 · fis_kes teslim denetimi çağrısı 1 kez · geri alınca bütün public işlevleri özgün: evet
+== geri iniş: 11 → 15 → 11 · KR097 gövdede: f · işlevler R11 kurulumuyla birebir: evet
+== geri iniş sonrası geri alma: bütün public işlevleri özgün: evet
+== surum-kapisi (AÇIK-2, alt 1.744.90 / 1.744.93): SONUÇ: 10 geçti · 0 kaldı
+== SUNUCU BÖLÜMÜ BİTTİ 2026-12-01T18:54:56Z
+== 1.744.94 üretim kartı çıkan + reçete açığı: SONUÇ: 14 geçti · 0 kaldı
+== 1.744.94 üretim açılış kapısı: SONUÇ: 4 geçti · 0 kaldı
+== 1.744.94 reçete zinciri: SONUÇ: 12 geçti · 0 kaldı
+== 1.744.94 emir kimlik zinciri: SONUÇ: 8 geçti · 0 kaldı
+== 1.744.94 teslim x beden: SONUÇ: 5 geçti · 0 kaldı
+== 1.744.94 kısmi teslim: SONUÇ: 8 geçti · 0 kaldı
+== 1.744.94 ürün kartı: SONUÇ: 11 geçti · 0 kaldı
+== 1.744.95 üretim kartı çıkan + reçete açığı: SONUÇ: 9 geçti · 5 kaldı
+== 1.744.95 üretim açılış kapısı: SONUÇ: 1 geçti · 3 kaldı
+== 1.744.95 reçete zinciri: SONUÇ: 12 geçti · 0 kaldı
+== 1.744.95 emir kimlik zinciri: SONUÇ: 8 geçti · 0 kaldı
+== 1.744.95 teslim x beden: SONUÇ: 5 geçti · 0 kaldı
+== 1.744.95 kısmi teslim: SONUÇ: 8 geçti · 0 kaldı
+== 1.744.95 ürün kartı: SONUÇ: 11 geçti · 0 kaldı
+== 1.744.91 eski istemci reçete rengi: SONUÇ: 2 geçti · 1 kaldı
+== 1.744.91 eski istemci reçete rengi MAMUL KİMLİKSİZ (canlıya denk): SONUÇ: 3 geçti · 0 kaldı
+== 1.744.94 teslim ölçümü: SONUÇ: 0 geçti · 0 kaldı
+== 1.744.95 teslim ölçümü: SONUÇ: 0 geçti · 0 kaldı
+== 1.744.91 teslim ölçümü: SONUÇ: 0 geçti · 0 kaldı
+== durdurma: 99|GENEL|KURULU — DURDURULDU
+== 1.744.95 durdurma açıkken teslim: SONUÇ: 2 geçti · 1 kaldı
+== 1.744.91 durdurma açıkken teslim: SONUÇ: 2 geçti · 1 kaldı
+== r-api teslim denetimi AÇIK: SONUÇ: 29 geçti · 0 kaldı
+== r-api teslim denetimi KAPALI (satır kuralları): SONUÇ: 67 geçti · 0 kaldı
+== BİTTİ 2026-12-01T19:39:07Z
+== EK · 1.744.91 durdurma 2/3 → madde 3 ("Siyah", uyumlu satır): eski (işaretsiz) istemcinin teslimi R15'te KR097 ile reddedildi — BEKLENEN
+   (AÇIK-2 kapandı); fiş / hareket / varyant / atama sayıları AYNI. Sınama, kuralı teslim denetimi gövdesinden ve istemcinin kuşağını kendi
+   kaynağından okuyacak şekilde güncellendi → 1.744.91: SONUÇ 3 geçti · 0 kaldı (ekran-1.744.91-durdurma-YENIDEN.txt).
+   1.744.91 teslim ölçümünde de uyumlu satırın teslimi KR097 (ölçüm, madde yok). İlk iki adımın KR060 reddi (satır kuralı) değişmedi.
+== EK · 1.744.95 durdurma 2/3 (R'den bağımsız: 1.744.69+ istemci durdurmada reçeteli tüketimi göndermez; 103 §4b). 1.744.95 üretim kartı
+   9/14 ve açılış 1/4 BEKLENEN geri dönüş farkı. 1.744.91 reçete rengi 2/3 (bilinen yol 3).
