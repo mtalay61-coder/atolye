@@ -1,0 +1,37 @@
+ekran-bildirim-alt-menu · istemci 1.744.87
+
+══ Telefon 390×844
+  bildirim: {"metin":"İşçilik gider kartları açılıp proseslere bağlandı (Finans › Gelir / Gi","ust":770,"alt":832,"sol":12,"altBosluk":12}
+  ✓ 0 · ölçüm bildirim GÖRÜNÜRKEN yapılıyor (açılış bildirimi var)
+  alt çubuk 5 düğme · bildirimin çubuğa taşan kısmı 36 px · örtülen ["Anasayfa","Sipariş","Alış Siparişi","Cari","Tümü"]
+  ✗ KALDI 1 · bildirim alt çubukla üst üste binmiyor (taşma 0 px) — görülen [true,36] · beklenen [true,0]
+  ✗ KALDI 2 · bildirim görünürken alt çubuğun hiçbir düğmesi ("Tümü" dahil) örtülü değil — görülen ["Anasayfa","Sipariş","Alış Siparişi","Cari","Tümü"] · beklenen []
+  "Tümü" tıklaması: locator.click: Timeout 2500ms exceeded. · liste 0 öğe · bildirim o anda GÖRÜNÜR · örtülen []
+  ✗ KALDI 4 · açık "Tümü" listesinde hiçbir öğe bildirimin altında değil — görülen [false,[]] · beklenen [true,[]]
+  "Ürün Stok" tıklaması: atlandı (Tümü tıklanamadı) · tıklamadan önce bildirim: GÖRÜNÜR · sonra ekran: {"urunStokBaslik":false,"liste":false}
+  ✗ KALDI 3 · bildirim GÖRÜNÜRKEN "Tümü" → "Ürün Stok" (zorlamasız tıklama) ekranı Ürün Stok'a geçirir — görülen [true,true,"locator.click: Timeout 2500ms exceeded.","atlandı (Tümü tıklanamadı)",false,false] · beklenen [true,true,true,true,true,false]
+  dokunmadan önce bildirim: {"metin":"5 varyantın başlangıç stoğu açılış fişine bağlandı — stok artık hareke","ust":770,"alt":832,"sol":12,"altBosluk":12}
+  ✓ 5 · bildirim hâlâ okunur (metin dolu) ve dokununca kapanır
+
+══ Telefon 360×640
+  bildirim: {"metin":"İşçilik gider kartları açılıp proseslere bağlandı (Finans › Gelir / Gi","ust":566,"alt":628,"sol":12,"altBosluk":12}
+  ✓ 0 · ölçüm bildirim GÖRÜNÜRKEN yapılıyor (açılış bildirimi var)
+  alt çubuk 5 düğme · bildirimin çubuğa taşan kısmı 50 px · örtülen ["Anasayfa","Sipariş","Alış Siparişi","Cari","Tümü"]
+  ✗ KALDI 1 · bildirim alt çubukla üst üste binmiyor (taşma 0 px) — görülen [true,50] · beklenen [true,0]
+  ✗ KALDI 2 · bildirim görünürken alt çubuğun hiçbir düğmesi ("Tümü" dahil) örtülü değil — görülen ["Anasayfa","Sipariş","Alış Siparişi","Cari","Tümü"] · beklenen []
+  "Tümü" tıklaması: locator.click: Timeout 2500ms exceeded. · liste 0 öğe · bildirim o anda GÖRÜNÜR · örtülen []
+  ✗ KALDI 4 · açık "Tümü" listesinde hiçbir öğe bildirimin altında değil — görülen [false,[]] · beklenen [true,[]]
+  "Ürün Stok" tıklaması: atlandı (Tümü tıklanamadı) · tıklamadan önce bildirim: GÖRÜNÜR · sonra ekran: {"urunStokBaslik":false,"liste":false}
+  ✗ KALDI 3 · bildirim GÖRÜNÜRKEN "Tümü" → "Ürün Stok" (zorlamasız tıklama) ekranı Ürün Stok'a geçirir — görülen [true,true,"locator.click: Timeout 2500ms exceeded.","atlandı (Tümü tıklanamadı)",false,false] · beklenen [true,true,true,true,true,false]
+  dokunmadan önce bildirim: {"metin":"5 varyantın başlangıç stoğu açılış fişine bağlandı — stok artık hareke","ust":547,"alt":628,"sol":12,"altBosluk":12}
+  ✓ 5 · bildirim hâlâ okunur (metin dolu) ve dokununca kapanır
+
+══ Tablet 820×1180
+  bildirim: {"metin":"İşçilik gider kartları açılıp proseslere bağlandı (Finans › Gelir / Gi","ust":1106,"alt":1168,"sol":12,"altBosluk":12} · alt çubuk yok
+  ✓ Tablet · bildirim yeri değişmedi: sol alt, alt boşluk 12 px
+
+══ Masaüstü 1400×950
+  bildirim: {"metin":"İşçilik gider kartları açılıp proseslere bağlandı (Finans › Gelir / Gi","ust":876,"alt":938,"sol":12,"altBosluk":12} · alt çubuk yok
+  ✓ Masaüstü · bildirim yeri değişmedi: sol alt, alt boşluk 12 px
+
+SONUÇ: 6 geçti · 8 kaldı

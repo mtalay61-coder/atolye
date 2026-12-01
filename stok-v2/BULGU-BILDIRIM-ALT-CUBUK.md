@@ -1,4 +1,4 @@
-# BULGU — Bildirim (toast) telefonda alt çubuğu örtüyor (AÇIK, 30 Kasım 2026)
+# BULGU — Bildirim (toast) telefonda alt çubuğu örtüyor (30 Kasım 2026) — DÜZELTİLDİ 1.744.87 (1 Aralık; yayınlanmadı)
 
 Ayrı hata kaydı; K1 ve `recete-genis` bulgularından bağımsızdır. Kullanıcı: "Bildirimin alt çubuğu örtmesini ayrı hata olarak kaydet; bildirim
 görünürken de menü kullanılabilmeli. Sonraki düzeltmede bunu gerçek ekran sınamasıyla doğrula."
@@ -25,3 +25,15 @@ görünürken de menü kullanılabilmeli. Sonraki düzeltmede bunu gerçek ekran
 ## Sınamadaki geçici önlem
 `test/inceleme/ekran-sekme-gecis.js` menüye basmadan önce "Tümü" önde olana kadar (en çok 10 sn) bekliyor ve bunu çıktıya yazıyor. Bu, hatayı
 gizlemek için değil sekme düzeltmesini ölçebilmek için; düzeltmeden sonra bekleme 0 olmalı.
+
+## Düzeltme (1.744.87, 1 Aralık — kullanıcı: "Bildirim alt menüyü örtmesin. Test yalnız bildirimin kaybolmasını beklemesin; bildirim görünürken
+menüden geçişi de doğrulasın.")
+- `100-app` `data-toast`: `bottom: max(calc(12px + güvenli alan), calc(var(--alt-cubuk-h) + 8px))` — telefonda çubuğun 8 px üstü, masaüstünde
+  (çubuk 0) eski yer. `zIndex` 600 → 515: üst menü (510) ve sekme şeridinin (500) üstünde, telefon menü panelinin (520) altında — "Tümü" listesi
+  açıkken öğeleri bildirimin arkasında kalmaz.
+- Sınama `test/inceleme/ekran-bildirim-alt-menu.js` (gerçek ekran, açılış bildirimi GÖRÜNÜRKEN; hiçbir adım kaybolmasını beklemez):
+  önce (02f4817) 6 geçti · 8 kaldı — taşma 36 / 50 px, beş düğmenin beşi örtülü, "Tümü" tıklanamıyor; sonra 14/14 — telefon 390×844 ve 360×640:
+  taşma 0, örtülen düğme yok, bildirim görünürken "Tümü" → "Ürün Stok" (zorlamasız tıklama) ekranı değiştiriyor, açık listede örtülen öğe yok,
+  bildirim okunur ve dokununca kapanır; tablet ve masaüstünde yer değişmedi (sol alt, 12 px).
+- `ekran-sekme-gecis`: bildirim BEKLEMESİ kaldırıldı; menü tıklaması anında bildirimin görünüp görünmediği yazılır. Önce (02f4817) 9/1 (telefonda
+  "Tümü" örtülü), sonra 10/10 — telefonda üç menü tıklaması bildirim GÖRÜNÜRKEN.

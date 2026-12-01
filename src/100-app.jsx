@@ -6997,13 +6997,19 @@ function AtolyeUygulamasi() {
             // SOL ALT (v1.701.1). Kullanıcı: "Üstte çıkan bilgiler sekmeleri kapatıyor, sol alttaki
             // olsa daha iyi." v1.487'deki Kaydet/Vazgeç örtme şikâyeti için dar tutulur (masaüstü
             // 360px); dokununca kapanır, birkaç saniyede kendiliğinden kaybolur.
-            bottom: "calc(12px + env(safe-area-inset-bottom, 0px))",
+            // ALT MENÜNÜN ÜSTÜNDE (v1.744.87 — kullanıcı: "Bildirim alt menüyü örtmesin"). Telefonda bildirim tam genişlikte alt kenara
+            // oturuyor, mobil alt çubuğu (`nav.mobile-tabs`) ve "Tümü"yü 4–12 sn örtüyordu; o sürede hiçbir ekrana geçilemiyordu
+            // (BULGU-BILDIRIM-ALT-CUBUK.md, ekran-sekme-gecis ~8 sn). Alt kenar çubuğun ölçülen yüksekliğinin (`--alt-cubuk-h`, güvenli alan
+            // dahil — 1.744.80) 8 px üstü; masaüstünde çubuk gizli (0) → eski yer (12 px + güvenli alan) aynen.
+            bottom: "max(calc(12px + env(safe-area-inset-bottom, 0px)), calc(var(--alt-cubuk-h, 0px) + 8px))",
             left: 12,
             right: mobilDuzen ? 12 : undefined,
             width: mobilDuzen ? undefined : "max-content",
             maxWidth: mobilDuzen ? undefined : 360,
             // Üst menü (510) ve sekme şeridinin (500) ÜSTÜNDE (v1.639.0, denetim: 300 ile masaüstünde menünün, telefonda şeridin arkasında kalıyordu).
-            zIndex: 600,
+            // Telefon menü panelinin ("Tümü" listesi, 520) ALTINDA (v1.744.87): liste açıkken öğeleri bildirimin arkasında kalmasın — bildirim
+            // görünürken de menüden ekran seçilebilsin.
+            zIndex: 515,
             background: "var(--erp-toast)",
             color: "var(--erp-panel-2)",
             padding: "12px 16px",
