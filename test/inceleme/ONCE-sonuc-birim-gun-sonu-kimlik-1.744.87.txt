@@ -1,0 +1,31 @@
+gün sonu gruplaması · ürün kimliği
+■ 1 · Aynı adlı iki AYRI kart (İKİZ KART t1 3 × 100, t2 5 × 200) ayrı satırda kalır
+  ✗ KALDI 1a · HTML / e-posta + ekran · fiş bölümü: İKİZ KART İKİ satır (tutar 300 ₺ ve 1.000 ₺; tek satırda toplanmaz)
+      beklenen: [2,[["1.000,00 ₺","5 adet"],["300,00 ₺","3 adet"]]] 
+      çıkan:    [1,[["1.300,00 ₺","8 adet"]]]
+  ✗ KALDI 1b · Diğer stok hareketleri: İKİZ KART İKİ satır (3 ve 5)
+      beklenen: ["3 adet","5 adet"] 
+      çıkan:    ["8 adet"]
+  ✗ KALDI 1c · Excel Fişler: İKİZ KART İKİ satır (300 / 1000)
+      beklenen: [[1000,5],[300,3]] 
+      çıkan:    [[1300,8]]
+  ✗ KALDI 1d · Excel Stok hareketleri: İKİZ KART İKİ satır
+      beklenen: [3,5] 
+      çıkan:    [8]
+  ✗ KALDI 1e · HTML metninde İKİZ KART satırları: fiş 2 + stok hareketi 2 + gün sonu stok 2 = 6
+      beklenen: 6 
+      çıkan:    4
+■ 2 · Kart yeniden adlandırılınca: toplamlar ve satır sayıları aynı, görünen ad güncel
+  ✗ KALDI 2a · bütün bölümlerin toplamları / tutarları ve satır sayıları değişmedi (HTML + Excel)
+      beklenen: {"fis":["[\"AF-261201001\",\"1.300,00 ₺\",\"8 adet\"]","[\"AF-261201001\",\"50,00 ₺\",\"10 metre\"]","[\"SF-261201001\",\"100,00 ₺\",\"2 çift\"]"],"uretimStok":["[\"1023-Giriş\",\"4 çift\"]"],"digerStok":["[\"AF-261201001\",\"10 metre\"]","[\"AF-261201001\",\"8 adet\"]","[\"SF-261201001\",\"-2 çift\"]"],"stokGunSonu":["\"10 metre\"","\"2 çift\"","\"3 adet\"","\"5 adet\""],"excelFis":["[\"AF-261201001\",1300,8]","[\"AF-261201001\",50,10]","[\"SF-261201001\",100,2]"],"excelUretim":["[\"1023-Giriş\",4]"],"excelStok":["[\"AF-261201001\",10]","[\"AF-261201001\",8]","[\"SF-261201001\",-2]"]} 
+      çıkan:    {"fis":["[\"AF-261201001\",\"1.000,00 ₺\",\"5 adet\"]","[\"AF-261201001\",\"300,00 ₺\",\"3 adet\"]","[\"AF-261201001\",\"50,00 ₺\",\"10 metre\"]","[\"SF-261201001\",\"100,00 ₺\",\"2 çift\"]"],"uretimStok":["[\"1023-Giriş\",\"4 çift\"]"],"digerStok":["[\"AF-261201001\",\"10 metre\"]","[\"AF-261201001\",\"3 adet\"]","[\"AF-261201001\",\"5 adet\"]","[\"SF-261201001\",\"-2 çift\"]"],"stokGunSonu":["\"10 metre\"","\"2 çift\"","\"3 adet\"","\"5 adet\""],"excelFis":["[\"AF-261201001\",1000,5]","[\"AF-261201001\",300,3]","[\"AF-261201001\",50,10]","[\"SF-261201001\",100,2]"],"excelUretim":["[\"1023-Giriş\",4]"],"excelStok":["[\"AF-261201001\",10]","[\"AF-261201001\",3]","[\"AF-261201001\",5]","[\"SF-261201001\",-2]"]}
+  ✗ KALDI 2b · görünen adlar GÜNCEL (eski ad hiçbir bölümde yok)
+      beklenen: ["Deneme Kumaş","Deneme Ürün","İKİZ KART","İkiz Kart A"] 
+      çıkan:    ["DENEME ÜRÜN","Deneme Kumaş","Deneme Ürün","İKİZ KART","İkiz Kart A"]
+  ✓ 2c · Üretim — stok hareketleri: güncel ad, toplam 4 (HTML ve Excel)
+  ✗ KALDI 2d · Üretim — proses atamaları: model adı kimlikten GÜNCEL (üretim kaydındaki kopya 'DENEME ÜRÜN' değil)
+      beklenen: ["Deneme Ürün"] 
+      çıkan:    ["DENEME ÜRÜN"]
+■ 3 · 1.744.83 öncesi kayıt (cari satırında urunId yok)
+  ✓ 3 · eski kayıtta da (ad değişikliği sonrası) bölümler aynı
+BAŞARISIZ

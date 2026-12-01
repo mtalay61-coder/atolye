@@ -1,0 +1,15 @@
+gün sonu gruplaması · ürün kimliği
+■ 1 · Aynı adlı iki AYRI kart (İKİZ KART t1 3 × 100, t2 5 × 200) ayrı satırda kalır
+  ✓ 1a · HTML / e-posta + ekran · fiş bölümü: İKİZ KART İKİ satır (tutar 300 ₺ ve 1.000 ₺; tek satırda toplanmaz)
+  ✓ 1b · Diğer stok hareketleri: İKİZ KART İKİ satır (3 ve 5)
+  ✓ 1c · Excel Fişler: İKİZ KART İKİ satır (300 / 1000)
+  ✓ 1d · Excel Stok hareketleri: İKİZ KART İKİ satır
+  ✓ 1e · HTML metninde İKİZ KART satırları: fiş 2 + stok hareketi 2 + gün sonu stok 2 = 6
+■ 2 · Kart yeniden adlandırılınca: toplamlar ve satır sayıları aynı, görünen ad güncel
+  ✓ 2a · bütün bölümlerin toplamları / tutarları ve satır sayıları değişmedi (HTML + Excel)
+  ✓ 2b · görünen adlar GÜNCEL (eski ad hiçbir bölümde yok)
+  ✓ 2c · Üretim — stok hareketleri: güncel ad, toplam 4 (HTML ve Excel)
+  ✓ 2d · Üretim — proses atamaları: model adı kimlikten GÜNCEL (üretim kaydındaki kopya 'DENEME ÜRÜN' değil)
+■ 3 · 1.744.83 öncesi kayıt (cari satırında urunId yok)
+  ✓ 3 · eski kayıtta da (ad değişikliği sonrası) bölümler aynı
+TAMAM

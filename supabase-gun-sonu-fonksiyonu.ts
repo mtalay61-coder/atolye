@@ -297,7 +297,8 @@ function gunSonuVerisi({ gun, defter = "Tümü", cariler, muhasebe, stok, uretim
     if (!p || p.kategori === "Hizmet") return;
     const hareketler = p.hareketler || [];
     hareketler.filter((x) => gunSonuGun(x.tarih) === gun).forEach((x) => {
-      const satir = { urun: p.ad, kategori: p.kategori || "", renk: x.renk || "", beden: x.beden || "", miktar: x.miktar || 0, birim: p.birim || "", kaynak: x.kaynak || "", fisNo: x.fisNo || "", cari: x.cariId ? (cariAd[x.cariId] || "") : "", siparisNo: x.siparisNo || "" };
+      // `urunId` (v1.744.89): bölümler (HTML / e-posta, Excel, ekran) satırları ÜRÜN KİMLİĞİYLE gruplar (`gunSonuMatris`); `urun` görünen addır.
+      const satir = { urun: p.ad, urunId: p.id, kategori: p.kategori || "", renk: x.renk || "", beden: x.beden || "", miktar: x.miktar || 0, birim: p.birim || "", kaynak: x.kaynak || "", fisNo: x.fisNo || "", cari: x.cariId ? (cariAd[x.cariId] || "") : "", siparisNo: x.siparisNo || "" };
       (x.kaynak === "Üretim" ? uretimHareketleri : stokHareketleri).push(satir);
     });
     // ÜRÜN BAŞINA TEK SATIR (v1.687.0 — kullanıcı: "stok miktarları detaysız olsun; stok miktarı, alış fiyatı ve stok
@@ -311,14 +312,15 @@ function gunSonuVerisi({ gun, defter = "Tümü", cariler, muhasebe, stok, uretim
       fiyat: fiyat ? fiyat.fiyat : null, pb: fiyat ? fiyat.pb : "", kaynak: fiyat ? fiyat.kaynak : "",
       tutar: fiyat ? stokYuvarla(miktar * fiyat.fiyat) : null });
   });
-  stokMiktarlari.sort((a, b) => a.kategori.localeCompare(b.kategori, "tr") || a.urun.localeCompare(b.urun, "tr"));
+  stokMiktarlari.sort((a, b) => a.kategori.localeCompare(b.kategori, "tr") || a.urun.localeCompare(b.urun, "tr") || String(a.urunId).localeCompare(String(b.urunId)));   // aynı adlı kartlar: sıra kararlı
 
   // ---- 4) ÜRETİM AŞAMALARI: o gün verilen / tamamlanan proses atamaları ----
+  // Model adı ÜRÜN KİMLİĞİNDEN güncel ad (v1.744.89); üretim kaydındaki `model` (oluşturulduğu andaki ad kopyası) yalnız kart bulunamazsa.
   const uretimAsamalari = [];
   (uretim || []).forEach((u) => (u.prosesIlerleme || []).forEach((pr) => (pr.atamalar || []).forEach((at) => {
     const kim = cariAd[at.personelId] || "";
-    if (gunSonuGun(at.verilmeTarihi) === gun) uretimAsamalari.push({ siparisNo: u.takipKodu || u.siparisNo || "", model: u.model || urunAd[u.urunId] || "", renk: u.renk || "", proses: pr.proses, olay: "Verildi", personel: kim, miktar: at.miktar || 0 });
-    if (at.tamamlandiMi && gunSonuGun(at.tamamlanmaTarihi) === gun) uretimAsamalari.push({ siparisNo: u.takipKodu || u.siparisNo || "", model: u.model || urunAd[u.urunId] || "", renk: u.renk || "", proses: pr.proses, olay: "Tamamlandı", personel: kim, miktar: at.miktar || 0 });
+    if (gunSonuGun(at.verilmeTarihi) === gun) uretimAsamalari.push({ siparisNo: u.takipKodu || u.siparisNo || "", model: urunAd[u.urunId] || u.model || "", renk: u.renk || "", proses: pr.proses, olay: "Verildi", personel: kim, miktar: at.miktar || 0 });
+    if (at.tamamlandiMi && gunSonuGun(at.tamamlanmaTarihi) === gun) uretimAsamalari.push({ siparisNo: u.takipKodu || u.siparisNo || "", model: urunAd[u.urunId] || u.model || "", renk: u.renk || "", proses: pr.proses, olay: "Tamamlandı", personel: kim, miktar: at.miktar || 0 });
   })));
 
   // ---- 5) CARİ BAKİYELERİ ve ÇEKLER ----
@@ -370,7 +372,7 @@ function gunSonuMatris(liste, anahtar) {
   const bedenler = new Set();
   (liste || []).forEach((x) => {
     const alanlar = anahtar(x);
-    const k = JSON.stringify(alanlar);
+    const k = JSON.stringify([x && x.urunId != null ? String(x.urunId) : null, alanlar]);
     if (!m.has(k)) m.set(k, { alanlar, hucre: {}, toplam: 0, birim: x.birim || "", tutar: {} });
     const g = m.get(k);
     const beden = String(x.beden || "") || "—";
