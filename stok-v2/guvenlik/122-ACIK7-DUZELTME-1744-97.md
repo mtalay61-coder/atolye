@@ -52,13 +52,26 @@ doğru olduğunu söyledi; seçici artık bunu "Renksiz" diye açıkça gösteri
 | `birim-recete-renk-kimlik` (yeni) | 8 kaldı (kopya Standart/r-bej, kayıt silmiyor, hücre değişimi) | **19 / 19** |
 | `birim-recete-kimlik` | — | temiz; 1 beklenti gerekçeyle değişti: YENİ kopya satırda yer tutucu kimliği artık SİLİNİR (eskiden kalıyordu — canlı hatanın kaynağı); değişmeyen eski satırın yer tutucu kimliği hâlâ yerinde |
 | `ekran-recete-renk-kimlik` (yeni; PG, R15, gerçek "Renk ekle") | **2 geçti · 3 kaldı**: yeni satır `Standart/r-bej` (canlı hatanın kopyası), mamul kimliği yok, seçici "Standart" | **5 / 5** |
-| R15 ekran zinciri (çıkan, açılış kapısı, reçete / emir zinciri, teslim × beden, kısmi teslim, ürün kartı, teslim ölçümü, renksiz varyant) | — | (bkz. §4a) |
+| R15 ekran zinciri (§4a) | — | hepsi temiz |
 | `./yap.sh` | — | bütün denetimler temiz, derleme OK |
-| `./test/kosu.sh` | — | (bkz. §4a) |
+| `./test/kosu.sh` (KOSU_IS=4) | — | **275 senaryo · 275 AYNI · 0 FARKLI · 0 HATALI · 0 diğer; birim ✗ yok**; altın değişmedi (`test/inceleme/kosu-1.744.97/kosu.log`) |
 
 ### 4a. Tam koşu ve R15 zinciri
 
-(sonuçlar gelince doldurulur)
+PG, şablon `b12_vosyr15` (S + Y + R15), istemci 1.744.97 (`test/inceleme/sonuc-a7-r15/`):
+
+| Sınama | Sonuç |
+|---|---|
+| üretim kartı Çıkan + reçete açığı | 14 / 14 |
+| üretim açılış kapısı | 4 / 4 |
+| reçete zinciri | 12 / 12 |
+| emir kimlik zinciri | 8 / 8 |
+| teslim × beden | 5 / 5 |
+| kısmi teslim | 8 / 8 |
+| ürün kartı | 11 / 11 |
+| teslim ölçümü | ölçüm (madde yok), hatasız |
+| renksiz varyant (şablon b12_vosyr11) | 9 / 9 |
+| reçete renk kimliği (yeni) | 5 / 5 |
 
 ## 5. Canlı veri (onay YOK — yapılmadı)
 
