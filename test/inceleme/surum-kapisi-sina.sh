@@ -60,5 +60,9 @@ teslim() { local bas=$1 at=$2 n=$(date +%s%N)
 f0=$(Q -c "select count(*) from public.stk_fis"); r=$(teslim 1.744.48 k-a1); f1=$(Q -c "select count(*) from public.stk_fis")
 k "T1 başlık 1.744.48, işaretsiz teslim: AT001, fiş yazılmadı" "${r:-tamam}|$((f1 - f0))" "AT001|0"
 r=$(teslim 1.744.91 k-a2); f2=$(Q -c "select count(*) from public.stk_fis")
-k "T2 başlık 1.744.91 (1.744.48 kodu), AYNI işaretsiz teslim: kapıdan GEÇER, fiş yazıldı — alt 1.744.90 bu sürümü ayırt edemez" "${r:-tamam}|$((f2 - f1))" "tamam|1"
+if [ "$(Q -c "select public.rct_surum()")" -ge 15 ]; then
+  k "T2 başlık 1.744.91 (1.744.48 kodu), AYNI işaretsiz teslim: kapıdan geçer ama Paket R sürüm 15 KR097 ile reddeder (sürüm başlığından bağımsız), fiş yazılmadı" "${r:-tamam}|$((f2 - f1))" "KR097|0"
+else
+  k "T2 başlık 1.744.91 (1.744.48 kodu), AYNI işaretsiz teslim: kapıdan GEÇER, fiş yazıldı — alt 1.744.90 bu sürümü ayırt edemez" "${r:-tamam}|$((f2 - f1))" "tamam|1"
+fi
 echo "SONUÇ: $gecen geçti · $kalan kaldı"

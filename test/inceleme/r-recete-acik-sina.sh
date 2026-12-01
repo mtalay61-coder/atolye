@@ -60,6 +60,8 @@ MAMUL() { echo "{\"id\":\"rt-mamul-$(date +%s%N)$RANDOM\",\"urunId\":\"r-mt\",\"
 tamam() { Q -c "select tamamlandi_mi from public.uretim_atamalari where id = '$1'"; }
 SURUM=$(Q -c "select public.rct_surum()"); RET=$([ "$SURUM" -ge 12 ] && echo KR094 || echo tamam)
 R13=$([ "$SURUM" -ge 13 ] && echo KR095 || echo tamam)   # ürün düzeyi renk açığı (sürüm 13)
+# Sürüm 15 (KR097, AÇIK-2): işaretsiz (eski istemci) üretim fişi her şeyden önce reddedilir.
+ESKI=$([ "$SURUM" -ge 15 ] && echo KR097 || echo tamam); ESKI13=$([ "$SURUM" -ge 15 ] && echo KR097 || echo $R13)
 echo "r-recete-acik-sina · şablon $SABLON · Paket R: $(durum) · sürüm $SURUM · beklenen (A, H): $RET"
 REC() { Q -c "set session_replication_role = replica" -c "update public.urunler set recete = '$1'::jsonb where id = 'r-mt'" > /dev/null; }
 S_='"hammaddeUrunId":"r-diger","hammaddeAd":"DİĞER","renk":"Siyah","renkId":"r-siyah","beden":"Standart","mamulBeden":"Tüm Bedenler","miktar":1'
@@ -77,7 +79,7 @@ REC "[{\"id\":\"dk\",\"proses\":\"Dikim\",$S_,$SIYAH}]"
 ATAMA aB Kesim '{"40":2}'; r=$(TESLIM aB Kesim '{"40":2}' - "$(MAMUL 40 2)"); k "B1 tüketimi olmayan proses: kabul, iş teslim alındı" "${r:-tamam}|$(tamam aB)" "tamam|t"
 echo "— C · A'nın durumu, İŞARETSİZ yük (eski istemci)"
 REC "[{\"id\":\"kt\",\"proses\":\"Kesim\",$S_,$TABA},$PS_]"
-ATAMA aC Kesim '{"40":2}'; r=$(ISARET="" TESLIM aC Kesim '{"40":2}' - "$(MAMUL 40 2)"); k "C1 eski istemci (işaretsiz): bugünkü yol, kabul" "${r:-tamam}|$(tamam aC)" "tamam|t"
+ATAMA aC Kesim '{"40":2}'; r=$(ISARET="" TESLIM aC Kesim '{"40":2}' - "$(MAMUL 40 2)"); k "C1 eski istemci (işaretsiz): $([ "$SURUM" -ge 15 ] && echo "KR097 (sürüm 15), atama açık" || echo "bugünkü yol, kabul")" "${r:-tamam}|$(tamam aC)" "$([ "$SURUM" -ge 15 ] && echo "KR097|f" || echo "tamam|t")"
 echo "— D · tamir işi, hammadde seçilmemiş, satır rengi uymuyor"
 ATAMA aD Kesim '{"40":2}' '{}' true '[]'; r=$(TESLIM aD Kesim '{"40":2}' - "$(MAMUL 40 2)"); k "D1 tamirde seçilen hammadde yok → sayılacak satır yok: kabul" "${r:-tamam}|$(tamam aD)" "tamam|t"
 echo "— E · satırın hammaddesi kayıtlı değil"
@@ -105,23 +107,23 @@ k "K1 eşleşmeyen renk (reçete yalnız Taba, emir Siyah), adım Kesim, işaret
 ATAMA aK2 Üretim '{"40":2}'; r=$(TESLIM aK2 Üretim '{"40":2}' - "$(MAMUL 40 2)")
 k "K2 CANLI OLAY: varsayılan 'Üretim' adımı (adımın satırı yok), işaretli: $R13 (sürüm 12'de 'reçetesiz adım' sayılıp kabul)" "${r:-tamam}" "$R13"
 ATAMA aK3 Üretim '{"40":2}'; r=$(ISARET="" TESLIM aK3 Üretim '{"40":2}' - "$(MAMUL 40 2)")
-k "K3 aynı durum ESKİ İSTEMCİ (işaretsiz, bağsız): $R13" "${r:-tamam}" "$R13"
+k "K3 aynı durum ESKİ İSTEMCİ (işaretsiz, bağsız): $ESKI13" "${r:-tamam}" "$ESKI13"
 ATAMA aK4 Dikim '{"40":2}'; r=$(ISARET="" TESLIM aK4 Dikim '{"40":2}' - "$(MAMUL 40 2)")
-k "K4 eski istemci, adım adı 'Üretim' DEĞİL (Dikim): karar adla değil reçeteyle — $R13" "${r:-tamam}" "$R13"
+k "K4 eski istemci, adım adı 'Üretim' DEĞİL (Dikim): karar adla değil reçeteyle — $ESKI13" "${r:-tamam}" "$ESKI13"
 t=$(TAM=ali_tam TESLIM aK4 Dikim '{"40":2}' - "$(MAMUL 40 2)")
 [ "$SURUM" -ge 13 ] && k "K5 ileti ilk 160 karakterde rengi ve yapılacak işi söyler" "$(echo "$t" | grep -o 'Reçetede bu üretimin "Siyah" rengine bağlı hiçbir satır yok — teslim kaydedilmedi. Reçeteye bu rengin satırlarını ekleyin')" 'Reçetede bu üretimin "Siyah" rengine bağlı hiçbir satır yok — teslim kaydedilmedi. Reçeteye bu rengin satırlarını ekleyin'
 echo "  · RENK ADI DEĞİŞİKLİĞİ: satırın mamul rengi adı 'Kömür' ama kimliği emrinki (r-siyah)"
 REC "[{\"id\":\"k6\",\"proses\":\"Kesim\",$S_,\"mamulRenk\":\"Kömür\",\"mamulRenkId\":\"r-siyah\"}]"
-ATAMA aK6 Dikim '{"40":2}'; r=$(ISARET="" TESLIM aK6 Dikim '{"40":2}' - "$(MAMUL 40 2)")
+ATAMA aK6 Dikim '{"40":2}'; r=$(TESLIM aK6 Dikim '{"40":2}' - "$(MAMUL 40 2)")
 k "K6 renk adı değişmiş satır KİMLİKLE uyuyor: ürün düzeyi açık YOK; Dikim (satırı yok) meşru tüketimsiz adım — kabul" "${r:-tamam}|$(tamam aK6)" "tamam|t"
 echo "  · AYNI ADLI FARKLI KİMLİK: satır 'Siyah' adlı ama r-siyah2 kaydına bağlı; emir Siyah / r-siyah"
 REC "[{\"id\":\"k7\",\"proses\":\"Kesim\",$S_,\"mamulRenk\":\"Siyah\",\"mamulRenkId\":\"r-siyah2\"}]"
-ATAMA aK7 Dikim '{"40":2}'; r=$(ISARET="" TESLIM aK7 Dikim '{"40":2}' - "$(MAMUL 40 2)")
+ATAMA aK7 Dikim '{"40":2}'; r=$(TESLIM aK7 Dikim '{"40":2}' - "$(MAMUL 40 2)")
 k "K7 aynı ad, farklı kimlik: adla eşleşmiş SAYILMAZ — $R13" "${r:-tamam}" "$R13"
 echo "  · GERÇEKTEN REÇETESİZ ÜRÜN ve MEŞRU TÜKETİMSİZ PROSES"
 REC "[]"
 ATAMA aK8 Üretim '{"40":2}'; r=$(TESLIM aK8 Üretim '{"40":2}' - "$(MAMUL 40 2)"); k "K8 reçetesiz ürün, 'Üretim' adımı: bugünkü yol, kabul" "${r:-tamam}|$(tamam aK8)" "tamam|t"
-ATAMA aK9 Üretim '{"40":2}'; r=$(ISARET="" TESLIM aK9 Üretim '{"40":2}' - "$(MAMUL 40 2)"); k "K9 reçetesiz ürün, eski istemci: kabul" "${r:-tamam}|$(tamam aK9)" "tamam|t"
+ATAMA aK9 Üretim '{"40":2}'; r=$(ISARET="" TESLIM aK9 Üretim '{"40":2}' - "$(MAMUL 40 2)"); k "K9 reçetesiz ürün, eski istemci: $([ "$SURUM" -ge 15 ] && echo "KR097 (sürüm 15)" || echo kabul)" "${r:-tamam}|$(tamam aK9)" "$([ "$SURUM" -ge 15 ] && echo "KR097|f" || echo "tamam|t")"
 REC "[{\"id\":\"k10\",\"proses\":\"Kesim\",$S_,$SIYAH}]"
 ATAMA aK10 Dikim '{"40":2}'; r=$(TESLIM aK10 Dikim '{"40":2}' - "$(MAMUL 40 2)"); k "K10 reçete Siyah'a uyar (Kesim), teslim Dikim (satırı yok): meşru tüketimsiz proses, kabul" "${r:-tamam}|$(tamam aK10)" "tamam|t"
 REC "[{\"id\":\"k11\",\"proses\":\"Kesim\",\"hammaddeUrunId\":\"silinmis\",\"hammaddeAd\":\"X\",\"renk\":\"Siyah\",\"beden\":\"Standart\",\"mamulBeden\":\"Tüm Bedenler\",\"miktar\":1,$TABA}]"

@@ -117,7 +117,7 @@ r=$(TESLIM - Boya - - "$(SATIR tboya -10)"); k "A3 ara proses emrin tamamı kada
 echo "— 6 · eski istemci ve doğrudan yazma"
 ATAMA at8 Dikim '{"41":5}'; i8=$(iz)
 eski='{"id":"rt-eski-1","urunId":"r-astar","renkId":null,"renk":"Siyah","olcuId":null,"olcu":null,"miktar":-1}'
-r=$(ISARET="" TESLIM at8 Dikim '{"41":5}' - "$eski"); k "E1 ESKİ İSTEMCİ (reçete bağı ve işaret yok) teslim + adla tüketim: bugünkü gibi kabul" "${r:-tamam}|$(tamam at8)" "tamam|t"
+r=$(ISARET="" TESLIM at8 Dikim '{"41":5}' - "$eski"); k "E1 ESKİ İSTEMCİ (reçete bağı ve işaret yok) teslim + adla tüketim: sürüm 15: KR097, öncesi: bugünkü gibi kabul" "${r:-tamam}|$(tamam at8)" "$([ "$(Q -c "select public.rct_surum()")" -ge 15 ] && echo "KR097|f" || echo "tamam|t")"
 Q -c "set session_replication_role = replica" -c "insert into public.stk_fis (id, tur, kaynak, uretim_id) values ('RT-DOGRUDAN', 'Üretim', 'Üretim', 'u-t')" > /dev/null
 i9=$(iz); bagli=$(SATIR t41 -15 | sed 's/^{/{"fisId":"RT-DOGRUDAN",/')
 r=$(ali "select public.stk_yaz('{\"satirlar\":[$bagli]}'::jsonb)"); k "E2 reçeteye bağlı tüketim teslim işlemi DIŞINDAN (doğrudan stk_yaz, fiş var): KR091" "$r" "KR091"

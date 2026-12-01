@@ -478,6 +478,9 @@ end
 # değişmiş açık üretim, onay kapısı olmayan hurda telafisi, ölçü adı / kimliği ayrışması). Kullanıcı: "Denetim, teslim edilen her beden için
 # gerekli reçete kapsamını kimlikle doğrulasın. 40+41 emrinde yalnız 41 teslimi geçebilmeli; 41'in gerekli reçete kapsamı yoksa mamul
 # girişi ve tüketim birlikte reddedilmeli."  → KR096 (yalnız işaretli fiş; işaretsiz eski istemci: AÇIK-2, sürüm kapısı).
+# ───────── SÜRÜM 15: İŞARETSİZ / BAĞSIZ ÜRETİM FİŞİ (1 Aralık, AÇIK-2 — kullanıcı kararı: "B seçeneği") ─────────
+# Sürüm kapısı (min_istemci_surum) yalnız numaraya bakar ve canlıda açılırsa fiş kurallarını da açar; bunun yerine sunucu üretim fişini
+# kendisi tanır: işaretsiz (1.744.69 öncesi istemci), üretim bağı boş / kayıtsız ya da satırı başka üretime bağlı üretim fişi → KR097.
 # ───────── SÜRÜM 9: KISMİ TESLİMİN KALANI ANAHTAR BAŞINA (30 Kasım, inceleme bulgusu) ─────────
 # Bulgu: kalan iş tek genel bayrakla (ek.hammaddeDusuldu) işaretleniyordu; kalan teslimde HİÇBİR tüketim beklenmiyordu. Elle verilen
 # toplam için doğru (ilk teslimde tamamen düştü), reçeteden hesaplanan hammadde için yanlış: 20 + 12 teslimde yalnız 20 çiftin malzemesi.
@@ -553,6 +556,27 @@ declare
 begin
   select coalesce(jsonb_agg(s0), '[]'::jsonb) into bagli from jsonb_array_elements(coalesce(satirlar, '[]'::jsonb)) s0
    where nullif(btrim(coalesce(s0 ->> 'receteSatirId', '')), '') is not null and nullif(btrim(coalesce(s0 ->> 'receteUrunId', '')), '') is not null;
+  -- SÜRÜM 15 — İŞARETSİZ / BAĞSIZ ÜRETİM FİŞİ (KR097; AÇIK-2). Her şeyden ÖNCE: üretim fişi (türü / kaynağı Üretim, öneki ÜRT, fişte ya da
+  -- herhangi bir stok satırında üretim kimliği) (1) reçete tüketim işaretini taşımalı — üretim fişini yalnız 1.744.69+ istemcinin teslim
+  -- yükü (079 teslim, 080 ara proses) kurar ve HER zaman işaretler; işaretsiz fiş eski istemcidir (1.744.48 kuşağı, 1.744.91 dahil —
+  -- sürüm başlığından bağımsız); (2) fişin üretim kimliği dolu olmalı ve sunucudaki bir üretimi göstermeli — boş bırakılırsa R8–R14
+  -- denetimleri (hepsi üretim kaydından başlar) atlanırdı; (3) satırların üretim kimliği varsa fişinkiyle aynı olmalı.
+  -- Kural fis_kes içinde, satır doğrulamalarından SONRA, alt kayıtlardan (atama) ÖNCE: ret = hiçbir fiş / hareket / atama yazılmaz.
+  -- Fiş iptali (geri alma, fis_iptal) bu yoldan geçmez — eski işaretsiz teslimler geri alınabilir.
+  if coalesce(f ->> 'tur', '') = 'Üretim' or coalesce(f ->> 'kaynak', '') = 'Üretim' or coalesce(f ->> 'onek', '') = 'ÜRT'
+     or nullif(btrim(coalesce(f ->> 'uretimId', '')), '') is not null
+     or exists (select 1 from jsonb_array_elements(coalesce(satirlar, '[]'::jsonb)) s0 where nullif(btrim(coalesce(s0 ->> 'uretimId', '')), '') is not null)
+     -- Aynı istekte üretim işi (atama) yazılıyorsa fiş de üretim fişidir: türü "Giriş" yapılmış bağsız bir fişle iş tüketimsiz "teslim
+     -- alındı" olarak kapatılamasın.
+     or jsonb_array_length(coalesce(atamalar, '[]'::jsonb)) > 0 then
+    if not isaret then
+      raise exception 'KR097: Üretim teslimi reçete tüketim işareti taşımıyor (eski uygulama) — teslim kaydedilmedi. Uygulamayı yenileyip yeniden deneyin.' using errcode = 'KR097'; end if;
+    if nullif(btrim(coalesce(f ->> 'uretimId', '')), '') is null or not exists (select 1 from public.uretim where id = f ->> 'uretimId') then
+      raise exception 'KR097: Üretim fişinin üretim bağı yok ya da üretim sunucuda bulunamadı (%) — teslim kaydedilmedi. Sayfayı yenileyin.', coalesce(nullif(f ->> 'uretimId', ''), 'boş') using errcode = 'KR097'; end if;
+    if exists (select 1 from jsonb_array_elements(coalesce(satirlar, '[]'::jsonb)) s0
+                where nullif(btrim(coalesce(s0 ->> 'uretimId', '')), '') is not null and s0 ->> 'uretimId' <> f ->> 'uretimId') then
+      raise exception 'KR097: Üretim fişinde başka bir üretime bağlı satır var — teslim kaydedilmedi.' using errcode = 'KR097'; end if;
+  end if;
   -- SÜRÜM 13 — ÜRÜN DÜZEYİ RENK AÇIĞI (KR095; AÇIK-4). İŞARETTEN ve BAĞLI SATIRDAN ÖNCE: eski (işaretsiz) istemci ve reçete bağı taşımayan
   -- teslim de denetlenir. Adım adına ("Üretim") bakılmaz: üretimin ürününün reçetesinde kimlikli, hammaddesi kayıtlı satır VAR ve hiçbiri
   -- emrin mamul rengine (`rct_mamul_renk_uygun`, tüketimle aynı kimlik esaslı kural) uymuyorsa bu üretime teslim kabul edilmez. Reçetesiz
@@ -773,7 +797,7 @@ begin
   end loop;
 end""")
 
-PAKET_SURUMU = 14
+PAKET_SURUMU = 15
 F["rct_surum"] = ("()", "integer", "stable", "begin return %d; end" % PAKET_SURUMU)
 F["rct_varyant_coz"] = F["rct_varyant_coz"][:3] + (F["rct_varyant_coz"][3].replace("SURUM_SABITI", str(PAKET_SURUMU)),)
 ACIK = {"rct_surum"}   # oturum açmış kullanıcı çağırabilir (yalnız bir sayı döner); ötekiler yalnız sunucu içinden

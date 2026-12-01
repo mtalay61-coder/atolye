@@ -106,5 +106,5 @@ REC "[$TALL]"; ATAMA b8 Dikim '{"41":2}'; r=$(TESLIM b8 Dikim '{"41":2}' - "$(SA
 echo "— B9 · tamir işi, hiçbir hammadde seçilmemiş; reçete yalnız 40"
 REC "[$T40,$TALL]"; ATAMA b9 Dikim '{"41":2}' '{}' true '[]'; r=$(TESLIM b9 Dikim '{"41":2}' - "$(MAMUL 41 2)"); k "B9 tamirde seçilen hammadde yok: kabul" "${r:-tamam}|$(tamam b9)" "tamam|t"
 echo "— B10 · ESKİ İSTEMCİ (işaretsiz) B2 yükü"
-ATAMA b10 Dikim '{"41":2}'; r=$(ISARET="" TESLIM b10 Dikim '{"41":2}' - "$(MAMUL 41 2)"); k "B10 işaretsiz fişte KR096 uygulanmaz (AÇIK-2 — sürüm kapısıyla kapanır): kabul" "${r:-tamam}" "tamam"
+ATAMA b10 Dikim '{"41":2}'; r=$(ISARET="" TESLIM b10 Dikim '{"41":2}' - "$(MAMUL 41 2)"); k "B10 işaretsiz fiş: $([ "$(Q -c "select public.rct_surum()")" -ge 15 ] && echo "KR097 (sürüm 15 — AÇIK-2 kapandı)" || echo "KR096 uygulanmaz, kabul (AÇIK-2)")" "${r:-tamam}" "$([ "$(Q -c "select public.rct_surum()")" -ge 15 ] && echo KR097 || echo tamam)"
 echo "SONUÇ: $gecen geçti · $kalan kaldı"
