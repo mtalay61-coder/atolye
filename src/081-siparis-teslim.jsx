@@ -14,7 +14,7 @@
 function siparisTeslimSunucuYuku({ siparis, fisGovdesi2, sonuc, islenenler, defterKaydi, oncekiSiparisler, nextSiparisler, etkilenenIdler, yeniSayac, kullaniciAd, zaman, istek, fazlaOnayi = null }) {
   const kimlikler = new Set([...(sonuc.kimlikler || new Map()).values()]);
   const stokSatirlari = [];
-  (sonuc.stok || []).forEach((u) => (u.hareketler || []).forEach((h) => { if (kimlikler.has(h.id)) stokSatirlari.push(fisKesStokSatiri(u.id, h)); }));
+  (sonuc.stok || []).forEach((u) => (u.hareketler || []).forEach((h) => { if (kimlikler.has(h.id)) stokSatirlari.push(fisKesStokSatiri(u.id, h, u)); }));
   const cariHareketleri = (sonuc.cariHareketleri || []).map((h) => ({
     ...h, id: h.id || uid("hrk"), fisNo: FIS_YER, zaman: h.zaman || zaman, kullanici: h.kullanici || kullaniciAd,
   }));

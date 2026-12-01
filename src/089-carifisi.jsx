@@ -49,7 +49,7 @@ function stokFisiSunucuYuku({ cariId, tip, fis, fisGovdesi, sonuc, kalemler, kay
   const altSatirlar = etkSiparis.yeniler.flatMap((s) => fisKesSiparisKalemleri(s, bagliKalemler.filter((k) => k.siparis.id === s.id).map((k) => k.kalemId)));
 
   const stokSatirlari = [];
-  (sonuc.stok || []).forEach((u) => (u.hareketler || []).forEach((h) => { if (kimlikler.has(h.id)) stokSatirlari.push(fisKesStokSatiri(u.id, h)); }));
+  (sonuc.stok || []).forEach((u) => (u.hareketler || []).forEach((h) => { if (kimlikler.has(h.id)) stokSatirlari.push(fisKesStokSatiri(u.id, h, u)); }));
   const belgeNo = (fis.fisNo || "").trim();
   const yuk = {
     istek,

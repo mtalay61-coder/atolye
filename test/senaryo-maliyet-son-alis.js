@@ -26,7 +26,10 @@ async function calistir() {
   const r = (h, ad, m, b) => ({ hammaddeUrunId: h, hammaddeAd: ad, mamulRenk: "Siyah", renk: "", beden: "", miktar: m, birim: b, proses: "Kesim" });
   bot.recete = [r("h1", "Süet Deri", 2, "desi"), r("h2", "Takviye Bezi", 1, "m"), r("h5", "Yapıştırıcı", 1, "adet")];
   t["stok:items"] = JSON.stringify(st);
-  const alis = (id, fisNo, tarih, urunAd, miktar, birimFiyat, ek = {}) => ({ id, fisNo, tarih, yon: "Alacak", urunAd, renk: "", beden: "", miktar, birimFiyat, tutar: miktar * birimFiyat, paraBirimi: "TRY", defter: "Genel", ...ek });
+  // ÜRÜN KİMLİĞİ (v1.744.83): alış satırı ürüne KİMLİKLE bağlanır (satırdaki urunId ya da stok satırıyla ortak hareket kimliği); yalnız
+  // ad taşıyan satır hiçbir karta bağlanmaz. Gerçek alış fişi kimliği taşır — tohum da öyle (eskiden yalnız ad, eşleşme adlaydı).
+  const URUN_KIMLIGI = { "Süet Deri": "h1", "Takviye Bezi": "h2", "Yapıştırıcı": "h5" };
+  const alis = (id, fisNo, tarih, urunAd, miktar, birimFiyat, ek = {}) => ({ id, fisNo, tarih, yon: "Alacak", urunId: URUN_KIMLIGI[urunAd], urunAd, renk: "", beden: "", miktar, birimFiyat, tutar: miktar * birimFiyat, paraBirimi: "TRY", defter: "Genel", ...ek });
   t["cari:data"] = JSON.stringify(JSON.parse(TOHUM["cari:data"]).map((c) => c.id === "c1" ? { ...c, hareketler: [
     alis("a1", "AF-0001", gunOnce(20), "Süet Deri", 10, 97.4, { hamBirimFiyat: 2, kalemParaBirimi: "USD" }),
     alis("a2", "AF-0002", gunOnce(10), "Süet Deri", 30, 146.1, { hamBirimFiyat: 3, kalemParaBirimi: "USD" }),

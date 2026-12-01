@@ -37,7 +37,7 @@ const yanit = (durum: number, govde: unknown) =>
   new Response(JSON.stringify(govde), { status: durum, headers: { ...CORS, "Content-Type": "application/json" } });
 
 // ---- ÇEKİRDEK: atolye-erp.jsx'ten OTOMATİK çıkarıldı (gun-sonu-sunucu.js) — ELLE DÜZENLEMEYİN ----
-// Tanımlar: alisPbKodu, OKUMA_ISTISNA, alanAdi, ekiKokeAc, kayitaCevir, TARIH_BICIM, SAAT_BICIM, tarihYaz, stokYuvarla, FIS_ON_EKI, fisOnEki, PDF_CIKTI_STILI, pdfCiktiBelgesi, bakiyeMetni, hareketDefterde, cariDefterHareketleri, defterKapsar, PARA_SEMBOLU, cariMutabakatBakiyesi, gunSonuGun, gunSonuPara, gunSonuPBToplam, gunSonuSonAlislar, gunSonuAlisFiyati, gunSonuVerisi, gunSonuPBMetni, GUN_SONU_HARF_BEDEN, gunSonuBedenSirala, gunSonuMatris, gunSonuMatrisBolumu, gunSonuBolumleri, fisDenetimiSorunSayisi, karsilananHTML, fisDenetimiHTML, gunSonuHTML, gunSonuAlicilari, htmlKacis
+// Tanımlar: alisPbKodu, OKUMA_ISTISNA, alanAdi, ekiKokeAc, kayitaCevir, TARIH_BICIM, SAAT_BICIM, tarihYaz, stokYuvarla, stokHareketUrunOnbellek, stokHareketUrunDizini, hareketUrunKimligi, urunAdDizinOnbellek, urunAdDizini, hareketUrunAdi, FIS_ON_EKI, fisOnEki, PDF_CIKTI_STILI, pdfCiktiBelgesi, bakiyeMetni, hareketDefterde, cariDefterHareketleri, defterKapsar, PARA_SEMBOLU, cariMutabakatBakiyesi, gunSonuGun, gunSonuPara, gunSonuPBToplam, gunSonuSonAlislar, gunSonuAlisFiyati, gunSonuVerisi, gunSonuPBMetni, GUN_SONU_HARF_BEDEN, gunSonuBedenSirala, gunSonuMatris, gunSonuMatrisBolumu, gunSonuBolumleri, fisDenetimiSorunSayisi, karsilananHTML, fisDenetimiHTML, gunSonuHTML, gunSonuAlicilari, htmlKacis
 
 function alisPbKodu(urun) {
   const ham = String((urun && urun.alisParaBirimi) || "").trim();
@@ -105,6 +105,44 @@ function tarihYaz(deger, saatliMi) {
 
 function stokYuvarla(sayi) {
   return Math.round((Number(sayi) || 0) * 1e6) / 1e6;
+}
+
+const stokHareketUrunOnbellek = new WeakMap();
+
+function stokHareketUrunDizini(stok) {
+  if (!Array.isArray(stok)) return new Map();
+  const onceki = stokHareketUrunOnbellek.get(stok);
+  if (onceki) return onceki;
+  const m = new Map();
+  stok.forEach((p) => { if (p && p.id) (p.hareketler || []).forEach((h) => { if (h && h.id != null) m.set(String(h.id), p.id); }); });
+  stokHareketUrunOnbellek.set(stok, m);
+  return m;
+}
+
+function hareketUrunKimligi(h, stok) {
+  if (!h) return null;
+  if (h.urunId) return String(h.urunId);
+  if (h.id == null) return null;
+  return stokHareketUrunDizini(stok).get(String(h.id)) || null;
+}
+
+const urunAdDizinOnbellek = new WeakMap();
+
+function urunAdDizini(stok) {
+  if (!Array.isArray(stok)) return new Map();
+  const onceki = urunAdDizinOnbellek.get(stok);
+  if (onceki) return onceki;
+  const m = new Map();
+  stok.forEach((p) => { if (p && p.id) m.set(String(p.id), p.ad); });
+  urunAdDizinOnbellek.set(stok, m);
+  return m;
+}
+
+function hareketUrunAdi(h, stok) {
+  const urunId = hareketUrunKimligi(h, stok);
+  const guncel = urunId ? urunAdDizini(stok).get(urunId) : undefined;
+  const islemAdi = (h && h.urunAd) || "";
+  return { urunId, ad: guncel || islemAdi, islemAdi, adFarkli: !!(guncel && islemAdi && guncel !== islemAdi) };
 }
 
 const FIS_ON_EKI = { "Alış": "AF", "Satış": "SF", "Ödeme": "ODM", "Tahsilat": "THS" };
@@ -175,12 +213,12 @@ function gunSonuPBToplam(liste, tutarAl, pbAl) {
   return m;
 }
 
-function gunSonuSonAlislar(cariler, gun) {
+function gunSonuSonAlislar(cariler, gun, stok) {
   const onEk = `${fisOnEki("Alış")}-`;
   const m = new Map();
   (cariler || []).forEach((c) => (c.hareketler || []).forEach((h) => {
     if (!h || !h.fisNo || !String(h.fisNo).startsWith(onEk) || gunSonuGun(h.tarih) > gun) return;
-    const ad = String(h.urunAd || "").toLocaleLowerCase("tr-TR").trim();
+    const ad = hareketUrunKimligi(h, stok);
     const cevrildi = h.hamBirimFiyat != null && h.kalemParaBirimi;
     const fiyat = Number(cevrildi ? h.hamBirimFiyat : h.birimFiyat);
     if (!ad || !(fiyat > 0)) return;
@@ -192,7 +230,7 @@ function gunSonuSonAlislar(cariler, gun) {
 }
 
 function gunSonuAlisFiyati(urun, gun, sonAlislar) {
-  const son = sonAlislar.get(String(urun.ad || "").toLocaleLowerCase("tr-TR").trim());
+  const son = urun.id ? sonAlislar.get(String(urun.id)) : null;
   if (son) return son;
   const f = Number(urun.alisFiyati) || 0;
   return f > 0 ? { fiyat: f, pb: alisPbKodu(urun), kaynak: "kart" } : null;
@@ -214,7 +252,13 @@ function gunSonuVerisi({ gun, defter = "Tümü", cariler, muhasebe, stok, uretim
           const a = `${c.id}|${h.fisNo}`;
           if (!fisMap.has(a)) fisMap.set(a, { fisNo: h.fisNo, cari: c.unvan, cariTip: c.tip || "", tur: h.yon === "Borç" ? "Satış" : "Alış", kalemler: [], toplam: {}, defter: h.defter || "Genel" });
           const f = fisMap.get(a);
-          f.kalemler.push({ urun: h.urunAd, renk: h.renk || "", beden: h.beden || "", miktar: h.miktar || 0, birim: h.birim || "", birimFiyat: h.birimFiyat || 0, tutar: h.tutar || 0, pb: h.paraBirimi || "TRY" });
+          // GÜNCEL AD KİMLİKTEN (v1.744.83, 074): kalem adı cari satırına işlem anında kopyalanmıştı; kart adı değişince rapor eski adı
+          // gösteriyordu. Kimlik (satırdaki `urunId` ya da stok satırıyla ortak hareket kimliği) çözülürse kartın bugünkü adı; çözülmezse
+          // satırdaki ad. İşlem anındaki ad `islemAdi`nda korunur (kayıt değiştirilmez).
+          const ua = hareketUrunAdi(h, stok);
+          // ÜRÜN BAĞI DOĞRULANAMADI (v1.744.90): kimlik çözülemediyse (satırda urunId yok, aynı kimlikli stok satırı yok) ürün TAHMİN
+          // EDİLMEZ; görünen ad işlem anındaki ad + işaret, satır kendi hareket kimliğiyle ayrı tutulur (`gunSonuMatris`).
+          f.kalemler.push({ urun: ua.urunId ? ua.ad : `${ua.ad} (ürün bağı doğrulanamadı)`, islemAdi: ua.islemAdi, urunId: ua.urunId, hareketId: h.id != null ? String(h.id) : null, urunBagiDogrulanamadi: !ua.urunId, renk: h.renk || "", beden: h.beden || "", miktar: h.miktar || 0, birim: h.birim || "", birimFiyat: h.birimFiyat || 0, tutar: h.tutar || 0, pb: h.paraBirimi || "TRY" });
           const pb = h.paraBirimi || "TRY";
           f.toplam[pb] = stokYuvarla((f.toplam[pb] || 0) + (h.tutar || 0));
         } else {
@@ -249,13 +293,14 @@ function gunSonuVerisi({ gun, defter = "Tümü", cariler, muhasebe, stok, uretim
   // ---- 3) STOK: günün hareketleri (üretim ayrı başlıkta) + gün sonu miktarları ----
   const stokHareketleri = [];
   const uretimHareketleri = [];
-  const sonAlislar = gunSonuSonAlislar(cariler, gun);
+  const sonAlislar = gunSonuSonAlislar(cariler, gun, stok);
   const stokMiktarlari = [];
   (stok || []).forEach((p) => {
     if (!p || p.kategori === "Hizmet") return;
     const hareketler = p.hareketler || [];
     hareketler.filter((x) => gunSonuGun(x.tarih) === gun).forEach((x) => {
-      const satir = { urun: p.ad, kategori: p.kategori || "", renk: x.renk || "", beden: x.beden || "", miktar: x.miktar || 0, birim: p.birim || "", kaynak: x.kaynak || "", fisNo: x.fisNo || "", cari: x.cariId ? (cariAd[x.cariId] || "") : "", siparisNo: x.siparisNo || "" };
+      // `urunId` (v1.744.89): bölümler (HTML / e-posta, Excel, ekran) satırları ÜRÜN KİMLİĞİYLE gruplar (`gunSonuMatris`); `urun` görünen addır.
+      const satir = { urun: p.ad, urunId: p.id, kategori: p.kategori || "", renk: x.renk || "", beden: x.beden || "", miktar: x.miktar || 0, birim: p.birim || "", kaynak: x.kaynak || "", fisNo: x.fisNo || "", cari: x.cariId ? (cariAd[x.cariId] || "") : "", siparisNo: x.siparisNo || "" };
       (x.kaynak === "Üretim" ? uretimHareketleri : stokHareketleri).push(satir);
     });
     // ÜRÜN BAŞINA TEK SATIR (v1.687.0 — kullanıcı: "stok miktarları detaysız olsun; stok miktarı, alış fiyatı ve stok
@@ -265,18 +310,19 @@ function gunSonuVerisi({ gun, defter = "Tümü", cariler, muhasebe, stok, uretim
       : (p.variants || []).reduce((t, v) => t + (Number(v.miktar) || 0), 0));
     if (!miktar) return;
     const fiyat = gunSonuAlisFiyati(p, gun, sonAlislar);
-    stokMiktarlari.push({ urun: p.ad, kategori: p.kategori || "", miktar, birim: p.birim || "",
+    stokMiktarlari.push({ urun: p.ad, urunId: p.id, kategori: p.kategori || "", miktar, birim: p.birim || "",
       fiyat: fiyat ? fiyat.fiyat : null, pb: fiyat ? fiyat.pb : "", kaynak: fiyat ? fiyat.kaynak : "",
       tutar: fiyat ? stokYuvarla(miktar * fiyat.fiyat) : null });
   });
-  stokMiktarlari.sort((a, b) => a.kategori.localeCompare(b.kategori, "tr") || a.urun.localeCompare(b.urun, "tr"));
+  stokMiktarlari.sort((a, b) => a.kategori.localeCompare(b.kategori, "tr") || a.urun.localeCompare(b.urun, "tr") || String(a.urunId).localeCompare(String(b.urunId)));   // aynı adlı kartlar: sıra kararlı
 
   // ---- 4) ÜRETİM AŞAMALARI: o gün verilen / tamamlanan proses atamaları ----
+  // Model adı ÜRÜN KİMLİĞİNDEN güncel ad (v1.744.89); üretim kaydındaki `model` (oluşturulduğu andaki ad kopyası) yalnız kart bulunamazsa.
   const uretimAsamalari = [];
   (uretim || []).forEach((u) => (u.prosesIlerleme || []).forEach((pr) => (pr.atamalar || []).forEach((at) => {
     const kim = cariAd[at.personelId] || "";
-    if (gunSonuGun(at.verilmeTarihi) === gun) uretimAsamalari.push({ siparisNo: u.takipKodu || u.siparisNo || "", model: u.model || urunAd[u.urunId] || "", renk: u.renk || "", proses: pr.proses, olay: "Verildi", personel: kim, miktar: at.miktar || 0 });
-    if (at.tamamlandiMi && gunSonuGun(at.tamamlanmaTarihi) === gun) uretimAsamalari.push({ siparisNo: u.takipKodu || u.siparisNo || "", model: u.model || urunAd[u.urunId] || "", renk: u.renk || "", proses: pr.proses, olay: "Tamamlandı", personel: kim, miktar: at.miktar || 0 });
+    if (gunSonuGun(at.verilmeTarihi) === gun) uretimAsamalari.push({ siparisNo: u.takipKodu || u.siparisNo || "", model: urunAd[u.urunId] || u.model || "", renk: u.renk || "", proses: pr.proses, olay: "Verildi", personel: kim, miktar: at.miktar || 0 });
+    if (at.tamamlandiMi && gunSonuGun(at.tamamlanmaTarihi) === gun) uretimAsamalari.push({ siparisNo: u.takipKodu || u.siparisNo || "", model: urunAd[u.urunId] || u.model || "", renk: u.renk || "", proses: pr.proses, olay: "Tamamlandı", personel: kim, miktar: at.miktar || 0 });
   })));
 
   // ---- 5) CARİ BAKİYELERİ ve ÇEKLER ----
@@ -326,9 +372,14 @@ function gunSonuBedenSirala(liste) {
 function gunSonuMatris(liste, anahtar) {
   const m = new Map();
   const bedenler = new Set();
-  (liste || []).forEach((x) => {
+  (liste || []).forEach((x, sira) => {
     const alanlar = anahtar(x);
-    const k = JSON.stringify(alanlar);
+    // Kaynak satırına göre ayırma YALNIZ ürün bağı doğrulanamayan satırda (`urunBagiDogrulanamadi` — fiş kalemi, 264 gunSonuVerisi). Stok ve
+    // üretim satırları kartın içinden gelir, hep `urunId` taşır. Ürün bilgisi taşımayan genel satır (matrisin kendi kullanımı / eski çağıran)
+    // eskisi gibi görünen alanlarla toplanır — aynı ürün satırının bedenleri bir satırda sütun olur.
+    const bag = x && x.urunId != null ? `urun:${x.urunId}`
+      : x && x.urunBagiDogrulanamadi ? (x.hareketId != null ? `satir:${x.hareketId}` : `kaynak:${sira}`) : null;
+    const k = JSON.stringify([bag, alanlar]);
     if (!m.has(k)) m.set(k, { alanlar, hucre: {}, toplam: 0, birim: x.birim || "", tutar: {} });
     const g = m.get(k);
     const beden = String(x.beden || "") || "—";

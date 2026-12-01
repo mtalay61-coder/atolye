@@ -1,0 +1,37 @@
+ekran-bildirim-alt-menu · istemci 1.744.90
+
+══ Telefon 390×844
+  bildirim: {"metin":"İşçilik gider kartları açılıp proseslere bağlandı (Finans › Gelir / Gi","ust":726,"alt":788,"sol":12,"altBosluk":56}
+  ✓ 0 · ölçüm bildirim GÖRÜNÜRKEN yapılıyor (açılış bildirimi var)
+  alt çubuk 5 düğme · bildirimin çubuğa taşan kısmı 0 px · örtülen []
+  ✓ 1 · bildirim alt çubukla üst üste binmiyor (taşma 0 px)
+  ✓ 2 · bildirim görünürken alt çubuğun hiçbir düğmesi ("Tümü" dahil) örtülü değil
+  "Tümü" tıklaması: oldu · liste 17 öğe · bildirim o anda GÖRÜNÜR · örtülen []
+  ✓ 4 · açık "Tümü" listesinde hiçbir öğe bildirimin altında değil
+  "Ürün Stok" tıklaması: oldu · tıklamadan önce bildirim: GÖRÜNÜR · sonra ekran: {"urunStokBaslik":true,"liste":false}
+  ✓ 3 · bildirim GÖRÜNÜRKEN "Tümü" → "Ürün Stok" (zorlamasız tıklama) ekranı Ürün Stok'a geçirir
+  dokunmadan önce bildirim: {"metin":"5 varyantın başlangıç stoğu açılış fişine bağlandı — stok artık hareke","ust":726,"alt":788,"sol":12,"altBosluk":56}
+  ✓ 5 · bildirim hâlâ okunur (metin dolu) ve dokununca kapanır
+
+══ Telefon 360×640
+  bildirim: {"metin":"İşçilik gider kartları açılıp proseslere bağlandı (Finans › Gelir / Gi","ust":508,"alt":570,"sol":12,"altBosluk":70}
+  ✓ 0 · ölçüm bildirim GÖRÜNÜRKEN yapılıyor (açılış bildirimi var)
+  alt çubuk 5 düğme · bildirimin çubuğa taşan kısmı 0 px · örtülen []
+  ✓ 1 · bildirim alt çubukla üst üste binmiyor (taşma 0 px)
+  ✓ 2 · bildirim görünürken alt çubuğun hiçbir düğmesi ("Tümü" dahil) örtülü değil
+  "Tümü" tıklaması: oldu · liste 17 öğe · bildirim o anda GÖRÜNÜR · örtülen []
+  ✓ 4 · açık "Tümü" listesinde hiçbir öğe bildirimin altında değil
+  "Ürün Stok" tıklaması: oldu · tıklamadan önce bildirim: GÖRÜNÜR · sonra ekran: {"urunStokBaslik":true,"liste":false}
+  ✓ 3 · bildirim GÖRÜNÜRKEN "Tümü" → "Ürün Stok" (zorlamasız tıklama) ekranı Ürün Stok'a geçirir
+  dokunmadan önce bildirim: {"metin":"İşçilik gider kartları açılıp proseslere bağlandı (Finans › Gelir / Gi","ust":508,"alt":570,"sol":12,"altBosluk":70}
+  ✓ 5 · bildirim hâlâ okunur (metin dolu) ve dokununca kapanır
+
+══ Tablet 820×1180
+  bildirim: {"metin":"İşçilik gider kartları açılıp proseslere bağlandı (Finans › Gelir / Gi","ust":1106,"alt":1168,"sol":12,"altBosluk":12} · alt çubuk yok
+  ✓ Tablet · bildirim yeri değişmedi: sol alt, alt boşluk 12 px
+
+══ Masaüstü 1400×950
+  bildirim: {"metin":"İşçilik gider kartları açılıp proseslere bağlandı (Finans › Gelir / Gi","ust":876,"alt":938,"sol":12,"altBosluk":12} · alt çubuk yok
+  ✓ Masaüstü · bildirim yeri değişmedi: sol alt, alt boşluk 12 px
+
+SONUÇ: 14 geçti · 0 kaldı

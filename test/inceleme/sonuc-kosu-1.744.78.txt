@@ -1,0 +1,76 @@
+kosu.sh · istemci 1.744.78 · kod commit 0708c1a · dal ucu 1378180 · atolye-erp-v1.744.78.html SHA-256 13bed1ff8a0d475a8b8f2c994fa71e35bc614cddb5dc1b3d235abc8ee8f1c315 · KOSU_IS=4 · 30.11.2026
+senaryo: 275 · AYNI: 275 · FARKLI: 0 · birim ✗ satırı: 0
+── renk adı kombinasyon testi temiz ──
+── tanım çakışması testi temiz ──
+── sunucu karşılananı testi temiz ──
+── kalıcı ret birim testi temiz ──
+── surum-temizle: 17 geçti, 0 kaldı ──
+── satinAlinanMi
+── üretim kapısı
+── hammadde ihtiyacı
+── sipariş başına ihtiyaç (sipariş kartı)
+── maliyet
+── satin-alinan: 14 geçti, 0 kaldı ──
+── maasHareketiMi
+── Kâr-Zarar › bölüm
+── aylık verim / çift başı gerçek
+── bölüm gider kartı (Kâr-Zarar Giderler)
+── maas-fisi-bolum: 13 geçti, 0 kaldı ──
+── sezon paylaştırması (Eylül–Kasım)
+── farklı ay çift başı
+── dönem süzgeci
+── Son 3 / 6 ay
+── tarih aralığı
+── bolum-sezon-maliyet: 19 geçti, 0 kaldı ──
+── birim testi temiz ──
+── ambalaj birim testi temiz ──
+── fiyat kuralı testi temiz ──
+── satır eşitleme testi temiz ──
+── stok no onarımı testi temiz ──
+── değişiklik sayacı testi temiz ──
+── sunucu carisi birim testi temiz ──
+── kullanıcı damgası testi temiz ──
+── reçete onay testi temiz ──
+── depo sahiplik testi temiz ──
+── özel kod çoklu tip testi temiz ──
+── cari yön testi temiz ──
+── fiş no testi temiz ──
+── banka testi temiz ──
+── barkod testi temiz ──
+── atölye barkod testi temiz ──
+── stok durumu testi temiz ──
+── hareket etiketi testi temiz ──
+── görsel eşleştirme testi temiz ──
+── özel kod testi temiz ──
+── defter testi temiz ──
+── çek testi temiz ──
+── reçete gerçekleşme testi temiz ──
+── harici barkod testi temiz ──
+── sipariş ek testi temiz ──
+── yazma kapısı testi temiz ──
+── değişim özeti testi temiz ──
+── site bildirimi testi temiz ──
+── sipariş sezonu testi temiz ──
+── finans ek testi temiz ──
+── ara proses testi temiz ──
+── geçmiş renk testi temiz ──
+── görsel deposu testi temiz ──
+── açılış fişi testi temiz ──
+── çek bağı testi temiz ──
+── rapor testi temiz ──
+── code128 çözücü testi temiz ──
+── son alış testi temiz ──
+── sipariş çıktısı testi temiz ──
+── sipariş iptal testi temiz ──
+── ekran düzeni testi temiz ──
+── kasa açıklama testi temiz ──
+── kapasite testi temiz ──
+── proses planlama testi temiz ──
+── demirbaş testi temiz ──
+── üretim raporu testi temiz ──
+── adım kuralı testi temiz ──
+── doğrulama
+── satırlar ve bakiye
+── cari-virman: 24 geçti, 0 kaldı ──
+── sürüm testi temiz ──
+── tarayıcı testleri temiz ──

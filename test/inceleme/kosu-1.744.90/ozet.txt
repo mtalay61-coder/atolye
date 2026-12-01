@@ -1,0 +1,1 @@
+1.744.90 (kod e2bbe06): senaryo 275 = AYNI 274 + FARKLI 1 (gun-sonu) + HATALI 0 + diğer 0 · birim BAŞARISIZ 0. gun-sonu farkı YALNIZ tohumdaki kimliksiz satış satırının ('Bot', ürün kimliği yok, ortak kimlikli stok satırı yok) adının '(ürün bağı doğrulanamadı)' işaretini alması; tutar / miktar aynı. Altın güncellendi.

@@ -327,9 +327,9 @@ const uretimProsesVer = useCallback((uretimId, prosesAdi, personelId, bedenMikta
         let variants = p.variants;
         const yeniHareketler = [];
         urun.recete
-          .filter((r) => r.proses === oncekiAdim.proses && r.mamulRenk === siparis.renk && r.hammaddeUrunId === p.id)
+          .filter((r) => r.proses === oncekiAdim.proses && receteSatiriMamulRenginde(r, urun.id, siparis.renk, siparis.renkId) && r.hammaddeUrunId === p.id)
           .forEach((r) => {
-            const bm = siparis.bedenMiktarlari.find((x) => x.beden === r.mamulBeden);
+            const bm = siparis.bedenMiktarlari.find((x) => x.beden === receteSatiriBedenAdi(r, urun.id, siparis.bedenMiktarlari.map((y) => y.beden), siparis.olcuIdleri));
             const uretilenMiktar = r.mamulBeden === "Tüm Bedenler" ? toplamAdet : (bm ? bm.miktar : 0);
             if (!uretilenMiktar) return;
             const tuketilecek = Math.round(r.miktar * uretilenMiktar * 100) / 100;   // 0,30000000000000004 harekete yazılmasın (v1.568)
@@ -348,6 +348,7 @@ const uretimProsesVer = useCallback((uretimId, prosesAdi, personelId, bedenMikta
               id: uid("hrk"), tarih: new Date().toISOString(),
               renk: etkinRenk, beden: r.beden, miktar: -tuketilecek,
               kaynak: "Üretim", cariId: null, siparisNo: siparis.siparisNo, uretimId: siparis.id, fisNo: satirFisNo(araFisNo), ...satirTuru(araFisNo),
+              ...receteTuketimBagi(urun, r, etkinRenk),
             });
           });
         if (!pDegisti) return p;

@@ -158,7 +158,9 @@ function AtolyeUygulamasi() {
   // İNCELEME GEREKEN SATIRLAR (v1.744.0, F2 — 030 incelemeOku): sunucunun kalıcı olarak reddettiği satırlar; ayrı şerit.
   const [incelemeKayitlari, setIncelemeKayitlari] = useState(() => (typeof incelemeOku === "function" ? incelemeOku() : {}));
   useEffect(() => {
-    window.__incelemeDegisti = (d) => setIncelemeKayitlari({ ...d });
+    // Kimlik retleri de inceleme kaydıdır (045): depo değişince (başka sekme, "kaydı kapat") bellekteki ayna eşitlenir.
+    window.__incelemeDegisti = (d) => { kimlikReddiEsitle(d); setIncelemeKayitlari({ ...d }); };
+    kimlikReddiEsitle();   // açılış: önceki oturumdan kalan ret kayıtları işaretleri geri getirir
     return () => { window.__incelemeDegisti = null; };
   }, []);
   const [surumSeridiKapali, setSurumSeridiKapali] = useState(false);
@@ -500,10 +502,13 @@ function AtolyeUygulamasi() {
   // ilerletiyordu; ikincisi işe başlarken aldığı ESKİ ekran kopyasıyla ("Siyah") uzlaştırınca bu, "bu cihaz geri adlandırdı"
   // sayılıp sunucuya gidiyordu. Her iş öncekinin YAZMASI bitince başlar ve ekran hâlini o anda (tanimRef) alır.
   const tanimIsZinciriRef = useRef(Promise.resolve());
-  const tanimIsiSirala = (is) => {
-    const p = tanimIsZinciriRef.current.then(is, is);
-    tanimIsZinciriRef.current = p.catch(() => {});
-    return p;
+  // SINAMA ANAHTARI (`window.__tanimIsBeklet`, v1.744.66): { "bekleyen" | "otomatik": Promise } — o etiketli iş sıraya ancak söz
+  // çözülünce girer. İki işin sırası zamanlamaya bağlıydı (yük altında değişiyordu); senaryo iki sırayı da ZORLAR
+  // (senaryo-tanim-is-sirasi). Uygulamada anahtar yoktur: davranış aynı.
+  const tanimIsiSirala = (is, etiket) => {
+    const sirala = () => { const p = tanimIsZinciriRef.current.then(is, is); tanimIsZinciriRef.current = p.catch(() => {}); return p; };
+    const beklet = typeof window !== "undefined" && window.__tanimIsBeklet && etiket ? window.__tanimIsBeklet[etiket] : null;
+    return beklet && typeof beklet.then === "function" ? beklet.then(sirala, sirala) : sirala();
   };
   // TANIM BAYATLIK DALGASI (v1.744.16, 030 `tanimlarBayatla`): bağlantı geri geldi / uzun süre arka planda kaldı. Otomatik tanım
   // yazan efektler bağımlılığına alır — okuyamadığı için vazgeçmiş yazma bu anda (önce sunucudan tazeleyerek) yeniden denenir.
@@ -528,7 +533,14 @@ function AtolyeUygulamasi() {
 
   useEffect(() => {
     // Yazma katmanı bileşen dışında olduğu için hatayı bu köprüyle bildiriyor.
-    window.__supabaseHataBildir = (tablo, mesaj) => setYazmaHatasi({ tablo, mesaj, zaman: Date.now() });
+    window.__supabaseHataBildir = (tablo, mesaj) => {
+      setYazmaHatasi({ tablo, mesaj, zaman: Date.now() });
+      // KİMLİK KURALI REDDİ GÖRÜNÜR OLSUN (v1.744.54 — ölçüm: ürün kartında pasif renk kaydıyla varyant eklenince sunucu reddediyor
+      // (KR074), ekranda ise "Renk eklendi" kalıyor, başka hiçbir şey görünmüyordu; köşedeki küçük uyarı açık kartın arkasında kalıyor).
+      // Varyant / renk / ölçü kuralları (KR060–KR076) yeniden denemekle geçmez: sebebi hemen ve açıkça söylenir.
+      const m = /KR0(6\d|7\d)[^\n]*/.exec(String(mesaj || ""));
+      if (m && window.__kuralReddiGoster) window.__kuralReddiGoster(`SUNUCUYA KAYDEDİLMEDİ — ${m[0].slice(0, 300)} Ekrandaki değişiklik sunucuda yok; sayfayı yenileyip düzelterek yeniden deneyin.`);
+    };
     // TEK PARÇA TABLO BİRLEŞTİ (v1.725.0, 030 `tekilYaz`): yazma sırasında buluttan gelen kayıtlar (başka cihazın yeni teklifi,
     // kasa hareketi…) ekrana da işlenir. Ekran o arada değiştiyse aynı üç yönlü kuralla (taban = gönderilen hâl) birleştirilir.
     window.__tekilBirlesti = (tablo, birlesik, gonderilen) => {
@@ -574,6 +586,17 @@ function AtolyeUygulamasi() {
     acikUrunIdleri, acikUretimIdleri, acikSiparisPencereleri,
     pencereAc, pencereKapat, pencereKucult,
   } = usePencereler(kayitliArayuz);
+  // MENÜDEN / ŞERİTTEN SEKME SEÇİMİ (v1.744.80 — kullanıcı: "Deneme Ürün kartı açıkken menüden 'Ürün Stok' seçiyorum. Sekmesi açılıyor
+  // ama ekran önceki ürün kartında kalıyor. Başka ekranlarda da benzeri oluyor."). Kayıt pencereleri (ürün kartı, üretim, sipariş…) kendi
+  // modüllerinin İÇİNDE tam ekran çiziliyor ve `aktifPencereId` doluyken modülün önünü örtüyor. Kullanıcının bir modülü SEÇTİĞİ her yol
+  // (üst menü, mobil alt çubuk, mobil "Tümü", sekme şeridi) bu işlevden geçer: modül öne gelir, etkin pencere KÜÇÜLTÜLÜR — kapatılmaz,
+  // şeritte kalır, içindeki form durumu korunur (bileşen açık kalır); kapatma onayları olduğu gibi. Eskiden yalnız şerit küçültüyordu.
+  // Program içinden sekme değiştiren akışlar (pencere açıp onun modülüne geçen `siparisPenceresiAc` gibi) `setTab`'ı kullanmaya devam eder:
+  // `setTab`'ın kendisi pencereyi küçültseydi, pencereyi açıp hemen ardından sekme değiştiren akışlar yeni pencereyi gizlerdi.
+  const menudenSekmeSec = useCallback((anahtar, dogrudan) => {
+    setTab(anahtar, dogrudan);
+    setAktifPencereId(null);
+  }, [setTab, setAktifPencereId]);
 
   // Ekranın hâli her değişimde kaydediliyor; yenilemede geri gelsin (bkz. 095-pencereler).
   useEffect(() => {
@@ -813,6 +836,16 @@ function AtolyeUygulamasi() {
     const toplam = secenek && secenek.geriAl ? Math.max(sure, 9000) : sure;
     toastZamanlayici.current = setTimeout(() => { setToast(null); setToastGeriAl(null); toastZamanlayici.current = null; }, toplam);
   }, []);
+  // Yazma katmanının kural reddini (yukarıda `__supabaseHataBildir`) bildirime taşıyan köprü: showToast orada henüz tanımlı değil.
+  useEffect(() => { window.__kuralReddiGoster = (metin) => showToast(metin); return () => { delete window.__kuralReddiGoster; }; }, [showToast]);
+  // KAYIT SEÇME PENCERESİ (v1.744.55, 045 `kimlikKaydiSec`): aynı adda birden çok renk / ölçü kaydı varken hangisi olduğu kullanıcıya
+  // sorulur; her ekran aynı pencereyi kullanır. Seçim kaydın KİMLİĞİDİR; vazgeçilirse null döner ve varyant açılmaz.
+  const [kimlikSorusu, setKimlikSorusu] = useState(null);
+  useEffect(() => {
+    window.__kimlikSor = (soru) => new Promise((coz) => setKimlikSorusu({ ...soru, coz }));
+    return () => { delete window.__kimlikSor; };
+  }, []);
+  const kimlikSorusuKapat = useCallback((id) => { setKimlikSorusu((s) => { if (s && s.coz) s.coz(id || null); return null; }); }, []);
 
   const toastKapat = useCallback(() => {
     if (toastZamanlayici.current) { clearTimeout(toastZamanlayici.current); toastZamanlayici.current = null; }
@@ -993,7 +1026,7 @@ function AtolyeUygulamasi() {
             { tetikleyen: "bekleyen kayıt yeniden gönderme", ozet: taze.ozet.metin });
         }
         await tekilYaz("tanimlar:data", "tanimlar", taze.tanimlar, { tetikleyen: "bekleyen kayıt yeniden gönderme" });
-      }));
+      }, "bekleyen"));
     }
     if (d["muhasebe:data"]) isler.push(tekilYaz("muhasebe:data", "muhasebe", muhasebe));
     if (d["koli:data"]) isler.push(tekilYaz("koli:data", "koliler", koliler));
@@ -1066,6 +1099,13 @@ function AtolyeUygulamasi() {
   const guncelDurumRef = useRef({});
   if (typeof window !== "undefined" && window.__TANI_AC) window.__TANI = guncelDurumRef;   // sınama gözlemi (yalnız okuma)
   guncelDurumRef.current = { stok, cariler, siparisler, uretim, stokRezervasyonlari, onaylar, cop, tanimlar, muhasebe, koliler, gorevler, faturalar, teklifler, fisDefteri, modeller };
+  // AD ALANINI TERK ETME (v1.744.81, 013 `adAlaniDinleyicisi`): `data-ad-alani` işaretli kutu terk edilince "Her Kelime Büyük" düzenine
+  // geçer; kısaltma listesi o anki Tanımlar'dan okunur. Tek dinleyici, bütün formlar.
+  useEffect(() => {
+    // Kullanıcı kaydı oluşturulurken (013 `kullaniciKaydi`) kısaltma listesi buradan okunur.
+    adKisaltmaOkuyucuAyarla(() => (guncelDurumRef.current.tanimlar || {}).adKisaltmalari);
+    return adAlaniDinleyicisi(() => (guncelDurumRef.current.tanimlar || {}).adKisaltmalari);
+  }, []);
   // FİYAT KUTULARI (v1.744.42, 094 `fiyatAlanYetkileri`): ekranlar kutuyu kapatmak için buradan okur (prop zinciri kurmadan).
   if (typeof window !== "undefined") window.__fiyatYetki = fiyatAlanYetkileri(tanimlar, aktifKullanici);
   // FİŞ İPTALİ / GERİ AL DÜĞMELERİ (v1.744.44, 094 `fisIptalYetkisi`): sunucu altı modülden birinde silme ister; yetkisi olmayan
@@ -1476,7 +1516,10 @@ function AtolyeUygulamasi() {
   }, []);
 
   // `secenek.tetikleyen` (v1.744.16): günlükte bu yazmayı neyin başlattığı ("kayıt" = kullanıcı; otomatik yollar kendi adını verir).
-  const saveTanimlar = useCallback(async (next, secenek = {}) => {
+  const saveTanimlar = useCallback(async (nextHam, secenek = {}) => {
+    // YENİ ÖĞELERİN ADI (v1.744.81, 013 `yeniTanimAdlari`): renk, beden, proses, gider kartı, kullanıcı… listelerinde YENİ öğenin adı
+    // "Her kelime büyük harfle" düzenlenir; var olan öğelere dokunulmaz.
+    const next = yeniTanimAdlari(guncelDurumRef.current && guncelDurumRef.current.tanimlar, nextHam, { yalnizKullanici: true });   // v1.744.87: yalnız kaynağı "kullanici" olan yeni kayıt (013)
     // YENİ TANIMA KODU ANINDA VERİLİYOR. Kod atamayı ayrı bir düğmeye bırakmak, kullanıcının rengi
     // tanımlayıp etiket basmaya kalktığında "kod atanmamış" görmesi demekti. `kodlariAta` kodu
     // OLANA dokunmuyor, o yüzden her kayıtta güvenle çağrılabilir.
@@ -1486,7 +1529,7 @@ function AtolyeUygulamasi() {
     setTanimlar(kodlu);
     tanimRef.current = kodlu;   // v1.744.16: sıradaki tanım işi (otomatik / yeniden gönderme) render beklemeden bu hâli görür
     try {
-      await tekilYaz("tanimlar:data", "tanimlar", kodlu, { tetikleyen: secenek.tetikleyen });
+      await tanimYazimiIzle(tekilYaz("tanimlar:data", "tanimlar", kodlu, { tetikleyen: secenek.tetikleyen }));
     } catch (e) {
       kaydetmeHatasiBildir(e, "Tanımlar", kodlu);
     }
@@ -1573,11 +1616,13 @@ function AtolyeUygulamasi() {
     const yeniRecete = [...kopyalanan, ...otomatik.satirlar.map((r) => ({ id: uid("recete"), ...r }))];
 
     setStok((prev) => {
-      const next = prev.map((p) =>
+      // Kopyalanan / kendiliğinden eşleşen reçete satırlarına hammadde kimliği (v1.744.57): tek anlamlıysa yazılır, belirsizse BOŞ kalır
+      // (bu yolda soru yok — satır adla durur, kullanıcı reçetede rengi seçince kimlik sorulur).
+      const next = receteKimlikleriniYaz(prev, prev.map((p) =>
         p.id === urunId
           ? { ...p, variants: [...p.variants, ...yeniVariants], recete: [...(p.recete || []), ...yeniRecete] }
           : p
-      );
+      ), tanimlar).liste;
       yazimiIzle(tabloYaz("stok:items", "urunler", next), "Stok kartları", next);
       return next;
     });
@@ -1590,12 +1635,31 @@ function AtolyeUygulamasi() {
     return true;
   }, [stok, showToast, tanimlar]);
 
-  const saveStok = useCallback(async (nextHam) => {
+  const saveStok = useCallback(async (nextHamGelen) => {
+    // YENİ ÜRÜNÜN ADI (v1.744.81, 013 `yeniKayitAdlari`): kaydet'e doğrudan basılsa da düzenlenir; var olan ürünlerin adı değişmez.
+    const nextHam = yeniKayitAdlari(guncelDurumRef.current.stok, nextHamGelen, ["ad"], (guncelDurumRef.current.tanimlar || {}).adKisaltmalari, { yalnizKullanici: true });
     // FİYAT ALANI YETKİSİ (v1.744.42, B3a-2): yetkisiz fiyat değişikliği eski değerine döner; ürünün öteki alanları kaydedilir.
     // Sunucu aynı kuralı uygular (29-b3a2) — burada ayıklanmasa kaydın TAMAMI reddedilirdi.
     const fy = fiyatAlanYetkileri(guncelDurumRef.current.tanimlar, aktifKullaniciRef.current);
     const suz = fiyatDegisiklikleriniSuz(guncelDurumRef.current.stok, nextHam, fy);
-    const next = suz.liste;
+    // REÇETE SATIRINA HAMMADDE KİMLİĞİ (v1.744.57, 045 `receteKimlikleriniYaz`): yeni / değişen satıra renk ve ölçü KAYDININ kimliği yazılır.
+    // Aynı adda birden çok kayıt varsa hangisi olduğu SORULUR; kullanıcı vazgeçerse reçete kaydedilmez (ada bakarak tahmin yok).
+    let rk = receteKimlikleriniYaz(guncelDurumRef.current.stok, suz.liste, guncelDurumRef.current.tanimlar);
+    if (rk.belirsiz.length) {
+      if (!(await receteKimlikBelirsizleriSor(rk.belirsiz))) {
+        receteKimlikSecimiTemizle();
+        showToast("Reçete KAYDEDİLMEDİ — aynı adda birden çok renk / ölçü kaydı var ve hangisi olduğu seçilmedi.");
+        return { ok: false, vazgecildi: true, hata: "kimlik seçilmedi" };
+      }
+      rk = receteKimlikleriniYaz(guncelDurumRef.current.stok, suz.liste, guncelDurumRef.current.tanimlar);
+    }
+    receteKimlikSecimiTemizle();
+    if (rk.pasif.length) {
+      const p0 = rk.pasif[0];
+      showToast(`Reçete KAYDEDİLMEDİ — ${p0.sahipAd}: "${p0.ad}" ${p0.tur === "renk" ? "rengi" : "ölçüsü"} pasif bir kayda bağlı. Pasif kayıtla yeni reçete bağlantısı kurulmaz; önce Tanımlar'da etkinleştirin ya da başka kayıt seçin.`);
+      return { ok: false, hata: "pasif kayıt" };
+    }
+    const next = rk.liste;
     if (suz.geriAlinan > 0) {
       showToast(`Fiyat değişikliği KAYDEDİLMEDİ — yetkiniz yok (${[suz.satis ? "satış fiyatı: sipariş düzenleme" : "", suz.alis ? "alış fiyatı: muhasebe düzenleme" : ""].filter(Boolean).join("; ")}). Öteki alanlar kaydedildi.`);
       gunlukYaz(`Yetkisiz fiyat değişikliği kayıttan ayıklandı: ${suz.satis} satış, ${suz.alis} alış`, "guvenlik", { satis: suz.satis, alis: suz.alis });
@@ -1607,12 +1671,15 @@ function AtolyeUygulamasi() {
     // ürün kendi satırında, sıkışma yok), yerele görselsiz.
     const { stok: yerelStok, gorseller } = gorselleriAyir(next);
     try {
-      await tabloYaz("stok:items", "urunler", next, yerelStok);
+      await tanimYazimiBekle();   // yeni açılan renk / model rengi önce sunucuya yazılsın (030): varyant isteği onun kimliğini taşır
+      const yazim = await tabloYaz("stok:items", "urunler", next, yerelStok);
       // Görsel yazımı stok yazımını BEKLETMİYOR ve hatası stok kaydını düşürmüyor: görsel
       // kaybı can sıkıcı, stok kaybı iş durduran bir şey.
       gorselleriYaz(gorseller).catch((e) => console.error("Görsel yazılamadı:", e));
+      return yazim;   // { ok, hata, kaliciRet } — çağıran başarı bildirimini SUNUCU SONUCUNA göre verir (v1.744.55)
     } catch (e) {
       kaydetmeHatasiBildir(e, "Stok", yerelStok);
+      return { ok: false, yerel: true, hata: String((e && e.message) || e) };
     }
   }, [showToast, kaydetmeHatasiBildir]);
 
@@ -1641,8 +1708,8 @@ function AtolyeUygulamasi() {
   // başarıda ekran + yerel kopya + fark tabanı + fiş defteri. Döner: fiş numarası; yazılamazsa null (ekranda hiçbir şey değişmez,
   // kullanıcı uyarılır). Satır yoksa "" (fiş gerekmez). `anahtar` verilirse yanıt beklenirken aynı anahtarla ikinci fiş kesilmez.
   const stokFisiSuruyorRef = useRef(new Set());
-  const stokFisiKes = useCallback(async ({ fis, eskiStok, yeniStok, anahtar, hataEtiketi }) => {
-    const h = stokFisiYuku({ fis: { kullanici: damgaKullaniciAdi() || null, ...fis }, eskiStok, yeniStok, istek: uid("fis") });
+  const stokFisiKes = useCallback(async ({ fis, eskiStok, yeniStok, anahtar, hataEtiketi, kimlik }) => {
+    const h = stokFisiYuku({ fis: { kullanici: damgaKullaniciAdi() || null, ...fis }, eskiStok, yeniStok, istek: uid("fis"), kimlik });
     if (h.bos) return "";
     if (anahtar && stokFisiSuruyorRef.current.has(anahtar)) return null;
     if (anahtar) stokFisiSuruyorRef.current.add(anahtar);
@@ -2127,7 +2194,8 @@ function AtolyeUygulamasi() {
     });
   }, [showToast]);
 
-  const saveModeller = useCallback((next) => {
+  const saveModeller = useCallback((nextHam) => {
+    const next = yeniKayitAdlari(modelRef.current, nextHam, ["ad"], (guncelDurumRef.current.tanimlar || {}).adKisaltmalari, { yalnizKullanici: true });   // v1.744.81
     // Silinen model çöpe (v1.549.0).
     if (copaAtRef.current) listedenDusenler(modelRef.current, next).forEach((m) => {
       copaAtRef.current("model", `${m.kod || ""} ${m.ad || ""}`.trim() || "Model", m, { ozet: `Modelhane · aşama: ${m.asama || "—"}` });
@@ -2426,7 +2494,9 @@ function AtolyeUygulamasi() {
     // MÜŞTERİNİN FİYAT GRUBU (v1.744.42, B3a-2): sipariş düzenleme VE cari düzenleme ister; yetkisiz değişiklik eski değerine döner.
     const fgIzin = fiyatAlanYetkileri(guncelDurumRef.current.tanimlar, aktifKullaniciRef.current).cariFiyatGrubu;
     const fgSuz = (eski, yeni) => {
-      const z = cariFiyatGrubuSuz(eski, yeni, fgIzin);
+      // YENİ CARİNİN ÜNVANI (v1.744.81): müşteri, tedarikçi, personel — iki yol da (liste / fonksiyon) buradan geçer.
+      const z0 = cariFiyatGrubuSuz(eski, yeni, fgIzin);
+      const z = { ...z0, liste: yeniKayitAdlari(eski, z0.liste, ["unvan"], (guncelDurumRef.current.tanimlar || {}).adKisaltmalari, { yalnizKullanici: true }) };
       if (z.geriAlinan > 0) showToast("Müşterinin fiyat grubu DEĞİŞTİRİLMEDİ — yetkiniz yok (sipariş düzenleme ve cari düzenleme gerekir). Öteki alanlar kaydedildi.");
       return z.liste;
     };
@@ -2888,7 +2958,8 @@ function AtolyeUygulamasi() {
   // Sessizce "geri yüklendi" demek, tutarsız bir veriyi doğruymuş gibi göstermek olurdu.
   // ---------------------------------------------------------------------------------------------
   // `secenek.zarf` (v1.729.0): kasa tahsilat / ödemesi cari satırıyla tek sunucu işleminde (205, 040 `yazmaZarfi`).
-  const saveMuhasebe = useCallback(async (next, secenek) => {
+  const saveMuhasebe = useCallback(async (nextHam, secenek) => {
+    const next = yeniTanimAdlari(guncelDurumRef.current && guncelDurumRef.current.muhasebe, nextHam, { yalnizKullanici: true });   // v1.744.81: yeni hesap / kalem adları
     setMuhasebe(next);
     try {
       await tekilYaz("muhasebe:data", "muhasebe", next, secenek || {});
@@ -3044,14 +3115,15 @@ function AtolyeUygulamasi() {
     );
     if (mevcut) { showToast(`"${ad}" zaten kayıtlı — mevcut cari seçildi`); return mevcut.id; }
 
-    const cari = {
+    // Kullanıcı kaydı (v1.744.87, 013): unvan oluşturma anında düzelir. Çağıranlar dönen KİMLİĞİ kullanır, adı değil.
+    const cari = kullaniciKaydi({
       id: uid("cari"), unvan: ad, tip: tip || "Tedarikçi",
       telefon: "", vergiNo: "", adres: "", notlar: "", hareketler: [],
       // Yeni müşteride sitede ödeme şekli sorulur (v1.652.0, bkz. 260 cari ekleme).
       ...(tip === "Müşteri" || tip === "Her İkisi" ? { siteOdemeSor: true } : {}),
-    };
+    }, ["unvan"]);
     saveCariler([cari, ...cariler]);
-    showToast(`"${ad}" ${(tip || "Tedarikçi").toLowerCase()} olarak eklendi`);
+    showToast(`"${cari.unvan}" ${(tip || "Tedarikçi").toLowerCase()} olarak eklendi`);
     return cari.id;
   }, [cariler, showToast, saveCariler]);
 
@@ -3096,7 +3168,7 @@ function AtolyeUygulamasi() {
     tanimSilinenleriCopeAt(kodlu);
     setTanimlar(kodlu);
     tanimRef.current = kodlu;
-    kodluYazSonRef.current = yazimiIzle(tekilYaz("tanimlar:data", "tanimlar", kodlu, { tetikleyen }), "Tanımlar", kodlu);   // otomatik tanım işi (sıralı) bunu bekler
+    kodluYazSonRef.current = tanimYazimiIzle(yazimiIzle(tekilYaz("tanimlar:data", "tanimlar", kodlu, { tetikleyen }), "Tanımlar", kodlu));   // otomatik tanım işi (sıralı) bunu bekler
     return kodlu;
   }, [tanimSilinenleriCopeAt]);
 
@@ -3111,7 +3183,7 @@ function AtolyeUygulamasi() {
   // Döner: { yazildi, sebep, tanimlar } — sebep: "oturum-kapali" | "eksik-yukleme" | "tazeleme-basarisiz" | "degisiklik-yok".
   // İş SIRASI GELİNCE en son çizimin işlevleriyle çalışır (ref) — sırada beklerken eskiyen kapanış kullanılmaz.
   const otomatikTanimYazIsiRef = useRef(null);
-  const otomatikTanimYaz = (tetikleyen, hesapla, secenek = {}) => tanimIsiSirala(() => otomatikTanimYazIsiRef.current(tetikleyen, hesapla, secenek));
+  const otomatikTanimYaz = (tetikleyen, hesapla, secenek = {}) => tanimIsiSirala(() => otomatikTanimYazIsiRef.current(tetikleyen, hesapla, secenek), "otomatik");
   const otomatikTanimYazIsi = async (tetikleyen, hesapla, { kodlu = false } = {}) => {
     const engel = supabaseAcikMi() ? bulutYazmaEngeli() : null;
     if (engel) return { yazildi: false, sebep: engel.kod };
@@ -3122,6 +3194,13 @@ function AtolyeUygulamasi() {
       if (!taze) {
         gunlukYaz(`Otomatik tanım yazması yapılmadı (${tetikleyen}): tanımlar sunucudan okunamadı`, "tanimlar", { tetikleyen, bayatlik });
         return { yazildi: false, sebep: "tazeleme-basarisiz" };
+      }
+      // ÇAKIŞMA VARKEN OTOMATİK YAZMA YOK (v1.744.66): bu cihazın bekleyen değişikliği ile başka cihazın değişikliği aynı öğede.
+      // Otomatik iş kendi değişikliğini o hâlin üstüne yazmaz; bekleyen kayıt yeniden gönderilirken yazma çakışmayı bulur,
+      // değişiklik "inceleme"ye düşer ve kullanıcıya sorulur. Sonraki denemede (karar verildikten sonra) yeniden çalışır.
+      if (taze.cakisma) {
+        gunlukYaz(`Otomatik tanım yazması yapılmadı (${tetikleyen}): bekleyen tanım değişikliği sunucudakiyle çakışıyor`, "tanimlar", { tetikleyen, bayatlik });
+        return { yazildi: false, sebep: "cakisma" };
       }
       // Okuma sürerken oturum kapanmış / kilit inmiş olabilir.
       const engel2 = bulutYazmaEngeli();
@@ -3445,7 +3524,8 @@ function AtolyeUygulamasi() {
     const mevcut = tanimlar.hammaddeTipleri || [];
     const zatenVarOlan = mevcut.find((h) => h.ad.toLowerCase() === temizAd.toLowerCase());
     if (zatenVarOlan) return zatenVarOlan.ad;
-    const yeniTip = { id: uid("htip"), ad: temizAd };
+    // Kullanıcı kaydı (v1.744.87, 013): ad oluşturma anında düzelir; çağıran DÖNEN adı ürüne yazar (152) — bağ tutarlı kalır.
+    const yeniTip = kullaniciKaydi({ id: uid("htip"), ad: temizAd });
     const nextTanimlar = { ...tanimlar, hammaddeTipleri: [...mevcut, yeniTip] };
     tanimlarKodluYaz(nextTanimlar);
     return yeniTip.ad;
@@ -3517,7 +3597,8 @@ function AtolyeUygulamasi() {
     const tur = kapsamTuru || "genel";
     // AYNI ADLI ALAN VARSA ONA BU TİP EKLENİR (v1.636.0, bkz. 008 ozelKodAlaniAdla) — tip başına ikiz alan açılmaz.
     const sonuc = ozelKodAlaniAdla(tanimlar.ozelKodAlanlari || [], temizAd, tur === "genel" ? "" : `${tur}|${kapsamAd || ""}`, uid("oka"));
-    if (sonuc.degisti) tanimlarKodluYaz({ ...tanimlar, ozelKodAlanlari: sonuc.alanlar });
+    // Yeni alan kullanıcı kaydı (v1.744.87, 013) — geçitsiz yol (tanimlarKodluYaz) da düzeltilmiş adı yazar.
+    if (sonuc.degisti) tanimlarKodluYaz({ ...tanimlar, ozelKodAlanlari: sonuc.yeniMi ? sonuc.alanlar.map((a) => (a.id === sonuc.id ? kullaniciKaydi(a) : a)) : sonuc.alanlar });
     return sonuc.id;
   }, [tanimlar, tanimlarKodluYaz]);
 
@@ -3539,7 +3620,8 @@ function AtolyeUygulamasi() {
     const mevcut = tanimlar.mamulTipleri || [];
     const zatenVarOlan = mevcut.find((m) => m.ad.toLowerCase() === temizAd.toLowerCase());
     if (zatenVarOlan) return zatenVarOlan.ad;
-    const yeniTip = { id: uid("mtip"), ad: temizAd };
+    // Kullanıcı kaydı (v1.744.87, 013): ad oluşturma anında düzelir; çağıran DÖNEN adı ürüne yazar (152) — bağ tutarlı kalır.
+    const yeniTip = kullaniciKaydi({ id: uid("mtip"), ad: temizAd });
     const nextTanimlar = { ...tanimlar, mamulTipleri: [...mevcut, yeniTip] };
     tanimlarKodluYaz(nextTanimlar);
     return yeniTip.ad;
@@ -3582,7 +3664,9 @@ function AtolyeUygulamasi() {
   // etiketleri döner. `tanimRef` okunur: aynı tıklamada az önce `yeniRenkKaydet`in açtığı renk de görünsün (state
   // henüz tazelenmemiş olur). Kodlu ad olduğu gibi döner; değişiklik yoksa tanımlar yazılmaz.
   const mamulRenkEtiketleri = useCallback((adlar, secenek = {}) => {
-    const plan = mamulRenkKodlamaPlani(tanimRef.current, adlar, { uidUret: uid, renkKodlari: secenek.renkKodlari });
+    const plan = mamulRenkKodlamaPlani(tanimRef.current, adlar, { uidUret: uid, renkKodlari: secenek.renkKodlari, renkIdleri: secenek.renkIdleri });
+    // Aynı adda birden çok renk kaydı varken hangisi olduğu seçilmediyse model rengi AÇILMAZ (ilk kayıt sessizce seçilmez).
+    if (plan.belirsizler && plan.belirsizler.length) showToast(`Model rengi açılmadı: "${plan.belirsizler.join('", "')}" adında birden çok renk kaydı var — önce kaydı seçin.`);
     if (plan.degisti) {
       tanimlarKodluYaz(plan.tanimlar);
       const renkAdi = (id) => ((plan.tanimlar.renkler || []).find((r) => r.id === id) || {}).ad || "?";
@@ -4596,6 +4680,24 @@ function AtolyeUygulamasi() {
     mobilDuzenRef.current = mobilDuzen;
     setMobilDuzenSurumu((n) => n + 1);   // menü genişliği yeniden hesaplansın
   }, [mobilDuzen]);
+  // ALT ÇUBUK PENCERELERİN ALTINDA KALMASIN (v1.744.80). Tam ekran pencereler (ürün kartı, sipariş, üretim, yazdırma, fatura…)
+  // `bottom: 0` ile açılıyordu: telefonda mobil alt çubuğu (`nav.mobile-tabs`) tamamen örtüyor, kart açıkken menüye ulaşılamıyordu.
+  // Çubuğun GERÇEK yüksekliği (güvenli alan payı dahil) `--alt-cubuk-h` değişkenine yazılır; pencereler alt kenarını ona göre bırakır.
+  // Masaüstünde çubuk gizli → 0.
+  useLayoutEffect(() => {
+    const kok = document.documentElement;
+    const olc = () => {
+      const n = document.querySelector("nav.mobile-tabs");
+      const h = n && getComputedStyle(n).display !== "none" ? Math.ceil(n.getBoundingClientRect().height) : 0;
+      kok.style.setProperty("--alt-cubuk-h", `${h}px`);
+    };
+    olc();
+    const n = document.querySelector("nav.mobile-tabs");
+    const ro = typeof ResizeObserver === "function" && n ? new ResizeObserver(olc) : null;
+    if (ro) ro.observe(n);
+    window.addEventListener("resize", olc);
+    return () => { if (ro) ro.disconnect(); window.removeEventListener("resize", olc); };
+  }, [mobilDuzen]);
 
   // Ekran düzeni kaydı için en güncel tanımlar (bkz. ekranDuzeniDegeri). KANCA BURADA — aşağıdaki erken dönüşlerden
   // (giriş ekranları) ÖNCE; sonrasında olsaydı çizimler arasında kanca sayısı değişir, uygulama çökerdi.
@@ -4956,7 +5058,7 @@ function AtolyeUygulamasi() {
         })().map((t) => (
           <button
             key={t.key}
-            onClick={() => setTab(t.key)}
+            onClick={() => menudenSekmeSec(t.key)}
             style={{
               flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 2,
               padding: "6px 4px", borderRadius: "var(--erp-r-md)", border: "none",
@@ -4996,7 +5098,8 @@ function AtolyeUygulamasi() {
       {/* TÜMÜ paneli: görünür bütün modüller + "Masaüstü görünümü" düğmesi. */}
       {mobilMenuAcik && (
         <div data-mobil-menu="1" onClick={() => setMobilMenuAcik(false)}
-          style={{ position: "fixed", inset: 0, zIndex: 40, background: "rgba(34,27,20,.45)", display: "flex", alignItems: "flex-end" }}>
+          // zIndex 520 (v1.744.80): kayıt pencereleri (100–200) açıkken "Tümü" listesi kartın ARKASINDA açılıyordu; üst menü (510) gibi önde.
+          style={{ position: "fixed", inset: 0, zIndex: 520, background: "rgba(34,27,20,.45)", display: "flex", alignItems: "flex-end" }}>
           <div onClick={(e) => e.stopPropagation()}
             style={{ background: "var(--erp-panel-2)", width: "100%", maxHeight: "80vh", overflowY: "auto",
               borderRadius: "14px 14px 0 0", padding: 14, paddingBottom: "calc(14px + env(safe-area-inset-bottom))" }}>
@@ -5010,7 +5113,7 @@ function AtolyeUygulamasi() {
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))", gap: 8 }}>
               {mobilGorunum.gorunur.map((k) => (
                 <button key={k} type="button" data-mobil-menu-modul={k}
-                  onClick={() => { setTab(k); setMobilMenuAcik(false); }}
+                  onClick={() => { menudenSekmeSec(k); setMobilMenuAcik(false); }}
                   style={{ padding: "12px 10px", borderRadius: "var(--erp-r-lg)", border: `1px solid ${tab === k ? "var(--erp-text)" : "var(--erp-border)"}`,
                     background: tab === k ? "var(--erp-hover)" : "#fff", fontSize: 14, fontWeight: 600, cursor: "pointer", textAlign: "left" }}>
                   {(MOBIL_MODULLER.find((m) => m.key === k) || {}).ad || k}
@@ -5044,7 +5147,7 @@ function AtolyeUygulamasi() {
           gizli (CSS): orada alt sekme çubuğu var. */}
       {!panelKullanicisi && (() => {
         const grupAc = (ad) => setAcikUstMenu((o) => (o === ad ? null : ad));
-        const git = (anahtar) => { setTab(anahtar); setAcikUstMenu(null); };
+        const git = (anahtar) => { menudenSekmeSec(anahtar); setAcikUstMenu(null); };
         const benId = aktifKullanici ? aktifKullanici.id : null;
         // ROZET = açık görevlerim + okunmamış mesajlar (eski yan menüdeki hesap, aynen).
         const sohbetRozeti = (() => {
@@ -5353,7 +5456,7 @@ function AtolyeUygulamasi() {
             <b>İnceleme gerekiyor — sunucu bu değişiklikleri kural gereği reddetti (kendiliğinden yeniden gönderilmez):</b>
             {Object.entries(incelemeKayitlari).flatMap(([tablo, satirlar]) => Object.entries(satirlar || {}).map(([sid, v]) => (
               <div key={`${tablo}:${sid}`} data-inceleme-satir={sid} style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", color: "var(--erp-text)" }}>
-                <span style={{ flex: "1 1 320px" }}><b>{tabloAciklamasi(tablo).ad}</b> · {String(v.sebep || "").replace(/^Supabase \d+:\s*/, "")}</span>
+                <span style={{ flex: "1 1 320px" }}><b>{tabloAciklamasi(tablo).ad}</b> · {tablo === KIMLIK_REDDI_TABLO && v.kimlikReddi ? `${((stok || []).find((p) => p.id === v.kimlikReddi.urunId) || {}).ad || "ürün"} · ` : ""}{String(v.sebep || "").replace(/^Supabase \d+:\s*/, "")}</span>
                 <span className="mono" style={{ fontSize: 10, color: "var(--erp-text-2)" }}>{v.zaman ? tarihYaz(v.zaman) : ""}</span>
                 {/* TANIM ÇAKIŞMASI (v1.744.38, B2): iki cihaz aynı öğeyi farklı değiştirdi; hiçbiri sessizce seçilmedi. Bu cihazın değişikliği
                     yerelde duruyor. Kullanıcı açıkça seçer: kendi değerleri (yazma yine sürüm koşullu) ya da sunucudaki hâl (yerel kopya
@@ -5388,6 +5491,23 @@ function AtolyeUygulamasi() {
                     </span>
                   </span>
                 )}
+                {/* KİMLİK REDDİ (v1.744.56): satır sunucuda YOK. "Yeniden dene" anlamsız (aynı kural yine reddeder) — sebep düzeltilip renk / ölçü
+                    yeniden eklenir. "Kaydı kapat" satırı bu ekrandan da kaldırır ve inceleme kaydını siler; günlüğe yazılır. */}
+                {tablo === KIMLIK_REDDI_TABLO && (
+                  <button type="button" className="btn-ghost" data-kimlik-reddi-kapat={sid} style={{ padding: "3px 8px", fontSize: 11 }}
+                    onClick={() => {
+                      const kr = v.kimlikReddi || {};
+                      gunlukYaz(`Kimlik reddi kapatıldı: ${v.sebep || sid}`, "guvenlik", { satir: sid, kod: v.kod, kimlikReddi: kr });
+                      const mevcut = guncelDurumRef.current.stok || [];
+                      const u = mevcut.find((p) => p.id === kr.urunId);
+                      const kaldirilacak = u && (u.variants || []).some((x) => kimlikReddiAnahtari(u.id, x.renk, x.beden) === sid);
+                      // Satır ekranda duruyorsa önce o kaldırılır (köprü işaretli satır için sunucuya istek göndermez, işareti kendisi kaldırır).
+                      if (kaldirilacak) saveStok(mevcut.map((p) => (p.id === u.id ? { ...p, variants: p.variants.filter((x) => kimlikReddiAnahtari(u.id, x.renk, x.beden) !== sid) } : p)));
+                      incelemeSil(tablo, sid);
+                      showToast("Kayıt kapatıldı — reddedilen satır bu ekrandan da kaldırıldı");
+                    }}>Kaydı kapat</button>
+                )}
+                {tablo !== KIMLIK_REDDI_TABLO && (<>
                 <button type="button" className="btn-ghost" data-inceleme-yeniden={sid} style={{ padding: "3px 8px", fontSize: 11 }}
                   onClick={() => {
                     incelemeSil(tablo, sid);
@@ -5408,6 +5528,7 @@ function AtolyeUygulamasi() {
                       setTimeout(() => window.location.reload(), 1200);
                     }}>Yerel hâli bırak, sunucudakini al</button>
                 )}
+                </>)}
               </div>
             )))}
           </div>
@@ -6397,7 +6518,7 @@ function AtolyeUygulamasi() {
                   <div
                     key={`sayfa-${k}`}
                     data-serit-sekme={k}
-                    onClick={() => { setTab(k); setAktifPencereId(null); }}
+                    onClick={() => menudenSekmeSec(k)}
                     // Etkin sekme görünür kalsın (v1.639.0, denetim): çok sekmede şerit kayıyor, etkin sekme ekran dışında kalıyordu.
                     ref={aktifMi ? (el) => { if (el && el.scrollIntoView) el.scrollIntoView({ block: "nearest", inline: "nearest" }); } : undefined}
                     title={bilgi.ad}
@@ -6601,7 +6722,7 @@ function AtolyeUygulamasi() {
                     key={p.id}
                     style={{
                       display: aktifPencereId === p.id ? "flex" : "none",
-                      position: "fixed", top: PENCERE_SERIT_YUKSEKLIGI, left: "var(--menu-genislik, 0px)", right: 0, bottom: 0,
+                      position: "fixed", top: PENCERE_SERIT_YUKSEKLIGI, left: "var(--menu-genislik, 0px)", right: 0, bottom: "var(--alt-cubuk-h, 0px)",
                       zIndex: 100, background: "rgba(34,27,20,.55)",
                       alignItems: "stretch", justifyContent: "center",
                     }}
@@ -6841,6 +6962,27 @@ function AtolyeUygulamasi() {
         </div>
       )}
 
+      {kimlikSorusu && (
+        <div data-kimlik-sor={kimlikSorusu.tur} style={{ position: "fixed", inset: 0, zIndex: 4000, background: "rgba(16,24,40,0.45)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
+          <div style={{ background: "#fff", borderRadius: "var(--erp-r-md)", border: "1.5px solid var(--erp-purple)", padding: 16, maxWidth: 460, width: "100%" }}>
+            {kimlikSorusu.baglam ? <div data-kimlik-sor-baglam style={{ fontSize: 11.5, color: "var(--erp-ink-soft)", marginBottom: 4 }}>{kimlikSorusu.baglam}</div> : null}
+            <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 6 }}>"{kimlikSorusu.ad}" adında {kimlikSorusu.adaylar.length} {kimlikSorusu.tur === "renk" ? "renk" : "ölçü"} kaydı var</div>
+            <div style={{ fontSize: 12, color: "var(--erp-text-2)", marginBottom: 10 }}>Hangisi olduğu addan anlaşılmıyor. Kullanılacak kaydı seçin; seçilmeden varyant açılmaz.</div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+              {kimlikSorusu.adaylar.map((k) => (
+                <button key={k.id} type="button" className="btn-ghost" data-kimlik-aday={k.id} onClick={() => kimlikSorusuKapat(k.id)}
+                  style={{ textAlign: "left", padding: "8px 10px", fontSize: 13 }}>
+                  <b>{k.ad}</b> — {[RENK_TUR_ETIKETI[k.tur] || k.tur, k.kod ? `kod ${k.kod}` : `no ${String(k.id).slice(-4)}`].filter(Boolean).join(" · ")}
+                </button>
+              ))}
+            </div>
+            <div style={{ textAlign: "right", marginTop: 10 }}>
+              <button type="button" className="btn-ghost" data-kimlik-vazgec="1" onClick={() => kimlikSorusuKapat(null)}>Vazgeç</button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {toast && (
         <div
           data-toast="1"
@@ -6855,13 +6997,19 @@ function AtolyeUygulamasi() {
             // SOL ALT (v1.701.1). Kullanıcı: "Üstte çıkan bilgiler sekmeleri kapatıyor, sol alttaki
             // olsa daha iyi." v1.487'deki Kaydet/Vazgeç örtme şikâyeti için dar tutulur (masaüstü
             // 360px); dokununca kapanır, birkaç saniyede kendiliğinden kaybolur.
-            bottom: "calc(12px + env(safe-area-inset-bottom, 0px))",
+            // ALT MENÜNÜN ÜSTÜNDE (v1.744.87 — kullanıcı: "Bildirim alt menüyü örtmesin"). Telefonda bildirim tam genişlikte alt kenara
+            // oturuyor, mobil alt çubuğu (`nav.mobile-tabs`) ve "Tümü"yü 4–12 sn örtüyordu; o sürede hiçbir ekrana geçilemiyordu
+            // (BULGU-BILDIRIM-ALT-CUBUK.md, ekran-sekme-gecis ~8 sn). Alt kenar çubuğun ölçülen yüksekliğinin (`--alt-cubuk-h`, güvenli alan
+            // dahil — 1.744.80) 8 px üstü; masaüstünde çubuk gizli (0) → eski yer (12 px + güvenli alan) aynen.
+            bottom: "max(calc(12px + env(safe-area-inset-bottom, 0px)), calc(var(--alt-cubuk-h, 0px) + 8px))",
             left: 12,
             right: mobilDuzen ? 12 : undefined,
             width: mobilDuzen ? undefined : "max-content",
             maxWidth: mobilDuzen ? undefined : 360,
             // Üst menü (510) ve sekme şeridinin (500) ÜSTÜNDE (v1.639.0, denetim: 300 ile masaüstünde menünün, telefonda şeridin arkasında kalıyordu).
-            zIndex: 600,
+            // Telefon menü panelinin ("Tümü" listesi, 520) ALTINDA (v1.744.87): liste açıkken öğeleri bildirimin arkasında kalmasın — bildirim
+            // görünürken de menüden ekran seçilebilsin.
+            zIndex: 515,
             background: "var(--erp-toast)",
             color: "var(--erp-panel-2)",
             padding: "12px 16px",

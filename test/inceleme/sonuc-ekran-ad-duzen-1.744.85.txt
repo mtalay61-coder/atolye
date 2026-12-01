@@ -1,0 +1,26 @@
+ekran-ad-duzen · istemci 1.744.85
+
+■ 1 · Ürün Ekle: "DİAMOND TEST HAMMADDE" yazılır, kutu terk edilir
+  yazılan: DİAMOND TEST HAMMADDE · terk edince: Diamond Test Hammadde
+  ✓ 1 · yazarken olduğu gibi, terk edince "Diamond Test Hammadde"
+  ✓ 1b · kayıtta da "Diamond Test Hammadde"
+  ✓ 1c · KOD / STOK NO: stok kodu yazıldığı gibi "dmd-02 AbC"; stok numarası atanmış (sayı)
+  stok no 1 · kart barkodları ["900001000000"]
+  ✓ 1d · BARKOD: kartta barkod var ve 90 + stok no (0001) ile başlıyor
+
+■ 2 · Ürün Ekle: "DENEME KAYIT" yazılır, kutu TERK EDİLMEDEN Kaydet'e doğrudan basılır
+  kaydet anında odak: DENEME KAYIT · kayıt: ["Deneme Kayıt"]
+  ✓ 2 · kaydet anında kutuda "DENEME KAYIT" (terk edilmedi); kayıtta "Deneme Kayıt" (Türkçe ı)
+  ✓ 3 · var olan ürün TEST HAMMADDE aynen (toplu değişiklik yok)
+
+■ 4 · Cari Ekle: "DİAMOND AYAKKABI LTD. ŞTİ."
+  ✓ 4b · ad DIŞI alanlar aynen: e-posta, e-fatura etiketi (URN), adres metni
+  cari kodu (otomatik): [4]
+  terk edince: Diamond Ayakkabı LTD. ŞTİ. · kayıt: ["Diamond Ayakkabı LTD. ŞTİ."]
+  ✓ 4 · cari ünvanı terk edince ve kayıtta "Diamond Ayakkabı LTD. ŞTİ." (kısaltmalar aynen)
+
+■ 4c · Cari Ekle (Personel): "AHMET YILMAZ", barkod kodu "4321"
+  ✓ 4c · personel: ad "Ahmet Yılmaz", tip Personel, barkod kodu yazıldığı gibi "4321"
+
+  sayfa hatası: []
+SONUÇ: 9 geçti · 0 kaldı

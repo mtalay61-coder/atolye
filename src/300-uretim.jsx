@@ -98,7 +98,7 @@ function UretimModule({ panelKipi, orders, cop, onAtamaPersonelVer, onSave, show
             key={tamEkranUretimId}
             data-uretim-karti={tamEkranUretimId}
             style={{
-              position: "fixed", top: PENCERE_SERIT_YUKSEKLIGI, left: "var(--menu-genislik, 0px)", right: 0, bottom: 0,
+              position: "fixed", top: PENCERE_SERIT_YUKSEKLIGI, left: "var(--menu-genislik, 0px)", right: 0, bottom: "var(--alt-cubuk-h, 0px)",
               background: "var(--erp-panel-2)", zIndex: 200, overflowY: "auto",
               display: gorunur ? undefined : "none",
             }}

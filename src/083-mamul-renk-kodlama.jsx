@@ -29,6 +29,10 @@ function mamulRenkKodlamaPlani(tanimlar, adlar, secenek = {}) {
   const renkKodlari = secenek.renkKodlari || {};
   let renkler = [...((tanimlar && tanimlar.renkler) || [])];
   let kombiler = [...((tanimlar && tanimlar.renkKombinasyonlari) || [])];
+  // `secenek.renkIdleri` (v1.744.55): { ad → renk kaydının kimliği } — kullanıcının SEÇTİĞİ kayıt. Aynı adda birden çok renk kaydı
+  // varken seçim yoksa o ad `belirsizler`e yazılır, etiketi ÜRETİLMEZ (eskiden ilk kayıt sessizce bileşen oluyordu).
+  const renkIdleri = secenek.renkIdleri || {};
+  const belirsizler = [];
   const etiketler = {};
   const acilanRenkler = [];
   const acilanKombinasyonlar = [];
@@ -38,7 +42,10 @@ function mamulRenkKodlamaPlani(tanimlar, adlar, secenek = {}) {
     const ad = String(hamAd || "").trim();
     if (!ad || MAMUL_RENK_YER_TUTUCU.has(ad) || etiketler[ad] !== undefined) return;
     if (kombinasyonEtiketiFormatindaMi(ad)) { etiketler[ad] = ad; return; }
-    let renk = renkler.find((r) => _adNrm(r.ad) === _adNrm(ad));
+    const ayniAdlilar = renkler.filter((r) => _adNrm(r.ad) === _adNrm(ad));
+    let renk = renkIdleri[ad] ? renkler.find((r) => r.id === renkIdleri[ad]) : null;
+    if (!renk && ayniAdlilar.length > 1) { belirsizler.push(ad); return; }
+    if (!renk) renk = ayniAdlilar[0];
     if (!renk) {
       const kullanilan = kullanilanKodlar();
       const renkKodlariSayi = renkler.map((r) => parseInt(r.kod, 10)).filter((n) => !isNaN(n));
@@ -61,7 +68,7 @@ function mamulRenkKodlamaPlani(tanimlar, adlar, secenek = {}) {
   const degisti = acilanRenkler.length > 0 || acilanKombinasyonlar.length > 0;
   return {
     tanimlar: degisti ? { ...tanimlar, renkler, renkKombinasyonlari: kombiler } : tanimlar,
-    etiketler, degisti, acilanRenkler, acilanKombinasyonlar,
+    etiketler, degisti, acilanRenkler, acilanKombinasyonlar, belirsizler,
   };
 }
 

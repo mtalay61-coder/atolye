@@ -199,7 +199,7 @@ function AtolyeEkrani({ cariler, orders, stok, siparisler, onProsesTamamla, onPr
   // (kullanıcı bildirdi, 6 Eylül). Diğer tam ekran paneller zaten `top: PENCERE_SERIT_YUKSEKLIGI`
   // kullanıyordu; bu ikisi o kuralın dışında kalmıştı.
   return (
-    <div style={{ position: "fixed", top: PENCERE_SERIT_YUKSEKLIGI, left: 0, right: 0, bottom: 0, zIndex: 200, background: "var(--erp-panel-2)", display: "flex", flexDirection: "column" }}>
+    <div style={{ position: "fixed", top: PENCERE_SERIT_YUKSEKLIGI, left: 0, right: 0, bottom: "var(--alt-cubuk-h, 0px)", zIndex: 200, background: "var(--erp-panel-2)", display: "flex", flexDirection: "column" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 16px", background: "#4B3625", flexShrink: 0 }}>
         {(personelId || secilenIs || alinacakIs) && (
           <button

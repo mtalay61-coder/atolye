@@ -723,17 +723,129 @@ const TANIM_BEKLEYEN_TABAN = "tanimlar:bekleyen-taban";
 function tanimBekleyenTabanOku() {
   try { const m = window.localStorage.getItem(TANIM_BEKLEYEN_TABAN); return m ? JSON.parse(m) : undefined; } catch (e) { return undefined; }
 }
+// TABAN KAYBOLDU İŞARETİ (v1.744.66 — kullanıcı, 29 Kasım: "Bekleyen tanım yazması varken gerçek taban kaybolmuşsa, ortak kayıttaki
+// farklı değerleri sessizce sunucudakiyle değiştirme. Yerel değişikliğin kopyasını inceleme için koru ve açık karar iste").
+// Bu cihazın bir tabanı VARDI (Tanımlar sunucudan okunmuştu) ama bekleyen kayıtla birlikte saklanamadı: 1,5 MB sınırını aştı ya da
+// depolama hata verdi (kota). Sayfa yenilenince taban yoktur; "hiç okumamış cihaz" (eski kopya → sunucu esas) ile KARIŞTIRILMAMALI:
+// burada bekleyen kayıt kullanıcının GERÇEK değişikliği olabilir. Küçük bir işaret kalır (yerel depo + bellek); işaret varken
+// tabansız birleştirme, ortak kayıttaki her farkı ÇAKIŞMA sayar (091 `tanimKayipTaban`) — yazma durur, kullanıcıya sorulur.
+// Başarılı tanım yazmasında ve "Sunucudakini al" kararında tabanla birlikte silinir.
+const TANIM_TABAN_KAYIP = "tanimlar:bekleyen-taban-kayip";
+let _tanimTabanKayipBellek = false;
+function tanimTabanKayipMi() {
+  if (_tanimTabanKayipBellek) return true;
+  try { return window.localStorage.getItem(TANIM_TABAN_KAYIP) === "1"; } catch (e) { return false; }
+}
 function tanimBekleyenTabanSakla(taban) {
-  if (!taban) return;
+  if (!taban) return;   // taban hiç yoktu (sunucu hiç okunmadı): kaybolan bir şey yok — tabansız kural (091 `tabansizTaban`)
   try {
     if (window.localStorage.getItem(TANIM_BEKLEYEN_TABAN)) return;   // ilk düşüşteki taban kalır
     const m = JSON.stringify(taban);
-    if (m.length > 1.5 * 1024 * 1024) return;
+    if (m.length > 1.5 * 1024 * 1024) throw new Error("taban büyük");
     window.localStorage.setItem(TANIM_BEKLEYEN_TABAN, m);
-  } catch (e) { /* kota / erişim yok — iki yönlü birleştirmeye düşer */ }
+  } catch (e) {
+    // Saklanamadı (büyük / kota / erişim yok): işaret bırakılır. İşaret de yazılamazsa bellekte kalır (bu oturum için geçerli).
+    _tanimTabanKayipBellek = true;
+    try { window.localStorage.setItem(TANIM_TABAN_KAYIP, "1"); } catch (e2) { /* */ }
+  }
 }
-function tanimBekleyenTabanSil() { try { window.localStorage.removeItem(TANIM_BEKLEYEN_TABAN); } catch (e) { /* */ } }
+function tanimBekleyenTabanSil() { _tanimTabanKayipBellek = false; try { window.localStorage.removeItem(TANIM_BEKLEYEN_TABAN); window.localStorage.removeItem(TANIM_TABAN_KAYIP); } catch (e) { /* */ } }
 
+// TANIMLAR YAZMASI YOLDAYKEN STOK YAZMASI BEKLER (v1.744.56 — ölçüm: mamule kartta yeni renk eklenince açılan model rengi Tanımlar'a
+// yazılırken stok isteği AYNI ANDA gidiyordu; varyant isteği henüz sunucuda olmayan renk kimliğini taşıyor, Paket Y "kimlik kayıtlı değil"
+// (KR070) diye reddediyordu. Eskiden sunucu bilinmeyen kimlikte sessizce ada düşüp aynı adla serbest renk kaydı açıyordu.) Son Tanımlar
+// yazmasının sözü burada tutulur; stok yazması (100 `saveStok`) göndermeden önce onu bekler. Hata stok yazmasını durdurmaz.
+let _tanimYazimSozu = null;
+function tanimYazimiBekle() { const s = _tanimYazimSozu; return s ? Promise.resolve(s).then(() => {}, () => {}) : Promise.resolve(); }
+// Tanımlar yazmasının sözünü kaydeder ve AYNEN geri verir (çağıran `tekilYaz("tanimlar:data", …)` sonucunu bununla sarar).
+// ÜRETİM EMRİ YAZIMI (v1.744.58 — kullanıcı: "Kimlikli tüketimde üretim emri sunucuda yoksa işlemi reddet; istemci önce emrin başarıyla
+// kaydedilmesini beklesin"). Yoldaki son `uretim` tablosu yazması burada tutulur (040 `tabloYaz` kaydeder); reçeteye bağlı tüketim
+// gönderilmeden önce beklenir (`receteBagiEmriBekle`). Yazma düşmüşse beklemek yetmez — sunucuda emrin varlığı ayrıca sorulur.
+let _uretimYazimSozu = null;
+function uretimYazimiIzle(soz) {
+  _uretimYazimSozu = soz;
+  Promise.resolve(soz).then(() => { if (_uretimYazimSozu === soz) _uretimYazimSozu = null; }, () => { if (_uretimYazimSozu === soz) _uretimYazimSozu = null; });
+  return soz;
+}
+function uretimYazimiBekle() { const s = _uretimYazimSozu; return s ? Promise.resolve(s).then(() => {}, () => {}) : Promise.resolve(); }
+// REÇETEYE BAĞLI TÜKETİM SATIRLARININ ÜRETİM EMİRLERİ SUNUCUDA MI: yoldaki emir yazması beklenir, sonra emirler sunucudan sorulur
+// (kısa aralıkla üç kez). Yoksa istek GÖNDERİLMEZ (hata fırlatılır; hiçbir şey yazılmaz — sunucu da aynı durumda KR086 ile reddeder).
+// Sorgu yanıt vermezse (ağ) karar sunucuya bırakılır. Bağ taşımayan satırlarda hiçbir şey yapılmaz.
+// Üretim emri satırı (sunucu biçimi) kimlik taşıyor mu: yer tutucu olmayan renk için ek.renkId, yer tutucu olmayan her beden için
+// ek.olcuIdleri[beden]. Saf (sunucudaki KR088 koşuluyla aynı).
+function uretimEmriKimliksizMi(u) {
+  const ek = u && u.ek && typeof u.ek === "object" ? u.ek : {};
+  const yt = (x) => (typeof stokV2YerTutucuMu === "function" ? stokV2YerTutucuMu(x) : !String(x || "").trim());
+  if (!yt(u && u.renk) && !ek.renkId) return true;
+  const harita = ek.olcuIdleri && typeof ek.olcuIdleri === "object" ? ek.olcuIdleri : {};
+  return (Array.isArray(u && u.beden_miktarlari) ? u.beden_miktarlari : []).some((b) => b && !yt(b.beden) && !harita[b.beden]);
+}
+// SUNUCUDA REÇETE TÜKETİM DENETİMİ VAR MI (v1.744.60 — inceleme bulgusu: "Paket R eksikken yeni istemci tüketimi durdurmuyor"). Reçete bağı
+// taşıyan tüketim, sunucuda o bağı doğrulayan paket (Paket R, en az `RECETE_PAKET_SURUMU`) kurulu DEĞİLSE eski yoldan denetimsiz geçerdi.
+// Paket kendi sürümünü `rct_surum()` ile bildirir; istemci tüketimden önce sorar. Yoksa / eskiyse / okunamadıysa tüketim GÖNDERİLMEZ.
+// SONUÇ SAKLANMAZ (v1.744.64 — inceleme bulgusu: olumlu yanıt oturum boyunca saklanıyordu; paket geri alınınca AÇIK kalan sayfa yeniden
+// sormuyor, reçeteye bağlı tüketimi denetimsiz eski yola gönderiyordu). Reçete bağı taşıyan HER gönderimden hemen önce yeniden sorulur:
+// küçük, salt okur bir istek; teslim başına bir kez. Olumsuz yanıt da saklanmaz — paket kurulunca sayfa yenilemeden çalışır.
+// Sürüm 8 (v1.744.69): sunucu tüketimi bu teslimin beden dağılımıyla da karşılaştırır (KR092 / KR093) — istemci fişe işaret koyar.
+// Sürüm 9 (v1.744.71): kısmi teslimin kalan işi hammadde anahtarı başına (`dusulenHammaddeler`) — sunucu listeyi ve kalan tüketimi doğrular.
+const RECETE_PAKET_SURUMU = 9;
+async function recetePaketiDenetle() {
+  let s;
+  // GET: yalnız okur (sunucuda `stable`); yazma kapılarına (çevrimdışı kilit, eksik yükleme) takılmaz, kapıları da gevşetmez.
+  try { s = await supabaseIstek("rpc/rct_surum"); }
+  catch (e) {
+    // 404 / PGRST202: fonksiyon yok. 42883: fonksiyon az önce kaldırılmış, sunucunun şema önbelleği henüz bayat (aynı anlam).
+    const yok = /Supabase 404|PGRST202|Could not find the function|42883|rct_surum\(\) does not exist/i.test(String((e && e.message) || ""));
+    const h = new Error(yok
+      ? "Sunucuda reçete tüketim denetimi (Paket R) kurulu değil — reçeteye bağlı tüketim gönderilmedi, hiçbir şey yazılmadı. Durumu yöneticinize bildirin."
+      : "Sunucudaki reçete tüketim denetimi doğrulanamadı (bağlantı) — tüketim gönderilmedi, hiçbir şey yazılmadı. Yeniden deneyin.");
+    h.recetePaketiYok = yok;
+    throw h;
+  }
+  if (!(Number(s) >= RECETE_PAKET_SURUMU)) {
+    const h = new Error(`Sunucudaki reçete tüketim denetimi eski (sürüm ${Number(s) || "?"}, gereken ${RECETE_PAKET_SURUMU}) — reçeteye bağlı tüketim gönderilmedi, hiçbir şey yazılmadı. Durumu yöneticinize bildirin.`);
+    h.recetePaketiYok = true;
+    throw h;
+  }
+}
+async function receteBagiEmriBekle(satirlar) {
+  const idler = Array.from(new Set((satirlar || []).filter((s) => s && s.receteSatirId && s.receteUrunId && s.uretimId).map((s) => String(s.uretimId))));
+  if (!(satirlar || []).some((s) => s && (s.receteSatirId || s.receteUrunId))) return;
+  await recetePaketiDenetle();
+  if (!idler.length) return;
+  await uretimYazimiBekle();
+  const liste = idler.map((x) => encodeURIComponent(`"${x.replace(/"/g, '\\"')}"`)).join(",");
+  let eksik = idler;
+  for (let deneme = 0; deneme < 3; deneme += 1) {
+    let r;
+    try { r = await supabaseIstek(`uretim?id=in.(${liste})&select=id,siparis_no,renk,beden_miktarlari,ek`); } catch (e) { return; }
+    if (!Array.isArray(r)) return;
+    const var_ = new Set(r.map((x) => String(x.id)));
+    eksik = idler.filter((x) => !var_.has(x));
+    if (!eksik.length) {
+      // KİMLİKSİZ (ESKİ) EMİR (v1.744.59 — kullanıcı: "Kimliksiz emirle karşılaşılırsa açıklayıcı mesajla işlemi durdur; adla eşleştirme
+      // yolu ekleme"). Emrin rengi ve her bedeni kimliğiyle kayıtlı olmalı (sunucu yeni / değişen emre yazar: ek.renkId, ek.olcuIdleri).
+      // Değilse tüketim GÖNDERİLMEZ; emir silinmez, değiştirilmez. Sunucu aynı durumda KR088 ile reddeder.
+      const kimliksiz = r.find((u) => uretimEmriKimliksizMi(u));
+      if (kimliksiz) {
+        const h = new Error(`"${kimliksiz.siparis_no || kimliksiz.id}" üretim emri renk / beden kimliği taşımıyor (kimlikler yazılmadan önce açılmış bir emir) — tüketim gönderilmedi, hiçbir şey yazılmadı. Emir silinmedi, değiştirilmedi; durumu yöneticinize bildirin.`);
+        h.emirKimliksiz = true;
+        throw h;
+      }
+      return;
+    }
+    await new Promise((coz) => setTimeout(coz, 1200));
+    await uretimYazimiBekle();
+  }
+  const e = new Error("Üretim emri sunucuya henüz kaydedilmemiş — tüketim gönderilmedi, hiçbir şey yazılmadı. Bağlantıyı kontrol edin; emir kaydedilince yeniden deneyin.");
+  e.emirYok = true;
+  throw e;
+}
+function tanimYazimiIzle(soz) {
+  _tanimYazimSozu = soz;
+  Promise.resolve(soz).then(() => { if (_tanimYazimSozu === soz) _tanimYazimSozu = null; }, () => { if (_tanimYazimSozu === soz) _tanimYazimSozu = null; });
+  return soz;
+}
 function tekilYaz(anahtar, tablo, veri, secenek = {}) {
   // SUNUCU FİŞLERİ (v1.732.0, 078 fiş kes): `sunucu: true` işaretli defter kaydı fiş defteri tablosunda (stk_fis) duruyor;
   // eski liste tablosuna (fis_defteri) yazılırsa ikinci kopya olur. Yerel kopyaya da yazılmaz — açılışta sunucudan okunur.
@@ -789,7 +901,12 @@ function tekilYaz(anahtar, tablo, veri, secenek = {}) {
       const bulut = satir ? satir.veri : null;
       const surum = satir ? Number(satir.surum) : NaN;
       if (typeof tanimlarOkundu === "function") tanimlarOkundu();
-      const taban = tabanCagri;
+      // TABANSIZ YAZMA YOK (v1.744.66 — tanı 81): taban bilinmiyorsa (bu cihaz Tanımlar'ı sunucudan hiç okumamış) üç yönlü
+      // karşılaştırma yapılamıyor, iki yönlü birleştirmede aynı kimlikte bu cihaz kazanıyordu. Taban, tazelemeyle AYNI kuralla kurulur
+      // (091 `tabansizTaban`): yalnız bu cihazda olan öğe bu cihazın eklediğidir; ortak kimlikte sunucu hâli esas — eski kopya
+      // başka cihazın değişikliğini geri almaz, başka cihazda silinmiş kayıt yeniden oluşmaz.
+      // TABAN KAYBOLDUYSA (işaret, yukarıda) ortak kayıttaki farklar çakışmadır: aşağıdaki denetim yazmayı durdurur.
+      const taban = (tabanCagri === undefined && bulut && typeof tabansizTaban === "function") ? (tanimTabanKayipMi() ? tanimKayipTaban(veri, bulut) : tabansizTaban(veri, bulut)) : tabanCagri;
       // ONAY YALNIZ GÖRÜLEN ÇAKIŞMAYI ÇÖZER (kullanıcı, 27 Kasım: "'Benimkini uygula' seçildiğinde sürümü yeniden denetle; bu sırada
       // başka cihazın eklediği kayıt silinmemeli; yalnız onaylanan çatışma çözülmeli"). Kullanıcı şeritte gördüğü listeyi onaylar
       // (`secenek.onaylananCakismalar`); her denemede çakışmalar YENİDEN hesaplanır, onaylanan sayılan yalnız aynı yol + aynı iki değer.

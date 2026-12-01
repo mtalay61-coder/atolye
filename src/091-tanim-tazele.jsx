@@ -33,14 +33,23 @@ async function tanimlariSunucudanTazele(mevcut, secenek) {
   let taban = tekilTabanOku("tanimlar");
   if (taban === undefined && bulut) {
     const bekleyenVar = typeof bekleyenYazmalariOku === "function" && !!bekleyenYazmalariOku()["tanimlar:data"];
-    taban = bekleyenVar ? tabansizTaban(mevcut, bulut) : mevcut;
+    //   · bekleyen VAR ve taban KAYBOLMUŞ (vardı, saklanamadı — 030 `tanimTabanKayipMi`) → `tanimKayipTaban`: ortak kayıttaki her fark
+    //     çakışmadır; aşağıdaki denetim uzlaştırmayı ve yazmayı durdurur, kullanıcıya sorulur (sunucu sessizce esas alınmaz).
+    taban = bekleyenVar ? (tanimTabanKayipMi() ? tanimKayipTaban(mevcut, bulut) : tabansizTaban(mevcut, bulut)) : mevcut;
+    // KURULAN TABAN BELLEĞE DE YAZILIR (v1.744.66 — tanı: stok-v2/guvenlik/81). Eskiden yalnız bu işlevin yerel değişkenindeydi:
+    // aşağıdaki çakışma dalı "taban olduğu gibi kalsın, yazma çakışmayı kendi bulur" diyerek dönünce yazma (030 `tanimSurumlu`)
+    // TABANSIZ kalıyor, tabansızken çakışma görülemiyor ve iki yönlü birleştirmede aynı kimlikte bu cihaz kazanıyordu — başka
+    // cihazın ad / kod değişikliği eski kopyayla SESSİZCE geri alınıyordu. Yazma artık bu işlevin gördüğü tabanla karşılaştırır.
+    tekilTabanAyarla("tanimlar", taban);
   }
   // ÇAKIŞMA VARSA UZLAŞTIRMA YOK (v1.744.48 — test/inceleme/ekran-tanim-tazele.js T4). Bekleyen tanım kaydı yeniden gönderilirken
   // (100, `secenek.cakismaKontrol`) bu cihazın bekleyen değişikliği ile başka cihazın bu arada yaptığı değişiklik AYNI öğedeyse,
   // aşağıdaki uzlaştırma bu cihazı kazandırıp TABANI sunucu hâline çekiyordu → ardından gelen sürüm koşullu yazma (030) çakışmayı
   // göremiyor, bu cihaz öbürünü SESSİZCE eziyordu (çakışma şeridi hiç çıkmıyordu). Çakışma varken ekran ve taban OLDUĞU GİBİ bırakılır;
   // yazma çakışmayı kendi bulur, değişiklik "inceleme"ye düşer, kullanıcıya sorulur ("Benimkini uygula" / "Sunucudakini al").
-  if (secenek && secenek.cakismaKontrol && bulut && taban !== undefined && typeof tanimCakismalari === "function"
+  // HER TAZELEMEDE (v1.744.66): otomatik tanım işi (işçilik kartı vb.) bekleyen işten ÖNCE sıraya girerse aynı uzlaştırmayı
+  // denetimsiz yapıp tabanı sunucuya çekiyordu — sıra hangisi olursa olsun çakışma varken ekran ve taban yerinde kalır.
+  if (bulut && taban !== undefined && typeof tanimCakismalari === "function"
       && tanimCakismalari(mevcut, bulut, taban).length > 0) {
     tanimlarOkundu();
     return { tanimlar: mevcut, ozet: null, cakisma: true };
@@ -58,8 +67,40 @@ function tabansizTaban(yerel, bulut) {
   Object.keys(t).forEach((alan) => {
     const y = t[alan]; const b = (bulut || {})[alan];
     if (!Array.isArray(y) || !y.length || !y.every((x) => x && typeof x === "object" && x.id)) return;
+    // SUNUCUDA BU LİSTE HİÇ YOKSA taban da "yok": yerel öğeler bu cihazın eklediğidir (boş taban listesi çakışma hesabında
+    // "sunucu listeyi sildi, bu cihaz değiştirdi" sanılıyordu — açılışta üretilen varsayılan "Özel Kod 1" kaydıyla ölçüldü).
+    if (b === undefined || b === null) { delete t[alan]; return; }
     const bulutta = new Set((Array.isArray(b) ? b : []).filter((x) => x && x.id).map((x) => x.id));
-    t[alan] = y.filter((x) => bulutta.has(x.id));
+    // BAŞKA CİHAZDA GERÇEKTEN SİLİNMİŞ ÖĞE (sunucunun silinenler defterinde, `__silinenler`) tabanda KALIR: "tabanda var, sunucuda
+    // yok, bu cihazda değişmemiş" = silme uygulanır. Tabandan çıkarılsaydı "bu cihazın eklediği yeni öğe" sayılır, silinen kayıt
+    // sunucuda YENİDEN oluşurdu. Defterde olmayan, yalnız bu cihazda bulunan öğe ise bu cihazın yenisidir ve kalır.
+    const silinmis = (bulut && bulut.__silinenler && typeof bulut.__silinenler === "object") ? bulut.__silinenler : {};
+    t[alan] = y.filter((x) => bulutta.has(x.id) || silinmis[x.id]);
+  });
+  return t;
+}
+
+// TABAN KAYBOLMUŞKEN TABAN (v1.744.66). Bu cihazın bekleyen GERÇEK değişikliği olabilir ama hangi öğede olduğu bilinemez (taban
+// saklanamadı). Taban, iki tarafın ÜZERİNDE ANLAŞTIĞI kısımdır: ortak kimlikli öğede yalnız iki tarafta AYNI olan alanlar; farklı
+// alan tabanda YOKTUR → çakışma hesabı (089) "iki taraf da tabandan farklı" der ve o alanı listeler ("renkler › Siyah › ad").
+// Yalnız bir tarafta olan alan çakışma değildir (öbür tarafın eklediği). Kimliksiz üst alanlarda (ayarlar, firma bilgisi) da aynı
+// kural. Yalnız bu cihazda olan öğe ve sunucunun silinenler defteri `tabansizTaban` ile aynı. Otomatik alanlar (sayaçlar, silinenler
+// defteri) birleştirmenin kendi kuralıyla gider. Saf.
+function tanimKayipTaban(yerel, bulut) {
+  const t = tabansizTaban(yerel, bulut);
+  const es = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
+  const duz = (o) => o && typeof o === "object" && !Array.isArray(o);
+  const ortak = (y, b) => { const o = {}; Object.keys(y).forEach((k) => { if (k in b ? es(y[k], b[k]) : true) o[k] = y[k]; }); return o; };
+  const kimlikli = (d) => Array.isArray(d) && d.length > 0 && d.every((x) => x && typeof x === "object" && x.id);
+  Object.keys(t).forEach((alan) => {
+    if (alan === "__silinenler" || alan === "kodSayaclari") return;
+    const y = (yerel || {})[alan]; const b = (bulut || {})[alan];
+    if (b === undefined || b === null) { delete t[alan]; return; }   // sunucuda yok: bu cihazın eklediği — taban da "yok"
+    if (kimlikli(t[alan]) && Array.isArray(b)) {
+      const bH = new Map(b.filter((x) => x && x.id).map((x) => [x.id, x]));
+      t[alan] = t[alan].map((x) => (bH.has(x.id) && duz(x) && duz(bH.get(x.id)) ? ortak(x, bH.get(x.id)) : x));
+    } else if (duz(y) && duz(b)) t[alan] = ortak(y, b);
+    else if (!es(y, b)) delete t[alan];
   });
   return t;
 }

@@ -185,7 +185,7 @@ function SiteGruplariPaneli({ tanimlar, onSave, showToast, stok, cariler }) {
   const grupEkle = () => {
     const ad = yeniAd.trim(); if (!ad) return;
     if (gruplar.some((g) => g.ad.toLocaleLowerCase("tr-TR") === ad.toLocaleLowerCase("tr-TR"))) return showToast && showToast("Bu adla grup var");
-    const g = { id: uid("sgrup"), ad, urunIdleri: [], cariIdleri: [] };
+    const g = kullaniciKaydi({ id: uid("sgrup"), ad, urunIdleri: [], cariIdleri: [] });   // kullanıcı kaydı (v1.744.87): geçitsiz yolda da düzelir
     yaz([...gruplar, g]); setSeciliId(g.id); setYeniAd("");
   };
   const grupSil = () => {
@@ -271,7 +271,7 @@ function UrunSiteGrupSeridi({ product, gruplar, onSiteGruplariKaydet, onUrunGunc
     // Aynı adlı grup varsa yenisini açmak yerine ürünü ona ekle (iki "Kış 2026" karışıklık çıkarır).
     const var_ = liste.find((g) => g.ad.toLocaleLowerCase("tr") === ad.toLocaleLowerCase("tr"));
     if (var_) { if (!(var_.urunIdleri || []).includes(product.id)) degistir(var_); }
-    else onSiteGruplariKaydet([...liste, { id: uid("sgrup"), ad, urunIdleri: [product.id], cariIdleri: [] }]);
+    else onSiteGruplariKaydet([...liste, kullaniciKaydi({ id: uid("sgrup"), ad, urunIdleri: [product.id], cariIdleri: [] })]);
     setYeniAd(""); setEkleAcik(false);
   };
   return (

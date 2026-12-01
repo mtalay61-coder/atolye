@@ -19,20 +19,30 @@
 // da kendiliğinden düzeliyor; ayrı bir "son fiyat" alanı tutulmuyor.
 //
 // HIZ: stok değeri yüzlerce ürün × renk için çağırıyor; her çağrıda bütün cari hareketlerini taramamak
-// için alışlar ürün adına göre bir kez dizinleniyor (cariler dizisi değişince yeniden — WeakMap).
+// için alışlar bir kez dizinleniyor (cariler ya da stok dizisi değişince yeniden — WeakMap).
+//
+// ÜRÜN KİMLİĞİYLE (v1.744.83, 074): dizin eskiden ÜRÜN ADIYLA (küçük harf) kuruluyordu. Kart adı değişince alışlar karttan kopuyor
+// (maliyet kart fiyatına düşüyordu), aynı adlı iki ayrı kartın alışları birbirine karışıyordu (ikisi de iki fiyatın ortalaması).
+// Artık satırın ürünü KİMLİKTEN: satırdaki `urunId` ya da stok satırıyla ortak hareket kimliği (`hareketUrunKimligi`; `baglam.stok`
+// gerekir). Kimliği çözülemeyen eski satır HİÇBİR karta bağlanmaz (adla tahmin yok); `kimliksizAlislar` bunları ürün kartında
+// "bağlanmadı" diye ayrıca gösterir.
 
 const ALIS_ORTALAMA_AY = 3;
 const alisDiziniOnbellek = new WeakMap();
 
-function alisDizini(cariler) {
+const ALIS_DIZINI_STOKSUZ = {};
+function alisDizini(cariler, stok) {
   if (!Array.isArray(cariler)) return new Map();
-  const onceki = alisDiziniOnbellek.get(cariler);
+  let ic = alisDiziniOnbellek.get(cariler);
+  if (!ic) { ic = new WeakMap(); alisDiziniOnbellek.set(cariler, ic); }
+  const stokAnahtari = Array.isArray(stok) ? stok : ALIS_DIZINI_STOKSUZ;
+  const onceki = ic.get(stokAnahtari);
   if (onceki) return onceki;
   const onEk = `${fisOnEki("Alış")}-`;
   const dizin = new Map();
   cariler.forEach((c) => (c.hareketler || []).forEach((h) => {
     if (!h || !h.fisNo || !String(h.fisNo).startsWith(onEk)) return;
-    const ad = String(h.urunAd || "").toLocaleLowerCase("tr-TR").trim();
+    const ad = hareketUrunKimligi(h, stok);   // ÜRÜN KİMLİĞİ (anahtar); çözülmezse bu satır hiçbir karta bağlanmaz
     if (!ad) return;
     // Kalemin KENDİ birimindeki fiyat: çevrim yapıldıysa ham fiyat (cariye TL yazılmış USD alış USD sayılır).
     const cevrildi = h.hamBirimFiyat != null && h.kalemParaBirimi;
@@ -47,7 +57,7 @@ function alisDizini(cariler) {
     });
   }));
   dizin.forEach((l) => l.sort((a, b) => (b.tarih + b.zaman).localeCompare(a.tarih + a.zaman)));
-  alisDiziniOnbellek.set(cariler, dizin);
+  ic.set(stokAnahtari, dizin);
   return dizin;
 }
 
@@ -75,11 +85,12 @@ function gunKuru(kurGecmisi, gun, pb) {
 
 const tarihTr = (gun) => (gun ? `${gun.slice(8, 10)}.${gun.slice(5, 7)}.${gun.slice(0, 4)}` : "");
 
-// Hammaddenin son alışlardan maliyet fiyatı. `baglam`: { cariler, kurGecmisi, bugun? }. Alış yoksa null
+// Hammaddenin son alışlardan maliyet fiyatı. `baglam`: { cariler, stok, kurGecmisi, bugun? }. Alış yoksa null
 // (çağıran kural/kart fiyatına düşer). Dönüş `hammaddeBirimFiyati` biçiminde + `alisSayisi`.
 function sonAlisMaliyeti(hammadde, renk, beden, kurlar, baglam) {
   if (!hammadde || !baglam || !baglam.cariler) return null;
-  const tum = alisDizini(baglam.cariler).get(String(hammadde.ad || "").toLocaleLowerCase("tr-TR").trim()) || [];
+  // Kimlikle (v1.744.83). `baglam.stok` yoksa yalnız ürün kimliğini kendisi taşıyan (1.744.83 sonrası) satırlar bulunur.
+  const tum = (hammadde.id ? alisDizini(baglam.cariler, baglam.stok).get(String(hammadde.id)) : null) || [];
   const r = stokAnahtarNrm(renk);
   // Boy: reçetede boy yazılıysa o boyun alışları (fermuar boyları ayrı fiyatlı); "Tüm Bedenler" boy değil.
   const b = beden === "Tüm Bedenler" ? "" : stokAnahtarNrm(beden);

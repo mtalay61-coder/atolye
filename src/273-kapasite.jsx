@@ -113,13 +113,13 @@ function KapasiteTanimi({ tanimlar, onSave, cariler, stok, onCariHareketEkle, on
   const makineEkle = () => {
     const ad = yeniMakine.trim(); if (!ad) return;
     if (kt.makineler.some((m) => m.ad.toLocaleLowerCase("tr") === ad.toLocaleLowerCase("tr"))) { if (showToast) showToast(`"${ad}" zaten var`); return; }
-    yaz("makineler", [...kt.makineler, { id: uid("mak"), ad, prosesler: p ? [p] : [], adet: 1, gunlukSaat: 9, saatlikAdet: "" }]);
+    yaz("makineler", [...kt.makineler, kullaniciKaydi({ id: uid("mak"), ad, prosesler: p ? [p] : [], adet: 1, gunlukSaat: 9, saatlikAdet: "" })]);   // kullanıcı kaydı (v1.744.87): iç içe listede de oluşturma anında
     setYeniMakine("");
   };
   const makineGuncelle = (id, d) => yaz("makineler", kt.makineler.map((m) => (m.id === id ? { ...m, ...d } : m)));
   const kalipEkle = () => {
     const ad = yeniKalip.ad.trim(); if (!ad || !yeniKalip.makineId) { if (showToast) showToast("Kalıp adı ve makine seçin"); return; }
-    yaz("kaliplar", [...kt.kaliplar, { id: uid("klp"), ad, tur: yeniKalip.tur, makineId: yeniKalip.makineId, bedenSaatlik: {} }]);
+    yaz("kaliplar", [...kt.kaliplar, kullaniciKaydi({ id: uid("klp"), ad, tur: yeniKalip.tur, makineId: yeniKalip.makineId, bedenSaatlik: {} })]);
     setYeniKalip({ ...yeniKalip, ad: "" });
   };
   const kalipGuncelle = (id, d) => yaz("kaliplar", kt.kaliplar.map((k) => (k.id === id ? { ...k, ...d } : k)));
@@ -189,7 +189,7 @@ function KapasiteTanimi({ tanimlar, onSave, cariler, stok, onCariHareketEkle, on
           Kalıp ve bıçak bir makinede kullanılır; saatlik adedi beden beden girin. Boş bırakılan beden o kalıpla kesilmiyor demektir.
         </p>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 10 }}>
-          <input data-kalip-yeni value={yeniKalip.ad} onChange={(e) => setYeniKalip({ ...yeniKalip, ad: e.target.value })} onKeyDown={(e) => e.key === "Enter" && kalipEkle()}
+          <input data-ad-alani="1" data-kalip-yeni value={yeniKalip.ad} onChange={(e) => setYeniKalip({ ...yeniKalip, ad: e.target.value })} onKeyDown={(e) => e.key === "Enter" && kalipEkle()}
             placeholder="Örn. 27080 kesim kalıbı" style={{ ...inputStyle, width: 200 }} />
           <select value={yeniKalip.tur} onChange={(e) => setYeniKalip({ ...yeniKalip, tur: e.target.value })} style={{ ...inputStyle, width: 100 }}>
             <option>Kalıp</option><option>Bıçak</option>

@@ -1032,17 +1032,19 @@ function oncekiAdimdanMevcutBedenler(prosesIlerleme, adimIndex, siparisBedenMikt
 // tutulmuyor — tutulsaydı fiş geri alınınca geride kalır ve olmamış bir alışı hatırlatırdı.
 // Hareket silinince liste kendiliğinden düzeliyor.
 //
-// Eşleşme ÜRÜN ADIYLA (hareket ürün kimliği taşımıyor); harf duyarsız. Fiyat kalemin KENDİ
-// biriminde: çevrim yapıldıysa `hamBirimFiyat` + `kalemParaBirimi`, yoksa `birimFiyat` + `paraBirimi`.
+// Eşleşme ÜRÜN KİMLİĞİYLE (v1.744.83, 074 `hareketUrunKimligi`): satırdaki `urunId` ya da stok satırıyla ortak hareket kimliği
+// (`stok` verilmeli). Eskiden ÜRÜN ADIYLA (harf duyarsız) eşleşiyordu: kart adı değişince liste boşalıyor, aynı adlı iki ayrı kart
+// birbirinin alışlarını gösteriyordu. İkinci parametre ÜRÜN NESNESİ (`{ id, ad }`); ad metni verilirse boş döner (adla eşleştirme yok).
+// Fiyat kalemin KENDİ biriminde: çevrim yapıldıysa `hamBirimFiyat` + `kalemParaBirimi`, yoksa `birimFiyat` + `paraBirimi`.
 // Yalnız ALIŞ fişleri (fiş no ön eki `AF`); iade/satış karışmıyor. En yeni önce.
-function sonAlisFiyatlari(cariler, urunAd, { renk = null, sinir = 20 } = {}) {
-  const ad = String(urunAd || "").toLocaleLowerCase("tr-TR").trim();
-  if (!ad) return [];
+function sonAlisFiyatlari(cariler, urun, { renk = null, sinir = 20, stok = null } = {}) {
+  const hedef = urun && typeof urun === "object" && urun.id ? String(urun.id) : null;
+  if (!hedef) return [];
   const onEk = `${fisOnEki("Alış")}-`;
   const liste = [];
   (cariler || []).forEach((c) => (c.hareketler || []).forEach((h) => {
     if (!h.fisNo || !String(h.fisNo).startsWith(onEk)) return;
-    if (String(h.urunAd || "").toLocaleLowerCase("tr-TR").trim() !== ad) return;
+    if (hareketUrunKimligi(h, stok) !== hedef) return;
     if (renk != null && String(h.renk || "") !== String(renk)) return;
     const fiyat = h.hamBirimFiyat != null && h.kalemParaBirimi ? h.hamBirimFiyat : h.birimFiyat;
     if (!(fiyat > 0)) return;
@@ -1054,6 +1056,28 @@ function sonAlisFiyatlari(cariler, urunAd, { renk = null, sinir = 20 } = {}) {
   }));
   liste.sort((a, b) => (b.tarih + b.zaman).localeCompare(a.tarih + a.zaman));
   return liste.slice(0, sinir);
+}
+
+// KİMLİKSİZ ESKİ ALIŞLAR (v1.744.83) — BELİRSİZLİĞİ GÖSTERMEK İÇİN, BAĞ KURMAK İÇİN DEĞİL.
+// Ürün kimliği çözülemeyen (satırda `urunId` yok, aynı kimlikte stok satırı yok) alış satırlarından adı bu kartın GÜNCEL adıyla aynı
+// olanlar (harf duyarsız). Bu satırlar son alışa ve maliyete GİRMEZ — aynı adlı başka kart olabilir, ad başka bir karttan kalmış olabilir;
+// ürün kartı "N eski alış kaydı kimliksiz, bağlanmadı" diye listeler, kullanıcı görür. Aynı adı taşıyan kart birden çoksa `ayniAdliKart`.
+function kimliksizAlislar(cariler, stok, urun) {
+  if (!urun || !urun.ad) return [];
+  const ad = String(urun.ad).toLocaleLowerCase("tr-TR").trim();
+  const ayniAdli = (stok || []).filter((p) => p && String(p.ad || "").toLocaleLowerCase("tr-TR").trim() === ad).length;
+  const onEk = `${fisOnEki("Alış")}-`;
+  const liste = [];
+  (cariler || []).forEach((c) => (c.hareketler || []).forEach((h) => {
+    if (!h || !h.fisNo || !String(h.fisNo).startsWith(onEk)) return;
+    if (String(h.urunAd || "").toLocaleLowerCase("tr-TR").trim() !== ad) return;
+    if (hareketUrunKimligi(h, stok)) return;
+    const fiyat = h.hamBirimFiyat != null && h.kalemParaBirimi ? h.hamBirimFiyat : h.birimFiyat;
+    liste.push({ fisNo: h.fisNo, tarih: h.tarih || "", cariAd: c.unvan || "", urunAd: h.urunAd, renk: h.renk || "", fiyat: fiyat == null ? null : fiyat,
+      paraBirimi: (h.hamBirimFiyat != null && h.kalemParaBirimi) ? h.kalemParaBirimi : (h.paraBirimi || "TRY"), ayniAdliKart: ayniAdli });
+  }));
+  liste.sort((a, b) => String(b.tarih).localeCompare(String(a.tarih)));
+  return liste;
 }
 
 function fiyatBul(urun, renk, beden, cariId, tip, cariler) {

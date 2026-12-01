@@ -621,7 +621,17 @@ function SiparisModule({ cop, aktifSekme, onSiparisGitGlobal, mobilBolumAyari, o
       : `${cozum.urun.ad} · ${cozum.renk} · ${cozum.asorti.ad}: ${cozum.toplam} çift eklendi`, true);
   }
 
-  function kalemEkle() {
+  // AYNI ADLI BİRDEN ÇOK VARYANT (v1.744.56): seçilen renk + ölçü birden çok varyanta denk geliyorsa hangi kayıt olduğu sorulur;
+  // seçilen kimlik kaleme yazılır, vazgeçilirse kalem eklenmez. Bekleme içerdiği için ayrı adımda (değerler bekleme öncesi alınır).
+  async function kalemEkle() {
+    const u = seciliUrun, renk = kRenk, miktarlar = kMiktarlar;
+    if (u && renk) {
+      const s = await ikizVaryantSor(u.id, renk, Object.keys(miktarlar || {}).filter((b) => (parseFloat(miktarlar[b]) || 0) > 0));
+      if (!s.tamam) { showToast(`Kalem eklenmedi — "${s.vazgecilen}" için kayıt seçilmedi`); return; }
+    }
+    return kalemEkleGovde();
+  }
+  function kalemEkleGovde() {
     if (!seciliUrun || !kRenk) return showToast("Ürün ve renk seçin");
     const fiyat = parseFloat(kFiyat) || 0;
     // Beden başına fiyat (v1.482.0): elle yazıldıysa o, yazılmadıysa bedenin kuralı (yoksa kutudaki).
@@ -662,6 +672,9 @@ function SiparisModule({ cop, aktifSekme, onSiparisGitGlobal, mobilBolumAyari, o
           {
             id: uid("kalem"), urunId: seciliUrun.id, urunAd: seciliUrun.ad, birim: seciliUrun.birim,
             renk: kRenk, beden: x.beden, miktar: x.miktar, birimFiyat: olcuFiyati(x.beden), paraBirimi: kParaBirimi,
+            // YENİ SEÇİMDE KİMLİK ESAS (v1.744.51): seçilen renk + ölçünün varyantından, sunucunun verdiği kimlikler kaleme yazılır
+            // (ek alanında gider; sunucu doğrular). Kimlik yoksa alan hiç oluşmaz, sunucu belirsizlik yoksa kendisi doldurur.
+            ...(() => { const kb = kimlikVaryantBul(seciliUrun.id, kRenk, x.beden); const kim = kb && kb.aktif && kb.renkAktif !== false && kb.olcuAktif !== false ? { renkId: kb.renkId, olcuId: kb.olcuId } : fisKesVaryantKimligi(seciliUrun, { renk: kRenk, beden: x.beden }); return { ...(kim.renkId ? { renkId: kim.renkId } : {}), ...(kim.olcuId ? { olcuId: kim.olcuId } : {}) }; })(),
             // KDV oranı satırla birlikte yazılır (v1.502.0); eklendikten sonra değişmez.
             ...(kdvAktif ? { kdvOrani: kKdvDeger } : {}),
             // Kutu tercihi kaleme yazılır. Boşsa alan hiç oluşmaz; "seçildi ama rengi yok" gibi
@@ -809,7 +822,7 @@ function SiparisModule({ cop, aktifSekme, onSiparisGitGlobal, mobilBolumAyari, o
     // NOTLAR istisna (v1.476.0): kilitli kalemin miktarı/fiyatı asıldan, NOTU formdan — notlar
     // üretimde canlı okunuyor, planlanmış işe not eklemek bu yüzden serbest (`grupNotDegistir`).
     const sonKalemler = kalemler.map((k) => {
-      if (!kilitliIdler.has(k.id)) return k;
+      if (!kilitliIdler.has(k.id)) return kalemKimligiYenile(k, stok);   // ürün / renk / ölçü değişmiş olabilir: kimlik yeniden çözülür
       const asil = asillar.find((a) => a.id === k.id);
       const notlar = kalemNotlari(k);
       return { ...asil, notlar: notlar.length ? notlar : undefined, aciklama: undefined };
@@ -1107,7 +1120,7 @@ function SiparisModule({ cop, aktifSekme, onSiparisGitGlobal, mobilBolumAyari, o
           key={pn.id}
           data-siparis-karti={tamEkranSiparisId}
           style={{
-            position: "fixed", top: PENCERE_SERIT_YUKSEKLIGI, left: "var(--menu-genislik, 0px)", right: 0, bottom: 0,
+            position: "fixed", top: PENCERE_SERIT_YUKSEKLIGI, left: "var(--menu-genislik, 0px)", right: 0, bottom: "var(--alt-cubuk-h, 0px)",
             zIndex: 100, background: "rgba(34,27,20,.55)",
             display: gorunur ? "flex" : "none", alignItems: "stretch", justifyContent: "center", padding: 0,
           }}
@@ -1216,7 +1229,7 @@ function SiparisModule({ cop, aktifSekme, onSiparisGitGlobal, mobilBolumAyari, o
           // YENİ SİPARİŞ DE TAM EKRAN (v1.688.10 — kullanıcı: "yeni sipariş girişi tam ekranda olsun"): liste ve süzgeçler
           // formun altında kalıyor, uzun siparişte form sayfanın ortasında sıkışıyordu. Düzenlemeyle aynı katman.
           style={showForm ? {
-            position: "fixed", top: PENCERE_SERIT_YUKSEKLIGI, left: "var(--menu-genislik, 0px)", right: 0, bottom: 0,
+            position: "fixed", top: PENCERE_SERIT_YUKSEKLIGI, left: "var(--menu-genislik, 0px)", right: 0, bottom: "var(--alt-cubuk-h, 0px)",
             zIndex: 110, background: "var(--erp-panel-2)", overflowY: "auto", padding: "0 0 16px",
           } : undefined}
         >

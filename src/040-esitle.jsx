@@ -697,6 +697,7 @@ function tabloYaz(anahtar, tablo, kayitlar, yerelKayitlar, secenek) {
   bulutYazmaBasladi(tablo);
   const bulutIsi = supabaseTabloEsitle(tablo, kayitlar, secenek);
   bulutIsi.then(() => bulutYazmaBitti(tablo), () => bulutYazmaBitti(tablo));
+  if (tablo === "uretim") uretimYazimiIzle(bulutIsi);   // reçeteye bağlı tüketim emrin yazılmasını bekler (030)
   return Promise.all([
     yerel,
     bulutIsi.then(

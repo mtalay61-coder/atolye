@@ -290,7 +290,21 @@ function StokFisiFormu({ pencereId, tip, cari: gelenCari, cariler, stok, asortil
     return v ? v.miktar : 0;
   }
 
-  function kalemEkle() {
+  // KİMLİK ESASLI KALEM (v1.744.56 — kullanıcı: "Cari fişi ve sipariş seçicilerini de kimlik esaslı tamamla"). Bu form yalnız ürünün
+  // MEVCUT varyantlarını sunar (renk listesi ve ölçü kutuları ürünün varyantlarından); üründe olmayan renk / ölçüye miktar girilemez.
+  // Seçilen renk + ölçü tek varyanta denk geliyorsa fiş satırı o varyantın kimliğiyle gider (078). Aynı adla BİRDEN ÇOK varyant varsa
+  // (eski veri: "40" hem Beden hem Boyut kaydında) ad hangisi olduğunu söylemez: kalem eklenmeden önce KAYIT sorulur (kayıt seçme
+  // penceresi); seçilen kimlik fişe kadar taşınır, vazgeçilirse kalem EKLENMEZ. Kimlikler okunamıyorsa bugünkü yol (ad) aynen.
+  // Soru bekleme içerdiği için ayrı adımda; değerler bekleme ÖNCESİ alınır (pencere açıkken form değiştirilemez).
+  async function kalemEkle() {
+    const u = seciliUrun, renk = kRenk, olculer = gosterilecekOlculer, miktarlar = kMiktarlar;
+    if (u && renk) {
+      const s = await ikizVaryantSor(u.id, renk, olculer.filter((x) => (parseFloat(miktarlar[x]) || 0) > 0), stokAnahtarNrm);
+      if (!s.tamam) { showToast(`Kalem eklenmedi — "${s.vazgecilen}" için kayıt seçilmedi`); return; }
+    }
+    return kalemEkleGovde();
+  }
+  function kalemEkleGovde() {
     if (!seciliUrun || !kRenk) return showToast("Ürün ve renk seçin");
     const fiyat = parseFloat(kFiyat) || 0;
     // Ölçü başına fiyat: elle yazıldıysa o, yazılmadıysa ölçünün kuralı (yoksa kutudaki fiyat).
@@ -1632,8 +1646,10 @@ function StokFisiFormu({ pencereId, tip, cari: gelenCari, cariler, stok, asortil
                               sondan farklıysa turuncu — fark ekranda, kaydetmeden önce görülsün. */}
                           {tip === "Alış" && alt.kalemler.length > 0 && (() => {
                             const ilk = alt.kalemler[0];
-                            const son = (sonAlisFiyatlari(cariler, ilk.urunAd, { renk: ilk.renk, sinir: 1 })[0]
-                              || sonAlisFiyatlari(cariler, ilk.urunAd, { sinir: 1 })[0]) || null;
+                            // Ürün KİMLİĞİYLE (v1.744.83): kalemin ürünü stoktan; adla eşleştirme yok.
+                            const ilkUrun = (stok || []).find((p) => p.id === ilk.urunId) || null;
+                            const son = (sonAlisFiyatlari(cariler, ilkUrun, { renk: ilk.renk, sinir: 1, stok })[0]
+                              || sonAlisFiyatlari(cariler, ilkUrun, { sinir: 1, stok })[0]) || null;
                             if (!son) return null;
                             const ayniBirim = (grupPB || ilk.paraBirimi || "TRY") === son.paraBirimi;
                             const farkli = ayniBirim && !fiyatlarFarkli && Math.abs((ilk.birimFiyat || 0) - son.fiyat) > 0.005;

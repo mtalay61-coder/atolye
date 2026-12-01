@@ -101,6 +101,332 @@ function ekiKokeAc(kayit) {
   return ek && typeof ek === "object" && !Array.isArray(ek) ? { ...ek, ...kalan } : kalan;
 }
 
+// KİMLİK DEPOSU (v1.744.52 — kullanıcı: "Renk/ölçü seçeneğinin değeri ID olsun; adı yalnız gösterilsin. Aynı adlı kayıtlar tür ve kod
+// gibi anlaşılır bilgilerle ayırt edilsin."). Ekranın okuduğu `varyantlar` görünümü ADLA grupludur: aynı adlı iki kaydı ayıramaz. Seçiciler
+// için sunucunun KENDİ kimlik tabloları (stk_varyant, stk_renk, stk_olcu — oturum açmış kullanıcıya zaten açık) ayrıca okunur ve burada
+// tutulur. Ürün nesnesine KONMAZ: ürün kaydı yerel kopyaya ve fark katmanına gider; oraya sızan alan şema dışı sayılıp sunucuya yazılırdı.
+// Okunamazsa (eski sunucu, ağ) depo boş kalır ve ekranlar bugünkü adlı seçime döner — kimlik UYDURULMAZ.
+const KIMLIK_DEPOSU = { hazir: false, urun: new Map(), renk: new Map(), olcu: new Map(), renkAdSayisi: new Map() };
+const kimlikAdAnahtari = (ad) => String(ad == null ? "" : ad).trim().replace(/\s+/g, " ").toLocaleLowerCase("tr");
+function kimlikDeposuKur(varyantSatir, renkSatir, olcuSatir) {
+  KIMLIK_DEPOSU.hazir = false;
+  KIMLIK_DEPOSU.denendi = true;   // bu oturumda okuma denendi (başarısız da olsa): köprü denetimi yalnız o zaman çalışır (birim testinde değil)
+  KIMLIK_DEPOSU.urun = new Map(); KIMLIK_DEPOSU.renk = new Map(); KIMLIK_DEPOSU.olcu = new Map(); KIMLIK_DEPOSU.renkAdSayisi = new Map();
+  if (!Array.isArray(varyantSatir) || !Array.isArray(renkSatir) || !Array.isArray(olcuSatir)) return;
+  renkSatir.forEach((r) => {
+    KIMLIK_DEPOSU.renk.set(r.id, { id: r.id, ad: r.ad, tur: r.tur || "", kod: r.kod || r.barkod_kodu || r.renk_kodu || "", aktif: r.aktif !== false });
+    if (r.aktif !== false) { const k = kimlikAdAnahtari(r.ad); KIMLIK_DEPOSU.renkAdSayisi.set(k, (KIMLIK_DEPOSU.renkAdSayisi.get(k) || 0) + 1); }
+  });
+  olcuSatir.forEach((o) => KIMLIK_DEPOSU.olcu.set(o.id, { id: o.id, ad: o.ad, tur: o.tur || "", aktif: o.aktif !== false }));
+  varyantSatir.forEach((v) => {
+    const r = v.renk_id ? KIMLIK_DEPOSU.renk.get(v.renk_id) : null, o = v.olcu_id ? KIMLIK_DEPOSU.olcu.get(v.olcu_id) : null;
+    if ((v.renk_id && !r) || (v.olcu_id && !o)) return;   // bağı çözülemeyen varyant seçiciye girmez
+    if (!KIMLIK_DEPOSU.urun.has(v.urun_id)) KIMLIK_DEPOSU.urun.set(v.urun_id, []);
+    KIMLIK_DEPOSU.urun.get(v.urun_id).push({
+      varyantId: v.id, aktif: v.aktif !== false,
+      renkId: v.renk_id || null, renkAd: r ? r.ad : "Standart", renkTur: r ? r.tur : "", renkKod: r ? r.kod : "", renkAktif: r ? r.aktif : true,
+      olcuId: v.olcu_id || null, olcuAd: o ? o.ad : "Standart", olcuTur: o ? o.tur : "", olcuAktif: o ? o.aktif : true,
+    });
+  });
+  KIMLIK_DEPOSU.hazir = true;
+}
+// Ürünün kimlikli varyantları; depo hazır değilse ya da ürünün kaydı yoksa null (ekran adlı seçime döner).
+function urunKimlikVaryantlari(urunId) {
+  if (!KIMLIK_DEPOSU.hazir) return null;
+  const l = KIMLIK_DEPOSU.urun.get(urunId);
+  return l && l.length ? l : null;
+}
+// Görünüm satırının (ad + ad) kimliği: üründe o adlarla TEK varyant varsa onun kimlikleri; birden çoksa boş (tahmin yok).
+function kimlikVaryantBul(urunId, renk, beden) {
+  const l = urunKimlikVaryantlari(urunId);
+  if (!l) return null;
+  const es = l.filter((k) => k.renkAd === (renk || "Standart") && k.olcuAd === (beden || "Standart"));
+  if (es.length === 1) return es[0];
+  if (es.length < 2) return null;
+  // AYNI ADLI BİRDEN ÇOK VARYANT (eski veri; v1.744.56): kullanıcı ekranda kaydı SEÇTİYSE (açık seçim) o varyant; seçim yoksa hiçbiri.
+  const sr = KIMLIK_SECIMI.get(`renk|${urunId}|${kimlikAdAnahtari(renk || "Standart")}`), so = KIMLIK_SECIMI.get(`olcu|${urunId}|${kimlikAdAnahtari(beden || "Standart")}`);
+  if (!sr && !so) return null;
+  const dar = es.filter((k) => (!sr || k.renkId === sr) && (!so || k.olcuId === so));
+  return dar.length === 1 ? dar[0] : null;
+}
+// AÇIK SEÇİM (v1.744.54): kullanıcı ürün kartında bir renk / ölçü KAYDINI seçtiğinde (ürün + ad → kimlik) burada tutulur; köprü
+// (038 `stokV2SatirKimligi`) varyantı açarken adı Tanımlar'dan yeniden aramaz, bu kimliği gönderir.
+const KIMLIK_SECIMI = new Map();
+function kimlikSecimiYaz(tur, urunId, ad, id) { if (id) KIMLIK_SECIMI.set(`${tur}|${urunId}|${kimlikAdAnahtari(ad)}`, id); }
+// Köprü satırının kimliği: açık seçim → ürünün o adla MEVCUT varyantlarının (depo) tek kimliği → yoksa null (çağıran Tanımlar'a bakar).
+function kimlikSatirKimligi(tur, urunId, ad) {
+  const s = KIMLIK_SECIMI.get(`${tur}|${urunId}|${kimlikAdAnahtari(ad)}`);
+  if (s) return s;
+  const l = urunKimlikVaryantlari(urunId);
+  if (!l) return null;
+  const idler = new Set(l.filter((k) => (tur === "renk" ? k.renkAd : k.olcuAd) === ad).map((k) => (tur === "renk" ? k.renkId : k.olcuId)).filter(Boolean));
+  return idler.size === 1 ? [...idler][0] : null;
+}
+// YENİ VARYANT İÇİN KİMLİK ÇÖZÜMÜ (kullanıcı: "Kimlikler okunamazsa belirsiz ad eşleşmesiyle varyant oluşturma; açıklayıcı hata göster").
+// Adaylar: sunucudaki ETKİN kayıtlar (depo) + Tanımlar'da olup sunucuya henüz yansımamış kayıtlar. `tip`: ölçüde Beden / Boyut grubu.
+// Döner { durum, id, adaylar }:
+//   okunamadi — kimlik deposu yok (sunucudan okunamadı): ad eşleşmesine güvenilmez, varyant AÇILMAZ
+//   tek       — tek kayıt (ya da kullanıcının seçtiği kayıt)        cok   — aynı adda birden çok kayıt, seçim yok: AÇILMAZ
+//   pasif     — seçilen / bulunan tek kayıt sunucuda pasif: AÇILMAZ  yok   — hiçbir yerde yok (bu işlemde yeni tanım açılıyor)
+function kimlikSecimCoz(tur, ad, tip, tanimlar, secilenId) {
+  if (!KIMLIK_DEPOSU.hazir) return { durum: "okunamadi", id: null, adaylar: [] };
+  const anahtar = kimlikAdAnahtari(ad);
+  const depo = tur === "renk" ? KIMLIK_DEPOSU.renk : KIMLIK_DEPOSU.olcu;
+  const grupUyar = (t) => tur === "renk" || !["Beden", "Boyut"].includes(tip) || t === tip;
+  if (secilenId) {
+    const k = depo.get(secilenId);
+    return k && !k.aktif ? { durum: "pasif", id: secilenId, adaylar: [k] } : { durum: "tek", id: secilenId, adaylar: k ? [k] : [] };
+  }
+  const adaylar = new Map();
+  depo.forEach((k) => { if (kimlikAdAnahtari(k.ad) === anahtar && grupUyar(k.tur)) adaylar.set(k.id, k); });
+  const t = tanimlar || {};
+  if (tur === "renk") {
+    (t.renkler || []).forEach((r) => { if (r && r.id && kimlikAdAnahtari(r.ad) === anahtar && !adaylar.has(r.id)) adaylar.set(r.id, { id: r.id, ad: r.ad, tur: "renk", kod: r.kod || r.barkodKodu || "", aktif: true }); });
+    const m = /^\s*(\S+)\s+-\s+\S/.exec(String(ad));   // model rengi etiketi "KOD - Ad1/Ad2": kod esas
+    if (m) (t.renkKombinasyonlari || []).forEach((k) => { if (k && k.id && String(k.kod).trim() === m[1] && !adaylar.has(k.id)) adaylar.set(k.id, { id: k.id, ad, tur: "model", kod: String(k.kod), aktif: true }); });
+  } else {
+    (t.bedenler || []).forEach((b) => { if (b && b.id && kimlikAdAnahtari(b.ad) === anahtar && grupUyar(b.tip || "Beden") && !adaylar.has(b.id)) adaylar.set(b.id, { id: b.id, ad: b.ad, tur: b.tip || "Beden", aktif: true }); });
+  }
+  const hepsi = [...adaylar.values()], etkin = hepsi.filter((k) => k.aktif);
+  if (etkin.length === 1) return { durum: "tek", id: etkin[0].id, adaylar: etkin };
+  if (etkin.length > 1) return { durum: "cok", id: null, adaylar: etkin };
+  if (hepsi.length) return { durum: "pasif", id: hepsi[0].id, adaylar: hepsi };
+  return { durum: "yok", id: null, adaylar: [] };
+}
+// Kullanıcıya gösterilecek açıklama (durum "tek" / "yok" değilse); varyant açılmaz.
+function kimlikSecimHatasi(tur, ad, sonuc) {
+  const ne = tur === "renk" ? "renk" : "ölçü";
+  if (sonuc.durum === "okunamadi") return `"${ad}" eklenmedi: ${ne} kimlikleri sunucudan okunamadı. Ada bakarak varyant açılmaz — sayfayı yenileyip yeniden deneyin.`;
+  if (sonuc.durum === "cok") return `"${ad}" eklenmedi: bu adda ${sonuc.adaylar.length} ${ne} kaydı var (${sonuc.adaylar.map((k) => [RENK_TUR_ETIKETI[k.tur] || k.tur, k.kod ? `kod ${k.kod}` : `no ${String(k.id).slice(-4)}`].filter(Boolean).join(" ")).join(" · ")}). Hangisi olduğu addan anlaşılmaz — listeden kaydı seçin.`;
+  if (sonuc.durum === "pasif") return `"${ad}" eklenmedi: bu ${ne} kaydı pasif. Pasif kayıtla varyant açılmaz — önce Tanımlar'da etkinleştirin.`;
+  return "";
+}
+// KAYIT SEÇTİR (v1.744.55): yeni varyant açacak her ekranın ortak adımı. Tek kayıt → kimliği; aynı adda birden çok kayıt → kullanıcıya
+// sorulur (100 `__kimlikSor` penceresi, tür ve kodla); okunamadı / pasif → açıklama gösterilir. Döner { tamam, id }; tamam değilse
+// çağıran varyantı AÇMAZ. Stok v2 kapalıyken (varyantı sunucu kimlikle açmıyor) ve yer tutucuda hep tamam.
+async function kimlikKaydiSec(tur, ad, tip, tanimlar, bilinenId) {
+  if (!stokV2Aktif() || stokV2YerTutucuMu(ad)) return { tamam: true, id: null };
+  const s = kimlikSecimCoz(tur, ad, tip, tanimlar, bilinenId);
+  if (s.durum === "tek") return { tamam: true, id: s.id };
+  if (s.durum === "yok") return { tamam: true, id: null };
+  if (s.durum === "cok" && typeof window !== "undefined" && window.__kimlikSor) {
+    const id = await window.__kimlikSor({ tur, ad, adaylar: s.adaylar });
+    return id ? { tamam: true, id } : { tamam: false, vazgecildi: true };
+  }
+  if (typeof window !== "undefined" && window.__kuralReddiGoster) window.__kuralReddiGoster(kimlikSecimHatasi(tur, ad, s));
+  return { tamam: false };
+}
+// AYNI ADLI BİRDEN ÇOK VARYANTTA KAYIT SOR (cari fişi ve sipariş kalem girişi ortak adımı): ürün + renk adı + ölçü adları için, ad
+// birden çok varyanta denk geliyorsa hangi renk / ölçü KAYDI olduğu sorulur ve seçim yazılır (`kimlikSecimiYaz`). Tek varyantta ya da
+// kimlikler okunamıyorsa soru yok. Döner: true (devam) · false (kullanıcı vazgeçti — kalem eklenmez; sorulan ad `vazgecilen`de).
+async function ikizVaryantSor(urunId, renk, olcuAdlari, nrm) {
+  const liste = typeof urunKimlikVaryantlari === "function" ? urunKimlikVaryantlari(urunId) : null;
+  if (!liste || typeof window === "undefined" || !window.__kimlikSor) return { tamam: true };
+  const n = nrm || ((x) => kimlikAdAnahtari(x));
+  for (const b of olcuAdlari || []) {
+    const es = liste.filter((k) => n(k.renkAd) === n(renk || "Standart") && n(k.olcuAd) === n(b || "Standart"));
+    if (es.length < 2 || kimlikVaryantBul(urunId, es[0].renkAd, es[0].olcuAd)) continue;   // tek varyant ya da kayıt zaten seçilmiş
+    for (const [tur, idAl, depo, ad] of [["renk", (k) => k.renkId, KIMLIK_DEPOSU.renk, es[0].renkAd], ["olcu", (k) => k.olcuId, KIMLIK_DEPOSU.olcu, es[0].olcuAd]]) {
+      const idler = Array.from(new Set(es.map(idAl).filter(Boolean)));
+      if (idler.length < 2) continue;
+      const id = await window.__kimlikSor({ tur, ad, adaylar: idler.map((x) => depo.get(x)).filter(Boolean) });
+      if (!id) return { tamam: false, vazgecilen: ad };
+      kimlikSecimiYaz(tur, urunId, ad, id);
+    }
+  }
+  return { tamam: true };
+}
+// YENİ VARYANT AÇILABİLİR Mİ (saf; köprü ve fiş kapısı kullanır): `urunId` + renk adı + ölçü adı için, kullanıcının seçimi ya da ürünün
+// mevcut varyantından kimlik yoksa ad TEK kayda çıkmalı. Döner { renkId, olcuId, hata } — hata doluysa varyant açılmaz.
+function kimlikYeniVaryantDenetimi(urunId, renk, beden, olcuTipi, tanimlar) {
+  const sonuc = { renkId: null, olcuId: null, hata: "" };
+  for (const [tur, ad] of [["renk", renk], ["olcu", beden]]) {
+    if (stokV2YerTutucuMu(ad)) continue;
+    let id = kimlikSatirKimligi(tur, urunId, ad);
+    if (!id) {
+      const s = kimlikSecimCoz(tur, ad, tur === "olcu" ? olcuTipi : null, tanimlar, null);
+      if (s.durum === "tek") id = s.id;
+      else if (s.durum !== "yok") { sonuc.hata = kimlikSecimHatasi(tur, ad, s); return sonuc; }
+    } else {
+      const k = (tur === "renk" ? KIMLIK_DEPOSU.renk : KIMLIK_DEPOSU.olcu).get(id);
+      if (k && !k.aktif) { sonuc.hata = kimlikSecimHatasi(tur, ad, { durum: "pasif", adaylar: [k] }); return sonuc; }
+    }
+    if (tur === "renk") sonuc.renkId = id; else sonuc.olcuId = id;
+  }
+  return sonuc;
+}
+// REÇETE SATIRININ HAMMADDE KİMLİĞİ (v1.744.57 — kullanıcı: "Reçete seçicilerini kimlik esaslı tamamla"). Reçete satırı hammaddenin rengini
+// ve ölçüsünü ADLA tutuyordu; aynı adlı iki kayıt olan hammaddede tüketim adın ilk çıktığı kayda düşebiliyordu. Artık YENİ / DEĞİŞEN
+// satıra hammadde renk kaydının (`renkId`) ve ölçü kaydının (`olcuId`) kimliği yazılır; sunucu (Paket R) tüketimde hedef varyantı bu
+// satırdan çözer. Kurallar (sunucudaki `rct_satir_denetle` ile aynı):
+//   · DEĞİŞMEYEN satıra dokunulmaz (mevcut veri doldurulmaz). "Değişen": yeni satır kimliği ya da hammadde / renk / ölçü adı ya da kimliği.
+//   · Adı YER TUTUCU ("Standart" / boş) alanın kimliğine dokunulmaz (canlıda 90 satır "Standart" kaydının kimliğini taşıyor — kullanıcı kararı).
+//   · Kimlik: kullanıcının seçicide seçtiği kayıt → satırda adıyla uyuşan kimlik varsa aynen → hammaddenin o adla TEK varyant kaydı → hiç varyantı
+//     yoksa Tanımlar'da tek etkin kayıt. Aynı adda birden çok aday → `belirsiz` (kayıt kullanıcıya sorulur). Bulunamazsa alan BOŞ kalır;
+//     adı değişmiş satırdaki eski kimlik saklanmaz. Kimlikler okunamadıysa (depo yok) yalnız bu son kural çalışır — kimlik uydurulmaz.
+// Saf. Döner { liste, belirsiz: [{ hammaddeId, hammaddeAd, tur, ad, adaylar }] } — hiçbir satır değişmediyse `liste` verilen dizinin KENDİSİ.
+// Reçete seçicisinde (160 `ReceteRenkArama`) ya da kayıt sorusunda seçilen kayıt: hammadde + ad → kimlik. YALNIZ bir sonraki reçete kaydı
+// içindir (100 `saveStok` kayıttan sonra temizler) — başka bir reçetenin aynı adlı satırına sessizce taşınmaz.
+const RECETE_KIMLIK_SECIMI = new Map();
+function receteKimlikSecimiYaz(tur, hammaddeId, ad, id) { if (id) RECETE_KIMLIK_SECIMI.set(`${tur}|${hammaddeId}|${kimlikAdAnahtari(ad)}`, id); }
+function receteKimlikSecimiTemizle() { RECETE_KIMLIK_SECIMI.clear(); }
+function receteKimlikleriniYaz(eskiStok, yeniStok, tanimlar) {
+  const sonuc = { liste: yeniStok, belirsiz: [], pasif: [] };
+  if (typeof stokV2Aktif !== "function" || !stokV2Aktif() || !Array.isArray(yeniStok)) return sonuc;
+  const eskiUrun = new Map((eskiStok || []).map((u) => [u.id, u]));
+  const urunBul = (id) => yeniStok.find((u) => u.id === id);
+  const belirsizAnahtar = new Set();
+  const alanCoz = (tur, hammaddeId, ad, eldeki, tip) => {
+    const depo = tur === "renk" ? KIMLIK_DEPOSU.renk : KIMLIK_DEPOSU.olcu;
+    if (!KIMLIK_DEPOSU.hazir) return { id: null };
+    const secim = RECETE_KIMLIK_SECIMI.get(`${tur}|${hammaddeId}|${kimlikAdAnahtari(ad)}`);   // kullanıcının BU kayıtta seçtiği kayıt her şeyin önünde
+    if (secim && depo.get(secim) && kimlikAdAnahtari(depo.get(secim).ad) === kimlikAdAnahtari(ad)) return { id: secim };
+    const k = eldeki ? depo.get(eldeki) : null;
+    if (k && kimlikAdAnahtari(k.ad) === kimlikAdAnahtari(ad)) return { id: eldeki };
+    // YENİDEN ADLANDIRMA: depo (sunucudan son okunan) eski adı taşıyor olabilir; Tanımlar'da AYNI kimlik yeni adla duruyorsa kimlik korunur.
+    if (eldeki) { const tl = tur === "renk" ? ((tanimlar || {}).renkler || []) : ((tanimlar || {}).bedenler || []); const tk = tl.find((q) => q && q.id === eldeki); if (tk && kimlikAdAnahtari(tk.ad) === kimlikAdAnahtari(ad)) return { id: eldeki }; }
+    const idler = Array.from(new Set((urunKimlikVaryantlari(hammaddeId) || [])
+      .filter((v) => kimlikAdAnahtari(tur === "renk" ? v.renkAd : v.olcuAd) === kimlikAdAnahtari(ad)).map((v) => (tur === "renk" ? v.renkId : v.olcuId)).filter(Boolean)));
+    if (idler.length === 1) return { id: idler[0] };
+    if (idler.length > 1) return { id: null, adaylar: idler.map((x) => depo.get(x)).filter(Boolean) };
+    const s = kimlikSecimCoz(tur, ad, tur === "olcu" ? tip : null, tanimlar, null);
+    if (s.durum === "tek") return { id: s.id };
+    if (s.durum === "cok") return { id: null, adaylar: s.adaylar };
+    return { id: null };
+  };
+  let listeDegisti = false;
+  const liste = yeniStok.map((u) => {
+    const e = eskiUrun.get(u.id);
+    if (!Array.isArray(u.recete) || !u.recete.length || (e && e.recete === u.recete)) return u;
+    const eskiSatir = new Map(((e && e.recete) || []).filter((r) => r && r.id).map((r) => [r.id, r]));
+    let degisti = false;
+    const recete = u.recete.map((r) => {
+      if (!r || !r.hammaddeUrunId) return r;
+      const o = r.id ? eskiSatir.get(r.id) : null;
+      // İKİ TARAF AYRI İZLENİR (v1.744.60, sunucudaki `rct_satir_denetle` ile aynı): hammadde tarafı (hammadde, renk, ölçü) ve mamul tarafı
+      // (mamul rengi, mamul bedeni). Değişmeyen tarafa dokunulmaz; miktar / proses hiçbir tarafı değiştirmez.
+      const hAyni = !!o && o.hammaddeUrunId === r.hammaddeUrunId && (o.renk || "") === (r.renk || "") && (o.renkId || "") === (r.renkId || "")
+        && (o.beden || "") === (r.beden || "") && (o.olcuId || "") === (r.olcuId || "");
+      const mAyni = !!o && (o.mamulRenk || "") === (r.mamulRenk || "") && (o.mamulRenkId || "") === (r.mamulRenkId || "")
+        && (o.mamulBeden || "") === (r.mamulBeden || "") && (o.mamulOlcuId || "") === (r.mamulOlcuId || "");
+      if (hAyni && mAyni) return r;
+      const h = urunBul(r.hammaddeUrunId);
+      const alanlar = [];
+      if (!hAyni) alanlar.push(["renk", r.hammaddeUrunId, r.renk, "renkId", (h && h.olcuTipi) || "Beden", (h && h.ad) || r.hammaddeAd || ""], ["olcu", r.hammaddeUrunId, r.beden, "olcuId", (h && h.olcuTipi) || "Beden", (h && h.ad) || r.hammaddeAd || ""]);
+      // MAMUL TARAFI: kimlik MAMULÜN renk / beden kaydıdır. "Tüm Bedenler" kapsamdır — beden kimliği yazılmaz, var olan alana dokunulmaz.
+      if (!mAyni) {
+        alanlar.push(["renk", u.id, r.mamulRenk, "mamulRenkId", u.olcuTipi || "Beden", `${u.ad || ""} · mamul rengi`]);
+        if (r.mamulBeden !== "Tüm Bedenler") alanlar.push(["olcu", u.id, r.mamulBeden, "mamulOlcuId", u.olcuTipi || "Beden", `${u.ad || ""} · mamul bedeni`]);
+      }
+      let y = r;
+      alanlar.forEach(([tur, sahipId, ad, alan, tip, sahipAd]) => {
+        if (stokV2YerTutucuMu(ad)) return;
+        const c = alanCoz(tur, sahipId, ad, r[alan] || null, tip);
+        if (c.adaylar && c.adaylar.length > 1) {
+          const a = `${tur}|${sahipId}|${kimlikAdAnahtari(ad)}`;
+          if (!belirsizAnahtar.has(a)) { belirsizAnahtar.add(a); sonuc.belirsiz.push({ hammaddeId: sahipId, hammaddeAd: sahipAd, tur, ad, adaylar: c.adaylar }); }
+        }
+        // YENİ PASİF BAĞLANTI YOK (v1.744.60, inceleme): yeni / bağlantısı değişen alanda kimlik pasif bir kayda çıkıyorsa reçete kaydedilmez
+        // (sunucu aynı durumda KR082 verir). Eski satırın değişmeyen bağlantısı ve yalnız miktar düzenlemesi buraya hiç gelmez.
+        const kd = c.id ? (tur === "renk" ? KIMLIK_DEPOSU.renk : KIMLIK_DEPOSU.olcu).get(c.id) : null;
+        if (kd && kd.aktif === false) sonuc.pasif.push({ sahipAd, tur, ad });
+        if ((c.id || "") === (r[alan] || "")) return;
+        if (y === r) y = { ...r };
+        if (c.id) y[alan] = c.id; else delete y[alan];
+      });
+      if (y !== r) degisti = true;
+      return y;
+    });
+    if (!degisti) return u;
+    listeDegisti = true;
+    return { ...u, recete };
+  });
+  if (listeDegisti) sonuc.liste = liste;
+  return sonuc;
+}
+// Belirsiz reçete kimliklerini kullanıcıya sorar (100 `__kimlikSor`; tür ve kodla ayırt edilir), seçimi yazar (`receteKimlikSecimiYaz`) — çağıran
+// `receteKimlikleriniYaz`ı yeniden çalıştırır. Döner: true (hepsi seçildi) · false (kullanıcı vazgeçti: reçete KAYDEDİLMEZ).
+async function receteKimlikBelirsizleriSor(belirsiz) {
+  for (const b of belirsiz || []) {
+    if (typeof window === "undefined" || !window.__kimlikSor) return false;
+    const id = await window.__kimlikSor({ tur: b.tur, ad: b.ad, adaylar: b.adaylar, baglam: `Reçete · ${b.hammaddeAd}` });
+    if (!id) return false;
+    receteKimlikSecimiYaz(b.tur, b.hammaddeId, b.ad, id);
+  }
+  return true;
+}
+// REDDEDİLEN VARYANTLAR (v1.744.55 — kullanıcı: "sunucunun reddettiği satır normal kaydedilmiş gibi görünmesin: satırda 'Sunucuya
+// kaydedilmedi' durumu göster … kalıcı reddedilen isteğin tekrar gönderilme davranışını da doğrula"). Ölçüm (1.744.54): reddedilen
+// varyant kendiliğinden yeniden denenmiyordu, ama aynı ürüne sonra eklenen GEÇERLİ renkle birlikte yeniden gönderiliyor ve onu da
+// düşürüyordu. Reddedilen satır burada tutulur: ekranda işaretlenir, köprü onu bir daha göndermez (öteki değişiklikler takılmaz).
+// Satır yerelde durur (bekleyen yazma koruması gevşetilmedi); kullanıcı kaldırınca ya da sayfa yenilenince işaret kalkar.
+// KALICI KAYIT (v1.744.56 — kullanıcı: "reddedilen değişikliğin sonraki başarılı yazmada inceleme kaydını kaybetmesini düzelt"):
+// ret yalnız bellekte tutuluyordu; bekleyen defterdeki "inceleme gerekiyor" kaydı ise aynı tablonun SONRAKİ başarılı yazmasında
+// siliniyordu — reddedilen değişikliğin izi kalmıyor, sayfa yenilenince satır da işaret de kayboluyordu. Artık her ret satır düzeyinde
+// İNCELEME KAYDI olur (030 `incelemeEkle`, tablo `kimlik_reddi`, yerel depoda kalıcı): başka yazmalar onu silmez, sayfa yenilense de
+// "İnceleme gerekiyor" şeridinde durur; kullanıcı satırı kaldırınca / kaydı kapatınca ya da aynı rengi yeniden ekleyince kalkar.
+// Bellekteki harita o kaydın aynasıdır (hücre başına depo okumamak için); `kimlikReddiEsitle` ikisini eşitler.
+const KIMLIK_REDDI_TABLO = "kimlik_reddi";
+const KIMLIK_REDDI = new Map();
+const _kimlikReddiDinleyenler = new Set();
+function kimlikReddiEsitle(inceleme) {
+  let d = inceleme;
+  if (!d) { try { d = typeof incelemeOku === "function" && typeof window !== "undefined" ? incelemeOku() : {}; } catch (e) { d = {}; } }
+  const kayitlar = (d && d[KIMLIK_REDDI_TABLO]) || {};
+  const once = [...KIMLIK_REDDI.keys()].sort().join("\n");
+  KIMLIK_REDDI.clear();
+  Object.entries(kayitlar).forEach(([a, v]) => KIMLIK_REDDI.set(a, { sebep: (v && v.hamSebep) || (v && v.sebep) || "", kaynak: (v && v.kaynak) || "sunucu", zaman: (v && v.zamanMs) || 0 }));
+  if ([...KIMLIK_REDDI.keys()].sort().join("\n") !== once) kimlikReddiDuyur();
+}
+const kimlikReddiAnahtari = (urunId, renk, beden) => `${urunId}|${stokV2YerTutucuMu(renk) ? "" : kimlikAdAnahtari(renk)}|${stokV2YerTutucuMu(beden) ? "" : kimlikAdAnahtari(beden)}`;
+function kimlikReddiOku(urunId, renk, beden) { return KIMLIK_REDDI.get(kimlikReddiAnahtari(urunId, renk, beden)) || null; }
+function kimlikReddiDuyur() { _kimlikReddiDinleyenler.forEach((f) => { try { f(); } catch (e) { /* dinleyen kapanmış */ } }); }
+// Döner: yeni işaretlendiyse true (aynı satır yeniden işaretlenmez — bildirim yinelenmesin).
+function kimlikReddiYaz(urunId, renk, beden, sebep, kaynak) {
+  const a = kimlikReddiAnahtari(urunId, renk, beden);
+  if (KIMLIK_REDDI.has(a)) return false;
+  const kayit = { sebep: String(sebep || "").slice(0, 400), kaynak: kaynak || "sunucu", zaman: Date.now() };
+  KIMLIK_REDDI.set(a, kayit);
+  // Kalıcı inceleme kaydı: şeritte "ÜRÜN · renk / ölçü — sebep" olarak okunur; `kimlikReddi` satırın kendisini taşır.
+  if (typeof incelemeEkle === "function" && typeof window !== "undefined") {
+    const kod = (/KR0\d\d/.exec(kayit.sebep) || [])[0] || (kaynak === "istemci" ? "KIMLIK" : null);
+    try { incelemeEkle(KIMLIK_REDDI_TABLO, a, { kod, kaynak: kayit.kaynak, hamSebep: kayit.sebep, zamanMs: kayit.zaman, kimlikReddi: { urunId, renk: renk || "Standart", beden: beden || "Standart" },
+      sebep: `${stokV2YerTutucuMu(renk) ? "renksiz" : renk} / ${stokV2YerTutucuMu(beden) ? "ölçüsüz" : beden} — sunucuya kaydedilmedi: ${kayit.sebep}` }); } catch (e) { /* depo yoksa yalnız bellekte */ }
+  }
+  kimlikReddiDuyur();
+  return true;
+}
+function kimlikReddiSil(urunId, renk, beden) {
+  const a = kimlikReddiAnahtari(urunId, renk, beden);
+  if (!KIMLIK_REDDI.delete(a)) return;
+  if (typeof incelemeSil === "function" && typeof window !== "undefined") { try { incelemeSil(KIMLIK_REDDI_TABLO, a); } catch (e) { /* */ } }
+  kimlikReddiDuyur();
+}
+// Kullanıcı aynı rengi / ölçüyü YENİDEN ekliyor (sebebi düzeltmiş olabilir): o ürün + renk (ya da ölçü) için eski ret işaretleri kalkar,
+// yoksa köprü yeni denemeyi de "önceki ret" diye göndermezdi.
+function kimlikReddiTemizle(urunId, renk, beden) {
+  const on = `${urunId}|`;
+  [...KIMLIK_REDDI.keys()].filter((a) => a.startsWith(on)).forEach((a) => {
+    const [, r, b] = a.split("|");
+    if ((renk != null && r === (stokV2YerTutucuMu(renk) ? "" : kimlikAdAnahtari(renk))) || (beden != null && b === (stokV2YerTutucuMu(beden) ? "" : kimlikAdAnahtari(beden)))) {
+      KIMLIK_REDDI.delete(a);
+      if (typeof incelemeSil === "function" && typeof window !== "undefined") { try { incelemeSil(KIMLIK_REDDI_TABLO, a); } catch (e) { /* */ } }
+    }
+  });
+  kimlikReddiDuyur();
+}
+function kimlikReddiDinle(f) { _kimlikReddiDinleyenler.add(f); return () => { _kimlikReddiDinleyenler.delete(f); }; }
+// Ürünün reddedilmiş satırı var mı (başarı bildirimi için).
+function kimlikReddiUrunde(urunId) { const on = `${urunId}|`; return [...KIMLIK_REDDI.entries()].filter(([a]) => a.startsWith(on)).map(([, v]) => v); }
+const RENK_TUR_ETIKETI = { renk: "Renk", model: "Kombinasyon", serbest: "Serbest" };
+// Seçenek etiketi: ad; aynı adda başka ETKİN renk kaydı da varsa (ya da listede aynı ad yineleniyorsa) tür ve kodla ayırt edilir.
+function kimlikRenkEtiketi(k, listedeYinelenen) {
+  const ad = k.renkId ? k.renkAd : "Standart";
+  const cok = k.renkId && (listedeYinelenen || (KIMLIK_DEPOSU.renkAdSayisi.get(kimlikAdAnahtari(k.renkAd)) || 0) > 1);
+  const ek = cok ? [RENK_TUR_ETIKETI[k.renkTur] || k.renkTur, k.renkKod ? `kod ${k.renkKod}` : `no ${String(k.renkId).slice(-4)}`].filter(Boolean).join(" · ") : "";
+  return `${ad}${ek ? ` — ${ek}` : ""}${k.renkAktif === false ? " (pasif)" : ""}`;
+}
+
 function kayitaCevir(satir) {
   const k = {};
   Object.entries(satir || {}).forEach(([s, v]) => {
@@ -154,6 +480,14 @@ async function supabasedenOku(secenek = {}) {
   // `select=*` (v1.727.0): cari v2 sütunu (`cari_aktif`) cari-v2.sql çalıştırılmadan yok — sütun adıyla istenirse okuma
   // hata verir ve stok bayrağı da okunmazdı.
   const stokV2Ayari = yalniz ? null : v2AyarlariniOku();
+  // Kimlik tabloları (yukarıda KİMLİK DEPOSU): varyantlarla BİRLİKTE okunur; okunamazsa null → depo boş, ekranlar adlı seçimde kalır.
+  const kimlikOkumasi = okunur("varyantlar")
+    ? Promise.all([
+      supabaseTumSatirlar("stk_varyant", "select=id,urun_id,renk_id,olcu_id,aktif&order=id.asc"),
+      supabaseTumSatirlar("stk_renk", "select=id,ad,tur,kod,barkod_kodu,renk_kodu,aktif&order=id.asc"),
+      supabaseTumSatirlar("stk_olcu", "select=id,ad,tur,aktif&order=id.asc"),
+    ]).catch(() => null)
+    : null;
 
   const [
     tanimSatir, cariSatir, cariHareket, urunSatir, varyantSatir, hareketSatir,
@@ -179,6 +513,7 @@ async function supabasedenOku(secenek = {}) {
   ]);
 
   if (stokV2Ayari) await stokV2Ayari;
+  if (kimlikOkumasi) { const ks = await kimlikOkumasi; kimlikDeposuKur(ks && ks[0], ks && ks[1], ks && ks[2]); }
   if (okunur("urunler") && !secenek.resimsiz) urunDisSutunlariniKaydet(urunSatir);
 
   // Sürüm sayaçları uygulama kaydına DEĞİL, ayrı haritaya alınır (bkz. _surumler yorumu).
@@ -232,10 +567,22 @@ async function supabasedenOku(secenek = {}) {
 
   const stok = urunSatir.map((u) => ({
     ...ekiKokeAc(kayitaCevir(u)),
-    variants: (varyantMap.get(u.id) || []).map((v) => ({
-      renk: v.renk, renkId: v.renk_id || null, beden: v.beden,
-      miktar: stokYuvarla(v.miktar), minStok: v.min_stok || 0,
-    })),
+    variants: (varyantMap.get(u.id) || []).map((v) => {
+      // KİMLİKLER (v1.744.51 / .52): ölçü kimliği, HER türden rengin kimliği (renkId yalnız düz renkte dolu — ad değiştirme onu kullanır,
+      // dokunulmadı) ve varyant kimliği. Kaynak: kimlik deposu (sunucunun varyant tablosu) — üründe o adlarla TEK varyant varsa. Depo yoksa
+      // alanlar hiç oluşmaz ve her şey adla çalışır. Aynı adla birden çok varyant varsa kimlik BOŞ kalır: istemci tahmin etmez.
+      // YALNIZ ETKİN KAYITLAR (ölçüm, 28 Kasım — teslimde reçete rengi "Kahve", hammaddenin Kahve varyantı PASİF renk kaydında): kimlik
+      // kendiliğinden taşınınca tüketim sessizce o varyanttan düşüyordu; adla giderken sunucu reddediyordu (KR060). Pasif renk kaydına
+      // tüketim kuralı kullanıcı kararını bekliyor — karar gelene kadar pasif varyant / renk / ölçü kaydında kimlik TAŞINMAZ, satır bugünkü
+      // gibi adla gider ve sonuç değişmez. (Stok girişi formunda pasif kayıt AÇIKÇA seçilebilir; orada kullanıcı neyi seçtiğini görür.)
+      const kb = kimlikVaryantBul(u.id, v.renk, v.beden);
+      const k = kb && kb.aktif && kb.renkAktif !== false && kb.olcuAktif !== false ? kb : null;
+      return {
+        renk: v.renk, renkId: v.renk_id || null, beden: v.beden,
+        miktar: stokYuvarla(v.miktar), minStok: v.min_stok || 0,
+        ...(k && k.renkId ? { renkKimlik: k.renkId } : {}), ...(k && k.olcuId ? { olcuId: k.olcuId } : {}), ...(k && k.varyantId ? { varyantId: k.varyantId } : {}),
+      };
+    }),
     hareketler: (hareketMap.get(u.id) || []).map((h) => ekiKokeAc(kayitaCevir(h))),
   }));
 
@@ -293,7 +640,11 @@ async function supabasedenOku(secenek = {}) {
 //
 // Kimliği olmayan eski kayıtlar ada göre eşleştirilip damgalanır (bkz. renkKimlikleriniDamgala).
 function renkKimligiBul(ad, tanimliRenkler) {
-  if (!ad) return null;
+  // YER TUTUCU KİMLİK ALMAZ (v1.744.73): "Standart" / boş renk RENKSİZ demektir, bir renk kaydı değil. Tanımlar'da kullanıcının açtığı
+  // gerçek bir "Standart" kaydı varsa (canlı: barkod 21, ton 109) ad eşlemesi renksiz varyantı ve reçete satırını O KAYDA bağlıyordu:
+  // kart renksiz satıra o kaydın kodlarını yazıyor, reçetede ad değişince kimlik "Standart" kalıyor → KR081 (30 Kasım 12:05).
+  // Sunucu ve köprü zaten yer tutucuyu kimliksiz yazar (Paket Y, 038 `stokV2YerTutucuMu`); damga da artık atılmaz. Mevcut veri değişmez.
+  if (!ad || !olcuGoster(ad)) return null;
   const n = String(ad).trim().toLocaleLowerCase("tr-TR");
   const bulunan = (tanimliRenkler || []).find(
     (r) => String(r.ad || "").trim().toLocaleLowerCase("tr-TR") === n

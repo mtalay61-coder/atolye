@@ -44,6 +44,36 @@ function kasaFisTipi(fisNo) {
   const on = Object.keys(KASA_FIS_TIPLERI).find((o) => String(fisNo || "").startsWith(o));
   return on ? KASA_FIS_TIPLERI[on] : null;
 }
+// FİŞ DETAY SATIRLARI (v1.744.83) — stok satırına fiyat ORTAK HAREKET KİMLİĞİYLE taşınır.
+// Fişin malı stok satırında, parası (birim fiyat, kur, tutar, KDV) cari satırında. İkisi aynı kimliği taşır (078 `fisYaz` `kimlikler`;
+// sunucuda stk_hareket.id = car_hareket.id). Eskiden fiyat `urunAd|renk|beden` anahtarıyla aranıyordu (250):
+//   • kart adı değişince stok satırının adı (güncel) cari satırınınkiyle (işlem anındaki) tutmuyor, fiyat ve tutar "—" kalıyordu
+//     (canlı SF-261130001 — 93 salt okur sorgusu bunu ayırt eder);
+//   • aynı fişte aynı ürün + renk + ölçüden farklı fiyatlı iki satır aynı anahtara düşüyor, ikinci fiyat ilkinin üstüne yazılıyordu.
+// Kimlikle eşleşmeyen stok satırı fiyat UYDURMAZ: fiyat alanları boş kalır, `fiyatEslesmedi` işaretlenir (ekranda "—" ve açıklama).
+// Tutar cari satırınınki (kesilen tutar; KDV varsa dahil) — miktar × fiyatı yeniden hesaplamak yuvarlama ve satış işaretiyle sapıyordu.
+// Stok satırı olmayan fiş (ödeme, tahsilat, eski kayıt) cari satırlarıyla döner.
+const FIS_DETAY_PARA_ALANLARI = ["birimFiyat", "paraBirimi", "kalemParaBirimi", "hamBirimFiyat", "kur", "kurHedef", "birim", "tutar", "matrah", "kdvOrani", "kdvTutari"];
+function fisDetaySatirlari(f, stok) {
+  const hareketler = (f && f.hareketler) || [];
+  const stokH = hareketler.filter((h) => h.kaynakTip === "stok");
+  const cariH = hareketler.filter((h) => h.kaynakTip === "cari");
+  if (stokH.length === 0) return cariH;
+  const cariKimlik = new Map();
+  cariH.forEach((h) => { if (h.id != null) cariKimlik.set(String(h.id), h); });
+  return stokH.map((h) => {
+    const c = h.id != null ? cariKimlik.get(String(h.id)) : null;
+    if (!c) return cariH.length ? { ...h, fiyatEslesmedi: true } : h;
+    const ek = {};
+    FIS_DETAY_PARA_ALANLARI.forEach((a) => { if (c[a] != null) ek[a] = c[a]; });
+    // İŞLEM ANINDAKİ AD cari satırından: fiş kesilirken yazılır ve değişmez. Stok satırının `urunAd`ı GÜVENİLMEZ — açılışta fiş
+    // defterinin kopyasından doldurulur (077 `defterdenEksikAlanlariTamamla`), ilk oturumda boştur; ondan okumak parantezdeki eski adı
+    // oturuma göre gösterip gizliyordu (ekran-urun-adi-kimlik 3c / 7a).
+    if (c.urunAd) ek.islemAdi = c.urunAd;
+    return { ...h, ...ek };
+  });
+}
+
 function tumFisleriTopla(cariler, stok, kasa) {
   const tumHareketler = [];
   (cariler || []).forEach((c) => {
@@ -53,7 +83,11 @@ function tumFisleriTopla(cariler, stok, kasa) {
   });
   (stok || []).forEach((p) => {
     (p.hareketler || []).forEach((h) => {
-      tumHareketler.push({ ...h, kaynakTip: "stok", urunAd: h.urunAd || p.ad, cariAd: h.cariAd || null });
+      // `urunId` (v1.744.83): stok satırının ürünü kesin — içinde durduğu kart; ad GÜNCEL kart adı. Eskiden `h.urunAd || p.ad`:
+      // stok satırının `urunAd`ı açılışta fiş defterinden o günkü adla doldurulduğu için (077 `defterdenEksikAlanlariTamamla`)
+      // sayfa yenilenince Fişler ESKİ adı gösteriyordu. Satırdaki kopya `islemAdi` (asıl işlem anındaki ad cari satırında — 200
+      // `fisDetaySatirlari`). Fiş detayı ve gruplama kimlikle çalışır (074).
+      tumHareketler.push({ ...h, kaynakTip: "stok", urunId: p.id, urunAd: p.ad || h.urunAd, islemAdi: h.urunAd || null, cariAd: h.cariAd || null });
     });
   });
   if (kasa && kasa.muhasebe && kasa.sunucuNolari && kasa.sunucuNolari.size) {
@@ -1292,7 +1326,7 @@ function CariTipleriTanimi({ tanimlar, onSave, cariler, onCarilerKaydet, showToa
         ana tip gibi davranır — sipariş/fiş listelerinde ve üretimde o ana tipin yerinde görünür. Kullanılan tip silinmez.
       </p>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 10 }}>
-        <input data-cari-tipi-yeni value={yeni.ad} onChange={(e) => setYeni({ ...yeni, ad: e.target.value })} placeholder="Örn. Fasoncu"
+        <input data-ad-alani="1" data-cari-tipi-yeni value={yeni.ad} onChange={(e) => setYeni({ ...yeni, ad: e.target.value })} placeholder="Örn. Fasoncu"
           onKeyDown={(e) => e.key === "Enter" && ekle()} style={{ ...inputStyle, width: 180 }} />
         <select value={yeni.temel} onChange={(e) => setYeni({ ...yeni, temel: e.target.value })} style={{ ...inputStyle, width: 170 }}>
           {CARI_TIPLERI.map((t) => <option key={t} value={t}>{t} gibi</option>)}

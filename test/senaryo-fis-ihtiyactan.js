@@ -54,9 +54,10 @@ async function calistir() {
 
   // SON ALIŞ NOTU (kullanıcı, 12 Eylül): tedarikçiye önceden kesilmiş bir alış fişi — Deri Siyah
   // 0,25 $ ile alınmış. Fişte "son 0,25 $" notu çıkmalı; kalem 0,22 geldiği için farklı (turuncu).
+  // `urunId` (v1.744.83): son alış ürüne KİMLİKLE bağlanır; yalnız ad taşıyan satır bağlanmaz (gerçek alış fişi kimliği taşır).
   const cariler = JSON.parse(TOHUM["cari:data"]).map((c) => (c.id === "c1"
     ? { ...c, hareketler: [{ id: "h-eski", tarih: "2026-09-01", zaman: "2026-09-01T09:00:00.000Z", yon: "Alacak", tutar: 2.5,
-        paraBirimi: "USD", fisNo: "AF-20260901-001", urunAd: "Deri", renk: "Siyah", beden: "", miktar: 10, birim: "metre",
+        paraBirimi: "USD", fisNo: "AF-20260901-001", urunId: "u1", urunAd: "Deri", renk: "Siyah", beden: "", miktar: 10, birim: "metre",
         birimFiyat: 0.25, defter: "Genel", odemeSekli: "Nakit" }] }
     : c));
   t["cari:data"] = JSON.stringify(cariler);

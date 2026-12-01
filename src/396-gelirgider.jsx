@@ -188,7 +188,7 @@ function GelirGiderEkrani({ onFisIptal, tanimlar, onSave, muhasebe, stok, carile
                     if (!ad) return showToast("Grup adı gerekli");
                     onSave({
                       ...tanimlar,
-                      giderGruplari: [...gruplar, { key: `gg${Date.now().toString(36)}`, ad, tur: yeniGrupTur, tdhp: String(yeniGrupKod || "").trim() }],
+                      giderGruplari: [...gruplar, kullaniciKaydi({ key: `gg${Date.now().toString(36)}`, ad, tur: yeniGrupTur, tdhp: String(yeniGrupKod || "").trim() })],   // kullanıcı kaydı; bağ `key` ile
                     });
                     setYeniGrupAdi(""); setYeniGrupKod(""); setYeniGrupTur("gider");
                     showToast(`"${ad}" grubu eklendi`);
@@ -224,7 +224,7 @@ function GelirGiderEkrani({ onFisIptal, tanimlar, onSave, muhasebe, stok, carile
                     return showToast(`"${ad}" kartı zaten var`);
                   }
                   const grup = gruplar.find((g) => g.key === yeniGiderKart.grup) || gruplar[2];
-                  kaydet([...kartlar, { id: uid("gkart"), ad, grup: grup.key, tur: grup.tur, tdhp: yeniGiderKart.tdhp.trim() || grup.tdhp }]);
+                  kaydet([...kartlar, kullaniciKaydi({ id: uid("gkart"), ad, grup: grup.key, tur: grup.tur, tdhp: yeniGiderKart.tdhp.trim() || grup.tdhp })]);   // kullanıcı kaydı (v1.744.87, 013)
                   setYeniGiderKart({ ad: "", grup: yeniGiderKart.grup, tdhp: "" });
                 }}>
                 <Plus size={13} /> Ekle
@@ -236,7 +236,7 @@ function GelirGiderEkrani({ onFisIptal, tanimlar, onSave, muhasebe, stok, carile
                   onClick={() => {
                     kaydet([...kartlar, ...HAZIR_GIDER_KARTLARI.filter((k) => !kartlar.some((x) => kodEsit(x.ad, k.ad))).map((k) => {
                       const g = gruplar.find((x) => x.key === k.grup);
-                      return { id: uid("gkart"), ad: k.ad, grup: k.grup, tur: g.tur, tdhp: g.tdhp };
+                      return sistemKaydi({ id: uid("gkart"), ad: k.ad, grup: k.grup, tur: g.tur, tdhp: g.tdhp });   // hazır set: uygulamanın adı
                     })]);
                     showToast(`${HAZIR_GIDER_KARTLARI.length} hazır kart eklendi`);
                   }}>

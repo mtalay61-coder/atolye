@@ -1621,9 +1621,10 @@ function SiparisCard({ mobilBolumAyari, showToast, siparis, cariler, stok, stokR
                               </span>
                             </div>
                             <div style={{ display: "grid", gap: 6 }}>
-                              {urunRenkGrupla(tekilHareketler).map((ug) => {
+                              {urunRenkGrupla(tekilHareketler, stok).map((ug) => {
                                 const grupToplamAdet = ug.items.reduce((s, h) => s + (h.miktar || 0), 0);
-                                const urun = (stok || []).find((p) => p.ad === ug.urunAd);
+                                // Kimlikle (v1.744.83); kimliksiz eski satırda adla — yalnız görsel için.
+                                const urun = (stok || []).find((p) => (ug.urunId ? p.id === ug.urunId : p.ad === ug.urunAd));
                                 const resim = urun ? ((urun.renkResimleri || {})[ug.renk] || urun.kapakResmi) : null;
                                 return (
                                   <div key={ug.key} style={{ background: "var(--erp-panel)", border: "1px solid var(--erp-line-soft)", borderRadius: "var(--erp-r-md)", padding: 8 }}>

@@ -1,0 +1,45 @@
+ürün adı değişikliği · yeni kod
+  önce: {"sonAlis":[["h1",[5,7]],["t1",[100]],["t2",[200]]],"maliyet":[["h1",5.5714],["t1",100],["t2",200]],"gunSonuFiyat":[["h1",5,true],["t1",100,true],["t2",200,true]]}
+
+■ 0 · Ad değişmeden önce doğru mu (aynı fişte farklı fiyatlı iki satır, aynı adlı iki kart)
+  ✓ 0a · son alış: DENEME HAMMADDE [5, 7]; İKİZ KART t1 yalnız [100], t2 yalnız [200] (adla eşleşince ikisi de [100, 200])
+  ✓ 0b · maliyet (son 3 ay, miktar ağırlıklı): h1 (10×5 + 4×7) / 14 = 5,5714; t1 100; t2 200
+  ✓ 0c · fiş satırları ortak hareket kimliğiyle: her satır KENDİ fiyatı ve tutarıyla (10 × 5 = 50, 4 × 7 = 28; 2 × 50, 1 × 60)
+  sonra: {"sonAlis":[["h1",[5,7]],["t1",[100]],["t2",[200]]],"maliyet":[["h1",5.5714],["t1",100],["t2",200]],"gunSonuFiyat":[["h1",5,true],["t1",100,true],["t2",200,true]]}
+
+■ 1 · Ad değişikliğinden sonra DEĞİŞMEMESİ gerekenler
+  ✓ 1a · kart / varyant kimlikleri aynı
+  ✓ 1b · stok miktarları aynı
+  ✓ 1c · fiş toplamları aynı
+  ✓ 1d · cari bakiyeleri aynı
+  ✓ 1e · reçete bağı aynı (kimlikle: h1)
+  ✓ 1f · son alış fiyatları aynı
+  ✓ 1g · maliyet aynı
+  ✓ 1h · gün sonu stok alış fiyatı aynı ve son alıştan
+  ✓ 1i · gün sonu stok fiyatı son alıştan (kart fiyatına düşmüyor) ve İKİZ KART'lar ayrı (100 / 200)
+  ✓ 1j · fiş satırları ad değişince de aynı fiyat / tutarla
+
+■ 2 · Gösterim: güncel ad + işlem anındaki ad ayrıca korunur
+  ✓ 2a · gün sonu fiş kalemi GÜNCEL adla (kimlikten)
+  ✓ 2b · işlem anındaki ad ayrıca (cari satırındaki kopya — kayıt DEĞİŞTİRİLMEDİ)
+  ✓ 2c · fiş satırı güncel adla
+  ✓ 2d · cari satırlarındaki ad kopyası olduğu gibi (toplu değişiklik yok)
+
+■ 3 · Kimliği OLMAYAN eski kayıt: tahminle bağ kurulmaz, belirsizlik görünür
+  ✓ 3a · son alış listesine GİRMEZ (999 yok)
+  ✓ 3b · maliyete GİRMEZ
+  ✓ 3c · belirsiz kayıt ayrıca raporlanır (ürün kartında uyarı)
+  ✓ 3d · aynı adlı iki kart: kimliksiz 'İKİZ KART' kaydı hiçbirine bağlanmaz
+
+■ 4 · 1.744.83 ÖNCESİ yazılmış kayıt (cari satırında urunId YOK — canlıdaki SF-261130001 gibi): ortak hareket kimliğiyle çözülür
+  ✓ 4a · eski kayıtlarda urunId gerçekten yok
+  ✓ 4b · fisToplami: urunId'siz eski kayıtta da ad değişikliği sonrası aynı
+  ✓ 4b · bakiye: urunId'siz eski kayıtta da ad değişikliği sonrası aynı
+  ✓ 4b · sonAlis: urunId'siz eski kayıtta da ad değişikliği sonrası aynı
+  ✓ 4b · maliyet: urunId'siz eski kayıtta da ad değişikliği sonrası aynı
+  ✓ 4b · gunSonuFiyat: urunId'siz eski kayıtta da ad değişikliği sonrası aynı
+  ✓ 4b · gunSonuKalemAdlari: urunId'siz eski kayıtta da ad değişikliği sonrası aynı
+  ✓ 4b · gunSonuIslemAdlari: urunId'siz eski kayıtta da ad değişikliği sonrası aynı
+  ✓ 4b · fisSatirlari: urunId'siz eski kayıtta da ad değişikliği sonrası aynı
+  ✓ 4c · stok satırı yoksa (geçmiş sınırı): h1'e bağlanmaz, son alış boş; kimliksiz olarak raporlanır (ad = güncel ad değil → 0; eski adla 2 değil)
+TAMAM

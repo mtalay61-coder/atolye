@@ -137,7 +137,7 @@ function finansIscilikBirim(urun, araProsesler) {
   return t;
 }
 
-// `baglam` (v1.499.0): { cariler, kurGecmisi, bugun } — hammadde fiyatı önce son alışlardan (077-alis-ortalama).
+// `baglam` (v1.499.0): { cariler, stok, kurGecmisi, bugun } — hammadde fiyatı önce son alışlardan (077-alis-ortalama).
 function finansMamulBirimDegeri(urun, renk, beden, yontem, stok, kurlar, araProsesler, baglam) {
   if (yontem === "satis" || yontem === "alis") {
     const fiyat = parseFloat(yontem === "satis" ? urun.satisFiyati : urun.alisFiyati) || 0;
@@ -182,7 +182,7 @@ function finansUretimDegerleri({ uretim, stok, cariler, kurlar, kurGecmisi, tari
   const bugun = tarih || bugunYerel();
   const bugunMu = !tarih || tarih >= bugunYerel();
   const kurTablosu = kurlar || {};
-  const maliyetBaglami = { cariler, kurGecmisi, bugun };
+  const maliyetBaglami = { cariler, stok, kurGecmisi, bugun };
   const yuv = (x) => Math.round((x || 0) * 100) / 100;
   // Ödenmemiş işçilik: işçilik hareketi kimliği → açık kalan (personel carisinin borç yaşlandırması).
   const odenmemis = new Map();
@@ -329,7 +329,7 @@ function finansRaporSatirlari({ cariler, muhasebe, stok, uretim, araProsesler, k
   const bugunMu = !tarih || tarih >= bugunYerel();
   const kurTablosu = kurlar || (muhasebe && muhasebe.kurlar) || {};
   // Hammadde fiyatı önce son alışlardan (v1.499.0); rapor tarihi itibarıyla — sonraki alışlar sayılmaz.
-  const maliyetBaglami = { cariler, kurGecmisi: muhasebe && muhasebe.kurGecmisi, bugun };
+  const maliyetBaglami = { cariler, stok, kurGecmisi: muhasebe && muhasebe.kurGecmisi, bugun };
   const tl = (tutar, pb) => {
     if ((pb || "TRY") === "TRY") return { tl: tutar, kurYok: null };
     const kur = parseFloat(kurTablosu[pb]);
@@ -631,7 +631,7 @@ function finansNakitAkisi({ cariler, muhasebe, kurlar, defter = "Tümü", tarih,
 function finansMaliyetFarki({ uretim, stok, cariler, kurlar, kurGecmisi, tarih, araProsesler, yalnizTamamlanan = true } = {}) {
   const bugun = tarih || bugunYerel();
   const kurTablosu = kurlar || {};
-  const maliyetBaglami = { cariler, kurGecmisi, bugun };
+  const maliyetBaglami = { cariler, stok, kurGecmisi, bugun };
   const yuv = (x) => Math.round((x || 0) * 100) / 100;
   const nrm = stokAnahtarNrm;
   const iscilikler = new Map();

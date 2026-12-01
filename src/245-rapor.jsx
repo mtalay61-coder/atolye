@@ -423,17 +423,19 @@ function RaporSekmesi({ modulAnahtari, baslik, alanlar, satirlar, raporlar, onRa
   const kaydet = () => {
     const ad = (tanim.ad || "").trim();
     if (!ad) return showToast("Rapora bir ad verin");
-    const kayit = {
+    // YENİ rapor kullanıcı kaydı (v1.744.87, 013): adı kaydetme anında düzelir; var olan raporun adına dokunulmaz.
+    const kayit0 = {
       id: seciliId || uid("rapor"),
       modul: modulAnahtari, ad, kapsam: tanim.kapsam || "ortak",
       sahip: kullaniciAd, guncelleme: new Date().toISOString(),
       tanim: { sutunlar: tanim.sutunlar, suzgecler: tanim.suzgecler, gruplar: tanim.gruplar, siralama: tanim.siralama, kolonAramalari: tanim.kolonAramalari || {}, matris: !!tanim.matris, sutunAyarlari: tanim.sutunAyarlari || {} },
     };
+    const kayit = seciliId ? kayit0 : kullaniciKaydi(kayit0);
     const digerleri = (raporlar || []).filter((r) => r.id !== kayit.id);
     onRaporlarKaydet([...digerleri, kayit]);
     setSeciliId(kayit.id);
     setKirli(false);
-    showToast(`"${ad}" kaydedildi`);
+    showToast(`"${kayit.ad}" kaydedildi`);
   };
   const sil = () => {
     if (!seciliId) return;

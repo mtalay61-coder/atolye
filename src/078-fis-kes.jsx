@@ -29,13 +29,76 @@ function fisYerTutucuDoldur(x, fisNo, anaNo) {
 }
 
 // ---- Sunucu satır biçimleri (saf) — yazma katmanının kullandığı dönüşümlerle AYNI ----
-// Stok hareketi: 035 şemasındaki hareket satırı → stk_yaz satırı (038 `stokV2HareketSatiri`). Renk / ölçü ADIYLA gider; sunucu
-// kimliğe çözer (stk_varyant_coz).
-function fisKesStokSatiri(urunId, h) {
+// Stok hareketi: 035 şemasındaki hareket satırı → stk_yaz satırı (038 `stokV2HareketSatiri`).
+// KİMLİK ESAS, AD GÖSTERİM (v1.744.51): hareketin düştüğü varyant ürünün varyantlarında bulunur (ekranın kullandığı birebir ad eşleşmesi)
+// ve o varyantın SUNUCUDAN gelen renk / ölçü kimliği satırla birlikte gider; sunucu kimlik verilmişse adı aramaz (stk_varyant_coz).
+// Kimlik yoksa (yeni açılan varyant, kimlik vermeyen sunucu, aynı adlı çift) eskisi gibi adla gider — istemci addan kimlik UYDURMAZ.
+// BELİRSİZLİKTE İLK KAYIT SEÇİLMEZ (v1.744.60 — inceleme bulgusu: aynı adlı iki varyantta `.find()` ilk kaydı alıyordu; K2 seçilmiş sipariş
+// kalemi kayıtta K1'e dönüşüyordu). Ad birden çok varyanta denk geliyorsa bir alanın kimliği YALNIZ hepsinde aynıysa döner; değilse boş.
+function fisKesVaryantKimligi(urun, h) {
+  const es = ((urun && urun.variants) || []).filter((x) => (x.renk || "") === (h.renk || "") && (x.beden || "") === (h.beden || ""));
+  const ortak = (al) => { const s = new Set(es.map((x) => al(x) || "")); return s.size === 1 ? ([...s][0] || null) : null; };
+  return { renkId: ortak((x) => x.renkKimlik), olcuId: ortak((x) => x.olcuId) };
+}
+// SİPARİŞ KALEMİNİN KİMLİĞİ KAYITTA DOĞRULANIR (v1.744.55 — kullanıcı: "Ürün değiştiğinde, renk/beden adı aynı kalsa bile eski ürünün
+// kimliği korunmasın; yeniden doğrulansın"; v1.744.60 — inceleme: "Geçerli seçilmiş kimliği korusun; belirsizlikte ilk kaydı seçmesin").
+//   1) Kalemdeki (seçilmiş) kimlik, kalemin ÜRÜNÜNDE o renk + ölçü adıyla bir varyanta aitse AYNEN KORUNUR — aynı adlı K1 / K2'den
+//      kullanıcının seçtiği kayıt, sipariş ürün ya da renk değişmeden kaydedilse de değişmez.
+//   2) Ait değilse (ürün / renk / ölçü değişmiş: bayat kimlik) taşınmaz; ada uyan TEK varyant varsa onun kimlikleri yazılır.
+//   3) Ad birden çok varyanta denk geliyorsa ve geçerli seçim yoksa kimlik YAZILMAZ (tahmin yok — sunucu da belirsizlikte doldurmaz).
+// Varyantlar: sunucunun kimlik deposu (045, aynı adlı kayıtları ayırır); okunamadıysa ürünün yerel varyantları. Saf.
+function kalemKimligiYenile(k, stok) {
+  const { renkId: eskiRenk, olcuId: eskiOlcu, ...kalan } = k || {};
+  const u = (stok || []).find((p) => p.id === kalan.urunId);
+  if (!u) return kalan;
+  const depo = typeof urunKimlikVaryantlari === "function" ? urunKimlikVaryantlari(u.id) : null;
+  const ad = (x) => (x && !(typeof stokV2YerTutucuMu === "function" && stokV2YerTutucuMu(x)) ? String(x) : "");
+  const liste = depo ? depo.map((v) => ({ renkId: v.renkId || null, olcuId: v.olcuId || null, renk: ad(v.renkAd), beden: ad(v.olcuAd) }))
+    : (u.variants || []).map((v) => ({ renkId: v.renkKimlik || null, olcuId: v.olcuId || null, renk: ad(v.renk), beden: ad(v.beden) }));
+  const es = liste.filter((v) => v.renk === ad(kalan.renk) && v.beden === ad(kalan.beden));
+  const yaz = (renkId, olcuId) => ({ ...kalan, ...(renkId ? { renkId } : {}), ...(olcuId ? { olcuId } : {}) });
+  if (eskiRenk || eskiOlcu) {
+    const secili = es.filter((v) => (!eskiRenk || v.renkId === eskiRenk) && (!eskiOlcu || v.olcuId === eskiOlcu));
+    if (secili.length) {
+      const tek = (al) => { const s = new Set(secili.map((v) => al(v) || "")); return s.size === 1 ? ([...s][0] || null) : null; };
+      return yaz(eskiRenk || tek((v) => v.renkId), eskiOlcu || tek((v) => v.olcuId));
+    }
+  }
+  const ortak = (al) => { const s = new Set(es.map((v) => al(v) || "")); return s.size === 1 ? ([...s][0] || null) : null; };
+  return yaz(ortak((v) => v.renkId), ortak((v) => v.olcuId));
+}
+// `acik` (v1.744.52): kullanıcı seçicide MEVCUT bir varyantı KİMLİĞİYLE seçtiyse { varyantId, renkId, olcuId } — satır varyant kimliğiyle
+// gider, sunucu ürün / renk / ölçü / etkinlik bağını doğrular (Paket Y). Ad yalnız gösterim ve tutarlılık denetimi için eşlik eder.
+function fisKesStokSatiri(urunId, h, urun, acik) {
   const cocuk = TABLO_SEMA.urunler.cocuklar.find((c) => c.tablo === "stok_hareketleri");
   const satir = cocuk.cikar({ id: urunId, hareketler: [h] })[0];
+  if (acik && acik.varyantId) {
+    return { ...stokV2HareketSatiri(satir, {
+      renkId: acik.renkId || null, olcuId: acik.olcuId || null,
+      renk: acik.renkId && !stokV2YerTutucuMu(satir.renk) ? satir.renk : null,
+      olcu: acik.olcuId && !stokV2YerTutucuMu(satir.beden) ? satir.beden : null,
+    }), varyantId: acik.varyantId };
+  }
+  // HER FİŞ YOLUNDA (v1.744.55 — teslim, sipariş, cari fişi, tüketim): hareket ürünün MEVCUT ve ETKİN tek varyantına denk geliyorsa
+  // satır o varyantın kimliğiyle gider (yukarıdaki açık seçimle aynı biçim). Pasif varyant / pasif renk-ölçü kaydı ya da aynı adlı iki
+  // varyantta kimlik TAŞINMAZ: satır adla gider, sunucunun bugünkü kararı (pasif renge tüketimin reddi dahil) aynen korunur.
+  const kb = typeof kimlikVaryantBul === "function" ? kimlikVaryantBul(urunId, h.renk, h.beden) : null;
+  if (kb && kb.aktif && kb.renkAktif !== false && kb.olcuAktif !== false) return fisKesStokSatiri(urunId, h, urun, { varyantId: kb.varyantId, renkId: kb.renkId, olcuId: kb.olcuId });
+  // YENİ VARYANT (üründe bu renk + ölçüyle varyant yok): seçilmiş / tek anlamlı renk ve ölçü KİMLİĞİ taşınır. Belirsiz, okunamayan ya da
+  // pasif kayıtta satıra `_kimlikHatasi` yazılır; `fisKesGonder` fişi GÖNDERMEZ (hiçbir şey yazılmaz), sebebi kullanıcıya gösterilir.
+  const urundeVar = !!((urun && urun.variants) || []).find((x) => (x.renk || "") === (h.renk || "") && (x.beden || "") === (h.beden || ""));
+  if (!urundeVar && !kb && typeof stokV2Aktif === "function" && stokV2Aktif() && typeof kimlikYeniVaryantDenetimi === "function" && KIMLIK_DEPOSU.denendi) {
+    const d = kimlikYeniVaryantDenetimi(urunId, h.renk, h.beden, (urun && urun.olcuTipi) || "Beden", typeof _stokV2Tanimlar !== "undefined" ? _stokV2Tanimlar : null);
+    const s = stokV2HareketSatiri(satir, {
+      renkId: d.renkId, olcuId: d.olcuId,
+      renk: stokV2YerTutucuMu(satir.renk) ? null : satir.renk,
+      olcu: stokV2YerTutucuMu(satir.beden) ? null : satir.beden,
+    });
+    return d.hata ? { ...s, _kimlikHatasi: `${(urun && urun.ad) || "Ürün"}: ${d.hata} Yeni rengi / ölçüyü önce ürün kartından ekleyin (kayıt orada seçilir).` } : s;
+  }
+  const kim = fisKesVaryantKimligi(urun, h);
   return stokV2HareketSatiri(satir, {
-    renkId: null, olcuId: null,
+    renkId: stokV2YerTutucuMu(satir.renk) ? null : kim.renkId, olcuId: stokV2YerTutucuMu(satir.beden) ? null : kim.olcuId,
     renk: stokV2YerTutucuMu(satir.renk) ? null : satir.renk,
     olcu: stokV2YerTutucuMu(satir.beden) ? null : satir.beden,
   });
@@ -138,6 +201,12 @@ function fazlaTeslimOnayiAl(fazlalar, aktifKullanici, showToast, sor = (m) => wi
 // eder (zorlama F7'de, `stk_ayar.min_istemci_surum`); eski sunucu bilinmeyen alanı yok sayar — iki yönde de geriye uyumlu.
 const fisIstemciBilgisi = () => ({ surum: SURUM });
 async function fisKesGonder(yuk) {
+  // KİMLİK KAPISI (v1.744.55): yeni varyant açacak bir satırın kimliği belirsiz / okunamıyor / pasifse fiş HİÇ gönderilmez.
+  const stokSatirlari = (y) => [...((((y || {}).stok || {}).satirlar) || []), ...(((((y || {}).bagli || {}).stok || {}).satirlar) || [])];
+  const hatali = stokSatirlari(yuk).find((s) => s && s._kimlikHatasi);
+  if (hatali) throw new Error(hatali._kimlikHatasi);
+  // EMİR KAPISI (v1.744.58): reçeteye bağlı tüketim, üretim emri sunucuya kaydedilmeden gönderilmez (030 `receteBagiEmriBekle`).
+  await receteBagiEmriBekle(stokSatirlari(yuk));
   const r = await supabaseIstek("rpc/fis_kes", { method: "POST", body: JSON.stringify({ p: { ...yuk, istemci: fisIstemciBilgisi() } }) });
   if (!r || !r.fisNo) throw new Error("Sunucu fiş numarası döndürmedi");
   fisKarsilananDuzeltmeBildir(r, "fis_kes");
@@ -284,14 +353,14 @@ function fisKesStokUygula(setStok, etkStok, doldur) {
 
 // YALNIZ STOK SATIRLI FİŞ (saf, v1.733.1 — numune; ileride elle giriş, sayım, açılış): yerel hesabın yer tutuculu (FIS_YER) yeni
 // hareketlerinden `fis_kes` yükü. `fis`: { tur, onek, kaynak, aciklama, kullanici, ek, … } — aile "stok". Satır yoksa `bos`.
-function stokFisiYuku({ fis, eskiStok, yeniStok, istek }) {
+function stokFisiYuku({ fis, eskiStok, yeniStok, istek, kimlik }) {
   const etkStok = fisKesEtkilenen(eskiStok, yeniStok, fisKesDegisenIdler(eskiStok, yeniStok));
   const satirlar = [];
   const kalemler = [];
   const stokHareketleri = [];
   etkStok.yeniler.forEach((u) => (u.hareketler || []).forEach((h) => {
     if (h.fisNo !== FIS_YER) return;
-    satirlar.push(fisKesStokSatiri(u.id, h));
+    satirlar.push(fisKesStokSatiri(u.id, h, u, kimlik && kimlik[h.id]));
     kalemler.push({ urunId: u.id, urunAd: u.ad, renk: h.renk, beden: h.beden, miktar: h.miktar, hareketId: h.id });
     stokHareketleri.push({ ...h, urunId: u.id, urunAd: u.ad });
   }));

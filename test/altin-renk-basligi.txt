@@ -9,7 +9,7 @@
   "sutun": "KALINLIK / RENK"
  },
  "kartMatrisi": {
-  "bolum": "Kalınlık ve Bedenler 2 kalınlık",
+  "bolum": "Kalınlık ve Bedenler 2 kalınlık · 2 varyant",
   "dugme": "Kalınlık Ekle",
   "kose": "Kalınlık"
  },

@@ -19,7 +19,7 @@
  ],
  "tanimlar": {
   "elleEklenen": [
-   "Numune giderleri:uretim:gider"
+   "Numune Giderleri:uretim:gider"
   ],
   "hazirSayisi": 17,
   "kiraKarti": [

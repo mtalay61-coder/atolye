@@ -395,7 +395,7 @@ function FiyatListesiModule({ stok, tanimlar, kurlar, cariler, kurGecmisi, onSto
       if ((tanimlar.fiyatGruplari || []).some((g) => g.ad.toLocaleLowerCase("tr-TR") === ad.toLocaleLowerCase("tr-TR"))) {
         showToast(`"${ad}" adında bir fiyat grubu zaten var — listeden seçin ya da başka ad verin`); return;
       }
-      const g = { id: uid("fgrup"), ad, tip: farkli.tip || "Satış", paraBirimi: farkli.paraBirimi || "TRY" };
+      const g = kullaniciKaydi({ id: uid("fgrup"), ad, tip: farkli.tip || "Satış", paraBirimi: farkli.paraBirimi || "TRY" });   // kullanıcı kaydı (v1.744.87, 013)
       yeniTanimlar = { ...tanimlar, fiyatGruplari: [...(tanimlar.fiyatGruplari || []), g] };
       hedef = fiyatListesiKaynaklari([g]).find((k) => k.grupId === g.id);   // sıraya değil kimliğe bak
     } else {

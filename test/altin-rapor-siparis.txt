@@ -158,7 +158,7 @@
  },
  "hatalar": [],
  "kayit": {
-  "ad": "Renk bazında kalan",
+  "ad": "Renk Bazında Kalan",
   "gruplar": [
    "urun",
    "renk"

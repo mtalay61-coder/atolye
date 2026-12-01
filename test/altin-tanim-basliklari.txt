@@ -55,6 +55,7 @@
   "Sezonlar:açık",
   "Fire Sebepleri:açık",
   "Fiyat Grupları:açık",
+  "Ad Düzeni Kısaltmaları:açık",
   "Özel Kod Alanları:açık"
  ],
  "yenilemeSonrasi": {

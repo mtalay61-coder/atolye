@@ -17,11 +17,12 @@ const cikti = process.argv[3] || path.join(__dirname, "erp.cjs");
 
 // Dışa aktarılacak üst düzey adlar. Test neye bakacaksa buraya eklenir.
 const DISA_AKTAR = [
-  "renkAdVaryantReceteUygula",
+  "renkAdVaryantReceteUygula", "kullaniciKaydi", "sistemKaydi", "gunSonuVerisi", "fisDetaySatirlari", "kimliksizAlislar", "hareketUrunKimligi",
+  "renkKimligiBul", "renkKimlikleriniDamgala", "adDuzenle", "yeniKayitAdlari", "yeniTanimAdlari", "varyantRenksizMi", "renkKimligiTanimli", "renkKimligiDogrulanamaz", "barkodSatiriCokVaryantMi", "KIMLIK_DEPOSU", "stokV2AktifAyarla",   // renksiz ("Standart") kimlik almaz (v1.744.73)
   "fiyatAlanYetkileri", "fiyatDegisiklikleriniSuz", "cariFiyatGrubuSuz",
   "fisIptalYetkisi", "fisIptalDugmesiGizli",   // fiş iptali / Geri Al düğmeleri (v1.744.44)
-  "tanimCakismalari", "tanimOtomatikBirlestir", "tanimCakismaMetni", "tanimYeniKodlariAyir",   // Tanımlar sürüm koşullu yazma (B2)
-  "fisKesStokSatiri", "fisKesCariSatiri", "fisKesKasaHareketi", "fisKesGonder", "fisIptalGonder", "fisKesTabaniKur", "fisKesKasaTabaniKur", "fisYerTutucuDoldur",
+  "tanimCakismalari", "tabansizTaban", "tanimKayipTaban", "tanimBekleyenTabanSakla", "tanimBekleyenTabanSil", "tanimTabanKayipMi", "tanimOtomatikBirlestir", "tanimCakismaMetni", "tanimYeniKodlariAyir",   // Tanımlar sürüm koşullu yazma (B2)
+  "receteKimlikleriniYaz", "recetePaketiDenetle", "receteSatiriMamulRenginde", "receteSatiriBedenAdi", "uretimEmriKimliksizMi", "receteSatirKimlikleriniKoru", "receteKimlikSecimiYaz", "receteTuketimBagi", "stokV2HareketSatiri", "stokV2ReceteBagi", "fisKesStokSatiri", "fisKesVaryantKimligi", "kimlikDeposuKur", "kimlikYeniVaryantDenetimi", "kimlikReddiYaz", "kimlikReddiOku", "kimlikReddiSil", "kimlikReddiUrunde", "kalemKimligiYenile", "kimlikSecimCoz", "kimlikSecimHatasi", "kimlikSecimiYaz", "kimlikSatirKimligi", "kimlikVaryantBul", "stokV2SatirKimligi", "stokV2Cozucu", "fisKesCariSatiri", "fisKesKasaHareketi", "fisKesGonder", "fisIptalGonder", "fisKesTabaniKur", "fisKesKasaTabaniKur", "fisYerTutucuDoldur",
   "FIS_YER", "ANA_FIS_YER", "fisDefteriKuruluAyarla", "fisKesYolu", "defterSunucuFisleriyleBirlestir", "stokFisiSunucuYuku", "stokFisiSunucuSonucu",
   "fisKesEtkilenen", "fisKesDegisenIdler", "kasadanBaglariCikar", "fisSiparisleriGuncelle", "sunucuFisleriniOku", "stokMiktarlariniHesapla", "fisDefterKaydiKur", "siparisTeslimSunucuYuku", "fisKesSiparisKalemleri", "fisKesKalemArtisi", "fisKesKalemleriUygula",   // tek fiş defteri (v1.732.0)
   "uretimTeslimSunucuYuku", "fisKesAltFarki", "uretimSunucuFisSatirlari", "fisKesTabandanCikar",   // üretim teslimi tek fiş (v1.733.0)
