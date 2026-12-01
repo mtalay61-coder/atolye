@@ -11,7 +11,7 @@ begin
   end if;
   if to_regprocedure('public.rct_surum()') is null or to_regprocedure('public.rct_varyant_coz(jsonb)') is null
      or (select position('KR090' in prosrc) = 0 from pg_proc where oid = to_regprocedure('public.rct_varyant_coz(jsonb)')) then
-    raise exception 'Paket R (sürüm 13) kurulu değil — durdurma kipi yalnız kurulu pakette değişir. Hiçbir şey değişmedi.';
+    raise exception 'Paket R (sürüm 14) kurulu değil — durdurma kipi yalnız kurulu pakette değişir. Hiçbir şey değişmedi.';
   end if;
   create or replace function public.rct_surum() returns integer language plpgsql stable security definer set search_path = public as 'begin return 0; end';
 end $$;

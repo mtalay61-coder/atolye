@@ -256,7 +256,7 @@ begin
   -- DURDURMA KİPİ (geri alma hazırlığı; `78-r-durdur.sql`): paket KURULU kalır, reçeteye bağlı tüketim REDDEDİLİR. Paket kaldırılmadan
   -- önce açılır: açık sayfası yeni istemcide kalan cihaz tüketimi eski yoldan DENETİMSİZ geçiremez (paket yerinde ve reddediyor); istemci de
   -- `rct_surum()` 0 döndüğü için göndermez. Reçete bağı taşımayan satır (geri dönüş istemcisi, eski istemci) yukarıda Y yoluna gitti: etkilenmez.
-  if public.rct_surum() < 13 then
+  if public.rct_surum() < 14 then
     raise exception ''KR090: Reçeteye bağlı tüketim sunucuda geçici olarak DURDURULDU (uygulama sürümü değişiyor) — teslim kaydedilmedi, hiçbir şey yazılmadı. Sayfayı yenileyin; uygulama güncel sürüme geçince yeniden deneyin.'' using errcode = ''KR090''; end if;
   -- YALNIZ TESLİM / ARA PROSES İŞLEMİNDEN (sürüm 8): reçeteye bağlı tüketimin bu teslimin beden dağılımına uygunluğu `fis_kes` içinde,
   -- teslim edilen işle (atama) birlikte denetlenir (`rct_teslim_denetle`). O bağlam olmadan (doğrudan stk_yaz / eski fiş kaydı yolu)
@@ -464,7 +464,7 @@ end';
   rec jsonb; mad text; pr text; ne int; n jsonb; e public.uretim_atamalari;
   dag jsonb; toplam numeric; tamir boolean; tamir_h jsonb; dusuldu boolean; verilen jsonb; dagmetin text; isad text; dusulen jsonb; kl jsonb; kn int; gerek jsonb; yazili jsonb;
   x jsonb; s jsonb; hid text; hadi text; b text; adet numeric; birim numeric; tutar numeric; anahtar text; degisken boolean; etkin text;
-  a_kat text; a_tip text; bek jsonb; gruplar jsonb; q numeric; rid text; sayi int; gtut numeric; tercih jsonb; pn int; rn int;
+  a_kat text; a_tip text; bek jsonb; gruplar jsonb; q numeric; rid text; sayi int; gtut numeric; tercih jsonb; pn int; rn int; kg text; kb text;
 begin
   select coalesce(jsonb_agg(s0), ''[]''::jsonb) into bagli from jsonb_array_elements(coalesce(satirlar, ''[]''::jsonb)) s0
    where nullif(btrim(coalesce(s0 ->> ''receteSatirId'', '''')), '''') is not null and nullif(btrim(coalesce(s0 ->> ''receteUrunId'', '''')), '''') is not null;
@@ -593,6 +593,37 @@ begin
       -- İleti kısa ve önemli kısım başta: istemciler (1.744.90 / 1.744.92 / 1.744.93) ret iletisinin ilk 160 karakterini gösterir.
       raise exception ''KR094: Reçetede "%" adımının "%" rengine uyan satırı yok — teslim kaydedilmedi. Reçeteye bu rengin satırını ekleyin (ürün: %, adımın satırı: %).'',
         pr, coalesce(u_renk, ''?''), mad, pn using errcode = ''KR094''; end if;
+    -- SÜRÜM 14 — BEDEN KAPSAMI (KR096; AÇIK-1). Bu teslimde adedi olan HER beden için: adımın emrin rengine uyan (beklenenle aynı aday
+    -- kümesi: kimlikli, prosesi bu adım, hammaddesi kayıtlı; tamirde seçilen) her hammadde grubunda (hammadde + açıklama — istemcinin onay
+    -- kapısı `receteKapsamEksikleri` ile aynı gruplama) o bedene düşen bir satır (`rct_teslim_bedeni`, ölçü KİMLİĞİYLE; kimlik yoksa ad) ya da
+    -- "Tüm Bedenler" satırı olmalı. Yoksa o bedenin teslimi hammaddesiz yalnız mamul yazardı → mamul girişi ve tüketim birlikte reddedilir.
+    -- Yalnız BU teslimin bedenlerine bakılır: 40 + 41''li emirde yalnız 41 teslim edilirken 40''ın kapsamı aranmaz (kısmi teslim meşru).
+    -- Elle verilen ya da önceki kısmi teslimde düşülen hammadde (verilen / dusulen anahtarı) adetten bağımsızdır, gruba bakılmaz.
+    if not dusuldu then
+      select g.grup, d.key into kg, kb
+        from jsonb_each(dag) d
+        cross join (select distinct (r ->> ''hammaddeUrunId'') || ''|'' || coalesce(r ->> ''aciklama'', '''') as grup from jsonb_array_elements(rec) r
+                     where nullif(btrim(coalesce(r ->> ''id'', '''')), '''') is not null and coalesce(r ->> ''proses'', '''') = pr
+                       and exists (select 1 from public.urunler h where h.id = r ->> ''hammaddeUrunId'')
+                       and (not tamir or tamir_h ? (r ->> ''hammaddeUrunId''))
+                       and public.rct_mamul_renk_uygun(r, u_urun, u_renk, nullif(btrim(coalesce(u_ek ->> ''renkId'', '''')), ''''))) g
+       where coalesce(public.rct_sayi(d.value), 0) > 0
+         and not exists (select 1 from jsonb_object_keys(verilen) k where k like split_part(g.grup, ''|'', 1) || ''|%'')
+         and not exists (select 1 from jsonb_array_elements_text(dusulen) k where k like split_part(g.grup, ''|'', 1) || ''|%'')
+         and not exists (select 1 from jsonb_array_elements(rec) r
+                          where nullif(btrim(coalesce(r ->> ''id'', '''')), '''') is not null and coalesce(r ->> ''proses'', '''') = pr
+                            and (r ->> ''hammaddeUrunId'') || ''|'' || coalesce(r ->> ''aciklama'', '''') = g.grup
+                            and public.rct_mamul_renk_uygun(r, u_urun, u_renk, nullif(btrim(coalesce(u_ek ->> ''renkId'', '''')), ''''))
+                            and (btrim(coalesce(r ->> ''mamulBeden'', '''')) = ''Tüm Bedenler''
+                                 or public.rct_teslim_bedeni(r, u_urun, jsonb_build_object(d.key, 1), u_ek -> ''olcuIdleri'') = d.key))
+       order by d.key, g.grup limit 1;
+      if found then
+        select coalesce(ad, split_part(kg, ''|'', 1)) into hadi from public.urunler where id = split_part(kg, ''|'', 1);
+        -- İleti kısa, önemli kısım başta (istemciler ilk 160 karakteri gösterir).
+        raise exception ''KR096: Reçetede "%" adımında "%" için "%" bedeninin satırı yok — teslim kaydedilmedi. Reçeteye bu bedenin satırını ekleyin (ürün: %).'',
+          pr, coalesce(hadi, split_part(kg, ''|'', 1)), kb, mad using errcode = ''KR096'';
+      end if;
+    end if;
     -- KARŞILAŞTIRMA
     for s in select s0 from jsonb_array_elements(bagli) s0 where coalesce(s0 ->> ''receteProses'', '''') = pr loop
       rid := s ->> ''receteSatirId''; q := abs(public.rct_sayi(s -> ''miktar''));
@@ -657,7 +688,7 @@ begin
   end loop;
 end';
   revoke all on function public.rct_teslim_denetle(p jsonb) from public, anon, authenticated;
-  create or replace function public.rct_surum() returns integer language plpgsql stable security definer set search_path = public as 'begin return 13; end';
+  create or replace function public.rct_surum() returns integer language plpgsql stable security definer set search_path = public as 'begin return 14; end';
   revoke all on function public.rct_surum() from public, anon, authenticated;
   grant execute on function public.rct_surum() to authenticated;
   drop trigger if exists rct_recete_koru on public.urunler;

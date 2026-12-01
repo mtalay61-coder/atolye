@@ -473,6 +473,11 @@ end
 # sunucu da teslimi reddetsin. Yalnız 'Üretim' adına bakarak karar verme; ürünün reçetesini ve renk eşleşmesini doğrula."
 #   Fiş türü Üretim ve fişte üretim kimliği varsa: ürün reçetesinin kimlikli, hammaddesi kayıtlı satırları sayılır; en az biri varsa ve
 #   hiçbiri emrin mamul rengine uymuyorsa KR095 — işaretsiz (eski istemci) ve bağsız fiş dahil, teslim bütünüyle reddedilir.
+# ───────── SÜRÜM 14: BEDEN KAPSAMI (1 Aralık, AÇIK-1) ─────────
+# Bulgu: rengi uyan satır olup emrin bir bedenine düşen satır yoksa o bedenin teslimi yalnız mamul yazıyordu (reçete onaydan sonra
+# değişmiş açık üretim, onay kapısı olmayan hurda telafisi, ölçü adı / kimliği ayrışması). Kullanıcı: "Denetim, teslim edilen her beden için
+# gerekli reçete kapsamını kimlikle doğrulasın. 40+41 emrinde yalnız 41 teslimi geçebilmeli; 41'in gerekli reçete kapsamı yoksa mamul
+# girişi ve tüketim birlikte reddedilmeli."  → KR096 (yalnız işaretli fiş; işaretsiz eski istemci: AÇIK-2, sürüm kapısı).
 # ───────── SÜRÜM 9: KISMİ TESLİMİN KALANI ANAHTAR BAŞINA (30 Kasım, inceleme bulgusu) ─────────
 # Bulgu: kalan iş tek genel bayrakla (ek.hammaddeDusuldu) işaretleniyordu; kalan teslimde HİÇBİR tüketim beklenmiyordu. Elle verilen
 # toplam için doğru (ilk teslimde tamamen düştü), reçeteden hesaplanan hammadde için yanlış: 20 + 12 teslimde yalnız 20 çiftin malzemesi.
@@ -544,7 +549,7 @@ declare
   rec jsonb; mad text; pr text; ne int; n jsonb; e public.uretim_atamalari;
   dag jsonb; toplam numeric; tamir boolean; tamir_h jsonb; dusuldu boolean; verilen jsonb; dagmetin text; isad text; dusulen jsonb; kl jsonb; kn int; gerek jsonb; yazili jsonb;
   x jsonb; s jsonb; hid text; hadi text; b text; adet numeric; birim numeric; tutar numeric; anahtar text; degisken boolean; etkin text;
-  a_kat text; a_tip text; bek jsonb; gruplar jsonb; q numeric; rid text; sayi int; gtut numeric; tercih jsonb; pn int; rn int;
+  a_kat text; a_tip text; bek jsonb; gruplar jsonb; q numeric; rid text; sayi int; gtut numeric; tercih jsonb; pn int; rn int; kg text; kb text;
 begin
   select coalesce(jsonb_agg(s0), '[]'::jsonb) into bagli from jsonb_array_elements(coalesce(satirlar, '[]'::jsonb)) s0
    where nullif(btrim(coalesce(s0 ->> 'receteSatirId', '')), '') is not null and nullif(btrim(coalesce(s0 ->> 'receteUrunId', '')), '') is not null;
@@ -673,6 +678,37 @@ begin
       -- İleti kısa ve önemli kısım başta: istemciler (1.744.90 / 1.744.92 / 1.744.93) ret iletisinin ilk 160 karakterini gösterir.
       raise exception 'KR094: Reçetede "%" adımının "%" rengine uyan satırı yok — teslim kaydedilmedi. Reçeteye bu rengin satırını ekleyin (ürün: %, adımın satırı: %).',
         pr, coalesce(u_renk, '?'), mad, pn using errcode = 'KR094'; end if;
+    -- SÜRÜM 14 — BEDEN KAPSAMI (KR096; AÇIK-1). Bu teslimde adedi olan HER beden için: adımın emrin rengine uyan (beklenenle aynı aday
+    -- kümesi: kimlikli, prosesi bu adım, hammaddesi kayıtlı; tamirde seçilen) her hammadde grubunda (hammadde + açıklama — istemcinin onay
+    -- kapısı `receteKapsamEksikleri` ile aynı gruplama) o bedene düşen bir satır (`rct_teslim_bedeni`, ölçü KİMLİĞİYLE; kimlik yoksa ad) ya da
+    -- "Tüm Bedenler" satırı olmalı. Yoksa o bedenin teslimi hammaddesiz yalnız mamul yazardı → mamul girişi ve tüketim birlikte reddedilir.
+    -- Yalnız BU teslimin bedenlerine bakılır: 40 + 41'li emirde yalnız 41 teslim edilirken 40'ın kapsamı aranmaz (kısmi teslim meşru).
+    -- Elle verilen ya da önceki kısmi teslimde düşülen hammadde (verilen / dusulen anahtarı) adetten bağımsızdır, gruba bakılmaz.
+    if not dusuldu then
+      select g.grup, d.key into kg, kb
+        from jsonb_each(dag) d
+        cross join (select distinct (r ->> 'hammaddeUrunId') || '|' || coalesce(r ->> 'aciklama', '') as grup from jsonb_array_elements(rec) r
+                     where nullif(btrim(coalesce(r ->> 'id', '')), '') is not null and coalesce(r ->> 'proses', '') = pr
+                       and exists (select 1 from public.urunler h where h.id = r ->> 'hammaddeUrunId')
+                       and (not tamir or tamir_h ? (r ->> 'hammaddeUrunId'))
+                       and public.rct_mamul_renk_uygun(r, u_urun, u_renk, nullif(btrim(coalesce(u_ek ->> 'renkId', '')), ''))) g
+       where coalesce(public.rct_sayi(d.value), 0) > 0
+         and not exists (select 1 from jsonb_object_keys(verilen) k where k like split_part(g.grup, '|', 1) || '|%')
+         and not exists (select 1 from jsonb_array_elements_text(dusulen) k where k like split_part(g.grup, '|', 1) || '|%')
+         and not exists (select 1 from jsonb_array_elements(rec) r
+                          where nullif(btrim(coalesce(r ->> 'id', '')), '') is not null and coalesce(r ->> 'proses', '') = pr
+                            and (r ->> 'hammaddeUrunId') || '|' || coalesce(r ->> 'aciklama', '') = g.grup
+                            and public.rct_mamul_renk_uygun(r, u_urun, u_renk, nullif(btrim(coalesce(u_ek ->> 'renkId', '')), ''))
+                            and (btrim(coalesce(r ->> 'mamulBeden', '')) = 'Tüm Bedenler'
+                                 or public.rct_teslim_bedeni(r, u_urun, jsonb_build_object(d.key, 1), u_ek -> 'olcuIdleri') = d.key))
+       order by d.key, g.grup limit 1;
+      if found then
+        select coalesce(ad, split_part(kg, '|', 1)) into hadi from public.urunler where id = split_part(kg, '|', 1);
+        -- İleti kısa, önemli kısım başta (istemciler ilk 160 karakteri gösterir).
+        raise exception 'KR096: Reçetede "%" adımında "%" için "%" bedeninin satırı yok — teslim kaydedilmedi. Reçeteye bu bedenin satırını ekleyin (ürün: %).',
+          pr, coalesce(hadi, split_part(kg, '|', 1)), kb, mad using errcode = 'KR096';
+      end if;
+    end if;
     -- KARŞILAŞTIRMA
     for s in select s0 from jsonb_array_elements(bagli) s0 where coalesce(s0 ->> 'receteProses', '') = pr loop
       rid := s ->> 'receteSatirId'; q := abs(public.rct_sayi(s -> 'miktar'));
@@ -737,7 +773,7 @@ begin
   end loop;
 end""")
 
-PAKET_SURUMU = 13
+PAKET_SURUMU = 14
 F["rct_surum"] = ("()", "integer", "stable", "begin return %d; end" % PAKET_SURUMU)
 F["rct_varyant_coz"] = F["rct_varyant_coz"][:3] + (F["rct_varyant_coz"][3].replace("SURUM_SABITI", str(PAKET_SURUMU)),)
 ACIK = {"rct_surum"}   # oturum açmış kullanıcı çağırabilir (yalnız bir sayı döner); ötekiler yalnız sunucu içinden
