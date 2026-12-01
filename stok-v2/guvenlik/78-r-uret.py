@@ -460,6 +460,13 @@ end
 #   KARŞILAŞTIRMA: beklenmeyen satır, aynı satır iki kez, yanlış tutar, EKSİK satır → KR093; teslim bütünüyle reddedilir (tek işlem).
 # Denetim `fis_kes` içinde, satır doğrulamalarından (KR080–KR090) SONRA, alt kayıtlardan (atama) ÖNCE çalışır. İşaret
 # (`fis.ek.receteTuketimi`, istemci 1.744.69+) ya da bağlı satır yoksa (eski istemci) denetim yapılmaz — bugünkü yol.
+# ───────── SÜRÜM 12: REÇETE AÇIĞI — SATIR VAR, RENK UYMUYOR (1 Aralık, canlı bulgu) ─────────
+# Bulgu: emrin mamul rengine uyan satır yoksa beklenen tüketim boş kalıyor, yalnız mamul yazan teslim kabul ediliyordu (10001'in silinen
+# üretiminin teslimleri). Kullanıcı: "Bu proseste reçete satırı bulunduğu hâlde üretimin rengine hiçbir satır uymuyorsa teslim durdurulsun.
+# Proseste hiç reçete satırı yoksa mevcut meşru akış korunsun. Yalnız onay sorusu, hatalı teslimi engellemez."
+#   Sayılan satır: BEKLENEN'in aday satırı (kimliği olan, prosesi bu adım, hammaddesi kayıtlı; tamirde seçilen hammadde). Hiçbiri
+#   `rct_mamul_renk_uygun` değilse KR094 (teslim bütünüyle reddedilir). Beden uyumsuzluğu (renk uyuyor, bu teslimde adet 0) KAPSAM DIŞI.
+#   İlk kısmi teslimde elle verilenin tamamı düşülmüş eski kalan iş (`dusuldu`) denetlenmez. İşaretsiz (eski istemci) fiş: bugünkü yol.
 # ───────── SÜRÜM 9: KISMİ TESLİMİN KALANI ANAHTAR BAŞINA (30 Kasım, inceleme bulgusu) ─────────
 # Bulgu: kalan iş tek genel bayrakla (ek.hammaddeDusuldu) işaretleniyordu; kalan teslimde HİÇBİR tüketim beklenmiyordu. Elle verilen
 # toplam için doğru (ilk teslimde tamamen düştü), reçeteden hesaplanan hammadde için yanlış: 20 + 12 teslimde yalnız 20 çiftin malzemesi.
@@ -531,7 +538,7 @@ declare
   rec jsonb; mad text; pr text; ne int; n jsonb; e public.uretim_atamalari;
   dag jsonb; toplam numeric; tamir boolean; tamir_h jsonb; dusuldu boolean; verilen jsonb; dagmetin text; isad text; dusulen jsonb; kl jsonb; kn int; gerek jsonb; yazili jsonb;
   x jsonb; s jsonb; hid text; hadi text; b text; adet numeric; birim numeric; tutar numeric; anahtar text; degisken boolean; etkin text;
-  a_kat text; a_tip text; bek jsonb; gruplar jsonb; q numeric; rid text; sayi int; gtut numeric; tercih jsonb;
+  a_kat text; a_tip text; bek jsonb; gruplar jsonb; q numeric; rid text; sayi int; gtut numeric; tercih jsonb; pn int; rn int;
 begin
   select coalesce(jsonb_agg(s0), '[]'::jsonb) into bagli from jsonb_array_elements(coalesce(satirlar, '[]'::jsonb)) s0
    where nullif(btrim(coalesce(s0 ->> 'receteSatirId', '')), '') is not null and nullif(btrim(coalesce(s0 ->> 'receteUrunId', '')), '') is not null;
@@ -599,13 +606,16 @@ begin
     dagmetin := coalesce((select string_agg(key || ' × ' || value, ', ' order by key) from jsonb_each_text(dag)), 'yok');
     -- BEKLENEN: güncel reçeteden (istemci 079 / 080 ile aynı seçim)
     bek := '{}'::jsonb; gruplar := '{}'::jsonb;
+    pn := 0; rn := 0;
     if not dusuldu then
       for x in select r from jsonb_array_elements(rec) r where nullif(btrim(coalesce(r ->> 'id', '')), '') is not null and coalesce(r ->> 'proses', '') = pr loop
         hid := x ->> 'hammaddeUrunId';
         select kategori, coalesce(malzeme_tipi, '') into a_kat, a_tip from public.urunler where id = hid;
         if not found then continue; end if;
         if tamir and not (tamir_h ? hid) then continue; end if;
+        pn := pn + 1;   -- sürüm 12: bu prosesin (tamirde: seçilen hammaddenin) kayıtlı hammaddeli reçete satırı
         if not public.rct_mamul_renk_uygun(x, u_urun, u_renk, nullif(btrim(coalesce(u_ek ->> 'renkId', '')), '')) then continue; end if;
+        rn := rn + 1;   -- … ve emrin mamul rengine uyan
         if btrim(coalesce(x ->> 'mamulBeden', '')) = 'Tüm Bedenler' then b := 'Tüm Bedenler'; adet := toplam;
         else b := public.rct_teslim_bedeni(x, u_urun, dag, u_ek -> 'olcuIdleri'); adet := coalesce(public.rct_sayi(dag -> b), 0); end if;
         -- ELLE VERİLEN (anahtar istemcideki gibi: hammadde | siparişin kutu rengi uygulanmış renk | boy)
@@ -632,6 +642,12 @@ begin
         end if;
       end loop;
     end if;
+    -- SÜRÜM 12 — REÇETE AÇIĞI (KR094): prosesin reçete satırı VAR ama hiçbiri emrin mamul rengine uymuyor → beklenen boş kalır ve teslim
+    -- yalnız mamul yazardı (canlı: silinen 10001'in teslimleri). Satır hiç yoksa (tüketimi olmayan proses) bugünkü meşru yol sürer.
+    if pn > 0 and rn = 0 then
+      -- İleti kısa ve önemli kısım başta: istemciler (1.744.90 / 1.744.92 / 1.744.93) ret iletisinin ilk 160 karakterini gösterir.
+      raise exception 'KR094: Reçetede "%" adımının "%" rengine uyan satırı yok — teslim kaydedilmedi. Reçeteye bu rengin satırını ekleyin (ürün: %, adımın satırı: %).',
+        pr, coalesce(u_renk, '?'), mad, pn using errcode = 'KR094'; end if;
     -- KARŞILAŞTIRMA
     for s in select s0 from jsonb_array_elements(bagli) s0 where coalesce(s0 ->> 'receteProses', '') = pr loop
       rid := s ->> 'receteSatirId'; q := abs(public.rct_sayi(s -> 'miktar'));
@@ -696,7 +712,7 @@ begin
   end loop;
 end""")
 
-PAKET_SURUMU = 11
+PAKET_SURUMU = 12
 F["rct_surum"] = ("()", "integer", "stable", "begin return %d; end" % PAKET_SURUMU)
 F["rct_varyant_coz"] = F["rct_varyant_coz"][:3] + (F["rct_varyant_coz"][3].replace("SURUM_SABITI", str(PAKET_SURUMU)),)
 ACIK = {"rct_surum"}   # oturum açmış kullanıcı çağırabilir (yalnız bir sayı döner); ötekiler yalnız sunucu içinden

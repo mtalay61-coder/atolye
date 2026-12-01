@@ -256,7 +256,7 @@ begin
   -- DURDURMA KİPİ (geri alma hazırlığı; `78-r-durdur.sql`): paket KURULU kalır, reçeteye bağlı tüketim REDDEDİLİR. Paket kaldırılmadan
   -- önce açılır: açık sayfası yeni istemcide kalan cihaz tüketimi eski yoldan DENETİMSİZ geçiremez (paket yerinde ve reddediyor); istemci de
   -- `rct_surum()` 0 döndüğü için göndermez. Reçete bağı taşımayan satır (geri dönüş istemcisi, eski istemci) yukarıda Y yoluna gitti: etkilenmez.
-  if public.rct_surum() < 11 then
+  if public.rct_surum() < 12 then
     raise exception ''KR090: Reçeteye bağlı tüketim sunucuda geçici olarak DURDURULDU (uygulama sürümü değişiyor) — teslim kaydedilmedi, hiçbir şey yazılmadı. Sayfayı yenileyin; uygulama güncel sürüme geçince yeniden deneyin.'' using errcode = ''KR090''; end if;
   -- YALNIZ TESLİM / ARA PROSES İŞLEMİNDEN (sürüm 8): reçeteye bağlı tüketimin bu teslimin beden dağılımına uygunluğu `fis_kes` içinde,
   -- teslim edilen işle (atama) birlikte denetlenir (`rct_teslim_denetle`). O bağlam olmadan (doğrudan stk_yaz / eski fiş kaydı yolu)
@@ -464,7 +464,7 @@ end';
   rec jsonb; mad text; pr text; ne int; n jsonb; e public.uretim_atamalari;
   dag jsonb; toplam numeric; tamir boolean; tamir_h jsonb; dusuldu boolean; verilen jsonb; dagmetin text; isad text; dusulen jsonb; kl jsonb; kn int; gerek jsonb; yazili jsonb;
   x jsonb; s jsonb; hid text; hadi text; b text; adet numeric; birim numeric; tutar numeric; anahtar text; degisken boolean; etkin text;
-  a_kat text; a_tip text; bek jsonb; gruplar jsonb; q numeric; rid text; sayi int; gtut numeric; tercih jsonb;
+  a_kat text; a_tip text; bek jsonb; gruplar jsonb; q numeric; rid text; sayi int; gtut numeric; tercih jsonb; pn int; rn int;
 begin
   select coalesce(jsonb_agg(s0), ''[]''::jsonb) into bagli from jsonb_array_elements(coalesce(satirlar, ''[]''::jsonb)) s0
    where nullif(btrim(coalesce(s0 ->> ''receteSatirId'', '''')), '''') is not null and nullif(btrim(coalesce(s0 ->> ''receteUrunId'', '''')), '''') is not null;
@@ -532,13 +532,16 @@ begin
     dagmetin := coalesce((select string_agg(key || '' × '' || value, '', '' order by key) from jsonb_each_text(dag)), ''yok'');
     -- BEKLENEN: güncel reçeteden (istemci 079 / 080 ile aynı seçim)
     bek := ''{}''::jsonb; gruplar := ''{}''::jsonb;
+    pn := 0; rn := 0;
     if not dusuldu then
       for x in select r from jsonb_array_elements(rec) r where nullif(btrim(coalesce(r ->> ''id'', '''')), '''') is not null and coalesce(r ->> ''proses'', '''') = pr loop
         hid := x ->> ''hammaddeUrunId'';
         select kategori, coalesce(malzeme_tipi, '''') into a_kat, a_tip from public.urunler where id = hid;
         if not found then continue; end if;
         if tamir and not (tamir_h ? hid) then continue; end if;
+        pn := pn + 1;   -- sürüm 12: bu prosesin (tamirde: seçilen hammaddenin) kayıtlı hammaddeli reçete satırı
         if not public.rct_mamul_renk_uygun(x, u_urun, u_renk, nullif(btrim(coalesce(u_ek ->> ''renkId'', '''')), '''')) then continue; end if;
+        rn := rn + 1;   -- … ve emrin mamul rengine uyan
         if btrim(coalesce(x ->> ''mamulBeden'', '''')) = ''Tüm Bedenler'' then b := ''Tüm Bedenler''; adet := toplam;
         else b := public.rct_teslim_bedeni(x, u_urun, dag, u_ek -> ''olcuIdleri''); adet := coalesce(public.rct_sayi(dag -> b), 0); end if;
         -- ELLE VERİLEN (anahtar istemcideki gibi: hammadde | siparişin kutu rengi uygulanmış renk | boy)
@@ -565,6 +568,12 @@ begin
         end if;
       end loop;
     end if;
+    -- SÜRÜM 12 — REÇETE AÇIĞI (KR094): prosesin reçete satırı VAR ama hiçbiri emrin mamul rengine uymuyor → beklenen boş kalır ve teslim
+    -- yalnız mamul yazardı (canlı: silinen 10001''in teslimleri). Satır hiç yoksa (tüketimi olmayan proses) bugünkü meşru yol sürer.
+    if pn > 0 and rn = 0 then
+      -- İleti kısa ve önemli kısım başta: istemciler (1.744.90 / 1.744.92 / 1.744.93) ret iletisinin ilk 160 karakterini gösterir.
+      raise exception ''KR094: Reçetede "%" adımının "%" rengine uyan satırı yok — teslim kaydedilmedi. Reçeteye bu rengin satırını ekleyin (ürün: %, adımın satırı: %).'',
+        pr, coalesce(u_renk, ''?''), mad, pn using errcode = ''KR094''; end if;
     -- KARŞILAŞTIRMA
     for s in select s0 from jsonb_array_elements(bagli) s0 where coalesce(s0 ->> ''receteProses'', '''') = pr loop
       rid := s ->> ''receteSatirId''; q := abs(public.rct_sayi(s -> ''miktar''));
@@ -629,7 +638,7 @@ begin
   end loop;
 end';
   revoke all on function public.rct_teslim_denetle(p jsonb) from public, anon, authenticated;
-  create or replace function public.rct_surum() returns integer language plpgsql stable security definer set search_path = public as 'begin return 11; end';
+  create or replace function public.rct_surum() returns integer language plpgsql stable security definer set search_path = public as 'begin return 12; end';
   revoke all on function public.rct_surum() from public, anon, authenticated;
   grant execute on function public.rct_surum() to authenticated;
   drop trigger if exists rct_recete_koru on public.urunler;
