@@ -93,3 +93,9 @@ verirse yeniden denenmez; Ö2 alınıp durulur. Ö2'de stok ya da bakiye Ö0'a d
   ölçüsüz varyant) · Deneme Ürün Bordo Süet / 40 **+2** (son adım) · tek ÜRT stok fişi. İşçilik 10 × 2 = **20**: personel **Fasoncu** ise
   aynı fişte cari **ALACAK 20 TRY** o personele; fasoncu değilse (KESİMHANE proses bölümü) **cari satırı yok**, üretim kaydına KESİMHANE
   tahakkuku 20. Ö1 stok: Bej −4, Bordo Süet / 40 0. Ö2: Bej −2, Bordo Süet / 40 −2, cari bakiye / tahakkuk Ö0 ile aynı.
+- **Ö0 (10002, kullanıcının çıktısı):** atama `atama-mx550086-2hkp` · Kesim · DENEME USTA (fasoncu değil) · 40:2 · verildi true · teslim false ·
+  sonuc / fisNo yok · verilen anahtar 1 (DENEME HAMMADDE Bej / Standart verilen 2 = reçete 2, elle değişiklik yok). P: Bej −2, mamul
+  Bordo Süet / 40 +2, işçilik **cari satırı yok — KESİMHANE tahakkuku 20**, 1 ÜRT stok fişi → Ö-plan'daki yazılı beklentinin "fasoncu
+  değil" kolu, birebir. Stok: Bej / ölçüsüz −2 · Bordo Süet / 40 −2 · Siyah / 40 −4 · renksiz 0. Cari DENEME USTA: Borç 0 · Alacak 0 · 0
+  satır. Aşama Planlandı · tahakkuk 0 · fiş 0. X Ö-plan ile aynı (yeni dış hareket yok). Bu denemede cari etkisi oluşmaz; işçilik
+  tahakkuk olarak ölçülür (A: bölüm tahakkuku 0 → 1 → 0), cari bakiyenin üç ölçümde de 0 kalması beklenir.
