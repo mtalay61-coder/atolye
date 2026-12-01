@@ -86,3 +86,7 @@ K3 / K4 / K9, `r-beden-kapsam` B10, `r-teslim-beden` E1, `surum-kapisi` T2, `ekr
 - **Adım 0 · ön doğrulama:** canlıda SQL çalıştırma erişimi yok (gizli anahtar kullanılmaz); `78-r-durum-salt-okur.sql` (de311258…) ve
   `112-r15-dogrula-salt-okur.sql` (a5f261fa…) kullanıcıya gönderildi, sonuç bekleniyor. Kurulum dosyası ön doğrulama koşulları sağlanınca
   gönderilecek.
+- **Adım 0 · ön doğrulama sonucu (kullanıcının çıktısı):** durum `99|GENEL|KURULU`, sürüm 11, Paket Y / S önkoşulları evet, işlevler
+  dışarıdan çağrılamaz, bugün reddedilecek satır 0 / 0 / 0, kimliksiz emir 0 / 1. 112: sürüm 11 · KR094–KR097 yok · teslim denetimi
+  çağrısı 1 · dışarıdan çağrılamaz evet · kapı BOŞ · fiş kuralları false · açık üretim 0. **Bütün koşullar sağlandı** → kurulum dosyası
+  (`684360b6…1f0c41`, yeniden denetlendi) kullanıcıya gönderildi.
