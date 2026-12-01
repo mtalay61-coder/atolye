@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Atölye ERP 1.744.92</title>
+<title>Atölye ERP 1.744.95</title>
 <!-- KURULABİLİR UYGULAMA (24 Eylül, v1.440.0 — kullanıcı: "uygulamayı kısayol olarak nasıl
      yapacağım masaüstüne / nerede var yükleme"). Tarayıcı bir sayfayı ancak şu üçü varsa
      "kurulabilir" sayıyor: manifest + ikonlar + fetch dinleyen bir servis çalışanı. Üçü de yoktu,
@@ -2493,9 +2493,9 @@ const VIRMAN_SEBEPLERI = [
     "Hesaplar arası aktarım",
     "Kasa devri",
 ];
-const SURUM = "1.744.92";
+const SURUM = "1.744.95";
 const SURUM_TARIHI = "2026-12-01";
-const SURUM_NOTU = "Üretim kartı proses detayında Çıkan sütunu sunucu fişli teslimlerde de doğru (üretim kimliği ve proses bağıyla); reçete satırı olup bu üretime uymayan proses, reçetesiz prosesten ayrı uyarıyla gösteriliyor";
+const SURUM_NOTU = "Önceki sağlam sürüme (1.744.90) dönüş — işlev aynı, yalnız sürüm numarası yüksek";
 // ================= SÜRÜM GEÇMİŞİ (23 Eylül, v1.421.0) =================
 // Kullanıcı: "Bundan sonra sürümlerde yaptığımız değişiklikleri sürüm geçmişine not edelim;
 // kullanıcılar bilgilensin. Tanımlar'da sürüm geçmişi kalsın: neler eklendi, değişti, hata vs."
@@ -2525,7 +2525,7 @@ function donemKilidiEngel(tarihler, showToast, islem = "Kayıt") {
 }
 const SAYFA_SEKMESI_ALANI = { muhasebe: "odemetahsilat", cekler: "odemetahsilat", odemerapor: "odemetahsilat", bankaexcel: "odemetahsilat", teklif: "siparis" }; // teklif: v1.723.0, Sipariş'in alt sekmesi
 const SURUM_GECMISI = [
-    { surum: "1.744.92", tarih: "01.12.2026", eklenen: [], degisen: [], duzeltilen: ["Üretim kartında tamamlanan prosesin detayındaki hammadde tablosu, sunucu fişiyle (ÜRT-…) kesilen teslimlerde Çıkan'ı 0 ve \"eksik\" gösteriyordu; hareketler artık üretim kimliği ve prosesin fiş ailesiyle bulunuyor. Geri alınan (iptal) teslimler sayılmıyor, artan iadesi çıkıştan düşülüyor, mamul girişi tabloya girmiyor. Güncel reçetede proses için satır olduğu hâlde hiçbiri üretimin rengine / bedenine uymuyorsa ayrı uyarı çıkıyor (reçetesiz proses iletisinden ayrı)."] },
+    { surum: "1.744.95", tarih: "01.12.2026", eklenen: [], degisen: ["GERİ DÖNÜŞ SÜRÜMÜ: 1.744.92 ve 1.744.94'teki değişiklikler bu sürümde YOK; kod 1.744.90 (yayındaki) ile aynıdır, yalnız numara aday 1.744.94'ün üstündedir. Üretim açılışında reçete–renk kapısı yoktur; adımlar adla kurulur. Bu sürümde üretim kartının proses detayındaki hammadde tablosu sunucu fişli teslimlerde Çıkan'ı yine 0 ve \"eksik\" gösterir (yalnız gösterim; stok verisi doğru)."], duzeltilen: [] },
     { surum: "1.744.90", tarih: "01.12.2026", eklenen: [], degisen: [], duzeltilen: ["Gün sonunda ürün bağı doğrulanamayan (ürün kimliği bulunamayan eski) fiş satırları artık aynı adlı başka satırlarla birleşmiyor: her biri kendi satır kimliğiyle, o da yoksa tek başına ayrı satırda ve \"(ürün bağı doğrulanamadı)\" işaretiyle görünüyor; hiçbir karta tahminle bağlanmıyor (ekran, e-posta, Excel)."] },
     { surum: "1.744.89", tarih: "01.12.2026", eklenen: [], degisen: [], duzeltilen: ["Gün sonu raporu (ekran, e-posta ve Excel) fiş, üretim ve diğer stok hareketi satırlarını ürün ADIYLA değil KİMLİĞİYLE grupluyor: aynı adlı iki ayrı kart artık tek satırda toplanmıyor; kart yeniden adlandırılınca satırlar ve toplamlar değişmiyor, görünen ad güncel ad. Üretim proses atamalarında model adı da kartın güncel adı."] },
     { surum: "1.744.87", tarih: "01.12.2026", eklenen: [], degisen: ["Ad düzeni artık kaydın kaynağına bakıyor: kullanıcının oluşturduğu kayıt (ürün, cari, Tanımlar listeleri, model, makine / kalıp, gider kartı ve grubu, rapor, hesap, sezon, site grubu) oluşturulurken adı düzenlenir ve \"kullanıcı kaydı\" işaretini taşır; uygulamanın kendiliğinden açtığı kartlar \"sistem kaydı\"dır, adı değişmez. Sayfa yenilense, kayıt başka yoldan (hızlı ekleme, özel kod alanı, site grupları) gitse de kural aynı. Önceki sürümdeki yazılan metni hatırlama yöntemi kaldırıldı."], duzeltilen: ["Telefonda bildirim artık alt menünün ÜSTÜNDE çıkıyor: bildirim görünürken de alt çubuktan ve \"Tümü\" listesinden ekran seçilebiliyor (önceden 4–12 sn örtüyordu). Bildirim yine dokununca kapanır; tablet ve masaüstünde yeri değişmedi."] },
@@ -66122,40 +66122,24 @@ function UretimSiparisKarti({ order: o, onTamEkran, baslangicAcik, acikDisaridan
     const fireSebepleri = (tanimlarFireSebepleri && tanimlarFireSebepleri.length > 0)
         ? tanimlarFireSebepleri.map((x) => (typeof x === "string" ? x : x.ad))
         : ["Malzeme hatası", "İşçilik hatası", "Kalıp / ölçü", "Makine arızası", "İkinci kalite"];
-    // BU PROSESİN HAMMADDE HAREKETİ Mİ? (v1.744.92 — canlı bulgu: Üretim 10001 Kesim teslimi hammaddeyi DOĞRU düşmüştü, kart "ÇIKAN 0 ·
-    // 2 eksik" gösteriyordu.) Eski kural hareketi FİŞ NUMARASIYLA arıyordu (`${siparisNo}-${proses}` ve `…-` ile başlayanlar). Tek fiş
-    // defterinden (v1.733) beri sunucu fişinin numarası "ÜRT-…"; satırın eski adı yalnız `uretimFisAdi`nda kalır (079) → hiçbir sunucu
-    // fişi eşleşmiyordu. Şimdi:
-    //   1. ÜRETİM KİMLİĞİ: hareket `uretimId` taşıyorsa bu kartın kimliği olmalı (sipariş numarası başka üretimde yeniden kullanılabilir).
-    //   2. PROSES BAĞI: satırın adı (`uretimFisAdi`, yoksa eski usul `fisNo`) bu prosesin fiş ailesinden olmalı — taban
-    //      `${siparisNo}-${proses}[atama eki]`, `-İade`, `-EkMalzeme`. Adı bu prosesin adıyla BAŞLAYAN başka bir proses varsa
-    //      ("Kesim" / "Kesim-Ön") onun satırları ayrılır.
-    //   3. Mamul girişi (`-Giriş`, ya da kartın kendi ürünü) ve işçilik (`-İşçilik`) hammadde DEĞİLDİR; eski kural `-Giriş`i de alıyordu.
-    //   4. İPTAL edilen satır (geri alınan teslim / iptal edilen fiş) sayılmaz — yoksa geri al + yeniden teslim çıkışı ikiye katlardı.
-    // `uretimId` taşımayan ESKİ kayıtlarda yalnız ad yeterli sayılır (bu alan eklenmeden önceki üretimlerin detayı kaybolmasın).
-    const prosesAdlari = (o.prosesIlerleme || []).map((x) => x.proses);
-    function buProseseAitMi(h, prosesAdi, urunId) {
-        if (!h || h.iptal)
-            return false;
-        if (urunId && urunId === o.urunId)
-            return false;
-        if (h.uretimId && h.uretimId !== o.id)
-            return false;
-        const ad = String(h.uretimFisAdi || h.fisNo || "");
+    function buProseseAitMi(h, prosesAdi) {
         const on = `${o.siparisNo}-${prosesAdi}`;
-        if (!(ad === on || ad.startsWith(on + "-")))
+        const onekEslesiyor = h.fisNo === on || (h.fisNo && h.fisNo.startsWith(on + "-"));
+        if (!onekEslesiyor)
             return false;
-        if (prosesAdlari.some((pa) => pa !== prosesAdi && pa.startsWith(prosesAdi + "-") && (ad === `${o.siparisNo}-${pa}` || ad.startsWith(`${o.siparisNo}-${pa}-`))))
-            return false;
-        if (/-(Giriş|İşçilik)$/.test(ad))
-            return false;
+        // uretimId alanı VARSA (yeni kayıtlarda hep var) kesin doğrulama için de kontrol edilir — yanlış
+        // eşleşme riskini sıfırlar. Bu alan YOKSA (bu özellik eklenmeden önce oluşmuş eski kayıtlar), sadece
+        // fişNo ön ek eşleşmesi yeterli sayılır — aksi halde eski üretimlerde hammadde/işçilik detayı hiç
+        // görünmez hale gelirdi.
+        if (h.uretimId)
+            return h.uretimId === o.id;
         return true;
     }
     function hammaddeDetayiGetir(prosesAdi) {
         const gruplar = [];
         const index = {};
         (stok || []).forEach((p) => {
-            (p.hareketler || []).filter((h) => buProseseAitMi(h, prosesAdi, p.id)).forEach((h) => {
+            (p.hareketler || []).filter((h) => buProseseAitMi(h, prosesAdi)).forEach((h) => {
                 if (!(p.id in index)) {
                     index[p.id] = gruplar.length;
                     gruplar.push({ urunId: p.id, urunAd: p.ad, renkResimleri: p.renkResimleri || {}, hareketler: [] });
@@ -66164,14 +66148,6 @@ function UretimSiparisKarti({ order: o, onTamEkran, baslangicAcik, acikDisaridan
             });
         });
         return gruplar;
-    }
-    // Güncel reçetede bu prosesin satır sayısı — "hiç satır yok" (meşru tüketimsiz proses) ile "satır var ama bu üretimin rengine /
-    // bedenine uymuyor" (eşleşme hatası adayı) ayrı gösterilir. İkisinde de teslim yalnız mamul yazar ve sunucu kabul eder (R11 beklenen
-    // tüketimi aynı reçete kuralıyla hesaplar); ayrım ancak reçeteye bakarak yapılabilir. GÜNCEL reçete: teslim anındaki reçete farklı
-    // olabilir, ileti bunu söyler.
-    function prosesReceteSatirSayisi(prosesAdi) {
-        const urun = uretimUrunu(o, stok);
-        return urun && Array.isArray(urun.recete) ? urun.recete.filter((r) => r.proses === prosesAdi).length : 0;
     }
     // Bu üretim için reçeteye göre BEKLENEN toplam tüketim. Gerçekleşenle karşılaştırmak, eksik
     // düşen hammaddeyi (reçete kapsamı eksikse ya da bir atama teslim alınmadıysa) görünür kılar.
@@ -66621,21 +66597,12 @@ function UretimSiparisKarti({ order: o, onTamEkran, baslangicAcik, acikDisaridan
                                         return satirlar[k];
                                     };
                                     beklenenler.forEach((b) => { const x = satir(b.ad, b.renk, b.birim); x.beklenen[b.beden || ""] = (x.beklenen[b.beden || ""] || 0) + b.toplam; });
-                                    // ÇIKAN = NET çıkış (v1.744.92): çıkış eksi, artan iadesi (`-İade`) artı yazılır. Eskiden mutlak değer toplanıyordu →
-                                    // iade çıkışa EKLENİYORDU (10 çıkıp 2 iade edilen 12 görünüyordu).
                                     hammaddeGruplari.forEach((g) => g.hareketler.forEach((h) => {
                                         const x = satir(g.urunAd, h.renk);
-                                        x.cikan[h.beden || ""] = (x.cikan[h.beden || ""] || 0) - (Number(h.miktar) || 0);
+                                        x.cikan[h.beden || ""] = (x.cikan[h.beden || ""] || 0) + Math.abs(h.miktar || 0);
                                     }));
-                                    if (!sira.length) {
-                                        const n = prosesReceteSatirSayisi(p.proses);
-                                        return n > 0
-                                            ? React.createElement("div", { "data-uretim-recete-eslesmedi": true, style: { color: "var(--erp-warn)", fontSize: 11, marginBottom: 8 } },
-                                                "G\u00FCncel re\u00E7etede bu proses i\u00E7in ",
-                                                n,
-                                                " sat\u0131r var ama hi\u00E7biri bu \u00FCretimin rengine / bedenine uymuyor \u2014 teslimde hammadde d\u00FC\u015F\u00FClmedi. Re\u00E7eteyi kontrol edin (\u00DCr\u00FCn kart\u0131 \u203A Re\u00E7ete); teslim an\u0131ndaki re\u00E7ete farkl\u0131 olabilir.")
-                                            : React.createElement("div", { style: { color: "var(--erp-text-3)", fontSize: 11, marginBottom: 8 } }, "G\u00FCncel re\u00E7etede bu proses i\u00E7in hammadde tan\u0131ml\u0131 de\u011Fil; teslimde hammadde d\u00FC\u015F\u00FClmedi.");
-                                    }
+                                    if (!sira.length)
+                                        return React.createElement("div", { style: { color: "var(--erp-text-3)", fontSize: 11, marginBottom: 8 } }, "Bu proses i\u00E7in re\u00E7etede hammadde tan\u0131ml\u0131 de\u011Fildi.");
                                     const yuv = (v) => Math.round((v || 0) * 1000) / 1000;
                                     const bedenler = Array.from(new Set(sira.flatMap((k) => [...Object.keys(satirlar[k].cikan), ...Object.keys(satirlar[k].beklenen)])))
                                         .sort((x, y) => (parseFloat(x) || 0) - (parseFloat(y) || 0) || String(x).localeCompare(String(y)));
@@ -76632,7 +76599,7 @@ class HataKalkani extends React.Component {
       style: { padding: 24, fontFamily: "ui-monospace, monospace", background: "#FCE7DA",
                color: "#7A3B22", minHeight: "100vh", whiteSpace: "pre-wrap", lineHeight: 1.6 }
     },
-      React.createElement("h2", { style: { marginTop: 0, color: "#B85C2E" } }, "Uygulama durdu (s\u00FCr\u00FCm 1.744.92)"),
+      React.createElement("h2", { style: { marginTop: 0, color: "#B85C2E" } }, "Uygulama durdu (s\u00FCr\u00FCm 1.744.95)"),
       React.createElement("p", null, "Bu ekran\u0131n g\u00F6r\u00FCnt\u00FCs\u00FCn\u00FC g\u00F6nderin. Verileriniz diskte duruyor, silinmedi."),
       React.createElement("pre", { style: { background: "#fff", padding: 12, borderRadius: 6, overflow: "auto" } },
         String(h && h.message || h) + "\n\n" + String(h && h.stack || "")),
