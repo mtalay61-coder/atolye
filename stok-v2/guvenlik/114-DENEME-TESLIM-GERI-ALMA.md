@@ -168,3 +168,8 @@ Kalıntı alan (`sonuc`, `fisNo`, aşama) düzeltmesi bu plandan ayrı.
   Ö-plan alınmadan "Deneme Fason"a verilmiş (atama-mx55rdqs-zk4f, verilen DENEME HAMMADDE Standart / Standart 5). Fiş 0, eski iz yok. P:
   hammadde Standart / Standart −5 (satır `…6f5i`), Siyah / 40 +5, **işçilik "bölüm KESİMHANE tahakkuku 50" — fasoncu SAYILMIYOR** →
   teslim ALINMADI. Neden: canlıda Tanımlar'daki Fasoncu tipi "Tedarikçi gibi"; cari kaydının alt tipi kontrol ediliyor (117, salt okur).
+- **117 sonucu:** Deneme Fason (`cari-mx55q862-abop`) tip Personel · alt tip **"Fasoncu1"** (≠ "Fasoncu" → kod fasoncu saymaz) · bağlı Kesim.
+  Gerçek fasoncular ŞİTROBEL HAKAN ve MEKVAL SİNAN: alt tip Fasoncu, **tip Tedarikçi**, bağlı proses yok. Tanımlar cari tipleri: Diğer
+  (Tedarikçi gibi), **Fasoncu (Tedarikçi gibi)**, Fasoncu1 (Personel gibi). **Bulgu:** üretim kartının iş verme listesi yalnız tip Personel /
+  Her İkisi carileri gösterir (300 `personelListesi`) → bugünkü gerçek fasoncular normal prosese iş alamaz; fasoncu → cari işçilik yolunu
+  canlıda kullanan cari yok. Düzeltme (kullanıcı): Deneme Fason alt tipini tam "Fasoncu" yap (tip Personel kalsın), 117 + Ö0 yeniden.
