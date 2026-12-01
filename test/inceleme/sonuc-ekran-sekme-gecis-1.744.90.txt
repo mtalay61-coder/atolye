@@ -1,0 +1,43 @@
+ekran-sekme-gecis · istemci 1.744.90 · ISTEMCI_DIZIN /home/user/atolye-gs
+
+══ TELEFON (390×844)
+■ 1 · Stok → TEST HAMMADDE kartı → menüden "Ürün Stok"
+  (menü tıklaması anında bildirim GÖRÜNÜR)
+  (menü tıklaması anında bildirim GÖRÜNÜR)
+  kart açıkken: {"kartlar":["hk1"],"baslikOnde":false,"pencereSekmeleri":1} · menüden Ürün Stok sonrası: {"kartlar":[],"baslikOnde":true,"pencereSekmeleri":1}
+  ✓ 1 · Ürün Stok başlığı ÖNDE, hiçbir kart görünmüyor; hammadde kartı şeritte (kapatılmadı)
+■ 2 · Ürün Stok → DENEME URUN kartı → menüden AYNI "Ürün Stok" (açık sekmeyi yeniden seçme)
+  (menü tıklaması anında bildirim GÖRÜNÜR)
+  kart açıkken: {"kartlar":["mk1"],"baslikOnde":false,"pencereSekmeleri":2} · menüden yeniden Ürün Stok: {"kartlar":[],"baslikOnde":true,"pencereSekmeleri":2}
+  ✓ 2 · kart açıkken başlık örtülü (kart önde); menüden yeniden seçince başlık ÖNDE, kart gizli
+■ 3 · İki ürün kartı arasında geçiş (şeritteki kart sekmeleri)
+  IKINCI açıldı: {"kartlar":["mk2"],"baslikOnde":false,"pencereSekmeleri":3} · DENEME sekmesi: {"kartlar":["mk1"],"baslikOnde":false,"pencereSekmeleri":3} · IKINCI sekmesi: {"kartlar":["mk2"],"baslikOnde":false,"pencereSekmeleri":3} · DENEME'nin iç sekmesi korundu: true
+  ✓ 3 · kartlar arasında geçiş: her tıklamada yalnız seçilen kart görünür; şeritte 3 kart sekmesi (hk1, mk1, mk2) kalır
+■ 4 · IKINCI URUN kartı açıkken şeritteki "Ürün Stok" modül sekmesi (açık sekmeyi şeritten yeniden seçme)
+  {"kartlar":[],"baslikOnde":true,"pencereSekmeleri":3}
+  ✓ 4 · şeritten modül sekmesi: başlık önde, kart gizli
+■ 5 · Kart açıkken menüden BAŞKA modül ("Stok"), sonra kart sekmesiyle geri
+  (menü tıklaması anında bildirim yok)
+  menüden Stok: {"kartlar":[],"baslikOnde":true,"pencereSekmeleri":3} · kart sekmesiyle geri: {"kartlar":["mk1"],"baslikOnde":false,"pencereSekmeleri":3}
+  ✓ 5 · menüden Stok: "Stok Yönetimi" başlığı önde, kart gizli; kart sekmesiyle dönünce DENEME URUN görünür
+  sayfa hatası: []
+
+══ TABLET (820×1180)
+■ 1 · Stok → TEST HAMMADDE kartı → menüden "Ürün Stok"
+  kart açıkken: {"kartlar":["hk1"],"baslikOnde":false,"pencereSekmeleri":1} · menüden Ürün Stok sonrası: {"kartlar":[],"baslikOnde":true,"pencereSekmeleri":1}
+  ✓ 1 · Ürün Stok başlığı ÖNDE, hiçbir kart görünmüyor; hammadde kartı şeritte (kapatılmadı)
+■ 2 · Ürün Stok → DENEME URUN kartı → menüden AYNI "Ürün Stok" (açık sekmeyi yeniden seçme)
+  kart açıkken: {"kartlar":["mk1"],"baslikOnde":false,"pencereSekmeleri":2} · menüden yeniden Ürün Stok: {"kartlar":[],"baslikOnde":true,"pencereSekmeleri":2}
+  ✓ 2 · kart açıkken başlık örtülü (kart önde); menüden yeniden seçince başlık ÖNDE, kart gizli
+■ 3 · İki ürün kartı arasında geçiş (şeritteki kart sekmeleri)
+  IKINCI açıldı: {"kartlar":["mk2"],"baslikOnde":false,"pencereSekmeleri":3} · DENEME sekmesi: {"kartlar":["mk1"],"baslikOnde":false,"pencereSekmeleri":3} · IKINCI sekmesi: {"kartlar":["mk2"],"baslikOnde":false,"pencereSekmeleri":3} · DENEME'nin iç sekmesi korundu: true
+  ✓ 3 · kartlar arasında geçiş: her tıklamada yalnız seçilen kart görünür; şeritte 3 kart sekmesi (hk1, mk1, mk2) kalır
+■ 4 · IKINCI URUN kartı açıkken şeritteki "Ürün Stok" modül sekmesi (açık sekmeyi şeritten yeniden seçme)
+  {"kartlar":[],"baslikOnde":true,"pencereSekmeleri":3}
+  ✓ 4 · şeritten modül sekmesi: başlık önde, kart gizli
+■ 5 · Kart açıkken menüden BAŞKA modül ("Stok"), sonra kart sekmesiyle geri
+  menüden Stok: {"kartlar":[],"baslikOnde":true,"pencereSekmeleri":3} · kart sekmesiyle geri: {"kartlar":["mk1"],"baslikOnde":false,"pencereSekmeleri":3}
+  ✓ 5 · menüden Stok: "Stok Yönetimi" başlığı önde, kart gizli; kart sekmesiyle dönünce DENEME URUN görünür
+  sayfa hatası: []
+
+SONUÇ: 10 geçti · 0 kaldı

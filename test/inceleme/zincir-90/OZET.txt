@@ -1,0 +1,17 @@
+== kosu atolye-gs 2698ae0 const SURUM = "1.744.90": senaryo 275 = AYNI 275 + FARKLI 0 + HATALI 0 + diğer 0 · birim BAŞARISIZ satırı 0
+== kosu atolye-g84 cd8e69d const SURUM = "1.744.91": senaryo 274 = AYNI 274 + FARKLI 0 + HATALI 0 + diğer 0 · birim BAŞARISIZ satırı 0
+== 1.744.90 ekran-renksiz-varyant: SONUÇ: 9 geçti · 0 kaldı (çıkış 0)
+== 1.744.90 ekran-renksiz-barkod-okut: SONUÇ: 9 geçti · 0 kaldı (çıkış 0)
+== 1.744.90 ekran-renksiz-barkod-depo-yok: SONUÇ: 5 geçti · 0 kaldı (çıkış 0)
+== 1.744.90 ekran-sekme-gecis: SONUÇ: 10 geçti · 0 kaldı (çıkış 0)
+== 1.744.90 ekran-bildirim-alt-menu: SONUÇ: 14 geçti · 0 kaldı (çıkış 0)
+== 1.744.90 ekran-ad-duzen: SONUÇ: 15 geçti · 0 kaldı (çıkış 0)
+== 1.744.90 ekran-urun-adi-kimlik: SONUÇ: 16 geçti · 0 kaldı (çıkış 0)
+== 1.744.90 × R11 r11-ekran-recete-zincir: SONUÇ: 12 geçti · 0 kaldı (çıkış 0)
+== 1.744.90 × R11 r11-ekran-emir-kimlik-zincir: SONUÇ: 8 geçti · 0 kaldı (çıkış 0)
+== 1.744.90 × R11 r11-ekran-teslim-beden: SONUÇ: 5 geçti · 0 kaldı (çıkış 0)
+== 1.744.90 × R11 r11-ekran-kismi-teslim: SONUÇ: 8 geçti · 0 kaldı (çıkış 0)
+== 1.744.90 × R11 r11-ekran-urun-karti-kimlik: SONUÇ: 11 geçti · 0 kaldı (çıkış 0)
+== 1.744.90 × R11 r11-ekran-recete-renk-tuketim: SONUÇ: 0 geçti · 0 kaldı (çıkış 0)
+== 1.744.91 geri dönüş geri-donus-0000-okut: SONUÇ: 4 geçti · 0 kaldı (çıkış 0)
+== BİTTİ 2026-12-01T09:18:05Z
