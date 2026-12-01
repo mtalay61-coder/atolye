@@ -16,3 +16,34 @@
 == geri iniş: 11 → 13 → 11 · KR095 gövdede: f · işlevler R11 kurulumuyla birebir: evet
 == geri iniş sonrası geri alma: bütün public işlevleri özgün: evet
 == SUNUCU BÖLÜMÜ BİTTİ 2026-12-01T15:40:43Z
+== 1.744.94 üretim kartı çıkan + reçete açığı: SONUÇ: 14 geçti · 0 kaldı
+== 1.744.94 üretim açılış kapısı: SONUÇ: 4 geçti · 0 kaldı
+== 1.744.94 reçete zinciri: SONUÇ: 12 geçti · 0 kaldı
+== 1.744.94 emir kimlik zinciri: SONUÇ: 8 geçti · 0 kaldı
+== 1.744.94 teslim x beden: SONUÇ: 5 geçti · 0 kaldı
+== 1.744.94 kısmi teslim: SONUÇ: 8 geçti · 0 kaldı
+== 1.744.94 ürün kartı: SONUÇ: 11 geçti · 0 kaldı
+== 1.744.95 üretim kartı çıkan + reçete açığı: SONUÇ: 8 geçti · 6 kaldı
+== 1.744.95 üretim açılış kapısı: SONUÇ: 1 geçti · 3 kaldı
+== 1.744.95 reçete zinciri: SONUÇ: 12 geçti · 0 kaldı
+== 1.744.95 emir kimlik zinciri: SONUÇ: 8 geçti · 0 kaldı
+== 1.744.95 teslim x beden: SONUÇ: 5 geçti · 0 kaldı
+== 1.744.95 kısmi teslim: SONUÇ: 8 geçti · 0 kaldı
+== 1.744.95 ürün kartı: SONUÇ: 11 geçti · 0 kaldı
+== 1.744.91 eski istemci reçete rengi: SONUÇ: 2 geçti · 1 kaldı
+== 1.744.91 eski istemci reçete rengi MAMUL KİMLİKSİZ (canlıya denk): SONUÇ: 3 geçti · 0 kaldı
+== 1.744.94 teslim ölçümü: SONUÇ: 0 geçti · 0 kaldı
+== 1.744.95 teslim ölçümü: SONUÇ: 0 geçti · 0 kaldı
+== 1.744.91 teslim ölçümü: SONUÇ: 0 geçti · 0 kaldı
+== durdurma: 99|GENEL|KURULU — DURDURULDU
+== 1.744.95 durdurma açıkken teslim: SONUÇ: 2 geçti · 1 kaldı
+== 1.744.91 durdurma açıkken teslim: SONUÇ: 3 geçti · 0 kaldı
+== r-api teslim denetimi AÇIK: SONUÇ: 29 geçti · 0 kaldı
+== r-api teslim denetimi KAPALI (satır kuralları): SONUÇ: 67 geçti · 0 kaldı
+== BİTTİ 2026-12-01T17:13:13Z
+== EK: 1.744.95 (geri dönüş = 1.744.90 kodu) üretim kartı 8/14 — kalan 6 BEKLENEN eski gösterim (Çıkan 0, iade toplanır, mamul satırı,
+   "uymuyor" iletisi yok); R13 reddi UE-1 ve CANLI OLAY UV-1 (KR095) geçti. Açılış kapısı 1/4 — geri dönüşte kapı ve kimlikli adım YOK
+   (yayındaki davranış: Taba uyarısız açılır, tek "Üretim" adımı; teslimi R13 durdurur).
+== EK: durdurma 1.744.95 2/3 — R12'deki gibi R'den bağımsız (1.744.69+ istemci durdurmada reçeteli tüketimi göndermez); 1.744.91 3/3.
+== EK: 1.744.91 eski istemci reçete rengi 2/3 — sürüm 11'deki bilinen yol 3 (NOT-yol3.md), değişmedi; kimliksiz 3/3.
+== EK: 0000 okutma 1.744.95 (R13 şablonu): 4/4 (geri dönüşün kod tabanı 1.744.90 → 0000 basar).

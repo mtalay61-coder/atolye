@@ -1,0 +1,22 @@
+istemci 1.744.91 · commit cd8e69d · test.html SHA-256 a78a903727f02d9d61bdb30cf0b23bf9d54c2a1f43ee9fec7c97c9a05e4d31f5
+— eski istemci reçete rengi
+ekran-recete-renk-eski-istemci · istemci 1.744.91 · PostgreSQL kipi (şablon b12_vosyr13) · Paket R sürüm 13
+  başlangıç reçete: ["ASTAR/Siyah:Siyah:r-siyah","ASTAR/Taba:Siyah:r-siyah","DERİ/Siyah:Standart:r-standart","DERİ/Taba:Standart:r-standart","TELA/Siyah:Siyah:r-siyah"]
+
+■ 1 · Ürün kartı › Reçete › DERİ şeridi "kartına sonradan renk eklendi": Siyah modeli için hammadde rengi "Bej" (Standart satır; canlıdaki durum)
+  giden: [{"durum":200,"kod":null,"ileti":"[{\"id\":\"ekr-bot\",\"ad\":\"Ekran Bot\",\"kategori\":\"Mamul\",\"ek\":{\"adAr\":null,\"adEn\":null,\"adRu\":null,\"webGrup\":null,\"barkodNo\":null,\"olusturma\":\"2026-11-26T18:47:15.238013+00:00\",\"vitrinSira\":0,\"vitrindeMi\":false,\"webAciklamaAr\":null,\"webAciklamaEn\":null,\"webAciklam"}] · bildirim: 
+  sunucudaki reçete: ["ASTAR/Siyah:Siyah:r-siyah","ASTAR/Taba:Siyah:r-siyah","DERİ/Siyah:Bej:r-bej","DERİ/Taba:Standart:r-standart","TELA/Siyah:Siyah:r-siyah"] · inceleme kaydı: []
+  ✓ 1 · kabul (HTTP 2xx, KR081 yok); DERİ/Siyah satırı Bej ve kimliği r-bej (yeni addan yeniden bulundu); DERİ/Taba ve ASTAR satırları değişmedi; inceleme kaydı yok
+
+■ 2 · ASTAR hücresindeki renk kutusu: "Siyah" → "Kahve" (yer tutucu olmayan kayıt; kutu yalnız tıklanan hücreyi — Siyah modelinin satırını — değiştirir)
+  giden: [{"durum":200,"kod":null,"ileti":"[{\"id\":\"ekr-bot\",\"ad\":\"Ekran Bot\",\"kategori\":\"Mamul\",\"ek\":{\"adAr\":null,\"adEn\":null,\"adRu\":null,\"webGrup\":null,\"barkodNo\":null,\"olusturma\":\"2026-11-26T18:47:15.238013+00:00\",\"vitrinSira\":0,\"vitrindeMi\":false,\"webAciklamaAr\":null,\"webAciklamaEn\":null,\"webAciklam"}] · bildirim: 
+  sunucudaki reçete: ["ASTAR/Siyah:Kahve:r-kahve","ASTAR/Taba:Siyah:r-siyah","DERİ/Siyah:Bej:r-bej","DERİ/Taba:Standart:r-standart","TELA/Siyah:Siyah:r-siyah"] · inceleme kaydı: []
+  ✓ 2 · kabul; ASTAR/Siyah satırı Kahve ve kimliği r-kahve; ASTAR/Taba satırı (ekranda değiştirilmedi) aynen; satır sayısı 5; inceleme kaydı yok
+
+■ 3 · TELA'nın eksik Taba hücresi: hammadde rengi "Kahve" (Siyah model satırı silinmeden kopyalanır; kopya r-siyah kimliğini taşır)
+  giden: [{"durum":400,"kod":"KR081","ileti":"{\"code\":\"KR081\",\"message\":\"KR081: \\\"TELA\\\" satırında renk adı \\\"Kahve\\\" ile kimliğin adı \\\"Siyah\\\" çelişiyor — hangisi doğru belli değil, reçete kaydedilmedi.\",\"details\":null,\"hint\":null}"}] · bildirim: 
+  sunucudaki reçete: ["ASTAR/Siyah:Kahve:r-kahve","ASTAR/Taba:Siyah:r-siyah","DERİ/Siyah:Bej:r-bej","DERİ/Taba:Standart:r-standart","TELA/Siyah:Siyah:r-siyah"] · inceleme kaydı: ["stok:items"]
+  ✗ KALDI 3 · kabul; yeni TELA/Taba satırı Kahve ve kimliği r-kahve; kaynak TELA/Siyah satırı değişmedi; satır sayısı 6; inceleme kaydı yok — görülen [false,["TELA/Siyah:Siyah:r-siyah"],5,["stok:items"]] · beklenen [true,["TELA/Siyah:Siyah:r-siyah","TELA/Taba:Kahve:r-kahve"],6,[]]
+
+  sayfa hatası: []
+SONUÇ: 2 geçti · 1 kaldı

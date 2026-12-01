@@ -1,0 +1,68 @@
+istemci 1.744.94 · commit 5e9e970 · test.html SHA-256 23b2dc6d602cb2d849cfdf86c35137f7a7ef9a3d32fec7ea0ad425664f1a133b
+— üretim kartı çıkan + reçete açığı
+ekran-uretim-cikan · istemci 1.744.94 · PostgreSQL kipi (şablon b12_vosyr13) · Paket R sürüm 13
+
+■ UT · Siyah 40×1 41×1 · Kesim tam teslim → geri al → yeniden teslim (reçete: DERİ 1 × 2 = 2)
+  teslim: ÜRT-261201001 · UT tüm prosesler tamamlandı — mamul stoğa eklendi
+  tam teslimden sonra: sunucu {"deri":-2,"mamul":2,"bagli":1} · fişler ["Kesim işaret=true · ekr-bot 1, ekr-bot 1, h-deri -2 [rk1]"]
+    kart: ["DERİ · Siyah | çıkan 2 ad | beklenen 2"]
+  ✓ UT-1 · sunucu: DERİ −2 reçete satırına bağlı, mamul +2
+  ✓ UT-2 · kart: Çıkan = Beklenen = 2, eksik yok
+  geri al: 1 teslimden sonuncusu geri alındı · bildirim: "Kesim" için 2 adetlik teslim alma işlemi geri alındı — hammadde ve işçilik geri alındı
+  geri almadan sonra: sunucu {"deri":0,"mamul":0,"bagli":0} · fişler ["İPTAL Kesim işaret=true · ekr-bot 1, ekr-bot 1, h-deri -2 [rk1]"]
+    kart: ["adım tamamlanmadı (detay yok)"]
+  ✓ UT-3 · geri alma: sunucuda geçerli hareket kalmadı, adım açık (kartta matris yok)
+  yeniden teslim: ÜRT-261201002 · UT tüm prosesler tamamlandı — mamul stoğa eklendi
+  yeniden teslimden sonra: sunucu {"deri":-2,"mamul":2,"bagli":1} · fişler ["İPTAL Kesim işaret=true · ekr-bot 1, ekr-bot 1, h-deri -2 [rk1]","Kesim işaret=true · ekr-bot 1, ekr-bot 1, h-deri -2 [rk1]"]
+    kart: ["DERİ · Siyah | çıkan 2 ad | beklenen 2"]
+  ✓ UT-4 · yeniden teslim: iptal edilen fiş Çıkan'a SAYILMAZ (2, 4 değil)
+
+■ UK · Siyah 40×2 41×2 · Kesim kısmi (41×2) → kalan (40×2) → son teslimi geri al → kalanı yeniden teslim (beklenen 4)
+  1. kısmi: ÜRT-261201003 · 4 adetlik atama teslim alındı (DERİ -2 ad [1×2]) — bu kısım mamul stoğa eklendi — 2 çift ustada kaldı; aynı ustada açık iş olarak duruyor, sonra teslim alınabilir.
+  1. kısmiden sonra: sunucu {"deri":-2,"mamul":2,"bagli":1} · fişler ["Kesim işaret=true · ekr-bot 2, h-deri -2 [rk1]"]
+    kart: ["adım tamamlanmadı (detay yok)"]
+  ✓ UK-1 · kısmi: sunucu DERİ −2 / mamul +2; adım tamamlanmadı
+  2. kısmi (kalan): ÜRT-261201004 · UK tüm prosesler tamamlandı — mamul stoğa eklendi
+  2. kısmiden sonra: sunucu {"deri":-4,"mamul":4,"bagli":2} · fişler ["Kesim işaret=true · ekr-bot 2, h-deri -2 [rk1]","Kesim işaret=true · ekr-bot 2, h-deri -2 [rk1]"]
+    kart: ["DERİ · Siyah | çıkan 4 ad | beklenen 4"]
+  ✓ UK-2 · iki kısmi teslim TOPLANIR: sunucu DERİ −4, kart Çıkan 4 = Beklenen 4
+  geri al (son teslim): 2 teslimden sonuncusu geri alındı · bildirim: "Kesim" için 2 adetlik teslim alma işlemi geri alındı — hammadde ve işçilik geri alındı
+  son teslim geri alındıktan sonra: sunucu {"deri":-2,"mamul":2,"bagli":1} · fişler ["Kesim işaret=true · ekr-bot 2, h-deri -2 [rk1]","İPTAL Kesim işaret=true · ekr-bot 2, h-deri -2 [rk1]"]
+    kart: ["adım tamamlanmadı (detay yok)"]
+  ✓ UK-3 · son teslim geri alındı: sunucu DERİ −2, adım yeniden açık
+  kalan yeniden teslim: ÜRT-261201005 · UK tüm prosesler tamamlandı — mamul stoğa eklendi
+  kalan yeniden teslim edildikten sonra: sunucu {"deri":-4,"mamul":4,"bagli":2} · fişler ["Kesim işaret=true · ekr-bot 2, h-deri -2 [rk1]","İPTAL Kesim işaret=true · ekr-bot 2, h-deri -2 [rk1]","Kesim işaret=true · ekr-bot 2, h-deri -2 [rk1]"]
+    kart: ["DERİ · Siyah | çıkan 4 ad | beklenen 4"]
+  ✓ UK-4 · yeniden tamamlandı: Çıkan 4 (iptal edilen 2. teslim sayılmadı) = Beklenen 4
+
+■ UE · Taba 40×2 · Kesim — reçetenin Kesim satırı yalnız Siyah mamul için (EŞLEŞME YOK)
+  teslim: Teslim kaydedilemedi — hiçbir değişiklik yapılmadı (KR095: Reçetede bu üretimin "Taba" rengine bağlı hiçbir satır yok — teslim kaydedilmedi. Reçeteye bu rengin satırlarını ekleyin (ürün: Ekran Bot, reçete satırı:)
+  teslimden sonra: sunucu {"deri":0,"mamul":0,"bagli":0} · fişler []
+    kart: ["adım tamamlanmadı (detay yok)"]
+  ✓ UE-1 · R13: teslim DURDU — ürünün reçetesinde Taba'ya bağlı HİÇ satır yok (KR095); fiş yok, stok yok, atama açık, ekranda neden ve yapılacak iş görünür
+
+■ UD · Siyah 40×2 · Dikim — reçetede Dikim satırı HİÇ yok (meşru tüketimsiz proses)
+  teslim: ÜRT-261201006 · UD tüm prosesler tamamlandı — mamul stoğa eklendi
+  teslimden sonra: sunucu {"deri":0,"mamul":2,"bagli":0} · fişler ["Dikim işaret=true · ekr-bot 2"]
+    kart: ["tablo yok","Güncel reçetede bu proses için hammadde tanımlı değil; teslimde hammadde düşülmedi."]
+  ✓ UD-1 · sunucu: DERİ 0, mamul +2 (meşru)
+  ✓ UD-2 · R12: reçetesiz proses (Dikim) DURMADI; kart "tanımlı değil" der
+
+■ UB · Siyah 40×2 · Ütü — rengi uyan satır var ama yalnız 41 bedeni için (sürüm 12 kapsamı DIŞI: renk uyuyor)
+  teslim: ÜRT-261201007 · UB tüm prosesler tamamlandı — mamul stoğa eklendi
+  teslimden sonra: sunucu {"deri":0,"mamul":2,"bagli":0} · fişler ["Ütü işaret=true · ekr-bot 2"]
+    kart: ["tablo yok","Güncel reçetede bu proses için 1 satır var ama hiçbiri bu üretimin rengine / bedenine uymuyor — teslimde hammadde düşülmedi. Reçeteyi kontrol edin (Ürün kartı › Reçete); teslim anındaki reçete farklı olabilir."]
+  ✓ UB-1 · beden uyumsuzluğu durdurulmaz (kural yalnız renk): DERİ 0, mamul +2; kart "uymuyor" uyarısı gösterir
+
+■ UV · CANLI OLAY: Taba 40×2, tek varsayılan "Üretim" adımı (reçetede Taba satırı yok)
+  teslim: Teslim kaydedilemedi — hiçbir değişiklik yapılmadı (KR095: Reçetede bu üretimin "Taba" rengine bağlı hiçbir satır yok — teslim kaydedilmedi. Reçeteye bu rengin satırlarını ekleyin (ürün: Ekran Bot, reçete satırı:)
+  teslimden sonra: sunucu {"deri":0,"mamul":0,"bagli":0} · fişler []
+    kart: ["adım tamamlanmadı (detay yok)"]
+  ✓ UV-1 · R13: 'Üretim' adımlı mevcut üretimin teslimi DURDU (KR095) — fiş / stok yok, atama açık
+
+■ UO · eski usul kayıt (fiş no = satır adı, üretim kimliği yok): DERİ −3, iade +1, mamul girişi +2 · beklenen 2
+    kart: ["DERİ · Siyah | çıkan 2 ad | beklenen 2"]
+  ✓ UO · eski kayıt hâlâ bulunur; Çıkan NET (3 − 1 iade = 2), mamul girişi hammadde tablosuna girmez
+
+  sayfa hatası: []
+SONUÇ: 14 geçti · 0 kaldı

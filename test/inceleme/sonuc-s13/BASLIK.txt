@@ -5,3 +5,10 @@ Paket R sürüm 13 · dal claude/paket-r-s13 · commit 49f0183
 78-r-durdur.sql SHA-256 2869a73c6fb7451d0e2dde5bab926846e2e8fb1eba377f094a8b0fe7abbceadc
 78-r-surdur.sql SHA-256 356423310c6dd5c9d5fd27af56ec32d3d19cba957431d4a2ca370c25aa5d8b01
 tarih: 2026-12-01T15:39:23Z
+Paket R sürüm 13 · dal claude/paket-r-s13 · commit 4703556
+78-r-uygula.sql SHA-256 5efd2e61c73ba7c07ba540c8146d12526f316697a8b849a18dcb1cbaeffdcfae
+78-r-geri-al.sql SHA-256 a9f067c1ebeb1de5604af848d3b38929402cf9efeefed5fb3b50d03df7c724cf
+78-r-durum-salt-okur.sql SHA-256 de311258d2440c87f327a717bdbe0b80bdfa19da7bd24d0d33b8c1213925365d
+78-r-durdur.sql SHA-256 2869a73c6fb7451d0e2dde5bab926846e2e8fb1eba377f094a8b0fe7abbceadc
+78-r-surdur.sql SHA-256 356423310c6dd5c9d5fd27af56ec32d3d19cba957431d4a2ca370c25aa5d8b01
+tarih: 2026-12-01T16:28:52Z
