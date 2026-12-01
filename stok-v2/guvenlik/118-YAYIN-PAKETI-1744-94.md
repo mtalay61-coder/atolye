@@ -160,3 +160,15 @@ Kayıt: `test/inceleme/kosu-yayin-1.744.94/kosu.log`. Altın dosyalarına bu tur
   hatırladığı kırmızı / turuncu durum: hammaddede Standart rengi yokken (2) ya da (4)/boş. **AÇIK-7 (ayrı iş, onay bekler):** hem renkli hem
   "Standart" varyantı olan hammaddede (3) kuralı tahmini sessizce yazıyor; öneri: böyle hammaddede yeni renk boş (turuncu) kalsın ya da
   en azından kırmızı "kontrol edin" işareti alsın. 1047 hücresi kullanıcıda; 1047 üretimi açmadan önce doğru renk seçilmeli.
+- **119 sonucu (kullanıcının çıktısı) — BULGU:** Deneme Ürün reçetesinde DENEME HAMMADDE satırları: 1007 - Bej → "Bej" (kimlik Bej) ve
+  1009 - Bordo Süet → "Bej" (kimlik Bej) tutarlı; 1068 - Siyah → "Standart", kimlik YOK (renksiz, tutarlı); **1047 - BEJ NAPA ve 1069 - Haki
+  Napa → ad "Standart" (yer tutucu) ama renk kimliği BEJ'in (`renk-mw7p2114-l7k6`)** — ad ile kimlik çelişiyor. Hammadde varyantları: Bej
+  (kimlikli) + RENKSİZ. Tanımlar'da ayrıca gerçek bir "Standart" renk kaydı var (`renk-mwbwi57k-hftl`).
+  **Neden (koddan; 1.744.90 ile aynı, bu yayında değişmedi):** 055 `grupYeniRenkSatirlari` yeni renk satırını en çok satırı olan rengin
+  satırından KOPYALIYOR (`{...rest, mamulRenk, renk: cozum.renk}`); `renk` adı değişiyor ama `renkId` örnek satırdan (Bordo Süet → Bej)
+  aynen kalıyor. **Etki:** sunucu (Paket R ≥ 11) yer tutucu adlı satırda kimliği yok sayar → tüketim renksiz varyanta (durum sorgusunun
+  "rengi yer tutucu olup kimlik alanı dolu (yok sayılır)" sayısı canlıda 89 — aynı kaynaktan olabilir). Kural (1) ya da (2) gerçek bir renk
+  adı seçerse ad ≠ kimlik olur → sunucu "ad–kimlik çelişkili" ile teslimi REDDEDER (bugün canlıda 0). Veri bozulmaz, teslim durabilir.
+  **AÇIK-7 genişledi (ayrı iş, onay bekler):** (i) yeni renkte kopyalanan satırın `renkId`'si yeniden çözülmeli / yer tutucuda boşaltılmalı;
+  (ii) hem renkli hem renksiz hammaddede "Standart" tahmini işaretsiz yazılmamalı; (iii) reçete tablosunda renksiz "Standart" değil
+  "Renksiz" yazılmalı; (iv) canlıdaki etkilenmiş satırlar için salt okur tarama + kullanıcı onaylı düzeltme. 1.744.94 geri dönüşü gerekmez.
