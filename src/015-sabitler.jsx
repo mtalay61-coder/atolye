@@ -492,7 +492,7 @@ const VIRMAN_SEBEPLERI = [
   "Hesaplar arası aktarım",
   "Kasa devri",
 ];
-const SURUM = "1.744.88";
+const SURUM = "1.744.91";
 const SURUM_TARIHI = "2026-11-30";
 const SURUM_NOTU = "Önceki sağlam sürüme (1.744.48) dönüş — işlev aynı, yalnız sürüm numarası yüksek";
 
@@ -525,6 +525,7 @@ function donemKilidiEngel(tarihler, showToast, islem = "Kayıt") {
 const SAYFA_SEKMESI_ALANI = { muhasebe: "odemetahsilat", cekler: "odemetahsilat", odemerapor: "odemetahsilat", bankaexcel: "odemetahsilat", teklif: "siparis" };   // teklif: v1.723.0, Sipariş'in alt sekmesi
 
 const SURUM_GECMISI = [
+  { surum: "1.744.91", tarih: "01.12.2026", eklenen: [], degisen: ["GERİ DÖNÜŞ SÜRÜMÜ: 1.744.49–1.744.90 arasındaki değişiklikler bu sürümde YOK; kod 1.744.48 ile aynıdır, yalnız numara aday 1.744.90'ın üstündedir. 1.744.84 / 1.744.86 / 1.744.88 kayıtlarındaki notlar aynen geçerlidir. Ayrıca: gün sonu raporu ürünleri adla gruplar (aynı adlı kartlar tek satırda toplanabilir; ürün bağı doğrulanamayan satır işaretlenmez)."], duzeltilen: [] },
   { surum: "1.744.88", tarih: "01.12.2026", eklenen: [], degisen: ["GERİ DÖNÜŞ SÜRÜMÜ: 1.744.49–1.744.87 arasındaki değişiklikler bu sürümde YOK; kod 1.744.48 ile aynıdır, yalnız numara aday 1.744.87'nin üstündedir. 1.744.84 / 1.744.86 kayıtlarındaki notlar aynen geçerlidir. Ayrıca: telefonda bildirim alt menüyü örtebilir (1.744.87 düzeltmesi yok); 1.744.87'nin kayıtlara yazdığı kayitKaynagi alanı kullanılmaz, silinmez."], duzeltilen: [] },
   { surum: "1.744.86", tarih: "30.11.2026", eklenen: [], degisen: ["GERİ DÖNÜŞ SÜRÜMÜ: 1.744.49–1.744.85 arasındaki değişiklikler bu sürümde YOK; kod 1.744.48 ile aynıdır, yalnız numara aday 1.744.85'in üstündedir. 1.744.84 kaydındaki notlar aynen geçerlidir (sekme düzeltmesi, ad düzeni, ürün kimliği düzeltmesi yok; 1.744.83+ cari satırlarındaki urunId kullanılmaz, silinmez)."], duzeltilen: [] },
   { surum: "1.744.84", tarih: "30.11.2026", eklenen: [], degisen: ["GERİ DÖNÜŞ SÜRÜMÜ: 1.744.49–1.744.83 arasındaki değişiklikler bu sürümde YOK; kod 1.744.48 ile aynıdır, yalnız numara aday 1.744.83'ün üstündedir. 1.744.77 kaydındaki BARKOD, KISMİ TESLİM ve BİLİNEN AÇIK notları aynen geçerlidir. 1.744.80'in sekme düzeltmesi, 1.744.81'in ad düzeni ve 1.744.83'ün ürün kimliği düzeltmesi bu sürümde yoktur: kart adı değişince fişte fiyat \"—\" kalabilir, gün sonu eski adı gösterebilir, son alış / maliyet adla eşleşir. 1.744.83'ün yazdığı cari satırlarındaki ürün kimliği (urunId) bu sürümde kullanılmaz ama silinmez (ek alanında kalır)."], duzeltilen: [] },
