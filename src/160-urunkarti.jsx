@@ -226,7 +226,11 @@ function ReceteRenkSecimi({ hammaddeId, yr, onChange, children, value, style, ti
   if (!yr) return <select value={value} onChange={onChange} style={style} title={title} className={className} {...rest}>{children}</select>;
   const kart = hammaddeRenkSecenekleri(hammaddeId, yr.tumUrunler);
   const bos = !value;
-  const etiket = bos ? "eşleştir…" : `${value}${kart.length && !kart.includes(value) ? " (stokta yok)" : ""}`;
+  // RENKSİZ AYRI YAZILIR (v1.744.96, AÇIK-7 — kullanıcı: "renksiz ise renksiz diyor"; stok kartı 1.744.73'ten beri "Renksiz" yazıyor).
+  // Değer aynı kalır ("Standart" yer tutucu = renksiz varyant; sunucu da öyle çözer); yalnız görünen ad. Tanımlar'daki gerçek "Standart"
+  // renk kaydı reçetede renk olarak kullanılamaz (sunucu yer tutucu adın kimliğini yok sayar, KR077) — bu yüzden ayrı seçenek değildir.
+  const renksizMi = !bos && typeof stokV2YerTutucuMu === "function" && stokV2YerTutucuMu(value);
+  const etiket = bos ? "eşleştir…" : renksizMi ? "Renksiz" : `${value}${kart.length && !kart.includes(value) ? " (stokta yok)" : ""}`;
   const ac = () => {
     // Kutu yatay kaydırmanın dışında kalmışsa önce görünür yere getirilir (v1.636.0): sağdaki sütunda açılan liste ekran
     // dışına konumlanmasın.
@@ -271,7 +275,8 @@ function ReceteRenkArama({ hammaddeId, yr, onSec, onKapat, secili }) {
   const kart = hammaddeRenkSecenekleri(hammaddeId, yr.tumUrunler);
   const tanim = (yr.tanimlarRenkler || []).map((r) => r.ad).filter((ad) => ad && !kombinasyonEtiketiFormatindaMi(ad) && !kart.some((k) => nrm(k) === nrm(ad)));
   const t = nrm(q);
-  const uyan = (ad) => !t || nrm(ad).includes(t);
+  const yerTutucu = (ad) => typeof stokV2YerTutucuMu === "function" && stokV2YerTutucuMu(ad);
+  const uyan = (ad) => !t || nrm(ad).includes(t) || (yerTutucu(ad) && "renksiz".includes(t));
   const sirala = (l) => l.filter(uyan).sort((a, b) => (nrm(b).startsWith(t) ? 1 : 0) - (nrm(a).startsWith(t) ? 1 : 0));
   // KİMLİKLİ SEÇENEK (v1.744.57 — "seçeneğin değeri ID olsun; aynı adlı kayıtlar tür ve kodla ayırt edilsin"): hammaddede aynı adla
   // birden çok ETKİN renk kaydı varsa her kayıt AYRI seçenek olur (etiket: tür · kod); seçilen kaydın kimliği reçete satırına yazılır
@@ -303,7 +308,7 @@ function ReceteRenkArama({ hammaddeId, yr, onSec, onKapat, secili }) {
         {sonuc.map((s) => (
           <button key={s.renkId || s.ad} type="button" data-recete-renk-secenek={s.ad} data-recete-renk-kimlik={s.renkId || undefined} onMouseDown={(e) => e.preventDefault()} onClick={() => sec(s.ad, false, s.renkId)}
             style={{ textAlign: "left", border: "none", background: s.ad === secili ? "var(--erp-hover)" : "transparent", fontWeight: s.ad === secili ? 700 : 400, padding: "6px 8px", fontSize: 14, cursor: "pointer", borderRadius: "var(--erp-r-sm)" }}>
-            {s.ad === secili && !s.renkId ? "✓ " : ""}{s.etiket || s.ad}{!s.kartta && <span style={{ marginLeft: 6, fontSize: 11, color: "var(--erp-text-3)" }}>tanımlı · stoğa eklenir</span>}
+            {s.ad === secili && !s.renkId ? "✓ " : ""}{s.etiket || (yerTutucu(s.ad) ? "Renksiz" : s.ad)}{!s.kartta && <span style={{ marginLeft: 6, fontSize: 11, color: "var(--erp-text-3)" }}>tanımlı · stoğa eklenir</span>}
           </button>
         ))}
         {t && sonuc.length === 0 && <span style={{ fontSize: 12, color: "var(--erp-text-3)", padding: "3px 6px" }}>"{q.trim()}" ile eşleşen renk yok</span>}

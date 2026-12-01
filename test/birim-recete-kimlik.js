@@ -26,8 +26,11 @@ bekle("DEĞİŞMEYEN satırlara dokunulmaz: kimliksiz eski satır doldurulmaz, �
   calis(eski, [...eski, s("y1", "astar", "Siyah", "Standart")]).satir.slice(0, 3), ["Siyah/-·Standart/-", "Kahve/r-siyah·Standart/-", "Standart/r-standart·40/-"]);
 const mik = calis(eski, eski.map((r) => (r.id === "b" ? { ...r, miktar: 9, proses: "Saya", mamulRenk: "Bordo" } : r)));
 bekle("MİKTAR (ve proses / mamul rengi) değişikliği, satır kimliği aynı: satır değişmemiş sayılır — kimliğe dokunulmaz", [mik.satir[1], mik.ayniListe], ["Kahve/r-siyah·Standart/-", true]);
-bekle("YER TUTUCU: yeni satırda da \"Standart\" alanının kimliği yazılmaz; kopyalanan satırdaki yer tutucu kimliği DEĞİŞTİRİLMEZ",
-  calis(eski, [...eski, s("k1", "sunger", "Standart", "40", { renkId: "r-standart" })]).satir[3], "Standart/r-standart·40/o-40");
+// BEKLENTİ DEĞİŞTİ (v1.744.96, AÇIK-7 — kullanıcı: "yeni renge kopyalanan satır yeni rengin kimliğini taşımalı; renksiz ile Standart ayrımını
+// açık tut"): YENİ satırdaki yer tutucu alan kimlik TAŞIMAZ (eskiden kopyalanan kimlik olduğu gibi kalıyordu — canlıda 1047 satırı böyle Bej'de
+// kaldı). DEĞİŞMEYEN eski satırın yer tutucu kimliği hâlâ yerinde (bir üstteki madde: "Standart/r-standart" — mevcut veri değişmez).
+bekle("YER TUTUCU: yeni satırda \"Standart\" alanının kimliği yazılmaz; kopyalanan YENİ satırdaki yer tutucu kimliği de SİLİNİR (renksiz kimlik almaz)",
+  calis(eski, [...eski, s("k1", "sunger", "Standart", "40", { renkId: "r-standart" })]).satir[3], "Standart/-·40/o-40");
 bekle("SATIR KOPYALAMA (yeni satır kimliği), sağlıklı kaynak: kimlik adıyla uyuşuyor — aynen kalır",
   calis(eski, [...eski, s("k2", "astar", "Siyah", "Standart", { renkId: "r-siyah" })]).satir[3], "Siyah/r-siyah·Standart/-");
 const kopya = calis(eski, [...eski, s("k3", "astar", "Kahve", "Standart", { renkId: "r-siyah" })]);

@@ -729,6 +729,24 @@ function yeniRenkReceteSatirlari(product, yeniRenk, tumUrunler) {
   return sonuc;
 }
 
+// KOPYALANAN REÇETE SATIRININ KİMLİK TEMİZLİĞİ (v1.744.96, AÇIK-7). Bir satır başka bir satırdan türetilirken (yeni mamul rengine
+// kopya, model rengi ekleme) ADI DEĞİŞEN alanın kimliği eski kaydı gösterir: renk adı "Standart" ya da başka renk olurken `renkId`
+// eski rengin kaydında, mamul rengi değişirken `mamulRenkId` eski mamul renginin kaydında kalıyordu. Kural:
+//   · hammadde rengi / ölçüsü ve mamul rengi / bedeni için: ad değiştiyse ya da yeni ad YER TUTUCU ("Standart" / boş = renksiz /
+//     ölçüsüz) ise o alanın kimliği SİLİNİR; ad aynı ve gerçekse kimlik aynen kalır (aynı kayıt).
+//   · Kimlik burada UYDURULMAZ: doğru kimlik kayıtta 045 `receteKimlikleriniYaz` ile adın tek kaydından yazılır (birden çok kayıt
+//     varsa kullanıcıya sorulur). Renksiz satır hiçbir kimlik almaz — Tanımlar'daki gerçek "Standart" kaydı renksiz DEĞİLDİR.
+// Saf: `kaynak` türetilen satırın eski hâli, `yeni` türetilmiş hâli; `yeni`nin kopyasını döner.
+function receteSatirKimlikTemizle(kaynak, yeni) {
+  const y = { ...yeni };
+  const yerTutucu = (x) => (typeof stokV2YerTutucuMu === "function" ? stokV2YerTutucuMu(x) : !String(x || "").trim() || String(x).trim().toLocaleLowerCase("tr-TR") === "standart");
+  [["renk", "renkId"], ["beden", "olcuId"], ["mamulRenk", "mamulRenkId"], ["mamulBeden", "mamulOlcuId"]].forEach(([adAlani, kimlikAlani]) => {
+    if (!y[kimlikAlani]) return;
+    if (yerTutucu(y[adAlani]) || String((kaynak || {})[adAlani] || "") !== String(y[adAlani] || "")) delete y[kimlikAlani];
+  });
+  return y;
+}
+
 // Tek reçete grubunun (aynı ekleme+hammadde+proses+açıklama) satırlarını `yeniRenk` için kurar. Döner:
 // null (grup yeni rengi zaten kapsıyor) | { bos: true, hammaddeAd } | { satirlar, gecmis }.
 function grupYeniRenkSatirlari(satirlar, yeniRenk, tumUrunler, gecmisHarita, eklemeTarihi, tumRecete) {
@@ -763,8 +781,10 @@ function grupYeniRenkSatirlari(satirlar, yeniRenk, tumUrunler, gecmisHarita, ekl
     if (!cozum.renk) return { bos: true, hammaddeAd: s0.hammaddeAd || "?" };
     return { gecmis: !!cozum.gecmis, satirlar: ornek.map((r) => {
       const { id, renkGecmisten: _rg, ...rest } = r;
-      return { ...rest, mamulRenk: yeniRenk, renk: cozum.renk, eklemeTarihi: rest.eklemeTarihi || eklemeTarihi,
-        ...(cozum.gecmis ? { renkGecmisten: true } : {}) };
+      // KİMLİK ÖRNEK SATIRDAN TAŞINMAZ (v1.744.96, AÇIK-7): satır başka bir mamul renginden kopyalanıyor; adı değişen alanın kimliği eski
+      // kaydı gösterir (canlı: 1047 "Standart" satırı Bordo Süet satırının Bej kimliğiyle kaldı). Yeni kimlik kayıtta yazılır (045).
+      return receteSatirKimlikTemizle(r, { ...rest, mamulRenk: yeniRenk, renk: cozum.renk, eklemeTarihi: rest.eklemeTarihi || eklemeTarihi,
+        ...(cozum.gecmis ? { renkGecmisten: true } : {}) });
     }) };
   }
 }

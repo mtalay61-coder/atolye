@@ -1606,7 +1606,8 @@ function AtolyeUygulamasi() {
     const kopyalanan = kaynakSatirlar.map((r) => {
       const { id, ...kalan } = r;
       const degistirilmis = hammaddeRenkleri && hammaddeRenkleri[r.id];
-      return { ...kalan, id: uid("recete"), mamulRenk: ad, renk: degistirilmis || r.renk };
+      // Kimlik kaynak satırdan taşınmaz (v1.744.96, AÇIK-7): mamul rengi değişti, hammadde rengi de değişmiş olabilir (055 `receteSatirKimlikTemizle`).
+      return receteSatirKimlikTemizle(r, { ...kalan, id: uid("recete"), mamulRenk: ad, renk: degistirilmis || r.renk });
     });
     // KALAN GRUPLAR OTOMATİK (v1.605.0 — kullanıcı: "Standart'ta eşleşme olmayacaktı, yeni renk ekleyince eşleşme
     // istedi"): kaynak renk seçilmediyse ya da seçilen renk her hammaddeyi kapsamıyorsa, Stok ekranındaki renk ekleme

@@ -320,7 +320,20 @@ function receteKimlikleriniYaz(eskiStok, yeniStok, tanimlar) {
       }
       let y = r;
       alanlar.forEach(([tur, sahipId, ad, alan, tip, sahipAd]) => {
-        if (stokV2YerTutucuMu(ad)) return;
+        // YER TUTUCU = RENKSİZ / ÖLÇÜSÜZ, KİMLİK ALMAZ (v1.744.96, AÇIK-7 — kullanıcı: "yeni renge kopyalanan satır yeni rengin kimliğini
+        // taşımalı; renksiz ile Standart ayrımını açık tut"). Önceden yer tutucu alana HİÇ dokunulmuyordu: yeni renk eklenince kopyalanan
+        // satır adı "Standart" olurken eski rengin kimliğini (Bej) taşımaya devam ediyordu (canlı: Deneme Ürün 1047 / 1069). Sunucu bu
+        // kimliği yok sayar (tüketim renksize) ama kayıt yalan söyler; Tanımlar'daki gerçek "Standart" kaydı da renksiz değildir.
+        // Kural: alan YENİ ya da adı / kimliği DEĞİŞTİYSE yer tutucu alanın kimliği silinir. Değişmeyen eski satırın alanı (canlıda 89 satır
+        // gerçek "Standart" kaydının kimliğini taşıyor) AYNEN kalır — mevcut veri bu katmanda değiştirilmez (kullanıcı kararı, v1.744.57).
+        if (stokV2YerTutucuMu(ad)) {
+          const adAlani = { renkId: "renk", olcuId: "beden", mamulRenkId: "mamulRenk", mamulOlcuId: "mamulBeden" }[alan];
+          const ayniAlan = !!o && (o[adAlani] || "") === (ad || "") && (o[alan] || "") === (r[alan] || "");
+          if (ayniAlan || !r[alan]) return;
+          if (y === r) y = { ...r };
+          delete y[alan];
+          return;
+        }
         const c = alanCoz(tur, sahipId, ad, r[alan] || null, tip);
         if (c.adaylar && c.adaylar.length > 1) {
           const a = `${tur}|${sahipId}|${kimlikAdAnahtari(ad)}`;
