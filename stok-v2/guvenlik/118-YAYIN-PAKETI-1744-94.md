@@ -1,0 +1,126 @@
+# 118 · Yayın paketi 1.744.94 (1 Aralık) — ONAY BEKLİYOR
+
+**Durum:** hazır, YAYINLANMADI. Main birleştirmesi, `surum.json` değişikliği ve yayın kullanıcının ayrı onayını bekler.
+Canlıda bugün: istemci **1.744.90** (`surum.json` 1.744.90, main `40001ef`), sunucu **Paket R sürüm 15** (1 Aralık kuruldu, 112 doğrulandı).
+
+| | |
+|---|---|
+| Yayın dalı | `claude/yayin-1744-94` (taban main `40001ef`; `claude/uretim-cikan` + bu paket) |
+| Aday | `atolye-erp-v1.744.94.html` · SHA-256 `5a2e3f74f9c52fc78be6e8748f3f78e0dd2d9d55779fdb7c7c353fe8b8021751` |
+| Geri dönüş | `atolye-erp-v1.744.95.html` · SHA-256 `9ff654673856131925c88d666fb89c58fbf0e8f1b2ce110a13b6b9417040be40` (= 1.744.90 kodu, yalnız sürüm sabitleri) |
+| Yayındaki | `atolye-erp-v1.744.90.html` · SHA-256 `315e340f04fcac27bd0428c1e9f31c2d770342ab8aa55bd06f843761249cd6a9` |
+| Sunucu önkoşulu | Paket R sürüm 15 — **canlıda kurulu**; bu yayın sunucuya hiçbir şey kurmaz |
+
+## 1. Main'e girecek değişiklikler
+
+Dal main'in üzerine doğrusal (main'de dal dışı commit yok; çakışma yok). Commitler:
+
+| Commit | İçerik |
+|---|---|
+| `a876ca8` | **1.744.92** — üretim kartı Çıkan: hareket üretim kimliği + proses fiş ailesiyle (`uretimFisAdi`) eşleşir; iptal satır sayılmaz; iade net; mamul girişi / işçilik dışarıda. Canlı bulgu: 10001 Kesim tüketimi doğru yazılmıştı, kart "ÇIKAN 0 · 2 eksik" diyordu. |
+| `8ee6710`, `0affb53` | 1.744.92 derleme + sınama sonuçları; `ekran-uretim-cikan` Paket R sürüm 12 beklentisi |
+| `78f672c` | **1.744.94** — (a) üretim açılışında reçete ↔ renk kapısı (`055 uretimReceteRenkEksigi`; 300 elle açılış, 078 planlama, 084 hurda telafi); (c) üretim adımları tüketimle aynı **kimlik esaslı** renk eşleşmesiyle (`080 uretimProsesAdimlari`). Canlı olay: silinen 10001 rengine uyan reçete satırı yokken açılıp tek "Üretim" adımı almış, teslimler hammaddesiz yalnız mamul yazmıştı. |
+| `5e9e970` | `senaryo-toplu-planlama`: senaryonun kendi tohumunda Bot reçetesine Kahve satırı (kapının beklenen etkisi; **altın değişmedi**); `birim-uretim-adim-kimlik` takıma eklendi |
+| `5def9d0`, `75111af` | 1.744.94 derleme + sınama sonuçları; `ekran-uretim-cikan` R14 beklentisi |
+| `f17cf8b` | Yayın dalı: **1.744.95 geri dönüş HTML'i eklendi**; yayınlanmayacak ara sürüm **1.744.92 HTML'i çıkarıldı** |
+| (bu commit) | `DEVAM-NOTU.md` (1.744.94, AÇIK-5, AÇIK-6) + bu rapor |
+
+Dosya düzeyinde: `src/` 8 dosya (015, 055, 078, 080, 084, 300, 310 + satır haritası), `atolye-erp-v1.744.94.html` ve
+`atolye-erp-v1.744.95.html` (yeni), `test/` (yeni birim + ekran sınamaları, `senaryo-toplu-planlama` tohumu, `kosu.sh` birim listesi,
+sınama sonuç kayıtları), `DEVAM-NOTU.md`, bu rapor. Eski sürüm HTML'leri (1.744.48 / 83 / 85 / 87 / 89 / 90) olduğu gibi kalır.
+**`surum.json` bu birleştirmede DEĞİŞMEZ** (1.744.90) — birleştirme tek başına kullanıcıya hiçbir şey değiştirmez; geçiş ayrı adım (§5).
+
+`SURUM_NOTU` (1.744.94): "Reçetesi olan üründe seçilen renge bağlı reçete satırı yoksa üretim açılmıyor, eksik bağlantı gösteriliyor;
+üretim adımları tüketimle aynı kimlik esaslı renk eşleşmesiyle kuruluyor; üretim kartında Çıkan sütunu sunucu fişli teslimlerde doğru"
+
+## 2. Paket R sürüm 15 uyumu
+
+| Kural (sunucu) | 1.744.94 davranışı |
+|---|---|
+| KR097 işaretsiz / bağsız üretim fişi | 1.744.94 teslim fişine `receteTuketimi: true` ve `uretimId` koyar (1.744.69+ kuşağı) → kural geçer. |
+| KR095 ürün düzeyi renk açığı | (a) kapısı aynı durumu üretim **açılışında** yakalar: teslime kadar gelmez. |
+| KR094 adım düzeyi renk açığı / KR096 beden kapsamı | İstemci tüketimi reçeteden, kimlikle hesaplar; sunucu aynı kimlik kuralıyla denetler (rct_mamul_renk_uygun / rct_teslim_bedeni). |
+| Sürüm kapısı (`min_istemci_surum`) | Canlıda BOŞ; bu yayın kapıya dokunmaz. Eski istemci (≤ 1.744.68) üretim teslimi R15'te KR097 ile durur — sürümden bağımsız. |
+
+Sınama (PG, şablon `b12_vosyr15` = S + Y + R15; `claude/paket-r-s15` `sonuc-s15`, kaynak bu dalın kodu):
+
+| 1.744.94 ekran sınaması (R15) | Sonuç |
+|---|---|
+| üretim kartı Çıkan + reçete açığı | 14 / 14 |
+| üretim açılış kapısı | 4 / 4 (yayındaki 1.744.90 kodu: 1 geçti · 3 kaldı — canlı olayın kopyası) |
+| reçete zinciri | 12 / 12 |
+| emir kimlik zinciri | 8 / 8 |
+| teslim × beden | 5 / 5 |
+| kısmi teslim | 8 / 8 |
+| ürün kartı | 11 / 11 |
+
+Ayrıca R15 sunucu takımları: r-isaretsiz 32/32, r-kismi-32 24/24, r-beden-kapsam 14/14, r-recete-acik 24/24, r-yerine 28/28,
+r-teslim-beden 64/64, r-sunucu 149/149, y 38/38, s 30/30, surum-kapisi 10/10, r-api 29/29 + 67/67; LF / CRLF dört sıra; 9 → 15,
+14 → 15 yükseltme; 15 → 11 geri iniş birebir.
+
+**Canlı doğrulama (1.744.90 + R15, kullanıcı, 1 Aralık; `claude/paket-r-recete` 114):** teslim + geri alma stok, bölüm tahakkuku
+(10002) ve fasoncu cari (10003, Alacak 50 TRY) yollarında koddan yazılan beklentiyle birebir; geri almada fiş / stok satırı / cari
+satırı iptal izli. 1.744.94 bu yolların kodunu (079 teslim, 079-fisgerial geri alma, 015 işçilik) **değiştirmiyor** — değişen yalnız
+açılış kapısı, adım kurulumu ve kartın Çıkan gösterimi.
+
+## 3. Test sonuçları (yayın dalı)
+
+| Sınama | Sonuç |
+|---|---|
+| `./yap.sh` (yayın dalında yeniden) | bütün denetimler TEMİZ · ölü kod TEMİZ · derleme OK · **HTML SHA-256 aynı** (`5a2e3f74…021751`) |
+| `./test/kosu.sh` (yayın dalı, KOSU_IS=4) | **§3a'ya bakın** (bu turda yeniden koşuldu) |
+| `kosu.sh` (dal `claude/uretim-cikan`, 1.744.94 ilk koşu) | 275 senaryo · 275 AYNI · 0 FARKLI · 0 HATALI · 0 diğer; birim ✗ yok |
+| `birim-uretim-adim-kimlik` | 21 / 21 (renk adı değişikliği, aynı adlı farklı kimlik, eşleşmeyen renk, reçetesiz ürün, hammaddesiz ek proses; stok v2 açık / kapalı) |
+| `ekran-uretim-cikan` | 1.744.92 × R11 13/13, × R12 13/13 · 1.744.94 × R12 / R13 / R14 14/14 · × R15 14/14 (1.744.90: 6/12 KALDI) |
+| 1.744.95 `kosu.sh` (`claude/geri-donus-1744-95` `3e9d629`) | 275 senaryo · 275 AYNI · 0 FARKLI · 0 HATALI · 0 diğer; birim ✗ yok · 0000 okutma 4/4 |
+
+### 3a. Yayın dalında kosu.sh
+
+(koşu bitince doldurulur)
+
+## 4. Canlı etki (salt okur ölçümler, `claude/paket-r-recete` 100 / 107 / 109 / 110)
+
+- Açılış kapısı: canlıdaki **3 reçeteli ürünün 8 ürün–renk çiftinin hepsinde** rengine uyan satır var → bugün açılışı duracak ürün–renk
+  **yok**; renkli varyantı olmayan reçeteli ürün 0. Reçetesiz ürünler kapıdan etkilenmez.
+- Açık üretimler: kapı yalnız **yeni** üretim açılışında çalışır; açık üretimlerin teslim yolu değişmez (100: geçerli aday 0).
+- Sunucu: R15 zaten canlıda; yayın sunucuya dokunmaz.
+- Açık deneme kayıtları (10001 / 10002 / 10003, Deneme Fason, "Fasoncu1") yayından etkilenmez; kullanıcı kararıyla silinmedi.
+
+## 5. Yayın adımları (her biri kullanıcı onayıyla)
+
+1. **Main birleştirmesi:** `claude/yayin-1744-94` → main (PR). `surum.json` değişmez; kullanıcıya etkisi yok.
+   Doğrulama: main'de iki HTML'in SHA-256'sı yukarıdaki değerler; `surum.json` hâlâ 1.744.90.
+2. **Geçiş:** main'de tek commit, `surum.json`:
+   ```json
+   {"surum": "1.744.94", "url": "atolye-erp-v1.744.94.html", "not": "Reçetesi olan üründe seçilen renge bağlı reçete satırı yoksa üretim açılmıyor, eksik bağlantı gösteriliyor; üretim adımları tüketimle aynı kimlik esaslı renk eşleşmesiyle kuruluyor; üretim kartında Çıkan sütunu sunucu fişli teslimlerde doğru"}
+   ```
+   GitHub Pages 1–2 dakikada yayına alır; uygulama açılışta / 10 dk'dan uzun arka plandan dönünce geçer, çalışırken şerit gösterir.
+3. **Yayın sonrası doğrulama (kullanıcı, cihazda):** sürüm 1.744.94 görünüyor; (a) reçetesi rengine uymayan bir ürün–renk için üretim
+   açma ekranında uyarı ve "Oluştur" pasif (deneme ürününde, kaydetmeden); (b) 10002 / 10003 kartında Kesim Çıkan değeri iptal
+   teslimleri saymıyor (0); (c) isteğe bağlı salt okur 110: yayından sonra işaretsiz ÜRT 0.
+
+## 6. Geri dönüş: 1.744.95
+
+**Ne zaman:** 1.744.94'te üretim açılışı ya da kartı beklenmedik biçimde engelliyorsa / yanlış gösteriyorsa.
+
+1. main'de tek commit, `surum.json`:
+   ```json
+   {"surum": "1.744.95", "url": "atolye-erp-v1.744.95.html", "not": "Önceki sağlam sürüme (1.744.90) dönüş — işlev aynı, yalnız sürüm numarası yüksek"}
+   ```
+   HTML main'de **zaten hazır** (§1, `f17cf8b`) → geri dönüş yalnız bu dosya değişikliğidir; yeni derleme yok.
+2. 1.744.95 > 1.744.94 olduğu için cihazlar kendiliğinden geçer (uygulama düşük numaraya dönmez — geri dönüşün daha büyük numara
+   olması bu yüzden).
+3. **Etki:** 1.744.90 davranışına döner — açılış kapısı ve kimlikli adım kurulumu kalkar, kartın Çıkan sütunu eski hâline döner
+   (sunucu fişli teslimde 0 gösterebilir; veri doğru). Veri dönüşümü yok; 1.744.94'ün yazdığı kayıtlar 1.744.90 biçimindedir.
+4. **R15 ile uyum:** 1.744.90 kodu R15 ile **canlıda** sınandı (114: teslim + geri alma, stok / tahakkuk / cari). Sunucu geri alınmaz.
+   R15 ekran sınamalarında 1.744.95: reçete zinciri 12/12, emir kimlik 8/8, teslim × beden 5/5, kısmi teslim 8/8, ürün kartı 11/11;
+   üretim kartı 9/14 ve açılış kapısı 1/4 **beklenen geri dönüş farkı** (1.744.92 / 1.744.94 özelliklerini içermez).
+5. Sunucu ayrıca geri alınacaksa (ayrı karar, ayrı onay): R11 kurulum dosyası (`5de7526`, SHA-256 `92857e1a62b947630c1356a3b388e7f3b7b3701a3a4712856f21b7eb6f061f9d`) — 1.744.95 R11 ile de
+   uyumlu (yayındaki kod R11 üzerinde çalışıyordu).
+
+## 7. Açık kalanlar (bu yayının kapsamı dışında)
+
+- **AÇIK-5** geri alma kalıntı alanları (`sonuc`, `fisNo`, üretim `aşama`) — istemci düzeltmesi, ayrı onay.
+- **AÇIK-6** Tedarikçi tipindeki fasoncular üretim kartı iş verme listesinde yok — mevcut cari tipleri DEĞİŞTİRİLMEZ; seçenekler ayrı.
+- AÇIK-3 (tamir seçimi, eski kalan iş, durdurma kipi), ürün kartı 5a sınama sertleştirmesi, K1, `recete-genis`, SF-261130001.
+- Deneme kayıtlarının temizliği (kullanıcı kararı, şimdilik silinmez).
