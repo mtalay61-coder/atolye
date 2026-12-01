@@ -94,8 +94,11 @@ const surum = () => (fs.readFileSync(path.join(ISTEMCI, "src/015-sabitler.jsx"),
   s2 = await sayim(); mm2 = await mik(); b = istekler.length;
   const t3 = await teslimEt(f);
   yaz(`  giden reçete bağlı tüketim: ${JSON.stringify(tuketim(b))} · bildirim: ${kisa(t3, 520)}`);
-  k_("3 · istemci rball'ı 'Tüm Bedenler' sanıp 1 × 5 gönderdi; satır artık 40'ın — sunucu REDDETTİ (KR093); hiçbir kayıt ve miktar değişmedi",
-     [tuketim(b).includes("rball -5"), /KR093/.test(t3) && /TABAN/.test(t3), s2 === (await sayim()), await mik()], [true, true, true, mm2]);
+  // Sürüm 14 (KR096): rball 40'a çevrilince 41'in TABAN kapsamı kalmaz; kapsam denetimi miktar karşılaştırmasından (KR093) ÖNCE çalışır →
+  // teslim yine REDDEDİLİR, kod KR096 ("TABAN" için "41" bedeninin satırı yok). Sürüm 13 ve öncesinde KR093.
+  const rs3 = Number((await c.query("select public.rct_surum() s")).rows[0].s);
+  k_(`3 · istemci rball'ı 'Tüm Bedenler' sanıp 1 × 5 gönderdi; satır artık 40'ın — sunucu REDDETTİ (${rs3 >= 14 ? "KR096 — 41'in TABAN kapsamı yok" : "KR093"}); hiçbir kayıt ve miktar değişmedi`,
+     [tuketim(b).includes("rball -5"), (rs3 >= 14 ? /KR096/.test(t3) && /"TABAN" için "41" bedeninin satırı yok/.test(t3) : /KR093/.test(t3) && /TABAN/.test(t3)), s2 === (await sayim()), await mik()], [true, true, true, mm2]);
 
   yaz(`\n■ 3b · TB2: ekran yenilenir (istemci: rb40 = 41, rball = Tüm Bedenler), form AÇIK; başka cihaz rb40'ı 41 → 40 yapar; yalnız 41 teslim`);
   await baskaCihaz("rball", "Tüm Bedenler"); await yenile(s); await s.waitForTimeout(1500); f = await formAc("TB2"); await formDoldur(f, { 40: 0, 41: 5 });

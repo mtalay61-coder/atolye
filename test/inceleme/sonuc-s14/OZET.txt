@@ -1,0 +1,58 @@
+== şablon b12_vosyr14 (11 → 14): sürüm 14 · 99|GENEL|KURULU
+== r-beden-kapsam (b12_vosyr14): SONUÇ: 14 geçti · 0 kaldı
+== r-beden-kapsam (b12_vosyr13 = sürüm 13, ÖNCE: B2–B5, B7 kabul): SONUÇ: 12 geçti · 0 kaldı
+== r-recete-acik (b12_vosyr14): SONUÇ: 24 geçti · 0 kaldı
+== r-recete-acik (b12_vosyr13 = sürüm 13): SONUÇ: 24 geçti · 0 kaldı
+== r-yerine (b12_vosyr14): SONUÇ: 28 geçti · 0 kaldı
+== r-teslim-beden (teslim denetimi açık): SONUÇ: 62 geçti · 2 kaldı
+== r-sunucu: SONUÇ: 149 geçti · 0 kaldı
+== y-sunucu: SONUÇ: 38 geçti · 0 kaldı
+== s-sunucu: SONUÇ: 30 geçti · 0 kaldı
+== kurulum LF / geri alma LF: [99|GENEL|KURULU · sürüm 14] → [99|GENEL|KURULU DEĞİL] · bütün public işlevleri özgün: evet
+== kurulum CRLF / geri alma LF: [99|GENEL|KURULU · sürüm 14] → [99|GENEL|KURULU DEĞİL] · bütün public işlevleri özgün: evet
+== kurulum LF / geri alma CRLF: [99|GENEL|KURULU · sürüm 14] → [99|GENEL|KURULU DEĞİL] · bütün public işlevleri özgün: evet
+== kurulum CRLF / geri alma CRLF: [99|GENEL|KURULU · sürüm 14] → [99|GENEL|KURULU DEĞİL] · bütün public işlevleri özgün: evet
+== yükseltme: sürüm 9 → 14 · fis_kes teslim denetimi çağrısı 1 kez · geri alınca bütün public işlevleri özgün: evet
+== yükseltme: sürüm 13 → 14 · fis_kes teslim denetimi çağrısı 1 kez · geri alınca bütün public işlevleri özgün: evet
+== geri iniş: 11 → 14 → 11 · KR096 gövdede: f · işlevler R11 kurulumuyla birebir: evet
+== geri iniş sonrası geri alma: bütün public işlevleri özgün: evet
+== surum-kapisi (AÇIK-2, alt 1.744.90 / 1.744.93): SONUÇ: 10 geçti · 0 kaldı
+== SUNUCU BÖLÜMÜ BİTTİ 2026-12-01T17:44:51Z
+== YENİDEN KOŞU (sınama beklentisi, paket değişmedi): r-teslim-beden F2 / F3 — form açıkken reçete değişikliği teslim edilen bir bedeni
+   kapsamsız bırakıyor; R14'te kapsam denetimi (KR096) miktar karşılaştırmasından (KR093) ÖNCE çalışır → teslim yine REDDEDİLİR, kod KR096.
+   Beklenti sürüme bağlandı → R14: SONUÇ: 64 geçti · 0 kaldı · R13: SONUÇ: 64 geçti · 0 kaldı (ilk koşu *-ILK-* dosyasında: 62 / 2)
+== 1.744.94 üretim kartı çıkan + reçete açığı: SONUÇ: 14 geçti · 0 kaldı
+== 1.744.94 üretim açılış kapısı: SONUÇ: 4 geçti · 0 kaldı
+== 1.744.94 reçete zinciri: SONUÇ: 12 geçti · 0 kaldı
+== 1.744.94 emir kimlik zinciri: SONUÇ: 8 geçti · 0 kaldı
+== 1.744.94 teslim x beden: SONUÇ: 4 geçti · 1 kaldı
+== 1.744.94 kısmi teslim: SONUÇ: 8 geçti · 0 kaldı
+== 1.744.94 ürün kartı: SONUÇ: 10 geçti · 1 kaldı
+== 1.744.95 üretim kartı çıkan + reçete açığı: SONUÇ: 9 geçti · 5 kaldı
+== 1.744.95 üretim açılış kapısı: SONUÇ: 1 geçti · 3 kaldı
+== 1.744.95 reçete zinciri: SONUÇ: 12 geçti · 0 kaldı
+== 1.744.95 emir kimlik zinciri: SONUÇ: 8 geçti · 0 kaldı
+== 1.744.95 teslim x beden: SONUÇ: 5 geçti · 0 kaldı
+== 1.744.95 kısmi teslim: SONUÇ: 8 geçti · 0 kaldı
+== 1.744.95 ürün kartı: SONUÇ: 11 geçti · 0 kaldı
+== 1.744.91 eski istemci reçete rengi: SONUÇ: 2 geçti · 1 kaldı
+== 1.744.91 eski istemci reçete rengi MAMUL KİMLİKSİZ (canlıya denk): SONUÇ: 3 geçti · 0 kaldı
+== 1.744.94 teslim ölçümü: SONUÇ: 0 geçti · 0 kaldı
+== 1.744.95 teslim ölçümü: SONUÇ: 0 geçti · 0 kaldı
+== 1.744.91 teslim ölçümü: SONUÇ: 0 geçti · 0 kaldı
+== durdurma: 99|GENEL|KURULU — DURDURULDU
+== 1.744.95 durdurma açıkken teslim: SONUÇ: 2 geçti · 1 kaldı
+== 1.744.91 durdurma açıkken teslim: SONUÇ: 3 geçti · 0 kaldı
+== r-api teslim denetimi AÇIK: SONUÇ: 29 geçti · 0 kaldı
+== r-api teslim denetimi KAPALI (satır kuralları): SONUÇ: 67 geçti · 0 kaldı
+== BİTTİ 2026-12-01T18:29:13Z
+== EK · 1.744.94 teslim × beden 4/5 → madde 3: form açıkken rball "Tüm Bedenler" → 40; 41'in TABAN kapsamı kalmaz, R14'te kod KR096 (teslim
+   yine reddedildi, hiçbir kayıt değişmedi). Beklenti sürüme bağlandı (F3 ile aynı gerekçe) → tek başına: SONUÇ 5 geçti · 0 kaldı
+   (ekran-1.744.94-teslim_x_beden-YENIDEN.txt). 1.744.95 zincirde düzeltilmiş sınamayla 5/5.
+== EK · 1.744.94 ürün kartı 10/11 → madde 5a: zincir koşusunda istemci isteği HİÇ GÖNDERMEDİ (GİDEN'de PASİF satırı yok) ve kendi
+   denetimiyle "bu renk kaydı pasif" dedi — sınamanın ön koşulu (ekran pasifliği BİLMEMELİ) sağlanmadı: ekran Tanımlar'ı tıklamadan önce
+   tazelemiş. Varyant açılmadı (güvenli). R14'ün değiştirdiği teslim denetimiyle ilgisi yok. Tek başına: istek gitti, sunucu KR074, SONUÇ
+   11 geçti · 0 kaldı (ekran-1.744.94-urun_karti-YENIDEN.txt). 1.744.95 zincirde 11/11. AÇIK NOT: 5a'nın ön koşulu zamanlamaya bağlı —
+   sınama, ön koşul sağlanmadığında bunu ayrıca söylemeli (sertleştirme önerisi, yapılmadı).
+== EK · 1.744.95 üretim kartı 9/14 (R13'te 8/14): UB artık sunucuda KR096 ile duruyor (istemciden bağımsız); kalan 5 beklenen eski gösterim.
+   Açılış 1/4 beklenen. Durdurma 1.744.95 2/3 (R'den bağımsız). 1.744.91 reçete rengi 2/3 (bilinen yol 3).

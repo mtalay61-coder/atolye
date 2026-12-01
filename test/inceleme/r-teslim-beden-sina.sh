@@ -75,15 +75,19 @@ ATAMA at3 Dikim '{"40":5,"41":5}'; i3=$(iz)
 r=$(TESLIM at3 Dikim '{"40":4,"41":6}' - "$(SATIR t40 -8)" "$(SATIR t41 -18)" "$(SATIR tall -10)"); k "D1 41'den verilenden fazla teslim (6 > 5): reddedilir (B4 denetimi, KR031)" "$(echo "$r" | grep -c "verilen 5")" "1"
 k "D1 hiçbir şey değişmedi" "$(iz)" "$i3"
 r=$(TESLIM at3 Dikim '{"40":5,"41":5}' - "$(SATIR t40 -10)" "$(SATIR t41 -15)" "$(SATIR tall -10)"); k "D2 MEŞRU tam teslim (40×5 + 41×5): kabul" "${r:-tamam}|$(tamam at3)" "tamam|t"
+# Sürüm 14 (KR096, beden kapsamı): F2 / F3'te reçete değişikliği teslim edilen bir bedeni KAPSAMSIZ bırakır (F2: ASTAR'ın 41 satırı 40'a
+# çevrildi → 41'in ASTAR'ı yok; F3: DİĞER'in "Tüm Bedenler" satırı 41'e çevrildi → 40'ın DİĞER'i yok). Kapsam denetimi miktar
+# karşılaştırmasından (KR093) ÖNCE çalışır → teslim yine reddedilir, kod KR096. Sürüm 13 ve öncesinde KR093.
+F_RET=$([ "$(Q -c "select public.rct_surum()")" -ge 14 ] && echo KR096 || echo KR093)
 echo "— 4 · AÇIK TESLİM FORMU sırasında reçete değişir (başka cihaz; satır kimliği aynı kalır). İstemci formu açtığı andaki reçeteyle hesaplar"
 degis() { Q -c "set session_replication_role = replica" -c "update public.urunler set recete = (select jsonb_agg(case when x ->> 'id' = '$1' then x || '$2'::jsonb else x end order by o) from jsonb_array_elements(recete) with ordinality t(x, o)) where id = 'r-mt'" > /dev/null; }
 ATAMA at4 Dikim '{"40":5,"41":5}'
 degis t40 '{"mamulBeden":"41","mamulOlcuId":"b-41"}'; i4=$(iz); m4="$(mik rv-siyah)/$(mik rv-diger)"
 r=$(TESLIM at4 Dikim '{"41":5}' '{"40":5}' "$(SATIR t41 -15)" "$(SATIR tall -5)"); k "F1 form açıkken t40'ın bedeni 40 → 41 yapıldı; istemci (eski reçete) t40'ı atladı: t40 artık bu teslimde tüketilmeli → reddedilir" "$r" "KR093"
 degis t40 '{"mamulBeden":"40","mamulOlcuId":"b-40"}'; degis t41 '{"mamulBeden":"40","mamulOlcuId":"b-40"}'
-r=$(TESLIM at4 Dikim '{"41":5}' '{"40":5}' "$(SATIR t41 -15)" "$(SATIR tall -5)"); k "F2 form açıkken t41'in bedeni 41 → 40 yapıldı; istemci t41'i 41 sanıp gönderdi: satır artık bu teslimde olmayan bedenin → reddedilir" "$r" "KR093"
+r=$(TESLIM at4 Dikim '{"41":5}' '{"40":5}' "$(SATIR t41 -15)" "$(SATIR tall -5)"); k "F2 form açıkken t41'in bedeni 41 → 40 yapıldı; istemci t41'i 41 sanıp gönderdi: satır artık bu teslimde olmayan bedenin → reddedilir" "$r" "$F_RET"
 degis t41 '{"mamulBeden":"41","mamulOlcuId":"b-41"}'; degis tall '{"mamulBeden":"41","mamulOlcuId":"b-41"}'
-r=$(TESLIM at4 Dikim '{"40":5,"41":5}' - "$(SATIR t40 -10)" "$(SATIR t41 -15)" "$(SATIR tall -10)"); k "F3 form açıkken 'Tüm Bedenler' → 41 yapıldı (tam teslim); istemci 1 × 10 gönderdi, güncel reçeteye göre 1 × 5: reddedilir" "$r" "KR093"
+r=$(TESLIM at4 Dikim '{"40":5,"41":5}' - "$(SATIR t40 -10)" "$(SATIR t41 -15)" "$(SATIR tall -10)"); k "F3 form açıkken 'Tüm Bedenler' → 41 yapıldı (tam teslim); istemci 1 × 10 gönderdi, güncel reçeteye göre 1 × 5: reddedilir" "$r" "$F_RET"
 degis tall '{"mamulBeden":"Tüm Bedenler","mamulOlcuId":null}'; degis t41 '{"mamulBeden":"Tüm Bedenler","mamulOlcuId":null}'
 r=$(TESLIM at4 Dikim '{"40":5,"41":5}' - "$(SATIR t40 -10)" "$(SATIR t41 -15)" "$(SATIR tall -10)"); k "F4 form açıkken t41 '41' → 'Tüm Bedenler' yapıldı (tam teslim); istemci 3 × 5 gönderdi, güncel reçeteye göre 3 × 10: reddedilir" "$r" "KR093"
 k "F1–F4 retlerden sonra fiş, hareket, varyant, atama ve miktarlar AYNI" "$(iz)|$(mik rv-siyah)/$(mik rv-diger)|$(tamam at4)" "$i4|$m4|f"

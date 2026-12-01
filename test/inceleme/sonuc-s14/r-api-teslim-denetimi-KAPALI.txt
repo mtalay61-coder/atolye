@@ -1,0 +1,79 @@
+r-api-sina · yerel Supabase (gerçek giriş, gerçek API) · GENEL|KURULU (Y) · GENEL|KURULU (R)
+  ✓ A1 reçeteye sağlıklı satır (REST PATCH): kabul; eski çelişkili / pasif satırlar kaydı engellemedi
+  ✓ A2 yeni satır, ad Kahve + kimlik Siyah: HTTP 400 KR081, reçete değişmedi
+  ✓ A3 ESKİ İSTEMCİ adı değiştirdi, kimliği taşıdı (bayat): HTTP 204, kimlik yeniden bulundu
+  ✓ A4 YENİ istemci ad + doğru kimlik: HTTP 204
+  ✓ A5 reçeteye bağlı tüketim, sağlıklı satır: HTTP 200, varyanttan düştü
+  ✓ A6 yer tutucu satır (Standart kaydının kimliğiyle): HTTP 200, kimlik yok sayıldı, renksiz mevcut varyant; yeni varyant yok
+  ✓ A7 çelişkili satır: HTTP 400 KR081
+  ✓ A8 pasif renk kaydı: HTTP 400 KR082
+  ✓ A9 eksik (reçete satırı yok): HTTP 400 KR084
+  ✓ A10 SÜRÜM ÖLÇÜT DEĞİL: aynı çelişkili satır eski sürüm başlığıyla da HTTP 400 KR081
+  ✓ A7–A10 dört reddedilen istekten sonra varyant · hareket · fiş sayıları AYNI
+  ✓ A11 ESKİ İSTEMCİ tüketimi (reçete bağı yok, yalnız ad): HTTP 200, bugünkü gibi
+  ✓ A12 ESKİ İSTEMCİ, pasif renk kaydındaki varyant adla: bugünkü ret aynen (HTTP 400 KR060), hiçbir şey yazılmadı
+— hedef varyant reçeteden; yarım bağ; başka reçete; değiştirilmiş yük; bayat reçete (HTTP)
+  ✓ A13 BAŞKA REÇETENİN aynı hammadde satırı (b1) bu reçeteye bağlanmış: HTTP 400 KR084
+  ✓ A14 bağ tutarlı (MODEL-2 + b1) ama üretim emri MODEL'in: HTTP 400 KR083
+  ✓ A15 iki bağ alanından yalnız receteSatirId: HTTP 400 KR085
+  ✓ A16 iki bağ alanından yalnız receteUrunId: HTTP 400 KR085
+  ✓ A17 DEĞİŞTİRİLMİŞ RENK (satır Siyah, yük Kahve): HTTP 400 KR083
+  ✓ A18 DEĞİŞTİRİLMİŞ VARYANT (ad doğru, varyant kimliği Kahve'nin): HTTP 400 KR083
+  ✓ A19 renksiz satıra renk eklenmiş yük: HTTP 400 KR083
+  ✓ A20 BAYAT REÇETE (n1 az önce API'den Kahve → Siyah yapıldı; yük eski hâliyle Kahve): HTTP 400 KR083
+  ✓ A13–A20 sekiz reddedilen istekten sonra varyant · hareket · fiş sayıları ve üç varyantın miktarı AYNI
+  ✓ A21 aynı satır güncel hâliyle, yük kimliksiz (yalnız ad): HTTP 200, hedef reçetedeki kimlikten — Siyah varyantı
+— "yalnız değişen satır" kuralı (REST PATCH)
+  ✓ A22 MİKTAR değişikliği, çelişkili eski satırda (satır kimliği aynı): HTTP 204 — doğrulanmadı
+  ✓ A23 AYNI mamul rengine (Siyah) kopya, ad Kahve + kimlik r-siyah (yalnız x1 aday): HTTP 400 KR081, reçete ve kayıtlar aynı
+  ✓ A23b FARKLI mamul rengine (Taba) geçerli kopya: HTTP 204, kopya kimliği addan r-kahve; kaynak x1 birebir aynı
+  ✓ A23c BELİRSİZ kaynak (iki aday: Siyah / Koyu Siyah, ikisi r-siyah): HTTP 400 KR081 'birden çok', reçete ve kayıtlar aynı
+  ✓ A23d BELİRSİZ kaynak mamul rengi (Bordo adı modelde iki kayda çıkıyor): tahmin yok → HTTP 400 KR081 'birden çok', reçete aynı
+  ✓ A23e ÇELİŞKİLİ mamul kimliği (ad Taba + kimlik Kahve kaydı): HTTP 400 KR081, reçete aynı
+  ✓ A23f renk + MİKTAR birlikte değişen kopya (Taba): HTTP 400 KR081, reçete aynı
+  ✓ A23g renk + PROSES birlikte değişen kopya (Taba): HTTP 400 KR081, reçete aynı
+  ✓ A23h kaynak AYNI kayıtta değiştirilmiş: kaynak sayılmaz → HTTP 400 KR081, reçete aynı
+  ✓ A24 yer tutucu satırın kopyası: HTTP 204, kimlik alanı değiştirilmedi
+  ✓ A25 KİMLİK DEĞİŞTİRME, ad Siyah kaldı, kimlik Kahve kaydına: HTTP 400 KR081, satır değişmedi
+  ✓ A26 ad ve kimlik birlikte, tutarlı: HTTP 204
+— üretim emri sunucuda olmalı · bayat birim miktar / proses (HTTP)
+  ✓ A27 BULUNAMAYAN emir: HTTP 400 KR086
+  ✓ A28 SİLİNMİŞ emir: HTTP 400 KR086
+  ✓ A29 BAŞKA FİRMANIN emri (ayrı veritabanında var: 1, bu firmanın API'sinde yok): HTTP 400 KR086
+  ✓ A30 BAŞKA ÜRÜNÜN emri: HTTP 400 KR083
+  ✓ A31 BAYAT MİKTAR (istemcinin gördüğü birim miktar sunucudakinden farklı): HTTP 400 KR087
+  ✓ A32 BAYAT PROSES: HTTP 400 KR087
+  ✓ A33 görülen birim miktar gönderilmemiş: HTTP 400 KR085
+  ✓ A27–A33 yedi reddedilen istekten sonra varyant · hareket · fiş sayıları ve üç varyantın miktarı AYNI
+  ✓ A34 reçete API'den değişti (miktar 2 → 4, proses Dikim; satır kimliği aynı — HTTP 204), eski hâliyle tüketim: HTTP 400 KR087
+  ✓ A35 güncel hâliyle: HTTP 200
+— inceleme bulguları (HTTP): ambalaj işareti · yeni pasif bağlantı · paket sürümü
+  ✓ B1 NORMAL HAMMADDE satırına ambalajRengi işareti eklenip başka renkten tüketim: HTTP 400 KR083 (işaret renk denetimini aşamadı)
+  ✓ B2 ambalaj satırı, emirde ambalaj tercihi yok: HTTP 400 KR083
+  ✓ B3 emrin tercihi Kahve, yük Siyah: HTTP 400 KR083
+  ✓ B1–B3 üç retten sonra sayılar ve miktarlar AYNI
+  ✓ B4 meşru ambalaj rengi (değişken ambalaj satırı, emrin tercihi, etkin varyant): HTTP 200
+  ✓ B5 YENİ reçete satırı pasif renk kaydına bağlı (REST PATCH): HTTP 400 KR082, yazılmadı
+  ✓ B6 pasif renge bağlı ESKİ satırda yalnız miktar: HTTP 204 (eski satır kaydı engellemez)
+— ikinci inceleme (HTTP, sürüm 7): ambalaj izin listesi · hammaddesi değişen satır
+  ✓ C1 reçetenin izin listesi [Siyah]; emrin tercihi Kahve ve kutunun etkin Kahve varyantı var (B4'te kabul edilen aynı istek): HTTP 400 KR083; sayılar ve miktar AYNI
+  ✓ C2 izin listesi [Siyah, Kahve]: HTTP 200, Kahve kutudan düştü
+  ✓ C3 izin listesi BOŞ = tüm renkler: HTTP 200
+  ✓ C4 pasif renge bağlı eski satırın HAMMADDESİ değişti, renk adı / kimliği aynı (REST PATCH): HTTP 400 KR082, satır değişmedi
+  ✓ C5 aynı satırda aynı hammaddede yalnız miktar: HTTP 204 (istisna korunuyor)
+— durdurma kipi (HTTP): geri almadan önce reçeteye bağlı tüketim sunucuda durdurulur
+  ✓ D1 durdurma açık: istemcinin sorusu HTTP 200, 0 (istemci göndermez)
+  ✓ D2 durdurma açıkken reçeteye bağlı tüketim doğrudan API'ye gönderildi: HTTP 400 KR090; sayılar ve miktar AYNI
+  ✓ D3 durdurma açıkken reçete bağı taşımayan tüketim (geri dönüş istemcisi): HTTP 200
+  ✓ D4 geçiş sorgusu: durduruldu; son 15 dakikada reçete bağlı tüketim sayısı ve kullanıcı satırları okunuyor
+  ✓ B7 istemcinin sorduğu sürüm (GET rpc/rct_surum, oturum açmış kullanıcı): HTTP 200, 14
+— kimliksiz (eski) emir · yeni emir kimlikle (HTTP)
+ERROR:  duplicate key value violates unique constraint "stk_varyant_tekil"
+DETAIL:  Key (urun_id, COALESCE(renk_id, ''::text), COALESCE(olcu_id, ''::text))=(r-m, r-siyah, b-40) already exists.
+  ✓ A36 KİMLİKSİZ emir: HTTP 400 KR088; hiçbir şey yazılmadı; emir silinmedi, değişmedi
+  ✓ A37 YENİ emir REST ile (kimlik gönderilmeden) açıldı: sunucu renk ve beden kimliğini yazdı
+  ✓ A38 yeni (kimlikli) emirle tüketim: HTTP 200, 4 düştü
+  ✓ A39 fiş API'den iptal: miktar tüketim öncesine döndü
+  ✓ B8 paket geri alınınca aynı soru: HTTP 404 (istemci "paket kurulu değil" görür ve tüketimi göndermez)
+  (sınama sonunda yerel Supabase'deki paketler geri alındı: KURULU DEĞİL)
+SONUÇ: 67 geçti · 0 kaldı
