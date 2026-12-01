@@ -76,3 +76,13 @@ K3 / K4 / K9, `r-beden-kapsam` B10, `r-teslim-beden` E1, `surum-kapisi` T2, `ekr
 - Ek malzeme / artan iadesi satırları reçete bağı taşımaz; teslim yükünün tasarımı gereği kabul edilir (bağlı tüketim ayrıca denetlenir).
 - AÇIK-3 (tamir seçimi, eski kalan iş, durdurma kipi), ürün kartı 5a ön koşul sertleştirmesi, K1, `recete-genis`, SF-261130001 — açık.
 - 1.744.91 dalı main'e girmemeli; R15 kurulduktan sonra açılsa bile üretim teslimi KR097 ile durur (sürümden bağımsız).
+
+## 7. Uygulama günlüğü (1 Aralık)
+
+- Kullanıcı onayı: ön doğrulama + taze yedek; koşullar sağlanırsa YALNIZ `78-r-uygula.sql` (SHA-256 `684360b6…1f0c41`) kurulumu. Main,
+  `surum.json`, yayın, canlı deneme teslimi kapsam dışı.
+- **Adım 1 · taze yedek:** koşu `46730084015` (19:46 UTC) success — döküm 84 sn, 45 tablo · "SINAMA TAMAM … canlıyla AYNI" · OneDrive
+  `2026-12-01-2247` 12 dosya "bayt bayt aynı" · 20 klasör, 0 silindi.
+- **Adım 0 · ön doğrulama:** canlıda SQL çalıştırma erişimi yok (gizli anahtar kullanılmaz); `78-r-durum-salt-okur.sql` (de311258…) ve
+  `112-r15-dogrula-salt-okur.sql` (a5f261fa…) kullanıcıya gönderildi, sonuç bekleniyor. Kurulum dosyası ön doğrulama koşulları sağlanınca
+  gönderilecek.
