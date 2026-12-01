@@ -128,6 +128,7 @@
     "ad": "Kesim işçiliği",
     "grup": "uretim",
     "id": "#2",
+    "kayitKaynagi": "sistem",
     "tdhp": "730",
     "tur": "gider"
    },
@@ -135,6 +136,7 @@
     "ad": "Üretim hammadde gideri",
     "grup": "uretim",
     "id": "#3",
+    "kayitKaynagi": "sistem",
     "tdhp": "730",
     "tur": "gider"
    },
@@ -142,6 +144,7 @@
     "ad": "Stok girişi (sayım fazlası)",
     "grup": "gelir",
     "id": "#4",
+    "kayitKaynagi": "sistem",
     "tdhp": "649",
     "tur": "gelir"
    },
@@ -149,6 +152,7 @@
     "ad": "Stok çıkışı (fire / sayım eksiği)",
     "grup": "uretim",
     "id": "#5",
+    "kayitKaynagi": "sistem",
     "tdhp": "730",
     "tur": "gider"
    },
@@ -156,6 +160,7 @@
     "ad": "Satış gelirleri",
     "grup": "satislar",
     "id": "#6",
+    "kayitKaynagi": "sistem",
     "tdhp": "600",
     "tur": "gelir"
    },
@@ -163,6 +168,7 @@
     "ad": "Alışlar (mal ve hammadde)",
     "grup": "uretim",
     "id": "#1",
+    "kayitKaynagi": "sistem",
     "tdhp": "730",
     "tur": "gider"
    }
@@ -229,6 +235,7 @@
     "ad": "Bordo",
     "barkodKodu": 3,
     "id": "#8",
+    "kayitKaynagi": "kullanici",
     "kod": "101",
     "renkKodu": "#C9B99A",
     "tip": "Hammadde"
