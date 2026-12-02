@@ -284,34 +284,78 @@ const uretimProsesAtamaTeslimAl = useCallback((uretimId, prosesAdi, atamaId, son
   // İki kısmi teslimin toplamı tam teslimle aynıdır. Sunucu (Paket R sürüm 9) aynı kuralı ve kalan işin listesini doğrular.
   const dusulenAnahtarlar = new Set(Array.isArray(atama.dusulenHammaddeler) ? atama.dusulenHammaddeler : []);
   const verilenDusuldu = new Set();
+  // BU TESLİMDE TÜKETİLEBİLECEK REÇETE SATIRI — stok geçişinin süzgeci; elle verilen satır seçimi de AYNI süzgeci kullanır (iki yer ayrı
+  // süzgeç tutarsa seçilen satır stok geçişinde hiç görülmeyebilirdi).
+  const tuketimSatiriMi = (r) => {
+    // KISMİ TESLİMİN KALANI (v1.639.0, denetim — kritik): ilk teslimde VERİLEN hammaddenin tamamı düşüldü;
+    // kalan atama reçeteden bir daha düşmesin (32 çiftte 300 desi veriliyor, 20+12 teslimde 300 + 112,5 çıkıyordu).
+    // ESKİ KALAN İŞ (1.744.71 öncesi): tek genel bayrak, anahtar listesi yok → bugünkü gibi hiç düşülmez (eski emirlere dokunulmaz).
+    // Yeni kalan işte karar ANAHTAR başına (aşağıda `dusulenAnahtarlar`): elle verilen toplamı ilk teslimde tamamen düşülen
+    // anahtar atlanır, reçeteden hesaplanan anahtar kalan teslimin kendi adedi kadar düşülür.
+    if (atama.hammaddeDusuldu && !Array.isArray(atama.dusulenHammaddeler)) return false;
+    if (r.proses !== prosesAdi || !receteSatiriMamulRenginde(r, urun && urun.id, siparis.renk, siparis.renkId)) return false;
+    // "BU RENKTE KULLANILMAZ" (v1.744.102, AÇIK-8): kullanıcının bilinçli kararı — tüketim yok (sunucu R16 da beklemez; gelirse KR093).
+    if (r.kullanilmaz) return false;
+    // KUTUSUZ emir (v1.744.104): değişken ambalaj satırı tüketilmez (sunucu R16 da beklemez).
+    if (ambalajKutusuzSatirMi(r, siparis, stok)) return false;
+    // TAMİR atamasında reçetenin TAMAMI değil, yalnızca SEÇİLEN hammaddeler yeniden çıkar.
+    // Sökülüp yeniden kullanılan parçalar için ikinci kez malzeme düşmek, stoğu yanlış
+    // gösterir; hiç düşmemek de kullanılan malzemeyi görünmez kılardı. Seçim kullanıcıda.
+    if (atama.tamirMi) return (atama.tamirHammaddeler || []).includes(r.hammaddeUrunId);
+    return true;
+  };
+  // Satırın BU teslimdeki adedi: "Tüm Bedenler" satırında teslimin toplamı, bedenli satırda o bedenin teslim adedi.
+  const satirTeslimAdedi = (r) => (r.mamulBeden === "Tüm Bedenler"
+    ? Object.values(atamaBedenMiktarlari).reduce((s, m) => s + m, 0)
+    : (atamaBedenMiktarlari[receteSatiriBedenAdi(r, urun && urun.id, Object.keys(atamaBedenMiktarlari), siparis.olcuIdleri)] || 0));
+  // Satırın bu İŞTEKİ (atamanın tamamı) adedi — kısmi teslimde bu teslimde olmayan ama işte olan beden.
+  const isBedenleri = atama.bedenMiktarlari || {};
+  const satirIsAdedi = (r) => (r.mamulBeden === "Tüm Bedenler"
+    ? Object.values(isBedenleri).reduce((s, m) => s + (Number(m) || 0), 0)
+    : (Number(isBedenleri[receteSatiriBedenAdi(r, urun && urun.id, Object.keys(isBedenleri), siparis.olcuIdleri)]) || 0));
+  const verilenAnahtari = (r) => `${r.hammaddeUrunId}|${ambalajRengiUygula(r, siparis, stok)}|${r.beden}`;
+  // ELLE VERİLEN SATIR SEÇİMİ (v1.744.112 — canlı bulgu: Deneme Ürün 10006, KR089). İş verilirken yazılan "verilen" miktar anahtar
+  // (hammadde | renk | boy) başına TOPLAMDIR ve sunucu (Paket R; KR093 "elle verilen miktar tek satırda tüketilir") onu TEK satırda bekler.
+  // Önceden toplam, anahtarın reçetedeki İLK satırına bağlanıyordu — o satırın bu teslimde adedi olmasa da. Bedenli kartta 36–40 aynı boya
+  // (ör. kutu "AYAKKABI") bağlıyken ilk satır 36'nınki; 40'lık emirde sunucu "yanlış mamul satırı" (KR089) diye haklı olarak reddediyordu.
+  // Şimdi (kullanıcı: "seçilen reçete satırı bu teslimde adedi olan, aynı hammadde/renk/boy anahtarına ait geçerli bir satır olsun; uygun
+  // satır yoksa işlem açıklayıcı hatayla dursun"): anahtarın, bu teslimde ADEDİ OLAN ilk geçerli satırı. Tek satır, toplam bir kez —
+  // BEDEN BAZINDA DAĞILIM DEĞİLDİR (satır bir bedene bağlı görünür; bedenlere bölme ve sunucu R18 ayrı iş, elle fazlalık tahminle bölünmez).
+  // İKİNCİ BASAMAK — KISMİ TESLİM: sunucu elle verilen toplamı işin İLK tesliminde bekler (malzeme ustaya bütünüyle verildi; "bu teslimde
+  // o bedeni olmasa da"). İşi Ver dokunulmayan hücreye de reçete kadarını yazdığı için her hammaddenin anahtarı vardır; bedenine göre ayrı
+  // boylu hammaddede (41'in ayrı boyu) yalnız 40'ı teslim edilen kısmi teslimde 41 anahtarının bu teslimde adedi olan satırı yoktur. O zaman
+  // bu İŞİN bedenlerinden birinin satırı seçilir (bedeni emirde — KR089'a takılmaz). İkisi de yoksa açıklayıcı iletiyle durulur.
+  // Önceki kısmi teslimde düşülmüş anahtar (`dusulenAnahtarlar`) yeniden düşülmez; verilen 0 ise tüketim de beklenmez.
+  const verilenSatiri = {};
+  if (urun && Array.isArray(urun.recete)) {
+    const verilenTum = atama.verilenHammaddeler || {};
+    urun.recete.filter(tuketimSatiriMi).forEach((r) => {
+      const a = verilenAnahtari(r);
+      const k = verilenTum[a];
+      if (!(k && k.verilen != null) || dusulenAnahtarlar.has(a)) return;
+      if (!(a in verilenSatiri)) verilenSatiri[a] = null;
+      if (verilenSatiri[a] === null && satirTeslimAdedi(r) > 0) verilenSatiri[a] = r;
+    });
+    // İkinci basamak: bu teslimde adedi olan satırı olmayan anahtar → işin bedenlerinden birinin ilk satırı.
+    urun.recete.filter(tuketimSatiriMi).forEach((r) => {
+      const a = verilenAnahtari(r);
+      if (a in verilenSatiri && verilenSatiri[a] === null && satirIsAdedi(r) > 0) verilenSatiri[a] = r;
+    });
+    const uygunsuz = Object.keys(verilenSatiri).filter((a) => verilenSatiri[a] === null && (Number(verilenTum[a].verilen) || 0) > 0);
+    if (uygunsuz.length) {
+      const ad = (a) => { const v = verilenTum[a] || {}; const h = (stok || []).find((x) => x.id === v.urunId); return `${(h && h.ad) || v.ad || a.split("|")[0]} (${v.renk || "renksiz"} / ${v.beden || "—"}, verilen ${v.verilen})`; };
+      return olmadi(`Teslim kaydedilmedi — iş verilirken elle verilen ${uygunsuz.map(ad).join(", ")} bu işin bedenlerinden hiçbirinin reçete satırına bağlanamıyor (reçete iş verildikten sonra değişmiş olabilir); elle verilen toplam tek satırda, işin bir bedeninin satırında düşülmeli. Sayfayı yenileyip reçeteyi ve işin bedenlerini kontrol edin. Hiçbir şey değişmedi.`, true);
+    }
+  }
   if (urun && urun.recete) {
     nextStok = stok.map((p) => {
       let pDegisti = false;
       let variants = p.variants;
       const yeniHareketler = [];
       urun.recete
-        .filter((r) => {
-          // KISMİ TESLİMİN KALANI (v1.639.0, denetim — kritik): ilk teslimde VERİLEN hammaddenin tamamı düşüldü;
-          // kalan atama reçeteden bir daha düşmesin (32 çiftte 300 desi veriliyor, 20+12 teslimde 300 + 112,5 çıkıyordu).
-          // ESKİ KALAN İŞ (1.744.71 öncesi): tek genel bayrak, anahtar listesi yok → bugünkü gibi hiç düşülmez (eski emirlere dokunulmaz).
-          // Yeni kalan işte karar ANAHTAR başına (aşağıda `dusulenAnahtarlar`): elle verilen toplamı ilk teslimde tamamen düşülen
-          // anahtar atlanır, reçeteden hesaplanan anahtar kalan teslimin kendi adedi kadar düşülür.
-          if (atama.hammaddeDusuldu && !Array.isArray(atama.dusulenHammaddeler)) return false;
-          if (r.proses !== prosesAdi || !receteSatiriMamulRenginde(r, urun && urun.id, siparis.renk, siparis.renkId) || r.hammaddeUrunId !== p.id) return false;
-          // "BU RENKTE KULLANILMAZ" (v1.744.102, AÇIK-8): kullanıcının bilinçli kararı — tüketim yok (sunucu R16 da beklemez; gelirse KR093).
-          if (r.kullanilmaz) return false;
-          // KUTUSUZ emir (v1.744.104): değişken ambalaj satırı tüketilmez (sunucu R16 da beklemez).
-          if (ambalajKutusuzSatirMi(r, siparis, stok)) return false;
-          // TAMİR atamasında reçetenin TAMAMI değil, yalnızca SEÇİLEN hammaddeler yeniden çıkar.
-          // Sökülüp yeniden kullanılan parçalar için ikinci kez malzeme düşmek, stoğu yanlış
-          // gösterir; hiç düşmemek de kullanılan malzemeyi görünmez kılardı. Seçim kullanıcıda.
-          if (atama.tamirMi) return (atama.tamirHammaddeler || []).includes(r.hammaddeUrunId);
-          return true;
-        })
+        .filter((r) => r.hammaddeUrunId === p.id && tuketimSatiriMi(r))
         .forEach((r) => {
-          const uretilenMiktar = r.mamulBeden === "Tüm Bedenler"
-            ? Object.values(atamaBedenMiktarlari).reduce((s, m) => s + m, 0)
-            : (atamaBedenMiktarlari[receteSatiriBedenAdi(r, urun && urun.id, Object.keys(atamaBedenMiktarlari), siparis.olcuIdleri)] || 0);
+          const uretilenMiktar = satirTeslimAdedi(r);
           // ELLE VERİLEN MİKTAR REÇETEYİ EZER (kullanıcı, 19 Eylül: "elle doldurduğumuzda
           // yazılıyor ama yine reçeteden çekiyor... burada sadece elle girilen miktarı üretime
           // çıkış yapması gerekiyor").
@@ -320,17 +364,17 @@ const uretimProsesAtamaTeslimAl = useCallback((uretimId, prosesAdi, atamaId, son
           // reçete 300 desi diyor ama ustaya 390 desi veriliyor. Stok çıkışı yine reçeteden
           // hesaplanınca DEPODA OLMAYAN 90 desi havada kalıyordu: fiilen çıkan mal ile kayıt
           // tutmuyordu. Artan hesabı zaten verilen miktara göre yapılıyordu; çıkış da öyle olmalı.
-          const _etkinRenkOn = ambalajRengiUygula(r, siparis, stok);
-          const _verilenAnahtar = `${r.hammaddeUrunId}|${_etkinRenkOn}|${r.beden}`;
+          const _verilenAnahtar = verilenAnahtari(r);
           const _verilenKayit = (atama.verilenHammaddeler || {})[_verilenAnahtar];
           // Bu anahtarın elle verilen toplamı bu işin önceki (kısmi) tesliminde tamamen düşüldü → bir daha düşülmez.
           if (dusulenAnahtarlar.has(_verilenAnahtar)) return;
-          // Elle verilen anahtar adetten bağımsız (toplamın tamamı tek satırda); reçeteden hesaplanan satır bu teslimde adedi yoksa düşmez.
+          // Reçeteden hesaplanan satır bu teslimde adedi yoksa düşmez.
           if (!(_verilenKayit && _verilenKayit.verilen != null) && !uretilenMiktar) return;
-          // VERİLEN TOPLAM BİR KEZ (v1.568.0, denetim — kritik): verilen miktar hammadde|renk|boy başına TOPLAMDIR
-          // (310: o anahtara düşen bütün reçete satırları toplanır). Aynı anahtara birden çok satır düşünce (beden beden
-          // satır, boy hep "Standart"/"120 cm") her satır toplamın TAMAMINI düşüyordu — 3 bedende 3 kat çıkış.
+          // ELLE VERİLEN: toplam yalnız SEÇİLEN satırda (yukarıda — bu teslimde adedi olan ilk satır), bir kez.
+          // VERİLEN TOPLAM BİR KEZ (v1.568.0, denetim — kritik): aynı anahtara birden çok satır düşünce her satır toplamın TAMAMINI
+          // düşüyordu — 3 bedende 3 kat çıkış. Seçilen satır + `verilenDusuldu` bunu iki kez önler.
           if (_verilenKayit && _verilenKayit.verilen != null) {
+            if (verilenSatiri[_verilenAnahtar] !== r) return;
             if (verilenDusuldu.has(_verilenAnahtar)) return;
             verilenDusuldu.add(_verilenAnahtar);
           }
