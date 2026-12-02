@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Atölye ERP 1.744.100</title>
+<title>Atölye ERP 1.744.107</title>
 <!-- KURULABİLİR UYGULAMA (24 Eylül, v1.440.0 — kullanıcı: "uygulamayı kısayol olarak nasıl
      yapacağım masaüstüne / nerede var yükleme"). Tarayıcı bir sayfayı ancak şu üçü varsa
      "kurulabilir" sayıyor: manifest + ikonlar + fetch dinleyen bir servis çalışanı. Üçü de yoktu,
@@ -2493,9 +2493,9 @@ const VIRMAN_SEBEPLERI = [
     "Hesaplar arası aktarım",
     "Kasa devri",
 ];
-const SURUM = "1.744.100";
+const SURUM = "1.744.107";
 const SURUM_TARIHI = "2026-12-02";
-const SURUM_NOTU = "Ürüne yeni renk eklenince ya da reçeteye hammadde eklenince, gerçek rengi olan hammadde bilinmeyen renk için kendiliğinden \"Renksiz\"e bağlanmıyor; hücre \"eşleştir…\" ile boş kalıyor ve uyarı veriyor";
+const SURUM_NOTU = "Geri dönüş: 1.744.98 ile aynı kod (1.744.106 geri alınırsa). Yeni renk eklenince ya da reçete satırı kopyalanınca eski rengin kimliği taşınmıyor; adı \"Standart\" olup başka bir renge bağlı satır renksiz oluyor, Tanımlar'daki gerçek \"Standart\" kaydına bağlı satırın bağı korunuyor; seçicide \"Renksiz\" ve \"Standart (kayıt)\" ayrı görünüyor";
 // ================= SÜRÜM GEÇMİŞİ (23 Eylül, v1.421.0) =================
 // Kullanıcı: "Bundan sonra sürümlerde yaptığımız değişiklikleri sürüm geçmişine not edelim;
 // kullanıcılar bilgilensin. Tanımlar'da sürüm geçmişi kalsın: neler eklendi, değişti, hata vs."
@@ -2525,7 +2525,7 @@ function donemKilidiEngel(tarihler, showToast, islem = "Kayıt") {
 }
 const SAYFA_SEKMESI_ALANI = { muhasebe: "odemetahsilat", cekler: "odemetahsilat", odemerapor: "odemetahsilat", bankaexcel: "odemetahsilat", teklif: "siparis" }; // teklif: v1.723.0, Sipariş'in alt sekmesi
 const SURUM_GECMISI = [
-    { surum: "1.744.100", tarih: "02.12.2026", eklenen: [], degisen: [], duzeltilen: ["Ürüne yeni renk eklenince ya da reçeteye hammadde eklenince, gerçek rengi olan hammadde bilinmeyen renk için kendiliğinden \"Renksiz\"e bağlanmıyor; hücre \"eşleştir…\" ile boş kalıyor ve uyarı veriyor"] },
+    { surum: "1.744.107", tarih: "02.12.2026", eklenen: [], degisen: ["Geri dönüş sürümü: 1.744.98 kodu, numarası 1.744.106'dan yüksek (açık cihazlar geri geçebilsin)"], duzeltilen: [] },
     { surum: "1.744.98", tarih: "02.12.2026", eklenen: [], degisen: ["Reçete renk seçicisinde renksiz hammadde rengi \"Renksiz\", Tanımlar'daki gerçek \"Standart\" renk kaydına bağlı olan \"Standart (kayıt)\" yazıyor (değer ve tüketim aynı; tüketim sunucuda iki durumda da renksiz varyanta)"], duzeltilen: ["Yeni mamul rengi eklenince (ve model rengi kaynak renkten kopyalanınca) yeni satır örnek satırın renk / mamul renk kimliğini taşıyordu: adı \"Standart\" olan satır eski rengin (ör. Bej) kaydına bağlı kalıyordu. Adı değişen alanın kimliği artık taşınmıyor; kayıtta adın tek kaydı (aynı tıklamada açılan model renginde o kaydın kimliği) yazılıyor, adı \"Standart\" olup BAŞKA bir renk kaydına bağlı (çelişkili) yeni / değişen satırın bağı siliniyor; gerçek \"Standart\" kaydına bağlı satırın bağı yalnız adı yüzünden silinmiyor. Değişmeyen eski satırlara dokunulmuyor (1.744.96 ve 1.744.97 bu düzeltmenin dalda kalan ara derlemeleriydi)"] },
     { surum: "1.744.94", tarih: "01.12.2026", eklenen: [], degisen: ["Üretim açılışı (elle, sipariş planlaması, hurda telafisi): ürünün reçetesinde hammaddeli satır varken seçilen renge bağlı hiçbir satır yoksa üretim açılmaz; uyarı seçilen rengi, reçetedeki mamul renklerini ve aynı adlı başka renk kaydına bağlı satırları gösterir. Reçetesiz ürünün akışı değişmedi.", "Üretim adımları reçeteden tüketimle aynı kimlik esaslı renk eşleşmesiyle kurulur (eskiden adla): renk adı değişen ya da aynı adlı iki renk kaydı olan üründe adımlar tüketimle tutarlı."], duzeltilen: [] },
     { surum: "1.744.92", tarih: "01.12.2026", eklenen: [], degisen: [], duzeltilen: ["Üretim kartında tamamlanan prosesin detayındaki hammadde tablosu, sunucu fişiyle (ÜRT-…) kesilen teslimlerde Çıkan'ı 0 ve \"eksik\" gösteriyordu; hareketler artık üretim kimliği ve prosesin fiş ailesiyle bulunuyor. Geri alınan (iptal) teslimler sayılmıyor, artan iadesi çıkıştan düşülüyor, mamul girişi tabloya girmiyor. Güncel reçetede proses için satır olduğu hâlde hiçbiri üretimin rengine / bedenine uymuyorsa ayrı uyarı çıkıyor (reçetesiz proses iletisinden ayrı)."] },
@@ -11302,39 +11302,21 @@ function sablonRengiCoz(sa, mr, ctx, gecmisHarita) {
         || { id: sa.hammaddeUrunId, variants: hammaddeRenkSecenekleri(sa.hammaddeUrunId, ctx.tumUrunler).map((renk) => ({ renk, beden: "" })), kartYok: true };
     if (!h.kartYok && urunRenksizMi(h))
         return { renk: sa.renk || "Standart", gecmis: false };
+    const nrm = (x) => String(x || "").trim().toLocaleLowerCase("tr-TR");
+    const hRenkler = Array.from(new Set((h.variants || []).map((v) => v.renk).filter(Boolean)));
     const kombi = kombinasyonEtiketiFormatindaMi(mr);
     const pozisyonRengi = kombi ? (kombinasyonRengiCoz(mr, sa.pozisyon || 1) || mr) : mr;
-    return hammaddeOtomatikRengi(h, pozisyonRengi, gecmisHarita, sa.proses);
-}
-// HAMMADDE RENGİNİ KENDİLİĞİNDEN SEÇ — "Reçeteye Ekle" (160), yeni mamul rengi / eksik eşleşme / şablon / stok değişimi (055) AYNI kural.
-// Sıra: (1) mamul (pozisyon) rengiyle AYNI ADLI hammadde rengi; (2) geçmiş reçete kararı (kırmızı, `gecmis: true`); (3) "Standart" yalnız
-// RENKSİZ hammaddede; (4) tek seçenek; (5) bilinmiyor → "" (matriste turuncu "eşleştir…" + EKSİK, toast'ta "eşleştirin").
-// RENKLİ HAMMADDEDE KENDİLİĞİNDEN RENKSİZ YOK (v1.744.100 — kullanıcı, 2 Aralık: "beyaz yeni renk ekledim otomatik renksiz ile eşleşti …
-// otomatik renksiz ile eşleşmemeli, uyarı verip boş kalmalı; yeni hammadde eklediğimdeki gibi olmalı"). DENEME HAMMADDE'nin Bej'in
-// yanında renksiz ("Standart") varyantı da var; kural (3) bilinmeyen her mamul rengini renksize bağlıyordu, geçmiş de başka ürünlerdeki
-// "Beyaz → Standart" (Jut gibi renksiz malzeme) kararını buraya taşıyabiliyordu. Hammaddede en az bir GERÇEK renk varsa yer tutucu
-// (Standart / boş) yalnız AYNI AD kuralıyla ya da kullanıcının elle seçimiyle gelir; geçmiş ve "Standart" kuralı onu önermez. Tek seçenek
-// kuralı da hammadde gerçekten tek seçenekliyse işler: "Bej + renksiz" iki seçenektir, Beyaz'ı Bej'e bağlamak da tahmin olurdu.
-// Renksiz hammadde (yalnız Standart/boş — Takviye Bezi, Jut) değişmedi: çağıranlar onu önce `urunRenksizMi` ile ayırır.
-function hammaddeOtomatikRengi(h, pozisyonRengi, gecmisHarita, proses) {
-    const nrm = (x) => String(x || "").trim().toLocaleLowerCase("tr-TR");
-    const hRenkler = Array.from(new Set(((h && h.variants) || []).map((v) => v.renk).filter(Boolean)));
-    const gercek = hRenkler.filter((a) => !stokV2YerTutucuMu(a));
-    const renkli = gercek.length > 0;
-    const yerTutucuVar = ((h && h.variants) || []).some((v) => stokV2YerTutucuMu(v.renk));
     const isim = hRenkler.find((a) => nrm(a) === nrm(pozisyonRengi));
     if (isim)
         return { renk: isim, gecmis: false };
-    const gecmis = gecmisRenkOnerisi(gecmisHarita, pozisyonRengi, h && h.id, renkli ? gercek : hRenkler, proses);
+    const gecmis = gecmisRenkOnerisi(gecmisHarita, pozisyonRengi, h.id, hRenkler, sa.proses);
     if (gecmis)
         return { renk: gecmis, gecmis: true };
-    if (!renkli) {
-        const standart = hRenkler.find((a) => nrm(a) === "standart");
-        if (standart)
-            return { renk: standart, gecmis: false };
-    }
-    if (renkli ? (gercek.length === 1 && !yerTutucuVar) : hRenkler.length === 1)
-        return { renk: (renkli ? gercek : hRenkler)[0], gecmis: false };
+    const standart = hRenkler.find((a) => nrm(a) === "standart");
+    if (standart)
+        return { renk: standart, gecmis: false };
+    if (hRenkler.length === 1)
+        return { renk: hRenkler[0], gecmis: false };
     return { renk: "", gecmis: false };
 }
 function sablonuUruneUygula(sablon, product, ctx) {
@@ -11606,17 +11588,12 @@ function grupYeniRenkSatirlari(satirlar, yeniRenk, tumUrunler, gecmisHarita, ekl
             const kullanilan = Array.from(new Set(satirlar.map((r) => r.renk)));
             // (c) SABİT MALZEME ÖNCE (v1.568.0): en az iki renk aynı hammadde rengini kullanıyorsa (Toka hep Nikel) o renk —
             // "aynı ad" kuralı yeni rengi (Siyah) Toka Siyah'a çeviriyordu.
-            // RENKLİ hammaddede (gerçek rengi olan) "hep Standart" kullanımı sabit malzeme sayılmaz (v1.744.100): yeni renk renksize
-            // kendiliğinden bağlanmaz, "eşleştir…" ile boş kalır (bkz. `hammaddeOtomatikRengi`). Kart bulunamazsa eski davranış.
-            const hKart = (tumUrunler || []).find((u) => u.id === s0.hammaddeUrunId);
-            const renkliHammadde = !!hKart && !urunRenksizMi(hKart);
-            const yerTutucuKullanim = kullanilan.every((x) => stokV2YerTutucuMu(x));
-            if (renkler.length >= 2 && kullanilan.length === 1 && kullanilan[0] && !(renkliHammadde && yerTutucuKullanim))
+            if (renkler.length >= 2 && kullanilan.length === 1 && kullanilan[0])
                 cozum = { renk: kullanilan[0], gecmis: false };
             else
                 cozum = sablonRengiCoz({ hammaddeUrunId: s0.hammaddeUrunId, renk: s0.renk, pozisyon: poz }, yeniRenk, { tumUrunler }, gecmisHarita);
-            // Renksiz kullanım (hep "Standart") tek renkte de sabittir (v1.566.0: Takviye Bezi, Jut) — renksiz hammaddede.
-            if (!cozum.renk && !renkliHammadde && kullanilan.every((x) => !x || nrmRenk(x) === "standart"))
+            // Renksiz kullanım (hep "Standart") tek renkte de sabittir (v1.566.0: Takviye Bezi, Jut).
+            if (!cozum.renk && kullanilan.every((x) => !x || nrmRenk(x) === "standart"))
                 cozum = { renk: kullanilan[0] || "Standart", gecmis: false };
         }
         if (!cozum.renk)
@@ -37506,16 +37483,13 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
         const eklendi = modelRengiOldu ? `Model rengi ${renk} eklendi` : "Renk eklendi";
         // BAŞARI BİLDİRİMİ SUNUCU SONUCUNA GÖRE (v1.744.55 — ölçüm: sunucu varyantı reddettiğinde ekranda "Renk eklendi" kalıyordu). Stok v2'de
         // varyantı sunucu açar: önce "gönderiliyor", sonuç gelince "eklendi" ya da "EKLENMEDİ". Eski yolda bildirim eskisi gibi hemen verilir.
-        // REÇETE ÖZETİ BİLDİRİMDE (v1.744.100 — kullanıcı: "otomatik renksiz ile eşleşmemeli, uyarı verip boş kalmalı"). Stok v2 yolu (canlı)
-        // yalnız "eklendi" diyordu; eşleşmeyen hammadde ancak reçete matrisinde görülüyordu. Artık iki yolda da boş kalan hammaddeler ADIYLA yazılır.
-        const ozetli = receteOzeti && (receteOzeti.satirlar.length || receteOzeti.bosGruplar.length)
-            ? `${eklendi} · reçete: ${receteOzeti.satirlar.length} satır kopyalandı${receteOzeti.gecmisSayisi ? ` · ${receteOzeti.gecmisSayisi} renk geçmişten (kırmızı) — kontrol edin` : ""}${receteOzeti.bosGruplar.length ? ` · ${receteOzeti.bosGruplar.join(", ")}: eşleştirin (reçetede turuncu "eşleştir…")` : ""}`
-            : eklendi;
         if (stokV2Aktif()) {
-            eklemeSonucunuBildir(yazim, productId, ozetli, modelRengiOldu ? `Model rengi ${renk}` : `"${renk}" rengi`);
+            eklemeSonucunuBildir(yazim, productId, eklendi, modelRengiOldu ? `Model rengi ${renk}` : `"${renk}" rengi`);
             return;
         }
-        showToast(ozetli);
+        showToast(receteOzeti && (receteOzeti.satirlar.length || receteOzeti.bosGruplar.length)
+            ? `${eklendi} · reçete: ${receteOzeti.satirlar.length} satır kopyalandı${receteOzeti.gecmisSayisi ? ` · ${receteOzeti.gecmisSayisi} renk geçmişten (kırmızı) — kontrol edin` : ""}${receteOzeti.bosGruplar.length ? ` · ${receteOzeti.bosGruplar.length} hammadde boş (turuncu "eşleştir…")` : ""}`
+            : eklendi);
     }
     // Ürüne renk ekle — SAF (v1.571.0'da `addRenkToProduct`tan ayrıldı; reçeteden yeni renk de kullanıyor).
     // Döner: { urun, receteOzeti }.
@@ -40874,6 +40848,7 @@ function ProductMatrixCard({ tanimlarTum, onKapasiteKaydet, kurlar, kurGecmisi, 
             setRGecmis({});
             return;
         }
+        const hRenkler = Array.from(new Set((h.variants || []).map((v) => v.renk)));
         // Her mamul renk için: kombinasyonsa HER POZİSYONU, kendi gerçek renk adıyla eşleştirir.
         // Kombinasyon değilse pozisyon 1 üzerinden aynı mantık uygulanır.
         // GEÇMİŞ (v1.480.0): isim birebir tutmazsa, daha önce reçetelerde bu mamul rengine hangi hammadde
@@ -40890,12 +40865,11 @@ function ProductMatrixCard({ tanimlarTum, onKapasiteKaydet, kurlar, kurGecmisi, 
             yeniMap[mr] = {};
             for (let p = 1; p <= n; p++) {
                 const pozisyonRengi = kombinasyonRengiCoz(mr, p) || mr; // kombinasyon değilse mr'in kendisi
-                // Yeni mamul rengi ekleme / şablon ile AYNI kural (055 `hammaddeOtomatikRengi`, v1.744.100): renkli hammaddede renksize
-                // kendiliğinden bağlanmaz. (Bu yol eskiden kendi `otomatikEsle`siyle "Standart"ı seçiyordu; artık ikisi ayrışamaz.)
-                const c = hammaddeOtomatikRengi(h, pozisyonRengi, gecmisHarita, prosesIcin);
-                if (c.gecmis)
+                const isim = hRenkler.find((a) => normalize(a) === normalize(pozisyonRengi));
+                const gecmis = isim ? "" : gecmisRenkOnerisi(gecmisHarita, pozisyonRengi, h.id, hRenkler, prosesIcin);
+                if (gecmis)
                     (yeniGecmis[mr] = yeniGecmis[mr] || {})[p] = true;
-                yeniMap[mr][p] = c.renk;
+                yeniMap[mr][p] = isim || gecmis || otomatikEsle(pozisyonRengi, hRenkler);
             }
         });
         setRMap(yeniMap);
@@ -76792,7 +76766,7 @@ class HataKalkani extends React.Component {
       style: { padding: 24, fontFamily: "ui-monospace, monospace", background: "#FCE7DA",
                color: "#7A3B22", minHeight: "100vh", whiteSpace: "pre-wrap", lineHeight: 1.6 }
     },
-      React.createElement("h2", { style: { marginTop: 0, color: "#B85C2E" } }, "Uygulama durdu (s\u00FCr\u00FCm 1.744.100)"),
+      React.createElement("h2", { style: { marginTop: 0, color: "#B85C2E" } }, "Uygulama durdu (s\u00FCr\u00FCm 1.744.107)"),
       React.createElement("p", null, "Bu ekran\u0131n g\u00F6r\u00FCnt\u00FCs\u00FCn\u00FC g\u00F6nderin. Verileriniz diskte duruyor, silinmedi."),
       React.createElement("pre", { style: { background: "#fff", padding: 12, borderRadius: 6, overflow: "auto" } },
         String(h && h.message || h) + "\n\n" + String(h && h.stack || "")),
