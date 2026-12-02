@@ -220,13 +220,24 @@ function ParaBirimiSecici({ deger, onDegis, veri }) {
     </select>
   );
 }
-function ReceteRenkSecimi({ hammaddeId, yr, onChange, children, value, style, title, className, ...rest }) {
+function ReceteRenkSecimi({ hammaddeId, yr, onChange, children, value, renkId, style, title, className, ...rest }) {
   const [konum, setKonum] = useState(null);
   const btnRef = React.useRef(null);
   if (!yr) return <select value={value} onChange={onChange} style={style} title={title} className={className} {...rest}>{children}</select>;
   const kart = hammaddeRenkSecenekleri(hammaddeId, yr.tumUrunler);
   const bos = !value;
-  const etiket = bos ? "eşleştir…" : `${value}${kart.length && !kart.includes(value) ? " (stokta yok)" : ""}`;
+  // RENKSİZ İLE GERÇEK "STANDART" KAYDI AYRI YAZILIR (v1.744.98, AÇIK-7 — kullanıcı: "renksiz ise renksiz diyor"; "gerçek Standart rengi ile
+  // renksiz seçiminin ayrımını netleştir"). Değer ikisinde de "Standart" (yer tutucu); fark satırın renk kimliğinde (`renkId`):
+  //   · kimlik yok ya da adı başka bir kayda çıkıyor (çelişki) → "Renksiz"
+  //   · kimlik, Tanımlar'daki adı "Standart" olan gerçek kayda çıkıyor → "Standart (kayıt)"
+  // Tüketim ikisinde de renksiz varyanta düşer (sunucu yer tutucu adın kimliğini yok sayar, KR077) — ipucu bunu söyler.
+  const yerTutucuDeger = !bos && typeof stokV2YerTutucuMu === "function" && stokV2YerTutucuMu(value);
+  const kayitAdi = yerTutucuDeger && renkId && typeof recetKimlikKaydiAdi === "function" ? recetKimlikKaydiAdi("renk", renkId, { renkler: yr.tanimlarRenkler || [] }) : null;
+  const gercekStandart = yerTutucuDeger && kayitAdi != null && stokV2YerTutucuMu(kayitAdi);
+  const renksizMi = yerTutucuDeger && !gercekStandart;
+  const etiket = bos ? "eşleştir…" : renksizMi ? "Renksiz" : gercekStandart ? "Standart (kayıt)" : `${value}${kart.length && !kart.includes(value) ? " (stokta yok)" : ""}`;
+  const ipucu = renksizMi ? "Renksiz: tüketim hammaddenin renksiz varyantına düşer"
+    : gercekStandart ? "Tanımlar'daki \"Standart\" renk kaydına bağlı (bağ korunur). Tüketim sunucuda yine renksiz varyanta düşer." : null;
   const ac = () => {
     // Kutu yatay kaydırmanın dışında kalmışsa önce görünür yere getirilir (v1.636.0): sağdaki sütunda açılan liste ekran
     // dışına konumlanmasın.
@@ -245,8 +256,8 @@ function ReceteRenkSecimi({ hammaddeId, yr, onChange, children, value, style, ti
   };
   return (
     <>
-      <button ref={btnRef} type="button" title={title || "Hammadde rengini seç / ara / yeni ekle"} className={className} {...rest}
-        data-recete-renk-kutu={bos ? "bos" : value} onClick={ac}
+      <button ref={btnRef} type="button" title={ipucu || title || "Hammadde rengini seç / ara / yeni ekle"} className={className} {...rest}
+        data-recete-renk-kutu={bos ? "bos" : value} data-recete-renk-tur={renksizMi ? "renksiz" : gercekStandart ? "standart-kayit" : undefined} onClick={ac}
         style={{ ...style, display: "inline-flex", alignItems: "center", gap: 3, maxWidth: 140, minWidth: 64, cursor: "pointer", textAlign: "left" }}>
         <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", flex: 1, minWidth: 0 }}>{etiket}</span>
         <ChevronDown size={12} style={{ flexShrink: 0, opacity: 0.6 }} />
@@ -271,7 +282,8 @@ function ReceteRenkArama({ hammaddeId, yr, onSec, onKapat, secili }) {
   const kart = hammaddeRenkSecenekleri(hammaddeId, yr.tumUrunler);
   const tanim = (yr.tanimlarRenkler || []).map((r) => r.ad).filter((ad) => ad && !kombinasyonEtiketiFormatindaMi(ad) && !kart.some((k) => nrm(k) === nrm(ad)));
   const t = nrm(q);
-  const uyan = (ad) => !t || nrm(ad).includes(t);
+  const yerTutucu = (ad) => typeof stokV2YerTutucuMu === "function" && stokV2YerTutucuMu(ad);
+  const uyan = (ad) => !t || nrm(ad).includes(t) || (yerTutucu(ad) && "renksiz".includes(t));
   const sirala = (l) => l.filter(uyan).sort((a, b) => (nrm(b).startsWith(t) ? 1 : 0) - (nrm(a).startsWith(t) ? 1 : 0));
   // KİMLİKLİ SEÇENEK (v1.744.57 — "seçeneğin değeri ID olsun; aynı adlı kayıtlar tür ve kodla ayırt edilsin"): hammaddede aynı adla
   // birden çok ETKİN renk kaydı varsa her kayıt AYRI seçenek olur (etiket: tür · kod); seçilen kaydın kimliği reçete satırına yazılır
@@ -303,7 +315,7 @@ function ReceteRenkArama({ hammaddeId, yr, onSec, onKapat, secili }) {
         {sonuc.map((s) => (
           <button key={s.renkId || s.ad} type="button" data-recete-renk-secenek={s.ad} data-recete-renk-kimlik={s.renkId || undefined} onMouseDown={(e) => e.preventDefault()} onClick={() => sec(s.ad, false, s.renkId)}
             style={{ textAlign: "left", border: "none", background: s.ad === secili ? "var(--erp-hover)" : "transparent", fontWeight: s.ad === secili ? 700 : 400, padding: "6px 8px", fontSize: 14, cursor: "pointer", borderRadius: "var(--erp-r-sm)" }}>
-            {s.ad === secili && !s.renkId ? "✓ " : ""}{s.etiket || s.ad}{!s.kartta && <span style={{ marginLeft: 6, fontSize: 11, color: "var(--erp-text-3)" }}>tanımlı · stoğa eklenir</span>}
+            {s.ad === secili && !s.renkId ? "✓ " : ""}{s.etiket || (yerTutucu(s.ad) ? "Renksiz" : s.ad)}{!s.kartta && <span style={{ marginLeft: 6, fontSize: 11, color: "var(--erp-text-3)" }}>tanımlı · stoğa eklenir</span>}
           </button>
         ))}
         {t && sonuc.length === 0 && <span style={{ fontSize: 12, color: "var(--erp-text-3)", padding: "3px 6px" }}>"{q.trim()}" ile eşleşen renk yok</span>}
@@ -4393,7 +4405,7 @@ function ProductMatrixCard({
                                                 // tarayıcı sessizce İLK seçeneği gösteriyordu; kayıtlı renk "(stokta yok)" ile görünür (v1.559.0).
                                                 <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
                                                   <ReceteRenkSecimi hammaddeId={g.hammaddeUrunId} yr={receteRenkYeni}
-                                                    value={r.renk} data-renk-gecmis={r.renkGecmisten ? "1" : undefined}
+                                                    value={r.renk} renkId={r.renkId} data-renk-gecmis={r.renkGecmisten ? "1" : undefined}
                                                     onChange={(e) => bedensizRenkDegistir(r, e.target.value)}
                                                     className="mono"
                                                     title={r.renkGecmisten ? GECMIS_RENK_IPUCU : poz != null ? aciklamaGoster(poz, mr) : "Hammadde rengini değiştir"}
@@ -4406,7 +4418,7 @@ function ProductMatrixCard({
                                               ) : (
                                               <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }}>
                                                 <ReceteRenkSecimi hammaddeId={g.hammaddeUrunId} yr={receteRenkYeni}
-                                                  value={r.renk} data-renk-gecmis={r.renkGecmisten ? "1" : undefined}
+                                                  value={r.renk} renkId={r.renkId} data-renk-gecmis={r.renkGecmisten ? "1" : undefined}
                                                   onChange={(e) => bedensizRenkDegistir(r, e.target.value)}
                                                   className="mono"
                                                   title={r.renkGecmisten ? GECMIS_RENK_IPUCU : poz != null ? aciklamaGoster(poz, mr) : "Hammadde rengini değiştir"}
@@ -4504,7 +4516,7 @@ function ProductMatrixCard({
                                               <td key={r.id} style={{ padding: "6px 8px", textAlign: "center" }}>
                                                 <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
                                                   <ReceteRenkSecimi hammaddeId={g.hammaddeUrunId} yr={receteRenkYeni}
-                                                    value={r.renk} data-renk-gecmis={r.renkGecmisten ? "1" : undefined}
+                                                    value={r.renk} renkId={r.renkId} data-renk-gecmis={r.renkGecmisten ? "1" : undefined}
                                                     onChange={(e) => bedensizRenkDegistir(r, e.target.value)}
                                                     className="mono"
                                                     title={r.renkGecmisten ? GECMIS_RENK_IPUCU : "Hammadde rengini değiştir"}
@@ -4799,7 +4811,7 @@ function ProductMatrixCard({
                                           {hepsininMiktariAyni ? (
                                             <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
                                               <ReceteRenkSecimi hammaddeId={g.hammaddeUrunId} yr={receteRenkYeni}
-                                                value={ms.renk} data-renk-gecmis={ms.satirlar.some((x) => x.renkGecmisten) ? "1" : undefined}
+                                                value={ms.renk} renkId={(ms.satirlar.find((x) => x.renkId) || {}).renkId} data-renk-gecmis={ms.satirlar.some((x) => x.renkGecmisten) ? "1" : undefined}
                                                 onChange={(e) => {
                                                   const yeniRenk = e.target.value;
                                                   if (!yeniRenk || yeniRenk === ms.renk) return;
@@ -4823,7 +4835,7 @@ function ProductMatrixCard({
                                             // her sütun kendi miktarını burada, hücrede taşımaya devam eder.
                                             <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }}>
                                               <ReceteRenkSecimi hammaddeId={g.hammaddeUrunId} yr={receteRenkYeni}
-                                                value={ms.renk} data-renk-gecmis={ms.satirlar.some((x) => x.renkGecmisten) ? "1" : undefined}
+                                                value={ms.renk} renkId={(ms.satirlar.find((x) => x.renkId) || {}).renkId} data-renk-gecmis={ms.satirlar.some((x) => x.renkGecmisten) ? "1" : undefined}
                                                 onChange={(e) => {
                                                   const yeniRenk = e.target.value;
                                                   if (!yeniRenk || yeniRenk === ms.renk) return;
@@ -5043,7 +5055,7 @@ function ProductMatrixCard({
                                 <ArrowRight size={13} color="var(--erp-text-3)" />
                                 <ReceteAciklamasi deger={ms.aciklama} pozisyonSecenekleri={pozisyonEtiketleri(g)} onPozisyonDegistir={(yeni) => pozisyonDegistir(g, ms.aciklama, yeni)} gosterim={aciklamaGoster(ms.aciklama, ms.mamulRenk)} onKaydet={(yeni) => { const h = g.satirlar.filter((x) => (x.aciklama || "") === (ms.aciklama || "")); onReceteGrubuGuncelle(product.id, h.map((x) => x.id), h.map(({ id, ...rest }) => ({ ...rest, aciklama: yeni }))); }} />
                                 <ReceteRenkSecimi hammaddeId={g.hammaddeUrunId} yr={receteRenkYeni}
-                                  value={ms.renk} data-renk-gecmis={ms.satirlar.some((x) => x.renkGecmisten) ? "1" : undefined}
+                                  value={ms.renk} renkId={(ms.satirlar.find((x) => x.renkId) || {}).renkId} data-renk-gecmis={ms.satirlar.some((x) => x.renkGecmisten) ? "1" : undefined}
                                   onChange={(e) => {
                                     const yeniRenk = e.target.value;
                                     if (!yeniRenk || yeniRenk === ms.renk) return;

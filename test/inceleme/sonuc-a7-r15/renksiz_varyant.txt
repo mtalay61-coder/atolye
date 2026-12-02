@@ -1,0 +1,42 @@
+istemci 1.744.97 · commit 8bf1e07 · test.html SHA-256 2f85467bb225c6bbea9ade4fcd5a0afb3bd605f1ce9d419af7199015433cbc9b
+ekran-renksiz-varyant · istemci 1.744.97 · PostgreSQL kipi (şablon b12_vosyr11) · Paket R sürüm 11
+
+■ 1 · DENEME HAMMADDE kartı: renksiz satır "Renksiz" yazar, Tanımlar'daki "Standart" kaydının kodu (0021 · 109) görünmez; başlık ayrı sayar
+  ekran: {"satir":["Bej (0015 · 103)","[Renksiz]"],"sayim":"1|1|0|2","baslik":"1 renk + renksiz · 2 varyant"}
+  ✓ 1 · satırlar: Bej (0015 · 103) ve [Renksiz] kodsuz; başlık sayımı 1 renk | renksiz var | 0 beden | 2 varyant; metin "1 renk + renksiz · 2 varyant"
+
+■ 2 · DENEME HAMMADDE: "Renksiz varyanta renk ata" → Bej (kartta ZATEN var) — birleştirme yok, işlem yapılmaz
+  engeller: ["\"Bej\" bu kartta zaten ayrı bir varyant — iki varyant otomatik birleştirilmez, ikisi olduğu gibi kalır","renksiz varyant: 1 ürünün reçetesinde hammadde olarak geçiyor (DENEME URUN)"]
+  ✓ 2 · engeller: çakışma (birleştirilmez) VE reçete bağı; onay düğmesi kapalı; sunucuda varyant / hareket / reçete AYNI
+
+■ 3 · EKLEME HAMMADDE (yalnız renksiz, bağsız): "Renk Ekle" → Kahve — YENİ varyant açılır, renksiz yerinde kalır (yerine geçmez)
+  ekran: {"satir":["[Renksiz]","Kahve (0017)"],"sayim":"1|1|0|2","baslik":"1 renk + renksiz · 2 varyant"} · bildirim: Renk eklendi
+  ✓ 3 · sunucuda dh2: (renksiz) + Kahve; ekran "1 renk + renksiz · 2 varyant"
+
+■ 4 · ATAMA HAMMADDE (yalnız renksiz, hiçbir bağ yok): "Renksiz varyanta renk ata" → Kahve — barkod önizlemesi, sonra renksiz Kahve olur
+  önizleme: barkod 900971000000 → 900971001700Renksiz için basılmış etiket bu karttaki bir varyanta artık çıkmaz. Sunucuda iptal edilmiş hareketi olan renksiz silinmez, pasif kalır.
+  ekran: {"satir":["Kahve (0017)"],"sayim":"1|0|0|1","baslik":"1 renk · 1 varyant"} · bildirim: Renksiz varyanta "Kahve" atandı
+  ✓ 4 · önizleme eski (90 0971 0000 00 — v1.744.74'ten beri renksiz 0000; 1.744.73'te 0021'di) ve yeni (90 0971 0017 00) barkodu gösterir; sunucuda dh3 yalnız Kahve (hareketsiz renksiz silindi); ekran "1 renk · 1 varyant"
+
+■ 5 · IPTALLI HAMMADDE (renksizin yalnız sunucuda İPTAL edilmiş hareketi var; istemci görmez): atama → Kahve — renksiz SİLİNMEZ, pasif kalır, geçmiş onda
+  ✓ 5 · sunucuda dh4: (renksiz) pasif ve 1 iptal hareketi yerinde; Kahve yeni varyant
+
+■ 6 · Yenileme sonrası DENEME HAMMADDE değişmedi (2. adımdaki engel hiçbir şey yazmadı)
+  ✓ 6 · sunucuda dh1: (renksiz) + Bej, renksizin iptal hareketi yerinde; ekran aynı
+
+■ 7 · STANDART BAGLI (yalnız gerçek "Standart" kaydına KİMLİKLE bağlı varyant): renksiz SAYILMAZ (v1.744.76)
+  ekran: {"satir":["Standart (0021 · 109)"],"sayim":"1|0|0|1","baslik":"1 renk · 1 varyant"} · "Renksiz varyanta renk ata" düğmesi: 0
+  ✓ 7 · satır "Standart (0021 · 109)" (Renksiz değil, kaydın kodlarıyla); başlık "1 renk · 1 varyant"; atama düğmesi YOK; sunucuda varyant aynı
+
+■ 8 · KARISIK HAMMADDE (36: renksiz kimliksiz · 37: gerçek "Standart" kaydına bağlı): atama → Kahve yalnız RENKSİZİ değiştirir
+  önce ekran: {"satir":["Standart (0021 · 109)"],"sayim":"1|0|2|2","baslik":"1 renk × 2 beden · 2 varyant"}
+  önizleme: 36: barkod 900974000086 → 900974001786 Renksiz için basılmış etiket bu karttaki bir varyanta artık çıkmaz. Sunucuda iptal edilmiş hareketi olan renksiz silinmez, pasif kalır.
+  sunucu sonra: ["Kahve/36","Standart/37#std37"] · gerçek Standart varyantı önce {"id":"dv10-std37","renk_id":"r-std21","olcu_id":"ro-37","aktif":true} sonra {"id":"dv10-std37","renk_id":"r-std21","olcu_id":"ro-37","aktif":true}
+  ✓ 8 · önizleme yalnız 36'yı gösterir; sunucuda 36 Kahve, 37 gerçek Standart varyantı AYNI kimlik + AYNI renk_id (r-std21) + etkin
+
+■ 9 · YETIM KIMLIK (renk kimliği DOLU, Tanımlar'da YOK): renksiz SAYILMAZ, 0000'a ve renk atamasına sessizce geçmez (v1.744.78)
+  ekran: {"satir":["[KimlikYok]Standart"],"sayim":"1|0|0|1","baslik":"1 renk · 1 varyant"} · atama düğmesi: 0 · kart barkodları: [] · sunucu önce [{"id":"dv11-y","renk_id":"r-std-yetim","aktif":true}] sonra [{"id":"dv11-y","renk_id":"r-std-yetim","aktif":true}]
+  ✓ 9 · satır "Renk kaydı bulunamadı" uyarılı, [Renksiz] DEĞİL, kodsuz; atama düğmesi YOK; kartta barkod YOK (0000 yok); sunucuda varyant AYNI
+
+  sayfa hatası: []
+SONUÇ: 9 geçti · 0 kaldı

@@ -1,0 +1,18 @@
+istemci 1.744.97 · commit 8bf1e07 · test.html SHA-256 2f85467bb225c6bbea9ade4fcd5a0afb3bd605f1ce9d419af7199015433cbc9b
+ekran-recete-renk-kimlik · istemci 1.744.97 · PostgreSQL kipi (şablon b12_vosyr15) · Paket R sürüm 15
+  önce: ["Siyah/r-siyah · Bej/r-bej","Taba/- · Standart/-"]
+
+■ E · Ekran Bot kartından "Vizon Yılan" rengi eklenir (gerçek "Renk ekle" akışı)
+  sonra: ["1055 - Vizon Yılan/kombi-mx59dyu3-rgd0 · Standart/-","Siyah/r-siyah · Bej/r-bej","Taba/- · Standart/-"]
+  yeni rengin kaydı (ürün varyantı): kombi-mx59dyu3-rgd0
+  ✓ E1 · yeni Vizon Yılan satırı açıldı; hammadde rengi "Standart" (renksiz), renk KİMLİĞİ YOK (Siyah satırının Bej kimliği taşınmadı)
+  ✓ E1b · yeni satır YENİ rengin kimliğini taşır (ürün varyantının renk kaydı; Siyah'ınki değil)
+  ✓ E2 · Siyah satırı değişmedi (Bej / r-bej, mamul r-siyah)
+  ✓ E3 · hiçbir satır Tanımlar'daki gerçek "Standart" kaydına (r-standart) bağlanmadı
+
+■ E4 · Reçete sekmesi: renk seçicisinde renksiz hücreler
+  renk kutuları (değer=yazı): ["Standart=Renksiz","Bej=Bej","Standart=Renksiz"]
+  ✓ E4 · "Standart" değerli (renksiz) hücreler "Renksiz" yazar; değer "Standart" kalır; Bej hücresi "Bej"
+
+  sayfa hatası: []
+SONUÇ: 5 geçti · 0 kaldı

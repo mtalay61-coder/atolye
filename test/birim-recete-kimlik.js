@@ -26,7 +26,10 @@ bekle("DEĞİŞMEYEN satırlara dokunulmaz: kimliksiz eski satır doldurulmaz, �
   calis(eski, [...eski, s("y1", "astar", "Siyah", "Standart")]).satir.slice(0, 3), ["Siyah/-·Standart/-", "Kahve/r-siyah·Standart/-", "Standart/r-standart·40/-"]);
 const mik = calis(eski, eski.map((r) => (r.id === "b" ? { ...r, miktar: 9, proses: "Saya", mamulRenk: "Bordo" } : r)));
 bekle("MİKTAR (ve proses / mamul rengi) değişikliği, satır kimliği aynı: satır değişmemiş sayılır — kimliğe dokunulmaz", [mik.satir[1], mik.ayniListe], ["Kahve/r-siyah·Standart/-", true]);
-bekle("YER TUTUCU: yeni satırda da \"Standart\" alanının kimliği yazılmaz; kopyalanan satırdaki yer tutucu kimliği DEĞİŞTİRİLMEZ",
+// v1.744.98 (kullanıcı: "gerçek bir renk kaydının yalnız adı Standart olduğu için bağı silinmemeli"): r-standart Tanımlar'daki adı "Standart"
+// olan GERÇEK kayıt → yeni satırda da bağ korunur (v1.744.96 / 97 ara derlemesi bunu siliyordu; özgün beklentiye dönüldü). Çelişkili bağ
+// (ad "Standart", kimlik BAŞKA renk) birim-recete-renk-kimlik'te sınanıyor — o silinir.
+bekle("YER TUTUCU: yeni satırda \"Standart\" alanına kimlik YAZILMAZ; kopyalanan satırın gerçek \"Standart\" KAYDINA bağı korunur (adı yüzünden silinmez)",
   calis(eski, [...eski, s("k1", "sunger", "Standart", "40", { renkId: "r-standart" })]).satir[3], "Standart/r-standart·40/o-40");
 bekle("SATIR KOPYALAMA (yeni satır kimliği), sağlıklı kaynak: kimlik adıyla uyuşuyor — aynen kalır",
   calis(eski, [...eski, s("k2", "astar", "Siyah", "Standart", { renkId: "r-siyah" })]).satir[3], "Siyah/r-siyah·Standart/-");

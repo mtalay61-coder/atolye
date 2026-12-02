@@ -593,9 +593,12 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
     // böyle açıyordu; kart ve stok formu düz ad yazıyor, aynı ürünün renkleri iki biçimde kalıyordu.
     const hedef = items.find((p) => p.id === productId);
     let modelRengiOldu = false;
+    let modelRengiKimligi = null;   // aynı tıklamada açılan model renginin kaydı (v1.744.96) — varyant ve reçete satırı bununla doğar
     if (hedef && hedef.kategori === "Mamul" && onMamulRenkEtiketleri && !kombinasyonEtiketiFormatindaMi(renk)) {
       const bilesenId = stokV2Aktif() ? kimlikSatirKimligi("renk", productId, renk) : null;   // az önce `kimlikliEkleKontrol` yazdı (tek / seçilen kayıt)
-      const etiketler = onMamulRenkEtiketleri([renk], { renkKodlari: secenek.renkKodu ? { [renk]: secenek.renkKodu } : undefined, renkIdleri: bilesenId ? { [renk]: bilesenId } : undefined });
+      const kimlikSonuc = {};
+      const etiketler = onMamulRenkEtiketleri([renk], { renkKodlari: secenek.renkKodu ? { [renk]: secenek.renkKodu } : undefined, renkIdleri: bilesenId ? { [renk]: bilesenId } : undefined, kimlikSonuc });
+      modelRengiKimligi = kimlikSonuc[renk] || null;
       modelRengiOldu = !!etiketler[renk] && etiketler[renk] !== renk;
       renk = etiketler[renk] || renk;
       // Model rengi etiketi ("1058 - Taba Süet") ayrı bir kayıttır (kodu tekil); o da tek anlamlı olmalı.
@@ -604,7 +607,7 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
     let receteOzeti = null;
     const next = items.map((p) => {
       if (p.id !== productId) return p;
-      const s = urunRenkEkleHali(p, renk);
+      const s = urunRenkEkleHali(p, renk, modelRengiOldu ? modelRengiKimligi : null);
       receteOzeti = s.receteOzeti;
       return s.urun;
     });
@@ -621,7 +624,8 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
 
   // Ürüne renk ekle — SAF (v1.571.0'da `addRenkToProduct`tan ayrıldı; reçeteden yeni renk de kullanıyor).
   // Döner: { urun, receteOzeti }.
-  function urunRenkEkleHali(p, renk) {
+  // `renkIdOnce` (v1.744.96): bu işlemde açılan kaydın kimliği (ör. model rengi) — Tanımlar / sunucu henüz bilmediği için ad aramasından önce.
+  function urunRenkEkleHali(p, renk, renkIdOnce) {
     let receteOzeti = null;
     const urun = (() => {
       const varsayilanMinStok = (p.variants[0] || {}).minStok || 0;
@@ -640,7 +644,7 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
       if (p.variants.some((v) => v.renk === renk)) return p;
       // Yeni varyant KİMLİKLE doğar: sonradan damgalanmayı beklemez, yeniden adlandırma
       // ilk andan itibaren güvenilir çalışır.
-      const yeniRenkId = kimlikSatirKimligi("renk", p.id, renk) || renkKimligiBul(renk, (tanimlar.renkler || []));   // kartta seçilen kayıt önce
+      const yeniRenkId = renkIdOnce || kimlikSatirKimligi("renk", p.id, renk) || renkKimligiBul(renk, (tanimlar.renkler || []));   // kartta seçilen kayıt önce
       const newVariants = bedenler.map((b) => ({ renk, renkId: yeniRenkId, beden: b, miktar: 0, minStok: varsayilanMinStok }));
       // REÇETE GEÇMİŞTEN (v1.564.0): yeni renk için reçete satırları mevcut renkten kopyalanır, hammadde rengi
       // aynı ad / geçmiş karar (kırmızı) / sabit malzeme kuralıyla; bilinmeyen boş kalır (turuncu "eşleştir…").

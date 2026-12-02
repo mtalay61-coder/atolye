@@ -268,6 +268,14 @@ function kimlikYeniVaryantDenetimi(urunId, renk, beden, olcuTipi, tanimlar) {
 // Reçete seçicisinde (160 `ReceteRenkArama`) ya da kayıt sorusunda seçilen kayıt: hammadde + ad → kimlik. YALNIZ bir sonraki reçete kaydı
 // içindir (100 `saveStok` kayıttan sonra temizler) — başka bir reçetenin aynı adlı satırına sessizce taşınmaz.
 const RECETE_KIMLIK_SECIMI = new Map();
+// Kimliğin KAYDININ adı (v1.744.98): önce sunucudan okunan depo, yoksa Tanımlar listesi; bulunamazsa null (bilinmiyor — tahmin yok).
+function recetKimlikKaydiAdi(tur, id, tanimlar) {
+  if (!id) return null;
+  const d = (tur === "renk" ? KIMLIK_DEPOSU.renk : KIMLIK_DEPOSU.olcu).get(id);
+  if (d) return d.ad == null ? "" : d.ad;
+  const t = ((tanimlar || {})[tur === "renk" ? "renkler" : "bedenler"] || []).find((q) => q && q.id === id);
+  return t ? (t.ad == null ? "" : t.ad) : null;
+}
 function receteKimlikSecimiYaz(tur, hammaddeId, ad, id) { if (id) RECETE_KIMLIK_SECIMI.set(`${tur}|${hammaddeId}|${kimlikAdAnahtari(ad)}`, id); }
 function receteKimlikSecimiTemizle() { RECETE_KIMLIK_SECIMI.clear(); }
 function receteKimlikleriniYaz(eskiStok, yeniStok, tanimlar) {
@@ -289,6 +297,14 @@ function receteKimlikleriniYaz(eskiStok, yeniStok, tanimlar) {
       .filter((v) => kimlikAdAnahtari(tur === "renk" ? v.renkAd : v.olcuAd) === kimlikAdAnahtari(ad)).map((v) => (tur === "renk" ? v.renkId : v.olcuId)).filter(Boolean)));
     if (idler.length === 1) return { id: idler[0] };
     if (idler.length > 1) return { id: null, adaylar: idler.map((x) => depo.get(x)).filter(Boolean) };
+    // AYNI KAYITTA AÇILAN RENK (v1.744.96, AÇIK-7): ürüne yeni renk eklenip reçetesi aynı kayıtta kuruluyorsa yeni renk kaydı ve varyant
+    // henüz sunucudan okunmadı (depo / Tanımlar listesi bilmiyor) — satır kimliksiz kalıyordu. Ürünün KENDİ (bu kayıttaki) varyantlarında
+    // bu adla TEK kimlik varsa o yazılır (varyantı açan seçimin kimliği; tahmin değil). Birden çoksa aşağıdaki kurallar / soru.
+    if (tur === "renk") {
+      const yerel = Array.from(new Set(((urunBul(hammaddeId) || {}).variants || [])
+        .filter((v) => v && v.renkId && kimlikAdAnahtari(v.renk) === kimlikAdAnahtari(ad)).map((v) => v.renkId)));
+      if (yerel.length === 1) return { id: yerel[0] };
+    }
     const s = kimlikSecimCoz(tur, ad, tur === "olcu" ? tip : null, tanimlar, null);
     if (s.durum === "tek") return { id: s.id };
     if (s.durum === "cok") return { id: null, adaylar: s.adaylar };
@@ -320,7 +336,26 @@ function receteKimlikleriniYaz(eskiStok, yeniStok, tanimlar) {
       }
       let y = r;
       alanlar.forEach(([tur, sahipId, ad, alan, tip, sahipAd]) => {
-        if (stokV2YerTutucuMu(ad)) return;
+        // YER TUTUCU ADLI ALAN — RENKSİZ İLE GERÇEK "STANDART" KAYDI AYRI (v1.744.98, AÇIK-7). Kullanıcı: "Tanımlar'daki gerçek Standart rengi
+        // ile renksiz seçiminin ayrımını netleştir: gerçek bir renk kaydının yalnız adı Standart olduğu için bağı silinmemeli."
+        //   · kimlik YOK → renksiz; kimlik yazılmaz (ad aramasıyla Tanımlar'daki "Standart" kaydına BAĞLANMAZ).
+        //   · kimlik, adı da yer tutucu ("Standart") olan gerçek bir kayda çıkıyor → TUTARLI bağ; korunur (adı "Standart" diye silinmez).
+        //   · kimlik, adı BAŞKA olan bir kayda çıkıyor (canlı: Deneme Ürün 1047 / 1069 — ad "Standart", kimlik Bej; yeni renge kopyada
+        //     örnek satırdan kalmış) → ÇELİŞKİ; alan YENİ ya da adı / kimliği DEĞİŞTİYSE silinir (satır renksiz olur — adın söylediği).
+        //   · kimliğin kaydı okunamıyor (depo / Tanımlar bilmiyor) → çelişki kanıtlanamaz; dokunulmaz (tahmin yok).
+        // Değişmeyen eski satırın alanı hiçbir durumda değiştirilmez (mevcut veri bu katmanda değişmez — v1.744.57 kullanıcı kararı).
+        // Sunucu (Paket R) yer tutucu adlı alanın kimliğini tüketimde yok sayar: her iki durumda da tüketim renksiz varyanta düşer (KR077 —
+        // adı yer tutucu olan kayıt varyant kimliği olamaz). Bağ yalnız kayıttır; doğru tutulması kaydın yalan söylememesi içindir.
+        if (stokV2YerTutucuMu(ad)) {
+          const adAlani = { renkId: "renk", olcuId: "beden", mamulRenkId: "mamulRenk", mamulOlcuId: "mamulBeden" }[alan];
+          const ayniAlan = !!o && (o[adAlani] || "") === (ad || "") && (o[alan] || "") === (r[alan] || "");
+          if (ayniAlan || !r[alan]) return;
+          const kayitAdi = recetKimlikKaydiAdi(tur, r[alan], tanimlar);
+          if (kayitAdi == null || stokV2YerTutucuMu(kayitAdi)) return;   // okunamıyor ya da gerçek "Standart" kaydı: bağ korunur
+          if (y === r) y = { ...r };
+          delete y[alan];
+          return;
+        }
         const c = alanCoz(tur, sahipId, ad, r[alan] || null, tip);
         if (c.adaylar && c.adaylar.length > 1) {
           const a = `${tur}|${sahipId}|${kimlikAdAnahtari(ad)}`;
