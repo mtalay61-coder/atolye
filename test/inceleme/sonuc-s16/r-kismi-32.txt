@@ -1,0 +1,38 @@
+r-kismi-32-sina · şablon b12_vosyr16 · Paket R: KURULU · sürüm 16
+— M0 · iş verilirken: {}
+  ✓ M0 TAM teslim (32 çift): kabul · ASTAR/DİĞER/mamul -76/-32/32
+  ✓ M0 1. kısmi (40 × 20 = 20 çift): kabul; kalan işin (41 × 12) düşülen listesi []
+    1. kısmi: -40/-20/20
+    2. kısmi: -36/-12/12
+  ✓ M0 2. kısmi (kalan 41 × 12 = 12 çift): kabul
+  ✓ M0 İKİ KISMİ TESLİMİN TOPLAMI = TAM TESLİM = -76/-32/32 (ASTAR / DİĞER tüketim, mamul +32 çift)
+— M1 · iş verilirken: {"verilenHammaddeler":{"r-astar|Siyah|Standart":{"verilen":80},"r-diger|Siyah|Standart":{"verilen":34}}}
+  ✓ M1 TAM teslim (32 çift): kabul · ASTAR/DİĞER/mamul -80/-34/32
+  ✓ M1 1. kısmi (40 × 20 = 20 çift): kabul; kalan işin (41 × 12) düşülen listesi ["r-astar|Siyah|Standart", "r-diger|Siyah|Standart"]
+    1. kısmi: -80/-34/20
+    2. kısmi: 0/0/12
+  ✓ M1 2. kısmi (kalan 41 × 12 = 12 çift): kabul
+  ✓ M1 İKİ KISMİ TESLİMİN TOPLAMI = TAM TESLİM = -80/-34/32 (ASTAR / DİĞER tüketim, mamul +32 çift)
+— M2 · iş verilirken: {"verilenHammaddeler":{"r-astar|Siyah|Standart":{"verilen":80}}}
+  ✓ M2 TAM teslim (32 çift): kabul · ASTAR/DİĞER/mamul -80/-32/32
+  ✓ M2 1. kısmi (40 × 20 = 20 çift): kabul; kalan işin (41 × 12) düşülen listesi ["r-astar|Siyah|Standart"]
+    1. kısmi: -80/-20/20
+    2. kısmi: 0/-12/12
+  ✓ M2 2. kısmi (kalan 41 × 12 = 12 çift): kabul
+  ✓ M2 İKİ KISMİ TESLİMİN TOPLAMI = TAM TESLİM = -80/-32/32 (ASTAR / DİĞER tüketim, mamul +32 çift)
+  · M2 çift / eksik tüketim denemeleri (yeni kalan iş, aynı karma iş; her retten sonra hiçbir şey değişmez)
+  ✓ M2r 1. kısmi: kabul
+  ✓ Ç1 kalan teslimde elle verilen ASTAR (80) İKİNCİ KEZ: reddedilir
+  ✓ Ç2 kalan teslimde düşülmüş ASTAR reçeteden (3 × 12) yeniden: reddedilir
+  ✓ E1 kalan teslimde DİĞER (1 × 12) EKSİK: reddedilir
+  ✓ E2 kalan teslimde DİĞER emrin tamamı kadar (32, 12 olmalı): reddedilir
+  ✓ Ç1–E2 hiçbir şey değişmedi (fiş, hareket, varyant, atama, miktar)
+— M3 · reçetede ASTAR'ın 41 satırı YOK; ASTAR elle 80 (iş verilirken), DİĞER reçeteden
+  ✓ M3 1. kısmi (40 × 20): kabul; ASTAR elle 80 tek seferde
+  ✓ M3 2. kısmi (41 × 12): R14 kapsamından muaf (ASTAR önceki kısmi teslimde düşüldü) — kabul
+  ✓ M3 toplam: ASTAR 80 (verilen, bir kez) · DİĞER 32 · mamul 32
+— M4 · aynı reçete (ASTAR 41 yok), ASTAR elle VERİLMEDİ
+  ✓ M4 1. kısmi (40 × 20): kabul
+  ✓ M4 2. kısmi (41 × 12): 41'in ASTAR kapsamı yok, ASTAR düşülmemiş → KR096
+  ✓ M4 retten sonra hiçbir şey değişmedi; 12 çift ASTARSIZ mamul girişi YOK
+SONUÇ: 24 geçti · 0 kaldı

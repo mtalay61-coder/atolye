@@ -256,7 +256,7 @@ begin
   -- DURDURMA KİPİ (geri alma hazırlığı; `78-r-durdur.sql`): paket KURULU kalır, reçeteye bağlı tüketim REDDEDİLİR. Paket kaldırılmadan
   -- önce açılır: açık sayfası yeni istemcide kalan cihaz tüketimi eski yoldan DENETİMSİZ geçiremez (paket yerinde ve reddediyor); istemci de
   -- `rct_surum()` 0 döndüğü için göndermez. Reçete bağı taşımayan satır (geri dönüş istemcisi, eski istemci) yukarıda Y yoluna gitti: etkilenmez.
-  if public.rct_surum() < 15 then
+  if public.rct_surum() < 16 then
     raise exception ''KR090: Reçeteye bağlı tüketim sunucuda geçici olarak DURDURULDU (uygulama sürümü değişiyor) — teslim kaydedilmedi, hiçbir şey yazılmadı. Sayfayı yenileyin; uygulama güncel sürüme geçince yeniden deneyin.'' using errcode = ''KR090''; end if;
   -- YALNIZ TESLİM / ARA PROSES İŞLEMİNDEN (sürüm 8): reçeteye bağlı tüketimin bu teslimin beden dağılımına uygunluğu `fis_kes` içinde,
   -- teslim edilen işle (atama) birlikte denetlenir (`rct_teslim_denetle`). O bağlam olmadan (doğrudan stk_yaz / eski fiş kaydı yolu)
@@ -582,6 +582,10 @@ begin
         pn := pn + 1;   -- sürüm 12: bu prosesin (tamirde: seçilen hammaddenin) kayıtlı hammaddeli reçete satırı
         if not public.rct_mamul_renk_uygun(x, u_urun, u_renk, nullif(btrim(coalesce(u_ek ->> ''renkId'', '''')), '''')) then continue; end if;
         rn := rn + 1;   -- … ve emrin mamul rengine uyan
+        -- SÜRÜM 16 — "BU RENKTE KULLANILMAZ" (AÇIK-8): kullanıcının bu mamul rengi için hammaddeyi BİLİNÇLİ olarak dışarıda bıraktığı satır
+        -- (`kullanilmaz: true`). Grubu bu renk için KAPSAR (KR094 / KR096 / KR098 saymaz eksik), ama TÜKETİM BEKLENMEZ: miktarı ne olursa olsun
+        -- beklenene girmez; böyle bir satıra bağlı tüketim gelirse aşağıda KR093 ("bu teslimde tüketilemez") ile reddedilir — tahminle tüketim yok.
+        if coalesce(x ->> ''kullanilmaz'', '''') = ''true'' then continue; end if;
         if btrim(coalesce(x ->> ''mamulBeden'', '''')) = ''Tüm Bedenler'' then b := ''Tüm Bedenler''; adet := toplam;
         else b := public.rct_teslim_bedeni(x, u_urun, dag, u_ek -> ''olcuIdleri''); adet := coalesce(public.rct_sayi(dag -> b), 0); end if;
         -- ELLE VERİLEN (anahtar istemcideki gibi: hammadde | siparişin kutu rengi uygulanmış renk | boy)
@@ -643,6 +647,39 @@ begin
         -- İleti kısa, önemli kısım başta (istemciler ilk 160 karakteri gösterir).
         raise exception ''KR096: Reçetede "%" adımında "%" için "%" bedeninin satırı yok — teslim kaydedilmedi. Reçeteye bu bedenin satırını ekleyin (ürün: %).'',
           pr, coalesce(hadi, split_part(kg, ''|'', 1)), kb, mad using errcode = ''KR096'';
+      end if;
+    end if;
+    -- SÜRÜM 16 — HAMMADDE GRUBU RENK KAPSAMI (KR098; AÇIK-8). Beklenen gruplar EMRİN RENGİNE UYAN satırlardan DEĞİL, adımın BÜTÜN satırlarından
+    -- çıkarılır: adımda (kimlikli, prosesi bu adım, hammaddesi kayıtlı; tamirde seçilen) her hammadde grubunun (hammadde + açıklama — KR096 ve
+    -- istemcinin onay kapısıyla aynı gruplama) emrin rengine uyan en az bir satırı olmalı — tüketen satır ya da "bu renkte kullanılmaz" satırı.
+    -- Yoksa grup bu renkte EŞLEŞTİRİLMEMİŞTİR: teslim o hammaddeyi hiç düşmeden geçerdi (AÇIK-8: aynı adımda yeni renge bağlı başka hammadde
+    -- varken KR094 tutmuyordu; R14''ün KR096''sı da grupları yalnız renge uyan satırlardan çıkardığı için eksik grup görünmüyordu). Mamul girişi,
+    -- tüketim, işçilik ve atama birlikte reddedilir (fis_kes içinde, alt kayıtlardan önce: tek işlem).
+    -- Muaf: (a) DEĞİŞKEN AMBALAJ grubu — rengi siparişte seçilir, istemcinin onay kapısı da kapsam aramaz (`receteRenkKapsamEksikleri`); bilinçli
+    -- karar, AYRI madde. (b) Önceki kısmi teslimde elle verilen toplamı düşülmüş hammadde (`dusulen`): kalan teslim onu tüketmez. Elle verilen
+    -- (`verilen`) hammadde muaf DEĞİL: renge uyan satır yoksa elle verilen de tüketilemez. (c) Eski kalan iş (`dusuldu`): hiç tüketim yok (R9).
+    if not dusuldu and exists (select 1 from jsonb_each(dag) d where coalesce(public.rct_sayi(d.value), 0) > 0) then
+      select g.grup into kg
+        from (select distinct (r ->> ''hammaddeUrunId'') || ''|'' || coalesce(r ->> ''aciklama'', '''') as grup from jsonb_array_elements(rec) r
+               where nullif(btrim(coalesce(r ->> ''id'', '''')), '''') is not null and coalesce(r ->> ''proses'', '''') = pr
+                 and exists (select 1 from public.urunler h where h.id = r ->> ''hammaddeUrunId'')
+                 and (not tamir or tamir_h ? (r ->> ''hammaddeUrunId''))) g
+       where not exists (select 1 from jsonb_array_elements(rec) r join public.urunler h on h.id = r ->> ''hammaddeUrunId''
+                          where nullif(btrim(coalesce(r ->> ''id'', '''')), '''') is not null and coalesce(r ->> ''proses'', '''') = pr
+                            and (r ->> ''hammaddeUrunId'') || ''|'' || coalesce(r ->> ''aciklama'', '''') = g.grup
+                            and case when r ? ''ambalajDegisken'' then coalesce(r ->> ''ambalajDegisken'', '''') = ''true''
+                                     else coalesce(h.kategori, '''') <> ''Mamul'' and coalesce(h.malzeme_tipi, '''') = ''Ambalaj'' end)
+         and not exists (select 1 from jsonb_array_elements_text(dusulen) k where k like split_part(g.grup, ''|'', 1) || ''|%'')
+         and not exists (select 1 from jsonb_array_elements(rec) r
+                          where nullif(btrim(coalesce(r ->> ''id'', '''')), '''') is not null and coalesce(r ->> ''proses'', '''') = pr
+                            and (r ->> ''hammaddeUrunId'') || ''|'' || coalesce(r ->> ''aciklama'', '''') = g.grup
+                            and public.rct_mamul_renk_uygun(r, u_urun, u_renk, nullif(btrim(coalesce(u_ek ->> ''renkId'', '''')), '''')))
+       order by g.grup limit 1;
+      if found then
+        select coalesce(ad, split_part(kg, ''|'', 1)) into hadi from public.urunler where id = split_part(kg, ''|'', 1);
+        -- İleti kısa, önemli kısım başta (istemciler ilk 160 karakteri gösterir).
+        raise exception ''KR098: Reçetede "%" adımında "%" için "%" rengi eşleştirilmemiş — teslim kaydedilmedi. Reçetede bu hücreyi eşleştirin ya da "Bu renkte kullanılmaz" seçin (ürün: %).'',
+          pr, coalesce(hadi, split_part(kg, ''|'', 1)), coalesce(u_renk, ''?''), mad using errcode = ''KR098'';
       end if;
     end if;
     -- KARŞILAŞTIRMA
@@ -709,7 +746,7 @@ begin
   end loop;
 end';
   revoke all on function public.rct_teslim_denetle(p jsonb) from public, anon, authenticated;
-  create or replace function public.rct_surum() returns integer language plpgsql stable security definer set search_path = public as 'begin return 15; end';
+  create or replace function public.rct_surum() returns integer language plpgsql stable security definer set search_path = public as 'begin return 16; end';
   revoke all on function public.rct_surum() from public, anon, authenticated;
   grant execute on function public.rct_surum() to authenticated;
   drop trigger if exists rct_recete_koru on public.urunler;

@@ -1,0 +1,30 @@
+r-grup-kapsam-sina · şablon b12_vosyr16 · Paket R: KURULU · sürüm 16 · eksik grup beklentisi: KR098
+— G1 · AÇIK-8 kurgusu: açık üretim, Beyaz 40 × 5; reçetede ASTAR yalnız Siyah, DİĞER Siyah + Beyaz; işçilik aynı istekte
+  ✓ G1 ASTAR grubu Beyaz'da eşleştirilmemiş: KR098
+  ✓ G1b retten sonra fiş / hareket / varyant / CARİ (işçilik) / atama / miktar AYNI; iş teslim alınmadı
+  ✓ G1c ileti adımı, hammaddeyi ve rengi söyler; yapılacak işi gösterir (ilk 160 karakterde)
+— G2 · HURDA TELAFİSİ emri (istemcide bu yolda reçete onay kapısı yok)
+  ✓ G2 telafi emrinde eşleştirilmemiş ASTAR: KR098
+— G3 · KISMİ teslim (yalnız 41 × 2, kalan 40 × 3)
+  ✓ G3 kısmi teslimde de: KR098
+— G4 · "BU RENKTE KULLANILMAZ": Beyaz için ASTAR satırı kullanilmaz (miktar 0)
+  ✓ G4 bilinçli kullanılmaz: kabul; ASTAR 0, DİĞER −5, mamul +5
+— G5 · kullanılmaz satırına TAHMİNLE tüketim: satırın kendisi gibi RENKSİZ ASTAR −5 (ASTAR'ın renksiz varyantı var — en tehlikeli tahmin)
+  ✓ G5 kullanılmaz satırı tüketilemez: KR093; hiçbir şey yazılmadı, renksiz ASTAR 0
+— G6 · kullanılmaz satırının miktarı yanlışlıkla 2
+  ✓ G6 işaret miktardan önce: tüketim beklenmez
+— G7 · ELLE VERİLEN: DİĞER elle 7 verildi; ASTAR Beyaz'da eşleştirilmemiş
+  ✓ G7 elle verilen başka grup eksik grubu örtmez: KR098
+— G8 · TAM reçete + elle verilen ASTAR + kısmi: çift tüketim koruması
+  ✓ G8a ilk kısmi (41): elle verilen ASTAR 7 tek satırda + DİĞER −2: kabul
+  ✓ G8b kalan (40): ASTAR YENİDEN düşülmeye çalışılır → KR093 (çift tüketim koruması)
+  ✓ G8c kalan (40) doğru yük (ASTAR yok, DİĞER −3): kabul — düşülen elle verilen KR098'i tetiklemez
+— G9 · DEĞİŞKEN AMBALAJ grubu (KUTU) Beyaz'da yok
+  ✓ G9 değişken ambalaj muaf (istemcinin onay kuralıyla aynı): kabul
+— G10 · tamir işi, yalnız DİĞER seçili; ASTAR Beyaz'da eşleştirilmemiş
+  ✓ G10 tamirde seçilmeyen grup aranmaz: kabul
+— G11 · Siyah emir: bütün gruplar eşleşmiş
+  ✓ G11 geriye uyum: kabul
+— G12 · reçetesiz adım (Kesim'de satır yok)
+  ✓ G12 meşru tüketimsiz adım: kabul
+SONUÇ: 16 geçti · 0 kaldı

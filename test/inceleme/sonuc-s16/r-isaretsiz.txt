@@ -1,0 +1,39 @@
+r-isaretsiz-sina · şablon b12_vosyr16 · Paket R: KURULU · sürüm 16 · beklenen (I, B): KR097
+— I · işaretsiz (eski istemci) üretim fişleri
+  ✓ I1 işaretsiz TESLİM (tüketim doğru olsa da): KR097
+  ✓ I1b retten sonra fiş, hareket, varyant, atama ve miktarlar AYNI; iş teslim alınmadı
+  ✓ I2 işaretsiz ARA PROSES (Boya): KR097
+  ✓ I2b retten sonra hiçbir şey değişmedi
+  ✓ I3 işaretsiz İŞÇİLİK (para) teslimi — stok satırı yok, cari satırı + iş teslimi: KR097
+  ✓ I3b iş teslim alınmadı, cari / fiş / hareket / miktar AYNI
+  ✓ I4 ileti ilk 160 karakterde nedeni ve yapılacak işi söyler
+— B · üretim bağı boş / yanlış (hepsi İŞARETLİ)
+  ✓ B1 üretim fişi, uretimId BOŞ, satırlarda da yok (işaretli; R8–R14 hepsi atlanırdı): KR097
+  ✓ B2 fiş uretimId boş, satır u-t'ye bağlı: KR097
+  ✓ B3 sunucuda olmayan üretim (u-yok): KR097
+  ✓ B4 fiş u-t, satır BAŞKA üretime (u-baska) bağlı: KR097
+  ✓ B5 türü 'Giriş', işaretsiz, satır u-t'ye bağlı (üretim fişi sayılır): KR097
+  ✓ B6 türü 'Giriş', hiç üretim bağı yok, ama aynı istekte iş TESLİM ALINIYOR (tüketimsiz kapatma): KR097
+  ✓ B1–B6 retten sonra fiş / hareket / varyant / atama / miktar AYNI
+— T · işaretli ama tüketim eksik / yanlış (receteTuketimi: true tek başına yetmez)
+  ✓ T1 işaretli, hiç tüketim yok (yalnız mamul): reddedilir
+  ✓ T2 yanlış miktar (t40 9, olması gereken 10): reddedilir
+  ✓ T3 yalnız 41 teslim, 40'ın satırıyla tüketim: reddedilir
+  ✓ T4 eksik satır (t41 yok): reddedilir
+  ✓ T5 ASTAR reçete BAĞI OLMADAN adla (25): beklenen bağlı satırlar eksik → reddedilir
+  ✓ T6 başka ürünün reçete satırıyla tüketim: reddedilir
+  ✓ T6b ret kodu bir sunucu reddi (tamam değil)
+  ✓ T7 işaretli İŞÇİLİK fişi (stok satırı yok) — adımın reçetesinde hammadde var, tüketim yok: reddedilir
+  ✓ T1–T7 hiçbir şey değişmedi; iş teslim alınmadı
+— G · geçerli akışlar sürer
+  ✓ G1 işaretli doğru tam teslim: kabul
+  ✓ G2 kısmi teslim (41 × 5): kabul
+  ✓ G3 kalan teslim (40 × 5): kabul
+  ✓ G4 elle verilen ASTAR (30) tek satırda: kabul
+  ✓ G5 reçetesiz üretim, işaretli, yalnız mamul: kabul
+  ✓ G0 işaretli İŞÇİLİK (para) teslimi, reçetesiz üretim: kabul
+  ✓ G6 işaretli ara proses (Boya, emrin tamamı 10 çift): kabul
+  ✓ G7 eski işaretsiz teslim fişinin GERİ ALINMASI (fis_iptal bu kurala girmez): kabul, mamul −2 geri
+— S · sınır (bilgi)
+  ✓ S1 bağsız genel stok girişi (Giriş, üretim bağı ve atama yok): teslim değil, kabul — fiş kuralları (9) kapalıyken stoğa doğrudan yazma da bu paketin kapsamı dışında
+SONUÇ: 32 geçti · 0 kaldı

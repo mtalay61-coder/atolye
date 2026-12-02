@@ -1,0 +1,33 @@
+surum-kapisi-sina · şablon b12_vosyr16 · kapı tetikleyicisi 38 tabloda
+  ✓ K0 kapı kapalıyken (alt BOŞ) 1.744.48 başlığı yazar
+
+  sürüm   | yayımlandı                       | kod tabanı                | işaret | alt 1.744.90   | alt 1.744.93  
+  -         | —                                | başlıksız (1.743 öncesi) | yok    | AT001          | AT001         
+  1.744.21  | evet                               | kendisi                    | yok    | AT001          | AT001         
+  1.744.48  | evet (1.744.90'dan önceki yayın) | kendisi                    | yok    | AT001          | AT001         
+  1.744.68  | hayır                             | kendisi                    | yok    | AT001          | AT001         
+  1.744.69  | hayır                             | kendisi                    | VAR    | AT001          | AT001         
+  1.744.84  | hayır (geri dönüş dalı)       | 1.744.48                   | yok    | AT001          | AT001         
+  1.744.88  | hayır (geri dönüş dalı)       | 1.744.48                   | yok    | AT001          | AT001         
+  1.744.89  | hayır                             | kendisi                    | VAR    | AT001          | AT001         
+  1.744.9   | —                                | biçim (1.744.9 < 1.744.90) | —    | AT001          | AT001         
+  1.744.90  | evet (YAYINDA)                     | kendisi                    | VAR    | geçer         | AT001         
+  1.744.91  | hayır (geri dönüş dalı, KULLANILMAZ) | 1.744.48                   | yok    | geçer         | AT001         
+  1.744.92  | hayır (aday seçeneği)           | 1.744.90 + gösterim       | VAR    | geçer         | AT001         
+  1.744.93  | hayır (geri dönüş dalı)       | 1.744.90                   | VAR    | geçer         | geçer        
+  1.744.94  | hayır (aday)                      | 1.744.90 + AÇIK-4         | VAR    | geçer         | geçer        
+  1.744.95  | hayır (geri dönüş dalı)       | 1.744.90                   | VAR    | geçer         | geçer        
+  1.745.0   | —                                | ileride                    | VAR    | geçer         | geçer        
+
+  ✓ A1 alt 1.744.90: işaretsiz YAYIMLANMIŞ bütün sürümler (başlıksız, 1.744.21, 1.744.48) AT001
+  ✓ A2 alt 1.744.90: yayındaki 1.744.90 ve geri dönüşler 1.744.93 / 1.744.95 geçer
+  ✓ A3 ÇELİŞKİNİN KANITI — alt 1.744.90: 1.744.91 numarası büyük olduğu için GEÇER, oysa kodu 1.744.48 (işaretsiz)
+  ✓ A4 alt 1.744.90: 1.744.84 / 1.744.88 (1.744.48 kodlu eski geri dönüşler) numarası küçük olduğu için AT001
+  ✓ A5 alt 1.744.93: 1.744.91 de AT001; ama yayındaki 1.744.90 da AT001 (1.744.94 yayınından ÖNCE uygulanamaz)
+  ✓ A6 alt 1.744.93: 1.744.93 / 1.744.94 / 1.744.95 geçer
+  ✓ A7 biçim: '1.744.9' (1.744.90 değil) alt 1.744.90'da AT001
+
+— T · ÜRT teslimi (fis_kes, işaretsiz yük) alt 1.744.90 iken
+  ✓ T1 başlık 1.744.48, işaretsiz teslim: AT001, fiş yazılmadı
+  ✓ T2 başlık 1.744.91 (1.744.48 kodu), AYNI işaretsiz teslim: kapıdan geçer ama Paket R sürüm 15 KR097 ile reddeder (sürüm başlığından bağımsız), fiş yazılmadı
+SONUÇ: 10 geçti · 0 kaldı
