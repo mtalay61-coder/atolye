@@ -331,7 +331,7 @@ const uretimProsesVer = useCallback((uretimId, prosesAdi, personelId, bedenMikta
         let variants = p.variants;
         const yeniHareketler = [];
         urun.recete
-          .filter((r) => /* "bu renkte kullanılmaz" (v1.744.102, AÇIK-8): tüketim / ihtiyaç yok */ !r.kullanilmaz && r.proses === oncekiAdim.proses && receteSatiriMamulRenginde(r, urun.id, siparis.renk, siparis.renkId) && r.hammaddeUrunId === p.id)
+          .filter((r) => /* "bu renkte kullanılmaz" (v1.744.102, AÇIK-8): tüketim / ihtiyaç yok */ !r.kullanilmaz && !ambalajKutusuzSatirMi(r, siparis, stok) && r.proses === oncekiAdim.proses && receteSatiriMamulRenginde(r, urun.id, siparis.renk, siparis.renkId) && r.hammaddeUrunId === p.id)
           .forEach((r) => {
             const bm = siparis.bedenMiktarlari.find((x) => x.beden === receteSatiriBedenAdi(r, urun.id, siparis.bedenMiktarlari.map((y) => y.beden), siparis.olcuIdleri));
             const uretilenMiktar = r.mamulBeden === "Tüm Bedenler" ? toplamAdet : (bm ? bm.miktar : 0);

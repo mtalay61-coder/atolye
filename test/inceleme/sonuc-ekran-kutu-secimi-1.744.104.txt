@@ -1,0 +1,27 @@
+ekran-kutu-secimi · istemci 1.744.104 · PostgreSQL kipi (şablon b12_vosyr16) · Paket R sürüm 16
+
+■ S1 · KS Kesim teslimi (kutu seçilmemiş)
+  form: {"secici":false,"teslimKapali":false}
+  teslim: ÜRT-261202001 · Kesim adımı tamamen bitti (DERİ -2 ad [1×2])
+  ✓ S1 · Kesim'de kutu seçici YOK, teslim KABUL (önceki adım kutu yüzünden durmaz): DERİ −2
+
+■ S2 · KS Paket işi verilir (doğrudan kayıt); kart açılır
+  form: {"secici":true,"teslimKapali":true}
+  ✓ S2 · Paket'te "Kutu seçilmedi" seçici görünür, "Teslim Al" kapalı
+
+■ S3 · KS'de "Kutusuz" seçilir, teslim
+  emirde ambalaj: {"kutusuz":true}
+  form: {"secici":false,"teslimKapali":false}
+  teslim: ÜRT-261202002 · KS tüm prosesler tamamlandı — mamul stoğa eklendi
+  hareketler: ["ekr-bot:mamul 2","h-deri:v-deri -2"]
+  ✓ S3 · ambalaj {kutusuz}; seçici kalktı; teslim kabul; KUTU HİÇ düşmedi, mamul +2
+
+■ S4 · KT Paket'te "New Diamond" seçilir, teslim
+  form: {"secici":true,"teslimKapali":true}
+  emirde ambalaj: {"renk":"New Diamond"}
+  teslim: ÜRT-261202003 · KT tüm prosesler tamamlandı — mamul stoğa eklendi
+  hareketler: ["ekr-bot:mamul 2","h-kutu:v-nd -2"]
+  ✓ S4 · seçici görünüyordu; seçim sonrası teslim kabul: New Diamond −2, reçete varsayılanı Kraft düşmedi
+
+  sayfa hatası: []
+SONUÇ: 4 geçti · 0 kaldı

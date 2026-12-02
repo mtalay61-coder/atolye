@@ -278,6 +278,8 @@ const uretimProsesAtamaTeslimAl = useCallback((uretimId, prosesAdi, atamaId, son
           if (r.proses !== prosesAdi || !receteSatiriMamulRenginde(r, urun && urun.id, siparis.renk, siparis.renkId) || r.hammaddeUrunId !== p.id) return false;
           // "BU RENKTE KULLANILMAZ" (v1.744.102, AÇIK-8): kullanıcının bilinçli kararı — tüketim yok (sunucu R16 da beklemez; gelirse KR093).
           if (r.kullanilmaz) return false;
+          // KUTUSUZ emir (v1.744.104): değişken ambalaj satırı tüketilmez (sunucu R16 da beklemez).
+          if (ambalajKutusuzSatirMi(r, siparis, stok)) return false;
           // TAMİR atamasında reçetenin TAMAMI değil, yalnızca SEÇİLEN hammaddeler yeniden çıkar.
           // Sökülüp yeniden kullanılan parçalar için ikinci kez malzeme düşmek, stoğu yanlış
           // gösterir; hiç düşmemek de kullanılan malzemeyi görünmez kılardı. Seçim kullanıcıda.

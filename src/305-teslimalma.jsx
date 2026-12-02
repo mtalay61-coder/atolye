@@ -1,6 +1,6 @@
 // Teslim alma formu: sağlam / tamir / hurda. Ayrı bileşen, çünkü üretim kartı zaten büyük ve
 // bu formun kendi durumu var (beden başına üç sayı + tamir ayrıntıları).
-function TeslimAlmaFormu({ atama, prosesler, buProses, hammaddeler, iadeAdaylari, fireSebepleri, personeller, onKaydet }) {
+function TeslimAlmaFormu({ atama, prosesler, buProses, hammaddeler, iadeAdaylari, fireSebepleri, personeller, onKaydet, kilit }) {
   const bedenler = Object.keys(atama.bedenMiktarlari || {}).filter((b) => atama.bedenMiktarlari[b] > 0);
   const [satirlar, setSatirlar] = useState(() => {
     const bas = {};
@@ -460,8 +460,9 @@ function TeslimAlmaFormu({ atama, prosesler, buProses, hammaddeler, iadeAdaylari
           <button
             className="btn-primary"
             data-teslim-al="1"
-            style={{ padding: "5px 13px", fontSize: 12, opacity: (hataliBedenler.length > 0 || teslimToplami <= 0) ? 0.5 : 1 }}
-            disabled={hataliBedenler.length > 0 || teslimToplami <= 0}
+            title={kilit || undefined}
+            style={{ padding: "5px 13px", fontSize: 12, opacity: (kilit || hataliBedenler.length > 0 || teslimToplami <= 0) ? 0.5 : 1 }}
+            disabled={!!kilit || hataliBedenler.length > 0 || teslimToplami <= 0}
             onClick={kaydet}
           >
             <Check size={13} /> Teslim Al

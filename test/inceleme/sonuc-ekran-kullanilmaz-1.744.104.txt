@@ -1,0 +1,46 @@
+ekran-kullanilmaz · istemci 1.744.104 · PostgreSQL kipi (şablon b12_vosyr16) · Paket R sürüm 16
+
+■ O · reçete onaylanır (Beyaz eklenmeden önce tam reçete)
+  önce: {"durum":"onaysiz","onaylaPasif":false,"eksikler":[]}
+  sonra: {"durum":"onayli","onaylaPasif":null,"eksikler":[]}
+  ✓ O · reçete tam ve onaylandı
+
+■ R · Ekran Bot kartından "Beyaz" rengi eklenir (gerçek "Renk ekle" akışı)
+  bildirim: "Model rengi 1055 - Beyaz eklendi · reçete: 1 satır kopyalandı · DENEME HAMMADDE: eşleştirin (reçetede turuncu \"eşleştir…\")"
+  yeni mamul rengi: 1055 - Beyaz (kombi-mx64xatv-8tuu) · Beyaz satırları: ["Kesim·ASTAR·Siyah/r-siyah"]
+  ✓ R1 · DENEME HAMMADDE için Beyaz satırı AÇILMADI (Kesim de Dikim de) — renksize kendiliğinden bağlanmadı; ASTAR sabit malzeme (Siyah) olarak açıldı
+  ✓ R2 · mevcut satırlar (elle seçilen Taba → Renksiz dahil) AYNEN: id, ad, kimlik
+  ✓ R3 · uyarı: bildirim boş kalan hammaddeyi ADIYLA söyler
+  ✓ R4 · hammadde kartları değişmedi (DENEME HAMMADDE hâlâ Bej + renksiz; varyant sayısı)
+
+■ K1 · DENEME HAMMADDE'nin iki boş Beyaz hücresinde "Bu renkte kullanılmaz"
+  reçete (DH · Beyaz): ["Dikim||0|true","Kesim||0|true"]
+  ✓ K1a · iki satır işaretli: renk boş, miktar 0, kullanilmaz=true
+  hücreler: ["kullanilmaz=Kullanılmaz","Bej=Bej","Standart=Renksiz","Siyah=Siyah","Siyah=Siyah","Siyah=Siyah","kullanilmaz=Kullanılmaz","Bej=Bej","Standart=Renksiz"]
+  ✓ K1b · hücre "Kullanılmaz" yazar, "eşleştir…" kalmadı
+  ✓ K1c · DENEME HAMMADDE kartı değişmedi (Bej + renksiz)
+
+■ K2 · onay
+  önce: {"durum":"degisti","onaylaPasif":false,"eksikler":[]}
+  ✓ K2a · kullanılmaz hücre EKSİK sayılmaz: durum "onaydan sonra değişti" / "onaysız", Onayla açık
+  ✓ K2b · reçete onaylandı
+
+■ K3 · Üretim › Yeni Üretim Siparişi · 1055 - Beyaz · 40 × 2 (onay kapısı AÇIK)
+  kapı: null · üretim: {"id":"uretim-mx64ytus-60dq","siparis_no":"10001","a":"Kesim,Dikim"}
+  ✓ K3 · üretim açıldı, kapı yok; adımlar Kesim, Dikim
+
+■ K4 · Kesim 40 × 2 teslimi (R16)
+  teslim: ÜRT-261202001 · Kesim adımı tamamen bitti (ASTAR -2 ad [1×2])
+  hareketler: ["h-ast:v-ast-siyah -2"] · stok: {"v-ast-beyaz":100,"v-ast-siyah":98,"v-dh-bej":100,"v-dh-rs":100}
+  ✓ K4 · kabul; ASTAR −2, DENEME HAMMADDE HİÇ düşmedi (Bej / renksiz başlangıçta) — tahminle tüketim yok
+
+■ K5 · Dikim 40 × 2 teslimi (adımın tek grubu kullanılmaz)
+  teslim: ÜRT-261202002 · 10001 tüm prosesler tamamlandı — mamul stoğa eklendi
+  ✓ K5 · kabul (kullanılmaz satırı KR094 / KR098 için eksik değil); DENEME HAMMADDE yine 0
+
+■ K6 · Kesim hücresinde Kullanılmaz → Bej
+  reçete (DH · Beyaz): ["Dikim||0|true","Kesim|Bej|1|-"]
+  ✓ K6 · bir hücre Bej'e döndü: işaret kalktı, miktar grubun tüketen satırından (1); öteki kullanılmaz kaldı
+
+  sayfa hatası: []
+SONUÇ: 14 geçti · 0 kaldı

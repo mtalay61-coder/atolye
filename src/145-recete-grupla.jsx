@@ -141,6 +141,7 @@ function hammaddeRezerveHesapla(urunId, renk, beden, uretim, tumUrunler) {
         urun.recete
           .filter((r) =>
             !r.kullanilmaz &&   // "bu renkte kullanılmaz" (v1.744.102)
+            !ambalajKutusuzSatirMi(r, o, tumUrunler) &&   // kutusuz emir (v1.744.104)
             norm(r.proses) === norm(p.proses) &&
             norm(r.mamulRenk) === norm(o.renk) &&
             r.hammaddeUrunId === urunId &&

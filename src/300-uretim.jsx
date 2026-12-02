@@ -156,6 +156,7 @@ function UretimModule({ panelKipi, orders, cop, onAtamaPersonelVer, onSave, show
                 onAtamaPersonelVer={onAtamaPersonelVer}
                 onProsesVerGeriAl={onProsesVerGeriAl}
                 onProsesTeslimGeriAl={onProsesTeslimGeriAl}
+                onKutuSec={(id, ambalaj) => onSave(orders.map((x) => (x.id === id ? { ...x, ambalaj } : x)))}
                 onRemove={onRemoveOrder}
                 siparisler={siparisler}
                 onGoToSiparis={onGoToSiparis}
@@ -570,6 +571,7 @@ function UretimModule({ panelKipi, orders, cop, onAtamaPersonelVer, onSave, show
                 onAtamaPersonelVer={onAtamaPersonelVer}
                     onProsesVerGeriAl={onProsesVerGeriAl}
                     onProsesTeslimGeriAl={onProsesTeslimGeriAl}
+                    onKutuSec={(id, ambalaj) => onSave(orders.map((x) => (x.id === id ? { ...x, ambalaj } : x)))}
                     onRemove={onRemoveOrder}
                     siparisler={siparisler}
                     onGoToSiparis={onGoToSiparis}

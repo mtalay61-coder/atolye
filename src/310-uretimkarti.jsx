@@ -141,7 +141,7 @@ function isEmriHammaddeMatrisiHesapla(o, stok, prosesAdi, mamulBedenleri) {
   const satirlar = [];
   const yuvarla = (n) => Math.round(n * 1000) / 1000;
   urunKaydi.recete
-    .filter((r) => /* "bu renkte kullanılmaz" (v1.744.102, AÇIK-8): tüketim / ihtiyaç yok */ !r.kullanilmaz && r.proses === prosesAdi && receteSatiriMamulRenginde(r, o.urunId, o.renk, o.renkId))
+    .filter((r) => /* "bu renkte kullanılmaz" (v1.744.102, AÇIK-8): tüketim / ihtiyaç yok */ !r.kullanilmaz && !ambalajKutusuzSatirMi(r, o, stok) && r.proses === prosesAdi && receteSatiriMamulRenginde(r, o.urunId, o.renk, o.renkId))
     .forEach((r) => {
       const etkinRenk = ambalajRengiUygula(r, o, stok);
       // ANAHTARDA HAMMADDE BEDENİ YOK.
@@ -179,7 +179,7 @@ function isEmriHammaddeMatrisiHesapla(o, stok, prosesAdi, mamulBedenleri) {
   return satirlar;
 }
 
-function UretimSiparisKarti({ order: o, onTamEkran, baslangicAcik, acikDisaridan, onAcKapa, tumUretimler, stok, cariler, personelListesi, tanimlarFireSebepleri, tanimlarProsesler, onHurdaTelafi, onGoToCari, onProsesTamamla, onProsesVer, onAtamaPersonelVer, onProsesVerGeriAl, onProsesTeslimGeriAl, onRemove, siparisler, onGoToSiparis, hedefli, onHedefGoruldu, asortiler }) {
+function UretimSiparisKarti({ order: o, onTamEkran, baslangicAcik, acikDisaridan, onAcKapa, tumUretimler, stok, cariler, personelListesi, tanimlarFireSebepleri, tanimlarProsesler, onHurdaTelafi, onGoToCari, onProsesTamamla, onProsesVer, onAtamaPersonelVer, onProsesVerGeriAl, onProsesTeslimGeriAl, onRemove, siparisler, onGoToSiparis, hedefli, onHedefGoruldu, asortiler, onKutuSec }) {
   const [seciliPersonel, setSeciliPersonel] = useState({}); // { [proses]: personelId }
   // GERÇEKTE VERİLEN HAMMADDE — "urunId|renk|beden" -> girilen dize.
   //
@@ -272,7 +272,7 @@ function UretimSiparisKarti({ order: o, onTamEkran, baslangicAcik, acikDisaridan
     const index = {};
     const liste = [];
     urun.recete
-      .filter((r) => /* "bu renkte kullanılmaz" (v1.744.102, AÇIK-8): tüketim / ihtiyaç yok */ !r.kullanilmaz && receteSatiriMamulRenginde(r, o.urunId, o.renk, o.renkId) && (r.proses || "") === prosesAdi)
+      .filter((r) => /* "bu renkte kullanılmaz" (v1.744.102, AÇIK-8): tüketim / ihtiyaç yok */ !r.kullanilmaz && !ambalajKutusuzSatirMi(r, o, stok) && receteSatiriMamulRenginde(r, o.urunId, o.renk, o.renkId) && (r.proses || "") === prosesAdi)
       .forEach((r) => {
         const adet = r.mamulBeden === "Tüm Bedenler"
           ? toplamAdet
@@ -375,7 +375,7 @@ function UretimSiparisKarti({ order: o, onTamEkran, baslangicAcik, acikDisaridan
     const index = {};
     const liste = [];
     urun.recete
-      .filter((r) => /* "bu renkte kullanılmaz" (v1.744.102, AÇIK-8): tüketim / ihtiyaç yok */ !r.kullanilmaz && r.proses === prosesAdi && receteSatiriMamulRenginde(r, o.urunId, o.renk, o.renkId))
+      .filter((r) => /* "bu renkte kullanılmaz" (v1.744.102, AÇIK-8): tüketim / ihtiyaç yok */ !r.kullanilmaz && !ambalajKutusuzSatirMi(r, o, stok) && r.proses === prosesAdi && receteSatiriMamulRenginde(r, o.urunId, o.renk, o.renkId))
       .forEach((r) => {
         const toplamAdet = (o.bedenMiktarlari || []).reduce((s, bm) => s + (bm.miktar || 0), 0);
         const bm = (o.bedenMiktarlari || []).find((x) => x.beden === receteSatiriBedenAdi(r, o.urunId, (o.bedenMiktarlari || []).map((y) => y.beden), o.olcuIdleri));
@@ -859,8 +859,31 @@ function UretimSiparisKarti({ order: o, onTamEkran, baslangicAcik, acikDisaridan
                             atamada zaten yapılacak tek şey teslim almaktır. Araya düğme koymak
                             fazladan bir tıklama ve "nerede bu ekran" sorusu doğuruyordu.
                             Tam genişlikte, personel satırının altında durur. */}
+                        {a.verildiMi && !a.tamamlandiMi && (() => {
+                          // KUTU SEÇİMİ BU ADIMDA (v1.744.104 — kullanıcı: "kutu seçimi ambalajlama aşamasında yapılıyorsa kontrol o aşamada
+                          // çalışsın … bilinçli 'kutusuz' seçim ile eksik kutu seçimi ayrı olsun"). Bu adımda emrin rengine değişken ambalaj
+                          // (kutu) düşüyor ve emirde seçim yoksa: renk ya da "Kutusuz" seçilmeden teslim alınmaz (sunucu R16 da KR099 ile durdurur).
+                          // Önceki adımlar etkilenmez — gerekli olup olmadığı yalnız BU adımın satırlarından.
+                          const kutuGerek = uretimKutuSecimiGerekli(o, uretimUrunu(o, stok), p.proses, stok);
+                          if (!kutuGerek) return null;
+                          return (
+                            <div data-uretim-kutu-secimi="1" style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", margin: "6px 0", padding: "6px 10px",
+                              border: "1px dashed var(--erp-warn)", borderRadius: "var(--erp-r-sm)", background: "var(--erp-orange-bg)", fontSize: 12 }}>
+                              <b style={{ color: "var(--erp-warn)" }}>Kutu seçilmedi</b>
+                              <span>— {kutuGerek.hammaddeler.map((h) => h.ad).join(", ")} bu adımda düşer; teslimden önce seçin:</span>
+                              <select data-uretim-kutu-sec="1" defaultValue="" disabled={!onKutuSec}
+                                onChange={(e) => { const v = e.target.value; if (!v || !onKutuSec) return; onKutuSec(o.id, v === AMBALAJ_KUTUSUZ ? { kutusuz: true } : { renk: v }); }}
+                                style={{ fontSize: 12, padding: "2px 4px" }}>
+                                <option value="">seçin…</option>
+                                <option value={AMBALAJ_KUTUSUZ}>Kutusuz</option>
+                                {Array.from(new Set(kutuGerek.hammaddeler.flatMap((h) => h.renkler))).map((r) => <option key={r} value={r}>{r}</option>)}
+                              </select>
+                            </div>
+                          );
+                        })()}
                         {a.verildiMi && !a.tamamlandiMi && (
                           <TeslimAlmaFormu
+                            kilit={uretimKutuSecimiGerekli(o, uretimUrunu(o, stok), p.proses, stok) ? "Kutu seçilmeden teslim alınamaz" : null}
                             atama={a}
                             prosesler={(o.prosesIlerleme || []).map((x) => x.proses)}
                             buProses={p.proses}
@@ -1270,7 +1293,7 @@ function UretimSiparisKarti({ order: o, onTamEkran, baslangicAcik, acikDisaridan
               const index = {};
               const liste = [];
               (urun.recete || [])
-                .filter((r) => /* "bu renkte kullanılmaz" (v1.744.102, AÇIK-8): tüketim / ihtiyaç yok */ !r.kullanilmaz && receteSatiriMamulRenginde(r, o.urunId, o.renk, o.renkId))
+                .filter((r) => /* "bu renkte kullanılmaz" (v1.744.102, AÇIK-8): tüketim / ihtiyaç yok */ !r.kullanilmaz && !ambalajKutusuzSatirMi(r, o, stok) && receteSatiriMamulRenginde(r, o.urunId, o.renk, o.renkId))
                 .forEach((r) => {
                   const adet = r.mamulBeden === "Tüm Bedenler"
                     ? toplamAdet

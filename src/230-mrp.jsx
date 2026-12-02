@@ -32,6 +32,7 @@ function mrpHesapla(siparisler, stok, uretim, sadeceUretimPlanli, kurlar) {
       );
       eslesenler.forEach((r) => {
         if (r.kullanilmaz) return;   // "bu renkte kullanılmaz" (v1.744.102): tüketim yok
+        if (ambalajKutusuzSatirMi(r, null, stok, k)) return;   // kutusuz kalem (v1.744.104)
         // KURAL 2: Üretime planlanmışsa ve bu prosesin hammaddesi zaten tüketildiyse, tekrar sayma.
         if (k.planlama && k.planlama.tip === "Üretim" && r.proses && prosesTamamlandiMi(k.planlama.referansNo, r.proses)) {
           return;
