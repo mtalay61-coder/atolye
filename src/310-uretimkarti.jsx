@@ -273,6 +273,8 @@ function UretimSiparisKarti({ order: o, onTamEkran, baslangicAcik, acikDisaridan
     const liste = [];
     urun.recete
       .filter((r) => /* "bu renkte kullanılmaz" (v1.744.102, AÇIK-8): tüketim / ihtiyaç yok */ !r.kullanilmaz && !ambalajKutusuzSatirMi(r, o, stok) && receteSatiriMamulRenginde(r, o.urunId, o.renk, o.renkId) && (r.proses || "") === prosesAdi)
+      // Kutu emirde seçilmemişse iş verme listesine girmez (v1.744.108): varsayılan renk "verilen" olarak yazılıp seçim sanılmasın.
+      .filter((r) => !isVermedeKutuAtlanirMi(r, o, stok))
       .forEach((r) => {
         const adet = r.mamulBeden === "Tüm Bedenler"
           ? toplamAdet
