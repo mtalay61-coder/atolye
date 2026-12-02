@@ -591,6 +591,21 @@ begin
         -- ELLE VERİLEN (anahtar istemcideki gibi: hammadde | siparişin kutu rengi uygulanmış renk | boy)
         degisken := case when x ? ''ambalajDegisken'' then coalesce(x ->> ''ambalajDegisken'', '''') = ''true'' else coalesce(a_kat, '''') <> ''Mamul'' and a_tip = ''Ambalaj'' end;
         tercih := case when jsonb_typeof(u_amb) = ''object'' then u_amb else null end;
+        -- SÜRÜM 16 — KUTU SEÇİMİ (KR099; kullanıcı: "kutu seçimi ambalajlama aşamasında yapılıyorsa kontrol o aşamada çalışsın; önceki üretim
+        -- teslimlerini kutu henüz seçilmedi diye durdurmasın. Bilinçli ''kutusuz'' seçim ile eksik kutu seçimi ayrı olsun"). Değişken ambalaj (kutu)
+        -- satırı yalnız KENDİ adımında beklenir (bu döngü yalnız bu adımın satırları) — önceki adımların teslimi kutu yüzünden durmaz. Bu adımda:
+        --   · emirde bilinçli "kutusuz" (ambalaj.kutusuz) → kutu TÜKETİLMEZ (satır kapsar, tüketim beklenmez; gelirse KR093)
+        --   · kutu rengi seçilmiş (ambalaj.renk; eski kayıtta ambalaj.urunId ile) → o renk (aşağıda, değişmedi)
+        --   · hiçbiri yoksa reçetedeki varsayılan renk TAHMİNLE tüketilmez → KR099: mamul / tüketim / işçilik / atama birlikte reddedilir.
+        -- Bu kutu için iş verilirken elle verilen miktar (verilen anahtarı) seçimdir: o kutu verilmiştir.
+        if degisken then
+          if tercih is not null and coalesce(tercih ->> ''kutusuz'', '''') = ''true'' then continue; end if;
+          if (tercih is null or coalesce(tercih ->> ''renk'', '''') = '''') and adet > 0
+             and not exists (select 1 from jsonb_object_keys(verilen) k where k like hid || ''|%'') then
+            raise exception ''KR099: "%" üretiminde "%" adımında kutu seçilmemiş ("%") — teslim kaydedilmedi. Üretim kartında kutu rengini ya da "Kutusuz"u seçin.'',
+              coalesce(u_no, uid_), pr, coalesce(x ->> ''hammaddeAd'', hid) using errcode = ''KR099'';
+          end if;
+        end if;
         if tercih is null or coalesce(tercih ->> ''renk'', '''') = '''' then etkin := public.rct_js(x -> ''renk'');
         elsif coalesce(tercih ->> ''urunId'', '''') <> '''' then etkin := case when hid = tercih ->> ''urunId'' then tercih ->> ''renk'' else public.rct_js(x -> ''renk'') end;
         else etkin := case when degisken then tercih ->> ''renk'' else public.rct_js(x -> ''renk'') end;
@@ -624,10 +639,11 @@ begin
     -- "Tüm Bedenler" satırı olmalı. Yoksa o bedenin teslimi hammaddesiz yalnız mamul yazardı → mamul girişi ve tüketim birlikte reddedilir.
     -- Yalnız BU teslimin bedenlerine bakılır: 40 + 41''li emirde yalnız 41 teslim edilirken 40''ın kapsamı aranmaz (kısmi teslim meşru).
     -- Elle verilen ya da önceki kısmi teslimde düşülen hammadde (verilen / dusulen anahtarı) adetten bağımsızdır, gruba bakılmaz.
+    -- Sürüm 16: grup KART başınadır (hammadde + açıklama + eklemeId — ekrandaki kart); aynı adımda aynı hammaddenin iki kartı ayrı denetlenir.
     if not dusuldu then
       select g.grup, d.key into kg, kb
         from jsonb_each(dag) d
-        cross join (select distinct (r ->> ''hammaddeUrunId'') || ''|'' || coalesce(r ->> ''aciklama'', '''') as grup from jsonb_array_elements(rec) r
+        cross join (select distinct (r ->> ''hammaddeUrunId'') || ''|'' || coalesce(r ->> ''aciklama'', '''') || ''|'' || coalesce(r ->> ''eklemeId'', '''') as grup from jsonb_array_elements(rec) r
                      where nullif(btrim(coalesce(r ->> ''id'', '''')), '''') is not null and coalesce(r ->> ''proses'', '''') = pr
                        and exists (select 1 from public.urunler h where h.id = r ->> ''hammaddeUrunId'')
                        and (not tamir or tamir_h ? (r ->> ''hammaddeUrunId''))
@@ -637,7 +653,7 @@ begin
          and not exists (select 1 from jsonb_array_elements_text(dusulen) k where k like split_part(g.grup, ''|'', 1) || ''|%'')
          and not exists (select 1 from jsonb_array_elements(rec) r
                           where nullif(btrim(coalesce(r ->> ''id'', '''')), '''') is not null and coalesce(r ->> ''proses'', '''') = pr
-                            and (r ->> ''hammaddeUrunId'') || ''|'' || coalesce(r ->> ''aciklama'', '''') = g.grup
+                            and (r ->> ''hammaddeUrunId'') || ''|'' || coalesce(r ->> ''aciklama'', '''') || ''|'' || coalesce(r ->> ''eklemeId'', '''') = g.grup
                             and public.rct_mamul_renk_uygun(r, u_urun, u_renk, nullif(btrim(coalesce(u_ek ->> ''renkId'', '''')), ''''))
                             and (btrim(coalesce(r ->> ''mamulBeden'', '''')) = ''Tüm Bedenler''
                                  or public.rct_teslim_bedeni(r, u_urun, jsonb_build_object(d.key, 1), u_ek -> ''olcuIdleri'') = d.key))
@@ -649,37 +665,48 @@ begin
           pr, coalesce(hadi, split_part(kg, ''|'', 1)), kb, mad using errcode = ''KR096'';
       end if;
     end if;
-    -- SÜRÜM 16 — HAMMADDE GRUBU RENK KAPSAMI (KR098; AÇIK-8). Beklenen gruplar EMRİN RENGİNE UYAN satırlardan DEĞİL, adımın BÜTÜN satırlarından
-    -- çıkarılır: adımda (kimlikli, prosesi bu adım, hammaddesi kayıtlı; tamirde seçilen) her hammadde grubunun (hammadde + açıklama — KR096 ve
-    -- istemcinin onay kapısıyla aynı gruplama) emrin rengine uyan en az bir satırı olmalı — tüketen satır ya da "bu renkte kullanılmaz" satırı.
-    -- Yoksa grup bu renkte EŞLEŞTİRİLMEMİŞTİR: teslim o hammaddeyi hiç düşmeden geçerdi (AÇIK-8: aynı adımda yeni renge bağlı başka hammadde
-    -- varken KR094 tutmuyordu; R14''ün KR096''sı da grupları yalnız renge uyan satırlardan çıkardığı için eksik grup görünmüyordu). Mamul girişi,
-    -- tüketim, işçilik ve atama birlikte reddedilir (fis_kes içinde, alt kayıtlardan önce: tek işlem).
-    -- Muaf: (a) DEĞİŞKEN AMBALAJ grubu — rengi siparişte seçilir, istemcinin onay kapısı da kapsam aramaz (`receteRenkKapsamEksikleri`); bilinçli
-    -- karar, AYRI madde. (b) Önceki kısmi teslimde elle verilen toplamı düşülmüş hammadde (`dusulen`): kalan teslim onu tüketmez. Elle verilen
-    -- (`verilen`) hammadde muaf DEĞİL: renge uyan satır yoksa elle verilen de tüketilemez. (c) Eski kalan iş (`dusuldu`): hiç tüketim yok (R9).
+    -- SÜRÜM 16 — HAMMADDE KARTI RENK KAPSAMI (KR098; AÇIK-8). Beklenen kartlar EMRİN RENGİNE UYAN satırlardan DEĞİL, adımın BÜTÜN satırlarından
+    -- çıkarılır: adımdaki (kimlikli, prosesi bu adım, hammaddesi kayıtlı; tamirde seçilen) her KART — hammadde + açıklama + eklemeId; ekrandaki
+    -- kart, istemcinin onay kapısıyla aynı (kullanıcı: "aynı adımda aynı hammaddeye ait kartlar bağımsız tüketim kalemleriyse her kart ayrı
+    -- denetlenmeli": 4 MM ve 8 MM SÜNGER iki karttır) — emrin rengine uyan en az bir satır taşımalı: tüketen satır ya da "bu renkte kullanılmaz"
+    -- satırı. Yoksa kart bu renkte EŞLEŞTİRİLMEMİŞTİR → mamul girişi, tüketim, işçilik ve atama birlikte reddedilir (fis_kes içinde, tek işlem).
+    -- POZİSYON: "N. Renk" açıklamalı kart yalnız N''inci bileşeni OLAN mamul rengi için gereklidir (istemci `grupYeniRenkSatirlari` (b) ile aynı:
+    -- "1004 - Kırmızı/Bej" iki bileşenli; "1028 - Siyah" ve düz "Siyah" tek bileşenli → "2. Renk" kartı aranmaz).
+    -- DEĞİŞKEN AMBALAJ (kutu) artık muaf DEĞİL (kullanıcı: "kutu da denetlensin"); kart yalnız kendi adımında aranır. Emir bilinçli "kutusuz" ise
+    -- (ambalaj.kutusuz) kutu kartı aranmaz.
+    -- Muaf: önceki kısmi teslimde elle verilen toplamı düşülmüş hammadde (`dusulen`); eski kalan iş (`dusuldu`). Elle verilen muaf DEĞİL.
+    -- ESKİ PARÇALI KARTLAR (aynı kullanım renklere göre iki karta bölünmüş) bu kuralda eksik görünür; OTOMATİK birleştirilmez — kurulumdan önce
+    -- 129 ile listelenip kullanıcı kararıyla düzeltilir.
     if not dusuldu and exists (select 1 from jsonb_each(dag) d where coalesce(public.rct_sayi(d.value), 0) > 0) then
       select g.grup into kg
-        from (select distinct (r ->> ''hammaddeUrunId'') || ''|'' || coalesce(r ->> ''aciklama'', '''') as grup from jsonb_array_elements(rec) r
+        from (select distinct (r ->> ''hammaddeUrunId'') || ''|'' || coalesce(r ->> ''aciklama'', '''') || ''|'' || coalesce(r ->> ''eklemeId'', '''') as grup,
+                     coalesce(r ->> ''aciklama'', '''') as aciklama, r ->> ''hammaddeUrunId'' as ghid
+                from jsonb_array_elements(rec) r
                where nullif(btrim(coalesce(r ->> ''id'', '''')), '''') is not null and coalesce(r ->> ''proses'', '''') = pr
                  and exists (select 1 from public.urunler h where h.id = r ->> ''hammaddeUrunId'')
                  and (not tamir or tamir_h ? (r ->> ''hammaddeUrunId''))) g
-       where not exists (select 1 from jsonb_array_elements(rec) r join public.urunler h on h.id = r ->> ''hammaddeUrunId''
-                          where nullif(btrim(coalesce(r ->> ''id'', '''')), '''') is not null and coalesce(r ->> ''proses'', '''') = pr
-                            and (r ->> ''hammaddeUrunId'') || ''|'' || coalesce(r ->> ''aciklama'', '''') = g.grup
-                            and case when r ? ''ambalajDegisken'' then coalesce(r ->> ''ambalajDegisken'', '''') = ''true''
-                                     else coalesce(h.kategori, '''') <> ''Mamul'' and coalesce(h.malzeme_tipi, '''') = ''Ambalaj'' end)
-         and not exists (select 1 from jsonb_array_elements_text(dusulen) k where k like split_part(g.grup, ''|'', 1) || ''|%'')
+       where (not (g.aciklama similar to ''[0-9]+. Renk'')
+              or case when coalesce(u_renk, '''') ~ ''^[0-9]+\s*-\s*\S''
+                      then coalesce(array_length(string_to_array(substring(btrim(coalesce(u_renk, '''')) from ''^.+ - (.+)''), ''/''), 1), 0) >= substring(g.aciklama from ''^[0-9]+'')::int
+                      else substring(g.aciklama from ''^[0-9]+'')::int = 1 end)
+         and not (coalesce(case when jsonb_typeof(u_amb) = ''object'' then u_amb ->> ''kutusuz'' end, '''') = ''true''
+                  and exists (select 1 from jsonb_array_elements(rec) r join public.urunler h on h.id = r ->> ''hammaddeUrunId''
+                               where (r ->> ''hammaddeUrunId'') || ''|'' || coalesce(r ->> ''aciklama'', '''') || ''|'' || coalesce(r ->> ''eklemeId'', '''') = g.grup
+                                 and coalesce(r ->> ''proses'', '''') = pr
+                                 and case when r ? ''ambalajDegisken'' then coalesce(r ->> ''ambalajDegisken'', '''') = ''true''
+                                          else coalesce(h.kategori, '''') <> ''Mamul'' and coalesce(h.malzeme_tipi, '''') = ''Ambalaj'' end))
+         and not exists (select 1 from jsonb_array_elements_text(dusulen) k where k like g.ghid || ''|%'')
          and not exists (select 1 from jsonb_array_elements(rec) r
                           where nullif(btrim(coalesce(r ->> ''id'', '''')), '''') is not null and coalesce(r ->> ''proses'', '''') = pr
-                            and (r ->> ''hammaddeUrunId'') || ''|'' || coalesce(r ->> ''aciklama'', '''') = g.grup
+                            and (r ->> ''hammaddeUrunId'') || ''|'' || coalesce(r ->> ''aciklama'', '''') || ''|'' || coalesce(r ->> ''eklemeId'', '''') = g.grup
                             and public.rct_mamul_renk_uygun(r, u_urun, u_renk, nullif(btrim(coalesce(u_ek ->> ''renkId'', '''')), '''')))
        order by g.grup limit 1;
       if found then
         select coalesce(ad, split_part(kg, ''|'', 1)) into hadi from public.urunler where id = split_part(kg, ''|'', 1);
+        hadi := coalesce(hadi, split_part(kg, ''|'', 1)) || case when split_part(kg, ''|'', 2) <> '''' then '' ('' || split_part(kg, ''|'', 2) || '')'' else '''' end;
         -- İleti kısa, önemli kısım başta (istemciler ilk 160 karakteri gösterir).
         raise exception ''KR098: Reçetede "%" adımında "%" için "%" rengi eşleştirilmemiş — teslim kaydedilmedi. Reçetede bu hücreyi eşleştirin ya da "Bu renkte kullanılmaz" seçin (ürün: %).'',
-          pr, coalesce(hadi, split_part(kg, ''|'', 1)), coalesce(u_renk, ''?''), mad using errcode = ''KR098'';
+          pr, hadi, coalesce(u_renk, ''?''), mad using errcode = ''KR098'';
       end if;
     end if;
     -- KARŞILAŞTIRMA

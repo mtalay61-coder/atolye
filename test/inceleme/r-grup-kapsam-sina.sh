@@ -40,7 +40,10 @@ insert into public.urunler (id, ad, kategori, olcu_tipi, birim, malzeme_tipi) va
 insert into public.stk_varyant (id, urun_id, renk_id, olcu_id, aktif) values ('rv-astar-s', 'r-astar', 'r-siyah', null, true), ('rv-astar-b', 'r-astar', 'r-beyaz', null, true),
   ('rv-astar-rs', 'r-astar', null, null, true), ('rv-diger', 'r-diger', 'r-siyah', null, true), ('rv-kutu', 'r-kutu', 'r-siyah', null, true),
   ('rv-mt-s40', 'r-mt', 'r-siyah', 'b-40', true), ('rv-mt-s41', 'r-mt', 'r-siyah', 'b-41', true), ('rv-mt-b40', 'r-mt', 'r-beyaz', 'b-40', true), ('rv-mt-b41', 'r-mt', 'r-beyaz', 'b-41', true) on conflict (id) do nothing;
+insert into public.stk_renk (id, ad, tur, aktif) values ('k-1004', '1004 - Siyah/Beyaz', 'model', true) on conflict (id) do nothing;
+insert into public.stk_varyant (id, urun_id, renk_id, olcu_id, aktif) values ('rv-mt-k40', 'r-mt', 'k-1004', 'b-40', true), ('rv-kutu-b', 'r-kutu', 'r-beyaz', null, true) on conflict (id) do nothing;
 insert into public.uretim (id, siparis_no, urun_id, renk, beden_miktarlari, ek, proses_ilerleme) values
+  ('u-k', 'UK-1', 'r-mt', '1004 - Siyah/Beyaz', '[{"beden":"40","miktar":5}]', '{"renkId":"k-1004","olcuIdleri":{"40":"b-40"}}', '[{"proses":"Dikim","sira":1}]'),
   ('u-b', 'UB-1', 'r-mt', 'Beyaz', '[{"beden":"40","miktar":5},{"beden":"41","miktar":5}]', '{"renkId":"r-beyaz","olcuIdleri":{"40":"b-40","41":"b-41"}}',
    '[{"proses":"Dikim","sira":1},{"proses":"Kesim","sira":2}]'),
   ('u-s', 'US-1', 'r-mt', 'Siyah', '[{"beden":"40","miktar":5}]', '{"renkId":"r-siyah","olcuIdleri":{"40":"b-40"}}', '[{"proses":"Dikim","sira":1}]');
@@ -51,7 +54,7 @@ ATAMA() { Q -c "set session_replication_role = replica" -c "insert into public.u
 # SATIR <reçete satırı> <miktar> [hammadde renk kimliği | "-" = renksiz] [renk adı]
 SATIR() { local h=$(Q -c "select x ->> 'hammaddeUrunId' from public.urunler u, jsonb_array_elements(u.recete) x where u.id = 'r-mt' and x ->> 'id' = '$1'"); local m=$(Q -c "select x ->> 'miktar' from public.urunler u, jsonb_array_elements(u.recete) x where u.id = 'r-mt' and x ->> 'id' = '$1'"); local p=$(Q -c "select x ->> 'proses' from public.urunler u, jsonb_array_elements(u.recete) x where u.id = 'r-mt' and x ->> 'id' = '$1'")
   echo "{\"id\":\"rg-h-$(date +%s%N)$RANDOM\",\"urunId\":\"$h\",\"renkId\":$([ "$3" = - ] && echo null || echo "\"${3:-r-siyah}\""),\"renk\":\"${4-Siyah}\",\"olcuId\":null,\"olcu\":null,\"miktar\":$2,\"receteSatirId\":\"$1\",\"receteUrunId\":\"r-mt\",\"uretimId\":\"$UID_\",\"receteMiktar\":${m:-0},\"receteProses\":\"$p\"}"; }
-MAMUL() { local rid=$([ "$UID_" = u-s ] && echo r-siyah || echo r-beyaz) ad=$([ "$UID_" = u-s ] && echo Siyah || echo Beyaz); echo "{\"id\":\"rg-mamul-$(date +%s%N)$RANDOM\",\"urunId\":\"r-mt\",\"renkId\":\"$rid\",\"renk\":\"$ad\",\"olcuId\":\"b-$1\",\"olcu\":\"$1\",\"miktar\":$2}"; }
+MAMUL() { local rid=$(case $UID_ in u-s) echo r-siyah;; u-k) echo k-1004;; *) echo r-beyaz;; esac) ad=$(case $UID_ in u-s) echo Siyah;; u-k) echo "1004 - Siyah/Beyaz";; *) echo Beyaz;; esac); echo "{\"id\":\"rg-mamul-$(date +%s%N)$RANDOM\",\"urunId\":\"r-mt\",\"renkId\":\"$rid\",\"renk\":\"$ad\",\"olcuId\":\"b-$1\",\"olcu\":\"$1\",\"miktar\":$2}"; }
 # TESLIM <atama> <proses> <saglam json> <kalan json | -> <satırlar…>; CARI=1 → aynı istekte işçilik (cari satırı, ödeme yönü alacak)
 TESLIM() { local at=$1 pr=$2 sg=$3 kl=$4; shift 4; local n=$(date +%s%N)$RANDOM; local s=$(IFS=,; echo "$*")
   s=$(echo "$s" | sed "s/{\"id\":/{\"ek\":{\"uretimFisAdi\":\"UB-$pr-$n\"},\"id\":/g")
@@ -107,9 +110,9 @@ REC "[$AS,$DS,$DB_,$AB]"; ATAMA g8 Dikim '{"40":3,"41":2}' '{"verilenHammaddeler
 r=$(DUS='["r-astar|Beyaz|Standart"]' TESLIM g8 Dikim '{"41":2}' '{"40":3}' "$(SATIR ab -7 r-beyaz Beyaz)" "$(SATIR db -2)" "$(MAMUL 41 2)"); k "G8a ilk kısmi (41): elle verilen ASTAR 7 tek satırda + DİĞER −2: kabul" "${r:-tamam}|$(tamam g8)" "tamam|t"
 r=$(TESLIM g8-k Dikim '{"40":3}' - "$(SATIR ab -6 r-beyaz Beyaz)" "$(SATIR db -3)" "$(MAMUL 40 3)"); k "G8b kalan (40): ASTAR YENİDEN düşülmeye çalışılır → KR093 (çift tüketim koruması)" "${r:-tamam}|$(tamam g8-k)" "KR093|f"
 r=$(TESLIM g8-k Dikim '{"40":3}' - "$(SATIR db -3)" "$(MAMUL 40 3)"); k "G8c kalan (40) doğru yük (ASTAR yok, DİĞER −3): kabul — düşülen elle verilen KR098'i tetiklemez" "${r:-tamam}|$(tamam g8-k)" "tamam|t"
-echo "— G9 · DEĞİŞKEN AMBALAJ grubu (KUTU) Beyaz'da yok"
+echo "— G9 · DEĞİŞKEN AMBALAJ (KUTU) kartı Beyaz'da yok (aynı adımda)"
 REC "[$AS,$DS,$DB_,$AB,$KS]"; ATAMA g9 Dikim '{"40":1}'
-r=$(TESLIM g9 Dikim '{"40":1}' - "$(SATIR ab -2 r-beyaz Beyaz)" "$(SATIR db -1)" "$(MAMUL 40 1)"); k "G9 değişken ambalaj muaf (istemcinin onay kuralıyla aynı): kabul" "${r:-tamam}|$(tamam g9)" "tamam|t"
+r=$(TESLIM g9 Dikim '{"40":1}' - "$(SATIR ab -2 r-beyaz Beyaz)" "$(SATIR db -1)" "$(MAMUL 40 1)"); k "G9 değişken ambalaj (kutu) kartı Beyaz'da yok — kutu artık denetlenir (kullanıcı kararı): $RET" "${r:-tamam}" "$RET"
 echo "— G10 · tamir işi, yalnız DİĞER seçili; ASTAR Beyaz'da eşleştirilmemiş"
 REC "[$AS,$DS,$DB_]"; ATAMA g10 Dikim '{"40":1}' '{}' true '["r-diger"]'
 r=$(TESLIM g10 Dikim '{"40":1}' - "$(SATIR db -1)" "$(MAMUL 40 1)"); k "G10 tamirde seçilmeyen grup aranmaz: kabul" "${r:-tamam}|$(tamam g10)" "tamam|t"
@@ -119,4 +122,30 @@ r=$(TESLIM g11 Dikim '{"40":2}' - "$(SATIR as -4)" "$(SATIR ds -2)" "$(MAMUL 40 
 UID_=u-b
 echo "— G12 · reçetesiz adım (Kesim'de satır yok)"
 ATAMA g12 Kesim '{"40":1}'; r=$(TESLIM g12 Kesim '{"40":1}' - "$(MAMUL 40 1)"); k "G12 meşru tüketimsiz adım: kabul" "${r:-tamam}|$(tamam g12)" "tamam|t"
+
+R2_='"beden":"Standart","mamulBeden":"Tüm Bedenler"'
+echo "— G13 · AYNI HAMMADDENİN İKİ KARTI (SÜNGER 4 MM / 8 MM türü): e4 Siyah + Beyaz, e8 yalnız Siyah"
+REC "[{\"id\":\"s4s\",\"eklemeId\":\"e4\",\"proses\":\"Dikim\",$R2_,\"hammaddeUrunId\":\"r-astar\",\"hammaddeAd\":\"ASTAR\",\"renk\":\"Siyah\",\"renkId\":\"r-siyah\",\"mamulRenk\":\"Siyah\",\"mamulRenkId\":\"r-siyah\",\"miktar\":1},{\"id\":\"s4b\",\"eklemeId\":\"e4\",\"proses\":\"Dikim\",$R2_,\"hammaddeUrunId\":\"r-astar\",\"hammaddeAd\":\"ASTAR\",\"renk\":\"Beyaz\",\"renkId\":\"r-beyaz\",\"mamulRenk\":\"Beyaz\",\"mamulRenkId\":\"r-beyaz\",\"miktar\":1},{\"id\":\"s8s\",\"eklemeId\":\"e8\",\"proses\":\"Dikim\",$R2_,\"hammaddeUrunId\":\"r-astar\",\"hammaddeAd\":\"ASTAR\",\"renk\":\"Siyah\",\"renkId\":\"r-siyah\",\"mamulRenk\":\"Siyah\",\"mamulRenkId\":\"r-siyah\",\"miktar\":2}]"
+ATAMA g13 Dikim '{"40":2}'; r=$(TESLIM g13 Dikim '{"40":2}' - "$(SATIR s4b -2 r-beyaz Beyaz)" "$(MAMUL 40 2)"); k "G13 ikinci kart (e8) Beyaz'da boş — kart ayrı denetlenir: $RET (R15 kabul: e8 hiç düşmez)" "${r:-tamam}" "$RET"
+echo "— G14 · ESKİ PARÇALI KART: aynı kullanım iki karta bölünmüş (p1 yalnız Siyah, p2 yalnız Beyaz)"
+REC "[{\"id\":\"p1s\",\"eklemeId\":\"p1\",\"proses\":\"Dikim\",$R2_,\"hammaddeUrunId\":\"r-astar\",\"hammaddeAd\":\"ASTAR\",\"renk\":\"Siyah\",\"renkId\":\"r-siyah\",\"mamulRenk\":\"Siyah\",\"mamulRenkId\":\"r-siyah\",\"miktar\":1},{\"id\":\"p2b\",\"eklemeId\":\"p2\",\"proses\":\"Dikim\",$R2_,\"hammaddeUrunId\":\"r-astar\",\"hammaddeAd\":\"ASTAR\",\"renk\":\"Beyaz\",\"renkId\":\"r-beyaz\",\"mamulRenk\":\"Beyaz\",\"mamulRenkId\":\"r-beyaz\",\"miktar\":1}]"
+ATAMA g14 Dikim '{"40":2}'; r=$(TESLIM g14 Dikim '{"40":2}' - "$(SATIR p2b -2 r-beyaz Beyaz)" "$(MAMUL 40 2)"); k "G14 parçalı kart kart bazında EKSİK görünür ($RET) — OTOMATİK birleştirilmez; kurulumdan önce 129 ile listelenip kullanıcı kararıyla düzeltilir" "${r:-tamam}" "$RET"
+echo "— G15 · POZİSYON: DERİ '1. Renk' / '2. Renk' kartları; '2. Renk' yalnız iki bileşenli renkte gerekir"
+P1='"proses":"Dikim","beden":"Standart","mamulBeden":"Tüm Bedenler","hammaddeUrunId":"r-astar","hammaddeAd":"ASTAR"'
+REC "[{\"id\":\"d1b\",\"eklemeId\":\"d1\",\"aciklama\":\"1. Renk\",$P1,\"renk\":\"Beyaz\",\"renkId\":\"r-beyaz\",\"mamulRenk\":\"Beyaz\",\"mamulRenkId\":\"r-beyaz\",\"miktar\":1},{\"id\":\"d1k\",\"eklemeId\":\"d1\",\"aciklama\":\"1. Renk\",$P1,\"renk\":\"Siyah\",\"renkId\":\"r-siyah\",\"mamulRenk\":\"1004 - Siyah/Beyaz\",\"mamulRenkId\":\"k-1004\",\"miktar\":1},{\"id\":\"d2x\",\"eklemeId\":\"d2\",\"aciklama\":\"2. Renk\",$P1,\"renk\":\"Siyah\",\"renkId\":\"r-siyah\",\"mamulRenk\":\"1099 - Siyah/Siyah\",\"miktar\":1}]"
+ATAMA g15a Dikim '{"40":1}'; r=$(TESLIM g15a Dikim '{"40":1}' - "$(SATIR d1b -1 r-beyaz Beyaz)" "$(MAMUL 40 1)"); k "G15a tek bileşenli Beyaz: '2. Renk' kartı ARANMAZ — kabul" "${r:-tamam}|$(tamam g15a)" "tamam|t"
+UID_=u-k; ATAMA g15b Dikim '{"40":1}'; r=$(TESLIM g15b Dikim '{"40":1}' - "$(SATIR d1k -1)" "$(MAMUL 40 1)"); k "G15b iki bileşenli '1004 - Siyah/Beyaz': '2. Renk' kartı eksik → $RET" "${r:-tamam}" "$RET"; UID_=u-b
+echo "— KUTU (değişken ambalaj): Dikim tam; Paket adımında KUTU kartı Siyah + Beyaz (reçete varsayılanı Siyah)"
+K_='"proses":"Paket","beden":"Standart","mamulBeden":"Tüm Bedenler","hammaddeUrunId":"r-kutu","hammaddeAd":"KUTU","ambalajDegisken":true,"miktar":1'
+REC "[$AS,$DS,$DB_,$AB,{\"id\":\"kus\",\"eklemeId\":\"ku\",$K_,\"renk\":\"Siyah\",\"renkId\":\"r-siyah\",\"mamulRenk\":\"Siyah\",\"mamulRenkId\":\"r-siyah\"},{\"id\":\"kub\",\"eklemeId\":\"ku\",$K_,\"renk\":\"Siyah\",\"renkId\":\"r-siyah\",\"mamulRenk\":\"Beyaz\",\"mamulRenkId\":\"r-beyaz\"}]"
+AMB() { Q -c "set session_replication_role = replica" -c "update public.uretim set ambalaj = $1 where id = 'u-b'" > /dev/null; }
+AMB null; ATAMA g16 Dikim '{"40":1}'; r=$(TESLIM g16 Dikim '{"40":1}' - "$(SATIR ab -2 r-beyaz Beyaz)" "$(SATIR db -1)" "$(MAMUL 40 1)"); k "G16 ÖNCEKİ adım (Dikim) kutu seçilmeden teslim: kabul (kutu yalnız kendi adımında)" "${r:-tamam}|$(tamam g16)" "tamam|t"
+KRET=$([ "$SURUM" -ge 16 ] && echo KR099 || echo tamam)
+ATAMA g17 Paket '{"40":1}'; i0=$(iz); r=$(TESLIM g17 Paket '{"40":1}' - "$(SATIR kub -1)" "$(MAMUL 40 1)"); k "G17 Paket, kutu SEÇİLMEMİŞ (varsayılan Siyah tahminle düşmez): $KRET" "${r:-tamam}" "$KRET"
+[ "$KRET" = KR099 ] && { k "G17b retten sonra hiçbir şey yazılmadı" "$(iz)" "$i0"; t=$(TAM=ali_tam TESLIM g17 Paket '{"40":1}' - "$(SATIR kub -1)" "$(MAMUL 40 1)"); k "G17c ileti kutuyu ve yapılacak işi söyler" "$(echo "$t" | grep -o 'KR099: "UB-1" üretiminde "Paket" adımında kutu seçilmemiş ("KUTU") — teslim kaydedilmedi')" 'KR099: "UB-1" üretiminde "Paket" adımında kutu seçilmemiş ("KUTU") — teslim kaydedilmedi'; }
+AMB "'{\"kutusuz\":true}'::jsonb"; ATAMA g18 Paket '{"40":1}'; k0=$(mik rv-kutu); r=$(TESLIM g18 Paket '{"40":1}' - "$(MAMUL 40 1)"); k "G18 bilinçli KUTUSUZ: kabul, kutu düşmez (R15: KR093 — kutu bekleniyordu)" "${r:-tamam}|$(mik rv-kutu)" "$([ "$SURUM" -ge 16 ] && echo "tamam|$k0" || echo "KR093|$k0")"
+ATAMA g19 Paket '{"40":1}'; r=$(TESLIM g19 Paket '{"40":1}' - "$(SATIR kub -1)" "$(MAMUL 40 1)"); k "G19 kutusuz emirde kutu tüketimi gönderilirse: KR093 (tahminle tüketim yok)" "${r:-tamam}" "$([ "$SURUM" -ge 16 ] && echo KR093 || echo tamam)"
+AMB "'{\"renk\":\"Beyaz\"}'::jsonb"; ATAMA g20 Paket '{"40":1}'; b0=$(mik rv-kutu-b)
+r=$(TESLIM g20 Paket '{"40":1}' - "$(echo "$(SATIR kub -1 r-beyaz Beyaz)" | sed 's/"receteProses"/"ambalajRengi":true,"receteProses"/')" "$(MAMUL 40 1)"); k "G20 kutu rengi SEÇİLMİŞ (Beyaz): kabul, Beyaz kutu −1" "${r:-tamam}|$(mik rv-kutu-b)" "tamam|$(echo "$b0 - 1" | bc)"
+AMB null
 echo "SONUÇ: $gecen geçti · $kalan kaldı"
