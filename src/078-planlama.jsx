@@ -150,7 +150,7 @@ const planlaUretim = useCallback((satisSiparisId, girdiler) => {
       // Hammadde+renk+beden bazında toplam ihtiyaç
       const ihtiyac = {};
       mamul.recete
-        .filter((r) => receteSatiriMamulRenginde(r, u.urunId, u.renk, u.renkId))
+        .filter((r) => /* "bu renkte kullanılmaz" (v1.744.102, AÇIK-8): tüketim / ihtiyaç yok */ !r.kullanilmaz && receteSatiriMamulRenginde(r, u.urunId, u.renk, u.renkId))
         .forEach((r) => {
           const bm = (u.bedenMiktarlari || []).find((x) => x.beden === receteSatiriBedenAdi(r, u.urunId, (u.bedenMiktarlari || []).map((y) => y.beden), u.olcuIdleri));
           const adet = r.mamulBeden === "Tüm Bedenler" ? toplamAdet : (bm ? bm.miktar : 0);

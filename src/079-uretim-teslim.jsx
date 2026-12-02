@@ -276,6 +276,8 @@ const uretimProsesAtamaTeslimAl = useCallback((uretimId, prosesAdi, atamaId, son
           // anahtar atlanır, reçeteden hesaplanan anahtar kalan teslimin kendi adedi kadar düşülür.
           if (atama.hammaddeDusuldu && !Array.isArray(atama.dusulenHammaddeler)) return false;
           if (r.proses !== prosesAdi || !receteSatiriMamulRenginde(r, urun && urun.id, siparis.renk, siparis.renkId) || r.hammaddeUrunId !== p.id) return false;
+          // "BU RENKTE KULLANILMAZ" (v1.744.102, AÇIK-8): kullanıcının bilinçli kararı — tüketim yok (sunucu R16 da beklemez; gelirse KR093).
+          if (r.kullanilmaz) return false;
           // TAMİR atamasında reçetenin TAMAMI değil, yalnızca SEÇİLEN hammaddeler yeniden çıkar.
           // Sökülüp yeniden kullanılan parçalar için ikinci kez malzeme düşmek, stoğu yanlış
           // gösterir; hiç düşmemek de kullanılan malzemeyi görünmez kılardı. Seçim kullanıcıda.

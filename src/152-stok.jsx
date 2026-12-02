@@ -619,7 +619,7 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
     // REÇETE ÖZETİ BİLDİRİMDE (v1.744.100 — kullanıcı: "otomatik renksiz ile eşleşmemeli, uyarı verip boş kalmalı"). Stok v2 yolu (canlı)
     // yalnız "eklendi" diyordu; eşleşmeyen hammadde ancak reçete matrisinde görülüyordu. Artık iki yolda da boş kalan hammaddeler ADIYLA yazılır.
     const ozetli = receteOzeti && (receteOzeti.satirlar.length || receteOzeti.bosGruplar.length)
-      ? `${eklendi} · reçete: ${receteOzeti.satirlar.length} satır kopyalandı${receteOzeti.gecmisSayisi ? ` · ${receteOzeti.gecmisSayisi} renk geçmişten (kırmızı) — kontrol edin` : ""}${receteOzeti.bosGruplar.length ? ` · ${receteOzeti.bosGruplar.join(", ")}: eşleştirin (reçetede turuncu "eşleştir…")` : ""}`
+      ? `${eklendi} · reçete: ${receteOzeti.satirlar.length} satır kopyalandı${receteOzeti.gecmisSayisi ? ` · ${receteOzeti.gecmisSayisi} renk geçmişten (kırmızı) — kontrol edin` : ""}${receteOzeti.bosGruplar.length ? ` · ${Array.from(new Set(receteOzeti.bosGruplar)).join(", ")}: eşleştirin (reçetede turuncu "eşleştir…")` : ""}`
       : eklendi;
     if (stokV2Aktif()) { eklemeSonucunuBildir(yazim, productId, ozetli, modelRengiOldu ? `Model rengi ${renk}` : `"${renk}" rengi`); return; }
     showToast(ozetli);

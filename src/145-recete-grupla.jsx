@@ -140,6 +140,7 @@ function hammaddeRezerveHesapla(urunId, renk, beden, uretim, tumUrunler) {
         const teslimToplam = Object.values(teslimAlinan).reduce((t, m) => t + m, 0);
         urun.recete
           .filter((r) =>
+            !r.kullanilmaz &&   // "bu renkte kullanılmaz" (v1.744.102)
             norm(r.proses) === norm(p.proses) &&
             norm(r.mamulRenk) === norm(o.renk) &&
             r.hammaddeUrunId === urunId &&

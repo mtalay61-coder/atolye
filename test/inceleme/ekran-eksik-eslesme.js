@@ -161,7 +161,12 @@ const TABA = "srenk-b0f70f1be079";
   const t1 = await teslim("BK", { 40: 2 }); yaz(`  teslim: ${kisa(t1, 300)}`);
   const h1 = await uretimHareketi("BK"); const st1 = await stokDurumu(); yaz(`  üretimin hareketleri: ${JSON.stringify(h1)} · hammadde stoğu: ${JSON.stringify(st1)}`);
   const mamul1 = h1.filter((x) => x.startsWith("ekr-bot:"));
-  k_("T1a · teslim kabul edildi (adımda Beyaz'a bağlı ASTAR satırı var): ASTAR −2, mamul +2", [h1.filter((x) => x.startsWith("h-ast:")), mamul1.length === 1 && / 2$/.test(mamul1[0])], [["h-ast:v-ast-siyah -2"], true]);
+  // Paket R sürüm 16 (KR098, AÇIK-8): adımın DENEME HAMMADDE grubu Beyaz'da eşleştirilmemiş → teslim (mamul, tüketim, atama) birlikte DURUR.
+  // Sürüm 15'te kabul edilir ve DENEME HAMMADDE hiç düşmez (eksik tüketim — AÇIK-8'in kendisi).
+  const RS = Number((await c.query("select public.rct_surum() s")).rows[0].s);
+  if (RS >= 16) k_("T1a · R16: teslim DURDU (KR098) — fiş / hareket yok; ekranda hammadde ve renk",
+    [h1, await fisSayisi("BK"), /KR098: Reçetede "Kesim" adımında "DENEME HAMMADDE" için ".*Beyaz" rengi eşleştirilmemiş/.test(t1)], [[], 0, true]);
+  else k_("T1a · R15: teslim kabul edildi (adımda Beyaz'a bağlı ASTAR satırı var): ASTAR −2, mamul +2 — DENEME HAMMADDE eksik tüketim (AÇIK-8)", [h1.filter((x) => x.startsWith("h-ast:")), mamul1.length === 1 && / 2$/.test(mamul1[0])], [["h-ast:v-ast-siyah -2"], true]);
   k_("T1b · DENEME HAMMADDE HİÇ düşmedi — renksiz varyant da Bej de başlangıçta (sessiz renksiz tüketim YOK)",
     [h1.filter((x) => x.startsWith("h-dh:")), st1["v-dh-rs"], st1["v-dh-bej"]], [[], stokOnce["v-dh-rs"], stokOnce["v-dh-bej"]]);
 

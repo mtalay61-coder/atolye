@@ -35,6 +35,7 @@ function siparisHammaddeIhtiyaci(siparis, stok, tumSiparisler, stokRez, kurlar) 
     if (satirlar.length === 0) { recetesizKalem++; return; }
 
     satirlar.forEach((r) => {
+      if (r.kullanilmaz) return;   // "bu renkte kullanılmaz" (v1.744.102): ihtiyaç yok
       const etkinRenk = ambalajRengiUygula(r, siparis, stok, k);
       const anahtar = `${r.hammaddeUrunId}|${etkinRenk}|${r.beden}|${r.proses || ""}`;
       if (!(anahtar in index)) {
@@ -667,7 +668,8 @@ function sablonuUruneUygula(sablon, product, ctx) {
 // `variants` (ürünün varyantları, isteğe bağlı): yalnız BAZI bedenlerde olan malzeme (ör. sadece 42'de) "tüm
 // bedenler"e yayılmasın diye kaynak rengin beden sayısı bilinmeli; verilmezse eski davranış.
 function recetedenSablonSatirlari(recete, variants) {
-  const satirlar = recete || [];
+  // "Bu renkte kullanılmaz" satırı (v1.744.102) o ürünün o rengi için verilmiş bir karardır — şablona (başka modele) taşınmaz.
+  const satirlar = (recete || []).filter((r) => !r.kullanilmaz);
   if (satirlar.length === 0) return { satirlar: [], atlanan: 0, atlananlar: [] };
   const sayac = {};
   satirlar.forEach((r) => { sayac[r.mamulRenk] = (sayac[r.mamulRenk] || 0) + 1; });
@@ -748,6 +750,36 @@ function yeniRenkReceteSatirlari(product, yeniRenk, tumUrunler) {
   return sonuc;
 }
 
+// "BU RENKTE KULLANILMAZ" (v1.744.102, AÇIK-8 — kullanıcı: "Bilinçli 'bu renkte kullanılmaz' durumu gerekiyorsa bunu eksik eşleşmeden açıkça
+// ayır; tahminle tüketim oluşturma"). Sunucu (Paket R sürüm 16, KR098) bir adımın her hammadde grubunun teslim edilen renge EŞLEŞMİŞ olmasını
+// ister; hücre boşsa teslim durur. Bir hammadde o renkte gerçekten kullanılmıyorsa kullanıcı hücrede "Bu renkte kullanılmaz"ı seçer: satır
+// `kullanilmaz: true`, renk boş, miktar 0 yazılır. Grubu o renk için KAPSAR (onay, açılış ve sunucu eksik saymaz) ama TÜKETİM yoktur —
+// istemci düşmez (079 / 080), sunucu beklemez, gönderilirse KR093 ile reddeder. "Renksiz" DEĞİLDİR: renksiz bir RENK seçimidir ve tüketir.
+// Seçici bu değeri döndürür; satırlar reçeteye yazılmadan önce `receteKullanilmazUygula` ile işaretli satıra çevrilir (tek yer, 160).
+const RECETE_KULLANILMAZ = "__kullanilmaz__";
+// Reçeteye yazılacak satırları normalleştirir (saf). `recete`: ürünün güncel reçetesi (gerçek renge dönen satırın miktarı için).
+//   · renk === RECETE_KULLANILMAZ → işaretli satır (renk "", miktar 0; renk kimliği / geçmiş / onay işaretleri silinir)
+//   · işaretli satırda GERÇEK bir renk seçildi (renk boş değil) → işaret kalkar; miktar satırda yoksa grubun (hammadde + proses + açıklama)
+//     tüketen bir satırından alınır — eksik hücreyi doldurmanın bugünkü yolu da örnek satırdan kopyadır; o da yoksa 0 kalır ve onay
+//     "miktarı girilmemiş" der (miktar uydurulmaz)
+//   · işaretli satır boş renkle kalırsa miktarı 0'a çekilir (işaretli satır tüketmez)
+function receteKullanilmazUygula(satirlar, recete) {
+  return (satirlar || []).map((y) => {
+    if (!y) return y;
+    if (y.renk === RECETE_KULLANILMAZ) {
+      const { renkId: _ri, renkGecmisten: _rg, renkOnayli: _ro, ...rest } = y;
+      return { ...rest, renk: "", miktar: 0, kullanilmaz: true };
+    }
+    if (!y.kullanilmaz) return y;
+    if (String(y.renk || "") === "") return { ...y, miktar: 0 };
+    const { kullanilmaz: _k, ...rest } = y;
+    if (Number(rest.miktar) > 0) return rest;
+    const ornek = (recete || []).find((r) => r && !r.kullanilmaz && Number(r.miktar) > 0 && r.hammaddeUrunId === y.hammaddeUrunId
+      && (r.proses || "") === (y.proses || "") && (r.aciklama || "") === (y.aciklama || ""));
+    return { ...rest, miktar: ornek ? ornek.miktar : 0 };
+  });
+}
+
 // KOPYALANAN REÇETE SATIRININ KİMLİK TEMİZLİĞİ (v1.744.96, AÇIK-7). Bir satır başka bir satırdan türetilirken (yeni mamul rengine
 // kopya, model rengi ekleme) ADI DEĞİŞEN alanın kimliği eski kaydı gösterir: renk adı "Standart" ya da başka renk olurken `renkId`
 // eski rengin kaydında, mamul rengi değişirken `mamulRenkId` eski mamul renginin kaydında kalıyordu. Kural:
@@ -780,6 +812,11 @@ function grupYeniRenkSatirlari(satirlar, yeniRenk, tumUrunler, gecmisHarita, ekl
   const pozNo = parseInt((String(s0g.aciklama || "").match(/^(\d+)\. Renk$/) || [])[1] || "", 10) || null;
   if (pozNo && (kombinasyonEtiketiFormatindaMi(yeniRenk) ? !kombinasyonRengiCoz(yeniRenk, pozNo) : pozNo > 1)) return null;
   {
+    // "BU RENKTE KULLANILMAZ" YENİ RENGE GEÇMEZ (v1.744.102, AÇIK-8 — kullanıcı: "bilinçli 'bu renkte kullanılmaz' durumunu eksik eşleşmeden
+    // açıkça ayır; tahminle … oluşturma"). Karar o renk için verildi; örnek, sabit malzeme ve renksiz kullanım kuralları yalnız TÜKETEN
+    // satırlara bakar. Grubun bütün satırları "kullanılmaz" ise yeni renk BOŞ kalır ("eşleştir…") — kullanıcı karar verir.
+    satirlar = satirlar.filter((r) => !r.kullanilmaz);
+    if (satirlar.length === 0) return { bos: true, hammaddeAd: s0g.hammaddeAd || "?" };
     const renkler = Array.from(new Set(satirlar.map((r) => r.mamulRenk)));
     // Örnek: en çok satırı olan mamul rengi (bedenleri en eksiksiz olan).
     const ornekRenk = renkler.sort((a, b) => satirlar.filter((r) => r.mamulRenk === b).length - satirlar.filter((r) => r.mamulRenk === a).length)[0];
@@ -868,6 +905,8 @@ function stokDegisimSatirlari(satirlar, yeni, tumUrunler, mamulBedenleriFn) {
   }
   // 2) RENK — "Reçeteye Ekle" ile aynı çözüm (`sablonRengiCoz`, yeni stok üzerinden).
   kume.forEach((r) => {
+    // "Bu renkte kullanılmaz" satırı (v1.744.102): kullanıcının o renk için kararı — yeni stokta da aynen (renk çözülmez, tüketim yok).
+    if (r.kullanilmaz) { sonuc.satirlar.push({ ...r, hammaddeUrunId: yeni.id, hammaddeAd: yeni.ad, birim: yeni.birim || r.birim, renk: "", miktar: 0 }); return; }
     let renk; let gecmis = false;
     if (renksiz) renk = "Standart";
     else if (r.ambalajDegisken) renk = ilkRenk;
@@ -1042,7 +1081,7 @@ function receteEksikleri(urun, stok) {
     receteKapsamEksikleri(urun, mr, bedenler).forEach((e) =>
       eksikler.push(`${mr} · ${e.hammaddeAd}${e.proses ? ` (${e.proses})` : ""}: ${e.eksikBedenler.join(", ")} bedeni eksik`));
   });
-  const miktarsiz = recete.filter((r) => !(Number(r.miktar) > 0));
+  const miktarsiz = recete.filter((r) => !r.kullanilmaz && !(Number(r.miktar) > 0));   // "bu renkte kullanılmaz" (v1.744.102): miktarı bilerek 0
   if (miktarsiz.length > 0) {
     const adlar = Array.from(new Set(miktarsiz.map((r) => r.hammaddeAd || "?")));
     eksikler.push(`Miktarı girilmemiş satır: ${adlar.join(", ")} (${miktarsiz.length} satır)`);

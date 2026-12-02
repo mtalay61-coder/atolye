@@ -141,7 +141,7 @@ function isEmriHammaddeMatrisiHesapla(o, stok, prosesAdi, mamulBedenleri) {
   const satirlar = [];
   const yuvarla = (n) => Math.round(n * 1000) / 1000;
   urunKaydi.recete
-    .filter((r) => r.proses === prosesAdi && receteSatiriMamulRenginde(r, o.urunId, o.renk, o.renkId))
+    .filter((r) => /* "bu renkte kullanılmaz" (v1.744.102, AÇIK-8): tüketim / ihtiyaç yok */ !r.kullanilmaz && r.proses === prosesAdi && receteSatiriMamulRenginde(r, o.urunId, o.renk, o.renkId))
     .forEach((r) => {
       const etkinRenk = ambalajRengiUygula(r, o, stok);
       // ANAHTARDA HAMMADDE BEDENİ YOK.
@@ -272,7 +272,7 @@ function UretimSiparisKarti({ order: o, onTamEkran, baslangicAcik, acikDisaridan
     const index = {};
     const liste = [];
     urun.recete
-      .filter((r) => receteSatiriMamulRenginde(r, o.urunId, o.renk, o.renkId) && (r.proses || "") === prosesAdi)
+      .filter((r) => /* "bu renkte kullanılmaz" (v1.744.102, AÇIK-8): tüketim / ihtiyaç yok */ !r.kullanilmaz && receteSatiriMamulRenginde(r, o.urunId, o.renk, o.renkId) && (r.proses || "") === prosesAdi)
       .forEach((r) => {
         const adet = r.mamulBeden === "Tüm Bedenler"
           ? toplamAdet
@@ -375,7 +375,7 @@ function UretimSiparisKarti({ order: o, onTamEkran, baslangicAcik, acikDisaridan
     const index = {};
     const liste = [];
     urun.recete
-      .filter((r) => r.proses === prosesAdi && receteSatiriMamulRenginde(r, o.urunId, o.renk, o.renkId))
+      .filter((r) => /* "bu renkte kullanılmaz" (v1.744.102, AÇIK-8): tüketim / ihtiyaç yok */ !r.kullanilmaz && r.proses === prosesAdi && receteSatiriMamulRenginde(r, o.urunId, o.renk, o.renkId))
       .forEach((r) => {
         const toplamAdet = (o.bedenMiktarlari || []).reduce((s, bm) => s + (bm.miktar || 0), 0);
         const bm = (o.bedenMiktarlari || []).find((x) => x.beden === receteSatiriBedenAdi(r, o.urunId, (o.bedenMiktarlari || []).map((y) => y.beden), o.olcuIdleri));
@@ -1270,7 +1270,7 @@ function UretimSiparisKarti({ order: o, onTamEkran, baslangicAcik, acikDisaridan
               const index = {};
               const liste = [];
               (urun.recete || [])
-                .filter((r) => receteSatiriMamulRenginde(r, o.urunId, o.renk, o.renkId))
+                .filter((r) => /* "bu renkte kullanılmaz" (v1.744.102, AÇIK-8): tüketim / ihtiyaç yok */ !r.kullanilmaz && receteSatiriMamulRenginde(r, o.urunId, o.renk, o.renkId))
                 .forEach((r) => {
                   const adet = r.mamulBeden === "Tüm Bedenler"
                     ? toplamAdet
