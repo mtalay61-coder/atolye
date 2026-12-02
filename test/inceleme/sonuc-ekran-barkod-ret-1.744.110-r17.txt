@@ -1,0 +1,26 @@
+ekran-barkod-ret · istemci 1.744.110 · Paket R sürüm 17 · şablon b12_vosyr17
+
+■ R1 · barkod · KR098 (Kesim'de ASTAR kartı Siyah'a eşleştirilmemiş)
+  ekran günlüğü: ["BR1 · Kesim · TESLİM KAYDEDİLMEDİ — Teslim kaydedilemedi — hiçbir değişiklik yapılmadı (KR098: Reçetede \"Kesim\" adımında \"ASTAR\" için \"Siyah\" rengi eşleştirilmemiş — teslim kaydedilmedi. Reçetede bu h"]
+  bildirim: Teslim kaydedilemedi — hiçbir değişiklik yapılmadı (KR098: Reçetede "Kesim" adımında "ASTAR" için "Siyah" rengi eşleştirilmemiş — teslim kaydedilmedi. Reçetede bu hücreyi eşleştirin ya da "Bu renkte kullanılmaz" )
+  ✓ R1 · sunucu reddetti (KR098); stok, cari, atama, fiş AYNI
+  ✓ R1 · SONRA: "teslim edildi" YOK; "TESLİM KAYDEDİLMEDİ" + KR098 nedeni
+
+■ R2 · barkod · AĞ HATASI (fis_kes isteği düşürülür)
+  ekran günlüğü: ["BR2 · Paket · TESLİM KAYDEDİLMEDİ — Teslim kaydedilemedi — hiçbir değişiklik yapılmadı (Failed to fetch — POST rpc/fis_kes · gövde 3 KB · adres 11 karakter). İş elinizde açık."]
+  bildirim: Teslim kaydedilemedi — hiçbir değişiklik yapılmadı (Failed to fetch — POST rpc/fis_kes · gövde 3 KB · adres 11 karakter)
+  ✓ R2 · kaydedilmedi; stok, cari, atama, fiş AYNI
+  ✓ R2 · SONRA: "teslim edildi" YOK; "TESLİM KAYDEDİLMEDİ" yazıldı
+
+■ R3 · barkod · BAŞARILI teslim (Paket, kutu New Diamond)
+  ekran günlüğü: ["BR3 · Paket · 2 çift teslim edildi"]
+  bildirim: ÜRT-261202001 · BR3 tüm prosesler tamamlandı — mamul stoğa eklendi
+  ✓ R3 · kabul: "teslim edildi" yazıldı, ret satırı yok, iş teslim alındı, kayıt değişti
+
+■ R4 · ATÖLYE ekranı · KR098
+  bildirim: Teslim kaydedilemedi — hiçbir değişiklik yapılmadı (KR098: Reçetede "Kesim" adımında "ASTAR" için "Siyah" rengi eşleştirilmemiş — teslim kaydedilmedi. Reçetede bu hücreyi eşleştirin ya da "Bu renkte kullanılmaz" )
+  ✓ R4 · sunucu reddetti (KR098); kayıt AYNI
+  ✓ R4 · SONRA: teslim ekranı AÇIK kaldı (fiş basılmaz)
+
+  sayfa hatası: []
+SONUÇ: 7 geçti · 0 kaldı

@@ -422,28 +422,28 @@ function AtolyeEkrani({ cariler, orders, stok, siparisler, onProsesTamamla, onPr
         {secilenIs && (
           <AtolyeTeslimEkrani
             is={secilenIs}
-            onGonder={(sonuc) => {
-              // KUTU SEÇİLMEMİŞ (v1.744.108): teslim fonksiyonu reddeder ve iletiyi verir; teslim fişi basılmaz, ekran kapanmaz
-              // (önceden fiş basılıp "teslim edildi" gibi görünüyordu, seçimsiz emirde varsayılan kutu gönderiliyordu).
-              if (teslimKutuSecimiEksik(secilenIs.uretim, secilenIs.proses, secilenIs.atama, stok)) {
-                onProsesTamamla(secilenIs.uretimId, secilenIs.proses, secilenIs.atama.id, sonuc);
-                return;
-              }
-              onProsesTamamla(secilenIs.uretimId, secilenIs.proses, secilenIs.atama.id, sonuc);
-              if (otomatikFis && personel) {
+            onGonder={async (sonuc) => {
+              // YALNIZ GERÇEK BAŞARIDA fiş ve kapanış (v1.744.108): teslim fonksiyonunun sonucu beklenir (sunucu yolunda yanıt). Kaydedilmediyse
+              // (kutu seçilmemiş, KR093 / KR098 / KR099, ağ) teslim fişi basılmaz, ekran açık kalır, neden bildirimde. Önceden fiş hemen basılıp
+              // ekran kapanıyordu — sunucu reddetse de "teslim edildi" gibi görünüyordu.
+              // Teslim anındaki iş / kişi / fiş tercihi beklemeden ÖNCE alınır; yanıt gelene kadar ekran değişse de fiş o işe basılır.
+              const is = secilenIs, kisi = personel, fisBas = otomatikFis;
+              const _ok = await Promise.resolve(onProsesTamamla(is.uretimId, is.proses, is.atama.id, sonuc)).catch(() => false);
+              if (_ok !== true) return;
+              if (fisBas && kisi) {
                 // Ücret burada hesaplanır: teslim işlendikten sonra listeyi beklemek yerine,
                 // fişi hemen basmak için gereken tek şey aynı formül.
-                const urun = (stok || []).find((x) => x.id === secilenIs.uretim.urunId);
-                const birim = secilenIs.atama.tamirMi
-                  ? (secilenIs.atama.tamirUcret || 0)
-                  : (urun && urun.prosesUcretleri ? (urun.prosesUcretleri[secilenIs.proses] || 0) : 0);
+                const urun = (stok || []).find((x) => x.id === is.uretim.urunId);
+                const birim = is.atama.tamirMi
+                  ? (is.atama.tamirUcret || 0)
+                  : (urun && urun.prosesUcretleri ? (urun.prosesUcretleri[is.proses] || 0) : 0);
                 const hurdaAdet = (sonuc.hurda || []).reduce((t, x) => t + x.miktar, 0);
                 fisYazdir(teslimFisiHTML({
-                  personelAdi: personel.unvan,
-                  urunAd: secilenIs.urunAd, renk: secilenIs.renk, proses: secilenIs.proses,
-                  sonuc, atamaMiktar: secilenIs.atama.miktar,
-                  ucret: Math.round(Math.max(0, secilenIs.atama.miktar - hurdaAdet) * birim * 100) / 100,
-                  fisNo: secilenIs.uretim.siparisNo,
+                  personelAdi: kisi.unvan,
+                  urunAd: is.urunAd, renk: is.renk, proses: is.proses,
+                  sonuc, atamaMiktar: is.atama.miktar,
+                  ucret: Math.round(Math.max(0, is.atama.miktar - hurdaAdet) * birim * 100) / 100,
+                  fisNo: is.uretim.siparisNo,
                 }));
               }
               setSecilenIs(null);

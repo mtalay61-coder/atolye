@@ -99,6 +99,11 @@ function uretimFisleriniUygula(d, { etkStok, etkCari, etkUretim, etkSiparis, dol
   }
   if (setFisDefteri && kayitlar.length) setFisDefteri((onceki) => [...kayitlar, ...(onceki || [])]);
 }
+// SON TESLİM HATASI (v1.744.108 — kullanıcı: "barkod ekranında bütün başarısız teslimlerde yanlış başarı mesajı kaldırılsın"). Teslim fonksiyonu
+// artık her yolda AÇIK sonuç döndürür: true (kaydedildi) | false (kaydedilmedi) — sunucu yolunda bu bir Promise'tir. Kaydedilmediğinde neden
+// burada durur; atölye / barkod ekranı kendi günlüğüne bunu yazar ("teslim edildi" yalnız gerçek başarıda). Tek iş parçacığı: değer, false
+// dönen çağrının hemen ardından okunur.
+let sonTeslimHatasi = "";
 function useUretimTeslim(d) {
   const {
     stok, cariler, uretim, siparisler, tanimlar, showToast,
@@ -121,13 +126,15 @@ const uretimTeslimSunucuyaKes = useCallback(async ({ hazirlik, siparis, atamaId,
   const _urun = uretimUrunu(siparis, stok);
   if (_urun && (_urun.recete || []).some((x) => (x.proses || "") === _adim && !x.kullanilmaz && ambalajKutusuzSatirMi(x, siparis, stok)
       && receteSatiriMamulRenginde(x, _urun.id, siparis.renk, siparis.renkId)) && !(await kutusuzSunucudaTanimliMi())) {
-    showToast("Teslim kaydedilmedi — bu emir \"Kutusuz\" ama sunucu bu seçimi henüz tanımıyor (Paket R sürüm 16 gerekli). Üretim kartında kutu rengini seçin ya da sunucu güncellenince yeniden deneyin.");
+    sonTeslimHatasi = "Teslim kaydedilmedi — bu emir \"Kutusuz\" ama sunucu bu seçimi henüz tanımıyor (Paket R sürüm 16 gerekli). Üretim kartında kutu rengini seçin ya da sunucu güncellenince yeniden deneyin.";
+    showToast(sonTeslimHatasi);
     return false;
   }
   try {
     r = await fisKesGonder(yuk);
   } catch (e) {
-    showToast(`Teslim kaydedilemedi — hiçbir değişiklik yapılmadı (${String((e && e.message) || e).slice(0, 160)})`);
+    sonTeslimHatasi = `Teslim kaydedilemedi — hiçbir değişiklik yapılmadı (${String((e && e.message) || e).slice(0, 160)})`;
+    showToast(sonTeslimHatasi);
     gunlukYaz(`Üretim teslimi kaydedilemedi (${siparis.siparisNo}): ${String((e && e.message) || e).slice(0, 200)}`, "uretim", { uretimId: siparis.id, atamaId });
     return false;
   } finally {
@@ -148,19 +155,22 @@ const uretimTeslimSunucuyaKes = useCallback(async ({ hazirlik, siparis, atamaId,
 
 const uretimProsesAtamaTeslimAl = useCallback((uretimId, prosesAdi, atamaId, sonuc) => {
   const sunucuYolu = fisKesYolu();
+  // Kaydedilmedi: neden saklanır (atölye / barkod günlüğü için), istenirse bildirim de verilir. Dönüş HER ZAMAN false.
+  const olmadi = (neden, bildir) => { sonTeslimHatasi = neden; if (bildir) showToast(neden); return false; };
+  sonTeslimHatasi = "";
   // ÇİFT BASIŞ (sunucu yolu): yanıt gelene kadar ekran eski hâlde; aynı atamaya ikinci basış ikinci fiş kesmesin.
-  if (teslimSuruyorRef.current.has(atamaId)) return;
+  if (teslimSuruyorRef.current.has(atamaId)) return olmadi("Bu teslim zaten gönderiliyor — yanıt bekleniyor");
   const siparis = uretim.find((o) => o.id === uretimId);
-  if (!siparis || !siparis.prosesIlerleme) return;
+  if (!siparis || !siparis.prosesIlerleme) return olmadi("Üretim bulunamadı");
   const adimIndex = siparis.prosesIlerleme.findIndex((p) => p.proses === prosesAdi);
-  if (adimIndex === -1) return;
+  if (adimIndex === -1) return olmadi(`"${prosesAdi}" adımı bulunamadı`);
   const adim = siparis.prosesIlerleme[adimIndex];
   const atama = (adim.atamalar || []).find((a) => a.id === atamaId);
-  if (!atama || atama.tamamlandiMi) return;
+  if (!atama || atama.tamamlandiMi) return olmadi("Bu iş zaten teslim alınmış ya da bulunamadı");
   // KUTU SEÇİMİ MERKEZDE (v1.744.108): hangi ekrandan gelirse gelsin (üretim kartı, atölye, barkodlu atölye) kutunun düştüğü adımda emirde
   // seçim yoksa hiçbir şey hazırlanmaz / gönderilmez. Sunucu (Paket R 17) da KR099 ile reddeder; burada durmak açık iletiyi ekranda verir.
   const _kutuEksik = teslimKutuSecimiEksik(siparis, prosesAdi, atama, stok);
-  if (_kutuEksik) { showToast(teslimKutuEksikIletisi(siparis, prosesAdi, _kutuEksik)); return false; }
+  if (_kutuEksik) return olmadi(teslimKutuEksikIletisi(siparis, prosesAdi, _kutuEksik), true);
 
   // ---- TESLİM SONUCU ----
   // Verilmemişse tamamı sağlam sayılır (eski davranış, geriye dönük uyum).
@@ -182,10 +192,9 @@ const uretimProsesAtamaTeslimAl = useCallback((uretimId, prosesAdi, atamaId, son
   const sonucToplam = bedenToplami(saglamHarita) + tamirAdet + hurdaAdet;
   // KISMİ TESLİM: toplam verilenden AZ olabilir; FAZLA olamaz.
   if (sonucToplam - atama.miktar > 0.001) {
-    showToast(`Teslim edilen ${sonucToplam}, verilen ${atama.miktar} — fazla olamaz`);
-    return;
+    return olmadi(`Teslim edilen ${sonucToplam}, verilen ${atama.miktar} — fazla olamaz`, true);
   }
-  if (sonucToplam <= 0) return;
+  if (sonucToplam <= 0) return olmadi("Teslim edilecek adet yok");
 
   // Beden bazında teslim edilen miktar. Hammadde tüketimi ve ücret buna göre hesaplanır —
   // verilene göre hesaplamak, teslim edilmemiş çiftin malzemesini düşmek olurdu.
@@ -835,6 +844,7 @@ const uretimProsesAtamaTeslimAl = useCallback((uretimId, prosesAdi, atamaId, son
   if (bolumMesaji) showToast(bolumMesaji);
   eskiYoldanYaz();
   showToast(mesaj);
+  return true;
 }, [stok, cariler, uretim, siparisler, tanimlar, showToast, stokRezervasyonlari, uretimTeslimSunucuyaKes]);
 
   return uretimProsesAtamaTeslimAl;

@@ -235,7 +235,7 @@ function BarkodAtolyeEkrani({ cariler, uretim, stok, onProsesVer, onProsesTamaml
     bildir("al", `${u.takipKodu} · ${adim.proses} · ${adet} çift alındı${adet < kalanToplam ? ` (${kalanToplam - adet} çift başkasına kaldı)` : ""}`);
   }
 
-  function teslimEt(u, adim, atama) {
+  async function teslimEt(u, adim, atama) {
     // Teslim de tek okutmayla: tamamı sağlam kabul ediliyor. Fire/tamir varsa üretim kartındaki
     // ayrıntılı teslim ekranı kullanılıyor — atölyede okuyucudan başka bir şey olmayabilir.
     //
@@ -248,7 +248,15 @@ function BarkodAtolyeEkrani({ cariler, uretim, stok, onProsesVer, onProsesTamaml
     // girmez. Önceden reçetedeki varsayılan kutu gönderiliyordu (sunucu R16 iş verilirken yazılan kutuyu seçim sayıp kabul ediyordu).
     const _kutuEksik = teslimKutuSecimiEksik(u, adim.proses, atama, stok);
     if (_kutuEksik) { bildir("hata", teslimKutuEksikIletisi(u, adim.proses, _kutuEksik)); return; }
-    onProsesTamamla(u.id, adim.proses, atama.id, sonuc);
+    // YALNIZ GERÇEK BAŞARIDA "teslim edildi" (v1.744.108 — kullanıcı: "barkod ekranında bütün başarısız teslimlerde yanlış başarı mesajını
+    // kaldır"). Önceden okutur okutmaz "… teslim edildi" yazılıyor ve listeye ekleniyordu; sunucu reddetse de (KR093, KR098, KR099, ağ) ekran
+    // başarı gösteriyordu. Şimdi teslim fonksiyonunun sonucu beklenir (sunucu yolunda yanıt); kaydedilmediyse hata satırı ve nedeni yazılır,
+    // iş elde açık kalır.
+    const _ok = await Promise.resolve(onProsesTamamla(u.id, adim.proses, atama.id, sonuc)).catch(() => false);
+    if (_ok !== true) {
+      bildir("hata", `${atama.barkod || u.takipKodu} · ${adim.proses} · TESLİM KAYDEDİLMEDİ — ${sonTeslimHatasi || "nedeni ekrandaki bildirimde"}. İş elinizde açık.`);
+      return;
+    }
     const adet = Object.values(atama.bedenMiktarlari || {}).reduce((t, m) => t + (m || 0), 0);
     const urun = (stok || []).find((x) => x.id === u.urunId);
     setTeslimEdilenler((o) => [{
