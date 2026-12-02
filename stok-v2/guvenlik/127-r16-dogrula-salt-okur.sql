@@ -1,9 +1,9 @@
 -- =====================================================================================================================
 --  127-r16-dogrula-salt-okur.sql — SALT OKUR. Hiçbir şey yazmaz (2 Aralık). Paket R sürüm 16 kurulumundan ÖNCE ve SONRA çalıştırılır;
 --  78-r-durum-salt-okur.sql'in (genel kurulum durumu) YANINA, yeni kuralların gövdede olduğunu ve sürüm kapısının DEĞİŞMEDİĞİNİ gösterir.
---  Beklenen — kurulumdan ÖNCE (canlı bugün): sürüm 15 · KR094–KR097 "var" · KR098 ve "kullanılmaz" "yok" · çağrı 1 · kapı BOŞ · false.
---             kurulumdan SONRA:               sürüm 16 · KR094–KR098 ve "kullanılmaz" "var" · teslim denetimi fis_kes'te 1 kez · kapı BOŞ · false.
---             R15'e geri inişten SONRA:       sürüm 15 · KR098 ve "kullanılmaz" "yok".
+--  Beklenen — kurulumdan ÖNCE (canlı bugün): sürüm 15 · KR094–KR097 "var" · KR098 / KR099 / kart / kullanılmaz "yok" · çağrı 1 · kapı BOŞ · false.
+--             kurulumdan SONRA:               sürüm 16 · KR094–KR099, kart ve kullanılmaz "var" · teslim denetimi fis_kes'te 1 kez · kapı BOŞ · false.
+--             R15'e geri inişten SONRA:       sürüm 15 · 51–54 "yok".
 --  SQL Editor: dosyanın tamamını yapıştırıp bir kez Run.
 -- =====================================================================================================================
 with f as (select prosrc from pg_proc where oid = to_regprocedure('public.rct_teslim_fis_denetle(jsonb,jsonb,jsonb)')),
@@ -16,6 +16,8 @@ union all select 4, 'KR096 beden kapsamı (sürüm 14)', case when (select posit
 union all select 5, 'KR097 işaretsiz / bağsız üretim fişi (sürüm 15)', case when (select position('KR097' in prosrc) > 0 from f) then 'var' else 'yok' end
 union all select 51, 'KR098 hammadde grubu renk kapsamı (sürüm 16)', case when (select position('KR098' in prosrc) > 0 from f) then 'var' else 'yok' end
 union all select 52, '"bu renkte kullanılmaz" satırı tüketim beklemez (sürüm 16)', case when (select position('kullanilmaz' in prosrc) > 0 from f) then 'var' else 'yok' end
+union all select 53, 'KR099 kutu seçimi / bilinçli kutusuz (sürüm 16)', case when (select position('KR099' in prosrc) > 0 and position('kutusuz' in prosrc) > 0 from f) then 'var' else 'yok' end
+union all select 54, 'kart bazlı kapsam (eklemeId) ve pozisyon kuralı (sürüm 16)', case when (select position('eklemeId' in prosrc) > 0 and position('similar to' in prosrc) > 0 from f) then 'var' else 'yok' end
 union all select 6, 'fis_kes teslim denetimi çağrısı (1 olmalı)',
        coalesce((select ((length(prosrc) - length(replace(prosrc, 'rct_teslim_denetle(p)', ''))) / length('rct_teslim_denetle(p)'))::text from k), 'fis_kes YOK')
 union all select 7, 'teslim denetimi işlevleri dışarıdan çağrılamaz (anon / authenticated)',
