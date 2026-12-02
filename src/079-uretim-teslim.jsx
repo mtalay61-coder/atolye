@@ -157,6 +157,10 @@ const uretimProsesAtamaTeslimAl = useCallback((uretimId, prosesAdi, atamaId, son
   const adim = siparis.prosesIlerleme[adimIndex];
   const atama = (adim.atamalar || []).find((a) => a.id === atamaId);
   if (!atama || atama.tamamlandiMi) return;
+  // KUTU SEÇİMİ MERKEZDE (v1.744.108): hangi ekrandan gelirse gelsin (üretim kartı, atölye, barkodlu atölye) kutunun düştüğü adımda emirde
+  // seçim yoksa hiçbir şey hazırlanmaz / gönderilmez. Sunucu (Paket R 17) da KR099 ile reddeder; burada durmak açık iletiyi ekranda verir.
+  const _kutuEksik = teslimKutuSecimiEksik(siparis, prosesAdi, atama, stok);
+  if (_kutuEksik) { showToast(teslimKutuEksikIletisi(siparis, prosesAdi, _kutuEksik)); return false; }
 
   // ---- TESLİM SONUCU ----
   // Verilmemişse tamamı sağlam sayılır (eski davranış, geriye dönük uyum).

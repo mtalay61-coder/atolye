@@ -423,6 +423,12 @@ function AtolyeEkrani({ cariler, orders, stok, siparisler, onProsesTamamla, onPr
           <AtolyeTeslimEkrani
             is={secilenIs}
             onGonder={(sonuc) => {
+              // KUTU SEÇİLMEMİŞ (v1.744.108): teslim fonksiyonu reddeder ve iletiyi verir; teslim fişi basılmaz, ekran kapanmaz
+              // (önceden fiş basılıp "teslim edildi" gibi görünüyordu, seçimsiz emirde varsayılan kutu gönderiliyordu).
+              if (teslimKutuSecimiEksik(secilenIs.uretim, secilenIs.proses, secilenIs.atama, stok)) {
+                onProsesTamamla(secilenIs.uretimId, secilenIs.proses, secilenIs.atama.id, sonuc);
+                return;
+              }
               onProsesTamamla(secilenIs.uretimId, secilenIs.proses, secilenIs.atama.id, sonuc);
               if (otomatikFis && personel) {
                 // Ücret burada hesaplanır: teslim işlendikten sonra listeyi beklemek yerine,

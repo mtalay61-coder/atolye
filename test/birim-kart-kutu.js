@@ -3,7 +3,7 @@
 // varsa bunları otomatik birleştirme … Kutu da denetlensin. Ancak kutu seçimi ambalajlama aşamasında yapılıyorsa kontrol o aşamada çalışsın;
 // önceki üretim teslimlerini kutu henüz seçilmedi diye durdurmasın. Bilinçli 'kutusuz' seçim ile eksik kutu seçimi ayrı olsun."
 const { receteRenkKapsamEksikleri, receteKapsamEksikleri, receteOnayDurumu, recetePozisyonRengeUygulanirMi, receteKartEtiketi,
-  ambalajKutusuzSatirMi, uretimKutuSecimiGerekli, siparisHammaddeIhtiyaci, AMBALAJ_KUTUSUZ } = require("./erp.cjs");
+  ambalajKutusuzSatirMi, uretimKutuSecimiGerekli, isVermedeKutuAtlanirMi, teslimKutuSecimiEksik, teslimKutuEksikIletisi, siparisHammaddeIhtiyaci, AMBALAJ_KUTUSUZ } = require("./erp.cjs");
 let hata = 0;
 const bekle = (ad, a, b) => { const ok = JSON.stringify(a) === JSON.stringify(b); console.log(`  ${ok ? "✓" : "✗"} ${ad}`); if (!ok) { hata = 1; console.log("    beklenen:", JSON.stringify(b), "· çıkan:", JSON.stringify(a)); } };
 const sat = (id, mr, h, ek) => ({ id, mamulRenk: mr, mamulBeden: "Tüm Bedenler", hammaddeUrunId: h, hammaddeAd: h.toUpperCase(), renk: "Siyah", beden: "Standart", miktar: 1, proses: "Kesim", ...(ek || {}) });
@@ -48,4 +48,16 @@ const sip = (amb) => ({ id: "sp", kalemler: [{ id: "kl", urunId: "u3", renk: "Be
 const ihtiyac = (amb) => siparisHammaddeIhtiyaci(sip(amb), [...stok, u3t], [], []).kalemler.filter((x) => x.hammaddeUrunId === "kutu").map((x) => `${x.renk}:${x.gereken}`);
 bekle("B6 sipariş ihtiyacı: kutusuz kalemde kutu ihtiyacı YOK; renk seçili kalemde o renk", [ihtiyac({ kutusuz: true }), ihtiyac({ renk: "Kraft" })], [[], ["Kraft:5"]]);
 bekle("B7 seçici değeri sabit", AMBALAJ_KUTUSUZ, "__kutusuz__");
+// v1.744.108 — İşi Ver otomatik kutu yazmaz; teslim kapısı bütün ekranlarda aynı
+bekle("B8 iş verirken: seçimsiz emirde kutu satırı ATLANIR; renk / kutusuz seçiliyse ya da kutu değilse atlanmaz",
+  [isVermedeKutuAtlanirMi(kutuS("k2", "Beyaz"), emir(null), stok), isVermedeKutuAtlanirMi(kutuS("k2", "Beyaz"), emir({ renk: "Kraft" }), stok),
+   isVermedeKutuAtlanirMi(kutuS("k2", "Beyaz"), emir({ kutusuz: true }), stok), isVermedeKutuAtlanirMi(sat("s2", "Beyaz", "sunger"), emir(null), stok)], [true, false, false, false]);
+const st3 = [...stok, u3t];
+bekle("B9 teslim kapısı: seçimsiz Paket işi eksik; Kesim işi, seçilmiş emir, kutusuz emir eksik değil",
+  [!!teslimKutuSecimiEksik(emir(null), "Paket", { id: "a" }, st3), teslimKutuSecimiEksik(emir(null), "Kesim", { id: "a" }, st3),
+   teslimKutuSecimiEksik(emir({ renk: "Kraft" }), "Paket", { id: "a" }, st3), teslimKutuSecimiEksik(emir({ kutusuz: true }), "Paket", { id: "a" }, st3)], [true, null, null, null]);
+bekle("B10 tamir işi: kutu seçilmemişse (yalnız sünger) kutu aranmaz; kutu seçiliyse aranır",
+  [teslimKutuSecimiEksik(emir(null), "Paket", { tamirMi: true, tamirHammaddeler: ["sunger"] }, st3), !!teslimKutuSecimiEksik(emir(null), "Paket", { tamirMi: true, tamirHammaddeler: ["kutu"] }, st3)], [null, true]);
+bekle("B11 ileti emri, adımı ve kutuyu söyler", teslimKutuEksikIletisi({ siparisNo: "U-1" }, "Paket", { hammaddeler: [{ ad: "KUTU" }] }),
+  'Teslim kaydedilmedi — "U-1" üretiminde "Paket" adımında kutu seçilmemiş (KUTU). Üretim kartında kutu rengini ya da "Kutusuz"u seçin.');
 process.exit(hata);

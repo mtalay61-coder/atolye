@@ -244,6 +244,10 @@ function BarkodAtolyeEkrani({ cariler, uretim, stok, onProsesVer, onProsesTamaml
     // dönüyordu. Ekranda hiçbir şey olmuyordu: "barkod sadece alma yapıyor, teslim etmiyor".
     // Sessiz dönüş, yanlış biçimden daha pahalıya mal oldu — hata görünmedi.
     const sonuc = { saglam: { ...(atama.bedenMiktarlari || {}) }, tamir: [], hurda: [] };
+    // KUTU SEÇİLMEMİŞ (v1.744.108): okutmayla teslim, kutunun düştüğü adımda emirde seçim yoksa yapılmaz — "teslim edildi" listesine de
+    // girmez. Önceden reçetedeki varsayılan kutu gönderiliyordu (sunucu R16 iş verilirken yazılan kutuyu seçim sayıp kabul ediyordu).
+    const _kutuEksik = teslimKutuSecimiEksik(u, adim.proses, atama, stok);
+    if (_kutuEksik) { bildir("hata", teslimKutuEksikIletisi(u, adim.proses, _kutuEksik)); return; }
     onProsesTamamla(u.id, adim.proses, atama.id, sonuc);
     const adet = Object.values(atama.bedenMiktarlari || {}).reduce((t, m) => t + (m || 0), 0);
     const urun = (stok || []).find((x) => x.id === u.urunId);

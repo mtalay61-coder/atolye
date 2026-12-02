@@ -243,6 +243,26 @@ function ambalajKutusuzSatirMi(receteSatiri, siparis, stok, kalem) {
   if (!t || !t.kutusuz || !receteSatiri) return false;
   return ambalajDegiskenSatirMi(receteSatiri, (stok || []).find((x) => x.id === receteSatiri.hammaddeUrunId));
 }
+// İŞ VERİLİRKEN OTOMATİK KUTU YAZILMAZ (v1.744.108 — kullanıcı: "'İşi Ver' sırasında otomatik doldurulan varsayılan kutu, kullanıcının bilinçli
+// kutu seçimi sayılmamalı"). Emirde kutu seçimi (renk / kutusuz) yokken değişken ambalaj satırı iş verme listesine girmez: iş verme ekranında
+// renk seçilmez, dokunulmayan hücre reçetedeki VARSAYILAN rengi "verilen" olarak yazıyordu ve sunucu R16 bunu seçim sayıyordu (KR099 aşılıyordu).
+// Kutu, kutunun düştüğü adımda üretim kartından seçilir; seçimden sonra tüketim reçeteden (seçilen renkle) hesaplanır.
+function isVermedeKutuAtlanirMi(receteSatiri, siparis, stok) {
+  if (!receteSatiri || ambalajTercihi(siparis, null)) return false;
+  return ambalajDegiskenSatirMi(receteSatiri, (stok || []).find((x) => x.id === receteSatiri.hammaddeUrunId));
+}
+// TESLİMDEN ÖNCE KUTU SEÇİMİ EKSİK Mİ (v1.744.108) — üretim kartı, atölye ve barkodlu atölye ekranı AYNI kapıdan geçer (teslim fonksiyonu
+// 079'da da). Önceden yalnız üretim kartı "Teslim Al"ı kapatıyordu; atölye / barkod ekranı seçimsiz emirde reçetedeki varsayılan kutuyu
+// gönderiyordu. Tamir işinde yalnız seçilen hammaddeler yeniden çıkar: kutu seçilmemişse kutu aranmaz (sunucu da öyle).
+function teslimKutuSecimiEksik(siparis, proses, atama, stok) {
+  const g = uretimKutuSecimiGerekli(siparis, uretimUrunu(siparis, stok), proses, stok);
+  if (!g) return null;
+  if (atama && atama.tamirMi && !g.hammaddeler.some((h) => (atama.tamirHammaddeler || []).includes(h.id))) return null;
+  return g;
+}
+function teslimKutuEksikIletisi(siparis, proses, g) {
+  return `Teslim kaydedilmedi — "${(siparis && (siparis.siparisNo || siparis.takipKodu)) || "?"}" üretiminde "${proses}" adımında kutu seçilmemiş (${g.hammaddeler.map((h) => h.ad).join(", ")}). Üretim kartında kutu rengini ya da "Kutusuz"u seçin.`;
+}
 // Üretim emrinin bu adımında kutu seçimi gerekli mi? Döner: null (gerekmez / seçilmiş) | { hammaddeler: [{ id, ad, renkler }] }.
 // Yalnız BU adımın, emrin rengine uyan, "kullanılmaz" olmayan değişken ambalaj satırları sayılır — önceki adımlar etkilenmez.
 function uretimKutuSecimiGerekli(siparis, urun, proses, stok) {
