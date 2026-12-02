@@ -22,7 +22,7 @@ const satirlar = []; const yaz = (...a) => { const s = a.join(" "); satirlar.pus
 let gecen = 0, kalan = 0;
 const k_ = (ad, g, b) => { const ok = JSON.stringify(g) === JSON.stringify(b); if (ok) gecen += 1; else kalan += 1; yaz(`  ${ok ? "✓" : "✗ KALDI"} ${ad}${ok ? "" : ` — görülen ${JSON.stringify(g)} · beklenen ${JSON.stringify(b)}`}`); };
 const kisa = (s, n = 300) => String(s == null ? "" : s).replace(/\s+/g, " ").trim().slice(0, n);
-let agKes = false;
+let agKes = false, kirpB41 = false;   // kirpB41: fis_kes isteğinden ASTAR/B41 (a41) satırı çıkarılır — "toplam ilk teslimde" kuralını sunucuda sınamak için
 (async () => {
   const y = new Client({ host: "localhost", database: "postgres", user: "postgres" }); await y.connect();
   await y.query(`drop database if exists ${DB}`); await y.query(`create database ${DB} template ${SABLON}`); await y.end();
@@ -54,7 +54,7 @@ let agKes = false;
   // [no, bedenler, doğrudan atama verileni (null = ekrandan verilecek)]
   const URETIM = [["T1", { 40: 2 }, null], ["T2", { 40: 1, 41: 1 }, null], ["T3", { 40: 1, 41: 1 }, null],
     ["T4", { 40: 2 }, { ...V("h-kutu", "New Diamond", "AYAKKABI", 3, 2), ...V("h-astar", "Siyah", "B40", 2), ...V("h-bez", "Siyah", "Standart", 2) }],
-    ["T5", { 40: 2 }, null], ["T6", { 40: 2 }, { ...V("h-kutu", "New Diamond", "AYAKKABI", 2), ...V("h-astar", "Siyah", "B41", 2), ...V("h-bez", "Siyah", "Standart", 2) }]];
+    ["T5", { 40: 2 }, null], ["T8", { 40: 1, 41: 1 }, null], ["T9", { 40: 1, 41: 1 }, null], ["T6", { 40: 2 }, { ...V("h-kutu", "New Diamond", "AYAKKABI", 2), ...V("h-astar", "Siyah", "B41", 2), ...V("h-bez", "Siyah", "Standart", 2) }]];
   for (const [no, bd, ver] of URETIM) { const id = `vs-${no.toLowerCase()}`;
     const bm = Object.entries(bd).map(([b, m]) => ({ beden: b, miktar: m })); const top = Object.values(bd).reduce((t, m) => t + m, 0);
     await c.query(`insert into public.uretim (id, siparis_no, takip_kodu, urun_id, asama, ek, renk, adet, model, beden_miktarlari, proses_ilerleme, olusturuldu, ambalaj)
@@ -65,7 +65,12 @@ let agKes = false;
   await c.query("commit");
 
   const RS = Number((await c.query("select public.rct_surum() s")).rows[0].s);
-  const a = await ekranAc(DB, { mudahale: async (s) => { await s.route("**/rpc/fis_kes**", (r) => (agKes ? r.abort("failed") : r.fallback())); } });
+  const a = await ekranAc(DB, { mudahale: async (s) => { await s.route("**/rpc/fis_kes**", (r) => {
+    if (agKes) return r.abort("failed");
+    if (!kirpB41) return r.fallback();
+    const g = JSON.parse(r.request().postData() || "{}"); const y_ = g.p || g;   // rpc gövdesi { p: yük } ya da yük
+    const st = y_.stok || {}; st.satirlar = (st.satirlar || []).filter((x) => x.receteSatirId !== "a41");
+    return r.fallback({ postData: JSON.stringify(g) }); }); } });
   const s = a.sayfa; s.on("dialog", (d) => d.accept().catch(() => {}));
   yaz(`ekran-verilen-satir · istemci ${SURUM} (satır seçimi ${YENI ? "DÜZELTİLMİŞ" : "eski — anahtarın ilk satırı"}) · Paket R sürüm ${RS} · şablon ${SABLON}`);
   const gorulen = []; const izle = async (n = 12) => { gorulen.length = 0; for (let i = 0; i < n; i += 1) { await s.waitForTimeout(400); const x = kisa(await toastlar(s), 400); if (x && !gorulen.includes(x)) gorulen.push(x); } };
@@ -134,6 +139,34 @@ let agKes = false;
   t = await teslim("T5", { 40: 2 }); n = await kayit("T5"); yaz(`  2. deneme: ${kisa(t, 200)}`); yaz(`  sunucuda: ${n.st} · fiş ${n.fis}`);
   if (YENI) k_("T5b · yeniden deneme: TEK teslim — KUTU −2 (k40), tek fiş", [n.st, n.fis, n.sat], ["ASTAR/B40 -2@a40 + BEZ/- -2@bz + Ekran Bot/40 2@bağsız + KUTU/AYAKKABI -2@k40", "1/1", 4]);
   else k_("T5b · ÖNCE: yeniden denemede de KR089", [/KR089/.test(t), n.fis], [true, "0/0"]);
+
+  // VARYANT DÖKÜMÜ: bu üretimin geçerli hareketleri varyant başına toplam + bağlı reçete satırları
+  const varyant = async (no) => (await c.query(`select coalesce(string_agg(x, ' · ' order by x), '(hareket yok)') s from (
+      select coalesce(p.ad, h.urun_id) || '/' || coalesce(o.ad, '-') || ' ' || sum(h.miktar)::float || ' [' || string_agg(distinct coalesce(h.ek ->> 'receteSatirId', 'bağsız'), ',') || ']' x
+        from public.stk_hareket h join public.stk_fis f on f.id = h.fis_id left join public.urunler p on p.id = h.urun_id left join public.stk_varyant v on v.id = h.varyant_id left join public.stk_olcu o on o.id = v.olcu_id
+       where f.uretim_id = $1 and not coalesce(h.iptal, false) and not coalesce(f.iptal, false) group by 1, p.ad, h.urun_id, o.ad) t`, [`vs-${no.toLowerCase()}`])).rows[0].s;
+  const fisSay = async (no) => (await c.query(`select count(*) filter (where not coalesce(iptal, false)) || '/' || count(*) n from public.stk_fis where uretim_id = $1`, [`vs-${no.toLowerCase()}`])).rows[0].n;
+
+  yaz(`\n■ T9 · SUNUCU KURALI: elle verilen toplam işin İLK tesliminde (bu teslimde o bedeni olmasa da) — B41 satırı istekten çıkarılırsa`);
+  await isiVer("T9"); kirpB41 = true; const h9 = await hepsi(); t = await teslim("T9", { 40: 1, 41: 0 }); kirpB41 = false;
+  yaz(`  1. teslim (40 × 1, ASTAR/B41 satırı istekten ÇIKARILDI): ${kisa(t, 260)}`);
+  k_("T9a · sunucu REDDETTİ (KR093 — elle verilen B41 toplamı bu teslimde tek satırda bekleniyordu); hiçbir şey yazılmadı", [/KR093/.test(t), await fisSay("T9"), (await hepsi()) === h9], [true, "0/0", true]);
+  t = await teslim("T9", { 40: 1, 41: 0 }); yaz(`  aynı teslim, satır çıkarılmadan: ${kisa(t, 200)}`); yaz(`  varyantlar: ${await varyant("T9")}`);
+  k_("T9b · kabul; B41 toplamı (−1) a41'e bağlı, 41 bu teslimde yok", /ASTAR\/B41 -1 \[a41\]/.test(await varyant("T9")), true);
+
+  yaz(`\n■ T8 · FARKLI BOYLU İKİ BEDEN AYRI AYRI: 40 sonra 41; ikinci teslimde bağlantı hatası + yeniden deneme; iki geri alma`);
+  await isiVer("T8");
+  t = await teslim("T8", { 40: 1, 41: 0 }); const v8a = await varyant("T8"); yaz(`  1. teslim (40): ${kisa(t, 160)}`); yaz(`    varyantlar: ${v8a} · fiş ${await fisSay("T8")}`);
+  k_(`T8a · 1. teslim: KUTU −2 [${YENI ? "k40" : "k41"}], ASTAR/B40 −1 [a40], ASTAR/B41 −1 [a41] (41 teslim edilmedi — sunucu kuralı), BEZ −2 [bz], mamul 40 +1`, v8a,
+    `ASTAR/B40 -1 [a40] · ASTAR/B41 -1 [a41] · BEZ/- -2 [bz] · Ekran Bot/40 1 [bağsız] · KUTU/AYAKKABI -2 [${YENI ? "k40" : "k41"}]`);
+  agKes = true; t = await teslim("T8", { 41: 1 }); agKes = false; yaz(`  2. teslim (41) bağlantı hatası: ${kisa(t, 140)}`);
+  k_("T8b · bağlantı hatası: varyantlar ve fiş 1. teslimdeki gibi", [await varyant("T8"), await fisSay("T8")], [v8a, "1/1"]);
+  t = await teslim("T8", { 41: 1 }); const v8c = await varyant("T8"); yaz(`  2. teslim yeniden: ${kisa(t, 140)}`); yaz(`    varyantlar: ${v8c} · fiş ${await fisSay("T8")}`);
+  k_("T8c · yeniden deneme: hammadde YENİDEN düşmedi (toplamlar aynı), yalnız mamul 41 +1; 2 geçerli fiş", [v8c, await fisSay("T8")], [v8a.replace("Ekran Bot/40 1 [bağsız]", "Ekran Bot/40 1 [bağsız] · Ekran Bot/41 1 [bağsız]"), "2/2"]);
+  t = await geriAl("T8"); const v8d = await varyant("T8"); yaz(`  geri al (son teslim): ${kisa(t, 140)}`); yaz(`    varyantlar: ${v8d} · fiş ${await fisSay("T8")}`);
+  k_("T8d · 2. teslim geri alındı: 1. teslimin durumuna döndü (mamul 41 0), fiş 1 geçerli / 2", [v8d, await fisSay("T8")], [v8a, "1/2"]);
+  t = await geriAl("T8"); const v8e = await varyant("T8"); yaz(`  geri al (ilk teslim): ${kisa(t, 140)}`); yaz(`    varyantlar: ${v8e} · fiş ${await fisSay("T8")}`);
+  k_("T8e · 1. teslim de geri alındı: geçerli hareket yok, iki fiş İPTAL olarak duruyor", [v8e, await fisSay("T8")], ["(hareket yok)", "0/2"]);
 
   yaz(`\n■ T6 · UYGUN SATIR YOK: iş 40 × 2, verilende ASTAR/B41 (41'in boyu) — reçete iş verildikten sonra değişmiş gibi`);
   const h6 = await hepsi(); t = await teslim("T6", { 40: 2 }); n = await kayit("T6"); yaz(`  teslim: ${kisa(t, 300)}`);
