@@ -5,11 +5,12 @@
 // Canlı bulgu (119): Deneme Ürün'e 1047 eklenince DENEME HAMMADDE satırı "Standart" adıyla ama Bordo Süet satırının Bej KİMLİĞİYLE yazıldı.
 // Yerel PostgreSQL (EKRAN_SABLON, vars. b12_vosyr15 = Paket R 15). Kurulum (canlının kopyası, küçük):
 //   DENEME HAMMADDE (h-dh): Bej (r-bej) + renksiz varyant. Tanımlar'da ayrıca gerçek bir "Standart" renk kaydı (r-standart) — renksiz DEĞİL.
-//   Ekran Bot reçetesi: Siyah → DENEME HAMMADDE "Bej" (kimlik r-bej, mamul kimliği r-siyah) · Taba → "Standart" (renksiz, kimliksiz).
+//   Ekran Bot reçetesi: Siyah → DENEME HAMMADDE "Bej" (kimlik r-bej, mamul kimliği r-siyah) · Taba → "Standart" + Tanımlar'daki GERÇEK "Standart"
+//   kaydı (r-standart) — v1.744.98 ayrımı: bu bağ adı yüzünden silinmemeli.
 //   E: ürün kartından Ekran Bot'a "Vizon Yılan" rengi eklenir (gerçek "Renk ekle" akışı) → veritabanındaki reçete satırları okunur.
 //   E1 yeni Vizon satırı: ad "Standart", renk kimliği YOK (1.744.94: Bej'in kimliği kalıyordu) · mamul kimliği Siyah'ın DEĞİL
-//   E2 Siyah satırı değişmedi (Bej / r-bej) · E3 hiçbir satır gerçek "Standart" kaydına (r-standart) bağlanmadı
-//   E4 reçete renk seçicisi: Taba ve Vizon hücreleri "Renksiz" yazar, değer (veri) "Standart" kalır
+//   E2 Siyah satırı değişmedi (Bej / r-bej) · E3 yeni satır gerçek "Standart" kaydına bağlanmadı; Taba'nın gerçek Standart bağı KORUNDU
+//   E4 reçete renk seçicisi: Vizon "Renksiz", Taba "Standart (kayıt)" yazar; ikisinin değeri (veri) "Standart" kalır
 const fs = require("fs"), path = require("path");
 const { ekranAc, yenile, O } = require(path.join(__dirname, "../ekran/ortak-ekran.js"));
 const { Client } = require(process.env.KOPRU_PG || "pg");
@@ -30,7 +31,7 @@ const surum = () => (fs.readFileSync(path.join(ISTEMCI, "src/015-sabitler.jsx"),
   await c.query(`insert into public.stk_varyant (id, urun_id, renk_id, olcu_id) values ('v-dh-bej', 'h-dh', 'r-bej', null), ('v-dh-rs', 'h-dh', null, null)`);
   const sat = (id, mr, mrid, renk, rid) => ({ id, eklemeId: "e-dh", hammaddeUrunId: "h-dh", hammaddeAd: "DENEME HAMMADDE", renk, ...(rid ? { renkId: rid } : {}), beden: "Standart",
     mamulRenk: mr, ...(mrid ? { mamulRenkId: mrid } : {}), mamulBeden: "Tüm Bedenler", proses: "Kesim", miktar: 1, birim: "çift" });
-  await c.query(`update public.urunler set recete = $1::jsonb where id = 'ekr-bot'`, [JSON.stringify([sat("s-siyah", "Siyah", "r-siyah", "Bej", "r-bej"), sat("s-taba", "Taba", null, "Standart", null)])]);
+  await c.query(`update public.urunler set recete = $1::jsonb where id = 'ekr-bot'`, [JSON.stringify([sat("s-siyah", "Siyah", "r-siyah", "Bej", "r-bej"), sat("s-taba", "Taba", null, "Standart", "r-standart")])]);
   await c.query("commit");
   const recete = async () => (await c.query(`select x ->> 'mamulRenk' mr, coalesce(x ->> 'mamulRenkId', '-') mrid, x ->> 'renk' renk, coalesce(x ->> 'renkId', '-') rid
       from public.urunler p, jsonb_array_elements(p.recete) x where p.id = 'ekr-bot' and x ->> 'hammaddeUrunId' = 'h-dh' order by 1`)).rows.map((r) => `${r.mr}/${r.mrid} · ${r.renk}/${r.rid}`);
@@ -60,14 +61,15 @@ const surum = () => (fs.readFileSync(path.join(ISTEMCI, "src/015-sabitler.jsx"),
     vizon.split(" · ")[1], "Standart/-");
   k_("E1b · yeni satır YENİ rengin kimliğini taşır (ürün varyantının renk kaydı; Siyah'ınki değil)", [vizon.split(" · ")[0].split("/")[1], !!vizonKimlik], [vizonKimlik, true]);
   k_("E2 · Siyah satırı değişmedi (Bej / r-bej, mamul r-siyah)", sonra.find((x) => x.startsWith("Siyah/")), "Siyah/r-siyah · Bej/r-bej");
-  k_("E3 · hiçbir satır Tanımlar'daki gerçek \"Standart\" kaydına (r-standart) bağlanmadı", sonra.some((x) => x.includes("r-standart")), false);
+  k_("E3 · yeni Vizon satırı gerçek \"Standart\" kaydına bağlanmadı; Taba satırının gerçek Standart KAYDI bağı korundu (adı yüzünden silinmedi)",
+    [vizon.includes("r-standart"), sonra.find((x) => x.startsWith("Taba/"))], [false, "Taba/- · Standart/r-standart"]);
   yaz(`\n■ E4 · Reçete sekmesi: renk seçicisinde renksiz hücreler`);
   await kartAc();
   await s.locator('button:has-text("Reçete"):visible').first().click({ timeout: 8000 }).catch(() => {}); await s.waitForTimeout(1500);
-  const kutular = await s.evaluate(() => [...document.querySelectorAll("[data-recete-renk-kutu]")].filter((b) => b.offsetParent).map((b) => `${b.getAttribute("data-recete-renk-kutu")}=${b.textContent.trim()}`));
+  const kutular = await s.evaluate(() => [...document.querySelectorAll("[data-recete-renk-kutu]")].filter((b) => b.offsetParent).map((b) => `${b.getAttribute("data-recete-renk-kutu")}=${b.textContent.trim()}|${b.getAttribute("data-recete-renk-tur") || ""}`).sort());
   yaz(`  renk kutuları (değer=yazı): ${JSON.stringify(kutular)}`);
-  k_("E4 · \"Standart\" değerli (renksiz) hücreler \"Renksiz\" yazar; değer \"Standart\" kalır; Bej hücresi \"Bej\"",
-    [kutular.filter((k) => k.startsWith("Standart=")).every((k) => k === "Standart=Renksiz") && kutular.some((k) => k.startsWith("Standart=")), kutular.includes("Bej=Bej")], [true, true]);
+  k_("E4 · seçici: Vizon (kimliksiz) \"Renksiz\", Taba (gerçek Standart kaydı) \"Standart (kayıt)\", Bej \"Bej\"; iki \"Standart\" hücrenin değeri aynı",
+    kutular, ["Bej=Bej|", "Standart=Renksiz|renksiz", "Standart=Standart (kayıt)|standart-kayit"]);
   yaz(`\n  sayfa hatası: ${JSON.stringify(a.hatalar)}`); yaz(`SONUÇ: ${gecen} geçti · ${kalan} kaldı`);
   fs.writeFileSync(path.join(__dirname, `sonuc-ekran-recete-renk-kimlik-${surum()}.txt`), satirlar.join("\n") + "\n");
   await a.tarayici.close(); await a.k.kapat(); await c.end(); process.exit(kalan ? 1 : 0);

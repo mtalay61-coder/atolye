@@ -22,8 +22,8 @@ bekle("yeni mamul rengi + hammadde aynı gerçek renk (sabit malzeme): hammadde 
 bekle("hammadde rengi başka gerçek renk: eski kimlik taşınmaz (kayıtta yeni adın kaydı yazılır)",
   kim(receteSatirKimlikTemizle(kaynak, { ...kaynak, renk: "Siyah" })), "1009 - Bordo Süet/r-bordo · Siyah/-");
 bekle("hiçbir ad değişmediyse kimlikler aynen", kim(receteSatirKimlikTemizle(kaynak, { ...kaynak, miktar: 3 })), "1009 - Bordo Süet/r-bordo · Bej/r-bej");
-bekle("kaynak da \"Standart\" ve gerçek Standart kaydına bağlıysa (eski veri) kopyada kimlik TAŞINMAZ — renksiz kimlik almaz",
-  kim(receteSatirKimlikTemizle({ ...kaynak, renk: "Standart", renkId: "r-standart" }, { ...kaynak, renk: "Standart", renkId: "r-standart", mamulRenk: "X" })), "X/- · Standart/-");
+bekle("kaynak \"Standart\" + gerçek Standart kaydı, kopyada ad AYNI: bağ TAŞINIR (yalnız adı \"Standart\" diye silinmez — v1.744.98)",
+  kim(receteSatirKimlikTemizle({ ...kaynak, renk: "Standart", renkId: "r-standart" }, { ...kaynak, renk: "Standart", renkId: "r-standart", mamulRenk: "X" })), "X/- · Standart/r-standart");
 
 console.log("Yeni mamul rengi (yeniRenkReceteSatirlari) — canlı kurgu");
 const hammadde = { id: "dh", ad: "DENEME HAMMADDE", kategori: "Hammadde", variants: [{ renk: "Bej", beden: "" }, { renk: "Standart", beden: "" }] };
@@ -78,6 +78,28 @@ bekle("ürünün varyantlarında aynı adla İKİ kimlik varsa uydurulmaz (yazı
   kim(receteKimlikleriniYaz(st(recete), iki, null).liste[1].recete[2]), "1099 - Haki Napa/- · Standart/-");
 const plan = mamulRenkKodlamaPlani({ renkler: [{ id: "r-haki", ad: "Haki Napa", kod: "40" }], renkKombinasyonlari: [{ id: "k-1050", kod: "1050", renkIdler: ["r-bej"] }] }, ["Haki Napa"], { uidUret: (o) => `${o}-yeni` });
 bekle("083 model rengi planı açtığı kaydın kimliğini döndürür (etiket → kimlik)", [plan.etiketler["Haki Napa"], plan.kimlikler["Haki Napa"]], ["1051 - Haki Napa", "kombi-yeni"]);
+
+console.log("RENKSİZ ile GERÇEK \"Standart\" KAYDI ayrımı (v1.744.98)");
+// Kullanıcı: "Tanımlar'daki gerçek Standart rengi ile renksiz seçiminin ayrımını netleştir: gerçek bir renk kaydının yalnız adı Standart olduğu
+// için bağı silinmemeli. Bu ayrımın testini rapora ekle." (r-standart: Tanımlar'da adı "Standart" olan gerçek kayıt; depoda da var.)
+const yeniSatir = (id, renkId) => ({ ...bozukKopya, id, renk: "Standart", ...(renkId === undefined ? {} : { renkId }) });
+const yeniSatirKimliksiz = (id) => { const x = { ...bozukKopya, id, renk: "Standart" }; delete x.renkId; return x; };
+bekle("A1 · YENİ satır \"Standart\" + gerçek Standart KAYDI (r-standart): bağ KORUNUR",
+  kaydet(recete, [...recete, yeniSatir("a1", "r-standart")])[2], "1047 - BEJ NAPA/r-napa · Standart/r-standart");
+bekle("A2 · YENİ satır \"Standart\" + BAŞKA renk kaydı (Bej): ÇELİŞKİ — bağ SİLİNİR (renksiz)",
+  kaydet(recete, [...recete, yeniSatir("a2", "r-bej")])[2], "1047 - BEJ NAPA/r-napa · Standart/-");
+bekle("A3 · YENİ satır \"Standart\", kimlik YOK: renksiz kalır — Tanımlar'daki \"Standart\" kaydına ad aramasıyla BAĞLANMAZ",
+  kaydet(recete, [...recete, yeniSatirKimliksiz("a3")])[2], "1047 - BEJ NAPA/r-napa · Standart/-");
+bekle("A4 · YENİ satır \"Standart\" + kaydı OKUNAMAYAN kimlik: çelişki kanıtlanamaz — dokunulmaz (tahmin yok)",
+  kaydet(recete, [...recete, yeniSatir("a4", "r-bilinmiyor")])[2], "1047 - BEJ NAPA/r-napa · Standart/r-bilinmiyor");
+bekle("A5 · eski satırda hücre Bej → \"Standart\" ve kullanıcı gerçek Standart kaydını seçti (kimlik r-standart): bağ KORUNUR",
+  kaydet(recete, [{ ...recete[0], renk: "Standart", renkId: "r-standart" }, recete[1]])[0], "1009 - Bordo Süet/r-bordo · Standart/r-standart");
+bekle("A6 · gerçek Standart kaydı yalnız Tanımlar listesinde (depoda yok): adı \"Standart\" → bağ KORUNUR",
+  receteKimlikleriniYaz(st(recete), st([...recete, yeniSatir("a6", "r-std2")]), { renkler: [{ id: "r-std2", ad: "Standart" }] }).liste[1].recete.map(kim)[2],
+  "1047 - BEJ NAPA/r-napa · Standart/r-std2");
+const urunStd = { ...urun, recete: [{ ...recete[0], renk: "Standart", renkId: "r-standart" }, { ...recete[1], renk: "Standart", renkId: "r-standart" }] };
+bekle("A7 · yeni mamul rengi, kaynak satırlar gerçek Standart kaydına bağlı (hep \"Standart\"): yeni satır aynı bağı TAŞIR, mamul kimliği taşınmaz",
+  yeniRenkReceteSatirlari(urunStd, "1047 - BEJ NAPA", [hammadde, urunStd]).satirlar.map(kim), ["1047 - BEJ NAPA/- · Standart/r-standart"]);
 
 console.log("Renk adı değişikliği reçeteye uygulanırken (046 renkAdVaryantReceteUygula)");
 const vr = renkAdVaryantReceteUygula([{ renk: "Bej", renkId: "r-bej", beden: "" }], [{ ...recete[0] }, { ...recete[1] }], { eskiEtiket: "Bej", yeniEtiket: "Krem", duz: true }, "r-bej");

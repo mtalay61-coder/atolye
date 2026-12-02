@@ -732,17 +732,17 @@ function yeniRenkReceteSatirlari(product, yeniRenk, tumUrunler) {
 // KOPYALANAN REÇETE SATIRININ KİMLİK TEMİZLİĞİ (v1.744.96, AÇIK-7). Bir satır başka bir satırdan türetilirken (yeni mamul rengine
 // kopya, model rengi ekleme) ADI DEĞİŞEN alanın kimliği eski kaydı gösterir: renk adı "Standart" ya da başka renk olurken `renkId`
 // eski rengin kaydında, mamul rengi değişirken `mamulRenkId` eski mamul renginin kaydında kalıyordu. Kural:
-//   · hammadde rengi / ölçüsü ve mamul rengi / bedeni için: ad değiştiyse ya da yeni ad YER TUTUCU ("Standart" / boş = renksiz /
-//     ölçüsüz) ise o alanın kimliği SİLİNİR; ad aynı ve gerçekse kimlik aynen kalır (aynı kayıt).
+//   · hammadde rengi / ölçüsü ve mamul rengi / bedeni için: AD DEĞİŞTİYSE o alanın kimliği SİLİNİR (eski kaydı gösterir); ad aynıysa
+//     kimlik aynen kalır (aynı kayıt) — "Standart" adlı alan da: gerçek "Standart" kaydına bağlıysa yalnız adı yüzünden silinmez
+//     (v1.744.98, kullanıcı kararı). Ad aynı ama kaynak satır zaten çelişkiliyse (ad "Standart", kimlik Bej) kayıtta 045 ayıklar.
 //   · Kimlik burada UYDURULMAZ: doğru kimlik kayıtta 045 `receteKimlikleriniYaz` ile adın tek kaydından yazılır (birden çok kayıt
-//     varsa kullanıcıya sorulur). Renksiz satır hiçbir kimlik almaz — Tanımlar'daki gerçek "Standart" kaydı renksiz DEĞİLDİR.
+//     varsa kullanıcıya sorulur). Kimliksiz "Standart" = renksiz; hiçbir kayda ad aramasıyla bağlanmaz.
 // Saf: `kaynak` türetilen satırın eski hâli, `yeni` türetilmiş hâli; `yeni`nin kopyasını döner.
 function receteSatirKimlikTemizle(kaynak, yeni) {
   const y = { ...yeni };
-  const yerTutucu = (x) => (typeof stokV2YerTutucuMu === "function" ? stokV2YerTutucuMu(x) : !String(x || "").trim() || String(x).trim().toLocaleLowerCase("tr-TR") === "standart");
   [["renk", "renkId"], ["beden", "olcuId"], ["mamulRenk", "mamulRenkId"], ["mamulBeden", "mamulOlcuId"]].forEach(([adAlani, kimlikAlani]) => {
     if (!y[kimlikAlani]) return;
-    if (yerTutucu(y[adAlani]) || String((kaynak || {})[adAlani] || "") !== String(y[adAlani] || "")) delete y[kimlikAlani];
+    if (String((kaynak || {})[adAlani] || "") !== String(y[adAlani] || "")) delete y[kimlikAlani];
   });
   return y;
 }

@@ -268,6 +268,14 @@ function kimlikYeniVaryantDenetimi(urunId, renk, beden, olcuTipi, tanimlar) {
 // Reçete seçicisinde (160 `ReceteRenkArama`) ya da kayıt sorusunda seçilen kayıt: hammadde + ad → kimlik. YALNIZ bir sonraki reçete kaydı
 // içindir (100 `saveStok` kayıttan sonra temizler) — başka bir reçetenin aynı adlı satırına sessizce taşınmaz.
 const RECETE_KIMLIK_SECIMI = new Map();
+// Kimliğin KAYDININ adı (v1.744.98): önce sunucudan okunan depo, yoksa Tanımlar listesi; bulunamazsa null (bilinmiyor — tahmin yok).
+function recetKimlikKaydiAdi(tur, id, tanimlar) {
+  if (!id) return null;
+  const d = (tur === "renk" ? KIMLIK_DEPOSU.renk : KIMLIK_DEPOSU.olcu).get(id);
+  if (d) return d.ad == null ? "" : d.ad;
+  const t = ((tanimlar || {})[tur === "renk" ? "renkler" : "bedenler"] || []).find((q) => q && q.id === id);
+  return t ? (t.ad == null ? "" : t.ad) : null;
+}
 function receteKimlikSecimiYaz(tur, hammaddeId, ad, id) { if (id) RECETE_KIMLIK_SECIMI.set(`${tur}|${hammaddeId}|${kimlikAdAnahtari(ad)}`, id); }
 function receteKimlikSecimiTemizle() { RECETE_KIMLIK_SECIMI.clear(); }
 function receteKimlikleriniYaz(eskiStok, yeniStok, tanimlar) {
@@ -328,16 +336,22 @@ function receteKimlikleriniYaz(eskiStok, yeniStok, tanimlar) {
       }
       let y = r;
       alanlar.forEach(([tur, sahipId, ad, alan, tip, sahipAd]) => {
-        // YER TUTUCU = RENKSİZ / ÖLÇÜSÜZ, KİMLİK ALMAZ (v1.744.96, AÇIK-7 — kullanıcı: "yeni renge kopyalanan satır yeni rengin kimliğini
-        // taşımalı; renksiz ile Standart ayrımını açık tut"). Önceden yer tutucu alana HİÇ dokunulmuyordu: yeni renk eklenince kopyalanan
-        // satır adı "Standart" olurken eski rengin kimliğini (Bej) taşımaya devam ediyordu (canlı: Deneme Ürün 1047 / 1069). Sunucu bu
-        // kimliği yok sayar (tüketim renksize) ama kayıt yalan söyler; Tanımlar'daki gerçek "Standart" kaydı da renksiz değildir.
-        // Kural: alan YENİ ya da adı / kimliği DEĞİŞTİYSE yer tutucu alanın kimliği silinir. Değişmeyen eski satırın alanı (canlıda 89 satır
-        // gerçek "Standart" kaydının kimliğini taşıyor) AYNEN kalır — mevcut veri bu katmanda değiştirilmez (kullanıcı kararı, v1.744.57).
+        // YER TUTUCU ADLI ALAN — RENKSİZ İLE GERÇEK "STANDART" KAYDI AYRI (v1.744.98, AÇIK-7). Kullanıcı: "Tanımlar'daki gerçek Standart rengi
+        // ile renksiz seçiminin ayrımını netleştir: gerçek bir renk kaydının yalnız adı Standart olduğu için bağı silinmemeli."
+        //   · kimlik YOK → renksiz; kimlik yazılmaz (ad aramasıyla Tanımlar'daki "Standart" kaydına BAĞLANMAZ).
+        //   · kimlik, adı da yer tutucu ("Standart") olan gerçek bir kayda çıkıyor → TUTARLI bağ; korunur (adı "Standart" diye silinmez).
+        //   · kimlik, adı BAŞKA olan bir kayda çıkıyor (canlı: Deneme Ürün 1047 / 1069 — ad "Standart", kimlik Bej; yeni renge kopyada
+        //     örnek satırdan kalmış) → ÇELİŞKİ; alan YENİ ya da adı / kimliği DEĞİŞTİYSE silinir (satır renksiz olur — adın söylediği).
+        //   · kimliğin kaydı okunamıyor (depo / Tanımlar bilmiyor) → çelişki kanıtlanamaz; dokunulmaz (tahmin yok).
+        // Değişmeyen eski satırın alanı hiçbir durumda değiştirilmez (mevcut veri bu katmanda değişmez — v1.744.57 kullanıcı kararı).
+        // Sunucu (Paket R) yer tutucu adlı alanın kimliğini tüketimde yok sayar: her iki durumda da tüketim renksiz varyanta düşer (KR077 —
+        // adı yer tutucu olan kayıt varyant kimliği olamaz). Bağ yalnız kayıttır; doğru tutulması kaydın yalan söylememesi içindir.
         if (stokV2YerTutucuMu(ad)) {
           const adAlani = { renkId: "renk", olcuId: "beden", mamulRenkId: "mamulRenk", mamulOlcuId: "mamulBeden" }[alan];
           const ayniAlan = !!o && (o[adAlani] || "") === (ad || "") && (o[alan] || "") === (r[alan] || "");
           if (ayniAlan || !r[alan]) return;
+          const kayitAdi = recetKimlikKaydiAdi(tur, r[alan], tanimlar);
+          if (kayitAdi == null || stokV2YerTutucuMu(kayitAdi)) return;   // okunamıyor ya da gerçek "Standart" kaydı: bağ korunur
           if (y === r) y = { ...r };
           delete y[alan];
           return;
