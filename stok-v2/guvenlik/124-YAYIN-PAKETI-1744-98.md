@@ -144,3 +144,14 @@ Kullanıcı onayı: yayın dalını PR ile main'e birleştir; `surum.json` 1.744
 
 - `surum.json` main'de ve sitede `{"surum": "1.744.94", "url": "atolye-erp-v1.744.94.html", …}`: kullanıcılar 1.744.94'te.
 - Canlı veriye dokunulmadı. Sıradaki adımlar (surum.json → 1.744.98, 123 temizliği) ayrı onay bekliyor.
+
+## 10. Günlük — 2 Aralık 2026: surum.json → 1.744.98 (adım 2 tamam)
+
+Kullanıcı onayı: yalnız `surum.json` ve yayını; canlıdaki iki reçete satırına (123) dokunulmaz; 1.744.99'a geri geçiş ayrı onayla.
+
+- Dal `claude/surum-1744-98` (main `a6b75da` üstüne), tek değişiklik `surum.json`; `not` = 1.744.98'in `SURUM_NOTU`'su.
+- PR mtalay61-coder/atolye#378 (dosya listesi yalnız `surum.json`), baş `4231846` sabitlenerek birleştirildi → main `1d66bd36dd47edcab8061fb24726f72719a0eef2`.
+- Pages run 46834738141 → completed/success.
+- main ve site `surum.json` bayt bayt aynı: `{"surum": "1.744.98", "url": "atolye-erp-v1.744.98.html", …}`.
+- Hedef HTML sitede HTTP 200, SHA-256 `2e5dd3832882fbd3d27ed077e55abdf2362ab12f662075da271ffe77d53f3404` (main ile ve §3'teki sınanan dosyayla aynı), içinde `SURUM = "1.744.98"`.
+- Canlı veriye dokunulmadı; 123 temizliği ve geri dönüş ayrı onay bekliyor.
