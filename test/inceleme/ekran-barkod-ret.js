@@ -12,7 +12,8 @@ const { ekranAc, toastlar, yenile, O } = require(path.join(process.env.ISTEMCI_D
 const { Client } = require(process.env.KOPRU_PG || "pg");
 const ISTEMCI = process.env.ISTEMCI_DIZIN, SABLON = process.env.EKRAN_SABLON || "b12_vosyr17", DB = "b12_bret";
 const SURUM = (fs.readFileSync(path.join(ISTEMCI, "src/015-sabitler.jsx"), "utf8").match(/const SURUM = "([^"]+)"/) || [])[1];
-const YENI = Number(SURUM.split(".")[2]) >= 110;
+// Beklenti KODDAN (geri dönüş 1.744.111 = 1.744.106 kodu, numarası adaydan büyük): teslim sonucu ekranlara taşınıyor mu
+const YENI = fs.readFileSync(path.join(ISTEMCI, "src/079-uretim-teslim.jsx"), "utf8").includes("let sonTeslimHatasi");
 const satirlar = []; const yaz = (...a) => { const s = a.join(" "); satirlar.push(s); console.log(s); };
 let gecen = 0, kalan = 0;
 const k_ = (ad, g, b) => { const ok = JSON.stringify(g) === JSON.stringify(b); if (ok) gecen += 1; else kalan += 1; yaz(`  ${ok ? "✓" : "✗ KALDI"} ${ad}${ok ? "" : ` — görülen ${JSON.stringify(g)} · beklenen ${JSON.stringify(b)}`}`); };
@@ -53,7 +54,7 @@ let agKes = false;
   const RS = Number((await c.query("select public.rct_surum() s")).rows[0].s);
   const a = await ekranAc(DB, { mudahale: async (s) => { await s.route("**/rpc/fis_kes**", (r) => (agKes ? r.abort("failed") : r.fallback())); } });
   const s = a.sayfa; s.on("dialog", (d) => d.accept().catch(() => {}));
-  yaz(`ekran-barkod-ret · istemci ${SURUM} · Paket R sürüm ${RS} · şablon ${SABLON}`);
+  yaz(`ekran-barkod-ret · istemci ${SURUM} (kod: ${YENI ? "düzeltilmiş — teslim sonucu ekrana taşınıyor" : "eski — sonuç beklenmiyor"}) · Paket R sürüm ${RS} · şablon ${SABLON}`);
   const gorulen = []; const izle = async (n = 12) => { gorulen.length = 0; for (let i = 0; i < n; i += 1) { await s.waitForTimeout(400); const x = kisa(await toastlar(s), 400); if (x && !gorulen.includes(x)) gorulen.push(x); } };
   const uretimAc = async () => { await yenile(s); await s.waitForTimeout(1500); await O.modulAc(s, "Üretim"); await s.waitForTimeout(900); };
   const durum = async (no) => { const id = `br-${no.toLowerCase()}`;

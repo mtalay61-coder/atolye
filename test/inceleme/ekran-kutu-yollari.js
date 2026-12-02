@@ -18,7 +18,13 @@ const { ekranAc, toastlar, yenile, O } = require(path.join(process.env.ISTEMCI_D
 const { Client } = require(process.env.KOPRU_PG || "pg");
 const ISTEMCI = process.env.ISTEMCI_DIZIN, SABLON = process.env.EKRAN_SABLON || "b12_vosyr17", DB = "b12_kyol";
 const SURUM = (fs.readFileSync(path.join(ISTEMCI, "src/015-sabitler.jsx"), "utf8").match(/const SURUM = "([^"]+)"/) || [])[1];
-const C = Number(SURUM.split(".")[2]);   // 106 · 107 · 108
+// Beklenti SÜRÜM NUMARASINDAN değil KODDAN çıkarılır (geri dönüş 1.744.111 = 1.744.106 kodu, numarası adaydan büyük):
+//   YENI_KOD = iş verirken otomatik kutu yazmayan / teslim kapısı merkezde olan istemci (1.744.108+ kodu)
+//   KART_KILIT = üretim kartında kutu seçicisi olan istemci (1.744.104+ kodu); yoksa 1.744.98 kodu (1.744.107)
+const KAYNAK = (f) => fs.readFileSync(path.join(ISTEMCI, "src", f), "utf8");
+const YENI_KOD = KAYNAK("055-recete.jsx").includes("function isVermedeKutuAtlanirMi");
+const KART_KILIT = KAYNAK("055-recete.jsx").includes("function uretimKutuSecimiGerekli");
+const C = YENI_KOD ? 108 : KART_KILIT ? 106 : 107;   // davranış sınıfı (sürüm numarası değil)
 const satirlar = []; const yaz = (...a) => { const s = a.join(" "); satirlar.push(s); console.log(s); };
 let gecen = 0, kalan = 0;
 const k_ = (ad, g, b) => { const ok = JSON.stringify(g) === JSON.stringify(b); if (ok) gecen += 1; else kalan += 1; yaz(`  ${ok ? "✓" : "✗ KALDI"} ${ad}${ok ? "" : ` — görülen ${JSON.stringify(g)} · beklenen ${JSON.stringify(b)}`}`); };
@@ -59,7 +65,7 @@ const kisa = (s, n = 300) => String(s == null ? "" : s).replace(/\s+/g, " ").tri
 
   const RS = Number((await c.query("select public.rct_surum() s")).rows[0].s);
   const a = await ekranAc(DB, {}); const s = a.sayfa; s.on("dialog", (d) => d.accept().catch(() => {}));
-  yaz(`ekran-kutu-yollari · istemci ${SURUM} · Paket R sürüm ${RS} · şablon ${SABLON}`);
+  yaz(`ekran-kutu-yollari · istemci ${SURUM} (kod sınıfı: ${C === 108 ? "düzeltilmiş (1.744.108+)" : C === 106 ? "1.744.106" : "1.744.98"}) · Paket R sürüm ${RS} · şablon ${SABLON}`);
   const gorulen = []; const izle = async (n = 12) => { gorulen.length = 0; for (let i = 0; i < n; i += 1) { await s.waitForTimeout(400); const x = kisa(await toastlar(s), 400); if (x && !gorulen.includes(x)) gorulen.push(x); } };
   const uretimAc = async () => { await yenile(s); await s.waitForTimeout(1500); await O.modulAc(s, "Üretim"); await s.waitForTimeout(900); };
   const kartAc = async (no) => { await uretimAc();
