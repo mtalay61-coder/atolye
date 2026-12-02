@@ -1,0 +1,8 @@
+ekran-r15-inis-ara-106 · istemci 1.744.106 · PostgreSQL kipi (şablon b12_131) · Paket R sürüm 15
+
+■ R-3 · istemci 1.744.106 × Paket R 15 · YK ("Kutusuz", R16 döneminde kaydedilmiş) Paket 40 × 2
+  teslim: Teslim kaydedilmedi — bu emir "Kutusuz" ama sunucu bu seçimi henüz tanımıyor (Paket R sürüm 16 gerekli). Üretim kartında kutu rengini seçin ya da sunucu güncellenince yeniden deneyin.
+  ✓ R-3 · teslim GÖNDERİLMEDİ, açık ileti; stok (kutu dahil), cari, atama, fiş AYNI
+
+  sayfa hatası: []
+SONUÇ: 1 geçti · 0 kaldı
