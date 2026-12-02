@@ -256,7 +256,7 @@ begin
   -- DURDURMA KİPİ (geri alma hazırlığı; `78-r-durdur.sql`): paket KURULU kalır, reçeteye bağlı tüketim REDDEDİLİR. Paket kaldırılmadan
   -- önce açılır: açık sayfası yeni istemcide kalan cihaz tüketimi eski yoldan DENETİMSİZ geçiremez (paket yerinde ve reddediyor); istemci de
   -- `rct_surum()` 0 döndüğü için göndermez. Reçete bağı taşımayan satır (geri dönüş istemcisi, eski istemci) yukarıda Y yoluna gitti: etkilenmez.
-  if public.rct_surum() < 16 then
+  if public.rct_surum() < 17 then
     raise exception ''KR090: Reçeteye bağlı tüketim sunucuda geçici olarak DURDURULDU (uygulama sürümü değişiyor) — teslim kaydedilmedi, hiçbir şey yazılmadı. Sayfayı yenileyin; uygulama güncel sürüme geçince yeniden deneyin.'' using errcode = ''KR090''; end if;
   -- YALNIZ TESLİM / ARA PROSES İŞLEMİNDEN (sürüm 8): reçeteye bağlı tüketimin bu teslimin beden dağılımına uygunluğu `fis_kes` içinde,
   -- teslim edilen işle (atama) birlikte denetlenir (`rct_teslim_denetle`). O bağlam olmadan (doğrudan stk_yaz / eski fiş kaydı yolu)
@@ -597,11 +597,16 @@ begin
         --   · emirde bilinçli "kutusuz" (ambalaj.kutusuz) → kutu TÜKETİLMEZ (satır kapsar, tüketim beklenmez; gelirse KR093)
         --   · kutu rengi seçilmiş (ambalaj.renk; eski kayıtta ambalaj.urunId ile) → o renk (aşağıda, değişmedi)
         --   · hiçbiri yoksa reçetedeki varsayılan renk TAHMİNLE tüketilmez → KR099: mamul / tüketim / işçilik / atama birlikte reddedilir.
-        -- Bu kutu için iş verilirken elle verilen miktar (verilen anahtarı) seçimdir: o kutu verilmiştir.
+        -- SÜRÜM 17 — OTOMATİK KUTU SEÇİM SAYILMAZ (2 Aralık; kullanıcı: "''İşi Ver'' sırasında otomatik doldurulan varsayılan kutu, kullanıcının
+        -- bilinçli kutu seçimi sayılmamalı. Sunucu, istemci ekranından bağımsız olarak bunu ayırt etmeli; mevcut açık işlerdeki otomatik kutu
+        -- kayıtları da korumayı aşmamalı. Kaynağı belirsiz kayıtlarda tahmin yapma."). Sürüm 16 iş verilirken yazılan verilen anahtarını
+        -- (hammadde | renk | boy) seçim sayıyordu; oysa "İşi Ver" dokunulmayan hücreye reçete beklentisini yazar ve kutu satırı o anda
+        -- reçetedeki VARSAYILAN renkle girer. Bu anahtar hiçbir zaman bir renk SEÇİMİ taşımaz (iş verme ekranında renk seçilmez, yalnız miktar),
+        -- elle mi otomatik mi yazıldığı da kayıttan anlaşılamaz. Bu yüzden seçim YALNIZ emirdeki ambalaj kaydıdır (renk ya da kutusuz);
+        -- verilen anahtarı ne olursa olsun KR099''u aşmaz. Seçimden sonra verilen miktar, anahtarın rengi seçilen renkle aynıysa yine kullanılır.
         if degisken then
           if tercih is not null and coalesce(tercih ->> ''kutusuz'', '''') = ''true'' then continue; end if;
-          if (tercih is null or coalesce(tercih ->> ''renk'', '''') = '''') and adet > 0
-             and not exists (select 1 from jsonb_object_keys(verilen) k where k like hid || ''|%'') then
+          if (tercih is null or coalesce(tercih ->> ''renk'', '''') = '''') and adet > 0 then
             raise exception ''KR099: "%" üretiminde "%" adımında kutu seçilmemiş ("%") — teslim kaydedilmedi. Üretim kartında kutu rengini ya da "Kutusuz"u seçin.'',
               coalesce(u_no, uid_), pr, coalesce(x ->> ''hammaddeAd'', hid) using errcode = ''KR099'';
           end if;
@@ -773,7 +778,7 @@ begin
   end loop;
 end';
   revoke all on function public.rct_teslim_denetle(p jsonb) from public, anon, authenticated;
-  create or replace function public.rct_surum() returns integer language plpgsql stable security definer set search_path = public as 'begin return 16; end';
+  create or replace function public.rct_surum() returns integer language plpgsql stable security definer set search_path = public as 'begin return 17; end';
   revoke all on function public.rct_surum() from public, anon, authenticated;
   grant execute on function public.rct_surum() to authenticated;
   drop trigger if exists rct_recete_koru on public.urunler;

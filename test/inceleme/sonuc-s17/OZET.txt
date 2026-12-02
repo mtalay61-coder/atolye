@@ -1,0 +1,29 @@
+Paket R sürüm 17 · dal claude/paket-r-s17 · commit 55716d0 · 2026-12-02T17:58:03Z
+78-r-uygula.sql SHA-256 2e6bdb80494bf3d32febae00f0e6b66a0d2fa432d4ab9f3432ed75c6371a4840
+78-r-geri-al.sql SHA-256 a9f067c1ebeb1de5604af848d3b38929402cf9efeefed5fb3b50d03df7c724cf
+78-r-durum-salt-okur.sql SHA-256 de311258d2440c87f327a717bdbe0b80bdfa19da7bd24d0d33b8c1213925365d
+78-r-durdur.sql SHA-256 12ef89fef0a16a6c4b2a8626f262f19b2784a03891e1bfc13fe3cccd696cee10
+78-r-surdur.sql SHA-256 dcb2e5dbd2f1decb35da6e4be143f4e7b482665caf3b97f35e90c865b04e0826
+== r-grup-kapsam (R17, SONRA): SONUÇ: 39 geçti · 0 kaldı
+== r-grup-kapsam (R16, ÖNCE: otomatik verilen kutu KR099'u aşıyor): SONUÇ: 37 geçti · 0 kaldı
+== r-isaretsiz: SONUÇ: 32 geçti · 0 kaldı
+== r-kismi-32: SONUÇ: 24 geçti · 0 kaldı
+== r-beden-kapsam: SONUÇ: 14 geçti · 0 kaldı
+== r-recete-acik: SONUÇ: 24 geçti · 0 kaldı
+== r-teslim-beden: SONUÇ: 64 geçti · 0 kaldı
+== surum-kapisi: SONUÇ: 10 geçti · 0 kaldı
+== r-yerine: SONUÇ: 28 geçti · 0 kaldı
+== r-sunucu (taban + Y + R17 dosyadan): SONUÇ: 149 geçti · 0 kaldı
+== y-sunucu: SONUÇ: 38 geçti · 0 kaldı
+== s-sunucu: SONUÇ: 30 geçti · 0 kaldı
+== kurulum LF / geri alma LF: [99|GENEL|KURULU · sürüm 17] → [99|GENEL|KURULU DEĞİL] · bütün public işlevleri özgün: evet
+== kurulum LF / geri alma CRLF: [99|GENEL|KURULU · sürüm 17] → [99|GENEL|KURULU DEĞİL] · bütün public işlevleri özgün: evet
+== kurulum CRLF / geri alma LF: [99|GENEL|KURULU · sürüm 17] → [99|GENEL|KURULU DEĞİL] · bütün public işlevleri özgün: evet
+== kurulum CRLF / geri alma CRLF: [99|GENEL|KURULU · sürüm 17] → [99|GENEL|KURULU DEĞİL] · bütün public işlevleri özgün: evet
+== yükseltme 16 → 17: [99|GENEL|KURULU] · sürüm 17 · fis_kes teslim denetimi çağrısı 1 kez · R17 otomatik kutu kuralı gövdede: t
+== aynı dosya ikinci kez: işlevler değişmedi: evet
+R16 78-r-uygula.sql (55716d0) SHA-256 7a7018181e6734cc531e82a5d69294340ec615d75fe8829213b4b1c17d8f4e5f
+== geri iniş 17 → 16: [99|GENEL|KURULU] · sürüm 16 · R17 otomatik kutu kuralı gövdede: f · işlevler R16 kurulumuyla birebir: evet
+== geri iniş sonrası geri alma: [99|GENEL|KURULU DEĞİL] · işlevler, R16 şablonundan doğrudan geri alınmış hâlle birebir: evet
+== durdur → sürdür: [KURULU — DURDURULDU · rct_surum 0] → [KURULU · rct_surum 17]
+== SUNUCU BÖLÜMÜ BİTTİ 2026-12-02T18:00:00Z

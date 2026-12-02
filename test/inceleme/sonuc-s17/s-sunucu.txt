@@ -1,0 +1,55 @@
+s-sunucu-sina · şablon b12_vo (beş paket + K + V + Ö)
+  ✓ kurulum (CRLF, iki kez): KURULU; MEVCUT satırlara dokunmadı (kimlikler boş, diğer alanlar aynı)
+  ✓ önceki korumalar aynı (41 · B1 · K · V · Ö)
+  ✓ görünüm: varyantlar eski sütunları aynen veriyor, sona kimlik sütunları eklendi (ölçü, her türden renk, varyant, kimlik sayısı)
+■ SİPARİŞ KALEMİ (alt_yaz)
+  ✓ S1 ESKİ istemci (kimlik göndermez): kalem yazıldı, sunucu kimlikleri doldurdu
+  ✓ S2 YENİ istemci doğru kimliklerle: kabul; ek alanındaki diğer bilgi (kdvOrani) korundu
+    S3 → KR071: sipariş kalemi — renk: ad "Siyah" ama kimlik "Vizon Yılan" 
+  ✓ S3 ad Siyah, kimlik Vizon Yılan: açık hata (KR071), kalem yazılmadı
+  ✓ S4 var olmayan kimlik: açık hata (KR070), kalem yazılmadı
+    S5 → KR072: sipariş kalemi — ölçü: ürünün ölçü tipi Beden ama "40" ölçüsü Boyut
+  ✓ S5 BEDEN / BOYUT: Beden ürününe Boyut grubundan ölçü kimliği: açık hata (KR072)
+  ✓ S6 BEDEN / BOYUT: Boyut ürününde kimliksiz "40" → ürünün grubundaki Boyut kaydı (Beden değil); renk yer tutucu → kimlik yok
+  ✓ S7 ESKİ istemci kalemin rengini / bedenini değiştirir, eski kimlikleri taşır: ret YOK, kimlikler yeni ada göre yenilendi
+  ✓ S8 BELİRSİZ ad (iki etkin "Mavi", üründe varyant yok): kalem yazıldı, renk kimliği BOŞ bırakıldı (tahmin yok)
+  ✓ S9 BEKLEYEN YAZMA: eski istemcinin bayat kimlikli aynı kaydı İKİ KEZ göndermesi (yeniden deneme): ikisi de kabul, sonuç aynı ve doğru kimlikli
+  ✓ S9b SÜRÜM ÖLÇÜT DEĞİL: eski sürüm başlığıyla (1.744.48) gönderilen yanlış kimlik de reddedilir (KR071), kalem yazılmaz
+  ✓ S9c kimlik alanları GÖNDERİLMEZSE (ürün ve ad aynı): mevcut kimlikler silinmez
+  ✓ S9d ÜRÜN DEĞİŞTİ, ad aynı: eski ürünün renk kimliği korunmadı (yeni üründe o renk yok → boş); ölçü yeni üründe geçerli olduğu için kaldı
+    S9e → KR073: sipariş kalemi — renk: "Yeşil" bu ürünün varyantlarında yok; hiç
+  ✓ S9e ÜRÜN BAĞLANTISI: adı ve kimliği tutan ama bu ürünün varyantlarında olmayan renk: açık hata (KR073)
+  ✓ S9f ETKİNLİK: pasif renk kaydına yeni bağ: açık hata (KR074)
+  ✓ S9g pasif kayıttaki tek varyant: kimliksiz yazma kabul edilir ama kimlik DOLDURULMAZ (ad yerinde, bağ kurulmadı)
+■ ÜRETİM
+  ✓ S10 üretim (kimliksiz): renk ve her beden için kimlik dolduruldu; ek alanındaki diğer bilgi korundu
+  ✓ S11 üretimde yanlış renk kimliği: açık hata (KR071), kayıt değişmedi
+  ✓ S12 üretimde ilgisiz alan güncellemesi: kimlikler aynı kaldı
+■ REZERVASYON
+  ✓ S13 rezervasyon (kimliksiz): renk_id / olcu_id dolduruldu
+  ✓ S14 rezervasyonda ad Taba, kimlik Siyah: açık hata (KR071), kayıt yazılmadı
+  ✓ S15 rezervasyonda tüketim güncellemesi: kimlikler aynı kaldı
+■ RENK ADI DEĞİŞİKLİĞİ (B1) İLE BİRLİKTE
+    tamam
+  ✓ S16 renk adı Siyah → Siyah Mat: kalem ve üretimde AD yenilendi, KİMLİK aynı renk kaydı (ad değişikliğinin dokunduğu eski kalem de kimliklendi)
+■ MEVCUT VERİYİ DÖNÜŞTÜRME (71-s-doldur.sql — ayrı onaylı adım)
+  ✓ S17 doldurma: hata yok; kimlik dışındaki bütün alanlar (ad, miktar, fiyat …) aynı
+  ✓ S18 eski satırlar doldu: kalem (Siyah Mat / 40), kombinasyon renkli kalemler, üretim (Taba, 40 ve 41), rezervasyon
+  ✓ S19 belirsiz satır ("Mavi") BOŞ bırakıldı; ikinci çalıştırma hiçbir şeyi değiştirmedi
+    0 | Paket S | kurulum | 4 fonksiyon · 3 tetikleyici | KURULU
+    1 | sipariş kalemi | renk | adı olan 8 · kimlikli 4 · doldurulabilir 0 · belirsiz (boş kalır) 4 · ad–kimlik çelişkili 0 | eksik var
+    2 | sipariş kalemi | ölçü | adı olan 9 · kimlikli 9 · doldurulabilir 0 · belirsiz (boş kalır) 0 · ad–kimlik çelişkili 0 | tamamı kimlikli
+    3 | üretim | renk | adı olan 2 · kimlikli 2 · doldurulabilir 0 · belirsiz (boş kalır) 0 · ad–kimlik çelişkili 0 | tamamı kimlikli
+    4 | üretim | ölçü (beden başına) | adı olan 4 · kimlikli 4 · doldurulabilir 0 · belirsiz (boş kalır) 0 · ad–kimlik çelişkili 0 | tamamı kimlikli
+    5 | rezervasyon | renk | adı olan 2 · kimlikli 2 · doldurulabilir 0 · belirsiz (boş kalır) 0 · ad–kimlik çelişkili 0 | tamamı kimlikli
+    6 | rezervasyon | ölçü | adı olan 2 · kimlikli 2 · doldurulabilir 0 · belirsiz (boş kalır) 0 · ad–kimlik çelişkili 0 | tamamı kimlikli
+    101 | görünüm stk_eski_varyantlar_g | kimlik sütunları | sütunlar: urun_id, renk, renk_id, beden, miktar, min_stok, olcu_id, renk_kimlik, varyant_id, kimlik_sayisi | TAMAM
+    102 | görünüm varyantlar | kimlik sütunları | sütunlar: urun_id, renk, renk_id, beden, miktar, min_stok, olcu_id, renk_kimlik, varyant_id, kimlik_sayisi | TAMAM
+    111 | görünüm stk_eski_varyantlar_g | yetkiler | authenticated okur: true · anon okur: false · çağıranın yetkisiyle: true | TAMAM
+    112 | görünüm varyantlar | yetkiler | authenticated okur: true · anon okur: false · çağıranın yetkisiyle: true | TAMAM
+    120 | doğrulama fonksiyonları | yetkiler | anon / authenticated doğrudan çalıştırabilir mi: false | TAMAM
+    121 | görünümden okunan kimlik | tutarlılık | kimlikli satır 8 · aynı adla birden çok varyant (kimlik boş verilir) 0 · varyant tablosuyla uyuşmayan 0 | TAMAM
+■ GERİ ALMA
+  ✓ S20 geri almadan sonra: doğrulama kalktı (fonksiyon 0, tetikleyici 0); rezervasyon kimlik sütunları ve içerikleri, kalem ve üretimdeki kimlikler, görünümdeki kimlik sütunları YERİNDE
+  ✓ S21 geri almadan sonra yazma eskisi gibi çalışır (doğrulama yok)
+SONUÇ: 30 geçti · 0 kaldı

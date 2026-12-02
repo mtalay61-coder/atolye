@@ -1,0 +1,59 @@
+r-grup-kapsam-sina · şablon b12_vosyr17 · Paket R: KURULU · sürüm 17 · eksik grup beklentisi: KR098
+— G1 · AÇIK-8 kurgusu: açık üretim, Beyaz 40 × 5; reçetede ASTAR yalnız Siyah, DİĞER Siyah + Beyaz; işçilik aynı istekte
+  ✓ G1 ASTAR grubu Beyaz'da eşleştirilmemiş: KR098
+  ✓ G1b retten sonra fiş / hareket / varyant / CARİ (işçilik) / atama / miktar AYNI; iş teslim alınmadı
+  ✓ G1c ileti adımı, hammaddeyi ve rengi söyler; yapılacak işi gösterir (ilk 160 karakterde)
+— G2 · HURDA TELAFİSİ emri (istemcide bu yolda reçete onay kapısı yok)
+  ✓ G2 telafi emrinde eşleştirilmemiş ASTAR: KR098
+— G3 · KISMİ teslim (yalnız 41 × 2, kalan 40 × 3)
+  ✓ G3 kısmi teslimde de: KR098
+— G4 · "BU RENKTE KULLANILMAZ": Beyaz için ASTAR satırı kullanilmaz (miktar 0)
+  ✓ G4 bilinçli kullanılmaz: kabul; ASTAR 0, DİĞER −5, mamul +5
+— G5 · kullanılmaz satırına TAHMİNLE tüketim: satırın kendisi gibi RENKSİZ ASTAR −5 (ASTAR'ın renksiz varyantı var — en tehlikeli tahmin)
+  ✓ G5 kullanılmaz satırı tüketilemez: KR093; hiçbir şey yazılmadı, renksiz ASTAR 0
+— G6 · kullanılmaz satırının miktarı yanlışlıkla 2
+  ✓ G6 işaret miktardan önce: tüketim beklenmez
+— G7 · ELLE VERİLEN: DİĞER elle 7 verildi; ASTAR Beyaz'da eşleştirilmemiş
+  ✓ G7 elle verilen başka grup eksik grubu örtmez: KR098
+— G8 · TAM reçete + elle verilen ASTAR + kısmi: çift tüketim koruması
+  ✓ G8a ilk kısmi (41): elle verilen ASTAR 7 tek satırda + DİĞER −2: kabul
+  ✓ G8b kalan (40): ASTAR YENİDEN düşülmeye çalışılır → KR093 (çift tüketim koruması)
+  ✓ G8c kalan (40) doğru yük (ASTAR yok, DİĞER −3): kabul — düşülen elle verilen KR098'i tetiklemez
+— G9 · DEĞİŞKEN AMBALAJ (KUTU) kartı Beyaz'da yok (aynı adımda)
+  ✓ G9 değişken ambalaj (kutu) kartı Beyaz'da yok — kutu artık denetlenir (kullanıcı kararı): KR098
+— G10 · tamir işi, yalnız DİĞER seçili; ASTAR Beyaz'da eşleştirilmemiş
+  ✓ G10 tamirde seçilmeyen grup aranmaz: kabul
+— G11 · Siyah emir: bütün gruplar eşleşmiş
+  ✓ G11 geriye uyum: kabul
+— G12 · reçetesiz adım (Kesim'de satır yok)
+  ✓ G12 meşru tüketimsiz adım: kabul
+— G13 · AYNI HAMMADDENİN İKİ KARTI (SÜNGER 4 MM / 8 MM türü): e4 Siyah + Beyaz, e8 yalnız Siyah
+  ✓ G13 ikinci kart (e8) Beyaz'da boş — kart ayrı denetlenir: KR098 (R15 kabul: e8 hiç düşmez)
+— G14 · ESKİ PARÇALI KART: aynı kullanım iki karta bölünmüş (p1 yalnız Siyah, p2 yalnız Beyaz)
+  ✓ G14 parçalı kart kart bazında EKSİK görünür (KR098) — OTOMATİK birleştirilmez; kurulumdan önce 129 ile listelenip kullanıcı kararıyla düzeltilir
+— G15 · POZİSYON: DERİ '1. Renk' / '2. Renk' kartları; '2. Renk' yalnız iki bileşenli renkte gerekir
+  ✓ G15a tek bileşenli Beyaz: '2. Renk' kartı ARANMAZ — kabul
+  ✓ G15b iki bileşenli '1004 - Siyah/Beyaz': '2. Renk' kartı eksik → KR098
+— KUTU (değişken ambalaj): Dikim tam; Paket adımında KUTU kartı Siyah + Beyaz (reçete varsayılanı Siyah)
+  ✓ G16 ÖNCEKİ adım (Dikim) kutu seçilmeden teslim: kabul (kutu yalnız kendi adımında)
+  ✓ G17 Paket, kutu SEÇİLMEMİŞ (varsayılan Siyah tahminle düşmez): KR099
+  ✓ G17b retten sonra hiçbir şey yazılmadı
+  ✓ G17c ileti kutuyu ve yapılacak işi söyler
+  ✓ G18 bilinçli KUTUSUZ: kabul, kutu düşmez (R15: KR093 — kutu bekleniyordu)
+  ✓ G19 kutusuz emirde kutu tüketimi gönderilirse: KR093 (tahminle tüketim yok)
+  ✓ G20 kutu rengi SEÇİLMİŞ (Beyaz): kabul, Beyaz kutu −1
+— OTOMATİK KUTU (sürüm 17): "İşi Ver" dokunulmayan hücreye reçete beklentisini yazar; kutu emirde seçilmemişse VARSAYILAN renkle (Siyah)
+  verilenHammaddeler'e girer. Sürüm 16 bu anahtarı seçim sayıyordu (KR099 aşılıyordu); sürüm 17'de seçim yalnız emirdeki ambalaj kaydı.
+  ✓ G21 seçimsiz + OTOMATİK verilen kutu, varsayılan Siyah −1 gönderilir (atölye / barkod / 1.744.107 yolu): KR099
+  ✓ G21b retten sonra hiçbir şey yazılmadı (fiş, hareket, atama, Siyah kutu)
+  ✓ G21c seçimsiz + ELLE değiştirilmiş verilen kutu (3; renk yine varsayılan — iş verme ekranında renk seçilmez): KR099
+  ✓ G21d retten sonra hiçbir şey yazılmadı
+  ✓ G21e seçimsiz + otomatik verilen kutu, kutu satırı HİÇ gönderilmez: KR099
+  ✓ G21f seçimsiz KISMİ teslim (2'nin 1'i) + otomatik verilen: KR099
+  ✓ G22 BİLİNÇLİ seçim Siyah (= verilenin rengi): kabul, elle verilen 3 düşer
+  ✓ G23 BİLİNÇLİ seçim Beyaz, otomatik verilen Siyah: kabul, Beyaz −1, Siyah 0 (verilen anahtarı seçilen renge uymuyor)
+  ✓ G24a KISMİ (2'nin 1'i), seçim Beyaz: kabul, Beyaz −1
+  ✓ G24b kalan 1: kabul, Beyaz toplam −2 (çift tüketim yok)
+  ✓ G25 KUTUSUZ + otomatik verilen kutu: kabul, kutu düşmez (R15: KR093 — kutusuzu tanımaz)
+  ✓ G25b KUTUSUZ emre verilen kutu tüketimi gönderilirse: KR093 (R15: kabul)
+SONUÇ: 39 geçti · 0 kaldı

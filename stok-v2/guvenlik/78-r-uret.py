@@ -685,11 +685,16 @@ begin
         --   · emirde bilinçli "kutusuz" (ambalaj.kutusuz) → kutu TÜKETİLMEZ (satır kapsar, tüketim beklenmez; gelirse KR093)
         --   · kutu rengi seçilmiş (ambalaj.renk; eski kayıtta ambalaj.urunId ile) → o renk (aşağıda, değişmedi)
         --   · hiçbiri yoksa reçetedeki varsayılan renk TAHMİNLE tüketilmez → KR099: mamul / tüketim / işçilik / atama birlikte reddedilir.
-        -- Bu kutu için iş verilirken elle verilen miktar (verilen anahtarı) seçimdir: o kutu verilmiştir.
+        -- SÜRÜM 17 — OTOMATİK KUTU SEÇİM SAYILMAZ (2 Aralık; kullanıcı: "'İşi Ver' sırasında otomatik doldurulan varsayılan kutu, kullanıcının
+        -- bilinçli kutu seçimi sayılmamalı. Sunucu, istemci ekranından bağımsız olarak bunu ayırt etmeli; mevcut açık işlerdeki otomatik kutu
+        -- kayıtları da korumayı aşmamalı. Kaynağı belirsiz kayıtlarda tahmin yapma."). Sürüm 16 iş verilirken yazılan verilen anahtarını
+        -- (hammadde | renk | boy) seçim sayıyordu; oysa "İşi Ver" dokunulmayan hücreye reçete beklentisini yazar ve kutu satırı o anda
+        -- reçetedeki VARSAYILAN renkle girer. Bu anahtar hiçbir zaman bir renk SEÇİMİ taşımaz (iş verme ekranında renk seçilmez, yalnız miktar),
+        -- elle mi otomatik mi yazıldığı da kayıttan anlaşılamaz. Bu yüzden seçim YALNIZ emirdeki ambalaj kaydıdır (renk ya da kutusuz);
+        -- verilen anahtarı ne olursa olsun KR099'u aşmaz. Seçimden sonra verilen miktar, anahtarın rengi seçilen renkle aynıysa yine kullanılır.
         if degisken then
           if tercih is not null and coalesce(tercih ->> 'kutusuz', '') = 'true' then continue; end if;
-          if (tercih is null or coalesce(tercih ->> 'renk', '') = '') and adet > 0
-             and not exists (select 1 from jsonb_object_keys(verilen) k where k like hid || '|%') then
+          if (tercih is null or coalesce(tercih ->> 'renk', '') = '') and adet > 0 then
             raise exception 'KR099: "%" üretiminde "%" adımında kutu seçilmemiş ("%") — teslim kaydedilmedi. Üretim kartında kutu rengini ya da "Kutusuz"u seçin.',
               coalesce(u_no, uid_), pr, coalesce(x ->> 'hammaddeAd', hid) using errcode = 'KR099';
           end if;
@@ -861,7 +866,7 @@ begin
   end loop;
 end""")
 
-PAKET_SURUMU = 16
+PAKET_SURUMU = 17
 F["rct_surum"] = ("()", "integer", "stable", "begin return %d; end" % PAKET_SURUMU)
 F["rct_varyant_coz"] = F["rct_varyant_coz"][:3] + (F["rct_varyant_coz"][3].replace("SURUM_SABITI", str(PAKET_SURUMU)),)
 ACIK = {"rct_surum"}   # oturum açmış kullanıcı çağırabilir (yalnız bir sayı döner); ötekiler yalnız sunucu içinden

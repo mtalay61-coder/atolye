@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# PAKET R SÜRÜM 16 — HAMMADDE GRUBU RENK KAPSAMI (KR098; AÇIK-8) + "BU RENKTE KULLANILMAZ" SUNUCU SINAMASI (2 Aralık). Yerel PostgreSQL.
+# PAKET R SÜRÜM 16/17 — HAMMADDE GRUBU RENK KAPSAMI (KR098; AÇIK-8) + "BU RENKTE KULLANILMAZ" SUNUCU SINAMASI (2 Aralık). Yerel PostgreSQL.
 # Kullanıcı: "AÇIK-8'i önce sunucuda kapatacak düzeltmeyi hazırla. Yalnız istemcinin onay kapısına dayanma; açık üretim, hurda telafisi ve
 # modelhane numunesi de korunmalı. Teslim edilen renk ve beden için gerekli hammadde gruplarından biri eksikse mamul, tüketim, işçilik ve atama
 # değişiklikleri birlikte reddedilsin. Beklenen grupları yalnız o renge zaten eşleşmiş satırlardan çıkarma … Bilinçli 'bu renkte kullanılmaz'
@@ -147,5 +147,30 @@ AMB "'{\"kutusuz\":true}'::jsonb"; ATAMA g18 Paket '{"40":1}'; k0=$(mik rv-kutu)
 ATAMA g19 Paket '{"40":1}'; r=$(TESLIM g19 Paket '{"40":1}' - "$(SATIR kub -1)" "$(MAMUL 40 1)"); k "G19 kutusuz emirde kutu tüketimi gönderilirse: KR093 (tahminle tüketim yok)" "${r:-tamam}" "$([ "$SURUM" -ge 16 ] && echo KR093 || echo tamam)"
 AMB "'{\"renk\":\"Beyaz\"}'::jsonb"; ATAMA g20 Paket '{"40":1}'; b0=$(mik rv-kutu-b)
 r=$(TESLIM g20 Paket '{"40":1}' - "$(echo "$(SATIR kub -1 r-beyaz Beyaz)" | sed 's/"receteProses"/"ambalajRengi":true,"receteProses"/')" "$(MAMUL 40 1)"); k "G20 kutu rengi SEÇİLMİŞ (Beyaz): kabul, Beyaz kutu −1" "${r:-tamam}|$(mik rv-kutu-b)" "tamam|$(echo "$b0 - 1" | bc)"
+echo "— OTOMATİK KUTU (sürüm 17): \"İşi Ver\" dokunulmayan hücreye reçete beklentisini yazar; kutu emirde seçilmemişse VARSAYILAN renkle (Siyah)"
+echo "  verilenHammaddeler'e girer. Sürüm 16 bu anahtarı seçim sayıyordu (KR099 aşılıyordu); sürüm 17'de seçim yalnız emirdeki ambalaj kaydı."
+OTO='{"verilenHammaddeler":{"r-kutu|Siyah|Standart":{"urunId":"r-kutu","renk":"Siyah","beden":"Standart","beklenen":1,"verilen":1}}}'
+ELLE='{"verilenHammaddeler":{"r-kutu|Siyah|Standart":{"urunId":"r-kutu","renk":"Siyah","beden":"Standart","beklenen":1,"verilen":3}}}'
+K17=$([ "$SURUM" -ge 17 ] && echo KR099 || echo tamam)
+AMB null; ATAMA g21 Paket '{"40":1}' "$OTO"; i0=$(iz); s0=$(mik rv-kutu)
+r=$(TESLIM g21 Paket '{"40":1}' - "$(SATIR kub -1)" "$(MAMUL 40 1)"); k "G21 seçimsiz + OTOMATİK verilen kutu, varsayılan Siyah −1 gönderilir (atölye / barkod / 1.744.107 yolu): $K17" "${r:-tamam}" "$K17"
+[ "$K17" = KR099 ] && k "G21b retten sonra hiçbir şey yazılmadı (fiş, hareket, atama, Siyah kutu)" "$(iz)|$(mik rv-kutu)" "$i0|$s0" || k "G21b (sürüm 16 AÇIĞI) varsayılan Siyah kutu TAHMİNLE düştü" "$(mik rv-kutu)" "$(echo "$s0 - 1" | bc)"
+ATAMA g21e Paket '{"40":1}' "$ELLE"; i0=$(iz)
+r=$(TESLIM g21e Paket '{"40":1}' - "$(SATIR kub -3)" "$(MAMUL 40 1)"); k "G21c seçimsiz + ELLE değiştirilmiş verilen kutu (3; renk yine varsayılan — iş verme ekranında renk seçilmez): $K17" "${r:-tamam}" "$K17"
+[ "$K17" = KR099 ] && k "G21d retten sonra hiçbir şey yazılmadı" "$(iz)" "$i0"
+ATAMA g21y Paket '{"40":1}' "$OTO"; i0=$(iz)
+r=$(TESLIM g21y Paket '{"40":1}' - "$(MAMUL 40 1)"); if [ "$SURUM" -ge 17 ]; then k "G21e seçimsiz + otomatik verilen kutu, kutu satırı HİÇ gönderilmez: KR099" "${r:-tamam}" "KR099"; else echo "  · G21e (sürüm $SURUM, yalnız gözlem) seçimsiz + otomatik verilen, kutu satırı yok: ${r:-tamam}"; fi
+ATAMA g21k Paket '{"40":2}' "$OTO"; i0=$(iz)
+r=$(DUS='["r-kutu|Siyah|Standart"]' TESLIM g21k Paket '{"40":1}' '{"40":1}' "$(SATIR kub -1)" "$(MAMUL 40 1)"); k "G21f seçimsiz KISMİ teslim (2'nin 1'i) + otomatik verilen: $K17" "${r:-tamam}" "$K17"
+AMB "'{\"renk\":\"Siyah\"}'::jsonb"; ATAMA g22 Paket '{"40":1}' "$ELLE"; s0=$(mik rv-kutu)
+r=$(TESLIM g22 Paket '{"40":1}' - "$(echo "$(SATIR kub -3)" | sed 's/"receteProses"/"ambalajRengi":true,"receteProses"/')" "$(MAMUL 40 1)"); k "G22 BİLİNÇLİ seçim Siyah (= verilenin rengi): kabul, elle verilen 3 düşer" "${r:-tamam}|$(mik rv-kutu)" "tamam|$(echo "$s0 - 3" | bc)"
+AMB "'{\"renk\":\"Beyaz\"}'::jsonb"; ATAMA g23 Paket '{"40":1}' "$OTO"; s0=$(mik rv-kutu); b0=$(mik rv-kutu-b)
+r=$(TESLIM g23 Paket '{"40":1}' - "$(echo "$(SATIR kub -1 r-beyaz Beyaz)" | sed 's/"receteProses"/"ambalajRengi":true,"receteProses"/')" "$(MAMUL 40 1)"); k "G23 BİLİNÇLİ seçim Beyaz, otomatik verilen Siyah: kabul, Beyaz −1, Siyah 0 (verilen anahtarı seçilen renge uymuyor)" "${r:-tamam}|$(mik rv-kutu-b)|$(mik rv-kutu)" "tamam|$(echo "$b0 - 1" | bc)|$s0"
+ATAMA g24 Paket '{"40":2}' "$OTO"; b0=$(mik rv-kutu-b)
+r=$(TESLIM g24 Paket '{"40":1}' '{"40":1}' "$(echo "$(SATIR kub -1 r-beyaz Beyaz)" | sed 's/"receteProses"/"ambalajRengi":true,"receteProses"/')" "$(MAMUL 40 1)"); k "G24a KISMİ (2'nin 1'i), seçim Beyaz: kabul, Beyaz −1" "${r:-tamam}|$(mik rv-kutu-b)" "tamam|$(echo "$b0 - 1" | bc)"
+r=$(TESLIM g24-k Paket '{"40":1}' - "$(echo "$(SATIR kub -1 r-beyaz Beyaz)" | sed 's/"receteProses"/"ambalajRengi":true,"receteProses"/')" "$(MAMUL 40 1)"); k "G24b kalan 1: kabul, Beyaz toplam −2 (çift tüketim yok)" "${r:-tamam}|$(mik rv-kutu-b)" "tamam|$(echo "$b0 - 2" | bc)"
+AMB "'{\"kutusuz\":true}'::jsonb"; ATAMA g25 Paket '{"40":1}' "$OTO"; s0=$(mik rv-kutu)
+r=$(TESLIM g25 Paket '{"40":1}' - "$(MAMUL 40 1)"); k "G25 KUTUSUZ + otomatik verilen kutu: kabul, kutu düşmez (R15: KR093 — kutusuzu tanımaz)" "${r:-tamam}|$(mik rv-kutu)" "$([ "$SURUM" -ge 16 ] && echo tamam || echo KR093)|$s0"
+r=$(ATAMA g25b Paket '{"40":1}' "$OTO"; TESLIM g25b Paket '{"40":1}' - "$(SATIR kub -1)" "$(MAMUL 40 1)"); k "G25b KUTUSUZ emre verilen kutu tüketimi gönderilirse: KR093 (R15: kabul)" "${r:-tamam}" "$([ "$SURUM" -ge 16 ] && echo KR093 || echo tamam)"
 AMB null
 echo "SONUÇ: $gecen geçti · $kalan kaldı"
