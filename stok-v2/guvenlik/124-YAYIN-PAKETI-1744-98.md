@@ -65,7 +65,7 @@ Ayrıca: `birim-recete-kimlik` özgün beklentisine döndü ("kopyalanan satır�
 | R15 ekran zinciri | — | Çıkan 14 · açılış kapısı 4 · reçete zinciri 12 · emir kimlik zinciri 8 · teslim × beden 5 · kısmi teslim 8 · ürün kartı 11 · teslim ölçümü (madde yok) · renksiz varyant 9 · reçete renk kimliği 5 — **hepsi temiz** |
 | `./yap.sh` | — | bütün denetimler temiz, derleme OK; yayın dalında yeniden derleme **aynı SHA** |
 | `./test/kosu.sh` | — | **275 senaryo · 275 AYNI · 0 FARKLI · 0 HATALI · 0 diğer**; birim ✗ yok; altın değişmedi |
-| 1.744.99 `kosu.sh` | — | (§6) |
+| 1.744.99 `kosu.sh` (geri dönüş) | — | **275 senaryo · 275 AYNI · 0 FARKLI · 0 HATALI**; birim ✗ yok (`claude/geri-donus-1744-99`) |
 
 Kayıtlar: `test/inceleme/kosu-1.744.98/kosu.log`, `test/inceleme/sonuc-1.744.98-r15/` (önce: `ONCE-1.744.94-recete_renk_kimligi.txt`).
 
@@ -112,7 +112,7 @@ Eski sürüm HTML'leri (1.744.48 / 83 / 85 / 87 / 89 / 90 / 94 / 95) olduğu gib
 3. **Etki:** 1.744.94 davranışı — yeni renk kopyasında eski kimlik yine taşınabilir (bugünkü durum), seçicide "Standart" yazar. Veri dönüşümü
    yok; 1.744.98'in yazdığı kayıtlar 1.744.94 tarafından okunur (yalnız alan silinmiş / doğru kimlik yazılmış satırlar).
 4. **R15 ile uyum:** 1.744.94 kodu R15 ile canlıda çalışıyor. Sunucu geri alınmaz.
-5. **Sınama:** 1.744.99 `kosu.sh` — (koşu bitince doldurulur).
+5. **Sınama:** 1.744.99 `kosu.sh` 275 senaryo · 275 AYNI · 0 FARKLI · 0 HATALI; birim ✗ yok; yap.sh temiz.
 
 ## 7. Canlı temizlik — ayrı onay (`123-ACIK7-TEMIZLIK.md`)
 
