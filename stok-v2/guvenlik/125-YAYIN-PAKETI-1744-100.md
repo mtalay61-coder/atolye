@@ -91,7 +91,30 @@ Düzeltmesi sürüm numarasını değiştirirdi (sınanmış 1.744.100 dosyası 
 
 ## 6. Main'e girecek dosyalar (`git diff --name-status origin/main...claude/yayin-1744-100`)
 
-DOSYA_LISTESI
+```
+M	DEVAM-NOTU.md
+A	atolye-erp-v1.744.100.html
+A	atolye-erp-v1.744.101.html
+M	src/.satir-haritasi.json
+M	src/015-sabitler.jsx
+M	src/055-recete.jsx
+M	src/152-stok.jsx
+M	src/160-urunkarti.jsx
+A	stok-v2/guvenlik/125-YAYIN-PAKETI-1744-100.md
+A	stok-v2/guvenlik/125-kosu-1744-100.txt
+A	stok-v2/guvenlik/125-kosu-1744-101.txt
+M	test/birim-recete-renk-kimlik.js
+M	test/birim-recete-sablon.js
+M	test/birim-yeni-renk-recete.js
+M	test/derle.js
+A	test/inceleme/ekran-eksik-eslesme.js
+M	test/inceleme/ekran-recete-renk-kimlik.js
+A	test/inceleme/sonuc-ekran-eksik-eslesme-1.744.100.txt
+A	test/inceleme/sonuc-ekran-eksik-eslesme-1.744.98.txt
+A	test/inceleme/sonuc-ekran-recete-renk-kimlik-1.744.100.txt
+```
+
+Silinen dosya yok (eski sürüm HTML'leri main'deki gibi kalır).
 
 `surum.json` listede YOK.
 
