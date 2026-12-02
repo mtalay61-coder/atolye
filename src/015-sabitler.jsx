@@ -493,9 +493,9 @@ const VIRMAN_SEBEPLERI = [
   "Hesaplar arası aktarım",
   "Kasa devri",
 ];
-const SURUM = "1.744.94";
-const SURUM_TARIHI = "2026-12-01";
-const SURUM_NOTU = "Reçetesi olan üründe seçilen renge bağlı reçete satırı yoksa üretim açılmıyor, eksik bağlantı gösteriliyor; üretim adımları tüketimle aynı kimlik esaslı renk eşleşmesiyle kuruluyor; üretim kartında Çıkan sütunu sunucu fişli teslimlerde doğru";
+const SURUM = "1.744.99";
+const SURUM_TARIHI = "2026-12-02";
+const SURUM_NOTU = "Önceki sağlam sürüme (1.744.94) dönüş — işlev aynı, yalnız sürüm numarası yüksek";
 
 // ================= SÜRÜM GEÇMİŞİ (23 Eylül, v1.421.0) =================
 // Kullanıcı: "Bundan sonra sürümlerde yaptığımız değişiklikleri sürüm geçmişine not edelim;
@@ -526,6 +526,7 @@ function donemKilidiEngel(tarihler, showToast, islem = "Kayıt") {
 const SAYFA_SEKMESI_ALANI = { muhasebe: "odemetahsilat", cekler: "odemetahsilat", odemerapor: "odemetahsilat", bankaexcel: "odemetahsilat", teklif: "siparis" };   // teklif: v1.723.0, Sipariş'in alt sekmesi
 
 const SURUM_GECMISI = [
+  { surum: "1.744.99", tarih: "02.12.2026", eklenen: [], degisen: ["GERİ DÖNÜŞ SÜRÜMÜ: 1.744.98'deki değişiklik (yeni renge kopyalanan reçete satırının renk kimliği, renksiz / gerçek \"Standart\" kaydı ayrımı, seçicide \"Renksiz\" / \"Standart (kayıt)\") bu sürümde YOK; kod 1.744.94 (yayındaki) ile aynıdır, yalnız numara aday 1.744.98'in üstündedir."], duzeltilen: [] },
   { surum: "1.744.94", tarih: "01.12.2026", eklenen: [], degisen: ["Üretim açılışı (elle, sipariş planlaması, hurda telafisi): ürünün reçetesinde hammaddeli satır varken seçilen renge bağlı hiçbir satır yoksa üretim açılmaz; uyarı seçilen rengi, reçetedeki mamul renklerini ve aynı adlı başka renk kaydına bağlı satırları gösterir. Reçetesiz ürünün akışı değişmedi.", "Üretim adımları reçeteden tüketimle aynı kimlik esaslı renk eşleşmesiyle kurulur (eskiden adla): renk adı değişen ya da aynı adlı iki renk kaydı olan üründe adımlar tüketimle tutarlı."], duzeltilen: [] },
   { surum: "1.744.92", tarih: "01.12.2026", eklenen: [], degisen: [], duzeltilen: ["Üretim kartında tamamlanan prosesin detayındaki hammadde tablosu, sunucu fişiyle (ÜRT-…) kesilen teslimlerde Çıkan'ı 0 ve \"eksik\" gösteriyordu; hareketler artık üretim kimliği ve prosesin fiş ailesiyle bulunuyor. Geri alınan (iptal) teslimler sayılmıyor, artan iadesi çıkıştan düşülüyor, mamul girişi tabloya girmiyor. Güncel reçetede proses için satır olduğu hâlde hiçbiri üretimin rengine / bedenine uymuyorsa ayrı uyarı çıkıyor (reçetesiz proses iletisinden ayrı)."] },
   { surum: "1.744.90", tarih: "01.12.2026", eklenen: [], degisen: [], duzeltilen: ["Gün sonunda ürün bağı doğrulanamayan (ürün kimliği bulunamayan eski) fiş satırları artık aynı adlı başka satırlarla birleşmiyor: her biri kendi satır kimliğiyle, o da yoksa tek başına ayrı satırda ve \"(ürün bağı doğrulanamadı)\" işaretiyle görünüyor; hiçbir karta tahminle bağlanmıyor (ekran, e-posta, Excel)."] },
