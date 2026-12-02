@@ -127,3 +127,20 @@ Eski sürüm HTML'leri (1.744.48 / 83 / 85 / 87 / 89 / 90 / 94 / 95) olduğu gib
 
 AÇIK-5 (geri alma kalıntı alanları), AÇIK-6 (fasoncular iş verme listesinde yok), AÇIK-3, K1, `recete-genis`, SF-261130001; kural (3) (karışık
 hammaddede renksiz önerisi — seçici artık "Renksiz" diye açıkça gösteriyor); deneme kayıtlarının temizliği (kullanıcı kararı).
+
+## 9. Günlük — 2 Aralık 2026: HTML'ler main'de (adım 1 tamam)
+
+Kullanıcı onayı: yayın dalını PR ile main'e birleştir; `surum.json` 1.744.94'te kalsın; 1.744.98'e geçiş ve 123 temizliği kapsam dışı.
+
+- Birleştirme öncesi: dal HEAD `d44a234499bf6e3ac8818d7550a66945a6e92b33`, main `224bc488…` dalın atası.
+  Daldaki özetler bu raporla aynı (98 `2e5dd383…3f404`, 99 `913c23ba…31dc2`). PR dosya listesinde (52 dosya) `surum.json` yok.
+- PR mtalay61-coder/atolye#377, `merge` yöntemi, baş SHA'ya sabitlenerek birleştirildi → main `a6b75da72454d6a8993cdaa633e1b0ece3356be2`.
+- Pages "pages build and deployment" (run 46833118960) → completed/success.
+
+| Dosya | main SHA-256 | site (HTTP 200) SHA-256 |
+|---|---|---|
+| `atolye-erp-v1.744.98.html` | `2e5dd3832882fbd3d27ed077e55abdf2362ab12f662075da271ffe77d53f3404` | aynı |
+| `atolye-erp-v1.744.99.html` | `913c23ba28851506d4bded612120210dabb746b89e026ab7d712c9368c331dc2` | aynı |
+
+- `surum.json` main'de ve sitede `{"surum": "1.744.94", "url": "atolye-erp-v1.744.94.html", …}`: kullanıcılar 1.744.94'te.
+- Canlı veriye dokunulmadı. Sıradaki adımlar (surum.json → 1.744.98, 123 temizliği) ayrı onay bekliyor.
