@@ -101,10 +101,11 @@ const planlaUretim = useCallback((satisSiparisId, girdiler) => {
         // seçiliyor (bkz. ambalajRengiUygula). Yalnızca siparişe bakmak, kalem bazlı seçimi
         // görmüyordu ve üretim hep reçetedeki varsayılan kutuyu (Standart) tüketiyordu.
         ambalaj: (() => {
-          const kalemAmbalaj = satirlar.find((x) => x.ambalaj && x.ambalaj.renk);
+          // "Kutusuz" (v1.744.104) da bir SEÇİMDİR: emre taşınır (tercih yoksa kutu, kutunun düştüğü adımda üretim kartından seçilir).
+          const kalemAmbalaj = satirlar.find((x) => x.ambalaj && (x.ambalaj.renk || x.ambalaj.kutusuz));
           if (kalemAmbalaj) return kalemAmbalaj.ambalaj;
           const kaynakSip = siparisler.find((x) => x.id === satisSiparisId);
-          return kaynakSip && kaynakSip.ambalaj && kaynakSip.ambalaj.renk ? kaynakSip.ambalaj : null;
+          return kaynakSip && kaynakSip.ambalaj && (kaynakSip.ambalaj.renk || kaynakSip.ambalaj.kutusuz) ? kaynakSip.ambalaj : null;
         })(),
         model: satirlar[0].urunAd,
         adet: satirlar.reduce((s, x) => s + x.miktar, 0),
@@ -150,7 +151,7 @@ const planlaUretim = useCallback((satisSiparisId, girdiler) => {
       // Hammadde+renk+beden bazında toplam ihtiyaç
       const ihtiyac = {};
       mamul.recete
-        .filter((r) => receteSatiriMamulRenginde(r, u.urunId, u.renk, u.renkId))
+        .filter((r) => /* "bu renkte kullanılmaz" (v1.744.102, AÇIK-8): tüketim / ihtiyaç yok */ !r.kullanilmaz && !ambalajKutusuzSatirMi(r, u, stok) && receteSatiriMamulRenginde(r, u.urunId, u.renk, u.renkId))
         .forEach((r) => {
           const bm = (u.bedenMiktarlari || []).find((x) => x.beden === receteSatiriBedenAdi(r, u.urunId, (u.bedenMiktarlari || []).map((y) => y.beden), u.olcuIdleri));
           const adet = r.mamulBeden === "Tüm Bedenler" ? toplamAdet : (bm ? bm.miktar : 0);

@@ -1,0 +1,40 @@
+ekran-eksik-eslesme · istemci 1.744.106 · PostgreSQL kipi (şablon b12_vosyr16) · Paket R sürüm 16
+
+■ O · reçete onaylanır (Beyaz eklenmeden önce tam reçete)
+  önce: {"durum":"onaysiz","onaylaPasif":false,"eksikler":[]}
+  sonra: {"durum":"onayli","onaylaPasif":null,"eksikler":[]}
+  ✓ O · reçete tam ve onaylandı
+
+■ R · Ekran Bot kartından "Beyaz" rengi eklenir (gerçek "Renk ekle" akışı)
+  bildirim: "Model rengi 1055 - Beyaz eklendi · reçete: 1 satır kopyalandı · DENEME HAMMADDE: eşleştirin (reçetede turuncu \"eşleştir…\")"
+  yeni mamul rengi: 1055 - Beyaz (kombi-mx664g19-a568) · Beyaz satırları: ["Kesim·ASTAR·Siyah/r-siyah"]
+  ✓ R1 · DENEME HAMMADDE için Beyaz satırı AÇILMADI (Kesim de Dikim de) — renksize kendiliğinden bağlanmadı; ASTAR sabit malzeme (Siyah) olarak açıldı
+  ✓ R2 · mevcut satırlar (elle seçilen Taba → Renksiz dahil) AYNEN: id, ad, kimlik
+  ✓ R3 · uyarı: bildirim boş kalan hammaddeyi ADIYLA söyler
+  ✓ R4 · hammadde kartları değişmedi (DENEME HAMMADDE hâlâ Bej + renksiz; varyant sayısı)
+
+■ R5 · Reçete sekmesi: kayıt, matris ve onay
+  onay paneli: {"durum":"eksik","onaylaPasif":true,"eksikler":["DENEME HAMMADDE (Kesim): 1055 - Beyaz rengi tanımsız","DENEME HAMMADDE (Dikim): 1055 - Beyaz rengi tanımsız"]}
+  boş ("eşleştir…") hücre: 2 · kart başlıkları: ["1 renk eksik"]
+  ✓ R5 · reçete KAYDEDİLDİ ama onay düştü: durum "eksik", "Onayla" pasif; eksik listesi DENEME HAMMADDE'nin Kesim ve Dikim'de Beyaz'ını söyler
+  ✓ R6 · matriste DENEME HAMMADDE'nin iki kartında Beyaz hücresi "eşleştir…"; başlık "1 renk eksik"
+
+■ U · Üretim › Yeni Üretim Siparişi · Ekran Bot · 1055 - Beyaz · 40 × 2
+  kapı: "Ekran Bot: reçete tamamlanmadan üretim açılamaz — DENEME HAMMADDE (Kesim): 1055 - Beyaz rengi tanımsız (+1 eksik daha)" · Oluştur pasif: true
+  ✓ U · üretim AÇILMADI: kapı reçetenin tamamlanmadığını ve DENEME HAMMADDE'nin Beyaz'ını söyler; "Oluştur" pasif; kayıt yok
+
+  (Beyaz mamul varyantları ölçü: ["b-40","b-41"])
+
+■ T1 · kapıdan geçmiş Beyaz üretimi · Kesim 40 × 2 (adımda ASTAR Beyaz'a bağlı; DENEME HAMMADDE'nin Beyaz satırı YOK)
+  teslim: Teslim kaydedilemedi — hiçbir değişiklik yapılmadı (KR098: Reçetede "Kesim" adımında "DENEME HAMMADDE" için "1055 - Beyaz" rengi eşleştirilmemiş — teslim kaydedilmedi. Reçetede bu hücreyi eşleştirin ya da "Bu ren)
+  üretimin hareketleri: [] · hammadde stoğu: {"v-ast-beyaz":100,"v-ast-siyah":100,"v-dh-bej":100,"v-dh-rs":100}
+  ✓ T1a · R16: teslim DURDU (KR098) — fiş / hareket yok; ekranda hammadde ve renk
+  ✓ T1b · DENEME HAMMADDE HİÇ düşmedi — renksiz varyant da Bej de başlangıçta (sessiz renksiz tüketim YOK)
+
+■ T2 · kapıdan geçmiş Beyaz üretimi · Dikim 40 × 2 (adımın tek hammaddesi DENEME HAMMADDE; Beyaz satırı YOK)
+  teslim: Teslim kaydedilemedi — hiçbir değişiklik yapılmadı (KR094: Reçetede "Dikim" adımının "1055 - Beyaz" rengine uyan satırı yok — teslim kaydedilmedi. Reçeteye bu rengin satırını ekleyin (ürün: Ekran Bot, adımın satı)
+  üretimin hareketleri: [] · fiş: 0
+  ✓ T2 · teslim DURDU (KR094): fiş yok, stok yok; renksiz varyant yine başlangıçta; ekranda neden
+
+  sayfa hatası: []
+SONUÇ: 11 geçti · 0 kaldı

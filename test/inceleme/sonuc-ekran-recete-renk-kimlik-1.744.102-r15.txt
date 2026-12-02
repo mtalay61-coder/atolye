@@ -1,0 +1,21 @@
+ekran-recete-renk-kimlik · istemci 1.744.102 · PostgreSQL kipi (şablon b12_vosyr15) · Paket R sürüm 15
+  önce: ["Siyah/r-siyah · Bej/r-bej","Taba/- · Standart/r-standart"]
+
+■ E · Ekran Bot kartından "Vizon Yılan" rengi eklenir (gerçek "Renk ekle" akışı)
+  toast: "Model rengi 1055 - Vizon Yılan eklendi · reçete: 0 satır kopyalandı · DENEME HAMMADDE: eşleştirin (reçetede turuncu \"eşleştir…\")"
+  sonra: ["Siyah/r-siyah · Bej/r-bej","Taba/- · Standart/r-standart"]
+  yeni rengin kaydı (ürün varyantı): kombi-mx60hzzp-hfej
+  ✓ E1 · yeni Vizon Yılan için DENEME HAMMADDE satırı AÇILMADI (renksize kendiliğinden bağlanmadı; 1.744.98: "Standart" açılıyordu)
+  ✓ E1b · renk ürüne eklendi (varyantın renk kaydı var)
+  ✓ E1c · uyarı: toast "DENEME HAMMADDE: eşleştirin" der
+  ✓ E2 · Siyah satırı değişmedi (Bej / r-bej, mamul r-siyah)
+  ✓ E3 · Taba satırının gerçek Standart KAYDI bağı korundu (adı yüzünden silinmedi); başka satır eklenmedi
+
+■ E4 · Reçete sekmesi: renk seçicisinde renksiz hücreler
+  renk kutuları (değer=yazı): ["Bej=Bej|","Standart=Standart (kayıt)|standart-kayit","bos=eşleştir…|"]
+  ✓ E4 · seçici: Vizon hücresi boş "eşleştir…" (uyarı), Taba (gerçek Standart kaydı) "Standart (kayıt)", Bej "Bej"
+  kart başlığı: "1 renk eksik"
+  ✓ E5 · kart başlığı eksik rengi sayar ("1 renk eksik")
+
+  sayfa hatası: []
+SONUÇ: 7 geçti · 0 kaldı

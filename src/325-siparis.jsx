@@ -437,7 +437,7 @@ function SiparisModule({ cop, aktifSekme, onSiparisGitGlobal, mobilBolumAyari, o
     // Bu durumda sipariş girilebilir ama üretimde o hammadde düşmez — sessiz kalmamalı.
     const eksikHammaddeler = receteRenkKapsamEksikleri(seciliUrun, stok)
       .filter((e) => e.eksikRenkler.includes(kRenk))
-      .map((e) => e.hammaddeAd + (e.proses ? ` (${e.proses})` : ""));
+      .map((e) => receteKartEtiketi(e) + (e.proses ? ` (${e.proses})` : ""));
     if (eksikHammaddeler.length > 0) {
       return { durum: "hammaddeEksik", satirSayisi: buRenk.length, eksikHammaddeler };
     }
@@ -660,7 +660,7 @@ function SiparisModule({ cop, aktifSekme, onSiparisGitGlobal, mobilBolumAyari, o
           i === mevcutIndex
             // Notlar EKLENİR (eskiler korunur): ikinci "Ekle" miktar artırmak içindir, önce yazılan
             // notu sessizce silmesin.
-            ? { ...k, miktar: k.miktar + x.miktar, birimFiyat: olcuFiyati(x.beden), paraBirimi: kParaBirimi, ambalaj: kAmbalajRenk ? { renk: kAmbalajRenk } : k.ambalaj,
+            ? { ...k, miktar: k.miktar + x.miktar, birimFiyat: olcuFiyati(x.beden), paraBirimi: kParaBirimi, ambalaj: kAmbalajRenk === AMBALAJ_KUTUSUZ ? { kutusuz: true } : kAmbalajRenk ? { renk: kAmbalajRenk } : k.ambalaj,
                 ...(kdvAktif ? { kdvOrani: kKdvDeger } : {}),
                 ...(notlar.length ? { notlar: notlariTekille([...kalemNotlari(k), ...notlar]), aciklama: undefined } : {}) }
             : k
@@ -680,7 +680,7 @@ function SiparisModule({ cop, aktifSekme, onSiparisGitGlobal, mobilBolumAyari, o
             // Kutu tercihi kaleme yazılır. Boşsa alan hiç oluşmaz; "seçildi ama rengi yok" gibi
             // yanıltıcı bir durum kalmasın.
             // urunId tutulmaz: hangi ambalaj ürünü olduğu reçeteden gelir, burada yalnızca renk sapması saklanır.
-            ambalaj: kAmbalajRenk ? { renk: kAmbalajRenk } : null,
+            ambalaj: kAmbalajRenk === AMBALAJ_KUTUSUZ ? { kutusuz: true } : kAmbalajRenk ? { renk: kAmbalajRenk } : null,
             // Boşsa alan hiç yazılmıyor (eski kayıtlarla aynı biçim).
             ...(notlar.length ? { notlar } : {}),
           },
@@ -1906,9 +1906,13 @@ function SiparisModule({ cop, aktifSekme, onSiparisGitGlobal, mobilBolumAyari, o
                     value={kAmbalajRenk}
                     onChange={(e) => setKAmbalajRenk(e.target.value)}
                     style={inputStyle}
-                    title="Reçetedeki ambalaj renginin yerine geçer. Boş bırakılırsa reçetedeki renk kullanılır."
+                    title="Kutu rengi ya da bilinçli kutusuz. Boş bırakılırsa kutu, kutunun düştüğü üretim adımında üretim kartından seçilir (v1.744.104)."
+                    data-kalem-kutu-sec="1"
                   >
-                    <option value="">Reçetedeki kutu rengi</option>
+                    {/* BOŞ = SEÇİLMEDİ (v1.744.104): reçetedeki varsayılan renk artık kendiliğinden düşmez; kutu adımında seçilir. "Kutusuz"
+                        BİLİNÇLİ seçimdir — kutu düşmez, ihtiyaçta sayılmaz. */}
+                    <option value="">Ambalajlamada seçilecek</option>
+                    <option value={AMBALAJ_KUTUSUZ}>Kutusuz</option>
                     {kAmbalajRenkleri.map((r) => <option key={r} value={r}>{r}</option>)}
                   </select>
                 </Field>

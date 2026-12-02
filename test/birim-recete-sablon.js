@@ -102,7 +102,8 @@ bekle("geçmişten hatırlanan işaretli (Siyah Süet → Bağcık Siyah*)", ren
 bekle("bilinmeyen boş (Pudra Süet → Bağcık)", renkOf("Bağcık", "Pudra Süet"), "BOŞ");
 bekle("bilinmeyen boş (Pudra Süet → Taban)", renkOf("Taban", "Pudra Süet"), "BOŞ");
 bekle("tek renkli hammadde sabit (Yapıştırıcı Beyaz)", renkOf("Yapıştırıcı", "Pudra Süet"), "Beyaz");
-bekle("'Standart' rengi olan sabit (Silme Suyu)", renkOf("Silme Suyu", "Taba Süet"), "Standart");
+// v1.744.100 (kullanıcı kararı): Silme Suyu burada Standart + Mavi — gerçek rengi olan hammaddede renksiz kendiliğinden seçilmez.
+bekle("'Standart' + gerçek renk (Silme Suyu: Standart, Mavi): renksiz önerilmez, boş", renkOf("Silme Suyu", "Taba Süet"), "BOŞ");
 bekle("boşlar listelenir", u4.bosEslesmeler.some((b) => b.hammaddeAd === "Taban" && b.mamulRenk === "Pudra Süet"), true);
 bekle("başka hammaddedeki karar da öneri (normal eklemeyle aynı): Taban Siyah*", renkOf("Taban", "Siyah Süet"), "Siyah*");
 bekle("geçmiş sayısı", u4.gecmisSayisi, 2);

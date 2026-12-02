@@ -11,6 +11,9 @@
 //   E1 yeni Vizon satırı: ad "Standart", renk kimliği YOK (1.744.94: Bej'in kimliği kalıyordu) · mamul kimliği Siyah'ın DEĞİL
 //   E2 Siyah satırı değişmedi (Bej / r-bej) · E3 yeni satır gerçek "Standart" kaydına bağlanmadı; Taba'nın gerçek Standart bağı KORUNDU
 //   E4 reçete renk seçicisi: Vizon "Renksiz", Taba "Standart (kayıt)" yazar; ikisinin değeri (veri) "Standart" kalır
+// v1.744.100 (kullanıcı, 2 Aralık: "beyaz yeni renk ekledim otomatik renksiz ile eşleşti … otomatik renksiz ile eşleşmemeli, uyarı verip boş
+// kalmalı; yeni hammadde eklediğimdeki gibi olmalı"): DENEME HAMMADDE'nin gerçek rengi (Bej) var → yeni Vizon için satır AÇILMAZ, matriste
+// "eşleştir…" kalır, toast "DENEME HAMMADDE: eşleştirin" der. E1/E3/E4 beklentileri buna göre (1.744.98'de satır "Standart" açılıyordu).
 const fs = require("fs"), path = require("path");
 const { ekranAc, yenile, O } = require(path.join(__dirname, "../ekran/ortak-ekran.js"));
 const { Client } = require(process.env.KOPRU_PG || "pg");
@@ -50,26 +53,34 @@ const surum = () => (fs.readFileSync(path.join(ISTEMCI, "src/015-sabitler.jsx"),
   if (process.env.EKRAN_GORUNTU) await s.screenshot({ path: process.env.EKRAN_GORUNTU, fullPage: true });
   await s.locator("[data-kart-renk-ekle-ac]:visible").first().click({ timeout: 8000 }); await s.waitForTimeout(400);
   await s.locator("[data-kart-renk-arama]:visible").first().fill("Vizon Yılan"); await s.waitForTimeout(300);
-  await s.locator("[data-kart-renk-ekle]:visible").first().click({ timeout: 8000 }); await s.waitForTimeout(5000);
+  await s.locator("[data-kart-renk-ekle]:visible").first().click({ timeout: 8000 });
+  // Toast kısa süre görünür (Stok v2'de sunucu sonucundan sonra): 10 sn boyunca gövde metninde "eşleştirin" uyarısı aranır.
+  let toast = "";
+  for (let i = 0; i < 50 && !toast; i++) { toast = await s.evaluate(() => (document.body.innerText.match(/[^\n]*eşleştirin[^\n]*/) || [""])[0]); if (!toast) await s.waitForTimeout(200); }
+  yaz(`  toast: ${JSON.stringify(toast)}`);
+  await s.waitForTimeout(2000);
   const sonra = await recete();
   yaz(`  sonra: ${JSON.stringify(sonra)}`);
   // Model rengi kodlaması adı kodla açar ("1055 - Vizon Yılan"); satır adla değil içerikle bulunur.
   const vizon = sonra.find((x) => /Vizon Yılan\//.test(x)) || "(satır yok)";
   const vizonKimlik = (await c.query(`select v.renk_id from public.stk_varyant v join public.stk_renk r on r.id = v.renk_id where v.urun_id = 'ekr-bot' and r.ad like '%Vizon Yılan' limit 1`)).rows.map((r) => r.renk_id)[0] || null;
   yaz(`  yeni rengin kaydı (ürün varyantı): ${vizonKimlik}`);
-  k_("E1 · yeni Vizon Yılan satırı açıldı; hammadde rengi \"Standart\" (renksiz), renk KİMLİĞİ YOK (Siyah satırının Bej kimliği taşınmadı)",
-    vizon.split(" · ")[1], "Standart/-");
-  k_("E1b · yeni satır YENİ rengin kimliğini taşır (ürün varyantının renk kaydı; Siyah'ınki değil)", [vizon.split(" · ")[0].split("/")[1], !!vizonKimlik], [vizonKimlik, true]);
+  k_("E1 · yeni Vizon Yılan için DENEME HAMMADDE satırı AÇILMADI (renksize kendiliğinden bağlanmadı; 1.744.98: \"Standart\" açılıyordu)", vizon, "(satır yok)");
+  k_("E1b · renk ürüne eklendi (varyantın renk kaydı var)", !!vizonKimlik, true);
+  k_("E1c · uyarı: toast \"DENEME HAMMADDE: eşleştirin\" der", /DENEME HAMMADDE: eşleştirin/.test(toast), true);
   k_("E2 · Siyah satırı değişmedi (Bej / r-bej, mamul r-siyah)", sonra.find((x) => x.startsWith("Siyah/")), "Siyah/r-siyah · Bej/r-bej");
-  k_("E3 · yeni Vizon satırı gerçek \"Standart\" kaydına bağlanmadı; Taba satırının gerçek Standart KAYDI bağı korundu (adı yüzünden silinmedi)",
-    [vizon.includes("r-standart"), sonra.find((x) => x.startsWith("Taba/"))], [false, "Taba/- · Standart/r-standart"]);
+  k_("E3 · Taba satırının gerçek Standart KAYDI bağı korundu (adı yüzünden silinmedi); başka satır eklenmedi",
+    [sonra.length, sonra.find((x) => x.startsWith("Taba/"))], [2, "Taba/- · Standart/r-standart"]);
   yaz(`\n■ E4 · Reçete sekmesi: renk seçicisinde renksiz hücreler`);
   await kartAc();
   await s.locator('button:has-text("Reçete"):visible').first().click({ timeout: 8000 }).catch(() => {}); await s.waitForTimeout(1500);
   const kutular = await s.evaluate(() => [...document.querySelectorAll("[data-recete-renk-kutu]")].filter((b) => b.offsetParent).map((b) => `${b.getAttribute("data-recete-renk-kutu")}=${b.textContent.trim()}|${b.getAttribute("data-recete-renk-tur") || ""}`).sort());
   yaz(`  renk kutuları (değer=yazı): ${JSON.stringify(kutular)}`);
-  k_("E4 · seçici: Vizon (kimliksiz) \"Renksiz\", Taba (gerçek Standart kaydı) \"Standart (kayıt)\", Bej \"Bej\"; iki \"Standart\" hücrenin değeri aynı",
-    kutular, ["Bej=Bej|", "Standart=Renksiz|renksiz", "Standart=Standart (kayıt)|standart-kayit"]);
+  k_("E4 · seçici: Vizon hücresi boş \"eşleştir…\" (uyarı), Taba (gerçek Standart kaydı) \"Standart (kayıt)\", Bej \"Bej\"",
+    kutular, ["Bej=Bej|", "Standart=Standart (kayıt)|standart-kayit", "bos=eşleştir…|"]);
+  const eksik = await s.evaluate(() => (document.body.innerText.match(/\d+ renk eksik/) || [""])[0]);
+  yaz(`  kart başlığı: ${JSON.stringify(eksik)}`);
+  k_("E5 · kart başlığı eksik rengi sayar (\"1 renk eksik\")", eksik, "1 renk eksik");
   yaz(`\n  sayfa hatası: ${JSON.stringify(a.hatalar)}`); yaz(`SONUÇ: ${gecen} geçti · ${kalan} kaldı`);
   fs.writeFileSync(path.join(__dirname, `sonuc-ekran-recete-renk-kimlik-${surum()}.txt`), satirlar.join("\n") + "\n");
   await a.tarayici.close(); await a.k.kapat(); await c.end(); process.exit(kalan ? 1 : 0);

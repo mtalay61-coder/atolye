@@ -115,6 +115,15 @@ const uretimTeslimSunucuyaKes = useCallback(async ({ hazirlik, siparis, atamaId,
   const { yuk, etkStok, etkCari, etkUretim, etkSiparis, stokHareketleri, cariHareketleri } = hazirlik;
   teslimSuruyorRef.current.add(atamaId);
   let r;
+  // KUTUSUZ EMRİN KUTU ADIMI (v1.744.104): sunucu Paket R 16'dan eskiyse kutusuzu tanımaz, kutu tüketimi bekleyip reddeder — gönderilmeden
+  // açık nedenle durulur (iş ustada açık kalır).
+  const _adim = ((yuk && yuk.fis && yuk.fis.ek) || {}).proses || "";
+  const _urun = uretimUrunu(siparis, stok);
+  if (_urun && (_urun.recete || []).some((x) => (x.proses || "") === _adim && !x.kullanilmaz && ambalajKutusuzSatirMi(x, siparis, stok)
+      && receteSatiriMamulRenginde(x, _urun.id, siparis.renk, siparis.renkId)) && !(await kutusuzSunucudaTanimliMi())) {
+    showToast("Teslim kaydedilmedi — bu emir \"Kutusuz\" ama sunucu bu seçimi henüz tanımıyor (Paket R sürüm 16 gerekli). Üretim kartında kutu rengini seçin ya da sunucu güncellenince yeniden deneyin.");
+    return false;
+  }
   try {
     r = await fisKesGonder(yuk);
   } catch (e) {
@@ -135,7 +144,7 @@ const uretimTeslimSunucuyaKes = useCallback(async ({ hazirlik, siparis, atamaId,
   if (bolumMesaji) showToast(bolumMesaji);
   showToast(`${no} · ${mesaj}`);
   return true;
-}, [showToast, setStok, setCariler, setUretim, setSiparisler, setFisDefteri]);
+}, [showToast, stok, setStok, setCariler, setUretim, setSiparisler, setFisDefteri]);
 
 const uretimProsesAtamaTeslimAl = useCallback((uretimId, prosesAdi, atamaId, sonuc) => {
   const sunucuYolu = fisKesYolu();
@@ -276,6 +285,10 @@ const uretimProsesAtamaTeslimAl = useCallback((uretimId, prosesAdi, atamaId, son
           // anahtar atlanır, reçeteden hesaplanan anahtar kalan teslimin kendi adedi kadar düşülür.
           if (atama.hammaddeDusuldu && !Array.isArray(atama.dusulenHammaddeler)) return false;
           if (r.proses !== prosesAdi || !receteSatiriMamulRenginde(r, urun && urun.id, siparis.renk, siparis.renkId) || r.hammaddeUrunId !== p.id) return false;
+          // "BU RENKTE KULLANILMAZ" (v1.744.102, AÇIK-8): kullanıcının bilinçli kararı — tüketim yok (sunucu R16 da beklemez; gelirse KR093).
+          if (r.kullanilmaz) return false;
+          // KUTUSUZ emir (v1.744.104): değişken ambalaj satırı tüketilmez (sunucu R16 da beklemez).
+          if (ambalajKutusuzSatirMi(r, siparis, stok)) return false;
           // TAMİR atamasında reçetenin TAMAMI değil, yalnızca SEÇİLEN hammaddeler yeniden çıkar.
           // Sökülüp yeniden kullanılan parçalar için ikinci kez malzeme düşmek, stoğu yanlış
           // gösterir; hiç düşmemek de kullanılan malzemeyi görünmez kılardı. Seçim kullanıcıda.

@@ -35,6 +35,8 @@ function siparisHammaddeIhtiyaci(siparis, stok, tumSiparisler, stokRez, kurlar) 
     if (satirlar.length === 0) { recetesizKalem++; return; }
 
     satirlar.forEach((r) => {
+      if (r.kullanilmaz) return;   // "bu renkte kullanılmaz" (v1.744.102): ihtiyaç yok
+      if (ambalajKutusuzSatirMi(r, siparis, stok, k)) return;   // kutusuz kalem / emir (v1.744.104): kutu ihtiyacı yok
       const etkinRenk = ambalajRengiUygula(r, siparis, stok, k);
       const anahtar = `${r.hammaddeUrunId}|${etkinRenk}|${r.beden}|${r.proses || ""}`;
       if (!(anahtar in index)) {
@@ -84,41 +86,62 @@ function siparisHammaddeIhtiyaci(siparis, stok, tumSiparisler, stokRez, kurlar) 
   return { kalemler: sonuc, recetesizKalem };
 }
 
-// Bir ürünün reçetesinde HANGİ MAMUL RENKLERİN eksik kaldığını bulur.
+// REÇETE KARTI (v1.744.104, AÇIK-8 — kullanıcı: "aynı adımda aynı hammaddeye ait kartlar bağımsız tüketim kalemleriyse her kart ayrı
+// denetlenmeli"). Ekrandaki kart = eklemeId + hammadde + proses (145 `receteGrupla`); pozisyon satırı ("1. Renk" / "2. Renk") kartın içinde
+// ayrı bir kullanımdır. Kapsam denetimleri bu anahtarla yapılır — sunucu (Paket R sürüm 16, KR096 / KR098) aynı anahtarı kullanır:
+// hammadde + açıklama + eklemeId (adım zaten ayrı). 4 MM ve 8 MM SÜNGER iki karttır; 4 MM tamam diye 8 MM'in boş renkleri gizlenmez.
+function receteKartAnahtari(r) {
+  return `${r.hammaddeUrunId}|${r.proses || ""}|${r.aciklama || ""}|${r.eklemeId || ""}`;
+}
+// POZİSYON KARTI KİMDE GEREKLİ (v1.744.104): "N. Renk" açıklamalı satır yalnız N'inci bileşeni OLAN model rengine uygulanır — yeni renk
+// eşleştirmesiyle (`grupYeniRenkSatirlari` (b)) ve sunucuyla aynı kural: "1004 - Kırmızı/Bej" iki bileşenli, "1028 - Siyah" ya da düz
+// "Siyah" tek bileşenli. Tek bileşenli renkte "2. Renk" kartının boş olması EKSİK değildir.
+function recetePozisyonRengeUygulanirMi(aciklama, mamulRenk) {
+  const m = String(aciklama || "").match(/^(\d+)\. Renk$/);
+  if (!m) return true;
+  const n = parseInt(m[1], 10);
+  return kombinasyonEtiketiFormatindaMi(mamulRenk) ? !!kombinasyonRengiCoz(mamulRenk, n) : n === 1;
+}
+
+// Bir ürünün reçetesinde HANGİ MAMUL RENKLERİN eksik kaldığını bulur (kart başına).
 //
 // Beden kapsamından (receteKapsamEksikleri) farklı bir eksiklik türü: orada bir renk için bazı
-// bedenler eksiktir; burada ise bir hammadde, bazı model renkleri için HİÇ tanımlanmamıştır.
+// bedenler eksiktir; burada ise bir kart, bazı model renkleri için HİÇ tanımlanmamıştır.
 // Bağcık üç renge tanımlanıp diğer üçü boş bırakıldığında, o üç renkli üretimde bağcık hiç
 // düşmez ve eksik ancak sayımda fark edilir.
-// `stok` verilirse ambalaj satırları kapsam denetiminden MUAF tutulur: ambalaj rengi siparişte
-// seçildiği için reçetede tüm renkleri kapsaması beklenmez. Muafiyet olmadan her ambalaj satırı
-// "eksik renk" uyarısı üretiyor ve gerçek eksikleri gürültüde boğuyordu.
+// KUTU ARTIK MUAF DEĞİL (v1.744.104 — kullanıcı: "kutu da denetlensin"). Eskiden değişken ambalaj satırları muaftı ("ambalaj rengi
+// siparişte seçilir"); ama satır yoksa o renkte kutu hiç düşmüyordu. Kutusuz satılan renk için hücrede "Bu renkte kullanılmaz" seçilir.
+// "Bu renkte kullanılmaz" satırı (v1.744.102) hücreyi kapsar. `stok` yalnız kutu işareti için (`kutu: true` — ileti / ekran).
 function receteRenkKapsamEksikleri(urun, stok) {
   if (!urun || !Array.isArray(urun.recete) || urun.recete.length === 0) return [];
   const mamulRenkler = Array.from(new Set((urun.variants || []).map((v) => v.renk)));
   if (mamulRenkler.length === 0) return [];
-
-  // Hammadde + proses bazında hangi renklerin kapsandığı.
-  const gruplar = {};
+  const gruplar = new Map();
   urun.recete.forEach((r) => {
-    // Muafiyet yalnızca DEĞİŞKEN ambalaj satırlarına: sabit ambalaj satırı sıradan bir malzemedir,
-    // rengi reçetede seçilir ve tüm model renklerini kapsaması beklenir.
-    if (stok && ambalajDegiskenSatirMi(r, (stok || []).find((x) => x.id === r.hammaddeUrunId))) return;
-    const anahtar = `${r.hammaddeUrunId}|${r.proses || ""}`;
-    if (!gruplar[anahtar]) {
-      gruplar[anahtar] = { hammaddeAd: r.hammaddeAd, proses: r.proses || "", renkler: new Set() };
+    const anahtar = receteKartAnahtari(r);
+    if (!gruplar.has(anahtar)) {
+      gruplar.set(anahtar, { hammaddeAd: r.hammaddeAd, hammaddeUrunId: r.hammaddeUrunId, proses: r.proses || "", aciklama: r.aciklama || "", eklemeId: r.eklemeId || "",
+        kutu: !!stok && ambalajDegiskenSatirMi(r, (stok || []).find((x) => x.id === r.hammaddeUrunId)), renkler: new Set() });
     }
-    gruplar[anahtar].renkler.add(r.mamulRenk);
+    gruplar.get(anahtar).renkler.add(r.mamulRenk);
   });
-
+  // Aynı adımda aynı hammaddenin (ve açıklamanın) birden çok kartı varsa ileti hangisi olduğunu söyler ("2. kart").
+  const kartSirasi = new Map();
   const eksikler = [];
-  Object.values(gruplar).forEach((g) => {
-    const eksik = mamulRenkler.filter((mr) => !g.renkler.has(mr));
-    if (eksik.length > 0) {
-      eksikler.push({ hammaddeAd: g.hammaddeAd, proses: g.proses, eksikRenkler: eksik });
-    }
+  gruplar.forEach((g) => {
+    const temel = `${g.hammaddeUrunId}|${g.proses}|${g.aciklama}`;
+    const sira = (kartSirasi.get(temel) || 0) + 1;
+    kartSirasi.set(temel, sira);
+    const eksik = mamulRenkler.filter((mr) => !g.renkler.has(mr) && recetePozisyonRengeUygulanirMi(g.aciklama, mr));
+    if (eksik.length > 0) eksikler.push({ hammaddeAd: g.hammaddeAd, proses: g.proses, aciklama: g.aciklama, eklemeId: g.eklemeId, kutu: g.kutu, kartSira: sira, eksikRenkler: eksik });
   });
+  // Kart sırası yalnız aynı temelde birden çok kart varsa yazılır.
+  eksikler.forEach((e) => { const t = [...gruplar.values()].filter((g) => g.hammaddeAd === e.hammaddeAd && g.proses === e.proses && g.aciklama === e.aciklama).length; if (t < 2) e.kartSira = null; });
   return eksikler;
+}
+// Eksik kartın okunur adı: "SÜNGER · 2. kart", "DERİ · 2. Renk", "KUTU".
+function receteKartEtiketi(e) {
+  return `${e.hammaddeAd || "?"}${e.aciklama ? ` · ${e.aciklama}` : ""}${e.kartSira ? ` · ${e.kartSira}. kart` : ""}`;
 }
 
 function receteKapsamEksikleri(urun, mamulRenk, mamulBedenler) {
@@ -132,7 +155,7 @@ function receteKapsamEksikleri(urun, mamulRenk, mamulBedenler) {
   urun.recete
     .filter((r) => r.mamulRenk === mamulRenk)
     .forEach((r) => {
-      const anahtar = `${r.hammaddeUrunId}|${r.proses || ""}|${r.aciklama || ""}`;
+      const anahtar = receteKartAnahtari(r);   // kart başına (v1.744.104; sunucu KR096 ile aynı)
       if (!gruplar[anahtar]) {
         gruplar[anahtar] = { hammaddeAd: r.hammaddeAd, proses: r.proses || "", aciklama: r.aciklama || "", kapsanan: new Set(), tumBedenlerMi: false };
       }
@@ -205,11 +228,42 @@ function ambalajRenkSecenekleri(mamul, stok) {
 // Kalem seviyesi asıl olandır: aynı siparişte farklı modeller farklı kutuya girebilir, hatta aynı
 // modelin iki rengi farklı kutu isteyebilir. Sipariş seviyesi ise "bu siparişin tamamı şu kutuya"
 // demek isteyenler için kısayol olarak kalır — kalem kendi tercihini belirtmediğinde devreye girer.
+// KUTU SEÇİMİ (v1.744.104 — kullanıcı: "Kutu da denetlensin. Ancak kutu seçimi ambalajlama aşamasında yapılıyorsa kontrol o aşamada çalışsın;
+// önceki üretim teslimlerini kutu henüz seçilmedi diye durdurmasın. Bilinçli 'kutusuz' seçim ile eksik kutu seçimi ayrı olsun").
+// Tercih kalemde (`kalem.ambalaj`) ya da emirde (`siparis.ambalaj`): { renk } seçilmiş kutu rengi · { kutusuz: true } BİLİNÇLİ kutusuz ·
+// yok = SEÇİLMEMİŞ. Seçilmemiş kutu, kutunun düştüğü adımın teslimine kadar seçilmeli (üretim kartı); sunucu (R16) o adımda KR099 ile durdurur,
+// reçetedeki varsayılan rengi tahminle düşmez. Kutusuz emirde değişken ambalaj satırı ne tüketilir ne ihtiyaçta sayılır.
+const AMBALAJ_KUTUSUZ = "__kutusuz__";
+function ambalajTercihi(siparis, kalem) {
+  if (kalem && kalem.ambalaj && (kalem.ambalaj.renk || kalem.ambalaj.kutusuz)) return kalem.ambalaj;
+  return (siparis && siparis.ambalaj && (siparis.ambalaj.renk || siparis.ambalaj.kutusuz)) ? siparis.ambalaj : null;
+}
+function ambalajKutusuzSatirMi(receteSatiri, siparis, stok, kalem) {
+  const t = ambalajTercihi(siparis, kalem);
+  if (!t || !t.kutusuz || !receteSatiri) return false;
+  return ambalajDegiskenSatirMi(receteSatiri, (stok || []).find((x) => x.id === receteSatiri.hammaddeUrunId));
+}
+// Üretim emrinin bu adımında kutu seçimi gerekli mi? Döner: null (gerekmez / seçilmiş) | { hammaddeler: [{ id, ad, renkler }] }.
+// Yalnız BU adımın, emrin rengine uyan, "kullanılmaz" olmayan değişken ambalaj satırları sayılır — önceki adımlar etkilenmez.
+function uretimKutuSecimiGerekli(siparis, urun, proses, stok) {
+  if (!siparis || !urun || ambalajTercihi(siparis, null)) return null;
+  const satirlar = (urun.recete || []).filter((r) => r && !r.kullanilmaz && (r.proses || "") === (proses || "")
+    && receteSatiriMamulRenginde(r, urun.id, siparis.renk, siparis.renkId)
+    && ambalajDegiskenSatirMi(r, (stok || []).find((x) => x.id === r.hammaddeUrunId)));
+  if (!satirlar.length) return null;
+  const hammaddeler = Array.from(new Set(satirlar.map((r) => r.hammaddeUrunId))).map((id) => {
+    const h = (stok || []).find((x) => x.id === id);
+    return { id, ad: (h && h.ad) || (satirlar.find((r) => r.hammaddeUrunId === id) || {}).hammaddeAd || "Kutu",
+      renkler: Array.from(new Set(((h && h.variants) || []).map((v) => v.renk).filter((x) => x && !stokV2YerTutucuMu(x)))) };
+  });
+  return { hammaddeler };
+}
+
 function ambalajRengiUygula(receteSatiri, siparis, stok, kalem) {
   const tercih = (kalem && kalem.ambalaj && kalem.ambalaj.renk)
     ? kalem.ambalaj
     : (siparis && siparis.ambalaj);
-  if (!tercih || !tercih.renk) return receteSatiri.renk;
+  if (!tercih || !tercih.renk) return receteSatiri.renk;   // kutusuz ({ kutusuz: true }) renk değildir: satırı çağıran atlar (`ambalajKutusuzSatirMi`)
   // Normal akışta yalnızca RENK saklanır: reçetedeki ambalaj tipli satırların rengi değiştirilir.
   // Hangi kutu ürününün kullanıldığı zaten reçetede yazılıdır, kullanıcıya tekrar sordurmaya gerek yok.
   // `urunId` dallanması yalnızca GERİYE DÖNÜK UYUM içindir — bu alanın yazıldığı sürümde
@@ -541,17 +595,36 @@ function sablonRengiCoz(sa, mr, ctx, gecmisHarita) {
   const h = ctx.tumUrunler.find((u) => u.id === sa.hammaddeUrunId)
     || { id: sa.hammaddeUrunId, variants: hammaddeRenkSecenekleri(sa.hammaddeUrunId, ctx.tumUrunler).map((renk) => ({ renk, beden: "" })), kartYok: true };
   if (!h.kartYok && urunRenksizMi(h)) return { renk: sa.renk || "Standart", gecmis: false };
-  const nrm = (x) => String(x || "").trim().toLocaleLowerCase("tr-TR");
-  const hRenkler = Array.from(new Set((h.variants || []).map((v) => v.renk).filter(Boolean)));
   const kombi = kombinasyonEtiketiFormatindaMi(mr);
   const pozisyonRengi = kombi ? (kombinasyonRengiCoz(mr, sa.pozisyon || 1) || mr) : mr;
+  return hammaddeOtomatikRengi(h, pozisyonRengi, gecmisHarita, sa.proses);
+}
+
+// HAMMADDE RENGİNİ KENDİLİĞİNDEN SEÇ — "Reçeteye Ekle" (160), yeni mamul rengi / eksik eşleşme / şablon / stok değişimi (055) AYNI kural.
+// Sıra: (1) mamul (pozisyon) rengiyle AYNI ADLI hammadde rengi; (2) geçmiş reçete kararı (kırmızı, `gecmis: true`); (3) "Standart" yalnız
+// RENKSİZ hammaddede; (4) tek seçenek; (5) bilinmiyor → "" (matriste turuncu "eşleştir…" + EKSİK, toast'ta "eşleştirin").
+// RENKLİ HAMMADDEDE KENDİLİĞİNDEN RENKSİZ YOK (v1.744.100 — kullanıcı, 2 Aralık: "beyaz yeni renk ekledim otomatik renksiz ile eşleşti …
+// otomatik renksiz ile eşleşmemeli, uyarı verip boş kalmalı; yeni hammadde eklediğimdeki gibi olmalı"). DENEME HAMMADDE'nin Bej'in
+// yanında renksiz ("Standart") varyantı da var; kural (3) bilinmeyen her mamul rengini renksize bağlıyordu, geçmiş de başka ürünlerdeki
+// "Beyaz → Standart" (Jut gibi renksiz malzeme) kararını buraya taşıyabiliyordu. Hammaddede en az bir GERÇEK renk varsa yer tutucu
+// (Standart / boş) yalnız AYNI AD kuralıyla ya da kullanıcının elle seçimiyle gelir; geçmiş ve "Standart" kuralı onu önermez. Tek seçenek
+// kuralı da hammadde gerçekten tek seçenekliyse işler: "Bej + renksiz" iki seçenektir, Beyaz'ı Bej'e bağlamak da tahmin olurdu.
+// Renksiz hammadde (yalnız Standart/boş — Takviye Bezi, Jut) değişmedi: çağıranlar onu önce `urunRenksizMi` ile ayırır.
+function hammaddeOtomatikRengi(h, pozisyonRengi, gecmisHarita, proses) {
+  const nrm = (x) => String(x || "").trim().toLocaleLowerCase("tr-TR");
+  const hRenkler = Array.from(new Set(((h && h.variants) || []).map((v) => v.renk).filter(Boolean)));
+  const gercek = hRenkler.filter((a) => !stokV2YerTutucuMu(a));
+  const renkli = gercek.length > 0;
+  const yerTutucuVar = ((h && h.variants) || []).some((v) => stokV2YerTutucuMu(v.renk));
   const isim = hRenkler.find((a) => nrm(a) === nrm(pozisyonRengi));
   if (isim) return { renk: isim, gecmis: false };
-  const gecmis = gecmisRenkOnerisi(gecmisHarita, pozisyonRengi, h.id, hRenkler, sa.proses);
+  const gecmis = gecmisRenkOnerisi(gecmisHarita, pozisyonRengi, h && h.id, renkli ? gercek : hRenkler, proses);
   if (gecmis) return { renk: gecmis, gecmis: true };
-  const standart = hRenkler.find((a) => nrm(a) === "standart");
-  if (standart) return { renk: standart, gecmis: false };
-  if (hRenkler.length === 1) return { renk: hRenkler[0], gecmis: false };
+  if (!renkli) {
+    const standart = hRenkler.find((a) => nrm(a) === "standart");
+    if (standart) return { renk: standart, gecmis: false };
+  }
+  if (renkli ? (gercek.length === 1 && !yerTutucuVar) : hRenkler.length === 1) return { renk: (renkli ? gercek : hRenkler)[0], gecmis: false };
   return { renk: "", gecmis: false };
 }
 
@@ -648,7 +721,8 @@ function sablonuUruneUygula(sablon, product, ctx) {
 // `variants` (ürünün varyantları, isteğe bağlı): yalnız BAZI bedenlerde olan malzeme (ör. sadece 42'de) "tüm
 // bedenler"e yayılmasın diye kaynak rengin beden sayısı bilinmeli; verilmezse eski davranış.
 function recetedenSablonSatirlari(recete, variants) {
-  const satirlar = recete || [];
+  // "Bu renkte kullanılmaz" satırı (v1.744.102) o ürünün o rengi için verilmiş bir karardır — şablona (başka modele) taşınmaz.
+  const satirlar = (recete || []).filter((r) => !r.kullanilmaz);
   if (satirlar.length === 0) return { satirlar: [], atlanan: 0, atlananlar: [] };
   const sayac = {};
   satirlar.forEach((r) => { sayac[r.mamulRenk] = (sayac[r.mamulRenk] || 0) + 1; });
@@ -729,6 +803,36 @@ function yeniRenkReceteSatirlari(product, yeniRenk, tumUrunler) {
   return sonuc;
 }
 
+// "BU RENKTE KULLANILMAZ" (v1.744.102, AÇIK-8 — kullanıcı: "Bilinçli 'bu renkte kullanılmaz' durumu gerekiyorsa bunu eksik eşleşmeden açıkça
+// ayır; tahminle tüketim oluşturma"). Sunucu (Paket R sürüm 16, KR098) bir adımın her hammadde grubunun teslim edilen renge EŞLEŞMİŞ olmasını
+// ister; hücre boşsa teslim durur. Bir hammadde o renkte gerçekten kullanılmıyorsa kullanıcı hücrede "Bu renkte kullanılmaz"ı seçer: satır
+// `kullanilmaz: true`, renk boş, miktar 0 yazılır. Grubu o renk için KAPSAR (onay, açılış ve sunucu eksik saymaz) ama TÜKETİM yoktur —
+// istemci düşmez (079 / 080), sunucu beklemez, gönderilirse KR093 ile reddeder. "Renksiz" DEĞİLDİR: renksiz bir RENK seçimidir ve tüketir.
+// Seçici bu değeri döndürür; satırlar reçeteye yazılmadan önce `receteKullanilmazUygula` ile işaretli satıra çevrilir (tek yer, 160).
+const RECETE_KULLANILMAZ = "__kullanilmaz__";
+// Reçeteye yazılacak satırları normalleştirir (saf). `recete`: ürünün güncel reçetesi (gerçek renge dönen satırın miktarı için).
+//   · renk === RECETE_KULLANILMAZ → işaretli satır (renk "", miktar 0; renk kimliği / geçmiş / onay işaretleri silinir)
+//   · işaretli satırda GERÇEK bir renk seçildi (renk boş değil) → işaret kalkar; miktar satırda yoksa grubun (hammadde + proses + açıklama)
+//     tüketen bir satırından alınır — eksik hücreyi doldurmanın bugünkü yolu da örnek satırdan kopyadır; o da yoksa 0 kalır ve onay
+//     "miktarı girilmemiş" der (miktar uydurulmaz)
+//   · işaretli satır boş renkle kalırsa miktarı 0'a çekilir (işaretli satır tüketmez)
+function receteKullanilmazUygula(satirlar, recete) {
+  return (satirlar || []).map((y) => {
+    if (!y) return y;
+    if (y.renk === RECETE_KULLANILMAZ) {
+      const { renkId: _ri, renkGecmisten: _rg, renkOnayli: _ro, ...rest } = y;
+      return { ...rest, renk: "", miktar: 0, kullanilmaz: true };
+    }
+    if (!y.kullanilmaz) return y;
+    if (String(y.renk || "") === "") return { ...y, miktar: 0 };
+    const { kullanilmaz: _k, ...rest } = y;
+    if (Number(rest.miktar) > 0) return rest;
+    const ornek = (recete || []).find((r) => r && !r.kullanilmaz && Number(r.miktar) > 0 && r.hammaddeUrunId === y.hammaddeUrunId
+      && (r.proses || "") === (y.proses || "") && (r.aciklama || "") === (y.aciklama || ""));
+    return { ...rest, miktar: ornek ? ornek.miktar : 0 };
+  });
+}
+
 // KOPYALANAN REÇETE SATIRININ KİMLİK TEMİZLİĞİ (v1.744.96, AÇIK-7). Bir satır başka bir satırdan türetilirken (yeni mamul rengine
 // kopya, model rengi ekleme) ADI DEĞİŞEN alanın kimliği eski kaydı gösterir: renk adı "Standart" ya da başka renk olurken `renkId`
 // eski rengin kaydında, mamul rengi değişirken `mamulRenkId` eski mamul renginin kaydında kalıyordu. Kural:
@@ -761,6 +865,11 @@ function grupYeniRenkSatirlari(satirlar, yeniRenk, tumUrunler, gecmisHarita, ekl
   const pozNo = parseInt((String(s0g.aciklama || "").match(/^(\d+)\. Renk$/) || [])[1] || "", 10) || null;
   if (pozNo && (kombinasyonEtiketiFormatindaMi(yeniRenk) ? !kombinasyonRengiCoz(yeniRenk, pozNo) : pozNo > 1)) return null;
   {
+    // "BU RENKTE KULLANILMAZ" YENİ RENGE GEÇMEZ (v1.744.102, AÇIK-8 — kullanıcı: "bilinçli 'bu renkte kullanılmaz' durumunu eksik eşleşmeden
+    // açıkça ayır; tahminle … oluşturma"). Karar o renk için verildi; örnek, sabit malzeme ve renksiz kullanım kuralları yalnız TÜKETEN
+    // satırlara bakar. Grubun bütün satırları "kullanılmaz" ise yeni renk BOŞ kalır ("eşleştir…") — kullanıcı karar verir.
+    satirlar = satirlar.filter((r) => !r.kullanilmaz);
+    if (satirlar.length === 0) return { bos: true, hammaddeAd: s0g.hammaddeAd || "?" };
     const renkler = Array.from(new Set(satirlar.map((r) => r.mamulRenk)));
     // Örnek: en çok satırı olan mamul rengi (bedenleri en eksiksiz olan).
     const ornekRenk = renkler.sort((a, b) => satirlar.filter((r) => r.mamulRenk === b).length - satirlar.filter((r) => r.mamulRenk === a).length)[0];
@@ -773,10 +882,15 @@ function grupYeniRenkSatirlari(satirlar, yeniRenk, tumUrunler, gecmisHarita, ekl
       const kullanilan = Array.from(new Set(satirlar.map((r) => r.renk)));
       // (c) SABİT MALZEME ÖNCE (v1.568.0): en az iki renk aynı hammadde rengini kullanıyorsa (Toka hep Nikel) o renk —
       // "aynı ad" kuralı yeni rengi (Siyah) Toka Siyah'a çeviriyordu.
-      if (renkler.length >= 2 && kullanilan.length === 1 && kullanilan[0]) cozum = { renk: kullanilan[0], gecmis: false };
+      // RENKLİ hammaddede (gerçek rengi olan) "hep Standart" kullanımı sabit malzeme sayılmaz (v1.744.100): yeni renk renksize
+      // kendiliğinden bağlanmaz, "eşleştir…" ile boş kalır (bkz. `hammaddeOtomatikRengi`). Kart bulunamazsa eski davranış.
+      const hKart = (tumUrunler || []).find((u) => u.id === s0.hammaddeUrunId);
+      const renkliHammadde = !!hKart && !urunRenksizMi(hKart);
+      const yerTutucuKullanim = kullanilan.every((x) => stokV2YerTutucuMu(x));
+      if (renkler.length >= 2 && kullanilan.length === 1 && kullanilan[0] && !(renkliHammadde && yerTutucuKullanim)) cozum = { renk: kullanilan[0], gecmis: false };
       else cozum = sablonRengiCoz({ hammaddeUrunId: s0.hammaddeUrunId, renk: s0.renk, pozisyon: poz }, yeniRenk, { tumUrunler }, gecmisHarita);
-      // Renksiz kullanım (hep "Standart") tek renkte de sabittir (v1.566.0: Takviye Bezi, Jut).
-      if (!cozum.renk && kullanilan.every((x) => !x || nrmRenk(x) === "standart")) cozum = { renk: kullanilan[0] || "Standart", gecmis: false };
+      // Renksiz kullanım (hep "Standart") tek renkte de sabittir (v1.566.0: Takviye Bezi, Jut) — renksiz hammaddede.
+      if (!cozum.renk && !renkliHammadde && kullanilan.every((x) => !x || nrmRenk(x) === "standart")) cozum = { renk: kullanilan[0] || "Standart", gecmis: false };
     }
     if (!cozum.renk) return { bos: true, hammaddeAd: s0.hammaddeAd || "?" };
     return { gecmis: !!cozum.gecmis, satirlar: ornek.map((r) => {
@@ -844,6 +958,8 @@ function stokDegisimSatirlari(satirlar, yeni, tumUrunler, mamulBedenleriFn) {
   }
   // 2) RENK — "Reçeteye Ekle" ile aynı çözüm (`sablonRengiCoz`, yeni stok üzerinden).
   kume.forEach((r) => {
+    // "Bu renkte kullanılmaz" satırı (v1.744.102): kullanıcının o renk için kararı — yeni stokta da aynen (renk çözülmez, tüketim yok).
+    if (r.kullanilmaz) { sonuc.satirlar.push({ ...r, hammaddeUrunId: yeni.id, hammaddeAd: yeni.ad, birim: yeni.birim || r.birim, renk: "", miktar: 0 }); return; }
     let renk; let gecmis = false;
     if (renksiz) renk = "Standart";
     else if (r.ambalajDegisken) renk = ilkRenk;
@@ -1011,14 +1127,14 @@ function receteEksikleri(urun, stok) {
   if (recete.length === 0) return ["Reçetede hiç hammadde yok"];
   const eksikler = [];
   receteRenkKapsamEksikleri(urun, stok).forEach((e) =>
-    eksikler.push(`${e.hammaddeAd}${e.proses ? ` (${e.proses})` : ""}: ${e.eksikRenkler.join(", ")} rengi tanımsız`));
+    eksikler.push(`${receteKartEtiketi(e)}${e.proses ? ` (${e.proses})` : ""}: ${e.eksikRenkler.join(", ")} rengi tanımsız`));
   const renkler = Array.from(new Set((urun.variants || []).map((v) => v.renk)));
   renkler.forEach((mr) => {
     const bedenler = (urun.variants || []).filter((v) => v.renk === mr).map((v) => v.beden); // sirasiz-tamam: yalnız kapsam denetimi, eksik listesi kendi sırasında
     receteKapsamEksikleri(urun, mr, bedenler).forEach((e) =>
       eksikler.push(`${mr} · ${e.hammaddeAd}${e.proses ? ` (${e.proses})` : ""}: ${e.eksikBedenler.join(", ")} bedeni eksik`));
   });
-  const miktarsiz = recete.filter((r) => !(Number(r.miktar) > 0));
+  const miktarsiz = recete.filter((r) => !r.kullanilmaz && !(Number(r.miktar) > 0));   // "bu renkte kullanılmaz" (v1.744.102): miktarı bilerek 0
   if (miktarsiz.length > 0) {
     const adlar = Array.from(new Set(miktarsiz.map((r) => r.hammaddeAd || "?")));
     eksikler.push(`Miktarı girilmemiş satır: ${adlar.join(", ")} (${miktarsiz.length} satır)`);

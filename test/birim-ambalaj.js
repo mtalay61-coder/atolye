@@ -61,8 +61,12 @@ const mamul = {
 bekle("sabit ambalaj satırı eksik renk uyarısı verir",
   receteRenkKapsamEksikleri(mamul, stok).length > 0, true);
 const mamulDegisken = { ...mamul, recete: [satir("amb1", { ambalajDegisken: true })] };
-bekle("değişken ambalaj satırı kapsam denetiminden muaf",
-  receteRenkKapsamEksikleri(mamulDegisken, stok).length, 0);
+// v1.744.104 (kullanıcı, 2 Aralık: "Kutu da denetlensin"): değişken ambalaj (kutu) artık muaf DEĞİL — satırı olmayan renkte kutu hiç
+// düşmüyordu. Kutusuz satılan renk için hücrede "Bu renkte kullanılmaz" seçilir; o hücre kapsar.
+bekle("değişken ambalaj (kutu) satırı da kapsam denetiminde (Taba eksik)",
+  receteRenkKapsamEksikleri(mamulDegisken, stok).map((e) => [e.kutu, e.eksikRenkler]), [[true, ["Taba"]]]);
+bekle("kutu hücresinde \"Bu renkte kullanılmaz\" kapsar",
+  receteRenkKapsamEksikleri({ ...mamulDegisken, recete: [...mamulDegisken.recete, { ...mamulDegisken.recete[0], id: "amb2", mamulRenk: "Taba", renk: "", miktar: 0, kullanilmaz: true }] }, stok).length, 0);
 
 // ---- 6) Siparişte seçilebilecek renkler REÇETEDEN gelir ----
 // Kullanıcı: "değişken istenen stokları seçelim, oradan eşleştirsin."

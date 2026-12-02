@@ -1630,7 +1630,7 @@ function AtolyeUygulamasi() {
 
     showToast(
       yeniRecete.length > 0
-        ? `"${ad}" rengi eklendi — ${kopyalanan.length ? `"${kaynakRenk}" reçetesinden ${kopyalanan.length} satır kopyalandı` : ""}${kopyalanan.length && otomatik.satirlar.length ? ", " : ""}${otomatik.satirlar.length ? `${otomatik.satirlar.length} satır kendiliğinden eşleşti${otomatik.gecmisSayisi ? ` (${otomatik.gecmisSayisi} geçmişten — kırmızı, kontrol edin)` : ""}` : ""}${otomatik.bosGruplar.length ? ` · ${otomatik.bosGruplar.join(", ")}: eşleştirin` : ""}`
+        ? `"${ad}" rengi eklendi — ${kopyalanan.length ? `"${kaynakRenk}" reçetesinden ${kopyalanan.length} satır kopyalandı` : ""}${kopyalanan.length && otomatik.satirlar.length ? ", " : ""}${otomatik.satirlar.length ? `${otomatik.satirlar.length} satır kendiliğinden eşleşti${otomatik.gecmisSayisi ? ` (${otomatik.gecmisSayisi} geçmişten — kırmızı, kontrol edin)` : ""}` : ""}${otomatik.bosGruplar.length ? ` · ${Array.from(new Set(otomatik.bosGruplar)).join(", ")}: eşleştirin` : ""}`
         : `"${ad}" rengi eklendi — reçete kopyalanmadı, Stok ekranından tanımlayın`
     );
     return true;

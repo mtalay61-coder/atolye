@@ -616,10 +616,13 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
     const eklendi = modelRengiOldu ? `Model rengi ${renk} eklendi` : "Renk eklendi";
     // BAŞARI BİLDİRİMİ SUNUCU SONUCUNA GÖRE (v1.744.55 — ölçüm: sunucu varyantı reddettiğinde ekranda "Renk eklendi" kalıyordu). Stok v2'de
     // varyantı sunucu açar: önce "gönderiliyor", sonuç gelince "eklendi" ya da "EKLENMEDİ". Eski yolda bildirim eskisi gibi hemen verilir.
-    if (stokV2Aktif()) { eklemeSonucunuBildir(yazim, productId, eklendi, modelRengiOldu ? `Model rengi ${renk}` : `"${renk}" rengi`); return; }
-    showToast(receteOzeti && (receteOzeti.satirlar.length || receteOzeti.bosGruplar.length)
-      ? `${eklendi} · reçete: ${receteOzeti.satirlar.length} satır kopyalandı${receteOzeti.gecmisSayisi ? ` · ${receteOzeti.gecmisSayisi} renk geçmişten (kırmızı) — kontrol edin` : ""}${receteOzeti.bosGruplar.length ? ` · ${receteOzeti.bosGruplar.length} hammadde boş (turuncu "eşleştir…")` : ""}`
-      : eklendi);
+    // REÇETE ÖZETİ BİLDİRİMDE (v1.744.100 — kullanıcı: "otomatik renksiz ile eşleşmemeli, uyarı verip boş kalmalı"). Stok v2 yolu (canlı)
+    // yalnız "eklendi" diyordu; eşleşmeyen hammadde ancak reçete matrisinde görülüyordu. Artık iki yolda da boş kalan hammaddeler ADIYLA yazılır.
+    const ozetli = receteOzeti && (receteOzeti.satirlar.length || receteOzeti.bosGruplar.length)
+      ? `${eklendi} · reçete: ${receteOzeti.satirlar.length} satır kopyalandı${receteOzeti.gecmisSayisi ? ` · ${receteOzeti.gecmisSayisi} renk geçmişten (kırmızı) — kontrol edin` : ""}${receteOzeti.bosGruplar.length ? ` · ${Array.from(new Set(receteOzeti.bosGruplar)).join(", ")}: eşleştirin (reçetede turuncu "eşleştir…")` : ""}`
+      : eklendi;
+    if (stokV2Aktif()) { eklemeSonucunuBildir(yazim, productId, ozetli, modelRengiOldu ? `Model rengi ${renk}` : `"${renk}" rengi`); return; }
+    showToast(ozetli);
   }
 
   // Ürüne renk ekle — SAF (v1.571.0'da `addRenkToProduct`tan ayrıldı; reçeteden yeni renk de kullanıyor).

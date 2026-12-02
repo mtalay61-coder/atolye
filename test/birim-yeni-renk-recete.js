@@ -79,8 +79,10 @@ const eski = { id: "e2", variants: ["Kahve Süet", "Bej Süet"].map((renk) => ({
 ] };
 const tum2 = [...tum, hm("tak", "Takviye Bezi", ["Standart", "Beyaz"]), hm("fort", "Fort Bombe", ["Atom Fort", "Pinpon 2 mm"]), eski];
 const ek = eksikRenkEslesmeleri(eski, tum2);
-bekle("aynı ad + Standart kullanım + geçmiş dolar, bilinmeyen boş", [ek.satirlar.map((x) => `${x.hammaddeAd}:${x.renk}${x.renkGecmisten ? "*" : ""}`), ek.gecmisSayisi, ek.bosSayisi],
-  [["Deri:Bej Süet", "Takviye Bezi:Standart", "Bağcık:Bej*"], 1, 1]);
+// v1.744.100 (kullanıcı kararı): Takviye Bezi'nin gerçek rengi (Beyaz) da var — renkli hammaddede "Standart" kullanımı yeni renge
+// kendiliğinden geçmez; boş kalır (bosSayisi 1 → 2). Yalnız Standart'lı (renksiz) hammadde eskisi gibi dolar (yukarıda Silme Suyu).
+bekle("aynı ad + geçmiş dolar; renkli hammaddede Standart kullanımı ve bilinmeyen boş", [ek.satirlar.map((x) => `${x.hammaddeAd}:${x.renk}${x.renkGecmisten ? "*" : ""}`), ek.gecmisSayisi, ek.bosSayisi],
+  [["Deri:Bej Süet", "Bağcık:Bej*"], 1, 2]);
 bekle("tamamsa boş", eksikRenkEslesmeleri({ ...eski, recete: [...eski.recete, ...ek.satirlar.map((x, i) => ({ ...x, id: "q" + i }))] }, tum2).satirlar.length, 0);
 bekle("kartı olmayan hammaddede seçenekler reçetelerden", hammaddeRenkSecenekleri("yok", [{ recete: [{ hammaddeUrunId: "yok", renk: "Atom Fort" }, { hammaddeUrunId: "yok", renk: "Pinpon" }] }]), ["Atom Fort", "Pinpon"]);
 bekle("kart renkleri önce, reçetedeki fazlalar sonra", hammaddeRenkSecenekleri("fort", [...tum2, { recete: [{ hammaddeUrunId: "fort", renk: "Eski Fort" }] }]), ["Atom Fort", "Pinpon 2 mm", "Eski Fort"]);
