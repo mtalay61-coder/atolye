@@ -85,8 +85,12 @@ let agKes = false, yanitKaybi = false;   // agKes: istek sunucuya ULAŞMAZ · ya
         (select coalesce(sum(h.miktar), 0) from public.stk_hareket h join public.stk_fis f on f.id = h.fis_id where f.uretim_id = $1 and h.varyant_id = 'v-nd' and not coalesce(h.iptal, false) and not coalesce(f.iptal, false))::float kutu,
         (select coalesce(sum(h.miktar), 0) from public.stk_hareket h join public.stk_fis f on f.id = h.fis_id where f.uretim_id = $1 and h.urun_id = 'ekr-bot' and not coalesce(h.iptal, false) and not coalesce(f.iptal, false))::float mamul,
         (select count(*) filter (where tamamlandi_mi) from public.uretim_atamalari where uretim_id = $1 and proses = 'Paket')::int teslim,
+        (select count(*) from public.stk_hareket h join public.stk_fis f on f.id = h.fis_id where f.uretim_id = $1 and not coalesce(h.iptal, false) and not coalesce(f.iptal, false))::int satir,
+        (select count(*) from public.stk_fis f where f.uretim_id = $1)::int fis_tum,
         (select count(*) from public.car_hareket where uretim_id = $1 and not coalesce(iptal, false))::int cari`, [id])).rows[0];
-    return `fiş ${r_.fis} · ND ${r_.kutu} · mamul ${r_.mamul} · teslimli iş ${r_.teslim} · işçilik satırı ${r_.cari}`; };
+    return `fiş ${r_.fis} (iptal dahil ${r_.fis_tum}) · stok satırı ${r_.satir} · ND ${r_.kutu} · mamul ${r_.mamul} · teslimli iş ${r_.teslim} · işçilik satırı ${r_.cari}`; };
+  const TEK = "fiş 1 (iptal dahil 1) · stok satırı 2 · ND -2 · mamul 2 · teslimli iş 1 · işçilik satırı 1";
+  const SIFIR = "fiş 0 (iptal dahil 0) · stok satırı 0 · ND 0 · mamul 0 · teslimli iş 0 · işçilik satırı 0";
   const atolye = async (unvan) => { await uretimAc(); await s.locator('button:has-text("Atölye Ekranı"):visible').first().click(); await s.waitForTimeout(1200);
     const ov = s.locator('div[style*="position: fixed"][style*="z-index: 200"]').last();
     await ov.locator("button", { hasText: unvan }).first().click(); await s.waitForTimeout(1000);
@@ -103,27 +107,27 @@ let agKes = false, yanitKaybi = false;   // agKes: istek sunucuya ULAŞMAZ · ya
   yaz(`\n■ R2 · barkod · AĞ HATASI (fis_kes isteği düşürülür)`);
   agKes = true; o = await durum("BR2"); r = await barkod("BR2"); n = await durum("BR2"); agKes = false;
   yaz(`  ekran günlüğü: ${JSON.stringify(r.satir.map((x) => kisa(x, 200)))}`); yaz(`  bildirim: ${kisa(r.toast, 220)}`);
-  k_("R2 · kaydedilmedi; stok, cari, atama, fiş AYNI", [/kaydedilemedi/i.test(r.toast), ayni(o, n)], [true, true]);
+  k_("R2 · kaydedilmedi; stok, cari, atama, fiş AYNI; bu üretimde fiş / stok satırı / cari satırı YOK", [/kaydedilemedi/i.test(r.toast), ayni(o, n), await cift("BR2")], [true, true, SIFIR]);
   k_(YENI ? "R2 · SONRA: \"teslim edildi\" YOK; \"TESLİM KAYDEDİLMEDİ\" yazıldı" : "R2 · ÖNCE (kusur): ağ hatasında \"teslim edildi\" yazdı", [r.basari, !!r.ret], YENI ? [false, true] : [true, false]);
 
   yaz(`\n■ R2b · barkod · bağlantı DÜZELDİKTEN sonra aynı işi yeniden okutma (aynı ekran)`);
   r = await barkod("BR2", { ayniEkran: true }); yaz(`  ekran günlüğü: ${JSON.stringify(r.satir.map((x) => kisa(x, 160)))}`);
-  k_(`R2b · tek teslim: 1 fiş, ND −2, mamul +2, iş teslim alındı, 1 işçilik satırı; "teslim edildi" ${YENI ? "bir kez" : "İKİ kez (biri R2'nin yanlış iletisi)"}`, [await cift("BR2"), r.basariSayisi], ["fiş 1 · ND -2 · mamul 2 · teslimli iş 1 · işçilik satırı 1", YENI ? 1 : 2]);
+  k_(`R2b · tek teslim: 1 fiş, ND −2, mamul +2, iş teslim alındı, 1 işçilik satırı; "teslim edildi" ${YENI ? "bir kez" : "İKİ kez (biri R2'nin yanlış iletisi)"}`, [await cift("BR2"), r.basariSayisi], [TEK, YENI ? 1 : 2]);
 
   yaz(`\n■ R5 · barkod · YANIT KAYBI (sunucu kaydetti, yanıt istemciye ulaşmadı) → aynı ekranda yeniden okutma`);
   yanitKaybi = true; r = await barkod("BR4"); const r5a = await cift("BR4");
   yaz(`  1. okutma günlüğü: ${JSON.stringify(r.satir.map((x) => kisa(x, 200)))}`); yaz(`  bildirim: ${kisa(r.toast, 200)}`); yaz(`  sunucuda: ${r5a}`);
   // Yanıt düşünce uygulama AYNI istek anahtarıyla kendiliğinden yeniden dener; sunucu ikinci kez yazmaz, ilk fişi döndürür → başarı DOĞRULANMIŞTIR.
-  k_("R5a · otomatik yeniden deneme (aynı istek anahtarı) sunucunun kaydını doğruladı: \"teslim edildi\" bir kez, sunucuda tek fiş", [r.basariSayisi, r5a], [1, "fiş 1 · ND -2 · mamul 2 · teslimli iş 1 · işçilik satırı 1"]);
+  k_("R5a · otomatik yeniden deneme (aynı istek anahtarı) sunucunun kaydını doğruladı: \"teslim edildi\" bir kez, sunucuda tek fiş", [r.basariSayisi, r5a], [1, TEK]);
   const r5ekran = r; r = await barkod("BR4", { ayniEkran: true }); const r5b = await cift("BR4");
   yaz(`  2. okutma günlüğü (yeni satırlar): ${JSON.stringify(r.satir.slice(0, r.satir.length - r5ekran.satir.length).map((x) => kisa(x, 200)))}`);
   k_("R5c · ikinci okutma yeni \"teslim edildi\" YAZMADI", r.basariSayisi, r5ekran.basariSayisi); yaz(`  bildirim: ${kisa(r.toast, 220)}`); yaz(`  sunucuda: ${r5b}`);
-  k_("R5b · yeniden okutmada ÇİFT TESLİM / TÜKETİM YOK: 1 fiş, ND −2, mamul +2, 1 işçilik satırı", r5b, "fiş 1 · ND -2 · mamul 2 · teslimli iş 1 · işçilik satırı 1");
+  k_("R5b · yeniden okutmada ÇİFT TESLİM / TÜKETİM YOK: 1 fiş, ND −2, mamul +2, 1 işçilik satırı", r5b, TEK);
 
   yaz(`\n■ R6 · barkod · YANIT KAYBI → sayfa yenilenip yeniden okutma`);
   yanitKaybi = true; r = await barkod("BR5"); yaz(`  1. okutma günlüğü: ${JSON.stringify(r.satir.map((x) => kisa(x, 160)))}`);
   r = await barkod("BR5"); const r6 = await cift("BR5"); yaz(`  yenileme sonrası günlük: ${JSON.stringify(r.satir.map((x) => kisa(x, 200)))}`); yaz(`  sunucuda: ${r6}`);
-  k_("R6 · yenilemeden sonra çift teslim / tüketim YOK; iş teslim alınmış görünür", r6, "fiş 1 · ND -2 · mamul 2 · teslimli iş 1 · işçilik satırı 1");
+  k_("R6 · yenilemeden sonra çift teslim / tüketim YOK; iş teslim alınmış görünür", r6, TEK);
 
   yaz(`\n■ R3 · barkod · BAŞARILI teslim (Paket, kutu New Diamond)`);
   o = await durum("BR3"); r = await barkod("BR3"); n = await durum("BR3");

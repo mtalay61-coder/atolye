@@ -9,7 +9,7 @@ ekran-barkod-ret · istemci 1.744.110 (kod: düzeltilmiş — teslim sonucu ekra
 ■ R2 · barkod · AĞ HATASI (fis_kes isteği düşürülür)
   ekran günlüğü: ["BR2 · Paket · TESLİM KAYDEDİLMEDİ — Teslim kaydedilemedi — hiçbir değişiklik yapılmadı (Failed to fetch — POST rpc/fis_kes · gövde 3 KB · adres 11 karakter). İş elinizde açık."]
   bildirim: Teslim kaydedilemedi — hiçbir değişiklik yapılmadı (Failed to fetch — POST rpc/fis_kes · gövde 3 KB · adres 11 karakter)
-  ✓ R2 · kaydedilmedi; stok, cari, atama, fiş AYNI
+  ✓ R2 · kaydedilmedi; stok, cari, atama, fiş AYNI; bu üretimde fiş / stok satırı / cari satırı YOK
   ✓ R2 · SONRA: "teslim edildi" YOK; "TESLİM KAYDEDİLMEDİ" yazıldı
 
 ■ R2b · barkod · bağlantı DÜZELDİKTEN sonra aynı işi yeniden okutma (aynı ekran)
@@ -19,18 +19,18 @@ ekran-barkod-ret · istemci 1.744.110 (kod: düzeltilmiş — teslim sonucu ekra
 ■ R5 · barkod · YANIT KAYBI (sunucu kaydetti, yanıt istemciye ulaşmadı) → aynı ekranda yeniden okutma
   1. okutma günlüğü: ["BR4 · Paket · 2 çift teslim edildi"]
   bildirim: ÜRT-261202002 · BR4 tüm prosesler tamamlandı — mamul stoğa eklendi
-  sunucuda: fiş 1 · ND -2 · mamul 2 · teslimli iş 1 · işçilik satırı 1
+  sunucuda: fiş 1 (iptal dahil 1) · stok satırı 2 · ND -2 · mamul 2 · teslimli iş 1 · işçilik satırı 1
   ✓ R5a · otomatik yeniden deneme (aynı istek anahtarı) sunucunun kaydını doğruladı: "teslim edildi" bir kez, sunucuda tek fiş
   2. okutma günlüğü (yeni satırlar): ["BR4: bütün prosesler bitmiş"]
   ✓ R5c · ikinci okutma yeni "teslim edildi" YAZMADI
   bildirim: ÜRT-261202002 · BR4 tüm prosesler tamamlandı — mamul stoğa eklendi
-  sunucuda: fiş 1 · ND -2 · mamul 2 · teslimli iş 1 · işçilik satırı 1
+  sunucuda: fiş 1 (iptal dahil 1) · stok satırı 2 · ND -2 · mamul 2 · teslimli iş 1 · işçilik satırı 1
   ✓ R5b · yeniden okutmada ÇİFT TESLİM / TÜKETİM YOK: 1 fiş, ND −2, mamul +2, 1 işçilik satırı
 
 ■ R6 · barkod · YANIT KAYBI → sayfa yenilenip yeniden okutma
   1. okutma günlüğü: ["BR5 · Paket · 2 çift teslim edildi"]
   yenileme sonrası günlük: ["BR5: bütün prosesler bitmiş"]
-  sunucuda: fiş 1 · ND -2 · mamul 2 · teslimli iş 1 · işçilik satırı 1
+  sunucuda: fiş 1 (iptal dahil 1) · stok satırı 2 · ND -2 · mamul 2 · teslimli iş 1 · işçilik satırı 1
   ✓ R6 · yenilemeden sonra çift teslim / tüketim YOK; iş teslim alınmış görünür
 
 ■ R3 · barkod · BAŞARILI teslim (Paket, kutu New Diamond)
