@@ -1,0 +1,18 @@
+ekran-kutu-secimi · istemci 1.744.106 · PostgreSQL kipi (şablon b12_vosyr15) · Paket R sürüm 15
+
+■ S1 · KS Kesim teslimi (kutu seçilmemiş)
+  form: {"secici":false,"teslimKapali":false}
+  teslim: ÜRT-261202001 · Kesim adımı tamamen bitti (DERİ -2 ad [1×2])
+  ✓ S1 · Kesim'de kutu seçici YOK, teslim KABUL (önceki adım kutu yüzünden durmaz): DERİ −2
+
+■ S2 · KS Paket işi verilir (doğrudan kayıt); kart açılır
+  form: {"secici":true,"teslimKapali":true}
+  ✓ S2 · Paket'te "Kutu seçilmedi" seçici görünür, "Teslim Al" kapalı
+
+■ S3 · KS'de "Kutusuz" seçilir, teslim
+  emirde ambalaj: null
+  bildirim: "Kutusuz" seçilemedi — sunucu bu seçimi henüz tanımıyor (Paket R sürüm 16 gerekli). Kutu rengini seçin.
+  ✓ S3 · R15: "Kutusuz" KAYDEDİLMEDİ (sunucu tanımıyor), açık ileti; seçici duruyor
+
+  sayfa hatası: []
+SONUÇ: 3 geçti · 0 kaldı

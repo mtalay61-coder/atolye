@@ -493,7 +493,7 @@ const VIRMAN_SEBEPLERI = [
   "Hesaplar arası aktarım",
   "Kasa devri",
 ];
-const SURUM = "1.744.104";
+const SURUM = "1.744.106";
 const SURUM_TARIHI = "2026-12-02";
 const SURUM_NOTU = "Reçete kapsamı kart başına denetleniyor (aynı adımda aynı hammaddenin ikinci kartı da); \"2. Renk\" kartı yalnız iki bileşenli renkte aranıyor; kutu da denetleniyor. Kutu siparişte ya da kutunun düştüğü adımda üretim kartından seçiliyor; \"Kutusuz\" bilinçli seçim, seçilmemiş kutu ise o adımın teslimini durdurur";
 
@@ -526,7 +526,7 @@ function donemKilidiEngel(tarihler, showToast, islem = "Kayıt") {
 const SAYFA_SEKMESI_ALANI = { muhasebe: "odemetahsilat", cekler: "odemetahsilat", odemerapor: "odemetahsilat", bankaexcel: "odemetahsilat", teklif: "siparis" };   // teklif: v1.723.0, Sipariş'in alt sekmesi
 
 const SURUM_GECMISI = [
-  { surum: "1.744.104", tarih: "02.12.2026", eklenen: ["Siparişte ve üretim kartında (kutunun düştüğü adımda) kutu rengi ya da \"Kutusuz\" seçimi"], degisen: ["Reçete onayı kart başına: aynı adımda aynı hammaddenin her kartı ayrı; \"N. Renk\" kartı yalnız N bileşenli renkte; kutu kartı da aranır", "Kutu seçilmemişse reçetedeki varsayılan kutu düşmez; kutu adımında seçilmeden teslim alınmaz"], duzeltilen: [] },
+  { surum: "1.744.106", tarih: "02.12.2026", eklenen: ["Siparişte ve üretim kartında (kutunun düştüğü adımda) kutu rengi ya da \"Kutusuz\" seçimi (\"Kutusuz\" sunucu Paket R 16 ile)"], degisen: ["Reçete onayı kart başına: aynı adımda aynı hammaddenin her kartı ayrı; \"N. Renk\" kartı yalnız N bileşenli renkte; kutu kartı da aranır", "Kutu seçilmemişse reçetedeki varsayılan kutu düşmez; kutu adımında seçilmeden teslim alınmaz"], duzeltilen: [] },
   { surum: "1.744.102", tarih: "02.12.2026", eklenen: ["Reçete hücresinde \"Bu renkte kullanılmaz\" seçilebiliyor: hammadde o renkte bilinçli olarak kullanılmıyorsa hücre eşleşmiş sayılır, tüketim olmaz; eşleştirilmemiş hücre ise sunucuda (Paket R sürüm 16) teslimi durdurur"], degisen: ["\"Bu renkte kullanılmaz\" kararı yeni renge, şablona kendiliğinden geçmez; stok değişiminde korunur"], duzeltilen: ["Renk ekleme bildiriminde aynı hammadde iki adımda boşsa adı bir kez yazılır"] },
   { surum: "1.744.100", tarih: "02.12.2026", eklenen: [], degisen: [], duzeltilen: ["Ürüne yeni renk eklenince ya da reçeteye hammadde eklenince, gerçek rengi olan hammadde bilinmeyen renk için kendiliğinden \"Renksiz\"e bağlanmıyor; hücre \"eşleştir…\" ile boş kalıyor ve uyarı veriyor"] },
   { surum: "1.744.98", tarih: "02.12.2026", eklenen: [], degisen: ["Reçete renk seçicisinde renksiz hammadde rengi \"Renksiz\", Tanımlar'daki gerçek \"Standart\" renk kaydına bağlı olan \"Standart (kayıt)\" yazıyor (değer ve tüketim aynı; tüketim sunucuda iki durumda da renksiz varyanta)"], duzeltilen: ["Yeni mamul rengi eklenince (ve model rengi kaynak renkten kopyalanınca) yeni satır örnek satırın renk / mamul renk kimliğini taşıyordu: adı \"Standart\" olan satır eski rengin (ör. Bej) kaydına bağlı kalıyordu. Adı değişen alanın kimliği artık taşınmıyor; kayıtta adın tek kaydı (aynı tıklamada açılan model renginde o kaydın kimliği) yazılıyor, adı \"Standart\" olup BAŞKA bir renk kaydına bağlı (çelişkili) yeni / değişen satırın bağı siliniyor; gerçek \"Standart\" kaydına bağlı satırın bağı yalnız adı yüzünden silinmiyor. Değişmeyen eski satırlara dokunulmuyor (1.744.96 ve 1.744.97 bu düzeltmenin dalda kalan ara derlemeleriydi)"] },

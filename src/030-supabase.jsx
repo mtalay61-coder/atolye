@@ -808,6 +808,12 @@ async function recetePaketiDenetle() {
     throw h;
   }
 }
+// BİLİNÇLİ "KUTUSUZ" SUNUCUDA TANINIYOR MU (v1.744.104). Paket R sürüm 16 kutusuz emirde kutu tüketimi beklemez; sürüm 15 bekler ve teslimi
+// KR093 ile reddeder (hiçbir şey yazılmaz ama kullanıcı nedenini anlamaz). Kutusuz seçimi kaydedilmeden ve kutusuz emrin kutu adımı teslimi
+// gönderilmeden önce sorulur; saklanmaz (paket kurulunca sayfa yenilemeden çalışır). Okunamazsa "hayır".
+async function kutusuzSunucudaTanimliMi() {
+  try { return Number(await supabaseIstek("rpc/rct_surum")) >= 16; } catch (_) { return false; }
+}
 async function receteBagiEmriBekle(satirlar) {
   const idler = Array.from(new Set((satirlar || []).filter((s) => s && s.receteSatirId && s.receteUrunId && s.uretimId).map((s) => String(s.uretimId))));
   if (!(satirlar || []).some((s) => s && (s.receteSatirId || s.receteUrunId))) return;

@@ -1,4 +1,4 @@
-ekran-kullanilmaz · istemci 1.744.104 · PostgreSQL kipi (şablon b12_vosyr16) · Paket R sürüm 16
+ekran-kullanilmaz · istemci 1.744.106 · PostgreSQL kipi (şablon b12_vosyr16) · Paket R sürüm 16
 
 ■ O · reçete onaylanır (Beyaz eklenmeden önce tam reçete)
   önce: {"durum":"onaysiz","onaylaPasif":false,"eksikler":[]}
@@ -7,7 +7,7 @@ ekran-kullanilmaz · istemci 1.744.104 · PostgreSQL kipi (şablon b12_vosyr16) 
 
 ■ R · Ekran Bot kartından "Beyaz" rengi eklenir (gerçek "Renk ekle" akışı)
   bildirim: "Model rengi 1055 - Beyaz eklendi · reçete: 1 satır kopyalandı · DENEME HAMMADDE: eşleştirin (reçetede turuncu \"eşleştir…\")"
-  yeni mamul rengi: 1055 - Beyaz (kombi-mx64xatv-8tuu) · Beyaz satırları: ["Kesim·ASTAR·Siyah/r-siyah"]
+  yeni mamul rengi: 1055 - Beyaz (kombi-mx660oot-b9mc) · Beyaz satırları: ["Kesim·ASTAR·Siyah/r-siyah"]
   ✓ R1 · DENEME HAMMADDE için Beyaz satırı AÇILMADI (Kesim de Dikim de) — renksize kendiliğinden bağlanmadı; ASTAR sabit malzeme (Siyah) olarak açıldı
   ✓ R2 · mevcut satırlar (elle seçilen Taba → Renksiz dahil) AYNEN: id, ad, kimlik
   ✓ R3 · uyarı: bildirim boş kalan hammaddeyi ADIYLA söyler
@@ -26,7 +26,7 @@ ekran-kullanilmaz · istemci 1.744.104 · PostgreSQL kipi (şablon b12_vosyr16) 
   ✓ K2b · reçete onaylandı
 
 ■ K3 · Üretim › Yeni Üretim Siparişi · 1055 - Beyaz · 40 × 2 (onay kapısı AÇIK)
-  kapı: null · üretim: {"id":"uretim-mx64ytus-60dq","siparis_no":"10001","a":"Kesim,Dikim"}
+  kapı: null · üretim: {"id":"uretim-mx66279g-oat8","siparis_no":"10001","a":"Kesim,Dikim"}
   ✓ K3 · üretim açıldı, kapı yok; adımlar Kesim, Dikim
 
 ■ K4 · Kesim 40 × 2 teslimi (R16)

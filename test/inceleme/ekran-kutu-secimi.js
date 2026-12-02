@@ -78,7 +78,16 @@ const TABA = "srenk-b0f70f1be079";
   k_("S2 · Paket'te \"Kutu seçilmedi\" seçici görünür, \"Teslim Al\" kapalı", [d2.secici, d2.teslimKapali], [true, true]);
 
   yaz(`\n■ S3 · KS'de "Kutusuz" seçilir, teslim`);
+  const RS = Number((await c.query("select public.rct_surum() s")).rows[0].s);
   await kutuSec("__kutusuz__"); yaz(`  emirde ambalaj: ${JSON.stringify(await ambalaj("KS"))}`);
+  if (RS < 16) {
+    // Sunucu "kutusuz"u tanımıyorsa (R15) seçim KAYDEDİLMEZ, açık ileti (teslim kutu bekleyip KR093 ile reddedilirdi).
+    const ileti = kisa(await toastlar(s), 300); yaz(`  bildirim: ${ileti}`);
+    k_("S3 · R15: \"Kutusuz\" KAYDEDİLMEDİ (sunucu tanımıyor), açık ileti; seçici duruyor", [await ambalaj("KS"), /Kutusuz.*seçilemedi.*Paket R sürüm 16/.test(ileti), (await durum()).secici], [null, true, true]);
+    yaz(`\n  sayfa hatası: ${JSON.stringify(a.hatalar)}`); yaz(`SONUÇ: ${gecen} geçti · ${kalan} kaldı`);
+    fs.writeFileSync(path.join(__dirname, `sonuc-ekran-kutu-secimi-${surum()}-r${RS}.txt`), satirlar.join("\n") + "\n");
+    await a.tarayici.close(); await a.k.kapat(); await c.end(); process.exit(kalan ? 1 : 0);
+  }
   await kartAc("KS"); const d3 = await durum(); yaz(`  form: ${JSON.stringify(d3)}`);
   const t3 = await teslim("KS", { 40: 2 }); yaz(`  teslim: ${kisa(t3, 200)}`);
   const h3 = await hareket("KS"); yaz(`  hareketler: ${JSON.stringify(h3)}`);
@@ -93,6 +102,6 @@ const TABA = "srenk-b0f70f1be079";
   k_("S4 · seçici görünüyordu; seçim sonrası teslim kabul: New Diamond −2, reçete varsayılanı Kraft düşmedi", [d4.secici, h4.filter((x) => x.startsWith("h-kutu"))], [true, ["h-kutu:v-nd -2"]]);
 
   yaz(`\n  sayfa hatası: ${JSON.stringify(a.hatalar)}`); yaz(`SONUÇ: ${gecen} geçti · ${kalan} kaldı`);
-  fs.writeFileSync(path.join(__dirname, `sonuc-ekran-kutu-secimi-${surum()}.txt`), satirlar.join("\n") + "\n");
+  fs.writeFileSync(path.join(__dirname, `sonuc-ekran-kutu-secimi-${surum()}-r16.txt`), satirlar.join("\n") + "\n");
   await a.tarayici.close(); await a.k.kapat(); await c.end(); process.exit(kalan ? 1 : 0);
 })().catch((e) => { console.error("HATA", e); process.exit(1); });

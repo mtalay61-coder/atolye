@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Atölye ERP 1.744.104</title>
+<title>Atölye ERP 1.744.106</title>
 <!-- KURULABİLİR UYGULAMA (24 Eylül, v1.440.0 — kullanıcı: "uygulamayı kısayol olarak nasıl
      yapacağım masaüstüne / nerede var yükleme"). Tarayıcı bir sayfayı ancak şu üçü varsa
      "kurulabilir" sayıyor: manifest + ikonlar + fetch dinleyen bir servis çalışanı. Üçü de yoktu,
@@ -2493,7 +2493,7 @@ const VIRMAN_SEBEPLERI = [
     "Hesaplar arası aktarım",
     "Kasa devri",
 ];
-const SURUM = "1.744.104";
+const SURUM = "1.744.106";
 const SURUM_TARIHI = "2026-12-02";
 const SURUM_NOTU = "Reçete kapsamı kart başına denetleniyor (aynı adımda aynı hammaddenin ikinci kartı da); \"2. Renk\" kartı yalnız iki bileşenli renkte aranıyor; kutu da denetleniyor. Kutu siparişte ya da kutunun düştüğü adımda üretim kartından seçiliyor; \"Kutusuz\" bilinçli seçim, seçilmemiş kutu ise o adımın teslimini durdurur";
 // ================= SÜRÜM GEÇMİŞİ (23 Eylül, v1.421.0) =================
@@ -2525,7 +2525,7 @@ function donemKilidiEngel(tarihler, showToast, islem = "Kayıt") {
 }
 const SAYFA_SEKMESI_ALANI = { muhasebe: "odemetahsilat", cekler: "odemetahsilat", odemerapor: "odemetahsilat", bankaexcel: "odemetahsilat", teklif: "siparis" }; // teklif: v1.723.0, Sipariş'in alt sekmesi
 const SURUM_GECMISI = [
-    { surum: "1.744.104", tarih: "02.12.2026", eklenen: ["Siparişte ve üretim kartında (kutunun düştüğü adımda) kutu rengi ya da \"Kutusuz\" seçimi"], degisen: ["Reçete onayı kart başına: aynı adımda aynı hammaddenin her kartı ayrı; \"N. Renk\" kartı yalnız N bileşenli renkte; kutu kartı da aranır", "Kutu seçilmemişse reçetedeki varsayılan kutu düşmez; kutu adımında seçilmeden teslim alınmaz"], duzeltilen: [] },
+    { surum: "1.744.106", tarih: "02.12.2026", eklenen: ["Siparişte ve üretim kartında (kutunun düştüğü adımda) kutu rengi ya da \"Kutusuz\" seçimi (\"Kutusuz\" sunucu Paket R 16 ile)"], degisen: ["Reçete onayı kart başına: aynı adımda aynı hammaddenin her kartı ayrı; \"N. Renk\" kartı yalnız N bileşenli renkte; kutu kartı da aranır", "Kutu seçilmemişse reçetedeki varsayılan kutu düşmez; kutu adımında seçilmeden teslim alınmaz"], duzeltilen: [] },
     { surum: "1.744.102", tarih: "02.12.2026", eklenen: ["Reçete hücresinde \"Bu renkte kullanılmaz\" seçilebiliyor: hammadde o renkte bilinçli olarak kullanılmıyorsa hücre eşleşmiş sayılır, tüketim olmaz; eşleştirilmemiş hücre ise sunucuda (Paket R sürüm 16) teslimi durdurur"], degisen: ["\"Bu renkte kullanılmaz\" kararı yeni renge, şablona kendiliğinden geçmez; stok değişiminde korunur"], duzeltilen: ["Renk ekleme bildiriminde aynı hammadde iki adımda boşsa adı bir kez yazılır"] },
     { surum: "1.744.100", tarih: "02.12.2026", eklenen: [], degisen: [], duzeltilen: ["Ürüne yeni renk eklenince ya da reçeteye hammadde eklenince, gerçek rengi olan hammadde bilinmeyen renk için kendiliğinden \"Renksiz\"e bağlanmıyor; hücre \"eşleştir…\" ile boş kalıyor ve uyarı veriyor"] },
     { surum: "1.744.98", tarih: "02.12.2026", eklenen: [], degisen: ["Reçete renk seçicisinde renksiz hammadde rengi \"Renksiz\", Tanımlar'daki gerçek \"Standart\" renk kaydına bağlı olan \"Standart (kayıt)\" yazıyor (değer ve tüketim aynı; tüketim sunucuda iki durumda da renksiz varyanta)"], duzeltilen: ["Yeni mamul rengi eklenince (ve model rengi kaynak renkten kopyalanınca) yeni satır örnek satırın renk / mamul renk kimliğini taşıyordu: adı \"Standart\" olan satır eski rengin (ör. Bej) kaydına bağlı kalıyordu. Adı değişen alanın kimliği artık taşınmıyor; kayıtta adın tek kaydı (aynı tıklamada açılan model renginde o kaydın kimliği) yazılıyor, adı \"Standart\" olup BAŞKA bir renk kaydına bağlı (çelişkili) yeni / değişen satırın bağı siliniyor; gerçek \"Standart\" kaydına bağlı satırın bağı yalnız adı yüzünden silinmiyor. Değişmeyen eski satırlara dokunulmuyor (1.744.96 ve 1.744.97 bu düzeltmenin dalda kalan ara derlemeleriydi)"] },
@@ -6356,6 +6356,17 @@ async function recetePaketiDenetle() {
         const h = new Error(`Sunucudaki reçete tüketim denetimi eski (sürüm ${Number(s) || "?"}, gereken ${RECETE_PAKET_SURUMU}) — reçeteye bağlı tüketim gönderilmedi, hiçbir şey yazılmadı. Durumu yöneticinize bildirin.`);
         h.recetePaketiYok = true;
         throw h;
+    }
+}
+// BİLİNÇLİ "KUTUSUZ" SUNUCUDA TANINIYOR MU (v1.744.104). Paket R sürüm 16 kutusuz emirde kutu tüketimi beklemez; sürüm 15 bekler ve teslimi
+// KR093 ile reddeder (hiçbir şey yazılmaz ama kullanıcı nedenini anlamaz). Kutusuz seçimi kaydedilmeden ve kutusuz emrin kutu adımı teslimi
+// gönderilmeden önce sorulur; saklanmaz (paket kurulunca sayfa yenilemeden çalışır). Okunamazsa "hayır".
+async function kutusuzSunucudaTanimliMi() {
+    try {
+        return Number(await supabaseIstek("rpc/rct_surum")) >= 16;
+    }
+    catch (_) {
+        return false;
     }
 }
 async function receteBagiEmriBekle(satirlar) {
@@ -18757,6 +18768,15 @@ function useUretimTeslim(d) {
         const { yuk, etkStok, etkCari, etkUretim, etkSiparis, stokHareketleri, cariHareketleri } = hazirlik;
         teslimSuruyorRef.current.add(atamaId);
         let r;
+        // KUTUSUZ EMRİN KUTU ADIMI (v1.744.104): sunucu Paket R 16'dan eskiyse kutusuzu tanımaz, kutu tüketimi bekleyip reddeder — gönderilmeden
+        // açık nedenle durulur (iş ustada açık kalır).
+        const _adim = ((yuk && yuk.fis && yuk.fis.ek) || {}).proses || "";
+        const _urun = uretimUrunu(siparis, stok);
+        if (_urun && (_urun.recete || []).some((x) => (x.proses || "") === _adim && !x.kullanilmaz && ambalajKutusuzSatirMi(x, siparis, stok)
+            && receteSatiriMamulRenginde(x, _urun.id, siparis.renk, siparis.renkId)) && !(await kutusuzSunucudaTanimliMi())) {
+            showToast("Teslim kaydedilmedi — bu emir \"Kutusuz\" ama sunucu bu seçimi henüz tanımıyor (Paket R sürüm 16 gerekli). Üretim kartında kutu rengini seçin ya da sunucu güncellenince yeniden deneyin.");
+            return false;
+        }
         try {
             r = await fisKesGonder(yuk);
         }
@@ -18780,7 +18800,7 @@ function useUretimTeslim(d) {
             showToast(bolumMesaji);
         showToast(`${no} · ${mesaj}`);
         return true;
-    }, [showToast, setStok, setCariler, setUretim, setSiparisler, setFisDefteri]);
+    }, [showToast, stok, setStok, setCariler, setUretim, setSiparisler, setFisDefteri]);
     const uretimProsesAtamaTeslimAl = useCallback((uretimId, prosesAdi, atamaId, sonuc) => {
         const sunucuYolu = fisKesYolu();
         // ÇİFT BASIŞ (sunucu yolu): yanıt gelene kadar ekran eski hâlde; aynı atamaya ikinci basış ikinci fiş kesmesin.
@@ -65536,7 +65556,14 @@ function UretimModule({ panelKipi, orders, cop, onAtamaPersonelVer, onSave, show
                         React.createElement(X, { size: 14 }),
                         " Kapat")),
                 React.createElement("div", { style: { padding: 20 } },
-                    React.createElement(UretimSiparisKarti, { order: o, baslangicAcik: true, stok: stok, cariler: cariler, personelListesi: personelListesi, tanimlarFireSebepleri: (tanimlar && tanimlar.fireSebepleri) || [], tanimlarProsesler: (tanimlar && tanimlar.prosesler) || [], onHurdaTelafi: onHurdaTelafi, tumUretimler: orders, onGoToCari: onGoToCari, onProsesTamamla: onProsesTamamla, onProsesVer: onProsesVer, onAtamaPersonelVer: onAtamaPersonelVer, onProsesVerGeriAl: onProsesVerGeriAl, onProsesTeslimGeriAl: onProsesTeslimGeriAl, onKutuSec: (id, ambalaj) => onSave(orders.map((x) => (x.id === id ? { ...x, ambalaj } : x))), onRemove: onRemoveOrder, siparisler: siparisler, onGoToSiparis: onGoToSiparis, asortiler: (tanimlar && tanimlar.asortiler) || [] }))));
+                    React.createElement(UretimSiparisKarti, { order: o, baslangicAcik: true, stok: stok, cariler: cariler, personelListesi: personelListesi, tanimlarFireSebepleri: (tanimlar && tanimlar.fireSebepleri) || [], tanimlarProsesler: (tanimlar && tanimlar.prosesler) || [], onHurdaTelafi: onHurdaTelafi, tumUretimler: orders, onGoToCari: onGoToCari, onProsesTamamla: onProsesTamamla, onProsesVer: onProsesVer, onAtamaPersonelVer: onAtamaPersonelVer, onProsesVerGeriAl: onProsesVerGeriAl, onProsesTeslimGeriAl: onProsesTeslimGeriAl, onKutuSec: async (id, ambalaj) => {
+                            // "Kutusuz" yalnız sunucu tanıyorsa (Paket R 16) kaydedilir — yoksa teslim kutu bekleyip reddedilirdi (v1.744.104).
+                            if (ambalaj && ambalaj.kutusuz && !(await kutusuzSunucudaTanimliMi())) {
+                                showToast("\"Kutusuz\" seçilemedi — sunucu bu seçimi henüz tanımıyor (Paket R sürüm 16 gerekli). Kutu rengini seçin.");
+                                return;
+                            }
+                            onSave(orders.map((x) => (x.id === id ? { ...x, ambalaj } : x)));
+                        }, onRemove: onRemoveOrder, siparisler: siparisler, onGoToSiparis: onGoToSiparis, asortiler: (tanimlar && tanimlar.asortiler) || [] }))));
         }),
         React.createElement("div", { style: { display: "flex", justifyContent: "flex-end", gap: 10, marginBottom: 16 } },
             React.createElement("button", { className: "btn-primary", onClick: () => setAtolyeEkraniAcik(true), style: { background: "var(--erp-primary)" } },
@@ -65769,7 +65796,14 @@ function UretimModule({ panelKipi, orders, cop, onAtamaPersonelVer, onSave, show
                     }))));
                 })() : (React.createElement(React.Fragment, null, filtreliOrders.length === 0 ? (React.createElement(EmptyState, { text: "Bu filtrelerle e\u015Fle\u015Fen \u00FCretim sipari\u015Fi yok." })) : (React.createElement("div", { style: { display: "grid", gap: 12 } }, filtreliOrders.map((o) => (React.createElement(UretimSiparisKarti, { key: o.id, order: o, 
                     // AKORDEON: aynı anda tek kart açık. Bir kartı açmak diğerini kapatıyor.
-                    acikDisaridan: acikKartId === o.id, onAcKapa: (deger) => setAcikKartId(deger ? o.id : null), onTamEkran: () => { onPencereAc && onPencereAc("uretim", o.id, `Üretim: ${o.siparisNo}`, {}); }, stok: stok, cariler: cariler, personelListesi: personelListesi, tanimlarFireSebepleri: (tanimlar && tanimlar.fireSebepleri) || [], tanimlarProsesler: (tanimlar && tanimlar.prosesler) || [], onHurdaTelafi: onHurdaTelafi, tumUretimler: orders, onGoToCari: onGoToCari, onProsesTamamla: onProsesTamamla, onProsesVer: onProsesVer, onAtamaPersonelVer: onAtamaPersonelVer, onProsesVerGeriAl: onProsesVerGeriAl, onProsesTeslimGeriAl: onProsesTeslimGeriAl, onKutuSec: (id, ambalaj) => onSave(orders.map((x) => (x.id === id ? { ...x, ambalaj } : x))), onRemove: onRemoveOrder, siparisler: siparisler, onGoToSiparis: onGoToSiparis, hedefli: o.id === hedefUretimId, onHedefGoruldu: o.id === hedefUretimId ? onHedefTuketildi : undefined, asortiler: tanimlar.asortiler || [] }))))))),
+                    acikDisaridan: acikKartId === o.id, onAcKapa: (deger) => setAcikKartId(deger ? o.id : null), onTamEkran: () => { onPencereAc && onPencereAc("uretim", o.id, `Üretim: ${o.siparisNo}`, {}); }, stok: stok, cariler: cariler, personelListesi: personelListesi, tanimlarFireSebepleri: (tanimlar && tanimlar.fireSebepleri) || [], tanimlarProsesler: (tanimlar && tanimlar.prosesler) || [], onHurdaTelafi: onHurdaTelafi, tumUretimler: orders, onGoToCari: onGoToCari, onProsesTamamla: onProsesTamamla, onProsesVer: onProsesVer, onAtamaPersonelVer: onAtamaPersonelVer, onProsesVerGeriAl: onProsesVerGeriAl, onProsesTeslimGeriAl: onProsesTeslimGeriAl, onKutuSec: async (id, ambalaj) => {
+                        // "Kutusuz" yalnız sunucu tanıyorsa (Paket R 16) kaydedilir — yoksa teslim kutu bekleyip reddedilirdi (v1.744.104).
+                        if (ambalaj && ambalaj.kutusuz && !(await kutusuzSunucudaTanimliMi())) {
+                            showToast("\"Kutusuz\" seçilemedi — sunucu bu seçimi henüz tanımıyor (Paket R sürüm 16 gerekli). Kutu rengini seçin.");
+                            return;
+                        }
+                        onSave(orders.map((x) => (x.id === id ? { ...x, ambalaj } : x)));
+                    }, onRemove: onRemoveOrder, siparisler: siparisler, onGoToSiparis: onGoToSiparis, hedefli: o.id === hedefUretimId, onHedefGoruldu: o.id === hedefUretimId ? onHedefTuketildi : undefined, asortiler: tanimlar.asortiler || [] }))))))),
                 gecerliSekme !== "Proses" && (React.createElement("div", { style: {
                         marginTop: 18, padding: "12px 16px", borderRadius: "var(--erp-r-md)",
                         background: "#F0F5EE", border: "1px solid #8FA888",
@@ -76939,7 +76973,7 @@ class HataKalkani extends React.Component {
       style: { padding: 24, fontFamily: "ui-monospace, monospace", background: "#FCE7DA",
                color: "#7A3B22", minHeight: "100vh", whiteSpace: "pre-wrap", lineHeight: 1.6 }
     },
-      React.createElement("h2", { style: { marginTop: 0, color: "#B85C2E" } }, "Uygulama durdu (s\u00FCr\u00FCm 1.744.104)"),
+      React.createElement("h2", { style: { marginTop: 0, color: "#B85C2E" } }, "Uygulama durdu (s\u00FCr\u00FCm 1.744.106)"),
       React.createElement("p", null, "Bu ekran\u0131n g\u00F6r\u00FCnt\u00FCs\u00FCn\u00FC g\u00F6nderin. Verileriniz diskte duruyor, silinmedi."),
       React.createElement("pre", { style: { background: "#fff", padding: 12, borderRadius: 6, overflow: "auto" } },
         String(h && h.message || h) + "\n\n" + String(h && h.stack || "")),

@@ -1,10 +1,10 @@
-ekran-recete-renk-kimlik · istemci 1.744.104 · PostgreSQL kipi (şablon b12_vosyr16) · Paket R sürüm 16
+ekran-recete-renk-kimlik · istemci 1.744.106 · PostgreSQL kipi (şablon b12_vosyr16) · Paket R sürüm 16
   önce: ["Siyah/r-siyah · Bej/r-bej","Taba/- · Standart/r-standart"]
 
 ■ E · Ekran Bot kartından "Vizon Yılan" rengi eklenir (gerçek "Renk ekle" akışı)
   toast: "Model rengi 1055 - Vizon Yılan eklendi · reçete: 0 satır kopyalandı · DENEME HAMMADDE: eşleştirin (reçetede turuncu \"eşleştir…\")"
   sonra: ["Siyah/r-siyah · Bej/r-bej","Taba/- · Standart/r-standart"]
-  yeni rengin kaydı (ürün varyantı): kombi-mx652u3o-jpr0
+  yeni rengin kaydı (ürün varyantı): kombi-mx6668t2-yhok
   ✓ E1 · yeni Vizon Yılan için DENEME HAMMADDE satırı AÇILMADI (renksize kendiliğinden bağlanmadı; 1.744.98: "Standart" açılıyordu)
   ✓ E1b · renk ürüne eklendi (varyantın renk kaydı var)
   ✓ E1c · uyarı: toast "DENEME HAMMADDE: eşleştirin" der

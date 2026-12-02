@@ -156,7 +156,11 @@ function UretimModule({ panelKipi, orders, cop, onAtamaPersonelVer, onSave, show
                 onAtamaPersonelVer={onAtamaPersonelVer}
                 onProsesVerGeriAl={onProsesVerGeriAl}
                 onProsesTeslimGeriAl={onProsesTeslimGeriAl}
-                onKutuSec={(id, ambalaj) => onSave(orders.map((x) => (x.id === id ? { ...x, ambalaj } : x)))}
+                onKutuSec={async (id, ambalaj) => {
+                  // "Kutusuz" yalnız sunucu tanıyorsa (Paket R 16) kaydedilir — yoksa teslim kutu bekleyip reddedilirdi (v1.744.104).
+                  if (ambalaj && ambalaj.kutusuz && !(await kutusuzSunucudaTanimliMi())) { showToast("\"Kutusuz\" seçilemedi — sunucu bu seçimi henüz tanımıyor (Paket R sürüm 16 gerekli). Kutu rengini seçin."); return; }
+                  onSave(orders.map((x) => (x.id === id ? { ...x, ambalaj } : x)));
+                }}
                 onRemove={onRemoveOrder}
                 siparisler={siparisler}
                 onGoToSiparis={onGoToSiparis}
@@ -571,7 +575,11 @@ function UretimModule({ panelKipi, orders, cop, onAtamaPersonelVer, onSave, show
                 onAtamaPersonelVer={onAtamaPersonelVer}
                     onProsesVerGeriAl={onProsesVerGeriAl}
                     onProsesTeslimGeriAl={onProsesTeslimGeriAl}
-                    onKutuSec={(id, ambalaj) => onSave(orders.map((x) => (x.id === id ? { ...x, ambalaj } : x)))}
+                    onKutuSec={async (id, ambalaj) => {
+                  // "Kutusuz" yalnız sunucu tanıyorsa (Paket R 16) kaydedilir — yoksa teslim kutu bekleyip reddedilirdi (v1.744.104).
+                  if (ambalaj && ambalaj.kutusuz && !(await kutusuzSunucudaTanimliMi())) { showToast("\"Kutusuz\" seçilemedi — sunucu bu seçimi henüz tanımıyor (Paket R sürüm 16 gerekli). Kutu rengini seçin."); return; }
+                  onSave(orders.map((x) => (x.id === id ? { ...x, ambalaj } : x)));
+                }}
                     onRemove={onRemoveOrder}
                     siparisler={siparisler}
                     onGoToSiparis={onGoToSiparis}

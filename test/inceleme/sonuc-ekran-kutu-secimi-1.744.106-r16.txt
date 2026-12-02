@@ -1,4 +1,4 @@
-ekran-kutu-secimi · istemci 1.744.104 · PostgreSQL kipi (şablon b12_vosyr16) · Paket R sürüm 16
+ekran-kutu-secimi · istemci 1.744.106 · PostgreSQL kipi (şablon b12_vosyr16) · Paket R sürüm 16
 
 ■ S1 · KS Kesim teslimi (kutu seçilmemiş)
   form: {"secici":false,"teslimKapali":false}
