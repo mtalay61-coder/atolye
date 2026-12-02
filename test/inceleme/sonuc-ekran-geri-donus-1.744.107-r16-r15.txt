@@ -1,0 +1,51 @@
+ekran-geri-donus-107-r16 · istemci 1.744.107 · PostgreSQL kipi (şablon b12_vosyr16) · Paket R sürüm 16
+
+══ R16 (16) × istemci 1.744.107 ══
+
+■ A1 · normal teslim: GA Kesim 40 × 2 (DERİ 1/adet, işçilik 10/adet)
+  teslim: ÜRT-261202001 · Kesim adımı tamamen bitti (DERİ -2 ad [1×2])
+  ✓ A1 · kabul: DERİ −2, mamul 0 (son adım değil), fasoncu cari +20, iş teslim alındı
+
+■ A2 · kutu SEÇİLMEMİŞ: GN Paket 40 × 2 (1.744.107 kutu seçici göstermez; reçete varsayılanı Kraft'ı gönderir)
+  teslim: Teslim kaydedilemedi — hiçbir değişiklik yapılmadı (KR099: "GN" üretiminde "Paket" adımında kutu seçilmemiş ("KUTU") — teslim kaydedilmedi. Üretim kartında kutu rengini ya da "Kutusuz"u seçin. [KR099])
+  ✓ A2 · REDDEDİLDİ (KR099): stok, cari, atama, fiş AYNI; ekranda neden
+
+■ A3 · R16 döneminde kaydedilmiş "Kutusuz": GK Paket 40 × 2 (1.744.107 kutusuzu tanımaz, Kraft tüketimi gönderir)
+  teslim: Teslim kaydedilemedi — hiçbir değişiklik yapılmadı (KR093: "Ekran Bot" reçetesinde "KUTU" satırı (mamul bedeni "Tüm Bedenler") bu teslimde tüketilemez — bu teslim (teslim edilen iş): 40 × 2. Satır bu teslimde olm)
+  ✓ A3 · REDDEDİLDİ (KR093: kutusuz emre kutu tüketimi): stok, cari, atama, fiş AYNI
+
+■ A4 · kutu rengi SEÇİLMİŞ: GR Paket 40 × 2 (ambalaj New Diamond)
+  teslim: ÜRT-261202002 · GR tüm prosesler tamamlandı — mamul stoğa eklendi
+  ✓ A4 · kabul: New Diamond −2, Kraft 0, mamul +2, cari +6
+
+■ A5 · "kullanılmaz" satırlı üretim: GT (Taba) Dikim 40 × 2 — DENEME HAMMADDE Taba'da kullanılmaz
+  teslim: ÜRT-261202003 · Dikim adımı tamamen bitti
+  ✓ A5 · kabul: DENEME HAMMADDE hiç düşmez (Bej 0, renksiz 0), iş teslim alındı
+
+■ A6 · eski teslimi geri alma: GA Kesim (A1)
+  geri al: "Kesim" için 2 adetlik teslim alma işlemi geri alındı — hammadde ve işçilik geri alındı
+  ✓ A6 · geri alındı: DERİ +2 (başa döndü), fasoncu carinin A1 işçiliği iptal (−20), iş yeniden açık
+
+■ A7 · "kullanılmaz" satırlı ürünle yeni üretim (Üretim › Yeni Üretim Siparişi · Taba · onay kapısı açık)
+  kapı: "Ekran Bot: reçete tamamlanmadan üretim açılamaz — Miktarı girilmemiş satır: DENEME HAMMADDE (1 satır)"
+  ✓ A7 · 1.744.107 kullanılmaz satırı (miktar 0) "miktarı girilmemiş" sayar: yeni üretim AÇILMAZ (güvenli yön)
+
+══ R15'e iniş: r15-uygula.sql (SHA-256 684360b69c71cc7662b719c0cc6a37a688df626b609b3d649166ecab831f0c41) ══
+  kurulum: 99|GENEL|KURULU · rct_surum 15
+  ✓ İNİŞ · sürüm 15, KR098/KR099 gövdede yok
+
+■ B1 · kutu seçilmemiş GN Paket (R15)
+  teslim: ÜRT-261202004 · GN tüm prosesler tamamlandı — mamul stoğa eklendi
+  ✓ B1 · R15 kabul eder: reçete varsayılanı Kraft −2 (R16 öncesi davranış geri gelir)
+
+■ B2 · R16 döneminde kaydedilmiş "Kutusuz" GK Paket (R15)
+  emirde ambalaj: {"kutusuz":true}
+  teslim: ÜRT-261202005 · GK tüm prosesler tamamlandı — mamul stoğa eklendi
+  ✓ B2 · "Kutusuz" kaydı R15'te YOK SAYILIR: kabul ve reçete varsayılanı Kraft −2 düşer (kayıt silinmez, emirde kalır)
+
+■ B3 · "kullanılmaz" satırlı GT2 (Taba) Dikim (R15)
+  teslim: ÜRT-261202006 · Dikim adımı tamamen bitti
+  ✓ B3 · kabul: DENEME HAMMADDE yine düşmez (satırın miktarı 0 — R15 tüketim beklemez)
+
+  sayfa hatası: []
+SONUÇ: 11 geçti · 0 kaldı
