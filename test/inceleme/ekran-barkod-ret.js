@@ -18,7 +18,7 @@ const satirlar = []; const yaz = (...a) => { const s = a.join(" "); satirlar.pus
 let gecen = 0, kalan = 0;
 const k_ = (ad, g, b) => { const ok = JSON.stringify(g) === JSON.stringify(b); if (ok) gecen += 1; else kalan += 1; yaz(`  ${ok ? "✓" : "✗ KALDI"} ${ad}${ok ? "" : ` — görülen ${JSON.stringify(g)} · beklenen ${JSON.stringify(b)}`}`); };
 const kisa = (s, n = 300) => String(s == null ? "" : s).replace(/\s+/g, " ").trim().slice(0, n);
-let agKes = false;
+let agKes = false, yanitKaybi = false;   // agKes: istek sunucuya ULAŞMAZ · yanitKaybi: sunucu işler, yanıt istemciye ulaşmaz
 (async () => {
   const y = new Client({ host: "localhost", database: "postgres", user: "postgres" }); await y.connect();
   await y.query(`drop database if exists ${DB}`); await y.query(`create database ${DB} template ${SABLON}`); await y.end();
@@ -39,7 +39,7 @@ let agKes = false;
   await c.query(`update public.urunler set proses_ucretleri = '{"Kesim":4,"Paket":3}'::jsonb, recete = $1::jsonb where id = 'ekr-bot'`, [JSON.stringify([
     sat("d-s", "e-d", "h-deri", "DERİ", "Kesim", "Siyah", "r-siyah", "Siyah", "r-siyah"), sat("as-t", "e-a", "h-astar", "ASTAR", "Kesim", "Siyah", "r-siyah", "Taba", "srenk-b0f70f1be079"),
     sat("k-s", "e-k", "h-kutu", "KUTU", "Paket", "New Diamond", "r-nd", "Siyah", "r-siyah", { ambalajDegisken: true })])]);
-  const URETIM = [["BR1", "Kesim", "br-brk"], ["BR2", "Paket", "br-brk"], ["BR3", "Paket", "br-brk"], ["AT1", "Kesim", "br-atl"]];
+  const URETIM = [["BR1", "Kesim", "br-brk"], ["BR2", "Paket", "br-brk"], ["BR3", "Paket", "br-brk"], ["AT1", "Kesim", "br-atl"], ["BR4", "Paket", "br-brk"], ["BR5", "Paket", "br-brk"]];
   for (const [no, adim, kisi] of URETIM) { const id = `br-${no.toLowerCase()}`;
     const pi = [{ proses: "Kesim", sira: 1, verildiMi: true, tamamlandiMi: adim === "Paket" }, { proses: "Paket", sira: 2, verildiMi: adim === "Paket", tamamlandiMi: false }];
     await c.query(`insert into public.uretim (id, siparis_no, takip_kodu, urun_id, asama, ek, renk, adet, model, beden_miktarlari, proses_ilerleme, olusturuldu, ambalaj)
@@ -52,7 +52,12 @@ let agKes = false;
   await c.query("commit");
 
   const RS = Number((await c.query("select public.rct_surum() s")).rows[0].s);
-  const a = await ekranAc(DB, { mudahale: async (s) => { await s.route("**/rpc/fis_kes**", (r) => (agKes ? r.abort("failed") : r.fallback())); } });
+  const a = await ekranAc(DB, { mudahale: async (s, k) => { await s.route("**/rpc/fis_kes**", async (r) => {
+    if (agKes) return r.abort("failed");
+    if (!yanitKaybi) return r.fallback();
+    yanitKaybi = false; const q = r.request();   // tek seferlik: sunucu (köprü) işler, yanıt düşer
+    await k.__yanitla({ url: () => q.url(), method: () => q.method(), headers: () => q.headers(), postData: () => q.postData() });
+    return r.abort("connectionreset"); }); } });
   const s = a.sayfa; s.on("dialog", (d) => d.accept().catch(() => {}));
   yaz(`ekran-barkod-ret · istemci ${SURUM} (kod: ${YENI ? "düzeltilmiş — teslim sonucu ekrana taşınıyor" : "eski — sonuç beklenmiyor"}) · Paket R sürüm ${RS} · şablon ${SABLON}`);
   const gorulen = []; const izle = async (n = 12) => { gorulen.length = 0; for (let i = 0; i < n; i += 1) { await s.waitForTimeout(400); const x = kisa(await toastlar(s), 400); if (x && !gorulen.includes(x)) gorulen.push(x); } };
@@ -66,12 +71,22 @@ let agKes = false;
     return { st, cari: `${ca.n}:${ca.t}`, at: at.h, tamam: at.t, fis }; };
   const ayni = (o, n) => o.st === n.st && o.cari === n.cari && o.at === n.at && o.fis === n.fis;
   // BARKOD: personel barkodu → iş barkodu; ekran günlüğündeki satırlar ve "teslim edilenler" listesi okunur
-  const barkod = async (isKod) => { await uretimAc(); await s.locator('button:has-text("Barkod Okut"):visible').first().click(); await s.waitForTimeout(1200);
+  const barkod = async (isKod, { ayniEkran = false } = {}) => {
+    if (!ayniEkran) { await uretimAc(); await s.locator('button:has-text("Barkod Okut"):visible').first().click(); await s.waitForTimeout(1200); }
     const kutu = s.locator('input[title="Barkod"]:visible').first();
-    await kutu.fill("P-BRK"); await kutu.press("Enter"); await s.waitForTimeout(700); await kutu.fill(isKod); await kutu.press("Enter"); await izle(14);
+    if (!ayniEkran) { await kutu.fill("P-BRK"); await kutu.press("Enter"); await s.waitForTimeout(700); }
+    await kutu.fill(isKod); await kutu.press("Enter"); await izle(14);
     const metin = await s.evaluate(() => document.body.innerText);
-    const satir = metin.split("\n").map((x) => x.trim()).filter((x) => x.startsWith(isKod + " · "));
-    return { basari: satir.some((x) => /teslim edildi/.test(x)), ret: satir.find((x) => /KAYDEDİLMEDİ/.test(x)) || null, satir, toast: gorulen.join(" ‖ ") }; };
+    const satir = metin.split("\n").map((x) => x.trim()).filter((x) => x.startsWith(isKod + " · ") || x.startsWith(isKod + ":"));
+    return { basari: satir.some((x) => /teslim edildi/.test(x)), basariSayisi: satir.filter((x) => /teslim edildi/.test(x)).length, ret: satir.find((x) => /KAYDEDİLMEDİ/.test(x)) || null, satir, toast: gorulen.join(" ‖ ") }; };
+  // Bu üretimin GEÇERLİ fiş sayısı, ND kutu tüketimi, mamul girişi ve Paket işinin teslim durumu (çift teslim / tüketim ölçüsü)
+  const cift = async (no) => { const id = `br-${no.toLowerCase()}`;
+    const r_ = (await c.query(`select (select count(*) from public.stk_fis f where f.uretim_id = $1 and not coalesce(f.iptal, false))::int fis,
+        (select coalesce(sum(h.miktar), 0) from public.stk_hareket h join public.stk_fis f on f.id = h.fis_id where f.uretim_id = $1 and h.varyant_id = 'v-nd' and not coalesce(h.iptal, false) and not coalesce(f.iptal, false))::float kutu,
+        (select coalesce(sum(h.miktar), 0) from public.stk_hareket h join public.stk_fis f on f.id = h.fis_id where f.uretim_id = $1 and h.urun_id = 'ekr-bot' and not coalesce(h.iptal, false) and not coalesce(f.iptal, false))::float mamul,
+        (select count(*) filter (where tamamlandi_mi) from public.uretim_atamalari where uretim_id = $1 and proses = 'Paket')::int teslim,
+        (select count(*) from public.car_hareket where uretim_id = $1 and not coalesce(iptal, false))::int cari`, [id])).rows[0];
+    return `fiş ${r_.fis} · ND ${r_.kutu} · mamul ${r_.mamul} · teslimli iş ${r_.teslim} · işçilik satırı ${r_.cari}`; };
   const atolye = async (unvan) => { await uretimAc(); await s.locator('button:has-text("Atölye Ekranı"):visible').first().click(); await s.waitForTimeout(1200);
     const ov = s.locator('div[style*="position: fixed"][style*="z-index: 200"]').last();
     await ov.locator("button", { hasText: unvan }).first().click(); await s.waitForTimeout(1000);
@@ -90,6 +105,25 @@ let agKes = false;
   yaz(`  ekran günlüğü: ${JSON.stringify(r.satir.map((x) => kisa(x, 200)))}`); yaz(`  bildirim: ${kisa(r.toast, 220)}`);
   k_("R2 · kaydedilmedi; stok, cari, atama, fiş AYNI", [/kaydedilemedi/i.test(r.toast), ayni(o, n)], [true, true]);
   k_(YENI ? "R2 · SONRA: \"teslim edildi\" YOK; \"TESLİM KAYDEDİLMEDİ\" yazıldı" : "R2 · ÖNCE (kusur): ağ hatasında \"teslim edildi\" yazdı", [r.basari, !!r.ret], YENI ? [false, true] : [true, false]);
+
+  yaz(`\n■ R2b · barkod · bağlantı DÜZELDİKTEN sonra aynı işi yeniden okutma (aynı ekran)`);
+  r = await barkod("BR2", { ayniEkran: true }); yaz(`  ekran günlüğü: ${JSON.stringify(r.satir.map((x) => kisa(x, 160)))}`);
+  k_(`R2b · tek teslim: 1 fiş, ND −2, mamul +2, iş teslim alındı, 1 işçilik satırı; "teslim edildi" ${YENI ? "bir kez" : "İKİ kez (biri R2'nin yanlış iletisi)"}`, [await cift("BR2"), r.basariSayisi], ["fiş 1 · ND -2 · mamul 2 · teslimli iş 1 · işçilik satırı 1", YENI ? 1 : 2]);
+
+  yaz(`\n■ R5 · barkod · YANIT KAYBI (sunucu kaydetti, yanıt istemciye ulaşmadı) → aynı ekranda yeniden okutma`);
+  yanitKaybi = true; r = await barkod("BR4"); const r5a = await cift("BR4");
+  yaz(`  1. okutma günlüğü: ${JSON.stringify(r.satir.map((x) => kisa(x, 200)))}`); yaz(`  bildirim: ${kisa(r.toast, 200)}`); yaz(`  sunucuda: ${r5a}`);
+  // Yanıt düşünce uygulama AYNI istek anahtarıyla kendiliğinden yeniden dener; sunucu ikinci kez yazmaz, ilk fişi döndürür → başarı DOĞRULANMIŞTIR.
+  k_("R5a · otomatik yeniden deneme (aynı istek anahtarı) sunucunun kaydını doğruladı: \"teslim edildi\" bir kez, sunucuda tek fiş", [r.basariSayisi, r5a], [1, "fiş 1 · ND -2 · mamul 2 · teslimli iş 1 · işçilik satırı 1"]);
+  const r5ekran = r; r = await barkod("BR4", { ayniEkran: true }); const r5b = await cift("BR4");
+  yaz(`  2. okutma günlüğü (yeni satırlar): ${JSON.stringify(r.satir.slice(0, r.satir.length - r5ekran.satir.length).map((x) => kisa(x, 200)))}`);
+  k_("R5c · ikinci okutma yeni \"teslim edildi\" YAZMADI", r.basariSayisi, r5ekran.basariSayisi); yaz(`  bildirim: ${kisa(r.toast, 220)}`); yaz(`  sunucuda: ${r5b}`);
+  k_("R5b · yeniden okutmada ÇİFT TESLİM / TÜKETİM YOK: 1 fiş, ND −2, mamul +2, 1 işçilik satırı", r5b, "fiş 1 · ND -2 · mamul 2 · teslimli iş 1 · işçilik satırı 1");
+
+  yaz(`\n■ R6 · barkod · YANIT KAYBI → sayfa yenilenip yeniden okutma`);
+  yanitKaybi = true; r = await barkod("BR5"); yaz(`  1. okutma günlüğü: ${JSON.stringify(r.satir.map((x) => kisa(x, 160)))}`);
+  r = await barkod("BR5"); const r6 = await cift("BR5"); yaz(`  yenileme sonrası günlük: ${JSON.stringify(r.satir.map((x) => kisa(x, 200)))}`); yaz(`  sunucuda: ${r6}`);
+  k_("R6 · yenilemeden sonra çift teslim / tüketim YOK; iş teslim alınmış görünür", r6, "fiş 1 · ND -2 · mamul 2 · teslimli iş 1 · işçilik satırı 1");
 
   yaz(`\n■ R3 · barkod · BAŞARILI teslim (Paket, kutu New Diamond)`);
   o = await durum("BR3"); r = await barkod("BR3"); n = await durum("BR3");
