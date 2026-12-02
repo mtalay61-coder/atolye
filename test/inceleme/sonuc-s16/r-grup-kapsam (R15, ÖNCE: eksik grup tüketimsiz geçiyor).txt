@@ -18,12 +18,25 @@ r-grup-kapsam-sina · şablon b12_vosyr15 · Paket R: KURULU · sürüm 15 · ek
   ✓ G8a ilk kısmi (41): elle verilen ASTAR 7 tek satırda + DİĞER −2: kabul
   ✓ G8b kalan (40): ASTAR YENİDEN düşülmeye çalışılır → KR093 (çift tüketim koruması)
   ✓ G8c kalan (40) doğru yük (ASTAR yok, DİĞER −3): kabul — düşülen elle verilen KR098'i tetiklemez
-— G9 · DEĞİŞKEN AMBALAJ grubu (KUTU) Beyaz'da yok
-  ✓ G9 değişken ambalaj muaf (istemcinin onay kuralıyla aynı): kabul
+— G9 · DEĞİŞKEN AMBALAJ (KUTU) kartı Beyaz'da yok (aynı adımda)
+  ✓ G9 değişken ambalaj (kutu) kartı Beyaz'da yok — kutu artık denetlenir (kullanıcı kararı): tamam
 — G10 · tamir işi, yalnız DİĞER seçili; ASTAR Beyaz'da eşleştirilmemiş
   ✓ G10 tamirde seçilmeyen grup aranmaz: kabul
 — G11 · Siyah emir: bütün gruplar eşleşmiş
   ✓ G11 geriye uyum: kabul
 — G12 · reçetesiz adım (Kesim'de satır yok)
   ✓ G12 meşru tüketimsiz adım: kabul
-SONUÇ: 15 geçti · 0 kaldı
+— G13 · AYNI HAMMADDENİN İKİ KARTI (SÜNGER 4 MM / 8 MM türü): e4 Siyah + Beyaz, e8 yalnız Siyah
+  ✓ G13 ikinci kart (e8) Beyaz'da boş — kart ayrı denetlenir: tamam (R15 kabul: e8 hiç düşmez)
+— G14 · ESKİ PARÇALI KART: aynı kullanım iki karta bölünmüş (p1 yalnız Siyah, p2 yalnız Beyaz)
+  ✓ G14 parçalı kart kart bazında EKSİK görünür (tamam) — OTOMATİK birleştirilmez; kurulumdan önce 129 ile listelenip kullanıcı kararıyla düzeltilir
+— G15 · POZİSYON: DERİ '1. Renk' / '2. Renk' kartları; '2. Renk' yalnız iki bileşenli renkte gerekir
+  ✓ G15a tek bileşenli Beyaz: '2. Renk' kartı ARANMAZ — kabul
+  ✓ G15b iki bileşenli '1004 - Siyah/Beyaz': '2. Renk' kartı eksik → tamam
+— KUTU (değişken ambalaj): Dikim tam; Paket adımında KUTU kartı Siyah + Beyaz (reçete varsayılanı Siyah)
+  ✓ G16 ÖNCEKİ adım (Dikim) kutu seçilmeden teslim: kabul (kutu yalnız kendi adımında)
+  ✓ G17 Paket, kutu SEÇİLMEMİŞ (varsayılan Siyah tahminle düşmez): tamam
+  ✓ G18 bilinçli KUTUSUZ: kabul, kutu düşmez (R15: KR093 — kutu bekleniyordu)
+  ✓ G19 kutusuz emirde kutu tüketimi gönderilirse: KR093 (tahminle tüketim yok)
+  ✓ G20 kutu rengi SEÇİLMİŞ (Beyaz): kabul, Beyaz kutu −1
+SONUÇ: 24 geçti · 0 kaldı

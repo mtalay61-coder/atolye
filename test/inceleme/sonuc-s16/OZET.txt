@@ -1,11 +1,11 @@
-Paket R sürüm 16 · dal claude/paket-r-s16 · commit e8624fd · 2026-12-02T10:45:16Z
-78-r-uygula.sql SHA-256 881d2d9cbddb0f9e7558e79c17c7b5b275917c198ab19e912c891323a5e2fc5c
+Paket R sürüm 16 · dal claude/paket-r-s16 · commit 3c7a3d5 · 2026-12-02T13:23:05Z
+78-r-uygula.sql SHA-256 7a7018181e6734cc531e82a5d69294340ec615d75fe8829213b4b1c17d8f4e5f
 78-r-geri-al.sql SHA-256 a9f067c1ebeb1de5604af848d3b38929402cf9efeefed5fb3b50d03df7c724cf
 78-r-durum-salt-okur.sql SHA-256 de311258d2440c87f327a717bdbe0b80bdfa19da7bd24d0d33b8c1213925365d
 78-r-durdur.sql SHA-256 3628ad5834273316434ac033b23fbedd7c006dd09cdfd53dbb255fda2e73ec21
 78-r-surdur.sql SHA-256 c61d2386f6e077bdf831a790ae04e41bb79caf241fc830c9b9443e12b01b1ced
-== r-grup-kapsam (R16, SONRA): SONUÇ: 16 geçti · 0 kaldı
-== r-grup-kapsam (R15, ÖNCE: eksik grup tüketimsiz geçiyor): SONUÇ: 15 geçti · 0 kaldı
+== r-grup-kapsam (R16, SONRA): SONUÇ: 27 geçti · 0 kaldı
+== r-grup-kapsam (R15, ÖNCE: eksik grup tüketimsiz geçiyor): SONUÇ: 24 geçti · 0 kaldı
 == r-isaretsiz: SONUÇ: 32 geçti · 0 kaldı
 == r-kismi-32: SONUÇ: 24 geçti · 0 kaldı
 == r-beden-kapsam: SONUÇ: 14 geçti · 0 kaldı
@@ -26,4 +26,4 @@ R15 78-r-uygula.sql (5834330) SHA-256 684360b69c71cc7662b719c0cc6a37a688df626b60
 == geri iniş 16 → 15: [99|GENEL|KURULU] · sürüm 15 · KR098 gövdede: f · işlevler R15 kurulumuyla birebir: evet
 == geri iniş sonrası geri alma: [99|GENEL|KURULU DEĞİL] · işlevler, R15 şablonundan doğrudan geri alınmış hâlle birebir: evet
 == durdur → sürdür: [KURULU — DURDURULDU · rct_surum 0] → [KURULU · rct_surum 16]
-== SUNUCU BÖLÜMÜ BİTTİ 2026-12-02T10:46:39Z
+== SUNUCU BÖLÜMÜ BİTTİ 2026-12-02T13:24:48Z
