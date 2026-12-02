@@ -995,7 +995,6 @@ function ProductMatrixCard({
       setRGecmis({});
       return;
     }
-    const hRenkler = Array.from(new Set((h.variants || []).map((v) => v.renk)));
     // Her mamul renk için: kombinasyonsa HER POZİSYONU, kendi gerçek renk adıyla eşleştirir.
     // Kombinasyon değilse pozisyon 1 üzerinden aynı mantık uygulanır.
     // GEÇMİŞ (v1.480.0): isim birebir tutmazsa, daha önce reçetelerde bu mamul rengine hangi hammadde
@@ -1012,10 +1011,11 @@ function ProductMatrixCard({
       yeniMap[mr] = {};
       for (let p = 1; p <= n; p++) {
         const pozisyonRengi = kombinasyonRengiCoz(mr, p) || mr; // kombinasyon değilse mr'in kendisi
-        const isim = hRenkler.find((a) => normalize(a) === normalize(pozisyonRengi));
-        const gecmis = isim ? "" : gecmisRenkOnerisi(gecmisHarita, pozisyonRengi, h.id, hRenkler, prosesIcin);
-        if (gecmis) (yeniGecmis[mr] = yeniGecmis[mr] || {})[p] = true;
-        yeniMap[mr][p] = isim || gecmis || otomatikEsle(pozisyonRengi, hRenkler);
+        // Yeni mamul rengi ekleme / şablon ile AYNI kural (055 `hammaddeOtomatikRengi`, v1.744.100): renkli hammaddede renksize
+        // kendiliğinden bağlanmaz. (Bu yol eskiden kendi `otomatikEsle`siyle "Standart"ı seçiyordu; artık ikisi ayrışamaz.)
+        const c = hammaddeOtomatikRengi(h, pozisyonRengi, gecmisHarita, prosesIcin);
+        if (c.gecmis) (yeniGecmis[mr] = yeniGecmis[mr] || {})[p] = true;
+        yeniMap[mr][p] = c.renk;
       }
     });
     setRMap(yeniMap);

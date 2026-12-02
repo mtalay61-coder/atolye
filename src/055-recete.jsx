@@ -541,17 +541,36 @@ function sablonRengiCoz(sa, mr, ctx, gecmisHarita) {
   const h = ctx.tumUrunler.find((u) => u.id === sa.hammaddeUrunId)
     || { id: sa.hammaddeUrunId, variants: hammaddeRenkSecenekleri(sa.hammaddeUrunId, ctx.tumUrunler).map((renk) => ({ renk, beden: "" })), kartYok: true };
   if (!h.kartYok && urunRenksizMi(h)) return { renk: sa.renk || "Standart", gecmis: false };
-  const nrm = (x) => String(x || "").trim().toLocaleLowerCase("tr-TR");
-  const hRenkler = Array.from(new Set((h.variants || []).map((v) => v.renk).filter(Boolean)));
   const kombi = kombinasyonEtiketiFormatindaMi(mr);
   const pozisyonRengi = kombi ? (kombinasyonRengiCoz(mr, sa.pozisyon || 1) || mr) : mr;
+  return hammaddeOtomatikRengi(h, pozisyonRengi, gecmisHarita, sa.proses);
+}
+
+// HAMMADDE RENGİNİ KENDİLİĞİNDEN SEÇ — "Reçeteye Ekle" (160), yeni mamul rengi / eksik eşleşme / şablon / stok değişimi (055) AYNI kural.
+// Sıra: (1) mamul (pozisyon) rengiyle AYNI ADLI hammadde rengi; (2) geçmiş reçete kararı (kırmızı, `gecmis: true`); (3) "Standart" yalnız
+// RENKSİZ hammaddede; (4) tek seçenek; (5) bilinmiyor → "" (matriste turuncu "eşleştir…" + EKSİK, toast'ta "eşleştirin").
+// RENKLİ HAMMADDEDE KENDİLİĞİNDEN RENKSİZ YOK (v1.744.100 — kullanıcı, 2 Aralık: "beyaz yeni renk ekledim otomatik renksiz ile eşleşti …
+// otomatik renksiz ile eşleşmemeli, uyarı verip boş kalmalı; yeni hammadde eklediğimdeki gibi olmalı"). DENEME HAMMADDE'nin Bej'in
+// yanında renksiz ("Standart") varyantı da var; kural (3) bilinmeyen her mamul rengini renksize bağlıyordu, geçmiş de başka ürünlerdeki
+// "Beyaz → Standart" (Jut gibi renksiz malzeme) kararını buraya taşıyabiliyordu. Hammaddede en az bir GERÇEK renk varsa yer tutucu
+// (Standart / boş) yalnız AYNI AD kuralıyla ya da kullanıcının elle seçimiyle gelir; geçmiş ve "Standart" kuralı onu önermez. Tek seçenek
+// kuralı da hammadde gerçekten tek seçenekliyse işler: "Bej + renksiz" iki seçenektir, Beyaz'ı Bej'e bağlamak da tahmin olurdu.
+// Renksiz hammadde (yalnız Standart/boş — Takviye Bezi, Jut) değişmedi: çağıranlar onu önce `urunRenksizMi` ile ayırır.
+function hammaddeOtomatikRengi(h, pozisyonRengi, gecmisHarita, proses) {
+  const nrm = (x) => String(x || "").trim().toLocaleLowerCase("tr-TR");
+  const hRenkler = Array.from(new Set(((h && h.variants) || []).map((v) => v.renk).filter(Boolean)));
+  const gercek = hRenkler.filter((a) => !stokV2YerTutucuMu(a));
+  const renkli = gercek.length > 0;
+  const yerTutucuVar = ((h && h.variants) || []).some((v) => stokV2YerTutucuMu(v.renk));
   const isim = hRenkler.find((a) => nrm(a) === nrm(pozisyonRengi));
   if (isim) return { renk: isim, gecmis: false };
-  const gecmis = gecmisRenkOnerisi(gecmisHarita, pozisyonRengi, h.id, hRenkler, sa.proses);
+  const gecmis = gecmisRenkOnerisi(gecmisHarita, pozisyonRengi, h && h.id, renkli ? gercek : hRenkler, proses);
   if (gecmis) return { renk: gecmis, gecmis: true };
-  const standart = hRenkler.find((a) => nrm(a) === "standart");
-  if (standart) return { renk: standart, gecmis: false };
-  if (hRenkler.length === 1) return { renk: hRenkler[0], gecmis: false };
+  if (!renkli) {
+    const standart = hRenkler.find((a) => nrm(a) === "standart");
+    if (standart) return { renk: standart, gecmis: false };
+  }
+  if (renkli ? (gercek.length === 1 && !yerTutucuVar) : hRenkler.length === 1) return { renk: (renkli ? gercek : hRenkler)[0], gecmis: false };
   return { renk: "", gecmis: false };
 }
 
@@ -773,10 +792,15 @@ function grupYeniRenkSatirlari(satirlar, yeniRenk, tumUrunler, gecmisHarita, ekl
       const kullanilan = Array.from(new Set(satirlar.map((r) => r.renk)));
       // (c) SABİT MALZEME ÖNCE (v1.568.0): en az iki renk aynı hammadde rengini kullanıyorsa (Toka hep Nikel) o renk —
       // "aynı ad" kuralı yeni rengi (Siyah) Toka Siyah'a çeviriyordu.
-      if (renkler.length >= 2 && kullanilan.length === 1 && kullanilan[0]) cozum = { renk: kullanilan[0], gecmis: false };
+      // RENKLİ hammaddede (gerçek rengi olan) "hep Standart" kullanımı sabit malzeme sayılmaz (v1.744.100): yeni renk renksize
+      // kendiliğinden bağlanmaz, "eşleştir…" ile boş kalır (bkz. `hammaddeOtomatikRengi`). Kart bulunamazsa eski davranış.
+      const hKart = (tumUrunler || []).find((u) => u.id === s0.hammaddeUrunId);
+      const renkliHammadde = !!hKart && !urunRenksizMi(hKart);
+      const yerTutucuKullanim = kullanilan.every((x) => stokV2YerTutucuMu(x));
+      if (renkler.length >= 2 && kullanilan.length === 1 && kullanilan[0] && !(renkliHammadde && yerTutucuKullanim)) cozum = { renk: kullanilan[0], gecmis: false };
       else cozum = sablonRengiCoz({ hammaddeUrunId: s0.hammaddeUrunId, renk: s0.renk, pozisyon: poz }, yeniRenk, { tumUrunler }, gecmisHarita);
-      // Renksiz kullanım (hep "Standart") tek renkte de sabittir (v1.566.0: Takviye Bezi, Jut).
-      if (!cozum.renk && kullanilan.every((x) => !x || nrmRenk(x) === "standart")) cozum = { renk: kullanilan[0] || "Standart", gecmis: false };
+      // Renksiz kullanım (hep "Standart") tek renkte de sabittir (v1.566.0: Takviye Bezi, Jut) — renksiz hammaddede.
+      if (!cozum.renk && !renkliHammadde && kullanilan.every((x) => !x || nrmRenk(x) === "standart")) cozum = { renk: kullanilan[0] || "Standart", gecmis: false };
     }
     if (!cozum.renk) return { bos: true, hammaddeAd: s0.hammaddeAd || "?" };
     return { gecmis: !!cozum.gecmis, satirlar: ornek.map((r) => {

@@ -493,9 +493,9 @@ const VIRMAN_SEBEPLERI = [
   "Hesaplar arası aktarım",
   "Kasa devri",
 ];
-const SURUM = "1.744.98";
+const SURUM = "1.744.100";
 const SURUM_TARIHI = "2026-12-02";
-const SURUM_NOTU = "Yeni renk eklenince ya da reçete satırı kopyalanınca eski rengin kimliği taşınmıyor; adı \"Standart\" olup başka bir renge bağlı satır renksiz oluyor, Tanımlar'daki gerçek \"Standart\" kaydına bağlı satırın bağı korunuyor; seçicide \"Renksiz\" ve \"Standart (kayıt)\" ayrı görünüyor";
+const SURUM_NOTU = "Ürüne yeni renk eklenince ya da reçeteye hammadde eklenince, gerçek rengi olan hammadde bilinmeyen renk için kendiliğinden \"Renksiz\"e bağlanmıyor; hücre \"eşleştir…\" ile boş kalıyor ve uyarı veriyor";
 
 // ================= SÜRÜM GEÇMİŞİ (23 Eylül, v1.421.0) =================
 // Kullanıcı: "Bundan sonra sürümlerde yaptığımız değişiklikleri sürüm geçmişine not edelim;
@@ -526,6 +526,7 @@ function donemKilidiEngel(tarihler, showToast, islem = "Kayıt") {
 const SAYFA_SEKMESI_ALANI = { muhasebe: "odemetahsilat", cekler: "odemetahsilat", odemerapor: "odemetahsilat", bankaexcel: "odemetahsilat", teklif: "siparis" };   // teklif: v1.723.0, Sipariş'in alt sekmesi
 
 const SURUM_GECMISI = [
+  { surum: "1.744.100", tarih: "02.12.2026", eklenen: [], degisen: [], duzeltilen: ["Ürüne yeni renk eklenince ya da reçeteye hammadde eklenince, gerçek rengi olan hammadde bilinmeyen renk için kendiliğinden \"Renksiz\"e bağlanmıyor; hücre \"eşleştir…\" ile boş kalıyor ve uyarı veriyor"] },
   { surum: "1.744.98", tarih: "02.12.2026", eklenen: [], degisen: ["Reçete renk seçicisinde renksiz hammadde rengi \"Renksiz\", Tanımlar'daki gerçek \"Standart\" renk kaydına bağlı olan \"Standart (kayıt)\" yazıyor (değer ve tüketim aynı; tüketim sunucuda iki durumda da renksiz varyanta)"], duzeltilen: ["Yeni mamul rengi eklenince (ve model rengi kaynak renkten kopyalanınca) yeni satır örnek satırın renk / mamul renk kimliğini taşıyordu: adı \"Standart\" olan satır eski rengin (ör. Bej) kaydına bağlı kalıyordu. Adı değişen alanın kimliği artık taşınmıyor; kayıtta adın tek kaydı (aynı tıklamada açılan model renginde o kaydın kimliği) yazılıyor, adı \"Standart\" olup BAŞKA bir renk kaydına bağlı (çelişkili) yeni / değişen satırın bağı siliniyor; gerçek \"Standart\" kaydına bağlı satırın bağı yalnız adı yüzünden silinmiyor. Değişmeyen eski satırlara dokunulmuyor (1.744.96 ve 1.744.97 bu düzeltmenin dalda kalan ara derlemeleriydi)"] },
   { surum: "1.744.94", tarih: "01.12.2026", eklenen: [], degisen: ["Üretim açılışı (elle, sipariş planlaması, hurda telafisi): ürünün reçetesinde hammaddeli satır varken seçilen renge bağlı hiçbir satır yoksa üretim açılmaz; uyarı seçilen rengi, reçetedeki mamul renklerini ve aynı adlı başka renk kaydına bağlı satırları gösterir. Reçetesiz ürünün akışı değişmedi.", "Üretim adımları reçeteden tüketimle aynı kimlik esaslı renk eşleşmesiyle kurulur (eskiden adla): renk adı değişen ya da aynı adlı iki renk kaydı olan üründe adımlar tüketimle tutarlı."], duzeltilen: [] },
   { surum: "1.744.92", tarih: "01.12.2026", eklenen: [], degisen: [], duzeltilen: ["Üretim kartında tamamlanan prosesin detayındaki hammadde tablosu, sunucu fişiyle (ÜRT-…) kesilen teslimlerde Çıkan'ı 0 ve \"eksik\" gösteriyordu; hareketler artık üretim kimliği ve prosesin fiş ailesiyle bulunuyor. Geri alınan (iptal) teslimler sayılmıyor, artan iadesi çıkıştan düşülüyor, mamul girişi tabloya girmiyor. Güncel reçetede proses için satır olduğu hâlde hiçbiri üretimin rengine / bedenine uymuyorsa ayrı uyarı çıkıyor (reçetesiz proses iletisinden ayrı)."] },
