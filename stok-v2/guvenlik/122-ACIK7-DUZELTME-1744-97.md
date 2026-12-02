@@ -1,4 +1,7 @@
-# 122 · AÇIK-7 düzeltmesi — istemci 1.744.97 (2 Aralık) — YAYINLANMADI
+# 122 · AÇIK-7 düzeltmesi — istemci 1.744.97 (2 Aralık) — YAYINLANMADI, YERİNİ 1.744.98 ALDI
+
+> **Not (2 Aralık):** 1.744.97 yeni / değişen "Standart" alanın bağını gerçek "Standart" kaydına bağlı olsa da siliyordu; kullanıcı kuralıyla
+> ("gerçek bir renk kaydının yalnız adı Standart olduğu için bağı silinmemeli") 1.744.98'de düzeltildi. Yayın paketi: `124-YAYIN-PAKETI-1744-98.md`.
 
 **Kapsam (kullanıcı):** "Önce canlıda etkilenmiş reçete satırlarını belirleyen salt okur taramayı hazırla; hangi satırın hangi renk kimliğine
 bağlı olması gerektiği kesin değilse tahminle düzeltme yapma. Yeni renk ekleme ve reçete kopyalama hatalarını ayrı geliştirme dalında
