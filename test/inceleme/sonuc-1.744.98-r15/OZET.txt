@@ -1,0 +1,5 @@
+== üretim kartı çıkan + reçete açığı: SONUÇ: 14 geçti · 0 kaldı
+== üretim açılış kapısı: SONUÇ: 4 geçti · 0 kaldı
+== reçete zinciri: SONUÇ: 12 geçti · 0 kaldı
+== emir kimlik zinciri: SONUÇ: 8 geçti · 0 kaldı
+== teslim x beden: SONUÇ: 5 geçti · 0 kaldı
