@@ -3,3 +3,11 @@
 == reçete zinciri: SONUÇ: 12 geçti · 0 kaldı
 == emir kimlik zinciri: SONUÇ: 8 geçti · 0 kaldı
 == teslim x beden: SONUÇ: 5 geçti · 0 kaldı
+== kısmi teslim: SONUÇ: 8 geçti · 0 kaldı
+== ürün kartı: SONUÇ: 11 geçti · 0 kaldı
+== teslim ölçümü: SONUÇ: 0 geçti · 0 kaldı
+== renksiz varyant: SONUÇ: 9 geçti · 0 kaldı
+== reçete renk kimliği: SONUÇ: 5 geçti · 0 kaldı
+== BİTTİ 2026-12-02T07:14:23Z
+== ÖNCE 1.744.94 reçete renk kimliği: SONUÇ: 2 geçti · 3 kaldı
+== BİTTİ (önce dahil) 2026-12-02T07:15:10Z

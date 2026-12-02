@@ -33,3 +33,8 @@ ekran-kismi-teslim · istemci 1.744.98 · PostgreSQL kipi (şablon b12_vosyr15) 
   M1T: 1 teslimden sonuncusu geri alındı · stok {"v-astar":125,"v-taban":170} → {"v-astar":150,"v-taban":180} · bildirim: "Dikim" için 10 adetlik teslim alma işlemi geri alındı — hammadde ve işçilik geri alındı
   M0K: 2 teslimden sonuncusu geri alındı · stok {"v-astar":150,"v-taban":180} → {"v-astar":160,"v-taban":185} · bildirim: "Dikim" için 5 adetlik teslim alma işlemi geri alındı — hammadde ve işçilik geri alındı
   M0K: 1 teslimden sonuncusu geri alındı · stok {"v-astar":160,"v-taban":185} → {"v-astar":175,"v-taban":190} · bildirim: "Dikim" için 5 adetlik teslim alma işlemi geri alındı — hammadde ve işçilik geri alındı
+  M0T: 1 teslimden sonuncusu geri alındı · stok {"v-astar":175,"v-taban":190} → {"v-astar":200,"v-taban":200} · bildirim: "Dikim" için 10 adetlik teslim alma işlemi geri alındı — hammadde ve işçilik geri alındı
+  ✓ bütün teslimler geri alındıktan sonra ASTAR ve TABAN başlangıçta; hiçbir iş teslim alınmış görünmüyor
+
+  sayfa hatası: []
+SONUÇ: 8 geçti · 0 kaldı

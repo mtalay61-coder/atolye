@@ -1,17 +1,17 @@
 ekran-recete-renk-kimlik · istemci 1.744.94 · PostgreSQL kipi (şablon b12_vosyr15) · Paket R sürüm 15
-  önce: ["Siyah/r-siyah · Bej/r-bej","Taba/- · Standart/-"]
+  önce: ["Siyah/r-siyah · Bej/r-bej","Taba/- · Standart/r-standart"]
 
 ■ E · Ekran Bot kartından "Vizon Yılan" rengi eklenir (gerçek "Renk ekle" akışı)
-  sonra: ["1055 - Vizon Yılan/- · Standart/r-bej","Siyah/r-siyah · Bej/r-bej","Taba/- · Standart/-"]
-  yeni rengin kaydı (ürün varyantı): kombi-mx58ial8-l8p7
+  sonra: ["1055 - Vizon Yılan/- · Standart/r-bej","Siyah/r-siyah · Bej/r-bej","Taba/- · Standart/r-standart"]
+  yeni rengin kaydı (ürün varyantı): kombi-mx5sjem7-x13j
   ✗ KALDI E1 · yeni Vizon Yılan satırı açıldı; hammadde rengi "Standart" (renksiz), renk KİMLİĞİ YOK (Siyah satırının Bej kimliği taşınmadı) — görülen "Standart/r-bej" · beklenen "Standart/-"
-  ✗ KALDI E1b · yeni satır YENİ rengin kimliğini taşır (ürün varyantının renk kaydı; Siyah'ınki değil) — görülen ["-",true] · beklenen ["kombi-mx58ial8-l8p7",true]
+  ✗ KALDI E1b · yeni satır YENİ rengin kimliğini taşır (ürün varyantının renk kaydı; Siyah'ınki değil) — görülen ["-",true] · beklenen ["kombi-mx5sjem7-x13j",true]
   ✓ E2 · Siyah satırı değişmedi (Bej / r-bej, mamul r-siyah)
-  ✓ E3 · hiçbir satır Tanımlar'daki gerçek "Standart" kaydına (r-standart) bağlanmadı
+  ✓ E3 · yeni Vizon satırı gerçek "Standart" kaydına bağlanmadı; Taba satırının gerçek Standart KAYDI bağı korundu (adı yüzünden silinmedi)
 
 ■ E4 · Reçete sekmesi: renk seçicisinde renksiz hücreler
-  renk kutuları (değer=yazı): ["Standart=Standart","Bej=Bej","Standart=Standart"]
-  ✗ KALDI E4 · "Standart" değerli (renksiz) hücreler "Renksiz" yazar; değer "Standart" kalır; Bej hücresi "Bej" — görülen [false,true] · beklenen [true,true]
+  renk kutuları (değer=yazı): ["Bej=Bej|","Standart=Standart|","Standart=Standart|"]
+  ✗ KALDI E4 · seçici: Vizon (kimliksiz) "Renksiz", Taba (gerçek Standart kaydı) "Standart (kayıt)", Bej "Bej"; iki "Standart" hücrenin değeri aynı — görülen ["Bej=Bej|","Standart=Standart|","Standart=Standart|"] · beklenen ["Bej=Bej|","Standart=Renksiz|renksiz","Standart=Standart (kayıt)|standart-kayit"]
 
   sayfa hatası: []
 SONUÇ: 2 geçti · 3 kaldı

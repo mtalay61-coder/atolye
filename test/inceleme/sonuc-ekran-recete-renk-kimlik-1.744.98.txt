@@ -2,8 +2,8 @@ ekran-recete-renk-kimlik · istemci 1.744.98 · PostgreSQL kipi (şablon b12_vos
   önce: ["Siyah/r-siyah · Bej/r-bej","Taba/- · Standart/r-standart"]
 
 ■ E · Ekran Bot kartından "Vizon Yılan" rengi eklenir (gerçek "Renk ekle" akışı)
-  sonra: ["1055 - Vizon Yılan/kombi-mx5roor7-ki3r · Standart/-","Siyah/r-siyah · Bej/r-bej","Taba/- · Standart/r-standart"]
-  yeni rengin kaydı (ürün varyantı): kombi-mx5roor7-ki3r
+  sonra: ["1055 - Vizon Yılan/kombi-mx5siemt-qu69 · Standart/-","Siyah/r-siyah · Bej/r-bej","Taba/- · Standart/r-standart"]
+  yeni rengin kaydı (ürün varyantı): kombi-mx5siemt-qu69
   ✓ E1 · yeni Vizon Yılan satırı açıldı; hammadde rengi "Standart" (renksiz), renk KİMLİĞİ YOK (Siyah satırının Bej kimliği taşınmadı)
   ✓ E1b · yeni satır YENİ rengin kimliğini taşır (ürün varyantının renk kaydı; Siyah'ınki değil)
   ✓ E2 · Siyah satırı değişmedi (Bej / r-bej, mamul r-siyah)
