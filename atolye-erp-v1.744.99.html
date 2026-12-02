@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Atölye ERP 1.744.97</title>
+<title>Atölye ERP 1.744.99</title>
 <!-- KURULABİLİR UYGULAMA (24 Eylül, v1.440.0 — kullanıcı: "uygulamayı kısayol olarak nasıl
      yapacağım masaüstüne / nerede var yükleme"). Tarayıcı bir sayfayı ancak şu üçü varsa
      "kurulabilir" sayıyor: manifest + ikonlar + fetch dinleyen bir servis çalışanı. Üçü de yoktu,
@@ -2493,9 +2493,9 @@ const VIRMAN_SEBEPLERI = [
     "Hesaplar arası aktarım",
     "Kasa devri",
 ];
-const SURUM = "1.744.97";
+const SURUM = "1.744.99";
 const SURUM_TARIHI = "2026-12-02";
-const SURUM_NOTU = "Yeni renk eklenince ya da reçete satırı kopyalanınca eski rengin kimliği taşınmıyor; renksiz satıra kimlik yazılmıyor; reçete renk seçicisinde renksiz \"Renksiz\" görünüyor";
+const SURUM_NOTU = "Önceki sağlam sürüme (1.744.94) dönüş — işlev aynı, yalnız sürüm numarası yüksek";
 // ================= SÜRÜM GEÇMİŞİ (23 Eylül, v1.421.0) =================
 // Kullanıcı: "Bundan sonra sürümlerde yaptığımız değişiklikleri sürüm geçmişine not edelim;
 // kullanıcılar bilgilensin. Tanımlar'da sürüm geçmişi kalsın: neler eklendi, değişti, hata vs."
@@ -2525,7 +2525,7 @@ function donemKilidiEngel(tarihler, showToast, islem = "Kayıt") {
 }
 const SAYFA_SEKMESI_ALANI = { muhasebe: "odemetahsilat", cekler: "odemetahsilat", odemerapor: "odemetahsilat", bankaexcel: "odemetahsilat", teklif: "siparis" }; // teklif: v1.723.0, Sipariş'in alt sekmesi
 const SURUM_GECMISI = [
-    { surum: "1.744.97", tarih: "02.12.2026", eklenen: [], degisen: ["Reçete renk seçicisinde renksiz hammadde rengi \"Standart\" yerine \"Renksiz\" yazıyor (değer ve tüketim aynı)"], duzeltilen: ["Yeni mamul rengi eklenince (ve model rengi kaynak renkten kopyalanınca) yeni satır örnek satırın renk / mamul renk kimliğini taşıyordu: adı \"Standart\" olan satır eski rengin (ör. Bej) kaydına bağlı kalıyordu. Adı değişen alanın kimliği artık taşınmıyor; kayıtta adın tek kaydı (aynı tıklamada açılan model renginde o kaydın kimliği) yazılıyor, renksiz satır kimlik almıyor. Değişmeyen eski satırlara dokunulmuyor (1.744.96 bu düzeltmenin dalda kalan ilk derlemesiydi)"] },
+    { surum: "1.744.99", tarih: "02.12.2026", eklenen: [], degisen: ["GERİ DÖNÜŞ SÜRÜMÜ: 1.744.98'deki değişiklik (yeni renge kopyalanan reçete satırının renk kimliği, renksiz / gerçek \"Standart\" kaydı ayrımı, seçicide \"Renksiz\" / \"Standart (kayıt)\") bu sürümde YOK; kod 1.744.94 (yayındaki) ile aynıdır, yalnız numara aday 1.744.98'in üstündedir."], duzeltilen: [] },
     { surum: "1.744.94", tarih: "01.12.2026", eklenen: [], degisen: ["Üretim açılışı (elle, sipariş planlaması, hurda telafisi): ürünün reçetesinde hammaddeli satır varken seçilen renge bağlı hiçbir satır yoksa üretim açılmaz; uyarı seçilen rengi, reçetedeki mamul renklerini ve aynı adlı başka renk kaydına bağlı satırları gösterir. Reçetesiz ürünün akışı değişmedi.", "Üretim adımları reçeteden tüketimle aynı kimlik esaslı renk eşleşmesiyle kurulur (eskiden adla): renk adı değişen ya da aynı adlı iki renk kaydı olan üründe adımlar tüketimle tutarlı."], duzeltilen: [] },
     { surum: "1.744.92", tarih: "01.12.2026", eklenen: [], degisen: [], duzeltilen: ["Üretim kartında tamamlanan prosesin detayındaki hammadde tablosu, sunucu fişiyle (ÜRT-…) kesilen teslimlerde Çıkan'ı 0 ve \"eksik\" gösteriyordu; hareketler artık üretim kimliği ve prosesin fiş ailesiyle bulunuyor. Geri alınan (iptal) teslimler sayılmıyor, artan iadesi çıkıştan düşülüyor, mamul girişi tabloya girmiyor. Güncel reçetede proses için satır olduğu hâlde hiçbiri üretimin rengine / bedenine uymuyorsa ayrı uyarı çıkıyor (reçetesiz proses iletisinden ayrı)."] },
     { surum: "1.744.90", tarih: "01.12.2026", eklenen: [], degisen: [], duzeltilen: ["Gün sonunda ürün bağı doğrulanamayan (ürün kimliği bulunamayan eski) fiş satırları artık aynı adlı başka satırlarla birleşmiyor: her biri kendi satır kimliğiyle, o da yoksa tek başına ayrı satırda ve \"(ürün bağı doğrulanamadı)\" işaretiyle görünüyor; hiçbir karta tahminle bağlanmıyor (ekran, e-posta, Excel)."] },
@@ -9638,15 +9638,6 @@ function receteKimlikleriniYaz(eskiStok, yeniStok, tanimlar) {
             return { id: idler[0] };
         if (idler.length > 1)
             return { id: null, adaylar: idler.map((x) => depo.get(x)).filter(Boolean) };
-        // AYNI KAYITTA AÇILAN RENK (v1.744.96, AÇIK-7): ürüne yeni renk eklenip reçetesi aynı kayıtta kuruluyorsa yeni renk kaydı ve varyant
-        // henüz sunucudan okunmadı (depo / Tanımlar listesi bilmiyor) — satır kimliksiz kalıyordu. Ürünün KENDİ (bu kayıttaki) varyantlarında
-        // bu adla TEK kimlik varsa o yazılır (varyantı açan seçimin kimliği; tahmin değil). Birden çoksa aşağıdaki kurallar / soru.
-        if (tur === "renk") {
-            const yerel = Array.from(new Set(((urunBul(hammaddeId) || {}).variants || [])
-                .filter((v) => v && v.renkId && kimlikAdAnahtari(v.renk) === kimlikAdAnahtari(ad)).map((v) => v.renkId)));
-            if (yerel.length === 1)
-                return { id: yerel[0] };
-        }
         const s = kimlikSecimCoz(tur, ad, tur === "olcu" ? tip : null, tanimlar, null);
         if (s.durum === "tek")
             return { id: s.id };
@@ -9685,22 +9676,8 @@ function receteKimlikleriniYaz(eskiStok, yeniStok, tanimlar) {
             }
             let y = r;
             alanlar.forEach(([tur, sahipId, ad, alan, tip, sahipAd]) => {
-                // YER TUTUCU = RENKSİZ / ÖLÇÜSÜZ, KİMLİK ALMAZ (v1.744.96, AÇIK-7 — kullanıcı: "yeni renge kopyalanan satır yeni rengin kimliğini
-                // taşımalı; renksiz ile Standart ayrımını açık tut"). Önceden yer tutucu alana HİÇ dokunulmuyordu: yeni renk eklenince kopyalanan
-                // satır adı "Standart" olurken eski rengin kimliğini (Bej) taşımaya devam ediyordu (canlı: Deneme Ürün 1047 / 1069). Sunucu bu
-                // kimliği yok sayar (tüketim renksize) ama kayıt yalan söyler; Tanımlar'daki gerçek "Standart" kaydı da renksiz değildir.
-                // Kural: alan YENİ ya da adı / kimliği DEĞİŞTİYSE yer tutucu alanın kimliği silinir. Değişmeyen eski satırın alanı (canlıda 89 satır
-                // gerçek "Standart" kaydının kimliğini taşıyor) AYNEN kalır — mevcut veri bu katmanda değiştirilmez (kullanıcı kararı, v1.744.57).
-                if (stokV2YerTutucuMu(ad)) {
-                    const adAlani = { renkId: "renk", olcuId: "beden", mamulRenkId: "mamulRenk", mamulOlcuId: "mamulBeden" }[alan];
-                    const ayniAlan = !!o && (o[adAlani] || "") === (ad || "") && (o[alan] || "") === (r[alan] || "");
-                    if (ayniAlan || !r[alan])
-                        return;
-                    if (y === r)
-                        y = { ...r };
-                    delete y[alan];
+                if (stokV2YerTutucuMu(ad))
                     return;
-                }
                 const c = alanCoz(tur, sahipId, ad, r[alan] || null, tip);
                 if (c.adaylar && c.adaylar.length > 1) {
                     const a = `${tur}|${sahipId}|${kimlikAdAnahtari(ad)}`;
@@ -11521,25 +11498,6 @@ function yeniRenkReceteSatirlari(product, yeniRenk, tumUrunler) {
     });
     return sonuc;
 }
-// KOPYALANAN REÇETE SATIRININ KİMLİK TEMİZLİĞİ (v1.744.96, AÇIK-7). Bir satır başka bir satırdan türetilirken (yeni mamul rengine
-// kopya, model rengi ekleme) ADI DEĞİŞEN alanın kimliği eski kaydı gösterir: renk adı "Standart" ya da başka renk olurken `renkId`
-// eski rengin kaydında, mamul rengi değişirken `mamulRenkId` eski mamul renginin kaydında kalıyordu. Kural:
-//   · hammadde rengi / ölçüsü ve mamul rengi / bedeni için: ad değiştiyse ya da yeni ad YER TUTUCU ("Standart" / boş = renksiz /
-//     ölçüsüz) ise o alanın kimliği SİLİNİR; ad aynı ve gerçekse kimlik aynen kalır (aynı kayıt).
-//   · Kimlik burada UYDURULMAZ: doğru kimlik kayıtta 045 `receteKimlikleriniYaz` ile adın tek kaydından yazılır (birden çok kayıt
-//     varsa kullanıcıya sorulur). Renksiz satır hiçbir kimlik almaz — Tanımlar'daki gerçek "Standart" kaydı renksiz DEĞİLDİR.
-// Saf: `kaynak` türetilen satırın eski hâli, `yeni` türetilmiş hâli; `yeni`nin kopyasını döner.
-function receteSatirKimlikTemizle(kaynak, yeni) {
-    const y = { ...yeni };
-    const yerTutucu = (x) => (typeof stokV2YerTutucuMu === "function" ? stokV2YerTutucuMu(x) : !String(x || "").trim() || String(x).trim().toLocaleLowerCase("tr-TR") === "standart");
-    [["renk", "renkId"], ["beden", "olcuId"], ["mamulRenk", "mamulRenkId"], ["mamulBeden", "mamulOlcuId"]].forEach(([adAlani, kimlikAlani]) => {
-        if (!y[kimlikAlani])
-            return;
-        if (yerTutucu(y[adAlani]) || String((kaynak || {})[adAlani] || "") !== String(y[adAlani] || ""))
-            delete y[kimlikAlani];
-    });
-    return y;
-}
 // Tek reçete grubunun (aynı ekleme+hammadde+proses+açıklama) satırlarını `yeniRenk` için kurar. Döner:
 // null (grup yeni rengi zaten kapsıyor) | { bos: true, hammaddeAd } | { satirlar, gecmis }.
 function grupYeniRenkSatirlari(satirlar, yeniRenk, tumUrunler, gecmisHarita, eklemeTarihi, tumRecete) {
@@ -11582,10 +11540,8 @@ function grupYeniRenkSatirlari(satirlar, yeniRenk, tumUrunler, gecmisHarita, ekl
             return { bos: true, hammaddeAd: s0.hammaddeAd || "?" };
         return { gecmis: !!cozum.gecmis, satirlar: ornek.map((r) => {
                 const { id, renkGecmisten: _rg, ...rest } = r;
-                // KİMLİK ÖRNEK SATIRDAN TAŞINMAZ (v1.744.96, AÇIK-7): satır başka bir mamul renginden kopyalanıyor; adı değişen alanın kimliği eski
-                // kaydı gösterir (canlı: 1047 "Standart" satırı Bordo Süet satırının Bej kimliğiyle kaldı). Yeni kimlik kayıtta yazılır (045).
-                return receteSatirKimlikTemizle(r, { ...rest, mamulRenk: yeniRenk, renk: cozum.renk, eklemeTarihi: rest.eklemeTarihi || eklemeTarihi,
-                    ...(cozum.gecmis ? { renkGecmisten: true } : {}) });
+                return { ...rest, mamulRenk: yeniRenk, renk: cozum.renk, eklemeTarihi: rest.eklemeTarihi || eklemeTarihi,
+                    ...(cozum.gecmis ? { renkGecmisten: true } : {}) };
             }) };
     }
 }
@@ -20887,9 +20843,6 @@ function mamulRenkKodlamaPlani(tanimlar, adlar, secenek = {}) {
     const renkIdleri = secenek.renkIdleri || {};
     const belirsizler = [];
     const etiketler = {};
-    // ETİKETİN KAYDI (v1.744.96, AÇIK-7): ad → model rengi (kombinasyon) kaydının kimliği. Aynı tıklamada açılan model rengini çağıran
-    // (ürün kartına renk ekleme) varyanta ve reçete satırına bu kimlikle yazar — kayıt anında Tanımlar / sunucu henüz bilmiyor.
-    const kimlikler = {};
     const acilanRenkler = [];
     const acilanKombinasyonlar = [];
     const kombiEtiketi = (k) => `${k.kod} - ${(k.renkIdler || []).map((id) => ((renkler.find((r) => r.id === id) || {}).ad || "?")).join("/")}`;
@@ -20932,12 +20885,11 @@ function mamulRenkKodlamaPlani(tanimlar, adlar, secenek = {}) {
             acilanKombinasyonlar.push(kombi);
         }
         etiketler[ad] = kombiEtiketi(kombi);
-        kimlikler[ad] = kombi.id;
     });
     const degisti = acilanRenkler.length > 0 || acilanKombinasyonlar.length > 0;
     return {
         tanimlar: degisti ? { ...tanimlar, renkler, renkKombinasyonlari: kombiler } : tanimlar,
-        etiketler, kimlikler, degisti, acilanRenkler, acilanKombinasyonlar, belirsizler,
+        etiketler, degisti, acilanRenkler, acilanKombinasyonlar, belirsizler,
     };
 }
 // Mamul ürünlerde kodsuz (düz adlı) renkler — Bakım aracının ön izlemesi. Döner: [{ urunId, urunAd, renk }], ürün sırasıyla.
@@ -26589,8 +26541,7 @@ function AtolyeUygulamasi() {
         const kopyalanan = kaynakSatirlar.map((r) => {
             const { id, ...kalan } = r;
             const degistirilmis = hammaddeRenkleri && hammaddeRenkleri[r.id];
-            // Kimlik kaynak satırdan taşınmaz (v1.744.96, AÇIK-7): mamul rengi değişti, hammadde rengi de değişmiş olabilir (055 `receteSatirKimlikTemizle`).
-            return receteSatirKimlikTemizle(r, { ...kalan, id: uid("recete"), mamulRenk: ad, renk: degistirilmis || r.renk });
+            return { ...kalan, id: uid("recete"), mamulRenk: ad, renk: degistirilmis || r.renk };
         });
         // KALAN GRUPLAR OTOMATİK (v1.605.0 — kullanıcı: "Standart'ta eşleşme olmayacaktı, yeni renk ekleyince eşleşme
         // istedi"): kaynak renk seçilmediyse ya da seçilen renk her hammaddeyi kapsamıyorsa, Stok ekranındaki renk ekleme
@@ -28765,9 +28716,6 @@ function AtolyeUygulamasi() {
             const renkNotu = plan.acilanRenkler.map((r) => `"${r.ad}" renk kodu ${r.kod}`).join(", ");
             showToast(`Model rengi açıldı: ${acilan.join(", ")}${renkNotu ? ` · ${renkNotu}` : ""}`);
         }
-        // `secenek.kimlikSonuc` verildiyse ad → model rengi kaydının kimliği oraya yazılır (v1.744.96; dönüş değeri aynı kalır).
-        if (secenek.kimlikSonuc && plan.kimlikler)
-            Object.assign(secenek.kimlikSonuc, plan.kimlikler);
         return plan.etiketler;
     }, [tanimlarKodluYaz, showToast]);
     // MEVCUT KODSUZ MAMUL RENKLERİNİ DÖNÜŞTÜR (v1.717.0, Tanımlar › Bakım; yalnız kullanıcı düğmesiyle — "veri denetimi
@@ -37440,12 +37388,9 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
         // böyle açıyordu; kart ve stok formu düz ad yazıyor, aynı ürünün renkleri iki biçimde kalıyordu.
         const hedef = items.find((p) => p.id === productId);
         let modelRengiOldu = false;
-        let modelRengiKimligi = null; // aynı tıklamada açılan model renginin kaydı (v1.744.96) — varyant ve reçete satırı bununla doğar
         if (hedef && hedef.kategori === "Mamul" && onMamulRenkEtiketleri && !kombinasyonEtiketiFormatindaMi(renk)) {
             const bilesenId = stokV2Aktif() ? kimlikSatirKimligi("renk", productId, renk) : null; // az önce `kimlikliEkleKontrol` yazdı (tek / seçilen kayıt)
-            const kimlikSonuc = {};
-            const etiketler = onMamulRenkEtiketleri([renk], { renkKodlari: secenek.renkKodu ? { [renk]: secenek.renkKodu } : undefined, renkIdleri: bilesenId ? { [renk]: bilesenId } : undefined, kimlikSonuc });
-            modelRengiKimligi = kimlikSonuc[renk] || null;
+            const etiketler = onMamulRenkEtiketleri([renk], { renkKodlari: secenek.renkKodu ? { [renk]: secenek.renkKodu } : undefined, renkIdleri: bilesenId ? { [renk]: bilesenId } : undefined });
             modelRengiOldu = !!etiketler[renk] && etiketler[renk] !== renk;
             renk = etiketler[renk] || renk;
             // Model rengi etiketi ("1058 - Taba Süet") ayrı bir kayıttır (kodu tekil); o da tek anlamlı olmalı.
@@ -37456,7 +37401,7 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
         const next = items.map((p) => {
             if (p.id !== productId)
                 return p;
-            const s = urunRenkEkleHali(p, renk, modelRengiOldu ? modelRengiKimligi : null);
+            const s = urunRenkEkleHali(p, renk);
             receteOzeti = s.receteOzeti;
             return s.urun;
         });
@@ -37475,8 +37420,7 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
     }
     // Ürüne renk ekle — SAF (v1.571.0'da `addRenkToProduct`tan ayrıldı; reçeteden yeni renk de kullanıyor).
     // Döner: { urun, receteOzeti }.
-    // `renkIdOnce` (v1.744.96): bu işlemde açılan kaydın kimliği (ör. model rengi) — Tanımlar / sunucu henüz bilmediği için ad aramasından önce.
-    function urunRenkEkleHali(p, renk, renkIdOnce) {
+    function urunRenkEkleHali(p, renk) {
         let receteOzeti = null;
         const urun = (() => {
             const varsayilanMinStok = (p.variants[0] || {}).minStok || 0;
@@ -37496,7 +37440,7 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
                 return p;
             // Yeni varyant KİMLİKLE doğar: sonradan damgalanmayı beklemez, yeniden adlandırma
             // ilk andan itibaren güvenilir çalışır.
-            const yeniRenkId = renkIdOnce || kimlikSatirKimligi("renk", p.id, renk) || renkKimligiBul(renk, (tanimlar.renkler || [])); // kartta seçilen kayıt önce
+            const yeniRenkId = kimlikSatirKimligi("renk", p.id, renk) || renkKimligiBul(renk, (tanimlar.renkler || [])); // kartta seçilen kayıt önce
             const newVariants = bedenler.map((b) => ({ renk, renkId: yeniRenkId, beden: b, miktar: 0, minStok: varsayilanMinStok }));
             // REÇETE GEÇMİŞTEN (v1.564.0): yeni renk için reçete satırları mevcut renkten kopyalanır, hammadde rengi
             // aynı ad / geçmiş karar (kırmızı) / sabit malzeme kuralıyla; bilinmeyen boş kalır (turuncu "eşleştir…").
@@ -40066,11 +40010,7 @@ function ReceteRenkSecimi({ hammaddeId, yr, onChange, children, value, style, ti
         return React.createElement("select", { value: value, onChange: onChange, style: style, title: title, className: className, ...rest }, children);
     const kart = hammaddeRenkSecenekleri(hammaddeId, yr.tumUrunler);
     const bos = !value;
-    // RENKSİZ AYRI YAZILIR (v1.744.96, AÇIK-7 — kullanıcı: "renksiz ise renksiz diyor"; stok kartı 1.744.73'ten beri "Renksiz" yazıyor).
-    // Değer aynı kalır ("Standart" yer tutucu = renksiz varyant; sunucu da öyle çözer); yalnız görünen ad. Tanımlar'daki gerçek "Standart"
-    // renk kaydı reçetede renk olarak kullanılamaz (sunucu yer tutucu adın kimliğini yok sayar, KR077) — bu yüzden ayrı seçenek değildir.
-    const renksizMi = !bos && typeof stokV2YerTutucuMu === "function" && stokV2YerTutucuMu(value);
-    const etiket = bos ? "eşleştir…" : renksizMi ? "Renksiz" : `${value}${kart.length && !kart.includes(value) ? " (stokta yok)" : ""}`;
+    const etiket = bos ? "eşleştir…" : `${value}${kart.length && !kart.includes(value) ? " (stokta yok)" : ""}`;
     const ac = () => {
         // Kutu yatay kaydırmanın dışında kalmışsa önce görünür yere getirilir (v1.636.0): sağdaki sütunda açılan liste ekran
         // dışına konumlanmasın.
@@ -40105,8 +40045,7 @@ function ReceteRenkArama({ hammaddeId, yr, onSec, onKapat, secili }) {
     const kart = hammaddeRenkSecenekleri(hammaddeId, yr.tumUrunler);
     const tanim = (yr.tanimlarRenkler || []).map((r) => r.ad).filter((ad) => ad && !kombinasyonEtiketiFormatindaMi(ad) && !kart.some((k) => nrm(k) === nrm(ad)));
     const t = nrm(q);
-    const yerTutucu = (ad) => typeof stokV2YerTutucuMu === "function" && stokV2YerTutucuMu(ad);
-    const uyan = (ad) => !t || nrm(ad).includes(t) || (yerTutucu(ad) && "renksiz".includes(t));
+    const uyan = (ad) => !t || nrm(ad).includes(t);
     const sirala = (l) => l.filter(uyan).sort((a, b) => (nrm(b).startsWith(t) ? 1 : 0) - (nrm(a).startsWith(t) ? 1 : 0));
     // KİMLİKLİ SEÇENEK (v1.744.57 — "seçeneğin değeri ID olsun; aynı adlı kayıtlar tür ve kodla ayırt edilsin"): hammaddede aynı adla
     // birden çok ETKİN renk kaydı varsa her kayıt AYRI seçenek olur (etiket: tür · kod); seçilen kaydın kimliği reçete satırına yazılır
@@ -40142,7 +40081,7 @@ function ReceteRenkArama({ hammaddeId, yr, onSec, onKapat, secili }) {
         React.createElement("span", { style: { display: "flex", flexDirection: "column", maxHeight: 220, overflowY: "auto" } },
             sonuc.map((s) => (React.createElement("button", { key: s.renkId || s.ad, type: "button", "data-recete-renk-secenek": s.ad, "data-recete-renk-kimlik": s.renkId || undefined, onMouseDown: (e) => e.preventDefault(), onClick: () => sec(s.ad, false, s.renkId), style: { textAlign: "left", border: "none", background: s.ad === secili ? "var(--erp-hover)" : "transparent", fontWeight: s.ad === secili ? 700 : 400, padding: "6px 8px", fontSize: 14, cursor: "pointer", borderRadius: "var(--erp-r-sm)" } },
                 s.ad === secili && !s.renkId ? "✓ " : "",
-                s.etiket || (yerTutucu(s.ad) ? "Renksiz" : s.ad),
+                s.etiket || s.ad,
                 !s.kartta && React.createElement("span", { style: { marginLeft: 6, fontSize: 11, color: "var(--erp-text-3)" } }, "tan\u0131ml\u0131 \u00B7 sto\u011Fa eklenir")))),
             t && sonuc.length === 0 && React.createElement("span", { style: { fontSize: 12, color: "var(--erp-text-3)", padding: "3px 6px" } },
                 "\"",
@@ -76741,7 +76680,7 @@ class HataKalkani extends React.Component {
       style: { padding: 24, fontFamily: "ui-monospace, monospace", background: "#FCE7DA",
                color: "#7A3B22", minHeight: "100vh", whiteSpace: "pre-wrap", lineHeight: 1.6 }
     },
-      React.createElement("h2", { style: { marginTop: 0, color: "#B85C2E" } }, "Uygulama durdu (s\u00FCr\u00FCm 1.744.97)"),
+      React.createElement("h2", { style: { marginTop: 0, color: "#B85C2E" } }, "Uygulama durdu (s\u00FCr\u00FCm 1.744.99)"),
       React.createElement("p", null, "Bu ekran\u0131n g\u00F6r\u00FCnt\u00FCs\u00FCn\u00FC g\u00F6nderin. Verileriniz diskte duruyor, silinmedi."),
       React.createElement("pre", { style: { background: "#fff", padding: 12, borderRadius: 6, overflow: "auto" } },
         String(h && h.message || h) + "\n\n" + String(h && h.stack || "")),
