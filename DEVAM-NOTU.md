@@ -536,6 +536,8 @@ ile eşeşmemeli uyarı verip boş kalmalı" · "yeni hammadde eklediğimdeki gi
   yeni renk eklenince artık "eşleştir…" sorulur — kullanıcının istediği davranış; renksiz olması gereken hammaddenin renk varyantı varsa kartı
   düzeltilmeli.
 - Canlıdaki Deneme Ürün 1010 - Beyaz satırı (1.744.98'de "Standart" açıldı) KOD DEĞİŞİKLİĞİYLE DEĞİŞMEZ; kullanıcı isterse reçetede elle seçer.
+- **Sınama:** `./yap.sh` tüm denetimler temiz; `./test/kosu.sh` (KOSU_IS=4) birimler temiz, 275/275 senaryo AYNI (altın değişmedi); ekran 7/7. HTML
+  `atolye-erp-v1.744.100.html` SHA-256 `babb664c47ad70a2bf7aa7dae133aa585a6610fa8bb5af0b7f66bdf1f4c96a75`.
 - Sürüm numarası 1.744.100: 1.745.0 başka bir dalda (mesai/tamir istemcisi) kullanıldı, çakışmasın diye.
 
 ### v1.744.98 (2 Aralık) — AÇIK-7: renksiz ile gerçek "Standart" kaydı ayrımı — YAYIN ADAYI
