@@ -12,3 +12,8 @@ insert into siparis_kalemleri (id, siparis_id, urun_id, urun_ad, renk, beden, mi
  ('k143-1', 'sp-143', 'ekr-bot',  'Ekran Bot',   'Siyah', '40', 1, '{"renk": "Tanca", "urunId": "h-kutu"}', '{"renkId": "r-siyah"}'),
  ('k143-2', 'sp-143', 'ekr-bot2', 'Ekran Bot 2', 'Siyah', '40', 1, null, '{"renkId": "r-siyah"}'),
  ('k143-3', 'sp-143', 'ekr-bot3', 'Ekran Bot 3', 'Siyah', '40', 1, '{"surum": 2, "secimler": {}}', '{"renkId": "r-siyah"}');
+-- Sürüm 2 (çelişki listesi): ekr-bot2'nin KOLİ satırı açıkça sabit; PELUR kartı işaretli + ekr-bot3'e açık sabit PELUR satırı.
+-- Beklenen: KOLİ/ekr-bot2 → ADAY (kart işaretsiz), PELUR/ekr-bot3 → ÇELİŞKİ (kart işaretli). Kart işareti yalnız bu kopya veritabanında.
+update urunler set recete = jsonb_set(recete, '{1,ambalajDegisken}', 'false') where id = 'ekr-bot2';
+update urunler set ek = coalesce(ek, '{}'::jsonb) || '{"siparisteDegisen": true}' where id = 'h-pelur';
+update urunler set recete = recete || jsonb_build_array((select recete->1 from urunler where id = 'ekr-bot') || '{"id": "pelur-sabit", "ambalajDegisken": false}') where id = 'ekr-bot3';

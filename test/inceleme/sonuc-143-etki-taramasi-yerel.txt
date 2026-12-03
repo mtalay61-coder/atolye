@@ -1,47 +1,52 @@
-# 143 yerel sınama — b12_kr083 + test/inceleme/143-fikstur.sql (Paket R 17). Veri önce/sonra aynı (pg_dump, \restrict satırı hariç); LF = CRLF.
-0|Ö · özet|1 kart adayı|3 hammadde (değişken satırı olan 3, hem değişken hem açık sabit satırı olan 0, kartında yeni işaret şimdiden olan 0)
-0|Ö · özet|2 reçete kısıtı|izinli listeli satır 5 · Ambalaj tipli açık sabit satır 0 · reçete rengi yazılı değişken satır 6
-0|Ö · özet|3 tercih biçimi|emir tek renk: 4 · kalem renk + urunId: 1 · kalem yeni biçim (surum 2): 1 · kalem yok: 3 · sipariş kutusuz: 1 · sipariş yok: 1
-0|Ö · özet|4 açık emir|4 emirde değişken adımı bitmemiş · satır sonucu: geçer (Tanca) 3 · KR083 (3) 2 · KR083 (4) 7 · kilit adayı (verilmiş / tüketilmiş) emir×hammadde 6 · karışık tüketim 0
-0|Ö · özet|5 verilen uyuşmazlığı|3 anahtar (6 değişken verilen anahtarından)
-0|Ö · özet|6 ortak renk|3 sipariş×hammadde · ortak rengi BOŞ 1 · ölçü süzgeciyle boşalan 0
-0|Ö · özet|Paket R|sürüm 17
-1|K · kart adayı|KOLİ (h-koli)|tip Ambalaj · kategori Hammadde · 3 ürün · değişken satır 3 · açık sabit satır 0 · işaretsiz satır 0 · izinli listeli 2 · etkin renk 3 [Kahve, New Diamond, Tanca] · kartta siparisteDegisen yok, sipariseCikarilabilir yok
-1|K · kart adayı|KUTU (h-kutu)|tip Ambalaj · kategori Hammadde · 2 ürün · değişken satır 2 · açık sabit satır 0 · işaretsiz satır 0 · izinli listeli 2 · etkin renk 2 [New Diamond, Tanca] · kartta siparisteDegisen yok, sipariseCikarilabilir yok
-1|K · kart adayı|PELUR KAĞIDI (h-pelur)|tip Ambalaj · kategori Hammadde · 1 ürün · değişken satır 1 · açık sabit satır 0 · işaretsiz satır 0 · izinli listeli 1 · etkin renk 3 [Beyaz, New Diamond, Tanca] · kartta siparisteDegisen yok, sipariseCikarilabilir yok
-2|R · değişken satırda reçete rengi|KOLİ · Ekran Bot|satır koli · reçete rengi New Diamond (bugün tercih yoksa bu düşülür)
-2|R · değişken satırda reçete rengi|KOLİ · Ekran Bot 2|satır koli · reçete rengi New Diamond (bugün tercih yoksa bu düşülür)
-2|R · değişken satırda reçete rengi|KOLİ · Ekran Bot 3|satır koli · reçete rengi New Diamond (bugün tercih yoksa bu düşülür)
-2|R · değişken satırda reçete rengi|KUTU · Ekran Bot|satır kutu · reçete rengi New Diamond (bugün tercih yoksa bu düşülür)
-2|R · değişken satırda reçete rengi|KUTU · Ekran Bot 2|satır kutu · reçete rengi New Diamond (bugün tercih yoksa bu düşülür)
-2|R · değişken satırda reçete rengi|PELUR KAĞIDI · Ekran Bot|satır pelur · reçete rengi New Diamond (bugün tercih yoksa bu düşülür)
-2|R · izinli listeli satır|KOLİ · Ekran Bot 2|satır koli · proses Temizleme · liste ["Kahve"]
-2|R · izinli listeli satır|KOLİ · Ekran Bot 3|satır koli · proses Temizleme · liste ["Tanca"]
-2|R · izinli listeli satır|KUTU · Ekran Bot|satır kutu · proses Temizleme · liste ["New Diamond"]
-2|R · izinli listeli satır|KUTU · Ekran Bot 2|satır kutu · proses Temizleme · liste ["Tanca", "New Diamond"]
-2|R · izinli listeli satır|PELUR KAĞIDI · Ekran Bot|satır pelur · proses Temizleme · liste ["New Diamond"]
-3|P · tercih (emir)|tek renk|CN · {"renk": "Tanca"}
-3|P · tercih (emir)|tek renk|P1 · {"renk": "Tanca"}
-3|P · tercih (emir)|tek renk|P1b · {"renk": "Beyaz"}
-3|P · tercih (emir)|tek renk|P2 · {"renk": "Tanca"}
-3|P · tercih (kalem)|renk + urunId|SAT-143 / Ekran Bot Siyah 40 · {"renk": "Tanca", "urunId": "h-kutu"}
-3|P · tercih (kalem)|yeni biçim (surum 2)|SAT-143 / Ekran Bot 3 Siyah 40 · {"surum": 2, "secimler": {}}
-3|P · tercih (sipariş)|kutusuz|SAT-143 · {"kutusuz": true}
-4|E · açık emir değişken satırı|CN · KOLİ|ürün Ekran Bot · emir rengi Siyah · proses Temizleme · tercih {"renk": "Tanca"} · bugün: geçer (Tanca) · VERİLMİŞ (Tanca)
-4|E · açık emir değişken satırı|CN · KUTU|ürün Ekran Bot · emir rengi Siyah · proses Temizleme · tercih {"renk": "Tanca"} · bugün: KR083 (4): Tanca izinli listede değil · VERİLMİŞ (Tanca)
-4|E · açık emir değişken satırı|CN · PELUR KAĞIDI|ürün Ekran Bot · emir rengi Siyah · proses Temizleme · tercih {"renk": "Tanca"} · bugün: KR083 (4): Tanca izinli listede değil · VERİLMİŞ (Tanca)
-4|E · açık emir değişken satırı|P1 · KOLİ|ürün Ekran Bot · emir rengi Siyah · proses Temizleme · tercih {"renk": "Tanca"} · bugün: geçer (Tanca) · VERİLMİŞ (Kahve)
-4|E · açık emir değişken satırı|P1 · KUTU|ürün Ekran Bot · emir rengi Siyah · proses Temizleme · tercih {"renk": "Tanca"} · bugün: KR083 (4): Tanca izinli listede değil
-4|E · açık emir değişken satırı|P1 · PELUR KAĞIDI|ürün Ekran Bot · emir rengi Siyah · proses Temizleme · tercih {"renk": "Tanca"} · bugün: KR083 (4): Tanca izinli listede değil
-4|E · açık emir değişken satırı|P1b · KOLİ|ürün Ekran Bot · emir rengi Siyah · proses Temizleme · tercih {"renk": "Beyaz"} · bugün: KR083 (3): Beyaz bu hammaddede etkin değil · VERİLMİŞ (Kahve)
-4|E · açık emir değişken satırı|P1b · KUTU|ürün Ekran Bot · emir rengi Siyah · proses Temizleme · tercih {"renk": "Beyaz"} · bugün: KR083 (3): Beyaz bu hammaddede etkin değil
-4|E · açık emir değişken satırı|P1b · PELUR KAĞIDI|ürün Ekran Bot · emir rengi Siyah · proses Temizleme · tercih {"renk": "Beyaz"} · bugün: KR083 (4): Beyaz izinli listede değil
-4|E · açık emir değişken satırı|P2 · KOLİ|ürün Ekran Bot · emir rengi Siyah · proses Temizleme · tercih {"renk": "Tanca"} · bugün: geçer (Tanca) · VERİLMİŞ (Kahve)
-4|E · açık emir değişken satırı|P2 · KUTU|ürün Ekran Bot · emir rengi Siyah · proses Temizleme · tercih {"renk": "Tanca"} · bugün: KR083 (4): Tanca izinli listede değil
-4|E · açık emir değişken satırı|P2 · PELUR KAĞIDI|ürün Ekran Bot · emir rengi Siyah · proses Temizleme · tercih {"renk": "Tanca"} · bugün: KR083 (4): Tanca izinli listede değil
-5|V · verilen ↔ tercih|P1 · KOLİ|barkod P1 · proses Temizleme · anahtar h-koli|Kahve|Standart · tercih Tanca ≠ verilen Kahve
-5|V · verilen ↔ tercih|P1b · KOLİ|barkod P1b · proses Temizleme · anahtar h-koli|Kahve|Standart · tercih Beyaz ≠ verilen Kahve
-5|V · verilen ↔ tercih|P2 · KOLİ|barkod P2 · proses Temizleme · anahtar h-koli|Kahve|Standart · tercih Tanca ≠ verilen Kahve
-6|G · ortak renk|SAT-143 · KOLİ|3 kalem · ortak YOK — seçim yapılamaz, satır bazında çözülmeli · ölçüyle YOK
-6|G · ortak renk|SAT-143 · KUTU|2 kalem · ortak New Diamond · ölçüyle New Diamond
-6|G · ortak renk|SAT-143 · PELUR KAĞIDI|1 kalem · ortak New Diamond · ölçüyle New Diamond
+# 143 sürüm 2 yerel sınama — b12_kr083 + test/inceleme/143-fikstur.sql (sürüm 2 ekleriyle; Paket R 17). Veri önce/sonra aynı (pg_dump, \restrict satırı hariç); LF = CRLF; sürüm 1 bölümleri aynı veride değişmedi.
+0 | Ö · özet | 1 kart adayı | 3 hammadde (değişken satırı olan 3, hem değişken hem açık sabit satırı olan 2, kartında yeni işaret şimdiden olan 1)
+0 | Ö · özet | 2 reçete kısıtı | izinli listeli satır 6 · Ambalaj tipli açık sabit satır 2 · reçete rengi yazılı değişken satır 5
+0 | Ö · özet | 2 çelişki | kart işaretli + satır açık sabit (ÇELİŞKİ) 1 · kart henüz işaretsiz, aday kartın açık sabit satırı (ADAY) 1
+0 | Ö · özet | 3 tercih biçimi | emir tek renk: 4 · kalem renk + urunId: 1 · kalem yeni biçim (surum 2): 1 · kalem yok: 3 · sipariş kutusuz: 1 · sipariş yok: 1
+0 | Ö · özet | 4 açık emir | 4 emirde değişken adımı bitmemiş · satır sonucu: geçer (Tanca) 3 · KR083 (3) 2 · KR083 (4) 7 · kilit adayı (verilmiş / tüketilmiş) emir×hammadde 6 · karışık tüketim 0
+0 | Ö · özet | 5 verilen uyuşmazlığı | 3 anahtar (6 değişken verilen anahtarından)
+0 | Ö · özet | 6 ortak renk | 3 sipariş×hammadde · ortak rengi BOŞ 0 · ölçü süzgeciyle boşalan 0
+0 | Ö · özet | Paket R | sürüm 17
+1 | K · kart adayı | KOLİ (h-koli) | tip Ambalaj · kategori Hammadde · 3 ürün · değişken satır 2 · açık sabit satır 1 · işaretsiz satır 0 · izinli listeli 2 · KARIŞIK (kart tek kaynak olursa sabit satırlar değişir) · etkin renk 3 [Kahve, New Diamond, Tanca] · kartta siparisteDegisen yok, sipariseCikarilabilir yok
+1 | K · kart adayı | KUTU (h-kutu) | tip Ambalaj · kategori Hammadde · 2 ürün · değişken satır 2 · açık sabit satır 0 · işaretsiz satır 0 · izinli listeli 2 · etkin renk 2 [New Diamond, Tanca] · kartta siparisteDegisen yok, sipariseCikarilabilir yok
+1 | K · kart adayı | PELUR KAĞIDI (h-pelur) | tip Ambalaj · kategori Hammadde · 2 ürün · değişken satır 1 · açık sabit satır 1 · işaretsiz satır 0 · izinli listeli 2 · KARIŞIK (kart tek kaynak olursa sabit satırlar değişir) · etkin renk 3 [Beyaz, New Diamond, Tanca] · kartta siparisteDegisen true, sipariseCikarilabilir yok
+2 | R · Ambalaj tipli açık sabit satır | KOLİ · Ekran Bot 2 | satır koli · proses Temizleme · reçete rengi New Diamond
+2 | R · Ambalaj tipli açık sabit satır | PELUR KAĞIDI · Ekran Bot 3 | satır pelur-sabit · proses Temizleme · reçete rengi New Diamond
+2 | R · değişken satırda reçete rengi | KOLİ · Ekran Bot | satır koli · reçete rengi New Diamond (bugün tercih yoksa bu düşülür)
+2 | R · değişken satırda reçete rengi | KOLİ · Ekran Bot 3 | satır koli · reçete rengi New Diamond (bugün tercih yoksa bu düşülür)
+2 | R · değişken satırda reçete rengi | KUTU · Ekran Bot | satır kutu · reçete rengi New Diamond (bugün tercih yoksa bu düşülür)
+2 | R · değişken satırda reçete rengi | KUTU · Ekran Bot 2 | satır kutu · reçete rengi New Diamond (bugün tercih yoksa bu düşülür)
+2 | R · değişken satırda reçete rengi | PELUR KAĞIDI · Ekran Bot | satır pelur · reçete rengi New Diamond (bugün tercih yoksa bu düşülür)
+2 | R · izinli listeli satır | KOLİ · Ekran Bot 2 | satır koli · proses Temizleme · liste ["Kahve"]
+2 | R · izinli listeli satır | KOLİ · Ekran Bot 3 | satır koli · proses Temizleme · liste ["Tanca"]
+2 | R · izinli listeli satır | KUTU · Ekran Bot | satır kutu · proses Temizleme · liste ["New Diamond"]
+2 | R · izinli listeli satır | KUTU · Ekran Bot 2 | satır kutu · proses Temizleme · liste ["Tanca", "New Diamond"]
+2 | R · izinli listeli satır | PELUR KAĞIDI · Ekran Bot | satır pelur · proses Temizleme · liste ["New Diamond"]
+2 | R · izinli listeli satır | PELUR KAĞIDI · Ekran Bot 3 | satır pelur-sabit · proses Temizleme · liste ["New Diamond"]
+2 | Ç · kart değişken / satır açık sabit | KOLİ · Ekran Bot 2 | ADAY (kart henüz işaretsiz) · satır koli · proses Temizleme · mamul Siyah / Tüm Bedenler · reçete rengi New Diamond · ambalajDegisken false · bugünkü davranış: reçete rengi düşülür (değiştirilmeyecek)
+2 | Ç · kart değişken / satır açık sabit | PELUR KAĞIDI · Ekran Bot 3 | ÇELİŞKİ (kart işaretli) · satır pelur-sabit · proses Temizleme · mamul Siyah / Tüm Bedenler · reçete rengi New Diamond · ambalajDegisken false · bugünkü davranış: reçete rengi düşülür (değiştirilmeyecek)
+3 | P · tercih (emir) | tek renk | CN · {"renk": "Tanca"}
+3 | P · tercih (emir) | tek renk | P1 · {"renk": "Tanca"}
+3 | P · tercih (emir) | tek renk | P1b · {"renk": "Beyaz"}
+3 | P · tercih (emir) | tek renk | P2 · {"renk": "Tanca"}
+3 | P · tercih (kalem) | renk + urunId | SAT-143 / Ekran Bot Siyah 40 · {"renk": "Tanca", "urunId": "h-kutu"}
+3 | P · tercih (kalem) | yeni biçim (surum 2) | SAT-143 / Ekran Bot 3 Siyah 40 · {"surum": 2, "secimler": {}}
+3 | P · tercih (sipariş) | kutusuz | SAT-143 · {"kutusuz": true}
+4 | E · açık emir değişken satırı | CN · KOLİ | ürün Ekran Bot · emir rengi Siyah · proses Temizleme · satır koli (mamul bedeni Tüm Bedenler, ölçü Standart) · tercih {"renk": "Tanca"} · bugün: geçer (Tanca) · VERİLMİŞ (Tanca)
+4 | E · açık emir değişken satırı | CN · KUTU | ürün Ekran Bot · emir rengi Siyah · proses Temizleme · satır kutu (mamul bedeni Tüm Bedenler, ölçü Standart) · tercih {"renk": "Tanca"} · bugün: KR083 (4): Tanca izinli listede değil · VERİLMİŞ (Tanca)
+4 | E · açık emir değişken satırı | CN · PELUR KAĞIDI | ürün Ekran Bot · emir rengi Siyah · proses Temizleme · satır pelur (mamul bedeni Tüm Bedenler, ölçü Standart) · tercih {"renk": "Tanca"} · bugün: KR083 (4): Tanca izinli listede değil · VERİLMİŞ (Tanca)
+4 | E · açık emir değişken satırı | P1 · KOLİ | ürün Ekran Bot · emir rengi Siyah · proses Temizleme · satır koli (mamul bedeni Tüm Bedenler, ölçü Standart) · tercih {"renk": "Tanca"} · bugün: geçer (Tanca) · VERİLMİŞ (Kahve)
+4 | E · açık emir değişken satırı | P1 · KUTU | ürün Ekran Bot · emir rengi Siyah · proses Temizleme · satır kutu (mamul bedeni Tüm Bedenler, ölçü Standart) · tercih {"renk": "Tanca"} · bugün: KR083 (4): Tanca izinli listede değil
+4 | E · açık emir değişken satırı | P1 · PELUR KAĞIDI | ürün Ekran Bot · emir rengi Siyah · proses Temizleme · satır pelur (mamul bedeni Tüm Bedenler, ölçü Standart) · tercih {"renk": "Tanca"} · bugün: KR083 (4): Tanca izinli listede değil
+4 | E · açık emir değişken satırı | P1b · KOLİ | ürün Ekran Bot · emir rengi Siyah · proses Temizleme · satır koli (mamul bedeni Tüm Bedenler, ölçü Standart) · tercih {"renk": "Beyaz"} · bugün: KR083 (3): Beyaz bu hammaddede etkin değil · VERİLMİŞ (Kahve)
+4 | E · açık emir değişken satırı | P1b · KUTU | ürün Ekran Bot · emir rengi Siyah · proses Temizleme · satır kutu (mamul bedeni Tüm Bedenler, ölçü Standart) · tercih {"renk": "Beyaz"} · bugün: KR083 (3): Beyaz bu hammaddede etkin değil
+4 | E · açık emir değişken satırı | P1b · PELUR KAĞIDI | ürün Ekran Bot · emir rengi Siyah · proses Temizleme · satır pelur (mamul bedeni Tüm Bedenler, ölçü Standart) · tercih {"renk": "Beyaz"} · bugün: KR083 (4): Beyaz izinli listede değil
+4 | E · açık emir değişken satırı | P2 · KOLİ | ürün Ekran Bot · emir rengi Siyah · proses Temizleme · satır koli (mamul bedeni Tüm Bedenler, ölçü Standart) · tercih {"renk": "Tanca"} · bugün: geçer (Tanca) · VERİLMİŞ (Kahve)
+4 | E · açık emir değişken satırı | P2 · KUTU | ürün Ekran Bot · emir rengi Siyah · proses Temizleme · satır kutu (mamul bedeni Tüm Bedenler, ölçü Standart) · tercih {"renk": "Tanca"} · bugün: KR083 (4): Tanca izinli listede değil
+4 | E · açık emir değişken satırı | P2 · PELUR KAĞIDI | ürün Ekran Bot · emir rengi Siyah · proses Temizleme · satır pelur (mamul bedeni Tüm Bedenler, ölçü Standart) · tercih {"renk": "Tanca"} · bugün: KR083 (4): Tanca izinli listede değil
+5 | V · verilen ↔ tercih | P1 · KOLİ | barkod P1 · proses Temizleme · anahtar h-koli|Kahve|Standart · tercih Tanca ≠ verilen Kahve
+5 | V · verilen ↔ tercih | P1b · KOLİ | barkod P1b · proses Temizleme · anahtar h-koli|Kahve|Standart · tercih Beyaz ≠ verilen Kahve
+5 | V · verilen ↔ tercih | P2 · KOLİ | barkod P2 · proses Temizleme · anahtar h-koli|Kahve|Standart · tercih Tanca ≠ verilen Kahve
+6 | G · ortak renk | SAT-143 · KOLİ | 2 kalem · ortak Tanca · ölçüyle Tanca
+6 | G · ortak renk | SAT-143 · KUTU | 2 kalem · ortak New Diamond · ölçüyle New Diamond
+6 | G · ortak renk | SAT-143 · PELUR KAĞIDI | 1 kalem · ortak New Diamond · ölçüyle New Diamond

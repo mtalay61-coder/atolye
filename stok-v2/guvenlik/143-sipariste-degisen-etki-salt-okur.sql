@@ -1,5 +1,8 @@
 -- =====================================================================================================================
 --  143 — SİPARİŞTE DEĞİŞEN HAMMADDE: ETKİ TARAMASI — SALT OKUR. Hiçbir şey yazmaz, fonksiyon kurmaz, kısıt / tercih değiştirmez (3 Aralık).
+--  Sürüm 2 (3 Aralık): 2 R'ye "Ç · kart değişken / satır açık sabit" ÇELİŞKİ listesi eklendi (kart işareti henüz yoksa ADAY: bugün
+--  değişken sayılan ya da "Ambalaj" tipli hammaddenin açıkça sabit satırı); 4 E satırlarına reçete satırı kimliği ve mamul bedeni eklendi
+--  (aynı emir × hammadde birden çok beden satırıyla geçer — tekrar değil). Sürüm 1'in öteki bölümleri ve sayımları değişmedi.
 --  Amaç: 142 tasarımı (henüz kesinleşmedi) uygulanmadan önce bugünkü veride kaç kart / reçete / sipariş / emir / atamanın etkileneceğini
 --  saymak. Bugünkü kurallar (R17 + istemci 1.744.114) ile ölçer; yeni kuralı VARSAYMAZ, yalnız "yeni kuralda neye bakılacağını" listeler.
 --  Tek sonuç tablosu: sira | bolum | anahtar | ayrinti.  SQL Editor: dosyanın tamamını yapıştırıp bir kez Run.
@@ -8,6 +11,8 @@
 --    1 K   KART ADAYLARI — bugün değişken sayılan ya da "Ambalaj" tipli hammaddeler: satır işaretleri, karışık kullanım, etkin renk sayısı,
 --          kartta yeni işaretlerin (siparisteDegisen / sipariseCikarilabilir) şimdiden bulunup bulunmadığı
 --    2 R   REÇETE KISITLARI — izinli renk listesi olan satırlar, "Ambalaj" tipli ama açıkça SABİT satırlar, değişken satırda yazılı reçete rengi
+--    2 Ç   ÇELİŞKİ / ADAY — aday kartın (kartta siparisteDegisen = true, ya da bugün değişken / "Ambalaj" tipli) AÇIKÇA SABİT satırları.
+--          142 kuralı: bu satırların bugünkü davranışı (reçete rengi) kendiliğinden DEĞİŞTİRİLMEZ; geçiş kararı bu listeye göre verilir.
 --    3 P   TERCİH BİÇİMLERİ — açık sipariş, kalem ve emirlerde ambalaj kaydının biçimi (yok / renk / renk+urunId / kutusuz / başka)
 --    4 E   AÇIK EMİR × DEĞİŞKEN HAMMADDE (adımı bitmemiş) — bugünkü tercihle R17'de ne olur; verilmiş / tüketilmiş (kilit adayı) mı
 --    5 V   AÇIK ATAMALARDA VERİLEN ↔ TERCİH UYUŞMAZLIĞI — elle verilen değişken hammaddenin rengi emrin tercihinden farklı
@@ -47,6 +52,15 @@ kart as (
          count(*) filter (where not bayrak_var) as bayraksiz_say,
          count(*) filter (where secenek is not null) as liste_say
     from amb group by hid
+),
+aday_hid as (
+  select hid from kart
+  union
+  select h.id from public.urunler h where jsonb_typeof(h.ek) = 'object' and coalesce(h.ek ->> 'siparisteDegisen', '') = 'true'
+),
+celiski as (
+  select s.*, coalesce(s.hek ->> 'siparisteDegisen', '') = 'true' as kart_isaretli
+    from satir s where s.hid in (select hid from aday_hid) and s.bayrak_var and coalesce(s.bayrak, '') <> 'true'
 ),
 etkin_renk as (
   select v.urun_id as hid, r.id as rid, r.ad as rad, public.stk_nrm(r.ad) as rnrm, v.olcu_id, o.ad as oad
@@ -166,6 +180,9 @@ sonuc as (
          'izinli listeli satır ' || (select count(*) from amb where secenek is not null)::text
          || ' · Ambalaj tipli açık sabit satır ' || (select count(*) from amb where mtip = 'Ambalaj' and bayrak_var and coalesce(bayrak, '') <> 'true')::text
          || ' · reçete rengi yazılı değişken satır ' || (select count(*) from amb where degisken and coalesce(nullif(btrim(x ->> 'renk'), ''), '') <> '')::text
+  union all select 0, 'Ö · özet', '2 çelişki',
+         'kart işaretli + satır açık sabit (ÇELİŞKİ) ' || (select count(*) from celiski where kart_isaretli)::text
+         || ' · kart henüz işaretsiz, aday kartın açık sabit satırı (ADAY) ' || (select count(*) from celiski where not kart_isaretli)::text
   union all select 0, 'Ö · özet', '3 tercih biçimi',
          (select string_agg(kaynak || ' ' || bicim || ': ' || n::text, ' · ' order by kaynak, bicim) from (select kaynak, bicim, count(*) n from tercih_b group by 1, 2) q)
   union all select 0, 'Ö · özet', '4 açık emir',
@@ -197,11 +214,20 @@ sonuc as (
   select 2, 'R · değişken satırda reçete rengi', had || ' · ' || urun_ad, 'satır ' || coalesce(x ->> 'id', n::text) || ' · reçete rengi ' || (x ->> 'renk') || ' (bugün tercih yoksa bu düşülür)'
     from amb where degisken and coalesce(nullif(btrim(x ->> 'renk'), ''), '') <> ''
   union all
+  select 2, 'Ç · kart değişken / satır açık sabit', had || ' · ' || urun_ad,
+         concat_ws(' · ', case when kart_isaretli then 'ÇELİŞKİ (kart işaretli)' else 'ADAY (kart henüz işaretsiz)' end,
+                   'satır ' || coalesce(x ->> 'id', n::text), 'proses ' || coalesce(x ->> 'proses', '-'),
+                   'mamul ' || coalesce(x ->> 'mamulRenk', '-') || ' / ' || coalesce(x ->> 'mamulBeden', '-'),
+                   'reçete rengi ' || coalesce(nullif(x ->> 'renk', ''), 'renksiz'), 'ambalajDegisken ' || coalesce(bayrak, 'null'),
+                   'bugünkü davranış: reçete rengi düşülür (değiştirilmeyecek)')
+    from celiski
+  union all
   select 3, 'P · tercih (' || kaynak || ')', bicim, etiket || ' · ' || coalesce(a::text, 'null')
     from tercih_b where bicim <> 'yok'
   union all
   select 4, 'E · açık emir değişken satırı', uetiket || ' · ' || had,
          concat_ws(' · ', 'ürün ' || urun_ad, 'emir rengi ' || coalesce(urenk, '?'), 'proses ' || coalesce(x ->> 'proses', '-'),
+                   'satır ' || coalesce(x ->> 'id', n::text) || ' (mamul bedeni ' || coalesce(x ->> 'mamulBeden', '-') || ', ölçü ' || coalesce(x ->> 'beden', '-') || ')',
                    'tercih ' || coalesce(nullif(ua::text, '{}'), 'yok'), 'bugün: ' || bugun,
                    case when verilen_renk is not null then 'VERİLMİŞ (' || coalesce(nullif(verilen_renk, ''), 'renksiz') || ')' end,
                    case when tuketim_renk is not null then 'TÜKETİLMİŞ (' || tuketim_renk || ')' || case when tuketim_renk like '%,%' then ' KARIŞIK' else '' end end)
