@@ -16208,6 +16208,12 @@ liste matris çizilir: malzeme satır, beden sütun. `<IhtiyacMatrisi kalemler={
 
 **EKSİ STOK KIRPILMAZ** — eksi stok bir görüntü sorunu değil, "girişlerin eksik" bilgisidir.
 
+**İŞLEM ONAYI AÇIK OLMALI** (kullanıcı kararı, 3 Aralık; PR #385 olayından sonra).
+- **Açık işlem onayı gerektirenler:** main'e birleştirme, `surum.json` değişikliği, yayın, canlı veriye yazma, sunucu kurulumu (SQL Editor'da çalıştırılacak kurulum ya da geri alma dosyası).
+- **Açık onay nedir:** Kullanıcının o işlemi ADIYLA onaylayan cümlesi, ör. "PR #385'in main'e birleştirilmesini onaylıyorum". Onay yalnız adı geçen işlemi kapsar, sonrakine taşınmaz.
+- **Onay sayılmaz:** "birleşme commit'ini bildir", "doğrula", "işi kapat" gibi sonuç isteyen ifadeler. Belirsizse işlemden ÖNCE sorulur.
+- **Onay gerekmez:** okuma, inceleme, salt okur sorgu hazırlama, yerel derleme ve test, ayrı dalda hazırlık ve PR açma (birleştirmeden).
+
 ---
 
 ## Altyapı
