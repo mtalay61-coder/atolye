@@ -140,7 +140,21 @@ declare
   sonuc jsonb := '[]'::jsonb;
   r jsonb; temel jsonb; d jsonb; sec jsonb; kalem_amb jsonb; sip_amb jsonb; v jsonb; h jsonb; izinli jsonb; s jsonb;
   kaynak text; rid text; ic boolean;
+  -- PERFORMANS (150 ölçümü, 3 Aralık): katalog bir kez sözlüğe çevrilir; satır başına dizi taraması yok. Anahtar başına İLK kayıt
+  -- (katalog sırası) — srec_hammadde / srec_varyant / srec_varyant_kimlik ile birebir aynı seçim (eşdeğerlik testi PO + kurgular).
+  hmap jsonb; vmap jsonb; vkey jsonb;
+  sat jsonb[] := '{}'; son jsonb[] := '{}';
 begin
+  select coalesce(jsonb_object_agg(q.k, q.e), '{}'::jsonb) into hmap from (
+    select distinct on (e0 ->> 'id') e0 ->> 'id' as k, e0 as e from jsonb_array_elements(case when jsonb_typeof(kat -> 'hammaddeler') = 'array' then kat -> 'hammaddeler' else '[]'::jsonb end)
+      with ordinality t(e0, n0) where e0 ->> 'id' is not null order by e0 ->> 'id', n0) q;
+  select coalesce(jsonb_object_agg(q.k, q.e), '{}'::jsonb) into vmap from (
+    select distinct on (e0 ->> 'id') e0 ->> 'id' as k, e0 as e from jsonb_array_elements(case when jsonb_typeof(kat -> 'varyantlar') = 'array' then kat -> 'varyantlar' else '[]'::jsonb end)
+      with ordinality t(e0, n0) where e0 ->> 'id' is not null order by e0 ->> 'id', n0) q;
+  select coalesce(jsonb_object_agg(q.k, q.e), '{}'::jsonb) into vkey from (
+    select distinct on (1) (e0 ->> 'hammaddeId') || chr(31) || srec_m(e0 -> 'renkId') || chr(31) || srec_m(e0 -> 'olcuId') as k, e0 as e
+      from jsonb_array_elements(case when jsonb_typeof(kat -> 'varyantlar') = 'array' then kat -> 'varyantlar' else '[]'::jsonb end)
+      with ordinality t(e0, n0) where e0 ->> 'hammaddeId' is not null order by 1, n0) q;
   -- KİMLİK DENETİMİ (O15): JS srecBedenSonucu başındaki döngüyle aynı. Kimliksiz satır tahminle bağlanmaz, sessizce de düşmez.
   for r in select x from jsonb_array_elements(case when jsonb_typeof(g -> 'standart') = 'array' then g -> 'standart' else '[]'::jsonb end) with ordinality t(x, i)
             where jsonb_typeof(x) = 'object' and srec_dolu(x -> 'hammaddeUrunId') order by i loop
@@ -164,12 +178,12 @@ begin
     temel := jsonb_build_object('id', rid, 'durum', 'etkin', 'kaynak', 'standart', 'degisiklikId', '', 'standartSatirId', rid,
       'hammaddeUrunId', srec_m(r -> 'hammaddeUrunId'), 'varyantId', '', 'renkId', srec_m(r -> 'renkId'), 'olcuId', srec_m(r -> 'olcuId'),
       'miktar', srec_sayi(r -> 'miktar'),
-      'birimId', case when srec_dolu(r -> 'birimId') then srec_m(r -> 'birimId') else srec_m(srec_hammadde(kat, r ->> 'hammaddeUrunId') -> 'birimId') end,
+      'birimId', case when srec_dolu(r -> 'birimId') then srec_m(r -> 'birimId') else srec_m((hmap -> (r ->> 'hammaddeUrunId')) -> 'birimId') end,
       'proses', srec_m(r -> 'proses'), 'aciklama', srec_m(r -> 'aciklama'), 'eklemeId', srec_m(r -> 'eklemeId'),
       'mamulRenkId', kalem_renk, 'mamulOlcuId', coalesce(p_olcu, ''));
 
     if srec_dolu(r -> 'kullanilmaz') then
-      satirlar := satirlar || jsonb_build_array(temel || jsonb_build_object('durum', 'kaldirildi', 'miktar', 0));
+      sat := sat || (temel || jsonb_build_object('durum', 'kaldirildi', 'miktar', 0));
       continue;
     end if;
 
@@ -178,17 +192,17 @@ begin
      where x ->> 'islem' in ('kaldir', 'degistir') and srec_m(x -> 'hedefSatirId') = rid and srec_kapsamda(x, p_olcu)
      order by i limit 1;
     if d is not null and d ->> 'islem' = 'kaldir' then
-      satirlar := satirlar || jsonb_build_array(temel || jsonb_build_object('id', rid || '~' || srec_m(d -> 'id'), 'durum', 'kaldirildi',
+      sat := sat || (temel || jsonb_build_object('id', rid || '~' || srec_m(d -> 'id'), 'durum', 'kaldirildi',
         'kaynak', 'kalem', 'degisiklikId', srec_m(d -> 'id'), 'miktar', 0));
       continue;
     end if;
     if d is not null and d ->> 'islem' = 'degistir' then
-      v := srec_varyant_kimlik(kat, d ->> 'varyantId');
-      if v is null then satirlar := satirlar || jsonb_build_array(temel); continue; end if;
-      satirlar := satirlar || jsonb_build_array(temel || jsonb_build_object('id', rid || '~' || srec_m(d -> 'id'), 'kaynak', 'kalem',
+      v := (vmap -> (d ->> 'varyantId'));
+      if v is null then sat := sat || (temel); continue; end if;
+      sat := sat || (temel || jsonb_build_object('id', rid || '~' || srec_m(d -> 'id'), 'kaynak', 'kalem',
         'degisiklikId', srec_m(d -> 'id'), 'hammaddeUrunId', srec_m(v -> 'hammaddeId'), 'renkId', srec_m(v -> 'renkId'), 'olcuId', srec_m(v -> 'olcuId'),
         'miktar', case when d ? 'miktar' and jsonb_typeof(d -> 'miktar') <> 'null' then to_jsonb(srec_sayi(d -> 'miktar')) else temel -> 'miktar' end,
-        'birimId', case when srec_dolu(d -> 'birimId') then srec_m(d -> 'birimId') else srec_m(srec_hammadde(kat, v ->> 'hammaddeId') -> 'birimId') end,
+        'birimId', case when srec_dolu(d -> 'birimId') then srec_m(d -> 'birimId') else srec_m((hmap -> (v ->> 'hammaddeId')) -> 'birimId') end,
         'proses', case when srec_dolu(d -> 'proses') then srec_m(d -> 'proses') else temel ->> 'proses' end));
       continue;
     end if;
@@ -202,56 +216,56 @@ begin
     if sec is not null and srec_amb_degisken(r, kat) then
       kaynak := case when kalem_amb is not null then 'kalem' else 'siparis' end;
       if srec_dolu(sec -> 'kullanilmaz') then
-        h := srec_hammadde(kat, r ->> 'hammaddeUrunId');
+        h := (hmap -> (r ->> 'hammaddeUrunId'));
         if h is not null and srec_dolu(h -> 'sipariseCikarilabilir') then
-          satirlar := satirlar || jsonb_build_array(temel || jsonb_build_object('id', rid || '~' || srec_m(sec -> 'id'), 'durum', 'kaldirildi',
+          sat := sat || (temel || jsonb_build_object('id', rid || '~' || srec_m(sec -> 'id'), 'durum', 'kaldirildi',
             'kaynak', kaynak, 'degisiklikId', srec_m(sec -> 'id'), 'miktar', 0));
           continue;
         end if;
         hatalar := hatalar || jsonb_build_array(srec_hata('AMBALAJ_CIKARILAMAZ', srec_m(sec -> 'id')));
       elsif srec_dolu(sec -> 'renkId') then
         izinli := srec_izinli(r, kat);
-        v := srec_varyant(kat, r ->> 'hammaddeUrunId', srec_m(sec -> 'renkId'), srec_m(r -> 'olcuId'));
+        v := vkey -> ((r ->> 'hammaddeUrunId') || chr(31) || srec_m(sec -> 'renkId') || chr(31) || srec_m(r -> 'olcuId'));
         if izinli is not null and not (izinli ? srec_m(sec -> 'renkId')) then
           hatalar := hatalar || jsonb_build_array(srec_hata(case when kalem_amb is not null then 'AMBALAJ_IZINSIZ' else 'AMBALAJ_IZINSIZ_KALEMDE_SEC' end, rid));
         elsif v is null or not srec_dolu(v -> 'aktif') then
           hatalar := hatalar || jsonb_build_array(srec_hata('AMBALAJ_VARYANT_YOK', rid));
         else
           hatalar := hatalar || srec_kimlik_hatalari(r, rid, false);
-          satirlar := satirlar || jsonb_build_array(temel || jsonb_build_object('id', rid || '~' || srec_m(sec -> 'id'), 'kaynak', kaynak,
+          sat := sat || (temel || jsonb_build_object('id', rid || '~' || srec_m(sec -> 'id'), 'kaynak', kaynak,
             'degisiklikId', srec_m(sec -> 'id'), 'renkId', srec_m(v -> 'renkId')));
           continue;
         end if;
       end if;
     end if;
     hatalar := hatalar || srec_kimlik_hatalari(r, rid, true);
-    satirlar := satirlar || jsonb_build_array(temel);
+    sat := sat || (temel);
   end loop;
 
   -- eklenen malzeme: kapsamda etkin, dışında açık "yok"
   for d in select x from jsonb_array_elements(degs) with ordinality t(x, i) where x ->> 'islem' = 'ekle' order by i loop
-    v := srec_varyant_kimlik(kat, d ->> 'varyantId');
+    v := (vmap -> (d ->> 'varyantId'));
     continue when v is null;
     ic := srec_kapsamda(d, p_olcu);
-    satirlar := satirlar || jsonb_build_array(jsonb_build_object('id', srec_m(d -> 'id'), 'durum', case when ic then 'etkin' else 'yok' end,
+    sat := sat || (jsonb_build_object('id', srec_m(d -> 'id'), 'durum', case when ic then 'etkin' else 'yok' end,
       'kaynak', 'kalem', 'degisiklikId', srec_m(d -> 'id'), 'standartSatirId', '', 'hammaddeUrunId', srec_m(v -> 'hammaddeId'), 'varyantId', '',
       'renkId', srec_m(v -> 'renkId'), 'olcuId', srec_m(v -> 'olcuId'), 'miktar', case when ic then srec_sayi(d -> 'miktar') else 0 end,
-      'birimId', case when srec_dolu(d -> 'birimId') then srec_m(d -> 'birimId') else srec_m(srec_hammadde(kat, v ->> 'hammaddeId') -> 'birimId') end,
+      'birimId', case when srec_dolu(d -> 'birimId') then srec_m(d -> 'birimId') else srec_m((hmap -> (v ->> 'hammaddeId')) -> 'birimId') end,
       'proses', srec_m(d -> 'proses'), 'aciklama', srec_m(d -> 'aciklama'), 'eklemeId', srec_m(d -> 'id'),
       'mamulRenkId', kalem_renk, 'mamulOlcuId', coalesce(p_olcu, '')));
   end loop;
 
   -- varyant çözümü + beden eki; etkin satırın varyantı yok / pasif → "eksik" hatası
-  for s in select x from jsonb_array_elements(satirlar) with ordinality t(x, i) order by i loop
-    v := srec_varyant(kat, s ->> 'hammaddeUrunId', s ->> 'renkId', s ->> 'olcuId');
+  foreach s in array sat loop
+    v := vkey -> ((s ->> 'hammaddeUrunId') || chr(31) || coalesce(s ->> 'renkId', '') || chr(31) || coalesce(s ->> 'olcuId', ''));
     if s ->> 'durum' = 'etkin' and (v is null or not srec_dolu(v -> 'aktif')) then
       hatalar := hatalar || jsonb_build_array(srec_hata('VARYANT_YOK', s ->> 'id'));
     end if;
-    sonuc := sonuc || jsonb_build_array(s || jsonb_build_object('varyantId', coalesce(srec_m(v -> 'id'), ''), 'id', (s ->> 'id') || '@' || coalesce(p_olcu, '')));
+    son := son || (s || jsonb_build_object('varyantId', coalesce(srec_m(v -> 'id'), ''), 'id', (s ->> 'id') || '@' || coalesce(p_olcu, '')));
   end loop;
 
   return jsonb_build_object(
-    'satirlar', (select coalesce(jsonb_agg(x order by srec_m(x -> 'id') collate "C", i), '[]'::jsonb) from jsonb_array_elements(sonuc) with ordinality t(x, i)),
+    'satirlar', (select coalesce(jsonb_agg(x order by srec_m(x -> 'id') collate "C", i), '[]'::jsonb) from unnest(son) with ordinality t(x, i)),
     'hatalar', hatalar);
 end
 $$;

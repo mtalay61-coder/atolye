@@ -144,6 +144,12 @@ k "I7 iptal edilen emir silinemez / eski yoldan değişmez → KR108" "$(ali "de
 
 echo "— V · iş verme kapısı ve onaylı güncelleme"
 k "V1 değişmemiş emre iş verildi (e-1 Kesim)" "$(ATAMA a-1 e-1 Kesim '{"40":12}')" ""
+# Girdi özeti hızlandırması: atlama yalnız girdi aynıyken. Katalog değişince (varyant pasif) girdi değişir → tam kapı çalışır.
+k "V1b sabitlenen emirlerde girdi özeti var" "$(P "select count(*) from public.uretim where recete_sabit is not null and coalesce(recete_sabit_bilgi ->> 'girdiOzet', '') ~ '^[0-9a-f]{64}$'")/$(P "select count(*) from public.uretim where recete_sabit is not null")" "$(P "select count(*) from public.uretim where recete_sabit is not null")/$(P "select count(*) from public.uretim where recete_sabit is not null")"
+k "V1d değişmemiş e-4: saklı girdi özeti = yeniden hesaplanan (iş vermede tam hesap atlanır)" "$(P "select (u.recete_sabit_bilgi ->> 'girdiOzet') = public.srec_girdi_ozet(g -> 'gler', g -> 'baglar', g -> 'bedenler') from public.uretim u, public.srec_emir_girdi(u.id) g where u.id = 'e-4'")" "t"
+P "update public.stk_varyant set aktif = false where id = 'hv-bag-k'" >/dev/null
+k "V1c katalog değişti (kullanılan varyant pasif): başlamamış e-4'e iş verilmez → KR107" "$(ATAMA a-4k e-4 Kesim '{"40":8}')" "KR107"
+P "update public.stk_varyant set aktif = true where id = 'hv-bag-k'" >/dev/null
 # Sipariş reçetesi değişir: bağcık 40 yine Siyah (d-bag40 kaldırılır), onaylanır
 ali "select public.srec_degisiklik_yaz('sp-1', '$K1', 'd-bag40', null)" >/dev/null
 OZS2=$(alid "select public.srec_siparis_onizleme('sp-1', true) ->> 'ozet'"); ali "select public.srec_siparis_onayla('sp-1', '$OZS2')" >/dev/null
@@ -195,6 +201,11 @@ UID_=e-4; I1=$(iz)
 k "T9 tetikleyiciler atlatılıp 'yok' yazılmış sabit reçeteyle tüketimsiz teslim → KR109 (özet tutmuyor), hiçbir şey yazılmadı" "$(TESLIM a-4 Kesim '{"40":8}' "$(MAM 40 8)")/$([ "$(iz)" = "$I1" ] && echo aynı || echo DEĞİŞTİ)" "KR109/aynı"
 k "T10 bozuk sabit reçeteli emre iş verilmez → KR109" "$(ATAMA a-4z e-4 Saya '{"40":1}')" "KR109"
 k "T11 bozuk emrin güncellenmesi de → KR109" "$(ali "select public.srec_emir_guncelle('e-4', 'a', 'b')")" "KR109"
+# İçerik özeti (hızlı denetim) silinse de bozma yakalanır: satır özetine (srec_ozet) düşer
+IO4=$(P "select recete_sabit_bilgi ->> 'icerikOzet' from public.uretim where id = 'e-4'")
+Q -c "set session_replication_role = replica" -c "update public.uretim set recete_sabit_bilgi = recete_sabit_bilgi - 'icerikOzet' where id = 'e-4'" >/dev/null
+k "T11b içerik özeti de silinmiş bozuk emre iş verilmez → KR109 (satır özetiyle)" "$([ ${#IO4} = 64 ] && echo var)/$(ATAMA a-4z e-4 Saya '{"40":1}')" "var/KR109"
+Q -c "set session_replication_role = replica" -c "update public.uretim set recete_sabit_bilgi = recete_sabit_bilgi || jsonb_build_object('icerikOzet', '$IO4') where id = 'e-4'" >/dev/null
 Q -c "set session_replication_role = replica" -c "update public.uretim set recete_sabit = (select jsonb_agg(case when s ->> 'hammaddeUrunId' = 'h-deri' then s || '{\"durum\":\"etkin\"}' else s end) from jsonb_array_elements(recete_sabit) s) where id = 'e-4'" >/dev/null
 k "T12 onarılınca (özet tutar) teslim doğru tüketimle geçer" "$(TESLIM a-4 Kesim '{"40":8}' "$(TUK s-deri@b-40 h-deri r-siyah null -1.6 0.2 Kesim)")" ""
 k "T12b elle verilen bağcık (anahtar h-bag|r-siyah|o-100, 16) tek satırda tüketilir; reçeteden hesap (2×8) yerine elle verilen" "$(TESLIM a-4s Saya '{"40":8}' "$(TUK s-bag40@b-40 h-bag r-siyah '"o-100"' -16 2 Saya)")/$(P "select sum(miktar)::float from public.stk_hareket where uretim_id = 'e-4' and varyant_id = 'hv-bag-s'")" "/-16"

@@ -252,6 +252,8 @@ Neden: teslimde sunucunun kapsam denetimi (KR096 beden kapsamı, KR098 kart aç�
 
 ## 8. 2. aşama kapsamı (kesinleştirilmek üzere öneri)
 
+> **Güncelleme (3 Aralık):** kapsam onaylandı (yalnız yerel) ve uygulandı. Kararlar O9 / O18 / O19 / O20, paket, sınamalar ve ölçümler: **151**. `kosu.sh`'a eklenmedi: PostgreSQL takımları şablon veritabanı ister, ayrı koşulur (151 §8).
+
 **İçinde (yerel; kurulum yok):**
 
 1. **Tablolar (taslak DDL, yerel PG):**

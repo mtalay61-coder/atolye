@@ -180,7 +180,7 @@ Bir adet ya planlanmamışta ya emirde sayılır. Emir siparişten fazla planlan
 |---|---|---|
 | O14 | Başlamamış emir sipariş değişince otomatik mi yeniden sabitlensin? | **Karar (3 Aralık):** otomatik değil; fark gösterilir, onayla reçete + rezervasyon tek işlemde; onaya kadar iş verme durur; başlamış emir değişmez. Uygulama ve testler: **149 §2**. |
 | O15 | Kimliksiz standart satır | Salt okur tarama hazır (**148**); kimlik denetimi beden hesabına alındı, durdurduğu işlemler **149 §4**. Eski reçeteler düzeltilmez. |
-| O16 | Taslak değişiklikler MRP'ye girmez (O3) | Değişmedi; tam metin **149 §5**. |
+| O16 | Taslak değişiklikler MRP'ye girmez (O3) | Değişmedi; tam metin **149 §5**. Sunucuda da taslakla emir açılmaz (**151**). |
 | O17 | Eklenen malzemenin "yok" satırları | Tam metin **149 §5**; sunucu kapsam denetimi Aşama 2. |
 
 ## 7. Sonraki aşama (onay gerektirmeyen yerel iş)

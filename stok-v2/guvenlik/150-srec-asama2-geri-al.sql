@@ -65,6 +65,7 @@ begin
   drop function if exists public.srec_asim_listesi(text);
   drop function if exists public.srec_sabit_saglam(public.uretim);
   drop function if exists public.srec_emir_baslamis(text, text);
+  drop function if exists public.srec_girdi_ozet(jsonb, jsonb, jsonb);
   drop function if exists public.srec_emir_girdi(text);
   drop function if exists public.srec_kalem_g(text, boolean);
   drop function if exists public.srec_katalog(text, jsonb, jsonb, jsonb);

@@ -1,4 +1,4 @@
-srec-asama2-sina · şablon b12_vosyr17 · Paket R 17 · 150 kurulu (63 işlev)
+srec-asama2-sina · şablon b12_vosyr17 · Paket R 17 · 150 kurulu (64 işlev)
 — K · kalem oluşturma (eski satır yalnız açık işlemle girer)
   ✓ K0 kurulumdan sonra hiçbir eski satır / emir yeni yapıda değil
   ✓ K1 kalem oluştu, iki satır bağlandı, eski satır (sk-eski) bağlanmadı
@@ -38,6 +38,9 @@ srec-asama2-sina · şablon b12_vosyr17 · Paket R 17 · 150 kurulu (63 işlev)
   ✓ I7 iptal edilen emir silinemez / eski yoldan değişmez → KR108
 — V · iş verme kapısı ve onaylı güncelleme
   ✓ V1 değişmemiş emre iş verildi (e-1 Kesim)
+  ✓ V1b sabitlenen emirlerde girdi özeti var
+  ✓ V1d değişmemiş e-4: saklı girdi özeti = yeniden hesaplanan (iş vermede tam hesap atlanır)
+  ✓ V1c katalog değişti (kullanılan varyant pasif): başlamamış e-4'e iş verilmez → KR107
   ✓ V2 başlamamış e-4: güncel ≠ sabit → iş verilmez (KR107)
   ✓ V3 başlamış e-1: yeni adımın işi verilir (sabit reçetesi korunur)
   ✓ V4 başlamış emrin güncellenmesi → KR105
@@ -67,6 +70,7 @@ srec-asama2-sina · şablon b12_vosyr17 · Paket R 17 · 150 kurulu (63 işlev)
   ✓ T9 tetikleyiciler atlatılıp 'yok' yazılmış sabit reçeteyle tüketimsiz teslim → KR109 (özet tutmuyor), hiçbir şey yazılmadı
   ✓ T10 bozuk sabit reçeteli emre iş verilmez → KR109
   ✓ T11 bozuk emrin güncellenmesi de → KR109
+  ✓ T11b içerik özeti de silinmiş bozuk emre iş verilmez → KR109 (satır özetiyle)
   ✓ T12 onarılınca (özet tutar) teslim doğru tüketimle geçer
   ✓ T12b elle verilen bağcık (anahtar h-bag|r-siyah|o-100, 16) tek satırda tüketilir; reçeteden hesap (2×8) yerine elle verilen
   ✓ T13 ESKİ emir R17 yolunda: ürün reçetesi kimliğiyle teslim geçer
@@ -97,4 +101,4 @@ srec-asama2-sina · şablon b12_vosyr17 · Paket R 17 · 150 kurulu (63 işlev)
   ✓ B5 farklı sonuç reçeteli kalemler birleşmez → KR112
   ✓ B6 bağ iptali / kalem iptali tekrarı değişiklik yapmaz
   ✓ B7 bağı iptal edilen başlamamış emre iş verilmez (bağsız beden) → KR107
-SONUÇ: 88 geçti, 0 kaldı
+SONUÇ: 92 geçti, 0 kaldı

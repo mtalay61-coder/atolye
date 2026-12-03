@@ -1,0 +1,13 @@
+srec-asama2-perf · şablon b12_vosyr17 (+150) · 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1) · 9 koşu medyanı, ms · 2026-12-03T19:47:04Z
+== R=50 D=0 · sabit reçete 50 satır, 16530 bayt, rezervasyon 10 satır
+P1 sabitleme (emir aç + sabitle + bağ + rezervasyon, tek işlem): 86.019 ms  [ 64.287 60.570 63.683 94.082 95.383 87.936 86.019 78.019 93.468 ]
+   yalnız sonuç hesabı (srec_emir_sonucu): 53.207 ms · bugünkü emir açma (uretim ekleme): 14.649 ms
+P2 teslim (Kesim, X31 × 20, 2 tüketim satırı): ürün reçetesi (eski emir) 60.272 ms · sabit reçete 60.739 ms · fark +0.8%
+   150'siz eski emir teslimi 61.434 ms → 150'li eski emir 60.272 ms (-1.9%)   [ürün:  56.439 60.272 59.009 63.959 76.561 55.607 57.767 66.401 91.933 ] [sabit:  58.575 79.399 59.767 74.404 57.536 66.188 61.927 60.739 59.160 ] [150'siz:  53.224 55.897 97.952 61.434 73.290 69.579 58.644 64.785 56.509 ]
+P3 iş verme (alt_yaz atama): 150'siz eski emir 22.631 · 150'li eski emir 23.586 · sabit başlamamış 44.009 (girdi özeti aynı: tam hesap atlandı) · sabit başlamış 33.290 ms
+== R=200 D=10 · sabit reçete 200 satır, 66930 bayt, rezervasyon 50 satır
+P1 sabitleme (emir aç + sabitle + bağ + rezervasyon, tek işlem): 185.892 ms  [ 185.892 112.668 195.400 190.874 195.877 116.899 118.166 188.749 184.656 ]
+   yalnız sonuç hesabı (srec_emir_sonucu): 70.843 ms · bugünkü emir açma (uretim ekleme): 11.127 ms
+P2 teslim (Kesim, X31 × 20, 8 tüketim satırı): ürün reçetesi (eski emir) 108.934 ms · sabit reçete 107.768 ms · fark -1.1%
+   150'siz eski emir teslimi 77.477 ms → 150'li eski emir 108.934 ms (+40.6%)   [ürün:  119.863 107.492 117.234 108.934 79.212 110.165 120.453 84.582 107.434 ] [sabit:  72.489 69.082 80.864 78.786 122.222 114.432 113.477 107.768 110.892 ] [150'siz:  76.646 77.195 77.477 99.491 71.298 109.494 79.445 83.032 75.234 ]
+P3 iş verme (alt_yaz atama): 150'siz eski emir 28.295 · 150'li eski emir 22.542 · sabit başlamamış 42.819 (girdi özeti aynı: tam hesap atlandı) · sabit başlamış 27.509 ms

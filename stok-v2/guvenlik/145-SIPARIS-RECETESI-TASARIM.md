@@ -411,13 +411,15 @@ Yerelde sınandı (b12 kopyası); veri önce / sonra aynı, LF = CRLF.
 
 **Sonuçlar:** `test/inceleme/sonuc-perf-*`. Kabul sınırını aşan her ölçüm aşamayı durdurur.
 
+> **Aşama 2 ölçümü (3 Aralık, 151 §7):** P2 ve P3 iş verme sınır içinde. P1 200/10 (171–186 ms > 150) ve 155 satırlık sipariş güncellemesi (358 ms > 300; 150'siz de 365 ms) sınırı aşıyor. Karar kullanıcıda (151 §8).
+
 ## 9. Aşamalı uygulama planı (her aşama ayrı onay)
 
 | Aşama | İçerik | Çıktı | Canlıya etkisi |
 |---|---|---|---|
 | **0** | Analiz + tasarım (bu belge), boyut sorgusu, etki haritası | 145 belgesi, 145 SQL | Yok |
 | 1 | Saf çekirdek: uyarlanmış reçete hesabı JS + SQL, doğrulama kuralları, eşlik sınaması (P7) | Birim testleri, SQL işlev taslağı (kurulmaz) | Yok |
-| 2 | Sunucu taslağı (yerel): değişiklik tablosu, sabitleme işlevi, sabit reçeteden teslim denetimi, tetikleyiciler (§7), yeni KR kodları; geçiş anahtarı kapalıyken R17 sonuçları aynı | Yerel paket + takım; P1–P3 | Yok (kurulum ayrı onay) |
+| 2 | **Yapıldı, yalnız yerel (151).** Sunucu taslağı (yerel): değişiklik tablosu, sabitleme işlevi, sabit reçeteden teslim denetimi, tetikleyiciler (§7), yeni KR kodları; geçiş anahtarı kapalıyken R17 sonuçları aynı | Yerel paket + takım; P1–P3 | Yok (kurulum ayrı onay) |
 | 3 | İstemci okuma yolu: `uretimUrunu` → sabit reçete; `310:1288`, `145:118`, `248:631`; ambalaj tek renk yolu sabit emirde devre dışı | Ekran senaryoları (fikstürle kurulmuş değişikliklerle) | Yok |
 | 4 | Sipariş ekranı (§3.7, ekran 1–3): sipariş ambalaj ikonu + panel, kalem ambalaj ikonu, kalem malzeme değişikliği ikonu (sayılı), onay kapısı; MRP'nin tek sonuç reçetesine geçmesi (§3.8) | Ekran senaryoları (§4 örnekleri) | Yok |
 | 5 | Planlamada sabitleme (ekran 4) + rezervasyonun sabit reçeteden yazılması, yeniden sabitleme, imza ile gruplama, kısmi üretim, hurda / telafi | Senaryolar (§5) | Yok |

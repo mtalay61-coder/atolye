@@ -290,6 +290,23 @@ begin
 end
 $$;
 
+-- Girdi özeti (iş verme hızlandırması): emrin sonucu YALNIZ (gler, bağların kalem|beden kümesi, beden kümesi)nden hesaplanır — gler
+-- kalemin standart reçetesini, onaylı değişikliklerini ve katalog parçasını (hammadde / varyant / proses) içerir; emir kimliği yalnız
+-- hata metnine girer. Sabit reçete yazılırken (emir açma, onaylı güncelleme) bu üçlünün özeti saklanır; iş vermede yeniden hesaplanan özet
+-- aynıysa sonuç da aynıdır (deterministik), pahalı srec_emir_sonucu atlanır. Özet farklıysa (sipariş / katalog değişti) tam kapı çalışır;
+-- biçim farkı yalnız atlamayı kaçırır, yanlış geçirmez. Sabit reçetenin bütünlüğü (KR109) bundan bağımsız ayrıca denetlenir.
+create or replace function public.srec_girdi_ozet(gler jsonb, baglar jsonb, bedenler jsonb) returns text language sql immutable as $$
+  -- jsonb metni kanoniktir (anahtarlar sıralı); gler olduğu gibi, bağ ve beden listeleri sıralanıp tekilleştirilerek özetlenir.
+  -- (Nesne yeniden kurulmaz: 600 satırlık gler ~200 KB, kopyası ~10 ms.)
+  select encode(sha256(convert_to(coalesce(gler, '{}'::jsonb)::text || chr(30)
+    || coalesce((select string_agg(q.x, chr(29) order by q.x collate "C")
+                   from (select distinct (x ->> 'kalemId') || chr(31) || (x ->> 'olcuId') as x
+                           from jsonb_array_elements(case when jsonb_typeof(baglar) = 'array' then baglar else '[]'::jsonb end) x) q), '') || chr(30)
+    || coalesce((select string_agg(q.x, chr(29) order by q.x collate "C")
+                   from (select distinct e #>> '{}' as x from jsonb_array_elements(case when jsonb_typeof(bedenler) = 'array' then bedenler else '[]'::jsonb end) e) q), ''),
+    'UTF8')), 'hex')
+$$;
+
 -- Başlamış emir (145 / O14): verilen iş, geçerli tüketim / üretim hareketi ya da tamamlanmış adım. p_haric: denetlenen atamanın kendisi.
 create or replace function public.srec_emir_baslamis(p_emir text, p_haric text) returns boolean language sql stable as $$
   select exists (select 1 from public.uretim_atamalari a where a.uretim_id = p_emir and a.verildi_mi and a.id is distinct from p_haric)
@@ -300,13 +317,27 @@ $$;
 
 -- Sabit reçetenin bütünlüğü (KR109): satırların özeti bilgideki özete eşit olmalı. Kapı ve sütun koruması yazmayı engeller; bu denetim
 -- kapı dışı bir yoldan (ör. tetikleyici kapatılarak, yedekten geri yükleme) bozulmuş reçeteyle tüketim / iş verme yapılmasını da durdurur.
-create or replace function public.srec_sabit_saglam(u public.uretim) returns void language plpgsql stable as $$
+create or replace function public.srec_sabit_saglam(u public.uretim) returns void language plpgsql volatile as $$
+declare anahtar text;
 begin
+  -- İŞLEM İÇİ ÖNBELLEK (performans, 150 ölçümü): teslimde her tüketim satırı (rct_varyant_coz) ve denetimin iki okuması aynı emri doğrular;
+  -- 600 satırda özet ~20 ms. Aynı işlemde aynı SÜRÜM bir kez doğrulanır. Anahtar: emir + surum (her güncellemede surum_arttir artırır) +
+  -- bilginin özeti + sabit reçetenin bayt boyu. Önbellek işlem yereldir (set_config … true): işlem bitince silinir, başka işleme taşınmaz.
+  -- Aynı işlem içinde tetikleyicileri atlatıp (session_replication_role, yalnız süper kullanıcı) içeriği değiştirmek önbelleği şaşırtabilir;
+  -- o yetki zaten her denetimi atlatır — bu denetimin hedefi kapı dışı yazmanın SONRAKİ işlemlerde kullanılmamasıdır (T9 / T10 / T11).
+  anahtar := u.id || '|' || coalesce(u.surum::text, '') || '|' || coalesce(u.recete_sabit_bilgi ->> 'ozet', '') || '|' || coalesce(pg_column_size(u.recete_sabit)::text, '');
+  if position(chr(30) || anahtar || chr(30) in coalesce(current_setting('srec.saglam', true), '')) > 0 then return; end if;
+  -- İçerik özeti (performans): sabit reçete yazılırken (yalnız kapı içinde) jsonb metninin sha256'sı da saklanır; ham metin özeti 600 satırda
+  -- ~3 ms, satır özeti (srec_ozet) ~22 ms. Güç aynı: kapı dışından içeriği değiştiren saklı özeti de uydurmak zorunda — bugün de 'ozet'i
+  -- uydurmak zorunda. Saklı içerik özeti yoksa (silinmiş / eski biçim) tam satır özeti denetlenir.
   if jsonb_typeof(u.recete_sabit) is distinct from 'array' or jsonb_typeof(u.recete_sabit_bilgi) is distinct from 'object'
-     or srec_ozet(u.recete_sabit) is distinct from (u.recete_sabit_bilgi ->> 'ozet') then
+     or (case when u.recete_sabit_bilgi ? 'icerikOzet'
+              then encode(sha256(convert_to(u.recete_sabit::text, 'UTF8')), 'hex') is distinct from (u.recete_sabit_bilgi ->> 'icerikOzet')
+              else srec_ozet(u.recete_sabit) is distinct from (u.recete_sabit_bilgi ->> 'ozet') end) then
     raise exception 'KR109: "%" emrinin sabit sipariş reçetesi bozuk (özet tutmuyor) — işlem yapılmadı, hiçbir şey yazılmadı. Yöneticinize bildirin.', u.siparis_no
       using errcode = 'KR109';
   end if;
+  perform set_config('srec.saglam', right(coalesce(current_setting('srec.saglam', true), ''), 4000) || chr(30) || anahtar || chr(30), true);
 end
 $$;
 
@@ -340,7 +371,7 @@ create or replace function public.srec_sabit_mi(p_emir text) returns boolean lan
   select exists (select 1 from public.uretim u where u.id = p_emir and u.recete_sabit is not null)
 $$;
 
-create or replace function public.srec_teslim_rec(p_emir text) returns jsonb language plpgsql stable as $$
+create or replace function public.srec_teslim_rec(p_emir text) returns jsonb language plpgsql volatile as $$
 declare u public.uretim; olcu_ad jsonb;
 begin
   select * into u from public.uretim where id = p_emir;
@@ -359,7 +390,7 @@ end
 $$;
 
 -- Tüketim satırı → varyant (sabit reçeteli emir). rct_varyant_coz bu işlevi KR090 / KR091 / KR085 denetimlerinden SONRA çağırır.
-create or replace function public.srec_varyant_coz(s jsonb) returns text language plpgsql stable as $$
+create or replace function public.srec_varyant_coz(s jsonb) returns text language plpgsql volatile as $$
 declare
   u public.uretim; x jsonb; v_aktif boolean; v_renk text; v_olcu text; g_mik numeric;
   rsid text := nullif(btrim(coalesce(s ->> 'receteSatirId', '')), '');
@@ -432,7 +463,10 @@ begin
     end if;
     if not public.srec_emir_baslamis(u.id, new.id) then
       gir := public.srec_emir_girdi(u.id);
-      perform srec_is_verme_kapisi(gir -> 'gler', gir -> 'baglar', u.id, gir -> 'bedenler', false, false, u.recete_sabit_bilgi ->> 'ozet');
+      -- girdi sabitlemedekiyle aynıysa sonuç da aynıdır: tam hesap gereksiz (bkz. srec_girdi_ozet)
+      if (u.recete_sabit_bilgi ->> 'girdiOzet') is distinct from public.srec_girdi_ozet(gir -> 'gler', gir -> 'baglar', gir -> 'bedenler') then
+        perform srec_is_verme_kapisi(gir -> 'gler', gir -> 'baglar', u.id, gir -> 'bedenler', false, false, u.recete_sabit_bilgi ->> 'ozet');
+      end if;
     end if;
     asim := public.srec_asim_listesi(u.id);
     if jsonb_array_length(asim) > 0 then
@@ -725,7 +759,9 @@ begin
           jsonb_build_object('renkId', p_emir ->> 'renkId', 'olcuIdleri', olcu_ad, 'siparisRecetesi', true),
           bm, toplam, case when jsonb_typeof(p_emir -> 'prosesIlerleme') = 'array' then p_emir -> 'prosesIlerleme' else '[]'::jsonb end,
           nullif(p_emir ->> 'termin', '')::date, p_emir ->> 'model', p_emir ->> 'takipKodu', p_emir ->> 'notMetni',
-          sonuc -> 'satirlar', jsonb_build_object('surum', 1, 'ozet', sonuc ->> 'ozet', 'bedenler', bedenler, 'guncellemeSayisi', 0, 'sabitleme', now(), 'istek', p_istek));
+          sonuc -> 'satirlar', jsonb_build_object('surum', 1, 'ozet', sonuc ->> 'ozet', 'bedenler', bedenler, 'guncellemeSayisi', 0, 'sabitleme', now(), 'istek', p_istek,
+                                       'girdiOzet', public.srec_girdi_ozet(gler, baglar, (select jsonb_agg(key order by key collate "C") from jsonb_each(bedenler))),
+                                       'icerikOzet', encode(sha256(convert_to((sonuc -> 'satirlar')::text, 'UTF8')), 'hex')));
   for b in select x from jsonb_array_elements(baglar) x loop
     insert into public.uretim_siparis_bag (id, emir_id, kalem_id, olcu_id, miktar)
     values ('bag-' || md5(p_istek || '|' || (b ->> 'kalemId') || '|' || (b ->> 'olcuId')), eid, b ->> 'kalemId', b ->> 'olcuId', (b ->> 'miktar')::numeric);
@@ -756,7 +792,9 @@ begin
   perform public.srec_kapi(true);
   update public.uretim set recete_sabit = r -> 'receteSabit',
          recete_sabit_bilgi = recete_sabit_bilgi || jsonb_build_object('ozet', r ->> 'ozet', 'oncekiOzet', r ->> 'oncekiOzet',
-           'guncellemeSayisi', coalesce((recete_sabit_bilgi ->> 'guncellemeSayisi')::int, 0) + 1, 'guncelleme', now())
+           'guncellemeSayisi', coalesce((recete_sabit_bilgi ->> 'guncellemeSayisi')::int, 0) + 1, 'guncelleme', now(),
+           'girdiOzet', public.srec_girdi_ozet(gir -> 'gler', gir -> 'baglar', gir -> 'bedenler'),
+           'icerikOzet', encode(sha256(convert_to((r -> 'receteSabit')::text, 'UTF8')), 'hex'))
    where id = p_emir;
   perform public.srec_rezervasyon_yaz(p_emir);
   perform public.srec_kapi(false);
