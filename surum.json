@@ -1,1 +1,1 @@
-{"surum": "1.744.112", "url": "atolye-erp-v1.744.112.html", "not": "İş verilirken elle verilen (ya da reçete kadar yazılan) hammadde, bedenli reçete kartında teslim edilen bedenin satırına bağlanıyor; önceden kartın ilk bedenine bağlanıp \"yanlış mamul satırı\" (KR089) ile reddediliyordu"}
+{"surum": "1.744.114", "url": "atolye-erp-v1.744.114.html", "not": "Çöp kutusunda \"İçerik\" artık okunur: silinen kaydın türüne göre müşteri adı, tarih, tutar, durum ve kalem / varyant / beden tabloları gösteriliyor; ham kayıt \"Teknik ayrıntı\" altında"}
