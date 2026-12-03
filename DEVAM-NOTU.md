@@ -36,6 +36,31 @@ Yeni sohbete **`src/` klasörünü ve bu dosyayı** ekle. Denetleyicileri, `birl
    → canlı SQL: ayrı paket, önkoşul salt okur sorgusu, yerel + canlı benzeri kopyada sınama (Veli / Deniz / Ayşe + yönetici),
    geri alma dosyası, ayrı uygulama onayı. Ret iletisindeki modül adı hep "stok" (stk_yetki metni) — aynı işte düzeltilebilir.
    Durum: KAYDEDİLDİ, başlanmadı.
+7. **AÇIK-9 — NUMUNE ÜRETİMİ ÜRETİM AKIŞINA BAĞLANACAK (3 Aralık; kullanıcı: "Bunları devam notu olarak kaydet, bunu şimdi değil,
+   geliştirmeye başlayınca yapacağız; hâlâ hata ve sağlıklı çalışmaları sınıyoruz").** ERTELENDİ — kod / SQL / canlı / yayın YOK.
+   Belgeler `claude/acik9-inceleme` dalında (main'e alınmadı): `stok-v2/guvenlik/138-ACIK9-NUMUNE-INCELEME.md` (bulgu),
+   `138-numune-emri-etki-salt-okur.sql` (canlı etki; SHA-256 059a86c0254b70dd7d1d27d39ab25728beeeef617c5e8083009795edf17545a7; canlıda
+   HENÜZ çalıştırılmadı), `139-NUMUNE-URETIM-TASARIM.md` (tasarım), ölçüm `test/inceleme/ekran-numune-emri.js`.
+   - **Bulgu (1.744.112 + R17, ekrandan):** atölye numune emri teslimi HİÇ tüketim göndermiyor — teslim başarılı görünür, hammadde düşmez,
+     fiş yok, ileti yanlış ("mamul stoğa eklendi"). Neden: model reçete satırında mamul bedeni yok (390 yazmaz) → adet 0; adımı seçilmemiş
+     satır "Üretim" adımına uymaz. Satır tüketime girse istemci kimliksiz emir kapısında, sunucu KR084 / KR083'te durdurur. Hızlı üret
+     (NUM fişi) hammaddeyi doğru düşüyor. Aşağıdaki R16 notundaki "numune KR084" ifadesi yalnız elle kurulmuş istekte geçerli.
+   - **Kullanıcı kararları:** geçici K1 yerine tasarım; üretim ekranında Normal / Numune türü (ek panel yok); numune aynı akışları kullanır
+     (reçete, iş verme, kısmi teslim, tüketim, işçilik, maliyet, geri alma); tamamlanan numune mamul stoğuna AYRI "Numune stoku" olarak girer,
+     stok ekranında satış / numune ayrı; numune satışa uygun stoğa ve karşılamaya katılmaz; aynı ürün / renk / beden kimlikleri, ikinci kart
+     yok; numune → satış geçişi tek işlemlik izlenebilir aktarım (toplam değişmez); kimlik denetimleri ve sunucu korumaları korunur; geçmişe
+     tahminle tüketim yazılmaz. R18 ayrı.
+   - **Tasarım özeti (139):** `stk_hareket.havuz` (satis | numune, varsayılan satis); görünümlerde `miktar` = SATIŞ havuzu (+ `numune_miktar`,
+     `toplam_miktar`) → satış okuyucularının hepsi (081 engeli, sevkiyat, sipariş, Mamul Depo, portal) numuneyi kendiliğinden görmez;
+     fiziksel toplam okuyanlar (stok değeri, gün sonu, finans, sayım, tutarlılık denetimleri) açıkça değişir. `uretim.tur` (normal | numune,
+     değişmez — KR052 gibi). Kartı olmayan model → tek "geliştirme" durumlu mamul kartı (satış seçicilerinde görünmez; koleksiyona alma yeni
+     kart açmaz, durumu çevirir). Aktarım: TRF fişi, aynı varyant −n numune / +n satış. Sunucu "Paket N" (Paket R'ye dokunmaz): N1–N7 havuz
+     kuralları (tetiklerle), aktarım kilidi, aktarılmış numunenin teslim iptali durur, gece denetimi, `min_istemci_surum`.
+   - **Eski kayıtlar:** eski numune emirlerine dokunulmaz (138 ile listelenir, açıkların teslimi açıklayıcı iletiyle durur); hızlı yol için
+     önerim yeni kaydı kapatmak, geçmiş NUM fişleri kalır.
+   - **Açık kararlar (başlarken sorulacak):** A1 hızlı yol kapansın mı · A2 aktarılan mal satıldıysa aktarım geri alma · A3 numune stok
+     değerlemesi · A4 ters aktarım · A5 yarım çift · A6 geliştirme kartı sunucu kuralı. Başlarken önce 138'i canlıda çalıştırmak öner.
+   Durum: KAYDEDİLDİ, başlanmadı.
 
 
 **Codex F3 satış sınırı (2 Kasım 2026):** codex/f3-satis-fazla-teslim, F8 2ddb6a1 üzerine. SQL-only, istemci sürümü değişmedi; canlı/main/deploy/surum.json yok. fis_kes ilk yazmadan önce, mevcut sipariş/kalem kilitleri altındayken fis_satis_teslim_koru çağırır. Alış dışındaki kalem bağlı çıkışların ana+bağlı fiş toplamı, DB miktarı ve büyük olan ham geçerli hareket toplamı/saklı karşılananla denetlenir; KR007 reddi. Miktar aynı yükte büyütülerek, pozitif satırla dengeleyerek veya sahte rol/onayla aşılamaz. İstisna: doğrulanmış yönetici + gerçek boolean onay + dolu gerekçe; gerçek kimlik/zaman/kalem değerleri ana fiş ek.fazlaTeslimOnayi alanına sunucudan yazılır, fazla işareti sunucudan verilir. Bu audit alanı kurallar kapalıyken bile değiştirilemez/silinemez; normal fiş notu serbest. Yeni helper doğrudan RPC'ye kapalı. 20 senaryo, 100 doğal yarış geçti; F0 54 yeşil/6 bilinen kırmızı, F2 70/3 beklenen; yeni temiz kurulum + R1/R1b geçti. Tarihsel fazla hesap testlerinin fixture'ları açık yönetici onaylı kurulur; eski onaysız fazla yük artık reddedilir. Alış davranışı değiştirilmedi, onay UI'si eklenmedi, eski stok yazma kapıları F8 kapsamında açık. Ayrıntı: stok-v2/CODEX-F3-SATIS-SINIRI.md.
@@ -549,7 +574,7 @@ gerekiyorsa bunu eksik eşleşmeden açıkça ayır; tahminle tüketim oluşturm
   bir kez yazılır.
 - **Sınamalar:** sunucu `sonuc-s16/OZET.txt` (r-grup-kapsam R16 16/16, R15 15/15 önce; bütün takımlar tam; LF/CRLF; 15→16; 16→15 birebir);
   istemci `birim-recete-kullanilmaz` 14/14, `ekran-kullanilmaz` 14/14 (R16 ve R15), `ekran-eksik-eslesme` 11/11 (R16'da KR098), kosu 275/275 AYNI.
-- **Numune (AÇIK-9, ayrı):** ölçüldü — numune emrinde reçeteye bağlı tüketim R15 / R16'da KR084 (istemci reçete ürünü olarak model kimliğini
+- **Numune (AÇIK-9, ayrı; DÜZELTME 3 Aralık: ekrandan gerçek akışta tüketim HİÇ gönderilmiyor — bkz. YAPILACAKLAR 7 ve 138):** ölçüldü (elle kurulmuş istekle) — numune emrinde reçeteye bağlı tüketim R15 / R16'da KR084 (istemci reçete ürünü olarak model kimliğini
   gönderiyor; `uretimUrunu` sanal ürün); renk açığı numunede oluşmaz (tek "Numune" rengi). Düzeltme ayrı karar.
 - **Canlı:** 126 (etki, salt okur) ve 127 (doğrulama, salt okur) hazır; sıra ve geri dönüş 128'de. Önerilen sıra: istemci önce (R15 ile uyumlu),
   açık işlerin hücreleri kullanıcı kararıyla, sonra R16.
