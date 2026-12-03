@@ -86,5 +86,28 @@ Hayır, hiçbir ekranda kullanılmıyor.
 
 **Test kurgusu düzeltmesi:** T4 ve T6'nın emri önce 41'in ölçü kimliğini de taşıyordu (`olcuIdleri`). Sunucunun KR089 denetimi bu listeye bakıyor. Uygulama emri yalnız kendi bedenleriyle kurar; kurgu da öyle yapıldı ve ölçümler yeniden alındı.
 
-## 7. Günlük
+## 7. Yayın planı (her adım AYRI onay)
+
+**Aday 1.744.112:** dal `claude/yayin-1744-112`; kaynak kod 1.744.112.
+- HTML SHA-256 `fe9f360c4346de8ae900ac4fa60c1db54d8cc0dc59211b0ab095f0b0a4c2b74f`.
+
+**Geri dönüş 1.744.113:** yalnız HTML ve sonuçları `claude/geri-donus-1744-113` dalından alındı; o dalın `src/` değişikliği ALINMADI.
+- HTML SHA-256 `62d3584e42eff5eff624917f6d7b5b3e67b3553148ae7e5832a136a8a79dc8f9`.
+
+| # | Adım | Doğrulama |
+|---|---|---|
+| 1 | PR → main; `surum.json` 1.744.110'da kalır | main ve sitede iki HTML'in SHA-256'sı yukarıdakiyle aynı; Pages başarılı; silinen dosya yok |
+| 2 | `surum.json` → 1.744.112 | main ve sitede `surum.json`; hedef HTML SHA-256; cihazda v1.744.112 |
+| 3 | Cihaz kontrolü: **10006**'da Kesim teslimi | teslim kabul; kutu (Tanca/AYAKKABI) −2, 40'ın satırına bağlı; 132 ile tek fiş |
+
+**Geri dönüş:**
+- **R17 KORUNUR**; yalnız `surum.json` → **1.744.113**.
+- 1.744.113 × R17 sınandı: R17 / R16'da 16/16, kutu yolları ve barkod ret 12/12, tam koşu 275/275.
+- **Bilinen sonuç: geri dönüşte KR089 sorunu yeniden oluşur.** 1.744.113, verilen toplamı yine anahtarın ilk satırına bağlar. Bedenli kartta ilk satırın bedeni emirde yoksa teslim KR089 ile reddedilir; kayıt değişmez.
+- **Geri dönüşte etkilenen işler:** 136'nın A listesi; bugün yalnız **10006** (deneme). 10006 o arada 1.744.112 ile teslim alınmadıysa yeniden takılır.
+- **Geri dönüş sırasında çözüm:**
+  - Etkilenen işlerde kart "Tüm Bedenler" tek satıra çevrilebilir, ya da iş geri alınıp kutusuz / doğru biçimde yeniden verilebilir. İkisi de kullanıcı kararıdır, tahminle yapılmaz.
+  - Geri dönüşten önce 136 yeniden çalıştırılıp A listesi görülür.
+
+## 8. Günlük
 - Ortam iki kez yeniden başladı; yarıda kalan koşular yeniden koşuldu.
