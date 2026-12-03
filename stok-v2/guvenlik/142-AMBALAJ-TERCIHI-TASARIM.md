@@ -6,6 +6,13 @@ Tarih: 3 Aralık 2026.
 
 Kaynak: 141 (10001 / 26160 D, KR083 (4)). Önceki sürümler: `4423521` (1.), `28ebcd7` (2.), `e49c4be` (3.).
 
+**İlk uygulama paketi (AP1) daraltıldı — kapsam ve test planı: `144-AMBALAJ-ILK-PAKET-KAPSAM.md`** (kullanıcı, 3 Aralık).
+- A5: kilitli atama + kalan işler kilitli; L2 ve tüketim sonrası renk değişikliği AP1 dışında; iş geri alma otomatik çözüm değil.
+- A8: yazma koruması kapsamda; ürün / renk / beden / reçete / sipariş bağı değişince yeniden doğrulama; tercihle ilgisiz düzenleme geçer.
+- D8: çelişkide mevcut tüketim korunur, otomatik dönüşüm yok.
+- "Siparişin kendi reçetesi" tartışması 144 §6.
+Bu belgedeki L2 (§6.2–6.3) ileride değerlendirilmek üzere durur.
+
 4. sürümdeki değişiklikler (kullanıcı, 3 Aralık):
 
 1. **Çelişki kuralı (§2):** kart "değişken", reçete satırı açıkça "sabit" ise mevcut davranış kendiliğinden değişmez. Çelişkili kayıtlar taramada listelenir (143 sürüm 2, "Ç" bölümü); geçiş kararı sonuçlara göre verilir.
@@ -473,8 +480,8 @@ Bu yalnız **sunucunun hangi kuralı uygulayacağını** seçer. Veriyi korumaz,
 | A2 | Eksik / geçersiz seçimle sipariş kaydı | Evet (taslak); emir açılmaz. |
 | A3 | Ölçü süzgeci (satır ölçüsünde varyant yoksa renk seçilemesin) | Evet; tarama 6. bölüm etkisini gösterir. |
 | A4 | Kart işaretleri nasıl konacak? | Yeni ürün kartı ekranıyla. Canlıda önceden toplu işaret gerekirse ayrı onaylı, satır kimlikli SQL. |
-| A5 | Kilitten sonra değişiklik: L1 / L2 / L3 | L2 sürdürülüyor (§6.2–6.3). Sıra önerisi: önce R18, sonra L2. O zamana kadar değişiklik gerekirse kullanıcı kararıyla L1; kendiliğinden geri alma yok. |
-| A8 | Yazma korumasının kapsamı: kalem ekleme / değiştirme yalnız geçersizse mi reddedilsin (öneri), yoksa yeni tercihli siparişte eski istemciden hiç mi kabul edilmesin? | Yalnız geçersizse; çelişmeyen yazma engellenmez. |
+| A5 | Kilitten sonra değişiklik: L1 / L2 / L3 | **Karara bağlandı (144 P2):** AP1'de kilitli kalır; L2 ve tüketim sonrası değişiklik AP1 dışı; iş geri alma otomatik çözüm değil. |
+| A8 | Yazma korumasının kapsamı | **Karara bağlandı (144 P3, §2):** kapsamda; ürün / renk / beden / reçete / sipariş bağı değişince yeniden doğrulama; ilgisiz düzenleme geçer. Reçete / kart değişikliğinde davranış 144 R1. |
 | A6 | Eski `{kutusuz}` de yeniden girilsin mi? | Evet. |
 | A7 | Toplu seçicinin gruplaması | Öneri olarak gösterilir. Kullanıcı istediği malzemeleri toplu seçimden çıkarabilir. |
 
