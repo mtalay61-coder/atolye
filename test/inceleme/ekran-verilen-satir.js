@@ -58,8 +58,10 @@ let agKes = false, kirpB41 = false;   // kirpB41: fis_kes isteğinden ASTAR/B41 
   for (const [no, bd, ver] of URETIM) { const id = `vs-${no.toLowerCase()}`;
     const bm = Object.entries(bd).map(([b, m]) => ({ beden: b, miktar: m })); const top = Object.values(bd).reduce((t, m) => t + m, 0);
     await c.query(`insert into public.uretim (id, siparis_no, takip_kodu, urun_id, asama, ek, renk, adet, model, beden_miktarlari, proses_ilerleme, olusturuldu, ambalaj)
-      values ($1, $2, $2, 'ekr-bot', 'Kesim', '{"renkId":"r-siyah","olcuIdleri":{"40":"b-40","41":"b-41"}}'::jsonb, 'Siyah', $3, 'Ekran Bot', $4::jsonb, $5::jsonb, '2026-12-03T08:00:00.000Z', '{"renk":"New Diamond"}'::jsonb)`,
-      [id, no, top, JSON.stringify(bm), JSON.stringify([{ proses: "Kesim", sira: 1, verildiMi: !!ver, tamamlandiMi: false }])]);
+      values ($1, $2, $2, 'ekr-bot', 'Kesim', $6::jsonb, 'Siyah', $3, 'Ekran Bot', $4::jsonb, $5::jsonb, '2026-12-03T08:00:00.000Z', '{"renk":"New Diamond"}'::jsonb)`,
+      // olcuIdleri YALNIZ emrin bedenleri (uygulama emri böyle kurar; sunucunun "o beden emirde yok" — KR089 — denetimi bu listeye bakar)
+      [id, no, top, JSON.stringify(bm), JSON.stringify([{ proses: "Kesim", sira: 1, verildiMi: !!ver, tamamlandiMi: false }]),
+       JSON.stringify({ renkId: "r-siyah", olcuIdleri: Object.fromEntries(Object.keys(bd).map((b) => [b, `b-${b}`])) })]);
     if (ver) await c.query(`insert into public.uretim_atamalari (id, uretim_id, proses, personel_id, beden_miktarlari, miktar, verildi_mi, verilme_tarihi, tamamlandi_mi, tamir_mi, tamir_ucret, barkod, ek)
       values ($1, $2, 'Kesim', 'vs-usta', $3::jsonb, $4, true, now(), false, false, 0, $5, $6::jsonb)`, [`${id}-a`, id, JSON.stringify(bd), top, no, JSON.stringify({ verilenHammaddeler: ver })]); }
   await c.query("commit");
@@ -144,7 +146,7 @@ let agKes = false, kirpB41 = false;   // kirpB41: fis_kes isteğinden ASTAR/B41 
   const varyant = async (no) => (await c.query(`select coalesce(string_agg(x, ' · ' order by x), '(hareket yok)') s from (
       select coalesce(p.ad, h.urun_id) || '/' || coalesce(o.ad, '-') || ' ' || sum(h.miktar)::float || ' [' || string_agg(distinct coalesce(h.ek ->> 'receteSatirId', 'bağsız'), ',') || ']' x
         from public.stk_hareket h join public.stk_fis f on f.id = h.fis_id left join public.urunler p on p.id = h.urun_id left join public.stk_varyant v on v.id = h.varyant_id left join public.stk_olcu o on o.id = v.olcu_id
-       where f.uretim_id = $1 and not coalesce(h.iptal, false) and not coalesce(f.iptal, false) group by 1, p.ad, h.urun_id, o.ad) t`, [`vs-${no.toLowerCase()}`])).rows[0].s;
+       where f.uretim_id = $1 and not coalesce(h.iptal, false) and not coalesce(f.iptal, false) group by p.ad, h.urun_id, o.ad) t`, [`vs-${no.toLowerCase()}`])).rows[0].s;
   const fisSay = async (no) => (await c.query(`select count(*) filter (where not coalesce(iptal, false)) || '/' || count(*) n from public.stk_fis where uretim_id = $1`, [`vs-${no.toLowerCase()}`])).rows[0].n;
 
   yaz(`\n■ T9 · SUNUCU KURALI: elle verilen toplam işin İLK tesliminde (bu teslimde o bedeni olmasa da) — B41 satırı istekten çıkarılırsa`);

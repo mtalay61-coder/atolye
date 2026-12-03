@@ -1,0 +1,45 @@
+ekran-kutu-yollari · istemci 1.744.113 (kod sınıfı: düzeltilmiş (1.744.108+)) · Paket R sürüm 17 · şablon b12_vosyr17
+
+■ V1 · üretim kartı: İşi Ver (ekrandan) + kutu seçmeden teslim
+  verilen hammadde anahtarları: (yok)
+  ✓ V1 · "İşi Ver" otomatik kutu YAZMAZ
+  teslim: Teslim Al KAPALI (kutu seçilmedi)
+  ✓ V1 · seçimsiz teslim REDDEDİLDİ (istemci): stok, cari, atama, fiş AYNI
+
+■ V2 · ATÖLYE ekranı: İşi Ver (ekrandan) + kutu seçmeden teslim
+  verilen hammadde anahtarları: (yok)
+  ✓ V2 · "İşi Ver" otomatik kutu YAZMAZ
+  teslim: Teslim kaydedilmedi — "V2" üretiminde "Paket" adımında kutu seçilmemiş (KUTU). Üretim kartında kutu rengini ya da "Kutusuz"u seçin. · teslim ekranı AÇIK kaldı
+  ✓ V2 · seçimsiz teslim REDDEDİLDİ (istemci): stok, cari, atama, fiş AYNI
+
+■ V3 · BARKOD ekranı: İşi Ver (ekrandan) + kutu seçmeden okutup teslim
+  verilen hammadde anahtarları: (yok)
+  ✓ V3 · "İşi Ver" otomatik kutu YAZMAZ
+  teslim: Teslim kaydedilmedi — "V3" üretiminde "Paket" adımında kutu seçilmemiş (KUTU). Üretim kartında kutu rengini ya da "Kutusuz"u seçin.
+  ✓ V3 · seçimsiz teslim REDDEDİLDİ (istemci): stok, cari, atama, fiş AYNI
+
+■ E1 · MEVCUT açık iş (1.744.106'nın otomatik yazdığı verilen kutu) + barkodla teslim
+  verilen hammadde anahtarları: h-kutu|Kraft|Standart
+  teslim: Teslim kaydedilmedi — "E1" üretiminde "Paket" adımında kutu seçilmemiş (KUTU). Üretim kartında kutu rengini ya da "Kutusuz"u seçin.
+  ✓ E1 · seçimsiz teslim REDDEDİLDİ (istemci): stok, cari, atama, fiş AYNI
+
+■ S2 · bilinçli kutu: New Diamond (üretim kartında seçilir) + teslim
+  teslim: ÜRT-261203001 · S2 tüm prosesler tamamlandı — mamul stoğa eklendi
+  ✓ S2 · kabul: New Diamond −2, Kraft 0, mamul +2, cari +6, emirde seçim
+
+■ S3 · "Kutusuz" (üretim kartında seçilir) + teslim
+  teslim: ÜRT-261203002 · S3 tüm prosesler tamamlandı — mamul stoğa eklendi
+  ✓ S3 · kabul: kutu HİÇ düşmez (Kraft 0, ND 0), mamul +2, emirde kutusuz
+
+■ S4 · KISMİ teslim: 2'nin 1'i, sonra kalan 1 (emirde New Diamond; atamada otomatik verilen Kraft da var)
+  1. teslim: ÜRT-261203003 · 2 adetlik atama teslim alındı (KUTU -1 ad [1×1]) — bu kısım mamul stoğa eklendi — 1 çift ustada kaldı; aynı ustada açık iş olarak duruyor, sonra teslim alınabilir.
+  ✓ S4a · kabul: New Diamond −1, Kraft 0, mamul +1, kalan iş açık
+  2. teslim: ÜRT-261203004 · S4 tüm prosesler tamamlandı — mamul stoğa eklendi
+  ✓ S4b · kalan kabul: New Diamond toplam −2 (çift tüketim yok), Kraft 0, mamul +2
+
+■ S5 · S2'nin teslimini GERİ ALMA
+  geri al: "Paket" için 2 adetlik teslim alma işlemi geri alındı — hammadde ve işçilik geri alındı
+  ✓ S5 · New Diamond +2, mamul −2, cari −6, iş yeniden açık; emirdeki seçim kalır
+
+  sayfa hatası: []
+SONUÇ: 12 geçti · 0 kaldı
