@@ -85,6 +85,7 @@ node birim-tutar-yaziyla.js || HATA=1
 node birim-harici-barkod.js || HATA=1
 node birim-siparis-ek.js || HATA=1
 node birim-cop.js || HATA=1
+node birim-cop-icerik.js || HATA=1
 node birim-fiyat-listesi.js || HATA=1
 node birim-maliyet-onay.js || HATA=1
 node birim-tanim-birlestir.js || HATA=1
