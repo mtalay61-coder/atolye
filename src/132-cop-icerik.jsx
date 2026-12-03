@@ -8,7 +8,15 @@
 // SAF: `copIcerikOzeti(k, { stok, cariler })` → { alanlar: [[etiket, değer]], tablolar: [{ baslik, sutunlar, satirlar }] } —
 // birim sınaması (test/birim-cop-icerik.js) doğrudan çağırır. Gizli alanlar (şifre, jeton) hiçbir türde gösterilmez.
 
-const COP_GIZLI_ALAN = /sifre|şifre|parola|password|token|jeton|hash|secret|anahtar$/i;
+// GİZLİ ALAN: 077 `GIZLI_ALAN` (çöpe yazarken atılan alanlar: şifre, parola, hash, token, apiKey, smtp…) TEMEL alınır, üstüne
+// jeton / …anahtar eklenir. Tanımlardan düşen kayıtlar zaten temizlenmiş gelir; ama kayıt sahibi alanı başka yoldan (eski sürüm,
+// sunucu arşivi, ileride eklenen tür) taşıyabilir — gösterimde İKİNCİ kez maskelenir: hem özette hem "Teknik ayrıntı"da.
+const COP_GIZLI_ALAN = new RegExp(`${GIZLI_ALAN.source}|jeton|anahtar$`, "i");
+// SAF: "Teknik ayrıntı" metni. Gizli alanın DEĞERİ "•••" olur (alan adı kalır: kullanıcı orada bir değer olduğunu görür ama okuyamaz),
+// her derinlikte (dizi içindeki nesneler dahil). birim-cop-icerik.js doğrudan sınar.
+function copHamMetin(veri) {
+  return JSON.stringify(veri == null ? null : veri, (key, val) => (key && COP_GIZLI_ALAN.test(key) ? "•••" : val), 2);
+}
 
 function copSayi(x, hane = 2) {
   const n = Number(x);
@@ -25,11 +33,19 @@ function copPara(tutar, pb) {
 function copTarih(x, saatli) { return x ? tarihYaz(x, saatli) : ""; }
 function copEvetHayir(x) { return x ? "Evet" : "Hayır"; }
 
-// Kimlikten ad: bulunamazsa kimliği DEĞİL açıklamayı göster (kullanıcıya "cari-mwc2…" anlamsız).
-function copCariAdi(id, cariler) {
-  if (!id) return "";
-  const c = (cariler || []).find((x) => x && x.id === id);
-  return c ? (c.unvan || c.ad || "(adsız cari)") : "(silinmiş cari)";
+// Kimlikten ad. Sıra: (1) cari bugün duruyorsa GÜNCEL ünvan (sonradan ad değiştiyse yeni adı); (2) duruyor değilse kaydın kendi
+// içinde sakladığı ad (`cariAd` — cari hareketi / çek hareketi yazıyor; `ustKayit.ad` — hareketin sahibi cari) KORUNUR;
+// (3) ikisi de yoksa "(silinmiş cari)". Kimlik dizisi ("cari-mwc2…") hiçbir durumda gösterilmez.
+function copCariAdi(id, cariler, yedekAd) {
+  const c = id ? (cariler || []).find((x) => x && x.id === id) : null;
+  if (c) return c.unvan || c.ad || yedekAd || "(adsız cari)";
+  if (yedekAd) return String(yedekAd);
+  return id ? "(silinmiş cari)" : "";
+}
+// Kaydın sahibi cari (çöp kaydının `ustKayit`'i) bu kimlikse adı yedek olarak verilir.
+function copUstCariAdi(k, id) {
+  const u = k && k.ustKayit;
+  return u && u.tur === "cari" && (!id || u.id === id) ? u.ad : "";
 }
 function copUrunAdi(id, ad, stok) {
   if (ad) return ad;
@@ -79,7 +95,7 @@ function copIcerikOzeti(k, baglam = {}) {
     case "siparis": {
       ekle("Sipariş no", v.siparisNo);
       ekle("Tip", v.tip);
-      ekle(v.tip === "Alış" ? "Tedarikçi" : "Müşteri", copCariAdi(v.cariId, cariler));
+      ekle(v.tip === "Alış" ? "Tedarikçi" : "Müşteri", copCariAdi(v.cariId, cariler, v.cariAd || v.cariUnvan || copUstCariAdi(k, v.cariId)));
       ekle("Sipariş tarihi", copTarih(v.tarih));
       ekle("Teslim tarihi", copTarih(v.teslimTarihi));
       ekle("Durum", v.durum);
@@ -101,7 +117,7 @@ function copIcerikOzeti(k, baglam = {}) {
     }
     case "teklif": {
       ekle("Teklif no", v.teklifNo);
-      ekle("Müşteri", copCariAdi(v.cariId, cariler));
+      ekle("Müşteri", copCariAdi(v.cariId, cariler, v.cariAd || v.cariUnvan || copUstCariAdi(k, v.cariId)));
       ekle("Tarih", copTarih(v.tarih));
       ekle("Geçerlilik", copTarih(v.gecerlilikTarihi || v.gecerlilik));
       ekle("Durum", v.durum);
@@ -151,7 +167,7 @@ function copIcerikOzeti(k, baglam = {}) {
       const adimlar = (v.prosesIlerleme || []).map((p) => {
         const at = p.atamalar || [];
         const teslim = at.filter((a) => a.tamamlandiMi).reduce((t, a) => t + (Number(a.miktar) || 0), 0);
-        const personel = [...new Set(at.map((a) => copCariAdi(a.personelId, cariler)).filter(Boolean))].join(", ");
+        const personel = [...new Set(at.map((a) => copCariAdi(a.personelId, cariler, a.personelAd)).filter(Boolean))].join(", ");
         return [p.proses, p.tamamlandiMi ? "Tamamlandı" : at.some((a) => a.verildiMi) ? "Devam ediyor" : "Bekliyor", copSayi(teslim), personel];
       });
       if (adimlar.length) tablolar.push({ baslik: "Proses adımları", sutunlar: ["Proses", "Durum", "Teslim alınan", "Personel"], satirlar: adimlar });
@@ -159,7 +175,9 @@ function copIcerikOzeti(k, baglam = {}) {
     }
     case "stokHareketi": {
       const u = (stok || []).find((x) => x && x.id === v.urunId);
-      ekle("Ürün", u ? u.ad : (k.baslik || "").split(" · ")[0]);
+      // Ürün silinmişse: hareketin kendi `urunAd`'ı, yoksa çöp kaydının sahibi (`ustKayit.ad`), en son başlığın ürün kısmı.
+      const ustUrun = k.ustKayit && k.ustKayit.tur === "urun" ? k.ustKayit.ad : "";
+      ekle("Ürün", u ? u.ad : (v.urunAd || ustUrun || (k.baslik || "").split(" · ")[0] || (v.urunId ? "(silinmiş ürün)" : "")));
       ekle("Renk", olcuGoster(v.renk));
       ekle("Beden", olcuGoster(v.beden));
       ekle("Miktar", v.miktar != null ? `${Number(v.miktar) > 0 ? "+" : ""}${copSayi(v.miktar)} (${Number(v.miktar) > 0 ? "giriş" : "çıkış"})` : "");
@@ -167,12 +185,13 @@ function copIcerikOzeti(k, baglam = {}) {
       ekle("Tarih", copTarih(v.tarih, true));
       ekle("Fiş no", v.fisNo);
       ekle("Sipariş no", v.siparisNo);
-      ekle("Cari", copCariAdi(v.cariId, cariler));
+      ekle("Cari", copCariAdi(v.cariId, cariler, v.cariAd || copUstCariAdi(k, v.cariId)));
       ekle("Açıklama", v.aciklama);
       break;
     }
     case "cariHareketi": {
-      ekle("Cari", k.baslik);
+      // Başlık = silindiği andaki ünvan (100: `copaAt("cariHareketi", c.unvan, …)`); sahibi cari hâlâ duruyorsa güncel adı.
+      ekle("Cari", copCariAdi(k.ustKayit && k.ustKayit.tur === "cari" ? k.ustKayit.id : v.cariId, cariler, copUstCariAdi(k) || v.cariAd || k.baslik));
       ekle("Tarih", copTarih(v.tarih));
       ekle("Tutar", copPara(v.tutar, v.paraBirimi));
       ekle("Yön", v.yon === "borc" ? "Borç" : v.yon === "alacak" ? "Alacak" : v.yon);
@@ -193,7 +212,7 @@ function copIcerikOzeti(k, baglam = {}) {
       ekle("Vade", copTarih(v.vade));
       ekle("Durum", v.durum);
       ekle("Keşideci", v.kesideci);
-      ekle("Cari", copCariAdi(v.cariId, cariler));
+      ekle("Cari", copCariAdi(v.cariId, cariler, v.cariAd || copUstCariAdi(k, v.cariId)));
       ekle("Açıklama", v.aciklama || v.not);
       break;
     }
@@ -274,7 +293,7 @@ function CopIcerikGorunumu({ kayit, stok, cariler, teknikGoster }) {
           </button>
           {teknikAcik && (
             <pre className="mono" style={{ margin: "6px 0 0", fontSize: 10, color: "var(--erp-text)", whiteSpace: "pre-wrap", wordBreak: "break-word", maxHeight: 260, overflowY: "auto" }}>
-              {JSON.stringify(kayit.veri, (key, val) => (COP_GIZLI_ALAN.test(key) ? "•••" : val), 2)}
+              {copHamMetin(kayit.veri)}
             </pre>
           )}
         </div>
