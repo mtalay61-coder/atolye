@@ -41,108 +41,72 @@
   .izgara{display:grid;grid-template-columns:1fr 1fr;gap:14px}
   .numara{display:inline-block;background:var(--erp-shell);color:#fff;font-weight:800;padding:1px 7px;margin-right:8px}
   .satir-alt td{background:#fff8ef!important}
+  .ikon{position:relative;display:inline-flex;align-items:center;justify-content:center;width:30px;height:28px;border:1px solid var(--erp-line);background:#fff;color:var(--erp-idle);vertical-align:middle}
+  .ikon svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .ikon.acik{background:var(--erp-shell);color:#fff;border-color:var(--erp-shell)}
+  .ikon.farkli{color:var(--erp-info);border-color:var(--erp-info)}
+  .ikon.hata{color:var(--erp-void);border-color:var(--erp-void)}
+  .rozet{position:absolute;top:-7px;right:-7px;min-width:15px;height:15px;padding:0 3px;border-radius:8px;background:var(--erp-accent);color:#fff;font-size:10px;font-weight:800;line-height:15px;text-align:center}
+  .rozet.mavi{background:var(--erp-info)} .rozet.kir{background:var(--erp-void)}
+  .ipucu{position:absolute;z-index:3;top:50%;right:38px;transform:translateY(-50%);white-space:nowrap;background:var(--erp-shell);color:#fff;font-size:11.5px;padding:5px 8px;font-weight:500}
+  .ipucu:before{content:"";position:absolute;right:-5px;top:50%;margin-top:-5px;border:5px solid transparent;border-right:0;border-left-color:var(--erp-shell)}
+  .ozet{font-size:12px;color:#5f564c}
+  .acilir td{background:#fff8ef!important;border-bottom:2px solid var(--erp-line)}
+  .lejant{display:flex;gap:18px;font-size:11.5px;color:#6b6157;margin:6px 0 0}
 </style></head><body>
 
-<!-- ================================ EKRAN 1 ================================ -->
-<section class="ekran" id="e1">
-  <h1><span class="numara">1</span>Satış Siparişi SAT-1012 · Örnek Müşteri</h1>
-  <div class="alt">Ambalaj: <b>sipariş geneli</b> varsayılan + model satırında farklılaştırma. Ambalaj her siparişte seçilir; diğer malzeme değişiklikleri isteğe bağlı.</div>
-
-  <div class="panel">
-    <div class="bas"><b>AMBALAJ — SİPARİŞ GENELİ</b><span class="cip c-idle">tüm modellere uygulanır</span>
-      <div class="sag"><span class="not">Ortak seçici:</span><span class="sec">Kutu + Pelur: New Dıamond</span><span class="btn kucuk">Uygula</span></div></div>
-    <div class="ic">
-      <table>
-        <tr><th style="width:18%">Ambalaj malzemesi</th><th style="width:22%">Siparişte</th><th style="width:16%">Kullanılmaz</th><th>Modellere göre durum</th></tr>
-        <tr><td><b>Kutu</b><div class="not">kart: Siparişte Değişen · Çıkarılabilir</div></td>
-            <td><span class="sec">New Dıamond</span></td>
-            <td><span class="kutu"></span>Kutusuz</td>
-            <td><span class="cip c-ok">2 model uygun</span> <span class="cip c-void">1 model: renk izinli değil → satırda seç</span></td></tr>
-        <tr><td><b>Pelur</b><div class="not">kart: Siparişte Değişen</div></td>
-            <td><span class="sec">New Dıamond</span></td>
-            <td class="not">—</td>
-            <td><span class="cip c-ok">3 model uygun</span></td></tr>
-        <tr><td><b>Koli</b><div class="not">kart: Siparişte Değişen</div></td>
-            <td><span class="sec">Tanca</span></td>
-            <td class="not">—</td>
-            <td><span class="cip c-ok">2 model uygun</span> <span class="cip c-info">1 model satırda farklı (Kraft)</span></td></tr>
-      </table>
-      <div class="uyari"><b>26160 D · Siyah:</b> Kutu için izinli renkler [Siyah Kutu]. Sipariş geneli "New Dıamond" bu modele uygulanamaz — model satırında seçim yapılmadan sipariş onaylanamaz.</div>
-    </div>
+<section class="ekran" id="e1" style="padding-bottom:24px">
+  <h1><span class="numara">1</span>Sipariş — başlangıç: düzenleme alanları kapalı</h1>
+  <div class="alt">Yalnız ikonlar ve kısa özet görünür. İkonun üzerine gelince açıklaması çıkar (burada üçü birden gösterildi).</div>
+  <div class="panel"><div class="bas"><b>SİPARİŞ SAT-1012</b><span class="not">Örnek Müşteri · Termin 20.12.2026</span>
+    <div class="sag"><span class="ozet">Ambalaj: Kutu New Dıamond · Pelur New Dıamond · Koli Tanca</span><span class="ikon "><svg viewBox="0 0 24 24"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg><span class="ipucu">Sipariş geneli ambalaj (Kutu, Pelur, Koli)</span></span></div></div>
+<table><tr><th>Model</th><th>Renk</th><th class="num">36</th><th class="num">37</th><th class="num">38</th><th class="num">39</th><th class="num">40</th><th class="num">41</th><th class="num">Toplam</th><th style="width:150px">Ambalaj / malzeme</th></tr><tr><td><b>26160 D</b></td><td>1053 Bej</td><td class="num">10</td><td class="num">20</td><td class="num">30</td><td class="num">25</td><td class="num">15</td><td class="num">—</td><td class="num"><b>100</b></td><td><span class="ikon "><svg viewBox="0 0 24 24"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg></span> <span class="ikon "><svg viewBox="0 0 24 24"><path d="M11 12H3"/><path d="M16 6H3"/><path d="M16 18H3"/><path d="M18 9v6"/><path d="M21 12h-6"/></svg><span class="rozet">3</span><span class="ipucu">Bu kalemde malzeme ekle / kaldır / değiştir (3 değişiklik)</span></span></td></tr><tr><td><b>26160 D</b></td><td>Siyah</td><td class="num">10</td><td class="num">10</td><td class="num">15</td><td class="num">15</td><td class="num">10</td><td class="num">—</td><td class="num"><b>60</b></td><td><span class="ikon hata"><svg viewBox="0 0 24 24"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg><span class="rozet kir">!</span><span class="ipucu">Kutu: sipariş geneli renk bu modelde izinli değil — seçim gerekli</span></span> <span class="ikon "><svg viewBox="0 0 24 24"><path d="M11 12H3"/><path d="M16 6H3"/><path d="M16 18H3"/><path d="M18 9v6"/><path d="M21 12h-6"/></svg></span></td></tr><tr><td><b>25140</b></td><td>Kahve</td><td class="num">—</td><td class="num">15</td><td class="num">20</td><td class="num">20</td><td class="num">15</td><td class="num">10</td><td class="num"><b>80</b></td><td><span class="ikon farkli"><svg viewBox="0 0 24 24"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg><span class="rozet mavi">1</span></span> <span class="ikon "><svg viewBox="0 0 24 24"><path d="M11 12H3"/><path d="M16 6H3"/><path d="M16 18H3"/><path d="M18 9v6"/><path d="M21 12h-6"/></svg></span></td></tr></table>
   </div>
-
-  <div class="panel">
-    <div class="bas"><b>KALEMLER</b><div class="sag"><span class="btn kucuk">+ Kalem</span></div></div>
-    <table>
-      <tr><th>Model</th><th>Renk</th><th>Bedenler</th><th class="num">Çift</th><th>Ambalaj</th><th>Reçete değişikliği</th><th></th></tr>
-      <tr><td><b>26160 D</b></td><td>1053 Bej</td><td>36–40</td><td class="num">100</td>
-          <td><span class="cip c-idle">Sipariş geneli</span></td>
-          <td><span class="cip c-info">3 değişiklik · onaylı s.2</span></td><td><span class="btn kucuk">Düzenle</span></td></tr>
-      <tr><td><b>26160 D</b></td><td>Siyah</td><td>36–40</td><td class="num">60</td>
-          <td><span class="cip c-void">Kutu: seçim gerekli</span></td>
-          <td class="not">—</td><td><span class="btn kucuk">Düzenle</span></td></tr>
-      <tr class="satir-alt"><td colspan="7" style="padding:8px 8px 10px 28px">
-          <div class="etiket">26160 D · Siyah — ambalaj (satır)</div>
-          <span class="not" style="margin-right:6px">Kutu</span><span class="sec dar">Siyah Kutu</span>
-          <span class="not" style="margin:0 6px 0 16px">Pelur</span><span class="sec dar">Sipariş geneli</span>
-          <span class="not" style="margin:0 6px 0 16px">Koli</span><span class="sec dar">Sipariş geneli</span>
-          <span class="btn kucuk" style="margin-left:16px">Varsayılana dön</span></td></tr>
-      <tr><td><b>25140</b></td><td>Kahve</td><td>37–41</td><td class="num">80</td>
-          <td><span class="cip c-info">Farklı: Koli Kraft</span></td>
-          <td class="not">—</td><td><span class="btn kucuk">Düzenle</span></td></tr>
-    </table>
-  </div>
-  <div style="display:flex;gap:8px;justify-content:flex-end"><span class="btn">Taslak kaydet</span><span class="btn ana">Siparişi onayla</span></div>
+  <div class="lejant"><span><span class="ikon "><svg viewBox="0 0 24 24"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg></span> ambalaj (sipariş geneli)</span><span><span class="ikon farkli"><svg viewBox="0 0 24 24"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg><span class="rozet mavi">1</span></span> kalemde farklı</span><span><span class="ikon hata"><svg viewBox="0 0 24 24"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg><span class="rozet kir">!</span></span> seçim gerekli</span><span><span class="ikon "><svg viewBox="0 0 24 24"><path d="M11 12H3"/><path d="M16 6H3"/><path d="M16 18H3"/><path d="M18 9v6"/><path d="M21 12h-6"/></svg><span class="rozet">3</span></span> malzeme değişikliği sayısı</span></div>
 </section>
-
-<!-- ================================ EKRAN 2 ================================ -->
 <section class="ekran" id="e2">
-  <h1><span class="numara">2</span>SAT-1012 · 26160 D · 1053 Bej — siparişe özel reçete</h1>
-  <div class="alt">Standart reçete değişmez. Değişiklikler yalnız bu siparişin bu model + rengine aittir. Hammadde, varyant, renk, ölçü ve birim kimlikle seçilir.</div>
-  <div class="panel">
-    <div class="bas"><b>UYARLANMIŞ REÇETE</b><span class="cip c-wait">1 taslak değişiklik</span>
-      <div class="sag"><span class="btn kucuk">+ Malzeme ekle</span><span class="btn kucuk">Yalnız değişenler</span></div></div>
-    <table>
-      <tr><th>Proses</th><th>Malzeme</th><th>Varyant (renk / ölçü)</th><th class="num">Miktar</th><th>Birim</th><th>Bedenler</th><th>Kaynak</th><th></th></tr>
-      <tr><td>Kesim</td><td>Deri Floter</td><td>Bej / —</td><td class="num">0,18</td><td>m²</td><td>Tümü</td><td><span class="cip c-idle">Standart</span></td><td><span class="btn kucuk">Değiştir</span> <span class="btn kucuk">Kaldır</span></td></tr>
-      <tr><td>Saya</td><td>Bağcık</td><td><span class="eski">Siyah / 100 cm</span> → <b>Kahve / 100 cm</b></td><td class="num">2</td><td>adet</td><td>36–37</td><td><span class="cip c-info">Değiştirildi</span></td><td><span class="btn kucuk">Geri al</span></td></tr>
-      <tr><td>Saya</td><td>Bağcık</td><td><span class="eski">Siyah / 120 cm</span> → <b>Kahve / 120 cm</b></td><td class="num">2</td><td>adet</td><td>38–40</td><td><span class="cip c-info">Değiştirildi</span></td><td><span class="btn kucuk">Geri al</span></td></tr>
-      <tr><td class="ciz">Montaj</td><td class="ciz">Toka</td><td class="ciz">Altın / Standart</td><td class="num ciz">2</td><td class="ciz">adet</td><td class="ciz">Tümü</td><td><span class="cip c-void">Kaldırıldı</span></td><td><span class="btn kucuk">Geri al</span></td></tr>
-      <tr><td>Montaj</td><td><b>Müşteri Etiketi X</b></td><td>Renksiz / Standart</td><td class="num">1</td><td>adet</td><td>38–40</td><td><span class="cip c-wait">Eklendi · taslak</span></td><td><span class="btn kucuk">Düzenle</span> <span class="btn kucuk">Sil</span></td></tr>
-      <tr><td>Paketleme</td><td>Kutu</td><td>New Dıamond / bedene göre</td><td class="num">1</td><td>adet</td><td>Tümü</td><td><span class="cip c-idle">Ambalaj · sipariş geneli</span></td><td class="not">ambalaj panelinden</td></tr>
-      <tr><td>Paketleme</td><td>Pelur</td><td>New Dıamond / —</td><td class="num">2</td><td>adet</td><td>Tümü</td><td><span class="cip c-idle">Ambalaj · sipariş geneli</span></td><td class="not">ambalaj panelinden</td></tr>
-      <tr><td>Paketleme</td><td>Koli</td><td>Tanca / 12'li</td><td class="num">0,084</td><td>adet</td><td>Tümü</td><td><span class="cip c-idle">Ambalaj · sipariş geneli</span></td><td class="not">ambalaj panelinden</td></tr>
-    </table>
-  </div>
-  <div class="izgara">
-    <div class="panel"><div class="bas"><b>MALZEME EKLE (TASLAK)</b></div><div class="ic">
-      <div class="etiket">Hammadde</div><span class="sec" style="min-width:260px">Müşteri Etiketi X</span>
-      <div style="display:flex;gap:14px;margin-top:8px">
-        <div><div class="etiket">Varyant</div><span class="sec dar">Renksiz / Standart</span></div>
-        <div><div class="etiket">Miktar</div><span class="sec dar" style="min-width:60px">1</span></div>
-        <div><div class="etiket">Birim</div><span class="cip c-idle" style="padding:5px 8px">adet (kart birimi)</span></div>
-        <div><div class="etiket">Proses</div><span class="sec dar">Montaj</span></div></div>
-      <div class="etiket" style="margin-top:8px">Bedenler</div>
-      <span class="kutu"></span>36 &nbsp;<span class="kutu"></span>37 &nbsp;<span class="kutu on"></span>38 &nbsp;<span class="kutu on"></span>39 &nbsp;<span class="kutu on"></span>40
-      <div class="etiket" style="margin-top:8px">Gerekçe</div><span class="not">Müşteri isteği — 38 ve üstü bedenlerde etiket</span>
-    </div></div>
-    <div class="panel"><div class="bas"><b>ETKİ (ONAYDAN ÖNCE)</b></div><div class="ic">
+  <h1><span class="numara">2</span>Ambalaj: sipariş geneli + kalemde farklılaştırma</h1>
+  <div class="alt">Üstteki ambalaj ikonu sipariş genelini açar. Kalemdeki ambalaj ikonu yalnız o kalemi farklılaştırır; “Sipariş genelini kullan” ile geri dönülür.</div>
+  <div class="panel"><div class="bas"><b>SİPARİŞ SAT-1012</b><span class="not">Örnek Müşteri · Termin 20.12.2026</span>
+    <div class="sag"><span class="ozet">Ambalaj: Kutu New Dıamond · Pelur New Dıamond · Koli Tanca</span><span class="ikon acik"><svg viewBox="0 0 24 24"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg></span></div></div>
+    <div class="ic" style="background:#fff8ef;border-bottom:2px solid var(--erp-line)">
+      <div class="etiket">Sipariş geneli ambalaj — tüm kalemlere uygulanır</div>
       <table>
-        <tr><th>Malzeme</th><th class="num">Standart</th><th class="num">Bu sipariş</th></tr>
-        <tr><td>Toka Altın</td><td class="num">200 adet</td><td class="num">0</td></tr>
-        <tr><td>Bağcık Siyah</td><td class="num">200 adet</td><td class="num">0</td></tr>
-        <tr><td>Bağcık Kahve</td><td class="num">0</td><td class="num">200 adet</td></tr>
-        <tr><td>Müşteri Etiketi X</td><td class="num">0</td><td class="num">70 adet</td></tr>
+        <tr><th style="width:16%">Malzeme</th><th style="width:22%">Siparişte</th><th style="width:14%">Kullanılmaz</th><th>Kalemlere göre</th></tr>
+        <tr><td><b>Kutu</b></td><td><span class="sec">New Dıamond</span></td><td><span class="kutu"></span>Kutusuz</td><td><span class="cip c-ok">2 kalem uygun</span> <span class="cip c-void">1 kalem: izinli değil → kalemde seç</span></td></tr>
+        <tr><td><b>Pelur</b></td><td><span class="sec">New Dıamond</span></td><td class="not">—</td><td><span class="cip c-ok">3 kalem uygun</span></td></tr>
+        <tr><td><b>Koli</b></td><td><span class="sec">Tanca</span></td><td class="not">—</td><td><span class="cip c-ok">2 kalem uygun</span> <span class="cip c-info">1 kalem farklı (Kraft)</span></td></tr>
       </table>
-      <div class="bilgi" style="margin-top:8px">MRP ve rezervasyon yalnız <b>onaylı</b> değişiklikleri kullanır. Taslak varken bu model planlanamaz.</div>
-      <div style="text-align:right;margin-top:10px"><span class="btn">Taslağı at</span> <span class="btn ana">Onayla → sürüm 3</span></div>
-    </div></div>
+      <div style="display:flex;gap:8px;align-items:center;margin-top:8px"><span class="not">Ortak seçici:</span><span class="sec">Kutu + Pelur</span><span class="sec dar">New Dıamond</span><span class="btn kucuk">Uygula</span></div>
+    </div>
+<table><tr><th>Model</th><th>Renk</th><th class="num">36</th><th class="num">37</th><th class="num">38</th><th class="num">39</th><th class="num">40</th><th class="num">41</th><th class="num">Toplam</th><th style="width:150px">Ambalaj / malzeme</th></tr><tr><td><b>26160 D</b></td><td>1053 Bej</td><td class="num">10</td><td class="num">20</td><td class="num">30</td><td class="num">25</td><td class="num">15</td><td class="num">—</td><td class="num"><b>100</b></td><td><span class="ikon "><svg viewBox="0 0 24 24"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg></span> <span class="ikon "><svg viewBox="0 0 24 24"><path d="M11 12H3"/><path d="M16 6H3"/><path d="M16 18H3"/><path d="M18 9v6"/><path d="M21 12h-6"/></svg><span class="rozet">3</span></span></td></tr><tr><td><b>26160 D</b></td><td>Siyah</td><td class="num">10</td><td class="num">10</td><td class="num">15</td><td class="num">15</td><td class="num">10</td><td class="num">—</td><td class="num"><b>60</b></td><td><span class="ikon acik"><svg viewBox="0 0 24 24"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg></span> <span class="ikon "><svg viewBox="0 0 24 24"><path d="M11 12H3"/><path d="M16 6H3"/><path d="M16 18H3"/><path d="M18 9v6"/><path d="M21 12h-6"/></svg></span></td></tr><tr class="acilir"><td colspan="10" style="padding:10px 12px 12px 28px">
+  <div class="etiket">26160 D · Siyah — bu kalemin ambalajı</div>
+  <table style="width:auto"><tr><th>Malzeme</th><th>Sipariş geneli</th><th>Bu kalemde</th><th>Durum</th></tr>
+  <tr><td><b>Kutu</b></td><td class="eski">New Dıamond</td><td><span class="sec dar">Siyah Kutu</span></td><td><span class="cip c-info">farklı</span> <span class="not">izinli: [Siyah Kutu]</span></td></tr>
+  <tr><td><b>Pelur</b></td><td>New Dıamond</td><td><span class="sec dar">Sipariş genelini kullan</span></td><td><span class="cip c-idle">sipariş geneli</span></td></tr>
+  <tr><td><b>Koli</b></td><td>Tanca</td><td><span class="sec dar">Sipariş genelini kullan</span></td><td><span class="cip c-idle">sipariş geneli</span></td></tr></table>
+  <div style="margin-top:8px"><span class="btn kucuk">Tümünde sipariş genelini kullan</span></div></td></tr><tr><td><b>25140</b></td><td>Kahve</td><td class="num">—</td><td class="num">15</td><td class="num">20</td><td class="num">20</td><td class="num">15</td><td class="num">10</td><td class="num"><b>80</b></td><td><span class="ikon farkli"><svg viewBox="0 0 24 24"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg><span class="rozet mavi">1</span></span> <span class="ikon "><svg viewBox="0 0 24 24"><path d="M11 12H3"/><path d="M16 6H3"/><path d="M16 18H3"/><path d="M18 9v6"/><path d="M21 12h-6"/></svg></span></td></tr></table>
   </div>
 </section>
-
-<!-- ================================ EKRAN 3 ================================ -->
 <section class="ekran" id="e3">
-  <h1><span class="numara">3</span>Planlama — üretim emri açılırken reçete sabitlenir</h1>
+  <h1><span class="numara">3</span>Kalemde malzeme değişikliği: ekle / kaldır / değiştir</h1>
+  <div class="alt">Değişiklik yalnız bu siparişin bu kalemine aittir. Hammadde, varyant, renk, ölçü ve birim kimlikle seçilir; miktar ve proses açıktır. İkondaki sayı = etkin değişiklik.</div>
+  <div class="panel"><div class="bas"><b>SİPARİŞ SAT-1012</b><span class="not">Örnek Müşteri · Termin 20.12.2026</span>
+    <div class="sag"><span class="ozet">Ambalaj: Kutu New Dıamond · Pelur New Dıamond · Koli Tanca</span><span class="ikon "><svg viewBox="0 0 24 24"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg></span></div></div>
+<table><tr><th>Model</th><th>Renk</th><th class="num">36</th><th class="num">37</th><th class="num">38</th><th class="num">39</th><th class="num">40</th><th class="num">41</th><th class="num">Toplam</th><th style="width:150px">Ambalaj / malzeme</th></tr><tr><td><b>26160 D</b></td><td>1053 Bej</td><td class="num">10</td><td class="num">20</td><td class="num">30</td><td class="num">25</td><td class="num">15</td><td class="num">—</td><td class="num"><b>100</b></td><td><span class="ikon "><svg viewBox="0 0 24 24"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg></span> <span class="ikon acik"><svg viewBox="0 0 24 24"><path d="M11 12H3"/><path d="M16 6H3"/><path d="M16 18H3"/><path d="M18 9v6"/><path d="M21 12h-6"/></svg><span class="rozet">3</span></span></td></tr><tr class="acilir"><td colspan="10" style="padding:10px 12px 12px 28px">
+  <div class="etiket">26160 D · 1053 Bej — bu kalemin malzeme değişiklikleri (standart reçete değişmez)</div>
+  <table><tr><th>İşlem</th><th>Proses</th><th>Malzeme</th><th>Varyant (renk / ölçü)</th><th class="num">Miktar</th><th>Birim</th><th>Bedenler</th><th>Durum</th><th></th></tr>
+  <tr><td><span class="cip c-void">Kaldır</span></td><td>Montaj</td><td class="ciz">Toka</td><td class="ciz">Altın / Standart</td><td class="num ciz">2</td><td class="ciz">adet</td><td>Tümü</td><td><span class="cip c-ok">onaylı</span></td><td><span class="btn kucuk">Geri al</span></td></tr>
+  <tr><td><span class="cip c-info">Değiştir</span></td><td>Saya</td><td>Bağcık</td><td><span class="eski">Siyah / 100 cm</span> → <b>Kahve / 100 cm</b></td><td class="num">2</td><td>adet</td><td>36–37</td><td><span class="cip c-ok">onaylı</span></td><td><span class="btn kucuk">Geri al</span></td></tr>
+  <tr><td><span class="cip c-info">Değiştir</span></td><td>Saya</td><td>Bağcık</td><td><span class="eski">Siyah / 120 cm</span> → <b>Kahve / 120 cm</b></td><td class="num">2</td><td>adet</td><td>38–40</td><td><span class="cip c-ok">onaylı</span></td><td><span class="btn kucuk">Geri al</span></td></tr>
+  <tr><td><span class="cip c-wait">Ekle</span></td><td><span class="sec dar" style="min-width:90px">Montaj</span></td><td><span class="sec dar">Müşteri Etiketi X</span></td><td><span class="sec dar">Renksiz / Standart</span></td><td class="num"><span class="sec dar" style="min-width:44px">1</span></td><td>adet <span class="not">(kart)</span></td><td><span class="kutu"></span>36 <span class="kutu"></span>37 <span class="kutu on"></span>38 <span class="kutu on"></span>39 <span class="kutu on"></span>40</td><td><span class="cip c-wait">taslak</span></td><td><span class="btn kucuk">Sil</span></td></tr></table>
+  <div style="display:flex;gap:8px;align-items:center;margin-top:8px"><span class="btn kucuk">+ Ekle</span><span class="btn kucuk">Kaldır…</span><span class="btn kucuk">Değiştir…</span>
+  <span class="not" style="margin-left:12px">Etki: Toka −200 · Bağcık Siyah −200 / Kahve +200 · Etiket +70</span>
+  <span style="margin-left:auto"></span><span class="btn kucuk">Taslağı at</span><span class="btn kucuk ana">Onayla → sürüm 3</span></div></td></tr><tr><td><b>26160 D</b></td><td>Siyah</td><td class="num">10</td><td class="num">10</td><td class="num">15</td><td class="num">15</td><td class="num">10</td><td class="num">—</td><td class="num"><b>60</b></td><td><span class="ikon hata"><svg viewBox="0 0 24 24"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg><span class="rozet kir">!</span></span> <span class="ikon "><svg viewBox="0 0 24 24"><path d="M11 12H3"/><path d="M16 6H3"/><path d="M16 18H3"/><path d="M18 9v6"/><path d="M21 12h-6"/></svg></span></td></tr><tr><td><b>25140</b></td><td>Kahve</td><td class="num">—</td><td class="num">15</td><td class="num">20</td><td class="num">20</td><td class="num">15</td><td class="num">10</td><td class="num"><b>80</b></td><td><span class="ikon farkli"><svg viewBox="0 0 24 24"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg><span class="rozet mavi">1</span></span> <span class="ikon "><svg viewBox="0 0 24 24"><path d="M11 12H3"/><path d="M16 6H3"/><path d="M16 18H3"/><path d="M18 9v6"/><path d="M21 12h-6"/></svg></span></td></tr></table>
+  </div>
+</section>
+<section class="ekran" id="e4">
+  <h1><span class="numara">4</span>Planlama — üretim emri açılırken reçete sabitlenir</h1>
   <div class="alt">Emir, siparişin o anki onaylı reçetesinin kopyasıyla çalışır. İş verme, tüketim, maliyet ve geri alma bu kopyaya bağlıdır.</div>
   <div class="panel">
     <div class="bas"><b>AÇILACAK EMİRLER · SAT-1012</b><div class="sag"><span class="cip c-ok">sipariş reçetesi sürüm 3 · onaylı</span></div></div>
@@ -158,7 +122,7 @@
       • Başlamış emir (verilen / tüketim / tamamlanan adım) <b>hiçbir değişiklikten etkilenmez</b>.<br>
       • Başlamamış emirde yeni sürüm varsa yalnız uyarı + açık “yeniden sabitle”.<br>
       • Kalan miktar sonradan planlanırsa güncel onaylı sürümle yeni emir açılır.<br>
-      • Bu düzenden önce açılmış emirler eski yolda kalır; düzeltilmez, gerekirse silinip yeniden açılır.
+      • Bu düzenden önce açılmış emirler ve reçeteler olduğu gibi kalır; onarılmaz, dönüştürülmez, silinmez.
     </div></div>
     <div class="panel"><div class="bas"><b>EMİR 10021 · SONRADAN SÜRÜM 4 ONAYLANDI</b></div><div class="ic">
       <div class="uyari" style="margin:0 0 8px">Sipariş reçetesi sürüm 4 var (Etiket kaldırıldı). Bu emir sürüm 3 ile sabit.</div>
