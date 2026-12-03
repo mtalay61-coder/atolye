@@ -1,6 +1,6 @@
 # 137 — Elle verilen hammadde: doğru reçete satırına tek satır (istemci 1.744.112) — 3 Aralık
 
-**Uygulanmadı.** Canlı veri, main, `surum.json` ve yayın değişmedi. R17 ve KR093 koruması değişmedi; yalnız istemci.
+**DURUM: YAYINDA ve CANLIDA KABUL EDİLDİ** (3 Aralık; istemci 1.744.112 + Paket R 17 — bkz. §9). R17 ve KR093 koruması değişmedi; değişiklik yalnız istemcide.
 
 ## 1. Bulgu (canlı: Deneme Ürün 10006, KR089)
 - "İşi Ver" ekranı, iş verilirken her hammadde için `verilenHammaddeler[hammadde|renk|boy]` toplamını yazar. Dokunulmayan hücreye reçete kadarını yazar.
@@ -109,6 +109,47 @@ Hayır, hiçbir ekranda kullanılmıyor.
   - Reçeteyi değiştirmek ("Tüm Bedenler" tek satır) ya da işi geri alıp yeniden vermek **otomatik çözüm olarak uygulanmaz**.
   - Mevcut işler olduğu gibi korunur. Etkilenen teslimler (136 A listesi) tek tek, ayrıca değerlendirilir.
   - Geri dönüşten önce 136 yeniden çalıştırılıp A listesi görülür.
+
+## 9. Kapanış — canlı kabul (3 Aralık)
+
+**Canlı durum:**
+- İstemci **1.744.112**: `surum.json` main ve sitede; HTML SHA-256 `fe9f360c4346de8ae900ac4fa60c1db54d8cc0dc59211b0ab095f0b0a4c2b74f`.
+- Sunucu **Paket R 17**: 133 ile doğrulandı (sürüm 17, 55 "var", çağrı 1, kapı BOŞ · false).
+
+**Kabul ölçütü:** Canlıda KR089 ile reddedilen **10006** teslimi, 1.744.112 ile kabul edilmeli. Elle verilen kutu, işte bulunan bedenin satırına **tek satır** bağlanmalı. Tüketim bir kez olmalı. Kayıt 132 ile sunucudan ölçülmeli.
+
+**Ölçüm (kullanıcı, 132 · takip 10006):**
+
+| Kontrol | Sonuç |
+|---|---|
+| Fiş | ÜRT-261203003 geçerli; **tek fiş**, 3 satır, iptal yok |
+| Kutu satırı | Kutu · Tanca / AYAKKABI **−2** → reçete satırı `recete-mx6o33gy-gdtk` = 1009 - Bordo Süet · mamul bedeni **40** (önceki ret 36'nın satırıydı) |
+| Kutu rengi | emirdeki seçim (Tanca); reçete varsayılanı (New Diamond) değil |
+| Öteki satırlar | Kampre Bezi −2 (`…9smr`, Tüm Bedenler); Bordo Süet / 40 +2 |
+| Stok | Tanca/AYAKKABI −2 (bir kez); Kampre 170 Gr −4 = 10005 (−2) + 10006 (−2); Bordo Süet / 40: 0 = önceki −2 + 2 |
+| İşçilik | bölüm tahakkuku 1 (KESİMHANE 10 × 2 = 20); DENEME USTA carisi 0 |
+| İş verme kaydı | verilen anahtarı 2 (Kutu + Kampre) |
+
+**Sonuç: KABUL.** Bulgunun (§1) kendisi canlıda giderildi. Yerel ölçümlerle (§3, §6) uyumlu.
+
+**Açık kalan / ayrı işler:**
+- **R18 — bedenlere dağıtım (ayrı iş, başlanmadı):**
+  - Tek satır beden bazında dağılım göstermez; elle verilen toplam bir bedenin satırına bağlı görünür.
+  - Bedenlere bölme hem istemci hem sunucu (KR093 "tek satır" kuralı) değişikliği ister. Elle verilen fazlalık tahminle bölünmeyecek.
+  - Bugün bu bağlantıyı beden tüketimi olarak kullanan ekran yok (§5).
+- **Geri dönüş (çalıştırılmadı; ayrı onay):**
+  - Yalnız `surum.json` → 1.744.113 (SHA-256 `62d3584e…f8c9`, sitede hazır); R17 korunur.
+  - Bu durumda, ilk satırın bedeni emirde olmayan işlerde KR089 yeniden çıkar. 10006 teslim edildiği için artık etkilenmez.
+  - Geri dönüş olursa önce 136 çalıştırılır. Etkilenen teslimler ayrıca değerlendirilir; reçete değişikliği ya da işi geri alıp yeniden verme otomatik uygulanmaz.
+- **Önceki işlerden kalan bilinen konular** (bu işin kapsamı dışında):
+  - Eski barkod ekranları (1.744.106 / 1.744.111 / 1.744.113) ret ya da bağlantı hatasında yanlış "teslim edildi" gösterebilir; 1.744.110+ düzeltmesi yayında.
+  - AÇIK-9 (numune KR084).
+
+**Dallar:**
+- `claude/verilen-satir-112` (geliştirme).
+- `claude/geri-donus-1744-113` (geri dönüş).
+- `claude/yayin-1744-112`: PR #383 → main `f7fdce6`; surum.json PR #384 → main `9e41c99`.
+- Bu kapanış notu yalnız yayın dalında; main'e girmedi.
 
 ## 8. Günlük
 - Ortam iki kez yeniden başladı; yarıda kalan koşular yeniden koşuldu.
