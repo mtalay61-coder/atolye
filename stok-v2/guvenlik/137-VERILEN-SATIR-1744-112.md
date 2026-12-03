@@ -114,3 +114,7 @@ Hayır, hiçbir ekranda kullanılmıyor.
 - Ortam iki kez yeniden başladı; yarıda kalan koşular yeniden koşuldu.
 - **Yayın 1. adım (kullanıcı onayı):** PR #383 → main `f7fdce6`, Pages başarılı. main = site: 1.744.112 `fe9f360c…b74f`, 1.744.113 `62d3584e…f8c9`. 1.744.110 `4586b700…17d3` değişmedi. `surum.json` 1.744.110 (main ve site), değişmedi. R17'ye dokunulmadı. 2. adım (`surum.json` → 1.744.112) ayrı onay bekliyor.
 - **Yayın 2. adım (kullanıcı onayı):** PR #384 → main `9e41c99` (yalnız `surum.json`), Pages başarılı. main = site `surum.json` 1.744.112. Hedef HTML SHA-256 `fe9f360c4346de8ae900ac4fa60c1db54d8cc0dc59211b0ab095f0b0a4c2b74f` (main = site); geri dönüş 1.744.113 sitede `62d3584e…f8c9`. R17'ye ve iş kayıtlarına dokunulmadı. **Canlı: 1.744.112 + R17.** Cihaz denemesi (10006) kullanıcıda.
+- **Cihaz denemesi (kullanıcı, 1.744.112 + R17):** 10006 Kesim teslimi KABUL, ÜRT-261203003 tek geçerli fiş. 132 kaydı:
+  - Kutu · Tanca / AYAKKABI −2, reçete satırı `recete-mx6o33gy-gdtk` (1009 - Bordo Süet · mamul bedeni **40**; önceki ret 36'nın satırıydı). Renk emirdeki seçim (Tanca), reçete varsayılanı (New Diamond) değil.
+  - Kampre Bezi −2 `…9smr`; Bordo Süet / 40 +2. Bölüm tahakkuku 1 (KESİMHANE 20), cari 0. Verilen anahtarı 2 (Kutu + Kampre).
+  - Stok: Tanca/AYAKKABI −2 (bir kez); Kampre 170 Gr −4 = 10005 (−2) + 10006 (−2); Bordo Süet / 40: 0 = önceki −2 + 2. KR089 giderildi.
