@@ -1,0 +1,9 @@
+R17 REGRESYONU — aynı takım, şablon b12_vosyr17 (R17) ve b17_150 (R17 + 150 uygula.sql), 3 Aralık
+r-grup-kapsam: R17 [SONUÇ: 39 geçti · 0 kaldı] · R17+150 [SONUÇ: 39 geçti · 0 kaldı]
+r-isaretsiz: R17 [SONUÇ: 32 geçti · 0 kaldı] · R17+150 [SONUÇ: 32 geçti · 0 kaldı]
+r-kismi-32: R17 [SONUÇ: 24 geçti · 0 kaldı] · R17+150 [SONUÇ: 24 geçti · 0 kaldı]
+r-beden-kapsam: R17 [SONUÇ: 14 geçti · 0 kaldı] · R17+150 [SONUÇ: 14 geçti · 0 kaldı]
+r-recete-acik: R17 [SONUÇ: 24 geçti · 0 kaldı] · R17+150 [SONUÇ: 24 geçti · 0 kaldı]
+r-teslim-beden: R17 [SONUÇ: 64 geçti · 0 kaldı] · R17+150 [SONUÇ: 64 geçti · 0 kaldı]
+surum-kapisi: R17 [SONUÇ: 10 geçti · 0 kaldı] · R17+150 [SONUÇ: 10 geçti · 0 kaldı]
+r-yerine: R17 [SONUÇ: 28 geçti · 0 kaldı] · R17+150 [SONUÇ: 28 geçti · 0 kaldı]

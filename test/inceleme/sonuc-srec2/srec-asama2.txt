@@ -1,0 +1,100 @@
+srec-asama2-sina · şablon b12_vosyr17 · Paket R 17 · 150 kurulu (63 işlev)
+— K · kalem oluşturma (eski satır yalnız açık işlemle girer)
+  ✓ K0 kurulumdan sonra hiçbir eski satır / emir yeni yapıda değil
+  ✓ K1 kalem oluştu, iki satır bağlandı, eski satır (sk-eski) bağlanmadı
+  ✓ K2 yeniden deneme (aynı istek): aynı kalem, ikinci kalem yok
+  ✓ K3 aynı istek kimliği başka içerikle → KR112
+  ✓ K4 başka kaleme bağlı satır yeniden bağlanamaz → KR112
+  ✓ K5 beş kalem (sp-1, sp-2, sp-3 × 3)
+— D · değişiklik taslak → onay; taslakla emir açılmaz (O16)
+  ✓ D1 taslak yazıldı
+  ✓ D2 taslak varken emir açılamaz → KR112
+  ✓ D3 bayat özetle onay → KR100
+  ✓ D4 geçersiz taslak varken onay → KR101 (sunucu kendi hesaplar)
+  ✓ D5 doğru özetle onay: taslaklar onaylı
+  ✓ D6 değişiklik tablosuna kapısız yazma (yönetici, SQL Editor yolu) → KR108
+  ✓ D7 değişiklik tablosuna istemciden doğrudan yazma → yetki yok
+— E · emir aç + sabitle + bağ + rezervasyon (tek işlem)
+  ✓ E1 bayat özetle emir → KR100, hiçbir şey yazılmadı
+  ✓ E2 emir açıldı (40 × 12, K1 bağı 12)
+  ✓ E3 sabit reçete: 40 bedeninin iki satırı, bağcık siparişteki değişiklikle (Kahve)
+  ✓ E4 rezervasyon sabit reçeteden (deri 0.2×12, bağcık 2×12)
+  ✓ E5 yeniden deneme (aynı istek): aynı emir, ikinci emir / bağ / rezervasyon yok
+  ✓ E6 kalemde planlanmamıştan fazla bağ → KR112
+  ✓ E7 emir miktarından fazla bağ → KR112
+  ✓ E8 emrin bağsız bedeni → KR101 (EMIR_BEDEN_BAGSIZ)
+— C · EŞZAMANLI iki planlama (iki bağlantı; K1 40 bedeninde planlanmamış 8)
+  ✓ C1 ikinci planlama birincinin kilidini bekledi ve reddedildi (KR112 BAG_SIPARISI_ASIYOR)
+  ✓ C2 K1 40 bağ toplamı = sipariş (20), fazla bağ yok; ikinci emir yok
+  ✓ C3 zıt sırada iki kalem bağlayan iki planlama: kilitlenme yok, ikisi de açıldı
+— I · iptal + yeniden deneme (çift rezervasyon yok)
+  ✓ I0 e-2 rezervasyonu
+  ✓ I1 e-2 iptal: rezervasyon silindi, bağ adedi planlanmamışa döndü
+  ✓ I2 iptal tekrarı: değişiklik yok
+  ✓ I3 e-2'nin istek kimliğiyle yeniden deneme: ilk sonuç döner, yeni emir / bağ / rezervasyon yok
+  ✓ I4 yeni istekle yeniden planlama (e-4, 8): açıldı
+  ✓ I5 e-4 yeniden deneme: rezervasyon tek
+  ✓ I6 iptal edilen emre iş verilemez → KR107
+  ✓ I7 iptal edilen emir silinemez / eski yoldan değişmez → KR108
+— V · iş verme kapısı ve onaylı güncelleme
+  ✓ V1 değişmemiş emre iş verildi (e-1 Kesim)
+  ✓ V2 başlamamış e-4: güncel ≠ sabit → iş verilmez (KR107)
+  ✓ V3 başlamış e-1: yeni adımın işi verilir (sabit reçetesi korunur)
+  ✓ V4 başlamış emrin güncellenmesi → KR105
+  ✓ V5 bayat 'eski' uçla güncelleme → KR106; bayat 'yeni' uçla → KR100
+  ✓ V6 onaylı güncelleme: reçete + rezervasyon tek işlemde (bağcık Siyah)
+  ✓ V7 güncellemeden sonra iş verilir; artık başlamış emir güncellenmez → KR105
+  ✓ V8 elle verilen anahtar sabit reçetede yok → KR111; doğru anahtar → verildi
+— A · O20: sipariş azalır, bağ kırpılmaz, yeni iş durur
+  ✓ A1 sipariş satırı miktarı eski yoldan azaltılabilir (20 → 15)
+  ✓ A2 bağlar kırpılmadı (20), emirler ve sabit reçeteler aynı
+  ✓ A3 başlamış emre de YENİ iş verilmez → KR107
+  ✓ A4 aşım varken yeni bağ (planlama) → KR112
+  ✓ A5 bayat sayılarla aşım onayı → KR112; gerekçesiz → KR112
+  ✓ A6 aşım onayı tablosuna kapısız yazma → KR108
+  ✓ A7 yetkili açıkça onaylar → yeni iş verilir
+  ✓ A8 sipariş yine azalır (15 → 14): onay bayatladı, yeni iş yine durur → KR107
+— T · teslim sabit reçeteyi okur (R17 denetimi + 150 yaması)
+  ✓ T1 ürün reçetesinin satır kimliğiyle tüketim (eski / bayat istemci) → KR108, hiçbir şey yazılmadı
+  ✓ T2 eksik tüketim (deri yok) → KR093
+  ✓ T3 yanlış miktar → KR093
+  ✓ T4 sabit satırla yanlış renk (Kahve deri) → KR083
+  ✓ T5 O20 aşım sürerken BAŞLAMIŞ işin teslimi geçer (doğru tüketim)
+  ✓ T6 deri kaldırılmış kalemle emir (e-6)
+  ✓ T7 kaldırılan satıra tüketim → KR110
+  ✓ T7b kaldırılan satır kapsar: deri tüketilmeden teslim geçer (KR096 / KR098 eksik saymaz), deri hareketi yok
+  ✓ T8 sabit reçeteye kapısız 'yok' satırı yazılamaz (yönetici yolu) → KR108
+  ✓ T9 tetikleyiciler atlatılıp 'yok' yazılmış sabit reçeteyle tüketimsiz teslim → KR109 (özet tutmuyor), hiçbir şey yazılmadı
+  ✓ T10 bozuk sabit reçeteli emre iş verilmez → KR109
+  ✓ T11 bozuk emrin güncellenmesi de → KR109
+  ✓ T12 onarılınca (özet tutar) teslim doğru tüketimle geçer
+  ✓ T12b elle verilen bağcık (anahtar h-bag|r-siyah|o-100, 16) tek satırda tüketilir; reçeteden hesap (2×8) yerine elle verilen
+  ✓ T13 ESKİ emir R17 yolunda: ürün reçetesi kimliğiyle teslim geçer
+  ✓ T14 ESKİ emre sabit reçete satır kimliğiyle tüketim → KR084 (R17 aynen)
+— O · eski yol: korunan kayıtlar kapısız yazılamaz
+  ✓ O1 sipariş satırının kalem bağı kaldırılamaz → KR108
+  ✓ O2 bağlı satır eski planlamaya giremez → KR108
+  ✓ O3 bağlı satırın bedeni / rengi değişmez → KR108
+  ✓ O4 bağlı satır silinmez → KR108
+  ✓ O5 yeni satır kalem bağıyla eski yoldan eklenemez → KR108
+  ✓ O6 bağlı satır bütün alanlarıyla (aynı ek) yeniden yazılır (istemci kaydı, upsert) — geçer
+  ✓ O7 eski satır (sk-eski) eski yoldan serbestçe değişir
+  ✓ O8 sabit emrin ürünü (mevcut koruma KR052 önce) / rengi / bedenleri / reçetesi eski yoldan değişmez; silinmez → KR108
+  ✓ O9 sabit emrin notu / termini eski yoldan değişir
+  ✓ O10 eski yoldan sabit reçeteli emir açılamaz → KR108
+  ✓ O11 eski emre sabit reçete yazılamaz → KR108
+  ✓ O12 sabit emrin rezervasyonu: miktar değişmez / silinmez → KR108; tüketim düşümü geçer
+  ✓ O13 sabit emir adına eski yoldan rezervasyon açılamaz → KR108
+  ✓ O14 eski emir adına eski yoldan rezervasyon açılır
+  ✓ O15 bağ / kalem tablosuna yönetici kapısız yazma → KR108; istemci doğrudan → yetki yok
+  ✓ O16 eski emir: iş verme ve güncelleme işlevi eski kayda uygulanmaz (KR106)
+  ✓ O17 eski kayıtlar yeni yapıya alınmadı (eski satır, eski emir)
+— B · O19 kalem birleştirme
+  ✓ B1 aynı sonuçlu iki kalem birleşir; kaynak kalem ve satırı korunur
+  ✓ B2 birleşmeden önceki bağlar kendi kalem + beden kimliğiyle durur (e-d1, e-d2)
+  ✓ B3 kök toplamı: A 5 + B 3 = 8, bağlı 4 → 4 daha bağlanır, 5 → KR112
+  ✓ B4 taslak varken birleştirme → KR112
+  ✓ B5 farklı sonuç reçeteli kalemler birleşmez → KR112
+  ✓ B6 bağ iptali / kalem iptali tekrarı değişiklik yapmaz
+  ✓ B7 bağı iptal edilen başlamamış emre iş verilmez (bağsız beden) → KR107
+SONUÇ: 88 geçti, 0 kaldı
