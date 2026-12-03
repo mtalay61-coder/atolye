@@ -46,7 +46,9 @@ const varyantlar = [
 const katalog = { hammaddeler, varyantlar, urunProsesleri: { "u-26160": ["Kesim", "Saya", "Montaj", "Paketleme"] } };
 const S = (id, mamulRenkId, mamulOlcuId, hammaddeUrunId, renkId, olcuId, miktar, proses, ek) => ({ id, mamulRenkId, mamulRenk: mamulRenkId,
   mamulBeden: mamulOlcuId ? mamulOlcuId.slice(1) : "Tüm Bedenler", mamulOlcuId: mamulOlcuId || undefined,
-  hammaddeUrunId, renkId, olcuId, miktar, proses, eklemeId: `e-${hammaddeUrunId}`, ...(ek || {}) });
+  hammaddeUrunId, renkId, olcuId, miktar, proses, eklemeId: `e-${hammaddeUrunId}`,
+  // O18: kurguda "" = bilerek renksiz / ölçüsüz malzeme → açık işaret. undefined / null = kimliği EKSİK (işaret yok).
+  ...(renkId === "" ? { renkYok: true } : {}), ...(olcuId === "" ? { olcuYok: true } : {}), ...(ek || {}) });
 const standart = [
   S("s-deri", "r-bej", null, "h-deri", "r-bej", "", 0.18, "Kesim"),
   S("s-bag36", "r-bej", "o36", "h-bag", "r-siyah", "o-100", 2, "Saya"), S("s-bag37", "r-bej", "o37", "h-bag", "r-siyah", "o-100", 2, "Saya"),
@@ -322,7 +324,8 @@ const stdEk = (ek) => ({ "u-26160": [...standart, ...ek] });
 const MK = (ek, kalemler, emirler, baglar) => ({ ...M(kalemler, emirler, baglar), standartlar: stdEk(ek) });
 const hk = (sonuc) => kodlar(sonuc.hatalar);
 const gEk = (ek, kalem, deg) => ({ ...g(kalem, deg), standart: [...standart, ...ek] });
-const renksizSatir = { ...S("s-et-ad", "r-bej", null, "h-etiket", undefined, undefined, 1, "Montaj"), renk: "Siyah" };   // renk adı var, kimliği yok
+// O18: ölçüsüz işareti açık (yalnız renk tarafını sınıyoruz); renk kimliği YOK ve renksiz işareti YOK.
+const renksizSatir = { ...S("s-et-ad", "r-bej", null, "h-etiket", undefined, undefined, 1, "Montaj"), olcuYok: true, renk: "Siyah" };
 bekle("I1 mamul renk kimliği yok → ürünün HER kaleminde (Bej ve Siyah) SATIR_KIMLIKSIZ; satır hiçbir kaleme eklenmez",
   [hk(srecKalemSonucu(gEk([{ ...standart[0], id: "s-eski", mamulRenkId: undefined }], BEJ), ["o36"])), hk(srecKalemSonucu(gEk([{ ...standart[0], id: "s-eski", mamulRenkId: undefined }], SIYAH), ["o36"])),
     srecKalemSonucu(gEk([{ ...standart[0], id: "s-eski", mamulRenkId: undefined }], BEJ), ["o36"]).satirlar.some((r) => r.standartSatirId === "s-eski")],
@@ -333,11 +336,27 @@ bekle("I3 Bej satırında mamul beden kimliği yok → yalnız Bej kalemi (her b
   [hk(srecKalemSonucu(gEk([bedensiz], BEJ), ["o38"])), hk(srecKalemSonucu(gEk([bedensiz], SIYAH), ["o36"]))], [["SATIR_KIMLIKSIZ|s-bagX"], []]);
 bekle("I4 hammadde rengi ADLA yazılı, kimliği yok (\"Siyah\") → SATIR_RENK_KIMLIKSIZ; kartın renksiz varyantına SESSİZCE bağlanmaz",
   [hk(srecKalemSonucu(gEk([renksizSatir], BEJ), ["o36"]))], [["SATIR_RENK_KIMLIKSIZ|s-et-ad"]]);
-bekle("I5 renk adı boş / yalnız boşluk → renksiz satır, hata yok (v-etiket)",
-  [" ", "", undefined].map((ad) => { const k = srecKalemSonucu(gEk([{ ...renksizSatir, renk: ad }], BEJ), ["o36"]); return [hk(k).length, k.satirlar.find((r) => r.standartSatirId === "s-et-ad").varyantId]; }),
-  [[0, "v-etiket"], [0, "v-etiket"], [0, "v-etiket"]]);
-bekle("I6 \"Standart\" / \"Renksiz\" adı kimliksiz → hata (canlıda gerçek \"Standart\" renk kaydı var; tahmin yok)",
+bekle("I5 O18: renk adı boş / yalnız boşluk da AYNI hata — ad hiçbir şey ifade etmez; renksiz ancak AÇIK işaretle (renkYok)",
+  [" ", "", undefined].map((ad) => hk(srecKalemSonucu(gEk([{ ...renksizSatir, renk: ad }], BEJ), ["o36"]))),
+  [["SATIR_RENK_KIMLIKSIZ|s-et-ad"], ["SATIR_RENK_KIMLIKSIZ|s-et-ad"], ["SATIR_RENK_KIMLIKSIZ|s-et-ad"]]);
+bekle("I6 \"Standart\" / \"Renksiz\" adı kimliksiz → hata (canlıda gerçek \"Standart\" renk kaydı var; addan renksiz ÇIKARILMAZ)",
   ["Standart", "Renksiz"].map((ad) => hk(srecKalemSonucu(gEk([{ ...renksizSatir, renk: ad }], BEJ), ["o36"]))), [["SATIR_RENK_KIMLIKSIZ|s-et-ad"], ["SATIR_RENK_KIMLIKSIZ|s-et-ad"]]);
+bekle("I6b renkYok: true → renksiz varyant (v-etiket), hata yok; ad ne yazarsa yazsın (\"Standart\" dahil) sonucu değiştirmez",
+  ["Standart", "", undefined].map((ad) => { const k = srecKalemSonucu(gEk([{ ...renksizSatir, renk: ad, renkYok: true }], BEJ), ["o36"]);
+    return [hk(k).length, k.satirlar.find((r) => r.standartSatirId === "s-et-ad").varyantId]; }),
+  [[0, "v-etiket"], [0, "v-etiket"], [0, "v-etiket"]]);
+bekle("I6c işaret YALNIZ tam JSON true: \"true\", 1, \"evet\" işaret sayılmaz → kimliksiz hatası",
+  ["true", 1, "evet"].map((x) => hk(srecKalemSonucu(gEk([{ ...renksizSatir, renkYok: x }], BEJ), ["o36"]))),
+  [["SATIR_RENK_KIMLIKSIZ|s-et-ad"], ["SATIR_RENK_KIMLIKSIZ|s-et-ad"], ["SATIR_RENK_KIMLIKSIZ|s-et-ad"]]);
+bekle("I6d çelişki: renkYok + renkId → SATIR_RENK_CELISKI; olcuYok + olcuId → SATIR_OLCU_CELISKI (hangisinin doğru olduğu tahmin edilmez)",
+  [hk(srecKalemSonucu(gEk([{ ...standart[6], renkYok: true }], BEJ), ["o36"])),
+    hk(srecKalemSonucu(gEk([{ ...standart[1], olcuYok: true }], BEJ), ["o36"]))],
+  [["SATIR_RENK_CELISKI|s-toka"], ["SATIR_OLCU_CELISKI|s-bag36"]]);
+bekle("I6e ölçü kimliği yok + işaret yok → SATIR_OLCU_KIMLIKSIZ (ad boş olsa bile)",
+  hk(srecKalemSonucu(gEk([{ ...standart[6], olcuYok: undefined }], BEJ), ["o36"])), ["SATIR_OLCU_KIMLIKSIZ|s-toka"]);
+bekle("I6f ambalaj seçimi rengi değiştirdiğinde de ölçü kuralı geçerli: ölçüsüz işaretsiz Pelur → SATIR_OLCU_KIMLIKSIZ; renk çelişkisi bakılmaz (renk seçimden)",
+  hk(srecKalemSonucu(gEk([{ ...standart.find((r) => r.id === "s-pelur"), olcuYok: undefined, renkYok: true }], BEJ,
+    [{ id: "d-p", islem: "ambalaj", hedefHammaddeId: "h-pelur", renkId: "r-tanca" }]), ["o36"])), ["SATIR_OLCU_KIMLIKSIZ|s-pelur"]);
 bekle("I7 hammadde ölçüsü adla yazılı, kimliği yok → SATIR_OLCU_KIMLIKSIZ (ve varyant çözülemez)",
   hk(srecKalemSonucu(gEk([{ ...standart[1], id: "s-bagY", olcuId: undefined, beden: "100" }], BEJ), ["o36"])), ["SATIR_OLCU_KIMLIKSIZ|s-bagY", "VARYANT_YOK|s-bagY"]);
 bekle("I8 kimliksiz renkli satır kalemde KALDIRILDIYSA tüketilmeyeceği için hata yok; DEĞİŞTİRİLDİYSE de yok (varyant değişiklikten)",

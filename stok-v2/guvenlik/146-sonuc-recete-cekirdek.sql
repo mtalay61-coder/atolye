@@ -109,9 +109,24 @@ $$;
 
 -- ---- TEK BEDEN ----------------------------------------------------------------------------------------------------
 -- JS srecBedenSonucu ile aynı sıra ve öncelik: satıra yönelik kalem işlemi > kalem ambalajı > sipariş geneli > standart.
--- JS srecAdDolu: boşluk (boşluk, sekme, satır sonu) dışında karakter var mı.
-create or replace function srec_ad_dolu(j jsonb) returns boolean language sql immutable as $$
-  select translate(srec_m(j), E' \t\n\r', '') <> ''
+-- O18 (3 Aralık): renksiz / ölçüsüz malzeme AÇIK işaretle (renkYok / olcuYok tam olarak JSON true). Ad hiçbir şey ifade etmez.
+-- JS srecHammaddeKimlikHatalari ile aynı: işaret + kimlik → *_CELISKI; işaret yok + kimlik yok → *_KIMLIKSIZ.
+create or replace function srec_kimlik_hatalari(r jsonb, rid text, renk_de boolean) returns jsonb language plpgsql immutable as $$
+declare
+  h jsonb := '[]'::jsonb;
+  ryok boolean := coalesce(r -> 'renkYok' = 'true'::jsonb, false);
+  oyok boolean := coalesce(r -> 'olcuYok' = 'true'::jsonb, false);
+begin
+  if renk_de then
+    if ryok and srec_m(r -> 'renkId') <> '' then h := h || jsonb_build_array(srec_hata('SATIR_RENK_CELISKI', rid));
+    elsif not ryok and srec_m(r -> 'renkId') = '' then h := h || jsonb_build_array(srec_hata('SATIR_RENK_KIMLIKSIZ', rid));
+    end if;
+  end if;
+  if oyok and srec_m(r -> 'olcuId') <> '' then h := h || jsonb_build_array(srec_hata('SATIR_OLCU_CELISKI', rid));
+  elsif not oyok and srec_m(r -> 'olcuId') = '' then h := h || jsonb_build_array(srec_hata('SATIR_OLCU_KIMLIKSIZ', rid));
+  end if;
+  return h;
+end
 $$;
 
 create or replace function srec_beden_sonucu(g jsonb, p_olcu text) returns jsonb language plpgsql stable as $$
@@ -202,21 +217,14 @@ begin
         elsif v is null or not srec_dolu(v -> 'aktif') then
           hatalar := hatalar || jsonb_build_array(srec_hata('AMBALAJ_VARYANT_YOK', rid));
         else
-          if srec_ad_dolu(r -> 'beden') and srec_m(r -> 'olcuId') = '' then
-            hatalar := hatalar || jsonb_build_array(srec_hata('SATIR_OLCU_KIMLIKSIZ', rid));
-          end if;
+          hatalar := hatalar || srec_kimlik_hatalari(r, rid, false);
           satirlar := satirlar || jsonb_build_array(temel || jsonb_build_object('id', rid || '~' || srec_m(sec -> 'id'), 'kaynak', kaynak,
             'degisiklikId', srec_m(sec -> 'id'), 'renkId', srec_m(v -> 'renkId')));
           continue;
         end if;
       end if;
     end if;
-    if srec_ad_dolu(r -> 'renk') and srec_m(r -> 'renkId') = '' then
-      hatalar := hatalar || jsonb_build_array(srec_hata('SATIR_RENK_KIMLIKSIZ', rid));
-    end if;
-    if srec_ad_dolu(r -> 'beden') and srec_m(r -> 'olcuId') = '' then
-      hatalar := hatalar || jsonb_build_array(srec_hata('SATIR_OLCU_KIMLIKSIZ', rid));
-    end if;
+    hatalar := hatalar || srec_kimlik_hatalari(r, rid, true);
     satirlar := satirlar || jsonb_build_array(temel);
   end loop;
 

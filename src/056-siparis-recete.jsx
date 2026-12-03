@@ -152,13 +152,24 @@ function srecHata(hatalar, kod, ref, ileti) {
   hatalar.push({ kod, ref: srecM(ref), ileti });
 }
 
-// Hammadde tarafı kimlik (O15): satırda renk / ölçü ADI yazılı ama kimliği yoksa varyant ADLA aranmaz ve "renksiz / ölçüsüz" de sayılmaz
-// (yanlış varyanttan tüketim olurdu) — hata. Ad boşsa (yalnız boşluk dahil) renksiz / ölçüsüz satırdır. "Standart" / "Renksiz" adı da
-// kimliksizse hata: canlıda gerçek bir "Standart" renk kaydı var; hangisi kastedildiği tahmin edilmez.
-const srecAdDolu = (x) => srecM(x).replace(/[ \t\n\r]/g, "") !== "";
+// Hammadde tarafı kimlik (O15 + O18, 3 Aralık). Renksiz / ölçüsüz malzeme VERİ MODELİNDE AÇIKTIR: satırda `renkYok: true` /
+// `olcuYok: true` (tam olarak JSON true). Kullanıcı (O18): "'Standart' adından renksiz sonucu çıkarma. Gerçek renksiz malzeme ile kimliği
+// eksik renk ayrımını veri modelinde açık kur." Bu yüzden AD HİÇBİR ŞEY İFADE ETMEZ — "Standart", "Renksiz", boş ya da yalnız boşluk:
+//   · işaret yok + kimlik yok  → SATIR_RENK_KIMLIKSIZ / SATIR_OLCU_KIMLIKSIZ (yeni işlemleri durdurur; tahminle varyant aranmaz)
+//   · işaret var + kimlik var  → SATIR_RENK_CELISKI / SATIR_OLCU_CELISKI (hangisi doğru belli değil)
+//   · işaret var, kimlik yok   → renksiz / ölçüsüz varyant (kimliği boş varyant; yoksa VARYANT_YOK)
+//   · kimlik var, işaret yok   → o kimlik
+// Eski reçetelere işaret de kimlik de YAZILMAZ (kullanıcı: "eski reçetelere otomatik kimlik yazma"); yeni yapıda kullanılacak ürünün
+// reçetesi kimlikli / işaretli yeniden girilir. Bugünkü (eski) akış bu alanları okumaz, etkilenmez.
+const srecRenkYok = (r) => r.renkYok === true;
+const srecOlcuYok = (r) => r.olcuYok === true;
 function srecHammaddeKimlikHatalari(hatalar, r, renkDe) {
-  if (renkDe && srecAdDolu(r.renk) && srecM(r.renkId) === "") srecHata(hatalar, "SATIR_RENK_KIMLIKSIZ", srecM(r.id), `Reçete satırında hammadde rengi adla yazılı ("${srecM(r.renk)}"), kimliği yok`);
-  if (srecAdDolu(r.beden) && srecM(r.olcuId) === "") srecHata(hatalar, "SATIR_OLCU_KIMLIKSIZ", srecM(r.id), `Reçete satırında hammadde ölçüsü adla yazılı ("${srecM(r.beden)}"), kimliği yok`);
+  if (renkDe) {
+    if (srecRenkYok(r) && srecM(r.renkId) !== "") srecHata(hatalar, "SATIR_RENK_CELISKI", srecM(r.id), "Reçete satırı hem renksiz işaretli hem renk kimliği taşıyor");
+    else if (!srecRenkYok(r) && srecM(r.renkId) === "") srecHata(hatalar, "SATIR_RENK_KIMLIKSIZ", srecM(r.id), `Reçete satırında hammadde renk kimliği yok ve renksiz işaretli değil${srecM(r.renk) ? ` ("${srecM(r.renk)}")` : ""}`);
+  }
+  if (srecOlcuYok(r) && srecM(r.olcuId) !== "") srecHata(hatalar, "SATIR_OLCU_CELISKI", srecM(r.id), "Reçete satırı hem ölçüsüz işaretli hem ölçü kimliği taşıyor");
+  else if (!srecOlcuYok(r) && srecM(r.olcuId) === "") srecHata(hatalar, "SATIR_OLCU_KIMLIKSIZ", srecM(r.id), `Reçete satırında hammadde ölçü kimliği yok ve ölçüsüz işaretli değil${srecM(r.beden) ? ` ("${srecM(r.beden)}")` : ""}`);
 }
 
 // ---- TEK BEDEN İÇİN SONUÇ REÇETESİ ---------------------------------------------------------------

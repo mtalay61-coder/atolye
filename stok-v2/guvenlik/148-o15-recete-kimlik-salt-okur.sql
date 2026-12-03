@@ -1,5 +1,9 @@
 -- =====================================================================================================================
 --  148 — O15: REÇETE SATIRI KİMLİK TARAMASI — SALT OKUR. Hiçbir şey yazmaz, fonksiyon kurmaz, hiçbir kaydı düzeltmez (3 Aralık).
+--  SÜRÜM 2 (O18, 3 Aralık): renksiz / ölçüsüz malzeme artık satırdaki AÇIK işaretle belirtilir (renkYok / olcuYok = JSON true).
+--  Ad ("Standart", "Renksiz", boş, yalnız boşluk) hiçbir şey ifade etmez. 1. sürüm yalnız ADI DOLU kimliksiz satırı sayıyordu; bu sürüm
+--  ADI BOŞ kimliksiz satırı da sayar (eski reçetelerde işaret hiç yok, yani kimliği boş her satır bulgudur) ve işaret + kimlik
+--  çelişkisini (*_CELISKI) ayrıca listeler. "Ad tek kayda çıkıyor" sütunu yine yalnız bilgidir; hiçbir şey yazılmaz.
 --  Kullanıcı: "O15 salt okur taramasını hazırla; eski reçeteleri düzeltme. Eksik kimliklerin hangi yeni işlemleri durduracağını açıkça
 --  göster." Bu sorgu yalnız SAYAR ve LİSTELER; satırlar olduğu gibi kalır.
 --
@@ -14,9 +18,11 @@
 --    SATIR_KIMLIKSIZ / id        satır kimliği yok                       → ürünün HER kalemi durur
 --    SATIR_KIMLIKSIZ / renk      mamul renk kimliği (mamulRenkId) yok     → ürünün HER kalemi durur (hangi renge ait olduğu bilinmez)
 --    SATIR_KIMLIKSIZ / beden     mamul beden kimliği yok ("Tüm Bedenler" değil) → ürünün O RENKTEKİ kalemleri durur
---    SATIR_RENK_KIMLIKSIZ        hammadde rengi adla yazılı, renkId yok   → o renk + bedendeki kalem durur (kalemde satır kaldırılır /
---                                                                         değiştirilirse durmaz). "Standart" / "Renksiz" adı da sayılır.
---    SATIR_OLCU_KIMLIKSIZ        hammadde ölçüsü adla yazılı, olcuId yok  → aynı kapsam
+--    SATIR_RENK_KIMLIKSIZ        renkId yok ve renkYok işareti yok (ad ne olursa olsun, boş dahil) → o renk + bedendeki kalem durur
+--                                (kalemde satır kaldırılır / değiştirilirse durmaz)
+--    SATIR_OLCU_KIMLIKSIZ        olcuId yok ve olcuYok işareti yok        → aynı kapsam
+--    SATIR_RENK_CELISKI          renkYok işareti VAR ama renkId de dolu   → aynı kapsam (hangisinin doğru olduğu tahmin edilmez)
+--    SATIR_OLCU_CELISKI          olcuYok işareti VAR ama olcuId de dolu   → aynı kapsam
 --    VARYANT_YOK                 kimlikler dolu ama etkin varyant yok / hammadde kartı yok → aynı kapsam
 --  Durdurmayan ama SESSİZ kayıp riski olan (UYARI):
 --    MAMUL_RENK_YOK              mamulRenkId mamulün kendi varyantlarında yok → satır hiçbir kaleme uygulanmaz
@@ -57,8 +63,10 @@ satir as (
          coalesce(r.x ->> 'mamulBeden', '') = 'Tüm Bedenler' as tum_beden,
          coalesce(r.x ->> 'renkId', '') as rid, coalesce(r.x ->> 'renk', '') as rad,
          coalesce(r.x ->> 'olcuId', '') as oid, coalesce(r.x ->> 'beden', '') as oad,
-         translate(coalesce(r.x ->> 'renk', ''), E' \t\n\r', '') <> '' as renk_adli,
-         translate(coalesce(r.x ->> 'beden', ''), E' \t\n\r', '') <> '' as olcu_adli,
+         coalesce(r.x -> 'renkYok' = 'true'::jsonb, false) as renk_yok,   -- O18: YALNIZ tam JSON true işarettir
+         coalesce(r.x -> 'olcuYok' = 'true'::jsonb, false) as olcu_yok,
+         translate(coalesce(r.x ->> 'renk', ''), E' \t\n\r', '') = '' as renk_adsiz,   -- yalnız bilgi sütunu için
+         translate(coalesce(r.x ->> 'beden', ''), E' \t\n\r', '') = '' as olcu_adsiz,
          coalesce(r.x ->> 'kullanilmaz', '') = 'true' as kullanilmaz
     from rec r
 ),
@@ -87,21 +95,29 @@ bulgu as (
      and not exists (select 1 from mamul_olcu m where m.urun_id = s.urun_id and m.olcu_id = s.moid)
   union all
   select s.*, 'SATIR_RENK_KIMLIKSIZ', 'durdurur', 'bu renk + bedendeki kalem: (a)(b)(c)(d) — kalemde kaldırılır / değiştirilirse durmaz',
-         (select case count(distinct v.renk_id) when 1 then 'tek kayda çıkıyor' when 0 then 'adla bulunamıyor' else 'BELİRSİZ (' || count(distinct v.renk_id) || ' kayıt)' end
-            from public.stk_varyant v join public.stk_renk r on r.id = v.renk_id where v.urun_id = s.hid and public.stk_nrm(r.ad) = public.stk_nrm(s.rad))
+         case when s.renk_adsiz then 'ad yok' else (select case count(distinct v.renk_id) when 1 then 'tek kayda çıkıyor' when 0 then 'adla bulunamıyor' else 'BELİRSİZ (' || count(distinct v.renk_id) || ' kayıt)' end
+            from public.stk_varyant v join public.stk_renk r on r.id = v.renk_id where v.urun_id = s.hid and public.stk_nrm(r.ad) = public.stk_nrm(s.rad)) end
     from satir s where s.hid is not null and s.sid is not null and s.mrid is not null and not s.kullanilmaz
-     and exists (select 1 from mamul_renk m where m.urun_id = s.urun_id and m.renk_id = s.mrid) and s.renk_adli and s.rid = ''
+     and exists (select 1 from mamul_renk m where m.urun_id = s.urun_id and m.renk_id = s.mrid) and not s.renk_yok and s.rid = ''
+  union all
+  select s.*, 'SATIR_RENK_CELISKI', 'durdurur', 'bu renk + bedendeki kalem: (a)(b)(c)(d) — kalemde kaldırılır / değiştirilirse durmaz', null
+    from satir s where s.hid is not null and s.sid is not null and s.mrid is not null and not s.kullanilmaz
+     and exists (select 1 from mamul_renk m where m.urun_id = s.urun_id and m.renk_id = s.mrid) and s.renk_yok and s.rid <> ''
   union all
   select s.*, 'SATIR_OLCU_KIMLIKSIZ', 'durdurur', 'bu renk + bedendeki kalem: (a)(b)(c)(d) — kalemde kaldırılır / değiştirilirse durmaz',
-         (select case count(distinct v.olcu_id) when 1 then 'tek kayda çıkıyor' when 0 then 'adla bulunamıyor' else 'BELİRSİZ (' || count(distinct v.olcu_id) || ' kayıt)' end
-            from public.stk_varyant v join public.stk_olcu o on o.id = v.olcu_id where v.urun_id = s.hid and public.stk_nrm(o.ad) = public.stk_nrm(s.oad))
+         case when s.olcu_adsiz then 'ad yok' else (select case count(distinct v.olcu_id) when 1 then 'tek kayda çıkıyor' when 0 then 'adla bulunamıyor' else 'BELİRSİZ (' || count(distinct v.olcu_id) || ' kayıt)' end
+            from public.stk_varyant v join public.stk_olcu o on o.id = v.olcu_id where v.urun_id = s.hid and public.stk_nrm(o.ad) = public.stk_nrm(s.oad)) end
     from satir s where s.hid is not null and s.sid is not null and s.mrid is not null and not s.kullanilmaz
-     and exists (select 1 from mamul_renk m where m.urun_id = s.urun_id and m.renk_id = s.mrid) and s.olcu_adli and s.oid = ''
+     and exists (select 1 from mamul_renk m where m.urun_id = s.urun_id and m.renk_id = s.mrid) and not s.olcu_yok and s.oid = ''
+  union all
+  select s.*, 'SATIR_OLCU_CELISKI', 'durdurur', 'bu renk + bedendeki kalem: (a)(b)(c)(d) — kalemde kaldırılır / değiştirilirse durmaz', null
+    from satir s where s.hid is not null and s.sid is not null and s.mrid is not null and not s.kullanilmaz
+     and exists (select 1 from mamul_renk m where m.urun_id = s.urun_id and m.renk_id = s.mrid) and s.olcu_yok and s.oid <> ''
   union all
   select s.*, 'VARYANT_YOK', 'durdurur', 'bu renk + bedendeki kalem: (a)(b)(c)(d) — kalemde kaldırılır / değiştirilirse durmaz', null
     from satir s where s.hid is not null and s.sid is not null and s.mrid is not null and not s.kullanilmaz
      and exists (select 1 from mamul_renk m where m.urun_id = s.urun_id and m.renk_id = s.mrid)
-     and not (s.renk_adli and s.rid = '') and not (s.olcu_adli and s.oid = '')
+     and (s.renk_yok = (s.rid = '')) and (s.olcu_yok = (s.oid = ''))   -- kimlik / işaret hatası yoksa varyant aranır
      and not exists (select 1 from public.stk_varyant v where v.urun_id = s.hid and v.aktif
                        and coalesce(v.renk_id, '') = s.rid and coalesce(v.olcu_id, '') = s.oid)
 ),
@@ -112,10 +128,10 @@ urun_ozet as (
   select b.urun_id, max(b.urun_ad) as urun_ad,
          count(*) filter (where b.kod like 'SATIR_KIMLIKSIZ / id' or b.kod like 'SATIR_KIMLIKSIZ / renk') as tum_kalem,
          count(*) filter (where b.kod = 'SATIR_KIMLIKSIZ / beden') as renk_kalem,
-         count(*) filter (where b.kod in ('SATIR_RENK_KIMLIKSIZ', 'SATIR_OLCU_KIMLIKSIZ', 'VARYANT_YOK')) as beden_kalem,
+         count(*) filter (where b.kod in ('SATIR_RENK_KIMLIKSIZ', 'SATIR_OLCU_KIMLIKSIZ', 'SATIR_RENK_CELISKI', 'SATIR_OLCU_CELISKI', 'VARYANT_YOK')) as beden_kalem,
          count(*) filter (where b.derece = 'UYARI') as uyari, count(*) filter (where b.derece = 'bilgi') as bilgi,
          string_agg(distinct b.kod, ', ') as kodlar,
-         string_agg(distinct coalesce(nullif(b.mrad, ''), '?'), ', ') filter (where b.kod = 'SATIR_KIMLIKSIZ / beden' or b.kod in ('SATIR_RENK_KIMLIKSIZ', 'SATIR_OLCU_KIMLIKSIZ', 'VARYANT_YOK')) as renkler
+         string_agg(distinct coalesce(nullif(b.mrad, ''), '?'), ', ') filter (where b.kod = 'SATIR_KIMLIKSIZ / beden' or b.kod in ('SATIR_RENK_KIMLIKSIZ', 'SATIR_OLCU_KIMLIKSIZ', 'SATIR_RENK_CELISKI', 'SATIR_OLCU_CELISKI', 'VARYANT_YOK')) as renkler
     from bulgu b group by b.urun_id
 )
 select 0 as sira, 'Ö' as bolum, 'reçeteli etkin ürün / satır' as anahtar, (select count(*) from urun)::text || ' / ' || (select count(*) from satir)::text as ayrinti

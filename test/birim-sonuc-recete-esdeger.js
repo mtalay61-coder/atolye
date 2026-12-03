@@ -52,6 +52,11 @@ function kurgu(i) {
     if (olasi(0.15)) r.birimId = sec(["b-adet", "b-m"]);
     if (olasi(0.3)) r.renk = sec(["", " ", "Kırmızı", "Standart", "Renksiz", "\t"]);   // O15: adı yazılı / kimliksiz renk
     if (olasi(0.3)) r.beden = sec(["", "100", "Standart", " "]);
+    // O18: açık işaret. Kimliği boş satırda çoğunlukla işaretli (geçerli renksiz/ölçüsüz yol da sınansın), arada çelişki ve
+    // "true" metni / 1 / false gibi işaret SAYILMAYAN değerler (JS === true ile SQL = 'true'::jsonb aynı kararı vermeli).
+    const isaret = (bos) => (bos ? (olasi(0.7) ? true : sec([undefined, "true", 1, false, null])) : (olasi(0.1) ? sec([true, "true", 1]) : undefined));
+    { const x = isaret(r.renkId === ""); if (x !== undefined) r.renkYok = x; }
+    { const x = isaret(r.olcuId === ""); if (x !== undefined) r.olcuYok = x; }
     standart.push(r);
   }
   const vid = () => (olasi(0.85) && varyantlar.length ? sec(varyantlar).id : "v-yok");
