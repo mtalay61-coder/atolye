@@ -1,5 +1,7 @@
 # 142 — Siparişte değişen hammadde: tasarım, 4. sürüm (TASLAK, kesinleşmedi)
 
+> **Yön değişti (3 Aralık, kullanıcı):** AP1 yalnız ambalaj çözümü olarak **uygulanmayacak.** Yeni yön: standart reçete + siparişe özel değişiklik + sabit üretim reçetesi — `145-SIPARIS-RECETESI-TASARIM.md`. Bu belgedeki kurallar (kart işaretleri, izinli renkler, çelişkide mevcut davranış, yazma koruması, kilit) orada genelleşmiş hâliyle korunur; ambalaj, 145 §4.4 örneğidir.
+
 Tarih: 3 Aralık 2026.
 
 **Durum: taslak.** Kesinleşmiş sayılmaz; aşağıdaki seçenekler kullanıcı onayı bekliyor. Kod, SQL paketi, reçete, canlı veri, mevcut kısıt ve tercihler, `main` ve yayın değişmedi.

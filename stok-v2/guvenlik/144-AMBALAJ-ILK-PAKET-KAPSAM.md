@@ -1,5 +1,7 @@
 # 144 — Ambalaj ilk paketi (AP1): kapsam ve test planı (TASLAK — kod / kurulum yok)
 
+> **Yön değişti (3 Aralık, kullanıcı):** AP1 yalnız ambalaj çözümü olarak **uygulanmayacak.** Yeni yön: standart reçete + siparişe özel değişiklik + sabit üretim reçetesi — `145-SIPARIS-RECETESI-TASARIM.md`. Bu belgedeki kurallar (kart işaretleri, izinli renkler, çelişkide mevcut davranış, yazma koruması, kilit) orada genelleşmiş hâliyle korunur; ambalaj, 145 §4.4 örneğidir.
+
 Tarih: 3 Aralık 2026. Durum: **taslak, uygulanmadı.** Kod, SQL paketi, kurulum, reçete, canlı veri, `main` ve yayın değişmedi.
 
 Dayanak:
