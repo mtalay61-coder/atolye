@@ -60,7 +60,7 @@ Paket R'nin ürün düzeyi denetimleri (KR095 / KR098 kapsamı) `urun_id` boş e
 
 **Ne zamandan beri?** Depo geçmişi 16 Kasım'da (#359) toplu birleşmeyle başlıyor. Teslimdeki mamul bedeni süzgeci o tarihte vardı. Daha önceki sürümlerde numune emrinin tüketip tüketmediğini depodan gösteremiyorum; canlı veride 138 gösterecek.
 
-## 5. Canlı etki — `138-numune-emri-etki-salt-okur.sql` (salt okur)
+## 5. Canlı etki — `138-numune-emri-etki-salt-okur.sql` (salt okur, SHA-256 `059a86c0254b70dd7d1d27d39ab25728beeeef617c5e8083009795edf17545a7`)
 Çıktısı:
 - **ÖZET:** numune emri sayısı, tamamlanan iş sayısı, hammadde çıkışı olan emir sayısı, **RİSK** (iş tamamlanmış, reçete var, hiç çıkış yok) sayısı, hızlı numune fişi (NUM) sayısı.
 - **EMİR:** her numune emri için:
