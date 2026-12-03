@@ -6,7 +6,8 @@
 const crypto = require("crypto");
 const E = require("./erp.cjs");
 const { srecSha256, srecOzet, srecBedenSonucu, srecKalemSonucu, srecDegisiklikHatalari, srecSiparisOnayKapisi, srecSabitle,
-  srecEmirBaslamisMi, srecYenidenSabitlenebilirMi, srecSiparisIhtiyaci, srecSayiMetni, srecIzinliRenkler } = E;
+  srecEmirBaslamisMi, srecYenidenSabitlenebilirMi, srecSiparisIhtiyaci, srecSayiMetni, srecIzinliRenkler, srecBagHatalari, srecEmirSabitle,
+  srecEmirDurumu, srecIsVermeKapisi, srecEmirReceteGuncelle } = E;
 
 let hata = 0;
 const bekle = (ad, a, b) => {
@@ -174,46 +175,187 @@ const s1 = srecSabitle(g(BEJ), ["o36", "o37"], 1);
 bekle("S1 sabit reçete = o anki sonuç; bilgi özeti satırların özeti", [s1.receteSabit.length, s1.bilgi.ozet === srecOzet(s1.receteSabit), s1.bilgi.setSurumu], [12, true, 1]);
 bekle("S2 hatalı sonuç sabitlenmez", !!srecSabitle(g(BEJ, [], kutuTanca), ["o36"], 2).hata, true);
 
-console.log("MRP — iki kez sayma yok, kısmi planlama, sipariş değişikliği");
-const miktar = { o36: 10, o37: 20, o38: 30, o39: 25, o40: 15 };
-const kalemSatirlari = (deg) => BEDEN.map((o) => ({ ...BEJ, olcuId: o, miktar: miktar[o], degisiklikler: deg || [] }));
-const mrp = (deg, emirler) => srecSiparisIhtiyaci({ kalemler: kalemSatirlari(deg), emirler: emirler || [], standartlar: { "u-26160": standart }, siparisGeneli: [], katalog });
+// ---- AÇIK BAĞLI KURGU ---------------------------------------------------------------------------------------
+// Kullanıcı (3 Aralık): "K-9'daki sırayla miktar dağıtımını yeni yapı için kullanma. Üretim–sipariş kalemi bağını kimlik ve beden
+// miktarıyla açık kur. Aynı ürünün farklı reçeteli iki kalemini, kısmi planlama ve iptalle test et." · O14: "Otomatik yeniden sabitleme
+// yapma. Başlamamış emirde farkı göster; kullanıcı onayıyla reçete ve rezervasyonu tek işlemde güncelle. Güncellenene kadar o emirde iş
+// verme dursun. Başlamış emir değişmesin."
+const MIK = { o36: 10, o37: 20, o38: 30, o39: 25, o40: 15 };
+const kalemK = (id, deg, bm, ek) => ({ id, ...BEJ, bedenMiktarlari: bm || MIK, degisiklikler: deg || [], ...(ek || {}) });
+const M = (kalemler, emirler, baglar) => ({ kalemler, emirler: emirler || [], baglar: baglar || [], standartlar: { "u-26160": standart }, siparisGeneli: [], katalog });
+const bag = (id, emirId, kalemId, olcuId, miktar, ek) => ({ id, emirId, kalemId, olcuId, miktar, ...(ek || {}) });
+// Emir kurulumu = planlama anı: bağları ile birlikte sabitlenir (sabitleme hatası testte açıkça görünsün diye fırlatır).
+const emirKur = (m, id, bm, ek) => {
+  const e = { id, ...BEJ, bedenMiktarlari: bm, ...(ek || {}) };
+  const s = srecEmirSabitle({ ...m, emirler: [...m.emirler, e] }, e, 1);
+  if (s.hata) throw new Error(`${id} sabitlenemedi: ${s.hata.map((h) => h.kod).join()}`);
+  return { ...e, receteSabit: s.receteSabit, receteSabitBilgi: s.bilgi };
+};
 const gereken = (sonuc, v) => (sonuc.satirlar.find((r) => r.varyantId === v) || { gereken: 0 }).gereken;
 const ayrinti = (sonuc, v) => { const r = sonuc.satirlar.find((x) => x.varyantId === v); return r ? { gereken: r.gereken, planlanmamis: r.planlanmamis, emirden: r.emirden } : null; };
-const emirA = (() => { const s = srecSabitle(g(BEJ), ["o36", "o37"], 1); return { id: "E-A", ...BEJ, bedenMiktarlari: { o36: 10, o37: 20 }, receteSabit: s.receteSabit, receteSabitBilgi: s.bilgi, verilenSayisi: 1 }; })();
-const m0 = mrp();
-const m1 = mrp([], [emirA]);
-bekle("M1 emirsiz: toka 100 × 2 = 200 (tamamı planlanmamış)", ayrinti(m0, "v-toka"), { gereken: 200, planlanmamis: 200, emirden: {} });
-bekle("M2 36–37 emirde (30 çift): toka yine 200 = 140 planlanmamış + 60 emirden — İKİ KEZ SAYILMAZ", ayrinti(m1, "v-toka"), { gereken: 200, planlanmamis: 140, emirden: { "E-A": 60 } });
-bekle("M3 bütün kalemlerde emirli / emirsiz toplamlar aynı (sabit = güncel iken)", m1.satirlar.map((r) => `${r.varyantId}:${r.gereken}`), m0.satirlar.map((r) => `${r.varyantId}:${r.gereken}`));
-const fazla = { ...emirA, id: "E-F", bedenMiktarlari: { o36: 15, o37: 20 } };
-const mf = mrp([], [fazla]);
-bekle("M4 emir siparişten fazla (36: 15 > 10): planlanmamış 0 (eksiye düşmez), emir ihtiyacı tamamı → toka 2×(15+20+70)",
-  [mf.planlanmamislar.find((p) => p.olcuId === "o36").planlanmamis, gereken(mf, "v-toka")], [0, 210]);
+const plan = (sonuc) => sonuc.planlanmamislar.filter((p) => p.siparis || p.bagli).map((p) => `${p.kalemId}@${p.olcuId}:${p.planlanmamis}`);
+const kodlar = (l) => (l || []).map((h) => `${h.kod}|${h.ref}`);
 
-// KISMİ PLANLAMA + SİPARİŞ DEĞİŞİKLİĞİ: A (36–37) BAŞLAMIŞ, v1 ile sabit. Sonra sipariş değişti: toka kaldır + etiket ekle (38–40).
-const emirAOnce = kopya(emirA);
+console.log("MRP — iki kez sayma yok, kısmi planlama (açık bağ)");
+const K1 = kalemK("K1");
+const mBos = M([K1]);
+const A0 = emirKur(M([K1], [], [bag("b-a36", "E-A", "K1", "o36", 10), bag("b-a37", "E-A", "K1", "o37", 20)]), "E-A", { o36: 10, o37: 20 }, { verilenSayisi: 1 });
+const bagA = [bag("b-a36", "E-A", "K1", "o36", 10), bag("b-a37", "E-A", "K1", "o37", 20)];
+const m0 = srecSiparisIhtiyaci(mBos), m1 = srecSiparisIhtiyaci(M([K1], [A0], bagA));
+bekle("M1 emirsiz: toka 100 × 2 = 200 (tamamı planlanmamış)", ayrinti(m0, "v-toka"), { gereken: 200, planlanmamis: 200, emirden: {} });
+bekle("M2 36–37 emirde (30 çift, açık bağla): toka yine 200 = 140 planlanmamış + 60 emirden — İKİ KEZ SAYILMAZ", ayrinti(m1, "v-toka"), { gereken: 200, planlanmamis: 140, emirden: { "E-A": 60 } });
+bekle("M3 bütün malzemelerde emirli / emirsiz toplamlar aynı", m1.satirlar.map((r) => `${r.varyantId}:${r.gereken}`), m0.satirlar.map((r) => `${r.varyantId}:${r.gereken}`));
+const F0 = emirKur(M([K1], [], [bag("b-f36", "E-F", "K1", "o36", 10), bag("b-f37", "E-F", "K1", "o37", 20)]), "E-F", { o36: 15, o37: 20 });
+const mf = srecSiparisIhtiyaci(M([K1], [F0], [bag("b-f36", "E-F", "K1", "o36", 10), bag("b-f37", "E-F", "K1", "o37", 20)]));
+bekle("M4 emir siparişten fazla üretir (36: 15, bağ 10): planlanmamış 0, emir tamamı → toka 2×(15+20+70)=210; bağ uyarısı yok",
+  [plan(mf).filter((p) => p.startsWith("K1@o36")), gereken(mf, "v-toka"), mf.bagUyarilari], [["K1@o36:0"], 210, []]);
+const asanM = M([K1], [F0], [bag("b-x", "E-F", "K1", "o36", 12)]);
+bekle("M5 bağ kalemin sipariş miktarını (10) ve emrin üretimini aşamaz: hata; MRP'de planlanmamış eksiye düşmez",
+  [kodlar(srecBagHatalari(M([K1], [F0], [bag("b-x", "E-F", "K1", "o36", 12), bag("b-y", "E-F", "K1", "o37", 25)]))), plan(srecSiparisIhtiyaci(asanM)).filter((p) => p.startsWith("K1@o36"))],
+  [["BAG_EMRI_ASIYOR|E-F@o37", "BAG_SIPARISI_ASIYOR|K1@o36", "BAG_SIPARISI_ASIYOR|K1@o37"], ["K1@o36:0"]]);
+const KS = { id: "KS", ...SIYAH, bedenMiktarlari: { o36: 5 }, degisiklikler: [] };
+bekle("M6 bağ doğrulaması: kalem yok, ürün/renk uyumsuz, miktar geçersiz, emirde olmayan beden, tekrar kimlik",
+  kodlar(srecBagHatalari(M([K1, KS], [F0], [bag("b1", "E-F", "K-YOK", "o36", 1), bag("b2", "E-F", "KS", "o36", 1), bag("b3", "E-F", "K1", "o36", 0),
+    bag("b4", "E-F", "K1", "o38", 1), bag("b5", "E-F", "K1", "o36", 1), bag("b5", "E-F", "K1", "o36", 1), bag("b6", "E-YOK", "K1", "o36", 1)]))),
+  ["BAG_BEDEN_EMIRDE_YOK|b4", "BAG_EMIR_YOK|b6", "BAG_KALEM_YOK|b1", "BAG_MIKTAR|b3", "BAG_TEKRAR|b5", "BAG_URUN_UYUMSUZ|b2"]);
+
+console.log("Sipariş değişikliği — başlamış emir değişmez, başlamamış emir onaysız değişmez");
 const v2 = [...kaldir, ...etiket];
-const m2 = mrp(v2, [emirA]);
-bekle("K-1 başlamış A'nın sabit reçetesi değişmedi (MRP hesabı emri değiştirmez)", JSON.stringify(emirA) === JSON.stringify(emirAOnce), true);
-bekle("K-2 toka: yalnız başlamış A'dan 60 (sabit v1); planlanmamış 38–40'ta toka yok", ayrinti(m2, "v-toka"), { gereken: 60, planlanmamis: 0, emirden: { "E-A": 60 } });
-bekle("K-3 etiket: yalnız planlanmamış 38–40 (30+25+15=70); başlamış A'ya eklenmez", ayrinti(m2, "v-etiket"), { gereken: 70, planlanmamis: 70, emirden: {} });
-bekle("K-4 başlamış A yeniden sabitlenemez", [srecEmirBaslamisMi(emirA), srecYenidenSabitlenebilirMi(emirA), m2.yenidenSabitlemeBekleyen], [true, false, []]);
-// BAŞLAMAMIŞ emir B (38–39), v1 ile sabit. Sipariş v2 olunca MRP beklemeden günceli kullanır; B'nin sabit reçetesi KENDİLİĞİNDEN değişmez.
-const emirB = (() => { const s = srecSabitle(g(BEJ), ["o38", "o39"], 1); return { id: "E-B", ...BEJ, bedenMiktarlari: { o38: 30, o39: 25 }, receteSabit: s.receteSabit, receteSabitBilgi: s.bilgi }; })();
-const emirBOnce = kopya(emirB);
-const m3 = mrp(v2, [emirA, emirB]);
-bekle("K-5 başlamamış B: MRP güncel sonuçla (toka yok, etiket var) — üretim emrini beklemez",
-  [ayrinti(m3, "v-toka"), ayrinti(m3, "v-etiket")], [{ gereken: 60, planlanmamis: 0, emirden: { "E-A": 60 } }, { gereken: 70, planlanmamis: 15, emirden: { "E-B": 55 } }]);
-bekle("K-6 B \"yeniden sabitleme bekliyor\"; sabit reçetesi değişmedi; açık işlemle yeniden sabitlenebilir",
-  [m3.yenidenSabitlemeBekleyen, JSON.stringify(emirB) === JSON.stringify(emirBOnce), srecYenidenSabitlenebilirMi(emirB)], [["E-B"], true, true]);
-const m4 = mrp([], [emirA, emirB]);
-bekle("K-7 değişiklik yokken B bekleyen listesinde değil (özet aynı)", m4.yenidenSabitlemeBekleyen, []);
-const aBitti = { ...emirA, tamamlananProsesler: ["Montaj"] };
-bekle("K-8 başlamış emirde tamamlanan adımın (Montaj) satırları ihtiyaçtan düşer", ayrinti(mrp([], [aBitti]), "v-toka"), { gereken: 140, planlanmamis: 140, emirden: {} });
-// TEKRAR KALEMLER: aynı ürün+renk+beden iki kalem (5 + 5), emir 6 → planlanmamış 4 toplamda
-const tekrar = srecSiparisIhtiyaci({ kalemler: [{ ...BEJ, olcuId: "o36", miktar: 5 }, { ...BEJ, olcuId: "o36", miktar: 5 }],
-  emirler: [{ ...emirA, id: "E-T", bedenMiktarlari: { o36: 6 } }], standartlar: { "u-26160": standart }, siparisGeneli: [], katalog });
-bekle("K-9 tekrar kalemler: emir sırayla düşülür (5→0, 5→4), toka 2×(4+6)=20", [tekrar.planlanmamislar.map((p) => p.planlanmamis), gereken(tekrar, "v-toka")], [[0, 4], 20]);
+const K1v2 = kalemK("K1", v2);
+const B0 = emirKur(M([K1], [A0], [...bagA, bag("b-b38", "E-B", "K1", "o38", 30), bag("b-b39", "E-B", "K1", "o39", 25)]), "E-B", { o38: 30, o39: 25 });
+const bagAB = [...bagA, bag("b-b38", "E-B", "K1", "o38", 30), bag("b-b39", "E-B", "K1", "o39", 25)];
+const AOnce = kopya(A0), BOnce = kopya(B0);
+const mv2 = M([K1v2], [A0, B0], bagAB);
+const m3 = srecSiparisIhtiyaci(mv2);
+bekle("K-1 başlamış A ve başlamamış B'nin sabit reçeteleri MRP hesabıyla değişmedi", [JSON.stringify(A0) === JSON.stringify(AOnce), JSON.stringify(B0) === JSON.stringify(BOnce)], [true, true]);
+bekle("K-2 toka: yalnız başlamış A'dan 60 (sabit v1); B ve planlanmamış güncel (toka yok)", ayrinti(m3, "v-toka"), { gereken: 60, planlanmamis: 0, emirden: { "E-A": 60 } });
+bekle("K-3 etiket: B güncel sonuçla 55 (30+25) — MRP emri beklemez; planlanmamış 40'ta 15; A'ya eklenmez",
+  ayrinti(m3, "v-etiket"), { gereken: 70, planlanmamis: 15, emirden: { "E-B": 55 } });
+bekle("K-4 listeler: A başlamış (listede yok), B güncelleme bekliyor", [m3.guncelKullanilan, m3.guncellemeBekleyen, m3.guncellenemeyen], [["E-B"], ["E-B"], []]);
+const aBitti = { ...A0, tamamlananProsesler: ["Montaj"] };
+bekle("K-5 başlamış emirde tamamlanan adımın (Montaj) satırları ihtiyaçtan düşer", ayrinti(srecSiparisIhtiyaci(M([K1], [aBitti], bagA)), "v-toka"), { gereken: 140, planlanmamis: 140, emirden: {} });
+
+console.log("O14 — fark, iş verme kapısı, onaylı tek işlem güncelleme");
+const dB = srecEmirDurumu(mv2, B0);
+bekle("G1 B'nin farkı: toka 38–39 kaldırıldı (değişen: durum etkin→kaldırıldı), etiket 38–39 eklendi; çıkan yok",
+  [dB.guncellemeBekliyor, dB.fark.eklenen.map((x) => x.anahtar), dB.fark.degisen.map((x) => `${x.anahtar}:${x.alanlar.durum.join("→")}`), dB.fark.cikan.length],
+  [true, ["d-et@o38", "d-et@o39"], ["s-toka@o38:etkin→kaldirildi", "s-toka@o39:etkin→kaldirildi"], 0]);
+const eskiC = { id: "E-C", ...BEJ, bedenMiktarlari: { o40: 15 } };   // eski kayıt: sabit reçetesi yok
+bekle("G2 iş verme: B DURUR (güncelleme bekliyor); başlamış A serbest; eski kayıt serbest (kurala girmez); değişiklik yokken B serbest",
+  [(srecIsVermeKapisi(mv2, B0) || {}).kod, srecIsVermeKapisi(mv2, A0), srecIsVermeKapisi(mv2, eskiC), srecIsVermeKapisi(M([K1], [A0, B0], bagAB), B0)],
+  ["RECETE_GUNCELLEME_BEKLIYOR", null, null, null]);
+const onay = { eskiOzet: B0.receteSabitBilgi.ozet, yeniOzet: dB.guncel.ozet };
+bekle("G3 güncelleme reddi: onaysız / eski uç yanlış → GORULEN_FARK_ESKI; yeni uç yanlış → OZET_FARKLI; başlamış A → EMIR_BASLAMIS; eski kayıt → ESKI_KAYIT",
+  [srecEmirReceteGuncelle(mv2, B0).hata, srecEmirReceteGuncelle(mv2, B0, { ...onay, eskiOzet: "x" }).hata, srecEmirReceteGuncelle(mv2, B0, { ...onay, yeniOzet: "x" }).hata,
+    srecEmirReceteGuncelle(mv2, A0, onay).hata, srecEmirReceteGuncelle(mv2, eskiC, onay).hata],
+  ["GORULEN_FARK_ESKI", "GORULEN_FARK_ESKI", "OZET_FARKLI", "EMIR_BASLAMIS", "ESKI_KAYIT"]);
+const gB = srecEmirReceteGuncelle(mv2, B0, onay);
+const rez = (l, v) => (l.find((r) => r.varyantId === v) || { miktar: 0 }).miktar;
+bekle("G4 onaylı güncelleme TEK sonuç: yeni reçete özeti = gösterilen; rezervasyon aynı reçeteden (toka 0, etiket 55, bağcık 2×55); önceki özet ve sayaç tutulur",
+  [gB.emir.receteSabitBilgi.ozet === onay.yeniOzet, gB.emir.receteSabitBilgi.oncekiOzet === onay.eskiOzet, gB.emir.receteSabitBilgi.guncellemeSayisi,
+    rez(gB.rezervasyonlar, "v-toka"), rez(gB.rezervasyonlar, "v-etiket"), rez(gB.rezervasyonlar, "v-bag-s120"), gB.fark.ayni],
+  [true, true, 1, 0, 55, 110, false]);
+bekle("G5 girdi emir nesnesi değişmedi (güncelleme yeni nesne döndürür; yazıyı sunucu yapar)", JSON.stringify(B0) === JSON.stringify(BOnce), true);
+const B1 = gB.emir, mv2b = M([K1v2], [A0, B1], bagAB);
+bekle("G6 güncellemeden sonra: iş verme serbest; MRP bekleyen listesi boş; tekrar güncelleme ve aynı onayın yeniden gönderimi → DEGISIKLIK_YOK",
+  [srecIsVermeKapisi(mv2b, B1), srecSiparisIhtiyaci(mv2b).guncellemeBekleyen, srecEmirReceteGuncelle(mv2b, B1, onay).hata], [null, [], "DEGISIKLIK_YOK"]);
+const K1v3 = kalemK("K1", [...v2, { id: "d-bag", islem: "degistir", hedefSatirId: "s-bag38", varyantId: "v-bag-k120" }]);
+bekle("G7 fark gösterildikten sonra sipariş yine değişti → eski onayla güncelleme OZET_FARKLI (bayat onay yazılmaz)",
+  srecEmirReceteGuncelle(M([K1v3], [A0, B0], bagAB), B0, onay).hata, "OZET_FARKLI");
+const sabitler = [[], kaldir, etiket, v2, [{ id: "d-bag", islem: "degistir", hedefSatirId: "s-bag38", varyantId: "v-bag-k120" }], [{ id: "d-amb", islem: "ambalaj", hedefHammaddeId: "h-pelur", renkId: "r-tanca" }]];
+const farkOzet = sabitler.map((dg) => { const d = srecEmirDurumu(M([kalemK("K1", dg)], [B0], bagAB.filter((b) => b.emirId === "E-B")), B0); return d.fark.ayni === !d.guncellemeBekliyor; });
+bekle("G8 \"fark boş\" ⇔ \"özet aynı\" (altı değişiklik türünde; gösterilen fark güncellemenin tamamını kapsar)", farkOzet, sabitler.map(() => true));
+const AOnce2 = kopya(A0);
+[mv2, mv2b, M([K1v3], [A0, B0], bagAB)].forEach((mm) => { srecSiparisIhtiyaci(mm); srecEmirDurumu(mm, A0); srecEmirReceteGuncelle(mm, A0, onay); });
+bekle("G9 başlamış A hiçbir yoldan değişmedi; durumu \"başlamış\", fark hesaplanmaz", [JSON.stringify(A0) === JSON.stringify(AOnce2), srecEmirDurumu(mv2, A0).baslamis, srecEmirDurumu(mv2, A0).fark], [true, true, undefined]);
+
+console.log("Aynı ürünün farklı reçeteli iki kalemi — kısmi planlama ve iptal");
+// K1: standart (toka var) 36:10 37:10 · K2: aynı ürün + renk, toka KALDIRILMIŞ 36:5 37:5. Sırayla dağıtım yok: hangi adet hangi kalemin,
+// bağ söyler. (Eski K-9 testi "emir sırayla düşülür"ü sınıyordu; yeni yapıda bu kural kaldırıldı.)
+const T1 = kalemK("K1", [], { o36: 10, o37: 10 }), T2 = kalemK("K2", kaldir, { o36: 5, o37: 5 });
+bekle("T1 emirsiz: toka 2×20 = 40 (yalnız K1); K2'nin tokası yok", ayrinti(srecSiparisIhtiyaci(M([T1, T2])), "v-toka"), { gereken: 40, planlanmamis: 40, emirden: {} });
+let hataE = null;
+try { emirKur(M([T1, T2], [], [bag("c1", "E-X", "K1", "o36", 5), bag("c2", "E-X", "K2", "o36", 5)]), "E-X", { o36: 10 }); } catch (e) { hataE = e.message; }
+bekle("T2 iki farklı reçeteli kalem aynı bedende tek emre bağlanamaz (EMIR_RECETE_CAKISMA) — ayrı emir gerekir", hataE, "E-X sabitlenemedi: EMIR_RECETE_CAKISMA");
+const T3 = kalemK("K3", [], { o36: 4 });
+const ortak = emirKur(M([T1, T3], [], [bag("c3", "E-Y", "K1", "o36", 6), bag("c4", "E-Y", "K3", "o36", 4)]), "E-Y", { o36: 10 });
+bekle("T3 aynı reçeteli iki kalem aynı emre bağlanabilir (sonuçlar birebir aynı)", ortak.receteSabit.filter((r) => r.standartSatirId === "s-toka").map((r) => r.durum), ["etkin"]);
+const bagT = [bag("t1", "E-1", "K1", "o36", 6), bag("t2", "E-2", "K2", "o36", 5)];
+const E1 = emirKur(M([T1, T2], [], bagT), "E-1", { o36: 6 }), E2 = emirKur(M([T1, T2], [E1], bagT), "E-2", { o36: 5 });
+const mT = M([T1, T2], [E1, E2], bagT), sT = srecSiparisIhtiyaci(mT);
+bekle("T4 kısmi planlama: E-1 K1'den 6, E-2 K2'den 5 → planlanmamış K1 36:4 37:10, K2 36:0 37:5; reçeteler kendi kalemlerinin",
+  [plan(sT), E1.receteSabit.some((r) => r.standartSatirId === "s-toka" && r.durum === "etkin"), E2.receteSabit.some((r) => r.standartSatirId === "s-toka" && r.durum === "etkin")],
+  [["K1@o36:4", "K1@o37:10", "K2@o36:0", "K2@o37:5"], true, false]);
+bekle("T5 toka 40 = planlanmamış 28 (K1 4+10) + E-1 12; E-2'den toka yok — iki kez sayılmaz, yanlış kaleme düşülmez", ayrinti(sT, "v-toka"), { gereken: 40, planlanmamis: 28, emirden: { "E-1": 12 } });
+const sTters = srecSiparisIhtiyaci(M([T2, T1], [E2, E1], [...bagT].reverse()));
+bekle("T6 kalem / emir / bağ sırası sonucu değiştirmez (sırayla dağıtım yok)", [ayrinti(sTters, "v-toka"), [...plan(sTters)].sort()], [ayrinti(sT, "v-toka"), [...plan(sT)].sort()]);
+const bagT2 = [...bagT, bag("t3", "E-3", "K1", "o36", 4), bag("t4", "E-3", "K1", "o37", 10)];
+const E3 = emirKur(M([T1, T2], [E1, E2], bagT2), "E-3", { o36: 4, o37: 10 });
+const sT2 = srecSiparisIhtiyaci(M([T1, T2], [E1, E2, E3], bagT2));
+bekle("T7 kalanın ikinci emirle planlanması: K1 tamamen bağlı, toka 40 = E-1 12 + E-3 28, planlanmamış 0", [plan(sT2), ayrinti(sT2, "v-toka")],
+  [["K1@o36:0", "K1@o37:0", "K2@o36:0", "K2@o37:5"], { gereken: 40, planlanmamis: 0, emirden: { "E-1": 12, "E-3": 28 } }]);
+const sIptalE = srecSiparisIhtiyaci(M([T1, T2], [{ ...E1, iptal: true }, E2], bagT));
+bekle("T8 emir iptal: E-1 sayılmaz, bağı düşer → K1 36 yeniden 10 planlanmamış; toka 40 tamamı planlanmamış", [plan(sIptalE), ayrinti(sIptalE, "v-toka")],
+  [["K1@o36:10", "K1@o37:10", "K2@o36:0", "K2@o37:5"], { gereken: 40, planlanmamis: 40, emirden: {} }]);
+const sIptalB = srecSiparisIhtiyaci(M([T1, T2], [E1, E2], [{ ...bagT[0], iptal: true }, bagT[1]]));
+bekle("T9 yalnız bağ iptal: E-1 üretimi sayılır (12), K1 36 yeniden 10 planlanmamış (fazla üretim açıkça görünür: toka 52)", [plan(sIptalB)[0], ayrinti(sIptalB, "v-toka")],
+  ["K1@o36:10", { gereken: 52, planlanmamis: 40, emirden: { "E-1": 12 } }]);
+const T2iptal = { ...T2, iptal: true }, mKI = M([T1, T2iptal], [E1, E2], bagT), sKI = srecSiparisIhtiyaci(mKI);
+bekle("T10 kalem iptal (K2): planlanmamış 0; başlamamış E-2 bağsız kaldı → güncellenemez, sabit reçetesiyle sayılır, iş verme durur; bağ uyarısı",
+  [sKI.planlanmamislar.filter((p) => p.kalemId === "K2").map((p) => `${p.olcuId}:${p.siparis}/${p.planlanmamis}`), sKI.guncellenemeyen.map((x) => kodlar(x.hatalar)), (srecIsVermeKapisi(mKI, E2) || {}).kod, srecEmirReceteGuncelle(mKI, E2, {}).hata, kodlar(sKI.bagUyarilari)],
+  [["o36:0/0", "o37:0/0"], [["EMIR_BEDEN_BAGSIZ|E-2@o36"]], "RECETE_GUNCELLENEMEZ", "RECETE_GECERSIZ", ["BAG_KALEM_IPTAL|t2"]]);
+const T1az = { ...T1, bedenMiktarlari: { o36: 4, o37: 10 } }, sAz = srecSiparisIhtiyaci(M([T1az, T2], [E1, E2], bagT));
+bekle("T11 sipariş azaldı (K1 36: 10→4, bağ 6): uyarı BAG_SIPARISI_ASIYOR, planlanmamış 0, E-1 tam sayılır (bağ silinmez, karar kullanıcının)",
+  [kodlar(sAz.bagUyarilari), plan(sAz)[0], ayrinti(sAz, "v-toka").emirden], [["BAG_SIPARISI_ASIYOR|K1@o36"], "K1@o36:0", { "E-1": 12 }]);
+const E1bas = { ...E1, verilenSayisi: 2 }, T1yeni = kalemK("K1", kaldir, { o36: 10, o37: 10 });
+const mBas = M([T1yeni, T2], [E1bas, E2], bagT), sBas = srecSiparisIhtiyaci(mBas);
+bekle("T12 K1'de toka kaldırıldı: başlamış E-1 sabit reçetesiyle (toka 12) — değişmez, kapı serbest, güncelleme EMIR_BASLAMIS; planlanmamış K1 güncel (toka yok)",
+  [ayrinti(sBas, "v-toka"), srecIsVermeKapisi(mBas, E1bas), srecEmirReceteGuncelle(mBas, E1bas, {}).hata, sBas.guncellemeBekleyen], [{ gereken: 12, planlanmamis: 0, emirden: { "E-1": 12 } }, null, "EMIR_BASLAMIS", []]);
+const E1bas2 = { ...E1 }, mBas2 = M([T1yeni, T2], [E1bas2, E2], bagT);
+bekle("T13 aynı değişiklik E-1 başlamamışken: E-1 güncelleme bekler, iş verme durur, fark = toka 36 kaldırıldı",
+  [srecSiparisIhtiyaci(mBas2).guncellemeBekleyen, (srecIsVermeKapisi(mBas2, E1bas2) || {}).kod, srecEmirDurumu(mBas2, E1bas2).fark.degisen.map((x) => x.anahtar)],
+  [["E-1"], "RECETE_GUNCELLEME_BEKLIYOR", ["s-toka@o36"]]);
+
+console.log("O15 — kimliği eksik standart satır: tahminle bağlanmaz, sessizce düşmez; hangi yeni işlemler durur");
+// Eski reçeteler DÜZELTİLMEZ; burada yalnız yeni yapının bu satırlarda ne yaptığı sınanır.
+const stdEk = (ek) => ({ "u-26160": [...standart, ...ek] });
+const MK = (ek, kalemler, emirler, baglar) => ({ ...M(kalemler, emirler, baglar), standartlar: stdEk(ek) });
+const hk = (sonuc) => kodlar(sonuc.hatalar);
+const gEk = (ek, kalem, deg) => ({ ...g(kalem, deg), standart: [...standart, ...ek] });
+const renksizSatir = { ...S("s-et-ad", "r-bej", null, "h-etiket", undefined, undefined, 1, "Montaj"), renk: "Siyah" };   // renk adı var, kimliği yok
+bekle("I1 mamul renk kimliği yok → ürünün HER kaleminde (Bej ve Siyah) SATIR_KIMLIKSIZ; satır hiçbir kaleme eklenmez",
+  [hk(srecKalemSonucu(gEk([{ ...standart[0], id: "s-eski", mamulRenkId: undefined }], BEJ), ["o36"])), hk(srecKalemSonucu(gEk([{ ...standart[0], id: "s-eski", mamulRenkId: undefined }], SIYAH), ["o36"])),
+    srecKalemSonucu(gEk([{ ...standart[0], id: "s-eski", mamulRenkId: undefined }], BEJ), ["o36"]).satirlar.some((r) => r.standartSatirId === "s-eski")],
+  [["SATIR_KIMLIKSIZ|s-eski"], ["SATIR_KIMLIKSIZ|s-eski"], false]);
+bekle("I2 satır kimliği yok → SATIR_KIMLIKSIZ (başvuru: hammadde), her kalemde", hk(srecKalemSonucu(gEk([{ ...standart[6], id: "" }], SIYAH), ["o36"])), ["SATIR_KIMLIKSIZ|h-toka"]);
+const bedensiz = { ...standart[1], id: "s-bagX", mamulOlcuId: undefined };   // Bej, beden adı "36" ama kimliği yok
+bekle("I3 Bej satırında mamul beden kimliği yok → yalnız Bej kalemi (her bedeni) durur; Siyah etkilenmez",
+  [hk(srecKalemSonucu(gEk([bedensiz], BEJ), ["o38"])), hk(srecKalemSonucu(gEk([bedensiz], SIYAH), ["o36"]))], [["SATIR_KIMLIKSIZ|s-bagX"], []]);
+bekle("I4 hammadde rengi ADLA yazılı, kimliği yok (\"Siyah\") → SATIR_RENK_KIMLIKSIZ; kartın renksiz varyantına SESSİZCE bağlanmaz",
+  [hk(srecKalemSonucu(gEk([renksizSatir], BEJ), ["o36"]))], [["SATIR_RENK_KIMLIKSIZ|s-et-ad"]]);
+bekle("I5 renk adı boş / yalnız boşluk → renksiz satır, hata yok (v-etiket)",
+  [" ", "", undefined].map((ad) => { const k = srecKalemSonucu(gEk([{ ...renksizSatir, renk: ad }], BEJ), ["o36"]); return [hk(k).length, k.satirlar.find((r) => r.standartSatirId === "s-et-ad").varyantId]; }),
+  [[0, "v-etiket"], [0, "v-etiket"], [0, "v-etiket"]]);
+bekle("I6 \"Standart\" / \"Renksiz\" adı kimliksiz → hata (canlıda gerçek \"Standart\" renk kaydı var; tahmin yok)",
+  ["Standart", "Renksiz"].map((ad) => hk(srecKalemSonucu(gEk([{ ...renksizSatir, renk: ad }], BEJ), ["o36"]))), [["SATIR_RENK_KIMLIKSIZ|s-et-ad"], ["SATIR_RENK_KIMLIKSIZ|s-et-ad"]]);
+bekle("I7 hammadde ölçüsü adla yazılı, kimliği yok → SATIR_OLCU_KIMLIKSIZ (ve varyant çözülemez)",
+  hk(srecKalemSonucu(gEk([{ ...standart[1], id: "s-bagY", olcuId: undefined, beden: "100" }], BEJ), ["o36"])), ["SATIR_OLCU_KIMLIKSIZ|s-bagY", "VARYANT_YOK|s-bagY"]);
+bekle("I8 kimliksiz renkli satır kalemde KALDIRILDIYSA tüketilmeyeceği için hata yok; DEĞİŞTİRİLDİYSE de yok (varyant değişiklikten)",
+  [hk(srecKalemSonucu(gEk([renksizSatir], BEJ, [{ id: "d-k", islem: "kaldir", hedefSatirId: "s-et-ad" }]), ["o36"])),
+    hk(srecKalemSonucu(gEk([renksizSatir], BEJ, [{ id: "d-d", islem: "degistir", hedefSatirId: "s-et-ad", varyantId: "v-etiket" }]), ["o36"]))], [[], []]);
+// Hangi yeni işlemler durur — aynı kimliksiz satır, sırayla her kapı:
+const eksik = [{ ...standart[0], id: "s-eski", mamulRenkId: undefined }];
+const kapiE = srecSiparisOnayKapisi({ siparisGeneli: [], kalemler: [{ ...BEJ, olcuIdleri: ["o36"], degisiklikler: [] }], standartlar: stdEk(eksik), katalog });
+const sabE = srecSabitle(gEk(eksik, BEJ), ["o36"], 1);
+let emirE = null; try { emirKur(MK(eksik, [K1], [], [bag("bx", "E-Z", "K1", "o36", 10)]), "E-Z", { o36: 10 }); } catch (e) { emirE = e.message; }
+const mEks = MK(eksik, [K1], [B0], bagAB.filter((b) => b.emirId === "E-B"));
+const mEksBas = MK(eksik, [K1], [A0], bagA);
+bekle("I9 DURAN İŞLEMLER: sipariş onayı · emir sabitleme (planlama) · başlamamış emrin onaylı güncellemesi · başlamamış emre iş verme",
+  [kapiE.map((h) => h.kod).includes("SATIR_KIMLIKSIZ"), !!sabE.hata, emirE, srecEmirReceteGuncelle(mEks, B0, {}).hata, (srecIsVermeKapisi(mEks, B0) || {}).kod],
+  [true, true, "E-Z sabitlenemedi: SATIR_KIMLIKSIZ", "RECETE_GECERSIZ", "RECETE_GUNCELLENEMEZ"]);
+const mrpE = srecSiparisIhtiyaci(mEks);
+bekle("I10 DURMAYANLAR: başlamış emre iş verme ve sabit reçetesi; eski kayıt; MRP hesaplanır ama kalem ve emir hatalı listelenir",
+  [srecIsVermeKapisi(mEksBas, A0), srecIsVermeKapisi(mEks, eskiC), mrpE.kalemHatalari.map((x) => `${x.kalemId}:${kodlar(x.hatalar)}`), mrpE.guncellenemeyen.map((x) => x.emirId)],
+  [null, null, ["K1:SATIR_KIMLIKSIZ|s-eski"], ["E-B"]]);
 
 process.exit(hata);

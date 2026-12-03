@@ -12,7 +12,7 @@
 --    · Sıralama kimliğe göre, COLLATE "C" (bayt sırası). Kimlikler ASCII'dir.
 --    · Miktar en çok 6 ondalık taşır (fazlası Aşama 2'de kayıtta reddedilir); özet metni trim_scale(round(x, 6)).
 --    · Alan ayırıcı chr(31), satır ayırıcı chr(10); metin UTF-8.
---  SQL Editor kuralı: dosyada düz "$" yalnız "$$" olarak geçer.
+--  SQL Editor kuralı: dosyada dolar işareti yalnız işlev gövdesini açan / kapatan çift biçimde geçer.
 -- =====================================================================================================================
 
 -- JS: x === null || x === undefined ? "" : String(x)
@@ -109,6 +109,11 @@ $$;
 
 -- ---- TEK BEDEN ----------------------------------------------------------------------------------------------------
 -- JS srecBedenSonucu ile aynı sıra ve öncelik: satıra yönelik kalem işlemi > kalem ambalajı > sipariş geneli > standart.
+-- JS srecAdDolu: boşluk (boşluk, sekme, satır sonu) dışında karakter var mı.
+create or replace function srec_ad_dolu(j jsonb) returns boolean language sql immutable as $$
+  select translate(srec_m(j), E' \t\n\r', '') <> ''
+$$;
+
 create or replace function srec_beden_sonucu(g jsonb, p_olcu text) returns jsonb language plpgsql stable as $$
 declare
   kat jsonb := coalesce(g -> 'katalog', '{}'::jsonb);
@@ -121,6 +126,18 @@ declare
   r jsonb; temel jsonb; d jsonb; sec jsonb; kalem_amb jsonb; sip_amb jsonb; v jsonb; h jsonb; izinli jsonb; s jsonb;
   kaynak text; rid text; ic boolean;
 begin
+  -- KİMLİK DENETİMİ (O15): JS srecBedenSonucu başındaki döngüyle aynı. Kimliksiz satır tahminle bağlanmaz, sessizce de düşmez.
+  for r in select x from jsonb_array_elements(case when jsonb_typeof(g -> 'standart') = 'array' then g -> 'standart' else '[]'::jsonb end) with ordinality t(x, i)
+            where jsonb_typeof(x) = 'object' and srec_dolu(x -> 'hammaddeUrunId') order by i loop
+    if not srec_dolu(r -> 'id') then
+      hatalar := hatalar || jsonb_build_array(srec_hata('SATIR_KIMLIKSIZ', srec_m(r -> 'hammaddeUrunId')));
+    elsif not srec_dolu(r -> 'mamulRenkId') then
+      hatalar := hatalar || jsonb_build_array(srec_hata('SATIR_KIMLIKSIZ', srec_m(r -> 'id')));
+    elsif kalem_renk <> '' and srec_m(r -> 'mamulRenkId') = kalem_renk and srec_m(r -> 'mamulBeden') <> 'Tüm Bedenler' and not srec_dolu(r -> 'mamulOlcuId') then
+      hatalar := hatalar || jsonb_build_array(srec_hata('SATIR_KIMLIKSIZ', srec_m(r -> 'id')));
+    end if;
+  end loop;
+
   for r in
     select x from jsonb_array_elements(case when jsonb_typeof(g -> 'standart') = 'array' then g -> 'standart' else '[]'::jsonb end) with ordinality t(x, i)
      where jsonb_typeof(x) = 'object' and srec_dolu(x -> 'id') and srec_dolu(x -> 'hammaddeUrunId')
@@ -185,11 +202,20 @@ begin
         elsif v is null or not srec_dolu(v -> 'aktif') then
           hatalar := hatalar || jsonb_build_array(srec_hata('AMBALAJ_VARYANT_YOK', rid));
         else
+          if srec_ad_dolu(r -> 'beden') and srec_m(r -> 'olcuId') = '' then
+            hatalar := hatalar || jsonb_build_array(srec_hata('SATIR_OLCU_KIMLIKSIZ', rid));
+          end if;
           satirlar := satirlar || jsonb_build_array(temel || jsonb_build_object('id', rid || '~' || srec_m(sec -> 'id'), 'kaynak', kaynak,
             'degisiklikId', srec_m(sec -> 'id'), 'renkId', srec_m(v -> 'renkId')));
           continue;
         end if;
       end if;
+    end if;
+    if srec_ad_dolu(r -> 'renk') and srec_m(r -> 'renkId') = '' then
+      hatalar := hatalar || jsonb_build_array(srec_hata('SATIR_RENK_KIMLIKSIZ', rid));
+    end if;
+    if srec_ad_dolu(r -> 'beden') and srec_m(r -> 'olcuId') = '' then
+      hatalar := hatalar || jsonb_build_array(srec_hata('SATIR_OLCU_KIMLIKSIZ', rid));
     end if;
     satirlar := satirlar || jsonb_build_array(temel);
   end loop;
@@ -261,5 +287,130 @@ begin
       using errcode = 'P0001';
   end if;
   return jsonb_build_object('receteSabit', k -> 'satirlar', 'bilgi', jsonb_build_object('surum', 1, 'ozet', k ->> 'ozet'));
+end
+$$;
+
+-- =====================================================================================================================
+--  EMİR DÜZEYİ (3 Aralık eki): açık üretim–sipariş kalemi bağı + O14 onaylı güncelleme + iş verme kapısı
+--  Kullanıcı: "Üretim–sipariş kalemi bağını kimlik ve beden miktarıyla açık kur." · O14: "Otomatik yeniden sabitleme yapma. Başlamamış
+--  emirde farkı göster; kullanıcı onayıyla reçete ve rezervasyonu tek işlemde güncelle. Güncellenene kadar o emirde iş verme dursun.
+--  Başlamış emir değişmesin."
+--  Girdi (Aşama 2'de sunucu KENDİ tablolarından kurar; istemciden gelmez):
+--    gler     = { kalemId: g }  — emrin ürün + rengindeki, İPTAL OLMAYAN kalemlerin srec_beden_sonucu girdisi
+--    baglar   = [{ kalemId, olcuId }] — emrin AKTİF bağları (bağ iptal değil, emir iptal değil)
+--    bedenler = emrin üretim miktarı > 0 olan bedenleri
+--  JS karşılığı: srecEmirSonucu / srecEmirRezervasyonlari / srecEmirReceteGuncelle / srecIsVermeKapisi.
+-- =====================================================================================================================
+
+create or replace function srec_hata_tekil(hatalar jsonb) returns jsonb language sql immutable as $$
+  select coalesce(jsonb_agg(h order by (h ->> 'kod') || '|' || (h ->> 'ref') collate "C"), '[]'::jsonb)
+    from (select distinct on ((x ->> 'kod') || '|' || (x ->> 'ref')) x as h from jsonb_array_elements(coalesce(hatalar, '[]'::jsonb)) x
+           order by (x ->> 'kod') || '|' || (x ->> 'ref')) q
+$$;
+
+-- Emrin her bedeni o bedende bağlı kalem(ler)in sonucundan. Aynı bedende farklı sonuç → EMIR_RECETE_CAKISMA (ayrı emir gerekir);
+-- bağsız beden → EMIR_BEDEN_BAGSIZ. İkisi de tahminle çözülmez.
+create or replace function srec_emir_sonucu(gler jsonb, baglar jsonb, p_emir text, bedenler jsonb) returns jsonb language plpgsql stable as $$
+declare
+  o text; kid text; kids text[]; b jsonb; ilk text; oz text; cakisma boolean; secili jsonb;
+  satirlar jsonb := '[]'::jsonb; hatalar jsonb := '[]'::jsonb; sirali jsonb;
+begin
+  for o in select q.x from (select distinct e #>> '{}' as x from jsonb_array_elements(case when jsonb_typeof(bedenler) = 'array' then bedenler else '[]'::jsonb end) e) q
+           order by q.x collate "C" loop
+    kids := array(select q.k from (select distinct x ->> 'kalemId' as k
+                                     from jsonb_array_elements(case when jsonb_typeof(baglar) = 'array' then baglar else '[]'::jsonb end) x
+                                    where x ->> 'olcuId' = o and coalesce(gler, '{}'::jsonb) ? (x ->> 'kalemId')) q
+                  order by q.k collate "C");
+    if coalesce(array_length(kids, 1), 0) = 0 then
+      hatalar := hatalar || jsonb_build_array(srec_hata('EMIR_BEDEN_BAGSIZ', p_emir || '@' || o));
+      continue;
+    end if;
+    ilk := null; cakisma := false; secili := null;
+    foreach kid in array kids loop
+      b := srec_beden_sonucu(gler -> kid, o);
+      hatalar := hatalar || (b -> 'hatalar');
+      oz := srec_ozet(b -> 'satirlar');
+      if ilk is null then ilk := oz; secili := b -> 'satirlar';
+      elsif oz <> ilk then cakisma := true;
+      end if;
+    end loop;
+    if cakisma then
+      hatalar := hatalar || jsonb_build_array(srec_hata('EMIR_RECETE_CAKISMA', p_emir || '@' || o));
+      continue;
+    end if;
+    satirlar := satirlar || secili;
+  end loop;
+  sirali := (select coalesce(jsonb_agg(x order by srec_m(x -> 'id') collate "C", i), '[]'::jsonb) from jsonb_array_elements(satirlar) with ordinality t(x, i));
+  return jsonb_build_object('satirlar', sirali, 'hatalar', srec_hata_tekil(hatalar), 'ozet', srec_ozet(sirali));
+end
+$$;
+
+-- Rezervasyon = etkin satır × emrin o bedendeki miktarı, varyant başına toplam (sabit reçeteden). Emir beden miktarı tam sayıdır.
+create or replace function srec_emir_rezervasyon(satirlar jsonb, beden_miktarlari jsonb, p_emir text) returns jsonb language sql stable as $$
+  select coalesce(jsonb_agg(jsonb_build_object('emirId', p_emir, 'varyantId', q.v, 'hammaddeUrunId', q.ilk -> 'hammaddeUrunId', 'renkId', q.ilk -> 'renkId',
+                                               'olcuId', q.ilk -> 'olcuId', 'birimId', q.ilk -> 'birimId', 'miktar', q.m) order by q.v collate "C"), '[]'::jsonb)
+    from (select srec_m(s -> 'varyantId') as v,
+                 (array_agg(s order by srec_m(s -> 'id') collate "C"))[1] as ilk,
+                 trim_scale(round(sum(round(srec_sayi(s -> 'miktar') * srec_sayi(beden_miktarlari -> (s ->> 'mamulOlcuId')), 6)), 6)) as m
+            from jsonb_array_elements(coalesce(satirlar, '[]'::jsonb)) s
+           where s ->> 'durum' = 'etkin' and srec_sayi(beden_miktarlari -> (s ->> 'mamulOlcuId')) > 0
+           group by srec_m(s -> 'varyantId')) q
+$$;
+
+-- ONAYLI GÜNCELLEME (tek işlem). İstemci satır göndermez; yalnız ekranda onayladığı farkın iki ucunun özetini gönderir.
+--   KR105: emir başlamış ya da iptal — reçete ve rezervasyon değişmez.
+--   KR101: güncel sonuç eksik / geçersiz (bağsız beden, çakışma, varyant yok …).
+--   KR106: değişiklik yok ya da onaylanan farkın "eski" ucu artık emrin reçetesi değil (arada başka güncelleme oldu).
+--   KR100: onaylanan "yeni" uç sunucunun hesapladığı değil (sipariş arada yine değişti).
+-- Döner: sunucunun KENDİ hesapladığı satırlar + aynı satırlardan rezervasyon. Aşama 2'de ikisi aynı transaction'da yazılır.
+create or replace function srec_emir_guncelle_dogrula(gler jsonb, baglar jsonb, p_emir text, bedenler jsonb, beden_miktarlari jsonb,
+                                                      p_baslamis boolean, p_iptal boolean, sabit_ozet text, onay_eski text, onay_yeni text)
+returns jsonb language plpgsql stable as $$
+declare k jsonb;
+begin
+  if sabit_ozet is null then
+    raise exception 'KR106: Emrin sabit sipariş reçetesi yok (eski kayıt) — bu işlem uygulanmaz' using errcode = 'P0001';
+  end if;
+  if coalesce(p_baslamis, true) or coalesce(p_iptal, true) then
+    raise exception 'KR105: Emir başlamış ya da iptal — reçetesi ve rezervasyonu değişmez' using errcode = 'P0001';
+  end if;
+  k := srec_emir_sonucu(gler, baglar, p_emir, bedenler);
+  if jsonb_array_length(k -> 'hatalar') > 0 then
+    raise exception 'KR101: Emrin güncel reçetesi eksik / geçersiz (%) — güncellenmedi', (select string_agg((h ->> 'kod') || ' ' || (h ->> 'ref'), ', ') from jsonb_array_elements(k -> 'hatalar') h)
+      using errcode = 'P0001';
+  end if;
+  if (k ->> 'ozet') = sabit_ozet then
+    raise exception 'KR106: Emrin reçetesi zaten güncel — değişiklik yok' using errcode = 'P0001';
+  end if;
+  if onay_eski is null or onay_eski <> sabit_ozet then
+    raise exception 'KR106: Onaylanan fark emrin şu anki reçetesine göre değil (arada güncellendi) — farkı yeniden açın' using errcode = 'P0001';
+  end if;
+  if onay_yeni is null or onay_yeni <> (k ->> 'ozet') then
+    raise exception 'KR100: Onaylanan reçete sunucudakiyle aynı değil (sipariş arada değişti) — farkı yeniden açın' using errcode = 'P0001';
+  end if;
+  return jsonb_build_object('receteSabit', k -> 'satirlar', 'ozet', k ->> 'ozet', 'oncekiOzet', sabit_ozet,
+                            'rezervasyonlar', srec_emir_rezervasyon(k -> 'satirlar', beden_miktarlari, p_emir));
+end
+$$;
+
+-- İŞ VERME KAPISI: başlamamış, yeni yapıdaki emirde güncel sonuç sabit reçeteden farklı ya da hesaplanamıyorsa iş verilmez (KR107).
+-- Başlamış emir ve eski kayıt (sabit_ozet yok) bu kapıya takılmaz; iptal emre iş verilmez.
+create or replace function srec_is_verme_kapisi(gler jsonb, baglar jsonb, p_emir text, bedenler jsonb, p_baslamis boolean, p_iptal boolean, sabit_ozet text)
+returns void language plpgsql stable as $$
+declare k jsonb;
+begin
+  if sabit_ozet is null then return; end if;
+  if coalesce(p_iptal, false) then
+    raise exception 'KR107: Emir iptal edildi — iş verilemez' using errcode = 'P0001';
+  end if;
+  if coalesce(p_baslamis, false) then return; end if;
+  k := srec_emir_sonucu(gler, baglar, p_emir, bedenler);
+  if jsonb_array_length(k -> 'hatalar') > 0 then
+    raise exception 'KR107: Emrin güncel reçetesi hesaplanamıyor (%) — iş verilemez', (select string_agg((h ->> 'kod') || ' ' || (h ->> 'ref'), ', ') from jsonb_array_elements(k -> 'hatalar') h)
+      using errcode = 'P0001';
+  end if;
+  if (k ->> 'ozet') <> sabit_ozet then
+    raise exception 'KR107: Sipariş reçetesi değişti; emrin reçetesi onayla güncellenmeden iş verilemez' using errcode = 'P0001';
+  end if;
 end
 $$;

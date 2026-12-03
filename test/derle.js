@@ -17,7 +17,7 @@ const cikti = process.argv[3] || path.join(__dirname, "erp.cjs");
 
 // Dışa aktarılacak üst düzey adlar. Test neye bakacaksa buraya eklenir.
 const DISA_AKTAR = [
-  "srecSayiMetni", "srecSha256", "srecOzet", "srecBedenSonucu", "srecKalemSonucu", "srecDegisiklikHatalari", "srecStandartKimlikHatalari", "srecSiparisOnayKapisi", "srecSabitle", "srecEmirBaslamisMi", "srecYenidenSabitlenebilirMi", "srecSiparisIhtiyaci", "srecIzinliRenkler",   // sipariş reçetesi çekirdeği (145 Aşama 1)
+  "srecSayiMetni", "srecSha256", "srecOzet", "srecBedenSonucu", "srecKalemSonucu", "srecDegisiklikHatalari", "srecStandartKimlikHatalari", "srecSiparisOnayKapisi", "srecSabitle", "srecEmirBaslamisMi", "srecYenidenSabitlenebilirMi", "srecSiparisIhtiyaci", "srecIzinliRenkler", "srecBagHatalari", "srecAktifBaglar", "srecEmirSonucu", "srecEmirGirdisi", "srecEmirGuncelSonucu", "srecEmirSabitle", "srecReceteFarki", "srecEmirRezervasyonlari", "srecEmirDurumu", "srecIsVermeKapisi", "srecEmirReceteGuncelle",   // sipariş reçetesi çekirdeği (145 Aşama 1)
   "renkAdVaryantReceteUygula", "kullaniciKaydi", "sistemKaydi", "gunSonuVerisi", "fisDetaySatirlari", "kimliksizAlislar", "hareketUrunKimligi",
   "renkKimligiBul", "renkKimlikleriniDamgala", "adDuzenle", "yeniKayitAdlari", "yeniTanimAdlari", "varyantRenksizMi", "renkKimligiTanimli", "renkKimligiDogrulanamaz", "barkodSatiriCokVaryantMi", "KIMLIK_DEPOSU", "stokV2AktifAyarla",   // renksiz ("Standart") kimlik almaz (v1.744.73)
   "fiyatAlanYetkileri", "fiyatDegisiklikleriniSuz", "cariFiyatGrubuSuz",

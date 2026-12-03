@@ -20,7 +20,7 @@ const psql = (girdi) => {
   return r.stdout;
 };
 // Her koşuda SQL dosyasının GÜNCEL hâli yüklenir (eski işlevle sınanmasın).
-psql(fs.readFileSync(path.join(__dirname, "..", "stok-v2", "guvenlik", "146-sonuc-recete-cekirdek.sql"), "utf8"));
+psql(fs.readFileSync(process.env.SREC_SQL || path.join(__dirname, "..", "stok-v2", "guvenlik", "146-sonuc-recete-cekirdek.sql"), "utf8"));
 
 // ---- tohumlu rastgele ----
 let tohum = Number(process.env.SREC_TOHUM || 20261203);
@@ -50,6 +50,8 @@ function kurgu(i) {
     if (olasi(0.25)) r.ambalajSecenekleri = [sec(["Kırmızı", "New Dıamond", " Tanca ", "Yok"])];
     if (olasi(0.15)) r.ambalajSecenekRenkIdleri = [sec(["r1", "r2", "r3"])];
     if (olasi(0.15)) r.birimId = sec(["b-adet", "b-m"]);
+    if (olasi(0.3)) r.renk = sec(["", " ", "Kırmızı", "Standart", "Renksiz", "\t"]);   // O15: adı yazılı / kimliksiz renk
+    if (olasi(0.3)) r.beden = sec(["", "100", "Standart", " "]);
     standart.push(r);
   }
   const vid = () => (olasi(0.85) && varyantlar.length ? sec(varyantlar).id : "v-yok");
@@ -129,9 +131,74 @@ yaz("SD1 istemcinin özeti sunucununkiyle aynı → sunucu KENDİ hesapladığı
 yaz("SD2 özet yok → KR100 (sabitlenmez)", dene(q(temiz.g, temiz.olcular, null)).hata === "KR100");
 yaz("SD3 bayat / değiştirilmiş özet → KR100", dene(q(temiz.g, temiz.olcular, "0".repeat(64))).hata === "KR100");
 const kurcali = JSON.parse(JSON.stringify(temiz.g));   // istemci başka veri gördü: sunucudaki reçetede bir satırın miktarı farklı
-const etkin = kurcali.standart.find((r) => r.id && r.mamulRenkId === kurcali.kalem.renkId && typeof r.miktar === "number");
+// Sonuçta GERÇEKTEN etkin ve miktarı standarttan gelen bir satır seçilir (kaldırılmış / değiştirilmiş / kullanılmaz satırın miktarı
+// sonucu değiştirmez; öyle bir seçim sınamayı boşa çıkarırdı — tohum 7'de oldu).
+const etkinIdler = new Set(js.satirlar.filter((r) => r.durum === "etkin" && r.standartSatirId && r.degisiklikId === "").map((r) => r.standartSatirId));
+const etkin = kurcali.standart.find((r) => etkinIdler.has(r.id) && typeof r.miktar === "number");
 if (etkin) etkin.miktar = etkin.miktar + 1;
 yaz("SD4 sunucunun verisi istemcinin gördüğünden farklı (miktar) → istemcinin özeti reddedilir (KR100)", !etkin || dene(q(kurcali, temiz.olcular, js.ozet)).hata === "KR100");
 yaz("SD5 eksik / geçersiz sonuç (hata) → KR101, özet doğru olsa bile sabitlenmez",
   dene(q(hatali.g, hatali.olcular, E.srecKalemSonucu(hatali.g, hatali.olcular).ozet)).hata === "KR101");
+
+// ---- EMİR DÜZEYİ (P8): açık bağlı emir sonucu + rezervasyon istemci = sunucu ----
+// Aynı ürün + renkte 1–3 kalem: biri kurgunun değişiklikleri, biri ya AYNI ya FARKLI (alt küme) değişiklik, biri değişikliksiz. Bağlar
+// beden başına rastgele kalem alt kümesi; bazı bağlar iptal kalemi (gler'de olmayan) gösterir. Beden miktarı tam sayı (sözleşme).
+const emirKurgulari = kurgular.map((k) => {
+  const d = k.g.degisiklikler, ks = { Ka: d, Kb: olasi(0.5) ? d : d.filter(() => olasi(0.5)), Kc: [] };
+  const gler = {};
+  Object.keys(ks).forEach((id) => { if (olasi(0.85)) gler[id] = { ...k.g, degisiklikler: ks[id] }; });
+  const baglar = [];
+  k.olcular.forEach((o) => ["Ka", "Kb", "Kc", "K-iptal"].forEach((id) => { if (olasi(0.4)) baglar.push({ kalemId: id, olcuId: o }); }));
+  const bm = {};
+  k.olcular.forEach((o) => { bm[o] = sec([1, 2, 7, 10, 25]); });
+  return { i: k.i, gler, baglar, bedenler: k.olcular, bm };
+});
+const emirCikti = psql(`create temp table e (i int, gler jsonb, baglar jsonb, bedenler jsonb, bm jsonb);
+copy e from stdin with (format csv, delimiter e'\\x02', quote e'\\x01');
+${emirKurgulari.map((x) => [x.i, JSON.stringify(x.gler), JSON.stringify(x.baglar), JSON.stringify(x.bedenler), JSON.stringify(x.bm)].join(A)).join("\n")}
+\\.
+select i, (select jsonb_build_object('s', s, 'r', srec_emir_rezervasyon(s -> 'satirlar', bm, 'E')) from (select srec_emir_sonucu(gler, baglar, 'E', bedenler) as s) t)::text from e order by i;
+`);
+const emirSunucu = new Map(emirCikti.split("\n").filter(Boolean).map((l) => { const p = l.indexOf("|"); return [Number(l.slice(0, p)), JSON.parse(l.slice(p + 1))]; }));
+const rezMetni = (r) => [r.emirId, r.varyantId, r.hammaddeUrunId, r.renkId, r.olcuId, r.birimId, E.srecSayiMetni(r.miktar)].map((x) => (x == null ? "" : String(x))).join("|");
+let emirFark = 0, cakisma = 0, bagsiz = 0, temizEmir = 0;
+const emirOrnek = [];
+for (const x of emirKurgulari) {
+  const js = E.srecEmirSonucu(x.gler, x.baglar, "E", x.bedenler), sq = emirSunucu.get(x.i).s;
+  const jr = E.srecEmirRezervasyonlari({ id: "E", bedenMiktarlari: x.bm }, js.satirlar), sr = emirSunucu.get(x.i).r;
+  const a = { satir: js.satirlar.map(satirMetni), hata: js.hatalar.map((h) => `${h.kod}|${h.ref}`), ozet: js.ozet, rez: jr.map(rezMetni) };
+  const b = { satir: sq.satirlar.map(satirMetni), hata: sq.hatalar.map((h) => `${h.kod}|${h.ref}`), ozet: sq.ozet, rez: sr.map(rezMetni) };
+  if (a.hata.some((h) => h.startsWith("EMIR_RECETE_CAKISMA"))) cakisma++;
+  if (a.hata.some((h) => h.startsWith("EMIR_BEDEN_BAGSIZ"))) bagsiz++;
+  if (!a.hata.length && a.rez.length) temizEmir++;
+  if (JSON.stringify(a) !== JSON.stringify(b)) { emirFark++; if (emirOrnek.length < 2) emirOrnek.push({ i: x.i, js: a, sql: b }); }
+}
+console.log(`  ${emirFark === 0 ? "✓" : "✗"} P8 ${N} emir kurgusu: satırlar + hatalar (sırası dahil) + özet + rezervasyon istemci = sunucu (${cakisma} çakışma, ${bagsiz} bağsız beden, ${temizEmir} temiz) — fark ${emirFark}`);
+if (emirOrnek.length) console.log(JSON.stringify(emirOrnek, null, 1).slice(0, 4000));
+if (emirFark) farkli++;
+
+// ---- ONAYLI GÜNCELLEME ve İŞ VERME KAPISI (sunucu): istemci satır göndermez, özetle onaylar ----
+const ek = emirKurgulari.find((x) => { const r = E.srecEmirSonucu(x.gler, x.baglar, "E", x.bedenler); return !r.hatalar.length && r.satirlar.some((s) => s.durum === "etkin"); });
+const ekJs = E.srecEmirSonucu(ek.gler, ek.baglar, "E", ek.bedenler);
+const eskiOzet = "f".repeat(64);   // emrin sabit reçetesi bugünkü sonuçtan farklı (sipariş değişmiş gibi)
+const sqlS = (v) => (v === null ? "null" : `'${String(v).replace(/'/g, "''")}'`);
+const gq = (o) => `select srec_emir_guncelle_dogrula(${sqlS(JSON.stringify(o.gler || ek.gler))}::jsonb, ${sqlS(JSON.stringify(ek.baglar))}::jsonb, 'E', ${sqlS(JSON.stringify(ek.bedenler))}::jsonb, ${sqlS(JSON.stringify(ek.bm))}::jsonb, ${o.baslamis || false}, ${o.iptal || false}, ${sqlS(o.sabit === undefined ? eskiOzet : o.sabit)}, ${sqlS(o.eski === undefined ? eskiOzet : o.eski)}, ${sqlS(o.yeni === undefined ? ekJs.ozet : o.yeni)})::text;`;
+const kq = (o) => `select srec_is_verme_kapisi(${sqlS(JSON.stringify(ek.gler))}::jsonb, ${sqlS(JSON.stringify(ek.baglar))}::jsonb, 'E', ${sqlS(JSON.stringify(ek.bedenler))}::jsonb, ${o.baslamis || false}, ${o.iptal || false}, ${sqlS(o.sabit)})::text;`;
+const kr = (sql) => { const r = spawnSync("sh", ["-c", PSQL], { input: sql, encoding: "utf8" }); return r.status === 0 ? { ok: r.stdout.trim() } : { hata: (r.stderr.match(/KR1[0-9]{2}/) || ["?"])[0] }; };
+const g1 = kr(gq({}));
+yaz("SG1 doğru onay → sunucu KENDİ satırlarını ve aynı satırlardan rezervasyonu döndürür (istemcininkiyle birebir)",
+  !!g1.ok && (() => { const o = JSON.parse(g1.ok); return JSON.stringify(o.receteSabit.map(satirMetni)) === JSON.stringify(ekJs.satirlar.map(satirMetni)) && o.ozet === ekJs.ozet
+    && JSON.stringify(o.rezervasyonlar.map(rezMetni)) === JSON.stringify(E.srecEmirRezervasyonlari({ id: "E", bedenMiktarlari: ek.bm }, ekJs.satirlar).map(rezMetni)); })());
+yaz("SG2 başlamış emir → KR105 (doğru onayla bile değişmez)", kr(gq({ baslamis: true })).hata === "KR105");
+yaz("SG3 iptal emir → KR105", kr(gq({ iptal: true })).hata === "KR105");
+yaz("SG4 değişiklik yok (sabit = güncel) → KR106", kr(gq({ sabit: ekJs.ozet, eski: ekJs.ozet })).hata === "KR106");
+yaz("SG5 onaylanan farkın eski ucu emrin reçetesi değil (arada güncellendi) → KR106", kr(gq({ eski: "e".repeat(64) })).hata === "KR106");
+yaz("SG6 onaylanan yeni uç sunucununki değil (sipariş arada değişti) / yok → KR100", kr(gq({ yeni: "0".repeat(64) })).hata === "KR100" && kr(gq({ yeni: null })).hata === "KR100");
+const bozuk = JSON.parse(JSON.stringify(ek.gler));
+delete bozuk[Object.keys(bozuk)[0]];
+const bozukJs = E.srecEmirSonucu(bozuk, ek.baglar, "E", ek.bedenler);
+yaz("SG7 güncel sonuç hatalı (kalem iptal → bağsız / çakışma) → KR101 (istemci özeti doğru olsa bile)", !bozukJs.hatalar.length || kr(gq({ gler: bozuk, yeni: bozukJs.ozet })).hata === "KR101");
+yaz("SG8 eski kayıt (sabit reçete yok) → KR106; kapı eski kayda takılmaz", kr(gq({ sabit: null })).hata === "KR106" && kr(kq({ sabit: null })).hata === undefined);
+yaz("SK1 iş verme: sabit ≠ güncel → KR107; sabit = güncel → serbest; başlamış → serbest; iptal → KR107",
+  kr(kq({ sabit: eskiOzet })).hata === "KR107" && kr(kq({ sabit: ekJs.ozet })).hata === undefined && kr(kq({ sabit: eskiOzet, baslamis: true })).hata === undefined && kr(kq({ sabit: ekJs.ozet, iptal: true })).hata === "KR107");
 process.exit(farkli || bas ? 1 : 0);

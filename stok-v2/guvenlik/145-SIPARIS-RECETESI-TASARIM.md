@@ -45,6 +45,8 @@ Bu iki belgedeki kurallar burada genelleşmiş hâliyle korunur:
 | Y11 | **Tek sonuç reçetesi:** MRP, rezervasyon ve tüketim aynı sonuç reçetesini kullanır (§3.8). |
 | Y12 | **MRP beklemez (3 Aralık):** sipariş değişince MRP hemen güncel sonuç reçetesini kullanır; üretim emrini ya da yeniden sabitlemeyi beklemez. Yalnız **başlamış** emir kendi sabit reçetesiyle sayılır. |
 | Y13 | **O12 kesin:** ambalaj değiştirilmezse standart reçetedeki renkler kullanılır ve kısa özette gösterilir; eksik veya geçersiz durumda sipariş onayı durur; panel başlangıçta kapalı, ikonla açılır. |
+| Y14 | **O14 kesin (3 Aralık):** otomatik yeniden sabitleme yok. Başlamamış emirde fark gösterilir; kullanıcı onayıyla reçete ve rezervasyon tek işlemde güncellenir; güncellenene kadar o emirde iş verme durur. Başlamış emir değişmez (149 §2). |
+| Y15 | **Açık bağ (3 Aralık):** üretim–sipariş kalemi bağı kimlik + beden + miktarla açık kayıt; sırayla dağıtım (K-9) yok. Değişikliğin sahibi kalem kimliği (O1 güncellendi). Aynı bedende farklı reçeteli kalemler aynı emre bağlanamaz (149 §3). |
 
 ## 1. Bugünkü durum (kod incelemesi)
 
@@ -445,7 +447,7 @@ Yerelde sınandı (b12 kopyası); veri önce / sonra aynı, LF = CRLF.
 
 | # | Soru | Öneri |
 |---|---|---|
-| O1 | Değişikliğin kapsamı: model (sipariş + ürün + renk) + isteğe bağlı beden listesi | Evet. Kalem kimliğiyle değil beden kimliğiyle (kalemler birleşir / bölünür). |
+| O1 | Değişikliğin kapsamı | **Güncellendi (Y15):** değişikliğin sahibi KALEM kimliği + isteğe bağlı beden listesi. Kalem yeni yapıda bölünmez (kısmi planlama bağ kaydıdır); farklı değişiklikli kalemler birleşmez (149 O19). |
 | O2 | Sabitleme anı | Planlamada (emir açılışı). Başlama ilk verilen / tüketim / tamamlanan adım. |
 | O3 | Taslak değişiklikler MRP'de | Yalnız onaylılar; taslak "onay bekleyen değişiklik" olarak uyarılır. Planlama taslak varken o modeli açmaz. |
 | O4 | Eklenen malzeme yeni bir proses isterse | İlk sürümde yalnız ürünün mevcut adımları; yeni adım ayrı karar (işçilik ücreti, adım sırası). |
@@ -458,3 +460,4 @@ Yerelde sınandı (b12 kopyası); veri önce / sonra aynı, LF = CRLF.
 | O11 | Rezervasyon defterinin eski istemciye karşı korunması | Aşama 2'de çözüm seçilecek (satır doğrulaması ya da sabit emirli satırların ayrı yazım yolu). |
 | O12 | Ambalaj seçimi her siparişte zorunlu mu | **Karar (Y13):** hayır; dokunulmazsa standart renk, kısa özette görünür. Eksik / geçersiz durumda onay durur. |
 | O13 | Sipariş geneli kapsam yalnız ambalaj mı | **Ekranla onaylandı:** evet. Diğer malzemeler kalemde; ileride "tüm modellere uygula" kısayolu kalem kayıtları üretir. |
+| O14–O20 | Aşama 1 eki | 149 §7. |

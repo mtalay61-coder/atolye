@@ -152,6 +152,15 @@ function srecHata(hatalar, kod, ref, ileti) {
   hatalar.push({ kod, ref: srecM(ref), ileti });
 }
 
+// Hammadde tarafı kimlik (O15): satırda renk / ölçü ADI yazılı ama kimliği yoksa varyant ADLA aranmaz ve "renksiz / ölçüsüz" de sayılmaz
+// (yanlış varyanttan tüketim olurdu) — hata. Ad boşsa (yalnız boşluk dahil) renksiz / ölçüsüz satırdır. "Standart" / "Renksiz" adı da
+// kimliksizse hata: canlıda gerçek bir "Standart" renk kaydı var; hangisi kastedildiği tahmin edilmez.
+const srecAdDolu = (x) => srecM(x).replace(/[ \t\n\r]/g, "") !== "";
+function srecHammaddeKimlikHatalari(hatalar, r, renkDe) {
+  if (renkDe && srecAdDolu(r.renk) && srecM(r.renkId) === "") srecHata(hatalar, "SATIR_RENK_KIMLIKSIZ", srecM(r.id), `Reçete satırında hammadde rengi adla yazılı ("${srecM(r.renk)}"), kimliği yok`);
+  if (srecAdDolu(r.beden) && srecM(r.olcuId) === "") srecHata(hatalar, "SATIR_OLCU_KIMLIKSIZ", srecM(r.id), `Reçete satırında hammadde ölçüsü adla yazılı ("${srecM(r.beden)}"), kimliği yok`);
+}
+
 // ---- TEK BEDEN İÇİN SONUÇ REÇETESİ ---------------------------------------------------------------
 // g: { standart, kalem: { urunId, renkId }, siparisGeneli: [ambalaj kaydı], degisiklikler: [kalem değişikliği], katalog }
 //   Sipariş geneli ambalaj kaydı: { id, hedefHammaddeId, renkId } ya da { id, hedefHammaddeId, kullanilmaz: true }
@@ -166,6 +175,17 @@ function srecBedenSonucu(g, olcuId) {
   const katalog = g.katalog || {}, kalem = g.kalem || {};
   const hatalar = [], satirlar = [];
   const degisiklikler = g.degisiklikler || [];
+  // KİMLİK DENETİMİ (O15, 3 Aralık): standart satırın mamul kimliği eksikse satır hiçbir kaleme TAHMİNLE bağlanmaz; ama sessizce de
+  // düşmez — hata olur ve bu hata sonuç reçetesinin parçası olduğu için sipariş onayını, emir sabitlemeyi, onaylı güncellemeyi ve
+  // (başlamamış emirde) iş vermeyi durdurur. Satır kimliği / mamul renk kimliği yoksa ürünün HER kalemi durur (hangi renge ait olduğu
+  // bilinemez); bu kalemin renginde ama beden kimliği yoksa bu kalemin her bedeni durur.
+  for (const r of g.standart || []) {
+    if (!r || typeof r !== "object" || Array.isArray(r) || !r.hammaddeUrunId) continue;
+    if (!r.id) srecHata(hatalar, "SATIR_KIMLIKSIZ", srecM(r.hammaddeUrunId), "Reçete satırının kimliği yok");
+    else if (!r.mamulRenkId) srecHata(hatalar, "SATIR_KIMLIKSIZ", srecM(r.id), "Reçete satırının mamul renk kimliği yok");
+    else if (kalem.renkId && r.mamulRenkId === kalem.renkId && r.mamulBeden !== SREC_TUM_BEDENLER && !r.mamulOlcuId)
+      srecHata(hatalar, "SATIR_KIMLIKSIZ", srecM(r.id), "Reçete satırının mamul beden kimliği yok");
+  }
   const std = (g.standart || []).filter((r) => r && r.id && r.hammaddeUrunId && srecSatirKalemde(r, kalem) && srecSatirBedende(r, olcuId));
   std.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 
@@ -212,11 +232,13 @@ function srecBedenSonucu(g, olcuId) {
         } else if (!v || !v.aktif) {
           srecHata(hatalar, "AMBALAJ_VARYANT_YOK", r.id, `${(srecHammadde(katalog, r.hammaddeUrunId) || {}).ad || r.hammaddeUrunId}: seçilen renk satırın ölçüsünde tanımlı / etkin değil`);
         } else {
+          srecHammaddeKimlikHatalari(hatalar, r, false);   // renk seçimden geldi; ölçü hâlâ satırdan
           satirlar.push({ ...temel, id: `${r.id}~${sec.id}`, kaynak, degisiklikId: sec.id, renkId: srecM(v.renkId) });
           continue;
         }
       }
     }
+    srecHammaddeKimlikHatalari(hatalar, r, true);
     satirlar.push(temel);
   }
 
@@ -357,73 +379,249 @@ function srecSabitle(g, olcuIdleri, setSurumu) {
   if (ks.hatalar.length) return { hata: ks.hatalar };
   return { receteSabit: ks.satirlar, bilgi: { surum: SREC_SURUM, setSurumu: setSurumu || 0, ozet: ks.ozet } };
 }
-// Başlamış emir: verilen kaydı, geçerli tüketim fişi ya da tamamlanmış adım. Başlamış emir yeniden sabitlenmez (Y8); başlamamışta
-// yalnız AÇIK işlemle — bu işlev karar vermez, yalnız izin verilip verilmediğini söyler.
+
+// ---- BAŞLAMIŞ EMİR ------------------------------------------------------------------------------
+// Başlamış emir: verilen kaydı, geçerli tüketim fişi ya da tamamlanmış adım. Başlamış emrin reçetesi ve rezervasyonu DEĞİŞMEZ (Y8,
+// kullanıcı 3 Aralık: "Başlamış emir değişmesin"). Başlamamışta yalnız kullanıcı onaylı güncelleme (srecEmirReceteGuncelle).
 function srecEmirBaslamisMi(emir) {
   return !!(emir && ((emir.verilenSayisi || 0) > 0 || (emir.tuketimFisSayisi || 0) > 0 || (emir.tamamlananProsesler || []).length > 0));
 }
 function srecYenidenSabitlenebilirMi(emir) {
-  return !!(emir && emir.receteSabit && !srecEmirBaslamisMi(emir));
+  return !!(emir && emir.receteSabit && emir.receteSabitBilgi && !emir.iptal && !srecEmirBaslamisMi(emir));
 }
 
-// ---- MRP: TEK SONUÇ REÇETESİYLE İHTİYAÇ ----------------------------------------------------------
-// Kullanıcı (3 Aralık): "Sipariş değiştiğinde o MRP güncel olsun, üretim emrini beklemeye gerek yok." Bu yüzden:
-//   · planlanmamış miktar            → kalemin GÜNCEL onaylı sonuç reçetesi;
-//   · BAŞLAMAMIŞ emre bağlı miktar  → yine GÜNCEL onaylı sonuç (emrin bedenleri için). Emrin sabit reçetesi bundan farklıysa emir
-//                                     "yeniden sabitleme bekliyor" listesine girer (sabit reçete KENDİLİĞİNDEN değişmez; Y8);
-//   · BAŞLAMIŞ emre bağlı miktar    → EMRİN SABİT reçetesi (başlamış üretim sonraki değişikliklerden etkilenmez).
-// Bir adet ya planlanmamışta ya emirde sayılır: kalem başına planlanmamış = max(0, sipariş − emirlere bağlanan). Emir siparişten fazla
-// planlandıysa emrin ihtiyacı yine emrin tamamıdır (gerçekten üretilecek), planlanmamış 0 kalır (eksiye düşmez, iki kez sayılmaz).
-// Emrin tamamlanmış adımlarının satırları ihtiyaçtan düşer (bugünkü MRP ile aynı kural).
-// m: { kalemler: [{ urunId, renkId, olcuId, miktar, degisiklikler }], emirler: [{ id, urunId, renkId, bedenMiktarlari: { olcuId: n },
-//      receteSabit, receteSabitBilgi, tamamlananProsesler, verilenSayisi, tuketimFisSayisi }], standartlar, siparisGeneli, katalog }
-function srecSiparisIhtiyaci(m) {
-  const plan = new Map();
-  for (const e of m.emirler || []) {
-    Object.entries(e.bedenMiktarlari || {}).forEach(([o, n]) => {
-      const a = `${e.urunId}|${e.renkId}|${o}`;
-      plan.set(a, srecSayi((plan.get(a) || 0) + Number(n || 0)));
-    });
+// ---- ÜRETİM – SİPARİŞ KALEMİ BAĞI (açık; kimlik + beden + miktar) ---------------------------------
+// Kullanıcı (3 Aralık): "K-9'daki sırayla miktar dağıtımını yeni yapı için kullanma. Üretim–sipariş kalemi bağını kimlik ve beden
+// miktarıyla açık kur." Eski yol (078) kalemi böler ve kaleme `planlama.referansNo` yazar; aynı ürün+renk+bedende iki kalem varsa
+// hangi adedin hangi emirde olduğu SIRAYA göre çıkarılıyordu. Yeni yapıda bu çıkarım YOK: her bağ tek bir kayıttır.
+//   Kalem: { id, urunId, renkId, bedenMiktarlari: { olcuId: n }, degisiklikler, iptal? }   — reçetenin sahibi kalemdir (kimlikle)
+//   Emir:  { id, urunId, renkId, bedenMiktarlari, receteSabit, receteSabitBilgi, tamamlananProsesler, verilenSayisi, tuketimFisSayisi, iptal? }
+//   Bağ:   { id, emirId, kalemId, olcuId, miktar, iptal? }   — "bu emrin şu bedenindeki şu kadar adet, şu kalemin siparişidir"
+// Kurallar:
+//   · Bir kalemin bir bedeninde planlanmamış = max(0, kalem miktarı − o kaleme / bedene AKTİF bağların toplamı). İptal kalemde 0.
+//   · Aktif bağ: bağ iptal değil VE emri var, iptal değil. Emir / bağ iptal olunca miktar planlanmamışa kendiliğinden döner.
+//   · Bağ, kalemin o bedendeki sipariş miktarını ve emrin o bedendeki üretim miktarını aşamaz (yeni bağ kurulurken durdurur).
+//     Sipariş sonradan azaltılırsa aşım bağ silinmeden görünür (BAG_SIPARISI_ASIYOR): planlanmamış eksiye düşmez, emir tam sayılır.
+const srecPozitifMiktar = (n) => typeof n === "number" && Number.isFinite(n) && n > 0 && srecSayi(n) === n;
+const srecKalemMiktari = (k, o) => (k && !k.iptal ? srecSayi((k.bedenMiktarlari || {})[o]) : 0);
+const srecEmirMiktari = (e, o) => (e && !e.iptal ? srecSayi((e.bedenMiktarlari || {})[o]) : 0);
+const srecHarita = (liste) => new Map((liste || []).filter((x) => x && x.id).map((x) => [x.id, x]));
+
+function srecAktifBaglar(m) {
+  const emir = srecHarita(m.emirler);
+  return (m.baglar || []).filter((b) => b && !b.iptal && emir.has(b.emirId) && !emir.get(b.emirId).iptal);
+}
+
+// Bağ doğrulaması. Planlamada (yeni / değişen bağ) BÜTÜN hatalar kaydı durdurur; MRP'de uyarı olarak listelenir.
+function srecBagHatalari(m) {
+  const hatalar = [], kalem = srecHarita(m.kalemler), emir = srecHarita(m.emirler);
+  const gorulen = new Set(), kalemTop = new Map(), emirTop = new Map();
+  for (const b of m.baglar || []) {
+    if (!b || b.iptal) continue;
+    if (!b.id || gorulen.has(b.id)) { srecHata(hatalar, "BAG_TEKRAR", srecM(b.id), "Bağ kimliği boş ya da iki kez kullanılmış"); continue; }
+    gorulen.add(b.id);
+    const e = emir.get(b.emirId), k = kalem.get(b.kalemId);
+    if (!e) { srecHata(hatalar, "BAG_EMIR_YOK", b.id, "Bağın üretim emri bulunamadı"); continue; }
+    if (e.iptal) continue;   // iptal emrin bağı hiçbir adet bağlamaz; adet planlanmamışa döner
+    if (!k) { srecHata(hatalar, "BAG_KALEM_YOK", b.id, "Bağın sipariş kalemi bulunamadı"); continue; }
+    if (k.urunId !== e.urunId || k.renkId !== e.renkId) { srecHata(hatalar, "BAG_URUN_UYUMSUZ", b.id, "Kalemin ürünü / rengi emrinkiyle aynı değil"); continue; }
+    if (!srecPozitifMiktar(b.miktar)) { srecHata(hatalar, "BAG_MIKTAR", b.id, "Bağ miktarı pozitif sayı değil (en çok 6 ondalık)"); continue; }
+    if (!(srecEmirMiktari(e, b.olcuId) > 0)) { srecHata(hatalar, "BAG_BEDEN_EMIRDE_YOK", b.id, "Emrin bu bedende üretimi yok"); continue; }
+    if (k.iptal) srecHata(hatalar, "BAG_KALEM_IPTAL", b.id, "Kalem iptal edildi; emir bu bedende siparişsiz kaldı");
+    else { const a = `${k.id}@${b.olcuId}`; kalemTop.set(a, srecSayi((kalemTop.get(a) || 0) + b.miktar)); }
+    const ea = `${e.id}@${b.olcuId}`;
+    emirTop.set(ea, srecSayi((emirTop.get(ea) || 0) + b.miktar));
   }
+  for (const [a, n] of kalemTop) {
+    const [kid, o] = a.split("@");
+    if (n > srecKalemMiktari(kalem.get(kid), o)) srecHata(hatalar, "BAG_SIPARISI_ASIYOR", a, `Bağlanan ${n}, kalemin bu bedendeki sipariş miktarından fazla`);
+  }
+  for (const [a, n] of emirTop) {
+    const [eid, o] = a.split("@");
+    if (n > srecEmirMiktari(emir.get(eid), o)) srecHata(hatalar, "BAG_EMRI_ASIYOR", a, `Bağlanan ${n}, emrin bu bedendeki üretim miktarından fazla`);
+  }
+  return srecHataTekil(hatalar);
+}
+
+function srecKalemG(m, k) {
+  return { standart: (m.standartlar || {})[k.urunId] || [], kalem: { urunId: k.urunId, renkId: k.renkId }, siparisGeneli: m.siparisGeneli || [],
+    degisiklikler: k.degisiklikler || [], katalog: m.katalog };
+}
+
+// ---- EMRİN SONUÇ REÇETESİ (bağlı kalemlerden) ---------------------------------------------------------
+// Çekirdek (sunucuda srec_emir_sonucu ile birebir): gler = { kalemId: g } (yalnız iptal olmayan, emrin ürün+rengindeki kalemler),
+// baglar = emrin aktif bağları [{ kalemId, olcuId }], bedenler = emrin üretim miktarı olan bedenleri.
+// Emrin her bedeni o bedende bağlı kalem(ler)in sonucundan gelir. Aynı bedende iki kalem bağlıysa sonuçları AYNI olmalı (145 §5.3:
+// farklı reçete → ayrı emir): farklıysa EMIR_RECETE_CAKISMA. Bağı kalmamış bedende (kalem iptal / bağ kaldırıldı) güncel reçete
+// türetilemez: EMIR_BEDEN_BAGSIZ. İkisi de tahminle çözülmez; emrin reçetesi güncellenmez, iş verme durur, karar kullanıcının.
+function srecEmirSonucu(gler, baglar, emirId, bedenler) {
+  const satirlar = [], hatalar = [];
+  for (const o of [...new Set(bedenler || [])].sort()) {
+    const kids = [...new Set((baglar || []).filter((b) => b.olcuId === o && gler[b.kalemId]).map((b) => b.kalemId))].sort();
+    if (!kids.length) { srecHata(hatalar, "EMIR_BEDEN_BAGSIZ", `${emirId}@${o}`, "Bu bedende emre bağlı (iptal olmayan) sipariş kalemi yok"); continue; }
+    const sonuclar = kids.map((id) => srecBedenSonucu(gler[id], o));
+    sonuclar.forEach((s) => hatalar.push(...s.hatalar));
+    const oz = sonuclar.map((s) => srecOzet(s.satirlar));
+    if (oz.some((x) => x !== oz[0])) { srecHata(hatalar, "EMIR_RECETE_CAKISMA", `${emirId}@${o}`, `Bu bedende bağlı kalemlerin reçeteleri farklı (${kids.join(", ")}) — ayrı emir gerekir`); continue; }
+    satirlar.push(...sonuclar[0].satirlar);
+  }
+  const sirali = srecSirala(satirlar);
+  return { satirlar: sirali, hatalar: srecHataTekil(hatalar), ozet: srecOzet(sirali) };
+}
+// Uygulama tarafı: m'den çekirdeğin girdisini kurar (sunucu Aşama 2'de aynı girdiyi kendi tablolarından kurar).
+function srecEmirGirdisi(m, emir) {
+  const kalem = srecHarita(m.kalemler), gler = {};
+  const baglar = srecAktifBaglar(m).filter((b) => b.emirId === emir.id).map((b) => ({ kalemId: b.kalemId, olcuId: b.olcuId }));
+  baglar.forEach((b) => {
+    const k = kalem.get(b.kalemId);
+    if (k && !k.iptal && k.urunId === emir.urunId && k.renkId === emir.renkId) gler[k.id] = srecKalemG(m, k);
+  });
+  const bedenler = Object.keys(emir.bedenMiktarlari || {}).filter((o) => srecEmirMiktari(emir, o) > 0);
+  return { gler, baglar, bedenler };
+}
+function srecEmirGuncelSonucu(m, emir) {
+  const x = srecEmirGirdisi(m, emir);
+  return srecEmirSonucu(x.gler, x.baglar, emir.id, x.bedenler);
+}
+// Emir ilk kez kurulurken sabitleme: bağlı kalemlerin o anki sonucu. Hata varsa sabitlenmez.
+function srecEmirSabitle(m, emir, setSurumu) {
+  const s = srecEmirGuncelSonucu(m, emir);
+  if (s.hatalar.length) return { hata: s.hatalar };
+  return { receteSabit: s.satirlar, bilgi: { surum: SREC_SURUM, setSurumu: setSurumu || 0, ozet: s.ozet } };
+}
+
+// ---- REÇETE FARKI (kullanıcıya gösterilen) ------------------------------------------------------------
+// Satırlar (standart satır | eklenen malzeme) + mamul bedeni ile eşlenir: "toka değişti" çıkan + eklenen değil DEĞİŞEN görünür.
+// Karşılaştırılan alanlar özete giren alanların hepsi (anahtardakiler hariç); böylece "fark boş" ⇔ "özet aynı" (birim testinde sınanır).
+const SREC_FARK_ALANLARI = ["durum", "kaynak", "degisiklikId", "hammaddeUrunId", "varyantId", "renkId", "olcuId", "miktar", "birimId", "proses", "aciklama", "eklemeId", "mamulRenkId"];
+const srecFarkAnahtari = (r) => `${r.standartSatirId || r.eklemeId || r.id}@${r.mamulOlcuId}`;
+function srecReceteFarki(eski, yeni) {
+  const a = new Map((eski || []).map((r) => [srecFarkAnahtari(r), r])), b = new Map((yeni || []).map((r) => [srecFarkAnahtari(r), r]));
+  const eklenen = [], cikan = [], degisen = [];
+  for (const [k, r] of b) if (!a.has(k)) eklenen.push({ anahtar: k, yeni: r });
+  for (const [k, r] of a) {
+    if (!b.has(k)) { cikan.push({ anahtar: k, eski: r }); continue; }
+    const y = b.get(k), alanlar = {};
+    SREC_FARK_ALANLARI.forEach((f) => {
+      const x = f === "miktar" ? srecSayiMetni(r[f]) : srecM(r[f]), z = f === "miktar" ? srecSayiMetni(y[f]) : srecM(y[f]);
+      if (x !== z) alanlar[f] = [r[f], y[f]];
+    });
+    if (Object.keys(alanlar).length) degisen.push({ anahtar: k, eski: r, yeni: y, alanlar });
+  }
+  const sir = (l) => l.sort((p, q) => (p.anahtar < q.anahtar ? -1 : p.anahtar > q.anahtar ? 1 : 0));
+  sir(eklenen); sir(cikan); sir(degisen);
+  return { eklenen, cikan, degisen, ayni: !eklenen.length && !cikan.length && !degisen.length };
+}
+
+// ---- REZERVASYON (sabit reçeteden) ---------------------------------------------------------------
+// Etkin satır × emrin o bedendeki miktarı; varyant başına toplam. Sunucuda srec_emir_rezervasyon ile aynı.
+function srecEmirRezervasyonlari(emir, satirlar) {
+  const t = new Map();
+  for (const r of satirlar || []) {
+    if (r.durum !== "etkin") continue;
+    const n = srecSayi((emir.bedenMiktarlari || {})[r.mamulOlcuId]);
+    if (!(n > 0)) continue;
+    if (!t.has(r.varyantId)) t.set(r.varyantId, { emirId: emir.id, varyantId: r.varyantId, hammaddeUrunId: r.hammaddeUrunId, renkId: r.renkId, olcuId: r.olcuId, birimId: r.birimId, miktar: 0 });
+    const x = t.get(r.varyantId);
+    x.miktar = srecSayi(x.miktar + srecSayi(srecSayi(r.miktar) * n));
+  }
+  return [...t.values()].sort((p, q) => (p.varyantId < q.varyantId ? -1 : p.varyantId > q.varyantId ? 1 : 0));
+}
+
+// ---- EMRİN DURUMU, İŞ VERME KAPISI, ONAYLI GÜNCELLEME (O14) --------------------------------------
+// Kullanıcı (3 Aralık, O14): "Otomatik yeniden sabitleme yapma. Başlamamış emirde farkı göster; kullanıcı onayıyla reçete ve
+// rezervasyonu tek işlemde güncelle. Güncellenene kadar o emirde iş verme dursun. Başlamış emir değişmesin."
+// Eski kayıt (receteSabit / receteSabitBilgi yok): bu kurallar UYGULANMAZ, kayda dokunulmaz (Y9) — bugünkü akışta kalır.
+function srecEmirDurumu(m, emir) {
+  if (!emir || !emir.receteSabit || !emir.receteSabitBilgi) return { yeniYapi: false, isVermeEngeli: null };
+  const baslamis = srecEmirBaslamisMi(emir);
+  if (emir.iptal) return { yeniYapi: true, iptal: true, baslamis, isVermeEngeli: { kod: "EMIR_IPTAL", ileti: "Emir iptal edildi" } };
+  if (baslamis) return { yeniYapi: true, baslamis: true, guncellemeBekliyor: false, isVermeEngeli: null };
+  const guncel = srecEmirGuncelSonucu(m, emir);
+  const guncellemeBekliyor = guncel.ozet !== emir.receteSabitBilgi.ozet;
+  let isVermeEngeli = null;
+  if (guncel.hatalar.length) isVermeEngeli = { kod: "RECETE_GUNCELLENEMEZ", ileti: "Emrin güncel reçetesi hesaplanamıyor (eksik / geçersiz) — iş verilemez", hatalar: guncel.hatalar };
+  else if (guncellemeBekliyor) isVermeEngeli = { kod: "RECETE_GUNCELLEME_BEKLIYOR", ileti: "Sipariş reçetesi değişti; farkı onaylayıp emrin reçetesini güncelleyin — o zamana kadar iş verilemez" };
+  return { yeniYapi: true, baslamis: false, guncel, fark: srecReceteFarki(emir.receteSabit, guncel.satirlar), guncellemeBekliyor, isVermeEngeli };
+}
+function srecIsVermeKapisi(m, emir) {
+  return srecEmirDurumu(m, emir).isVermeEngeli;
+}
+// Tek işlem: yeni sabit reçete + bilgi + emrin rezervasyonlarının TAMAMI (eskilerin yerine). Sunucu (Aşama 2) aynı içeriği tek
+// transaction'da yazar; istemci yalnız ekranda onayladığı farkın iki ucunun özetini gönderir (onay = { eskiOzet, yeniOzet }).
+// Ret: ESKI_KAYIT · EMIR_IPTAL · EMIR_BASLAMIS · RECETE_GECERSIZ · DEGISIKLIK_YOK ·
+//      GORULEN_FARK_ESKI (onaylanan farkın "eski" ucu artık emrin reçetesi değil: arada başka güncelleme oldu) ·
+//      OZET_FARKLI (onaylanan "yeni" uç sunucunun hesapladığından farklı: sipariş arada yine değişti).
+function srecEmirReceteGuncelle(m, emir, onay, setSurumu) {
+  if (!emir || !emir.receteSabit || !emir.receteSabitBilgi) return { hata: "ESKI_KAYIT" };
+  if (emir.iptal) return { hata: "EMIR_IPTAL" };
+  if (srecEmirBaslamisMi(emir)) return { hata: "EMIR_BASLAMIS" };
+  const guncel = srecEmirGuncelSonucu(m, emir);
+  if (guncel.hatalar.length) return { hata: "RECETE_GECERSIZ", hatalar: guncel.hatalar };
+  if (guncel.ozet === emir.receteSabitBilgi.ozet) return { hata: "DEGISIKLIK_YOK" };
+  if (!onay || onay.eskiOzet !== emir.receteSabitBilgi.ozet) return { hata: "GORULEN_FARK_ESKI" };
+  if (onay.yeniOzet !== guncel.ozet) return { hata: "OZET_FARKLI" };
+  const yeni = { ...emir, receteSabit: guncel.satirlar,
+    receteSabitBilgi: { surum: SREC_SURUM, setSurumu: setSurumu || emir.receteSabitBilgi.setSurumu || 0, ozet: guncel.ozet,
+      oncekiOzet: emir.receteSabitBilgi.ozet, guncellemeSayisi: (emir.receteSabitBilgi.guncellemeSayisi || 0) + 1 } };
+  return { emir: yeni, rezervasyonlar: srecEmirRezervasyonlari(yeni, guncel.satirlar), fark: srecReceteFarki(emir.receteSabit, guncel.satirlar) };
+}
+
+// ---- MRP: TEK SONUÇ REÇETESİYLE İHTİYAÇ (açık bağla) --------------------------------------------
+// Kullanıcı (3 Aralık): "Sipariş değiştiğinde o MRP güncel olsun, üretim emrini beklemeye gerek yok." + O14 + açık bağ:
+//   · planlanmamış (kalem, beden)   → KALEMİN kendi güncel onaylı sonucu × (kalem miktarı − aktif bağlar), eksiye düşmez;
+//   · BAŞLAMAMIŞ emir                → emrin GÜNCEL sonucu (bağlı kalemlerden) × emrin beden miktarı. Sabit reçeteden farklıysa emir
+//                                      `guncellemeBekleyen` listesinde (kendiliğinden değişmez; iş verme durur). Güncel sonuç
+//                                      hesaplanamıyorsa (bağsız beden / çakışma / hata) sabit reçete sayılır, emir `guncellenemeyen`de;
+//   · BAŞLAMIŞ emir                  → emrin SABİT reçetesi, tamamlanan adımlar düşülür;
+//   · iptal emir                     → sayılmaz (bağları da düşer → adet planlanmamışa döner);
+//   · eski kayıt (sabit reçetesiz)   → bu hesaba girmez, `kapsamDisi` (bugünkü MRP yolunda; dokunulmaz).
+// Bir adet ya planlanmamışta ya emirde sayılır: bağ ≤ kalem miktarı olduğu sürece toplam = sipariş (+ emrin siparişsiz fazlası).
+// m: { kalemler, emirler, baglar, standartlar, siparisGeneli, katalog }
+function srecSiparisIhtiyaci(m) {
   const toplam = new Map();
-  const ekle = (r, n, kaynakAnahtari) => {
+  const ekle = (r, n, kaynak) => {
     if (!(n > 0) || r.durum !== "etkin") return;
     const a = r.varyantId || `${r.hammaddeUrunId}|${r.renkId}|${r.olcuId}`;
     if (!toplam.has(a)) toplam.set(a, { varyantId: r.varyantId, hammaddeUrunId: r.hammaddeUrunId, renkId: r.renkId, olcuId: r.olcuId, birimId: r.birimId, gereken: 0, planlanmamis: 0, emirden: {} });
-    const t = toplam.get(a), x = srecSayi(r.miktar * n);
+    const t = toplam.get(a), x = srecSayi(srecSayi(r.miktar) * n);
     t.gereken = srecSayi(t.gereken + x);
-    if (kaynakAnahtari === null) t.planlanmamis = srecSayi(t.planlanmamis + x);
-    else t.emirden[kaynakAnahtari] = srecSayi((t.emirden[kaynakAnahtari] || 0) + x);
+    if (kaynak === null) t.planlanmamis = srecSayi(t.planlanmamis + x);
+    else t.emirden[kaynak] = srecSayi((t.emirden[kaynak] || 0) + x);
   };
-  // Kalemin (ürün + renk) değişiklikleri — aynı grubun beden satırları aynı değişiklik kümesini taşır; ilk dolu olan alınır.
-  const grupDegisiklikleri = (urunId, renkId) => ((m.kalemler || []).find((k) => k.urunId === urunId && k.renkId === renkId && k.degisiklikler) || {}).degisiklikler || [];
-  const gBul = (urunId, renkId) => ({ standart: (m.standartlar || {})[urunId] || [], kalem: { urunId, renkId }, siparisGeneli: m.siparisGeneli, degisiklikler: grupDegisiklikleri(urunId, renkId), katalog: m.katalog });
+  const bagli = new Map();
+  srecAktifBaglar(m).forEach((b) => { const a = `${b.kalemId}@${b.olcuId}`; bagli.set(a, srecSayi((bagli.get(a) || 0) + srecSayi(b.miktar))); });
 
-  const planlanmamislar = [];
+  // Planlanmamış miktarın sonucu hatalıysa (kimliksiz satır, varyant yok …) ihtiyaç yine hesaplanır ama kalem `kalemHatalari`nda
+  // listelenir: MRP eksik malzemeyi sessizce "yok" saymasın, ekran kalemi kırmızı göstersin (sipariş onayı zaten durur).
+  const planlanmamislar = [], kalemHatalari = [];
   for (const k of m.kalemler || []) {
-    const a = `${k.urunId}|${k.renkId}|${k.olcuId}`;
-    const ayrilan = Math.min(Number(k.miktar || 0), plan.get(a) || 0);   // aynı ürün+renk+bedende birden çok kalem: sırayla düşülür
-    plan.set(a, srecSayi((plan.get(a) || 0) - ayrilan));
-    const kalan = srecSayi(Number(k.miktar || 0) - ayrilan);
-    planlanmamislar.push({ urunId: k.urunId, renkId: k.renkId, olcuId: k.olcuId, planlanmamis: kalan });
-    if (kalan <= 0) continue;
-    srecBedenSonucu({ ...gBul(k.urunId, k.renkId), degisiklikler: k.degisiklikler || grupDegisiklikleri(k.urunId, k.renkId) }, k.olcuId).satirlar.forEach((r) => ekle(r, kalan, null));
-  }
-  const yenidenSabitlemeBekleyen = [], guncelKullanilan = [];
-  for (const e of m.emirler || []) {
-    const bitti = new Set(e.tamamlananProsesler || []);
-    let satirlar = e.receteSabit || [];
-    if (!srecEmirBaslamisMi(e)) {
-      const ks = srecKalemSonucu(gBul(e.urunId, e.renkId), Object.keys(e.bedenMiktarlari || {}));
-      satirlar = ks.satirlar;
-      guncelKullanilan.push(e.id);
-      if (!e.receteSabitBilgi || e.receteSabitBilgi.ozet !== ks.ozet) yenidenSabitlemeBekleyen.push(e.id);
+    const kh = [];
+    for (const o of Object.keys(k.bedenMiktarlari || {}).sort()) {
+      const siparis = srecKalemMiktari(k, o), bag = bagli.get(`${k.id}@${o}`) || 0;
+      const kalan = srecSayi(Math.max(0, siparis - bag));
+      planlanmamislar.push({ kalemId: k.id, olcuId: o, siparis, bagli: bag, planlanmamis: kalan });
+      if (kalan > 0) { const b = srecBedenSonucu(srecKalemG(m, k), o); kh.push(...b.hatalar); b.satirlar.forEach((r) => ekle(r, kalan, null)); }
     }
-    satirlar.forEach((r) => {
-      if (bitti.has(r.proses)) return;
-      ekle(r, Number((e.bedenMiktarlari || {})[r.mamulOlcuId] || 0), e.id);
-    });
+    if (kh.length) kalemHatalari.push({ kalemId: k.id, hatalar: srecHataTekil(kh) });
+  }
+  const guncelKullanilan = [], guncellemeBekleyen = [], guncellenemeyen = [], kapsamDisi = [];
+  for (const e of m.emirler || []) {
+    if (e.iptal) continue;
+    if (!e.receteSabit || !e.receteSabitBilgi) { kapsamDisi.push(e.id); continue; }
+    const bitti = new Set(e.tamamlananProsesler || []);
+    let satirlar = e.receteSabit;
+    if (!srecEmirBaslamisMi(e)) {
+      const gs = srecEmirGuncelSonucu(m, e);
+      if (gs.hatalar.length) guncellenemeyen.push({ emirId: e.id, hatalar: gs.hatalar });
+      else {
+        satirlar = gs.satirlar;
+        guncelKullanilan.push(e.id);
+        if (gs.ozet !== e.receteSabitBilgi.ozet) guncellemeBekleyen.push(e.id);
+      }
+    }
+    satirlar.forEach((r) => { if (!bitti.has(r.proses)) ekle(r, srecEmirMiktari(e, r.mamulOlcuId), e.id); });
   }
   const satirlar = [...toplam.values()].sort((a, b) => (`${a.hammaddeUrunId}|${a.varyantId}` < `${b.hammaddeUrunId}|${b.varyantId}` ? -1 : 1));
-  return { satirlar, planlanmamislar, guncelKullanilan, yenidenSabitlemeBekleyen };
+  return { satirlar, planlanmamislar, kalemHatalari, guncelKullanilan, guncellemeBekleyen, guncellenemeyen, kapsamDisi, bagUyarilari: srecBagHatalari(m) };
 }

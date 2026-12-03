@@ -76,6 +76,8 @@ Tasarım: `145-SIPARIS-RECETESI-TASARIM.md` (3. sürüm + Y12, Y13).
 
 ## 3. MRP: iki kez sayma yok, sipariş değişikliği hemen yansır
 
+> **Güncelleme (3 Aralık, 149):** bu bölümdeki "aynı ürün + renk + bedende sırayla düşme" (K-9) yeni yapıda KALDIRILDI; üretim–sipariş kalemi bağı açık kayıt (kimlik + beden + miktar). Ayrıntı 149 §3.
+
 Kullanıcı (3 Aralık): "Sipariş değiştiğinde o MRP güncel olsun, üretim emrini beklemeye gerek yok."
 
 | Miktar | Hangi reçete |
@@ -176,10 +178,10 @@ Bir adet ya planlanmamışta ya emirde sayılır. Emir siparişten fazla planlan
 
 | # | Konu | Öneri |
 |---|---|---|
-| O14 | Başlamamış emir sipariş değişince otomatik mi yeniden sabitlensin (rezervasyon ve tüketim de güncel olsun), yoksa açık işlemle mi? | Açık işlem (bugünkü tasarım), MRP zaten beklemiyor. Kullanıcı "beklemeye gerek yok" diyorsa otomatik seçenek tek satırlık kural değişikliği. |
-| O15 | Kimliksiz standart satır (`mamulRenkId` / `mamulOlcuId` yok) onayı durdurur | Canlıda kaç satır olduğunu ölçen salt okur tarama Aşama 2 öncesi hazırlanır (veri değiştirmez). |
-| O16 | Taslak değişiklikler MRP'ye girmez (O3) | Değişmedi; yalnız onaylılar. |
-| O17 | Eklenen malzemenin "yok" satırları | Kapsam denetimi (KR096 / KR098) için. Aşama 2'de sunucu kapsam denetimi bu satırları tanıyacak. |
+| O14 | Başlamamış emir sipariş değişince otomatik mi yeniden sabitlensin? | **Karar (3 Aralık):** otomatik değil; fark gösterilir, onayla reçete + rezervasyon tek işlemde; onaya kadar iş verme durur; başlamış emir değişmez. Uygulama ve testler: **149 §2**. |
+| O15 | Kimliksiz standart satır | Salt okur tarama hazır (**148**); kimlik denetimi beden hesabına alındı, durdurduğu işlemler **149 §4**. Eski reçeteler düzeltilmez. |
+| O16 | Taslak değişiklikler MRP'ye girmez (O3) | Değişmedi; tam metin **149 §5**. |
+| O17 | Eklenen malzemenin "yok" satırları | Tam metin **149 §5**; sunucu kapsam denetimi Aşama 2. |
 
 ## 7. Sonraki aşama (onay gerektirmeyen yerel iş)
 
