@@ -2525,7 +2525,7 @@ function donemKilidiEngel(tarihler, showToast, islem = "Kayıt") {
 }
 const SAYFA_SEKMESI_ALANI = { muhasebe: "odemetahsilat", cekler: "odemetahsilat", odemerapor: "odemetahsilat", bankaexcel: "odemetahsilat", teklif: "siparis" }; // teklif: v1.723.0, Sipariş'in alt sekmesi
 const SURUM_GECMISI = [
-    { surum: "1.744.114", tarih: "03.12.2026", eklenen: [], degisen: ["Çöp kutusunda \"İçerik\" ham veri yerine okunur özet gösteriyor: müşteri / ürün adları, tarihler, tutarlar, durum; sipariş ve teklif kalemleri, ürün varyantları, üretim beden dağılımı ve proses adımları tablo olarak. Ham kayıt \"Teknik ayrıntı (ham kayıt)\" düğmesiyle açılıyor. Teklif türü filtrede adıyla görünüyor"], duzeltilen: [] },
+    { surum: "1.744.114", tarih: "03.12.2026", eklenen: [], degisen: ["Çöp kutusunda \"İçerik\" ham veri yerine okunur özet gösteriyor: müşteri / ürün adları, tarihler, tutarlar, durum; sipariş ve teklif kalemleri, ürün varyantları, üretim beden dağılımı ve proses adımları tablo olarak. Ham kayıt \"Teknik ayrıntı (ham kayıt)\" düğmesiyle açılıyor; şifre benzeri alanların değeri orada da gizli. Müşteri / ürün silinmişse kayıtta saklı adı gösteriliyor. Teklif türü filtrede adıyla görünüyor"], duzeltilen: [] },
     { surum: "1.744.112", tarih: "03.12.2026", eklenen: [], degisen: [], duzeltilen: ["İş verilirken verilen hammadde teslimde, aynı hammadde / renk / boy için bu teslimde adedi olan reçete satırına tek satır olarak bağlanıyor (önceden kartın ilk satırına bağlanıyor, o beden emirde yoksa teslim KR089 ile reddediliyordu). Uygun satır yoksa teslim açıklayıcı iletiyle duruyor. Tek satır beden bazında dağılım göstermez"] },
     { surum: "1.744.110", tarih: "02.12.2026", eklenen: [], degisen: ["İş verirken kutu (değişken ambalaj), emirde kutu seçilmemişse verilen hammadde listesinde yer almıyor; kutu, kutunun düştüğü adımda üretim kartından seçiliyor"], duzeltilen: ["Atölye ve barkodlu atölye ekranından teslimde kutu seçilmemişse teslim yapılmıyor (önceden reçetedeki varsayılan kutu düşüyordu); teslim fişi basılmıyor, ileti veriliyor", "Barkodlu atölye ekranı sunucu teslimi reddettiğinde (herhangi bir nedenle) artık \"teslim edildi\" yazmıyor; \"teslim kaydedilmedi\" ve nedeni yazılıyor, iş elde açık kalıyor. Atölye ekranı da teslim fişini yalnız kayıt başarılıysa basıyor"] },
     { surum: "1.744.106", tarih: "02.12.2026", eklenen: ["Siparişte ve üretim kartında (kutunun düştüğü adımda) kutu rengi ya da \"Kutusuz\" seçimi (\"Kutusuz\" sunucu Paket R 16 ile)"], degisen: ["Reçete onayı kart başına: aynı adımda aynı hammaddenin her kartı ayrı; \"N. Renk\" kartı yalnız N bileşenli renkte; kutu kartı da aranır", "Kutu seçilmemişse reçetedeki varsayılan kutu düşmez; kutu adımında seçilmeden teslim alınmaz"], duzeltilen: [] },
@@ -35603,7 +35603,15 @@ function SiparisSezonlariPaneli({ tanimlar, onSave, showToast, siparisler }) {
 // "Teknik ayrıntı" altında, kapalı.
 // SAF: `copIcerikOzeti(k, { stok, cariler })` → { alanlar: [[etiket, değer]], tablolar: [{ baslik, sutunlar, satirlar }] } —
 // birim sınaması (test/birim-cop-icerik.js) doğrudan çağırır. Gizli alanlar (şifre, jeton) hiçbir türde gösterilmez.
-const COP_GIZLI_ALAN = /sifre|şifre|parola|password|token|jeton|hash|secret|anahtar$/i;
+// GİZLİ ALAN: 077 `GIZLI_ALAN` (çöpe yazarken atılan alanlar: şifre, parola, hash, token, apiKey, smtp…) TEMEL alınır, üstüne
+// jeton / …anahtar eklenir. Tanımlardan düşen kayıtlar zaten temizlenmiş gelir; ama kayıt sahibi alanı başka yoldan (eski sürüm,
+// sunucu arşivi, ileride eklenen tür) taşıyabilir — gösterimde İKİNCİ kez maskelenir: hem özette hem "Teknik ayrıntı"da.
+const COP_GIZLI_ALAN = new RegExp(`${GIZLI_ALAN.source}|jeton|anahtar$`, "i");
+// SAF: "Teknik ayrıntı" metni. Gizli alanın DEĞERİ "•••" olur (alan adı kalır: kullanıcı orada bir değer olduğunu görür ama okuyamaz),
+// her derinlikte (dizi içindeki nesneler dahil). birim-cop-icerik.js doğrudan sınar.
+function copHamMetin(veri) {
+    return JSON.stringify(veri == null ? null : veri, (key, val) => (key && COP_GIZLI_ALAN.test(key) ? "•••" : val), 2);
+}
 function copSayi(x, hane = 2) {
     const n = Number(x);
     if (!isFinite(n))
@@ -35621,12 +35629,21 @@ function copPara(tutar, pb) {
 }
 function copTarih(x, saatli) { return x ? tarihYaz(x, saatli) : ""; }
 function copEvetHayir(x) { return x ? "Evet" : "Hayır"; }
-// Kimlikten ad: bulunamazsa kimliği DEĞİL açıklamayı göster (kullanıcıya "cari-mwc2…" anlamsız).
-function copCariAdi(id, cariler) {
-    if (!id)
-        return "";
-    const c = (cariler || []).find((x) => x && x.id === id);
-    return c ? (c.unvan || c.ad || "(adsız cari)") : "(silinmiş cari)";
+// Kimlikten ad. Sıra: (1) cari bugün duruyorsa GÜNCEL ünvan (sonradan ad değiştiyse yeni adı); (2) duruyor değilse kaydın kendi
+// içinde sakladığı ad (`cariAd` — cari hareketi / çek hareketi yazıyor; `ustKayit.ad` — hareketin sahibi cari) KORUNUR;
+// (3) ikisi de yoksa "(silinmiş cari)". Kimlik dizisi ("cari-mwc2…") hiçbir durumda gösterilmez.
+function copCariAdi(id, cariler, yedekAd) {
+    const c = id ? (cariler || []).find((x) => x && x.id === id) : null;
+    if (c)
+        return c.unvan || c.ad || yedekAd || "(adsız cari)";
+    if (yedekAd)
+        return String(yedekAd);
+    return id ? "(silinmiş cari)" : "";
+}
+// Kaydın sahibi cari (çöp kaydının `ustKayit`'i) bu kimlikse adı yedek olarak verilir.
+function copUstCariAdi(k, id) {
+    const u = k && k.ustKayit;
+    return u && u.tur === "cari" && (!id || u.id === id) ? u.ad : "";
 }
 function copUrunAdi(id, ad, stok) {
     if (ad)
@@ -35686,7 +35703,7 @@ function copIcerikOzeti(k, baglam = {}) {
         case "siparis": {
             ekle("Sipariş no", v.siparisNo);
             ekle("Tip", v.tip);
-            ekle(v.tip === "Alış" ? "Tedarikçi" : "Müşteri", copCariAdi(v.cariId, cariler));
+            ekle(v.tip === "Alış" ? "Tedarikçi" : "Müşteri", copCariAdi(v.cariId, cariler, v.cariAd || v.cariUnvan || copUstCariAdi(k, v.cariId)));
             ekle("Sipariş tarihi", copTarih(v.tarih));
             ekle("Teslim tarihi", copTarih(v.teslimTarihi));
             ekle("Durum", v.durum);
@@ -35715,7 +35732,7 @@ function copIcerikOzeti(k, baglam = {}) {
         }
         case "teklif": {
             ekle("Teklif no", v.teklifNo);
-            ekle("Müşteri", copCariAdi(v.cariId, cariler));
+            ekle("Müşteri", copCariAdi(v.cariId, cariler, v.cariAd || v.cariUnvan || copUstCariAdi(k, v.cariId)));
             ekle("Tarih", copTarih(v.tarih));
             ekle("Geçerlilik", copTarih(v.gecerlilikTarihi || v.gecerlilik));
             ekle("Durum", v.durum);
@@ -35773,7 +35790,7 @@ function copIcerikOzeti(k, baglam = {}) {
             const adimlar = (v.prosesIlerleme || []).map((p) => {
                 const at = p.atamalar || [];
                 const teslim = at.filter((a) => a.tamamlandiMi).reduce((t, a) => t + (Number(a.miktar) || 0), 0);
-                const personel = [...new Set(at.map((a) => copCariAdi(a.personelId, cariler)).filter(Boolean))].join(", ");
+                const personel = [...new Set(at.map((a) => copCariAdi(a.personelId, cariler, a.personelAd)).filter(Boolean))].join(", ");
                 return [p.proses, p.tamamlandiMi ? "Tamamlandı" : at.some((a) => a.verildiMi) ? "Devam ediyor" : "Bekliyor", copSayi(teslim), personel];
             });
             if (adimlar.length)
@@ -35782,7 +35799,9 @@ function copIcerikOzeti(k, baglam = {}) {
         }
         case "stokHareketi": {
             const u = (stok || []).find((x) => x && x.id === v.urunId);
-            ekle("Ürün", u ? u.ad : (k.baslik || "").split(" · ")[0]);
+            // Ürün silinmişse: hareketin kendi `urunAd`'ı, yoksa çöp kaydının sahibi (`ustKayit.ad`), en son başlığın ürün kısmı.
+            const ustUrun = k.ustKayit && k.ustKayit.tur === "urun" ? k.ustKayit.ad : "";
+            ekle("Ürün", u ? u.ad : (v.urunAd || ustUrun || (k.baslik || "").split(" · ")[0] || (v.urunId ? "(silinmiş ürün)" : "")));
             ekle("Renk", olcuGoster(v.renk));
             ekle("Beden", olcuGoster(v.beden));
             ekle("Miktar", v.miktar != null ? `${Number(v.miktar) > 0 ? "+" : ""}${copSayi(v.miktar)} (${Number(v.miktar) > 0 ? "giriş" : "çıkış"})` : "");
@@ -35790,12 +35809,13 @@ function copIcerikOzeti(k, baglam = {}) {
             ekle("Tarih", copTarih(v.tarih, true));
             ekle("Fiş no", v.fisNo);
             ekle("Sipariş no", v.siparisNo);
-            ekle("Cari", copCariAdi(v.cariId, cariler));
+            ekle("Cari", copCariAdi(v.cariId, cariler, v.cariAd || copUstCariAdi(k, v.cariId)));
             ekle("Açıklama", v.aciklama);
             break;
         }
         case "cariHareketi": {
-            ekle("Cari", k.baslik);
+            // Başlık = silindiği andaki ünvan (100: `copaAt("cariHareketi", c.unvan, …)`); sahibi cari hâlâ duruyorsa güncel adı.
+            ekle("Cari", copCariAdi(k.ustKayit && k.ustKayit.tur === "cari" ? k.ustKayit.id : v.cariId, cariler, copUstCariAdi(k) || v.cariAd || k.baslik));
             ekle("Tarih", copTarih(v.tarih));
             ekle("Tutar", copPara(v.tutar, v.paraBirimi));
             ekle("Yön", v.yon === "borc" ? "Borç" : v.yon === "alacak" ? "Alacak" : v.yon);
@@ -35816,7 +35836,7 @@ function copIcerikOzeti(k, baglam = {}) {
             ekle("Vade", copTarih(v.vade));
             ekle("Durum", v.durum);
             ekle("Keşideci", v.kesideci);
-            ekle("Cari", copCariAdi(v.cariId, cariler));
+            ekle("Cari", copCariAdi(v.cariId, cariler, v.cariAd || copUstCariAdi(k, v.cariId)));
             ekle("Açıklama", v.aciklama || v.not);
             break;
         }
@@ -35883,7 +35903,7 @@ function CopIcerikGorunumu({ kayit, stok, cariler, teknikGoster }) {
             React.createElement("button", { type: "button", className: "btn-ghost", "data-cop-teknik": "1", style: { padding: "3px 8px", fontSize: 10 }, onClick: () => setTeknikAcik(!teknikAcik) },
                 teknikAcik ? React.createElement(ChevronUp, { size: 11 }) : React.createElement(ChevronDown, { size: 11 }),
                 " Teknik ayr\u0131nt\u0131 (ham kay\u0131t)"),
-            teknikAcik && (React.createElement("pre", { className: "mono", style: { margin: "6px 0 0", fontSize: 10, color: "var(--erp-text)", whiteSpace: "pre-wrap", wordBreak: "break-word", maxHeight: 260, overflowY: "auto" } }, JSON.stringify(kayit.veri, (key, val) => (COP_GIZLI_ALAN.test(key) ? "•••" : val), 2)))))));
+            teknikAcik && (React.createElement("pre", { className: "mono", style: { margin: "6px 0 0", fontSize: 10, color: "var(--erp-text)", whiteSpace: "pre-wrap", wordBreak: "break-word", maxHeight: 260, overflowY: "auto" } }, copHamMetin(kayit.veri)))))));
 }
 // Otomatik yedeklerin durumu ve geri yükleme. Geri yükleme İKİ AŞAMALI onay ister: mevcut verinin
 // tamamını değiştiren bir işlem, tek tıkla yapılmamalı.

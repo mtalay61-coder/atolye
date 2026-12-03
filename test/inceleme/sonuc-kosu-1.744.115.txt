@@ -1,0 +1,78 @@
+# 1.744.115 (= 1.744.112 kodu) tam koşu özeti — ./test/kosu.sh (KOSU_IS=5, PW_CHROMIUM)
+# senaryo AYNI: 283 · FARKLI: 0 · HATALI: 0
+      1 ── üretim raporu testi temiz ──
+      1 ── üretim kapısı
+      1 ── üretim adımı kimlik testi temiz ──
+      1 ── özel kod çoklu tip testi temiz ──
+      1 ── özel kod testi temiz ──
+      1 ── çek testi temiz ──
+      1 ── çek bağı testi temiz ──
+      1 ── yazma kapısı testi temiz ──
+      1 ── tarih aralığı
+      1 ── tarayıcı testleri temiz ──
+      1 ── tanım çakışması testi temiz ──
+      1 ── sürüm testi temiz ──
+      1 ── surum-temizle: 17 geçti, 0 kaldı ──
+      1 ── sunucu karşılananı testi temiz ──
+      1 ── sunucu carisi birim testi temiz ──
+      1 ── stok no onarımı testi temiz ──
+      1 ── stok durumu testi temiz ──
+      1 ── son alış testi temiz ──
+      1 ── site bildirimi testi temiz ──
+      1 ── sipariş çıktısı testi temiz ──
+      1 ── sipariş sezonu testi temiz ──
+      1 ── sipariş iptal testi temiz ──
+      1 ── sipariş ek testi temiz ──
+      1 ── sipariş başına ihtiyaç (sipariş kartı)
+      1 ── sezon paylaştırması (Eylül–Kasım)
+      1 ── satırlar ve bakiye
+      1 ── satır eşitleme testi temiz ──
+      1 ── satinAlinanMi
+      1 ── satin-alinan: 14 geçti, 0 kaldı ──
+      1 ── reçete renk kimliği testi temiz ──
+      1 ── reçete onay testi temiz ──
+      1 ── reçete gerçekleşme testi temiz ──
+      1 ── renk adı kombinasyon testi temiz ──
+      1 ── rapor testi temiz ──
+      1 ── proses planlama testi temiz ──
+      1 ── maliyet
+      1 ── maasHareketiMi
+      1 ── maas-fisi-bolum: 13 geçti, 0 kaldı ──
+      1 ── kullanıcı damgası testi temiz ──
+      1 ── kasa açıklama testi temiz ──
+      1 ── kapasite testi temiz ──
+      1 ── kalıcı ret birim testi temiz ──
+      1 ── harici barkod testi temiz ──
+      1 ── hareket etiketi testi temiz ──
+      1 ── hammadde ihtiyacı
+      1 ── görsel eşleştirme testi temiz ──
+      1 ── görsel deposu testi temiz ──
+      1 ── geçmiş renk testi temiz ──
+      1 ── fiş no testi temiz ──
+      1 ── fiyat kuralı testi temiz ──
+      1 ── finans ek testi temiz ──
+      1 ── farklı ay çift başı
+      1 ── ekran düzeni testi temiz ──
+      1 ── dönem süzgeci
+      1 ── doğrulama
+      1 ── değişim özeti testi temiz ──
+      1 ── değişiklik sayacı testi temiz ──
+      1 ── depo sahiplik testi temiz ──
+      1 ── demirbaş testi temiz ──
+      1 ── defter testi temiz ──
+      1 ── code128 çözücü testi temiz ──
+      1 ── cari-virman: 24 geçti, 0 kaldı ──
+      1 ── cari yön testi temiz ──
+      1 ── bölüm gider kartı (Kâr-Zarar Giderler)
+      1 ── bolum-sezon-maliyet: 19 geçti, 0 kaldı ──
+      1 ── birim testi temiz ──
+      1 ── barkod testi temiz ──
+      1 ── banka testi temiz ──
+      1 ── açılış fişi testi temiz ──
+      1 ── aylık verim / çift başı gerçek
+      1 ── atölye barkod testi temiz ──
+      1 ── ara proses testi temiz ──
+      1 ── ambalaj birim testi temiz ──
+      1 ── adım kuralı testi temiz ──
+      1 ── Son 3 / 6 ay
+      1 ── Kâr-Zarar › bölüm
