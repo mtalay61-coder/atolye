@@ -30,7 +30,9 @@ amb_satir as (
          case when jsonb_typeof(r.x -> 'ambalajSecenekleri') = 'array' and jsonb_array_length(r.x -> 'ambalajSecenekleri') > 0 then r.x -> 'ambalajSecenekleri' else null end as secenek,
          public.rct_mamul_renk_uygun(r.x, (select urun_id from ur), (select renk from ur), (select ek ->> 'renkId' from ur)) as renk_uyar
     from rec r join public.urunler h on h.id = r.x ->> 'hammaddeUrunId'
-   where (r.x ? 'ambalajDegisken') or (coalesce(h.kategori, '') <> 'Mamul' and coalesce(h.malzeme_tipi, '') = 'Ambalaj')
+   -- Ambalaj dışı satırlarda da "ambalajDegisken": false açıkça yazılı olabilir (reçete editörü her satıra yazar) — onlar alınmaz:
+   -- yalnız değişken işaretli (true) satırlar ve ambalaj tipli hammaddeler (işaret ne olursa olsun) listelenir.
+   where coalesce(r.x ->> 'ambalajDegisken', '') = 'true' or (coalesce(h.kategori, '') <> 'Mamul' and coalesce(h.malzeme_tipi, '') = 'Ambalaj')
 ),
 tahmin as (
   select s.*, (select a ->> 'renk' from amb) as t_renk, nullif((select a ->> 'urunId' from amb), '') as t_urun,

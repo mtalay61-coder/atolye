@@ -52,6 +52,16 @@ ekran-kr083-pelur · istemci 1.744.114 · Paket R sürüm 17 · şablon b12_vosy
   sunucuda: Ekran Bot/Siyah 2@bağsız + KOLİ/Kahve -2@koli + KUTU/Tanca -2@kutu + PELUR KAĞIDI/Beyaz -2@pelur · fiş 1/1 · iş 1/1 · cari 1 · tahakkuk 0
   ✓ P4 · kabul: hammadde bağlı tercih yalnız KUTU'ya uygulandı, PELUR reçete rengi (Beyaz) — sunucu bu biçimi bugün de kabul ediyor
 
-  özet: P1 KR083 · P1b KR083 · P2 KR083 · P3 kabul · P4 kabul
+■ CANLI · 3 değişken ambalaj (KUTU [New Diamond], PELUR [New Diamond], KOLİ listesiz), kartların hepsinde Tanca var, emirde Tanca (kalemden)
+  sipariş ekranı renk listesi (ambalajRenkSecenekleri): sayfadan okunamadı — kodla: KUTU [New Diamond] ∪ PELUR [New Diamond] ∪ KOLİ (liste yok → kartın tüm renkleri: New Diamond, Tanca) = New Diamond, Tanca
+  iş verildi · atama 0/1 · verilen anahtarları: h-koli|Tanca|Standart,h-kutu|Tanca|Standart,h-pelur|Tanca|Standart
+  teslim iletisi: Teslim kaydedilemedi — hiçbir değişiklik yapılmadı (KR083: "Ekran Bot" reçetesinde "KUTU" ambalajı için "Tanca" rengi izinli seçenekler arasında değil — reçetenin izin vermediği ambalaj rengiyle tüketim yapılmadı)
+  fis_kes isteğindeki ambalaj satırları: h-kutu:Tanca(amb)@kutu h-pelur:Tanca(amb)@pelur h-koli:Tanca(amb)@koli
+  sunucuda: - · fiş 0/0 · iş 0/1 · cari 0 · tahakkuk 0
+  ✓ CANLI · istemci Tanca'yı ÜÇ değişken ambalaja da uyguladı (KUTU, PELUR, KOLİ ambalaj işaretli Tanca)
+  ✓ CANLI · sunucu KR083 (4) — izinli seçenekler arasında değil (kart rengi VAR, satır listesi izin vermiyor)
+  ✓ CANLI · reddedilen denemede hiçbir şey yazılmadı: fiş, stok (tüm hareketler), iş, cari, tahakkuk aynı
+
+  özet: P1 KR083 · P1b KR083 · P2 KR083 · P3 kabul · P4 kabul · CANLI KR083
   sayfa hatası: []
-SONUÇ: 13 geçti · 0 kaldı
+SONUÇ: 16 geçti · 0 kaldı

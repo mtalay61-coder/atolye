@@ -129,6 +129,42 @@ const istekler = [];   // fis_kes istek gövdesindeki ambalaj satırları (hamma
     else kabul("P4 · kabul: hammadde bağlı tercih yalnız KUTU'ya uygulandı, PELUR reçete rengi (Beyaz) — sunucu bu biçimi bugün de kabul ediyor");
     ozet.push(`${kod} ${ret ? "KR083" : (n.fis === "1/1" ? "kabul" : "?")}`);
   }
+  // CANLI KURGU (10001 / 26160 D salt okur sonucu, 3 Aralık): üç ambalaj da değişken; KUTU ve PELUR satırlarında izinli renk YALNIZ
+  // New Diamond, KOLİ satırında liste yok. ÜÇ kartta da hem New Diamond hem Tanca VAR. Tercih sipariş KALEMİNDEN (planlama emre kopyalar).
+  // Beklenen: sipariş ekranının renk listesi (ambalajRenkSecenekleri = satırların BİRLEŞİMİ) Tanca'yı sunar — yalnız KOLİ'den gelir;
+  // teslimde istemci Tanca'yı KUTU ve PELUR'a da uygular; sunucu KR083 (4) "izinli seçenekler arasında değil"; hiçbir şey yazılmaz.
+  yaz(`\n■ CANLI · 3 değişken ambalaj (KUTU [New Diamond], PELUR [New Diamond], KOLİ listesiz), kartların hepsinde Tanca var, emirde Tanca (kalemden)`);
+  await c.query("begin"); await c.query("set local session_replication_role = replica");
+  await c.query(`insert into public.stk_renk (id, ad, tur, aktif) values ('r-nd', 'New Diamond', 'renk', true)`);
+  await c.query(`update public.tanimlar set veri = jsonb_set(veri, '{renkler}', (veri -> 'renkler') || '[{"ad":"New Diamond","id":"r-nd","barkodKodu":"66"}]'::jsonb) where id = 'tekil'`);
+  await c.query(`insert into public.stk_varyant (id, urun_id, renk_id, olcu_id) values ('v-kutu-nd', 'h-kutu', 'r-nd', null), ('v-pelur-nd', 'h-pelur', 'r-nd', null),
+    ('v-pelur-t', 'h-pelur', 'r-tanca', null), ('v-koli-nd', 'h-koli', 'r-nd', null), ('v-koli-t', 'h-koli', 'r-tanca', null)`);
+  await c.query(`insert into public.stk_hareket (id, fis_id, varyant_id, urun_id, miktar, kaynak, tarih) values ('c1', 'f-acilis', 'v-kutu-nd', 'h-kutu', 100, 'Sayım', now()),
+    ('c2', 'f-acilis', 'v-pelur-nd', 'h-pelur', 100, 'Sayım', now()), ('c3', 'f-acilis', 'v-pelur-t', 'h-pelur', 100, 'Sayım', now()),
+    ('c4', 'f-acilis', 'v-koli-nd', 'h-koli', 100, 'Sayım', now()), ('c5', 'f-acilis', 'v-koli-t', 'h-koli', 100, 'Sayım', now())`);
+  const CANLI_RECETE = [
+    sat("kutu", "h-kutu", "KUTU", "New Diamond", "r-nd", { ambalajDegisken: true, ambalajSecenekleri: ["New Diamond"] }),
+    sat("pelur", "h-pelur", "PELUR KAĞIDI", "New Diamond", "r-nd", { ambalajDegisken: true, ambalajSecenekleri: ["New Diamond"] }),
+    sat("koli", "h-koli", "KOLİ", "New Diamond", "r-nd", { ambalajDegisken: true })];
+  await c.query(`update public.urunler set recete = $1::jsonb where id = 'ekr-bot'`, [JSON.stringify(CANLI_RECETE)]);
+  await emirKur("CN", { renk: "Tanca" }); await c.query("commit");
+  {
+    await yenile(s); await s.waitForTimeout(1500);
+    // Sipariş ekranının renk listesi bu fonksiyondan gelir (325 kAmbalajRenkleri). Tek kapsamlı pakette fonksiyon sayfada erişilebilirse ölçülür.
+    const secenek = await s.evaluate(() => { try { if (typeof ambalajRenkSecenekleri !== "function") return null;
+      const st = (window.__stok || null); return st ? ambalajRenkSecenekleri(st.find((x) => x.id === "ekr-bot"), st) : "stok-yok"; } catch (e) { return null; } }).catch(() => null);
+    yaz(`  sipariş ekranı renk listesi (ambalajRenkSecenekleri): ${secenek == null ? "sayfadan okunamadı — kodla: KUTU [New Diamond] ∪ PELUR [New Diamond] ∪ KOLİ (liste yok → kartın tüm renkleri: New Diamond, Tanca) = New Diamond, Tanca" : JSON.stringify(secenek)}`);
+    await isiVer("CN"); const o = await kayit("CN"); yaz(`  iş verildi · atama ${o.at} · verilen anahtarları: ${o.ver || "(yok)"}`);
+    const n0 = istekler.length; const t = await teslim("CN"); const n = await kayit("CN"); const istek = istekler.slice(n0).join(" ‖ ") || "(istek gönderilmedi)";
+    yaz(`  teslim iletisi: ${kisa(t, 320)}`); yaz(`  fis_kes isteğindeki ambalaj satırları: ${istek}`);
+    yaz(`  sunucuda: ${n.st} · fiş ${n.fis} · iş ${n.at} · cari ${n.cari} · tahakkuk ${n.tah}`);
+    k_("CANLI · istemci Tanca'yı ÜÇ değişken ambalaja da uyguladı (KUTU, PELUR, KOLİ ambalaj işaretli Tanca)",
+      [/h-kutu:Tanca\(amb\)@kutu/.test(istek), /h-pelur:Tanca\(amb\)@pelur/.test(istek), /h-koli:Tanca\(amb\)@koli/.test(istek)], [true, true, true]);
+    k_("CANLI · sunucu KR083 (4) — izinli seçenekler arasında değil (kart rengi VAR, satır listesi izin vermiyor)", [/KR083/.test(t), /izinli seçenekler arasında değil/.test(t)], [true, true]);
+    k_("CANLI · reddedilen denemede hiçbir şey yazılmadı: fiş, stok (tüm hareketler), iş, cari, tahakkuk aynı", [n.st, n.fis, n.at, n.cari, n.tah, n.tum_hareket === o.tum_hareket],
+      ["-", "0/0", "0/1", 0, 0, true]);
+    ozet.push(`CANLI ${/KR083/.test(t) ? "KR083" : "?"}`);
+  }
   yaz(`\n  özet: ${ozet.join(" · ")}`);
   yaz(`  sayfa hatası: ${JSON.stringify(a.hatalar)}`); yaz(`SONUÇ: ${gecen} geçti · ${kalan} kaldı`);
   fs.writeFileSync(path.join(__dirname, `sonuc-ekran-kr083-pelur-${SURUM}-r${RS}.txt`), satirlar.join("\n") + "\n");
