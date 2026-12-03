@@ -32,6 +32,29 @@ ekran-verilen-satir · istemci 1.744.112 (satır seçimi DÜZELTİLMİŞ) · Pak
   sunucuda: ASTAR/B40 -2@a40 + BEZ/- -2@bz + Ekran Bot/40 2@bağsız + KUTU/AYAKKABI -2@k40 · fiş 1/1
   ✓ T5b · yeniden deneme: TEK teslim — KUTU −2 (k40), tek fiş
 
+■ T9 · SUNUCU KURALI: elle verilen toplam işin İLK tesliminde (bu teslimde o bedeni olmasa da) — B41 satırı istekten çıkarılırsa
+  1. teslim (40 × 1, ASTAR/B41 satırı istekten ÇIKARILDI): Teslim kaydedilemedi — hiçbir değişiklik yapılmadı (KR093: "T9" üretiminde "Kesim" işi verilirken "h-astar" elle 1.00 verildi; bu teslimde tüketim 0 (0 satır) — elle verilen miktar tek satırda tüketilir. Teslim k)
+  ✓ T9a · sunucu REDDETTİ (KR093 — elle verilen B41 toplamı bu teslimde tek satırda bekleniyordu); hiçbir şey yazılmadı
+  aynı teslim, satır çıkarılmadan: ÜRT-261203007 · 2 adetlik atama teslim alındı (KUTU -2 ad [elle verilen 2], ASTAR -2 ad [elle verilen 1 + elle verilen 1], BEZ -2 mt [elle verilen 2]) — bu kısım mamul stoğa eklendi — 1 çift ustada ka
+  varyantlar: ASTAR/B40 -1 [a40] · ASTAR/B41 -1 [a41] · BEZ/- -2 [bz] · Ekran Bot/40 1 [bağsız] · KUTU/AYAKKABI -2 [k40]
+  ✓ T9b · kabul; B41 toplamı (−1) a41'e bağlı, 41 bu teslimde yok
+
+■ T8 · FARKLI BOYLU İKİ BEDEN AYRI AYRI: 40 sonra 41; ikinci teslimde bağlantı hatası + yeniden deneme; iki geri alma
+  1. teslim (40): ÜRT-261203008 · 2 adetlik atama teslim alındı (KUTU -2 ad [elle verilen 2], ASTAR -2 ad [elle verilen 1 + elle verilen 1], BEZ -2 mt [elle verilen 2]) — bu kısı
+    varyantlar: ASTAR/B40 -1 [a40] · ASTAR/B41 -1 [a41] · BEZ/- -2 [bz] · Ekran Bot/40 1 [bağsız] · KUTU/AYAKKABI -2 [k40] · fiş 1/1
+  ✓ T8a · 1. teslim: KUTU −2 [k40], ASTAR/B40 −1 [a40], ASTAR/B41 −1 [a41] (41 teslim edilmedi — sunucu kuralı), BEZ −2 [bz], mamul 40 +1
+  2. teslim (41) bağlantı hatası: Teslim kaydedilemedi — hiçbir değişiklik yapılmadı (Failed to fetch — POST rpc/fis_kes · gövde 2 KB · adres 11 karakter)
+  ✓ T8b · bağlantı hatası: varyantlar ve fiş 1. teslimdeki gibi
+  2. teslim yeniden: ÜRT-261203009 · T8 tüm prosesler tamamlandı — mamul stoğa eklendi
+    varyantlar: ASTAR/B40 -1 [a40] · ASTAR/B41 -1 [a41] · BEZ/- -2 [bz] · Ekran Bot/40 1 [bağsız] · Ekran Bot/41 1 [bağsız] · KUTU/AYAKKABI -2 [k40] · fiş 2/2
+  ✓ T8c · yeniden deneme: hammadde YENİDEN düşmedi (toplamlar aynı), yalnız mamul 41 +1; 2 geçerli fiş
+  geri al (son teslim): "Kesim" için 1 adetlik teslim alma işlemi geri alındı — hammadde ve işçilik geri alındı
+    varyantlar: ASTAR/B40 -1 [a40] · ASTAR/B41 -1 [a41] · BEZ/- -2 [bz] · Ekran Bot/40 1 [bağsız] · KUTU/AYAKKABI -2 [k40] · fiş 1/2
+  ✓ T8d · 2. teslim geri alındı: 1. teslimin durumuna döndü (mamul 41 0), fiş 1 geçerli / 2
+  geri al (ilk teslim): "Kesim" için 1 adetlik teslim alma işlemi geri alındı — hammadde ve işçilik geri alındı
+    varyantlar: (hareket yok) · fiş 0/2
+  ✓ T8e · 1. teslim de geri alındı: geçerli hareket yok, iki fiş İPTAL olarak duruyor
+
 ■ T6 · UYGUN SATIR YOK: iş 40 × 2, verilende ASTAR/B41 (41'in boyu) — reçete iş verildikten sonra değişmiş gibi
   teslim: Teslim kaydedilmedi — iş verilirken elle verilen ASTAR (Siyah / B41, verilen 2) bu işin bedenlerinden hiçbirinin reçete satırına bağlanamıyor (reçete iş verildikten sonra değişmiş olabilir); elle verilen toplam tek satırda, işin bir bedeninin satırında düşülmeli. Sayfayı yenileyip reçeteyi ve işin b
   ✓ T6 · SONRA: istemci açıklayıcı iletiyle durdu ('… bu işin bedenlerinden hiçbirinin reçete satırına bağlanamıyor …'); hiçbir şey yazılmadı
@@ -42,4 +65,4 @@ ekran-verilen-satir · istemci 1.744.112 (satır seçimi DÜZELTİLMİŞ) · Pak
   ✓ T7 · fiş duruyor ama İPTAL (geçerli 0 / toplam 1), geçerli satır yok, iş yeniden açık
 
   sayfa hatası: []
-SONUÇ: 9 geçti · 0 kaldı
+SONUÇ: 16 geçti · 0 kaldı
