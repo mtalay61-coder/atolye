@@ -137,12 +137,16 @@ Hayır, hiçbir ekranda kullanılmıyor.
   - Tek satır beden bazında dağılım göstermez; elle verilen toplam bir bedenin satırına bağlı görünür.
   - Bedenlere bölme hem istemci hem sunucu (KR093 "tek satır" kuralı) değişikliği ister. Elle verilen fazlalık tahminle bölünmeyecek.
   - Bugün bu bağlantıyı beden tüketimi olarak kullanan ekran yok (§5).
-- **Geri dönüş (çalıştırılmadı; ayrı onay):**
+- **Geri dönüş (çalıştırılmadı; ayrı onay)** — 1.744.113'te iki ayrı konu var; birbirine karıştırılmamalı:
+  - (a) **KR089 geri gelir** (bu işin kusuru): verilen toplam yine anahtarın ilk satırına bağlanır. Ölçüm `sonuc-ekran-verilen-satir-1.744.113-r17` / `-r16` (16/16): T1 (tek beden), T4 (elle artırılmış), T5 (yeniden deneme) ve T6 KR089 ile reddedildi; kayıt değişmedi. Çok beden ve kısmi teslim (T2, T3, T8) kabul; kutu k41 satırına bağlı.
+  - (b) **Barkod yanlış başarı iletisi GERİ GELMEZ**: 1.744.113 bu düzeltmeyi taşır (aşağıda).
   - Yalnız `surum.json` → 1.744.113 (SHA-256 `62d3584e…f8c9`, sitede hazır); R17 korunur.
   - Bu durumda, ilk satırın bedeni emirde olmayan işlerde KR089 yeniden çıkar. 10006 teslim edildiği için artık etkilenmez.
   - Geri dönüş olursa önce 136 çalıştırılır. Etkilenen teslimler ayrıca değerlendirilir; reçete değişikliği ya da işi geri alıp yeniden verme otomatik uygulanmaz.
 - **Önceki işlerden kalan bilinen konular** (bu işin kapsamı dışında):
-  - Eski barkod ekranları (1.744.106 / 1.744.111 / 1.744.113) ret ya da bağlantı hatasında yanlış "teslim edildi" gösterebilir; 1.744.110+ düzeltmesi yayında.
+  - **Barkod ekranında yanlış "teslim edildi" kusuru:** yalnız **1.744.106** ve **1.744.111** kodunda var (1.744.106 kodu; ret ya da bağlantı hatasında). Canlıdan 1.744.110 ile kalktı.
+    **1.744.113'te bu kusur YOK.** 1.744.113 = 1.744.110 kodu; teslim sonucu ekrana taşınıyor (`079` `sonTeslimHatasi`).
+    Test sonucu `sonuc-ekran-barkod-ret-1.744.113-r17` / `-r16`, 12/12: KR098 reddinde "TESLİM KAYDEDİLMEDİ — … KR098", bağlantı hatasında "TESLİM KAYDEDİLMEDİ — … Failed to fetch", "teslim edildi" yok.
   - AÇIK-9 (numune KR084).
 
 **Dallar:**
