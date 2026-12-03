@@ -43,6 +43,8 @@ Bu iki belgedeki kurallar burada genelleşmiş hâliyle korunur:
 | Y9 | **Mevcut üretim / reçete / ambalaj kayıtlarına dokunulmaz:** onarılmaz, dönüştürülmez, **silinmez.** Geçiş sabitlemesi, eski emri yeni düzene taşıma aracı yapılmaz. |
 | Y10 | **Ekran (onaylı):** sipariş üstünde ambalaj ikonu (Kutu, Pelur, Koli sipariş geneli); her kalemde ambalaj ikonu (yalnız o kalem; "Sipariş genelini kullan" ile dönüş); her kalemde malzeme değişikliği ikonu (ekle / kaldır / değiştir; sayı ikon üzerinde). Alanlar başlangıçta kapalı; ikonların açıklaması var. |
 | Y11 | **Tek sonuç reçetesi:** MRP, rezervasyon ve tüketim aynı sonuç reçetesini kullanır (§3.8). |
+| Y12 | **MRP beklemez (3 Aralık):** sipariş değişince MRP hemen güncel sonuç reçetesini kullanır; üretim emrini ya da yeniden sabitlemeyi beklemez. Yalnız **başlamış** emir kendi sabit reçetesiyle sayılır. |
+| Y13 | **O12 kesin:** ambalaj değiştirilmezse standart reçetedeki renkler kullanılır ve kısa özette gösterilir; eksik veya geçersiz durumda sipariş onayı durur; panel başlangıçta kapalı, ikonla açılır. |
 
 ## 1. Bugünkü durum (kod incelemesi)
 
@@ -252,13 +254,14 @@ Tek saf işlev: `sonucRecete(standart, siparisGeneli, kalemDegisiklikleri, kalem
 | Tüketici | Hangi sonuç reçetesi |
 |---|---|
 | MRP, **planlanmamış** miktar | Kalemin güncel **onaylı** sonuç reçetesi |
-| MRP, **planlanmış** miktar (emri var) | Emrin sabit reçetesi (`recete_sabit`) |
+| MRP, **başlamamış** emre bağlı miktar | Kalemin güncel **onaylı** sonuç reçetesi (Y12). Emrin sabit reçetesi farklıysa emir "yeniden sabitleme bekliyor" listesine girer; sabit reçete kendiliğinden değişmez. |
+| MRP, **başlamış** emre bağlı miktar | Emrin sabit reçetesi (`recete_sabit`) |
 | Rezervasyon | Emrin sabit reçetesi (planlamada sabitleme ile aynı anda yazılır) |
 | İş verme, ara proses tüketimi, teslim tüketimi | Emrin sabit reçetesi |
 | Maliyet (emir) | Emrin sabit reçetesi; (sipariş önizleme) güncel onaylı sonuç |
 | Geri alma | Fişten (reçete okunmaz); fiş satırı sabit satır kimliğini taşır |
 
-Sabitleme anında sabit reçete = o anki onaylı sonuç reçetesi (aynı işlevin çıktısı). Böylece MRP'nin gördüğü, rezerve edilen ve tüketilen **aynı satırlar** olur. Sonradan yeni sürüm onaylanırsa yalnız planlanmamış miktarın MRP'si değişir; açılmış emrin rezervasyonu ve tüketimi değişmez (§5).
+Sabitleme anında sabit reçete = o anki onaylı sonuç reçetesi (aynı işlevin çıktısı). Böylece MRP'nin gördüğü, rezerve edilen ve tüketilen **aynı satırlar** olur. Sonradan yeni sürüm onaylanırsa MRP hemen yeni sonucu kullanır (planlanmamış miktar + başlamamış emirler); başlamış emrin MRP'si, rezervasyonu ve tüketimi değişmez. Başlamamış emrin rezervasyon / tüketimi, açık "yeniden sabitle" işlemine kadar sabit reçetede kalır; bu ara durum ekranda "yeniden sabitleme bekliyor" olarak görünür (Aşama 5). Uygulama: `srecSiparisIhtiyaci` (147).
 
 ## 4. Dört örnek, uçtan uca
 
@@ -453,5 +456,5 @@ Yerelde sınandı (b12 kopyası); veri önce / sonra aynı, LF = CRLF.
 | O9 | R18 sırası | R18 önce, ayrı paket. |
 | O10 | Fiyat / teklif | Değişikliğin satış fiyatına etkisi kapsam dışı. Maliyet farkı sipariş ekranında bilgi olarak gösterilir (öneri). |
 | O11 | Rezervasyon defterinin eski istemciye karşı korunması | Aşama 2'de çözüm seçilecek (satır doğrulaması ya da sabit emirli satırların ayrı yazım yolu). |
-| O12 | Ambalaj seçimi her siparişte zorunlu mu (ekran onayı bunu kesinleştirmedi) | Panel her siparişte görünür; dokunulmazsa standart renk geçerli. Yalnız geçersiz durum onayı durdurur. |
+| O12 | Ambalaj seçimi her siparişte zorunlu mu | **Karar (Y13):** hayır; dokunulmazsa standart renk, kısa özette görünür. Eksik / geçersiz durumda onay durur. |
 | O13 | Sipariş geneli kapsam yalnız ambalaj mı | **Ekranla onaylandı:** evet. Diğer malzemeler kalemde; ileride "tüm modellere uygula" kısayolu kalem kayıtları üretir. |
