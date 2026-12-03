@@ -1,264 +1,338 @@
-# 142 — Siparişte değişen hammadde: tasarım, 2. sürüm (uygulanmadı)
+# 142 — Siparişte değişen hammadde: tasarım, 3. sürüm (TASLAK, kesinleşmedi)
 
-Tarih: 3 Aralık 2026. Durum: **TASARIM, kullanıcı kararlarıyla güncellendi.** Kod, SQL paketi, reçete, canlı veri, `main` ve yayın değişmedi.
+Tarih: 3 Aralık 2026.
 
-Kaynak: 141 (10001 / 26160 D, KR083 (4)). Bu sürüm 1. sürümün (commit `4423521`) yerine geçer.
+**Durum: taslak.** Kesinleşmiş sayılmaz; aşağıdaki seçenekler kullanıcı onayı bekliyor. Kod, SQL paketi, reçete, canlı veri, mevcut kısıt ve tercihler, `main` ve yayın değişmedi.
 
-## 0. Kullanıcı kararları (3 Aralık)
+Kaynak: 141 (10001 / 26160 D, KR083 (4)). Önceki sürümler: `4423521` (1.), `28ebcd7` (2.).
 
-| # | Karar |
-|---|---|
-| D1 | **Kural stok kartında.** Hammadde kartında "Siparişte Değişen Hammadde" onay kutusu. İşaretli hammaddenin rengi siparişte seçilir. **Kart tek kaynaktır:** reçete satırındaki "Ambalaj rengi: değişken / sabit" seçimi kalkar. Malzeme tipinin "Ambalaj" olması artık değişkenliği belirlemez. Kutu yine "Ambalaj" tipinde kalır; değişkenliği yalnız işaretten gelir. |
-| D2 | **Pelur ve Koli'nin rengi de siparişte seçilir** (kartları işaretlenir). |
-| D3 | **Çıkarılabilirlik kartta ikinci işaretle belirlenir:** "Siparişte Çıkarılabilir". Çıkarma kararı sipariş girişinde, **tüm siparişi kapsayacak** biçimde verilir; satır satır verilmez. |
-| D4 | **Reçetede değişken satırların rengi kullanılmaz** ("renksiz" sayılır; renk siparişten gelir). **Açık eski sipariş / emirlerdeki tek renk kaydı geçersiz sayılır.** Bunlarda Kutu, Pelur ve Koli için renk yeniden girilir. Hiçbir renk kendiliğinden atanmaz. |
-| D5 | Etkilenen kayıtlar salt okur taramayla sayılır. |
-| D6 | **Tüketim başladıktan sonra değişiklik olmaz; bütün kararlar siparişte verilir.** |
-| D7 | **Ortak renk seçicisi.** Ortak rengi olan değişken malzemeler TEK seçicide birleşir ve listede yalnız ORTAK renkler çıkar. Seçilen renk her malzemeye ayrı kaydedilir. Ayırma seçeneği yok. |
-| D8 | **Renk sipariş genelinde seçilir; istenirse tek bir satırda değiştirilir.** |
+Bu sürümdeki değişiklikler (kullanıcı, 3 Aralık):
+
+1. Karttaki değişkenlik, reçetenin izinli renkleri ve siparişteki tercih **üç ayrı kural**dır. 2. sürümdeki "kart tek kaynak, satır kısıtı kalkar" kesin karar değil.
+2. Ortak seçici yalnız **toplu seçim kolaylığı**dır; her malzemenin kendi seçimi korunur.
+3. Sipariş başlığındaki tercih **varsayılan**dır. Kalemde farklılaştırılabilir; her kalem kendi reçetesine göre doğrulanır.
+4. Verilmiş / tüketilmiş işin tercihi kilitlenir. "Tek yol işi geri almak" kesinleşmez: tamamlanan işi koruyup kalan miktarı ayrı atamayla yürütme seçeneği değerlendirilir (§6).
+5. Aç/kapa anahtarı güvenli dönüş garantisi değildir. Yeni kayıtların geri dönüşte nasıl korunacağı açıklanır (§10).
+6. Salt okur etki taraması hazır: `143-sipariste-degisen-etki-salt-okur.sql` (§11).
+
+## 0. Kararların durumu
+
+| # | Konu | Durum |
+|---|---|---|
+| D1 | Kartta "Siparişte Değişen Hammadde" işareti; rengi siparişte seçilecek hammaddeyi belirler. Kutu, Pelur, Koli işaretlenir. | Kullanıcı kararı |
+| D2 | Kartta ikinci işaret "Siparişte Çıkarılabilir". Çıkarma sipariş girişinde, tüm sipariş için. | Kullanıcı kararı |
+| D3 | Açık eski sipariş / emirlerde tek renk kaydı geçersiz; renkler malzeme bazında yeniden girilir. Kendiliğinden atama yok. | Kullanıcı kararı |
+| D4 | Etki taramayla sayılır. | Kullanıcı kararı; tarama hazır |
+| D5 | Kararlar siparişte verilir. Verilmiş / tüketilmiş işin tercihi kilitli. | Kullanıcı kararı; kilitten sonraki yol açık (§6) |
+| D6 | Ortak renkli malzemeler için toplu seçici; malzeme bazında ayrı seçim korunur. | Kullanıcı kararı (bu sürümde netleşti) |
+| D7 | Sipariş başlığı varsayılan, kalemde farklılaştırma, kalem bazında doğrulama. | Kullanıcı kararı (bu sürümde netleşti) |
+| A* | §13'teki açık sorular | Onay bekliyor |
 
 ## 1. Bugünkü durum (kısa)
 
-Bugün tek bir tercih (`{renk}`, `{kutusuz}`, eski `{renk, urunId}`) şu üç yerde tutuluyor:
+**Tercih:** tek bir değer (`{renk}`, `{kutusuz}`, eski `{renk, urunId}`), üç yerde:
 
 - `siparisler.ambalaj`
 - `siparis_kalemleri.ambalaj`
 - `uretim.ambalaj`
 
-Değişkenlik bugün reçete satırındaki `ambalajDegisken` alanından geliyor; alan yoksa malzeme tipi "Ambalaj" olan satır değişken sayılıyor.
+**Değişkenlik:** reçete satırındaki `ambalajDegisken` alanından gelir. Alan yoksa malzeme tipi "Ambalaj" olan satır değişken sayılır.
 
-**İstemcideki dokunma noktaları:**
+**İzinli renkler:** satırdaki `ambalajSecenekleri`. Liste boşsa hammaddenin bütün etkin renkleri izinlidir.
 
-| Kod | Ne |
-|---|---|
-| `055` | `ambalajRengiUygula`, `ambalajRenkSecenekleri` (birleşim listesi), `uretimKutuSecimiGerekli`, `ambalajKutusuzSatirMi`, `isVermedeKutuAtlanirMi` |
-| `325` | sipariş |
-| `078` | planlama |
-| `080` | iş verme |
-| `079`, `280`, `285` | teslim, atölye, barkod |
-| `310` | kartın kutu seçicisi |
-| `230` | MRP |
-| `145` | reçete gruplama |
-| `084` | hurda / telafi |
-| `160` | reçete editörü (değişken / sabit, izinli renkler) |
-| `330`, `340` | sipariş rozetleri |
+**İstemci:**
 
-**Sunucu (R17, `78-r-uygula.sql`)** tercihi üç yerde okuyor:
+- `055`: `ambalajRengiUygula` tek rengi her değişken satıra uygular.
+- `ambalajRenkSecenekleri`: sipariş seçicisine birleşim listesini verir. 10001'de "Tanca" seçeneği yalnız Koli'den geldi.
+- Dokunma noktaları:
+  - `325` sipariş
+  - `078` planlama
+  - `080` iş verme
+  - `079` / `280` / `285` teslim, atölye, barkod
+  - `310` kart kutu seçicisi
+  - `230` MRP
+  - `145` reçete gruplama
+  - `084` hurda / telafi
+  - `160` reçete editörü
+  - `330` / `340` sipariş rozetleri
+
+**Sunucu (R17, `78-r-uygula.sql`)** tercihi üç yerde okur:
 
 - (a) KR083 ambalaj dalı (1)–(4);
-- (b) beklenen hesabı, KR099 ve `etkin` anahtarı;
-- (c) KR098 kart kapsamında "kutusuz" muafiyeti.
+- (b) beklenen hesabı, KR099;
+- (c) KR098 "kutusuz" muafiyeti.
 
-Üçü de değişkenliği satırdan ya da malzeme tipinden, tercihi yalnız eski tek renk biçiminden okuyor. **Bu yüzden sunucu eki şart** (§9).
+Yeni biçim için **sunucu eki şart** (§9).
 
-## 2. Hammadde kartı — iki işaret
+## 2. Üç ayrı kural
 
-`urunler.ek` içinde (yeni sütun yok):
+Her kural ayrı bir soruyu yanıtlar, ayrı yerde durur, ayrı denetlenir ve kendi iletisiyle reddeder. Hiçbiri ötekinin yerine geçmez.
 
-| İşaret | Anlamı | Ekranda |
-|---|---|---|
-| `siparisteDegisen: true` | Bu hammaddenin rengi her siparişte seçilir. Reçetedeki rengi kullanılmaz. | Ürün kartı › hammadde: "Siparişte Değişen Hammadde" |
-| `sipariseCikarilabilir: true` | Siparişte "bu siparişte kullanılmayacak" denebilir. | "Siparişte Çıkarılabilir" |
+| Kural | Soru | Yeri | Kim değiştirir |
+|---|---|---|---|
+| **K — Kart** | Bu hammaddenin rengi siparişte mi seçilir? Siparişte çıkarılabilir mi? | `urunler.ek.siparisteDegisen`, `urunler.ek.sipariseCikarilabilir` (yeni sütun yok) | Stok kartı |
+| **R — Reçete** | Bu üründe, bu satırda hangi renklere izin var? | Satırın `ambalajSecenekleri` listesi (bugünkü alan, korunur). Boş liste = kartın bütün etkin renkleri. | Ürün kartı › reçete |
+| **S — Sipariş tercihi** | Bu sipariş / kalem için hangi renk seçildi, ya da hangi malzeme çıkarıldı? | §3 | Sipariş |
 
-- İkisi birbirinden bağımsız. Örneğin Koli değişken ve çıkarılabilir olabilir; Kutu yalnız değişken olabilir.
-- **"Kutusuz"** artık Kutu kartının "Siparişte Çıkarılabilir" işareti üzerinden çalışır: siparişte "Kutu: kullanılmayacak". Her çıkarma yalnız kendi malzemesini kaldırır; Pelur ve Koli'yi etkilemez.
-- **İşaretleri kullanıcı koyar.** Ada ya da tipe bakılarak işaret konmaz. Kurulumdan önce tarama (§10) aday kartları listeler.
+**Geçerlilik:** hammadde H, kalem k (ürün P) için seçilen renk c geçerlidir ancak ve ancak:
 
-**Reçete editörü (`160`):**
+- **K:** H'nin kartı `siparisteDegisen`, ve c H'nin etkin bir renk + etkin varyantı;
+- **R:** P'nin reçetesinde H'yi taşıyan ve k'nin rengine uyan **her** satırın izinli listesi c'yi içeriyor (liste boşsa geçer);
+- **Ölçü (öneri, A3):** o satırların ölçüsünde c'nin etkin varyantı var.
 
-- İşaretli hammadde satırında renk seçicisi yerine "renk siparişten" yazar. Satırın eski rengi kayıtta kalabilir; okunmaz.
-- "Değişken / sabit" ve "izinli renkler" seçimleri kalkar.
-- **Sonuç (D1'den çıkan):** reçete satırı bazında renk kısıtı yok. Seçenekler kartın etkin renklerinden gelir (§4). Belirli bir modelde belirli renklere izin vermek bundan sonra mümkün olmaz. Gerekirse ayrı karar.
+**Değişkenlik yalnız K'den gelir.** Satırdaki `ambalajDegisken` (değişken / sabit) alanının ne olacağı açık soru (A1). Tarama bugünkü karışık kullanımı sayar (`K · kart adayı … KARIŞIK`).
 
-## 3. Veri modeli
+- **Seçenek 1:** satır alanı okunmaz, yalnız kart.
+- **Seçenek 2:** kart değişken ama satır açıkça "sabit" ise o satır bu üründe sabit kalır (reçete rengi). Bu, R'nin bir parçası olur.
 
-Her kayıtta aynı biçim (jsonb), `surum: 2`:
+Malzeme tipi "Ambalaj" değişkenliği artık belirlemez.
+
+**Çıkarılabilirlik** yalnız K'nin ikinci işaretinden gelir. "Kutusuz", Kutu kartı çıkarılabilirse "Kutu çıkarıldı" demektir. Her çıkarma yalnız kendi malzemesini kaldırır; Pelur ve Koli'yi etkilemez.
+
+**İşaretleri kullanıcı koyar.** Ada ya da tipe bakılarak işaret konmaz. Tarama aday kartları listeler.
+
+## 3. Veri modeli (öneri)
+
+Yeni seçim **ayrı alanda** tutulur. Bugünkü `ambalaj` sütunu yeni biçime çevrilmez (geri dönüş için, §10):
 
 ```json
-{ "surum": 2,
-  "secimler":      { "<hammaddeId>": { "renk": "New Dıamond", "renkId": "renk-…" } },
-  "cikarilanlar":  [ "<hammaddeId>" ] }
+ek.ambalajSecim = {
+  "surum": 2,
+  "secimler":     { "<hammaddeId>": { "renk": "New Dıamond", "renkId": "renk-…" } },
+  "cikarilanlar": [ "<hammaddeId>" ],
+  "eski":         { "ambalaj": <yazıldığı andaki eski değer> },
+  "yazildi":      "<zaman>"
+}
 ```
 
-| Kayıt | Taşıdığı |
+| Kayıt | İçerik |
 |---|---|
-| `siparisler.ambalaj` | Sipariş geneli seçimler (D8) + çıkarılanlar (D3: yalnız burada). |
-| `siparis_kalemleri.ambalaj` | Yalnız **satır istisnası:** o satırda farklı olan seçimler. `cikarilanlar` yok. |
-| `uretim.ambalaj` | Planlamada hesaplanan **etkin** sonuç: o emrin ürünündeki değişken hammaddelerin hepsi, ya seçimli ya çıkarılmış. Sunucu yalnız bunu okur. |
+| `siparisler.ek.ambalajSecim` | Sipariş **varsayılanları** (D7) + `cikarilanlar` (D2: yalnız burada). |
+| `siparis_kalemleri.ek.ambalajSecim` | Yalnız **kalem farkları:** o kalemde varsayılandan farklı seçilen H'ler. |
+| `uretim.ek.ambalajSecim` | Planlamanın hesapladığı **etkin** sonuç: emrin ürünündeki her değişken H, seçimli ya da çıkarılmış. Sunucu yalnız bunu okur. |
+| `uretim_atamalari.ek.ambalajSecim` | Yalnız §6 seçenek L2 seçilirse: atamanın verildiği andaki etkin seçimin kopyası. |
 
-**Etkin seçim (kalem için):** her değişken hammadde H için:
+**Etkin seçim** (kalem k, hammadde H):
 
 - H sipariş `cikarilanlar`ındaysa → çıkarılmış;
-- yoksa kalem istisnası varsa o renk;
-- yoksa sipariş geneli rengi;
+- yoksa kalem farkı varsa o renk;
+- yoksa sipariş varsayılanı;
 - hiçbiri yoksa → **seçilmemiş**.
 
-**Anahtarlar:** hammadde kimliği ve renk kimliği. Ad ile eşleştirme yok; ad yalnız gösterim içindir.
+Sonra §2 geçerlilik denetimi yapılır. Anahtarlar hammadde ve renk kimliğidir; ad ile eşleştirme yok.
 
-## 4. Seçenekler ve ortak renk seçicisi (D7)
+**Neden `ek` içinde:**
 
-**Bir hammaddenin seçenekleri (H, bir ürün / kalem için):**
+- Eski istemci okurken `ek` alanlarını kayda açıyor (`045-oku.jsx:101`) ve kaydederken bilinmeyen alanları geri `ek`'e yazıyor (`035-sema.jsx:27`, `semaDisiAlanlar`). Yani eski istemci bu alanı **silmeden taşır**. Uygulama aşamasında ayrıca sınanır (T-GD2).
+- Yeni sütun gerekmez.
 
-- H'nin etkin `stk_renk` kayıtlı ve etkin `stk_varyant`'ı olan renkleri;
-- **ve** H'nin o üründeki her reçete satırının ölçüsünde varyantı olanlar. Örneğin Kutu satırının ölçüsü AYAKKABI ise AYAKKABI ölçüsünde varyantı olmayan renk çıkmaz.
+**Bugünkü `ambalaj` sütunu:** yeni seçim yazıldığında `ambalaj` **boşaltılır**, eski değer `ek.ambalajSecim.eski` içine kopyalanır (silinmez, panelde bilgi). Böylece eski istemci ya da R17 geçersiz sayılan eski rengi uygulayamaz: değişken adımda KR099 ile durur (§10).
 
-**Sipariş geneli seçici:** siparişteki, H'yi reçetesinde taşıyan bütün kalemlerin H seçeneklerinin kesişimi.
+## 4. Seçiciler (D6, D7)
 
-**Ortak renk gruplaması (D7):**
+### Sipariş başlığı (varsayılanlar)
 
-- Siparişteki değişken hammaddeler ada göre sıralanır.
-- Her hammadde, seçenek kesişimi boş kalmayan ilk gruba girer; giremezse yeni grup açar.
-- Her grup **bir** seçicidir. Listede grubun ortak renkleri çıkar.
-- Seçilen renk gruptaki her hammaddeye ayrı yazılır.
+- Her değişken H için **kendi seçicisi** vardır.
+- Seçenekler: siparişteki, H'yi taşıyan kalemlerin herhangi birinde geçerli renkler. Her rengin yanında, geçerli olmadığı kalem sayısı yazar ("Tanca — 2 kalemde geçersiz").
+- **Toplu seçim:** ortak rengi olan malzemeler için başlıkta bir kısayol çıkar: "Kutu + Pelur Kağıdı'na birlikte uygula: [New Dıamond ▾]". Listede yalnız bu malzemelerin ortak renkleri vardır.
+  - Kısayol yalnız her malzemenin kendi seçicisini doldurur. Ayrı bir kayıt değildir.
+  - Sonradan her malzeme kendi seçicisinden ayrı değiştirilebilir.
+  - Gruplama yalnız öneridir: ortak renk kümesi boş olmayan malzemeler. Örneğin Kutu [ND, Tanca] + Pelur [ND, Tanca, Valmenti] → kısayol [ND, Tanca]; Koli [Kahve] kısayolsuz.
+- "Siparişte çıkarılabilir" kartlı her H için "bu siparişte kullanılmayacak" onay kutusu. Yalnız başlıkta (D2).
 
-Kullanıcı örneği: Kutu [New Dıamond, Tanca], Pelur [New Dıamond, Tanca, Valmenti], Koli [Kahve]. Sonuç iki seçici:
+### Kalem
 
-- "Kutu + Pelur Kağıdı: New Dıamond / Tanca"
-- "Koli: Kahve"
+- Kalemin "Ambalaj" hücresi o kalemin **etkin** seçimini gösterir: her H için renk ve kaynağı (varsayılan / kalemde değiştirildi / çıkarıldı).
+- Kalemde değiştirmek: aynı H seçicisi, **yalnız o kalemin reçetesine göre geçerli** renklerle. Değiştirilen değer kalem farkı olarak yazılır. "Varsayılana dön" farkı siler.
 
-**Sonuç (D7'den çıkan):** aynı gruptaki malzemeler hep aynı renkte olur. Örneğin "Kutu Tanca, Pelur New Dıamond" bu ekranda seçilemez. Gerekirse ayrı karar.
+### Doğrulama
 
-**Kesişim boşsa** (H için hiçbir kalemde ortak renk yok) seçim yapılamaz. Malzeme adıyla veri uyarısı çıkar: "Koli: 26160 D'de [Kahve], 30120'de [Tanca] — ortak renk yok". Kullanıcı ya kart / reçeteyi düzeltir ya da satır istisnasıyla (D8) iki satıra ayrı renk verir.
+Her kalem için etkin seçim, kendi reçetesine göre §2 kurallarıyla denetlenir. Geçersiz ya da seçilmemiş her H için kalemde **malzeme adıyla** ileti çıkar:
 
-**Satır istisnası (D8):** satırın "Ambalaj" hücresinde aynı grup seçicisi, yalnız o satırın seçenekleriyle. Değiştirilen değer kalem istisnası olarak yazılır.
+> "26160 D Siyah: Pelur Kağıdı — varsayılan Tanca bu üründe izinli değil (izinli: New Dıamond). Kalemde seçin ya da varsayılanı değiştirin."
 
-**Çıkarma (D3):** sipariş başlığında, `sipariseCikarilabilir` işaretli ve siparişte geçen her hammadde için "kullanılmayacak" onay kutusu. Yalnız sipariş geneli.
+Varsayılanın bir kalemde geçersiz olması o kalemi **durdurur**; başka renge kendiliğinden geçilmez.
 
-## 5. Bütün kararlar siparişte (D6)
+## 5. Kararlar siparişte (D5)
 
-- **Sipariş kaydı:** eksik seçim olsa da kaydedilir (taslak). Sipariş kartında ve listede "Ambalaj seçimi eksik: Pelur Kağıdı, Koli" rozeti görünür.
-- **Planlama / üretime açma (`078`):** etkin seçimde **seçilmemiş** değişken hammadde varsa emir açılmaz. Malzeme ve satır adıyla iletilir. Sunucu da aynı kuralla reddeder (§9).
-- **Siparişsiz emir** (stok üretimi, hurda / telafi): emir açılırken aynı panel ve aynı zorunluluk geçerli.
-- **Kartın adım seçicisi (`310`)** ve adım bazlı "kutu seçilmedi" kapısı (`uretimKutuSecimiGerekli`, 1.744.104 / 1.744.108) **kalkar**. Seçim artık emir açılmadan tamamlanmış olur. Yalnız eski kayıtlar için düzeltme paneli kalır (§7).
-- **Kilit:** emrin herhangi bir atamasında H için "verilen" kaydı ya da geçerli bir tüketim fişi oluştuğu anda, o emirde H'nin seçimi değişmez. Sipariş ekranında da "kilitli (üretimde kullanıldı)" görünür. Kilitlenmemiş seçimler siparişte değişirse, açık emre de planlamanın aynı kuralıyla yansır.
-  - **Kilitten önce** değişiklik serbest.
-  - **Kilitten sonra** tek yol işi geri almaktır. Geri alma fişleri iptal eder; verilen ve tüketim kalmayınca kilit kalkar.
+- **Kayıt:** sipariş eksik ya da geçersiz seçimle kaydedilebilir (taslak, A2). Listede ve kartta "Ambalaj seçimi eksik / geçersiz: …" rozeti görünür.
+- **Planlama / üretime açma (`078`):** etkin seçimde seçilmemiş ya da geçersiz H varsa emir açılmaz. İleti malzeme ve kalem adıyla verilir. Sunucu eşi: S9.
+- **Siparişsiz emir** (stok üretimi, hurda / telafi): emir açılırken aynı panel ve aynı zorunluluk.
+- **Kartın adım seçicisi (`310`)** ve adım bazlı kutu kapısı yeni kayıtlarda gerekmez. Yalnız eski kayıtların düzeltme paneli kalır (§7).
+- **Kilitlenmemiş değişiklik:** sipariş varsayılanı ya da kalem farkı değişirse, kilitlenmemiş H'ler planlamanın aynı kuralıyla açık emre yansır.
 
-## 6. Verilmiş işlerle tutarlılık
+## 6. Kilit ve kilitten sonra değişiklik (değerlendirme)
 
-D6 kilidiyle yeni kayıtlarda tutarsızlık doğmaz:
+### Kilit (kullanıcı kararı)
 
-- iş verme, emrin etkin seçimiyle "verilen" yazar;
-- seçim ondan sonra değişemez;
-- çıkarılmış hammadde hiç yazılmaz.
+Emirde H için:
 
-**Eski kayıtlar ve elle oluşmuş uyuşmazlıklar için:**
+- bir atamada **verilen** kaydı varsa, ya da
+- H için **geçerli tüketim fişi satırı** varsa,
 
-- **Teslimde:** verilen anahtarının (`hammadde|renk|boy`) rengi H'nin etkin seçimiyle uyuşmuyorsa, ya da H çıkarılmışken H verilmişse, istemci malzeme adıyla durur: "10001-3: Kutu Tanca verilmiş, emrin Kutu seçimi New Dıamond — işi geri alıp yeniden verin". Sunucu KR102 ile reddeder. Anahtar yok sayılmaz, başka satıra da bağlanmaz.
-- **Tarama (§10)** açık atamalardaki bu uyuşmazlıkları kurulumdan önce listeler.
+o miktarın H seçimi değişmez. Sipariş ve emir ekranında "kilitli: 120 çift Tanca ile verildi / tüketildi" görünür. Sunucu eşi: S8.
 
-## 7. Eski kayıtlar (D4)
+### Kilitten sonra seçimi değiştirmek isteyince
 
-**Eski biçim:** `{renk}`, `{renk, urunId}`, `{kutusuz}`, ya da sipariş düzeyi tek renk. Her kayıtta **hiçbir hammadde için seçim sayılmaz.** Açık her eski sipariş / emirde değişken hammaddelerin rengi yeniden girilir.
+Üç seçenek. Hiçbiri kesin değil.
 
-- **Otomatik atama ve dönüşüm yok.** Eski değer silinmez; kayıtta "eski tercih" olarak kalır ve panelde bilgi diye gösterilir: "eski kayıt: Tanca (tek renk) — Kutu, Pelur, Koli için yeniden seçin". Yeni biçim yalnız kullanıcı panelde "Kaydet" dediğinde yazılır.
-- **`{kutusuz}` eski kaydı da yeniden girilir.** Bu, D4'ün tek renk dışındaki eski biçimlere uygulanmasıdır; onay bekler (§12 A1).
-- **Kilitlenmiş hammadde:** eski emirde H zaten verilmiş ya da tüketilmişse, seçim panelde fiş / verilen kaydındaki gerçek renkle gösterilir ve kilitli olur (D6). Bu tahmin değil; kayıttaki olgu.
-  - Aynı emirde H iki farklı renkten tüketilmişse panel "karışık tüketim — inceleme gerekli" der; değer yazılmaz.
-- **Panelin yeri:** sipariş kartı; siparişsiz emirde üretim kartı.
-  - Panel tamamlanana kadar o emrin ilgili adımında iş verme ve teslim durur. İleti malzeme adıyla verilir; sunucu KR099 (genişlemiş ileti).
-  - Tamamlanmış adımlar etkilenmez.
-- **10001'de beklenen:** sipariş SAT-1010'da "Ambalaj seçimi eksik — eski kayıt: Tanca (tek renk)". Kullanıcı Kutu + Pelur ve Koli için seçer; planlama emre yazar. Temizleme yeniden verildiğinde verilen bu renklerle yazılır.
+| | Seçenek | Nasıl | Artı | Eksi / risk |
+|---|---|---|---|---|
+| L1 | İşi geri almak (bugünkü yol) | Atamanın teslimi / verilmesi geri alınır, fişler iptal olur, kilit kalkar, yeni seçimle yeniden verilir. | Model değişmez; bugün sınanmış yol. | Tamamlanmış iş bozulur; işçilik / tahakkuk geri alınıp yeniden yazılır; fiziksel olarak kullanılmış ambalaj geri gelmez. |
+| **L2** | **Kalan miktar ayrı atamayla** | Seçim **atama düzeyinde** de tutulur (`uretim_atamalari.ek.ambalajSecim`, verildiği andaki kopya). Verilmiş / teslim edilmiş atamalar eski seçimle kalır. Emrin etkin seçimi değişince yalnız **henüz verilmemiş** miktar yeni seçimle verilir. Sunucu teslimde emrin değil **atamanın** seçimini okur. | Tamamlanan iş korunur; fiş, işçilik, tahakkuk dokunulmaz; geçmiş renk kayıtta açık. | Bir emirde iki renk olur: MRP, rozet, gün sonu "emir rengi" yerine "miktar × renk" göstermeli. Atama beden dağılımıyla iç içe: **R18 (bedenlere dağıtım) aynı veriye dokunur**, sıra ve ortak sınama gerekir. Verilmiş ama teslim edilmemiş açık atama için ayrıca karar gerekir: L1 ya da olduğu gibi bırakmak. |
+| L3 | Emri bölmek | Kalan miktar yeni bir emre (yeni takip kodu) yeni seçimle taşınır; eski emir tamamlanan miktarla kapanır. | Emir başına tek seçim kalır; sunucu modeli basit. | Ara adımlardaki ilerleme durumunun kopyalanması, takip kodu, sipariş bağı ve rezervasyon bölünmesi karmaşık. Bugün böyle bir işlem yok; hurda / telafi tek örnek ve farklı amaçlı. |
+
+**Öneri: L2'yi değerlendirmeye almak; uygulamadan önce:**
+
+- (i) R18 ile hangisinin önce kurulacağı;
+- (ii) açık (verilmiş, teslim edilmemiş) atamanın davranışı (A5);
+- (iii) emir bazlı raporların çoklu renge göre listesi.
+
+L2 gelene kadar geçerli yol L1'dir. L1 kalıcı kural olarak yazılmaz.
+
+**L2'de değişmez kurallar:**
+
+- verilen / tüketilen miktarın seçimi değişmez;
+- yeni seçim yalnız verilmemiş miktara uygulanır;
+- miktarlar adet ve beden bazında denetlenir: verilmiş + kalan = adım miktarı;
+- verilen ↔ seçim uyuşmazlığı teslimde açık ret (KR102).
+
+## 7. Eski kayıtlar (D3)
+
+**Eski biçim:** `ambalaj` sütununda `{renk}`, `{renk, urunId}` ya da `{kutusuz}`, ve `ek.ambalajSecim` yok. Böyle bir kayıtta **hiçbir H için seçim sayılmaz.** Açık her eski sipariş / emirde değişken H'lerin rengi yeniden girilir.
+
+- Otomatik atama, dönüşüm ve silme yok. Panelde "eski kayıt: Tanca (tek renk) — Kutu, Pelur, Koli için yeniden seçin" yazar.
+- `{kutusuz}` eski kaydı da yeniden girilir (A6).
+- **Kilitli H** (eski emirde zaten verilmiş / tüketilmiş): panelde verilen kaydındaki ya da fişteki **gerçek** renk kilitli olarak gösterilir. Bu tahmin değil, kayıttaki olgu. Aynı emirde iki renk tüketilmişse "karışık tüketim — inceleme gerekli" yazar ve değer yazılmaz.
+- Panel tamamlanana kadar o emrin ilgili adımında iş verme ve teslim durur. İleti malzeme adıyla; sunucuda KR099 (genişlemiş ileti). Tamamlanmış adımlar etkilenmez.
+- **10001'de beklenen:** SAT-1010'da "Ambalaj seçimi eksik — eski kayıt: Tanca (tek renk)". Kullanıcı Kutu, Pelur ve Koli için seçer; planlama emre yazar; Temizleme yeniden verildiğinde verilen bu renklerle yazılır.
 
 ## 8. Diğer akışlar
 
 | Yer | Yeni davranış |
 |---|---|
-| MRP / ihtiyaç (`230`) | Etkin seçimle. Seçilmemiş → "renk belirsiz" (ayrı satır). Çıkarılmış → ihtiyaç yok. Tahminle renk yok. |
+| MRP (`230`) | Etkin seçimle. Seçilmemiş → "renk belirsiz". Çıkarılmış → ihtiyaç yok. L2'de miktar × renk. |
 | Reçete gruplama (`145`) | Etkin seçim rengiyle. |
-| Hurda / telafi (`084`) | Kaynak emrin `uretim.ambalaj`ı kopyalanır (aynı seçim, yeni emirde kilitsiz). |
-| Teklif (`326`) | Siparişe dönüşürken sipariş geneli seçimler taşınır; geçerlilik siparişte yeniden denetlenir. |
-| Rozetler (`330`, `340`) | "Kutu + Pelur: New Dıamond · Koli: Tanca · çıkarılan: —" ya da "Ambalaj seçimi eksik". |
-| Atölye / barkod (`280`, `285`) | Teslim öncesi aynı denetim ve iletiler (`079` merkezi kapı). |
+| Hurda / telafi (`084`) | Kaynak emrin `ek.ambalajSecim`'i kopyalanır; yeni emirde kilitsiz. |
+| Teklif (`326`) | Siparişe dönüşürken varsayılanlar taşınır; doğrulama siparişte yeniden. |
+| Rozet (`330` / `340`) | "Kutu ND · Pelur ND · Koli Tanca · çıkarılan: —", ya da "eksik / geçersiz". |
+| Atölye / barkod (`280` / `285`) | `079` merkezi kapı ile aynı denetim. |
 
-## 9. Sunucu eki — "Paket A (siparişte değişen hammadde)", R18'den ayrı
+## 9. Sunucu eki — "Paket A", R18'den ayrı kapsam
 
-**Kapsam:** yalnız değişkenlik kuralı ve ambalaj seçimi. Bedenlere dağıtım (R18) girmez.
+**Kapsam:** yalnız K / R / S kuralları ve kilit. Bedenlere dağıtım (R18) girmez.
 
-- **Sürüm:** `rct_surum` tek sayı; hangisi önce kurulursa sıradaki numarayı alır.
-- **İkisi aynı fonksiyonu düzenler** (`78-r-uygula.sql` teslim hesabı): paralel kurulmaz, ikincisi birincinin üzerine kurulur, sınamaları birlikte koşulur.
+- Sürüm numarası (`rct_surum`) hangisi önce kurulursa sıradakini alır.
+- İkisi aynı teslim fonksiyonunu düzenler: paralel kurulmaz, ikincisi birincinin üzerine kurulur, sınamaları birlikte koşulur.
+- L2 seçilirse ikisi atama verisinde de buluşur; sıra kararı ondan önce verilir.
 
 | # | Değişiklik | Kod |
 |---|---|---|
-| S1 | **Değişkenlik kuralı:** satır değişken ⇔ hammadde kartında `ek ->> 'siparisteDegisen' = 'true'`. Satırdaki `ambalajDegisken` ve malzeme tipi okunmaz. (a), (b) ve (c)'nin üçünde. | — |
-| S2 | **Tek okuyucu** `rct_ambalaj_secim(u_amb, hammadde)`: durum `renk` / `cikarildi` / `secilmemis`, renk adı ve kimliği. Yalnız `surum = 2` okunur. Eski biçim → `secilmemis` (D4). | — |
-| S3 | KR083 ambalaj dalı: (1) S1 kuralı; (2) gönderilen renk S2'nin rengi; (3) etkin kart rengi (değişmedi) + **satırın ölçüsünde etkin varyant**. Eski (4) satır izin listesi kalkar (D1). İleti malzeme adıyla. | KR083 |
-| S4 | Beklenen hesabı: değişken H bu adımda adetliyse ve `secilmemis` ise ret ("kutu seçilmemiş" değil: malzeme ve neden). `cikarildi` → tüketim beklenmez; gelirse KR093. `etkin` renk S2'den. | KR099 (ileti genişler) |
-| S5 | `cikarildi` yalnız kartında `sipariseCikarilabilir` olan H için kabul edilir. Değilse ret. | KR100 (yeni) |
-| S6 | KR098 kapsamındaki emir düzeyi "kutusuz" muafiyeti, yerini hammadde başına `cikarildi` muafiyetine bırakır. | KR098 (davranış değişir) |
-| S7 | Verilen anahtarı ile H'nin etkin seçimi uyuşmuyorsa (renk farklı ya da H çıkarılmış) ret. | KR102 (yeni) |
-| S8 | **Kilit (D6):** `uretim.ambalaj`ın bir H'si değiştirilirken, emirde H için verilen ya da geçerli tüketim varsa yazım reddedilir. Yazım yolu tetikleyici ya da fonksiyonla. Biçim denetimi de burada: `surum` 2, alanlar doğru tipte. | KR101 (yeni) |
-| S9 | (İsteğe bağlı) Emir açılırken (`uretim` ekleme) seçilmemiş değişken H varsa ret. İstemci kapısının sunucu eşi (§5). | KR103 (yeni) |
+| S1 | **K:** satır değişken ⇔ hammadde kartı `siparisteDegisen` (+ A1 sonucu). (a), (b) ve (c)'nin üçünde. | — |
+| S2 | Tek okuyucu `rct_ambalaj_secim(kayıt, hammadde)` → `renk` / `cikarildi` / `secilmemis`. Yalnız `ek.ambalajSecim.surum = 2` okunur; eski `ambalaj` sütunu → `secilmemis`. L2'de önce atama, yoksa emir. | — |
+| S3 | KR083 ambalaj dalı, **üç ayrı denetim ve üç ayrı ileti:** (K) kart değişken mi + renk etkin mi; (R) satır izinli listesi; (S) gönderilen renk etkin seçim mi. (Ölçü, A3.) | KR083 (iletiler ayrışır) |
+| S4 | Beklenen: değişken H bu adımda adetli ve `secilmemis` → ret, malzeme adıyla. `cikarildi` → beklenmez; gelirse KR093. | KR099 (ileti genişler) |
+| S5 | `cikarildi` yalnız kartı `sipariseCikarilabilir` olan H için. | KR100 (yeni) |
+| S6 | KR098 emir düzeyi "kutusuz" muafiyeti → hammadde başına `cikarildi` muafiyeti. | KR098 (davranış) |
+| S7 | Verilen anahtarı ↔ etkin seçim uyuşmazlığı (renk farklı ya da H çıkarılmış) → ret. | KR102 (yeni) |
+| S8 | **Kilit:** emrin (L2'de atamanın) H seçimi, H için verilen ya da geçerli tüketim varken değiştirilemez (tetikleyici). Biçim denetimi de burada. | KR101 (yeni) |
+| S9 | (İsteğe bağlı) Emir açılırken seçilmemiş ya da geçersiz H → ret. | KR103 (yeni) |
 
 KR100–KR103 depoda kullanılmıyor; son kullanılan KR099.
 
-**Eski davranıştan farklar:**
+## 10. Kurulum, geçiş anahtarı ve geri dönüş
 
-- Eski biçimle bekleyen her açık emir, değişken malzemenin adımında **durur** (D4).
-- Satır bazlı "sabit" ambalajlar, kartı işaretliyse artık değişkendir.
-- İşaretsiz "Ambalaj" tipli kartlar artık reçete renginden düşer.
+**Kurulum sırası:**
 
-Bunlar kurulumdan önce taramayla sayılır (§10).
+1. Salt okur tarama (§11). Sonucu kullanıcı değerlendirir.
+2. Kullanıcı kartları işaretler. Eski istemci ve R17 bu alanları okumaz; zararsız. Yöntem A4.
+3. Sunucu Paket A + istemci 1.744.116+.
+4. Eski açık siparişlerde seçimler panelden girilir.
 
-## 10. Kurulum sırası ve geri dönüş
+### Geçiş anahtarı neyi yapar, neyi yapmaz
 
-**0. Salt okur etki taraması (D5).** Ayrı SQL. Sayar ve listeler:
+`rct_ayar('ambalaj_v2')`:
 
-- değişken sayılan ambalaj kartları (bugünkü kural) ve işaret adayları;
-- açık sipariş / emirlerin eski tercih biçimleri;
-- yeni kurala göre duracak açık emirler ve adımları;
-- açık atamalarda verilen ↔ tercih uyuşmazlıkları;
-- eski emirlerde H'nin kilitlenecek (zaten tüketilmiş) olanları;
-- reçetelerde satır bazlı "sabit" ya da "izinli renkler" kullanımı (D1 ile kaybolacaklar).
+- **kapalı:** R17 davranışı;
+- **açık:** yeni kurallar.
 
-**1. Kullanıcı kartları işaretler** ("Siparişte Değişen", "Siparişte Çıkarılabilir"). İstemci yeni sürüm gelmeden bu alanları okumaz; işaret zararsızdır. İşaret, ürün kartı ekranı gelene kadar ayrı küçük bir onaylı SQL ile ya da yeni istemciyle konur; karar §12 A3.
+Bu yalnız **sunucunun hangi kuralı uygulayacağını** seçer. Veriyi korumaz, yeni kayıtları eski biçime çevirmez, eski istemcinin ne yazacağını belirlemez. **Tek başına güvenli dönüş garantisi değildir.**
 
-**2. Sunucu Paket A + istemci (1.744.116+) BİRLİKTE.** Paket A eski biçimi "seçilmemiş" sayar. Bu yüzden eski istemciyle tek başına kurulursa bütün açık emirlerin değişken adımları durur. İki yol:
+### Geri dönüşte yeni kayıtlar nasıl korunur
 
-- (i) Paket A ve istemci aynı bakım penceresinde;
-- (ii) Paket A'ya bir geçiş anahtarı: `rct_ayar('ambalaj_v2') = false` iken R17 davranışı sürer; istemci yayına çıkınca anahtar açılır.
+| Risk | Önlem |
+|---|---|
+| Yeni seçimin silinmesi ya da üzerine yazılması | Yeni seçim `ek.ambalajSecim`'de; `ambalaj` sütunu yeni biçime çevrilmez. Eski istemci bilinmeyen `ek` alanını geri yazarak taşır (§3). **Sınanacak (T-GD2):** sipariş, kalem ve emir kaydı, planlama, iş verme, teslim, geri alma — eski istemcide her kayıttan sonra alan aynı mı. Bir yol alanı düşürüyorsa o yol düzeltilmeden kurulum yok. |
+| Geçersiz eski rengin geri dönüşte uygulanması | Yeni seçim yazılırken `ambalaj` sütunu boşaltılır, eski değer `ek.ambalajSecim.eski`'ye kopyalanır. Geri dönüşte R17 ve eski istemci o kayıtta tercih görmez: değişken adımda **KR099 ile durur**, yanlış renkle tüketim yazmaz. Kullanıcı eski istemcide yeniden tek renk seçerse bugünkü davranış ve bugünkü denetimler geçerli olur. |
+| Paket A geri alınırken veri kaybı | Geri dönüş SQL'i yalnız fonksiyonları R17'ye döndürür. Hiçbir sütunu, `ek` alanını ya da kaydı silmez. Önce bir **salt okur döküm sorgusu** (paket içinde) bütün `ek.ambalajSecim` kayıtlarını listeler; kullanıcı sonucu saklar. |
+| Geri dönüş sırasında eski istemcinin yaptığı değişiklik | Eski istemci `ambalaj` sütununa tek renk yazarsa, yeniden ileri geçişte yeni istemci bu kayıtta `ambalaj` dolu **ve** `ek.ambalajSecim` var görür. Hangisinin geçerli olduğuna **kendisi karar vermez**: "geri dönüş döneminde değişmiş — yeniden onaylayın" der. Hiçbir değer kendiliğinden birleştirilmez. |
+| Geri dönüş döneminde yapılan tüketim | Fişler ve verilen kayıtları gerçek rengi taşır. İleri geçişte kilit bunlardan hesaplanır (§6); seçimle uyuşmazsa panel ve KR102 açıkça gösterir. |
+| Geri dönüş istemcisi | Sürüm numarası adaydan büyük olur (kural). `ek.ambalajSecim`'i **salt okur** gösteren küçük bir okuyucu içermesi önerilir: kullanıcı yeni seçimleri görür ama eski istemci onlara göre tüketim yapmaz. Sınamalar T-GD1…GD4. |
 
-**Öneri (ii).** Geri dönüşü de basitleştirir.
+## 11. Salt okur etki taraması (hazır)
 
-**3.** Kullanıcı eski açık siparişlerde panelden seçimleri girer.
+**Dosya:** `stok-v2/guvenlik/143-sipariste-degisen-etki-salt-okur.sql`
 
-**Geri dönüş:**
+- Hiçbir şey yazmaz; `$` yok.
+- Tek tablo: `sira | bolum | anahtar | ayrinti`.
+- Bugünkü kurallarla (R17 + 1.744.114) ölçer.
 
-- **Anahtar kapatılırsa** sunucu R17 davranışına döner. v2 kayıtlar R17'de `renk` bulamaz; değişken adımda KR099 ile güvenli durur, yanlış tüketim yazmaz.
-- **İstemci geri dönüşü** v2'yi okuyamaz; değişken adımlarda durur. Geri dönüş istemcisinin v2 okuyucuyu içermesi önerilir. Pakette sınanır.
+| Bölüm | Ne sayar |
+|---|---|
+| 0 Ö | Özet sayılar |
+| 1 K | Kart adayları: bugün değişken sayılan ya da "Ambalaj" tipli hammaddeler. Değişken / açık sabit / işaretsiz satır sayıları, KARIŞIK kullanım, etkin renkler, kartta yeni işaretlerin şimdiden olup olmadığı. |
+| 2 R | İzinli listeli satırlar; "Ambalaj" tipli açık sabit satırlar; değişken satırda yazılı reçete rengi (bugün tercih yoksa düşülen). |
+| 3 P | Açık sipariş, kalem ve emirlerde tercih biçimi: yok / tek renk / renk + urunId / kutusuz / yeni biçim / başka. |
+| 4 E | Açık emir × değişken satır: bugünkü tercihle R17'de sonuç (geçer / KR083 (3) / KR083 (4) / KR099); verilmiş / tüketilmiş (kilit adayı) ve renkleri; karışık tüketim. |
+| 5 V | Açık atamada verilen ↔ tercih uyuşmazlığı. |
+| 6 G | Açık siparişte her değişken hammadde için kalemlerin ortak renkleri; boş olanlar; ölçü süzgeciyle boşalanlar (A3 için bilgi). |
 
-## 11. Sınamalar (uygulama aşamasında, önce / sonra)
+**Yerel sınama:** b12_kr083 + `test/inceleme/143-fikstur.sql`, sonuç `test/inceleme/sonuc-143-etki-taramasi-yerel.txt`.
 
-| Kod | Senaryo | Beklenen (sonra) |
+- **Beklenenler tuttu:**
+  - KOLİ [Kahve] ∩ [Tanca] → "ortak YOK";
+  - KUTU → New Diamond;
+  - 141'deki CN / P1 / P2 emirleri KR083 (4) olarak listelendi;
+  - Koli için "tercih Tanca ≠ verilen Kahve" uyuşmazlığı listelendi.
+- **Salt okur:** salt okur bayrağı olmadan koşulduğunda da veri önce / sonra aynı (`pg_dump` özeti, rastgele `\restrict` satırı hariç).
+- **LF = CRLF.**
+
+**Canlı sonuç henüz yok;** sayılar canlıda koşulunca bu bölüme işlenir.
+
+## 12. Sınamalar (uygulama aşamasında, önce / sonra)
+
+| Kod | Senaryo | Beklenen |
 |---|---|---|
-| T-C1 | 10001 kurgusu (141 CANLI), eski `{renk: Tanca}` | Emir değişken adımda durur, ileti malzeme adıyla. Siparişte seçim (Kutu + Pelur ND, Koli Tanca) → planlama → teslim tek fiş, doğru renkler. |
-| T-K1 | Kart işaretleri | İşaretsiz "Ambalaj" kartı reçete renginden düşer. İşaretli kartın satır rengi okunmaz. |
-| T-G1 | Ortak renk gruplaması | Kullanıcı örneği → 2 seçici. Zincirleme kesişim örneği (A∩B, B∩C dolu, A∩C boş) → deterministik gruplar. |
-| T-G2 | Ölçü süzgeci | Ölçüsünde varyantı olmayan renk listede yok. |
-| T-S1 | Sipariş geneli + satır istisnası | Etkin seçim doğru. İstisna yalnız o satırın emrine. |
-| T-X1 | Çıkarma | Yalnız işaretli kartta. Kutu çıkarılınca Pelur / Koli tüketilir. İşaretsiz kart için elle yük → KR100. |
-| T-L1 | Kilit | Verilen ya da tüketimden sonra seçim değişmez (istemci + KR101). Geri almadan sonra açılır. |
-| T-E1…E4 | Eski biçimler | Hepsi "seçilmemiş". Eski değer korunur, panelde görünür. Kilitlenmiş H fişten gösterilir. Karışık tüketim → inceleme. Hiçbir kayıt kendiliğinden değişmez (önce / sonra döküm). |
-| T-V1 | Verilen ↔ seçim uyuşmazlığı | Teslimde açık ret, KR102. Önce: bugünkü davranış ölçülür. |
-| T-P1 | Planlama | Seçilmemişle emir açılmaz (istemci + KR103). Aynı ürün / renk, farklı etkin seçim → ayrı emir. |
-| T-M1 | MRP | Seçilen renkler. Seçilmemiş "renk belirsiz". Çıkarılan ihtiyaçsız. |
-| T-B1 | Atölye / barkod | `079` ile aynı. |
-| T-R1 | Her ret | Önce / sonra: fiş, `stk_hareket` özeti, atama, `car_hareket`, `bolumTahakkuklari` aynı. |
-| T-A1 | Geçiş anahtarı | Kapalı → R17 sonuçları aynen (141 testleri). Açık → yeni kurallar. |
-| T-R18 | R18 ile birlikte | İkinci kurulan paket birincinin üzerine; iki takım birlikte. |
+| T-C1 | 10001 kurgusu, eski `{renk: Tanca}` | Değişken adımda durur, malzeme adıyla. Seçim (Kutu ND, Pelur ND, Koli Tanca) → tek fiş, doğru renkler. |
+| T-K1 / R1 / S1 | Üç kural ayrı | Her ihlal kendi iletisiyle: kart değişken değil / renk etkin değil; izinli listede değil; seçilen renk değil. |
+| T-D1 | Varsayılan + kalem farkı | Varsayılan bir kalemde geçersiz → yalnız o kalem durur, ileti malzeme ve kalem adıyla. Kalem farkı yalnız o kalemin emrine. "Varsayılana dön". |
+| T-T1 | Toplu seçici | Yalnız ortak renkler. Uygulama sonrası her malzeme ayrı değiştirilebilir; kayıtta malzeme başına seçim. |
+| T-X1 | Çıkarma | Yalnız işaretli kartta. Kutu çıkarılınca Pelur / Koli tüketilir. Elle yükle işaretsiz kart çıkarma → KR100. |
+| T-L1 | Kilit | Verilen / tüketim sonrası değişmez (istemci + KR101). L1 geri almadan sonra açılır. |
+| T-L2 | (L2 seçilirse) Kalan miktar | Teslim edilmiş atama eski renkte kalır (fiş, işçilik, tahakkuk aynı). Kalan miktar yeni renkle; adet / beden toplamı tutar. R18 ile birlikte. |
+| T-E1…E4 | Eski biçimler | Hepsi seçilmemiş; eski değer korunur ve görünür; kilitli H fişten; karışık → inceleme; hiçbir kayıt kendiliğinden değişmez. |
+| T-V1 | Verilen ↔ seçim | KR102, açık ileti. |
+| T-GD1 | Geri dönüş: anahtar kapalı | R17 sonuçları aynen (141 testleri). |
+| T-GD2 | Geri dönüş: eski istemci | Her kayıt yolunda `ek.ambalajSecim` korunur. |
+| T-GD3 | Geri dönüş: boşaltılmış `ambalaj` | Eski istemci + R17 değişken adımda durur, tüketim yazmaz. |
+| T-GD4 | Yeniden ileri geçiş | Dönemde değişen kayıt "yeniden onaylayın" der, birleştirmez. |
+| T-R | Her ret | Önce / sonra: fiş, `stk_hareket`, atama, `car_hareket`, `bolumTahakkuklari` aynı. |
+| T-R18 | R18 ile birlikte | İkinci paket birincinin üzerine; iki takım birlikte. |
 
-## 12. Açık kalan küçük kararlar
+## 13. Açık sorular (onay bekliyor)
 
-| # | Konu | Öneri |
+| # | Soru | Öneri |
 |---|---|---|
-| A1 | Eski `{kutusuz}` kaydı da yeniden girilsin mi (D4'ün genişletilmesi)? | Evet: yeni kuralda "kutusuz" Kutu kartının çıkarılabilir işaretine bağlı, eski kayıt bunu bilmiyor. |
-| A2 | Taslak sipariş eksik seçimle kaydedilsin mi? | Evet; emir açılmaz (§5). |
-| A3 | Kart işaretleri nasıl konacak? | Yeni ürün kartı ekranıyla; canlıda önceden toplu işaret gerekirse ayrı onaylı SQL. |
-| A4 | Satır bazlı renk kısıtı tamamen kalksın mı (D1 sonucu)? | Evet, kart tek kaynak. İhtiyaç doğarsa ayrı iş. |
-| A5 | Aynı gruptaki malzemelere farklı renk verilemez (D7 sonucu). | Kabul; satır istisnası ayrı renk vermeye yeter mi, kullanımda görülür. |
+| A1 | Kart "değişken" ama satır açıkça "sabit" ise? | Taramadaki KARIŞIK sayısına göre. Sıfırsa satır alanı okunmaz. Değilse seçenek 2 (satır sabiti R kuralının parçası). |
+| A2 | Eksik / geçersiz seçimle sipariş kaydı | Evet (taslak); emir açılmaz. |
+| A3 | Ölçü süzgeci (satır ölçüsünde varyant yoksa renk seçilemesin) | Evet; tarama 6. bölüm etkisini gösterir. |
+| A4 | Kart işaretleri nasıl konacak? | Yeni ürün kartı ekranıyla. Canlıda önceden toplu işaret gerekirse ayrı onaylı, satır kimlikli SQL. |
+| A5 | Kilitten sonra değişiklik: L1 / L2 / L3 | L2'yi R18 ile sıra kararından sonra değerlendirmek; o zamana kadar L1. |
+| A6 | Eski `{kutusuz}` de yeniden girilsin mi? | Evet. |
+| A7 | Toplu seçicinin gruplaması | Öneri olarak gösterilir. Kullanıcı istediği malzemeleri toplu seçimden çıkarabilir. |
 
-## 13. Kapsam dışı
+## 14. Kapsam dışı
 
-- R18 (bedenlere dağıtım).
+- R18 (bedenlere dağıtım). L2 seçilirse sıra kararı gerekir.
 - Numune (AÇIK-9).
-- 10001'in açılması: yeni sistem kurulunca §7'ye göre; kurulmadan önce 141 §5 A1 / A2, kullanıcı kararı.
+- 10001'in açılması: yeni sistemle §7; öncesinde 141 §5 A1 / A2, kullanıcı kararı.
