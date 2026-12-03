@@ -161,7 +161,16 @@ Bir adet ya planlanmamışta ya emirde sayılır. Emir siparişten fazla planlan
 
 ### 5.1 Tam koşu
 
-(Koşu sonucu aşağıya işlenir.)
+`PW_CHROMIUM=/opt/pw-browsers/chromium KOSU_IS=6 ./test/kosu.sh` → çıkış 0, "tarayıcı testleri temiz".
+
+- Birim testleri: hepsi geçti; `birim-sonuc-recete.js` 54/54 (kosu.sh içinde, birim-ambalaj'dan sonra).
+- Tarayıcı senaryoları: 283/283 AYNI, FARKLI/HATALI yok. Hiçbir `altin-*.txt` değişmedi.
+- Günlükteki yığın izleri (birim-v2-koruma, birim-yazma-kapisi) testlerin bilerek ürettiği
+  hata durumlarının kaydı; ilgili denetimler ✓.
+- Not: ilk koşu tarayıcıyı başlatamadı (bağlı node_modules'taki Playwright sürümü kurulu
+  tarayıcıyla uyuşmuyordu). Kodla ilgisi yok; `test/ortak.js`'deki `PW_CHROMIUM` ile çözüldü.
+- Uygulama sürümü artırılmadı: 056 yalnız saf fonksiyonlar ekliyor, hiçbir ekran ya da yazma
+  yolu bunları henüz çağırmıyor (2. aşama).
 
 ## 6. Açık noktalar / kararlar
 
