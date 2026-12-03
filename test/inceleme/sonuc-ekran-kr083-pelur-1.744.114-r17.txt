@@ -1,0 +1,57 @@
+ekran-kr083-pelur · istemci 1.744.114 · Paket R sürüm 17 · şablon b12_vosyr17
+
+■ P1 · Pelur BAYRAKSIZ (eski reçete, tipten değişken) · kartta Tanca seçilir
+  iş verildi · atama 0/1 · verilen anahtarları: h-koli|Kahve|Standart
+  kart: "Kutu seçilmedi — KUTU, PELUR KAĞIDI bu adımda düşer; teslimden önce seçin:" · seçenekler [seçin…, Kutusuz, Tanca, Beyaz] · Teslim Al: Kutu seçilmeden teslim alınamaz
+  ✓ P1 · seçici İKİ hammaddeyi tek listede soruyor (KUTU, PELUR KAĞIDI), seçenekler iki kartın renklerinin birleşimi; Teslim Al kilitli
+  emirdeki ambalaj tercihi: {"renk":"Tanca"}
+  teslim iletisi: Teslim kaydedilemedi — hiçbir değişiklik yapılmadı (KR083: "PELUR KAĞIDI" ambalajının "Tanca" renginde etkin bir stok kartı satırı yok — izinli olmayan ambalaj rengiyle tüketim yapılmadı, teslim kaydedilmedi, hiç)
+  fis_kes isteğindeki ambalaj satırları: h-kutu:Tanca@kutu h-pelur:Tanca(amb)@pelur h-koli:Kahve@koli
+  sunucuda: - · fiş 0/0 · iş 0/1 · cari 0 · tahakkuk 0
+  ✓ P1 · emre tek renk yazıldı ve istemci PELUR'u da Tanca (ambalaj işaretli) gönderdi
+  ✓ P1 · sunucu KR083 ile reddetti (PELUR KAĞIDI Tanca)
+  ✓ P1 · reddedilen denemede hiçbir şey yazılmadı: fiş, stok (tüm hareketler), iş, cari, tahakkuk aynı
+
+■ P1b · Pelur BAYRAKSIZ · kartta Beyaz seçilir (Pelur'un kendi rengi)
+  iş verildi · atama 0/1 · verilen anahtarları: h-koli|Kahve|Standart
+  kart: "Kutu seçilmedi — KUTU, PELUR KAĞIDI bu adımda düşer; teslimden önce seçin:" · seçenekler [seçin…, Kutusuz, Tanca, Beyaz] · Teslim Al: Kutu seçilmeden teslim alınamaz
+  emirdeki ambalaj tercihi: {"renk":"Beyaz"}
+  teslim iletisi: Teslim kaydedilemedi — hiçbir değişiklik yapılmadı (KR083: "KUTU" ambalajının "Beyaz" renginde etkin bir stok kartı satırı yok — izinli olmayan ambalaj rengiyle tüketim yapılmadı, teslim kaydedilmedi, hiçbir şey )
+  fis_kes isteğindeki ambalaj satırları: h-kutu:Beyaz(amb)@kutu h-pelur:Beyaz@pelur h-koli:Kahve@koli
+  sunucuda: - · fiş 0/0 · iş 0/1 · cari 0 · tahakkuk 0
+  ✓ P1b · Beyaz seçilince istemci KUTU'yu Beyaz gönderdi
+  ✓ P1b · sunucu KR083 ile reddetti (KUTU Beyaz)
+  ✓ P1b · reddedilen denemede hiçbir şey yazılmadı: fiş, stok (tüm hareketler), iş, cari, tahakkuk aynı
+
+■ P2 · Pelur değişken, izinli [Beyaz] · kartta Tanca seçilir
+  iş verildi · atama 0/1 · verilen anahtarları: h-koli|Kahve|Standart
+  kart: "Kutu seçilmedi — KUTU, PELUR KAĞIDI bu adımda düşer; teslimden önce seçin:" · seçenekler [seçin…, Kutusuz, Tanca, Beyaz] · Teslim Al: Kutu seçilmeden teslim alınamaz
+  emirdeki ambalaj tercihi: {"renk":"Tanca"}
+  teslim iletisi: Teslim kaydedilemedi — hiçbir değişiklik yapılmadı (KR083: "PELUR KAĞIDI" ambalajının "Tanca" renginde etkin bir stok kartı satırı yok — izinli olmayan ambalaj rengiyle tüketim yapılmadı, teslim kaydedilmedi, hiç)
+  fis_kes isteğindeki ambalaj satırları: h-kutu:Tanca@kutu h-pelur:Tanca(amb)@pelur h-koli:Kahve@koli
+  sunucuda: - · fiş 0/0 · iş 0/1 · cari 0 · tahakkuk 0
+  ✓ P2 · emre tek renk yazıldı ve istemci PELUR'u da Tanca (ambalaj işaretli) gönderdi
+  ✓ P2 · sunucu KR083 ile reddetti (PELUR KAĞIDI Tanca)
+  ✓ P2 · reddedilen denemede hiçbir şey yazılmadı: fiş, stok (tüm hareketler), iş, cari, tahakkuk aynı
+
+■ P3 · Pelur SABİT (ambalajDegisken: false) · kartta Tanca seçilir
+  iş verildi · atama 0/1 · verilen anahtarları: h-koli|Kahve|Standart,h-pelur|Beyaz|Standart
+  kart: "Kutu seçilmedi — KUTU bu adımda düşer; teslimden önce seçin:" · seçenekler [seçin…, Kutusuz, Tanca] · Teslim Al: Kutu seçilmeden teslim alınamaz
+  ✓ P3 · sabit Pelur seçicide YOK (yalnız KUTU)
+  emirdeki ambalaj tercihi: {"renk":"Tanca"}
+  teslim iletisi: ÜRT-261203001 · P3 tüm prosesler tamamlandı — mamul stoğa eklendi
+  fis_kes isteğindeki ambalaj satırları: h-kutu:Tanca@kutu h-pelur:Beyaz@pelur h-koli:Kahve@koli
+  sunucuda: Ekran Bot/Siyah 2@bağsız + KOLİ/Kahve -2@koli + KUTU/Tanca -2@kutu + PELUR KAĞIDI/Beyaz -2@pelur · fiş 1/1 · iş 1/1 · cari 1 · tahakkuk 0
+  ✓ P3 · kabul: PELUR Beyaz (sabit), KUTU Tanca (seçim), KOLİ Kahve, tek fiş, iş teslim
+
+■ P4 · Pelur BAYRAKSIZ · emirde HAMMADDE BAĞLI tercih {renk: Tanca, urunId: KUTU} (eski biçim)
+  iş verildi · atama 0/1 · verilen anahtarları: h-koli|Kahve|Standart,h-kutu|Tanca|Standart,h-pelur|Beyaz|Standart
+  emirdeki ambalaj tercihi: {"renk":"Tanca","urunId":"h-kutu"}
+  teslim iletisi: ÜRT-261203002 · P4 tüm prosesler tamamlandı — mamul stoğa eklendi
+  fis_kes isteğindeki ambalaj satırları: h-kutu:Tanca@kutu h-pelur:Beyaz@pelur h-koli:Kahve@koli
+  sunucuda: Ekran Bot/Siyah 2@bağsız + KOLİ/Kahve -2@koli + KUTU/Tanca -2@kutu + PELUR KAĞIDI/Beyaz -2@pelur · fiş 1/1 · iş 1/1 · cari 1 · tahakkuk 0
+  ✓ P4 · kabul: hammadde bağlı tercih yalnız KUTU'ya uygulandı, PELUR reçete rengi (Beyaz) — sunucu bu biçimi bugün de kabul ediyor
+
+  özet: P1 KR083 · P1b KR083 · P2 KR083 · P3 kabul · P4 kabul
+  sayfa hatası: []
+SONUÇ: 13 geçti · 0 kaldı
