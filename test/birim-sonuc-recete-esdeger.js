@@ -122,6 +122,40 @@ const ozetFark = karisik.filter((r, i) => E.srecOzet(r) !== ozetCikti[i] || E.sr
 console.log(`  ${ozetFark === 0 ? "✓" : "✗"} OZ1 300 kurguda satırlar karıştırılınca özet değişmez ve iki tarafta aynı — fark ${ozetFark}`);
 if (ozetFark) farkli++;
 
+// ---- SİPARİŞ ONAY KAPISI (PO): JS srecSiparisOnayKapisi = SQL srec_siparis_onay_hatalari (değişiklik doğrulaması + standart kimlik +
+// sipariş geneli + sonuç hataları + boş reçete). Sunucu onayı kendi hesabıyla verir (Aşama 2); bu iki tarafın aynı kararı verdiğini sınar.
+// Kurgu başına bir sipariş: kurgunun kalemi + aynı ürünün öteki rengi (değişikliksiz) + standart reçetede geçmeyen ürün (RECETE_BOS).
+const onayGirdi = kurgular.map((k) => ({ siparisGeneli: k.g.siparisGeneli, katalog: k.g.katalog, standartlar: { u: k.g.standart },
+  kalemler: [{ urunId: "u", renkId: k.g.kalem.renkId, olcuIdleri: k.olcular, degisiklikler: k.g.degisiklikler },
+             { urunId: "u", renkId: k.g.kalem.renkId === "m1" ? "m2" : "m1", olcuIdleri: k.olcular, degisiklikler: [] },
+             { urunId: "u-bos", renkId: "m1", olcuIdleri: k.olcular, degisiklikler: [] }] }));
+// Ek bozmalar (ayrı tohum: öteki bölümlerin kurguları değişmesin) — rastgele üreticinin üretmediği kodlar: geçersiz işlem / kimliksiz
+// değişiklik, varyantla çelişen renk / ölçü kimliği, "kullanılmaz" satıra işlem, kartı olmayan sipariş geneli hammaddesi.
+{ let t2 = 77; const r2 = () => { t2 = (t2 * 1103515245 + 12345) % 2147483648; return t2 / 2147483648; };
+  onayGirdi.forEach((s, i) => { const k = s.kalemler[0], g = kurgular[i].g; const d = JSON.parse(JSON.stringify(k.degisiklikler));
+    if (r2() < 0.15) d.push(r2() < 0.5 ? { id: `x${i}`, islem: "sil" } : { islem: "kaldir", hedefSatirId: (g.standart[0] || {}).id });
+    if (r2() < 0.15) { const v = (g.katalog.varyantlar || [])[0]; if (v) d.push({ id: `vu${i}`, islem: "ekle", varyantId: v.id, renkId: v.renkId + "x", miktar: 1, proses: "Kesim" }); }
+    if (r2() < 0.15) { const r = g.standart.find((x) => x.kullanilmaz && x.id); if (r) d.push({ id: `hk${i}`, islem: "kaldir", hedefSatirId: r.id }); }
+    if (r2() < 0.1) s.siparisGeneli = (s.siparisGeneli || []).concat([{ id: `gy${i}`, hedefHammaddeId: "h-yok", renkId: "r1" }]);
+    k.degisiklikler = d; }); }
+const onayCikti = psql(`create temp table po (i int, s jsonb);
+copy po from stdin with (format csv, delimiter e'\\x02', quote e'\\x01');
+${onayGirdi.map((s, i) => `${i}${A}${JSON.stringify(s)}`).join("\n")}
+\\.
+select i, srec_siparis_onay_hatalari(s)::text from po order by i;
+`).split("\n").filter(Boolean).map((l) => JSON.parse(l.slice(l.indexOf("|") + 1)));
+const onayMetni = (liste) => liste.map((h) => `${h.kod}|${h.ref}|${h.kalem ? h.kalem.urunId + "|" + h.kalem.renkId : ""}`).sort();
+let onayFark = 0, onayHatali = 0; const onayKodlar = new Set(); const onayOrnek = [];
+onayGirdi.forEach((s, i) => {
+  const a = onayMetni(E.srecSiparisOnayKapisi(s)), b = onayMetni(onayCikti[i]);
+  a.forEach((x) => onayKodlar.add(x.split("|")[0]));
+  if (a.length) onayHatali++;
+  if (JSON.stringify(a) !== JSON.stringify(b)) { onayFark++; if (onayOrnek.length < 2) onayOrnek.push({ i, js: a, sql: b }); }
+});
+console.log(`  ${onayFark === 0 ? "✓" : "✗"} PO ${N} sipariş: onay kapısı hataları istemci = sunucu (${onayHatali} siparişte hata; ${onayKodlar.size} ayrı kod: ${[...onayKodlar].sort().join(" ")}) — fark ${onayFark}`);
+if (onayOrnek.length) console.log(JSON.stringify(onayOrnek, null, 1).slice(0, 3000));
+if (onayFark) farkli++;
+
 // ---- SABİTLEME DOĞRULAMASI: sunucu istemcinin özetine körü körüne güvenmez, satır kabul etmez ----
 const temiz = kurgular.find((k) => { const r = E.srecKalemSonucu(k.g, k.olcular); return r.hatalar.length === 0 && r.satirlar.length > 0; });
 const hatali = kurgular.find((k) => E.srecKalemSonucu(k.g, k.olcular).hatalar.length > 0);

@@ -422,3 +422,148 @@ begin
   end if;
 end
 $$;
+
+-- =====================================================================================================================
+--  DEĞİŞİKLİK DOĞRULAMASI + SİPARİŞ ONAY KAPISI (Aşama 2, 3 Aralık) — JS srecDegisiklikHatalari / srecStandartKimlikHatalari /
+--  srecSiparisOnayKapisi ile birebir (eşdeğerlik: test/birim-sonuc-recete-esdeger.js PO). Sunucu sipariş onayını KENDİ hesabıyla verir;
+--  istemcinin "hata yok" demesine güvenmez. JS'teki doğruluk (truthy) ve katı eşitlik (===) karşılıkları: srec_dolu ve jsonb eşitliği.
+-- =====================================================================================================================
+-- JS Map anahtarı: alan yok (undefined) ile JSON null ayrı anahtardır.
+create or replace function srec_anahtar(d jsonb, alan text) returns text language sql immutable as $$
+  select case when d ? alan then 'J' || (d -> alan)::text else 'U' end
+$$;
+
+create or replace function srec_satir_kalemde(r jsonb, kalem jsonb) returns boolean language sql immutable as $$
+  select srec_dolu(r -> 'mamulRenkId') and srec_dolu(kalem -> 'renkId') and (r -> 'mamulRenkId') = (kalem -> 'renkId')
+$$;
+
+create or replace function srec_satir_bedende(r jsonb, o jsonb) returns boolean language sql immutable as $$
+  select (r -> 'mamulBeden') = '"Tüm Bedenler"'::jsonb or (srec_dolu(r -> 'mamulOlcuId') and (r -> 'mamulOlcuId') = o)
+$$;
+
+create or replace function srec_degisiklik_hatalari(g jsonb, olcu_idleri jsonb) returns jsonb language plpgsql stable as $$
+declare
+  kat jsonb := case when jsonb_typeof(g -> 'katalog') = 'object' then g -> 'katalog' else '{}'::jsonb end;
+  kalem jsonb := case when jsonb_typeof(g -> 'kalem') = 'object' then g -> 'kalem' else '{}'::jsonb end;
+  bedenler jsonb := case when jsonb_typeof(olcu_idleri) = 'array' then olcu_idleri else '[]'::jsonb end;
+  prosesler jsonb;
+  std jsonb;
+  hatalar jsonb := '[]'::jsonb;
+  hedef_n jsonb := '{}'::jsonb; amb_n jsonb := '{}'::jsonb;
+  d jsonb; r jsonb; v jsonb; h jsonb; izinli jsonb; kapsam jsonb; a text; n int; did text; islem text;
+begin
+  prosesler := case when jsonb_typeof(kat -> 'urunProsesleri') = 'object' and srec_dolu(kat -> 'urunProsesleri' -> (kalem ->> 'urunId'))
+                    then kat -> 'urunProsesleri' -> (kalem ->> 'urunId') else null end;
+  std := (select coalesce(jsonb_agg(x order by i), '[]'::jsonb)
+            from jsonb_array_elements(case when jsonb_typeof(g -> 'standart') = 'array' then g -> 'standart' else '[]'::jsonb end) with ordinality t(x, i)
+           where jsonb_typeof(x) = 'object' and srec_dolu(x -> 'id'));
+  for d in select x from jsonb_array_elements(case when jsonb_typeof(g -> 'degisiklikler') = 'array' then g -> 'degisiklikler' else '[]'::jsonb end) with ordinality t(x, i) order by i loop
+    islem := case when jsonb_typeof(d) = 'object' and jsonb_typeof(d -> 'islem') = 'string' then d ->> 'islem' end;
+    if jsonb_typeof(d) is distinct from 'object' or not srec_dolu(d -> 'id') or coalesce(islem, '') not in ('kaldir', 'degistir', 'ekle', 'ambalaj') then
+      hatalar := hatalar || jsonb_build_array(srec_hata('ISLEM_GECERSIZ', case when jsonb_typeof(d) = 'object' then srec_m(d -> 'id') else '' end));
+      continue;
+    end if;
+    did := srec_m(d -> 'id');
+    if jsonb_typeof(d -> 'bedenOlcuIdleri') = 'array' and (jsonb_array_length(d -> 'bedenOlcuIdleri') = 0
+        or exists (select 1 from jsonb_array_elements(d -> 'bedenOlcuIdleri') e where not bedenler @> jsonb_build_array(e))) then
+      hatalar := hatalar || jsonb_build_array(srec_hata('KAPSAM_GECERSIZ', did));
+    end if;
+    if islem = 'ambalaj' then
+      a := srec_anahtar(d, 'hedefHammaddeId'); n := coalesce((amb_n ->> a)::int, 0) + 1; amb_n := amb_n || jsonb_build_object(a, n);
+      if n > 1 then hatalar := hatalar || jsonb_build_array(srec_hata('CAKISMA', did)); end if;
+      if not srec_dolu(d -> 'kullanilmaz') and not srec_dolu(d -> 'renkId') then hatalar := hatalar || jsonb_build_array(srec_hata('AMBALAJ_SECIM_BOS', did)); end if;
+      continue;
+    end if;
+    if islem in ('kaldir', 'degistir') then
+      a := srec_anahtar(d, 'hedefSatirId'); n := coalesce((hedef_n ->> a)::int, 0) + 1; hedef_n := hedef_n || jsonb_build_object(a, n);
+      if n > 1 then hatalar := hatalar || jsonb_build_array(srec_hata('CAKISMA', did)); end if;
+      r := (select x from jsonb_array_elements(std) with ordinality t(x, i) where (x -> 'id') = (d -> 'hedefSatirId') order by i limit 1);
+      if r is null or not srec_satir_kalemde(r, kalem) then hatalar := hatalar || jsonb_build_array(srec_hata('HEDEF_YOK', did)); continue; end if;
+      if srec_dolu(r -> 'kullanilmaz') then hatalar := hatalar || jsonb_build_array(srec_hata('HEDEF_KULLANILMAZ', did)); end if;
+      kapsam := case when jsonb_typeof(d -> 'bedenOlcuIdleri') = 'array' then d -> 'bedenOlcuIdleri' else bedenler end;
+      if not exists (select 1 from jsonb_array_elements(kapsam) o where srec_satir_bedende(r, o)) then
+        hatalar := hatalar || jsonb_build_array(srec_hata('HEDEF_BEDEN_DISI', did));
+      end if;
+      if islem = 'kaldir' then continue; end if;
+    end if;
+    v := srec_varyant_kimlik(kat, d ->> 'varyantId');
+    if (d -> 'varyantId') is null or jsonb_typeof(d -> 'varyantId') <> 'string' then v := null; end if;
+    if v is null or not srec_dolu(v -> 'aktif') then hatalar := hatalar || jsonb_build_array(srec_hata('VARYANT_YOK', did)); continue; end if;
+    if (d ? 'renkId' and srec_m(d -> 'renkId') <> srec_m(v -> 'renkId')) or (d ? 'olcuId' and srec_m(d -> 'olcuId') <> srec_m(v -> 'olcuId')) then
+      hatalar := hatalar || jsonb_build_array(srec_hata('VARYANT_UYUMSUZ', did));
+    end if;
+    h := (select x from jsonb_array_elements(case when jsonb_typeof(kat -> 'hammaddeler') = 'array' then kat -> 'hammaddeler' else '[]'::jsonb end) with ordinality t(x, i)
+           where (x -> 'id') = (v -> 'hammaddeId') order by i limit 1);
+    if h is null then hatalar := hatalar || jsonb_build_array(srec_hata('HAMMADDE_YOK', did)); continue; end if;
+    if srec_dolu(d -> 'birimId') and (d -> 'birimId') is distinct from (h -> 'birimId') then hatalar := hatalar || jsonb_build_array(srec_hata('BIRIM_UYUMSUZ', did)); end if;
+    if islem = 'ekle' and not srec_dolu(d -> 'birimId') and not srec_dolu(h -> 'birimId') then hatalar := hatalar || jsonb_build_array(srec_hata('BIRIM_YOK', did)); end if;
+    if (islem = 'ekle' or (d ? 'miktar' and jsonb_typeof(d -> 'miktar') <> 'null')) and not (srec_sayi(d -> 'miktar') > 0) then
+      hatalar := hatalar || jsonb_build_array(srec_hata('MIKTAR_GECERSIZ', did));
+    end if;
+    if islem = 'ekle' and not srec_dolu(d -> 'proses') then hatalar := hatalar || jsonb_build_array(srec_hata('PROSES_YOK', did)); end if;
+    if srec_dolu(d -> 'proses') and prosesler is not null and jsonb_typeof(prosesler) = 'array' and not prosesler @> jsonb_build_array(d -> 'proses') then
+      hatalar := hatalar || jsonb_build_array(srec_hata('PROSES_YOK', did));
+    end if;
+    if islem = 'degistir' then
+      r := (select x from jsonb_array_elements(std) with ordinality t(x, i) where (x -> 'id') = (d -> 'hedefSatirId') order by i limit 1);
+      if r is not null and (v -> 'hammaddeId') = (r -> 'hammaddeUrunId') and srec_amb_degisken(r, kat) then
+        izinli := srec_izinli(r, kat);
+        if izinli is not null and not izinli @> jsonb_build_array(coalesce(v -> 'renkId', 'null'::jsonb)) then
+          hatalar := hatalar || jsonb_build_array(srec_hata('AMBALAJ_IZINSIZ', did));
+        end if;
+      end if;
+    end if;
+  end loop;
+  return srec_hata_tekil(hatalar);
+end
+$$;
+
+-- Standart reçetede kimliği eksik satırlar (JS srecStandartKimlikHatalari).
+create or replace function srec_standart_kimlik_hatalari(standart jsonb) returns jsonb language sql stable as $$
+  select srec_hata_tekil(coalesce(jsonb_agg(case when not srec_dolu(r -> 'id') then srec_hata('SATIR_KIMLIKSIZ', srec_m(r -> 'hammaddeUrunId'))
+                                                 else srec_hata('SATIR_KIMLIKSIZ', srec_m(r -> 'id')) end order by i), '[]'::jsonb))
+    from jsonb_array_elements(case when jsonb_typeof(standart) = 'array' then standart else '[]'::jsonb end) with ordinality t(r, i)
+   where jsonb_typeof(r) = 'object' and srec_dolu(r -> 'hammaddeUrunId')
+     and (not srec_dolu(r -> 'id') or not srec_dolu(r -> 'mamulRenkId')
+          or ((r -> 'mamulBeden') is distinct from '"Tüm Bedenler"'::jsonb and not srec_dolu(r -> 'mamulOlcuId')))
+$$;
+
+-- SİPARİŞ ONAY KAPISI. s = { siparisGeneli, kalemler: [{ kalemId?, urunId, renkId, olcuIdleri, degisiklikler }], standartlar: { urunId: recete }, katalog }.
+-- Döner: [{kod, ref, kalem: {urunId, renkId} | null, kalemId?}] — boş = onaylanabilir. Tekilleştirme JS ile aynı (kod|ref|kalem, ilk gelen).
+create or replace function srec_siparis_onay_hatalari(s jsonb) returns jsonb language plpgsql stable as $$
+declare
+  kat jsonb := case when jsonb_typeof(s -> 'katalog') = 'object' then s -> 'katalog' else '{}'::jsonb end;
+  sipg jsonb := case when jsonb_typeof(s -> 'siparisGeneli') = 'array' then s -> 'siparisGeneli' else '[]'::jsonb end;
+  tum jsonb := '[]'::jsonb; d jsonb; h jsonb; k jsonb; std jsonb; g jsonb; etiket jsonb; ks jsonb; x jsonb;
+begin
+  for d in select e from jsonb_array_elements(sipg) with ordinality t(e, i) order by i loop
+    h := (select x0 from jsonb_array_elements(case when jsonb_typeof(kat -> 'hammaddeler') = 'array' then kat -> 'hammaddeler' else '[]'::jsonb end) with ordinality t(x0, i)
+           where (x0 -> 'id') = (d -> 'hedefHammaddeId') order by i limit 1);
+    if h is null then tum := tum || jsonb_build_array(srec_hata('HAMMADDE_YOK', srec_m(d -> 'id')) || '{"kalem":null}');
+    elsif srec_dolu(d -> 'kullanilmaz') and not srec_dolu(h -> 'sipariseCikarilabilir') then tum := tum || jsonb_build_array(srec_hata('AMBALAJ_CIKARILAMAZ', srec_m(d -> 'id')) || '{"kalem":null}');
+    elsif not srec_dolu(d -> 'kullanilmaz') and not srec_dolu(d -> 'renkId') then tum := tum || jsonb_build_array(srec_hata('AMBALAJ_SECIM_BOS', srec_m(d -> 'id')) || '{"kalem":null}');
+    end if;
+  end loop;
+  for k in select e from jsonb_array_elements(case when jsonb_typeof(s -> 'kalemler') = 'array' then s -> 'kalemler' else '[]'::jsonb end) with ordinality t(e, i) order by i loop
+    std := coalesce(case when jsonb_typeof(s -> 'standartlar' -> (k ->> 'urunId')) = 'array' then s -> 'standartlar' -> (k ->> 'urunId') end, '[]'::jsonb);
+    g := jsonb_build_object('standart', std, 'kalem', jsonb_build_object('urunId', k -> 'urunId', 'renkId', k -> 'renkId'), 'siparisGeneli', sipg,
+                            'degisiklikler', coalesce(k -> 'degisiklikler', '[]'::jsonb), 'katalog', kat);
+    etiket := jsonb_build_object('kalem', jsonb_build_object('urunId', k -> 'urunId', 'renkId', k -> 'renkId')) || case when k ? 'kalemId' then jsonb_build_object('kalemId', k -> 'kalemId') else '{}'::jsonb end;
+    for x in select e from jsonb_array_elements(srec_standart_kimlik_hatalari(
+               (select coalesce(jsonb_agg(r order by i), '[]'::jsonb) from jsonb_array_elements(std) with ordinality t(r, i)
+                 where jsonb_typeof(r) <> 'object' or not srec_dolu(r -> 'mamulRenkId') or (r -> 'mamulRenkId') = (k -> 'renkId')))) e loop
+      tum := tum || jsonb_build_array(x || etiket);
+    end loop;
+    for x in select e from jsonb_array_elements(srec_degisiklik_hatalari(g, k -> 'olcuIdleri')) e loop tum := tum || jsonb_build_array(x || etiket); end loop;
+    ks := srec_kalem_sonucu(g, k -> 'olcuIdleri');
+    for x in select e from jsonb_array_elements(ks -> 'hatalar') e loop tum := tum || jsonb_build_array(x || etiket); end loop;
+    if jsonb_array_length(ks -> 'satirlar') = 0 then
+      tum := tum || jsonb_build_array(srec_hata('RECETE_BOS', srec_m(k -> 'urunId') || '|' || srec_m(k -> 'renkId')) || etiket);
+    end if;
+  end loop;
+  return (select coalesce(jsonb_agg(h0 order by i), '[]'::jsonb) from (
+            select distinct on (a) e as h0, i, a from (
+              select e, i, (e ->> 'kod') || '|' || (e ->> 'ref') || '|' || coalesce(e ->> 'kalemId', case when jsonb_typeof(e -> 'kalem') = 'object' then srec_m(e -> 'kalem' -> 'urunId') || '|' || srec_m(e -> 'kalem' -> 'renkId') else '' end) as a
+                from jsonb_array_elements(tum) with ordinality t(e, i)) q0 order by a, i) q1);
+end
+$$;
