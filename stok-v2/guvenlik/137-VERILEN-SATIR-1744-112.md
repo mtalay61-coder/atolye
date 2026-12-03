@@ -1,6 +1,6 @@
 # 137 — Elle verilen hammadde: doğru reçete satırına tek satır (istemci 1.744.112) — 3 Aralık
 
-**Uygulanmadı.** Canlı veri, main, `surum.json` ve yayın değişmedi. R17 ve KR093 koruması değişmedi; yalnız istemci.
+**DURUM: YAYINDA ve CANLIDA KABUL EDİLDİ** (3 Aralık; istemci 1.744.112 + Paket R 17 — bkz. §9). R17 ve KR093 koruması değişmedi; değişiklik yalnız istemcide.
 
 ## 1. Bulgu (canlı: Deneme Ürün 10006, KR089)
 - "İşi Ver" ekranı, iş verilirken her hammadde için `verilenHammaddeler[hammadde|renk|boy]` toplamını yazar. Dokunulmayan hücreye reçete kadarını yazar.
@@ -105,9 +105,61 @@ Hayır, hiçbir ekranda kullanılmıyor.
 - 1.744.113 × R17 sınandı: R17 / R16'da 16/16, kutu yolları ve barkod ret 12/12, tam koşu 275/275.
 - **Bilinen sonuç: geri dönüşte KR089 sorunu yeniden oluşur.** 1.744.113, verilen toplamı yine anahtarın ilk satırına bağlar. Bedenli kartta ilk satırın bedeni emirde yoksa teslim KR089 ile reddedilir; kayıt değişmez.
 - **Geri dönüşte etkilenen işler:** 136'nın A listesi; bugün yalnız **10006** (deneme). 10006 o arada 1.744.112 ile teslim alınmadıysa yeniden takılır.
-- **Geri dönüş sırasında çözüm:**
-  - Etkilenen işlerde kart "Tüm Bedenler" tek satıra çevrilebilir, ya da iş geri alınıp kutusuz / doğru biçimde yeniden verilebilir. İkisi de kullanıcı kararıdır, tahminle yapılmaz.
+- **Geri dönüş sırasında (kullanıcı kararı, 3 Aralık):**
+  - Reçeteyi değiştirmek ("Tüm Bedenler" tek satır) ya da işi geri alıp yeniden vermek **otomatik çözüm olarak uygulanmaz**.
+  - Mevcut işler olduğu gibi korunur. Etkilenen teslimler (136 A listesi) tek tek, ayrıca değerlendirilir.
   - Geri dönüşten önce 136 yeniden çalıştırılıp A listesi görülür.
+
+## 9. Kapanış — canlı kabul (3 Aralık)
+
+**Canlı durum:**
+- İstemci **1.744.112**: `surum.json` main ve sitede; HTML SHA-256 `fe9f360c4346de8ae900ac4fa60c1db54d8cc0dc59211b0ab095f0b0a4c2b74f`.
+- Sunucu **Paket R 17**: 133 ile doğrulandı (sürüm 17, 55 "var", çağrı 1, kapı BOŞ · false).
+
+**Kabul ölçütü:** Canlıda KR089 ile reddedilen **10006** teslimi, 1.744.112 ile kabul edilmeli. Elle verilen kutu, işte bulunan bedenin satırına **tek satır** bağlanmalı. Tüketim bir kez olmalı. Kayıt 132 ile sunucudan ölçülmeli.
+
+**Ölçüm (kullanıcı, 132 · takip 10006):**
+
+| Kontrol | Sonuç |
+|---|---|
+| Fiş | ÜRT-261203003 geçerli; **tek fiş**, 3 satır, iptal yok |
+| Kutu satırı | Kutu · Tanca / AYAKKABI **−2** → reçete satırı `recete-mx6o33gy-gdtk` = 1009 - Bordo Süet · mamul bedeni **40** (önceki ret 36'nın satırıydı) |
+| Kutu rengi | emirdeki seçim (Tanca); reçete varsayılanı (New Diamond) değil |
+| Öteki satırlar | Kampre Bezi −2 (`…9smr`, Tüm Bedenler); Bordo Süet / 40 +2 |
+| Stok | Tanca/AYAKKABI −2 (bir kez); Kampre 170 Gr −4 = 10005 (−2) + 10006 (−2); Bordo Süet / 40: 0 = önceki −2 + 2 |
+| İşçilik | bölüm tahakkuku 1 (KESİMHANE 10 × 2 = 20); DENEME USTA carisi 0 |
+| İş verme kaydı | verilen anahtarı 2 (Kutu + Kampre) |
+
+**Sonuç: KABUL.** Bulgunun (§1) kendisi canlıda giderildi. Yerel ölçümlerle (§3, §6) uyumlu.
+
+**Açık kalan / ayrı işler:**
+- **R18 — bedenlere dağıtım (ayrı iş, başlanmadı):**
+  - Tek satır beden bazında dağılım göstermez; elle verilen toplam bir bedenin satırına bağlı görünür.
+  - Bedenlere bölme hem istemci hem sunucu (KR093 "tek satır" kuralı) değişikliği ister. Elle verilen fazlalık tahminle bölünmeyecek.
+  - Bugün bu bağlantıyı beden tüketimi olarak kullanan ekran yok (§5).
+- **Geri dönüş (çalıştırılmadı; ayrı onay)** — 1.744.113'te iki ayrı konu var; birbirine karıştırılmamalı:
+  - (a) **KR089 geri gelir** (bu işin kusuru): verilen toplam yine anahtarın ilk satırına bağlanır. Ölçüm `sonuc-ekran-verilen-satir-1.744.113-r17` / `-r16` (16/16): T1 (tek beden), T4 (elle artırılmış), T5 (yeniden deneme) ve T6 KR089 ile reddedildi; kayıt değişmedi. Çok beden ve kısmi teslim (T2, T3, T8) kabul; kutu k41 satırına bağlı.
+  - (b) **Barkod yanlış başarı iletisi GERİ GELMEZ**: 1.744.113 bu düzeltmeyi taşır (aşağıda).
+  - Yalnız `surum.json` → 1.744.113 (SHA-256 `62d3584e…f8c9`, sitede hazır); R17 korunur.
+  - Bu durumda, ilk satırın bedeni emirde olmayan işlerde KR089 yeniden çıkar. 10006 teslim edildiği için artık etkilenmez.
+  - Geri dönüş olursa önce 136 çalıştırılır. Etkilenen teslimler ayrıca değerlendirilir; reçete değişikliği ya da işi geri alıp yeniden verme otomatik uygulanmaz.
+- **Önceki işlerden kalan bilinen konular** (bu işin kapsamı dışında):
+  - **Barkod ekranında yanlış "teslim edildi" kusuru:** yalnız **1.744.106** ve **1.744.111** kodunda var (1.744.106 kodu; ret ya da bağlantı hatasında). Canlıdan 1.744.110 ile kalktı.
+    **1.744.113'te bu kusur YOK.** 1.744.113 = 1.744.110 kodu; teslim sonucu ekrana taşınıyor (`079` `sonTeslimHatasi`).
+    Test sonucu `sonuc-ekran-barkod-ret-1.744.113-r17` / `-r16`, 12/12: KR098 reddinde "TESLİM KAYDEDİLMEDİ — … KR098", bağlantı hatasında "TESLİM KAYDEDİLMEDİ — … Failed to fetch", "teslim edildi" yok.
+  - AÇIK-9 (numune KR084).
+
+**Dallar:**
+- `claude/verilen-satir-112` (geliştirme).
+- `claude/geri-donus-1744-113` (geri dönüş).
+- `claude/yayin-1744-112`: PR #383 → main `f7fdce6`; surum.json PR #384 → main `9e41c99`.
+- Bu kapanış notu yalnız yayın dalında; main'e girmedi.
 
 ## 8. Günlük
 - Ortam iki kez yeniden başladı; yarıda kalan koşular yeniden koşuldu.
+- **Yayın 1. adım (kullanıcı onayı):** PR #383 → main `f7fdce6`, Pages başarılı. main = site: 1.744.112 `fe9f360c…b74f`, 1.744.113 `62d3584e…f8c9`. 1.744.110 `4586b700…17d3` değişmedi. `surum.json` 1.744.110 (main ve site), değişmedi. R17'ye dokunulmadı. 2. adım (`surum.json` → 1.744.112) ayrı onay bekliyor.
+- **Yayın 2. adım (kullanıcı onayı):** PR #384 → main `9e41c99` (yalnız `surum.json`), Pages başarılı. main = site `surum.json` 1.744.112. Hedef HTML SHA-256 `fe9f360c4346de8ae900ac4fa60c1db54d8cc0dc59211b0ab095f0b0a4c2b74f` (main = site); geri dönüş 1.744.113 sitede `62d3584e…f8c9`. R17'ye ve iş kayıtlarına dokunulmadı. **Canlı: 1.744.112 + R17.** Cihaz denemesi (10006) kullanıcıda.
+- **Cihaz denemesi (kullanıcı, 1.744.112 + R17):** 10006 Kesim teslimi KABUL, ÜRT-261203003 tek geçerli fiş. 132 kaydı:
+  - Kutu · Tanca / AYAKKABI −2, reçete satırı `recete-mx6o33gy-gdtk` (1009 - Bordo Süet · mamul bedeni **40**; önceki ret 36'nın satırıydı). Renk emirdeki seçim (Tanca), reçete varsayılanı (New Diamond) değil.
+  - Kampre Bezi −2 `…9smr`; Bordo Süet / 40 +2. Bölüm tahakkuku 1 (KESİMHANE 20), cari 0. Verilen anahtarı 2 (Kutu + Kampre).
+  - Stok: Tanca/AYAKKABI −2 (bir kez); Kampre 170 Gr −4 = 10005 (−2) + 10006 (−2); Bordo Süet / 40: 0 = önceki −2 + 2. KR089 giderildi.
