@@ -1,0 +1,24 @@
+PAKET 1.744.114
+== İÇERİK ==
+[Satış SAT-1008] özet: Sipariş no=SAT-1008 | Tip=Satış | Müşteri=Müşteri B | Sipariş tarihi=28.11.2026 | Durum=Beklemede | Para birimi=TRY | Kalem=1 kalem · 3 adet | Toplam tutar=300,00 ₺
+[Satış SAT-1008] teknik ayrıntı açık: true
+[Satış SAT-1008] gizli değer DOM'da: YOK
+[Satış SAT-1008] kimlik dizisi özette: YOK
+[Kullanıcı: Eski Kullanıcı] özet: Bölüm=Kullanıcı | Ad=Eski Kullanıcı | Rol=Personel | Oturumlar=1 öğe
+[Kullanıcı: Eski Kullanıcı] teknik ayrıntı açık: true
+[Kullanıcı: Eski Kullanıcı] gizli değer DOM'da: YOK
+[Kullanıcı: Eski Kullanıcı] kimlik dizisi özette: YOK
+[Kapanan Firma Ltd] özet: Cari=Kapanan Firma Ltd | Tarih=01.11.2026 | Tutar=250,00 ₺ | Yön=Borç
+[Kapanan Firma Ltd] teknik ayrıntı açık: true
+[Kapanan Firma Ltd] gizli değer DOM'da: YOK
+[Kapanan Firma Ltd] kimlik dizisi özette: YOK
+== GERİ YÜKLEME ==
+geri yüklenemez kartta düğme: 0
+sipariş geri geldi: true SAT-1008 c2 Beklemede kalem=1 miktar=3
+cari geri geldi: true Silinen Cari X Müşteri
+kullanıcı geri geldi: true Eski Kullanıcı Personel
+sipariş kaydı: {"cariId":"c2","durum":"Beklemede","id":"sip-1008","kalemler":[{"beden":"40","birimFiyat":100,"id":"kl1","karsilanan":0,"miktar":3,"paraBirimi":"TRY","renk":"Siyah","urunAd":"Bot","urunId":"u2"}],"paraBirimi":"TRY","siparisNo":"SAT-1008","tarih":"2026-11-28","tip":"Satış"}
+cari kaydı: {"hareketler":[],"id":"c-x","paraBirimi":"TRY","tip":"Müşteri","unvan":"Silinen Cari X"}
+kullanıcı kaydı: {"ad":"Eski Kullanıcı","ek":{"sifreHash":"GIZLI-HASH-2"},"id":"k-eski","oturumlar":[{"token":"GIZLI-TOKEN-3"}],"rol":"Personel","sifre":"GIZLI-SIFRE-1"}
+çöpte kalan: cp-ch
+sayfa hatası: yok

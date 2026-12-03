@@ -1,0 +1,57 @@
+# 1.744.114 tam koşu özeti — ./test/kosu.sh (KOSU_IS=6, PW_CHROMIUM)
+# senaryo AYNI: 283 · FARKLI: 0 · HATALI: 0 · birim ✗: 0
+# birim-cop-icerik: 29 ✓
+── adım kuralı testi temiz ──
+── ambalaj birim testi temiz ──
+── ara proses testi temiz ──
+── atölye barkod testi temiz ──
+── açılış fişi testi temiz ──
+── banka testi temiz ──
+── barkod testi temiz ──
+── birim testi temiz ──
+── cari yön testi temiz ──
+── code128 çözücü testi temiz ──
+── defter testi temiz ──
+── demirbaş testi temiz ──
+── depo sahiplik testi temiz ──
+── değişiklik sayacı testi temiz ──
+── değişim özeti testi temiz ──
+── ekran düzeni testi temiz ──
+── finans ek testi temiz ──
+── fiyat kuralı testi temiz ──
+── fiş no testi temiz ──
+── geçmiş renk testi temiz ──
+── görsel deposu testi temiz ──
+── görsel eşleştirme testi temiz ──
+── hareket etiketi testi temiz ──
+── harici barkod testi temiz ──
+── kalıcı ret birim testi temiz ──
+── kapasite testi temiz ──
+── kasa açıklama testi temiz ──
+── kullanıcı damgası testi temiz ──
+── proses planlama testi temiz ──
+── rapor testi temiz ──
+── renk adı kombinasyon testi temiz ──
+── reçete gerçekleşme testi temiz ──
+── reçete onay testi temiz ──
+── reçete renk kimliği testi temiz ──
+── satır eşitleme testi temiz ──
+── sipariş ek testi temiz ──
+── sipariş iptal testi temiz ──
+── sipariş sezonu testi temiz ──
+── sipariş çıktısı testi temiz ──
+── site bildirimi testi temiz ──
+── son alış testi temiz ──
+── stok durumu testi temiz ──
+── stok no onarımı testi temiz ──
+── sunucu carisi birim testi temiz ──
+── sunucu karşılananı testi temiz ──
+── sürüm testi temiz ──
+── tanım çakışması testi temiz ──
+── yazma kapısı testi temiz ──
+── çek bağı testi temiz ──
+── çek testi temiz ──
+── özel kod testi temiz ──
+── özel kod çoklu tip testi temiz ──
+── üretim adımı kimlik testi temiz ──
+── üretim raporu testi temiz ──

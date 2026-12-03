@@ -2621,13 +2621,13 @@ function TanimlarModule({ onaylar, onYetimRezervasyonSil, onDefterFisIptal, onCa
         urun: "Ürün", cari: "Cari", siparis: "Sipariş", uretim: "Üretim",
         stokHareketi: "Stok Hareketi", cariHareketi: "Cari Hareketi",
         kasa: "Kasa", banka: "Banka", kasaHareketi: "Kasa Fişi", bankaHareketi: "Banka Fişi", cek: "Çek",
-        koli: "Koli", tanim: "Tanım", gorev: "Görev", model: "Model",
+        koli: "Koli", tanim: "Tanım", gorev: "Görev", model: "Model", teklif: "Teklif",
       };
       const TUR_RENK = {
         urun: "var(--erp-brown)", cari: "#9C3D3D", siparis: "var(--erp-info)", uretim: "var(--erp-primary)",
         stokHareketi: "var(--erp-text-2)", cariHareketi: "var(--erp-purple)",
         kasa: "#2F6B4F", banka: "var(--erp-info)", kasaHareketi: "#2F6B4F", bankaHareketi: "var(--erp-info)", cek: "var(--erp-brown)",
-        koli: "var(--erp-brown)", tanim: "#6B4E8A", gorev: "var(--erp-info)", model: "#8A3D6B",
+        koli: "var(--erp-brown)", tanim: "#6B4E8A", gorev: "var(--erp-info)", model: "#8A3D6B", teklif: "var(--erp-info)",
       };
       const yonetici = !!(aktifKullanici && aktifKullanici.rol === "Yönetici");
       const liste = (cop || []).filter((k) => {
@@ -2771,11 +2771,9 @@ function TanimlarModule({ onaylar, onYetimRezervasyonSil, onDefterFisIptal, onCa
 
                     {acik && (
                       <div style={{ borderTop: "1px solid var(--erp-line-soft)", background: "var(--erp-panel)", padding: 10 }}>
-                        {/* Ham içerik: kaydın silinmeden önceki tam hâli. Otomatik geri yüklenemeyen
-                            türlerde (hareketler) kullanıcının değerleri okuyup elle girebilmesi için. */}
-                        <pre className="mono" style={{ margin: 0, fontSize: 10, color: "var(--erp-text)", whiteSpace: "pre-wrap", wordBreak: "break-word", maxHeight: 260, overflowY: "auto" }}>
-                          {JSON.stringify(k.veri, null, 2)}
-                        </pre>
+                        {/* v1.744.114: okunur özet (132-cop-icerik.jsx). Ham kayıt "Teknik ayrıntı" altında, kapalı —
+                            otomatik geri yüklenemeyen türlerde (hareketler) değerleri elle girebilmek için kaldırılmadı. */}
+                        <CopIcerikGorunumu kayit={k} stok={stok} cariler={cariler} teknikGoster />
                       </div>
                     )}
                   </div>
