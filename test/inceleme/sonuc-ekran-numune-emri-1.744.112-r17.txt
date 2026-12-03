@@ -1,0 +1,33 @@
+ekran-numune-emri · istemci 1.744.112 · Paket R sürüm 17 · şablon b12_vosyr17
+
+NUMUNE DERİ başlangıç: 100
+
+■ H · HIZLI ÜRET (M-901, 1. tur, 1 çift) — numune turundaki "Numune üret — hammadde düş"
+  ileti: Numune üretildi — NUM-261203001 · hammadde 20 ₺
+  sunucu: numune fişleri [{"tur":"Numune","id":"NUM-261203001","h":"-2@bağsız"}] · NUMUNE DERİ 100 → 98
+
+■ A · ATÖLYE NUMUNE EMRİ (M-901; reçete adımı "Kesim", mamul bedeni YOK (modelhane ekranı yazmaz))
+  ileti: Numune üretimi açıldı: 10001
+  sunucuda emir: no 10001 · urun_id BOŞ · renk Numune · numuneMi true · modelId m-901 · reçete satırı 1 · adımlar Kesim · bedenler [{"beden": "40", "miktar": 1}]
+  iş verme: 1 adet (40:1) Numune Usta'a verildi → fiş 0 · hareket - · iş 1 verildi / 0 tamam / 1 · cari 0
+  teslim: 10001 tüm prosesler tamamlandı — mamul stoğa eklendi
+  işin verilen hammaddeleri: {}
+  sunucuda: fiş 0 · hareket - · iş 1 verildi / 1 tamam / 1 · cari 0 · NUMUNE DERİ 98 → 98
+
+■ A · ATÖLYE NUMUNE EMRİ (M-902; reçete adımı SEÇİLMEMİŞ)
+  ileti: Numune üretimi açıldı: 10002
+  sunucuda emir: no 10002 · urun_id BOŞ · renk Numune · numuneMi true · modelId m-902 · reçete satırı 1 · adımlar Üretim · bedenler [{"beden": "40", "miktar": 1}]
+  iş verme: 1 adet (40:1) Numune Usta'a verildi → fiş 0 · hareket - · iş 1 verildi / 0 tamam / 1 · cari 0
+  teslim: 10002 tüm prosesler tamamlandı — mamul stoğa eklendi
+  işin verilen hammaddeleri: {}
+  sunucuda: fiş 0 · hareket - · iş 1 verildi / 1 tamam / 1 · cari 0 · NUMUNE DERİ 98 → 98
+
+■ A · ATÖLYE NUMUNE EMRİ (M-903; KURGU: adım "Kesim" + mamulBeden "Tüm Bedenler" elle)
+  ileti: Numune üretimi açıldı: 10003
+  sunucuda emir: no 10003 · urun_id BOŞ · renk Numune · numuneMi true · modelId m-903 · reçete satırı 1 · adımlar Kesim · bedenler [{"beden": "40", "miktar": 1}]
+  iş verme: 1 adet (40:1) Numune Usta'a verildi → fiş 0 · hareket - · iş 1 verildi / 0 tamam / 1 · cari 0
+  teslim: Teslim kaydedilemedi — hiçbir değişiklik yapılmadı ("10003" üretim emri renk / beden kimliği taşımıyor (kimlikler yazılmadan önce açılmış bir emir) — tüketim gönderilmedi, hiçbir şey yazılmadı. Emir silinmedi, de)
+  işin verilen hammaddeleri: {"h-nderi|Siyah|":{"ad":"NUMUNE DERİ","renk":"Siyah","beden":"","birim":"dm","urunId":"h-nderi","verilen":2,"beklenen":2}}
+  sunucuda: fiş 0 · hareket - · iş 1 verildi / 0 tamam / 1 · cari 0 · NUMUNE DERİ 98 → 98
+
+sayfa hatası: []
