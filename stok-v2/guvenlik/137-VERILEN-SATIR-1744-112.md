@@ -105,9 +105,11 @@ Hayır, hiçbir ekranda kullanılmıyor.
 - 1.744.113 × R17 sınandı: R17 / R16'da 16/16, kutu yolları ve barkod ret 12/12, tam koşu 275/275.
 - **Bilinen sonuç: geri dönüşte KR089 sorunu yeniden oluşur.** 1.744.113, verilen toplamı yine anahtarın ilk satırına bağlar. Bedenli kartta ilk satırın bedeni emirde yoksa teslim KR089 ile reddedilir; kayıt değişmez.
 - **Geri dönüşte etkilenen işler:** 136'nın A listesi; bugün yalnız **10006** (deneme). 10006 o arada 1.744.112 ile teslim alınmadıysa yeniden takılır.
-- **Geri dönüş sırasında çözüm:**
-  - Etkilenen işlerde kart "Tüm Bedenler" tek satıra çevrilebilir, ya da iş geri alınıp kutusuz / doğru biçimde yeniden verilebilir. İkisi de kullanıcı kararıdır, tahminle yapılmaz.
+- **Geri dönüş sırasında (kullanıcı kararı, 3 Aralık):**
+  - Reçeteyi değiştirmek ("Tüm Bedenler" tek satır) ya da işi geri alıp yeniden vermek **otomatik çözüm olarak uygulanmaz**.
+  - Mevcut işler olduğu gibi korunur. Etkilenen teslimler (136 A listesi) tek tek, ayrıca değerlendirilir.
   - Geri dönüşten önce 136 yeniden çalıştırılıp A listesi görülür.
 
 ## 8. Günlük
 - Ortam iki kez yeniden başladı; yarıda kalan koşular yeniden koşuldu.
+- **Yayın 1. adım (kullanıcı onayı):** PR #383 → main `f7fdce6`, Pages başarılı. main = site: 1.744.112 `fe9f360c…b74f`, 1.744.113 `62d3584e…f8c9`. 1.744.110 `4586b700…17d3` değişmedi. `surum.json` 1.744.110 (main ve site), değişmedi. R17'ye dokunulmadı. 2. adım (`surum.json` → 1.744.112) ayrı onay bekliyor.
