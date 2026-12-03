@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<title>145 ekran taslağı</title>
+<!-- Yalnız tasarım taslağı (uygulama kodu değil). Uygulamanın tema belirteçlerini kullanır. -->
+<link rel="stylesheet" href="../../src/tema/erp-tokens.css">
+<style>
+  body{margin:0;font-size:13px}
+  .ekran{width:1240px;margin:0 auto 0;padding:18px 20px 22px;background:var(--erp-page)}
+  h1{font-size:18px;margin:0 0 2px;font-weight:800}
+  .alt{color:#6b6157;font-size:12px;margin-bottom:12px}
+  .panel{background:var(--erp-panel);border:1px solid var(--erp-line);margin-bottom:14px}
+  .panel>.bas{display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid var(--erp-line-soft);background:var(--erp-head)}
+  .panel>.bas b{font-size:13px;letter-spacing:.02em}
+  .panel>.bas .sag{margin-left:auto;display:flex;gap:8px;align-items:center}
+  .ic{padding:10px 12px}
+  table{width:100%;border-collapse:collapse}
+  th{font-size:11px;letter-spacing:.06em;text-transform:uppercase;text-align:left;color:#5f564c;padding:6px 8px;border-bottom:1px solid var(--erp-line);background:var(--erp-head)}
+  td{padding:7px 8px;border-bottom:1px solid var(--erp-line-soft);vertical-align:middle}
+  tr:nth-child(even) td{background:var(--erp-zebra)}
+  .sec{display:inline-flex;align-items:center;justify-content:space-between;gap:8px;min-width:170px;padding:4px 8px;border:1px solid var(--erp-line);background:#fff}
+  .sec:after{content:"▾";color:#8a7f73}
+  .sec.dar{min-width:120px}
+  .cip{display:inline-block;padding:2px 7px;font-size:11px;font-weight:600;border:1px solid transparent}
+  .c-idle{background:var(--erp-idle-tint);color:var(--erp-idle)}
+  .c-info{background:var(--erp-info-tint);color:var(--erp-info)}
+  .c-ok{background:var(--erp-ok-tint);color:var(--erp-ok)}
+  .c-wait{background:var(--erp-wait-tint);color:var(--erp-wait)}
+  .c-void{background:var(--erp-void-tint);color:var(--erp-void)}
+  .btn{display:inline-block;padding:5px 11px;border:1px solid var(--erp-line);background:#fff;font-weight:600;font-size:12px}
+  .btn.ana{background:var(--erp-accent);border-color:var(--erp-accent);color:#fff}
+  .btn.kucuk{padding:2px 8px;font-size:11px}
+  .not{font-size:11.5px;color:#6b6157}
+  .uyari{border-left:3px solid var(--erp-void);background:var(--erp-void-tint);padding:7px 10px;margin:8px 0 0;font-size:12px}
+  .bilgi{border-left:3px solid var(--erp-info);background:var(--erp-info-tint);padding:7px 10px;font-size:12px}
+  .kutu{display:inline-block;width:12px;height:12px;border:1px solid #8a7f73;vertical-align:-2px;margin-right:5px;background:#fff}
+  .kutu.on{background:var(--erp-accent);border-color:var(--erp-accent)}
+  .ciz{text-decoration:line-through;color:#9a8f83}
+  .eski{color:#9a8f83}
+  .num{text-align:right;font-variant-numeric:tabular-nums}
+  .etiket{font-size:11px;color:#6b6157;text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px}
+  .izgara{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .numara{display:inline-block;background:var(--erp-shell);color:#fff;font-weight:800;padding:1px 7px;margin-right:8px}
+  .satir-alt td{background:#fff8ef!important}
+</style></head><body>
+
+<!-- ================================ EKRAN 1 ================================ -->
+<section class="ekran" id="e1">
+  <h1><span class="numara">1</span>Satış Siparişi SAT-1012 · Örnek Müşteri</h1>
+  <div class="alt">Ambalaj: <b>sipariş geneli</b> varsayılan + model satırında farklılaştırma. Ambalaj her siparişte seçilir; diğer malzeme değişiklikleri isteğe bağlı.</div>
+
+  <div class="panel">
+    <div class="bas"><b>AMBALAJ — SİPARİŞ GENELİ</b><span class="cip c-idle">tüm modellere uygulanır</span>
+      <div class="sag"><span class="not">Ortak seçici:</span><span class="sec">Kutu + Pelur: New Dıamond</span><span class="btn kucuk">Uygula</span></div></div>
+    <div class="ic">
+      <table>
+        <tr><th style="width:18%">Ambalaj malzemesi</th><th style="width:22%">Siparişte</th><th style="width:16%">Kullanılmaz</th><th>Modellere göre durum</th></tr>
+        <tr><td><b>Kutu</b><div class="not">kart: Siparişte Değişen · Çıkarılabilir</div></td>
+            <td><span class="sec">New Dıamond</span></td>
+            <td><span class="kutu"></span>Kutusuz</td>
+            <td><span class="cip c-ok">2 model uygun</span> <span class="cip c-void">1 model: renk izinli değil → satırda seç</span></td></tr>
+        <tr><td><b>Pelur</b><div class="not">kart: Siparişte Değişen</div></td>
+            <td><span class="sec">New Dıamond</span></td>
+            <td class="not">—</td>
+            <td><span class="cip c-ok">3 model uygun</span></td></tr>
+        <tr><td><b>Koli</b><div class="not">kart: Siparişte Değişen</div></td>
+            <td><span class="sec">Tanca</span></td>
+            <td class="not">—</td>
+            <td><span class="cip c-ok">2 model uygun</span> <span class="cip c-info">1 model satırda farklı (Kraft)</span></td></tr>
+      </table>
+      <div class="uyari"><b>26160 D · Siyah:</b> Kutu için izinli renkler [Siyah Kutu]. Sipariş geneli "New Dıamond" bu modele uygulanamaz — model satırında seçim yapılmadan sipariş onaylanamaz.</div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="bas"><b>KALEMLER</b><div class="sag"><span class="btn kucuk">+ Kalem</span></div></div>
+    <table>
+      <tr><th>Model</th><th>Renk</th><th>Bedenler</th><th class="num">Çift</th><th>Ambalaj</th><th>Reçete değişikliği</th><th></th></tr>
+      <tr><td><b>26160 D</b></td><td>1053 Bej</td><td>36–40</td><td class="num">100</td>
+          <td><span class="cip c-idle">Sipariş geneli</span></td>
+          <td><span class="cip c-info">3 değişiklik · onaylı s.2</span></td><td><span class="btn kucuk">Düzenle</span></td></tr>
+      <tr><td><b>26160 D</b></td><td>Siyah</td><td>36–40</td><td class="num">60</td>
+          <td><span class="cip c-void">Kutu: seçim gerekli</span></td>
+          <td class="not">—</td><td><span class="btn kucuk">Düzenle</span></td></tr>
+      <tr class="satir-alt"><td colspan="7" style="padding:8px 8px 10px 28px">
+          <div class="etiket">26160 D · Siyah — ambalaj (satır)</div>
+          <span class="not" style="margin-right:6px">Kutu</span><span class="sec dar">Siyah Kutu</span>
+          <span class="not" style="margin:0 6px 0 16px">Pelur</span><span class="sec dar">Sipariş geneli</span>
+          <span class="not" style="margin:0 6px 0 16px">Koli</span><span class="sec dar">Sipariş geneli</span>
+          <span class="btn kucuk" style="margin-left:16px">Varsayılana dön</span></td></tr>
+      <tr><td><b>25140</b></td><td>Kahve</td><td>37–41</td><td class="num">80</td>
+          <td><span class="cip c-info">Farklı: Koli Kraft</span></td>
+          <td class="not">—</td><td><span class="btn kucuk">Düzenle</span></td></tr>
+    </table>
+  </div>
+  <div style="display:flex;gap:8px;justify-content:flex-end"><span class="btn">Taslak kaydet</span><span class="btn ana">Siparişi onayla</span></div>
+</section>
+
+<!-- ================================ EKRAN 2 ================================ -->
+<section class="ekran" id="e2">
+  <h1><span class="numara">2</span>SAT-1012 · 26160 D · 1053 Bej — siparişe özel reçete</h1>
+  <div class="alt">Standart reçete değişmez. Değişiklikler yalnız bu siparişin bu model + rengine aittir. Hammadde, varyant, renk, ölçü ve birim kimlikle seçilir.</div>
+  <div class="panel">
+    <div class="bas"><b>UYARLANMIŞ REÇETE</b><span class="cip c-wait">1 taslak değişiklik</span>
+      <div class="sag"><span class="btn kucuk">+ Malzeme ekle</span><span class="btn kucuk">Yalnız değişenler</span></div></div>
+    <table>
+      <tr><th>Proses</th><th>Malzeme</th><th>Varyant (renk / ölçü)</th><th class="num">Miktar</th><th>Birim</th><th>Bedenler</th><th>Kaynak</th><th></th></tr>
+      <tr><td>Kesim</td><td>Deri Floter</td><td>Bej / —</td><td class="num">0,18</td><td>m²</td><td>Tümü</td><td><span class="cip c-idle">Standart</span></td><td><span class="btn kucuk">Değiştir</span> <span class="btn kucuk">Kaldır</span></td></tr>
+      <tr><td>Saya</td><td>Bağcık</td><td><span class="eski">Siyah / 100 cm</span> → <b>Kahve / 100 cm</b></td><td class="num">2</td><td>adet</td><td>36–37</td><td><span class="cip c-info">Değiştirildi</span></td><td><span class="btn kucuk">Geri al</span></td></tr>
+      <tr><td>Saya</td><td>Bağcık</td><td><span class="eski">Siyah / 120 cm</span> → <b>Kahve / 120 cm</b></td><td class="num">2</td><td>adet</td><td>38–40</td><td><span class="cip c-info">Değiştirildi</span></td><td><span class="btn kucuk">Geri al</span></td></tr>
+      <tr><td class="ciz">Montaj</td><td class="ciz">Toka</td><td class="ciz">Altın / Standart</td><td class="num ciz">2</td><td class="ciz">adet</td><td class="ciz">Tümü</td><td><span class="cip c-void">Kaldırıldı</span></td><td><span class="btn kucuk">Geri al</span></td></tr>
+      <tr><td>Montaj</td><td><b>Müşteri Etiketi X</b></td><td>Renksiz / Standart</td><td class="num">1</td><td>adet</td><td>38–40</td><td><span class="cip c-wait">Eklendi · taslak</span></td><td><span class="btn kucuk">Düzenle</span> <span class="btn kucuk">Sil</span></td></tr>
+      <tr><td>Paketleme</td><td>Kutu</td><td>New Dıamond / bedene göre</td><td class="num">1</td><td>adet</td><td>Tümü</td><td><span class="cip c-idle">Ambalaj · sipariş geneli</span></td><td class="not">ambalaj panelinden</td></tr>
+      <tr><td>Paketleme</td><td>Pelur</td><td>New Dıamond / —</td><td class="num">2</td><td>adet</td><td>Tümü</td><td><span class="cip c-idle">Ambalaj · sipariş geneli</span></td><td class="not">ambalaj panelinden</td></tr>
+      <tr><td>Paketleme</td><td>Koli</td><td>Tanca / 12'li</td><td class="num">0,084</td><td>adet</td><td>Tümü</td><td><span class="cip c-idle">Ambalaj · sipariş geneli</span></td><td class="not">ambalaj panelinden</td></tr>
+    </table>
+  </div>
+  <div class="izgara">
+    <div class="panel"><div class="bas"><b>MALZEME EKLE (TASLAK)</b></div><div class="ic">
+      <div class="etiket">Hammadde</div><span class="sec" style="min-width:260px">Müşteri Etiketi X</span>
+      <div style="display:flex;gap:14px;margin-top:8px">
+        <div><div class="etiket">Varyant</div><span class="sec dar">Renksiz / Standart</span></div>
+        <div><div class="etiket">Miktar</div><span class="sec dar" style="min-width:60px">1</span></div>
+        <div><div class="etiket">Birim</div><span class="cip c-idle" style="padding:5px 8px">adet (kart birimi)</span></div>
+        <div><div class="etiket">Proses</div><span class="sec dar">Montaj</span></div></div>
+      <div class="etiket" style="margin-top:8px">Bedenler</div>
+      <span class="kutu"></span>36 &nbsp;<span class="kutu"></span>37 &nbsp;<span class="kutu on"></span>38 &nbsp;<span class="kutu on"></span>39 &nbsp;<span class="kutu on"></span>40
+      <div class="etiket" style="margin-top:8px">Gerekçe</div><span class="not">Müşteri isteği — 38 ve üstü bedenlerde etiket</span>
+    </div></div>
+    <div class="panel"><div class="bas"><b>ETKİ (ONAYDAN ÖNCE)</b></div><div class="ic">
+      <table>
+        <tr><th>Malzeme</th><th class="num">Standart</th><th class="num">Bu sipariş</th></tr>
+        <tr><td>Toka Altın</td><td class="num">200 adet</td><td class="num">0</td></tr>
+        <tr><td>Bağcık Siyah</td><td class="num">200 adet</td><td class="num">0</td></tr>
+        <tr><td>Bağcık Kahve</td><td class="num">0</td><td class="num">200 adet</td></tr>
+        <tr><td>Müşteri Etiketi X</td><td class="num">0</td><td class="num">70 adet</td></tr>
+      </table>
+      <div class="bilgi" style="margin-top:8px">MRP ve rezervasyon yalnız <b>onaylı</b> değişiklikleri kullanır. Taslak varken bu model planlanamaz.</div>
+      <div style="text-align:right;margin-top:10px"><span class="btn">Taslağı at</span> <span class="btn ana">Onayla → sürüm 3</span></div>
+    </div></div>
+  </div>
+</section>
+
+<!-- ================================ EKRAN 3 ================================ -->
+<section class="ekran" id="e3">
+  <h1><span class="numara">3</span>Planlama — üretim emri açılırken reçete sabitlenir</h1>
+  <div class="alt">Emir, siparişin o anki onaylı reçetesinin kopyasıyla çalışır. İş verme, tüketim, maliyet ve geri alma bu kopyaya bağlıdır.</div>
+  <div class="panel">
+    <div class="bas"><b>AÇILACAK EMİRLER · SAT-1012</b><div class="sag"><span class="cip c-ok">sipariş reçetesi sürüm 3 · onaylı</span></div></div>
+    <table>
+      <tr><th>Emir</th><th>Model / renk</th><th>Bedenler</th><th class="num">Çift</th><th>Sabitlenecek reçete</th><th>Standarttan farkı</th></tr>
+      <tr><td><b>Yeni emir 1</b></td><td>26160 D · 1053 Bej</td><td>36–40</td><td class="num">100</td><td>14 satır · özet a3f9…</td><td><span class="cip c-void">Toka −</span> <span class="cip c-info">Bağcık Kahve</span> <span class="cip c-wait">Etiket + (38–40)</span> <span class="cip c-idle">Ambalaj: sipariş</span></td></tr>
+      <tr><td><b>Yeni emir 2</b></td><td>26160 D · Siyah</td><td>36–40</td><td class="num">60</td><td>12 satır · özet 71c0…</td><td><span class="cip c-info">Kutu: Siyah Kutu (satır)</span> <span class="cip c-idle">Pelur/Koli: sipariş</span></td></tr>
+      <tr><td><b>Yeni emir 3</b></td><td>25140 · Kahve</td><td>37–41</td><td class="num">80</td><td>11 satır · özet 0be2…</td><td><span class="cip c-info">Koli: Kraft (satır)</span> <span class="cip c-idle">Kutu/Pelur: sipariş</span></td></tr>
+    </table>
+  </div>
+  <div class="izgara">
+    <div class="panel"><div class="bas"><b>KURALLAR</b></div><div class="ic" style="line-height:1.6">
+      • Başlamış emir (verilen / tüketim / tamamlanan adım) <b>hiçbir değişiklikten etkilenmez</b>.<br>
+      • Başlamamış emirde yeni sürüm varsa yalnız uyarı + açık “yeniden sabitle”.<br>
+      • Kalan miktar sonradan planlanırsa güncel onaylı sürümle yeni emir açılır.<br>
+      • Bu düzenden önce açılmış emirler eski yolda kalır; düzeltilmez, gerekirse silinip yeniden açılır.
+    </div></div>
+    <div class="panel"><div class="bas"><b>EMİR 10021 · SONRADAN SÜRÜM 4 ONAYLANDI</b></div><div class="ic">
+      <div class="uyari" style="margin:0 0 8px">Sipariş reçetesi sürüm 4 var (Etiket kaldırıldı). Bu emir sürüm 3 ile sabit.</div>
+      <span class="cip c-wait">Başlamadı</span> → <span class="btn kucuk">Farkı gör</span> <span class="btn kucuk ana" style="background:var(--erp-accent);color:#fff;border-color:var(--erp-accent)">Sürüm 4 ile yeniden sabitle</span>
+      <div class="not" style="margin-top:8px">Başlamış olsaydı: düğme yok, “sürüm 3 ile üretimde” bilgisi.</div>
+    </div></div>
+  </div>
+</section>
+</body></html>

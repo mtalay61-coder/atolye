@@ -1,6 +1,8 @@
-# 145 — Standart reçete + siparişe özel değişiklik + sabit üretim reçetesi: tasarım (1. aşama, analiz)
+# 145 — Standart reçete + siparişe özel değişiklik + sabit üretim reçetesi: tasarım, 2. sürüm (1. aşama, analiz)
 
-Tarih: 3 Aralık 2026.
+Tarih: 3 Aralık 2026. 2. sürüm: kullanıcı kararları Y7–Y9 (ambalaj sipariş geneli + satır; eski kayıtlara müdahale yok). Önceki sürüm `ab83132`.
+
+**Ekran taslağı:** `145-ekran-taslak.html` → `145-ekran-1.png` (sipariş + ambalaj), `145-ekran-2.png` (siparişe özel reçete), `145-ekran-3.png` (planlamada sabitleme). Yalnız görsel taslak; uygulama kodu değil.
 
 **Durum:** analiz ve tasarım. Kod, SQL paketi, kurulum, reçete, canlı veri, `main`, `surum.json` ve yayın **değişmedi.** Bu aşamada bunların hiçbiri için onay yok.
 
@@ -26,6 +28,9 @@ Bu iki belgedeki kurallar burada genelleşmiş hâliyle korunur:
 | Y3 | Hammadde, varyant, renk, ölçü ve birim **kimlikle** bağlanır. Miktar ve proses açıkça tanımlanır. |
 | Y4 | **MRP ve rezervasyon** siparişin uyarlanmış reçetesini kullanır. |
 | Y5 | Üretime bağlanırken uyarlanmış reçetenin **onaylı sürümü sabitlenir.** İş verme, tüketim, maliyet ve geri alma bu sürüme bağlı çalışır. Başlamış üretim sonraki değişikliklerden etkilenmez. |
+| Y7 | **Ambalaj ayrı ve her siparişte:** siparişin **tamamı** için geçerli ambalaj seçimi (sipariş geneli) + model satırında farklılaştırma. Diğer malzeme değişiklikleri isteğe bağlıdır ve model satırına aittir. |
+| Y8 | **Başlamış üretime müdahale yok.** Şu an başlamış üretim yok; olursa kullanıcı siler. Başlamış emir hiçbir değişiklikten etkilenmez. |
+| Y9 | **Eski üretim / reçete / ambalaj kayıtları düzeltilmez, dönüştürülmez.** Gerekirse silinip yeniden eklenir. Geçiş sabitlemesi, eski emri yeni düzene taşıma aracı **yapılmaz.** |
 | Y6 | Önce dört örnek uçtan uca: aksesuar kaldırma, bağcık değiştirme, etiket ekleme, ambalaj değiştirme. Kısmi üretim, farklı reçeteli işleri birleştirme, eski kayıtlar ve eski istemci koruması da kapsanır. |
 
 ## 1. Bugünkü durum (kod incelemesi)
@@ -97,8 +102,10 @@ Ayrı tablo, çünkü:
 |---|---|---|
 | `id` | text | Değişiklik kimliği (üretim reçetesindeki eklenen satırın kimliğine kaynak) |
 | `siparis_id` | text | Sahip sipariş |
-| `urun_id` | text | Model (mamul ürün) |
-| `mamul_renk_id` | text | Model kaleminin rengi (kimlik). Bugünkü `rct_mamul_renk_uygun` ile aynı eşleşme. |
+| `kapsam` | text | `siparis` (sipariş geneli; yalnız ambalaj, §3.6) / `model` (model satırı) |
+| `urun_id` | text / null | Model (mamul ürün). `kapsam = siparis` iken boş. |
+| `mamul_renk_id` | text / null | Model kaleminin rengi (kimlik). Bugünkü `rct_mamul_renk_uygun` ile aynı eşleşme. `kapsam = siparis` iken boş. |
+| `hedef_hammadde_id` | text / null | Yalnız `kapsam = siparis`: hedef **hammadde kartı** (Kutu, Pelur, Koli). Modellerin reçeteleri farklı olduğu için satır kimliği değil kart kimliği hedeflenir. |
 | `beden_olcu_idleri` | jsonb (dizi) / null | null = modelin bu siparişteki **tüm** bedenleri; dizi = yalnız bu bedenler (ölçü kimlikleri) |
 | `islem` | text | `kaldir` / `degistir` / `ekle` |
 | `hedef_satir_id` | text / null | Standart reçete satırı (`kaldir` / `degistir` için zorunlu; `ekle` için boş) |
@@ -114,7 +121,7 @@ Ayrı tablo, çünkü:
 | `olusturan`, `onaylayan`, zamanlar | | İz |
 | `gerekce` | text | Kullanıcı notu (müşteri isteği vb.) |
 
-**Dizin:** `(siparis_id)`, `(urun_id, mamul_renk_id)`.
+**Dizin:** `(siparis_id)`, `(urun_id, mamul_renk_id)`. Tekillik: `(siparis_id, hedef_hammadde_id)` sipariş geneli için; `(siparis_id, urun_id, mamul_renk_id, hedef_satir_id)` model için (aynı hedefe iki etkin değişiklik olamaz).
 
 **Satır düzeyi güvenlik:** doğrudan ekleme / güncelleme / silme yok; yalnız `rct_siparis_degisiklik_yaz` ve `rct_siparis_degisiklik_onayla` işlevleri.
 
@@ -123,15 +130,16 @@ Ayrı tablo, çünkü:
 Girdi: standart reçete, model kalemi (ürün, renk kimliği), beden ölçü kimliği, onaylı değişiklikler.
 
 1. **Standart satır seçimi:** standart satırlardan kalemin rengine ve bedenine uyanlar. Bugünkü `receteSatiriMamulRenginde` + `receteSatiriBedenAdi` (kimlikle), `kullanilmaz` hariç.
-2. **`kaldir`:** hedef satır "kaldırıldı" olarak işaretlenir. Satır **silinmez**; kapsam denetimi (KR096 / KR098) için "bilinçli yok" kaydıdır.
-3. **`degistir`:** hedef satırın yerine yeni satır.
+2. **Sıra:** önce sipariş geneli ambalaj kayıtları (§3.6), sonra model kayıtları uygulanır; aynı satırda model kaydı sipariş genelinin yerine geçer.
+3. **`kaldir`:** hedef satır "kaldırıldı" olarak işaretlenir. Satır **silinmez**; kapsam denetimi (KR096 / KR098) için "bilinçli yok" kaydıdır.
+4. **`degistir`:** hedef satırın yerine yeni satır.
    - Kimlik `std:<hedef>~d:<değişiklik>`.
    - Hammadde / varyant / renk / ölçü / miktar / birim / proses değişiklikten; verilmeyen alan standarttan.
    - Eski satır "değiştirildi" izi olarak kalır.
-4. **`ekle`:** yeni satır, kimlik `d:<değişiklik>`.
+5. **`ekle`:** yeni satır, kimlik `d:<değişiklik>`.
    - **Kapsamı dışında kalan bedenler** için aynı grupta açık "bu bedende yok" satırı üretilir. Kapsam denetimi tahmin etmez; her (grup, beden) ya etkin satır ya açık "yok" taşır.
-5. **Çakışma:** aynı hedef satıra iki onaylı değişiklik → onay reddedilir (sıra belirsiz olmasın).
-6. **Çıktı:** bugünkü reçete satırıyla **aynı şekilde** satırlar (aynı alan adları + `kaynak`, `degisiklikId`, `durum: etkin | kaldirildi | yok`). Böylece `055` seçicileri ve sunucunun reçete gezintisi aynı kalıpla çalışır.
+6. **Çakışma:** aynı hedef satıra iki onaylı değişiklik → onay reddedilir (sıra belirsiz olmasın).
+7. **Çıktı:** bugünkü reçete satırıyla **aynı şekilde** satırlar (aynı alan adları + `kaynak`, `degisiklikId`, `durum: etkin | kaldirildi | yok`). Böylece `055` seçicileri ve sunucunun reçete gezintisi aynı kalıpla çalışır.
 
 **Doğrulama** (kayıt ve onayda, sunucuda, satır başına ayrı ileti):
 
@@ -180,9 +188,39 @@ Girdi: standart reçete, model kalemi (ürün, renk kimliği), beden ölçü kim
 
 Genel değişiklik yeteneği gelince kart işaretlerinin anlamı **ekrana kolaylık** olur; değişikliğin sınırı değildir:
 
-- `siparisteDegisen` → sipariş başlığında o malzeme için hızlı renk seçicisi (142 / 144 ekranı). Seçim arka planda `degistir` (yalnız renk / varyant) değişikliği üretir.
-- `sipariseCikarilabilir` → başlıkta "kullanılmayacak" onay kutusu → `kaldir` değişikliği.
+- `siparisteDegisen` → kart sipariş ambalaj panelinde satır olarak çıkar (§3.6).
+- `sipariseCikarilabilir` → panelde "kullanılmaz" kutusu (Kutusuz) → `kaldir`.
 - Reçete satırının izinli renk listesi (R) renk değişikliğinin **sınırı** olarak korunur.
+
+### 3.6 Ambalaj: sipariş geneli + model satırı (Y7)
+
+Ambalaj her siparişte seçilir; diğer değişiklikler nadirdir. Bu yüzden ambalajın kendi ekranı ve kendi önceliği var (ekran 1).
+
+**Panel satırları:** siparişteki modellerin reçetelerinde geçen ve kartı `siparisteDegisen` olan hammaddeler (bugün Kutu, Pelur, Koli). Kart işareti panelde görünmeyi belirler; sınırı değil.
+
+**Sipariş geneli seçim** (`kapsam = siparis`, `hedef_hammadde_id` = kart):
+
+| Seçim | Anlamı |
+|---|---|
+| Renk | O kartı kullanan **her model, her beden** satırında varyant = (kart, seçilen renk, **satırın kendi ölçüsü**). Ölçü korunur (kutu bedene göre değişir); varyant kimlikle aranır, adla değil. |
+| Kullanılmaz | Yalnız kart `sipariseCikarilabilir` ise: o kartın satırları `kaldir` |
+| Boş | Standart reçetenin rengi geçerli |
+
+**Ortak seçici:** birden çok karta (Kutu + Pelur) aynı rengi tek tıkla yazan **kısayol.** Sonuçta her kart ayrı kayıttır; sonradan tek tek değişir.
+
+**Model satırında farklılaştırma** (`kapsam = model`, aynı kartın o modeldeki satırları hedef): satırdaki seçim, sipariş genelinin önüne geçer. "Varsayılana dön" model kaydını iptal eder.
+
+**Öncelik:** model satırı > sipariş geneli > standart reçete. Ambalaj dışı değişiklikler (§4.1–4.3) yalnız model kapsamlıdır.
+
+**Doğrulama (her model ayrı, kendi reçetesine göre):**
+
+- Sipariş geneli renk, bir modelin izinli listesinde yoksa ya da (kart, renk, satırın ölçüsü) varyantı yoksa **o modele uygulanmaz**: panelde "1 model: renk izinli değil → satırda seç", kalemde "Kutu: seçim gerekli". O model satırda geçerli bir seçim yapılmadan sipariş onaylanmaz. Kendiliğinden başka renk seçilmez.
+- Kart "değişken", satır açıkça "sabit" (142 D8): sipariş geneli seçim o satıra **uygulanmaz**, satır standart davranışını korur; panelde "1 model: sabit satır, değişmez" bilgisi.
+- Model satırı seçimi aynı kurallarla (izinli liste + varyant) doğrulanır.
+
+**Her siparişte zorunlu mu (O12):** öneri: panel her siparişte açık gelir, varsayılan standart renktir; kullanıcı dokunmazsa standart geçerli. Onay yalnız geçersiz durum varsa durur.
+
+**Sonradan değişen sipariş:** yeni kalem / model eklenince sipariş geneli seçim ona da uygulanır ve aynı doğrulamadan geçer. Sipariş geneli seçim değişince yeni set sürümü oluşur; açılmış emirler sabit kalır (§5).
 
 ## 4. Dört örnek, uçtan uca
 
@@ -229,11 +267,12 @@ Genel değişiklik yeteneği gelince kart işaretlerinin anlamı **ekrana kolayl
 | Sabitleme / teslim | 36 teslimi etiket beklemez, kapsam denetimi "yok" satırını görür. 39 teslimi 1 × adet tüketir. |
 | Yeni adım gerekirse | Proses "Etiketleme" ürünün adımlarında yoksa: ya mevcut adım seçilir (öneri), ya da tanımlı bir proses eklenir. O zaman emrin adım listesi sabit reçeteden türer (`uretimProsesAdimlari`) ve işçilik ücreti tanımı gerekir (O4). |
 
-### 4.4 Ambalaj değiştirme (10001 kalıbı)
+### 4.4 Ambalaj değiştirme (sipariş geneli + model satırı)
 
 | Aşama | Ne olur |
 |---|---|
-| Sipariş | Başlıkta hızlı seçiciler (kart `siparisteDegisen`): Kutu + Pelur toplu kısayolu [New Dıamond], Koli [Tanca]. Her biri hammadde başına `degistir` (yalnız varyant / renk) üretir. Kutu / Pelur satırlarında izinli liste [New Dıamond] → Tanca seçilemez (bugünkü KR083 (4)'ün kayıtta erken karşılığı). |
+| Sipariş geneli | Ambalaj paneli (§3.6, ekran 1): ortak seçici Kutu + Pelur [New Dıamond], Koli [Tanca]. Her kart ayrı sipariş geneli kayıt. Kutu / Pelur izinli listesi [New Dıamond] → Tanca seçilemez (bugünkü KR083 (4)'ün kayıtta erken karşılığı). |
+| Model satırı | 26160 D Siyah'ın Kutu izinli listesi [Siyah Kutu] → sipariş geneli uygulanamaz; satırda "Siyah Kutu" seçilir. 25140 Kahve'de Koli "Kraft" satırda farklılaştırılır. |
 | Kutusuz | Kutu kartı `sipariseCikarilabilir` → `kaldir` (yalnız Kutu satırları; Pelur / Koli kalır) |
 | Sabitleme / teslim | Her ambalaj satırı kendi rengiyle; tek renk tercihi ve `ambalajRengiUygula` sabit reçeteli emirde kullanılmaz |
 | 142 / 144 | Kart işaretleri, izinli renkler, çelişki kuralı, yazma koruması buraya taşındı; ayrı ambalaj veri modeli (`ek.ambalajSecim`) **gerekmez** |
@@ -255,7 +294,7 @@ Genel değişiklik yeteneği gelince kart işaretlerinin anlamı **ekrana kolayl
 
 - **Başlamış:** emirde verilen kaydı, geçerli tüketim fişi ya da tamamlanmış adım var.
 - **Yeniden sabitleme** yalnız başlamamış emirde, açık işlemle.
-- Başlamış emirde reçete değişikliği yok. Geri alma ile başlamamış duruma dönen emir yeniden sabitlenebilir, ama **geri alma bir çözüm olarak önerilmez ve kendiliğinden yapılmaz.**
+- Başlamış emirde reçete değişikliği yok, uyarı dışında hiçbir müdahale yok (Y8). Kullanıcı farklı reçete istiyorsa emri kendisi siler ve yeniden açar; sistem geri alma ya da silme önermez, kendiliğinden yapmaz.
 
 ### 5.3 Farklı reçeteli işleri birleştirme
 
@@ -267,16 +306,17 @@ Genel değişiklik yeteneği gelince kart işaretlerinin anlamı **ekrana kolayl
 | İş verme / atama | Tek emir içinde | Tek sabit reçete; farklı emirler bir atamada birleşmez (bugün de) |
 | Toplu planlama | Her grup bir emir | Aynı kural (imza anahtarda) |
 
-## 6. Eski kayıtlar
+## 6. Eski kayıtlar (Y9: düzeltilmez, dönüştürülmez)
 
 | Kayıt | Davranış |
 |---|---|
-| Değişikliksiz yeni sipariş | Uyarlanmış = standart; sabitleme yine yapılır (emir bundan sonra standart reçetenin o anki kopyasıyla çalışır) |
-| Açık **eski emir** (sabit reçetesiz; canlıda 10001, 10002 ve diğerleri) | **Eski yolda** biter: güncel ürün reçetesi + R17 kuralları (bugünkü). Kendiliğinden sabitlenmez. |
-| İstenirse eski emri geçirmek | Açık "geçiş sabitlemesi". Yalnız **kalan** adımlar için anlamlı; önceki tüketim fişleri kendi bağlarıyla kalır. `gecisMi: true`. Fark ekranı ve onay. |
-| Eski tek renk ambalaj tercihi (10001 + SAT-1010) | Otomatik dönüşüm yok. 10001 için iki yol, kullanıcı kararı: (a) eski yolda 141 §5 A1 / A2; (b) geçiş sabitlemesi + `degistir` ambalaj değişiklikleri. |
+| Değişikliksiz yeni sipariş | Uyarlanmış = standart; sabitleme yine yapılır (emir standart reçetenin o anki kopyasıyla çalışır) |
+| Yeni düzenden önce açılmış emir (sabit reçetesiz) | Dokunulmaz. Bugünkü yolda (güncel ürün reçetesi + R17) kalır. Geçiş sabitlemesi **yok.** Kullanıcı isterse siler, siparişten yeniden açar; yeni emir sabit reçeteyle açılır. |
+| Eski tek renk ambalaj tercihi (10001 + SAT-1010 "Tanca") | Dönüştürülmez. Gerekirse emir silinir, siparişte ambalaj paneli doldurulur, emir yeniden açılır. |
 | Eski tüketim fişleri / geri alma | Bağları (`receteUrunId + receteSatirId`) geçerli kalır; geri alma fişten, etkilenmez |
-| Eski "kutusuz" / ambalaj alanları | Yeni siparişte yazılmaz; eskilerde salt okunur bilgi |
+| Eski ambalaj alanları (`ambalaj`, kutusuz) | Yeni siparişte yazılmaz; eskilerde salt okunur bilgi. Yeni kod bu alanları sabit reçeteli emirde okumaz. |
+
+**Sonuç:** sunucu iki yol taşır: sabit reçeteli emir (yeni) ve sabitsiz emir (R17, bugünkü). İkinci yol yeni emir için kapanır (§7, emir ekleme tetikleyicisi) ama eski emirler için çalışmaya devam eder.
 
 ## 7. Eski istemci koruması (sunucuda)
 
@@ -333,9 +373,9 @@ Yerelde sınandı (b12 kopyası); veri önce / sonra aynı, LF = CRLF.
 | 1 | Saf çekirdek: uyarlanmış reçete hesabı JS + SQL, doğrulama kuralları, eşlik sınaması (P7) | Birim testleri, SQL işlev taslağı (kurulmaz) | Yok |
 | 2 | Sunucu taslağı (yerel): değişiklik tablosu, sabitleme işlevi, sabit reçeteden teslim denetimi, tetikleyiciler (§7), yeni KR kodları; geçiş anahtarı kapalıyken R17 sonuçları aynı | Yerel paket + takım; P1–P3 | Yok (kurulum ayrı onay) |
 | 3 | İstemci okuma yolu: `uretimUrunu` → sabit reçete; `310:1288`, `145:118`, `248:631`; ambalaj tek renk yolu sabit emirde devre dışı | Ekran senaryoları (fikstürle kurulmuş değişikliklerle) | Yok |
-| 4 | Sipariş değişiklik ekranı: kaldır / değiştir / ekle, ambalaj kısayolları, onay, MRP ve rezervasyonun uyarlanmış reçeteyi kullanması | Ekran senaryoları (§4 örnekleri) | Yok |
+| 4 | Sipariş ekranı: ambalaj paneli (sipariş geneli + model satırı, ekran 1), siparişe özel reçete (kaldır / değiştir / ekle, ekran 2), onay, MRP ve rezervasyonun uyarlanmış reçeteyi kullanması | Ekran senaryoları (§4 örnekleri) | Yok |
 | 5 | Planlamada sabitleme, yeniden sabitleme, imza ile gruplama, kısmi üretim, hurda / telafi | Senaryolar (§5) | Yok |
-| 6 | Eski istemci koruması sınamaları (1.744.114 + REST + defter), geri dönüş istemcisi, P4–P6, geçiş sabitlemesi (10001 kurgusu) | Takım + rapor | Yok |
+| 6 | Eski istemci koruması sınamaları (1.744.114 + REST + defter), geri dönüş istemcisi, P4–P6; eski emrin R17 yolunda değişmeden çalıştığının sınaması | Takım + rapor | Yok |
 | 7 | Yayın paketi: sunucu kurulumu, istemci, `surum.json`; her biri ayrı onay | Paket belgesi | Onayla |
 
 **R18 ile ilişki:** iki iş aynı teslim denetim işlevini değiştirir (R18 verilen dağıtımı, bu iş reçete kaynağı). Bu iş büyük ve uzun; R18 küçük ve bekliyor. **Öneri:** R18 önce (ayrı paket), bu iş Aşama 2'de onun üzerine. Ya da R18 açıkça bu işin Aşama 2'sine katılır. Karar O9.
@@ -351,7 +391,8 @@ Yerelde sınandı (b12 kopyası); veri önce / sonra aynı, LF = CRLF.
 | Değişmezlik | Standart reçete değişince sabit emir aynı tüketir; başka sipariş etkilenmez |
 | Sürüm | Başlamış emir sürüm 2'den etkilenmez; başlamamışta açık yeniden sabitleme |
 | Birleştirme | Bedene özel değişiklik tek emirde; aynı bedende farklı imza → ayrı emir |
-| Eski | Eski emir R17 yolunda aynı sonuç (141 / 137 / 135 takımları); geçiş sabitlemesi |
+| Eski | Eski emir R17 yolunda aynı sonuç (141 / 137 / 135 takımları); eski kayıt hiçbir adımda değişmez |
+| Ambalaj | Sipariş geneli tüm modellere; model satırı önce gelir; izinli olmayan model onayı durdurur; sabit satır (D8) değişmez; ölçü bedene göre korunur; yeni kalem sipariş genelini alır |
 | Eski istemci | §7'nin her satırı: 1.744.114, doğrudan REST, geç gelen defter yazması; anahtar kapalı / açık |
 | Performans | §8 P1–P7 |
 | Regresyon | `yap.sh`, `kosu.sh` (altınlar AYNI ya da gerekçeli), Paket R güvenlik takımları |
@@ -365,9 +406,11 @@ Yerelde sınandı (b12 kopyası); veri önce / sonra aynı, LF = CRLF.
 | O3 | Taslak değişiklikler MRP'de | Yalnız onaylılar; taslak "onay bekleyen değişiklik" olarak uyarılır. Planlama taslak varken o modeli açmaz. |
 | O4 | Eklenen malzeme yeni bir proses isterse | İlk sürümde yalnız ürünün mevcut adımları; yeni adım ayrı karar (işçilik ücreti, adım sırası). |
 | O5 | Değişiklik ve onay yetkisi | Yeni yetki: "siparişte reçete değişikliği" + "onay". Hangi rollerde, kullanıcı kararı. |
-| O6 | Eski açık emirler | Eski yolda biter; geçiş sabitlemesi yalnız açık işlemle. |
+| O6 | Eski açık emirler | **Karar (Y9):** dokunulmaz, eski yolda kalır; gerekirse kullanıcı siler, yeniden açar. Geçiş sabitlemesi yok. |
 | O7 | Birim | Kart birimi zorunlu, çevrim yok (ilk sürüm). |
 | O8 | Hurda / telafi | Kaynak emrin sabit reçetesi. |
 | O9 | R18 sırası | R18 önce, ayrı paket. |
 | O10 | Fiyat / teklif | Değişikliğin satış fiyatına etkisi kapsam dışı. Maliyet farkı sipariş ekranında bilgi olarak gösterilir (öneri). |
 | O11 | Rezervasyon defterinin eski istemciye karşı korunması | Aşama 2'de çözüm seçilecek (satır doğrulaması ya da sabit emirli satırların ayrı yazım yolu). |
+| O12 | Ambalaj seçimi her siparişte zorunlu mu | Panel her siparişte görünür; dokunulmazsa standart renk geçerli. Yalnız geçersiz durum onayı durdurur. |
+| O13 | Sipariş geneli kapsam yalnız ambalaj mı | Evet (ilk sürüm). Diğer malzemeler model satırında; ileride "tüm modellere uygula" kısayolu model kayıtları üretir. |
