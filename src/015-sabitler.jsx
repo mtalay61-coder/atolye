@@ -493,9 +493,9 @@ const VIRMAN_SEBEPLERI = [
   "Hesaplar arası aktarım",
   "Kasa devri",
 ];
-const SURUM = "1.744.112";
+const SURUM = "1.744.115";
 const SURUM_TARIHI = "2026-12-03";
-const SURUM_NOTU = "İş verilirken elle verilen (ya da reçete kadar yazılan) hammadde, bedenli reçete kartında teslim edilen bedenin satırına bağlanıyor; önceden kartın ilk bedenine bağlanıp \"yanlış mamul satırı\" (KR089) ile reddediliyordu";
+const SURUM_NOTU = "Geri dönüş: 1.744.112 ile aynı uygulama (yalnız sürüm numarası farklı)";
 
 // ================= SÜRÜM GEÇMİŞİ (23 Eylül, v1.421.0) =================
 // Kullanıcı: "Bundan sonra sürümlerde yaptığımız değişiklikleri sürüm geçmişine not edelim;
@@ -526,6 +526,7 @@ function donemKilidiEngel(tarihler, showToast, islem = "Kayıt") {
 const SAYFA_SEKMESI_ALANI = { muhasebe: "odemetahsilat", cekler: "odemetahsilat", odemerapor: "odemetahsilat", bankaexcel: "odemetahsilat", teklif: "siparis" };   // teklif: v1.723.0, Sipariş'in alt sekmesi
 
 const SURUM_GECMISI = [
+  { surum: "1.744.115", tarih: "03.12.2026", eklenen: [], degisen: ["Geri dönüş sürümü: 1.744.112 ile aynı uygulama"], duzeltilen: [] },
   { surum: "1.744.112", tarih: "03.12.2026", eklenen: [], degisen: [], duzeltilen: ["İş verilirken verilen hammadde teslimde, aynı hammadde / renk / boy için bu teslimde adedi olan reçete satırına tek satır olarak bağlanıyor (önceden kartın ilk satırına bağlanıyor, o beden emirde yoksa teslim KR089 ile reddediliyordu). Uygun satır yoksa teslim açıklayıcı iletiyle duruyor. Tek satır beden bazında dağılım göstermez"] },
   { surum: "1.744.110", tarih: "02.12.2026", eklenen: [], degisen: ["İş verirken kutu (değişken ambalaj), emirde kutu seçilmemişse verilen hammadde listesinde yer almıyor; kutu, kutunun düştüğü adımda üretim kartından seçiliyor"], duzeltilen: ["Atölye ve barkodlu atölye ekranından teslimde kutu seçilmemişse teslim yapılmıyor (önceden reçetedeki varsayılan kutu düşüyordu); teslim fişi basılmıyor, ileti veriliyor", "Barkodlu atölye ekranı sunucu teslimi reddettiğinde (herhangi bir nedenle) artık \"teslim edildi\" yazmıyor; \"teslim kaydedilmedi\" ve nedeni yazılıyor, iş elde açık kalıyor. Atölye ekranı da teslim fişini yalnız kayıt başarılıysa basıyor"] },
   { surum: "1.744.106", tarih: "02.12.2026", eklenen: ["Siparişte ve üretim kartında (kutunun düştüğü adımda) kutu rengi ya da \"Kutusuz\" seçimi (\"Kutusuz\" sunucu Paket R 16 ile)"], degisen: ["Reçete onayı kart başına: aynı adımda aynı hammaddenin her kartı ayrı; \"N. Renk\" kartı yalnız N bileşenli renkte; kutu kartı da aranır", "Kutu seçilmemişse reçetedeki varsayılan kutu düşmez; kutu adımında seçilmeden teslim alınmaz"], duzeltilen: [] },

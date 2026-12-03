@@ -1,0 +1,22 @@
+# 1.744.112 → 1.744.115 HTML farkı (diff atolye-erp-v1.744.112.html atolye-erp-v1.744.115.html)
+# 112 SHA-256 fe9f360c4346de8ae900ac4fa60c1db54d8cc0dc59211b0ab095f0b0a4c2b74f
+# 115 SHA-256 0082bd0bac8587279ca1836599912528b75b7269f5e0bc7d8b7795fb6a26f4a8
+# src farkı: yalnız src/015-sabitler.jsx (SURUM, SURUM_NOTU, SURUM_GECMISI başına bir kayıt) + üretilen src/.satir-haritasi.json
+6c6
+< <title>Atölye ERP 1.744.112</title>
+---
+> <title>Atölye ERP 1.744.115</title>
+2496c2496
+< const SURUM = "1.744.112";
+---
+> const SURUM = "1.744.115";
+2498c2498
+< const SURUM_NOTU = "İş verilirken elle verilen (ya da reçete kadar yazılan) hammadde, bedenli reçete kartında teslim edilen bedenin satırına bağlanıyor; önceden kartın ilk bedenine bağlanıp \"yanlış mamul satırı\" (KR089) ile reddediliyordu";
+---
+> const SURUM_NOTU = "Geri dönüş: 1.744.112 ile aynı uygulama (yalnız sürüm numarası farklı)";
+2527a2528
+>     { surum: "1.744.115", tarih: "03.12.2026", eklenen: [], degisen: ["Geri dönüş sürümü: 1.744.112 ile aynı uygulama"], duzeltilen: [] },
+77090c77091
+<       React.createElement("h2", { style: { marginTop: 0, color: "#B85C2E" } }, "Uygulama durdu (s\u00FCr\u00FCm 1.744.112)"),
+---
+>       React.createElement("h2", { style: { marginTop: 0, color: "#B85C2E" } }, "Uygulama durdu (s\u00FCr\u00FCm 1.744.115)"),
