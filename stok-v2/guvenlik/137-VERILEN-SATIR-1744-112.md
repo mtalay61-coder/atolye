@@ -79,7 +79,7 @@ Hayır, hiçbir ekranda kullanılmıyor.
 | | 1.744.112 (aday) | 1.744.113 (geri dönüş = 1.744.110 kodu) |
 |---|---|---|
 | `yap.sh` | temiz | temiz; 1.744.110'dan fark yalnız sürüm metinleri |
-| `kosu.sh` | **275/275 AYNI** | §7'de |
+| `kosu.sh` | **275/275 AYNI** | **275/275 AYNI** |
 | `ekran-verilen-satir` R17 / R16 | 16/16 · 16/16 | 16/16 · 16/16 |
 | `ekran-kutu-yollari` R17 / R16 | 12/12 · — | 12/12 · 12/12 |
 | `ekran-barkod-ret` R17 / R16 | 12/12 · — | 12/12 · 12/12 |
