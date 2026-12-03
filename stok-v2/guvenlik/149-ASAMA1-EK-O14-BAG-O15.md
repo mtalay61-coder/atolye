@@ -228,11 +228,15 @@ Neden: teslimde sunucunun kapsam denetimi (KR096 beden kapsamı, KR098 kart aç�
 | SD4 düzeltmesi | Tohum 7'de SD4, sonuçta etkin olmayan bir satırın miktarını değiştirip boşa sınıyordu. Seçim artık sonuçta etkin, standarttan gelen satır. Tohum 7 ile tekrar ✓. Sunucu tarafında sorun yoktu. |
 | 146 SQL yüklemesi | LF ✓ · CRLF ✓ · tek dolar işareti yok |
 | `kontrol.sh` / `oludenetim.sh` | Temiz |
-| `kosu.sh` (tam) | §6.1 |
+| `kosu.sh` (tam) | Temiz (§6.1) |
 
 ### 6.1 Tam koşu
 
-(Koşu sonucu aşağıya işlenir.)
+`PW_CHROMIUM=/opt/pw-browsers/chromium KOSU_IS=6 ./test/kosu.sh`: çıkış 0, "tarayıcı testleri temiz".
+
+- Birim testlerinin hepsi geçti; `birim-sonuc-recete.js` 84/84 (`kosu.sh` içinde).
+- Tarayıcı senaryoları: 283/283 AYNI; FARKLI ya da HATALI yok. Hiçbir `altin-*.txt` değişmedi.
+- Eşdeğerlik testi yerel Postgres istediği için `kosu.sh` dışında; sonuçları §6 tablosunda.
 
 ## 7. Açık noktalar
 
