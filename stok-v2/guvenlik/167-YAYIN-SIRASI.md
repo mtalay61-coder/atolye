@@ -1,0 +1,69 @@
+# 167 — Yayın sırası, aday ve geri dönüş numaraları (4 Aralık)
+
+Durum: **hiçbiri yayınlanmadı / kurulmadı.** Yayında: istemci **1.744.124** (`surum.json`, main `dcd23b7`), sunucu Paket R **17**.
+Bu belge yalnız numaraları ve sırayı sabitler; main'e birleştirme, sunucu kurulumu, `surum.json` ve yayın her biri ayrı onay ister.
+
+## Neden geri dönüş numarası adaydan YÜKSEK
+
+Açık uygulama yalnız yayındaki sürüm **kendisinden yeniyse** kendiliğinden geçer:
+`src/030-supabase.jsx` `surumeOtomatikGec(v, mevcut)` → `surumDahaYeniMi(v.surum, mevcut)`; değilse hiçbir şey yapmaz.
+Eski hazırlıkta #400'ün geri dönüşü **1.744.129** idi (aday 1.744.130'dan DÜŞÜK): `surum.json` 129'a çevrilse, 130'u açmış cihazlar
+129'a **hiç geçmezdi** (yalnız yeni açılışlar başlatıcıdan 129'u alırdı). Bu yüzden her geri dönüş, geri aldığı adaydan yüksek numara
+taşır ve tablo yayın sırasıyla artar. `test/birim-surum-sirasi.js` (kosu.sh'ta) bu tabloyu ve kuralı denetler.
+
+Ek iki koşul (koddan):
+- `guncelSurumuOku` dosya (`surum.json`) ile buluttaki `surum` kaydından **yüksek olanı** alır. Geri dönüşten önce buluttaki kayıt
+  okunur (salt okur: `select veri from public.surum;`, alan `veri.surum`); kayıt geri dönüş numarasından yüksekse geri dönüş etkisiz kalır.
+- Döngü koruması: aynı sürüme bir sekmede bir kez geçilir (`sessionStorage`). Geri dönüş yeni numara olduğu için bu korumaya takılmaz.
+
+## Tablo (yayın sırasıyla)
+
+| Sıra | İş | Dal / PR | Aday | Geri dönüş | Geri dönüşün kodu | Sunucu | Geri dönüş sırası |
+|---|---|---|---|---|---|---|---|
+| 0 | (yayında) | main `dcd23b7` | 1.744.124 | — | — | Paket R 17 | — |
+| 1 | Tüketim hassasiyeti | `claude/tuketim-hassasiyet`, #400 | **1.744.130** | **1.744.131** | 1.744.124 (fark yalnız sürüm satırları) | 163 → Paket R 18 (istemciden SONRA) | önce 163 geri al, sonra `surum.json` → 131 |
+| 2 | Planlama bütünlüğü | `claude/planlama-butunluk`, #401 (taslak) | **1.744.132** | **1.744.133** | 1.744.130 (#400 hâli) | yok | `surum.json` → 133 |
+| 3 | Ambalaj | ayrı yerel dal (başlamadı) | 1.744.134 | 1.744.135 | 1.744.132 | belirlenecek | belirlenecek |
+
+Kurallar:
+- #401, #400 main'e girdikten sonra güncel main üzerine yeniden kurulur; numarası değişmez (132), çünkü 131 #400'ün geri dönüşüne ayrıldı.
+- **#400 geri alındıktan sonra** #401 yayınlanmaz: #401 #400'ün kodunu içerir. Önce #400'ün sorunu çözülür, numaralar o anki en yüksekten
+  yeniden verilir (bu tablo güncellenir).
+- #401 yayındayken #400'ün kendisi geri alınmak istenirse 133 yetmez (133 = 130 kodu, #400 içinde). O durumda 124 kodu **yeni ve daha
+  yüksek** bir numarayla derlenir (ör. 1.744.136) ve önce 163 geri alınır. Eski numaraya (131) dönülmez: açık cihazlar geçmez.
+- Geri dönüş dosyası `yap.sh` ile, geri aldığı kodun commit'inden derlenir; yayındaki dosyayla farkı yalnız sürüm satırları olmalı (`diff`).
+
+## #400 — inceleme özeti (birleştirme / kurulum / yayın onayı YOK)
+
+**Kapsam:** üretim teslim ve İşi Ver'de reçete tüketimi kayıt hassasiyetinde (6 hane, satır başına 2 hane yuvarlama kaldırıldı);
+istemci kuralı sunucudan okur (`rct_surum() >= 18` → ortak kural, değilse eski 2 hane), okunamazsa ya da hesaptan sonra değişirse
+hiçbir şey yazmadan durur. Sunucu 163 (Paket R 18): yalnız `rct_teslim_fis_denetle` ve `rct_surum` değişir, parmak izi korkuluğu var.
+Salt okur 164: geçmiş farkların dökümü (geçmiş hareket DÜZELTİLMEZ).
+
+**Testler (yerel; sonuç dosyaları `test/inceleme/`):**
+| Sınama | Sonuç |
+|---|---|
+| Önce: 1.744.124 + R17 | 9/9 (yuvarlama farkları ölçüldü) |
+| Aday 1.744.130 + R17 | 9/9, değerler ÖNCE ile birebir |
+| Aday 1.744.130 + R18 | 14/14, her senaryo doğru değerde |
+| Kural değişimi / okunamama (K1–K4) | 8/8 + 8/8 |
+| Yeni / eski istemci birleşimleri | 8/8 (0 aşama kaldı) |
+| 163 + 162 birlikte, geri alma birebir | 14/14 |
+| JS ↔ PG eşitliği | 20 009 çift, 0 fark |
+| **Geri dönüş 1.744.131 + R17** | **9/9, ÖNCE ile aynı** (`sonuc-ekran-tuketim-hassasiyet-1.744.131-r17.txt`) |
+| **Geri dönüş 1.744.131 + R18** | **2/2: reçeteli teslim KR093, hiçbir şey yazılmadı** → önce 163 geri alınır |
+| Sürüm sırası (`birim-surum-sirasi.js`) | 12/12 |
+| `kosu.sh` | birim + tarayıcı senaryoları temiz (aday 130 ile) |
+
+**Dosyalar ve parmak izleri:**
+| Dosya | SHA-256 |
+|---|---|
+| `atolye-erp-v1.744.130.html` (aday) | `35db73e97b10ef8ad3b351ce979e9e2fd6c629130c3d83111dcb301884eb8a75` |
+| `atolye-erp-v1.744.131.html` (geri dönüş, 124 kodu) | `534c421f6eb0b21d29f5c097bb2beaff681c8df1d8075fc4b6f2f77416d9f2f4` |
+
+1.744.131 ile yayındaki 1.744.124 dosyası arasındaki fark (9 satır): başlık, `SURUM`, `SURUM_NOTU`, sürüm geçmişine bir kayıt, hata
+ekranındaki sürüm metni. 1.744.129 daldan kaldırıldı (numarası adaydan düşüktü).
+
+**Kurulum sırası (onay sonrası):** 1) #400 main'e (HTML'ler; `surum.json` DEĞİŞMEZ) → 2) `surum.json` → 1.744.130, cihazların geçtiği
+görülür (istemci R17'de eskisiyle birebir) → 3) 164'ün "0 PARMAK İZİ" satırı R17 gövdesini gösteriyor mu bakılır → 4) 163 kurulur.
+**Geri dönüş:** 163 kuruluysa önce `163-tuketim-hassasiyet-r18-geri-al.sql`, sonra buluttaki `surum` kaydı kontrol, sonra `surum.json` → 1.744.131.
