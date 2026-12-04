@@ -125,9 +125,29 @@ async function hyPaketKurulu() {
 
 // KARTTA GÖSTERİM VE DÜZELTME (Stok kartı, varyant bölümünün başı). Belirlenmemiş kartta "Belirle", belirlenmişte "Düzelt" (sunucu kart
 // kullanıldıysa KR121, varyantlar uymuyorsa KR122, başka cihaz değiştirdiyse KR124 ile reddeder; ileti olduğu gibi gösterilir).
-// Başarıda yalnız EKRANDAKİ kart güncellenir (`onUrunGuncelle`) — sunucuda değer zaten işlevle yazıldı; ardından giden olağan ürün
-// yazması bu alanı değiştiremez (sunucu var olan kartta yok sayar).
-function HammaddeYapiSatiri({ product, onUrunGuncelle, showToast }) {
+// BAŞARIDA EKRAN SUNUCUDAN (v1.744.120). 1.744.118 başarıda `onUrunGuncelle` çağırıyordu: o OLAĞAN ürün yazmasıdır — işlevin UPDATE'i
+// sürümü artırmışken (urunler_surum, 11→12) eski sürümle (11) ikinci PATCH gider, koşul tutmaz, "beklenen 11 · sunucuda 12 (muhtemelen
+// bu bilgisayar)" çakışma şeridi çıkardı (canlı, 4 Aralık; yerelde gerçek PG ile yeniden üretildi). Artık ikinci yazma YOK: sunucunun
+// yazdığı satır 100 `stokuSunucudanUygula` (= değişiklik yoklamasının `bulutDegisikligiUygula` yolu: state + fark tabanı + sürüm) ile
+// ekrana gelir. Çakışma koruması (040 sürüm koşullu PATCH) olduğu gibi durur — yalnız bu cihazın kendisiyle çakışması kalktı.
+//   • İşlev çağrısı bu cihazın urunler YAZMASI sayılır (030 `bulutYazmaBasladi/Bitti`): yoklama, sayaç artışını "Başka cihazdan
+//     güncellendi" diye ayrıca tazelemez (12 sn erteler; ekran o arada zaten sunucu hâlinde).
+//   • KR124 (kartı başka cihaz değiştirmiş): ileti aynen; ekran da sunucudaki hâle getirilir (bayat seçimle tekrar denenmesin).
+//   • Ekran tazelenemezse değer yine SUNUCUDA kayıtlıdır; ileti nedenini söyler, yerel değişiklik ezilmez:
+//       "bekleyen"   bu cihazın stok yazması yolda / gönderilmeyi bekliyor → ekran o yazma bitince yoklamayla gelir;
+//       "okunamadi"  sunucu okuması düştü → sayfa yenilenince gelir.
+const HY_EKRAN_ILETISI = {
+  bekleyen: "sunucuda kaydedildi; ekranda, bu cihazın bekleyen stok yazması bitince güncellenecek",
+  okunamadi: "sunucuda kaydedildi; ekran güncellenemedi (sunucu okunamadı) — sayfayı yenileyin",
+};
+// Döner: "tamam" | "bekleyen" | "okunamadi".
+async function hyEkraniSunucudanAl() {
+  const f = typeof window !== "undefined" && window.__stokuSunucudanUygula;
+  if (!f) return "okunamadi";
+  try { return (await f()) ? "tamam" : "bekleyen"; }
+  catch (e) { console.warn("Hammadde yapısı sonrası stok buluttan okunamadı:", e && e.message); return "okunamadi"; }
+}
+function HammaddeYapiSatiri({ product, showToast }) {
   const [acik, setAcik] = useState(false);
   const [rk, setRk] = useState(product.renkKullanimi || "");
   const [ok, setOk] = useState(product.olcuKullanimi || "");
@@ -141,14 +161,17 @@ function HammaddeYapiSatiri({ product, onUrunGuncelle, showToast }) {
     setGonderiliyor(true);
     try {
       // PAKET YOKSA AÇIK NEDENLE DUR (4 Aralık, kullanıcı: "Belirle açık nedenle dursun; kaydedilmiş gibi görünmesin"). İşlev çağrılmadan
-      // önce sorulur; ekran ve yerel kart DEĞİŞMEZ (onUrunGuncelle çağrılmaz), seçim kutuları açık kalır.
+      // önce sorulur; ekran ve yerel kart DEĞİŞMEZ (sunucu işlevi çağrılmaz), seçim kutuları açık kalır.
       if (!(await hyPaketKurulu())) { if (showToast) showToast(HY_PAKET_YOK_ILETISI); return; }
-      const s = await hyKartKullanimDegistir(product, hedefRk, hedefOk);
-      if (onUrunGuncelle) onUrunGuncelle(product.id, { renkKullanimi: s.renkKullanimi, olcuKullanimi: s.olcuKullanimi });
-      if (showToast) showToast(`"${product.ad}": ${hyEtiket({ kategori: product.kategori, ...s })}`);
+      let s;
+      bulutYazmaBasladi("urunler");
+      try { s = await hyKartKullanimDegistir(product, hedefRk, hedefOk); } finally { bulutYazmaBitti("urunler"); }
+      const ekran = await hyEkraniSunucudanAl();
+      if (showToast) showToast(`"${product.ad}": ${hyEtiket({ kategori: product.kategori, ...s })}${ekran === "tamam" ? "" : ` — ${HY_EKRAN_ILETISI[ekran]}`}`);
       setAcik(false);
     } catch (e) {
       const i = hySunucuIletisi(e);
+      if (i && i.kod === "KR124") await hyEkraniSunucudanAl();
       // Paket sorudan SONRA kaldırılmışsa PostgREST işlevi bulamaz (404 / PGRST202) — aynı açık neden.
       const paketYok = !i && /PGRST202|Could not find the function|hy_kart_kullanim_degistir.*(404|not found)/i.test(String((e && e.message) || e));
       if (showToast) showToast(i ? i.metin : paketYok ? HY_PAKET_YOK_ILETISI : `Renk / ölçü kullanımı kaydedilemedi — hiçbir şey değişmedi. ${String((e && e.message) || e).slice(0, 160)}`);

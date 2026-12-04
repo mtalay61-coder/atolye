@@ -1,0 +1,52 @@
+ekran-hammadde-yapi-surum · istemci 1.744.120 · şablon b17_156 · hy_surum() = 2 · gerçek yerel PostgreSQL (sahte yanıt yok)
+
+■ 1 · TEK CİHAZ · KART-T › Belirle › Renksiz / Ölçüsüz
+  SUNUCU önce · {"surum":11,"alan":"∅/∅","kod":""}
+  AĞ · RPC ["200"] · ürün PATCH []
+  EKRAN · yapı renksiz/olcusuz · çakışma şeridi false [] · bildirim: "KART-T": Renksiz · Ölçüsüz
+  SUNUCU sonra · {"surum":12,"alan":"renksiz/olcusuz","kod":""}
+  ✓ 1a · sunucu işlevi bir kez çağrıldı ve kabul etti; alan sunucuda renksiz/olcusuz, sürüm 11→12
+  ✓ 1b · Belirle sonrası İKİNCİ ürün yazması YOK (PATCH sayısı 0)
+  ✓ 1c · çakışma şeridi yok; ekran sunucudaki değeri gösteriyor
+  ✓ 1d · 'Başka cihazdan güncellendi' denmedi (değişikliği bu cihaz yaptı)
+
+■ 2 · AYNI CİHAZ · KART-T › Düzenle › stok kodu "T-01" › Kaydet
+  AĞ · ürün PATCH ["h-t@12→1 satır"] · EKRAN · çakışma şeridi false [] · bildirim: Ürün güncellendi
+  SUNUCU · {"surum":13,"alan":"renksiz/olcusuz","kod":"T-01"}
+  ✓ 2a · düzenleme tek PATCH ile, güncel sürümle (12) gitti ve kabul edildi
+  ✓ 2b · sunucuda stok kodu T-01, alan korunuyor, sürüm 13; çakışma şeridi yok
+
+■ 3 · İKİ CİHAZ · KART-C: B Belirle (renksiz / ölçüsüz); A, B'nin değişikliğini görmeden stok kodu "A-01" yazar
+  B · RPC ["200"] · ürün PATCH [] · çakışma false · SUNUCU {"surum":12,"alan":"renksiz/olcusuz","kod":""}
+  A · ürün PATCH ["h-c@11→0 satır"] · çakışma true ["h-c · beklenen 11 · sunucuda 12 (muhtemelen bu bilgisayar)"]
+  SUNUCU sonra · {"surum":12,"alan":"renksiz/olcusuz","kod":""}
+  ✓ 3a · B: işlev kabul etti, B'den ikinci ürün yazması yok, B'de şerit yok
+  ✓ 3b · A: bayat sürümle (11) giden yazma reddedildi ve GERÇEK çakışma şeridi gösterildi (koruma yerinde)
+  ✓ 3c · sunucuda B'nin değeri duruyor, A'nın bayat yazması işlemedi
+
+■ 4 · İKİ CİHAZ AYNI ANDA · KART-C (ikisi de sayfayı yeniledi, güncel): A "A-02", B "B-02" aynı anda Kaydet
+  SUNUCU önce · {"surum":12,"alan":"renksiz/olcusuz","kod":""} · A şerit false · B şerit false
+  A · ürün PATCH ["h-c@12→1 satır"] · şerit false · B · ürün PATCH ["h-c@12→0 satır"] · şerit true
+  SUNUCU sonra · {"surum":13,"alan":"renksiz/olcusuz","kod":"A-02"}
+  ✓ 4a · iki yazma da aynı sürümle (12) gitti; tam biri geçti, kaybeden çakışma şeridi aldı
+  ✓ 4b · sunucuda kazananın değeri, alan korunuyor, sürüm 13 (ezme yok)
+
+■ 5 · İKİ CİHAZ AYNI ANDA · KART-B (varyantsız): A Renksiz/Ölçüsüz, B Renkli/Beden — aynı anda Kaydet
+  önce · A şerit false · B şerit false
+  A · RPC ["200"] · ürün PATCH [] · yapı renksiz/olcusuz · şerit false · bildirim: "KART-B": Renksiz · Ölçüsüz
+  B · RPC ["400 KR124"] · ürün PATCH [] · yapı renksiz/olcusuz · şerit false · bildirim: KR124: "KART-B" kartının renk / ölçü kullanımı bu ekran açıldıktan sonra değişmiş (sunucuda renksiz / olcusuz, ekranda belirlenmemiş / belirlenmemiş) — sayfayı yenileyip yeniden deneyin. Hiçbir şey ka
+  SUNUCU sonra · {"surum":12,"alan":"renksiz/olcusuz","kod":""}
+  ✓ 5a · tam biri kabul edildi; öteki sunucu reddi (KR124) ve ekranda sebebiyle
+  ✓ 5b · iki cihazdan da ikinci ürün yazması yok; iki cihazda da çakışma şeridi yok
+  ✓ 5c · kazanan cihazın ekranı sunucudaki değeri gösteriyor; sürüm 11→12
+  ✓ 5d · kaybeden cihazın ekranı da sunucudaki değere geldi (bayat seçimle tekrar denenmez)
+
+■ 6 · YOKLAMA · KART-Y: B Belirle (renksiz / ölçüsüz); A kartı açık, dokunmadan bekler (yoklama 8 sn, kendi yazma ertelemesi 12 sn)
+  A · önce belirlenmemis → sonra renksiz/olcusuz · ürün PATCH [] · şerit false · bildirim: Başka cihazdan güncellendi: Stok
+  B · RPC ["200"] · ürün PATCH [] · SUNUCU {"surum":12,"alan":"renksiz/olcusuz","kod":""}
+  ✓ 6a · A'nın ekranına B'nin değeri yoklamayla geldi; A'dan yazma yok, şerit yok
+  A · stok kodu "Y-01" › ürün PATCH ["h-y@12→1 satır"] · şerit false · SUNUCU {"surum":13,"alan":"renksiz/olcusuz","kod":"Y-01"}
+  ✓ 6b · A'nın sonraki düzenlemesi güncel sürümle gitti; alan korunuyor
+  ✓ sayfa hatası yok
+
+SONUÇ: 18 geçti · 0 kaldı

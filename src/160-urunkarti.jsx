@@ -2476,7 +2476,7 @@ function ProductMatrixCard({
 
       <div style={{ display: "flex", gap: 16, marginTop: 12, flexWrap: "wrap" }}>
         {/* Hammadde renk / ölçü kullanımı (v1.744.116): ekleme düğmeleri bu seçime göre süzülür. */}
-        {!isMamul && <div style={{ flexBasis: "100%" }}><HammaddeYapiSatiri product={product} onUrunGuncelle={onUrunGuncelle} showToast={showToast} /></div>}
+        {!isMamul && <div style={{ flexBasis: "100%" }}><HammaddeYapiSatiri product={product} showToast={showToast} /></div>}
         {addingRenk ? (
           <div style={{ background: "var(--erp-panel)", border: "1px solid var(--erp-line-soft)", borderRadius: "var(--erp-r-md)", padding: 12, minWidth: 280 }}>
             {isMamul && (

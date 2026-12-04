@@ -1188,6 +1188,30 @@ function AtolyeUygulamasi() {
     if (Date.now() - sonYazma < DEGISIKLIK_KENDI_YAZMA_MS) return;
     bulutDegisikligiUygula(["cariler"]).catch((e) => console.warn("Cariler buluttan tazelenemedi:", e && e.message));
   }, [bulutDegisikligiUygula]);
+  // SUNUCU İŞLEVİNİN YAZDIĞI ÜRÜN SATIRI EKRANA (v1.744.120, 057 `HammaddeYapiSatiri`). Kullanıcı (4 Aralık, canlı 1.744.118): "Belirle
+  // sonrası sürüm çakışması çıkıyor: beklenen 11, sunucuda 12, muhtemelen bu bilgisayar". Neden: `hy_kart_kullanim_degistir` ürünü
+  // SUNUCUDA günceller, `urunler_surum` tetikleyicisi sürümü 11→12 yapar; istemci ardından alanı `onUrunGuncelle` ile ekrana koyuyordu —
+  // o da OLAĞAN ürün yazmasıdır, bildiği eski sürümle (11) PATCH gönderir, koşul tutmaz → çakışma şeridi (gerçek yerel PG ile yeniden
+  // üretildi: ONCE-ekran-surum-1.744.118). Doğrusu: sunucunun yazdığı satır, başka cihaz değişikliğini ekrana işleyen yolla gelir
+  // (`bulutDegisikligiUygula`: state + fark tabanı + sürüm birlikte, yazma YOK) — ikinci yazma oluşmaz, sürüm 12 öğrenilir.
+  // YEREL DEĞİŞİKLİK EZİLMEZ: bütün stok buluttan okunup ekrana konduğu için, bu cihazın stok yazması yoldaysa bitmesi beklenir (en çok
+  // ~10 sn); hâlâ yoldaysa ya da gönderilememiş stok yazması (bekleyen defter) varsa tazelenmez → false. Değer sunucuda kalır; değişiklik
+  // yoklaması yazma bitince aynı yolla getirir (o yol da bekleyen / kendi yazmasını aynı kuralla erteler). Döner: true = ekran sunucu hâlinde,
+  // false = yazma yolda / bekliyor (dokunulmadı). Okuma düşerse hata FIRLATIR (çağıran "okunamadı" der; ekran değişmez).
+  const stokuSunucudanUygula = useCallback(async () => {
+    if (!supabaseAcikMi()) return false;
+    const tablolar = alaninTablolari("stok");
+    const yolda = () => tablolar.some((t) => (_bulutYoldakiYazma[t] || 0) > 0);
+    for (let i = 0; i < 40 && yolda(); i += 1) await new Promise((r) => setTimeout(r, 250));
+    if (yolda() || bekleyenYazmalariOku()["stok:items"]) return false;
+    await bulutDegisikligiUygula(["stok"]);
+    return true;
+  }, [bulutDegisikligiUygula]);
+  useEffect(() => {
+    if (typeof window === "undefined") return undefined;
+    window.__stokuSunucudanUygula = stokuSunucudanUygula;
+    return () => { if (window.__stokuSunucudanUygula === stokuSunucudanUygula) delete window.__stokuSunucudanUygula; };
+  }, [stokuSunucudanUygula]);
   useEffect(() => {
     if (loading || !supabaseAcikMi()) return undefined;
     const yokla = async () => {

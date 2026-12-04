@@ -34,11 +34,12 @@
    "gonderilen": "renksiz/olcusuz → renkli/olcusuz"
   },
   "kabul": {
-   "kart": "renkli/olcusuz",
+   "ileti": "\"Sünger Test\": Renkli · Ölçüsüz — sunucuda kaydedildi; ekranda, bu cihazın bekleyen stok yazması bitince güncellenecek",
+   "kart": "renksiz/olcusuz",
    "ekran": {
-    "yapi": "renkli/olcusuz",
-    "metin": "Renk / ölçü kullanımı: Renkli · Ölçüsüz Düzelt",
-    "renkEkle": true,
+    "yapi": "renksiz/olcusuz",
+    "metin": "Renk / ölçü kullanımı: Renksiz · Ölçüsüz Düzelt",
+    "renkEkle": false,
     "bedenEkle": false,
     "boyutEkle": false,
     "renksizAta": false

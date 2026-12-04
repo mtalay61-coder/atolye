@@ -106,7 +106,10 @@ async function calistir(paketKurulu) {
     await sayfa.evaluate(() => { const b = [...document.querySelectorAll("[data-hy-kaydet]")].find((x) => x.getBoundingClientRect().width > 0); if (b) b.click(); });
     await sayfa.waitForTimeout(1000);
     const u2 = ((await depoOku(sayfa, "stok:items")) || []).find((p) => p.ad === "Sünger Test");
-    sonuc.kabul = { kart: u2 ? `${u2.renkKullanimi}/${u2.olcuKullanimi}` : null, ekran: await kart() };
+    // v1.744.120: başarıda kart ekrana SUNUCU OKUMASIYLA gelir (100 `stokuSunucudanUygula`), istemci ikinci ürün yazması yapmaz. Bu senaryo
+    // ağsız koşuyor (bulut okuması düşer): kart yerelde DEĞİŞMEZ, ileti "sunucuda kaydedildi; ekranda … güncellenecek" der. Başarılı okuma
+    // yolu gerçek PG ile test/inceleme/ekran-hammadde-yapi-surum.js'te sınanır (ekran sunucu değerini alır, PATCH yok, şerit yok).
+    sonuc.kabul = { ileti: await toastOku(sayfa), kart: u2 ? `${u2.renkKullanimi}/${u2.olcuKullanimi}` : null, ekran: await kart() };
   }
   if (!paketKurulu) {
     // 2a. PAKET YOK, "Belirle" → Renksiz · Ölçüsüz → Kaydet: açık neden, işlev ÇAĞRILMAZ, kart ve ekran değişmez.
