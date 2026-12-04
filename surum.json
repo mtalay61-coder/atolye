@@ -1,1 +1,1 @@
-{"surum": "1.744.122", "url": "atolye-erp-v1.744.122.html", "not": "Başka cihazdan gelen stok tazelemesinden (ve Belirle'den) sonra kartın KDV oranı ve harici barkodları korunuyor; bir bedenin harici barkodu değişince öteki bedenlerinki silinmiyor"}
+{"surum": "1.744.124", "url": "atolye-erp-v1.744.124.html", "not": "Stok kartında pasif varyantlar görünüyor ve renk / ölçü kullanımı değişikliğini neden engelledikleri yazıyor; sunucu 162 kuruluysa stoksuz, geçerli hareketsiz pasif varyant değişikliği engellemiyor (ayrımı artık kullanılamaz, onay istenir)"}
