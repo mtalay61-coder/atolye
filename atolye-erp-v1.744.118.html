@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Atölye ERP 1.744.115</title>
+<title>Atölye ERP 1.744.118</title>
 <!-- KURULABİLİR UYGULAMA (24 Eylül, v1.440.0 — kullanıcı: "uygulamayı kısayol olarak nasıl
      yapacağım masaüstüne / nerede var yükleme"). Tarayıcı bir sayfayı ancak şu üçü varsa
      "kurulabilir" sayıyor: manifest + ikonlar + fetch dinleyen bir servis çalışanı. Üçü de yoktu,
@@ -2493,9 +2493,9 @@ const VIRMAN_SEBEPLERI = [
     "Hesaplar arası aktarım",
     "Kasa devri",
 ];
-const SURUM = "1.744.115";
-const SURUM_TARIHI = "2026-12-03";
-const SURUM_NOTU = "Geri dönüş: 1.744.112 ile aynı uygulama (yalnız sürüm numarası farklı)";
+const SURUM = "1.744.118";
+const SURUM_TARIHI = "2026-12-04";
+const SURUM_NOTU = "Hammadde açarken renk kullanımı (Renkli / Renksiz) ve ölçü kullanımı (Ölçüsüz / Beden / Boyut) belirleniyor; kart kullanılınca değiştirilemiyor (sunucu paketi 156 ile)";
 // ================= SÜRÜM GEÇMİŞİ (23 Eylül, v1.421.0) =================
 // Kullanıcı: "Bundan sonra sürümlerde yaptığımız değişiklikleri sürüm geçmişine not edelim;
 // kullanıcılar bilgilensin. Tanımlar'da sürüm geçmişi kalsın: neler eklendi, değişti, hata vs."
@@ -2525,7 +2525,9 @@ function donemKilidiEngel(tarihler, showToast, islem = "Kayıt") {
 }
 const SAYFA_SEKMESI_ALANI = { muhasebe: "odemetahsilat", cekler: "odemetahsilat", odemerapor: "odemetahsilat", bankaexcel: "odemetahsilat", teklif: "siparis" }; // teklif: v1.723.0, Sipariş'in alt sekmesi
 const SURUM_GECMISI = [
-    { surum: "1.744.115", tarih: "03.12.2026", eklenen: [], degisen: ["Geri dönüş sürümü: 1.744.112 ile aynı uygulama"], duzeltilen: [] },
+    { surum: "1.744.118", tarih: "04.12.2026", eklenen: [], degisen: [], duzeltilen: ["Sunucuda renk / ölçü paketi kurulu değilken kartta \"Belirle\" açık nedenle duruyor: kart değişmiyor, kaydedilmiş gibi görünmüyor", "Ürün kartı alanlarının yalnız sunucu paketi kuruluyken gönderilmesi ve sunucu ret iletisinin tam gösterilmesi 1.744.116 ile aynı (1.744.116 yayınlanmadı)"] },
+    { surum: "1.744.116", tarih: "04.12.2026", eklenen: ["Yeni hammaddede renk kullanımı (Renkli / Renksiz) zorunlu seçiliyor; ölçü kullanımı \"beden/ölçü yok\" ve Ölçü Tipi seçiminden geliyor", "Stok kartında \"Renk / ölçü kullanımı\" satırı: eski kartta belirlenebiliyor, kullanılmamış kartta düzeltilebiliyor (kullanılmış kartı sunucu kilitliyor)"], degisen: ["Renk / ölçü kullanımı belirlenmiş hammaddede yalnız uygun renk / ölçü eklenebiliyor; renksiz hammaddenin reçete renk seçicisinde başka renk sunulmuyor; \"Renksiz varyanta renk ata\" yalnız belirlenmemiş kartta"], duzeltilen: [] },
+    { surum: "1.744.114", tarih: "03.12.2026", eklenen: [], degisen: ["Çöp kutusunda \"İçerik\" ham veri yerine okunur özet gösteriyor: müşteri / ürün adları, tarihler, tutarlar, durum; sipariş ve teklif kalemleri, ürün varyantları, üretim beden dağılımı ve proses adımları tablo olarak. Ham kayıt \"Teknik ayrıntı (ham kayıt)\" düğmesiyle açılıyor; şifre benzeri alanların değeri orada da gizli. Müşteri / ürün silinmişse kayıtta saklı adı gösteriliyor. Teklif türü filtrede adıyla görünüyor"], duzeltilen: [] },
     { surum: "1.744.112", tarih: "03.12.2026", eklenen: [], degisen: [], duzeltilen: ["İş verilirken verilen hammadde teslimde, aynı hammadde / renk / boy için bu teslimde adedi olan reçete satırına tek satır olarak bağlanıyor (önceden kartın ilk satırına bağlanıyor, o beden emirde yoksa teslim KR089 ile reddediliyordu). Uygun satır yoksa teslim açıklayıcı iletiyle duruyor. Tek satır beden bazında dağılım göstermez"] },
     { surum: "1.744.110", tarih: "02.12.2026", eklenen: [], degisen: ["İş verirken kutu (değişken ambalaj), emirde kutu seçilmemişse verilen hammadde listesinde yer almıyor; kutu, kutunun düştüğü adımda üretim kartından seçiliyor"], duzeltilen: ["Atölye ve barkodlu atölye ekranından teslimde kutu seçilmemişse teslim yapılmıyor (önceden reçetedeki varsayılan kutu düşüyordu); teslim fişi basılmıyor, ileti veriliyor", "Barkodlu atölye ekranı sunucu teslimi reddettiğinde (herhangi bir nedenle) artık \"teslim edildi\" yazmıyor; \"teslim kaydedilmedi\" ve nedeni yazılıyor, iş elde açık kalıyor. Atölye ekranı da teslim fişini yalnız kayıt başarılıysa basıyor"] },
     { surum: "1.744.106", tarih: "02.12.2026", eklenen: ["Siparişte ve üretim kartında (kutunun düştüğü adımda) kutu rengi ya da \"Kutusuz\" seçimi (\"Kutusuz\" sunucu Paket R 16 ile)"], degisen: ["Reçete onayı kart başına: aynı adımda aynı hammaddenin her kartı ayrı; \"N. Renk\" kartı yalnız N bileşenli renkte; kutu kartı da aranır", "Kutu seçilmemişse reçetedeki varsayılan kutu düşmez; kutu adımında seçilmeden teslim alınmaz"], duzeltilen: [] },
@@ -7452,6 +7454,11 @@ const TABLO_SEMA = {
             // KDV ORANI (v1.496.0) — ürüne özel; yoksa Tanımlar'daki varsayılan. Alan YALNIZ ürün taşıyorsa
             // gönderilir: `kdv-orani.sql` çalıştırılmadan oranı olmayan ürünlerin kaydı etkilenmesin.
             ...("kdvOrani" in u ? { kdv_orani: u.kdvOrani ?? null } : {}),
+            // HAMMADDE RENK / ÖLÇÜ KULLANIMI (v1.744.116, sunucu 156): alan YALNIZ ürün taşıyorsa gönderilir (156 kurulmadan sütun yok; alanı
+            // bilmeyen kayıt sütuna dokunmaz). Var olan kartta sunucu bu değeri YOK SAYAR — değişiklik yalnız hy_kart_kullanim_degistir ile
+            // (bayat cihaz eski değeri geri yazamaz); yeni kart açılırken burada yazılır.
+            ...("renkKullanimi" in u ? { renk_kullanimi: u.renkKullanimi || null } : {}),
+            ...("olcuKullanimi" in u ? { olcu_kullanimi: u.olcuKullanimi || null } : {}),
             // HARİCİ BARKODLAR (v1.542.0) — kutu/tedarikçi etiketi → renk+beden. Kdv ile aynı kural: alan YALNIZ
             // ürün taşıyorsa gönderilir; `harici-barkod.sql` çalıştırılmadan öteki ürünlerin kaydı etkilenmesin.
             ...("hariciBarkodlar" in u ? { harici_barkodlar: u.hariciBarkodlar || [] } : {}),
@@ -12123,6 +12130,211 @@ function uretimReceteKapisi(urun, stok) {
     if (d.durum === "degisti")
         return `${ad}: reçete onaydan sonra değişti — üretim için reçeteyi yeniden onaylayın`;
     return `${ad}: reçete onaylanmadan üretim açılamaz — ürün kartında Reçete sekmesinden onaylayın`;
+}
+// HAMMADDE RENK / ÖLÇÜ KULLANIMI (v1.744.116 — tasarım 155, sunucu paketi 156).
+// Kullanıcı (4 Aralık): "Hammadde baştan belirlensin, renk beden kullanımını onaylıyorum" · kilit: "kullanılmadıysa düzeltilebilir" ·
+// ölçü: "her kart tek tür" · "'Standart' adına göre yasak koyma. Gerçek renk/ölçü kaydı ile renksiz/ölçüsüz durumunu kimlik ve kart
+// yapısıyla ayır. Ad değişikliği davranışı değiştirmesin."
+//
+// Kart iki alan taşır (sunucuda `urunler` sütunu): `renkKullanimi` (renkli / renksiz) ve `olcuKullanimi` (olcusuz / beden / boyut).
+// Boş = BELİRLENMEMİŞ eski kart: bugünkü davranış aynen sürer; hiçbir eski karta değer otomatik yazılmaz.
+// Kural KİMLİK + KART YAPISIYLA: renkli kartın her varyantı bir renk KAYDINA bağlıdır (kaydın adı ne olursa olsun — adı "Standart" olan
+// gerçek kayıt da renktir); renksiz kartta varyantın renk kaydı yoktur. Bu dosyadaki yardımcılar kaydın ADINA bakmaz.
+// Sunucu son sözü söyler (KR120–125); istemci yalnız kullanıcıyı uygunsuz seçime hiç götürmemek için aynı kuralı uygular.
+//
+// ALAN YALNIZ TEK YOLDAN DEĞİŞİR: `hy_kart_kullanim_degistir` (sunucu işlevi). İstemci kartta GÖRDÜĞÜ değerleri de gönderir; sunucudaki
+// değer başkaysa (başka cihaz değiştirmiş) KR124 döner. Olağan ürün yazması (toplu eşitleme) var olan kartta bu alanları değiştiremez —
+// eski değeri tutan bayat cihaz yeni yapıyı geri çeviremez. Yeni kart açılırken alanlar ürünle birlikte yazılır.
+const HY_RENK_SECENEKLERI = [
+    { deger: "renkli", etiket: "Renkli", aciklama: "her stok kalemi bir renk kaydına bağlı (renk seçmeden giriş olmaz)" },
+    { deger: "renksiz", etiket: "Renksiz", aciklama: "renk yok — tek renk tutulur, renk eklenemez" },
+];
+const HY_OLCU_SECENEKLERI = [
+    { deger: "olcusuz", etiket: "Ölçüsüz", aciklama: "beden / boyut yok" },
+    { deger: "beden", etiket: "Beden", aciklama: "yalnız Beden kayıtları" },
+    { deger: "boyut", etiket: "Boyut", aciklama: "yalnız Boyut kayıtları" },
+];
+// Kartın belirlenmiş yapısı; mamul ya da belirlenmemiş kartta null (bugünkü davranış).
+function hammaddeYapisi(urun) {
+    if (!urun || urun.kategori === "Mamul")
+        return null;
+    const rk = urun.renkKullanimi || null, ok = urun.olcuKullanimi || null;
+    return rk || ok ? { rk, ok } : null;
+}
+function hyEtiket(urun) {
+    const y = hammaddeYapisi(urun);
+    if (!y)
+        return "Belirlenmemiş";
+    const r = (HY_RENK_SECENEKLERI.find((s) => s.deger === y.rk) || {}).etiket || "renk belirlenmemiş";
+    const o = (HY_OLCU_SECENEKLERI.find((s) => s.deger === y.ok) || {}).etiket || "ölçü belirlenmemiş";
+    return `${r} · ${o}`;
+}
+// Kartta renk KAYDINA bağlı varyant açılabilir mi (renksiz kartta hayır).
+function hyRenkliVaryantOlabilirMi(urun) { const y = hammaddeYapisi(urun); return !(y && y.rk === "renksiz"); }
+// Kartta renk kaydı OLMAYAN varyant açılabilir mi (renkli kartta hayır).
+function hyRenksizVaryantOlabilirMi(urun) { const y = hammaddeYapisi(urun); return !(y && y.rk === "renkli"); }
+// Bu TÜRDEKİ (Beden / Boyut) ölçü kaydı kartta kullanılabilir mi. Belirlenmemiş kartta bugünkü gibi serbest.
+function hyOlcuTuruUygunMu(urun, tur) {
+    const y = hammaddeYapisi(urun);
+    if (!y || !y.ok)
+        return true;
+    if (y.ok === "olcusuz")
+        return false;
+    return String(tur || "").toLocaleLowerCase("tr-TR") === y.ok;
+}
+// Ölçü kaydı OLMAYAN varyant açılabilir mi (beden / boyut kartında hayır).
+function hyOlcusuzVaryantOlabilirMi(urun) { const y = hammaddeYapisi(urun); return !(y && (y.ok === "beden" || y.ok === "boyut")); }
+// Varyant (renk kaydı kimliği, ölçü kaydının türü) kartın yapısına uyuyor mu — sunucu `hy_varyant_uygun`un eşi. Ad okunmaz.
+// Döner: null (uyar) | kısa neden.
+function hyVaryantUygunsuzlugu(urun, renkId, olcuTur, olcuId) {
+    const y = hammaddeYapisi(urun);
+    if (!y)
+        return null;
+    if (y.rk === "renksiz" && renkId)
+        return "kart RENKSİZ, varyant bir renk kaydına bağlı";
+    if (y.rk === "renkli" && !renkId)
+        return "kart RENKLİ, varyantın renk kaydı yok";
+    if (y.ok === "olcusuz" && olcuId)
+        return "kart ÖLÇÜSÜZ, varyant bir ölçü kaydına bağlı";
+    if ((y.ok === "beden" || y.ok === "boyut") && !olcuId)
+        return `kart ${y.ok.toLocaleUpperCase("tr-TR")} kullanıyor, varyantın ölçü kaydı yok`;
+    if ((y.ok === "beden" || y.ok === "boyut") && String(olcuTur || "").toLocaleLowerCase("tr-TR") !== y.ok)
+        return `kart ${y.ok.toLocaleUpperCase("tr-TR")} kullanıyor, ölçünün türü ${olcuTur || "belirsiz"}`;
+    return null;
+}
+// YENİ HAMMADDE FORMU: alanlar formdan çıkar. Ölçü kullanımı mevcut seçimden okunur ("beden/ölçü yok" işareti → ölçüsüz; değilse
+// Ölçü Tipi Beden / Boyut). Renk kullanımı AYRI ve ZORUNLU seçimdir (varsayılanı yok: "Standart" ile açılan kartın renkli mi renksiz mi
+// olduğu tahmin edilmez).
+function hyFormAlanlari(form, bedensiz) {
+    if (!form || form.kategori === "Mamul")
+        return {};
+    return {
+        renkKullanimi: form.renkKullanimi || null,
+        olcuKullanimi: bedensiz ? "olcusuz" : (form.olcuTipi === "Boyut" ? "boyut" : "beden"),
+    };
+}
+// Form kaydedilebilir mi? Döner: null | kullanıcıya gösterilecek ileti.
+function hyFormDenetle(form, bedensiz, selRenkler, selBedenler) {
+    if (!form || form.kategori === "Mamul")
+        return null;
+    if (!form.renkKullanimi)
+        return "Renk kullanımını seçin: Renkli ya da Renksiz (kart açıldıktan ve kullanıldıktan sonra değiştirilemez)";
+    if (form.renkKullanimi === "renkli" && !(selRenkler || []).length)
+        return "Renkli hammadde: en az bir renk seçin (renk seçilmeden renksiz kalem açılmaz)";
+    if (form.renkKullanimi === "renksiz" && (selRenkler || []).length)
+        return "Renksiz hammaddede renk seçilemez — seçilen renkleri çıkarın ya da Renkli'yi seçin";
+    if (!bedensiz && !(selBedenler || []).length) {
+        return `${form.olcuTipi === "Boyut" ? "Boyut" : "Beden"} kullanan hammadde: en az bir ${form.olcuTipi === "Boyut" ? "boyut" : "beden"} seçin ya da "beden/ölçü yok"u işaretleyin`;
+    }
+    return null;
+}
+// SUNUCU İLETİSİ: KR120–125 metni sunucudan Türkçe gelir; hatadan yalnız o cümle ayıklanır.
+const HY_KODLARI = ["KR120", "KR121", "KR122", "KR123", "KR124", "KR125"];
+function hySunucuIletisi(hata) {
+    const m = String((hata && hata.message) || hata || "");
+    // Olağan yol: supabaseIstek KR kodlu yanıtı kuralReddiOku ile JSON'dan ÇÖZÜLMÜŞ iletiye çevirir ("<ileti> [KR121]", `kod` alanı).
+    // Çözülmüş ileti kaçışsız tırnak içerir ("Sünger" hammaddesi …): aşağıdaki ham JSON taraması onu ilk tırnakta keserdi — senaryoda
+    // ekranda yalnız "KR121:" kalıyordu (4 Aralık). Bu yüzden önce `kod` alanı; ham tarama yalnız JSON gövdesi metne gömülü gelirse.
+    if (hata && HY_KODLARI.includes(hata.kod))
+        return { kod: hata.kod, metin: m.replace(/\s*\[KR\d{3}\]\s*$/, "").trim() };
+    const kod = HY_KODLARI.find((k) => m.includes(`${k}: `));
+    if (!kod)
+        return null;
+    // Yanıt gövdesi JSON (`"message":"KR124: \"BAYAT\" kartının …"`): metin kaçışsız ilk tırnağa kadar okunur. JSON dışında gelirse sonuna kadar.
+    let i = m.indexOf(`${kod}: `), metin = "";
+    for (; i < m.length; i++) {
+        if (m[i] === "\\" && i + 1 < m.length) {
+            metin += m[i + 1];
+            i++;
+            continue;
+        }
+        if (m[i] === "\"")
+            break;
+        metin += m[i];
+    }
+    return { kod, metin: metin.trim() };
+}
+// Kartın renk / ölçü kullanımını belirle ya da düzelt — TEK yol. `urun`: ekranda görünen kart (eski değerler buradan).
+// Döner: { renkKullanimi, olcuKullanimi } (sunucunun yazdığı). Hata: sunucu iletisiyle fırlatır (hySunucuIletisi ile okunur).
+async function hyKartKullanimDegistir(urun, yeniRk, yeniOk) {
+    const govde = {
+        p_urun: urun.id, p_eski_renk: urun.renkKullanimi || "", p_eski_olcu: urun.olcuKullanimi || "",
+        p_yeni_renk: yeniRk || "", p_yeni_olcu: yeniOk || "",
+    };
+    const r = await supabaseIstek("rpc/hy_kart_kullanim_degistir", { method: "POST", body: JSON.stringify(govde) });
+    return { renkKullanimi: (r && r.renk_kullanimi) || null, olcuKullanimi: (r && r.olcu_kullanimi) || null };
+}
+// SUNUCU PAKETİ KURULU MU (156, `hy_surum`). Kurulu değilse `urunler`de sütun yok: alanı taşıyan ürün toplu yazmada BÜTÜN parçayı
+// düşürürdü (PostgREST bilinmeyen sütun). Bu yüzden yeni kart alanlarla açılmadan HER SEFERİNDE sorulur (yanıt saklanmaz — paket sonradan
+// kurulur ya da geri alınırsa sayfa yenilemeden doğru davranır; recetePaketiDenetle ile aynı ilke). Döner: true | false.
+const HY_PAKET_YOK_ILETISI = "Renk / ölçü kullanımı BELİRLENEMEDİ: sunucuda hammadde renk / ölçü paketi (156) kurulu değil. Hiçbir şey kaydedilmedi; kart belirlenmemiş kalır ve bugünkü gibi çalışır.";
+async function hyPaketKurulu() {
+    try {
+        return Number(await supabaseIstek("rpc/hy_surum")) >= 2;
+    }
+    catch (_) {
+        return false;
+    }
+}
+// KARTTA GÖSTERİM VE DÜZELTME (Stok kartı, varyant bölümünün başı). Belirlenmemiş kartta "Belirle", belirlenmişte "Düzelt" (sunucu kart
+// kullanıldıysa KR121, varyantlar uymuyorsa KR122, başka cihaz değiştirdiyse KR124 ile reddeder; ileti olduğu gibi gösterilir).
+// Başarıda yalnız EKRANDAKİ kart güncellenir (`onUrunGuncelle`) — sunucuda değer zaten işlevle yazıldı; ardından giden olağan ürün
+// yazması bu alanı değiştiremez (sunucu var olan kartta yok sayar).
+function HammaddeYapiSatiri({ product, onUrunGuncelle, showToast }) {
+    const [acik, setAcik] = useState(false);
+    const [rk, setRk] = useState(product.renkKullanimi || "");
+    const [ok, setOk] = useState(product.olcuKullanimi || "");
+    const [gonderiliyor, setGonderiliyor] = useState(false);
+    if (!product || product.kategori === "Mamul")
+        return null;
+    const y = hammaddeYapisi(product);
+    async function kaydet() {
+        if (!rk || !ok) {
+            if (showToast)
+                showToast("Renk ve ölçü kullanımının ikisi de seçilmeli");
+            return;
+        }
+        // Seçim BEKLEMEDEN ÖNCE alınır: paket sorusu sırasında kutu değişirse gönderilen, tıklanan an'ın seçimi olsun.
+        const hedefRk = rk, hedefOk = ok;
+        setGonderiliyor(true);
+        try {
+            // PAKET YOKSA AÇIK NEDENLE DUR (4 Aralık, kullanıcı: "Belirle açık nedenle dursun; kaydedilmiş gibi görünmesin"). İşlev çağrılmadan
+            // önce sorulur; ekran ve yerel kart DEĞİŞMEZ (onUrunGuncelle çağrılmaz), seçim kutuları açık kalır.
+            if (!(await hyPaketKurulu())) {
+                if (showToast)
+                    showToast(HY_PAKET_YOK_ILETISI);
+                return;
+            }
+            const s = await hyKartKullanimDegistir(product, hedefRk, hedefOk);
+            if (onUrunGuncelle)
+                onUrunGuncelle(product.id, { renkKullanimi: s.renkKullanimi, olcuKullanimi: s.olcuKullanimi });
+            if (showToast)
+                showToast(`"${product.ad}": ${hyEtiket({ kategori: product.kategori, ...s })}`);
+            setAcik(false);
+        }
+        catch (e) {
+            const i = hySunucuIletisi(e);
+            // Paket sorudan SONRA kaldırılmışsa PostgREST işlevi bulamaz (404 / PGRST202) — aynı açık neden.
+            const paketYok = !i && /PGRST202|Could not find the function|hy_kart_kullanim_degistir.*(404|not found)/i.test(String((e && e.message) || e));
+            if (showToast)
+                showToast(i ? i.metin : paketYok ? HY_PAKET_YOK_ILETISI : `Renk / ölçü kullanımı kaydedilemedi — hiçbir şey değişmedi. ${String((e && e.message) || e).slice(0, 160)}`);
+        }
+        finally {
+            setGonderiliyor(false);
+        }
+    }
+    const sec = (liste, deger, setDeger, veri) => (React.createElement("select", { "data-hy-secim": veri, value: deger, onChange: (e) => setDeger(e.target.value), style: { padding: "4px 6px", fontSize: 12 } },
+        React.createElement("option", { value: "" }, "\u2014 se\u00E7in \u2014"),
+        liste.map((s) => React.createElement("option", { key: s.deger, value: s.deger }, s.etiket))));
+    return (React.createElement("div", { "data-hammadde-yapi": y ? `${y.rk || ""}/${y.ok || ""}` : "belirlenmemis", style: { display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", fontSize: 12, marginBottom: 8 } },
+        React.createElement("span", { style: { color: "var(--erp-text-2)", fontWeight: 600 } }, "Renk / \u00F6l\u00E7\u00FC kullan\u0131m\u0131:"),
+        React.createElement("span", { style: { fontWeight: 700, color: y ? "var(--erp-text)" : "var(--erp-warn)" } }, hyEtiket(product)),
+        acik ? (React.createElement(React.Fragment, null,
+            sec(HY_RENK_SECENEKLERI, rk, setRk, "renk"),
+            sec(HY_OLCU_SECENEKLERI, ok, setOk, "olcu"),
+            React.createElement("button", { className: "btn-primary", "data-hy-kaydet": "1", disabled: gonderiliyor, onClick: kaydet, style: { padding: "4px 10px", fontSize: 12 } }, "Kaydet"),
+            React.createElement("button", { className: "btn-ghost", onClick: () => { setAcik(false); setRk(product.renkKullanimi || ""); setOk(product.olcuKullanimi || ""); }, style: { padding: "4px 8px", fontSize: 12 } }, "Vazge\u00E7"),
+            React.createElement("span", { style: { color: "var(--erp-text-3)" } }, "Kart kullan\u0131ld\u0131ktan sonra de\u011Fi\u015Ftirilemez; se\u00E7im mevcut varyantlara uymal\u0131."))) : (React.createElement("button", { className: "btn-ghost", "data-hy-ac": "1", onClick: () => { setRk(product.renkKullanimi || ""); setOk(product.olcuKullanimi || ""); setAcik(true); }, style: { padding: "3px 9px", fontSize: 12 } }, y ? "Düzelt" : "Belirle"))));
 }
 // =============================================================================================
 // VERİ KAYBI KORUMASI
@@ -35206,13 +35418,13 @@ function TanimlarModule({ onaylar, onYetimRezervasyonSil, onDefterFisIptal, onCa
                 urun: "Ürün", cari: "Cari", siparis: "Sipariş", uretim: "Üretim",
                 stokHareketi: "Stok Hareketi", cariHareketi: "Cari Hareketi",
                 kasa: "Kasa", banka: "Banka", kasaHareketi: "Kasa Fişi", bankaHareketi: "Banka Fişi", cek: "Çek",
-                koli: "Koli", tanim: "Tanım", gorev: "Görev", model: "Model",
+                koli: "Koli", tanim: "Tanım", gorev: "Görev", model: "Model", teklif: "Teklif",
             };
             const TUR_RENK = {
                 urun: "var(--erp-brown)", cari: "#9C3D3D", siparis: "var(--erp-info)", uretim: "var(--erp-primary)",
                 stokHareketi: "var(--erp-text-2)", cariHareketi: "var(--erp-purple)",
                 kasa: "#2F6B4F", banka: "var(--erp-info)", kasaHareketi: "#2F6B4F", bankaHareketi: "var(--erp-info)", cek: "var(--erp-brown)",
-                koli: "var(--erp-brown)", tanim: "#6B4E8A", gorev: "var(--erp-info)", model: "#8A3D6B",
+                koli: "var(--erp-brown)", tanim: "#6B4E8A", gorev: "var(--erp-info)", model: "#8A3D6B", teklif: "var(--erp-info)",
             };
             const yonetici = !!(aktifKullanici && aktifKullanici.rol === "Yönetici");
             const liste = (cop || []).filter((k) => {
@@ -35310,7 +35522,7 @@ function TanimlarModule({ onaylar, onYetimRezervasyonSil, onDefterFisIptal, onCa
                                             React.createElement(Lock, { size: 12 }));
                                 })())),
                         acik && (React.createElement("div", { style: { borderTop: "1px solid var(--erp-line-soft)", background: "var(--erp-panel)", padding: 10 } },
-                            React.createElement("pre", { className: "mono", style: { margin: 0, fontSize: 10, color: "var(--erp-text)", whiteSpace: "pre-wrap", wordBreak: "break-word", maxHeight: 260, overflowY: "auto" } }, JSON.stringify(k.veri, null, 2))))));
+                            React.createElement(CopIcerikGorunumu, { kayit: k, stok: stok, cariler: cariler, teknikGoster: true })))));
                 }))),
                 yonetici && React.createElement(SunucuArsiviBolumu, { kullanicilar: tanimlar.kullanicilar, supabaseBagli: supabaseBagli, showToast: showToast })));
         })()));
@@ -35593,6 +35805,317 @@ function SiparisSezonlariPaneli({ tanimlar, onSave, showToast, siparisler }) {
                     "Tan\u0131mlara ekle (",
                     tanimsiz.length,
                     ")"))))));
+}
+// ÇÖP KUTUSU — OKUNUR İÇERİK (v1.744.114). Kullanıcı (çöp ekranı görüntüsüyle): "burada silinenleri kullanıcının anlayacağı şekilde
+// gösterelim". "İçerik" düğmesi kaydın ham JSON'unu basıyordu ("cariId": "cari-mwc2…", "kayitKurlari": {} …): kimlik dizileri, iç alan
+// adları ve boş alanlar — kullanıcı hangi müşterinin, hangi tarihli, kaç kalemlik siparişi sildiğini okuyamıyordu.
+// Şimdi kayıt TÜRÜNE göre özet: anlamlı alanlar Türkçe etiketle (müşteri ADI, tarih gün.ay.yıl, tutar para birimiyle), kalemler /
+// varyantlar / beden dağılımı / proses adımları tablo olarak. Kimlikler ada çevrilir (cari, ürün); bulunamazsa "(silinmiş kayıt)"
+// yazılır, kimlik dizisi gösterilmez. Ham içerik KALDIRILMADI: geri yüklenemeyen türlerde (hareketler) değerleri elle girebilmek için
+// "Teknik ayrıntı" altında, kapalı.
+// SAF: `copIcerikOzeti(k, { stok, cariler })` → { alanlar: [[etiket, değer]], tablolar: [{ baslik, sutunlar, satirlar }] } —
+// birim sınaması (test/birim-cop-icerik.js) doğrudan çağırır. Gizli alanlar (şifre, jeton) hiçbir türde gösterilmez.
+// GİZLİ ALAN: 077 `GIZLI_ALAN` (çöpe yazarken atılan alanlar: şifre, parola, hash, token, apiKey, smtp…) TEMEL alınır, üstüne
+// jeton / …anahtar eklenir. Tanımlardan düşen kayıtlar zaten temizlenmiş gelir; ama kayıt sahibi alanı başka yoldan (eski sürüm,
+// sunucu arşivi, ileride eklenen tür) taşıyabilir — gösterimde İKİNCİ kez maskelenir: hem özette hem "Teknik ayrıntı"da.
+const COP_GIZLI_ALAN = new RegExp(`${GIZLI_ALAN.source}|jeton|anahtar$`, "i");
+// SAF: "Teknik ayrıntı" metni. Gizli alanın DEĞERİ "•••" olur (alan adı kalır: kullanıcı orada bir değer olduğunu görür ama okuyamaz),
+// her derinlikte (dizi içindeki nesneler dahil). birim-cop-icerik.js doğrudan sınar.
+function copHamMetin(veri) {
+    return JSON.stringify(veri == null ? null : veri, (key, val) => (key && COP_GIZLI_ALAN.test(key) ? "•••" : val), 2);
+}
+function copSayi(x, hane = 2) {
+    const n = Number(x);
+    if (!isFinite(n))
+        return "";
+    return n.toLocaleString("tr-TR", { maximumFractionDigits: hane });
+}
+function copPara(tutar, pb) {
+    if (tutar == null || tutar === "")
+        return "";
+    const n = Number(tutar);
+    if (!isFinite(n))
+        return String(tutar);
+    const simge = { TRY: "₺", TL: "₺", "₺": "₺", USD: "$", "$": "$", EUR: "€", "€": "€" }[String(pb || "TRY").trim()] || String(pb || "");
+    return `${n.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${simge}`.trim();
+}
+function copTarih(x, saatli) { return x ? tarihYaz(x, saatli) : ""; }
+function copEvetHayir(x) { return x ? "Evet" : "Hayır"; }
+// Kimlikten ad. Sıra: (1) cari bugün duruyorsa GÜNCEL ünvan (sonradan ad değiştiyse yeni adı); (2) duruyor değilse kaydın kendi
+// içinde sakladığı ad (`cariAd` — cari hareketi / çek hareketi yazıyor; `ustKayit.ad` — hareketin sahibi cari) KORUNUR;
+// (3) ikisi de yoksa "(silinmiş cari)". Kimlik dizisi ("cari-mwc2…") hiçbir durumda gösterilmez.
+function copCariAdi(id, cariler, yedekAd) {
+    const c = id ? (cariler || []).find((x) => x && x.id === id) : null;
+    if (c)
+        return c.unvan || c.ad || yedekAd || "(adsız cari)";
+    if (yedekAd)
+        return String(yedekAd);
+    return id ? "(silinmiş cari)" : "";
+}
+// Kaydın sahibi cari (çöp kaydının `ustKayit`'i) bu kimlikse adı yedek olarak verilir.
+function copUstCariAdi(k, id) {
+    const u = k && k.ustKayit;
+    return u && u.tur === "cari" && (!id || u.id === id) ? u.ad : "";
+}
+function copUrunAdi(id, ad, stok) {
+    if (ad)
+        return ad;
+    if (!id)
+        return "";
+    const u = (stok || []).find((x) => x && x.id === id);
+    return u ? u.ad : "(silinmiş ürün)";
+}
+// Genel alan dökümü: bilinmeyen türlerde ve tanım kayıtlarında. Kimlik / iç alanlar ve boşlar atlanır; iç içe nesne yazılmaz (tabloya
+// çevrilemiyorsa "N öğe" olarak sayılır).
+const COP_GENEL_ETIKET = {
+    ad: "Ad", kod: "Kod", unvan: "Ünvan", tip: "Tip", tur: "Tür", rol: "Rol", kullaniciAdi: "Kullanıcı adı", aciklama: "Açıklama",
+    not: "Not", baslik: "Başlık", metin: "Metin", durum: "Durum", tarih: "Tarih", termin: "Termin", sira: "Sıra", renk: "Renk",
+    beden: "Beden", miktar: "Miktar", birim: "Birim", tutar: "Tutar", paraBirimi: "Para birimi", telefon: "Telefon", adres: "Adres",
+    barkodKodu: "Barkod kodu", oran: "Oran", fiyat: "Fiyat", aktif: "Aktif", pasif: "Pasif", proses: "Proses", cariAd: "Cari",
+};
+const COP_IC_ALAN = /^(id|.*Id|.*Idleri|olusturma|olusturuldu|guncelleme|surum|ek|sira|varyantId|renkKimlik|kimlik|.*Kimligi)$/;
+function copGenelAlanlar(o) {
+    if (o == null)
+        return [];
+    if (typeof o !== "object")
+        return [["Değer", String(o)]];
+    const satirlar = [];
+    Object.keys(o).forEach((k) => {
+        if (COP_GIZLI_ALAN.test(k) || COP_IC_ALAN.test(k))
+            return;
+        const v = o[k];
+        if (v == null || v === "" || (Array.isArray(v) && v.length === 0))
+            return;
+        if (typeof v === "object" && !Array.isArray(v) && Object.keys(v).length === 0)
+            return;
+        const etiket = COP_GENEL_ETIKET[k] || k.replace(/([a-zçğıöşü])([A-ZÇĞİÖŞÜ])/g, "$1 $2").replace(/^./, (h) => h.toLocaleUpperCase("tr-TR"));
+        let deger;
+        if (typeof v === "boolean")
+            deger = copEvetHayir(v);
+        else if (Array.isArray(v))
+            deger = `${v.length} öğe`;
+        else if (typeof v === "object")
+            deger = `${Object.keys(v).length} alan`;
+        else if (/tarih|termin|zaman/i.test(k))
+            deger = copTarih(v, /zaman/i.test(k));
+        else
+            deger = String(v);
+        satirlar.push([etiket, deger]);
+    });
+    return satirlar;
+}
+function copIcerikOzeti(k, baglam = {}) {
+    const { stok, cariler } = baglam;
+    const v = (k && k.veri) || {};
+    const alanlar = [];
+    const tablolar = [];
+    const ekle = (etiket, deger) => { if (deger !== "" && deger != null)
+        alanlar.push([etiket, String(deger)]); };
+    switch (k && k.tur) {
+        case "siparis": {
+            ekle("Sipariş no", v.siparisNo);
+            ekle("Tip", v.tip);
+            ekle(v.tip === "Alış" ? "Tedarikçi" : "Müşteri", copCariAdi(v.cariId, cariler, v.cariAd || v.cariUnvan || copUstCariAdi(k, v.cariId)));
+            ekle("Sipariş tarihi", copTarih(v.tarih));
+            ekle("Teslim tarihi", copTarih(v.teslimTarihi));
+            ekle("Durum", v.durum);
+            ekle("Para birimi", v.paraBirimi);
+            ekle("Müşteri kodu", v.musteriKodu);
+            ekle("Not", v.not);
+            const kalemler = v.kalemler || [];
+            let toplamAdet = 0;
+            let toplamTutar = 0;
+            const pbler = new Set();
+            const satirlar = kalemler.map((x) => {
+                const m = Number(x.miktar) || 0;
+                const f = Number(x.birimFiyat) || 0;
+                toplamAdet += m;
+                toplamTutar += m * f;
+                pbler.add(x.paraBirimi || v.paraBirimi || "TRY");
+                return [copUrunAdi(x.urunId, x.urunAd, stok), olcuGoster(x.renk), olcuGoster(x.beden), copSayi(m),
+                    copSayi(x.karsilanan || 0), f ? copPara(f, x.paraBirimi || v.paraBirimi) : "", f ? copPara(m * f, x.paraBirimi || v.paraBirimi) : ""];
+            });
+            ekle("Kalem", `${kalemler.length} kalem · ${copSayi(toplamAdet)} adet`);
+            if (toplamTutar > 0 && pbler.size === 1)
+                ekle("Toplam tutar", copPara(toplamTutar, [...pbler][0]));
+            if (satirlar.length)
+                tablolar.push({ baslik: "Kalemler", sutunlar: ["Ürün", "Renk", "Beden", "Miktar", "Teslim", "Birim fiyat", "Tutar"], satirlar });
+            break;
+        }
+        case "teklif": {
+            ekle("Teklif no", v.teklifNo);
+            ekle("Müşteri", copCariAdi(v.cariId, cariler, v.cariAd || v.cariUnvan || copUstCariAdi(k, v.cariId)));
+            ekle("Tarih", copTarih(v.tarih));
+            ekle("Geçerlilik", copTarih(v.gecerlilikTarihi || v.gecerlilik));
+            ekle("Durum", v.durum);
+            ekle("Not", v.not);
+            const satirlar = (v.kalemler || []).map((x) => [copUrunAdi(x.urunId, x.urunAd, stok), olcuGoster(x.renk), olcuGoster(x.beden),
+                copSayi(x.miktar), x.birimFiyat ? copPara(x.birimFiyat, x.paraBirimi || v.paraBirimi) : ""]);
+            if (satirlar.length)
+                tablolar.push({ baslik: "Kalemler", sutunlar: ["Ürün", "Renk", "Beden", "Miktar", "Birim fiyat"], satirlar });
+            break;
+        }
+        case "urun": {
+            ekle("Ürün adı", v.ad);
+            ekle("Kategori", v.kategori);
+            ekle("Malzeme tipi", v.malzemeTipi);
+            ekle("Birim", v.birim);
+            ekle("Stok no", v.stokNo);
+            if (v.alisFiyati)
+                ekle("Alış fiyatı", copPara(v.alisFiyati, v.alisParaBirimi));
+            if (v.satisFiyati)
+                ekle("Satış fiyatı", copPara(v.satisFiyati, v.satisParaBirimi));
+            if ((v.recete || []).length)
+                ekle("Reçete", `${v.recete.length} satır`);
+            if ((v.hareketler || []).length)
+                ekle("Stok hareketi", `${v.hareketler.length} hareket`);
+            ekle("Pasif", v.pasif ? "Evet" : "");
+            const satirlar = (v.variants || []).map((x) => [olcuGoster(x.renk) || "—", olcuGoster(x.beden) || "—", copSayi(x.miktar || 0)]);
+            if (satirlar.length)
+                tablolar.push({ baslik: "Varyantlar (silindiği andaki stok)", sutunlar: ["Renk", "Beden", "Miktar"], satirlar });
+            break;
+        }
+        case "cari": {
+            ekle("Ünvan", v.unvan);
+            ekle("Tip", v.tip);
+            ekle("Kod", v.kod);
+            ekle("Telefon", v.telefon);
+            ekle("Vergi no", v.vergiNo);
+            ekle("Adres", v.adres);
+            ekle("Para birimi", v.paraBirimi);
+            if ((v.hareketler || []).length)
+                ekle("Hareket", `${v.hareketler.length} hareket`);
+            break;
+        }
+        case "uretim": {
+            ekle("Üretim no", v.siparisNo);
+            ekle("Model", v.model || copUrunAdi(v.urunId, v.urunAd, stok));
+            ekle("Renk", olcuGoster(v.renk));
+            ekle("Adet", copSayi(v.adet || (v.bedenMiktarlari || []).reduce((t, b) => t + (Number(b.miktar) || 0), 0)));
+            ekle("Aşama", v.asama);
+            ekle("Termin", copTarih(v.termin));
+            ekle("Açılış", copTarih(v.olusturuldu, true));
+            ekle("Not", v.not);
+            const bm = (v.bedenMiktarlari || []).filter((b) => b && Number(b.miktar) > 0);
+            if (bm.length)
+                tablolar.push({ baslik: "Beden dağılımı", sutunlar: ["Beden", "Adet"], satirlar: bm.map((b) => [olcuGoster(b.beden) || "—", copSayi(b.miktar)]) });
+            const adimlar = (v.prosesIlerleme || []).map((p) => {
+                const at = p.atamalar || [];
+                const teslim = at.filter((a) => a.tamamlandiMi).reduce((t, a) => t + (Number(a.miktar) || 0), 0);
+                const personel = [...new Set(at.map((a) => copCariAdi(a.personelId, cariler, a.personelAd)).filter(Boolean))].join(", ");
+                return [p.proses, p.tamamlandiMi ? "Tamamlandı" : at.some((a) => a.verildiMi) ? "Devam ediyor" : "Bekliyor", copSayi(teslim), personel];
+            });
+            if (adimlar.length)
+                tablolar.push({ baslik: "Proses adımları", sutunlar: ["Proses", "Durum", "Teslim alınan", "Personel"], satirlar: adimlar });
+            break;
+        }
+        case "stokHareketi": {
+            const u = (stok || []).find((x) => x && x.id === v.urunId);
+            // Ürün silinmişse: hareketin kendi `urunAd`'ı, yoksa çöp kaydının sahibi (`ustKayit.ad`), en son başlığın ürün kısmı.
+            const ustUrun = k.ustKayit && k.ustKayit.tur === "urun" ? k.ustKayit.ad : "";
+            ekle("Ürün", u ? u.ad : (v.urunAd || ustUrun || (k.baslik || "").split(" · ")[0] || (v.urunId ? "(silinmiş ürün)" : "")));
+            ekle("Renk", olcuGoster(v.renk));
+            ekle("Beden", olcuGoster(v.beden));
+            ekle("Miktar", v.miktar != null ? `${Number(v.miktar) > 0 ? "+" : ""}${copSayi(v.miktar)} (${Number(v.miktar) > 0 ? "giriş" : "çıkış"})` : "");
+            ekle("Kaynak", v.kaynak);
+            ekle("Tarih", copTarih(v.tarih, true));
+            ekle("Fiş no", v.fisNo);
+            ekle("Sipariş no", v.siparisNo);
+            ekle("Cari", copCariAdi(v.cariId, cariler, v.cariAd || copUstCariAdi(k, v.cariId)));
+            ekle("Açıklama", v.aciklama);
+            break;
+        }
+        case "cariHareketi": {
+            // Başlık = silindiği andaki ünvan (100: `copaAt("cariHareketi", c.unvan, …)`); sahibi cari hâlâ duruyorsa güncel adı.
+            ekle("Cari", copCariAdi(k.ustKayit && k.ustKayit.tur === "cari" ? k.ustKayit.id : v.cariId, cariler, copUstCariAdi(k) || v.cariAd || k.baslik));
+            ekle("Tarih", copTarih(v.tarih));
+            ekle("Tutar", copPara(v.tutar, v.paraBirimi));
+            ekle("Yön", v.yon === "borc" ? "Borç" : v.yon === "alacak" ? "Alacak" : v.yon);
+            ekle("Ödeme şekli", v.odemeSekli);
+            ekle("Vade", copTarih(v.vade));
+            ekle("Fiş no", v.fisNo);
+            ekle("Sipariş no", v.siparisNo);
+            ekle("Ürün", v.urunAd);
+            ekle("Renk", olcuGoster(v.renk));
+            ekle("Defter", v.defter && v.defter !== "Genel" ? v.defter : "");
+            ekle("Açıklama", v.aciklama);
+            break;
+        }
+        case "cek": {
+            ekle("Çek no", v.cekNo);
+            ekle("Banka", v.banka);
+            ekle("Tutar", copPara(v.tutar, v.paraBirimi));
+            ekle("Vade", copTarih(v.vade));
+            ekle("Durum", v.durum);
+            ekle("Keşideci", v.kesideci);
+            ekle("Cari", copCariAdi(v.cariId, cariler, v.cariAd || copUstCariAdi(k, v.cariId)));
+            ekle("Açıklama", v.aciklama || v.not);
+            break;
+        }
+        case "koli": {
+            ekle("Koli kodu", v.kod);
+            ekle("Durum", v.durum);
+            ekle("Sipariş no", v.siparisNo);
+            ekle("Oluşturulma", copTarih(v.olusturuldu || v.tarih, true));
+            const satirlar = (v.kalemler || v.icerik || []).map((x) => [copUrunAdi(x.urunId, x.urunAd, stok), olcuGoster(x.renk), olcuGoster(x.beden), copSayi(x.miktar || x.adet)]);
+            if (satirlar.length)
+                tablolar.push({ baslik: "Koli içeriği", sutunlar: ["Ürün", "Renk", "Beden", "Adet"], satirlar });
+            break;
+        }
+        case "gorev": {
+            ekle("Görev", v.baslik || v.metin);
+            if (v.baslik && v.metin)
+                ekle("Ayrıntı", v.metin);
+            ekle("Atanan", v.atananAd);
+            ekle("Durum", v.durum);
+            ekle("Termin", copTarih(v.termin));
+            ekle("Oluşturan", v.olusturanAd);
+            break;
+        }
+        case "model": {
+            ekle("Model kodu", v.kod);
+            ekle("Model adı", v.ad);
+            ekle("Aşama", v.asama);
+            ekle("Sezon", v.sezon);
+            ekle("Modelci", v.modelci);
+            ekle("Beden serisi", v.bedenSerisi);
+            if ((v.recete || []).length)
+                ekle("Reçete", `${v.recete.length} satır`);
+            if ((v.numuneler || []).length)
+                ekle("Numune turu", `${v.numuneler.length} tur`);
+            break;
+        }
+        case "tanim": {
+            ekle("Bölüm", TANIM_ALAN_ADLARI[v.alan] || v.alan);
+            copGenelAlanlar(v.kayit).forEach(([e, d]) => ekle(e, d));
+            break;
+        }
+        default:
+            copGenelAlanlar(v).forEach(([e, d]) => ekle(e, d));
+    }
+    return { alanlar, tablolar };
+}
+function CopIcerikGorunumu({ kayit, stok, cariler, teknikGoster }) {
+    const [teknikAcik, setTeknikAcik] = useState(false);
+    const { alanlar, tablolar } = copIcerikOzeti(kayit, { stok, cariler });
+    const hucre = { padding: "4px 8px", borderBottom: "1px solid var(--erp-line-soft)", textAlign: "left", fontSize: 12, verticalAlign: "top" };
+    return (React.createElement("div", { "data-cop-icerik": "1", style: { display: "grid", gap: 10 } },
+        alanlar.length === 0 && tablolar.length === 0 && (React.createElement("div", { style: { fontSize: 12, color: "var(--erp-text-3)" } }, "Bu kay\u0131tta g\u00F6sterilecek bilgi yok.")),
+        alanlar.length > 0 && (React.createElement("div", { "data-cop-alanlar": "1", style: { display: "grid", gridTemplateColumns: "minmax(110px, max-content) 1fr", gap: "4px 14px", fontSize: 12 } }, alanlar.map(([e, d], i) => (React.createElement(React.Fragment, { key: i },
+            React.createElement("div", { style: { color: "var(--erp-text-3)" } }, e),
+            React.createElement("div", { style: { color: "var(--erp-text)", fontWeight: 600, overflowWrap: "anywhere" } }, d)))))),
+        tablolar.map((t, ti) => (React.createElement("div", { key: ti, "data-cop-tablo": t.baslik },
+            React.createElement("div", { style: { fontSize: 11, fontWeight: 700, color: "var(--erp-text-2)", marginBottom: 4 } }, t.baslik),
+            React.createElement("div", { style: { overflowX: "auto", maxHeight: 280, overflowY: "auto", border: "1px solid var(--erp-line-soft)", borderRadius: "var(--erp-r-sm, 6px)", background: "#fff" } },
+                React.createElement("table", { style: { borderCollapse: "collapse", width: "100%" } },
+                    React.createElement("thead", null,
+                        React.createElement("tr", null, t.sutunlar.map((s) => React.createElement("th", { key: s, style: { ...hucre, fontWeight: 700, color: "var(--erp-text-2)", background: "var(--erp-panel)", position: "sticky", top: 0 } }, s)))),
+                    React.createElement("tbody", null, t.satirlar.map((r, ri) => React.createElement("tr", { key: ri }, r.map((c, ci) => React.createElement("td", { key: ci, style: hucre }, c || "")))))))))),
+        teknikGoster && (React.createElement("div", null,
+            React.createElement("button", { type: "button", className: "btn-ghost", "data-cop-teknik": "1", style: { padding: "3px 8px", fontSize: 10 }, onClick: () => setTeknikAcik(!teknikAcik) },
+                teknikAcik ? React.createElement(ChevronUp, { size: 11 }) : React.createElement(ChevronDown, { size: 11 }),
+                " Teknik ayr\u0131nt\u0131 (ham kay\u0131t)"),
+            teknikAcik && (React.createElement("pre", { className: "mono", style: { margin: "6px 0 0", fontSize: 10, color: "var(--erp-text)", whiteSpace: "pre-wrap", wordBreak: "break-word", maxHeight: 260, overflowY: "auto" } }, copHamMetin(kayit.veri)))))));
 }
 // Otomatik yedeklerin durumu ve geri yükleme. Geri yükleme İKİ AŞAMALI onay ister: mevcut verinin
 // tamamını değiştiren bir işlem, tek tıkla yapılmamalı.
@@ -37204,7 +37727,7 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
         onSave([urun, ...items]);
         if (onBarkodTamamla)
             onBarkodTamamla(urun.id, true); // v1.603.0: barkod kendiliğinden (stok no + kodlar)
-        showToast(`"${urun.ad}" hammadde olarak eklendi — ayrıntıları Stok kartından tamamlayın`);
+        showToast(`"${urun.ad}" hammadde olarak eklendi — ayrıntıları ve renk / ölçü kullanımını Stok kartından tamamlayın`);
         return urun.id;
     }
     function urunAc(id) {
@@ -37256,6 +37779,8 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
             alisFiyati: "", alisParaBirimi: "₺", satisFiyati: "", satisParaBirimi: "₺", tedarikciId: "", kapakResmi: "",
             olcuTipi: "Beden", varsayilanProses: "", malzemeTipi: "", mamulTipi: "", sezon: "", sezonYili: "",
             renkBasligi: "",
+            // Hammadde renk kullanımı (v1.744.116): varsayılanı YOK — kullanıcı seçer.
+            renkKullanimi: "",
         };
     }
     const isMamul = form.kategori === "Mamul";
@@ -37268,6 +37793,10 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
     function buildMatrix() {
         if (!form.ad.trim())
             return showToast("Ürün adı gerekli");
+        // Hammadde renk / ölçü kullanımı (v1.744.116): seçim eksik ya da seçilen kalemlerle çelişiyorsa matris kurulmaz.
+        const hyHata = hyFormDenetle(form, bedensiz, selRenkler, selBedenler);
+        if (hyHata)
+            return showToast(hyHata);
         // Renk/beden seçilmemişse varsayılan olarak "Standart" (renksiz/bedensiz basit stok kartı) kullanılır —
         // seçim zorunlu değildir, istenirse sonradan Stok kartından "Renk Ekle"/"Beden Ekle" ile genişletilebilir.
         const renkler = selRenkler.length > 0 ? selRenkler : ["Standart"];
@@ -37297,7 +37826,12 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
             return;
         const yeniUrunId = uid("stok");
         const mamulBilesenleri = {};
+        // Hammadde renk / ölçü kullanımı (v1.744.116): renksiz / ölçüsüz seçilen kartta "Standart" satırı bir KAYDA bağlanmaz — adı
+        // "Standart" olan gerçek bir renk / ölçü kaydı varsa bile (renksizlik addan değil karttan gelir). Kayıt sorusu hiç sorulmaz.
+        const hyAlan = hyFormAlanlari(f, bedensiz);
         for (const rHam of m.renkler) {
+            if (hyAlan.renkKullanimi === "renksiz")
+                break;
             if (kombinasyonEtiketiFormatindaMi(rHam))
                 continue; // model rengi etiketi: kodu tekil
             const s = await kimlikKaydiSec("renk", rHam, null, tanimlar, null);
@@ -37312,6 +37846,8 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
             }
         }
         for (const b of m.bedenler) {
+            if (hyAlan.olcuKullanimi === "olcusuz")
+                break;
             const s = await kimlikKaydiSec("olcu", b, f.olcuTipi || "Beden", tanimlar, null);
             if (!s.tamam) {
                 if (s.vazgecildi)
@@ -37321,9 +37857,18 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
             if (s.id)
                 kimlikSecimiYaz("olcu", yeniUrunId, b, s.id);
         }
-        return urunuKaydet(yeniUrunId, mamulBilesenleri);
+        // Sunucu paketi (156) kurulu değilse alanlar GÖNDERİLMEZ (sütun yok; toplu ürün yazması düşerdi) — kart bugünkü gibi belirlenmemiş açılır.
+        // İleti AYRI gösterilmez, kayıt iletisine eklenir: hemen ardından gelen "Ürün ve matris kaydedildi" aynı anda üstüne yazıyor ve
+        // bu uyarı ekrana hiç çıkmıyordu (senaryo-hammadde-yapi, 4 Aralık).
+        let hyYaz = !!hyAlan.renkKullanimi, hyNotu = "";
+        if (hyYaz && !(await hyPaketKurulu())) {
+            hyYaz = false;
+            hyNotu = " — DİKKAT: sunucuda hammadde renk / ölçü paketi kurulu değil, kartın renk / ölçü kullanımı BELİRLENMEDİ (sonra kartta belirlenebilir)";
+        }
+        return urunuKaydet(yeniUrunId, mamulBilesenleri, hyYaz ? hyAlan : {}, hyNotu);
     }
-    async function urunuKaydet(yeniUrunId, mamulBilesenleri) {
+    async function urunuKaydet(yeniUrunId, mamulBilesenleri, hyAlan, hyNotu = "") {
+        hyAlan = hyAlan || {};
         if (!matrix)
             return;
         // MÜKERRER AD KONTROLÜ. Aynı ürünün iki kez açılması, stok ve reçetelerin ikiye bölünmesi
@@ -37360,7 +37905,7 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
         matrix.renkler.forEach((rHam) => {
             const r = mamulEtiket[rHam] || rHam;
             matrix.bedenler.forEach((b) => {
-                variants.push({ renk: r, renkId: (kimlikSatirKimligi("renk", yeniUrunId, r) || renkKimligiBul(r, (tanimlar.renkler || []))), beden: b, miktar: parseFloat(matrix.values[cellKey(rHam, b)]) || 0, minStok: varsayilanMinStok });
+                variants.push({ renk: r, renkId: (hyAlan.renkKullanimi === "renksiz" ? null : (kimlikSatirKimligi("renk", yeniUrunId, r) || renkKimligiBul(r, (tanimlar.renkler || [])))), beden: b, miktar: parseFloat(matrix.values[cellKey(rHam, b)]) || 0, minStok: varsayilanMinStok });
             });
         });
         const yeniStokKodu = (form.stokKodu || "").trim();
@@ -37388,6 +37933,8 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
             ...(isMamul && form.satinAlinan ? { satinAlinan: true } : {}),
             kapakResmi: form.kapakResmi || "",
             olcuTipi: form.olcuTipi,
+            // Hammadde renk / ölçü kullanımı (v1.744.116): yalnız yeni hammaddede ve sunucu paketi kuruluysa (saveProduct sorar).
+            ...(hyAlan.renkKullanimi ? { renkKullanimi: hyAlan.renkKullanimi, olcuKullanimi: hyAlan.olcuKullanimi } : {}),
             // Renk alanının başlığı (v1.494.0): "Renk" varsayılanı kayda yazılmaz.
             renkBasligi: ((form.renkBasligi || "").trim() === "Renk" ? "" : (form.renkBasligi || "").trim()),
             varsayilanProses: form.varsayilanProses || "",
@@ -37436,9 +37983,9 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
             onStokFisiKes({ fis: { tur: "Açılış", onek: "ACL", kaynak: "Manuel", aciklama: `Açılış stoğu — ${product.ad} (ürün oluşturulurken girildi)` },
                 eskiStok: once, yeniStok: sonra, anahtar: `acilis-urun|${product.id}`, hataEtiketi: `${product.ad} başlangıç stoğu` })
                 .then((no) => { if (no)
-                showToast(`Ürün ve matris kaydedildi — başlangıç stoğu ${no}`);
+                showToast(`Ürün ve matris kaydedildi — başlangıç stoğu ${no}${hyNotu}`);
             else if (no === null)
-                showToast(`Ürün kaydedildi ama başlangıç stoğu YAZILAMADI — Stok › Stok Girişi'nden girin`); });
+                showToast(`Ürün kaydedildi ama başlangıç stoğu YAZILAMADI — Stok › Stok Girişi'nden girin${hyNotu}`); });
         }
         else {
             onSave([product, ...items]);
@@ -37457,7 +38004,7 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
         setMatrix(null);
         setShowForm(false);
         if (!sunucuYolu)
-            showToast("Ürün ve matris kaydedildi");
+            showToast(`Ürün ve matris kaydedildi${hyNotu}`);
     }
     // Defter ile bakiye arasındaki farkı, BAKİYEYİ DEĞİŞTİRMEDEN deftere yazar.
     //
@@ -38898,36 +39445,56 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
                             React.createElement("button", { type: "button", onClick: () => toggleRenk(ad), style: { border: "none", background: "none", cursor: "pointer", color: "var(--erp-warn)", display: "flex" } },
                                 React.createElement(X, { size: 13 })))))))));
                 })() : (React.createElement(React.Fragment, null,
-                    React.createElement("label", { style: { display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--erp-text-2)", fontWeight: 600, marginBottom: 8 } },
-                        "Bu stokta renk alan\u0131n\u0131n ba\u015Fl\u0131\u011F\u0131",
-                        React.createElement("input", { list: "yeni-stok-renk-baslik", "data-yeni-stok-renk-basligi": "1", value: form.renkBasligi || "", onChange: (e) => setForm({ ...form, renkBasligi: e.target.value }), placeholder: "Renk", style: { ...inputStyle, width: 140, padding: "5px 8px", fontSize: 13 } }),
-                        React.createElement("datalist", { id: "yeni-stok-renk-baslik" }, RENK_BASLIK_ONERILERI.map((o) => React.createElement("option", { key: o, value: o })))),
-                    React.createElement("div", { style: { display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" } },
-                        tanimlar.renkler.filter((r) => !kombinasyonEtiketiFormatindaMi(r.ad)).length === 0 && (React.createElement("span", { style: { fontSize: 12, color: "var(--erp-text-3)" } }, "Hammadde rengi tan\u0131mlanmad\u0131 \u2014 \u00F6nce Tan\u0131mlar ekran\u0131ndan ekleyin.")),
-                        (() => {
-                            const tip = form.kategori === "Hammadde" ? (form.malzemeTipi || "") : "";
-                            const tumu = Array.from(new Map(tanimlar.renkler
-                                .filter((r) => !kombinasyonEtiketiFormatindaMi(r.ad))
-                                .map((r) => [r.ad, r])).values());
-                            const uygunRenkler = tumu.filter((r) => renkTipeUygunMu(r, tip));
-                            const grup = (r) => (!tip ? 0 : renkTipleri(r).includes(tip) ? 0 : renkTipleri(r).length === 0 ? 1 : 2);
-                            const secilebilir = tumu
-                                .filter((r) => !selRenkler.includes(r.ad))
-                                .map((r, i) => ({ r, i, g: grup(r) }))
-                                .sort((a, b) => a.g - b.g || a.i - b.i)
-                                .map(({ r, g }) => {
-                                const tipler = renkTipleri(r);
-                                const ek = !tip ? (tipler.length ? tipler.join(", ") : "")
-                                    : g === 0 ? (tipler.length > 1 ? `ortak: ${tipler.join(", ")}` : "")
-                                        : g === 1 ? `genel · ${tip} olur`
-                                            : `${tipler.join(", ")} · ortak olur`;
-                                return { deger: r.ad, etiket: r.ad, ek, yalnizAramada: g === 2 };
-                            });
-                            return secilebilir.length > 0 ? (React.createElement(AramaliSecici, { veriAdi: "data-hammadde-renk-arama", secenekler: secilebilir, onSec: (ad) => toggleRenk(ad), placeholder: tip ? `Renk yazın ya da seçin (${tip})…` : "Renk yazın ya da seçin…", genislik: 260 })) : uygunRenkler.length > 0 ? (React.createElement("span", { style: { fontSize: 12, color: "var(--erp-text-3)" } }, "Uygun renklerin tamam\u0131 eklendi.")) : null;
-                        })(),
-                        yeniRenkGiris ? (React.createElement("span", { style: { display: "flex", alignItems: "center", gap: 4 } },
-                            React.createElement("input", { autoFocus: true, value: yeniRenkAdi, onChange: (e) => setYeniRenkAdi(e.target.value), placeholder: "\u00D6rn. Ham Bej", onKeyDown: (e) => {
-                                    if (e.key === "Enter") {
+                    React.createElement("div", { "data-renk-kullanimi": "1", style: { display: "flex", alignItems: "center", gap: 8, marginBottom: 10, flexWrap: "wrap" } },
+                        React.createElement("span", { style: { fontSize: 12, color: "var(--erp-text-2)", fontWeight: 600 } }, "Renk kullan\u0131m\u0131 *"),
+                        HY_RENK_SECENEKLERI.map((s) => (React.createElement("button", { key: s.deger, type: "button", "data-renk-kullanimi-secenek": s.deger, title: s.aciklama, onClick: () => { setForm({ ...form, renkKullanimi: s.deger }); if (s.deger === "renksiz")
+                                setSelRenkler([]); setMatrix(null); }, style: {
+                                padding: "6px 12px", borderRadius: "var(--erp-r-pill)", fontSize: 13, fontWeight: 600, cursor: "pointer",
+                                border: `1.5px solid ${form.renkKullanimi === s.deger ? "var(--erp-orange)" : "var(--erp-border)"}`,
+                                background: form.renkKullanimi === s.deger ? "var(--erp-orange-bg)" : "#fff",
+                            } }, s.etiket))),
+                        !form.renkKullanimi && React.createElement("span", { style: { fontSize: 11, color: "var(--erp-warn)" } }, "se\u00E7ilmedi")),
+                    form.renkKullanimi === "renksiz" ? (React.createElement("div", { "data-renksiz-not": "1", style: { fontSize: 12, color: "var(--erp-text-3)" } }, "Renksiz hammadde \u2014 renk se\u00E7ilmez, renk sonradan da eklenemez.")) : (React.createElement(React.Fragment, null,
+                        React.createElement("label", { style: { display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--erp-text-2)", fontWeight: 600, marginBottom: 8 } },
+                            "Bu stokta renk alan\u0131n\u0131n ba\u015Fl\u0131\u011F\u0131",
+                            React.createElement("input", { list: "yeni-stok-renk-baslik", "data-yeni-stok-renk-basligi": "1", value: form.renkBasligi || "", onChange: (e) => setForm({ ...form, renkBasligi: e.target.value }), placeholder: "Renk", style: { ...inputStyle, width: 140, padding: "5px 8px", fontSize: 13 } }),
+                            React.createElement("datalist", { id: "yeni-stok-renk-baslik" }, RENK_BASLIK_ONERILERI.map((o) => React.createElement("option", { key: o, value: o })))),
+                        React.createElement("div", { style: { display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" } },
+                            tanimlar.renkler.filter((r) => !kombinasyonEtiketiFormatindaMi(r.ad)).length === 0 && (React.createElement("span", { style: { fontSize: 12, color: "var(--erp-text-3)" } }, "Hammadde rengi tan\u0131mlanmad\u0131 \u2014 \u00F6nce Tan\u0131mlar ekran\u0131ndan ekleyin.")),
+                            (() => {
+                                const tip = form.kategori === "Hammadde" ? (form.malzemeTipi || "") : "";
+                                const tumu = Array.from(new Map(tanimlar.renkler
+                                    .filter((r) => !kombinasyonEtiketiFormatindaMi(r.ad))
+                                    .map((r) => [r.ad, r])).values());
+                                const uygunRenkler = tumu.filter((r) => renkTipeUygunMu(r, tip));
+                                const grup = (r) => (!tip ? 0 : renkTipleri(r).includes(tip) ? 0 : renkTipleri(r).length === 0 ? 1 : 2);
+                                const secilebilir = tumu
+                                    .filter((r) => !selRenkler.includes(r.ad))
+                                    .map((r, i) => ({ r, i, g: grup(r) }))
+                                    .sort((a, b) => a.g - b.g || a.i - b.i)
+                                    .map(({ r, g }) => {
+                                    const tipler = renkTipleri(r);
+                                    const ek = !tip ? (tipler.length ? tipler.join(", ") : "")
+                                        : g === 0 ? (tipler.length > 1 ? `ortak: ${tipler.join(", ")}` : "")
+                                            : g === 1 ? `genel · ${tip} olur`
+                                                : `${tipler.join(", ")} · ortak olur`;
+                                    return { deger: r.ad, etiket: r.ad, ek, yalnizAramada: g === 2 };
+                                });
+                                return secilebilir.length > 0 ? (React.createElement(AramaliSecici, { veriAdi: "data-hammadde-renk-arama", secenekler: secilebilir, onSec: (ad) => toggleRenk(ad), placeholder: tip ? `Renk yazın ya da seçin (${tip})…` : "Renk yazın ya da seçin…", genislik: 260 })) : uygunRenkler.length > 0 ? (React.createElement("span", { style: { fontSize: 12, color: "var(--erp-text-3)" } }, "Uygun renklerin tamam\u0131 eklendi.")) : null;
+                            })(),
+                            yeniRenkGiris ? (React.createElement("span", { style: { display: "flex", alignItems: "center", gap: 4 } },
+                                React.createElement("input", { autoFocus: true, value: yeniRenkAdi, onChange: (e) => setYeniRenkAdi(e.target.value), placeholder: "\u00D6rn. Ham Bej", onKeyDown: (e) => {
+                                        if (e.key === "Enter") {
+                                            const ad = yeniRenkAdi.trim();
+                                            if (ad) {
+                                                onYeniRenkKaydet(ad, "Hammadde", form.malzemeTipi);
+                                                toggleRenk(ad);
+                                            }
+                                            setYeniRenkAdi("");
+                                            setYeniRenkGiris(false);
+                                        }
+                                    }, style: { ...inputStyle, width: 120, padding: "5px 8px", fontSize: 13 } }),
+                                React.createElement("button", { type: "button", className: "btn-primary", style: { padding: "5px 10px" }, onClick: () => {
                                         const ad = yeniRenkAdi.trim();
                                         if (ad) {
                                             onYeniRenkKaydet(ad, "Hammadde", form.malzemeTipi);
@@ -38935,40 +39502,30 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
                                         }
                                         setYeniRenkAdi("");
                                         setYeniRenkGiris(false);
-                                    }
-                                }, style: { ...inputStyle, width: 120, padding: "5px 8px", fontSize: 13 } }),
-                            React.createElement("button", { type: "button", className: "btn-primary", style: { padding: "5px 10px" }, onClick: () => {
-                                    const ad = yeniRenkAdi.trim();
-                                    if (ad) {
-                                        onYeniRenkKaydet(ad, "Hammadde", form.malzemeTipi);
-                                        toggleRenk(ad);
-                                    }
-                                    setYeniRenkAdi("");
-                                    setYeniRenkGiris(false);
-                                } },
-                                React.createElement(Check, { size: 14 })),
-                            React.createElement("button", { type: "button", className: "btn-ghost", style: { padding: "5px 8px" }, onClick: () => { setYeniRenkGiris(false); setYeniRenkAdi(""); } },
-                                React.createElement(X, { size: 14 })))) : (React.createElement("button", { type: "button", onClick: () => setYeniRenkGiris(true), style: {
-                                padding: "6px 12px", borderRadius: "var(--erp-r-pill)", border: "1.5px dashed var(--erp-line)",
-                                background: "#fff", cursor: "pointer", fontSize: 13, fontWeight: 600, color: "var(--erp-purple)",
-                                display: "flex", alignItems: "center", gap: 4,
-                            }, title: form.malzemeTipi ? `"${form.malzemeTipi}" malzeme tipine bağlı olarak eklenir` : undefined },
-                            React.createElement(Plus, { size: 13 }),
-                            " Yeni Renk"))),
-                    selRenkler.length > 0 && (React.createElement("div", { "data-secili-renkler": "1", style: { display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 } }, selRenkler.map((ad) => (React.createElement("span", { key: ad, className: "mono", style: {
-                            display: "flex", alignItems: "center", gap: 6, padding: "5px 10px",
-                            borderRadius: "var(--erp-r-pill)", border: "1.5px solid #E1611F", background: "var(--erp-orange-bg)", fontSize: 13, fontWeight: 600,
-                        } },
-                        ad,
-                        (() => {
-                            const tip = form.kategori === "Hammadde" ? (form.malzemeTipi || "") : "";
-                            const r = tanimlar.renkler.find((x) => x.ad === ad);
-                            const tipler = r ? renkTipleri(r) : [];
-                            const sonra = tip && !tipler.includes(tip) ? [...tipler, tip] : tipler;
-                            return sonra.length > 1 ? (React.createElement("span", { "data-ortak-renk": "1", title: `Ortak renk: ${sonra.join(", ")}`, style: { fontSize: 10, fontWeight: 700, fontFamily: "var(--erp-font, sans-serif)", color: "var(--erp-purple)", background: "#EDE7F2", padding: "1px 6px", borderRadius: "var(--erp-r-pill)" } }, "ortak")) : null;
-                        })(),
-                        React.createElement("button", { type: "button", "aria-label": `${ad} rengini çıkar`, onClick: () => toggleRenk(ad), style: { border: "none", background: "none", cursor: "pointer", color: "var(--erp-warn)", display: "flex" } },
-                            React.createElement(X, { size: 13 })))))))))),
+                                    } },
+                                    React.createElement(Check, { size: 14 })),
+                                React.createElement("button", { type: "button", className: "btn-ghost", style: { padding: "5px 8px" }, onClick: () => { setYeniRenkGiris(false); setYeniRenkAdi(""); } },
+                                    React.createElement(X, { size: 14 })))) : (React.createElement("button", { type: "button", onClick: () => setYeniRenkGiris(true), style: {
+                                    padding: "6px 12px", borderRadius: "var(--erp-r-pill)", border: "1.5px dashed var(--erp-line)",
+                                    background: "#fff", cursor: "pointer", fontSize: 13, fontWeight: 600, color: "var(--erp-purple)",
+                                    display: "flex", alignItems: "center", gap: 4,
+                                }, title: form.malzemeTipi ? `"${form.malzemeTipi}" malzeme tipine bağlı olarak eklenir` : undefined },
+                                React.createElement(Plus, { size: 13 }),
+                                " Yeni Renk"))),
+                        selRenkler.length > 0 && (React.createElement("div", { "data-secili-renkler": "1", style: { display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 } }, selRenkler.map((ad) => (React.createElement("span", { key: ad, className: "mono", style: {
+                                display: "flex", alignItems: "center", gap: 6, padding: "5px 10px",
+                                borderRadius: "var(--erp-r-pill)", border: "1.5px solid #E1611F", background: "var(--erp-orange-bg)", fontSize: 13, fontWeight: 600,
+                            } },
+                            ad,
+                            (() => {
+                                const tip = form.kategori === "Hammadde" ? (form.malzemeTipi || "") : "";
+                                const r = tanimlar.renkler.find((x) => x.ad === ad);
+                                const tipler = r ? renkTipleri(r) : [];
+                                const sonra = tip && !tipler.includes(tip) ? [...tipler, tip] : tipler;
+                                return sonra.length > 1 ? (React.createElement("span", { "data-ortak-renk": "1", title: `Ortak renk: ${sonra.join(", ")}`, style: { fontSize: 10, fontWeight: 700, fontFamily: "var(--erp-font, sans-serif)", color: "var(--erp-purple)", background: "#EDE7F2", padding: "1px 6px", borderRadius: "var(--erp-r-pill)" } }, "ortak")) : null;
+                            })(),
+                            React.createElement("button", { type: "button", "aria-label": `${ad} rengini çıkar`, onClick: () => toggleRenk(ad), style: { border: "none", background: "none", cursor: "pointer", color: "var(--erp-warn)", display: "flex" } },
+                                React.createElement(X, { size: 13 })))))))))))),
             React.createElement("div", { style: { marginTop: 14 } },
                 !isMamul && (React.createElement("label", { style: { display: "flex", alignItems: "center", gap: 6, marginBottom: 10, cursor: "pointer" } },
                     React.createElement("input", { type: "checkbox", checked: bedensiz, onChange: (e) => {
@@ -40385,7 +40942,12 @@ function ReceteRenkArama({ hammaddeId, yr, onSec, onKapat, secili, kullanilmaz }
     const [renkKodu, setRenkKodu] = useState("#C9B99A");
     const nrm = (x) => String(x || "").trim().toLocaleLowerCase("tr-TR");
     const kart = hammaddeRenkSecenekleri(hammaddeId, yr.tumUrunler);
-    const tanim = (yr.tanimlarRenkler || []).map((r) => r.ad).filter((ad) => ad && !kombinasyonEtiketiFormatindaMi(ad) && !kart.some((k) => nrm(k) === nrm(ad)));
+    // RENKSİZ HAMMADDE (v1.744.116): yalnız kartın kendi (renksiz) seçeneği — Tanımlar'daki başka renk de, "yeni renk ekle" de sunulmaz
+    // (sunucu renksiz karta renk varyantını KR120, reçete satırını KR123 ile reddeder).
+    const hyUrun = (yr.tumUrunler || []).find((u) => u.id === hammaddeId);
+    const hyY = hammaddeYapisi(hyUrun);
+    const renksizKart = !!(hyY && hyY.rk === "renksiz");
+    const tanim = renksizKart ? [] : (yr.tanimlarRenkler || []).map((r) => r.ad).filter((ad) => ad && !kombinasyonEtiketiFormatindaMi(ad) && !kart.some((k) => nrm(k) === nrm(ad)));
     const t = nrm(q);
     const yerTutucu = (ad) => typeof stokV2YerTutucuMu === "function" && stokV2YerTutucuMu(ad);
     const uyan = (ad) => !t || nrm(ad).includes(t) || (yerTutucu(ad) && "renksiz".includes(t));
@@ -40416,7 +40978,7 @@ function ReceteRenkArama({ hammaddeId, yr, onSec, onKapat, secili, kullanilmaz }
                         e.preventDefault();
                         if (sonuc.length === 1 || (sonuc[0] && nrm(sonuc[0].ad) === t))
                             sec(sonuc[0].ad, false);
-                        else if (t && !tam)
+                        else if (t && !tam && !renksizKart)
                             sec(q.trim(), true);
                     }
                 } }),
@@ -40431,13 +40993,13 @@ function ReceteRenkArama({ hammaddeId, yr, onSec, onKapat, secili, kullanilmaz }
                 q.trim(),
                 "\" ile e\u015Fle\u015Fen renk yok")),
         !kullanilmaz && !t && (React.createElement("button", { type: "button", "data-recete-kullanilmaz-sec": "1", onMouseDown: (e) => e.preventDefault(), onClick: () => { onSec(RECETE_KULLANILMAZ, false); onKapat(); }, title: "Bu hammadde bu mamul renginde kullan\u0131lm\u0131yor: h\u00FCcre e\u015Fle\u015Fmi\u015F say\u0131l\u0131r, t\u00FCketim olmaz", style: { textAlign: "left", border: "none", borderTop: "1px dashed var(--erp-line)", background: "transparent", padding: "6px 8px", fontSize: 13, cursor: "pointer", color: "var(--erp-text-2)", fontStyle: "italic" } }, "Bu renkte kullan\u0131lmaz")),
-        t && !tam && (React.createElement("span", { style: { display: "flex", alignItems: "center", gap: 5, borderTop: "1px dashed var(--erp-line)", paddingTop: 4 } },
+        t && !tam && !renksizKart && (React.createElement("span", { style: { display: "flex", alignItems: "center", gap: 5, borderTop: "1px dashed var(--erp-line)", paddingTop: 4 } },
             React.createElement("button", { type: "button", className: "btn-primary", "data-recete-renk-yeni": q.trim(), onClick: () => sec(q.trim(), true), style: { padding: "3px 8px", fontSize: 12, flex: 1, textAlign: "left" } },
                 "\uFF0B \"",
                 q.trim(),
                 "\" yeni renk olarak ekle"),
             React.createElement("input", { type: "color", value: renkKodu, title: "G\u00F6r\u00FCn\u00FCm rengi", "data-recete-renk-yeni-hex": "1", onChange: (e) => setRenkKodu(e.target.value), style: { width: 28, height: 24, padding: 0, border: "1px solid var(--erp-border)", borderRadius: 4 } }))),
-        t && !tam && React.createElement("span", { style: { fontSize: 11, color: "var(--erp-text-3)" } }, "Tan\u0131mlar'a ortak renk olarak eklenir (renk kodu, barkod kodu otomatik), hammadde stok kart\u0131na da a\u00E7\u0131l\u0131r.")));
+        t && !tam && !renksizKart && React.createElement("span", { style: { fontSize: 11, color: "var(--erp-text-3)" } }, "Tan\u0131mlar'a ortak renk olarak eklenir (renk kodu, barkod kodu otomatik), hammadde stok kart\u0131na da a\u00E7\u0131l\u0131r.")));
 }
 function ProductMatrixCard({ tanimlarTum, onKapasiteKaydet, kurlar, kurGecmisi, receteSablonlari, onReceteSablonuKaydet, tanimlarAylikUretimHedefi, tanimlarGenelGiderler, onFiseGitNo, product, tanimlarRenkler, tanimlarBedenler, tanimlarBedenGruplari, onYeniOlcuKaydet, onYeniOzelKodAlani, onFiyatGrubuMarj, onDefterDuzeltmeYaz, baslangicSekme, stokRezervasyonlari, tumSiparisler, onAddRenk, onAddBeden, onRemoveRenk, onRemoveBeden, onRemoveProduct, onPasifDegistir, renksizAtamaDurumu, onRenksizeRenkAta, onTeknikCizimEkle, onTeknikCizimSil, onTeknikCizimGuncelle, onTeknikNotChange, onTeknikCizimAc, onRenkResmiChange, onRenkResmiRemove, onKategoriChange, onKapakResmiChange, cariler, onGoToCari, onRemoveHareketGlobal, onEkFiyatEkle, onEkFiyatSil, tumUrunler, onKullanilanUrunAc, onHizliCariEkle, onHizliHammaddeEkle, onReceteSilToplu, onReceteGrubuGuncelle: receteGrubuGuncelleHam, onProsesUcretGuncelle, tanimlarProsesler, tanimlarAraProsesler, tanimlarBirimler, tanimlarHammaddeTipleri, onUrunGuncelle, onMinStokGuncelle, baslangicAcik, siparisler, uretim, onGoToSiparis, onSiparisPenceresiAc, onGoToUretim, tanimlarOzelKodAlanlari, tanimlarKombinasyonlar, onYeniRenkKaydet, onBarkodTamamla, onRenkleriTipeBagla, firmaBilgileri, tanimlarFiyatGruplari, onPencereAc, onKombinasyonOlustur, onGoToUrun, showToast, asortiler, tanimlarCeviriler, onCevirilerKaydet, tanimlarSiteGruplari, onSiteGruplariKaydet }) {
     const [open, setOpen] = useState(!!baslangicAcik);
@@ -40898,6 +41460,9 @@ function ProductMatrixCard({ tanimlarTum, onKapasiteKaydet, kurlar, kurGecmisi, 
     const [eklemeOlcuTipi, setEklemeOlcuTipi] = useState(olcuTipi);
     const eklenebilirBedenler = tanimlarBedenler.filter((b) => {
         if (bedenler.includes(b.ad) || (b.tip || "Beden") !== eklemeOlcuTipi)
+            return false;
+        // Hammadde ölçü kullanımı belirlenmişse (v1.744.116) yalnız o türün kayıtları (sunucu KR120 ile aynı kural).
+        if (!hyOlcuTuruUygunMu(product, b.tip || "Beden"))
             return false;
         if (olcuTipi !== "Boyut")
             return true;
@@ -42019,7 +42584,7 @@ function ProductMatrixCard({ tanimlarTum, onKapasiteKaydet, kurlar, kurGecmisi, 
                             !listedeVar && mevcut && (React.createElement("span", { style: { fontSize: 10, color: "var(--erp-warn)", marginTop: 3, display: "block", lineHeight: 1.5 } }, "Bu birim Tan\u0131mlar'daki listede yok. Listeden birini se\u00E7ebilir ya da Tan\u0131mlar \u2192 Birimler'e ekleyebilirsiniz."))));
                     })()),
                     !isMamul && (React.createElement(Field, { label: "\u00D6l\u00E7\u00FC Tipi" },
-                        React.createElement("select", { value: editForm.olcuTipi, onChange: (e) => setEditForm({ ...editForm, olcuTipi: e.target.value }), style: inputStyle },
+                        React.createElement("select", { value: editForm.olcuTipi, disabled: !!product.olcuKullanimi, title: product.olcuKullanimi ? "Ölçü kullanımı belirlenmiş — kartın varyant bölümündeki 'Renk / ölçü kullanımı'ndan" : undefined, onChange: (e) => setEditForm({ ...editForm, olcuTipi: e.target.value }), style: inputStyle },
                             React.createElement("option", { value: "Beden" }, "Beden"),
                             React.createElement("option", { value: "Boyut" }, "Boyut")))),
                     React.createElement(Field, { label: "Renk alan\u0131n\u0131n ba\u015Fl\u0131\u011F\u0131" },
@@ -42229,6 +42794,8 @@ function ProductMatrixCard({ tanimlarTum, onKapasiteKaydet, kurlar, kurGecmisi, 
                                                 }))))));
                             })())) },
                     { id: "renkBedenEkle", ad: "Renk / beden ekle", icerik: (React.createElement("div", { style: { display: "flex", gap: 16, marginTop: 12, flexWrap: "wrap" } },
+                            !isMamul && React.createElement("div", { style: { flexBasis: "100%" } },
+                                React.createElement(HammaddeYapiSatiri, { product: product, onUrunGuncelle: onUrunGuncelle, showToast: showToast })),
                             addingRenk ? (React.createElement("div", { style: { background: "var(--erp-panel)", border: "1px solid var(--erp-line-soft)", borderRadius: "var(--erp-r-md)", padding: 12, minWidth: 280 } },
                                 isMamul && (React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8, marginBottom: 10 } },
                                     React.createElement("span", { style: { fontSize: 12, color: "var(--erp-text-2)", fontWeight: 600 } }, "Ka\u00E7 renkli?"),
@@ -42383,12 +42950,12 @@ function ProductMatrixCard({ tanimlarTum, onKapasiteKaydet, kurlar, kurGecmisi, 
                                 React.createElement("button", { className: "btn-ghost", style: { marginTop: 8 }, onClick: () => { setAddingRenk(false); setYeniModelRengiModu(false); setRenkEkleSayisi(1); setNewRenk(""); setYeniTekliRenkGiris(false); } },
                                     React.createElement(X, { size: 13 }),
                                     " Vazge\u00E7"))) : (React.createElement("span", { style: { display: "inline-flex", gap: 8, flexWrap: "wrap", alignItems: "flex-start" } },
-                                React.createElement("button", { className: "btn-ghost", "data-kart-renk-ekle-ac": "1", onClick: () => { setAddingRenk(true); setRenksizAta(null); setYeniModelRengiModu(false); setRenkEkleSayisi(1); setYeniTekliRenkGiris(false); } },
+                                hyRenkliVaryantOlabilirMi(product) && (React.createElement("button", { className: "btn-ghost", "data-kart-renk-ekle-ac": "1", onClick: () => { setAddingRenk(true); setRenksizAta(null); setYeniModelRengiModu(false); setRenkEkleSayisi(1); setYeniTekliRenkGiris(false); } },
                                     React.createElement(Plus, { size: 13 }),
                                     " ",
                                     renkBasligi(product),
-                                    " Ekle"),
-                                !isMamul && renksizAtamaDurumu && onRenksizeRenkAta && (product.variants || []).some((v) => varyantRenksizMi(v, barkodTanimlari)) && (renksizAta ? (() => {
+                                    " Ekle")),
+                                !isMamul && !hammaddeYapisi(product) && renksizAtamaDurumu && onRenksizeRenkAta && (product.variants || []).some((v) => varyantRenksizMi(v, barkodTanimlari)) && (renksizAta ? (() => {
                                     const d = renksizAtamaDurumu(product, renksizAta.ad);
                                     const secenekler = (tanimlarRenkler || []).filter((x) => olcuGoster(x.ad));
                                     return (React.createElement("div", { "data-renksiz-ata-panel": "1", style: { background: "var(--erp-panel)", border: "1px solid var(--erp-line-soft)", borderRadius: "var(--erp-r-md)", padding: 12, minWidth: 300, maxWidth: 520 } },
@@ -42459,10 +43026,10 @@ function ProductMatrixCard({ tanimlarTum, onKapasiteKaydet, kurlar, kurGecmisi, 
                                             if (oldu !== false)
                                                 showToast(eklenecek.length ? `${g.ad}: ${eklenecek.length} beden eklendi` : `${g.ad}: hepsi zaten var`);
                                         } }, g.ad))))))) : (React.createElement(React.Fragment, null,
-                                React.createElement("button", { className: "btn-ghost", "data-kart-beden-ekle-ac": "1", onClick: () => { setEklemeOlcuTipi("Beden"); setAddingBeden(true); } },
+                                hyOlcuTuruUygunMu(product, "Beden") && (React.createElement("button", { className: "btn-ghost", "data-kart-beden-ekle-ac": "1", onClick: () => { setEklemeOlcuTipi("Beden"); setAddingBeden(true); } },
                                     React.createElement(Plus, { size: 13 }),
-                                    " Beden Ekle"),
-                                !isMamul && (React.createElement("button", { className: "btn-ghost", "data-kart-boyut-ekle-ac": "1", onClick: () => { setEklemeOlcuTipi("Boyut"); setAddingBeden(true); } },
+                                    " Beden Ekle")),
+                                !isMamul && hyOlcuTuruUygunMu(product, "Boyut") && (React.createElement("button", { className: "btn-ghost", "data-kart-boyut-ekle-ac": "1", onClick: () => { setEklemeOlcuTipi("Boyut"); setAddingBeden(true); } },
                                     React.createElement(Plus, { size: 13 }),
                                     " Boyut Ekle")))))) },
                 ] })),
@@ -77088,7 +77655,7 @@ class HataKalkani extends React.Component {
       style: { padding: 24, fontFamily: "ui-monospace, monospace", background: "#FCE7DA",
                color: "#7A3B22", minHeight: "100vh", whiteSpace: "pre-wrap", lineHeight: 1.6 }
     },
-      React.createElement("h2", { style: { marginTop: 0, color: "#B85C2E" } }, "Uygulama durdu (s\u00FCr\u00FCm 1.744.115)"),
+      React.createElement("h2", { style: { marginTop: 0, color: "#B85C2E" } }, "Uygulama durdu (s\u00FCr\u00FCm 1.744.118)"),
       React.createElement("p", null, "Bu ekran\u0131n g\u00F6r\u00FCnt\u00FCs\u00FCn\u00FC g\u00F6nderin. Verileriniz diskte duruyor, silinmedi."),
       React.createElement("pre", { style: { background: "#fff", padding: 12, borderRadius: 6, overflow: "auto" } },
         String(h && h.message || h) + "\n\n" + String(h && h.stack || "")),

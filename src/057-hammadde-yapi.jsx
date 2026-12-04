@@ -118,6 +118,7 @@ async function hyKartKullanimDegistir(urun, yeniRk, yeniOk) {
 // SUNUCU PAKETİ KURULU MU (156, `hy_surum`). Kurulu değilse `urunler`de sütun yok: alanı taşıyan ürün toplu yazmada BÜTÜN parçayı
 // düşürürdü (PostgREST bilinmeyen sütun). Bu yüzden yeni kart alanlarla açılmadan HER SEFERİNDE sorulur (yanıt saklanmaz — paket sonradan
 // kurulur ya da geri alınırsa sayfa yenilemeden doğru davranır; recetePaketiDenetle ile aynı ilke). Döner: true | false.
+const HY_PAKET_YOK_ILETISI = "Renk / ölçü kullanımı BELİRLENEMEDİ: sunucuda hammadde renk / ölçü paketi (156) kurulu değil. Hiçbir şey kaydedilmedi; kart belirlenmemiş kalır ve bugünkü gibi çalışır.";
 async function hyPaketKurulu() {
   try { return Number(await supabaseIstek("rpc/hy_surum")) >= 2; } catch (_) { return false; }
 }
@@ -135,15 +136,22 @@ function HammaddeYapiSatiri({ product, onUrunGuncelle, showToast }) {
   const y = hammaddeYapisi(product);
   async function kaydet() {
     if (!rk || !ok) { if (showToast) showToast("Renk ve ölçü kullanımının ikisi de seçilmeli"); return; }
+    // Seçim BEKLEMEDEN ÖNCE alınır: paket sorusu sırasında kutu değişirse gönderilen, tıklanan an'ın seçimi olsun.
+    const hedefRk = rk, hedefOk = ok;
     setGonderiliyor(true);
     try {
-      const s = await hyKartKullanimDegistir(product, rk, ok);
+      // PAKET YOKSA AÇIK NEDENLE DUR (4 Aralık, kullanıcı: "Belirle açık nedenle dursun; kaydedilmiş gibi görünmesin"). İşlev çağrılmadan
+      // önce sorulur; ekran ve yerel kart DEĞİŞMEZ (onUrunGuncelle çağrılmaz), seçim kutuları açık kalır.
+      if (!(await hyPaketKurulu())) { if (showToast) showToast(HY_PAKET_YOK_ILETISI); return; }
+      const s = await hyKartKullanimDegistir(product, hedefRk, hedefOk);
       if (onUrunGuncelle) onUrunGuncelle(product.id, { renkKullanimi: s.renkKullanimi, olcuKullanimi: s.olcuKullanimi });
       if (showToast) showToast(`"${product.ad}": ${hyEtiket({ kategori: product.kategori, ...s })}`);
       setAcik(false);
     } catch (e) {
       const i = hySunucuIletisi(e);
-      if (showToast) showToast(i ? i.metin : `Renk / ölçü kullanımı kaydedilemedi — ${String((e && e.message) || e).slice(0, 160)}`);
+      // Paket sorudan SONRA kaldırılmışsa PostgREST işlevi bulamaz (404 / PGRST202) — aynı açık neden.
+      const paketYok = !i && /PGRST202|Could not find the function|hy_kart_kullanim_degistir.*(404|not found)/i.test(String((e && e.message) || e));
+      if (showToast) showToast(i ? i.metin : paketYok ? HY_PAKET_YOK_ILETISI : `Renk / ölçü kullanımı kaydedilemedi — hiçbir şey değişmedi. ${String((e && e.message) || e).slice(0, 160)}`);
     } finally { setGonderiliyor(false); }
   }
   const sec = (liste, deger, setDeger, veri) => (

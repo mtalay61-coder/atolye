@@ -110,7 +110,7 @@ Boyut Ekle yalnız kartın türünde; kart düzenlemesindeki ölçü tipi kilitl
 4. Temel katmanda ada bağlı çözüm (§3 son madde) — R17'de alanı dolu kartlar için kimliğe geçilsin mi.
 5. Kalan yarış (§3 kullanım kilidi) — rezervasyon / ambalaj tablolarına tetikleyici eklensin mi.
 
-## 7. Durum (4 Aralık) — sunucu paketi 156 (2. sürüm, `hy_surum() = 2`) ve istemci 1.744.116 yerelde hazır
+## 7. Durum (4 Aralık) — sunucu paketi 156 (2. sürüm, `hy_surum() = 2`) ve istemci 1.744.118 yerelde hazır (1.744.116'nın yerini aldı; 116 hiç yayınlanmadı)
 
 Dosyalar: `156-hammadde-renk-olcu-uygula.sql`, `156-hammadde-renk-olcu-geri-al.sql`. Hata kodları: KR120 varyant kartın yapısına aykırı ·
 KR121 kullanılmış kartta değişiklik (neden iletide) · KR122 seçilen yapı mevcut varyantlara (pasifler dahil) uymuyor · KR123 reçete satırı
@@ -127,13 +127,16 @@ Uygulama kararları:
   `hammadde-kurulum-sina.sh` dosyayı gerçekten kurarak sınar.
 
 Sınamalar (`test/inceleme/sonuc-hammadde-yapi/`):
-- `156-sunucu.txt` (`hammadde-yapi-sina.sh`) — 93/93 (U3b–U3j rezervasyon sınıfları ve eşleşme dahil): V varyant, K kart işlevi, U kullanım kilidi (her neden ayrı), B bayat cihaz,
+- `156-sunucu.txt` (`hammadde-yapi-sina.sh`) — 97/97 (U3b–U3n rezervasyon sınıfları, eşleşme ve belirsiz bağ dahil): V varyant, K kart işlevi, U kullanım kilidi (her neden ayrı), B bayat cihaz,
   R reçete denetimi, P satır koruma ayrımı, A ad değişikliği değişmezliği, T temel katman bilgisi.
 - `156-kurulum-geri-al.txt` (`hammadde-kurulum-sina.sh`) — LF ve CRLF: kurulum ve ikinci kurulum temiz; alan doluyken geri alma
   reddedilir (veri kaybı yok), boşken her şeyi kaldırır.
 - `r17-regresyon.txt` — R17 takımları paketli / paketsiz (§8).
 - İstemci: `test/birim-hammadde-yapi.js`, `test/senaryo-hammadde-yapi.js` (+ altın): seçimsiz / renksiz-renkli matris engeli, renksiz +
-  ölçüsüz kart, kartta gizlenen düğmeler, KR121 iletisinin tam gösterimi, kabulde kartın güncellenmesi, paket yokken alansız açılış.
+  ölçüsüz kart, kartta gizlenen düğmeler, KR121 iletisinin tam gösterimi, kabulde kartın güncellenmesi, paket yokken alansız açılış; paket yokken "Belirle" açık nedenle durur (işlev çağrılmaz, kart / ekran
+  değişmez, "kaydedildi" yok) ve paket sorudan sonra kaldırılmışsa (işlev 404) aynı neden (1.744.118).
+- Geri dönüş istemcisi (1.744.119 = 1.744.114 kodu) + 156 + belirlenmiş kart, GERÇEK yerel PostgreSQL'e karşı ekrandan:
+  `ekran-eski-istemci-1.744.119.txt` (`ekran-hammadde-yapi-eski-istemci.js`) — 9/9. Plan 160 §2.
 
 Canlı kurulum, `main`, `surum.json`, yayın: ayrı onay.
 
@@ -159,11 +162,14 @@ Canlı kurulum, `main`, `surum.json`, yayın: ayrı onay.
   değil — rezervasyonda üretim kimliği alanı yok). 078 planlama rezervasyona `uretimNo: u.siparisNo` yazar, 020 `gecerliRezervasyonlar` aynı
   numarayla eşler; 156 aynı kural. Sınama U3e–U3j: yetim + geçerli aynı kartta → geçerli kilitler · satış siparişi silinmiş ama üretimi
   duran rezervasyon kilitler (siparis_id kullanılmaz) · başka kartın geçerli rezervasyonu bu kartı kilitlemez, o kartı kilitler ·
-  numara birebir (boşluklu numara yetim; uygulamayla aynı) · silinmiş üretimin numarası başka üretimde yeniden kullanılırsa rezervasyon
-  GEÇERLİ sayılır (güvenli yön: kilitler; numara çöp kutusu dahil yeniden verilmediği için beklenmez).
+  silinmiş üretimin numarası başka üretimde yeniden kullanılırsa rezervasyon GEÇERLİ sayılır (güvenli yön: kilitler).
+- **BELİRSİZ BAĞ GÜVENLİ YÖNE** (kullanıcı, 4 Aralık: "boşluklu üretim numarasını uygulama da yetim sayıyor diye güvenli kabul
+  etmeyelim"): numara birebir tutmasa da boşluk / büyük-küçük harf / baştaki sıfırlar atılınca bir üretimle tutuyorsa, bir üretimin
+  KİMLİĞİNE eşitse ya da yalnız boşluksa rezervasyon BAĞLI sayılır ve kartı kilitler (U3i–U3n). Yetim yalnız hiçbir biçimde üretime
+  bağlanamayan satırdır. 158 bölüm 4 bu satırları tek tek, nedeniyle listeler (salt okur). Otomatik eşleştirme / düzeltme / temizlik YOK.
 - Yetim satırların silinmesi kilit için GEREKMİYOR; isteğe bağlı temizlik (uygulamanın veri denetimindeki yetim rezervasyon düğmesi)
   canlı yazmadır, ayrı onay.
-- Sıra: 156 + 1.744.116 kurulumu (onay) → kartlarda renk / ölçü seçimi (159'a göre) → reçeteler. Reçetelerin YENİDEN girilmesi zorunlu
+- Sıra: 156 + 1.744.118 kurulumu (onay) → kartlarda renk / ölçü seçimi (159'a göre) → reçeteler. Reçetelerin YENİDEN girilmesi zorunlu
   DEĞİL: reçete duruyorsa 159 bölüm 3 alanı belirlenmiş kartların reçete satırlarından yalnız GERÇEKTEN uymayanları listeler (yer tutucu
   renk / ölçü renksiz / ölçüsüz kartta uyar; "kullanılmaz" satır denetlenmez). Uymayan satır kaydı engellemez; değiştirildiğinde KR123.
 - Kurulum / yayın / geri dönüş planı: `160-HAMMADDE-YAPI-KURULUM-PLANI.md`.

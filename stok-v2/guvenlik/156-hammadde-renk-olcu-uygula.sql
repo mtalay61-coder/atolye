@@ -102,7 +102,14 @@ language sql stable security definer set search_path = public as $$
     when exists (select 1 from public.stok_rezervasyonlari s where s.urun_id = p_urun
                   and coalesce(s.miktar, 0) - coalesce(s.tuketilen, 0) > 0
                   and (nullif(btrim(coalesce(s.uretim_no, '')), '') is null
-                       or exists (select 1 from public.uretim ur where ur.siparis_no::text = s.uretim_no::text))) then 'stok rezervasyonu var'
+                       or exists (select 1 from public.uretim ur
+                                  where ur.siparis_no::text = s.uretim_no::text
+                                     -- BELİRSİZ BAĞ GÜVENLİ YÖNE (4 Aralık, kullanıcı: "boşluklu numarayı uygulama da yetim sayıyor diye güvenli
+                                     -- kabul etmeyelim"): numara birebir tutmasa da boşluk / büyük-küçük harf / baştaki sıfırlar atılınca
+                                     -- tutuyorsa ya da üretimin KİMLİĞİNE eşitse rezervasyon bağlı SAYILIR ve kartı kilitler. Yalnız hiçbir
+                                     -- biçimde üretime bağlanamayan satır yetimdir. Liste: 158 bölüm 4 (otomatik eşleştirme / temizlik yok).
+                                     or lower(regexp_replace(btrim(ur.siparis_no::text), '^0+', '')) = lower(regexp_replace(btrim(s.uretim_no::text), '^0+', ''))
+                                     or ur.id::text = btrim(s.uretim_no::text)))) then 'stok rezervasyonu var'
     when exists (select 1 from public.urunler u, jsonb_array_elements(case when jsonb_typeof(u.recete) = 'array' then u.recete else '[]'::jsonb end) x
                   where x ->> 'hammaddeUrunId' = p_urun) then 'bir reçetede hammadde'
     -- Üretim işinde ELLE VERİLEN malzeme: anahtar "hammaddeId|renk|boy", değerde urunId. Tamamlanmış işler de sayılır (açık işin

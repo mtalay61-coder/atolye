@@ -40,7 +40,11 @@ hammadde-yapi-sina · şablon b17_156
   ✓ U3f geçerli rezervasyonun SATIŞ siparişi silinmiş olsa da (siparis_id kullanılmaz) üretimi duruyorsa kilitler
   ✓ U3g BAŞKA kartın geçerli rezervasyonu bu kartı kilitlemez (yalnız yetim kaldı)
   ✓ U3h ...ama o kartı kilitler
-  ✓ U3i numara BİREBİR eşlenir (boşluklu ' 90066' yetim — uygulamanın String karşılaştırmasıyla aynı)
+  ✓ U3i boşluklu numara (' 90066', üretim 90066 duruyor): belirsiz bağ → KİLİTLER
+  ✓ U3k baştaki sıfır ('090066'): belirsiz bağ → kilitler
+  ✓ U3l numara bir üretimin KİMLİĞİNE eşit ('u-b'): belirsiz bağ → kilitler
+  ✓ U3m numara yalnız boşluk: numarasız sayılır → kilitler
+  ✓ U3n hiçbir biçimde üretime bağlanmayan numara: yetim → kilitlemez
   ✓ U3j numara yeniden kullanılırsa (silinen üretimin numarası başka üretimde) rezervasyon GEÇERLİ sayılır — güvenli yön: kilitler
   ✓ U4 bir reçetede hammadde: KR121
   ✓ U5 açık üretim işinde VERİLEN malzeme (ek.verilenHammaddeler anahtarı): KR121
@@ -107,4 +111,4 @@ hammadde-yapi-sina · şablon b17_156
   · T1 stk_varyant_coz(h-ad, r-std, ad 'Standart') — var olan varyant: SONUC v-ad
   · T2 aynı kayıt ad 'Naturel' ile: SONUC v-ad
   · T3 R17 reçete tüketim çözücüsü (rct_varyant_coz, satır 107-108 / 124-125): satırın renk ADI yer tutucuysa renk kimliği DÜŞÜRÜLÜR → renkli kartta adı 'Standart' olan gerçek kayda bağlı satır (R12) tüketimde renksiz varyant arar; renkli kartta renksiz varyant açılamaz (KR120) → beklenen: teslim durur (yanlış stoktan düşmez) — KODDAN OKUNDU, uçtan uca sınanmadı. Karar maddesi: R17'de belirlenmiş kartlar için ad yerine kimlik
-SONUÇ: 93 geçti, 0 kaldı
+SONUÇ: 97 geçti, 0 kaldı

@@ -126,6 +126,15 @@ node birim-uretim-raporu.js || HATA=1
 node birim-adim-kurali.js || HATA=1
 node birim-cari-virman.js || HATA=1
 node birim-surum.js || HATA=1
+# LİSTEDE OLMAYAN BİRİM TESTLERİ (4 Aralık): üç dosya main'de vardı ama hiç koşulmuyordu (gun-sonu-kimlik, transaction-tekrar,
+# urun-adi-kimlik); yeni hammadde-yapi da eklenmemişti. Eklendi; aşağıdaki denetim bundan sonra unutulanı koşuyu düşürerek gösterir.
+node birim-gun-sonu-kimlik.js || HATA=1
+node birim-transaction-tekrar.js || HATA=1
+node birim-urun-adi-kimlik.js || HATA=1
+node birim-hammadde-yapi.js || HATA=1
+for f in birim-*.js; do
+  grep -q "^node $f " "$KOK/kosu.sh" || { echo "  birim $f ................. ATLANDI (kosu.sh listesinde yok)"; HATA=1; }
+done
 # SENARYOLAR PARALEL (15 Eylül: "neden artık yavaşladın?"). Sıralı koşu senaryo sayısı arttıkça
 # doğrusal uzuyordu (62 senaryo ≈ 13 dk). Her senaryo kendi Chromium'unu açıyor ve birbirinden
 # bağımsız; dördü aynı anda çalışınca süre dörtte bire iniyor. İŞ SAYISI: bellek sınırı yüzünden 4;

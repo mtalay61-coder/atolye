@@ -6,6 +6,8 @@
 //   3. Kartta "Renk / ölçü kullanımı: Renksiz · Ölçüsüz"; Renk Ekle, Beden Ekle, Boyut Ekle düğmeleri yok.
 //   4. Düzelt → sunucu KR121 ile reddederse ileti olduğu gibi gösterilir, kart değişmez; kabul ederse kart sunucunun değerini alır.
 //   5. Paket kurulu değilse (hy_surum yok) kart alanlar OLMADAN açılır ve kullanıcıya söylenir.
+//   6. Paket kurulu değilken kartta "Belirle" açık nedenle durur: işlev çağrılmaz, kart ve ekran değişmez, kaydedildi iletisi yok.
+//      Paket sorudan sonra kaldırılmışsa (işlev 404 / PGRST202) aynı neden; yine hiçbir şey değişmez.
 const { uygulamaAc, depoOku, modulAc, hammaddeYapiSec } = require("./ortak.js");
 const { TOHUM } = require("./tohum.js");
 
@@ -30,10 +32,15 @@ async function formAc(sayfa) {
 async function calistir(paketKurulu) {
   // Sunucu taklidi: hy_surum (paket var / yok), hy_kart_kullanim_degistir (ilk çağrı KR121, ikinci kabul).
   let rpcSayisi = 0; const rpcGovdeleri = [];
+  // Paket durumu senaryo içinde değişebilir (kurulmamış koşuda 2. adım: hy_surum "2" der ama işlev yok — paket sorudan sonra kaldırıldı).
+  const durum = { surum: paketKurulu, islevYok: !paketKurulu };
+  const yok = (r, ad) => r.fulfill({ status: 404, contentType: "application/json",
+    body: JSON.stringify({ code: "PGRST202", details: null, hint: null, message: `Could not find the function public.${ad} without parameters in the schema cache` }) });
   const onceRota = async (sayfa) => {
-    if (paketKurulu) await sayfa.route("**/rest/v1/rpc/hy_surum**", (r) => r.fulfill({ status: 200, contentType: "application/json", body: "2" }));
+    await sayfa.route("**/rest/v1/rpc/hy_surum**", (r) => durum.surum ? r.fulfill({ status: 200, contentType: "application/json", body: "2" }) : yok(r, "hy_surum"));
     await sayfa.route("**/rest/v1/rpc/hy_kart_kullanim_degistir**", (r) => {
       rpcSayisi++; const g = JSON.parse(r.request().postData() || "{}"); rpcGovdeleri.push(g);
+      if (durum.islevYok) return yok(r, "hy_kart_kullanim_degistir");
       if (rpcSayisi === 1) return r.fulfill({ status: 400, contentType: "application/json",
         body: JSON.stringify({ code: "KR121", details: null, hint: null, message: `KR121: "${"Sünger Test"}" hammaddesi kullanılmış (stok hareketi var) — renk / ölçü kullanımı artık değiştirilemez. Hiçbir şey kaydedilmedi.` }) });
       return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ id: g.p_urun, renk_kullanimi: g.p_yeni_renk, olcu_kullanimi: g.p_yeni_olcu }) });
@@ -100,6 +107,32 @@ async function calistir(paketKurulu) {
     await sayfa.waitForTimeout(1000);
     const u2 = ((await depoOku(sayfa, "stok:items")) || []).find((p) => p.ad === "Sünger Test");
     sonuc.kabul = { kart: u2 ? `${u2.renkKullanimi}/${u2.olcuKullanimi}` : null, ekran: await kart() };
+  }
+  if (!paketKurulu) {
+    // 2a. PAKET YOK, "Belirle" → Renksiz · Ölçüsüz → Kaydet: açık neden, işlev ÇAĞRILMAZ, kart ve ekran değişmez.
+    const ac = () => sayfa.evaluate(() => { const b = [...document.querySelectorAll("[data-hy-ac]")].find((x) => x.getBoundingClientRect().width > 0); if (b) b.click(); return !!b; });
+    const sec = (veri, deger) => sayfa.evaluate(({ veri, deger }) => {
+      const s = [...document.querySelectorAll(`[data-hy-secim="${veri}"]`)].find((x) => x.getBoundingClientRect().width > 0);
+      const set = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value").set; set.call(s, deger); s.dispatchEvent(new Event("change", { bubbles: true }));
+    }, { veri, deger });
+    const kaydetTikla = () => sayfa.evaluate(() => { const b = [...document.querySelectorAll("[data-hy-kaydet]")].find((x) => x.getBoundingClientRect().width > 0); if (b) b.click(); });
+    const durumOku = async () => {
+      const u0 = ((await depoOku(sayfa, "stok:items")) || []).find((p) => p.ad === "Sünger Test");
+      const ekran = await kart();
+      return { ileti: await toastOku(sayfa), kart: u0 ? `${u0.renkKullanimi || "∅"}/${u0.olcuKullanimi || "∅"}` : null, ekranYapi: ekran.yapi, ekranMetin: ekran.metin,
+        secimAcik: await sayfa.evaluate(() => [...document.querySelectorAll("[data-hy-kaydet]")].some((x) => x.getBoundingClientRect().width > 0)), islevCagrisi: rpcSayisi };
+    };
+    sonuc.belirleAcildi = await ac();
+    await sayfa.waitForTimeout(300);
+    await sec("renk", "renksiz"); await sec("olcu", "olcusuz");
+    await kaydetTikla();
+    await sayfa.waitForTimeout(900);
+    sonuc.paketYokBelirle = await durumOku();
+    // 2b. Paket SORUDAN SONRA kaldırılmış: hy_surum "2" der, işlev 404 (PGRST202) → aynı açık neden; kart / ekran değişmez.
+    durum.surum = true;
+    await kaydetTikla();
+    await sayfa.waitForTimeout(900);
+    sonuc.islevBulunamadi = await durumOku();
   }
   sonuc.hatalar = hatalar;
   await tarayici.close();

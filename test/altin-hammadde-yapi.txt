@@ -75,6 +75,23 @@
    "boyutEkle": true,
    "renksizAta": true
   },
+  "belirleAcildi": true,
+  "paketYokBelirle": {
+   "ileti": "Renk / ölçü kullanımı BELİRLENEMEDİ: sunucuda hammadde renk / ölçü paketi (156) kurulu değil. Hiçbir şey kaydedilmedi; kart belirlenmemiş kalır ve bugünkü gibi çalışır.",
+   "kart": "∅/∅",
+   "ekranYapi": "belirlenmemis",
+   "ekranMetin": "Renk / ölçü kullanımı: Belirlenmemiş — seçin — Renkli Renksiz — seçin — Ölçüsüz Beden Boyut Kaydet Vazgeç Kart kullanıldıktan sonra değiştirilemez; seçim mevcut varyantlara uymalı.",
+   "secimAcik": true,
+   "islevCagrisi": 0
+  },
+  "islevBulunamadi": {
+   "ileti": "Renk / ölçü kullanımı BELİRLENEMEDİ: sunucuda hammadde renk / ölçü paketi (156) kurulu değil. Hiçbir şey kaydedilmedi; kart belirlenmemiş kalır ve bugünkü gibi çalışır.",
+   "kart": "∅/∅",
+   "ekranYapi": "belirlenmemis",
+   "ekranMetin": "Renk / ölçü kullanımı: Belirlenmemiş — seçin — Renkli Renksiz — seçin — Ölçüsüz Beden Boyut Kaydet Vazgeç Kart kullanıldıktan sonra değiştirilemez; seçim mevcut varyantlara uymalı.",
+   "secimAcik": true,
+   "islevCagrisi": 1
+  },
   "hatalar": []
  }
 }

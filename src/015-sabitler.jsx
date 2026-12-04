@@ -493,7 +493,7 @@ const VIRMAN_SEBEPLERI = [
   "Hesaplar arası aktarım",
   "Kasa devri",
 ];
-const SURUM = "1.744.116";
+const SURUM = "1.744.118";
 const SURUM_TARIHI = "2026-12-04";
 const SURUM_NOTU = "Hammadde açarken renk kullanımı (Renkli / Renksiz) ve ölçü kullanımı (Ölçüsüz / Beden / Boyut) belirleniyor; kart kullanılınca değiştirilemiyor (sunucu paketi 156 ile)";
 
@@ -526,6 +526,7 @@ function donemKilidiEngel(tarihler, showToast, islem = "Kayıt") {
 const SAYFA_SEKMESI_ALANI = { muhasebe: "odemetahsilat", cekler: "odemetahsilat", odemerapor: "odemetahsilat", bankaexcel: "odemetahsilat", teklif: "siparis" };   // teklif: v1.723.0, Sipariş'in alt sekmesi
 
 const SURUM_GECMISI = [
+  { surum: "1.744.118", tarih: "04.12.2026", eklenen: [], degisen: [], duzeltilen: ["Sunucuda renk / ölçü paketi kurulu değilken kartta \"Belirle\" açık nedenle duruyor: kart değişmiyor, kaydedilmiş gibi görünmüyor", "Ürün kartı alanlarının yalnız sunucu paketi kuruluyken gönderilmesi ve sunucu ret iletisinin tam gösterilmesi 1.744.116 ile aynı (1.744.116 yayınlanmadı)"] },
   { surum: "1.744.116", tarih: "04.12.2026", eklenen: ["Yeni hammaddede renk kullanımı (Renkli / Renksiz) zorunlu seçiliyor; ölçü kullanımı \"beden/ölçü yok\" ve Ölçü Tipi seçiminden geliyor", "Stok kartında \"Renk / ölçü kullanımı\" satırı: eski kartta belirlenebiliyor, kullanılmamış kartta düzeltilebiliyor (kullanılmış kartı sunucu kilitliyor)"], degisen: ["Renk / ölçü kullanımı belirlenmiş hammaddede yalnız uygun renk / ölçü eklenebiliyor; renksiz hammaddenin reçete renk seçicisinde başka renk sunulmuyor; \"Renksiz varyanta renk ata\" yalnız belirlenmemiş kartta"], duzeltilen: [] },
   { surum: "1.744.114", tarih: "03.12.2026", eklenen: [], degisen: ["Çöp kutusunda \"İçerik\" ham veri yerine okunur özet gösteriyor: müşteri / ürün adları, tarihler, tutarlar, durum; sipariş ve teklif kalemleri, ürün varyantları, üretim beden dağılımı ve proses adımları tablo olarak. Ham kayıt \"Teknik ayrıntı (ham kayıt)\" düğmesiyle açılıyor; şifre benzeri alanların değeri orada da gizli. Müşteri / ürün silinmişse kayıtta saklı adı gösteriliyor. Teklif türü filtrede adıyla görünüyor"], duzeltilen: [] },
   { surum: "1.744.112", tarih: "03.12.2026", eklenen: [], degisen: [], duzeltilen: ["İş verilirken verilen hammadde teslimde, aynı hammadde / renk / boy için bu teslimde adedi olan reçete satırına tek satır olarak bağlanıyor (önceden kartın ilk satırına bağlanıyor, o beden emirde yoksa teslim KR089 ile reddediliyordu). Uygun satır yoksa teslim açıklayıcı iletiyle duruyor. Tek satır beden bazında dağılım göstermez"] },
