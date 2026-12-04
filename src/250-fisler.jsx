@@ -474,7 +474,7 @@ function FislerModule({ tanimlar, kapsam, muhasebe, cariler, stok, siparisler, u
                           const gecerlilik = fisGecerliligi(f);
                           const uretimFisi = URETIM_FIS_TIPLERI.includes(f.tip);
                           const kaynaklar = uretimFisi ? [] : fisSiparisKaynaklari(f, siparisler);
-                          const etkiSatirlari = fisIptalEtkiSatirlari(fisIptalEtkisi(f, stok));
+                          const etkiSatirlari = fisIptalEtkiSatirlari(fisIptalEtkisi(f, stok, siparisler));
                           const mevcutlar = kaynaklar.filter((k) => k.durum === "mevcut");
                           return (
                             <div data-fis-iptal-onay={f.fisNo || f.key} style={{ fontSize: 12, color: "var(--erp-text)", marginBottom: 8, display: "grid", gap: 6 }}>
@@ -509,10 +509,14 @@ function FislerModule({ tanimlar, kapsam, muhasebe, cariler, stok, siparisler, u
                               <div>
                                 <div style={{ fontWeight: 700, color: "var(--erp-text-2)" }}>Fiş iptal edilirse</div>
                                 {etkiSatirlari.length === 0 && <div data-fis-iptal-etki="yok">Fişte stok ya da cari hareketi görünmüyor.</div>}
-                                {etkiSatirlari.map((t, i) => <div key={i} data-fis-iptal-etki={t.startsWith("Stok") ? "stok" : t.startsWith("Cari") ? "cari" : "kasa"}>• {t}</div>)}
-                                {mevcutlar.length > 0 && (
-                                  <div data-fis-iptal-etki="siparis" style={{ color: "var(--erp-warn)", fontWeight: 700 }}>
-                                    • {mevcutlar.map((k) => k.siparisNo).join(", ")} siparişinin teslim edilen (karşılanan) miktarı bu fişin satırları kadar geri alınır.
+                                {etkiSatirlari.map((t, i) => {
+                                  const tur = t.startsWith("Stok") ? "stok" : t.startsWith("Cari") ? "cari" : t.startsWith("Sipariş") ? "siparis" : "kasa";
+                                  return <div key={i} data-fis-iptal-etki={tur} style={tur === "siparis" ? { color: "var(--erp-warn)", fontWeight: 700 } : undefined}>• {t}</div>;
+                                })}
+                                {/* Kalem kimliği olmayan (eski) bağda kalem başına miktar söylenemez — genel uyarı kalır. */}
+                                {mevcutlar.filter((k) => !etkiSatirlari.some((t) => t.startsWith(`Sipariş ${k.siparisNo}:`))).length > 0 && (
+                                  <div data-fis-iptal-etki="siparis-genel" style={{ color: "var(--erp-warn)", fontWeight: 700 }}>
+                                    • {mevcutlar.filter((k) => !etkiSatirlari.some((t) => t.startsWith(`Sipariş ${k.siparisNo}:`))).map((k) => k.siparisNo).join(", ")} siparişinin teslim durumu bu fişin satırlarına göre yeniden hesaplanır.
                                   </div>
                                 )}
                               </div>

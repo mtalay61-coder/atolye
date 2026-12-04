@@ -88,7 +88,7 @@
     "• Stok: Bot · Siyah · 41 — 2 çift stoğa geri girer",
     "• Stok: Bot · Siyah · 42 — 1 çift stoğa geri girer",
     "• Cari: Müşteri B — 6.300,00 ₺ borç kaydı kaldırılır",
-    "• SAT-1 siparişinin teslim edilen (karşılanan) miktarı bu fişin satırları kadar geri alınır.",
+    "• SAT-1 siparişinin teslim durumu bu fişin satırlarına göre yeniden hesaplanır.",
     "Bu fişin tüm hareketleri iptal edilsin mi? Bu işlem geri alınamaz."
    ]
   }
@@ -124,7 +124,7 @@
     "Fiş iptal edilirse",
     "• Stok: Bot · Siyah · 41 — 2 çift stoğa geri girer",
     "• Cari: Müşteri B — 1.800,00 ₺ borç kaydı kaldırılır",
-    "• SAT-1 siparişinin teslim edilen (karşılanan) miktarı bu fişin satırları kadar geri alınır.",
+    "• SAT-1 siparişinin teslim durumu bu fişin satırlarına göre yeniden hesaplanır.",
     "Bu fişin tüm hareketleri iptal edilsin mi? Bu işlem geri alınamaz."
    ]
   }

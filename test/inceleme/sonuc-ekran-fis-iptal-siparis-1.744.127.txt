@@ -1,0 +1,45 @@
+ekran-fis-iptal-siparis · istemci 1.744.127 · şablon b17_156 · gerçek yerel PostgreSQL · cari para birimi USD
+
+■ 1 · Cari › Ekran Müşteri › Satış › Siparişten seç (SAT-A, SAT-B) + siparişsiz KART-A × 1 @ 10
+  siparişten seç listesi: ["SAT-A","SAT-B"]
+  fiş SF-261204001 · bildirim: Satış fişi kaydedildi — SF-261204001 · 3 kalem · 710 $ Geri al
+  sunucu · {"stok":[["KART-A",-5,false],["KART-A",-1,false],["KART-B",-4,false]],"cari":[["Borç",10,"USD",false],["Borç",200,"USD",false],["Borç",500,"USD",false]],"fisIptal":false}
+  stok satırlarının bağı · [["KART-A",-5,"sp-a","kl-a"],["KART-A",-1,null,null],["KART-B",-4,"sp-b","kl-b"]] · fiş başlığı {"siparis_id":null,"siparis_no":null}
+  kalemler (kesimden sonra) · {"SAT-A":{"karsilanan":5,"durum":"Tamamlandı"},"SAT-B":{"karsilanan":4,"durum":"Tamamlandı"}}
+  ✓ 1a · üç stok satırı: SAT-A kalemine 5, SAT-B kalemine 4, siparişsiz 1
+  ✓ 1b · karşılanan kesimle arttı (SAT-A 5, SAT-B 4)
+
+■ 2 · Fişler › sağ tık › Sil → özet; özet açıkken ve 4 sn beklerken yazma yok
+  menü Sil seçildi: true
+    │ Fiş geçerli — 3 stok, 3 cari hareketi yürürlükte. Kaynağın durumu fişin geçerliliğini değiştirmez.
+    │ Kaynak
+    │ • Sipariş SAT-A: mevcut (Tamamlandı) · 1 stok, 1 cari satırı
+    │ • Sipariş SAT-B: mevcut (Tamamlandı) · 1 stok, 1 cari satırı
+    │ • Sipariş bağı olmayan: 1 stok, 1 cari satırı
+    │ Fiş iptal edilirse
+    │ • Stok: KART-A · Siyah · 40 — 6 çift stoğa geri girer
+    │ • Stok: KART-B · Siyah · 40 — 4 metre stoğa geri girer
+    │ • Cari: Ekran Müşteri — 710,00 $ borç kaydı kaldırılır
+    │ • Sipariş SAT-A: KART-A · Siyah · 40 — teslim edilen (karşılanan) 5 çift azalır
+    │ • Sipariş SAT-B: KART-B · Siyah · 40 — teslim edilen (karşılanan) 4 metre azalır
+    │ Bu fişin tüm hareketleri iptal edilsin mi? Bu işlem geri alınamaz.
+  dinleyici çalışıyor: özetten önce 18 istek görüldü (7 yazma — fiş kesimi)
+  özet sırasında istekler: 0 ([])
+  ✓ 2a · özet gösterilirken ağda yazma isteği yok (POST/PATCH/PUT/DELETE)
+  ✓ 2b · özet gösterilirken veritabanında değişen tablo yok
+  ✓ 2c · Vazgeç sonrası da değişen tablo yok
+  özetten beklenen · stok {"KART-A|çift":6,"KART-B|metre":4} · cari {"USD":-710} · karşılanan {"SAT-A":-5,"SAT-B":-4}
+  ✓ 2d · özette iki kaynak ayrı ve mevcut + siparişsiz satır sayılı
+  ✓ 2e · özette kalem başına karşılanan satırı (SAT-A 5 çift, SAT-B 4 metre); genel uyarı yok
+
+■ 3 · Sil › Evet → sunucu fis_iptal; gerçek fark özetle karşılaştırılır
+  bildirim: "SF-261204001" iptal edildi — 3 stok, 3 cari satırı
+  kalemler · önce {"SAT-A":{"karsilanan":5,"durum":"Tamamlandı"},"SAT-B":{"karsilanan":4,"durum":"Tamamlandı"}} · sonra {"SAT-A":{"karsilanan":0,"durum":"Bekliyor"},"SAT-B":{"karsilanan":0,"durum":"Bekliyor"}}
+  gerçek fark · stok {"KART-A|çift":6,"KART-B|metre":4} · cari {"USD":-710} · sunucu {"stok":[["KART-A",-5,true],["KART-A",-1,true],["KART-B",-4,true]],"cari":[["Borç",10,"USD",true],["Borç",200,"USD",true],["Borç",500,"USD",true]],"fisIptal":true}
+  ✓ 3a · fiş ve bütün satırları sunucuda iptal
+  ✓ 3b · stok: gerçek fark = özet (ürün + birim başına, yön dahil)
+  ✓ 3c · cari: gerçek bakiye farkı = özet (para birimi başına, yön dahil)
+  ✓ 3d · karşılanan: gerçek fark = özet (sipariş başına)
+  sipariş durumu · SAT-A: Tamamlandı → Bekliyor · SAT-B: Tamamlandı → Bekliyor
+
+── 11 geçti · 0 kaldı ──

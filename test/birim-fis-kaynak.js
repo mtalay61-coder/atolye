@@ -136,5 +136,24 @@ bekle("ekranda para birimi ve birim her satırda yazılı", fisIptalEtkiSatirlar
   "Cari: Müşteri B — 10,00 € peşin tahsilat satırı ve kasa / banka hareketi iptal edilir",
 ]);
 
+console.log("Siparişin karşılananı (kalem başına):");
+// Sunucu fis_iptal karşılananı hareketlerden yeniden sayar; kalem başına düşüş = o kaleme bağlı stok satırlarının miktarı.
+const sipFis = { fisNo: "SF-10", hareketler: [
+  { kaynakTip: "stok", id: "s1", urunId: "u1", renk: "Siyah", beden: "41", miktar: -3, siparisId: "sip-mevcut", siparisNo: "SAT-1", kalemId: "k1" },
+  { kaynakTip: "stok", id: "s2", urunId: "u1", renk: "Siyah", beden: "41", miktar: -2, siparisId: "sip-mevcut", siparisNo: "SAT-1", kalemId: "k1" },
+  { kaynakTip: "stok", id: "s3", urunId: "u2", renk: "Siyah", beden: "41", miktar: -1.5, siparisId: "sip-eski", siparisNo: "SAT-5", kalemId: "k9" },
+  { kaynakTip: "stok", id: "s4", urunId: "u1", renk: "Siyah", beden: "41", miktar: -1 },
+  { kaynakTip: "stok", id: "s5", urunId: "u1", renk: "Siyah", beden: "42", miktar: -4, siparisId: "sip-silinmis", siparisNo: "SAT-4", kalemId: "k4" },
+  { kaynakTip: "stok", id: "s6", urunId: "u1", renk: "Siyah", beden: "42", miktar: -2, siparisNo: "SAT-1", kalemId: "k1" },
+] };
+const sipEtki = fisIptalEtkisi(sipFis, STOK, SIPARISLER);
+bekle("kalem başına toplam; bulunamayan sipariş ve kimliksiz bağ satır üretmez; birimler ayrı",
+  sipEtki.siparis.map((k) => [k.siparisNo, k.urunAd, k.olcu, k.miktar, k.birim]), [["SAT-1", "Bot", "41", 5, "çift"], ["SAT-5", "Deri", "41", 1.5, "metre"]]);
+bekle("ekran satırı", fisIptalEtkiSatirlari(sipEtki).filter((t) => t.startsWith("Sipariş")), [
+  "Sipariş SAT-1: Bot · Siyah · 41 — teslim edilen (karşılanan) 5 çift azalır",
+  "Sipariş SAT-5: Deri · Siyah · 41 — teslim edilen (karşılanan) 1,5 metre azalır",
+]);
+bekle("sipariş listesi verilmezse sipariş satırı yok", fisIptalEtkisi(sipFis, STOK).siparis, []);
+
 console.log(hata ? "\nBAŞARISIZ" : "\nTAMAM");
 process.exit(hata);

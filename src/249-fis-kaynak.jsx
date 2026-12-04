@@ -92,7 +92,7 @@ function fisGecerliligi(f) {
 //   stok: ürün + renk + ölçü başına net miktar; iptalde ters yöne döner (çıkış stoğa geri girer, giriş stoktan düşer).
 //   cari: cari + yön + para birimi başına tutar; o kayıt kaldırılır. Peşin (kasaya bağlı) satır ayrıca işaretlenir.
 // Döner: { stok: [{ urunId, urunAd, renk, olcu, birim, miktar, iptalde }], cari: [{ cariId, cariAd, yon, paraBirimi, tutar, pesin }], kasaSatir }
-function fisIptalEtkisi(f, stok) {
+function fisIptalEtkisi(f, stok, siparisler) {
   const hareketler = (f && f.hareketler) || [];
   const urunler = new Map();
   (stok || []).forEach((u) => { if (u && u.id != null) urunler.set(String(u.id), u); });
@@ -121,7 +121,23 @@ function fisIptalEtkisi(f, stok) {
     c.tutar = Math.round((c.tutar + (Number(h.tutar) || 0)) * 100) / 100;
     cariMap.set(anahtar, c);
   });
-  return { stok: stokEtkisi, cari: [...cariMap.values()], kasaSatir: hareketler.filter((h) => h.kaynakTip === "kasa").length };
+  // SİPARİŞ KALEMİ (gerçek PG sınamasıyla eklendi): kalem bağlı (siparisId + kalemId) stok satırı iptal edilince sunucu o kalemin
+  // karşılananını hareketlerden yeniden hesaplar (`fis_kalem_karsilanan_yenile`) — satırın miktarı kadar düşer. Kalem başına, birimiyle.
+  // Siparişi bu cihazda bulunamayan bağ listelenmez (ne olacağını söyleyemeyiz); iptalle çözülmüş bağın kalem kimliği istemcide yok.
+  const sipKayit = new Map(); (siparisler || []).forEach((x) => { if (x && x.id != null) sipKayit.set(String(x.id), x); });
+  const sipMap = new Map();
+  hareketler.filter((h) => h.kaynakTip === "stok" && h.siparisId && h.kalemId && !h.uretimId).forEach((h) => {
+    const kayit = sipKayit.get(String(h.siparisId));
+    if (!kayit) return;
+    const u = urunler.get(String(h.urunId)) || {};
+    const anahtar = `${h.siparisId}|${h.kalemId}`;
+    const x = sipMap.get(anahtar) || { siparisId: String(h.siparisId), siparisNo: kayit.siparisNo, siparisDurum: kayit.durum || "", kalemId: String(h.kalemId),
+      urunAd: h.urunAd || u.ad || "?", renk: h.renk || "", olcu: h.beden || h.olcu || "", birim: h.birim || u.birim || "", miktar: 0 };
+    x.miktar = Math.round((x.miktar + Math.abs(Number(h.miktar) || 0)) * 1000) / 1000;
+    sipMap.set(anahtar, x);
+  });
+  return { stok: stokEtkisi, cari: [...cariMap.values()], siparis: [...sipMap.values()].filter((x) => x.miktar !== 0),
+    kasaSatir: hareketler.filter((h) => h.kaynakTip === "kasa").length };
 }
 
 // Ekran metinleri — tek yerden (onay penceresi, menü ipucu ve testler aynı cümleyi okur).
@@ -147,6 +163,7 @@ function fisIptalEtkiSatirlari(etki) {
   const cariS = etki.cari.map((c) => c.pesin
     ? `Cari: ${c.cariAd} — ${para(c.tutar, c.paraBirimi)} peşin ${c.yon === "Alacak" ? "tahsilat" : "ödeme"} satırı ve kasa / banka hareketi iptal edilir`
     : `Cari: ${c.cariAd} — ${para(c.tutar, c.paraBirimi)} ${c.yon === "Alacak" ? "alacak" : "borç"} kaydı kaldırılır`);
+  const sipS = (etki.siparis || []).map((x) => `Sipariş ${x.siparisNo}: ${[x.urunAd, x.renk, x.olcu].filter(Boolean).join(" · ")} — teslim edilen (karşılanan) ${sayi(x.miktar, x.birim)} azalır`);
   const kasaS = etki.kasaSatir && !etki.cari.some((c) => c.pesin) ? [`Kasa / banka: ${etki.kasaSatir} hareket iptal edilir`] : [];
-  return [...stokS, ...cariS, ...kasaS];
+  return [...stokS, ...cariS, ...sipS, ...kasaS];
 }
