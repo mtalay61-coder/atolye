@@ -1,0 +1,28 @@
+şablon b12_vosyr17 · rct sürüm 17
+— A · Reçete kaydı (oturum açmış kullanıcı, rct_recete_koru tetikleyicisi devrede)
+  A1 kayıt: KABUL
+  A2 kayıttan sonra satırlar (sunucu kimlik yazdı mı?):
+     s-bos: renk= renkId=∅ beden= olcuId=∅
+     s-fus: renk=Standart renkId=r-std beden=Standart olcuId=∅
+     s-sun: renk=Standart renkId=∅ beden=Standart olcuId=∅
+— B · Teslimde tüketim (istemcinin gönderdiği yük: renk/beden adları, kimlik yok)
+  B1 'Standart' ve boş adlı satır: KABUL · iş teslim: t
+     SÜNGER önce: v-sun-0[renksiz/ölçüsüz]=0
+     SÜNGER sonra: v-sun-0[renksiz/ölçüsüz]=-4
+  B2 yük gerçek 'Standart' kaydının kimliğini taşısa da: KABUL · SÜNGER: v-sun-0[renksiz/ölçüsüz]=-8
+  B3 eski biçim (renk 'Standart' + gerçek Standart kimliği, varyant o kayda bağlı): KABUL
+     FUSPET önce: v-fus-std[Standart/ölçüsüz]=0
+     FUSPET sonra: v-fus-std[Standart/ölçüsüz]=0 vry-d2f47a054cb64d3589209537870bd2cb[renksiz/ölçüsüz]=-2
+— C · Tanımlar'da adı 'Standart' olan GERÇEK renk kaydının adı değişirse (tanim_renk_ad_degistir, yayındaki tek ad değiştirme yolu)
+  C1 ad değişikliği: KABUL
+  C2 satırlar ad değişikliğinden sonra:
+     s-bos: renk= renkId=∅ beden= olcuId=∅
+     s-fus: renk=Naturel renkId=r-std beden=Standart olcuId=∅
+     s-sun: renk=Naturel renkId=r-std beden=Standart olcuId=∅
+  C3 istemci yeni reçeteyle teslim eder (renk 'Naturel'): KABUL
+     SÜNGER: v-sun-0[renksiz/ölçüsüz]=-10 vry-09b67b25cd5a44cb960a983692720104[Naturel/ölçüsüz]=-2
+  C4 eski ekrandan (renk 'Standart'): KR083: "MODEL-T" reçetesinde "SÜNGER" satırının rengi "Naturel"; tüketim satırı başka bir renk gösteriyor ("Standart") — reçete değişmiş olabilir. Teslim kaydedilmedi, hiçbir şey yazılmadı. Sayfayı yen
+— D · Ad değişikliğinden SONRA eski ad 'Standart' ile gelen yeni yazmalar (tanim_ad_guncel tetikleyicisi)
+  D1 renksiz hammadde rezervasyonu (renk 'Standart'): KABUL → yazılan renk: Naturel
+  D2 reçeteye yeni renksiz satır: KABUL → s-yeni: renk=Standart renkId=∅ beden=Standart olcuId=∅
+  D3 başka bir renge 'Standart' adı verilmek istenirse: KR026: "Standart" başka bir rengin eski adı — bu ada eski kayıtlar bağlı olabilir; Yönetici eski adı serbest bırakmadan bu ad verile
