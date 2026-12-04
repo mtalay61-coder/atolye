@@ -22,15 +22,17 @@ Ek iki koşul (koddan):
 |---|---|---|---|---|---|---|---|
 | 0 | (yayında) | main `dcd23b7` | 1.744.124 | — | — | Paket R 17 | — |
 | 1 | Tüketim hassasiyeti | `claude/tuketim-hassasiyet`, #400 | **1.744.130** | **1.744.131** | 1.744.124 (fark yalnız sürüm satırları) | 163 → Paket R 18 (istemciden SONRA) | önce 163 geri al, sonra `surum.json` → 131 |
-| 2 | Planlama bütünlüğü | `claude/planlama-butunluk`, #401 (taslak) | **1.744.132** | **1.744.133** | 1.744.130 (#400 hâli) | yok | `surum.json` → 133 |
-| 3 | Ambalaj | ayrı yerel dal (başlamadı) | 1.744.134 | 1.744.135 | 1.744.132 | belirlenecek | belirlenecek |
+| 2 | Planlama bütünlüğü | `claude/planlama-butunluk`, #401 (taslak) | **1.744.134** | **1.744.135** | 1.744.130 (#400 hâli) | yok | `surum.json` → 135 |
+| 3 | Ambalaj | ayrı yerel dal (başlamadı) | 1.744.136 | 1.744.137 | 1.744.134 | belirlenecek | belirlenecek |
+
+Boş bırakılan numaralar: **1.744.129** (eski geri dönüş, adaydan düşüktü), **1.744.132 / 1.744.133** (#401 ilk derlemesi 132'ydi; yayınlanmadı, yeni kodla aynı numarayı yeniden derlemeyi `yap.sh` engeller → 134). Hiçbiri `surum.json`'a yazılmaz.
 
 Kurallar:
-- #401, #400 main'e girdikten sonra güncel main üzerine yeniden kurulur; numarası değişmez (132), çünkü 131 #400'ün geri dönüşüne ayrıldı.
+- #401, #400 main'e girdikten sonra güncel main üzerine yeniden kurulur; numarası değişmez (134), çünkü 131 #400'ün geri dönüşüne ayrıldı.
 - **#400 geri alındıktan sonra** #401 yayınlanmaz: #401 #400'ün kodunu içerir. Önce #400'ün sorunu çözülür, numaralar o anki en yüksekten
   yeniden verilir (bu tablo güncellenir).
-- #401 yayındayken #400'ün kendisi geri alınmak istenirse 133 yetmez (133 = 130 kodu, #400 içinde). O durumda 124 kodu **yeni ve daha
-  yüksek** bir numarayla derlenir (ör. 1.744.136) ve önce 163 geri alınır. Eski numaraya (131) dönülmez: açık cihazlar geçmez.
+- #401 yayındayken #400'ün kendisi geri alınmak istenirse 135 yetmez (135 = 130 kodu, #400 içinde). O durumda 124 kodu **yeni ve daha
+  yüksek** bir numarayla derlenir (ör. 1.744.138) ve önce 163 geri alınır. Eski numaraya (131) dönülmez: açık cihazlar geçmez.
 - Geri dönüş dosyası `yap.sh` ile, geri aldığı kodun commit'inden derlenir; yayındaki dosyayla farkı yalnız sürüm satırları olmalı (`diff`).
 
 ## #400 — inceleme özeti (birleştirme / kurulum / yayın onayı YOK)
@@ -52,7 +54,8 @@ Salt okur 164: geçmiş farkların dökümü (geçmiş hareket DÜZELTİLMEZ).
 | JS ↔ PG eşitliği | 20 009 çift, 0 fark |
 | **Geri dönüş 1.744.131 + R17** | **9/9, ÖNCE ile aynı** (`sonuc-ekran-tuketim-hassasiyet-1.744.131-r17.txt`) |
 | **Geri dönüş 1.744.131 + R18** | **2/2: reçeteli teslim KR093, hiçbir şey yazılmadı** → önce 163 geri alınır |
-| Sürüm sırası (`birim-surum-sirasi.js`) | 12/12 |
+| **Geri dönüş SIRASI: 130+R18 → 163 geri al (R17) → 130+R17 → 131+R17**, geçmiş satır parmak izi | **14/14** (`sonuc-geri-donus-sirasi.txt`, `geri-donus-sirasi-sina.sh`) |
+| Sürüm sırası (`birim-surum-sirasi.js`) | 13/13 |
 | `kosu.sh` | birim + tarayıcı senaryoları temiz (aday 130 ile) |
 
 **Dosyalar ve parmak izleri:**
