@@ -53,7 +53,9 @@ türü o tür. Kart satırı `FOR SHARE` okunur (aynı anda kart düzeltmesiyle 
   birlikte gönderir → öteki alan yazılır, bu iki alan yazılmaz; upsert / RLS yolu aynı. Yeni kart (INSERT) değerle açılabilir.
 
 **Kullanım kilidi — "kullanılmış" (`hy_kart_kullanim_nedeni`, ilk bulunan neden iletide):**
-1. iptal edilmemiş stok hareketi · 2. stok rezervasyonu · 3. herhangi bir reçetede hammadde olarak geçmesi ·
+1. iptal edilmemiş stok hareketi · 2. BEKLEYEN stok rezervasyonu (kalan > 0 ve bağlı üretim duruyor ya da üretim numarası yok — uygulamanın
+   rezervasyon görünümüyle aynı; yetim / kapanmış satır kilitlemez. Neden: 158 canlı sonucu, reçete temizliğinden sonra 14 kartı kilitleyen 25
+   rezervasyonun 25'i yetimdi) · 3. herhangi bir reçetede hammadde olarak geçmesi ·
 4. **açık ya da kapanmış üretime verilmiş malzeme** (`uretim_atamalari.ek.verilenHammaddeler` — anahtardaki kart ya da `urunId`) ·
 5. tamir malzemesi (`uretim_atamalari.tamir_hammaddeler`) ·
 6. **sipariş / kalem / üretim ambalaj tercihi** (`siparisler.ambalaj`, `siparis_kalemleri.ambalaj`, `uretim.ambalaj` — eski `{urunId}` biçimi
@@ -125,7 +127,7 @@ Uygulama kararları:
   `hammadde-kurulum-sina.sh` dosyayı gerçekten kurarak sınar.
 
 Sınamalar (`test/inceleme/sonuc-hammadde-yapi/`):
-- `156-sunucu.txt` (`hammadde-yapi-sina.sh`) — 84/84: V varyant, K kart işlevi, U kullanım kilidi (her neden ayrı), B bayat cihaz,
+- `156-sunucu.txt` (`hammadde-yapi-sina.sh`) — 87/87 (U3b–U3d rezervasyon sınıfları dahil): V varyant, K kart işlevi, U kullanım kilidi (her neden ayrı), B bayat cihaz,
   R reçete denetimi, P satır koruma ayrımı, A ad değişikliği değişmezliği, T temel katman bilgisi.
 - `156-kurulum-geri-al.txt` (`hammadde-kurulum-sina.sh`) — LF ve CRLF: kurulum ve ikinci kurulum temiz; alan doluyken geri alma
   reddedilir (veri kaybı yok), boşken her şeyi kaldırır.
@@ -144,3 +146,13 @@ Canlı kurulum, `main`, `surum.json`, yayın: ayrı onay.
   karşılaştırılan referans yanlıştır. Doğrulama: R'siz şablonda (`b12_vosy`) takım 149/149, G2 geçer.
 - **Stok güvenliğine etkisi: yok.** Geri alma doğrulanmış Y yolunu geri getirir; G2'nin öteki alanları (stok, reçete, varyant) AYNI.
   156 paketli ve paketsiz şablonda aynı satır, aynı nedenle kalıyor. Takımın referansı düzeltilmedi (R deposunun dosyası; ayrı iş).
+
+## 9. Reçete temizliği sonrası (4 Aralık, canlı salt okur 157 / 158)
+
+- Kullanıcı reçetelerin hepsini sildi (yeniden temiz giriş için). 157: reçete satırı 0 · verilmiş, teslim alınmamış iş 0.
+- 157 hammadde: 22 kart · 8 serbest · 14 "kullanımda" — 14'ünün de TEK nedeni stok rezervasyonu, hiçbirinde stok hareketi yok.
+- 158: 25 rezervasyon satırının 25'i YETİM (bağlı üretim silinmiş), açık-geçerli 0, kapanmış 0. Uygulama bunları zaten göstermiyor.
+- Karar (yerel): 156 kilidi yalnız bekleyen rezervasyonu sayar (§3). Bu kuralla 22 kartın 22'si serbest → renk / ölçü kullanımı
+  reçeteler girilmeden önce kartta seçilebilir. Yetim satırların silinmesi kilit için GEREKMİYOR; isteğe bağlı temizlik (uygulamanın veri
+  denetimindeki yetim rezervasyon düğmesi) canlı yazmadır, ayrı onay.
+- Önerilen sıra: 156 + 1.744.116 kurulumu (onay) → kartlarda renk / ölçü seçimi → reçetelerin yeniden girişi (her satır KR123 denetiminde).

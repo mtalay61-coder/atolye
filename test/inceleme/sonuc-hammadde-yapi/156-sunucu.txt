@@ -33,6 +33,9 @@ hammadde-yapi-sina · şablon b17_156
   ✓ U1 stok hareketi: KR121
   ✓ U2 iptal edilmiş hareket kullanım sayılmaz
   ✓ U3 stok rezervasyonu: KR121
+  ✓ U3b YETİM rezervasyon (bağlı üretim silinmiş) kilitlemez
+  ✓ U3c bağlı üretimi DURAN açık rezervasyon: KR121
+  ✓ U3d tamamen tüketilmiş (kapanmış) rezervasyon kilitlemez
   ✓ U4 bir reçetede hammadde: KR121
   ✓ U5 açık üretim işinde VERİLEN malzeme (ek.verilenHammaddeler anahtarı): KR121
   ✓ U6 verilen malzeme yalnız değerdeki urunId ile: KR121
@@ -98,4 +101,4 @@ hammadde-yapi-sina · şablon b17_156
   · T1 stk_varyant_coz(h-ad, r-std, ad 'Standart') — var olan varyant: SONUC v-ad
   · T2 aynı kayıt ad 'Naturel' ile: SONUC v-ad
   · T3 R17 reçete tüketim çözücüsü (rct_varyant_coz, satır 107-108 / 124-125): satırın renk ADI yer tutucuysa renk kimliği DÜŞÜRÜLÜR → renkli kartta adı 'Standart' olan gerçek kayda bağlı satır (R12) tüketimde renksiz varyant arar; renkli kartta renksiz varyant açılamaz (KR120) → beklenen: teslim durur (yanlış stoktan düşmez) — KODDAN OKUNDU, uçtan uca sınanmadı. Karar maddesi: R17'de belirlenmiş kartlar için ad yerine kimlik
-SONUÇ: 84 geçti, 0 kaldı
+SONUÇ: 87 geçti, 0 kaldı

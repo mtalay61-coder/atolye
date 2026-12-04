@@ -25,7 +25,14 @@ ham as (
   select h.id, h.ad,
     case
       when exists (select 1 from public.stk_hareket x where x.urun_id = h.id and not x.iptal) then 'stok hareketi var'
-      when exists (select 1 from public.stok_rezervasyonlari s where s.urun_id = h.id) then 'stok rezervasyonu var'
+      -- REZERVASYON (4 Aralık, 158 canlı: 25 satırın 25'i yetim): yalnız GERÇEKTEN BEKLEYEN ihtiyaç kilitler — kalan > 0 ve bağlı
+      -- üretim duruyor (ya da üretim numarası yok). Uygulamanın kendi görünümüyle aynı kural (020 gecerliRezervasyonlar: üretimi
+      -- listede olmayan rezervasyon kapanmış sayılır). Yetim / tamamen tüketilmiş satır kartı kilitlemez; tüketildiyse stok hareketi
+      -- zaten ilk koşulda kilitler.
+      when exists (select 1 from public.stok_rezervasyonlari s where s.urun_id = h.id
+                    and coalesce(s.miktar, 0) - coalesce(s.tuketilen, 0) > 0
+                    and (nullif(btrim(coalesce(s.uretim_no, '')), '') is null
+                         or exists (select 1 from public.uretim ur where ur.siparis_no::text = s.uretim_no::text))) then 'stok rezervasyonu var'
       when exists (select 1 from public.urunler u, jsonb_array_elements(case when jsonb_typeof(u.recete) = 'array' then u.recete else '[]'::jsonb end) x
                     where x ->> 'hammaddeUrunId' = h.id) then 'bir reçetede hammadde'
       when exists (select 1 from public.uretim_atamalari a,
