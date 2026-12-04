@@ -1,10 +1,15 @@
-R17 REGRESYONU — aynı takım, şablon b12_vosyr17 (R17) ve b17_156 (R17 + 156 uygula.sql), 4 Aralık
-r-grup-kapsam: R17 [SONUÇ: 39 geçti · 0 kaldı] · R17+156 [SONUÇ: 39 geçti · 0 kaldı]
-r-isaretsiz: R17 [SONUÇ: 32 geçti · 0 kaldı] · R17+156 [SONUÇ: 32 geçti · 0 kaldı]
-r-kismi-32: R17 [SONUÇ: 24 geçti · 0 kaldı] · R17+156 [SONUÇ: 24 geçti · 0 kaldı]
-r-beden-kapsam: R17 [SONUÇ: 14 geçti · 0 kaldı] · R17+156 [SONUÇ: 14 geçti · 0 kaldı]
-r-recete-acik: R17 [SONUÇ: 24 geçti · 0 kaldı] · R17+156 [SONUÇ: 24 geçti · 0 kaldı]
-r-teslim-beden: R17 [SONUÇ: 64 geçti · 0 kaldı] · R17+156 [SONUÇ: 64 geçti · 0 kaldı]
-surum-kapisi: R17 [SONUÇ: 10 geçti · 0 kaldı] · R17+156 [SONUÇ: 10 geçti · 0 kaldı]
-r-sunucu: R17 [SONUÇ: 148 geçti · 1 kaldı] · R17+156 [SONUÇ: 148 geçti · 1 kaldı]
-r17-tam: R17 [== s-sunucu: SONUÇ: 30 geçti · 0 kaldı] · R17+156 [== s-sunucu: SONUÇ: 30 geçti · 0 kaldı]
+R17 REGRESYONU — aynı takım, şablon b12_vosyr17 (R17) ve b17_156 (R17 + 156 uygula.sql, 2. sürüm, hy_surum 2), 4 Aralık
+Satır farkı: zaman damgalı satırlar dışarıda; kalan tek fark her takımın başlık satırındaki şablon adı (2 satır = 1 değişiklik).
+r-grup-kapsam: R17 [SONUÇ: 39 geçti · 0 kaldı] · R17+156 [SONUÇ: 39 geçti · 0 kaldı] · zaman damgası dışı satır farkı: 2
+r-isaretsiz: R17 [SONUÇ: 32 geçti · 0 kaldı] · R17+156 [SONUÇ: 32 geçti · 0 kaldı] · zaman damgası dışı satır farkı: 2
+r-kismi-32: R17 [SONUÇ: 24 geçti · 0 kaldı] · R17+156 [SONUÇ: 24 geçti · 0 kaldı] · zaman damgası dışı satır farkı: 2
+r-beden-kapsam: R17 [SONUÇ: 14 geçti · 0 kaldı] · R17+156 [SONUÇ: 14 geçti · 0 kaldı] · zaman damgası dışı satır farkı: 2
+r-recete-acik: R17 [SONUÇ: 24 geçti · 0 kaldı] · R17+156 [SONUÇ: 24 geçti · 0 kaldı] · zaman damgası dışı satır farkı: 2
+r-teslim-beden: R17 [SONUÇ: 64 geçti · 0 kaldı] · R17+156 [SONUÇ: 64 geçti · 0 kaldı] · zaman damgası dışı satır farkı: 2
+surum-kapisi: R17 [SONUÇ: 10 geçti · 0 kaldı] · R17+156 [SONUÇ: 10 geçti · 0 kaldı] · zaman damgası dışı satır farkı: 2
+r-sunucu: R17 [SONUÇ: 148 geçti · 1 kaldı] · R17+156 [SONUÇ: 148 geçti · 1 kaldı] · zaman damgası dışı satır farkı: 2
+r17-tam: R17 [== s-sunucu: SONUÇ: 30 geçti · 0 kaldı] · R17+156 [== s-sunucu: SONUÇ: 30 geçti · 0 kaldı] · zaman damgası dışı satır farkı: 0
+
+r-sunucu'daki tek KALDI (iki şablonda AYNI satır):
+  ✗ KALDI G2 geri alma (CRLF): KURULU DEĞİL; fiş yolunun iki fonksiyonu Paket Y'li hâliyle BİREBİR; reçete, varyant, hareket aynı — görülen [99|GENEL|KURULU DEĞİL||aynı|aynı] · beklenen [99|GENEL|KURULU DEĞİL|aynı|aynı|aynı]
+Açıklama: 155 §8 — test düzeneği kaynaklı (Y'nin referans görüntüsü R17'li şablonda R sürümünü yakalıyor; geri alma doğru Y yolunu kuruyor). R'siz şablonda (b12_vosy) takım 149/149. Stok / reçete / varyant / hareket alanları 'aynı'; stok güvenliğine etkisi yok.
