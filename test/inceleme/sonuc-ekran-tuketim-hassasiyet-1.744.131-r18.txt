@@ -1,4 +1,4 @@
-ekran-tuketim-hassasiyet · istemci 1.744.129 (eski — satır başına 2 hane) · Paket R sürüm 18 · şablon b17_156_r18 · birleşim: eski-r18
+ekran-tuketim-hassasiyet · istemci 1.744.131 (eski — satır başına 2 hane) · Paket R sürüm 18 · şablon b17_156_r18 · birleşim: eski-r18
   doğru (8 çift): {"KOLI":1,"BANT":0.032,"ETIKET":0.5,"TUTKAL":0.333336,"KUTU":1,"IP":0.024}
 
 ■ ESKİ İSTEMCİ + PAKET R 18 (kurulum sırası yanlışsa: eski sürümde kalmış cihaz)

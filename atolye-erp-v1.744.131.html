@@ -2495,7 +2495,7 @@ const VIRMAN_SEBEPLERI = [
 ];
 const SURUM = "1.744.131";
 const SURUM_TARIHI = "2026-12-04";
-const SURUM_NOTU = "Planlama: sipariş kartı, MRP ve rezervasyon deposu aynı kalan ihtiyaç hesabını kullanıyor — tamamlanan proses/beden, açık iş, elle verilen miktar, fire/tamir ayrı sayılıyor; gerçekleşen tüketim ve eksi stok ayrı gösteriliyor, ihtiyaçtan düşülmüyor. Bağ veya kaynak eksikse «hesap kesin değil» uyarısı çıkıyor";
+const SURUM_NOTU = "Geri dönüş: 1.744.124 ile aynı kod (tüketim hassasiyeti 1.744.130 geri alındı; numara adaydan YÜKSEK ki açık cihazlar kendiliğinden geçsin). Paket R 18 (163) kuruluysa ÖNCE 163 geri alınmalı — bu sürüm 18'de teslim alamaz";
 // ================= SÜRÜM GEÇMİŞİ (23 Eylül, v1.421.0) =================
 // Kullanıcı: "Bundan sonra sürümlerde yaptığımız değişiklikleri sürüm geçmişine not edelim;
 // kullanıcılar bilgilensin. Tanımlar'da sürüm geçmişi kalsın: neler eklendi, değişti, hata vs."
@@ -2525,8 +2525,7 @@ function donemKilidiEngel(tarihler, showToast, islem = "Kayıt") {
 }
 const SAYFA_SEKMESI_ALANI = { muhasebe: "odemetahsilat", cekler: "odemetahsilat", odemerapor: "odemetahsilat", bankaexcel: "odemetahsilat", teklif: "siparis" }; // teklif: v1.723.0, Sipariş'in alt sekmesi
 const SURUM_GECMISI = [
-    { surum: "1.744.131", tarih: "04.12.2026", eklenen: ["Sipariş kartı, Planlama (MRP) ve Rezervasyon deposunda hesabın kapsamı yazıyor; üretim emri, beden dağılımı, reçete, teslim kaydı ya da alış siparişi bağı eksikse \"Hesap kesin değil\" uyarısı nedeniyle gösteriliyor (sıfır verilmiyor)"], degisen: ["Üç ekran aynı kalan ihtiyaç hesabını kullanıyor: tamamlanan proses ve bedenler, verilmiş açık iş, elle verilen miktar, fire ve tamir ayrı değerlendiriliyor; gerçekleşen tüketim ayrı gösteriliyor ve ihtiyaçtan çıkarılmıyor (fazla tüketim kalan üretimin ihtiyacını kapatmıyor)", "Rezervasyon talebi sahibinin kalan ihtiyacıyla sınırlı; ihtiyaçtan fazla ayrılan miktar ayrıca yazıyor", "Siparişi iptal edilmiş ya da siparişsiz açık üretim emirleri Planlama'da ayrı satır olarak, nedeniyle görünüyor; alış rezervasyonu bunlara yazılmıyor"], duzeltilen: ["Teslimi süren siparişte kart, tamamlanan işin hammaddesini yeniden eksik gösteriyordu; MRP ile kart aynı siparişte farklı sayı veriyordu", "Eksi stok, eksik ihtiyacı büyütüyor ve rezervasyonda dağıtılıyordu: artık kullanılabilir stok 0 sayılıyor, eksi değer ayrıca uyarı olarak görünüyor", "Alış rezervasyon dağıtımı ve alış özetinde miktarlar 2 haneye yuvarlanıyordu (0,125 → 0,13); kayıt hassasiyetinde (6 hane) hesaplanıyor"] },
-    { surum: "1.744.130", tarih: "04.12.2026", eklenen: [], degisen: [], duzeltilen: ["Sunucunun reçete tüketim kuralı okunamadığında ya da hesaptan sonra değiştiğinde üretim teslim ve İşi Ver eski hesapla devam etmiyor: hiçbir şey yazmadan duruyor, yeniden denemede güncel kuralla hesaplanıyor", "Üretim teslim alınırken reçeteden düşülen hammadde, beden beden satırlar 2 haneye yuvarlanıp toplandığı için fazla ya da eksik çıkıyordu (ör. Koli çift başı 0,125 × 8 çift → 1,01; çift başı 0,004 tek çiftlik bedende hiç düşülmüyordu). Artık tüketim, elle verilen, artan ve rezervasyon miktarları 6 hane hassasiyetinde; tek teslim, beden beden ve kısmi teslim aynı sonucu verir"] },
+    { surum: "1.744.131", tarih: "04.12.2026", eklenen: [], degisen: ["Geri dönüş sürümü: 1.744.124 kodu (1.744.130 tüketim hassasiyeti değişiklikleri yok). Sunucuda Paket R 18 (163) kuruluysa önce 163 geri alınır, yoksa reçeteli teslim KR093 ile reddedilir (hiçbir şey yazılmaz)"], duzeltilen: [] },
     { surum: "1.744.124", tarih: "04.12.2026", eklenen: ["Hammadde kartında pasif varyantlar (kart listesinde görünmeyen) adıyla gösteriliyor; renk / ölçü kullanımı seçilirken her birinin seçilen yapıya uyup uymadığı, uymuyorsa değişikliği engelleyip engellemediği ve nedeni (stok, geçerli hareket, açık rezervasyon, verilmiş iş) yazıyor"], degisen: ["Sunucu paketi 162 kuruluysa: stoğu 0, geçerli hareketi, açık rezervasyonu ve verilmiş iş bağı olmayan pasif varyant yapı değişikliğini engellemiyor; o varyantın ayrımı artık kullanılamayacağı için \"Anladım\" onayı isteniyor. Pasif varyant ve iptal edilmiş geçmişi silinmiyor; yeni yapıya aykırı pasif varyant yeniden açılamıyor, eski fişi geri alınamıyor"], duzeltilen: [] },
     { surum: "1.744.122", tarih: "04.12.2026", eklenen: [], degisen: [], duzeltilen: ["Başka cihazın değişikliğiyle (ya da renk / ölçü Belirle sonrası) stok tazelenince kartın KDV oranı ve harici barkodları ekrandan düşüyordu: KDV kutusu \"Varsayılan\", fişe varsayılan oran gidiyor, harici barkod okutması çözülmüyordu", "Tazelemeden sonra Barkodlar sekmesinde bir bedenin harici barkodu değiştirilince öteki bedenlerin harici barkodları sunucuda siliniyordu", "Başka cihazın bir karta yeni eklediği alan (ör. stok kodu, ilk kez girilen KDV oranı) tazelemede \"aynı\" sayılıp ekrana gelmiyordu; ürün kartında artık iki yönlü karşılaştırılıyor"] },
     { surum: "1.744.120", tarih: "04.12.2026", eklenen: [], degisen: [], duzeltilen: ["Stok kartında renk / ölçü kullanımı \"Belirle\" sonrası yanlış \"başka bilgisayar değiştirdi\" uyarısı çıkmıyor; kart sunucudaki hâliyle güncelleniyor (değişiklik ikinci kez yazılmıyor; gerçek başka cihaz çakışması uyarısı aynen duruyor)"] },
@@ -4511,33 +4510,17 @@ function gecerliRezervasyonlar(rezervasyonlar, uretimListesi) {
 function ayniVaryantMi(renk1, beden1, renk2, beden2) {
     return stokAnahtarNrm(renk1) === stokAnahtarNrm(renk2) && stokAnahtarNrm(beden1) === stokAnahtarNrm(beden2);
 }
-// ORTAK ÇEKİRDEK (Planlama bütünlüğü, 4 Aralık): `ihtiyac` (056 `ortakIhtiyacHesapla` sonucu) verilirse defterdeki her talep, sahibinin
-// o hammaddedeki KALAN ihtiyacıyla sınırlanır (kart ve MRP ile aynı sayı); aşan kısım `fazlaRezerve` (ihtiyaç kalmadı — serbest
-// bırakılabilir) olarak ayrıca döner, stoktan pay almaz. Verilmezse eski davranış (talep = defter kalanı). Her iki durumda EKSİ STOK
-// dağıtılmaz: önceden `kalanStok` eksi başlıyor, talebe eksi "karşılanan" yazılıyor, açık büyüyordu (220 / 230'daki eksi stok kuralı).
-function rezervasyonKarsilama(urunId, renk, beden, tumSiparisler, stokRez, stokListesi, ihtiyac) {
+function rezervasyonKarsilama(urunId, renk, beden, tumSiparisler, stokRez, stokListesi) {
     const urun = (stokListesi || []).find((p) => p.id === urunId);
     // `stokAnahtarNrm` (v1.493.0): reçete renksiz hammaddeyi "Standart" yazar, hammaddenin kaydı ""
     // olabilir — birebir karşılaştırmada stok 0 görünüyordu (MRP 230, planlama 335, reçete 055 aynı).
     const varyant = urun ? (urun.variants || []).find((v) => stokAnahtarNrm(v.renk) === stokAnahtarNrm(renk) && stokAnahtarNrm(v.beden) === stokAnahtarNrm(beden)) : null;
     const stok = varyant ? varyant.miktar : 0;
     // Talepler: stok rezervasyon defteri (üretim kararında yazılan tam ihtiyaç).
-    const tavan = new Map(); // talepId → kalan ihtiyaç (defter satırları tarih sırasıyla tüketir)
     const talepler = (stokRez || [])
         .filter((r) => r.urunId === urunId && ayniVaryantMi(r.renk, r.beden, renk, beden) && rezervasyonKalan(r) > 0)
-        .sort((a, b) => String(a.tarih).localeCompare(String(b.tarih)))
-        .map((r) => {
-        const defter = rezervasyonKalan(r);
-        if (!ihtiyac)
-            return { ...r, kalan: defter, defterKalan: defter, fazlaRezerve: 0 };
-        const { talepId, ihtiyac: ih } = ihtiyac.defterIhtiyaci(r);
-        const anahtar = talepId || "yok";
-        if (!tavan.has(anahtar))
-            tavan.set(anahtar, talepId ? ih : 0);
-        const kalan = stokYuvarla(Math.min(defter, tavan.get(anahtar)));
-        tavan.set(anahtar, stokYuvarla(tavan.get(anahtar) - kalan));
-        return { ...r, kalan, defterKalan: defter, fazlaRezerve: stokYuvarla(defter - kalan), kalanIhtiyac: talepId ? ih : 0 };
-    });
+        .map((r) => ({ ...r, kalan: rezervasyonKalan(r) }))
+        .sort((a, b) => String(a.tarih).localeCompare(String(b.tarih)));
     // Sipariş bazında yoldaki (teslim alınmamış) alış rezervasyonları — o talebe özel arz.
     const yoldaHaritasi = {};
     (tumSiparisler || []).forEach((s) => {
@@ -4569,7 +4552,7 @@ function rezervasyonKarsilama(urunId, renk, beden, tumSiparisler, stokRez, stokL
             });
         });
     });
-    let kalanStok = Math.max(0, stok); // eksi stok dağıtılmaz (kayıt sorunu; `stokEksi` ile ayrıca döner)
+    let kalanStok = stok;
     const sonuc = talepler.map((t) => {
         const stoktan = Math.min(kalanStok, t.kalan);
         kalanStok = stokYuvarla(kalanStok - stoktan);
@@ -4580,9 +4563,6 @@ function rezervasyonKarsilama(urunId, renk, beden, tumSiparisler, stokRez, stokL
     });
     return {
         stok,
-        stokEksi: stok < 0,
-        ortakHesap: !!ihtiyac,
-        fazlaRezerveToplam: stokYuvarla(sonuc.reduce((s, t) => s + (t.fazlaRezerve || 0), 0)),
         talepler: sonuc,
         toplamTalep: stokYuvarla(sonuc.reduce((s, t) => s + t.kalan, 0)),
         stoktanKarsilanan: stokYuvarla(sonuc.reduce((s, t) => s + t.karsilanan, 0)),
@@ -4643,10 +4623,10 @@ function rezervasyonTuket(tumSiparisler, satisSiparisId, hammaddeUrunId, renk, b
                     const iade = Math.min(r.tuketilen || 0, kalanIade);
                     if (iade <= 0)
                         return r;
-                    kalanIade = stokYuvarla(kalanIade - iade);
+                    kalanIade = Math.round((kalanIade - iade) * 1000) / 1000;
                     kDegisti = true;
                     sDegisti = true;
-                    return { ...r, tuketilen: stokYuvarla((r.tuketilen || 0) - iade) };
+                    return { ...r, tuketilen: Math.round(((r.tuketilen || 0) - iade) * 1000) / 1000 };
                 });
                 return kDegisti ? { ...k, rezervasyonlar: rez } : k;
             });
@@ -4666,7 +4646,7 @@ function rezervasyonTuket(tumSiparisler, satisSiparisId, hammaddeUrunId, renk, b
             return;
         const dus = Math.min(a.kalan, kalanIhtiyac);
         plan.set(`${a.alisId}|${a.kalemId}|${a.index}`, dus);
-        kalanIhtiyac = stokYuvarla(kalanIhtiyac - dus);
+        kalanIhtiyac = Math.round((kalanIhtiyac - dus) * 1000) / 1000;
         if (dus >= a.kalan - 0.0001)
             kapananlar.push(a.alisNo);
     });
@@ -4686,7 +4666,7 @@ function rezervasyonTuket(tumSiparisler, satisSiparisId, hammaddeUrunId, renk, b
                     return r;
                 kDegisti = true;
                 sDegisti = true;
-                return { ...r, tuketilen: stokYuvarla((r.tuketilen || 0) + dus) };
+                return { ...r, tuketilen: Math.round(((r.tuketilen || 0) + dus) * 1000) / 1000 };
             });
             return kDegisti ? { ...k, rezervasyonlar: rez } : k;
         });
@@ -4694,7 +4674,7 @@ function rezervasyonTuket(tumSiparisler, satisSiparisId, hammaddeUrunId, renk, b
     });
     return {
         yeniSiparisler,
-        dusulen: stokYuvarla(miktar - kalanIhtiyac),
+        dusulen: Math.round((miktar - kalanIhtiyac) * 1000) / 1000,
         rezervasyonsuz: kalanIhtiyac,
         kapananlar,
     };
@@ -4798,8 +4778,8 @@ function rezervasyonFarkiniUygula(guncel, eskiListe, yeniListe) {
 // Ayrıca rezerveli yoldaki alım (yoldaRezerve) ayrı tutulur: o mal gelecek ama BAŞKA bir siparişe
 // ait olduğu için serbest miktara eklenmez. Bu ayrımı yapmamak, "yolda mal var" diye yeni bir işe
 // girişmeye ve o malı iki kez söz vermeye yol açardı.
-function stokDurumu(urunId, renk, beden, tumSiparisler, stokRez, stokListesi, ihtiyac) {
-    const kars = rezervasyonKarsilama(urunId, renk, beden, tumSiparisler, stokRez, stokListesi, ihtiyac);
+function stokDurumu(urunId, renk, beden, tumSiparisler, stokRez, stokListesi) {
+    const kars = rezervasyonKarsilama(urunId, renk, beden, tumSiparisler, stokRez, stokListesi);
     // Rezervasyonsuz (genel) alımlar: kaleminde hiç rezervasyon taşımayan, henüz teslim alınmamış
     // alış satırları. Bunlar geldiğinde serbest stoğa eklenir.
     let yoldaSerbest = 0;
@@ -4834,7 +4814,7 @@ function stokDurumu(urunId, renk, beden, tumSiparisler, stokRez, stokListesi, ih
                 yoldaSerbest = stokYuvarla(yoldaSerbest + bekleyen);
         });
     });
-    const serbest = stokYuvarla(Math.max(0, kars.stok) - kars.stoktanKarsilanan); // eksi stokta serbest 0 (eksi değer `stok`ta görünür)
+    const serbest = stokYuvarla(kars.stok - kars.stoktanKarsilanan);
     return {
         ...kars,
         rezerve: kars.stoktanKarsilanan,
@@ -6386,37 +6366,10 @@ async function recetePaketiDenetle() {
         h.recetePaketiYok = true;
         throw h;
     }
-    // KURAL HÂLÂ AYNI MI (v1.744.128 — kullanıcı: "sorgudan sonra paket değişirse eski hesapla sessiz devam edip yanlış tüketim
-    // yazılmasın"). Tüketim teslimin başında sorulan kuralla (`receteTuketimKuraliniTazele`) hesaplandı; gönderimden hemen önce sunucu
-    // yeniden okunur. Paket bu arada kurulduysa / geri alındıysa hesap eski kuralladır → GÖNDERİLMEZ, hiçbir şey yazılmaz; kural
-    // güncellenir, kullanıcı yeniden dener ve tüketim yeni kuralla hesaplanır. (Bu okuma ile yazma arasındaki son pencerede sunucu
-    // eşitlik / tolerans denetimi kalır: R18 eski hesabı reddeder, R17 kesin hesabı ya kabul eder — değerler doğrudur — ya reddeder.)
-    const kesin = Number(s) >= RECETE_TUKETIM_KESIN_SURUM;
-    if (kesin !== receteTuketimKesin) {
-        receteTuketimKesin = kesin;
-        const h = new Error(`Sunucunun tüketim kuralı hesaptan sonra değişti (Paket R sürüm ${Number(s)}) — tüketim gönderilmedi, hiçbir şey yazılmadı. Yeniden deneyin; tüketim güncel kuralla hesaplanacak.`);
-        h.tuketimKuraliDegisti = true;
-        throw h;
-    }
 }
 // BİLİNÇLİ "KUTUSUZ" SUNUCUDA TANINIYOR MU (v1.744.104). Paket R sürüm 16 kutusuz emirde kutu tüketimi beklemez; sürüm 15 bekler ve teslimi
 // KR093 ile reddeder (hiçbir şey yazılmaz ama kullanıcı nedenini anlamaz). Kutusuz seçimi kaydedilmeden ve kutusuz emrin kutu adımı teslimi
 // gönderilmeden önce sorulur; saklanmaz (paket kurulunca sayfa yenilemeden çalışır). Okunamazsa "hayır".
-// TÜKETİM KURALI (v1.744.128): Paket R ≥ 18 ortak kuralı (6 hane, tam çarpım, eşitlik) uygular; 17 eski kuralı (2 hane). Her teslimden
-// hemen önce sorulur ve 050 `receteTuketimKesin`e yazılır — paket kurulunca / geri alınınca sayfa yenilemeden doğru kurala geçilir.
-// OKUNAMAZSA HATA FIRLATIR (önceki değerle devam EDİLMEZ — kullanıcı: "eski hesapla sessiz devam edip yanlış tüketim yazılmasın"):
-// çağıran (079 / 080 sarmalayıcısı) teslimi / iş vermeyi başlatmaz, hiçbir şey yazılmaz. Gönderimde `recetePaketiDenetle` kuralı bir kez
-// daha karşılaştırır (sorgudan sonra paket değişirse).
-async function receteTuketimKuraliniTazele() {
-    let s;
-    try {
-        s = await supabaseIstek("rpc/rct_surum");
-    }
-    catch (e) {
-        throw new Error("Sunucunun reçete tüketim kuralı okunamadı (bağlantı) — tüketim hesaplanmadı, hiçbir şey yazılmadı. Yeniden deneyin.");
-    }
-    receteTuketimKesin = Number(s) >= RECETE_TUKETIM_KESIN_SURUM;
-}
 async function kutusuzSunucudaTanimliMi() {
     try {
         return Number(await supabaseIstek("rpc/rct_surum")) >= 16;
@@ -10646,88 +10599,6 @@ function tarihYaz(deger, saatliMi) {
 function stokYuvarla(sayi) {
     return Math.round((Number(sayi) || 0) * 1e6) / 1e6;
 }
-// ================= STOK KAYIT HASSASİYETİ VE REÇETE TÜKETİMİ (v1.744.128, 4 Aralık) =================
-// Canlı bulgu: 10001 Temizleme — reçetede Koli çift başı 0,125, beden beden satır (36…40); 8 çift (36:1, 37:2, 38:2, 39:2, 40:1)
-// teslimde 1 yerine 1,01 Koli düştü. Neden: her reçete satırının tüketimi TOPLANMADAN ÖNCE 2 haneye yuvarlanıyordu
-// (0,125 → 0,13 iki kez). Aynı kural eksik düşüm de üretir: çift başı 0,004 tek çiftlik bedende 0 olur ve satır HİÇ düşülmez.
-// Sunucu (Paket R ≤ 17) aynı 2 hane yuvarlamayı yapıp farkı 0,005 toleransla kabul ediyordu — yanlış sonuç iki tarafta da "tutuyordu".
-//
-// KAYIT HASSASİYETİ = 6 ONDALIK. Veritabanında stok miktarı sütunları (stk_hareket.miktar, varyant / rezervasyon miktarları) ölçeksiz
-// `numeric`tir, sınırı yoktur; istemcide her stok değeri `stokYuvarla` ile 6 haneye indirilir. Tanımlı tek hassasiyet budur.
-//
-// ORTAK HESAP KURALI (istemci = sunucu Paket R 18, birebir):
-//   1. Reçete katsayısı kayıt hassasiyetinde okunur: k = yuvarla6(katsayı).
-//   2. Satır tüketimi = k × adet, TAM (adet tamsayı → yuvarlama gerekmez; tamsayı değilse çarpım yuvarla6).
-//   3. Elle verilen ve teslimde girilen artan / ek alınan miktar = yuvarla6(girilen).
-//   4. Toplamlar tam değerlerin toplamıdır; ara adımda yuvarlama YOK.
-//   5. Yuvarlama yarımda SIFIRDAN UZAĞA (PostgreSQL numeric round ile aynı) ve ONDALIK yazı üzerinde yapılır — kayan noktalı
-//      `Math.round(x * 1e6)` 0,0000005 gibi yarım değerlerde ikili gösterim yüzünden aşağı inebilir, sunucuyla ayrışırdı.
-// Sonuç: 8 çift tek teslim = bedenlerin ayrı teslimleri = kısmi teslimlerin toplamı (k × adet toplanabilir); sunucu tolerans
-// kullanmadan EŞİTLİK arar. Katsayı 6 haneden uzunsa (ör. 1/24 = 0,041666…) 1. adım onu bir kez yuvarlar; toplanabilirlik korunur.
-const STOK_ONDALIK = 6;
-const STOK_OLCEK = 10n ** BigInt(STOK_ONDALIK);
-// x → round(x × 10^6) BigInt olarak; x'in en kısa ondalık yazısı ("0.125", "5e-7") üzerinde, yarımda sıfırdan uzağa.
-function stokOndalikTamsayi(x) {
-    const n = Number(x);
-    if (!Number.isFinite(n) || n === 0)
-        return 0n;
-    const [m, us] = Math.abs(n).toString().split("e");
-    const [tamKisim, kesir = ""] = m.split(".");
-    const rakamlar = tamKisim + kesir;
-    const kes = tamKisim.length + Number(us || 0) + STOK_ONDALIK; // ölçekli tamsayının bittiği rakam konumu
-    let t;
-    let sonraki;
-    if (kes <= 0) {
-        t = 0n;
-        sonraki = kes === 0 ? Number(rakamlar[0]) : 0;
-    }
-    else if (kes >= rakamlar.length) {
-        t = BigInt(rakamlar + "0".repeat(kes - rakamlar.length));
-        sonraki = 0;
-    }
-    else {
-        t = BigInt(rakamlar.slice(0, kes));
-        sonraki = Number(rakamlar[kes]);
-    }
-    if (sonraki >= 5)
-        t += 1n;
-    return n < 0 ? -t : t;
-}
-function stokTamsayidan(t) {
-    const eksi = t < 0n;
-    const y = (eksi ? -t : t).toString().padStart(STOK_ONDALIK + 1, "0");
-    const n = Number(`${y.slice(0, -STOK_ONDALIK)}.${y.slice(-STOK_ONDALIK)}`);
-    return eksi ? -n : n;
-}
-// Girilen / okunan bir stok miktarını kayıt hassasiyetine indirir (elle verilen, artan, ek alınan).
-function stokOndalik(x) { return stokTamsayidan(stokOndalikTamsayi(x)); }
-// Reçete satırının tüketimi: yuvarla6(katsayı) × adet (kural 1–2). Sunucu: round(round(birim, 6) * round(adet, 6), 6).
-function receteTuketimi(katsayi, adet) {
-    const k = stokOndalikTamsayi(katsayi);
-    const a = stokOndalikTamsayi(adet);
-    const c = k * a; // ölçek 10^12
-    let q = c / STOK_OLCEK;
-    const r = c % STOK_OLCEK;
-    if ((r < 0n ? -r : r) * 2n >= STOK_OLCEK)
-        q += c < 0n ? -1n : 1n;
-    return stokTamsayidan(q);
-}
-// HANGİ KURAL — SUNUCU BELİRLER (v1.744.128). Teslim tüketimini sunucu (Paket R) satır satır EŞİTLİKLE / toleransla denetler; istemci,
-// sunucunun o anda uyguladığı kuralla hesaplamak ZORUNDA:
-//   Paket R ≥ 18 → ortak kural (yukarıda; sunucu eşitlik arar).
-//   Paket R 17   → eski kural: satır başına 2 hane, elle verilen 2 hane. Sınandı: yeni kural R17'ye gönderilirse 2 hanede 0 olan satır
-//                  (0,004 × 1) R17'de "beklenmeyen satır" sayılır → KR093, teslim kaydedilmez. Ters yönde eski kural R18'de KR093.
-// Böylece istemci ve sunucu her an AYNI hesabı yapar; yeni kural Paket R 18 kurulunca, istemci yenilenmeden, bir sonraki teslimde başlar.
-// `receteTuketimKuraliniTazele` (030) her teslimden hemen önce sunucuya sorar; okunamazsa eski değer kalır (gönderim zaten
-// `recetePaketiDenetle` ile durur). Planlama / ihtiyaç / iş verme beklentisi gibi sunucunun denetlemediği hesaplar HER ZAMAN ortak kuralla.
-const RECETE_TUKETIM_KESIN_SURUM = 18;
-let receteTuketimKesin = false;
-function receteSatirTuketimi(katsayi, adet) {
-    return receteTuketimKesin ? receteTuketimi(katsayi, adet) : Math.round((Number(katsayi) || 0) * (Number(adet) || 0) * 100) / 100;
-}
-function verilenTuketimi(verilen) {
-    return receteTuketimKesin ? stokOndalik(verilen || 0) : Math.round((Number(verilen) || 0) * 100) / 100;
-}
 function kaynakRenkStili(kaynak) {
     const kod = KAYNAK_RENK[kaynak];
     if (!kod)
@@ -10962,50 +10833,74 @@ function uretimParcaKodlari(u) {
 //
 // Kalem seviyesindeki kutu tercihi (ambalajRengiUygula) burada da uygulanır — aksi halde ekranda
 // reçetedeki varsayılan kutunun stoğu görünür, oysa o siparişte başka bir kutu kullanılacaktır.
-// ORTAK ÇEKİRDEK (Planlama bütünlüğü, 4 Aralık): hesap artık 056 `ortakIhtiyacHesapla`dan gelir — MRP ve rezervasyon deposuyla AYNI.
-// Önceki hâli (a) tamamlanan üretimi düşmüyor, sipariş ne kadar hammadde gerektiriyorsa hepsini "gereken" sayıyor, (b) eksi stoğu
-// eksiğe ekliyordu (120 − (−120) = 240) — canlı SAT-1013'te kayıtlara göre ihtiyaç 0 iken kart yüzlerce birim eksik gösteriyordu.
-// Şimdi: `gereken` = KALAN ihtiyaç (kalan işten; tüketimden türetilmez), `planlanan` / `yapilan` / `gerceklesen` bilgi olarak yanında;
-// eksi stok 0 kullanılabilir sayılır ve `stokEksi` ile ayrıca işaretlenir; bağ eksikse `kesin: false` + nedenler (sıfır verilmez).
-// `uretim` verilmezse emir bağı çözülemez → planlı kalemler "bağlı üretim emri bulunamadı" ile kesin değil görünür.
-function siparisHammaddeIhtiyaci(siparis, stok, tumSiparisler, stokRez, kurlar, uretim, koliler) {
-    // Kart her zaman bir satış siparişi için açılır; tipi yazılmamış (eski / taslak) kayıt satış sayılır — yoksa çekirdek onu
-    // satış listesine almaz ve kart sessizce boş kalırdı.
-    const sp = siparis.tip ? siparis : { ...siparis, tip: "Satış" };
-    const liste = (tumSiparisler || []).some((s) => s.id === siparis.id)
-        ? (tumSiparisler || []).map((s) => (s.id === siparis.id ? sp : s))
-        : [...(tumSiparisler || []), sp];
-    const o = ortakIhtiyacHesapla(liste, stok, uretim || [], stokRez, koliler || []);
-    const kart = o.siparis(siparis.id) || { satirlar: [], kesin: true, nedenler: [], kalemDurumu: [], kapsam: IHTIYAC_KAPSAM.kart };
-    // Gerçekleşen tüketim (bilgi): siparişin emirlerinin hareketleri — kalan ihtiyaçtan ÇIKARILMAZ.
-    const emirNolari = new Set((siparis.kalemler || []).filter((k) => k.planlama && k.planlama.tip === "Üretim").map((k) => String(k.planlama.referansNo)));
-    const gercek = new Map();
-    (uretim || []).filter((u) => emirNolari.has(String(u.siparisNo))).forEach((u) => uretimGerceklesen(u, stok).forEach((v, a) => {
-        const g = gercek.get(a) || { tuketilen: 0, iadeEk: 0 };
-        gercek.set(a, { tuketilen: stokYuvarla(g.tuketilen + v.tuketilen), iadeEk: stokYuvarla(g.iadeEk + v.iadeEk) });
-    }));
+function siparisHammaddeIhtiyaci(siparis, stok, tumSiparisler, stokRez, kurlar) {
+    const sonuc = [];
+    const index = {};
     let recetesizKalem = 0;
     (siparis.kalemler || []).forEach((k) => {
         const urun = (stok || []).find((p) => p.id === k.urunId);
+        // Satın alınan ürün (v1.744.29): hammadde istemez ve "reçetesiz kalem" de SAYILMAZ (uyarı çıkmasın; kalmış reçetesi de yok sayılır).
         if (satinAlinanMi(urun))
             return;
-        if (!urun || !Array.isArray(urun.recete) || !urun.recete.some((r) => receteSatiriMamulRenginde(r, k.urunId, k.renk, k.renkId)
-            && (r.mamulBeden === "Tüm Bedenler" || receteSatiriBedenAdi(r, k.urunId, [k.beden], { [k.beden]: k.olcuId }) === k.beden)))
+        if (!urun || !Array.isArray(urun.recete) || urun.recete.length === 0) {
             recetesizKalem++;
+            return;
+        }
+        const satirlar = urun.recete.filter((r) => receteSatiriMamulRenginde(r, k.urunId, k.renk, k.renkId) && (r.mamulBeden === "Tüm Bedenler" || receteSatiriBedenAdi(r, k.urunId, [k.beden], { [k.beden]: k.olcuId }) === k.beden));
+        if (satirlar.length === 0) {
+            recetesizKalem++;
+            return;
+        }
+        satirlar.forEach((r) => {
+            if (r.kullanilmaz)
+                return; // "bu renkte kullanılmaz" (v1.744.102): ihtiyaç yok
+            if (ambalajKutusuzSatirMi(r, siparis, stok, k))
+                return; // kutusuz kalem / emir (v1.744.104): kutu ihtiyacı yok
+            const etkinRenk = ambalajRengiUygula(r, siparis, stok, k);
+            const anahtar = `${r.hammaddeUrunId}|${etkinRenk}|${r.beden}|${r.proses || ""}`;
+            if (!(anahtar in index)) {
+                index[anahtar] = sonuc.length;
+                const hm = (stok || []).find((p) => p.id === r.hammaddeUrunId);
+                const varyant = hm ? (hm.variants || []).find((v) => stokAnahtarNrm(v.renk) === stokAnahtarNrm(etkinRenk) && stokAnahtarNrm(v.beden) === stokAnahtarNrm(r.beden)) : null;
+                sonuc.push({
+                    hammaddeUrunId: r.hammaddeUrunId, hammaddeAd: r.hammaddeAd,
+                    renk: etkinRenk, beden: r.beden, birim: hammaddeBirimi(r.hammaddeUrunId, stok, r.birim), proses: r.proses || "",
+                    gereken: 0,
+                    mevcutStok: varyant ? varyant.miktar : 0,
+                    // Hammadde kartında bu renk/beden hiç tanımlı değilse ayrıca işaretlenir: stok 0 görünür
+                    // ama sebebi "stok bitti" değil, "böyle bir varyant yok"tur — ikisi farklı sorunlardır.
+                    varyantYok: !varyant,
+                    alisFiyati: hm ? (hm.alisFiyati || 0) : 0,
+                    // TL karşılığı kurla (v1.640.0, denetim): eksik maliyeti dövizli fiyatı TL sayıyordu.
+                    alisFiyatiTL: hm ? (hammaddeBirimFiyati(hm, etkinRenk, r.beden, kurlar || {}).tl || 0) : 0,
+                    // Bu SİPARİŞE ayrılmış miktar (alış rezervasyonu + stok rezervasyonu, tüketilen düşülmüş).
+                    rezerve: 0,
+                });
+            }
+            const g = sonuc[index[anahtar]];
+            g.gereken = Math.round((g.gereken + r.miktar * (k.miktar || 0)) * 1000) / 1000;
+        });
     });
-    const sonuc = kart.satirlar.map((r) => {
-        const hm = (stok || []).find((p) => p.id === r.hammaddeUrunId);
-        const alisFiyatiTL = hm ? (hammaddeBirimFiyati(hm, r.renk, r.beden, kurlar || {}).tl || 0) : 0;
-        const gr = gercek.get(r.anahtar) || { tuketilen: 0, iadeEk: 0 };
-        return {
-            ...r, gereken: r.ihtiyac, mevcutStok: r.stok, rezerve: r.ayrilan, rezerveAcik: 0, yolda: r.yoldaki, netEksik: r.net,
-            gerceklesen: gr.tuketilen, iadeEk: gr.iadeEk, alisFiyati: hm ? (hm.alisFiyati || 0) : 0, alisFiyatiTL,
-            eksikMaliyet: Math.round(r.eksik * alisFiyatiTL * 100) / 100, durum: hammaddeDurumu(r.eksik, r.yoldaki), proses: "",
-        };
+    sonuc.forEach((g) => {
+        // Bu siparişin bu malzeme için TALEBİ ve o talebin karşılanma durumu.
+        // Karşılama tarih sırasına göre dağıtıldığı için, aynı malzemeyi bekleyen başka siparişler
+        // varsa buradaki "açık" onların da etkisini yansıtır — gerçek durum budur.
+        const kars = rezervasyonKarsilama(g.hammaddeUrunId, g.renk, g.beden, tumSiparisler, stokRez, stok);
+        const bizim = kars.talepler.filter((t) => t.siparisId === siparis.id);
+        g.rezerve = Math.round(bizim.reduce((t, x) => t + x.kalan, 0) * 1000) / 1000;
+        g.rezerveAcik = Math.round(bizim.reduce((t, x) => t + x.acik, 0) * 1000) / 1000;
+        g.eksik = Math.round(Math.max(0, g.gereken - g.mevcutStok) * 1000) / 1000;
+        g.eksikMaliyet = Math.round(g.eksik * (g.alisFiyatiTL || 0) * 100) / 100;
+        // SATIN ALMA DURUMU (v1.632.0): Planlama'daki gibi — bu satış siparişi için verilmiş alış siparişlerinde henüz teslim
+        // alınmamış (yolda) miktar. Durum standardı (HAMMADDE_DURUMLARI): yeterli / yolda / kismen / eksik.
+        const satinAlma = hammaddeSatinAlmaDurumu(g.hammaddeUrunId, g.renk, g.beden, new Set([siparis.id]), tumSiparisler || []);
+        g.yolda = satinAlma.yolda || 0;
+        g.netEksik = Math.round(Math.max(0, g.eksik - g.yolda) * 1000) / 1000;
+        g.durum = hammaddeDurumu(g.eksik, g.yolda);
     });
     // Proses sırasına göre değil, EKSİĞİ olanlar önce: kullanıcının bu ekranda aradığı şey eksiklerdir.
     sonuc.sort((a, b) => (b.eksik > 0) - (a.eksik > 0) || a.hammaddeAd.localeCompare(b.hammaddeAd, "tr"));
-    return { kalemler: sonuc, recetesizKalem, kesin: kart.kesin, nedenler: kart.nedenler, kapsam: kart.kapsam, kalemDurumu: kart.kalemDurumu };
+    return { kalemler: sonuc, recetesizKalem };
 }
 // REÇETE KARTI (v1.744.104, AÇIK-8 — kullanıcı: "aynı adımda aynı hammaddeye ait kartlar bağımsız tüketim kalemleriyse her kart ayrı
 // denetlenmeli"). Ekrandaki kart = eklemeId + hammadde + proses (145 `receteGrupla`); pozisyon satırı ("1. Renk" / "2. Renk") kartın içinde
@@ -12285,597 +12180,6 @@ function uretimReceteKapisi(urun, stok) {
     if (d.durum === "degisti")
         return `${ad}: reçete onaydan sonra değişti — üretim için reçeteyi yeniden onaylayın`;
     return `${ad}: reçete onaylanmadan üretim açılamaz — ürün kartında Reçete sekmesinden onaylayın`;
-}
-// =============================================================================================
-// ORTAK HAMMADDE İHTİYAÇ ÇEKİRDEĞİ (Planlama bütünlüğü, 4 Aralık — dal claude/planlama-butunluk)
-//
-// Kullanıcı: "Sipariş kartı, MRP ve rezervasyon görünümü aynı temel hesabı kullansın; farklı kapsamlar açıkça belirtilsin.
-// Yalnız 'tüketileni toplamdan çıkar' yöntemi kullanma. Kısmi teslimde tamamlanan beden/prosesleri, henüz yapılacak işi, elle
-// verilen toplamı, fire/tamiri ve iadeleri ayrı değerlendir. Fazla tüketim kalan üretimin ihtiyacını kapatmasın. Kaynak fiş veya
-// bağ eksikse 'hesap kesin değil' göster; sessizce sıfır verme."
-//
-// NEDEN BU DOSYA: üç ekran üç ayrı hesap yapıyordu ve aynı siparişte (canlı SAT-1013, 165 mutabakatı) biri 240 eksik, öbürü 0 diyordu:
-//   · sipariş kartı (055) tamamlanan üretimi hiç düşmüyor, eksi stoğu eksiğe EKLİYORDU (120 − (−120) = 240);
-//   · MRP (230) yalnız prosesin "tamamlandı" bayrağına bakıyor, kısmi teslimde bütün ihtiyacı yeniden sayıyordu;
-//   · rezervasyon karşılaması (020) eksi stoğu "karşılanan" diye EKSİ sayı olarak dağıtıyordu.
-//
-// İLKE — İHTİYAÇ KALAN İŞTEN DOĞAR, TÜKETİMDEN TÜRETİLMEZ. Bir reçete satırının kalan ihtiyacı, o satırın prosesinde HENÜZ YAPILMAMIŞ
-// işin karşılığıdır; ayrı ayrı:
-//   yeniIs     — prosese hiç verilmemiş adet × katsayı (hedef = emir bedeni − önceki proseslerde hurdaya çıkan; hurda yeniden yapılmaz,
-//                teslim akışı da hedefi küçültür — 079 "HURDA SONRASI HEDEF KÜÇÜLÜR");
-//   acikIs     — verilmiş ama teslim alınmamış işin reçete karşılığı (kısmi teslimin kalanı dahil);
-//   elleAcik   — açık işte ELLE VERİLEN toplam (teslimde reçete yerine bu düşülür; kısmi teslimde bir kez — `dusulenHammaddeler`);
-//   tamirAcik  — açık tamir işinin YALNIZ seçili hammaddeleri (079: tamirde reçetenin tamamı değil, seçilenler);
-//   tamirBekleyen (adet) — tamire ayrılıp henüz tamir işi açılmamış çift: hammaddesi tamir açılınca seçilir → tutar bilinmez, ayrıca yazılır.
-// Gerçekleşen tüketim (hareketler) ve iade / ek AYRI gösterilir, kalan ihtiyaçtan ÇIKARILMAZ: fazla tüketim (fire, elle fazla verilen)
-// kalan işin malzemesini kapatmaz; eksik tüketim de kalan işi büyütmez (kayıt sorunu ayrı görünür).
-//
-// KESİNLİK: hesabın dayandığı bağ eksikse (bağlı üretim emri yok, beden dağılımı yok, reçete satırının prosesi akışta yok, hammadde
-// kartı yok, kutu seçilmemiş, adım "tamamlandı" ama teslim kaydı yok …) satır / sipariş `kesin: false` olur ve nedeni yazılır. O durumda
-// sayı yine GÖSTERİLİR (güvenli tarafta: bilinmeyen iş yapılmamış sayılır), sıfıra çekilmez.
-//
-// ARZ DAĞITIMI (tek yer — kart, MRP ve rezervasyon deposu bunu okur): her hammadde / renk / ölçü için
-//   stok       — eksi ise 0 kullanılabilir sayılır ve `stokEksi` işaretlenir (eksi stok ihtiyaç değil, kayıt sorunu — 230'daki kullanıcı kararı);
-//   1) ayrilan — siparişin rezervasyon defterindeki açık kaydı, KALAN İHTİYAÇLA sınırlı, defter tarihi sırasıyla stoktan;
-//   2) yoldaki — o siparişe rezerveli, henüz gelmemiş alış (alış kaleminin gelmemiş kısmı rezervasyonlara sırayla — 020 ile aynı);
-//   3) serbesttenPay — kalan serbest stok, sipariş tarihi sırasıyla (önce söz verilen önce alır);
-//   net        — kalan ihtiyaç − ayrilan − yoldaki − serbesttenPay (satın alınması gereken).
-//   fazlaRezerve — defterde ihtiyaçtan fazla ayrılmış miktar (serbest bırakılabilir; ayrıca gösterilir, kimseye dağıtılmaz).
-// Bütün miktarlar ortak kayıt hassasiyetinde (050 `stokYuvarla` / `receteTuketimi`, 6 hane) — 2 / 3 haneli ara yuvarlama yok.
-// =============================================================================================
-const IHTIYAC_KAPSAM = {
-    kart: "Bu siparişin kalan üretim ihtiyacı (üretim emri planlı kalemler: emrin kalan işi; planlanmamış kalemler: serbest ürün stoğundan karşılanmayan adet × reçete). Önce bu siparişe ayrılan stok ve yoldaki alış, sonra tarih sırasıyla serbest stok.",
-    mrp: "Bütün açık satış siparişleri + siparişe bağlı olmayan açık üretim emirleri; ihtiyaç, ayrılan, yoldaki ve serbest stok sipariş kartıyla aynı dağıtımdan.",
-    mrpUretimPlanli: "Yalnız üretim emrine bağlanmış ihtiyaç (emrin kalan işi); planlanmamış kalemler bu görünümde yok.",
-    rezervasyon: "Rezervasyon defteri: talep = rezerve kalan, siparişin kalan ihtiyacıyla sınırlı; ihtiyaçtan fazla ayrılan ayrıca gösterilir.",
-};
-function ihtiyacAnahtari(hammaddeUrunId, renk, beden) {
-    return `${hammaddeUrunId}|${stokAnahtarNrm(renk)}|${stokAnahtarNrm(beden)}`;
-}
-// Atama sonucundaki beden miktarı (sağlam haritası ya da tamir / hurda listesi).
-function _ihtiyacListeBeden(liste, beden) {
-    return (liste || []).filter((x) => x && x.beden === beden).reduce((t, x) => t + (Number(x.miktar) || 0), 0);
-}
-// Reçete satırı bu bedene uygulanır mı (079 / 230 ile aynı eşleme).
-function _ihtiyacSatirBedeneUyar(r, urunId, beden, olcuIdleri) {
-    return r.mamulBeden === "Tüm Bedenler" || receteSatiriBedenAdi(r, urunId, [beden], olcuIdleri || {}) === beden;
-}
-// ---------------------------------------------------------------------------------------------
-// BİR ÜRETİM EMRİNİN KALAN HAMMADDE İHTİYACI. Saf. Dönüş: { satirlar: [...], kesin, nedenler, tamamlandiMi }.
-// Satır: { anahtar, hammaddeUrunId, hammaddeAd, renk, beden, birim, planlanan, yapilan, yeniIs, acikIs, elleAcik, tamirAcik,
-//          ihtiyac, fireAdet, tamirBekleyenAdet, kesin, notlar }
-// ---------------------------------------------------------------------------------------------
-function uretimKalanIhtiyaci(emir, stok) {
-    const nedenler = [];
-    const sonuc = new Map();
-    const urun = (stok || []).find((p) => p.id === emir.urunId);
-    if (!urun)
-        return { satirlar: [], kesin: false, nedenler: ["mamul kartı bulunamadı — ihtiyaç hesaplanamadı"], tamamlandiMi: false };
-    if (satinAlinanMi(urun))
-        return { satirlar: [], kesin: true, nedenler: [], tamamlandiMi: true };
-    const recete = Array.isArray(urun.recete) ? urun.recete : [];
-    const bm = (emir.bedenMiktarlari || []).filter((b) => b && (Number(b.miktar) || 0) > 0);
-    const akis = emir.prosesIlerleme || [];
-    const adimSirasi = {};
-    akis.forEach((p, i) => { if (!(p.proses in adimSirasi))
-        adimSirasi[p.proses] = i; });
-    const tamamlandiMi = akis.length > 0 && akis.every((p) => p.tamamlandiMi);
-    if (!recete.length)
-        nedenler.push("mamulün reçetesi yok");
-    if (!bm.length && !tamamlandiMi)
-        nedenler.push("üretim emrinde beden dağılımı yok");
-    // Her adım için beden başına: işlenen (teslim alınmış sağlam + tamir + hurda; tamir işleri hariç), hurda, açık normal iş,
-    // tamir işi (açık + kapalı) adedi. Önceki adımların hurdası ayrı birikir.
-    const adimBilgi = akis.map((adim) => {
-        const b = { islenen: {}, hurda: {}, acik: {}, tamirIs: {}, kayitsizTeslim: false };
-        (adim.atamalar || []).forEach((a) => {
-            const ek = (h, beden, m) => { h[beden] = (h[beden] || 0) + (Number(m) || 0); };
-            if (a.tamamlandiMi) {
-                const so = atamaSonucu(a);
-                if (!a.sonuc && !a.fisNo)
-                    b.kayitsizTeslim = true;
-                bm.forEach(({ beden }) => {
-                    const hurda = _ihtiyacListeBeden(so.hurda, beden);
-                    ek(b.hurda, beden, hurda);
-                    if (a.tamirMi)
-                        ek(b.tamirIs, beden, (a.bedenMiktarlari || {})[beden] || 0);
-                    else
-                        ek(b.islenen, beden, ((so.saglam || {})[beden] || 0) + hurda + _ihtiyacListeBeden(so.tamir, beden));
-                });
-            }
-            else {
-                bm.forEach(({ beden }) => ek(a.tamirMi ? b.tamirIs : b.acik, beden, (a.bedenMiktarlari || {})[beden] || 0));
-            }
-        });
-        return b;
-    });
-    // Tamire ayrılıp hedef prosese dönen çift (tamir işi açılınca o işin seçili hammaddesiyle yapılır).
-    const tamirDonen = akis.map(() => ({}));
-    akis.forEach((adim) => (adim.atamalar || []).forEach((a) => {
-        if (!a.tamamlandiMi || a.tamirMi)
-            return;
-        (atamaSonucu(a).tamir || []).forEach((t) => {
-            const j = t && t.hedefProses != null ? adimSirasi[t.hedefProses] : undefined;
-            if (j === undefined)
-                return;
-            tamirDonen[j][t.beden] = (tamirDonen[j][t.beden] || 0) + (Number(t.miktar) || 0);
-        });
-    }));
-    const oncekiHurda = (i, beden) => adimBilgi.slice(0, i).reduce((t, b) => t + (b.hurda[beden] || 0), 0);
-    recete.forEach((r) => {
-        if (!receteSatiriMamulRenginde(r, urun.id, emir.renk, emir.renkId))
-            return;
-        if (r.kullanilmaz)
-            return; // "bu renkte kullanılmaz" — tüketim yok (bilinçli)
-        if (ambalajKutusuzSatirMi(r, emir, stok))
-            return; // emirde bilinçli kutusuz
-        const hm = (stok || []).find((p) => p.id === r.hammaddeUrunId);
-        const uygunBedenler = bm.filter(({ beden }) => _ihtiyacSatirBedeneUyar(r, urun.id, beden, emir.olcuIdleri));
-        if (!uygunBedenler.length)
-            return;
-        const etkinRenk = ambalajRengiUygula(r, emir, stok);
-        const anahtar = ihtiyacAnahtari(r.hammaddeUrunId, etkinRenk, r.beden);
-        if (!sonuc.has(anahtar)) {
-            sonuc.set(anahtar, { anahtar, hammaddeUrunId: r.hammaddeUrunId, hammaddeAd: r.hammaddeAd || (hm && hm.ad) || "", renk: etkinRenk, beden: r.beden,
-                birim: hammaddeBirimi(r.hammaddeUrunId, stok, r.birim), planlanan: 0, yapilan: 0, yeniIs: 0, acikIs: 0, elleAcik: 0, tamirAcik: 0,
-                ihtiyac: 0, fireAdet: 0, tamirBekleyenAdet: 0, kesin: true, notlar: [] });
-        }
-        const g = sonuc.get(anahtar);
-        const not = (m) => { if (!g.notlar.includes(m))
-            g.notlar.push(m); g.kesin = false; };
-        if (!hm)
-            not(`hammadde kartı bulunamadı (${r.hammaddeAd || r.hammaddeUrunId})`);
-        // Değişken ambalaj (kutu) seçimi yoksa teslim KR099 ile durur; ihtiyaç reçetedeki varsayılan renkte gösterilir, kesin değil.
-        if (hm && ambalajDegiskenSatirMi(r, hm) && !(emir.ambalaj && (emir.ambalaj.renk || emir.ambalaj.kutusuz)))
-            not("kutu seçilmemiş — reçetedeki varsayılan renkle gösterildi");
-        const tumBeden = r.mamulBeden === "Tüm Bedenler";
-        const satirAdedi = (harita) => uygunBedenler.reduce((t, { beden }) => t + (Number((harita || {})[beden]) || 0), 0);
-        const tuket = (adet) => (adet > 0 ? receteTuketimi(r.miktar, adet) : 0);
-        // Planlanan: emrin tamamı (bilgi; ihtiyaç değil).
-        g.planlanan = stokYuvarla(g.planlanan + tuket(uygunBedenler.reduce((t, b) => t + (Number(b.miktar) || 0), 0)));
-        const i = adimSirasi[r.proses];
-        // AKIŞI HENÜZ KURULMAMIŞ EMİR ("Planlandı", hiç adım yok): hiçbir iş verilmemiş, hiçbir teslim yazılamaz (teslim akış adımına yazılır)
-        // → reçetenin tamamı yapılacak iş; bu bir bağ eksikliği değil, kesin.
-        if (r.proses && akis.length === 0) {
-            if (!tamamlandiMi)
-                g.yeniIs = stokYuvarla(g.yeniIs + tuket(uygunBedenler.reduce((t, b) => t + (Number(b.miktar) || 0), 0)));
-            return;
-        }
-        if (!r.proses || i === undefined) {
-            // Prosessiz / akışta olmayan satır teslimde HİÇ tüketilmez (079 `tuketimSatiriMi`): ihtiyaç bilinemez — tamamı gösterilir, kesin değil.
-            not(r.proses ? `"${r.proses}" prosesi bu üretimin akışında yok` : "reçete satırının prosesi yok — teslimde tüketilmez");
-            if (!tamamlandiMi) {
-                g.yeniIs = stokYuvarla(g.yeniIs + tuket(uygunBedenler.reduce((t, b) => t + (Number(b.miktar) || 0), 0)));
-            }
-            return;
-        }
-        const adim = akis[i], bil = adimBilgi[i];
-        if (adim.araProsesMi) {
-            // Ara proses atomik: tamamlandıysa iş bitti, değilse tamamı yapılacak.
-            if (!adim.tamamlandiMi)
-                g.yeniIs = stokYuvarla(g.yeniIs + tuket(uygunBedenler.reduce((t, b) => t + Math.max(0, (Number(b.miktar) || 0) - oncekiHurda(i, b.beden)), 0)));
-            else
-                g.yapilan = stokYuvarla(g.yapilan + tuket(uygunBedenler.reduce((t, b) => t + Math.max(0, (Number(b.miktar) || 0) - oncekiHurda(i, b.beden)), 0)));
-            return;
-        }
-        if (bil.kayitsizTeslim)
-            not(`${adim.proses}: teslim alınmış işin sonuç / fiş kaydı yok — verilen miktar teslim sayıldı`);
-        // Beden beden: hedef, işlenen, açık iş, yeni iş. "Tüm Bedenler" satırında adetler toplanır, tüketim TEK çarpımla (ortak kural).
-        let yeni = 0, islenen = 0, acik = 0, fire = 0, tamirBekleyen = 0;
-        uygunBedenler.forEach(({ beden, miktar }) => {
-            const hedef = Math.max(0, (Number(miktar) || 0) - oncekiHurda(i, beden));
-            const isl = bil.islenen[beden] || 0, ac = bil.acik[beden] || 0;
-            islenen += Math.min(isl, hedef);
-            acik += ac;
-            fire += bil.hurda[beden] || 0;
-            tamirBekleyen += Math.max(0, (tamirDonen[i][beden] || 0) - (bil.tamirIs[beden] || 0));
-            // Fazla işlenen (hedeften çok teslim) başka bedenin / işin ihtiyacını KAPATMAZ: beden başına alt sınır 0.
-            yeni += Math.max(0, hedef - isl - ac);
-        });
-        // Adım "tamamlandı" işaretli ama teslim kaydı yeni işi kapatmıyorsa: bayrağa güvenilir (ihtiyaç 0) ama kesin değil.
-        if (adim.tamamlandiMi && yeni > 0) {
-            not(`${adim.proses}: adım tamamlandı işaretli ama ${yeni} çiftin teslim kaydı yok`);
-            yeni = 0;
-        }
-        g.yeniIs = stokYuvarla(g.yeniIs + tuket(yeni));
-        g.yapilan = stokYuvarla(g.yapilan + tuket(islenen));
-        g.fireAdet += fire;
-        g.tamirBekleyenAdet += tamirBekleyen;
-        if (tamirBekleyen > 0)
-            not(`${adim.proses}: ${tamirBekleyen} çift tamirde bekliyor — hammaddesi tamir işi açılınca seçilir`);
-        // AÇIK İŞLER (verilmiş, teslim alınmamış): her iş kendi kuralıyla — 079 teslim akışının aynısı.
-        (adim.atamalar || []).forEach((a) => {
-            if (a.tamamlandiMi)
-                return;
-            if (a.hammaddeDusuldu && !Array.isArray(a.dusulenHammaddeler))
-                return; // eski kalan iş: teslimde hiç düşülmez
-            const isAdedi = tumBeden ? Object.values(a.bedenMiktarlari || {}).reduce((t, m) => t + (Number(m) || 0), 0) : satirAdedi(a.bedenMiktarlari);
-            if (!(isAdedi > 0))
-                return;
-            if (a.tamirMi) {
-                if ((a.tamirHammaddeler || []).includes(r.hammaddeUrunId))
-                    g.tamirAcik = stokYuvarla(g.tamirAcik + tuket(isAdedi));
-                return;
-            }
-            const vAnahtar = `${r.hammaddeUrunId}|${etkinRenk}|${r.beden}`;
-            if ((a.dusulenHammaddeler || []).includes(vAnahtar))
-                return; // elle verilen toplamı önceki kısmi teslimde düşüldü
-            const v = (a.verilenHammaddeler || {})[vAnahtar];
-            if (v && v.verilen != null) {
-                // Elle verilen toplam bir kez (anahtar başına, iş başına) — reçete adediyle çarpılmaz.
-                g._elle = g._elle || new Set();
-                const k = `${a.id}|${vAnahtar}`;
-                if (!g._elle.has(k)) {
-                    g._elle.add(k);
-                    g.elleAcik = stokYuvarla(g.elleAcik + stokOndalik(Number(v.verilen) || 0));
-                }
-                return;
-            }
-            g.acikIs = stokYuvarla(g.acikIs + tuket(isAdedi));
-        });
-    });
-    const satirlar = [...sonuc.values()].map((g) => {
-        const { _elle, ...s } = g;
-        return { ...s, ihtiyac: stokYuvarla(s.yeniIs + s.acikIs + s.elleAcik + s.tamirAcik) };
-    });
-    const kesin = nedenler.length === 0 && satirlar.every((s) => s.kesin);
-    return { satirlar, kesin, nedenler, tamamlandiMi };
-}
-// GERÇEKLEŞEN (bilgi; ihtiyaçtan çıkarılmaz): emrin hareketlerinden — reçete bağlı tüketim ve bağsız iade / ek ayrı.
-function uretimGerceklesen(emir, stok) {
-    const sonuc = new Map();
-    (stok || []).forEach((p) => (p.hareketler || []).forEach((h) => {
-        if (!h || h.uretimId !== emir.id || p.id === emir.urunId)
-            return;
-        const a = ihtiyacAnahtari(p.id, h.renk, h.beden);
-        if (!sonuc.has(a))
-            sonuc.set(a, { tuketilen: 0, iadeEk: 0 });
-        const g = sonuc.get(a), m = Number(h.miktar) || 0;
-        if (h.receteSatirId && m < 0)
-            g.tuketilen = stokYuvarla(g.tuketilen - m);
-        else
-            g.iadeEk = stokYuvarla(g.iadeEk + m);
-    }));
-    return sonuc;
-}
-// Emrin ürettiği (stoğa giren) mamul, beden başına: son gerçek adımın teslim alınmış sağlamı.
-function _uretimStogaGiren(emir) {
-    const akis = (emir.prosesIlerleme || []).filter((p) => !p.araProsesMi);
-    const son = akis[akis.length - 1];
-    const sonuc = {};
-    if (!son)
-        return sonuc;
-    (son.atamalar || []).filter((a) => a.tamamlandiMi).forEach((a) => {
-        Object.entries(atamaSonucu(a).saglam || {}).forEach(([b, m]) => { sonuc[b] = (sonuc[b] || 0) + (Number(m) || 0); });
-    });
-    return sonuc;
-}
-// ---------------------------------------------------------------------------------------------
-// BÜTÜN SİPARİŞLER + EMİRLER → TALEPLER + TEK ARZ DAĞITIMI. Saf. Ekranlar bunu bir kez hesaplar, kendi kapsamını okur.
-// Dönüş: { talepler, anahtarlar: Map(anahtar → { stok, stokEksi, kullanilabilir, satirlar: [dağıtım], serbestKalan }),
-//          siparis(id) → { satirlar, kesin, nedenler, kapsam }, toplam(süzgeç) → anahtar başına toplamlar }
-// ---------------------------------------------------------------------------------------------
-// Kalem kimliği (kalem payı anahtarı): eski kayıtlarda `id` olmayabilir — sıra numarası yedek kimliktir.
-function _kalemKimligi(k, i) { return k && k.id != null ? String(k.id) : `#${i}`; }
-function ortakIhtiyacHesapla(siparisler, stok, uretim, stokRez, koliler) {
-    const tumSiparisler = siparisler || [];
-    const satislar = tumSiparisler.filter((s) => s && s.tip === "Satış" && s.durum !== "İptal");
-    const emirler = (uretim || []).filter(Boolean);
-    const emirNo = new Map(emirler.map((u) => [String(u.siparisNo), u]));
-    const emirCache = new Map();
-    const emirIhtiyac = (u) => { if (!emirCache.has(u.id))
-        emirCache.set(u.id, uretimKalanIhtiyaci(u, stok)); return emirCache.get(u.id); };
-    const talepler = []; // { id, tur: "siparis"|"emir", siparisId, siparisNo, tarih, satirlar: Map(anahtar → satır), kesin, nedenler, sadeceUretimPlanli }
-    const kullanilanEmir = new Set();
-    // MAMUL ARZI — planlanmamış kalemler serbest ürün stoğundan karşılanır. Ürün stoğundan, üretimi bitip henüz sevk edilmemiş
-    // (planlı kalemlere ait) çiftler önce düşülür: onlar o siparişin malıdır. Eksi ürün stoğu 0 sayılır.
-    const mamulSerbest = new Map();
-    (stok || []).forEach((p) => {
-        if (p.kategori !== "Mamul")
-            return;
-        (p.variants || []).forEach((v) => mamulSerbest.set(`${p.id}|${stokAnahtarNrm(v.renk)}|${stokAnahtarNrm(v.beden)}`, Math.max(0, Number(v.miktar) || 0)));
-    });
-    // HAZIR KOLİDEKİ MAL SERBEST DEĞİL (233 Mamul Deposu ile aynı kural): fiziken depoda ama bir siparişe söz verilmiş. Hangi siparişin
-    // kolisi olduğu burada çözülmez — her hazır koli serbestten düşer (ihtiyacı saklamamak için temkinli yön).
-    (koliler || []).forEach((ko) => {
-        if ((ko.durum || "Hazır") !== "Hazır")
-            return;
-        (ko.kalemler || []).forEach((k) => {
-            const a = `${k.urunId}|${stokAnahtarNrm(k.renk)}|${stokAnahtarNrm(k.beden)}`;
-            if (mamulSerbest.has(a))
-                mamulSerbest.set(a, Math.max(0, mamulSerbest.get(a) - (Number(k.adet) || 0)));
-        });
-    });
-    satislar.forEach((s) => (s.kalemler || []).forEach((k) => {
-        if (!(k.planlama && k.planlama.tip === "Üretim"))
-            return;
-        const u = emirNo.get(String(k.planlama.referansNo));
-        if (!u)
-            return;
-        const kalan = Math.max(0, (k.miktar || 0) - (k.karsilanan || 0));
-        const giren = (_uretimStogaGiren(u) || {})[k.beden] || 0;
-        const a = `${k.urunId}|${stokAnahtarNrm(k.renk)}|${stokAnahtarNrm(k.beden)}`;
-        if (mamulSerbest.has(a))
-            mamulSerbest.set(a, Math.max(0, mamulSerbest.get(a) - Math.min(kalan, giren)));
-    }));
-    [...satislar].sort((a, b) => String(a.tarih || "").localeCompare(String(b.tarih || "")) || String(a.siparisNo || "").localeCompare(String(b.siparisNo || ""))).forEach((s) => {
-        const t = { id: `s:${s.id}`, tur: "siparis", siparisId: s.id, siparisNo: s.siparisNo, tarih: s.tarih || "", satirlar: new Map(), uretimPlanli: new Map(),
-            kesin: true, nedenler: [], kalemDurumu: [] };
-        const ekle = (row, uretimPlanliMi) => {
-            [t.satirlar, ...(uretimPlanliMi ? [t.uretimPlanli] : [])].forEach((hedef) => {
-                const g = hedef.get(row.anahtar);
-                if (!g) {
-                    hedef.set(row.anahtar, { ...row, notlar: [...(row.notlar || [])], kalemPay: { ...(row.kalemPay || {}) } });
-                    return;
-                }
-                // KALEM PAYI: MRP kaynak listesi ve alış rezervasyon dağıtımı için ihtiyacın hangi sipariş kaleminden geldiği.
-                Object.entries(row.kalemPay || {}).forEach(([kid, v]) => { g.kalemPay[kid] = stokYuvarla((g.kalemPay[kid] || 0) + v); });
-                ["planlanan", "yapilan", "yeniIs", "acikIs", "elleAcik", "tamirAcik", "ihtiyac"].forEach((f) => { g[f] = stokYuvarla((g[f] || 0) + (row[f] || 0)); });
-                g.fireAdet = (g.fireAdet || 0) + (row.fireAdet || 0);
-                g.tamirBekleyenAdet = (g.tamirBekleyenAdet || 0) + (row.tamirBekleyenAdet || 0);
-                g.kesin = g.kesin && row.kesin;
-                (row.notlar || []).forEach((n) => { if (!g.notlar.includes(n))
-                    g.notlar.push(n); });
-            });
-        };
-        const neden = (m) => { if (!t.nedenler.includes(m))
-            t.nedenler.push(m); t.kesin = false; };
-        const siparisEmirleri = new Set();
-        const emirKalemleri = new Map(); // emir id → [{ kalemId, kalan }] — emir satırının ihtiyacı kalemlere kalan adet oranında bölünür (yalnız gösterim/dağıtım)
-        (s.kalemler || []).forEach((k, ki) => {
-            const kid = _kalemKimligi(k, ki);
-            const kalan = Math.max(0, (k.miktar || 0) - (k.karsilanan || 0));
-            if (kalan <= 0) {
-                t.kalemDurumu.push({ kalemId: k.id, durum: "sevk edildi" });
-                return;
-            }
-            if (k.planlama && k.planlama.tip === "Satınalma") {
-                const alis = tumSiparisler.find((x) => x.tip === "Alış" && x.siparisNo === k.planlama.referansNo && x.durum !== "İptal");
-                if (!alis)
-                    neden(`${k.urunAd || "kalem"} ${k.beden || ""}: satın almaya planlı ama alış siparişi ${k.planlama.referansNo || "?"} bulunamadı`);
-                t.kalemDurumu.push({ kalemId: k.id, durum: "alışla karşılanıyor" });
-                return;
-            }
-            if (k.planlama && k.planlama.tip === "Üretim") {
-                const u = emirNo.get(String(k.planlama.referansNo));
-                if (u) {
-                    siparisEmirleri.add(u.id);
-                    emirKalemleri.set(u.id, [...(emirKalemleri.get(u.id) || []), { kalemId: kid, kalan }]);
-                    t.kalemDurumu.push({ kalemId: k.id, durum: "üretimde", uretimNo: u.siparisNo });
-                    return;
-                }
-                // Bağlı emir yok: sessizce sıfır VERİLMEZ — planlanmamış gibi tam ihtiyaç, kesin değil.
-                neden(`${k.urunAd || "kalem"} ${k.beden || ""}: bağlı üretim emri ${k.planlama.referansNo || "?"} bulunamadı — ihtiyaç planlanmamış gibi hesaplandı`);
-            }
-            // Kalemde plan yazılmamış ama emir bu siparişe REZERVASYONLA bağlı (emir.rezervasyonSiparisId, aynı ürün / renk, bu beden emirde):
-            // kalem o emirle üretiliyor — ürün stoğundan ya da reçeteden İKİNCİ kez sayılmaz.
-            if (!(k.planlama && k.planlama.tip === "Üretim")) {
-                const ru = emirler.find((u) => u.rezervasyonSiparisId === s.id && u.urunId === k.urunId && stokAnahtarNrm(u.renk) === stokAnahtarNrm(k.renk)
-                    && (u.bedenMiktarlari || []).some((b) => stokAnahtarNrm(b.beden) === stokAnahtarNrm(k.beden)));
-                if (ru) {
-                    siparisEmirleri.add(ru.id);
-                    emirKalemleri.set(ru.id, [...(emirKalemleri.get(ru.id) || []), { kalemId: kid, kalan }]);
-                    t.kalemDurumu.push({ kalemId: k.id, durum: "üretimde", uretimNo: ru.siparisNo });
-                    return;
-                }
-            }
-            // PLANLANMAMIŞ kalem: serbest ürün stoğundan karşılanmayan adet × reçete.
-            const urun = (stok || []).find((p) => p.id === k.urunId);
-            if (urun && satinAlinanMi(urun)) {
-                t.kalemDurumu.push({ kalemId: k.id, durum: "satın alınan ürün" });
-                return;
-            }
-            const ma = `${k.urunId}|${stokAnahtarNrm(k.renk)}|${stokAnahtarNrm(k.beden)}`;
-            const mamuldenKarsilanan = Math.min(kalan, mamulSerbest.get(ma) || 0);
-            if (mamuldenKarsilanan > 0)
-                mamulSerbest.set(ma, mamulSerbest.get(ma) - mamuldenKarsilanan);
-            const uretilecek = kalan - mamuldenKarsilanan;
-            t.kalemDurumu.push({ kalemId: k.id, durum: uretilecek > 0 ? "planlanmadı" : "ürün stoğundan", mamuldenKarsilanan, uretilecek });
-            if (uretilecek <= 0)
-                return;
-            if (!urun || !Array.isArray(urun.recete) || !urun.recete.length) {
-                neden(`${k.urunAd || "kalem"}: reçetesi yok — hammadde ihtiyacı hesaplanamadı`);
-                return;
-            }
-            const satirlar = urun.recete.filter((r) => receteSatiriMamulRenginde(r, k.urunId, k.renk, k.renkId) && _ihtiyacSatirBedeneUyar(r, k.urunId, k.beden, { [k.beden]: k.olcuId }));
-            if (!satirlar.length)
-                neden(`${k.urunAd || "kalem"} ${k.renk || ""} ${k.beden || ""}: bu renk / beden için reçete satırı yok`);
-            satirlar.forEach((r) => {
-                if (r.kullanilmaz || ambalajKutusuzSatirMi(r, s, stok, k))
-                    return;
-                const hm = (stok || []).find((p) => p.id === r.hammaddeUrunId);
-                const etkinRenk = ambalajRengiUygula(r, s, stok, k);
-                const m = receteTuketimi(r.miktar, uretilecek);
-                const notlar = [];
-                if (!hm)
-                    notlar.push(`hammadde kartı bulunamadı (${r.hammaddeAd || r.hammaddeUrunId})`);
-                if (!r.proses)
-                    notlar.push("reçete satırının prosesi yok — teslimde tüketilmez");
-                ekle({ anahtar: ihtiyacAnahtari(r.hammaddeUrunId, etkinRenk, r.beden), hammaddeUrunId: r.hammaddeUrunId, hammaddeAd: r.hammaddeAd || (hm && hm.ad) || "",
-                    renk: etkinRenk, beden: r.beden, birim: hammaddeBirimi(r.hammaddeUrunId, stok, r.birim), planlanan: m, yapilan: 0, yeniIs: m, acikIs: 0, elleAcik: 0,
-                    tamirAcik: 0, ihtiyac: m, fireAdet: 0, tamirBekleyenAdet: 0, kesin: notlar.length === 0, notlar, kalemPay: { [kid]: m } }, false);
-            });
-        });
-        siparisEmirleri.forEach((uid) => {
-            if (kullanilanEmir.has(uid))
-                return; // bir emir birden çok siparişe bağlıysa ilk (eski) siparişe yazılır
-            kullanilanEmir.add(uid);
-            const u = emirler.find((x) => x.id === uid);
-            const e = emirIhtiyac(u);
-            e.nedenler.forEach((n) => neden(`üretim ${u.siparisNo}: ${n}`));
-            const kl = emirKalemleri.get(uid) || [];
-            const klToplam = kl.reduce((x, y) => x + y.kalan, 0) || 1;
-            e.satirlar.forEach((row) => {
-                const kalemPay = {};
-                kl.forEach((y) => { kalemPay[y.kalemId] = stokYuvarla(row.ihtiyac * y.kalan / klToplam); });
-                ekle({ ...row, kalemPay }, true);
-            });
-            // Satır kesinliği satırda kalır (bir hammaddenin kartı yok diye öteki hammaddeler "kesin değil" olmaz); emir düzeyindeki nedenler
-            // yukarıda `neden` ile talebe yazıldı.
-        });
-        talepler.push(t);
-    });
-    // Siparişe bağlı olmayan açık emirler (stoğa üretim, bağlı sipariş iptal / silinmiş): MRP'de ayrı kapsam.
-    emirler.forEach((u) => {
-        if (kullanilanEmir.has(u.id))
-            return;
-        const e = emirIhtiyac(u);
-        if (e.tamamlandiMi || !e.satirlar.some((r) => r.ihtiyac > 0))
-            return;
-        const bagli = u.rezervasyonSiparisId ? tumSiparisler.find((x) => x.id === u.rezervasyonSiparisId) : null;
-        const t = { id: `u:${u.id}`, tur: "emir", siparisId: null, siparisNo: null, uretimNo: u.siparisNo, tarih: u.tarih || u.olusturuldu || "", satirlar: new Map(),
-            uretimPlanli: new Map(), kesin: e.nedenler.length === 0, kalemDurumu: [], nedenler: [...e.nedenler],
-            // KAPSAM NOTU (belirsizlik değil): emrin kalan işi kesin hesaplanır; yalnız sahibi bir satış siparişi değil.
-            kapsamNotu: bagli && bagli.durum === "İptal" ? `bağlı sipariş ${bagli.siparisNo} iptal — emir açık` : "siparişe bağlı değil (stoğa üretim ya da sipariş silinmiş)" };
-        e.satirlar.forEach((row) => { t.satirlar.set(row.anahtar, { ...row }); t.uretimPlanli.set(row.anahtar, { ...row }); });
-        talepler.push(t);
-    });
-    // ---- ARZ DAĞITIMI -------------------------------------------------------------------------
-    const defterKalan = new Map(); // talepId|anahtar → { kalan, tarih }
-    const emirTalep = new Map();
-    talepler.forEach((t) => { if (t.tur === "emir")
-        emirTalep.set(String(t.uretimNo), t.id); });
-    const uretimSiparisi = new Map();
-    talepler.forEach((t) => {
-        if (t.tur === "siparis")
-            (satislar.find((s) => s.id === t.siparisId).kalemler || []).forEach((k) => {
-                if (k.planlama && k.planlama.tip === "Üretim")
-                    uretimSiparisi.set(String(k.planlama.referansNo), t.id);
-            });
-    });
-    // Defter satırının talebi: siparişi (aktif satış) ya da üretim numarası üzerinden siparişi / siparişsiz emri. Bulunamazsa (sipariş
-    // iptal / sevk edildi, üretim silindi) talebi yoktur → kayıt ihtiyaçtan fazla ayrılmış sayılır (rezervasyon deposu böyle gösterir).
-    const defterTalebi = (r) => (r && ((r.siparisId && (talepler.find((t) => t.siparisId === r.siparisId) || {}).id)
-        || (r.uretimNo && (uretimSiparisi.get(String(r.uretimNo)) || emirTalep.get(String(r.uretimNo)))))) || null;
-    // Silinmiş üretimin defter satırı talep değildir (020 `gecerliRezervasyonlar`).
-    gecerliRezervasyonlar(stokRez || [], emirler).forEach((r) => {
-        if (!r || rezervasyonKalan(r) <= 0)
-            return;
-        const tid = defterTalebi(r);
-        if (!tid)
-            return;
-        const a = `${tid}#${ihtiyacAnahtari(r.urunId, r.renk, r.beden)}`;
-        const g = defterKalan.get(a) || { kalan: 0, tarih: r.tarih || "" };
-        g.kalan = stokYuvarla(g.kalan + rezervasyonKalan(r));
-        if (String(r.tarih || "") < String(g.tarih))
-            g.tarih = r.tarih;
-        defterKalan.set(a, g);
-    });
-    // Yoldaki: alış kaleminin gelmemiş kısmı rezervasyonlara sırayla (020 rezervasyonKarsilama ile aynı kural).
-    const yolda = new Map(); // siparisId|anahtar → miktar
-    tumSiparisler.forEach((s) => {
-        if (s.tip !== "Alış" || s.durum === "İptal")
-            return;
-        (s.kalemler || []).forEach((k) => {
-            let bekleyen = stokYuvarla(Math.max(0, (k.miktar || 0) - (k.karsilanan || 0)));
-            (k.rezervasyonlar || []).forEach((r) => {
-                if (bekleyen <= 0)
-                    return;
-                const kalan = rezervasyonKalan(r);
-                if (kalan <= 0)
-                    return;
-                const m = Math.min(kalan, bekleyen);
-                bekleyen = stokYuvarla(bekleyen - m);
-                const a = `${r.siparisId}#${ihtiyacAnahtari(k.urunId, k.renk, k.beden)}`;
-                yolda.set(a, stokYuvarla((yolda.get(a) || 0) + m));
-            });
-        });
-    });
-    const anahtarlar = new Map();
-    const tumAnahtarlar = new Set();
-    talepler.forEach((t) => t.satirlar.forEach((_, a) => tumAnahtarlar.add(a)));
-    defterKalan.forEach((_, k) => tumAnahtarlar.add(k.split("#")[1]));
-    const varyantStogu = (a) => {
-        const [h, renk, beden] = a.split("|");
-        const p = (stok || []).find((x) => x.id === h);
-        const v = p ? (p.variants || []).find((x) => stokAnahtarNrm(x.renk) === renk && stokAnahtarNrm(x.beden) === beden) : null;
-        return { stok: v ? (Number(v.miktar) || 0) : 0, varyantYok: !v };
-    };
-    tumAnahtarlar.forEach((a) => {
-        const { stok: ham, varyantYok } = varyantStogu(a);
-        let kalanStok = Math.max(0, ham);
-        const satirlar = talepler.map((t) => {
-            const row = t.satirlar.get(a);
-            const dk = defterKalan.get(`${t.id}#${a}`);
-            if (!row && !dk)
-                return null;
-            return { talepId: t.id, tur: t.tur, siparisId: t.siparisId, siparisNo: t.siparisNo, uretimNo: t.uretimNo || null, tarih: t.tarih,
-                ihtiyac: row ? row.ihtiyac : 0, defter: dk ? dk.kalan : 0, defterTarih: dk ? dk.tarih : "" };
-        }).filter(Boolean);
-        // 1) defterdeki rezervasyon, ihtiyaçla sınırlı, defter tarihi sırasıyla
-        [...satirlar].sort((x, y) => String(x.defterTarih).localeCompare(String(y.defterTarih))).forEach((d) => {
-            d.ayrilan = stokYuvarla(Math.min(Math.min(d.defter, d.ihtiyac), kalanStok));
-            kalanStok = stokYuvarla(kalanStok - d.ayrilan);
-            d.fazlaRezerve = stokYuvarla(Math.max(0, d.defter - d.ihtiyac));
-        });
-        // 2) o siparişe yoldaki
-        satirlar.forEach((d) => { d.yoldaki = stokYuvarla(Math.min(d.siparisId ? (yolda.get(`${d.siparisId}#${a}`) || 0) : 0, Math.max(0, d.ihtiyac - d.ayrilan))); });
-        // 3) serbest stok, talep tarihi sırasıyla
-        satirlar.forEach((d) => {
-            d.serbesttenPay = stokYuvarla(Math.min(kalanStok, Math.max(0, d.ihtiyac - d.ayrilan - d.yoldaki)));
-            kalanStok = stokYuvarla(kalanStok - d.serbesttenPay);
-            d.eksik = stokYuvarla(Math.max(0, d.ihtiyac - d.ayrilan - d.serbesttenPay)); // stokla karşılanmayan (yoldaki öncesi)
-            d.net = stokYuvarla(Math.max(0, d.ihtiyac - d.ayrilan - d.yoldaki - d.serbesttenPay));
-        });
-        anahtarlar.set(a, { anahtar: a, stok: ham, stokEksi: ham < 0, varyantYok, kullanilabilir: Math.max(0, ham), satirlar, serbestKalan: kalanStok });
-    });
-    const siparis = (siparisId) => {
-        const t = talepler.find((x) => x.siparisId === siparisId);
-        if (!t)
-            return null;
-        return {
-            kapsam: IHTIYAC_KAPSAM.kart, kesin: t.kesin && [...t.satirlar.values()].every((r) => r.kesin), nedenler: t.nedenler, kalemDurumu: t.kalemDurumu,
-            satirlar: [...t.satirlar.values()].map((r) => {
-                const k = anahtarlar.get(r.anahtar);
-                const d = (k && k.satirlar.find((x) => x.talepId === t.id)) || {};
-                return { ...r, stok: k ? k.stok : 0, stokEksi: !!(k && k.stokEksi), varyantYok: !!(k && k.varyantYok), ayrilan: d.ayrilan || 0, yoldaki: d.yoldaki || 0,
-                    serbesttenPay: d.serbesttenPay || 0, eksik: d.eksik || 0, net: d.net || 0, fazlaRezerve: d.fazlaRezerve || 0 };
-            }),
-        };
-    };
-    // MRP toplamı: anahtar başına bütün taleplerin (ya da yalnız üretim planlı kısmın) ihtiyacı ve dağıtım toplamları.
-    const toplam = (sadeceUretimPlanli) => {
-        const sonuc = new Map();
-        talepler.forEach((t) => {
-            const kaynak = sadeceUretimPlanli ? t.uretimPlanli : t.satirlar;
-            kaynak.forEach((row, a) => {
-                const k = anahtarlar.get(a);
-                const d = (k && k.satirlar.find((x) => x.talepId === t.id)) || {};
-                // Yalnız üretim planlı kapsamda talebin bir kısmı planlanmamış olabilir: dağıtım payı ihtiyaç oranında.
-                const oran = t.satirlar.get(a) && t.satirlar.get(a).ihtiyac > 0 ? row.ihtiyac / t.satirlar.get(a).ihtiyac : 0;
-                const g = sonuc.get(a) || { ...row, ihtiyac: 0, planlanan: 0, yapilan: 0, yeniIs: 0, acikIs: 0, elleAcik: 0, tamirAcik: 0, fireAdet: 0, tamirBekleyenAdet: 0,
-                    ayrilan: 0, yoldaki: 0, serbesttenPay: 0, eksik: 0, net: 0, notlar: [], kapsamNotlari: [], kesin: true, kaynaklar: [],
-                    stok: k ? k.stok : 0, stokEksi: !!(k && k.stokEksi), varyantYok: !!(k && k.varyantYok) };
-                ["ihtiyac", "planlanan", "yapilan", "yeniIs", "acikIs", "elleAcik", "tamirAcik"].forEach((f) => { g[f] = stokYuvarla(g[f] + (row[f] || 0)); });
-                ["ayrilan", "yoldaki", "serbesttenPay", "eksik", "net"].forEach((f) => { g[f] = stokYuvarla(g[f] + (d[f] || 0) * oran); });
-                g.fireAdet += row.fireAdet || 0;
-                g.tamirBekleyenAdet += row.tamirBekleyenAdet || 0;
-                g.kesin = g.kesin && row.kesin && t.kesin;
-                (row.notlar || []).forEach((n) => { if (!g.notlar.includes(n))
-                    g.notlar.push(n); });
-                if (t.kapsamNotu && row.ihtiyac > 0) {
-                    const m = `üretim ${t.uretimNo}: ${t.kapsamNotu}`;
-                    if (!g.kapsamNotlari.includes(m))
-                        g.kapsamNotlari.push(m);
-                }
-                if (!t.kesin)
-                    t.nedenler.forEach((n) => { const m = `${t.siparisNo || t.uretimNo}: ${n}`; if (!g.notlar.includes(m))
-                        g.notlar.push(m); });
-                if (row.ihtiyac > 0)
-                    g.kaynaklar.push({ talepId: t.id, tur: t.tur, siparisId: t.siparisId, siparisNo: t.siparisNo, uretimNo: t.uretimNo || null, ihtiyac: row.ihtiyac, kalemPay: row.kalemPay || {} });
-                sonuc.set(a, g);
-            });
-        });
-        return sonuc;
-    };
-    // Rezervasyon deposu için: bir defter satırının talebinin, o anahtardaki KALAN ihtiyacı (yoksa 0).
-    const defterIhtiyaci = (r) => {
-        const tid = defterTalebi(r);
-        const k = anahtarlar.get(ihtiyacAnahtari(r.urunId, r.renk, r.beden));
-        const d = tid && k ? k.satirlar.find((x) => x.talepId === tid) : null;
-        return { talepId: tid, ihtiyac: d ? d.ihtiyac : 0 };
-    };
-    return { talepler, anahtarlar, siparis, toplam, defterIhtiyaci };
 }
 // HAMMADDE RENK / ÖLÇÜ KULLANIMI (v1.744.116 — tasarım 155, sunucu paketi 156).
 // Kullanıcı (4 Aralık): "Hammadde baştan belirlensin, renk beden kullanımını onaylıyorum" · kilit: "kullanılmadıysa düzeltilebilir" ·
@@ -19067,7 +18371,7 @@ function usePlanlama(d) {
                     if (!ihtiyac[anahtar]) {
                         ihtiyac[anahtar] = { urunId: r.hammaddeUrunId, ad: r.hammaddeAd, renk: etkinRenk, beden: r.beden, birim: hammaddeBirimi(r.hammaddeUrunId, stok, r.birim), miktar: 0 };
                     }
-                    ihtiyac[anahtar].miktar = stokYuvarla(ihtiyac[anahtar].miktar + receteTuketimi(r.miktar, adet)); // ortak kural (050, v1.744.128)
+                    ihtiyac[anahtar].miktar = stokYuvarla(ihtiyac[anahtar].miktar + r.miktar * adet);
                 });
                 Object.values(ihtiyac).forEach((h) => {
                     if (!(h.miktar > 0))
@@ -19283,7 +18587,7 @@ function usePlanlama(d) {
     // kalem, sipariş sipariş ayrı tutulur.
     const planlaHammaddeSatinAlma = useCallback((talepler, cariId) => {
         const gecerli = (talepler || [])
-            .map((t) => ({ ...t, miktar: stokOndalik(parseFloat(t.miktar) || 0) })) // kayıt hassasiyeti (050, v1.744.128)
+            .map((t) => ({ ...t, miktar: Math.round((parseFloat(t.miktar) || 0) * 100) / 100 }))
             .filter((t) => t.hammaddeUrunId && t.miktar > 0);
         if (gecerli.length === 0) {
             showToast("Sipariş edilecek bir miktar girilmedi");
@@ -19312,7 +18616,7 @@ function usePlanlama(d) {
                         kaynakNolar.add(r.siparisNo);
                     // tuketilen: üretimde kullanılan pay. Yeni kayıtlar 0 ile başlar; eski kayıtlarda alan yoksa
                     // rezervasyonKalan() onu 0 sayar, bu yüzden veri göçü gerekmez.
-                    return { siparisId: r.siparisId, siparisNo: r.siparisNo || null, miktar: stokOndalik(r.miktar * olcek), tuketilen: 0 }; // kayıt hassasiyeti (050, v1.744.128): 2 hane rezervasyonu tüketimden ayırıyordu
+                    return { siparisId: r.siparisId, siparisNo: r.siparisNo || null, miktar: Math.round(r.miktar * olcek * 100) / 100, tuketilen: 0 };
                 })
                     .filter((r) => r.miktar > 0);
                 return {
@@ -20219,12 +19523,9 @@ function useUretimTeslim(d) {
                             return;
                         verilenDusuldu.add(_verilenAnahtar);
                     }
-                    // TÜKETİM HASSASİYETİ (v1.744.128): satır tüketimi 2 haneye yuvarlanıyordu (0,125 × 1 → 0,13; 0,004 × 1 → 0 → hiç düşülmez).
-                    // Ortak kural (050 `receteTuketimi`): yuvarla6(katsayı) × adet, tam; elle verilen yuvarla6. Sunucu Paket R 18 aynısını EŞİTLİKLE arar.
-                    // Paket R 17'de 17'nin kuralı (050 `receteSatirTuketimi` / `verilenTuketimi` — kural sunucunun bildirdiği sürümden).
                     const tuketilecek = _verilenKayit && _verilenKayit.verilen != null
-                        ? verilenTuketimi(_verilenKayit.verilen)
-                        : receteSatirTuketimi(r.miktar, uretilenMiktar);
+                        ? Math.round((_verilenKayit.verilen || 0) * 100) / 100
+                        : Math.round(r.miktar * uretilenMiktar * 100) / 100;
                     if (!(tuketilecek > 0))
                         return;
                     // Siparişte seçilen kutu rengi burada da uygulanır (bkz. ilk tüketim noktasındaki not).
@@ -20238,7 +19539,7 @@ function useUretimTeslim(d) {
                     });
                     if (!tuketimDetay[r.hammaddeAd])
                         tuketimDetay[r.hammaddeAd] = { toplam: 0, birim: hammaddeBirimi(r.hammaddeUrunId, stok, r.birim), parcalar: [] };
-                    tuketimDetay[r.hammaddeAd].toplam = stokYuvarla(tuketimDetay[r.hammaddeAd].toplam + tuketilecek);
+                    tuketimDetay[r.hammaddeAd].toplam = Math.round((tuketimDetay[r.hammaddeAd].toplam + tuketilecek) * 1000) / 1000;
                     tuketimDetay[r.hammaddeAd].parcalar.push(_verilenKayit && _verilenKayit.verilen != null
                         ? `elle verilen ${tuketilecek}`
                         : `${r.miktar}×${uretilenMiktar}${r.mamulBeden === "Tüm Bedenler" ? "" : ` (${r.mamulBeden})`}`);
@@ -20587,7 +19888,7 @@ function useUretimTeslim(d) {
                     const sonuc = rezervasyonTuket(nextSiparislerRez, siparis.rezervasyonSiparisId, d.hammaddeUrunId, d.renk, d.beden, kalan, -1);
                     nextSiparislerRez = sonuc.yeniSiparisler;
                     if (sonuc.rezervasyonsuz > 0.0001) {
-                        rezervasyonsuzlar.push(`${d.hammaddeAd} ${stokYuvarla(sonuc.rezervasyonsuz)} ${d.birim || ""}`.trim());
+                        rezervasyonsuzlar.push(`${d.hammaddeAd} ${Math.round(sonuc.rezervasyonsuz * 1000) / 1000} ${d.birim || ""}`.trim());
                     }
                     sonuc.kapananlar.forEach((no) => { if (no && !kapananRezervasyonlar.includes(no))
                         kapananRezervasyonlar.push(no); });
@@ -20713,20 +20014,7 @@ function useUretimTeslim(d) {
         showToast(mesaj);
         return true;
     }, [stok, cariler, uretim, siparisler, tanimlar, showToast, stokRezervasyonlari, uretimTeslimSunucuyaKes]);
-    // KURAL TESPİTİ (v1.744.128): hesap başlamadan sunucunun tüketim kuralı sorulur (050 `receteTuketimKesin`). Okunamazsa teslim
-    // BAŞLAMAZ: dönüş false + neden (`sonTeslimHatasi`, atölye / barkod günlüğü) + bildirim — teslimin öteki retleriyle aynı sözleşme.
-    // Bütün çağıranlar (kart, atölye, barkod) sonucu zaten Promise olarak bekliyor.
-    return useCallback(async (...a) => {
-        try {
-            await receteTuketimKuraliniTazele();
-        }
-        catch (e) {
-            sonTeslimHatasi = String((e && e.message) || e);
-            showToast(sonTeslimHatasi);
-            return false;
-        }
-        return uretimProsesAtamaTeslimAl(...a);
-    }, [uretimProsesAtamaTeslimAl, showToast]);
+    return uretimProsesAtamaTeslimAl;
 }
 // ================= E-FATURA ALTYAPISI (27 Eylül, v1.500.0 — e-fatura yol haritası, Aşama 2) =================
 //
@@ -21407,7 +20695,7 @@ function useProsesVer(d) {
                         const uretilenMiktar = r.mamulBeden === "Tüm Bedenler" ? toplamAdet : (bm ? bm.miktar : 0);
                         if (!uretilenMiktar)
                             return;
-                        const tuketilecek = receteSatirTuketimi(r.miktar, uretilenMiktar); // sunucunun kuralı (050, v1.744.128): R18 ortak kural, R17 2 hane
+                        const tuketilecek = Math.round(r.miktar * uretilenMiktar * 100) / 100; // 0,30000000000000004 harekete yazılmasın (v1.568)
                         // HATA DÜZELTMESİ: burada doğrudan r.renk kullanılıyordu; siparişte seçilen KUTU RENGİ
                         // yok sayılıyor ve üretim hep reçetedeki varsayılan renkten (genellikle "Standart")
                         // düşüyordu. Sonuç: doğru renkten kutu satın alınıyor ama yanlış renkten stok çıkıyor —
@@ -21568,19 +20856,7 @@ function useProsesVer(d) {
             return true;
         });
     }, [uretim, stok, cariler, tanimlar, siparisler, stokRezervasyonlari, showToast, araProsesSunucuyaKes]);
-    // KURAL TESPİTİ (v1.744.128): iş verirken kendiliğinden tamamlanan ara prosesin reçete tüketimi de sunucuda denetlenir — hesaptan önce
-    // sunucunun tüketim kuralı sorulur (050 `receteTuketimKesin`). Okunamazsa iş VERİLMEZ (hiçbir şey yazılmaz), neden bildirilir.
-    // Çağıranlar dönüş değerini kullanmıyor.
-    return useCallback(async (...a) => {
-        try {
-            await receteTuketimKuraliniTazele();
-        }
-        catch (e) {
-            showToast(`İş verilemedi — hiçbir değişiklik yapılmadı (${String((e && e.message) || e).slice(0, 160)})`);
-            return false;
-        }
-        return uretimProsesVer(...a);
-    }, [uretimProsesVer, showToast]);
+    return uretimProsesVer;
 }
 // ================= SİPARİŞTEN TESLİM ALMA =================
 //
@@ -32244,7 +31520,7 @@ function AtolyeUygulamasi() {
                             return true;
                         }, cekGorselleri: cekGorselleri, onCekGorselKaydet: cekGorselKaydet, muhasebe: muhasebe, onSave: saveMuhasebe, onCopaAt: copaAt, kullaniciYetkisiVar: kullaniciYetkisiVar, onayIste: onayIste, onayliIslem: muhasebeOnayliIslem, onOnayliIslemBitti: () => setMuhasebeOnayliIslem(null), showToast: showToast, cariler: cariler, onCarilerGuncelle: saveCariler }))),
                     React.createElement(GizliModul, { aktif: tab === "planlama" },
-                        React.createElement(PlanlamaModule, { koliler: koliler, stokRezervasyonlari: stokRezervasyonlariGecerli, tanimlar: tanimlar, onUretimKaydet: saveUretim, kurlar: muhasebe.kurlar || {}, siparisler: siparisler, stok: stok, uretim: uretim, cariler: cariler, asortiler: tanimlar.asortiler || [], onGoToSiparis: sipariseGit, 
+                        React.createElement(PlanlamaModule, { tanimlar: tanimlar, onUretimKaydet: saveUretim, kurlar: muhasebe.kurlar || {}, siparisler: siparisler, stok: stok, uretim: uretim, cariler: cariler, asortiler: tanimlar.asortiler || [], onGoToSiparis: sipariseGit, 
                             // Ürün kimliği KULLANILIYOR: eskiden yalnızca sekme değiştiriliyordu, kullanıcı
                             // tıkladığı ürünü Stok listesinde elle aramak zorunda kalıyordu.
                             onGoToUrun: (urunId) => uruneGit(urunId, null, { tab: "planlama", etiket: "Planlamaya dön" }), onGoToUretim: (uretimId) => { setUretimHedefId(uretimId || null); setTab("uretim"); }, onPlanlaUretim: planlaUretim, onPlanlaSatinAlma: planlaSatinAlma, onPlanlaHammaddeSatinAlma: planlaHammaddeSatinAlma, onPlanlamaTemizle: planlamaTemizle, onAsortiOlustur: asortiOlustur }))))),
@@ -32417,7 +31693,7 @@ function AtolyeUygulamasi() {
                                         finally {
                                             fisKaydediliyorRef.current.delete(p.id);
                                         }
-                                    } })) : planlamaMi ? (React.createElement(HammaddeIhtiyacSekmesi, { koliler: koliler, stokRezervasyonlari: stokRezervasyonlariGecerli, siparisler: siparisler, stok: stok, uretim: uretim, cariler: cariler, onGoToSiparis: (id) => { pencereKapat(p.id); sipariseGit(id); }, onGoToUrun: (id) => { pencereKapat(p.id); uruneGit(id); }, onGoToUretim: (id) => { pencereKapat(p.id); setUretimHedefId(id || null); setTab("uretim"); }, onPlanlaHammaddeSatinAlma: planlaHammaddeSatinAlma, showToast: showToast, hedefHammadde: p.veri.hedef, onHedefTuketildi: () => { } })) : (React.createElement(SiparisModule, { cop: cop, onSiparisGitGlobal: sipariseGit, mobilBolumAyari: mobilBolumCoz(tanimlar.mobilGorunum, "satinalma"), onFiseGitNo: fiseGit, koliler: koliler, sabitTip: "Al\u0131\u015F", stokRezervasyonlari: stokRezervasyonlariGecerli, siparisler: siparisler, onSave: saveSiparisler, showToast: showToast, cariler: cariler, stok: stok, uretim: uretim, onGoToCari: (id) => { pencereKapat(p.id); cariyeGit(id); }, onGoToUretim: (id) => { pencereKapat(p.id); setUretimHedefId(id || null); setTab("uretim"); }, onGerceklestir: siparisGerceklestir, onSatisFisiAc: satisFisiAcSiparisten, onOdemeGir: siparisOdemesineGit, muhasebe: muhasebe, onOdemeKaydet: siparisOdemesiKaydet, onSiparisKapat: siparisKapat, onCopaAt: copaAt, onPlanlaUretim: planlaUretim, onPlanlaSatinAlma: planlaSatinAlma, onPlanlamaTemizle: planlamaTemizle, asortiler: tanimlar.asortiler || [], onAsortiOlustur: asortiOlustur, firmaBilgileri: tanimlar.firmaBilgileri, onUruneGit: uruneGit, onYeniRenkKaydet: yeniRenkKaydet, onModelRengiVeRecete: modelRengiVeReceteEkle, tanimlarRenkler: tanimlar.renkler || [], tanimlarKombinasyonlar: tanimlar.renkKombinasyonlari || [], tanimlarBedenler: tanimlar.bedenler || [], tanimlarBedenGruplari: tanimlar.bedenGruplari || [], tanimlarOzelKodAlanlari: tanimlar.ozelKodAlanlari || [], tanimlarProsesler: tanimlar.prosesler || [], tanimlarAraProsesler: tanimlar.araProsesler || [], tanimlarSiparisSezonlari: tanimlar.siparisSezonlari || [], kurlar: muhasebe.kurlar || {}, hedefYeniAlis: p.veri.taslak, onYeniAlisTuketildi: () => { } }))))));
+                                    } })) : planlamaMi ? (React.createElement(HammaddeIhtiyacSekmesi, { siparisler: siparisler, stok: stok, uretim: uretim, cariler: cariler, onGoToSiparis: (id) => { pencereKapat(p.id); sipariseGit(id); }, onGoToUrun: (id) => { pencereKapat(p.id); uruneGit(id); }, onGoToUretim: (id) => { pencereKapat(p.id); setUretimHedefId(id || null); setTab("uretim"); }, onPlanlaHammaddeSatinAlma: planlaHammaddeSatinAlma, showToast: showToast, hedefHammadde: p.veri.hedef, onHedefTuketildi: () => { } })) : (React.createElement(SiparisModule, { cop: cop, onSiparisGitGlobal: sipariseGit, mobilBolumAyari: mobilBolumCoz(tanimlar.mobilGorunum, "satinalma"), onFiseGitNo: fiseGit, koliler: koliler, sabitTip: "Al\u0131\u015F", stokRezervasyonlari: stokRezervasyonlariGecerli, siparisler: siparisler, onSave: saveSiparisler, showToast: showToast, cariler: cariler, stok: stok, uretim: uretim, onGoToCari: (id) => { pencereKapat(p.id); cariyeGit(id); }, onGoToUretim: (id) => { pencereKapat(p.id); setUretimHedefId(id || null); setTab("uretim"); }, onGerceklestir: siparisGerceklestir, onSatisFisiAc: satisFisiAcSiparisten, onOdemeGir: siparisOdemesineGit, muhasebe: muhasebe, onOdemeKaydet: siparisOdemesiKaydet, onSiparisKapat: siparisKapat, onCopaAt: copaAt, onPlanlaUretim: planlaUretim, onPlanlaSatinAlma: planlaSatinAlma, onPlanlamaTemizle: planlamaTemizle, asortiler: tanimlar.asortiler || [], onAsortiOlustur: asortiOlustur, firmaBilgileri: tanimlar.firmaBilgileri, onUruneGit: uruneGit, onYeniRenkKaydet: yeniRenkKaydet, onModelRengiVeRecete: modelRengiVeReceteEkle, tanimlarRenkler: tanimlar.renkler || [], tanimlarKombinasyonlar: tanimlar.renkKombinasyonlari || [], tanimlarBedenler: tanimlar.bedenler || [], tanimlarBedenGruplari: tanimlar.bedenGruplari || [], tanimlarOzelKodAlanlari: tanimlar.ozelKodAlanlari || [], tanimlarProsesler: tanimlar.prosesler || [], tanimlarAraProsesler: tanimlar.araProsesler || [], tanimlarSiparisSezonlari: tanimlar.siparisSezonlari || [], kurlar: muhasebe.kurlar || {}, hedefYeniAlis: p.veri.taslak, onYeniAlisTuketildi: () => { } }))))));
                     })));
             })(),
             sonHata && (React.createElement("div", { style: {
@@ -50259,10 +49535,10 @@ function hammaddeSatinAlmaDurumu(hammaddeUrunId, renk, beden, kaynakSiparisIdler
                 return;
             // Kısmi teslimde, teslim alınan miktar kalemin TAMAMI içindir — bize düşen payı oransal alırız.
             const oran = k.miktar > 0 ? Math.min(1, pay / k.miktar) : 0;
-            const payKarsilanan = stokYuvarla((k.karsilanan || 0) * oran);
-            const payYolda = stokYuvarla(Math.max(0, pay - payKarsilanan));
-            siparisEdilen = stokYuvarla(siparisEdilen + pay);
-            teslimAlinan = stokYuvarla(teslimAlinan + payKarsilanan);
+            const payKarsilanan = Math.round((k.karsilanan || 0) * oran * 100) / 100;
+            const payYolda = Math.round(Math.max(0, pay - payKarsilanan) * 100) / 100;
+            siparisEdilen = Math.round((siparisEdilen + pay) * 100) / 100;
+            teslimAlinan = Math.round((teslimAlinan + payKarsilanan) * 100) / 100;
             fisler.push({
                 alisSiparisId: s.id, alisSiparisNo: s.siparisNo, cariId: s.cariId, durum: s.durum,
                 pay, payKarsilanan, payYolda,
@@ -50279,14 +49555,14 @@ function hammaddeSatinAlmaDurumu(hammaddeUrunId, renk, beden, kaynakSiparisIdler
         siparisEdilen,
         teslimAlinan,
         // Rezervasyonun tüketilmiş toplamı ve kalanı — "bu rezervasyon kapandı mı?" sorusunun cevabı.
-        tuketilen: stokYuvarla(fisler.reduce((t, f) => t + (f.payTuketilen || 0), 0)),
+        tuketilen: Math.round(fisler.reduce((t, f) => t + (f.payTuketilen || 0), 0) * 100) / 100,
         rezerveKalan: Math.round(Math.max(0, fisler.reduce((t, f) => t + f.pay - (f.payTuketilen || 0), 0)) * 100) / 100,
-        yolda: stokYuvarla(Math.max(0, siparisEdilen - teslimAlinan)),
+        yolda: Math.round(Math.max(0, siparisEdilen - teslimAlinan) * 100) / 100,
         fisler,
         acikFisler: fisler.filter((f) => f.payYolda > 0),
         durumEtiketi: siparisEdilen === 0
             ? null
-            : (stokYuvarla(siparisEdilen - teslimAlinan) <= 0
+            : (Math.round((siparisEdilen - teslimAlinan) * 100) / 100 <= 0
                 ? "Teslim Alındı"
                 : (teslimAlinan > 0 ? "Kısmi Teslim" : "Sipariş Verildi")),
     };
@@ -50295,7 +49571,7 @@ function hammaddeSatinAlmaDurumu(hammaddeUrunId, renk, beden, kaynakSiparisIdler
 // Aynı satış siparişinden gelen birden fazla kalem tek satırda birleştirilir. Yuvarlama artığı son
 // satıra bindirilir — böylece dağıtılan payların toplamı her zaman girilen miktara EŞİT kalır.
 function hammaddeRezervasyonDagit(kaynaklar, miktar) {
-    const m = stokYuvarla(parseFloat(miktar) || 0);
+    const m = Math.round((parseFloat(miktar) || 0) * 100) / 100;
     if (!(m > 0))
         return [];
     // İHTİYACA GÖRE SIRAYLA DAĞITILIR — ORANLA DEĞİL.
@@ -50315,10 +49591,6 @@ function hammaddeRezervasyonDagit(kaynaklar, miktar) {
     const index = {};
     const sirali = [];
     (kaynaklar || []).forEach((k) => {
-        // Siparişsiz emir kaynağı (iptal edilmiş/stoğa üretim, Planlama bütünlüğü): sahibi bir satış siparişi
-        // olmadığından rezervasyon yazılmaz; payı rezervesiz kalır ve geldiğinde serbest stok olur.
-        if (!k.siparisId)
-            return;
         if (!index[k.siparisId]) {
             index[k.siparisId] = { siparisId: k.siparisId, siparisNo: k.siparisNo, ihtiyac: 0 };
             sirali.push(index[k.siparisId]);
@@ -50330,8 +49602,8 @@ function hammaddeRezervasyonDagit(kaynaklar, miktar) {
     sirali.forEach((x) => {
         if (kalan <= 0 || !(x.ihtiyac > 0))
             return;
-        const pay = stokYuvarla(Math.min(x.ihtiyac, kalan));
-        kalan = stokYuvarla(kalan - pay);
+        const pay = Math.round(Math.min(x.ihtiyac, kalan) * 100) / 100;
+        kalan = Math.round((kalan - pay) * 100) / 100;
         if (pay > 0)
             cikan.push({ siparisId: x.siparisId, siparisNo: x.siparisNo, miktar: pay });
     });
@@ -50359,7 +49631,7 @@ function alisRezervasyonOzeti(alisSiparisi, tumSiparisler) {
                 birimler: new Set(),
             };
         }
-        index[siparisId].miktar = stokYuvarla((index[siparisId].miktar + (miktar || 0)));
+        index[siparisId].miktar = Math.round((index[siparisId].miktar + (miktar || 0)) * 100) / 100;
         if (birim)
             index[siparisId].birimler.add(birim);
     };
@@ -50395,24 +49667,24 @@ function satisIcinHammaddeAlislari(satisSiparisId, tumSiparisler) {
             const kalemPay = rez.reduce((t, r) => t + (r.miktar || 0), 0);
             if (!(kalemPay > 0))
                 return;
-            pay = stokYuvarla(pay + kalemPay);
+            pay = Math.round((pay + kalemPay) * 100) / 100;
             const oran = k.miktar > 0 ? Math.min(1, kalemPay / k.miktar) : 0;
             kalemler.push({
                 urunAd: k.urunAd, renk: k.renk, beden: k.beden, birim: k.birim,
                 pay: kalemPay,
-                payTeslim: stokYuvarla((k.karsilanan || 0) * oran),
+                payTeslim: Math.round((k.karsilanan || 0) * oran * 100) / 100,
                 // Üretimde tüketilmiş pay. kalan = pay − tuketilen; sıfırlanınca rezervasyon KAPANMIŞTIR.
-                tuketilen: stokYuvarla(rez.reduce((t, r) => t + (r.tuketilen || 0), 0)),
+                tuketilen: Math.round(rez.reduce((t, r) => t + (r.tuketilen || 0), 0) * 100) / 100,
             });
         });
         if (pay > 0) {
-            const teslim = stokYuvarla(kalemler.reduce((t, k) => t + k.payTeslim, 0));
-            const tuketilen = stokYuvarla(kalemler.reduce((t, k) => t + (k.tuketilen || 0), 0));
+            const teslim = Math.round(kalemler.reduce((t, k) => t + k.payTeslim, 0) * 100) / 100;
+            const tuketilen = Math.round(kalemler.reduce((t, k) => t + (k.tuketilen || 0), 0) * 100) / 100;
             sonuc.push({
                 alisSiparisId: s.id, alisSiparisNo: s.siparisNo, cariId: s.cariId, durum: s.durum,
-                pay, teslim, yolda: stokYuvarla(Math.max(0, pay - teslim)),
+                pay, teslim, yolda: Math.round(Math.max(0, pay - teslim) * 100) / 100,
                 tuketilen,
-                kalan: stokYuvarla(Math.max(0, pay - tuketilen)),
+                kalan: Math.round(Math.max(0, pay - tuketilen) * 100) / 100,
                 kapandiMi: tuketilen >= pay - 0.0001,
                 kalemler,
             });
@@ -50570,44 +49842,74 @@ function KurRozeti({ kurlar, kurGecmisi, yukleniyor, onGuncelle, onElleKaydet, d
 }
 // `kurlar` (v1.640.0, denetim): eksik maliyeti dövizli alış fiyatını TL sayıyordu; `alisFiyatiTL` kurla (renk/boy
 // fiyat kuralı dahil, `hammaddeBirimFiyati`), kur yoksa 0 + `kurEksik`. `alisFiyati` (kendi birimi) alış siparişi için kalır.
-// ORTAK ÇEKİRDEK (Planlama bütünlüğü, 4 Aralık): ihtiyaç ve dağıtım 056 `ortakIhtiyacHesapla`dan — sipariş kartı ve rezervasyon
-// deposuyla AYNI hesap. Önceki hâli yalnız prosesin "tamamlandı" bayrağına bakıyor (kısmi teslimde bütün ihtiyacı yeniden sayıyordu),
-// depo rezervasyon payını hiç kullanmıyor, farkı 2 haneye yuvarlıyordu (0,004 ihtiyaç kayboluyordu). Kapsam: bütün açık satış
-// siparişleri + siparişe bağlı olmayan açık emirler (`IHTIYAC_KAPSAM.mrp`); `sadeceUretimPlanli` → yalnız emre bağlı kısım.
-// Satır alanları eski ekranla uyumlu; ekler: ayrilan, yoldaki, serbesttenPay, net (çekirdek dağıtımı), planlanan / yapilan /
-// yeniIs / acikIs / elleAcik / tamirAcik, fireAdet, tamirBekleyenAdet, kesin, notlar.
-function mrpHesapla(siparisler, stok, uretim, sadeceUretimPlanli, kurlar, stokRez, koliler) {
-    const o = ortakIhtiyacHesapla(siparisler || [], stok || [], uretim || [], stokRez || [], koliler || []);
-    const ihtiyacGruplari = {};
-    const satisById = new Map((siparisler || []).map((s) => [s.id, s]));
-    o.toplam(!!sadeceUretimPlanli).forEach((g, anahtar) => {
-        if (!(g.ihtiyac > 0) && g.kesin)
-            return;
-        // KAYNAKLAR: alış rezervasyon dağıtımı (220 `hammaddeRezervasyonDagit`) ve ekrandaki sipariş / model matrisi için kalem düzeyinde.
-        // Planlanmamış kalemin payı kesin (kendi reçetesi); emre bağlı kalemlerde emrin ihtiyacı o emre bağlı kalemlere kalan adet oranında bölünür.
-        const kaynaklar = [];
-        g.kaynaklar.forEach((t) => {
-            if (t.tur === "emir") {
-                const u = (uretim || []).find((x) => String(x.siparisNo) === String(t.uretimNo)) || {};
-                kaynaklar.push({ siparisId: null, siparisNo: null, urunAd: u.model || "", kalemRenk: u.renk || "", kalemBeden: "", adet: u.adet || 0,
-                    hammaddeMiktar: t.ihtiyac, planliMi: true, planTipi: "Üretim", uretimSiparisNo: t.uretimNo, siparissizEmir: true });
+function mrpHesapla(siparisler, stok, uretim, sadeceUretimPlanli, kurlar) {
+    // Sadece "İptal" olmayan ve hâlâ karşılanmamış kalemi bulunan satış siparişleri dikkate alınır.
+    const bekleyenSatislar = (siparisler || []).filter((s) => s.tip === "Satış" && s.durum !== "İptal");
+    const ihtiyacGruplari = {}; // "hammaddeUrunId|renk|beden" -> { hammaddeUrunId, hammaddeAd, renk, beden, birim, gereken, kaynaklar: [...] }
+    // Bir üretim siparişindeki belirli bir proses adımının TAMAMLANIP TAMAMLANMADIĞINI bulur — tamamlandıysa
+    // bu prosese ait reçete satırının hammaddesi ZATEN tüketilmiştir (bkz. kural 2 yukarıda).
+    function prosesTamamlandiMi(uretimSiparisNo, prosesAdi) {
+        const bagliUretim = (uretim || []).find((o) => o.siparisNo === uretimSiparisNo);
+        if (!bagliUretim)
+            return false; // üretim silinmiş/bulunamıyor — güvenli tarafta kal, henüz tüketilmedi say
+        const adim = (bagliUretim.prosesIlerleme || []).find((p) => p.proses === prosesAdi);
+        return !!(adim && adim.tamamlandiMi);
+    }
+    bekleyenSatislar.forEach((s) => {
+        s.kalemler.forEach((k) => {
+            const kalan = k.miktar - (k.karsilanan || 0);
+            if (kalan <= 0)
                 return;
-            }
-            // Kalem payı çekirdekten (056): yalnız bu hammaddeyi gerçekten doğuran kalemler kaynak olur (satın alınan ürün,
-            // ürün stoğundan karşılanan, sevk edilmiş kalem kaynak listesine girmez).
-            const s = satisById.get(t.siparisId) || { kalemler: [] };
-            Object.entries(t.kalemPay || {}).forEach(([kid, pay]) => {
-                if (!(pay > 0))
+            // KURAL 1: Satınalmaya planlanmış kalemler hammadde tüketmez — hariç tutulur.
+            if (k.planlama && k.planlama.tip === "Satınalma")
+                return;
+            // "Sipariş İhtiyaç Planlama" (sadeceUretimPlanli) modunda, HENÜZ planlanmamış kalemler de hariç
+            // tutulur — bu görünüm SADECE zaten aktif bir üretim emrine bağlanmış mamüllerle ilgilenir.
+            if (sadeceUretimPlanli && (!k.planlama || k.planlama.tip !== "Üretim"))
+                return;
+            const urun = stok.find((p) => p.id === k.urunId);
+            if (!urun || urun.kategori !== "Mamul" || !urun.recete || urun.recete.length === 0)
+                return;
+            // Satın alınan ürün (v1.744.29) üretilmez: işaretlenmeden önce kalmış bir reçetesi olsa da hammadde ihtiyacı doğurmaz.
+            if (satinAlinanMi(urun))
+                return;
+            const eslesenler = urun.recete.filter((r) => receteSatiriMamulRenginde(r, k.urunId, k.renk, k.renkId) && (r.mamulBeden === "Tüm Bedenler" || receteSatiriBedenAdi(r, k.urunId, [k.beden], { [k.beden]: k.olcuId }) === k.beden));
+            eslesenler.forEach((r) => {
+                if (r.kullanilmaz)
+                    return; // "bu renkte kullanılmaz" (v1.744.102): tüketim yok
+                if (ambalajKutusuzSatirMi(r, null, stok, k))
+                    return; // kutusuz kalem (v1.744.104)
+                // KURAL 2: Üretime planlanmışsa ve bu prosesin hammaddesi zaten tüketildiyse, tekrar sayma.
+                if (k.planlama && k.planlama.tip === "Üretim" && r.proses && prosesTamamlandiMi(k.planlama.referansNo, r.proses)) {
                     return;
-                const k = (s.kalemler || []).find((x, i) => _kalemKimligi(x, i) === kid);
-                if (!k)
+                }
+                const tuketilecek = Math.round(r.miktar * kalan * 100) / 100;
+                if (!(tuketilecek > 0))
                     return;
-                kaynaklar.push({ siparisId: s.id, siparisNo: s.siparisNo, urunAd: k.urunAd, kalemRenk: k.renk, kalemBeden: k.beden,
-                    adet: (k.miktar || 0) - (k.karsilanan || 0), hammaddeMiktar: pay, planliMi: !!k.planlama, planTipi: k.planlama ? k.planlama.tip : null,
-                    uretimSiparisNo: k.planlama && k.planlama.tip === "Üretim" ? k.planlama.referansNo : null });
+                // Siparişte kutu seçilmişse reçetedeki ambalaj satırının rengi onunla değiştirilir —
+                // ihtiyaç, satın alma ve rezervasyon GERÇEKTEN kullanılacak renk üzerinden hesaplanır.
+                // Reçetedeki renge bakmak, siparişe özel kutunun stok durumunu hiç görmemek demekti.
+                const etkinRenk = ambalajRengiUygula(r, s, stok, k);
+                const anahtar = `${r.hammaddeUrunId}|${etkinRenk}|${r.beden}`;
+                if (!ihtiyacGruplari[anahtar]) {
+                    ihtiyacGruplari[anahtar] = {
+                        hammaddeUrunId: r.hammaddeUrunId, hammaddeAd: r.hammaddeAd, renk: etkinRenk, beden: r.beden,
+                        birim: hammaddeBirimi(r.hammaddeUrunId, stok, r.birim), gereken: 0, kaynaklar: [],
+                    };
+                }
+                ihtiyacGruplari[anahtar].gereken = Math.round((ihtiyacGruplari[anahtar].gereken + tuketilecek) * 100) / 100;
+                ihtiyacGruplari[anahtar].kaynaklar.push({
+                    siparisId: s.id, siparisNo: s.siparisNo, urunAd: k.urunAd, kalemRenk: k.renk, kalemBeden: k.beden, adet: kalan,
+                    // hammaddeMiktar: bu sipariş kaleminin, BU hammadde hücresine (renk+beden) yaptığı GERÇEK
+                    // hammadde katkısı. `adet` mamul adedidir — rezervasyon payını mamul adedine göre dağıtmak
+                    // yanlış olurdu (aynı mamulün farklı renkleri farklı reçete miktarı tüketebilir). Satın alma
+                    // rezervasyonu bu alan üzerinden, tüketim oranıyla orantılı dağıtılır.
+                    hammaddeMiktar: tuketilecek,
+                    planliMi: !!k.planlama, planTipi: k.planlama ? k.planlama.tip : null,
+                    uretimSiparisNo: k.planlama && k.planlama.tip === "Üretim" ? k.planlama.referansNo : null,
+                });
             });
         });
-        ihtiyacGruplari[anahtar] = { ...g, gereken: g.ihtiyac, kaynaklar };
     });
     // ---- EKSİ STOK BİR İHTİYAÇ DEĞİL, BİR KAYIT HATASIDIR ---------------------------------------
     //
@@ -50639,7 +49941,7 @@ function mrpHesapla(siparisler, stok, uretim, sadeceUretimPlanli, kurlar, stokRe
         (p.variants || []).forEach((v) => {
             if ((v.miktar || 0) >= 0)
                 return;
-            const anahtar = ihtiyacAnahtari(p.id, v.renk, v.beden);
+            const anahtar = `${p.id}|${v.renk}|${v.beden}`;
             if (ihtiyacGruplari[anahtar])
                 return;
             ihtiyacGruplari[anahtar] = {
@@ -50663,10 +49965,8 @@ function mrpHesapla(siparisler, stok, uretim, sadeceUretimPlanli, kurlar, stokRe
         const bf = hammaddeUrun ? hammaddeBirimFiyati(hammaddeUrun, g.renk, g.beden, kurlar || {}) : { tl: 0, kurEksik: false };
         const alisFiyatiTL = bf.tl || 0;
         const minStok = hammaddeUrun ? (((hammaddeUrun.variants || []).find((v) => stokAnahtarNrm(v.renk) === stokAnahtarNrm(g.renk) && stokAnahtarNrm(v.beden) === stokAnahtarNrm(g.beden)) || {}).minStok || 0) : 0;
-        // Fark ve eksik ÇEKİRDEK DAĞITIMINDAN (ayrılan + serbest stok payı); toplam stoktan çıkarma değil — böylece bir siparişe ayrılmış
-        // stok öbürünün eksiğini kapatmaz ve kart ile MRP aynı sayıyı verir. Yuvarlama ortak kayıt hassasiyetinde (eskiden 2 hane).
-        const eksikMiktar = g.eksik != null ? g.eksik : stokYuvarla(Math.max(0, g.gereken - mevcutStok));
-        const fark = eksikMiktar > 0 ? -eksikMiktar : stokYuvarla(mevcutStok - g.gereken);
+        const fark = Math.round((mevcutStok - g.gereken) * 100) / 100;
+        const eksikMiktar = fark < 0 ? Math.abs(fark) : 0;
         return {
             ...g, mevcutStok, hamStok, stokBilinmiyor, minStok, alisFiyati, alisFiyatiTL, kurEksik: !!bf.kurEksik, fark, eksikMi: fark < 0,
             eksikMiktar, eksikMaliyet: Math.round(eksikMiktar * alisFiyatiTL * 100) / 100,
@@ -50675,7 +49975,7 @@ function mrpHesapla(siparisler, stok, uretim, sadeceUretimPlanli, kurlar, stokRe
 }
 // "Planlama" ana sekmesi, alt sekmelerden oluşur — şu an sadece "Hammadde İhtiyaç" (MRP) var, ama
 // yapı, ileride "Merkezi Tedarik Planlama" gibi başka alt sekmeler eklemeye hazır şekilde kuruldu.
-function PlanlamaModule({ koliler, tanimlar, onUretimKaydet, siparisler, stok, uretim, stokRezervasyonlari, cariler, asortiler, kurlar, onGoToSiparis, onGoToUrun, onGoToUretim, onPlanlaUretim, onPlanlaSatinAlma, onPlanlaHammaddeSatinAlma, onPlanlamaTemizle, onAsortiOlustur }) {
+function PlanlamaModule({ tanimlar, onUretimKaydet, siparisler, stok, uretim, cariler, asortiler, kurlar, onGoToSiparis, onGoToUrun, onGoToUretim, onPlanlaUretim, onPlanlaSatinAlma, onPlanlaHammaddeSatinAlma, onPlanlamaTemizle, onAsortiOlustur }) {
     const [altSekme, setAltSekme] = useState("siparisPlanlama");
     const ALT_SEKMELER = [
         { key: "siparisPlanlama", label: "Sipariş Planlama" },
@@ -50697,8 +49997,8 @@ function PlanlamaModule({ koliler, tanimlar, onUretimKaydet, siparisler, stok, u
         })),
         altSekme === "siparisPlanlama" && (React.createElement(SiparisPlanlamaSekmesi, { siparisler: siparisler, stok: stok, cariler: cariler, uretim: uretim, asortiler: asortiler, onGoToSiparis: onGoToSiparis, onGoToUretim: onGoToUretim, onPlanlaUretim: onPlanlaUretim, onPlanlaSatinAlma: onPlanlaSatinAlma, onPlanlamaTemizle: onPlanlamaTemizle, onAsortiOlustur: onAsortiOlustur })),
         altSekme === "proses" && tanimlar && onUretimKaydet && (React.createElement(ProsesPlanlamaSekmesi, { uretim: uretim, stok: stok, tanimlar: tanimlar, cariler: cariler, onUretimKaydet: onUretimKaydet, onGoToUretim: onGoToUretim })),
-        altSekme === "siparisIhtiyac" && (React.createElement(HammaddeIhtiyacSekmesi, { koliler: koliler, kurlar: kurlar, stokRezervasyonlari: stokRezervasyonlari, siparisler: siparisler, stok: stok, uretim: uretim, onGoToSiparis: onGoToSiparis, onGoToUrun: onGoToUrun, onGoToUretim: onGoToUretim, cariler: cariler, onPlanlaHammaddeSatinAlma: onPlanlaHammaddeSatinAlma, sadeceUretimPlanli: true, aciklamaMetni: "ZATEN \u00FCretime planlanm\u0131\u015F (aktif \u00FCretim emri a\u00E7\u0131lm\u0131\u015F) mam\u00FCllerin, hen\u00FCz kar\u015F\u0131lanmam\u0131\u015F hammadde ihtiyac\u0131 \u2014 \u00FCretime planlanmam\u0131\u015F bekleyen kalemler bu g\u00F6r\u00FCn\u00FCmde yer almaz (onlar Hammadde \u0130htiya\u00E7 sekmesinde).", bosDurumMetni: "\u00DCretime planlanm\u0131\u015F, hen\u00FCz kar\u015F\u0131lanmam\u0131\u015F bir hammadde ihtiyac\u0131 yok." })),
-        altSekme === "hammadde" && (React.createElement(HammaddeIhtiyacSekmesi, { koliler: koliler, kurlar: kurlar, stokRezervasyonlari: stokRezervasyonlari, siparisler: siparisler, stok: stok, uretim: uretim, onGoToSiparis: onGoToSiparis, onGoToUrun: onGoToUrun, onGoToUretim: onGoToUretim, cariler: cariler, onPlanlaHammaddeSatinAlma: onPlanlaHammaddeSatinAlma }))));
+        altSekme === "siparisIhtiyac" && (React.createElement(HammaddeIhtiyacSekmesi, { kurlar: kurlar, siparisler: siparisler, stok: stok, uretim: uretim, onGoToSiparis: onGoToSiparis, onGoToUrun: onGoToUrun, onGoToUretim: onGoToUretim, cariler: cariler, onPlanlaHammaddeSatinAlma: onPlanlaHammaddeSatinAlma, sadeceUretimPlanli: true, aciklamaMetni: "ZATEN \u00FCretime planlanm\u0131\u015F (aktif \u00FCretim emri a\u00E7\u0131lm\u0131\u015F) mam\u00FCllerin, hen\u00FCz kar\u015F\u0131lanmam\u0131\u015F hammadde ihtiyac\u0131 \u2014 \u00FCretime planlanmam\u0131\u015F bekleyen kalemler bu g\u00F6r\u00FCn\u00FCmde yer almaz (onlar Hammadde \u0130htiya\u00E7 sekmesinde).", bosDurumMetni: "\u00DCretime planlanm\u0131\u015F, hen\u00FCz kar\u015F\u0131lanmam\u0131\u015F bir hammadde ihtiyac\u0131 yok." })),
+        altSekme === "hammadde" && (React.createElement(HammaddeIhtiyacSekmesi, { kurlar: kurlar, siparisler: siparisler, stok: stok, uretim: uretim, onGoToSiparis: onGoToSiparis, onGoToUrun: onGoToUrun, onGoToUretim: onGoToUretim, cariler: cariler, onPlanlaHammaddeSatinAlma: onPlanlaHammaddeSatinAlma }))));
 }
 // ---- REZERVASYON DEPOSU ----
 // "Şu an ne, kim için ayrılmış?" sorusunun tek ekranda cevabı. Bilgi iki ayrı yerde duruyordu
@@ -50815,16 +50115,13 @@ function RezervasyonDeposu({ siparisler, stok, stokRezervasyonlari, uretim, cari
     // malzemenin görünmemesi, deponun kendisini gizliyordu. Stokta 11 siyah duruyorsa listede
     // olmalı; açık/rezervasyon süzgeçleri isteyen bir adım ötede duruyor.
     const [suzgec, setSuzgec] = useState("tumu"); // "acik" | "rezerveli" | "tumu"
-    // ORTAK ÇEKİRDEK (Planlama bütünlüğü): depo talebi, sahibinin KALAN ihtiyacıyla sınırlı — sipariş kartı ve MRP ile aynı hesap (056).
-    // Bir kez hesaplanır (her varyant için ayrı değil).
-    const ortakIhtiyac = useMemo(() => ortakIhtiyacHesapla(siparisler || [], stok || [], uretim || [], stokRezervasyonlari || [], koliler || []), [siparisler, stok, uretim, stokRezervasyonlari, koliler]);
     const satirlar = [];
     (stok || []).forEach((p) => {
         // Mamuller de depoda duruyor: üretilip stoğa alınan ayakkabı da bir depo kalemidir.
         // Eskiden eleniyordu ve "depoda ne var" sorusu yarım cevaplanıyordu. Kategori sütunu
         // ikisini birbirinden ayırıyor, listede olmaları karışıklık yaratmıyor.
         (p.variants || []).forEach((v) => {
-            const d = stokDurumu(p.id, v.renk, v.beden, siparisler, stokRezervasyonlari, stok, ortakIhtiyac);
+            const d = stokDurumu(p.id, v.renk, v.beden, siparisler, stokRezervasyonlari, stok);
             // "DEPODAKİ HER ŞEY" GERÇEKTEN HER ŞEY.
             //
             // Eskiden hareketi olmayan (stok 0, talep 0, yolda 0) renk/bedenler her süzgeçte eleniyordu.
@@ -50894,12 +50191,6 @@ function RezervasyonDeposu({ siparisler, stok, stokRezervasyonlari, uretim, cari
         altSekme === "okut" && (React.createElement(DepoOkut, { stok: stok, siparisler: siparisler, uretim: uretim, koliler: koliler, cariler: cariler, stokRezervasyonlari: stokRezervasyonlari, tanimlar: tanimlar, onGoToUrun: onGoToUrun, showToast: showToast })),
         altSekme === "mamul" && (React.createElement(MamulDeposu, { stok: stok, siparisler: siparisler, uretim: uretim, koliler: koliler, onGoToUrun: onGoToUrun })),
         altSekme === "rezervasyon" && (React.createElement(React.Fragment, null,
-            React.createElement("div", { "data-ihtiyac-kapsam": true, style: { fontSize: 11, color: "var(--erp-text-2)", marginBottom: 4 } },
-                "Kapsam: ",
-                IHTIYAC_KAPSAM.rezervasyon,
-                (() => { const f = satirlar.reduce((t, x) => t + (x.fazlaRezerveToplam || 0), 0); return f > 0 ? React.createElement("b", { style: { color: "var(--erp-warn)" } },
-                    " \u00B7 ihtiya\u00E7tan fazla ayr\u0131lm\u0131\u015F toplam ",
-                    stokYuvarla(f)) : null; })()),
             React.createElement("div", { style: { display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center", marginBottom: 6 } },
                 React.createElement("span", { style: { display: "flex", alignItems: "center", gap: 5, flex: "1 1 180px", minWidth: 160 } },
                     React.createElement(Search, { size: 13, color: "var(--erp-text-3)" }),
@@ -51371,7 +50662,7 @@ function KameraOkuyucu({ onKod, sesli = false }) {
                 yontem === "yerlesik" ? " · yerleşik okuyucu" : yontem === "cihaz" ? " · cihaz okuyucusu" : ""))),
         hata && React.createElement("div", { "data-kamera-hata": "1", style: { fontSize: 12, color: "var(--erp-danger)" } }, hata)));
 }
-function HammaddeIhtiyacSekmesi({ koliler, kurlar, siparisler, stok, uretim, stokRezervasyonlari, onGoToSiparis, onGoToUrun, onGoToUretim, cariler, onPlanlaHammaddeSatinAlma, sadeceUretimPlanli, aciklamaMetni, bosDurumMetni, hedefHammadde, onHedefTuketildi, showToast }) {
+function HammaddeIhtiyacSekmesi({ kurlar, siparisler, stok, uretim, onGoToSiparis, onGoToUrun, onGoToUretim, cariler, onPlanlaHammaddeSatinAlma, sadeceUretimPlanli, aciklamaMetni, bosDurumMetni, hedefHammadde, onHedefTuketildi, showToast }) {
     const [acikHammadde, setAcikHammadde] = useState(null);
     const [sadeceEksik, setSadeceEksik] = useState(true);
     const [arama, setArama] = useState("");
@@ -51441,13 +50732,10 @@ function HammaddeIhtiyacSekmesi({ koliler, kurlar, siparisler, stok, uretim, sto
             });
         }
     }
-    // ORTAK ÇEKİRDEK (Planlama bütünlüğü): ihtiyaç, ayrılan, yoldaki ve net eksik sipariş kartıyla AYNI dağıtımdan (056). Net eksik
-    // artık "eksik − bu siparişlere ait bütün yoldaki" (2 hane) değil, çekirdeğin sipariş başına dağıttığı yoldaki düşülmüş net;
-    // `satinAlma` yalnız gösterim için (hangi alış fişleri yolda) kalır.
-    const mrpSonuclari = mrpHesapla(siparisler || [], stok || [], uretim || [], sadeceUretimPlanli, kurlar || {}, stokRezervasyonlari || [], koliler || []).map((r) => {
-        const kaynakIdler = new Set(r.kaynaklar.map((k) => k.siparisId).filter(Boolean));
+    const mrpSonuclari = mrpHesapla(siparisler || [], stok || [], uretim || [], sadeceUretimPlanli, kurlar || {}).map((r) => {
+        const kaynakIdler = new Set(r.kaynaklar.map((k) => k.siparisId));
         const satinAlma = hammaddeSatinAlmaDurumu(r.hammaddeUrunId, r.renk, r.beden, kaynakIdler, siparisler || []);
-        const netEksik = r.net != null ? r.net : stokYuvarla(Math.max(0, r.eksikMiktar - satinAlma.yolda));
+        const netEksik = Math.round(Math.max(0, r.eksikMiktar - satinAlma.yolda) * 100) / 100;
         return {
             ...r, satinAlma, netEksik,
             netEksikMaliyet: Math.round(netEksik * (r.alisFiyatiTL != null ? r.alisFiyatiTL : (r.alisFiyati || 0)) * 100) / 100,
@@ -51585,19 +50873,7 @@ function HammaddeIhtiyacSekmesi({ koliler, kurlar, siparisler, stok, uretim, sto
     return (React.createElement("div", null,
         React.createElement(StokDurumMatrisi, { satirlar: mrpSonuclari, stok: stok }),
         React.createElement("div", { style: { display: "flex", alignItems: "flex-start", gap: 10, flexWrap: "wrap", marginBottom: 12 } },
-            React.createElement("div", { style: { fontSize: 11, color: "var(--erp-text-2)", maxWidth: 480 } },
-                aciklamaMetni || (React.createElement(React.Fragment, null, "Bekleyen (hen\u00FCz tam kar\u015F\u0131lanmam\u0131\u015F) sat\u0131\u015F sipari\u015Flerine g\u00F6re gereken hammadde, mevcut stokla kar\u015F\u0131la\u015Ft\u0131r\u0131l\u0131yor. Sat\u0131nalmaya planlanm\u0131\u015F kalemler hari\u00E7 tutulur (d\u0131\u015Far\u0131dan haz\u0131r gelecekleri i\u00E7in); \u00FCretime planlanm\u0131\u015F kalemlerde yaln\u0131z KALAN i\u015F say\u0131l\u0131r (teslim al\u0131nm\u0131\u015F beden / proses, a\u00E7\u0131k i\u015F, elle verilen ayr\u0131).")),
-                React.createElement("div", { "data-ihtiyac-kapsam": true, style: { marginTop: 4 } },
-                    "Kapsam: ",
-                    sadeceUretimPlanli ? IHTIYAC_KAPSAM.mrpUretimPlanli : IHTIYAC_KAPSAM.mrp),
-                mrpSonuclari.some((r) => (r.kapsamNotlari || []).length) && (React.createElement("div", { "data-ihtiyac-siparissiz-emir": true, style: { marginTop: 4 } },
-                    "Sipari\u015Fe ba\u011Fl\u0131 olmayan a\u00E7\u0131k \u00FCretim emirleri de say\u0131ld\u0131: ",
-                    [...new Set(mrpSonuclari.flatMap((r) => r.kapsamNotlari || []))].slice(0, 4).join(" · "))),
-                mrpSonuclari.some((r) => r.kesin === false) && (React.createElement("div", { "data-ihtiyac-kesin-degil": true, style: { marginTop: 4, color: "var(--erp-warn)", fontWeight: 600 } },
-                    "Hesap kesin de\u011Fil (",
-                    mrpSonuclari.filter((r) => r.kesin === false).length,
-                    " hammadde): ",
-                    [...new Set(mrpSonuclari.filter((r) => r.kesin === false).flatMap((r) => (r.notlar || []).map((n) => `${r.hammaddeAd}: ${n}`)))].slice(0, 4).join(" · ")))),
+            React.createElement("div", { style: { fontSize: 11, color: "var(--erp-text-2)", maxWidth: 480 } }, aciklamaMetni || (React.createElement(React.Fragment, null, "Bekleyen (hen\u00FCz tam kar\u015F\u0131lanmam\u0131\u015F) sat\u0131\u015F sipari\u015Flerine g\u00F6re gereken hammadde, mevcut stokla kar\u015F\u0131la\u015Ft\u0131r\u0131l\u0131yor. Sat\u0131nalmaya planlanm\u0131\u015F kalemler hari\u00E7 tutulur (d\u0131\u015Far\u0131dan haz\u0131r gelecekleri i\u00E7in); \u00FCretime planlan\u0131p zaten tamamlanm\u0131\u015F prosesler tekrar say\u0131lmaz."))),
             React.createElement("div", { style: { marginLeft: "auto", display: "grid", gap: 6, justifyItems: "end" } },
                 React.createElement(HammaddeDurumLejanti, null),
                 React.createElement("div", { style: { display: "flex", gap: 6, alignItems: "center" } },
@@ -51774,7 +51050,7 @@ function HammaddeIhtiyacSekmesi({ koliler, kurlar, siparisler, stok, uretim, sto
                                         r.satinAlma.acikFisler.forEach((f) => {
                                             if (!satirFisIndex[f.alisSiparisId])
                                                 satirFisIndex[f.alisSiparisId] = { ...f, payYolda: 0 };
-                                            satirFisIndex[f.alisSiparisId].payYolda = stokYuvarla(satirFisIndex[f.alisSiparisId].payYolda + f.payYolda);
+                                            satirFisIndex[f.alisSiparisId].payYolda = Math.round((satirFisIndex[f.alisSiparisId].payYolda + f.payYolda) * 100) / 100;
                                         });
                                     });
                                     const satirAcikFisler = Object.values(satirFisIndex);
@@ -51847,10 +51123,10 @@ function HammaddeIhtiyacSekmesi({ koliler, kurlar, siparisler, stok, uretim, sto
                                                     } }, panelAcikMi ? "Kapat" : `Satın Al · ${satirNetEksik}`)) : satirYolda > 0 ? null : (React.createElement("span", { style: { fontSize: 10, color: "var(--erp-text-3)" } }, "\u2014")))))));
                                 })),
                                 renkGruplari.length > 1 && (() => {
-                                    const sutunToplam = (b) => stokYuvarla(renkGruplari.reduce((s, rgx) => s + (rgx.bedenIndex[b] ? rgx.bedenIndex[b].fark : 0), 0));
-                                    const genelFark = stokYuvarla(tumBedenler.reduce((s, b) => s + sutunToplam(b), 0));
-                                    const genelNetEksik = stokYuvarla(g.sonuclar.reduce((s, r) => s + r.netEksik, 0));
-                                    const genelYolda = stokYuvarla(g.sonuclar.reduce((s, r) => s + r.satinAlma.yolda, 0));
+                                    const sutunToplam = (b) => Math.round(renkGruplari.reduce((s, rgx) => s + (rgx.bedenIndex[b] ? rgx.bedenIndex[b].fark : 0), 0) * 100) / 100;
+                                    const genelFark = Math.round(tumBedenler.reduce((s, b) => s + sutunToplam(b), 0) * 100) / 100;
+                                    const genelNetEksik = Math.round(g.sonuclar.reduce((s, r) => s + r.netEksik, 0) * 100) / 100;
+                                    const genelYolda = Math.round(g.sonuclar.reduce((s, r) => s + r.satinAlma.yolda, 0) * 100) / 100;
                                     return (React.createElement("tfoot", null,
                                         React.createElement("tr", { style: { borderTop: "2px solid var(--erp-line)", background: "var(--erp-panel)" } },
                                             React.createElement("td", { style: { fontSize: 10, fontWeight: 700, padding: "5px 8px", color: "var(--erp-text-2)", whiteSpace: "nowrap", position: "sticky", left: 0, background: "var(--erp-panel)", zIndex: 1 } }, "T\u00DCM RENKLER"),
@@ -51880,18 +51156,18 @@ function HammaddeIhtiyacSekmesi({ koliler, kurlar, siparisler, stok, uretim, sto
                                 .filter(Boolean)
                                 .map((r) => {
                                 const anahtar = `${rg.renk}::${r.beden}`;
-                                const miktar = stokYuvarla(parseFloat(satinAlmaMiktarlari[anahtar]) || 0);
+                                const miktar = Math.round((parseFloat(satinAlmaMiktarlari[anahtar]) || 0) * 100) / 100;
                                 return { r, renk: rg.renk, anahtar, miktar, rezervasyonlar: hammaddeRezervasyonDagit(r.kaynaklar, miktar) };
                             }));
                             const secilenler = satirlar.filter((x) => x.miktar > 0);
-                            const toplamMiktar = stokYuvarla(secilenler.reduce((s, x) => s + x.miktar, 0));
+                            const toplamMiktar = Math.round(secilenler.reduce((s, x) => s + x.miktar, 0) * 100) / 100;
                             const tahminiTutar = Math.round(secilenler.reduce((s, x) => s + x.miktar * (x.r.alisFiyati || 0), 0) * 100) / 100;
                             // Rezervasyon özeti: seçilen TÜM bedenlerin payları, satış siparişi bazında birleştirilir.
                             const rezOzetIndex = {};
                             secilenler.forEach((x) => x.rezervasyonlar.forEach((rz) => {
                                 if (!rezOzetIndex[rz.siparisId])
                                     rezOzetIndex[rz.siparisId] = { siparisId: rz.siparisId, siparisNo: rz.siparisNo, miktar: 0 };
-                                rezOzetIndex[rz.siparisId].miktar = stokYuvarla(rezOzetIndex[rz.siparisId].miktar + rz.miktar);
+                                rezOzetIndex[rz.siparisId].miktar = Math.round((rezOzetIndex[rz.siparisId].miktar + rz.miktar) * 100) / 100;
                             }));
                             const rezOzeti = Object.values(rezOzetIndex).sort((a, b) => b.miktar - a.miktar);
                             return (React.createElement("div", { style: { marginTop: 10, borderTop: "2px solid #E1611F", paddingTop: 10, background: "var(--erp-panel)", margin: "10px -10px -10px", padding: "10px 10px 12px", borderRadius: "0 0 8px 8px" } },
@@ -52016,7 +51292,7 @@ function HammaddeIhtiyacSekmesi({ koliler, kurlar, siparisler, stok, uretim, sto
                                                     React.createElement("th", { style: { fontSize: 10, textAlign: "center", padding: "3px 8px", color: "var(--erp-text-2)", whiteSpace: "nowrap", fontWeight: 700, borderLeft: "1px dashed var(--erp-line)" } }, "Toplam"),
                                                     onGoToUretim && React.createElement("th", { style: { fontSize: 10, padding: "3px 8px" } }))),
                                             React.createElement("tbody", null, satirGruplari.map((sg) => {
-                                                const satirToplami = stokYuvarla(tumMamulBedenler.reduce((s, mb) => s + (sg.bedenler[mb] || 0), 0));
+                                                const satirToplami = Math.round(tumMamulBedenler.reduce((s, mb) => s + (sg.bedenler[mb] || 0), 0) * 100) / 100;
                                                 return (React.createElement("tr", { key: sg.anahtar, style: { borderTop: "1px solid var(--erp-line-soft)" } },
                                                     React.createElement("td", { style: { padding: "5px 8px", position: "sticky", left: 0, background: "#fff", zIndex: 1 } },
                                                         React.createElement("button", { type: "button", onClick: () => onGoToSiparis && onGoToSiparis(sg.siparisId), className: "mono", style: {
@@ -67605,7 +66881,7 @@ function TeslimAlmaFormu({ atama, prosesler, buProses, hammaddeler, iadeAdaylari
         const iadeListesi = [];
         (iadeAdaylari || []).forEach((h2) => {
             const anahtar = `${h2.urunId}|${h2.renk}|${h2.beden}`;
-            const m = stokOndalik(parseFloat(iadeler[anahtar]) || 0); // kayıt hassasiyeti (050, v1.744.128)
+            const m = parseFloat(iadeler[anahtar]) || 0;
             if (m > 0)
                 iadeListesi.push({ urunId: h2.urunId, ad: h2.ad, renk: h2.renk, beden: h2.beden, miktar: m, birim: h2.birim });
         });
@@ -67614,7 +66890,7 @@ function TeslimAlmaFormu({ atama, prosesler, buProses, hammaddeler, iadeAdaylari
         const ekAlinanListesi = [];
         (iadeAdaylari || []).forEach((h2) => {
             const anahtar = `${h2.urunId}|${h2.renk}|${h2.beden}`;
-            const m = stokOndalik(parseFloat(ekAlinanlar[anahtar]) || 0); // kayıt hassasiyeti (050, v1.744.128)
+            const m = parseFloat(ekAlinanlar[anahtar]) || 0;
             if (m > 0)
                 ekAlinanListesi.push({ urunId: h2.urunId, ad: h2.ad, renk: h2.renk, beden: h2.beden, miktar: m, birim: h2.birim });
         });
@@ -67979,7 +67255,7 @@ function isEmriHammaddeMatrisiHesapla(o, stok, prosesAdi, mamulBedenleri) {
             const adet = bm ? bm.miktar || 0 : 0;
             if (!adet)
                 return;
-            const m = receteTuketimi(r.miktar || 0, adet); // ortak kural (050, v1.744.128)
+            const m = yuvarla((r.miktar || 0) * adet);
             satir.adetler[bd] = yuvarla((satir.adetler[bd] || 0) + m);
             if (r.beden)
                 satir.hbedenler[bd] = r.beden;
@@ -68109,7 +67385,7 @@ function UretimSiparisKarti({ order: o, onTamEkran, baslangicAcik, acikDisaridan
                     birim: hammaddeBirimi(r.hammaddeUrunId, stok, r.birim), beklenen: 0,
                 });
             }
-            liste[index[anahtar]].beklenen = stokYuvarla(liste[index[anahtar]].beklenen + receteTuketimi(r.miktar, adet)); // ortak kural (050, v1.744.128)
+            liste[index[anahtar]].beklenen = stokYuvarla(liste[index[anahtar]].beklenen + r.miktar * adet);
         });
         return liste;
     }
@@ -68215,7 +67491,7 @@ function UretimSiparisKarti({ order: o, onTamEkran, baslangicAcik, acikDisaridan
                 liste.push({ ad: r.hammaddeAd, renk: etkinRenk, beden: r.beden, birim: r.birim, toplam: 0, parcalar: [] });
             }
             const k = liste[index[anahtar]];
-            k.toplam = stokYuvarla(k.toplam + receteTuketimi(r.miktar, adet)); // ortak kural (050, v1.744.128); 3 hane gösterimi yuvarlıyordu
+            k.toplam = Math.round((k.toplam + r.miktar * adet) * 1000) / 1000;
             k.parcalar.push(`${r.miktar}×${adet}${r.mamulBeden === "Tüm Bedenler" ? "" : ` (${r.mamulBeden})`}`);
         });
         return liste;
@@ -68610,7 +67886,7 @@ function UretimSiparisKarti({ order: o, onTamEkran, baslangicAcik, acikDisaridan
                                                     verilen[anahtar] = {
                                                         urunId: h2.urunId, ad: h2.ad, renk: h2.renk, beden: h2.beden, birim: h2.birim,
                                                         beklenen: h2.beklenen,
-                                                        verilen: girilen === undefined || girilen === "" ? h2.beklenen : stokOndalik(parseFloat(girilen) || 0), // kayıt hassasiyeti (050, v1.744.128)
+                                                        verilen: girilen === undefined || girilen === "" ? h2.beklenen : (parseFloat(girilen) || 0),
                                                     };
                                                 });
                                                 onProsesVer(o.id, p.proses, secim.personelId || null, tamamlanmisMiktarlar, undefined, verilen);
@@ -68769,7 +68045,7 @@ function UretimSiparisKarti({ order: o, onTamEkran, baslangicAcik, acikDisaridan
                             });
                         }
                         const kayit = liste[index[anahtar]];
-                        kayit.miktar = stokYuvarla(kayit.miktar + receteTuketimi(r.miktar, adet));
+                        kayit.miktar = stokYuvarla(kayit.miktar + r.miktar * adet);
                         kayit.adet += adet;
                         kayit.satirSayisi += 1;
                         // İlk satırda çarpanı al; sonraki satırlar farklı çarpan getirirse iptal et.
@@ -74837,10 +74113,8 @@ function SiparisCard({ mobilBolumAyari, showToast, siparis, cariler, stok, stokR
                             // Reçete/ihtiyaç sekmesi yalnızca SATIŞ siparişlerinde ve reçetesi olan bir kalem varsa
                             // anlamlıdır: alış siparişinin hammadde ihtiyacı diye bir şey yok, hammaddenin kendisi
                             // satın alınıyor.
-                            const ihtiyac = siparis.tip === "Satış" ? siparisHammaddeIhtiyaci(siparis, stok, tumSiparisler, stokRezervasyonlari, kurlar, uretimSiparisleri, koliler) : null;
-                            // Ürün stoğundan karşılanan ya da kesin olmayan sipariş de bölümü gösterir: "ihtiyaç yok"un NEDENİ görünür olmalı.
-                            const stoktanKarsilanan = ihtiyac ? (ihtiyac.kalemDurumu || []).filter((d) => d.mamuldenKarsilanan > 0) : [];
-                            const ihtiyacVar = !!(ihtiyac && (ihtiyac.kalemler.length > 0 || ihtiyac.recetesizKalem > 0 || ihtiyac.kesin === false || stoktanKarsilanan.length > 0));
+                            const ihtiyac = siparis.tip === "Satış" ? siparisHammaddeIhtiyaci(siparis, stok, tumSiparisler, stokRezervasyonlari, kurlar) : null;
+                            const ihtiyacVar = !!(ihtiyac && (ihtiyac.kalemler.length > 0 || ihtiyac.recetesizKalem > 0));
                             const sekmeler = [];
                             // SEKME ADINDA EKSİK SAYISI (kullanıcı, 19 Eylül: "eksik miktarın üretimle mi satın
                             // almayla mı geleceğini planlamamız lazım"). Planlanacak kalem sayısı sekmede
@@ -74928,25 +74202,11 @@ function SiparisCard({ mobilBolumAyari, showToast, siparis, cariler, stok, stokR
                                     const eksikler = ihtiyac.kalemler.filter((x) => x.eksik > 0);
                                     return (React.createElement("div", null,
                                         React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 8 } },
-                                            React.createElement("span", { "data-ihtiyac-kapsam": true, style: { fontSize: 11, color: "var(--erp-text-2)" } }, ihtiyac.kapsam || "Bu siparişin kalan hammadde ihtiyacı."),
+                                            React.createElement("span", { style: { fontSize: 11, color: "var(--erp-text-2)" } }, "Bu sipari\u015Fin re\u00E7etelerine g\u00F6re toplam hammadde ihtiyac\u0131 ve mevcut stok durumu."),
                                             toplamEksikMaliyet > 0 && (React.createElement("span", { className: "mono", style: { marginLeft: "auto", fontSize: 11, fontWeight: 700, padding: "3px 9px", borderRadius: "var(--erp-r-pill)", background: "#B85C2E18", color: "var(--erp-warn)" } },
                                                 "Eksiklerin tahmini maliyeti: ",
                                                 toplamEksikMaliyet.toLocaleString("tr-TR", { maximumFractionDigits: 2 }),
                                                 " \u20BA"))),
-                                        stoktanKarsilanan.length > 0 && (React.createElement("div", { "data-ihtiyac-urun-stogundan": true, style: { fontSize: 11, color: "var(--erp-text-2)", marginBottom: 8 } },
-                                            "\u00DCr\u00FCn sto\u011Fundan kar\u015F\u0131lanan (hammadde ihtiyac\u0131 do\u011Furmaz): ",
-                                            stoktanKarsilanan.map((d) => {
-                                                const k = (siparis.kalemler || []).find((x) => x.id === d.kalemId) || {};
-                                                return `${k.urunAd || ""} ${k.renk || ""} ${k.beden || ""}: ${d.mamuldenKarsilanan}${d.uretilecek > 0 ? ` (üretilecek ${d.uretilecek})` : ""}`;
-                                            }).join(" · "))),
-                                        (ihtiyac.kesin === false || ihtiyac.kalemler.some((x) => x.kesin === false)) && (React.createElement("div", { "data-ihtiyac-kesin-degil": true, style: { background: "var(--erp-orange-bg)", border: "1.5px solid #E1611F", borderRadius: "var(--erp-r-md)", padding: 8, marginBottom: 8, fontSize: 11, color: "#7A3B22", lineHeight: 1.6 } },
-                                            React.createElement(AlertTriangle, { size: 12, color: "var(--erp-warn)", style: { verticalAlign: -2, marginRight: 4 } }),
-                                            React.createElement("b", null, "Hesap kesin de\u011Fil"),
-                                            " \u2014 ",
-                                            [...(ihtiyac.nedenler || []), ...new Set(ihtiyac.kalemler.flatMap((x) => (x.notlar || []).map((n) => `${x.hammaddeAd}: ${n}`)))].slice(0, 6).join(" · "))),
-                                        ihtiyac.kalemler.some((x) => x.stokEksi) && (React.createElement("div", { "data-ihtiyac-stok-eksi": true, style: { fontSize: 11, color: "var(--erp-warn)", marginBottom: 8 } },
-                                            "Eksi stok (ihtiyaca eklenmedi, 0 kullan\u0131labilir say\u0131ld\u0131 \u2014 say\u0131m / giri\u015F kontrol\u00FC): ",
-                                            ihtiyac.kalemler.filter((x) => x.stokEksi).map((x) => `${olcuMetni([x.hammaddeAd, x.renk, x.beden])} ${x.mevcutStok}`).join(" · "))),
                                         ihtiyac.recetesizKalem > 0 && (React.createElement("div", { style: { background: "var(--erp-orange-bg)", border: "1.5px solid #E1611F", borderRadius: "var(--erp-r-md)", padding: 8, marginBottom: 8, fontSize: 11, color: "#7A3B22", lineHeight: 1.6 } },
                                             React.createElement(AlertTriangle, { size: 12, color: "var(--erp-warn)", style: { verticalAlign: -2, marginRight: 4 } }),
                                             React.createElement("b", null,
@@ -74964,16 +74224,8 @@ function SiparisCard({ mobilBolumAyari, showToast, siparis, cariler, stok, stokR
                                                     if (!x)
                                                         return deger;
                                                     return (React.createElement("span", { title: `${olcuMetni([x.hammaddeAd, x.renk, x.beden])}\n` +
-                                                            `Kalan ihtiyaç: ${x.gereken} ${x.birim}` +
-                                                            (x.planlanan ? ` (planlanan ${x.planlanan} · yapılan iş ${x.yapilan || 0}` +
-                                                                `${x.acikIs ? ` · açık iş ${x.acikIs}` : ""}${x.elleAcik ? ` · açık işte elle verilen ${x.elleAcik}` : ""}` +
-                                                                `${x.tamirAcik ? ` · tamir ${x.tamirAcik}` : ""}${x.yeniIs ? ` · verilmemiş iş ${x.yeniIs}` : ""})` : "") + "\n" +
-                                                            (x.gerceklesen || x.iadeEk ? `Gerçekleşen tüketim: ${x.gerceklesen}${x.iadeEk ? ` · iade / ek ${x.iadeEk}` : ""} (kalan ihtiyaçtan düşülmez)\n` : "") +
-                                                            (x.fireAdet ? `Fire: ${x.fireAdet} çift\n` : "") + (x.tamirBekleyenAdet ? `Tamirde bekleyen: ${x.tamirBekleyenAdet} çift\n` : "") +
-                                                            `Stok: ${x.mevcutStok}${x.stokEksi ? " (EKSİ — 0 kullanılabilir sayıldı)" : ""}${x.varyantYok ? " (bu renk/ölçü hammadde kartında TANIMSIZ)" : ""}\n` +
-                                                            (x.serbesttenPay > 0 ? `Serbest stoktan pay: ${x.serbesttenPay}\n` : "") +
-                                                            (x.fazlaRezerve > 0 ? `İhtiyaçtan fazla ayrılmış: ${x.fazlaRezerve}\n` : "") +
-                                                            ((x.notlar || []).length ? `Kesin değil: ${x.notlar.join("; ")}\n` : "") +
+                                                            `Gereken: ${x.gereken} ${x.birim}\n` +
+                                                            `Stok: ${x.mevcutStok}${x.varyantYok ? " (bu renk/ölçü hammadde kartında TANIMSIZ)" : ""}\n` +
                                                             (x.rezerve > 0
                                                                 ? `Bu siparişe ayrılmış: ${x.rezerve}${x.rezerveAcik > 0 ? ` (${x.rezerveAcik} açık)` : ""}`
                                                                 : "Rezervasyon yok") +
