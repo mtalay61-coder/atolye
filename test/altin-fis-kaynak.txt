@@ -1,0 +1,239 @@
+{
+ "SF-I": {
+  "menu": [
+   {
+    "etiket": "İlgili siparişe git",
+    "ipucu": null,
+    "isaret": null,
+    "k": "baglanti"
+   },
+   {
+    "etiket": "Sil",
+    "ipucu": "Fiş geçerli. SAT-3: iptal edilmiş",
+    "isaret": "fis-sil",
+    "k": "sil"
+   }
+  ],
+  "onay": {
+   "dugme": "Evet, fişi iptal et",
+   "gecerlilik": "gecerli",
+   "kaynaklar": [
+    [
+     "SAT-3",
+     "iptal"
+    ]
+   ],
+   "metin": [
+    "Fiş geçerli — 1 stok, 1 cari hareketi yürürlükte. Kaynağın durumu fişin geçerliliğini değiştirmez.",
+    "Kaynak",
+    "• Sipariş SAT-3: iptal edilmiş — bağ iptalde çözüldü · 1 stok, 1 cari satırı",
+    "Fiş iptal edilirse",
+    "• Stok: Bot · Siyah · 42 — 1 çift stoğa geri girer",
+    "• Cari: Müşteri B — 900,00 ₺ borç kaydı kaldırılır",
+    "Bu fişin tüm hareketleri iptal edilsin mi? Bu işlem geri alınamaz."
+   ]
+  }
+ },
+ "SF-K": {
+  "menu": [
+   {
+    "etiket": "İlgili siparişe git",
+    "ipucu": null,
+    "isaret": null,
+    "k": "baglanti"
+   },
+   {
+    "etiket": "Siparişe git: SAT-3",
+    "ipucu": null,
+    "isaret": null,
+    "k": "siparis-iptal:SAT-3"
+   },
+   {
+    "etiket": "Sil",
+    "ipucu": "Fiş geçerli. SAT-1: mevcut · SAT-3: iptal edilmiş · SAT-4: bu cihazda bulunamadı",
+    "isaret": "fis-sil",
+    "k": "sil"
+   }
+  ],
+  "onay": {
+   "dugme": "Evet, fişi iptal et",
+   "gecerlilik": "gecerli",
+   "kaynaklar": [
+    [
+     "SAT-1",
+     "mevcut"
+    ],
+    [
+     "SAT-3",
+     "iptal"
+    ],
+    [
+     "SAT-4",
+     "bulunamadi"
+    ],
+    [
+     "siparissiz",
+     null
+    ]
+   ],
+   "metin": [
+    "Fiş geçerli — 4 stok, 4 cari hareketi yürürlükte. Kaynağın durumu fişin geçerliliğini değiştirmez.",
+    "Kaynak",
+    "• Sipariş SAT-1: mevcut (Kısmi Teslim) · 1 stok, 1 cari satırı",
+    "• Sipariş SAT-3: iptal edilmiş — bağ iptalde çözüldü · 1 stok, 1 cari satırı",
+    "• Sipariş SAT-4: bu cihazda bulunamadı — silinmiş ya da bu cihaza yüklenmemiş olabilir; fişi geçersiz yapmaz · 1 stok, 1 cari satırı",
+    "• Sipariş bağı olmayan: 1 stok, 1 cari satırı",
+    "Fiş iptal edilirse",
+    "• Stok: Bot · Siyah · 40 — 4 çift stoğa geri girer",
+    "• Stok: Bot · Siyah · 41 — 2 çift stoğa geri girer",
+    "• Stok: Bot · Siyah · 42 — 1 çift stoğa geri girer",
+    "• Cari: Müşteri B — 6.300,00 ₺ borç kaydı kaldırılır",
+    "• SAT-1 siparişinin teslim edilen (karşılanan) miktarı bu fişin satırları kadar geri alınır.",
+    "Bu fişin tüm hareketleri iptal edilsin mi? Bu işlem geri alınamaz."
+   ]
+  }
+ },
+ "SF-M": {
+  "menu": [
+   {
+    "etiket": "İlgili siparişe git",
+    "ipucu": null,
+    "isaret": null,
+    "k": "baglanti"
+   },
+   {
+    "etiket": "Sil",
+    "ipucu": "Fiş geçerli. SAT-1: mevcut",
+    "isaret": "fis-sil",
+    "k": "sil"
+   }
+  ],
+  "onay": {
+   "dugme": "Evet, fişi iptal et",
+   "gecerlilik": "gecerli",
+   "kaynaklar": [
+    [
+     "SAT-1",
+     "mevcut"
+    ]
+   ],
+   "metin": [
+    "Fiş geçerli — 1 stok, 1 cari hareketi yürürlükte. Kaynağın durumu fişin geçerliliğini değiştirmez.",
+    "Kaynak",
+    "• Sipariş SAT-1: mevcut (Kısmi Teslim) · 1 stok, 1 cari satırı",
+    "Fiş iptal edilirse",
+    "• Stok: Bot · Siyah · 41 — 2 çift stoğa geri girer",
+    "• Cari: Müşteri B — 1.800,00 ₺ borç kaydı kaldırılır",
+    "• SAT-1 siparişinin teslim edilen (karşılanan) miktarı bu fişin satırları kadar geri alınır.",
+    "Bu fişin tüm hareketleri iptal edilsin mi? Bu işlem geri alınamaz."
+   ]
+  }
+ },
+ "SF-S": {
+  "menu": [
+   {
+    "etiket": "İlgili cariye git",
+    "ipucu": null,
+    "isaret": null,
+    "k": "baglanti"
+   },
+   {
+    "etiket": "Sil",
+    "ipucu": "Fiş geçerli. SAT-4: bu cihazda bulunamadı",
+    "isaret": "fis-sil",
+    "k": "sil"
+   }
+  ],
+  "onay": {
+   "dugme": "Evet, fişi iptal et",
+   "gecerlilik": "gecerli",
+   "kaynaklar": [
+    [
+     "SAT-4",
+     "bulunamadi"
+    ]
+   ],
+   "metin": [
+    "Fiş geçerli — 1 stok, 1 cari hareketi yürürlükte. Kaynağın durumu fişin geçerliliğini değiştirmez.",
+    "Kaynak",
+    "• Sipariş SAT-4: bu cihazda bulunamadı — silinmiş ya da bu cihaza yüklenmemiş olabilir; fişi geçersiz yapmaz · 1 stok, 1 cari satırı",
+    "Fiş iptal edilirse",
+    "• Stok: Bot · Siyah · 40 — 1 çift stoğa geri girer",
+    "• Cari: Müşteri B — 900,00 ₺ borç kaydı kaldırılır",
+    "Bu fişin tüm hareketleri iptal edilsin mi? Bu işlem geri alınamaz."
+   ]
+  }
+ },
+ "SF-Y": {
+  "menu": [
+   {
+    "etiket": "İlgili cariye git",
+    "ipucu": null,
+    "isaret": null,
+    "k": "baglanti"
+   },
+   {
+    "etiket": "Sil",
+    "ipucu": "Fiş geçerli. Sipariş bağı yok",
+    "isaret": "fis-sil",
+    "k": "sil"
+   }
+  ],
+  "onay": {
+   "dugme": "Evet, fişi iptal et",
+   "gecerlilik": "gecerli",
+   "kaynaklar": [
+    [
+     "yok",
+     null
+    ]
+   ],
+   "metin": [
+    "Fiş geçerli — 1 stok, 1 cari hareketi yürürlükte. Kaynağın durumu fişin geçerliliğini değiştirmez.",
+    "Kaynak",
+    "Sipariş bağı yok — fiş Müşteri B carisine kesilmiş",
+    "Fiş iptal edilirse",
+    "• Stok: Bot · Siyah · 41 — 1 çift stoğa geri girer",
+    "• Cari: Müşteri B — 900,00 ₺ borç kaydı kaldırılır",
+    "Bu fişin tüm hareketleri iptal edilsin mi? Bu işlem geri alınamaz."
+   ]
+  }
+ },
+ "hatalar": [],
+ "silmeOncesiSatirlar": {
+  "SF-I": 1,
+  "SF-I stok": 1,
+  "SF-K": 4,
+  "SF-K stok": 4,
+  "SF-M": 1,
+  "SF-M stok": 1,
+  "SF-S": 1,
+  "SF-S stok": 1,
+  "SF-Y": 1,
+  "SF-Y stok": 1
+ },
+ "silmeSonrasiSatirlar": {
+  "SF-I": 1,
+  "SF-I stok": 1,
+  "SF-K": 4,
+  "SF-K stok": 4,
+  "SF-M": 1,
+  "SF-M stok": 1,
+  "SF-Y": 1,
+  "SF-Y stok": 1
+ },
+ "siparislerDegismedi": [
+  [
+   "AS-1",
+   "Onaylandı"
+  ],
+  [
+   "SAT-1",
+   "Kısmi Teslim"
+  ],
+  [
+   "SAT-3",
+   "İptal"
+  ]
+ ]
+}

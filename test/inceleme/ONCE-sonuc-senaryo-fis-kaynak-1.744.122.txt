@@ -1,0 +1,159 @@
+{
+ "SF-I": {
+  "menu": [
+   {
+    "etiket": "İlgili cariye git",
+    "ipucu": null,
+    "isaret": null,
+    "k": "baglanti"
+   },
+   {
+    "etiket": "Sil",
+    "ipucu": "Bu fişin kaynağı (sipariş/üretim) hâlâ var — silerseniz o kayıtla tutarsız hale gelebilir",
+    "isaret": "fis-sil",
+    "k": "sil"
+   }
+  ],
+  "onay": {
+   "dugme": "Evet, Temizle",
+   "gecerlilik": null,
+   "kaynaklar": null,
+   "metin": [
+    "⚠ Bu fişin kaynağı (sipariş/üretim) HÂLÂ VAR — bu fişi silerseniz, o kayıttaki miktar/durum bilgileri fişteki hareketlerle tutarsız hale gelebilir (örn. sipariş 'karşılandı' sayılırken stoktan hiç düşülmemiş görünebilir). Yine de bu fişe ait tüm stok/cari hareketlerini silmek istediğinize emin misiniz? Bu işlem geri alınamaz."
+   ]
+  }
+ },
+ "SF-K": {
+  "menu": [
+   {
+    "etiket": "İlgili cariye git",
+    "ipucu": null,
+    "isaret": null,
+    "k": "baglanti"
+   },
+   {
+    "etiket": "Sil",
+    "ipucu": "Bu fişin kaynağı (sipariş/üretim) hâlâ var — silerseniz o kayıtla tutarsız hale gelebilir",
+    "isaret": "fis-sil",
+    "k": "sil"
+   }
+  ],
+  "onay": {
+   "dugme": "Evet, Temizle",
+   "gecerlilik": null,
+   "kaynaklar": null,
+   "metin": [
+    "⚠ Bu fişin kaynağı (sipariş/üretim) HÂLÂ VAR — bu fişi silerseniz, o kayıttaki miktar/durum bilgileri fişteki hareketlerle tutarsız hale gelebilir (örn. sipariş 'karşılandı' sayılırken stoktan hiç düşülmemiş görünebilir). Yine de bu fişe ait tüm stok/cari hareketlerini silmek istediğinize emin misiniz? Bu işlem geri alınamaz."
+   ]
+  }
+ },
+ "SF-M": {
+  "menu": [
+   {
+    "etiket": "İlgili siparişe git",
+    "ipucu": null,
+    "isaret": null,
+    "k": "baglanti"
+   },
+   {
+    "etiket": "Sil",
+    "ipucu": "Bu fişin kaynağı (sipariş/üretim) hâlâ var — silerseniz o kayıtla tutarsız hale gelebilir",
+    "isaret": "fis-sil",
+    "k": "sil"
+   }
+  ],
+  "onay": {
+   "dugme": "Evet, Temizle",
+   "gecerlilik": null,
+   "kaynaklar": null,
+   "metin": [
+    "⚠ Bu fişin kaynağı (sipariş/üretim) HÂLÂ VAR — bu fişi silerseniz, o kayıttaki miktar/durum bilgileri fişteki hareketlerle tutarsız hale gelebilir (örn. sipariş 'karşılandı' sayılırken stoktan hiç düşülmemiş görünebilir). Yine de bu fişe ait tüm stok/cari hareketlerini silmek istediğinize emin misiniz? Bu işlem geri alınamaz."
+   ]
+  }
+ },
+ "SF-S": {
+  "menu": [
+   {
+    "etiket": "İlgili siparişe git",
+    "ipucu": null,
+    "isaret": null,
+    "k": "baglanti"
+   },
+   {
+    "etiket": "Sil",
+    "ipucu": "Bu fişin kaynağı (sipariş/üretim) hâlâ var — silerseniz o kayıtla tutarsız hale gelebilir",
+    "isaret": "fis-sil",
+    "k": "sil"
+   }
+  ],
+  "onay": {
+   "dugme": "Evet, Temizle",
+   "gecerlilik": null,
+   "kaynaklar": null,
+   "metin": [
+    "⚠ Bu fişin kaynağı (sipariş/üretim) HÂLÂ VAR — bu fişi silerseniz, o kayıttaki miktar/durum bilgileri fişteki hareketlerle tutarsız hale gelebilir (örn. sipariş 'karşılandı' sayılırken stoktan hiç düşülmemiş görünebilir). Yine de bu fişe ait tüm stok/cari hareketlerini silmek istediğinize emin misiniz? Bu işlem geri alınamaz."
+   ]
+  }
+ },
+ "SF-Y": {
+  "menu": [
+   {
+    "etiket": "İlgili cariye git",
+    "ipucu": null,
+    "isaret": null,
+    "k": "baglanti"
+   },
+   {
+    "etiket": "Sil",
+    "ipucu": "Bu fişin kaynağı (sipariş/üretim) hâlâ var — silerseniz o kayıtla tutarsız hale gelebilir",
+    "isaret": "fis-sil",
+    "k": "sil"
+   }
+  ],
+  "onay": {
+   "dugme": "Evet, Temizle",
+   "gecerlilik": null,
+   "kaynaklar": null,
+   "metin": [
+    "⚠ Bu fişin kaynağı (sipariş/üretim) HÂLÂ VAR — bu fişi silerseniz, o kayıttaki miktar/durum bilgileri fişteki hareketlerle tutarsız hale gelebilir (örn. sipariş 'karşılandı' sayılırken stoktan hiç düşülmemiş görünebilir). Yine de bu fişe ait tüm stok/cari hareketlerini silmek istediğinize emin misiniz? Bu işlem geri alınamaz."
+   ]
+  }
+ },
+ "hatalar": [],
+ "silmeOncesiSatirlar": {
+  "SF-I": 1,
+  "SF-I stok": 1,
+  "SF-K": 4,
+  "SF-K stok": 4,
+  "SF-M": 1,
+  "SF-M stok": 1,
+  "SF-S": 1,
+  "SF-S stok": 1,
+  "SF-Y": 1,
+  "SF-Y stok": 1
+ },
+ "silmeSonrasiSatirlar": {
+  "SF-I": 1,
+  "SF-I stok": 1,
+  "SF-K": 4,
+  "SF-K stok": 4,
+  "SF-M": 1,
+  "SF-M stok": 1,
+  "SF-Y": 1,
+  "SF-Y stok": 1
+ },
+ "siparislerDegismedi": [
+  [
+   "AS-1",
+   "Onaylandı"
+  ],
+  [
+   "SAT-1",
+   "Kısmi Teslim"
+  ],
+  [
+   "SAT-3",
+   "İptal"
+  ]
+ ]
+}

@@ -1,0 +1,33 @@
+ekran-fis-iptal-etki · istemci 1.744.126 · şablon b17_156 · gerçek yerel PostgreSQL · cari para birimi USD
+
+■ 1 · Cari › Ekran Müşteri › Satış: KART-A Siyah/40 × 2 @ 100 (çift) + KART-B Siyah/40 × 3 @ 50 (metre)
+  fiş SF-261204001 · bildirim: Satış fişi kaydedildi — SF-261204001 · 2 kalem · 350 $ Geri al
+  sunucu · {"stok":[["KART-A",-2,false],["KART-B",-3,false]],"cari":[["Borç",150,"USD",false],["Borç",200,"USD",false]],"fisIptal":false}
+  ✓ 1 · fiş sunucuda: 2 stok satırı (−2 çift, −3 metre), cari satırları müşteri para biriminde
+
+■ 2 · Fişler › sağ tık › Sil → özet; özet açıkken ve 4 sn beklerken yazma yok
+  menü Sil seçildi: true
+    │ Fiş geçerli — 2 stok, 2 cari hareketi yürürlükte. Kaynağın durumu fişin geçerliliğini değiştirmez.
+    │ Kaynak
+    │ Sipariş bağı yok — fiş Ekran Müşteri carisine kesilmiş
+    │ Fiş iptal edilirse
+    │ • Stok: KART-A · Siyah · 40 — 2 çift stoğa geri girer
+    │ • Stok: KART-B · Siyah · 40 — 3 metre stoğa geri girer
+    │ • Cari: Ekran Müşteri — 350,00 $ borç kaydı kaldırılır
+    │ Bu fişin tüm hareketleri iptal edilsin mi? Bu işlem geri alınamaz.
+  dinleyici çalışıyor: özetten önce 13 istek görüldü (2 yazma — fiş kesimi)
+  özet sırasında istekler: 0 ([])
+  ✓ 2a · özet gösterilirken ağda yazma isteği yok (POST/PATCH/PUT/DELETE)
+  ✓ 2b · özet gösterilirken veritabanında değişen tablo yok
+  ✓ 2c · Vazgeç sonrası da değişen tablo yok
+  özetten beklenen · stok {"KART-A|çift":2,"KART-B|metre":3} · cari {"USD":-350}
+  ✓ 2d · özet: iki stok satırı ayrı birimde (çift / metre), tek toplam yok; cari tek para biriminde
+
+■ 3 · Sil › Evet → sunucu fis_iptal; gerçek fark özetle karşılaştırılır
+  bildirim: "SF-261204001" iptal edildi — 2 stok, 2 cari satırı
+  gerçek fark · stok {"KART-A|çift":2,"KART-B|metre":3} · cari {"USD":-350} · sunucu {"stok":[["KART-A",-2,true],["KART-B",-3,true]],"cari":[["Borç",150,"USD",true],["Borç",200,"USD",true]],"fisIptal":true}
+  ✓ 3a · fiş ve bütün satırları sunucuda iptal
+  ✓ 3b · stok: gerçek fark = özet (ürün + birim başına, yön dahil)
+  ✓ 3c · cari: gerçek bakiye farkı = özet (para birimi başına, yön dahil)
+
+── 8 geçti · 0 kaldı ──
