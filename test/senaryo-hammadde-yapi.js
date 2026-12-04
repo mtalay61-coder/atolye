@@ -89,6 +89,11 @@ async function calistir(paketKurulu) {
       renkEkle: gor("[data-kart-renk-ekle-ac]"), bedenEkle: gor("[data-kart-beden-ekle-ac]"), boyutEkle: gor("[data-kart-boyut-ekle-ac]"), renksizAta: gor("[data-renksiz-ata-ac]") };
   });
   sonuc.kart = await kart();
+  // KART SUNUCUYA GİTMİŞ SAYILIR (v1.744.120). Bu senaryo ağsız: kartı açan yazma hiç gitmez, bekleyen defterde durur — 1.744.120'de Belirle
+  // böyle kartta hiçbir şey göndermeden durur (057 `hyKartYazmasiGitmediMi`; gerçek PG ile ekran-hammadde-yapi-bekleyen.js 7. adım).
+  // Aşağıdaki adımlar işlevin yanıtlarını (KR121, kabul, 404) sınadığı için kart "gitmiş" kurulur: bu kartın bekleyen kaydı defterden düşülür.
+  sonuc.bekleyenVardi = await sayfa.evaluate(() => { const d = JSON.parse(localStorage.getItem("bekleyen:kayitlar") || "{}"); const v = Object.keys(((d.urunler || {}).ana) || {}).length > 0;
+    localStorage.removeItem("bekleyen:kayitlar"); localStorage.removeItem("bekleyen:yazma"); return v; });
   if (paketKurulu) {
     // 4a. Düzelt → Renkli · Ölçüsüz: sunucu KR121.
     await sayfa.evaluate(() => { const b = [...document.querySelectorAll("[data-hy-ac]")].find((x) => x.getBoundingClientRect().width > 0); if (b) b.click(); });
@@ -106,7 +111,11 @@ async function calistir(paketKurulu) {
     await sayfa.evaluate(() => { const b = [...document.querySelectorAll("[data-hy-kaydet]")].find((x) => x.getBoundingClientRect().width > 0); if (b) b.click(); });
     await sayfa.waitForTimeout(1000);
     const u2 = ((await depoOku(sayfa, "stok:items")) || []).find((p) => p.ad === "Sünger Test");
-    sonuc.kabul = { kart: u2 ? `${u2.renkKullanimi}/${u2.olcuKullanimi}` : null, ekran: await kart() };
+    // v1.744.120: başarıda kart ekrana SUNUCU OKUMASIYLA gelir (100 `stokuSunucudanUygula`), istemci ikinci ürün yazması yapmaz. Bu senaryo
+    // ağsız koşuyor (bulut okuması düşer): kart yerelde DEĞİŞMEZ, ileti "sunucuda kaydedildi; ekran şu an güncellenemedi … bağlantı
+    // düzelince kendiliğinden güncellenecek" der (okuma düzelince yeniden denenir — gerçek PG: ekran-hammadde-yapi-bekleyen.js 9). Başarılı okuma
+    // yolu gerçek PG ile test/inceleme/ekran-hammadde-yapi-surum.js'te sınanır (ekran sunucu değerini alır, PATCH yok, şerit yok).
+    sonuc.kabul = { ileti: await toastOku(sayfa), kart: u2 ? `${u2.renkKullanimi}/${u2.olcuKullanimi}` : null, ekran: await kart() };
   }
   if (!paketKurulu) {
     // 2a. PAKET YOK, "Belirle" → Renksiz · Ölçüsüz → Kaydet: açık neden, işlev ÇAĞRILMAZ, kart ve ekran değişmez.

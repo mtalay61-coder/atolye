@@ -28,17 +28,19 @@
    "boyutEkle": false,
    "renksizAta": false
   },
+  "bekleyenVardi": true,
   "ret": {
    "ileti": "KR121: \"Sünger Test\" hammaddesi kullanılmış (stok hareketi var) — renk / ölçü kullanımı artık değiştirilemez. Hiçbir şey kaydedilmedi.",
    "kart": "renksiz/olcusuz",
    "gonderilen": "renksiz/olcusuz → renkli/olcusuz"
   },
   "kabul": {
-   "kart": "renkli/olcusuz",
+   "ileti": "\"Sünger Test\": Renkli · Ölçüsüz — sunucuda kaydedildi; ekran şu an güncellenemedi (sunucu okunamadı) — bağlantı düzelince kendiliğinden güncellenecek",
+   "kart": "renksiz/olcusuz",
    "ekran": {
-    "yapi": "renkli/olcusuz",
-    "metin": "Renk / ölçü kullanımı: Renkli · Ölçüsüz Düzelt",
-    "renkEkle": true,
+    "yapi": "renksiz/olcusuz",
+    "metin": "Renk / ölçü kullanımı: Renksiz · Ölçüsüz Düzelt",
+    "renkEkle": false,
     "bedenEkle": false,
     "boyutEkle": false,
     "renksizAta": false
@@ -75,6 +77,7 @@
    "boyutEkle": true,
    "renksizAta": true
   },
+  "bekleyenVardi": true,
   "belirleAcildi": true,
   "paketYokBelirle": {
    "ileti": "Renk / ölçü kullanımı BELİRLENEMEDİ: sunucuda hammadde renk / ölçü paketi (156) kurulu değil. Hiçbir şey kaydedilmedi; kart belirlenmemiş kalır ve bugünkü gibi çalışır.",

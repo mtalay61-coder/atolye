@@ -480,8 +480,17 @@ function urunResimsizSutunlari() {
   const sutunlar = Object.keys(ornek).filter((k) => k !== "kapak_resmi" && k !== "renk_resimleri" && k !== "ek");
   sutunlar.push("ek");
   if (!surumDesteklenmiyor) sutunlar.push("surum");
+  _urunVarOlanSecimli.forEach((k) => { if (!sutunlar.includes(k)) sutunlar.push(k); });
   return sutunlar;
 }
+// SUNUCUDA VARSA OKUNAN SÜTUNLAR (v1.744.120 — hammadde renk / ölçü kullanımı, 156). Şema bu iki sütunu yalnız üründe alan VARSA yazar
+// (paket kurulmadan sütun yok), bu yüzden yukarıdaki örnek satırda yoklar: değişiklik yoklamasının görselsiz okuması onları SEÇMİYOR,
+// açılışta gelen değer de aşağıda "uygulama dışı" sayılıp karşılaştırmada atlanıyordu. Sonuç (yerelde gerçek PG ile görüldü): başka
+// cihazın — ya da bu cihazın sunucu işleviyle yaptığı — "Belirle"si ekrana hiç gelmiyor, tazeleme ekrandaki kartları bu alanlar OLMADAN
+// yeniden kuruyordu. Kural: açılış okumasında (`select=*`) sütun GÖRÜLDÜYSE sunucuda vardır → yoklama da okur ve karşılaştırır.
+// Görülmediyse (paket kurulu değil) seçilmez: var olmayan sütunu istemek bütün ürün okumasını düşürürdü.
+const URUN_SECIMLI_SUTUNLAR = ["renk_kullanimi", "olcu_kullanimi"];
+const _urunVarOlanSecimli = new Set();
 
 // UYGULAMA DIŞI ÜRÜN SÜTUNLARI (v1.744.19 — canlı günlük, 12-13 Kasım: farklı cihazlarda ve günlerde hep aynı satır,
 // "Başka cihazdan güncellendi: Stok · urunler|stok-mwc6b80t-7vno: ek.vitrindeMi"; alanı değiştiren tek kayıt yok). `urunler`
@@ -492,6 +501,7 @@ function urunResimsizSutunlari() {
 // okumadığı sütunlar burada toplanır, karşılaştırma (047 `tabloIcerikFarki`) onları yok sayar. Değerleri kayıtta kalır.
 const URUN_DIS_SUTUNLAR = new Set();
 function urunDisSutunlariniKaydet(satirlar) {
+  (satirlar || []).forEach((r) => URUN_SECIMLI_SUTUNLAR.forEach((k) => { if (r && k in r) _urunVarOlanSecimli.add(k); }));
   const bilinen = new Set([...urunResimsizSutunlari(), "kapak_resmi", "renk_resimleri", "surum"]);
   (satirlar || []).forEach((r) => Object.keys(r || {}).forEach((s) => { if (!bilinen.has(s)) URUN_DIS_SUTUNLAR.add(alanAdi(s)); }));
 }
