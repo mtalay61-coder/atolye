@@ -8,8 +8,9 @@ const { surumDahaYeniMi } = require("./erp.cjs");
 const YAYINDA = "1.744.124";
 const SIRA = [
   { is: "#400 tüketim hassasiyeti", aday: "1.744.130", geriDonus: "1.744.131", geriDonusKodu: "1.744.124" },
-  { is: "#401 planlama bütünlüğü", aday: "1.744.132", geriDonus: "1.744.133", geriDonusKodu: "1.744.130" },
-  { is: "ambalaj (ayrı dal)", aday: "1.744.134", geriDonus: "1.744.135", geriDonusKodu: "1.744.132" },
+  // #401 1.744.132'de derlendi ama yayınlanmadı; aynı numaraya yeni kod derlenmez (yap.sh koruması) → 1.744.134 (4 Aralık). 132 / 133 BOŞ kalır.
+  { is: "#401 planlama bütünlüğü", aday: "1.744.134", geriDonus: "1.744.135", geriDonusKodu: "1.744.130" },
+  { is: "ambalaj (ayrı dal)", aday: "1.744.136", geriDonus: "1.744.137", geriDonusKodu: "1.744.134" },
 ];
 let kaldi = 0;
 const ok = (ad, k) => { console.log(`  ${k ? "✓" : "✗"} ${ad}`); if (!k) kaldi++; };
@@ -24,5 +25,7 @@ SIRA.forEach((x) => {
 });
 const tum = SIRA.flatMap((x) => [x.aday, x.geriDonus]);
 ok("numaralar tekil", new Set(tum).size === tum.length);
+// Yayınlanmamış, terk edilmiş derleme numaraları (1.744.129 eski geri dönüş, 1.744.132 #401'in ilk derlemesi) tabloda YOK: kimse onlara yönlenmez.
+ok("terk edilen numaralar (129, 132, 133) tabloda yok", ["1.744.129", "1.744.132", "1.744.133"].every((n) => !tum.includes(n)));
 console.log(`── surum-sirasi: ${kaldi} kaldı ──`);
 process.exit(kaldi ? 1 : 0);
