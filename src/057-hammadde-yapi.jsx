@@ -135,10 +135,10 @@ async function hyPaketKurulu() {
 //   • KR124 (kartı başka cihaz değiştirmiş): ileti aynen; ekran da sunucudaki hâle getirilir (bayat seçimle tekrar denenmesin).
 //   • Ekran tazelenemezse değer yine SUNUCUDA kayıtlıdır; ileti nedenini söyler, yerel değişiklik ezilmez:
 //       "bekleyen"   bu cihazın stok yazması yolda / gönderilmeyi bekliyor → ekran o yazma bitince yoklamayla gelir;
-//       "okunamadi"  sunucu okuması düştü → sayfa yenilenince gelir.
+//       "okunamadi"  sunucu okuması düştü → okuma düzelince gelir (aşağıda `hyEkraniSonraAl`; yoklama da getirir).
 const HY_EKRAN_ILETISI = {
   bekleyen: "sunucuda kaydedildi; ekranda, bu cihazın bekleyen stok yazması bitince güncellenecek",
-  okunamadi: "sunucuda kaydedildi; ekran güncellenemedi (sunucu okunamadı) — sayfayı yenileyin",
+  okunamadi: "sunucuda kaydedildi; ekran şu an güncellenemedi (sunucu okunamadı) — bağlantı düzelince kendiliğinden güncellenecek",
 };
 // Döner: "tamam" | "bekleyen" | "okunamadi".
 async function hyEkraniSunucudanAl() {
@@ -147,6 +147,35 @@ async function hyEkraniSunucudanAl() {
   try { return (await f()) ? "tamam" : "bekleyen"; }
   catch (e) { console.warn("Hammadde yapısı sonrası stok buluttan okunamadı:", e && e.message); return "okunamadi"; }
 }
+// TAZELENEMEDİYSE KENDİLİĞİNDEN YENİDEN DENENİR (v1.744.120, gerçek PG sınaması 8–9): bekleyen yazma gidince ya da okuma düzelince ekran
+// sunucu hâline gelir — 3 sn'de bir, en çok 3 dk. Her deneme aynı korumadan geçer (yazma yolda / bekliyorsa dokunmaz). Değişiklik
+// yoklaması da aynı yolla getirir; burada beklenmesinin nedeni: yoklama bu cihazın işlevle yaptığı değişikliği "Başka cihazdan
+// güncellendi" diye bildiriyordu (sınama 8, ilk koşu). Sayfa başına tek döngü.
+let _hyTazeleDongusu = null;
+function hyEkraniSonraAl() {
+  if (_hyTazeleDongusu) return;
+  let n = 0;
+  _hyTazeleDongusu = setInterval(async () => {
+    n += 1;
+    const r = await hyEkraniSunucudanAl();
+    if (r === "tamam" || n >= 60) { clearInterval(_hyTazeleDongusu); _hyTazeleDongusu = null; }
+  }, 3000);
+}
+// BU KARTTA GİTMEMİŞ YAZMA VAR MI (v1.744.120, gerçek PG sınaması 7). Kartın kendi değişikliği bekleyen defterdeyken (ya da yoldayken) işlev
+// çağrılırsa sürüm sunucuda ilerler, bekleyen yazma ardından ESKİ sürümle gider → sahte çakışma şeridi, değişiklik o turda yazılmaz.
+// Bu yüzden Belirle önce bekler (yoldaki yazma, en çok ~10 sn), kartın kaydı hâlâ gitmemişse HİÇBİR ŞEY göndermeden durur.
+// Kapsam: ürün satırı (`bekleyen:kayitlar` urunler.ana[id]) ve kartın varyantları (anahtar `id|renk|beden` — işlev varyantları sunucudaki
+// hâliyle denetler; gitmemiş varyant yapıyla çelişebilir). Başka kartın bekleyen yazması Belirle'yi durdurmaz (sürümü ayrı).
+async function hyKartYazmasiGitmediMi(urunId) {
+  const tablolar = typeof alaninTablolari === "function" ? alaninTablolari("stok") : ["urunler"];
+  const yolda = () => tablolar.some((t) => (_bulutYoldakiYazma[t] || 0) > 0);
+  for (let i = 0; i < 40 && yolda(); i += 1) await new Promise((r) => setTimeout(r, 250));
+  if (yolda()) return true;
+  const d = (bekleyenKayitlariOku().urunler) || {};
+  if (d.ana && d.ana[urunId]) return true;
+  return Object.values(d.cocuk || {}).some((alt) => Object.keys(alt || {}).some((k) => String(k).startsWith(`${urunId}|`)));
+}
+const hyBekleyenIletisi = (ad) => `"${ad}" kartında bu cihazın henüz buluta gitmemiş değişikliği var — renk / ölçü kullanımı BELİRLENMEDİ, hiçbir şey kaydedilmedi. Önce o değişiklik gitsin (bağlantıyı kontrol edin; üstteki şeritte "Yeniden dene"), sonra tekrar deneyin.`;
 function HammaddeYapiSatiri({ product, showToast }) {
   const [acik, setAcik] = useState(false);
   const [rk, setRk] = useState(product.renkKullanimi || "");
@@ -163,15 +192,17 @@ function HammaddeYapiSatiri({ product, showToast }) {
       // PAKET YOKSA AÇIK NEDENLE DUR (4 Aralık, kullanıcı: "Belirle açık nedenle dursun; kaydedilmiş gibi görünmesin"). İşlev çağrılmadan
       // önce sorulur; ekran ve yerel kart DEĞİŞMEZ (sunucu işlevi çağrılmaz), seçim kutuları açık kalır.
       if (!(await hyPaketKurulu())) { if (showToast) showToast(HY_PAKET_YOK_ILETISI); return; }
+      if (await hyKartYazmasiGitmediMi(product.id)) { if (showToast) showToast(hyBekleyenIletisi(product.ad)); return; }
       let s;
       bulutYazmaBasladi("urunler");
       try { s = await hyKartKullanimDegistir(product, hedefRk, hedefOk); } finally { bulutYazmaBitti("urunler"); }
       const ekran = await hyEkraniSunucudanAl();
+      if (ekran !== "tamam") hyEkraniSonraAl();
       if (showToast) showToast(`"${product.ad}": ${hyEtiket({ kategori: product.kategori, ...s })}${ekran === "tamam" ? "" : ` — ${HY_EKRAN_ILETISI[ekran]}`}`);
       setAcik(false);
     } catch (e) {
       const i = hySunucuIletisi(e);
-      if (i && i.kod === "KR124") await hyEkraniSunucudanAl();
+      if (i && i.kod === "KR124" && (await hyEkraniSunucudanAl()) !== "tamam") hyEkraniSonraAl();
       // Paket sorudan SONRA kaldırılmışsa PostgREST işlevi bulamaz (404 / PGRST202) — aynı açık neden.
       const paketYok = !i && /PGRST202|Could not find the function|hy_kart_kullanim_degistir.*(404|not found)/i.test(String((e && e.message) || e));
       if (showToast) showToast(i ? i.metin : paketYok ? HY_PAKET_YOK_ILETISI : `Renk / ölçü kullanımı kaydedilemedi — hiçbir şey değişmedi. ${String((e && e.message) || e).slice(0, 160)}`);
