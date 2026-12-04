@@ -36,6 +36,31 @@ Canlıda SAT-1013 için çalıştırılınca ekranların (sipariş kartı, dört
   Tüketim Tanca olarak KABUL EDİLDİYSE sunucu o rengi bekliyordu; 2. sürümün canlı sonucu bunu gösterecek.
 - Koli 1,01 / ortak kural 1,00: 36 ve 40 bedeninde birer çift (0,125 → 0,13) — 164'teki 0,01 yuvarlama farkının aynısı.
 
+## Canlı SAT-1013 — 165 2. sürüm: KAYITLAR MUTABIK
+
+Emirdeki ambalaj tercihi Tanca; Kutu / Koli planı ve tüketimi aynı renkte birleşti. Her hammaddede planlanan = tamamlanan kadar =
+tüketilen (Koli hariç: 1,00 yerine 1,01 — 164'teki yuvarlama farkı), elle verilen / iade yok, kalan ihtiyaç 0, rezerve kalan 0,
+yoldaki 0, **net eksik 0**. Yani kayıtlara göre bu siparişin artık hiçbir hammaddeye ihtiyacı yok. Tek açık: her varyantın stoğu tam
+olarak bu tüketimin eksisi (giriş görünmüyor) — bu planlama değil stok girişi konusu.
+
+## Aynı sipariş ekranlarda (gerçek kodla: `test/inceleme/planlama-sat1013-ekran.js`)
+
+SAT-1013 biçimli veri (adlar genelleştirildi) 055 `siparisHammaddeIhtiyaci` (sipariş kartı) ve 230 `mrpHesapla` (Planlama / MRP) ile:
+
+| Hammadde | Kayıt (165) net eksik | Sipariş kartı gereken / stok / EKSİK | MRP eksik |
+|---|---|---|---|
+| Deri Süet | 0 | 120 / −120 / **240** | 0 (stok bilinmiyor) |
+| Deri Napa | 0 | 40 / −40 / **80** | 0 |
+| Astar | 0 | 176 / −176 / **352** | 0 |
+| Aksesuar | 0 | 8 / −8 / **16** | 0 |
+| Kutu | 0 | 8 / −8 / **16** | 0 |
+| Koli | 0 | 1 / −1,01 / **2,01** | 0 |
+
+Sipariş kartı, üretimi bitmiş ve hammaddesi tüketilmiş siparişte tüketimi İKİ KEZ eksik gösteriyor: bulgu 1 (tamamlanan üretim
+düşülmüyor → gereken tam sipariş) + bulgu 2 (eksi stok çıkarılınca eksik büyüyor: 120 − (−120) = 240). MRP doğru sonuca (0) ulaşıyor ama
+yalnız bütün prosesler "tamamlandı" işaretli olduğu için (bulgu 3: kısmi teslimde aynı ihtiyacı tam sayar). Kullanıcı ekranda doğrulayabilir:
+SAT-1013 kartının hammadde bölümü bu eksikleri göstermeli.
+
 ## Koddan doğrulanan bulgular
 
 | # | Bulgu | Durum | Yer |
