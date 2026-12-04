@@ -24,7 +24,7 @@ okuyabilsin; `ek` içinde değil):
 | Alan | Değerler | Anlamı |
 |---|---|---|
 | `renk_kullanimi` | `renkli` · `renksiz` · NULL | renkli: her varyant gerçek bir renk kaydına bağlı · renksiz: hiçbir varyantın rengi yok |
-| `olcu_kullanimi` | `olcusuz` · `beden` · `boyut` · (karar 2: `beden_boyut`) · NULL | varyantların ölçü kaydı türü |
+| `olcu_kullanimi` | `olcusuz` · `beden` · `boyut` · NULL | varyantların ölçü kaydı türü |
 
 NULL = **belirlenmemiş (eski kart)**: bugünkü davranış aynen sürer; hiçbir eski karta değer OTOMATİK yazılmaz.
 Mamul kapsam dışı (her zaman renkli + beden; mevcut kurallar).
@@ -46,7 +46,7 @@ alanı yok; ölçüsüzde ölçü alanı yok; beden / boyutta yalnız o türün 
 **Alanın değişmesi (sunucu, `urunler` BEFORE UPDATE):**
 - NULL → değer: yalnız kartın MEVCUT etkin varyantlarının hepsi seçilen yapıya uyuyorsa (154 bölüm 1'de temiz sınıf). Karışık kart
   (154 bölüm 2) önce kullanıcı tarafından düzeltilmeden belirlenemez.
-- değer → başka değer: karar 1'e göre (şartlı kilit: kart hiç kullanılmamışsa serbest; kullanıldıysa red).
+- değer → başka değer: yalnız kart hiç kullanılmamışsa ve mevcut varyantlar yeni değere uyuyorsa (karar 1); kullanıldıysa red.
 - değer → NULL: istemciden hiçbir zaman.
 - "Kullanılmış": iptal edilmemiş stok hareketi, herhangi bir reçetede hammadde olarak geçmesi ya da stok rezervasyonu (154 ile aynı tanım).
 
@@ -75,6 +75,30 @@ yine ayrıca gerekir — eski (NULL) kartlar ve sipariş / rezervasyon kayıtlar
 
 ## 6. Kullanıcı kararı bekleyen
 
-1. Kilit: kart hiç kullanılmamışsa düzeltilebilsin mi (önerilen), yoksa ilk kayıttan sonra hiç değişmesin mi?
-2. Aynı kartta hem beden hem boyut gereken hammadde var mı (`beden_boyut` seçeneği), yoksa her kart tek tür mü?
-3. 154 sonucu (karışık kartların sayısı ve listesi).
+1. ~~Kilit~~ — KARAR (4 Aralık): **kart kullanılmadıysa düzeltilebilir**; kullanılmaya başlayınca sunucu değişikliği reddeder.
+2. ~~Beden + Boyut~~ — KARAR (4 Aralık): **her kart tek tür** (Ölçüsüz / Beden / Boyut); `beden_boyut` YOK. İki türlü mevcut kartlar
+   154 bölüm 2'de KARISIK çıkar, ayrıca karar verilir.
+3. 154 sonucu (karışık kartların sayısı ve listesi) — bekleniyor.
+
+## 7. Durum (4 Aralık) — sunucu paketi 156 yerelde hazır
+
+Dosyalar: `156-hammadde-renk-olcu-uygula.sql`, `156-hammadde-renk-olcu-geri-al.sql`. Hata kodları: KR120 varyant kartın yapısına aykırı ·
+KR121 kullanılmış kartta değişiklik · KR122 seçilen yapı mevcut varyantlara (pasifler dahil) uymuyor · KR123 reçete satırı (yeni / hammadde
+tarafı değişen) kartın yapısına uymuyor. (KR100–112 dalda 150'ye ayrılmış, çakışmasın diye 120'den.)
+
+Uygulama kararları:
+- Bayat / eski cihaz alanı BOŞ gönderirse sunucu eski değeri sessizce korur (ret değil: toplu ürün yazması düşmesin). Yeni alanı hiç
+  bilmeyen yayındaki istemci (1.744.114) alanı göndermez; birleştirerek yazma (merge-duplicates) sütuna dokunmaz.
+- Reçete denetimi R17'ye DOKUNMADAN ayrı tetikleyicide (`rct_recete_koru_hy`, ad sırasıyla R17'den sonra). R17'nin kendi reddi önce
+  gelebilir (ör. Boyut hammaddesinde Beden ölçüsü → KR062); satır yine kaydedilmez.
+- "Bu renkte kullanılmaz" satırı (rengi bilerek boş) denetlenmez. SQL Editor (oturumsuz) yolu denetlenmez.
+- Sunucu istemciden ÖNCE kurulabilir: bütün kartlar boş (belirlenmemiş) olduğundan davranış değişmez.
+
+Sınamalar (`test/inceleme/sonuc-hammadde-yapi/`):
+- `156-sunucu.txt` — 43/43 (V varyant 16, K kart 14, R reçete 13).
+- `r17-regresyon.txt` — 9 R17 takımı paketli / paketsiz AYNI (`r-sunucu`daki 1 kaldı iki şablonda da var, pakete bağlı değil).
+- `156-kurulum-geri-al.txt` — LF ve CRLF: kurulum temiz, ikinci kurulum temiz; alan doluyken geri alma reddedilir, boşken her şeyi kaldırır.
+- `154-yerel.txt` — salt okur 154 sınıflaması (LF / CRLF).
+
+Sıradaki: istemci (kart açılış formu, düzenleme kilidi, varyant ekleme süzgeci, reçete seçicisi, KR120–123 iletileri). Canlı kurulum,
+`main`, `surum.json`, yayın: ayrı onay.
