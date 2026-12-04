@@ -24,8 +24,10 @@ için geri dönüş de **1.744.119** oldu (1.744.117 artık 118'den düşük —
 
 - 156 sunucu: 98/98 (`test/inceleme/sonuc-hammadde-yapi/156-sunucu.txt`; U3b–U3o rezervasyon sınıfları, belirsiz bağ dahil).
 - 156 kurulum / ikinci kurulum / geri alma: LF ve CRLF temiz; değer varken geri alma reddedilir (`156-kurulum-geri-al.txt`).
-- Paket R 17 regresyonu son 156 ile: `r17-regresyon.txt`.
-- İstemci 1.744.118: `./yap.sh` bütün denetimler temiz; `./test/kosu.sh` sonucu `DEVAM-NOTU` ve rapor.
+- Paket R 17 regresyonu son 156 ile (belirsiz bağ kuralı dahil): 9 takım, başlık / zaman damgası dışında birebir; r-sunucu'daki tek kalış G2
+  iki şablonda aynı, test düzeneği kaynaklı (155 §8).
+- İstemci 1.744.118: `./yap.sh` bütün denetimler temiz; `./test/kosu.sh` (son istemci değişikliğinden SONRA): birim testlerinin hepsi
+  (eklenen 4 dahil) temiz, 276 senaryonun 276'sı AYNI, çıkış 0.
 - **Ekran testi 1 — geri dönüş istemcisi + 156 kurulu + kart yapısı belirlenmiş** (`ekran-hammadde-yapi-eski-istemci.js`, gerçek yerel
   PostgreSQL, sahte yanıt yok; `ekran-eski-istemci-1.744.119.txt`, 9/9):
   - Renksiz / ölçüsüz belirlenmiş kartta eski istemciden Renk Ekle › Bordo ve Boyut Ekle › 40: sunucu iki yazmayı da KR120 ile reddetti.
