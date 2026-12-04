@@ -1,0 +1,40 @@
+R17 REGRESYONU — aynı takım, şablon b12_vosyr17 (R17) ve b17_156 (R17 + 156 uygula.sql, son hâli: hy_surum 2, rezervasyon kilidi yalnız bekleyen + belirsiz bağ kilitler; 2. koşu 4 Aralık öğleden sonra, R17 tarafı 1. koşudan), 4 Aralık
+Satır farkı: her takımın şablon adını yazan başlık satırı ve zaman damgalı satırlar dışında.
+r-grup-kapsam: R17 [SONUÇ: 39 geçti · 0 kaldı] · R17+156 [SONUÇ: 39 geçti · 0 kaldı] · başlık ve zaman damgası dışı satır farkı: 0
+r-isaretsiz: R17 [SONUÇ: 32 geçti · 0 kaldı] · R17+156 [SONUÇ: 32 geçti · 0 kaldı] · başlık ve zaman damgası dışı satır farkı: 0
+r-kismi-32: R17 [SONUÇ: 24 geçti · 0 kaldı] · R17+156 [SONUÇ: 24 geçti · 0 kaldı] · başlık ve zaman damgası dışı satır farkı: 0
+r-beden-kapsam: R17 [SONUÇ: 14 geçti · 0 kaldı] · R17+156 [SONUÇ: 14 geçti · 0 kaldı] · başlık ve zaman damgası dışı satır farkı: 0
+r-recete-acik: R17 [SONUÇ: 24 geçti · 0 kaldı] · R17+156 [SONUÇ: 24 geçti · 0 kaldı] · başlık ve zaman damgası dışı satır farkı: 0
+r-teslim-beden: R17 [SONUÇ: 64 geçti · 0 kaldı] · R17+156 [SONUÇ: 64 geçti · 0 kaldı] · başlık ve zaman damgası dışı satır farkı: 0
+surum-kapisi: R17 [SONUÇ: 10 geçti · 0 kaldı] · R17+156 [SONUÇ: 10 geçti · 0 kaldı] · başlık ve zaman damgası dışı satır farkı: 0
+r-sunucu: R17 [SONUÇ: 148 geçti · 1 kaldı] · R17+156 [SONUÇ: 148 geçti · 1 kaldı] · başlık ve zaman damgası dışı satır farkı: 0
+r17-tam: R17 [== s-sunucu: SONUÇ: 30 geçti · 0 kaldı] · R17+156 [== s-sunucu: SONUÇ: 30 geçti · 0 kaldı] · başlık ve zaman damgası dışı satır farkı: 0
+
+r-sunucu'daki tek kalış (iki şablonda AYNI satır):
+  ✗ KALDI G2 geri alma (CRLF): KURULU DEĞİL; fiş yolunun iki fonksiyonu Paket Y'li hâliyle BİREBİR; reçete, varyant, hareket aynı — görülen [99|GENEL|KURULU DEĞİL||aynı|aynı] · beklenen [99|GENEL|KURULU DEĞİL|aynı|aynı|aynı]
+Açıklama (155 §8): test düzeneği kaynaklı — Y'nin referans görüntüsü R17'li şablonda R sürümünü yakalıyor; geri alma doğru Y yolunu kuruyor.
+Doğrulama: r17-tam içindeki 'r-sunucu (taban + Y + R17 dosyadan)' 149/149 — R'siz tabandan kurulunca G2 geçiyor. Stok / reçete / varyant / hareket alanları 'aynı'; stok güvenliğine etkisi yok.
+
+r17-tam alt sonuçları (b17_156):
+== r-grup-kapsam (R17, SONRA): SONUÇ: 39 geçti · 0 kaldı
+== r-grup-kapsam (R16, ÖNCE: otomatik verilen kutu KR099'u aşıyor): SONUÇ: 37 geçti · 0 kaldı
+== r-isaretsiz: SONUÇ: 32 geçti · 0 kaldı
+== r-kismi-32: SONUÇ: 24 geçti · 0 kaldı
+== r-beden-kapsam: SONUÇ: 14 geçti · 0 kaldı
+== r-recete-acik: SONUÇ: 24 geçti · 0 kaldı
+== r-teslim-beden: SONUÇ: 64 geçti · 0 kaldı
+== surum-kapisi: SONUÇ: 10 geçti · 0 kaldı
+== r-yerine: 
+== r-sunucu (taban + Y + R17 dosyadan): SONUÇ: 149 geçti · 0 kaldı
+== y-sunucu: SONUÇ: 38 geçti · 0 kaldı
+== s-sunucu: SONUÇ: 30 geçti · 0 kaldı
+== kurulum LF / geri alma LF: [99|GENEL|KURULU · sürüm 17] → [99|GENEL|KURULU DEĞİL] · bütün public işlevleri özgün: evet
+== kurulum LF / geri alma CRLF: [99|GENEL|KURULU · sürüm 17] → [99|GENEL|KURULU DEĞİL] · bütün public işlevleri özgün: evet
+== kurulum CRLF / geri alma LF: [99|GENEL|KURULU · sürüm 17] → [99|GENEL|KURULU DEĞİL] · bütün public işlevleri özgün: evet
+== kurulum CRLF / geri alma CRLF: [99|GENEL|KURULU · sürüm 17] → [99|GENEL|KURULU DEĞİL] · bütün public işlevleri özgün: evet
+== yükseltme 16 → 17: [99|GENEL|KURULU] · sürüm 17 · fis_kes teslim denetimi çağrısı 1 kez · R17 otomatik kutu kuralı gövdede: t
+== aynı dosya ikinci kez: işlevler değişmedi: evet
+== geri iniş 17 → 16: [99|GENEL|KURULU] · sürüm 16 · R17 otomatik kutu kuralı gövdede: f · işlevler R16 kurulumuyla birebir: evet
+== geri iniş sonrası geri alma: [99|GENEL|KURULU DEĞİL] · işlevler, R16 şablonundan doğrudan geri alınmış hâlle birebir: evet
+== durdur → sürdür: [KURULU — DURDURULDU · rct_surum 0] → [KURULU · rct_surum 17]
+== SUNUCU BÖLÜMÜ BİTTİ 2026-12-04T08:07:27Z

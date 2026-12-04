@@ -109,6 +109,11 @@ const TABLO_SEMA = {
       // KDV ORANI (v1.496.0) — ürüne özel; yoksa Tanımlar'daki varsayılan. Alan YALNIZ ürün taşıyorsa
       // gönderilir: `kdv-orani.sql` çalıştırılmadan oranı olmayan ürünlerin kaydı etkilenmesin.
       ...("kdvOrani" in u ? { kdv_orani: u.kdvOrani ?? null } : {}),
+      // HAMMADDE RENK / ÖLÇÜ KULLANIMI (v1.744.116, sunucu 156): alan YALNIZ ürün taşıyorsa gönderilir (156 kurulmadan sütun yok; alanı
+      // bilmeyen kayıt sütuna dokunmaz). Var olan kartta sunucu bu değeri YOK SAYAR — değişiklik yalnız hy_kart_kullanim_degistir ile
+      // (bayat cihaz eski değeri geri yazamaz); yeni kart açılırken burada yazılır.
+      ...("renkKullanimi" in u ? { renk_kullanimi: u.renkKullanimi || null } : {}),
+      ...("olcuKullanimi" in u ? { olcu_kullanimi: u.olcuKullanimi || null } : {}),
       // HARİCİ BARKODLAR (v1.542.0) — kutu/tedarikçi etiketi → renk+beden. Kdv ile aynı kural: alan YALNIZ
       // ürün taşıyorsa gönderilir; `harici-barkod.sql` çalıştırılmadan öteki ürünlerin kaydı etkilenmesin.
       ...("hariciBarkodlar" in u ? { harici_barkodlar: u.hariciBarkodlar || [] } : {}),

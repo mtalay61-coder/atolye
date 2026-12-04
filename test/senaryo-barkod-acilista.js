@@ -2,6 +2,7 @@
 // Kullanıcı: "Barkod için stok açınca barkodları otomatik kursun, tekrar paketlemeden barkod oluşturmaya gerek yok."
 // Ölçülen: Stok › Ürün Ekle ile yeni hammadde (Standart/Standart) kaydedilince hiçbir düğmeye basmadan stok no atanır,
 // kod sayacı ilerler, kartın Barkodlar sekmesinde "barkod kurulamıyor" yok ve ürün barkodu 90 + stok no görünür.
+const { hammaddeYapiSec } = require("./ortak.js");
 const { uygulamaAc, depoOku, modulAc, sagTikAc, sagTikSec } = require("./ortak.js");
 const { TOHUM } = require("./tohum.js");
 
@@ -22,6 +23,7 @@ async function calistir() {
     set.call(i, "Yeni Deri"); i.dispatchEvent(new Event("input", { bubbles: true }));
   });
   await sayfa.waitForTimeout(300);
+  await hammaddeYapiSec(sayfa, "renksiz", true);   // v1.744.116: hammadde renk / ölçü kullanımı zorunlu seçim
   await sayfa.evaluate(() => { const b = [...document.querySelectorAll("button")].find((x) => /Matris Oluştur/.test(x.textContent) && x.getBoundingClientRect().width > 0); if (b) b.click(); });
   await sayfa.waitForTimeout(400);
   await sayfa.evaluate(() => { const b = [...document.querySelectorAll("button")].find((x) => /^Kaydet$/.test(x.textContent.trim()) && x.getBoundingClientRect().width > 0 && !x.disabled); if (b) b.click(); });

@@ -9,6 +9,7 @@
 //   2. Kayıt değişmedi: varyant yine Standart/Standart (yer tutucu yalnız gösterimde gizli).
 //   3. Ürün kartında matris başlığı ve satırı "Standart" yazmıyor; özet "tek stok kalemi".
 //   4. (v1.474.0) Renk ve beden yokken köşede "Renk \ Beden" de yazmıyor.
+const { hammaddeYapiSec } = require("./ortak.js");
 const { uygulamaAc, depoOku, modulAc, sagTikAc, sagTikSec } = require("./ortak.js");
 const { TOHUM } = require("./tohum.js");
 const { normalles } = require("./senaryo-fis.js");
@@ -29,6 +30,7 @@ async function calistir() {
     const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
     set.call(i, "Silme Suyu"); i.dispatchEvent(new Event("input", { bubbles: true }));
   });
+  await hammaddeYapiSec(sayfa, "renksiz", true);   // v1.744.116: hammadde renk / ölçü kullanımı zorunlu seçim
   await sayfa.evaluate(() => { const b = [...document.querySelectorAll("button")].find((x) => x.getBoundingClientRect().width > 0 && /Matris Oluştur/.test(x.textContent)); if (b) b.click(); });
   await sayfa.waitForTimeout(400);
   const tabloMetni = () => sayfa.evaluate(() => {

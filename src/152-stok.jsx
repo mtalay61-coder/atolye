@@ -112,7 +112,7 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
     });
     onSave([urun, ...items]);
     if (onBarkodTamamla) onBarkodTamamla(urun.id, true);   // v1.603.0: barkod kendiliğinden (stok no + kodlar)
-    showToast(`"${urun.ad}" hammadde olarak eklendi — ayrıntıları Stok kartından tamamlayın`);
+    showToast(`"${urun.ad}" hammadde olarak eklendi — ayrıntıları ve renk / ölçü kullanımını Stok kartından tamamlayın`);
     return urun.id;
   }
 
@@ -166,6 +166,8 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
       alisFiyati: "", alisParaBirimi: "₺", satisFiyati: "", satisParaBirimi: "₺", tedarikciId: "", kapakResmi: "",
       olcuTipi: "Beden", varsayilanProses: "", malzemeTipi: "", mamulTipi: "", sezon: "", sezonYili: "",
       renkBasligi: "",
+      // Hammadde renk kullanımı (v1.744.116): varsayılanı YOK — kullanıcı seçer.
+      renkKullanimi: "",
     };
   }
 
@@ -180,6 +182,9 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
 
   function buildMatrix() {
     if (!form.ad.trim()) return showToast("Ürün adı gerekli");
+    // Hammadde renk / ölçü kullanımı (v1.744.116): seçim eksik ya da seçilen kalemlerle çelişiyorsa matris kurulmaz.
+    const hyHata = hyFormDenetle(form, bedensiz, selRenkler, selBedenler);
+    if (hyHata) return showToast(hyHata);
     // Renk/beden seçilmemişse varsayılan olarak "Standart" (renksiz/bedensiz basit stok kartı) kullanılır —
     // seçim zorunlu değildir, istenirse sonradan Stok kartından "Renk Ekle"/"Beden Ekle" ile genişletilebilir.
     const renkler = selRenkler.length > 0 ? selRenkler : ["Standart"];
@@ -211,20 +216,34 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
     if (!m) return;
     const yeniUrunId = uid("stok");
     const mamulBilesenleri = {};
+    // Hammadde renk / ölçü kullanımı (v1.744.116): renksiz / ölçüsüz seçilen kartta "Standart" satırı bir KAYDA bağlanmaz — adı
+    // "Standart" olan gerçek bir renk / ölçü kaydı varsa bile (renksizlik addan değil karttan gelir). Kayıt sorusu hiç sorulmaz.
+    const hyAlan = hyFormAlanlari(f, bedensiz);
     for (const rHam of m.renkler) {
+      if (hyAlan.renkKullanimi === "renksiz") break;
       if (kombinasyonEtiketiFormatindaMi(rHam)) continue;   // model rengi etiketi: kodu tekil
       const s = await kimlikKaydiSec("renk", rHam, null, tanimlar, null);
       if (!s.tamam) { if (s.vazgecildi) showToast(`Ürün kaydedilmedi — "${rHam}" için renk kaydı seçilmedi`); return; }
       if (s.id) { mamulBilesenleri[rHam] = s.id; kimlikSecimiYaz("renk", yeniUrunId, rHam, s.id); }
     }
     for (const b of m.bedenler) {
+      if (hyAlan.olcuKullanimi === "olcusuz") break;
       const s = await kimlikKaydiSec("olcu", b, f.olcuTipi || "Beden", tanimlar, null);
       if (!s.tamam) { if (s.vazgecildi) showToast(`Ürün kaydedilmedi — "${b}" için ölçü kaydı seçilmedi`); return; }
       if (s.id) kimlikSecimiYaz("olcu", yeniUrunId, b, s.id);
     }
-    return urunuKaydet(yeniUrunId, mamulBilesenleri);
+    // Sunucu paketi (156) kurulu değilse alanlar GÖNDERİLMEZ (sütun yok; toplu ürün yazması düşerdi) — kart bugünkü gibi belirlenmemiş açılır.
+    // İleti AYRI gösterilmez, kayıt iletisine eklenir: hemen ardından gelen "Ürün ve matris kaydedildi" aynı anda üstüne yazıyor ve
+    // bu uyarı ekrana hiç çıkmıyordu (senaryo-hammadde-yapi, 4 Aralık).
+    let hyYaz = !!hyAlan.renkKullanimi, hyNotu = "";
+    if (hyYaz && !(await hyPaketKurulu())) {
+      hyYaz = false;
+      hyNotu = " — DİKKAT: sunucuda hammadde renk / ölçü paketi kurulu değil, kartın renk / ölçü kullanımı BELİRLENMEDİ (sonra kartta belirlenebilir)";
+    }
+    return urunuKaydet(yeniUrunId, mamulBilesenleri, hyYaz ? hyAlan : {}, hyNotu);
   }
-  async function urunuKaydet(yeniUrunId, mamulBilesenleri) {
+  async function urunuKaydet(yeniUrunId, mamulBilesenleri, hyAlan, hyNotu = "") {
+    hyAlan = hyAlan || {};
     if (!matrix) return;
 
     // MÜKERRER AD KONTROLÜ. Aynı ürünün iki kez açılması, stok ve reçetelerin ikiye bölünmesi
@@ -261,7 +280,7 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
     matrix.renkler.forEach((rHam) => {
       const r = mamulEtiket[rHam] || rHam;
       matrix.bedenler.forEach((b) => {
-        variants.push({ renk: r, renkId: (kimlikSatirKimligi("renk", yeniUrunId, r) || renkKimligiBul(r, (tanimlar.renkler || []))), beden: b, miktar: parseFloat(matrix.values[cellKey(rHam, b)]) || 0, minStok: varsayilanMinStok });
+        variants.push({ renk: r, renkId: (hyAlan.renkKullanimi === "renksiz" ? null : (kimlikSatirKimligi("renk", yeniUrunId, r) || renkKimligiBul(r, (tanimlar.renkler || [])))), beden: b, miktar: parseFloat(matrix.values[cellKey(rHam, b)]) || 0, minStok: varsayilanMinStok });
       });
     });
     const yeniStokKodu = (form.stokKodu || "").trim();
@@ -286,6 +305,8 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
       ...(isMamul && form.satinAlinan ? { satinAlinan: true } : {}),
       kapakResmi: form.kapakResmi || "",
       olcuTipi: form.olcuTipi,
+      // Hammadde renk / ölçü kullanımı (v1.744.116): yalnız yeni hammaddede ve sunucu paketi kuruluysa (saveProduct sorar).
+      ...(hyAlan.renkKullanimi ? { renkKullanimi: hyAlan.renkKullanimi, olcuKullanimi: hyAlan.olcuKullanimi } : {}),
       // Renk alanının başlığı (v1.494.0): "Renk" varsayılanı kayda yazılmaz.
       renkBasligi: ((form.renkBasligi || "").trim() === "Renk" ? "" : (form.renkBasligi || "").trim()),
       varsayilanProses: form.varsayilanProses || "",
@@ -334,7 +355,7 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
       await onSave(once);
       onStokFisiKes({ fis: { tur: "Açılış", onek: "ACL", kaynak: "Manuel", aciklama: `Açılış stoğu — ${product.ad} (ürün oluşturulurken girildi)` },
         eskiStok: once, yeniStok: sonra, anahtar: `acilis-urun|${product.id}`, hataEtiketi: `${product.ad} başlangıç stoğu` })
-        .then((no) => { if (no) showToast(`Ürün ve matris kaydedildi — başlangıç stoğu ${no}`); else if (no === null) showToast(`Ürün kaydedildi ama başlangıç stoğu YAZILAMADI — Stok › Stok Girişi'nden girin`); });
+        .then((no) => { if (no) showToast(`Ürün ve matris kaydedildi — başlangıç stoğu ${no}${hyNotu}`); else if (no === null) showToast(`Ürün kaydedildi ama başlangıç stoğu YAZILAMADI — Stok › Stok Girişi'nden girin${hyNotu}`); });
     } else {
       onSave([product, ...items]);
     }
@@ -349,7 +370,7 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
     setBedensiz(false);
     setMatrix(null);
     setShowForm(false);
-    if (!sunucuYolu) showToast("Ürün ve matris kaydedildi");
+    if (!sunucuYolu) showToast(`Ürün ve matris kaydedildi${hyNotu}`);
   }
 
   // Defter ile bakiye arasındaki farkı, BAKİYEYİ DEĞİŞTİRMEDEN deftere yazar.
@@ -2376,6 +2397,28 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
               );
             })() : (
             <>
+            {/* RENK KULLANIMI (v1.744.116, tasarım 155): hammadde açılırken ZORUNLU seçilir, varsayılanı yok. Renksiz seçilince renk
+                seçicisi hiç görünmez (tek renksiz kalem açılır); Renkli seçilince en az bir renk seçilmeden kaydedilmez. Kart kullanıldıktan
+                sonra sunucu değiştirmez (KR121). */}
+            <div data-renk-kullanimi="1" style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10, flexWrap: "wrap" }}>
+              <span style={{ fontSize: 12, color: "var(--erp-text-2)", fontWeight: 600 }}>Renk kullanımı *</span>
+              {HY_RENK_SECENEKLERI.map((s) => (
+                <button key={s.deger} type="button" data-renk-kullanimi-secenek={s.deger} title={s.aciklama}
+                  onClick={() => { setForm({ ...form, renkKullanimi: s.deger }); if (s.deger === "renksiz") setSelRenkler([]); setMatrix(null); }}
+                  style={{
+                    padding: "6px 12px", borderRadius: "var(--erp-r-pill)", fontSize: 13, fontWeight: 600, cursor: "pointer",
+                    border: `1.5px solid ${form.renkKullanimi === s.deger ? "var(--erp-orange)" : "var(--erp-border)"}`,
+                    background: form.renkKullanimi === s.deger ? "var(--erp-orange-bg)" : "#fff",
+                  }}>
+                  {s.etiket}
+                </button>
+              ))}
+              {!form.renkKullanimi && <span style={{ fontSize: 11, color: "var(--erp-warn)" }}>seçilmedi</span>}
+            </div>
+            {form.renkKullanimi === "renksiz" ? (
+              <div data-renksiz-not="1" style={{ fontSize: 12, color: "var(--erp-text-3)" }}>Renksiz hammadde — renk seçilmez, renk sonradan da eklenemez.</div>
+            ) : (
+            <>
             {/* RENK ALANININ BAŞLIĞI (v1.494.0 — kullanıcı: "renk alanını bazen tip, bazen marka, bazen
                 cins olarak kullanıyoruz"): stok açılırken seçilir, kartta sonradan değiştirilir. */}
             <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--erp-text-2)", fontWeight: 600, marginBottom: 8 }}>
@@ -2519,6 +2562,8 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
                   </span>
                 ))}
               </div>
+            )}
+            </>
             )}
             </>
             )}

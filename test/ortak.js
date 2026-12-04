@@ -223,3 +223,17 @@ async function sagTikSec(sayfa, secici, oge) {
 }
 module.exports.sagTikAc = sagTikAc;
 module.exports.sagTikSec = sagTikSec;
+// YENİ HAMMADDE FORMU (v1.744.116): renk kullanımı zorunlu seçim; ölçüsüz için "beden/ölçü yok" işareti. Form mamulse (seçim yok) hiçbir
+// şey yapmaz. Matris Oluştur'dan ÖNCE çağrılır (Renksiz seçimi seçili renkleri ve matrisi sıfırlar).
+async function hammaddeYapiSec(sayfa, renk, olcusuz) {
+  await sayfa.evaluate(({ renk, olcusuz }) => {
+    const b = [...document.querySelectorAll(`[data-renk-kullanimi-secenek="${renk}"]`)].find((x) => x.getBoundingClientRect().width > 0);
+    if (b) b.click();
+    if (olcusuz) {
+      const c = [...document.querySelectorAll('input[type="checkbox"]')].find((x) => /beden\/ölçü yok/.test((x.parentElement || {}).textContent || ""));
+      if (c && !c.checked) c.click();
+    }
+  }, { renk, olcusuz });
+  await sayfa.waitForTimeout(250);
+}
+module.exports.hammaddeYapiSec = hammaddeYapiSec;

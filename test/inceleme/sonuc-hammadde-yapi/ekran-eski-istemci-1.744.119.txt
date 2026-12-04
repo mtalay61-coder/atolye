@@ -1,0 +1,37 @@
+ekran-hammadde-yapi-eski-istemci · istemci 1.744.119 · şablon b17_156 · hy_surum() = 2 · gerçek yerel PostgreSQL (sahte yanıt yok)
+  BAŞLANGIÇ · YAPILI sunucuda: {"alan":"renksiz/olcusuz","varyant":["-/-"]} · SERBEST: {"alan":"∅/∅","varyant":["-/-"]}
+
+■ 1 · YAPILI (sunucuda renksiz / ölçüsüz) › Renk Ekle › Bordo
+  YEREL önce · null
+  EKRAN · bildirim: "Bordo" rengi bu cihazda eklendi ama sunucuya henüz yazılamadı (KR120: "YAPILI" hammaddesinde bu varyant açılamaz — kart RENKSİZ, varyant bir renk kaydına bağlı. Hiçbir şey kaydedilmedi. [KR120]) — bekleyen kayıtlarda.
+  EKRAN · kalıcı metinler: ["Stok kartları — inceleme gerekiyor (kendiliğinden denenmez)","\"Bordo\" rengi bu cihazda eklendi ama sunucuya henüz yazılamadı (KR120: \"YAPILI\" hammaddesinde bu varyant açılamaz — kart RENKSİZ, varyant bir renk kaydına bağlı. Hiçbir şey kaydedilmedi. [KR120]) — bekleyen kayıtlarda."]
+  SUNUCU · {"alan":"renksiz/olcusuz","varyant":["-/-"]} · YEREL sonra · ["Standart/Standart","r-hy-bordo/Standart"]
+  ✓ 1a · sunucu KR120 ile reddetti ve ekranda sebebiyle (kart adı + 'renksiz' + 'Hiçbir şey kaydedilmedi') gösterildi
+  ✓ 1b · sunucuda varyant ve alan değişmedi
+
+■ 2 · YAPILI › Boyut Ekle › 40
+  EKRAN · bildirim: "40" ölçüsü bu cihazda eklendi ama sunucuya henüz yazılamadı (KR120: "YAPILI" hammaddesinde bu varyant açılamaz — kart ÖLÇÜSÜZ, varyant bir ölçü kaydına bağlı. Hiçbir şey kaydedilmedi. [KR120]) — bekleyen kayıtlarda.
+  EKRAN · kalıcı metinler: ["Stok kartları — inceleme gerekiyor (kendiliğinden denenmez)","\"40\" ölçüsü bu cihazda eklendi ama sunucuya henüz yazılamadı (KR120: \"YAPILI\" hammaddesinde bu varyant açılamaz — kart ÖLÇÜSÜZ, varyant bir ölçü kaydına bağlı. Hiçbir şey kaydedilmedi. [KR120]) — bekleyen kayıtlarda."]
+  SUNUCU · {"alan":"renksiz/olcusuz","varyant":["-/-"]} · YEREL sonra · ["Standart/40","r-hy-bordo/40"]
+  ✓ 2a · KR120 ekranda, sebebi ölçüsüz
+  ✓ 2b · sunucuda varyant ve alan değişmedi
+  reddedilen yazmalar: ["POST rpc/stk_yaz 400 KR120","POST rpc/stk_yaz 400 KR120"]
+
+■ 3 · AYNI cihaz: ret sonrası yerel kopya ve "Bu cihazdakini bırak, buluttan yükle"
+  EKRAN · kartta Bordo görünüyor mu: true · bekleyen şeridi: Buluta gönderilemeyen kayıt var: Stok kartları — inceleme gerekiyor (kendiliğinden denenmez) Bu cihazdaki veri güncel; diğer cihazlar eksik görür, kapatmadan önce gönderin. Yeniden dene Hata
+  NOT: 1.744.114 kodu kalıcı reddi (KRnnn) kendiliğinden yeniden göndermez ve yerel kopyayı silmez — "bekleyen, inceleme gerekiyor" şeridinde
+       durur; sunucu ve öteki cihazlar değişmez. Yayındaki sürümün bütün KR retlerindeki davranışı bu (geri dönüş sürümü bunu değiştirmez).
+  ✓ 3a · reddedilen değişiklik yalnız bu cihazda, 'inceleme gerekiyor (kendiliğinden denenmez)' şeridinde; sunucu aynı
+  EKRAN · ayrıntı paneli: Stok kartları — Ürünler, renk/beden miktarları ve stok hareketleri 2 deneme · son: 04.12.2026 08:27 Sunucu bu değişikliği veri kuralı gereği reddetti (yetki ya da bağlantı sorunu değil). Kendiliğinden yeniden gönderilmez; "İnceleme gerekiyor" şeridinden bakın. KR120: "YAPILI" hammaddesinde bu varyant açılamaz — kart ÖLÇÜSÜZ, varyant bir ölçü kaydına bağlı. Hiçbir şey kaydedilmedi. [KR120] Bu cihazdaki kayıt güncel. Gönderilene kadar diğer cihazlar bu veriyi eksik görür. Bu cihazdakini bırak, bul
+  EKRAN (bıraktıktan sonra) · "bırak" düğmesi vardı: true · kartta Bordo: yerel kopya yok (sunucudan okunuyor) · bekleyen şeridi: false · SUNUCU · {"alan":"renksiz/olcusuz","varyant":["-/-"]}
+  ✓ 3b · Yönetici 'bırak' ile kart buluttaki hâle döndü (Bordo yok, şerit yok); sunucu aynı
+  ✓ 3c · başka cihaz / yeni oturum: YAPILI kartında Bordo görünmüyor
+
+■ 4 · SERBEST (alan boş) › Renk Ekle › Bordo — denetim: belirlenmemiş kart bugünkü gibi
+  EKRAN · bildirim:  · SUNUCU · {"alan":"∅/∅","varyant":["-/-","r-hy-bordo/-"]}
+  ✓ 4 · belirlenmemiş kartta renk eklendi (alan boş kaldı)
+
+  2. oturumda reddedilen yazmalar: [] · sayfa hataları: []
+  ✓ yalnız 1–2. adımlarda KR120; başka ret ve sayfa hatası yok
+
+SONUÇ: 9 geçti · 0 kaldı
