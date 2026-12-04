@@ -42,8 +42,28 @@
 
 **148 taraması:** sürüm 2 hazır. `148-o15-recete-kimlik-salt-okur.sql`, salt okur, SQL Editor'de tek Run.
 
-- Canlı sonucu bu belgeye girmedi. Bu belge 148 sonucunu yorumlamaz.
-- Sonuç ürün ve renk adları içerir. Depoya girmez.
+- Canlı sonuç 4 Aralık'ta geldi. Ham sonuç ürün ve renk adları içerdiği için depoya girmedi; aşağıda yalnız sayılar var.
+
+**148 v2 canlı sonucu (4 Aralık):**
+
+| | Sayı |
+|---|---|
+| Reçeteli etkin ürün / satır | 5 / 527 |
+| Bulgulu satır | 397 (%75), hepsi durdurucu. Uyarı 0, bilgi 0. |
+| Her kalemi duracak ürün | 2 |
+| Yalnız listelenen renkleri duracak ürün | 3. Listelenen renkler, bu ürünlerin taramada görünen bütün renkleri. |
+
+| Kod | Satır | Nerede | Ne gösteriyor |
+|---|---|---|---|
+| SATIR_KIMLIKSIZ / renk | 220 | İki eski ürünün eski satırları | Mamul renk ve beden kimliği yok. Adı her satırda tek kayda çıkıyor. |
+| SATIR_RENK_KIMLIKSIZ | 90 | İki yeni ürün; 3 hammadde, beden satırları | Hammadde rengi "Standart" yazılmış, kimliği yok. Eski ürünlerde aynı hammaddeler gerçek "Standart" renk kaydının kimliğini taşıyor. Hangisinin kastedildiği tahmin edilmez (O18). |
+| SATIR_OLCU_KIMLIKSIZ | 72 | Dört ürün; bedensiz malzemeler | Ölçü "Standart" yazılmış, kimliği yok. Satırlar "Tüm Bedenler" (deri, astar, yapıştırıcı, ambalaj kâğıdı vb.). Gerçek ölçüsüz malzeme olabilir; işaret (olcuYok) olmadan bilinemez. |
+| VARYANT_YOK | 15 | Bir ürün, tek hammadde + ölçü | Kimlikler dolu ("Standart" renk + ölçü) ama bu birleşimde etkin varyant yok. |
+
+- Açık kayıt bağlamı: duracak ürünlerden ikisinde 20 ve 35 açık kalem var, açık emir 0.
+- Bu kalemler eski kayıt; değişmez, durmaz. Durma yalnız yeni yapıda açılacak siparişlerde olur.
+- **Sonuç:** reçete verisi bugünkü hâliyle, 5 ürünün hiçbiri yeni yapıda sipariş onayından geçemez.
+- Aşama 3–4 canlıya çıkmadan önce, eski reçetelere kimlik / işaret yazılmasının yolu (ayrı, onaylı işlem ya da reçete ekranından yeniden kayıt) kullanıcı kararıdır. Otomatik yazma yok.
 
 **Veri modeli** (146 çekirdeği ve JS `056` aynı kuralı uygular; Aşama 1 commit `3e436f7`):
 
@@ -238,7 +258,7 @@ Yerel PostgreSQL 16, yerel soket. Süreler psql `\timing` ile, oturum açmış k
 ## 8. Açık noktalar
 
 - **Sınır kararı (kullanıcı):** P1 200/10 ve sipariş güncellemesi (§7) için sınır mı değişsin, yoksa ayrı iyileştirme mi yapılsın?
-- **148 v2:** canlıda koşulup sonucu paylaşılınca O18 bulguları sayıyla yorumlanır (adlar depoya girmez).
+- **148 v2 sonucu (§2):** eski reçetelere kimlik ve işaret yazılmasının yolu kullanıcı kararı. "Standart" renk / ölçü satırları için hammadde varyantlarını gösteren bir salt okur tarama hazırlanabilir.
 - **Takım koşusu:** `kosu.sh` PostgreSQL takımlarını içermiyor; hepsi şablon veritabanı ister.
   - `srec-asama2-sina.sh` ötekiler gibi ayrı koşulur.
   - Şablon: Paket R 17 kurulu `b12_vosyr17`.
