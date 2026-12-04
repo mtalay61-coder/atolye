@@ -1,0 +1,60 @@
+-- =====================================================================================================================
+--  157-recete-temizlik-sonrasi-salt-okur.sql — SALT OKUR. Hiçbir şey yazmaz (4 Aralık).
+--  Durum: kullanıcı reçetelerin hepsini sildi ("alt yapı temiz şekilde tekrardan girmek için"). Yeniden girişten ÖNCE üç soru:
+--    1  Reçete gerçekten boş mu?   (kart başına satır sayısı; boş değilse hangi kartlarda kaldı)
+--    2  Açık iş var mı?            Verilmiş, teslim alınmamış iş + mamulünün reçetesi şimdi boş → teslimde reçeteye bağlı tüketim
+--                                  üretilemez. Bu işlerin teslimi reçete yeniden girilene kadar BEKLETİLMELİ (aksi hâlde mamul girer,
+--                                  hammadde düşmez ya da sunucu reddeder). Liste: emir, proses, verilen malzeme var mı.
+--    3  Hammadde kartları artık serbest mi?  156'nın kullanım tanımıyla (stok hareketi · rezervasyon · reçete · üretimde verilen malzeme ·
+--                                  tamir · ambalaj tercihi) kart başına İLK neden; boş = hiç kullanılmamış → renk / ölçü kullanımı sonradan
+--                                  düzeltilebilir. Reçete silindiği için yalnız reçeteyle kilitli olan kartlar artık serbest çıkar.
+--  156 kurulu olmasa da çalışır (yeni sütun / işlev okunmaz). SQL Editor: tamamını yapıştırıp Run. Tek tablo: sira | bolum | anahtar | ayrinti.
+-- =====================================================================================================================
+with rec as (
+  select p.id, p.ad, p.kategori, jsonb_array_length(p.recete) as n
+    from public.urunler p where jsonb_typeof(p.recete) = 'array' and jsonb_array_length(p.recete) > 0
+),
+acik as (
+  select a.id as atama_id, a.proses, u.siparis_no, u.urun_id, m.ad as mamul_ad,
+         coalesce(jsonb_typeof(m.recete) = 'array' and jsonb_array_length(m.recete) > 0, false) as recete_var,
+         (jsonb_typeof(a.ek -> 'verilenHammaddeler') = 'object' and a.ek -> 'verilenHammaddeler' <> '{}'::jsonb) as verilen_var
+    from public.uretim_atamalari a join public.uretim u on u.id = a.uretim_id left join public.urunler m on m.id = u.urun_id
+   where coalesce(a.verildi_mi, false) and not coalesce(a.tamamlandi_mi, false)
+),
+ham as (
+  select h.id, h.ad,
+    case
+      when exists (select 1 from public.stk_hareket x where x.urun_id = h.id and not x.iptal) then 'stok hareketi var'
+      when exists (select 1 from public.stok_rezervasyonlari s where s.urun_id = h.id) then 'stok rezervasyonu var'
+      when exists (select 1 from public.urunler u, jsonb_array_elements(case when jsonb_typeof(u.recete) = 'array' then u.recete else '[]'::jsonb end) x
+                    where x ->> 'hammaddeUrunId' = h.id) then 'bir reçetede hammadde'
+      when exists (select 1 from public.uretim_atamalari a,
+                          jsonb_each(case when jsonb_typeof(a.ek -> 'verilenHammaddeler') = 'object' then a.ek -> 'verilenHammaddeler' else '{}'::jsonb end) kv
+                    where split_part(kv.key, '|', 1) = h.id or kv.value ->> 'urunId' = h.id) then 'üretimde verilen malzeme'
+      when exists (select 1 from public.uretim_atamalari a
+                    where jsonb_typeof(a.tamir_hammaddeler) = 'array' and a.tamir_hammaddeler ? h.id) then 'tamir işinde seçilen hammadde'
+      when exists (select 1 from public.siparisler s where strpos(s.ambalaj::text, to_jsonb(h.id)::text) > 0)
+        or exists (select 1 from public.siparis_kalemleri k where strpos(k.ambalaj::text, to_jsonb(h.id)::text) > 0)
+        or exists (select 1 from public.uretim u where strpos(u.ambalaj::text, to_jsonb(h.id)::text) > 0) then 'sipariş / üretim ambalaj tercihinde'
+    end as neden
+    from public.urunler h where coalesce(h.kategori, '') <> 'Mamul'
+)
+select 1 as sira, '1 reçete' as bolum, 'özet' as anahtar,
+       format('reçetesi dolu kart %s · toplam satır %s', (select count(*) from rec), (select coalesce(sum(n), 0) from rec)) as ayrinti
+union all
+select 2, '1 reçete', r.ad, format('%s satır (%s) — silinmemiş', r.n, coalesce(r.kategori, '?')) from rec r
+union all
+select 3, '2 açık iş', 'özet',
+       format('verilmiş, teslim alınmamış iş %s · mamul reçetesi BOŞ olan %s (bunların %s tanesinde verilen malzeme kayıtlı)',
+              (select count(*) from acik), (select count(*) from acik where not recete_var), (select count(*) from acik where not recete_var and verilen_var))
+union all
+select 4, '2 açık iş', coalesce(a.siparis_no, '?') || ' · ' || coalesce(a.mamul_ad, a.urun_id, '?'),
+       format('proses %s · verilen malzeme %s — reçete girilene kadar teslim BEKLETİLMELİ', coalesce(a.proses, '?'), case when a.verilen_var then 'VAR' else 'yok' end)
+  from acik a where not a.recete_var
+union all
+select 5, '3 hammadde', 'özet',
+       format('hammadde kartı %s · hiç kullanılmamış (düzeltilebilir) %s · kullanımda %s', (select count(*) from ham),
+              (select count(*) from ham where neden is null), (select count(*) from ham where neden is not null))
+union all
+select 6, '3 hammadde', h.ad, coalesce('KULLANIMDA — ' || h.neden, 'serbest (hiç kullanılmamış)') from ham h
+order by 1, 3;
