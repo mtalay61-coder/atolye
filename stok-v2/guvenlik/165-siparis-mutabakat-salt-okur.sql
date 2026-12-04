@@ -1,4 +1,4 @@
--- 165 — SİPARİŞ HAMMADDE MUTABAKATI (SALT OKUR, 4 Aralık). TEK SORGU: dosyanın tamamını SQL Editor'e yapıştırıp bir kez çalıştırın.
+-- 165 — SİPARİŞ HAMMADDE MUTABAKATI (SALT OKUR, 4 Aralık; 2. sürüm: kutu rengi emirdeki ambalaj tercihinden). TEK SORGU: dosyanın tamamını SQL Editor'e yapıştırıp bir kez çalıştırın.
 -- Yalnız SELECT; yazma deyimi yok, hiçbir kayıt DEĞİŞMEZ. Çağrılan tek işlev (rct_mamul_renk_uygun) yalnız okur.
 -- Sipariş numarası aşağıda TEK yerde: `p` satırı ('SAT-1013'). Başka sipariş için yalnız onu değiştirin.
 --
@@ -21,7 +21,8 @@
 --   net_eksik_kayit  = en fazla(0, kalan_ihtiyac − rezerve_kalan − yoldaki) — bu SİPARİŞE ayrılmış kaynaklarla karşılanmayan kısım.
 --                      Serbest stoğun başka siparişlere ayrılıp ayrılmadığı burada hesaplanmaz (Planlama düzeltmesinin işi).
 -- SINIRLAR: reçete GÜNCEL hâlinden okunur (emir açıldıktan sonra değiştiyse planlanan değişmiş görünür — "receteSatirId" ile yazılmış
--- tüketimin katsayısı ayrıca gösterilir); kutu rengi siparişteki tercihten gelir, reçetedeki varsayılan renkle eşleşmeyebilir (işaretli);
+-- tüketimin katsayısı ayrıca gösterilir); kutu (değişken ambalaj) rengi sunucunun teslim kuralıyla EMİRDEKİ ambalaj tercihinden gelir
+-- (kutusuz → plana girmez; tercih yoksa varsayılan renkle gösterilir ve işaretlenir);
 -- eşleştirme hammadde kimliği + renk / ölçü ADI (normalleştirilmiş; boş ad = '' — stk_nrm('') NULL döndüğü için) ile — kimliksiz eski kayıtlar için.
 with
 p as (select 'SAT-1013'::text as no),
@@ -43,20 +44,34 @@ teslim as (  -- prosese göre teslim alınmış adet (beden beden)
       union all select y ->> 'beden', (y ->> 'miktar')::numeric from jsonb_array_elements(case when jsonb_typeof(a.sonuc -> 'hurda') = 'array' then a.sonuc -> 'hurda' else '[]'::jsonb end) y) z
    where a.tamamlandi_mi and coalesce(z.bd, '') <> '' and not coalesce(a.tamir_mi, false)
    group by a.uretim_id, a.proses, z.bd),
-rsat as (  -- emrin rengine uyan, tüketen reçete satırları
+rsat0 as (  -- emrin rengine uyan, tüketen reçete satırları; değişken ambalaj (kutu) bayrağı sunucuyla AYNI kuralla (Paket R:
+            -- satırda ambalajDegisken yazıyorsa o, yoksa hammadde Mamul değil ve malzeme tipi 'Ambalaj')
   select e.id as uretim_id, e.siparis_no as uretim_no, x, coalesce(x ->> 'proses', '') as proses, (x ->> 'miktar')::numeric as k,
-         btrim(coalesce(x ->> 'mamulBeden', '')) as mb,
-         x ->> 'hammaddeUrunId' as urun_id, coalesce(public.stk_nrm(coalesce(x ->> 'renk', '')), '') as renk_n,
-         coalesce(public.stk_nrm(case when coalesce(x ->> 'beden', '') in ('', 'Standart') then '' else x ->> 'beden' end), '') as olcu_n,
-         coalesce(x ->> 'renk', '') as renk, case when coalesce(x ->> 'beden', '') in ('', 'Standart') then '' else x ->> 'beden' end as olcu,
-         coalesce(x ->> 'ambalajDegisken', '') = 'true' as degisken
+         btrim(coalesce(x ->> 'mamulBeden', '')) as mb, x ->> 'hammaddeUrunId' as urun_id,
+         case when x ? 'ambalajDegisken' then coalesce(x ->> 'ambalajDegisken', '') = 'true'
+              else coalesce(h.kategori, '') <> 'Mamul' and coalesce(h.malzeme_tipi, '') = 'Ambalaj' end as degisken,
+         case when jsonb_typeof(to_jsonb(e.ambalaj)) = 'object' then to_jsonb(e.ambalaj) end as tercih
     from emir e join public.urunler m on m.id = e.urun_id
     cross join lateral jsonb_array_elements(case when jsonb_typeof(m.recete) = 'array' then m.recete else '[]'::jsonb end) x
+    join public.urunler h on h.id = x ->> 'hammaddeUrunId'
    where jsonb_typeof(x -> 'miktar') = 'number' and coalesce(x ->> 'kullanilmaz', '') <> 'true'
-     and exists (select 1 from public.urunler h where h.id = x ->> 'hammaddeUrunId')
      and public.rct_mamul_renk_uygun(x, e.urun_id, e.renk, nullif(btrim(coalesce(e.ek ->> 'renkId', '')), ''))),
+rsat1 as (  -- ETKİN RENK = sunucunun teslimde beklediği renk: emirdeki ambalaj tercihi (renk; eski kayıtta urunId ile) değişken satıra
+            -- uygulanır; tercih yoksa reçetedeki renk. Emirde bilinçli "kutusuz" → değişken satır TÜKETİLMEZ, plana girmez.
+  select r.*, case
+           when r.tercih is null or coalesce(r.tercih ->> 'renk', '') = '' then coalesce(r.x ->> 'renk', '')
+           when coalesce(r.tercih ->> 'urunId', '') <> '' then case when r.urun_id = r.tercih ->> 'urunId' then r.tercih ->> 'renk' else coalesce(r.x ->> 'renk', '') end
+           when r.degisken then r.tercih ->> 'renk' else coalesce(r.x ->> 'renk', '') end as renk,
+         r.degisken and (r.tercih is null or coalesce(r.tercih ->> 'renk', '') = '') and coalesce(r.tercih ->> 'kutusuz', '') <> 'true' as secimsiz
+    from rsat0 r
+   where not (r.degisken and coalesce(r.tercih ->> 'kutusuz', '') = 'true')),
+rsat as (
+  select r.*, coalesce(public.stk_nrm(r.renk), '') as renk_n,
+         coalesce(public.stk_nrm(case when coalesce(r.x ->> 'beden', '') in ('', 'Standart') then '' else r.x ->> 'beden' end), '') as olcu_n,
+         case when coalesce(r.x ->> 'beden', '') in ('', 'Standart') then '' else r.x ->> 'beden' end as olcu
+    from rsat1 r),
 plan as (
-  select r.urun_id, r.renk_n, r.olcu_n, min(r.renk) renk, min(r.olcu) olcu, bool_or(r.degisken) degisken,
+  select r.urun_id, r.renk_n, r.olcu_n, min(r.renk) renk, min(r.olcu) olcu, bool_or(r.degisken) degisken, bool_or(r.secimsiz) secimsiz,
          sum(round(round(r.k, 6) * coalesce((select sum(b.adet) from emir_beden b where b.uretim_id = r.uretim_id and (r.mb = 'Tüm Bedenler' or b.beden = r.mb)), 0), 6)) as planlanan,
          sum(round(round(r.k, 6) * coalesce((select sum(t.adet) from teslim t where t.uretim_id = r.uretim_id and t.proses = r.proses and (r.mb = 'Tüm Bedenler' or t.beden = r.mb)), 0), 6)) as tamamlanan_kadar
     from rsat r group by r.urun_id, r.renk_n, r.olcu_n),
@@ -113,8 +128,8 @@ select '1 MUTABAKAT' as bolum, u.ad as hammadde, coalesce(pl.renk, h.renk, '') a
        greatest(coalesce(pl.planlanan, 0) - coalesce(pl.tamamlanan_kadar, 0) - coalesce(rz.rezerve_kalan, 0) - coalesce(y.yoldaki, 0), 0) as net_eksik_kayit,
        concat_ws('; ',
          case when coalesce(st.stok, 0) < 0 then 'STOK EKSİ' end,
-         case when pl.urun_id is null then 'reçetede yok (planlanmamış tüketim / rezervasyon)' end,
-         case when pl.degisken then 'kutu: renk siparişteki tercihten (reçete varsayılanıyla eşleşmeyebilir)' end,
+         case when pl.urun_id is null then 'planda yok: emrin reçetesinde bu hammadde / renk / ölçü beklenmiyor (reçete ya da ambalaj tercihi tüketimden sonra değişmiş olabilir)' end,
+         case when pl.secimsiz then 'KUTU SEÇİLMEMİŞ: emirde ambalaj tercihi yok — reçetedeki varsayılan renkle gösterildi (teslim KR099 ile durur)' when pl.degisken then 'kutu: renk emirdeki ambalaj tercihinden' end,
          case when h.yazilan_katsayi is not null then 'yazılan katsayı ' || h.yazilan_katsayi end,
          case when coalesce(rz.rezerve_kalan, 0) > coalesce(pl.planlanan, 0) - coalesce(pl.tamamlanan_kadar, 0) then 'rezerve kalan > kalan ihtiyaç' end) as not_
   from anahtar a
@@ -126,8 +141,9 @@ select '1 MUTABAKAT' as bolum, u.ad as hammadde, coalesce(pl.renk, h.renk, '') a
   left join yol y using (urun_id, renk_n, olcu_n)
   left join stok st using (urun_id, renk_n, olcu_n)
 union all
-select '0 EMİR', e.siparis_no || ' · ' || coalesce(e.model, '') || ' · ' || coalesce(e.renk, ''), e.asama, '',
-       e.adet, coalesce((select sum(t.adet) from teslim t where t.uretim_id = e.id), 0), null, null, null, null, null, null, null, null,
+select '0 EMİR', e.siparis_no || ' · ' || coalesce(e.model, '') || ' · ' || coalesce(e.renk, ''), e.asama,
+       coalesce(case when coalesce(to_jsonb(e.ambalaj) ->> 'kutusuz', '') = 'true' then 'ambalaj: kutusuz' else 'ambalaj: ' || (to_jsonb(e.ambalaj) ->> 'renk') end, 'ambalaj: seçilmemiş'),
+       e.adet, coalesce((select sum(t.adet) from teslim t where t.uretim_id = e.id), 0) /* tüm proseslerin toplamı */, null, null, null, null, null, null, null, null,
        'prosesler: ' || coalesce((select string_agg(coalesce(pi ->> 'proses', '?') || case when (pi ->> 'tamamlandiMi')::boolean then ' ✓' else '' end
                     || ' (' || coalesce((select sum(t.adet)::text from teslim t where t.uretim_id = e.id and t.proses = pi ->> 'proses'), '0') || ')', ' → ')
                   from jsonb_array_elements(case when jsonb_typeof(e.proses_ilerleme) = 'array' then e.proses_ilerleme else '[]'::jsonb end) pi), '')

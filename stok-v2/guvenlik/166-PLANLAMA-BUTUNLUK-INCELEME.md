@@ -23,6 +23,19 @@ iade / ek ayrı → **kalan ihtiyaç** = planlanan − tamamlanan kadar
 165 yerelde SAT-1013 benzeri kurguyla elle hesapla karşılaştırıldı (BANT yoldaki 0,3; KOLI rezerve kalan 0,6 — doğru).
 Canlıda SAT-1013 için çalıştırılınca ekranların (sipariş kartı, dört Planlama sekmesi, Depo) gösterdiği sayılar bu tabloyla karşılaştırılacak.
 
+## Canlı SAT-1013 — 165 1. sürüm sonucu (4 Aralık) ve 2. sürüm düzeltmesi
+
+- Emir 10001: tamamlandı, 8 çift; Kesim / Saya / Temizleme her biri 8 teslim. Sipariş kalemleri 36:1, 37:2, 38:2, 39:2, 40:1 (= 8),
+  karşılanan 0, sipariş durumu "Bekliyor". Bu siparişe bağlı stok rezervasyonu ve yoldaki alış YOK (tabloda hiç rezervasyon satırı çıkmadı).
+- Aksesuar / Astar / Deri (iki renk): planlanan = tamamlanan kadar = tüketilen (8 / 176 / 40 / 120), kalan ihtiyaç 0. Stokları tam olarak
+  bu tüketimin eksisi (−8 / −176 / −40 / −120): o varyantlarda başka hareket görünmüyor. Yuvarlama değil; stok girişi ya bu varyantlara
+  yapılmamış ya da başka bir renk / adla yapılmış — sorgu bunu ayıramaz.
+- Kutu / Koli 1. sürümde ikiye bölündü (plan "New Dıamond", tüketim "Tanca"). NEDEN SORGUNUN EKSİĞİ: 1. sürüm planın rengini reçetedeki
+  varsayılandan aldı; sunucu (Paket R) ise değişken ambalaj satırını EMİRDEKİ ambalaj tercihine göre bekler. 2. sürüm sunucunun kuralını
+  birebir uygular (değişken bayrağı, tercih rengi / eski urunId, kutusuz → plana girmez, tercih yok → işaret). Yerelde üç durumla sınandı.
+  Tüketim Tanca olarak KABUL EDİLDİYSE sunucu o rengi bekliyordu; 2. sürümün canlı sonucu bunu gösterecek.
+- Koli 1,01 / ortak kural 1,00: 36 ve 40 bedeninde birer çift (0,125 → 0,13) — 164'teki 0,01 yuvarlama farkının aynısı.
+
 ## Koddan doğrulanan bulgular
 
 | # | Bulgu | Durum | Yer |
