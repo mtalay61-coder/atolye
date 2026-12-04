@@ -122,19 +122,39 @@ function _icerikDegeri(v) {
 // Bu alanları kullanıcı girmez, sunucu yazar: karşılaştırmada (üst düzeyde de `ek` içinde de) yok sayılır.
 const SUNUCU_KAYIT_ALANLARI = new Set(["olusturma", "guncelleme", "olusturan", "guncelleyen"]);
 // İlk farklı alanın adı (yoksa null). `ek.alan` biçiminde; fark tanısı için (tabloIcerikFarki).
-function _satirFarki(yerel, bulut, atla) {
+// BULUTTA DOLU, YERELDE HİÇ OLMAYAN ALAN DA FARKTIR (v1.744.122, gerçek PG sınaması `ekran-kdv-harici-tazeleme.js` 1b). Karşılaştırma
+// yalnız YEREL satırın alanlarını geziyordu: başka cihazın ilk kez girdiği alan (ör. boş kartın stok kodu → `ek.stokKodu`) yerelde
+// hiç yok → "aynı" → ekrana HİÇ gelmiyordu (sonraki gerçek farka kadar). 1.744.120'de bu kör nokta tesadüfen örtülüyordu: yoklama
+// kdv_orani / harici_barkodlar'ı okumadığı için o alanı dolu kartta her turda sahte fark çıkıyor, ekran yine tazeleniyordu (045'teki
+// düzeltme o sahte farkı kaldırınca açığa çıktı). Şimdi iki yön: bulutun yerelde olmayan alanı DOLUYSA (boş = null = "" = {} = [] —
+// `_icerikDegeri`) farktır. Hariç tutulanlar aynı: sunucu kayıt bilgileri ve uygulama dışı ürün sütunları (`atla`).
+// YALNIZ ÜRÜN ANA SATIRINDA (`ikiYon`): öteki tablolarda bulut kendi sütunlarını ekliyor (ör. cari `olusturma_zamani` — birim-degisiklik
+// "yazma biçiminde karşılaştırma") ve onlar yazma biçiminde `ek`e düşüp yerelde hiç yok; ürünlerde ise yoklama yalnız seçilen sütunları
+// okur, açılışta görülen uygulama dışı sütunlar `URUN_DIS_SUTUNLAR` ile zaten atlanır — buluttaki fazla alan gerçek içeriktir.
+function _satirFarki(yerel, bulut, atla, ikiYon) {
   if (!bulut) return "(bulutta yok)";
+  const gec = (k) => SUNUCU_KAYIT_ALANLARI.has(k) || (atla && atla.has(k));
   for (const k of Object.keys(yerel)) {
-    if (SUNUCU_KAYIT_ALANLARI.has(k) || (atla && atla.has(k))) continue;
+    if (gec(k)) continue;
     if (k === "ek" && yerel.ek && typeof yerel.ek === "object" && !Array.isArray(yerel.ek)) {
       const be = (bulut.ek && typeof bulut.ek === "object") ? bulut.ek : {};
       for (const a of Object.keys(yerel.ek)) {
-        if (SUNUCU_KAYIT_ALANLARI.has(a) || (atla && atla.has(a))) continue;
+        if (gec(a)) continue;
         if (_icerikDegeri(yerel.ek[a]) !== _icerikDegeri(be[a])) return `ek.${a}`;
       }
       continue;
     }
     if (_icerikDegeri(yerel[k]) !== _icerikDegeri(bulut[k])) return k;
+  }
+  if (!ikiYon) return null;
+  const ye = (yerel.ek && typeof yerel.ek === "object" && !Array.isArray(yerel.ek)) ? yerel.ek : {};
+  for (const k of Object.keys(bulut)) {
+    if (gec(k)) continue;
+    if (k === "ek" && bulut.ek && typeof bulut.ek === "object" && !Array.isArray(bulut.ek)) {
+      for (const a of Object.keys(bulut.ek)) { if (!gec(a) && !(a in ye) && _icerikDegeri(bulut.ek[a]) !== null) return `ek.${a}`; }
+      continue;
+    }
+    if (!(k in yerel) && _icerikDegeri(bulut[k]) !== null) return k;
   }
   return null;
 }
@@ -172,7 +192,7 @@ function tabloIcerikFarki(tablo, yerelKayitlar, bulutKayitlar) {
     // EN FAZLA 3 FARK (v1.744.20): ilk farkta durmak bir sonraki gizli farkı ancak bir sonraki yanlış bildirimde gösteriyordu
     // (vitrin → renk_id). Günlüğe hepsi birden düşsün; bildirim kararı değişmez (biri bile varsa farklı).
     const farklar = [];
-    for (const [id, r] of y.ana) { const f = _satirFarki(r, b.ana.get(id), atla); if (f) { farklar.push(`${tablo}|${id}: ${f}`); if (farklar.length >= 3) break; } }
+    for (const [id, r] of y.ana) { const f = _satirFarki(r, b.ana.get(id), atla, tablo === "urunler"); if (f) { farklar.push(`${tablo}|${id}: ${f}`); if (farklar.length >= 3) break; } }
     if (farklar.length < 3) {
       for (const [id, r] of y.cocuk) {
         const f = _satirFarki(r, b.cocuk.get(id), id.startsWith("varyantlar|") ? cocukAtla : null);

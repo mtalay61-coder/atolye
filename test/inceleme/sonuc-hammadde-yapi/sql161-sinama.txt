@@ -1,0 +1,26 @@
+# SQL 161 — kopya veritabanı sql161 (kdv_harici_ekran'dan), salt okur işlem (begin read only … rollback). Eklenen sınama izleri: pasif kodsuz varyant Siyah/41, silinen_arsiv KART-SIL (EXT777 + EXT999), cop KART-COP (EXT555), fiş satırı F-ADAY %20 (varsayılan), F-ELLE %1 iptal. Günlük izleri 1.744.122 ekran koşusunun GERÇEK değişiklikleri.
+BEGIN
+ sira |   kart   |                               konu                                |                                                                                                                 ayrinti                                                                                                                 
+------+----------+-------------------------------------------------------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+    1 | KART-K   | harici EXT666                                                     | Vizon Yılan / 40 · varyant VAR · ürün sürümü 11
+    1 | KART-K   | harici EXT777                                                     | Siyah / 40 · varyant VAR · ürün sürümü 11
+    2 | KART-K   | kodsuz varyant Siyah / 41                                         | bu kartın 2 harici kodu var, bu varyantın YOK — silinmiş de olabilir, hiç girilmemiş de (ayırt edilemez) · varyant pasif
+    3 | KART-COP | cop · harici EXT555                                               |  /  · 2026-12-04 12:28 · yaşayan üründe YOK
+    3 | KART-SIL | silinen_arsiv · harici EXT777                                     | Siyah / 40 · 2026-12-04 12:28 · bugün yaşayan bir üründe de VAR
+    3 | KART-SIL | silinen_arsiv · harici EXT999                                     | Mavi / 38 · 2026-12-04 12:28 · yaşayan üründe YOK
+    4 | KART-K   | tazelemede fark: harici_barkodlar (gerçek değişiklik ya da düşme) | 4 kez · 2 cihaz · sürümler 1.744.122 · ilk 2026-12-04 12:23 · son 2026-12-04 12:24
+    5 | KART-K   | fiş F-ADAY · satır %20 / kart %10                                 | ADAY: satır oranı Tanımlar varsayılanına (%20) eşit — tazeleme sonrası düşmüş oran OLABİLİR ya da satırda elle seçilmiş · 2026-12-04 12:22
+    5 | KART-K   | fiş F-ELLE · satır %1 / kart %10                                  | ADAY: satırda farklı oran — büyük olasılıkla elle seçilmiş (ayırt edilemez) · 2026-12-04 12:22 · İPTAL
+    6 | (özet)   | KDV aday fiş satırı                                               | 2 · Firma KDV açık mı: true
+    6 | (özet)   | SINIR                                                             | Sunucu harici barkodun önceki değerini tutmuyor. İz çıkmaması kayıp olmadığını GÖSTERMEZ. Başka kanıt yeri: cihazların yerel yedeği (IndexedDB), Supabase yedekleri, basılı etiketler / tedarikçi listeleri. Otomatik onarım yapılmadı.
+    6 | (özet)   | arşiv / çöp izi                                                   | 3 kod (yalnız SİLİNMİŞ kayıtlar; güncellemenin eski değeri burada YOK)
+    6 | (özet)   | bugün harici kodu olan ürün / kod                                 | 1 ürün · 2 kod
+    6 | (özet)   | günlük izi (alan tazelemede farklı bulundu)                       | 4 kayıt · gerçek değişiklik de olabilir, bellekten düşme de (ayırt edilemez) · değer yazılmaz
+    6 | (özet)   | kodsuz varyantlı kart (aday)                                      | 1
+(15 rows)
+
+ROLLBACK
+# yazma denemesi (salt okur işlemde reddedilmeli):
+BEGIN
+ERROR:  cannot execute UPDATE in a read-only transaction
+ROLLBACK
