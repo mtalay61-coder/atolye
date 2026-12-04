@@ -18,7 +18,7 @@ const cikti = process.argv[3] || path.join(__dirname, "erp.cjs");
 // Dışa aktarılacak üst düzey adlar. Test neye bakacaksa buraya eklenir.
 const DISA_AKTAR = [
   "hammaddeYapisi", "hyEtiket", "hyRenkliVaryantOlabilirMi", "hyRenksizVaryantOlabilirMi", "hyOlcuTuruUygunMu", "hyOlcusuzVaryantOlabilirMi", "hyVaryantUygunsuzlugu", "hyFormAlanlari", "hyFormDenetle", "hySunucuIletisi",   // hammadde renk / ölçü kullanımı (v1.744.116)
-  "renkAdVaryantReceteUygula", "kullaniciKaydi", "sistemKaydi", "gunSonuVerisi", "fisDetaySatirlari", "kimliksizAlislar", "hareketUrunKimligi",
+  "renkAdVaryantReceteUygula", "kullaniciKaydi", "sistemKaydi", "gunSonuVerisi", "fisDetaySatirlari", "fisSiparisKaynaklari", "fisGecerliligi", "fisIptalEtkisi", "fisIptalEtkiSatirlari", "fisKaynakSatiri", "kimliksizAlislar", "hareketUrunKimligi",
   "renkKimligiBul", "renkKimlikleriniDamgala", "adDuzenle", "yeniKayitAdlari", "yeniTanimAdlari", "varyantRenksizMi", "renkKimligiTanimli", "renkKimligiDogrulanamaz", "barkodSatiriCokVaryantMi", "KIMLIK_DEPOSU", "stokV2AktifAyarla",   // renksiz ("Standart") kimlik almaz (v1.744.73)
   "fiyatAlanYetkileri", "fiyatDegisiklikleriniSuz", "cariFiyatGrubuSuz",
   "fisIptalYetkisi", "fisIptalDugmesiGizli",   // fiş iptali / Geri Al düğmeleri (v1.744.44)

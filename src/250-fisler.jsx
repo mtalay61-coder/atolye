@@ -111,9 +111,11 @@ function FislerModule({ tanimlar, kapsam, muhasebe, cariler, stok, siparisler, u
   // bulamazsa (eski veri) sipariş/üretim NUMARASI üzerinden eşleştirmeye düşer.
   function fisBaglanti(f) {
     if (f.tip === "Satış" || f.tip === "Alış") {
-      if (f.siparisId) return { tip: "siparis", id: f.siparisId };
-      const bulunan = (siparisler || []).find((s) => s.siparisNo === f.siparisNo);
-      if (bulunan) return { tip: "siparis", id: bulunan.id };
+      // BÜTÜN SİPARİŞ BAĞLARI, VARLIĞI DENETLENEREK (v1.744.126 — 249 `fisSiparisKaynaklari`). Eskiden grubun İLK satırının
+      // `siparisId`si denetimsiz döndürülüyordu: sipariş yoksa da "bağlantı var" sayılıyor, ikinci siparişin kalemleri görünmüyordu.
+      // Bağlantı = bu cihazda KAYDI BULUNAN ilk kaynak (iptal edilmiş olsa da gidilebilir); hiçbiri yoksa cariye düşer.
+      const k = fisSiparisKaynaklari(f, siparisler).find((x) => x.kayit && x.durum !== "belirsiz");
+      if (k) return { tip: "siparis", id: k.kayit.id };
     }
     if (f.tip === "Üretim Girişi" || f.tip === "Üretim Çıkışı" || f.tip === "İşçilik") {
       // ÖNCE kesin kimlik (uretimId) ile eşleştir — sipariş ve üretim AYRI sayaçlar kullandığı için
@@ -190,6 +192,18 @@ function FislerModule({ tanimlar, kapsam, muhasebe, cariler, stok, siparisler, u
       </span>
     );
   }
+  // Üretim fişinin üretim kaydı bu cihazda yok mu (kilit bu yüzden kalkar). Sipariş / cari fişleri için her zaman false.
+  function uretimKaydiYok(f, baglanti) {
+    return URETIM_FIS_TIPLERI.includes(f.tip) && !(baglanti && baglanti.tip === "uretim");
+  }
+  // Menü ipucu: fişin geçerliliği + kaynaklarının durumu tek cümlede (onay penceresindeki ayrıntının özeti).
+  function fisKaynakOzeti(f, baglanti) {
+    const g = fisGecerliligi(f);
+    const gecerlilik = g.gecerli ? "Fiş geçerli" : "Fişte hareket yok";
+    if (URETIM_FIS_TIPLERI.includes(f.tip)) return `${gecerlilik}. Üretim kaydı: ${baglanti && baglanti.tip === "uretim" ? "mevcut" : "bu cihazda bulunamadı"}`;
+    const k = fisSiparisKaynaklari(f, siparisler);
+    return `${gecerlilik}. ${k.length ? k.map((x) => `${x.siparisNo || x.siparisId}: ${FIS_KAYNAK_DURUM_ETIKETI[x.durum]}`).join(" · ") : "Sipariş bağı yok"}`;
+  }
   function uretimKilidiVarMi(f, baglanti) {
     return URETIM_FIS_TIPLERI.includes(f.tip) && !!baglanti && baglanti.tip === "uretim";
   }
@@ -238,12 +252,18 @@ function FislerModule({ tanimlar, kapsam, muhasebe, cariler, stok, siparisler, u
       else if (baglanti.tip === "uretim" && onGoToUretim) onGoToUretim(baglanti.id);
       else if (baglanti.tip === "cari" && onGoToCari) onGoToCari(baglanti.id);
     };
+    // Birden çok siparişin kalemini taşıyan fişte (cari kartından kesilen fiş, 089) her siparişe ayrı yol — ilki "İlgili siparişe git".
+    const siparisYollari = (f.tip === "Satış" || f.tip === "Alış") && onGoToSiparis
+      ? fisSiparisKaynaklari(f, siparisler).filter((x) => x.kayit && x.durum !== "belirsiz" && !(baglanti && baglanti.tip === "siparis" && x.kayit.id === baglanti.id))
+      : [];
     return [
       { k: "ac", etiket: acikFis === f.key ? "Fişi kapat" : "Fişi aç", ikon: acikFis === f.key ? ChevronUp : ChevronDown, onClick: () => setAcikFis(acikFis === f.key ? null : f.key) },
       { ayrac: true },
       { k: "cari", etiket: `${f.cariAd} carisine git`, ikon: Users, gizli: !f.cariAd || !onGoToCari, onClick: () => onGoToCari(f.cariId), veri: { "data-islem-cari": "1" } },
       { k: "baglanti", ikon: ArrowRight, gizli: !baglanti, onClick: git,
         etiket: baglanti && baglanti.tip === "siparis" ? "İlgili siparişe git" : baglanti && baglanti.tip === "uretim" ? "İlgili üretime git" : "İlgili cariye git" },
+      ...siparisYollari.map((x) => ({ k: `siparis-${x.anahtar}`, ikon: ArrowRight, etiket: `Siparişe git: ${x.siparisNo}`, veri: { "data-fis-siparis-git": x.siparisNo },
+        onClick: () => onGoToSiparis(x.kayit.id) })),
       { k: "ilgili-satis", ikon: ArrowRight, gizli: !ilgiliSatis, etiket: `İlgili satış: ${ilgiliSatis ? ilgiliSatis.siparisNo : ""}`, renk: "#C97B3D",
         baslik: "Bu alış/üretim, bu satış siparişini karşılamak için Tedarik Planlama'dan oluşturulmuştur", onClick: () => onGoToSiparis && onGoToSiparis(ilgiliSatis.id) },
       { k: "fatura", ikon: Receipt, gizli: !(onFaturaAc && faturaKesilebilirFisMi(f)), onClick: () => onFaturaAc(f.fisNo), veri: { "data-fis-fatura": f.fisNo },
@@ -251,11 +271,12 @@ function FislerModule({ tanimlar, kapsam, muhasebe, cariler, stok, siparisler, u
       { ayrac: true },
       // Silme yetkisi olmayana "Sil / Bu Fişi Temizle" çizilmez (v1.744.44, 094): ikisi de sunucuda fiş iptalidir. Kilit satırı da
       // gider — kilit, zaten yapamayacağı bir işlemin neden kapalı olduğunu anlatıyor.
-      { k: "sil", ikon: kilit ? Lock : Trash2, gizli: !onYetimFisTemizle || fisIptalGizliMi(), pasif: !!kilit, veri: kilit ? kilit.veri : (baglanti ? { "data-fis-sil": "1" } : { "data-fis-temizle": "1" }),
-        baslik: kilit ? kilit.mesaj : (baglanti
-          ? "Bu fişin kaynağı (sipariş/üretim) hâlâ var — silerseniz o kayıtla tutarsız hale gelebilir"
-          : "Bu fiş için kaynak bağlantısı bulunamadı"),
-        renk: "var(--erp-warn)", etiket: kilit ? kilit.etiket : baglanti ? "Sil" : "Bu Fişi Temizle",
+      // ETİKET KAYNAĞIN BULUNUP BULUNMAMASINA GÖRE DEĞİŞMEZ (v1.744.126): siparişi bulunamayan geçerli fiş "kalıntı" değildir,
+      // "Bu Fişi Temizle" demek onu atılacak çöp gibi gösteriyordu. Tek istisna eski davranış: üretimi bulunamayan üretim fişinde
+      // üretim kilidi kalkar ve öğe "Bu Fişi Temizle" adını korur (kilit kuralı değişmedi). Her iki öğe de sunucuda AYNI fiş iptalidir.
+      { k: "sil", ikon: kilit ? Lock : Trash2, gizli: !onYetimFisTemizle || fisIptalGizliMi(), pasif: !!kilit, veri: kilit ? kilit.veri : (uretimKaydiYok(f, baglanti) ? { "data-fis-temizle": "1" } : { "data-fis-sil": "1" }),
+        baslik: kilit ? kilit.mesaj : fisKaynakOzeti(f, baglanti),
+        renk: "var(--erp-warn)", etiket: kilit ? kilit.etiket : uretimKaydiYok(f, baglanti) ? "Bu Fişi Temizle" : "Sil",
         onClick: () => { setAcikFis(f.key); setTemizlemeOnayi(f.key); } },
     ];
   }
@@ -446,11 +467,59 @@ function FislerModule({ tanimlar, kapsam, muhasebe, cariler, stok, siparisler, u
                         başlığına sağ tık / uzun basmayla açılan menüde (`fisSagMenusu`). Kilitler aynı kuraldan. */}
                     {temizlemeOnayi === f.key && (
                       <div style={{ background: "var(--erp-orange-bg)", border: "1.5px solid #E1611F", borderRadius: "var(--erp-r-md)", padding: 10, marginBottom: 8 }}>
-                        <div style={{ fontSize: 12, fontWeight: 700, color: "var(--erp-warn)", marginBottom: 8 }}>
-                          {baglanti
-                            ? "⚠ Bu fişin kaynağı (sipariş/üretim) HÂLÂ VAR — bu fişi silerseniz, o kayıttaki miktar/durum bilgileri fişteki hareketlerle tutarsız hale gelebilir (örn. sipariş 'karşılandı' sayılırken stoktan hiç düşülmemiş görünebilir). Yine de bu fişe ait tüm stok/cari hareketlerini silmek istediğinize emin misiniz? Bu işlem geri alınamaz."
-                            : "Bu fişin kaynağı (sipariş/üretim) artık yok — kalıntı bir kayıt. Bu fişe ait tüm stok/cari hareketlerini silmek istediğinize emin misiniz? Bu işlem geri alınamaz."}
-                        </div>
+                        {/* ONAY: KAYNAK DURUMU / FİŞİN GEÇERLİLİĞİ / İPTAL ETKİSİ AYRI (v1.744.126). Eskiden tek cümle vardı ve
+                            kaynağı grubun ilk satırından, varlığını denetlemeden okuyordu ("HÂLÂ VAR" ya da "kalıntı bir kayıt").
+                            Kaynağın durumu fişin geçerliliğini DEĞİŞTİRMEZ; iptalin stok ve cari etkisi açıkça yazılır. */}
+                        {(() => {
+                          const gecerlilik = fisGecerliligi(f);
+                          const uretimFisi = URETIM_FIS_TIPLERI.includes(f.tip);
+                          const kaynaklar = uretimFisi ? [] : fisSiparisKaynaklari(f, siparisler);
+                          const etkiSatirlari = fisIptalEtkiSatirlari(fisIptalEtkisi(f, stok));
+                          const mevcutlar = kaynaklar.filter((k) => k.durum === "mevcut");
+                          return (
+                            <div data-fis-iptal-onay={f.fisNo || f.key} style={{ fontSize: 12, color: "var(--erp-text)", marginBottom: 8, display: "grid", gap: 6 }}>
+                              <div data-fis-gecerlilik={gecerlilik.gecerli ? "gecerli" : "hareketsiz"} style={{ fontWeight: 700 }}>
+                                {gecerlilik.gecerli
+                                  ? `Fiş geçerli — ${[gecerlilik.stokSatir ? `${gecerlilik.stokSatir} stok` : null, gecerlilik.cariSatir ? `${gecerlilik.cariSatir} cari` : null, gecerlilik.kasaSatir ? `${gecerlilik.kasaSatir} kasa / banka` : null].filter(Boolean).join(", ")} hareketi yürürlükte. Kaynağın durumu fişin geçerliliğini değiştirmez.`
+                                  : "Fişte yürürlükte hareket görünmüyor."}
+                              </div>
+                              <div>
+                                <div style={{ fontWeight: 700, color: "var(--erp-text-2)" }}>Kaynak</div>
+                                {uretimFisi ? (
+                                  <div data-fis-kaynak="uretim" data-fis-kaynak-durum={baglanti && baglanti.tip === "uretim" ? "mevcut" : "bulunamadi"}>
+                                    {baglanti && baglanti.tip === "uretim" ? "Üretim kaydı: mevcut" : "Üretim kaydı: bu cihazda bulunamadı — üretim kilidi uygulanmıyor; fiş yine de geçerli"}
+                                  </div>
+                                ) : kaynaklar.length === 0 ? (
+                                  <div data-fis-kaynak="yok">Sipariş bağı yok{f.cariAd ? ` — fiş ${f.cariAd} carisine kesilmiş` : ""}</div>
+                                ) : kaynaklar.map((k) => (
+                                  <div key={k.anahtar} data-fis-kaynak={k.siparisNo || k.siparisId} data-fis-kaynak-durum={k.durum}
+                                    style={{ color: k.durum === "mevcut" ? "var(--erp-warn)" : "var(--erp-text)" }}>
+                                    • {fisKaynakSatiri(k)}
+                                  </div>
+                                ))}
+                                {(() => {
+                                  // Siparişsiz kalemler de ayrıca sayılır: karışık fişte kaynak satırlarının toplamı fişin satırlarını tutmaz.
+                                  if (uretimFisi || kaynaklar.length === 0) return null;
+                                  const st = gecerlilik.stokSatir - kaynaklar.reduce((t, k) => t + k.stokSatir, 0);
+                                  const ca = gecerlilik.cariSatir - kaynaklar.reduce((t, k) => t + k.cariSatir, 0);
+                                  if (st <= 0 && ca <= 0) return null;
+                                  return <div data-fis-kaynak="siparissiz">• Sipariş bağı olmayan: {[st > 0 ? `${st} stok` : null, ca > 0 ? `${ca} cari` : null].filter(Boolean).join(", ")} satırı</div>;
+                                })()}
+                              </div>
+                              <div>
+                                <div style={{ fontWeight: 700, color: "var(--erp-text-2)" }}>Fiş iptal edilirse</div>
+                                {etkiSatirlari.length === 0 && <div data-fis-iptal-etki="yok">Fişte stok ya da cari hareketi görünmüyor.</div>}
+                                {etkiSatirlari.map((t, i) => <div key={i} data-fis-iptal-etki={t.startsWith("Stok") ? "stok" : t.startsWith("Cari") ? "cari" : "kasa"}>• {t}</div>)}
+                                {mevcutlar.length > 0 && (
+                                  <div data-fis-iptal-etki="siparis" style={{ color: "var(--erp-warn)", fontWeight: 700 }}>
+                                    • {mevcutlar.map((k) => k.siparisNo).join(", ")} siparişinin teslim edilen (karşılanan) miktarı bu fişin satırları kadar geri alınır.
+                                  </div>
+                                )}
+                              </div>
+                              <div style={{ fontWeight: 700, color: "var(--erp-warn)" }}>Bu fişin tüm hareketleri iptal edilsin mi? Bu işlem geri alınamaz.</div>
+                            </div>
+                          );
+                        })()}
                         <div style={{ display: "flex", gap: 8 }}>
                           <button
                             data-evet-temizle="1"
@@ -458,7 +527,7 @@ function FislerModule({ tanimlar, kapsam, muhasebe, cariler, stok, siparisler, u
                             style={{ padding: "6px 12px", fontSize: 12 }}
                             onClick={() => { onYetimFisTemizle(f); setTemizlemeOnayi(null); setAcikFis(null); }}
                           >
-                            Evet, Temizle
+                            Evet, fişi iptal et
                           </button>
                           <button className="btn-ghost" style={{ padding: "6px 12px", fontSize: 12 }} onClick={() => setTemizlemeOnayi(null)}>
                             Vazgeç

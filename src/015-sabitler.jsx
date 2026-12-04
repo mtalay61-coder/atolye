@@ -493,9 +493,9 @@ const VIRMAN_SEBEPLERI = [
   "Hesaplar arası aktarım",
   "Kasa devri",
 ];
-const SURUM = "1.744.122";
+const SURUM = "1.744.126";
 const SURUM_TARIHI = "2026-12-04";
-const SURUM_NOTU = "Başka cihazdan gelen stok tazelemesinden (ve Belirle'den) sonra kartın KDV oranı ve harici barkodları korunuyor; bir bedenin harici barkodu değişince öteki bedenlerinki silinmiyor";
+const SURUM_NOTU = "Fişler: silme onayında fişin bütün sipariş kaynakları ayrı ayrı (mevcut / iptal edilmiş / bulunamadı), fişin geçerliliği ve iptalin stok / cari etkisi gösteriliyor; geçerli fişe \"kalıntı\" denmiyor";
 
 // ================= SÜRÜM GEÇMİŞİ (23 Eylül, v1.421.0) =================
 // Kullanıcı: "Bundan sonra sürümlerde yaptığımız değişiklikleri sürüm geçmişine not edelim;
@@ -526,6 +526,7 @@ function donemKilidiEngel(tarihler, showToast, islem = "Kayıt") {
 const SAYFA_SEKMESI_ALANI = { muhasebe: "odemetahsilat", cekler: "odemetahsilat", odemerapor: "odemetahsilat", bankaexcel: "odemetahsilat", teklif: "siparis" };   // teklif: v1.723.0, Sipariş'in alt sekmesi
 
 const SURUM_GECMISI = [
+  { surum: "1.744.126", tarih: "04.12.2026", eklenen: ["Fiş silme (iptal) onayında iptalin etkisi açıkça yazıyor: hangi ürün kaç birim stoğa geri girer / stoktan düşer, hangi cariye yazılan borç / alacak kaldırılır, peşin tahsilat / ödeme ve siparişin teslim edilen miktarı"], degisen: ["Fişin kaynağı artık yalnız ilk satırdan okunmuyor: fişteki bütün sipariş bağları (stok ve cari satırları) toplanıp her biri ayrı gösteriliyor — mevcut, iptal edilmiş ya da bu cihazda bulunamadı; birden çok siparişli fişte her siparişe ayrı \"git\" yolu var"], duzeltilen: ["Sipariş bağı olmayan fişte de \"kaynağı HÂLÂ VAR\" uyarısı çıkıyordu; siparişi bulunamayan geçerli fiş \"kalıntı kayıt\" sayılıp \"Bu Fişi Temizle\" diye gösteriliyordu. Fişin geçerliliği artık kaynağın durumundan ayrı yazıyor; silme kuralları değişmedi"] },
   { surum: "1.744.122", tarih: "04.12.2026", eklenen: [], degisen: [], duzeltilen: ["Başka cihazın değişikliğiyle (ya da renk / ölçü Belirle sonrası) stok tazelenince kartın KDV oranı ve harici barkodları ekrandan düşüyordu: KDV kutusu \"Varsayılan\", fişe varsayılan oran gidiyor, harici barkod okutması çözülmüyordu", "Tazelemeden sonra Barkodlar sekmesinde bir bedenin harici barkodu değiştirilince öteki bedenlerin harici barkodları sunucuda siliniyordu", "Başka cihazın bir karta yeni eklediği alan (ör. stok kodu, ilk kez girilen KDV oranı) tazelemede \"aynı\" sayılıp ekrana gelmiyordu; ürün kartında artık iki yönlü karşılaştırılıyor"] },
   { surum: "1.744.120", tarih: "04.12.2026", eklenen: [], degisen: [], duzeltilen: ["Stok kartında renk / ölçü kullanımı \"Belirle\" sonrası yanlış \"başka bilgisayar değiştirdi\" uyarısı çıkmıyor; kart sunucudaki hâliyle güncelleniyor (değişiklik ikinci kez yazılmıyor; gerçek başka cihaz çakışması uyarısı aynen duruyor)"] },
   { surum: "1.744.118", tarih: "04.12.2026", eklenen: [], degisen: [], duzeltilen: ["Sunucuda renk / ölçü paketi kurulu değilken kartta \"Belirle\" açık nedenle duruyor: kart değişmiyor, kaydedilmiş gibi görünmüyor", "Ürün kartı alanlarının yalnız sunucu paketi kuruluyken gönderilmesi ve sunucu ret iletisinin tam gösterilmesi 1.744.116 ile aynı (1.744.116 yayınlanmadı)"] },
