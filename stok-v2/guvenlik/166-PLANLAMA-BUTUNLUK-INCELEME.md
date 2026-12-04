@@ -76,7 +76,7 @@ SAT-1013 kartının hammadde bölümü bu eksikleri göstermeli.
 İstemcide üretim başına GERÇEK tüketimi toplayan bir işlev yok — 1 ve 7'nin düzeltmesi bunu gerektirir (165'in `har` / `plan` bölümleri sunucu
 tarafındaki karşılığıdır).
 
-## Miktar yuvarlamaları — 1.744.131'de ortak kurala çekildi (`stokYuvarla`, 6 hane)
+## Miktar yuvarlamaları — 1.744.132'de ortak kurala çekildi (`stokYuvarla`, 6 hane)
 
 | Yer | Ne | Durum |
 |---|---|---|
@@ -88,7 +88,7 @@ tarafındaki karşılığıdır).
 Para satırları (maliyet / tutar, 2 hane) bilerek DOKUNULMADI. 340:1928/1939 (hazır çift toplamı) başka modül, kapsam dışı. 235 `fmt`
 yalnız gösterim (2 hane): 1,01 Koli 1,01 olarak görünür, 0,01 fark gizlenmez.
 
-## Düzeltme — 1.744.131 (yerel, yayınlanmadı)
+## Düzeltme — 1.744.132 (yerel, yayınlanmadı)
 
 **Tek çekirdek: `src/056-ihtiyac-cekirdek.jsx`.** Kart (055 `siparisHammaddeIhtiyaci` → 340), MRP (230 `mrpHesapla` → 235) ve
 Rezervasyon deposu (230 `RezervasyonDeposu` → 020 `stokDurumu`) aynı `ortakIhtiyacHesapla` sonucunu okur. Kapsam her ekranda yazılı
@@ -119,7 +119,7 @@ Rezervasyon deposu (230 `RezervasyonDeposu` → 020 `stokDurumu`) aynı `ortakIh
 Koli gerçekleşen 1,01 (planlanan 1,0; fark görünür), eksi stok ayrı; kısmi teslim; hurda / tamir; iki siparişin aynı stoğu paylaşması;
 ürün stoğundan karşılama; kısmi alış; iptal; geri alma; eksik bağlar; siparişsiz emre rezervasyon yazılmaması; 0,125 payın korunması.
 
-**Bilinçli davranış değişiklikleri ve altın / senaryo notları (1.744.131):**
+**Bilinçli davranış değişiklikleri ve altın / senaryo notları (1.744.132):**
 - Planlanmamış kalem serbest ÜRÜN stoğundan karşılanır (233 Mamul Deposu ile aynı kural; hazır kolideki mal serbest sayılmaz —
   koliler kart / MRP / depoya geçirildi). Kart "Ürün stoğundan karşılanan" satırında adedi yazar; ihtiyaç sessizce kaybolmaz.
   `senaryo-renk-basligi-uretim` ve `senaryo-hammadde-durum-renk` başlık / renk ölçüyor, bu kuralı değil: fikstürde Bot ürün stoğu
@@ -145,7 +145,20 @@ Koli gerçekleşen 1,01 (planlanan 1,0; fark görünür), eksi stok ayrı; kısm
 
 ## Sıradaki adımlar
 
-- (YAPILDI 1.744.131) Kart / MRP / rezervasyon tek çekirdek; yuvarlamalar ortak kurala.
+- (YAPILDI 1.744.132) Kart / MRP / rezervasyon tek çekirdek; yuvarlamalar ortak kurala.
 - Açık: Proses Planlama'da kısmi işlerin gösterimi, plan kaydının tek işlem olması (bu dalda yapılmadı).
 - Ambalaj ayrı dalda; Planlama çekirdeğine (056 `ambalajRengiUygula` / `ambalajKutusuzSatirMi` + kalem / emir kimlikleri) bağlanmadan
   tamamlandı sayılmaz.
+
+## İkinci tur — 1.744.132 (kullanıcı geri bildirimi, 4 Aralık)
+
+| İstek | Yapılan | Test |
+|---|---|---|
+| "stoktan karşılandı" değil "serbest stoktan karşılanabilir"; hesap, ayırma değil | Kart: "Serbest stoktan karşılanabilir (hesaplanan, ayrılmadı — ayırma koli işlemiyle yapılır)"; kalem durumu `serbesttenKarsilanabilir` | birim §12a, senaryo `serbest-stok-karsilama` |
+| Aynı stok siparişler arasında bir kez | 056 `mamulSerbest` tarih sırasıyla azalır (değişmedi); toplam pay = stok | birim §12a / 12a' / 12f / 12g |
+| Gerçek ayırma mevcut işlemle | Siparişin kendi HAZIR kolisi = "koliye ayrıldı" (237 `koliSiparisiniCoz`, 233 ile aynı); başka siparişin kolisi serbest değil; iptal siparişin eşleşmeyen kolisi serbest | birim §12c / 12d / 12e |
+| Kesin olmayan satırdan otomatik satın alma / rezervasyon yok | 235 toplu seçim, satır kutusu, ön doldurma, rezervasyon dağıtımı atlar; elle miktar rezervasyonsuz. 010 / 230 Depo düğmeleri o satırın açığını yazmaz | senaryo (seçim kutusu 0, pencere girdisi boş, rezervasyon notu) |
+| Eksik bağ ve varsayım görünsün | Her neden "<eksik bağ> — <varsayım>"; ekranda "eksik bağ: … · varsayım: …" (kart, Planlama, panel, Depo rozeti) | birim §13 (çekirdeğin her nedeninde varsayım var), senaryo |
+| Pozitif stok testleri; sıfırlanan iki gösterim testi kalabilir | Pozitif stoklu birim §12 + yeni senaryo; renk-basligi-uretim ve hammadde-durum-renk değişmedi | kosu |
+
+Proses Planlama ve tek işlem plan kaydı: AÇIK — `168-PROSES-PLANLAMA-KALAN-KAPSAM.md`.

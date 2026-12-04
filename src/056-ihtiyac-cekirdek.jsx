@@ -74,8 +74,8 @@ function uretimKalanIhtiyaci(emir, stok) {
   const adimSirasi = {};
   akis.forEach((p, i) => { if (!(p.proses in adimSirasi)) adimSirasi[p.proses] = i; });
   const tamamlandiMi = akis.length > 0 && akis.every((p) => p.tamamlandiMi);
-  if (!recete.length) nedenler.push("mamulün reçetesi yok");
-  if (!bm.length && !tamamlandiMi) nedenler.push("üretim emrinde beden dağılımı yok");
+  if (!recete.length) nedenler.push("mamulün reçetesi yok — hammadde ihtiyacı 0 gösterildi");
+  if (!bm.length && !tamamlandiMi) nedenler.push("üretim emrinde beden dağılımı yok — hammadde ihtiyacı 0 gösterildi");
 
   // Her adım için beden başına: işlenen (teslim alınmış sağlam + tamir + hurda; tamir işleri hariç), hurda, açık normal iş,
   // tamir işi (açık + kapalı) adedi. Önceki adımların hurdası ayrı birikir.
@@ -126,7 +126,7 @@ function uretimKalanIhtiyaci(emir, stok) {
     }
     const g = sonuc.get(anahtar);
     const not = (m) => { if (!g.notlar.includes(m)) g.notlar.push(m); g.kesin = false; };
-    if (!hm) not(`hammadde kartı bulunamadı (${r.hammaddeAd || r.hammaddeUrunId})`);
+    if (!hm) not(`hammadde kartı bulunamadı (${r.hammaddeAd || r.hammaddeUrunId}) — reçetedeki miktar ve birimle gösterildi`);
     // Değişken ambalaj (kutu) seçimi yoksa teslim KR099 ile durur; ihtiyaç reçetedeki varsayılan renkte gösterilir, kesin değil.
     if (hm && ambalajDegiskenSatirMi(r, hm) && !(emir.ambalaj && (emir.ambalaj.renk || emir.ambalaj.kutusuz))) not("kutu seçilmemiş — reçetedeki varsayılan renkle gösterildi");
     const tumBeden = r.mamulBeden === "Tüm Bedenler";
@@ -143,7 +143,7 @@ function uretimKalanIhtiyaci(emir, stok) {
     }
     if (!r.proses || i === undefined) {
       // Prosessiz / akışta olmayan satır teslimde HİÇ tüketilmez (079 `tuketimSatiriMi`): ihtiyaç bilinemez — tamamı gösterilir, kesin değil.
-      not(r.proses ? `"${r.proses}" prosesi bu üretimin akışında yok` : "reçete satırının prosesi yok — teslimde tüketilmez");
+      not(r.proses ? `"${r.proses}" prosesi bu üretimin akışında yok — tamamı yapılacak iş sayıldı` : "reçete satırının prosesi yok (teslimde tüketilmez) — tamamı yapılacak iş sayıldı");
       if (!tamamlandiMi) { g.yeniIs = stokYuvarla(g.yeniIs + tuket(uygunBedenler.reduce((t, b) => t + (Number(b.miktar) || 0), 0))); }
       return;
     }
@@ -168,12 +168,12 @@ function uretimKalanIhtiyaci(emir, stok) {
       yeni += Math.max(0, hedef - isl - ac);
     });
     // Adım "tamamlandı" işaretli ama teslim kaydı yeni işi kapatmıyorsa: bayrağa güvenilir (ihtiyaç 0) ama kesin değil.
-    if (adim.tamamlandiMi && yeni > 0) { not(`${adim.proses}: adım tamamlandı işaretli ama ${yeni} çiftin teslim kaydı yok`); yeni = 0; }
+    if (adim.tamamlandiMi && yeni > 0) { not(`${adim.proses}: adım tamamlandı işaretli ama ${yeni} çiftin teslim kaydı yok — işarete güvenildi, bu iş için ihtiyaç 0`); yeni = 0; }
     g.yeniIs = stokYuvarla(g.yeniIs + tuket(yeni));
     g.yapilan = stokYuvarla(g.yapilan + tuket(islenen));
     g.fireAdet += fire;
     g.tamirBekleyenAdet += tamirBekleyen;
-    if (tamirBekleyen > 0) not(`${adim.proses}: ${tamirBekleyen} çift tamirde bekliyor — hammaddesi tamir işi açılınca seçilir`);
+    if (tamirBekleyen > 0) not(`${adim.proses}: ${tamirBekleyen} çift tamirde bekliyor, tamir işi açılmamış — tamir hammaddesi ihtiyaca eklenmedi (iş açılınca seçilir)`);
     // AÇIK İŞLER (verilmiş, teslim alınmamış): her iş kendi kuralıyla — 079 teslim akışının aynısı.
     (adim.atamalar || []).forEach((a) => {
       if (a.tamamlandiMi) return;
@@ -239,6 +239,16 @@ function _uretimStogaGiren(emir) {
 // Kalem kimliği (kalem payı anahtarı): eski kayıtlarda `id` olmayabilir — sıra numarası yedek kimliktir.
 function _kalemKimligi(k, i) { return k && k.id != null ? String(k.id) : `#${i}`; }
 
+// KESİN DEĞİL NEDENİ → "eksik bağ · varsayım". Her neden metni "<eksik bağ> — <hesapta kullanılan varsayım>" biçimindedir
+// (kullanıcı, 4 Aralık: "eksik bağlantıyı ve hesapta kullanılan varsayımı göster"). Ekranlar bu iki parçayı ayrı yazar; varsayımsız
+// eski bir metin gelirse varsayım "belirtilmemiş" görünür — sessizce boş bırakılmaz.
+function ihtiyacNedenAyir(n) {
+  const m = String(n || "");
+  const i = m.lastIndexOf(" — ");
+  return i < 0 ? { bag: m, varsayim: "belirtilmemiş" } : { bag: m.slice(0, i), varsayim: m.slice(i + 3) };
+}
+function ihtiyacNedenMetni(n) { const { bag, varsayim } = ihtiyacNedenAyir(n); return `eksik bağ: ${bag} · varsayım: ${varsayim}`; }
+
 function ortakIhtiyacHesapla(siparisler, stok, uretim, stokRez, koliler) {
   const tumSiparisler = siparisler || [];
   const satislar = tumSiparisler.filter((s) => s && s.tip === "Satış" && s.durum !== "İptal");
@@ -256,13 +266,22 @@ function ortakIhtiyacHesapla(siparisler, stok, uretim, stokRez, koliler) {
     if (p.kategori !== "Mamul") return;
     (p.variants || []).forEach((v) => mamulSerbest.set(`${p.id}|${stokAnahtarNrm(v.renk)}|${stokAnahtarNrm(v.beden)}`, Math.max(0, Number(v.miktar) || 0)));
   });
-  // HAZIR KOLİDEKİ MAL SERBEST DEĞİL (233 Mamul Deposu ile aynı kural): fiziken depoda ama bir siparişe söz verilmiş. Hangi siparişin
-  // kolisi olduğu burada çözülmez — her hazır koli serbestten düşer (ihtiyacı saklamamak için temkinli yön).
+  // HAZIR KOLİDEKİ MAL SERBEST DEĞİL (233 Mamul Deposu ile aynı kural): fiziken depoda ama bir siparişe söz verilmiş.
+  // GERÇEK AYIRMA = SİPARİŞİN KENDİ HAZIR KOLİSİ (mevcut ayırma işlemi; 233 `koliyleAyrilan` ile aynı çözüm, 237 `koliSiparisiniCoz`).
+  // Yalnız o, kalemi "koliye ayrıldı" yapar. Serbest stoktan yapılan pay ise HESAPTIR (aşağıda "serbest stoktan karşılanabilir"):
+  // hiçbir şey ayırmaz, stok bir başka işe gidebilir — gerçek ayırma yine koli / rezervasyon işlemiyle yapılır.
+  // Siparişi iptal edilmiş, başka siparişe eşleşmeyen koli serbesttir (233, v1.512.0). Çözülemeyen koli serbestten düşer (temkinli yön).
+  const koliAyrilan = new Map();   // `${siparisId}|${urunId}|${renk}|${beden}` → hazır kolideki adet
   (koliler || []).forEach((ko) => {
     if ((ko.durum || "Hazır") !== "Hazır") return;
+    let sp = null;
+    try { sp = (koliSiparisiniCoz(ko, tumSiparisler, emirler) || {}).siparis || null; } catch (e) { sp = null; }
+    if (!sp && ko.iptalSiparisNo) return;
     (ko.kalemler || []).forEach((k) => {
       const a = `${k.urunId}|${stokAnahtarNrm(k.renk)}|${stokAnahtarNrm(k.beden)}`;
-      if (mamulSerbest.has(a)) mamulSerbest.set(a, Math.max(0, mamulSerbest.get(a) - (Number(k.adet) || 0)));
+      const adet = Number(k.adet) || 0;
+      if (mamulSerbest.has(a)) mamulSerbest.set(a, Math.max(0, mamulSerbest.get(a) - adet));
+      if (sp && sp.tip === "Satış") koliAyrilan.set(`${sp.id}|${a}`, (koliAyrilan.get(`${sp.id}|${a}`) || 0) + adet);
     });
   });
   satislar.forEach((s) => (s.kalemler || []).forEach((k) => {
@@ -298,7 +317,7 @@ function ortakIhtiyacHesapla(siparisler, stok, uretim, stokRez, koliler) {
       if (kalan <= 0) { t.kalemDurumu.push({ kalemId: k.id, durum: "sevk edildi" }); return; }
       if (k.planlama && k.planlama.tip === "Satınalma") {
         const alis = tumSiparisler.find((x) => x.tip === "Alış" && x.siparisNo === k.planlama.referansNo && x.durum !== "İptal");
-        if (!alis) neden(`${k.urunAd || "kalem"} ${k.beden || ""}: satın almaya planlı ama alış siparişi ${k.planlama.referansNo || "?"} bulunamadı`);
+        if (!alis) neden(`${k.urunAd || "kalem"} ${k.beden || ""}: satın almaya planlı ama alış siparişi ${k.planlama.referansNo || "?"} bulunamadı — kalem alışla karşılanıyor sayıldı, hammadde ihtiyacı 0`);
         t.kalemDurumu.push({ kalemId: k.id, durum: "alışla karşılanıyor" });
         return;
       }
@@ -319,22 +338,30 @@ function ortakIhtiyacHesapla(siparisler, stok, uretim, stokRez, koliler) {
       const urun = (stok || []).find((p) => p.id === k.urunId);
       if (urun && satinAlinanMi(urun)) { t.kalemDurumu.push({ kalemId: k.id, durum: "satın alınan ürün" }); return; }
       const ma = `${k.urunId}|${stokAnahtarNrm(k.renk)}|${stokAnahtarNrm(k.beden)}`;
-      const mamuldenKarsilanan = Math.min(kalan, mamulSerbest.get(ma) || 0);
-      if (mamuldenKarsilanan > 0) mamulSerbest.set(ma, mamulSerbest.get(ma) - mamuldenKarsilanan);
+      // 1) Siparişin kendi hazır kolisi (gerçek ayırma). 2) Serbest ürün stoğu — tarih sırasıyla, her çift YALNIZ BİR siparişe
+      // paylaştırılır (mamulSerbest azalır). Bu ikincisi hesaplanan karşılamadır, ayırma değildir.
+      const kk = `${s.id}|${ma}`;
+      const koliyeAyrilan = Math.min(kalan, koliAyrilan.get(kk) || 0);
+      if (koliyeAyrilan > 0) koliAyrilan.set(kk, koliAyrilan.get(kk) - koliyeAyrilan);
+      const serbesttenKarsilanabilir = Math.min(kalan - koliyeAyrilan, mamulSerbest.get(ma) || 0);
+      if (serbesttenKarsilanabilir > 0) mamulSerbest.set(ma, mamulSerbest.get(ma) - serbesttenKarsilanabilir);
+      const mamuldenKarsilanan = koliyeAyrilan + serbesttenKarsilanabilir;   // ikisinin toplamı hammadde ihtiyacı doğurmaz
       const uretilecek = kalan - mamuldenKarsilanan;
-      t.kalemDurumu.push({ kalemId: k.id, durum: uretilecek > 0 ? "planlanmadı" : "ürün stoğundan", mamuldenKarsilanan, uretilecek });
+      t.kalemDurumu.push({ kalemId: k.id,
+        durum: uretilecek > 0 ? "planlanmadı" : serbesttenKarsilanabilir > 0 ? "serbest stoktan karşılanabilir" : "koliye ayrıldı",
+        koliyeAyrilan, serbesttenKarsilanabilir, mamuldenKarsilanan, uretilecek });
       if (uretilecek <= 0) return;
       if (!urun || !Array.isArray(urun.recete) || !urun.recete.length) { neden(`${k.urunAd || "kalem"}: reçetesi yok — hammadde ihtiyacı hesaplanamadı`); return; }
       const satirlar = urun.recete.filter((r) => receteSatiriMamulRenginde(r, k.urunId, k.renk, k.renkId) && _ihtiyacSatirBedeneUyar(r, k.urunId, k.beden, { [k.beden]: k.olcuId }));
-      if (!satirlar.length) neden(`${k.urunAd || "kalem"} ${k.renk || ""} ${k.beden || ""}: bu renk / beden için reçete satırı yok`);
+      if (!satirlar.length) neden(`${k.urunAd || "kalem"} ${k.renk || ""} ${k.beden || ""}: bu renk / beden için reçete satırı yok — hammadde ihtiyacı 0 gösterildi`);
       satirlar.forEach((r) => {
         if (r.kullanilmaz || ambalajKutusuzSatirMi(r, s, stok, k)) return;
         const hm = (stok || []).find((p) => p.id === r.hammaddeUrunId);
         const etkinRenk = ambalajRengiUygula(r, s, stok, k);
         const m = receteTuketimi(r.miktar, uretilecek);
         const notlar = [];
-        if (!hm) notlar.push(`hammadde kartı bulunamadı (${r.hammaddeAd || r.hammaddeUrunId})`);
-        if (!r.proses) notlar.push("reçete satırının prosesi yok — teslimde tüketilmez");
+        if (!hm) notlar.push(`hammadde kartı bulunamadı (${r.hammaddeAd || r.hammaddeUrunId}) — reçetedeki miktar ve birimle gösterildi`);
+        if (!r.proses) notlar.push("reçete satırının prosesi yok (teslimde tüketilmez) — tamamı ihtiyaç sayıldı");
         ekle({ anahtar: ihtiyacAnahtari(r.hammaddeUrunId, etkinRenk, r.beden), hammaddeUrunId: r.hammaddeUrunId, hammaddeAd: r.hammaddeAd || (hm && hm.ad) || "",
           renk: etkinRenk, beden: r.beden, birim: hammaddeBirimi(r.hammaddeUrunId, stok, r.birim), planlanan: m, yapilan: 0, yeniIs: m, acikIs: 0, elleAcik: 0,
           tamirAcik: 0, ihtiyac: m, fireAdet: 0, tamirBekleyenAdet: 0, kesin: notlar.length === 0, notlar, kalemPay: { [kid]: m } }, false);

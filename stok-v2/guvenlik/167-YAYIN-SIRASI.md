@@ -22,11 +22,12 @@ Ek iki koşul (koddan):
 |---|---|---|---|---|---|---|---|
 | 0 | (yayında) | main `dcd23b7` | 1.744.124 | — | — | Paket R 17 | — |
 | 1 | Tüketim hassasiyeti | `claude/tuketim-hassasiyet`, #400 | **1.744.130** | **1.744.131** | 1.744.124 (fark yalnız sürüm satırları) | 163 → Paket R 18 (istemciden SONRA) | önce 163 geri al, sonra `surum.json` → 131 |
-| 2 | Planlama bütünlüğü | `claude/planlama-butunluk`, #401 (taslak) | **1.744.132** | **1.744.133** | 1.744.130 (#400 hâli) | yok | `surum.json` → 133 |
+| 2 | Planlama bütünlüğü | `claude/planlama-butunluk`, #401 (taslak) | **1.744.132** (derlendi, `69ed3073…63a0`) | **1.744.133** (derlenmedi: #400 main'e girince 130 kodundan) | 1.744.130 (#400 hâli) | yok | `surum.json` → 133 |
 | 3 | Ambalaj | ayrı yerel dal (başlamadı) | 1.744.134 | 1.744.135 | 1.744.132 | belirlenecek | belirlenecek |
 
 Kurallar:
 - #401, #400 main'e girdikten sonra güncel main üzerine yeniden kurulur; numarası değişmez (132), çünkü 131 #400'ün geri dönüşüne ayrıldı.
+  #401 dalı #400 dalını birleştirdi (bu belge, `birim-surum-sirasi.js` ve 130 / 131 HTML'leri #401'de de aynı parmak iziyle durur).
 - **#400 geri alındıktan sonra** #401 yayınlanmaz: #401 #400'ün kodunu içerir. Önce #400'ün sorunu çözülür, numaralar o anki en yüksekten
   yeniden verilir (bu tablo güncellenir).
 - #401 yayındayken #400'ün kendisi geri alınmak istenirse 133 yetmez (133 = 130 kodu, #400 içinde). O durumda 124 kodu **yeni ve daha

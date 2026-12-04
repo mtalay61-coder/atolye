@@ -313,7 +313,7 @@ AKTİF, `mahmut@atolye.local` bulut kimliğiyle giriyor (7z-45). Öncesi: 7z-44 
 - **Kalıcı barkod şeması** (6b): stok no / renk kodu / ölçü kodu / asorti kodu, hepsi atanır ve
   buluta yazılır. v1.135.0'ın türetilmiş kodları kaldırıldı.
 
-## PLANLAMA BÜTÜNLÜĞÜ — ORTAK KALAN İHTİYAÇ ÇEKİRDEĞİ (4 Aralık, v1.744.131) — YEREL, YAYINLANMADI
+## PLANLAMA BÜTÜNLÜĞÜ — ORTAK KALAN İHTİYAÇ ÇEKİRDEĞİ (4 Aralık, v1.744.132) — YEREL, YAYINLANMADI
 
 Kullanıcı: "Sipariş kartı, MRP ve rezervasyon görünümü aynı temel hesabı kullansın; farklı kapsamlar açıkça belirtilsin. Yalnız
 'tüketileni toplamdan çıkar' yöntemi kullanma … Fazla tüketim kalan üretimin ihtiyacını kapatmasın … Kaynak fiş veya bağ eksikse
@@ -333,9 +333,9 @@ Kullanıcı: "Sipariş kartı, MRP ve rezervasyon görünümü aynı temel hesab
   kısmi teslim, hurda/tamir, paylaşılan stok, ürün stoğundan karşılama, kısmi alış, iptal, geri alma (079 gerçek geri alma
   `tamamlandiMi:false`, sonuc/fisNo kalır), eksik bağ, kaynak payı. Gerilemeler giderildi: kart tipi yazılmamış siparişi satış sayar
   (birim-kart-kutu B6), MRP kaynak listesi kalem payıyla (birim-satin-alinan).
-**Bilinçli davranış değişiklikleri ve altın / senaryo notları (1.744.131):**
+**Bilinçli davranış değişiklikleri ve altın / senaryo notları (1.744.132):**
 - Planlanmamış kalem serbest ÜRÜN stoğundan karşılanır (233 Mamul Deposu ile aynı kural; hazır kolideki mal serbest sayılmaz —
-  koliler kart / MRP / depoya geçirildi). Kart "Ürün stoğundan karşılanan" satırında adedi yazar; ihtiyaç sessizce kaybolmaz.
+  koliler kart / MRP / depoya geçirildi). Kart "Serbest stoktan karşılanabilir" satırında adedi yazar (ikinci tur); ihtiyaç sessizce kaybolmaz.
   `senaryo-renk-basligi-uretim` ve `senaryo-hammadde-durum-renk` başlık / renk ölçüyor, bu kuralı değil: fikstürde Bot ürün stoğu
   (ve stoğu türeten hareketleri) sıfırlandı — altınlar DEĞİŞMEDİ.
 - Kalemde plan yazılmamış ama emir siparişe `rezervasyonSiparisId` ile bağlıysa kalem o emirle üretiliyor sayılır (ikinci kez sayılmaz).
@@ -348,8 +348,27 @@ Kullanıcı: "Sipariş kartı, MRP ve rezervasyon görünümü aynı temel hesab
   "hammadde kartı bulunamadı (Taban)" uyarısını doğru olarak yazıyor.
 - Önce / sonra: `test/inceleme/sonuc-planlama-sat1013-ekran.txt` (önce) ve `sonuc-planlama-sat1013-sonra.txt` (sonra: kart = MRP =
   depo = 0; eksi stok ve gerçekleşen tüketim ayrı; Koli 1,01).
-- AÇIK: Proses Planlama'da kısmi iş gösterimi ve plan kaydının tek işlem olması bu dalda yok. Ambalaj ayrı yerel dalda; Planlama
-  çekirdeğine bağlanmadan tamamlandı sayılmaz.
+- İKİNCİ TUR (4 Aralık, kullanıcı: "bu hesaplanan karşılama, gerçek stok ayırma değildir … 'serbest stoktan karşılanabilir' yaz … Hesabı
+  kesin olmayan satırlardan otomatik satın alma/rezervasyon oluşturma. Eksik bağlantıyı ve hesapta kullanılan varsayımı göster"):
+  - 056: GERÇEK AYIRMA = siparişin kendi HAZIR kolisi (237 `koliSiparisiniCoz`, 233 `koliyleAyrilan` ile aynı çözüm) → kalem durumu
+    "koliye ayrıldı" (`koliyeAyrilan`). Serbest ürün stoğundan pay HESAPTIR → "serbest stoktan karşılanabilir" (`serbesttenKarsilanabilir`);
+    tarih sırasıyla, her çift bir kez. Başka siparişin hazır kolisi serbest değildir; siparişi iptal olmuş, eşleşmeyen koli serbesttir
+    (233 v1.512.0 ile aynı). Kart iki satırı ayrı yazar (`data-ihtiyac-koliye-ayrildi`, `data-ihtiyac-urun-stogundan`).
+  - Her kesin-değil nedeni "<eksik bağ> — <varsayım>" biçiminde (056'daki bütün nedenlere varsayım eklendi); `ihtiyacNedenAyir` /
+    `ihtiyacNedenMetni` ekranda "eksik bağ: … · varsayım: …" yazar (kart, Planlama, satın alma paneli, Depo rozeti başlığı).
+  - Kesin olmayan satır: 235 toplu seçim / satır kutusu / satınAlmaAc ön doldurması / panel rezervasyon dağıtımı ATLAR (elle yazılan
+    miktar REZERVASYONSUZ alış kalemi olur, satırda "Hesap kesin değil — önerilmedi, rezervasyon yapılmaz" + nedenler). 230 Depo
+    satırlarına çekirdekten `kesin` / `kesinNotlar`; 010 Satın Al / Alış Fişi düğmeleri o satırın açığını yazmaz, grupta rozet.
+  - Testler: `birim-ortak-ihtiyac.js` §12 (POZİTİF stok: iki sipariş serbest mamulü bir kez paylaşır, tarih sırası, hammadde pozitif stok
+    ve kart = MRP, kendi kolisi / başka siparişin kolisi / sevk / iptal kolisi, sipariş iptali, kısmi sevk) ve §13 (eksik bağ · varsayım;
+    çekirdeğin ürettiği her nedende varsayım var). Yeni senaryo `senaryo-serbest-stok-karsilama` (stok pozitif, hareketten): kart, Planlama,
+    Depo ve satın alma penceresi — altın `altin-serbest-stok-karsilama.txt`. Stoğu sıfırlanan iki gösterim senaryosu (renk-basligi-uretim,
+    hammadde-durum-renk) olduğu gibi kaldı.
+  - Sürüm: 1.744.131 #400'ün geri dönüşüne ayrıldı (yalnız yukarı geçiş kuralı) → bu dal **1.744.132**, geri dönüşü 1.744.133
+    (`stok-v2/guvenlik/167-YAYIN-SIRASI.md`). #400 dalı bu dala birleştirildi (167, `birim-surum-sirasi.js`, 131 geri dönüş HTML'i).
+- AÇIK: Proses Planlama'da kısmi iş gösterimi ve plan kaydının tek işlem olması bu dalda YOK — kapsam ve test planı
+  `stok-v2/guvenlik/168-PROSES-PLANLAMA-KALAN-KAPSAM.md`; kapanmış sayılmaz. Ambalaj ayrı yerel dalda; Planlama çekirdeğine
+  bağlanmadan tamamlandı sayılmaz.
 
 ## TÜKETİM HASSASİYETİ — ORTAK KURAL (4 Aralık, v1.744.128 + Paket R 18 / 163) — YEREL, YAYINLANMADI, KURULMADI
 

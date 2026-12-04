@@ -3,7 +3,7 @@
 // kullanma … Fazla tüketim kalan üretimin ihtiyacını kapatmasın. SAT-1013 kabul ölçütü: kalan ihtiyaç 0, net tedarik ihtiyacı 0;
 // gerçekleşen tüketim ve eksi stok ayrı görünmeli. Koli'nin 0,01 yuvarlama farkı gizlenmemeli. İki siparişin aynı stoğu paylaşması,
 // stoktan mamul karşılama, kısmi alış, iptal ve geri alma … Kaynak fiş veya bağ eksikse 'hesap kesin değil' göster; sessizce sıfır verme."
-const { uretimKalanIhtiyaci, uretimGerceklesen, ortakIhtiyacHesapla, ihtiyacAnahtari, siparisHammaddeIhtiyaci, mrpHesapla, hammaddeRezervasyonDagit, stokDurumu } = require("./erp.cjs");
+const { uretimKalanIhtiyaci, uretimGerceklesen, ortakIhtiyacHesapla, ihtiyacAnahtari, siparisHammaddeIhtiyaci, mrpHesapla, hammaddeRezervasyonDagit, stokDurumu, ihtiyacNedenAyir, ihtiyacNedenMetni } = require("./erp.cjs");
 let hata = 0;
 const bekle = (ad, a, b) => { const ok = JSON.stringify(a) === JSON.stringify(b); console.log(`  ${ok ? "✓" : "✗"} ${ad}`); if (!ok) { hata = 1; console.log("    beklenen:", JSON.stringify(b), "· çıkan:", JSON.stringify(a)); } };
 const kopya = (x) => JSON.parse(JSON.stringify(x));
@@ -175,7 +175,7 @@ console.log("9. Eksik bağ → kesin değil (sıfır verilmez)");
     [k.satirlar.find((r) => r.hammaddeUrunId === "deri1").ihtiyac, k.kesin, k.nedenler.some((n) => n.includes("bağlı üretim emri 10001 bulunamadı"))], [120, false, true]);
   const u = emir1013(); u.prosesIlerleme[1].atamalar = [];   // Saya tamamlandı işaretli ama teslim kaydı yok
   const e = uretimKalanIhtiyaci(u, st), aks = e.satirlar.find((r) => r.hammaddeUrunId === "aks");
-  bekle("adım tamamlandı ama teslim kaydı yok: ihtiyaç 0 (bayrak) AMA kesin değil + not", [aks.ihtiyac, aks.kesin, aks.notlar[0]], [0, false, "Saya: adım tamamlandı işaretli ama 8 çiftin teslim kaydı yok"]);
+  bekle("adım tamamlandı ama teslim kaydı yok: ihtiyaç 0 (bayrak) AMA kesin değil + not", [aks.ihtiyac, aks.kesin, aks.notlar[0]], [0, false, "Saya: adım tamamlandı işaretli ama 8 çiftin teslim kaydı yok — işarete güvenildi, bu iş için ihtiyaç 0"]);
   const u2 = emir1013(); u2.prosesIlerleme[0].atamalar[0] = { id: "eski", bedenMiktarlari: B, miktar: 8, tamamlandiMi: true };
   bekle("teslim sonucu / fiş kaydı yok → kesin değil", uretimKalanIhtiyaci(u2, st).satirlar.find((r) => r.hammaddeUrunId === "deri1").kesin, false);
   const u3 = emir1013(); u3.ambalaj = null; u3.stogaEklendiMi = false; u3.prosesIlerleme[2] = { proses: "Temizleme", tamamlandiMi: false, atamalar: [] };
@@ -208,6 +208,79 @@ console.log("11. Bağ biçimleri");
   const u2 = emir1013(); u2.rezervasyonSiparisId = s.id; u2.prosesIlerleme = []; u2.stogaEklendiMi = false;
   const o = ortakIhtiyacHesapla([s], st, [u2], []);
   bekle("rezervasyonla bağlı emir siparişin emri sayılır (siparişsiz emir talebi yok)", [o.talepler.length, o.talepler[0].tur, o.siparis(s.id).kalemDurumu.every((d) => d.durum === "üretimde")], [1, "siparis", true]);
+}
+
+console.log("12. POZİTİF STOK — serbest stok siparişler arasında bir kez paylaşılır; kendi kolisi gerçek ayırma; kart = MRP");
+// Kullanıcı (4 Aralık): "Serbest mamul stoğunun ihtiyacı azaltması uygun; fakat bu hesaplanan karşılama, gerçek stok ayırma değildir …
+// Aynı stok siparişler arasında yalnız bir kez paylaştırılsın … stok pozitifken yeni hesabın doğru çalıştığını ölçen testler de bulunsun."
+{
+  // Mamul 38: stokta 5 çift. A (1 Aralık) 3 çift, B (2 Aralık) 4 çift — planlanmamış. Deri Süet stokta 20 (pozitif).
+  const pozStok = () => { const st = stok1013(); st.find((p) => p.id === "mamul").variants.find((v) => v.beden === "38").miktar = 5;
+    const d = st.find((p) => p.id === "deri1"); d.variants[0].miktar = 20; d.hareketler = []; return st; };
+  const yeni = (id, no, tarih, adet) => ({ id, siparisNo: no, tip: "Satış", durum: "Bekliyor", tarih,
+    kalemler: [{ id: `${id}k`, urunId: "mamul", urunAd: "Model", renk: "Kahve", beden: "38", miktar: adet, karsilanan: 0 }] });
+  const A = yeni("sa", "SAT-A", "2026-12-01", 3), Bs = yeni("sb", "SAT-B", "2026-12-02", 4);
+  const kd = (o, sid) => o.siparis(sid).kalemDurumu[0];
+  const deri = (o, sid) => (o.siparis(sid).satirlar.find((r) => r.hammaddeUrunId === "deri1") || { ihtiyac: 0, net: 0 });
+
+  const o = ortakIhtiyacHesapla([A, Bs], pozStok(), [], [], []);
+  bekle("12a A: 3 çift serbest stoktan karşılanabilir (ayrılmadı), üretilecek 0",
+    [kd(o, "sa").durum, kd(o, "sa").serbesttenKarsilanabilir, kd(o, "sa").koliyeAyrilan, kd(o, "sa").uretilecek], ["serbest stoktan karşılanabilir", 3, 0, 0]);
+  bekle("12a B: kalan 2 serbest çift (aynı çift İKİNCİ kez sayılmaz), 2 çift üretilecek",
+    [kd(o, "sb").durum, kd(o, "sb").serbesttenKarsilanabilir, kd(o, "sb").uretilecek], ["planlanmadı", 2, 2]);
+  bekle("12a toplam serbest pay = stok (5), fazlası değil", kd(o, "sa").serbesttenKarsilanabilir + kd(o, "sb").serbesttenKarsilanabilir, 5);
+  // Sıra tersine: B önce gelirse B 4'ü alır, A'ya 1 kalır — paylaşım tarih sırasıyla, toplam yine 5.
+  const Ao = yeni("sa", "SAT-A", "2026-12-05", 3);
+  const or = ortakIhtiyacHesapla([Ao, Bs], pozStok(), [], [], []);
+  bekle("12a' tarih sırası değişince pay da değişir: B 4, A 1 (toplam 5)", [kd(or, "sb").serbesttenKarsilanabilir, kd(or, "sa").serbesttenKarsilanabilir], [4, 1]);
+
+  // Hammadde: B'nin 2 çifti × 15 = 30 Deri Süet; stok 20 → net 10. A hammadde istemez.
+  bekle("12b hammadde pozitif stok: A ihtiyaç 0; B ihtiyaç 30, stoktan 20, net 10", [deri(o, "sa").ihtiyac, deri(o, "sb").ihtiyac, deri(o, "sb").serbesttenPay, deri(o, "sb").net], [0, 30, 20, 10]);
+  const kartA = siparisHammaddeIhtiyaci(A, pozStok(), [A, Bs], [], {}, [], []), kartB = siparisHammaddeIhtiyaci(Bs, pozStok(), [A, Bs], [], {}, [], []);
+  const m = mrpHesapla([A, Bs], pozStok(), [], false, {}, [], []).find((r) => r.hammaddeUrunId === "deri1");
+  const kartDeri = (k) => (k.kalemler.find((r) => r.hammaddeUrunId === "deri1") || { gereken: 0, eksik: 0 });
+  bekle("12b kart = MRP: kart A + kart B gereken = MRP gereken (30), kart B eksik = MRP eksik (10)",
+    [kartDeri(kartA).gereken + kartDeri(kartB).gereken, m.gereken, kartDeri(kartB).eksik, m.eksikMiktar], [30, 30, 10, 10]);
+  bekle("12b kartın kalem durumu çekirdekle aynı (A serbest stoktan karşılanabilir 3)", [kartA.kalemDurumu[0].durum, kartA.kalemDurumu[0].serbesttenKarsilanabilir], ["serbest stoktan karşılanabilir", 3]);
+
+  // Kendi hazır kolisi = GERÇEK ayırma. B'nin kolisinde 2 çift 38 (stoktaki 5'in içinde). Serbest = 5 − 2 = 3.
+  const koliB = [{ id: "ko1", durum: "Hazır", siparisId: "sb", kalemler: [{ urunId: "mamul", renk: "Kahve", beden: "38", adet: 2 }] }];
+  const ok = ortakIhtiyacHesapla([A, Bs], pozStok(), [], [], koliB);
+  bekle("12c kendi kolisi: B 2 koliye ayrıldı, serbest 3 önce A'ya (3), B'ye serbest 0, B 2 üretilecek",
+    [kd(ok, "sb").koliyeAyrilan, kd(ok, "sa").serbesttenKarsilanabilir, kd(ok, "sb").serbesttenKarsilanabilir, kd(ok, "sb").uretilecek], [2, 3, 0, 2]);
+  const koliB4 = [{ ...koliB[0], kalemler: [{ urunId: "mamul", renk: "Kahve", beden: "38", adet: 4 }] }];
+  bekle("12c B'nin tamamı kolide: durum 'koliye ayrıldı', hammadde ihtiyacı yok",
+    [kd(ortakIhtiyacHesapla([A, Bs], pozStok(), [], [], koliB4), "sb").durum, deri(ortakIhtiyacHesapla([A, Bs], pozStok(), [], [], koliB4), "sb").ihtiyac], ["koliye ayrıldı", 0]);
+  // Başka siparişin (A) kolisi B'ye verilmez; A kendi kolisinden 2, serbestten 1 alır; B serbestten 2 (5−2−1), 2 üretilecek.
+  const koliA = [{ id: "ko2", durum: "Hazır", siparisId: "sa", kalemler: [{ urunId: "mamul", renk: "Kahve", beden: "38", adet: 2 }] }];
+  const oa = ortakIhtiyacHesapla([A, Bs], pozStok(), [], [], koliA);
+  bekle("12d başka siparişin kolisi serbest değildir: A koli 2 + serbest 1; B serbest 2, üretilecek 2",
+    [kd(oa, "sa").koliyeAyrilan, kd(oa, "sa").serbesttenKarsilanabilir, kd(oa, "sb").koliyeAyrilan, kd(oa, "sb").serbesttenKarsilanabilir, kd(oa, "sb").uretilecek], [2, 1, 0, 2, 2]);
+  // Sevk edilmiş koli stoktan zaten düşmüştür; siparişi iptal olmuş, eşleşmeyen koli serbesttir (233 ile aynı).
+  const sevk = [{ ...koliB[0], durum: "Sevk Edildi" }], iptal = [{ id: "ko3", durum: "Hazır", siparisId: "yok", iptalSiparisNo: "SAT-Z", kalemler: [{ urunId: "mamul", renk: "Kahve", beden: "38", adet: 2 }] }];
+  bekle("12e sevk edilmiş ve iptal siparişin kolisi serbest payı azaltmaz (A 3 + B 2 = 5)",
+    [kd(ortakIhtiyacHesapla([A, Bs], pozStok(), [], [], sevk), "sb").serbesttenKarsilanabilir, kd(ortakIhtiyacHesapla([A, Bs], pozStok(), [], [], iptal), "sb").serbesttenKarsilanabilir], [2, 2]);
+  // Sipariş iptal edilince payı bırakır: B tek başına 4'ü serbestten alır.
+  const Aip = { ...A, durum: "İptal" };
+  bekle("12f iptal edilen sipariş serbest paydan çıkar: B 4 serbest, üretilecek 0", [kd(ortakIhtiyacHesapla([Aip, Bs], pozStok(), [], [], []), "sb").serbesttenKarsilanabilir, kd(ortakIhtiyacHesapla([Aip, Bs], pozStok(), [], [], []), "sb").uretilecek], [4, 0]);
+  // Kısmi sevk (karsilanan): A'nın 2'si sevk edildi → A 1 çift ister, B 4 alır.
+  const Ak = { ...A, kalemler: [{ ...A.kalemler[0], karsilanan: 2 }] };
+  bekle("12g kısmi sevk: A kalan 1, B 4 serbest (toplam 5)", [kd(ortakIhtiyacHesapla([Ak, Bs], pozStok(), [], [], []), "sa").serbesttenKarsilanabilir, kd(ortakIhtiyacHesapla([Ak, Bs], pozStok(), [], [], []), "sb").serbesttenKarsilanabilir], [1, 4]);
+}
+
+console.log("13. Kesin değil: eksik bağ ve varsayım ayrı");
+{
+  bekle("neden 'eksik bağ — varsayım' olarak ayrılır", ihtiyacNedenAyir("SAT-1 Model 38: bağlı üretim emri 10001 bulunamadı — ihtiyaç planlanmamış gibi hesaplandı"),
+    { bag: "SAT-1 Model 38: bağlı üretim emri 10001 bulunamadı", varsayim: "ihtiyaç planlanmamış gibi hesaplandı" });
+  bekle("varsayımsız eski metin: 'belirtilmemiş' (boş bırakılmaz)", ihtiyacNedenMetni("x yok"), "eksik bağ: x yok · varsayım: belirtilmemiş");
+  // Çekirdeğin ürettiği HER kesin-değil nedeni bir varsayım taşır.
+  const st = stok1013(); st.find((p) => p.id === "mamul").recete = [...recete1013, sat("tela", "Tela", "Beyaz", "Standart", 2, "Boyama"), sat("yok", "Yok", "X", "Standart", 1, "Kesim")];
+  const u = emir1013(); u.stogaEklendiMi = false; u.prosesIlerleme[2].tamamlandiMi = false; u.ambalaj = null; u.prosesIlerleme[1].atamalar = [];
+  const s = sip1013(); s.kalemler[0].planlama = { tip: "Üretim", referansNo: "YOK-1" };
+  const o = ortakIhtiyacHesapla([s], st, [u], [], []);
+  const hepsi = [...o.siparis("s1").nedenler, ...o.siparis("s1").satirlar.flatMap((r) => r.notlar)];
+  bekle("üretilen nedenler (bağ yok, kart yok, kutu yok, akışta yok, teslim kaydı yok) hepsi varsayımlı",
+    [hepsi.length >= 5, hepsi.filter((n) => ihtiyacNedenAyir(n).varsayim === "belirtilmemiş")], [true, []]);
 }
 
 process.exit(hata);

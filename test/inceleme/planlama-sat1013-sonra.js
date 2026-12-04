@@ -1,4 +1,4 @@
-// İNCELEME (SONRA, 1.744.131) — SAT-1013 biçimli sipariş: sipariş kartı (055 → 340), Planlama / MRP (230 → 235) ve rezervasyon
+// İNCELEME (SONRA, 1.744.132) — SAT-1013 biçimli sipariş: sipariş kartı (055 → 340), Planlama / MRP (230 → 235) ve rezervasyon
 // deposu (020 stokDurumu) AYNI çekirdekten (056) okuyor mu? Kurgu birim testiyle aynı (canlı 165 sonucunun biçimi, adlar genelleştirildi):
 // emir tamamlandı, 8 çift, her hammaddenin stoğu tüketiminin eksisi, Koli beden beden 0,125 (canlıda 1,01 düştü).
 // Kabul (kullanıcı): kalan ihtiyaç 0, net tedarik 0; gerçekleşen tüketim ve eksi stok ayrı; Koli 0,01 farkı gizlenmez.

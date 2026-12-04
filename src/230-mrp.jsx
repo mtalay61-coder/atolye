@@ -330,6 +330,8 @@ function RezervasyonDeposu({ siparisler, stok, stokRezervasyonlari, uretim, cari
   // ORTAK ÇEKİRDEK (Planlama bütünlüğü): depo talebi, sahibinin KALAN ihtiyacıyla sınırlı — sipariş kartı ve MRP ile aynı hesap (056).
   // Bir kez hesaplanır (her varyant için ayrı değil).
   const ortakIhtiyac = useMemo(() => ortakIhtiyacHesapla(siparisler || [], stok || [], uretim || [], stokRezervasyonlari || [], koliler || []), [siparisler, stok, uretim, stokRezervasyonlari, koliler]);
+  // Anahtar başına KESİNLİK (kart / MRP ile aynı): kesin olmayan satırın açığı Satın Al / Alış Fişi düğmesine kendiliğinden yazılmaz (010).
+  const ortakToplam = useMemo(() => ortakIhtiyac.toplam(false), [ortakIhtiyac]);
   const satirlar = [];
   (stok || []).forEach((p) => {
     // Mamuller de depoda duruyor: üretilip stoğa alınan ayakkabı da bir depo kalemidir.
@@ -355,6 +357,7 @@ function RezervasyonDeposu({ siparisler, stok, stokRezervasyonlari, uretim, cari
       satirlar.push({
         urunId: p.id, urunAd: p.ad, birim: p.birim, kategori: p.kategori,
         renk: v.renk, beden: v.beden, ...d,
+        ...(() => { const t = ortakToplam.get(ihtiyacAnahtari(p.id, v.renk, v.beden)); return t && t.kesin === false ? { kesin: false, kesinNotlar: t.notlar || [] } : { kesin: true, kesinNotlar: [] }; })(),
       });
     });
   });

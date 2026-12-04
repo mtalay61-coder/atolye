@@ -104,12 +104,18 @@ function HammaddeIhtiyacSekmesi({ koliler, kurlar, siparisler, stok, uretim, sto
   const yoldaSayisi = mrpSonuclari.filter((r) => r.satinAlma.yolda > 0).length;
   const toplamEksikMaliyet = mrpSonuclari.reduce((s, r) => s + (r.netEksikMaliyet || 0), 0);
 
+  // HESABI KESİN OLMAYAN SATIR OTOMATİK SATIN ALMA / REZERVASYONA GİRMEZ (kullanıcı, 4 Aralık: "hesabı kesin olmayan satırlardan otomatik
+  // satın alma/rezervasyon oluşturma"). Eksik bağ (bağlı emir yok, kutu seçilmemiş, proses akışta yok …) varken sayı bir VARSAYIMA dayanır:
+  // toplu seçim, panelin ön doldurması ve rezervasyon dağıtımı o satırı atlar. Kullanıcı miktarı panelde elle yazabilir — o zaman alış
+  // kalemi REZERVASYONSUZ açılır (hangi siparişe ait olduğu kesin değil) ve satırda nedeni görünür.
+  const otomatikPlanlanabilir = (r) => !!r && r.kesin !== false;
+
   // Bir renk satırının eksik hücrelerini toplu listeye ekler ya da çıkarır.
   function satirSecimDegistir(g, rg, tumBedenler, ekle) {
     const yeni = { ...topluSecim };
     tumBedenler.forEach((b) => {
       const r = rg.bedenIndex[b];
-      if (!r || r.netEksik <= 0) return;
+      if (!r || r.netEksik <= 0 || !otomatikPlanlanabilir(r)) return;
       const anahtar = `${g.hammaddeUrunId}|${rg.renk}|${b}`;
       if (!ekle) { delete yeni[anahtar]; return; }
       yeni[anahtar] = {
@@ -148,7 +154,7 @@ function HammaddeIhtiyacSekmesi({ koliler, kurlar, siparisler, stok, uretim, sto
       // Depo'dan gelen serbest satırda `netEksik` 0; oradaki açık miktar `eksikMiktar`ta duruyor.
       // İkisinden hangisi doluysa o yazılıyor — kullanıcı Depo'da gördüğü sayıyı yeniden yazmasın.
       const on = r.netEksik > 0 ? r.netEksik : (r.serbestMi ? r.eksikMiktar : 0);
-      if (on > 0) baslangic[`${r.renk}::${r.beden}`] = String(on);
+      if (on > 0 && otomatikPlanlanabilir(r)) baslangic[`${r.renk}::${r.beden}`] = String(on);
     });
     setSatinAlmaMiktarlari(baslangic);
     // Hammaddenin kartında varsayılan tedarikçi tanımlıysa hazır gelir — planlama ekranında
@@ -238,7 +244,10 @@ function HammaddeIhtiyacSekmesi({ koliler, kurlar, siparisler, stok, uretim, sto
           )}
           {mrpSonuclari.some((r) => r.kesin === false) && (
             <div data-ihtiyac-kesin-degil style={{ marginTop: 4, color: "var(--erp-warn)", fontWeight: 600 }}>
-              Hesap kesin değil ({mrpSonuclari.filter((r) => r.kesin === false).length} hammadde): {[...new Set(mrpSonuclari.filter((r) => r.kesin === false).flatMap((r) => (r.notlar || []).map((n) => `${r.hammaddeAd}: ${n}`)))].slice(0, 4).join(" · ")}
+              Hesap kesin değil ({mrpSonuclari.filter((r) => r.kesin === false).length} hammadde) — bu satırlar toplu seçime ve otomatik rezervasyona girmez:
+              {[...new Set(mrpSonuclari.filter((r) => r.kesin === false).flatMap((r) => (r.notlar || []).map((n) => `${r.hammaddeAd}: ${n}`)))].slice(0, 4).map((n, i) => (
+                <div key={i} data-ihtiyac-neden style={{ fontWeight: 400 }}>{ihtiyacNedenMetni(n)}</div>
+              ))}
             </div>
           )}
         </div>
@@ -419,8 +428,8 @@ function HammaddeIhtiyacSekmesi({ koliler, kurlar, siparisler, stok, uretim, sto
                     {/* Grup başlığındaki kutu: bu hammaddenin TÜM eksik renk/bedenlerini tek
                         hamlede seçer. Çok renkli bir hammaddede satır satır işaretlemek,
                         toplu seçimin kazandırdığı zamanı geri alırdı. */}
-                    {onPlanlaHammaddeSatinAlma && grupEksikMi && (() => {
-                      const eksikHucreler = g.sonuclar.filter((r) => r.netEksik > 0);
+                    {onPlanlaHammaddeSatinAlma && grupEksikMi && g.sonuclar.some((r) => r.netEksik > 0 && otomatikPlanlanabilir(r)) && (() => {
+                      const eksikHucreler = g.sonuclar.filter((r) => r.netEksik > 0 && otomatikPlanlanabilir(r));
                       const hepsiSecili = eksikHucreler.length > 0 &&
                         eksikHucreler.every((r) => topluSecim[`${g.hammaddeUrunId}|${r.renk}|${r.beden}`]);
                       return (
@@ -533,7 +542,7 @@ function HammaddeIhtiyacSekmesi({ koliler, kurlar, siparisler, stok, uretim, sto
                           // Bu renk satırının eksik hücrelerinin TAMAMI toplu listede mi?
                           const satirEksikHucreler = tumBedenler
                             .map((b) => rg.bedenIndex[b])
-                            .filter((r) => r && r.netEksik > 0);
+                            .filter((r) => r && r.netEksik > 0 && otomatikPlanlanabilir(r));
                           const satirTamSecili = satirEksikHucreler.length > 0 &&
                             satirEksikHucreler.every((r) => topluSecim[`${g.hammaddeUrunId}|${rg.renk}|${r.beden}`]);
                           // SATIR DURUMU (v1.632.1): renk satırı da standart renkte — hafif zemin, solda renk şeridi, renk adı
@@ -619,7 +628,8 @@ function HammaddeIhtiyacSekmesi({ koliler, kurlar, siparisler, stok, uretim, sto
                                         listeye ekler/çıkarır. Aynı tedarikçiden birden fazla hammadde
                                         alınacağında her satır için ayrı sipariş açmak yerine hepsi tek
                                         siparişte toplanır. */}
-                                    {satirNetEksik > 0 && (
+                                    {/* Kesin olmayan hücre toplu seçime girmez: satırda seçilebilir (kesin) eksik yoksa kutu da yok. */}
+                                    {satirNetEksik > 0 && satirEksikHucreler.length > 0 && (
                                       <input
                                         type="checkbox"
                                         checked={satirTamSecili}
@@ -712,7 +722,7 @@ function HammaddeIhtiyacSekmesi({ koliler, kurlar, siparisler, stok, uretim, sto
                       .map((r) => {
                         const anahtar = `${rg.renk}::${r.beden}`;
                         const miktar = stokYuvarla(parseFloat(satinAlmaMiktarlari[anahtar]) || 0);
-                        return { r, renk: rg.renk, anahtar, miktar, rezervasyonlar: hammaddeRezervasyonDagit(r.kaynaklar, miktar) };
+                        return { r, renk: rg.renk, anahtar, miktar, rezervasyonlar: otomatikPlanlanabilir(r) ? hammaddeRezervasyonDagit(r.kaynaklar, miktar) : [] };
                       }));
                     const secilenler = satirlar.filter((x) => x.miktar > 0);
                     const toplamMiktar = stokYuvarla(secilenler.reduce((s, x) => s + x.miktar, 0));
@@ -778,7 +788,12 @@ function HammaddeIhtiyacSekmesi({ koliler, kurlar, siparisler, stok, uretim, sto
                                     />
                                   </td>
                                   <td style={{ padding: "4px 8px" }}>
-                                    {x.rezervasyonlar.length === 0 ? (
+                                    {!otomatikPlanlanabilir(x.r) ? (
+                                      <div data-satinalma-kesin-degil style={{ fontSize: 10, color: "var(--erp-warn)", lineHeight: 1.5, maxWidth: 360 }}>
+                                        <b style={{ display: "block" }}>Hesap kesin değil — önerilmedi, rezervasyon yapılmaz.</b>
+                                        {(x.r.notlar || []).slice(0, 3).map((n, i) => <div key={i}>{ihtiyacNedenMetni(n)}</div>)}
+                                      </div>
+                                    ) : x.rezervasyonlar.length === 0 ? (
                                       <span style={{ fontSize: 10, color: "var(--erp-border)" }}>—</span>
                                     ) : (
                                       <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>

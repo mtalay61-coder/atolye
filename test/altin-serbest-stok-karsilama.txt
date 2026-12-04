@@ -1,0 +1,48 @@
+{
+ "hatalar": [],
+ "p1": {
+  "serbest": [
+   "Serbest stoktan karşılanabilir (hesaplanan, ayrılmadı — ayırma koli işlemiyle yapılır): Bot Siyah 41: 6"
+  ],
+  "koli": [],
+  "nedenler": [],
+  "kesinDegilBaslik": [],
+  "eskiMetin": false
+ },
+ "p2": {
+  "serbest": [
+   "Serbest stoktan karşılanabilir (hesaplanan, ayrılmadı — ayırma koli işlemiyle yapılır): Bot Siyah 41: 3 (üretilecek 2)"
+  ],
+  "koli": [],
+  "nedenler": [
+   "eksik bağ: Bot 42: bağlı üretim emri YOK-9 bulunamadı · varsayım: ihtiyaç planlanmamış gibi hesaplandı"
+  ],
+  "kesinDegilBaslik": [
+   "Hesap kesin değil"
+  ],
+  "eskiMetin": false
+ },
+ "planlama": {
+  "nedenler": [
+   "eksik bağ: Deri: SAT-P2: Bot 42: bağlı üretim emri YOK-9 bulunamadı · varsayım: ihtiyaç planlanmamış gibi hesaplandı",
+   "eksik bağ: Taban: SAT-P2: Bot 42: bağlı üretim emri YOK-9 bulunamadı · varsayım: ihtiyaç planlanmamış gibi hesaplandı"
+  ],
+  "secimKutusu": [
+   "Deri: 0",
+   "Taban: 0"
+  ]
+ },
+ "depo": {
+  "rozet": "hesap kesin değil — otomatik doldurulmaz",
+  "rozetBasligi": "eksik bağ: SAT-P2: Bot 42: bağlı üretim emri YOK-9 bulunamadı · varsayım: ihtiyaç planlanmamış gibi hesaplandı",
+  "satinAlVar": true
+ },
+ "pencere": {
+  "girdiDegerleri": [
+   ""
+  ],
+  "kesinDegilNotu": [
+   "Hesap kesin değil — önerilmedi, rezervasyon yapılmaz. eksik bağ: SAT-P2: Bot 42: bağlı üretim emri YOK-9 bulunamadı · varsayım: ihtiyaç planlanmamış gibi hesaplandı"
+  ]
+ }
+}

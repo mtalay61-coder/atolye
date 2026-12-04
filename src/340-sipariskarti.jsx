@@ -1113,8 +1113,9 @@ function SiparisCard({ mobilBolumAyari, showToast, siparis, cariler, stok, stokR
             // satın alınıyor.
             const ihtiyac = siparis.tip === "Satış" ? siparisHammaddeIhtiyaci(siparis, stok, tumSiparisler, stokRezervasyonlari, kurlar, uretimSiparisleri, koliler) : null;
             // Ürün stoğundan karşılanan ya da kesin olmayan sipariş de bölümü gösterir: "ihtiyaç yok"un NEDENİ görünür olmalı.
-            const stoktanKarsilanan = ihtiyac ? (ihtiyac.kalemDurumu || []).filter((d) => d.mamuldenKarsilanan > 0) : [];
-            const ihtiyacVar = !!(ihtiyac && (ihtiyac.kalemler.length > 0 || ihtiyac.recetesizKalem > 0 || ihtiyac.kesin === false || stoktanKarsilanan.length > 0));
+            const koliyeAyrilanlar = ihtiyac ? (ihtiyac.kalemDurumu || []).filter((d) => d.koliyeAyrilan > 0) : [];
+            const serbesttenKarsilanabilir = ihtiyac ? (ihtiyac.kalemDurumu || []).filter((d) => d.serbesttenKarsilanabilir > 0) : [];
+            const ihtiyacVar = !!(ihtiyac && (ihtiyac.kalemler.length > 0 || ihtiyac.recetesizKalem > 0 || ihtiyac.kesin === false || koliyeAyrilanlar.length > 0 || serbesttenKarsilanabilir.length > 0));
 
             const sekmeler = [];
             // SEKME ADINDA EKSİK SAYISI (kullanıcı, 19 Eylül: "eksik miktarın üretimle mi satın
@@ -1247,13 +1248,23 @@ function SiparisCard({ mobilBolumAyari, showToast, siparis, cariler, stok, stokR
                         )}
                       </div>
 
-                      {/* ÜRÜN STOĞUNDAN KARŞILANAN (planlanmamış kalem): serbest mamul stoğu (hazır koli hariç) o kalemi karşılıyorsa
-                          hammadde ihtiyacı doğmaz — burada adedi yazılı ki "ihtiyaç yok" sessiz kalmasın. */}
-                      {stoktanKarsilanan.length > 0 && (
-                        <div data-ihtiyac-urun-stogundan style={{ fontSize: 11, color: "var(--erp-text-2)", marginBottom: 8 }}>
-                          Ürün stoğundan karşılanan (hammadde ihtiyacı doğurmaz): {stoktanKarsilanan.map((d) => {
+                      {/* KOLİYE AYRILDI (GERÇEK AYIRMA): siparişin kendi hazır kolisindeki çift — mevcut ayırma işlemi (233 ile aynı çözüm). */}
+                      {koliyeAyrilanlar.length > 0 && (
+                        <div data-ihtiyac-koliye-ayrildi style={{ fontSize: 11, color: "var(--erp-text-2)", marginBottom: 4 }}>
+                          Bu siparişin hazır kolisine ayrıldı (hammadde ihtiyacı doğurmaz): {koliyeAyrilanlar.map((d) => {
                             const k = (siparis.kalemler || []).find((x) => x.id === d.kalemId) || {};
-                            return `${k.urunAd || ""} ${k.renk || ""} ${k.beden || ""}: ${d.mamuldenKarsilanan}${d.uretilecek > 0 ? ` (üretilecek ${d.uretilecek})` : ""}`;
+                            return `${k.urunAd || ""} ${k.renk || ""} ${k.beden || ""}: ${d.koliyeAyrilan}`;
+                          }).join(" · ")}
+                        </div>
+                      )}
+                      {/* SERBEST STOKTAN KARŞILANABİLİR (HESAP, AYIRMA DEĞİL — kullanıcı, 4 Aralık): planlanmamış kalemin serbest ürün stoğundan
+                          (hazır koliler hariç) karşılanabilecek kısmı ihtiyacı azaltır. Stok tarih sırasıyla siparişler arasında YALNIZ BİR KEZ
+                          paylaştırılır; ama hiçbir şey ayrılmış değildir — gerçek ayırma koli / rezervasyon işlemiyle yapılır. */}
+                      {serbesttenKarsilanabilir.length > 0 && (
+                        <div data-ihtiyac-urun-stogundan style={{ fontSize: 11, color: "var(--erp-text-2)", marginBottom: 8 }}>
+                          Serbest stoktan karşılanabilir (hesaplanan, ayrılmadı — ayırma koli işlemiyle yapılır): {serbesttenKarsilanabilir.map((d) => {
+                            const k = (siparis.kalemler || []).find((x) => x.id === d.kalemId) || {};
+                            return `${k.urunAd || ""} ${k.renk || ""} ${k.beden || ""}: ${d.serbesttenKarsilanabilir}${d.uretilecek > 0 ? ` (üretilecek ${d.uretilecek})` : ""}`;
                           }).join(" · ")}
                         </div>
                       )}
@@ -1263,7 +1274,10 @@ function SiparisCard({ mobilBolumAyari, showToast, siparis, cariler, stok, stokR
                       {(ihtiyac.kesin === false || ihtiyac.kalemler.some((x) => x.kesin === false)) && (
                         <div data-ihtiyac-kesin-degil style={{ background: "var(--erp-orange-bg)", border: "1.5px solid #E1611F", borderRadius: "var(--erp-r-md)", padding: 8, marginBottom: 8, fontSize: 11, color: "#7A3B22", lineHeight: 1.6 }}>
                           <AlertTriangle size={12} color="var(--erp-warn)" style={{ verticalAlign: -2, marginRight: 4 }} />
-                          <b>Hesap kesin değil</b> — {[...(ihtiyac.nedenler || []), ...new Set(ihtiyac.kalemler.flatMap((x) => (x.notlar || []).map((n) => `${x.hammaddeAd}: ${n}`)))].slice(0, 6).join(" · ")}
+                          <b>Hesap kesin değil</b> — bu satırlardan satın alma / rezervasyon kendiliğinden önerilmez.
+                          {[...new Set([...(ihtiyac.nedenler || []), ...ihtiyac.kalemler.flatMap((x) => (x.notlar || []).map((n) => `${x.hammaddeAd}: ${n}`))])].slice(0, 6).map((n, i) => (
+                            <div key={i} data-ihtiyac-neden>{ihtiyacNedenMetni(n)}</div>
+                          ))}
                         </div>
                       )}
                       {/* EKSİ STOK ayrı: ihtiyaç değil kayıt sorunu (giriş görünmüyor) — eksiği büyütmez, ama gizlenmez. */}
