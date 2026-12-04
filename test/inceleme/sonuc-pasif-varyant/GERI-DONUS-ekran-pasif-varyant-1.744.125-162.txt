@@ -1,0 +1,29 @@
+ekran-pasif-varyant · istemci 1.744.125 · şablon b17_162 · hy_surum() = 3 · gerçek yerel PostgreSQL (sahte yanıt yok)
+
+■ 1 · KART-SG (renksiz / boyut; 4 MM ve 8 MM pasif, yalnız iptal edilmiş hareket) — Düzelt açılmadan
+  EKRAN · 
+  ✗ KALDI 1 · kartta 2 pasif varyant adıyla görünüyor (4 MM, 8 MM) — görülen [0,false] · beklenen [2,true]
+
+■ 2 · Düzelt › Renksiz / Ölçüsüz
+  EKRAN · durumlar [] · onay kutusu false · 
+  ✗ KALDI 2a · iki pasif de 'serbest' (uymuyor, sayılmaz); 'Anladım' kutusu var; iptal edilmiş hareket sayısı yazıyor — görülen [[],false,false] · beklenen [["serbest","serbest"],true,true]
+  ✗ KALDI 2b · işletme uyarısı: ayrım artık KULLANILAMAZ, yalnız teknik engel kalkar — görülen [false,false] · beklenen [true,true]
+
+■ 3 · Kutu işaretlenmeden Kaydet
+  bildirim: "KART-SG": Renksiz · Ölçüsüz
+  ✗ KALDI 3 · hiçbir şey gönderilmedi; kart boyut kaldı; ileti kutuyu istiyor — görülen [1,"renksiz/olcusuz",false] · beklenen [0,"renksiz/boyut",true]
+
+■ 4 · Kutu işaretli Kaydet
+  bildirim: "KART-SG": Renksiz · Ölçüsüz
+  SUNUCU · {"surum":12,"alan":"renksiz/olcusuz"} · varyant v-sg-4=false,v-sg-8=false · hareket h-sg-1=true,h-sg-2=true · EKRAN yapı renksiz/olcusuz · pasif 0
+  ✓ 4a · sunucu kabul etti: kart renksiz/olcusuz, sürüm 12; ekran aynı; çakışma şeridi yok
+  ✗ KALDI 4b · pasif varyantlar SİLİNMEDİ (pasif), iptal edilmiş geçmiş DURUYOR; kartta hâlâ görünür — görülen ["v-sg-4=false,v-sg-8=false","h-sg-1=true,h-sg-2=true",0] · beklenen ["v-sg-4=false,v-sg-8=false","h-sg-1=true,h-sg-2=true",2]
+
+■ 5 · KART-SK (belirlenmemiş; pasif 4 MM'de GEÇERLİ +7 hareket = stok 7) › Belirle › Renksiz / Ölçüsüz
+  EKRAN · durumlar [] · 
+  ✗ KALDI 5a · pasif ENGELLİYOR ve nedeni yazıyor; onay kutusu yok — görülen [[],false,false] · beklenen [["engel"],false,true]
+  bildirim: KR122: "KART-SK" hammaddesinin 1 varyantı (1 pasif) seçilen renk / ölçü kullanımına uymuyor (ör. kart ÖLÇÜSÜZ, varyant bir ölçü kaydına bağlı); pasif varyant sayılıyor çünkü: stoğu var (7) — önce varyantları düzeltin. Hiçbir şey kaydedilmedi.
+  ✓ 5b · Kaydet → KR122 iletisi (pasif sayıldığı ve nedeni); kart değişmedi
+  ✓ sayfa hatası yok
+
+SONUÇ: 3 geçti · 6 kaldı

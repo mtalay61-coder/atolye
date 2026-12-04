@@ -1,0 +1,29 @@
+ekran-pasif-varyant · istemci 1.744.124 · şablon b17_162 · hy_surum() = 3 · gerçek yerel PostgreSQL (sahte yanıt yok)
+
+■ 1 · KART-SG (renksiz / boyut; 4 MM ve 8 MM pasif, yalnız iptal edilmiş hareket) — Düzelt açılmadan
+  EKRAN · Pasif varyantlar (2): 4 MM, 8 MM — kartın listesinde görünmez; kayıt ve iptal edilmiş geçmiş onlarda durur, silinmez.
+  ✓ 1 · kartta 2 pasif varyant adıyla görünüyor (4 MM, 8 MM)
+
+■ 2 · Düzelt › Renksiz / Ölçüsüz
+  EKRAN · durumlar ["serbest","serbest"] · onay kutusu true · Pasif varyantlar (2): 4 MM, 8 MM — kartın listesinde görünmez; kayıt ve iptal edilmiş geçmiş onlarda durur, silinmez. • 4 MM · 1 iptal edilmiş hareket — seçilen yapıya uymuyor (kart ÖLÇÜSÜZ, varyant bir ölçü kaydına bağlı); stok 0, geçerli hareket / açık rezervasyon / verilmiş iş bağı yok — yapı denetiminde sayılmaz. Değişiklikten sonra yeniden açılamaz, eski fişi geri alınamaz. • 8 MM · 1 iptal edilmiş hareket — seçilen yapıya uymuyor (kart ÖLÇÜSÜZ, varyant bir ölçü kaydına bağlı); stok 0, geçerli hareket / açık rezervasyon / verilmiş iş bağı yok — yapı denetiminde sayılmaz. Değişiklikten son
+  ✓ 2a · iki pasif de 'serbest' (uymuyor, sayılmaz); 'Anladım' kutusu var; iptal edilmiş hareket sayısı yazıyor
+  ✓ 2b · işletme uyarısı: ayrım artık KULLANILAMAZ, yalnız teknik engel kalkar
+
+■ 3 · Kutu işaretlenmeden Kaydet
+  bildirim: Pasif varyantların ayrımı bu seçimle kullanılamaz hâle gelecek — önce altındaki "Anladım" kutusunu işaretleyin. Hiçbir şey kaydedilmedi.
+  ✓ 3 · hiçbir şey gönderilmedi; kart boyut kaldı; ileti kutuyu istiyor
+
+■ 4 · Kutu işaretli Kaydet
+  bildirim: "KART-SG": Renksiz · Ölçüsüz
+  SUNUCU · {"surum":12,"alan":"renksiz/olcusuz"} · varyant v-sg-4=false,v-sg-8=false · hareket h-sg-1=true,h-sg-2=true · EKRAN yapı renksiz/olcusuz · pasif 2
+  ✓ 4a · sunucu kabul etti: kart renksiz/olcusuz, sürüm 12; ekran aynı; çakışma şeridi yok
+  ✓ 4b · pasif varyantlar SİLİNMEDİ (pasif), iptal edilmiş geçmiş DURUYOR; kartta hâlâ görünür
+
+■ 5 · KART-SK (belirlenmemiş; pasif 4 MM'de GEÇERLİ +7 hareket = stok 7) › Belirle › Renksiz / Ölçüsüz
+  EKRAN · durumlar ["engel"] · Pasif varyantlar (1): 4 MM — kartın listesinde görünmez; kayıt ve iptal edilmiş geçmiş onlarda durur, silinmez. • 4 MM · 0 iptal edilmiş hareket — seçilen yapıya uymuyor (kart ÖLÇÜSÜZ, varyant bir ölçü kaydına bağlı) ve değişikliği ENGELLİYOR: stoğu var (7)
+  ✓ 5a · pasif ENGELLİYOR ve nedeni yazıyor; onay kutusu yok
+  bildirim: KR122: "KART-SK" hammaddesinin 1 varyantı (1 pasif) seçilen renk / ölçü kullanımına uymuyor (ör. kart ÖLÇÜSÜZ, varyant bir ölçü kaydına bağlı); pasif varyant sayılıyor çünkü: stoğu var (7) — önce varyantları düzeltin. Hiçbir şey kaydedilmedi.
+  ✓ 5b · Kaydet → KR122 iletisi (pasif sayıldığı ve nedeni); kart değişmedi
+  ✓ sayfa hatası yok
+
+SONUÇ: 9 geçti · 0 kaldı

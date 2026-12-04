@@ -16753,6 +16753,46 @@ Ayrıntı ve sonuçlar: `stok-v2/guvenlik/30-BIRLIKTE-KURULUM.md` "2. TUR". Ger�
   Dört paketle de AÇIK (`test/inceleme/b3b-olc.js`).
 - Yeni worktree / konteyner yeniden başlayınca: `pg_ctlcluster 16 main start`; şablonlar `aday_a` (3 paket), `aday_a4` (+31), `aday_m3` (inc_tam + 4).
 
+## PASİF VARYANT ve KART YAPISI DEĞİŞİKLİĞİ (v1.744.124 + sunucu 162, 4 Aralık — dal `claude/pasif-varyant-yapi`, yayınlanmadı, KURULMADI)
+
+Canlı bulgu (kullanıcı, Sünger; salt okur sorguyla doğrulandı): renksiz / boyut kartta boyutlar silinmiş; iki varyant (4 MM, 8 MM) PASİF,
+stok 0, geçerli hareket 0, 10'ar İPTAL edilmiş hareket. Kart "0 varyant" gösteriyor, "Ölçüsüz"e geçiş KR122 ("2 varyantı … uymuyor").
+Neden: köprü (stk_yaz varyantKaldir / stk_varyant_kaldir) hareketi — iptal edilmiş de olsa — olan varyantı SİLMEZ, pasife alır; 156 KR122
+pasifleri de sayar; kart pasifleri göstermiyordu. Çöp kutusu: renk / boyut silme çöpe hiç kayıt atmaz (yalnız bütün ürün) — kayıp yok.
+Kullanıcı kararı: A+B yerel hazırlık; "Pasif varyant ancak stok sıfır, geçerli hareket yok, açık rezervasyon ve verilmiş iş bağı yoksa yapı
+denetiminden çıkarılabilsin. İptal edilmiş geçmiş silinmesin." · "Eski fişi geri alma / yeniden etkinleştirme veya varyantı açma yoluyla yeni
+kart yapısına aykırı stok oluşamasın" · "Sünger ölçüsüz yapılınca 4 MM / 8 MM ayrımı artık kullanılamaz. Bu teknik engeli kaldırır; işletme
+açısından doğru seçim olduğunu göstermez." · canlı veri / main / surum.json / sunucu kurulumu beklesin.
+- BULGU (156'da açık değil ama B'nin önkoşulu): hy_varyant_koru yalnız insert / renk-ölçü değişikliğinde çalışıyordu — pasif varyantın
+  ETKİNLEŞMESİ (`aktif` false→true: stk_varyant_ac, stk_yaz varyantAc) denetlenmiyordu; stk_yaz aynı hareket satırını yeniden gönderince
+  `iptal = false` yapıyor (eski fişi geri alma). 156'da KR122 pasifleri saydığı için zararsızdı; pasif istisnası bunları açardı.
+- SUNUCU 162 (`stok-v2/guvenlik/162-pasif-varyant-yapi-uygula.sql`, 156'dan SONRA): `hy_pasif_varyant_engeli` (NULL = serbest: pasif,
+  stok 0, iptal edilmemiş hareketi yok, açık rezervasyon yok — kimlikle; rezervasyonun ölçü / renk kimliği boşsa "ait olabilir" sayılır —,
+  kartta verilmiş / tamir malzeme bağı yok — adla tutulduğu için kart düzeyinde); KR122 serbest pasifleri atlar, iletide "(N pasif)" ve
+  pasifin nedeni; hy_varyant_koru `aktif`i de izler (yapıya aykırı pasif yeniden etkinleşemez, KR120); YENİ hy_hareket_koru (stk_hareket:
+  geçerli hâle gelen satır — yeni / iptali kaldırılan / varyantı değişen — varyantı kartın yapısına uymalı, KR126); hy_pasif_varyantlar
+  (istemci listesi); hy_surum 3. Eşzamanlılık: koruma kartı FOR SHARE, yapı değişikliği FOR UPDATE alır.
+- GERİ ALMA `162-pasif-varyant-yapi-geri-al.sql`: yalnız KR122'yi 156'daki katı hâline döndürür; etkinleştirme ve hareket korumaları KALIR
+  (162 ile değiştirilmiş kartın pasifleri yeniden açılmasın). Veri yazmaz. UYARI: 162'den SONRA 156 yeniden çalıştırılırsa etkinleştirme
+  koruması düşer (hy_surum 2) — 162 hemen yeniden çalıştırılmalı (sınama GA6–GA8).
+- İSTEMCİ 1.744.124 (057): kartta "Pasif varyantlar (N): …" (kimlik deposundan; satır açılınca 162 varsa sunucudan engel nedeniyle); seçime
+  göre her pasif "uyuyor" / "ENGELLİYOR: neden" / "sayılmaz — yeniden açılamaz, eski fişi geri alınamaz"; sayılmayan uymayan pasif varsa
+  "Anladım: … ayrımı bu kartta artık KULLANILAMAZ … işletme açısından doğru seçim olduğunu göstermez" kutusu işaretlenmeden Kaydet
+  hiçbir şey göndermez. 156'lı sunucuda pasifler "engel (sunucu 156 sayar)" görünür, davranış değişmez. HY_KODLARI'na KR126.
+- SINAMALAR (`test/inceleme/sonuc-pasif-varyant/`): sunucu `pasif-varyant-sina.sh` 162: 38/38 (koşullar S1–S10, Sünger Y0–Y3,
+  etkinleştirme E1–E4, hareket H1–H8, eşzamanlılık C1–C5 gerçek kilit beklemesiyle, gerileme G1–G3); 156 (önce): 12/38 — Y1 KR122 (canlı
+  durumun aynısı). 156'nın kendi sınaması 156 ve 162'de 98/98, çıktı AYNI. Geri alma 8/8 (`GERI-AL-162.txt`). Ekran (gerçek PG)
+  `ekran-pasif-varyant.js`: 124@162 9/9, 124@156 6/6 (pasifler "engel: sunucu 156 sayar", KR122 aynen), 125@162 3/9 (BEKLENEN: pasif görünmez, onay
+  yok, Sünger uyarısız ölçüsüz olur — sunucu verisi doğru: pasif ve iptal kalır). Gerileme 124@162: Belirle sürüm 18/18, bekleyen 12/12;
+  `ekran-hammadde-yapi-eski-istemci.js` 1.744.119 arayüzü için yazılmış (eski "renk ekle" düğmesi) — yeni istemciyle koşulmaz. Tam koşu temiz (284 AYNI).
+- ADAY 1.744.124 SHA-256 `7180f62f98f347d746323f5dc78586eecd9623d71f1c0adeb3c6e8ca60bf3f11`. GERİ DÖNÜŞ 1.744.125 (= 1.744.120 kodu; fark
+  yalnız sürüm satırları) `dbfb56f92edb8e4a83f40507738fce8e6bae08f13d969048bf688cdd3c7b3dce`.
+- KURULUM SIRASI ÖNERİSİ: önce istemci 1.744.124 yayına, SONRA 162. Tersi olursa yayındaki istemci (onay kutusu yok) Sünger'i uyarısız
+  ölçüsüz yapabilir (sunucu doğru davranır, yalnız işletme uyarısı görünmez). #394 (1.744.122) ile birlikte: hangisi ikinci birleşirse sürüm
+  satırları / DEVAM-NOTU başlığı yeniden düzenlenir ve geri dönüşü o andaki yayındaki koda göre yeniden derlenir.
+- AÇIK (karar): reçete satırının pasif varyanta (ölçü kimliğiyle) bağlı olması serbestliği engellemiyor — belirlenmiş kartta KR121 zaten
+  reçetedeki kartı kilitler; ilk belirlemede 156 gibi reçete denetlenmez.
+
 ## BELİRLE SONRASI SÜRÜM ÇAKIŞMASI (4 Aralık, v1.744.120 — Claude Code oturumu)
 
 **Şikâyet (canlı 1.744.118, kullanıcı):** Stok kartında renk / ölçü kullanımı "Belirle" → kaydedildikten hemen sonra turuncu şerit "Bu kaydı
