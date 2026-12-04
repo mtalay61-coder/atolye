@@ -1,0 +1,37 @@
+ekran-hammadde-yapi-bekleyen · istemci 1.744.118 · şablon b17_156 · hy_surum() = 2 · gerçek yerel PostgreSQL (sahte yanıt yok)
+
+■ 7 · AYNI KART · KART-P: stok kodu "P-01" yazılamıyor (503 → bekleyen), sonra aynı kartta Belirle, sonra bağlantı düzeliyor
+  bekleyen · {"tablo":["stok:items"],"kart":["h-p"]} · ekran ∅/∅ · kod P-01 · sunucu ∅/∅ · kod 
+  Belirle · RPC ["200"] · PATCH ["h-p@11→503","h-p@11→503"] · bildirim: "KART-P": Renksiz · Ölçüsüz
+  ✗ KALDI 7a1 · kartın kendi değişikliği gitmemişken Belirle HİÇBİR ŞEY göndermedi (RPC yok) ve nedeni söyledi — görülen [["200"],false,false] · beklenen [[],true,true]
+  ekran renksiz/olcusuz · kod P-01 (yapı renksiz/olcusuz) · yerel renksiz/olcusuz · kod P-01 · sunucu renksiz/olcusuz · kod  · şerit false
+  ✓ 7a · bekleyen yazma varken yerel değişiklik ekranda ve yerel kopyada duruyor
+  bağlantı düzeldi · PATCH ["h-p@11→0 satır"] · RPC [] · bekleyen {"tablo":["stok:items"],"kart":["h-p"]} · şerit true
+  ekran renksiz/olcusuz · kod P-01 · sunucu renksiz/olcusuz · kod 
+  ✗ KALDI 7b · sonunda sunucu: kod P-01 + renksiz/olcusuz; P-01 bir kez yazıldı (çift yazma yok) — görülen ["","renksiz/olcusuz",0] · beklenen ["P-01","renksiz/olcusuz",1]
+  ✗ KALDI 7c · çakışma şeridi yok; ekran = sunucu; bekleyen defter boş — görülen [true,"renksiz/olcusuz · kod P-01",["stok:items"]] · beklenen [false,"renksiz/olcusuz · kod P-01",[]]
+  (sayfa yenileniyor · bekleyen {"tablo":["stok:items"],"kart":["h-p"]})
+
+■ 8 · BAŞKA KART · KART-Q'da "Q-01" bekliyor (503), KART-R'de Belirle, sonra bağlantı düzeliyor
+  bekleyen · {"tablo":["stok:items"],"kart":["h-q"]}
+  KART-R Belirle · RPC ["200"] · PATCH ["h-q@11→503","h-q@11→503","h-r@11→503"] · bildirim: "KART-R": Renksiz · Ölçüsüz
+  KART-Q ekran ∅/∅ · kod Q-01 · KART-R ekran renksiz/olcusuz · kod  · sunucu Q ∅/∅ · kod  · R renksiz/olcusuz · kod 
+  ✓ 8a · R'de işlev kabul etti; Q'nun bekleyen yerel değişikliği ekranda ezilmedi
+  bağlantı düzeldi (-1 sn) · PATCH ["h-q@11→1 satır","h-r@11→0 satır"] · bekleyen {"tablo":["stok:items"],"kart":["h-q","h-r"]} · şerit true · bildirim: 
+  ekran Q ∅/∅ · kod Q-01 · R renksiz/olcusuz · kod  · sunucu Q ∅/∅ · kod Q-01 · R renksiz/olcusuz · kod 
+  ✗ KALDI 8b · sunucu: Q kod Q-01 (bir kez), R renksiz/olcusuz; R'ye hiç ürün PATCH'i yok — görülen ["Q-01",1,"renksiz/olcusuz",2] · beklenen ["Q-01",1,"renksiz/olcusuz",0]
+  ✗ KALDI 8c · ekran = sunucu (Q ve R); şerit yok; bekleyen boş — görülen ["∅/∅ · kod Q-01","renksiz/olcusuz · kod ",true,["stok:items"]] · beklenen ["∅/∅ · kod Q-01","renksiz/olcusuz · kod ",false,[]]
+  ✓ 8d · bu cihazın değişikliği için 'Başka cihazdan güncellendi' denmedi
+  (sayfa yenileniyor · bekleyen {"tablo":["stok:items"],"kart":["h-q","h-r"]})
+
+■ 9 · OKUMA HATASI · KART-S: Belirle kabul, ardından ürün okuması 503; sonra bağlantı düzeliyor; sonra stok kodu "S-01"
+  Belirle · RPC ["200"] · PATCH ["h-s@11→0 satır"] · düşen okuma 1 · bildirim: "KART-S": Renksiz · Ölçüsüz
+  ekran renksiz/olcusuz · kod  · sunucu renksiz/olcusuz · kod  · şerit true
+  ✗ KALDI 9a · işlev kabul etti, okuma düştü; ileti 'sunucuda kaydedildi … okunamadı' diyor; PATCH yok — görülen [["200"],true,false,["h-s@11→0 satır"]] · beklenen [["200"],true,true,[]]
+  bağlantı düzeldi · ekran 0 sn içinde renksiz/olcusuz · kod  · PATCH [] · şerit true
+  ✗ KALDI 9b · bağlantı düzelince ekran kendiliğinden sunucu değerine geldi; arada PATCH yok; şerit yok — görülen [true,[],true] · beklenen [true,[],false]
+  stok kodu "S-01" · PATCH ["h-s@11→0 satır"] · şerit true · sunucu renksiz/olcusuz · kod  · ekran renksiz/olcusuz · kod S-01
+  ✗ KALDI 9c · sonraki düzenleme güncel sürümle (12) tek PATCH; şerit yok; ekran = sunucu — görülen [["h-s@11→0 satır"],true,"renksiz/olcusuz · kod S-01",12] · beklenen [["h-s@12→1 satır"],false,"renksiz/olcusuz · kod S-01",13]
+  ✓ sayfa hatası yok
+
+SONUÇ: 4 geçti · 8 kaldı
