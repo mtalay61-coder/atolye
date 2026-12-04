@@ -84,6 +84,11 @@ Geri dönüş istemcisinin ekranında görünmeyen şey: kartın seçilmiş yap�
 
 ## 5. Karar bekleyen (kullanıcı)
 
+**Kart A silme denemesi (4 Aralık, canlı, kullanıcı uygulamadan):** ürün silme KR055 ile reddedildi (9 stok hareketi, hepsi İPTAL, net 0),
+ama AYNI işlemde iki varyant sunucuda PASİF oldu (önce etkin). Stok etkilenmedi. Bulgu (1.744.114 kodu): (a) silme tek işlem değil — ürün
+reddedilirken varyant değişikliği geçti; (b) sunucu reddetse de "Ürün silindi" bildirimi çıktı. Düzeltme ayrı iş, onaysız yapılmadı.
+Kart A şimdi: belirlenmemiş, 2 pasif varyant (renksiz/ölçüsüz + renkli/ölçüsüz) → hâlâ KARIŞIK; boş bırakılırsa bugünkü gibi çalışır.
+
 **Canlı 159 sonucu (4 Aralık, salt okur; ham adlar depoya yazılmadı):** 22 hammadde kartı, hepsi belirlenmemiş (∅/∅), pasif varyant 0,
 reçete satırı 0 (bölüm 3 boş). 20 kartta TAM BİR seçenek uyuyor (dağılım: renkli/ölçüsüz 9 · renkli/boyut 5 · renkli/beden 2 · renksiz/boyut 2 ·
 renksiz/beden 1 · renksiz/ölçüsüz 1). Karışık 2 kart: Kart A (deneme) — renksiz/ölçüsüz 1 + renkli/ölçüsüz 1, stok 0 · Kart B — 4 renk × (ölçüsüz
