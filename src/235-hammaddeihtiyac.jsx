@@ -1,4 +1,4 @@
-function HammaddeIhtiyacSekmesi({ kurlar, siparisler, stok, uretim, onGoToSiparis, onGoToUrun, onGoToUretim, cariler, onPlanlaHammaddeSatinAlma, sadeceUretimPlanli, aciklamaMetni, bosDurumMetni, hedefHammadde, onHedefTuketildi, showToast }) {
+function HammaddeIhtiyacSekmesi({ koliler, kurlar, siparisler, stok, uretim, stokRezervasyonlari, onGoToSiparis, onGoToUrun, onGoToUretim, cariler, onPlanlaHammaddeSatinAlma, sadeceUretimPlanli, aciklamaMetni, bosDurumMetni, hedefHammadde, onHedefTuketildi, showToast }) {
   const [acikHammadde, setAcikHammadde] = useState(null);
   const [sadeceEksik, setSadeceEksik] = useState(true);
   const [arama, setArama] = useState("");
@@ -72,10 +72,13 @@ function HammaddeIhtiyacSekmesi({ kurlar, siparisler, stok, uretim, onGoToSipari
     }
   }
 
-  const mrpSonuclari = mrpHesapla(siparisler || [], stok || [], uretim || [], sadeceUretimPlanli, kurlar || {}).map((r) => {
-    const kaynakIdler = new Set(r.kaynaklar.map((k) => k.siparisId));
+  // ORTAK ÇEKİRDEK (Planlama bütünlüğü): ihtiyaç, ayrılan, yoldaki ve net eksik sipariş kartıyla AYNI dağıtımdan (056). Net eksik
+  // artık "eksik − bu siparişlere ait bütün yoldaki" (2 hane) değil, çekirdeğin sipariş başına dağıttığı yoldaki düşülmüş net;
+  // `satinAlma` yalnız gösterim için (hangi alış fişleri yolda) kalır.
+  const mrpSonuclari = mrpHesapla(siparisler || [], stok || [], uretim || [], sadeceUretimPlanli, kurlar || {}, stokRezervasyonlari || [], koliler || []).map((r) => {
+    const kaynakIdler = new Set(r.kaynaklar.map((k) => k.siparisId).filter(Boolean));
     const satinAlma = hammaddeSatinAlmaDurumu(r.hammaddeUrunId, r.renk, r.beden, kaynakIdler, siparisler || []);
-    const netEksik = Math.round(Math.max(0, r.eksikMiktar - satinAlma.yolda) * 100) / 100;
+    const netEksik = r.net != null ? r.net : stokYuvarla(Math.max(0, r.eksikMiktar - satinAlma.yolda));
     return {
       ...r, satinAlma, netEksik,
       netEksikMaliyet: Math.round(netEksik * (r.alisFiyatiTL != null ? r.alisFiyatiTL : (r.alisFiyati || 0)) * 100) / 100,
@@ -222,9 +225,21 @@ function HammaddeIhtiyacSekmesi({ kurlar, siparisler, stok, uretim, onGoToSipari
           {aciklamaMetni || (
             <>
               Bekleyen (henüz tam karşılanmamış) satış siparişlerine göre gereken hammadde, mevcut stokla karşılaştırılıyor.
-              Satınalmaya planlanmış kalemler hariç tutulur (dışarıdan hazır gelecekleri için); üretime planlanıp
-              zaten tamamlanmış prosesler tekrar sayılmaz.
+              Satınalmaya planlanmış kalemler hariç tutulur (dışarıdan hazır gelecekleri için); üretime planlanmış kalemlerde
+              yalnız KALAN iş sayılır (teslim alınmış beden / proses, açık iş, elle verilen ayrı).
             </>
+          )}
+          {/* KAPSAM AÇIK (Planlama bütünlüğü): bu ekran sipariş kartı ve rezervasyon deposuyla aynı hesaptan okur (056). */}
+          <div data-ihtiyac-kapsam style={{ marginTop: 4 }}>Kapsam: {sadeceUretimPlanli ? IHTIYAC_KAPSAM.mrpUretimPlanli : IHTIYAC_KAPSAM.mrp}</div>
+          {mrpSonuclari.some((r) => (r.kapsamNotlari || []).length) && (
+            <div data-ihtiyac-siparissiz-emir style={{ marginTop: 4 }}>
+              Siparişe bağlı olmayan açık üretim emirleri de sayıldı: {[...new Set(mrpSonuclari.flatMap((r) => r.kapsamNotlari || []))].slice(0, 4).join(" · ")}
+            </div>
+          )}
+          {mrpSonuclari.some((r) => r.kesin === false) && (
+            <div data-ihtiyac-kesin-degil style={{ marginTop: 4, color: "var(--erp-warn)", fontWeight: 600 }}>
+              Hesap kesin değil ({mrpSonuclari.filter((r) => r.kesin === false).length} hammadde): {[...new Set(mrpSonuclari.filter((r) => r.kesin === false).flatMap((r) => (r.notlar || []).map((n) => `${r.hammaddeAd}: ${n}`)))].slice(0, 4).join(" · ")}
+            </div>
           )}
         </div>
         <div style={{ marginLeft: "auto", display: "grid", gap: 6, justifyItems: "end" }}>
@@ -510,7 +525,7 @@ function HammaddeIhtiyacSekmesi({ kurlar, siparisler, stok, uretim, onGoToSipari
                             if (!r) return;
                             r.satinAlma.acikFisler.forEach((f) => {
                               if (!satirFisIndex[f.alisSiparisId]) satirFisIndex[f.alisSiparisId] = { ...f, payYolda: 0 };
-                              satirFisIndex[f.alisSiparisId].payYolda = Math.round((satirFisIndex[f.alisSiparisId].payYolda + f.payYolda) * 100) / 100;
+                              satirFisIndex[f.alisSiparisId].payYolda = stokYuvarla(satirFisIndex[f.alisSiparisId].payYolda + f.payYolda);
                             });
                           });
                           const satirAcikFisler = Object.values(satirFisIndex);
@@ -645,10 +660,10 @@ function HammaddeIhtiyacSekmesi({ kurlar, siparisler, stok, uretim, onGoToSipari
                           verir — yani "bu hammaddeden ne kadar almam gerekiyor" tek bakışta okunur. */}
                       {renkGruplari.length > 1 && (() => {
                         const sutunToplam = (b) =>
-                          Math.round(renkGruplari.reduce((s, rgx) => s + (rgx.bedenIndex[b] ? rgx.bedenIndex[b].fark : 0), 0) * 100) / 100;
-                        const genelFark = Math.round(tumBedenler.reduce((s, b) => s + sutunToplam(b), 0) * 100) / 100;
-                        const genelNetEksik = Math.round(g.sonuclar.reduce((s, r) => s + r.netEksik, 0) * 100) / 100;
-                        const genelYolda = Math.round(g.sonuclar.reduce((s, r) => s + r.satinAlma.yolda, 0) * 100) / 100;
+                          stokYuvarla(renkGruplari.reduce((s, rgx) => s + (rgx.bedenIndex[b] ? rgx.bedenIndex[b].fark : 0), 0));
+                        const genelFark = stokYuvarla(tumBedenler.reduce((s, b) => s + sutunToplam(b), 0));
+                        const genelNetEksik = stokYuvarla(g.sonuclar.reduce((s, r) => s + r.netEksik, 0));
+                        const genelYolda = stokYuvarla(g.sonuclar.reduce((s, r) => s + r.satinAlma.yolda, 0));
                         return (
                           <tfoot>
                             <tr style={{ borderTop: "2px solid var(--erp-line)", background: "var(--erp-panel)" }}>
@@ -696,11 +711,11 @@ function HammaddeIhtiyacSekmesi({ kurlar, siparisler, stok, uretim, onGoToSipari
                       .filter(Boolean)
                       .map((r) => {
                         const anahtar = `${rg.renk}::${r.beden}`;
-                        const miktar = Math.round((parseFloat(satinAlmaMiktarlari[anahtar]) || 0) * 100) / 100;
+                        const miktar = stokYuvarla(parseFloat(satinAlmaMiktarlari[anahtar]) || 0);
                         return { r, renk: rg.renk, anahtar, miktar, rezervasyonlar: hammaddeRezervasyonDagit(r.kaynaklar, miktar) };
                       }));
                     const secilenler = satirlar.filter((x) => x.miktar > 0);
-                    const toplamMiktar = Math.round(secilenler.reduce((s, x) => s + x.miktar, 0) * 100) / 100;
+                    const toplamMiktar = stokYuvarla(secilenler.reduce((s, x) => s + x.miktar, 0));
                     const tahminiTutar = Math.round(secilenler.reduce((s, x) => s + x.miktar * (x.r.alisFiyati || 0), 0) * 100) / 100;
 
                     // Rezervasyon özeti: seçilen TÜM bedenlerin payları, satış siparişi bazında birleştirilir.
@@ -708,7 +723,7 @@ function HammaddeIhtiyacSekmesi({ kurlar, siparisler, stok, uretim, onGoToSipari
                     secilenler.forEach((x) =>
                       x.rezervasyonlar.forEach((rz) => {
                         if (!rezOzetIndex[rz.siparisId]) rezOzetIndex[rz.siparisId] = { siparisId: rz.siparisId, siparisNo: rz.siparisNo, miktar: 0 };
-                        rezOzetIndex[rz.siparisId].miktar = Math.round((rezOzetIndex[rz.siparisId].miktar + rz.miktar) * 100) / 100;
+                        rezOzetIndex[rz.siparisId].miktar = stokYuvarla(rezOzetIndex[rz.siparisId].miktar + rz.miktar);
                       })
                     );
                     const rezOzeti = Object.values(rezOzetIndex).sort((a, b) => b.miktar - a.miktar);
@@ -898,7 +913,7 @@ function HammaddeIhtiyacSekmesi({ kurlar, siparisler, stok, uretim, onGoToSipari
                                   </thead>
                                   <tbody>
                                     {satirGruplari.map((sg) => {
-                                      const satirToplami = Math.round(tumMamulBedenler.reduce((s, mb) => s + (sg.bedenler[mb] || 0), 0) * 100) / 100;
+                                      const satirToplami = stokYuvarla(tumMamulBedenler.reduce((s, mb) => s + (sg.bedenler[mb] || 0), 0));
                                       return (
                                         <tr key={sg.anahtar} style={{ borderTop: "1px solid var(--erp-line-soft)" }}>
                                           <td style={{ padding: "5px 8px", position: "sticky", left: 0, background: "#fff", zIndex: 1 }}>

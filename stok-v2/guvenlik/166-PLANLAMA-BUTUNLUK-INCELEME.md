@@ -76,19 +76,64 @@ SAT-1013 kartının hammadde bölümü bu eksikleri göstermeli.
 İstemcide üretim başına GERÇEK tüketimi toplayan bir işlev yok — 1 ve 7'nin düzeltmesi bunu gerektirir (165'in `har` / `plan` bölümleri sunucu
 tarafındaki karşılığıdır).
 
-## Kalan 2 / 3 haneli miktar yuvarlamaları (Planlama dalında ortak kurala çekilecek)
+## Miktar yuvarlamaları — 1.744.131'de ortak kurala çekildi (`stokYuvarla`, 6 hane)
 
-| Yer | Ne |
+| Yer | Ne | Durum |
+|---|---|---|
+| 055 (kart) | rezerve / eksik / netEksik ×1000 | çekirdekten geliyor (6 hane) |
+| 230 (MRP) fark, 235 netEksik | ×100 | çekirdekten geliyor (6 hane) |
+| 235 satın alma miktarı (KAYDEDİLİR), toplamlar, rezervasyon özeti, matris toplamları | ×100 | `stokYuvarla` |
+| 220 `hammaddeSatinAlmaDurumu`, `hammaddeRezervasyonDagit`, dağıtım ara toplamları | ×100 | `stokYuvarla` |
+
+Para satırları (maliyet / tutar, 2 hane) bilerek DOKUNULMADI. 340:1928/1939 (hazır çift toplamı) başka modül, kapsam dışı. 235 `fmt`
+yalnız gösterim (2 hane): 1,01 Koli 1,01 olarak görünür, 0,01 fark gizlenmez.
+
+## Düzeltme — 1.744.131 (yerel, yayınlanmadı)
+
+**Tek çekirdek: `src/056-ihtiyac-cekirdek.jsx`.** Kart (055 `siparisHammaddeIhtiyaci` → 340), MRP (230 `mrpHesapla` → 235) ve
+Rezervasyon deposu (230 `RezervasyonDeposu` → 020 `stokDurumu`) aynı `ortakIhtiyacHesapla` sonucunu okur. Kapsam her ekranda yazılı
+(`IHTIYAC_KAPSAM`):
+
+| Ekran | Kapsam |
 |---|---|
-| 055:72-74, 80 | rezerve / rezerveAcik / eksik / netEksik ×1000 |
-| 230:120 | fark ×100 — 0,004'lük ihtiyaç kaybolur |
-| 235:78 | MRP netEksik ×100 |
-| 235:699 | satın alma miktarı ×100 (KAYDEDİLİR) |
-| 220:77-81, 101-105, 110 | `hammaddeSatinAlmaDurumu` |
-| 220:120, 151, 152 | `hammaddeRezervasyonDagit` |
-| 220:178, 213-230 | satın alma / dağıtım ara toplamları |
+| Sipariş kartı | bu siparişin kalan üretim ihtiyacı; önce siparişe ayrılan stok ve yoldaki alış, sonra tarih sırasıyla serbest stok |
+| MRP (Planlama) | bütün açık satış siparişleri + siparişsiz açık emirler; süzgeçle yalnız üretime planlı kısım |
+| Rezervasyon deposu | defterdeki ayrılan miktar, sahibinin kalan ihtiyacıyla sınırlı; fazlası "ihtiyaçtan fazla ayrılmış" |
 
-Kapsam dışı: 340:1903, 1914 (başka modül); para satırları (8 yer) — miktar değil.
+**Hesap "tüketileni toplamdan çıkar" DEĞİL; kalan iş üzerinden:**
+- `yeniIs` — henüz verilmemiş iş (hedef = beden adedi − önceki proseslerin hurdası) × reçete;
+- `acikIs` — verilmiş, teslimi beklenen iş × reçete; `elleAcik` — açık işte elle verilen miktar (iş başına, anahtar başına bir kez);
+- `tamirAcik` — yalnız tamirin hammaddeleri; `tamirBekleyenAdet` — tamire dönen ama işi verilmemiş adet (kesin değil);
+- tamamlanan beden / proses ihtiyaç doğurmaz; fire (hurda) bir sonraki prosesin hedefinden düşer.
+- Gerçekleşen tüketim ve iade / ek hareketlerden (uretimId) ayrıca gösterilir, ihtiyaçtan ÇIKARILMAZ: fazla tüketim kalan üretimin
+  ihtiyacını kapatmaz.
+- Eksi stok kullanılabilir 0 sayılır, ayrıca "stok EKSİ" uyarısı; rezervasyonda dağıtılmaz.
+- Bağ / kaynak eksikse (emir, beden dağılımı, hammadde kartı, reçete, kutu seçimi, akışta olmayan proses, teslim kaydı olmadan
+  tamamlanan adım, sonuç / fiş no'suz tamamlanan iş, Satınalma planının alış siparişi) "Hesap kesin değil" + neden; sayı gösterilir,
+  sessizce 0 verilmez.
+- İptal edilen siparişin / siparişsiz açık emri MRP'de ayrı satır (nedeniyle); alış rezervasyonu bunlara yazılmaz.
+- MRP kaynak listesi kalem payıyla: yalnız hammaddeyi gerçekten doğuran kalemler (satın alınan ürün, ürün stoğundan karşılanan,
+  sevk edilmiş kalem girmez).
+
+**Kabul (birim testi `test/birim-ortak-ihtiyac.js`, kosu.sh'ye eklendi):** SAT-1013 biçimli kurguda kalan ihtiyaç 0, net tedarik 0,
+Koli gerçekleşen 1,01 (planlanan 1,0; fark görünür), eksi stok ayrı; kısmi teslim; hurda / tamir; iki siparişin aynı stoğu paylaşması;
+ürün stoğundan karşılama; kısmi alış; iptal; geri alma; eksik bağlar; siparişsiz emre rezervasyon yazılmaması; 0,125 payın korunması.
+
+**Bilinçli davranış değişiklikleri ve altın / senaryo notları (1.744.131):**
+- Planlanmamış kalem serbest ÜRÜN stoğundan karşılanır (233 Mamul Deposu ile aynı kural; hazır kolideki mal serbest sayılmaz —
+  koliler kart / MRP / depoya geçirildi). Kart "Ürün stoğundan karşılanan" satırında adedi yazar; ihtiyaç sessizce kaybolmaz.
+  `senaryo-renk-basligi-uretim` ve `senaryo-hammadde-durum-renk` başlık / renk ölçüyor, bu kuralı değil: fikstürde Bot ürün stoğu
+  (ve stoğu türeten hareketleri) sıfırlandı — altınlar DEĞİŞMEDİ.
+- Kalemde plan yazılmamış ama emir siparişe `rezervasyonSiparisId` ile bağlıysa kalem o emirle üretiliyor sayılır (ikinci kez sayılmaz).
+- Akışı henüz kurulmamış emir ("Planlandı", hiç adım yok): reçetenin tamamı yapılacak iş, KESİN (bağ eksikliği değil).
+- Siparişsiz / iptal siparişin açık emri MRP'de görünür; bu bir KAPSAM notudur ("Siparişe bağlı olmayan açık üretim emirleri de
+  sayıldı"), tek başına "kesin değil" yapmaz. Satır kesinliği satırda kalır (bir hammaddenin kartı yok diye ötekiler kesin değil olmaz).
+- `altin-satin-al-dugmesi.txt` GÜNCELLENDİ: siparişsiz açık emir 10007 artık Planlama talebi → panel MRP satırından açılır (Siyah
+  gereken 20, önerilen 13). Taba satırı yok: emir yalnız 41 beden, Taba reçetede yalnız 42 — defterdeki Taba 7 "ihtiyaçtan fazla
+  ayrılmış". "bulunamadı" denetimi asıl hatanın metnine ("Deri bulunamadı") daraltıldı: Planlama artık kartı olmayan Taban için
+  "hammadde kartı bulunamadı (Taban)" uyarısını doğru olarak yazıyor.
+- Önce / sonra: `test/inceleme/sonuc-planlama-sat1013-ekran.txt` (önce) ve `sonuc-planlama-sat1013-sonra.txt` (sonra: kart = MRP =
+  depo = 0; eksi stok ve gerçekleşen tüketim ayrı; Koli 1,01).
 
 ## Kurulum sırası (iki iş birbirini ezmesin)
 
@@ -100,6 +145,7 @@ Kapsam dışı: 340:1903, 1914 (başka modül); para satırları (8 yer) — mik
 
 ## Sıradaki adımlar
 
-- Kullanıcı 165'i canlıda SAT-1013 için çalıştırır (salt okur) → sonuç ekranlarla karşılaştırılır.
-- Düzeltme: kart ve MRP için TEK ihtiyaç hesabı (tamamlanan düşülür, eksi stok tutarlı, rezervasyon payı dahil), kalan yuvarlamalar ortak
-  kurala, kısmi işler Proses Planlama'da, plan kaydı tek işlem.
+- (YAPILDI 1.744.131) Kart / MRP / rezervasyon tek çekirdek; yuvarlamalar ortak kurala.
+- Açık: Proses Planlama'da kısmi işlerin gösterimi, plan kaydının tek işlem olması (bu dalda yapılmadı).
+- Ambalaj ayrı dalda; Planlama çekirdeğine (056 `ambalajRengiUygula` / `ambalajKutusuzSatirMi` + kalem / emir kimlikleri) bağlanmadan
+  tamamlandı sayılmaz.

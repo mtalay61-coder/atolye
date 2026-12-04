@@ -1111,8 +1111,10 @@ function SiparisCard({ mobilBolumAyari, showToast, siparis, cariler, stok, stokR
             // Reçete/ihtiyaç sekmesi yalnızca SATIŞ siparişlerinde ve reçetesi olan bir kalem varsa
             // anlamlıdır: alış siparişinin hammadde ihtiyacı diye bir şey yok, hammaddenin kendisi
             // satın alınıyor.
-            const ihtiyac = siparis.tip === "Satış" ? siparisHammaddeIhtiyaci(siparis, stok, tumSiparisler, stokRezervasyonlari, kurlar) : null;
-            const ihtiyacVar = !!(ihtiyac && (ihtiyac.kalemler.length > 0 || ihtiyac.recetesizKalem > 0));
+            const ihtiyac = siparis.tip === "Satış" ? siparisHammaddeIhtiyaci(siparis, stok, tumSiparisler, stokRezervasyonlari, kurlar, uretimSiparisleri, koliler) : null;
+            // Ürün stoğundan karşılanan ya da kesin olmayan sipariş de bölümü gösterir: "ihtiyaç yok"un NEDENİ görünür olmalı.
+            const stoktanKarsilanan = ihtiyac ? (ihtiyac.kalemDurumu || []).filter((d) => d.mamuldenKarsilanan > 0) : [];
+            const ihtiyacVar = !!(ihtiyac && (ihtiyac.kalemler.length > 0 || ihtiyac.recetesizKalem > 0 || ihtiyac.kesin === false || stoktanKarsilanan.length > 0));
 
             const sekmeler = [];
             // SEKME ADINDA EKSİK SAYISI (kullanıcı, 19 Eylül: "eksik miktarın üretimle mi satın
@@ -1233,8 +1235,10 @@ function SiparisCard({ mobilBolumAyari, showToast, siparis, cariler, stok, stokR
                   return (
                     <div>
                       <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 8 }}>
-                        <span style={{ fontSize: 11, color: "var(--erp-text-2)" }}>
-                          Bu siparişin reçetelerine göre toplam hammadde ihtiyacı ve mevcut stok durumu.
+                        {/* KAPSAM AÇIK (Planlama bütünlüğü): kart artık sipariş toplamını değil KALAN ihtiyacı gösterir — MRP ve
+                            rezervasyon deposuyla aynı ortak hesap (056). Ne dahil, ne hariç burada yazılı. */}
+                        <span data-ihtiyac-kapsam style={{ fontSize: 11, color: "var(--erp-text-2)" }}>
+                          {ihtiyac.kapsam || "Bu siparişin kalan hammadde ihtiyacı."}
                         </span>
                         {toplamEksikMaliyet > 0 && (
                           <span className="mono" style={{ marginLeft: "auto", fontSize: 11, fontWeight: 700, padding: "3px 9px", borderRadius: "var(--erp-r-pill)", background: "#B85C2E18", color: "var(--erp-warn)" }}>
@@ -1242,6 +1246,32 @@ function SiparisCard({ mobilBolumAyari, showToast, siparis, cariler, stok, stokR
                           </span>
                         )}
                       </div>
+
+                      {/* ÜRÜN STOĞUNDAN KARŞILANAN (planlanmamış kalem): serbest mamul stoğu (hazır koli hariç) o kalemi karşılıyorsa
+                          hammadde ihtiyacı doğmaz — burada adedi yazılı ki "ihtiyaç yok" sessiz kalmasın. */}
+                      {stoktanKarsilanan.length > 0 && (
+                        <div data-ihtiyac-urun-stogundan style={{ fontSize: 11, color: "var(--erp-text-2)", marginBottom: 8 }}>
+                          Ürün stoğundan karşılanan (hammadde ihtiyacı doğurmaz): {stoktanKarsilanan.map((d) => {
+                            const k = (siparis.kalemler || []).find((x) => x.id === d.kalemId) || {};
+                            return `${k.urunAd || ""} ${k.renk || ""} ${k.beden || ""}: ${d.mamuldenKarsilanan}${d.uretilecek > 0 ? ` (üretilecek ${d.uretilecek})` : ""}`;
+                          }).join(" · ")}
+                        </div>
+                      )}
+
+                      {/* HESAP KESİN DEĞİL: bağ / kayıt eksik (bağlı emir yok, teslim kaydı yok, kutu seçilmemiş …). Sayı yine
+                          gösterilir (bilinmeyen iş yapılmamış sayılır), sıfıra çekilmez; nedenleri burada. */}
+                      {(ihtiyac.kesin === false || ihtiyac.kalemler.some((x) => x.kesin === false)) && (
+                        <div data-ihtiyac-kesin-degil style={{ background: "var(--erp-orange-bg)", border: "1.5px solid #E1611F", borderRadius: "var(--erp-r-md)", padding: 8, marginBottom: 8, fontSize: 11, color: "#7A3B22", lineHeight: 1.6 }}>
+                          <AlertTriangle size={12} color="var(--erp-warn)" style={{ verticalAlign: -2, marginRight: 4 }} />
+                          <b>Hesap kesin değil</b> — {[...(ihtiyac.nedenler || []), ...new Set(ihtiyac.kalemler.flatMap((x) => (x.notlar || []).map((n) => `${x.hammaddeAd}: ${n}`)))].slice(0, 6).join(" · ")}
+                        </div>
+                      )}
+                      {/* EKSİ STOK ayrı: ihtiyaç değil kayıt sorunu (giriş görünmüyor) — eksiği büyütmez, ama gizlenmez. */}
+                      {ihtiyac.kalemler.some((x) => x.stokEksi) && (
+                        <div data-ihtiyac-stok-eksi style={{ fontSize: 11, color: "var(--erp-warn)", marginBottom: 8 }}>
+                          Eksi stok (ihtiyaca eklenmedi, 0 kullanılabilir sayıldı — sayım / giriş kontrolü): {ihtiyac.kalemler.filter((x) => x.stokEksi).map((x) => `${olcuMetni([x.hammaddeAd, x.renk, x.beden])} ${x.mevcutStok}`).join(" · ")}
+                        </div>
+                      )}
 
                       {ihtiyac.recetesizKalem > 0 && (
                         <div style={{ background: "var(--erp-orange-bg)", border: "1.5px solid #E1611F", borderRadius: "var(--erp-r-md)", padding: 8, marginBottom: 8, fontSize: 11, color: "#7A3B22", lineHeight: 1.6 }}>
@@ -1286,8 +1316,16 @@ function SiparisCard({ mobilBolumAyari, showToast, siparis, cariler, stok, stokR
                                 <span
                                   title={
                                     `${olcuMetni([x.hammaddeAd, x.renk, x.beden])}\n` +
-                                    `Gereken: ${x.gereken} ${x.birim}\n` +
-                                    `Stok: ${x.mevcutStok}${x.varyantYok ? " (bu renk/ölçü hammadde kartında TANIMSIZ)" : ""}\n` +
+                                    `Kalan ihtiyaç: ${x.gereken} ${x.birim}` +
+                                    (x.planlanan ? ` (planlanan ${x.planlanan} · yapılan iş ${x.yapilan || 0}` +
+                                      `${x.acikIs ? ` · açık iş ${x.acikIs}` : ""}${x.elleAcik ? ` · açık işte elle verilen ${x.elleAcik}` : ""}` +
+                                      `${x.tamirAcik ? ` · tamir ${x.tamirAcik}` : ""}${x.yeniIs ? ` · verilmemiş iş ${x.yeniIs}` : ""})` : "") + "\n" +
+                                    (x.gerceklesen || x.iadeEk ? `Gerçekleşen tüketim: ${x.gerceklesen}${x.iadeEk ? ` · iade / ek ${x.iadeEk}` : ""} (kalan ihtiyaçtan düşülmez)\n` : "") +
+                                    (x.fireAdet ? `Fire: ${x.fireAdet} çift\n` : "") + (x.tamirBekleyenAdet ? `Tamirde bekleyen: ${x.tamirBekleyenAdet} çift\n` : "") +
+                                    `Stok: ${x.mevcutStok}${x.stokEksi ? " (EKSİ — 0 kullanılabilir sayıldı)" : ""}${x.varyantYok ? " (bu renk/ölçü hammadde kartında TANIMSIZ)" : ""}\n` +
+                                    (x.serbesttenPay > 0 ? `Serbest stoktan pay: ${x.serbesttenPay}\n` : "") +
+                                    (x.fazlaRezerve > 0 ? `İhtiyaçtan fazla ayrılmış: ${x.fazlaRezerve}\n` : "") +
+                                    ((x.notlar || []).length ? `Kesin değil: ${x.notlar.join("; ")}\n` : "") +
                                     (x.rezerve > 0
                                       ? `Bu siparişe ayrılmış: ${x.rezerve}${x.rezerveAcik > 0 ? ` (${x.rezerveAcik} açık)` : ""}`
                                       : "Rezervasyon yok") +

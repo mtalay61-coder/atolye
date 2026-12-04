@@ -1,0 +1,9 @@
+Kart kapsamı: Bu siparişin kalan üretim ihtiyacı (üretim emri planlı kalemler: emrin kalan işi; planlanmamış kalemler: serbest ürün stoğundan karşılanmayan adet × reçete). Önce bu siparişe ayrılan stok ve yoldaki alış, sonra tarih sırasıyla serbest stok. · kesin: true
+hammadde/renk/beden    | KART kalan ihtiyaç / net / stok (eksi?) / gerçekleşen | MRP gereken / eksik | DEPO talep / açık
+Aksesuar Gold Standart | 0 / 0 / -8 (EKSİ — kayıt sorunu, ihtiyaca katılmaz) / 8 | 0 / 0 | 0 / 0
+Astar Kahve Standart   | 0 / 0 / -176 (EKSİ — kayıt sorunu, ihtiyaca katılmaz) / 176 | 0 / 0 | 0 / 0
+Deri Süet Standart     | 0 / 0 / -120 (EKSİ — kayıt sorunu, ihtiyaca katılmaz) / 120 | 0 / 0 | 0 / 0
+Deri Napa Standart     | 0 / 0 / -40 (EKSİ — kayıt sorunu, ihtiyaca katılmaz) / 40 | 0 / 0 | 0 / 0
+Koli Tanca BOT         | 0 / 0 / -1.01 (EKSİ — kayıt sorunu, ihtiyaca katılmaz) / 1.01 | 0 / 0 | 0 / 0
+Kutu Tanca AYAKKABI    | 0 / 0 / -8 (EKSİ — kayıt sorunu, ihtiyaca katılmaz) / 8 | 0 / 0 | 0 / 0
+Koli: planlanan 8 × 0,125 = 1 · gerçekleşen 1.01 → 0,01 fark GÖRÜNÜR (2 haneli eski satır yuvarlaması; 1.744.130 düzeltti, geçmiş hareket düzeltilmez)

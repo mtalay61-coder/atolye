@@ -6468,6 +6468,8 @@ function AtolyeUygulamasi() {
           </GizliModul>
           <GizliModul aktif={tab === "planlama"}>
             <PlanlamaModule
+              koliler={koliler}
+              stokRezervasyonlari={stokRezervasyonlariGecerli}
               tanimlar={tanimlar}
               onUretimKaydet={saveUretim}
               kurlar={muhasebe.kurlar || {}}
@@ -6847,6 +6849,8 @@ function AtolyeUygulamasi() {
                           />
                         ) : planlamaMi ? (
                           <HammaddeIhtiyacSekmesi
+                            koliler={koliler}
+                            stokRezervasyonlari={stokRezervasyonlariGecerli}
                             siparisler={siparisler}
                             stok={stok}
                             uretim={uretim}
