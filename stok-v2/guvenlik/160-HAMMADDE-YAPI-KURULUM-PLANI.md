@@ -84,6 +84,11 @@ Geri dönüş istemcisinin ekranında görünmeyen şey: kartın seçilmiş yap�
 
 ## 5. Karar bekleyen (kullanıcı)
 
+**Kart B KARARI VERİLDİ (4 Aralık, kullanıcı):** renkli / boyut (uzunluk ölçü alanında, Boyut türü; renk × boyut = varyant). Kullanıcı
+uygulamadan ölçüsüz sütunu kaldırdı; dört ölçüsüz varyantın hareketi yoktu, sunucuda SİLİNDİ (pasif kalmadı — salt okur sorguyla doğrulandı).
+Kalan 4 varyant: 4 renk × aynı Boyut kaydı, etkin, stok 0. Kart B artık tek uyan seçenekli (renkli/boyut); "Belirle" 156 + 1.744.118 sonrası.
+Böylece karışık kart yalnız Kart A (pasif, boş bırakılacak).
+
 **Kart A silme denemesi (4 Aralık, canlı, kullanıcı uygulamadan):** ürün silme KR055 ile reddedildi (9 stok hareketi, hepsi İPTAL, net 0),
 ama AYNI işlemde iki varyant sunucuda PASİF oldu (önce etkin). Stok etkilenmedi. Bulgu (1.744.114 kodu): (a) silme tek işlem değil — ürün
 reddedilirken varyant değişikliği geçti; (b) sunucu reddetse de "Ürün silindi" bildirimi çıktı. Düzeltme ayrı iş, onaysız yapılmadı.
