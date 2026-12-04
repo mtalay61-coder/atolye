@@ -5,6 +5,7 @@
 //      kutusu açık (beyaz zemin), sol alt köşe hâlâ kırmızı; logosuz çağrıda yalnız yazı; satır yoksa resim aynen.
 //   2) Stok › Ürün Ekle: ad "Damga Test", kapak resmi dosyadan yüklenir → kaydedilen kapakResmi damgalı (sağ üst mavi,
 //      sol alt kırmızı). Tanımlar'da tik kapalıysa `stokResmiDamgasi` undefined döner. Sayfa hatası yok.
+const { hammaddeYapiSec } = require("./ortak.js");
 const { uygulamaAc, depoOku, modulAc, sagTikAc, sagTikSec } = require("./ortak.js");
 const { TOHUM } = require("./tohum.js");
 
@@ -73,6 +74,7 @@ async function calistir() {
   await dosyaGirdisi.setInputFiles({ name: "kirmizi.png", mimeType: "image/png", buffer: png });
   await sayfa.waitForTimeout(1200);
   if (process.env.HATA_AYIKLA) { console.error("kutu:", await kapakKutu.getAttribute("data-gorsel-kutu"), "hata:", await sayfa.evaluate(() => document.body.innerText.includes("okunamadı"))); await sayfa.screenshot({ path: "/tmp/claude-0/-home-user-atolye/538bd082-f3de-575a-a5ff-119a8c0039a9/scratchpad/damga-dbg.png" }); }
+  await hammaddeYapiSec(sayfa, "renksiz", true);   // v1.744.116: hammadde renk / ölçü kullanımı zorunlu seçim
   await sayfa.evaluate(() => { const b = [...document.querySelectorAll("button")].find((x) => /Matris Oluştur/.test(x.textContent) && x.getBoundingClientRect().width > 0); if (b) b.click(); });
   await sayfa.waitForTimeout(400);
   // Formun Kaydet'i (btn-save): swatch panelinin kendi "Kaydet"i de var, ad eşleşmesi ona takılmasın.

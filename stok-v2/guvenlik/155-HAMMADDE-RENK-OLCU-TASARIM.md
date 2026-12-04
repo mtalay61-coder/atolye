@@ -29,33 +29,57 @@ okuyabilsin; `ek` içinde değil):
 NULL = **belirlenmemiş (eski kart)**: bugünkü davranış aynen sürer; hiçbir eski karta değer OTOMATİK yazılmaz.
 Mamul kapsam dışı (her zaman renkli + beden; mevcut kurallar).
 
-## 3. Kurallar
+## 3. Kurallar (2. sürüm, 4 Aralık — kullanıcı: "Standart adına göre yasak koyma")
 
-**Kart açılışı (istemci):** hammadde açarken iki alan ZORUNLU seçilir. Seçime göre form yalnız uygun girişleri gösterir (renksizde renk
-alanı yok; ölçüsüzde ölçü alanı yok; beden / boyutta yalnız o türün kayıtları).
+**İlke — AD DEĞİL KİMLİK VE KART YAPISI.** Renkli / renksiz, ölçülü / ölçüsüz ayrımı yalnız kartın alanından ve kaydın varlığından gelir:
+renkli = `renk_id` dolu ve `stk_renk`te var; renksiz = `renk_id` NULL. "Standart" adlı GERÇEK renk kaydı başka her kayıt gibi bir renktir
+(renkli kartta kullanılabilir, renksiz kartta kullanılamaz). Bir kaydın ya da kartın ADININ değişmesi hiçbir kararı değiştirmez
+(sınama A1–A7). 156'da ad denetimi YOK; tek istisna reçete satırının kimliksiz eski biçimi (aşağıda).
 
-**Varyant (sunucu, `stk_varyant` BEFORE INSERT / UPDATE tetikleyicisi — bütün yolları kapsar):** kartın alanı doluysa:
-- renksiz → `renk_id` NULL olmalı · renkli → `renk_id` dolu ve adı yer tutucu ("Standart" / boş) OLMAYAN bir kayıt olmalı
-- ölçüsüz → `olcu_id` NULL · beden / boyut → `olcu_id` dolu ve kaydın türü o tür
-- aykırı varyant açılmaz (yeni KR kodu, açıklayıcı ileti). Alan NULL ise bugünkü kural.
+**Kart açılışı (istemci):** hammadde açarken renk kullanımı ZORUNLU seçilir (Renkli / Renksiz); ölçü kullanımı formdaki "beden / ölçü yok"
+ve ölçü tipinden gelir (ölçüsüz / beden / boyut). Renksizde renk seçici yok; renkli seçilip renk seçilmezse matris kurulmaz.
 
-**Reçete satırı (sunucu `rct_satir_denetle`, yalnız YENİ / DEĞİŞEN hammadde tarafı — değişmeyen eski satıra dokunulmaz):**
-- renksiz kart → satırın rengi yer tutucu ve kimliği boş olmalı · renkli kart → gerçek renk adı + kimlik zorunlu (152 D sınıfı yeni
-  satırda oluşamaz) · ölçü tarafı aynı mantıkla. İstemcide reçete ekranı renksiz / ölçüsüz hammaddede seçiciyi hiç göstermez.
+**Varyant (sunucu, `stk_varyant` BEFORE INSERT / UPDATE, `hy_varyant_koru` → KR120):** kartın alanı doluysa `hy_varyant_uygun`:
+renksiz → `renk_id` NULL · renkli → `renk_id` dolu ve kayıt var · ölçüsüz → `olcu_id` NULL · beden / boyut → `olcu_id` dolu, kayıt var ve
+türü o tür. Kart satırı `FOR SHARE` okunur (aynı anda kart düzeltmesiyle yarışmasın). Alan NULL ise bugünkü kural.
 
-**Alanın değişmesi (sunucu, `urunler` BEFORE UPDATE):**
-- NULL → değer: yalnız kartın MEVCUT etkin varyantlarının hepsi seçilen yapıya uyuyorsa (154 bölüm 1'de temiz sınıf). Karışık kart
-  (154 bölüm 2) önce kullanıcı tarafından düzeltilmeden belirlenemez.
-- değer → başka değer: yalnız kart hiç kullanılmamışsa ve mevcut varyantlar yeni değere uyuyorsa (karar 1); kullanıldıysa red.
-- değer → NULL: istemciden hiçbir zaman.
-- "Kullanılmış": iptal edilmemiş stok hareketi, herhangi bir reçetede hammadde olarak geçmesi ya da stok rezervasyonu (154 ile aynı tanım).
+**Kart alanının değişmesi — TEK YOL `hy_kart_kullanim_degistir(kart, eski_renk, eski_olcu, yeni_renk, yeni_olcu)`:**
+- Kart `FOR UPDATE` kilitlenir; ekranın gördüğü eski değer sunucudakiyle aynı değilse KR124 (başka cihaz değiştirmiş).
+- Dolu değer boşaltılamaz (KR125). Değer → başka değer: kart kullanıldıysa KR121 (nedeniyle); mevcut varyantlardan biri (pasif dahil) yeni
+  yapıya uymuyorsa KR122.
+- **Olağan ürün yazması (toplu upsert, eski / bayat cihaz) bu iki alanı DEĞİŞTİREMEZ:** `hy_kart_koru` var olan kartta, işlev içinden
+  gelmeyen her UPDATE'te alanları eski değerine geri koyar (ret değil — toplu ürün yazması düşmesin). Sınama B: eski cihaz boş alan
+  gönderir → korunur; eski cihaz ESKİ DOLU değeri gönderir (işlevle değiştirilmiş kartın üstüne) → yeni değer korunur; başka alanla
+  birlikte gönderir → öteki alan yazılır, bu iki alan yazılmaz; upsert / RLS yolu aynı. Yeni kart (INSERT) değerle açılabilir.
 
-**Kaldırılan / daralan özellikler (alan dolu kartlarda):** "Renksiz varyanta renk ata" renksiz kartta yok (renkli kartta zaten renksiz
-varyant yok); kart düzenlemesindeki ölçü tipi seçimi alan doluysa kilitli.
+**Kullanım kilidi — "kullanılmış" (`hy_kart_kullanim_nedeni`, ilk bulunan neden iletide):**
+1. iptal edilmemiş stok hareketi · 2. stok rezervasyonu · 3. herhangi bir reçetede hammadde olarak geçmesi ·
+4. **açık ya da kapanmış üretime verilmiş malzeme** (`uretim_atamalari.ek.verilenHammaddeler` — anahtardaki kart ya da `urunId`) ·
+5. tamir malzemesi (`uretim_atamalari.tamir_hammaddeler`) ·
+6. **sipariş / kalem / üretim ambalaj tercihi** (`siparisler.ambalaj`, `siparis_kalemleri.ambalaj`, `uretim.ambalaj` — eski `{urunId}` biçimi
+   ve iç içe gelecek biçimler; kart kimliği JSON içinde tırnaklı aranır). Bugünkü `{renk}` / `{kutusuz}` biçimi kart taşımaz → kilitlemez.
+Kalan yarış (not): işlev kartı kilitlerken AYNI ANDA eklenen rezervasyon / ambalaj tercihi bu kilidi beklemez (kart satırına dokunmaz);
+varyant ve reçete yazmaları bekler. Pratik risk düşük (kart açılırken düzeltme), tam kapatma bu tablolara tetikleyici ister — karar maddesi.
 
-**Rapor 152 riskleriyle ilişki:** alan dolu kartta renksizliğin anlamı addan değil karttan gelir. "Standart" adlı gerçek renk kaydı renkli
-kartta kullanılamaz (yer tutucu adlı kayıt reddedilir). 152 Bulgu 1'in sunucu önlemi (yer tutucu adlı kaydın yeniden adlandırılmaması)
-yine ayrıca gerekir — eski (NULL) kartlar ve sipariş / rezervasyon kayıtları için.
+**Reçete satırı (sunucu, ayrı tetikleyici `rct_recete_koru_hy`, R17'ye dokunmaz → KR123):**
+- KORUNAN (denetlenmeyen) eski satır, ÜÇ koşulun hepsiyle: satır kimliği dolu · bu kimlik eski ve yeni reçetede TEK satır · satır
+  `miktar` dışında birebir aynı (hammadde, renk adı, renk kimliği, ölçü, işaretler…). Yalnız miktarı değişen satır budur.
+- Kimliksiz satır, yeni satır, kimliği çoğalan satır, malzemesi / rengi / ölçüsü / herhangi bir alanı değişen satır → YENİ sayılır, denetlenir.
+- Denetim (kart alanı doluysa): renksiz → renk kimliği YOK ve renk adı yer tutucu/boş · renkli → renk kimliği dolu ve kayıt var ·
+  ölçüsüz / beden / boyut aynı mantık (ölçü kimliği, kayıt, tür). "Bu renkte kullanılmaz" satırı denetlenmez.
+- Renksiz kartta ad koşulu NEDEN VAR: kimliksiz eski satır biçiminde renk yalnız adla durur; adı "Kırmızı" olan kimliksiz satır renksiz
+  kartta renkli bir istektir. Bu bir YASAK değil, kimliksiz satırın anlamını okumaktır; kimlikli satırda karar yalnız kimlikle.
+
+**Kaldırılan / daralan özellikler (alan dolu kartlarda):** "Renksiz varyanta renk ata" yok; Renk Ekle yalnız renkli kartta; Beden /
+Boyut Ekle yalnız kartın türünde; kart düzenlemesindeki ölçü tipi kilitli; reçete renk seçicisi renksiz kartta seçenek göstermez.
+
+**Temel katmanda ADA BAĞLI davranış (156 dışında, DEĞİŞTİRİLMEDİ — karar maddesi):**
+- R17 `rct_varyant_coz` (satır 107-108 / 124-125): reçete satırının renk ADI yer tutucuysa kimlik düşürülür. Renkli kartta "Standart" adlı
+  gerçek kayda bağlı satır tüketimde renksiz varyant arar → renkli kartta renksiz varyant olamaz (KR120) → teslim DURUR, yanlış stoktan
+  düşmez. KODDAN OKUNDU, uçtan uca sınanmadı.
+- `stk_varyant_coz` "Standart"/"Naturel" adlı kayıtta var olan varyantı döndürür (sınandı, T2) · `tanim_renk_ad_degistir` "Standart"a
+  yeniden adlandırmayı KR026 ile reddeder.
+- Öneri (uygulanmadı): alanı DOLU kartlarda R17 çözücüsünde ad yerine kimlik. Bu, R paketinin değişmesi demek — ayrı onay.
 
 ## 4. Mevcut kartlara geçiş
 
@@ -78,27 +102,45 @@ yine ayrıca gerekir — eski (NULL) kartlar ve sipariş / rezervasyon kayıtlar
 1. ~~Kilit~~ — KARAR (4 Aralık): **kart kullanılmadıysa düzeltilebilir**; kullanılmaya başlayınca sunucu değişikliği reddeder.
 2. ~~Beden + Boyut~~ — KARAR (4 Aralık): **her kart tek tür** (Ölçüsüz / Beden / Boyut); `beden_boyut` YOK. İki türlü mevcut kartlar
    154 bölüm 2'de KARISIK çıkar, ayrıca karar verilir.
-3. 154 sonucu (karışık kartların sayısı ve listesi) — bekleniyor.
+3. 154 canlı sonucu (4 Aralık, kullanıcı yapıştırdı; ham adlar depoya yazılmadı): 22 hammadde kartı, "Standart" kaydına bağlı varyant yok.
+   Temiz sınıflar 20 kart. **Karar bekleyen 2 kart:** Kart A — renksiz 1 + renkli 1 varyant, ölçüsüz, KULLANILMAMIŞ (deneme kartı) ·
+   Kart B — 8 renkli varyant, 4 ölçüsüz + 4 Boyut, KULLANIMDA. İkisi de NULL kalır, bugünkü gibi çalışır; otomatik düzeltme yok.
+4. Temel katmanda ada bağlı çözüm (§3 son madde) — R17'de alanı dolu kartlar için kimliğe geçilsin mi.
+5. Kalan yarış (§3 kullanım kilidi) — rezervasyon / ambalaj tablolarına tetikleyici eklensin mi.
 
-## 7. Durum (4 Aralık) — sunucu paketi 156 yerelde hazır
+## 7. Durum (4 Aralık) — sunucu paketi 156 (2. sürüm, `hy_surum() = 2`) ve istemci 1.744.116 yerelde hazır
 
 Dosyalar: `156-hammadde-renk-olcu-uygula.sql`, `156-hammadde-renk-olcu-geri-al.sql`. Hata kodları: KR120 varyant kartın yapısına aykırı ·
-KR121 kullanılmış kartta değişiklik · KR122 seçilen yapı mevcut varyantlara (pasifler dahil) uymuyor · KR123 reçete satırı (yeni / hammadde
-tarafı değişen) kartın yapısına uymuyor. (KR100–112 dalda 150'ye ayrılmış, çakışmasın diye 120'den.)
+KR121 kullanılmış kartta değişiklik (neden iletide) · KR122 seçilen yapı mevcut varyantlara (pasifler dahil) uymuyor · KR123 reçete satırı
+(yeni / değişen) kartın yapısına uymuyor · KR124 ekran açıldıktan sonra kart değişmiş · KR125 kart yok / Mamul / dolu değer boşaltılamaz.
+(KR100–112 dalda 150'ye ayrılmış, çakışmasın diye 120'den.)
 
 Uygulama kararları:
-- Bayat / eski cihaz alanı BOŞ gönderirse sunucu eski değeri sessizce korur (ret değil: toplu ürün yazması düşmesin). Yeni alanı hiç
-  bilmeyen yayındaki istemci (1.744.114) alanı göndermez; birleştirerek yazma (merge-duplicates) sütuna dokunmaz.
-- Reçete denetimi R17'ye DOKUNMADAN ayrı tetikleyicide (`rct_recete_koru_hy`, ad sırasıyla R17'den sonra). R17'nin kendi reddi önce
-  gelebilir (ör. Boyut hammaddesinde Beden ölçüsü → KR062); satır yine kaydedilmez.
-- "Bu renkte kullanılmaz" satırı (rengi bilerek boş) denetlenmez. SQL Editor (oturumsuz) yolu denetlenmez.
-- Sunucu istemciden ÖNCE kurulabilir: bütün kartlar boş (belirlenmemiş) olduğundan davranış değişmez.
+- Alan değişikliği yalnız `hy_kart_kullanim_degistir` ile; olağan ürün yazması alanı değiştiremez (bayat cihaz, §3).
+- İstemci alanı YALNIZ `hy_surum() >= 2` ise gönderir: paket kurulu değilken bilinmeyen sütun toplu ürün yazmasının bütün parçasını
+  düşürürdü. Paket yoksa kart belirlenmeden açılır ve kayıt iletisi bunu söyler.
+- Reçete denetimi R17'ye DOKUNMADAN ayrı tetikleyicide (`rct_recete_koru_hy`, ad sırasıyla R17'den sonra).
+- SQL Editor (oturumsuz) yolu denetlenmez. Sunucu istemciden ÖNCE kurulabilir: bütün kartlar boş olduğundan davranış değişmez.
+- Kurulum dosyasında yorum içindeki `$$` da işlev gövdesini kapatır (bir yorum yüzünden kurulum bozuldu, yakalandı);
+  `hammadde-kurulum-sina.sh` dosyayı gerçekten kurarak sınar.
 
 Sınamalar (`test/inceleme/sonuc-hammadde-yapi/`):
-- `156-sunucu.txt` — 43/43 (V varyant 16, K kart 14, R reçete 13).
-- `r17-regresyon.txt` — 9 R17 takımı paketli / paketsiz AYNI (`r-sunucu`daki 1 kaldı iki şablonda da var, pakete bağlı değil).
-- `156-kurulum-geri-al.txt` — LF ve CRLF: kurulum temiz, ikinci kurulum temiz; alan doluyken geri alma reddedilir, boşken her şeyi kaldırır.
-- `154-yerel.txt` — salt okur 154 sınıflaması (LF / CRLF).
+- `156-sunucu.txt` (`hammadde-yapi-sina.sh`) — 84/84: V varyant, K kart işlevi, U kullanım kilidi (her neden ayrı), B bayat cihaz,
+  R reçete denetimi, P satır koruma ayrımı, A ad değişikliği değişmezliği, T temel katman bilgisi.
+- `156-kurulum-geri-al.txt` (`hammadde-kurulum-sina.sh`) — LF ve CRLF: kurulum ve ikinci kurulum temiz; alan doluyken geri alma
+  reddedilir (veri kaybı yok), boşken her şeyi kaldırır.
+- `r17-regresyon.txt` — R17 takımları paketli / paketsiz (§8).
+- İstemci: `test/birim-hammadde-yapi.js`, `test/senaryo-hammadde-yapi.js` (+ altın): seçimsiz / renksiz-renkli matris engeli, renksiz +
+  ölçüsüz kart, kartta gizlenen düğmeler, KR121 iletisinin tam gösterimi, kabulde kartın güncellenmesi, paket yokken alansız açılış.
 
-Sıradaki: istemci (kart açılış formu, düzenleme kilidi, varyant ekleme süzgeci, reçete seçicisi, KR120–123 iletileri). Canlı kurulum,
-`main`, `surum.json`, yayın: ayrı onay.
+Canlı kurulum, `main`, `surum.json`, yayın: ayrı onay.
+
+## 8. `r-sunucu` takımındaki 1 KALDI (G2) — paketle ilgisiz, test düzeneği kaynaklı
+
+- **Beklenen:** `78-r-geri-al` sonrası `stk_fis_kaydet` / `stk_yaz` gövdesi Paket Y sürümüyle (s0 anlık görüntüsü) AYNI.
+- **Gerçek (R17 şablonunda):** farklı — s0'da `rct_varyant_coz(...)`, geri almadan sonra `stk_varyant_coz_k(...)`.
+- **Neden:** takım `73-y-uygula`'yı R17'nin ZATEN kurulu olduğu şablona uygular. Y'nin uygulaması R'nin sarmalayıcısını yerinde bırakır
+  (şablon ↔ Y aynı), bu yüzden s0 "Y sürümü" değil R sürümünü yakalar. Geri alma DOĞRU olarak Y sürümünü (`stk_varyant_coz_k`) kurar;
+  karşılaştırılan referans yanlıştır. Doğrulama: R'siz şablonda (`b12_vosy`) takım 149/149, G2 geçer.
+- **Stok güvenliğine etkisi: yok.** Geri alma doğrulanmış Y yolunu geri getirir; G2'nin öteki alanları (stok, reçete, varyant) AYNI.
+  156 paketli ve paketsiz şablonda aynı satır, aynı nedenle kalıyor. Takımın referansı düzeltilmedi (R deposunun dosyası; ayrı iş).

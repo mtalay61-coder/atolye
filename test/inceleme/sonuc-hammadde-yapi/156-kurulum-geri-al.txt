@@ -1,2 +1,4 @@
-lf: kurulum hata 0 · değer varken geri al → reddedildi (geri alma: 1 kartta) · boşken geri al hata 0 · kalan sütun+tetikleyici 0+0
-crlf: kurulum hata 0 · değer varken geri al → reddedildi (geri alma: 1 kartta) · boşken geri al hata 0 · kalan sütun+tetikleyici 0+0
+dolar (stok-v2/guvenlik/156-hammadde-renk-olcu-uygula.sql): $$ dışında 0
+dolar (stok-v2/guvenlik/156-hammadde-renk-olcu-geri-al.sql): $$ dışında 0
+lf: kurulum hata 0 · ikinci kurulum hata 0 · hy_surum 2 · değer varken geri al → reddedildi (geri alma: 1 kartta), değer yerinde: renksiz · boşken geri al hata 0 · kalan sütun+tetikleyici+işlev 0+0+0
+crlf: kurulum hata 0 · ikinci kurulum hata 0 · hy_surum 2 · değer varken geri al → reddedildi (geri alma: 1 kartta), değer yerinde: renksiz · boşken geri al hata 0 · kalan sütun+tetikleyici+işlev 0+0+0

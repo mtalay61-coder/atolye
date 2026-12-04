@@ -1,48 +1,101 @@
 hammadde-yapi-sina · şablon b17_156
-— V · Varyant (stk_varyant tetikleyicisi)
+— V · Varyant (stk_varyant tetikleyicisi; yalnız kimlik + kaydın türü)
   ✓ V1 renksiz+ölçüsüz kartta renksiz/ölçüsüz varyant: kabul
   ✓ V2 renksiz kartta renkli varyant: KR120
+  ✓ V2b renksiz kartta adı 'Standart' olan GERÇEK renk kaydı: KR120 (kimlik var = renkli)
   ✓ V3 ölçüsüz kartta ölçülü varyant: KR120
   ✓ V4 renkli+beden kartta Siyah/40: kabul
   ✓ V5 renkli kartta renksiz varyant: KR120
-  ✓ V6 renkli kartta adı 'Standart' olan renk kaydı: KR120
+  ✓ V6 renkli kartta adı 'Standart' olan GERÇEK renk kaydı: kabul (ad yasağı yok)
   ✓ V7 beden kartında Boyut ölçüsü: KR120
   ✓ V8 beden kartında ölçüsüz varyant: KR120
-  ✓ V9 beden kartında adı 'Standart' olan ölçü kaydı: KR120
+  ✓ V9 beden kartında adı 'Standart' olan GERÇEK Beden kaydı: kabul (ad yasağı yok)
   ✓ V10 boyut kartında Boyut ölçüsü: kabul
-  ✓ V11 boyut kartında Beden ölçüsü: KR120
+  ✓ V11 boyut kartında Beden ölçüsü (adı 'Standart' olan Beden kaydı dahil): KR120
   ✓ V12 belirlenmemiş (eski) kartta her şey bugünkü gibi: kabul
   ✓ V13 mamul kapsam dışı: kabul
   ✓ V14 var olan varyantın rengini aykırı değere çevirmek (UPDATE): KR120
   ✓ V15 SQL Editor (oturumsuz) yolu denetlenmez
   ✓ V16 fiş yolu (stk_varyant_coz): renksiz karta renkli giriş: KR120
-— K · Kart alanı (urunler tetikleyicisi)
-  ✓ K1 yeni kart değerlerle açılır: kabul
-  ✓ K2 belirlenmemiş kart, varyantları uyuyor (renksiz/ölçüsüz): belirlenir
-  ✓ K3 belirlenmemiş kart, varyantları uymuyor: KR122
-  ✓ K4 kullanılmamış kartta değer düzeltilir (renksiz → renkli, varyantı uymuyor): KR122
-  ✓ K5 kullanılmamış, varyantsız kartta değer düzeltilir: kabul
-  ✓ K6 kullanılmış (stok hareketi) kartta değişiklik: KR121
-  ✓ K7 kullanılmış (rezervasyon) kartta değişiklik: KR121
-  ✓ K8 kullanılmış (reçetede) kartta değişiklik: KR121
-  ✓ K9 iptal edilmiş hareket kullanım sayılmaz (reçete kaldırılınca değişir — varyant uymadığı için KR122)
-  ✓ K10 bayat cihaz alanı boş gönderir: değer korunur, yazma reddedilmez
-  ✓ K11 toplu yazma (insert … on conflict, alanlar yok): değer korunur
-  ✓ K12 mamulde alan tutulmaz
-  ✓ K13 geçersiz değer: kısıt
-  ✓ K14 SQL Editor yolu: kullanılmış kartta değişebilir (elle düzeltme)
+— K · Kart alanı: yalnız hy_kart_kullanim_degistir ile (oturum açmış kullanıcı, RLS dahil)
+  ✓ K1 yeni kart değerlerle açılır (INSERT): kabul
+  ✓ K2 belirlenmemiş kart, varyantları uyuyor: işlevle belirlenir
+  ✓ K3 belirlenmemiş kart, varyantları uymuyor: KR122, değişmez
+  ✓ K4 olağan UPDATE ile belirlenmemiş karta değer yazılamaz (sessizce yok sayılır, öteki alan kaydedilir)
+  ✓ K5 kullanılmamış kartta düzeltme, varyant uymuyor (renksiz → renkli): KR122
+  ✓ K6 kullanılmamış, varyantsız kartta düzeltme: kabul
+  ✓ K7 mamulde işlev reddeder (KR125); olağan yazmada alan tutulmaz
+  ✓ K8 belirlenmiş değer boşaltılamaz: KR125
+  ✓ K9 geçersiz değer: kısıt (kayıt değişmez)
+  ✓ K10 SQL Editor yolu: elle düzeltme serbest (yönetici)
+— U · Kullanım kilidi: her kullanım türü tek başına KR121 (h-kul: renksiz/ölçüsüz, varyant v-kul; düzeltme isteği: ölçüsüz → ölçüsüz, renksiz kalır — yalnız kilit sınanır)
+  ✓ U0 hiç kullanım yok: kilit yok (varyant uymadığı için KR122)
+  ✓ U1 stok hareketi: KR121
+  ✓ U2 iptal edilmiş hareket kullanım sayılmaz
+  ✓ U3 stok rezervasyonu: KR121
+  ✓ U4 bir reçetede hammadde: KR121
+  ✓ U5 açık üretim işinde VERİLEN malzeme (ek.verilenHammaddeler anahtarı): KR121
+  ✓ U6 verilen malzeme yalnız değerdeki urunId ile: KR121
+  ✓ U7 tamir işinde seçilen hammadde (tamir_hammaddeler): KR121
+  ✓ U8 sipariş ambalaj tercihi (eski biçim { urunId }): KR121
+  ✓ U9 sipariş KALEMİ ambalaj tercihi (iç içe — Kutu/Pelur/Koli biçimi): KR121
+  ✓ U10 üretim ambalaj tercihi: KR121
+  ✓ U11 ambalaj tercihi yalnız renk (bugünkü biçim, kart kimliği yok): kilit yok
+  ✓ U12 iletide neden yazılır
+— B · Bayat / eski cihaz (h-st: cihaz 1 'renksiz/ölçüsüz' gördü; cihaz 2 işlevle 'renkli/beden' yaptı)
+  ✓ B0 cihaz 2 düzeltir (kullanılmamış, varyantsız)
+  ✓ B1 cihaz 1 ESKİ DOLU değeri + başka alan değişikliği (UPDATE): yapı değişmez, öteki alan kaydedilir
+  ✓ B2 cihaz 1 toplu yazma (insert … on conflict do update, eski dolu değerlerle): yapı değişmez
+  ✓ B3 aynı yazma oturum açmış kullanıcı rolüyle (RLS yolu): yapı değişmez
+  ✓ B4 cihaz 1 alanı BOŞ gönderir: değer korunur
+  ✓ B5 yeni alanı bilmeyen istemci (alanlar yok): değer korunur
+  ✓ B6 cihaz 1 işlevle eski görüşüyle geri çevirmek ister: KR124, değişmez
+  ✓ B7 cihaz 1 belirlenmemiş sanır (eski boş görüş): KR124
+  ✓ B8 işaret sızmaz: işlevden sonra aynı işlemde olağan UPDATE alanı değiştiremez
+  ✓ B9 başka kartın işareti bu kartı açmaz (işaret kart kimliğine bağlı)
+  · B9 notu: istemci set_config çağıramaz (PostgREST yalnız public şemadaki işlevleri açar); sınama yine de işaretin başka karta geçmediğini gösterir
 — R · Reçete satırı (oturum açmış kullanıcı; R17 rct_recete_koru + rct_recete_koru_hy)
-  ✓ R1 renksiz/ölçüsüz hammadde, 'Standart' satır: kabul
+  ✓ R1 renksiz/ölçüsüz hammadde, 'Standart' (kimliksiz = renk verilmedi): kabul
   ✓ R2 aynı satır boş adlarla: kabul
-  ✓ R3 renksiz hammaddede renkli satır: KR123
-  ✓ R4 ölçüsüz hammaddede ölçülü satır: KR123
+  ✓ R3 renksiz hammaddede renk kimlikli satır: KR123
+  ✓ R3b renksiz hammaddede adı 'Standart' olan GERÇEK kaydın kimliği: KR123 (kimlik var = renkli)
+  ✓ R3c renksiz hammaddede kimliksiz renk adı: KR123
+  ✓ R4 ölçüsüz hammaddede ölçü kimlikli satır: KR123
   ✓ R5 renkli+beden hammadde, Siyah/40 kimlikli: kabul
-  ✓ R6 renkli hammaddede 'Standart' renk: KR123
-  ✓ R7 renkli hammaddede renk adı var, kimlik yok (ad hammaddenin varyantında yok): KR123
-  ✓ R8 beden hammaddesinde ölçü 'Standart': KR123
+  ✓ R6 renkli hammaddede renk kimliği yok ('Standart' adı): KR123
+  ✓ R7 renkli hammaddede renk adı var, kimlik yok: KR123
+  ✓ R8 beden hammaddesinde ölçü kimliği yok: KR123
   ✓ R9 boyut hammaddesinde Beden ölçüsü: R17 önce reddeder (KR062, ölçü grubu) — satır kaydedilmez
   ✓ R10 'bu renkte kullanılmaz' satırı (renk boş) renkli hammaddede: kabul
   ✓ R11 belirlenmemiş hammadde: bugünkü gibi (renk adı, kimlik yok): kabul
-  ✓ R12 eski (aykırı) satırın yalnız miktarı değişir: kabul (değişmeyen taraf denetlenmez)
-  ✓ R13 eski aykırı satırın rengi değişir: KR123
-SONUÇ: 43 geçti, 0 kaldı
+  · R12 renkli+beden hammaddede adı 'Standart' olan GERÇEK renk + Beden kayıtları (kimlikli) — 156 kabul eder; sonuç (R17 dahil): KABUL
+  · R12 kaydedilen satır: renk=Standart renkId=r-std beden=Standart olcuId=o-std
+— P · Korunan eski satır: kimlik dolu, eski ve yeni reçetede TEK, miktar dışında her alan aynı (öteki her şey denetlenir)
+  ✓ P1 aykırı eski satırın YALNIZ miktarı değişir: kabul (korunur)
+  ✓ P2 aykırı eski satır aynen + yeni uygun satır eklenir: kabul
+  ✓ P3 eski satırın rengi değişir: KR123
+  ✓ P4 eski satırın ölçüsü değişir: KR123
+  ✓ P5 eski satırın hammaddesi değişir (aynı kimlik, başka kart): KR123
+  ✓ P6 eski satırın YALNIZ prosesi değişir: KR123 (miktar dışı alan)
+  ✓ P7 eski satırın YALNIZ mamul rengi değişir: KR123
+  ✓ P8 eski satır kopyalanır (aynı kimlik iki kez): KR123
+  ✓ P9 eski satıra yeni alan eklenir (miktar dışı): KR123
+  ✓ P10 KİMLİKSİZ aykırı eski satır, yalnız miktar değişir: KR123 (kimliksiz satır korunmaz)
+  ✓ P11 eski reçetede aynı kimlik iki kez, yenide biri kalır (miktar aynı): KR123
+  ✓ P12 başka satırın kimliği aykırı içerikle alınır (kimlik takası): KR123
+  ✓ P13 eski aykırı satır silinir, kalan uygun satır: kabul
+  ✓ P14 R17 normalleştirmesi korunan satırı bozmaz (uygun satır yalnız miktar): kabul
+— A · Ad değişikliği: 156'nın kararı kaydın ADINDAN bağımsız (tanim_renk_ad_degistir, yayındaki tek ad değiştirme yolu)
+  ✓ A1 adı 'Standart' olan gerçek kaydın adı 'Naturel' yapılır (h-ad satırı kimlikli; sürüklenen satır renkli kartta)
+  ✓ A2 varyant kararı ad değişikliğinden önce ve sonra aynı
+  ✓ A3 ad değişince aynı kayda yeni varyant (kimlikle) renkli kartta: kabul
+  ✓ A4 ad değişince reçetede kimlikli satır yeniden kaydedilir (miktar + yeni satır): kabul
+  ✓ A5 kart işlevi ad değişikliğinden etkilenmez (kullanılmış: KR121 — reçetede)
+  ✓ A6 sıradan renk adı değişikliği (Kırmızı → Bordo): kabul, satır kimliği aynı
+  ✓ A7 renksiz kartın kimliksiz 'Standart' satırını sürükleyecek ad değişikliği: KR123 ile durur, hiçbir şey değişmez
+  · A7 notu: bu bir AD yasağı değil: satır kimliksiz kaldığı hâlde 'Naturel' adını alacaktı (renksiz kartta renk yazılamaz). Belirlenmemiş (eski) kartta bugünkü sürükleme sürer (152 Bulgu 1, ayrı karar)
+— T · Temel katmanlar (156 DIŞI; Paket Y / R17 adla davranır — bilgi, karar maddesi)
+  · T1 stk_varyant_coz(h-ad, r-std, ad 'Standart') — var olan varyant: SONUC v-ad
+  · T2 aynı kayıt ad 'Naturel' ile: SONUC v-ad
+  · T3 R17 reçete tüketim çözücüsü (rct_varyant_coz, satır 107-108 / 124-125): satırın renk ADI yer tutucuysa renk kimliği DÜŞÜRÜLÜR → renkli kartta adı 'Standart' olan gerçek kayda bağlı satır (R12) tüketimde renksiz varyant arar; renkli kartta renksiz varyant açılamaz (KR120) → beklenen: teslim durur (yanlış stoktan düşmez) — KODDAN OKUNDU, uçtan uca sınanmadı. Karar maddesi: R17'de belirlenmiş kartlar için ad yerine kimlik
+SONUÇ: 84 geçti, 0 kaldı

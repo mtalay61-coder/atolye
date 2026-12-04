@@ -1,0 +1,174 @@
+// HAMMADDE RENK / ÖLÇÜ KULLANIMI (v1.744.116 — tasarım 155, sunucu paketi 156).
+// Kullanıcı (4 Aralık): "Hammadde baştan belirlensin, renk beden kullanımını onaylıyorum" · kilit: "kullanılmadıysa düzeltilebilir" ·
+// ölçü: "her kart tek tür" · "'Standart' adına göre yasak koyma. Gerçek renk/ölçü kaydı ile renksiz/ölçüsüz durumunu kimlik ve kart
+// yapısıyla ayır. Ad değişikliği davranışı değiştirmesin."
+//
+// Kart iki alan taşır (sunucuda `urunler` sütunu): `renkKullanimi` (renkli / renksiz) ve `olcuKullanimi` (olcusuz / beden / boyut).
+// Boş = BELİRLENMEMİŞ eski kart: bugünkü davranış aynen sürer; hiçbir eski karta değer otomatik yazılmaz.
+// Kural KİMLİK + KART YAPISIYLA: renkli kartın her varyantı bir renk KAYDINA bağlıdır (kaydın adı ne olursa olsun — adı "Standart" olan
+// gerçek kayıt da renktir); renksiz kartta varyantın renk kaydı yoktur. Bu dosyadaki yardımcılar kaydın ADINA bakmaz.
+// Sunucu son sözü söyler (KR120–125); istemci yalnız kullanıcıyı uygunsuz seçime hiç götürmemek için aynı kuralı uygular.
+//
+// ALAN YALNIZ TEK YOLDAN DEĞİŞİR: `hy_kart_kullanim_degistir` (sunucu işlevi). İstemci kartta GÖRDÜĞÜ değerleri de gönderir; sunucudaki
+// değer başkaysa (başka cihaz değiştirmiş) KR124 döner. Olağan ürün yazması (toplu eşitleme) var olan kartta bu alanları değiştiremez —
+// eski değeri tutan bayat cihaz yeni yapıyı geri çeviremez. Yeni kart açılırken alanlar ürünle birlikte yazılır.
+
+const HY_RENK_SECENEKLERI = [
+  { deger: "renkli", etiket: "Renkli", aciklama: "her stok kalemi bir renk kaydına bağlı (renk seçmeden giriş olmaz)" },
+  { deger: "renksiz", etiket: "Renksiz", aciklama: "renk yok — tek renk tutulur, renk eklenemez" },
+];
+const HY_OLCU_SECENEKLERI = [
+  { deger: "olcusuz", etiket: "Ölçüsüz", aciklama: "beden / boyut yok" },
+  { deger: "beden", etiket: "Beden", aciklama: "yalnız Beden kayıtları" },
+  { deger: "boyut", etiket: "Boyut", aciklama: "yalnız Boyut kayıtları" },
+];
+
+// Kartın belirlenmiş yapısı; mamul ya da belirlenmemiş kartta null (bugünkü davranış).
+function hammaddeYapisi(urun) {
+  if (!urun || urun.kategori === "Mamul") return null;
+  const rk = urun.renkKullanimi || null, ok = urun.olcuKullanimi || null;
+  return rk || ok ? { rk, ok } : null;
+}
+function hyEtiket(urun) {
+  const y = hammaddeYapisi(urun);
+  if (!y) return "Belirlenmemiş";
+  const r = (HY_RENK_SECENEKLERI.find((s) => s.deger === y.rk) || {}).etiket || "renk belirlenmemiş";
+  const o = (HY_OLCU_SECENEKLERI.find((s) => s.deger === y.ok) || {}).etiket || "ölçü belirlenmemiş";
+  return `${r} · ${o}`;
+}
+// Kartta renk KAYDINA bağlı varyant açılabilir mi (renksiz kartta hayır).
+function hyRenkliVaryantOlabilirMi(urun) { const y = hammaddeYapisi(urun); return !(y && y.rk === "renksiz"); }
+// Kartta renk kaydı OLMAYAN varyant açılabilir mi (renkli kartta hayır).
+function hyRenksizVaryantOlabilirMi(urun) { const y = hammaddeYapisi(urun); return !(y && y.rk === "renkli"); }
+// Bu TÜRDEKİ (Beden / Boyut) ölçü kaydı kartta kullanılabilir mi. Belirlenmemiş kartta bugünkü gibi serbest.
+function hyOlcuTuruUygunMu(urun, tur) {
+  const y = hammaddeYapisi(urun);
+  if (!y || !y.ok) return true;
+  if (y.ok === "olcusuz") return false;
+  return String(tur || "").toLocaleLowerCase("tr-TR") === y.ok;
+}
+// Ölçü kaydı OLMAYAN varyant açılabilir mi (beden / boyut kartında hayır).
+function hyOlcusuzVaryantOlabilirMi(urun) { const y = hammaddeYapisi(urun); return !(y && (y.ok === "beden" || y.ok === "boyut")); }
+
+// Varyant (renk kaydı kimliği, ölçü kaydının türü) kartın yapısına uyuyor mu — sunucu `hy_varyant_uygun`un eşi. Ad okunmaz.
+// Döner: null (uyar) | kısa neden.
+function hyVaryantUygunsuzlugu(urun, renkId, olcuTur, olcuId) {
+  const y = hammaddeYapisi(urun);
+  if (!y) return null;
+  if (y.rk === "renksiz" && renkId) return "kart RENKSİZ, varyant bir renk kaydına bağlı";
+  if (y.rk === "renkli" && !renkId) return "kart RENKLİ, varyantın renk kaydı yok";
+  if (y.ok === "olcusuz" && olcuId) return "kart ÖLÇÜSÜZ, varyant bir ölçü kaydına bağlı";
+  if ((y.ok === "beden" || y.ok === "boyut") && !olcuId) return `kart ${y.ok.toLocaleUpperCase("tr-TR")} kullanıyor, varyantın ölçü kaydı yok`;
+  if ((y.ok === "beden" || y.ok === "boyut") && String(olcuTur || "").toLocaleLowerCase("tr-TR") !== y.ok) return `kart ${y.ok.toLocaleUpperCase("tr-TR")} kullanıyor, ölçünün türü ${olcuTur || "belirsiz"}`;
+  return null;
+}
+
+// YENİ HAMMADDE FORMU: alanlar formdan çıkar. Ölçü kullanımı mevcut seçimden okunur ("beden/ölçü yok" işareti → ölçüsüz; değilse
+// Ölçü Tipi Beden / Boyut). Renk kullanımı AYRI ve ZORUNLU seçimdir (varsayılanı yok: "Standart" ile açılan kartın renkli mi renksiz mi
+// olduğu tahmin edilmez).
+function hyFormAlanlari(form, bedensiz) {
+  if (!form || form.kategori === "Mamul") return {};
+  return {
+    renkKullanimi: form.renkKullanimi || null,
+    olcuKullanimi: bedensiz ? "olcusuz" : (form.olcuTipi === "Boyut" ? "boyut" : "beden"),
+  };
+}
+// Form kaydedilebilir mi? Döner: null | kullanıcıya gösterilecek ileti.
+function hyFormDenetle(form, bedensiz, selRenkler, selBedenler) {
+  if (!form || form.kategori === "Mamul") return null;
+  if (!form.renkKullanimi) return "Renk kullanımını seçin: Renkli ya da Renksiz (kart açıldıktan ve kullanıldıktan sonra değiştirilemez)";
+  if (form.renkKullanimi === "renkli" && !(selRenkler || []).length) return "Renkli hammadde: en az bir renk seçin (renk seçilmeden renksiz kalem açılmaz)";
+  if (form.renkKullanimi === "renksiz" && (selRenkler || []).length) return "Renksiz hammaddede renk seçilemez — seçilen renkleri çıkarın ya da Renkli'yi seçin";
+  if (!bedensiz && !(selBedenler || []).length) {
+    return `${form.olcuTipi === "Boyut" ? "Boyut" : "Beden"} kullanan hammadde: en az bir ${form.olcuTipi === "Boyut" ? "boyut" : "beden"} seçin ya da "beden/ölçü yok"u işaretleyin`;
+  }
+  return null;
+}
+
+// SUNUCU İLETİSİ: KR120–125 metni sunucudan Türkçe gelir; hatadan yalnız o cümle ayıklanır.
+const HY_KODLARI = ["KR120", "KR121", "KR122", "KR123", "KR124", "KR125"];
+function hySunucuIletisi(hata) {
+  const m = String((hata && hata.message) || hata || "");
+  // Olağan yol: supabaseIstek KR kodlu yanıtı kuralReddiOku ile JSON'dan ÇÖZÜLMÜŞ iletiye çevirir ("<ileti> [KR121]", `kod` alanı).
+  // Çözülmüş ileti kaçışsız tırnak içerir ("Sünger" hammaddesi …): aşağıdaki ham JSON taraması onu ilk tırnakta keserdi — senaryoda
+  // ekranda yalnız "KR121:" kalıyordu (4 Aralık). Bu yüzden önce `kod` alanı; ham tarama yalnız JSON gövdesi metne gömülü gelirse.
+  if (hata && HY_KODLARI.includes(hata.kod)) return { kod: hata.kod, metin: m.replace(/\s*\[KR\d{3}\]\s*$/, "").trim() };
+  const kod = HY_KODLARI.find((k) => m.includes(`${k}: `));
+  if (!kod) return null;
+  // Yanıt gövdesi JSON (`"message":"KR124: \"BAYAT\" kartının …"`): metin kaçışsız ilk tırnağa kadar okunur. JSON dışında gelirse sonuna kadar.
+  let i = m.indexOf(`${kod}: `), metin = "";
+  for (; i < m.length; i++) {
+    if (m[i] === "\\" && i + 1 < m.length) { metin += m[i + 1]; i++; continue; }
+    if (m[i] === "\"") break;
+    metin += m[i];
+  }
+  return { kod, metin: metin.trim() };
+}
+// Kartın renk / ölçü kullanımını belirle ya da düzelt — TEK yol. `urun`: ekranda görünen kart (eski değerler buradan).
+// Döner: { renkKullanimi, olcuKullanimi } (sunucunun yazdığı). Hata: sunucu iletisiyle fırlatır (hySunucuIletisi ile okunur).
+async function hyKartKullanimDegistir(urun, yeniRk, yeniOk) {
+  const govde = {
+    p_urun: urun.id, p_eski_renk: urun.renkKullanimi || "", p_eski_olcu: urun.olcuKullanimi || "",
+    p_yeni_renk: yeniRk || "", p_yeni_olcu: yeniOk || "",
+  };
+  const r = await supabaseIstek("rpc/hy_kart_kullanim_degistir", { method: "POST", body: JSON.stringify(govde) });
+  return { renkKullanimi: (r && r.renk_kullanimi) || null, olcuKullanimi: (r && r.olcu_kullanimi) || null };
+}
+
+// SUNUCU PAKETİ KURULU MU (156, `hy_surum`). Kurulu değilse `urunler`de sütun yok: alanı taşıyan ürün toplu yazmada BÜTÜN parçayı
+// düşürürdü (PostgREST bilinmeyen sütun). Bu yüzden yeni kart alanlarla açılmadan HER SEFERİNDE sorulur (yanıt saklanmaz — paket sonradan
+// kurulur ya da geri alınırsa sayfa yenilemeden doğru davranır; recetePaketiDenetle ile aynı ilke). Döner: true | false.
+async function hyPaketKurulu() {
+  try { return Number(await supabaseIstek("rpc/hy_surum")) >= 2; } catch (_) { return false; }
+}
+
+// KARTTA GÖSTERİM VE DÜZELTME (Stok kartı, varyant bölümünün başı). Belirlenmemiş kartta "Belirle", belirlenmişte "Düzelt" (sunucu kart
+// kullanıldıysa KR121, varyantlar uymuyorsa KR122, başka cihaz değiştirdiyse KR124 ile reddeder; ileti olduğu gibi gösterilir).
+// Başarıda yalnız EKRANDAKİ kart güncellenir (`onUrunGuncelle`) — sunucuda değer zaten işlevle yazıldı; ardından giden olağan ürün
+// yazması bu alanı değiştiremez (sunucu var olan kartta yok sayar).
+function HammaddeYapiSatiri({ product, onUrunGuncelle, showToast }) {
+  const [acik, setAcik] = useState(false);
+  const [rk, setRk] = useState(product.renkKullanimi || "");
+  const [ok, setOk] = useState(product.olcuKullanimi || "");
+  const [gonderiliyor, setGonderiliyor] = useState(false);
+  if (!product || product.kategori === "Mamul") return null;
+  const y = hammaddeYapisi(product);
+  async function kaydet() {
+    if (!rk || !ok) { if (showToast) showToast("Renk ve ölçü kullanımının ikisi de seçilmeli"); return; }
+    setGonderiliyor(true);
+    try {
+      const s = await hyKartKullanimDegistir(product, rk, ok);
+      if (onUrunGuncelle) onUrunGuncelle(product.id, { renkKullanimi: s.renkKullanimi, olcuKullanimi: s.olcuKullanimi });
+      if (showToast) showToast(`"${product.ad}": ${hyEtiket({ kategori: product.kategori, ...s })}`);
+      setAcik(false);
+    } catch (e) {
+      const i = hySunucuIletisi(e);
+      if (showToast) showToast(i ? i.metin : `Renk / ölçü kullanımı kaydedilemedi — ${String((e && e.message) || e).slice(0, 160)}`);
+    } finally { setGonderiliyor(false); }
+  }
+  const sec = (liste, deger, setDeger, veri) => (
+    <select data-hy-secim={veri} value={deger} onChange={(e) => setDeger(e.target.value)} style={{ padding: "4px 6px", fontSize: 12 }}>
+      <option value="">— seçin —</option>
+      {liste.map((s) => <option key={s.deger} value={s.deger}>{s.etiket}</option>)}
+    </select>
+  );
+  return (
+    <div data-hammadde-yapi={y ? `${y.rk || ""}/${y.ok || ""}` : "belirlenmemis"} style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", fontSize: 12, marginBottom: 8 }}>
+      <span style={{ color: "var(--erp-text-2)", fontWeight: 600 }}>Renk / ölçü kullanımı:</span>
+      <span style={{ fontWeight: 700, color: y ? "var(--erp-text)" : "var(--erp-warn)" }}>{hyEtiket(product)}</span>
+      {acik ? (
+        <>
+          {sec(HY_RENK_SECENEKLERI, rk, setRk, "renk")}
+          {sec(HY_OLCU_SECENEKLERI, ok, setOk, "olcu")}
+          <button className="btn-primary" data-hy-kaydet="1" disabled={gonderiliyor} onClick={kaydet} style={{ padding: "4px 10px", fontSize: 12 }}>Kaydet</button>
+          <button className="btn-ghost" onClick={() => { setAcik(false); setRk(product.renkKullanimi || ""); setOk(product.olcuKullanimi || ""); }} style={{ padding: "4px 8px", fontSize: 12 }}>Vazgeç</button>
+          <span style={{ color: "var(--erp-text-3)" }}>Kart kullanıldıktan sonra değiştirilemez; seçim mevcut varyantlara uymalı.</span>
+        </>
+      ) : (
+        <button className="btn-ghost" data-hy-ac="1" onClick={() => { setRk(product.renkKullanimi || ""); setOk(product.olcuKullanimi || ""); setAcik(true); }} style={{ padding: "3px 9px", fontSize: 12 }}>
+          {y ? "Düzelt" : "Belirle"}
+        </button>
+      )}
+    </div>
+  );
+}

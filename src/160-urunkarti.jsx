@@ -282,7 +282,12 @@ function ReceteRenkArama({ hammaddeId, yr, onSec, onKapat, secili, kullanilmaz }
   const [renkKodu, setRenkKodu] = useState("#C9B99A");
   const nrm = (x) => String(x || "").trim().toLocaleLowerCase("tr-TR");
   const kart = hammaddeRenkSecenekleri(hammaddeId, yr.tumUrunler);
-  const tanim = (yr.tanimlarRenkler || []).map((r) => r.ad).filter((ad) => ad && !kombinasyonEtiketiFormatindaMi(ad) && !kart.some((k) => nrm(k) === nrm(ad)));
+  // RENKSİZ HAMMADDE (v1.744.116): yalnız kartın kendi (renksiz) seçeneği — Tanımlar'daki başka renk de, "yeni renk ekle" de sunulmaz
+  // (sunucu renksiz karta renk varyantını KR120, reçete satırını KR123 ile reddeder).
+  const hyUrun = (yr.tumUrunler || []).find((u) => u.id === hammaddeId);
+  const hyY = hammaddeYapisi(hyUrun);
+  const renksizKart = !!(hyY && hyY.rk === "renksiz");
+  const tanim = renksizKart ? [] : (yr.tanimlarRenkler || []).map((r) => r.ad).filter((ad) => ad && !kombinasyonEtiketiFormatindaMi(ad) && !kart.some((k) => nrm(k) === nrm(ad)));
   const t = nrm(q);
   const yerTutucu = (ad) => typeof stokV2YerTutucuMu === "function" && stokV2YerTutucuMu(ad);
   const uyan = (ad) => !t || nrm(ad).includes(t) || (yerTutucu(ad) && "renksiz".includes(t));
@@ -309,7 +314,7 @@ function ReceteRenkArama({ hammaddeId, yr, onSec, onKapat, secili, kullanilmaz }
           onChange={(e) => setQ(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Escape") onKapat();
-            if (e.key === "Enter") { e.preventDefault(); if (sonuc.length === 1 || (sonuc[0] && nrm(sonuc[0].ad) === t)) sec(sonuc[0].ad, false); else if (t && !tam) sec(q.trim(), true); }
+            if (e.key === "Enter") { e.preventDefault(); if (sonuc.length === 1 || (sonuc[0] && nrm(sonuc[0].ad) === t)) sec(sonuc[0].ad, false); else if (t && !tam && !renksizKart) sec(q.trim(), true); }
           }} />
         <button type="button" title="Vazgeç" onClick={onKapat} style={{ border: "none", background: "none", cursor: "pointer", color: "var(--erp-text-3)", fontWeight: 700 }}>×</button>
       </span>
@@ -332,7 +337,7 @@ function ReceteRenkArama({ hammaddeId, yr, onSec, onKapat, secili, kullanilmaz }
           Bu renkte kullanılmaz
         </button>
       )}
-      {t && !tam && (
+      {t && !tam && !renksizKart && (
         <span style={{ display: "flex", alignItems: "center", gap: 5, borderTop: "1px dashed var(--erp-line)", paddingTop: 4 }}>
           <button type="button" className="btn-primary" data-recete-renk-yeni={q.trim()} onClick={() => sec(q.trim(), true)}
             style={{ padding: "3px 8px", fontSize: 12, flex: 1, textAlign: "left" }}>
@@ -342,7 +347,7 @@ function ReceteRenkArama({ hammaddeId, yr, onSec, onKapat, secili, kullanilmaz }
             style={{ width: 28, height: 24, padding: 0, border: "1px solid var(--erp-border)", borderRadius: 4 }} />
         </span>
       )}
-      {t && !tam && <span style={{ fontSize: 11, color: "var(--erp-text-3)" }}>Tanımlar'a ortak renk olarak eklenir (renk kodu, barkod kodu otomatik), hammadde stok kartına da açılır.</span>}
+      {t && !tam && !renksizKart && <span style={{ fontSize: 11, color: "var(--erp-text-3)" }}>Tanımlar'a ortak renk olarak eklenir (renk kodu, barkod kodu otomatik), hammadde stok kartına da açılır.</span>}
     </span>
   );
 }
@@ -809,6 +814,8 @@ function ProductMatrixCard({
   const [eklemeOlcuTipi, setEklemeOlcuTipi] = useState(olcuTipi);
   const eklenebilirBedenler = tanimlarBedenler.filter((b) => {
     if (bedenler.includes(b.ad) || (b.tip || "Beden") !== eklemeOlcuTipi) return false;
+    // Hammadde ölçü kullanımı belirlenmişse (v1.744.116) yalnız o türün kayıtları (sunucu KR120 ile aynı kural).
+    if (!hyOlcuTuruUygunMu(product, b.tip || "Beden")) return false;
     if (olcuTipi !== "Boyut") return true;
     // MAMUL yalnızca TİPSİZ (Genel) ölçüleri kullanır. "170 GR" takviye bezine, "16 cm" bağcığa
     // ait bir ölçüdür; bir ayakkabı modelinde listelenmesi anlamsızdı.
@@ -2139,7 +2146,8 @@ function ProductMatrixCard({
             {/* Mamulde ölçü tipi seçilmez — her zaman Beden. Alan gizlenir, değer korunur. */}
             {!isMamul && (
               <Field label="Ölçü Tipi">
-                <select value={editForm.olcuTipi} onChange={(e) => setEditForm({ ...editForm, olcuTipi: e.target.value })} style={inputStyle}>
+                {/* Ölçü kullanımı belirlenmiş kartta kilitli (v1.744.116): tip karttaki "Renk / ölçü kullanımı"ndan gelir. */}
+                <select value={editForm.olcuTipi} disabled={!!product.olcuKullanimi} title={product.olcuKullanimi ? "Ölçü kullanımı belirlenmiş — kartın varyant bölümündeki 'Renk / ölçü kullanımı'ndan" : undefined} onChange={(e) => setEditForm({ ...editForm, olcuTipi: e.target.value })} style={inputStyle}>
                   <option value="Beden">Beden</option>
                   <option value="Boyut">Boyut</option>
                 </select>
@@ -2467,6 +2475,8 @@ function ProductMatrixCard({
       { id: "renkBedenEkle", ad: "Renk / beden ekle", icerik: (
 
       <div style={{ display: "flex", gap: 16, marginTop: 12, flexWrap: "wrap" }}>
+        {/* Hammadde renk / ölçü kullanımı (v1.744.116): ekleme düğmeleri bu seçime göre süzülür. */}
+        {!isMamul && <div style={{ flexBasis: "100%" }}><HammaddeYapiSatiri product={product} onUrunGuncelle={onUrunGuncelle} showToast={showToast} /></div>}
         {addingRenk ? (
           <div style={{ background: "var(--erp-panel)", border: "1px solid var(--erp-line-soft)", borderRadius: "var(--erp-r-md)", padding: 12, minWidth: 280 }}>
             {isMamul && (
@@ -2709,9 +2719,13 @@ function ProductMatrixCard({
           </div>
         ) : (
           <span style={{ display: "inline-flex", gap: 8, flexWrap: "wrap", alignItems: "flex-start" }}>
+            {/* Renksiz hammaddede (v1.744.116) renk eklenmez — sunucu da KR120 ile reddeder. */}
+            {hyRenkliVaryantOlabilirMi(product) && (
             <button className="btn-ghost" data-kart-renk-ekle-ac="1" onClick={() => { setAddingRenk(true); setRenksizAta(null); setYeniModelRengiModu(false); setRenkEkleSayisi(1); setYeniTekliRenkGiris(false); }}><Plus size={13} /> {renkBasligi(product)} Ekle</button>
+            )}
             {/* RENKSİZ VARYANTA RENK ATA (v1.744.73) — "yeni renk ekle"den AYRI işlem. Yalnız hammaddede ve kartta renksiz varyant varken. */}
-            {!isMamul && renksizAtamaDurumu && onRenksizeRenkAta && (product.variants || []).some((v) => varyantRenksizMi(v, barkodTanimlari)) && (
+            {/* Renk / ölçü kullanımı belirlenmiş kartta yok (v1.744.116): renksiz kartta renk atanamaz, renkli kartta renksiz varyant olmaz. */}
+            {!isMamul && !hammaddeYapisi(product) && renksizAtamaDurumu && onRenksizeRenkAta && (product.variants || []).some((v) => varyantRenksizMi(v, barkodTanimlari)) && (
               renksizAta ? (() => {
                 const d = renksizAtamaDurumu(product, renksizAta.ad);
                 const secenekler = (tanimlarRenkler || []).filter((x) => olcuGoster(x.ad));
@@ -2834,11 +2848,14 @@ function ProductMatrixCard({
           </div>
         ) : (
           <>
+            {/* Ölçü kullanımı belirlenmiş hammaddede (v1.744.116) yalnız o türün düğmesi; ölçüsüzde hiçbiri. */}
+            {hyOlcuTuruUygunMu(product, "Beden") && (
             <button className="btn-ghost" data-kart-beden-ekle-ac="1" onClick={() => { setEklemeOlcuTipi("Beden"); setAddingBeden(true); }}>
               <Plus size={13} /> Beden Ekle
             </button>
+            )}
             {/* Boyut yalnızca HAMMADDE ve YARI MAMULDE: ayakkabı bedenle ölçülür, boyutla değil. */}
-            {!isMamul && (
+            {!isMamul && hyOlcuTuruUygunMu(product, "Boyut") && (
               <button className="btn-ghost" data-kart-boyut-ekle-ac="1" onClick={() => { setEklemeOlcuTipi("Boyut"); setAddingBeden(true); }}>
                 <Plus size={13} /> Boyut Ekle
               </button>

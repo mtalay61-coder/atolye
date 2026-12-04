@@ -1,0 +1,80 @@
+{
+ "kurulu": {
+  "secimsiz": {
+   "ileti": "Renk kullanımını seçin: Renkli ya da Renksiz (kart açıldıktan ve kullanıldıktan sonra değiştirilemez)",
+   "matris": false
+  },
+  "renkliRenksiz": {
+   "ileti": "Renkli hammadde: en az bir renk seçin (renk seçilmeden renksiz kalem açılmaz)",
+   "matris": false
+  },
+  "renkSeciciGizli": true,
+  "kayit": {
+   "renkKullanimi": "renksiz",
+   "olcuKullanimi": "olcusuz",
+   "varyant": [
+    "Standart/Standart/-"
+   ]
+  },
+  "kayitIletileri": [
+   "Ürün ve matris kaydedildi",
+   "Sünger Test: barkod oluşturuldu — stok no 0001"
+  ],
+  "kart": {
+   "yapi": "renksiz/olcusuz",
+   "metin": "Renk / ölçü kullanımı: Renksiz · Ölçüsüz Düzelt",
+   "renkEkle": false,
+   "bedenEkle": false,
+   "boyutEkle": false,
+   "renksizAta": false
+  },
+  "ret": {
+   "ileti": "KR121: \"Sünger Test\" hammaddesi kullanılmış (stok hareketi var) — renk / ölçü kullanımı artık değiştirilemez. Hiçbir şey kaydedilmedi.",
+   "kart": "renksiz/olcusuz",
+   "gonderilen": "renksiz/olcusuz → renkli/olcusuz"
+  },
+  "kabul": {
+   "kart": "renkli/olcusuz",
+   "ekran": {
+    "yapi": "renkli/olcusuz",
+    "metin": "Renk / ölçü kullanımı: Renkli · Ölçüsüz Düzelt",
+    "renkEkle": true,
+    "bedenEkle": false,
+    "boyutEkle": false,
+    "renksizAta": false
+   }
+  },
+  "hatalar": []
+ },
+ "kurulmamis": {
+  "secimsiz": {
+   "ileti": "Renk kullanımını seçin: Renkli ya da Renksiz (kart açıldıktan ve kullanıldıktan sonra değiştirilemez)",
+   "matris": false
+  },
+  "renkliRenksiz": {
+   "ileti": "Renkli hammadde: en az bir renk seçin (renk seçilmeden renksiz kalem açılmaz)",
+   "matris": false
+  },
+  "renkSeciciGizli": true,
+  "kayit": {
+   "renkKullanimi": null,
+   "olcuKullanimi": null,
+   "varyant": [
+    "Standart/Standart/-"
+   ]
+  },
+  "kayitIletileri": [
+   "Ürün ve matris kaydedildi — DİKKAT: sunucuda hammadde renk / ölçü paketi kurulu değil, kartın renk / ölçü kullanımı BELİRLENMEDİ (sonra kartta belirlenebilir)",
+   "Sünger Test: barkod oluşturuldu — stok no 0001"
+  ],
+  "kart": {
+   "yapi": "belirlenmemis",
+   "metin": "Renk / ölçü kullanımı: Belirlenmemiş Belirle",
+   "renkEkle": true,
+   "bedenEkle": true,
+   "boyutEkle": true,
+   "renksizAta": true
+  },
+  "hatalar": []
+ }
+}

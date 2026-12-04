@@ -12,6 +12,7 @@
 //      KAZANIYOR (ortak renk olarak diğer tipini koruyor), zaten Astar olan değişmiyor.
 //   4. Ürün kartında (var olan ürüne renk ekleme) aynı kural: Deri'nin rengi yazınca bulunuyor,
 //      eklenince Astar'a da bağlanıyor.
+const { hammaddeYapiSec } = require("./ortak.js");
 const { uygulamaAc, depoOku, modulAc, sagTikAc, sagTikSec } = require("./ortak.js");
 const { TOHUM } = require("./tohum.js");
 const { normalles } = require("./senaryo-fis.js");
@@ -86,6 +87,7 @@ async function calistir() {
     if (c && !c.checked) c.click();
   });
   await sayfa.waitForTimeout(200);
+  await hammaddeYapiSec(sayfa, "renkli", true);   // v1.744.116: hammadde renk / ölçü kullanımı zorunlu seçim
   await sayfa.evaluate(() => { const b = [...document.querySelectorAll("button")].find((x) => x.getBoundingClientRect().width > 0 && /Matris Oluştur/.test(x.textContent)); if (b) b.click(); });
   await sayfa.waitForTimeout(300);
   await sayfa.evaluate(() => { const b = [...document.querySelectorAll("button.btn-save")].find((x) => x.getBoundingClientRect().width > 0); if (b) b.click(); });
