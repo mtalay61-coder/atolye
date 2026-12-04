@@ -27,6 +27,7 @@ node birim-bolum-sezon-maliyet.js || HATA=1
 node birim-gun-sonu-matris.js || HATA=1
 node birim-yedek-fis-kilidi.js || HATA=1
 node birim-siparis-iptal-sunucu.js || HATA=1
+node birim-tuketim-hassasiyet.js || HATA=1
 node senaryo-yedek-fis-kilidi.js || HATA=1
 node birim-kasa-v2.js || HATA=1
 node birim-liste-v2.js || HATA=1

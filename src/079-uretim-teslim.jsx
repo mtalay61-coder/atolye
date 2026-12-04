@@ -378,9 +378,12 @@ const uretimProsesAtamaTeslimAl = useCallback((uretimId, prosesAdi, atamaId, son
             if (verilenDusuldu.has(_verilenAnahtar)) return;
             verilenDusuldu.add(_verilenAnahtar);
           }
+          // TÜKETİM HASSASİYETİ (v1.744.128): satır tüketimi 2 haneye yuvarlanıyordu (0,125 × 1 → 0,13; 0,004 × 1 → 0 → hiç düşülmez).
+          // Ortak kural (050 `receteTuketimi`): yuvarla6(katsayı) × adet, tam; elle verilen yuvarla6. Sunucu Paket R 18 aynısını EŞİTLİKLE arar.
+          // Paket R 17'de 17'nin kuralı (050 `receteSatirTuketimi` / `verilenTuketimi` — kural sunucunun bildirdiği sürümden).
           const tuketilecek = _verilenKayit && _verilenKayit.verilen != null
-            ? Math.round((_verilenKayit.verilen || 0) * 100) / 100
-            : Math.round(r.miktar * uretilenMiktar * 100) / 100;
+            ? verilenTuketimi(_verilenKayit.verilen)
+            : receteSatirTuketimi(r.miktar, uretilenMiktar);
           if (!(tuketilecek > 0)) return;
           // Siparişte seçilen kutu rengi burada da uygulanır (bkz. ilk tüketim noktasındaki not).
           // `siparis` burada ÜRETİM emridir; kutu tercihi planlama sırasında ona kopyalanmıştır.
@@ -394,7 +397,7 @@ const uretimProsesAtamaTeslimAl = useCallback((uretimId, prosesAdi, atamaId, son
             renk: etkinRenk, beden: r.beden, miktar: tuketilecek, birim: hammaddeBirimi(r.hammaddeUrunId, stok, r.birim),
           });
           if (!tuketimDetay[r.hammaddeAd]) tuketimDetay[r.hammaddeAd] = { toplam: 0, birim: hammaddeBirimi(r.hammaddeUrunId, stok, r.birim), parcalar: [] };
-          tuketimDetay[r.hammaddeAd].toplam = Math.round((tuketimDetay[r.hammaddeAd].toplam + tuketilecek) * 1000) / 1000;
+          tuketimDetay[r.hammaddeAd].toplam = stokYuvarla(tuketimDetay[r.hammaddeAd].toplam + tuketilecek);
           tuketimDetay[r.hammaddeAd].parcalar.push(_verilenKayit && _verilenKayit.verilen != null
             ? `elle verilen ${tuketilecek}`
             : `${r.miktar}×${uretilenMiktar}${r.mamulBeden === "Tüm Bedenler" ? "" : ` (${r.mamulBeden})`}`
@@ -762,7 +765,7 @@ const uretimProsesAtamaTeslimAl = useCallback((uretimId, prosesAdi, atamaId, son
         );
         nextSiparislerRez = sonuc.yeniSiparisler;
         if (sonuc.rezervasyonsuz > 0.0001) {
-          rezervasyonsuzlar.push(`${d.hammaddeAd} ${Math.round(sonuc.rezervasyonsuz * 1000) / 1000} ${d.birim || ""}`.trim());
+          rezervasyonsuzlar.push(`${d.hammaddeAd} ${stokYuvarla(sonuc.rezervasyonsuz)} ${d.birim || ""}`.trim());
         }
         sonuc.kapananlar.forEach((no) => { if (no && !kapananRezervasyonlar.includes(no)) kapananRezervasyonlar.push(no); });
       }
@@ -891,5 +894,7 @@ const uretimProsesAtamaTeslimAl = useCallback((uretimId, prosesAdi, atamaId, son
   return true;
 }, [stok, cariler, uretim, siparisler, tanimlar, showToast, stokRezervasyonlari, uretimTeslimSunucuyaKes]);
 
-  return uretimProsesAtamaTeslimAl;
+  // KURAL TESPİTİ (v1.744.128): hesap başlamadan sunucunun tüketim kuralı sorulur (050 `receteTuketimKesin`). Bütün çağıranlar
+  // (kart, atölye, barkod) sonucu zaten Promise olarak bekliyor.
+  return useCallback(async (...a) => { await receteTuketimKuraliniTazele(); return uretimProsesAtamaTeslimAl(...a); }, [uretimProsesAtamaTeslimAl]);
 }

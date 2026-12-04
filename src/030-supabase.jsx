@@ -811,6 +811,12 @@ async function recetePaketiDenetle() {
 // BİLİNÇLİ "KUTUSUZ" SUNUCUDA TANINIYOR MU (v1.744.104). Paket R sürüm 16 kutusuz emirde kutu tüketimi beklemez; sürüm 15 bekler ve teslimi
 // KR093 ile reddeder (hiçbir şey yazılmaz ama kullanıcı nedenini anlamaz). Kutusuz seçimi kaydedilmeden ve kutusuz emrin kutu adımı teslimi
 // gönderilmeden önce sorulur; saklanmaz (paket kurulunca sayfa yenilemeden çalışır). Okunamazsa "hayır".
+// TÜKETİM KURALI (v1.744.128): Paket R ≥ 18 ortak kuralı (6 hane, tam çarpım, eşitlik) uygular; 17 eski kuralı (2 hane). Her teslimden
+// hemen önce sorulur ve 050 `receteTuketimKesin`e yazılır — paket kurulunca / geri alınınca sayfa yenilemeden doğru kurala geçilir.
+// Okunamazsa önceki değer kalır: gönderim `recetePaketiDenetle`de zaten durur (hiçbir şey yazılmaz).
+async function receteTuketimKuraliniTazele() {
+  try { receteTuketimKesin = Number(await supabaseIstek("rpc/rct_surum")) >= RECETE_TUKETIM_KESIN_SURUM; } catch (_) { /* önceki değer */ }
+}
 async function kutusuzSunucudaTanimliMi() {
   try { return Number(await supabaseIstek("rpc/rct_surum")) >= 16; } catch (_) { return false; }
 }

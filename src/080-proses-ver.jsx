@@ -336,7 +336,7 @@ const uretimProsesVer = useCallback((uretimId, prosesAdi, personelId, bedenMikta
             const bm = siparis.bedenMiktarlari.find((x) => x.beden === receteSatiriBedenAdi(r, urun.id, siparis.bedenMiktarlari.map((y) => y.beden), siparis.olcuIdleri));
             const uretilenMiktar = r.mamulBeden === "Tüm Bedenler" ? toplamAdet : (bm ? bm.miktar : 0);
             if (!uretilenMiktar) return;
-            const tuketilecek = Math.round(r.miktar * uretilenMiktar * 100) / 100;   // 0,30000000000000004 harekete yazılmasın (v1.568)
+            const tuketilecek = receteSatirTuketimi(r.miktar, uretilenMiktar);   // sunucunun kuralı (050, v1.744.128): R18 ortak kural, R17 2 hane
             // HATA DÜZELTMESİ: burada doğrudan r.renk kullanılıyordu; siparişte seçilen KUTU RENGİ
             // yok sayılıyor ve üretim hep reçetedeki varsayılan renkten (genellikle "Standart")
             // düşüyordu. Sonuç: doğru renkten kutu satın alınıyor ama yanlış renkten stok çıkıyor —
@@ -499,5 +499,7 @@ const uretimProsesVer = useCallback((uretimId, prosesAdi, personelId, bedenMikta
   });
 }, [uretim, stok, cariler, tanimlar, siparisler, stokRezervasyonlari, showToast, araProsesSunucuyaKes]);
 
-  return uretimProsesVer;
+  // KURAL TESPİTİ (v1.744.128): iş verirken kendiliğinden tamamlanan ara prosesin reçete tüketimi de sunucuda denetlenir — hesaptan önce
+  // sunucunun tüketim kuralı sorulur (050 `receteTuketimKesin`). Çağıranlar dönüş değerini kullanmıyor.
+  return useCallback(async (...a) => { await receteTuketimKuraliniTazele(); return uretimProsesVer(...a); }, [uretimProsesVer]);
 }

@@ -161,7 +161,7 @@ const planlaUretim = useCallback((satisSiparisId, girdiler) => {
           if (!ihtiyac[anahtar]) {
             ihtiyac[anahtar] = { urunId: r.hammaddeUrunId, ad: r.hammaddeAd, renk: etkinRenk, beden: r.beden, birim: hammaddeBirimi(r.hammaddeUrunId, stok, r.birim), miktar: 0 };
           }
-          ihtiyac[anahtar].miktar = stokYuvarla(ihtiyac[anahtar].miktar + r.miktar * adet);
+          ihtiyac[anahtar].miktar = stokYuvarla(ihtiyac[anahtar].miktar + receteTuketimi(r.miktar, adet));   // ortak kural (050, v1.744.128)
         });
 
       Object.values(ihtiyac).forEach((h) => {
@@ -369,7 +369,7 @@ const planlaSatinAlma = useCallback((satisSiparisId, girdiler, cariId, secenek) 
 // kalem, sipariş sipariş ayrı tutulur.
 const planlaHammaddeSatinAlma = useCallback((talepler, cariId) => {
   const gecerli = (talepler || [])
-    .map((t) => ({ ...t, miktar: Math.round((parseFloat(t.miktar) || 0) * 100) / 100 }))
+    .map((t) => ({ ...t, miktar: stokOndalik(parseFloat(t.miktar) || 0) }))   // kayıt hassasiyeti (050, v1.744.128)
     .filter((t) => t.hammaddeUrunId && t.miktar > 0);
   if (gecerli.length === 0) { showToast("Sipariş edilecek bir miktar girilmedi"); return; }
   if (!cariId) { showToast("Önce bir tedarikçi seçin"); return; }
@@ -393,7 +393,7 @@ const planlaHammaddeSatinAlma = useCallback((talepler, cariId) => {
           if (r.siparisNo) kaynakNolar.add(r.siparisNo);
           // tuketilen: üretimde kullanılan pay. Yeni kayıtlar 0 ile başlar; eski kayıtlarda alan yoksa
           // rezervasyonKalan() onu 0 sayar, bu yüzden veri göçü gerekmez.
-          return { siparisId: r.siparisId, siparisNo: r.siparisNo || null, miktar: Math.round(r.miktar * olcek * 100) / 100, tuketilen: 0 };
+          return { siparisId: r.siparisId, siparisNo: r.siparisNo || null, miktar: stokOndalik(r.miktar * olcek), tuketilen: 0 };   // kayıt hassasiyeti (050, v1.744.128): 2 hane rezervasyonu tüketimden ayırıyordu
         })
         .filter((r) => r.miktar > 0);
 

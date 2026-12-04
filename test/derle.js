@@ -17,6 +17,7 @@ const cikti = process.argv[3] || path.join(__dirname, "erp.cjs");
 
 // Dışa aktarılacak üst düzey adlar. Test neye bakacaksa buraya eklenir.
 const DISA_AKTAR = [
+  "receteTuketimi", "stokOndalik", "stokOndalikTamsayi", "STOK_ONDALIK",   // tüketim hassasiyeti ortak kuralı (v1.744.128)
   "hammaddeYapisi", "hyEtiket", "hyRenkliVaryantOlabilirMi", "hyRenksizVaryantOlabilirMi", "hyOlcuTuruUygunMu", "hyOlcusuzVaryantOlabilirMi", "hyVaryantUygunsuzlugu", "hyFormAlanlari", "hyFormDenetle", "hySunucuIletisi",   // hammadde renk / ölçü kullanımı (v1.744.116)
   "renkAdVaryantReceteUygula", "kullaniciKaydi", "sistemKaydi", "gunSonuVerisi", "fisDetaySatirlari", "kimliksizAlislar", "hareketUrunKimligi",
   "renkKimligiBul", "renkKimlikleriniDamgala", "adDuzenle", "yeniKayitAdlari", "yeniTanimAdlari", "varyantRenksizMi", "renkKimligiTanimli", "renkKimligiDogrulanamaz", "barkodSatiriCokVaryantMi", "KIMLIK_DEPOSU", "stokV2AktifAyarla",   // renksiz ("Standart") kimlik almaz (v1.744.73)

@@ -1,0 +1,11 @@
+ekran-tuketim-hassasiyet · istemci 1.744.124 (eski — satır başına 2 hane) · Paket R sürüm 18 · şablon b17_156_r18 · birleşim: eski-r18
+  doğru (8 çift): {"KOLI":1,"BANT":0.032,"ETIKET":0.5,"TUTKAL":0.333336,"KUTU":1,"IP":0.024}
+
+■ ESKİ İSTEMCİ + PAKET R 18 (kurulum sırası yanlışsa: eski sürümde kalmış cihaz)
+  S1 teslim: Teslim kaydedilemedi — hiçbir değişiklik yapılmadı (KR093: "Ekran Bot" reçetesinde "KOLI" satırının tüketimi 0.13; bu teslime göre 0.125000 olmalı (birim 0.125 × 1 — 36, bu teslim: 36 × 1, 37 × 2, 38 × 2, 39 × 2,)
+  S4 teslim (verilen = reçete): Teslim kaydedilemedi — hiçbir değişiklik yapılmadı (KR093: "S4" üretiminde "Kesim" işi verilirken "h-ip" elle 0.024000 verildi; bu teslimde tüketim 0.02 (1 satır) — elle verilen miktar tek satırda tüketilir. Tesl)
+  ✓ ESKİ+R18 · iki teslim de KR093 ile reddedildi (2 hane ≠ ortak kural; tolerans yok)
+  ✓ ESKİ+R18 · hiçbir şey yazılmadı (fiş 0, stok aynı)
+
+  sayfa hatası: []
+SONUÇ: 2 geçti · 0 kaldı
