@@ -49,6 +49,10 @@ için geri dönüş de **1.744.119** oldu (1.744.117 artık 118'den düşük —
 
 ## 3. Kurulum sırası (önerilen; her adım ayrı onay)
 
+**DURUM (4 Aralık):** adım 1 CANLIDA YAPILDI — kullanıcı 156'yı SQL Editor'da kurdu ("Success. No rows returned"); doğrulama: hy_surum 2 ·
+yeni sütun 2 · tetikleyiciler hy_kart_koru, hy_varyant_koru, rct_recete_koru_hy · alanı dolu kart 0. Hiçbir kart belirlenmediği sürece
+geri alma dosyası tam geri dönüş. Adım 2 (istemci yayını) onay bekliyor.
+
 0. **Ön durum (salt okur):** 157, 158, 159 — sonuçlar sohbete. Beklenen: reçete 0 satır (ya da 159 bölüm 3 boş), açık iş 0;
    158 BELİRSİZ BAĞ sayısı ve bölüm 4 listesi (varsa o kartlar kilitli kalır — otomatik eşleştirme / temizlik yok, kullanıcı inceler);
    159 bölüm 2 yalnız iki karışık kart.
