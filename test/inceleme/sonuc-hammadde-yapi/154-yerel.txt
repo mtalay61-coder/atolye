@@ -1,0 +1,32 @@
+== 154-hammadde-renk-olcu-yapisi-salt-okur.sql
+bolum|renk_durumu|olcu_durumu|etkin_kart|kullanimda|tum_kartlar|kart_id|ayrinti
+1|KARISIK|OLCUSUZ|1|0|1||
+1|RENKLI|BEDEN|1|1|1||
+1|RENKLI|BOYUT|1|0|1||
+1|RENKSIZ|DIGER_TUR|1|0|1||
+1|RENKSIZ|KARISIK|1|0|1||
+1|RENKSIZ|OLCUSUZ|1|0|1||
+1|STANDART_KAYDI|OLCUSUZ|1|0|1||
+1|VARYANTSIZ|VARYANTSIZ|1|0|1||
+2|KARISIK|OLCUSUZ||||h3|KARISIK-RENK · varyant renksiz 1 / renkli 1 / Standart kaydı 0 · ölçüsüz 2 / Beden 0 / Boyut 0 / Standart kaydı 0 / diğer 0 · pasif varyant 0 · kart ölçü tipi Beden
+2|RENKLI|BOYUT||||h5|BOYUT-TIP-BEDEN · varyant renksiz 0 / renkli 1 / Standart kaydı 0 · ölçüsüz 0 / Beden 0 / Boyut 1 / Standart kaydı 0 / diğer 0 · pasif varyant 0 · kart ölçü tipi Beden
+2|RENKSIZ|DIGER_TUR||||h8|DIGER · varyant renksiz 1 / renkli 0 / Standart kaydı 0 · ölçüsüz 0 / Beden 0 / Boyut 0 / Standart kaydı 0 / diğer 1 · pasif varyant 0 · kart ölçü tipi Beden
+2|RENKSIZ|KARISIK||||h6|KARISIK-OLCU · varyant renksiz 2 / renkli 0 / Standart kaydı 0 · ölçüsüz 0 / Beden 1 / Boyut 1 / Standart kaydı 0 / diğer 0 · pasif varyant 1 · kart ölçü tipi Boyut
+2|STANDART_KAYDI|OLCUSUZ||||h4|STD-KAYDI · varyant renksiz 0 / renkli 0 / Standart kaydı 1 · ölçüsüz 1 / Beden 0 / Boyut 0 / Standart kaydı 0 / diğer 0 · pasif varyant 0 · kart ölçü tipi Beden
+(13 rows)
+== 154crlf.sql
+bolum|renk_durumu|olcu_durumu|etkin_kart|kullanimda|tum_kartlar|kart_id|ayrinti
+1|KARISIK|OLCUSUZ|1|0|1||
+1|RENKLI|BEDEN|1|1|1||
+1|RENKLI|BOYUT|1|0|1||
+1|RENKSIZ|DIGER_TUR|1|0|1||
+1|RENKSIZ|KARISIK|1|0|1||
+1|RENKSIZ|OLCUSUZ|1|0|1||
+1|STANDART_KAYDI|OLCUSUZ|1|0|1||
+1|VARYANTSIZ|VARYANTSIZ|1|0|1||
+2|KARISIK|OLCUSUZ||||h3|KARISIK-RENK · varyant renksiz 1 / renkli 1 / Standart kaydı 0 · ölçüsüz 2 / Beden 0 / Boyut 0 / Standart kaydı 0 / diğer 0 · pasif varyant 0 · kart ölçü tipi Beden
+2|RENKLI|BOYUT||||h5|BOYUT-TIP-BEDEN · varyant renksiz 0 / renkli 1 / Standart kaydı 0 · ölçüsüz 0 / Beden 0 / Boyut 1 / Standart kaydı 0 / diğer 0 · pasif varyant 0 · kart ölçü tipi Beden
+2|RENKSIZ|DIGER_TUR||||h8|DIGER · varyant renksiz 1 / renkli 0 / Standart kaydı 0 · ölçüsüz 0 / Beden 0 / Boyut 0 / Standart kaydı 0 / diğer 1 · pasif varyant 0 · kart ölçü tipi Beden
+2|RENKSIZ|KARISIK||||h6|KARISIK-OLCU · varyant renksiz 2 / renkli 0 / Standart kaydı 0 · ölçüsüz 0 / Beden 1 / Boyut 1 / Standart kaydı 0 / diğer 0 · pasif varyant 1 · kart ölçü tipi Boyut
+2|STANDART_KAYDI|OLCUSUZ||||h4|STD-KAYDI · varyant renksiz 0 / renkli 0 / Standart kaydı 1 · ölçüsüz 1 / Beden 0 / Boyut 0 / Standart kaydı 0 / diğer 0 · pasif varyant 0 · kart ölçü tipi Beden
+(13 rows)
