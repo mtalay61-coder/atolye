@@ -500,6 +500,11 @@ const uretimProsesVer = useCallback((uretimId, prosesAdi, personelId, bedenMikta
 }, [uretim, stok, cariler, tanimlar, siparisler, stokRezervasyonlari, showToast, araProsesSunucuyaKes]);
 
   // KURAL TESPİTİ (v1.744.128): iş verirken kendiliğinden tamamlanan ara prosesin reçete tüketimi de sunucuda denetlenir — hesaptan önce
-  // sunucunun tüketim kuralı sorulur (050 `receteTuketimKesin`). Çağıranlar dönüş değerini kullanmıyor.
-  return useCallback(async (...a) => { await receteTuketimKuraliniTazele(); return uretimProsesVer(...a); }, [uretimProsesVer]);
+  // sunucunun tüketim kuralı sorulur (050 `receteTuketimKesin`). Okunamazsa iş VERİLMEZ (hiçbir şey yazılmaz), neden bildirilir.
+  // Çağıranlar dönüş değerini kullanmıyor.
+  return useCallback(async (...a) => {
+    try { await receteTuketimKuraliniTazele(); }
+    catch (e) { showToast(`İş verilemedi — hiçbir değişiklik yapılmadı (${String((e && e.message) || e).slice(0, 160)})`); return false; }
+    return uretimProsesVer(...a);
+  }, [uretimProsesVer, showToast]);
 }

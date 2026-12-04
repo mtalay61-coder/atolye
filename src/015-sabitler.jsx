@@ -493,9 +493,9 @@ const VIRMAN_SEBEPLERI = [
   "Hesaplar arası aktarım",
   "Kasa devri",
 ];
-const SURUM = "1.744.128";
+const SURUM = "1.744.130";
 const SURUM_TARIHI = "2026-12-04";
-const SURUM_NOTU = "Üretim teslimde reçete tüketimi kayıt hassasiyetinde (6 hane) hesaplanıyor: beden beden reçete satırları artık 2 haneye yuvarlanıp toplanmıyor (0,125 × 8 çift = 1, 1,01 değil); küçük katsayılı satırlar da düşülüyor";
+const SURUM_NOTU = "Üretim teslimde reçete tüketimi kayıt hassasiyetinde (6 hane) hesaplanıyor: beden beden reçete satırları artık 2 haneye yuvarlanıp toplanmıyor (0,125 × 8 çift = 1, 1,01 değil); küçük katsayılı satırlar da düşülüyor. Sunucunun tüketim kuralı okunamazsa ya da hesaptan sonra değişirse teslim / iş verme hiçbir şey yazmadan durur";
 
 // ================= SÜRÜM GEÇMİŞİ (23 Eylül, v1.421.0) =================
 // Kullanıcı: "Bundan sonra sürümlerde yaptığımız değişiklikleri sürüm geçmişine not edelim;
@@ -526,7 +526,7 @@ function donemKilidiEngel(tarihler, showToast, islem = "Kayıt") {
 const SAYFA_SEKMESI_ALANI = { muhasebe: "odemetahsilat", cekler: "odemetahsilat", odemerapor: "odemetahsilat", bankaexcel: "odemetahsilat", teklif: "siparis" };   // teklif: v1.723.0, Sipariş'in alt sekmesi
 
 const SURUM_GECMISI = [
-  { surum: "1.744.128", tarih: "04.12.2026", eklenen: [], degisen: [], duzeltilen: ["Üretim teslim alınırken reçeteden düşülen hammadde, beden beden satırlar 2 haneye yuvarlanıp toplandığı için fazla ya da eksik çıkıyordu (ör. Koli çift başı 0,125 × 8 çift → 1,01; çift başı 0,004 tek çiftlik bedende hiç düşülmüyordu). Artık tüketim, elle verilen, artan ve rezervasyon miktarları 6 hane hassasiyetinde; tek teslim, beden beden ve kısmi teslim aynı sonucu verir"] },
+  { surum: "1.744.130", tarih: "04.12.2026", eklenen: [], degisen: [], duzeltilen: ["Sunucunun reçete tüketim kuralı okunamadığında ya da hesaptan sonra değiştiğinde üretim teslim ve İşi Ver eski hesapla devam etmiyor: hiçbir şey yazmadan duruyor, yeniden denemede güncel kuralla hesaplanıyor", "Üretim teslim alınırken reçeteden düşülen hammadde, beden beden satırlar 2 haneye yuvarlanıp toplandığı için fazla ya da eksik çıkıyordu (ör. Koli çift başı 0,125 × 8 çift → 1,01; çift başı 0,004 tek çiftlik bedende hiç düşülmüyordu). Artık tüketim, elle verilen, artan ve rezervasyon miktarları 6 hane hassasiyetinde; tek teslim, beden beden ve kısmi teslim aynı sonucu verir"] },
   { surum: "1.744.124", tarih: "04.12.2026", eklenen: ["Hammadde kartında pasif varyantlar (kart listesinde görünmeyen) adıyla gösteriliyor; renk / ölçü kullanımı seçilirken her birinin seçilen yapıya uyup uymadığı, uymuyorsa değişikliği engelleyip engellemediği ve nedeni (stok, geçerli hareket, açık rezervasyon, verilmiş iş) yazıyor"], degisen: ["Sunucu paketi 162 kuruluysa: stoğu 0, geçerli hareketi, açık rezervasyonu ve verilmiş iş bağı olmayan pasif varyant yapı değişikliğini engellemiyor; o varyantın ayrımı artık kullanılamayacağı için \"Anladım\" onayı isteniyor. Pasif varyant ve iptal edilmiş geçmişi silinmiyor; yeni yapıya aykırı pasif varyant yeniden açılamıyor, eski fişi geri alınamıyor"], duzeltilen: [] },
   { surum: "1.744.122", tarih: "04.12.2026", eklenen: [], degisen: [], duzeltilen: ["Başka cihazın değişikliğiyle (ya da renk / ölçü Belirle sonrası) stok tazelenince kartın KDV oranı ve harici barkodları ekrandan düşüyordu: KDV kutusu \"Varsayılan\", fişe varsayılan oran gidiyor, harici barkod okutması çözülmüyordu", "Tazelemeden sonra Barkodlar sekmesinde bir bedenin harici barkodu değiştirilince öteki bedenlerin harici barkodları sunucuda siliniyordu", "Başka cihazın bir karta yeni eklediği alan (ör. stok kodu, ilk kez girilen KDV oranı) tazelemede \"aynı\" sayılıp ekrana gelmiyordu; ürün kartında artık iki yönlü karşılaştırılıyor"] },
   { surum: "1.744.120", tarih: "04.12.2026", eklenen: [], degisen: [], duzeltilen: ["Stok kartında renk / ölçü kullanımı \"Belirle\" sonrası yanlış \"başka bilgisayar değiştirdi\" uyarısı çıkmıyor; kart sunucudaki hâliyle güncelleniyor (değişiklik ikinci kez yazılmıyor; gerçek başka cihaz çakışması uyarısı aynen duruyor)"] },

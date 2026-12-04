@@ -894,7 +894,12 @@ const uretimProsesAtamaTeslimAl = useCallback((uretimId, prosesAdi, atamaId, son
   return true;
 }, [stok, cariler, uretim, siparisler, tanimlar, showToast, stokRezervasyonlari, uretimTeslimSunucuyaKes]);
 
-  // KURAL TESPİTİ (v1.744.128): hesap başlamadan sunucunun tüketim kuralı sorulur (050 `receteTuketimKesin`). Bütün çağıranlar
-  // (kart, atölye, barkod) sonucu zaten Promise olarak bekliyor.
-  return useCallback(async (...a) => { await receteTuketimKuraliniTazele(); return uretimProsesAtamaTeslimAl(...a); }, [uretimProsesAtamaTeslimAl]);
+  // KURAL TESPİTİ (v1.744.128): hesap başlamadan sunucunun tüketim kuralı sorulur (050 `receteTuketimKesin`). Okunamazsa teslim
+  // BAŞLAMAZ: dönüş false + neden (`sonTeslimHatasi`, atölye / barkod günlüğü) + bildirim — teslimin öteki retleriyle aynı sözleşme.
+  // Bütün çağıranlar (kart, atölye, barkod) sonucu zaten Promise olarak bekliyor.
+  return useCallback(async (...a) => {
+    try { await receteTuketimKuraliniTazele(); }
+    catch (e) { sonTeslimHatasi = String((e && e.message) || e); showToast(sonTeslimHatasi); return false; }
+    return uretimProsesAtamaTeslimAl(...a);
+  }, [uretimProsesAtamaTeslimAl, showToast]);
 }

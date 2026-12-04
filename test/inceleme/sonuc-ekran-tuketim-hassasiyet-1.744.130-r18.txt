@@ -1,4 +1,4 @@
-ekran-tuketim-hassasiyet · istemci 1.744.128 (kural sunucudan: R ≥ 18 ortak kural, R17 eski) · Paket R sürüm 18 · şablon b17_156_r18 · birleşim: kesin
+ekran-tuketim-hassasiyet · istemci 1.744.130 (kural sunucudan: R ≥ 18 ortak kural, R17 eski) · Paket R sürüm 18 · şablon b17_156_r18 · birleşim: kesin
   doğru (8 çift): {"KOLI":1,"BANT":0.032,"ETIKET":0.5,"TUTKAL":0.333336,"KUTU":1,"IP":0.024}
 
 ■ S1 · 8 ÇİFT TEK TESLİM (atama verilensiz — atölye / barkod yolu)

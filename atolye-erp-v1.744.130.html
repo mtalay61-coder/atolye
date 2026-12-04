@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Atölye ERP 1.744.128</title>
+<title>Atölye ERP 1.744.130</title>
 <!-- KURULABİLİR UYGULAMA (24 Eylül, v1.440.0 — kullanıcı: "uygulamayı kısayol olarak nasıl
      yapacağım masaüstüne / nerede var yükleme"). Tarayıcı bir sayfayı ancak şu üçü varsa
      "kurulabilir" sayıyor: manifest + ikonlar + fetch dinleyen bir servis çalışanı. Üçü de yoktu,
@@ -2493,9 +2493,9 @@ const VIRMAN_SEBEPLERI = [
     "Hesaplar arası aktarım",
     "Kasa devri",
 ];
-const SURUM = "1.744.128";
+const SURUM = "1.744.130";
 const SURUM_TARIHI = "2026-12-04";
-const SURUM_NOTU = "Üretim teslimde reçete tüketimi kayıt hassasiyetinde (6 hane) hesaplanıyor: beden beden reçete satırları artık 2 haneye yuvarlanıp toplanmıyor (0,125 × 8 çift = 1, 1,01 değil); küçük katsayılı satırlar da düşülüyor";
+const SURUM_NOTU = "Üretim teslimde reçete tüketimi kayıt hassasiyetinde (6 hane) hesaplanıyor: beden beden reçete satırları artık 2 haneye yuvarlanıp toplanmıyor (0,125 × 8 çift = 1, 1,01 değil); küçük katsayılı satırlar da düşülüyor. Sunucunun tüketim kuralı okunamazsa ya da hesaptan sonra değişirse teslim / iş verme hiçbir şey yazmadan durur";
 // ================= SÜRÜM GEÇMİŞİ (23 Eylül, v1.421.0) =================
 // Kullanıcı: "Bundan sonra sürümlerde yaptığımız değişiklikleri sürüm geçmişine not edelim;
 // kullanıcılar bilgilensin. Tanımlar'da sürüm geçmişi kalsın: neler eklendi, değişti, hata vs."
@@ -2525,7 +2525,7 @@ function donemKilidiEngel(tarihler, showToast, islem = "Kayıt") {
 }
 const SAYFA_SEKMESI_ALANI = { muhasebe: "odemetahsilat", cekler: "odemetahsilat", odemerapor: "odemetahsilat", bankaexcel: "odemetahsilat", teklif: "siparis" }; // teklif: v1.723.0, Sipariş'in alt sekmesi
 const SURUM_GECMISI = [
-    { surum: "1.744.128", tarih: "04.12.2026", eklenen: [], degisen: [], duzeltilen: ["Üretim teslim alınırken reçeteden düşülen hammadde, beden beden satırlar 2 haneye yuvarlanıp toplandığı için fazla ya da eksik çıkıyordu (ör. Koli çift başı 0,125 × 8 çift → 1,01; çift başı 0,004 tek çiftlik bedende hiç düşülmüyordu). Artık tüketim, elle verilen, artan ve rezervasyon miktarları 6 hane hassasiyetinde; tek teslim, beden beden ve kısmi teslim aynı sonucu verir"] },
+    { surum: "1.744.130", tarih: "04.12.2026", eklenen: [], degisen: [], duzeltilen: ["Sunucunun reçete tüketim kuralı okunamadığında ya da hesaptan sonra değiştiğinde üretim teslim ve İşi Ver eski hesapla devam etmiyor: hiçbir şey yazmadan duruyor, yeniden denemede güncel kuralla hesaplanıyor", "Üretim teslim alınırken reçeteden düşülen hammadde, beden beden satırlar 2 haneye yuvarlanıp toplandığı için fazla ya da eksik çıkıyordu (ör. Koli çift başı 0,125 × 8 çift → 1,01; çift başı 0,004 tek çiftlik bedende hiç düşülmüyordu). Artık tüketim, elle verilen, artan ve rezervasyon miktarları 6 hane hassasiyetinde; tek teslim, beden beden ve kısmi teslim aynı sonucu verir"] },
     { surum: "1.744.124", tarih: "04.12.2026", eklenen: ["Hammadde kartında pasif varyantlar (kart listesinde görünmeyen) adıyla gösteriliyor; renk / ölçü kullanımı seçilirken her birinin seçilen yapıya uyup uymadığı, uymuyorsa değişikliği engelleyip engellemediği ve nedeni (stok, geçerli hareket, açık rezervasyon, verilmiş iş) yazıyor"], degisen: ["Sunucu paketi 162 kuruluysa: stoğu 0, geçerli hareketi, açık rezervasyonu ve verilmiş iş bağı olmayan pasif varyant yapı değişikliğini engellemiyor; o varyantın ayrımı artık kullanılamayacağı için \"Anladım\" onayı isteniyor. Pasif varyant ve iptal edilmiş geçmişi silinmiyor; yeni yapıya aykırı pasif varyant yeniden açılamıyor, eski fişi geri alınamıyor"], duzeltilen: [] },
     { surum: "1.744.122", tarih: "04.12.2026", eklenen: [], degisen: [], duzeltilen: ["Başka cihazın değişikliğiyle (ya da renk / ölçü Belirle sonrası) stok tazelenince kartın KDV oranı ve harici barkodları ekrandan düşüyordu: KDV kutusu \"Varsayılan\", fişe varsayılan oran gidiyor, harici barkod okutması çözülmüyordu", "Tazelemeden sonra Barkodlar sekmesinde bir bedenin harici barkodu değiştirilince öteki bedenlerin harici barkodları sunucuda siliniyordu", "Başka cihazın bir karta yeni eklediği alan (ör. stok kodu, ilk kez girilen KDV oranı) tazelemede \"aynı\" sayılıp ekrana gelmiyordu; ürün kartında artık iki yönlü karşılaştırılıyor"] },
     { surum: "1.744.120", tarih: "04.12.2026", eklenen: [], degisen: [], duzeltilen: ["Stok kartında renk / ölçü kullanımı \"Belirle\" sonrası yanlış \"başka bilgisayar değiştirdi\" uyarısı çıkmıyor; kart sunucudaki hâliyle güncelleniyor (değişiklik ikinci kez yazılmıyor; gerçek başka cihaz çakışması uyarısı aynen duruyor)"] },
@@ -6366,18 +6366,36 @@ async function recetePaketiDenetle() {
         h.recetePaketiYok = true;
         throw h;
     }
+    // KURAL HÂLÂ AYNI MI (v1.744.128 — kullanıcı: "sorgudan sonra paket değişirse eski hesapla sessiz devam edip yanlış tüketim
+    // yazılmasın"). Tüketim teslimin başında sorulan kuralla (`receteTuketimKuraliniTazele`) hesaplandı; gönderimden hemen önce sunucu
+    // yeniden okunur. Paket bu arada kurulduysa / geri alındıysa hesap eski kuralladır → GÖNDERİLMEZ, hiçbir şey yazılmaz; kural
+    // güncellenir, kullanıcı yeniden dener ve tüketim yeni kuralla hesaplanır. (Bu okuma ile yazma arasındaki son pencerede sunucu
+    // eşitlik / tolerans denetimi kalır: R18 eski hesabı reddeder, R17 kesin hesabı ya kabul eder — değerler doğrudur — ya reddeder.)
+    const kesin = Number(s) >= RECETE_TUKETIM_KESIN_SURUM;
+    if (kesin !== receteTuketimKesin) {
+        receteTuketimKesin = kesin;
+        const h = new Error(`Sunucunun tüketim kuralı hesaptan sonra değişti (Paket R sürüm ${Number(s)}) — tüketim gönderilmedi, hiçbir şey yazılmadı. Yeniden deneyin; tüketim güncel kuralla hesaplanacak.`);
+        h.tuketimKuraliDegisti = true;
+        throw h;
+    }
 }
 // BİLİNÇLİ "KUTUSUZ" SUNUCUDA TANINIYOR MU (v1.744.104). Paket R sürüm 16 kutusuz emirde kutu tüketimi beklemez; sürüm 15 bekler ve teslimi
 // KR093 ile reddeder (hiçbir şey yazılmaz ama kullanıcı nedenini anlamaz). Kutusuz seçimi kaydedilmeden ve kutusuz emrin kutu adımı teslimi
 // gönderilmeden önce sorulur; saklanmaz (paket kurulunca sayfa yenilemeden çalışır). Okunamazsa "hayır".
 // TÜKETİM KURALI (v1.744.128): Paket R ≥ 18 ortak kuralı (6 hane, tam çarpım, eşitlik) uygular; 17 eski kuralı (2 hane). Her teslimden
 // hemen önce sorulur ve 050 `receteTuketimKesin`e yazılır — paket kurulunca / geri alınınca sayfa yenilemeden doğru kurala geçilir.
-// Okunamazsa önceki değer kalır: gönderim `recetePaketiDenetle`de zaten durur (hiçbir şey yazılmaz).
+// OKUNAMAZSA HATA FIRLATIR (önceki değerle devam EDİLMEZ — kullanıcı: "eski hesapla sessiz devam edip yanlış tüketim yazılmasın"):
+// çağıran (079 / 080 sarmalayıcısı) teslimi / iş vermeyi başlatmaz, hiçbir şey yazılmaz. Gönderimde `recetePaketiDenetle` kuralı bir kez
+// daha karşılaştırır (sorgudan sonra paket değişirse).
 async function receteTuketimKuraliniTazele() {
+    let s;
     try {
-        receteTuketimKesin = Number(await supabaseIstek("rpc/rct_surum")) >= RECETE_TUKETIM_KESIN_SURUM;
+        s = await supabaseIstek("rpc/rct_surum");
     }
-    catch (_) { /* önceki değer */ }
+    catch (e) {
+        throw new Error("Sunucunun reçete tüketim kuralı okunamadı (bağlantı) — tüketim hesaplanmadı, hiçbir şey yazılmadı. Yeniden deneyin.");
+    }
+    receteTuketimKesin = Number(s) >= RECETE_TUKETIM_KESIN_SURUM;
 }
 async function kutusuzSunucudaTanimliMi() {
     try {
@@ -20108,9 +20126,20 @@ function useUretimTeslim(d) {
         showToast(mesaj);
         return true;
     }, [stok, cariler, uretim, siparisler, tanimlar, showToast, stokRezervasyonlari, uretimTeslimSunucuyaKes]);
-    // KURAL TESPİTİ (v1.744.128): hesap başlamadan sunucunun tüketim kuralı sorulur (050 `receteTuketimKesin`). Bütün çağıranlar
-    // (kart, atölye, barkod) sonucu zaten Promise olarak bekliyor.
-    return useCallback(async (...a) => { await receteTuketimKuraliniTazele(); return uretimProsesAtamaTeslimAl(...a); }, [uretimProsesAtamaTeslimAl]);
+    // KURAL TESPİTİ (v1.744.128): hesap başlamadan sunucunun tüketim kuralı sorulur (050 `receteTuketimKesin`). Okunamazsa teslim
+    // BAŞLAMAZ: dönüş false + neden (`sonTeslimHatasi`, atölye / barkod günlüğü) + bildirim — teslimin öteki retleriyle aynı sözleşme.
+    // Bütün çağıranlar (kart, atölye, barkod) sonucu zaten Promise olarak bekliyor.
+    return useCallback(async (...a) => {
+        try {
+            await receteTuketimKuraliniTazele();
+        }
+        catch (e) {
+            sonTeslimHatasi = String((e && e.message) || e);
+            showToast(sonTeslimHatasi);
+            return false;
+        }
+        return uretimProsesAtamaTeslimAl(...a);
+    }, [uretimProsesAtamaTeslimAl, showToast]);
 }
 // ================= E-FATURA ALTYAPISI (27 Eylül, v1.500.0 — e-fatura yol haritası, Aşama 2) =================
 //
@@ -20953,8 +20982,18 @@ function useProsesVer(d) {
         });
     }, [uretim, stok, cariler, tanimlar, siparisler, stokRezervasyonlari, showToast, araProsesSunucuyaKes]);
     // KURAL TESPİTİ (v1.744.128): iş verirken kendiliğinden tamamlanan ara prosesin reçete tüketimi de sunucuda denetlenir — hesaptan önce
-    // sunucunun tüketim kuralı sorulur (050 `receteTuketimKesin`). Çağıranlar dönüş değerini kullanmıyor.
-    return useCallback(async (...a) => { await receteTuketimKuraliniTazele(); return uretimProsesVer(...a); }, [uretimProsesVer]);
+    // sunucunun tüketim kuralı sorulur (050 `receteTuketimKesin`). Okunamazsa iş VERİLMEZ (hiçbir şey yazılmaz), neden bildirilir.
+    // Çağıranlar dönüş değerini kullanmıyor.
+    return useCallback(async (...a) => {
+        try {
+            await receteTuketimKuraliniTazele();
+        }
+        catch (e) {
+            showToast(`İş verilemedi — hiçbir değişiklik yapılmadı (${String((e && e.message) || e).slice(0, 160)})`);
+            return false;
+        }
+        return uretimProsesVer(...a);
+    }, [uretimProsesVer, showToast]);
 }
 // ================= SİPARİŞTEN TESLİM ALMA =================
 //
@@ -78024,7 +78063,7 @@ class HataKalkani extends React.Component {
       style: { padding: 24, fontFamily: "ui-monospace, monospace", background: "#FCE7DA",
                color: "#7A3B22", minHeight: "100vh", whiteSpace: "pre-wrap", lineHeight: 1.6 }
     },
-      React.createElement("h2", { style: { marginTop: 0, color: "#B85C2E" } }, "Uygulama durdu (s\u00FCr\u00FCm 1.744.128)"),
+      React.createElement("h2", { style: { marginTop: 0, color: "#B85C2E" } }, "Uygulama durdu (s\u00FCr\u00FCm 1.744.130)"),
       React.createElement("p", null, "Bu ekran\u0131n g\u00F6r\u00FCnt\u00FCs\u00FCn\u00FC g\u00F6nderin. Verileriniz diskte duruyor, silinmedi."),
       React.createElement("pre", { style: { background: "#fff", padding: 12, borderRadius: 6, overflow: "auto" } },
         String(h && h.message || h) + "\n\n" + String(h && h.stack || "")),

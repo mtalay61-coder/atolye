@@ -8,6 +8,12 @@ do $$ begin
   if public.rct_surum() not in (17, 18) then
     raise exception 'Paket R sürüm % kurulu; bu geri alma yalnız 18 (ya da 17) üstünde çalışır — hiçbir şey değiştirilmedi.', public.rct_surum();
   end if;
+  -- PARMAK İZİ: yalnız 163'ün kurduğu R18 gövdesi (ya da zaten geri alınmış R17 gövdesi) geri alınır; başka bir paketin sonradan
+  -- yaptığı değişiklik eski gövdeyle EZİLMEZ.
+  if (select md5(prosrc) from pg_proc where oid = 'public.rct_teslim_fis_denetle(jsonb,jsonb,jsonb)'::regprocedure)
+     not in ('03c1278f65ad00c45fb84b81442da431', '01741961d41f811f01c4c0b064bf5832') then
+    raise exception '163 geri alma: rct_teslim_fis_denetle 163 R18 gövdesi değil (sonradan başka bir değişiklik var) — hiçbir şey değiştirilmedi.';
+  end if;
 end $$;
 
 CREATE OR REPLACE FUNCTION public.rct_teslim_fis_denetle(f jsonb, satirlar jsonb, atamalar jsonb)

@@ -26,6 +26,12 @@ do $$ begin
   if public.rct_surum() not in (17, 18) then
     raise exception 'Paket R sürüm % kurulu; 163 yalnız 17 (ya da 18) üstüne kurulur — hiçbir şey değiştirilmedi.', public.rct_surum();
   end if;
+  -- PARMAK İZİ: değiştirilecek gövde BİLİNEN R17 (ya da zaten bu dosyanın R18) gövdesi olmalı. Başka bir paket (ya da elle düzeltme)
+  -- rct_teslim_fis_denetle'yi değiştirdiyse onun korumasını sessizce ezmemek için hiçbir şey yapmadan durur.
+  if (select md5(prosrc) from pg_proc where oid = 'public.rct_teslim_fis_denetle(jsonb,jsonb,jsonb)'::regprocedure)
+     not in ('01741961d41f811f01c4c0b064bf5832', '03c1278f65ad00c45fb84b81442da431') then
+    raise exception '163: rct_teslim_fis_denetle beklenen R17 gövdesi değil (başka bir değişiklik var) — hiçbir şey değiştirilmedi. 164 sorgusunun parmak izi satırını gönderin.';
+  end if;
 end $$;
 
 CREATE OR REPLACE FUNCTION public.rct_teslim_fis_denetle(f jsonb, satirlar jsonb, atamalar jsonb)
