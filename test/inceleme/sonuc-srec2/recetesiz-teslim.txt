@@ -1,0 +1,22 @@
+şablon b12_vosyr17 · rct sürüm 17 · 150 kurulu: 0
+— reçete = '[]'::jsonb
+  1 yalnız mamul, tüketim yok: KABUL · iş teslim: t · DİĞER stok 0 → 0
+  2 mamul + reçeteye bağsız elle tüketim (-3): KABUL · iş teslim: t · DİĞER stok 0 → -3
+  3 silinmiş reçete satırına bağlı tüketim (eski ekran): KR084 · iş teslim: f · DİĞER stok -3 → -3
+  4 eski (işaretsiz) istemci: KR097
+— reçete = null
+  1 yalnız mamul, tüketim yok: KABUL · iş teslim: t · DİĞER stok -3 → -3
+  2 mamul + reçeteye bağsız elle tüketim (-3): KABUL · iş teslim: t · DİĞER stok -3 → -6
+  3 silinmiş reçete satırına bağlı tüketim (eski ekran): KR084 · iş teslim: f · DİĞER stok -6 → -6
+  4 eski (işaretsiz) istemci: KR097
+şablon b17_150 · rct sürüm 17 · 150 kurulu: 1
+— reçete = '[]'::jsonb
+  1 yalnız mamul, tüketim yok: KABUL · iş teslim: t · DİĞER stok 0 → 0
+  2 mamul + reçeteye bağsız elle tüketim (-3): KABUL · iş teslim: t · DİĞER stok 0 → -3
+  3 silinmiş reçete satırına bağlı tüketim (eski ekran): KR084 · iş teslim: f · DİĞER stok -3 → -3
+  4 eski (işaretsiz) istemci: KR097
+— reçete = null
+  1 yalnız mamul, tüketim yok: KABUL · iş teslim: t · DİĞER stok -3 → -3
+  2 mamul + reçeteye bağsız elle tüketim (-3): KABUL · iş teslim: t · DİĞER stok -3 → -6
+  3 silinmiş reçete satırına bağlı tüketim (eski ekran): KR084 · iş teslim: f · DİĞER stok -6 → -6
+  4 eski (işaretsiz) istemci: KR097

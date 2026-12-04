@@ -263,3 +263,22 @@ Yerel PostgreSQL 16, yerel soket. Süreler psql `\timing` ile, oturum açmış k
   - `srec-asama2-sina.sh` ötekiler gibi ayrı koşulur.
   - Şablon: Paket R 17 kurulu `b12_vosyr17`.
 - **Sonraki aşama (3):** istemci okuma yolu. Ayrı onay.
+
+## 9. Eski reçetelerin silinmesi (4 Aralık)
+
+148 sonucundan sonra kullanıcı kararı: 5 ürünün eski reçetesinin TAMAMINI kendisi uygulamadan silecek (SQL yok, otomatik onarım yok).
+Silmeden önce reçetesiz üründe teslimin ne yaptığı yerelde sınandı (`test/inceleme/srec-recetesiz-teslim.sh`, çıktı
+`sonuc-srec2/recetesiz-teslim.txt`; R17 ve R17 + 150 şablonunda, `recete = '[]'` ve `null` için aynı sonuç):
+
+| Teslim yükü | Sonuç |
+|---|---|
+| Yalnız mamul, tüketim yok | **KABUL**: iş teslim alınır, hammadde düşülmez |
+| Mamul + reçeteye bağsız elle tüketim | **KABUL**: elle yazılan miktar düşülür, kural denetimi yok |
+| Silinmiş reçete satırına bağlı tüketim (açık kalmış eski ekran) | KR084: ret, hiçbir şey yazılmaz |
+| Eski (işaretsiz) istemci | KR097: ret |
+
+Neden: R17 reçetesiz ürünü "bugünkü yol" sayar (KR095 yalnız sayılacak satır VARSA çalışır; tüketim beklentisi reçeteden kurulur).
+İstemcide üretim açma kapısı (`uretimReceteKapisi`) boş reçeteyi "eksik" sayar → silindikten sonra uygulamadan YENİ emir açılamaz;
+148 anında bu 5 ürünün açık emri 0. Risk yalnız sunucu: emir açma sunucuda reçete istemez ve reçetesiz teslim tüketimsiz geçer.
+Reçeteler bugünkü editörle yeniden girilirse kimliksiz "Standart" / "Tüm Bedenler" satırları (148'deki 90 + 72) yeniden oluşur:
+editör `renkYok` / `olcuYok` yazamıyor (istemci işi, ayrı onay).
