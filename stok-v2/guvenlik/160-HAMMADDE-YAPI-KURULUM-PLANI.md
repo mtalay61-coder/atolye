@@ -84,6 +84,12 @@ Geri dönüş istemcisinin ekranında görünmeyen şey: kartın seçilmiş yap�
 
 ## 5. Karar bekleyen (kullanıcı)
 
+**Canlı 159 sonucu (4 Aralık, salt okur; ham adlar depoya yazılmadı):** 22 hammadde kartı, hepsi belirlenmemiş (∅/∅), pasif varyant 0,
+reçete satırı 0 (bölüm 3 boş). 20 kartta TAM BİR seçenek uyuyor (dağılım: renkli/ölçüsüz 9 · renkli/boyut 5 · renkli/beden 2 · renksiz/boyut 2 ·
+renksiz/beden 1 · renksiz/ölçüsüz 1). Karışık 2 kart: Kart A (deneme) — renksiz/ölçüsüz 1 + renkli/ölçüsüz 1, stok 0 · Kart B — 4 renk × (ölçüsüz
++ bir Boyut kaydı), 8 varyantın hepsinde stok 0. Kart B için iki uyan yol: renkli/boyut (4 ölçüsüz varyant kalkarsa) ya da renkli/ölçüsüz
+(4 Boyut varyantı kalkarsa). Varyantı pasifleştirmek yetmez (KR122 pasifi de sayar); hangisi kalkacak kullanıcı kararı.
+
 1. Karışık iki kart (154 bölüm 2; ham adlar depoda yok): **Kart A** (deneme kartı) — renksiz 1 + renkli 1 varyant, ölçüsüz, kullanılmamış ·
    **Kart B** — 8 renkli varyant, 4 ölçüsüz + 4 Boyut. Varyant listesi 159 bölüm 2'den (canlı, kullanıcı çalıştırır). Seçenekler
    kullanıcınındır: uymayan varyantı elle pasifleştirmek yetmez (pasif de sayılır, KR122); kart boş bırakılabilir.
