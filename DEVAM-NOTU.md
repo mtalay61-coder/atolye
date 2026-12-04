@@ -16822,3 +16822,24 @@ sınama 3'te görüldü. AYRI İŞ — KDV / HARİCİ BARKOD ŞÜPHESİ (AÇIK, 
 bu alanlar düşebilir. Yazmaya etkisi SINANMADI: tazelemeden sonra kart düzenlenince bu alanların gönderilip gönderilmediği, boş / eski
 değerle sunucudakini ezip ezmediği bilinmiyor — "yazmayı etkilemez" DENEMEZ. Yapılacak: gerçek PG ile (a) okumada sütunlar seçiliyor mu,
 (b) tazeleme sonrası ekranda değer, (c) tazeleme sonrası düzenlemede giden PATCH gövdesi ve sunucudaki değer. Bu düzeltmeye katılmadı.
+
+## KDV ORANI / HARİCİ BARKOD — STOK TAZELEMESİNDEN SONRA DÜŞÜYOR (4 Aralık, sınandı — DÜZELTİLMEDİ, karar bekliyor)
+
+"BELİRLE SONRASI SÜRÜM ÇAKIŞMASI" bölümündeki ayrı işin sınaması (kullanıcı: "sına"). `test/inceleme/ekran-kdv-harici-tazeleme.js`, gerçek yerel
+PG (şablon `b17_156`), iki cihaz, sahte yanıt yok. KART-K: KDV %10, Siyah/40 → EXT111, Vizon Yılan/40 → EXT222. B başka kartı (KART-Z)
+düzenler, A'da değişiklik yoklaması stoku tazeler. Sonuç 1.744.120 ve 1.744.121 (= 118 kodu) AYNI: 6 geçti · 5 kaldı
+(`sonuc-hammadde-yapi/ekran-kdv-harici-1.744.120.txt`, `…-1.744.121.txt`) → kusur 1.744.120 ile gelmedi, eskiden beri var.
+- NEDEN (doğrulandı): yoklamanın görselsiz okuması `kdv_orani` ve `harici_barkodlar`ı SEÇMİYOR (045 `urunResimsizSutunlari` örnek satırdan;
+  035 bu iki alanı yalnız üründe varsa yazar). Tazelemede A'nın belleğindeki ürünlerden iki alan düşüyor. Sayfa yenilenince geri gelir.
+- EKRAN / HESAP (A, tazelemeden sonra): KDV kutusu "Varsayılan (%20)"; kartın oranı (077 `urunKdvOrani` kuralıyla) %10 yerine %20;
+  harici barkod kutuları boş; EXT111 / EXT222 okutması çözülmüyor (077 `hariciBarkodCoz` kuralıyla). Bu iki hesap uygulama işlevi
+  modül kapsamında olduğu için sınamada AYNI kuralın kopyasıyla ölçüldü; gerçek fiş KESİLMEDİ — fişin KDV'si yalnız Firma'da KDV açıksa
+  karttan gelir (077-kdv başı), o durumda tazelemeden sonra kesilen fişte oran yanlış olabilir: SINANMADI.
+- YAZMA: (2) kart normal düzenlenince (stok kodu) `kdv_orani` ve `harici_barkodlar` GÖNDERİLMEDİ, sunucuda korundu. (3) Barkodlar
+  sekmesinde Vizon Yılan/40'a EXT333 yazılınca giden `harici_barkodlar` = yalnız [EXT333] → SUNUCUDA Siyah/40'ın EXT111'i SİLİNDİ
+  (VERİ KAYBI; 160 `hariciBarkodAyarla(product.hariciBarkodlar …)` bellekteki boş listeden kuruyor). Sayfa yenilense de geri gelmez.
+- 1.744.120'de "Belirle" de aynı tazeleme yolunu kullanıyor (100 `stokuSunucudanUygula` → `bulutDegisikligiUygula(["stok"])`): kod okumasına
+  göre Belirle'den sonra da bu iki alan bellekten düşer — ayrıca SINANMADI.
+- Düzeltme yönü (UYGULANMADI, onay bekliyor): 1.744.120'deki `URUN_SECIMLI_SUTUNLAR` kuralına `kdv_orani` ve `harici_barkodlar` eklenmesi
+  (açılışta görüldüyse yoklama da okur ve karşılaştırır). Canlıda silinmiş harici barkod olup olmadığı bilinmiyor; salt okur sorgu
+  hazırlanabilir ama silinmiş kodun eski değeri sunucuda tutulmuyorsa geri getirilemez (çöp / geçmiş tablosu incelenmeli).
