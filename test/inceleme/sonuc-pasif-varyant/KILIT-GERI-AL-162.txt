@@ -1,0 +1,63 @@
+# 156 YENİDEN KURULUM KİLİDİ (162 kurulu)
+  ✓ GK1-dur ESKİ 156 kopyası reddedilir (dönüş türü)
+  ✓ GK1-dur hiçbir şey değişmedi: sürüm 3, dönüş hy_neden, tetikleyiciler, hy_varyant_koru aktif'i izler
+  ✓ GK1-dur korumalar yerinde: etkinleştirme KR120, eski fişi geri alma KR126
+  ✓ GK1-devam ESKİ 156 kopyası reddedilir (dönüş türü)
+  ✓ GK1-devam hiçbir şey değişmedi: sürüm 3, dönüş hy_neden, tetikleyiciler, hy_varyant_koru aktif'i izler
+  ✓ GK1-devam korumalar yerinde: etkinleştirme KR120, eski fişi geri alma KR126
+  · eski 156 hatası: cannot change return type of existing function
+  ✓ GK2 YENİ 156 dostça reddeder (162 kurulu, hiçbir şey değişmedi)
+  · yeni 156 iletisi: 156: daha yeni paket (162, pasif varyant) kurulu — 156 yeniden çalıştırılamaz (162'nin etkinleştirme korumasını düşürürdü); hiçbir şe
+  ✓ GK3a ESKİ 156 GERİ ALMA (alanı dolu kartlar var) reddedilir, tetikleyiciler kalır
+  · eski 156 geri alma iletisi: 156 geri alma: 8 kartta renk / ölçü kullanımı belirlenmiş — geri alma bu seçimleri siler; hiçbir şey değişmedi
+  ✓ GK3b-dur alanlar boşken ESKİ 156 GERİ ALMA bağımlılık kilidiyle reddedilir; tetikleyici / işlev / sütun kalır
+  ✓ GK3b-devam alanlar boşken ESKİ 156 GERİ ALMA bağımlılık kilidiyle reddedilir; tetikleyici / işlev / sütun kalır
+  · kilit hatası: cannot drop function hy_surum() because other objects depend on it
+  ✓ GK3 korumalar yerinde
+  ✓ GK4 YENİ 156 geri alma dostça reddeder
+  ✓ GK5 162 yeniden çalıştırılabilir (hata yok), sürüm 3, kilit yerinde
+# 162 geri alma
+  ✓ GA0 geri alma hatasız
+  ✓ GA1 geri almadan sonra serbest pasif yeniden SAYILIR (156 katı): KR122
+  ✓ GA2 162 ile değiştirilmiş Sünger kartı OLDUĞU GİBİ kalır
+  ✓ GA3 etkinleştirme koruması kalır: Sünger 8 MM KR120
+  ✓ GA4 hareket koruması kalır: Sünger eski fişi geri alma KR126
+  ✓ GA5 veri değişmedi: Sünger varyant / hareket
+  ✓ GK6 162 geri alındıktan sonra da ESKİ 156 reddedilir, korumalar kalır
+  ✓ GK6 YENİ 156 da reddeder
+  ✓ GK7 ESKİ 156 geri alma da (alanlar boşken) bağımlılık kilidiyle reddedilir
+# TAM KALDIRMA (162 geri alma dosyasındaki elle blok) + 156 yeniden + 162 yeniden
+  ✓ GK8 tam kaldırma bloğu dosyadan okundu ve hatasız
+  ✓ GK8 arada 156 tetikleyicisi işlevi bulamaz: varyant yazması HATAYLA reddedilir (veri değişmez)
+  ✓ GK8 sonra YENİ 156 kurulur: sürüm 2, dönüş text, aktif izlenmez (162'siz 156 hâli)
+  ✓ GK8 162 yeniden kurulur: sürüm 3, hy_neden, etkinleştirme KR120, fiş KR126
+# İLK KURULUM (156'sız taban: b17_150)
+  ✓ GK9 YENİ 156 ilk kurulumda hatasız, tekrar çalıştırılabilir (162 yokken)
+  ✓ GK9 yeni 156 geri alma (162 yokken) çalışır
+# GEÇMİŞTEKİ HER 156 SÜRÜMÜ (depo geçmişinde 4 ayrı uygula, 2 ayrı geri alma; /tmp/v156-<commit>.sql, /tmp/v156g-<commit>.sql)
+  ✓ GK10 v156-4a8b6e9/dur reddedilir, korumalar yerinde
+  ✓ GK10 v156-4a8b6e9/devam reddedilir, korumalar yerinde
+  ✓ GK10 v156-9e622bc/dur reddedilir, korumalar yerinde
+  ✓ GK10 v156-9e622bc/devam reddedilir, korumalar yerinde
+  ✓ GK10 v156-ae8ca0e/dur reddedilir, korumalar yerinde
+  ✓ GK10 v156-ae8ca0e/devam reddedilir, korumalar yerinde
+  ✓ GK10 v156-b36cf60/dur reddedilir, korumalar yerinde
+  ✓ GK10 v156-b36cf60/devam reddedilir, korumalar yerinde
+  ✓ GK11 v156g-ae8ca0e/dur (alanlar boş) bağımlılık kilidiyle reddedilir, korumalar yerinde
+  ✓ GK11 v156g-ae8ca0e/devam (alanlar boş) bağımlılık kilidiyle reddedilir, korumalar yerinde
+  ✓ GK11 v156g-b36cf60/dur (alanlar boş) bağımlılık kilidiyle reddedilir, korumalar yerinde
+  ✓ GK11 v156g-b36cf60/devam (alanlar boş) bağımlılık kilidiyle reddedilir, korumalar yerinde
+# İŞLEM DIŞI (satır satır) ÇALIŞTIRMA — begin / commit'i silinmiş eski kopyalar (/tmp/p156-*.sql), her biri hatadan sonra DEVAM eder
+  ✓ GK12 p156-4a8b6e9 işlem dışı: etkinleştirme KR120, fiş KR126, hy_neden, Sünger alanı yerinde
+  · sonrası: hy_surum 2 · hy_varyant_koru aktif'i izliyor: f · tetikleyiciler hy_hareket_koru,hy_kart_koru,hy_varyant_etkin_koru,hy_varyant_koru,rct_recete_koru_hy
+  ✓ GK12 p156-9e622bc işlem dışı: etkinleştirme KR120, fiş KR126, hy_neden, Sünger alanı yerinde
+  · sonrası: hy_surum 2 · hy_varyant_koru aktif'i izliyor: f · tetikleyiciler hy_hareket_koru,hy_kart_koru,hy_varyant_etkin_koru,hy_varyant_koru,rct_recete_koru_hy
+  ✓ GK12 p156-ae8ca0e işlem dışı: etkinleştirme KR120, fiş KR126, hy_neden, Sünger alanı yerinde
+  · sonrası: hy_surum 2 · hy_varyant_koru aktif'i izliyor: f · tetikleyiciler hy_hareket_koru,hy_kart_koru,hy_varyant_etkin_koru,hy_varyant_koru,rct_recete_koru_hy
+  ✓ GK12 p156-b36cf60 işlem dışı: etkinleştirme KR120, fiş KR126, hy_neden, Sünger alanı yerinde
+  · sonrası: hy_surum 3 · hy_varyant_koru aktif'i izliyor: f · tetikleyiciler hy_hareket_koru,hy_kart_koru,hy_varyant_etkin_koru,hy_varyant_koru,rct_recete_koru_hy
+  ✓ GK13 p156g-ae8ca0e işlem dışı (alanlı kartlar var): sütunlar ve alanlar kalır, etkinleştirme KR120, fiş KR126
+  · sonrası (SINIR — 156'nın kendi korumaları): tetikleyiciler [hy_hareket_koru,hy_varyant_etkin_koru] · hy_kart_kullanim_degistir f · hy_surum 3
+  ✓ GK13 p156g-b36cf60 işlem dışı (alanlı kartlar var): sütunlar ve alanlar kalır, etkinleştirme KR120, fiş KR126
+  · sonrası (SINIR — 156'nın kendi korumaları): tetikleyiciler [hy_hareket_koru,hy_varyant_etkin_koru] · hy_kart_kullanim_degistir t · hy_surum 3
+SONUÇ: 46 geçti · 0 kaldı

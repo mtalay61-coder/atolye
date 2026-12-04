@@ -1,0 +1,23 @@
+ekran-pasif-varyant · istemci 1.744.124 · şablon b17_156 · hy_surum() = 2 · gerçek yerel PostgreSQL (sahte yanıt yok)
+
+■ 1 · KART-SG (renksiz / boyut; 4 MM ve 8 MM pasif, yalnız iptal edilmiş hareket) — Düzelt açılmadan
+  EKRAN · Pasif varyantlar (2): 4 MM, 8 MM — kartın listesinde görünmez; kayıt ve iptal edilmiş geçmiş onlarda durur, silinmez.
+  ✓ 1 · kartta 2 pasif varyant adıyla görünüyor (4 MM, 8 MM)
+
+■ 2 · Düzelt › Renksiz / Ölçüsüz
+  EKRAN · durumlar ["engel","engel"] · onay kutusu false · Pasif varyantlar (2): 4 MM, 8 MM — kartın listesinde görünmez; kayıt ve iptal edilmiş geçmiş onlarda durur, silinmez. • 4 MM — seçilen yapıya uymuyor (kart ÖLÇÜSÜZ, varyant bir ölçü kaydına bağlı) ve değişikliği ENGELLİYOR: sunucu (156) pasif varyantları da sayar — pasif varyant istisnası (162) kurulu değil • 8 MM — seçilen yapıya uymuyor (kart ÖLÇÜSÜZ, varyant bir ölçü kaydına bağlı) ve değişikliği ENGELLİYOR: sunucu (156) pasif varyantları da sayar — pasif varyant istisnası (162) kurulu değil
+  ✓ 2a · (156) iki pasif de 'engel': sunucu pasifleri sayar; onay kutusu yok
+
+■ 4 · Kaydet (156)
+  bildirim: KR122: "KART-SG" hammaddesinin 2 varyantı seçilen renk / ölçü kullanımına uymuyor (ör. kart ÖLÇÜSÜZ, varyant bir ölçü kaydına bağlı) — önce varyantları düzeltin. Hiçbir şey kaydedilmedi.
+  SUNUCU · {"surum":11,"alan":"renksiz/boyut"} · varyant v-sg-4=false,v-sg-8=false · hareket h-sg-1=true,h-sg-2=true · EKRAN yapı renksiz/boyut · pasif 2
+  ✓ 4 · (156) KR122: kart boyut kaldı
+
+■ 5 · KART-SK (belirlenmemiş; pasif 4 MM'de GEÇERLİ +7 hareket = stok 7) › Belirle › Renksiz / Ölçüsüz
+  EKRAN · durumlar ["engel"] · Pasif varyantlar (1): 4 MM — kartın listesinde görünmez; kayıt ve iptal edilmiş geçmiş onlarda durur, silinmez. • 4 MM — seçilen yapıya uymuyor (kart ÖLÇÜSÜZ, varyant bir ölçü kaydına bağlı) ve değişikliği ENGELLİYOR: sunucu (156) pasif varyantları da sayar — pasif varyant istisnası (162) kurulu değil
+  ✓ 5a · pasif ENGELLİYOR ve nedeni yazıyor; onay kutusu yok
+  bildirim: KR122: "KART-SK" hammaddesinin 1 varyantı seçilen renk / ölçü kullanımına uymuyor (ör. kart ÖLÇÜSÜZ, varyant bir ölçü kaydına bağlı) — önce varyantları düzeltin. Hiçbir şey kaydedilmedi.
+  ✓ 5b · Kaydet → KR122 iletisi (pasif sayıldığı ve nedeni); kart değişmedi
+  ✓ sayfa hatası yok
+
+SONUÇ: 6 geçti · 0 kaldı

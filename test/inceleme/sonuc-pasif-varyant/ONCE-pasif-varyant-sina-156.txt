@@ -1,0 +1,54 @@
+pasif-varyant-sina · şablon b17_156 · hy_surum 2
+— S · Serbestlik koşulları (belirlenmemiş kart → renksiz / ölçüsüz; varyant 4 MM uymaz). Pasif varyant YALNIZ hepsi sağlanırsa sayılmaz.
+  ✓ S1 stoğu var (7): KR122
+  ✗ KALDI S1b ileti nedeni söylüyor — görülen [] · beklenen [pasif varyant sayılıyor çünkü: stoğu var]
+  ✓ S2 geçerli (iptal edilmemiş) hareket var, bakiye 0: KR122
+  ✓ S3 açık rezervasyon, ölçü kimliği bu varyant: KR122
+  ✗ KALDI S4 açık rezervasyon BAŞKA ölçü kimliğiyle: bu varyantı tutmaz → belirlenir — görülen [KR122|∅/∅] · beklenen [|renksiz/olcusuz]
+  ✓ S5 açık rezervasyon, ölçü kimliği BOŞ (ait olabilir): KR122 (tahmin yok)
+  ✗ KALDI S6 yetim rezervasyon (üretimi yok): açık sayılmaz → belirlenir — görülen [KR122|∅/∅] · beklenen [|renksiz/olcusuz]
+  ✓ S7 kartın üretimde verilmiş malzeme bağı: KR122
+  ✓ S8 kart tamir işinde seçilmiş: KR122
+  ✓ S9 ETKİN uymayan varyant her zaman sayılır: KR122
+ERROR:  function public.hy_pasif_varyantlar(text) does not exist
+LINE 1: select string_agg(coalesce(left(public.hy_pasif_varyantlar(u...
+                                        ^
+HINT:  No function matches the given name and argument types. You might need to add explicit type casts.
+  ✗ KALDI S10 hy_pasif_varyantlar engel metni (hareket / rezervasyon / stok / verilen) — görülen [] · beklenen [2 geçerli st|açık stok re|stoğu var (7|kartın üreti]
+— Y · Sünger: renksiz / boyut → renksiz / ölçüsüz (pasif 4 MM ve 8 MM, stok 0, yalnız iptal edilmiş hareket)
+ERROR:  function public.hy_pasif_varyantlar(unknown) does not exist
+LINE 1: ...> 'iptalHareket'), ',') from jsonb_array_elements(public.hy_...
+                                                             ^
+HINT:  No function matches the given name and argument types. You might need to add explicit type casts.
+  ✗ KALDI Y0 liste: iki pasif varyant serbest, iptal edilmiş hareket sayısı — görülen [] · beklenen [4 MM:serbest:1,8 MM:serbest:1]
+  ✗ KALDI Y1 yapı değişir — görülen [KR122|renksiz/boyut] · beklenen [|renksiz/olcusuz]
+  ✓ Y2 pasif varyantlar SİLİNMEDİ, pasif kaldı
+  ✓ Y3 iptal edilmiş geçmiş SİLİNMEDİ, iptal kaldı
+— E · Etkinleştirme: yeni yapıya aykırı pasif varyant açılamaz (her yol)
+  ✗ KALDI E1 doğrudan UPDATE aktif = true: KR120 — görülen [|v-4=etkin,v-8=pasif] · beklenen [KR120|v-4=pasif,v-8=pasif]
+  ✗ KALDI E2 stk_varyant_ac (4 MM): KR120 — görülen [|v-4=etkin,v-8=pasif] · beklenen [KR120|v-4=pasif,v-8=pasif]
+  ✗ KALDI E3 stk_yaz varyantAc (8 MM): KR120 — görülen [|v-4=etkin,v-8=etkin] · beklenen [KR120|v-4=pasif,v-8=pasif]
+  ✗ KALDI E4 ileti 'yeniden etkinleştirilemez' diyor — görülen [] · beklenen [pasif varyant yeniden etkinleştirilemez]
+— H · Hareket: eski fişi geri alma / yeniden etkinleştirme / yeni hareket yeni yapıya aykırı stok OLUŞTURAMAZ
+  ✗ KALDI H1 stk_yaz aynı satırı yeniden gönderir (iptal = false yolu, fiş iptalli): reddedilir — görülen [] · beklenen [KR126]
+  ✗ KALDI H1b hareket iptal kaldı, fiş iptal kaldı — görülen [hs-1=geçerli,hs-2=iptal|f] · beklenen [hs-1=iptal,hs-2=iptal|t]
+  ✗ KALDI H2 doğrudan UPDATE iptal = false: KR126 — görülen [|hs-1=geçerli,hs-2=geçerli] · beklenen [KR126|hs-1=iptal,hs-2=iptal]
+  ✗ KALDI H3 stk_yaz YENİ satır 4 MM: reddedilir (pasif varyanta / yeni varyant açılamaz) — görülen [|1] · beklenen [KR126|0]
+  ✗ KALDI H4 stk_yaz YENİ satır 12 MM (hiç varyantı yok): KR120 (aykırı varyant açılamaz) — görülen [|3] · beklenen [KR120|2]
+  ✗ KALDI H5 stok değişmedi (4 MM / 8 MM 0) — görülen [v-4=9,v-8=0] · beklenen [v-4=0,v-8=0]
+  ✗ KALDI H6 yapıya UYAN hareket (renksiz / ölçüsüz) yazılır — görülen [KR120|0] · beklenen [|1]
+  ✗ KALDI H7 geçerli satırın miktar düzeltmesi (iptal değişmez) denetlenmez — görülen [KR120|] · beklenen [|8]
+  ✗ KALDI H8 geçerli satırın iptali denetlenmez — görülen [|] · beklenen [|t]
+— C · Eşzamanlılık (iki bağlantı; birinci işlem kilidi tutup 2 sn bekler, ikincisi 0,5 sn sonra başlar)
+  ✗ KALDI C1 yapı değişikliği sürerken etkinleştirme: bekledi, KR120; kart ölçüsüz, varyant pasif — görülen [|0|KR122|renksiz/boyut|v-c1=etkin] · beklenen [KR120|1||renksiz/olcusuz|v-c1=pasif]
+  ✗ KALDI C2 etkinleştirme sürerken yapı değişikliği: bekledi, KR122; kart boyut, varyant etkin — görülen [KR122|0||renksiz/boyut|v-c2=etkin] · beklenen [KR122|1||renksiz/boyut|v-c2=etkin]
+  ✗ KALDI C3 fiş geri alınırken yapı değişikliği: bekledi, reddedildi (KR121: kart artık kullanılmış); kart boyut, hareket geçerli — görülen [KR122|0||renksiz/boyut|hc-3=geçerli] · beklenen [KR121|1||renksiz/boyut|hc-3=geçerli]
+  ✗ KALDI C5 yapı değişikliği sürerken fiş geri alma: bekledi, KR126; kart ölçüsüz, hareket iptal — görülen [|0|KR122|renksiz/boyut|hc-5=geçerli] · beklenen [KR126|1||renksiz/olcusuz|hc-5=iptal]
+  ✓ C4 pasife alma sürerken belirleme: KR122 (etkin sayıldı), kart değişmedi
+  ✗ KALDI C4b pasife alma bittikten sonra belirleme geçer; pasif varyant pasif kalır — görülen [KR122|∅/∅|v-c4=pasif] · beklenen [|renksiz/olcusuz|v-c4=pasif]
+  ✗ KALDI C4c sonra o varyanta yeni hareket: reddedilir — görülen [|1] · beklenen [KR126|0]
+— G · Gerileme
+  ✓ G1 pasife alma (stk_yaz varyantKaldir) yapıya aykırı varyantta da çalışır
+  ✗ KALDI G2 yönetim yolu (SQL Editor, auth.jwt() boş) denetlenmez — 156 ile aynı — görülen [|v-4=etkin,v-8=etkin] · beklenen [|v-4=pasif,v-8=etkin]
+  ✓ G3 belirlenmemiş (eski) kartta etkinleştirme bugünkü gibi serbest
+SONUÇ: 12 geçti · 26 kaldı

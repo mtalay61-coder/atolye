@@ -86,7 +86,7 @@ function hyFormDenetle(form, bedensiz, selRenkler, selBedenler) {
 }
 
 // SUNUCU İLETİSİ: KR120–125 metni sunucudan Türkçe gelir; hatadan yalnız o cümle ayıklanır.
-const HY_KODLARI = ["KR120", "KR121", "KR122", "KR123", "KR124", "KR125"];
+const HY_KODLARI = ["KR120", "KR121", "KR122", "KR123", "KR124", "KR125", "KR126"];
 function hySunucuIletisi(hata) {
   const m = String((hata && hata.message) || hata || "");
   // Olağan yol: supabaseIstek KR kodlu yanıtı kuralReddiOku ile JSON'dan ÇÖZÜLMÜŞ iletiye çevirir ("<ileti> [KR121]", `kod` alanı).
@@ -176,15 +176,96 @@ async function hyKartYazmasiGitmediMi(urunId) {
   return Object.values(d.cocuk || {}).some((alt) => Object.keys(alt || {}).some((k) => String(k).startsWith(`${urunId}|`)));
 }
 const hyBekleyenIletisi = (ad) => `"${ad}" kartında bu cihazın henüz buluta gitmemiş değişikliği var — renk / ölçü kullanımı BELİRLENMEDİ, hiçbir şey kaydedilmedi. Önce o değişiklik gitsin (bağlantıyı kontrol edin; üstteki şeritte "Yeniden dene"), sonra tekrar deneyin.`;
+// PASİF VARYANTLAR (v1.744.124, sunucu paketi 162). Kullanıcı (4 Aralık, Sünger: renksiz / boyut, 4 MM ve 8 MM PASİF, stok 0, yalnız iptal
+// edilmiş hareket; "Ölçüsüz" KR122 ile reddediliyordu, kartta "0 varyant" görünüyordu): "Kartta pasif varyantlar ve neden yapı değişikliğini
+// engelledikleri görünür olsun." Pasif varyant kartın varyant listesinde YOK (yalnız etkinler); kimlik deposu (045, açılış / stok okuması)
+// pasifleri de taşır. 162 kuruluysa sunucu her pasif için ENGELİ söyler (`hy_pasif_varyantlar`; NULL = serbest: stok 0, iptal edilmemiş
+// hareket yok, açık rezervasyon yok, kartın verilmiş iş bağı yok → yapı denetiminde SAYILMAZ). 156'da (sürüm 2) her pasif sayılır.
+// Uyum kuralı sunucunun `hy_varyant_uygun`unun eşi (ad okunmaz; ölçünün TÜRÜ okunur). Sunucu son sözü söyler.
+function hyVaryantYapiyaUyumu(rk, ok, renkId, olcuId, olcuTur) {
+  if (rk === "renksiz" && renkId) return "kart RENKSİZ, varyant bir renk kaydına bağlı";
+  if (rk === "renkli" && !renkId) return "kart RENKLİ, varyantın renk kaydı yok";
+  if (ok === "olcusuz" && olcuId) return "kart ÖLÇÜSÜZ, varyant bir ölçü kaydına bağlı";
+  if ((ok === "beden" || ok === "boyut") && !olcuId) return `kart ${ok.toLocaleUpperCase("tr-TR")} kullanıyor, varyantın ölçü kaydı yok`;
+  if ((ok === "beden" || ok === "boyut") && String(olcuTur || "").toLocaleLowerCase("tr-TR") !== ok) {
+    return `kart ${ok.toLocaleUpperCase("tr-TR")} kullanıyor, varyantın ölçüsü ${olcuTur || "türsüz"}`;
+  }
+  return null;
+}
+const hyVaryantAdi = (v) => [v.renk, v.olcu].filter((x) => x && x !== "Standart").join(" / ") || "renksiz / ölçüsüz";
+// Kimlik deposundan (sunucu bilgisi yokken): engel BİLİNMEZ (undefined).
+function hyPasifVaryantlariYerel(urunId) {
+  const l = (typeof KIMLIK_DEPOSU !== "undefined" && KIMLIK_DEPOSU.hazir && KIMLIK_DEPOSU.urun.get(urunId)) || [];
+  return l.filter((k) => !k.aktif).map((k) => ({
+    varyantId: k.varyantId, renkId: k.renkId, olcuId: k.olcuId, renk: k.renkId ? k.renkAd : null, olcu: k.olcuId ? k.olcuAd : null,
+    olcuTur: k.olcuId ? k.olcuTur : null, iptalHareket: null, engel: undefined,
+  }));
+}
+// Sunucudan (162): null = paket yok / okunamadı (yerel listeye dönülür).
+async function hyPasifVaryantlariSunucu(urunId) {
+  try {
+    if (Number(await supabaseIstek("rpc/hy_surum")) < 3) return null;
+    const r = await supabaseIstek("rpc/hy_pasif_varyantlar", { method: "POST", body: JSON.stringify({ p_urun: urunId }) });
+    return Array.isArray(r) ? r : null;
+  } catch (_) { return null; }
+}
+// Seçilen yapıya göre her pasifin durumu: "uyar" | "engel" (sayılır, değişikliği durdurur) | "serbest" (sayılmaz; ayrımı artık kullanılamaz).
+function hyPasifDurumu(v, rk, ok, sunucuVar) {
+  const uyum = rk && ok ? hyVaryantYapiyaUyumu(rk, ok, v.renkId, v.olcuId, v.olcuTur) : null;
+  if (!uyum) return { durum: "uyar", uyum: null };
+  if (!sunucuVar) return { durum: "engel", uyum, neden: "sunucu (156) pasif varyantları da sayar — pasif varyant istisnası (162) kurulu değil" };
+  return v.engel ? { durum: "engel", uyum, neden: v.engel } : { durum: "serbest", uyum };
+}
+function HammaddePasifVaryantlar({ liste, sunucuVar, rk, ok, acik, onay, setOnay }) {
+  if (!liste.length) return null;
+  const durumlar = liste.map((v) => ({ v, ...hyPasifDurumu(v, rk, ok, sunucuVar) }));
+  const serbestUymayan = durumlar.filter((d) => d.durum === "serbest");
+  const renk = { uyar: "var(--erp-text-2)", engel: "var(--erp-danger, #b42318)", serbest: "var(--erp-warn)" };
+  return (
+    <div data-hy-pasif={liste.length} style={{ flexBasis: "100%", fontSize: 12, color: "var(--erp-text-2)", borderLeft: "3px solid var(--erp-border, #ddd)", paddingLeft: 8 }}>
+      <div>
+        <b>Pasif varyantlar ({liste.length}):</b> {liste.map(hyVaryantAdi).join(", ")} — kartın listesinde görünmez; kayıt ve iptal edilmiş
+        geçmiş onlarda durur, silinmez.
+      </div>
+      {acik && rk && ok && durumlar.map((d) => (
+        <div key={d.v.varyantId} data-hy-pasif-durum={d.durum} style={{ color: renk[d.durum] }}>
+          • {hyVaryantAdi(d.v)}{d.v.iptalHareket != null ? ` · ${d.v.iptalHareket} iptal edilmiş hareket` : ""} —{" "}
+          {d.durum === "uyar" && "seçilen yapıya uyuyor"}
+          {d.durum === "engel" && <>seçilen yapıya uymuyor ({d.uyum}) ve <b>değişikliği ENGELLİYOR</b>: {d.neden}</>}
+          {d.durum === "serbest" && <>seçilen yapıya uymuyor ({d.uyum}); stok 0, geçerli hareket / açık rezervasyon / verilmiş iş bağı yok —
+            yapı denetiminde <b>sayılmaz</b>. Değişiklikten sonra yeniden açılamaz, eski fişi geri alınamaz.</>}
+        </div>
+      ))}
+      {acik && serbestUymayan.length > 0 && (
+        <label data-hy-pasif-uyari="1" style={{ display: "block", marginTop: 4, color: "var(--erp-warn)" }}>
+          <input type="checkbox" data-hy-pasif-onay="1" checked={onay} onChange={(e) => setOnay(e.target.checked)} />{" "}
+          Anladım: bu seçimle {serbestUymayan.map((d) => hyVaryantAdi(d.v)).join(", ")} ayrımı bu kartta artık KULLANILAMAZ. Bu yalnız teknik
+          engeli kaldırır; işletme açısından doğru seçim olduğunu göstermez.
+        </label>
+      )}
+    </div>
+  );
+}
+
 function HammaddeYapiSatiri({ product, showToast }) {
   const [acik, setAcik] = useState(false);
   const [rk, setRk] = useState(product.renkKullanimi || "");
   const [ok, setOk] = useState(product.olcuKullanimi || "");
   const [gonderiliyor, setGonderiliyor] = useState(false);
+  // Pasif varyantlar: sunucu bilgisi (162) satır açılınca ve başarısız kayıttan sonra okunur; yoksa kimlik deposu (engel bilinmez).
+  const [pasifSunucu, setPasifSunucu] = useState(null);
+  const [pasifOnay, setPasifOnay] = useState(false);
+  const urunId = product && product.id;
+  const pasifOku = () => { if (urunId) hyPasifVaryantlariSunucu(urunId).then(setPasifSunucu); };
+  useEffect(() => { if (acik) pasifOku(); else { setPasifSunucu(null); setPasifOnay(false); } }, [acik, urunId]);
+  useEffect(() => { setPasifOnay(false); }, [rk, ok]);
   if (!product || product.kategori === "Mamul") return null;
   const y = hammaddeYapisi(product);
+  const pasifListe = pasifSunucu || hyPasifVaryantlariYerel(product.id);
+  const pasifSerbestUymayan = !!pasifSunucu && rk && ok && pasifListe.some((v) => hyPasifDurumu(v, rk, ok, true).durum === "serbest");
   async function kaydet() {
     if (!rk || !ok) { if (showToast) showToast("Renk ve ölçü kullanımının ikisi de seçilmeli"); return; }
+    if (pasifSerbestUymayan && !pasifOnay) { if (showToast) showToast("Pasif varyantların ayrımı bu seçimle kullanılamaz hâle gelecek — önce altındaki \"Anladım\" kutusunu işaretleyin. Hiçbir şey kaydedilmedi."); return; }
     // Seçim BEKLEMEDEN ÖNCE alınır: paket sorusu sırasında kutu değişirse gönderilen, tıklanan an'ın seçimi olsun.
     const hedefRk = rk, hedefOk = ok;
     setGonderiliyor(true);
@@ -206,6 +287,7 @@ function HammaddeYapiSatiri({ product, showToast }) {
       // Paket sorudan SONRA kaldırılmışsa PostgREST işlevi bulamaz (404 / PGRST202) — aynı açık neden.
       const paketYok = !i && /PGRST202|Could not find the function|hy_kart_kullanim_degistir.*(404|not found)/i.test(String((e && e.message) || e));
       if (showToast) showToast(i ? i.metin : paketYok ? HY_PAKET_YOK_ILETISI : `Renk / ölçü kullanımı kaydedilemedi — hiçbir şey değişmedi. ${String((e && e.message) || e).slice(0, 160)}`);
+      if (i && i.kod === "KR122") pasifOku();   // engel o arada değişmiş olabilir: liste sunucunun son hâlini göstersin
     } finally { setGonderiliyor(false); }
   }
   const sec = (liste, deger, setDeger, veri) => (
@@ -231,6 +313,7 @@ function HammaddeYapiSatiri({ product, showToast }) {
           {y ? "Düzelt" : "Belirle"}
         </button>
       )}
+      <HammaddePasifVaryantlar liste={pasifListe} sunucuVar={!!pasifSunucu} rk={rk} ok={ok} acik={acik} onay={pasifOnay} setOnay={setPasifOnay} />
     </div>
   );
 }

@@ -1,0 +1,38 @@
+ekran-hammadde-yapi-bekleyen · istemci 1.744.124 · şablon b17_162 · hy_surum() = 3 · gerçek yerel PostgreSQL (sahte yanıt yok)
+
+■ 7 · AYNI KART · KART-P: stok kodu "P-01" yazılamıyor (503 → bekleyen), sonra aynı kartta Belirle, sonra bağlantı düzeliyor
+  bekleyen · {"tablo":["stok:items"],"kart":["h-p"]} · ekran ∅/∅ · kod P-01 · sunucu ∅/∅ · kod 
+  Belirle · RPC [] · PATCH ["h-p@11→503"] · bildirim: "KART-P" kartında bu cihazın henüz buluta gitmemiş değişikliği var — renk / ölçü kullanımı BELİRLENMEDİ, hiçbir şey kaydedilmedi. Önce o değişiklik gitsin (bağlantıyı kontrol edin; üstteki şeritte "Yeniden dene"), sonra tekrar deneyin.
+  ✓ 7a1 · kartın kendi değişikliği gitmemişken Belirle HİÇBİR ŞEY göndermedi (RPC yok) ve nedeni söyledi
+  ekran ∅/∅ · kod P-01 (yapı belirlenmemis) · yerel ∅/∅ · kod P-01 · sunucu ∅/∅ · kod  · şerit false
+  ✓ 7a · bekleyen yazma varken yerel değişiklik ekranda ve yerel kopyada duruyor
+  bağlantı düzeldi · PATCH ["h-p@11→1 satır"] · RPC [] · bekleyen {"tablo":[],"kart":[]} · şerit false
+  ekran ∅/∅ · kod P-01 · sunucu ∅/∅ · kod P-01
+  ikinci Belirle · RPC ["200"] · PATCH [] · bildirim: "KART-P": Renksiz · Ölçüsüz
+  ✓ 7b · sonunda sunucu: kod P-01 + renksiz/olcusuz; P-01 bir kez yazıldı (çift yazma yok)
+  ✓ 7c · çakışma şeridi yok; ekran = sunucu; bekleyen defter boş
+  (sayfa yenileniyor · bekleyen {"tablo":[],"kart":[]})
+
+■ 8 · BAŞKA KART · KART-Q'da "Q-01" bekliyor (503), KART-R'de Belirle, sonra bağlantı düzeliyor
+  bekleyen · {"tablo":["stok:items"],"kart":["h-q"]}
+  KART-R Belirle · RPC ["200"] · PATCH ["h-q@11→503"] · bildirim: "KART-R": Renksiz · Ölçüsüz — sunucuda kaydedildi; ekranda, bu cihazın bekleyen stok yazması bitince güncellenecek
+  KART-Q ekran ∅/∅ · kod Q-01 · KART-R ekran ∅/∅ · kod  · sunucu Q ∅/∅ · kod  · R renksiz/olcusuz · kod 
+  ✓ 8a · R'de işlev kabul etti; Q'nun bekleyen yerel değişikliği ekranda ezilmedi
+  bağlantı düzeldi (2 sn) · PATCH ["h-q@11→1 satır"] · bekleyen {"tablo":[],"kart":[]} · şerit false · bildirim: Bekleyen kayıtların hepsi buluta gönderildi
+  ekran Q ∅/∅ · kod Q-01 · R renksiz/olcusuz · kod  · sunucu Q ∅/∅ · kod Q-01 · R renksiz/olcusuz · kod 
+  ✓ 8b · sunucu: Q kod Q-01 (bir kez), R renksiz/olcusuz; R'ye hiç ürün PATCH'i yok
+  ✓ 8c · ekran = sunucu (Q ve R); şerit yok; bekleyen boş
+  ✓ 8d · bu cihazın değişikliği için 'Başka cihazdan güncellendi' denmedi
+  (sayfa yenileniyor · bekleyen {"tablo":[],"kart":[]})
+
+■ 9 · OKUMA HATASI · KART-S: Belirle kabul, ardından ürün okuması 503; sonra bağlantı düzeliyor; sonra stok kodu "S-01"
+  Belirle · RPC ["200"] · PATCH [] · düşen okuma 2 · bildirim: "KART-S": Renksiz · Ölçüsüz — sunucuda kaydedildi; ekran şu an güncellenemedi (sunucu okunamadı) — bağlantı düzelince kendiliğinden güncellenecek
+  ekran ∅/∅ · kod  · sunucu renksiz/olcusuz · kod  · şerit false
+  ✓ 9a · işlev kabul etti, okuma düştü; ileti 'sunucuda kaydedildi … okunamadı' diyor; PATCH yok
+  bağlantı düzeldi · ekran 2 sn içinde renksiz/olcusuz · kod  · PATCH [] · şerit false
+  ✓ 9b · bağlantı düzelince ekran kendiliğinden sunucu değerine geldi; arada PATCH yok; şerit yok
+  stok kodu "S-01" · PATCH ["h-s@12→1 satır"] · şerit false · sunucu renksiz/olcusuz · kod S-01 · ekran renksiz/olcusuz · kod S-01
+  ✓ 9c · sonraki düzenleme güncel sürümle (12) tek PATCH; şerit yok; ekran = sunucu
+  ✓ sayfa hatası yok
+
+SONUÇ: 12 geçti · 0 kaldı

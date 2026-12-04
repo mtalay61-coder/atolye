@@ -1,0 +1,46 @@
+pasif-varyant-sina · şablon b17_162 · hy_surum 3
+— S · Serbestlik koşulları (belirlenmemiş kart → renksiz / ölçüsüz; varyant 4 MM uymaz). Pasif varyant YALNIZ hepsi sağlanırsa sayılmaz.
+  ✓ S1 stoğu var (7): KR122
+  ✓ S1b ileti nedeni söylüyor
+  ✓ S2 geçerli (iptal edilmemiş) hareket var, bakiye 0: KR122
+  ✓ S3 açık rezervasyon, ölçü kimliği bu varyant: KR122
+  ✓ S4 açık rezervasyon BAŞKA ölçü kimliğiyle: bu varyantı tutmaz → belirlenir
+  ✓ S5 açık rezervasyon, ölçü kimliği BOŞ (ait olabilir): KR122 (tahmin yok)
+  ✓ S6 yetim rezervasyon (üretimi yok): açık sayılmaz → belirlenir
+  ✓ S7 kartın üretimde verilmiş malzeme bağı: KR122
+  ✓ S8 kart tamir işinde seçilmiş: KR122
+  ✓ S9 ETKİN uymayan varyant her zaman sayılır: KR122
+  ✓ S10 hy_pasif_varyantlar engel metni (hareket / rezervasyon / stok / verilen)
+— Y · Sünger: renksiz / boyut → renksiz / ölçüsüz (pasif 4 MM ve 8 MM, stok 0, yalnız iptal edilmiş hareket)
+  ✓ Y0 liste: iki pasif varyant serbest, iptal edilmiş hareket sayısı
+  ✓ Y1 yapı değişir
+  ✓ Y2 pasif varyantlar SİLİNMEDİ, pasif kaldı
+  ✓ Y3 iptal edilmiş geçmiş SİLİNMEDİ, iptal kaldı
+— E · Etkinleştirme: yeni yapıya aykırı pasif varyant açılamaz (her yol)
+  ✓ E1 doğrudan UPDATE aktif = true: KR120
+  ✓ E2 stk_varyant_ac (4 MM): KR120
+  ✓ E3 stk_yaz varyantAc (8 MM): KR120
+  ✓ E4 ileti 'yeniden etkinleştirilemez' diyor
+— H · Hareket: eski fişi geri alma / yeniden etkinleştirme / yeni hareket yeni yapıya aykırı stok OLUŞTURAMAZ
+  ✓ H1 stk_yaz aynı satırı yeniden gönderir (iptal = false yolu, fiş iptalli): reddedilir
+  ✓ H1b hareket iptal kaldı, fiş iptal kaldı
+  ✓ H2 doğrudan UPDATE iptal = false: KR126
+  ✓ H3 stk_yaz YENİ satır 4 MM: reddedilir (pasif varyanta / yeni varyant açılamaz)
+  ✓ H4 stk_yaz YENİ satır 12 MM (hiç varyantı yok): KR120 (aykırı varyant açılamaz)
+  ✓ H5 stok değişmedi (4 MM / 8 MM 0)
+  ✓ H6 yapıya UYAN hareket (renksiz / ölçüsüz) yazılır
+  ✓ H7 geçerli satırın miktar düzeltmesi (iptal değişmez) denetlenmez
+  ✓ H8 geçerli satırın iptali denetlenmez
+— C · Eşzamanlılık (iki bağlantı; birinci işlem kilidi tutup 2 sn bekler, ikincisi 0,5 sn sonra başlar)
+  ✓ C1 yapı değişikliği sürerken etkinleştirme: bekledi, KR120; kart ölçüsüz, varyant pasif
+  ✓ C2 etkinleştirme sürerken yapı değişikliği: bekledi, KR122; kart boyut, varyant etkin
+  ✓ C3 fiş geri alınırken yapı değişikliği: bekledi, reddedildi (KR121: kart artık kullanılmış); kart boyut, hareket geçerli
+  ✓ C5 yapı değişikliği sürerken fiş geri alma: bekledi, KR126; kart ölçüsüz, hareket iptal
+  ✓ C4 pasife alma sürerken belirleme: KR122 (etkin sayıldı), kart değişmedi
+  ✓ C4b pasife alma bittikten sonra belirleme geçer; pasif varyant pasif kalır
+  ✓ C4c sonra o varyanta yeni hareket: reddedilir
+— G · Gerileme
+  ✓ G1 pasife alma (stk_yaz varyantKaldir) yapıya aykırı varyantta da çalışır
+  ✓ G2 yönetim yolu (SQL Editor, auth.jwt() boş) denetlenmez — 156 ile aynı
+  ✓ G3 belirlenmemiş (eski) kartta etkinleştirme bugünkü gibi serbest
+SONUÇ: 38 geçti · 0 kaldı
