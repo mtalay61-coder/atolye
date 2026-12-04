@@ -1,0 +1,35 @@
+ekran-kdv-harici-tazeleme · istemci 1.744.121 · şablon b17_156 · gerçek yerel PostgreSQL (sahte yanıt yok)
+
+■ 0 · A açılış (select=*) · SUNUCU {"surum":5,"kdv":"10","hb":["EXT111:Siyah/40","EXT222:Vizon Yılan/40"],"kod":""}
+  A · bellek kdvOrani 10 · hariciBarkodlar ["EXT111:Siyah/40","EXT222:Vizon Yılan/40"] · kart KDV (fişe giden) %10 · okutma EXT111→Siyah/40 EXT222→Vizon Yılan/40
+  ✓ 0a · açılışta bellekte KDV %10 ve iki harici barkod; okutma ikisini de çözüyor
+
+■ 1 · B KART-Z stok kodu "Z-01" yazar; A dokunmadan bekler (değişiklik yoklaması, 8 sn)
+  A tazelendi true · yoklama okuması seçiyor mu {"kdv_orani":false,"harici_barkodlar":false} · A'dan ürün yazması []
+  A · bellek kdvOrani "YOK(alan yok)" · hariciBarkodlar "YOK(alan yok)" · kart KDV (fişe giden) %20 · okutma EXT111→null EXT222→null
+  A KDV kutusu:  (Varsayılan (%20)) · SUNUCU {"surum":5,"kdv":"10","hb":["EXT111:Siyah/40","EXT222:Vizon Yılan/40"],"kod":""}
+  ✓ 1a · A yoklamayla tazelendi (B'nin değişikliği geldi), A yazmadı
+  ✗ KALDI 1b · tazeleme sonrası bellekte KDV %10 ve iki harici barkod DURUYOR — görülen ["YOK(alan yok)","YOK(alan yok)"] · beklenen [10,["EXT111:Siyah/40","EXT222:Vizon Yılan/40"]]
+  ✗ KALDI 1c · tazeleme sonrası kartın KDV'si (fişe giden) %10, okutma iki barkodu çözüyor — görülen [20,null,null] · beklenen [10,"Siyah/40","Vizon Yılan/40"]
+  ✗ KALDI 1d · A'nın KDV kutusu %10 gösteriyor — görülen "" · beklenen "10"
+
+■ 2 · A KART-K stok kodu "K-01" › Kaydet (KDV kutusuna dokunulmadan)
+  A ürün yazması [{"kart":"k-k","durum":200,"kdvGitti":"GÖNDERİLMEDİ","hbGitti":"GÖNDERİLMEDİ"}] · bildirim: Ürün güncellendi
+  SUNUCU {"surum":6,"kdv":"10","hb":["EXT111:Siyah/40","EXT222:Vizon Yılan/40"],"kod":"K-01"}
+  ✓ 2a · stok kodu sunucuya gitti
+  ✓ 2b · sunucuda KDV %10 ve iki harici barkod KORUNDU
+
+■ 3 · A KART-K › Barkodlar › Vizon Yılan / 40 harici barkodu EXT333 (Siyah/40'a dokunulmadan)
+  A ekranında önce: Siyah/40 kutusu "", Vizon Yılan/40 kutusu ""
+  A ürün yazması [{"kart":"k-k","durum":200,"kdvGitti":"GÖNDERİLMEDİ","hbGitti":["EXT333:Vizon Yılan/40"]}] · bildirim: KART-K · Vizon Yılan · 40: harici barkod EXT333 kaydedildi
+  SUNUCU {"surum":7,"kdv":"10","hb":["EXT333:Vizon Yılan/40"],"kod":"K-01"}
+  ✗ KALDI 3a · A ekranı Siyah/40'ın barkodunu (EXT111) gösteriyordu — görülen "" · beklenen "EXT111"
+  ✗ KALDI 3b · sunucuda Vizon Yılan/40 → EXT333, Siyah/40'ın EXT111'i KORUNDU, KDV %10 — görülen [["EXT333:Vizon Yılan/40"],"10"] · beklenen [["EXT111:Siyah/40","EXT333:Vizon Yılan/40"],"10"]
+
+■ 4 · A sayfayı yeniler (açılış okuması select=*)
+  A · bellek kdvOrani 10 · hariciBarkodlar ["EXT333:Vizon Yılan/40"] · kart KDV (fişe giden) %10 · okutma EXT111→null EXT222→null
+  SUNUCU {"surum":7,"kdv":"10","hb":["EXT333:Vizon Yılan/40"],"kod":"K-01"}
+  ✓ 4a · yenileme sonrası bellek = sunucu
+  ✓ sayfa hatası yok
+
+SONUÇ: 6 geçti · 5 kaldı

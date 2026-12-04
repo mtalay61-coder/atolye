@@ -1,0 +1,70 @@
+ekran-kdv-harici-tazeleme · istemci 1.744.122 · şablon b17_156 · gerçek yerel PostgreSQL (sahte yanıt yok) · Firma KDV açık, varsayılan %20
+
+■ 0 · A açılış (select=*)
+  SUNUCU · {"surum":5,"kdv":"10","hb":["EXT111:Siyah/40","EXT222:Vizon Yılan/40"],"kod":""}
+  A BELLEK · kdvOrani 10 · hariciBarkodlar ["EXT111:Siyah/40","EXT222:Vizon Yılan/40"] · kartın KDV'si %10 · okutma EXT111→Siyah/40 EXT222→Vizon Yılan/40
+  ✓ 0a · açılışta bellekte KDV %10 ve iki harici barkod; okutma ikisini de çözüyor
+  FİŞ (tazeleme ÖNCESİ) · giriş satırı KDV kutusu %10 · döküm: Matrah (KDV hariç) 200,00 $ KDV %10 20,00 $ Fiş Toplamı (KDV dahil) 220,00 $ · car_hareket {"fis_no":"SF-261204001","tutar":"220","matrah":"200","oran":"10","kdv":"20","birim":"100"} · bildirim: Satış fişi kaydedildi — SF-261204001 · 1 kalem · 220 $ Geri al
+  ✓ 0b · tazeleme öncesi fiş: oran %10, matrah 200, KDV 20, cariye tutar 220
+
+■ 1 · B KART-Z stok kodu "Z-01" yazar; A dokunmadan bekler (değişiklik yoklaması, 8 sn)
+  B kaydetti · sunucuda KART-Z kodu "Z-01" · B bildirimi: Ürün güncellendi
+  TANI · A bekleyen yazma null · A bekleyen kayıt  · A'nın ürün okumaları yoklama(k-z ek={"adAr":null,"adEn":null,"adRu":null,"webGrup":null,"barkodNo":null,"stokKodu":"Z-01","olusturma":"2026-12-04T12:21:54.116139+00:00","vitrinSira":0,"vitrindeMi":false,"renkBasligi":"","olcuKullanimi":null,"renkKullanimi":null,"webAciklamaAr":null,"webAciklamaEn":null,"webAciklamaRu":null,"webAciklamaTr":null,"kapakGorselYol":null}; https://mqdgucoomgqcvhvgixbl.supabase.co/rest/v1/urunler?select=id,ad,kategori,birim,malzeme_tipi,mamul_tipi,olcu_tipi,alis_fiyati,alis_para_birimi,satis_fiyati)
+  A bellekte KART-Z: {"barkodNo":null,"stokKodu":"Z-01","receteGerceklesme":{},"ozelKodlar":{},"hariciBarkodlar":[],"hareketler":[]}
+  SÜTUNLAR · veritabanı 43 · açılış okuması 43 · yoklama okuması 28
+  açılışta olup yoklamada OKUNMAYAN: ["kapak_resmi","renk_resimleri","olusturma","ad_ar","ad_en","ad_ru","barkod_no","kapak_gorsel_yol","vitrin_sira","vitrinde_mi","web_aciklama_ar","web_aciklama_en","web_aciklama_ru","web_aciklama_tr","web_grup"]
+    sınıf: görsel (tazelemede ekrandakinden korunur) ["kapak_resmi","renk_resimleri"] · sunucu damgası ["olusturma"] · site sütunu (uygulama yazmaz) ["ad_ar","ad_en","ad_ru","barkod_no","kapak_gorsel_yol","vitrin_sira","vitrinde_mi","web_aciklama_ar","web_aciklama_en","web_aciklama_ru","web_aciklama_tr","web_grup"] · SINIFLANMAMIŞ []
+  ✓ 1a · yoklama kdv_orani ve harici_barkodlar'ı okuyor; açılışta olup yoklamada okunmayan sınıflanmamış sütun yok
+  A tazelendi true · A'dan ürün yazması []
+  A BELLEK · kdvOrani 10 · hariciBarkodlar ["EXT111:Siyah/40","EXT222:Vizon Yılan/40"] · kartın KDV'si %10 · okutma EXT111→Siyah/40 EXT222→Vizon Yılan/40
+  A KDV kutusu: 10 (%10)
+  ✓ 1b · A yoklamayla tazelendi, A yazmadı
+  ✓ 1c · tazeleme sonrası bellekte KDV %10 ve iki harici barkod; okutma ikisini de çözüyor; KDV kutusu %10
+  FİŞ (tazeleme SONRASI) · giriş satırı KDV kutusu %10 · döküm: Matrah (KDV hariç) 200,00 $ KDV %10 20,00 $ Fiş Toplamı (KDV dahil) 220,00 $ · car_hareket {"fis_no":"SF-261204002","tutar":"220","matrah":"200","oran":"10","kdv":"20","birim":"100"} · bildirim: Satış fişi kaydedildi — SF-261204002 · 1 kalem · 220 $ Geri al
+  ✓ 1d · tazeleme sonrası fiş ÖNCEKİYLE AYNI: oran %10, matrah 200, KDV 20, tutar 220
+  ✓ 1e · iki fiş ayrı numaralı (ikisi de sunucuda)
+
+■ 2 · A KART-K stok kodu "K-01" › Kaydet (KDV kutusuna dokunulmadan)
+  A ürün yazması [{"kart":"k-k","surum":"5","sonuc":"1 satır","kdv":10,"hb":["EXT111:Siyah/40","EXT222:Vizon Yılan/40"]}] · bildirim: Ürün güncellendi
+  SUNUCU · {"surum":6,"kdv":"10","hb":["EXT111:Siyah/40","EXT222:Vizon Yılan/40"],"kod":"K-01"}
+  ✓ 2a · stok kodu gitti; sunucuda KDV %10 ve iki harici barkod korundu; şerit yok
+
+■ 3 · TEK CİHAZ · A Vizon Yılan/40 → EXT333 (Siyah/40'a dokunulmadan)
+  A ekranında önce {"siyah":"EXT111","vizon":"EXT222"} · A ürün yazması [{"kart":"k-k","surum":"6","sonuc":"1 satır","kdv":10,"hb":["EXT111:Siyah/40","EXT333:Vizon Yılan/40"]}] · bildirim: KART-K · Vizon Yılan · 40: harici barkod EXT333 kaydedildi
+  SUNUCU · {"surum":7,"kdv":"10","hb":["EXT111:Siyah/40","EXT333:Vizon Yılan/40"],"kod":"K-01"}
+  ✓ 3a · A ekranı iki barkodu gösteriyordu
+  ✓ 3b · sunucuda Vizon Yılan/40 → EXT333, Siyah/40'ın EXT111'i KORUNDU, KDV %10
+
+■ 4 · İKİ CİHAZ ARDIŞIK · B (sayfayı yeniledi) Siyah/40 → EXT444; A yoklamayla görür, sonra Vizon Yılan/40 → EXT555
+  B ürün yazması [{"kart":"k-k","surum":"7","sonuc":"1 satır","kdv":10,"hb":["EXT333:Vizon Yılan/40","EXT444:Siyah/40"]}]
+  A yoklamayla EXT444'ü gördü: true
+  A ekranında önce {"siyah":"EXT444","vizon":"EXT333"} · A ürün yazması [{"kart":"k-k","surum":"8","sonuc":"1 satır","kdv":10,"hb":["EXT444:Siyah/40","EXT555:Vizon Yılan/40"]}]
+  SUNUCU · {"surum":9,"kdv":"10","hb":["EXT444:Siyah/40","EXT555:Vizon Yılan/40"],"kod":"K-01"}
+  ✓ 4a · A, B'nin değişikliğini ekranda gördü; A'nın yazması B'ninkini ezmedi — sunucuda EXT444 + EXT555; şerit yok
+
+■ 5 · İKİ CİHAZ EŞZAMANLI · ikisi de yeniledi (güncel); A Vizon Yılan/40 → EXT666, B Siyah/40 → EXT777 aynı anda
+  A yazması [{"kart":"k-k","surum":"9","sonuc":"1 satır","kdv":10,"hb":["EXT444:Siyah/40","EXT666:Vizon Yılan/40"]}] · şerit false · B yazması [{"kart":"k-k","surum":"9","sonuc":"0 satır","kdv":10,"hb":["EXT555:Vizon Yılan/40","EXT777:Siyah/40"]}] · şerit true
+  SUNUCU · {"surum":10,"kdv":"10","hb":["EXT444:Siyah/40","EXT666:Vizon Yılan/40"],"kod":"K-01"}
+  ✓ 5a · biri geçti, öteki sürüm koşulunda reddedildi ve O CİHAZDA gerçek çakışma şeridi var (sessiz kayıp yok)
+  ✓ 5b · sunucuda kazananın değişikliği + öteki bedenin ÖNCEKİ değeri (hiçbir bedenin kodu kaybolmadı)
+  kaybeden B sayfayı yeniledi ve Siyah|40 → EXT777 yeniden girdi · şerit false
+  SUNUCU · {"surum":11,"kdv":"10","hb":["EXT666:Vizon Yılan/40","EXT777:Siyah/40"],"kod":"K-01"}
+  ✓ 5c · yeniden girişten sonra iki cihazın değeri de sunucuda (EXT666 + EXT777)
+
+■ 6 · BELİRLE YOLU · A KART-H › Belirle (Renksiz / Ölçüsüz) → tazeleme; KART-K bellekte korunuyor mu
+  Belirle bildirimi: "KART-H": Renksiz · Ölçüsüz · Belirle sonrası tazeleme okuması 1 · ürün yazması []
+  A BELLEK · kdvOrani 10 · hariciBarkodlar ["EXT666:Vizon Yılan/40","EXT777:Siyah/40"] · kartın KDV'si %10 · okutma EXT111→null EXT222→null
+  SUNUCU · {"surum":11,"kdv":"10","hb":["EXT666:Vizon Yılan/40","EXT777:Siyah/40"],"kod":"K-01"}
+  ✓ 6a · Belirle sunucuda geçti ve ekran sunucudan tazelendi; hiçbir ürün yazması yok
+  ✓ 6b · Belirle tazelemesinden sonra KART-K bellekte = sunucu (KDV %10, iki barkod), okutma çözüyor
+  ✓ 6c · bellekteki kodlar sunucudakiyle aynı (EXT666, EXT777)
+
+■ 7 · A sayfayı yeniler (açılış okuması select=*) + site sütunu denetimi
+  A BELLEK · kdvOrani 10 · hariciBarkodlar ["EXT666:Vizon Yılan/40","EXT777:Siyah/40"] · kartın KDV'si %10 · okutma EXT111→null EXT222→null
+  SUNUCU · {"surum":11,"kdv":"10","hb":["EXT666:Vizon Yılan/40","EXT777:Siyah/40"],"kod":"K-01"}
+  ✓ 7a · yenileme sonrası bellek = sunucu
+  bütün sınamada 6 ürün yazması; gövdede site sütunu / olusturma: []
+  ✓ 7b · hiçbir ürün yazması site sütununu ya da olusturma'yı göndermedi
+  ✓ sayfa hatası yok
+
+SONUÇ: 20 geçti · 0 kaldı

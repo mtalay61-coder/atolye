@@ -87,5 +87,14 @@ bekle("varyant miktarı değişirse yine farklı", tabloIcerikFarki("urunler", v
 bekle("birden çok fark: en fazla 3'ü birlikte yazılır",
   tabloIcerikFarki("urunler", [{ ...yerelUrun[0], ad: "A" }, { id: "u2", ad: "B", variants: [], hareketler: [] }], [{ ...bulutUrun[0], ad: "A2" }, { id: "u2", ad: "B2", variants: [], hareketler: [] }]),
   "urunler|u1: ad · urunler|u2: ad");
+// v1.744.122 — BULUTTA DOLU, YERELDE OLMAYAN ALAN (gerçek PG sınaması ekran-kdv-harici-tazeleme 1b): başka cihazın boş karta ilk kez
+// girdiği stok kodu (`ek.stokKodu`) yerelde hiç yoktu → "aynı" → ekrana gelmiyordu. Yalnız ürün ana satırında iki yönlü.
+const bos = [{ id: "u5", ad: "Kart", variants: [], hareketler: [] }];
+bekle("ürün: bulutta yeni ek alanı (stokKodu) → farklı", tabloIcerikFarki("urunler", bos, [{ ...bos[0], stokKodu: "Z-01" }]), "urunler|u5: ek.stokKodu");
+bekle("ürün: bulutta yeni sütun alanı (kdvOrani) → farklı", tabloIcerikFarki("urunler", bos, [{ ...bos[0], kdvOrani: 10 }]), "urunler|u5: kdv_orani");
+bekle("ürün: bulutta boş alan (null / \"\" / [] / {}) → aynı", tabloIcerikAyni("urunler", bos, [{ ...bos[0], stokKodu: null, notlar: "", hariciBarkodlar: [], kdvOrani: null }]), true);
+bekle("ürün: bulutta sunucu kayıt bilgisi (olusturma) → aynı", tabloIcerikAyni("urunler", bos, [{ ...bos[0], olusturma: "2026-12-04T10:00:00+00:00" }]), true);
+bekle("ürün: bulutta uygulama dışı sütun (vitrindeMi — açılışta görülen) → aynı", tabloIcerikAyni("urunler", bos, [{ ...bos[0], vitrindeMi: true }]), true);
+bekle("cari: bulutun fazla alanı yine yok sayılır (tek yön)", tabloIcerikAyni("cariler", [{ id: "c9", unvan: "X", hareketler: [] }], [{ id: "c9", unvan: "X", olusturmaZamani: "2026-12-04T10:00:00+00:00", hareketler: [] }]), true);
 if (hata) { console.log("BİRİM TESTİ HATA: değişiklik sayacı"); process.exit(1); }
 console.log("── değişiklik sayacı testi temiz ──");

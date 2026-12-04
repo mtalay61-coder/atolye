@@ -489,7 +489,15 @@ function urunResimsizSutunlari() {
 // cihazın — ya da bu cihazın sunucu işleviyle yaptığı — "Belirle"si ekrana hiç gelmiyor, tazeleme ekrandaki kartları bu alanlar OLMADAN
 // yeniden kuruyordu. Kural: açılış okumasında (`select=*`) sütun GÖRÜLDÜYSE sunucuda vardır → yoklama da okur ve karşılaştırır.
 // Görülmediyse (paket kurulu değil) seçilmez: var olmayan sütunu istemek bütün ürün okumasını düşürürdü.
-const URUN_SECIMLI_SUTUNLAR = ["renk_kullanimi", "olcu_kullanimi"];
+// KDV ORANI / HARİCİ BARKODLAR (v1.744.122, gerçek PG sınaması `ekran-kdv-harici-tazeleme.js`): aynı sınıf (035 "alan varsa yazılır";
+// `kdv-orani.sql` / `harici-barkod.sql` ile açılan sütunlar) ve 1.744.120'den ÖNCE DE aynı kusur: yoklama (ve 1.744.120'de Belirle sonrası
+// tazeleme) bu iki alanı okumuyor, bellekteki kart onlarsız kuruluyordu → KDV kutusu "Varsayılan", fişe kartın oranı yerine varsayılan
+// oran, harici barkod okutması çözülmüyor; en kötüsü Barkodlar sekmesinde bir bedenin harici kodu değiştirilince liste bellekteki BOŞ
+// listeden kurulup sunucuya gidiyor, öteki bedenlerin kodları SUNUCUDA siliniyordu. Aynı kuralla okunur (açılışta görüldüyse).
+// Bilerek DIŞARIDA kalanlar: kapak_resmi / renk_resimleri (tazelemede ekrandakinden korunur, 100 `gorselleriBirlestir`), `olusturma`
+// (sunucu damgası) ve site sütunları (ad_en, vitrinde_mi, web_* …: uygulama bu sütunları YAZMAZ; okunursa kayda kökten girip `ek`e
+// kopyalanırdı) — sınama her ürün yazmasında bu sütunların gönderilmediğini ölçer.
+const URUN_SECIMLI_SUTUNLAR = ["renk_kullanimi", "olcu_kullanimi", "kdv_orani", "harici_barkodlar"];
 const _urunVarOlanSecimli = new Set();
 
 // UYGULAMA DIŞI ÜRÜN SÜTUNLARI (v1.744.19 — canlı günlük, 12-13 Kasım: farklı cihazlarda ve günlerde hep aynı satır,
