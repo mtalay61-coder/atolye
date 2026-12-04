@@ -127,7 +127,7 @@ Uygulama kararları:
   `hammadde-kurulum-sina.sh` dosyayı gerçekten kurarak sınar.
 
 Sınamalar (`test/inceleme/sonuc-hammadde-yapi/`):
-- `156-sunucu.txt` (`hammadde-yapi-sina.sh`) — 97/97 (U3b–U3n rezervasyon sınıfları, eşleşme ve belirsiz bağ dahil): V varyant, K kart işlevi, U kullanım kilidi (her neden ayrı), B bayat cihaz,
+- `156-sunucu.txt` (`hammadde-yapi-sina.sh`) — 98/98 (U3b–U3o rezervasyon sınıfları, eşleşme ve belirsiz bağ dahil): V varyant, K kart işlevi, U kullanım kilidi (her neden ayrı), B bayat cihaz,
   R reçete denetimi, P satır koruma ayrımı, A ad değişikliği değişmezliği, T temel katman bilgisi.
 - `156-kurulum-geri-al.txt` (`hammadde-kurulum-sina.sh`) — LF ve CRLF: kurulum ve ikinci kurulum temiz; alan doluyken geri alma
   reddedilir (veri kaybı yok), boşken her şeyi kaldırır.
@@ -165,7 +165,7 @@ Canlı kurulum, `main`, `surum.json`, yayın: ayrı onay.
   silinmiş üretimin numarası başka üretimde yeniden kullanılırsa rezervasyon GEÇERLİ sayılır (güvenli yön: kilitler).
 - **BELİRSİZ BAĞ GÜVENLİ YÖNE** (kullanıcı, 4 Aralık: "boşluklu üretim numarasını uygulama da yetim sayıyor diye güvenli kabul
   etmeyelim"): numara birebir tutmasa da boşluk / büyük-küçük harf / baştaki sıfırlar atılınca bir üretimle tutuyorsa, bir üretimin
-  KİMLİĞİNE eşitse ya da yalnız boşluksa rezervasyon BAĞLI sayılır ve kartı kilitler (U3i–U3n). Yetim yalnız hiçbir biçimde üretime
+  KİMLİĞİNE eşitse ya da yalnız boşluksa rezervasyon BAĞLI sayılır ve kartı kilitler (U3i–U3o). Yetim yalnız hiçbir biçimde üretime
   bağlanamayan satırdır. 158 bölüm 4 bu satırları tek tek, nedeniyle listeler (salt okur). Otomatik eşleştirme / düzeltme / temizlik YOK.
 - Yetim satırların silinmesi kilit için GEREKMİYOR; isteğe bağlı temizlik (uygulamanın veri denetimindeki yetim rezervasyon düğmesi)
   canlı yazmadır, ayrı onay.

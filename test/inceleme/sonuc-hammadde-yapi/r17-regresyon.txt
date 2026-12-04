@@ -1,4 +1,4 @@
-R17 REGRESYONU — aynı takım, şablon b12_vosyr17 (R17) ve b17_156 (R17 + 156 uygula.sql, son hâli: hy_surum 2, rezervasyon kilidi yalnız bekleyen), 4 Aralık
+R17 REGRESYONU — aynı takım, şablon b12_vosyr17 (R17) ve b17_156 (R17 + 156 uygula.sql, son hâli: hy_surum 2, rezervasyon kilidi yalnız bekleyen + belirsiz bağ kilitler; 2. koşu 4 Aralık öğleden sonra, R17 tarafı 1. koşudan), 4 Aralık
 Satır farkı: her takımın şablon adını yazan başlık satırı ve zaman damgalı satırlar dışında.
 r-grup-kapsam: R17 [SONUÇ: 39 geçti · 0 kaldı] · R17+156 [SONUÇ: 39 geçti · 0 kaldı] · başlık ve zaman damgası dışı satır farkı: 0
 r-isaretsiz: R17 [SONUÇ: 32 geçti · 0 kaldı] · R17+156 [SONUÇ: 32 geçti · 0 kaldı] · başlık ve zaman damgası dışı satır farkı: 0
