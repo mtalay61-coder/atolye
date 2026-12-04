@@ -89,6 +89,22 @@ rep -c "insert into public.uretim (id, siparis_no) values ('u-rz', '90077')"
 k "U3c bağlı üretimi DURAN açık rezervasyon: KR121" "$(U)" "KR121"
 rep -c "update public.stok_rezervasyonlari set tuketilen = 1 where id = 'rz-1'"
 k "U3d tamamen tüketilmiş (kapanmış) rezervasyon kilitlemez" "$(U)" "KR122"
+# EŞLEŞME ANAHTARI: rezervasyon üretime GÖRÜNEN NUMARAYLA bağlı (stok_rezervasyonlari.uretim_no = uretim.siparis_no; 078 planlama
+# `uretimNo: u.siparisNo` yazar, 020 gecerliRezervasyonlar aynı numarayla eşler). Rezervasyonda üretim kimliği alanı YOK.
+# Geçerli bir rezervasyon, yanındaki yetim satırlar ya da başka sipariş / üretim yüzünden yok sayılmamalı:
+rep -c "update public.stok_rezervasyonlari set tuketilen = 0, uretim_no = '90055' where id = 'rz-1'" \
+    -c "insert into public.uretim (id, siparis_no) values ('u-b', '90066')" \
+    -c "insert into public.stok_rezervasyonlari (id, urun_id, renk, beden, miktar, uretim_no, siparis_id) values ('rz-2', 'h-kul', 'Standart', 'Standart', 2, '90066', 'sip-SILINMIS')"
+k "U3e aynı kartta yetim (üretim A silinmiş) + geçerli (üretim B duruyor) rezervasyon: geçerli olan kilitler (KR121)" "$(U)" "KR121"
+k "U3f geçerli rezervasyonun SATIŞ siparişi silinmiş olsa da (siparis_id kullanılmaz) üretimi duruyorsa kilitler" "$(Q -c "select public.hy_kart_kullanim_nedeni('h-kul')")" "stok rezervasyonu var"
+rep -c "update public.stok_rezervasyonlari set urun_id = 'h-es' where id = 'rz-2'"
+k "U3g BAŞKA kartın geçerli rezervasyonu bu kartı kilitlemez (yalnız yetim kaldı)" "$(U)" "KR122"
+k "U3h ...ama o kartı kilitler" "$(Q -c "select public.hy_kart_kullanim_nedeni('h-es')")" "stok rezervasyonu var"
+rep -c "update public.stok_rezervasyonlari set urun_id = 'h-kul', uretim_no = ' 90066' where id = 'rz-2'"
+k "U3i numara BİREBİR eşlenir (boşluklu ' 90066' yetim — uygulamanın String karşılaştırmasıyla aynı)" "$(U)" "KR122"
+rep -c "update public.stok_rezervasyonlari set uretim_no = '90055' where id = 'rz-2'" -c "insert into public.uretim (id, siparis_no) values ('u-c', '90055')"
+k "U3j numara yeniden kullanılırsa (silinen üretimin numarası başka üretimde) rezervasyon GEÇERLİ sayılır — güvenli yön: kilitler" "$(U)" "KR121"
+rep -c "delete from public.stok_rezervasyonlari where id = 'rz-2'" -c "delete from public.uretim where id in ('u-b', 'u-c')" -c "update public.stok_rezervasyonlari set tuketilen = 1 where id = 'rz-1'"
 rep -c "delete from public.uretim where id = 'u-rz'"
 rep -c "delete from public.stok_rezervasyonlari where id = 'rz-1'" -c "update public.urunler set recete = '[{\"id\":\"x\",\"hammaddeUrunId\":\"h-kul\",\"renk\":\"Standart\",\"beden\":\"Standart\"}]' where id = 'm-2'"
 k "U4 bir reçetede hammadde: KR121" "$(U)" "KR121"

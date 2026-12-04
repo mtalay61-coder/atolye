@@ -127,7 +127,7 @@ Uygulama kararları:
   `hammadde-kurulum-sina.sh` dosyayı gerçekten kurarak sınar.
 
 Sınamalar (`test/inceleme/sonuc-hammadde-yapi/`):
-- `156-sunucu.txt` (`hammadde-yapi-sina.sh`) — 87/87 (U3b–U3d rezervasyon sınıfları dahil): V varyant, K kart işlevi, U kullanım kilidi (her neden ayrı), B bayat cihaz,
+- `156-sunucu.txt` (`hammadde-yapi-sina.sh`) — 93/93 (U3b–U3j rezervasyon sınıfları ve eşleşme dahil): V varyant, K kart işlevi, U kullanım kilidi (her neden ayrı), B bayat cihaz,
   R reçete denetimi, P satır koruma ayrımı, A ad değişikliği değişmezliği, T temel katman bilgisi.
 - `156-kurulum-geri-al.txt` (`hammadde-kurulum-sina.sh`) — LF ve CRLF: kurulum ve ikinci kurulum temiz; alan doluyken geri alma
   reddedilir (veri kaybı yok), boşken her şeyi kaldırır.
@@ -150,9 +150,20 @@ Canlı kurulum, `main`, `surum.json`, yayın: ayrı onay.
 ## 9. Reçete temizliği sonrası (4 Aralık, canlı salt okur 157 / 158)
 
 - Kullanıcı reçetelerin hepsini sildi (yeniden temiz giriş için). 157: reçete satırı 0 · verilmiş, teslim alınmamış iş 0.
-- 157 hammadde: 22 kart · 8 serbest · 14 "kullanımda" — 14'ünün de TEK nedeni stok rezervasyonu, hiçbirinde stok hareketi yok.
+- 157 hammadde: 22 kart · 8 kilitsiz · 14 "kullanımda" — 14'ünün de TEK nedeni stok rezervasyonu, hiçbirinde stok hareketi yok.
 - 158: 25 rezervasyon satırının 25'i YETİM (bağlı üretim silinmiş), açık-geçerli 0, kapanmış 0. Uygulama bunları zaten göstermiyor.
-- Karar (yerel): 156 kilidi yalnız bekleyen rezervasyonu sayar (§3). Bu kuralla 22 kartın 22'si serbest → renk / ölçü kullanımı
-  reçeteler girilmeden önce kartta seçilebilir. Yetim satırların silinmesi kilit için GEREKMİYOR; isteğe bağlı temizlik (uygulamanın veri
-  denetimindeki yetim rezervasyon düğmesi) canlı yazmadır, ayrı onay.
-- Önerilen sıra: 156 + 1.744.116 kurulumu (onay) → kartlarda renk / ölçü seçimi → reçetelerin yeniden girişi (her satır KR123 denetiminde).
+- Karar (yerel): 156 kilidi yalnız BEKLEYEN rezervasyonu sayar (§3). Bu kuralla 22 kartın 22'sinde kullanım kilidi yok: kartın renk / ölçü
+  YAPISI değiştirilebilir. Bu, mevcut varyantların her seçeneğe UYDUĞU demek değildir — seçilen yapıya uymayan varyant (pasif dahil) varsa
+  sunucu KR122 ile reddeder. Hangi kartta hangi seçeneğin uyduğu: 159 (salt okur).
+- **Rezervasyon eşleşmesi: üretimin GÖRÜNEN NUMARASIYLA** (`stok_rezervasyonlari.uretim_no` = `uretim.siparis_no`, birebir metin; kimlikle
+  değil — rezervasyonda üretim kimliği alanı yok). 078 planlama rezervasyona `uretimNo: u.siparisNo` yazar, 020 `gecerliRezervasyonlar` aynı
+  numarayla eşler; 156 aynı kural. Sınama U3e–U3j: yetim + geçerli aynı kartta → geçerli kilitler · satış siparişi silinmiş ama üretimi
+  duran rezervasyon kilitler (siparis_id kullanılmaz) · başka kartın geçerli rezervasyonu bu kartı kilitlemez, o kartı kilitler ·
+  numara birebir (boşluklu numara yetim; uygulamayla aynı) · silinmiş üretimin numarası başka üretimde yeniden kullanılırsa rezervasyon
+  GEÇERLİ sayılır (güvenli yön: kilitler; numara çöp kutusu dahil yeniden verilmediği için beklenmez).
+- Yetim satırların silinmesi kilit için GEREKMİYOR; isteğe bağlı temizlik (uygulamanın veri denetimindeki yetim rezervasyon düğmesi)
+  canlı yazmadır, ayrı onay.
+- Sıra: 156 + 1.744.116 kurulumu (onay) → kartlarda renk / ölçü seçimi (159'a göre) → reçeteler. Reçetelerin YENİDEN girilmesi zorunlu
+  DEĞİL: reçete duruyorsa 159 bölüm 3 alanı belirlenmiş kartların reçete satırlarından yalnız GERÇEKTEN uymayanları listeler (yer tutucu
+  renk / ölçü renksiz / ölçüsüz kartta uyar; "kullanılmaz" satır denetlenmez). Uymayan satır kaydı engellemez; değiştirildiğinde KR123.
+- Kurulum / yayın / geri dönüş planı: `160-HAMMADDE-YAPI-KURULUM-PLANI.md`.

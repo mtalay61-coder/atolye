@@ -5,9 +5,9 @@
 --    2  Açık iş var mı?            Verilmiş, teslim alınmamış iş + mamulünün reçetesi şimdi boş → teslimde reçeteye bağlı tüketim
 --                                  üretilemez. Bu işlerin teslimi reçete yeniden girilene kadar BEKLETİLMELİ (aksi hâlde mamul girer,
 --                                  hammadde düşmez ya da sunucu reddeder). Liste: emir, proses, verilen malzeme var mı.
---    3  Hammadde kartları artık serbest mi?  156'nın kullanım tanımıyla (stok hareketi · rezervasyon · reçete · üretimde verilen malzeme ·
---                                  tamir · ambalaj tercihi) kart başına İLK neden; boş = hiç kullanılmamış → renk / ölçü kullanımı sonradan
---                                  düzeltilebilir. Reçete silindiği için yalnız reçeteyle kilitli olan kartlar artık serbest çıkar.
+--    3  Hammadde kartlarının kullanım kilidi var mı?  156'nın kullanım tanımıyla (stok hareketi · rezervasyon · reçete · üretimde verilen malzeme ·
+--                                  tamir · ambalaj tercihi) kart başına İLK neden; boş = kilitsiz → kartın renk / ölçü YAPISI değiştirilebilir
+--                                  (bu, mevcut varyantların her seçeneğe uyduğu demek DEĞİL — uyum 159'da). Rezervasyon yalnız BEKLEYENSE sayılır (156).
 --  156 kurulu olmasa da çalışır (yeni sütun / işlev okunmaz). SQL Editor: tamamını yapıştırıp Run. Tek tablo: sira | bolum | anahtar | ayrinti.
 -- =====================================================================================================================
 with rec as (
@@ -60,8 +60,8 @@ select 4, '2 açık iş', coalesce(a.siparis_no, '?') || ' · ' || coalesce(a.ma
   from acik a where not a.recete_var
 union all
 select 5, '3 hammadde', 'özet',
-       format('hammadde kartı %s · hiç kullanılmamış (düzeltilebilir) %s · kullanımda %s', (select count(*) from ham),
+       format('hammadde kartı %s · kilitsiz (renk / ölçü YAPISI değiştirilebilir — mevcut varyantların uyumu ayrıca: 159) %s · kullanımda (kilitli) %s', (select count(*) from ham),
               (select count(*) from ham where neden is null), (select count(*) from ham where neden is not null))
 union all
-select 6, '3 hammadde', h.ad, coalesce('KULLANIMDA — ' || h.neden, 'serbest (hiç kullanılmamış)') from ham h
+select 6, '3 hammadde', h.ad, coalesce('KULLANIMDA — ' || h.neden, 'kilitsiz — yapı değiştirilebilir (varyant uyumu: 159)') from ham h
 order by 1, 3;
