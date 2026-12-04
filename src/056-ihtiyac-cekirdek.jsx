@@ -249,6 +249,37 @@ function ihtiyacNedenAyir(n) {
 }
 function ihtiyacNedenMetni(n) { const { bag, varsayim } = ihtiyacNedenAyir(n); return `eksik bağ: ${bag} · varsayım: ${varsayim}`; }
 
+// KOLİNİN STOKTAKİ DURUMU — Planlama (056) ve Mamul Deposu (233) AYNI kuralı buradan okur (kullanıcı, 4 Aralık: "Siparişi iptal edilmiş
+// kolinin serbest sayılması mevcut kuralla aynı olsa da fiziksel sevk, koli durumu ve başka sipariş bağlantısı kontrollerini koru; yalnız
+// sipariş iptaline bakarak stoğu serbestleştirme"). Dönüş { durum, siparis, neden }:
+//   "sevk"       → koli Hazır değil (sevk fişiyle ya da elle kapatılmış): mal stoktan zaten düşmüş; serbestten düşülmez, kimseye ayrılmaz.
+//   "siparisin"  → çözülen AKTİF satış siparişinin kolisi (237 `koliSiparisiniCoz`: doğrudan / üretim / cari + içerik; ya da kolinin
+//                  üretim emri aktif bir satışa rezervasyonla bağlı): o siparişe GERÇEK ayırma; serbest değil.
+//   "serbest"    → YALNIZ hepsi birlikte doğruysa: Hazır, sevk izi yok (sevkFisNo / sevkZamani), aktif siparişe çözülmüyor, kolide başka
+//                  sipariş kimliği yok, iptal işareti var VE işaretli sipariş gerçekten iptal (ya da silinmiş). Mal fiziken depoda, kimseye
+//                  söz verilmemiş (088 v1.512.0 kuralı).
+//   "belirsiz"   → hiçbiri kesinleşmiyor (iptal işareti yok, işaretli sipariş iptal değil, Hazır koli üstünde sevk izi …): TEMKİNLİ —
+//                  serbestten düşülür (stok başkasına vaat edilmez) ama hiçbir siparişe ayrılmaz; neden yazılır.
+function koliStokDurumu(ko, siparisler, uretim) {
+  if (!ko) return { durum: "belirsiz", siparis: null, neden: "koli kaydı yok" };
+  if ((ko.durum || "Hazır") !== "Hazır") return { durum: "sevk", siparis: null, neden: `koli durumu "${ko.durum}"` };
+  const satis = (x) => x && x.tip === "Satış" && x.durum !== "İptal";
+  let sp = null;
+  try { sp = (koliSiparisiniCoz(ko, siparisler, uretim) || {}).siparis || null; } catch (e) { sp = null; }
+  if (!sp && ko.uretimId) {
+    const ur = (uretim || []).find((u) => u.id === ko.uretimId);
+    const bagli = ur && ur.rezervasyonSiparisId ? (siparisler || []).find((x) => x.id === ur.rezervasyonSiparisId) : null;
+    if (satis(bagli)) sp = bagli;
+  }
+  if (satis(sp)) return { durum: "siparisin", siparis: sp, neden: "" };   // aktif siparişin kolisi — bugünkü 233 davranışı (değişmedi)
+  if (ko.sevkFisNo || ko.sevkZamani) return { durum: "belirsiz", siparis: null, neden: `koli Hazır görünüyor ama sevk izi var (${ko.sevkFisNo || ko.sevkZamani})` };
+  if (!ko.iptalSiparisNo) return { durum: "belirsiz", siparis: null, neden: ko.siparisId ? "kolinin siparişi aktif değil ve iptal işareti yok" : "koli hiçbir siparişe bağlı değil" };
+  if (ko.siparisId) return { durum: "belirsiz", siparis: null, neden: `iptal işaretli kolide hâlâ sipariş kimliği var (${ko.siparisId})` };
+  const iptalEdilen = (siparisler || []).find((x) => x.tip === "Satış" && String(x.siparisNo) === String(ko.iptalSiparisNo));
+  if (iptalEdilen && iptalEdilen.durum !== "İptal") return { durum: "belirsiz", siparis: null, neden: `işaretli sipariş ${ko.iptalSiparisNo} iptal değil (${iptalEdilen.durum || "durum yok"})` };
+  return { durum: "serbest", siparis: null, neden: `sipariş ${ko.iptalSiparisNo} iptal — koli depoda, kimseye bağlı değil` };
+}
+
 function ortakIhtiyacHesapla(siparisler, stok, uretim, stokRez, koliler) {
   const tumSiparisler = siparisler || [];
   const satislar = tumSiparisler.filter((s) => s && s.tip === "Satış" && s.durum !== "İptal");
@@ -270,13 +301,13 @@ function ortakIhtiyacHesapla(siparisler, stok, uretim, stokRez, koliler) {
   // GERÇEK AYIRMA = SİPARİŞİN KENDİ HAZIR KOLİSİ (mevcut ayırma işlemi; 233 `koliyleAyrilan` ile aynı çözüm, 237 `koliSiparisiniCoz`).
   // Yalnız o, kalemi "koliye ayrıldı" yapar. Serbest stoktan yapılan pay ise HESAPTIR (aşağıda "serbest stoktan karşılanabilir"):
   // hiçbir şey ayırmaz, stok bir başka işe gidebilir — gerçek ayırma yine koli / rezervasyon işlemiyle yapılır.
-  // Siparişi iptal edilmiş, başka siparişe eşleşmeyen koli serbesttir (233, v1.512.0). Çözülemeyen koli serbestten düşer (temkinli yön).
+  // Kolinin durumu `koliStokDurumu`ndan (233 ile ortak): iptal siparişin kolisi yalnız bütün denetimler geçerse serbest; belirsiz koli
+  // serbestten düşer ama kimseye ayrılmaz (temkinli yön).
   const koliAyrilan = new Map();   // `${siparisId}|${urunId}|${renk}|${beden}` → hazır kolideki adet
   (koliler || []).forEach((ko) => {
-    if ((ko.durum || "Hazır") !== "Hazır") return;
-    let sp = null;
-    try { sp = (koliSiparisiniCoz(ko, tumSiparisler, emirler) || {}).siparis || null; } catch (e) { sp = null; }
-    if (!sp && ko.iptalSiparisNo) return;
+    const kd = koliStokDurumu(ko, tumSiparisler, emirler);
+    if (kd.durum === "sevk" || kd.durum === "serbest") return;   // sevk: stoktan düşmüş · serbest: yalnız bütün denetimler geçtiyse
+    const sp = kd.siparis;
     (ko.kalemler || []).forEach((k) => {
       const a = `${k.urunId}|${stokAnahtarNrm(k.renk)}|${stokAnahtarNrm(k.beden)}`;
       const adet = Number(k.adet) || 0;

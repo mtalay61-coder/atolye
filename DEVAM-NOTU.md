@@ -313,7 +313,21 @@ AKTİF, `mahmut@atolye.local` bulut kimliğiyle giriyor (7z-45). Öncesi: 7z-44 
 - **Kalıcı barkod şeması** (6b): stok no / renk kodu / ölçü kodu / asorti kodu, hepsi atanır ve
   buluta yazılır. v1.135.0'ın türetilmiş kodları kaldırıldı.
 
-## PLANLAMA BÜTÜNLÜĞÜ — ORTAK KALAN İHTİYAÇ ÇEKİRDEĞİ (4 Aralık, v1.744.132) — YEREL, YAYINLANMADI
+## PLANLAMA BÜTÜNLÜĞÜ — ORTAK KALAN İHTİYAÇ ÇEKİRDEĞİ (4 Aralık, v1.744.134; ilk derleme 132) — YEREL, YAYINLANMADI
+
+### Üçüncü tur (4 Aralık, 1.744.134) — ayrıntı 166 "Üçüncü tur"
+- Kullanıcı: "'hesap kesin değil' durumunda elle rezervasyonsuz alım yapılacaksa bunun sipariş ihtiyacını kapatmadığı kullanıcıya açıkça
+  gösterilsin. Varsayımsal miktar kesin satın alma önerisi gibi sunulmasın." → 235 panelinde `data-satinalma-rezervasyonsuz` uyarısı +
+  onay kutusu (`rezervasyonsuzOnay`; onaysız "Alış Siparişi Oluştur" kapalı, açılış/kapanışta sıfırlanır); Net Eksik "~N varsayım"
+  (soluk, `data-satinalma-varsayim`); matris başlığı "Varsayımsal eksik ~N — … satın alma önerisi DEĞİLDİR"; 078 bildirimi
+  "N kalem rezervasyonsuz: hiçbir siparişin ihtiyacını kapatmaz". Senaryo: alıştan sonra kart ve Planlama'da eksik AYNEN.
+- Kullanıcı: "Siparişi iptal edilmiş kolinin serbest sayılması … fiziksel sevk, koli durumu ve başka sipariş bağlantısı kontrollerini
+  koru; yalnız sipariş iptaline bakarak stoğu serbestleştirme." → 056 `koliStokDurumu` (sevk / siparisin / serbest / belirsiz), 233 ile
+  ORTAK. Serbest yalnız: Hazır + sevk izi yok + aktif bağ yok (237 + üretim emri rezervasyonu) + kolide sipariş kimliği yok + iptal
+  işareti + işaretli sipariş gerçekten İptal/silinmiş. Belirsiz: stoktan düşülür, kimseye ayrılmaz. 088 iptal akışı `siparisId: null`
+  yazar → gerçek iptal kolisi bugünkü gibi serbest. Birim §14 (15 durum).
+- Sürüm: 132 commit'lenmişti → `yap.sh` aynı numarayı yeni kodla derlemedi → 134 / geri dönüş 135; ambalaj 136 / 137 (167).
+- DİKKAT (süreç): kosu sürerken `git stash` çalışan senaryonun altınını geçici olarak eski hâline çevirir — kosu bitmeden worktree'ye dokunma.
 
 Kullanıcı: "Sipariş kartı, MRP ve rezervasyon görünümü aynı temel hesabı kullansın; farklı kapsamlar açıkça belirtilsin. Yalnız
 'tüketileni toplamdan çıkar' yöntemi kullanma … Fazla tüketim kalan üretimin ihtiyacını kapatmasın … Kaynak fiş veya bağ eksikse

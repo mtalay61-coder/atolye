@@ -46,7 +46,9 @@ async function calistir() {
     await sayfa.waitForTimeout(400);
     await sayfa.evaluate((n) => { const b = document.querySelector(`[data-siparis-tam-ekran="${n}"]`); if (b) b.click(); }, no);
     await sayfa.waitForTimeout(800);
-    await sayfa.locator('[data-kart-bolum="ihtiyac"]:visible').first().click(); await sayfa.waitForTimeout(500);
+    // Bölüm açık/kapalı durumu hatırlanıyor: yalnız kapalıysa tıkla (açıkken tıklamak kapatır).
+    const acikMi = () => sayfa.evaluate(() => [...document.querySelectorAll("[data-ihtiyac-kapsam]")].some((x) => x.getBoundingClientRect().width > 0));
+    if (!(await acikMi())) { await sayfa.locator('[data-kart-bolum="ihtiyac"]:visible').first().click(); await sayfa.waitForTimeout(500); }
     const r = await sayfa.evaluate(() => {
       const gor = (sec) => [...document.querySelectorAll(sec)].filter((x) => x.getBoundingClientRect().width > 0).map((x) => x.textContent.replace(/\s+/g, " ").trim());
       return { serbest: gor("[data-ihtiyac-urun-stogundan]"), koli: gor("[data-ihtiyac-koliye-ayrildi]"), nedenler: gor("[data-ihtiyac-neden]"),
@@ -94,11 +96,44 @@ async function calistir() {
       return {
         girdiDegerleri: girdiler.map((x) => x.value),
         kesinDegilNotu: [...document.querySelectorAll("[data-satinalma-kesin-degil]")].filter(gor).map((x) => x.innerText.replace(/\s+/g, " ").trim()),
+        // Varsayımsal miktar kesin öneri gibi gösterilmez ("~N varsayım", soluk).
+        varsayimHucresi: [...document.querySelectorAll("[data-satinalma-varsayim]")].filter(gor).map((x) => `${x.textContent.trim()} | ${x.getAttribute("title")}`),
       };
     });
+    // ELLE REZERVASYONSUZ ALIM (kullanıcı, 4 Aralık): "bunun sipariş ihtiyacını kapatmadığı kullanıcıya açıkça gösterilsin".
+    const btnDurum = () => sayfa.evaluate(() => { const b = [...document.querySelectorAll("button")].find((x) => /Alış Siparişi Oluştur/.test(x.textContent) && x.getBoundingClientRect().width > 0);
+      return b ? { kapali: b.disabled, baslik: b.getAttribute("title") } : null; });
+    await sayfa.locator('table:has-text("Sipariş Edilecek") input[type="number"]:visible').first().fill("4");
+    await sayfa.locator('select:has(option:text("Tedarikçi seçin…")):visible').first().selectOption("c1");
+    await sayfa.waitForTimeout(300);
+    const elle = await sayfa.evaluate(() => {
+      const gor = (x) => x.getBoundingClientRect().width > 0;
+      return { uyari: [...document.querySelectorAll("[data-satinalma-rezervasyonsuz]")].filter(gor).map((x) => x.innerText.replace(/\s+/g, " ").trim()),
+        satir: [...document.querySelectorAll("[data-satinalma-rezervasyonsuz-satir]")].filter(gor).map((x) => x.textContent.trim()),
+        rezerveOzeti: /rezerve edilecek/.test(document.body.innerText) };
+    });
+    elle.dugmeOnaysiz = await btnDurum();
+    await sayfa.locator("[data-satinalma-rezervasyonsuz-onay]:visible").first().check();
+    await sayfa.waitForTimeout(200);
+    elle.dugmeOnayli = await btnDurum();
+    await sayfa.evaluate(() => { const b = [...document.querySelectorAll("button")].find((x) => /Alış Siparişi Oluştur/.test(x.textContent) && x.getBoundingClientRect().width > 0); if (b) b.click(); });
+    await sayfa.waitForTimeout(700);
+    elle.toast = await sayfa.evaluate(() => [...document.querySelectorAll("[data-toast]")].map((x) => x.innerText.replace(/\s+/g, " ").replace(/Geri al$/, "").trim()).join(" | "));
+    pencere.elle = elle;
+  }
+  // Alış oluştuktan sonra: SAT-P2'nin ihtiyacı AÇIK kalır (rezervasyonsuz alış o siparişin net ihtiyacını düşürmez).
+  const p2Sonra = pencere && pencere.elle ? await kartOku("SAT-P2") : null;
+  // Planlama matrisinde Deri Taba: rezervasyonsuz alış siparişin "yolda"sına sayılmaz, varsayımsal eksik ~2 aynen kalır (ihtiyacı kapatmaz).
+  let planlamaSonra = null;
+  if (pencere && pencere.elle) {
+    await modulAc(sayfa, "Planlama"); await sayfa.waitForTimeout(700);
+    await sayfa.evaluate(() => { const b = [...document.querySelectorAll("button")].find((x) => x.textContent.trim() === "Hammadde İhtiyaç" && x.getBoundingClientRect().width > 0); if (b) b.click(); });
+    await sayfa.waitForTimeout(700);
+    planlamaSonra = await sayfa.evaluate(() => [...document.querySelectorAll("button[title]")].filter((x) => x.getBoundingClientRect().width > 0)
+      .map((x) => x.getAttribute("title")).filter((t) => /Varsayımsal eksik|Hâlâ sipariş edilmemiş/.test(t)).sort());
   }
   await tarayici.close();
-  return { hatalar, p1, p2, planlama, depo, pencere };
+  return { hatalar, p1, p2, planlama, depo, pencere, p2Sonra, planlamaSonra };
 }
 if (require.main === module) calistir().then((s) => console.log(JSON.stringify(s, null, 1)));
 module.exports = { calistir };

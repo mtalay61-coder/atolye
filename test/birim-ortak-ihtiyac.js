@@ -3,7 +3,7 @@
 // kullanma … Fazla tüketim kalan üretimin ihtiyacını kapatmasın. SAT-1013 kabul ölçütü: kalan ihtiyaç 0, net tedarik ihtiyacı 0;
 // gerçekleşen tüketim ve eksi stok ayrı görünmeli. Koli'nin 0,01 yuvarlama farkı gizlenmemeli. İki siparişin aynı stoğu paylaşması,
 // stoktan mamul karşılama, kısmi alış, iptal ve geri alma … Kaynak fiş veya bağ eksikse 'hesap kesin değil' göster; sessizce sıfır verme."
-const { uretimKalanIhtiyaci, uretimGerceklesen, ortakIhtiyacHesapla, ihtiyacAnahtari, siparisHammaddeIhtiyaci, mrpHesapla, hammaddeRezervasyonDagit, stokDurumu, ihtiyacNedenAyir, ihtiyacNedenMetni } = require("./erp.cjs");
+const { uretimKalanIhtiyaci, uretimGerceklesen, ortakIhtiyacHesapla, ihtiyacAnahtari, siparisHammaddeIhtiyaci, mrpHesapla, hammaddeRezervasyonDagit, stokDurumu, ihtiyacNedenAyir, ihtiyacNedenMetni, koliStokDurumu, mamulDeposuDurumu } = require("./erp.cjs");
 let hata = 0;
 const bekle = (ad, a, b) => { const ok = JSON.stringify(a) === JSON.stringify(b); console.log(`  ${ok ? "✓" : "✗"} ${ad}`); if (!ok) { hata = 1; console.log("    beklenen:", JSON.stringify(b), "· çıkan:", JSON.stringify(a)); } };
 const kopya = (x) => JSON.parse(JSON.stringify(x));
@@ -257,7 +257,7 @@ console.log("12. POZİTİF STOK — serbest stok siparişler arasında bir kez p
   bekle("12d başka siparişin kolisi serbest değildir: A koli 2 + serbest 1; B serbest 2, üretilecek 2",
     [kd(oa, "sa").koliyeAyrilan, kd(oa, "sa").serbesttenKarsilanabilir, kd(oa, "sb").koliyeAyrilan, kd(oa, "sb").serbesttenKarsilanabilir, kd(oa, "sb").uretilecek], [2, 1, 0, 2, 2]);
   // Sevk edilmiş koli stoktan zaten düşmüştür; siparişi iptal olmuş, eşleşmeyen koli serbesttir (233 ile aynı).
-  const sevk = [{ ...koliB[0], durum: "Sevk Edildi" }], iptal = [{ id: "ko3", durum: "Hazır", siparisId: "yok", iptalSiparisNo: "SAT-Z", kalemler: [{ urunId: "mamul", renk: "Kahve", beden: "38", adet: 2 }] }];
+  const sevk = [{ ...koliB[0], durum: "Sevk Edildi" }], iptal = [{ id: "ko3", durum: "Hazır", siparisId: null, iptalSiparisNo: "SAT-Z", kalemler: [{ urunId: "mamul", renk: "Kahve", beden: "38", adet: 2 }] }];
   bekle("12e sevk edilmiş ve iptal siparişin kolisi serbest payı azaltmaz (A 3 + B 2 = 5)",
     [kd(ortakIhtiyacHesapla([A, Bs], pozStok(), [], [], sevk), "sb").serbesttenKarsilanabilir, kd(ortakIhtiyacHesapla([A, Bs], pozStok(), [], [], iptal), "sb").serbesttenKarsilanabilir], [2, 2]);
   // Sipariş iptal edilince payı bırakır: B tek başına 4'ü serbestten alır.
@@ -281,6 +281,47 @@ console.log("13. Kesin değil: eksik bağ ve varsayım ayrı");
   const hepsi = [...o.siparis("s1").nedenler, ...o.siparis("s1").satirlar.flatMap((r) => r.notlar)];
   bekle("üretilen nedenler (bağ yok, kart yok, kutu yok, akışta yok, teslim kaydı yok) hepsi varsayımlı",
     [hepsi.length >= 5, hepsi.filter((n) => ihtiyacNedenAyir(n).varsayim === "belirtilmemiş")], [true, []]);
+}
+
+console.log("14. Koli durumu — sipariş iptali TEK BAŞINA stoğu serbestleştirmez (sevk, koli durumu, başka sipariş bağı korunur)");
+// Kullanıcı (4 Aralık): "Siparişi iptal edilmiş kolinin serbest sayılması mevcut kuralla aynı olsa da fiziksel sevk, koli durumu ve
+// başka sipariş bağlantısı kontrollerini koru; yalnız sipariş iptaline bakarak stoğu serbestleştirme."
+{
+  const icerik = [{ urunId: "mamul", renk: "Kahve", beden: "38", adet: 2 }];
+  const Z = { id: "sz", siparisNo: "SAT-Z", tip: "Satış", durum: "İptal", tarih: "2026-11-01", cariId: "c9", kalemler: [{ id: "szk", urunId: "mamul", renk: "Kahve", beden: "38", miktar: 2, karsilanan: 0 }] };
+  const A = { id: "sa", siparisNo: "SAT-A", tip: "Satış", durum: "Bekliyor", tarih: "2026-12-01", cariId: "c1", kalemler: [{ id: "sak", urunId: "mamul", urunAd: "Model", renk: "Kahve", beden: "38", miktar: 3, karsilanan: 0 }] };
+  const iptalKoli = (ek) => ({ id: "ko", durum: "Hazır", iptalSiparisNo: "SAT-Z", kalemler: icerik, ...(ek || {}) });
+  const d = (ko, sip, ur) => koliStokDurumu(ko, sip || [Z, A], ur || []).durum;
+  bekle("14a serbest YALNIZ hepsi doğruysa: Hazır, sevk izi yok, bağ yok, işaretli sipariş gerçekten İptal", d(iptalKoli()), "serbest");
+  bekle("14b işaretli sipariş silinmişse de serbest (088 kuralı)", d(iptalKoli(), [A]), "serbest");
+  bekle("14c koli durumu Hazır değil (sevk edildi / kapatıldı) → sevk, serbest değil", [d(iptalKoli({ durum: "Sevk Edildi" })), d(iptalKoli({ durum: "Kapatıldı" }))], ["sevk", "sevk"]);
+  bekle("14d Hazır görünse de sevk fişi / sevk zamanı izi varsa → belirsiz", [d(iptalKoli({ sevkFisNo: "SVK-1" })), d(iptalKoli({ sevkZamani: "2026-11-20T10:00:00Z" }))], ["belirsiz", "belirsiz"]);
+  bekle("14e işaretli sipariş aslında iptal değil → belirsiz", d(iptalKoli(), [{ ...Z, durum: "Bekliyor" }, A]), "belirsiz");
+  bekle("14f iptal işaretli kolide hâlâ sipariş kimliği var (silinmiş sipariş) → belirsiz", d(iptalKoli({ siparisId: "silinmis" })), "belirsiz");
+  bekle("14g iptal işareti yok, sipariş bulunamıyor → belirsiz (serbest değil)", d({ id: "ko", durum: "Hazır", siparisId: "yok", kalemler: icerik }), "belirsiz");
+  // Başka sipariş bağlantısı: cari + içerik (237), üretim emri planlaması (237), üretim emrinin rezervasyonu → o siparişin kolisi.
+  const r1 = koliStokDurumu(iptalKoli({ cariId: "c1" }), [Z, A], []);
+  bekle("14h iptal kolisi carinin başka aktif siparişine içerikle eşleşiyor → o siparişin (serbest değil)", [r1.durum, r1.siparis && r1.siparis.id], ["siparisin", "sa"]);
+  const Ap = { ...A, kalemler: [{ ...A.kalemler[0], planlama: { tip: "Üretim", referansNo: "E-7" } }] };
+  const r2 = koliStokDurumu(iptalKoli({ uretimId: "u7" }), [Z, Ap], [{ id: "u7", siparisNo: "E-7" }]);
+  bekle("14i kolinin üretim emri aktif siparişe planlı → o siparişin", [r2.durum, r2.siparis && r2.siparis.id], ["siparisin", "sa"]);
+  const r3 = koliStokDurumu(iptalKoli({ uretimId: "u8" }), [Z, A], [{ id: "u8", siparisNo: "E-8", rezervasyonSiparisId: "sa" }]);
+  bekle("14j kolinin üretim emri aktif siparişe REZERVASYONLA bağlı → o siparişin", [r3.durum, r3.siparis && r3.siparis.id], ["siparisin", "sa"]);
+  const r4 = koliStokDurumu(iptalKoli({ uretimId: "u9" }), [Z, A], [{ id: "u9", siparisNo: "E-9", rezervasyonSiparisId: "sz" }]);
+  bekle("14k rezervasyonun siparişi de iptal → bağ yok, öteki koşullar tutuyor → serbest", r4.durum, "serbest");
+  bekle("14l her serbest-olmayan sonucun nedeni yazılı", [iptalKoli({ sevkFisNo: "S" }), iptalKoli({ siparisId: "x" }), { id: "k", durum: "Hazır", kalemler: icerik }].map((k) => !!koliStokDurumu(k, [Z, A], []).neden), [true, true, true]);
+  // Çekirdekte etkisi: stokta 5; belirsiz koli (2) serbestten DÜŞÜLÜR ama A'ya ayrılmaz → A serbestten 3, koliye 0.
+  const st = stok1013(); st.find((p) => p.id === "mamul").variants.find((v) => v.beden === "38").miktar = 5;
+  const kd = (ko) => ortakIhtiyacHesapla([Z, A], st, [], [], [ko]).siparis("sa").kalemDurumu[0];
+  bekle("14m çekirdek: serbest koli A'nın payını azaltmaz (3/0), belirsiz koli azaltır ama ayırmaz (3/0 → serbest 5−2=3 yeter)",
+    [[kd(iptalKoli()).serbesttenKarsilanabilir, kd(iptalKoli()).koliyeAyrilan], [kd(iptalKoli({ sevkFisNo: "S" })).serbesttenKarsilanabilir, kd(iptalKoli({ sevkFisNo: "S" })).koliyeAyrilan]], [[3, 0], [3, 0]]);
+  const A5 = { ...A, kalemler: [{ ...A.kalemler[0], miktar: 5 }] };
+  const kd5 = (ko) => ortakIhtiyacHesapla([Z, A5], st, [], [], [ko]).siparis("sa").kalemDurumu[0];
+  bekle("14n A 5 çift: serbest koli → serbest 5; belirsiz koli → serbest 3, üretilecek 2 (iptal işareti tek başına serbestleştirmez)",
+    [[kd5(iptalKoli()).serbesttenKarsilanabilir, kd5(iptalKoli()).uretilecek], [kd5(iptalKoli({ sevkZamani: "x" })).serbesttenKarsilanabilir, kd5(iptalKoli({ sevkZamani: "x" })).uretilecek]], [[5, 0], [3, 2]]);
+  // Mamul Deposu (233) aynı kuralı okur.
+  const md = (ko) => { const r = mamulDeposuDurumu(st, [Z, A5], [], [ko]); return JSON.stringify(r).includes('"kolide":2'); };
+  bekle("14o Mamul Deposu: serbest koli 'kolide' sayılmaz, belirsiz koli sayılır", [md(iptalKoli()), md(iptalKoli({ sevkFisNo: "S" }))], [false, true]);
 }
 
 process.exit(hata);

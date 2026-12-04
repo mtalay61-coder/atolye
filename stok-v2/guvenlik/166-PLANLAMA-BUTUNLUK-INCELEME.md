@@ -137,7 +137,7 @@ Koli gerçekleşen 1,01 (planlanan 1,0; fark görünür), eksi stok ayrı; kısm
 
 ## Kurulum sırası (iki iş birbirini ezmesin)
 
-1. **Tüketim** (PR #400): istemci 1.744.130 → canlıya 163 (Paket R 18). Geri dönüş: önce 163 geri al, sonra 1.744.129.
+1. **Tüketim** (PR #400): istemci 1.744.130 → canlıya 163 (Paket R 18). Geri dönüş: önce 163 geri al, sonra 1.744.131 (sıra sınandı, 169 §5).
 2. **Planlama** (bu dal): #400 main'e girdikten SONRA güncel main üzerine yeniden kurulur; sürüm numarası o anki en yüksekten artırılır.
    Ortak kural fonksiyonları (`receteTuketimi`, `stokOndalik`) burada değiştirilmez, yalnız kullanılır. Sunucu değişikliği gerekirse
    Paket R 18'in parmak iziyle korunan ayrı paket olur.
@@ -156,9 +156,26 @@ Koli gerçekleşen 1,01 (planlanan 1,0; fark görünür), eksi stok ayrı; kısm
 |---|---|---|
 | "stoktan karşılandı" değil "serbest stoktan karşılanabilir"; hesap, ayırma değil | Kart: "Serbest stoktan karşılanabilir (hesaplanan, ayrılmadı — ayırma koli işlemiyle yapılır)"; kalem durumu `serbesttenKarsilanabilir` | birim §12a, senaryo `serbest-stok-karsilama` |
 | Aynı stok siparişler arasında bir kez | 056 `mamulSerbest` tarih sırasıyla azalır (değişmedi); toplam pay = stok | birim §12a / 12a' / 12f / 12g |
-| Gerçek ayırma mevcut işlemle | Siparişin kendi HAZIR kolisi = "koliye ayrıldı" (237 `koliSiparisiniCoz`, 233 ile aynı); başka siparişin kolisi serbest değil; iptal siparişin eşleşmeyen kolisi serbest | birim §12c / 12d / 12e |
+| Gerçek ayırma mevcut işlemle | Siparişin kendi HAZIR kolisi = "koliye ayrıldı" (237 `koliSiparisiniCoz`, 233 ile aynı); başka siparişin kolisi serbest değil; iptal siparişin kolisi yalnız bütün denetimler geçerse serbest (üçüncü tur) | birim §12c / 12d / 12e |
 | Kesin olmayan satırdan otomatik satın alma / rezervasyon yok | 235 toplu seçim, satır kutusu, ön doldurma, rezervasyon dağıtımı atlar; elle miktar rezervasyonsuz. 010 / 230 Depo düğmeleri o satırın açığını yazmaz | senaryo (seçim kutusu 0, pencere girdisi boş, rezervasyon notu) |
 | Eksik bağ ve varsayım görünsün | Her neden "<eksik bağ> — <varsayım>"; ekranda "eksik bağ: … · varsayım: …" (kart, Planlama, panel, Depo rozeti) | birim §13 (çekirdeğin her nedeninde varsayım var), senaryo |
 | Pozitif stok testleri; sıfırlanan iki gösterim testi kalabilir | Pozitif stoklu birim §12 + yeni senaryo; renk-basligi-uretim ve hammadde-durum-renk değişmedi | kosu |
 
 Proses Planlama ve tek işlem plan kaydı: AÇIK — `168-PROSES-PLANLAMA-KALAN-KAPSAM.md`.
+
+## Üçüncü tur — 1.744.134 (kullanıcı geri bildirimi, 4 Aralık)
+
+Numara: 1.744.132 derlenmiş ve commit'lenmişti, ama yayınlanmamıştı. Yeni kodu aynı numarayla derlemeyi `yap.sh` engeller. Bu yüzden
+#401 artık **1.744.134**, geri dönüşü **1.744.135** (130 kodu). 132 ve 133 boş kalır (167).
+
+| İstek | Yapılan | Test |
+|---|---|---|
+| "hesap kesin değil" satırında elle rezervasyonsuz alımın sipariş ihtiyacını KAPATMADIĞI açıkça gösterilsin | Elle miktar yazılınca 235 panelinde `data-satinalma-rezervasyonsuz` kutusu çıkar: "Rezervasyonsuz alım — siparişin ihtiyacını KAPATMAZ (Taba: 4 metre)". Kutu şunu yazar: alış hiçbir siparişe ayrılmaz, ihtiyaç sipariş ekranında ve Planlama'da açık kalır, mal gelince yalnız serbest stoğa girer, önce eksik bağ tamamlanmalı. **"Alış Siparişi Oluştur" onay kutusu işaretlenmeden kapalıdır** (düğme başlığında neden yazılı). Onay her açılış ve kapanışta sıfırlanır. Satır hücresinde "Elle N yazıldı → rezervasyonsuz alım" yazar. Alış sonrası bildirimde "N kalem rezervasyonsuz: hiçbir siparişin ihtiyacını kapatmaz" yazar (078). | senaryo `serbest-stok-karsilama`: onaysız düğme kapalı, onaylı açık, bildirim metni; alıştan sonra SAT-P2 kartı ve Planlama'da "Varsayımsal eksik ~2" AYNEN |
+| Varsayımsal miktar kesin satın alma önerisi gibi sunulmasın | Panelde Net Eksik "~N varsayım" olarak soluk ve italik görünür. Başlığı: "satın alma önerisi DEĞİLDİR". Turuncu kalın sayı gösterilmez. Matris hücresi başlığında "Hâlâ sipariş edilmemiş eksik" yerine "Varsayımsal eksik ~N — hesap kesin değil, satın alma önerisi DEĞİLDİR" yazar. Ön doldurma ve rezervasyon dağıtımı ikinci turdaki gibi yok. | senaryo (`varsayimHucresi`, `planlamaSonra`) |
+| İptal siparişin kolisi yalnız sipariş iptaline bakılarak serbest sayılmasın; sevk, koli durumu ve başka sipariş bağı korunacak | Yeni ortak `koliStokDurumu` (056). 233 Mamul Deposu ile Planlama AYNI kuralı okur. Sonuçlar: **sevk** (Hazır değil), **siparisin** (237 doğrudan / üretim / cari + içerik ya da üretim emrinin rezervasyonu aktif satışa bağlıysa), **serbest** (YALNIZ hepsi doğruysa: Hazır, sevk izi yok, aktif bağ yok, kolide sipariş kimliği yok, iptal işareti var, işaretli sipariş gerçekten İptal ya da silinmiş), **belirsiz** (ötekiler: stoktan düşülür, kimseye ayrılmaz, nedeni yazılır). 088'in iptal akışı `siparisId: null` yazdığı için gerçek iptal kolisi bugünkü gibi serbest kalır. | birim §14a–14o (15 durum), §12e fikstürü 088'e hizalandı; kosu |
+
+Davranış farkları (bilinçli):
+- Önceden "iptal işareti var, aktif siparişe çözülmüyor" koşulu tek başına serbest sayılıyordu. Şimdi sevk izi, kolide kalan sipariş
+  kimliği ya da iptal edilmemiş işaretli sipariş varsa koli **belirsiz** sayılır: serbestten düşülür, kimseye ayrılmaz.
+- Kolinin üretim emri aktif bir satışa rezervasyonla bağlıysa koli o siparişe ayrılmış sayılır. Önceden 233 bunu "kolide, siparişsiz"
+  sayıyordu. Serbest stok iki durumda da azalır.

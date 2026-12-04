@@ -69,13 +69,13 @@ function mamulDeposuDurumu(stok, siparisler, uretim, koliler) {
 
   // KOLİDE: yalnızca HAZIR koliler. Sevk edilmiş koli zaten stoktan düşmüştür.
   (koliler || []).forEach((ko) => {
-    if ((ko.durum || "Hazır") !== "Hazır") return;
-    let sp = null;
-    try { sp = (koliSiparisiniCoz(ko, siparisler, uretim) || {}).siparis || null; } catch (e) { sp = null; }
-    // SİPARİŞİ İPTAL EDİLMİŞ KOLİ (v1.512.0 — kullanıcı: "oluşan stok serbest stoğa düşer"): koli
-    // fiziken duruyor ama artık kimseye söz verilmemiş; içindeki mal SERBEST. Carinin başka açık
-    // siparişine eşleşirse (237, içerik yolu) yine o siparişin kolisi sayılır.
-    if (!sp && ko.iptalSiparisNo) return;
+    // KOLİ DURUMU ORTAK KURALDAN (056 `koliStokDurumu`, Planlama ile aynı — 4 Aralık): Hazır olmayan (sevk edilmiş) koli düşmez;
+    // SİPARİŞİ İPTAL EDİLMİŞ KOLİ (v1.512.0 — kullanıcı: "oluşan stok serbest stoğa düşer") yalnız sevk izi yoksa, başka aktif
+    // siparişe (237 doğrudan / üretim / cari + içerik, ya da üretim emrinin rezervasyonu) çözülmüyorsa ve işaretli sipariş GERÇEKTEN
+    // iptalse serbest. Belirsiz koli "kolide" sayılır, kimseye ayrılmaz.
+    const kd = koliStokDurumu(ko, siparisler, uretim);
+    if (kd.durum === "sevk" || kd.durum === "serbest") return;
+    const sp = kd.siparis;
     (ko.kalemler || []).forEach((k) => {
       const h = hucre(k.urunId, k.renk, k.beden);
       if (!h) return;

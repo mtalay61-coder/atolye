@@ -1,6 +1,6 @@
 # 168 — Proses Planlama ve tek işlem plan kaydı: kalan kapsam ve test planı (4 Aralık)
 
-Durum: **AÇIK — yapılmadı, kapanmış sayılmaz.** #401 (Planlama bütünlüğü, 1.744.132) bu iki işi İÇERMEZ. Bulgu 166 §7'de doğrulandı.
+Durum: **AÇIK — yapılmadı, kapanmış sayılmaz.** #401 (Planlama bütünlüğü, 1.744.134; ilk derleme 132) bu iki işi İÇERMEZ. Bulgu 166 §7'de doğrulandı.
 Bu belge yalnız kapsamı ve sınama planını sabitler; kod, sunucu paketi, main, `surum.json`, yayın YOK.
 
 ## 1. Proses Planlama kısmi işleri düşürüyor
@@ -48,7 +48,7 @@ kayıt defterine yazar (v1.556) — bu korumalar kalır; ama üçü arasında b�
   NEDENLE sürer mü yoksa durur mu — kullanıcı kararı (öneri: durur, "sunucu paketi kurulu değil").
 - Reçete onay ve renk kapıları (v1.634.0, v1.744.94) sunucuda da denetlenir (istemci kapısı kalır).
 - Rezervasyon miktarı 056 ortak çekirdeğin "defter" kuralıyla tutarlı (kalan ihtiyaçla sınırlı); kesin olmayan satırdan otomatik
-  rezervasyon YOK (1.744.132 kuralı sunucuda da).
+  rezervasyon YOK (1.744.132 / 134 kuralı sunucuda da; elle rezervasyonsuz alım onaylı ve ihtiyacı kapatmaz).
 
 **Test planı (yerel PG + istemci):**
 | # | Kurgu | Beklenen |

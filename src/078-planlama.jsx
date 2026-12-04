@@ -437,7 +437,11 @@ const planlaHammaddeSatinAlma = useCallback((talepler, cariId) => {
     yazimiIzle(tabloYaz("siparis:data", "siparisler", next), "Siparişler", next);
     showToast(
       `${alisNo} hammadde alış siparişi oluşturuldu — ${kalemler.length} kalem` +
-      (idListesi.length > 1 ? `, ${idListesi.length} satış siparişine rezerve` : "")
+      (idListesi.length > 1 ? `, ${idListesi.length} satış siparişine rezerve` : "") +
+      // REZERVASYONSUZ KALEM (1.744.132): hiçbir siparişe ayrılmadı — "ihtiyaç karşılandı" sanılmasın (kullanıcı, 4 Aralık).
+      (kalemler.some((k) => k.rezervasyonlar.length === 0)
+        ? ` · ${kalemler.filter((k) => k.rezervasyonlar.length === 0).length} kalem rezervasyonsuz: hiçbir siparişin ihtiyacını kapatmaz`
+        : "")
     );
     return next;
   });
