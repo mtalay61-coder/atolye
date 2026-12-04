@@ -35,6 +35,17 @@ begin
     raise exception '156: önkoşul yok — Paket Y (stk_yer_tutucu_mu) ve Paket R (rct_recete_koru) kurulu olmalı; hiçbir şey değişmedi';
   end if;
 end $$;
+-- 162 (pasif varyant, sürüm 3) kuruluysa 156 YENİDEN ÇALIŞTIRILAMAZ: hy_varyant_koru'yu `aktif`siz kurar ve hy_surum'u 2'ye indirirdi —
+-- 162'nin "pasif varyant yeni yapıya aykırıyken etkinleştirilemez" koruması sessizce düşerdi. hy_surum ÇAĞRILMAZ (ilk kurulumda yok);
+-- 162'nin bıraktığı iki iz kataloğdan okunur. Bu denetimden ÖNCEKİ 156 kopyaları için ayrıca veritabanı kilidi var (162: hy_neden).
+do $$
+begin
+  if to_regproc('public.hy_pasif_varyant_engeli') is not null
+     or exists (select 1 from pg_proc where oid = to_regprocedure('public.hy_varyant_uygun(text, text, text, text)')
+                                        and prorettype <> 'text'::regtype) then
+    raise exception '156: daha yeni paket (162, pasif varyant) kurulu — 156 yeniden çalıştırılamaz (162''nin etkinleştirme korumasını düşürürdü); hiçbir şey değişmedi. 156''nın işlevleri 162 ile birlikte güncel; 162 dosyası yeniden çalıştırılabilir.';
+  end if;
+end $$;
 
 alter table public.urunler add column if not exists renk_kullanimi text;
 alter table public.urunler add column if not exists olcu_kullanimi text;

@@ -4,8 +4,25 @@
 --   Neden: 162 kuruluyken yapısı değiştirilmiş bir kartta (ör. Sünger ölçüsüz) pasif 4 MM / 8 MM varyantları durur. Korumalar kaldırılırsa
 --   bunlar yeniden etkinleştirilebilir ya da eski fişleri geri alınarak YENİ yapıya aykırı stok oluşur. Bütün varyantları yapıya uyan kartta
 --   bu iki koruma hiçbir şeyi değiştirmez (156'nın KR120 kuralının devamı).
---   Korumaları da kaldırmak gerekirse önce aşağıdaki ön sorgu BOŞ dönmeli; sonra 156-hammadde-renk-olcu-uygula.sql yeniden çalıştırılır
---   (hy_varyant_koru tetikleyicisini `aktif`siz kurar, hy_surum 2) ve "drop trigger hy_hareket_koru on public.stk_hareket" elle verilir.
+-- 156 YENİDEN KURULUM KİLİDİ de KALIR (hy_neden dönüş türü + hy_paket_kilidi): 162 geri alındıktan sonra da 156 (eski kopyası dahil)
+--   yeniden çalıştırılamaz, 156 geri alma dosyası çalışamaz — korumalar sessizce düşmesin.
+-- TAM KALDIRMA (korumalar + kilit; AYRI ONAY, elle): önce aşağıdaki ön sorgu BOŞ dönmeli (yoksa yapısı değişmiş kartta pasif varyant
+--   yeniden etkinleştirilebilir / eski fişi geri alınabilir). Sonra TEK işlemde:
+--     begin;
+--     drop view public.hy_paket_kilidi;
+--     drop trigger hy_hareket_koru on public.stk_hareket;
+--     drop function public.hy_hareket_koru();
+--     drop trigger hy_varyant_etkin_koru on public.stk_varyant;
+--     drop function public.hy_varyant_etkin_koru();
+--     drop function public.hy_pasif_varyantlar(text);
+--     drop function public.hy_pasif_varyant_engeli(text);
+--     drop function public.hy_rezervasyon_acik(numeric, numeric, text);
+--     drop function public.hy_varyant_uygun(text, text, text, text);
+--     drop domain public.hy_neden;
+--     commit;
+--   ve HEMEN ardından 156-hammadde-renk-olcu-uygula.sql (hy_varyant_uygun'u text ile, hy_varyant_koru'yu `aktif`siz kurar, hy_surum 2).
+--   İkisinin ARASINDA 156 tetikleyicileri hy_varyant_uygun'u bulamaz: varyant / kart / reçete yazmaları HATAYLA reddedilir (güvenli yön,
+--   veri değişmez); 156 kurulunca düzelir. (Sınama GK8.) 156'yı da kaldırmak gerekirse ondan sonra 156-hammadde-renk-olcu-geri-al.sql.
 -- Veri DEĞİŞMEZ: hiçbir varyant, hareket, kart alanı yazılmaz. Kart alanı 162 ile değiştirilmiş kartlar olduğu gibi kalır.
 -- Ön sorgu (bilgi, salt okur): yapısı belirlenmiş kartta yapıya UYMAYAN pasif varyantlar —
 --   select u.ad, v.id, public.hy_varyant_uygun(v.renk_id, v.olcu_id, u.renk_kullanimi, u.olcu_kullanimi) from public.stk_varyant v

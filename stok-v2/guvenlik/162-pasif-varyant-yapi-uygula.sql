@@ -31,8 +31,9 @@
 --      hareket sayısı, engel (NULL = serbest). Salt okur.
 --   7. hy_surum() → 3.
 -- Yönetim bağlantısı (SQL Editor, auth.jwt() boş) 156 gibi denetlenmez.
--- KURULUM SIRASI: 156'dan SONRA. 156 sonradan YENİDEN çalıştırılırsa hy_varyant_koru'yu `aktif`siz kurar (etkinleştirme koruması düşer,
--- hy_surum 2; hareket koruması kalır) — o durumda bu dosya hemen yeniden çalıştırılmalı (sınama GA6–GA8).
+--   8. 156 YENİDEN KURULUM KİLİDİ: 162'den sonra 156 (eski kopyası dahil) yeniden çalıştırılamaz, 156 geri alma dosyası çalışamaz —
+--      ikisi de tek işlem olarak HİÇBİR ŞEY değiştirmeden reddedilir (ayrıntı aşağıda, sınama GK1–GK9).
+-- KURULUM SIRASI: 156'dan SONRA.
 -- Tekrar çalıştırılabilir. Geri alma: 162-pasif-varyant-yapi-geri-al.sql (yalnız KR122'yi 156'daki katı hâline döndürür; 3 ve 4 kalır —
 -- gerekçesi o dosyada).
 begin;
@@ -43,6 +44,64 @@ begin
     raise exception '162: önkoşul yok — 156 (hammadde renk / ölçü kullanımı, sürüm 2) kurulu olmalı; hiçbir şey değişmedi';
   end if;
 end $$;
+
+-- 156 YENİDEN KURULUM KİLİDİ. 156 162'den sonra yeniden çalıştırılırsa hy_varyant_koru'yu `aktif`siz kurar, hy_surum'u 2 yapar: pasif
+-- varyantı yeni yapıya aykırıyken etkinleştirme koruması düşer. Depodaki 156 bunu artık kendisi reddeder; ama önceden indirilmiş / elde
+-- kalmış ESKİ 156 kopyası bu denetimi taşımaz. Bu yüzden veritabanı da reddeder:
+--   a) hy_varyant_uygun'un dönüş türü `hy_neden` (text üstüne alan türü; davranış aynı). Eski 156'daki
+--      "create or replace function public.hy_varyant_uygun(...) returns text" PostgreSQL'de "dönüş türü değiştirilemez" hatası verir;
+--      156 tek işlem (begin … commit) olduğundan HİÇBİR ŞEY değişmez (o satırdan önceki adımlar da geri döner).
+--   b) hy_paket_kilidi görünümü hy_surum'a, hy_varyant_uygun'a ve kartın iki alanına BAĞLI: eski 156 GERİ ALMA dosyasındaki
+--      "drop function hy_surum()" bağımlı nesne yüzünden reddedilir (162 kuruluyken 156'yı kaldırmak hareket korumasını bozardı) — o dosya
+--      da tek işlem, hiçbir şey değişmez.
+--   c) İŞLEM DIŞI (satır satır) çalıştırmaya karşı: etkinleştirme koruması ayrıca hy_varyant_etkin_koru tetikleyicisinde (156 bu adı bilmez),
+--      hareket koruması hy_hareket_koru'da; hy_varyant_uygun değiştirilemez, sütunlar düşürülemez. SINIR: o kipte eski 156'nın başarılı
+--      satırları 156'nın KENDİ nesnelerini eski hâline çevirebilir (KR122 yeniden katı → güvenli yön; hy_surum 2 → istemci pasifleri "engel"
+--      gösterir); eski 156 GERİ ALMA satır satır çalıştırılırsa 156'nın kart / reçete tetikleyicilerini ve hy_kart_kullanim_degistir'i
+--      kaldırır (156 koruması düşer; 162'nin etkinleştirme / hareket korumaları ve kartların alanları KALIR). Sınama GK12–GK13.
+-- Kilit 162 geri alındığında da KALIR (162'nin etkinleştirme / hareket korumaları da kalıyor). Bilerek kaldırmak: geri alma dosyasında
+-- "TAM KALDIRMA".
+do $$
+begin
+  if to_regtype('public.hy_neden') is null then
+    create domain public.hy_neden as text;
+  end if;
+  -- İlk kurulumda işlev text döndürür: dönüş türü yerinde değiştirilemediği için düşürülüp aynı gövdeyle yeniden kurulur. Çağıranlar
+  -- (156/162 tetikleyicileri, plpgsql) adla çağırır, bağımlılık kaydı yok; aynı işlemde yeniden kurulduğu için arada çağrı düşmez.
+  if exists (select 1 from pg_proc where oid = to_regprocedure('public.hy_varyant_uygun(text, text, text, text)') and prorettype = 'text'::regtype) then
+    drop function public.hy_varyant_uygun(text, text, text, text);
+  end if;
+end $$;
+comment on domain public.hy_neden is '162: hy_varyant_uygun dönüş türü — eski 156 kopyasının 162 korumalarını düşürmesini engeller (bkz. 162 dosyası)';
+
+-- Gövde 156-hammadde-renk-olcu-uygula.sql'deki ile birebir aynı; yalnız dönüş türü hy_neden. (Yeniden çalıştırmada işlev zaten hy_neden
+-- döndürür: create or replace ile güncellenir.)
+create or replace function public.hy_varyant_uygun(p_renk text, p_olcu text, p_rk text, p_ok text) returns public.hy_neden
+language plpgsql stable security definer set search_path = public as $$
+declare o_ad text; o_tur text;
+begin
+  if p_rk = 'renksiz' and p_renk is not null then return 'kart RENKSİZ, varyant bir renk kaydına bağlı'; end if;
+  if p_rk = 'renkli' then
+    if p_renk is null then return 'kart RENKLİ, varyantın renk kaydı yok'; end if;
+    if not exists (select 1 from public.stk_renk where id = p_renk) then return 'kart RENKLİ, varyantın renk kaydı bulunamadı'; end if;
+  end if;
+  if p_ok = 'olcusuz' and p_olcu is not null then return 'kart ÖLÇÜSÜZ, varyant bir ölçü kaydına bağlı'; end if;
+  if p_ok in ('beden', 'boyut') then
+    if p_olcu is null then return 'kart ' || upper(p_ok) || ' kullanıyor, varyantın ölçü kaydı yok'; end if;
+    select ad, tur into o_ad, o_tur from public.stk_olcu where id = p_olcu;
+    if not found then return 'kart ' || upper(p_ok) || ' kullanıyor, varyantın ölçü kaydı bulunamadı'; end if;
+    if lower(coalesce(o_tur, '')) <> p_ok then return 'kart ' || upper(p_ok) || ' kullanıyor, varyantın ölçüsü "' || coalesce(o_ad, '?') || '" ' || coalesce(o_tur, 'türsüz'); end if;
+  end if;
+  return null;
+end $$;
+
+-- Görünüm kartın iki alanını da okur: eski 156 geri alma kopyası işlem dışında satır satır çalıştırılsa bile "drop column renk_kullanimi /
+-- olcu_kullanimi" bağımlı nesne yüzünden düşer (kullanıcının seçimleri silinmez; 162 tetikleyicileri o sütunları okuyor).
+create or replace view public.hy_paket_kilidi as
+  select public.hy_surum() as surum, public.hy_varyant_uygun(null, null, null, null) as ornek,
+         (select count(*) from public.urunler u where u.renk_kullanimi is not null or u.olcu_kullanimi is not null) as belirlenmis_kart;
+comment on view public.hy_paket_kilidi is '162: bağımlılık kilidi — eski 156 geri alma kopyası hy_surum / hy_varyant_uygun düşüremesin; veri tutmaz';
+revoke all on public.hy_paket_kilidi from public, anon, authenticated;
 
 -- Rezervasyon "açık" mı (156 hy_kart_kullanim_nedeni ile aynı tanım; tek yerde).
 create or replace function public.hy_rezervasyon_acik(p_miktar numeric, p_tuketilen numeric, p_uretim_no text) returns boolean
@@ -144,6 +203,29 @@ drop trigger if exists hy_varyant_koru on public.stk_varyant;
 create trigger hy_varyant_koru before insert or update of urun_id, renk_id, olcu_id, aktif on public.stk_varyant
   for each row execute function public.hy_varyant_koru();
 
+-- ETKİNLEŞTİRME KORUMASI AYRI TETİKLEYİCİDE de (156'nın bilmediği ad). Neden: eski bir 156 kopyası işlem DIŞINDA, satır satır çalıştırılırsa
+-- (SQL Editor'da parça seçip çalıştırma, begin / commit'i silinmiş kopya) hy_varyant_uygun satırı reddedilir ama sonraki satırlar tek tek
+-- işlenir ve hy_varyant_koru'yu `aktif`siz yeniden kurar (yerel sınamada görüldü: etkinleştirme geçti). 156 bu adı hiç anmadığı için bu
+-- tetikleyici her durumda KALIR. Yalnız pasif → etkin geçişine bakar; hy_varyant_koru ile aynı kural, aynı ileti (ikisi birden çalışırsa
+-- ilk reddeden durdurur, sonuç aynı).
+create or replace function public.hy_varyant_etkin_koru() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare k_kat text; k_ad text; k_rk text; k_ok text; neden text;
+begin
+  if auth.jwt() is null then return new; end if;
+  if not (new.aktif and not old.aktif) then return new; end if;
+  select kategori, ad, renk_kullanimi, olcu_kullanimi into k_kat, k_ad, k_rk, k_ok from public.urunler where id = new.urun_id for share;
+  if not found or coalesce(k_kat, '') = 'Mamul' or (k_rk is null and k_ok is null) then return new; end if;
+  neden := public.hy_varyant_uygun(new.renk_id, new.olcu_id, k_rk, k_ok);
+  if neden is not null then
+    raise exception 'KR120: "%" hammaddesinde bu pasif varyant yeniden etkinleştirilemez — %. Kartın renk / ölçü kullanımı değişmiş. Hiçbir şey kaydedilmedi.', k_ad, neden using errcode = 'KR120';
+  end if;
+  return new;
+end $$;
+drop trigger if exists hy_varyant_etkin_koru on public.stk_varyant;
+create trigger hy_varyant_etkin_koru before update of aktif on public.stk_varyant
+  for each row execute function public.hy_varyant_etkin_koru();
+
 -- 4. Hareket: GEÇERLİ hale gelen satırın varyantı kartın bugünkü yapısına uymalı.
 create or replace function public.hy_hareket_koru() returns trigger
 language plpgsql security definer set search_path = public as $$
@@ -179,6 +261,8 @@ $$;
 
 create or replace function public.hy_surum() returns int language sql stable as $$ select 3 $$;
 
+revoke all on function public.hy_varyant_uygun(text, text, text, text) from public, anon;
+grant execute on function public.hy_varyant_uygun(text, text, text, text) to authenticated;
 revoke all on function public.hy_surum(), public.hy_rezervasyon_acik(numeric, numeric, text), public.hy_pasif_varyant_engeli(text),
   public.hy_pasif_varyantlar(text) from public, anon;
 grant execute on function public.hy_surum(), public.hy_rezervasyon_acik(numeric, numeric, text), public.hy_pasif_varyant_engeli(text),
