@@ -12,11 +12,16 @@
 //   3. Poşet REZERVASYONDAN da düşüyor (normal proses gibi).
 //   4. İki ara prosesin işçiliği ayrı fişlerle ara proses carisine yazılıyor.
 //   5. Ürün kartı reçetesinde Kesim'in altında iki ara proses listeli; Temizleme grubu "Ara proses".
+// İKİ YOL (v1.744.155): Temizleme'nin poşeti reçeteye bağlı tüketimdir. Sunucu (Paket R ≥ 9 — istemcinin kabul ettiği en düşük
+// sürüm; KR091 bütün bu sürümlerde var, yerel PG şablonlarında R9–R18 tek tek bakıldı) böyle tüketimi YALNIZ fiş defteri işleminde
+// kabul eder. Bu yüzden asıl ölçüm fiş defteri KURULU sahte sunucuya karşı (fis_kes numara verir; fiş numaraları ondan). Eski kayıt
+// (fiş defteri kurulu değil) yalnız 1–4'ün yapılamadığını ölçer: 079 `eskiYolReceteKapisi` İşi Ver'i hiçbir şey yazmadan durdurur —
+// 155 öncesi burada her şey yerelde "tamam" görünüp poşet hareketi sunucuya hiç gitmiyordu (169 §8.8). Altın 155'te bu nedenle değişti.
 const { uygulamaAc, depoOku, modulAc, sagTikAc, sagTikSec } = require("./ortak.js");
 const { TOHUM } = require("./tohum.js");
 const { normalles } = require("./senaryo-fis.js");
 
-async function calistir() {
+async function kos(fisDefteri) {
   const t = { ...TOHUM };
   const tanim = JSON.parse(TOHUM["tanimlar:data"]);
   tanim.prosesler = [{ id: "p1", ad: "Kesim", sira: 1 }, { id: "p2", ad: "Saya", sira: 2 }];
@@ -48,7 +53,16 @@ async function calistir() {
     ],
   }]);
 
-  const { tarayici, sayfa } = await uygulamaAc(t, { hataYaz: false });
+  const fisKesYukleri = [];
+  const onceRota = async (sayfa) => {
+    await sayfa.route("**/rest/v1/rpc/fis_kes**", (r) => {
+      const p = JSON.parse(r.request().postData() || "{}").p || {};
+      fisKesYukleri.push(p);
+      return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ fisNo: `ÜRT-26100${fisKesYukleri.length}`, bagliFisNo: p.bagli ? `ÜRT-26100${fisKesYukleri.length}B` : null, zatenVar: false }) });
+    });
+  };
+  const stkAyar = { id: "tekil", aktif: true, cari_aktif: true, alt_aktif: true, kasa_aktif: true, liste_aktif: true, liste_tablolari: ["fis_defteri"], fis_aktif: false };
+  const { tarayici, sayfa } = await uygulamaAc(t, fisDefteri ? { hataYaz: false, onceRota, stkAyar } : { hataYaz: false });
   const hatalar = [];
   sayfa.on("pageerror", (e) => hatalar.push(e.message.split("\n")[0]));
   await sayfa.waitForTimeout(2300);
@@ -82,6 +96,7 @@ async function calistir() {
   await sayfa.waitForTimeout(200);
   await sayfa.evaluate(() => { const b = [...document.querySelectorAll("button")].find((x) => x.getBoundingClientRect().width > 0 && /İşi Ver/.test(x.textContent)); if (b) b.click(); });
   await sayfa.waitForTimeout(1200);
+  const kapiIletisi = await sayfa.evaluate(() => /İş verilmedi — sunucu reçeteye bağlı tüketimi yalnız fiş defterinden kabul ediyor/.test(document.body.innerText));
 
   const u = ((await depoOku(sayfa, "uretim:siparisler")) || []).find((x) => x.id === "up1") || {};
   const adimlar = (u.prosesIlerleme || []).map((p) => `${p.proses}${p.araProsesMi ? " (ara)" : ""}: ${p.tamamlandiMi ? "tamam" : (p.atamalar || []).length ? "verildi" : "bekliyor"}`);
@@ -93,7 +108,13 @@ async function calistir() {
   const iscilik = cari.filter((h) => h.uretimId === "up1").map((h) => `${h.fisNo} · ${h.tutar} ₺`).sort();
 
   await tarayici.close();
-  return { hatalar, recete, adimlar, posetCikis, posetStok: (poset.variants || [])[0] && poset.variants[0].miktar, rez, iscilik };
+  return { kapiIletisi, fisKes: fisKesYukleri.map((p) => [p.fis && p.fis.tur, (p.stok && (p.stok.hareketler||p.stok.satirlar||[]).length)]), hatalar, recete, adimlar, posetCikis, posetStok: (poset.variants || [])[0] && poset.variants[0].miktar, rez, iscilik };
+}
+
+async function calistir() {
+  const s = await kos(true);
+  const e = await kos(false);
+  return { ...s, eskiYol: { hatalar: e.hatalar, kapiIletisi: e.kapiIletisi, adimlar: e.adimlar, posetStok: e.posetStok, posetCikis: e.posetCikis, rez: e.rez, iscilik: e.iscilik } };
 }
 
 if (require.main === module) {
