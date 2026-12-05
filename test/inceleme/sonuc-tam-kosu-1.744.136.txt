@@ -1,0 +1,390 @@
+# Tam koşu sonucu — temiz commit üzerinde
+commit: 54b2219d407333634dd4f9862a219fc044d3260e
+ağaç: ayrı worktree (git worktree add --detach); node_modules yalnız bağlantı (git'te yok sayılan, izlenmeyen)
+izlenen dosya sayısı: 1867
+izlenen dosyaların içerik özeti (sha256 of sha256sum listesi) koşu ÖNCESİ: 55707935828b543920bcbd6b0df67a4c78c11f8b9155b818e8576b61a8c53846
+izlenen dosyaların içerik özeti koşu SONRASI:                      55707935828b543920bcbd6b0df67a4c78c11f8b9155b818e8576b61a8c53846
+izlenen dosyalar koşu boyunca DEĞİŞMEDİ: EVET  (git status izlenen değişiklik: yok)
+komut: PW_CHROMIUM=/opt/pw-browsers/chromium KOSU_IS=6 ./test/kosu.sh
+kosu.sh çıkış kodu: ['çıkış 0']
+
+## Bu koşudan önce (aynı temiz worktree, commit 1d231b7)
+1. deneme: node_modules bağlantısı yoktu → paket-test.js açılmadı, hiçbir senaryo koşmadı (çıkış 1). Bağlantı eklendi (izlenmeyen dosya).
+2. deneme: 279/279 senaryo AYNI, ama birim `birim-mamul-depo.js` 1 ✗ ("hiç çözülemeyen koli açığı kapatmaz": beklenen kolide 16, çıkan
+   kolide 0 — 1.744.136'da bu koli "belirsiz" satırına gidiyor; serbest 0 / açık 16 aynı) → çıkış 1. Yalnız test beklentisi güncellendi
+   (ea7681d), ardından #400'ün belge commit'i 779cfca birleştirildi (54b2219). 1d231b7 → 54b2219 arasında src/ ve HTML değişmedi
+   (`git diff --name-only 1d231b7 54b2219 -- src '*.html'` boş); yeniden derleme yok, atolye-erp-v1.744.136.html aynı dosya.
+
+## Sayılar (satır ayrıştırma ile; 'AYNI' kelimesi sayılmadı)
+kosu.sh SENARYOLAR listesi: 279 ad
+altin-*.txt dosyası: 279
+çıktıda senaryo satırı bulunan ad: 279
+  AYNI: 279
+listede olup çıktıda satırı OLMAYAN: 0 []
+çıktıda olup listede OLMAYAN: 0 []
+birden fazla satırı olan: 0 []
+listede olup altını OLMAYAN: 0 []
+altını olup listede OLMAYAN: 0 []
+
+## Birim testleri
+✓ satırı: 2393 · ✗ satırı: 0
+Özet satırları (çıktıdan, olduğu gibi):
+  ── renk adı kombinasyon testi temiz ──
+  ── tanım çakışması testi temiz ──
+  ── sunucu karşılananı testi temiz ──
+  ── surum-sirasi: 0 kaldı ──
+  ── kalıcı ret birim testi temiz ──
+  ── surum-temizle: 17 geçti, 0 kaldı ──
+  ── satinAlinanMi
+  ── üretim kapısı
+  ── hammadde ihtiyacı
+  ── sipariş başına ihtiyaç (sipariş kartı)
+  ── maliyet
+  ── satin-alinan: 14 geçti, 0 kaldı ──
+  ── maasHareketiMi
+  ── Kâr-Zarar › bölüm
+  ── aylık verim / çift başı gerçek
+  ── bölüm gider kartı (Kâr-Zarar Giderler)
+  ── maas-fisi-bolum: 13 geçti, 0 kaldı ──
+  ── sezon paylaştırması (Eylül–Kasım)
+  ── farklı ay çift başı
+  ── dönem süzgeci
+  ── Son 3 / 6 ay
+  ── tarih aralığı
+  ── bolum-sezon-maliyet: 19 geçti, 0 kaldı ──
+  BİRİM TÜKETİM HASSASİYETİ: TEMİZ
+  ── birim testi temiz ──
+  ── ambalaj birim testi temiz ──
+  ── fiyat kuralı testi temiz ──
+  ── satır eşitleme testi temiz ──
+  ── reçete renk kimliği testi temiz ──
+  ── üretim adımı kimlik testi temiz ──
+  ── stok no onarımı testi temiz ──
+  ── değişiklik sayacı testi temiz ──
+  ── sunucu carisi birim testi temiz ──
+  ── kullanıcı damgası testi temiz ──
+  ── reçete onay testi temiz ──
+  ── depo sahiplik testi temiz ──
+  ── özel kod çoklu tip testi temiz ──
+  ── cari yön testi temiz ──
+  ── fiş no testi temiz ──
+  ── banka testi temiz ──
+  ── barkod testi temiz ──
+  ── atölye barkod testi temiz ──
+  ── stok durumu testi temiz ──
+  ── hareket etiketi testi temiz ──
+  ── görsel eşleştirme testi temiz ──
+  ── özel kod testi temiz ──
+  ── defter testi temiz ──
+  ── çek testi temiz ──
+  ── reçete gerçekleşme testi temiz ──
+  ── harici barkod testi temiz ──
+  ── sipariş ek testi temiz ──
+  ── yazma kapısı testi temiz ──
+  ── değişim özeti testi temiz ──
+  ── site bildirimi testi temiz ──
+  ── sipariş sezonu testi temiz ──
+  ── finans ek testi temiz ──
+  ── ara proses testi temiz ──
+  ── geçmiş renk testi temiz ──
+  ── görsel deposu testi temiz ──
+  ── açılış fişi testi temiz ──
+  ── çek bağı testi temiz ──
+  ── rapor testi temiz ──
+  ── code128 çözücü testi temiz ──
+  ── son alış testi temiz ──
+  ── sipariş çıktısı testi temiz ──
+  ── sipariş iptal testi temiz ──
+  ── ekran düzeni testi temiz ──
+  ── kasa açıklama testi temiz ──
+  ── kapasite testi temiz ──
+  ── proses planlama testi temiz ──
+  ── demirbaş testi temiz ──
+  ── üretim raporu testi temiz ──
+  ── adım kuralı testi temiz ──
+  ── doğrulama
+  ── satırlar ve bakiye
+  ── cari-virman: 24 geçti, 0 kaldı ──
+  ── sürüm testi temiz ──
+  ── tarayıcı testleri temiz ──
+
+## Senaryolar (279, kosu.sh sırasıyla)
+  1. tanim-is-sirasi: AYNI
+  2. bekleyen-birak: AYNI
+  3. arsiv-goruntu: AYNI
+  4. mamul-renk-kodlu: AYNI
+  5. teklif: AYNI
+  6. uctan-uca: AYNI
+  7. siparis-planlama-toplu: AYNI
+  8. uretim-raporu: AYNI
+  9. demirbas-alim: AYNI
+ 10. proses-planlama: AYNI
+ 11. kapasite-tanim: AYNI
+ 12. cari-tipleri-tanim: AYNI
+ 13. kilavuz: AYNI
+ 14. recete-renk-eklendi: AYNI
+ 15. cari-ozel-tip: AYNI
+ 16. kullanici-kisit: AYNI
+ 17. fis: AYNI
+ 18. siparis: AYNI
+ 19. silme: AYNI
+ 20. uretim: AYNI
+ 21. cari-kart: AYNI
+ 22. recete-oneri: AYNI
+ 23. cikis-fisi: AYNI
+ 24. cok-modelli-fis: AYNI
+ 25. onay-duzenleme: AYNI
+ 26. fis-ozet: AYNI
+ 27. cari-bakiye: AYNI
+ 28. gorsel-secici: AYNI
+ 29. hata-paneli: AYNI
+ 30. depo-koprusu: AYNI
+ 31. geri-donus: AYNI
+ 32. son-islemler: AYNI
+ 33. bakiye-renk: AYNI
+ 34. cek-girisi: AYNI
+ 35. paketleme: AYNI
+ 36. sevkiyat: AYNI
+ 37. barkod-atolye: AYNI
+ 38. mamul-depo: AYNI
+ 39. satin-alma-sutunu: AYNI
+ 40. satin-al-dugmesi: AYNI
+ 41. barkod-siparis: AYNI
+ 42. katalog: AYNI
+ 43. sekmeler: AYNI
+ 44. ozel-kod-ekle: AYNI
+ 45. siparis-duzenle: AYNI
+ 46. gorsel-depo: AYNI
+ 47. acilis-fisi: AYNI
+ 48. pesin-tahsilat: AYNI
+ 49. kur-cevirici: AYNI
+ 50. cek-ciro: AYNI
+ 51. cek-gorsel: AYNI
+ 52. eksi-stok-ihtiyac: AYNI
+ 53. verilen-hammadde: AYNI
+ 54. recete-gerceklesme: AYNI
+ 55. fis-ihtiyactan: AYNI
+ 56. cek-bag: AYNI
+ 57. cek-iade-tahsil: AYNI
+ 58. bulut-giris: AYNI
+ 59. bulut-on-giris: AYNI
+ 60. bulut-kullanici: AYNI
+ 61. recete-sil-onay: AYNI
+ 62. pencere-sekmeleri: AYNI
+ 63. rapor-siparis: AYNI
+ 64. hazir-urunler: AYNI
+ 65. tedarik-girisleri: AYNI
+ 66. koli-uretim-siniri: AYNI
+ 67. json-yedek: AYNI
+ 68. renk-kodu: AYNI
+ 69. renk-gocu: AYNI
+ 70. yoneticisiz: AYNI
+ 71. siparisten-sec: AYNI
+ 72. gorevler: AYNI
+ 73. sohbet: AYNI
+ 74. surum-duyuru: AYNI
+ 75. beden-adi: AYNI
+ 76. beden-grubu: AYNI
+ 77. mobil-gorunum: AYNI
+ 78. stok-matris: AYNI
+ 79. bekleyen-yazma: AYNI
+ 80. fis-defteri: AYNI
+ 81. oturum: AYNI
+ 82. stok-turetme: AYNI
+ 83. kasa-cari-yon: AYNI
+ 84. kasa-islemler: AYNI
+ 85. teknik-cizim: AYNI
+ 86. modelhane: AYNI
+ 87. gider-kartlari: AYNI
+ 88. menu-gruplari: AYNI
+ 89. kullanici-rolleri: AYNI
+ 90. olcu-secimi: AYNI
+ 91. kar-zarar: AYNI
+ 92. yazma-kapisi: AYNI
+ 93. gunluk-ozet: AYNI
+ 94. site-bildirim: AYNI
+ 95. siparis-sezon-tanim: AYNI
+ 96. ekstre-yazdir-matris: AYNI
+ 97. anasayfa-alacak: AYNI
+ 98. siparis-matris-sabit: AYNI
+ 99. asorti-koli: AYNI
+100. karsilanan-turetme: AYNI
+101. karsiliksiz-para: AYNI
+102. genel-gider: AYNI
+103. kaynaksiz-hareket: AYNI
+104. gider-gruplari: AYNI
+105. urun-maliyeti: AYNI
+106. kart-eylemleri: AYNI
+107. sil-onayi: AYNI
+108. maliyet-dokumu: AYNI
+109. fiyat-grubu: AYNI
+110. fiyat-grubu-duzenle: AYNI
+111. oturum-dustu: AYNI
+112. maliyet-duzenle: AYNI
+113. maliyet-renk-fiyati: AYNI
+114. maliyet-satis-uyari: AYNI
+115. maliyet-renk-beden: AYNI
+116. stok-arama-ayri: AYNI
+117. ozel-kod-mevcut: AYNI
+118. fiyat-grubu-marj: AYNI
+119. recete-standart-kart: AYNI
+120. sapma-silinen-uretim: AYNI
+121. recete-duzen: AYNI
+122. renksiz-otomatik: AYNI
+123. recete-sablon: AYNI
+124. gelir-gider: AYNI
+125. fis-defteri-bayat: AYNI
+126. bayat-efekt: AYNI
+127. iscilik-yonu: AYNI
+128. uretim-iade: AYNI
+129. yazma-hatasi: AYNI
+130. surum-otomatik: AYNI
+131. yenileme-ekran: AYNI
+132. renk-arama: AYNI
+133. depo-okut: AYNI
+134. beden-etiketi: AYNI
+135. github-yayin: AYNI
+136. depo-sevkiyat: AYNI
+137. siparis-koli-sevk: AYNI
+138. koli-satir-gruplama: AYNI
+139. siparisten-koli-sec: AYNI
+140. alis-tek-ekran: AYNI
+141. renksiz-malzeme: AYNI
+142. iscilik-gorunum: AYNI
+143. ekstre-sade: AYNI
+144. standart-gizli: AYNI
+145. siparis-kamera: AYNI
+146. foto-ile-urun: AYNI
+147. siparis-yazdir: AYNI
+148. siparise-urun-ekle: AYNI
+149. mamul-stok: AYNI
+150. finans-menu: AYNI
+151. cek-kur-geri-al: AYNI
+152. cek-yazdir: AYNI
+153. cek-ozet: AYNI
+154. cek-kayip-fis: AYNI
+155. finans-rapor: AYNI
+156. finans-yaslandirma: AYNI
+157. finans-uretim: AYNI
+158. model-rengi-arama: AYNI
+159. renk-kodu-standart: AYNI
+160. siparis-renk-resim: AYNI
+161. siparis-form-duzen: AYNI
+162. malzeme-tipi-renk: AYNI
+163. standart-form: AYNI
+164. finans-ek: AYNI
+165. proses-notu: AYNI
+166. ara-proses: AYNI
+167. renksiz-alis: AYNI
+168. gecmis-renk: AYNI
+169. fiyat-pb: AYNI
+170. olcu-fiyat: AYNI
+171. fiyat-grup: AYNI
+172. fiyat-grup-secici: AYNI
+173. barkod-otomatik: AYNI
+174. model-rengi-barkod: AYNI
+175. barkod-acilista: AYNI
+176. stok-no-onar: AYNI
+177. resim-damga: AYNI
+178. katalog-fiyatlar: AYNI
+179. kesimhane: AYNI
+180. tanim-basliklari: AYNI
+181. renksiz-recete: AYNI
+182. renk-basligi: AYNI
+183. renk-basligi-uretim: AYNI
+184. kdv-fis: AYNI
+185. vergi-no: AYNI
+186. maliyet-son-alis: AYNI
+187. efatura: AYNI
+188. siparis-kdv: AYNI
+189. sevkiyat-kdv: AYNI
+190. standart-kart: AYNI
+191. siparis-iptal: AYNI
+192. siparis-satir-fiyat: AYNI
+193. siparis-satir-ekle: AYNI
+194. cari-liste-toplam: AYNI
+195. boyut-ayari: AYNI
+196. ekran-duzeni: AYNI
+197. urun-karti-duzeni: AYNI
+198. cari-karti-duzeni: AYNI
+199. siparis-karti-duzeni: AYNI
+200. toplu-planlama: AYNI
+201. kasa-duzeni: AYNI
+202. kismi-teslim: AYNI
+203. cek-defter: AYNI
+204. harici-barkod: AYNI
+205. defter-secimi: AYNI
+206. cop-guvenlik: AYNI
+207. fiyat-listesi: AYNI
+208. fiyat-birim: AYNI
+209. maliyet-onay: AYNI
+210. tanim-birlestir: AYNI
+211. fiyat-listesi-suzgec: AYNI
+212. renk-ac-sorusu: AYNI
+213. kayip-hammadde: AYNI
+214. cevrimdisi-kilit: AYNI
+215. siparis-odeme: AYNI
+216. siparis-beden-geri: AYNI
+217. siparis-islemler: AYNI
+218. cari-rapor: AYNI
+219. cari-secici: AYNI
+220. siparis-notlar: AYNI
+221. siparis-telefon-baslik: AYNI
+222. siparis-satir-notu: AYNI
+223. siparis-belge-sezon: AYNI
+224. kayit-seridi: AYNI
+225. siparis-kart-hizasi: AYNI
+226. rapor-sabit-baslik: AYNI
+227. siparis-satir-aramali: AYNI
+228. hammadde-durum-renk: AYNI
+229. hiz-buyuk-liste: AYNI
+230. recete-onay: AYNI
+231. logo-kucult: AYNI
+232. ozel-kod-coklu: AYNI
+233. recete-genis: AYNI
+234. sag-tik-her-yer: AYNI
+235. cari-renk: AYNI
+236. sag-tik-kart: AYNI
+237. siparis-git: AYNI
+238. denetim-1640: AYNI
+239. otomatik-cikis: AYNI
+240. firma-secimi: AYNI
+241. kurulum-sihirbazi: AYNI
+242. demo-firma: AYNI
+243. odeme-tahsilat: AYNI
+244. anasayfa-gosterge: AYNI
+245. site-portal: AYNI
+246. site-yonetim-yetki: AYNI
+247. site-ayarlari: AYNI
+248. kayit-ceviri: AYNI
+249. banka-excel: AYNI
+250. mutabakat-donem: AYNI
+251. cari-mutabakat: AYNI
+252. gunluk-matris: AYNI
+253. gun-sonu: AYNI
+254. sevk-paneli: AYNI
+255. alis-satis: AYNI
+256. yeni-cari-tum: AYNI
+257. acilis-defter: AYNI
+258. fis-kes: AYNI
+259. stok-fis-kes: AYNI
+260. para-fis-kes: AYNI
+261. banka-fis-kes: AYNI
+262. fis-iptal: AYNI
+263. cek-fis-kes: AYNI
+264. irsaliye-fis: AYNI
+265. kendiliginden-yok: AYNI
+266. kasa-fisleri: AYNI
+267. karsilanan-fis-yolu: AYNI
+268. stok-siparis-sekme: AYNI
+269. siparis-cari-para: AYNI
+270. siparis-kalem-duzen: AYNI
+271. satin-alinan-urun: AYNI
+272. bolum-sezon-maliyet: AYNI
+273. bos-recete-proses: AYNI
+274. cari-virman: AYNI
+275. fazla-onay: AYNI
+276. hammadde-yapi: AYNI
+277. serbest-stok-karsilama: AYNI
+278. rezervasyonsuz-alim: AYNI
+279. belirsiz-koli: AYNI
