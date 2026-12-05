@@ -7,11 +7,12 @@
 const { surumDahaYeniMi } = require("./erp.cjs");
 const YAYINDA = "1.744.124";
 const SIRA = [
-  // 5 Aralık (ikinci düzen): #400'e bulgu 1–2 düzeltmesi girdi → 130 yeniden derlenmez, numaralar en yüksek numaranın (140) üstünden.
-  { is: "#400 tüketim hassasiyeti", aday: "1.744.141", geriDonus: "1.744.142", geriDonusKodu: "1.744.124" },
-  // #401 #400'ün kodunu içerir → o da yeniden derlendi (136 terk).
-  { is: "#401 planlama bütünlüğü", aday: "1.744.143", geriDonus: "1.744.144", geriDonusKodu: "1.744.141" },
-  { is: "ambalaj (ayrı dal)", aday: "1.744.145", geriDonus: "1.744.146", geriDonusKodu: "1.744.143" },
+  // 5 Aralık (üçüncü düzen): ikinci düzenin adayı 141 tam koşuda bir yan etki gösterdi (barkod miktar kutusu, YAZMA_BEKLIYOR) → kod değişti,
+  // 141 yeniden derlenmez; numaralar en yüksek numaranın (147, eski G2) üstünden.
+  { is: "#400 tüketim hassasiyeti", aday: "1.744.148", geriDonus: "1.744.149", geriDonusKodu: "1.744.124" },
+  // #401 #400'ün kodunu içerir → o da yeniden derlendi (136, 143 terk).
+  { is: "#401 planlama bütünlüğü", aday: "1.744.150", geriDonus: "1.744.151", geriDonusKodu: "1.744.148" },
+  { is: "ambalaj (ayrı dal)", aday: "1.744.152", geriDonus: "1.744.153", geriDonusKodu: "1.744.150" },
 ];
 let kaldi = 0;
 const ok = (ad, k) => { console.log(`  ${k ? "✓" : "✗"} ${ad}`); if (!k) kaldi++; };
@@ -27,13 +28,14 @@ SIRA.forEach((x) => {
 const tum = SIRA.flatMap((x) => [x.aday, x.geriDonus]);
 ok("numaralar tekil", new Set(tum).size === tum.length);
 // Yayınlanmamış, terk edilmiş numaralar (129 eski geri dönüş; 130–131 #400'ün bulgu öncesi derlemesi; 132–137 #401'in önceki derlemeleri ve
-// ayrılmış geri dönüşü; 138–139 ambalajın eski ayrımı; 140 eski G2) tabloda YOK: kimse onlara yönlenmez.
-const TERK = Array.from({ length: 12 }, (_, i) => `1.744.${129 + i}`);
+// ayrılmış geri dönüşü; 138–139 ambalajın eski ayrımı; 140 eski G2; 141–147 ikinci düzen: #400 141 / 142, #401 143 / 144, ambalaj 145 / 146,
+// G2 147) tabloda YOK: kimse onlara yönlenmez.
+const TERK = Array.from({ length: 19 }, (_, i) => `1.744.${129 + i}`);
 ok(`terk edilen numaralar (${TERK[0]} … ${TERK[TERK.length - 1]}) tabloda yok`, TERK.every((n) => !tum.includes(n)));
 ok("her aday terk edilen bütün numaralardan yeni (eski bir derlemeyi açmış cihaz da yeni adaya kendiliğinden geçer)", SIRA.every((x) => TERK.every((n) => surumDahaYeniMi(x.aday, n))));
-// #400'ün TAM geri dönüşü (124 kodu), surum.json 143'e çevrildikten sonra (167 G2): 142 artık geri dönüş değil; hazırlık numarası 1.744.147.
-const G2 = "1.744.147";
-ok("143 / 144'e geçmiş cihaz 142'ye kendiliğinden GEÇMEZ (142, #400 geri dönüşü yalnız 143'ten önce)", !surumDahaYeniMi("1.744.142", "1.744.143") && !surumDahaYeniMi("1.744.142", "1.744.144"));
+// #400'ün TAM geri dönüşü (124 kodu), surum.json 150'ye çevrildikten sonra (167 G2): 149 artık geri dönüş değil; hazırlık numarası 1.744.154.
+const G2 = "1.744.154";
+ok("150 / 151'e geçmiş cihaz 149'a kendiliğinden GEÇMEZ (149, #400 geri dönüşü yalnız 150'den önce)", !surumDahaYeniMi("1.744.149", "1.744.150") && !surumDahaYeniMi("1.744.149", "1.744.151"));
 ok(`G2 ${G2} tablodaki bütün numaralardan yeni (ambalaj dahil) ve tekil`, tum.every((n) => surumDahaYeniMi(G2, n)) && !tum.includes(G2));
 console.log(`── surum-sirasi: ${kaldi} kaldı ──`);
 process.exit(kaldi ? 1 : 0);

@@ -214,10 +214,10 @@ function BarkodAtolyeEkrani({ cariler, uretim, stok, onProsesVer, onProsesTamaml
   // hiçbir şey yapmadı); başka her sonuç → "İŞ KAYDEDİLMEDİ" ve neden (bağlantı düştüyse bekleyen defter yeniden gönderir; neden metni bunu söyler) (son bildirim).
   async function isVerSonucunuYaz(etiket, proses, adet, ek, cagri) {
     const _r = await Promise.resolve(cagri()).catch((e) => { sonVerIletisi = String((e && e.message) || e); return false; });
-    if (_r === true) { bildir("al", `${etiket} · ${proses} · ${adet} çift alındı${ek || ""}`); return true; }
-    if (_r === ISLEM_SURUYOR) { bildir("hata", `${etiket} · ${proses} · zaten alınıyor — ilk okutmanın sonucu bekleniyor`); return false; }
+    if (_r === true) { bildir("al", `${etiket} · ${proses} · ${adet} çift alındı${ek || ""}`); return _r; }
+    if (_r === ISLEM_SURUYOR) { bildir("hata", `${etiket} · ${proses} · zaten alınıyor — ilk okutmanın sonucu bekleniyor`); return _r; }
     bildir("hata", `${etiket} · ${proses} · İŞ KAYDEDİLMEDİ — ${sonVerIletisi || "nedeni ekrandaki bildirimde"}`);
-    return false;
+    return _r === YAZMA_BEKLIYOR ? _r : false;
   }
 
   async function isAl(u, adim) {
@@ -243,8 +243,11 @@ function BarkodAtolyeEkrani({ cariler, uretim, stok, onProsesVer, onProsesTamaml
 
     const adet = Object.values(bedenMiktarlari).reduce((t, m) => t + m, 0);
     const pid = personel.id;
-    if (await isVerSonucunuYaz(u.takipKodu, adim.proses, adet, adet < kalanToplam ? ` (${kalanToplam - adet} çift başkasına kaldı)` : "",
-      () => onProsesVer(u.id, adim.proses, pid, bedenMiktarlari))) setMiktar("");
+    // Miktar kutusu: başarıda ve YAZMA_BEKLIYOR'da (iş yerelde verildi) temizlenir; hiçbir şey değişmediyse (kural okunamadı, ret, sürüyor)
+    // kalır ki aynı miktarla yeniden okutulabilsin.
+    const _s = await isVerSonucunuYaz(u.takipKodu, adim.proses, adet, adet < kalanToplam ? ` (${kalanToplam - adet} çift başkasına kaldı)` : "",
+      () => onProsesVer(u.id, adim.proses, pid, bedenMiktarlari));
+    if (_s === true || _s === YAZMA_BEKLIYOR) setMiktar("");
   }
 
   async function teslimEt(u, adim, atama) {

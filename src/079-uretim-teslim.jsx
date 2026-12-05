@@ -108,6 +108,11 @@ let sonTeslimHatasi = "";
 let sonVerIletisi = "";
 // Aynı iş / teslim zaten gönderiliyorken gelen ikinci çağrının dönüşü (v1.744.141): "kaydedilmedi" DEĞİL — ilki sürüyor.
 const ISLEM_SURUYOR = "suruyor";
+// İş verildi ama BULUTA YAZILAMADI (v1.744.148): bellek ve ekran değişti (iş verilmiş görünür), yazma bekleyen kayıt defterinde, bağlantı
+// düzelince yeniden gönderilir. "Kaydedildi" DEĞİL (barkod "alındı" yazmaz), ama "hiçbir şey olmadı" da değil: barkod ekranı miktar kutusunu
+// temizler — yoksa aynı kutu değeriyle yapılan sonraki okutma, ekranda zaten verilmiş görünen işin üstüne bir kısmi iş daha verirdi
+// (tam koşu, senaryo barkod-atolye: çevrimdışı ortamda kalan 20 yerine yine 12 alındı).
+const YAZMA_BEKLIYOR = "yazma-bekliyor";
 function useUretimTeslim(d) {
   const {
     stok, cariler, uretim, siparisler, tanimlar, showToast,
