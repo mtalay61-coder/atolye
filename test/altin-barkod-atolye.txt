@@ -38,10 +38,11 @@
  },
  "kalaniAlma": false,
  "kismiAlma": {
+  "cihazdaBekliyor": true,
   "elindeki": true,
   "halaAlinabilir": true,
   "kalanUyarisi": false,
-  "kaydedilmedi": true,
+  "kaydedilmedi": false,
   "mesaj": false
  },
  "parcaBarkodlari": [
@@ -57,8 +58,9 @@
  "sayaMiktari": 12,
  "teslimEdildiMi": true,
  "teslimSonrasi": {
+  "cihazdaBekliyor": true,
   "elindeki": true,
-  "mesaj": true
+  "mesaj": false
  },
  "uretimEtiketi": {
   "barkodVar": 1,

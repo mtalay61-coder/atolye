@@ -1,4 +1,4 @@
-# 169 — #400 Tüketim hassasiyeti: tek inceleme raporu (4 Aralık; 5 Aralık ikinci inceleme turu §8)
+# 169 — #400 Tüketim hassasiyeti: tek inceleme raporu (4 Aralık; 5 Aralık ikinci inceleme turu §8, eski yazma yolu §8.8)
 
 **PR durumu: TASLAK.** İncelemeye sunuldu, "hazır" işaretlenmedi. Bu raporun hiçbir yeri PR'ı hazır saymaz.
 **Onay yok:** main'e birleştirme, 163 sunucu kurulumu, `surum.json` değişikliği ve yayın yapılmadı. Her biri ayrı onay ister;
@@ -9,7 +9,7 @@ her geri dönüş adımı da ayrı onay ister. Canlı veriye dokunulmadı. Geçm
 | | |
 |---|---|
 | Dal | `claude/tuketim-hassasiyet` (PR #400, taslak) |
-| İncelenen kod başı | ilk tur `392f583` (1.744.130); **ikinci tur `22b6b13` (1.744.148, §8)** |
+| İncelenen kod başı | ilk tur `392f583` (1.744.130); ikinci tur `22b6b13` (1.744.148, §8); **eski yol turu 1.744.155 (§8.8; commit PR'da)** |
 | Taban (main) | `dcd23b75c83ac745ef4f0594adb49e8e0b25c1bc` (yayında 1.744.124, Paket R 17) |
 | Bu raporun commit'leri | ilk tur yalnız belge/test ekledi. İkinci tur kodu değiştirdi (`9067e46`: 050, 079, 080, 285, 015) — ayrıntı §8. Dalın son başı PR'da yazılıdır. |
 
@@ -17,14 +17,15 @@ her geri dönüş adımı da ayrı onay ister. Canlı veriye dokunulmadı. Geçm
 
 | Dosya | Rol | SHA-256 |
 |---|---|---|
-| `atolye-erp-v1.744.148.html` | **aday** (ikinci tur, son) | `13d2aac3d1934b5bef829092d143985a8cd00861bf04e27d00853d2fd456db40` |
-| `atolye-erp-v1.744.149.html` | **geri dönüş** (1.744.124 kodu) | `88cad77fb649e3cecea5103a62f6e79a1c735f7d383c2042eb2253a96df895bc` |
+| `atolye-erp-v1.744.155.html` | **aday** (eski yol turu, son — §8.8) | `07f1f0cd1589e8c4c63bc4493a8a45286fb8190a4c457e091a7b8987b05f166b` |
+| `atolye-erp-v1.744.156.html` | **geri dönüş** (1.744.124 kodu) | `e2940a69bbbe490b42789620061473accde300dbf89157e02c2731ec432edd4d` |
+| `atolye-erp-v1.744.148.html` / `-149.html` | TERK (ikinci tur adayı / geri dönüşü; eski yol açığı öncesi kod, §8.8) | `13d2aac3…db40` / `88cad77f…95bc` |
 | `atolye-erp-v1.744.141.html` / `-142.html` | TERK (ikinci turun ilk derlemesi; tam koşuda yan etki, §8.7) | `43d792bd…a711` / `3de57654…f145` |
 | `atolye-erp-v1.744.130.html` | TERK (ilk tur adayı; yalnız "önce" ölçümünde kullanıldı, yayınlanmaz) | `35db73e97b10ef8ad3b351ce979e9e2fd6c629130c3d83111dcb301884eb8a75` |
 | `atolye-erp-v1.744.131.html` | TERK (ilk tur geri dönüşü) | `534c421f6eb0b21d29f5c097bb2beaff681c8df1d8075fc4b6f2f77416d9f2f4` |
 
-129–147 TERK numaralarıdır: hiçbiri yayınlanmadı, ama derlenip dallarda durdukları için bir cihaz birine geçmiş olabilir
-varsayımıyla yeniden kullanılmaz, yeniden derlenmez (167). 1.744.149 ile yayındaki 1.744.124 arasındaki fark 9 satırdır (ilk turdaki 131 ile aynı biçim): başlık, `SURUM`, `SURUM_NOTU`, sürüm geçmişindeki bir kayıt ve hata
+129–154 TERK numaralarıdır: hiçbiri yayınlanmadı, ama derlenip dallarda durdukları için bir cihaz birine geçmiş olabilir
+varsayımıyla yeniden kullanılmaz, yeniden derlenmez (167). 1.744.156 ile yayındaki 1.744.124 arasındaki fark (sürüm numarası maskelenince) 9 satırdır (ilk turdaki 131 ile aynı biçim): başlık, `SURUM`, `SURUM_NOTU`, sürüm geçmişindeki bir kayıt ve hata
 ekranındaki sürüm metni. Geri dönüş numarası adaydan yüksektir, çünkü açık uygulama yalnız yukarı geçer (167). Geri dönüş sırası
 sınamasında kullanılan 131 ağacından derlenen dosyanın hash'i dalda duran dosyayla aynıdır.
 
@@ -224,6 +225,9 @@ ekran inceleme şeridiyle bildiriyor. Erişilebilirlik: Paket R kurulu sunucuda 
 — eski yol pratikte yalnız ayar `fis_aktif`'siz okunursa çalışır. **Düzeltilmedi** (kapsam dışı; geçmiş kayıtlar onarılmaz), yalnız raporlandı.
 
 
+**KAPANDI (1.744.155, §8.8): aşağıdaki açık bulgu gerçek PostgreSQL'de yüksüz olarak, kasıtlı yarışla yeniden üretildi, kök nedeni bulundu ve
+düzeltildi; ayrıca yukarıdaki "yarım kayıt" sınıfı (atama + işçilik yazılı, reçete tüketimi yok) eski yolda artık oluşmuyor.**
+
 **AÇIK BULGU (eski yol, yük altında, bir kez görüldü — §8.7 b).** 148'in ilk eski yol koşusu, aynı anda tam koşu da çalışırken, farklı
 bitti: A adımında ekranda "Başka cihazdan güncellendi: Stok" bildirimi çıktı. C adımında stok kaydı bekleyen defterden `stk_yaz` hiç
 gönderilmeden düştü ("Bekleyen kayıtların hepsi buluta gönderildi", defter boş). Sunucuda teslim = 1 ama fiş 0, hareket 0, inceleme şeridi
@@ -284,7 +288,91 @@ okunamadı, ret, sürüyor) kutu kalır. `altin-barkod-atolye.txt` bilinçli gü
 ve `kalaniAlma` artık false, yeni alan `kaydedilmedi` true; parça miktarları 12 / 20 aynı. 141'e kadar kaydedilen true değerler hatanın
 kendisiydi (yazma sonucuna bakmadan "alındı").
 
-**b) Eski yolda yük altında sessiz tüketim kaybı (açık, düzeltilmedi).** Ayrıntısı §8.3 sonunda.
+**b) Eski yolda yük altında sessiz tüketim kaybı — KAPANDI (1.744.155).** Kök neden ve önce / sonra kanıtı §8.8.
 
 **Tam koşu 1.744.148** (`22b6b13`, temiz worktree, `KOSU_IS=4`): 276 / 276 senaryo AYNI; birim testlerinde 2318 ✓, 0 ✗; çıkış 0; izlenen 1870
 dosyanın içerik özeti koşudan önce ve sonra aynı. Ayrıntı: `test/inceleme/sonuc-tam-kosu-1.744.148.txt`.
+
+### 8.8 Eski yazma yolu: stok yazılmadan tamamlanan teslim ve bekleyen kaydın sessiz boşalması — 1.744.155
+
+Kullanıcı: "Atama ve cari yazılıp stok yazılmaması, özellikle bekleyen kaydın stok gönderilmeden boşalması sorununu yerelde çöz. Sunucuda
+tamamlanmayan işlem başarılı görünmesin; gönderilmemiş tüketim kaybolmasın. Sonradan otomatik gönderilecek kayda 'KAYDEDİLMEDİ' deme.
+'Cihazda bekliyor — yeniden okutmayın' göster. Kesin ret ile bekleyen işlemi ayır; tekrar okutma ve sayfa yenilemede çift kayıt
+oluşmadığını doğrula."
+
+**Sınama:** `test/inceleme/ekran-eski-yol-bekleyen.js` — gerçek PostgreSQL (`b17_156`, Paket R 17), fiş defteri KAPALI (eski yol), her
+senaryo ayrı tarayıcı oturumu, yerel durum App referansından okunur (`__TANI`), sunucu sayıları SQL ile:
+- **A** — K2, ağ açık, reçete Kesim'de (reçeteye bağlı tüketim).
+- **B** — K1, kasıtlı yarış: başka cihaz stok sayacını artırır, yoklamanın stok okuması tutulur; o sırada teslim, yazmalar ağda düşer; okuma
+  bırakılır; ağ gelir, 75 sn.
+- **C** — K3 ağ yokken teslim → aynı kod yeniden okutulur → sayfa yenilenir → ağ gelir → ağ varken yeniden okutma + yenileme (çift kayıt
+  denetimi). Düzenek notu: sınama düzeneğinin yerel deposu (ortak.js) bellekte ve her yüklemede tohuma döner; uygulamada depo IndexedDB'dir
+  (depo-koprusu.js) ve yenilemede durur. Sınama depoyu yenilemeden önce sessionStorage'a alıp geri koyar — ilk koşudaki "yenilemede kayıt
+  kayboldu" bu düzenek farkının yan etkisiydi, ürün hatası değildi.
+
+| | 1.744.124 (yayında) | 1.744.148 (önce) | **1.744.155 (sonra)** |
+|---|---|---|---|
+| A ekran | "8 çift teslim edildi" | "8 çift teslim edildi" | **"TESLİM KAYDEDİLMEDİ — … fiş defterinden kabul ediyor …"** |
+| A sunucu / yerel | 0 / teslim 1, mamul 5 (yalnız ekranda) | aynı | **0 / teslim 0 (iş elde açık)** |
+| B ekran (yazma düştü) | "teslim edildi" | "teslim edildi" | **"Cihazda bekliyor — yeniden okutmayın"** |
+| B okuma bitince yerel mamul hareketi | **0 (ezildi)** | **0 (ezildi)** | **5 (korundu)** |
+| B ağ gelince sunucu: atama / mamul hareketi / işçilik | **1 / 0 / 1 — stok kayıp, defter boş** | aynı | **1 / 5 (+8) / 1** |
+| C1–C2 yeniden okutma | uyarı yok | uyarı yok | **"Cihazda bekliyor"; hiçbir şey eklenmez** |
+| C3–C5 yenileme, ağ, yeniden okutma + yenileme | tek kayıt | tek kayıt | tek kayıt (atama 1, mamul 5, işçilik 1); K1 değişmedi |
+| Sonuç | 6 / 13 | 6 / 13 | **13 / 13** |
+
+Dosyalar: `sonuc-ekran-eski-yol-bekleyen-1.744.124.txt`, `-1.744.148.txt`, `-1.744.155.txt`.
+
+**Kök nedenler (kodla ve ölçümle):**
+1. **KR091, sessiz takılma (A).** Paket R ≥ 17'de `rct_varyant_coz` reçeteye bağlı tüketimi (hareketin `receteSatirId` + `receteUrunId`'si) yalnız
+   fiş defteri yolunda (`rct.fis_kes = '1'`) kabul eder; eski yoldan ASLA yazılamaz. İstemci yine de yerelde uygulayıp gönderiyordu. Eski yolun
+   reçeteli zarfında `038 v2KopruGonder → 030 receteBagiEmriBekle → uretimYazimiBekle`, aynı zarftaki üretim yazmasının sözünü bekliyor.
+   Zarf da o tablonun yazılmasını bekliyor: kilitlenme. Ekran "teslim edildi" yazıyordu, defter boş kalıyordu, sunucuya hiçbir şey gitmiyordu.
+2. **Okuma yarışı (B, §8.3 açık bulgusu).** `100 bulutDegisikligiUygula` bekleyen yazma ve "kendi yazmamız" denetimini (047 `degisiklikFarki`)
+   okuma BAŞLAMADAN yapıyordu. Okuma sürerken bu cihaz aynı alanı değiştirip yazması düşünce okuma bitişi ekranı ve fark tabanını bulut hâline
+   çeviriyordu (`setStok(bulut)` + `tabloBaslangicTam`). Bekleyen stok değişikliği hem ekrandan hem fark belleğinden silindi. Bir sonraki
+   kendiliğinden gönderim farksız gitti, "başarılı" sayıldı ve `bekleyenKayitTemizle` defteri boşalttı ("Bekleyen kayıtların hepsi buluta
+   gönderildi"). Atama ve işçilik başka tablolarda olduğu için gitti; stok hareketi kayboldu.
+3. **Yanlış ileti.** Eski yolun yazma sonucu yalnız "oldu / olmadı" idi. Bekleyen defterdeki (kendiliğinden gidecek) kayıt ile kalıcı ret aynı
+   görünüyordu.
+
+**Düzeltme (yalnız istemci; sunucu değişmedi):**
+- 079 `eskiYolReceteKapisi` (teslim) ve 080 (kendiliğinden tamamlanan ara proses): bulut kipinde fiş defteri yolu kapalıyken yeni hareketlerden
+  biri reçeteye bağlıysa HİÇBİR ŞEY yerelde uygulanmadan ve yazılmadan durulur. Ekran nedeni yazar, iş elde açık kalır. (İlk sürüm bağı
+  yalnız `ek` içinde aradı. Bellekte bağ hareketin kendi alanlarında durduğu için kapı tutmadı; ölçümle görüldü, ikisine birden bakacak
+  biçimde düzeltildi.)
+- 079 `eskiYolYazmaSonucu`, sonucu üç duruma ayırır: `true` (buluta yazıldı); `YAZMA_BEKLIYOR` (yazılamayan HER tablo bekleyen defterde ve
+  inceleme işaretsiz — kendiliğinden gidecek); kesin ret (sürüm çakışması, kalıcı kural reddi KRnnn, deftere girmeyen hata). Karar defterin
+  kendisinden okunur.
+- 100 `bulutDegisikligiUygula`: her alan okuma BİTTİKTEN sonra, ekrana işlenmeden hemen önce yeniden denetlenir. Bekleyen yazma ya da bekleyen
+  kayıt girdisi varsa, okuma başladıktan sonra bu cihaz o tabloya yazmışsa ya da alanın ekrandaki hâli okuma sürerken değiştiyse o alan bu
+  turda İŞLENMEZ. Sayaç "görüldü" sayılmaz, sonraki yoklamada yeniden okunur (başka cihazın değişikliği kaybolmaz, yalnız gecikir).
+  `stokuSunucudanUygula` ertelemede "dokunulmadı" döner.
+- 285 barkod: `YAZMA_BEKLIYOR` → "<kod> · <proses> · N çift · Cihazda bekliyor — yeniden okutmayın (… kendiliğinden gönderilecek)". Teslimde
+  oturum listesine "cihazda bekliyor" işaretiyle girer. Defter boşalınca "cihazda bekleyen kayıt buluta gönderildi", yalnız inceleme kalırsa
+  "KAYDEDİLMEDİ — … reddedildi" yazılır. Aynı kod hemen ardından yeniden okutulursa (defterde bekleyen varken) hiçbir şey yapılmaz, uyarı
+  yazılır. Koruma DAR: başka bir kod okutulunca kalkar. İlk sürüm üretimin bütün kodlarını kapatıyordu; çevrimdışı tam akış
+  (`senaryo-barkod-atolye`: 12 al → parçayı teslim et → kalan 20'yi al) durdu, daraltıldı. Kesin ret metni ayrı: "İŞ VERİLEMEDİ — sunucu
+  reddetti" / "TESLİM KAYDEDİLMEDİ — …".
+
+**Bilinçli beklenti değişiklikleri:**
+- `altin-barkod-atolye.txt` (çevrimdışı senaryo): `kaydedilmedi` true → false; yeni `cihazdaBekliyor` true (iş alma ve parça teslimi);
+  `teslimSonrasi.mesaj` ("12 çift teslim edildi") true → false. Parça miktarları 12 / 20, kalanı alma ve oturum özeti (12 çift · 1 parça)
+  aynı. 148'deki `kaydedilmedi: true`, kendiliğinden gönderilecek kayda "KAYDEDİLMEDİ" diyen eski metnin kendisiydi.
+- `ekran-cift-okutma.js` 8. senaryo (üretim yazması 500 → defter → gönderilir): beklenen ileti "KAYDEDİLMEDİ" yerine "Cihazda bekliyor"
+  oldu; defter 56 sn sonra gönderdi, tek atama.
+
+**155 ile yeniden koşulan PostgreSQL sınamaları:** | Sınama | 1.744.155 |
+|---|---|
+| Eski yol bekleyen (A / B yarış / C yeniden okutma + yenileme), R17 | **13/13** (148: 6/13, 124: 6/13) |
+| Eski yol ret (fiş defteri kapalı, ağ düşer → 163 → ağ gelir) | ölçüm: teslim yerelde uygulanmadan durur, sunucuda yarım kayıt yok (148'de atama + cari yazılıp stok yazılmıyordu) |
+| Çift okutma / çift basış, kural / fis_kes düşmesi, sunucu reddi, yazma reddi + bekleyen defter | **16/16** (8. senaryo beklentisi "Cihazda bekliyor") |
+| Tüketim R17 / R18 | 9/9 · 14/14 |
+| Kural değişimi / okunamama (K1–K4), R17 / R18 | 8/8 · 8/8 |
+| Yeni / eski istemci birleşimleri (155 ↔ 124) | 12/12 |
+| JS ↔ PG eşitliği | 20 009 çift, 0 fark |
+| Üslü küçük katsayı, R18 / R17 | 7/7 · 6/6 |
+| Geri dönüş SIRASI 155+R18 → 163 geri al → 155+R17 → 156+R17 | **14/14** (`sonuc-geri-donus-sirasi-155-156.txt`) |
+| Birim testleri (123 dosya, `birim-surum-sirasi` dahil) | ✗ 0 |
+| `senaryo-barkod-atolye` | altın bilinçli güncellendi (§8.8) |
+| `kosu.sh` temiz worktree | «TAM-KOSU» |

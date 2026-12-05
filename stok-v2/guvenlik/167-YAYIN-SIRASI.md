@@ -16,7 +16,36 @@ Ek iki koşul (koddan):
   okunur (salt okur: `select veri from public.surum;`, alan `veri.surum`); kayıt geri dönüş numarasından yüksekse geri dönüş etkisiz kalır.
 - Döngü koruması: aynı sürüme bir sekmede bir kez geçilir (`sessionStorage`). Geri dönüş yeni numara olduğu için bu korumaya takılmaz.
 
-## Tablo (yayın sırasıyla) — 5 Aralık, üçüncü düzen
+## Tablo (yayın sırasıyla) — 5 Aralık, dördüncü düzen (GEÇERLİ)
+
+Dördüncü düzen: üçüncü düzenin adayı 148'de eski yazma yolunda (fiş defteri kullanılmayan cihaz) iki açık ölçüldü — reçeteye bağlı
+tüketimli teslim ekranda "teslim edildi" görünüp sunucuya hiç gitmiyordu; başka cihazın değişikliği okunurken cihazda bekleyen stok
+değişikliği eziliyor, bekleyen defter "hepsi gönderildi" diye boşalıyordu (atama + işçilik yazılı, stok hareketi yok). Düzeltme ve
+"Cihazda bekliyor — yeniden okutmayın" ayrımı 169 §8.8'de. Kod değişti → 148 yeniden derlenmez; numaralar en yüksek numaranın (154,
+üçüncü düzenin G2'si) üstünden. #401 #400'ün kodunu içerdiği için o da yeniden derlenir.
+
+| Sıra | İş | Dal / PR | Aday | Geri dönüş | Geri dönüşün kodu | Sunucu | Geri dönüş sırası |
+|---|---|---|---|---|---|---|---|
+| 0 | (yayında) | main `dcd23b7` | 1.744.124 | — | — | Paket R 17 | — |
+| 1 | Tüketim hassasiyeti + eski yol bekleyen kayıt | `claude/tuketim-hassasiyet`, #400 (taslak) | **1.744.155** (`07f1f0cd…166b`) | **1.744.156** (`e2940a69…dd4d`) | 1.744.124 (fark yalnız sürüm satırları) | 163 → Paket R 18 (istemciden SONRA) | önce 163 geri al, sonra `surum.json` → 156 |
+| 2 | Planlama bütünlüğü | `claude/planlama-butunluk`, #401 (taslak) | **1.744.157** | **1.744.158** (derlenmedi: #400 main'e girince 155 kodundan) | 1.744.155 (#400 hâli) | yok | `surum.json` → 158 |
+| 3 | Ambalaj | ayrı yerel dal (başlamadı) | 1.744.159 | 1.744.160 | 1.744.157 | belirlenecek | belirlenecek |
+
+Terk edilen numaralar (yayınlanmadı, hiçbiri `surum.json`'a yazılmaz, hiçbir yere yönlendirilmez):
+- **1.744.129** (eski geri dönüş, adaydan düşüktü), **1.744.132–135** (#401'in ilk derlemeleri).
+- **1.744.130 / 1.744.131** (#400'ün önceki adayı ve geri dönüşü — bulgu 1–2 öncesi kod) ve **1.744.136 / 1.744.137** (#401'in önceki adayı ve
+  ayrılmış geri dönüşü), **1.744.138 / 1.744.139** (ambalajın eski ayrımı), **1.744.140** (eski G2 hazırlık numarası).
+- İkinci düzen: **1.744.141 / 1.744.142** (#400), **1.744.143 / 1.744.144** (#401), **1.744.145 / 1.744.146** (ambalaj), **1.744.147** (G2).
+- Üçüncü düzen: **1.744.148 / 1.744.149** (#400; eski yol açığı öncesi kod), **1.744.150 / 1.744.151** (#401), **1.744.152 / 1.744.153**
+  (ambalaj), **1.744.154** (G2). 130 / 131 / 136 / 141 / 142 / 143 / 148 / 149 / 150 HTML'leri dallarda durur (yayın HTML'i silinmez), kullanılmaz.
+Ayrılan hazırlık numarası: **1.744.161** — yalnız 157 yayınlandıktan sonra #400'ün tam geri dönüşü gerekirse (124 kodu, derlenmedi; tablo G2).
+
+Aşağıdaki "üçüncü düzen" ve "#400 — inceleme özeti" bölümlerindeki ölçümler o sürümlere (148 / 150) aittir ve öyle kalır; işletme
+kuralları ve adım tablosu dördüncü düzenin numaralarıyla yazıldı.
+
+<details><summary>Üçüncü düzen (GEÇERSİZ, kayıt için)</summary>
+
+### Tablo — 5 Aralık, üçüncü düzen (GEÇERSİZ)
 
 #400'e bağımsız incelemenin bulgu 1–2 düzeltmesi girdi (barkod çift okutma kilidi, "alındı" yalnız başarıda; 169 §8). Kod değiştiği için
 130 YENİDEN DERLENMEZ (aynı numaraya yeni kod — `yap.sh` koruması); ikinci düzende numaralar 140'ın üstünden verildi (141 / 142 …).
@@ -39,22 +68,24 @@ Terk edilen numaralar (yayınlanmadı, hiçbiri `surum.json`'a yazılmaz, hiçbi
   (ambalaj), **1.744.147** (G2). 130 / 131 / 136 / 141 / 142 / 143 HTML'leri dallarda durur (yayın HTML'i silinmez), kullanılmaz.
 Ayrılan hazırlık numarası: **1.744.154** — yalnız 150 yayınlandıktan sonra #400'ün tam geri dönüşü gerekirse (124 kodu, derlenmedi; tablo G2).
 
+</details>
+
 Kurallar:
-- #401, #400 main'e girdikten sonra güncel main üzerine yeniden kurulur; numarası değişmez (150), çünkü 149 #400'ün geri dönüşüne ayrıldı.
-  #401 dalı #400 dalını birleştirdi (bu belge, `birim-surum-sirasi.js` ve 148 / 149 HTML'leri #401'de de aynı parmak iziyle durur).
+- #401, #400 main'e girdikten sonra güncel main üzerine yeniden kurulur; numarası değişmez (157), çünkü 156 #400'ün geri dönüşüne ayrıldı.
+  #401 dalı #400 dalını birleştirdi (bu belge, `birim-surum-sirasi.js` ve 155 / 156 HTML'leri #401'de de aynı parmak iziyle durur).
 - **#400 geri alındıktan sonra** #401 yayınlanmaz: #401 #400'ün kodunu içerir. Önce #400'ün sorunu çözülür, numaralar o anki en yüksekten
   yeniden verilir (bu tablo güncellenir).
-- `surum.json` bir kez 150'ye çevrildiyse #400'ün geri dönüşü artık 149 OLAMAZ: 150'yi açmış cihazlar yalnız kendilerinden yeni sürüme
-  geçer (`surumDahaYeniMi`), 149'a geçmez; yalnız yeni açılışlar başlatıcıdan 149'u alırdı ve cihazlar karışık kalırdı. 151 de olmaz
-  (151 = 148 kodu, #400 içinde). Bu durum için hazırlık numarası **1.744.154** (124 kodu, derlenmedi); önce 163 geri alınır. Ambalaj (152 / 153)
+- `surum.json` bir kez 157'ye çevrildiyse #400'ün geri dönüşü artık 156 OLAMAZ: 157'yi açmış cihazlar yalnız kendilerinden yeni sürüme
+  geçer (`surumDahaYeniMi`), 156'ya geçmez; yalnız yeni açılışlar başlatıcıdan 156'yı alırdı ve cihazlar karışık kalırdı. 158 de olmaz
+  (158 = 155 kodu, #400 içinde). Bu durum için hazırlık numarası **1.744.161** (124 kodu, derlenmedi); önce 163 geri alınır. Ambalaj (159 / 160)
   yayınlanmışsa numara o anki en yüksek yayın numarasının ve buluttaki `surum` kaydının üstünden verilir. (Tablo G1 / G2 / G3.)
 - Geri dönüş dosyası `yap.sh` ile, geri aldığı kodun commit'inden derlenir; yayındaki dosyayla farkı yalnız sürüm satırları olmalı (`diff`).
-  149: `dcd23b7` + yalnız `015-sabitler.jsx` sürüm satırları; 131 ile farkı 5 satır (başlık, `SURUM`, `SURUM_TARIHI`, `SURUM_NOTU`, geçmiş
-  kaydı, hata ekranındaki sürüm metni — hepsi sürüm metni).
-- **Yayın önkoşulu (G3, korunur):** #401'in adayı (150) + Paket R 17 (163 geri alınmış sunucu) adım 5'ten ÖNCE sınanır. #401
-  `055-recete.jsx`'i de değiştiriyor; 148 + R17 sınandı (169 §8.4). 150 + R17 yerelde #401 dalının `8a83d70` derlemesiyle 9/9 geçti,
-  değerler 148 + R17 ile birebir (`sonuc-ekran-tuketim-hassasiyet-1.744.150-r17.txt`, #401 dalında). Önkoşul KALKMAZ: #401 güncel main üzerine yeniden
-  kurulunca, yayın adımından önce aynı sınama o derlemeyle yeniden koşulur. Bu kontrol yapılmadan `surum.json` → 150 yapılmaz.
+  156: `dcd23b7` + yalnız `015-sabitler.jsx` sürüm satırları; yayındaki 124 dosyasıyla farkı 9 satır (`SURUM_TARIHI`, `SURUM_NOTU`, geçmiş
+  kaydı, sürüm numarası geçen satırlar — hepsi sürüm metni; `diff` ile denetlendi).
+- **Yayın önkoşulu (G3, korunur):** #401'in adayı (157) + Paket R 17 (163 geri alınmış sunucu) adım 5'ten ÖNCE sınanır. #401
+  `055-recete.jsx`'i de değiştiriyor; 155 + R17 sınandı (169 §8.8). 157 + R17 #401 dalında sınanır (`sonuc-ekran-tuketim-hassasiyet-1.744.157-r17.txt`).
+  Önkoşul KALKMAZ: #401 güncel main üzerine yeniden kurulunca, yayın adımından önce aynı sınama o derlemeyle yeniden koşulur. Bu kontrol
+  yapılmadan `surum.json` → 157 yapılmaz. (Üçüncü düzende 150 + R17 `8a83d70` ile 9/9 geçmişti.)
 
 ## #400 — inceleme özeti (birleştirme / kurulum / yayın onayı YOK)
 
@@ -66,7 +97,29 @@ Salt okur 164: geçmiş farkların dökümü (geçmiş hareket DÜZELTİLMEZ).
 **İkinci inceleme turu (5 Aralık, 169 §8):** barkod / İşi Ver / Teslim çift okutma kilidi; barkod "alındı" yalnız doğrulanmış başarıda;
 050 açıklaması. Kod değişti → aday **1.744.148**, geri dönüş **1.744.149** (130 / 131 ve ilk derleme 141 / 142 terk; 169 §8.7).
 
-**Testler (yerel; son kod 1.744.148; sonuç dosyaları `test/inceleme/`):**
+**Üçüncü inceleme turu (5 Aralık, 169 §8.8 — eski yazma yolu):** fiş defteri kullanılmayan cihazda reçeteye bağlı tüketimli teslim ve iş
+verme hiçbir şey yazmadan durur (sunucu KR091 ile zaten reddediyordu, ekran "teslim edildi" görünüp sunucuya hiç gitmiyordu); okuma
+sürerken bekleyen / yerel değişen alan ezilmez (bekleyen defter sessizce boşalmıyor); yazma sonucu üç durum: buluta yazıldı / "Cihazda
+bekliyor — yeniden okutmayın" (defterde, kendiliğinden gidecek) / kesin ret. Kod değişti → aday **1.744.155**, geri dönüş **1.744.156**.
+
+**Testler — dördüncü düzen (yerel; son kod 1.744.155; sonuç dosyaları `test/inceleme/`):**
+
+| Sınama | 1.744.155 |
+|---|---|
+| Eski yol bekleyen (A / B yarış / C yeniden okutma + yenileme), R17 | **13/13** (148: 6/13, 124: 6/13) |
+| Eski yol ret (fiş defteri kapalı, ağ düşer → 163 → ağ gelir) | ölçüm: teslim yerelde uygulanmadan durur, sunucuda yarım kayıt yok (148'de atama + cari yazılıp stok yazılmıyordu) |
+| Çift okutma / çift basış, kural / fis_kes düşmesi, sunucu reddi, yazma reddi + bekleyen defter | **16/16** (8. senaryo beklentisi "Cihazda bekliyor") |
+| Tüketim R17 / R18 | 9/9 · 14/14 |
+| Kural değişimi / okunamama (K1–K4), R17 / R18 | 8/8 · 8/8 |
+| Yeni / eski istemci birleşimleri (155 ↔ 124) | 12/12 |
+| JS ↔ PG eşitliği | 20 009 çift, 0 fark |
+| Üslü küçük katsayı, R18 / R17 | 7/7 · 6/6 |
+| Geri dönüş SIRASI 155+R18 → 163 geri al → 155+R17 → 156+R17 | **14/14** (`sonuc-geri-donus-sirasi-155-156.txt`) |
+| Birim testleri (123 dosya, `birim-surum-sirasi` dahil) | ✗ 0 |
+| `senaryo-barkod-atolye` | altın bilinçli güncellendi (§8.8) |
+| `kosu.sh` temiz worktree | «TAM-KOSU» |
+
+**Testler — üçüncü düzen (yerel; kod 1.744.148; kayıt için):**
 | Sınama | Sonuç |
 |---|---|
 | Önce: 1.744.124 + R17 | 9/9 (yuvarlama farkları ölçüldü) |
@@ -87,31 +140,32 @@ Salt okur 164: geçmiş farkların dökümü (geçmiş hareket DÜZELTİLMEZ).
 **Dosyalar ve parmak izleri:**
 | Dosya | SHA-256 |
 |---|---|
-| `atolye-erp-v1.744.148.html` (aday) | `13d2aac3d1934b5bef829092d143985a8cd00861bf04e27d00853d2fd456db40` |
-| `atolye-erp-v1.744.149.html` (geri dönüş, 124 kodu) | `88cad77fb649e3cecea5103a62f6e79a1c735f7d383c2042eb2253a96df895bc` |
+| `atolye-erp-v1.744.155.html` (aday) | `07f1f0cd1589e8c4c63bc4493a8a45286fb8190a4c457e091a7b8987b05f166b` |
+| `atolye-erp-v1.744.156.html` (geri dönüş, 124 kodu) | `e2940a69bbbe490b42789620061473accde300dbf89157e02c2731ec432edd4d` |
+| `atolye-erp-v1.744.148.html` / `-149.html` (üçüncü düzen) | TERK — `13d2aac3…db40` / `88cad77f…95bc` (dalda kalır, kullanılmaz) |
 | `atolye-erp-v1.744.130.html` / `-131.html` | TERK (dalda kalır, kullanılmaz) |
 
-1.744.149 ile yayındaki 1.744.124 dosyası arasındaki fark (9 satır): başlık, `SURUM`, `SURUM_NOTU`, sürüm geçmişine bir kayıt, hata
-ekranındaki sürüm metni.
+1.744.156 ile yayındaki 1.744.124 dosyası arasındaki fark (sürüm numarası maskelenince 9 satır): `SURUM_TARIHI`, `SURUM_NOTU`, sürüm
+geçmişine bir kayıt, bir yorumdaki sürüm numarası. Kod satırı farkı yok.
 
-**Kurulum sırası (onay sonrası):** 1) #400 main'e (HTML'ler; `surum.json` DEĞİŞMEZ) → 2) `surum.json` → 1.744.148, cihazların geçtiği
+**Kurulum sırası (onay sonrası):** 1) #400 main'e (HTML'ler; `surum.json` DEĞİŞMEZ) → 2) `surum.json` → 1.744.155, cihazların geçtiği
 görülür (istemci R17'de eskisiyle birebir) → 3) 164'ün "0 PARMAK İZİ" satırı R17 gövdesini gösteriyor mu bakılır → 4) 163 kurulur.
-**Geri dönüş:** 163 kuruluysa önce `163-tuketim-hassasiyet-r18-geri-al.sql`, sonra buluttaki `surum` kaydı kontrol, sonra `surum.json` → 1.744.149
-(yalnız 150'ye çevrilmeden önce; sonrası G2 → 1.744.154).
+**Geri dönüş:** 163 kuruluysa önce `163-tuketim-hassasiyet-r18-geri-al.sql`, sonra buluttaki `surum` kaydı kontrol, sonra `surum.json` → 1.744.156
+(yalnız 157'ye çevrilmeden önce; sonrası G2 → 1.744.161).
 
-## #400 ve #401: bağımlılık ve yayın sırası (tek tablo, 5 Aralık — ikinci düzen)
+## #400 ve #401: bağımlılık ve yayın sırası (tek tablo, 5 Aralık — dördüncü düzen numaralarıyla)
 
 Hiçbir adımın onayı yok. Her satır ayrı onay ister; geri dönüş satırları da ayrı onay ister.
 
 | Adım | Ne | Önkoşul (bağımlılık) | Numara / dosya | Geri dönüş (her biri ayrı onay) | Durum |
 |---|---|---|---|---|---|
-| 1 | #400 main'e birleştirme (HTML 148 + 149, `surum.json` DEĞİŞMEZ) | — (main `dcd23b7` tabanlı) | 148 `13d2aac3…db40`, 149 `88cad77f…95bc` | birleştirme geri alınır | TASLAK, incelemede; onay yok |
-| 2 | `surum.json` → 1.744.148 | 1 | 1.744.148 (R17 ile eskisi gibi çalışır) | yalnız adım 5'ten ÖNCE: (163 kuruluysa önce 163 geri al) `surum.json` → 149 | onay yok |
-| 3 | 164 "0 PARMAK İZİ" ile R17 gövdesi doğrulanır, 163 kurulur (Paket R 18) | 2 (istemci sunucudan ÖNCE) | 163 uygula `7d91b41a…3841` | 163 geri al `a86f55c4…510d` → R17; 148 bu durumda da çalışır (geri dönüş sırası sınaması, 169 §8) | onay yok |
-| 4 | #401, güncel main (#400 dahil) üzerine yeniden kurulur; main'e birleştirme | 1 (#401 #400'ü İÇERİR, birleştirdi) — 3 gerekli değil (#401 sunucu istemez), ama sıra 3'ten sonra | 150 (#401 dalında); 151 bu adımda 148 kodundan derlenir | birleştirme geri alınır | TASLAK; onay yok |
-| 5 | `surum.json` → 1.744.150 | 4, #400 geri alınmamış olmalı, **ve G3 kontrolü (150 + R17) yapılmış olmalı** | 1.744.150 | `surum.json` → 151 (= 148 kodu; 163 dokunulmaz) | onay yok |
-| G1 | #400 geri alınır — `surum.json` **150'ye hiç çevrilmemişken** (adım 2–4 arası) | cihazlar en çok 148'de | 149 (124 kodu, derlendi) | 163 kuruluysa önce 163 geri al → buluttaki `surum` kaydı kontrol → `surum.json` → 149. #401 YAYINLANMAZ | — |
-| G2 | #400 geri alınır — `surum.json` **150'ye çevrildikten sonra** (adım 5 ve sonrası; #401 de geri alınıp 151'e dönülmüş olsa bile) | cihazlar 150'ye (ya da 151'e) geçmiş olabilir: 149 < 150 → **149'a kendiliğinden GEÇMEZLER** | **1.744.154** (hazırlık numarası, derlenmedi): 124 kodu (`dcd23b7`), farkı yalnız sürüm satırları | önce 163 geri al → buluttaki `surum` kaydı salt okur kontrol (154'den yüksekse etkisiz) → `surum.json` → 154. 149 ve 151 KULLANILMAZ (151 = 148 kodu, #400 içinde) | — |
-| G3 | Yalnız 163 geri alınır, istemci 150'de kalır | adım 5 | — | 163 geri al. 148 + R17 sınandı; 150 + R17 yerelde 9/9 (`8a83d70`) — **yayın önkoşulu korunur**: adım 5'ten önce son derlemeyle yeniden yapılır | — |
-| 6 | Ambalaj (ayrı dal, başlamadı) | 5 + Planlama çekirdeği 056 | 152 / 153 | 153 = 150 kodu. Ambalaj yayınlandıktan sonra G2 gerekirse 154 de yetmeyebilir → o anki en yüksek numaranın üstü | başlamadı |
+| 1 | #400 main'e birleştirme (HTML 155 + 156, `surum.json` DEĞİŞMEZ) | — (main `dcd23b7` tabanlı) | 155 `07f1f0cd…166b`, 156 `e2940a69…dd4d` | birleştirme geri alınır | TASLAK, incelemede; onay yok |
+| 2 | `surum.json` → 1.744.155 | 1 | 1.744.155 (R17 ile eskisi gibi çalışır) | yalnız adım 5'ten ÖNCE: (163 kuruluysa önce 163 geri al) `surum.json` → 156 | onay yok |
+| 3 | 164 "0 PARMAK İZİ" ile R17 gövdesi doğrulanır, 163 kurulur (Paket R 18) | 2 (istemci sunucudan ÖNCE) | 163 uygula `7d91b41a…3841` | 163 geri al `a86f55c4…510d` → R17; 155 bu durumda da çalışır (geri dönüş sırası sınaması, 169 §8.8) | onay yok |
+| 4 | #401, güncel main (#400 dahil) üzerine yeniden kurulur; main'e birleştirme | 1 (#401 #400'ü İÇERİR, birleştirdi) — 3 gerekli değil (#401 sunucu istemez), ama sıra 3'ten sonra | 157 (#401 dalında); 158 bu adımda 155 kodundan derlenir | birleştirme geri alınır | TASLAK; onay yok |
+| 5 | `surum.json` → 1.744.157 | 4, #400 geri alınmamış olmalı, **ve G3 kontrolü (157 + R17) yapılmış olmalı** | 1.744.157 | `surum.json` → 158 (= 155 kodu; 163 dokunulmaz) | onay yok |
+| G1 | #400 geri alınır — `surum.json` **157'ye hiç çevrilmemişken** (adım 2–4 arası) | cihazlar en çok 155'te | 156 (124 kodu, derlendi) | 163 kuruluysa önce 163 geri al → buluttaki `surum` kaydı kontrol → `surum.json` → 156. #401 YAYINLANMAZ | — |
+| G2 | #400 geri alınır — `surum.json` **157'ye çevrildikten sonra** (adım 5 ve sonrası; #401 de geri alınıp 158'e dönülmüş olsa bile) | cihazlar 157'ye (ya da 158'e) geçmiş olabilir: 156 < 157 → **156'ya kendiliğinden GEÇMEZLER** | **1.744.161** (hazırlık numarası, derlenmedi): 124 kodu (`dcd23b7`), farkı yalnız sürüm satırları | önce 163 geri al → buluttaki `surum` kaydı salt okur kontrol (161'den yüksekse etkisiz) → `surum.json` → 161. 156 ve 158 KULLANILMAZ (158 = 155 kodu, #400 içinde) | — |
+| G3 | Yalnız 163 geri alınır, istemci 157'de kalır | adım 5 | — | 163 geri al. 155 + R17 sınandı; 157 + R17 #401 dalında sınanır — **yayın önkoşulu korunur**: adım 5'ten önce son derlemeyle yeniden yapılır | — |
+| 6 | Ambalaj (ayrı dal, başlamadı) | 5 + Planlama çekirdeği 056 | 159 / 160 | 160 = 157 kodu. Ambalaj yayınlandıktan sonra G2 gerekirse 161 de yetmeyebilir → o anki en yüksek numaranın üstü | başlamadı |
 | AÇIK | Proses Planlama kısmi iş düşürme; tek işlemde plan kaydı (sunucu) | 4'ten sonra ayrı dallar | 168 | 168 | açık iş, bu PR'larda YOK |

@@ -113,6 +113,57 @@ const ISLEM_SURUYOR = "suruyor";
 // temizler — yoksa aynı kutu değeriyle yapılan sonraki okutma, ekranda zaten verilmiş görünen işin üstüne bir kısmi iş daha verirdi
 // (tam koşu, senaryo barkod-atolye: çevrimdışı ortamda kalan 20 yerine yine 12 alındı).
 const YAZMA_BEKLIYOR = "yazma-bekliyor";
+// Bekleyen kaydın ekrandaki tek cümlesi (v1.744.155 — kullanıcı: "Sonradan otomatik gönderilecek kayda 'KAYDEDİLMEDİ' deme; 'Cihazda
+// bekliyor — yeniden okutmayın' göster"). Barkod ekranı, atölye ve bildirimler aynı metni kullanır.
+const CIHAZDA_BEKLIYOR = "Cihazda bekliyor — yeniden okutmayın";
+
+// ESKİ YOL + REÇETEYE BAĞLI TÜKETİM = SUNUCUDA ASLA TAMAMLANMAZ (v1.744.155, #400 açık bulgu — 169 §8.3, gerçek PG: ekran-eski-yol-bekleyen).
+// Paket R ≥ 17 reçeteye bağlı tüketimi YALNIZ fiş defteri işleminde (`fis_kes`, `rct.fis_kes`) kabul eder; doğrudan stok yazması (eski yol,
+// `stk_yaz`) KR091 ile reddedilir. Teslimden önce kural zaten sorulduğu için (`receteTuketimKuraliniTazele`: `rct_surum` okunamazsa teslim
+// başlamaz) bulut kipinde bu ret KESİNDİR. Eski kod yine de önce yerelde uygulayıp ekrana "teslim edildi" yazıyor, üretim ve cari ayrı
+// yazmalarla sunucuya gidiyor, stok KR091 ile "inceleme"ye düşüyordu: sunucuda atama + işçilik var, tüketim ve mamul girişi YOK.
+// Şimdi bulut kipinde eski yol bu teslimi / ara prosesi hiç başlatmaz: hiçbir şey yazılmaz, ekran değişmez, neden söylenir. (Bulutsuz
+// yerel kipte — sınama, kurulum öncesi — sunucu yok, eski yol bugünkü gibi çalışır.) Saf: yeni (eskide olmayan) hareketlerden biri reçete
+// bağı taşıyor mu.
+function receteBagliYeniHareketVarMi(eskiStok, yeniStok) {
+  const eski = new Map((eskiStok || []).map((p) => [p.id, p]));
+  return (yeniStok || []).some((p) => {
+    const o = eski.get(p.id);
+    if (o === p) return false;
+    const vardi = new Set(((o && o.hareketler) || []).map((h) => h.id));
+    // Bağ bellekte hareketin KENDİ alanlarında durur (055 `receteTuketimBagi` → 079 / 080); `ek`e yalnız tablo satırına çevrilirken
+    // geçer (038 `stokV2ReceteBagi`). İkisi de sayılır: ilk sürüm yalnız `ek`e bakıyordu, kapı gerçek teslimde hiç tutmadı (ölçüldü).
+    const bagli = (h) => (h.receteSatirId && h.receteUrunId) || (h.ek && h.ek.receteSatirId && h.ek.receteUrunId);
+    return (p.hareketler || []).some((h) => h && !vardi.has(h.id) && bagli(h));
+  });
+}
+function eskiYolReceteKapisi(eskiStok, yeniStok) {
+  if (!supabaseAcikMi() || fisKesYolu() || !receteBagliYeniHareketVarMi(eskiStok, yeniStok)) return null;
+  return "sunucu reçeteye bağlı tüketimi yalnız fiş defterinden kabul ediyor, bu cihaz ise fiş defterini kullanmıyor (sunucu ayarı "
+    + "okunamadı ya da fiş defteri kurulu değil). Hiçbir şey yazılmadı; sayfayı yenileyip yeniden deneyin, sürerse yöneticinize bildirin.";
+}
+
+// ESKİ YOL YAZMA SONUCU → ÜÇ DURUM (v1.744.155 — kullanıcı: "Kesin ret ile bekleyen işlemi ayır"). `birlikteYaz` sonucu ve yazma listesi:
+//   true                  — bütün tablolar buluta yazıldı;
+//   YAZMA_BEKLIYOR        — yazılamayan HER tablo bekleyen yazma defterinde ve inceleme işaretsiz: bağlantı gelince kendiliğinden gider
+//                           (yerel değişiklik ve fark belleği korunur — 040 `_yazmaDustu`, 025 bekleyen kayıt defteri);
+//   { kesin: true, … }    — sunucu reddetti (sürüm çakışması, kalıcı kural reddi KRnnn) ya da kayıt deftere giremedi (toplu silme
+//                           engeli, eksik yükleme kilidi, yerel depo hatası): kendiliğinden GİTMEYECEK. Ekran "KAYDEDİLMEDİ" der.
+// Karar defterin kendisinden okunur: "bekliyor" demek yalnız kayıt gerçekten yeniden gönderilecekse doğrudur.
+function eskiYolYazmaSonucu(r, yazmalar) {
+  if (r && r.ok !== false) return true;
+  const sonuclar = (r && r.sonuclar) || [];
+  const kesinRet = sonuclar.find((x) => x && (x.cakisma || x.kaliciRet));
+  if (kesinRet) return { kesin: true, cakisma: !!kesinRet.cakisma, hata: kesinRet.hata || (r && r.hata) || "" };
+  const defter = typeof bekleyenYazmalariOku === "function" ? bekleyenYazmalariOku() : {};
+  const hepsiDefterde = (yazmalar || []).every((y, i) => {
+    const x = sonuclar[i];
+    if (!x || x.ok !== false) return true;
+    const k = defter[y.anahtar];
+    return !!k && !k.inceleme;
+  });
+  return hepsiDefterde ? YAZMA_BEKLIYOR : { kesin: true, cakisma: false, hata: (r && r.hata) || "" };
+}
 function useUretimTeslim(d) {
   const {
     stok, cariler, uretim, siparisler, tanimlar, showToast,
@@ -872,8 +923,10 @@ const uretimProsesAtamaTeslimAl = useCallback((uretimId, prosesAdi, atamaId, son
       setSiparisler(nextSiparislerRez);
       teslimYazmalari.push({ anahtar: "siparis:data", tablo: "siparisler", kayitlar: nextSiparislerRez, etiket: "Siparişler" });
     }
-    birlikteYaz(teslimYazmalari);
+    // SONUÇ BEKLENİR (v1.744.155): eskiden yazma beklenmeden "teslim edildi" deniyordu — sunucu reddetse de, bağlantı düşse de.
+    const soz = birlikteYaz(teslimYazmalari).then((r) => eskiYolYazmaSonucu(r, teslimYazmalari));
     stokRezervasyonuYaz();
+    return soz;
   };
   // GÜNCEL LİSTEYE FARK OLARAK (v1.713.1, 020 rezervasyonFarkiniUygula): kapanış listesi bayatsa (az önce silinen
   // üretimin satırları) bütün listeyi yazmak o satırları buluta geri getiriyordu.
@@ -898,10 +951,31 @@ const uretimProsesAtamaTeslimAl = useCallback((uretimId, prosesAdi, atamaId, son
       return uretimTeslimSunucuyaKes({ hazirlik, siparis, atamaId, nextUretim, stokRezervasyonuYaz, bolumMesaji, mesaj });
     }
   }
-  if (bolumMesaji) showToast(bolumMesaji);
-  eskiYoldanYaz();
-  showToast(mesaj);
-  return true;
+  // ESKİ YOL KAPISI (v1.744.155, yukarıda `eskiYolReceteKapisi`): reçeteye bağlı tüketim bulut kipinde eski yoldan ASLA yazılamaz —
+  // yerelde uygulanmadan, hiçbir şey yazılmadan durulur (sunucuda yarım kayıt — atama + işçilik var, stok yok — oluşmaz).
+  const _kapi = eskiYolReceteKapisi(stok, nextStok);
+  if (_kapi) return olmadi(`Teslim kaydedilmedi — ${_kapi}`, true);
+  // ESKİ YOL SONUCU (v1.744.155): yazma beklenir. true → "teslim edildi"; YAZMA_BEKLIYOR → yerelde uygulandı, bekleyen defterde, bağlantı
+  // gelince kendiliğinden gider ("Cihazda bekliyor — yeniden okutmayın"; "kaydedilmedi" DEĞİL); kesin ret → "kaydedilmedi" ve neden.
+  return eskiYoldanYaz().then((sonuc) => {
+    if (sonuc === true) {
+      if (bolumMesaji) showToast(bolumMesaji);
+      showToast(mesaj);
+      return true;
+    }
+    if (sonuc === YAZMA_BEKLIYOR) {
+      sonTeslimHatasi = `${CIHAZDA_BEKLIYOR}. Teslim bu cihazda kayıtlı, buluta henüz gitmedi; bağlantı gelince kendiliğinden gönderilecek.`;
+      gunlukYaz(`Üretim teslimi cihazda bekliyor (${siparis.siparisNo}): buluta yazılamadı, bekleyen defterde`, "uretim", { uretimId: siparis.id, atamaId });
+      showToast(`${siparis.siparisNo} · ${sonTeslimHatasi}`);
+      return YAZMA_BEKLIYOR;
+    }
+    sonTeslimHatasi = sonuc.cakisma
+      ? "sunucuda bu üretim az önce başka bir cihazda değişti, teslim gönderilmedi. Sayfayı yenileyip güncel durumu kontrol edin."
+      : `sunucu reddetti (${String(sonuc.hata || "bilinmeyen hata").slice(0, 200)}). Kayıt kendiliğinden gönderilmeyecek; sayfayı yenileyip kontrol edin.`;
+    gunlukYaz(`Üretim teslimi kaydedilmedi (${siparis.siparisNo}): ${sonTeslimHatasi}`, "uretim", { uretimId: siparis.id, atamaId });
+    showToast(`Teslim kaydedilmedi — ${sonTeslimHatasi}`);
+    return false;
+  });
 }, [stok, cariler, uretim, siparisler, tanimlar, showToast, stokRezervasyonlari, uretimTeslimSunucuyaKes]);
 
   // KURAL TESPİTİ (v1.744.128): hesap başlamadan sunucunun tüketim kuralı sorulur (050 `receteTuketimKesin`). Okunamazsa teslim

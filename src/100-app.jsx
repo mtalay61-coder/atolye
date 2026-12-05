@@ -1115,11 +1115,37 @@ function AtolyeUygulamasi() {
     window.__fisIptalGizli = fisIptalDugmesiGizli(tanimlar, aktifKullanici);
   }
   // Döner: içeriği GERÇEKTEN değişen alanlar (not yalnız bunlar için çıkar). Aynı olan alan state'e yazılmaz.
+  // OKUMA BİTİNCE YENİDEN DENETİM (v1.744.155, #400 açık bulgu — 169 §8.3; gerçek PG: ekran-eski-yol-bekleyen B). Bekleyen yazma ve "kendi
+  // yazmamız" denetimi (047 `degisiklikFarki`) okuma BAŞLAMADAN yapılıyordu; okuma sürerken (yavaş ağ, yük) bu cihaz aynı alanı değiştirip
+  // yazması düşerse, okuma bitince ekran ve fark tabanı yine bulut hâline çevriliyordu: bekleyen değişiklik (teslimin mamul girişi, tüketimi)
+  // ekrandan ve fark belleğinden silinir, bağlantı gelince yapılan gönderim farksız gider, "başarılı" sayılır ve bekleyen defter boşalırdı
+  // (ölçüm: atama + işçilik sunucuda, stok YOK, "Bekleyen kayıtların hepsi buluta gönderildi"). Şimdi her alan, okuma bittikten SONRA, ekrana
+  // işlenmeden hemen önce yeniden denetlenir; şunlardan biri varsa o alan bu turda İŞLENMEZ (ertelenir, sayaç "görüldü" sayılmaz, sonraki
+  // turda yeniden okunur — başka cihazın değişikliği kaybolmaz, yalnız gecikir):
+  //   • alanın bekleyen yazması (030 defteri) ya da bekleyen kayıt defteri (025) girdisi,
+  //   • alanın tablolarından birine yazma yolda ya da okuma başladıktan sonra bu cihaz yazmış (030 `bulutSonYazma`),
+  //   • alanın ekrandaki hâli okuma sürerken değişmiş (yerel değişiklik henüz yazmaya bile çıkmamış olabilir).
+  // Döner dizinin `ertelenenAlanlar` alanı bu alanları taşır; yoklama onların tablolarını erteler.
   const bulutDegisikligiUygula = useCallback(async (alanlar) => {
     const tablolar = alanlar.flatMap(alaninTablolari);
+    const okumaBasi = Date.now();
+    const onceki = { ...guncelDurumRef.current };
     const bulut = await supabasedenOku({ yalniz: tablolar, resimsiz: true });
     const g = guncelDurumRef.current;
+    const ALAN_KAYIT_TABLOSU = { stok: "urunler", cariler: "cariler", siparisler: "siparisler", uretim: "uretim", stokRezervasyonlari: "stok_rezervasyonlari", onaylar: "onaylar", cop: "cop" };
+    const bekleyenDefter = bekleyenYazmalariOku();
+    const kayitDefteri = typeof bekleyenKayitlariOku === "function" ? bekleyenKayitlariOku() : {};
+    const ertelenenAlanlar = [];
+    const ertelenmeli = (alan) => {
+      const anahtar = DEGISIKLIK_ALAN_ANAHTARI[alan];
+      const kayitTablo = ALAN_KAYIT_TABLOSU[alan];
+      const kendiYazma = Math.max(0, ...alaninTablolari(alan).map((t) => Number(bulutSonYazma(t)) || 0));
+      return (anahtar && bekleyenDefter[anahtar]) || (kayitTablo && kayitDefteri[kayitTablo]) || kendiYazma >= okumaBasi
+        || (alan !== "tanimlar" && g[alan] !== onceki[alan]);
+    };
+    alanlar = alanlar.filter((alan) => { if (ertelenmeli(alan)) { ertelenenAlanlar.push(alan); return false; } return true; });
     const degisen = [];
+    degisen.ertelenenAlanlar = ertelenenAlanlar;
     // Çok satırlı alanlar YAZMA biçiminde karşılaştırılır (047 `tabloIcerikAyni`, v1.645.11); tek satırlılar düz.
     const ALAN_TABLOSU = { stok: "urunler", cariler: "cariler", siparisler: "siparisler", uretim: "uretim",
       stokRezervasyonlari: "stok_rezervasyonlari", onaylar: "onaylar", cop: "cop" };
@@ -1204,8 +1230,9 @@ function AtolyeUygulamasi() {
     const yolda = () => tablolar.some((t) => (_bulutYoldakiYazma[t] || 0) > 0);
     for (let i = 0; i < 40 && yolda(); i += 1) await new Promise((r) => setTimeout(r, 250));
     if (yolda() || bekleyenYazmalariOku()["stok:items"]) return false;
-    await bulutDegisikligiUygula(["stok"]);
-    return true;
+    const _d = await bulutDegisikligiUygula(["stok"]);
+    // Okuma sürerken bekleyen / yerel değişiklik çıktıysa ekran sunucu hâline geçmedi (v1.744.155): "dokunulmadı" sözleşmesi.
+    return !(_d.ertelenenAlanlar || []).length;
   }, [bulutDegisikligiUygula]);
   useEffect(() => {
     if (typeof window === "undefined") return undefined;
@@ -1223,8 +1250,10 @@ function AtolyeUygulamasi() {
         const yeni = (Array.isArray(sat) && sat[0] && sat[0].sayaclar) || {};
         if (d.gorulen === null) { d.gorulen = yeni; return; }
         const f = degisiklikFarki(d.gorulen, yeni, { sonYazma: bulutSonYazma, simdi: Date.now(), bekleyenAnahtarlar: Object.keys(bekleyenYazmalariOku()) });
+        const sonErtelenenAlanlar = [];
         if (f.alanlar.length) {
           const degisen = await bulutDegisikligiUygula(f.alanlar);
+          (degisen.ertelenenAlanlar || []).forEach((a) => sonErtelenenAlanlar.push(a));
           // İçeriği aynı çıkan alan (kendi geç görülen yazmamız) notta yazılmaz; hiçbiri değişmediyse not yok.
           if (degisen.length) {
             const adlar = degisen.map((a) => DEGISIKLIK_ALAN_ADI[a] || a).join(", ");
@@ -1233,7 +1262,11 @@ function AtolyeUygulamasi() {
             showToast(`Başka cihazdan güncellendi: ${adlar}`);
           }
         }
-        d.gorulen = degisiklikGoruldu(d.gorulen, yeni, f.ertelenen);
+        // İŞLENMEDEN ERTELENEN ALANLAR (v1.744.155, `bulutDegisikligiUygula`): okuma sürerken bekleyen / kendi yazması çıkan alanın tabloları
+        // "görüldü" sayılmaz — sonraki turda yeniden okunur.
+        const ertelenen = [...(f.ertelenen || [])];
+        sonErtelenenAlanlar.forEach((alan) => f.tablolar.forEach((t) => { if (DEGISIKLIK_TABLO_ALANI[t] === alan) ertelenen.push(t); }));
+        d.gorulen = degisiklikGoruldu(d.gorulen, yeni, ertelenen);
       } catch (e) {
         // Tablo yok (SQL çalıştırılmadı) ya da yetki yok: 5 dk sus, bir kez söyle. Ağ hatası: bir sonraki tur.
         if (/HTTP 4|Supabase 4|42P01|does not exist|permission/i.test(String((e && e.message) || e))) {
