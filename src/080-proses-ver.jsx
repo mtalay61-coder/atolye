@@ -99,10 +99,18 @@ function fisYerTutucuAileyeDoldur(kayitlar, numaralar) {
 
 function useProsesVer(d) {
   const {
-    uretim, stok, cariler, tanimlar, siparisler, stokRezervasyonlari, showToast,
+    uretim, stok, cariler, tanimlar, siparisler, stokRezervasyonlari, showToast: bildirimGoster,
     setUretim, setStok, setCariler, setStokRezervasyonlari, setSiparisler, setFisDefteri,
   } = d;
+  // Her bildirim `sonVerIletisi`ne de yazılır: barkod ekranı iş verilemeyince nedeni oradan okur (285).
+  const showToast = useCallback((m, ...k) => { sonVerIletisi = String(m == null ? "" : m); return bildirimGoster(m, ...k); }, [bildirimGoster]);
   const verSuruyorRef = useRef(new Set());
+  // ÇİFT OKUTMA / ÇİFT BASIŞ KİLİDİ (v1.744.141 — bulgu 1, gerçek PG'de üretildi). Sarmalayıcı önce sunucunun tüketim kuralını soruyor
+  // (bekleme); `verSuruyorRef` ancak ara proses fişi kesilirken kuruluyordu. Bekleme sırasında aynı iş ikinci kez okutulunca iki çağrı da
+  // aynı eski ekranla hesap yapıp iki yazma gönderiyordu (ölçüm: `PATCH uretim` ×2, `alt_yaz` ×2; barkod iki kez "alındı" yazdı — sonuncu
+  // yazan kazandı). Kilit artık BEKLEMEDEN ÖNCE kurulur ve sonuç belli olunca (başarı / ret / hata) bırakılır; ikinci çağrı hiçbir şey
+  // hesaplamaz, yazmaz, `ISLEM_SURUYOR` döner.
+  const verKilidiRef = useRef(new Set());
 
 // ARA PROSES — SUNUCU YOLU (v1.733.1, tek fiş defteri). İş verirken önceki ara proses(ler) kendiliğinden tamamlanıyorsa her biri
 // KENDİ üretim fişini (ÜRT) alır: hammadde çıkışı + işçilik. Her biri ayrı geri alındığı için ayrı fiş (100 geri al, ara proses
@@ -501,10 +509,19 @@ const uretimProsesVer = useCallback((uretimId, prosesAdi, personelId, bedenMikta
 
   // KURAL TESPİTİ (v1.744.128): iş verirken kendiliğinden tamamlanan ara prosesin reçete tüketimi de sunucuda denetlenir — hesaptan önce
   // sunucunun tüketim kuralı sorulur (050 `receteTuketimKesin`). Okunamazsa iş VERİLMEZ (hiçbir şey yazılmaz), neden bildirilir.
-  // Çağıranlar dönüş değerini kullanmıyor.
-  return useCallback(async (...a) => {
-    try { await receteTuketimKuraliniTazele(); }
-    catch (e) { showToast(`İş verilemedi — hiçbir değişiklik yapılmadı (${String((e && e.message) || e).slice(0, 160)})`); return false; }
-    return uretimProsesVer(...a);
+  // DÖNÜŞ (v1.744.141): yalnız `true` = iş verildi ve kaydedildi. `ISLEM_SURUYOR` = aynı iş zaten veriliyor (bu çağrı hiçbir şey yapmadı).
+  // Başka her değer = verilmedi; neden `sonVerIletisi`nde (son bildirim). Barkod ekranı "alındı"yı yalnız `true`da yazar.
+  return useCallback(async (uretimId, prosesAdi, ...kalan) => {
+    const kilit = `${uretimId}|${prosesAdi}`;
+    if (verKilidiRef.current.has(kilit)) { showToast("Bu iş zaten veriliyor — yanıt bekleniyor"); return ISLEM_SURUYOR; }
+    verKilidiRef.current.add(kilit);
+    sonVerIletisi = "";
+    try {
+      try { await receteTuketimKuraliniTazele(); }
+      catch (e) { showToast(`İş verilemedi — hiçbir değişiklik yapılmadı (${String((e && e.message) || e).slice(0, 160)})`); return false; }
+      return await uretimProsesVer(uretimId, prosesAdi, ...kalan);
+    } finally {
+      verKilidiRef.current.delete(kilit);
+    }
   }, [uretimProsesVer, showToast]);
 }

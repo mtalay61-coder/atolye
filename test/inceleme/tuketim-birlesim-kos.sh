@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # YENİ / ESKİ İSTEMCİ BİRLEŞİMLERİ (İşi Ver bir sürümle, Teslim Al öbür sürümle; aynı veritabanı) — ekran-tuketim-hassasiyet.js aşamaları.
-# Kullanım: YENI_AGAC=<yeni istemci ağacı (1.744.130)> ESKI_AGAC=<1.744.124 ağacı> KOPRU_PG=<pg> tuketim-birlesim-kos.sh
+# Kullanım: YENI_AGAC=<yeni istemci ağacı (1.744.141)> ESKI_AGAC=<1.744.124 ağacı> KOPRU_PG=<pg> tuketim-birlesim-kos.sh
 # C1: yeni İşi Ver → eski Teslim Al.  C2: eski İşi Ver (yükseltmeden önce verilmiş iş) → yeni Teslim Al.
 # Beklenen: R18'de eski Teslim Al reddedilir (hiçbir şey yazılmaz); yeni Teslim Al işteki verilen miktarı OLDUĞU GİBİ (6 hane) tüketir.
 # R17'de ikisi de bugünkü kural (2 hane). Her durumda işteki verilen miktarlar teslimde değişmez.
