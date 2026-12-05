@@ -113,8 +113,9 @@ function receteTuketimi(katsayi, adet) {
 //   Paket R 17   → eski kural: satır başına 2 hane, elle verilen 2 hane. Sınandı: yeni kural R17'ye gönderilirse 2 hanede 0 olan satır
 //                  (0,004 × 1) R17'de "beklenmeyen satır" sayılır → KR093, teslim kaydedilmez. Ters yönde eski kural R18'de KR093.
 // Böylece istemci ve sunucu her an AYNI hesabı yapar; yeni kural Paket R 18 kurulunca, istemci yenilenmeden, bir sonraki teslimde başlar.
-// `receteTuketimKuraliniTazele` (030) her teslimden hemen önce sunucuya sorar; okunamazsa eski değer kalır (gönderim zaten
-// `recetePaketiDenetle` ile durur). Planlama / ihtiyaç / iş verme beklentisi gibi sunucunun denetlemediği hesaplar HER ZAMAN ortak kuralla.
+// `receteTuketimKuraliniTazele` (030) her teslimden ve iş vermeden hemen önce sunucuya sorar; okunamazsa HATA fırlatır ve çağıran
+// (079 / 080 sarmalayıcısı) işlemi BAŞLATMAZ — eski değerle devam edilmez, hiçbir şey yazılmaz. Gönderimde `recetePaketiDenetle` kuralı bir
+// kez daha karşılaştırır (sorgudan sonra paket değişirse). Planlama / ihtiyaç / iş verme beklentisi gibi sunucunun denetlemediği hesaplar HER ZAMAN ortak kuralla.
 const RECETE_TUKETIM_KESIN_SURUM = 18;
 let receteTuketimKesin = false;
 function receteSatirTuketimi(katsayi, adet) {

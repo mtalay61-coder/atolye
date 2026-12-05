@@ -208,7 +208,19 @@ function BarkodAtolyeEkrani({ cariler, uretim, stok, onProsesVer, onProsesTamaml
     });
   }
 
-  function isAl(u, adim) {
+  // YALNIZ GERÇEK BAŞARIDA "alındı" (v1.744.141 — bulgu 1/2, gerçek PG'de ölçüldü). Önceden iş verme çağrılıp beklenmeden "… çift alındı"
+  // yazılıyordu: kural okunamayınca (bağlantı) ya da yazma reddedilince hiçbir şey kaydedilmediği hâlde ekran başarı gösteriyordu; aynı kod hızlı
+  // iki kez okutulunca iki kez "alındı" yazıyordu. Şimdi sonuç beklenir: `true` → alındı; `ISLEM_SURUYOR` → ilk okutma sürüyor (bu okutma
+  // hiçbir şey yapmadı); başka her sonuç → "İŞ KAYDEDİLMEDİ" ve neden (bağlantı düştüyse bekleyen defter yeniden gönderir; neden metni bunu söyler) (son bildirim).
+  async function isVerSonucunuYaz(etiket, proses, adet, ek, cagri) {
+    const _r = await Promise.resolve(cagri()).catch((e) => { sonVerIletisi = String((e && e.message) || e); return false; });
+    if (_r === true) { bildir("al", `${etiket} · ${proses} · ${adet} çift alındı${ek || ""}`); return true; }
+    if (_r === ISLEM_SURUYOR) { bildir("hata", `${etiket} · ${proses} · zaten alınıyor — ilk okutmanın sonucu bekleniyor`); return false; }
+    bildir("hata", `${etiket} · ${proses} · İŞ KAYDEDİLMEDİ — ${sonVerIletisi || "nedeni ekrandaki bildirimde"}`);
+    return false;
+  }
+
+  async function isAl(u, adim) {
     const kalan = dagitilmamis(u, adim);
     if (kalan.length === 0) { bildir("hata", `${u.takipKodu}: dağıtılacak iş kalmamış`); return; }
     const kalanToplam = kalan.reduce((t, k) => t + k.miktar, 0);
@@ -229,10 +241,10 @@ function BarkodAtolyeEkrani({ cariler, uretim, stok, onProsesVer, onProsesTamaml
       kalan.forEach((k) => { bedenMiktarlari[k.beden] = k.miktar; });
     }
 
-    onProsesVer(u.id, adim.proses, personel.id, bedenMiktarlari);
     const adet = Object.values(bedenMiktarlari).reduce((t, m) => t + m, 0);
-    setMiktar("");
-    bildir("al", `${u.takipKodu} · ${adim.proses} · ${adet} çift alındı${adet < kalanToplam ? ` (${kalanToplam - adet} çift başkasına kaldı)` : ""}`);
+    const pid = personel.id;
+    if (await isVerSonucunuYaz(u.takipKodu, adim.proses, adet, adet < kalanToplam ? ` (${kalanToplam - adet} çift başkasına kaldı)` : "",
+      () => onProsesVer(u.id, adim.proses, pid, bedenMiktarlari))) setMiktar("");
   }
 
   async function teslimEt(u, adim, atama) {
@@ -253,6 +265,11 @@ function BarkodAtolyeEkrani({ cariler, uretim, stok, onProsesVer, onProsesTamaml
     // başarı gösteriyordu. Şimdi teslim fonksiyonunun sonucu beklenir (sunucu yolunda yanıt); kaydedilmediyse hata satırı ve nedeni yazılır,
     // iş elde açık kalır.
     const _ok = await Promise.resolve(onProsesTamamla(u.id, adim.proses, atama.id, sonuc)).catch(() => false);
+    if (_ok === ISLEM_SURUYOR) {
+      // İkinci okutma: ilki sürüyor. "KAYDEDİLMEDİ" yazılmaz (v1.744.141) — ilk okutma kaydedebilir; sonucu kendi satırında yazılır.
+      bildir("hata", `${atama.barkod || u.takipKodu} · ${adim.proses} · zaten teslim ediliyor — ilk okutmanın sonucu bekleniyor`);
+      return;
+    }
     if (_ok !== true) {
       bildir("hata", `${atama.barkod || u.takipKodu} · ${adim.proses} · TESLİM KAYDEDİLMEDİ — ${sonTeslimHatasi || "nedeni ekrandaki bildirimde"}. İş elinizde açık.`);
       return;
@@ -302,8 +319,7 @@ function BarkodAtolyeEkrani({ cariler, uretim, stok, onProsesVer, onProsesTamaml
       const tasinacak = (atama.sonuc && atama.sonuc.saglam) || atama.bedenMiktarlari || {};
       const adet = Object.values(tasinacak).reduce((t, m) => t + (m || 0), 0);
       if (adet <= 0) { bildir("hata", `${atama.barkod}: taşınacak sağlam çift yok`); return; }
-      onProsesVer(u.id, adim.proses, personel.id, tasinacak, atama.barkod);
-      bildir("al", `${atama.barkod} · ${adim.proses} · ${adet} çift alındı`);
+      isVerSonucunuYaz(atama.barkod, adim.proses, adet, "", () => onProsesVer(u.id, adim.proses, personel.id, tasinacak, atama.barkod));
       return;
     }
 
@@ -427,9 +443,9 @@ function BarkodAtolyeEkrani({ cariler, uretim, stok, onProsesVer, onProsesTamaml
       {/* SON İŞLEMLER — kalfanın tek geri bildirimi bu. Okuyucuyla çalışırken ekrana bakılmıyor
           bile; bakıldığında ne olduğunun tek satırda görünmesi gerekiyor. */}
       {gunluk.length > 0 && (
-        <div style={{ marginBottom: 12 }}>
+        <div data-barkod-gunluk style={{ marginBottom: 12 }}>
           {gunluk.slice(0, 4).map((g, i) => (
-            <div key={i} style={{ fontSize: i === 0 ? 16 : 13, fontWeight: i === 0 ? 700 : 400, color: i === 0 ? RENK[g.tur] : "var(--erp-border)", background: i === 0 ? "var(--erp-panel)" : "transparent", borderRadius: "var(--erp-r-md)", padding: i === 0 ? "8px 12px" : "2px 12px" }}>
+            <div key={i} data-tur={g.tur} style={{ fontSize: i === 0 ? 16 : 13, fontWeight: i === 0 ? 700 : 400, color: i === 0 ? RENK[g.tur] : "var(--erp-border)", background: i === 0 ? "var(--erp-panel)" : "transparent", borderRadius: "var(--erp-r-md)", padding: i === 0 ? "8px 12px" : "2px 12px" }}>
               {g.metin}
             </div>
           ))}

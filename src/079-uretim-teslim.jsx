@@ -104,6 +104,10 @@ function uretimFisleriniUygula(d, { etkStok, etkCari, etkUretim, etkSiparis, dol
 // burada durur; atölye / barkod ekranı kendi günlüğüne bunu yazar ("teslim edildi" yalnız gerçek başarıda). Tek iş parçacığı: değer, false
 // dönen çağrının hemen ardından okunur.
 let sonTeslimHatasi = "";
+// Son iş verme bildirimi (080 `useProsesVer`): barkod ekranı iş verilemeyince nedeni buradan yazar.
+let sonVerIletisi = "";
+// Aynı iş / teslim zaten gönderiliyorken gelen ikinci çağrının dönüşü (v1.744.141): "kaydedilmedi" DEĞİL — ilki sürüyor.
+const ISLEM_SURUYOR = "suruyor";
 function useUretimTeslim(d) {
   const {
     stok, cariler, uretim, siparisler, tanimlar, showToast,
@@ -111,6 +115,7 @@ function useUretimTeslim(d) {
     stokRezervasyonlari, setSiparisler, setStokRezervasyonlari, setFisDefteri,
   } = d;
   const teslimSuruyorRef = useRef(new Set());
+  const teslimKilidiRef = useRef(new Set());
 
 // ÜRETİM TESLİMİ — SUNUCU YOLU (v1.733.0, tek fiş defteri). Önce sunucu (`fis_kes`: fiş + stok + cari satırları + atamalar +
 // sipariş kalemleri tek işlemde), sonra ekran. Sunucu yazamazsa HİÇBİR ŞEY değişmez: kullanıcı "kaydedilemedi" görür, iş ustada
@@ -897,9 +902,18 @@ const uretimProsesAtamaTeslimAl = useCallback((uretimId, prosesAdi, atamaId, son
   // KURAL TESPİTİ (v1.744.128): hesap başlamadan sunucunun tüketim kuralı sorulur (050 `receteTuketimKesin`). Okunamazsa teslim
   // BAŞLAMAZ: dönüş false + neden (`sonTeslimHatasi`, atölye / barkod günlüğü) + bildirim — teslimin öteki retleriyle aynı sözleşme.
   // Bütün çağıranlar (kart, atölye, barkod) sonucu zaten Promise olarak bekliyor.
-  return useCallback(async (...a) => {
-    try { await receteTuketimKuraliniTazele(); }
-    catch (e) { sonTeslimHatasi = String((e && e.message) || e); showToast(sonTeslimHatasi); return false; }
-    return uretimProsesAtamaTeslimAl(...a);
+  // ÇİFT OKUTMA KİLİDİ (v1.744.141): kural sorgusu beklenirken aynı atamanın ikinci teslimi hesap yapmasın. Kilit beklemeden ÖNCE kurulur,
+  // sonuç belli olunca bırakılır; ikinci çağrı `ISLEM_SURUYOR` döner (ölçüm: önceden barkod ikinci okutmada "TESLİM KAYDEDİLMEDİ … İş
+  // elinizde açık" yazıyordu, oysa ilk teslim kaydediliyordu). `teslimSuruyorRef` (sunucu yolu, fiş kesilirken) yerinde kalır.
+  return useCallback(async (uretimId, prosesAdi, atamaId, ...kalan) => {
+    if (teslimKilidiRef.current.has(atamaId)) { sonTeslimHatasi = "Bu teslim zaten gönderiliyor — yanıt bekleniyor"; return ISLEM_SURUYOR; }
+    teslimKilidiRef.current.add(atamaId);
+    try {
+      try { await receteTuketimKuraliniTazele(); }
+      catch (e) { sonTeslimHatasi = String((e && e.message) || e); showToast(sonTeslimHatasi); return false; }
+      return await uretimProsesAtamaTeslimAl(uretimId, prosesAdi, atamaId, ...kalan);
+    } finally {
+      teslimKilidiRef.current.delete(atamaId);
+    }
   }, [uretimProsesAtamaTeslimAl, showToast]);
 }
