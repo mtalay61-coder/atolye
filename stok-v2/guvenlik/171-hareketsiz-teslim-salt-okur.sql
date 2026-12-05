@@ -1,0 +1,153 @@
+-- 171 · HAREKETSİZ TESLİM TARAMASI — SALT OKUR (5 Aralık 2026, #400 kesinti doğrulaması; kullanıcı: "geçmişteki hareketsiz teslimleri
+-- bulacak salt okur taramayı hazırla; otomatik onarım yapma").
+--
+-- NE ARAR: eski yazma yolunda (fiş defteri kurulu değilken ya da kurulumdan önce) teslim, ana satır + alt kayıtlar olarak AYRI isteklerle
+-- yazılıyordu. Ana satır sunucuya geçip alt kayıtlar (stok hareketi, işçilik, atama) yazılmadan kalınca sunucuda "tamamlandı" görünen ama
+-- hareketi olmayan teslim kalır (170 B1; kesinti noktaları a/b/c). Bu sorgu o izleri listeler.
+--
+-- NE YAPMAZ: TEK SELECT — hiçbir tablo, işlev, hareket DEĞİŞMEZ (yazma deyimi yok). Geçmiş hareketler DÜZELTİLMEZ, otomatik onarım yok
+-- (kullanıcı kararı); her satır insan incelemesi ister.
+-- İsme dayalı tahmin yoktur: eşleşmeler kimlikle (uretim_id, urun_id, hareketId) ve fiş numarası önekiyle (siparis_no-proses) yapılır.
+--
+-- GÜVEN SÜTUNU:
+--   kesin  — kimlikle çelişki: ör. fiş kalemi var olmayan harekete bakıyor; üretim tamamlandı ama bu üretimin hiç mamul girişi yok.
+--   karar  — meşru açıklaması olabilir (ücretsiz ve tüketimsiz ara adım; fire/hurda nedeniyle az giriş; tablolara taşımadan önceki eski kayıt).
+--
+-- Çalıştırma: dosyanın tamamını Supabase SQL Editor'e yapıştırıp bir kez çalıştırın (Editor yalnız son sorgunun sonucunu gösterir; bu
+-- yüzden tek sorgu). Sonuç tek tablo: sinif, guven, uretim_id, siparis_no, proses, ayrinti. İlk satırlar "0 ÖZET": her sınıfın satır
+-- sayısı ve taranan üretim / atama sayısı — sonuç temizse sınıflar 0 görünür (kanıt olarak saklayın; boş tablo "kayıt yok" kanıtı değildir).
+
+with
+uretim_adim as (          -- proses_ilerleme içindeki adımlar (ana satırın kendi beyanı)
+  select u.id uretim_id, u.siparis_no, u.urun_id, a->>'proses' proses,
+         coalesce((a->>'tamamlandiMi')::boolean, false) adim_tamam
+    from public.uretim u
+    cross join lateral jsonb_array_elements(case when jsonb_typeof(u.proses_ilerleme) = 'array' then u.proses_ilerleme else '[]'::jsonb end) a
+),
+atama as (
+  select uretim_id, proses, count(*) toplam, count(*) filter (where coalesce(tamamlandi_mi, false)) tamam
+    from public.uretim_atamalari group by uretim_id, proses
+),
+atamali_uretim as (select distinct uretim_id from public.uretim_atamalari),
+stk as (                  -- iptal edilmemiş stok hareketleri, üretim kimliğine bağlı
+  select h.uretim_id, h.urun_id, h.fis_id, h.miktar from public.stk_hareket h where h.uretim_id is not null and not coalesce(h.iptal, false)
+),
+iscilik as (
+  select c.uretim_id, c.aciklama from public.car_hareket c
+   where c.uretim_id is not null and not coalesce(c.iptal, false) and c.ek->>'islemTipi' = 'İşçilik'
+),
+recete_adim as (          -- ürün reçetesinde bu adımda tüketim var mı (kullanılmaz işaretli satırlar sayılmaz)
+  select u.id urun_id, r->>'proses' proses, count(*) satir
+    from public.urunler u
+    cross join lateral jsonb_array_elements(case when jsonb_typeof(u.recete) = 'array' then u.recete else '[]'::jsonb end) r
+   where not coalesce((r->>'kullanilmaz')::boolean, false)
+   group by u.id, r->>'proses'
+),
+
+-- 1 · Ana satır adımı "tamamlandı" diyor, atama tablosunda o adımın tamamlanmış ataması yok (alt kayıt alt_yaz yazılmamış).
+s1 as (
+  select 'ADIM TAMAM — ATAMA TESLİMİ YOK'::text sinif,
+         case when au.uretim_id is not null then 'kesin' else 'karar' end guven,
+         ua.uretim_id, ua.siparis_no, ua.proses,
+         format('proses_ilerleme tamamlandiMi=true; uretim_atamalari: %s atama, %s tamamlanmış%s',
+                coalesce(a.toplam, 0), coalesce(a.tamam, 0),
+                case when au.uretim_id is null then ' (üretimin hiç atama satırı yok: tablolara taşımadan önceki eski kayıt olabilir)' else '' end) ayrinti
+    from uretim_adim ua
+    left join atama a on a.uretim_id = ua.uretim_id and a.proses = ua.proses
+    left join atamali_uretim au on au.uretim_id = ua.uretim_id
+   where ua.adim_tamam and coalesce(a.tamam, 0) = 0
+),
+
+-- 2 · Üretim tamamlandı / stoğa eklendi, ama bu üretimin bu ürüne hiç (iptal edilmemiş) mamul girişi yok.
+s2 as (
+  select 'ÜRETİM TAMAM — MAMUL GİRİŞİ YOK'::text, 'kesin'::text, u.id, u.siparis_no, null::text,
+         format('asama=%s, stoga_eklendi_mi=%s, adet=%s; bu üretim + ürün için giriş hareketi 0', u.asama, u.stoga_eklendi_mi, u.adet)
+    from public.uretim u
+   where (u.asama = 'Tamamlandı' or coalesce(u.stoga_eklendi_mi, false)) and coalesce(u.adet, 0) > 0
+     and not exists (select 1 from stk s where s.uretim_id = u.id and s.urun_id = u.urun_id and s.miktar > 0)
+),
+
+-- 2b · Giriş var ama üretim adedinden az (fire / hurda / tamir meşru olabilir → karar).
+s2b as (
+  select 'ÜRETİM TAMAM — MAMUL GİRİŞİ ADETTEN AZ'::text, 'karar'::text, u.id, u.siparis_no, null::text,
+         format('adet=%s, giriş toplamı=%s (fark %s; hurda/tamir kayıtlarıyla karşılaştırın)', u.adet, g.giris, u.adet - g.giris)
+    from public.uretim u
+    join (select uretim_id, urun_id, sum(miktar) giris from stk where miktar > 0 group by uretim_id, urun_id) g
+      on g.uretim_id = u.id and g.urun_id = u.urun_id
+   where (u.asama = 'Tamamlandı' or coalesce(u.stoga_eklendi_mi, false)) and g.giris < coalesce(u.adet, 0)
+     and not coalesce(u.hurda_telafisi_mi, false)
+),
+
+-- 3 · Atama tamamlanmış, ama o adımın fiş numarası önekiyle (siparis_no-proses) hiç stok hareketi yok ve açıklamasında adım adı geçen
+--     işçilik de yok. Reçetede o adımda tüketim varsa kesin; yoksa (ücretsiz, tüketimsiz ara adım meşru olabilir) karar.
+s3 as (
+  select 'ATAMA TAMAM — ADIMIN HAREKETİ YOK'::text,
+         case when coalesce(ra.satir, 0) > 0 then 'kesin' else 'karar' end,
+         a.uretim_id, u.siparis_no, a.proses,
+         format('tamamlanmış atama: %s; reçetede bu adımda %s satır; stok hareketi (fiş öneki %s-%s) 0; işçilik 0',
+                a.tamam, coalesce(ra.satir, 0), u.siparis_no, a.proses)
+    from atama a
+    join public.uretim u on u.id = a.uretim_id
+    left join recete_adim ra on ra.urun_id = u.urun_id and ra.proses = a.proses
+   where a.tamam > 0
+     and not exists (select 1 from stk s where s.uretim_id = a.uretim_id and starts_with(coalesce(s.fis_id, ''), u.siparis_no || '-' || a.proses))
+     and not exists (select 1 from iscilik i where i.uretim_id = a.uretim_id and starts_with(coalesce(i.aciklama, ''), a.proses || ' '))
+),
+
+-- 4 · Eski yol fiş defteri (lst_kayit, tablo fis_defteri): kalemin hareketId'si sunucuda yok ya da iptal.
+s4 as (
+  select 'FİŞ KALEMİ — HAREKET YOK'::text, 'kesin'::text, l.veri->>'uretimId', coalesce(l.veri->>'siparisNo', ''), null::text,
+         format('fiş %s (%s, kaynak %s): kalem hareketId %s sunucuda %s', l.id, l.veri->>'tip', l.veri->>'kaynak', k->>'hareketId',
+                case when h.id is null then 'YOK' else 'İPTAL' end)
+    from public.lst_kayit l
+    cross join lateral jsonb_array_elements(case when jsonb_typeof(l.veri->'kalemler') = 'array' then l.veri->'kalemler' else '[]'::jsonb end) k
+    left join public.stk_hareket h on h.id = k->>'hareketId'
+   where l.tablo = 'fis_defteri' and not coalesce(l.iptal, false) and not coalesce((l.veri->>'iptal')::boolean, false)
+     and coalesce(k->>'hareketId', '') <> '' and (h.id is null or coalesce(h.iptal, false))
+),
+
+-- 5 · Üretime bağlı, iptal edilmemiş fiş başlığı (stk_fis) — hiç stok ya da cari satırı yok.
+s5 as (
+  select 'FİŞ BAŞLIĞI — SATIRSIZ'::text, 'kesin'::text, f.uretim_id, coalesce(f.siparis_no, ''), null::text,
+         format('stk_fis %s (%s, kaynak %s, %s): stk_hareket 0, car_hareket 0', f.id, f.tur, f.kaynak, to_char(f.tarih, 'YYYY-MM-DD HH24:MI'))
+    from public.stk_fis f
+   where f.uretim_id is not null and not f.iptal
+     and not exists (select 1 from public.stk_hareket h where h.fis_id = f.id)
+     and not exists (select 1 from public.car_hareket c where c.fis_id = f.id)
+),
+
+-- 6 · TERS YÖN (fiş defteri yolu, kesinti M): fis_kes tek işlemde hareket + atama + işçiliği yazdı, ardından giden ana satır (uretim
+--     PATCH) kayboldu → adımın bütün atamaları tamamlanmış, ana satır adımı hâlâ açık diyor. Kısmi teslimde (adet dolmadı) adım meşru
+--     olarak açık kalabileceği için karar.
+s6 as (
+  select 'ATAMALAR TAMAM — ANA SATIR ADIMI AÇIK'::text, 'karar'::text, ua.uretim_id, ua.siparis_no, ua.proses,
+         format('uretim_atamalari: %s atamanın %s tanesi tamamlanmış; proses_ilerleme tamamlandiMi=false (asama=%s, stoga_eklendi_mi=%s)',
+                a.toplam, a.tamam, u.asama, u.stoga_eklendi_mi)
+    from uretim_adim ua
+    join atama a on a.uretim_id = ua.uretim_id and a.proses = ua.proses
+    join public.uretim u on u.id = ua.uretim_id
+   where not ua.adim_tamam and a.toplam > 0 and a.tamam = a.toplam
+),
+
+hepsi (sinif, guven, uretim_id, siparis_no, proses, ayrinti) as (
+  select * from s1 union all select * from s2 union all select * from s2b
+  union all select * from s3 union all select * from s4 union all select * from s5 union all select * from s6
+),
+sinif_adi (ad, sira) as (values ('ADIM TAMAM — ATAMA TESLİMİ YOK', 1), ('ÜRETİM TAMAM — MAMUL GİRİŞİ YOK', 2),
+  ('ÜRETİM TAMAM — MAMUL GİRİŞİ ADETTEN AZ', 3), ('ATAMA TAMAM — ADIMIN HAREKETİ YOK', 4), ('FİŞ KALEMİ — HAREKET YOK', 5), ('FİŞ BAŞLIĞI — SATIRSIZ', 6), ('ATAMALAR TAMAM — ANA SATIR ADIMI AÇIK', 7))
+select '0 YOL'::text sinif, null::text guven, null::text uretim_id, null::text siparis_no, null::text proses,
+       (select format('fiş defteri: %s (fis_aktif=%s, fis_aktif_zamani=%s) — istemci (045) fis_aktif SÜTUNU varsa değerine bakmadan fiş defteri yolunu (fis_kes) kullanır; eski yol izleri kurulumdan önceki tarihlere düşmeli',
+                      case when to_jsonb(a) ? 'fis_aktif' then 'KURULU' else 'KURULU DEĞİL (teslimler eski yoldan)' end,
+                      coalesce(to_jsonb(a)->>'fis_aktif', '-'), coalesce(to_jsonb(a)->>'fis_aktif_zamani', '-'))
+          from public.stk_ayar a limit 1) ayrinti, 0 sira, 0 alt
+union all
+select '0 ÖZET', null, null, null, null,
+       format('%s: kesin %s, karar %s (taranan üretim %s, atama %s, fiş defteri kaydı %s)', sa.ad,
+              (select count(*) from hepsi h where h.sinif = sa.ad and h.guven = 'kesin'),
+              (select count(*) from hepsi h where h.sinif = sa.ad and h.guven = 'karar'),
+              (select count(*) from public.uretim), (select count(*) from public.uretim_atamalari),
+              (select count(*) from public.lst_kayit where tablo = 'fis_defteri')) ayrinti, 0 sira, sa.sira alt
+  from sinif_adi sa
+union all
+select sinif, guven, uretim_id, siparis_no, proses, ayrinti, 1, 0 from hepsi
+order by 7, 8, 2 desc, 4, 3, 1, 5;
