@@ -268,7 +268,7 @@ Kod değiştiği için 130 yeniden derlenmedi. İkinci düzende numaralar 140'ı
 (§8.7 a) kodu yine değiştirdi; üçüncü düzende numaralar 147'nin üstünden (167):
 #400 aday **1.744.148**, geri dönüş **1.744.149** (124 kodu); #401 **1.744.150** / 151; ambalaj 152 / 153; G2 hazırlık **1.744.154**.
 129–147 terk. **G3 korunur:** `surum.json` → 150'den önce **150 + Paket R 17** sınanır (kullanıcının "136 + R17" dediği kontrol; 136 terk
-edildiği için 150). 148 + R17 sınandı (§8.4); 150 + R17 yerelde 9/9 (#401 dalı, değerler 148 + R17 ile birebir) — önkoşul kalkmaz, yayın adımından
+edildiği için 150). 148 + R17 sınandı (§8.4); 150 + R17 yerelde 9/9 (#401 dalı `8a83d70`, değerler 148 + R17 ile birebir) — önkoşul kalkmaz, yayın adımından
 önce son derlemeyle yeniden koşulur.
 
 Bu turda da main'e birleştirme, 163 kurulumu, `surum.json` ve yayın YAPILMADI. Canlıya dokunulmadı.

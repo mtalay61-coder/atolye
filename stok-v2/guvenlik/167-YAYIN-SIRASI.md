@@ -52,8 +52,8 @@ Kurallar:
   149: `dcd23b7` + yalnız `015-sabitler.jsx` sürüm satırları; 131 ile farkı 5 satır (başlık, `SURUM`, `SURUM_TARIHI`, `SURUM_NOTU`, geçmiş
   kaydı, hata ekranındaki sürüm metni — hepsi sürüm metni).
 - **Yayın önkoşulu (G3, korunur):** #401'in adayı (150) + Paket R 17 (163 geri alınmış sunucu) adım 5'ten ÖNCE sınanır. #401
-  `055-recete.jsx`'i de değiştiriyor; 148 + R17 sınandı (169 §8.4). 150 + R17 yerelde #401 dalında sınanır
-  (`sonuc-ekran-tuketim-hassasiyet-1.744.150-r17.txt`; sonucu #401 PR'ında). Önkoşul KALKMAZ: #401 güncel main üzerine yeniden
+  `055-recete.jsx`'i de değiştiriyor; 148 + R17 sınandı (169 §8.4). 150 + R17 yerelde #401 dalının `8a83d70` derlemesiyle 9/9 geçti,
+  değerler 148 + R17 ile birebir (`sonuc-ekran-tuketim-hassasiyet-1.744.150-r17.txt`, #401 dalında). Önkoşul KALKMAZ: #401 güncel main üzerine yeniden
   kurulunca, yayın adımından önce aynı sınama o derlemeyle yeniden koşulur. Bu kontrol yapılmadan `surum.json` → 150 yapılmaz.
 
 ## #400 — inceleme özeti (birleştirme / kurulum / yayın onayı YOK)
@@ -112,6 +112,6 @@ Hiçbir adımın onayı yok. Her satır ayrı onay ister; geri dönüş satırla
 | 5 | `surum.json` → 1.744.150 | 4, #400 geri alınmamış olmalı, **ve G3 kontrolü (150 + R17) yapılmış olmalı** | 1.744.150 | `surum.json` → 151 (= 148 kodu; 163 dokunulmaz) | onay yok |
 | G1 | #400 geri alınır — `surum.json` **150'ye hiç çevrilmemişken** (adım 2–4 arası) | cihazlar en çok 148'de | 149 (124 kodu, derlendi) | 163 kuruluysa önce 163 geri al → buluttaki `surum` kaydı kontrol → `surum.json` → 149. #401 YAYINLANMAZ | — |
 | G2 | #400 geri alınır — `surum.json` **150'ye çevrildikten sonra** (adım 5 ve sonrası; #401 de geri alınıp 151'e dönülmüş olsa bile) | cihazlar 150'ye (ya da 151'e) geçmiş olabilir: 149 < 150 → **149'a kendiliğinden GEÇMEZLER** | **1.744.154** (hazırlık numarası, derlenmedi): 124 kodu (`dcd23b7`), farkı yalnız sürüm satırları | önce 163 geri al → buluttaki `surum` kaydı salt okur kontrol (154'den yüksekse etkisiz) → `surum.json` → 154. 149 ve 151 KULLANILMAZ (151 = 148 kodu, #400 içinde) | — |
-| G3 | Yalnız 163 geri alınır, istemci 150'de kalır | adım 5 | — | 163 geri al. 148 + R17 sınandı; **150 + R17 sınanmadı** (#401 `055-recete.jsx`'i de değiştiriyor) — **yayın önkoşulu**: adım 5'ten önce yapılır | — |
+| G3 | Yalnız 163 geri alınır, istemci 150'de kalır | adım 5 | — | 163 geri al. 148 + R17 sınandı; 150 + R17 yerelde 9/9 (`8a83d70`) — **yayın önkoşulu korunur**: adım 5'ten önce son derlemeyle yeniden yapılır | — |
 | 6 | Ambalaj (ayrı dal, başlamadı) | 5 + Planlama çekirdeği 056 | 152 / 153 | 153 = 150 kodu. Ambalaj yayınlandıktan sonra G2 gerekirse 154 de yetmeyebilir → o anki en yüksek numaranın üstü | başlamadı |
 | AÇIK | Proses Planlama kısmi iş düşürme; tek işlemde plan kaydı (sunucu) | 4'ten sonra ayrı dallar | 168 | 168 | açık iş, bu PR'larda YOK |
