@@ -476,6 +476,10 @@ const uretimProsesVer = useCallback((uretimId, prosesAdi, personelId, bedenMikta
     }
   }
 
+  // ESKİ YOL KAPISI (v1.744.155, 079 `eskiYolReceteKapisi`): kendiliğinden tamamlanan ara prosesin reçeteye bağlı tüketimi bulut kipinde eski
+  // yoldan asla yazılamaz (Paket R ≥ 17, KR091) — yerelde uygulanmadan, hiçbir şey yazılmadan durulur.
+  const _kapi = eskiYolReceteKapisi(stok, nextStok);
+  if (_kapi) { sonVerIletisi = `İş verilmedi — ${_kapi}`; showToast(sonVerIletisi); return false; }
   setStok(nextStok);
   setCariler(nextCariler);
   setUretim(nextUretim);
@@ -494,17 +498,21 @@ const uretimProsesVer = useCallback((uretimId, prosesAdi, personelId, bedenMikta
   // "VERİLDİ" İLETİSİ YAZMA SONUCUNA GÖRE (v1.744.41, inceleme 25): ileti yazmadan ÖNCE gösteriliyordu. İki cihaz aynı işi verince
   // ikincinin üretim satırı sürüm çakışmasıyla reddedilir (040: atama gönderilmez, bellek geri alınır) — o cihaz yine "verildi" görüyordu.
   // Artık: yazma tuttuysa "verildi"; tutmadıysa olan söylenir (çakışmada ayrıca turuncu şerit çıkar).
+  // ÜÇ DURUM (v1.744.155, 079 `eskiYolYazmaSonucu` — kullanıcı: "Kesin ret ile bekleyen işlemi ayır"): YAZMA_BEKLIYOR yalnız yazılamayan her
+  // tablo bekleyen defterde ve inceleme işaretsizse (kendiliğinden gidecek); sürüm çakışması / kalıcı ret / deftere girmeyen hata → false.
   return birlikteYaz(verYazmalari).then((r) => {
-    if (r && r.ok === false) {
-      const cakisma = (r.sonuclar || []).some((x) => x && x.cakisma);
-      showToast(cakisma
-        ? "İş VERİLEMEDİ — bu üretim az önce başka bir cihazda değişti (iş oradan verilmiş olabilir). Kaydınız gönderilmedi; sayfayı yenileyip güncel durumu kontrol edin."
-        : `İş verme buluta yazılamadı (${String(r.hata || "bilinmeyen hata").slice(0, 120)}) — bağlantı düzelince yeniden denenecek; ekrandaki hâl henüz kaydedilmiş değil.`);
-      // Çakışmada bellek geri alındı (040) → hiçbir şey değişmedi: false. Değilse iş yerelde verildi, yazma bekleyen defterde: YAZMA_BEKLIYOR (079).
-      return cakisma ? false : YAZMA_BEKLIYOR;
+    const sonuc = eskiYolYazmaSonucu(r, verYazmalari);
+    if (sonuc === true) { showToast(mesaj); return true; }
+    if (sonuc === YAZMA_BEKLIYOR) {
+      sonVerIletisi = `${CIHAZDA_BEKLIYOR}. İş bu cihazda verildi, buluta henüz gitmedi; bağlantı gelince kendiliğinden gönderilecek.`;
+      showToast(sonVerIletisi);
+      return YAZMA_BEKLIYOR;
     }
-    showToast(mesaj);
-    return true;
+    sonVerIletisi = sonuc.cakisma
+      ? "İş VERİLEMEDİ — bu üretim az önce başka bir cihazda değişti (iş oradan verilmiş olabilir). Kaydınız gönderilmedi; sayfayı yenileyip güncel durumu kontrol edin."
+      : `İş VERİLEMEDİ — sunucu reddetti (${String(sonuc.hata || "bilinmeyen hata").slice(0, 160)}). Kayıt kendiliğinden gönderilmeyecek; sayfayı yenileyip kontrol edin.`;
+    showToast(sonVerIletisi);
+    return false;
   });
 }, [uretim, stok, cariler, tanimlar, siparisler, stokRezervasyonlari, showToast, araProsesSunucuyaKes]);
 

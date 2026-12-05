@@ -157,7 +157,9 @@ const BEKLENEN = process.env.CIFT_BEKLE || "duzeltilmis";   // "duzeltilmis" | "
     k_("6 yeniden okutma: teslim edildi (1 tamamlanan)", fark(r6).tamam, 1);
     k_("7 sunucu reddi: 1. okutmada teslim YOK, \"KAYDEDİLMEDİ\" yazıldı, \"teslim edildi\" yazılmadı", [r7.ekran && r7.ekran.ilk.sayi.tamam - r7.once.tamam, (r7.ekran && r7.ekran.ilk.gunluk || []).some((x) => /KAYDEDİLMEDİ/.test(x)), (r7.ekran && r7.ekran.ilk.gunluk || []).some((x) => /teslim edildi/.test(x))], [0, true, false]);
     k_("7 ret kalkınca yeniden okutma: teslim edildi", fark(r7).tamam, 1);
-    k_("8 yazma reddi: 1. okutmada \"alındı\" YAZILMADI, \"KAYDEDİLMEDİ\" yazıldı", [(r8.ekran && r8.ekran.ilk.gunluk || []).some((x) => /çift alındı/.test(x)), (r8.ekran && r8.ekran.ilk.gunluk || []).some((x) => /KAYDEDİLMEDİ/.test(x))], [false, true]);
+    // v1.744.155: geçici yazma reddi (500) kayıt bekleyen defterde, kendiliğinden gönderilecek → "KAYDEDİLMEDİ" DEĞİL, "Cihazda bekliyor —
+    // yeniden okutmayın" (kullanıcı: "Sonradan otomatik gönderilecek kayda 'KAYDEDİLMEDİ' deme"). 148'de beklenen KAYDEDİLMEDİ'ydi.
+    k_("8 yazma reddi: 1. okutmada \"alındı\" ve \"KAYDEDİLMEDİ\" YAZILMADI, \"Cihazda bekliyor — yeniden okutmayın\" yazıldı", [(r8.ekran && r8.ekran.ilk.gunluk || []).some((x) => /çift alındı/.test(x)), (r8.ekran && r8.ekran.ilk.gunluk || []).some((x) => /KAYDEDİLMEDİ/.test(x)), (r8.ekran && r8.ekran.ilk.gunluk || []).some((x) => /Cihazda bekliyor — yeniden okutmayın/.test(x))], [false, false, true]);
     k_("8 ret anında sunucuda atama yok, yazma bekleyen defterde", [r8.ekran && r8.ekran.ilk.atama - r8.once.atama, (r8.ekran && r8.ekran.ilk.bekleyen || []).includes("uretim:siparisler")], [0, true]);
     k_("8 ret kalkınca defter gönderdi: tek atama, defter boş", [fark(r8).atama, (r8.ekran && r8.ekran.son.bekleyen || []).length], [1, 0]);
   }

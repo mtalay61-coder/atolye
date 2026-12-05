@@ -136,7 +136,10 @@ async function calistir() {
     // (20 çift başkasına kaldı)" yazıyordu — altındaki true'lar o hatayı kaydetmişti. İş yine yerelde verilir (elindeki 1, alınabilir 1).
     mesaj: /12 çift alındı/.test(document.body.innerText),
     kalanUyarisi: /20 çift başkasına kaldı/.test(document.body.innerText),
-    kaydedilmedi: /2001 · Kesim · İŞ KAYDEDİLMEDİ — İş verme buluta yazılamadı/.test(document.body.innerText),
+    // v1.744.155: kayıt bekleyen defterde ve kendiliğinden gönderilecek → "KAYDEDİLMEDİ" DEĞİL, "Cihazda bekliyor — yeniden okutmayın"
+    // (kullanıcı: "Sonradan otomatik gönderilecek kayda 'KAYDEDİLMEDİ' deme"). 148'deki kaydedilmedi: true o metnin kendisiydi.
+    kaydedilmedi: /2001 · Kesim · İŞ KAYDEDİLMEDİ/.test(document.body.innerText),
+    cihazdaBekliyor: /2001 · Kesim · 12 çift · Cihazda bekliyor — yeniden okutmayın/.test(document.body.innerText),
     // Kalan iş hâlâ alınabilir listesinde durmalı: ikinci kalfa için.
     halaAlinabilir: /Alabileceğim işler \(1\)/.test(document.body.innerText),
     elindeki: /Elimdeki işler \(1\)/.test(document.body.innerText),
@@ -147,7 +150,9 @@ async function calistir() {
   // kalfanın elindeki bohçanın etiketi "2001-1".
   await okut("2001-1");
   const teslimSonrasi = await sayfa.evaluate(() => ({
+    // v1.744.155: çevrimdışı teslim bekleyen defterde → "teslim edildi" değil "Cihazda bekliyor" (oturum listesine işaretli girer).
     mesaj: /12 çift teslim edildi/.test(document.body.innerText),
+    cihazdaBekliyor: /2001-1 · Kesim · 12 çift · Cihazda bekliyor — yeniden okutmayın/.test(document.body.innerText),
     elindeki: /Elimdeki işler \(0\)/.test(document.body.innerText),
   }));
   const teslimSonrasiAtama = (((await depoOku(sayfa, "uretim:siparisler")) || [])[0].prosesIlerleme[0].atamalar || [])[0] || {};
