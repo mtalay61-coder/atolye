@@ -359,6 +359,10 @@ Dosyalar: `sonuc-ekran-eski-yol-bekleyen-1.744.124.txt`, `-1.744.148.txt`, `-1.7
 - `altin-barkod-atolye.txt` (çevrimdışı senaryo): `kaydedilmedi` true → false; yeni `cihazdaBekliyor` true (iş alma ve parça teslimi);
   `teslimSonrasi.mesaj` ("12 çift teslim edildi") true → false. Parça miktarları 12 / 20, kalanı alma ve oturum özeti (12 çift · 1 parça)
   aynı. 148'deki `kaydedilmedi: true`, kendiliğinden gönderilecek kayda "KAYDEDİLMEDİ" diyen eski metnin kendisiydi.
+- `altin-ara-proses.txt`: senaryo iki koşu oldu. Asıl ölçüm fiş defteri KURULU sahte sunucuda (adımlar, poşet 47, rezervasyon 3/3, iki işçilik
+  eskisiyle aynı; fiş numaraları artık sunucudan: `ÜRT-261001/2`). Yeni `eskiYol` bölümü: fiş defteri kurulu değilken reçeteye bağlı ara proses
+  → "İş verilmedi — … fiş defterinden", Saya bekliyor, poşet 50, işçilik yok. Eski senaryo gerçek sunucuda olanaksız düzende koşuyordu
+  (KR091 yerel PG'de R9–R18 şablonlarının hepsinde var; istemcinin kabul ettiği en düşük sürüm R9).
 - `ekran-cift-okutma.js` 8. senaryo (üretim yazması 500 → defter → gönderilir): beklenen ileti "KAYDEDİLMEDİ" yerine "Cihazda bekliyor"
   oldu; defter 56 sn sonra gönderdi, tek atama.
 
@@ -375,4 +379,4 @@ Dosyalar: `sonuc-ekran-eski-yol-bekleyen-1.744.124.txt`, `-1.744.148.txt`, `-1.7
 | Geri dönüş SIRASI 155+R18 → 163 geri al → 155+R17 → 156+R17 | **14/14** (`sonuc-geri-donus-sirasi-155-156.txt`) |
 | Birim testleri (123 dosya, `birim-surum-sirasi` dahil) | ✗ 0 |
 | `senaryo-barkod-atolye` | altın bilinçli güncellendi (§8.8) |
-| `kosu.sh` temiz worktree | «TAM-KOSU» |
+| `kosu.sh` temiz worktree | **276/276 AYNI**, birim ✗ 0, çıkış 0, izlenen dosyalar değişmedi (`4f188e2`, `sonuc-tam-kosu-1.744.155.txt`). İlk koşu (`ced4aaa`) 275 AYNI + `ara-proses` FARKLI: senaryo fiş defteri kurulu değilken reçeteli ara proses tüketimi yazıyordu (gerçek sunucuda KR091, R9–R18); kapı doğru durdurdu, senaryo iki yola ayrıldı, altın bilinçli güncellendi |

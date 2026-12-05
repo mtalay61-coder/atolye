@@ -117,7 +117,7 @@ bekliyor — yeniden okutmayın" (defterde, kendiliğinden gidecek) / kesin ret.
 | Geri dönüş SIRASI 155+R18 → 163 geri al → 155+R17 → 156+R17 | **14/14** (`sonuc-geri-donus-sirasi-155-156.txt`) |
 | Birim testleri (123 dosya, `birim-surum-sirasi` dahil) | ✗ 0 |
 | `senaryo-barkod-atolye` | altın bilinçli güncellendi (§8.8) |
-| `kosu.sh` temiz worktree | «TAM-KOSU» |
+| `kosu.sh` temiz worktree | **276/276 AYNI**, birim ✗ 0, çıkış 0, izlenen dosyalar değişmedi (`4f188e2`, `sonuc-tam-kosu-1.744.155.txt`). İlk koşu (`ced4aaa`) 275 AYNI + `ara-proses` FARKLI: senaryo fiş defteri kurulu değilken reçeteli ara proses tüketimi yazıyordu (gerçek sunucuda KR091, R9–R18); kapı doğru durdurdu, senaryo iki yola ayrıldı, altın bilinçli güncellendi |
 
 **Testler — üçüncü düzen (yerel; kod 1.744.148; kayıt için):**
 | Sınama | Sonuç |
