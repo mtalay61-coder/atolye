@@ -256,6 +256,7 @@ Gerçek teslim (`ekran-ussu-katsayi.js`, barkodla, gerçek istemci):
 Kod değiştiği için 130 yeniden derlenmedi. Yeni numaralar o anki en yüksek numaranın (140) üstünden verildi (167, ikinci düzen):
 #400 aday **1.744.141**, geri dönüş **1.744.142** (124 kodu); #401 **1.744.143** / 144; ambalaj 145 / 146; G2 hazırlık **1.744.147**.
 129–140 terk. **G3 korunur:** `surum.json` → 143'ten önce **143 + Paket R 17** sınanır (kullanıcının "136 + R17" dediği kontrol; 136 terk
-edildiği için 143). 141 + R17 sınandı (§8.4); 143 + R17'nin yerel sonucu #401 PR'ında, ama önkoşul olarak yayın adımında yeniden koşulur.
+edildiği için 143). 141 + R17 sınandı (§8.4); 143 + R17 yerelde 9/9 (#401 dalı, değerler 141 + R17 ile birebir) — önkoşul kalkmaz, yayın adımından
+önce son derlemeyle yeniden koşulur.
 
 Bu turda da main'e birleştirme, 163 kurulumu, `surum.json` ve yayın YAPILMADI. Canlıya dokunulmadı.

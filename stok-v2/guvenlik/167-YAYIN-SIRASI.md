@@ -49,7 +49,9 @@ Kurallar:
   142: `dcd23b7` + yalnız `015-sabitler.jsx` sürüm satırları; 131 ile farkı 5 satır (başlık, `SURUM`, `SURUM_TARIHI`, `SURUM_NOTU`, geçmiş
   kaydı, hata ekranındaki sürüm metni — hepsi sürüm metni).
 - **Yayın önkoşulu (G3, korunur):** #401'in adayı (143) + Paket R 17 (163 geri alınmış sunucu) adım 5'ten ÖNCE sınanır. #401
-  `055-recete.jsx`'i de değiştiriyor; 141 + R17 sınandı (169 §5 / §8), 143 + R17 sınanmadı. Bu kontrol yapılmadan `surum.json` → 143 yapılmaz.
+  `055-recete.jsx`'i de değiştiriyor; 141 + R17 sınandı (169 §8.4). 143 + R17 yerelde #401 dalının `179f038` derlemesiyle 9/9 geçti, değerler
+  141 + R17 ile birebir (`sonuc-ekran-tuketim-hassasiyet-1.744.143-r17.txt`, #401 dalında). Önkoşul KALKMAZ: #401 güncel main üzerine yeniden
+  kurulunca, yayın adımından önce aynı sınama o derlemeyle yeniden koşulur. Bu kontrol yapılmadan `surum.json` → 143 yapılmaz.
 
 ## #400 — inceleme özeti (birleştirme / kurulum / yayın onayı YOK)
 
