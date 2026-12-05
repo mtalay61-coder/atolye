@@ -36,12 +36,13 @@
   "tabanHucreleri": "Taban | Siyah | 20 (41) | 12 (42) | 32 adet",
   "tabanSatirSayisi": 1
  },
- "kalaniAlma": true,
+ "kalaniAlma": false,
  "kismiAlma": {
   "elindeki": true,
   "halaAlinabilir": true,
-  "kalanUyarisi": true,
-  "mesaj": true
+  "kalanUyarisi": false,
+  "kaydedilmedi": true,
+  "mesaj": false
  },
  "parcaBarkodlari": [
   "2001-1",

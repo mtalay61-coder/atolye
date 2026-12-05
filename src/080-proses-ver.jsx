@@ -500,7 +500,8 @@ const uretimProsesVer = useCallback((uretimId, prosesAdi, personelId, bedenMikta
       showToast(cakisma
         ? "İş VERİLEMEDİ — bu üretim az önce başka bir cihazda değişti (iş oradan verilmiş olabilir). Kaydınız gönderilmedi; sayfayı yenileyip güncel durumu kontrol edin."
         : `İş verme buluta yazılamadı (${String(r.hata || "bilinmeyen hata").slice(0, 120)}) — bağlantı düzelince yeniden denenecek; ekrandaki hâl henüz kaydedilmiş değil.`);
-      return false;
+      // Çakışmada bellek geri alındı (040) → hiçbir şey değişmedi: false. Değilse iş yerelde verildi, yazma bekleyen defterde: YAZMA_BEKLIYOR (079).
+      return cakisma ? false : YAZMA_BEKLIYOR;
     }
     showToast(mesaj);
     return true;
@@ -510,7 +511,8 @@ const uretimProsesVer = useCallback((uretimId, prosesAdi, personelId, bedenMikta
   // KURAL TESPİTİ (v1.744.128): iş verirken kendiliğinden tamamlanan ara prosesin reçete tüketimi de sunucuda denetlenir — hesaptan önce
   // sunucunun tüketim kuralı sorulur (050 `receteTuketimKesin`). Okunamazsa iş VERİLMEZ (hiçbir şey yazılmaz), neden bildirilir.
   // DÖNÜŞ (v1.744.141): yalnız `true` = iş verildi ve kaydedildi. `ISLEM_SURUYOR` = aynı iş zaten veriliyor (bu çağrı hiçbir şey yapmadı).
-  // Başka her değer = verilmedi; neden `sonVerIletisi`nde (son bildirim). Barkod ekranı "alındı"yı yalnız `true`da yazar.
+  // `YAZMA_BEKLIYOR` (v1.744.148) = yerelde verildi, buluta yazılamadı, bekleyen defterde (kaydedildi sayılmaz). Başka her değer = verilmedi;
+  // neden `sonVerIletisi`nde (son bildirim). Barkod ekranı "alındı"yı yalnız `true`da yazar.
   return useCallback(async (uretimId, prosesAdi, ...kalan) => {
     const kilit = `${uretimId}|${prosesAdi}`;
     if (verKilidiRef.current.has(kilit)) { showToast("Bu iş zaten veriliyor — yanıt bekleniyor"); return ISLEM_SURUYOR; }
