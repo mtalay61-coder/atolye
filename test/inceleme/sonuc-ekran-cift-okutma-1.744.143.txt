@@ -1,0 +1,87 @@
+ekran-cift-okutma · istemci 1.744.143 · Paket R 18 · şablon b17_156_r18 · rct_surum gecikmesi 2500 ms · beklenti: duzeltilmis
+
+■ 1 · Barkod iş alma, aynı kod 120 ms arayla iki kez (kural yanıtı gecikmeli)
+  K4 önce  {"atama":0,"tamam":0,"fis":0,"hareket":0,"verilen":0}
+  K4 sonra {"atama":1,"tamam":0,"fis":0,"hareket":0,"verilen":8}
+  genel fark: atama 1 · fiş 0 · hareket 0 · rct_surum isteği 1 · fis_kes isteği 0
+  barkod günlüğü: K4 · Kesim · 8 çift alındı ‖ K4 · Kesim · zaten alınıyor — ilk okutmanın sonucu bekleniyor ‖ Hassas Usta girdi
+  bildirim: İşçilik gider kartları açılıp proseslere bağlandı (Finans › Gelir / Gider) ‖ Bu iş zaten veriliyor — yanıt bekleniyor ‖ 8 adet (36:1, 37:2, 38:2, 39:2, 40:1) Hassas Usta'a verildi
+  yazma istekleri: PATCH uretim 200×1 · POST rpc/alt_yaz 200×1 · HEAD uretim 204×1 · HEAD uretim_atamalari 204×1 · POST gunluk 201×1
+
+■ 2 · Barkod teslim, aynı parça 120 ms arayla iki kez (kural yanıtı gecikmeli)
+  K1 önce  {"atama":1,"tamam":0,"fis":0,"hareket":0,"verilen":8}
+  K1 sonra {"atama":1,"tamam":1,"fis":1,"hareket":27,"verilen":8}
+  genel fark: atama 0 · fiş 1 · hareket 27 · rct_surum isteği 2 · fis_kes isteği 1
+  barkod günlüğü: K1 · Kesim · 8 çift teslim edildi ‖ K1 · Kesim · zaten teslim ediliyor — ilk okutmanın sonucu bekleniyor ‖ Hassas Usta girdi
+  bildirim: ÜRT-261205001 · K1 tüm prosesler tamamlandı — mamul stoğa eklendi
+  yazma istekleri: POST rpc/fis_kes 200×1 · POST gunluk 201×2 · PATCH uretim 200×1 · HEAD uretim 204×1 · HEAD uretim_atamalari 204×1
+
+■ 3 · Kart İşi Ver, düğmeye 120 ms arayla iki kez (kural yanıtı gecikmeli)
+  C1 önce  {"atama":0,"tamam":0,"fis":0,"hareket":0,"verilen":0}
+  C1 sonra {"atama":1,"tamam":0,"fis":0,"hareket":0,"verilen":8}
+  genel fark: atama 1 · fiş 0 · hareket 0 · rct_surum isteği 1 · fis_kes isteği 0
+  bildirim: Bu iş zaten veriliyor — yanıt bekleniyor ‖ 8 adet (36:1, 37:2, 38:2, 39:2, 40:1) Hassas Usta'a verildi
+  yazma istekleri: PATCH uretim 200×1 · POST rpc/alt_yaz 200×1 · HEAD uretim 204×1 · HEAD uretim_atamalari 204×1 · POST gunluk 201×1
+
+■ 4 · Kart Teslim Al, düğmeye 120 ms arayla iki kez (kural yanıtı gecikmeli)
+  K2 önce  {"atama":1,"tamam":0,"fis":0,"hareket":0,"verilen":8}
+  K2 sonra {"atama":1,"tamam":1,"fis":1,"hareket":27,"verilen":8}
+  genel fark: atama 0 · fiş 1 · hareket 27 · rct_surum isteği 2 · fis_kes isteği 1
+  bildirim: ÜRT-261205002 · K2 tüm prosesler tamamlandı — mamul stoğa eklendi
+  yazma istekleri: POST rpc/fis_kes 200×1 · POST gunluk 201×2 · PATCH uretim 200×1 · HEAD uretim 204×1 · HEAD uretim_atamalari 204×1
+
+■ 5 · Barkod iş alma: kural sorgusu düşer (1. okutma) → yeniden okutma (ağ düzelmiş)
+  C2 önce  {"atama":0,"tamam":0,"fis":0,"hareket":0,"verilen":0}
+  C2 sonra {"atama":1,"tamam":0,"fis":0,"hareket":0,"verilen":8}
+  genel fark: atama 1 · fiş 0 · hareket 0 · rct_surum isteği 2 · fis_kes isteği 0
+  barkod günlüğü: C2 · Kesim · 8 çift alındı ‖ C2 · Kesim · İŞ KAYDEDİLMEDİ — İş verilemedi — hiçbir değişiklik yapılmadı (Sunucunun reçete tüketim kuralı okunamadı (bağlantı) — tüketim hesaplanmadı, hiçbir şey yazılmadı. Yeniden deneyin.) ‖ Hassas Usta girdi
+  bildirim: İş verilemedi — hiçbir değişiklik yapılmadı (Sunucunun reçete tüketim kuralı okunamadı (bağlantı) — tüketim hesaplanmadı, hiçbir şey yazılmadı. Yeniden deneyin.) ‖ 8 adet (36:1, 37:2, 38:2, 39:2, 40:1) Hassas Usta'a verildi
+  yazma istekleri: PATCH uretim 200×1 · POST rpc/alt_yaz 200×1 · HEAD uretim 204×1 · HEAD uretim_atamalari 204×1 · POST gunluk 201×1
+  ekran: {"ilk":{"gunluk":["C2 · Kesim · İŞ KAYDEDİLMEDİ — İş verilemedi — hiçbir değişiklik yapılmadı (Sunucunun reçete tüketim kuralı okunamadı (bağlantı) — tüketim hesaplanmadı, hiçbir şey yazılmadı. Yeniden deneyin.)","Hassas Usta girdi"],"atama":0}}
+
+■ 6 · Barkod teslim: fis_kes bağlantı hatası (1. okutma, istemcinin kendi denemeleri dahil) → ağ düzelir → yeniden okutma
+  K3 önce  {"atama":1,"tamam":0,"fis":0,"hareket":0,"verilen":8}
+  K3 sonra {"atama":1,"tamam":1,"fis":1,"hareket":27,"verilen":8}
+  genel fark: atama 0 · fiş 1 · hareket 27 · rct_surum isteği 4 · fis_kes isteği 5
+  barkod günlüğü: K3 · Kesim · 8 çift teslim edildi ‖ K3 · Kesim · TESLİM KAYDEDİLMEDİ — Teslim kaydedilemedi — hiçbir değişiklik yapılmadı (Failed to fetch — POST rpc/fis_kes · gövde 20 KB · adres 11 karakter). İş elinizde açık. ‖ Hassas Usta girdi
+  bildirim: Teslim kaydedilemedi — hiçbir değişiklik yapılmadı (Failed to fetch — POST rpc/fis_kes · gövde 20 KB · adres 11 karakter) ‖ ÜRT-261205003 · K3 tüm prosesler tamamlandı — mamul stoğa eklendi
+  yazma istekleri: POST gunluk 201×3 · POST rpc/fis_kes 200×1 · PATCH uretim 200×1 · HEAD uretim 204×1 · HEAD uretim_atamalari 204×1
+  ekran: {"ilk":{"gunluk":["K3 · Kesim · TESLİM KAYDEDİLMEDİ — Teslim kaydedilemedi — hiçbir değişiklik yapılmadı (Failed to fetch — POST rpc/fis_kes · gövde 20 KB · adres 11 karakter). İş elinizde açık.","Hassas Usta girdi"],"sayi":{"atama":1,"tamam":0,"fis":0,"hareket":0,"verilen":8},"fisDenemesi":4}}
+
+■ 7 · Barkod teslim: sunucu reddi (fis_kes 400) → ret kalkar → yeniden okutma
+  S6 önce  {"atama":1,"tamam":0,"fis":0,"hareket":0,"verilen":8}
+  S6 sonra {"atama":1,"tamam":1,"fis":1,"hareket":27,"verilen":8}
+  genel fark: atama 0 · fiş 1 · hareket 27 · rct_surum isteği 4 · fis_kes isteği 2
+  barkod günlüğü: S6 · Kesim · 8 çift teslim edildi ‖ S6 · Kesim · TESLİM KAYDEDİLMEDİ — Teslim kaydedilemedi — hiçbir değişiklik yapılmadı (Supabase 400: {"code":"P0001","message":"KR093 sınama reddi: tüketim satırı beklenenle aynı değil"}). İş elinizde açık. ‖ Hassas Usta girdi
+  bildirim: Teslim kaydedilemedi — hiçbir değişiklik yapılmadı (Supabase 400: {"code":"P0001","message":"KR093 sınama reddi: tüketim satırı beklenenle aynı değil"}) ‖ ÜRT-261205004 · S6 tüm prosesler tamamlandı — mamul stoğa eklendi
+  yazma istekleri: POST rpc/fis_kes 400×1 · POST gunluk 201×3 · POST rpc/fis_kes 200×1 · PATCH uretim 200×1 · HEAD uretim 204×1 · HEAD uretim_atamalari 204×1
+  ekran: {"ilk":{"gunluk":["S6 · Kesim · TESLİM KAYDEDİLMEDİ — Teslim kaydedilemedi — hiçbir değişiklik yapılmadı (Supabase 400: {\"code\":\"P0001\",\"message\":\"KR093 sınama reddi: tüketim satırı beklenenle aynı değil\"}). İş elinizde açık.","Hassas Usta girdi"],"sayi":{"atama":1,"tamam":0,"fis":0,"hareket":0,"verilen":8}}}
+
+■ 8 · Barkod iş alma: üretim yazması reddi (500) → ret kalkar → bekleyen defter gönderir
+  S4 önce  {"atama":0,"tamam":0,"fis":0,"hareket":0,"verilen":0}
+  S4 sonra {"atama":1,"tamam":0,"fis":0,"hareket":0,"verilen":8}
+  genel fark: atama 1 · fiş 0 · hareket 0 · rct_surum isteği 1 · fis_kes isteği 0
+  barkod günlüğü: S4 · Kesim · İŞ KAYDEDİLMEDİ — İş verme buluta yazılamadı (Supabase 500: {"message":"sınama: yazma reddi"}) — bağlantı düzelince yeniden denenecek; ekrandaki hâl henüz kaydedilmiş değil. ‖ Hassas Usta girdi
+  bildirim: İş verme buluta yazılamadı (Supabase 500: {"message":"sınama: yazma reddi"}) — bağlantı düzelince yeniden denenecek; ekrandaki hâl henüz kaydedilmiş değil. ‖ Bekleyen kayıtların hepsi buluta gönderildi
+  yazma istekleri: PATCH uretim 500×1 · PATCH uretim 200×1 · POST rpc/alt_yaz 200×1 · HEAD uretim 204×1 · HEAD uretim_atamalari 204×1 · POST gunluk 201×1
+  ekran: {"ilk":{"gunluk":["S4 · Kesim · İŞ KAYDEDİLMEDİ — İş verme buluta yazılamadı (Supabase 500: {\"message\":\"sınama: yazma reddi\"}) — bağlantı düzelince yeniden denenecek; ekrandaki hâl henüz kaydedilmiş değil.","Hassas Usta girdi"],"atama":0,"bekleyen":["uretim:siparisler"]},"defterGonderdi":"56 sn sonra","son":{"atama":1,"bekleyen":[]}}
+
+■ DEĞERLENDİRME
+  fark (atama / tamamlanan / fiş / hareket): 1 {"atama":1,"tamam":0,"fis":0,"hareket":0} · 2 {"atama":0,"tamam":1,"fis":1,"hareket":27} · 3 {"atama":1,"tamam":0,"fis":0,"hareket":0} · 4 {"atama":0,"tamam":1,"fis":1,"hareket":27}
+  ✓ 1 barkod iş alma çift okutma: TEK atama yazıldı
+  ✓ 1 barkod günlüğü: tek "alındı" + ikinci okutma "sürüyor" bildirimi
+  ✓ 2 barkod teslim çift okutma: tek teslim (1 tamamlanan, 1 iptalsiz fiş grubu)
+  ✓ 2 ikinci okutma "KAYDEDİLMEDİ" YAZMADI, "bekleniyor" yazdı
+  ✓ 1 ikinci okutma tek üretim yazması (PATCH uretim ×1)
+  ✓ 3 kart İşi Ver çift basış: TEK atama
+  ✓ 4 kart Teslim Al çift basış: tek teslim
+  ✓ 5 kural düşünce: 1. okutmada atama YOK ve "alındı" YAZILMADI
+  ✓ 5 yeniden okutma (ağ düzelmiş): iş verildi, tek atama
+  ✓ 6 fis_kes düşünce: 1. okutmada teslim YOK, "KAYDEDİLMEDİ" yazıldı
+  ✓ 6 yeniden okutma: teslim edildi (1 tamamlanan)
+  ✓ 7 sunucu reddi: 1. okutmada teslim YOK, "KAYDEDİLMEDİ" yazıldı, "teslim edildi" yazılmadı
+  ✓ 7 ret kalkınca yeniden okutma: teslim edildi
+  ✓ 8 yazma reddi: 1. okutmada "alındı" YAZILMADI, "KAYDEDİLMEDİ" yazıldı
+  ✓ 8 ret anında sunucuda atama yok, yazma bekleyen defterde
+  ✓ 8 ret kalkınca defter gönderdi: tek atama, defter boş
+SONUÇ: 16 geçti · 0 kaldı
