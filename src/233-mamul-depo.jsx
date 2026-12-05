@@ -9,8 +9,10 @@
 //
 // MAMUL DEPOSUNDA BİR ÇİFTİN GEÇEBİLECEĞİ HALLER:
 //   stok      → depoda duran (ürün varyantının miktarı)
-//   kolide    → fiziken depoda ama HAZIR bir koliye konmuş; başkasına satılamaz
-//   serbest   → stok − kolide
+//   kolide    → fiziken depoda, AKTİF bir siparişin HAZIR kolisinde; başkasına satılamaz
+//   belirsiz  → fiziken depoda, Hazır kolide ama koli hiçbir aktif siparişe kesin bağlanamıyor (056 `koliStokDurumu` "belirsiz"):
+//               YALNIZ kullanılabilir (serbest) hesaptan dışlanır, kimseye ayrılmaz — fiziksel stok ve hareketler DEĞİŞMEZ (5 Aralık)
+//   serbest   → stok − kolide − belirsiz (kullanılabilir)
 //   üretimde  → henüz stoğa girmemiş, üretimi süren
 //   talep     → satış siparişlerinde karşılanmamış kalan
 //   açık      → talep − (o siparişin kolisindeki) − serbest − üretimde  (pozitifse ÜRETİLMESİ gereken)
@@ -40,14 +42,14 @@ function mamulDeposuDurumu(stok, siparisler, uretim, koliler) {
         };
         satirlar.push(satir);
       }
-      satir.hucreler[v.beden] = { stok: v.miktar || 0, kolide: 0, uretimde: 0, talep: 0, koliyleAyrilan: 0 };
+      satir.hucreler[v.beden] = { stok: v.miktar || 0, kolide: 0, belirsiz: 0, uretimde: 0, talep: 0, koliyleAyrilan: 0 };
     });
   });
 
   const hucre = (urunId, renk, beden) => {
     const satir = satirlar.find((x) => x.anahtar === anahtarla(urunId, renk));
     if (!satir) return null;
-    if (!satir.hucreler[beden]) satir.hucreler[beden] = { stok: 0, kolide: 0, uretimde: 0, talep: 0, koliyleAyrilan: 0 };
+    if (!satir.hucreler[beden]) satir.hucreler[beden] = { stok: 0, kolide: 0, belirsiz: 0, uretimde: 0, talep: 0, koliyleAyrilan: 0 };
     return satir.hucreler[beden];
   };
 
@@ -72,15 +74,16 @@ function mamulDeposuDurumu(stok, siparisler, uretim, koliler) {
     // KOLİ DURUMU ORTAK KURALDAN (056 `koliStokDurumu`, Planlama ile aynı — 4 Aralık): Hazır olmayan (sevk edilmiş) koli düşmez;
     // SİPARİŞİ İPTAL EDİLMİŞ KOLİ (v1.512.0 — kullanıcı: "oluşan stok serbest stoğa düşer") yalnız sevk izi yoksa, başka aktif
     // siparişe (237 doğrudan / üretim / cari + içerik, ya da üretim emrinin rezervasyonu) çözülmüyorsa ve işaretli sipariş GERÇEKTEN
-    // iptalse serbest. Belirsiz koli "kolide" sayılır, kimseye ayrılmaz.
+    // iptalse serbest. Belirsiz koli AYRI sayılır ("belirsiz"): kullanılabilirden dışlanır, kimseye ayrılmaz; stok kaydına dokunulmaz.
     const kd = koliStokDurumu(ko, siparisler, uretim);
     if (kd.durum === "sevk" || kd.durum === "serbest") return;
     const sp = kd.siparis;
     (ko.kalemler || []).forEach((k) => {
       const h = hucre(k.urunId, k.renk, k.beden);
       if (!h) return;
+      if (!(sp && sp.tip === "Satış")) { h.belirsiz += k.adet || 0; return; }
       h.kolide += k.adet || 0;
-      if (sp && sp.tip === "Satış") {
+      {
         const a = kalanAnahtari(sp.id, k.urunId, k.renk, k.beden);
         const ayrilan = Math.min(k.adet || 0, siparisKalani.get(a) || 0);
         if (ayrilan > 0) { h.koliyleAyrilan += ayrilan; siparisKalani.set(a, (siparisKalani.get(a) || 0) - ayrilan); }
@@ -114,12 +117,13 @@ function mamulDeposuDurumu(stok, siparisler, uretim, koliler) {
   });
 
   satirlar.forEach((satir) => {
-    satir.toplam = { stok: 0, kolide: 0, serbest: 0, uretimde: 0, talep: 0, acik: 0 };
+    satir.toplam = { stok: 0, kolide: 0, belirsiz: 0, serbest: 0, uretimde: 0, talep: 0, acik: 0 };
     Object.values(satir.hucreler).forEach((h) => {
-      h.serbest = stokYuvarla(h.stok - h.kolide);
+      h.serbest = stokYuvarla(h.stok - h.kolide - h.belirsiz);
       h.acik = Math.max(0, stokYuvarla(h.talep - h.koliyleAyrilan - h.serbest - h.uretimde));
       satir.toplam.stok += h.stok;
       satir.toplam.kolide += h.kolide;
+      satir.toplam.belirsiz += h.belirsiz;
       satir.toplam.serbest += h.serbest;
       satir.toplam.uretimde += h.uretimde;
       satir.toplam.talep += h.talep;
@@ -149,10 +153,10 @@ function MamulDeposu({ stok, siparisler, uretim, koliler, onGoToUrun }) {
   });
 
   const genelToplam = tumSatirlar.reduce((t, s) => ({
-    stok: t.stok + s.toplam.stok, kolide: t.kolide + s.toplam.kolide,
+    stok: t.stok + s.toplam.stok, kolide: t.kolide + s.toplam.kolide, belirsiz: t.belirsiz + s.toplam.belirsiz,
     talep: t.talep + s.toplam.talep, acik: t.acik + s.toplam.acik,
     uretimde: t.uretimde + s.toplam.uretimde,
-  }), { stok: 0, kolide: 0, talep: 0, acik: 0, uretimde: 0 });
+  }), { stok: 0, kolide: 0, belirsiz: 0, talep: 0, acik: 0, uretimde: 0 });
 
   const suzgecler = [
     { key: "tumu", ad: "Tümü" },
@@ -192,6 +196,7 @@ function MamulDeposu({ stok, siparisler, uretim, koliler, onGoToUrun }) {
         ))}
         <span className="mono" style={{ marginLeft: "auto", fontSize: 12, color: "var(--erp-text-2)" }}>
           stok <b>{genelToplam.stok}</b> · kolide <b>{genelToplam.kolide}</b> ·
+          {genelToplam.belirsiz > 0 && <span data-mamul-belirsiz-toplam title="Hiçbir aktif siparişe kesin bağlanamayan hazır koli: yalnız kullanılabilir stoktan dışlandı, stok kaydı değişmedi"> belirsiz koli <b>{genelToplam.belirsiz}</b> ·</span>}
           {" "}üretimde <b>{genelToplam.uretimde}</b> · talep <b>{genelToplam.talep}</b> ·
           {" "}açık <b style={{ color: genelToplam.acik > 0 ? "#6B3FA0" : "var(--erp-primary)" }}>{genelToplam.acik}</b>
         </span>
@@ -241,6 +246,8 @@ function MamulDeposu({ stok, siparisler, uretim, koliler, onGoToUrun }) {
                       {[
                         { ad: "Stok", alan: "stok", renk: "var(--erp-text)" },
                         { ad: "Kolide", alan: "kolide", renk: "var(--erp-brown)" },
+                        // Yalnız bu modelde belirsiz koli varsa görünür (yoksa tablo eskisi gibi).
+                        ...(s.toplam.belirsiz > 0 ? [{ ad: "Belirsiz koli", alan: "belirsiz", renk: "var(--erp-warn)" }] : []),
                         { ad: "Serbest", alan: "serbest", renk: "var(--erp-primary)" },
                         { ad: "Üretimde", alan: "uretimde", renk: "var(--erp-info)" },
                         { ad: "Talep", alan: "talep", renk: "var(--erp-text-2)" },

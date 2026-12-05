@@ -1269,6 +1269,31 @@ function SiparisCard({ mobilBolumAyari, showToast, siparis, cariler, stok, stokR
                         </div>
                       )}
 
+                      {/* MAMUL STOK DÖKÜMÜ (5 Aralık — kullanıcı: "Toplam, ayrılmış, serbest ve belirsiz miktarlar ayrı gösterilsin"): planlanmamış
+                          kalemin varyantında fiziksel toplam = siparişlere ayrılmış (hazır koli / planlı üretimin stoğa giren malı) + belirsiz koli +
+                          serbest (kullanılabilir). Belirsiz koli YALNIZ kullanılabilir hesaptan dışlanır; fiziksel stok ve hareketler değişmez. */}
+                      {(() => {
+                        const gorulen = new Set();
+                        const dokumler = (ihtiyac ? ihtiyac.kalemDurumu || [] : []).filter((d) => d.stokDokumu && (d.stokDokumu.toplam > 0 || d.stokDokumu.belirsiz > 0)).map((d) => {
+                          const k = (siparis.kalemler || []).find((x) => x.id === d.kalemId) || {};
+                          return { ad: `${k.urunAd || ""} ${k.renk || ""} ${k.beden || ""}`.replace(/\s+/g, " ").trim(), ...d.stokDokumu };
+                        }).filter((x) => !gorulen.has(x.ad) && gorulen.add(x.ad));
+                        if (!dokumler.length) return null;
+                        return (
+                          <div data-ihtiyac-stok-dokumu style={{ fontSize: 11, color: "var(--erp-text-2)", marginBottom: 8, lineHeight: 1.6 }}>
+                            <b>Mamul stok dökümü</b> (hesap — fiziksel stok ve hareketler değişmez):
+                            {dokumler.map((x) => (
+                              <div key={x.ad} className="mono" data-ihtiyac-stok-dokumu-satir>
+                                {x.ad}: toplam {x.toplam} · siparişe ayrılmış {x.ayrilmis} · belirsiz koli {x.belirsiz} · serbest (kullanılabilir) {x.serbest}
+                              </div>
+                            ))}
+                            {dokumler.some((x) => x.belirsiz > 0) && (
+                              <div data-ihtiyac-belirsiz-not>Belirsiz koli yalnız kullanılabilir stok hesabından dışlandı: kimseye ayrılmadı, fiziken depoda ve stok kaydında duruyor.</div>
+                            )}
+                          </div>
+                        );
+                      })()}
+
                       {/* HESAP KESİN DEĞİL: bağ / kayıt eksik (bağlı emir yok, teslim kaydı yok, kutu seçilmemiş …). Sayı yine
                           gösterilir (bilinmeyen iş yapılmamış sayılır), sıfıra çekilmez; nedenleri burada. */}
                       {(ihtiyac.kesin === false || ihtiyac.kalemler.some((x) => x.kesin === false)) && (

@@ -69,3 +69,8 @@ kayıt defterine yazar (v1.556) — bu korumalar kalır; ama üçü arasında b�
 1. #400 → #401 yayın sırası (167). 2. Bölüm 1 (yalnız istemci, sunucusuz) ayrı dal, 167 tablosuna yeni numara. 3. Bölüm 2 sunucu paketi
    + istemci, ayrı dal, kurulum ve geri dönüş planıyla. 4. Ambalaj dalı, Planlama çekirdeğine (056) bağlandıktan sonra.
 Hiçbiri tamamlanmadan "Planlama bütünlüğü kapandı" denmez.
+
+## 4. Küçük açık (5 Aralık, #401 dördüncü tur)
+
+`src/236-depo-okut.jsx` (derlenmiş `React.createElement` hâlinde) 233'ün Mamul Deposu tablosunu okuyor; 1.744.136'da eklenen
+"Belirsiz koli" satırını göstermiyor (serbest sayı doğru, belirsiz ayrı yazmıyor). Dokunulursa CLAUDE.md gereği JSX'e çevrilir.

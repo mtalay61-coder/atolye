@@ -259,7 +259,10 @@ function ihtiyacNedenMetni(n) { const { bag, varsayim } = ihtiyacNedenAyir(n); r
 //                  sipariş kimliği yok, iptal işareti var VE işaretli sipariş gerçekten iptal (ya da silinmiş). Mal fiziken depoda, kimseye
 //                  söz verilmemiş (088 v1.512.0 kuralı).
 //   "belirsiz"   → hiçbiri kesinleşmiyor (iptal işareti yok, işaretli sipariş iptal değil, Hazır koli üstünde sevk izi …): TEMKİNLİ —
-//                  serbestten düşülür (stok başkasına vaat edilmez) ama hiçbir siparişe ayrılmaz; neden yazılır.
+//                  YALNIZ KULLANILABİLİR (serbest) STOK HESABINDAN DIŞLANIR (başkasına vaat edilmez), hiçbir siparişe ayrılmaz, neden
+//                  yazılır. FİZİKSEL STOK MİKTARI VE HAREKETLER DEĞİŞMEZ: bu işlev ve çağıranları yalnız okur, hiçbir şey yazmaz
+//                  (kullanıcı, 5 Aralık: "yalnız kullanılabilir stok hesabından dışlanmalı; fiziksel stok miktarı veya hareketleri
+//                  değiştirilmemeli. Toplam, ayrılmış, serbest ve belirsiz miktarlar ayrı gösterilsin").
 function koliStokDurumu(ko, siparisler, uretim) {
   if (!ko) return { durum: "belirsiz", siparis: null, neden: "koli kaydı yok" };
   if ((ko.durum || "Hazır") !== "Hazır") return { durum: "sevk", siparis: null, neden: `koli durumu "${ko.durum}"` };
@@ -293,16 +296,24 @@ function ortakIhtiyacHesapla(siparisler, stok, uretim, stokRez, koliler) {
   // MAMUL ARZI — planlanmamış kalemler serbest ürün stoğundan karşılanır. Ürün stoğundan, üretimi bitip henüz sevk edilmemiş
   // (planlı kalemlere ait) çiftler önce düşülür: onlar o siparişin malıdır. Eksi ürün stoğu 0 sayılır.
   const mamulSerbest = new Map();
+  // STOK DÖKÜMÜ (yalnız hesap, 5 Aralık): fiziksel toplam = siparişe ayrılmış (aktif siparişin hazır kolisi + planlı kalemin üretilip
+  // stoğa girmiş malı) + belirsiz koli + kullanılabilir (serbest). Fiziksel miktar (`variants.miktar`) ve hareketler OKUNUR, değişmez.
+  const mamulDokum = new Map();   // anahtar → { toplam, ayrilmis, belirsiz }
+  const dokumAl = (a) => { if (!mamulDokum.has(a)) mamulDokum.set(a, { toplam: 0, ayrilmis: 0, belirsiz: 0 }); return mamulDokum.get(a); };
   (stok || []).forEach((p) => {
     if (p.kategori !== "Mamul") return;
-    (p.variants || []).forEach((v) => mamulSerbest.set(`${p.id}|${stokAnahtarNrm(v.renk)}|${stokAnahtarNrm(v.beden)}`, Math.max(0, Number(v.miktar) || 0)));
+    (p.variants || []).forEach((v) => {
+      const a = `${p.id}|${stokAnahtarNrm(v.renk)}|${stokAnahtarNrm(v.beden)}`;
+      mamulSerbest.set(a, Math.max(0, Number(v.miktar) || 0));
+      dokumAl(a).toplam = stokYuvarla(dokumAl(a).toplam + Math.max(0, Number(v.miktar) || 0));
+    });
   });
   // HAZIR KOLİDEKİ MAL SERBEST DEĞİL (233 Mamul Deposu ile aynı kural): fiziken depoda ama bir siparişe söz verilmiş.
   // GERÇEK AYIRMA = SİPARİŞİN KENDİ HAZIR KOLİSİ (mevcut ayırma işlemi; 233 `koliyleAyrilan` ile aynı çözüm, 237 `koliSiparisiniCoz`).
   // Yalnız o, kalemi "koliye ayrıldı" yapar. Serbest stoktan yapılan pay ise HESAPTIR (aşağıda "serbest stoktan karşılanabilir"):
   // hiçbir şey ayırmaz, stok bir başka işe gidebilir — gerçek ayırma yine koli / rezervasyon işlemiyle yapılır.
   // Kolinin durumu `koliStokDurumu`ndan (233 ile ortak): iptal siparişin kolisi yalnız bütün denetimler geçerse serbest; belirsiz koli
-  // serbestten düşer ama kimseye ayrılmaz (temkinli yön).
+  // yalnız KULLANILABİLİR hesaptan dışlanır, kimseye ayrılmaz (temkinli yön) — fiziksel stok ve hareketler değişmez.
   const koliAyrilan = new Map();   // `${siparisId}|${urunId}|${renk}|${beden}` → hazır kolideki adet
   (koliler || []).forEach((ko) => {
     const kd = koliStokDurumu(ko, tumSiparisler, emirler);
@@ -311,8 +322,9 @@ function ortakIhtiyacHesapla(siparisler, stok, uretim, stokRez, koliler) {
     (ko.kalemler || []).forEach((k) => {
       const a = `${k.urunId}|${stokAnahtarNrm(k.renk)}|${stokAnahtarNrm(k.beden)}`;
       const adet = Number(k.adet) || 0;
-      if (mamulSerbest.has(a)) mamulSerbest.set(a, Math.max(0, mamulSerbest.get(a) - adet));
-      if (sp && sp.tip === "Satış") koliAyrilan.set(`${sp.id}|${a}`, (koliAyrilan.get(`${sp.id}|${a}`) || 0) + adet);
+      if (mamulSerbest.has(a)) mamulSerbest.set(a, Math.max(0, mamulSerbest.get(a) - adet));   // kullanılabilir hesaptan dışla (yazma yok)
+      if (sp && sp.tip === "Satış") { koliAyrilan.set(`${sp.id}|${a}`, (koliAyrilan.get(`${sp.id}|${a}`) || 0) + adet); dokumAl(a).ayrilmis = stokYuvarla(dokumAl(a).ayrilmis + adet); }
+      else dokumAl(a).belirsiz = stokYuvarla(dokumAl(a).belirsiz + adet);
     });
   });
   satislar.forEach((s) => (s.kalemler || []).forEach((k) => {
@@ -323,7 +335,11 @@ function ortakIhtiyacHesapla(siparisler, stok, uretim, stokRez, koliler) {
     const giren = (_uretimStogaGiren(u) || {})[k.beden] || 0;
     const a = `${k.urunId}|${stokAnahtarNrm(k.renk)}|${stokAnahtarNrm(k.beden)}`;
     if (mamulSerbest.has(a)) mamulSerbest.set(a, Math.max(0, mamulSerbest.get(a) - Math.min(kalan, giren)));
+    dokumAl(a).ayrilmis = stokYuvarla(dokumAl(a).ayrilmis + Math.min(kalan, giren));
   }));
+  // Dökümün kullanılabilir kısmı paylaştırmadan ÖNCE sabitlenir: ekranda "serbest" = siparişlere dağıtılabilir toplam.
+  const stokDokumu = (a) => { const d = mamulDokum.get(a) || { toplam: 0, ayrilmis: 0, belirsiz: 0 };
+    return { toplam: d.toplam, ayrilmis: d.ayrilmis, belirsiz: d.belirsiz, serbest: stokYuvarla(Math.max(0, d.toplam - d.ayrilmis - d.belirsiz)) }; };
 
   [...satislar].sort((a, b) => String(a.tarih || "").localeCompare(String(b.tarih || "")) || String(a.siparisNo || "").localeCompare(String(b.siparisNo || ""))).forEach((s) => {
     const t = { id: `s:${s.id}`, tur: "siparis", siparisId: s.id, siparisNo: s.siparisNo, tarih: s.tarih || "", satirlar: new Map(), uretimPlanli: new Map(),
@@ -380,7 +396,7 @@ function ortakIhtiyacHesapla(siparisler, stok, uretim, stokRez, koliler) {
       const uretilecek = kalan - mamuldenKarsilanan;
       t.kalemDurumu.push({ kalemId: k.id,
         durum: uretilecek > 0 ? "planlanmadı" : serbesttenKarsilanabilir > 0 ? "serbest stoktan karşılanabilir" : "koliye ayrıldı",
-        koliyeAyrilan, serbesttenKarsilanabilir, mamuldenKarsilanan, uretilecek });
+        koliyeAyrilan, serbesttenKarsilanabilir, mamuldenKarsilanan, uretilecek, stokDokumu: stokDokumu(ma) });
       if (uretilecek <= 0) return;
       if (!urun || !Array.isArray(urun.recete) || !urun.recete.length) { neden(`${k.urunAd || "kalem"}: reçetesi yok — hammadde ihtiyacı hesaplanamadı`); return; }
       const satirlar = urun.recete.filter((r) => receteSatiriMamulRenginde(r, k.urunId, k.renk, k.renkId) && _ihtiyacSatirBedeneUyar(r, k.urunId, k.beden, { [k.beden]: k.olcuId }));
@@ -554,5 +570,5 @@ function ortakIhtiyacHesapla(siparisler, stok, uretim, stokRez, koliler) {
     const d = tid && k ? k.satirlar.find((x) => x.talepId === tid) : null;
     return { talepId: tid, ihtiyac: d ? d.ihtiyac : 0 };
   };
-  return { talepler, anahtarlar, siparis, toplam, defterIhtiyaci };
+  return { talepler, anahtarlar, siparis, toplam, defterIhtiyaci, mamulStokDokumu: (urunId, renk, beden) => stokDokumu(`${urunId}|${stokAnahtarNrm(renk)}|${stokAnahtarNrm(beden)}`) };
 }

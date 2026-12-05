@@ -22,18 +22,18 @@ Ek iki koşul (koddan):
 |---|---|---|---|---|---|---|---|
 | 0 | (yayında) | main `dcd23b7` | 1.744.124 | — | — | Paket R 17 | — |
 | 1 | Tüketim hassasiyeti | `claude/tuketim-hassasiyet`, #400 | **1.744.130** | **1.744.131** | 1.744.124 (fark yalnız sürüm satırları) | 163 → Paket R 18 (istemciden SONRA) | önce 163 geri al, sonra `surum.json` → 131 |
-| 2 | Planlama bütünlüğü | `claude/planlama-butunluk`, #401 (taslak) | **1.744.134** (derlendi, `cf035c7e…5838`) | **1.744.135** (derlenmedi: #400 main'e girince 130 kodundan) | 1.744.130 (#400 hâli) | yok | `surum.json` → 135 |
-| 3 | Ambalaj | ayrı yerel dal (başlamadı) | 1.744.136 | 1.744.137 | 1.744.134 | belirlenecek | belirlenecek |
+| 2 | Planlama bütünlüğü | `claude/planlama-butunluk`, #401 (taslak) | **1.744.136** (derlendi, `fd1e46c8…eb7`) | **1.744.137** (derlenmedi: #400 main'e girince 130 kodundan) | 1.744.130 (#400 hâli) | yok | `surum.json` → 137 |
+| 3 | Ambalaj | ayrı yerel dal (başlamadı) | 1.744.138 | 1.744.139 | 1.744.136 | belirlenecek | belirlenecek |
 
-Boş bırakılan numaralar: **1.744.129** (eski geri dönüş, adaydan düşüktü), **1.744.132 / 1.744.133** (#401 ilk derlemesi 132'ydi; yayınlanmadı, yeni kodla aynı numarayı yeniden derlemeyi `yap.sh` engeller → 134). Hiçbiri `surum.json`'a yazılmaz.
+Boş bırakılan numaralar: **1.744.129** (eski geri dönüş, adaydan düşüktü), **1.744.132 / 1.744.133** ve **1.744.134 / 1.744.135** (#401'in ilk iki derlemesi 132 ve 134'tü; yayınlanmadı, yeni kodla aynı numarayı yeniden derlemeyi `yap.sh` engeller → 136, 5 Aralık). 132 ve 134 HTML'leri #401 dalında durur, hiçbir yere yönlendirilmez. Hiçbiri `surum.json`'a yazılmaz.
 
 Kurallar:
-- #401, #400 main'e girdikten sonra güncel main üzerine yeniden kurulur; numarası değişmez (134), çünkü 131 #400'ün geri dönüşüne ayrıldı.
+- #401, #400 main'e girdikten sonra güncel main üzerine yeniden kurulur; numarası değişmez (136), çünkü 131 #400'ün geri dönüşüne ayrıldı.
   #401 dalı #400 dalını birleştirdi (bu belge, `birim-surum-sirasi.js` ve 130 / 131 HTML'leri #401'de de aynı parmak iziyle durur).
 - **#400 geri alındıktan sonra** #401 yayınlanmaz: #401 #400'ün kodunu içerir. Önce #400'ün sorunu çözülür, numaralar o anki en yüksekten
   yeniden verilir (bu tablo güncellenir).
-- #401 yayındayken #400'ün kendisi geri alınmak istenirse 135 yetmez (135 = 130 kodu, #400 içinde). O durumda 124 kodu **yeni ve daha
-  yüksek** bir numarayla derlenir (ör. 1.744.138) ve önce 163 geri alınır. Eski numaraya (131) dönülmez: açık cihazlar geçmez.
+- #401 yayındayken #400'ün kendisi geri alınmak istenirse 137 yetmez (137 = 130 kodu, #400 içinde). O durumda 124 kodu **yeni ve daha
+  yüksek** bir numarayla, o anki en yüksek numaranın üstünden derlenir ve önce 163 geri alınır. Eski numaraya (131) dönülmez: açık cihazlar geçmez.
 - Geri dönüş dosyası `yap.sh` ile, geri aldığı kodun commit'inden derlenir; yayındaki dosyayla farkı yalnız sürüm satırları olmalı (`diff`).
 
 ## #400 — inceleme özeti (birleştirme / kurulum / yayın onayı YOK)
@@ -71,3 +71,19 @@ ekranındaki sürüm metni. 1.744.129 daldan kaldırıldı (numarası adaydan d�
 **Kurulum sırası (onay sonrası):** 1) #400 main'e (HTML'ler; `surum.json` DEĞİŞMEZ) → 2) `surum.json` → 1.744.130, cihazların geçtiği
 görülür (istemci R17'de eskisiyle birebir) → 3) 164'ün "0 PARMAK İZİ" satırı R17 gövdesini gösteriyor mu bakılır → 4) 163 kurulur.
 **Geri dönüş:** 163 kuruluysa önce `163-tuketim-hassasiyet-r18-geri-al.sql`, sonra buluttaki `surum` kaydı kontrol, sonra `surum.json` → 1.744.131.
+
+## #400 ve #401: bağımlılık ve yayın sırası (tek tablo, 5 Aralık)
+
+Hiçbir adımın onayı yok. Her satır ayrı onay ister; geri dönüş satırları da ayrı onay ister.
+
+| Adım | Ne | Önkoşul (bağımlılık) | Numara / dosya | Geri dönüş (her biri ayrı onay) | Durum |
+|---|---|---|---|---|---|
+| 1 | #400 main'e birleştirme (HTML 130 + 131, `surum.json` DEĞİŞMEZ) | — (main `dcd23b7` tabanlı) | 130 `35db73e9…8a75`, 131 `534c421f…f2f4` | birleştirme geri alınır | TASLAK, incelemede; onay yok |
+| 2 | `surum.json` → 1.744.130 | 1 | 1.744.130 (R17 ile eskisi gibi çalışır) | `surum.json` → 131 | onay yok |
+| 3 | 164 "0 PARMAK İZİ" ile R17 gövdesi doğrulanır, 163 kurulur (Paket R 18) | 2 (istemci sunucudan ÖNCE) | 163 uygula `7d91b41a…3841` | 163 geri al `a86f55c4…510d` → R17; 130 bu durumda da çalışır (169 §5, 14/14) | onay yok |
+| 4 | #401, güncel main (#400 dahil) üzerine yeniden kurulur; main'e birleştirme | 1 (#401 #400'ü İÇERİR, birleştirdi) — 3 gerekli değil (#401 sunucu istemez), ama sıra 3'ten sonra | 136 `fd1e46c8…eb7`; 137 bu adımda 130 kodundan derlenir | birleştirme geri alınır | TASLAK; onay yok |
+| 5 | `surum.json` → 1.744.136 | 4, ve #400 geri alınmamış olmalı | 1.744.136 | `surum.json` → 137 (= 130 kodu; 163 dokunulmaz) | onay yok |
+| — | #400 geri alınırsa | — | — | önce 163 geri al, sonra `surum.json` → 131; #401 YAYINLANMAZ | — |
+| — | #401 yayındayken #400 de geri alınacaksa | — | yeni numara (en yüksekten), 124 kodu | önce 163 geri al; 131'e dönülmez (açık cihaz geçmez) | — |
+| 6 | Ambalaj (ayrı dal, başlamadı) | 5 + Planlama çekirdeği 056 | 138 / 139 | 139 = 136 kodu | başlamadı |
+| AÇIK | Proses Planlama kısmi iş düşürme; tek işlemde plan kaydı (sunucu) | 4'ten sonra ayrı dallar | 168 | 168 | açık iş, bu PR'larda YOK |

@@ -18,7 +18,10 @@ function HammaddeIhtiyacSekmesi({ koliler, kurlar, siparisler, stok, uretim, sto
   const [satinAlmaPanel, setSatinAlmaPanel] = useState(null); // { hammaddeUrunId, renkler: [...] } | null
   const [satinAlmaMiktarlari, setSatinAlmaMiktarlari] = useState({});
   // REZERVASYONSUZ ALIM ONAYI (4 Aralık, 1.744.132 — kullanıcı: "'hesap kesin değil' durumunda elle rezervasyonsuz alım yapılacaksa
-  // bunun sipariş ihtiyacını kapatmadığı kullanıcıya açıkça gösterilsin"). Kesin olmayan satıra elle miktar yazılınca alış ancak bu kutu
+  // bunun sipariş ihtiyacını kapatmadığı kullanıcıya açıkça gösterilsin"; 5 Aralık: "Rezervasyonsuz alım siparişe tahsis oluşturmaz;
+  // ancak mal teslim alınıp serbest stoğa girince ihtiyacı karşılayabilir. 'İhtiyacı kapatmaz' ifadesi bu ayrımı anlatsın").
+  // Ayrım: SİPARİŞ VERİLİNCE hiçbir siparişe tahsis yok, "yolda" o siparişe sayılmaz → ihtiyaç açık. TESLİM ALININCA mal serbest stoğa
+  // girer; çekirdek (056) serbest stoğu tarih sırasıyla paylaştırır → ihtiyacı KARŞILAYABİLİR (hesaplanan pay, ayırma değil). Kesin olmayan satıra elle miktar yazılınca alış ancak bu kutu
   // işaretlenince oluşur; panel her açılışta / kapanışta sıfırlanır (bir önceki onay başka satıra taşınmaz).
   const [rezervasyonsuzOnay, setRezervasyonsuzOnay] = useState(false);
   const [satinAlmaCariId, setSatinAlmaCariId] = useState("");
@@ -549,6 +552,8 @@ function HammaddeIhtiyacSekmesi({ koliler, kurlar, siparisler, stok, uretim, sto
                           const satirEksikHucreler = tumBedenler
                             .map((b) => rg.bedenIndex[b])
                             .filter((r) => r && r.netEksik > 0 && otomatikPlanlanabilir(r));
+                          // Satırın eksiğinin bir kısmı KESİN DEĞİLSE düğme sayıyı öneri gibi göstermez ("~N varsayım", elle alım).
+                          const satirVarsayimli = tumBedenler.map((b) => rg.bedenIndex[b]).some((r) => r && r.netEksik > 0 && !otomatikPlanlanabilir(r));
                           const satirTamSecili = satirEksikHucreler.length > 0 &&
                             satirEksikHucreler.every((r) => topluSecim[`${g.hammaddeUrunId}|${rg.renk}|${r.beden}`]);
                           // SATIR DURUMU (v1.632.1): renk satırı da standart renkte — hafif zemin, solda renk şeridi, renk adı
@@ -652,7 +657,10 @@ function HammaddeIhtiyacSekmesi({ koliler, kurlar, siparisler, stok, uretim, sto
                                         type="button"
                                         onClick={() => (panelAcikMi ? satinAlmaKapat() : satinAlmaAc(g.hammaddeUrunId, [rg.renk]))}
                                         className="mono"
-                                        title={`${rg.renk} için sipariş edilmemiş eksik: ${satirNetEksik} ${g.birim || ""}`}
+                                        data-satinal-satir={satirVarsayimli ? "varsayim" : "kesin"}
+                                        title={satirVarsayimli
+                                          ? `${rg.renk}: eksiğin bir kısmı varsayımla hesaplandı (hesap kesin değil) — ~${satirNetEksik} ${g.birim || ""} satın alma önerisi DEĞİLDİR; pencere kesin olmayan satırın miktarını yazmaz`
+                                          : `${rg.renk} için sipariş edilmemiş eksik: ${satirNetEksik} ${g.birim || ""}`}
                                         style={{
                                           fontSize: 10, fontWeight: 700, padding: "3px 8px", borderRadius: "var(--erp-r-md)",
                                           border: `1px solid ${panelAcikMi ? "var(--erp-brown)" : "#C9A063"}`,
@@ -660,7 +668,7 @@ function HammaddeIhtiyacSekmesi({ koliler, kurlar, siparisler, stok, uretim, sto
                                           color: panelAcikMi ? "#fff" : "var(--erp-brown)", cursor: "pointer",
                                         }}
                                       >
-                                        {panelAcikMi ? "Kapat" : `Satın Al · ${satirNetEksik}`}
+                                        {panelAcikMi ? "Kapat" : satirVarsayimli ? `Satın Al (elle) · ~${satirNetEksik} varsayım` : `Satın Al · ${satirNetEksik}`}
                                       </button>
                                     ) : satirYolda > 0 ? null : (
                                       <span style={{ fontSize: 10, color: "var(--erp-text-3)" }}>—</span>
@@ -814,7 +822,7 @@ function HammaddeIhtiyacSekmesi({ koliler, kurlar, siparisler, stok, uretim, sto
                                         {(x.r.notlar || []).slice(0, 3).map((n, i) => <div key={i}>{ihtiyacNedenMetni(n)}</div>)}
                                         {x.miktar > 0 && (
                                           <div data-satinalma-rezervasyonsuz-satir style={{ fontWeight: 700, marginTop: 2 }}>
-                                            Elle {x.miktar} yazıldı → rezervasyonsuz alım; hiçbir siparişin ihtiyacını kapatmaz.
+                                            Elle {x.miktar} yazıldı → rezervasyonsuz alım: siparişe tahsis edilmez; mal gelene dek ihtiyaç açık kalır.
                                           </div>
                                         )}
                                       </div>
@@ -866,13 +874,14 @@ function HammaddeIhtiyacSekmesi({ koliler, kurlar, siparisler, stok, uretim, sto
                         {rezervasyonsuzlar.length > 0 && (
                           <div data-satinalma-rezervasyonsuz style={{ fontSize: 11, lineHeight: 1.55, color: "var(--erp-text)", background: "#C2410C14", border: "1px solid var(--erp-warn)", borderRadius: "var(--erp-r-sm)", padding: "8px 10px", marginBottom: 8 }}>
                             <b style={{ display: "block", color: "var(--erp-warn)" }}>
-                              Rezervasyonsuz alım — siparişin ihtiyacını KAPATMAZ ({rezervasyonsuzlar.map((x) => `${[x.renk, x.r.beden].filter(Boolean).join(" ")}: ${x.miktar} ${g.birim}`).join(", ")})
+                              Rezervasyonsuz alım — siparişe TAHSİS OLUŞTURMAZ ({rezervasyonsuzlar.map((x) => `${[x.renk, x.r.beden].filter(Boolean).join(" ")}: ${x.miktar} ${g.birim}`).join(", ")})
                             </b>
-                            <div>Bu satırların hesabı kesin değil. Alış hiçbir siparişe ayrılmaz; sipariş ekranında ve Planlama'da ihtiyaç AÇIK kalır.</div>
-                            <div>Mal gelince yalnız serbest stoğa girer — bu bir ayırma değildir; ihtiyacı kapatmak için önce eksik bağı tamamlayın.</div>
+                            <div><b>Sipariş verilince:</b> bu satırların hesabı kesin değil; alış hiçbir siparişe ayrılmaz ve siparişin "yolda"sına sayılmaz — sipariş ekranında ve Planlama'da ihtiyaç AÇIK kalır.</div>
+                            <div><b>Teslim alınınca:</b> mal serbest stoğa girer ve ihtiyacı serbest stoktan KARŞILAYABİLİR (siparişler arasında tarih sırasıyla paylaşılan hesap; ayırma değildir, stok başka siparişe de gidebilir).</div>
+                            <div>Kesin tahsis için önce eksik bağı tamamlayın; gerçek ayırma rezervasyon işlemiyle yapılır.</div>
                             <label style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 4, fontWeight: 700, cursor: "pointer" }}>
                               <input type="checkbox" data-satinalma-rezervasyonsuz-onay checked={rezervasyonsuzOnay} onChange={(e) => setRezervasyonsuzOnay(e.target.checked)} />
-                              Anladım: rezervasyonsuz alınsın, sipariş ihtiyacı açık kalsın
+                              Anladım: tahsissiz alınsın; mal teslim alınana dek sipariş ihtiyacı açık kalsın
                             </label>
                           </div>
                         )}

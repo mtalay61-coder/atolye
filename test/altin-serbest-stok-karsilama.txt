@@ -49,10 +49,10 @@
   ],
   "elle": {
    "uyari": [
-    "Rezervasyonsuz alım — siparişin ihtiyacını KAPATMAZ (Taba: 4 metre) Bu satırların hesabı kesin değil. Alış hiçbir siparişe ayrılmaz; sipariş ekranında ve Planlama'da ihtiyaç AÇIK kalır. Mal gelince yalnız serbest stoğa girer — bu bir ayırma değildir; ihtiyacı kapatmak için önce eksik bağı tamamlayın. Anladım: rezervasyonsuz alınsın, sipariş ihtiyacı açık kalsın"
+    "Rezervasyonsuz alım — siparişe TAHSİS OLUŞTURMAZ (Taba: 4 metre) Sipariş verilince: bu satırların hesabı kesin değil; alış hiçbir siparişe ayrılmaz ve siparişin \"yolda\"sına sayılmaz — sipariş ekranında ve Planlama'da ihtiyaç AÇIK kalır. Teslim alınınca: mal serbest stoğa girer ve ihtiyacı serbest stoktan KARŞILAYABİLİR (siparişler arasında tarih sırasıyla paylaşılan hesap; ayırma değildir, stok başka siparişe de gidebilir). Kesin tahsis için önce eksik bağı tamamlayın; gerçek ayırma rezervasyon işlemiyle yapılır. Anladım: tahsissiz alınsın; mal teslim alınana dek sipariş ihtiyacı açık kalsın"
    ],
    "satir": [
-    "Elle 4 yazıldı → rezervasyonsuz alım; hiçbir siparişin ihtiyacını kapatmaz."
+    "Elle 4 yazıldı → rezervasyonsuz alım: siparişe tahsis edilmez; mal gelene dek ihtiyaç açık kalır."
    ],
    "rezerveOzeti": false,
    "dugmeOnaysiz": {
@@ -63,7 +63,7 @@
     "kapali": false,
     "baslik": null
    },
-   "toast": "ALS-1001 hammadde alış siparişi oluşturuldu — 1 kalem · 1 kalem rezervasyonsuz: hiçbir siparişin ihtiyacını kapatmaz"
+   "toast": "ALS-1001 hammadde alış siparişi oluşturuldu — 1 kalem · 1 kalem rezervasyonsuz: siparişe tahsis edilmedi, teslim alınınca serbest stoğa girer"
   }
  },
  "p2Sonra": {

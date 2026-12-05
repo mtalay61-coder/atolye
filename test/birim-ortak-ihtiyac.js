@@ -320,8 +320,61 @@ console.log("14. Koli durumu — sipariş iptali TEK BAŞINA stoğu serbestleşt
   bekle("14n A 5 çift: serbest koli → serbest 5; belirsiz koli → serbest 3, üretilecek 2 (iptal işareti tek başına serbestleştirmez)",
     [[kd5(iptalKoli()).serbesttenKarsilanabilir, kd5(iptalKoli()).uretilecek], [kd5(iptalKoli({ sevkZamani: "x" })).serbesttenKarsilanabilir, kd5(iptalKoli({ sevkZamani: "x" })).uretilecek]], [[5, 0], [3, 2]]);
   // Mamul Deposu (233) aynı kuralı okur.
-  const md = (ko) => { const r = mamulDeposuDurumu(st, [Z, A5], [], [ko]); return JSON.stringify(r).includes('"kolide":2'); };
-  bekle("14o Mamul Deposu: serbest koli 'kolide' sayılmaz, belirsiz koli sayılır", [md(iptalKoli()), md(iptalKoli({ sevkFisNo: "S" }))], [false, true]);
+  const md = (ko) => { const h = mamulDeposuDurumu(st, [Z, A5], [], [ko])[0].hucreler["38"]; return [h.stok, h.kolide, h.belirsiz, h.serbest]; };
+  bekle("14o Mamul Deposu [stok, kolide, belirsiz, serbest]: serbest koli hiçbirine girmez; belirsiz koli AYRI satırda, stok aynı",
+    [md(iptalKoli()), md(iptalKoli({ sevkFisNo: "S" }))], [[5, 0, 0, 5], [5, 0, 2, 3]]);
+}
+
+console.log("15. Stok dökümü — toplam / siparişe ayrılmış / belirsiz / serbest ayrı; fiziksel stok ve hareketler DEĞİŞMEZ");
+// Kullanıcı (5 Aralık): "'Belirsiz koli stoktan düşülüyor' ifadesini netleştir: yalnız kullanılabilir stok hesabından dışlanmalı; fiziksel
+// stok miktarı veya hareketleri değiştirilmemeli. Toplam, ayrılmış, serbest ve belirsiz miktarlar ayrı gösterilsin."
+{
+  const st = stok1013(); const m38 = st.find((p) => p.id === "mamul").variants.find((v) => v.beden === "38"); m38.miktar = 5;
+  st.find((p) => p.id === "mamul").hareketler = [{ id: "g1", tarih: "2026-11-01T09:00:00Z", renk: m38.renk, beden: "38", miktar: 5, kaynak: "Sayım" }];
+  const A = { id: "sa", siparisNo: "SAT-A", tip: "Satış", durum: "Bekliyor", tarih: "2026-12-01", cariId: "c1", kalemler: [{ id: "sak", urunId: "mamul", urunAd: "Model", renk: m38.renk, beden: "38", miktar: 4, karsilanan: 0 }] };
+  const koliler = [{ id: "kA", durum: "Hazır", siparisId: "sa", kalemler: [{ urunId: "mamul", renk: m38.renk, beden: "38", adet: 2 }] },
+    { id: "kB", durum: "Hazır", siparisId: null, kalemler: [{ urunId: "mamul", renk: m38.renk, beden: "38", adet: 1 }] }];   // bağsız → belirsiz
+  const once = JSON.stringify({ st, koliler, A });
+  const o = ortakIhtiyacHesapla([A], st, [], [], koliler);
+  bekle("15a döküm: toplam 5 = siparişe ayrılmış 2 + belirsiz 1 + serbest 2", o.mamulStokDokumu("mamul", m38.renk, "38"), { toplam: 5, ayrilmis: 2, belirsiz: 1, serbest: 2 });
+  const kd = o.siparis("sa").kalemDurumu[0];
+  bekle("15b kalem: koliye ayrıldı 2, serbestten 2, üretilecek 0; döküm kalemde de var", [kd.koliyeAyrilan, kd.serbesttenKarsilanabilir, kd.uretilecek, kd.stokDokumu.belirsiz], [2, 2, 0, 1]);
+  mamulDeposuDurumu(st, [A], [], koliler);
+  bekle("15c hesaplardan sonra stok kartı, varyant miktarı, hareketler ve koliler BİREBİR aynı (hiçbir şey yazılmadı)", JSON.stringify({ st, koliler, A }), once);
+  const h = mamulDeposuDurumu(st, [A], [], koliler)[0].hucreler["38"];
+  bekle("15d Mamul Deposu aynı döküm: stok 5 · kolide 2 · belirsiz 1 · serbest 2", [h.stok, h.kolide, h.belirsiz, h.serbest], [5, 2, 1, 2]);
+}
+
+console.log("16. Rezervasyonsuz alım — oluşturma, teslim alma ve sonrasındaki paylaşım AYRI");
+// Kullanıcı (5 Aralık): "Rezervasyonsuz alım siparişe tahsis oluşturmaz; ancak mal teslim alınıp serbest stoğa girince ihtiyacı
+// karşılayabilir … Alış siparişi oluşturma, teslim alma ve sonrasındaki paylaşımı ayrı test et."
+{
+  const hm = (miktar) => ({ id: "h", ad: "Deri", kategori: "Hammadde", birim: "metre", variants: [{ renk: "Taba", beden: "", miktar }], hareketler: [] });
+  const mm = { id: "m", ad: "Bot", kategori: "Mamul", birim: "çift", variants: [{ renk: "Siyah", beden: "42", miktar: 0 }], hareketler: [],
+    recete: [{ id: "r1", proses: "Kesim", hammaddeUrunId: "h", hammaddeAd: "Deri", renk: "Taba", beden: "", mamulRenk: "Siyah", mamulBeden: "Tüm Bedenler", miktar: 1, birim: "metre" }] };
+  const sip = (id, no, tarih, adet) => ({ id, siparisNo: no, tip: "Satış", durum: "Bekliyor", tarih, cariId: "c", kalemler: [{ id: `${id}k`, urunId: "m", urunAd: "Bot", renk: "Siyah", beden: "42", miktar: adet, karsilanan: 0 }] });
+  const alis = (karsilanan) => ({ id: "al", siparisNo: "ALS-1", tip: "Alış", durum: karsilanan >= 4 ? "Tamamlandı" : "Bekliyor", tarih: "2026-12-03", cariId: "t",
+    kalemler: [{ id: "alk", urunId: "h", renk: "Taba", beden: "", miktar: 4, karsilanan, rezervasyonlar: [] }] });   // rezervasyonsuz
+  const deri = (o, sid) => o.siparis(sid).satirlar.find((r) => r.hammaddeUrunId === "h");
+  const R1 = sip("r1", "SAT-R1", "2026-12-01", 3), R2 = sip("r2", "SAT-R2", "2026-12-02", 3);
+  // A) OLUŞTURMA: alış açık, stok 0 → tahsis yok, siparişin "yolda"sına sayılmaz, net = ihtiyaç.
+  const oA = ortakIhtiyacHesapla([R1, R2, alis(0)], [hm(0), mm], [], [], []);
+  bekle("16a oluşturma: R1 ihtiyaç 3, yoldaki 0, serbest pay 0, net 3 (tahsis yok, ihtiyaç açık)", [deri(oA, "r1").ihtiyac, deri(oA, "r1").yoldaki, deri(oA, "r1").serbesttenPay, deri(oA, "r1").net], [3, 0, 0, 3]);
+  bekle("16a' oluşturma: R2 de net 3; alış kaleminde rezervasyon yok", [deri(oA, "r2").net, alis(0).kalemler[0].rezervasyonlar.length], [3, 0]);
+  // B) TESLİM ALMA: 4 metre geldi (karşılanan 4, stok 0 → 4). Tahsis yine yok; mal serbest stokta.
+  const oB = ortakIhtiyacHesapla([R1, alis(4)], [hm(4), mm], [], [], []);
+  bekle("16b teslim: tek sipariş (R1) — serbest stoktan pay 3, net 0, ayrılan 0 (karşılanabilir, ayrılmadı)", [deri(oB, "r1").serbesttenPay, deri(oB, "r1").net, deri(oB, "r1").ayrilan], [3, 0, 0]);
+  // C) PAYLAŞIM: iki sipariş 3 + 3, serbest 4 → tarih sırasıyla R1 3, R2 1; toplam pay = stok (aynı metre iki kez sayılmaz).
+  const oC = ortakIhtiyacHesapla([R1, R2, alis(4)], [hm(4), mm], [], [], []);
+  bekle("16c paylaşım: R1 pay 3 net 0; R2 pay 1 net 2; toplam pay 4 = stok", [deri(oC, "r1").serbesttenPay, deri(oC, "r1").net, deri(oC, "r2").serbesttenPay, deri(oC, "r2").net,
+    deri(oC, "r1").serbesttenPay + deri(oC, "r2").serbesttenPay], [3, 0, 1, 2, 4]);
+  // C') Önce gelen sipariş iptal edilirse pay ona değil R2'ye gider (tahsis olmadığı için kendiliğinden).
+  const oC2 = ortakIhtiyacHesapla([{ ...R1, durum: "İptal" }, R2, alis(4)], [hm(4), mm], [], [], []);
+  bekle("16c' R1 iptal → R2 pay 3, net 0 (tahsis yoktu, serbest stok yeniden paylaşılır)", [deri(oC2, "r2").serbesttenPay, deri(oC2, "r2").net], [3, 0]);
+  // Karşılaştırma: REZERVASYONLU alış açıkken o siparişin yolda'sına sayılır (fark burada).
+  const rezli = { ...alis(0), kalemler: [{ ...alis(0).kalemler[0], rezervasyonlar: [{ siparisId: "r2", siparisNo: "SAT-R2", miktar: 3, tuketilen: 0 }] }] };
+  const oD = ortakIhtiyacHesapla([R1, R2, rezli], [hm(0), mm], [], [], []);
+  bekle("16d karşılaştırma: rezervasyonlu açık alış R2'nin yolda'sı 3, net 0; R1 net 3", [deri(oD, "r2").yoldaki, deri(oD, "r2").net, deri(oD, "r1").net], [3, 0, 3]);
 }
 
 process.exit(hata);

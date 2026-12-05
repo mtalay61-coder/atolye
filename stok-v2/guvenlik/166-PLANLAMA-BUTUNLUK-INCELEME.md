@@ -179,3 +179,18 @@ Davranış farkları (bilinçli):
   kimliği ya da iptal edilmemiş işaretli sipariş varsa koli **belirsiz** sayılır: serbestten düşülür, kimseye ayrılmaz.
 - Kolinin üretim emri aktif bir satışa rezervasyonla bağlıysa koli o siparişe ayrılmış sayılır. Önceden 233 bunu "kolide, siparişsiz"
   sayıyordu. Serbest stok iki durumda da azalır.
+
+## Dördüncü tur — 1.744.136 (kullanıcı geri bildirimi, 5 Aralık)
+
+Numara: 1.744.134 dalda derlenmiş ve commit'lenmişti (yayınlanmadı) → **1.744.136**, geri dönüşü **1.744.137** (130 kodu). 134 ve 135 boş kalır.
+
+| İstek | Yapılan | Test |
+|---|---|---|
+| "Belirsiz koli stoktan düşülüyor" netleşsin: yalnız kullanılabilir stoktan dışlansın; fiziksel stok ve hareketler değişmesin | `koliStokDurumu` yorumu ve sürüm metinleri: belirsiz koli kimseye ayrılmaz, YALNIZ kullanılabilir (serbest) stok hesabından dışlanır; stok kartı, varyant miktarı, hareketler ve koli kaydı değişmez. Hesaplar salt okurdur. | birim 15c (hesaplardan sonra JSON birebir), senaryo `belirsiz-koli` (`fizikselAyni: true`, varyant miktarı 5) |
+| Toplam, ayrılmış, serbest ve belirsiz ayrı gösterilsin | 056 `mamulStokDokumu(urunId, renk, beden)` ve planlanmamış kalemde `stokDokumu`. Sipariş kartı: "Mamul stok dökümü (hesap — fiziksel stok ve hareketler değişmez)" + her varyant "toplam 5 · siparişe ayrılmış 2 · belirsiz koli 1 · serbest (kullanılabilir) 2"; belirsiz > 0 iken not. Mamul Deposu (233): ayrı "Belirsiz koli" satırı ve başlık toplamı; serbest = stok − kolide − belirsiz. | birim 14o, 15a/b/d; senaryo `belirsiz-koli` (kart + depo tablosu) |
+| Rezervasyonsuz alım tahsis oluşturmaz, ama teslimden sonra serbest stok olarak ihtiyacı karşılayabilir; "ihtiyacı kapatmaz" bu ayrımı anlatsın | 235 uyarısı: başlık "Rezervasyonsuz alım — siparişe TAHSİS OLUŞTURMAZ"; "Sipariş verilince: … hiçbir siparişe ayrılmaz ve siparişin "yolda"sına sayılmaz — ihtiyaç AÇIK kalır." / "Teslim alınınca: mal serbest stoğa girer ve ihtiyacı serbest stoktan KARŞILAYABİLİR (… ayırma değildir, stok başka siparişe de gidebilir)." Onay: "tahsissiz alınsın; mal teslim alınana dek sipariş ihtiyacı açık kalsın". Hücre ve bildirim (078) aynı ayrımı yazar. | senaryo `serbest-stok-karsilama` altını bilinçli güncellendi (yalnız 3 metin satırı; sayılar aynı) |
+| Oluşturma, teslim alma ve sonraki paylaşım ayrı test edilsin | Yeni senaryo `rezervasyonsuz-alim` (Bot 42 stoğu 0, Deri Taba 0; SAT-R1 2 çift kesin değil, SAT-R2 3 çift): **1) oluşturma** Planlama renk satırı düğmesinden, elle 4 m, onaysız düğme kapalı → ALS-1001 "Bekliyor", Taba stoğu 0, rezervasyon 0, R1/R2 kartları ve Planlama ÖNCE ile aynı (eksik 2 / 3, "~5 varsayım"); **2) teslim** Alış Siparişi kartı → Fiş → siparişten seç → kaydet: Taba 0 → 4, kalem karşılanan 4, rezervasyon 0, defter boş; **3) paylaşım** R1 "serbest stoktan pay 2" yeterli, R2 pay 2, eksik 1, Planlama "~1". Birim §16 aynı üç aşamayı çekirdekte ölçer, R1 iptalinde payın R2'ye geçtiğini ve rezervasyonlu alışın "yolda" sayıldığını karşılaştırır. | senaryo `rezervasyonsuz-alim`, birim 16a–16d |
+| (bulgu) Varsayımlı renk satırı düğmesi kesin öneri gibi | Planlama Hammadde İhtiyaç renk satırı: eksiğin bir kısmı kesin değilse "Satın Al (elle) · ~N varsayım", başlık "satın alma önerisi DEĞİLDİR" (`data-satinal-satir="varsayim"`). Kesin satırlar değişmedi. | senaryo `rezervasyonsuz-alim` `satirDugmesi` |
+
+Açık kalan (168): `src/236-depo-okut.jsx` (derlenmiş) Mamul Deposu tablosunu okuyor ama belirsiz koliyi ayrı satırda göstermiyor.
+Proses Planlama ve tek işlem plan kaydı AÇIK (168).
