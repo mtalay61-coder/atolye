@@ -1,0 +1,79 @@
+# İNCELEME · ekran-yanit-kaybi.js senaryo I · istemci 1.744.155 · Paket R 17 (şablon b17_156) · gerçek PostgreSQL + Chromium · 5 Aralık 2026
+# komut: IZ=1 ISTEMCI_DIZIN=<1.744.155 ağacı> node test/inceleme/ekran-yanit-kaybi.js I · kimlikler sınama fikstürüdür
+
+
+I başlangıç: {"teslim":0,"stok_hareket":0,"iscilik":0,"ana_satir":"Kesim/false/false","bot_surum":2,"atama_toplam":1}
+
+■ I1 · B cihazı K1'i teslim etti
+  sunucu K1: {"teslim":1,"stok_hareket":5,"iscilik":1,"ana_satir":"Tamamlandı/true/true","bot_surum":3,"atama_toplam":1}
+  yerel K1: atama 1 (teslim 1) · mamul hareketi 5 · işçilik 1 · bekleyen defter [] · kayıt defteri []
+  barkod günlüğü: K1 · Kesim · 8 çift teslim edildi ‖ Hassas Usta girdi
+  FİŞ DEFTERİ K1: K1-Kesim-Giriş → [hrk-mxaehgzo-5h9y,hrk-mxaehgzo-aptf,hrk-mxaehgzo-j3xk,hrk-mxaehgzo-ppql,hrk-mxaehgzo-uznn]
+  KİMLİK K1: sunucu stk_hareket [hrk-mxaehgzo-5h9y,hrk-mxaehgzo-aptf,hrk-mxaehgzo-j3xk,hrk-mxaehgzo-ppql,hrk-mxaehgzo-uznn] · uretim_atamalari [th-k1-a✓] · car_hareket [hrk-mxaehgzn-434p] · yerel mamul hareketleri [hrk-mxaehgzo-uznn,hrk-mxaehgzo-aptf,hrk-mxaehgzo-5h9y,hrk-mxaehgzo-j3xk,hrk-mxaehgzo-ppql]
+  yazma istekleri: → PATCH urunler hedef=ekr-bot koşul surum=2 yeni surum=3 kayıtlar=[ekr-bot,koli36,koli37,koli38,koli39,koli40,bant36,bant37,bant38,bant39,bant40,etiket36,…] · PATCH urunler 200 · → POST rpc/lst_yaz kayıtlar=[K1-Kesim-Giriş,hrk-mxaehgzo-uznn,hrk-mxaehgzo-aptf,hrk-mxaehgzo-5h9y,hrk-mxaehgzo-j3xk,hrk-mxaehgzo-ppql] · → PATCH cariler hedef=th-usta koşul surum=3 yeni surum=4 kayıtlar=[th-usta] · PATCH cariler 200 · POST rpc/lst_yaz 200 · → PATCH uretim hedef=th-k1 koşul surum=1 yeni surum=2 kayıtlar=[th-k1] · PATCH uretim 200 · → POST rpc/fis_yaz kayıtlar=[hrk-mxaehgzo-uznn,hrk-mxaehgzo-aptf,hrk-mxaehgzo-5h9y,hrk-mxaehgzo-j3xk,hrk-mxaehgzo-ppql,hrk-mxaehgzn-434p,th-k1-a] · POST rpc/fis_yaz 200
+
+■ I2 · A cihazı (bayat, yoklama B'yi görmüyor) K1'i okuttu
+  sunucu K1: {"teslim":1,"stok_hareket":5,"iscilik":1,"ana_satir":"Tamamlandı/true/true","bot_surum":3,"atama_toplam":1}
+  yerel K1: atama 1 (teslim 1) · mamul hareketi 5 · işçilik 1 · bekleyen defter [] · kayıt defteri []
+  barkod günlüğü: K1 · Kesim · TESLİM KAYDEDİLMEDİ — sunucuda bu üretim az önce başka bir cihazda değişti, teslim gönderilmedi. Sayfayı yenileyip güncel durumu kontrol edin.. İş elinizde açık. ‖ Hassas Usta girdi
+  şerit: K1 · Kesim · TESLİM KAYDEDİLMEDİ — sunucuda bu üretim az önce başka bir cihazda değişti, teslim gönderilmedi. Sayfayı yenileyip güncel durumu kontrol edin.. İş elinizde açık. ‖ Teslim kaydedilmedi — sunucuda bu üretim az önce başka bir cihazda değişti, teslim gönderilmedi. Sayfayı yenileyip güncel durumu kontrol edin.
+  FİŞ DEFTERİ K1: K1-Kesim-Giriş → [hrk-mxaehn6z-2alf,hrk-mxaehn6z-613z,hrk-mxaehn6z-95o7,hrk-mxaehn6z-ss91,hrk-mxaehn6z-zkpm]
+  KİMLİK K1: sunucu stk_hareket [hrk-mxaehgzo-5h9y,hrk-mxaehgzo-aptf,hrk-mxaehgzo-j3xk,hrk-mxaehgzo-ppql,hrk-mxaehgzo-uznn] · uretim_atamalari [th-k1-a✓] · car_hareket [hrk-mxaehgzn-434p] · yerel mamul hareketleri [hrk-mxaehn6z-zkpm,hrk-mxaehn6z-613z,hrk-mxaehn6z-95o7,hrk-mxaehn6z-2alf,hrk-mxaehn6z-ss91]
+  bildirim: Teslim kaydedilmedi — sunucuda bu üretim az önce başka bir cihazda değişti, teslim gönderilmedi. Sayfayı yenileyip güncel durumu kontrol edin.
+  yazma istekleri: → PATCH urunler hedef=ekr-bot koşul surum=2 yeni surum=3 kayıtlar=[ekr-bot,koli36,koli37,koli38,koli39,koli40,bant36,bant37,bant38,bant39,bant40,etiket36,…] · PATCH urunler 200 · → POST rpc/lst_yaz kayıtlar=[K1-Kesim-Giriş,hrk-mxaehn6z-zkpm,hrk-mxaehn6z-613z,hrk-mxaehn6z-95o7,hrk-mxaehn6z-2alf,hrk-mxaehn6z-ss91] · POST rpc/lst_yaz 200
+
+■ I3.1 · A K1'i yeniden okuttu (1. kez)
+  sunucu K1: {"teslim":1,"stok_hareket":5,"iscilik":1,"ana_satir":"Tamamlandı/true/true","bot_surum":3,"atama_toplam":1}
+  yerel K1: atama 1 (teslim 1) · mamul hareketi 5 · işçilik 1 · bekleyen defter [] · kayıt defteri []
+  barkod günlüğü: K1: bütün prosesler bitmiş ‖ K1 · Kesim · TESLİM KAYDEDİLMEDİ — sunucuda bu üretim az önce başka bir cihazda değişti, teslim gönderilmedi. Sayfayı yenileyip güncel durumu kontrol edin.. İş elinizde açık. ‖ Hassas Usta girdi
+  şerit: K1 · Kesim · TESLİM KAYDEDİLMEDİ — sunucuda bu üretim az önce başka bir cihazda değişti, teslim gönderilmedi. Sayfayı yenileyip güncel durumu kontrol edin.. İş elinizde açık.
+  FİŞ DEFTERİ K1: K1-Kesim-Giriş → [hrk-mxaehn6z-2alf,hrk-mxaehn6z-613z,hrk-mxaehn6z-95o7,hrk-mxaehn6z-ss91,hrk-mxaehn6z-zkpm]
+  KİMLİK K1: sunucu stk_hareket [hrk-mxaehgzo-5h9y,hrk-mxaehgzo-aptf,hrk-mxaehgzo-j3xk,hrk-mxaehgzo-ppql,hrk-mxaehgzo-uznn] · uretim_atamalari [th-k1-a✓] · car_hareket [hrk-mxaehgzn-434p] · yerel mamul hareketleri [hrk-mxaehn6z-zkpm,hrk-mxaehn6z-613z,hrk-mxaehn6z-95o7,hrk-mxaehn6z-2alf,hrk-mxaehn6z-ss91]
+  yazma istekleri: yok
+
+■ I3.2 · A K1'i yeniden okuttu (2. kez)
+  sunucu K1: {"teslim":1,"stok_hareket":5,"iscilik":1,"ana_satir":"Tamamlandı/true/true","bot_surum":3,"atama_toplam":1}
+  yerel K1: atama 1 (teslim 1) · mamul hareketi 5 · işçilik 1 · bekleyen defter [] · kayıt defteri []
+  barkod günlüğü: K1: bütün prosesler bitmiş ‖ K1: bütün prosesler bitmiş ‖ K1 · Kesim · TESLİM KAYDEDİLMEDİ — sunucuda bu üretim az önce başka bir cihazda değişti, teslim gönderilmedi. Sayfayı yenileyip güncel durumu kontrol edin.. İş elinizde açık.
+  şerit: K1 · Kesim · TESLİM KAYDEDİLMEDİ — sunucuda bu üretim az önce başka bir cihazda değişti, teslim gönderilmedi. Sayfayı yenileyip güncel durumu kontrol edin.. İş elinizde açık.
+  FİŞ DEFTERİ K1: K1-Kesim-Giriş → [hrk-mxaehn6z-2alf,hrk-mxaehn6z-613z,hrk-mxaehn6z-95o7,hrk-mxaehn6z-ss91,hrk-mxaehn6z-zkpm]
+  KİMLİK K1: sunucu stk_hareket [hrk-mxaehgzo-5h9y,hrk-mxaehgzo-aptf,hrk-mxaehgzo-j3xk,hrk-mxaehgzo-ppql,hrk-mxaehgzo-uznn] · uretim_atamalari [th-k1-a✓] · car_hareket [hrk-mxaehgzn-434p] · yerel mamul hareketleri [hrk-mxaehn6z-zkpm,hrk-mxaehn6z-613z,hrk-mxaehn6z-95o7,hrk-mxaehn6z-2alf,hrk-mxaehn6z-ss91]
+  yazma istekleri: yok
+
+■ I3.3 · A K1'i yeniden okuttu (3. kez)
+  sunucu K1: {"teslim":1,"stok_hareket":5,"iscilik":1,"ana_satir":"Tamamlandı/true/true","bot_surum":3,"atama_toplam":1}
+  yerel K1: atama 1 (teslim 1) · mamul hareketi 5 · işçilik 1 · bekleyen defter [] · kayıt defteri []
+  barkod günlüğü: —
+  şerit: K1 · Kesim · TESLİM KAYDEDİLMEDİ — sunucuda bu üretim az önce başka bir cihazda değişti, teslim gönderilmedi. Sayfayı yenileyip güncel durumu kontrol edin.. İş elinizde açık.
+  FİŞ DEFTERİ K1: K1-Kesim-Giriş → [hrk-mxaehn6z-2alf,hrk-mxaehn6z-613z,hrk-mxaehn6z-95o7,hrk-mxaehn6z-ss91,hrk-mxaehn6z-zkpm]
+  KİMLİK K1: sunucu stk_hareket [hrk-mxaehgzo-5h9y,hrk-mxaehgzo-aptf,hrk-mxaehgzo-j3xk,hrk-mxaehgzo-ppql,hrk-mxaehgzo-uznn] · uretim_atamalari [th-k1-a✓] · car_hareket [hrk-mxaehgzn-434p] · yerel mamul hareketleri [hrk-mxaehn6z-zkpm,hrk-mxaehn6z-613z,hrk-mxaehn6z-95o7,hrk-mxaehn6z-2alf,hrk-mxaehn6z-ss91]
+  yazma istekleri: yok
+
+■ I4 · A'nın yoklaması açıldı, 25 sn
+  sunucu K1: {"teslim":1,"stok_hareket":5,"iscilik":1,"ana_satir":"Tamamlandı/true/true","bot_surum":3,"atama_toplam":1}
+  yerel K1: atama 1 (teslim 1) · mamul hareketi 5 · işçilik 1 · bekleyen defter [] · kayıt defteri []
+  barkod günlüğü: —
+  şerit: K1 · Kesim · TESLİM KAYDEDİLMEDİ — sunucuda bu üretim az önce başka bir cihazda değişti, teslim gönderilmedi. Sayfayı yenileyip güncel durumu kontrol edin.. İş elinizde açık.
+  FİŞ DEFTERİ K1: K1-Kesim-Giriş → [hrk-mxaehn6z-2alf,hrk-mxaehn6z-613z,hrk-mxaehn6z-95o7,hrk-mxaehn6z-ss91,hrk-mxaehn6z-zkpm]
+  KİMLİK K1: sunucu stk_hareket [hrk-mxaehgzo-5h9y,hrk-mxaehgzo-aptf,hrk-mxaehgzo-j3xk,hrk-mxaehgzo-ppql,hrk-mxaehgzo-uznn] · uretim_atamalari [th-k1-a✓] · car_hareket [hrk-mxaehgzn-434p] · yerel mamul hareketleri [hrk-mxaehgzo-5h9y,hrk-mxaehgzo-aptf,hrk-mxaehgzo-j3xk,hrk-mxaehgzo-ppql,hrk-mxaehgzo-uznn]
+  yazma istekleri: yok
+
+■ I5 · A K1'i okuttu (tazelenmiş ekran)
+  sunucu K1: {"teslim":1,"stok_hareket":5,"iscilik":1,"ana_satir":"Tamamlandı/true/true","bot_surum":3,"atama_toplam":1}
+  yerel K1: atama 1 (teslim 1) · mamul hareketi 5 · işçilik 1 · bekleyen defter [] · kayıt defteri []
+  barkod günlüğü: —
+  FİŞ DEFTERİ K1: K1-Kesim-Giriş → [hrk-mxaehn6z-2alf,hrk-mxaehn6z-613z,hrk-mxaehn6z-95o7,hrk-mxaehn6z-ss91,hrk-mxaehn6z-zkpm]
+  KİMLİK K1: sunucu stk_hareket [hrk-mxaehgzo-5h9y,hrk-mxaehgzo-aptf,hrk-mxaehgzo-j3xk,hrk-mxaehgzo-ppql,hrk-mxaehgzo-uznn] · uretim_atamalari [th-k1-a✓] · car_hareket [hrk-mxaehgzn-434p] · yerel mamul hareketleri [hrk-mxaehgzo-5h9y,hrk-mxaehgzo-aptf,hrk-mxaehgzo-j3xk,hrk-mxaehgzo-ppql,hrk-mxaehgzo-uznn]
+  yazma istekleri: yok
+
+■ I6 · A başka iş (K3) teslim etti — K1'in sunucu kayıtları B'nin teslimiyle aynı kalmalı
+  sunucu K1: {"teslim":1,"stok_hareket":5,"iscilik":1,"ana_satir":"Tamamlandı/true/true","bot_surum":4,"atama_toplam":1}
+  yerel K1: atama 1 (teslim 1) · mamul hareketi 5 · işçilik 1 · bekleyen defter [] · kayıt defteri []
+  barkod günlüğü: —
+  sunucu K3: {"teslim":1,"stok_hareket":5,"iscilik":1,"ana_satir":"Tamamlandı/true/true","bot_surum":4,"atama_toplam":1}
+  yerel K3: atama 1 (teslim 1) · mamul hareketi 5 · işçilik 1 · bekleyen defter [] · kayıt defteri []
+  FİŞ DEFTERİ K1: K1-Kesim-Giriş → [hrk-mxaehn6z-2alf,hrk-mxaehn6z-613z,hrk-mxaehn6z-95o7,hrk-mxaehn6z-ss91,hrk-mxaehn6z-zkpm]
+  KİMLİK K1: sunucu stk_hareket [hrk-mxaehgzo-5h9y,hrk-mxaehgzo-aptf,hrk-mxaehgzo-j3xk,hrk-mxaehgzo-ppql,hrk-mxaehgzo-uznn] · uretim_atamalari [th-k1-a✓] · car_hareket [hrk-mxaehgzn-434p] · yerel mamul hareketleri [hrk-mxaehgzo-5h9y,hrk-mxaehgzo-aptf,hrk-mxaehgzo-j3xk,hrk-mxaehgzo-ppql,hrk-mxaehgzo-uznn]
+  FİŞ DEFTERİ K3: K3-Kesim-Giriş → [hrk-mxaeiuld-3vcz,hrk-mxaeiuld-dgbo,hrk-mxaeiuld-jtsx,hrk-mxaeiuld-uevr,hrk-mxaeiuld-zhbn]
+  KİMLİK K3: sunucu stk_hareket [hrk-mxaeiuld-3vcz,hrk-mxaeiuld-dgbo,hrk-mxaeiuld-jtsx,hrk-mxaeiuld-uevr,hrk-mxaeiuld-zhbn] · uretim_atamalari [th-k3-a✓] · car_hareket [hrk-mxaeiuld-66v9] · yerel mamul hareketleri [hrk-mxaeiuld-3vcz,hrk-mxaeiuld-dgbo,hrk-mxaeiuld-zhbn,hrk-mxaeiuld-uevr,hrk-mxaeiuld-jtsx]
+  yazma istekleri: → PATCH urunler hedef=ekr-bot koşul surum=3 yeni surum=4 kayıtlar=[ekr-bot,koli36,koli37,koli38,koli39,koli40,bant36,bant37,bant38,bant39,bant40,etiket36,…] · PATCH urunler 200 · → POST rpc/lst_yaz kayıtlar=[K3-Kesim-Giriş,hrk-mxaeiuld-3vcz,hrk-mxaeiuld-dgbo,hrk-mxaeiuld-zhbn,hrk-mxaeiuld-uevr,hrk-mxaeiuld-jtsx] · → PATCH cariler hedef=th-usta koşul surum=4 yeni surum=5 kayıtlar=[th-usta] · POST rpc/lst_yaz 200 · PATCH cariler 200 · → PATCH uretim hedef=th-k3 koşul surum=1 yeni surum=2 kayıtlar=[th-k3] · PATCH uretim 200 · → POST rpc/fis_yaz kayıtlar=[hrk-mxaeiuld-3vcz,hrk-mxaeiuld-dgbo,hrk-mxaeiuld-zhbn,hrk-mxaeiuld-uevr,hrk-mxaeiuld-jtsx,hrk-mxaeiuld-66v9,th-k3-a] · POST rpc/fis_yaz 200

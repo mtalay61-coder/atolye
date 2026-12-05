@@ -1,0 +1,20 @@
+
+E başlangıç: {"teslim":0,"stok_hareket":0,"iscilik":0,"ana_satir":"Kesim/false/false","bot_surum":2}
+
+■ E1 · K3 teslim; alt kayıt RPC'lerinin bütün yanıtları kayboldu (sunucu işledi)
+  sunucu K3: {"teslim":1,"stok_hareket":5,"iscilik":1,"ana_satir":"Tamamlandı/true/true","bot_surum":3}
+  yerel K3: atama 1 (teslim 1) · mamul hareketi 5 · işçilik 1 · bekleyen defter [cari:data, stok:items, uretim:siparisler] · kayıt defteri [cariler, uretim, urunler]
+  barkod günlüğü: K3 · Kesim · 8 çift · Cihazda bekliyor — yeniden okutmayın (teslim bu cihazda kayıtlı; bağlantı gelince kendiliğinden gönderilecek) ‖ Hassas Usta girdi
+  yazma istekleri: PATCH urunler 200 · POST rpc/lst_yaz 200 · PATCH cariler 200 · PATCH uretim 200 · [YANIT KAYBI] rpc/fis_yaz sunucuda 200 {"alt":{"uretim_atamalari":{"silinen":0,"yazilan":1}},"cari":{"iptal":0,"satir":1},"kasa":null,"stok · POST rpc/fis_yaz DÜŞTÜ · [YANIT KAYBI] rpc/fis_yaz sunucuda 200 {"alt":{"uretim_atamalari":{"silinen":0,"yazilan":1}},"cari":{"iptal":0,"satir":0},"kasa":null,"stok · POST rpc/fis_yaz DÜŞTÜ · [YANIT KAYBI] rpc/fis_yaz sunucuda 200 {"alt":{"uretim_atamalari":{"silinen":0,"yazilan":1}},"cari":{"iptal":0,"satir":0},"kasa":null,"stok · POST rpc/fis_yaz DÜŞTÜ · [YANIT KAYBI] rpc/fis_yaz sunucuda 200 {"alt":{"uretim_atamalari":{"silinen":0,"yazilan":1}},"cari":{"iptal":0,"satir":0},"kasa":null,"stok · POST rpc/fis_yaz DÜŞTÜ
+
+■ E2 · aynı kod yeniden okutuldu
+  sunucu K3: {"teslim":1,"stok_hareket":5,"iscilik":1,"ana_satir":"Tamamlandı/true/true","bot_surum":3}
+  yerel K3: atama 1 (teslim 1) · mamul hareketi 5 · işçilik 1 · bekleyen defter [cari:data, stok:items, uretim:siparisler] · kayıt defteri [cariler, uretim, urunler]
+  barkod günlüğü: K3 · Cihazda bekliyor — yeniden okutmayın — önceki okutma bu cihazda kayıtlı, bağlantı gelince kendiliğinden gönderilecek ‖ K3 · Kesim · 8 çift · Cihazda bekliyor — yeniden okutmayın (teslim bu cihazda kayıtlı; bağlantı gelince kendiliğinden gönderilecek) ‖ Hassas Usta girdi
+  yazma istekleri: yok
+
+■ E3 · bağlantı düzeldi, 80 sn (dakikalık gönderim)
+  sunucu K3: {"teslim":1,"stok_hareket":5,"iscilik":1,"ana_satir":"Tamamlandı/true/true","bot_surum":4}
+  yerel K3: atama 1 (teslim 1) · mamul hareketi 5 · işçilik 1 · bekleyen defter [] · kayıt defteri []
+  barkod günlüğü: K3 · Kesim · cihazda bekleyen kayıt buluta gönderildi ‖ K3 · Cihazda bekliyor — yeniden okutmayın — önceki okutma bu cihazda kayıtlı, bağlantı gelince kendiliğinden gönderilecek ‖ K3 · Kesim · 8 çift · Cihazda bekliyor — yeniden okutmayın (teslim bu cihazda kayıtlı; bağlantı gelince kendiliğinden gönderilecek)
+  yazma istekleri: PATCH urunler 200 · PATCH cariler 200 · PATCH uretim 200 · POST rpc/stk_yaz 200 · POST rpc/car_yaz 200 · POST rpc/alt_yaz 200

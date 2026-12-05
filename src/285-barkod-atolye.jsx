@@ -104,6 +104,23 @@ function dagitilmamis(u, adim) {
   return Object.entries(toplam).filter(([, m]) => m > 0).map(([beden, miktar]) => ({ beden, miktar }));
 }
 
+// BARKOD BEKLEYEN İŞLEMLERİ (v1.744.165, aşağıda "CİHAZDA BEKLEYEN İŞLER"): yerel depoda kalıcı — sayfa yenilemesinde koruma ve sonuç
+// kaybolmaz. Biçim { uretimId: { kod, ad, kimlikler, zaman } }; depo yoksa yalnız bu oturumda (bellekte) tutulur.
+const BARKOD_ISLEM_ANAHTAR = "barkod:bekleyenIslemler";
+let _barkodIslemBellek = {};
+function barkodIslemleriOku() {
+  try {
+    const d = JSON.parse(window.localStorage.getItem(BARKOD_ISLEM_ANAHTAR) || "{}");
+    return d && typeof d === "object" ? d : {};
+  } catch (e) { return { ..._barkodIslemBellek }; }
+}
+function barkodIslemiYaz(uretimId, girdi) {
+  const d = barkodIslemleriOku();
+  if (girdi) d[uretimId] = girdi; else delete d[uretimId];
+  _barkodIslemBellek = d;
+  try { window.localStorage.setItem(BARKOD_ISLEM_ANAHTAR, JSON.stringify(d)); } catch (e) { /* depo yoksa bellekte */ }
+}
+
 function BarkodAtolyeEkrani({ cariler, uretim, stok, onProsesVer, onProsesTamamla, onClose }) {
   const [personel, setPersonel] = useState(null);
   const [kod, setKod] = useState("");
@@ -138,40 +155,45 @@ function BarkodAtolyeEkrani({ cariler, uretim, stok, onProsesVer, onProsesTamaml
   const bildir = (tur, metin) => setGunluk((o) => [{ tur, metin, zaman: new Date() }, ...o].slice(0, 12));
 
   // CİHAZDA BEKLEYEN İŞLER (v1.744.155 — kullanıcı: "Sonradan otomatik gönderilecek kayda 'KAYDEDİLMEDİ' deme; 'Cihazda bekliyor — yeniden
-  // okutmayın' göster … tekrar okutma ve sayfa yenilemede çift kayıt oluşmadığını doğrula"). İş verme / teslim bu cihazda uygulandı ama buluta
-  // yazılamadıysa (079 / 080 `YAZMA_BEKLIYOR`: kayıt bekleyen defterde, bağlantı gelince kendiliğinden gider) üretim burada izlenir; defter
-  // boşalınca (gönderildi) ya da yalnız inceleme kaydı kalınca (sunucu reddetti) sonuç günlüğe yazılır.
-  // YENİDEN OKUTMA KORUMASI DAR: yalnız bekleyen sonucu üreten KOD hemen ardından YİNE okutulursa (kullanıcı "olmadı" sanıp tekrar okuttu)
-  // hiçbir şey yapılmaz, uyarı yazılır — ekranda zaten uygulanmış işlemin arkasından sıradaki adım (iş alındıktan sonra teslim) istemeden
-  // başlamasın. Başka bir kod okutulunca koruma kalkar: bekleyen iş alınmasının ardından parça teslimi, ardından kalanın alınması meşru ayrı
-  // işlemlerdir ve ekrandaki hâl ilk işlemi zaten içerir (aynı kayıt iki kez yazılamaz). İlk denemede koruma üretimin bütün kodlarını
-  // kapatıyordu; çevrimdışı tam akış (senaryo-barkod-atolye: 12 al → parçayı teslim et → kalan 20'yi al) durdu — daraltıldı.
-  // Sayfa yenilenince liste sıfırlanır; bekleyen kayıt defterde kalır ve açılışta yeniden gönderilir (025 / 090; yerel kopya yenilemede durur).
-  const bekleyenUretimRef = React.useRef(new Map());   // uretimId → günlükte görünen ad
-  const [bekleyenSayisi, setBekleyenSayisi] = useState(0);
-  const defterDurumu = () => {
-    const d = Object.values(bekleyenYazmalariOku() || {});
-    return { bekleyen: d.some((v) => v && !v.inceleme), inceleme: d.some((v) => v && v.inceleme) };
+  // okutmayın' göster"). İş verme / teslim bu cihazda uygulandı ama buluta yazılamadıysa (079 / 080 `YAZMA_BEKLIYOR`) üretimin SON İŞLEMİ izlenir.
+  //
+  // KALICI VE İŞLEME BAĞLI (v1.744.165 — #400 bağımsız inceleme B3 / B4 / B7, 170; kullanıcı: "Bekleyen işlem kimliği ve koruması sayfa
+  // yenilemesinde korunsun; yeniden okutma kendiliğinden teslim başlatmasın. Sonuç, yalnız ilgili işlemin kayıtlarına ve okutulan koda
+  // bağlansın. İlgisiz inceleme kaydı sonucu değiştirmesin"). 155'te üç açık ölçüldü:
+  //   B3 — koruma bellekteydi: sayfa yenilenince kalkıyordu; iş alınıp "cihazda bekliyor" denen kod yeniden okutulunca TESLİM başlıyordu.
+  //   B4 — sonuç bütün deftere bakıyordu: başka tablonun eski inceleme kaydı, eksiksiz gönderilen teslimi "KAYDEDİLMEDİ" gösteriyordu.
+  //   B7 — bekleyen sonuç "son okutulan kod"a (ortak ref) bağlanıyordu: yavaş bağlantıda araya okutulan başka kod korumayı alıyordu.
+  // Şimdi her üretimin son bekleyen işlemi yerel depoda durur: { uretimId: { kod, ad, kimlikler, zaman } } — `kod` OKUTMA ANINDA yakalanan
+  // kod, `kimlikler` işlemin kayıt kimlikleri (040 `islemKimlikleri`, 079 `sonIslemKimlikleriniAl`). Durum yalnız bu kimliklerden okunur
+  // (040 `islemDurumu`): defterdeyse "bekliyor", incelemedeyse "KAYDEDİLMEDİ", hiçbiri değilse "gönderildi".
+  // YENİDEN OKUTMA KORUMASI: okutulan kod, bir üretimin hâlâ bekleyen SON işleminin koduysa hiçbir şey yapılmaz (yenilemeden sonra da).
+  // Aynı üretimde başka kodla yapılan sonraki işlem (bekleyen iş alınmasının ardından parça teslimi, ardından kalanın alınması —
+  // senaryo-barkod-atolye) son işlem olur; ilk kod yeniden serbest kalır (ekrandaki hâl ilk işlemi zaten içerir).
+  const okutmaKilitliMi = (deger) => Object.values(barkodIslemleriOku()).some((g) => g && g.kod === deger && islemDurumu(g.kimlikler) === "bekliyor");
+  // Sonuç döndükten sonra çağrılır: YAZMA_BEKLIYOR → üretimin son işlemi olarak kaydedilir; true → bu üretimin önceki bekleyen kaydı (varsa)
+  // koruma vermez, yalnız sonucunun bildirilmesi için kalır. Başka sonuç (hiçbir şey uygulanmadı) önceki kaydı değiştirmez.
+  const islemSonucunuKaydet = (uretimId, kod, ad, sonuc, kimlikler) => {
+    if (!uretimId) return;
+    if (sonuc === YAZMA_BEKLIYOR && kimlikler && Object.keys(kimlikler).length) barkodIslemiYaz(uretimId, { kod, ad, kimlikler, zaman: Date.now() });
+    else if (sonuc === true) { const o = barkodIslemleriOku()[uretimId]; if (o) barkodIslemiYaz(uretimId, { ...o, kod: null }); }
   };
-  const okutmaKoduRef = React.useRef(null);            // işlenmekte olan okutmanın kodu (bekleyen sonucu hangi kodun ürettiği)
-  const sonBekleyenKodRef = React.useRef(null);        // en son bekleyen sonucu üreten kod — yalnız ARDINDAN aynı kod okutulursa engellenir
-  const bekleyeneEkle = (uretimId, ad) => {
-    bekleyenUretimRef.current.set(uretimId, ad); setBekleyenSayisi(bekleyenUretimRef.current.size);
-    sonBekleyenKodRef.current = okutmaKoduRef.current;
-  };
+  const personelRef = React.useRef(personel);
+  personelRef.current = personel;
   useEffect(() => {
-    if (!bekleyenSayisi) return undefined;
     const z = setInterval(() => {
-      const dd = defterDurumu();   // bayat-muaf: defterDurumu durum taşımaz (localStorage defterini okur)
-      if (dd.bekleyen) return;
-      const adlar = [...bekleyenUretimRef.current.values()];
-      bekleyenUretimRef.current.clear(); setBekleyenSayisi(0);
-      adlar.forEach((ad) => (dd.inceleme
-        ? bildir("hata", `${ad} · KAYDEDİLMEDİ — cihazda bekleyen kayıt sunucuda reddedildi (inceleme gerekiyor); ekrandaki şeritten kontrol edin`)   // bayat-muaf: bildir fonksiyonlu set kullanır (setGunluk(o => …)), eski hâl taşımaz
-        : bildir("teslim", `${ad} · cihazda bekleyen kayıt buluta gönderildi`)));
+      // Personel girmeden sonuç yazılmaz: giriş günlüğü temizler, sonuç kaybolurdu (yenilemeden sonra kayıt bekler).
+      if (!personelRef.current) return;   // bayat-muaf: ref her çizimde güncellenir
+      const kayitlar = barkodIslemleriOku();   // bayat-muaf: localStorage okur, durum taşımaz
+      Object.entries(kayitlar).forEach(([uretimId, g]) => {
+        const d = g ? islemDurumu(g.kimlikler) : null;
+        if (d === "bekliyor") return;
+        barkodIslemiYaz(uretimId, null);
+        if (d === "red") bildir("hata", `${g.ad} · KAYDEDİLMEDİ — cihazda bekleyen kayıt sunucuda reddedildi (inceleme gerekiyor); ekrandaki şeritten kontrol edin`);   // bayat-muaf: bildir fonksiyonlu set kullanır
+        else if (d === "gonderildi") bildir("teslim", `${g.ad} · cihazda bekleyen kayıt buluta gönderildi`);
+      });
     }, 3000);
     return () => clearInterval(z);
-  }, [bekleyenSayisi]);
+  }, []);
 
   // Bu personelin ELİNDEKİ işler: kendisine verilmiş ve henüz teslim etmemiş parçalar.
   const elindekiler = [];
@@ -250,12 +272,15 @@ function BarkodAtolyeEkrani({ cariler, uretim, stok, onProsesVer, onProsesTamaml
   // hiçbir şey yapmadı); başka her sonuç → "İŞ KAYDEDİLMEDİ" ve neden (bağlantı düştüyse bekleyen defter yeniden gönderir; neden metni bunu söyler) (son bildirim).
   // YAZMA_BEKLIYOR (v1.744.155): iş bu cihazda verildi, buluta henüz gitmedi, kendiliğinden gönderilecek → "KAYDEDİLMEDİ" DEĞİL,
   // "Cihazda bekliyor — yeniden okutmayın"; üretim bekleyenler listesine girer (yeniden okutma engellenir).
-  async function isVerSonucunuYaz(etiket, proses, adet, ek, cagri, uretimId) {
-    const _r = await Promise.resolve(cagri()).catch((e) => { sonVerIletisi = String((e && e.message) || e); return false; });
+  async function isVerSonucunuYaz(etiket, proses, adet, ek, cagri, uretimId, kod) {
+    let _r = await Promise.resolve(cagri()).catch((e) => { sonVerIletisi = String((e && e.message) || e); return false; });
+    const kimlikler = uretimId && _r !== ISLEM_SURUYOR ? sonIslemKimlikleriniAl(uretimId) : null;
+    // ANLIK BAŞARI + İNCELEMEDEKİ SATIR = KAYDEDİLMEDİ (v1.744.165): işlemin bir satırı incelemedeyse "alındı" yazılmaz.
+    if (_r === true && kimlikler && islemDurumu(kimlikler) === "red") { _r = false; sonVerIletisi = sonVerIletisi || "sunucu işin bir satırını reddetti (inceleme gerekiyor)"; }
+    islemSonucunuKaydet(uretimId, kod, `${etiket} · ${proses}`, _r, kimlikler);
     if (_r === true) { bildir("al", `${etiket} · ${proses} · ${adet} çift alındı${ek || ""}`); return _r; }
     if (_r === ISLEM_SURUYOR) { bildir("hata", `${etiket} · ${proses} · zaten alınıyor — ilk okutmanın sonucu bekleniyor`); return _r; }
     if (_r === YAZMA_BEKLIYOR) {
-      if (uretimId) bekleyeneEkle(uretimId, `${etiket} · ${proses}`);
       bildir("bekliyor", `${etiket} · ${proses} · ${adet} çift · ${CIHAZDA_BEKLIYOR} (iş bu cihazda verildi; bağlantı gelince kendiliğinden gönderilecek)`);
       return _r;
     }
@@ -263,7 +288,7 @@ function BarkodAtolyeEkrani({ cariler, uretim, stok, onProsesVer, onProsesTamaml
     return false;
   }
 
-  async function isAl(u, adim) {
+  async function isAl(u, adim, kod) {
     const kalan = dagitilmamis(u, adim);
     if (kalan.length === 0) { bildir("hata", `${u.takipKodu}: dağıtılacak iş kalmamış`); return; }
     const kalanToplam = kalan.reduce((t, k) => t + k.miktar, 0);
@@ -289,11 +314,11 @@ function BarkodAtolyeEkrani({ cariler, uretim, stok, onProsesVer, onProsesTamaml
     // Miktar kutusu: başarıda ve YAZMA_BEKLIYOR'da (iş yerelde verildi) temizlenir; hiçbir şey değişmediyse (kural okunamadı, ret, sürüyor)
     // kalır ki aynı miktarla yeniden okutulabilsin.
     const _s = await isVerSonucunuYaz(u.takipKodu, adim.proses, adet, adet < kalanToplam ? ` (${kalanToplam - adet} çift başkasına kaldı)` : "",
-      () => onProsesVer(u.id, adim.proses, pid, bedenMiktarlari), u.id);
+      () => onProsesVer(u.id, adim.proses, pid, bedenMiktarlari), u.id, kod);
     if (_s === true || _s === YAZMA_BEKLIYOR) setMiktar("");
   }
 
-  async function teslimEt(u, adim, atama) {
+  async function teslimEt(u, adim, atama, kod) {
     // Teslim de tek okutmayla: tamamı sağlam kabul ediliyor. Fire/tamir varsa üretim kartındaki
     // ayrıntılı teslim ekranı kullanılıyor — atölyede okuyucudan başka bir şey olmayabilir.
     //
@@ -310,14 +335,22 @@ function BarkodAtolyeEkrani({ cariler, uretim, stok, onProsesVer, onProsesTamaml
     // kaldır"). Önceden okutur okutmaz "… teslim edildi" yazılıyor ve listeye ekleniyordu; sunucu reddetse de (KR093, KR098, KR099, ağ) ekran
     // başarı gösteriyordu. Şimdi teslim fonksiyonunun sonucu beklenir (sunucu yolunda yanıt); kaydedilmediyse hata satırı ve nedeni yazılır,
     // iş elde açık kalır.
-    const _ok = await Promise.resolve(onProsesTamamla(u.id, adim.proses, atama.id, sonuc)).catch(() => false);
+    let _ok = await Promise.resolve(onProsesTamamla(u.id, adim.proses, atama.id, sonuc)).catch(() => false);
+    const kimlikler = _ok !== ISLEM_SURUYOR ? sonIslemKimlikleriniAl(u.id) : null;
+    // ANLIK BAŞARI + İNCELEMEDEKİ SATIR = KAYDEDİLMEDİ (v1.744.165, "eksik satır varken başarı gösterilmesin").
+    if (_ok === true && kimlikler && islemDurumu(kimlikler) === "red") {
+      _ok = false; sonTeslimEksik = true;
+      sonTeslimHatasi = sonTeslimHatasi || "sunucu teslimin bir satırını reddetti (inceleme gerekiyor); teslim eksik";
+    }
+    islemSonucunuKaydet(u.id, kod, `${atama.barkod || u.takipKodu} · ${adim.proses}`, _ok, kimlikler);
     if (_ok === ISLEM_SURUYOR) {
       // İkinci okutma: ilki sürüyor. "KAYDEDİLMEDİ" yazılmaz (v1.744.141) — ilk okutma kaydedebilir; sonucu kendi satırında yazılır.
       bildir("hata", `${atama.barkod || u.takipKodu} · ${adim.proses} · zaten teslim ediliyor — ilk okutmanın sonucu bekleniyor`);
       return;
     }
     if (_ok !== true && _ok !== YAZMA_BEKLIYOR) {
-      bildir("hata", `${atama.barkod || u.takipKodu} · ${adim.proses} · TESLİM KAYDEDİLMEDİ — ${sonTeslimHatasi || "nedeni ekrandaki bildirimde"}. İş elinizde açık.`);
+      // "İş elinizde açık" yalnız teslim hiç uygulanmadıysa doğrudur (v1.744.165): eksik kayıtta (bir satır incelemede) söylenmez.
+      bildir("hata", `${atama.barkod || u.takipKodu} · ${adim.proses} · TESLİM KAYDEDİLMEDİ — ${sonTeslimHatasi || "nedeni ekrandaki bildirimde"}.${sonTeslimEksik ? "" : " İş elinizde açık."}`);
       return;
     }
     const adet = Object.values(atama.bedenMiktarlari || {}).reduce((t, m) => t + (m || 0), 0);
@@ -335,7 +368,6 @@ function BarkodAtolyeEkrani({ cariler, uretim, stok, onProsesVer, onProsesTamaml
       // TESLİM BU CİHAZDA UYGULANDI, BULUTA HENÜZ GİTMEDİ (v1.744.155, 079): kendiliğinden gönderilecek — "KAYDEDİLMEDİ" denmez, "teslim
       // edildi" de denmez. Oturum listesinde "cihazda bekliyor" işaretiyle durur (iş bu cihazda teslim edildi, elde değil); aynı kod hemen
       // yeniden okutulursa engellenir; defter boşalınca / reddedilince günlüğe ayrıca yazılır.
-      bekleyeneEkle(u.id, `${atama.barkod || u.takipKodu} · ${adim.proses}`);
       bildir("bekliyor", `${atama.barkod || u.takipKodu} · ${adim.proses} · ${adet} çift · ${CIHAZDA_BEKLIYOR} (teslim bu cihazda kayıtlı; bağlantı gelince kendiliğinden gönderilecek)`);
       return;
     }
@@ -364,12 +396,11 @@ function BarkodAtolyeEkrani({ cariler, uretim, stok, onProsesVer, onProsesTamaml
     if (!personel) { bildir("hata", "Önce kendi barkodunuzu okutun"); return; }
     // AYNI KODUN ART ARDA OKUTULMASI (v1.744.155, yukarıda): bekleyen sonucu üreten kod hemen yine okutulduysa ve defterde gönderilmemiş kayıt
     // varsa hiçbir şey yapılmaz. Başka kod okutulunca koruma kalkar.
-    if (sonBekleyenKodRef.current && sonBekleyenKodRef.current === deger && defterDurumu().bekleyen) {
+    // Kalıcı kayıttan (v1.744.165, yukarıda): sayfa yenilense de geçerli; yalnız bu kodun işleminin kayıtları hâlâ bekliyorsa.
+    if (okutmaKilitliMi(deger)) {
       bildir("bekliyor", `${deger} · ${CIHAZDA_BEKLIYOR} — önceki okutma bu cihazda kayıtlı, bağlantı gelince kendiliğinden gönderilecek`);
       return;
     }
-    sonBekleyenKodRef.current = null;
-    okutmaKoduRef.current = deger;
 
     if (sonuc.tur === "bitmisParca") {
       // Bohçayı sonraki prosese al — KODU DEĞİŞMEDEN.
@@ -382,7 +413,7 @@ function BarkodAtolyeEkrani({ cariler, uretim, stok, onProsesVer, onProsesTamaml
       const tasinacak = (atama.sonuc && atama.sonuc.saglam) || atama.bedenMiktarlari || {};
       const adet = Object.values(tasinacak).reduce((t, m) => t + (m || 0), 0);
       if (adet <= 0) { bildir("hata", `${atama.barkod}: taşınacak sağlam çift yok`); return; }
-      isVerSonucunuYaz(atama.barkod, adim.proses, adet, "", () => onProsesVer(u.id, adim.proses, personel.id, tasinacak, atama.barkod), u.id);
+      isVerSonucunuYaz(atama.barkod, adim.proses, adet, "", () => onProsesVer(u.id, adim.proses, personel.id, tasinacak, atama.barkod), u.id, deger);
       return;
     }
 
@@ -395,7 +426,7 @@ function BarkodAtolyeEkrani({ cariler, uretim, stok, onProsesVer, onProsesTamaml
         bildir("hata", `${atama.barkod}: bu iş ${sahip ? sahip.unvan : "başka birinde"}`);
         return;
       }
-      teslimEt(u, adim, atama);
+      teslimEt(u, adim, atama, deger);
       return;
     }
 
@@ -424,8 +455,8 @@ function BarkodAtolyeEkrani({ cariler, uretim, stok, onProsesVer, onProsesTamaml
     // "İlk okutma alma, ikinci okutma teslim" kuralı: parça etiketi yanında olmayan kalfa ana
     // kodu okutarak da teslim edebilsin.
     const kendiParcasi = (s.adim.atamalar || []).find((a) => a.personelId === personel.id && !a.tamamlandiMi);
-    if (kendiParcasi) { teslimEt(u, s.adim, kendiParcasi); return; }
-    isAl(u, s.adim);
+    if (kendiParcasi) { teslimEt(u, s.adim, kendiParcasi, deger); return; }
+    isAl(u, s.adim, deger);
   }
 
   const barkodluPersonelSayisi = (cariler || []).filter((c) => c.barkodKodu).length;

@@ -466,6 +466,74 @@ function surumleriYukle(tablo, satirlar) {
     if (r && r.id !== undefined && r.surum !== undefined && r.surum !== null) m.set(r.id, r.surum);
   });
   _surumler[tablo] = m;
+  // Bekleyen kayıtların son denemedeki sürümü geri konur (v1.744.165, aşağıda `bekleyenSurumleriUygula`; B2 + yenileme).
+  bekleyenSurumleriUygula(tablo);
+}
+
+// =============================================================================================
+// YAZIM KİMLİĞİ (v1.744.165 — #400 bağımsız inceleme B1 / B2, 170). Kullanıcı (5 Aralık): "Yanıt kaybında yeniden deneme aynı
+// işlemi tanısın; eksik veya çift kayıt oluşmasın. Gerçek çakışmadan sonra bayat cihaz verisi başka cihazın değişikliğini ezmesin.
+// Bekleyen işlem kimliği ve koruması sayfa yenilemesinde korunsun."
+//
+// SORUN (ölçüldü, 170 §2): ana satır PATCH'i (`surum=eq.N`) sunucuda işlenip YANITI kaybolunca 030 aynı isteği yeniden dener; sürüm
+// artık N+1 olduğu için 0 satır döner. 0 satır üç ayrı durumda aynıdır: (a) kendi yazmamızın yanıtı kayboldu, (c) başka cihaz yazdı.
+// Eskiden ikisi de "çakışma" sayılıyordu: zarf duruyor, stok hareketi (`fis_yaz`) hiç gitmiyordu — atama + işçilik sonradan başka işle
+// gidince hareketsiz tamamlanmış teslim oluşuyordu (B1). Üstelik çakışmada sürüm sunucudakine tazeleniyordu: bayat cihazın bir sonraki
+// yazması koşulu geçip başkasının değişikliğini eziyordu (B2).
+//
+// AYIRT EDİCİ: içerik karşılaştırması YETMEZ — ürünün stok miktarı alt tablolarda (`variants`), başka cihaz yalnız stoğu değiştirdiyse ana
+// satır sütunları aynı kalır, sürüm yine +1 olur; "içerik aynı → benim yazmam" demek onu ezerdi. Bu yüzden her PATCH, ana satırın `ek`
+// alanına tek kullanımlık bir YAZIM KİMLİĞİ koyar. 0 satırdan sonra sunucu satırı okunur: sürüm TAM beklenen+1 VE yazım kimliği bizimki
+// → kendi yazmamızdır (araya kimse girmedi: girseydi sürüm +2 olurdu; kimliğimizi taşıyan başka yazma ancak bizimkini okuduktan sonra,
+// yani yine +2'de olabilir). Değilse gerçek çakışmadır.
+//
+// KALICILIK: kimlik PATCH'ten ÖNCE yerel depoya yazılır ({ tablo: { id: { beklenen, yz } } }) — sayfa istek yoldayken yenilense de
+// yeniden gönderim (bekleyen kayıt defteri, 090 / 100) aynı kimlikle ve AYNI beklenen sürümle gider. Kesin sonuçta (1 satır, kendi yazma
+// tanındı, gerçek çakışma, kayıt yok) silinir; yalnız istek düştüğünde (ağ) kalır.
+// `ek` sütunu olan ana tablolar: urunler, cariler, siparisler, uretim (alt kaydı olanların hepsi). Alt kaydı olmayan küçük tablolarda
+// (rezervasyon, onay, çöp, çek görseli) ana satır kaydın tamamıdır — orada içerik karşılaştırması güvenlidir (040).
+const YAZIM_ANAHTAR = "bekleyen:yazim";
+const YAZIM_KIMLIK_ALANI = "__yz";
+const YAZIM_KIMLIGI_TABLOLARI = new Set(["urunler", "cariler", "siparisler", "uretim"]);
+function yazimKayitlariOku() {
+  try {
+    const d = JSON.parse((typeof window !== "undefined" && window.localStorage && window.localStorage.getItem(YAZIM_ANAHTAR)) || "{}");
+    return d && typeof d === "object" ? d : {};
+  } catch (e) { return {}; }
+}
+function yazimKaydiAl(tablo, id) {
+  const t = yazimKayitlariOku()[tablo];
+  return (t && t[String(id)]) || null;
+}
+// girdi null → silinir.
+function yazimKaydiYaz(tablo, id, girdi) {
+  try {
+    const d = yazimKayitlariOku();
+    const t = d[tablo] || {};
+    if (girdi) t[String(id)] = girdi; else delete t[String(id)];
+    if (Object.keys(t).length) d[tablo] = t; else delete d[tablo];
+    window.localStorage.setItem(YAZIM_ANAHTAR, JSON.stringify(d));
+  } catch (e) { /* depo yoksa kimlik yalnız bu istekte geçerli */ }
+}
+// Sınama gözlemi (birim-yazim-kimligi): tablonun sürüm haritası — yalnız okuma.
+function surumHaritasi(tablo) { return _surumler[tablo] || null; }
+function yazimKimligiUret() {
+  return `yz-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+// BEKLEYEN KAYDIN SÜRÜMÜ (B2, yenileme): bekleyen kayıt defterindeki ("yaz") ana kayıt ekranda YEREL hâliyle durur (090 "yerel kazanır").
+// Sürüm sunucudan taze yüklenirse, o yerel hâl başka cihazın arada yaptığı değişikliğin ÜSTÜNE koşulsuz gider. Son denemenin beklediği
+// sürüm geri konur: sunucu hâlâ oradaysa yazma tutar; kendi (yanıtı kaybolmuş) yazmamızsa 040 yazım kimliğinden tanır; başkası yazdıysa
+// gerçek çakışmadır (040: kayıt incelemeye alınır, öteki kayıtlar gider). Sürüm haritası yüklendikten hemen sonra çağrılır.
+function bekleyenSurumleriUygula(tablo) {
+  const k = yazimKayitlariOku()[tablo];
+  const t = bekleyenKayitlariOku()[tablo];
+  if (!k || !t || !t.ana) return 0;
+  const m = _surumler[tablo] || (_surumler[tablo] = new Map());
+  let n = 0;
+  Object.entries(k).forEach(([id, g]) => {
+    if (t.ana[id] === "yaz" && g && Number.isFinite(Number(g.beklenen))) { m.set(id, Number(g.beklenen)); n++; }
+  });
+  return n;
 }
 
 function surumCakismasiBildir(tablo, idler, teshis) {

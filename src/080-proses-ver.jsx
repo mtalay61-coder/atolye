@@ -480,6 +480,17 @@ const uretimProsesVer = useCallback((uretimId, prosesAdi, personelId, bedenMikta
   // yoldan asla yazılamaz (Paket R ≥ 17, KR091) — yerelde uygulanmadan, hiçbir şey yazılmadan durulur.
   const _kapi = eskiYolReceteKapisi(stok, nextStok);
   if (_kapi) { sonVerIletisi = `İş verilmedi — ${_kapi}`; showToast(sonVerIletisi); return false; }
+  // İşlem ÖNCESİ hâl (v1.744.165): kimlik çıkarma ve çakışmada yerelden geri alma bunu kullanır (set'lerden önce yakalanır).
+  const once = { stok, cariler, uretim, siparisler };
+  // İşlemin kimlikleri (v1.744.165, 040 `islemKimlikleri`): barkod sonucu (285) yalnız bunlara bağlanır. Set'lerden ÖNCE: yeni hareketler
+  // fiş defteri toplamasında yazma sonucu gelene kadar bekletilir (079 `defterBekletmeBaslat`, 170 B9).
+  const kimlikler = islemKimlikleri([
+    ...(araProsesOtomatikTamamlanacakMi ? [{ tablo: "urunler", eski: once.stok, yeni: nextStok }, { tablo: "cariler", eski: once.cariler, yeni: nextCariler }] : []),
+    { tablo: "uretim", eski: once.uretim, yeni: nextUretim },
+    ...(nextSiparislerRez !== once.siparisler && setSiparisler ? [{ tablo: "siparisler", eski: once.siparisler, yeni: nextSiparislerRez }] : []),
+  ]);
+  const hareketKimlikleri = islemHareketKimlikleri(kimlikler);
+  defterBekletmeBaslat(hareketKimlikleri);
   setStok(nextStok);
   setCariler(nextCariler);
   setUretim(nextUretim);
@@ -500,20 +511,33 @@ const uretimProsesVer = useCallback((uretimId, prosesAdi, personelId, bedenMikta
   // Artık: yazma tuttuysa "verildi"; tutmadıysa olan söylenir (çakışmada ayrıca turuncu şerit çıkar).
   // ÜÇ DURUM (v1.744.155, 079 `eskiYolYazmaSonucu` — kullanıcı: "Kesin ret ile bekleyen işlemi ayır"): YAZMA_BEKLIYOR yalnız yazılamayan her
   // tablo bekleyen defterde ve inceleme işaretsizse (kendiliğinden gidecek); sürüm çakışması / kalıcı ret / deftere girmeyen hata → false.
+  _sonIslemKimlikleri.set(uretimId, kimlikler);
   return birlikteYaz(verYazmalari).then((r) => {
     const sonuc = eskiYolYazmaSonucu(r, verYazmalari);
+    defterBekletmeBitir(hareketKimlikleri, !(sonuc && sonuc.kesin && sonuc.cakisma));
     if (sonuc === true) { showToast(mesaj); return true; }
+    // GERÇEK ÇAKIŞMA → İŞ VERME YERELDEN GERİ ALINIR (v1.744.165, 079 `islemiYereldenGeriAl`): gizli fark başka bir yazmaya binmesin; ekran
+    // "verilmedi" derken iş verilmiş görünmesin.
+    if (sonuc && sonuc.kesin && sonuc.cakisma) {
+      islemiYereldenGeriAl([
+        { tablo: "urunler", set: setStok, eski: once.stok, yeni: nextStok }, { tablo: "cariler", set: setCariler, eski: once.cariler, yeni: nextCariler },
+        { tablo: "uretim", set: setUretim, eski: once.uretim, yeni: nextUretim },
+        ...(nextSiparislerRez !== once.siparisler && setSiparisler ? [{ tablo: "siparisler", set: setSiparisler, eski: once.siparisler, yeni: nextSiparislerRez }] : []),
+      ]);
+    }
     if (sonuc === YAZMA_BEKLIYOR) {
       sonVerIletisi = `${CIHAZDA_BEKLIYOR}. İş bu cihazda verildi, buluta henüz gitmedi; bağlantı gelince kendiliğinden gönderilecek.`;
       showToast(sonVerIletisi);
       return YAZMA_BEKLIYOR;
     }
     sonVerIletisi = sonuc.cakisma
-      ? "İş VERİLEMEDİ — bu üretim az önce başka bir cihazda değişti (iş oradan verilmiş olabilir). Kaydınız gönderilmedi; sayfayı yenileyip güncel durumu kontrol edin."
+      ? `İş VERİLEMEDİ — bu işin ${KAYIT_TABLO_ADI[sonuc.tablo] || "kayıtlarından biri"} az önce başka bir cihazda değişti (iş oradan verilmiş olabilir). Kaydınız gönderilmedi ve bu cihazda geri alındı; güncel durum birkaç saniye içinde ekrana gelir (gelmezse sayfayı yenileyin).`
+      : sonuc.kismi
+      ? `İş eksik kaydedildi — sunucu bir satırı reddetti (${String(sonuc.hata || "bilinmeyen hata").slice(0, 160)}); o satır inceleme bekliyor (üstteki şerit), kendiliğinden tamamlanmayacak.`
       : `İş VERİLEMEDİ — sunucu reddetti (${String(sonuc.hata || "bilinmeyen hata").slice(0, 160)}). Kayıt kendiliğinden gönderilmeyecek; sayfayı yenileyip kontrol edin.`;
     showToast(sonVerIletisi);
     return false;
-  });
+  }, (e) => { defterBekletmeBitir(hareketKimlikleri, true); throw e; });
 }, [uretim, stok, cariler, tanimlar, siparisler, stokRezervasyonlari, showToast, araProsesSunucuyaKes]);
 
   // KURAL TESPİTİ (v1.744.128): iş verirken kendiliğinden tamamlanan ara prosesin reçete tüketimi de sunucuda denetlenir — hesaptan önce

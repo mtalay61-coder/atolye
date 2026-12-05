@@ -1,0 +1,13 @@
+
+■ G1 · K1 teslim, ağ yok (defterde ilgisiz eski inceleme kaydı: koli:data)
+  sunucu K1: {"teslim":0,"stok_hareket":0,"iscilik":0,"ana_satir":"Kesim/false/false","bot_surum":2}
+  yerel K1: atama 1 (teslim 1) · mamul hareketi 5 · işçilik 1 · bekleyen defter [cari:data, fisdefter:data, koli:data (İNCELEME KR999), stok:items, uretim:siparisler] · kayıt defteri [cariler, uretim, urunler]
+  barkod günlüğü: K1 · Kesim · 8 çift · Cihazda bekliyor — yeniden okutmayın (teslim bu cihazda kayıtlı; bağlantı gelince kendiliğinden gönderilecek) ‖ Hassas Usta girdi
+  bildirim: K1 · Cihazda bekliyor — yeniden okutmayın. Teslim bu cihazda kayıtlı, buluta henüz gitmedi; bağlantı gelince kendiliğinden gönderilecek.
+  yazma istekleri: PATCH urunler DÜŞTÜ · POST rpc/lst_yaz DÜŞTÜ · PATCH urunler DÜŞTÜ · POST rpc/lst_yaz DÜŞTÜ · PATCH urunler DÜŞTÜ · POST rpc/lst_yaz DÜŞTÜ · PATCH urunler DÜŞTÜ · POST rpc/lst_yaz DÜŞTÜ
+
+■ G2 · ağ düzeldi, 80 sn
+  sunucu K1: {"teslim":1,"stok_hareket":5,"iscilik":1,"ana_satir":"Tamamlandı/true/true","bot_surum":3}
+  yerel K1: atama 1 (teslim 1) · mamul hareketi 5 · işçilik 1 · bekleyen defter [koli:data (İNCELEME KR999)] · kayıt defteri []
+  barkod günlüğü: K1 · Kesim · KAYDEDİLMEDİ — cihazda bekleyen kayıt sunucuda reddedildi (inceleme gerekiyor); ekrandaki şeritten kontrol edin ‖ K1 · Kesim · 8 çift · Cihazda bekliyor — yeniden okutmayın (teslim bu cihazda kayıtlı; bağlantı gelince kendiliğinden gönderilecek) ‖ Hassas Usta girdi
+  yazma istekleri: PATCH urunler 200 · PATCH cariler 200 · POST rpc/lst_yaz 200 · PATCH uretim 200 · POST rpc/stk_yaz 200 · POST rpc/car_yaz 200 · POST rpc/alt_yaz 200
