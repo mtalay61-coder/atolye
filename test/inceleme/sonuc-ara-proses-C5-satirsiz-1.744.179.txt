@@ -1,0 +1,24 @@
+
+Ç5 · ara proses SATIRSIZ (reçetesiz, işçilik bölüme → fiş yok, eski yazma yolu) · kapalıyken başka cihaz: yok
+
+Ç5 başlangıç: adımlar [Kesim:true/true Yıkama:false/- Saya:false/false] · aşama Yıkama · sürüm 1 · not null · tahakkuk 0 adet / 0 ₺ [] · atamalar [Kesim:8:th-usta:teslim] · fiş 0 geçerli / 0 iptal · cari hareketi 0 · stok hareketi 0
+  Ç51 · Saya verildi; fis_kes işlendi, PATCH uretim asılı — sunucu: adımlar [Kesim:true/true Yıkama:false/- Saya:false/false] · aşama Yıkama · sürüm 1 · not null · tahakkuk 0 adet / 0 ₺ [] · atamalar [Kesim:8:th-usta:teslim] · fiş 0 geçerli / 0 iptal · cari hareketi 0 · stok hareketi 0
+  ekranda: — · listeler {"on":null,"inc":null,"kay":["uretim"],"yaz":[]}
+  yazma istekleri: → PATCH uretim hedef=th-ap1 koşul surum=1 yeni surum=2 kayıtlar=[th-ap1,tah-mxaur4n8-xz21] · [ASILI] uretim?id=eq.th-ap1&surum=eq.1&select=id
+  TARAYICI KAPATILDI (yazma yoldayken) · sunucu: adımlar [Kesim:true/true Yıkama:false/- Saya:false/false] · aşama Yıkama · sürüm 1 · not null · tahakkuk 0 adet / 0 ₺ [] · atamalar [Kesim:8:th-usta:teslim] · fiş 0 geçerli / 0 iptal · cari hareketi 0 · stok hareketi 0
+  ✓ [Ç5 kapanışta: fiş yok, Saya ataması henüz yok (ana satırdan sonra gider), cari hareketi yok (bölüm), Yıkama açık, tahakkuk yok] [0,"Kesim:8:th-usta:teslim",0,true,0]
+
+■ Ç52 · aynı cihazda yeniden açıldı (15 sn) — sunucu: adımlar [Kesim:true/true Yıkama:true/true Saya:false/true] · aşama Yıkama · sürüm 2 · not null · tahakkuk 1 adet / 32 ₺ [Yıkama@AP1-Yıkama-İşçilik] · atamalar [Kesim:8:th-usta:teslim Saya:8:th-usta:bekliyor] · fiş 0 geçerli / 0 iptal · cari hareketi 0 · stok hareketi 0
+  ekranda: — · listeler {"on":null,"inc":null,"kay":[],"yaz":[]}
+  yazma istekleri: → PATCH uretim hedef=th-ap1 koşul surum=1 yeni surum=2 kayıtlar=[th-ap1,tah-mxaur4n8-xz21] · → POST rpc/alt_yaz kayıtlar=[atama-mxaur4n8-jina]
+
+■ Ç53 · 85 sn sonra (onarım turu 8 sn + 60 sn) — sunucu: adımlar [Kesim:true/true Yıkama:true/true Saya:false/true] · aşama Yıkama · sürüm 2 · not null · tahakkuk 1 adet / 32 ₺ [Yıkama@AP1-Yıkama-İşçilik] · atamalar [Kesim:8:th-usta:teslim Saya:8:th-usta:bekliyor] · fiş 0 geçerli / 0 iptal · cari hareketi 0 · stok hareketi 0
+  ekranda: — · listeler {"on":null,"inc":null,"kay":[],"yaz":[]}
+  yazma istekleri: yok
+  ✓ [Ç5 son: Yıkama tamamlandı/verildi, Saya verildi] [true,true]
+  ✓ [Ç5 son: bölüm tahakkuku TEK kez (8 çift × 4 ₺ = 32 ₺), fişe bağlı] [1,32,true]
+  ✓ [Ç5 son: tek Saya ataması, fiş yok, cari hareketi yok, stok hareketi kapanıştakiyle aynı (0; çift yok)] ["Kesim:8:th-usta:teslim Saya:8:th-usta:bekliyor",0,0,0,0]
+  ✓ [Ç5 son: onarım listesi ve bekleyen defterler boş] [null,[],[]]
+  kart (ekranda): aştırıldı 05.12.2026 detay / geri al 2. Yıkama Tamamlandı Ara Proses · Otomatik 05.12.2026 detay / geri al 3. Saya 8 / 8 adet dağıtıldı AP1 Hassas Usta 8 adet (36:2, 37:2, 38:2, 39
+
+── Ç5: 5 geçti · 0 kaldı ──

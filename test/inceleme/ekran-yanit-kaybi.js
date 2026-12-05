@@ -76,8 +76,15 @@ process.env.KURAL_PROVASI = "1"; if (!FISYOLU) process.env.PROVA_FISSIZ = "1"; e
     else if (sec.ortak) pw.chromium.launch = async (...x) => { const t = await asilLaunch.apply(pw.chromium, x);
       return { newPage: async (o) => (await t.newContext(o)).newPage(), close: () => t.close() }; };
     let a;
-    try { a = await ekranAc(DB, { mudahale: async (s, k) => {
+    // sade oturumlar (ara proses Ç5–Ç8) https kökeninde açılır: "Yerel hâli bırak" yeniden yüklemesinden sonra onarım listesi
+    // ölçülüyor ve file:// kökeninde Chromium o yüklemede yerel depoyu silebiliyordu (Ç7c izi: yalnız oturum + firma kaldı).
+    try { a = await ekranAc(DB, { adres: sec.sade ? O.TEST_KOK + "test.html" : null, mudahale: async (s, k) => {
       await s.addInitScript(() => { window.__TANI_AC = true; });
+      // IZ_ONARIM=1: onarım listesinin her yazma / silmesi yığın iziyle konsola (hangi kod yolu sildi?).
+      if (process.env.IZ_ONARIM === "1") { await s.addInitScript(() => { const sY = Storage.prototype.setItem, sS = Storage.prototype.removeItem;
+        Storage.prototype.setItem = function (k, v) { if (k === "bekleyen:anaSatirOnarim") console.log("[ONARIM set] " + String(v).length + " " + (new Error().stack || "").split("\n").slice(2, 7).join(" | ")); return sY.call(this, k, v); };
+        Storage.prototype.removeItem = function (k) { if (k === "bekleyen:anaSatirOnarim") console.log("[ONARIM sil] " + (new Error().stack || "").split("\n").slice(2, 9).join(" | ")); return sS.call(this, k); }; });
+        s.on("console", (m) => { if (/\[ONARIM/.test(m.text())) console.log("  " + m.text().slice(0, 900)); }); }
       // ORTAK YEREL DEPO: window.storage bağlama bağlı tek depoya gider (iki sekme aynı veriyi görür; kapanıp açılınca durur).
       if (sec.ortak) {
         const ctx = s.context();
@@ -182,6 +189,9 @@ process.env.KURAL_PROVASI = "1"; if (!FISYOLU) process.env.PROVA_FISSIZ = "1"; e
     // Ana sayfa "Yükleniyor…" bitmeden menü modülleri açılmaz (1.744.176 açılışı kilit sorusu kadar geç başlar; ilk ölçümde kesik).
     const yuklenmeBitti = async () => { for (let i = 0; i < 60; i++) { if (!(await s.getByText("Yükleniyor…", { exact: false }).count().catch(() => 0))) return; await s.waitForTimeout(500); } };
     if (sec.kilitBekle) return { s, durum, yaz, okut, kapat, kilitDurumu, barkodKur };
+    // Ç5 / Ç6 (ara proses): barkod ekranı açılmaz — üretim kartından "İşi Ver" yapılır (giriş ve yükleme beklenir).
+    if (sec.sade) { for (let i = 0; i < 4 && (await s.locator('input[type="password"]:visible').count()); i++) { await girisYap(s, "Ali").catch(() => {}); await s.waitForTimeout(5000); }
+      await yuklenmeBitti(); return { s, durum, yaz, okut, kapat, kilitDurumu }; }
     // Kapı kilidi bir an geç verirse ekranAc'ın giriş adımı giriş ekranından önce koşmuş olabilir: giriş ekranı görünüyorsa yeniden.
     for (let i = 0; i < 4 && (await s.locator('input[type="password"]:visible').count()); i++) { await girisYap(s, "Ali").catch(() => {}); await s.waitForTimeout(5000); }
     await yuklenmeBitti();
@@ -430,6 +440,145 @@ process.env.KURAL_PROVASI = "1"; if (!FISYOLU) process.env.PROVA_FISSIZ = "1"; e
   if (SECIMLER.includes("Ç4")) await kesintiK("Ç4", 0, /^PATCH .*\/rest\/v1\/uretim\?/, async () => {
     await c.query(`update public.uretim set surum = surum + 1, not_metni = 'B cihazı notu (kapalıyken)', ek = coalesce(ek, '{}'::jsonb) || '{"__yz":"yz-cihazB"}'::jsonb where id = 'th-k1'`);
     return JSON.stringify(await urSatir()); });
+  // ---- ARA PROSES KESİNTİSİ (Ç5 / Ç6, 1.744.179 — 080 `araProsesSunucuyaKes` + 025 onarım listesi + 079 onarım efekti) ----
+  // AP1: Kesim (teslim alınmış) → Yıkama (ara proses, atölye içi "Yıkamahane" bölümüne bağlı, 4 ₺/çift, ATAMASI YOK) → Saya. Kullanıcı Saya'yı
+  // verir: Yıkama kendiliğinden tamamlanır, ÜRT fişi + yeni Saya ataması fis_kes ile TEK işlemde sunucuya gider; Yıkama'nın "tamamlandı"
+  // işareti ve bölüm tahakkuku (bölüm işçiliğinin TEK kaydı — cariye yazılmaz) yalnız üretimin ANA satırında (PATCH uretim). O yazma asılıyken
+  // tarayıcı kapanır. Ç5: kapalıyken kimse dokunmaz. Ç6: kapalıyken BAŞKA CİHAZ aynı üretim satırını değiştirir (not, sürüm +1).
+  // Beklenen (1.744.179): fiş tek, Saya ataması tek, cari hareketi yok; açılışta Yıkama tamamlanır, tahakkuk TEK kez yazılır; Ç6'da B'nin notu kalır.
+  // fisli: KOLI reçete satırı Yıkama adımına bağlanır → ara proses hammadde düşer → ÜRT fişi (080 sunucu yolu, fis_kes). fisli değilse ara proses
+  // satırsızdır (reçetesiz, işçilik bölüme) → fiş doğmaz, eski yazma yolu (D1 ön kaydı) — iki yol da ayrı sınanır.
+  const araKur = async (fisli) => {
+    await c.query(`update public.tanimlar set veri = veri || '{"prosesler":[{"id":"p-kesim","ad":"Kesim","sira":1},{"id":"p-saya","ad":"Saya","sira":2}],
+      "araProsesler":[{"id":"ap-yik","ad":"Yıkama","cariId":null,"ucret":4}],
+      "bolumler":[{"id":"bl-yik","ad":"Yıkamahane","prosesler":["Yıkama"],"personel":[]}]}'::jsonb where id = 'tekil'`);
+    await c.query(`update public.urunler set proses_ucretleri = coalesce(proses_ucretleri, '{}'::jsonb) || '{"Kesim":5,"Saya":3}'::jsonb where id = 'ekr-bot'`);
+    if (fisli) await c.query(`update public.urunler set recete = (select jsonb_agg(case when r->>'hammaddeUrunId' = 'h-koli' then jsonb_set(r, '{proses}', '"Yıkama"') else r end) from jsonb_array_elements(recete) r) where id = 'ekr-bot'`);
+    const bm = [{ beden: "36", miktar: 2 }, { beden: "37", miktar: 2 }, { beden: "38", miktar: 2 }, { beden: "39", miktar: 2 }];
+    await c.query(`insert into public.uretim (id, siparis_no, takip_kodu, urun_id, asama, ek, renk, adet, model, beden_miktarlari, proses_ilerleme, olusturuldu)
+      values ('th-ap1', 'AP1', 'AP1', 'ekr-bot', 'Yıkama', $1::jsonb, 'Siyah', 8, 'Ekran Bot', $2::jsonb, $3::jsonb, '2026-12-05T08:00:00.000Z') on conflict (id) do nothing`,
+      [JSON.stringify({ renkId: "r-siyah", olcuIdleri: { 36: "b-36", 37: "b-37", 38: "b-38", 39: "b-39" } }), JSON.stringify(bm), JSON.stringify([
+        { proses: "Kesim", sira: 1, verildiMi: true, tamamlandiMi: true, personelId: "th-usta", tamamlanmaTarihi: "2026-12-05T09:00:00.000Z" },
+        { proses: "Yıkama", sira: 1.5, tamamlandiMi: false, personelId: null, tamamlanmaTarihi: null, araProsesMi: true, araProsesId: "ap-yik", araProsesCariId: null },
+        { proses: "Saya", sira: 2, verildiMi: false, tamamlandiMi: false }])]);
+    await c.query(`insert into public.uretim_atamalari (id, uretim_id, proses, personel_id, beden_miktarlari, miktar, verildi_mi, verilme_tarihi, tamamlandi_mi, tamamlanma_tarihi, sonuc, tamir_mi, tamir_ucret, ek)
+      values ('th-ap1-a', 'th-ap1', 'Kesim', 'th-usta', '{"36":2,"37":2,"38":2,"39":2}'::jsonb, 8, true, '2026-12-05T08:10:00.000Z', true, '2026-12-05T09:00:00.000Z',
+        '{"saglam":{"36":2,"37":2,"38":2,"39":2},"tamir":[],"hurda":[]}'::jsonb, false, 0, '{"fisNo":"AP1-Kesim"}'::jsonb) on conflict (id) do nothing`);
+  };
+  const araDurum = async () => (await c.query(`select u.asama, u.surum, u.not_metni,
+      (select string_agg((p->>'proses') || ':' || coalesce(p->>'tamamlandiMi','-') || '/' || coalesce(p->>'verildiMi','-'), ' ' order by (p->>'sira')::numeric) from jsonb_array_elements(u.proses_ilerleme) p) adimlar,
+      (select count(*) from jsonb_array_elements(coalesce(u.ek->'bolumTahakkuklari','[]'::jsonb)))::int tahakkuk_sayisi,
+      (select coalesce(sum((t->>'tutar')::numeric),0) from jsonb_array_elements(coalesce(u.ek->'bolumTahakkuklari','[]'::jsonb)) t)::float tahakkuk_tutar,
+      (select string_agg(t->>'proses' || '@' || coalesce(t->>'fisNo',''), ',') from jsonb_array_elements(coalesce(u.ek->'bolumTahakkuklari','[]'::jsonb)) t) tahakkuk_fis,
+      (select string_agg(a.proses || ':' || a.miktar::int || ':' || coalesce(a.personel_id,'-') || ':' || case when coalesce(a.tamamlandi_mi,false) then 'teslim' else 'bekliyor' end, ' ' order by a.proses) from public.uretim_atamalari a where a.uretim_id = u.id) atamalar,
+      (select count(*) from public.stk_fis f where f.uretim_id = u.id and not coalesce(f.iptal,false))::int fis_gecerli,
+      (select count(*) from public.stk_fis f where f.uretim_id = u.id and coalesce(f.iptal,false))::int fis_iptal,
+      (select count(*) from public.car_hareket h where h.uretim_id = u.id and not coalesce(h.iptal,false))::int cari_hareket,
+      (select count(*) from public.stk_hareket h where h.uretim_id = u.id and not coalesce(h.iptal,false))::int stok_hareket
+    from public.uretim u where u.id = 'th-ap1'`)).rows[0];
+  const araSatir = (x) => `adımlar [${x.adimlar}] · aşama ${x.asama} · sürüm ${x.surum} · not ${JSON.stringify(x.not_metni)} · tahakkuk ${x.tahakkuk_sayisi} adet / ${x.tahakkuk_tutar} ₺ [${x.tahakkuk_fis || ""}] · atamalar [${x.atamalar}] · fiş ${x.fis_gecerli} geçerli / ${x.fis_iptal} iptal · cari hareketi ${x.cari_hareket} · stok hareketi ${x.stok_hareket}`;
+  let araGecen = 0, araKalan = 0;
+  const kA = (ad, g, b) => { const ok = JSON.stringify(g) === JSON.stringify(b); ok ? araGecen++ : araKalan++; console.log(`  ${ok ? "✓" : "✗"} [${ad}] ${JSON.stringify(g)}${ok ? "" : ` · beklenen ${JSON.stringify(b)}`}`); };
+  const listeler = async (S2) => S2.evaluate(() => ({ on: localStorage.getItem("bekleyen:anaSatirOnarim"), inc: localStorage.getItem("bekleyen:inceleme"),
+    kay: Object.keys(JSON.parse(localStorage.getItem("bekleyen:kayitlar") || "{}")), yaz: Object.keys(JSON.parse(localStorage.getItem("bekleyen:yazma") || "{}")) }));
+  const kartAcAra = async (S2) => {
+    // Açılış hazır olana dek (tek sekme kapısı + giriş ekranı geç gelebilir): giriş ekranı görünürse giriş yapılır, menü gelince devam.
+    for (let i = 0; i < 40; i++) {
+      if (await S2.locator('input[type="password"]:visible').count()) { await girisYap(S2, "Ali").catch(() => {}); await S2.waitForTimeout(3000); continue; }
+      if ((await S2.locator('[data-nav="Üretim"]').count()) && !(await S2.getByText("Yükleniyor…", { exact: false }).count())) break;
+      await S2.waitForTimeout(1000); }
+    try { await O.modulAc(S2, "Üretim"); } catch (e) { const yol = `/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/pgsekme/ara-${Date.now()}.png`;
+      await S2.screenshot({ path: yol }).catch(() => {}); console.log(`  [modül açılamadı] ${await S2.evaluate(() => document.body.innerText.replace(/\s+/g, " ").slice(0, 400)).catch((x) => String(x))} · ${yol}`); throw e; }
+    await S2.waitForTimeout(900);
+    await S2.locator("button:visible", { hasText: /^Tümü \(/ }).first().click().catch(() => {}); await S2.waitForTimeout(600);
+    await S2.getByText(/^\s*AP1(\s|$)/).last().click({ timeout: 8000 }); await S2.waitForTimeout(1300); };
+  const kesintiAra = async (harf, baskaCihaz, fisli) => {
+    await araKur(fisli);
+    console.log(`\n${harf} · ara proses ${fisli ? "FİŞLİ (KOLI Yıkama'da düşer → 080 sunucu yolu, fis_kes)" : "SATIRSIZ (reçetesiz, işçilik bölüme → fiş yok, eski yazma yolu)"} · kapalıyken başka cihaz: ${baskaCihaz ? "VAR" : "yok"}`);
+    const A = await oturum(null, { sade: true });
+    await A.s.waitForTimeout(12000); A.durum.yazma.splice(0);
+    console.log(`\n${harf} başlangıç: ${araSatir(await araDurum())}`);
+    await kartAcAra(A.s);
+    await A.s.locator("select:visible", { has: A.s.locator("option", { hasText: "⚠ Personel seçin" }) }).last().selectOption("th-usta");
+    await A.s.waitForTimeout(300);
+    A.durum.asiliRpc = true; A.durum.asiliGec = 0; A.durum.asiliDesen = /^PATCH .*\/rest\/v1\/uretim\?/;
+    await A.s.locator('button:has-text("İşi Ver"):visible').last().click();
+    // fis_kes işlenene kadar (ÜRT fişi + Saya ataması sunucuda) bekle; ana satır asılı.
+    for (let i = 0; i < 60 && fisli && !(await araDurum()).fis_gecerli; i++) await A.s.waitForTimeout(250);
+    await A.s.waitForTimeout(fisli ? 1500 : 4000);
+    const k1 = await araDurum();
+    console.log(`  ${harf}1 · Saya verildi; fis_kes işlendi, PATCH uretim asılı — sunucu: ${araSatir(k1)}`);
+    console.log(`  ekranda: ${kisa(await toastlar(A.s), 300) || "—"} · listeler ${JSON.stringify(await listeler(A.s))}`);
+    console.log(`  yazma istekleri: ${A.durum.yazma.splice(0).join(" · ") || "yok"}`);
+    const g = await A.s.evaluate(() => { const ls = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); ls[k] = localStorage.getItem(k); }
+      return { ls, depo: { ...(window.__depo || {}) } }; });
+    await A.kapat();
+    console.log(`  TARAYICI KAPATILDI (yazma yoldayken) · sunucu: ${araSatir(await araDurum())}`);
+    kA(`${harf} kapanışta: ${fisli ? "tek ÜRT fişi + tek Saya ataması (fis_kes)" : "fiş yok, Saya ataması henüz yok (ana satırdan sonra gider)"}, cari hareketi yok (bölüm), Yıkama açık, tahakkuk yok`,
+      [k1.fis_gecerli, k1.atamalar, k1.cari_hareket, /Yıkama:false/.test(k1.adimlar), k1.tahakkuk_sayisi],
+      fisli ? [1, "Kesim:8:th-usta:teslim Saya:8:th-usta:bekliyor", 0, true, 0] : [0, "Kesim:8:th-usta:teslim", 0, true, 0]);
+    if (baskaCihaz) { await c.query(`update public.uretim set surum = surum + 1, not_metni = 'B cihazı notu (kapalıyken)', ek = coalesce(ek, '{}'::jsonb) || '{"__yz":"yz-cihazB"}'::jsonb where id = 'th-ap1'`);
+      console.log(`  BAŞKA CİHAZ (kapalıyken) üretim satırını değiştirdi: ${araSatir(await araDurum())}`); }
+    const B = await oturum(g, { sade: true });
+    await B.s.waitForTimeout(15000);
+    console.log(`\n■ ${harf}2 · aynı cihazda yeniden açıldı (15 sn) — sunucu: ${araSatir(await araDurum())}`);
+    console.log(`  ekranda: ${kisa(await toastlar(B.s), 300) || "—"} · listeler ${JSON.stringify(await listeler(B.s))}`);
+    console.log(`  yazma istekleri: ${B.durum.yazma.splice(0).join(" · ") || "yok"}`);
+    await B.s.waitForTimeout(70000);
+    console.log(`\n■ ${harf}3 · 85 sn sonra (onarım turu 8 sn + 60 sn) — sunucu: ${araSatir(await araDurum())}`);
+    console.log(`  ekranda: ${kisa(await toastlar(B.s), 300) || "—"} · listeler ${JSON.stringify(await listeler(B.s))}`);
+    console.log(`  yazma istekleri: ${B.durum.yazma.splice(0).join(" · ") || "yok"}`);
+    const birak = B.s.locator("[data-inceleme-birak]");
+    if (await birak.count()) {
+      console.log(`  şeritte "Yerel hâli bırak" düğmesi var → kullanıcı basar`);
+      const anahtarlar = () => B.s.evaluate(() => Object.keys(localStorage).sort().join(",")).catch((x) => String(x));
+      console.log(`  bırak öncesi: onarım ${JSON.stringify((await listeler(B.s)).on ? "VAR" : "yok")} · anahtarlar [${await anahtarlar()}]`);
+      await birak.first().evaluate((d) => d.click()); await B.s.waitForTimeout(400);
+      console.log(`  bırak + 0,4 sn (yeniden yüklemeden önce): onarım ${(await listeler(B.s).catch(() => ({}))).on ? "VAR" : "yok"}`);
+      await B.s.waitForTimeout(3600);
+      console.log(`  yeniden yüklendi (uygulama bağlanmadan): onarım ${(await listeler(B.s).catch(() => ({}))).on ? "VAR" : "yok"} · adres ${B.s.url().slice(-50)} · anahtarlar [${await anahtarlar()}]`);
+      await B.s.evaluate(() => { const kok = window.__ReactDOMClient.createRoot(document.getElementById("kok")); kok.render(window.__React.createElement(window.__App)); });
+      for (const t of [2, 6, 12, 20]) { await B.s.waitForTimeout(t === 2 ? 2000 : (t === 6 ? 4000 : (t === 12 ? 6000 : 8000)));
+        console.log(`  bağlandıktan ${t} sn sonra: onarım ${(await listeler(B.s).catch(() => ({}))).on ? "VAR" : "yok"} · ekran: ${await B.s.evaluate(() => document.body.innerText.replace(/\s+/g, " ").slice(0, 120)).catch((x) => String(x))}`);
+        if (await B.s.locator('input[type="password"]:visible').count()) { await girisYap(B.s, "Ali").catch(() => {}); } }
+      await B.s.waitForTimeout(60000);
+      console.log(`\n■ ${harf}4 · "Yerel hâli bırak, sunucudakini al" + 80 sn — sunucu: ${araSatir(await araDurum())}`);
+      console.log(`  ekranda: ${kisa(await toastlar(B.s), 300) || "—"} · listeler ${JSON.stringify(await listeler(B.s))}`);
+      console.log(`  yazma istekleri: ${B.durum.yazma.splice(0).join(" · ") || "yok"}`);
+    }
+    const son = await araDurum(); const ls = await listeler(B.s);
+    // SATIRSIZ + BAŞKA CİHAZ (Ç8, 173 madde 15 — ölçülen davranış, UYARI): eski yolda kapanışta sunucuya hiçbir şey gitmemiştir; açılış yazması
+    // çakışır, "Yerel hâli bırak" işi tümüyle bırakır (yerel hâl inceleme yedeğinde). Beklenen: YARIM KAYIT YOK — ara adım açık, tahakkuk yok,
+    // Saya ataması yok; kullanıcı işi yeniden verir.
+    if (baskaCihaz && !fisli) {
+      kA(`${harf} son: iş tümüyle bırakıldı — Yıkama açık, Saya verilmedi (yarım kayıt yok)`, [/Yıkama:false/.test(son.adimlar), /Saya:false\/false/.test(son.adimlar)], [true, true]);
+      kA(`${harf} son: tahakkuk yok, Saya ataması yok, fiş / cari / stok yok`, [son.tahakkuk_sayisi, son.atamalar, son.fis_gecerli, son.cari_hareket, son.stok_hareket], [0, "Kesim:8:th-usta:teslim", 0, 0, 0]);
+      kA(`${harf} son: başka cihazın notu korundu`, son.not_metni, "B cihazı notu (kapalıyken)");
+      kA(`${harf} son: bırakılan yerel hâl inceleme yedeğinde`, await B.s.evaluate(() => Object.keys(localStorage).some((k) => k.startsWith("inceleme-yedek:uretim:th-ap1:"))), true);
+      kA(`${harf} son: onarım listesi ve bekleyen defterler boş`, [ls.on, ls.kay, ls.yaz], [null, [], []]);
+      await B.kapat(); console.log(`\n── ${harf}: ${araGecen} geçti · ${araKalan} kaldı ──`); return;
+    }
+    // FİŞLİ + BAŞKA CİHAZ (Ç7, 173 madde 14 — GÖRÜNÜM, öneri uygulanmadı): onarım iş verilen adımın `verildiMi` işaretini kurmuyor; atama
+    // sunucuda, kart "8 / 8 dağıtıldı" gösterir. İşaret ayrıca yazılır, beklenen bilinen hâl.
+    const sayaVerildiBek = !(baskaCihaz && fisli);
+    kA(`${harf} son: Yıkama tamamlandı/verildi, Saya verildi${sayaVerildiBek ? "" : " işareti false (bilinen: 173 madde 14)"}`, [/Yıkama:true\/true/.test(son.adimlar), /Saya:false\/true/.test(son.adimlar)], [true, sayaVerildiBek]);
+    kA(`${harf} son: bölüm tahakkuku TEK kez (8 çift × 4 ₺ = 32 ₺), fişe bağlı`, [son.tahakkuk_sayisi, son.tahakkuk_tutar, /^Yıkama@/.test(son.tahakkuk_fis || "")], [1, 32, true]);
+    // KOLI beden başına reçete satırı → fişte 4 hareket (36–39); kapanıştaki sayıyla AYNI kalmalı (yeniden gönderimde çift yok).
+    kA(`${harf} son: tek Saya ataması, fiş ${fisli ? "tek" : "yok"}, cari hareketi yok, stok hareketi kapanıştakiyle aynı (${k1.stok_hareket}; çift yok)`, [son.atamalar, son.fis_gecerli, son.fis_iptal, son.cari_hareket, son.stok_hareket],
+      ["Kesim:8:th-usta:teslim Saya:8:th-usta:bekliyor", fisli ? 1 : 0, 0, 0, k1.stok_hareket]);
+    if (baskaCihaz) kA(`${harf} son: başka cihazın notu korundu`, son.not_metni, "B cihazı notu (kapalıyken)");
+    kA(`${harf} son: onarım listesi ve bekleyen defterler boş`, [ls.on, ls.kay, ls.yaz], [null, [], []]);
+    // Kartı ekranda da oku (kullanıcının gördüğü): Yıkama satırı tamamlandı mı?
+    await kartAcAra(B.s).catch(() => {});
+    const kart = await B.s.evaluate(() => { const t = document.body.innerText.replace(/\s+/g, " "); const i = t.indexOf("Yıkama"); return i < 0 ? "—" : t.slice(Math.max(0, i - 40), i + 140); });
+    console.log(`  kart (ekranda): ${kart}`);
+    await B.kapat();
+    console.log(`\n── ${harf}: ${araGecen} geçti · ${araKalan} kaldı ──`);
+  };
+  if (SECIMLER.includes("Ç5")) await kesintiAra("Ç5", false, false);   // satırsız, başka cihaz yok
+  if (SECIMLER.includes("Ç6")) await kesintiAra("Ç6", false, true);    // fişli, başka cihaz yok
+  if (SECIMLER.includes("Ç7")) await kesintiAra("Ç7", true, true);     // fişli + başka cihaz
+  if (SECIMLER.includes("Ç8")) await kesintiAra("Ç8", true, false);    // satırsız + başka cihaz
   if (SECIM.includes("J")) {
     const A = await oturum();
     await A.s.waitForTimeout(14000); A.durum.yazma.splice(0);

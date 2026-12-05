@@ -17,10 +17,12 @@ kuruluma dokunma."
 | Numara | Ne | Not |
 |---|---|---|
 | 1.744.172 | önceki #400 adayı (commit'li) | yerini 179 aldı; `yap.sh` aynı numarayla üzerine yazmayı engelliyor |
-| 1.744.173 | önceki geri dönüş (124 kodu) | **GEÇERSİZ**: 179'dan küçük, uygulama düşük numaraya kendiliğinden dönmez. Yeni geri dönüş **1.744.180** (124 kodu) HAZIRLANMADI |
+| 1.744.173 | önceki geri dönüş (124 kodu) | **GEÇERSİZ**: 179'dan küçük, uygulama düşük numaraya kendiliğinden dönmez |
+| **1.744.180** | **yeni geri dönüş (124 kodu)** | 2. tur (aşağıda §8): derlendi, sha256 `53624c32…9cab`; 179 → 163 geri al → 180 sırası 14/14 (`test/inceleme/sonuc-geri-donus-sirasi-179-180.txt`) |
 | 1.744.176 | bu turun ara numarası | ölçümler bu numarayla koşuldu; 176/177 ambalaja ayrıldığı için 179'a taşındı (yalnız `src/015` sürüm satırları değişti) |
 | **1.744.179** | **yeni #400 adayı** | 172 + bu turdaki değişiklikler |
-| 1.744.181 / 182 | #401 aday / geri dönüş (öneri) | eski 174 / 175; #401 #400'den sonra yayınlanacaksa numarası büyük olmalı |
+| 1.744.181 / 182 | #401 aday / geri dönüş | eski 174 / 175; DERLENMEDİ (#401 179'un kodunu alınca) |
+| 1.744.183 / 184, 185 | ambalaj aday / geri dönüş; G2 | 185: 181 yayınlandıktan sonra #400'ün tam geri dönüşü gerekirse (124 kodu). Tablo: `167-YAYIN-SIRASI.md` yedinci düzen, `test/birim-surum-sirasi.js` |
 
 ## 1 · Yapılan değişiklik (src/)
 
@@ -69,7 +71,7 @@ Birim: `test/birim-onarim-listesi.js` 14/14 (liste, ara proses etkisi + not koru
 | 2 | Ç1 · aynı bekleyen iki sekmeden | A'nın bekleyeni varken B açılır | (172) A'da eski "Cihazda bekliyor" günlüğü | Ana satır bir kez | — | Çift yoktu (idempotent). 179'da B hiç göndermiyor |
 | 3 | Ç2 · aynı üretime iki yerden | İki cihaz (ya da 172'de iki sekme) aynı işi okutur | İkincisi "TESLİM KAYDEDİLMEDİ … İş elinizde açık" | Tek fiş, tek hareket takımı | Gerek yok | **Çift yok** (sunucu KR030) |
 | 4 | Ç4 / M · ana satır yoldayken kapanış + arada başka cihaz | Teslim → sayfa kapanır → B kartı değiştirir → açılış | Şerit "İnceleme gerekiyor … Üretim"; kart açık görünür | Fiş, hareket, atama, işçilik; kart "Kesim", B'nin notu | Şeritte "Yerel hâli bırak, sunucudakini al" → bir dakika içinde kart tamamlanır, not korunur | Ezme yoktu. **Kalıcı yanlış durum → KAPANDI**, ama kullanıcının incelemede seçim yapması gerekir: **UYARI** |
-| 5 | 080 ara proses · aynı kesinti / canlı çakışma | İş verirken ana satır yazılamaz | "İş eksik kaydedildi … bir dakika içinde yeniden denenecek" | Fişler ve yeni atama; ara adım açık, bölüm tahakkuku eksik | Onarım listesi (madde 4 ile aynı yol) | **Tahakkuk kaybı → KAPANDI (kod + birim B)**. Uçtan uca ekran sınaması YOK |
+| 5 | 080 ara proses · aynı kesinti / canlı çakışma | İş verirken ana satır yazılamaz | "İş eksik kaydedildi … bir dakika içinde yeniden denenecek" | Fişler ve yeni atama; ara adım açık, bölüm tahakkuku eksik | Onarım listesi (madde 4 ile aynı yol) | **Tahakkuk kaybı → KAPANDI** (kod + birim B + 2. turda gerçek PG + ekran, §8.1: Ç5–Ç7). Kalan iki madde: 14 ve 15 |
 | 6 | 2D · kalıcı ret penceresi | Kalıcı ret ile yeniden gönderim turu arasında sekme kapanır | — | Reddedilmeyen değişiklikler gitmemiş olabilir | Açılış 090 tabloyu yazma defterine alır | **Kayıp ihtimali (ms) → KAPANDI** (birim D) |
 | 7 | Çakışmadan sonra kalan kayıtlar (A) | Tablo yazmasında bir kayıt çakışır, öteki kayıtların alt kayıtları gitmez | Çakışma bildirimi | Kalanların alt kayıtları gecikir | Aynı tabloya sonraki yazmada ya da açılışta bir kez gider (ön kayıt + uçuş işareti) | **GECİKME** |
 | 8 | Satırsız teslim (reçetesiz ara adım, ücretsiz iş) | Satırı olmayan teslim | Olağan | Ana satır (D1 ön kaydıyla korunur) | Kendiliğinden | **GECİKME** (eski yol + D1) |
@@ -77,6 +79,8 @@ Birim: `test/birim-onarim-listesi.js` 14/14 (liste, ara proses etkisi + not koru
 | 10 | Zarf maddeleri (zarf çakışması, yarım zarf) ve 081 / 089 eski yolu | Fiş defteri kurulu olmayan sunucu | — | — | — | **ULAŞILAMAZ** canlıda |
 | 11 | H · son adımda tamirle `tumuTamam` | Son adım teslimi + tamir açılır | Kart "Tamamlandı", stoğa eklendi görünür | Atamalar, tamir ataması, fişler doğru | Elle (kart) | **YANLIŞ DURUM, ÖNCEDEN VAR**; kayıp / çift / ezme yok. Açık, ayrı karar |
 | 12 | Tek sekme kapısının yan etkisi | Uygulama iki sekmede ya da kurulu uygulama + tarayıcıda açılır | İkinci yerde kilit ekranı | — | Ötekini kapatmak | **Davranış değişikliği** (kullanıcının bilmesi gerekir) |
+| 14 | Ç7 · fişli ara proses + kapalıyken başka cihaz + "Yerel hâli bırak" | §8.1 Ç7 | Kart doğru: "Saya 8 / 8 adet dağıtıldı", Yıkama Tamamlandı | Saya adımının ana satırdaki `verildiMi` işareti `false` kalır (atama sunucuda var) | — (öneri hazır, uygulanmadı: §8.1) | **GÖRÜNÜM**: yalnız Üretim › proses özetindeki "verilmemiş" sayısı 1 fazla. Kayıp / çift / ezme yok; dağıtılacak adet atamalardan hesaplandığı için yeniden verilemez |
+| 15 | Ç8 · satırsız ara proses (eski yol) + kapalıyken başka cihaz | §8.1 Ç8 | Şerit "İnceleme gerekiyor … başkasının değişikliğinin üzerine yazılmadı" | Hiçbir şey: atama, tahakkuk, ara adım işareti gitmedi; başka cihazın notu duruyor | "Yeniden dene" yine çakışır. "Yerel hâli bırak" → yerel hâl `inceleme-yedek:…` kopyasına yazılır, kart sunucudaki hâle döner ("Saya verilmedi"); iş yeniden verilir | **UYARI** (yarım kayıt yok; kullanıcının işi yeniden vermesi gerekir). 172 / 124'te de aynı (satırsız yol bu turda değişmedi) |
 | 13 | Onarım 10 denemede yazamaz (ör. kayıt sürekli çakışıyor) | — | "Teslim eksik … kartı kontrol edin — yeniden okutmayın" | Fiş, hareket, atama | Elle kart | **UYARI** (sessiz değil) |
 
 ## 5 · Tam koşu (179 kodu)
@@ -91,8 +95,7 @@ sha256 `6b0d67ff8933a2c02e78248e0b7c7e355276c85d501e6d8803433589bccb5738` (yaln�
 
 **Yayın sırası notu (açık, karar gerekiyor):** `test/birim-surum-sirasi.js` / `167-YAYIN-SIRASI.md` hâlâ 172 düzenini gösteriyor
 (#400 172/173, #401 174/175, ambalaj 176/177). #400 179 ile yayınlanırsa ambalajın 176/177'si ondan DÜŞÜK kalır → ambalaj yayınında
-cihazlar kendiliğinden geçmez. Tablo #400 179/180, #401 181/182 ve ambalaj için 183+ ile yayın kararıyla birlikte güncellenmeli;
-bu turda dokunulmadı (kapsam).
+cihazlar kendiliğinden geçmez. → **2. turda güncellendi** (§8.3).
 
 ## 6 · Geçmiş etki (171): teyit bekliyor
 
@@ -107,5 +110,99 @@ bu turda dokunulmadı (kapsam).
 
 ## 7 · Yapılmayanlar
 
-main, `surum.json`, yayın, canlı yazma, 163 kurulumu, geçmiş kayıt düzeltmesi yapılmadı; #401'e taşınmadı. Yeni geri dönüş (180)
-hazırlanmadı. Madde 5 (080) uçtan uca ekranda sınanmadı.
+main, `surum.json`, yayın, canlı yazma, 163 kurulumu, geçmiş kayıt düzeltmesi yapılmadı; #401'e taşınmadı. (2. turda 180 hazırlandı ve
+madde 5 uçtan uca sınandı: §8.)
+
+## 8 · 2. tur (5 Aralık akşam): ara proses uçtan uca, tek sekme kilidi, yayın tablosu, tam koşu
+
+Kullanıcı (kelimesi kelimesine): "Yeni kapsam ekleme. Mevcut düzeltmeyi tamamla: Ara proses kesintisi ve toparlanmasını gerçek PostgreSQL +
+ekranla uçtan uca sına; atama, üretim durumu ve işçilik tahakkukunu birlikte doğrula. Tek sekme kilidini hedefli sına: eşzamanlı açılış,
+sekmenin çökmesi, normal kapanış ve kilidin diğer sekmeye geçmesi. Kilidin aynı tarayıcı profiliyle sınırlı olup olmadığını açıkça yaz;
+farklı cihazların çalışması korunmalı. Son kodla tam koşuyu tamamla. Paralel zamanlama hataları varsa nedenini kanıtla; genel sonucu ve
+ayrı tekrarları birbirinden ayır. Yayın tablosunu şimdi güncelle ve 180 geri dönüşünü hazırla. … 171 proje teyidi gelene kadar geçmiş etki
+hakkında kesin sonuç yazma. Main, surum.json, canlı kurulum ve yayın yapılmasın."
+
+**src/ değişmedi** (179'un kodu ve sha256'sı aynı). Değişen yalnız testler, test yardımcısı (`test/ekran/ortak-ekran.js`: isteğe bağlı
+`adres`), sürüm tablosu ve belgeler.
+
+### 8.1 Ara proses kesintisi — gerçek PG + ekran (Ç5–Ç8)
+
+Betik: `test/inceleme/ekran-yanit-kaybi.js Ç5|Ç6|Ç7|Ç8` (yerel PG, R18 + 179 istemci, fiş defteri yolu). Kurulum: üretim AP1 (8 çift),
+Kesim teslim edilmiş, sırada **Yıkama** (ara proses, bölüm "Yıkamahane", 4 ₺/çift → bölüm tahakkuku 32 ₺) ve Saya. Kullanıcı Saya'yı ustaya
+**İşi Ver** ile verir; Yıkama kendiliğinden tamamlanır. Üretimin ana satırı (`PATCH uretim`) ağda asılı kalırken tarayıcı kapatılır,
+(Ç7/Ç8'de) kapalıyken başka cihaz aynı üretim satırına not yazar (sürüm 1 → 2), sonra aynı cihaz yeniden açılır. Her adımda sunucudan
+birlikte okunan: adımların tamamlandı / verildi işaretleri, bölüm tahakkuku (adet, tutar, fiş), atamalar, fiş, cari ve stok hareketleri.
+
+| Senaryo | Kapanışta sunucu | Açılış + 85 sn | Sonuç | Kanıt |
+|---|---|---|---|---|
+| **Ç5** satırsız (reçetesiz → eski yol: ana satır, ardından `alt_yaz` atama) · başka cihaz yok | Hiçbir şey yazılmamış (D1 ön kaydı yerelde) | `PATCH uretim` 200 + `alt_yaz` atama. Yıkama tamam/verildi, Saya verildi, tahakkuk **1 × 32 ₺**, tek Saya ataması, fiş / cari / stok 0 | **5/5** | `sonuc-ara-proses-C5-satirsiz-1.744.179.txt` |
+| **Ç6** fişli (KOLI reçetede Yıkama'da düşer → `fis_kes`) · başka cihaz yok | ÜRT fişi 1, Saya ataması, 4 stok hareketi; Yıkama açık, tahakkuk 0 | `PATCH uretim` 200 (onarım listesi silindi). Yıkama tamam/verildi, Saya verildi, tahakkuk **1 × 32 ₺** fişe bağlı, atama tek, fiş tek, stok hareketi **4 (kapanıştakiyle aynı, çift yok)** | **5/5** (ilk koşudaki tek ✗ testin eski beklentisiydi: "stok hareketi 1"; KOLI dört bedende 4 hareket → beklenti "kapanıştakiyle aynı") | `sonuc-ara-proses-C6-fisli-1.744.179.txt` |
+| **Ç7** fişli + kapalıyken başka cihaz | Ç6 ile aynı | Açılış yazması `koşul surum=1` → sunucu 2: **ezilmedi**, kayıt incelemede, onarım bekledi (yazmadı). "Yerel hâli bırak" → onarım sunucunun güncel kaydına uyguladı: sürüm 3, Yıkama tamam/verildi, tahakkuk **1 × 32 ₺** fişe bağlı, **başka cihazın notu korundu**, atama / fiş / stok (4) kapanıştakiyle aynı, listeler boş | **6/6** — bilinen hâl olarak denetlenir: madde 14, Saya'nın ana satırdaki `verildiMi` işareti `false` | `sonuc-ara-proses-C7-fisli-baska-cihaz-https-1.744.179.txt` |
+| **Ç8** satırsız + kapalıyken başka cihaz | Hiçbir şey yazılmamış | Açılış yazması çakıştı (ezme yok). "Yerel hâli bırak" → hiçbir şey gönderilmedi: atama yok, tahakkuk yok, Yıkama açık; not korundu; yerel hâl `inceleme-yedek:uretim:th-ap1:…` anahtarında | **6/6** — ölçülen davranış denetlenir (madde 15, UYARI): ara adım açık, tahakkuk / atama / fiş / stok 0, not korundu, yerel hâl inceleme yedeğinde, listeler boş | `sonuc-ara-proses-C8-satirsiz-baska-cihaz-https-1.744.179.txt` |
+
+**Test ortamı bulgusu (uygulama hatası değil):** Ç7'nin ilk koşusu tahakkuk kaybı gösterdi. İz
+(`sonuc-ara-proses-C7-file-kok-izi-1.744.179.txt`): "bırak + 0,4 sn: onarım VAR" → yeniden yüklemeden sonra yerel depoda yalnız
+`atolye:oturum, firma:secim` kalmış. Test sayfası `file://` kökenindeydi; Chromium bu kökende yeniden yüklemede yerel depo yazmalarını
+düşürebiliyor (`test/ortak.js` 17 Kasım notu: 55 koşuda 9 kayıp, https'te 110'da 0). Gerçek uygulama https'ten açılıyor. Ç5–Ç8'in "sade"
+oturumları artık https test kökeninden açılır; Ç7 https'te yeniden koşuldu: yeniden yüklemeden sonra `bekleyen:anaSatirOnarim` duruyor ve
+tahakkuk geldi. Son koşu: Ç6 / Ç7 / Ç8 https kökeninde, son test koduyla; Ç5 file:// kökeninde (yeniden yükleme yok, sonuç etkilenmez).
+
+**Madde 14 için hazır öneri (uygulanmadı):** onarım girdisine iş verilen adımın adı (`verilenler`) eklenir; `araProsesAnaSatiriniUygula`
+o adımın `verildiMi` işaretini de kurar. Yaklaşık 6 satır, 080. Uygulanırsa src değişir → 179'un sha256'sı değişir, aday numarası
+yeniden düşünülmeli. Etkisi yalnız proses özetinde sayım olduğu için bu turda 179'a girmedi; karar kullanıcının.
+
+### 8.2 Tek sekme kilidi — hedefli ekran sınaması (17/17)
+
+Betik: `test/inceleme/ekran-sekme-kilidi.js`, https test kökeni (gerçek uygulama gibi), Chromium. Kanıt: `sonuc-ekran-sekme-kilidi-1.744.179.txt`.
+
+| # | Durum | Ölçülen |
+|---|---|---|
+| 1 | Tek sekme | Açılır; kilit `atolye-erp-tek-sekme` tutuluyor |
+| 2 | **Eşzamanlı açılış**: aynı profilde iki sekme aynı anda, 10 tekrar | Her tekrarda tam olarak biri açık, öteki kilit ekranında (ikisi birden açık: 0) |
+| 3 | **Normal kapanış** | Kilitli B'de uygulama hiç başlamadı (giriş / menü yok, yerel depo okunmadı). A kapanınca B **126 ms** sonra kendiliğinden açıldı |
+| 4 | **Sekmenin çökmesi** (oluşturucu süreci çöker, `Page.crash`) | Tarayıcı kilidi kendisi bıraktı, B **176 ms** sonra açıldı; bayat kilit kalmadı |
+| 5 | **Kilidin devri**, üç sekme | A kapanınca bekleyenlerden yalnız biri (önce bekleyen B) açıldı; o da kapanınca sonuncusu |
+| 6 | Tutan sekme yenilenirken (F5) başka sekme bekliyor | Kilit bekleyen B'ye geçti, yenilenen A kilit ekranında; iki sekme birden açık olmadı; B kapanınca A açıldı |
+| 7 | Tek sekmede 3 yenileme | Açık (kendi eski kilidine takılmadı) |
+| 8 | **Profil kapsamı** | Aynı tarayıcıda iki ayrı profil: ikisi de açık. Profil 1'de ikinci sekme kilitli, profil 2 etkilenmedi. Ayrı tarayıcı süreci (başka cihaz yerine): açık |
+| 9 | Kilit servisi olmayan tarayıcı | Kapı açık (eski davranış; uygulama durmaz) |
+
+**Kilidin kapsamı (açıkça):** `navigator.locks` kilidi **adres kökeni + tarayıcı profili** başınadır.
+- **Paylaşanlar** (aynı anda yalnız biri çalışır): aynı tarayıcı profilindeki sekmeler ve pencereler, o profilden kurulmuş uygulama (PWA).
+- **Paylaşmayanlar** (birbirini kilitlemez): başka tarayıcı profili, gizli pencere, başka tarayıcı (Chrome ↔ Edge ↔ Safari), **başka
+  cihaz**. Farklı cihazların aynı anda çalışması korunur. Aralarındaki güvenlik sunucudadır (sürüm koşullu yazma, KR030 çift teslim
+  reddi, `fis_kes` tek işlem) ve kilitten bağımsızdır.
+- Yan etki: aynı profilde ikinci sekme açan kullanıcı "Uygulama başka bir sekmede açık" ekranını görür (madde 12).
+
+### 8.3 Yayın tablosu ve 180 geri dönüşü
+
+`167-YAYIN-SIRASI.md` **yedinci düzen** (geçerli) ve `test/birim-surum-sirasi.js` güncellendi (denetim sonucu 0):
+
+| Sıra | İş | Aday | Geri dönüş (kodu) |
+|---|---|---|---|
+| 1 | #400 | **1.744.179** `6b0d67ff…5738` | **1.744.180** `53624c32…9cab` (124 kodu; yerelde derlendi, 124'ten farkı yalnız sürüm satırları). Sıra: 179 → 163 geri al → `surum.json` → 180; sınama 14/14 |
+| 2 | #401 | 1.744.181 (derlenmedi) | 1.744.182 (179 kodu; #400 main'e girince) |
+| 3 | Ambalaj | 1.744.183 | 1.744.184 (181 kodu) |
+| — | G2 | 1.744.185: 181 yayınlandıktan sonra #400'ün tam geri dönüşü (124 kodu). 181 / 182'yi açmış cihaz 180'e geçmez | |
+
+Terk edilen (yayınlanmaz): 129–178; bu düzende 172–178. 180 HTML'i bu dalda; `surum.json` ona yönlenmiyor.
+
+### 8.4 Tam koşu (179 kodu) — genel sonuç ve ayrı tekrarlar
+
+**Genel sonuç (son test koduyla, 2. tam koşu):** `KOSU_IS=6 ./test/kosu.sh` → **276 / 276 senaryo AYNI**, birimler temiz
+(`birim-surum-sirasi` 0 kaldı, `birim-onarim-listesi` 14/14), çıkış 0. Makine 4 çekirdek; 6 paralel iş.
+
+**1. tam koşu (aynı src, test yardımcısı düzeltilmeden önce):** 271 AYNI, 3 FARKLI (`tanim-is-sirasi`, `cevrimdisi-kilit`,
+`site-yonetim-yetki`), 2 HATALI (`cari-ozel-tip`, `odeme-tahsilat`). Ayrı tekrarlar ve neden:
+
+| Senaryo | 1. koşu (paralel) | Tek başına, düzeltmeden önce | Neden | Düzeltmeden sonra tek başına |
+|---|---|---|---|---|
+| `cari-ozel-tip` | HATALI (`l.querySelector` tanımsız: form açılmadı) | 179: önce **1/4**, ardından 179 ile 124 sırayla: **6/8** · 124 kodu (180 HTML'inin kodu): **10/10** | **Kanıtlandı, test yarışı:** tek sekme kapısı (`099` satır 64) kilidi sorarken birkaç ms `null` çizer. `test/ortak.js` `uygulamaAc` yalnız "gövdede 'Yükleniyor' yok" diye bekliyordu; boş gövde bu koşulu hemen sağladı. Düşen koşuların izinde tıklama anında "Cari Ekle" düğmesi **yoktu** (`tık: false`), geçenlerde vardı. 124'te kapı yok → yarış yok | **10/10** |
+| `odeme-tahsilat` | HATALI ("Menüde 'Ödeme & Tahsilat' yok") | 2/2 | Hata metni aynı yarışı gösteriyor (menü daha çizilmemiş) | 5/5 |
+| `cevrimdisi-kilit` | FARKLI (`offlineSonra` false) | 1/2 | Aynı yarış olası (açılışa göre zamanlanan ölçüm); tek tek kanıtlanmadı | 5/5 |
+| `site-yonetim-yetki` | FARKLI (`tazelemeIstendi` false) | 1/2 | Aynı yarış olası; tek tek kanıtlanmadı | 5/5 |
+| `tanim-is-sirasi` | FARKLI (günlükte "tanımlar sunucudan okunamadı" satırı yok) | 2/2 | Paralel yükte zamanlama; tek başına hiç düşmedi | 5/5 |
+
+**Düzeltme (yalnız test):** `test/ortak.js` `uygulamaAc` artık gövdede metin de bekler (boş sayfa "yüklendi" sayılmaz). Kullanıcı
+etkisi yok: gerçek uygulamada kilit yanıtı ms düzeyinde; ilk çizim birkaç ms boş kalır. Ham çıktılar oturum çalışma alanında
+(`kosu179.log`, `kosu179b.log`, `kosu179-ham/`).

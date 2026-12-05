@@ -10,13 +10,15 @@ const EPOSTA = "ali@atolye.local";
 // Kullanıcı adından giriş e-postası (uygulamanın ve yetki_var_mi'nin kuralı: Türkçe harfler sadeleşir + @atolye.local)
 const kullaniciEpostasi = (ad) => String(ad).toLowerCase().replace(/[çğıiöşü]/g, (h) => ({ ç: "c", ğ: "g", ı: "i", i: "i", ö: "o", ş: "s", ü: "u" })[h]).replace(/[^a-z0-9._-]/g, "") + "@atolye.local";
 // `kullanici` (23 Kasım): oturumu açılan ve giriş ekranında yazılan kullanıcı (vars. Ali = Yönetici).
-async function ekranAc(veritabani, { mudahale = null, kullanici = "Ali" } = {}) {
+// `adres` (5 Aralık): uygulamayı file:// yerine https TEST_KOK'tan aç. file:// kökeninde Chromium yeniden yüklemede yerel depo
+// yazmalarını düşürebiliyor (ortak.js uygulamaAc notu); yeniden yükleme sonrası yerel depoyu ölçen senaryolar bunu kullanır.
+async function ekranAc(veritabani, { mudahale = null, kullanici = "Ali", adres = null } = {}) {
   const eposta = kullanici === "Ali" ? EPOSTA : kullaniciEpostasi(kullanici);
   const k = kopruKur({ veritabani });
   const ayar = (await k.sorgu("select row_to_json(a) as r from public.stk_ayar a"))[0].r;
   process.env.TEST_HTML = path.join(W, "test/test.html");
   const hatalar = [];
-  const { tarayici, sayfa } = await O.uygulamaAc({}, { hataYaz: false, stkAyar: ayar, onceRota: async (s) => {
+  const { tarayici, sayfa } = await O.uygulamaAc({}, { hataYaz: false, stkAyar: ayar, adres, onceRota: async (s) => {
     // gerçek API kipinde (KOPRU_SUPABASE) sahte oturum KONMAZ: giriş ekrandan, gerçek Auth hesabıyla yapılır (girisYap)
     if (!process.env.KOPRU_SUPABASE) await s.addInitScript((e) => { localStorage.setItem("atolye:oturum", JSON.stringify({ erisim: `yerel-test:${e}`, yenileme: `yerel-test:${e}`, sonaErme: Date.now() + 864e5, email: e })); }, eposta);
     await k.bagla(s);

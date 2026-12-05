@@ -150,7 +150,10 @@ async function uygulamaAc(tohum = {}, { hataYaz = true, onceRota = null, tarayic
   // denemelerinin düşme süresi ortama göre oynayınca (aynı paket bir koşuda 2 sn, öbüründe 3 sn) "Yükleniyor…"
   // hâlâ ekrandayken menüye tıklanıp senaryo yanlış yere gidiyordu. Yükleme ekranını ölçen senaryo `yuklemeyiBekle: false`.
   if (yuklemeyiBekle) {
-    await sayfa.waitForFunction(() => document.body && !document.body.innerText.includes("Yükleniyor"), null, { timeout: 20000 }).catch(() => {});
+    // BOŞ SAYFA "YÜKLENDİ" SAYILMAZ (5 Aralık, v1.744.179): tek sekme kapısı (099) kilidi sorarken birkaç ms hiçbir şey çizmez; "Yükleniyor"
+    // yazmayan boş gövde bu koşulu hemen sağlıyor, senaryo uygulama çizilmeden menüye tıklıyordu (cari-ozel-tip 179'da ~4'te 1 düşüyordu,
+    // 124'te 10'da 0; düşen koşularda tıklama anında "Cari Ekle" düğmesi henüz yoktu). Gövdede metin olması da beklenir.
+    await sayfa.waitForFunction(() => document.body && document.body.innerText.trim().length > 0 && !document.body.innerText.includes("Yükleniyor"), null, { timeout: 20000 }).catch(() => {});
   }
   return { tarayici, sayfa };
 }
