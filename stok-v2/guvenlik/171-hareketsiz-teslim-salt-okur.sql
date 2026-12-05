@@ -87,13 +87,17 @@ s3 as (
   select 'ATAMA TAMAM — ADIMIN HAREKETİ YOK'::text,
          case when coalesce(ra.satir, 0) > 0 then 'kesin' else 'karar' end,
          a.uretim_id, u.siparis_no, a.proses,
-         format('tamamlanmış atama: %s (son %s); reçetede bu adımda %s satır; stok hareketi (fiş öneki %s-%s) 0; işçilik 0',
+         format('tamamlanmış atama: %s (son %s); reçetede bu adımda %s satır; stok hareketi (fiş öneki %s-%s ya da fiş ek.proses) 0; işçilik 0',
                 a.tamam, coalesce(to_char(a.son_tamam, 'YYYY-MM-DD HH24:MI'), 'tarih yok'), coalesce(ra.satir, 0), u.siparis_no, a.proses)
     from atama a
     join public.uretim u on u.id = a.uretim_id
     left join recete_adim ra on ra.urun_id = u.urun_id and ra.proses = a.proses
    where a.tamam > 0
+     -- Eski yolda fiş numarası "siparis_no-proses…"; fiş defteri yolunda (fis_kes) numara "ÜRT-…", adım fişin ek'inde (proses / uretimFisAdi).
      and not exists (select 1 from stk s where s.uretim_id = a.uretim_id and starts_with(coalesce(s.fis_id, ''), u.siparis_no || '-' || a.proses))
+     and not exists (select 1 from stk s join public.stk_fis f on f.id = s.fis_id
+                      where s.uretim_id = a.uretim_id and not f.iptal
+                        and (f.ek->>'proses' = a.proses or starts_with(coalesce(f.ek->>'uretimFisAdi', ''), u.siparis_no || '-' || a.proses)))
      and not exists (select 1 from iscilik i where i.uretim_id = a.uretim_id and starts_with(coalesce(i.aciklama, ''), a.proses || ' '))
 ),
 
@@ -107,6 +111,17 @@ s4 as (
     left join public.stk_hareket h on h.id = k->>'hareketId'
    where l.tablo = 'fis_defteri' and not coalesce(l.iptal, false) and not coalesce((l.veri->>'iptal')::boolean, false)
      and coalesce(k->>'hareketId', '') <> '' and (h.id is null or coalesce(h.iptal, false))
+),
+
+-- 4b · Fiş defteri yolu (stk_fis.kalemler): kalemin hareketId'si sunucuda yok ya da iptal (fis_kes tek işlemde yazar; beklenen 0).
+s4b as (
+  select 'FİŞ KALEMİ — HAREKET YOK'::text, 'kesin'::text, f.uretim_id, coalesce(f.siparis_no, ''), f.ek->>'proses',
+         format('stk_fis %s (%s, %s): kalem hareketId %s sunucuda %s', f.id, f.kaynak, to_char(f.tarih, 'YYYY-MM-DD HH24:MI'), k->>'hareketId',
+                case when h.id is null then 'YOK' else 'İPTAL' end)
+    from public.stk_fis f
+    cross join lateral jsonb_array_elements(case when jsonb_typeof(f.kalemler) = 'array' then f.kalemler else '[]'::jsonb end) k
+    left join public.stk_hareket h on h.id = k->>'hareketId'
+   where f.uretim_id is not null and not f.iptal and coalesce(k->>'hareketId', '') <> '' and (h.id is null or coalesce(h.iptal, false))
 ),
 
 -- 5 · Üretime bağlı, iptal edilmemiş fiş başlığı (stk_fis) — hiç stok ya da cari satırı yok.
@@ -134,7 +149,7 @@ s6 as (
 
 hepsi (sinif, guven, uretim_id, siparis_no, proses, ayrinti) as (
   select * from s1 union all select * from s2 union all select * from s2b
-  union all select * from s3 union all select * from s4 union all select * from s5 union all select * from s6
+  union all select * from s3 union all select * from s4 union all select * from s4b union all select * from s5 union all select * from s6
 ),
 -- 0 İŞLEV: teslimin güvenli yolu için gereken sunucu işlevleri (yalnız sütun yetmez — kullanıcı, 5 Aralık). Var mı, giriş yapmış kullanıcı
 -- (authenticated) çalıştırabilir mi. fis_tek_kes iç işlevdir: authenticated'e KAPALI olmalı (fis_kes onu içeriden çağırır).
