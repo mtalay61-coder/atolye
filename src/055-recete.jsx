@@ -19,71 +19,48 @@
 //
 // Kalem seviyesindeki kutu tercihi (ambalajRengiUygula) burada da uygulanır — aksi halde ekranda
 // reçetedeki varsayılan kutunun stoğu görünür, oysa o siparişte başka bir kutu kullanılacaktır.
-function siparisHammaddeIhtiyaci(siparis, stok, tumSiparisler, stokRez, kurlar) {
-  const sonuc = [];
-  const index = {};
+// ORTAK ÇEKİRDEK (Planlama bütünlüğü, 4 Aralık): hesap artık 056 `ortakIhtiyacHesapla`dan gelir — MRP ve rezervasyon deposuyla AYNI.
+// Önceki hâli (a) tamamlanan üretimi düşmüyor, sipariş ne kadar hammadde gerektiriyorsa hepsini "gereken" sayıyor, (b) eksi stoğu
+// eksiğe ekliyordu (120 − (−120) = 240) — canlı SAT-1013'te kayıtlara göre ihtiyaç 0 iken kart yüzlerce birim eksik gösteriyordu.
+// Şimdi: `gereken` = KALAN ihtiyaç (kalan işten; tüketimden türetilmez), `planlanan` / `yapilan` / `gerceklesen` bilgi olarak yanında;
+// eksi stok 0 kullanılabilir sayılır ve `stokEksi` ile ayrıca işaretlenir; bağ eksikse `kesin: false` + nedenler (sıfır verilmez).
+// `uretim` verilmezse emir bağı çözülemez → planlı kalemler "bağlı üretim emri bulunamadı" ile kesin değil görünür.
+function siparisHammaddeIhtiyaci(siparis, stok, tumSiparisler, stokRez, kurlar, uretim, koliler) {
+  // Kart her zaman bir satış siparişi için açılır; tipi yazılmamış (eski / taslak) kayıt satış sayılır — yoksa çekirdek onu
+  // satış listesine almaz ve kart sessizce boş kalırdı.
+  const sp = siparis.tip ? siparis : { ...siparis, tip: "Satış" };
+  const liste = (tumSiparisler || []).some((s) => s.id === siparis.id)
+    ? (tumSiparisler || []).map((s) => (s.id === siparis.id ? sp : s))
+    : [...(tumSiparisler || []), sp];
+  const o = ortakIhtiyacHesapla(liste, stok, uretim || [], stokRez, koliler || []);
+  const kart = o.siparis(siparis.id) || { satirlar: [], kesin: true, nedenler: [], kalemDurumu: [], kapsam: IHTIYAC_KAPSAM.kart };
+  // Gerçekleşen tüketim (bilgi): siparişin emirlerinin hareketleri — kalan ihtiyaçtan ÇIKARILMAZ.
+  const emirNolari = new Set((siparis.kalemler || []).filter((k) => k.planlama && k.planlama.tip === "Üretim").map((k) => String(k.planlama.referansNo)));
+  const gercek = new Map();
+  (uretim || []).filter((u) => emirNolari.has(String(u.siparisNo))).forEach((u) => uretimGerceklesen(u, stok).forEach((v, a) => {
+    const g = gercek.get(a) || { tuketilen: 0, iadeEk: 0 };
+    gercek.set(a, { tuketilen: stokYuvarla(g.tuketilen + v.tuketilen), iadeEk: stokYuvarla(g.iadeEk + v.iadeEk) });
+  }));
   let recetesizKalem = 0;
-
   (siparis.kalemler || []).forEach((k) => {
     const urun = (stok || []).find((p) => p.id === k.urunId);
-    // Satın alınan ürün (v1.744.29): hammadde istemez ve "reçetesiz kalem" de SAYILMAZ (uyarı çıkmasın; kalmış reçetesi de yok sayılır).
     if (satinAlinanMi(urun)) return;
-    if (!urun || !Array.isArray(urun.recete) || urun.recete.length === 0) { recetesizKalem++; return; }
-    const satirlar = urun.recete.filter(
-      (r) => receteSatiriMamulRenginde(r, k.urunId, k.renk, k.renkId) && (r.mamulBeden === "Tüm Bedenler" || receteSatiriBedenAdi(r, k.urunId, [k.beden], { [k.beden]: k.olcuId }) === k.beden)
-    );
-    if (satirlar.length === 0) { recetesizKalem++; return; }
-
-    satirlar.forEach((r) => {
-      if (r.kullanilmaz) return;   // "bu renkte kullanılmaz" (v1.744.102): ihtiyaç yok
-      if (ambalajKutusuzSatirMi(r, siparis, stok, k)) return;   // kutusuz kalem / emir (v1.744.104): kutu ihtiyacı yok
-      const etkinRenk = ambalajRengiUygula(r, siparis, stok, k);
-      const anahtar = `${r.hammaddeUrunId}|${etkinRenk}|${r.beden}|${r.proses || ""}`;
-      if (!(anahtar in index)) {
-        index[anahtar] = sonuc.length;
-        const hm = (stok || []).find((p) => p.id === r.hammaddeUrunId);
-        const varyant = hm ? (hm.variants || []).find((v) => stokAnahtarNrm(v.renk) === stokAnahtarNrm(etkinRenk) && stokAnahtarNrm(v.beden) === stokAnahtarNrm(r.beden)) : null;
-        sonuc.push({
-          hammaddeUrunId: r.hammaddeUrunId, hammaddeAd: r.hammaddeAd,
-          renk: etkinRenk, beden: r.beden, birim: hammaddeBirimi(r.hammaddeUrunId, stok, r.birim), proses: r.proses || "",
-          gereken: 0,
-          mevcutStok: varyant ? varyant.miktar : 0,
-          // Hammadde kartında bu renk/beden hiç tanımlı değilse ayrıca işaretlenir: stok 0 görünür
-          // ama sebebi "stok bitti" değil, "böyle bir varyant yok"tur — ikisi farklı sorunlardır.
-          varyantYok: !varyant,
-          alisFiyati: hm ? (hm.alisFiyati || 0) : 0,
-          // TL karşılığı kurla (v1.640.0, denetim): eksik maliyeti dövizli fiyatı TL sayıyordu.
-          alisFiyatiTL: hm ? (hammaddeBirimFiyati(hm, etkinRenk, r.beden, kurlar || {}).tl || 0) : 0,
-          // Bu SİPARİŞE ayrılmış miktar (alış rezervasyonu + stok rezervasyonu, tüketilen düşülmüş).
-          rezerve: 0,
-        });
-      }
-      const g = sonuc[index[anahtar]];
-      g.gereken = stokYuvarla(g.gereken + receteTuketimi(r.miktar, k.miktar || 0));   // ortak kural (050, v1.744.128)
-    });
+    if (!urun || !Array.isArray(urun.recete) || !urun.recete.some((r) => receteSatiriMamulRenginde(r, k.urunId, k.renk, k.renkId)
+      && (r.mamulBeden === "Tüm Bedenler" || receteSatiriBedenAdi(r, k.urunId, [k.beden], { [k.beden]: k.olcuId }) === k.beden))) recetesizKalem++;
   });
-
-  sonuc.forEach((g) => {
-    // Bu siparişin bu malzeme için TALEBİ ve o talebin karşılanma durumu.
-    // Karşılama tarih sırasına göre dağıtıldığı için, aynı malzemeyi bekleyen başka siparişler
-    // varsa buradaki "açık" onların da etkisini yansıtır — gerçek durum budur.
-    const kars = rezervasyonKarsilama(g.hammaddeUrunId, g.renk, g.beden, tumSiparisler, stokRez, stok);
-    const bizim = kars.talepler.filter((t) => t.siparisId === siparis.id);
-    g.rezerve = Math.round(bizim.reduce((t, x) => t + x.kalan, 0) * 1000) / 1000;
-    g.rezerveAcik = Math.round(bizim.reduce((t, x) => t + x.acik, 0) * 1000) / 1000;
-    g.eksik = Math.round(Math.max(0, g.gereken - g.mevcutStok) * 1000) / 1000;
-    g.eksikMaliyet = Math.round(g.eksik * (g.alisFiyatiTL || 0) * 100) / 100;
-    // SATIN ALMA DURUMU (v1.632.0): Planlama'daki gibi — bu satış siparişi için verilmiş alış siparişlerinde henüz teslim
-    // alınmamış (yolda) miktar. Durum standardı (HAMMADDE_DURUMLARI): yeterli / yolda / kismen / eksik.
-    const satinAlma = hammaddeSatinAlmaDurumu(g.hammaddeUrunId, g.renk, g.beden, new Set([siparis.id]), tumSiparisler || []);
-    g.yolda = satinAlma.yolda || 0;
-    g.netEksik = Math.round(Math.max(0, g.eksik - g.yolda) * 1000) / 1000;
-    g.durum = hammaddeDurumu(g.eksik, g.yolda);
+  const sonuc = kart.satirlar.map((r) => {
+    const hm = (stok || []).find((p) => p.id === r.hammaddeUrunId);
+    const alisFiyatiTL = hm ? (hammaddeBirimFiyati(hm, r.renk, r.beden, kurlar || {}).tl || 0) : 0;
+    const gr = gercek.get(r.anahtar) || { tuketilen: 0, iadeEk: 0 };
+    return {
+      ...r, gereken: r.ihtiyac, mevcutStok: r.stok, rezerve: r.ayrilan, rezerveAcik: 0, yolda: r.yoldaki, netEksik: r.net,
+      gerceklesen: gr.tuketilen, iadeEk: gr.iadeEk, alisFiyati: hm ? (hm.alisFiyati || 0) : 0, alisFiyatiTL,
+      eksikMaliyet: Math.round(r.eksik * alisFiyatiTL * 100) / 100, durum: hammaddeDurumu(r.eksik, r.yoldaki), proses: "",
+    };
   });
-
   // Proses sırasına göre değil, EKSİĞİ olanlar önce: kullanıcının bu ekranda aradığı şey eksiklerdir.
   sonuc.sort((a, b) => (b.eksik > 0) - (a.eksik > 0) || a.hammaddeAd.localeCompare(b.hammaddeAd, "tr"));
-  return { kalemler: sonuc, recetesizKalem };
+  return { kalemler: sonuc, recetesizKalem, kesin: kart.kesin, nedenler: kart.nedenler, kapsam: kart.kapsam, kalemDurumu: kart.kalemDurumu };
 }
 
 // REÇETE KARTI (v1.744.104, AÇIK-8 — kullanıcı: "aynı adımda aynı hammaddeye ait kartlar bağımsız tüketim kalemleriyse her kart ayrı

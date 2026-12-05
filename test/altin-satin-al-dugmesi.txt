@@ -52,8 +52,7 @@
   "ihtiyacEkraniAcildi": true,
   "malzemeListede": true,
   "panelSatirlari": [
-   "Siyah ·  · 13",
-   "Taba ·  · 3"
+   " · 20 · 13"
   ],
   "satinAlMiktarOnDolu": true
  }

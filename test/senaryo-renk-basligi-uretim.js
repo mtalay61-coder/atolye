@@ -17,6 +17,9 @@ async function calistir() {
   const stok = JSON.parse(TOHUM["stok:items"]);
   const bot = stok.find((p) => p.id === "u2");
   bot.renkBasligi = "Baskı";
+  // ÜRÜN STOĞU SIFIR (1.744.132): planlanmamış kalem artık serbest ürün stoğundan karşılanıyor (056, Mamul Deposu ile aynı kural); tohumdaki
+  // Bot stoğu (40:5, 41:9) kalemleri karşılayıp hammadde ihtiyacını sıfırlardı. Bu senaryo o kuralı değil ihtiyaç ekranını ölçüyor.
+  bot.variants.forEach((v) => { v.miktar = 0; }); bot.hareketler = [];   // miktar hareketlerden türetilir (012)
   stok.push({ id: "tb", ad: "Takviye Bezi", kategori: "Hammadde", birim: "metre", renkBasligi: "Kalınlık", hareketler: [],
     variants: ["40", "41"].map((b) => ({ renk: "2 mm", beden: b, miktar: 0, minStok: 0 })) });
   // Beden bazlı satırlar: ihtiyaç tablosu MATRİS olarak çizilsin (ara başlık yolu). Deri bedensiz

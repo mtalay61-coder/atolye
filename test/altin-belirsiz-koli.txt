@@ -1,0 +1,75 @@
+{
+ "hatalar": [],
+ "kart": {
+  "dokum": [
+   "Bot Siyah 41: toplam 5 · siparişe ayrılmış 2 · belirsiz koli 1 · serbest (kullanılabilir) 2"
+  ],
+  "not": [
+   "Belirsiz koli yalnız kullanılabilir stok hesabından dışlandı: kimseye ayrılmadı, fiziken depoda ve stok kaydında duruyor."
+  ],
+  "serbest": [
+   "Serbest stoktan karşılanabilir (hesaplanan, ayrılmadı — ayırma koli işlemiyle yapılır): Bot Siyah 41: 2"
+  ],
+  "koli": [
+   "Bu siparişin hazır kolisine ayrıldı (hammadde ihtiyacı doğurmaz): Bot Siyah 41: 2"
+  ],
+  "eskiIfade": false
+ },
+ "depo": {
+  "satirlar": {
+   "Stok": [
+    "·",
+    "5",
+    "·",
+    "5"
+   ],
+   "Kolide": [
+    "·",
+    "2",
+    "·",
+    "2"
+   ],
+   "Belirsiz koli": [
+    "·",
+    "1",
+    "·",
+    "1"
+   ],
+   "Serbest": [
+    "·",
+    "2",
+    "·",
+    "2"
+   ],
+   "Üretimde": [
+    "·",
+    "·",
+    "·",
+    "·"
+   ],
+   "Talep": [
+    "·",
+    "4",
+    "·",
+    "4"
+   ],
+   "Açık": [
+    "·",
+    "·",
+    "·",
+    "·"
+   ]
+  },
+  "belirsizToplam": [
+   "belirsiz koli 1 ·"
+  ]
+ },
+ "fizikselAyni": true,
+ "bot41": {
+  "renk": "Siyah",
+  "beden": "41",
+  "miktar": 5,
+  "minStok": 0,
+  "renkId": "r1"
+ }
+}
