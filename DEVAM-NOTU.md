@@ -410,6 +410,8 @@ Kullanıcı: "Sipariş kartı, MRP ve rezervasyon görünümü aynı temel hesab
   boş iz KALDI sayılır, bozma denetimi zorunlu.
 - #401 1.744.132'de derlenmişti; yeni kodla aynı numara `yap.sh` korumasına takıldı → #401 1.744.134 / 135, ambalaj 136 / 137
   (`167`, `birim-surum-sirasi.js` 13/13).
+- 5 Aralık: #401 dördüncü turunda 134 de dalda derlenmiş olduğu için → #401 1.744.136 / 137, ambalaj 138 / 139. Bu dalda yalnız belge
+  (167, 169 §7) ve `birim-surum-sirasi.js` tablosu eşitlendi; kod / HTML değişmedi. 167 son bölüm: #400 + #401 bağımlılık ve yayın sırası tek tablo.
 
 **Vaka:** canlıda reçetede KOLI çift başı 0,125, beden beden satır; 8 çift (36:1, 37:2, 38:2, 39:2, 40:1) teslimde 1 yerine 1,01 düştü.
 **Kök neden:** satır (beden) başına 2 haneye yuvarlama. İstemci 079:383 / 080:339 `Math.round(k×adet×100)/100`; sunucu R17
