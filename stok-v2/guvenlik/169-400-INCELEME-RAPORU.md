@@ -139,4 +139,9 @@ koşudan alındı.
 2. Buluttaki `surum` kaydı salt okur kontrol edilir. 131'den yüksekse geri dönüş etkisiz kalır.
 3. `surum.json` → 1.744.131.
 
-**Numaralar:** #401 1.744.134 / 1.744.135, ambalaj 1.744.136 / 1.744.137 (167). #400 geri alınırsa #401 yayınlanmaz.
+**Numaralar (5 Aralık, 167 ile aynı):** #400 1.744.130 / 1.744.131, #401 1.744.136 / 1.744.137, ambalaj 1.744.138 / 1.744.139.
+Bunlar hazırlık numaralarıdır; hiçbiri `surum.json`'a yazılmadı. 1.744.129 ve 1.744.132–135 boş kalır. #400 geri alınırsa #401 yayınlanmaz.
+Bağımlılık ve yayın sırası tek tablosu: 167'nin son bölümü.
+
+**Belge güncellemesi (5 Aralık):** yalnız 169 §7 numaraları, 167 ve `test/birim-surum-sirasi.js` tablosu #401 dalıyla eşitlendi.
+`src/` ve HTML'ler `392f583` ile birebir aynı; 130 / 131 hash'leri değişmedi.
