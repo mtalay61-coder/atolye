@@ -260,8 +260,35 @@ function bekleyenKayitEkle(tablo, fark, cocukFarklari) {
     (cFark.silinenKayitlar || []).forEach((k) => { if (k && k.id !== undefined) c[k.id] = { t: "sil", k, p: ebeveyn(k) }; });
     t.cocuk[cocuk.tablo] = c;
   });
-  d[tablo] = t;
+  // BOŞ GİRDİ YAZILMAZ (v1.744.172, bağımsız inceleme 1): girdinin VARLIĞI "bu tabloda gönderilmemiş kayıt var" demektir (100 yoklama
+  // ertelemesi, 032 firma engeli, 090 açılış). Kaydı olmayan girdi kalırsa tablo boşuna kilitlenir.
+  Object.keys(t.cocuk).forEach((ct) => { if (!Object.keys(t.cocuk[ct] || {}).length) delete t.cocuk[ct]; });
+  if (Object.keys(t.ana).length || Object.keys(t.cocuk).length) d[tablo] = t; else delete d[tablo];
   bekleyenKayitlariYaz(d);
+}
+// Saf: farkta (ana ya da alt) gönderilecek kayıt var mı.
+function farkDoluMu(fark, cocukFarklari) {
+  const dolu = (f) => !!f && ((f.eklenen || []).length + (f.guncellenen || []).length + (f.silinen || []).length + (f.silinenKayitlar || []).length) > 0;
+  return dolu(fark) || (cocukFarklari || []).some(({ cFark }) => dolu(cFark));
+}
+// UÇUŞTAKİ YAZMA İŞARETİ (v1.744.172, D1 — bağımsız inceleme 1–3). Ön kayıt (040 `_yazmaOnKaydi`) tabloyu işaretler; yazma sonuçlanınca
+// (başarı `_yazmaBitti`, düşme `_yazmaDustu`, gerçek çakışma) kalkar. Sayfa yazma YOLDAYKEN kapandıysa işaret kalır: 090 YALNIZ bu
+// tabloları tablo düzeyindeki bekleyen yazma defterine alır ("yerel kazanır" + dakikalık gönderim). Kayıt defterinin kendisi bunun için
+// yetmez: düşen yazma da oraya yazar ve o durumda karar (eksik yükleme kilidinde bilerek "bekleyen değil") 040 `tabloYaz`ındır.
+// Çakışmada işaret yalnız gönderilecek (çakışmayan) kayıt kaldıysa durur.
+const UCUS_ANAHTAR = "bekleyen:ucusta";
+function ucustakiTablolar() {
+  try {
+    const d = JSON.parse((typeof window !== "undefined" && window.localStorage && window.localStorage.getItem(UCUS_ANAHTAR)) || "{}");
+    return d && typeof d === "object" ? d : {};
+  } catch (e) { return {}; }
+}
+function ucustaIsaretle(tablo, var_) {
+  try {
+    const d = ucustakiTablolar();
+    if (var_) d[tablo] = Date.now(); else if (d[tablo]) delete d[tablo]; else return;
+    window.localStorage.setItem(UCUS_ANAHTAR, JSON.stringify(d));
+  } catch (e) { /* depo yoksa işaret yok */ }
 }
 function bekleyenKayitTemizle(tablo) {
   const d = bekleyenKayitlariOku();
@@ -515,10 +542,61 @@ function yazimKaydiYaz(tablo, id, girdi) {
     window.localStorage.setItem(YAZIM_ANAHTAR, JSON.stringify(d));
   } catch (e) { /* depo yoksa kimlik yalnız bu istekte geçerli */ }
 }
+// TEK KAYDIN SÜRÜMÜ (v1.744.172, M — 079 `uretimAnaSatiriniYenidenUygula`): o kayıt sunucudan az önce okunduğunda ve ekranı / fark tabanı
+// aynı anda sunucu hâline kurulduğunda. Başka hiçbir kayda dokunmaz (ertelenmiş alanların sürümü bayat kalmalı — 100 B8).
+function kayitSurumunuYukle(tablo, id, surum) {
+  if (surum === undefined || surum === null) return;
+  if (!_surumler[tablo]) _surumler[tablo] = new Map();
+  _surumler[tablo].set(id, surum);
+}
 // Sınama gözlemi (birim-yazim-kimligi): tablonun sürüm haritası — yalnız okuma.
 function surumHaritasi(tablo) { return _surumler[tablo] || null; }
 function yazimKimligiUret() {
   return `yz-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+// GÖNDERİLEN İÇERİĞİN ÖZÜ (v1.744.172, D2 — bağımsız inceleme bulgusu 1, 171). Kullanıcı (5 Aralık): "Aynı kayda yeni değişiklik eklenmesi,
+// önceki yazmanın kimliğiyle 'zaten gönderildi' sayılmasın. Gönderilen içerik ile yeni değişiklik ayrı izlensin."
+// SORUN: yazım kimliği "aynı beklenen sürüm → aynı kimlik" kuralıyla yeniden kullanılıyor (yanıt kaybını ancak öyle tanırız). Kimlik ilk
+// gönderimde sunucuya işlenmiş, sayfa kapanmış, açılınca kayda YENİ bir değişiklik eklenmişse ikinci gönderim 0 satır alır, sunucu satırı
+// bizim kimliğimizi taşır → "kendi yazmamız" denip yeni değişiklik gönderilmiş sayılırdı (sessiz kayıp). Kimliğin yanında, o kimlikle
+// sunucuya giden satırın ÖZÜ tutulur; "kendi" kararında öz farklıysa ana satır yeni sürüm koşuluyla (ve yeni kimlikle) bir kez daha yazılır
+// (040). Öz: gövdenin sürüm ve yazım kimliği dışındaki her alanı, anahtar sırasından bağımsız; 32 bitlik iki karma (çakışma olasılığı
+// ihmal edilir, çakışsa da sonuç "bir kez fazla yazıldı" değil "yeni değişiklik gönderilmedi" olurdu — bu yüzden iki ayrı karma). Saf.
+function yazimOzu(govde) {
+  const sirali = (v) => {
+    if (v === undefined || v === null) return null;
+    if (Array.isArray(v)) return v.map(sirali);
+    if (typeof v === "object") { const o = {}; Object.keys(v).sort().forEach((k) => { const n = sirali(v[k]); if (n !== null) o[k] = n; }); return o; }
+    return v;
+  };
+  const g = { ...(govde || {}) };
+  delete g.surum;
+  if (g.ek && typeof g.ek === "object") { const { [YAZIM_KIMLIK_ALANI]: _yz, ...ek } = g.ek; g.ek = ek; }
+  const metin = JSON.stringify(sirali(g));
+  let a = 5381, b = 52711;
+  for (let i = 0; i < metin.length; i++) { const c = metin.charCodeAt(i); a = ((a * 33) ^ c) >>> 0; b = (Math.imul(b, 31) + c) >>> 0; }
+  return `${metin.length.toString(36)}.${a.toString(36)}.${b.toString(36)}`;
+}
+// BEKLEYEN DEFTERİN TABLO KOPYASI / GERİ KURULMASI (v1.744.172, D1): ön kayıt (040 `_yazmaOnKaydi`) defteri ağa çıkmadan doldurur; gerçek
+// sürüm çakışmasında çakışan kayıtların ön kaydı geri alınır (onlar bayat yerel hâldir, yeniden gönderilmeleri başkasını ezerdi).
+function bekleyenDefterTablosu(tablo) {
+  const t = bekleyenKayitlariOku()[tablo];
+  return t ? JSON.parse(JSON.stringify(t)) : null;
+}
+function bekleyenDefterTablosunuKur(tablo, t) {
+  const d = bekleyenKayitlariOku();
+  const bos = !t || (!Object.keys(t.ana || {}).length && !Object.values(t.cocuk || {}).some((c) => Object.keys(c || {}).length));
+  if (bos) delete d[tablo]; else d[tablo] = t;
+  bekleyenKayitlariYaz(d);
+}
+// Tablonun yazım kayıtlarının hepsi (başarılı yazma sonu, 040 `_yazmaBitti`: defterle birlikte temizlenir — tablo kuyruğu sıralı).
+function yazimKayitlariniTemizle(tablo) {
+  try {
+    const d = yazimKayitlariOku();
+    if (!d[tablo]) return;
+    delete d[tablo];
+    window.localStorage.setItem(YAZIM_ANAHTAR, JSON.stringify(d));
+  } catch (e) { /* */ }
 }
 // BEKLEYEN KAYDIN SÜRÜMÜ (B2, yenileme): bekleyen kayıt defterindeki ("yaz") ana kayıt ekranda YEREL hâliyle durur (090 "yerel kazanır").
 // Sürüm sunucudan taze yüklenirse, o yerel hâl başka cihazın arada yaptığı değişikliğin ÜSTÜNE koşulsuz gider. Son denemenin beklediği
@@ -531,7 +609,12 @@ function bekleyenSurumleriUygula(tablo) {
   const m = _surumler[tablo] || (_surumler[tablo] = new Map());
   let n = 0;
   Object.entries(k).forEach(([id, g]) => {
-    if (t.ana[id] === "yaz" && g && Number.isFinite(Number(g.beklenen))) { m.set(id, Number(g.beklenen)); n++; }
+    if (t.ana[id] !== "yaz" || !g || !Number.isFinite(Number(g.beklenen))) return;
+    // YENİ KAYIT (v1.744.172, D1): ön kaydı "beklenen 0" ile tutulur (POST sürüm 1 yazar). Bulutta yoksa POST hiç işlenmemiştir → sürüm
+    // konmaz, yeniden POST gider. Bulutta varsa sürüm 0 konur: PATCH 0 satır alır, 040 yazım kimliğinden kendi POST'umuz mu (sürüm 1,
+    // kimlik bizim) yoksa başka cihaz mı değiştirmiş, ona bakar — bulut sürümüyle koşulsuz üzerine yazılmaz.
+    if (g.yeni && !m.has(id)) return;
+    m.set(id, Number(g.beklenen)); n++;
   });
   return n;
 }

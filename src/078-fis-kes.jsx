@@ -18,6 +18,44 @@ function fisKesYolu() {
   return _fisDefteriKurulu && supabaseAcikMi();
 }
 
+// TESLİM YALNIZ FİŞ DEFTERİNDEN (v1.744.172, D3a — kesinti doğrulaması K / L, 171). Kullanıcı (5 Aralık): "Teslim yalnız güvenli fiş defteri
+// yolundan yapılsın. Bu yol kullanılamıyorsa hiçbir yerel veya sunucu değişikliği uygulanmadan açık iletiyle dursun. Yalnız fis_aktif
+// sütununun bulunmasını yeterli kabul etme; gerekli sunucu işlevlerini de doğrula."
+// NEDEN: eski yol teslimi ana satırları, atamayı, işçiliği ve stoğu AYRI isteklerle yazıyor. Ölçüldü (171): arada sekme kapanırsa sunucuda
+// atama "tamamlandı", stok hareketi yok (K); bir alt kayıt kalıcı reddedilirse atama + işçilik yazılmış, stok yazılmamış kalıyor (L). Fiş
+// defteri yolu (`fis_kes`) hepsini TEK veritabanı işleminde yazar: ya hepsi ya hiçbiri.
+// DOĞRULAMA: `fis_aktif` sütunu yalnız kurulumun izidir (045). Teslimin çağırdığı tek işlev `fis_kes`; iç adımları (`fis_tek_kes`, `alt_yaz`)
+// aynı işlemin içinde çağrılır, eksikse `fis_kes` bütünüyle geri alınır (yarım yazma olmaz). `fis_kes` kimliksiz istekte HİÇBİR ŞEY
+// yazmadan, ilk satırında 22023 ("İstek kimliği yok") ile durur — bu yanıt işlevin VAR olduğunu ve bu oturumun onu ÇALIŞTIRABİLDİĞİNİ
+// kanıtlar (yetkisizde 42501, yoksa 404 / PGRST202 gelir). Olumlu sonuç oturum boyunca saklanır; olumsuz saklanmaz (bir sonraki
+// teslim yeniden sorar). Bulutsuz yerel kip (sunucu yok — kurulum öncesi, sınama) bu kapıdan geçer: orada tek kayıt yeri cihazdır.
+// Senaryolar (sunucusuz) için `window.__eskiYolTeslimSerbest` kapıyı açar; kapıyı ölçen senaryo onu vermez (test/ortak.js `teslimKapisi`).
+let _fisKesDogrulandi = false;
+function fisKesYoklamaSonucu(hata) {
+  if (!hata) return null;   // 200: işlev çalıştı (sahte sunucu) — var ve çalıştırılabilir
+  const m = String((hata && hata.message) || hata);
+  if (/22023|İstek kimliği yok/.test(m)) return null;
+  if (hata.agHatasi) return "sunucuya ulaşılamadı (bağlantı yok)";
+  if (/PGRST202|Could not find the function|Supabase 404/.test(m)) return "sunucuda fiş defteri işlevi (fis_kes) bulunamadı";
+  if (/42501|yetki/i.test(m)) return "bu oturum fiş defteri işlevini (fis_kes) çalıştıramıyor (yetki yok)";
+  return `fiş defteri işlevi doğrulanamadı (${m.slice(0, 120)})`;
+}
+async function fisDefteriTeslimEngeli() {
+  if (!supabaseAcikMi()) return null;
+  if (typeof window !== "undefined" && window.__eskiYolTeslimSerbest) return null;
+  if (!_fisDefteriKurulu) {
+    return "bu cihaz fiş defterini kullanamıyor (sunucu ayarı okunamadı ya da fiş defteri kurulu değil). Teslim yalnız fiş defterinden "
+      + "kaydedilir; hiçbir şey yazılmadı. Sayfayı yenileyip yeniden deneyin, sürerse yöneticinize bildirin.";
+  }
+  if (_fisKesDogrulandi) return null;
+  let hata = null;
+  try { await supabaseIstek("rpc/fis_kes", { method: "POST", body: JSON.stringify({ p: {} }) }); }
+  catch (e) { hata = e || new Error("bilinmeyen hata"); }
+  const neden = fisKesYoklamaSonucu(hata);
+  if (!neden) { _fisKesDogrulandi = true; return null; }
+  return `${neden}. Teslim yalnız fiş defterinden kaydedilir; hiçbir şey yazılmadı. Bağlantıyı kontrol edip yeniden deneyin, sürerse yöneticinize bildirin.`;
+}
+
 // NUMARA YER TUTUCUSU — numara sunucudan gelmeden açıklamalar yazılır; sunucu ve uygulama aynı değişikliği yapar.
 const FIS_YER = "«FIS»";
 const ANA_FIS_YER = "«ANAFIS»";

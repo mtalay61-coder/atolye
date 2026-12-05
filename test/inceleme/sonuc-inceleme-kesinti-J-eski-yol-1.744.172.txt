@@ -1,0 +1,30 @@
+# ekran-yanit-kaybi.js J · eski yol (fis_aktif=false) · TESLIM_KAPISI=1 · IZ=1 · istemci 1.744.172 son derleme (SHA-256 7298d9dc…7437) · yerel PostgreSQL · 5 Aralık 2026 · çıkış 0
+
+
+J başlangıç: {"teslim":0,"stok_hareket":0,"iscilik":0,"ana_satir":"Kesim/false/false","bot_surum":2,"atama_toplam":1} · uretim {"surum":1,"not_metni":null,"yz":null}
+
+■ J1 · K1 teslim; PATCH uretim işlendi, yanıt kayboldu, araya B cihazı girdi
+  sunucu K1: {"teslim":0,"stok_hareket":0,"iscilik":0,"ana_satir":"Kesim/false/false","bot_surum":2,"atama_toplam":1}
+  yerel K1: atama 1 (teslim 0) · mamul hareketi 0 · işçilik 0 · bekleyen defter [] · kayıt defteri []
+  barkod günlüğü: K1 · Kesim · TESLİM KAYDEDİLMEDİ — Teslim kaydedilmedi — bu cihaz fiş defterini kullanamıyor (sunucu ayarı okunamadı ya da fiş defteri kurulu değil). Teslim yalnız fiş defterinden kaydedilir; hiçbir şey yazılmadı. Sayfayı yenileyip yeniden deneyin, sürerse yöneticinize bildirin. İş elinizde açık. ‖ Hassas Usta girdi
+  KİMLİK K1: sunucu stk_hareket [] · uretim_atamalari [th-k1-a] · car_hareket [] · yerel mamul hareketleri []
+  bildirim: Teslim kaydedilmedi — bu cihaz fiş defterini kullanamıyor (sunucu ayarı okunamadı ya da fiş defteri kurulu değil). Teslim yalnız fiş defterinden kaydedilir; hiçbir şey yazılmadı. Sayfayı yenileyip yeniden deneyin, sürerse yöneticinize bildirin.
+  yazma istekleri: yok
+  uretim satırı: {"surum":1,"not_metni":null,"yz":null}
+
+■ J2 · 80 sn sonra (yoklama + dakikalık gönderim)
+  sunucu K1: {"teslim":0,"stok_hareket":0,"iscilik":0,"ana_satir":"Kesim/false/false","bot_surum":2,"atama_toplam":1}
+  yerel K1: atama 1 (teslim 0) · mamul hareketi 0 · işçilik 0 · bekleyen defter [] · kayıt defteri []
+  barkod günlüğü: K1 · Kesim · TESLİM KAYDEDİLMEDİ — Teslim kaydedilmedi — bu cihaz fiş defterini kullanamıyor (sunucu ayarı okunamadı ya da fiş defteri kurulu değil). Teslim yalnız fiş defterinden kaydedilir; hiçbir şey yazılmadı. Sayfayı yenileyip yeniden deneyin, sürerse yöneticinize bildirin. İş elinizde açık. ‖ Hassas Usta girdi
+  KİMLİK K1: sunucu stk_hareket [] · uretim_atamalari [th-k1-a] · car_hareket [] · yerel mamul hareketleri []
+  yazma istekleri: yok
+  uretim satırı: {"surum":1,"not_metni":null,"yz":null}
+
+■ J3 · kullanıcı K1'i yeniden okuttu
+  sunucu K1: {"teslim":0,"stok_hareket":0,"iscilik":0,"ana_satir":"Kesim/false/false","bot_surum":2,"atama_toplam":1}
+  yerel K1: atama 1 (teslim 0) · mamul hareketi 0 · işçilik 0 · bekleyen defter [] · kayıt defteri []
+  barkod günlüğü: K1 · Kesim · TESLİM KAYDEDİLMEDİ — Teslim kaydedilmedi — bu cihaz fiş defterini kullanamıyor (sunucu ayarı okunamadı ya da fiş defteri kurulu değil). Teslim yalnız fiş defterinden kaydedilir; hiçbir şey yazılmadı. Sayfayı yenileyip yeniden deneyin, sürerse yöneticinize bildirin. İş elinizde açık. ‖ K1 · Kesim · TESLİM KAYDEDİLMEDİ — Teslim kaydedilmedi — bu cihaz fiş defterini kullanamıyor (sunucu ayarı okunamadı ya da fiş defteri kurulu değil). Teslim yalnız fiş defterinden kaydedilir; hiçbir şey yazılmadı. Sayfayı yenileyip yeniden deneyin, sürerse yöneticinize bildirin. İş elinizde açık. ‖ Hassas Usta girdi
+  KİMLİK K1: sunucu stk_hareket [] · uretim_atamalari [th-k1-a] · car_hareket [] · yerel mamul hareketleri []
+  bildirim: Teslim kaydedilmedi — bu cihaz fiş defterini kullanamıyor (sunucu ayarı okunamadı ya da fiş defteri kurulu değil). Teslim yalnız fiş defterinden kaydedilir; hiçbir şey yazılmadı. Sayfayı yenileyip yeniden deneyin, sürerse yöneticinize bildirin.
+  yazma istekleri: yok
+  uretim satırı: {"surum":1,"not_metni":null,"yz":null}

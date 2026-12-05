@@ -1155,7 +1155,33 @@ function AtolyeUygulamasi() {
       return (anahtar && bekleyenDefter[anahtar]) || (kayitTablo && kayitDefteri[kayitTablo]) || kendiYazma >= okumaBasi
         || (alan !== "tanimlar" && g[alan] !== onceki[alan]);
     };
-    alanlar = alanlar.filter((alan) => { if (ertelenmeli(alan)) { ertelenenAlanlar.push(alan); return false; } return true; });
+    // YALNIZ ÇAKIŞMADAN KALAN KAYIT DEFTERİ (v1.744.172, bağımsız inceleme 2. tur A): gerçek sürüm çakışmasında çakışmayan kayıtların ön kaydı
+    // defterde kalır (ana satırı yazıldı, alt kayıtları gitmedi — 040 `_anaKayitlariYaz`). Alan bu yüzden ertelenirse ekran / sürüm buluta
+    // hiç dönmez: çakışan bayat kayıt sonraki her yazmada yeniden çakışır, tablo yenilemeye kadar kilitlenirdi. Alanın başka erteleme
+    // nedeni yoksa (030 bekleyen yazması yok, tablo uçuşta değil, yazma yolda değil, ekran okuma sürerken değişmedi) açılıştaki (090)
+    // birleştirme uygulanır: defterdeki kayıtlar YEREL hâliyle (gönderilmemiş alt kayıtları korunur), gerisi BULUTTAN; fark tabanı buluttan
+    // kurulup defterdekiler tabandan düşer (025 `tabloBaslangicBekleyen`), sürümler yüklenirken defterdekilerin beklenen sürümü geri konur
+    // (025 `bekleyenSurumleriUygula`) — sonraki yazma çakışan kaydı ezmez, kalanı kendi kimliğinden tanıyıp tamamlar.
+    const birlesikAlanlar = new Set();
+    const yalnizKayitDefteri = (alan) => {
+      const anahtar = DEGISIKLIK_ALAN_ANAHTARI[alan];
+      const kayitTablo = ALAN_KAYIT_TABLOSU[alan];
+      if (!kayitTablo || !kayitDefteri[kayitTablo] || (anahtar && bekleyenDefter[anahtar])) return false;
+      // Uçuş işareti burada ÖLÇÜT DEĞİL (inceleme 3. tur): çakışmadan sonra kalan için işaret bilerek durur (sayfa kapanırsa 090 tamamlasın).
+      // Gerçekten yoldaki yazma `bulutSonYazma` ile görülür (030: yazma yoldayken "şimdi" döner → aşağıdaki koşul tutmaz).
+      const kendiYazma = Math.max(0, ...alaninTablolari(alan).map((t) => Number(bulutSonYazma(t)) || 0));
+      return kendiYazma < okumaBasi && g[alan] === onceki[alan] && Array.isArray(bulut && bulut[alan]) && Array.isArray(g[alan]);
+    };
+    alanlar = alanlar.filter((alan) => {
+      if (!ertelenmeli(alan)) return true;
+      if (yalnizKayitDefteri(alan)) { birlesikAlanlar.add(alan); return true; }
+      ertelenenAlanlar.push(alan); return false;
+    });
+    const bulutAsil = {};
+    birlesikAlanlar.forEach((alan) => {
+      bulutAsil[alan] = bulut[alan];
+      bulut[alan] = yereliBulutlaBirlestir(g[alan], bulut[alan], ALAN_KAYIT_TABLOSU[alan]);
+    });
     // SÜRÜM = EKRANDAKİ HÂL (v1.744.165, bağımsız inceleme B8): işlenecek alanların sürümü yüklenir (içerik aynı çıksa da: ekran zaten bulut
     // hâlinde demektir). Ertelenen alanın sürümü ESKİ kalır — ekran bayatken bir sonraki yazma çakışır, başka cihazın değişikliğini ezmez.
     const surumSatirlari = (bulut && bulut.__surumSatirlari) || {};
@@ -1200,6 +1226,19 @@ function AtolyeUygulamasi() {
           tanimlarOkundu();
         }
       }
+    });
+    // Birleşik uygulanan alanların fark TABANI buluttandır (yukarıdaki dal ekranı = birleşik hâli tabana da koydu): defterdeki kayıtlar
+    // tabandan düşer ki sonraki yazma onları (ve gönderilmemiş alt kayıtlarını) göndersin. Stokta görseller ekrandakiyle aynı biçimde.
+    birlesikAlanlar.forEach((alan) => {
+      const tablo = ALAN_KAYIT_TABLOSU[alan];
+      let taban = bulutAsil[alan] || [];
+      if (alan === "stok") {
+        const mevcutGorsel = {};
+        (stokGuncelRef.current || sonStokRef.current || []).forEach((u) => { const gr = urunGorselleri(u); if (gr) mevcutGorsel[u.id] = gr; });
+        taban = gorselleriBirlestir(taban, mevcutGorsel);
+      }
+      tabloBaslangicBekleyen(tablo, taban, bulut[alan]);
+      gunlukYaz(`Yoklama: ${tablo} çakışmadan kalan bekleyen kayıtlarla birleştirildi (defterdekiler yerelden, gerisi buluttan)`, "veri", { tablo });
     });
     // Tek satırlık tablolar: `veri` sütunu bütün hâl.
     const tekil = { muhasebe: setMuhasebe, koliler: setKoliler, gorevler: setGorevler, faturalar: setFaturalar, teklifler: setTeklifler, fis_defteri: setFisDefteri, modeller: setModeller };

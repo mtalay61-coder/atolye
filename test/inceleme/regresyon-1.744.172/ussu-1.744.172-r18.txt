@@ -1,0 +1,19 @@
+ekran-ussu-katsayi · istemci 1.744.172 · Paket R 18 · şablon b17_156_r18
+  sunucu okuması: rct_sayi(5e-7 sayı) = 0.0000005 · rct_sayi("5e-7" metin) = null
+
+■ U1 · S1: BANT 5e-7 (beden beden), IP 1.5e-7 (Tüm Bedenler), ETIKET 4.5e-7 — sayı
+  reçetede (jsonb): h-bant=0.0000005 h-etiket=0.00000045 h-ip=0.00000015
+  barkod: S1 · Kesim · 8 çift teslim edildi ‖ Hassas Usta girdi
+  yazılan tüketim: h-bant -0.000002 · h-bant -0.000002 · h-bant -0.000002 · h-bant -0.000001 · h-bant -0.000001 · h-koli -0.25 · h-koli -0.25 · h-koli -0.25 · h-koli -0.125 · h-koli -0.125 · h-kutu -1 · h-tutkal -0.083334 · h-tutkal -0.083334 · h-tutkal -0.083334 · h-tutkal -0.041667 · h-tutkal -0.041667
+  ✓ U1 teslim kaydedildi
+  ✓ U1 BANT toplam (0,000008)
+  ✓ U1 IP (1,5e-7) satırı yok
+  ✓ U1 ETIKET (4,5e-7) satırı yok
+  ✓ U1 KOLI 0,125 × 8 (1)
+  ✓ U1 BANT beden satırları 0,000001 / 0,000002 (üs değil ondalık)
+
+■ U2 · S2: BANT "5e-7" (METİN)
+  barkod: S2 · Kesim · TESLİM KAYDEDİLMEDİ — Teslim kaydedilemedi — hiçbir değişiklik yapılmadı (KR093: "Ekran Bot" reçetesinde "BANT" satırı (mamul bedeni "36") bu teslimde tüketilemez — bu teslim (teslim edilen iş): 36 × 1, 37 × 2, 38 × 2, 39 × 2, 40 × 1.). İş elinizde açık. ‖ Hassas Usta girdi
+  yazılan tüketim: yok
+  ✓ U2 sunucu reddetti: teslim YOK, hareket YOK, barkod "KAYDEDİLMEDİ"
+SONUÇ: 7 geçti · 0 kaldı

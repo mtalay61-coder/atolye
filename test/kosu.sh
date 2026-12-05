@@ -18,6 +18,7 @@ node birim-tanim-cakisma.js || HATA=1
 node birim-stok-v2-kopru.js || HATA=1
 node birim-yazma-zarfi.js || HATA=1
 node birim-yazim-kimligi.js || HATA=1
+node birim-on-kayit.js || HATA=1
 node birim-karsilanan-sunucu.js || HATA=1
 node birim-surum-sirasi.js || HATA=1
 node birim-kalici-ret.js || HATA=1

@@ -84,9 +84,15 @@ function uretimFisleriniUygula(d, { etkStok, etkCari, etkUretim, etkSiparis, dol
     setCariler((onceki) => { const n = degisenKayitlariBirlestir(onceki, etkCari.eskiler, cariYeniler); fisKesYerelYaz("cari:data", n); return n; });
   }
   fisKesTabaniKur("uretim", etkUretim.eskiler, uretimYeni, { anaDahil: false });
+  // Üretimin ana satırı yazmasının SONUCU döner (v1.744.172, M — 079 `uretimTeslimSunucuyaKes` bekler): fiş kesildikten sonra ana satır
+  // (aşama, adım tamamlandı, tahakkuk) geride kalırsa işlem tamamlanmış sayılmaz. Güncelleyici iki kez çalışırsa (React) ilk söz geçerli.
+  let uretimCoz = null;
+  const uretimYazmasi = new Promise((coz) => { uretimCoz = coz; });
   setUretim((onceki) => {
     const n = degisenKayitlariBirlestir(onceki, etkUretim.eskiler, uretimYeni);
-    yazimiIzle(tabloYaz("uretim:siparisler", "uretim", n), "Üretim", n);
+    const soz = tabloYaz("uretim:siparisler", "uretim", n);
+    yazimiIzle(soz, "Üretim", n);
+    if (uretimCoz) { uretimCoz(soz); uretimCoz = null; }
     return n;
   });
   if (etkSiparis.yeniler.length && setSiparisler) {
@@ -98,6 +104,50 @@ function uretimFisleriniUygula(d, { etkStok, etkCari, etkUretim, etkSiparis, dol
     });
   }
   if (setFisDefteri && kayitlar.length) setFisDefteri((onceki) => [...kayitlar, ...(onceki || [])]);
+  return { uretimYazmasi };
+}
+
+// TESLİM SONRASI ANA SATIR DURUMU (v1.744.172, M — kesinti doğrulaması, 171). Kullanıcı (5 Aralık): "hareketler, atama ve işçilik yazılmışken
+// üretim durumunun geride kalması tamamlanmış işlem sayılmasın."
+// Fiş defteri yolunda stok + cari satırları, atamalar ve sipariş kalemleri `fis_kes` ile TEK işlemde yazılır; üretimin ANA satırı (aşama,
+// adım tamamlandı, mamul stoğa eklendi, bölüm tahakkuku) ardından ayrı, sürüm kilitli bir yazmayla gider. O yazma başka cihazın aynı anda
+// yaptığı değişiklikle çakışırsa (gerçek çakışma — 040 ezmez) ana satır geride kalır: atama tamamlandı, adım açık. Ekran bulut hâline
+// geçtikten sonra bu teslimin ana satıra etkisi, GÜNCEL kayıt üzerinde yeniden hesaplanır (başka cihazın değişikliği korunur): bu
+// adımın atamaları (sunucudan, bizimki dahil) hepsi tamam ve toplam hedefi karşılıyorsa adım tamamlanır; teslimin açtığı tamir işi olan
+// adım açılır; bütün adımlar tamamsa üretim "Tamamlandı" ve mamul stoğa eklendi; bölüm tahakkuku (atama kimliğiyle) yoksa eklenir.
+// Döner: güncel kayıt (değişiklik yoksa aynı nesne) ya da null — bu teslimin ataması güncel kayıtta tamamlanmış görünmüyorsa (ekran henüz
+// bulut hâlinde değil; tahmin yürütülmez). Saf.
+function teslimAnaSatiriniUygula(kayit, { prosesAdi, atamaId, bolumTahakkuku }) {
+  if (!kayit || !Array.isArray(kayit.prosesIlerleme)) return null;
+  const idx = kayit.prosesIlerleme.findIndex((p) => p.proses === prosesAdi);
+  if (idx === -1) return null;
+  const adim = kayit.prosesIlerleme[idx];
+  const bizim = (adim.atamalar || []).find((a) => a.id === atamaId);
+  if (!bizim || !bizim.tamamlandiMi) return null;
+  const toplamAdet = (kayit.bedenMiktarlari || []).reduce((t, bm) => t + (Number(bm.miktar) || 0), 0);
+  const oncekiHurda = kayit.prosesIlerleme.slice(0, idx).reduce((t, x) => t + (x.atamalar || [])
+    .filter((a) => a.tamamlandiMi).reduce((t2, a) => t2 + ((atamaSonucu(a).hurda) || []).reduce((t3, h) => t3 + (h.miktar || 0), 0), 0), 0);
+  const tamamlanan = (adim.atamalar || []).filter((a) => a.tamamlandiMi).reduce((t, a) => t + (Number(a.miktar) || 0), 0);
+  const adimTamam = (adim.atamalar || []).every((a) => a.tamamlandiMi) && tamamlanan >= Math.max(0, toplamAdet - oncekiHurda);
+  let degisti = false;
+  const ilerleme = kayit.prosesIlerleme.map((p, i) => {
+    if (i === idx && adimTamam && !p.tamamlandiMi) { degisti = true; return { ...p, tamamlandiMi: true, tamamlanmaTarihi: bizim.tamamlanmaTarihi || new Date().toISOString() }; }
+    const tamirAcik = (p.atamalar || []).some((a) => a.tamirKaynakAtamaId === atamaId && !a.tamamlandiMi);
+    if (tamirAcik && p.tamamlandiMi) { degisti = true; return { ...p, tamamlandiMi: false, tamamlanmaTarihi: null }; }
+    return p;
+  });
+  const tumuTamam = ilerleme.every((p) => p.tamamlandiMi);
+  const asama = tumuTamam ? "Tamamlandı" : (degisti ? prosesAdi : kayit.asama);
+  const stoga = tumuTamam || kayit.stogaEklendiMi;
+  const tahakkukVar = !bolumTahakkuku || (kayit.bolumTahakkuklari || []).some((b) => b && b.atamaId === bolumTahakkuku.atamaId && b.proses === bolumTahakkuku.proses);
+  if (!degisti && asama === kayit.asama && stoga === kayit.stogaEklendiMi && tahakkukVar) return kayit;
+  return { ...kayit, prosesIlerleme: ilerleme, asama, stogaEklendiMi: stoga,
+    ...(tahakkukVar ? {} : { bolumTahakkuklari: [...(kayit.bolumTahakkuklari || []), bolumTahakkuku] }) };
+}
+// Sözü en çok `ms` bekler; dolarsa ZAMAN_DOLDU döner (söz sürer — yazma kuyrukta / yolda, kaydı bekleyen defterde).
+const ZAMAN_DOLDU = "zaman-doldu";
+function sureliBekle(soz, ms) {
+  return Promise.race([Promise.resolve(soz), new Promise((coz) => setTimeout(() => coz(ZAMAN_DOLDU), ms))]);
 }
 // SON TESLİM HATASI (v1.744.108 — kullanıcı: "barkod ekranında bütün başarısız teslimlerde yanlış başarı mesajı kaldırılsın"). Teslim fonksiyonu
 // artık her yolda AÇIK sonuç döndürür: true (kaydedildi) | false (kaydedilmedi) — sunucu yolunda bu bir Promise'tir. Kaydedilmediğinde neden
@@ -245,11 +295,52 @@ function useUretimTeslim(d) {
   const teslimSuruyorRef = useRef(new Set());
   const teslimKilidiRef = useRef(new Set());
 
+// ÇAKIŞMADAN SONRA ANA SATIR (M): sunucudaki üretim kaydı (ana satır + atamalar) DOĞRUDAN okunur — ekranın bulut hâline geçmesi beklenmez
+// (ilk sürüm onu bekliyordu; ölçümde 30 sn içinde gelmedi ve sunucu doğru olduğu hâlde "teslim eksik" dendi — 172 J fiş yolu). Teslimin
+// etkisi sunucu kaydı üzerinde yeniden hesaplanır (`teslimAnaSatiriniUygula`): zaten uygulanmışsa (bizim PATCH'imiz işlenmiş, başkası
+// üstüne yazmış) yazılacak bir şey yoktur; değilse ekran o kayıt için sunucu hâline + bu teslimin etkisine geçer, fark tabanı ve sürüm
+// sunucu hâlinden kurulur ve yalnız ana satır farkı sürüm koşuluyla yazılır (arada yine biri yazarsa yine çakışır — ezme yok).
+// Döner: true (sunucu tamam / yazıldı) · YAZMA_BEKLIYOR · false.
+const uretimAnaSatiriniYenidenUygula = useCallback(async ({ uretimId, prosesAdi, atamaId, bolumTahakkuku }) => {
+  let bulut = null;
+  try { bulut = await supabasedenOku({ yalniz: alaninTablolari("uretim"), resimsiz: true, surumYukleme: false }); } catch (e) { bulut = null; }
+  const sunucuKaydi = ((bulut && bulut.uretim) || []).find((u) => u && u.id === uretimId);
+  const surumSatiri = ((((bulut && bulut.__surumSatirlari) || {}).uretim) || []).find((r) => r && r.id === uretimId);
+  if (!sunucuKaydi || !surumSatiri) return false;
+  const hedef = teslimAnaSatiriniUygula(sunucuKaydi, { prosesAdi, atamaId, bolumTahakkuku });
+  if (!hedef) return false;
+  // SUNUCU ZATEN DOĞRU (bağımsız inceleme 4): çakışma tablo düzeyinde bildirilir — üretim yazmasının farkındaki BAŞKA bir bayat kayıt
+  // çakışmış, bizim ana satırımız işlenmiş olabilir. Teslimin etkisi sunucu kaydında zaten varsa yazılacak bir şey yoktur: başarı.
+  if (hedef === sunucuKaydi) return true;
+  let soz = null;
+  await new Promise((coz) => setUretim((onceki) => {
+    const eski = (onceki || []).find((u) => u.id === uretimId);
+    fisKesTabaniKur("uretim", eski ? [eski] : [], [sunucuKaydi]);
+    kayitSurumunuYukle("uretim", uretimId, surumSatiri.surum);
+    const n = (onceki || []).map((u) => (u.id === uretimId ? hedef : u));
+    if (!soz) { soz = tabloYaz("uretim:siparisler", "uretim", n); yazimiIzle(soz, "Üretim", n); }
+    coz();
+    return n;
+  }));
+  if (!soz) return false;
+  const r = await sureliBekle(soz, 20000);
+  if (r && r !== ZAMAN_DOLDU && r.ok !== false) return true;
+  if (r === ZAMAN_DOLDU || eskiYolYazmaSonucu({ ok: false, sonuclar: [r] }, [{ anahtar: "uretim:siparisler", tablo: "uretim" }]) === YAZMA_BEKLIYOR) return YAZMA_BEKLIYOR;
+  // Yine çakıştı: başka bir kayıt yüzünden olabilir (yukarıda) — sunucu bir kez daha okunur, bizim kaydımız doğruysa başarı.
+  if (r && r.cakisma) {
+    let b2 = null;
+    try { b2 = await supabasedenOku({ yalniz: alaninTablolari("uretim"), resimsiz: true, surumYukleme: false }); } catch (e) { b2 = null; }
+    const k2 = ((b2 && b2.uretim) || []).find((u) => u && u.id === uretimId);
+    if (k2 && teslimAnaSatiriniUygula(k2, { prosesAdi, atamaId, bolumTahakkuku }) === k2) return true;
+  }
+  return false;
+}, [setUretim]);
+
 // ÜRETİM TESLİMİ — SUNUCU YOLU (v1.733.0, tek fiş defteri). Önce sunucu (`fis_kes`: fiş + stok + cari satırları + atamalar +
 // sipariş kalemleri tek işlemde), sonra ekran. Sunucu yazamazsa HİÇBİR ŞEY değişmez: kullanıcı "kaydedilemedi" görür, iş ustada
 // açık kalır, yeniden teslim alınabilir. Üretimin ana satırı (aşama, adım tamamlandı, bölüm tahakkuku) ve stok rezervasyonları
 // sonra bugünkü yoldan (fiş satırı değiller; düşerse bekleyen defter yeniden gönderir).
-const uretimTeslimSunucuyaKes = useCallback(async ({ hazirlik, siparis, atamaId, nextUretim, stokRezervasyonuYaz, bolumMesaji, mesaj }) => {
+const uretimTeslimSunucuyaKes = useCallback(async ({ hazirlik, siparis, atamaId, nextUretim, stokRezervasyonuYaz, bolumMesaji, mesaj, prosesAdi, bolumTahakkuku }) => {
   const { yuk, etkStok, etkCari, etkUretim, etkSiparis, stokHareketleri, cariHareketleri } = hazirlik;
   teslimSuruyorRef.current.add(atamaId);
   let r;
@@ -274,17 +365,66 @@ const uretimTeslimSunucuyaKes = useCallback(async ({ hazirlik, siparis, atamaId,
     teslimSuruyorRef.current.delete(atamaId);
   }
   const no = r.fisNo;
-  uretimFisleriniUygula({ setStok, setCariler, setUretim, setSiparisler, setFisDefteri }, {
+  const uretimYeni = (nextUretim || []).filter((u) => u.id === siparis.id);
+  const { uretimYazmasi } = uretimFisleriniUygula({ setStok, setCariler, setUretim, setSiparisler, setFisDefteri }, {
     etkStok, etkCari, etkUretim, etkSiparis, doldur: (x) => fisYerTutucuDoldur(x, no),
-    uretimYeni: (nextUretim || []).filter((u) => u.id === siparis.id),
+    uretimYeni,
     kayitlar: [sunucuFisKaydi(yuk, no, stokHareketleri, cariHareketleri)],
   });
   stokRezervasyonuYaz();
   gunlukYaz(`Üretim teslimi: ${siparis.siparisNo} → ${no}`, "uretim", { uretimId: siparis.id, atamaId, fisNo: no });
-  if (bolumMesaji) showToast(bolumMesaji);
-  showToast(`${no} · ${mesaj}`);
-  return true;
-}, [showToast, stok, setStok, setCariler, setUretim, setSiparisler, setFisDefteri]);
+  // ÜRETİM DURUMU BEKLENİR (v1.744.172, M — yukarıda `teslimAnaSatiriniUygula`). Eskiden fiş kesilince hemen "teslim edildi" deniyordu; ana
+  // satır yazması sonra düşse de (ölçüldü: yanıt kaybı + kapanış → sunucuda atama tamam, üretim "Kesim / adım açık") başarı gösterilmişti.
+  //   başarı                    → "teslim edildi";
+  //   ağ / süre doldu           → ana satır bekleyen defterde (040 ön kaydı, D1): bağlantı gelince — sayfa kapanıp açılsa da — kendiliğinden
+  //                               gider. "Cihazda bekliyor — yeniden okutmayın" (fiş kesildi, yeniden okutmak ikinci fiş açmaz ama gereksiz);
+  //   gerçek sürüm çakışması    → ekran bulut hâline geçince teslimin etkisi güncel kayıt üzerinde yeniden uygulanır ve yazılır; olmazsa
+  //                               "teslim eksik" (kaydedildi denmez), neden söylenir.
+  const ilk = await sureliBekle(uretimYazmasi, 20000);
+  const basari = () => { if (bolumMesaji) showToast(bolumMesaji); showToast(`${no} · ${mesaj}`); return true; };
+  if (ilk && ilk !== ZAMAN_DOLDU && ilk.ok !== false) return basari();
+  if (ilk === ZAMAN_DOLDU) {
+    // SÜRE DOLDU, YAZMA HÂLÂ YOLDA (bağımsız inceleme 4): sonucu bilinmiyor. "Kendiliğinden gönderilecek" denemez — sonradan gerçek çakışma
+    // çıkarsa o kendiliğinden yeniden gönderilmez. Sonuç gelince değerlendirilir: çakışmada onarım denenir, olmazsa "teslim eksik"
+    // bildirilir ve günlüğe yazılır (sessiz kalmaz).
+    sonTeslimHatasi = `${CIHAZDA_BEKLIYOR}. Fiş ${no} kesildi (stok, atama ve işçilik sunucuda); üretim kartının durumu gönderiliyor, yanıt henüz gelmedi — sonuç gelince bildirilecek.`;
+    gunlukYaz(`Üretim teslimi: ana satır yanıtı bekleniyor (${siparis.siparisNo}, ${no})`, "uretim", { uretimId: siparis.id, atamaId, fisNo: no });
+    showToast(`${siparis.siparisNo} · ${sonTeslimHatasi}`);
+    Promise.resolve(uretimYazmasi).then(async (son) => {
+      if (son && son.ok !== false) return;
+      if (eskiYolYazmaSonucu({ ok: false, sonuclar: [son] }, [{ anahtar: "uretim:siparisler", tablo: "uretim" }]) === YAZMA_BEKLIYOR) return;   // bekleyen defter gönderecek
+      const o = son && son.cakisma ? await uretimAnaSatiriniYenidenUygula({ uretimId: siparis.id, prosesAdi, atamaId, bolumTahakkuku }) : false;
+      if (o === true || o === YAZMA_BEKLIYOR) return;
+      gunlukYaz(`Üretim teslimi eksik (${siparis.siparisNo}, ${no}): ana satır yazılamadı (gecikmiş sonuç)`, "uretim", { uretimId: siparis.id, atamaId, fisNo: no, hata: String((son && son.hata) || "") });
+      showToast(`Teslim eksik — ${siparis.siparisNo} · fiş ${no} kesildi ama üretim kartının durumu güncellenemedi. Kartta adım durumunu kontrol edin — yeniden okutmayın.`);
+    }, () => {});
+    return YAZMA_BEKLIYOR;
+  }
+  if (eskiYolYazmaSonucu({ ok: false, sonuclar: [ilk] }, [{ anahtar: "uretim:siparisler", tablo: "uretim" }]) === YAZMA_BEKLIYOR) {
+    sonTeslimHatasi = `${CIHAZDA_BEKLIYOR}. Fiş ${no} kesildi (stok, atama ve işçilik sunucuda); üretim kartının durumu bu cihazda bekliyor, bağlantı gelince kendiliğinden gönderilecek.`;
+    gunlukYaz(`Üretim teslimi: ana satır cihazda bekliyor (${siparis.siparisNo}, ${no})`, "uretim", { uretimId: siparis.id, atamaId, fisNo: no });
+    showToast(`${siparis.siparisNo} · ${sonTeslimHatasi}`);
+    return YAZMA_BEKLIYOR;
+  }
+  let onarim = null;
+  if (ilk && ilk.cakisma) onarim = await uretimAnaSatiriniYenidenUygula({ uretimId: siparis.id, prosesAdi, atamaId, bolumTahakkuku });
+  if (onarim === true) {
+    gunlukYaz(`Üretim teslimi: ana satır başka cihazın değişikliği üzerine yeniden uygulandı (${siparis.siparisNo}, ${no})`, "uretim", { uretimId: siparis.id, atamaId, fisNo: no });
+    return basari();
+  }
+  if (onarim === YAZMA_BEKLIYOR) {
+    sonTeslimHatasi = `${CIHAZDA_BEKLIYOR}. Fiş ${no} kesildi; üretim kartının durumu bu cihazda bekliyor, bağlantı gelince kendiliğinden gönderilecek.`;
+    showToast(`${siparis.siparisNo} · ${sonTeslimHatasi}`);
+    return YAZMA_BEKLIYOR;
+  }
+  sonTeslimEksik = true;
+  sonTeslimHatasi = `fiş ${no} kesildi (stok, atama ve işçilik sunucuda kayıtlı) ama üretim kartının durumu güncellenemedi (${ilk && ilk.cakisma
+    ? "kart aynı anda başka bir cihazda değişti" : String((ilk && ilk.hata) || "bilinmeyen hata").slice(0, 160)}). Teslim EKSİK: kartta adım durumunu kontrol edin — yeniden okutmayın.`;
+  gunlukYaz(`Üretim teslimi eksik (${siparis.siparisNo}, ${no}): ana satır yazılamadı`, "uretim", { uretimId: siparis.id, atamaId, fisNo: no, hata: String((ilk && ilk.hata) || "") });
+  showToast(`Teslim eksik — ${sonTeslimHatasi}`);
+  return false;
+}, [showToast, stok, setStok, setCariler, setUretim, setSiparisler, setFisDefteri, uretimAnaSatiriniYenidenUygula]);
+
 
 const uretimProsesAtamaTeslimAl = useCallback((uretimId, prosesAdi, atamaId, sonuc) => {
   const sunucuYolu = fisKesYolu();
@@ -1043,7 +1183,7 @@ const uretimProsesAtamaTeslimAl = useCallback((uretimId, prosesAdi, atamaId, son
       kullaniciAd: damgaKullaniciAdi() || null, istek: uid("fis"),
     });
     if (!hazirlik.bos) {
-      return uretimTeslimSunucuyaKes({ hazirlik, siparis, atamaId, nextUretim, stokRezervasyonuYaz, bolumMesaji, mesaj });
+      return uretimTeslimSunucuyaKes({ hazirlik, siparis, atamaId, nextUretim, stokRezervasyonuYaz, bolumMesaji, mesaj, prosesAdi, bolumTahakkuku });
     }
   }
   // ESKİ YOL KAPISI (v1.744.155, yukarıda `eskiYolReceteKapisi`): reçeteye bağlı tüketim bulut kipinde eski yoldan ASLA yazılamaz —
@@ -1091,6 +1231,15 @@ const uretimProsesAtamaTeslimAl = useCallback((uretimId, prosesAdi, atamaId, son
     try {
       try { await receteTuketimKuraliniTazele(); }
       catch (e) { sonTeslimHatasi = String((e && e.message) || e); showToast(sonTeslimHatasi); return false; }
+      // FİŞ DEFTERİ KAPISI (v1.744.172, D3a — 078 `fisDefteriTeslimEngeli`): hesap ve ekran değişikliğinden ÖNCE. Fiş defteri kullanılamıyorsa
+      // eski yola (ayrı istekler, yarım kalabilir) düşülmez; hiçbir yerel / sunucu değişikliği yapılmadan durulur.
+      const _fisEngeli = await fisDefteriTeslimEngeli();
+      if (_fisEngeli) {
+        sonTeslimHatasi = `Teslim kaydedilmedi — ${_fisEngeli}`;
+        showToast(sonTeslimHatasi);
+        gunlukYaz(`Üretim teslimi durdu (fiş defteri kullanılamıyor): ${_fisEngeli.slice(0, 160)}`, "uretim", { uretimId, atamaId });
+        return false;
+      }
       return await uretimProsesAtamaTeslimAl(uretimId, prosesAdi, atamaId, ...kalan);
     } finally {
       teslimKilidiRef.current.delete(atamaId);

@@ -65,7 +65,10 @@ görünen bir fark olmaz; yeni fonksiyon kurulursa da çıktı aynıdır. **Bu P
 istenirse ileride başka bir rapor değişikliğiyle birlikte yapılabilir). Dosya commit'te kalmalı: `yap.sh` her derlemede yeniden üretir,
 geri alınırsa sonraki derleme yine aynı farkı çıkarır.
 
-## 5 · Düzeltme tasarımı (UYGULANMADI — karar bekliyor)
+## 5 · Düzeltme tasarımı (KARAR VERİLDİ — D1, D2, D3a yerelde uygulandı: 172)
+
+> 5 Aralık, kullanıcı: "D1, D2 ve D3a'nın yerelde uygulanmasını onaylıyorum." Uygulama, önce/sonra ölçümü, bağımsız inceleme ve açık
+> kalanlar: `172-400-ON-KAYIT-FIS-YOLU.md`. D3b ve D4 uygulanmadı (D3a seçildi). Sürüm 1.744.172 / geri dönüş 1.744.173 (altıncı düzen, 167).
 
 Kullanıcı bu turda "yeni özellik ekleme, doğrula" dedi; ayrıca önceki karar "güvenli çözüm sunucuda tek işlem gerektiriyorsa önce somut
 tasarımı çıkar". Eski yolun (b)/(c) açıkları ancak teslimi tek işlemde yazarak kapanır ve bu tek işlem zaten var (`fis_kes`). Bu yüzden
@@ -107,6 +110,7 @@ hareketleri silinmiş) 1/2/4/5 kesin ve 3 karar; L sonu 2 ve 4 kesin; M sonu 6 k
 
 ## 7 · Açık kalanlar
 
-- Eski yolda (a), (b), (c-kısmi) ve fiş yolunda (a)'nın ana satır kaybı AÇIK; düzeltme §5 kararına bağlı.
-- Canlının hangi yolu kullandığı bilinmiyor; 171 "0 YOL" satırı söyler. Canlı tarama kullanıcı tarafından çalıştırılır.
+- ~~Eski yolda (a), (b), (c-kısmi) ve fiş yolunda (a)'nın ana satır kaybı AÇIK~~ → 172'de: eski yolda teslim kapıda durur (D3a), fiş yolu M
+  açılışta tamamlanır (D1), yanıt kaybı + yeni değişiklik (D2). Ölçüm: 172 §3.
+- Canlı 171 sonucu (kullanıcı, 5 Aralık): fiş defteri yolu kullanılıyor, bütün sınıflar 0 — ayrıntı ve teyit notu 172 §1.
 - 162 canlıya kurulmadı; #397 ayrı; #401'de 168 hazırlanmadı; main / `surum.json` / yayın / 163 kurulumu yok.

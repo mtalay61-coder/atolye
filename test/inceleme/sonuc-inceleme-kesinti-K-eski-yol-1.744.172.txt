@@ -1,0 +1,37 @@
+# ekran-yanit-kaybi.js K · eski yol (fis_aktif=false) · TESLIM_KAPISI=1 · IZ=1 · istemci 1.744.172 son derleme (SHA-256 7298d9dc…7437) · yerel PostgreSQL · 5 Aralık 2026 · çıkış 0
+
+
+K başlangıç: {"teslim":0,"stok_hareket":0,"iscilik":0,"ana_satir":"Kesim/false/false","bot_surum":2,"atama_toplam":1}
+  (ana satır sunucuda -1 ms sonra tamamlandı; alt kayıt RPC'leri asılı)
+
+■ K1 · K1 teslim; ana satırlar yazıldı, alt kayıtlar tamamlanmadı (eşleşenlerin hiçbiri sunucuya ulaşmadı)
+  sunucu K1: {"teslim":0,"stok_hareket":0,"iscilik":0,"ana_satir":"Kesim/false/false","bot_surum":2,"atama_toplam":1}
+  yerel K1: atama 1 (teslim 0) · mamul hareketi 0 · işçilik 0 · bekleyen defter [] · kayıt defteri []
+  barkod günlüğü: K1 · Kesim · TESLİM KAYDEDİLMEDİ — Teslim kaydedilmedi — bu cihaz fiş defterini kullanamıyor (sunucu ayarı okunamadı ya da fiş defteri kurulu değil). Teslim yalnız fiş defterinden kaydedilir; hiçbir şey yazılmadı. Sayfayı yenileyip yeniden deneyin, sürerse yöneticinize bildirin. İş elinizde açık. ‖ Hassas Usta girdi
+  KİMLİK K1: sunucu stk_hareket [] · uretim_atamalari [th-k1-a] · car_hareket [] · yerel mamul hareketleri []
+  bildirim: Teslim kaydedilmedi — bu cihaz fiş defterini kullanamıyor (sunucu ayarı okunamadı ya da fiş defteri kurulu değil). Teslim yalnız fiş defterinden kaydedilir; hiçbir şey yazılmadı. Sayfayı yenileyip yeniden deneyin, sürerse yöneticinize bildirin.
+  yazma istekleri: yok
+  kapanış anı localStorage anahtarları: [bekleyen:kayitlar, bekleyen:ucusta, bekleyen:yazim, bekleyen:yazma]
+  TARAYICI KAPATILDI · sunucu: {"teslim":0,"stok_hareket":0,"iscilik":0,"ana_satir":"Kesim/false/false","bot_surum":2,"atama_toplam":1}
+
+■ K2 · aynı cihazda yeniden açıldı (6 sn)
+  sunucu K1: {"teslim":0,"stok_hareket":0,"iscilik":0,"ana_satir":"Kesim/false/false","bot_surum":2,"atama_toplam":1}
+  yerel K1: atama 1 (teslim 0) · mamul hareketi 0 · işçilik 0 · bekleyen defter [] · kayıt defteri []
+  barkod günlüğü: Hassas Usta girdi
+  KİMLİK K1: sunucu stk_hareket [] · uretim_atamalari [th-k1-a] · car_hareket [] · yerel mamul hareketleri []
+  yazma istekleri: → PATCH urunler hedef=h-koli koşul surum=1 yeni surum=2 kayıtlar=[h-koli] · → PATCH urunler hedef=h-bant koşul surum=1 yeni surum=2 kayıtlar=[h-bant] · → PATCH urunler hedef=h-etiket koşul surum=1 yeni surum=2 kayıtlar=[h-etiket] · → PATCH urunler hedef=h-tutkal koşul surum=1 yeni surum=2 kayıtlar=[h-tutkal] · → PATCH urunler hedef=h-kutu koşul surum=1 yeni surum=2 kayıtlar=[h-kutu] · → PATCH urunler hedef=h-ip koşul surum=1 yeni surum=2 kayıtlar=[h-ip] · → POST rpc/stk_yaz kayıtlar=[a-h-koli,a-h-bant,a-h-etiket,a-h-tutkal,a-h-kutu,a-h-ip]
+
+■ K3 · 80 sn sonra (dakikalık gönderim)
+  sunucu K1: {"teslim":0,"stok_hareket":0,"iscilik":0,"ana_satir":"Kesim/false/false","bot_surum":2,"atama_toplam":1}
+  yerel K1: atama 1 (teslim 0) · mamul hareketi 0 · işçilik 0 · bekleyen defter [] · kayıt defteri []
+  barkod günlüğü: Hassas Usta girdi
+  KİMLİK K1: sunucu stk_hareket [] · uretim_atamalari [th-k1-a] · car_hareket [] · yerel mamul hareketleri []
+  yazma istekleri: yok
+
+■ K4 · kullanıcı K1'i yeniden okuttu
+  sunucu K1: {"teslim":0,"stok_hareket":0,"iscilik":0,"ana_satir":"Kesim/false/false","bot_surum":2,"atama_toplam":1}
+  yerel K1: atama 1 (teslim 0) · mamul hareketi 0 · işçilik 0 · bekleyen defter [] · kayıt defteri []
+  barkod günlüğü: K1 · Kesim · TESLİM KAYDEDİLMEDİ — Teslim kaydedilmedi — bu cihaz fiş defterini kullanamıyor (sunucu ayarı okunamadı ya da fiş defteri kurulu değil). Teslim yalnız fiş defterinden kaydedilir; hiçbir şey yazılmadı. Sayfayı yenileyip yeniden deneyin, sürerse yöneticinize bildirin. İş elinizde açık. ‖ Hassas Usta girdi
+  KİMLİK K1: sunucu stk_hareket [] · uretim_atamalari [th-k1-a] · car_hareket [] · yerel mamul hareketleri []
+  bildirim: Teslim kaydedilmedi — bu cihaz fiş defterini kullanamıyor (sunucu ayarı okunamadı ya da fiş defteri kurulu değil). Teslim yalnız fiş defterinden kaydedilir; hiçbir şey yazılmadı. Sayfayı yenileyip yeniden deneyin, sürerse yöneticinize bildirin.
+  yazma istekleri: yok

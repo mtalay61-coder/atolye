@@ -142,16 +142,40 @@ const araProsesSunucuyaKes = useCallback(async ({ hazirliklar, siparis, anahtar,
   const numaralar = new Map();
   yazilan.forEach(({ no, h }) => [h.yuk.fis.ek.uretimFisAdi, `${h.yuk.fis.ek.uretimFisAdi}-İşçilik`].forEach((ad) => numaralar.set(ad, no)));
   const son = hazirliklar[hazirliklar.length - 1];
-  uretimFisleriniUygula({ setStok, setCariler, setUretim, setSiparisler, setFisDefteri }, {
+  const { uretimYazmasi } = uretimFisleriniUygula({ setStok, setCariler, setUretim, setSiparisler, setFisDefteri }, {
     etkStok: ilk.etkStok, etkCari: ilk.etkCari, etkUretim: son.etkUretim, etkSiparis: son.etkSiparis,
     doldur: (x) => fisYerTutucuAileyeDoldur(x, numaralar),
     uretimYeni: (nextUretim || []).filter((u) => u.id === siparis.id),
     kayitlar: yazilan.map(({ no, h }) => sunucuFisKaydi(h.yuk, no, h.stokHareketleri, h.cariHareketleri)),
   });
   stokRezervasyonuYaz();
-  gunlukYaz(`Ara proses tamamlandı: ${siparis.siparisNo} → ${yazilan.map((y) => y.no).join(", ")}`, "uretim", { uretimId: siparis.id });
-  showToast(`${yazilan.map((y) => y.no).join(", ")} · ${mesaj}`);
-  return true;
+  const nolar = yazilan.map((y) => y.no).join(", ");
+  gunlukYaz(`Ara proses tamamlandı: ${siparis.siparisNo} → ${nolar}`, "uretim", { uretimId: siparis.id });
+  // ÜRETİM DURUMU BEKLENİR (v1.744.172, M — 079 `uretimTeslimSunucuyaKes` ile aynı kural): fişler kesildi, ama yeni atama ve ara prosesin
+  // "tamamlandı" işareti üretimin ana satırıyla ayrı yazılır. O yazma gitmeden "iş verildi" denmez.
+  const r = await sureliBekle(uretimYazmasi, 20000);
+  if (r && r !== ZAMAN_DOLDU && r.ok !== false) { showToast(`${nolar} · ${mesaj}`); return true; }
+  if (r === ZAMAN_DOLDU) {
+    // Süre doldu, yazma yolda (079 ile aynı — bağımsız inceleme 4): "kendiliğinden gönderilecek" denmez; sonuç gelince başarısızsa bildirilir.
+    sonVerIletisi = `${CIHAZDA_BEKLIYOR}. Fiş ${nolar} kesildi; iş ve üretim kartının durumu gönderiliyor, yanıt henüz gelmedi — sonuç gelince bildirilecek.`;
+    showToast(sonVerIletisi);
+    Promise.resolve(uretimYazmasi).then((son) => {
+      if (son && son.ok !== false) return;
+      if (eskiYolYazmaSonucu({ ok: false, sonuclar: [son] }, [{ anahtar: "uretim:siparisler", tablo: "uretim" }]) === YAZMA_BEKLIYOR) return;
+      gunlukYaz(`İş verme eksik (${siparis.siparisNo}, ${nolar}): üretim ana satırı yazılamadı (gecikmiş sonuç)`, "uretim", { uretimId: siparis.id, hata: String((son && son.hata) || "") });
+      showToast(`İş eksik kaydedildi — fiş ${nolar} kesildi ama üretim kartı güncellenemedi. İş ve fiş sunucuda kayıtlı — yeniden vermeyin; kartta adımın durumunu kontrol edin.`);
+    }, () => {});
+    return YAZMA_BEKLIYOR;
+  }
+  if (eskiYolYazmaSonucu({ ok: false, sonuclar: [r] }, [{ anahtar: "uretim:siparisler", tablo: "uretim" }]) === YAZMA_BEKLIYOR) {
+    sonVerIletisi = `${CIHAZDA_BEKLIYOR}. Fiş ${nolar} kesildi; iş ve üretim kartının durumu bu cihazda bekliyor, bağlantı gelince kendiliğinden gönderilecek.`;
+    showToast(sonVerIletisi);
+    return YAZMA_BEKLIYOR;
+  }
+  showToast(`İş eksik kaydedildi — fiş ${nolar} kesildi ama üretim kartı güncellenemedi (${r && r.cakisma ? "kart aynı anda başka bir cihazda değişti"
+    : String((r && r.hata) || "bilinmeyen hata").slice(0, 160)}). İş ve fiş sunucuda kayıtlı — yeniden vermeyin; kartta adımın durumunu kontrol edin.`);
+  gunlukYaz(`İş verme eksik (${siparis.siparisNo}, ${nolar}): üretim ana satırı yazılamadı`, "uretim", { uretimId: siparis.id, hata: String((r && r.hata) || "") });
+  return false;
 }, [showToast, setStok, setCariler, setUretim, setSiparisler, setFisDefteri]);
 
 const uretimProsesVer = useCallback((uretimId, prosesAdi, personelId, bedenMiktarlariHam, parcaBarkod, verilenHammaddeler) => {

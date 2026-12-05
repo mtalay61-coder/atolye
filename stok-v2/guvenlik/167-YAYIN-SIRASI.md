@@ -16,7 +16,25 @@ Ek iki koşul (koddan):
   okunur (salt okur: `select veri from public.surum;`, alan `veri.surum`); kayıt geri dönüş numarasından yüksekse geri dönüş etkisiz kalır.
 - Döngü koruması: aynı sürüme bir sekmede bir kez geçilir (`sessionStorage`). Geri dönüş yeni numara olduğu için bu korumaya takılmaz.
 
-## Tablo (yayın sırasıyla) — 5 Aralık, beşinci düzen (GEÇERLİ)
+## Tablo (yayın sırasıyla) — 5 Aralık, altıncı düzen (GEÇERLİ)
+
+Altıncı düzen: kullanıcı D1 / D2 / D3a / M'yi onayladı (172); kod değişti → 165 yayınlanmaz. Numaralar en yüksek ayrılmış numaranın (171,
+beşinci düzenin hazırlık numarası) üstünden. #401 #400'ün kodunu içerdiği için o da yeniden derlenir (bu turda DERLENMEDİ).
+
+| Sıra | İş | Dal / PR | Aday | Geri dönüş | Geri dönüşün kodu | Sunucu | Geri dönüş sırası |
+|---|---|---|---|---|---|---|---|
+| 0 | (yayında) | main `dcd23b7` | 1.744.124 | — | — | Paket R 17 | — |
+| 1 | Tüketim hassasiyeti + eski yol bekleyen kayıt + yanıt kaybı + ön kayıt (D1) + içerik özü (D2) + teslim yalnız fiş defterinden (D3a) + üretim durumu (M) | `claude/tuketim-hassasiyet`, #400 (taslak) | **1.744.172** | **1.744.173** (124 kodu, yerelde derlendi ve geri dönüş sırasıyla sınandı) | 1.744.124 (fark yalnız sürüm satırları) | 163 → Paket R 18 (istemciden SONRA) | önce 163 geri al, sonra `surum.json` → 173 |
+| 2 | Planlama bütünlüğü | `claude/planlama-butunluk`, #401 (taslak) | **1.744.174** (DERLENMEDİ) | **1.744.175** (HAZIRLANMADI: #400 main'e girince 172 kodundan derlenir) | 1.744.172 (#400 hâli) | yok | `surum.json` → 175 |
+| 3 | Ambalaj | ayrı yerel dal (başlamadı) | 1.744.176 | 1.744.177 | 1.744.174 | belirlenecek | belirlenecek |
+
+Ayrılan hazırlık numarası: **1.744.178** (G2) — yalnız 174 yayınlandıktan sonra #400'ün tam geri dönüşü gerekirse (124 kodu, derlenmedi).
+Terk edilen numaralar (yayınlanmadı, hiçbir yere yönlendirilmez) — öncekilere ek: **1.744.165 / 1.744.166** (#400 beşinci düzen;
+`399e2d03…2452` / `6e368028…469f`), **1.744.167 / 1.744.168** (#401; 167 derlendi, 168 hiç), **1.744.169 / 1.744.170** (ambalaj), **1.744.171** (G2).
+
+<details><summary>Beşinci düzen (GEÇERSİZ, kayıt için)</summary>
+
+### Tablo — 5 Aralık, beşinci düzen (GEÇERSİZ)
 
 Beşinci düzen: dördüncü düzenin adayı 155'te bağımsız inceleme yanıt kaybı, yenileme ve sonuç bağlama açıkları buldu (170 B1–B9: yanıtı
 kaybolan yazmada stok hareketi hiç gitmiyordu; gerçek çakışmadan sonra bayat veri ezebiliyordu; bekleyen işlem koruması yenilemede
@@ -39,6 +57,8 @@ Terk edilen numaralar (yayınlanmadı, hiçbiri `surum.json`'a yazılmaz, hiçbi
   (#401; 157 derlendi, 158 hiç derlenmedi), **1.744.159 / 1.744.160** (ambalaj), **1.744.161** (G2). 162–164 atlandı.
   130 / 131 / 136 / 141 / 142 / 143 / 148 / 149 / 150 / 155 / 156 / 157 HTML'leri dallarda durur (yayın HTML'i silinmez), kullanılmaz.
 Ayrılan hazırlık numarası: **1.744.171** — yalnız 167 yayınlandıktan sonra #400'ün tam geri dönüşü gerekirse (124 kodu, derlenmedi; tablo G2).
+
+</details>
 
 <details><summary>Dördüncü düzen (GEÇERSİZ, kayıt için)</summary>
 
@@ -204,6 +224,8 @@ görülür (istemci R17'de eskisiyle birebir) → 3) 164'ün "0 PARMAK İZİ" sa
 (yalnız 167'ye çevrilmeden önce; sonrası G2 → 1.744.171).
 
 ## #400 ve #401: bağımlılık ve yayın sırası (tek tablo, 5 Aralık — beşinci düzen numaralarıyla)
+
+> Altıncı düzende numaralar değişti (165→172, 166→173, 167→174, 168→175); bağımlılık ve sıra aynı. Güncel numaralar yukarıdaki tabloda.
 
 Hiçbir adımın onayı yok. Her satır ayrı onay ister; geri dönüş satırları da ayrı onay ister.
 

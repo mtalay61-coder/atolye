@@ -12,7 +12,7 @@ const { chromium } = require("playwright");
 // `adres`: uygulamayı file:// yerine bu http(s) adresinden aç — çağıran `onceRota` ile o adresi
 // test.html'e yönlendirir (sürüm dosyası gibi göreli okumalar yalnız http'de çalışıyor).
 const TEST_KOK = "https://atolye-test.invalid/";
-async function uygulamaAc(tohum = {}, { hataYaz = true, onceRota = null, tarayiciArgs = [], adres = null, cevrimdisiKilidi = false, yuklemeyiBekle = true, tanimBasliklariKapali = false, receteOnayKapisi = false, firmaSecili = true, kurulumSihirbazi = false, stkAyar = null, stkAyarHata = false, tanimTazelemeKapisi = false } = {}) {
+async function uygulamaAc(tohum = {}, { hataYaz = true, onceRota = null, tarayiciArgs = [], adres = null, cevrimdisiKilidi = false, yuklemeyiBekle = true, tanimBasliklariKapali = false, receteOnayKapisi = false, firmaSecili = true, kurulumSihirbazi = false, stkAyar = null, stkAyarHata = false, tanimTazelemeKapisi = false, teslimKapisi = false } = {}) {
   // UTF-8 YEREL AYAR (7 Kasım): bu konteynerde LANG boş; Chromium o zaman Türkçe harfli indirme adını ("SAT-1 - Müşteri B.html")
   // reddedip dosyayı "download" adıyla indiriyor — uygulama doğru adı veriyor, ortam bozuyordu (tedarik-girisleri farkı).
   // TARAYICI YOLU (17 Kasım): Playwright sürümüyle eşleşen tarayıcı kurulu değilse (konteyner imajı güncellenince) PW_CHROMIUM ile
@@ -46,6 +46,10 @@ async function uygulamaAc(tohum = {}, { hataYaz = true, onceRota = null, tarayic
   // REÇETE ONAY KAPISI (v1.634.0) testlerde açık: tohum reçeteleri bilerek eksik (kapsam uyarılarını ölçüyorlar) ve
   // eski senaryolar üretimi onaysız açıyor. Kapının kendisini ölçen senaryo `receteOnayKapisi: true` verir.
   if (!receteOnayKapisi) await sayfa.addInitScript(() => { window.__receteOnaySerbest = true; });
+  // TESLİM YALNIZ FİŞ DEFTERİNDEN (v1.744.172, 078 `fisDefteriTeslimEngeli`): senaryolarda sunucu yok, ayar satırı 404 (fiş defteri kurulu
+  // değil) → teslim durdurulurdu. Eski senaryolar teslimin HESABINI ölçüyor; kapı açık. Kapının kendisini ölçen senaryo `teslimKapisi: true`
+  // verir (ya da ortam TESLIM_KAPISI=1 — gerçek PG sınaması `test/inceleme/ekran-yanit-kaybi.js`).
+  if (!teslimKapisi && process.env.TESLIM_KAPISI !== "1") await sayfa.addInitScript(() => { window.__eskiYolTeslimSerbest = true; });
   // KURULUM SİHİRBAZI (v1.644.0) testlerde kapalı: tohumların çoğu boş tanımla açılıyor. Sihirbazı ölçen senaryo `kurulumSihirbazi: true`.
   if (!kurulumSihirbazi) await sayfa.addInitScript(() => { window.__kurulumSihirbaziKapali = true; });
   // FİRMA KAPISI (v1.643.0): seçimsiz cihazda uygulama firma kodu ekranında durur. Senaryolar ana projeyle seçili açılır
