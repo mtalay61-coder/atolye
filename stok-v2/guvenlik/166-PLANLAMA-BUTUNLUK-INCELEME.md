@@ -192,5 +192,9 @@ Numara: 1.744.134 dalda derlenmiş ve commit'lenmişti (yayınlanmadı) → **1.
 | Oluşturma, teslim alma ve sonraki paylaşım ayrı test edilsin | Yeni senaryo `rezervasyonsuz-alim` (Bot 42 stoğu 0, Deri Taba 0; SAT-R1 2 çift kesin değil, SAT-R2 3 çift): **1) oluşturma** Planlama renk satırı düğmesinden, elle 4 m, onaysız düğme kapalı → ALS-1001 "Bekliyor", Taba stoğu 0, rezervasyon 0, R1/R2 kartları ve Planlama ÖNCE ile aynı (eksik 2 / 3, "~5 varsayım"); **2) teslim** Alış Siparişi kartı → Fiş → siparişten seç → kaydet: Taba 0 → 4, kalem karşılanan 4, rezervasyon 0, defter boş; **3) paylaşım** R1 "serbest stoktan pay 2" yeterli, R2 pay 2, eksik 1, Planlama "~1". Birim §16 aynı üç aşamayı çekirdekte ölçer, R1 iptalinde payın R2'ye geçtiğini ve rezervasyonlu alışın "yolda" sayıldığını karşılaştırır. | senaryo `rezervasyonsuz-alim`, birim 16a–16d |
 | (bulgu) Varsayımlı renk satırı düğmesi kesin öneri gibi | Planlama Hammadde İhtiyaç renk satırı: eksiğin bir kısmı kesin değilse "Satın Al (elle) · ~N varsayım", başlık "satın alma önerisi DEĞİLDİR" (`data-satinal-satir="varsayim"`). Kesin satırlar değişmedi. | senaryo `rezervasyonsuz-alim` `satirDugmesi` |
 
+Tam koşuda yakalanan: `test/birim-mamul-depo.js` "hiç çözülemeyen koli açığı kapatmaz" eski beklentiyle (kolide 16) kaldı — 233 artık bu
+koliyi "belirsiz" satırına yazıyor. Koruma aynı (serbest 0, açık 16); beklenti `kolide 0 · belirsiz 16` olarak güncellendi, alan karşılaştırmaya
+eklendi. Yalnız test değişti; kod ve HTML aynı, yeniden derleme yok.
+
 Açık kalan (168): `src/236-depo-okut.jsx` (derlenmiş) Mamul Deposu tablosunu okuyor ama belirsiz koliyi ayrı satırda göstermiyor.
 Proses Planlama ve tek işlem plan kaydı AÇIK (168).

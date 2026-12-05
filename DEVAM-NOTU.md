@@ -326,6 +326,7 @@ AKTİF, `mahmut@atolye.local` bulut kimliğiyle giriyor (7z-45). Öncesi: 7z-44 
   → paylaşım (R1 serbest pay 2 yeterli, R2 pay 2 eksik 1). Birim §16 aynı üç aşama + rezervasyonlu alışla karşılaştırma.
 - Bulgu ve düzeltme: Planlama renk satırı düğmesi varsayımlı satırda da "Satın Al · N" yazıyordu → "Satın Al (elle) · ~N varsayım".
 - Açık: `src/236-depo-okut.jsx` (derlenmiş) Mamul Deposu tablosunu kullanıyor ama belirsiz koliyi ayrı göstermiyor (serbest doğru, satır yok) — 168.
+- Tam koşu `birim-mamul-depo.js` 'çözülemeyen koli' beklentisini yakaladı (kolide 16 → artık belirsiz 16; serbest 0 / açık 16 aynı): yalnız test güncellendi.
 - Numara: 134 dalda commit'liydi → 1.744.136 (167, `birim-surum-sirasi.js`). Temiz tam koşu: `test/inceleme/sonuc-tam-kosu-1.744.136.txt`.
 
 ### Üçüncü tur (4 Aralık, 1.744.134) — ayrıntı 166 "Üçüncü tur"
