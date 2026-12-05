@@ -29,5 +29,9 @@ ok("numaralar tekil", new Set(tum).size === tum.length);
 // Yayınlanmamış, terk edilmiş derleme numaraları (1.744.129 eski geri dönüş, 1.744.132 / 1.744.134 #401'in önceki derlemeleri) tabloda YOK:
 // kimse onlara yönlenmez.
 ok("terk edilen numaralar (129, 132, 133, 134, 135) tabloda yok", ["1.744.129", "1.744.132", "1.744.133", "1.744.134", "1.744.135"].every((n) => !tum.includes(n)));
+// #400'ün TAM geri dönüşü (124 kodu), surum.json 136'ya çevrildikten sonra (167 G2): 131 artık geri dönüş değil; hazırlık numarası 1.744.140.
+const G2 = "1.744.140";
+ok("136 / 137'ye geçmiş cihaz 131'e kendiliğinden GEÇMEZ (131, #400 geri dönüşü yalnız 136'dan önce)", !surumDahaYeniMi("1.744.131", "1.744.136") && !surumDahaYeniMi("1.744.131", "1.744.137"));
+ok(`G2 ${G2} tablodaki bütün numaralardan yeni (ambalaj dahil) ve tekil`, tum.every((n) => surumDahaYeniMi(G2, n)) && !tum.includes(G2));
 console.log(`── surum-sirasi: ${kaldi} kaldı ──`);
 process.exit(kaldi ? 1 : 0);

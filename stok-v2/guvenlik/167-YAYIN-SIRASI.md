@@ -26,14 +26,17 @@ Ek iki koşul (koddan):
 | 3 | Ambalaj | ayrı yerel dal (başlamadı) | 1.744.138 | 1.744.139 | 1.744.136 | belirlenecek | belirlenecek |
 
 Boş bırakılan numaralar: **1.744.129** (eski geri dönüş, adaydan düşüktü), **1.744.132 / 1.744.133** ve **1.744.134 / 1.744.135** (#401'in ilk iki derlemesi 132 ve 134'tü; yayınlanmadı, yeni kodla aynı numarayı yeniden derlemeyi `yap.sh` engeller → 136, 5 Aralık). 132 ve 134 HTML'leri #401 dalında durur, hiçbir yere yönlendirilmez. Hiçbiri `surum.json`'a yazılmaz.
+Ayrılan hazırlık numarası: **1.744.140** — yalnız 136 yayınlandıktan sonra #400'ün tam geri dönüşü gerekirse (124 kodu, derlenmedi; tablo G2).
 
 Kurallar:
 - #401, #400 main'e girdikten sonra güncel main üzerine yeniden kurulur; numarası değişmez (136), çünkü 131 #400'ün geri dönüşüne ayrıldı.
   #401 dalı #400 dalını birleştirdi (bu belge, `birim-surum-sirasi.js` ve 130 / 131 HTML'leri #401'de de aynı parmak iziyle durur).
 - **#400 geri alındıktan sonra** #401 yayınlanmaz: #401 #400'ün kodunu içerir. Önce #400'ün sorunu çözülür, numaralar o anki en yüksekten
   yeniden verilir (bu tablo güncellenir).
-- #401 yayındayken #400'ün kendisi geri alınmak istenirse 137 yetmez (137 = 130 kodu, #400 içinde). O durumda 124 kodu **yeni ve daha
-  yüksek** bir numarayla, o anki en yüksek numaranın üstünden derlenir ve önce 163 geri alınır. Eski numaraya (131) dönülmez: açık cihazlar geçmez.
+- `surum.json` bir kez 136'ya çevrildiyse #400'ün geri dönüşü artık 131 OLAMAZ: 136'yı açmış cihazlar yalnız kendilerinden yeni sürüme
+  geçer (`surumDahaYeniMi`), 131'e geçmez; yalnız yeni açılışlar başlatıcıdan 131'i alırdı ve cihazlar karışık kalırdı. 137 de olmaz
+  (137 = 130 kodu, #400 içinde). Bu durum için hazırlık numarası **1.744.140** (124 kodu, derlenmedi); önce 163 geri alınır. Ambalaj (138 / 139)
+  yayınlanmışsa numara o anki en yüksek yayın numarasının ve buluttaki `surum` kaydının üstünden verilir. (Tablo G1 / G2 / G3.)
 - Geri dönüş dosyası `yap.sh` ile, geri aldığı kodun commit'inden derlenir; yayındaki dosyayla farkı yalnız sürüm satırları olmalı (`diff`).
 
 ## #400 — inceleme özeti (birleştirme / kurulum / yayın onayı YOK)
@@ -79,11 +82,12 @@ Hiçbir adımın onayı yok. Her satır ayrı onay ister; geri dönüş satırla
 | Adım | Ne | Önkoşul (bağımlılık) | Numara / dosya | Geri dönüş (her biri ayrı onay) | Durum |
 |---|---|---|---|---|---|
 | 1 | #400 main'e birleştirme (HTML 130 + 131, `surum.json` DEĞİŞMEZ) | — (main `dcd23b7` tabanlı) | 130 `35db73e9…8a75`, 131 `534c421f…f2f4` | birleştirme geri alınır | TASLAK, incelemede; onay yok |
-| 2 | `surum.json` → 1.744.130 | 1 | 1.744.130 (R17 ile eskisi gibi çalışır) | `surum.json` → 131 | onay yok |
+| 2 | `surum.json` → 1.744.130 | 1 | 1.744.130 (R17 ile eskisi gibi çalışır) | yalnız adım 5'ten ÖNCE: (163 kuruluysa önce 163 geri al) `surum.json` → 131 | onay yok |
 | 3 | 164 "0 PARMAK İZİ" ile R17 gövdesi doğrulanır, 163 kurulur (Paket R 18) | 2 (istemci sunucudan ÖNCE) | 163 uygula `7d91b41a…3841` | 163 geri al `a86f55c4…510d` → R17; 130 bu durumda da çalışır (169 §5, 14/14) | onay yok |
 | 4 | #401, güncel main (#400 dahil) üzerine yeniden kurulur; main'e birleştirme | 1 (#401 #400'ü İÇERİR, birleştirdi) — 3 gerekli değil (#401 sunucu istemez), ama sıra 3'ten sonra | 136 `fd1e46c8…eb7`; 137 bu adımda 130 kodundan derlenir | birleştirme geri alınır | TASLAK; onay yok |
 | 5 | `surum.json` → 1.744.136 | 4, ve #400 geri alınmamış olmalı | 1.744.136 | `surum.json` → 137 (= 130 kodu; 163 dokunulmaz) | onay yok |
-| — | #400 geri alınırsa | — | — | önce 163 geri al, sonra `surum.json` → 131; #401 YAYINLANMAZ | — |
-| — | #401 yayındayken #400 de geri alınacaksa | — | yeni numara (en yüksekten), 124 kodu | önce 163 geri al; 131'e dönülmez (açık cihaz geçmez) | — |
-| 6 | Ambalaj (ayrı dal, başlamadı) | 5 + Planlama çekirdeği 056 | 138 / 139 | 139 = 136 kodu | başlamadı |
+| G1 | #400 geri alınır — `surum.json` **136'ya hiç çevrilmemişken** (adım 2–4 arası) | cihazlar en çok 130'da | 131 (124 kodu, derlendi) | 163 kuruluysa önce 163 geri al → `surum.json` → 131. #401 YAYINLANMAZ | — |
+| G2 | #400 geri alınır — `surum.json` **136'ya çevrildikten sonra** (adım 5 ve sonrası; #401 de geri alınıp 137'ye dönülmüş olsa bile) | cihazlar 136'ya (ya da 137'ye) geçmiş olabilir: 131 < 136 → **131'e kendiliğinden GEÇMEZLER** | **1.744.140** (hazırlık numarası, derlenmedi): 124 kodu (`dcd23b7`), farkı yalnız sürüm satırları | önce 163 geri al → buluttaki `surum` kaydı salt okur kontrol (140'tan yüksekse etkisiz) → `surum.json` → 140. 131 ve 137 KULLANILMAZ (137 = 130 kodu, #400 içinde) | — |
+| G3 | Yalnız 163 geri alınır, istemci 136'da kalır | adım 5 | — | 163 geri al. 130 + R17 sınandı (169 §5); **136 + R17 ayrıca sınanmadı** (#401 `055-recete.jsx`'i de değiştiriyor) — adım 5'ten önce yapılacak açık kontrol | — |
+| 6 | Ambalaj (ayrı dal, başlamadı) | 5 + Planlama çekirdeği 056 | 138 / 139 | 139 = 136 kodu. Ambalaj yayınlandıktan sonra G2 gerekirse 140 de yetmeyebilir → o anki en yüksek numaranın üstü | başlamadı |
 | AÇIK | Proses Planlama kısmi iş düşürme; tek işlemde plan kaydı (sunucu) | 4'ten sonra ayrı dallar | 168 | 168 | açık iş, bu PR'larda YOK |
