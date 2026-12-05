@@ -83,7 +83,7 @@ Kurallar:
   156: `dcd23b7` + yalnız `015-sabitler.jsx` sürüm satırları; yayındaki 124 dosyasıyla farkı 9 satır (`SURUM_TARIHI`, `SURUM_NOTU`, geçmiş
   kaydı, sürüm numarası geçen satırlar — hepsi sürüm metni; `diff` ile denetlendi).
 - **Yayın önkoşulu (G3, korunur):** #401'in adayı (157) + Paket R 17 (163 geri alınmış sunucu) adım 5'ten ÖNCE sınanır. #401
-  `055-recete.jsx`'i de değiştiriyor; 155 + R17 sınandı (169 §8.8). 157 + R17 #401 dalında sınanır (`sonuc-ekran-tuketim-hassasiyet-1.744.157-r17.txt`).
+  `055-recete.jsx`'i de değiştiriyor; 155 + R17 sınandı (169 §8.8). 157 + R17 #401 dalında sınandı: **9/9**, değerler 155 + R17 ile birebir (`8e02a76`, `sonuc-ekran-tuketim-hassasiyet-1.744.157-r17.txt`).
   Önkoşul KALKMAZ: #401 güncel main üzerine yeniden kurulunca, yayın adımından önce aynı sınama o derlemeyle yeniden koşulur. Bu kontrol
   yapılmadan `surum.json` → 157 yapılmaz. (Üçüncü düzende 150 + R17 `8a83d70` ile 9/9 geçmişti.)
 
@@ -166,6 +166,6 @@ Hiçbir adımın onayı yok. Her satır ayrı onay ister; geri dönüş satırla
 | 5 | `surum.json` → 1.744.157 | 4, #400 geri alınmamış olmalı, **ve G3 kontrolü (157 + R17) yapılmış olmalı** | 1.744.157 | `surum.json` → 158 (= 155 kodu; 163 dokunulmaz) | onay yok |
 | G1 | #400 geri alınır — `surum.json` **157'ye hiç çevrilmemişken** (adım 2–4 arası) | cihazlar en çok 155'te | 156 (124 kodu, derlendi) | 163 kuruluysa önce 163 geri al → buluttaki `surum` kaydı kontrol → `surum.json` → 156. #401 YAYINLANMAZ | — |
 | G2 | #400 geri alınır — `surum.json` **157'ye çevrildikten sonra** (adım 5 ve sonrası; #401 de geri alınıp 158'e dönülmüş olsa bile) | cihazlar 157'ye (ya da 158'e) geçmiş olabilir: 156 < 157 → **156'ya kendiliğinden GEÇMEZLER** | **1.744.161** (hazırlık numarası, derlenmedi): 124 kodu (`dcd23b7`), farkı yalnız sürüm satırları | önce 163 geri al → buluttaki `surum` kaydı salt okur kontrol (161'den yüksekse etkisiz) → `surum.json` → 161. 156 ve 158 KULLANILMAZ (158 = 155 kodu, #400 içinde) | — |
-| G3 | Yalnız 163 geri alınır, istemci 157'de kalır | adım 5 | — | 163 geri al. 155 + R17 sınandı; 157 + R17 #401 dalında sınanır — **yayın önkoşulu korunur**: adım 5'ten önce son derlemeyle yeniden yapılır | — |
+| G3 | Yalnız 163 geri alınır, istemci 157'de kalır | adım 5 | — | 163 geri al. 155 + R17 sınandı; 157 + R17 #401 dalında 9/9 — **yayın önkoşulu korunur**: adım 5'ten önce son derlemeyle yeniden yapılır | — |
 | 6 | Ambalaj (ayrı dal, başlamadı) | 5 + Planlama çekirdeği 056 | 159 / 160 | 160 = 157 kodu. Ambalaj yayınlandıktan sonra G2 gerekirse 161 de yetmeyebilir → o anki en yüksek numaranın üstü | başlamadı |
 | AÇIK | Proses Planlama kısmi iş düşürme; tek işlemde plan kaydı (sunucu) | 4'ten sonra ayrı dallar | 168 | 168 | açık iş, bu PR'larda YOK |
