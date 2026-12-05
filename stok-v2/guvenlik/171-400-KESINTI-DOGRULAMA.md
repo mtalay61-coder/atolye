@@ -99,7 +99,7 @@ geri alır (otomatik değil, kullanıcı düğmesi). D3a seçilirse gereksizdir 
 `stok-v2/guvenlik/171-hareketsiz-teslim-salt-okur.sql` — tek SELECT, yazma deyimi yok, `$` yok, otomatik onarım yok, isme dayalı eşleşme yok.
 Sınıflar: (1) adım tamam / atama teslimi yok, (2) üretim tamam / mamul girişi yok, (2b) giriş adetten az (karar), (3) atama tamam / adımın
 hareketi yok (reçetede tüketim varsa kesin, yoksa karar), (4) fiş defteri kalemi var olmayan harekete bakıyor, (5) üretime bağlı satırsız fiş
-başlığı, (6) atamalar tamam / ana satır adımı açık (fiş yolu M, karar). İlk satırlar "0 YOL" (fiş defteri kurulu mu) ve "0 ÖZET" (sınıf başına
+başlığı, (6) atamalar tamam / ana satır adımı açık (fiş yolu M, karar). İlk satırlar "0 YOL" (fiş defteri sütunu), "0 İŞLEV" (fis_kes, fis_iptal, fis_bilgi, alt_yaz var ve çalıştırılabilir mi; iç fis_tek_kes kapalı mı), "0 GEÇİŞ" (üretim fişlerinin eski yol / fiş yolu ilk-son tarihi) ve "0 ÖZET" (sınıf başına
 sayı); boş sonuç "kayıt yok" kanıtı sayılmaz, özet satırları saklanmalıdır.
 
 Yerel doğrulama (`test/inceleme/sonuc-tarama-171-hareketsiz-teslim.txt`): temiz veritabanında bütün sınıflar 0; bozulmuş kopyada (K1

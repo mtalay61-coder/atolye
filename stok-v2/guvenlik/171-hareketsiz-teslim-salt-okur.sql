@@ -16,16 +16,19 @@
 -- Çalıştırma: dosyanın tamamını Supabase SQL Editor'e yapıştırıp bir kez çalıştırın (Editor yalnız son sorgunun sonucunu gösterir; bu
 -- yüzden tek sorgu). Sonuç tek tablo: sinif, guven, uretim_id, siparis_no, proses, ayrinti. İlk satırlar "0 ÖZET": her sınıfın satır
 -- sayısı ve taranan üretim / atama sayısı — sonuç temizse sınıflar 0 görünür (kanıt olarak saklayın; boş tablo "kayıt yok" kanıtı değildir).
+-- Ayrıca (5 Aralık, ikinci sürüm): "0 YOL" fis_aktif sütunu ve değeri; "0 İŞLEV" teslimin güvenli yolu için gereken sunucu işlevleri (var mı,
+-- giriş yapmış kullanıcı çalıştırabilir mi; iç işlev fis_tek_kes KAPALI olmalı); "0 GEÇİŞ" üretim fişlerinin eski yol / fiş defteri yolu
+-- dağılımı ve ilk-son tarihi — geçmiş etkinin hangi dönemde olduğunu gösterir. Sınıf satırlarındaki tarihler bu dönemle karşılaştırılır.
 
 with
 uretim_adim as (          -- proses_ilerleme içindeki adımlar (ana satırın kendi beyanı)
   select u.id uretim_id, u.siparis_no, u.urun_id, a->>'proses' proses,
-         coalesce((a->>'tamamlandiMi')::boolean, false) adim_tamam
+         coalesce((a->>'tamamlandiMi')::boolean, false) adim_tamam, a->>'tamamlanmaTarihi' adim_tarih
     from public.uretim u
     cross join lateral jsonb_array_elements(case when jsonb_typeof(u.proses_ilerleme) = 'array' then u.proses_ilerleme else '[]'::jsonb end) a
 ),
 atama as (
-  select uretim_id, proses, count(*) toplam, count(*) filter (where coalesce(tamamlandi_mi, false)) tamam
+  select uretim_id, proses, count(*) toplam, count(*) filter (where coalesce(tamamlandi_mi, false)) tamam, max(tamamlanma_tarihi) son_tamam
     from public.uretim_atamalari group by uretim_id, proses
 ),
 atamali_uretim as (select distinct uretim_id from public.uretim_atamalari),
@@ -49,7 +52,7 @@ s1 as (
   select 'ADIM TAMAM — ATAMA TESLİMİ YOK'::text sinif,
          case when au.uretim_id is not null then 'kesin' else 'karar' end guven,
          ua.uretim_id, ua.siparis_no, ua.proses,
-         format('proses_ilerleme tamamlandiMi=true; uretim_atamalari: %s atama, %s tamamlanmış%s',
+         format('proses_ilerleme tamamlandiMi=true (%s); uretim_atamalari: %s atama, %s tamamlanmış%s', coalesce(left(ua.adim_tarih, 16), 'tarih yok'),
                 coalesce(a.toplam, 0), coalesce(a.tamam, 0),
                 case when au.uretim_id is null then ' (üretimin hiç atama satırı yok: tablolara taşımadan önceki eski kayıt olabilir)' else '' end) ayrinti
     from uretim_adim ua
@@ -84,8 +87,8 @@ s3 as (
   select 'ATAMA TAMAM — ADIMIN HAREKETİ YOK'::text,
          case when coalesce(ra.satir, 0) > 0 then 'kesin' else 'karar' end,
          a.uretim_id, u.siparis_no, a.proses,
-         format('tamamlanmış atama: %s; reçetede bu adımda %s satır; stok hareketi (fiş öneki %s-%s) 0; işçilik 0',
-                a.tamam, coalesce(ra.satir, 0), u.siparis_no, a.proses)
+         format('tamamlanmış atama: %s (son %s); reçetede bu adımda %s satır; stok hareketi (fiş öneki %s-%s) 0; işçilik 0',
+                a.tamam, coalesce(to_char(a.son_tamam, 'YYYY-MM-DD HH24:MI'), 'tarih yok'), coalesce(ra.satir, 0), u.siparis_no, a.proses)
     from atama a
     join public.uretim u on u.id = a.uretim_id
     left join recete_adim ra on ra.urun_id = u.urun_id and ra.proses = a.proses
@@ -97,7 +100,7 @@ s3 as (
 -- 4 · Eski yol fiş defteri (lst_kayit, tablo fis_defteri): kalemin hareketId'si sunucuda yok ya da iptal.
 s4 as (
   select 'FİŞ KALEMİ — HAREKET YOK'::text, 'kesin'::text, l.veri->>'uretimId', coalesce(l.veri->>'siparisNo', ''), null::text,
-         format('fiş %s (%s, kaynak %s): kalem hareketId %s sunucuda %s', l.id, l.veri->>'tip', l.veri->>'kaynak', k->>'hareketId',
+         format('fiş %s (%s, kaynak %s, %s): kalem hareketId %s sunucuda %s', l.id, l.veri->>'tip', l.veri->>'kaynak', left(coalesce(l.veri->>'zaman', ''), 16), k->>'hareketId',
                 case when h.id is null then 'YOK' else 'İPTAL' end)
     from public.lst_kayit l
     cross join lateral jsonb_array_elements(case when jsonb_typeof(l.veri->'kalemler') = 'array' then l.veri->'kalemler' else '[]'::jsonb end) k
@@ -121,8 +124,8 @@ s5 as (
 --     olarak açık kalabileceği için karar.
 s6 as (
   select 'ATAMALAR TAMAM — ANA SATIR ADIMI AÇIK'::text, 'karar'::text, ua.uretim_id, ua.siparis_no, ua.proses,
-         format('uretim_atamalari: %s atamanın %s tanesi tamamlanmış; proses_ilerleme tamamlandiMi=false (asama=%s, stoga_eklendi_mi=%s)',
-                a.toplam, a.tamam, u.asama, u.stoga_eklendi_mi)
+         format('uretim_atamalari: %s atamanın %s tanesi tamamlanmış (son %s); proses_ilerleme tamamlandiMi=false (asama=%s, stoga_eklendi_mi=%s)',
+                a.toplam, a.tamam, coalesce(to_char(a.son_tamam, 'YYYY-MM-DD HH24:MI'), 'tarih yok'), u.asama, u.stoga_eklendi_mi)
     from uretim_adim ua
     join atama a on a.uretim_id = ua.uretim_id and a.proses = ua.proses
     join public.uretim u on u.id = ua.uretim_id
@@ -133,6 +136,18 @@ hepsi (sinif, guven, uretim_id, siparis_no, proses, ayrinti) as (
   select * from s1 union all select * from s2 union all select * from s2b
   union all select * from s3 union all select * from s4 union all select * from s5 union all select * from s6
 ),
+-- 0 İŞLEV: teslimin güvenli yolu için gereken sunucu işlevleri (yalnız sütun yetmez — kullanıcı, 5 Aralık). Var mı, giriş yapmış kullanıcı
+-- (authenticated) çalıştırabilir mi. fis_tek_kes iç işlevdir: authenticated'e KAPALI olmalı (fis_kes onu içeriden çağırır).
+islev (ad, imza, beklenen_yetki, sira) as (values
+  ('fis_kes', 'public.fis_kes(jsonb)', true, 1), ('fis_iptal', 'public.fis_iptal(jsonb)', true, 2), ('fis_bilgi', 'public.fis_bilgi(jsonb)', true, 3),
+  ('alt_yaz', 'public.alt_yaz(jsonb)', true, 4), ('fis_tek_kes (iç)', 'public.fis_tek_kes(jsonb,jsonb,jsonb,jsonb,text,text)', false, 5)),
+-- 0 GEÇİŞ: üretime bağlı fiş başlıkları — eski yol (istek boş: stk_yaz/fis_yaz) ile fiş defteri yolu (istek dolu: fis_kes) ilk/son tarihi.
+gecis as (
+  select case when f.istek is null then 'eski yol (istek boş)' else 'fiş defteri yolu (fis_kes, istek dolu)' end yol,
+         count(*) adet, min(f.tarih) ilk, max(f.tarih) son
+    from public.stk_fis f where f.uretim_id is not null and not f.iptal
+   group by 1
+),
 sinif_adi (ad, sira) as (values ('ADIM TAMAM — ATAMA TESLİMİ YOK', 1), ('ÜRETİM TAMAM — MAMUL GİRİŞİ YOK', 2),
   ('ÜRETİM TAMAM — MAMUL GİRİŞİ ADETTEN AZ', 3), ('ATAMA TAMAM — ADIMIN HAREKETİ YOK', 4), ('FİŞ KALEMİ — HAREKET YOK', 5), ('FİŞ BAŞLIĞI — SATIRSIZ', 6), ('ATAMALAR TAMAM — ANA SATIR ADIMI AÇIK', 7))
 select '0 YOL'::text sinif, null::text guven, null::text uretim_id, null::text siparis_no, null::text proses,
@@ -141,12 +156,25 @@ select '0 YOL'::text sinif, null::text guven, null::text uretim_id, null::text s
                       coalesce(to_jsonb(a)->>'fis_aktif', '-'), coalesce(to_jsonb(a)->>'fis_aktif_zamani', '-'))
           from public.stk_ayar a limit 1) ayrinti, 0 sira, 0 alt
 union all
+select '0 İŞLEV', null, null, null, i.ad,
+       case when to_regprocedure(i.imza) is null then 'YOK'
+            else format('var; authenticated çalıştırabilir: %s (beklenen %s)%s',
+                        case when has_function_privilege('authenticated', to_regprocedure(i.imza), 'EXECUTE') then 'evet' else 'hayır' end,
+                        case when i.beklenen_yetki then 'evet' else 'hayır' end,
+                        case when has_function_privilege('authenticated', to_regprocedure(i.imza), 'EXECUTE') <> i.beklenen_yetki then ' — UYUMSUZ' else '' end)
+       end, 0, 10 + i.sira
+  from islev i
+union all
+select '0 GEÇİŞ', null, null, null, g.yol,
+       format('üretim fişi %s · ilk %s · son %s', g.adet, to_char(g.ilk, 'YYYY-MM-DD HH24:MI'), to_char(g.son, 'YYYY-MM-DD HH24:MI')), 0, 20
+  from gecis g
+union all
 select '0 ÖZET', null, null, null, null,
        format('%s: kesin %s, karar %s (taranan üretim %s, atama %s, fiş defteri kaydı %s)', sa.ad,
               (select count(*) from hepsi h where h.sinif = sa.ad and h.guven = 'kesin'),
               (select count(*) from hepsi h where h.sinif = sa.ad and h.guven = 'karar'),
               (select count(*) from public.uretim), (select count(*) from public.uretim_atamalari),
-              (select count(*) from public.lst_kayit where tablo = 'fis_defteri')) ayrinti, 0 sira, sa.sira alt
+              (select count(*) from public.lst_kayit where tablo = 'fis_defteri')) ayrinti, 0 sira, 30 + sa.sira alt
   from sinif_adi sa
 union all
 select sinif, guven, uretim_id, siparis_no, proses, ayrinti, 1, 0 from hepsi

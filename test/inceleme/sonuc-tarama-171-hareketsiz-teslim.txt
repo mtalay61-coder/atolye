@@ -1,88 +1,117 @@
-# 171-hareketsiz-teslim-salt-okur.sql · yerel PostgreSQL · 5 Aralık 2026 — beş veritabanı (temiz, bozulmuş kopya, kesinti sonrası)
+# 171-hareketsiz-teslim-salt-okur.sql (ikinci sürüm: 0 İŞLEV / 0 GEÇİŞ / tarihler) · yerel PostgreSQL · 5 Aralık 2026
 
-## inc_yk_b17 — temiz (D–I koşusundan sonra; beklenen 0)
- sinif| guven| uretim_id| siparis_no| proses|                                                                                                    ayrinti| sira| alt
---------+-------+-----------+------------+--------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+------+-----
+## inc_yk_b17 — temiz (beklenen 0)
+  sinif| guven| uretim_id| siparis_no|        proses|                                                                                                    ayrinti| sira| alt
+---------+-------+-----------+------------+----------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+------+-----
  0 YOL||||| fiş defteri: KURULU (fis_aktif=false, fis_aktif_zamani=-) — istemci (045) fis_aktif SÜTUNU varsa değerine bakmadan fiş defteri yolunu (fis_kes) kullanır; eski yol izleri kurulumdan önceki tarihlere düşmeli|    0|   0
- 0 ÖZET||||| ADIM TAMAM — ATAMA TESLİMİ YOK: kesin 0, karar 0 (taranan üretim 12, atama 8, fiş defteri kaydı 3)|    0|   1
- 0 ÖZET||||| ÜRETİM TAMAM — MAMUL GİRİŞİ YOK: kesin 0, karar 0 (taranan üretim 12, atama 8, fiş defteri kaydı 3)|    0|   2
- 0 ÖZET||||| ÜRETİM TAMAM — MAMUL GİRİŞİ ADETTEN AZ: kesin 0, karar 0 (taranan üretim 12, atama 8, fiş defteri kaydı 3)|    0|   3
- 0 ÖZET||||| ATAMA TAMAM — ADIMIN HAREKETİ YOK: kesin 0, karar 0 (taranan üretim 12, atama 8, fiş defteri kaydı 3)|    0|   4
- 0 ÖZET||||| FİŞ KALEMİ — HAREKET YOK: kesin 0, karar 0 (taranan üretim 12, atama 8, fiş defteri kaydı 3)|    0|   5
- 0 ÖZET||||| FİŞ BAŞLIĞI — SATIRSIZ: kesin 0, karar 0 (taranan üretim 12, atama 8, fiş defteri kaydı 3)|    0|   6
- 0 ÖZET||||| ATAMALAR TAMAM — ANA SATIR ADIMI AÇIK: kesin 0, karar 0 (taranan üretim 12, atama 8, fiş defteri kaydı 3)|    0|   7
-(8 rows)
-
-
-## tara171 — inc_yk_b17 kopyası, K1 hareketleri + işçiliği silinmiş ve ataması açılmış (eski yol hareketsiz teslim benzeri) + S1 ataması hareketsiz kapatılmış
-                 sinif| guven| uretim_id| siparis_no| proses|                                                                                                    ayrinti| sira| alt
----------------------------------------+-------+-----------+------------+--------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+------+-----
- 0 YOL||||| fiş defteri: KURULU (fis_aktif=false, fis_aktif_zamani=-) — istemci (045) fis_aktif SÜTUNU varsa değerine bakmadan fiş defteri yolunu (fis_kes) kullanır; eski yol izleri kurulumdan önceki tarihlere düşmeli|    0|   0
- 0 ÖZET||||| ADIM TAMAM — ATAMA TESLİMİ YOK: kesin 1, karar 0 (taranan üretim 12, atama 8, fiş defteri kaydı 3)|    0|   1
- 0 ÖZET||||| ÜRETİM TAMAM — MAMUL GİRİŞİ YOK: kesin 1, karar 0 (taranan üretim 12, atama 8, fiş defteri kaydı 3)|    0|   2
- 0 ÖZET||||| ÜRETİM TAMAM — MAMUL GİRİŞİ ADETTEN AZ: kesin 0, karar 0 (taranan üretim 12, atama 8, fiş defteri kaydı 3)|    0|   3
- 0 ÖZET||||| ATAMA TAMAM — ADIMIN HAREKETİ YOK: kesin 0, karar 1 (taranan üretim 12, atama 8, fiş defteri kaydı 3)|    0|   4
- 0 ÖZET||||| FİŞ KALEMİ — HAREKET YOK: kesin 5, karar 0 (taranan üretim 12, atama 8, fiş defteri kaydı 3)|    0|   5
- 0 ÖZET||||| FİŞ BAŞLIĞI — SATIRSIZ: kesin 1, karar 0 (taranan üretim 12, atama 8, fiş defteri kaydı 3)|    0|   6
- 0 ÖZET||||| ATAMALAR TAMAM — ANA SATIR ADIMI AÇIK: kesin 0, karar 1 (taranan üretim 12, atama 8, fiş defteri kaydı 3)|    0|   7
- ADIM TAMAM — ATAMA TESLİMİ YOK| kesin| th-k1| K1| Kesim| proses_ilerleme tamamlandiMi=true; uretim_atamalari: 1 atama, 0 tamamlanmış|    1|   0
- FİŞ BAŞLIĞI — SATIRSIZ| kesin| th-k1| K1|| stk_fis K1-Kesim-Giriş (Üretim, kaynak Üretim, 2026-12-05 14:09): stk_hareket 0, car_hareket 0|    1|   0
- FİŞ KALEMİ — HAREKET YOK| kesin| th-k1| K1|| fiş K1-Kesim-Giriş (Giriş, kaynak Üretim): kalem hareketId hrk-mxahodec-dnu9 sunucuda YOK|    1|   0
- FİŞ KALEMİ — HAREKET YOK| kesin| th-k1| K1|| fiş K1-Kesim-Giriş (Giriş, kaynak Üretim): kalem hareketId hrk-mxahodec-om9k sunucuda YOK|    1|   0
- FİŞ KALEMİ — HAREKET YOK| kesin| th-k1| K1|| fiş K1-Kesim-Giriş (Giriş, kaynak Üretim): kalem hareketId hrk-mxahodec-sn4q sunucuda YOK|    1|   0
- FİŞ KALEMİ — HAREKET YOK| kesin| th-k1| K1|| fiş K1-Kesim-Giriş (Giriş, kaynak Üretim): kalem hareketId hrk-mxahodec-iv3i sunucuda YOK|    1|   0
- FİŞ KALEMİ — HAREKET YOK| kesin| th-k1| K1|| fiş K1-Kesim-Giriş (Giriş, kaynak Üretim): kalem hareketId hrk-mxahodec-fag6 sunucuda YOK|    1|   0
- ÜRETİM TAMAM — MAMUL GİRİŞİ YOK| kesin| th-k1| K1|| asama=Tamamlandı, stoga_eklendi_mi=t, adet=8; bu üretim + ürün için giriş hareketi 0|    1|   0
- ATAMA TAMAM — ADIMIN HAREKETİ YOK| karar| th-s1| S1| Kesim| tamamlanmış atama: 1; reçetede bu adımda 0 satır; stok hareketi (fiş öneki S1-Kesim) 0; işçilik 0|    1|   0
- ATAMALAR TAMAM — ANA SATIR ADIMI AÇIK| karar| th-s1| S1| Kesim| uretim_atamalari: 1 atamanın 1 tanesi tamamlanmış; proses_ilerleme tamamlandiMi=false (asama=Kesim, stoga_eklendi_mi=f)|    1|   0
-(18 rows)
-
-
-## inc_yk_k — eski yol K senaryosu sonu (kullanıcı yeniden okuttu, tamamlandı; beklenen 0)
- sinif| guven| uretim_id| siparis_no| proses|                                                                                                    ayrinti| sira| alt
---------+-------+-----------+------------+--------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+------+-----
- 0 YOL||||| fiş defteri: KURULU (fis_aktif=false, fis_aktif_zamani=-) — istemci (045) fis_aktif SÜTUNU varsa değerine bakmadan fiş defteri yolunu (fis_kes) kullanır; eski yol izleri kurulumdan önceki tarihlere düşmeli|    0|   0
- 0 ÖZET||||| ADIM TAMAM — ATAMA TESLİMİ YOK: kesin 0, karar 0 (taranan üretim 12, atama 8, fiş defteri kaydı 2)|    0|   1
- 0 ÖZET||||| ÜRETİM TAMAM — MAMUL GİRİŞİ YOK: kesin 0, karar 0 (taranan üretim 12, atama 8, fiş defteri kaydı 2)|    0|   2
- 0 ÖZET||||| ÜRETİM TAMAM — MAMUL GİRİŞİ ADETTEN AZ: kesin 0, karar 0 (taranan üretim 12, atama 8, fiş defteri kaydı 2)|    0|   3
- 0 ÖZET||||| ATAMA TAMAM — ADIMIN HAREKETİ YOK: kesin 0, karar 0 (taranan üretim 12, atama 8, fiş defteri kaydı 2)|    0|   4
- 0 ÖZET||||| FİŞ KALEMİ — HAREKET YOK: kesin 0, karar 0 (taranan üretim 12, atama 8, fiş defteri kaydı 2)|    0|   5
- 0 ÖZET||||| FİŞ BAŞLIĞI — SATIRSIZ: kesin 0, karar 0 (taranan üretim 12, atama 8, fiş defteri kaydı 2)|    0|   6
- 0 ÖZET||||| ATAMALAR TAMAM — ANA SATIR ADIMI AÇIK: kesin 0, karar 0 (taranan üretim 12, atama 8, fiş defteri kaydı 2)|    0|   7
-(8 rows)
-
-
-## inc_yk_l — eski yol L senaryosu sonu (stok hareketleri kalıcı reddedildi)
-              sinif| guven| uretim_id| siparis_no| proses|                                                                                                    ayrinti| sira| alt
----------------------------------+-------+-----------+------------+--------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+------+-----
- 0 YOL||||| fiş defteri: KURULU (fis_aktif=false, fis_aktif_zamani=-) — istemci (045) fis_aktif SÜTUNU varsa değerine bakmadan fiş defteri yolunu (fis_kes) kullanır; eski yol izleri kurulumdan önceki tarihlere düşmeli|    0|   0
- 0 ÖZET||||| ADIM TAMAM — ATAMA TESLİMİ YOK: kesin 0, karar 0 (taranan üretim 12, atama 8, fiş defteri kaydı 2)|    0|   1
- 0 ÖZET||||| ÜRETİM TAMAM — MAMUL GİRİŞİ YOK: kesin 1, karar 0 (taranan üretim 12, atama 8, fiş defteri kaydı 2)|    0|   2
- 0 ÖZET||||| ÜRETİM TAMAM — MAMUL GİRİŞİ ADETTEN AZ: kesin 0, karar 0 (taranan üretim 12, atama 8, fiş defteri kaydı 2)|    0|   3
- 0 ÖZET||||| ATAMA TAMAM — ADIMIN HAREKETİ YOK: kesin 0, karar 0 (taranan üretim 12, atama 8, fiş defteri kaydı 2)|    0|   4
- 0 ÖZET||||| FİŞ KALEMİ — HAREKET YOK: kesin 5, karar 0 (taranan üretim 12, atama 8, fiş defteri kaydı 2)|    0|   5
- 0 ÖZET||||| FİŞ BAŞLIĞI — SATIRSIZ: kesin 0, karar 0 (taranan üretim 12, atama 8, fiş defteri kaydı 2)|    0|   6
- 0 ÖZET||||| ATAMALAR TAMAM — ANA SATIR ADIMI AÇIK: kesin 0, karar 0 (taranan üretim 12, atama 8, fiş defteri kaydı 2)|    0|   7
- FİŞ KALEMİ — HAREKET YOK| kesin| th-k1| K1|| fiş K1-Kesim-Giriş (Giriş, kaynak Üretim): kalem hareketId hrk-mxaj2379-e01n sunucuda YOK|    1|   0
- FİŞ KALEMİ — HAREKET YOK| kesin| th-k1| K1|| fiş K1-Kesim-Giriş (Giriş, kaynak Üretim): kalem hareketId hrk-mxaj2379-t6xj sunucuda YOK|    1|   0
- FİŞ KALEMİ — HAREKET YOK| kesin| th-k1| K1|| fiş K1-Kesim-Giriş (Giriş, kaynak Üretim): kalem hareketId hrk-mxaj2379-yxhm sunucuda YOK|    1|   0
- FİŞ KALEMİ — HAREKET YOK| kesin| th-k1| K1|| fiş K1-Kesim-Giriş (Giriş, kaynak Üretim): kalem hareketId hrk-mxaj2379-0ik5 sunucuda YOK|    1|   0
- FİŞ KALEMİ — HAREKET YOK| kesin| th-k1| K1|| fiş K1-Kesim-Giriş (Giriş, kaynak Üretim): kalem hareketId hrk-mxaj2379-j8p2 sunucuda YOK|    1|   0
- ÜRETİM TAMAM — MAMUL GİRİŞİ YOK| kesin| th-k1| K1|| asama=Tamamlandı, stoga_eklendi_mi=t, adet=8; bu üretim + ürün için giriş hareketi 0|    1|   0
+ 0 İŞLEV|||| fis_kes| var; authenticated çalıştırabilir: evet (beklenen evet)|    0|  11
+ 0 İŞLEV|||| fis_iptal| var; authenticated çalıştırabilir: evet (beklenen evet)|    0|  12
+ 0 İŞLEV|||| fis_bilgi| var; authenticated çalıştırabilir: evet (beklenen evet)|    0|  13
+ 0 İŞLEV|||| alt_yaz| var; authenticated çalıştırabilir: evet (beklenen evet)|    0|  14
+ 0 İŞLEV|||| fis_tek_kes (iç)| var; authenticated çalıştırabilir: hayır (beklenen hayır)|    0|  15
+ 0 GEÇİŞ|||| eski yol (istek boş)| üretim fişi 2 · ilk 2026-12-05 14:09 · son 2026-12-05 14:10|    0|  20
+ 0 ÖZET||||| ADIM TAMAM — ATAMA TESLİMİ YOK: kesin 0, karar 0 (taranan üretim 12, atama 8, fiş defteri kaydı 3)|    0|  31
+ 0 ÖZET||||| ÜRETİM TAMAM — MAMUL GİRİŞİ YOK: kesin 0, karar 0 (taranan üretim 12, atama 8, fiş defteri kaydı 3)|    0|  32
+ 0 ÖZET||||| ÜRETİM TAMAM — MAMUL GİRİŞİ ADETTEN AZ: kesin 0, karar 0 (taranan üretim 12, atama 8, fiş defteri kaydı 3)|    0|  33
+ 0 ÖZET||||| ATAMA TAMAM — ADIMIN HAREKETİ YOK: kesin 0, karar 0 (taranan üretim 12, atama 8, fiş defteri kaydı 3)|    0|  34
+ 0 ÖZET||||| FİŞ KALEMİ — HAREKET YOK: kesin 0, karar 0 (taranan üretim 12, atama 8, fiş defteri kaydı 3)|    0|  35
+ 0 ÖZET||||| FİŞ BAŞLIĞI — SATIRSIZ: kesin 0, karar 0 (taranan üretim 12, atama 8, fiş defteri kaydı 3)|    0|  36
+ 0 ÖZET||||| ATAMALAR TAMAM — ANA SATIR ADIMI AÇIK: kesin 0, karar 0 (taranan üretim 12, atama 8, fiş defteri kaydı 3)|    0|  37
 (14 rows)
 
 
-## inc_yf_m — fiş defteri yolu M senaryosu sonu (ana satır kayboldu)
-                 sinif| guven| uretim_id| siparis_no| proses|                                                                                                    ayrinti| sira| alt
----------------------------------------+-------+-----------+------------+--------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+------+-----
+## tara171 — bozulmuş kopya (K1 hareketleri + işçilik silinmiş, ataması açılmış; S1 ataması hareketsiz kapatılmış)
+                 sinif| guven| uretim_id| siparis_no|        proses|                                                                                                    ayrinti| sira| alt
+---------------------------------------+-------+-----------+------------+----------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+------+-----
  0 YOL||||| fiş defteri: KURULU (fis_aktif=false, fis_aktif_zamani=-) — istemci (045) fis_aktif SÜTUNU varsa değerine bakmadan fiş defteri yolunu (fis_kes) kullanır; eski yol izleri kurulumdan önceki tarihlere düşmeli|    0|   0
- 0 ÖZET||||| ADIM TAMAM — ATAMA TESLİMİ YOK: kesin 0, karar 0 (taranan üretim 12, atama 8, fiş defteri kaydı 0)|    0|   1
- 0 ÖZET||||| ÜRETİM TAMAM — MAMUL GİRİŞİ YOK: kesin 0, karar 0 (taranan üretim 12, atama 8, fiş defteri kaydı 0)|    0|   2
- 0 ÖZET||||| ÜRETİM TAMAM — MAMUL GİRİŞİ ADETTEN AZ: kesin 0, karar 0 (taranan üretim 12, atama 8, fiş defteri kaydı 0)|    0|   3
- 0 ÖZET||||| ATAMA TAMAM — ADIMIN HAREKETİ YOK: kesin 0, karar 0 (taranan üretim 12, atama 8, fiş defteri kaydı 0)|    0|   4
- 0 ÖZET||||| FİŞ KALEMİ — HAREKET YOK: kesin 0, karar 0 (taranan üretim 12, atama 8, fiş defteri kaydı 0)|    0|   5
- 0 ÖZET||||| FİŞ BAŞLIĞI — SATIRSIZ: kesin 0, karar 0 (taranan üretim 12, atama 8, fiş defteri kaydı 0)|    0|   6
- 0 ÖZET||||| ATAMALAR TAMAM — ANA SATIR ADIMI AÇIK: kesin 0, karar 1 (taranan üretim 12, atama 8, fiş defteri kaydı 0)|    0|   7
- ATAMALAR TAMAM — ANA SATIR ADIMI AÇIK| karar| th-k1| K1| Kesim| uretim_atamalari: 1 atamanın 1 tanesi tamamlanmış; proses_ilerleme tamamlandiMi=false (asama=Kesim, stoga_eklendi_mi=f)|    1|   0
-(9 rows)
+ 0 İŞLEV|||| fis_kes| var; authenticated çalıştırabilir: evet (beklenen evet)|    0|  11
+ 0 İŞLEV|||| fis_iptal| var; authenticated çalıştırabilir: evet (beklenen evet)|    0|  12
+ 0 İŞLEV|||| fis_bilgi| var; authenticated çalıştırabilir: evet (beklenen evet)|    0|  13
+ 0 İŞLEV|||| alt_yaz| var; authenticated çalıştırabilir: evet (beklenen evet)|    0|  14
+ 0 İŞLEV|||| fis_tek_kes (iç)| var; authenticated çalıştırabilir: hayır (beklenen hayır)|    0|  15
+ 0 GEÇİŞ|||| eski yol (istek boş)| üretim fişi 2 · ilk 2026-12-05 14:09 · son 2026-12-05 14:10|    0|  20
+ 0 ÖZET||||| ADIM TAMAM — ATAMA TESLİMİ YOK: kesin 1, karar 0 (taranan üretim 12, atama 8, fiş defteri kaydı 3)|    0|  31
+ 0 ÖZET||||| ÜRETİM TAMAM — MAMUL GİRİŞİ YOK: kesin 1, karar 0 (taranan üretim 12, atama 8, fiş defteri kaydı 3)|    0|  32
+ 0 ÖZET||||| ÜRETİM TAMAM — MAMUL GİRİŞİ ADETTEN AZ: kesin 0, karar 0 (taranan üretim 12, atama 8, fiş defteri kaydı 3)|    0|  33
+ 0 ÖZET||||| ATAMA TAMAM — ADIMIN HAREKETİ YOK: kesin 0, karar 1 (taranan üretim 12, atama 8, fiş defteri kaydı 3)|    0|  34
+ 0 ÖZET||||| FİŞ KALEMİ — HAREKET YOK: kesin 5, karar 0 (taranan üretim 12, atama 8, fiş defteri kaydı 3)|    0|  35
+ 0 ÖZET||||| FİŞ BAŞLIĞI — SATIRSIZ: kesin 1, karar 0 (taranan üretim 12, atama 8, fiş defteri kaydı 3)|    0|  36
+ 0 ÖZET||||| ATAMALAR TAMAM — ANA SATIR ADIMI AÇIK: kesin 0, karar 1 (taranan üretim 12, atama 8, fiş defteri kaydı 3)|    0|  37
+ ADIM TAMAM — ATAMA TESLİMİ YOK| kesin| th-k1| K1| Kesim| proses_ilerleme tamamlandiMi=true (2026-12-05T14:09); uretim_atamalari: 1 atama, 0 tamamlanmış|    1|   0
+ FİŞ BAŞLIĞI — SATIRSIZ| kesin| th-k1| K1|| stk_fis K1-Kesim-Giriş (Üretim, kaynak Üretim, 2026-12-05 14:09): stk_hareket 0, car_hareket 0|    1|   0
+ FİŞ KALEMİ — HAREKET YOK| kesin| th-k1| K1|| fiş K1-Kesim-Giriş (Giriş, kaynak Üretim, 2026-12-05T14:09): kalem hareketId hrk-mxahodec-sn4q sunucuda YOK|    1|   0
+ FİŞ KALEMİ — HAREKET YOK| kesin| th-k1| K1|| fiş K1-Kesim-Giriş (Giriş, kaynak Üretim, 2026-12-05T14:09): kalem hareketId hrk-mxahodec-om9k sunucuda YOK|    1|   0
+ FİŞ KALEMİ — HAREKET YOK| kesin| th-k1| K1|| fiş K1-Kesim-Giriş (Giriş, kaynak Üretim, 2026-12-05T14:09): kalem hareketId hrk-mxahodec-iv3i sunucuda YOK|    1|   0
+ FİŞ KALEMİ — HAREKET YOK| kesin| th-k1| K1|| fiş K1-Kesim-Giriş (Giriş, kaynak Üretim, 2026-12-05T14:09): kalem hareketId hrk-mxahodec-dnu9 sunucuda YOK|    1|   0
+ FİŞ KALEMİ — HAREKET YOK| kesin| th-k1| K1|| fiş K1-Kesim-Giriş (Giriş, kaynak Üretim, 2026-12-05T14:09): kalem hareketId hrk-mxahodec-fag6 sunucuda YOK|    1|   0
+ ÜRETİM TAMAM — MAMUL GİRİŞİ YOK| kesin| th-k1| K1|| asama=Tamamlandı, stoga_eklendi_mi=t, adet=8; bu üretim + ürün için giriş hareketi 0|    1|   0
+ ATAMA TAMAM — ADIMIN HAREKETİ YOK| karar| th-s1| S1| Kesim| tamamlanmış atama: 1 (son tarih yok); reçetede bu adımda 0 satır; stok hareketi (fiş öneki S1-Kesim) 0; işçilik 0|    1|   0
+ ATAMALAR TAMAM — ANA SATIR ADIMI AÇIK| karar| th-s1| S1| Kesim| uretim_atamalari: 1 atamanın 1 tanesi tamamlanmış (son tarih yok); proses_ilerleme tamamlandiMi=false (asama=Kesim, stoga_eklendi_mi=f)|    1|   0
+(24 rows)
+
+
+## inc_yk_k — eski yol K sonu (yeniden okutulup tamamlandı; beklenen 0)
+  sinif| guven| uretim_id| siparis_no|        proses|                                                                                                    ayrinti| sira| alt
+---------+-------+-----------+------------+----------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+------+-----
+ 0 YOL||||| fiş defteri: KURULU (fis_aktif=false, fis_aktif_zamani=-) — istemci (045) fis_aktif SÜTUNU varsa değerine bakmadan fiş defteri yolunu (fis_kes) kullanır; eski yol izleri kurulumdan önceki tarihlere düşmeli|    0|   0
+ 0 İŞLEV|||| fis_kes| var; authenticated çalıştırabilir: evet (beklenen evet)|    0|  11
+ 0 İŞLEV|||| fis_iptal| var; authenticated çalıştırabilir: evet (beklenen evet)|    0|  12
+ 0 İŞLEV|||| fis_bilgi| var; authenticated çalıştırabilir: evet (beklenen evet)|    0|  13
+ 0 İŞLEV|||| alt_yaz| var; authenticated çalıştırabilir: evet (beklenen evet)|    0|  14
+ 0 İŞLEV|||| fis_tek_kes (iç)| var; authenticated çalıştırabilir: hayır (beklenen hayır)|    0|  15
+ 0 GEÇİŞ|||| eski yol (istek boş)| üretim fişi 1 · ilk 2026-12-05 14:47 · son 2026-12-05 14:47|    0|  20
+ 0 ÖZET||||| ADIM TAMAM — ATAMA TESLİMİ YOK: kesin 0, karar 0 (taranan üretim 12, atama 8, fiş defteri kaydı 2)|    0|  31
+ 0 ÖZET||||| ÜRETİM TAMAM — MAMUL GİRİŞİ YOK: kesin 0, karar 0 (taranan üretim 12, atama 8, fiş defteri kaydı 2)|    0|  32
+ 0 ÖZET||||| ÜRETİM TAMAM — MAMUL GİRİŞİ ADETTEN AZ: kesin 0, karar 0 (taranan üretim 12, atama 8, fiş defteri kaydı 2)|    0|  33
+ 0 ÖZET||||| ATAMA TAMAM — ADIMIN HAREKETİ YOK: kesin 0, karar 0 (taranan üretim 12, atama 8, fiş defteri kaydı 2)|    0|  34
+ 0 ÖZET||||| FİŞ KALEMİ — HAREKET YOK: kesin 0, karar 0 (taranan üretim 12, atama 8, fiş defteri kaydı 2)|    0|  35
+ 0 ÖZET||||| FİŞ BAŞLIĞI — SATIRSIZ: kesin 0, karar 0 (taranan üretim 12, atama 8, fiş defteri kaydı 2)|    0|  36
+ 0 ÖZET||||| ATAMALAR TAMAM — ANA SATIR ADIMI AÇIK: kesin 0, karar 0 (taranan üretim 12, atama 8, fiş defteri kaydı 2)|    0|  37
+(14 rows)
+
+
+## inc_yk_l — eski yol L sonu
+              sinif| guven| uretim_id| siparis_no|      proses|                                                                                                    ayrinti| sira| alt
+---------------------------------+-------+-----------+------------+------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+------+-----
+ 0 YOL||||| fiş defteri: KURULU (fis_aktif=false, fis_aktif_zamani=-) — istemci (045) fis_aktif SÜTUNU varsa değerine bakmadan fiş defteri yolunu (fis_kes) kullanır; eski yol izleri kurulumdan önceki tarihlere düşmeli|    0|   0
+ 0 İŞLEV|||| fis_kes| var; authenticated çalıştırabilir: evet (beklenen evet)|    0|  11
+ 0 İŞLEV|||| fis_iptal| var; authenticated çalıştırabilir: evet (beklenen evet)|    0|  12
+ 0 İŞLEV|||| fis_bilgi| var; authenticated çalıştırabilir: evet (beklenen evet)|    0|  13
+ 0 İŞLEV|||| alt_yaz| var; authenticated çalıştırabilir: evet (beklenen evet)|    0|  14
+ 0 İŞLEV|||| fis_tek_kes (iç)| var; authenticated çalıştırabilir: hayır (beklenen hayır)|    0|  15
+ 0 ÖZET||||| ADIM TAMAM — ATAMA TESLİMİ YOK: kesin 0, karar 0 (taranan üretim 12, atama 8, fiş defteri kaydı 2)|    0|  31
+ 0 ÖZET||||| ÜRETİM TAMAM — MAMUL GİRİŞİ YOK: kesin 1, karar 0 (taranan üretim 12, atama 8, fiş defteri kaydı 2)|    0|  32
+ 0 ÖZET||||| ÜRETİM TAMAM — MAMUL GİRİŞİ ADETTEN AZ: kesin 0, karar 0 (taranan üretim 12, atama 8, fiş defteri kaydı 2)|    0|  33
+ 0 ÖZET||||| ATAMA TAMAM — ADIMIN HAREKETİ YOK: kesin 0, karar 0 (taranan üretim 12, atama 8, fiş defteri kaydı 2)|    0|  34
+ 0 ÖZET||||| FİŞ KALEMİ — HAREKET YOK: kesin 5, karar 0 (taranan üretim 12, atama 8, fiş defteri kaydı 2)|    0|  35
+ 0 ÖZET||||| FİŞ BAŞLIĞI — SATIRSIZ: kesin 0, karar 0 (taranan üretim 12, atama 8, fiş defteri kaydı 2)|    0|  36
+ 0 ÖZET||||| ATAMALAR TAMAM — ANA SATIR ADIMI AÇIK: kesin 0, karar 0 (taranan üretim 12, atama 8, fiş defteri kaydı 2)|    0|  37
+ FİŞ KALEMİ — HAREKET YOK| kesin| th-k1| K1|| fiş K1-Kesim-Giriş (Giriş, kaynak Üretim, 2026-12-05T14:48): kalem hareketId hrk-mxaj2379-yxhm sunucuda YOK|    1|   0
+ FİŞ KALEMİ — HAREKET YOK| kesin| th-k1| K1|| fiş K1-Kesim-Giriş (Giriş, kaynak Üretim, 2026-12-05T14:48): kalem hareketId hrk-mxaj2379-0ik5 sunucuda YOK|    1|   0
+ FİŞ KALEMİ — HAREKET YOK| kesin| th-k1| K1|| fiş K1-Kesim-Giriş (Giriş, kaynak Üretim, 2026-12-05T14:48): kalem hareketId hrk-mxaj2379-j8p2 sunucuda YOK|    1|   0
+ FİŞ KALEMİ — HAREKET YOK| kesin| th-k1| K1|| fiş K1-Kesim-Giriş (Giriş, kaynak Üretim, 2026-12-05T14:48): kalem hareketId hrk-mxaj2379-e01n sunucuda YOK|    1|   0
+ FİŞ KALEMİ — HAREKET YOK| kesin| th-k1| K1|| fiş K1-Kesim-Giriş (Giriş, kaynak Üretim, 2026-12-05T14:48): kalem hareketId hrk-mxaj2379-t6xj sunucuda YOK|    1|   0
+ ÜRETİM TAMAM — MAMUL GİRİŞİ YOK| kesin| th-k1| K1|| asama=Tamamlandı, stoga_eklendi_mi=t, adet=8; bu üretim + ürün için giriş hareketi 0|    1|   0
+(19 rows)
+
+
+## inc_yf_m — fiş defteri yolu M sonu
+                 sinif| guven| uretim_id| siparis_no|                 proses|                                                                                                    ayrinti| sira| alt
+---------------------------------------+-------+-----------+------------+----------------------------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+------+-----
+ 0 YOL||||| fiş defteri: KURULU (fis_aktif=false, fis_aktif_zamani=-) — istemci (045) fis_aktif SÜTUNU varsa değerine bakmadan fiş defteri yolunu (fis_kes) kullanır; eski yol izleri kurulumdan önceki tarihlere düşmeli|    0|   0
+ 0 İŞLEV|||| fis_kes| var; authenticated çalıştırabilir: evet (beklenen evet)|    0|  11
+ 0 İŞLEV|||| fis_iptal| var; authenticated çalıştırabilir: evet (beklenen evet)|    0|  12
+ 0 İŞLEV|||| fis_bilgi| var; authenticated çalıştırabilir: evet (beklenen evet)|    0|  13
+ 0 İŞLEV|||| alt_yaz| var; authenticated çalıştırabilir: evet (beklenen evet)|    0|  14
+ 0 İŞLEV|||| fis_tek_kes (iç)| var; authenticated çalıştırabilir: hayır (beklenen hayır)|    0|  15
+ 0 GEÇİŞ|||| fiş defteri yolu (fis_kes, istek dolu)| üretim fişi 1 · ilk 2026-12-05 14:50 · son 2026-12-05 14:50|    0|  20
+ 0 ÖZET||||| ADIM TAMAM — ATAMA TESLİMİ YOK: kesin 0, karar 0 (taranan üretim 12, atama 8, fiş defteri kaydı 0)|    0|  31
+ 0 ÖZET||||| ÜRETİM TAMAM — MAMUL GİRİŞİ YOK: kesin 0, karar 0 (taranan üretim 12, atama 8, fiş defteri kaydı 0)|    0|  32
+ 0 ÖZET||||| ÜRETİM TAMAM — MAMUL GİRİŞİ ADETTEN AZ: kesin 0, karar 0 (taranan üretim 12, atama 8, fiş defteri kaydı 0)|    0|  33
+ 0 ÖZET||||| ATAMA TAMAM — ADIMIN HAREKETİ YOK: kesin 0, karar 0 (taranan üretim 12, atama 8, fiş defteri kaydı 0)|    0|  34
+ 0 ÖZET||||| FİŞ KALEMİ — HAREKET YOK: kesin 0, karar 0 (taranan üretim 12, atama 8, fiş defteri kaydı 0)|    0|  35
+ 0 ÖZET||||| FİŞ BAŞLIĞI — SATIRSIZ: kesin 0, karar 0 (taranan üretim 12, atama 8, fiş defteri kaydı 0)|    0|  36
+ 0 ÖZET||||| ATAMALAR TAMAM — ANA SATIR ADIMI AÇIK: kesin 0, karar 1 (taranan üretim 12, atama 8, fiş defteri kaydı 0)|    0|  37
+ ATAMALAR TAMAM — ANA SATIR ADIMI AÇIK| karar| th-k1| K1| Kesim| uretim_atamalari: 1 atamanın 1 tanesi tamamlanmış (son 2026-12-05 14:50); proses_ilerleme tamamlandiMi=false (asama=Kesim, stoga_eklendi_mi=f)|    1|   0
+(15 rows)
 
