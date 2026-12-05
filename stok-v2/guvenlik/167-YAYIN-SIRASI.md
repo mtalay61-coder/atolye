@@ -107,7 +107,7 @@ bekliyor — yeniden okutmayın" (defterde, kendiliğinden gidecek) / kesin ret.
 | Sınama | 1.744.155 |
 |---|---|
 | Eski yol bekleyen (A / B yarış / C yeniden okutma + yenileme), R17 | **13/13** (148: 6/13, 124: 6/13) |
-| Eski yol ret (fiş defteri kapalı, ağ düşer → 163 → ağ gelir) | ölçüm: teslim yerelde uygulanmadan durur, sunucuda yarım kayıt yok (148'de atama + cari yazılıp stok yazılmıyordu) |
+| Eski yol ret (fiş defteri kapalı, ağ düşer → 163 → ağ gelir) | ölçüm: bu yolda teslim yerelde uygulanmadan durur, bu yolda sunucuda yarım kayıt yok. Yanıt kaybı yolunda yarım kayıt SÜRÜYOR (169 §8.9, 170 — açık; #400 bu kapanmadan yayına sunulmaz) |
 | Çift okutma / çift basış, kural / fis_kes düşmesi, sunucu reddi, yazma reddi + bekleyen defter | **16/16** (8. senaryo beklentisi "Cihazda bekliyor") |
 | Tüketim R17 / R18 | 9/9 · 14/14 |
 | Kural değişimi / okunamama (K1–K4), R17 / R18 | 8/8 · 8/8 |

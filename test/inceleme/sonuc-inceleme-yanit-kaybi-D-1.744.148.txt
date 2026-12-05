@@ -1,0 +1,36 @@
+
+D başlangıç: {"teslim":0,"stok_hareket":0,"iscilik":0,"ana_satir":"Kesim/false/false","bot_surum":2}
+
+■ D1 · K1 teslim; ilk PATCH urunler sunucuda işlendi, yanıtı kayboldu
+  sunucu K1: {"teslim":0,"stok_hareket":0,"iscilik":0,"ana_satir":"Kesim/false/false","bot_surum":3}
+  yerel K1: atama 1 (teslim 1) · mamul hareketi 5 · işçilik 1 · bekleyen defter [] · kayıt defteri []
+  barkod günlüğü: K1 · Kesim · 8 çift teslim edildi ‖ Hassas Usta girdi
+  yazma istekleri: [YANIT KAYBI] PATCH urunler sunucuda 200 [{"id":"ekr-bot","ad":"Ekran Bot","kategori":"Mamul","ek":{"adAr":null,"adEn":nu · PATCH urunler DÜŞTÜ · POST rpc/lst_yaz 200 · PATCH urunler 200
+
+■ D2 · 30 sn sonra (değişiklik yoklaması)
+  sunucu K1: {"teslim":0,"stok_hareket":0,"iscilik":0,"ana_satir":"Kesim/false/false","bot_surum":3}
+  yerel K1: atama 1 (teslim 1) · mamul hareketi 0 · işçilik 1 · bekleyen defter [] · kayıt defteri []
+  barkod günlüğü: K1 · Kesim · 8 çift teslim edildi ‖ Hassas Usta girdi
+  yazma istekleri: yok
+
+■ D3 · kullanıcı ('İş elinizde açık' dendiği için) K1'i yeniden okuttu
+  sunucu K1: {"teslim":0,"stok_hareket":0,"iscilik":0,"ana_satir":"Kesim/false/false","bot_surum":3}
+  yerel K1: atama 1 (teslim 1) · mamul hareketi 0 · işçilik 1 · bekleyen defter [] · kayıt defteri []
+  barkod günlüğü: K1: bütün prosesler bitmiş ‖ K1 · Kesim · 8 çift teslim edildi ‖ Hassas Usta girdi
+  yazma istekleri: yok
+
+■ D4 · başka iş (K3) normal teslim edildi
+  sunucu K1: {"teslim":1,"stok_hareket":0,"iscilik":1,"ana_satir":"Tamamlandı/true/true","bot_surum":4}
+  yerel K1: atama 1 (teslim 1) · mamul hareketi 0 · işçilik 1 · bekleyen defter [] · kayıt defteri []
+  barkod günlüğü: K3 · Kesim · 8 çift teslim edildi ‖ K1: bütün prosesler bitmiş ‖ K1 · Kesim · 8 çift teslim edildi
+  sunucu K3: {"teslim":1,"stok_hareket":5,"iscilik":1,"ana_satir":"Tamamlandı/true/true","bot_surum":4}
+  yerel K3: atama 1 (teslim 1) · mamul hareketi 5 · işçilik 1 · bekleyen defter [] · kayıt defteri []
+  yazma istekleri: PATCH urunler 200 · POST rpc/lst_yaz 200 · PATCH cariler 200 · PATCH uretim 200 · PATCH uretim 200 · POST rpc/fis_yaz 200
+
+■ D5 · 75 sn sonra
+  sunucu K1: {"teslim":1,"stok_hareket":0,"iscilik":1,"ana_satir":"Tamamlandı/true/true","bot_surum":4}
+  yerel K1: atama 1 (teslim 1) · mamul hareketi 0 · işçilik 1 · bekleyen defter [] · kayıt defteri []
+  barkod günlüğü: K3 · Kesim · 8 çift teslim edildi ‖ K1: bütün prosesler bitmiş ‖ K1 · Kesim · 8 çift teslim edildi
+  sunucu K3: {"teslim":1,"stok_hareket":5,"iscilik":1,"ana_satir":"Tamamlandı/true/true","bot_surum":4}
+  yerel K3: atama 1 (teslim 1) · mamul hareketi 5 · işçilik 1 · bekleyen defter [] · kayıt defteri []
+  yazma istekleri: yok
