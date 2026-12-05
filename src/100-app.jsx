@@ -26,8 +26,9 @@ export default function AtolyeERP() {
   const secim = firmaSecimiOku();
   if (!secim) return <FirmaGirisEkrani />;
   // DEMO (v1.645.0, 034): örnek veri demo deposuna yazılmadan uygulama açılmaz (yükleme boş depoyu okumasın).
-  if (secim.demo) return <DemoKapisi><AtolyeUygulamasi /></DemoKapisi>;
-  return <AtolyeUygulamasi />;
+  // TEK SEKME (v1.744.172, 099 `SekmeKapisi`): firma kapısından sonra, uygulama bileşeninin DIŞINDA — kilitli sekmede yükleme efektleri hiç çalışmaz.
+  if (secim.demo) return <SekmeKapisi><DemoKapisi><AtolyeUygulamasi /></DemoKapisi></SekmeKapisi>;
+  return <SekmeKapisi><AtolyeUygulamasi /></SekmeKapisi>;
 }
 
 function AtolyeUygulamasi() {

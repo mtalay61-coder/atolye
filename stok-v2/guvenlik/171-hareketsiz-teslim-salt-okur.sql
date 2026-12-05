@@ -16,6 +16,7 @@
 -- Çalıştırma: dosyanın tamamını Supabase SQL Editor'e yapıştırıp bir kez çalıştırın (Editor yalnız son sorgunun sonucunu gösterir; bu
 -- yüzden tek sorgu). Sonuç tek tablo: sinif, guven, uretim_id, siparis_no, proses, ayrinti. İlk satırlar "0 ÖZET": her sınıfın satır
 -- sayısı ve taranan üretim / atama sayısı — sonuç temizse sınıflar 0 görünür (kanıt olarak saklayın; boş tablo "kayıt yok" kanıtı değildir).
+-- Dördüncü sürüm (5 Aralık): "0 PROJE" — SAT-1013 siparişi, ona bağlı üretim, üretim 10033, taranan üretim(ler) ve sayımlar (proje teyidi).
 -- Ayrıca (5 Aralık, ikinci sürüm): "0 YOL" fis_aktif sütunu ve değeri; "0 İŞLEV" teslimin güvenli yolu için gereken sunucu işlevleri (var mı,
 -- giriş yapmış kullanıcı çalıştırabilir mi; iç işlev fis_tek_kes KAPALI olmalı); "0 GEÇİŞ" üretim fişlerinin eski yol / fiş defteri yolu
 -- dağılımı ve ilk-son tarihi — geçmiş etkinin hangi dönemde olduğunu gösterir. Sınıf satırlarındaki tarihler bu dönemle karşılaştırılır.
@@ -170,6 +171,40 @@ select '0 YOL'::text sinif, null::text guven, null::text uretim_id, null::text s
                       case when to_jsonb(a) ? 'fis_aktif' then 'KURULU' else 'KURULU DEĞİL (teslimler eski yoldan)' end,
                       coalesce(to_jsonb(a)->>'fis_aktif', '-'), coalesce(to_jsonb(a)->>'fis_aktif_zamani', '-'))
           from public.stk_ayar a limit 1) ayrinti, 0 sira, 0 alt
+union all
+-- 0 PROJE (5 Aralık, dördüncü sürüm — kullanıcı: "proje doğrulamasında proje kimliğiyle birlikte SAT-1013 ve bağlı üretim kimliğini kontrol
+-- et"). Proje kimliği SQL'den okunamaz: SQL Editor adres çubuğundaki `/project/<ref>` ile uygulamanın bağlandığı adres
+-- (`https://<ref>.supabase.co`) aynı olmalı — sonuçla birlikte not edin. Eşleşme yalnız kimlikle: sipariş numarası birebir, üretim
+-- `rezervasyon_siparis_id` = siparişin id'si; ayrıca kullanıcının 19 Ekim ekranındaki üretim numarası 10033 (`siparis_no` birebir).
+select '0 PROJE', null, null, s.siparis_no, 'SAT-1013 siparişi',
+       format('id %s · %s', s.id, left((to_jsonb(s) - 'ek' - 'id' - 'siparis_no')::text, 300)), 0, 5
+  from public.siparisler s where s.siparis_no = 'SAT-1013'
+union all
+select '0 PROJE', null, null, 'SAT-1013', 'SAT-1013 siparişi', 'YOK — bu projede SAT-1013 numaralı sipariş bulunamadı', 0, 5
+ where not exists (select 1 from public.siparisler s where s.siparis_no = 'SAT-1013')
+union all
+select '0 PROJE', null, u.id::text, u.siparis_no, 'SAT-1013''e bağlı üretim',
+       format('rezervasyon_siparis_id %s · aşama %s', to_jsonb(u)->>'rezervasyon_siparis_id', u.asama), 0, 6
+  from public.uretim u join public.siparisler s on s.siparis_no = 'SAT-1013' and to_jsonb(u)->>'rezervasyon_siparis_id' = s.id::text
+union all
+select '0 PROJE', null, null, 'SAT-1013', 'SAT-1013''e bağlı üretim', 'YOK — rezervasyon_siparis_id ile bağlı üretim kaydı yok', 0, 6
+ where not exists (select 1 from public.uretim u join public.siparisler s on s.siparis_no = 'SAT-1013' and to_jsonb(u)->>'rezervasyon_siparis_id' = s.id::text)
+union all
+select '0 PROJE', null, u.id::text, u.siparis_no, 'üretim 10033',
+       format('rezervasyon_siparis_id %s · aşama %s', coalesce(to_jsonb(u)->>'rezervasyon_siparis_id', '—'), u.asama), 0, 7
+  from public.uretim u where u.siparis_no = '10033'
+union all
+select '0 PROJE', null, null, '10033', 'üretim 10033', 'YOK — siparis_no = 10033 olan üretim kaydı yok', 0, 7
+ where not exists (select 1 from public.uretim u where u.siparis_no = '10033')
+union all
+select '0 PROJE', null, u.id::text, u.siparis_no, 'taranan üretim',
+       format('rezervasyon_siparis_id %s · aşama %s · atama %s', coalesce(to_jsonb(u)->>'rezervasyon_siparis_id', '—'), u.asama,
+              (select count(*) from public.uretim_atamalari a where a.uretim_id = u.id)), 0, 8
+  from public.uretim u where (select count(*) from public.uretim) <= 5
+union all
+select '0 PROJE', null, null, null, 'sayımlar',
+       format('sipariş %s · üretim %s · üretim fişi (stk_fis, uretim_id dolu) %s', (select count(*) from public.siparisler),
+              (select count(*) from public.uretim), (select count(*) from public.stk_fis where uretim_id is not null)), 0, 9
 union all
 select '0 İŞLEV', null, null, null, i.ad,
        case when to_regprocedure(i.imza) is null then 'YOK'

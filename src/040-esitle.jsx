@@ -585,7 +585,7 @@ function farktanCikar(tablo, fark, cocukFarklari, haric) {
 }
 
 // Yazma düştü: bellek geri, gönderilemeyenler kalıcı deftere (hata yukarı gider; tabloYaz bekleyen şeridini açar).
-function _yazmaDustu(y) {
+function _yazmaDustu(y, e) {
   // Kural provası (v1.742.0, 038 eskiYolKaydinaYaz): düşen yazmanın farkı da kaydedilir — test ortamında bulut okunmadığı için
   // eski yol yazmaları köprüye varmadan buraya düşüyor. Yalnız test açar; hesap saf (v2KopruYuku).
   if (typeof window !== "undefined" && Array.isArray(window.__eskiYolKaydi)) { try { eskiYolKaydinaYaz([v2KopruYuku(y)].filter(Boolean), true); } catch (e) { /* */ } }
@@ -594,7 +594,12 @@ function _yazmaDustu(y) {
   // Yazma SONUÇLANDI (düştü): uçuş işareti kalkar — açılışta "yerel kazanır" kararını artık tablo düzeyindeki bekleyen yazma defteri (030,
   // `tabloYaz` hata yolu) verir. O yol eksik yükleme kilidinde bilerek yazmaz (eksik hâl yerel esas sayılmasın); 090 da onu çiğnemez
   // (bağımsız inceleme 3).
-  ucustaIsaretle(y.tablo, false);
+  // KALICI RETTE İŞARET KALIR (v1.744.172, açık madde 2D — kullanıcı: "veri kaybı ihtimali varsa kapat"): kalıcı retten sonra 030 hata yolu
+  // reddedilen satırı incelemeye alıp AYNI tabloyu hemen yeniden gönderir; satır bilinmiyorsa / tur sınırı dolduysa tablo inceleme kaydı olur
+  // (030 defteri). İşaret burada inerse yeniden gönderimin ön kaydına kadar ne işaret ne 030 kaydı kalırdı: o aralıkta sekme kapanırsa
+  // açılışta tablo buluttan gelir, gönderilmemiş değişiklikler kaybolurdu. İşaret kalınca açılış 090 onu yazma defterine alır (030 inceleme
+  // kaydı varsa almaz) ve reddedilen satır incelemede olduğu için yeniden gönderime girmez.
+  ucustaIsaretle(y.tablo, !!(e && e.kaliciRet && !(e.tablo && e.tablo !== y.tablo)));
 }
 // Hepsi gitti: defterdeki önceki bekleyenler de bu yazmayla gönderildi (tabanda yoklardı); yazma sonrası doğrulama.
 async function _yazmaBitti(y) {
@@ -628,7 +633,7 @@ async function _tabloEsitleUygula(tablo, kayitlar, secenek = {}) {
     await _altKayitlariYaz(y);
     await _silinenAnaKayitlariYaz(y);
   } catch (e) {
-    _yazmaDustu(y);
+    _yazmaDustu(y, e);
     throw e;
   }
   return _yazmaBitti(y);
@@ -705,7 +710,7 @@ async function _zarfUygula(isler) {
     if (kopruler.length) await v2KopruGonder(kopruler);
     for (const y of hazir) await _silinenAnaKayitlariYaz(y);
   } catch (e) {
-    hazir.forEach(_yazmaDustu);
+    hazir.forEach((y) => _yazmaDustu(y, e));
     throw e;
   }
   for (const y of hazir) sonuclar[y.tablo] = await _yazmaBitti(y);

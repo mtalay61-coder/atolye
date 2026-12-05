@@ -1,0 +1,53 @@
+
+Ç2 başlangıç: K1 {"teslim":0,"stok_hareket":0,"iscilik":0,"ana_satir":"Kesim/false/false","bot_surum":2,"atama_toplam":1} · K3 {"teslim":0,"stok_hareket":0,"iscilik":0,"ana_satir":"Kesim/false/false","bot_surum":2,"atama_toplam":1}
+
+■ Ç2.1 · A ve B sekmeleri K1'i AYNI ANDA okuttu — A
+  sunucu K1: {"teslim":1,"stok_hareket":5,"iscilik":1,"ana_satir":"Tamamlandı/true/true","bot_surum":2,"atama_toplam":1}
+  yerel K1: atama 1 (teslim 1) · mamul hareketi 5 · işçilik 1 · bekleyen defter [] · kayıt defteri []
+  barkod günlüğü: K1 · Kesim · 8 çift teslim edildi ‖ Hassas Usta girdi
+  KİMLİK K1: sunucu stk_hareket [hrk-mxapg3on-5722,hrk-mxapg3on-6w0h,hrk-mxapg3on-f9rd,hrk-mxapg3on-wm64,hrk-mxapg3on-znex] · uretim_atamalari [th-k1-a✓] · car_hareket [hrk-mxapg3om-pefp] · yerel mamul hareketleri [hrk-mxapg3on-5722,hrk-mxapg3on-6w0h,hrk-mxapg3on-znex,hrk-mxapg3on-f9rd,hrk-mxapg3on-wm64]
+  yazma istekleri: → POST rpc/fis_kes · POST rpc/fis_kes 400 «{"code":"22023","message":"İstek kimliği yok (yeniden gönderimde çift fiş olmasın diye zorunlu)","details":null,"hint":null}» · → POST rpc/fis_kes kayıtlar=[hrk-mxapg3on-5722,hrk-mxapg3on-6w0h,hrk-mxapg3on-znex,hrk-mxapg3on-f9rd,hrk-mxapg3on-wm64,hrk-mxapg3om-pefp,th-k1-a] · POST rpc/fis_kes 200 · → PATCH uretim hedef=th-k1 koşul surum=1 yeni surum=2 kayıtlar=[th-k1] · PATCH uretim 200
+
+■ Ç2.1 · B
+  sunucu K1: {"teslim":1,"stok_hareket":5,"iscilik":1,"ana_satir":"Tamamlandı/true/true","bot_surum":2,"atama_toplam":1}
+  yerel K1: atama 1 (teslim 1) · mamul hareketi 5 · işçilik 1 · bekleyen defter [] · kayıt defteri []
+  barkod günlüğü: K1 · Kesim · TESLİM KAYDEDİLMEDİ — Teslim kaydedilemedi — hiçbir değişiklik yapılmadı (Bu iş başka cihazda zaten teslim alınmış (atama th-k1-a) — ekranı yenileyin. Hiçbir şey kaydedilmedi. [KR030]). İş elinizde açık. ‖ Hassas Usta girdi
+  KİMLİK K1: sunucu stk_hareket [hrk-mxapg3on-5722,hrk-mxapg3on-6w0h,hrk-mxapg3on-f9rd,hrk-mxapg3on-wm64,hrk-mxapg3on-znex] · uretim_atamalari [th-k1-a✓] · car_hareket [hrk-mxapg3om-pefp] · yerel mamul hareketleri [hrk-mxapg3on-5722,hrk-mxapg3on-6w0h,hrk-mxapg3on-f9rd,hrk-mxapg3on-wm64,hrk-mxapg3on-znex]
+  bildirim: Başka cihazdan güncellendi: Üretim, Stok, Cariler
+  yazma istekleri: → POST rpc/fis_kes · POST rpc/fis_kes 400 «{"code":"22023","message":"İstek kimliği yok (yeniden gönderimde çift fiş olmasın diye zorunlu)","details":null,"hint":null}» · → POST rpc/fis_kes kayıtlar=[hrk-mxapg3os-215z,hrk-mxapg3os-s404,hrk-mxapg3os-67zr,hrk-mxapg3os-9d6g,hrk-mxapg3os-2xv7,hrk-mxapg3os-lbkm,th-k1-a] · POST rpc/fis_kes 400 «{"code":"KR030","message":"Bu iş başka cihazda zaten teslim alınmış (atama th-k1-a) — ekranı yenileyin. Hiçbir şey kaydedilmedi.","details":null,"hint":null}»
+
+■ Ç2.2 · A K3'ü okuttu, B 0,3 sn sonra (ekranı bayat) okuttu — A
+  sunucu K3: {"teslim":1,"stok_hareket":5,"iscilik":1,"ana_satir":"Tamamlandı/true/true","bot_surum":2,"atama_toplam":1}
+  yerel K3: atama 1 (teslim 1) · mamul hareketi 5 · işçilik 1 · bekleyen defter [] · kayıt defteri []
+  barkod günlüğü: K3 · Kesim · 8 çift teslim edildi ‖ K1 · Kesim · 8 çift teslim edildi ‖ Hassas Usta girdi
+  KİMLİK K3: sunucu stk_hareket [hrk-mxapgapb-d4aq,hrk-mxapgapb-iisj,hrk-mxapgapb-maap,hrk-mxapgapb-q48i,hrk-mxapgapb-rxt5] · uretim_atamalari [th-k3-a✓] · car_hareket [hrk-mxapgapb-svsa] · yerel mamul hareketleri [hrk-mxapgapb-d4aq,hrk-mxapgapb-rxt5,hrk-mxapgapb-maap,hrk-mxapgapb-q48i,hrk-mxapgapb-iisj]
+  yazma istekleri: → POST rpc/fis_kes kayıtlar=[hrk-mxapgapb-d4aq,hrk-mxapgapb-rxt5,hrk-mxapgapb-maap,hrk-mxapgapb-q48i,hrk-mxapgapb-iisj,hrk-mxapgapb-svsa,th-k3-a] · POST rpc/fis_kes 200 · → PATCH uretim hedef=th-k3 koşul surum=1 yeni surum=2 kayıtlar=[th-k3] · PATCH uretim 200
+
+■ Ç2.2 · B
+  sunucu K3: {"teslim":1,"stok_hareket":5,"iscilik":1,"ana_satir":"Tamamlandı/true/true","bot_surum":2,"atama_toplam":1}
+  yerel K3: atama 1 (teslim 1) · mamul hareketi 5 · işçilik 1 · bekleyen defter [] · kayıt defteri []
+  barkod günlüğü: K3 · Kesim · TESLİM KAYDEDİLMEDİ — Teslim kaydedilemedi — hiçbir değişiklik yapılmadı (Bu iş başka cihazda zaten teslim alınmış (atama th-k3-a) — ekranı yenileyin. Hiçbir şey kaydedilmedi. [KR030]). İş elinizde açık. ‖ K1 · Kesim · TESLİM KAYDEDİLMEDİ — Teslim kaydedilemedi — hiçbir değişiklik yapılmadı (Bu iş başka cihazda zaten teslim alınmış (atama th-k1-a) — ekranı yenileyin. Hiçbir şey kaydedilmedi. [KR030]). İş elinizde açık. ‖ Hassas Usta girdi
+  KİMLİK K3: sunucu stk_hareket [hrk-mxapgapb-d4aq,hrk-mxapgapb-iisj,hrk-mxapgapb-maap,hrk-mxapgapb-q48i,hrk-mxapgapb-rxt5] · uretim_atamalari [th-k3-a✓] · car_hareket [hrk-mxapgapb-svsa] · yerel mamul hareketleri [hrk-mxapgapb-d4aq,hrk-mxapgapb-iisj,hrk-mxapgapb-maap,hrk-mxapgapb-q48i,hrk-mxapgapb-rxt5]
+  bildirim: Başka cihazdan güncellendi: Üretim, Stok, Cariler
+  yazma istekleri: → POST rpc/fis_kes kayıtlar=[hrk-mxapgaxr-74fv,hrk-mxapgaxr-43ce,hrk-mxapgaxr-7nnt,hrk-mxapgaxr-lkqw,hrk-mxapgaxr-km85,hrk-mxapgaxr-spf1,th-k3-a] · POST rpc/fis_kes 400 «{"code":"KR030","message":"Bu iş başka cihazda zaten teslim alınmış (atama th-k3-a) — ekranı yenileyin. Hiçbir şey kaydedilmedi.","details":null,"hint":null}»
+
+■ Ç2.3 · 80 sn sonra — A
+  sunucu K1: {"teslim":1,"stok_hareket":5,"iscilik":1,"ana_satir":"Tamamlandı/true/true","bot_surum":2,"atama_toplam":1}
+  yerel K1: atama 1 (teslim 1) · mamul hareketi 5 · işçilik 1 · bekleyen defter [] · kayıt defteri []
+  barkod günlüğü: K3 · Kesim · 8 çift teslim edildi ‖ K1 · Kesim · 8 çift teslim edildi ‖ Hassas Usta girdi
+  sunucu K3: {"teslim":1,"stok_hareket":5,"iscilik":1,"ana_satir":"Tamamlandı/true/true","bot_surum":2,"atama_toplam":1}
+  yerel K3: atama 1 (teslim 1) · mamul hareketi 5 · işçilik 1 · bekleyen defter [] · kayıt defteri []
+  KİMLİK K1: sunucu stk_hareket [hrk-mxapg3on-5722,hrk-mxapg3on-6w0h,hrk-mxapg3on-f9rd,hrk-mxapg3on-wm64,hrk-mxapg3on-znex] · uretim_atamalari [th-k1-a✓] · car_hareket [hrk-mxapg3om-pefp] · yerel mamul hareketleri [hrk-mxapg3on-5722,hrk-mxapg3on-6w0h,hrk-mxapg3on-znex,hrk-mxapg3on-f9rd,hrk-mxapg3on-wm64]
+  KİMLİK K3: sunucu stk_hareket [hrk-mxapgapb-d4aq,hrk-mxapgapb-iisj,hrk-mxapgapb-maap,hrk-mxapgapb-q48i,hrk-mxapgapb-rxt5] · uretim_atamalari [th-k3-a✓] · car_hareket [hrk-mxapgapb-svsa] · yerel mamul hareketleri [hrk-mxapgapb-d4aq,hrk-mxapgapb-rxt5,hrk-mxapgapb-maap,hrk-mxapgapb-q48i,hrk-mxapgapb-iisj]
+  yazma istekleri: yok
+
+■ Ç2.3 · 80 sn sonra — B
+  sunucu K1: {"teslim":1,"stok_hareket":5,"iscilik":1,"ana_satir":"Tamamlandı/true/true","bot_surum":2,"atama_toplam":1}
+  yerel K1: atama 1 (teslim 1) · mamul hareketi 5 · işçilik 1 · bekleyen defter [] · kayıt defteri []
+  barkod günlüğü: K3 · Kesim · TESLİM KAYDEDİLMEDİ — Teslim kaydedilemedi — hiçbir değişiklik yapılmadı (Bu iş başka cihazda zaten teslim alınmış (atama th-k3-a) — ekranı yenileyin. Hiçbir şey kaydedilmedi. [KR030]). İş elinizde açık. ‖ K1 · Kesim · TESLİM KAYDEDİLMEDİ — Teslim kaydedilemedi — hiçbir değişiklik yapılmadı (Bu iş başka cihazda zaten teslim alınmış (atama th-k1-a) — ekranı yenileyin. Hiçbir şey kaydedilmedi. [KR030]). İş elinizde açık. ‖ Hassas Usta girdi
+  sunucu K3: {"teslim":1,"stok_hareket":5,"iscilik":1,"ana_satir":"Tamamlandı/true/true","bot_surum":2,"atama_toplam":1}
+  yerel K3: atama 1 (teslim 1) · mamul hareketi 5 · işçilik 1 · bekleyen defter [] · kayıt defteri []
+  KİMLİK K1: sunucu stk_hareket [hrk-mxapg3on-5722,hrk-mxapg3on-6w0h,hrk-mxapg3on-f9rd,hrk-mxapg3on-wm64,hrk-mxapg3on-znex] · uretim_atamalari [th-k1-a✓] · car_hareket [hrk-mxapg3om-pefp] · yerel mamul hareketleri [hrk-mxapg3on-5722,hrk-mxapg3on-6w0h,hrk-mxapg3on-f9rd,hrk-mxapg3on-wm64,hrk-mxapg3on-znex]
+  KİMLİK K3: sunucu stk_hareket [hrk-mxapgapb-d4aq,hrk-mxapgapb-iisj,hrk-mxapgapb-maap,hrk-mxapgapb-q48i,hrk-mxapgapb-rxt5] · uretim_atamalari [th-k3-a✓] · car_hareket [hrk-mxapgapb-svsa] · yerel mamul hareketleri [hrk-mxapgapb-d4aq,hrk-mxapgapb-iisj,hrk-mxapgapb-maap,hrk-mxapgapb-q48i,hrk-mxapgapb-rxt5]
+  yazma istekleri: yok
+  stok hareketleri: [{"uretim_id":"th-k1","n":5},{"uretim_id":"th-k3","n":5}] · fişler: {"n":"th-k1:ÜRT-261205001, th-k3:ÜRT-261205002"}

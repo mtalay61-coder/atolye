@@ -1,0 +1,32 @@
+
+Ç1 başlangıç: {"teslim":0,"stok_hareket":0,"iscilik":0,"ana_satir":"Kesim/false/false","bot_surum":2,"atama_toplam":1} · uretim {"surum":1,"not_metni":null,"yz":null}
+
+■ Ç1.1 · A sekmesi K1'i teslim etti; fis_kes geçti, ana satır (PATCH uretim) ağ yokken düştü
+  sunucu K1: {"teslim":1,"stok_hareket":5,"iscilik":1,"ana_satir":"Kesim/false/false","bot_surum":2,"atama_toplam":1}
+  yerel K1: atama 1 (teslim 1) · mamul hareketi 5 · işçilik 1 · bekleyen defter [uretim:siparisler] · kayıt defteri [uretim]
+  barkod günlüğü: K1 · Kesim · 8 çift · Cihazda bekliyor — yeniden okutmayın (teslim bu cihazda kayıtlı; bağlantı gelince kendiliğinden gönderilecek) ‖ Hassas Usta girdi
+  KİMLİK K1: sunucu stk_hareket [hrk-mxapd22e-70h2,hrk-mxapd22e-in5l,hrk-mxapd22e-qn85,hrk-mxapd22e-v7a3,hrk-mxapd22e-yfg7] · uretim_atamalari [th-k1-a✓] · car_hareket [hrk-mxapd22e-5zb5] · yerel mamul hareketleri [hrk-mxapd22e-yfg7,hrk-mxapd22e-qn85,hrk-mxapd22e-v7a3,hrk-mxapd22e-in5l,hrk-mxapd22e-70h2]
+  bildirim: K1 · Cihazda bekliyor — yeniden okutmayın. Fiş ÜRT-261205001 kesildi (stok, atama ve işçilik sunucuda); üretim kartının durumu bu cihazda bekliyor, bağlantı gelince kendiliğinden gönderilecek.
+  yazma istekleri: → POST rpc/fis_kes · POST rpc/fis_kes 400 «{"code":"22023","message":"İstek kimliği yok (yeniden gönderimde çift fiş olmasın diye zorunlu)","details":null,"hint":null}» · → POST rpc/fis_kes kayıtlar=[hrk-mxapd22e-yfg7,hrk-mxapd22e-qn85,hrk-mxapd22e-v7a3,hrk-mxapd22e-in5l,hrk-mxapd22e-70h2,hrk-mxapd22e-5zb5,th-k1-a] · POST rpc/fis_kes 200 · → PATCH uretim hedef=th-k1 koşul surum=1 yeni surum=2 kayıtlar=[th-k1] · [AĞ YOK] PATCH uretim · PATCH uretim DÜŞTÜ · → PATCH uretim hedef=th-k1 koşul surum=1 yeni surum=2 kayıtlar=[th-k1] · [AĞ YOK] PATCH uretim · PATCH uretim DÜŞTÜ · → PATCH uretim hedef=th-k1 koşul surum=1 yeni surum=2 kayıtlar=[th-k1] · [AĞ YOK] PATCH uretim · PATCH uretim DÜŞTÜ · → PATCH uretim hedef=th-k1 koşul surum=1 yeni surum=2 kayıtlar=[th-k1] · [AĞ YOK] PATCH uretim · PATCH uretim DÜŞTÜ
+
+■ Ç1.2 · aynı tarayıcıda B sekmesi açıldı (ortak localStorage + yerel depo), ağ hâlâ yok — B
+  sunucu K1: {"teslim":1,"stok_hareket":5,"iscilik":1,"ana_satir":"Tamamlandı/true/true","bot_surum":2,"atama_toplam":1}
+  yerel K1: atama 1 (teslim 1) · mamul hareketi 5 · işçilik 1 · bekleyen defter [] · kayıt defteri []
+  barkod günlüğü: Hassas Usta girdi
+  KİMLİK K1: sunucu stk_hareket [hrk-mxapd22e-70h2,hrk-mxapd22e-in5l,hrk-mxapd22e-qn85,hrk-mxapd22e-v7a3,hrk-mxapd22e-yfg7] · uretim_atamalari [th-k1-a✓] · car_hareket [hrk-mxapd22e-5zb5] · yerel mamul hareketleri [hrk-mxapd22e-70h2,hrk-mxapd22e-in5l,hrk-mxapd22e-qn85,hrk-mxapd22e-v7a3,hrk-mxapd22e-yfg7]
+  yazma istekleri: → PATCH uretim hedef=th-k1 koşul surum=1 yeni surum=2 kayıtlar=[th-k1] · → POST rpc/alt_yaz kayıtlar=[th-k1-a]
+
+■ Ç1.3 · ağ geldi, 80 sn — A
+  sunucu K1: {"teslim":1,"stok_hareket":5,"iscilik":1,"ana_satir":"Tamamlandı/true/true","bot_surum":2,"atama_toplam":1}
+  yerel K1: atama 1 (teslim 1) · mamul hareketi 5 · işçilik 1 · bekleyen defter [] · kayıt defteri []
+  barkod günlüğü: K1 · Kesim · 8 çift · Cihazda bekliyor — yeniden okutmayın (teslim bu cihazda kayıtlı; bağlantı gelince kendiliğinden gönderilecek) ‖ Hassas Usta girdi
+  KİMLİK K1: sunucu stk_hareket [hrk-mxapd22e-70h2,hrk-mxapd22e-in5l,hrk-mxapd22e-qn85,hrk-mxapd22e-v7a3,hrk-mxapd22e-yfg7] · uretim_atamalari [th-k1-a✓] · car_hareket [hrk-mxapd22e-5zb5] · yerel mamul hareketleri [hrk-mxapd22e-yfg7,hrk-mxapd22e-qn85,hrk-mxapd22e-v7a3,hrk-mxapd22e-in5l,hrk-mxapd22e-70h2]
+  yazma istekleri: yok
+
+■ Ç1.3 · ağ geldi, 80 sn — B
+  sunucu K1: {"teslim":1,"stok_hareket":5,"iscilik":1,"ana_satir":"Tamamlandı/true/true","bot_surum":2,"atama_toplam":1}
+  yerel K1: atama 1 (teslim 1) · mamul hareketi 5 · işçilik 1 · bekleyen defter [] · kayıt defteri []
+  barkod günlüğü: Hassas Usta girdi
+  KİMLİK K1: sunucu stk_hareket [hrk-mxapd22e-70h2,hrk-mxapd22e-in5l,hrk-mxapd22e-qn85,hrk-mxapd22e-v7a3,hrk-mxapd22e-yfg7] · uretim_atamalari [th-k1-a✓] · car_hareket [hrk-mxapd22e-5zb5] · yerel mamul hareketleri [hrk-mxapd22e-70h2,hrk-mxapd22e-in5l,hrk-mxapd22e-qn85,hrk-mxapd22e-v7a3,hrk-mxapd22e-yfg7]
+  yazma istekleri: yok
+  uretim satırı: {"surum":2,"not_metni":null,"yz":"yz-mxapd268-b62o7qbv"} · stok hareketleri: [{"uretim_id":"th-k1","n":5}]

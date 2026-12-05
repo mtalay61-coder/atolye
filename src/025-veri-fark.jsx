@@ -542,6 +542,43 @@ function yazimKaydiYaz(tablo, id, girdi) {
     window.localStorage.setItem(YAZIM_ANAHTAR, JSON.stringify(d));
   } catch (e) { /* depo yoksa kimlik yalnız bu istekte geçerli */ }
 }
+// ANA SATIR ONARIM LİSTESİ (v1.744.172, açık madde Ç4 — kullanıcı: "başka cihazın değişikliğini ezme ihtimali varsa kapat"; ölçüldü,
+// test/inceleme/ekran-yanit-kaybi.js Ç4). Üretim teslimi fişi sunucuda kestikten sonra üretim kartının ana satırı (aşama, adım tamam) ayrı
+// yazılır. O yazma yoldayken sayfa kapanır, arada başka cihaz aynı kartı değiştirirse açılıştaki yeniden gönderim doğru biçimde ÇAKIŞIR (sürüm
+// koşulu — başkasının notu korunur) ama teslimin kart üzerindeki etkisi hiçbir yerde kalmaz: kart kalıcı "Kesim / adım açık", iş yeniden
+// okutulamaz ("dağıtılacak iş kalmamış"). Canlı yoldaki çakışma onarımı (079 `uretimAnaSatiriniYenidenUygula`) yalnız sayfa açıkken çalışır.
+// Bu liste teslimin kart etkisini (üretim, proses, atama, bölüm tahakkuku) fiş kesilir kesilmez kalıcı tutar; ana satır yazıldığı ya da
+// sunucu kaydında etki zaten bulunduğu an silinir. Açılışta / dakikada bir (079) bekleyen üretim yazması kalmamışsa sunucu kaydı okunur, etki
+// YOKSA sunucunun GÜNCEL hâli üzerine uygulanıp sürüm koşuluyla yazılır (başka cihazın değişikliği korunur; arada yine yazan olursa yine
+// çakışır, sonraki turda yeniden denenir). Tek sekme kapısı (099) sayesinde liste tek yazarlıdır.
+const ANA_ONARIM_ANAHTAR = "bekleyen:anaSatirOnarim";
+function anaSatirOnarimlariOku() {
+  try {
+    const d = JSON.parse((typeof window !== "undefined" && window.localStorage && window.localStorage.getItem(ANA_ONARIM_ANAHTAR)) || "[]");
+    return Array.isArray(d) ? d.filter((x) => x && x.uretimId && x.atamaId !== undefined) : [];
+  } catch (e) { return []; }
+}
+function _anaSatirOnarimlariYaz(d) {
+  try {
+    if (d.length) window.localStorage.setItem(ANA_ONARIM_ANAHTAR, JSON.stringify(d));
+    else window.localStorage.removeItem(ANA_ONARIM_ANAHTAR);
+  } catch (e) { /* depo yoksa liste yok — canlı yol yine çalışır */ }
+}
+// Aynı atama için tek girdi (son kazanır).
+function anaSatirOnarimEkle(g) {
+  const d = anaSatirOnarimlariOku().filter((x) => !(x.uretimId === g.uretimId && String(x.atamaId) === String(g.atamaId)));
+  d.push({ ...g, zaman: Date.now(), deneme: 0 });
+  _anaSatirOnarimlariYaz(d);
+}
+function anaSatirOnarimSil(uretimId, atamaId) {
+  const d = anaSatirOnarimlariOku();
+  const k = d.filter((x) => !(x.uretimId === uretimId && String(x.atamaId) === String(atamaId)));
+  if (k.length !== d.length) _anaSatirOnarimlariYaz(k);
+}
+function anaSatirOnarimDenemeArtir(uretimId, atamaId) {
+  const d = anaSatirOnarimlariOku().map((x) => (x.uretimId === uretimId && String(x.atamaId) === String(atamaId) ? { ...x, deneme: (x.deneme || 0) + 1 } : x));
+  _anaSatirOnarimlariYaz(d);
+}
 // TEK KAYDIN SÜRÜMÜ (v1.744.172, M — 079 `uretimAnaSatiriniYenidenUygula`): o kayıt sunucudan az önce okunduğunda ve ekranı / fark tabanı
 // aynı anda sunucu hâline kurulduğunda. Başka hiçbir kayda dokunmaz (ertelenmiş alanların sürümü bayat kalmalı — 100 B8).
 function kayitSurumunuYukle(tablo, id, surum) {

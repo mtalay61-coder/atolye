@@ -19,13 +19,28 @@
 //       kimliği, sürüm +1). Beklenen: bizim teslimimiz geri alınmaz (hareketler yazılır), B'nin notu ezilmez.
 //   L · bir alt kayıt (K1'in stok hareketi) sunucu kuralıyla KALICI reddedilir (KR901, test tetikleyicisi). Beklenen: öteki parçalar
 //       yazılmış olsa da "kaydedildi" denmez; eksik işlem görünür (inceleme şeridi) ve çözülebilir kalır.
+//   ÇOK SEKME (5 Aralık, kullanıcı: "çok sekmede aynı bekleyen işlemin iki kez gönderilmesini ve aynı üretime iki sekmeden işlem yapılmasını
+//   hedefli testle doğrula"). İkinci sekme AYNI tarayıcı bağlamında açılır: localStorage ve yerel depo (gerçekte IndexedDB; burada
+//   bağlama bağlı ortak depo) iki sekmede ORTAK — gerçek uygulamadaki gibi. Seçim virgülle: Ç1,Ç2,Ç3,Ç4.
+//   Ç1 · A sekmesi teslim eder, ana satır (PATCH uretim) ağ yokken düşer → bekleyen; B sekmesi açılır; ağ gelince iki sekme de aynı bekleyeni
+//        görür. Beklenen: ana satır bir kez işlenir, çakışma / inceleme / çift hareket yok.
+//   Ç2 · A ve B aynı işi (K1) AYNI ANDA okutur; ardından K3'ü A okutur, B hemen (ekranı bayatken) okutur. Beklenen: her iş için tek fiş,
+//        tek hareket takımı; ikinci sekme "kaydedilmedi" görür.
+//   Ç3 · A'nın ana satırı yoldayken (asılı) B başka bir işi teslim eder (B'nin üretim yazması başarılı) → iki sekme kapanır → yeniden açılış.
+//        Beklenen: A'nın ana satırı açılışta tamamlanır (B'nin temizliği A'nın ön kaydını silmemeli).
+//   Ç4 · M kesintisi (fis_kes işlendi, ana satır asılı, kapanış) + kapalıyken BAŞKA CİHAZ aynı üretim satırını değiştirir (not, sürüm +1).
+//        Beklenen: açılıştaki düzeltme B'nin değişikliğini ezmez; üretim durumu yine tamamlanır ya da eksik olduğu açıkça görünür.
 // Koşu: ISTEMCI_DIZIN=<ağaç> KOPRU_PG=<pg> NODE_PATH=... PW_CHROMIUM=... node yanit-kaybi.js [D|E|DE]
 const path = require("path"), fs = require("fs"), { execFileSync } = require("child_process");
 const ISTEMCI = process.env.ISTEMCI_DIZIN;
-const { ekranAc, toastlar, O, yenile } = require(path.join(ISTEMCI, "test/ekran/ortak-ekran.js"));
+const { ekranAc, toastlar, O, yenile, girisYap } = require(path.join(ISTEMCI, "test/ekran/ortak-ekran.js"));
 const { Client } = require(process.env.KOPRU_PG || "pg");
 const SABLON = "b17_156", DB = process.env.EKRAN_DB || "inc_yk_b17";
 const SECIM = process.argv[2] || "DE";
+const SECIMLER = SECIM.split(",");
+const pw = require("playwright");
+// Ortak yerel depo (çok sekme): bağlam ömrü boyunca — tarayıcı kapanıp açılınca da durur (gerçekte IndexedDB diskte).
+const ORTAK_DEPO = {};
 // İZ KİPİ (IZ=1): her yazma isteğinin hedefi (id + surum koşulu) ve gövdedeki kayıt kimlikleri yazılır — B1'in kimlikli açıklaması (170).
 const IZ = process.env.IZ === "1";
 const kimlikOzeti = (q) => { const u = decodeURIComponent(q.url().replace(/^.*\/rest\/v1\//, "")); let g = ""; try { g = q.postData() || ""; } catch (e) { /* gövdesiz */ }
@@ -51,11 +66,33 @@ process.env.KURAL_PROVASI = "1"; if (!FISYOLU) process.env.PROVA_FISSIZ = "1"; e
       (select surum from public.urunler where id = 'ekr-bot')::int bot_surum,
       (select count(*) from public.uretim_atamalari where uretim_id = $1)::int atama_toplam`, [`th-${no.toLowerCase()}`])).rows[0];
 
-  const oturum = async (geriYukle = null) => {
+  const oturum = async (geriYukle = null, sec = {}) => {
     const durum = { kayipPatchUrun: 0, kayipRpc: false, dusRpc: false, dusHepsi: false, dondurSayac: false, sayacGovde: null, yazma: [],
-      asiliRpc: false, asiliGec: 0, asiliDesen: /^POST .*\/rest\/v1\/rpc\/(fis_yaz|stk_yaz|car_yaz|alt_yaz)/, kayipPatchUretim: 0, araYazma: null };
-    const a = await ekranAc(DB, { mudahale: async (s, k) => {
+      asiliRpc: false, asiliGec: 0, asiliDesen: /^POST .*\/rest\/v1\/rpc\/(fis_yaz|stk_yaz|car_yaz|alt_yaz)/, kayipPatchUretim: 0, araYazma: null, dusDesen: null };
+    // İKİNCİ SEKME: uygulamaAc yeni tarayıcı yerine VERİLEN bağlamda yeni sayfa açsın (bütün ilk betikler ve rotalar aynen kurulur).
+    const asilLaunch = pw.chromium.launch;
+    // Birinci sekme de çok sayfalı bağlamda açılır (browser.newPage'in bağlamı ikinci sayfaya izin vermez).
+    if (sec.baglam) pw.chromium.launch = async () => ({ newPage: () => sec.baglam.newPage(), close: async () => {} });
+    else if (sec.ortak) pw.chromium.launch = async (...x) => { const t = await asilLaunch.apply(pw.chromium, x);
+      return { newPage: async (o) => (await t.newContext(o)).newPage(), close: () => t.close() }; };
+    let a;
+    try { a = await ekranAc(DB, { mudahale: async (s, k) => {
       await s.addInitScript(() => { window.__TANI_AC = true; });
+      // ORTAK YEREL DEPO: window.storage bağlama bağlı tek depoya gider (iki sekme aynı veriyi görür; kapanıp açılınca durur).
+      if (sec.ortak) {
+        const ctx = s.context();
+        if (!ctx.__ortakBagli) { ctx.__ortakBagli = true; await ctx.exposeBinding("__ortakDepoIslem", (_k, op, an, d) => {
+          if (op === "get") return an in ORTAK_DEPO ? ORTAK_DEPO[an] : null;
+          if (op === "set") { ORTAK_DEPO[an] = String(d); return true; }
+          if (op === "del") { delete ORTAK_DEPO[an]; return true; }
+          return Object.keys(ORTAK_DEPO).filter((x) => x.startsWith(an || "")); }); }
+        await s.addInitScript(() => { const f = (...x) => window.__ortakDepoIslem(...x);
+          window.storage = {
+            async get(an) { const v = await f("get", an); if (v === null) throw new Error("bulunamadı: " + an); return { key: an, value: v, shared: true }; },
+            async set(an, d) { await f("set", an, String(d)); return { key: an, value: String(d), shared: true }; },
+            async delete(an) { await f("del", an); return { key: an, deleted: true, shared: true }; },
+            async list(on = "") { return { keys: await f("list", on), prefix: on, shared: true }; } }; });
+      }
       // K: kapanan tarayıcının kalıcı depoları (localStorage + IndexedDB yerine __depo) yeni açılışa YALNIZ BİR KEZ geri konur.
       if (geriYukle) await s.addInitScript((g) => { if (sessionStorage.getItem("__geriYuklendi")) return; sessionStorage.setItem("__geriYuklendi", "1");
         for (const [k, v] of Object.entries(g.ls)) if (k !== "atolye:oturum") localStorage.setItem(k, v);
@@ -92,10 +129,11 @@ process.env.KURAL_PROVASI = "1"; if (!FISYOLU) process.env.PROVA_FISSIZ = "1"; e
           if (durum.dondurSayac && durum.sayacGovde) return r.fulfill(durum.sayacGovde);
           if (!durum.dondurSayac) { const y = await k.__yanitla(q); if (y.status === 200) durum.sayacGovde = { status: 200, headers: y.headers, body: y.body };
             return r.fulfill({ status: y.status, headers: y.headers, body: y.body }); } }
+        if (durum.dusDesen && durum.dusDesen.test(`${q.method()} ${q.url()}`)) { durum.yazma.push(`[AĞ YOK] ${q.method()} ${q.url().replace(/^.*\/rest\/v1\//, "").replace(/\?.*$/, "")}`); return r.abort("failed"); }
         if (durum.dusHepsi && q.method() !== "GET" && q.method() !== "HEAD" && !/rpc\/rct_surum/.test(q.url())) return r.abort("failed");
         if (durum.dusRpc && q.method() === "POST" && /\/rest\/v1\/rpc\/(fis_yaz|stk_yaz|car_yaz|alt_yaz)/.test(q.url())) return r.abort("failed");
         return r.fallback(); });
-    } });
+    } }); } finally { pw.chromium.launch = asilLaunch; }
     const s = a.sayfa; s.on("dialog", (d) => d.accept().catch(() => {}));
     s.on("response", async (y) => { const q = y.request(); if (q.method() === "GET" || q.method() === "HEAD" || !/\/rest\/v1\//.test(q.url()) || /gunluk|site_kayit/.test(q.url())) return;
       let g = ""; if (y.status() >= 400) g = kisa(await y.text().catch(() => ""), 160);
@@ -133,17 +171,38 @@ process.env.KURAL_PROVASI = "1"; if (!FISYOLU) process.env.PROVA_FISSIZ = "1"; e
       const t = kisa(await toastlar(s), 500); if (t) console.log(`  bildirim: ${t}`);
       console.log(`  yazma istekleri: ${durum.yazma.splice(0).join(" · ") || "yok"}`); };
     const okut = async (kod, bekle = 500) => { const kutu = s.locator('input[title="Barkod"]'); await kutu.fill(kod); await kutu.press("Enter"); await s.waitForTimeout(bekle); };
-    await O.modulAc(s, "Üretim"); await s.waitForTimeout(900); await s.locator('button:has-text("Barkod Okut"):visible').click(); await s.waitForTimeout(500);
+    // Ortak bağlamda yalnız bu sekme kapanır (tarayıcıyı kapatmak öteki sekmeyi de kapatırdı).
+    const kapat = () => (sec.baglam || sec.ortak ? s.close() : a.tarayici.close()).catch(() => {});
+    // TEK SEKME KAPISI (1.744.176, 099): ikinci sekme kilit ekranında açılır — arayüz kurulmaz; kilit durumu ve yazma istekleri gözlenir.
+    const kilitDurumu = async () => s.evaluate(() => ({ kilit: !!document.querySelector("[data-sekme-kilidi]"),
+      metin: ((document.querySelector("[data-sekme-kilidi]") || {}).textContent || "").replace(/\s+/g, " ").slice(0, 90),
+      uygulama: !!(window.__TANI && window.__TANI.current && Array.isArray(window.__TANI.current.uretim)) }));
+    const barkodKur = async () => { await girisYap(s, "Ali").catch(() => {}); await s.waitForTimeout(12000); await yuklenmeBitti();
+      await O.modulAc(s, "Üretim"); await s.waitForTimeout(900); await s.locator('button:has-text("Barkod Okut"):visible').click(); await s.waitForTimeout(500); await okut("PRS-T"); };
+    // Ana sayfa "Yükleniyor…" bitmeden menü modülleri açılmaz (1.744.176 açılışı kilit sorusu kadar geç başlar; ilk ölçümde kesik).
+    const yuklenmeBitti = async () => { for (let i = 0; i < 60; i++) { if (!(await s.getByText("Yükleniyor…", { exact: false }).count().catch(() => 0))) return; await s.waitForTimeout(500); } };
+    if (sec.kilitBekle) return { s, durum, yaz, okut, kapat, kilitDurumu, barkodKur };
+    // Kapı kilidi bir an geç verirse ekranAc'ın giriş adımı giriş ekranından önce koşmuş olabilir: giriş ekranı görünüyorsa yeniden.
+    for (let i = 0; i < 4 && (await s.locator('input[type="password"]:visible').count()); i++) { await girisYap(s, "Ali").catch(() => {}); await s.waitForTimeout(5000); }
+    await yuklenmeBitti();
+    if (geriYukle || process.env.ACILIS_IZ) console.log(`  [açılış] ${JSON.stringify(await kilitDurumu())} · ${(await s.evaluate(() => document.body.innerText.replace(/\s+/g, " ").slice(0, 200)))}`);
+    try { await O.modulAc(s, "Üretim"); } catch (e) {
+      const yol = `/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/pgsekme/acilis-${Date.now()}.png`;
+      await s.screenshot({ path: yol }).catch(() => {});
+      console.log(`  [açılış hatası] ${JSON.stringify(await kilitDurumu().catch((x) => String(x)))} · ${await s.evaluate(() => document.body.innerText.replace(/\s+/g, " ").slice(0, 300)).catch((x) => String(x))} · ${yol}`);
+      throw e; }
+    await s.waitForTimeout(900); await s.locator('button:has-text("Barkod Okut"):visible').click(); await s.waitForTimeout(500);
     await okut("PRS-T");
     const barkodAc = async () => { await O.modulAc(s, "Üretim"); await s.waitForTimeout(900); await s.locator('button:has-text("Barkod Okut"):visible').click(); await s.waitForTimeout(500); await okut("PRS-T"); };
-    return { s, durum, yaz, okut, barkodAc, kapat: () => a.tarayici.close().catch(() => {}) };
+    return { s, durum, yaz, okut, barkodAc, kapat, kilitDurumu };
   };
   // Sunucudaki bekleme: K1 ana satırı "tamamlandı" olana ya da süre dolana kadar (ms).
   const anaSatirBekle = async (no, enCok = 10000) => { const t0 = Date.now();
     while (Date.now() - t0 < enCok) { const x = await sayi(no); if (/\/true$/.test(x.ana_satir || "") || x.teslim > 0 || x.stok_hareket > 0) return Date.now() - t0; await new Promise((r) => setTimeout(r, 150)); }
     return -1;
   };
-  const kesintiK = async (harf, gec, desen) => {
+  const urSatir = async () => (await c.query("select surum, not_metni, ek->>'__yz' yz from public.uretim where id = 'th-k1'")).rows[0];
+  const kesintiK = async (harf, gec, desen, araIslem = null) => {
     const A = await oturum();
     await A.s.waitForTimeout(14000); A.durum.yazma.splice(0);
     console.log(`\n${harf} başlangıç: ${JSON.stringify(await sayi("K1"))}`);
@@ -157,13 +216,39 @@ process.env.KURAL_PROVASI = "1"; if (!FISYOLU) process.env.PROVA_FISSIZ = "1"; e
     console.log(`  kapanış anı localStorage anahtarları: [${Object.keys(g.ls).filter((k) => /bekleyen|yazim|inceleme|fark/i.test(k)).sort().join(", ")}]`);
     await A.kapat();
     console.log(`  TARAYICI KAPATILDI · sunucu: ${JSON.stringify(await sayi("K1"))}`);
+    if (araIslem) { console.log(`  uretim satırı (kapanış): ${JSON.stringify(await urSatir())}`); console.log(`  BAŞKA CİHAZ (kapalıyken): ${await araIslem()}`); }
     const B = await oturum(g);
     await B.s.waitForTimeout(6000);
     await B.yaz(`${harf}2 · aynı cihazda yeniden açıldı (6 sn)`, ["K1"]);
+    if (araIslem) console.log(`  uretim satırı: ${JSON.stringify(await urSatir())}`);
     await B.s.waitForTimeout(80000);
     await B.yaz(`${harf}3 · 80 sn sonra (dakikalık gönderim)`, ["K1"]);
+    if (araIslem) console.log(`  uretim satırı: ${JSON.stringify(await urSatir())}`);
     await B.okut("K1", 6000);
     await B.yaz(`${harf}4 · kullanıcı K1'i yeniden okuttu`, ["K1"]);
+    // 1.744.176: kayıt incelemedeyse onarım bekler; kullanıcı şeritte "Yerel hâli bırak, sunucudakini al" der → sayfa buluttan açılır →
+    // onarım listesi teslimin kart etkisini sunucunun GÜNCEL kaydına uygular (başka cihazın notu korunmalı).
+    if (araIslem) {
+      const ls = await B.s.evaluate(() => ({ on: localStorage.getItem("bekleyen:anaSatirOnarim"), inc: localStorage.getItem("bekleyen:inceleme") }));
+      console.log(`  onarım listesi: ${ls.on || "—"} · inceleme: ${(ls.inc || "—").slice(0, 160)}`);
+      const birak = B.s.locator("[data-inceleme-birak]");
+      console.log(`  "Yerel hâli bırak" düğmesi: ${await birak.count()}`);
+      if (await birak.count()) { const hatalar = []; B.s.on("pageerror", (e) => hatalar.push(String(e.message).slice(0, 160))); B.s.on("console", (m) => { if (m.type() === "error") hatalar.push("konsol: " + m.text().slice(0, 160)); });
+        await birak.first().evaluate((d) => d.click()); await B.s.waitForTimeout(4000);
+        // Uygulama "window.location.reload()" yapar; test sayfası (test.html) uygulamayı kendiliğinden bağlamaz — `yenile` ile aynı bağlama.
+        await B.s.evaluate(() => { const kok = window.__ReactDOMClient.createRoot(document.getElementById("kok")); kok.render(window.__React.createElement(window.__App)); });
+        await B.s.waitForTimeout(6000);
+        console.log(`  sayfa hataları: ${hatalar.slice(0, 5).join(" ‖ ") || "yok"} · adres ${B.s.url().slice(-40)}`);
+        console.log(`  yeniden açılış: ${JSON.stringify(await B.kilitDurumu().catch((x) => String(x)))} · ${await B.s.evaluate(() => document.body.innerText.replace(/\s+/g, " ").slice(0, 160)).catch((x) => String(x))}`);
+        for (let i = 0; i < 4 && (await B.s.locator('input[type="password"]:visible').count()); i++) { await girisYap(B.s, "Ali").catch(() => {}); await B.s.waitForTimeout(4000); }
+        await B.s.waitForTimeout(3000);
+        console.log(`  giriş sonrası: ${JSON.stringify(await B.kilitDurumu().catch((x) => String(x)))} · ${await B.s.evaluate(() => document.body.innerText.replace(/\s+/g, " ").slice(0, 160)).catch((x) => String(x))}`);
+        await B.s.waitForTimeout(30000);
+        await B.yaz(`${harf}5 · kullanıcı "Yerel hâli bırak, sunucudakini al" dedi (sayfa buluttan açıldı), 34 sn`, ["K1"]);
+        const ls2 = await B.s.evaluate(() => ({ on: localStorage.getItem("bekleyen:anaSatirOnarim"), inc: localStorage.getItem("bekleyen:inceleme") }));
+        console.log(`  uretim satırı: ${JSON.stringify(await urSatir())} · onarım listesi: ${ls2.on || "—"} · inceleme: ${ls2.inc || "—"}`); }
+    }
+    if (araIslem) console.log(`  uretim satırı: ${JSON.stringify(await urSatir())}`);
     await B.kapat();
   };
 
@@ -272,6 +357,79 @@ process.env.KURAL_PROVASI = "1"; if (!FISYOLU) process.env.PROVA_FISSIZ = "1"; e
   if (SECIM.includes("Q")) await kesintiK("KB", 1, /^POST .*\/rest\/v1\/rpc\/(fis_yaz|lst_yaz)/);
   // M (FISYOLU=1): fis_kes tek işlemde işlenir, ardından giden ana satır (PATCH uretim) asılı kalır → tarayıcı kapanır.
   if (SECIM.includes("M")) await kesintiK("M", 0, /^PATCH .*\/rest\/v1\/uretim\?/);
+  // ---- ÇOK SEKME + KAPALIYKEN BAŞKA CİHAZ ----
+  const urunlerSay = async () => (await c.query(`select uretim_id, count(*)::int n from public.stk_hareket where uretim_id in ('th-k1','th-k3') and not coalesce(iptal,false) group by 1 order by 1`)).rows;
+  if (SECIMLER.includes("Ç1")) {
+    // 1.744.176: ikinci sekme KİLİT EKRANINDA açılır, hiçbir şey göndermez; A kapanınca B kilidi alır, açılır ve A'nın bekleyenini TEK kez gönderir.
+    const DUS = /^PATCH .*\/rest\/v1\/uretim\?/;
+    const A = await oturum(null, { ortak: true });
+    await A.s.waitForTimeout(14000); A.durum.yazma.splice(0);
+    console.log(`\nÇ1 başlangıç: ${JSON.stringify(await sayi("K1"))} · uretim ${JSON.stringify(await urSatir())}`);
+    A.durum.dusDesen = DUS;
+    await A.okut("K1", 9000);
+    await A.yaz("Ç1.1 · A sekmesi K1'i teslim etti; fis_kes geçti, ana satır (PATCH uretim) ağ yokken düştü", ["K1"]);
+    const B = await oturum(null, { ortak: true, baglam: A.s.context(), kilitBekle: true }); B.durum.dusDesen = DUS;
+    await B.s.waitForTimeout(8000);
+    console.log(`\n■ Ç1.2 · aynı tarayıcıda B sekmesi açıldı — kilit: ${JSON.stringify(await B.kilitDurumu())} · B yazma istekleri: ${B.durum.yazma.splice(0).join(" · ") || "yok"}`);
+    A.durum.dusDesen = null; B.durum.dusDesen = null;
+    await A.s.waitForTimeout(70000);
+    await A.yaz("Ç1.3 · ağ geldi, 70 sn — A (kilidi tutan sekme)", ["K1"]);
+    console.log(`  B (kilitli) bu sürede: ${JSON.stringify(await B.kilitDurumu())} · yazma istekleri: ${B.durum.yazma.splice(0).join(" · ") || "yok"}`);
+    await A.kapat();
+    await B.s.waitForTimeout(3000);
+    console.log(`\n■ Ç1.4 · A kapandı → B: ${JSON.stringify(await B.kilitDurumu())}`);
+    await B.barkodKur(); await B.s.waitForTimeout(20000);
+    await B.yaz("Ç1.5 · B açıldı (kilidi aldı), 35 sn", ["K1"]);
+    console.log(`  uretim satırı: ${JSON.stringify(await urSatir())} · stok hareketleri: ${JSON.stringify(await urunlerSay())}`);
+    await B.kapat();
+  }
+  if (SECIMLER.includes("Ç2")) {
+    const A = await oturum(null, { ortak: true });
+    const B = await oturum(null, { ortak: true, baglam: A.s.context() });
+    await A.s.waitForTimeout(14000); A.durum.yazma.splice(0); B.durum.yazma.splice(0);
+    console.log(`\nÇ2 başlangıç: K1 ${JSON.stringify(await sayi("K1"))} · K3 ${JSON.stringify(await sayi("K3"))}`);
+    await Promise.all([A.okut("K1", 9000), B.okut("K1", 9000)]);
+    await A.yaz("Ç2.1 · A ve B sekmeleri K1'i AYNI ANDA okuttu — A", ["K1"]);
+    await B.yaz("Ç2.1 · B", ["K1"]);
+    await A.okut("K3", 300); await B.okut("K3", 9000);
+    await A.yaz("Ç2.2 · A K3'ü okuttu, B 0,3 sn sonra (ekranı bayat) okuttu — A", ["K3"]);
+    await B.yaz("Ç2.2 · B", ["K3"]);
+    await A.s.waitForTimeout(80000);
+    await A.yaz("Ç2.3 · 80 sn sonra — A", ["K1", "K3"]);
+    await B.yaz("Ç2.3 · 80 sn sonra — B", ["K1", "K3"]);
+    console.log(`  stok hareketleri: ${JSON.stringify(await urunlerSay())} · fişler: ${JSON.stringify((await c.query(`select string_agg(uretim_id || ':' || id, ', ' order by id) n from public.stk_fis where uretim_id in ('th-k1','th-k3')`).catch(() => ({ rows: [{ n: "?" }] }))).rows[0])}`);
+    await A.kapat();
+  }
+  if (SECIMLER.includes("Ç3")) {
+    // 1.744.176: A'nın ana satırı yoldayken B sekmesi işlem YAPAMAZ (kilit ekranı, barkod kutusu yok, istek yok). A kapanır (yazma hiç
+    // sonuçlanmadan) → B kilidi alır, açılır: A'nın ön kaydı defterde durduğu için ana satır gönderilir.
+    const A = await oturum(null, { ortak: true });
+    const B = await oturum(null, { ortak: true, baglam: A.s.context(), kilitBekle: true });
+    await A.s.waitForTimeout(14000); A.durum.yazma.splice(0); B.durum.yazma.splice(0);
+    console.log(`\nÇ3 başlangıç: K1 ${JSON.stringify(await sayi("K1"))} · K3 ${JSON.stringify(await sayi("K3"))} · B: ${JSON.stringify(await B.kilitDurumu())}`);
+    A.durum.asiliRpc = true; A.durum.asiliDesen = /^PATCH .*\/rest\/v1\/uretim\?id=eq\.th-k1/;
+    await A.okut("K1", 5000);
+    await A.yaz("Ç3.1 · A K1'i teslim etti; fis_kes geçti, ana satır yolda (asılı)", ["K1"]);
+    const ls1 = await A.s.evaluate(() => ({ kay: Object.keys(JSON.parse(localStorage.getItem("bekleyen:kayitlar") || "{}")), uc: localStorage.getItem("bekleyen:ucusta"),
+      on: localStorage.getItem("bekleyen:anaSatirOnarim") }));
+    console.log(`  A ön kaydı: kayıt defteri [${ls1.kay.join(",")}] · uçuş ${ls1.uc} · ana satır onarım ${ls1.on}`);
+    const kutu = await B.s.locator('input[title="Barkod"]').count();
+    console.log(`\n■ Ç3.2 · B sekmesinde K3 denenir — barkod kutusu sayısı ${kutu} · ${JSON.stringify(await B.kilitDurumu())} · B yazma istekleri: ${B.durum.yazma.splice(0).join(" · ") || "yok"}`);
+    await A.kapat();
+    console.log(`  A KAPATILDI (ana satır yolda) · sunucu K1: ${JSON.stringify(await sayi("K1"))}`);
+    await B.s.waitForTimeout(3000);
+    console.log(`  B: ${JSON.stringify(await B.kilitDurumu())}`);
+    await B.barkodKur();
+    await B.yaz("Ç3.3 · B kilidi aldı ve açıldı (~15 sn)", ["K1", "K3"]);
+    await B.s.waitForTimeout(70000);
+    await B.yaz("Ç3.4 · 70 sn sonra", ["K1", "K3"]);
+    const ls2 = await B.s.evaluate(() => ({ on: localStorage.getItem("bekleyen:anaSatirOnarim"), kay: localStorage.getItem("bekleyen:kayitlar") }));
+    console.log(`  uretim satırı: ${JSON.stringify(await urSatir())} · stok hareketleri: ${JSON.stringify(await urunlerSay())} · onarım listesi ${ls2.on || "—"} · kayıt defteri ${ls2.kay || "—"}`);
+    await B.kapat();
+  }
+  if (SECIMLER.includes("Ç4")) await kesintiK("Ç4", 0, /^PATCH .*\/rest\/v1\/uretim\?/, async () => {
+    await c.query(`update public.uretim set surum = surum + 1, not_metni = 'B cihazı notu (kapalıyken)', ek = coalesce(ek, '{}'::jsonb) || '{"__yz":"yz-cihazB"}'::jsonb where id = 'th-k1'`);
+    return JSON.stringify(await urSatir()); });
   if (SECIM.includes("J")) {
     const A = await oturum();
     await A.s.waitForTimeout(14000); A.durum.yazma.splice(0);
