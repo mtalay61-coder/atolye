@@ -389,4 +389,4 @@ Dosyalar: `sonuc-ekran-eski-yol-bekleyen-1.744.124.txt`, `-1.744.148.txt`, `-1.7
 
 ### 8.9 Bağımsız inceleme (6 Aralık): yanıt kaybı, yenileme, sonuç bağlama — AÇIK
 
-Bulgular B1–B5 ve kanıtlar: `stok-v2/guvenlik/170-400-BAGIMSIZ-INCELEME.md`. Düzeltme sürüyor; sonuç bu bölüme yazılacak.
+Bulgular B1–B8, B1 kimlikli zinciri ve kanıtlar: `stok-v2/guvenlik/170-400-BAGIMSIZ-INCELEME.md`. Düzeltme sürüyor; sonuç bu bölüme yazılacak.

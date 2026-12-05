@@ -12,6 +12,12 @@ const { ekranAc, toastlar, O, yenile } = require(path.join(ISTEMCI, "test/ekran/
 const { Client } = require(process.env.KOPRU_PG || "pg");
 const SABLON = "b17_156", DB = process.env.EKRAN_DB || "inc_yk_b17";
 const SECIM = process.argv[2] || "DE";
+// İZ KİPİ (IZ=1): her yazma isteğinin hedefi (id + surum koşulu) ve gövdedeki kayıt kimlikleri yazılır — B1'in kimlikli açıklaması (170).
+const IZ = process.env.IZ === "1";
+const kimlikOzeti = (q) => { const u = decodeURIComponent(q.url().replace(/^.*\/rest\/v1\//, "")); let g = ""; try { g = q.postData() || ""; } catch (e) { /* gövdesiz */ }
+  const hedef = (u.match(/id=eq\.([^&]+)/) || [])[1]; const sur = (u.match(/surum=eq\.(\d+)/) || [])[1];
+  const ids = [...new Set([...g.matchAll(/"id":"([^"]+)"/g)].map((m) => m[1]))]; const yeniSurum = (g.match(/"surum":(\d+)/) || [])[1];
+  return `${q.method()} ${u.replace(/\?.*$/, "")}${hedef ? ` hedef=${hedef}` : ""}${sur ? ` koşul surum=${sur}` : ""}${yeniSurum ? ` yeni surum=${yeniSurum}` : ""}${ids.length ? ` kayıtlar=[${ids.slice(0, 12).join(",")}${ids.length > 12 ? ",…" : ""}]` : ""}`; };
 const kisa = (s, n = 300) => String(s == null ? "" : s).replace(/\s+/g, " ").trim().slice(0, n);
 process.env.KURAL_PROVASI = "1"; process.env.PROVA_FISSIZ = "1"; process.env.PROVA_DIZIN = require("os").tmpdir() + "/inc-yk-prova";
 
@@ -38,6 +44,7 @@ process.env.KURAL_PROVASI = "1"; process.env.PROVA_FISSIZ = "1"; process.env.PRO
         if (window.__depo) { Object.assign(window.__depo, ek); return; }
         let d; Object.defineProperty(window, "__depo", { configurable: true, get() { return d; }, set(v) { d = v; if (v) Object.assign(v, ek); } }); });
       await s.route(/\/rest\/v1\//, async (r) => { const q = r.request();
+        if (IZ && q.method() !== "GET" && q.method() !== "HEAD" && !/gunluk|site_kayit/.test(q.url())) durum.yazma.push(`→ ${kimlikOzeti(q)}`);
         if (durum.kayipPatchUrun > 0 && q.method() === "PATCH" && /\/rest\/v1\/urunler\?/.test(q.url())) {
           durum.kayipPatchUrun -= 1;
           const y = await k.__yanitla(q);
@@ -75,6 +82,12 @@ process.env.KURAL_PROVASI = "1"; process.env.PROVA_FISSIZ = "1"; process.env.PRO
         console.log(`  sunucu ${no}: ${JSON.stringify(await sayi(no))}`);
         console.log(`  yerel ${no}: atama ${y.atamaSayisi} (teslim ${y.teslimEdilen}) · mamul hareketi ${y.mamulHareket} · işçilik ${y.iscilik} · bekleyen defter [${y.defter.join(", ")}] · kayıt defteri [${y.kayitDefteri.join(", ")}]`);
         if (no === nolar[0]) { console.log(`  barkod günlüğü: ${y.gunluk.slice(0, 3).join(" ‖ ") || "—"}`); if (y.serit.length) console.log(`  şerit: ${y.serit.join(" ‖ ")}`); } }
+      if (IZ) for (const no of nolar) { const r = await c.query(`select id from public.stk_hareket where uretim_id = $1 order by id`, [`th-${no.toLowerCase()}`]);
+        const a = await c.query(`select id, coalesce(tamamlandi_mi,false) t from public.uretim_atamalari where uretim_id = $1 order by id`, [`th-${no.toLowerCase()}`]);
+        const ch = await c.query(`select id from public.car_hareket where uretim_id = $1 order by id`, [`th-${no.toLowerCase()}`]);
+        const yh = await s.evaluate((no) => { const g = (window.__TANI && window.__TANI.current) || {}; const ur = (g.uretim || []).find((u) => u.siparisNo === no || u.takipKodu === no) || {};
+          const bot = (g.stok || []).find((p) => p.id === "ekr-bot") || {}; return (bot.hareketler || []).filter((h) => h.uretimId === ur.id).map((h) => h.id); }, no);
+        console.log(`  KİMLİK ${no}: sunucu stk_hareket [${r.rows.map((x) => x.id).join(",")}] · uretim_atamalari [${a.rows.map((x) => x.id + (x.t ? "✓" : "")).join(",")}] · car_hareket [${ch.rows.map((x) => x.id).join(",")}] · yerel mamul hareketleri [${yh.join(",")}]`); }
       const t = kisa(await toastlar(s), 500); if (t) console.log(`  bildirim: ${t}`);
       console.log(`  yazma istekleri: ${durum.yazma.splice(0).join(" · ") || "yok"}`); };
     const okut = async (kod, bekle = 500) => { const kutu = s.locator('input[title="Barkod"]'); await kutu.fill(kod); await kutu.press("Enter"); await s.waitForTimeout(bekle); };
