@@ -98,7 +98,19 @@ function alanAdi(sutun) {
 // uygulama `k.kdvOrani` diye bakar, `k.ek.kdvOrani`yi görmez. Sütun değeri ek'tekini ezer (sütun asıl).
 function ekiKokeAc(kayit) {
   const { ek, ...kalan } = kayit || {};
-  return ek && typeof ek === "object" && !Array.isArray(ek) ? { ...ek, ...kalan } : kalan;
+  return ek && typeof ek === "object" && !Array.isArray(ek) ? { ...ekAcilacak(ek), ...kalan } : kalan;
+}
+// YAZIM KİMLİĞİ köke AÇILMAZ (v1.744.165, 025 `YAZIM_KIMLIK_ALANI`): yalnız yazma katmanının yanıt kaybını tanıması içindir; kayda girerse
+// ekranda / dışa aktarmada görünür ve başka yazmalara taşınırdı. Her PATCH kendi kimliğini yeniden koyar.
+function ekAcilacak(ek) {
+  if (!ek || typeof ek !== "object" || !(YAZIM_KIMLIK_ALANI in ek)) return ek || {};
+  const { [YAZIM_KIMLIK_ALANI]: _yz, ...kalan } = ek;
+  return kalan;
+}
+// Yoklamada ekrana işlenen alanların sürüm haritalarını yükler (100, B8). `surumleriYukle` bekleyen kayıtların son denemedeki sürümünü
+// kendisi geri koyar (025 `bekleyenSurumleriUygula`).
+function surumSatirlariniYukle(tabloSatirlari) {
+  Object.entries(tabloSatirlari || {}).forEach(([t, satirlar]) => surumleriYukle(t, satirlar));
 }
 
 // KİMLİK DEPOSU (v1.744.52 — kullanıcı: "Renk/ölçü seçeneğinin değeri ID olsun; adı yalnız gösterilsin. Aynı adlı kayıtlar tür ve kod
@@ -571,16 +583,28 @@ async function supabasedenOku(secenek = {}) {
 
   // Sürüm sayaçları uygulama kaydına DEĞİL, ayrı haritaya alınır (bkz. _surumler yorumu).
   // Ham satırlar burada elde olduğu için okuma yeri burası.
-  if (okunur("urunler")) surumleriYukle("urunler", urunSatir);
-  if (okunur("cariler")) surumleriYukle("cariler", cariSatir);
-  if (okunur("siparisler")) surumleriYukle("siparisler", sipSatir);
-  if (okunur("uretim")) surumleriYukle("uretim", uretSatir);
-  if (okunur("stok_rezervasyonlari")) surumleriYukle("stok_rezervasyonlari", rezSatir);
-  if (okunur("onaylar")) surumleriYukle("onaylar", onaySatir);
-  if (okunur("cop")) surumleriYukle("cop", copSatir);
   // Çek görselleri de sürüm takibine giriyor: olmazsa her güncelleme koşulsuz INSERT yoluna
   // düşer ve ikinci cihazdaki değişiklik sessizce ezilir (10. denetim bunu yakaladı).
-  if (okunur("cek_gorselleri")) surumleriYukle("cek_gorselleri", cekGorselSatir);
+  // SÜRÜM YALNIZ EKRANA İŞLENEN HÂLLE (v1.744.165, bağımsız inceleme B8 — B2'nin ikinci kapısı): değişiklik yoklaması (100
+  // `bulutDegisikligiUygula`) okuduğu alanı bekleyen yazma / yoldaki yazma / ekran değişimi yüzünden ERTELEYEBİLİR (v1.744.155). Sürüm
+  // burada okuma anında yüklenince ertelenen alanda ekran bayat, sürüm taze kalıyordu: bir sonraki yazma koşulu geçip başka cihazın
+  // değişikliğini ezerdi. `secenek.surumYukleme === false` ise sürümler YÜKLENMEZ, ham satırlar `__surumSatirlari` ile döner; çağıran
+  // yalnız ekrana işlediği alanların sürümünü yükler. Açılış (090) bütün hâli işler — eskisi gibi burada yükler.
+  const surumSatirlari = {
+    urunler: urunSatir, cariler: cariSatir, siparisler: sipSatir, uretim: uretSatir, stok_rezervasyonlari: rezSatir,
+    onaylar: onaySatir, cop: copSatir, cek_gorselleri: cekGorselSatir,
+  };
+  const okunanSurumler = {};
+  Object.entries(surumSatirlari).forEach(([t, satirlar]) => { if (okunur(t)) okunanSurumler[t] = satirlar; });
+  const surumYukle = secenek.surumYukleme !== false;
+  if (surumYukle && okunur("urunler")) surumleriYukle("urunler", urunSatir);
+  if (surumYukle && okunur("cariler")) surumleriYukle("cariler", cariSatir);
+  if (surumYukle && okunur("siparisler")) surumleriYukle("siparisler", sipSatir);
+  if (surumYukle && okunur("uretim")) surumleriYukle("uretim", uretSatir);
+  if (surumYukle && okunur("stok_rezervasyonlari")) surumleriYukle("stok_rezervasyonlari", rezSatir);
+  if (surumYukle && okunur("onaylar")) surumleriYukle("onaylar", onaySatir);
+  if (surumYukle && okunur("cop")) surumleriYukle("cop", copSatir);
+  if (surumYukle && okunur("cek_gorselleri")) surumleriYukle("cek_gorselleri", cekGorselSatir);
 
   // Alt kayıtları ana kayda göre grupla — her seferinde filter çalıştırmak yerine tek geçiş.
   const grupla = (satirlar, alan) => {
@@ -600,8 +624,8 @@ async function supabasedenOku(secenek = {}) {
 
   const cariler = cariSatir.map((c) => ({
     ...kayitaCevir(c),
-    // Cari kökündeki `ek` (whatsapp) açılıyor — hareketlerdekiyle aynı gerekçe.
-    ...(c.ek || {}),
+    // Cari kökündeki `ek` (whatsapp) açılıyor — hareketlerdekiyle aynı gerekçe. Yazım kimliği açılmaz (yukarıda `ekAcilacak`).
+    ...ekAcilacak(c.ek),
     // `ek` AÇILIR: içindeki alanlar (beden, miktar, birim, birimFiyat, esId…) uygulamanın
     // doğrudan beklediği adlarla kaydın köküne konur. Açılmazsa yazılmış olmalarının bir
     // faydası olmaz — okuma tarafı `h.ek.miktar` diye bakmıyor, `h.miktar` diye bakıyor.
@@ -661,7 +685,7 @@ async function supabasedenOku(secenek = {}) {
     if (tv) tekilTabanAyarla("tanimlar", tv);
     tanimlarOkundu();
   }
-  return {
+  const sonuc = {
     tanimlar: (tanimSatir[0] && tanimSatir[0].veri) || null,
     cariler, stok, siparisler, uretim,
     stokRezervasyonlari: rezSatir.map(kayitaCevir),
@@ -672,6 +696,10 @@ async function supabasedenOku(secenek = {}) {
     // görseller ürünün/çekin kendi kaydının parçası değil, ayrı bir liste.
     cekGorselleri: (cekGorselSatir || []).map((g) => ({ id: g.id, on: g.on_yuz || "", arka: g.arka_yuz || "" })),
   };
+  // `surumYukleme: false` ile okunduysa çağıran (100) ekrana işlediği alanların sürümünü bununla yükler (yukarıda, B8). Sayılamaz alan:
+  // sonucu dolaşan / kopyalayan yerler görmez.
+  if (secenek.surumYukleme === false) Object.defineProperty(sonuc, "__surumSatirlari", { value: okunanSurumler, enumerable: false });
+  return sonuc;
 }
 
 // =============================================================================================

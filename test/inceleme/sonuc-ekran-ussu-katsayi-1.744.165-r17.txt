@@ -1,0 +1,18 @@
+ekran-ussu-katsayi · istemci 1.744.165 · Paket R 17 · şablon b17_156
+  sunucu okuması: rct_sayi(5e-7 sayı) = 0.0000005 · rct_sayi("5e-7" metin) = null
+
+■ U1 · S1: BANT 5e-7 (beden beden), IP 1.5e-7 (Tüm Bedenler), ETIKET 4.5e-7 — sayı
+  reçetede (jsonb): h-bant=0.0000005 h-etiket=0.00000045 h-ip=0.00000015
+  barkod: S1 · Kesim · 8 çift teslim edildi ‖ Hassas Usta girdi
+  yazılan tüketim: h-koli -0.25 · h-koli -0.25 · h-koli -0.25 · h-koli -0.13 · h-koli -0.13 · h-kutu -1 · h-tutkal -0.08 · h-tutkal -0.08 · h-tutkal -0.08 · h-tutkal -0.04 · h-tutkal -0.04
+  ✓ U1 teslim kaydedildi
+  ✓ U1 BANT toplam (R17: 0)
+  ✓ U1 IP (1,5e-7) satırı yok
+  ✓ U1 ETIKET (4,5e-7) satırı yok
+  ✓ U1 KOLI 0,125 × 8 (R17: 1,01)
+
+■ U2 · S2: BANT "5e-7" (METİN)
+  barkod: S2 · Kesim · 8 çift teslim edildi ‖ Hassas Usta girdi
+  yazılan tüketim: h-etiket -0.13 · h-etiket -0.13 · h-etiket -0.13 · h-etiket -0.06 · h-etiket -0.06 · h-ip -0.02 · h-koli -0.25 · h-koli -0.25 · h-koli -0.25 · h-koli -0.13 · h-koli -0.13 · h-kutu -1 · h-tutkal -0.08 · h-tutkal -0.08 · h-tutkal -0.08 · h-tutkal -0.04 · h-tutkal -0.04
+  ✓ U2 R17: teslim kaydedildi, BANT satırı yok
+SONUÇ: 6 geçti · 0 kaldı

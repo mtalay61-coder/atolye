@@ -284,6 +284,44 @@ function incelemeyiAyikla(tablo, fark, cocukFarklari, bellekYedegi) {
   cocukFarklari.forEach(({ cocuk, cFark }) => ayikla(`${tablo}::${cocuk.tablo}`, cFark));
 }
 
+// YAZIM SONUCUNU SOR (v1.744.165, 025 "yazım kimliği"): koşullu PATCH 0 satır döndü — kendi yazmamız mı (yanıt kaybı), başkası mı?
+// Döner { kendi, okundu, sunucu }: `okundu` false → satır okunamadı (ağ; karar verilmez, çakışma sayılır — ezme yönünde hata yapılmaz);
+// `sunucu` null → satır sunucuda yok. Kendi yazma yalnız sürüm TAM beklenen+1 ise mümkündür. `ek`li tablolarda yazım kimliği, alt kaydı
+// olmayan küçük tablolarda (satır = kaydın tamamı) içerik karşılaştırması karar verir; alt kaydı olup kimliği taşımayan tablo yok — olsa
+// çakışma sayılır.
+async function yazimSonucunuSor(tablo, sema, kayit, beklenen, yz, govde) {
+  const kimlikli = YAZIM_KIMLIGI_TABLOLARI.has(tablo);
+  let satir;
+  try {
+    const r = await supabaseIstek(`${tablo}?id=eq.${pgKimlik(kayit.id)}&select=${kimlikli ? "id,surum,ek" : "*"}`);
+    satir = Array.isArray(r) ? (r[0] || null) : undefined;
+  } catch (e) {
+    console.warn("Yazım sonucu okunamadı:", e && e.message);
+    satir = undefined;
+  }
+  if (satir === undefined) return { kendi: false, okundu: false, sunucu: undefined };
+  if (satir === null) return { kendi: false, okundu: true, sunucu: null };
+  const sunucu = satir.surum;
+  if (Number(sunucu) !== Number(beklenen) + 1) return { kendi: false, okundu: true, sunucu };
+  if (kimlikli) return { kendi: !!(satir.ek && satir.ek[YAZIM_KIMLIK_ALANI] === yz), okundu: true, sunucu };
+  if ((sema.cocuklar || []).length) return { kendi: false, okundu: true, sunucu };
+  return { kendi: satirIcerikAyni(govde, satir), okundu: true, sunucu };
+}
+// Saf: gönderilen satırın her sütunu sunucudakiyle aynı mı (sürüm hariç). Sayı / sayısal metin ve null / undefined eşit sayılır; nesneler
+// anahtar sırasından bağımsız. Tarih biçimi farklıysa (sunucu saat dilimi ekler) "aynı değil" çıkar — bu güvenli yöndür: çakışma sayılır.
+function satirIcerikAyni(gonderilen, sunucu) {
+  const norm = (v) => {
+    if (v === undefined || v === null) return null;
+    if (typeof v === "number") return v;
+    if (typeof v === "string" && v.trim() !== "" && Number.isFinite(Number(v)) && /^-?\d+(\.\d+)?(e-?\d+)?$/i.test(v.trim())) return Number(v);
+    if (Array.isArray(v)) return v.map(norm);
+    if (typeof v === "object") { const o = {}; Object.keys(v).sort().forEach((k) => { const n = norm(v[k]); if (n !== null) o[k] = n; }); return o; }
+    return v;
+  };
+  return Object.keys(gonderilen || {}).filter((k) => k !== "surum")
+    .every((k) => JSON.stringify(norm(gonderilen[k])) === JSON.stringify(norm(sunucu ? sunucu[k] : undefined)));
+}
+
 // Ana kayıtlar (ekle / sürüm kilitli güncelle). Çakışmada bellek geri alınır ve { __cakisma } döner — alt kayıtlara geçilmez.
 async function _anaKayitlariYaz(y) {
   const { tablo, sema, fark, bellegiGeriAl } = y;
@@ -315,17 +353,36 @@ async function _anaKayitlariYaz(y) {
   if (guncellemeler.length > 0) {
     await sirayla(guncellemeler.map((k) => async () => {
       const beklenen = surumMap.get(k.id);
+      // YAZIM KİMLİĞİ (v1.744.165, 025): aynı kayıt aynı beklenen sürümle yeniden gönderiliyorsa (yanıtı kaybolan istek, sayfa yenilemesi,
+      // bekleyen defter) ÖNCEKİ kimlik kullanılır — kendi yazmamız ancak öyle tanınır. Kimlik istekten ÖNCE kalıcı depoya yazılır.
+      const onceki = typeof yazimKaydiAl === "function" ? yazimKaydiAl(tablo, k.id) : null;
+      const yz = onceki && Number(onceki.beklenen) === Number(beklenen) && onceki.yz ? onceki.yz : yazimKimligiUret();
+      yazimKaydiYaz(tablo, k.id, { beklenen, yz, zaman: Date.now() });
+      const govde = { ...sema.satir(k), surum: beklenen + 1 };
+      if (YAZIM_KIMLIGI_TABLOLARI.has(tablo)) govde.ek = { ...(govde.ek || {}), [YAZIM_KIMLIK_ALANI]: yz };
       const donen = await supabaseIstek(
         `${tablo}?id=eq.${pgKimlik(k.id)}&surum=eq.${beklenen}&select=id`,
         {
           method: "PATCH",
           headers: { Prefer: "return=representation" },
-          body: JSON.stringify({ ...sema.satir(k), surum: beklenen + 1 }),
+          body: JSON.stringify(govde),
         }
       );
-      // Sıfır satır döndüyse koşul tutmadı: kaydı aradan başkası değiştirmiş.
-      if (Array.isArray(donen) && donen.length === 0) cakisanlar.push(k.id);
-      else surumMap.set(k.id, beklenen + 1);
+      // Sıfır satır döndüyse koşul tutmadı. Bu "başkası değiştirdi" DEMEK DEĞİL (v1.744.165, B1): kendi yazmamızın yanıtı kaybolup 030
+      // isteği yeniden denediyse de 0 satır döner. Sunucuya sorulur (`yazimSonucunuSor`): kendi yazmamızsa sürüm benimsenir ve zarf
+      // DEVAM EDER (alt kayıtlar kimliğe göre upsert — tekrar çift kayıt üretmez); değilse gerçek çakışma.
+      if (Array.isArray(donen) && donen.length === 0) {
+        const karar = await yazimSonucunuSor(tablo, sema, k, beklenen, yz, govde);
+        if (karar.kendi) {
+          surumMap.set(k.id, karar.sunucu);
+          yazimKaydiYaz(tablo, k.id, null);
+          gunlukYaz(`Yanıtı kaybolan yazma tanındı: ${tablo} ${k.id} (sürüm ${beklenen} → ${karar.sunucu}, yazım kimliği aynı) — çakışma sayılmadı`, "veri",
+            { tablo, id: k.id, beklenen, sunucu: karar.sunucu });
+        } else cakisanlar.push({ id: k.id, sunucu: karar.sunucu, okundu: karar.okundu, beklenen });
+      } else {
+        surumMap.set(k.id, beklenen + 1);
+        yazimKaydiYaz(tablo, k.id, null);
+      }
     }));
   }
   y.sayim = { eklenen: fark.eklenen.length, guncellenen: fark.guncellenen.length, silinen: fark.silinen.length };
@@ -347,33 +404,41 @@ async function _anaKayitlariYaz(y) {
   if (cakisanlar.length > 0) {
     bellegiGeriAl();
 
-    // SUNUCUYA SOR: çakışma gerçek mi? Beklediğimiz sürümle sunucudakini karşılaştırmadan
-    // "başkası değiştirdi" demek tahmindir. Sunucudaki sürüm beklediğimizden BİR fazlaysa,
-    // değişikliği büyük olasılıkla BU bilgisayar yaptı (örtüşen ikinci yazma) — sahte çakışma.
-    // Kullanıcıya olmayan bir "başka bilgisayar"ı suçlamak, hatayı aramasını da zorlaştırır.
-    let teshis = [];
-    let teshisOkundu = false;
-    try {
-      const liste = cakisanlar.map((id) => encodeURIComponent(`"${String(id).replace(/"/g, '\\"')}"`)).join(",");
-      const guncel = await supabaseIstek(`${tablo}?id=in.(${liste})&select=id,surum`);
-      teshis = (guncel || []).map((r) => ({ id: r.id, sunucu: r.surum, beklenen: surumMap.get(r.id) }));
-      teshisOkundu = Array.isArray(guncel);
-    } catch (e) {
-      console.warn("Çakışma teşhisi okunamadı:", e && e.message);
-    }
-    // Sürümü tazele ki bir sonraki deneme doğru koşulla gitsin; kullanıcı aynı duvara ikinci
-    // kez toslamasın.
-    teshis.forEach((t) => { if (t.sunucu != null) surumMap.set(t.id, t.sunucu); });
-    // SUNUCUDA HİÇ OLMAYAN kayıt (v1.568.0, denetim — kritik): silinip aynı oturumda geri yüklenen kaydın eski sürümü
-    // bellekte kalıyordu; PATCH boş dönüyor, sahte çakışma tablonun SONRAKİ BÜTÜN yazmalarını (alt kayıtlar dahil)
-    // durduruyordu. Teşhis okunabildiyse ve kayıt dönmediyse sürüm unutulur → bir sonraki deneme ekleme (POST).
-    if (teshis.length || cakisanlar.length) {
-      const donen = new Set(teshis.map((t) => t.id));
-      if (teshisOkundu) cakisanlar.forEach((id) => { if (!donen.has(id)) surumMap.delete(id); });
+    // TEŞHİS (sunucu satırı `yazimSonucunuSor`da zaten okundu): beklenen ve sunucudaki sürüm. Kendi yazmamız (yanıt kaybı) buraya
+    // GELMEZ — yazım kimliğinden tanınıp yukarıda benimsendi; buradaki her kayıt gerçekten başka bir yazmayla değişmiştir.
+    const teshis = cakisanlar.filter((c) => c.okundu && c.sunucu != null).map((c) => ({ id: c.id, sunucu: c.sunucu, beklenen: c.beklenen }));
+    // SÜRÜM TAZELENMEZ (v1.744.165, B2 — kullanıcı: "gerçek çakışmadan sonra bayat cihaz verisi başka cihazın değişikliğini ezmesin").
+    // Eskiden burada sürüm sunucudakine çekiliyordu ("kullanıcı aynı duvara ikinci kez toslamasın"): ekran hâlâ BAYATKEN bir sonraki yazma
+    // koşulu geçip başka cihazın değişikliğini eziyordu (ör. bayat cihazda aynı iş ikinci kez teslim edilebiliyordu). Sürüm artık yalnız
+    // ekran bulut hâline geçince yüklenir (045 / 100 `bulutDegisikligiUygula`, değişiklik yoklaması birkaç saniyede getirir); o zamana
+    // kadar aynı kayda yazma yine çakışır — ezmez.
+    // SUNUCUDA HİÇ OLMAYAN kayıt (v1.568.0, denetim — kritik): silinip aynı oturumda geri yüklenen kaydın eski sürümü bellekte kalıyordu;
+    // PATCH boş dönüyor, sahte çakışma tablonun SONRAKİ BÜTÜN yazmalarını durduruyordu. Satır okunabildiyse ve yoksa sürüm unutulur →
+    // bir sonraki deneme ekleme (POST). (Bu ezme değildir: satır yok.)
+    cakisanlar.forEach((c) => {
+      if (c.okundu && c.sunucu == null) surumMap.delete(c.id);
+      yazimKaydiYaz(tablo, c.id, null);
+    });
+    const idler = cakisanlar.map((c) => c.id);
+
+    // BEKLEYEN KAYIT GERÇEK ÇAKIŞMADA (v1.744.165, B2 + yenileme): defterdeki (bu cihazda daha önce gönderilemeyen) kayıt yeniden
+    // gönderilirken sunucuda başka cihazın değişikliği bulundu. Sürüm tazelenmediği için her yeniden deneme yine çakışır ve AYNI TABLONUN
+    // öteki bütün kayıtlarını durdururdu. Bu kayıt "inceleme gerekiyor"a alınır (030; yerel hâli yedeklenir, kullanıcı şeritten bırakır
+    // ya da yeniden dener): 040 ayıklaması onu (ve alt kayıtlarını) paketten çıkarır, öteki değişiklikler gider. Kalıcı ret yolu
+    // (`tabloYaz`) bunu yapar — o yüzden aynı biçimde hata atılır. Ezme yok, sessiz kayıp yok.
+    const defter = typeof bekleyenKayitlariOku === "function" ? bekleyenKayitlariOku()[tablo] : null;
+    const bekleyenCakisan = cakisanlar.find((c) => c.okundu && c.sunucu != null && defter && defter.ana && defter.ana[String(c.id)] === "yaz");
+    if (bekleyenCakisan) {
+      gunlukYaz(`Bekleyen kayıt sunucuda başka cihazda değişmiş: ${tablo} ${bekleyenCakisan.id} — inceleme gerekiyor (üzerine yazılmadı)`, "guvenlik",
+        { tablo, id: bekleyenCakisan.id, beklenen: bekleyenCakisan.beklenen, sunucu: bekleyenCakisan.sunucu });
+      const e = new Error(`Bu cihazda bekleyen kayıt (${tablo} ${bekleyenCakisan.id}) sunucuda başka bir cihazda değişmiş `
+        + `(beklenen sürüm ${bekleyenCakisan.beklenen}, sunucuda ${bekleyenCakisan.sunucu}); başkasının değişikliğinin üzerine yazılmadı.`);
+      e.kaliciRet = true; e.satirId = String(bekleyenCakisan.id); e.kod = "SURUM"; e.tablo = tablo;
+      throw e;
     }
 
     gunlukYaz(`Sürüm çakışması: ${tablo}`, "veri", { tablo, adet: cakisanlar.length, teshis });
-    surumCakismasiBildir(tablo, cakisanlar, teshis);
+    surumCakismasiBildir(tablo, idler, teshis);
 
     // ÇAKIŞMA BİR BAŞARISIZLIKTIR. Eskiden buradan normal dönülüyor, `tabloYaz` da { ok: true }
     // üretiyordu; sonuçta üstte "kaydedilmedi" şeridi çıkarken altta "silindi" yazıyordu.
@@ -678,6 +743,66 @@ function birlikteYaz(yazmalar, ozeller) {
   });
 }
 
+// İŞLEMİN KAYIT KİMLİKLERİ (v1.744.165 — #400 bağımsız inceleme B4 / B6, 170; kullanıcı: "Sonuç, yalnız ilgili işlemin kayıtlarına ve
+// okutulan koda bağlansın. İlgisiz inceleme kaydı sonucu değiştirmesin; eksik satır varken başarı gösterilmesin"). Barkod ekranı bekleyen
+// sonucu BÜTÜN deftere bakarak veriyordu: başka bir tablonun eski inceleme kaydı, eksiksiz yazılmış teslimi "KAYDEDİLMEDİ" gösteriyordu.
+// Saf: yazmalar [{ tablo, eski, yeni }] → { tablo: { ana: [id], cocuk: { altTablo: [anahtar] } } } — bu işlemin değiştirdiği / eklediği ana
+// kayıtlar ve alt satırlar (anahtar biçimi bekleyen kayıt defteri ve inceleme ile aynı: 035 `cocuk.anahtar`).
+function islemKimlikleri(yazmalar) {
+  const sonuc = {};
+  (yazmalar || []).forEach(({ tablo, eski, yeni }) => {
+    const sema = TABLO_SEMA[tablo];
+    if (!sema || eski === yeni) return;
+    const eskiHarita = new Map((eski || []).filter(Boolean).map((k) => [String(k.id), k]));
+    const js = (x) => { try { return JSON.stringify(sema.satir(x)); } catch (e) { return null; } };
+    const ana = [];
+    const cocuk = {};
+    (yeni || []).forEach((k) => {
+      if (!k || k.id === undefined) return;
+      const o = eskiHarita.get(String(k.id));
+      if (o === k) return;
+      let degisti = !o || js(o) !== js(k);
+      (sema.cocuklar || []).forEach((c) => {
+        const eskiC = new Map(o ? c.cikar(o).map((r) => [String(c.anahtar(r)), JSON.stringify(r)]) : []);
+        c.cikar(k).forEach((r) => {
+          const a = String(c.anahtar(r));
+          if (eskiC.get(a) !== JSON.stringify(r)) { (cocuk[c.tablo] = cocuk[c.tablo] || []).push(a); degisti = true; }
+        });
+      });
+      if (degisti) ana.push(String(k.id));
+    });
+    if (ana.length) sonuc[tablo] = { ana, cocuk };
+  });
+  return sonuc;
+}
+// İŞLEMİN DURUMU (yerel defterlerden; saf değil — localStorage okur): "red" | "bekliyor" | "gonderildi" | null (kimlik yok).
+//   red       — işlemin bir satırı / kaydı incelemede (sunucu kalıcı reddetti, 030) ya da işlemin bekleyen kaydının tablosu bütünüyle
+//               inceleme işaretli (satırı bilinmeyen ret): kendiliğinden GİTMEYECEK.
+//   bekliyor  — işlemin kayıtlarından biri bekleyen kayıt defterinde (025): bağlantı gelince gidecek.
+//   gonderildi— hiçbiri: bütün kayıtları buluta yazıldı.
+// Başka tabloların / başka kayıtların defter ve inceleme girdileri sonucu DEĞİŞTİRMEZ.
+function islemDurumu(kimlikler) {
+  const tablolar = Object.entries(kimlikler || {});
+  if (!tablolar.length) return null;
+  const kayit = typeof bekleyenKayitlariOku === "function" ? bekleyenKayitlariOku() : {};
+  const yazma = typeof bekleyenYazmalariOku === "function" ? bekleyenYazmalariOku() : {};
+  let bekliyor = false;
+  for (const [tablo, k] of tablolar) {
+    const ana = (k && k.ana) || [];
+    const cocuk = (k && k.cocuk) || {};
+    const inc = typeof incelemedekiSatirlar === "function" ? incelemedekiSatirlar(tablo) : new Set();
+    if ([...ana, ...Object.values(cocuk).flat()].some((id) => inc.has(String(id)))) return "red";
+    const t = kayit[tablo];
+    const defterde = !!t && (ana.some((id) => t.ana && t.ana[id])
+      || Object.entries(cocuk).some(([alt, liste]) => (liste || []).some((a) => t.cocuk && t.cocuk[alt] && t.cocuk[alt][a])));
+    if (defterde) {
+      if (Object.values(yazma).some((v) => v && v.tablo === tablo && v.inceleme)) return "red";
+      bekliyor = true;
+    }
+  }
+  return bekliyor ? "bekliyor" : "gonderildi";
+}
+
 // KASA + CARİ ZARFI (v1.729.0, 205): kasa/banka hareketi ile cari karşılığı tek işlemde — yalnız Kasa & Banka v2'deyken.
 // Değilse null: iki yazma eskisi gibi sırayla (kasa beklenir, sonra cari).
 function kasaZarfiAc(cariVar) { return cariVar && kasaV2Aktif() ? yazmaZarfi(["muhasebe", "cariler"]) : null; }
@@ -736,6 +861,14 @@ function tabloYaz(anahtar, tablo, kayitlar, yerelKayitlar, secenek) {
         // KALICI RET (v1.744.0, F2): sunucu kuralı reddetti (KRnnn). Satır biliniyorsa "inceleme gerekiyor"a alınır ve paketten
         // ayrılarak AYNI tablo hemen yeniden gönderilir (öteki değişiklikler takılmasın); her turda en çok bir yeni satır ayrılır,
         // 5 turdan sonra durur. Satır bilinmiyorsa bütün tablo inceleme kaydı olur — 100'deki dakikalık deneme onu atlar.
+        // BAŞKA TABLONUN KALICI REDDİ (v1.744.165): zarfta bir tablonun reddi (ör. bekleyen kaydın gerçek çakışması, 040 `e.tablo`) bütün
+        // zarfın tablolarına aynı hatayla döner. Bu tablonun satırı değildir: incelemeye alınmaz, tablo bekleyen deftere düşer (bellek zaten
+        // geri, kayıtlar bekleyen kayıt defterinde) ve sonraki gönderimde kendi başına gider.
+        if (e && e.kaliciRet && e.tablo && e.tablo !== tablo) {
+          bekleyenYazmaEkle(anahtar, tablo, mesaj);
+          if (typeof window !== "undefined" && window.__supabaseHataBildir) window.__supabaseHataBildir(tablo, mesaj);
+          return { ok: false, bulut: true, hata: mesaj };
+        }
         if (e && e.kaliciRet) {
           const tur = (secenek && secenek.__incelemeTuru) || 0;
           const zatenHaric = e.satirId && typeof incelemedekiSatirlar === "function" && incelemedekiSatirlar(tablo).has(String(e.satirId));
@@ -744,7 +877,14 @@ function tabloYaz(anahtar, tablo, kayitlar, yerelKayitlar, secenek) {
             gunlukYaz(`Sunucu kuralı reddetti (${e.kod}): ${tablo} ${e.satirId} — inceleme gerekiyor, öteki değişiklikler gönderiliyor`, "guvenlik",
               { tablo, satir: e.satirId, kod: e.kod, hata: mesaj.slice(0, 300) });
             const { zarf: _z, ...kalan } = secenek || {};
-            return tabloYaz(anahtar, tablo, kayitlar, yerelKayitlar, { ...kalan, __incelemeTuru: tur + 1 });
+            // EKSİK SATIRLA BAŞARI YOK (v1.744.165, bağımsız inceleme "ters yön" — kullanıcı: "eksik satır varken başarı gösterilmesin").
+            // Öteki değişiklikler gönderilir ama sonuç { ok: true } DEĞİLDİR: bir satır sunucuya gitmedi, inceleme bekliyor. Çağıranlar
+            // (teslim, iş verme, barkod) "kaydedildi / gönderildi" yazmasın; `incelemeSatirlari` hangi satırın kaldığını söyler.
+            return tabloYaz(anahtar, tablo, kayitlar, yerelKayitlar, { ...kalan, __incelemeTuru: tur + 1 }).then((r) => {
+              if (!r || r.ok === false) return r;
+              return { ...r, ok: false, kismi: true, kaliciRet: true, kod: e.kod || null, hata: mesaj,
+                incelemeSatirlari: [String(e.satirId), ...((r && r.incelemeSatirlari) || [])] };
+            });
           }
           bekleyenYazmaEkle(anahtar, tablo, mesaj, { inceleme: true, kod: e.kod });
           if (typeof window !== "undefined" && window.__supabaseHataBildir) window.__supabaseHataBildir(tablo, mesaj);

@@ -104,6 +104,8 @@ function uretimFisleriniUygula(d, { etkStok, etkCari, etkUretim, etkSiparis, dol
 // burada durur; atölye / barkod ekranı kendi günlüğüne bunu yazar ("teslim edildi" yalnız gerçek başarıda). Tek iş parçacığı: değer, false
 // dönen çağrının hemen ardından okunur.
 let sonTeslimHatasi = "";
+// Son teslim EKSİK kaydedildi (v1.744.165): bir satır kalıcı retle incelemede, öteki kayıtlar gitti — "iş elinizde açık" DENMEZ.
+let sonTeslimEksik = false;
 // Son iş verme bildirimi (080 `useProsesVer`): barkod ekranı iş verilemeyince nedeni buradan yazar.
 let sonVerIletisi = "";
 // Aynı iş / teslim zaten gönderiliyorken gelen ikinci çağrının dönüşü (v1.744.141): "kaydedilmedi" DEĞİL — ilki sürüyor.
@@ -153,8 +155,11 @@ function eskiYolReceteKapisi(eskiStok, yeniStok) {
 function eskiYolYazmaSonucu(r, yazmalar) {
   if (r && r.ok !== false) return true;
   const sonuclar = (r && r.sonuclar) || [];
-  const kesinRet = sonuclar.find((x) => x && (x.cakisma || x.kaliciRet));
-  if (kesinRet) return { kesin: true, cakisma: !!kesinRet.cakisma, hata: kesinRet.hata || (r && r.hata) || "" };
+  const kesinIndeks = sonuclar.findIndex((x) => x && (x.cakisma || x.kaliciRet));
+  const kesinRet = kesinIndeks >= 0 ? sonuclar[kesinIndeks] : null;
+  // `tablo` (v1.744.165): hangi tablonun reddettiği — çakışma iletisi "bu üretim" yerine gerçekte değişen kaydı söyler (stok kartı da olabilir).
+  if (kesinRet) return { kesin: true, cakisma: !!kesinRet.cakisma, kismi: !!kesinRet.kismi, tablo: (yazmalar && yazmalar[kesinIndeks] && yazmalar[kesinIndeks].tablo) || null,
+    hata: kesinRet.hata || (r && r.hata) || "" };
   const defter = typeof bekleyenYazmalariOku === "function" ? bekleyenYazmalariOku() : {};
   const hepsiDefterde = (yazmalar || []).every((y, i) => {
     const x = sonuclar[i];
@@ -164,6 +169,73 @@ function eskiYolYazmaSonucu(r, yazmalar) {
   });
   return hepsiDefterde ? YAZMA_BEKLIYOR : { kesin: true, cakisma: false, hata: (r && r.hata) || "" };
 }
+// ÇAKIŞAN İŞLEM YERELDEN GERİ ALINIR (v1.744.165 — #400 bağımsız inceleme B1 / B2, 170). Sürüm çakışmasında zarfın HİÇBİR alt kaydı yazılmaz
+// ve fark belleği geri alınır (040); ama ekrandaki hâl (stok, cari, üretim) işlemin uygulanmış hâlinde kalıyordu. O "gizli fark" bir sonraki
+// yazmaya (başka bir işin teslimine) binip gidiyordu: ölçümde K1'in atama teslimi + işçiliği K3'ün yazmasıyla sunucuya gitti, stok hareketi
+// gitmedi (170 §2 adım 6). Ekran da "iş elinizde açık" diyordu — doğru değildi. Şimdi kesin çakışmada bu işlemin değiştirdiği kayıtlar eski
+// hâline döner — YALNIZ ekrandaki nesne hâlâ bu işlemin koyduğu nesneyse (arada başka bir değişiklik olduysa ona dokunulmaz). Kalıcı ret
+// (KRnnn) için yapılmaz: orada öteki tablolar yazılmış olabilir, reddedilen satır incelemede yerel yedeğiyle durur (030).
+// "Aynı nesne" içerikle anlaşılır (yazma biçimi: 035 şema satırı + alt satırlar) — durum ayarlayıcıları (ör. stok: numara, miktar türetme)
+// nesneyi yeniden kurabilir, kimlik karşılaştırması yetmez.
+function kayitImzasi(tablo, k) {
+  const sema = TABLO_SEMA[tablo];
+  if (!sema || !k) return null;
+  try { return JSON.stringify([sema.satir(k), ...(sema.cocuklar || []).map((c) => c.cikar(k))]); } catch (e) { return null; }
+}
+function islemiYereldenGeriAl(ciftler) {
+  (ciftler || []).forEach(({ tablo, set, eski, yeni }) => {
+    if (typeof set !== "function" || eski === yeni) return;
+    const eskiHarita = new Map((eski || []).filter(Boolean).map((k) => [k.id, k]));
+    const yeniImza = new Map();
+    (yeni || []).filter(Boolean).forEach((k) => {
+      const e = eskiHarita.get(k.id);
+      if (e === k) return;
+      const im = kayitImzasi(tablo, k);
+      if (im != null && im !== kayitImzasi(tablo, e)) yeniImza.set(k.id, im);   // bu işlemin değiştirdiği kayıt
+    });
+    if (!yeniImza.size) return;
+    set((guncel) => {
+      let degisti = false;
+      const sonuc = [];
+      (guncel || []).forEach((g) => {
+        if (g && yeniImza.has(g.id) && kayitImzasi(tablo, g) === yeniImza.get(g.id)) {
+          degisti = true;
+          if (eskiHarita.has(g.id)) sonuc.push(eskiHarita.get(g.id));   // bu işlemin eklediği kayıt (eskide yok) çıkar
+        } else sonuc.push(g);
+      });
+      return degisti ? sonuc : guncel;
+    });
+  });
+}
+const KAYIT_TABLO_ADI = { urunler: "stok kartı", cariler: "cari kartı", uretim: "üretim kaydı", siparisler: "sipariş" };
+// SON İŞLEMİN KİMLİKLERİ (v1.744.165, 040 `islemKimlikleri`): teslim / iş verme sonucu döndükten sonra barkod ekranı (285) bu üretimin son
+// işleminin kayıt kimliklerini buradan alır; sonucu yalnız bu kimliklere göre izler (ilgisiz defter / inceleme girdisi değiştirmez).
+const _sonIslemKimlikleri = new Map();   // uretimId → kimlikler
+function sonIslemKimlikleriniAl(uretimId) {
+  const k = _sonIslemKimlikleri.get(uretimId) || null;
+  _sonIslemKimlikleri.delete(uretimId);
+  return k;
+}
+// FİŞ DEFTERİ BEKLETMESİ (v1.744.165, 170 B9 — iki cihaz sınaması I). Sunucu fiş defteri kurulu değilken (eski yol) fiş defteri girdisi
+// 100 `setStok`'un topladığı yeni hareketlerden KENDİLİĞİNDEN kurulur ve `lst_yaz` ile hemen gönderilir — ana satır yazmasının sonucunu
+// beklemeden. Ölçüm (155 ve 165 ilk derleme): B cihazı K1'i teslim etti; bayat A cihazı K1'i okutunca ana satır sürüm çakışmasıyla durdu,
+// ama A'nın `K1-Kesim-Giriş` fiş defteri girdisi (B'nin girdisiyle AYNI kimlik) A'nın hiç yazılmamış hareket kimlikleriyle B'ninkinin
+// üstüne yazıldı: sunucuda fiş belgesi gerçek hareketleri (B'ninkileri) değil, var olmayan hareketleri gösteriyordu. Yanıt kaybında (B1) da
+// defter girdisi ana yazmanın sonucundan önce gidiyordu. Şimdi teslim / iş vermenin yeni hareketleri yazma sonucu gelene kadar defter
+// toplamasında BEKLETİLİR: kesin çakışmada atılır (işlem yerelden de geri alınır), öteki her sonuçta (yazıldı, cihazda bekliyor, kısmi,
+// kalıcı ret) deftere eskisi gibi yazılır. Kimlikle işler; 100'deki toplama ve yazma kuralı değişmez.
+const _defterBekletilen = new Set();   // hareket kimlikleri
+let _defterBekletmeDinleyici = null;   // 100 kurar: (atilanKimlikler:Set) → toplamadan çıkarır, defteri yeniden tetikler
+function defterBekletmeDinleyicisiAyarla(f) { _defterBekletmeDinleyici = typeof f === "function" ? f : null; }
+function defterBekletilenMi(id) { return _defterBekletilen.has(id); }
+function defterBekletmeBaslat(idler) { (idler || []).forEach((id) => { if (id) _defterBekletilen.add(id); }); }
+function defterBekletmeBitir(idler, deftereYaz) {
+  const atilan = new Set();
+  (idler || []).forEach((id) => { if (_defterBekletilen.delete(id) && !deftereYaz) atilan.add(id); });
+  if (_defterBekletmeDinleyici) _defterBekletmeDinleyici(atilan);
+}
+// İşlem kimliklerinden (040 `islemKimlikleri`) yeni / değişen stok hareketi kimlikleri.
+function islemHareketKimlikleri(kimlikler) { return (((kimlikler || {}).urunler || {}).cocuk || {}).stok_hareketleri || []; }
 function useUretimTeslim(d) {
   const {
     stok, cariler, uretim, siparisler, tanimlar, showToast,
@@ -911,6 +983,16 @@ const uretimProsesAtamaTeslimAl = useCallback((uretimId, prosesAdi, atamaId, son
   // Stok (hammadde çıkışı, mamul girişi), cari (işçilik), üretim (atamanın teslimi) ve — değiştiyse — sipariş (rezervasyon
   // iadesi) TEK ZARFTA (v1.728.0): v2'de satırları tek sunucu işlemiyle gider, biri düşüp öteki kalamaz.
   const eskiYoldanYaz = () => {
+    // İşlem ÖNCESİ hâl (v1.744.165): kimlik çıkarma ve çakışmada yerelden geri alma bunu kullanır (aşağıdaki set'lerden önce yakalanır).
+    const once = { stok, cariler, uretim, siparisler };
+    // İşlemin kimlikleri (v1.744.165) set'lerden ÖNCE çıkarılır: sonuç (285) yalnız bunlara bağlanır; yeni hareketler fiş defteri
+    // toplamasında yazma sonucu gelene kadar bekletilir (yukarıda `defterBekletmeBaslat`, 170 B9) — setStok toplamadan önce.
+    const kimlikler = islemKimlikleri([
+      { tablo: "urunler", eski: once.stok, yeni: nextStok }, { tablo: "cariler", eski: once.cariler, yeni: nextCariler },
+      { tablo: "uretim", eski: once.uretim, yeni: nextUretim }, { tablo: "siparisler", eski: once.siparisler, yeni: nextSiparislerRez },
+    ]);
+    const hareketKimlikleri = islemHareketKimlikleri(kimlikler);
+    defterBekletmeBaslat(hareketKimlikleri);
     setStok(nextStok);
     setCariler(nextCariler);
     setUretim(nextUretim);
@@ -924,7 +1006,20 @@ const uretimProsesAtamaTeslimAl = useCallback((uretimId, prosesAdi, atamaId, son
       teslimYazmalari.push({ anahtar: "siparis:data", tablo: "siparisler", kayitlar: nextSiparislerRez, etiket: "Siparişler" });
     }
     // SONUÇ BEKLENİR (v1.744.155): eskiden yazma beklenmeden "teslim edildi" deniyordu — sunucu reddetse de, bağlantı düşse de.
-    const soz = birlikteYaz(teslimYazmalari).then((r) => eskiYolYazmaSonucu(r, teslimYazmalari));
+    _sonIslemKimlikleri.set(siparis.id, kimlikler);
+    const soz = birlikteYaz(teslimYazmalari).then((r) => {
+      const sonuc = eskiYolYazmaSonucu(r, teslimYazmalari);
+      const kesinCakisma = !!(sonuc && sonuc.kesin && sonuc.cakisma);
+      defterBekletmeBitir(hareketKimlikleri, !kesinCakisma);
+      if (kesinCakisma) {
+        islemiYereldenGeriAl([
+          { tablo: "urunler", set: setStok, eski: once.stok, yeni: nextStok }, { tablo: "cariler", set: setCariler, eski: once.cariler, yeni: nextCariler },
+          { tablo: "uretim", set: setUretim, eski: once.uretim, yeni: nextUretim },
+          ...(nextSiparislerRez !== once.siparisler ? [{ tablo: "siparisler", set: setSiparisler, eski: once.siparisler, yeni: nextSiparislerRez }] : []),
+        ]);
+      }
+      return sonuc;
+    }, (e) => { defterBekletmeBitir(hareketKimlikleri, true); throw e; });
     stokRezervasyonuYaz();
     return soz;
   };
@@ -969,9 +1064,14 @@ const uretimProsesAtamaTeslimAl = useCallback((uretimId, prosesAdi, atamaId, son
       showToast(`${siparis.siparisNo} · ${sonTeslimHatasi}`);
       return YAZMA_BEKLIYOR;
     }
+    // ÇAKIŞMA = GERÇEKTEN BAŞKA CİHAZ (v1.744.165): bu cihazın yanıtı kaybolan yazması artık yazım kimliğinden tanınıyor (040) ve buraya
+    // gelmiyor; teslim yerelden geri alındı (yukarıda) — iş elde açık, ekran yoklamayla birkaç saniyede güncel hâle geçer.
     sonTeslimHatasi = sonuc.cakisma
-      ? "sunucuda bu üretim az önce başka bir cihazda değişti, teslim gönderilmedi. Sayfayı yenileyip güncel durumu kontrol edin."
+      ? `sunucuda bu teslimin ${KAYIT_TABLO_ADI[sonuc.tablo] || "kayıtlarından biri"} az önce başka bir cihazda değişti; teslim gönderilmedi ve bu cihazda geri alındı. Güncel durum birkaç saniye içinde ekrana gelir (gelmezse sayfayı yenileyin); sonra gerekiyorsa yeniden okutun.`
+      : sonuc.kismi
+      ? `sunucu teslimin bir satırını reddetti (${String(sonuc.hata || "bilinmeyen hata").slice(0, 200)}); o satır gönderilmedi, inceleme bekliyor (üstteki şerit). Teslim eksik — kendiliğinden tamamlanmayacak.`
       : `sunucu reddetti (${String(sonuc.hata || "bilinmeyen hata").slice(0, 200)}). Kayıt kendiliğinden gönderilmeyecek; sayfayı yenileyip kontrol edin.`;
+    sonTeslimEksik = !!sonuc.kismi;
     gunlukYaz(`Üretim teslimi kaydedilmedi (${siparis.siparisNo}): ${sonTeslimHatasi}`, "uretim", { uretimId: siparis.id, atamaId });
     showToast(`Teslim kaydedilmedi — ${sonTeslimHatasi}`);
     return false;
@@ -987,6 +1087,7 @@ const uretimProsesAtamaTeslimAl = useCallback((uretimId, prosesAdi, atamaId, son
   return useCallback(async (uretimId, prosesAdi, atamaId, ...kalan) => {
     if (teslimKilidiRef.current.has(atamaId)) { sonTeslimHatasi = "Bu teslim zaten gönderiliyor — yanıt bekleniyor"; return ISLEM_SURUYOR; }
     teslimKilidiRef.current.add(atamaId);
+    sonTeslimEksik = false;
     try {
       try { await receteTuketimKuraliniTazele(); }
       catch (e) { sonTeslimHatasi = String((e && e.message) || e); showToast(sonTeslimHatasi); return false; }

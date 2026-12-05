@@ -1,10 +1,12 @@
 # 169 — #400 Tüketim hassasiyeti: tek inceleme raporu (4 Aralık; 5 Aralık ikinci inceleme turu §8, eski yazma yolu §8.8)
 
-> **DÜZELTME (6 Aralık, bağımsız inceleme):** "sunucuda yarım kayıt oluşmaz" iddiası GENEL OLARAK DOĞRU DEĞİL. Yalnız reçeteye bağlı tüketimin
-> eski yoldan gönderildiği yol (kapı) için geçerlidir. Ana satır yazmasının YANITI kaybolduğunda (istek sunucuda işlendi, yanıt gelmedi) 1.744.155'te de
-> sunucuda atama + işçilik yazılı, stok hareketi 0 kalıyor (ölçüldü; 148'de de aynı) ve ekran yanlış "TESLİM KAYDEDİLMEDİ — başka cihaz … iş elinizde
-> açık" diyor. Yenilemeden sonra yeniden okutma istenmeyen teslim başlatıyor; ilgisiz inceleme kaydı başarılı teslimi "KAYDEDİLMEDİ" gösteriyor.
-> Ayrıntı ve kanıt: §8.9. Bu bulgular kapanmadan #400 yayına sunulmaz.
+> **DÜZELTME (5 Aralık, bağımsız inceleme):** "sunucuda yarım kayıt oluşmaz" iddiası 1.744.155 için GENEL OLARAK DOĞRU DEĞİLDİ; yalnız reçeteye
+> bağlı tüketimin eski yoldan gönderildiği yol (kapı) için geçerliydi. Ana satır yazmasının YANITI kaybolduğunda (istek sunucuda işlendi, yanıt
+> gelmedi) 1.744.155'te sunucuda atama + işçilik yazılı, stok hareketi 0 kalıyordu (ölçüldü; 148'de de aynı) ve ekran yanlış "TESLİM
+> KAYDEDİLMEDİ — başka cihaz … iş elinizde açık" diyordu; yenilemeden sonra yeniden okutma istenmeyen teslim başlatıyordu; ilgisiz inceleme
+> kaydı başarılı teslimi "KAYDEDİLMEDİ" gösteriyordu; iki cihaz sınamasında bayat cihaz fiş defteri girdisini eziyordu. Bunlar (B1–B9)
+> **1.744.165**'te yerelde düzeltildi ve önce / sonra PostgreSQL ile sınandı: §8.9 ve `170-400-BAGIMSIZ-INCELEME.md`. 155 / 156 terk edildi;
+> aday 165, geri dönüş 166 (`167-YAYIN-SIRASI.md`, beşinci düzen).
 
 **PR durumu: TASLAK.** İncelemeye sunuldu, "hazır" işaretlenmedi. Bu raporun hiçbir yeri PR'ı hazır saymaz.
 **Onay yok:** main'e birleştirme, 163 sunucu kurulumu, `surum.json` değişikliği ve yayın yapılmadı. Her biri ayrı onay ister;
@@ -387,6 +389,13 @@ Dosyalar: `sonuc-ekran-eski-yol-bekleyen-1.744.124.txt`, `-1.744.148.txt`, `-1.7
 | `senaryo-barkod-atolye` | altın bilinçli güncellendi (§8.8) |
 | `kosu.sh` temiz worktree | **276/276 AYNI**, birim ✗ 0, çıkış 0, izlenen dosyalar değişmedi (`4f188e2`, `sonuc-tam-kosu-1.744.155.txt`). İlk koşu (`ced4aaa`) 275 AYNI + `ara-proses` FARKLI: senaryo fiş defteri kurulu değilken reçeteli ara proses tüketimi yazıyordu (gerçek sunucuda KR091, R9–R18); kapı doğru durdurdu, senaryo iki yola ayrıldı, altın bilinçli güncellendi |
 
-### 8.9 Bağımsız inceleme (6 Aralık): yanıt kaybı, yenileme, sonuç bağlama — AÇIK
+### 8.9 Bağımsız inceleme (5 Aralık): yanıt kaybı, yenileme, sonuç bağlama — 1.744.165 ile DÜZELTİLDİ (yerel)
 
-Bulgular B1–B8, B1 kimlikli zinciri ve kanıtlar: `stok-v2/guvenlik/170-400-BAGIMSIZ-INCELEME.md`. Düzeltme sürüyor; sonuç bu bölüme yazılacak.
+Bulgular B1–B9, B1 kimlikli zinciri (ilk stok yazması işlenmişken hareketin neden 0 kaldığı, istek ve kayıt kimlikleriyle), yanıt kaybı / hiç
+gerçekleşmeme / gerçek çakışma ayrımı, tasarım (F1–F6) ve önce / sonra ölçümleri: `stok-v2/guvenlik/170-400-BAGIMSIZ-INCELEME.md`.
+
+Özet: sunucu değişikliği gerekmedi (alt kayıt işlevleri kimliğe göre upsert, tekrar güvenli; tek kör nokta ana satır PATCH'inin 0 satır
+yanıtıydı). Ana satır yazması işleme özgü yazım kimliği taşır; 0 satırda sunucu satırı okunur, kendi yazma (sürüm +1, kimlik aynı) tanınır,
+öteki her durum gerçek çakışmadır ve sürüm TAZELENMEZ. Bekleyen işlem kaydı ve "yeniden okutmayın" koruması yerel depoda (yenilemede
+korunur); sonuç işlemin kayıt kimliklerine bağlı; satırı reddedilen işlem "kaydedildi" görünmez; eski yolda fiş defteri girdisi yazma
+sonucundan sonra gider. Yeni birim testi `birim-yazim-kimligi.js`. Geri dönüş 1.744.166 (124 kodu, farkı 9 sürüm satırı).
