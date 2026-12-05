@@ -58,34 +58,41 @@ istemci kuralı sunucudan okur (`rct_surum() >= 18` → ortak kural, değilse es
 hiçbir şey yazmadan durur. Sunucu 163 (Paket R 18): yalnız `rct_teslim_fis_denetle` ve `rct_surum` değişir, parmak izi korkuluğu var.
 Salt okur 164: geçmiş farkların dökümü (geçmiş hareket DÜZELTİLMEZ).
 
-**Testler (yerel; sonuç dosyaları `test/inceleme/`):**
+**İkinci inceleme turu (5 Aralık, 169 §8):** barkod / İşi Ver / Teslim çift okutma kilidi; barkod "alındı" yalnız doğrulanmış başarıda;
+050 açıklaması. Kod değişti → aday **1.744.141**, geri dönüş **1.744.142** (130 / 131 terk).
+
+**Testler (yerel; son kod 1.744.141; sonuç dosyaları `test/inceleme/`):**
 | Sınama | Sonuç |
 |---|---|
 | Önce: 1.744.124 + R17 | 9/9 (yuvarlama farkları ölçüldü) |
-| Aday 1.744.130 + R17 | 9/9, değerler ÖNCE ile birebir |
-| Aday 1.744.130 + R18 | 14/14, her senaryo doğru değerde |
-| Kural değişimi / okunamama (K1–K4) | 8/8 + 8/8 |
-| Yeni / eski istemci birleşimleri | 8/8 (0 aşama kaldı) |
-| 163 + 162 birlikte, geri alma birebir | 14/14 |
+| Aday 1.744.141 + R17 | 9/9, değerler ÖNCE ile birebir |
+| Aday 1.744.141 + R18 | 14/14 |
+| Kural değişimi / okunamama (K1–K4), R17 / R18 | 8/8 + 8/8 |
+| Yeni / eski istemci birleşimleri (141 ↔ 124) | 12/12 |
+| 163 + 162 birlikte, geri alma birebir (ilk tur; istemci yok) | 14/14 |
 | JS ↔ PG eşitliği | 20 009 çift, 0 fark |
-| **Geri dönüş 1.744.131 + R17** | **9/9, ÖNCE ile aynı** (`sonuc-ekran-tuketim-hassasiyet-1.744.131-r17.txt`) |
-| **Geri dönüş 1.744.131 + R18** | **2/2: reçeteli teslim KR093, hiçbir şey yazılmadı** → önce 163 geri alınır |
-| **Geri dönüş SIRASI: 130+R18 → 163 geri al (R17) → 130+R17 → 131+R17**, geçmiş satır parmak izi | **14/14** (`sonuc-geri-donus-sirasi.txt`, `geri-donus-sirasi-sina.sh`) |
-| Sürüm sırası (`birim-surum-sirasi.js`) | 13/13 |
-| `kosu.sh` | birim + tarayıcı senaryoları temiz (aday 130 ile) |
+| Çift okutma / çift basış, kural düşmesi, fis_kes düşmesi, sunucu reddi, yazma reddi + bekleyen defter | 1.744.130: 11/16 · **1.744.141: 16/16** |
+| Üslü küçük katsayı (5e-7 sayı / "5e-7" metin), R18 / R17 | 7/7 + 6/6 |
+| Eski yol (fiş defteri kapalı) ret sonrası | ölçüm: stok yazılmaz, KR091 "inceleme"; 124'te de aynı (önceden var, düzeltilmedi) |
+| **Geri dönüş SIRASI: 141+R18 → 163 geri al (R17) → 141+R17 → 142+R17**, geçmiş satır parmak izi | **14/14** (`sonuc-geri-donus-sirasi-141-142.txt`) |
+| İlk tur geri dönüş 131 + R17 / R18 (142 ile aynı kod) | 9/9 · 2/2 (R18'de KR093 → önce 163 geri alınır) |
+| Sürüm sırası (`birim-surum-sirasi.js`) | 16/16 |
+| `kosu.sh` (temiz worktree) | PR gövdesinde |
 
 **Dosyalar ve parmak izleri:**
 | Dosya | SHA-256 |
 |---|---|
-| `atolye-erp-v1.744.130.html` (aday) | `35db73e97b10ef8ad3b351ce979e9e2fd6c629130c3d83111dcb301884eb8a75` |
-| `atolye-erp-v1.744.131.html` (geri dönüş, 124 kodu) | `534c421f6eb0b21d29f5c097bb2beaff681c8df1d8075fc4b6f2f77416d9f2f4` |
+| `atolye-erp-v1.744.141.html` (aday) | `43d792bdf493475fd4e31bb509de9a82b9a715ff9ab1da4082d187f95c3fa711` |
+| `atolye-erp-v1.744.142.html` (geri dönüş, 124 kodu) | `3de5765418b0a7909f878147a5af0b371a9ddbeacb83bc07bba1dfc6887cf145` |
+| `atolye-erp-v1.744.130.html` / `-131.html` | TERK (dalda kalır, kullanılmaz) |
 
-1.744.131 ile yayındaki 1.744.124 dosyası arasındaki fark (9 satır): başlık, `SURUM`, `SURUM_NOTU`, sürüm geçmişine bir kayıt, hata
-ekranındaki sürüm metni. 1.744.129 daldan kaldırıldı (numarası adaydan düşüktü).
+1.744.142 ile yayındaki 1.744.124 dosyası arasındaki fark (9 satır): başlık, `SURUM`, `SURUM_NOTU`, sürüm geçmişine bir kayıt, hata
+ekranındaki sürüm metni.
 
-**Kurulum sırası (onay sonrası):** 1) #400 main'e (HTML'ler; `surum.json` DEĞİŞMEZ) → 2) `surum.json` → 1.744.130, cihazların geçtiği
+**Kurulum sırası (onay sonrası):** 1) #400 main'e (HTML'ler; `surum.json` DEĞİŞMEZ) → 2) `surum.json` → 1.744.141, cihazların geçtiği
 görülür (istemci R17'de eskisiyle birebir) → 3) 164'ün "0 PARMAK İZİ" satırı R17 gövdesini gösteriyor mu bakılır → 4) 163 kurulur.
-**Geri dönüş:** 163 kuruluysa önce `163-tuketim-hassasiyet-r18-geri-al.sql`, sonra buluttaki `surum` kaydı kontrol, sonra `surum.json` → 1.744.131.
+**Geri dönüş:** 163 kuruluysa önce `163-tuketim-hassasiyet-r18-geri-al.sql`, sonra buluttaki `surum` kaydı kontrol, sonra `surum.json` → 1.744.142
+(yalnız 143'e çevrilmeden önce; sonrası G2 → 1.744.147).
 
 ## #400 ve #401: bağımlılık ve yayın sırası (tek tablo, 5 Aralık — ikinci düzen)
 

@@ -1,0 +1,30 @@
+ekran-tuketim-hassasiyet · istemci 1.744.141 (kural sunucudan: R ≥ 18 ortak kural, R17 eski) · Paket R sürüm 18 · şablon b17_162_r18 · birleşim: kesin
+  doğru (8 çift): {"KOLI":1,"BANT":0.032,"ETIKET":0.5,"TUTKAL":0.333336,"KUTU":1,"IP":0.024}
+
+■ K1 · SUNUCU SÜRÜMÜ OKUNAMIYOR (rct_surum isteği düşüyor) · başlangıç Paket R 18
+  teslim: Sunucunun reçete tüketim kuralı okunamadı (bağlantı) — tüketim hesaplanmadı, hiçbir şey yazılmadı. Yeniden deneyin. · rct_surum isteği 1
+  ✓ K1 · teslim başlamadı: 'kuralı okunamadı' iletisi, fiş yok
+  yeniden: ÜRT-261205001 · K1 tüm prosesler tamamlandı — mamul stoğa eklendi
+  tüketim: {"KOLI":1,"BANT":0.032,"ETIKET":0.5,"TUTKAL":0.333336,"KUTU":1,"IP":0.024}
+  ✓ K1 · bağlantı dönünce kabul, sunucunun kuralıyla (R18)
+
+■ K2 · SORGUDAN SONRA, GÖNDERİM DENETİMİNDEN ÖNCE PAKET DEĞİŞİYOR
+  teslim: Teslim kaydedilemedi — hiçbir değişiklik yapılmadı (Sunucunun tüketim kuralı hesaptan sonra değişti (Paket R sürüm 17) — tüketim gönderilmedi, hiçbir şey yazılmadı. Yeniden deneyin; tüketim güncel kuralla hesapla) · rct_surum isteği 2 · paket şimdi R17
+  ✓ K2 · paket R18 → R17 değişti; teslim 'kural hesaptan sonra değişti' ile durdu, fiş yok
+  yeniden: ÜRT-261205002 · K2 tüm prosesler tamamlandı — mamul stoğa eklendi
+  tüketim: {"KOLI":1.01,"BANT":0.03,"ETIKET":0.51,"TUTKAL":0.32,"KUTU":1,"IP":0.02}
+  ✓ K2 · yeniden denemede kabul, YENİ kuralla (R17)
+
+■ K3 · İSTEMCİ DENETİMİNDEN SONRA, fis_kes'TEN HEMEN ÖNCE PAKET DEĞİŞİYOR (son pencere — sunucu denetimi)
+  teslim: Teslim kaydedilemedi — hiçbir değişiklik yapılmadı (KR093: "Ekran Bot" reçetesinde "KOLI" satırının tüketimi 0.13; bu teslime göre 0.125000 olmalı (birim 0.125 × 1 — 36, bu teslim: 36 × 1, 37 × 2, 38 × 2, 39 × 2,) · paket şimdi R18 · tüketim: {"KOLI":0,"BANT":0,"ETIKET":0,"TUTKAL":0,"KUTU":0,"IP":0}
+  ✓ K3 · R17 kuralıyla hesaplanan teslim R18 sunucusunda: ya ret (KR093, hiçbir şey yazılmaz) ya da yazılan tüketim DOĞRU değer — eski hesap yazılmaz
+  yeniden: ÜRT-261205003 · K3 tüm prosesler tamamlandı — mamul stoğa eklendi
+  ✓ K3 · yeniden denemede R18 kuralıyla tek fiş
+
+■ K4 · İŞİ VER SIRASINDA SUNUCU SÜRÜMÜ OKUNAMIYOR
+  ileti: İş verilemedi — hiçbir değişiklik yapılmadı (Sunucunun reçete tüketim kuralı okunamadı (bağlantı) — tüketim hesaplanmadı, hiçbir şey yazılmadı. Yeniden deneyin.)
+  ✓ K4 · iş verilmedi (atama yok), 'kuralı okunamadı' iletisi
+  ✓ K4 · bağlantı dönünce iş verildi
+
+  sayfa hatası: []
+SONUÇ: 8 geçti · 0 kaldı
