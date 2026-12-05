@@ -105,8 +105,10 @@ ikisi de aynı betikle, aynı PostgreSQL şablonuyla (R17, `b17_156`), aynı Chr
 | **H** iş alma bekliyorken yenileme + aynı kod | yenilemeden sonra yeniden okutma **TESLİM başlattı**; ağ gelince sunucuda teslim 1 + stok 5 (istenmeyen teslim, B3) | yenilemeden sonra "Cihazda bekliyor — yeniden okutmayın — önceki okutma bu cihazda kayıtlı"; hiçbir şey başlamadı; ağ gelince yalnız iş alma (atama 1, teslim 0) |
 | **I** iki cihaz: B teslim etti, bayat A (yoklama dondurulmuş) K1'i okuttu + 3 kez yeniden + başka iş | stok / atama / işçilik çift YAZILMADI (A'nın yereli "teslim edilmiş" görünüyordu, yeniden okutma "bütün prosesler bitmiş"); ama **fiş defteri `K1-Kesim-Giriş` A'nın var olmayan 5 hareketiyle ezildi** (B9) ve öyle kaldı | çakışma → A'da teslim geri alındı (yerel hareket 0), her yeniden okutma yine çakışma (bayat yazma geçmedi, sürüm tazelenmedi); fiş defteri girdisi B'nin 5 gerçek hareketinde kaldı; yoklama açılınca A ekranı B'nin hâline geldi; A'nın K3 teslimi K1'e hiçbir şey eklemedi |
 
-165'in ilk derlemesinde (F6 öncesi) I'da fiş defteri ezmesi sürüyordu (`…-I-1.744.165-ilk-derleme-B9-oncesi.txt`): F6 bunun için eklendi;
-son derlemeyle I ve D yeniden koşuldu.
+165'in ilk derlemesinde (F6 öncesi) I'da fiş defteri ezmesi sürüyordu (`…-I-1.744.165-ilk-derleme-B9-oncesi.txt`): F6 bunun için eklendi.
+D–I son derlemeyle (`399e2d03…2452`, `IZ=1`) yeniden koşuldu; sonuçlar yukarıdaki gibi. Önceki koşulardan tek fark beklenen yerde: E / F / G'de
+fiş defteri girdisi (`lst_yaz`) artık ana satır yazmasının sonucundan SONRA gidiyor ve her adımda "FİŞ DEFTERİ" satırı sunucudaki gerçek 5
+hareket kimliğini gösteriyor.
 
 **Yanıt kaybı ile hiç gerçekleşmeme ayrımı ölçüldü:** D'de (istek işlendi, yanıt yok) yeniden deneme 0 satır + sunucu sürüm 3 + kimlik aynı →
 kendi yazma; F'de (istek sunucuya varmadı: alt kayıt düştü) ana satırlar yazılmış, alt kayıtlar bekleyen defterden aynı kimliklerle bir kez
