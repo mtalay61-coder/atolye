@@ -81,7 +81,7 @@ function TeslimAlmaFormu({ atama, prosesler, buProses, hammaddeler, iadeAdaylari
     const iadeListesi = [];
     (iadeAdaylari || []).forEach((h2) => {
       const anahtar = `${h2.urunId}|${h2.renk}|${h2.beden}`;
-      const m = parseFloat(iadeler[anahtar]) || 0;
+      const m = stokOndalik(parseFloat(iadeler[anahtar]) || 0);   // kayıt hassasiyeti (050, v1.744.128)
       if (m > 0) iadeListesi.push({ urunId: h2.urunId, ad: h2.ad, renk: h2.renk, beden: h2.beden, miktar: m, birim: h2.birim });
     });
     // EK ALINAN: iadenin tersi — stoktan ÇIKAR, ayrı hareket olur. Tüketimi doğrudan artırmak
@@ -89,7 +89,7 @@ function TeslimAlmaFormu({ atama, prosesler, buProses, hammaddeler, iadeAdaylari
     const ekAlinanListesi = [];
     (iadeAdaylari || []).forEach((h2) => {
       const anahtar = `${h2.urunId}|${h2.renk}|${h2.beden}`;
-      const m = parseFloat(ekAlinanlar[anahtar]) || 0;
+      const m = stokOndalik(parseFloat(ekAlinanlar[anahtar]) || 0);   // kayıt hassasiyeti (050, v1.744.128)
       if (m > 0) ekAlinanListesi.push({ urunId: h2.urunId, ad: h2.ad, renk: h2.renk, beden: h2.beden, miktar: m, birim: h2.birim });
     });
     onKaydet({ saglam, tamir, hurda, iadeler: iadeListesi, ekAlinanlar: ekAlinanListesi });

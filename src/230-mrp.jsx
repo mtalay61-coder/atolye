@@ -37,7 +37,7 @@ function mrpHesapla(siparisler, stok, uretim, sadeceUretimPlanli, kurlar) {
         if (k.planlama && k.planlama.tip === "Üretim" && r.proses && prosesTamamlandiMi(k.planlama.referansNo, r.proses)) {
           return;
         }
-        const tuketilecek = Math.round(r.miktar * kalan * 100) / 100;
+        const tuketilecek = receteTuketimi(r.miktar, kalan);   // ortak kural (050, v1.744.128): 0,004 × 1 → 0 ihtiyacı siliyordu
         if (!(tuketilecek > 0)) return;
         // Siparişte kutu seçilmişse reçetedeki ambalaj satırının rengi onunla değiştirilir —
         // ihtiyaç, satın alma ve rezervasyon GERÇEKTEN kullanılacak renk üzerinden hesaplanır.
@@ -50,7 +50,7 @@ function mrpHesapla(siparisler, stok, uretim, sadeceUretimPlanli, kurlar) {
             birim: hammaddeBirimi(r.hammaddeUrunId, stok, r.birim), gereken: 0, kaynaklar: [],
           };
         }
-        ihtiyacGruplari[anahtar].gereken = Math.round((ihtiyacGruplari[anahtar].gereken + tuketilecek) * 100) / 100;
+        ihtiyacGruplari[anahtar].gereken = stokYuvarla(ihtiyacGruplari[anahtar].gereken + tuketilecek);
         ihtiyacGruplari[anahtar].kaynaklar.push({
           siparisId: s.id, siparisNo: s.siparisNo, urunAd: k.urunAd, kalemRenk: k.renk, kalemBeden: k.beden, adet: kalan,
           // hammaddeMiktar: bu sipariş kaleminin, BU hammadde hücresine (renk+beden) yaptığı GERÇEK

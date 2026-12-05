@@ -1,0 +1,28 @@
+ekran-eski-yol-ret · istemci 1.744.124 · başlangıç Paket R 17 · şablon b17_156 · fiş defteri: KAPALI (sınama)
+  sunucu başta: {"teslim":0,"fis":0,"hareket":0,"koli_stok":"100","adim_tamam":"false"}
+
+■ A · R17, fiş defteri kapalı: K1 barkodla teslim, yazmalar ağda düştü
+  sunucu K1: {"teslim":0,"fis":0,"hareket":0,"koli_stok":"100","adim_tamam":"false"} · Paket R 17
+  barkod günlüğü: K1 · Kesim · 8 çift teslim edildi ‖ Hassas Usta girdi
+  bildirim: İşçilik gider kartları açılıp proseslere bağlandı (Finans › Gelir / Gider) ‖ K1 tüm prosesler tamamlandı — mamul stoğa eklendi
+  yazma istekleri: PATCH urunler DÜŞTÜ · PATCH urunler DÜŞTÜ · PATCH urunler DÜŞTÜ · PATCH urunler DÜŞTÜ · PATCH urunler DÜŞTÜ · PATCH urunler DÜŞTÜ · POST rpc/lst_yaz DÜŞTÜ · PATCH urunler DÜŞTÜ · PATCH urunler DÜŞTÜ · PATCH urunler DÜŞTÜ · PATCH urunler DÜŞTÜ · PATCH urunler DÜŞTÜ · PATCH urunler DÜŞTÜ · POST rpc/lst_yaz DÜŞTÜ · PATCH urunler DÜŞTÜ · PATCH urunler DÜŞTÜ · PATCH urunler DÜŞTÜ · PATCH urunler DÜŞTÜ · PATCH urunler DÜŞTÜ · PATCH urunler DÜŞTÜ · POST rpc/lst_yaz DÜŞTÜ · PATCH urunler DÜŞTÜ · PATCH urunler DÜŞTÜ · PATCH urunler DÜŞTÜ · PATCH urunler DÜŞTÜ · PATCH urunler DÜŞTÜ · PATCH urunler DÜŞTÜ · POST rpc/lst_yaz DÜŞTÜ
+  bekleyen defter: stok:items (urunler, deneme 1): Failed to fetch — PATCH urunler · gövde 1 KB · adres 41 karakter | cari:data (cariler, deneme 1): Failed to fetch — PATCH urunler · gövde 1 KB · adres 41 karakter | uretim:siparisler (uretim, deneme 1): Failed to fetch — PATCH urunler · gövde 1 KB · adres 41 karakter | fisdefter:data (fis_defteri, deneme 1): Failed to fetch — POST rpc/lst_yaz · gövde 11 KB · adres 11 karakter
+  şerit: Buluta gönderilemeyen kayıt var:Stok kartlarıCari kartlarıÜretimFiş defteriBu cihazdaki veri güncel; diğer cihazlar eksik görür, kapatmadan önce gönderin.Yeniden deneHata
+
+■ B · 163 kuruldu: Paket R 18
+
+■ C · ağ düzeldi, 70 sn (dakikalık kendiliğinden yeniden gönderim)
+  sunucu K1: {"teslim":1,"fis":0,"hareket":0,"koli_stok":"100","adim_tamam":"true"} · Paket R 18
+  barkod günlüğü: K1 · Kesim · 8 çift teslim edildi ‖ Hassas Usta girdi
+  bildirim: yok
+  yazma istekleri: PATCH urunler 200 · PATCH urunler 200 · PATCH urunler 200 · PATCH urunler 200 · PATCH urunler 200 · PATCH cariler 200 · PATCH uretim 200 · PATCH urunler 200 · POST rpc/lst_yaz 200 · PATCH urunler 200 · POST rpc/car_yaz 200 · POST rpc/alt_yaz 200 · HEAD cariler 204 · HEAD cariler DÜŞTÜ · HEAD cari_hareketleri 204 · HEAD cari_hareketleri DÜŞTÜ · HEAD uretim_atamalari 204 · HEAD uretim 204 · POST gunluk 201 · HEAD uretim_atamalari DÜŞTÜ · HEAD uretim DÜŞTÜ · POST gunluk 201 · POST rpc/stk_yaz 400 «{"code":"KR091","message":"KR091: Reçeteye bağlı tüketim yalnız üretim teslimi ya da ara proses işleminde (fiş defteri) yazılır — teslim kaydedilmedi, hiçbir şey yazılmadı. Sayfayı yenileyip işlemi üretim kartından yenid»
+  bekleyen defter: stok:items (urunler, İNCELEME KR091, deneme 2): KR091: Reçeteye bağlı tüketim yalnız üretim teslimi ya da ara proses işleminde (fiş defteri) yazılır — teslim kaydedilmedi, hiçbir şey yazılmadı. Sayfayı yenile
+  şerit: Buluta gönderilemeyen kayıt var:Stok kartları — inceleme gerekiyor (kendiliğinden denenmez)Bu cihazdaki veri güncel; diğer cihazlar eksik görür, kapatmadan önce gönderin.Yeniden deneHata
+
+■ D · "Yeniden dene" bir kez basıldı
+  sunucu K1: {"teslim":1,"fis":0,"hareket":0,"koli_stok":"100","adim_tamam":"true"} · Paket R 18
+  barkod günlüğü: K1 · Kesim · 8 çift teslim edildi ‖ Hassas Usta girdi
+  bildirim: yok
+  yazma istekleri: POST rpc/site_kayit_listesi 200 · POST rpc/site_kayit_listesi 200
+  bekleyen defter: stok:items (urunler, İNCELEME KR091, deneme 2): KR091: Reçeteye bağlı tüketim yalnız üretim teslimi ya da ara proses işleminde (fiş defteri) yazılır — teslim kaydedilmedi, hiçbir şey yazılmadı. Sayfayı yenile
+  şerit: Buluta gönderilemeyen kayıt var:Stok kartları — inceleme gerekiyor (kendiliğinden denenmez)Bu cihazdaki veri güncel; diğer cihazlar eksik görür, kapatmadan önce gönderin.Yeniden deneHata

@@ -168,9 +168,9 @@ function rezervasyonTuket(tumSiparisler, satisSiparisId, hammaddeUrunId, renk, b
           if (kalanIade <= 0 || r.siparisId !== satisSiparisId) return r;
           const iade = Math.min(r.tuketilen || 0, kalanIade);
           if (iade <= 0) return r;
-          kalanIade = Math.round((kalanIade - iade) * 1000) / 1000;
+          kalanIade = stokYuvarla(kalanIade - iade);
           kDegisti = true; sDegisti = true;
-          return { ...r, tuketilen: Math.round(((r.tuketilen || 0) - iade) * 1000) / 1000 };
+          return { ...r, tuketilen: stokYuvarla((r.tuketilen || 0) - iade) };
         });
         return kDegisti ? { ...k, rezervasyonlar: rez } : k;
       });
@@ -190,7 +190,7 @@ function rezervasyonTuket(tumSiparisler, satisSiparisId, hammaddeUrunId, renk, b
     if (kalanIhtiyac <= 0) return;
     const dus = Math.min(a.kalan, kalanIhtiyac);
     plan.set(`${a.alisId}|${a.kalemId}|${a.index}`, dus);
-    kalanIhtiyac = Math.round((kalanIhtiyac - dus) * 1000) / 1000;
+    kalanIhtiyac = stokYuvarla(kalanIhtiyac - dus);
     if (dus >= a.kalan - 0.0001) kapananlar.push(a.alisNo);
   });
 
@@ -205,7 +205,7 @@ function rezervasyonTuket(tumSiparisler, satisSiparisId, hammaddeUrunId, renk, b
         const dus = plan.get(`${s.id}|${k.id}|${i}`);
         if (!dus) return r;
         kDegisti = true; sDegisti = true;
-        return { ...r, tuketilen: Math.round(((r.tuketilen || 0) + dus) * 1000) / 1000 };
+        return { ...r, tuketilen: stokYuvarla((r.tuketilen || 0) + dus) };
       });
       return kDegisti ? { ...k, rezervasyonlar: rez } : k;
     });
@@ -214,7 +214,7 @@ function rezervasyonTuket(tumSiparisler, satisSiparisId, hammaddeUrunId, renk, b
 
   return {
     yeniSiparisler,
-    dusulen: Math.round((miktar - kalanIhtiyac) * 1000) / 1000,
+    dusulen: stokYuvarla(miktar - kalanIhtiyac),
     rezervasyonsuz: kalanIhtiyac,
     kapananlar,
   };

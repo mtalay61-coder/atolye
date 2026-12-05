@@ -59,7 +59,7 @@ function siparisHammaddeIhtiyaci(siparis, stok, tumSiparisler, stokRez, kurlar) 
         });
       }
       const g = sonuc[index[anahtar]];
-      g.gereken = Math.round((g.gereken + r.miktar * (k.miktar || 0)) * 1000) / 1000;
+      g.gereken = stokYuvarla(g.gereken + receteTuketimi(r.miktar, k.miktar || 0));   // ortak kural (050, v1.744.128)
     });
   });
 

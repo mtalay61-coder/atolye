@@ -131,8 +131,15 @@ async function calistir() {
   await sayfa.locator('input[title="Alınacak miktar"]').fill("12");
   await okut("2001");
   const kismiAlma = await sayfa.evaluate(() => ({
+    // v1.744.148: bu senaryo çevrimdışı koşar (bulut yazması düşer, kayıt bekleyen deftere girer). "alındı" yalnız kayıt DOĞRULANINCA yazılır
+    // (#400 bulgu 1); burada "İŞ KAYDEDİLMEDİ … yeniden denenecek" beklenir. 1.744.141'e kadar ekran yazma sonucuna bakmadan "12 çift alındı
+    // (20 çift başkasına kaldı)" yazıyordu — altındaki true'lar o hatayı kaydetmişti. İş yine yerelde verilir (elindeki 1, alınabilir 1).
     mesaj: /12 çift alındı/.test(document.body.innerText),
     kalanUyarisi: /20 çift başkasına kaldı/.test(document.body.innerText),
+    // v1.744.155: kayıt bekleyen defterde ve kendiliğinden gönderilecek → "KAYDEDİLMEDİ" DEĞİL, "Cihazda bekliyor — yeniden okutmayın"
+    // (kullanıcı: "Sonradan otomatik gönderilecek kayda 'KAYDEDİLMEDİ' deme"). 148'deki kaydedilmedi: true o metnin kendisiydi.
+    kaydedilmedi: /2001 · Kesim · İŞ KAYDEDİLMEDİ/.test(document.body.innerText),
+    cihazdaBekliyor: /2001 · Kesim · 12 çift · Cihazda bekliyor — yeniden okutmayın/.test(document.body.innerText),
     // Kalan iş hâlâ alınabilir listesinde durmalı: ikinci kalfa için.
     halaAlinabilir: /Alabileceğim işler \(1\)/.test(document.body.innerText),
     elindeki: /Elimdeki işler \(1\)/.test(document.body.innerText),
@@ -143,13 +150,17 @@ async function calistir() {
   // kalfanın elindeki bohçanın etiketi "2001-1".
   await okut("2001-1");
   const teslimSonrasi = await sayfa.evaluate(() => ({
+    // v1.744.155: çevrimdışı teslim bekleyen defterde → "teslim edildi" değil "Cihazda bekliyor" (oturum listesine işaretli girer).
     mesaj: /12 çift teslim edildi/.test(document.body.innerText),
+    cihazdaBekliyor: /2001-1 · Kesim · 12 çift · Cihazda bekliyor — yeniden okutmayın/.test(document.body.innerText),
     elindeki: /Elimdeki işler \(0\)/.test(document.body.innerText),
   }));
   const teslimSonrasiAtama = (((await depoOku(sayfa, "uretim:siparisler")) || [])[0].prosesIlerleme[0].atamalar || [])[0] || {};
 
   // 4) KALANI AL — miktar boş, yani kalanın tamamı (20). Yeni parça 2001-2 olmalı.
   await okut("2001");
+  // Miktar kutusu: ilk okutma buluta yazılamasa da iş yerelde verildi (YAZMA_BEKLIYOR) → kutu temizlenmiş olmalı; bu okutma KALANIN
+  // TAMAMINI (20) alır, 12'yi bir daha değil (parcaMiktarlari 12 / 20 bunu ölçer). Mesaj yine çevrimdışı olduğu için "alındı" değil.
   const kalaniAlma = await sayfa.evaluate(() => /20 çift alındı/.test(document.body.innerText));
   // YERLEŞİM: solda alabileceği, sağda elindeki; altta bu oturumda teslim ettikleri.
   const yerlesim = await sayfa.evaluate(() => {

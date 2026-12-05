@@ -807,10 +807,33 @@ async function recetePaketiDenetle() {
     h.recetePaketiYok = true;
     throw h;
   }
+  // KURAL HÂLÂ AYNI MI (v1.744.128 — kullanıcı: "sorgudan sonra paket değişirse eski hesapla sessiz devam edip yanlış tüketim
+  // yazılmasın"). Tüketim teslimin başında sorulan kuralla (`receteTuketimKuraliniTazele`) hesaplandı; gönderimden hemen önce sunucu
+  // yeniden okunur. Paket bu arada kurulduysa / geri alındıysa hesap eski kuralladır → GÖNDERİLMEZ, hiçbir şey yazılmaz; kural
+  // güncellenir, kullanıcı yeniden dener ve tüketim yeni kuralla hesaplanır. (Bu okuma ile yazma arasındaki son pencerede sunucu
+  // eşitlik / tolerans denetimi kalır: R18 eski hesabı reddeder, R17 kesin hesabı ya kabul eder — değerler doğrudur — ya reddeder.)
+  const kesin = Number(s) >= RECETE_TUKETIM_KESIN_SURUM;
+  if (kesin !== receteTuketimKesin) {
+    receteTuketimKesin = kesin;
+    const h = new Error(`Sunucunun tüketim kuralı hesaptan sonra değişti (Paket R sürüm ${Number(s)}) — tüketim gönderilmedi, hiçbir şey yazılmadı. Yeniden deneyin; tüketim güncel kuralla hesaplanacak.`);
+    h.tuketimKuraliDegisti = true;
+    throw h;
+  }
 }
 // BİLİNÇLİ "KUTUSUZ" SUNUCUDA TANINIYOR MU (v1.744.104). Paket R sürüm 16 kutusuz emirde kutu tüketimi beklemez; sürüm 15 bekler ve teslimi
 // KR093 ile reddeder (hiçbir şey yazılmaz ama kullanıcı nedenini anlamaz). Kutusuz seçimi kaydedilmeden ve kutusuz emrin kutu adımı teslimi
 // gönderilmeden önce sorulur; saklanmaz (paket kurulunca sayfa yenilemeden çalışır). Okunamazsa "hayır".
+// TÜKETİM KURALI (v1.744.128): Paket R ≥ 18 ortak kuralı (6 hane, tam çarpım, eşitlik) uygular; 17 eski kuralı (2 hane). Her teslimden
+// hemen önce sorulur ve 050 `receteTuketimKesin`e yazılır — paket kurulunca / geri alınınca sayfa yenilemeden doğru kurala geçilir.
+// OKUNAMAZSA HATA FIRLATIR (önceki değerle devam EDİLMEZ — kullanıcı: "eski hesapla sessiz devam edip yanlış tüketim yazılmasın"):
+// çağıran (079 / 080 sarmalayıcısı) teslimi / iş vermeyi başlatmaz, hiçbir şey yazılmaz. Gönderimde `recetePaketiDenetle` kuralı bir kez
+// daha karşılaştırır (sorgudan sonra paket değişirse).
+async function receteTuketimKuraliniTazele() {
+  let s;
+  try { s = await supabaseIstek("rpc/rct_surum"); }
+  catch (e) { throw new Error("Sunucunun reçete tüketim kuralı okunamadı (bağlantı) — tüketim hesaplanmadı, hiçbir şey yazılmadı. Yeniden deneyin."); }
+  receteTuketimKesin = Number(s) >= RECETE_TUKETIM_KESIN_SURUM;
+}
 async function kutusuzSunucudaTanimliMi() {
   try { return Number(await supabaseIstek("rpc/rct_surum")) >= 16; } catch (_) { return false; }
 }
