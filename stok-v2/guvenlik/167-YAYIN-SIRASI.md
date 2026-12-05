@@ -149,7 +149,7 @@ görünmüyor; eski yolda fiş defteri girdisi yazma sonucundan sonra gidiyor. K
 | JS ↔ PG eşitliği | 20 009 çift, 0 fark |
 | Üslü katsayı R18 / R17 | 7/7 · 6/6 |
 | Geri dönüş sırası 165 → 163 geri al → 166 | 14/14 |
-| Tam koşu (`./test/kosu.sh`) | TAM_KOSU_165 |
+| Tam koşu (`./test/kosu.sh`) | 276/276 AYNI, birim ✗ 0 (temiz worktree, `8cb1db3`; `sonuc-tam-kosu-1.744.165.txt`) |
 
 **Testler — dördüncü düzen (yerel; kod 1.744.155; kayıt için):**
 
