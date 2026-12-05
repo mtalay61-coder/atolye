@@ -338,7 +338,7 @@ kimlikli zincir, tasarım F1–F6, önce / sonra tablosu). 169'daki "yarım kay�
   Regresyon (165, gerçek PG): eski yol + bekleyen 13/13, çift okutma 16/16, R17 9/9, R18 14/14, kural 8/8+8/8, birleşim 12/12, JS↔PG 0 fark,
   üslü 7/7+6/6, geri dönüş 165→166 14/14, eski yol ret dökümü 155 ile birebir. Takım not düzeltmesinden önceki derlemeyle koştu
   (`19f93d83…`); son derleme `399e2d03…2452` yalnız SURUM_NOTU / geçmiş satırıyla ayrılır. Geri dönüş 166 = 124 kodu `6e368028…469f`.
-  Tam koşu: TAM_KOSU_OZETI
+  Tam koşu: temiz worktree `8cb1db3` **276/276 AYNI**, birim ✗ 0 (2347 ✓), altın değişmedi.
 - Numaralar beşinci düzen (167): #400 165 / 166, #401 167 / 168 (168 HAZIRLANMADI), ambalaj 169 / 170, G2 171; 129–164 terk.
 - AÇIK: canlıda geçmişte ezilmiş fiş defteri girdileri / hareketsiz teslimler düzeltilmez (otomatik onarım yok); gerekirse salt okur tarama.
 
