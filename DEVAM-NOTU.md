@@ -410,6 +410,8 @@ Kullanıcı: "Sipariş kartı, MRP ve rezervasyon görünümü aynı temel hesab
   boş iz KALDI sayılır, bozma denetimi zorunlu.
 - #401 1.744.132'de derlenmişti; yeni kodla aynı numara `yap.sh` korumasına takıldı → #401 1.744.134 / 135, ambalaj 136 / 137
   (`167`, `birim-surum-sirasi.js` 13/13).
+- 5 Aralık (2): #400 geri dönüşü duruma bağlandı (167 G1/G2/G3): `surum.json` 136'ya hiç çevrilmemişse 131; çevrildiyse 131 GEÇERSİZ (136/137'deki
+  cihaz 131'e kendiliğinden geçmez) → hazırlık numarası 1.744.140 (124 kodu, derlenmedi), önce 163 geri al. 136 + R17 ayrıca sınanmadı (açık kontrol).
 - 5 Aralık: #401 dördüncü turunda 134 de dalda derlenmiş olduğu için → #401 1.744.136 / 137, ambalaj 138 / 139. Bu dalda yalnız belge
   (167, 169 §7) ve `birim-surum-sirasi.js` tablosu eşitlendi; kod / HTML değişmedi. 167 son bölüm: #400 + #401 bağımlılık ve yayın sırası tek tablo.
 

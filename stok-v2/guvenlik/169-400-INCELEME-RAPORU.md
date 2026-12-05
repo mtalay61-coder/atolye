@@ -134,10 +134,14 @@ koşudan alındı.
 3. 164'ün "0 PARMAK İZİ" satırında R17 gövdesi doğrulanır.
 4. 163 kurulur.
 
-**Geri dönüş (her adım ayrı onay):**
+**Geri dönüş (her adım ayrı onay)** — `surum.json` henüz 1.744.136'ya (#401) ÇEVRİLMEMİŞKEN:
 1. 163 kuruluysa `163-tuketim-hassasiyet-r18-geri-al.sql` çalıştırılır. 130 bu durumda da çalışır (§5 adım 3).
 2. Buluttaki `surum` kaydı salt okur kontrol edilir. 131'den yüksekse geri dönüş etkisiz kalır.
 3. `surum.json` → 1.744.131.
+
+`surum.json` 136'ya çevrildikten SONRA 131 geri dönüş değildir: 136'daki cihazlar 131'e kendiliğinden geçmez. O durumda 124 kodu
+**1.744.140** hazırlık numarasıyla derlenir (henüz derlenmedi), önce 163 geri alınır, bulut kaydı kontrol edilir, `surum.json` → 140
+(167 tablo G2). 137 de kullanılmaz (130 kodu, #400 içinde).
 
 **Numaralar (5 Aralık, 167 ile aynı):** #400 1.744.130 / 1.744.131, #401 1.744.136 / 1.744.137, ambalaj 1.744.138 / 1.744.139.
 Bunlar hazırlık numaralarıdır; hiçbiri `surum.json`'a yazılmadı. 1.744.129 ve 1.744.132–135 boş kalır. #400 geri alınırsa #401 yayınlanmaz.
