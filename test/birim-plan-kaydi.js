@@ -1,4 +1,4 @@
-// BİRİM — PLAN KAYDI TEK SUNUCU İŞLEMİNİN İSTEMCİ YARDIMCILARI (v1.744.209, 078-fis-kes "PLAN KAYDI" + 078-planlama uretimPlaniKur).
+// BİRİM — PLAN KAYDI TEK SUNUCU İŞLEMİNİN İSTEMCİ YARDIMCILARI (v1.744.221, 078-fis-kes "PLAN KAYDI" + 078-planlama uretimPlaniKur).
 // Sunucu tarafı (174) test/inceleme/plan-kaydi-sina.js'te gerçek PostgreSQL'de, ekran tarafı test/inceleme/plan-kaydi-ekran.js'te sınanır.
 // Burada yükü kuran saf işlevler:
 //   • yer tutucu (numarayı sunucu verir) → yanıttaki numarayla her yerde (emir, kalem bağı, rezervasyon) değiştirilir;

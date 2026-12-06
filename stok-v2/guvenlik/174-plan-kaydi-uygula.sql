@@ -3,7 +3,7 @@
 -- çift emir oluşturmasın. İki cihaz aynı miktarı eşzamanlı planlayamasın. Kısmi planlama ve plan iptali/geri alma birlikte tutarlı olsun.
 -- Gerekli sunucu paketi yoksa işlem açık nedenle dursun; sessizce eski parçalı yola dönmesin."
 --
--- NEDEN: 1.744.207'e kadar Tedarik Planlama'dan üretim açmak ÜÇ AYRI istek (078 planlaUretim): üretim listesi (uretim), stok
+-- NEDEN: 1.744.219'e kadar Tedarik Planlama'dan üretim açmak ÜÇ AYRI istek (078 planlaUretim): üretim listesi (uretim), stok
 -- rezervasyonları (stok_rezervasyonlari), sipariş kalemleri (siparis_kalemleri, planlama bağı + kısmi bölme). Arada sekme kapanırsa ya da biri
 -- reddedilirse sunucuda bağsız emir, emirsiz bağ ya da rezervasyonsuz emir kalıyordu. Numarayı da istemci veriyordu (yerel listenin en
 -- büyüğü + 1): iki cihaz aynı anda aynı numarayı üretebiliyor, aynı kalemi ikisi birden planlayabiliyordu (kalem kilidi yok). Plan geri alma
@@ -21,7 +21,7 @@
 -- kilidi altında sunucudaki hâl farklıysa (başka cihaz aynı kalemi planlamış, teslim yazmış, miktarı değiştirmiş) → KR131, hiçbir şey yazılmaz.
 -- İkinci cihaz aynı kalemi bekler, ilk işlem bitince bağı dolu görür ve reddedilir: aynı miktar iki kez planlanamaz.
 --
--- RET KODLARI (yeni aralık KR130–KR143; KR120–KR126 başka pakette kullanılıyor; KR135–KR139 plan bağı koruması, dosya sonu):
+-- RET KODLARI (yeni aralık KR130–KR144; KR120–KR126 başka pakette kullanılıyor; KR135–KR139 ve KR144 plan bağı koruması, dosya sonu):
 --   KR130 sipariş / kalem yok (silinmiş)              KR131 kalem başka cihazda değişmiş / planlanmış (yenileyip yeniden deneyin)
 --   KR132 yük tutarsız (istemci hatası; miktar korunumu, yer tutucu, sipariş bağı)
 --   KR133 geri alınacak üretim bulunamadı / numarası bilinmiyor     KR134 üretim numarası çakıştı (eski istemci aynı anda numara verdi)
@@ -29,12 +29,12 @@
 --   KR140–KR143 sunucu doğrulamaları (kapanış 4): ürün uygunluğu, beden dağılımı, reçete onayı, rezervasyon miktarı — aşağıda.
 --
 -- ÖNKOŞUL: fis-defteri.sql (alt_yaz, fis_kalem_kilitle, fis_alt_karsilanansiz, uretim_sil) kurulu. Yoksa hiçbir şey değiştirmeden durur.
--- KURULUM SIRASI (6 Aralık; kapanış 3 ile güncellendi, 168 §6–7): eski istemci (1.744.209 öncesi (yayındaki 1.744.186 dahil) / geri dönüş 1.744.210) bu işlevleri çağırmaz ve
+-- KURULUM SIRASI (6 Aralık; kapanış 3 ile güncellendi, 168 §6–7): eski istemci (1.744.221 öncesi (yayındaki 1.744.186 dahil) / geri dönüş 1.744.222) bu işlevleri çağırmaz ve
 -- kilit / önceki hâl denetimi olmadan emri ve kalem bağını AYRI isteklerle yazar. Kapanış ölçümü (168 §6.4, O5): bayat eski cihaz yeni
 -- emrin kalem bağını başka emre çevirip fazla üretim bıraktı. Dosyanın sonundaki PLAN BAĞI KORUMASI artık bu yazmaları açık KR koduyla
 -- durdurur (eski istemcide planlama, emirden emre geçiş, planlı kalem silme, ayrı emir ve emir rezervasyonu; eski plan geri alma çalışır).
--- Bakım penceresi EK ÖNLEM olarak kalır: bu dosya ve 1.744.209 aynı pencerede, planlama durdurulmuşken kurulur; bütün cihazlar 209'a
--- geçene dek planlama yapılmaz (eski cihazdaki kullanıcı ret iletisiyle karşılaşmasın). 1.744.209 sunucuda bu işlevleri bulamazsa
+-- Bakım penceresi EK ÖNLEM olarak kalır: bu dosya ve 1.744.221 aynı pencerede, planlama durdurulmuşken kurulur; bütün cihazlar 221'e
+-- geçene dek planlama yapılmaz (eski cihazdaki kullanıcı ret iletisiyle karşılaşmasın). 1.744.221 sunucuda bu işlevleri bulamazsa
 -- planlama / geri alma YAPMAZ, açık iletiyle durur (eski parçalı yola dönmez).
 -- SUNUCU DOĞRULAMALARI (kapanış 4, 168 §8): kurulumdan sonra planlama yalnız onaylı reçeteyle, sunucudaki kalan miktarla ve sunucunun
 -- hesapladığı rezervasyonla yazılır (KR140–KR143). 174'ten önceki damgasız onaylar varlığıyla kabul edilir; ilk yeniden onayda damgalanır.
@@ -404,7 +404,10 @@ begin
      -- bulgu 1: aynı kalemin önceki hâli iki kez gelirse korunum / adet iki kez sayılırdı (sipariş miktarı şişer).
      or cardinality(v_once_idler) <> jsonb_array_length(v_once)
      -- bulgu 2: sıfır / eksi / sayı olmayan miktarla korunum atlatılamasın (−5'lik kalem, siparişten büyük emir).
-     or exists (select 1 from jsonb_array_elements(v_kalem) x where jsonb_typeof(x -> 'miktar') is distinct from 'number' or (x ->> 'miktar')::numeric <= 0) then
+     -- kapanış 6 (bulgu 5): miktar en çok 6 ondalık (istemcinin kayıt hassasiyeti). 1e-7 gibi artık 6 haneli korunum / adet denetiminde
+     -- görünmez ama tabloya tam yazılırdı — denetlenen ile yazılan aynı sayı olsun.
+     or exists (select 1 from jsonb_array_elements(v_kalem) x where case when jsonb_typeof(x -> 'miktar') = 'number'
+                then (x ->> 'miktar')::numeric <= 0 or (x ->> 'miktar')::numeric <> round((x ->> 'miktar')::numeric, 6) else true end) then
     raise exception 'KR132: Kalem satırları tutarsız — planlanan kalem önceden bağsız olmalı, her kalem bu siparişin, tek kez ve sıfırdan büyük miktarla gönderilmeli. Hiçbir kayıt değişmedi'
       using errcode = 'KR132';
   end if;
@@ -444,29 +447,42 @@ begin
   -- hurda telafisi değil, stoğa eklenmemiş, prosesleri başlamamış (tamamlanan adım ya da atama yok). Adet > 0 aynı zamanda kalemsiz
   -- (0 adetli) emri de durdurur (inceleme küçük bulgu). Her denetim `case` içinde: metin değer sayıya çevrilmeye çalışılmaz.
   select string_agg(coalesce(u ->> 'siparis_no', '?'), ', ') into v_hata from jsonb_array_elements(v_uretim) u
-   where case when jsonb_typeof(u -> 'adet') = 'number' then (u ->> 'adet')::numeric <= 0 else true end
+   -- KAPANIŞ 6 (inceleme #404 bulgu 4–5): işaretler JSON türüyle — "false" METNİ (->> ile 'false' okunur) önceki denetimden geçiyordu;
+   -- adımda personel / tamamlanma tarihi dolu emir "başlamış" sayılır. Yeni emrin aşaması "Planlandı" (078 uretimPlaniKur), ek alanında
+   -- yalnız istemcinin beden metni (`beden`) olur. Sayılar en çok 6 ondalık.
+   where case when jsonb_typeof(u -> 'adet') = 'number' then (u ->> 'adet')::numeric <= 0 or (u ->> 'adet')::numeric <> round((u ->> 'adet')::numeric, 6) else true end
       or case when jsonb_typeof(u -> 'beden_miktarlari') = 'array' and jsonb_array_length(u -> 'beden_miktarlari') > 0
               then exists (select 1 from jsonb_array_elements(u -> 'beden_miktarlari') y
-                            where case when jsonb_typeof(y -> 'miktar') = 'number' then (y ->> 'miktar')::numeric <= 0 else true end)
+                            where case when jsonb_typeof(y -> 'miktar') = 'number'
+                                       then (y ->> 'miktar')::numeric <= 0 or (y ->> 'miktar')::numeric <> round((y ->> 'miktar')::numeric, 6) else true end)
               else true end
-      or coalesce(u ->> 'hurda_telafisi_mi', 'false') <> 'false' or nullif(btrim(coalesce(u ->> 'hurda_kaynak_uretim_no', '')), '') is not null
-      or coalesce(u ->> 'stoga_eklendi_mi', 'false') <> 'false'
+      or (coalesce(jsonb_typeof(u -> 'hurda_telafisi_mi'), 'null') <> 'null' and u -> 'hurda_telafisi_mi' <> 'false'::jsonb)
+      or nullif(btrim(coalesce(u ->> 'hurda_kaynak_uretim_no', '')), '') is not null
+      or (coalesce(jsonb_typeof(u -> 'stoga_eklendi_mi'), 'null') <> 'null' and u -> 'stoga_eklendi_mi' <> 'false'::jsonb)
+      -- aşama yok / boş ya da "Planlandı": başka her değer (Kesimde, Tamamlandı …) başlamış emir demek.
+      or (coalesce(jsonb_typeof(u -> 'asama'), 'null') <> 'null' and u -> 'asama' <> to_jsonb('Planlandı'::text))
+      or case when coalesce(jsonb_typeof(u -> 'ek'), 'null') = 'null' then false
+              when jsonb_typeof(u -> 'ek') = 'object' then exists (select 1 from jsonb_object_keys(u -> 'ek') e where e <> 'beden')
+              else true end
       or case when jsonb_typeof(u -> 'proses_ilerleme') = 'array'
               then exists (select 1 from jsonb_array_elements(u -> 'proses_ilerleme') a
-                            where jsonb_typeof(a) <> 'object' or coalesce(a ->> 'tamamlandiMi', 'false') <> 'false'
+                            where jsonb_typeof(a) <> 'object'
+                               or (coalesce(jsonb_typeof(a -> 'tamamlandiMi'), 'null') <> 'null' and a -> 'tamamlandiMi' <> 'false'::jsonb)
+                               or coalesce(jsonb_typeof(a -> 'personelId'), 'null') <> 'null'
+                               or coalesce(jsonb_typeof(a -> 'tamamlanmaTarihi'), 'null') <> 'null'
                                or (jsonb_typeof(a -> 'atamalar') = 'array' and jsonb_array_length(a -> 'atamalar') > 0)
                                or (a ? 'atamalar' and jsonb_typeof(a -> 'atamalar') not in ('array', 'null')))
               else coalesce(jsonb_typeof(u -> 'proses_ilerleme'), 'null') <> 'null' end;
   if v_hata is not null then
-    raise exception 'KR132: Yeni üretim emri satırı geçersiz (%) — adet / beden miktarı sayı ve sıfırdan büyük olmalı; hurda telafisi, stoğa eklenmiş ya da başlamış proses olamaz. Hiçbir kayıt değişmedi', v_hata
+    raise exception 'KR132: Yeni üretim emri satırı geçersiz (%) — adet / beden miktarı sayı ve sıfırdan büyük olmalı; hurda telafisi, stoğa eklenmiş, başlamış proses, «Planlandı» dışı aşama ya da beden dışı ek alan olamaz; sayılar en çok 6 ondalık. Hiçbir kayıt değişmedi', v_hata
       using errcode = 'KR132';
   end if;
   select string_agg(coalesce(x ->> 'id', '?'), ', ') into v_hata from jsonb_array_elements(v_rez) x
-   where case when jsonb_typeof(x -> 'miktar') = 'number' then (x ->> 'miktar')::numeric <= 0 else true end
+   where case when jsonb_typeof(x -> 'miktar') = 'number' then (x ->> 'miktar')::numeric <= 0 or (x ->> 'miktar')::numeric <> round((x ->> 'miktar')::numeric, 6) else true end
       or case when coalesce(jsonb_typeof(x -> 'tuketilen'), 'null') = 'null' then false
               when jsonb_typeof(x -> 'tuketilen') = 'number' then (x ->> 'tuketilen')::numeric <> 0 else true end;
   if v_hata is not null then
-    raise exception 'KR132: Rezervasyon satırı geçersiz (%) — miktar sayı ve sıfırdan büyük, tüketilen boş ya da 0 olmalı. Hiçbir kayıt değişmedi', v_hata
+    raise exception 'KR132: Rezervasyon satırı geçersiz (%) — miktar sayı ve sıfırdan büyük, tüketilen boş ya da 0 olmalı; miktar en çok 6 ondalık. Hiçbir kayıt değişmedi', v_hata
       using errcode = 'KR132';
   end if;
   -- EMİR ADEDİ = bağlanan kalemlerin planlanan miktarı (miktar − önceki teslim).
@@ -644,8 +660,9 @@ begin
      or exists (select 1 from unnest(v_kalem_idler) i where not i = any(v_once_idler))
      or exists (select 1 from unnest(v_sil) i where not i = any(v_once_idler) or i = any(v_kalem_idler))
      or exists (select 1 from unnest(v_once_idler) i where not (i = any(v_kalem_idler) or i = any(v_sil)))
-     or exists (select 1 from jsonb_array_elements(v_kalem) x where jsonb_typeof(x -> 'planlama') = 'object' and x -> 'planlama' ->> 'referansNo' = v_no)
-     or exists (select 1 from jsonb_array_elements(v_kalem) x where jsonb_typeof(x -> 'miktar') is distinct from 'number' or (x ->> 'miktar')::numeric <= 0) then
+     or exists (select 1 from jsonb_array_elements(v_kalem) x where jsonb_typeof(x -> 'planlama') = 'object' and btrim(x -> 'planlama' ->> 'referansNo') = v_no)
+     or exists (select 1 from jsonb_array_elements(v_kalem) x where case when jsonb_typeof(x -> 'miktar') = 'number'
+                then (x ->> 'miktar')::numeric <= 0 or (x ->> 'miktar')::numeric <> round((x ->> 'miktar')::numeric, 6) else true end) then
     raise exception 'KR132: Plan geri alma yükü tutarsız (kalem listesi / bağ) — hiçbir kayıt değişmedi' using errcode = 'KR132';
   end if;
   if (select round(coalesce(sum((x ->> 'miktar')::numeric), 0), 6) from jsonb_array_elements(v_kalem) x)
@@ -656,7 +673,7 @@ begin
   -- KİLİT SIRASI 2 — siparişler: kalemlerin, bu üretime bağlı kalemlerin, üretimin talep eden siparişinin ve rezervasyonların siparişi.
   select coalesce(array_agg(distinct s order by s), '{}'::text[]) into v_siparisler from (
     select k.siparis_id::text as s from public.siparis_kalemleri k
-     where k.id::text = any(v_once_idler) or (jsonb_typeof(k.planlama) = 'object' and k.planlama ->> 'tip' = 'Üretim' and k.planlama ->> 'referansNo' = v_no)
+     where k.id::text = any(v_once_idler) or (jsonb_typeof(k.planlama) = 'object' and k.planlama ->> 'tip' = 'Üretim' and btrim(k.planlama ->> 'referansNo') = v_no)
     union all select u.rezervasyon_siparis_id::text from public.uretim u where u.id::text = v_id
     union all select r.siparis_id::text from public.stok_rezervasyonlari r where r.uretim_no = v_no) q
    where coalesce(s, '') <> '';
@@ -670,7 +687,7 @@ begin
   select coalesce(array_agg(distinct x order by x), '{}'::text[]) into v_idler from (
     select unnest(v_once_idler) as x
     union select k.id::text from public.siparis_kalemleri k
-     where jsonb_typeof(k.planlama) = 'object' and k.planlama ->> 'tip' = 'Üretim' and k.planlama ->> 'referansNo' = v_no
+     where jsonb_typeof(k.planlama) = 'object' and k.planlama ->> 'tip' = 'Üretim' and btrim(k.planlama ->> 'referansNo') = v_no
     union select coalesce(h.kalem_id, h.gecmis_kalem_id)::text from public.stk_hareket h
      where h.fis_id in (select h2.fis_id from public.stk_hareket h2 where h2.uretim_id = v_id and not h2.iptal
                         union select f.id from public.stk_fis f where f.uretim_id = v_id and not f.iptal)
@@ -682,14 +699,18 @@ begin
   if exists (select 1 from jsonb_array_elements(v_kalem) x join public.siparis_kalemleri k on k.id::text = x ->> 'id'
               where coalesce(x ->> 'siparis_id', '') <> k.siparis_id::text
                  or (jsonb_typeof(x -> 'planlama') = 'object' and nullif(x -> 'planlama' ->> 'referansNo', '') is not null
-                     and (x -> 'planlama' ->> 'referansNo') is distinct from (case when jsonb_typeof(k.planlama) = 'object' then k.planlama ->> 'referansNo' end)))
+                     and btrim(x -> 'planlama' ->> 'referansNo') is distinct from (case when jsonb_typeof(k.planlama) = 'object' then btrim(k.planlama ->> 'referansNo') end)))
      or exists (
        select 1 from (
-         select k.siparis_id::text sid, round(sum((o ->> 'miktar')::numeric), 6) once_t, 0::numeric sonra_t
-           from jsonb_array_elements(v_once) o join public.siparis_kalemleri k on k.id::text = o ->> 'id' group by k.siparis_id
+         -- kapanış 6 (inceleme #404 bulgu 3): korunum sipariş başına değil [sipariş, ürün, renk, beden] başına (sunucudaki kalemden) —
+         -- birleştirme yalnız aynı modelin bölünmüş parçalarını toplar; miktarı başka ürün / renk / beden kalemine taşımak burada durur.
+         select jsonb_build_array(k.siparis_id::text, k.urun_id::text, lower(btrim(coalesce(k.renk, ''))), lower(btrim(coalesce(k.beden, '')))) sid,
+                round(sum((o ->> 'miktar')::numeric), 6) once_t, 0::numeric sonra_t
+           from jsonb_array_elements(v_once) o join public.siparis_kalemleri k on k.id::text = o ->> 'id' group by 1
          union all
-         select k.siparis_id::text, 0, round(sum((x ->> 'miktar')::numeric), 6)
-           from jsonb_array_elements(v_kalem) x join public.siparis_kalemleri k on k.id::text = x ->> 'id' group by k.siparis_id) t
+         select jsonb_build_array(k.siparis_id::text, k.urun_id::text, lower(btrim(coalesce(k.renk, ''))), lower(btrim(coalesce(k.beden, '')))),
+                0, round(sum((x ->> 'miktar')::numeric), 6)
+           from jsonb_array_elements(v_kalem) x join public.siparis_kalemleri k on k.id::text = x ->> 'id' group by 1) t
        group by sid having sum(once_t) <> sum(sonra_t)) then
     raise exception 'KR132: Plan geri alma yükü kalemleri siparişler arasında taşıyor ya da başka bir üretime bağlıyor — hiçbir kayıt değişmedi' using errcode = 'KR132';
   end if;
@@ -705,13 +726,17 @@ begin
               where jsonb_typeof(x -> 'planlama') = 'object' and nullif(btrim(coalesce(x -> 'planlama' ->> 'referansNo', '')), '') is not null
                 and (jsonb_typeof(k.planlama) is distinct from 'object' or (x -> 'planlama' ->> 'tip') is distinct from (k.planlama ->> 'tip')))
      or exists (select 1 from (
-         select jsonb_build_array(k.planlama ->> 'tip', btrim(k.planlama ->> 'referansNo')) g, k.miktar::numeric once_m, 0::numeric sonra_m
+         -- kapanış 6 (bulgu 3): grup [tip, numara, ürün, renk, beden] — sunucudaki kalemden; aynı plana bağlı farklı modelin miktarı
+         -- birbirine aktarılamaz.
+         select jsonb_build_array(k.planlama ->> 'tip', btrim(k.planlama ->> 'referansNo'), k.urun_id::text, lower(btrim(coalesce(k.renk, ''))), lower(btrim(coalesce(k.beden, '')))) g,
+                k.miktar::numeric once_m, 0::numeric sonra_m
            from jsonb_array_elements(v_once) o join public.siparis_kalemleri k on k.id::text = o ->> 'id'
           where jsonb_typeof(k.planlama) = 'object' and nullif(btrim(coalesce(k.planlama ->> 'referansNo', '')), '') is not null
             and not (k.planlama ->> 'tip' = 'Üretim' and btrim(k.planlama ->> 'referansNo') = v_no)
          union all
-         select jsonb_build_array(x -> 'planlama' ->> 'tip', btrim(x -> 'planlama' ->> 'referansNo')), 0, (x ->> 'miktar')::numeric
-           from jsonb_array_elements(v_kalem) x
+         select jsonb_build_array(x -> 'planlama' ->> 'tip', btrim(x -> 'planlama' ->> 'referansNo'), k.urun_id::text, lower(btrim(coalesce(k.renk, ''))), lower(btrim(coalesce(k.beden, '')))),
+                0, (x ->> 'miktar')::numeric
+           from jsonb_array_elements(v_kalem) x join public.siparis_kalemleri k on k.id::text = x ->> 'id'
           where jsonb_typeof(x -> 'planlama') = 'object' and nullif(btrim(coalesce(x -> 'planlama' ->> 'referansNo', '')), '') is not null) t
        group by g having round(sum(once_m), 6) <> round(sum(sonra_m), 6)) then
     raise exception 'KR132: Plan geri alma yükü başka bir planın (üretim / satınalma) kalemine dokunuyor — bağı silinemez, boşaltılamaz, tipi ya da miktarı değiştirilemez. Hiçbir kayıt değişmedi'
@@ -726,7 +751,7 @@ begin
     raise exception 'KR130: Geri alınacak kalem sunucuda yok — siparişi yenileyip yeniden deneyin. Hiçbir kayıt değişmedi' using errcode = 'KR130';
   end if;
   select string_agg(k.id::text, ', ' order by k.id) into v_hata from public.siparis_kalemleri k
-   where jsonb_typeof(k.planlama) = 'object' and k.planlama ->> 'tip' = 'Üretim' and k.planlama ->> 'referansNo' = v_no and not k.id::text = any(v_once_idler);
+   where jsonb_typeof(k.planlama) = 'object' and k.planlama ->> 'tip' = 'Üretim' and btrim(k.planlama ->> 'referansNo') = v_no and not k.id::text = any(v_once_idler);
   if v_hata is not null then
     raise exception 'KR131: Üretim % için bu ekranda görünmeyen bağlı kalem var (kalem %) — siparişi yenileyip yeniden deneyin. Hiçbir kayıt değişmedi', v_no, v_hata
       using errcode = 'KR131';
@@ -745,7 +770,7 @@ begin
   end if;
   delete from public.stok_rezervasyonlari r where r.id::text = any(v_rez);
   if exists (select 1 from public.siparis_kalemleri k
-              where jsonb_typeof(k.planlama) = 'object' and k.planlama ->> 'tip' = 'Üretim' and k.planlama ->> 'referansNo' = v_no) then
+              where jsonb_typeof(k.planlama) = 'object' and k.planlama ->> 'tip' = 'Üretim' and btrim(k.planlama ->> 'referansNo') = v_no) then
     raise exception 'KR131: Üretim % silindi ama bağlı kalem kaldı — işlem geri alındı, hiçbir kayıt değişmedi; siparişi yenileyip yeniden deneyin', v_no
       using errcode = 'KR131';
   end if;
@@ -766,7 +791,7 @@ grant execute on function public.uretim_plan_geri_al(jsonb) to authenticated;
 -- çalışmaya devam etsin. Amaç: eski istemci yeni planı bozamamalı veya fazla üretim oluşturamamalı; güvenli olmayan yazma açık hatayla
 -- durmalı. Bakım penceresi ek önlem olarak kalsın."
 --
--- NEDEN: 1.744.209 öncesi (yayındaki 1.744.186 dahil; geri dönüş 1.744.210) planlamayı üç ayrı REST isteğiyle yazar (POST uretim → rpc/alt_yaz siparis_kalemleri →
+-- NEDEN: 1.744.221 öncesi (yayındaki 1.744.186 dahil; geri dönüş 1.744.222) planlamayı üç ayrı REST isteğiyle yazar (POST uretim → rpc/alt_yaz siparis_kalemleri →
 -- stok_rezervasyonlari), kilit ve önceki hâl denetimi yoktur. Ölçüm (168 §6.5, O5): bayat eski ekran, yeni istemcinin açtığı emrin
 -- kalem bağını kendi açtığı emre çevirdi; sunucuda iki emir, siparişin iki katı üretim kaldı. Yeni istemcinin denetimi (kalemOnce, kilit)
 -- yalnız uretim_planla içinde; eski yolun yazmasını göremez. Koruma bu yüzden TABLO düzeyinde: planlama bağını, siparişe bağlı emri ve
@@ -782,7 +807,7 @@ grant execute on function public.uretim_plan_geri_al(jsonb) to authenticated;
 --          siparişi) siliniyor. Sipariş silme / iptal (fis_bag_coz) önce emrin sipariş bağını çözer → o yol takılmaz.
 --   KR138  ESKİ YOLDAN AYRI EMİR: siparişe bağlı (rezervasyon_siparis_id dolu) üretim emri uretim_planla dışından ekleniyor ya da var olan
 --          emir sonradan bir siparişe bağlanıyor / başka siparişe çevriliyor. İstisna: hurda telafisi (hurda_telafisi_mi) — kaynak emrin
---          yerine geçen ek emirdir, planlama değildir (084, 209'da de REST ile açılır).
+--          yerine geçen ek emirdir, planlama değildir (084, 221'de de REST ile açılır).
 --   KR139  ESKİ YOLDAN EMİR REZERVASYONU: üretim numaralı (uretim_no dolu) stok rezervasyonu satırı uretim_planla dışından ekleniyor ya da
 --          var olan satırın emri / siparişi değiştiriliyor. (Eski yol emri açamasa da rezervasyonu ayrı istekle yollar; aynı numaralı emir
 --          başka cihazda varsa ikinci kez rezerve ederdi.)
@@ -793,7 +818,7 @@ grant execute on function public.uretim_plan_geri_al(jsonb) to authenticated;
 -- Var olan satırın "upsert"i (PostgREST / alt_yaz `insert … on conflict (id) do update`): BEFORE INSERT önerilen satırı görür, yalnız
 -- gönderilen sütunlar dolu olur. Kimlik zaten varsa INSERT denetimi atlanır; asıl karar BEFORE UPDATE'te gerçek eski satırla verilir.
 --
--- SERBEST KALAN (ölçüldü, 168 §7): 1.744.209'nin plan kaydı ve plan geri alma işlevleri (bayrak); eski istemcinin plan geri alması
+-- SERBEST KALAN (ölçüldü, 168 §7): 1.744.221'in plan kaydı ve plan geri alma işlevleri (bayrak); eski istemcinin plan geri alması
 -- (rpc/uretim_sil → emir yok → bağı boşaltma serbest; rezervasyon silme serbest); sipariş düzenleme (bağ aynı kalır); teslim / proses /
 -- İşi Ver (bağa dokunmaz; rezervasyonun yalnız tüketileni değişir); hurda telafisi; sipariş iptali ve silme (fis_bag_coz); geçersiz
 -- (emri silinmiş) bağın temizlenmesi; bağsız (stoğa) üretim açma.
@@ -825,7 +850,7 @@ begin
     if exists (select 1 from public.siparis_kalemleri k where k.id = new.id) then return new; end if;
     v_yeni := public.pln_uretim_ref(new.planlama);
     if v_yeni is not null then
-      raise exception 'KR135: Eski sürümün planlama yolu durduruldu — kalem % yeni satır olarak üretim % bağıyla eklenemez. Planlama yalnız 1.744.209 ve sonrası ile, sunucu işlemiyle yapılır — uygulamayı yenileyip güncel sürüme geçin. Hiçbir kayıt değişmedi', new.id, v_yeni
+      raise exception 'KR135: Eski sürümün planlama yolu durduruldu — kalem % yeni satır olarak üretim % bağıyla eklenemez. Planlama yalnız 1.744.221 ve sonrası ile, sunucu işlemiyle yapılır — uygulamayı yenileyip güncel sürüme geçin. Hiçbir kayıt değişmedi', new.id, v_yeni
         using errcode = 'KR135';
     end if;
     return new;
@@ -833,8 +858,8 @@ begin
   v_eski := public.pln_uretim_ref(old.planlama);
   if tg_op = 'DELETE' then
     if v_eski is not null and exists (select 1 from public.uretim u
-                                       where u.siparis_no = v_eski and u.rezervasyon_siparis_id::text = old.siparis_id::text) then
-      raise exception 'KR137: Planlı kalem silinemez — kalem %, üretim % bu siparişe bağlı duruyor. Önce planı geri alın (Üretim → sil); eski sürümdeyseniz uygulamayı yenileyip 1.744.209 ve sonrasına geçin. Hiçbir kayıt değişmedi', old.id, v_eski
+                                       where btrim(u.siparis_no) = v_eski and u.rezervasyon_siparis_id::text = old.siparis_id::text) then
+      raise exception 'KR137: Planlı kalem silinemez — kalem %, üretim % bu siparişe bağlı duruyor. Önce planı geri alın (Üretim → sil); eski sürümdeyseniz uygulamayı yenileyip 1.744.221 ve sonrasına geçin. Hiçbir kayıt değişmedi', old.id, v_eski
         using errcode = 'KR137';
     end if;
     return old;
@@ -843,19 +868,42 @@ begin
   v_yeni := public.pln_uretim_ref(new.planlama);
   v_yeni_dolu := jsonb_typeof(new.planlama) = 'object' and nullif(btrim(coalesce(new.planlama ->> 'referansNo', '')), '') is not null;
   if v_eski is null and v_yeni is not null then
-    raise exception 'KR135: Eski sürümün planlama yolu durduruldu — kalem % için üretim % bağı yalnız sunucu işlemiyle yazılır. Planlama yalnız 1.744.209 ve sonrası ile yapılır — uygulamayı yenileyip güncel sürüme geçin. Hiçbir kayıt değişmedi', new.id, v_yeni
+    raise exception 'KR135: Eski sürümün planlama yolu durduruldu — kalem % için üretim % bağı yalnız sunucu işlemiyle yazılır. Planlama yalnız 1.744.221 ve sonrası ile yapılır — uygulamayı yenileyip güncel sürüme geçin. Hiçbir kayıt değişmedi', new.id, v_yeni
       using errcode = 'KR135';
   end if;
   if v_eski is not null and v_yeni_dolu and v_yeni is distinct from v_eski then
-    raise exception 'KR136: Kalemin üretim bağı başka plana çevrilemez — kalem %: sunucuda üretim %, gelen %. Bu ekran bayat ya da eski sürüm — sayfayı yenileyin; eski sürümdeyseniz 1.744.209 ve sonrasına geçin. Hiçbir kayıt değişmedi', new.id, v_eski,
+    raise exception 'KR136: Kalemin üretim bağı başka plana çevrilemez — kalem %: sunucuda üretim %, gelen %. Bu ekran bayat ya da eski sürüm — sayfayı yenileyin; eski sürümdeyseniz 1.744.221 ve sonrasına geçin. Hiçbir kayıt değişmedi', new.id, v_eski,
       coalesce(new.planlama ->> 'tip', '?') || ' ' || coalesce(new.planlama ->> 'referansNo', '?')
       using errcode = 'KR136';
+  end if;
+  -- KR144 PLANLI KALEMİN İÇERİĞİ (kapanış 6, bağımsız inceleme #404 bulgu 1). Önce tetikleyici yalnız `planlama` sütununda çalışıyordu:
+  -- eski istemci (ya da doğrudan REST alt_yaz) bağı aynı bırakıp planlı kalemin miktarını 10 → 5 yapabiliyor, ayrıca 5'lik bağsız kalem
+  -- ekleyip onu yeniden planlatabiliyordu → 10'luk sipariş için 15 üretim. Ürün / renk / beden / sipariş değiştirmek de aynı sonucu verir
+  -- (emir eski modeli üretirken talep başka modele geçer). Kural: kalemin Üretim bağı var VE o emir hâlâ BU siparişe bağlıysa
+  -- (rezervasyon_siparis_id = kalemin siparişi) bu alanlar yalnız planlama işlevleriyle değişir. Emir silinmiş / siparişten çözülmüşse
+  -- (eski istemcinin geri alması önce emri siler; sipariş iptali fis_bag_coz önce emir bağını çözer) serbest.
+  -- RENK ADI DEĞİŞİKLİĞİ (tanim_renk_ad_degistir, B1): bütün kalemlerde rengi yeniden adlandırır; aynı işlemde ÖNCE tanim_ad_gecmisi'ne
+  -- [eski_nrm → yeni_ad] yazar. Bu işlemde yazılmış (zaman = now(), işlem başlangıcı) ve tam bu eşlemeyi taşıyan kayıt varsa renk
+  -- değişikliği serbest — ad değişikliği aynı rengin yeni adıdır, talep başka renge geçmez (emrin rengi de aynı işlemde değişir).
+  if v_eski is not null
+     and (new.miktar::numeric is distinct from old.miktar::numeric
+          or new.urun_id::text is distinct from old.urun_id::text
+          or lower(btrim(coalesce(new.beden, ''))) is distinct from lower(btrim(coalesce(old.beden, '')))
+          or new.siparis_id::text is distinct from old.siparis_id::text
+          or (lower(btrim(coalesce(new.renk, ''))) is distinct from lower(btrim(coalesce(old.renk, '')))
+              and not (to_regclass('public.tanim_ad_gecmisi') is not null
+                       and exists (select 1 from public.tanim_ad_gecmisi t
+                                    where t.zaman = now() and t.eski_nrm = public.stk_nrm(old.renk) and t.yeni_ad = new.renk))))
+     and exists (select 1 from public.uretim u where btrim(u.siparis_no) = v_eski and u.rezervasyon_siparis_id::text = old.siparis_id::text) then
+    raise exception 'KR144: Planlı kalemin miktarı / ürünü / rengi / bedeni değiştirilemez — kalem %, üretim % bu siparişe bağlı (sunucuda % adet). Önce planı geri alın, sonra değiştirip yeniden planlayın; eski sürümdeyseniz uygulamayı yenileyip 1.744.221 ve sonrasına geçin. Hiçbir kayıt değişmedi',
+      old.id, v_eski, old.miktar using errcode = 'KR144';
   end if;
   return new;
 end $$;
 revoke all on function public.pln_bag_koru() from public, anon, authenticated;
 drop trigger if exists pln_bag_koru on public.siparis_kalemleri;
-create trigger pln_bag_koru before insert or update of planlama or delete on public.siparis_kalemleri
+-- kapanış 6: sütun listesi yok — KR144 miktar / ürün / renk / beden / sipariş değişikliğini de görmeli (bağ aynı kalırken).
+create trigger pln_bag_koru before insert or update or delete on public.siparis_kalemleri
   for each row execute function public.pln_bag_koru();
 
 create or replace function public.pln_emir_koru() returns trigger
@@ -869,7 +917,7 @@ begin
   elsif new.rezervasyon_siparis_id::text is not distinct from old.rezervasyon_siparis_id::text then
     return new;
   end if;
-  raise exception 'KR138: Siparişe bağlı üretim emri yalnız planlama işlemiyle açılır / bağlanır (üretim %, sipariş %). Eski sürümün planlama yolu ya da çöpten / yedekten geri yükleme durduruldu: aynı sipariş için ikinci üretim oluşmasın. Siparişten yeniden planlayın; eski sürümdeyseniz uygulamayı yenileyip 1.744.209 ve sonrasına geçin. Hiçbir kayıt değişmedi',
+  raise exception 'KR138: Siparişe bağlı üretim emri yalnız planlama işlemiyle açılır / bağlanır (üretim %, sipariş %). Eski sürümün planlama yolu ya da çöpten / yedekten geri yükleme durduruldu: aynı sipariş için ikinci üretim oluşmasın. Siparişten yeniden planlayın; eski sürümdeyseniz uygulamayı yenileyip 1.744.221 ve sonrasına geçin. Hiçbir kayıt değişmedi',
     coalesce(new.siparis_no, new.id::text), new.rezervasyon_siparis_id
     using errcode = 'KR138';
 end $$;
@@ -889,7 +937,7 @@ begin
   elsif new.uretim_no is not distinct from old.uretim_no and new.siparis_id::text is not distinct from old.siparis_id::text then
     return new;
   end if;
-  raise exception 'KR139: Üretim rezervasyonu yalnız planlama işlemiyle yazılır (rezervasyon %, üretim %). Eski sürümün planlama yolu ya da geri yükleme durduruldu: aynı emir ikinci kez rezerve edilmesin. Eski sürümdeyseniz uygulamayı yenileyip 1.744.209 ve sonrasına geçin. Hiçbir kayıt değişmedi',
+  raise exception 'KR139: Üretim rezervasyonu yalnız planlama işlemiyle yazılır (rezervasyon %, üretim %). Eski sürümün planlama yolu ya da geri yükleme durduruldu: aynı emir ikinci kez rezerve edilmesin. Eski sürümdeyseniz uygulamayı yenileyip 1.744.221 ve sonrasına geçin. Hiçbir kayıt değişmedi',
     new.id, new.uretim_no
     using errcode = 'KR139';
 end $$;

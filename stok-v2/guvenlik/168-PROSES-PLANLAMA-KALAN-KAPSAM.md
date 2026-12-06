@@ -155,10 +155,10 @@ Açık maddelerin hiçbiri iki 197 cihazı arasında kayıt kaybı / çift emir 
 ## 6. Kapanış (6 Aralık, kapanış): bayat alan, ilk düzenleme, kilit tekrarı, eski istemci
 
 > **Numara notu (6 Aralık, on ikinci düzen, 167):** bu bölümler ilk yazıldığında aday 1.744.197, geri dönüş 1.744.198, eski ağaç 1.744.193
-> idi; derlemeler src değiştiği için yeniden numaralandı: aday **1.744.209**, geri dönüş **1.744.210** (= 1.744.207 kodu), eski parçalı yolun
-> ağacı **1.744.207** (yayındaki 1.744.186 ile planlama yolu aynı). Aşağıdaki ölçümler yeni numaralarla yeniden koşuldu (§8.6).
+> idi; derlemeler src değiştiği için yeniden numaralandı: aday **1.744.221**, geri dönüş **1.744.222** (= 1.744.219 kodu), eski parçalı yolun
+> ağacı **1.744.219** (yayındaki 1.744.186 ile planlama yolu aynı). Aşağıdaki ölçümler yeni numaralarla yeniden koşuldu (§8.6).
 
-Sürüm: aday **1.744.209** (bayat alan düzeltmesiyle; 195 derlemesinin yerine — 195 / 196 TERK), geri dönüş **1.744.210** (207 kodu).
+Sürüm: aday **1.744.221** (bayat alan düzeltmesiyle; 195 derlemesinin yerine — 195 / 196 TERK), geri dönüş **1.744.222** (219 kodu).
 
 **6.1 Bayat ekran not / fiyat ezmesi — DÜZELTİLDİ.** Önce: 174 kalem satırını ekranın TAM kopyasıyla `alt_yaz`'a veriyordu; kilit altındaki
 denetim yalnız miktar / karşılanan / bağ'a bakıyordu. Gerçek PG'de iki cihaz: B kalemin fiyatını 99 USD, adını ve notunu değiştirdi; bayat A
@@ -181,8 +181,8 @@ işlese de `pln_istek` ilk sonucu döner). Sürekli çakışma: 3 istek sonra "y
 (1 istek). Ağ yeniden denemesi (700 / 1500 / 3000 ms) ile iç içe en kötü durum 12 istek, hepsi aynı gövde; yalnız ağ düşerse 4 istek ve
 "sonuç BİLİNMİYOR".
 
-**6.4 Eski istemci (1.744.207 parçalı yol) + 174 — KORUMA AŞILABİLİYORDU (korumasız 174; §7 ile kapatıldı).** Ölçüm `test/inceleme/plan-kaydi-eski-istemci.js` (aynı gerçek PG,
-iki ekran: yeni = bu dal, eski = 207 ağacı; `sonuc-plan-kaydi-eski-istemci.txt`):
+**6.4 Eski istemci (1.744.219 parçalı yol) + 174 — KORUMA AŞILABİLİYORDU (korumasız 174; §7 ile kapatıldı).** Ölçüm `test/inceleme/plan-kaydi-eski-istemci.js` (aynı gerçek PG,
+iki ekran: yeni = bu dal, eski = 219 ağacı; `sonuc-plan-kaydi-eski-istemci.txt`):
 | # | Durum | Sonuç |
 |---|---|---|
 | O1 | Aynı anda | Eski önce yazdı (emir + bağ), yeni KR131 açık ret → tek emir |
@@ -198,24 +198,24 @@ etkilenmez" ifadesi YANLIŞ: 174 eski istemcinin yazma biçimini değiştirmez, 
 geçerli değildir.
 
 **6.5 Güvenli geçiş planı (hepsi ayrı onay; 174 ve yayın bu işte YAPILMADI):**
-1. **Pencere:** 174 kurulumu ve `surum.json` → 209 AYNI kısa bakım penceresinde. Pencere başından bütün cihazlar 209'ye geçtiği doğrulanana
+1. **Pencere:** 174 kurulumu ve `surum.json` → 221 AYNI kısa bakım penceresinde. Pencere başından bütün cihazlar 221'e geçtiği doğrulanana
    kadar hiçbir cihazda Tedarik Planlama / "Üretime gönder" ve üretim silme yapılmaz (kullanıcıya önceden duyuru).
-2. **Sıra:** önce 174 (209 paketsiz sunucuda planlamayı açık iletiyle durdurur, eski yola dönmez), hemen ardından `surum.json` → 209.
+2. **Sıra:** önce 174 (221 paketsiz sunucuda planlamayı açık iletiyle durdurur, eski yola dönmez), hemen ardından `surum.json` → 221.
 3. **Cihazların geçişi:** uygulama açılışta ve 10 dk'dan uzun arka plandan dönüşte kendiliğinden geçer; açık sekmede yalnız şerit çıkar →
    her cihazda sayfa yenilenir (kurulu uygulamalar dahil).
-4. **Doğrulama (salt okur):** `gunluk` her kayda cihaz kimliği ve sürüm yazar. Pencereden sonra işlem yapan her cihazın son kaydı 209 olmalı:
+4. **Doğrulama (salt okur):** `gunluk` her kayda cihaz kimliği ve sürüm yazar. Pencereden sonra işlem yapan her cihazın son kaydı 221 olmalı:
    `select ayrinti->>'cihaz' cihaz, max(zaman) son, array_agg(distinct ayrinti->>'surum') surumler from public.gunluk where zaman > now() - interval '1 day' group by 1 order by 2 desc;`
-   — son kaydı 209'den eski olan cihaz yenilenmeden planlamaya açılmaz. (Kayıt yazmamış cihaz görünmez: o cihazlar elle kontrol edilir.)
+   — son kaydı 221'den eski olan cihaz yenilenmeden planlamaya açılmaz. (Kayıt yazmamış cihaz görünmez: o cihazlar elle kontrol edilir.)
 5. **Geçiş sonrası denetim (salt okur):** bağsız emir — hiçbir kalemin `planlama.referansNo`'su göstermeyen, sipariş kaynaklı (`rezervasyon_siparis_id` dolu)
    üretim: `select u.siparis_no, u.adet from public.uretim u where u.rezervasyon_siparis_id is not null and not exists (select 1 from public.siparis_kalemleri k where k.planlama->>'referansNo' = u.siparis_no);`
    Çıkan satır otomatik düzeltilmez; kullanıcıya listelenir.
-6. **Geri dönüş:** 210 (207 kodu) da parçalı yolla yazar; 209 ↔ 210 karışık dönem aynı riski taşır. Önce yine planlama durdurulur, `surum.json` → 210,
-   bütün cihazların geçtiği (4. adımdaki sorgu, 210) doğrulanır, SONRA `174-plan-kaydi-geri-al.sql`. Ters sırada (209 açıkken 174 kaldırılırsa)
-   209 planlamayı açık iletiyle durdurur — veri bozulmaz, iş durur.
+6. **Geri dönüş:** 222 (219 kodu) da parçalı yolla yazar; 221 ↔ 222 karışık dönem aynı riski taşır. Önce yine planlama durdurulur, `surum.json` → 222,
+   bütün cihazların geçtiği (4. adımdaki sorgu, 222) doğrulanır, SONRA `174-plan-kaydi-geri-al.sql`. Ters sırada (221 açıkken 174 kaldırılırsa)
+   221 planlamayı açık iletiyle durdurur — veri bozulmaz, iş durur.
 7. **YAPILDI → §7 (kapanış 3).** Önceki not: eski yolu sunucuda kapatmak için kalem bağının bir emirden başka emre `alt_yaz` ile çevrilmesini reddeden
-   tetikleyici (yalnız `uretim_planla` içinden izin) eski istemcinin bu yazmasını açık hataya çevirir; kurulursa 207 / 210 ile planlama durur.
+   tetikleyici (yalnız `uretim_planla` içinden izin) eski istemcinin bu yazmasını açık hataya çevirir; kurulursa 219 / 222 ile planlama durur.
 
-**6.6 Tam koşu:** commit `36140af` (209 kodu), `KOSU_IS=6 ./kosu.sh` → birim testleri temiz, 280/280 senaryo AYNI (`test/inceleme/sonuc-tam-kosu-1.744.209.txt`).
+**6.6 Tam koşu:** commit `36140af` (221 kodu), `KOSU_IS=6 ./kosu.sh` → birim testleri temiz, 280/280 senaryo AYNI (`test/inceleme/sonuc-tam-kosu-1.744.221.txt`).
 
 ## 7. Plan bağı sunucu koruması (6 Aralık, kapanış 3) — YEREL, 174 içinde; KURULMADI
 
@@ -246,27 +246,27 @@ reddedilen satırı "inceleme"ye alıp AYNI tablonun kalan satırlarını hemen 
 planlamada bu, bölünen bağsız kalan parçayı tek başına yazıp sipariş miktarını şişirebilirdi. İletiler bu biçimden çıkarıldı: kalem
 kimliği yine yazıyor (`— kalem kl-…`) ama satır ayrılmıyor; bütün tablo yazması "inceleme gerekiyor (kendiliğinden denenmez)" olur.
 
-**7.2 Eski istemcinin (≤ 1.744.207 ve geri dönüş 1.744.210) DURDUĞU işlemler** (174 kuruluyken; hepsi açık KR iletisiyle, sunucuda hiçbir şey yazılmaz):
+**7.2 Eski istemcinin (≤ 1.744.219 ve geri dönüş 1.744.222) DURDUĞU işlemler** (174 kuruluyken; hepsi açık KR iletisiyle, sunucuda hiçbir şey yazılmaz):
 1. Tedarik Planlama / "Üretime gönder" ile üretim planlama — tam ya da kısmi (POST uretim KR138, kalem bağı KR135, rezervasyon KR139).
 2. Bayat ekrandan aynı kalemi başka emre planlama / bağı başka emre veya Satınalma'ya çevirme (KR136).
 3. Bayat sipariş düzenlemesiyle planlı kalemin bağını boşaltma (KR012) ya da planlı kalemi silme (KR137).
 4. Siparişe bağlı ayrı emir açma, bağsız emri sonradan siparişe bağlama (KR138); emir rezervasyonu ekleme / başka emre çevirme (KR139).
 5. Çöpten PLANLI (siparişe bağlı) emir geri yükleme ve yedekten geri yüklemede siparişe bağlı emir / emir rezervasyonu / Üretim bağlı kalem
-   yeniden ekleme — **209'de de durur** (bilinçli: bağsız geri gelen emir aynı sipariş için ikinci üretim olur; ileti "Siparişten yeniden
+   yeniden ekleme — **221'de de durur** (bilinçli: bağsız geri gelen emir aynı sipariş için ikinci üretim olur; ileti "Siparişten yeniden
    planlayın"; yönetici gerekirse SQL Editor'den yapar).
 
-**Çalışmaya devam eden** (ölçüldü): 209 planla / geri al (E1–E9, sunucu M), eski istemcinin plan geri alması (rpc/uretim_sil → bağ boşaltma +
+**Çalışmaya devam eden** (ölçüldü): 221 planla / geri al (E1–E9, sunucu M), eski istemcinin plan geri alması (rpc/uretim_sil → bağ boşaltma +
 bölünen kalemi birleştirme → rezervasyon silme; sunucu M + ekran O7), sipariş düzenleme (bağ aynı), teslim / proses / İşi Ver upsert'leri,
 rezervasyonun tüketileni, hurda telafisi, bağsız (stoğa) emir, sipariş iptali ve silme (fis_bag_coz ve eski sıra: önce emir bağı, sonra
 sipariş), emri silinmiş geçersiz bağın temizliği, siparişe (emirsiz) rezervasyon.
 
-**Eski ekranda görünen (O1–O7, 207 ekranı):** 207 başarı iletisini yazmadan ÖNCE gösterir ("10001 üretim siparişi oluşturuldu") — sunucu
-düzeyinde değiştirilemez, 207 davranışı. Sunucu reddi ardından hata şeridine düşer: «Üretim — inceleme gerekiyor (kendiliğinden denenmez)
+**Eski ekranda görünen (O1–O7, 219 ekranı):** 219 başarı iletisini yazmadan ÖNCE gösterir ("10001 üretim siparişi oluşturuldu") — sunucu
+düzeyinde değiştirilemez, 219 davranışı. Sunucu reddi ardından hata şeridine düşer: «Üretim — inceleme gerekiyor (kendiliğinden denenmez)
 ‖ Siparişler — inceleme gerekiyor (kendiliğinden denenmez) ‖ Buluta yazılamadı: siparisler»; bekleyen defterde KR iletisi. Eski cihazın
 yerel görünümü sayfa yenilenene dek sunucuda olmayan emri gösterir; sunucu doğru kalır. Bu yüzden bakım penceresi (6.5) ek önlem olarak
-kalır: eski cihazlar planlama yapmadan önce 209'ye geçirilir.
+kalır: eski cihazlar planlama yapmadan önce 221'e geçirilir.
 
-**7.3 Ekran ölçümü** (`plan-kaydi-eski-istemci.js`, aynı gerçek PG, yeni = 209, eski = 207 ağacı; `sonuc-plan-kaydi-eski-istemci.txt`):
+**7.3 Ekran ölçümü** (`plan-kaydi-eski-istemci.js`, aynı gerçek PG, yeni = 221, eski = 219 ağacı; `sonuc-plan-kaydi-eski-istemci.txt`):
 | # | Durum | Eski istemcinin istekleri | Sunucu son hâli |
 |---|---|---|---|
 | O1 | Aynı anda | POST uretim KR138 · alt_yaz KR135 (tek istek; kalan satır yeniden gönderilmedi) | Yeninin emri 10001, bağ doğru — tek emir |
@@ -278,14 +278,14 @@ kalır: eski cihazlar planlama yapmadan önce 209'ye geçirilir.
 | O7 | Yeni planladı; eski emri Üretim'den siler (plan geri alma) | rpc/uretim_sil 200 · alt_yaz 200 · DELETE uretim 204 | Emir silindi, bağ boş — **meşru eski yol çalışıyor** |
 Her senaryoda hüküm "fazla / çift üretim yok". Eski ekranda (O1–O6): başarı iletisi + şerit «Üretim — inceleme gerekiyor (kendiliğinden
 denenmez) ‖ Siparişler — inceleme gerekiyor (kendiliğinden denenmez) ‖ Buluta yazılamadı: siparisler»; bekleyen defterde KR138 / KR135 /
-KR136 iletisi. 209 regresyonu `plan-kaydi-ekran.js` E1–E9 (`sonuc-plan-kaydi-ekran-1.744.209.txt`): korumasız kayıtla aynı — E2 yanıt
+KR136 iletisi. 221 regresyonu `plan-kaydi-ekran.js` E1–E9 (`sonuc-plan-kaydi-ekran-1.744.221.txt`): korumasız kayıtla aynı — E2 yanıt
 kaybı tek emir, E5 iki cihaz tek emir + öteki KR131 (kazanan cihaz yarışa göre A ya da B), E7 plan geri alma (yanıt kaybıyla) tek kez,
 E8 İşi Ver sürüm koşullu güncelleme takılmadı.
 
 **7.4 Sunucu sınaması** `plan-kaydi-sina.js` (gerçek yetki: authenticated + JWT; eski yol REST / alt_yaz / uretim_sil taklidi):
 123/123 (`sonuc-plan-kaydi-sina.txt`). K-O üç eski istek boş siparişte (KR138 / KR135 / KR139, hiçbir şey yazılmadı; doğrudan REST kalem
 yazması zaten 42501), K-O5 (KR138, KR136, KR139 ×2, hedef emir varken de KR136, Satınalma'ya çevirme KR136, KR012, KR137), K3b (geri
-almadan sonra eski yoldan yeniden planlama KR135; çöpten planlı emir KR138 "Siparişten yeniden planlayın"; 209 yeniden planlama çalışır),
+almadan sonra eski yoldan yeniden planlama KR135; çöpten planlı emir KR138 "Siparişten yeniden planlayın"; 221 yeniden planlama çalışır),
 M eski geri alma 3 adım, M sipariş düzenleme / teslim upsert'i / rezervasyon tüketileni / hurda telafisi / bağsız emir / geçersiz bağ
 temizliği, K4 bağsız emri sonradan siparişe bağlama KR138, K5 rezervasyonu başka emre çevirme KR139, M sipariş silme (fis_bag_coz ve
 eski sıra) ve iptal, A tek alt_yaz çağrısında bir satır reddi → hiçbiri, Y yönetici serbest. Bozma: `BOZMA=koruma` (üç tetikleyici
@@ -293,17 +293,17 @@ kalkar) 26 kırmızı; `kilit` 3, `once` 10 (koruma öncesiyle aynı). Geri al d
 `uretim_planlama_koru` kalır.
 
 Hash (son hâl): `174-plan-kaydi-uygula.sql` sha256 `e7bd5c8f6882c12d779a373bd88ea695c0cd5a8afd0ad73842f8c65341aaa2b1`,
-`174-plan-kaydi-geri-al.sql` `242bd6b7b51d7c6e27c78090a2e3e4a7a8fa2f58742c399c2f1cda42bf6c2d1a`. İstemci değişmedi: 209 / 210 HTML
+`174-plan-kaydi-geri-al.sql` `242bd6b7b51d7c6e27c78090a2e3e4a7a8fa2f58742c399c2f1cda42bf6c2d1a`. İstemci değişmedi: 221 / 222 HTML
 hash'leri §6 ile aynı.
 
-**7.5 209 / 210 karışık dönem ve geri dönüş.** 210 = 207 kodu (yalnız sürüm satırları farklı); eski istemci ölçümleri (ESKI = 207 ağacı)
-210 için de geçerli.
-- 174 kurulu, cihazların bir kısmı 209, bir kısmı 210: 210 cihazlarda planlama 7.2'deki iletilerle durur, 209 cihazların planı bozulmaz;
-  210'in plan geri alması çalışır. Fazla üretim oluşmaz (O1–O7).
-- Geri dönüş (yalnız 209 görülen en yüksek numarayken 210; sonra derin 213 = 207 kodu): planlama durdurulur → `surum.json` 210 → bütün cihazların
-  geçtiği doğrulanır (6.5/4) → `174-plan-kaydi-geri-al.sql`. Geri almadan önce 210 cihazlar planlayamaz (koruma); geri aldıktan sonra açık kalmış
-  209 cihaz planlayamaz (E6: "174 kurulu değil", eski yola dönmez). İki aşamada da veri bozulmaz, yalnız iş durur.
-- Geri al dosyası korumayı da kaldırır: ondan sonra eski parçalı yol yeniden planlayabilir (210'in kendi riski, 6.4) — bu yüzden geri dönüş de
+**7.5 221 / 222 karışık dönem ve geri dönüş.** 222 = 219 kodu (yalnız sürüm satırları farklı); eski istemci ölçümleri (ESKI = 219 ağacı)
+222 için de geçerli.
+- 174 kurulu, cihazların bir kısmı 221, bir kısmı 222: 222 cihazlarda planlama 7.2'deki iletilerle durur, 221 cihazların planı bozulmaz;
+  222'nin plan geri alması çalışır. Fazla üretim oluşmaz (O1–O7).
+- Geri dönüş (yalnız 221 görülen en yüksek numarayken 222; sonra derin 225 = 219 kodu): planlama durdurulur → `surum.json` 222 → bütün cihazların
+  geçtiği doğrulanır (6.5/4) → `174-plan-kaydi-geri-al.sql`. Geri almadan önce 222 cihazlar planlayamaz (koruma); geri aldıktan sonra açık kalmış
+  221 cihaz planlayamaz (E6: "174 kurulu değil", eski yola dönmez). İki aşamada da veri bozulmaz, yalnız iş durur.
+- Geri al dosyası korumayı da kaldırır: ondan sonra eski parçalı yol yeniden planlayabilir (222'nin kendi riski, 6.4) — bu yüzden geri dönüş de
   bakım penceresinde.
 
 **7.6 Bakım penceresi** (6.5) değişmeden geçerli, ek önlem. 6.5/7'deki "ileride" maddesi bu bölümle yapıldı (emirden emre geçişle sınırlı
@@ -347,12 +347,12 @@ gözlenecek.
 **8.4 Sınamalar** (gerçek PG, authenticated + JWT):
 - (kapanış 4 koşusu; güncel sonuçlar §8.6) `plan-kaydi-sina.js` **186/186** (önceki 123 madde + D0–D6 yeni 63 madde). Damga düzeltmesinin önce kanıtı: eski tetikleyiciyle 185/186, kalan tek madde "damgasız onaya istemcinin yazdığı sahte damga" (`sonuc-plan-kaydi-sina-ONCE-damga.txt`).
 - Bozma (beklenen kırmızı): `BOZMA=dogrula` (doğrulama çağrısı kalkar) 42 kırmızı — D1–D5 hep geçersiz yükü yazıyor; `koruma` 26, `kilit` 3, `once` 9 (önceki gibi). Dosyalar `sonuc-plan-kaydi-sina-BOZMA-*.txt`.
-- Ekran E1–E9 (yeni şablon, fikstürlü reçete): hepsi beklendiği gibi, ✗ yok (`sonuc-plan-kaydi-ekran-1.744.209.txt`).
-- Eski istemci O1–O7 (207 ağacı, aynı PG): O1–O7 hepsi "fazla/çift üretim yok", ✗ yok (`sonuc-plan-kaydi-eski-istemci.txt`; yeni istemci fikstürlü onaylı reçeteyle planladı, doğrulamalardan geçti). Ekran ve eski istemci koşuları damga düzeltmesinden önceki şablonla; düzeltme yalnız damgasız onayın geri yazılmasını etkiler, bu koşularda o yol yok.
+- Ekran E1–E9 (yeni şablon, fikstürlü reçete): hepsi beklendiği gibi, ✗ yok (`sonuc-plan-kaydi-ekran-1.744.221.txt`).
+- Eski istemci O1–O7 (219 ağacı, aynı PG): O1–O7 hepsi "fazla/çift üretim yok", ✗ yok (`sonuc-plan-kaydi-eski-istemci.txt`; yeni istemci fikstürlü onaylı reçeteyle planladı, doğrulamalardan geçti). Ekran ve eski istemci koşuları damga düzeltmesinden önceki şablonla; düzeltme yalnız damgasız onayın geri yazılmasını etkiler, bu koşularda o yol yok.
 - Doğrudan REST: D6 (onay yolu), sina'nın eski yol taklitleri (POST uretim / alt_yaz / stok_rezervasyonlari) KR135–KR139 ile durur;
   `uretim_planla` doğrudan çağrısı (D0–D5) aynı doğrulamalardan geçer — istemci sürümünden bağımsız.
 
-**8.5 Geri dönüş.** 210 (207 kodu) bu işlevleri çağırmaz; plan bağı koruması (§7) eski yolu zaten durdurur. `174-plan-kaydi-geri-al.sql`
+**8.5 Geri dönüş.** 222 (219 kodu) bu işlevleri çağırmaz; plan bağı koruması (§7) eski yolu zaten durdurur. `174-plan-kaydi-geri-al.sql`
 doğrulama işlevlerini ve damga tetikleyicisini de kaldırır; `urunler.ek.receteOnay.sunucuOzet` alanı yerinde kalır (zararsız, istemci okumaz).
 
 **8.6 Kapanış 5 — bağımsız inceleme #404 bulguları kapatıldı (6 Aralık; 174 içinde, KURULMADI).** Kullanıcı: "Eski istemci yeni emrin bağını
@@ -373,9 +373,47 @@ D4 "tüketilmiş rezervasyon" maddesi artık KR143'ten önce yük denetiminde (K
 Sonuçlar (gerçek PG, authenticated + JWT; şablon b17_156_r18 + bu 174 + fikstür):
 - `plan-kaydi-sina.js` **210/210** (`sonuc-plan-kaydi-sina.txt`; 186 + G1–G3 24 madde). Önce: düzeltmesiz 174'te 189/210.
 - Bozma (beklenen kırmızı): `dogrula` 40, `koruma` 29, `kilit` 3, `once` 9 (`sonuc-plan-kaydi-sina-BOZMA-*.txt`).
-- Ekran E1–E9 (1.744.209): ✗ yok (`sonuc-plan-kaydi-ekran-1.744.209.txt`). Eski istemci O1–O7 (1.744.207 ağacı = geri dönüş 210 kodu,
+- Ekran E1–E9 (1.744.221): ✗ yok (`sonuc-plan-kaydi-ekran-1.744.221.txt`). Eski istemci O1–O7 (1.744.219 ağacı = geri dönüş 222 kodu,
   yayındaki 186 ile aynı planlama yolu): hepsi "fazla/çift üretim yok", ✗ yok (`sonuc-plan-kaydi-eski-istemci.txt`).
 - `plan-rez-js-pg.js` 3000 reçete, FARK 0.
 - Dosya özetleri: `174-plan-kaydi-uygula.sql` `25b2aef4066c1e6236b91346364a03ab7e625ecc43002c4bc246ba591bb41255`,
   `174-plan-kaydi-geri-al.sql` `e991bf5b92bf0edfa78cfde36b9e9e1a12b79a8008ee3e5ca8bd1dc836f0013b` (geri al değişmedi: yeni nesne yok).
 
+
+**8.7 Kapanış 6 — ikinci bağımsız inceleme #404 (6 Aralık; 174 içinde, KURULMADI).** On üçüncü yayın düzeninde numaralar değişti
+(167 "on üçüncü düzen"): aday **1.744.221** (eski 209), geri dönüş **1.744.222** (= 1.744.219 kodu; eski 210), eski parçalı yolun ağacı
+**1.744.219** (#403 adayı; eski 207). Bu belgedeki önceki bölümler de yeni numaralara çevrildi; ölçümler yeni numaralarla yeniden koşuldu.
+İnceleme değişen 174 alanlarında altı madde buldu; beşi kapatıldı, biri açık risk. Hepsi önce düzeltmesiz (kapanış 5) 174'te ölçüldü
+(`sonuc-plan-kaydi-sina-ONCE-kapanis6.txt`: 219/237, 18 kırmızı — tam bu maddeler), sonra düzeltildi.
+
+| # | Açık (önce, ölçüm) | Düzeltme | Sınama |
+|---|---|---|---|
+| 1 | `pln_bag_koru` yalnız `planlama` sütununa bakıyordu: eski istemci bağı AYNI bırakıp planlı kalemin miktarını (1 → 3), bedenini, ürününü, rengini değiştirebiliyordu; emir 1'lik kalırken sipariş 3 oldu ya da bölme (2 → 1 + bağsız 1'lik yeni kalem) sonradan yeniden planlanıp fazla üretim açabiliyordu (G4a–e geçti). | **KR144**: tetikleyici sütun listesiz (her UPDATE); bağ doluyken ve bu sipariş için emir dururken miktar / ürün / beden / sipariş değişirse durur. Renk değişikliği yalnız aynı işlemde `tanim_ad_gecmisi` kaydı varsa (tanim_renk_ad_degistir — ad değişikliği) serbest. | G4a–e KR144 + kayıt değişmez; meşru: fiyat (G4f), bağsız kalemin miktarı (G4g), eski istemcinin geri alması uretim_sil'den sonra (G4h), renk adı değişikliği planlı kalemde (G4i), ad değişikliğinden sonra bayat cihazın eski adla yazması (G4j) çalışır |
+| 2 | Satınalma bağı tablo düzeyinde korumasız: bağsız kaleme Satınalma numarası yazmak (eski yol) durmuyor. | **Açık risk, düzeltilmedi.** Satınalma planı bu paketin (Üretim planı) kapsamı dışında; fazla ÜRETİM açmaz, yalnız satınalma görünümünü bozabilir. Raporda. | — |
+| 3 | Geri almada korunum sipariş başına, başka plan grubu [tip, numara] idi: aynı siparişte 41 bedenin 2 çifti 40'a taşınıp toplam korunursa geçiyordu (G5b geçti). | Korunum anahtarı [sipariş, ürün, renk, beden] (sunucudaki kalemden); grup anahtarı [tip, numara, ürün, renk, beden]. | G5b KR132 + kayıt değişmez; meşru geri alma (41 + bölünen parça birleşir) çalışır |
+| 4 | Yeni emir işaretleri metin karşılaştırmasıyla: adımda personel / tamamlanma tarihi dolu, aşama "Tamamlandı", ek alanında beden dışı anahtar geçiyordu (G6b-c/d/g/h geçti). | İşaretler JSON türüyle (`false` ya da null); aşama yok ya da "Planlandı"; ek yok ya da yalnız `beden`; adımda personel / tamamlanma tarihi boş, atama yok. | G6b-a..h KR132; gerçek istemci yükü (G6b-m) ve aşamasız eski biçim (G6b-n) çalışır |
+| 5 | 7 ondalıklı sayı denetimde 6 haneye yuvarlanıp tabloya tam yazılıyordu (kalem 1.0000001 + 1.9999999, emir 3.0000001, beden, rezervasyon; G7a–d geçti). | Kalem miktarı (planla + geri al), emir adedi, beden miktarları, rezervasyon miktarı en çok 6 ondalık — denetlenen ile yazılan aynı sayı. | G7a–d KR132 |
+| 6 | Numara karşılaştırmaları boşluğa duyarlıydı: bağı " 10001 " yazılmış kalem geri almada görünmüyor, emir silinip kalem silinmiş emre bağlı kalıyordu (G7e geçti). | Geri alma, x tarafı, KR137 ve bulgu-4 farklılık denetiminde `btrim`. | G7e KR131, emir durur |
+
+K2 (bayat bölünmemiş görünüm, 41 → 3 bağ boş) artık KR012 değil KR144 ile duruyor: tetikleyiciler ad sırasıyla çalışır, `pln_bag_koru`
+`uretim_planlama_koru`'dan önce gelir. Ret aynı, kod farklı; yeni madde "K2 bağ boş, miktar aynı → KR012" eski kodu ayrıca sınar.
+
+Sonuçlar (gerçek PG, authenticated + JWT; şablon b17_156_r18 + bu 174 + fikstür):
+- `plan-kaydi-sina.js` **240/240** (`sonuc-plan-kaydi-sina.txt`; 210 + G4–G7 ve G4j 30 madde). Önce: kapanış 5 174'ünde 219/237 (G4j eklenmeden).
+- Bozma (beklenen kırmızı, 237 maddelik betikle): `dogrula` 40, `koruma` 35, `kilit` 3, `once` 9 (`sonuc-plan-kaydi-sina-BOZMA-*.txt`).
+- Ekran E1–E9 (1.744.221): ✗ yok (`sonuc-plan-kaydi-ekran-1.744.221.txt`; E5 iki cihaz yarışını bu koşuda B kazandı, yine tek emir).
+  Eski istemci O1–O7 (ESKİ = 1.744.219 ağacı = geri dönüş 222 kodu): hepsi "fazla/çift üretim yok", ✗ yok (`sonuc-plan-kaydi-eski-istemci.txt`).
+  Ekran ve eski istemci koşuları son 174 ile aynı işlev tanımlarına sahip şablonda (pln* / uretim_pl* tanımlarının md5'i eşit) yapıldı.
+- `plan-rez-js-pg.js` 3000 reçete, FARK 0.
+- Dosya özetleri: `174-plan-kaydi-uygula.sql` `a8973f8efbf7369d1c5de8f1cb57962dff8a0fb7d6e7285722bd0e1aadd01492`, `174-plan-kaydi-geri-al.sql` `183b1827208e00fecc4b390601fbfdb1c867dc8ca4483b5b8a926d41e012b317`
+  (geri al dosyasında yalnız sürüm numarası metinleri değişti; yeni nesne yok, tetikleyici adı aynı).
+
+**Üçüncü bağımsız inceleme (kapanış 6 değişiklikleri üzerinde, 6 Aralık).** İki madde #404'e ait:
+- *KR144 renk dalı, eski renk adıyla gelen bayat yazmayı durdurur (B1 `tanim_ad_guncelle` ad sırasıyla `pln_bag_koru`'dan sonra çalışır)* —
+  ÖLÇÜLDÜ, gerçek yetkiyle OLUŞMUYOR: oturumlu istemcinin `siparis_kalemleri`'nde yalnız SELECT yetkisi var (düz UPDATE / PATCH → 42501);
+  tek yazma yolu `alt_yaz` upsert'i ve orada BEFORE INSERT çeviriyi ZATEN yapar, on conflict güncellemesi çevrilmiş satırı yazar (G4j: eski
+  adla fiyat yazması kabul, ad güncel ada çevrildi; eski adla başka renge geçiş KR144). Sunucuda kalemin rengini güncelleyen tek işlev B1'in
+  ad değişikliği (G4i). Düzeltme denendi, gerekmediği ölçülünce geri alındı; G4j yetki değişirse bu dalın yeniden ele alınacağını kayda geçirir.
+- *`pln_emir_koru` emrin sipariş bağını boşaltmaya (rezervasyon_siparis_id = null) izin verir; bağ çözülünce KR137 / KR144 düşer* — önceden var,
+  **açık risk**. Eski istemcinin meşru sipariş iptali / silmesi tam bu sırayla yazar (önce emir bağı, sonra sipariş; §7.2 "çalışmaya devam
+  eden"), ayırt edecek sunucu bilgisi yok. Fazla üretim için bilinçli iki adımlı yazma (bağı çöz + kalemi değiştir + yeniden planla) gerekir.

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// İNCELEME · PLAN KAYDI TEK SUNUCU İŞLEMİ — GERÇEK POSTGRESQL + EKRAN (1.744.209 + 174).
+// İNCELEME · PLAN KAYDI TEK SUNUCU İŞLEMİ — GERÇEK POSTGRESQL + EKRAN (1.744.221 + 174).
 // Kullanıcı (Planlama, 4–5. madde): "Emir, sipariş kalem bağı ve rezervasyon birlikte yazılsın; biri reddedilirse hiçbiri yazılmasın.
 // Yanıt kaybında aynı istek çift emir oluşturmasın. İki cihaz aynı miktarı eşzamanlı planlayamasın. … Gerekli sunucu paketi yoksa işlem
 // açık nedenle dursun; sessizce eski parçalı yola dönmesin." + "Gerçek PostgreSQL + ekranla kesinti, yanıt kaybı, iki cihaz ve yeniden

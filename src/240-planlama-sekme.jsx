@@ -268,7 +268,7 @@ function SiparisPlanlamaSekmesi({ siparisler, stok, cariler, uretim, asortiler, 
     .filter((k) => k.miktar - (k.karsilanan || 0) > 0 && !k.planlama).map((k) => `${k.urunId}|${k.renk}`)))
     .map((ur) => { const [urunId, renk] = ur.split("|"); return { siparisId: s.id, urunId, renk }; }));
   const seciliSatirlar = tumSatirlar.filter(seciliMi);
-  // SONUÇ BEKLENİR (v1.744.209): bulutta planlama sunucu işlemidir (078) — siparişler sırayla, biri reddedilirse sonrakiler açılmaz.
+  // SONUÇ BEKLENİR (v1.744.221): bulutta planlama sunucu işlemidir (078) — siparişler sırayla, biri reddedilirse sonrakiler açılmaz.
   const topluUret = async () => {
     const sipBazli = {};
     // Satın alınan ürünlerin satırları Satınalma paneline (tedarikçi orada); geri kalanı üretime. Biri bile üretim kapısına

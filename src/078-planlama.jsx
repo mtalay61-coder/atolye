@@ -12,7 +12,7 @@
 //   • Aynı ürün/renk/beden için FARKLI fişlere planlanmış tekrar eden kalemler otomatik
 //     birleştirilmiyor: ayrı tedarik kayıtlarını temsil ediyorlar, birleştirmek hangi malın
 //     hangi fişten geldiğini kaybettirirdi.
-// SAF PLAN HESABI (v1.744.209 — yerel ve sunucu yolu ORTAK): seçilen kalemlerden üretim emirleri, hammadde rezervasyonları ve siparişin yeni
+// SAF PLAN HESABI (v1.744.221 — yerel ve sunucu yolu ORTAK): seçilen kalemlerden üretim emirleri, hammadde rezervasyonları ve siparişin yeni
 // kalem listesi (planlanan kalem bağlı; kısmi planlamada bölünen yeni kalem). Kayıt yazmaz. `numara(i)`: i. emrin numarası (0'dan).
 // Planlanacak bir şey yoksa null. Kurallar aşağıda, eskiden planlaUretim'in içindeydi (değişmedi).
 function uretimPlaniKur({ satisSiparis, satisSiparisId, girdiListesi, uretim, stok, tanimlar, siparisler, stokRezervasyonlari, numara }) {
@@ -44,7 +44,7 @@ function uretimPlaniKur({ satisSiparis, satisSiparisId, girdiListesi, uretim, st
   // planlamasını temizliyordu. Doğrusu: dizinin uzunluğu değil, KULLANILMIŞ EN BÜYÜK numara.
   // SİLİNENLER DE SAYILIYOR: numara serbest kalmıyor, çöpteki üretimin numarası yeniden
   // verilmiyor. Aksi halde eski etiket ve parça barkodları yeni üretime aitmiş gibi görünürdü.
-  // NUMARA ÇAĞIRANDAN (v1.744.209): yerel kipte en büyük + 1 (aşağıdaki kural), bulutta yer tutucu — numarayı sunucu verir.
+  // NUMARA ÇAĞIRANDAN (v1.744.221): yerel kipte en büyük + 1 (aşağıdaki kural), bulutta yer tutucu — numarayı sunucu verir.
   let sira = -1;
   Object.values(renkGruplari).forEach((satirlar) => {
     const renk = satirlar[0].renk;
@@ -214,7 +214,7 @@ function usePlanlama(d) {
     setUretim, setSiparisler, setStokRezervasyonlari, setStok, cop,
   } = d;
 
-// ÜRETİM PLANLAMA — SUNUCU YOLU (v1.744.209, 174 `uretim_planla`). Plan bugünkü kurallarla yerelde hesaplanır (uretimPlaniKur), numara yerine
+// ÜRETİM PLANLAMA — SUNUCU YOLU (v1.744.221, 174 `uretim_planla`). Plan bugünkü kurallarla yerelde hesaplanır (uretimPlaniKur), numara yerine
 // yer tutucuyla; sunucu emir + kalem bağı / bölme + rezervasyonu TEK işlemde yazar ve numarayı verir. Ancak "yazıldı" yanıtından sonra ekran,
 // yerel kopya ve fark tabanı güncellenir — yazma katmanı bu kayıtları bir daha göndermez. Reddedilirse (başka cihaz aynı kalemi planlamış:
 // KR131, paket yok, bağlantı yok) HİÇBİR şey değişmez; false döner, çağıran formu temizlemez.
@@ -307,7 +307,7 @@ const planlaUretim = useCallback((satisSiparisId, girdiler) => {
       return false;
     }
   }
-  // BULUT AÇIKKEN TEK SUNUCU İŞLEMİ (v1.744.209, 078-fis-kes "PLAN KAYDI"): emir + kalem bağı + rezervasyon birlikte; numara sunucudan.
+  // BULUT AÇIKKEN TEK SUNUCU İŞLEMİ (v1.744.221, 078-fis-kes "PLAN KAYDI"): emir + kalem bağı + rezervasyon birlikte; numara sunucudan.
   // Paket yoksa ya da reddederse hiçbir şey yazılmaz (aşağıdaki üç ayrı yazmaya DÖNÜLMEZ). Çağıran sonucu bekler (true / false).
   if (supabaseAcikMi()) return uretimPlaniSunucuyaKaydet(satisSiparisId, girdiListesi);
   setSiparisler((prevSiparisler) => {

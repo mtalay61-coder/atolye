@@ -20,7 +20,7 @@ async function calistir() {
   // başarılı sayılsın diye Supabase REST'i boş/olumlu cevapla karşılıyoruz.
   const onceRota = async (s2) => {
     // Yalnız YAZMALAR olumlu; okumalar yine düşsün (açılış tabanı tohumdan gelsin — bulut boş dönse tohum silinirdi).
-    // Plan geri alma (v1.744.209, 174 uretim_plan_geri_al) "[]" ile değil düzeneğin sahte paket yanıtıyla karşılanır (ortak.js): istemci
+    // Plan geri alma (v1.744.221, 174 uretim_plan_geri_al) "[]" ile değil düzeneğin sahte paket yanıtıyla karşılanır (ortak.js): istemci
     // sonucu doğrular ("silindi" yoksa silmeyi DURDURUR — kayıt yazılmadı sayılır).
     await s2.route("**/rest/v1/**", (route) => (/\/rpc\/uretim_pl/.test(route.request().url()) ? route.fallback()
       : route.request().method() === "GET"

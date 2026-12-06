@@ -19,7 +19,7 @@
 //   I10 aynı istek kimliği farklı yükle · I4 geri almada kalemin siparişi değişiyor / başka üretime bağ · I5 üretim yok, numarası başka üretimde
 // KAPANIŞ: B1/B2 bayat ekrandan planlama / geri alma başka cihazın fiyat, para birimi, ad ve notunu ezmez · B3 plan alanı çakışması açık ret ·
 //   B4 kaynağı belirsiz bölünen kalem ret
-// PLAN BAĞI KORUMASI (kapanış 3): eski istemcinin (1.744.209 öncesi / 210) REST yazmaları aynı yetkiyle taklit edilir (PostgREST insert / upsert /
+// PLAN BAĞI KORUMASI (kapanış 3): eski istemcinin (1.744.221 öncesi / 210) REST yazmaları aynı yetkiyle taklit edilir (PostgREST insert / upsert /
 //   delete, rpc/alt_yaz, rpc/uretim_sil). K1 emirden emre (KR136) · K2 bağ boşaltma (KR012) / planlı kalem silme (KR137) · K3 eski yoldan
 //   planlama, bölünen parça dahil (KR135) · K4 siparişe bağlı ayrı emir (KR138) · K5 emir rezervasyonu (KR139) · K-O üç isteğin hepsi ·
 //   M meşru yollar: 209 planla / geri al, eski geri alma, sipariş düzenleme, teslim upsert'i, hurda telafisi, bağsız emir, sipariş iptal /
@@ -28,6 +28,8 @@
 // SUNUCU DOĞRULAMALARI (kapanış 4): D1 ürün (KR140) · D2 beden (KR141) · D3 reçete onayı ve damgası (KR142) · D4 rezervasyon (KR143) ·
 //   D5 kutu tercihi / kutusuz · D6 onay damgası (SQL ve istemci yolu). Fikstür: plan-kaydi-fikstur.sql (inc-bot reçetesi + onay).
 //   G1–G3 (kapanış 5, bağımsız inceleme #404): geri almada başka planın bağı, işlem bayrağının ömrü, sayı tipleri / yeni satır alanları.
+//   G4–G7 (kapanış 6, ikinci inceleme #404): KR144 planlı kalemin içeriği (+ meşru: fiyat, bağsız kalem, eski geri alma, renk adı
+//   değişikliği), geri almada model başına korunum, JSON türleri / aşama / ek, 6 ondalık, boşluklu bağ numarası.
 // BOZMA=dogrula (pln_plan_dogrula çağrısı kalkar) · BOZMA=kilit (fis_kalem_kilitle + sipariş kilidi kalkar) · BOZMA=once (önceki hâl denetimi kalkar) · BOZMA=koruma (üç koruma tetikleyicisi
 // kalkar): atılabilir kopyada; beklenen KIRMIZI.
 const { execFileSync } = require("child_process");
@@ -102,7 +104,7 @@ function planYuku({ istek = "pln-1", m40 = 2, m41 = 1, ek = "", once = {}, noTab
   }
   const adet = (m40 || 0) + (m41 || 0);
   const bm = [...(m40 ? [{ beden: "40", miktar: m40 }] : []), ...(m41 ? [{ beden: "41", miktar: m41 }] : [])];
-  // Bölünen yeni kalemin kaynağı (v1.744.209 kapanış: sunucu yeni kalemin plan dışı alanlarını KAYNAĞIN SUNUCUDAKİ hâlinden kurar).
+  // Bölünen yeni kalemin kaynağı (v1.744.221 kapanış: sunucu yeni kalemin plan dışı alanlarını KAYNAĞIN SUNUCUDAKİ hâlinden kurar).
   const kalemKaynak = m41 && m41 < 3 ? { [`kl-yeni${ek}`]: "kl-inc-41" } : {};
   return {
     istek, siparisId: "sp-inc-1", noTaban, kalemOnce, kalemSatirlari, kalemKaynak,
@@ -336,7 +338,7 @@ async function main() {
     await a.end(); await b.end(); await g.end(); sil(db); }
 
   // ══ PLAN BAĞI KORUMASI (kapanış 3) ══
-  // Eski istemcinin yazmaları (≤ 1.744.207, 078 planlaUretim parçalı yol): POST uretim → rpc/alt_yaz siparis_kalemleri → POST stok_rezervasyonlari.
+  // Eski istemcinin yazmaları (≤ 1.744.219, 078 planlaUretim parçalı yol): POST uretim → rpc/alt_yaz siparis_kalemleri → POST stok_rezervasyonlari.
   const KALEM = (id, beden, miktar, planlama, sira, ek = {}) => ({ id, siparis_id: "sp-inc-1", urun_id: "inc-bot", urun_ad: "İnceleme Bot",
     renk: "1054 - Siyah/Vizon Yılan", beden, miktar, karsilanan: 0, planlama, sira, ...ek });
   const eskiEmir = (c, id, no, { rez = "sp-inc-1", hurda = false, adet = 5 } = {}) => c.rest(
@@ -351,7 +353,7 @@ async function main() {
   { console.log("K-O — eski yolun üç isteği (boş sipariş): emir, bağ + bölme, rezervasyon — hepsi açık ret, hiçbir şey yazılmaz"); const db = yeniDb(); const e = await istemci(db); const g = await gozcu(db);
     const r1 = await eskiEmir(e, "uretim-eski", "10001");
     k_("K4 siparişe bağlı ayrı emir (POST uretim) → KR138", r1.hata, "KR138");
-    k_("K4 ileti açık (sürüm + hiçbir kayıt değişmedi)", /1\.744\.209/.test(r1.ileti || "") && /Hiçbir kayıt değişmedi/.test(r1.ileti || ""), true);
+    k_("K4 ileti açık (sürüm + hiçbir kayıt değişmedi)", /1\.744\.221/.test(r1.ileti || "") && /Hiçbir kayıt değişmedi/.test(r1.ileti || ""), true);
     const r2 = await eskiKalem(e, [KALEM("kl-inc-40", "40", 2, ref("10001"), 0), KALEM("kl-inc-41", "41", 1, ref("10001"), 1), KALEM("kl-eski-b", "41", 2, null, 2)]);
     k_("K3 eski yoldan planlama (alt_yaz bağ + bölme) → KR135", r2.hata, "KR135");
     k_("K3 ileti kalem kimliğini taşır ama satır ayırma biçiminde DEĞİL (030 kuralReddiOku: bütün yazma incelemeye, kalan parça tek başına gitmez)",
@@ -389,8 +391,11 @@ async function main() {
     k_("K2 planlı kalemi silme (alt_yaz sil) → KR137", rs.hata, "KR137");
     k_("K2 doğrudan REST kalem silme zaten kapalı (alt v2) → 42501", (await e.rest("delete from public.siparis_kalemleri where id = 'kl-inc-41'")).hata, "42501");
     // Bölünmemiş eski görünümle kalanı yazmak: asıl kalem (kl-inc-41) bağıyla gelir, miktar 3 → bağ aynı, yalnız miktar şişer mi?
-    // Bayat ekran kalemi BAĞSIZ gördüğü için planlama boş gönderir → KR012. (Bağı aynı gönderen ekran planlı kalemi kilitli görür: 340.)
-    k_("K2 bayat bölünmemiş görünüm (41 → 3, bağ boş) → KR012", (await eskiKalem(e, [KALEM("kl-inc-41", "41", 3, null, 1)])).hata, "KR012");
+    // Bayat ekran kalemi BAĞSIZ gördüğü için planlama boş gönderir. Kapanış 6'dan önce KR012 (bağ boşaltma); şimdi miktar da değiştiği için
+    // aynı tetikleyici sırasıyla önce pln_bag_koru'nun KR144'ü (planlı kalemin miktarı) durdurur — ret aynı, kod KR144.
+    k_("K2 bayat bölünmemiş görünüm (41 → 3, bağ boş) → KR144 (miktar) — önce KR012", (await eskiKalem(e, [KALEM("kl-inc-41", "41", 3, null, 1)])).hata, "KR144");
+    // Aynı miktarla (yalnız bağ boş) mevcut KR012 korunur.
+    k_("K2 bağ boş, miktar aynı → KR012 (mevcut koruma)", (await eskiKalem(e, [KALEM("kl-inc-41", "41", 1, null, 1)])).hata, "KR012");
     k_("K-O5 son hâl = yeni plan", await durum(g), PLANLI);
     await a.end(); await e.end(); await g.end(); sil(db); }
 
@@ -664,6 +669,130 @@ async function main() {
       const p = planYuku({ istek: "g3j" }); delete p.rezervasyonlar[0].tuketilen;
       const r = await a.rpc("uretim_planla", p);
       k_("G3j tuketilen gönderilmezse (eski biçim) planlama çalışır", [r.hata || null, await durum(g)], [null, PLANLI]);
+      await a.end(); await g.end(); sil(db); }
+  }
+
+  // ── KAPANIŞ 6 — ikinci bağımsız inceleme #404 bulguları 1, 3–6. Önce: TABAN=<kapanış 5 şablonu> → bu bölüm KIRMIZI. ──
+  const RENK = "1054 - Siyah/Vizon Yılan";
+  const kl = (id, beden, miktar, ref, sira, ek2 = {}) => ({ id, siparis_id: "sp-inc-1", urun_id: "inc-bot", urun_ad: "İnceleme Bot", renk: RENK, beden, miktar,
+    planlama: ref ? { tip: "Üretim", referansNo: ref } : null, sira, ...ek2 });
+  const altYaz = (c, satirlar, silinecek = []) => c.rpc("alt_yaz", { siparis_kalemleri: { satirlar, sil: silinecek } });
+  { console.log("G4 — KR144 planlı kalemin miktarı / ürünü / rengi / bedeni eski yoldan değişmez (bağ aynı kalsa da); meşru yollar çalışır");
+    const vakalar = [
+      ["G4a miktar 1 → 3 (bağ aynı)", [kl("kl-inc-41", "41", 3, "10001", 1)], []],
+      ["G4b bölme: planlı 40 kalemi 2 → 1 + aynı çağrıda bağsız 1'lik yeni kalem (sonra yeniden planlanırdı)", [kl("kl-inc-40", "40", 1, "10001", 0), kl("kl-bol", "40", 1, null, 5)], []],
+      ["G4c beden 41 → 42", [kl("kl-inc-41", "42", 1, "10001", 1)], []],
+      ["G4d ürün başka modele", [{ ...kl("kl-inc-41", "41", 1, "10001", 1), urun_id: "ekr-bot" }], []],
+      ["G4e renk başka renge", [{ ...kl("kl-inc-41", "41", 1, "10001", 1), renk: "Taba" }], []],
+    ];
+    for (const [ad, satirlar, sil_] of vakalar) {
+      const db = yeniDb(); const a = await istemci(db); const e = await istemci(db); const g = await gozcu(db);
+      await a.rpc("uretim_planla", planYuku());
+      const r = await altYaz(e, satirlar, sil_);
+      k_(`${ad}: ret + hiçbir kayıt değişmedi`, [r.hata || "geçti", await durum(g)], ["KR144", PLANLI]);
+      await a.end(); await e.end(); await g.end(); sil(db);
+    }
+    { const db = yeniDb(); const a = await istemci(db); const e = await istemci(db); const g = await gozcu(db);
+      await a.rpc("uretim_planla", planYuku());
+      const r1 = await altYaz(e, [kl("kl-inc-41", "41", 1, "10001", 1, { fiyat: 99 })]);
+      k_("G4f meşru: planlı kalemin fiyatı / sırası (miktar, model, bağ aynı) yazılır", [r1.hata || null, psql(db, "select fiyat from public.siparis_kalemleri where id = 'kl-inc-41'")], [null, "99"]);
+      const r2 = await altYaz(e, [kl("kl-yeni", "41", 5, null, 2)]);
+      k_("G4g meşru: bağsız kalemin miktarı değişir (KR144 yalnız planlı kalemde)", [r2.hata || null, (await durum(g)).kalem], [null, "kl-inc-40:2:10001,kl-inc-41:1:10001,kl-yeni:5:-"]);
+      // Eski istemcinin geri alması: önce emir silinir (rpc/uretim_sil), sonra kalem birleştirilir — emir yokken miktar serbest.
+      const rs = await e.rpc("uretim_sil", { id: "uretim-x", sebep: "eski geri alma" });
+      const r3 = await altYaz(e, [kl("kl-inc-41", "41", 3, null, 1)], []);
+      k_("G4h meşru: emir silindikten sonra (eski geri alma sırası) miktar değişir", [rs.hata || null, r3.hata || null], [null, null]);
+      await a.end(); await e.end(); await g.end(); sil(db); }
+    { const db = yeniDb(); const a = await istemci(db); const g = await gozcu(db);
+      await a.rpc("uretim_planla", planYuku());
+      // Renk adı değişikliği (tanim_renk_ad_degistir, B1) bütün kalemlerde adı değiştirir — planlı kalem dahil; aynı işlemde emrin rengi de.
+      const once = psql(db, "select string_agg(id || '=' || renk, ',' order by id) from public.siparis_kalemleri");
+      const r = await a.rpc("tanim_renk_ad_degistir", { renk_id: "r-vizon", yeni_ad: "Vizon Piton", eski_ad: "Vizon Yılan" });
+      const sonra = psql(db, "select string_agg(id || '=' || renk, ',' order by id) from public.siparis_kalemleri");
+      const emir = psql(db, "select renk from public.uretim where siparis_no = '10001'");
+      k_("G4i meşru: renk adı değişikliği planlı kalemde de çalışır (KR144 durdurmaz), emir aynı adı alır", [r.hata || null, once !== sonra, emir === sonra.split(",")[0].split("=")[1]], [null, true, true]);
+      // G4j (kapanış 6, üçüncü inceleme bulgusu): BAYAT CİHAZ ad değişikliğinden sonra planlı kalemi önbellekteki ESKİ adla yazar (yalnız
+      // fiyat değişmiş). B1 tetikleyicisi tanim_ad_guncelle eski adı güncel ada çevirir — ama ad sırasıyla pln_bag_koru'dan SONRA çalışır;
+      // KR144 çevrilmemiş adı görüp "renk değişti" saymamalı. Önce: KR144 ret (meşru yazma duruyordu).
+      const r4 = await a.rpc("alt_yaz", { siparis_kalemleri: { satirlar: [{ ...kl("kl-inc-41", "41", 1, "10001", 1), renk: RENK, fiyat: 77 }], sil: [] } });
+      k_("G4j meşru: bayat cihaz eski renk adıyla yazar (yalnız fiyat) → kabul, ad güncel ada çevrilir", [r4.hata || null,
+        psql(db, "select fiyat || '|' || renk from public.siparis_kalemleri where id = 'kl-inc-41'")], [null, "77|" + sonra.split(",").find(x => x.startsWith("kl-inc-41=")).split("=")[1]]);
+      // Eski adla gelip GERÇEKTEN başka renge geçen yazma yine durur (çeviri yalnız aynı rengin eski adı için).
+      const r5 = await a.rpc("alt_yaz", { siparis_kalemleri: { satirlar: [{ ...kl("kl-inc-41", "41", 1, "10001", 1), renk: "Taba" }], sil: [] } });
+      k_("G4j ret: ad değişikliğinden sonra başka renge geçiş yine KR144", r5.hata || "geçti", "KR144");
+      // Upsert (alt_yaz) yolunda BEFORE INSERT tetikleyicisi adı ZATEN çevirir, on conflict güncellemesi çevrilmiş EXCLUDED'ı yazar —
+      // pln_bag_koru (BEFORE UPDATE) çevrilmiş adı görür. Düz UPDATE (doğrudan REST PATCH) yolunda çeviri pln_bag_koru'dan SONRA olurdu;
+      // ama oturumlu istemcinin tabloda UPDATE yetkisi yok (yalnız SELECT) — o yol yok. İnceleme bulgusu bu yüzden gerçek yetkiyle oluşmuyor;
+      // bu madde yetki değişirse KR144 renk dalının yeniden ele alınması gerektiğini kayda geçirir.
+      const r6 = await a.rest("update public.siparis_kalemleri set renk = $1, fiyat = 55 where id = 'kl-inc-41'", [RENK]);
+      k_("G4j doğrudan PATCH yolu yok: oturumlu istemcinin UPDATE yetkisi yok (42501), kayıt değişmedi", [r6.hata || null,
+        psql(db, "select fiyat from public.siparis_kalemleri where id = 'kl-inc-41'")], ["42501", "77"]);
+      await a.end(); await g.end(); sil(db); }
+  }
+  { console.log("G5b — geri almada miktar başka bedene / modele taşınamaz (korunum [sipariş, ürün, renk, beden] başına)");
+    const db = yeniDb(); const a = await istemci(db); const g = await gozcu(db);
+    await a.rpc("uretim_planla", planYuku());
+    const y = geriAlYuku("10001", { istek: "g5b" });
+    y.kalemSatirlari = [{ ...y.kalemSatirlari[0], miktar: 4 }, { ...y.kalemSatirlari[1], miktar: 1 }];   // 41'in 2'si 40'a taşınır, toplam 5 aynı
+    const r = await a.rpc("uretim_plan_geri_al", y);
+    k_("G5b 41 bedeninin 2 çifti 40'a (sipariş toplamı aynı): ret + hiçbir kayıt değişmedi", [r.hata || "geçti", await durum(g)], ["KR132", PLANLI]);
+    const r2 = await a.rpc("uretim_plan_geri_al", geriAlYuku("10001", { istek: "g5b2" }));
+    k_("G5b meşru geri alma (41 + bölünen parça birleşir) çalışır", [r2.hata || null, await durum(g)], [null, BOS]);
+    await a.end(); await g.end(); sil(db); }
+  { console.log("G6b — yeni emir alanları JSON türüyle; aşama ve ek alanı (KR132; hiçbir kayıt değişmez)");
+    const ADIM = { proses: "Kesim", sira: 1, tamamlandiMi: false, personelId: null, tamamlanmaTarihi: null, atamalar: [] };
+    const vakalar = [
+      ["G6b-a adımda tamamlandiMi \"false\" METNİ yerine \"evet\"", (p) => { p.uretim[0].proses_ilerleme = [{ ...ADIM, tamamlandiMi: "evet" }]; }],
+      ["G6b-b adımda tamamlandiMi \"true\" metni", (p) => { p.uretim[0].proses_ilerleme = [{ ...ADIM, tamamlandiMi: "true" }]; }],
+      ["G6b-c adımda personel dolu", (p) => { p.uretim[0].proses_ilerleme = [{ ...ADIM, personelId: "per-1" }]; }],
+      ["G6b-d adımda tamamlanma tarihi dolu", (p) => { p.uretim[0].proses_ilerleme = [{ ...ADIM, tamamlanmaTarihi: "2026-12-06" }]; }],
+      ["G6b-e hurda telafisi \"true\" metni", (p) => { p.uretim[0].hurda_telafisi_mi = "true"; }],
+      ["G6b-f stoğa eklendi \"evet\" metni", (p) => { p.uretim[0].stoga_eklendi_mi = "evet"; }],
+      ["G6b-g aşama Tamamlandı", (p) => { p.uretim[0].asama = "Tamamlandı"; }],
+      ["G6b-h ek alanında beden dışı anahtar", (p) => { p.uretim[0].ek = { beden: "40 · 2", hurdaKaynak: "10000" }; }],
+    ];
+    for (const [ad, boz_] of vakalar) {
+      const db = yeniDb(); const a = await istemci(db); const g = await gozcu(db);
+      const p = planYuku({ istek: ad.slice(0, 6) }); boz_(p);
+      const r = await a.rpc("uretim_planla", p);
+      k_(`${ad}: ret + hiçbir kayıt değişmedi`, [r.hata || "geçti", await durum(g)], ["KR132", BOS]);
+      await a.end(); await g.end(); sil(db);
+    }
+    { const db = yeniDb(); const a = await istemci(db); const g = await gozcu(db);
+      const p = planYuku({ istek: "g6b-m" });
+      // İstemcinin gerçek biçimi (080 uretimProsesAdimlari + 078): adımlar null alanlı, ara proses alanları, ek = { beden }.
+      p.uretim[0].proses_ilerleme = [ADIM, { proses: "Boya", sira: 1.5, tamamlandiMi: false, personelId: null, tamamlanmaTarihi: null, araProsesMi: true, araProsesId: "ap-1", araProsesCariId: null, atamalar: [] }];
+      p.uretim[0].ek = { beden: "40 · 2, 41 · 1" };
+      const r = await a.rpc("uretim_planla", p);
+      k_("G6b-m meşru istemci biçimi (adım alanları null, ara proses, ek = beden) çalışır", [r.hata || null, await durum(g)], [null, PLANLI]);
+      await a.end(); await g.end(); sil(db); }
+    { const db = yeniDb(); const a = await istemci(db); const g = await gozcu(db);
+      const p = planYuku({ istek: "g6b-n" }); delete p.uretim[0].asama;
+      const r = await a.rpc("uretim_planla", p);
+      k_("G6b-n aşama gönderilmezse (boş) çalışır — başlamış emir değil", [r.hata || null, await durum(g)], [null, PLANLI]);
+      await a.end(); await g.end(); sil(db); }
+  }
+  { console.log("G7 — 6 ondalık sınırı ve boşluklu bağ numarası");
+    const vakalar = [
+      ["G7a kalem miktarı 7 ondalık (1.0000001 + 1.9999999 = 3, korunum 6 hanede geçerdi)", (p) => { p.kalemSatirlari[1].miktar = 1.0000001; p.kalemSatirlari[2].miktar = 1.9999999; }],
+      ["G7b emir adedi 7 ondalık", (p) => { p.uretim[0].adet = 3.0000001; }],
+      ["G7c beden miktarı 7 ondalık", (p) => { p.uretim[0].beden_miktarlari[1].miktar = 1.0000001; }],
+      ["G7d rezervasyon miktarı 7 ondalık (KR143 6 hanede eşit sayardı)", (p) => { p.rezervasyonlar[0].miktar = 1.5000001; }],
+    ];
+    for (const [ad, boz_] of vakalar) {
+      const db = yeniDb(); const a = await istemci(db); const g = await gozcu(db);
+      const p = planYuku({ istek: ad.slice(0, 3) }); boz_(p);
+      const r = await a.rpc("uretim_planla", p);
+      k_(`${ad}: ret + hiçbir kayıt değişmedi`, [r.hata || "geçti", await durum(g)], ["KR132", BOS]);
+      await a.end(); await g.end(); sil(db);
+    }
+    { const db = yeniDb(); const a = await istemci(db); const g = await gozcu(db);
+      await a.rpc("uretim_planla", planYuku());
+      // Yönetici yolundan (JWT yok) ekranda görünmeyen üçüncü kalem, bağ numarası BOŞLUKLU ("10001 ") — geri alma onu görmeli.
+      psql(db, `insert into public.siparis_kalemleri (id, siparis_id, urun_id, urun_ad, renk, beden, miktar, karsilanan, planlama, sira)
+        values ('kl-gizli', 'sp-inc-1', 'inc-bot', 'İnceleme Bot', '${RENK}', '42', 1, 0, '{"tip":"Üretim","referansNo":"10001 "}', 9)`);
+      const r = await a.rpc("uretim_plan_geri_al", geriAlYuku("10001", { istek: "g7e" }));
+      k_("G7e boşluklu bağlı görünmeyen kalem → KR131 (önce: emir silinir, kalem silinmiş emre bağlı kalırdı)", [r.hata || "geçti", (await durum(g)).uretim], ["KR131", "10001:3"]);
       await a.end(); await g.end(); sil(db); }
   }
 

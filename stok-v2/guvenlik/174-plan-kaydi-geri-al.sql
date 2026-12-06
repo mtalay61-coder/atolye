@@ -1,8 +1,8 @@
 -- 174 GERİ AL — plan kaydı tek sunucu işlemini kaldırır (174-plan-kaydi-uygula.sql'in tersi).
--- SIRA: önce istemci 1.744.210'ya (1.744.207 kodu: eski parçalı yol) dönülür ve bütün cihazlar ona geçer; SONRA bu dosya. 1.744.209 açıkken
--- bu dosya çalıştırılırsa 209 planlama ve plan geri almayı açık iletiyle durdurur (eski yola dönmez) — veri bozulmaz, yalnız iş durur.
--- Koruma da kalkar: geri alındıktan sonra eski parçalı yol (1.744.210) yeniden planlayabilir — bu yüzden ÖNCE bütün cihazlar 210'a
--- geçer, 209 açık cihaz kalmaz (bakım penceresi).
+-- SIRA: önce istemci 1.744.222'ye (1.744.219 kodu: eski parçalı yol) dönülür ve bütün cihazlar ona geçer; SONRA bu dosya. 1.744.221 açıkken
+-- bu dosya çalıştırılırsa 221 planlama ve plan geri almayı açık iletiyle durdurur (eski yola dönmez) — veri bozulmaz, yalnız iş durur.
+-- Koruma da kalkar: geri alındıktan sonra eski parçalı yol (1.744.222) yeniden planlayabilir — bu yüzden ÖNCE bütün cihazlar 222'ye
+-- geçer, 221 açık cihaz kalmaz (bakım penceresi).
 -- Veri DEĞİŞMEZ: işlevlerin yazdığı üretim / kalem / rezervasyon satırları olağan satırlardır, yerinde kalır. pln_istek yalnız yeniden
 -- gönderim sonuçlarını tutar (iş verisi değil); silinir.
 begin;
