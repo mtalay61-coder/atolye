@@ -1,0 +1,41 @@
+# Z1 ÖNCE — istemci 1.744.221 (bölünmüş sipariş kalemi düzeltmesi YOK), şablon <db>: 58 geçti, 28 kaldı
+zincir-dort-bolum · istemci 1.744.221 · şablon <db> · R 18 · teslim kapısı açık değil (TESLIM_KAPISI=1: yalnız fiş defteri yolu)
+
+══ Z1A ══
+  sevk 40'tan 8 (ilk kalemin kalanı 6'yı aşar): fiş eklenince kutular [40=6 41=6] toplam 16 çift → girildi 40=8, 41 çıkar (×): true → kutular [40=8] · ekranda toplam "12 çift" · sayaç "2 kalem" · ileti: SAT-9001: 16 fişe eklendi (siparişe bağlı) ‖ Fazla teslim yapılmadı — gerekçe girilmedi
+  ▸ [Z1A · 8 çift (6 + 2) tek fiş] SİPARİŞ 16/plan 6/karş 0 (Bekliyor) │ EMİR 1×6 tamam 6 ustada 0 kalan 0 │ REZ 3 tük 3 kalanİht 0 │ DERİ fiz 17 ayr 0 serb 17 · MAMUL fiz 10 [40:10 41:0] ayr 0 serb 10 │ HAREKET tük -3 giriş 6 sevk 0 fişsiz 0 eksi 0 kırpma 0 │ CARİ işçilik 30 (2 satır) müşteri 0 (borç 0/alacak 0) fişsiz 0 │ KASA 0 (0 satır) fişsiz 0 │ ÇİFT istek 0 stok 0 cari 0 kasa 0 │ 175 0 sınıf · gece temiz │ İSTEMCİ deri undefined mamul undefined bulunamadı: stok:items
+      kalemler: kl-inc-40:6/0→10001 kalem-mxbsp7qp-m93v:4/0 kl-inc-41:6/0 · fişler: f-z1-acilis(Sayım) ÜRT-261206001(Üretim,20) ÜRT-261206002(Üretim,10)
+      ✗ 16/21 — ✗ beklenen kars: görülen 0 · beklenen 8 ‖ ✗ beklenen sevk: görülen 0 · beklenen -8 ‖ ✗ beklenen mamul: görülen 10 · beklenen 2 ‖ ✗ beklenen musteri: görülen 0 · beklenen 800 ‖ ✗ beklenen musteri_borc: görülen 0 · beklenen 800
+      not: istemci yerel stoğu okunamadı (bulunamadı: stok:items) — karşılaştırılmadı
+      kalem / fiş: [{"id":"kalem-mxbsp7qp-m93v","beden":"40","miktar":4,"karsilanan":0,"ref":null},{"id":"kl-inc-40","beden":"40","miktar":6,"karsilanan":0,"ref":"10001"},{"id":"kl-inc-41","beden":"41","miktar":6,"karsilanan":0,"ref":null}] · satış {"fis":0,"satir":0,"adet":0}
+      ✗ 1/6 — ✗ kalem kl-inc-40 karşılanan: görülen 0 · beklenen 6 ‖ ✗ kalem bolunen karşılanan: görülen 0 · beklenen 2 ‖ ✗ satış fişi fis: görülen 0 · beklenen 1 ‖ ✗ satış fişi satir: görülen 0 · beklenen 2 ‖ ✗ satış fişi adet: görülen 0 · beklenen 8
+
+══ Z1B ══
+  1. sevk 40'tan 4: fiş eklenince kutular [40=6 41=6] toplam 16 çift → girildi 40=4, 41 çıkar (×): true → kutular [40=4] · ekranda toplam "8 çift" · sayaç "2 kalem"
+  2. sevk 40'tan 3 (kalan: ilk kalem 2 + bölünen 4 = 6): fiş eklenince kutular [40=2 41=6] toplam 8 çift → girildi 40=3, 41 çıkar (×): true → kutular [40=3] · ekranda toplam "3 çift" · sayaç "1 kalem" · ileti: Satış fişi kaydedildi — SF-261206001 · 2 kalem · 800 ₺ Geri al ‖ SAT-9001: 8 fişe eklendi (siparişe bağlı) ‖ Fazla teslim yapılmadı — gerekçe girilmedi
+  ▸ [Z1B · iki kısmi sevk 4 + 3] SİPARİŞ 16/plan 6/karş 8 (Kısmi Teslim) │ EMİR 1×6 tamam 6 ustada 0 kalan 0 │ REZ 3 tük 3 kalanİht 0 │ DERİ fiz 17 ayr 0 serb 17 · MAMUL fiz 2 [40:2 41:0] ayr 0 serb 2 │ HAREKET tük -3 giriş 6 sevk -8 fişsiz 0 eksi 0 kırpma 0 │ CARİ işçilik 30 (2 satır) müşteri 800 (borç 800/alacak 0) fişsiz 0 │ KASA 0 (0 satır) fişsiz 0 │ ÇİFT istek 0 stok 0 cari 0 kasa 0 │ 175 0 sınıf · gece temiz │ İSTEMCİ deri 17 mamul 2
+      kalemler: kl-inc-40:6/4→10001 kalem-mxbsp7qp-m93v:4/4 kl-inc-41:6/0 · fişler: SF-261206001(Satış,800) f-z1-acilis(Sayım) ÜRT-261206001(Üretim,20) ÜRT-261206002(Üretim,10)
+      ✗ 17/22 — ✗ beklenen kars: görülen 8 · beklenen 7 ‖ ✗ beklenen sevk: görülen -8 · beklenen -7 ‖ ✗ beklenen mamul: görülen 2 · beklenen 3 ‖ ✗ beklenen musteri: görülen 800 · beklenen 700 ‖ ✗ beklenen musteri_borc: görülen 800 · beklenen 700
+      kalem / fiş: [{"id":"kalem-mxbsp7qp-m93v","beden":"40","miktar":4,"karsilanan":4,"ref":null},{"id":"kl-inc-40","beden":"40","miktar":6,"karsilanan":4,"ref":"10001"},{"id":"kl-inc-41","beden":"41","miktar":6,"karsilanan":0,"ref":null}] · satış {"fis":1,"satir":2,"adet":8}
+      ✗ 1/6 — ✗ kalem kl-inc-40 karşılanan: görülen 4 · beklenen 6 ‖ ✗ kalem bolunen karşılanan: görülen 4 · beklenen 1 ‖ ✗ satış fişi fis: görülen 1 · beklenen 2 ‖ ✗ satış fişi satir: görülen 2 · beklenen 3 ‖ ✗ satış fişi adet: görülen 8 · beklenen 7
+
+══ Z1C ══
+  sevk 40'tan 4 (fis_kes yanıtı kaybolur): fiş eklenince kutular [40=6 41=6] toplam 16 çift → girildi 40=4, 41 çıkar (×): true → kutular [40=4] · ekranda toplam "8 çift" · sayaç "2 kalem"
+  form kapandı — kullanıcı yeniden denemedi · istekler: [YANIT KAYBI] fis_kes Satış sunucuda 200 {"fisNo":"SF-261206001","kalemler":[{"id":"kalem-mxbsp7qp-m93v","karsilanan":4},{"id":"kl- | fis_kes Satış → 200 {"fisNo":"SF-261206001","kalemler":[{"id":"kalem-mxbsp7qp-m93v","karsilanan":4},{"id":"kl-inc-40","karsilanan":4}],"zate
+  ileti: SAT-9001: 16 fişe eklendi (siparişe bağlı) ‖ Satış fişi kaydedildi — SF-261206001 · 2 kalem · 800 ₺ Geri al · defterler {"bekleyen":[],"kayitlar":[],"inceleme":[],"ucusta":"{}"}
+  ▸ [Z1C · yanıt kaybı + yeniden deneme (yenileme sonrası)] SİPARİŞ 16/plan 6/karş 8 (Kısmi Teslim) │ EMİR 1×6 tamam 6 ustada 0 kalan 0 │ REZ 3 tük 3 kalanİht 0 │ DERİ fiz 17 ayr 0 serb 17 · MAMUL fiz -2 [40:-2 41:0] ayr 0 serb -2 │ HAREKET tük -3 giriş 6 sevk -8 fişsiz 0 eksi 1 kırpma 0 │ CARİ işçilik 30 (2 satır) müşteri 800 (borç 800/alacak 0) fişsiz 0 │ KASA 0 (0 satır) fişsiz 0 │ ÇİFT istek 0 stok 0 cari 0 kasa 0 │ 175 0 sınıf · gece temiz │ İSTEMCİ deri undefined mamul undefined bulunamadı: stok:items
+      kalemler: kl-inc-40:6/4→10001 kalem-mxbsp7qp-m93v:4/4 kl-inc-41:6/0 · fişler: SF-261206001(Satış,800) ÜRT-261206001(Üretim,20) ÜRT-261206002(Üretim,10)
+      ✗ 20/25 — ✗ beklenen kars: görülen 8 · beklenen 4 ‖ ✗ beklenen sevk: görülen -8 · beklenen -4 ‖ ✗ beklenen mamul: görülen -2 · beklenen 2 ‖ ✗ beklenen musteri: görülen 800 · beklenen 400 ‖ ✗ beklenen musteri_borc: görülen 800 · beklenen 400
+      not: istemci yerel stoğu okunamadı (bulunamadı: stok:items) — karşılaştırılmadı
+      kalem / fiş: [{"id":"kalem-mxbsp7qp-m93v","beden":"40","miktar":4,"karsilanan":4,"ref":null},{"id":"kl-inc-40","beden":"40","miktar":6,"karsilanan":4,"ref":"10001"},{"id":"kl-inc-41","beden":"41","miktar":6,"karsilanan":0,"ref":null}] · satış {"fis":1,"satir":2,"adet":8}
+      ✗ 3/6 — ✗ kalem bolunen karşılanan: görülen 4 · beklenen 0 ‖ ✗ satış fişi satir: görülen 2 · beklenen 1 ‖ ✗ satış fişi adet: görülen 8 · beklenen 4
+
+══ ÖZET ══
+  Z1A  │ 8 çift (6 + 2) tek fiş                               │ ✗ beklenen kars; beklenen sevk; beklenen mamul; beklenen musteri; beklenen musteri_borc
+  Z1A  │ kalem başına karşılanan + fiş                        │ ✗ kalem kl-inc-40 karşılanan; kalem bolunen karşılanan; satış fişi fis; satış fişi satir; satış fişi adet
+  Z1B  │ iki kısmi sevk 4 + 3                                 │ ✗ beklenen kars; beklenen sevk; beklenen mamul; beklenen musteri; beklenen musteri_borc
+  Z1B  │ kalem başına karşılanan + fiş                        │ ✗ kalem kl-inc-40 karşılanan; kalem bolunen karşılanan; satış fişi fis; satış fişi satir; satış fişi adet
+  Z1C  │ yanıt kaybı + yeniden deneme (yenileme sonrası)      │ ✗ beklenen kars; beklenen sevk; beklenen mamul; beklenen musteri; beklenen musteri_borc
+  Z1C  │ kalem başına karşılanan + fiş                        │ ✗ kalem bolunen karşılanan; satış fişi satir; satış fişi adet
+
+SONUÇ: 58 denetim geçti · 28 kaldı

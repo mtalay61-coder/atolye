@@ -284,6 +284,14 @@ function fisYaz(stok, cariler, fis) {
     const hesapPB = pesin.hesapPB || pesinPB;
     const cevrilen = hesapPB === pesinPB ? pesin.tutar : paraCevirGenel(pesin.tutar, pesinPB, hesapPB, fis.kurlar || fis.kayitKurlari || {});
     const hesapTutar = cevrilen == null ? pesin.tutar : Math.round(cevrilen * 100) / 100;
+    // KULLANILAN KUR KAYDA (v1.744.229, #132): kasa tutarı 2 haneye yuvarlandığı için kur iki tutarın bölümünden geri çıkmıyordu
+    // (33,33 $ × 41,3721 = 1.378,93 ₺ → 1.378,93 / 33,33 = 41,37203); sistem kuru da sonradan değişir. Kur artık kaydın parçası:
+    // kasa satırında cari kartı tahsilatıyla (207 kasaCariHareketiKur, 265) AYNI biçim — `kur` = 1 cariPB kaç hesapPB, `cariPB`, `cariTutar`;
+    // cari satırında kalem çevrimiyle aynı sözleşme — `kur` = 1 kaynak kaç TRY (çarpılır), `kurHedef` = 1 hedef kaç TRY (bölünür).
+    // Çevrim yoksa hiçbiri yazılmaz (eski kayıtla aynı).
+    const kurlarP = fis.kurlar || fis.kayitKurlari || {};
+    const pesinCevrildi = hesapPB !== pesinPB && cevrilen != null;
+    const pesinKur = pesinCevrildi ? Math.round((cevrilen / pesin.tutar) * 1e6) / 1e6 : null;
     // SİPARİŞ BAĞI (v1.612.0): fişin bütün satırları TEK siparişe aitse peşin tahsilat/ödeme de o siparişe
     // bağlanır; sipariş kartındaki "Ödenen / Kalan" (siparisOdemeOzeti) bunu sayar. Satırlar birden çok
     // siparişten geliyorsa hangi siparişin parası olduğu bilinemez — bağ kurulmaz.
@@ -317,6 +325,7 @@ function fisYaz(stok, cariler, fis) {
       hesapAd: pesin.hesapAd || null,
       hesapPB,
       hesapTutar,
+      ...(pesinCevrildi ? { kur: pesinPB !== "TRY" ? (kurlarP[pesinPB] || null) : null, kurHedef: hesapPB !== "TRY" ? (kurlarP[hesapPB] || null) : null } : {}),
     });
 
     // Kasa/banka tarafı: ÇAĞIRAN uyguluyor. `fisYaz` stok ve carinin sahibi; muhasebe kaydı
@@ -331,6 +340,7 @@ function fisYaz(stok, cariler, fis) {
         yon: kasaYonu,
         tutar: hesapTutar,
         cariId: fis.cariId,
+        ...(pesinCevrildi ? { cariTutar: pesin.tutar, cariPB: pesinPB, kur: pesinKur } : {}),
         muhasebeBagId: bagId,
         defter: fis.defter || "Genel",
         aciklama: cariAciklama,

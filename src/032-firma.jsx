@@ -29,6 +29,7 @@ const FIRMAYA_OZEL_ANAHTARLAR = [
   // v1.744.172 (025): uçuş işareti, yazım kayıtları (beklenen sürüm + kimlik) ve ana satır onarım listesi — kayıt defteriyle aynı kapsam;
   // firmayla birlikte saklanmazsa öteki firmanın açılışı bunları kendi tablolarına uygulardı.
   "bekleyen:ucusta", "bekleyen:yazim", "bekleyen:anaSatirOnarim",
+  "bekleyen:rezTuketim",   // v1.744.229 (025, Z3): teslimin rezervasyon tüketimi defteri — aynı kapsam
 ];
 
 // Kod: küçük harf, Türkçe harfler sadeleşir, yalnız [a-z0-9-]. "Öz Deri" → "ozderi" (kullanıcı nasıl yazarsa yazsın

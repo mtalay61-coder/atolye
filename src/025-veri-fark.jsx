@@ -579,6 +579,70 @@ function anaSatirOnarimDenemeArtir(uretimId, atamaId) {
   const d = anaSatirOnarimlariOku().map((x) => (x.uretimId === uretimId && String(x.atamaId) === String(atamaId) ? { ...x, deneme: (x.deneme || 0) + 1 } : x));
   _anaSatirOnarimlariYaz(d);
 }
+// TESLİMİN REZERVASYON TÜKETİMİ DEFTERİ (dört bölüm kapanışı, Z3). Sunucu yolunda teslim fişi (`fis_kes`) stok, atama, işçilik ve sipariş
+// kalemlerini TEK işlemde yazar; stok rezervasyonunun `tuketilen` artışı ise fiş yanıtı geldikten SONRA ayrı yazılıyordu. Yanıt yolda
+// kalıp sayfa kapanınca (zincir E1: fiş sunucuda, yanıt dönmedi) bu yazma hiç yapılmıyordu: hammadde tüketildiği hâlde rezervasyon açık
+// kalıyor (miktar 3, tüketilen 0), emir bitse de kapanmıyor, serbest stok 3 eksik görünüyordu ("hayalet ayrılmış").
+// Artık fark fiş GÖNDERİLMEDEN önce buraya yazılır: { istek (fişin istek kimliği), fark: [{ id, once, sonra }], uretimId, siparisNo, zaman }.
+// Yanıt gelince fark bugünkü yoldan yazılır ve girdi silinir. Gelmezse (079, açılışta / dakikada bir) sunucuya fişin istek kimliğiyle
+// sorulur: fiş VARSA fark güncel rezervasyona uygulanır; YOKSA (fiş hiç yazılmadı) ve girdi 5 dakikadan eskiyse bırakılır; okunamazsa kalır.
+// Uygulama tek yönlü ve tekrar güvenli (`rezTuketimFarkiniUygula`): değer hâlâ `once` ise `sonra` yazılır, zaten `sonra` ise dokunulmaz,
+// başka bir değere değişmişse yalnız fark eklenir (0 ile miktar arasında kırpılarak). Tek sekme kapısı (099) sayesinde liste tek yazarlıdır.
+const REZ_ONARIM_ANAHTAR = "bekleyen:rezTuketim";
+function rezTuketimOnarimlariOku() {
+  try {
+    const d = JSON.parse((typeof window !== "undefined" && window.localStorage && window.localStorage.getItem(REZ_ONARIM_ANAHTAR)) || "[]");
+    return Array.isArray(d) ? d.filter((x) => x && x.istek && Array.isArray(x.fark)) : [];
+  } catch (e) { return []; }
+}
+function _rezTuketimOnarimlariYaz(d) {
+  try {
+    if (d.length) window.localStorage.setItem(REZ_ONARIM_ANAHTAR, JSON.stringify(d));
+    else window.localStorage.removeItem(REZ_ONARIM_ANAHTAR);
+  } catch (e) { /* depo yoksa liste yok — canlı yol yine çalışır */ }
+}
+function rezTuketimOnarimEkle(g) {
+  if (!g || !g.istek || !Array.isArray(g.fark) || g.fark.length === 0) return;
+  const d = rezTuketimOnarimlariOku().filter((x) => x.istek !== g.istek);
+  d.push({ ...g, zaman: Date.now() });
+  _rezTuketimOnarimlariYaz(d);
+}
+function rezTuketimOnarimSil(istek) {
+  const d = rezTuketimOnarimlariOku();
+  const k = d.filter((x) => x.istek !== istek);
+  if (k.length !== d.length) _rezTuketimOnarimlariYaz(k);
+}
+// İki rezervasyon listesi arasındaki `tuketilen` farkı (kimlikli kayıtlar; saf). Teslim / iş verme hesabının sonucu → deftere yazılacak fark.
+function rezTuketimFarki(eskiListe, yeniListe) {
+  const eski = new Map((eskiListe || []).filter((r) => r && r.id != null).map((r) => [r.id, r]));
+  const fark = [];
+  (yeniListe || []).forEach((r) => {
+    if (!r || r.id == null) return;
+    const o = eski.get(r.id);
+    const once = stokYuvarla((o && o.tuketilen) || 0), sonra = stokYuvarla(r.tuketilen || 0);
+    if (o && Math.abs(once - sonra) > 1e-9) fark.push({ id: r.id, once, sonra });
+  });
+  return fark;
+}
+// Farkı güncel listeye uygula (saf, tekrar güvenli — yukarıdaki kural). Değişmediyse aynı dizi döner. Listede olmayan kayıt atlanır
+// (bu arada silinmiş — örn. plan geri alındı; geri getirilmez).
+function rezTuketimFarkiniUygula(liste, fark) {
+  const f = new Map((fark || []).map((x) => [x.id, x]));
+  let degisti = false;
+  const yeni = (liste || []).map((r) => {
+    const x = r && f.get(r.id);
+    if (!x) return r;
+    const simdi = stokYuvarla(r.tuketilen || 0);
+    let hedef;
+    if (Math.abs(simdi - x.sonra) < 1e-9) return r;
+    if (Math.abs(simdi - x.once) < 1e-9) hedef = x.sonra;
+    else hedef = stokYuvarla(Math.min(Math.max(0, simdi + (x.sonra - x.once)), r.miktar || 0));
+    if (Math.abs(hedef - simdi) < 1e-9) return r;
+    degisti = true;
+    return { ...r, tuketilen: hedef };
+  });
+  return degisti ? yeni : liste;
+}
 // TEK KAYDIN SÜRÜMÜ (v1.744.172, M — 079 `uretimAnaSatiriniYenidenUygula`): o kayıt sunucudan az önce okunduğunda ve ekranı / fark tabanı
 // aynı anda sunucu hâline kurulduğunda. Başka hiçbir kayda dokunmaz (ertelenmiş alanların sürümü bayat kalmalı — 100 B8).
 function kayitSurumunuYukle(tablo, id, surum) {

@@ -28,7 +28,7 @@ process.env.ISTEMCI_DIZIN = ISTEMCI; process.env.TESLIM_KAPISI = "1";
 const { ekranAc, toastlar, yenile, girisYap, O } = require(path.join(ISTEMCI, "test/ekran/ortak-ekran.js"));
 const { Client } = require(process.env.KOPRU_PG || "pg");
 const SABLON = process.env.ZINCIR_SABLON || "pk174d";
-const SECIM = (process.argv[2] || "ANA,A1,A2,B1,B2,C,D,E1,E2,F").split(",");
+const SECIM = (process.argv[2] || "ANA,A1,A2,B1,B2,C,D,E1,E2,F,Z1A,Z1B,Z1C").split(",");
 const ONEK = `zincir_${process.pid}`;
 const SQL175 = path.join(ISTEMCI, "stok-v2/guvenlik/175-canli-durum-butunluk-salt-okur.sql");
 const FIKSTUR = path.join(__dirname, "zincir-fikstur.sql");
@@ -188,6 +188,9 @@ async function olc(db, senaryo, etiket, bek = {}, sayfa = null, notlar = [], atl
 const yeniDurum = () => ({ iz: [], yazmalar: [], fisKes: null, kapi: null, kayipSay: 0 });
 const ACIK = new Set();   // hata olursa kapatılacak tarayıcı / köprü havuzları
 async function ac(db, d, geriYukle = null) {
+  // 178 kurulu değilse (1.744.238 istemci + eski sunucu) fis_kes_rez 404 PGRST202 döner ve istemci aynı isteği fis_kes ile yineler; o 404'e
+  // müdahale edilmez (sunucuya hiçbir şey yazılmadı) — senaryonun müdahalesi asıl yazan isteğe (fis_kes) uygulanır.
+  const rezVar = (await q(db, "select to_regprocedure('public.fis_kes_rez(jsonb)') is not null v"))[0].v;
   const a = await ekranAc(db, { mudahale: async (s, k) => {
     await s.addInitScript(() => { window.__receteOnaySerbest = true;
       window.__iletiler = []; const gor = () => document.querySelectorAll("[data-toast]").forEach((x) => { const t = x.innerText.replace(/\s+/g, " ").trim();
@@ -204,7 +207,7 @@ async function ac(db, d, geriYukle = null) {
     await s.route(/\/rest\/v1\//, async (r) => {
       const istek = r.request(); const yol = istek.url().replace(/^.*\/rest\/v1\//, "").replace(/\?.*$/, "");
       if (istek.method() !== "GET" && istek.method() !== "HEAD" && !/gunluk|site_kayit|degisiklik/.test(yol)) d.yazmalar.push(`${istek.method()} ${yol}`);
-      if (/^rpc\/fis_kes$/.test(yol) && d.fisKes) {
+      if (/^rpc\/fis_kes(_rez)?$/.test(yol) && d.fisKes && (rezVar || yol === "rpc/fis_kes")) {   // 1.744.238: teslim 178 varsa fis_kes_rez
         let govde = ""; try { govde = JSON.parse(istek.postData() || "{}").p || {}; } catch (e) { /* gövdesiz yoklama */ }
         const tur = govde.fis ? govde.fis.tur : "yoklama";
         if (tur === "yoklama" || !govde.fis) return r.fallback();
@@ -361,7 +364,11 @@ const BEK = {   // elle hesaplanan beklenen değerler (adım adım)
   S1: { sip: 16, plan: 6, kars: 0, emir: 6, kalanUretim: 6, rez: 3, rez_tuk: 0, kalanIht: 3, deri: 20, deri_ayr: 3, deriSerbest: 17, mamul: 0, kalem_say: 3, iscilik: 0 },
   S2: { sip: 16, plan: 6, emir: 6, ustada: 6, tamam: 0, kalanUretim: 6, rez: 3, rez_tuk: 0, kalanIht: 3, deri: 20, deri_ayr: 3, deriSerbest: 17, mamul: 0, iscilik: 0 },
   // Kısmi teslim 4: reçeteden 4 × 0,5 = 2 m tüketim, 1 m rezervasyon kalır (2 çift daha üretilecek).
-  S3: { sip: 16, plan: 6, emir: 6, tamam: 4, ustada: 2, kalanUretim: 2, rez: 3, rez_tuk: 2, kalanIht: 1, deri: 18, deri_ayr: 1, deriSerbest: 17, tuketim: -2, giris: 4, mamul: 4, iscilik: 20, kars: 0 },
+  // S3 BEKLENTİSİ DÜZELTİLDİ (dört bölüm kapanışı, Z2): ilk yazımda reçete oranıyla (4 çift × 0,5 = 2 m) beklenmişti; oysa İşi Ver'de malzeme
+  // ELLE 3 m verildi ve kullanıcı kuralı (DEVAM-NOTU "Elle verilen anahtar": toplamın TAMAMI işin ilk tesliminde, kalan teslimde düşülmez)
+  // ilk teslimde 3 m düşer. Emir sonunda toplam yine 3 m (S4 değişmedi). 20 denetimlik fark (S3, D, E2, F ×5; E1 ilk iki ölçüm) veri hatası
+  // değil, beklentinin kurala aykırı yazılmasıydı.
+  S3: { sip: 16, plan: 6, emir: 6, tamam: 4, ustada: 2, kalanUretim: 2, rez: 3, rez_tuk: 3, kalanIht: 0, deri: 17, deri_ayr: 0, deriSerbest: 17, tuketim: -3, giris: 4, mamul: 4, iscilik: 20, kars: 0 },
   S4: { sip: 16, plan: 6, emir: 6, tamam: 6, ustada: 0, kalanUretim: 0, rez: 3, rez_tuk: 3, kalanIht: 0, deri: 17, deri_ayr: 0, deriSerbest: 17, tuketim: -3, giris: 6, mamul: 6, iscilik: 30, kars: 0 },
   S5: { sip: 16, kars: 4, sevk: -4, mamul: 2, musteri: 400, musteri_borc: 400, deri: 17, iscilik: 30, kasa: 0 },
   S6: { sip: 16, kars: 4, mamul: 2, musteri: 100, musteri_borc: 400, musteri_alacak: 300, kasa: 300, deri: 17, iscilik: 30 },
@@ -416,6 +423,23 @@ async function bozulma(ad, kaynak, govde) {
   const db = dbKur(ad.toLowerCase(), GORUNTU[kaynak]);
   try { await govde(db); } catch (e) { for (const a of [...ACIK]) { await a.tarayici.close().catch(() => {}); await a.k.kapat().catch(() => {}); } yaz(`  HATA: ${e.message.split("\n")[0]}`); SONUC.push([ad, "-", `HATA ${kisa(e.message, 120)}`]); }
 }
+// Z1 yardımcıları: 40 bedenine Sayım fişiyle 4 çift mamul (kopyada; fişli hareket — fişsiz hareket kuralı korunur).
+const mamulAcilis = (db) => psql(db, ["-v", "ON_ERROR_STOP=1", "-qc",
+  `begin; set local fis.kapi = 'acik';   -- sürüm kapısı kurulu şablonda (pk178) doğrudan fiş yazımı kapalı; kopyanın kendi açılış verisi
+   insert into public.stk_fis (id, tur, tarih) values ('f-z1-acilis', 'Sayım', now());
+   insert into public.stk_hareket (id, fis_id, varyant_id, urun_id, miktar, kaynak, tarih) values ('h-z1-acilis', 'f-z1-acilis', 'vry-inc-40', 'inc-bot', 4, 'Sayım', now()); commit;`]);
+// Kalem başına karşılanan + satış fişi sayısı / satırı / adedi (sunucudan). "bolunen" = kl-inc-40'tan bölünen bağsız parça.
+async function kalemDenet(db, ad, bekKalem, bekFis) {
+  const ks = await q(db, "select id, beden, miktar::float, karsilanan::float, planlama ->> 'referansNo' ref from public.siparis_kalemleri where siparis_id = 'sp-inc-1' order by beden, id");
+  const g = {}; for (const k of ks) g[k.id === "kl-inc-40" || k.id === "kl-inc-41" ? k.id : (k.beden === "40" ? "bolunen" : k.id)] = k.karsilanan;
+  const f = (await q(db, `select count(distinct f.id)::int fis, count(h.id)::int satir, coalesce(-sum(h.miktar), 0)::float adet
+    from public.stk_fis f left join public.stk_hareket h on h.fis_id = f.id and not coalesce(h.iptal, false) where f.tur = 'Satış' and not coalesce(f.iptal, false)`))[0];
+  const sonuc = [...Object.entries(bekKalem).map(([k, e]) => [`kalem ${k} karşılanan`, g[k] == null ? null : g[k], e]), ...Object.entries(bekFis).map(([k, e]) => [`satış fişi ${k}`, f[k], e])];
+  const kotu = sonuc.filter(([, x, e]) => x !== e); gecen += sonuc.length - kotu.length; kalan += kotu.length;
+  yaz(`      kalem / fiş: ${JSON.stringify(ks)} · satış ${JSON.stringify(f)}`);
+  yaz(`      ${kotu.length ? "✗" : "✓"} ${sonuc.length - kotu.length}/${sonuc.length}${kotu.length ? " — " + kotu.map(([n, x, e]) => `✗ ${n}: görülen ${JSON.stringify(x)} · beklenen ${JSON.stringify(e)}`).join(" ‖ ") : ""}`);
+  SONUC.push([ad, "kalem başına karşılanan + fiş", kotu.length ? `✗ ${kotu.map((x) => x[0]).join("; ")}` : `✓ ${sonuc.length}/${sonuc.length}`]);
+}
 const emirNo = async (db) => ((await q(db, "select siparis_no from public.uretim order by siparis_no limit 1"))[0] || {}).siparis_no || "10001";
 
 const SENARYO = {
@@ -454,6 +478,42 @@ const SENARYO = {
         "rezervasyonun tüketileni": "iptal rezervasyon satırını siler; tüketim fişte kalır" });
     await a.tarayici.close(); await a.k.kapat(); }),
   C: () => bozulma("C", "s5", async (db) => musteriIadesi(db)),
+  // ── Z1 · BÖLÜNMÜŞ SİPARİŞ KALEMİ SATIŞ FİŞİNDE (dört bölüm kapanışı) ──
+  // S4'te 40 bedeni iki kalem: kl-inc-40 (6, Üretim 10001) + bölünen bağsız parça (4). "Siparişten ekle" ikisini ayrı kalem getirir.
+  // Eski matris hücrede yalnız ilkini gösteriyordu; ikincisi görünmeden kaydediliyordu (ANA S5: 4 girildi, 8 çıktı). Beklenen: fiş YALNIZ
+  // girilen miktarı çıkarır; miktar sipariş kalemlerine sırayla (her biri en çok kendi kalanı) işlenir, aynı ürün iki kez düşmez.
+  // Z1A/Z1B ilk kalemin kalanını aşar; eksi stok gürültüsü olmasın diye kopyaya 40 bedenine 4 çiftlik Sayım fişi eklenir (mamul 10).
+  Z1A: () => bozulma("Z1A", "s4", async (db) => {
+    mamulAcilis(db);
+    const d = yeniDurum(); const a = await ac(db, d);
+    yaz(`  sevk 40'tan 8 (ilk kalemin kalanı 6'yı aşar): ${await sevk(a.sayfa, 8)} · ileti: ${kisa(await iletiler(a.sayfa), 300)}`);
+    await olc(db, "Z1A", "8 çift (6 + 2) tek fiş", { kars: 8, sevk: -8, mamul: 2, musteri: 800, musteri_borc: 800 }, a.sayfa);
+    await kalemDenet(db, "Z1A", { "kl-inc-40": 6, bolunen: 2, "kl-inc-41": 0 }, { fis: 1, satir: 2, adet: 8 });
+    await a.tarayici.close(); await a.k.kapat(); }),
+  Z1B: () => bozulma("Z1B", "s4", async (db) => {
+    mamulAcilis(db);
+    const d = yeniDurum(); const a = await ac(db, d);
+    yaz(`  1. sevk 40'tan 4: ${await sevk(a.sayfa, 4)}`);
+    await iletiSifirla(a.sayfa);
+    yaz(`  2. sevk 40'tan 3 (kalan: ilk kalem 2 + bölünen 4 = 6): ${await sevk(a.sayfa, 3)} · ileti: ${kisa(await iletiler(a.sayfa), 300)}`);
+    await olc(db, "Z1B", "iki kısmi sevk 4 + 3", { kars: 7, sevk: -7, mamul: 3, musteri: 700, musteri_borc: 700 }, a.sayfa);
+    await kalemDenet(db, "Z1B", { "kl-inc-40": 6, bolunen: 1, "kl-inc-41": 0 }, { fis: 2, satir: 3, adet: 7 });
+    await a.tarayici.close(); await a.k.kapat(); }),
+  // Z1C · YANIT KAYBI + YENİDEN DENEME: fis_kes sunucuda işlenir, yanıt bağlantı sıfırlamasıyla kaybolur; form hâlâ açıksa kullanıcı Kaydet'e
+  // yeniden basar. Beklenen: tek satış fişi, 4 çift, karşılanan 4 (ikinci fiş / ikinci düşüm yok).
+  Z1C: () => bozulma("Z1C", "s4", async (db) => {
+    const d = yeniDurum(); d.fisKes = "kayip"; d.kayipSay = 1; const a = await ac(db, d);
+    yaz(`  sevk 40'tan 4 (fis_kes yanıtı kaybolur): ${await sevk(a.sayfa, 4)}`);
+    const formAcik = await a.sayfa.locator("[data-fis-kaydet]:visible").count();
+    let tekrar = "form kapandı — kullanıcı yeniden denemedi";
+    if (formAcik) { await a.sayfa.locator("[data-fis-kaydet]:visible").first().click().catch(() => {}); await a.sayfa.waitForTimeout(900);
+      const ev = a.sayfa.locator("[data-fis-onay-evet]"); if (await ev.count()) await ev.first().click().catch(() => {}); await a.sayfa.waitForTimeout(5000);
+      tekrar = "form açık kaldı — kullanıcı Kaydet'e yeniden bastı"; }
+    yaz(`  ${tekrar} · istekler: ${d.iz.join(" | ")}`); yaz(`  ileti: ${kisa(await iletiler(a.sayfa), 400)} · defterler ${JSON.stringify(await defterler(a.sayfa))}`);
+    await yenile(a.sayfa).catch(() => {}); await a.sayfa.waitForTimeout(4000);
+    await olc(db, "Z1C", "yanıt kaybı + yeniden deneme (yenileme sonrası)", BEK.S5, a.sayfa);
+    await kalemDenet(db, "Z1C", { "kl-inc-40": 4, bolunen: 0, "kl-inc-41": 0 }, { fis: 1, satir: 1, adet: 4 });
+    await a.tarayici.close(); await a.k.kapat(); }),
   // (d) TESLİMDE YANIT KAYBI: fis_kes sunucuda işlenir, yanıt bağlantı sıfırlamasıyla kaybolur (bir kez). Beklenen: tek fiş, S3 ile aynı durum.
   D: () => bozulma("D", "s2", async (db) => {
     const d = yeniDurum(); d.fisKes = "kayip"; d.kayipSay = 1; const a = await ac(db, d); const no = await emirNo(db);

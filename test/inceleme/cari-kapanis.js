@@ -547,6 +547,24 @@ const beklenenCari = (id) => Object.fromEntries(DEFTERLER.map((d) => [d, temiz(B
   k_("T3 · tek TH fişi, 1 car, 1 kas satırı", [t3s.fis - t0.fis, t3s.car - t0.car, t3s.kas - t0.kas], [1, 1, 1]);
   await olc("T3", ["mTRY"], { stok: false });
 
+  // ---------- A6K · PEŞİN FARKLI BİRİM, KESİRLİ KUR (kayıttan yeniden hesap) ----------
+  // A6'da kur 40 tam sayı: hesapTutar / tutar = 40 kendiliğinden çıkıyor. Kesirli kurda kasa tutarı 2 haneye yuvarlandığı için bölüm kuru
+  // VERMEZ (33,33 $ × 41,3721 = 1.378,932… → 1.378,93; 1.378,93 / 33,33 = 41,37203). Sistem kuru da sonradan değişir — kurun kayıtta kendisi olmalı.
+  yaz("\n══ A6K · satış peşin farklı birim, kesirli kur: sistem kuru USD 41,3721; Müşteri USD, Taba 41 × 1 @ 33,33 $, peşin Merkez Kasa (TRY) tam ══");
+  psql(DB, `update public.kas_ayar set veri = jsonb_set(veri, '{kurlar,USD}', '41.3721') where id = 'tekil'`); await yenile(s);
+  const a6k = await fisKes("mUSD", "Satış", [{ renk: "Taba", beden: "41", miktar: 1, fiyat: 33.33, kdv: 0 }], { pesin: { hesap: "kasa:K1" } });
+  yaz(`    ekran: ${kisa(a6k.toast)}`); await yazFis("fiş", a6k.yeni);
+  etki("kp-m-usd", "Borç", 33.33, "USD"); etki("kp-m-usd", "Alacak", 33.33, "USD"); BK.K1 = yuvarla(BK.K1 + 1378.93); BS["Taba/41"] -= 1;
+  psql(DB, `update public.kas_ayar set veri = jsonb_set(veri, '{kurlar,USD}', '40') where id = 'tekil'`); await yenile(s);
+  {
+    const thNo = a6k.yeni.find((x) => /^TH-/.test(x)); const thc = thNo ? (await fisSatirlari(thNo))[0] : null; const thk = thNo ? (await kasaSatirlari(thNo))[0] : null;
+    yaz(`    kayıt: car ${thc ? JSON.stringify([thc.tutar, thc.pb, thc.hesap_pb, thc.hesap_tutar, thc.kur]) : "-"} · kas ${thk ? JSON.stringify([thk.tutar, thk.cari_pb, thk.cari_tutar, thk.kur]) : "-"} · tutarlardan bölüm ${thc ? (thc.hesap_tutar / thc.tutar).toFixed(6) : "-"} · şimdiki sistem kuru 40`);
+    k_("A6K · kasa 1.378,93 TRY, cari 33,33 USD", thc && thk ? [thc.tutar, thc.pb, thc.hesap_tutar, thk.tutar] : null, [33.33, "USD", 1378.93, 1378.93]);
+    k_("A6K · kullanılan kur kayıtta: car.ek.kur 41,3721, kas.veri.kur 41,3721 / cariPB USD / cariTutar 33,33", thc && thk ? [thc.kur, thk.kur, thk.cari_pb, thk.cari_tutar] : null, [41.3721, 41.3721, "USD", 33.33]);
+    k_("A6K · kayıttan yeniden hesap: cariTutar × kur, 2 haneye yuvarlanınca kasa tutarı", thk && thk.kur != null && thk.cari_tutar != null ? yuvarla(thk.cari_tutar * thk.kur) : null, thk ? thk.tutar : null);
+  }
+  await olc("A6K", ["mUSD"]);
+
   // ---------- Y · YENİLEME ----------
   yaz("\n══ Y · sayfa yenilendi (veriler sunucudan) — bütün cariler, kasa, stok ══");
   await yenile(s);
@@ -562,6 +580,19 @@ const beklenenCari = (id) => Object.fromEntries(DEFTERLER.map((d) => [d, temiz(B
   const defterUyumsuz = fk.filter((f) => (f.car || []).some((h) => (h.d || "Genel") !== (f.defter || "Genel")));
   k_("K · geçerli fişlerde cari satırının para birimi = fiş para birimi", pbUyumsuz.map((f) => f.id), []);
   k_("K · geçerli fişlerde cari satırının defteri = fiş defteri", defterUyumsuz.map((f) => f.id), []);
+  // TUTAR (#132): her yönün satır toplamı = başlık tutarı (virmanda iki ayak da başlık tutarında). Sunucu bunu denetlemiyor (R5) —
+  // burada GERÇEK fiş yolunun (ekrandan kesilen bütün fişler) tutarsız kayıt üretip üretmediği ölçülür.
+  const tutarUyumsuz = fk.filter((f) => { const g = {}; (f.car || []).forEach((h) => { g[h.y] = (g[h.y] || 0) + h.t; });
+    return Object.values(g).some((t) => Math.abs(t - f.tutar) > 0.004); });
+  k_(`K · geçerli fişlerde her yönün cari satır toplamı = başlık tutarı (${fk.filter((f) => (f.car || []).length).length} fiş)`, tutarUyumsuz.map((f) => `${f.id}: ${f.tutar} ↔ ${JSON.stringify(f.car)}`), []);
+  // KUR (#132): para birimi kasanınkinden farklı bütün cari satırlarında kur kayıttan okunabiliyor mu, kasa tutarını veriyor mu?
+  const kr = await k.sorgu(`select h.fis_id, h.tutar::float as t, h.para_birimi as pb, h.ek->>'hesapPB' as hpb, (h.ek->>'hesapTutar')::float as ht, (h.ek->>'kur')::float as ckur,
+      (m.veri->>'tutar')::float as kt, (m.veri->>'kur')::float as kkur, m.veri->>'cariPB' as kcpb, (m.veri->>'cariTutar')::float as kct
+    from public.car_hareket h join public.stk_fis f on f.id = h.fis_id and not f.iptal left join public.kas_hareket m on m.fis_id = h.fis_id and not m.iptal
+    where not h.iptal and h.ek->>'hesapPB' is not null and h.ek->>'hesapPB' <> h.para_birimi order by h.fis_id`);
+  for (const x of kr) yaz(`    kur · ${x.fis_id.replace(/\d{6,}/, "…")} cari ${x.t} ${x.pb} → kasa ${x.kt} ${x.hpb} · car.kur ${x.ckur} · kas.kur ${x.kkur} cariPB ${x.kcpb} cariTutar ${x.kct} · bölüm ${(x.kt / x.t).toFixed(6)}`);
+  const kurEksik = kr.filter((x) => x.kkur == null || x.kct == null || x.kcpb !== x.pb || Math.abs(yuvarla(x.kct * x.kkur) - x.kt) > 0.004 || (x.ckur != null && Math.abs(x.ckur - x.kkur) > 1e-9));
+  k_(`K · farklı birimli ${kr.length} cari↔kasa satırında kur kayıtta ve cariTutar × kur = kasa tutarı`, kurEksik.map((x) => x.fis_id), []);
 
   const hatali = k.gunluk.filter((x) => x.durum >= 400 && !/^(onaylar|cop|cek_gorselleri|modeller|gorevler)$/.test(x.yol));
   yaz(`\n  ağ: ${k.gunluk.length} istek, hatalı ${hatali.length} ${JSON.stringify(hatali.slice(0, 10))}`);

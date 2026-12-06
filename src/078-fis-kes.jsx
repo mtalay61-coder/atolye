@@ -238,17 +238,84 @@ function fazlaTeslimOnayiAl(fazlalar, aktifKullanici, showToast, sor = (m) => wi
 // İSTEMCİ KİMLİĞİ (v1.743.0, F1 — VERI-TUTARLILIGI-F0.md § 1 / F7): her fiş isteği sürümünü taşır. Sunucu bugün yalnız kabul
 // eder (zorlama F7'de, `stk_ayar.min_istemci_surum`); eski sunucu bilinmeyen alanı yok sayar — iki yönde de geriye uyumlu.
 const fisIstemciBilgisi = () => ({ surum: SURUM });
-async function fisKesGonder(yuk) {
+// REZERVASYON TÜKETİMİ SUNUCUDA (1.744.238 — 178 `fis_kes_rez`; kullanıcı 6 Aralık: "Rezervasyon tüketimi, teslim fişi ve stok hareketleriyle aynı
+// veritabanı işleminde yazılsın"). Teslimin / iş vermenin rezervasyon farkı ([{ id, once, sonra }] — 025 `rezTuketimFarki`) fiş yüküyle
+// birlikte gider; sunucu bağı ve miktarı fişin satırlarıyla doğrular ve AYNI işlemde yazar (`tuketilen`in tek yazarı sunucu). Yanıtta `rez`:
+// dokunulan rezervasyonların güncel satırları — ekran ve fark tabanı bunlarla kurulur, istemci ayrıca yazmaz.
+// Sunucuda işlev yoksa (178 kurulmadı / geri alındı: 404 PGRST202) 1.744.229 yoluna döner: fis_kes + ayrı rezervasyon yazması + açılış
+// defteri (025 `bekleyen:rezTuketim`). Sonuç oturum boyunca hatırlanır (null bilinmiyor · true var · false yok).
+let _rezSunucuYolu = null;
+function rezSunucuYolu() { return _rezSunucuYolu; }
+function sunucuIslevYokMu(e) {
+  const m = String((e && (e.code || "")) + " " + ((e && e.message) || e || ""));
+  return /PGRST202|Could not find the function/.test(m);
+}
+const rezFarkYuku = (rez) => (rez || []).map((x) => ({ id: x.id, once: x.once, sonra: x.sonra }));
+// Sunucunun döndürdüğü rezervasyon satırlarını listeye işle (saf): kimliği eşleşen kaydın alanları sunucununkiyle değişir; listede olmayan
+// satır eklenmez (bu arada silinmiş sayılır — plan geri alma). Değişmediyse aynı dizi döner.
+function rezSunucuSatirlariniBirlestir(liste, satirlar) {
+  const gelen = new Map((Array.isArray(satirlar) ? satirlar : []).filter((s) => s && s.id != null).map((s) => [s.id, kayitaCevir(s)]));
+  if (gelen.size === 0) return liste;
+  let degisti = false;
+  const yeni = (liste || []).map((r) => {
+    const g = r && gelen.get(r.id);
+    if (!g) return r;
+    const b = { ...r, ...g };
+    if (JSON.stringify(b) === JSON.stringify(r)) return r;
+    degisti = true;
+    return b;
+  });
+  return degisti ? yeni : liste;
+}
+// Sunucu satırlarının sürümü + fark tabanı (yazma katmanı bu satırları "yerel değişiklik" sanıp yeniden göndermesin).
+function rezSunucuTabaniniKur(liste, satirlar) {
+  const idler = new Set((Array.isArray(satirlar) ? satirlar : []).map((s) => s && s.id));
+  const kayitlar = (liste || []).filter((r) => r && idler.has(r.id));
+  if (kayitlar.length) fisKesTabaniKur("stok_rezervasyonlari", [], kayitlar);
+  (Array.isArray(satirlar) ? satirlar : []).forEach((s) => { if (s && s.id != null && s.surum != null) kayitSurumunuYukle("stok_rezervasyonlari", s.id, s.surum); });
+}
+async function fisKesGonder(yuk, rezSecenek) {
   // KİMLİK KAPISI (v1.744.55): yeni varyant açacak bir satırın kimliği belirsiz / okunamıyor / pasifse fiş HİÇ gönderilmez.
   const stokSatirlari = (y) => [...((((y || {}).stok || {}).satirlar) || []), ...(((((y || {}).bagli || {}).stok || {}).satirlar) || [])];
   const hatali = stokSatirlari(yuk).find((s) => s && s._kimlikHatasi);
   if (hatali) throw new Error(hatali._kimlikHatasi);
   // EMİR KAPISI (v1.744.58): reçeteye bağlı tüketim, üretim emri sunucuya kaydedilmeden gönderilmez (030 `receteBagiEmriBekle`).
   await receteBagiEmriBekle(stokSatirlari(yuk));
+  const rez = rezSecenek && Array.isArray(rezSecenek.rez) && rezSecenek.rez.length ? rezSecenek.rez : null;
+  if (rez && _rezSunucuYolu !== false) {
+    try {
+      const r = await supabaseIstek("rpc/fis_kes_rez", { method: "POST", body: JSON.stringify({ p: {
+        ...yuk, rez: rezFarkYuku(rez), rezFisler: (rezSecenek.rezFisler || []).filter(Boolean), istemci: fisIstemciBilgisi() } }) });
+      if (!r || !r.fisNo) throw new Error("Sunucu fiş numarası döndürmedi");
+      _rezSunucuYolu = true;
+      fisKarsilananDuzeltmeBildir(r, "fis_kes");
+      return r;
+    } catch (e) {
+      if (!sunucuIslevYokMu(e)) throw e;
+      _rezSunucuYolu = false;   // 178 yok: 1.744.229 yolu (aşağıda)
+    }
+  }
   const r = await supabaseIstek("rpc/fis_kes", { method: "POST", body: JSON.stringify({ p: { ...yuk, istemci: fisIstemciBilgisi() } }) });
   if (!r || !r.fisNo) throw new Error("Sunucu fiş numarası döndürmedi");
   fisKarsilananDuzeltmeBildir(r, "fis_kes");
   return r;
+}
+// ÜRETİM TESLİMİ GERİ ALMA — toplu iptal (100 geri al). `rez`: istemcinin rezervasyon iadesi farkı. 178 varsa `fis_iptal_rez`: izi olan fişin
+// (178'den sonra kesilmiş) rezervasyonu sunucuda tam uygulanan kadar geri alınır, istemcinin farkı yalnız izi olmayan eski fişte doğrulanıp
+// uygulanır; yanıtta `rez` satırları. Yoksa bugünkü `fis_iptal_toplu` (rezervasyon ayrı yazılır).
+async function fisIptalTopluGonder({ fisler, sebep, alt, rez }) {
+  const p = { fisler, sebep: sebep || null, alt: alt || null };
+  if (_rezSunucuYolu !== false) {
+    try {
+      const r = await supabaseIstek("rpc/fis_iptal_rez", { method: "POST", body: JSON.stringify({ p: { ...p, rez: rezFarkYuku(rez) } }) });
+      _rezSunucuYolu = true;
+      return r;
+    } catch (e) {
+      if (!sunucuIslevYokMu(e)) throw e;
+      _rezSunucuYolu = false;
+    }
+  }
+  return supabaseIstek("rpc/fis_iptal_toplu", { method: "POST", body: JSON.stringify({ p }) });
 }
 // TOPLU İPTAL YANITI "HİÇBİR ŞEY DEĞİŞMEDİ" Mİ (v1.744.41, saf): `fis_iptal_toplu` → { fisler: [{ fisNo, zatenIptal, … }] }. Bütün
 // fişler çağrıdan ÖNCE iptaldiyse true (boş / tanınmayan yanıt → false: eski sunucu, olağan yol).

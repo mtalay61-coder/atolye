@@ -1,0 +1,23 @@
+cihaz-surum-sina · şablon <db> · kapı yok
+  ✓ kurulum: iz tetikleyicisi sürüm kapısı olan her tabloda: true
+  ✓ yeniden kurulum (iki kez çalıştırma) sorunsuz: "tamam"
+  ✓ authenticated iz tablosunu okuyamaz / yazamaz: "f"
+
+■ İz
+  ✓ ali 1.744.180 (3 satır tek işlem) + ayse 1.744.238 + veli başlıksız + can geçersiz başlık: hepsi yazar (iz durdurmaz): ["yazıldı","yazıldı","yazıldı","yazıldı"]
+  ✓ iz: oturum + sürüm; işlem başına 1 (3 satırlık işlem tek sayılır); başlıksız / geçersiz ayrı: [["ali@atolye.local","1.744.180",1],["ayse@atolye.local","1.744.238",1],["can@atolye.local","geçersiz",1],["veli@atolye.local","başlıksız",1]]
+  ✓ JWT'siz (SQL Editor) yazma izlenmez: 4
+
+■ Salt okur kararı
+  ✓ eşik 1.744.186: ali (180), veli (başlıksız), can (geçersiz) EŞİK ALTI; ayse uygun: ["EŞİK ALTI ali@atolye.local 1.744.180","EŞİK ALTI can@atolye.local geçersiz","EŞİK ALTI veli@atolye.local başlıksız","uygun ayse@atolye.local 1.744.238","ÖZET eşik altı 3"]
+  ✓ üçü yeniledi: eşik 1.744.186'da eski satırlar 'sonra yeniledi', eşik altı 0 → 163 kapısı kapatılabilir: ["eski (sonra yeniledi) ali@atolye.local 1.744.180","eski (sonra yeniledi) can@atolye.local geçersiz","eski (sonra yeniledi) veli@atolye.local başlıksız","uygun ali@atolye.local 1.744.238","uygun ayse@atolye.local 1.744.238","uygun can@atolye.local 1.744.221","uygun veli@atolye.local 1.744.186","ÖZET eşik altı 0"]
+  ✓ aynı iz eşik 1.744.238'de (178 öncesi): veli (186 + başlıksız) ve can (221 + geçersiz) EŞİK ALTI → 178 kapısı KAPATILMAZ: ["EŞİK ALTI can@atolye.local 1.744.221","EŞİK ALTI can@atolye.local geçersiz","EŞİK ALTI veli@atolye.local 1.744.186","EŞİK ALTI veli@atolye.local başlıksız","ÖZET eşik altı 4"]
+
+■ Kapı (min_istemci_surum = 1.744.186) — 0a'nın son adımı
+  ✓ eski sürüm (1.744.180) ve başlıksız AT001; 186 / 238 yazar: ["AT001","AT001","yazıldı","yazıldı"]
+  ✓ reddedilen yazma izi büyütmez (ali 1.744.180 yazma sayısı 1 kaldı): 1
+
+■ Geri al
+  ✓ geri al: tetikleyici yok, iz tablosu duruyor, yazma sürüyor, iz artık büyümüyor: ["0","t","yazıldı",2]
+
+── cihaz-surum-sina: 12 geçti, 0 kaldı ──
