@@ -6060,6 +6060,7 @@ function AtolyeUygulamasi() {
               geçince son hâli korunuyor (gizli modülün süzgeci boş yere sıfırlanmasın). */}
           <GizliModul aktif={tab === "stok" || tab === "mamulstok"}>
             <StokModule
+              koliler={koliler}
               kapsam={stokKapsamRef.current}
               kurlar={muhasebe.kurlar || {}}
               kurGecmisi={muhasebe.kurGecmisi}
@@ -6587,6 +6588,8 @@ function AtolyeUygulamasi() {
           </GizliModul>
           <GizliModul aktif={tab === "planlama"}>
             <PlanlamaModule
+              koliler={koliler}
+              stokRezervasyonlari={stokRezervasyonlariGecerli}
               tanimlar={tanimlar}
               onUretimKaydet={saveUretim}
               kurlar={muhasebe.kurlar || {}}
@@ -6966,6 +6969,8 @@ function AtolyeUygulamasi() {
                           />
                         ) : planlamaMi ? (
                           <HammaddeIhtiyacSekmesi
+                            koliler={koliler}
+                            stokRezervasyonlari={stokRezervasyonlariGecerli}
                             siparisler={siparisler}
                             stok={stok}
                             uretim={uretim}

@@ -1,0 +1,140 @@
+{
+ "hatalar": [],
+ "once": {
+  "R1": {
+   "durum": "eksik",
+   "bilgi": [
+    "Kalan ihtiyaç: 2 metre (planlanan 2 · yapılan iş 0 · verilmemiş iş 2)",
+    "Stok: 0",
+    "Rezervasyon yok",
+    "Hâlâ sipariş edilmemiş eksik: 2"
+   ]
+  },
+  "R2": {
+   "durum": "eksik",
+   "bilgi": [
+    "Kalan ihtiyaç: 3 metre (planlanan 3 · yapılan iş 0 · verilmemiş iş 3)",
+    "Stok: 0",
+    "Rezervasyon yok",
+    "Hâlâ sipariş edilmemiş eksik: 3"
+   ]
+  },
+  "planlama": [
+   "Gereken: 5 · Stok: 0 · Varsayımsal eksik ~5 — hesap kesin değil, satın alma önerisi DEĞİLDİR"
+  ],
+  "depo": {
+   "deriTaba": 0,
+   "alislar": [],
+   "defter": 0
+  }
+ },
+ "asama1": {
+  "satirDugmesi": [
+   {
+    "tur": "varsayim",
+    "metin": "Satın Al (elle) · ~5 varsayım",
+    "baslik": "Taba: eksiğin bir kısmı varsayımla hesaplandı (hesap kesin değil) — ~5 metre satın alma önerisi DEĞİLDİR; pencere kesin olmayan satırın miktarını yazmaz"
+   }
+  ],
+  "pencere": {
+   "girdiler": [
+    ""
+   ],
+   "varsayim": [
+    "~5 varsayım"
+   ]
+  },
+  "uyari": [
+   [
+    "Rezervasyonsuz alım — siparişe TAHSİS OLUŞTURMAZ (Taba: 4 metre)",
+    "Sipariş verilince: bu satırların hesabı kesin değil; alış hiçbir siparişe ayrılmaz ve siparişin \"yolda\"sına sayılmaz — sipariş ekranında ve Planlama'da ihtiyaç AÇIK kalır.",
+    "Teslim alınınca: mal serbest stoğa girer ve ihtiyacı serbest stoktan KARŞILAYABİLİR (siparişler arasında tarih sırasıyla paylaşılan hesap; ayırma değildir, stok başka siparişe de gidebilir).",
+    "Kesin tahsis için önce eksik bağı tamamlayın; gerçek ayırma rezervasyon işlemiyle yapılır.",
+    "Anladım: tahsissiz alınsın; mal teslim alınana dek sipariş ihtiyacı açık kalsın"
+   ]
+  ],
+  "satir": [
+   "Elle 4 yazıldı → rezervasyonsuz alım: siparişe tahsis edilmez; mal gelene dek ihtiyaç açık kalır."
+  ],
+  "dugmeOnaysizKapali": true,
+  "dugmeOnayliKapali": false,
+  "toast": "ALS-1001 hammadde alış siparişi oluşturuldu — 1 kalem · 1 kalem rezervasyonsuz: siparişe tahsis edilmedi, teslim alınınca serbest stoğa girer",
+  "depo": {
+   "deriTaba": 0,
+   "alislar": [
+    {
+     "no": "ALS-1001",
+     "durum": "Bekliyor",
+     "kalemler": [
+      "Deri Taba 4 karşılanan 0 rezervasyon 0"
+     ]
+    }
+   ],
+   "defter": 0
+  },
+  "R1": {
+   "durum": "eksik",
+   "bilgi": [
+    "Kalan ihtiyaç: 2 metre (planlanan 2 · yapılan iş 0 · verilmemiş iş 2)",
+    "Stok: 0",
+    "Rezervasyon yok",
+    "Hâlâ sipariş edilmemiş eksik: 2"
+   ]
+  },
+  "R2": {
+   "durum": "eksik",
+   "bilgi": [
+    "Kalan ihtiyaç: 3 metre (planlanan 3 · yapılan iş 0 · verilmemiş iş 3)",
+    "Stok: 0",
+    "Rezervasyon yok",
+    "Hâlâ sipariş edilmemiş eksik: 3"
+   ]
+  },
+  "planlama": [
+   "Gereken: 5 · Stok: 0 · Varsayımsal eksik ~5 — hesap kesin değil, satın alma önerisi DEĞİLDİR"
+  ]
+ },
+ "asama2": {
+  "alisNo": "ALS-1001",
+  "onaySatirlari": [
+   "Deri · Taba: +4 metre"
+  ],
+  "depo": {
+   "deriTaba": 4,
+   "alislar": [
+    {
+     "no": "ALS-1001",
+     "durum": "Tamamlandı",
+     "kalemler": [
+      "Deri Taba 4 karşılanan 4 rezervasyon 0"
+     ]
+    }
+   ],
+   "defter": 0
+  }
+ },
+ "asama3": {
+  "R1": {
+   "durum": "yeterli",
+   "bilgi": [
+    "Kalan ihtiyaç: 2 metre (planlanan 2 · yapılan iş 0 · verilmemiş iş 2)",
+    "Stok: 4",
+    "Serbest stoktan pay: 2",
+    "Rezervasyon yok"
+   ]
+  },
+  "R2": {
+   "durum": "eksik",
+   "bilgi": [
+    "Kalan ihtiyaç: 3 metre (planlanan 3 · yapılan iş 0 · verilmemiş iş 3)",
+    "Stok: 4",
+    "Serbest stoktan pay: 2",
+    "Rezervasyon yok",
+    "Hâlâ sipariş edilmemiş eksik: 1"
+   ]
+  },
+  "planlama": [
+   "Gereken: 5 · Stok: 4 · Varsayımsal eksik ~1 — hesap kesin değil, satın alma önerisi DEĞİLDİR"
+  ]
+ }
+}

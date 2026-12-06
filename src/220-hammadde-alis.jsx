@@ -74,11 +74,11 @@ function hammaddeSatinAlmaDurumu(hammaddeUrunId, renk, beden, kaynakSiparisIdler
 
       // Kısmi teslimde, teslim alınan miktar kalemin TAMAMI içindir — bize düşen payı oransal alırız.
       const oran = k.miktar > 0 ? Math.min(1, pay / k.miktar) : 0;
-      const payKarsilanan = Math.round((k.karsilanan || 0) * oran * 100) / 100;
-      const payYolda = Math.round(Math.max(0, pay - payKarsilanan) * 100) / 100;
+      const payKarsilanan = stokYuvarla((k.karsilanan || 0) * oran);
+      const payYolda = stokYuvarla(Math.max(0, pay - payKarsilanan));
 
-      siparisEdilen = Math.round((siparisEdilen + pay) * 100) / 100;
-      teslimAlinan = Math.round((teslimAlinan + payKarsilanan) * 100) / 100;
+      siparisEdilen = stokYuvarla(siparisEdilen + pay);
+      teslimAlinan = stokYuvarla(teslimAlinan + payKarsilanan);
       fisler.push({
         alisSiparisId: s.id, alisSiparisNo: s.siparisNo, cariId: s.cariId, durum: s.durum,
         pay, payKarsilanan, payYolda,
@@ -98,16 +98,16 @@ function hammaddeSatinAlmaDurumu(hammaddeUrunId, renk, beden, kaynakSiparisIdler
     siparisEdilen,
     teslimAlinan,
     // Rezervasyonun tüketilmiş toplamı ve kalanı — "bu rezervasyon kapandı mı?" sorusunun cevabı.
-    tuketilen: Math.round(fisler.reduce((t, f) => t + (f.payTuketilen || 0), 0) * 100) / 100,
+    tuketilen: stokYuvarla(fisler.reduce((t, f) => t + (f.payTuketilen || 0), 0)),
     rezerveKalan: Math.round(
       Math.max(0, fisler.reduce((t, f) => t + f.pay - (f.payTuketilen || 0), 0)) * 100
     ) / 100,
-    yolda: Math.round(Math.max(0, siparisEdilen - teslimAlinan) * 100) / 100,
+    yolda: stokYuvarla(Math.max(0, siparisEdilen - teslimAlinan)),
     fisler,
     acikFisler: fisler.filter((f) => f.payYolda > 0),
     durumEtiketi: siparisEdilen === 0
       ? null
-      : (Math.round((siparisEdilen - teslimAlinan) * 100) / 100 <= 0
+      : (stokYuvarla(siparisEdilen - teslimAlinan) <= 0
           ? "Teslim Alındı"
           : (teslimAlinan > 0 ? "Kısmi Teslim" : "Sipariş Verildi")),
   };
@@ -117,7 +117,7 @@ function hammaddeSatinAlmaDurumu(hammaddeUrunId, renk, beden, kaynakSiparisIdler
 // Aynı satış siparişinden gelen birden fazla kalem tek satırda birleştirilir. Yuvarlama artığı son
 // satıra bindirilir — böylece dağıtılan payların toplamı her zaman girilen miktara EŞİT kalır.
 function hammaddeRezervasyonDagit(kaynaklar, miktar) {
-  const m = Math.round((parseFloat(miktar) || 0) * 100) / 100;
+  const m = stokYuvarla(parseFloat(miktar) || 0);
   if (!(m > 0)) return [];
 
   // İHTİYACA GÖRE SIRAYLA DAĞITILIR — ORANLA DEĞİL.
@@ -137,19 +137,24 @@ function hammaddeRezervasyonDagit(kaynaklar, miktar) {
   const index = {};
   const sirali = [];
   (kaynaklar || []).forEach((k) => {
+    // Siparişsiz emir kaynağı (iptal edilmiş/stoğa üretim, Planlama bütünlüğü): sahibi bir satış siparişi
+    // olmadığından rezervasyon yazılmaz; payı rezervesiz kalır ve geldiğinde serbest stok olur.
+    if (!k.siparisId) return;
     if (!index[k.siparisId]) {
       index[k.siparisId] = { siparisId: k.siparisId, siparisNo: k.siparisNo, ihtiyac: 0 };
       sirali.push(index[k.siparisId]);
     }
-    index[k.siparisId].ihtiyac += (k.hammaddeMiktar != null ? k.hammaddeMiktar : k.adet) || 0;
+    // NET AÇIK (6 Aralık, inceleme 401-B1): kaynak `netMiktar` taşıyorsa (MRP, 056 dağıtımından) o kullanılır — defterden ayrılmış,
+    // yolda ya da serbest stoktan karşılanan kısım ikinci kez alış rezervasyonu almaz. Taşımayan eski çağıran brüt payla devam eder.
+    index[k.siparisId].ihtiyac += (k.netMiktar != null ? k.netMiktar : k.hammaddeMiktar != null ? k.hammaddeMiktar : k.adet) || 0;
   });
 
   let kalan = m;
   const cikan = [];
   sirali.forEach((x) => {
     if (kalan <= 0 || !(x.ihtiyac > 0)) return;
-    const pay = Math.round(Math.min(x.ihtiyac, kalan) * 100) / 100;
-    kalan = Math.round((kalan - pay) * 100) / 100;
+    const pay = stokYuvarla(Math.min(x.ihtiyac, kalan));
+    kalan = stokYuvarla(kalan - pay);
     if (pay > 0) cikan.push({ siparisId: x.siparisId, siparisNo: x.siparisNo, miktar: pay });
   });
   return cikan;
@@ -175,7 +180,7 @@ function alisRezervasyonOzeti(alisSiparisi, tumSiparisler) {
         birimler: new Set(),
       };
     }
-    index[siparisId].miktar = Math.round((index[siparisId].miktar + (miktar || 0)) * 100) / 100;
+    index[siparisId].miktar = stokYuvarla((index[siparisId].miktar + (miktar || 0)));
     if (birim) index[siparisId].birimler.add(birim);
   };
 
@@ -210,24 +215,24 @@ function satisIcinHammaddeAlislari(satisSiparisId, tumSiparisler) {
       if (rez.length === 0) return;
       const kalemPay = rez.reduce((t, r) => t + (r.miktar || 0), 0);
       if (!(kalemPay > 0)) return;
-      pay = Math.round((pay + kalemPay) * 100) / 100;
+      pay = stokYuvarla(pay + kalemPay);
       const oran = k.miktar > 0 ? Math.min(1, kalemPay / k.miktar) : 0;
       kalemler.push({
         urunAd: k.urunAd, renk: k.renk, beden: k.beden, birim: k.birim,
         pay: kalemPay,
-        payTeslim: Math.round((k.karsilanan || 0) * oran * 100) / 100,
+        payTeslim: stokYuvarla((k.karsilanan || 0) * oran),
         // Üretimde tüketilmiş pay. kalan = pay − tuketilen; sıfırlanınca rezervasyon KAPANMIŞTIR.
-        tuketilen: Math.round(rez.reduce((t, r) => t + (r.tuketilen || 0), 0) * 100) / 100,
+        tuketilen: stokYuvarla(rez.reduce((t, r) => t + (r.tuketilen || 0), 0)),
       });
     });
     if (pay > 0) {
-      const teslim = Math.round(kalemler.reduce((t, k) => t + k.payTeslim, 0) * 100) / 100;
-      const tuketilen = Math.round(kalemler.reduce((t, k) => t + (k.tuketilen || 0), 0) * 100) / 100;
+      const teslim = stokYuvarla(kalemler.reduce((t, k) => t + k.payTeslim, 0));
+      const tuketilen = stokYuvarla(kalemler.reduce((t, k) => t + (k.tuketilen || 0), 0));
       sonuc.push({
         alisSiparisId: s.id, alisSiparisNo: s.siparisNo, cariId: s.cariId, durum: s.durum,
-        pay, teslim, yolda: Math.round(Math.max(0, pay - teslim) * 100) / 100,
+        pay, teslim, yolda: stokYuvarla(Math.max(0, pay - teslim)),
         tuketilen,
-        kalan: Math.round(Math.max(0, pay - tuketilen) * 100) / 100,
+        kalan: stokYuvarla(Math.max(0, pay - tuketilen)),
         kapandiMi: tuketilen >= pay - 0.0001,
         kalemler,
       });

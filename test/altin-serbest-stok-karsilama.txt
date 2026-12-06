@@ -1,0 +1,87 @@
+{
+ "hatalar": [],
+ "p1": {
+  "serbest": [
+   "Serbest stoktan karşılanabilir (hesaplanan, ayrılmadı — ayırma koli işlemiyle yapılır): Bot Siyah 41: 6"
+  ],
+  "koli": [],
+  "nedenler": [],
+  "kesinDegilBaslik": [],
+  "eskiMetin": false
+ },
+ "p2": {
+  "serbest": [
+   "Serbest stoktan karşılanabilir (hesaplanan, ayrılmadı — ayırma koli işlemiyle yapılır): Bot Siyah 41: 3 (üretilecek 2)"
+  ],
+  "koli": [],
+  "nedenler": [
+   "eksik bağ: Bot 42: bağlı üretim emri YOK-9 bulunamadı · varsayım: ihtiyaç planlanmamış gibi hesaplandı"
+  ],
+  "kesinDegilBaslik": [
+   "Hesap kesin değil"
+  ],
+  "eskiMetin": false
+ },
+ "planlama": {
+  "nedenler": [
+   "eksik bağ: Deri: SAT-P2: Bot 42: bağlı üretim emri YOK-9 bulunamadı · varsayım: ihtiyaç planlanmamış gibi hesaplandı",
+   "eksik bağ: Taban: SAT-P2: Bot 42: bağlı üretim emri YOK-9 bulunamadı · varsayım: ihtiyaç planlanmamış gibi hesaplandı"
+  ],
+  "secimKutusu": [
+   "Deri: 0",
+   "Taban: 0"
+  ]
+ },
+ "depo": {
+  "rozet": "hesap kesin değil — otomatik doldurulmaz",
+  "rozetBasligi": "eksik bağ: SAT-P2: Bot 42: bağlı üretim emri YOK-9 bulunamadı · varsayım: ihtiyaç planlanmamış gibi hesaplandı",
+  "satinAlVar": true
+ },
+ "pencere": {
+  "girdiDegerleri": [
+   ""
+  ],
+  "kesinDegilNotu": [
+   "Hesap kesin değil — önerilmedi, rezervasyon yapılmaz. eksik bağ: SAT-P2: Bot 42: bağlı üretim emri YOK-9 bulunamadı · varsayım: ihtiyaç planlanmamış gibi hesaplandı"
+  ],
+  "varsayimHucresi": [
+   "~2 varsayım | Hesap kesin değil — bu sayı eksik bağ yerine konan varsayımla hesaplandı; satın alma önerisi DEĞİLDİR"
+  ],
+  "elle": {
+   "uyari": [
+    "Rezervasyonsuz alım — siparişe TAHSİS OLUŞTURMAZ (Taba: 4 metre) Sipariş verilince: bu satırların hesabı kesin değil; alış hiçbir siparişe ayrılmaz ve siparişin \"yolda\"sına sayılmaz — sipariş ekranında ve Planlama'da ihtiyaç AÇIK kalır. Teslim alınınca: mal serbest stoğa girer ve ihtiyacı serbest stoktan KARŞILAYABİLİR (siparişler arasında tarih sırasıyla paylaşılan hesap; ayırma değildir, stok başka siparişe de gidebilir). Kesin tahsis için önce eksik bağı tamamlayın; gerçek ayırma rezervasyon işlemiyle yapılır. Anladım: tahsissiz alınsın; mal teslim alınana dek sipariş ihtiyacı açık kalsın"
+   ],
+   "satir": [
+    "Elle 4 yazıldı → rezervasyonsuz alım: siparişe tahsis edilmez; mal gelene dek ihtiyaç açık kalır."
+   ],
+   "rezerveOzeti": false,
+   "dugmeOnaysiz": {
+    "kapali": true,
+    "baslik": "Kesin olmayan satıra miktar yazıldı — önce rezervasyonsuz alım uyarısını onaylayın"
+   },
+   "dugmeOnayli": {
+    "kapali": false,
+    "baslik": null
+   },
+   "toast": "ALS-1001 hammadde alış siparişi oluşturuldu — 1 kalem · 1 kalem rezervasyonsuz: siparişe tahsis edilmedi, teslim alınınca serbest stoğa girer"
+  }
+ },
+ "p2Sonra": {
+  "serbest": [
+   "Serbest stoktan karşılanabilir (hesaplanan, ayrılmadı — ayırma koli işlemiyle yapılır): Bot Siyah 41: 3 (üretilecek 2)"
+  ],
+  "koli": [],
+  "nedenler": [
+   "eksik bağ: Bot 42: bağlı üretim emri YOK-9 bulunamadı · varsayım: ihtiyaç planlanmamış gibi hesaplandı"
+  ],
+  "kesinDegilBaslik": [
+   "Hesap kesin değil"
+  ],
+  "eskiMetin": false
+ },
+ "planlamaSonra": [
+  "Gereken: 2 · Stok: 0 · Varsayımsal eksik ~2 — hesap kesin değil, satın alma önerisi DEĞİLDİR",
+  "Gereken: 2 · Stok: 0 · Varsayımsal eksik ~2 — hesap kesin değil, satın alma önerisi DEĞİLDİR",
+  "Gereken: 2 · Stok: 0 · Varsayımsal eksik ~2 — hesap kesin değil, satın alma önerisi DEĞİLDİR"
+ ]
+}

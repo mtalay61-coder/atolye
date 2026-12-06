@@ -1,0 +1,8 @@
+hammadde/renk        | KAYIT (165) kalan ihtiyaç / net eksik | KART gereken / stok / eksik / netEksik | MRP gereken / eksik
+Aksesuar Gold        | 0 / 0 | 8 / -8 / 16 / 16 | 0 / 0 (stok bilinmiyor → 0 sayıldı)
+Astar Kahve          | 0 / 0 | 176 / -176 / 352 / 352 | 0 / 0 (stok bilinmiyor → 0 sayıldı)
+Deri Süet            | 0 / 0 | 120 / -120 / 240 / 240 | 0 / 0 (stok bilinmiyor → 0 sayıldı)
+Deri Napa            | 0 / 0 | 40 / -40 / 80 / 80 | 0 / 0 (stok bilinmiyor → 0 sayıldı)
+Koli Tanca           | 0 / 0 | 1 / -1.01 / 2.01 / 2.01 | 0 / 0 (stok bilinmiyor → 0 sayıldı)
+Kutu Tanca           | 0 / 0 | 8 / -8 / 16 / 16 | 0 / 0 (stok bilinmiyor → 0 sayıldı)
+MRP satır sayısı: 6 · yalnız üretim planlı: 6
