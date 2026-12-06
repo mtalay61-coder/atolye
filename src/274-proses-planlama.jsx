@@ -9,22 +9,80 @@
 //   (`isYukuHesapla`, 273) birikimli toplanır, bitiş tahmini pazarları atlayarak iş günü sayılır.
 // Plan yalnız SIRA bilgisidir: stok/cari/fiş hareketi YOKTUR (iş verme yine üretim kartından, "İşi Ver" ile). Adım
 // verilince ya da tamamlanınca kuyruktan kendiliğinden düşer; plan kaydı üretimde kalır ama zararsızdır.
+//
+// KISMİ İŞ (v1.744.193 — kullanıcı: "8 çiftin 3'ü verilmişse kalan 5 çift kuyrukta kalsın; açık iş 3 ayrı görünsün … kapasite
+// ve bitiş tahmini toplam emirden değil, kalan işten … kısmi iş verilince mevcut plan satırı kaybolmasın"). Eskiden adımda TEK
+// atama varsa adım kuyruktan TAMAMEN çıkıyordu: kalan 5 çift hiçbir prosesin listesinde yoktu, plan satırı da kayboluyordu.
+// Şimdi beden başına kalan / hurda / tamir 056 `uretimAdimDurumlari`ndan gelir (hammadde ihtiyacının "yeni iş"iyle AYNI formül):
+//   kalan        → kuyruğa giren (henüz verilmemiş) adet; yük ve bitiş bundan hesaplanır
+//   açık işler   → verilmiş, teslim alınmamış — kime, kaç çift (bilgi; kuyruk adedine girmez)
+//   tamirBekleyen→ bu prosese tamire dönmüş, tamir işi açılmamış (ayrı; kuyruk adedine girmez)
+// Ara proses ATOMİKTİR (056 ile aynı): tek atama → tamamı verilmiş sayılır.
+// Adım "tamamlandı" işaretli ama teslim kaydı hedefi kapatmıyorsa: kuyrukta 0 + "kesin değil" nedeni (056 ile aynı metin).
 
-function prosesAdimDurumu(o, proses) {
-  const ilerleme = o.prosesIlerleme || [];
-  const i = ilerleme.findIndex((p) => p.proses === proses);
+// Bir adımın planlama durumu: { adim, hazir, hazirAdet, kalan, kalanBedenler, acikIsler, acikAdet, tamirBekleyen, kismi, nedenler }
+// ya da null (akışta yok). `kalan` 0 olabilir — kuyruğa girip girmeyeceğine `prosesKuyrugu` karar verir.
+function prosesAdimKalani(o, proses) {
+  const { akis, adimlar } = uretimAdimDurumlari(o);
+  const i = akis.findIndex((p) => p.proses === proses);
   if (i === -1) return null;
-  const adim = ilerleme[i];
-  if (adim.tamamlandiMi || (adim.atamalar || []).length > 0) return null;
-  const hazir = ilerleme.slice(0, i).filter((p) => !p.araProsesMi).every((p) => p.tamamlandiMi);
-  return { adim, hazir };
+  const adim = akis[i], d = adimlar[i];
+  const nedenler = [];
+  const kalanBedenler = {};
+  let kalan = 0, tamirBekleyen = 0, toplamHedef = 0;
+  Object.entries(d.bedenler).forEach(([beden, b]) => {
+    toplamHedef += b.hedef;
+    tamirBekleyen += b.tamirBekleyen;
+    const k = adim.araProsesMi ? (adim.tamamlandiMi || (adim.atamalar || []).length > 0 ? 0 : b.hedef) : b.kalan;
+    if (k > 0) { kalanBedenler[beden] = k; kalan += k; }
+  });
+  // BEDEN DAĞILIMI OLMAYAN (eski) emir: beden beden izlenemez — eski kural korunur (atama yoksa toplam adet kuyrukta), nedeni yazılır.
+  if (!Object.keys(d.bedenler).length) {
+    const k = !adim.tamamlandiMi && !(adim.atamalar || []).length ? (Number(o.adet) || 0) : 0;
+    if (k > 0) { kalan = k; toplamHedef = k; nedenler.push("emirde beden dağılımı yok — toplam adet gösterildi, kısmi iş izlenemez"); }
+  }
+  if (adim.tamamlandiMi && kalan > 0) {
+    nedenler.push(`${proses}: adım tamamlandı işaretli ama ${kalan} çiftin teslim kaydı yok — işarete güvenildi, kuyrukta 0 (kesin değil)`);
+    Object.keys(kalanBedenler).forEach((b) => delete kalanBedenler[b]);
+    kalan = 0;
+  }
+  const acikIsler = adim.araProsesMi ? [] : (adim.atamalar || []).filter((a) => !a.tamamlandiMi && !a.tamirMi).map((a) => ({
+    id: a.id || null, personelId: a.personelId || null, personelAdi: a.personelAdi || a.personel || "",
+    adet: Object.values(a.bedenMiktarlari || {}).reduce((t, m) => t + (Number(m) || 0), 0) || Number(a.miktar) || 0,
+  }));
+  const acikAdet = acikIsler.reduce((t, a) => t + a.adet, 0);
+  // HAZIR: önceki asıl adımların hepsi tamamlandıysa iş tamamen bu proseste. Değilse "kısmen hazır": son önceki asıl adımın
+  // teslim aldığı (hurda hariç) adet, bu adımda verilmiş/işlenmiş olanı aştığı kadar (beden başına, kalanla sınırlı).
+  const oncekiAsil = adimlar.slice(0, i).filter((x) => !x.adim.araProsesMi);
+  const hazir = oncekiAsil.every((x) => x.adim.tamamlandiMi);
+  let hazirAdet = 0;
+  if (hazir) hazirAdet = kalan;
+  else {
+    const son = oncekiAsil[oncekiAsil.length - 1];
+    Object.entries(kalanBedenler).forEach(([beden, k]) => {
+      const sb = son.bedenler[beden], bu = d.bedenler[beden];
+      if (!sb || !bu) return;
+      const gecen = Math.max(0, sb.islenen - sb.hurda);
+      hazirAdet += Math.max(0, Math.min(k, gecen - bu.islenen - bu.acik));
+    });
+  }
+  const kismi = kalan > 0 && kalan < toplamHedef;
+  return { adim, hazir, hazirAdet, kalan, hedef: toplamHedef, kalanBedenler, acikIsler, acikAdet, tamirBekleyen, kismi, nedenler };
 }
 
-// Bu prosesin kuyruğu: [{ o, hazir, plan }] — iptal/tamamlanmış üretimler hariç.
+// Kuyruğa girecek mi: verilmemiş adet var ya da tamir işi bekleyen çift var. (285 Barkod Atölye "Bana planlanan işler" de bunu
+// okur — kalan varken kişiye planlı iş görünür kalır.)
+function prosesAdimDurumu(o, proses) {
+  const d = prosesAdimKalani(o, proses);
+  if (!d || (d.kalan <= 0 && d.tamirBekleyen <= 0)) return null;
+  return d;
+}
+
+// Bu prosesin kuyruğu: [{ o, hazir, plan, ...kalan bilgisi }] — iptal/tamamlanmış üretimler hariç.
 function prosesKuyrugu(uretim, proses) {
   return (uretim || [])
     .filter((o) => !o.iptal && o.asama !== "Tamamlandı")
-    .map((o) => { const d = prosesAdimDurumu(o, proses); return d ? { o, hazir: d.hazir, plan: ((o.prosesPlani || {})[proses]) || null } : null; })
+    .map((o) => { const d = prosesAdimDurumu(o, proses); return d ? { ...d, o, plan: ((o.prosesPlani || {})[proses]) || null } : null; })
     .filter(Boolean);
 }
 
@@ -50,15 +108,15 @@ function prosesPlanTakvimi(uretim, stok, tanimlar, proses, bugun) {
     .sort((a, b) => (a.plan.sira || 0) - (b.plan.sira || 0))
     .map((x) => {
       const urun = (stok || []).find((p) => p.id === x.o.urunId);
-      const bedenAdet = {};
-      (x.o.bedenMiktarlari || []).forEach((b) => { bedenAdet[b.beden] = (bedenAdet[b.beden] || 0) + (Number(b.miktar) || 0); });
+      // Yük KALAN işten (v1.744.193): verilmiş / teslim alınmış çift artık bu prosesin kuyruğunu uzatmaz.
+      const bedenAdet = { ...x.kalanBedenler };
       const pid = x.plan.personelId || "";
       const el = pid ? elemanlar.find((e) => e.cariId === pid) : null;
       const elSaat = el ? elemanGunlukSaat(el) : 0;
       const elHiz = el ? sayiYa(el.saatlikAdet) : 0;
       let yuk;
       if (elHiz && elSaat) {
-        const saat = (Number(x.o.adet) || 0) / elHiz;
+        const saat = (Number(x.kalan) || 0) / elHiz;
         yuk = { saat: Math.round(saat * 100) / 100, gun: Math.round((saat / elSaat) * 100) / 100, eksik: [], kaynak: "personel" };
       } else yuk = { ...isYukuHesapla(tanimlar, urun, proses, bedenAdet), kaynak: "makine" };
       birikimler[pid] = (birikimler[pid] || 0) + yuk.gun;
@@ -114,13 +172,29 @@ function ProsesPlanlamaSekmesi({ uretim, stok, tanimlar, cariler, onUretimKaydet
   const baslik = { position: "sticky", top: 0, zIndex: 1, background: "var(--erp-panel)", padding: "10px 12px", borderBottom: "1px solid var(--erp-line-soft)",
     display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", fontWeight: 700, fontSize: 14 };
   const satir = { display: "flex", alignItems: "center", gap: 10, padding: "8px 12px", borderBottom: "1px solid var(--erp-line-soft)", fontSize: 13, flexWrap: "wrap" };
-  const bedenMetni = (o) => (o.bedenMiktarlari || []).map((b) => `${b.beden}:${b.miktar}`).join(" ");
-  const yukMetni = (o) => {
-    const urun = (stok || []).find((p) => p.id === o.urunId);
-    const ba = {}; (o.bedenMiktarlari || []).forEach((b) => { ba[b.beden] = (ba[b.beden] || 0) + (Number(b.miktar) || 0); });
-    const y = isYukuHesapla(tanimlar, urun, aktif, ba);
+  // Beden metni KALAN işten (verilmemiş); emrin tamamı başlıkta "/ toplam" olarak durur.
+  const bedenMetni = (x) => Object.entries(x.kalanBedenler || {}).map(([b, m]) => `${b}:${m}`).join(" ");
+  const yukMetni = (x) => {
+    const urun = (stok || []).find((p) => p.id === x.o.urunId);
+    const y = isYukuHesapla(tanimlar, urun, aktif, x.kalanBedenler || {});
     return y.eksik.length ? <span style={{ color: "var(--erp-danger, #B23B3B)" }} title={y.eksik.join(", ")}>kapasite ?</span> : <span>{y.saat} saat · {y.gun} gün</span>;
   };
+  // Kalan / açık iş / tamir / kesin değil — bekleyen ve planlanan satırda ortak.
+  const kalanBilgisi = (x) => (
+    <>
+      <span style={{ fontWeight: 700 }} data-proses-kalan={x.kalan}>{x.kalan} çift</span>
+      {x.kismi && <span style={{ fontSize: 11, color: "var(--erp-text-3)" }} data-proses-kismi>/ {x.hedef} · kısmi</span>}
+      {x.acikAdet > 0 && (
+        <span data-proses-acik-is={x.acikAdet} title={x.acikIsler.map((a) => `${a.personelAdi || "?"}: ${a.adet}`).join(", ")}
+          style={{ fontSize: 11, padding: "1px 6px", borderRadius: "var(--erp-r-pill)", background: "var(--erp-line-soft)" }}>
+          açık iş {x.acikAdet}{x.acikIsler.length > 1 ? ` (${x.acikIsler.length} iş)` : ""}
+        </span>
+      )}
+      {x.tamirBekleyen > 0 && <span data-proses-tamir-bekliyor={x.tamirBekleyen} style={{ fontSize: 11, color: "var(--erp-warn)" }}>tamir bekliyor {x.tamirBekleyen}</span>}
+      {!x.hazir && x.hazirAdet > 0 && <span data-proses-kismen-hazir={x.hazirAdet} style={{ fontSize: 11, color: "var(--erp-text-2)" }}>{x.hazirAdet} çift hazır</span>}
+      {x.nedenler.length > 0 && <span data-proses-kesin-degil title={x.nedenler.join(" · ")} style={{ fontSize: 11, color: "var(--erp-warn)" }}>kesin değil</span>}
+    </>
+  );
   const tarihMetni = (d) => (d ? d.toLocaleDateString("tr-TR", { day: "2-digit", month: "2-digit", weekday: "short" }) : "—");
   return (
     <div data-proses-planlama style={{ display: "grid", gap: 14 }}>
@@ -151,17 +225,17 @@ function ProsesPlanlamaSekmesi({ uretim, stok, tanimlar, cariler, onUretimKaydet
           </button>
         </div>
         {bekleyen.length === 0 && <div style={{ padding: 16, color: "var(--erp-text-3)", fontSize: 13 }}>Bu proseste bekleyen iş yok.</div>}
-        {bekleyen.map(({ o, hazir }) => (
+        {bekleyen.map((x) => { const { o, hazir } = x; return (
           <label key={o.id} data-bekleyen-is={o.siparisNo} style={{ ...satir, opacity: hazir ? 1 : 0.6, cursor: "pointer" }}>
-            <input type="checkbox" checked={secili.includes(o.id)} onChange={() => setSecili(secili.includes(o.id) ? secili.filter((x) => x !== o.id) : [...secili, o.id])} />
+            <input type="checkbox" checked={secili.includes(o.id)} onChange={() => setSecili(secili.includes(o.id) ? secili.filter((y) => y !== o.id) : [...secili, o.id])} />
             <b className="mono">{o.siparisNo}</b>
             <span>{urunAdi(o)} · {o.renk}</span>
-            <span className="mono" style={{ color: "var(--erp-text-2)" }}>{bedenMetni(o)}</span>
-            <span style={{ fontWeight: 700 }}>{o.adet} çift</span>
+            <span className="mono" style={{ color: "var(--erp-text-2)" }}>{bedenMetni(x)}</span>
+            {kalanBilgisi(x)}
             {!hazir && <span style={{ fontSize: 11, color: "var(--erp-text-3)" }}>önceki proseste</span>}
-            <span style={{ marginLeft: "auto", fontSize: 12, color: "var(--erp-text-2)" }}>{yukMetni(o)}</span>
+            <span style={{ marginLeft: "auto", fontSize: 12, color: "var(--erp-text-2)" }}>{yukMetni(x)}</span>
           </label>
-        ))}
+        ); })}
       </div>
 
       <div style={cerceve} data-proses-planlanan>
@@ -174,12 +248,12 @@ function ProsesPlanlamaSekmesi({ uretim, stok, tanimlar, cariler, onUretimKaydet
           ))}
         </div>
         {takvim.length === 0 && <div style={{ padding: 16, color: "var(--erp-text-3)", fontSize: 13 }}>Planlanan iş yok — yukarıdan seçip planlayın.</div>}
-        {takvim.map(({ o, hazir, yuk, birikimGun, bitis, personelId }, i) => (
+        {takvim.map((x, i) => { const { o, hazir, yuk, birikimGun, bitis, personelId } = x; return (
           <div key={o.id} data-planlanan-is={o.siparisNo} style={satir}>
             <span style={{ width: 22, color: "var(--erp-text-3)" }}>{i + 1}.</span>
             <b className="mono">{o.siparisNo}</b>
             <span>{urunAdi(o)} · {o.renk}</span>
-            <span style={{ fontWeight: 700 }}>{o.adet} çift</span>
+            {kalanBilgisi(x)}
             {!hazir && <span style={{ fontSize: 11, color: "var(--erp-text-3)" }}>önceki proseste</span>}
             <select data-plan-personel value={personelId || ""} onChange={(e) => degistir("personel", [o.id], e.target.value)}
               style={{ ...inputStyle, width: 160, padding: "3px 6px", fontSize: 12 }}>
@@ -195,10 +269,11 @@ function ProsesPlanlamaSekmesi({ uretim, stok, tanimlar, cariler, onUretimKaydet
             <button type="button" className="btn-ghost" data-plan-cikar title="Plandan çıkar" onClick={() => degistir("cikar", [o.id])}><X size={14} /></button>
             {onGoToUretim && <button type="button" className="btn-ghost" onClick={() => onGoToUretim(o.id)} title="Üretim kartını aç">Kart</button>}
           </div>
-        ))}
+        ); })}
       </div>
       <div style={{ fontSize: 11, color: "var(--erp-text-3)" }}>
-        Süre, ürün kartı › Kapasite'de bu prosese bağlı makine ve kalıptan hesaplanır (pazar çalışılmaz sayılır). "kapasite ?"
+        Süre ve bitiş KALAN (henüz verilmemiş) işten hesaplanır; verilmiş iş "açık iş" olarak ayrı görünür, tamire dönen çift
+        tamir işi açılana dek "tamir bekliyor" sayılır. Süre, ürün kartı › Kapasite'de bu prosese bağlı makine ve kalıptan hesaplanır (pazar çalışılmaz sayılır). "kapasite ?"
         çıkan işin ürününe makine/kalıp bağlanmamış ya da o beden kalıpta tanımlı değil. Plan yalnız sıradır; iş, üretim kartından verilir.
       </div>
     </div>

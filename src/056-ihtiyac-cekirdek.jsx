@@ -62,21 +62,21 @@ function _ihtiyacSatirBedeneUyar(r, urunId, beden, olcuIdleri) {
 // Satır: { anahtar, hammaddeUrunId, hammaddeAd, renk, beden, birim, planlanan, yapilan, yeniIs, acikIs, elleAcik, tamirAcik,
 //          ihtiyac, fireAdet, tamirBekleyenAdet, kesin, notlar }
 // ---------------------------------------------------------------------------------------------
-function uretimKalanIhtiyaci(emir, stok) {
-  const nedenler = [];
-  const sonuc = new Map();
-  const urun = (stok || []).find((p) => p.id === emir.urunId);
-  if (!urun) return { satirlar: [], kesin: false, nedenler: ["mamul kartı bulunamadı — ihtiyaç hesaplanamadı"], tamamlandiMi: false };
-  if (satinAlinanMi(urun)) return { satirlar: [], kesin: true, nedenler: [], tamamlandiMi: true };
-  const recete = Array.isArray(urun.recete) ? urun.recete : [];
-  const bm = (emir.bedenMiktarlari || []).filter((b) => b && (Number(b.miktar) || 0) > 0);
-  const akis = emir.prosesIlerleme || [];
+// ADIM / BEDEN DURUMU — ORTAK ÇEKİRDEK (v1.744.193, Proses Planlama). Bir üretim emrinin her akış adımı için beden başına:
+//   hedef         = emirdeki beden adedi − ÖNCEKİ adımların hurdası (hurda ilerlemez)
+//   islenen       = teslim alınmış normal işlerin sağlam + tamir + hurda toplamı (tamir İŞLERİ hariç)
+//   acik          = verilmiş, teslim alınmamış normal iş
+//   hurda         = bu adımda hurdaya ayrılan
+//   tamirBekleyen = sonraki adımlardan bu prosese tamire dönen − bu adımda açılmış tamir işleri (tamir işi açılana dek ayrı)
+//   kalan         = max(0, hedef − islenen − acik): henüz kimseye VERİLMEMİŞ iş. Fazla işlenen başka bedeni kapatmaz.
+// Neden ortak: hammadde ihtiyacı (aşağıda `uretimKalanIhtiyaci`, "yeni iş") ile Proses Planlama kuyruğu (274) eskiden ayrı
+// kurallarla bakıyordu — Planlama adımda TEK atama görünce adımı kuyruktan tamamen düşürüyordu (8 çiftin 3'ü verilince kalan
+// 5 hiçbir yerde görünmüyordu). İki ekran aynı sayıyı göstersin diye formül burada bir kez yazılır.
+function uretimAdimDurumlari(emir) {
+  const bm = ((emir && emir.bedenMiktarlari) || []).filter((b) => b && (Number(b.miktar) || 0) > 0);
+  const akis = (emir && emir.prosesIlerleme) || [];
   const adimSirasi = {};
   akis.forEach((p, i) => { if (!(p.proses in adimSirasi)) adimSirasi[p.proses] = i; });
-  const tamamlandiMi = akis.length > 0 && akis.every((p) => p.tamamlandiMi);
-  if (!recete.length) nedenler.push("mamulün reçetesi yok — hammadde ihtiyacı 0 gösterildi");
-  if (!bm.length && !tamamlandiMi) nedenler.push("üretim emrinde beden dağılımı yok — hammadde ihtiyacı 0 gösterildi");
-
   // Her adım için beden başına: işlenen (teslim alınmış sağlam + tamir + hurda; tamir işleri hariç), hurda, açık normal iş,
   // tamir işi (açık + kapalı) adedi. Önceki adımların hurdası ayrı birikir.
   const adimBilgi = akis.map((adim) => {
@@ -109,6 +109,37 @@ function uretimKalanIhtiyaci(emir, stok) {
     });
   }));
   const oncekiHurda = (i, beden) => adimBilgi.slice(0, i).reduce((t, b) => t + (b.hurda[beden] || 0), 0);
+  const adimlar = akis.map((adim, i) => {
+    const bil = adimBilgi[i];
+    const bedenler = {};
+    bm.forEach(({ beden, miktar }) => {
+      const hedef = Math.max(0, (Number(miktar) || 0) - oncekiHurda(i, beden));
+      const islenen = bil.islenen[beden] || 0, acik = bil.acik[beden] || 0;
+      bedenler[beden] = { hedef, islenen, acik, hurda: bil.hurda[beden] || 0,
+        tamirBekleyen: Math.max(0, (tamirDonen[i][beden] || 0) - (bil.tamirIs[beden] || 0)),
+        kalan: Math.max(0, hedef - islenen - acik) };
+    });
+    return { i, proses: adim.proses, adim, bedenler, kayitsizTeslim: bil.kayitsizTeslim };
+  });
+  return { bm, akis, adimSirasi, adimlar };
+}
+
+function uretimKalanIhtiyaci(emir, stok) {
+  const nedenler = [];
+  const sonuc = new Map();
+  const urun = (stok || []).find((p) => p.id === emir.urunId);
+  if (!urun) return { satirlar: [], kesin: false, nedenler: ["mamul kartı bulunamadı — ihtiyaç hesaplanamadı"], tamamlandiMi: false };
+  if (satinAlinanMi(urun)) return { satirlar: [], kesin: true, nedenler: [], tamamlandiMi: true };
+  const recete = Array.isArray(urun.recete) ? urun.recete : [];
+  const bm = (emir.bedenMiktarlari || []).filter((b) => b && (Number(b.miktar) || 0) > 0);
+  const akis = emir.prosesIlerleme || [];
+  const adimSirasi = {};
+  akis.forEach((p, i) => { if (!(p.proses in adimSirasi)) adimSirasi[p.proses] = i; });
+  const tamamlandiMi = akis.length > 0 && akis.every((p) => p.tamamlandiMi);
+  if (!recete.length) nedenler.push("mamulün reçetesi yok — hammadde ihtiyacı 0 gösterildi");
+  if (!bm.length && !tamamlandiMi) nedenler.push("üretim emrinde beden dağılımı yok — hammadde ihtiyacı 0 gösterildi");
+
+  const { adimlar: adimDurum } = uretimAdimDurumlari(emir);
 
   recete.forEach((r) => {
     if (!receteSatiriMamulRenginde(r, urun.id, emir.renk, emir.renkId)) return;
@@ -147,25 +178,24 @@ function uretimKalanIhtiyaci(emir, stok) {
       if (!tamamlandiMi) { g.yeniIs = stokYuvarla(g.yeniIs + tuket(uygunBedenler.reduce((t, b) => t + (Number(b.miktar) || 0), 0))); }
       return;
     }
-    const adim = akis[i], bil = adimBilgi[i];
+    const adim = akis[i], bil = adimDurum[i];
     if (adim.araProsesMi) {
       // Ara proses atomik: tamamlandıysa iş bitti, değilse tamamı yapılacak.
-      if (!adim.tamamlandiMi) g.yeniIs = stokYuvarla(g.yeniIs + tuket(uygunBedenler.reduce((t, b) => t + Math.max(0, (Number(b.miktar) || 0) - oncekiHurda(i, b.beden)), 0)));
-      else g.yapilan = stokYuvarla(g.yapilan + tuket(uygunBedenler.reduce((t, b) => t + Math.max(0, (Number(b.miktar) || 0) - oncekiHurda(i, b.beden)), 0)));
+      const hedefToplam = uygunBedenler.reduce((t, b) => t + bil.bedenler[b.beden].hedef, 0);
+      if (!adim.tamamlandiMi) g.yeniIs = stokYuvarla(g.yeniIs + tuket(hedefToplam));
+      else g.yapilan = stokYuvarla(g.yapilan + tuket(hedefToplam));
       return;
     }
     if (bil.kayitsizTeslim) not(`${adim.proses}: teslim alınmış işin sonuç / fiş kaydı yok — verilen miktar teslim sayıldı`);
     // Beden beden: hedef, işlenen, açık iş, yeni iş. "Tüm Bedenler" satırında adetler toplanır, tüketim TEK çarpımla (ortak kural).
     let yeni = 0, islenen = 0, acik = 0, fire = 0, tamirBekleyen = 0;
-    uygunBedenler.forEach(({ beden, miktar }) => {
-      const hedef = Math.max(0, (Number(miktar) || 0) - oncekiHurda(i, beden));
-      const isl = bil.islenen[beden] || 0, ac = bil.acik[beden] || 0;
-      islenen += Math.min(isl, hedef);
-      acik += ac;
-      fire += bil.hurda[beden] || 0;
-      tamirBekleyen += Math.max(0, (tamirDonen[i][beden] || 0) - (bil.tamirIs[beden] || 0));
-      // Fazla işlenen (hedeften çok teslim) başka bedenin / işin ihtiyacını KAPATMAZ: beden başına alt sınır 0.
-      yeni += Math.max(0, hedef - isl - ac);
+    uygunBedenler.forEach(({ beden }) => {
+      const d = bil.bedenler[beden];   // ortak beden durumu (uretimAdimDurumlari) — Proses Planlama kuyruğu da bunu okur
+      islenen += Math.min(d.islenen, d.hedef);
+      acik += d.acik;
+      fire += d.hurda;
+      tamirBekleyen += d.tamirBekleyen;
+      yeni += d.kalan;
     });
     // Adım "tamamlandı" işaretli ama teslim kaydı yeni işi kapatmıyorsa: bayrağa güvenilir (ihtiyaç 0) ama kesin değil.
     if (adim.tamamlandiMi && yeni > 0) { not(`${adim.proses}: adım tamamlandı işaretli ama ${yeni} çiftin teslim kaydı yok — işarete güvenildi, bu iş için ihtiyaç 0`); yeni = 0; }
