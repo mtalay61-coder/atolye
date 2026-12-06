@@ -210,3 +210,5 @@ geçerli değildir.
    197 planlamayı açık iletiyle durdurur — veri bozulmaz, iş durur.
 7. **İleride (bu pakette YOK, ayrı karar):** eski yolu sunucuda kapatmak için kalem bağının bir emirden başka emre `alt_yaz` ile çevrilmesini reddeden
    tetikleyici (yalnız `uretim_planla` içinden izin) eski istemcinin bu yazmasını açık hataya çevirir; kurulursa 193 / 198 ile planlama durur.
+
+**6.6 Tam koşu:** commit `36140af` (197 kodu), `KOSU_IS=6 ./kosu.sh` → birim testleri temiz, 280/280 senaryo AYNI (`test/inceleme/sonuc-tam-kosu-1.744.197.txt`).

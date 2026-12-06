@@ -1,4 +1,5 @@
-Derlendi: test/erp.cjs  (6642 KB)
+# Tam koşu — dal claude/plan-kaydi-tek-islem, test edilen commit 36140af97a556cc30939cda98c8bf5a31e9b0083 (kod; dal başı 0829443 yalnız HTML), KOSU_IS=6, 6 Aralık
+Derlendi: test/erp.cjs  (6645 KB)
 Paketlendi: test.html  (7.5 MB)
   ✓ eşik 20
   ✓ 19 silme (hepsi) geçer — küçük tablo
@@ -501,6 +502,9 @@ birim-on-kayit: tamam
   ✓ planlanan kalem hedef hâline geçer
   ✓ başka cihazın k2 değişikliği ve k3 eklemesi ezilmez
   ✓ idlerde olup hedefte olmayan kalem silinir (geri alma)
+  ✓ planlanan kalem: miktar + bağ hedeften, fiyat / not / para birimi güncelden — {"id":"k1","urunId":"u1","urunAd":"Bot","renk":"Siyah","beden":"40","miktar":3,"karsilanan":0,"birim":"çift","birimFiyat":99,"not":"B notu","paraBirimi":"USD","planlama":{"tip":"Üretim","referansNo":"10001"}}
+  ✓ bölünen kalem güncel kaynağın kopyası — {"id":"k1b","urunId":"u1","urunAd":"Bot","renk":"Siyah","beden":"40","miktar":5,"karsilanan":0,"birim":"çift","birimFiyat":99,"not":"B notu","paraBirimi":"USD","planlama":null}
+  ✓ geri alma: birleşen kalemde fiyat güncel kalır, bağ boşalır
   ✓ paket yok: 174 kurulu değil, hiçbir şey yazılmadı
   ✓ ağ hatası: sonuç bilinmiyor, çift emir oluşmaz
   ✓ ret: sunucu nedeni + hiçbir kayıt değişmedi
@@ -511,9 +515,18 @@ birim-on-kayit: tamam
   ✓ 500 (işlev hatası, işlem geri alındı) ret sayılır
   ✓ emir numarası yer tutucu (numarayı sunucu verir)
   ✓ emir yalnız planlanan 3 çift — 3
-  ✓ kısmi planlama kalemi böler: 3 planlı + 5 kuyrukta — [["k1",3,"«URT1»"],["kalem-mxbjo51f-idxw",5,null]]
+  ✓ kısmi planlama kalemi böler: 3 planlı + 5 kuyrukta — [["k1",3,"«URT1»"],["kalem-mxbl9bgq-0yty",5,null]]
   ✓ referanslar yer tutucuyu gösterir
+  ✓ bölünen kalemin kaynağı bildirilir (sunucu plan dışı alanları oradan kurar)
 ── plan kaydı birim: temiz ──
+  ✓ uretim_planla 40P01 bir kez → aynı gövdeyle (istek pln-sabit) tekrar, başarı — 2 istek
+  ✓ sürekli kilit çakışması: en çok 3 istek (2 tekrar), sonra hata — 3 istek
+  ✓ kullanıcı iletisi: Üretim açma yapılmadı — Supabase 400: {"code":"40P01","message":"40P01: sınama reddi"}. Hiçbir kayıt değişmedi.
+  ✓ uretim_plan_geri_al 40001 iki kez → üçüncüde başarı, aynı istek kimliği — 3 istek
+  ✓ kalıcı ret (KR131) tekrarlanmaz — 1 istek
+  ✓ ağ + kilit iç içe: sınırlı (12 ≤ 12), hepsi aynı gövde
+  ✓ yalnız ağ düşüşü: 4 istek (1 + 3 tekrar), sonra "sonuç BİLİNMİYOR" — 4 istek
+── plan kilit tekrarı: temiz ──
   ✓ otomatik geçiş yalnız yukarı: 1.744.129, 1.744.130'dan yeni DEĞİL (eski hazırlığın sorunu)
   ✓ sayı sayı karşılaştırma (1.744.131 > 1.744.130, 1.744.1000 > 1.744.999)
   ✓ #401 planlama bütünlüğü: aday 1.744.188 yayındakinden / öncekinden yeni (1.744.186)
@@ -522,20 +535,21 @@ birim-on-kayit: tamam
   ✓ proses planlama (ayrı dal): aday 1.744.193 yayındakinden / öncekinden yeni (1.744.189)
   ✓ proses planlama (ayrı dal): geri dönüş 1.744.194 adaydan YENİ → adayı açmış cihazlar kendiliğinden geçer
   ✓ proses planlama (ayrı dal): geri dönüş kodu 1.744.188 = bir önceki adım
-  ✓ plan kaydı tek işlem (sunucu paketi + istemci): aday 1.744.195 yayındakinden / öncekinden yeni (1.744.194)
-  ✓ plan kaydı tek işlem (sunucu paketi + istemci): geri dönüş 1.744.196 adaydan YENİ → adayı açmış cihazlar kendiliğinden geçer
+  ✓ plan kaydı tek işlem (sunucu paketi + istemci): aday 1.744.197 yayındakinden / öncekinden yeni (1.744.194)
+  ✓ plan kaydı tek işlem (sunucu paketi + istemci): geri dönüş 1.744.198 adaydan YENİ → adayı açmış cihazlar kendiliğinden geçer
   ✓ plan kaydı tek işlem (sunucu paketi + istemci): geri dönüş kodu 1.744.193 = bir önceki adım
-  ✓ ambalaj (ayrı dal): aday 1.744.197 yayındakinden / öncekinden yeni (1.744.196)
-  ✓ ambalaj (ayrı dal): geri dönüş 1.744.198 adaydan YENİ → adayı açmış cihazlar kendiliğinden geçer
-  ✓ ambalaj (ayrı dal): geri dönüş kodu 1.744.195 = bir önceki adım
+  ✓ ambalaj (ayrı dal): aday 1.744.199 yayındakinden / öncekinden yeni (1.744.198)
+  ✓ ambalaj (ayrı dal): geri dönüş 1.744.200 adaydan YENİ → adayı açmış cihazlar kendiliğinden geçer
+  ✓ ambalaj (ayrı dal): geri dönüş kodu 1.744.197 = bir önceki adım
   ✓ numaralar tekil
-  ✓ terk edilen numaralar (129–185, 190–192) tabloda yok
+  ✓ terk edilen numaralar (129–185, 190–192, 195–196) tabloda yok
   ✓ her aday derlenmiş terk numaralarından (129–185) yeni (eski bir derlemeyi açmış cihaz da yeni adaya kendiliğinden geçer)
   ✓ 190–192'den sonra gelen paketler (193+) onlardan da yeni
+  ✓ 195 / 196'yı açmış cihaz plan kaydı adayı 197'ye ve sonrakilere geçer
   ✓ yayındaki geri dönüş 187, 186'dan yeni (186'yı açmış cihaz geçer)
   ✓ #401 adayı 188, yayındaki geri dönüş 187'den de yeni
   ✓ 188 / 189'a geçmiş cihaz 187'ye kendiliğinden GEÇMEZ (187 yalnız 188'den önce geri dönüş)
-  ✓ G2 1.744.199 tablodaki bütün numaralardan yeni ve tekil
+  ✓ G2 1.744.201 tablodaki bütün numaralardan yeni ve tekil
 ── surum-sirasi: 0 kaldı ──
   ✓ KR kodu + stk_hareket satırı
   ✓ KR kodu + kalem satırı (iki nokta öncesi)
@@ -2129,7 +2143,7 @@ Tanımlar bulutla birleştirildi (sınama): başka cihazdan 1 öğe korundu (ren
   ✓ bağlantı geri geldi → bayat
 Tanımlar sunucudan tazelenemedi — otomatik tanım yazması yapılmadı: Error: Failed to fetch — GET tanimlar · gövde 0 KB · adres 32 karakter
     at supabaseIstek (<depo>/test/erp.cjs:6149:26)
-    at async tanimlariSunucudanTazele (<depo>/test/erp.cjs:26937:19)
+    at async tanimlariSunucudanTazele (<depo>/test/erp.cjs:26980:19)
     at async <depo>/test/birim-yazma-kapisi.js:131:54 {
   agHatasi: true
 }
@@ -2172,13 +2186,13 @@ Supabase yazma hatası: tanimlar Error: Oturum kapalı — sunucuya yazılmadı 
     konu: Site talebi: Magaza A +1 - Talay Ayakkabi
     | Web sitesinden 1 yeni sipariş talebi, 1 yeni müşteri kaydı.
     | 
-    | SİPARİŞ TALEBİ — Mağaza A · 06.12.2026 10:50
+    | SİPARİŞ TALEBİ — Mağaza A · 06.12.2026 11:35
     |   Toplam 34 çift · 3 satır · Ödeme: Çek, 90 gün vade
     |   - Bot · Siyah: 40×12, 41×10 (22 çift)
     |   - Çizme · Taba: 38×12 (12 çift)
     |   Not: Acil
     | 
-    | MÜŞTERİ KAYDI — Mağaza B · 06.12.2026 10:52
+    | MÜŞTERİ KAYDI — Mağaza B · 06.12.2026 11:37
     |   Yetkili: Ali · Tel: 0555 · İzmir
     | 
     | ERP'de: sipariş talepleri Siparişler › Satış ekranının üstünde; müşteri kayıtları Cari ekranında onay bekler.
@@ -3318,3 +3332,4 @@ Hammadde renk / ölçü kullanımı
   senaryo rezervasyonsuz-alim ................. AYNI
   senaryo belirsiz-koli ................. AYNI
 ── tarayıcı testleri temiz ──
+çıkış 0
