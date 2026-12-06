@@ -17,7 +17,30 @@ Ek iki koşul (koddan):
   okunur (salt okur: `select veri from public.surum;`, alan `veri.surum`); kayıt geri dönüş numarasından yüksekse geri dönüş etkisiz kalır.
 - Döngü koruması: aynı sürüme bir sekmede bir kez geçilir (`sessionStorage`). Geri dönüş yeni numara olduğu için bu korumaya takılmaz.
 
-## Tablo (yayın sırasıyla) — 6 Aralık, dokuzuncu düzen (GEÇERLİ)
+## Tablo (yayın sırasıyla) — 6 Aralık, onuncu düzen (GEÇERLİ)
+
+Onuncu düzen (6 Aralık, plan kaydı kapanışı): plan kaydının 195 / 196 derlemesi bayat ekran düzeltmesiyle kod değiştirdi (168 §6) →
+**195 / 196 TERK** (derlenmişti, yalnız dalda; daldan çıkarıldı, geçmişte durur). Plan kaydı **197 / 198**, ambalaj **199 / 200**, G2 **201**.
+#401 ve Proses Planlama numaralarını korur.
+
+| Sıra | İş | Dal / PR | Aday | Geri dönüş | Geri dönüşün kodu | Sunucu | Geri dönüş sırası |
+|---|---|---|---|---|---|---|---|
+| 0 | (yayında) #400 | main `6b59fc4` | **1.744.186** (`1f16c7da3e36383733669c241f642f85dd8755a916bc79d59401e5866370dfca`) | **1.744.187** (`789093aa8d2e3e18052bfa0d3a5d205f3a62c9dbafe4d6d72302d141993d194c`) | 1.744.124 | Paket R 17 (163 kurulmadı) | 163 kuruluysa önce geri al, sonra `surum.json` → 187 |
+| 1 | Planlama bütünlüğü | `claude/planlama-butunluk`, #401 (taslak) | **1.744.188** (`c42f23c736ffab4fd5ee25eb980cee21c42d0648daef4c66ab8bed736fbafcd7`) | **1.744.189** (`41dc40097c989aeeb1c8972ce590ba969941383e3057ebbc98e7c6093787a1d5`) | 1.744.186 (yayındaki) | yok | `surum.json` → 189 |
+| 2 | Proses Planlama (kalan iş kuyruğu) | `claude/proses-planlama` (taslak PR) | **1.744.193** (`b4f3f9d683bdd00034fab9ff05691d7390de600dd685f8fa4094fd82654e94dd`) | **1.744.194** (`b29d193fa0bc2237bb6639f119f17797c94c3f710c9bab98f2c404673530ee03`) | 1.744.188 | yok | `surum.json` → 194 |
+| 3 | Plan kaydı tek sunucu işlemi | `claude/plan-kaydi-tek-islem` (taslak PR) | **1.744.197** (`5d603989df3d9f609a1daffd10e82425b87d964dd85596dd74a2c8057b1f9dc6`) | **1.744.198** (`dd4b4b096de7117fdde5a266430295c10e9cdd1a148ac7f4a1704926d17c306d`; 193 HTML'inden, fark yalnız sürüm satırları) | 1.744.193 | 174 (`174-plan-kaydi-uygula.sql`) — 197 ile AYNI bakım penceresinde, planlama durdurulmuşken (eski istemci korumayı aşabiliyor, 168 §6.4–6.5) | planlama durdurulur, `surum.json` → 198, bütün cihazların geçtiği doğrulanır, SONRA `174-plan-kaydi-geri-al.sql` |
+| 4 | Ambalaj | ayrı yerel dal (başlamadı) | 1.744.199 | 1.744.200 | 1.744.197 | belirlenecek | belirlenecek |
+
+Ayrılan hazırlık numarası: **1.744.201** (G2) — 188 yayınlandıktan sonra #400'ün TAM geri dönüşü gerekirse (124 kodu, derlenmedi). 188'i
+açmış cihaz 187'ye kendiliğinden geçmez.
+Terk edilen numaralar (yayınlanmadı, hiçbir yere yönlendirilmez): **129–185** (birinci–yedinci düzen), **190 / 191 / 192** (sekizinci
+düzenin ambalaj / G2 ayırması; hiç derlenmedi) ve **195 / 196** (dokuzuncu düzenin plan kaydı derlemesi). `test/birim-surum-sirasi.js` bu tabloyu denetler.
+Not: #401 ve Proses dallarındaki 167 kopyası dokuzuncu düzeni gösterir (o dallarda kod değişmedi, belge güncellenmedi); geçerli tablo bu daldaki.
+#401'in eski aday HTML'leri (132, 134, 136, 143, 150, 157, 167) 186 üzerine taşınırken daldan çıkarıldı; yalnız git geçmişinde durur.
+
+<details><summary>Dokuzuncu düzen (GEÇERSİZ, kayıt için — plan kaydı kapanışından önceki)</summary>
+
+### Dokuzuncu düzen
 
 Dokuzuncu düzen: #400 1.744.186 yayında (PR #400 → main `b522d1d`, `surum.json` PR #402 → main `6b59fc4`). #401 numaralarını korur
 (188 / 189; hiç derlenmemişti). Sekizinci düzende yalnız AYRILMIŞ, derlenmemiş **190 / 191** (ambalaj) ve **192** (G2) terk edilir; Proses
@@ -36,6 +59,8 @@ açmış cihaz 187'ye kendiliğinden geçmez.
 Terk edilen numaralar (yayınlanmadı, hiçbir yere yönlendirilmez): **129–185** (birinci–yedinci düzen) ve **190 / 191 / 192** (sekizinci
 düzenin ambalaj / G2 ayırması; hiç derlenmedi). `test/birim-surum-sirasi.js` bu tabloyu denetler.
 #401'in eski aday HTML'leri (132, 134, 136, 143, 150, 157, 167) 186 üzerine taşınırken daldan çıkarıldı; yalnız git geçmişinde durur.
+
+</details>
 
 <details><summary>Sekizinci düzen (GEÇERSİZ, kayıt için — 186 yayınlanmadan önceki)</summary>
 

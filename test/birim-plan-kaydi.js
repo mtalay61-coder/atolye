@@ -1,4 +1,4 @@
-// BİRİM — PLAN KAYDI TEK SUNUCU İŞLEMİNİN İSTEMCİ YARDIMCILARI (v1.744.195, 078-fis-kes "PLAN KAYDI" + 078-planlama uretimPlaniKur).
+// BİRİM — PLAN KAYDI TEK SUNUCU İŞLEMİNİN İSTEMCİ YARDIMCILARI (v1.744.197, 078-fis-kes "PLAN KAYDI" + 078-planlama uretimPlaniKur).
 // Sunucu tarafı (174) test/inceleme/plan-kaydi-sina.js'te gerçek PostgreSQL'de, ekran tarafı test/inceleme/plan-kaydi-ekran.js'te sınanır.
 // Burada yükü kuran saf işlevler:
 //   • yer tutucu (numarayı sunucu verir) → yanıttaki numarayla her yerde (emir, kalem bağı, rezervasyon) değiştirilir;
@@ -54,6 +54,21 @@ const yeni = [{ ...eski[0], kalemler: [kalem("k1", 3, { planlama: { tip: "Üreti
   ok(s2.map((k) => k.id).join(",") === "k2,k3", "idlerde olup hedefte olmayan kalem silinir (geri alma)");
 }
 
+// 3b) YALNIZ PLAN ALANLARI (kapanış — bayat ekran): bekleme sırasında başka cihazın k1'e yazdığı fiyat / not ezilmez; bölünen yeni kalem
+// güncel kaynağın kopyasıdır (yalnız kimlik, miktar, bağ hedeften).
+{
+  const guncel = [kalem("k1", 8, { birimFiyat: 99, not: "B notu", paraBirimi: "USD" }), kalem("k2", 2)];
+  const hedef = [kalem("k1", 3, { birimFiyat: 0, planlama: { tip: "Üretim", referansNo: "10001" } }), kalem("k1b", 5, { birimFiyat: 0 }), kalem("k2", 2)];
+  const s = E.planKalemleriUygula(guncel, hedef, ["k1", "k1b"], { k1b: "k1" });
+  ok(s[0].miktar === 3 && s[0].planlama.referansNo === "10001" && s[0].birimFiyat === 99 && s[0].not === "B notu" && s[0].paraBirimi === "USD",
+    `planlanan kalem: miktar + bağ hedeften, fiyat / not / para birimi güncelden — ${JSON.stringify(s[0])}`);
+  ok(s[1].id === "k1b" && s[1].miktar === 5 && s[1].planlama === null && s[1].karsilanan === 0 && s[1].birimFiyat === 99 && s[1].not === "B notu",
+    `bölünen kalem güncel kaynağın kopyası — ${JSON.stringify(s[1])}`);
+  const geri = E.planKalemleriUygula([kalem("k1", 3, { birimFiyat: 77, planlama: { tip: "Üretim", referansNo: "10001" } }), kalem("k1b", 5)],
+    [kalem("k1", 8, { birimFiyat: 0, planlama: null })], ["k1", "k1b"]);
+  ok(geri.length === 1 && geri[0].miktar === 8 && geri[0].planlama === null && geri[0].birimFiyat === 77, "geri alma: birleşen kalemde fiyat güncel kalır, bağ boşalır");
+}
+
 // 4) Ret iletisi
 {
   const paket = E.planKaydiHataMetni(new Error("Supabase 404: {\"code\":\"PGRST202\",\"message\":\"Could not find the function public.uretim_planla\"}"), "Üretim açma");
@@ -89,6 +104,7 @@ const yeni = [{ ...eski[0], kalemler: [kalem("k1", 3, { planlama: { tip: "Üreti
   const kalanK = duz.find((k) => !k.planlama || !k.planlama.referansNo);
   ok(planli && planli.miktar === 3 && kalanK && kalanK.miktar === 5, `kısmi planlama kalemi böler: 3 planlı + 5 kuyrukta — ${JSON.stringify(duz.map((k) => [k.id, k.miktar, k.planlama && k.planlama.referansNo]))}`);
   ok(p && p.referanslar && Object.values(p.referanslar).every((v) => v === "«URT1»"), "referanslar yer tutucuyu gösterir");
+  ok(p && kalanK && p.kaynaklar && p.kaynaklar[kalanK.id] === "k1", "bölünen kalemin kaynağı bildirilir (sunucu plan dışı alanları oradan kurar)");
 }
 
 console.log(hata ? "── plan kaydı birim: HATA ──" : "── plan kaydı birim: temiz ──");

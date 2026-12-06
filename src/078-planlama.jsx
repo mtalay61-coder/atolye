@@ -12,7 +12,7 @@
 //   • Aynı ürün/renk/beden için FARKLI fişlere planlanmış tekrar eden kalemler otomatik
 //     birleştirilmiyor: ayrı tedarik kayıtlarını temsil ediyorlar, birleştirmek hangi malın
 //     hangi fişten geldiğini kaybettirirdi.
-// SAF PLAN HESABI (v1.744.195 — yerel ve sunucu yolu ORTAK): seçilen kalemlerden üretim emirleri, hammadde rezervasyonları ve siparişin yeni
+// SAF PLAN HESABI (v1.744.197 — yerel ve sunucu yolu ORTAK): seçilen kalemlerden üretim emirleri, hammadde rezervasyonları ve siparişin yeni
 // kalem listesi (planlanan kalem bağlı; kısmi planlamada bölünen yeni kalem). Kayıt yazmaz. `numara(i)`: i. emrin numarası (0'dan).
 // Planlanacak bir şey yoksa null. Kurallar aşağıda, eskiden planlaUretim'in içindeydi (değişmedi).
 function uretimPlaniKur({ satisSiparis, satisSiparisId, girdiListesi, uretim, stok, tanimlar, siparisler, stokRezervasyonlari, numara }) {
@@ -36,6 +36,7 @@ function uretimPlaniKur({ satisSiparis, satisSiparisId, girdiListesi, uretim, st
 
   const yeniUretimler = [];
   const referanslar = {}; // kalemId -> uretimNo
+  const kaynaklar = {};   // bölünen yeni kalemId -> kaynak kalemId (sunucu yeni kalemin plan dışı alanlarını kaynağın SUNUCUDAKİ hâlinden kurar)
   // HATA DÜZELTMESİ: numara eskiden `uretim.length` üzerinden üretiliyordu. Bir üretim siparişi
   // silindiğinde dizi kısalıyor ve BİR SONRAKİ planlama, hâlâ kullanımda olan bir numarayı
   // yeniden veriyordu. İki farklı üretim aynı numarayı taşıyınca, satış kalemlerinin
@@ -43,7 +44,7 @@ function uretimPlaniKur({ satisSiparis, satisSiparisId, girdiListesi, uretim, st
   // planlamasını temizliyordu. Doğrusu: dizinin uzunluğu değil, KULLANILMIŞ EN BÜYÜK numara.
   // SİLİNENLER DE SAYILIYOR: numara serbest kalmıyor, çöpteki üretimin numarası yeniden
   // verilmiyor. Aksi halde eski etiket ve parça barkodları yeni üretime aitmiş gibi görünürdü.
-  // NUMARA ÇAĞIRANDAN (v1.744.195): yerel kipte en büyük + 1 (aşağıdaki kural), bulutta yer tutucu — numarayı sunucu verir.
+  // NUMARA ÇAĞIRANDAN (v1.744.197): yerel kipte en büyük + 1 (aşağıdaki kural), bulutta yer tutucu — numarayı sunucu verir.
   let sira = -1;
   Object.values(renkGruplari).forEach((satirlar) => {
     const renk = satirlar[0].renk;
@@ -198,11 +199,13 @@ function uretimPlaniKur({ satisSiparis, satisSiparisId, girdiListesi, uretim, st
         // parçaya aktarılır — planlananMiktar zaten "karşılanmamış" kısımdan hesaplandığı için bu
         // tutarlıdır; ikinci (yeni ayrılan, henüz hiç planlanmamış) parça her zaman karsilanan=0'dır.
         yeniKalemler.push({ ...k, miktar: planlananMiktar + (k.karsilanan || 0), planlama: { tip: "Üretim", referansNo: uretimNo } });
-        yeniKalemler.push({ ...k, id: uid("kalem"), miktar: k.miktar - planlananMiktar - (k.karsilanan || 0), karsilanan: 0, planlama: null });
+        const yeniId = uid("kalem");
+        kaynaklar[yeniId] = k.id;
+        yeniKalemler.push({ ...k, id: yeniId, miktar: k.miktar - planlananMiktar - (k.karsilanan || 0), karsilanan: 0, planlama: null });
       }
     });
   }
-  return { yeniUretimler, yeniStokRez, yeniKalemler, referanslar };
+  return { yeniUretimler, yeniStokRez, yeniKalemler, referanslar, kaynaklar };
 }
 
 function usePlanlama(d) {
@@ -211,7 +214,7 @@ function usePlanlama(d) {
     setUretim, setSiparisler, setStokRezervasyonlari, setStok, cop,
   } = d;
 
-// ÜRETİM PLANLAMA — SUNUCU YOLU (v1.744.195, 174 `uretim_planla`). Plan bugünkü kurallarla yerelde hesaplanır (uretimPlaniKur), numara yerine
+// ÜRETİM PLANLAMA — SUNUCU YOLU (v1.744.197, 174 `uretim_planla`). Plan bugünkü kurallarla yerelde hesaplanır (uretimPlaniKur), numara yerine
 // yer tutucuyla; sunucu emir + kalem bağı / bölme + rezervasyonu TEK işlemde yazar ve numarayı verir. Ancak "yazıldı" yanıtından sonra ekran,
 // yerel kopya ve fark tabanı güncellenir — yazma katmanı bu kayıtları bir daha göndermez. Reddedilirse (başka cihaz aynı kalemi planlamış:
 // KR131, paket yok, bağlantı yok) HİÇBİR şey değişmez; false döner, çağıran formu temizlemez.
@@ -232,6 +235,8 @@ const uretimPlaniSunucuyaKaydet = async (satisSiparisId, girdiListesi) => {
   const yuk = {
     istek: uid("pln"), siparisId: satisSiparisId, noTaban: String(enBuyukUretimNo(uretim, cop)),
     kalemOnce, kalemSatirlari,
+    // Bölünen yeni kalemin kaynağı (yalnız dokunulanlar): sunucu yeni kalemi kaynağın GÜNCEL satırından kurar — bu ekranın bayat fiyat / notu gitmez.
+    kalemKaynak: Object.fromEntries(Object.entries(plan.kaynaklar || {}).filter(([id]) => dokunulan.has(id))),
     uretim: plan.yeniUretimler.map((u) => TABLO_SEMA.uretim.satir(u)),
     rezervasyonlar: plan.yeniStokRez.map((r) => TABLO_SEMA.stok_rezervasyonlari.satir(r)),
   };
@@ -253,7 +258,9 @@ const uretimPlaniSunucuyaKaydet = async (satisSiparisId, girdiListesi) => {
   // Taban (yazma katmanı bunları "bulutta" bilsin) → ekran + yerel kopya. Üretim ve rezervasyon yeni kayıt; kalemler yalnız dokunulanlar.
   fisKesTabaniKur("uretim", [], uretimYeni);
   if (rezYeni.length) fisKesTabaniKur("stok_rezervasyonlari", [], rezYeni);
-  fisKesKalemTabaniKur([satisSiparis], [siparisYeni], idler);
+  // YALNIZ PLAN ALANLARI (kapanış — bayat ekran): sunucu kalemde yalnız miktar + bağ yazdı (bölünen kalem kaynağın sunucu satırından); taban ve
+  // ekran da yalnız bunları alır — bu ekranın bayat fiyat / notu ne tabana "sunucuda" diye ne ekrandaki güncel değerin üstüne yazılır.
+  fisKesKalemTabaniKur([satisSiparis], [siparisYeni], idler, plan.kaynaklar);
   // SÜRÜM (bağımsız inceleme 7): sunucu yeni satırları surum = 1 ile yazdı. Bilinmezse sonraki ilk değişiklik "yeni kayıt" sayılıp ekleme
   // olarak gider ve var olan satıra çarpar (sahte çakışma). Yeniden gönderimde (zatenVar) satır bu arada başka cihazda değişmişse 1
   // bayattır — bu ezme değil, sürüm çakışması olarak yakalanır (güvenli yön).
@@ -264,7 +271,7 @@ const uretimPlaniSunucuyaKaydet = async (satisSiparisId, girdiListesi) => {
     setStokRezervasyonlari((onceki) => { const n = [...(onceki || []).filter((o) => !rezYeni.some((y) => y.id === o.id)), ...rezYeni]; fisKesYerelYaz("stokrez:data", n); return n; });
   }
   setSiparisler((onceki) => {
-    const n = (onceki || []).map((s) => (s.id !== satisSiparisId ? s : { ...s, kalemler: planKalemleriUygula(s.kalemler || [], siparisYeni.kalemler, idler) }));
+    const n = (onceki || []).map((s) => (s.id !== satisSiparisId ? s : { ...s, kalemler: planKalemleriUygula(s.kalemler || [], siparisYeni.kalemler, idler, plan.kaynaklar) }));
     fisKesYerelYaz("siparis:data", n);
     return n;
   });
@@ -300,7 +307,7 @@ const planlaUretim = useCallback((satisSiparisId, girdiler) => {
       return false;
     }
   }
-  // BULUT AÇIKKEN TEK SUNUCU İŞLEMİ (v1.744.195, 078-fis-kes "PLAN KAYDI"): emir + kalem bağı + rezervasyon birlikte; numara sunucudan.
+  // BULUT AÇIKKEN TEK SUNUCU İŞLEMİ (v1.744.197, 078-fis-kes "PLAN KAYDI"): emir + kalem bağı + rezervasyon birlikte; numara sunucudan.
   // Paket yoksa ya da reddederse hiçbir şey yazılmaz (aşağıdaki üç ayrı yazmaya DÖNÜLMEZ). Çağıran sonucu bekler (true / false).
   if (supabaseAcikMi()) return uretimPlaniSunucuyaKaydet(satisSiparisId, girdiListesi);
   setSiparisler((prevSiparisler) => {

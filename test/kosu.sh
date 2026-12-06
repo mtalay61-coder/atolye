@@ -23,6 +23,7 @@ node birim-on-kayit.js || HATA=1
 node birim-karsilanan-sunucu.js || HATA=1
 node birim-ortak-ihtiyac.js || HATA=1
 node birim-plan-kaydi.js || HATA=1
+node birim-plan-kilit-tekrar.js || HATA=1
 node birim-surum-sirasi.js || HATA=1
 node birim-kalici-ret.js || HATA=1
 node birim-fazla-onay.js || HATA=1

@@ -342,7 +342,7 @@ function fisKesTabandanCikar(tablo, cocukTablo, anahtarlar) {
   if (!m) return;
   (anahtarlar || []).forEach((k) => m.delete(k));
 }
-// SUNUCUNUN SİLDİĞİ ANA KAYIT tabandan çıkar (v1.744.195, plan geri al): kayıt ve alt satırları (atamalar) sunucuda tek işlemde silindi;
+// SUNUCUNUN SİLDİĞİ ANA KAYIT tabandan çıkar (v1.744.197, plan geri al): kayıt ve alt satırları (atamalar) sunucuda tek işlemde silindi;
 // yazma katmanı ekrandan kalkan kaydı "silinecek" sanıp eski yoldan bir daha silmeye çalışmasın.
 function fisKesTabandanSil(tablo, eskiler) {
   const sema = TABLO_SEMA[tablo];
@@ -355,21 +355,37 @@ function fisKesTabandanSil(tablo, eskiler) {
     (eskiler || []).forEach((k) => { if (k) cocuk.cikar(k).forEach((c) => m.delete(cocuk.anahtar(c))); });
   });
 }
-// YALNIZ SUNUCUNUN YAZDIĞI KALEMLER tabana (v1.744.195): siparişin bütün kalemleri değil — öteki kalemlerde bekleyen (henüz gönderilmemiş)
+// YALNIZ SUNUCUNUN YAZDIĞI KALEMLER tabana (v1.744.197): siparişin bütün kalemleri değil — öteki kalemlerde bekleyen (henüz gönderilmemiş)
 // yerel değişiklik varsa tabana "gitti" diye yazılıp kaybolmasın. Satır biçimi yazma katmanıyla aynı (`cikar`, sıra dahil).
-function fisKesKalemTabaniKur(eskiSiparisler, yeniSiparisler, idler) {
+// YALNIZ PLAN ALANLARI (kapanış — bayat ekran): sunucu kalemde yalnız miktar + planlama bağını yazar. Taban satırı = ÖNCEKİ taban satırı
+// (sunucunun bu işlemden önceki hâli hakkındaki en iyi bilgimiz) + bu iki alan; bölünen yeni kalem = kaynağın önceki taban satırı + kimlik /
+// miktar / sıra, bağ boş, karşılanan 0. Ekranın bayat fiyat / notu tabana "sunucuda" diye yazılmaz; bu kalemde bekleyen kendi yerel
+// değişikliğimiz de (tabandan farklı kaldığı için) olağan yoldan gönderilmeye devam eder. Önceki taban yoksa eski davranış (yeni satırın tamamı).
+function fisKesKalemTabaniKur(eskiSiparisler, yeniSiparisler, idler, kaynaklar) {
   const m = _sonHal["siparisler::siparis_kalemleri"];
   if (!m) return;
   const cocuk = TABLO_SEMA.siparisler.cocuklar[0];
   const kume = new Set(idler || []);
+  const onceki = new Map();
+  (eskiSiparisler || []).forEach((s) => { if (s) cocuk.cikar(s).forEach((c) => { const a = cocuk.anahtar(c); if (m.has(a)) onceki.set(a, m.get(a)); }); });
+  [...kume].forEach((a) => { if (m.has(a) && !onceki.has(a)) onceki.set(a, m.get(a)); });
+  Object.values(kaynaklar || {}).forEach((a) => { if (m.has(a) && !onceki.has(a)) onceki.set(a, m.get(a)); });
   (eskiSiparisler || []).forEach((s) => { if (s) cocuk.cikar(s).forEach((c) => { if (kume.has(cocuk.anahtar(c))) m.delete(cocuk.anahtar(c)); }); });
   (yeniSiparisler || []).forEach((s) => {
     if (!s) return;
-    cocuk.cikar(s).forEach((c) => { const a = cocuk.anahtar(c); if (kume.has(a)) m.set(a, JSON.stringify({ ...c, __k: a, id: a })); });
+    cocuk.cikar(s).forEach((c) => {
+      const a = cocuk.anahtar(c);
+      if (!kume.has(a)) return;
+      const kendi = onceki.get(a);
+      const kaynak = !kendi && kaynaklar && kaynaklar[a] ? onceki.get(kaynaklar[a]) : null;
+      if (kendi) { m.set(a, JSON.stringify({ ...JSON.parse(kendi), miktar: c.miktar, planlama: c.planlama })); return; }
+      if (kaynak) { m.set(a, JSON.stringify({ ...JSON.parse(kaynak), id: a, __k: a, miktar: c.miktar, karsilanan: 0, planlama: c.planlama, sira: c.sira })); return; }
+      m.set(a, JSON.stringify({ ...c, __k: a, id: a }));
+    });
   });
 }
 
-// ================= PLAN KAYDI — TEK SUNUCU İŞLEMİ (v1.744.195, stok-v2/guvenlik/174-plan-kaydi-uygula.sql) =================
+// ================= PLAN KAYDI — TEK SUNUCU İŞLEMİ (v1.744.197, stok-v2/guvenlik/174-plan-kaydi-uygula.sql) =================
 // Kullanıcı (6 Aralık): "Emir, sipariş kalem bağı ve rezervasyon birlikte yazılsın; biri reddedilirse hiçbiri yazılmasın. Yanıt kaybında
 // aynı istek çift emir oluşturmasın. İki cihaz aynı miktarı eşzamanlı planlayamasın… Gerekli sunucu paketi yoksa işlem açık nedenle dursun;
 // sessizce eski parçalı yola dönmesin."
@@ -429,7 +445,16 @@ function planKalemFarki(eskiler, yeniler) {
 }
 // Kalem değişikliğini GÜNCEL listeye uygular (saf): yalnız `idler`deki kalemler değişir / silinir / eklenir; bekleme sırasında başka
 // kalemlere gelmiş değişiklikler ezilmez. Yeni (bölünen) kalem, hedef listede kendinden önceki kalemin hemen ardına girer.
-function planKalemleriUygula(guncel, hedef, idler) {
+// YALNIZ PLAN ALANLARI (kapanış — bayat ekran): var olan kalemde yalnız miktar + planlama hedeften gelir, öteki alanlar GÜNCEL kalemden
+// (bekleme sırasında gelmiş fiyat / not değişikliği ezilmez); bölünen yeni kalem güncel kaynağın kopyası (kimlik, miktar, bağ hedeften).
+function planKalemleriUygula(guncel, hedef, idler, kaynaklar) {
+  const guncelMap = new Map((guncel || []).map((k) => [k.id, k]));
+  const kur = (y) => {
+    const g = guncelMap.get(y.id);
+    if (g) return { ...g, miktar: y.miktar, planlama: y.planlama === undefined ? null : y.planlama };
+    const kay = kaynaklar && kaynaklar[y.id] ? guncelMap.get(kaynaklar[y.id]) : null;
+    return kay ? { ...kay, id: y.id, miktar: y.miktar, karsilanan: 0, planlama: y.planlama === undefined ? null : y.planlama } : y;
+  };
   const kume = new Set(idler || []);
   const hedefMap = new Map((hedef || []).map((k) => [k.id, k]));
   const guncelIdler = new Set((guncel || []).map((k) => k.id));
@@ -438,14 +463,14 @@ function planKalemleriUygula(guncel, hedef, idler) {
   (guncel || []).forEach((k) => {
     if (!kume.has(k.id)) { sonuc.push(k); return; }
     const y = hedefMap.get(k.id);
-    if (y) { sonuc.push(y); konan.add(k.id); }
+    if (y) { sonuc.push(kur(y)); konan.add(k.id); }
     const i = (hedef || []).findIndex((x) => x.id === k.id);
     if (i < 0) return;
     for (let j = i + 1; j < hedef.length && !guncelIdler.has(hedef[j].id); j++) {
-      if (kume.has(hedef[j].id) && !konan.has(hedef[j].id)) { sonuc.push(hedef[j]); konan.add(hedef[j].id); }
+      if (kume.has(hedef[j].id) && !konan.has(hedef[j].id)) { sonuc.push(kur(hedef[j])); konan.add(hedef[j].id); }
     }
   });
-  (hedef || []).forEach((k) => { if (kume.has(k.id) && !konan.has(k.id) && !guncelIdler.has(k.id)) { sonuc.push(k); konan.add(k.id); } });
+  (hedef || []).forEach((k) => { if (kume.has(k.id) && !konan.has(k.id) && !guncelIdler.has(k.id)) { sonuc.push(kur(k)); konan.add(k.id); } });
   return sonuc;
 }
 // Ret / hata iletisi (saf). Paket yoksa ve bağlantı yoksa ayrı, açık metin; ağ düşüşünde sonucun BİLİNMEDİĞİ söylenir (sunucu yazmış olabilir).

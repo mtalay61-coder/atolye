@@ -65,12 +65,26 @@ G5 — geri al ∥ aynı kalemin yeniden planlaması
   ✓ G5 A geri aldı (açık işlem): true
   ✓ G5 B bekliyor: false
   ✗ G5 B → KR130 (kalem birleşip silindi): undefined · beklenen "KR130"
-  ✗ G5 son hâl tutarlı (emir yok, kalem birleşik): {"uretim":"10002:2","kalem":"kl-inc-40:2:-,kl-inc-41:3:-,kl-yeni:2:10002","rez":null} · beklenen {"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}
+  ✗ G5 son hâl tutarlı (emir yok, kalem birleşik): {"uretim":"10002:2","kalem":"kl-inc-40:2:-,kl-yeni:2:10002,kl-inc-41:3:-","rez":null} · beklenen {"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}
 G6 — üretim zaten silinmiş: numarayla temizlik
   ✓ G6 zatenYok + temizlik: {"z":true,"rez":["srez-x"]}
   ✓ G6 bağ ve rezervasyon temiz: {"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}
 I5 — üretim yok, aynı numara başka üretimde: dokunulmaz
   ✓ I5 → KR133: "KR133"
   ✓ I5 bağ ve rezervasyon yerinde: {"uretim":"10001:3","kalem":"kl-inc-40:2:10001,kl-inc-41:1:10001,kl-yeni:2:-","rez":"10001:1.5"}
+B1/B2 — bayat ekrandan planlama başka cihazın plan dışı alanlarını ezmez
+  ✓ B1 B'nin olağan yazması: undefined
+  ✓ B1 planlama kabul (plan alanları değişmemiş): {"n":{"«URT1»":"10001"}}
+  ✓ B1 plan yazıldı (emir, bağ, bölme): {"uretim":"10001:3","kalem":"kl-inc-40:2:10001,kl-inc-41:1:10001,kl-yeni:2:-","rez":"10001:1.5"}
+  ✓ B1 başka cihazın fiyat / para birimi / ad / notu korunur — bölünen yeni kalem de kaynağın GÜNCEL hâlini alır: [{"id":"kl-inc-40","fiyat":99,"para_birimi":"USD","urun_ad":"B adı","not_metni":"B notu"},{"id":"kl-inc-41","fiyat":99,"para_birimi":"USD","urun_ad":"B adı","not_metni":"B notu"},{"id":"kl-yeni","fiyat":99,"para_birimi":"USD","urun_ad":"B adı","not_metni":"B notu"}]
+  ✓ B2 geri alma kabul: {"s":true}
+  ✓ B2 bağ temiz, kalem birleşik: {"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}
+  ✓ B2 geri alma da başka cihazın fiyatını / notunu ezmez: [{"id":"kl-inc-40","fiyat":77,"para_birimi":"USD","urun_ad":"B adı","not_metni":"B notu"},{"id":"kl-inc-41","fiyat":77,"para_birimi":"USD","urun_ad":"B adı","not_metni":"B notu"}]
+B3/B4 — plan alanı çakışması açık ret; kaynağı belirsiz yeni kalem ret
+  ✓ B3 başka cihaz miktarı değiştirmiş → KR131 açık ret: "KR131"
+  ✓ B3 hiçbir şey yazılmadı: {"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:4:-","rez":null}
+  ✓ B4 kaynağı bildirilmemiş yeni kalem → KR132: "KR132"
+  ✓ B4 kaynağı bu yükte olmayan yeni kalem → KR132: "KR132"
+  ✓ B4 hiçbir şey yazılmadı: {"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}
 
-SONUÇ: 59 geçti, 3 kaldı
+SONUÇ: 71 geçti, 3 kaldı

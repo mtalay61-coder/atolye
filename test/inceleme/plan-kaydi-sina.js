@@ -17,6 +17,8 @@
 //   G6  üretim sunucuda zaten yoksa (eski cihaz sildi) numarayla bağ / rezervasyon temizliği
 // BAĞIMSIZ İNCELEME (6 Aralık) bulguları: I1 aynı kalemin önceki hâli iki kez (miktar şişirme) · I2 eksi miktarlı bölme · I2b emir başka ürünün ·
 //   I10 aynı istek kimliği farklı yükle · I4 geri almada kalemin siparişi değişiyor / başka üretime bağ · I5 üretim yok, numarası başka üretimde
+// KAPANIŞ: B1/B2 bayat ekrandan planlama / geri alma başka cihazın fiyat, para birimi, ad ve notunu ezmez · B3 plan alanı çakışması açık ret ·
+//   B4 kaynağı belirsiz bölünen kalem ret
 // BOZMA=kilit (fis_kalem_kilitle + sipariş kilidi kalkar) · BOZMA=once (önceki hâl denetimi kalkar): atılabilir kopyada; beklenen KIRMIZI.
 const { execFileSync } = require("child_process");
 const { Client } = require(process.env.KOPRU_PG || "pg");
@@ -82,8 +84,10 @@ function planYuku({ istek = "pln-1", m40 = 2, m41 = 1, ek = "", once = {}, noTab
   }
   const adet = (m40 || 0) + (m41 || 0);
   const bm = [...(m40 ? [{ beden: "40", miktar: m40 }] : []), ...(m41 ? [{ beden: "41", miktar: m41 }] : [])];
+  // Bölünen yeni kalemin kaynağı (v1.744.197 kapanış: sunucu yeni kalemin plan dışı alanlarını KAYNAĞIN SUNUCUDAKİ hâlinden kurar).
+  const kalemKaynak = m41 && m41 < 3 ? { [`kl-yeni${ek}`]: "kl-inc-41" } : {};
   return {
-    istek, siparisId: "sp-inc-1", noTaban, kalemOnce, kalemSatirlari,
+    istek, siparisId: "sp-inc-1", noTaban, kalemOnce, kalemSatirlari, kalemKaynak,
     uretim: [{ id: `uretim-x${ek}`, siparis_no: yer, takip_kodu: yer, urun_id: "inc-bot", model: "İnceleme Bot", renk: "1054 - Siyah/Vizon Yılan",
       adet, beden_miktarlari: bm, proses_ilerleme: [], rezervasyon_siparis_id: "sp-inc-1", asama: "Planlandı", stoga_eklendi_mi: false,
       hurda_telafisi_mi: false, not_metni: "Kaynak: SAT-9001" }],
@@ -270,6 +274,48 @@ async function main() {
     k_("I5 → KR133", r.hata, "KR133");
     k_("I5 bağ ve rezervasyon yerinde", await durum(g), PLANLI);
     await a.end(); await g.end(); sil(db); }
+
+  // BAYAT EKRAN — PLAN DIŞI ALANLAR (kapanış, 6 Aralık). Kullanıcı: "Planlama işlevi yalnız değiştirmesi gereken alanları yazsın; başka cihazın
+  // notunu, fiyatını ve diğer güncel alanlarını korusun." A siparişi açtı (fiyat 0, not yok); B aynı kalemlerin fiyatını / notunu / adını /
+  // para birimini değiştirdi (olağan sipariş yazması, alt_yaz); A eski ekrandan planlar. A'nın yükü istemcinin gerçekte gönderdiği TAM satır
+  // (035 `cikar`: fiyat, para_birimi, birim, ek … bayat değerleriyle).
+  const bayatSatir = (x) => ({ urun_ad: "İnceleme Bot", fiyat: 0, para_birimi: "TRY", birim: null, ambalaj: null, rezervasyonlar: [], ek: null, ...x });
+  const bAlanlari = `select id, fiyat::float, para_birimi, urun_ad, ek ->> 'not' as not_metni from public.siparis_kalemleri where siparis_id = 'sp-inc-1' order by sira, id`;
+  const bYaz = (c, satirlar) => c.rpc("alt_yaz", { siparis_kalemleri: { satirlar } });
+  const B_DEGER = (id) => ({ id, fiyat: 99, para_birimi: "USD", urun_ad: "B adı", not_metni: "B notu" });
+  { console.log("B1/B2 — bayat ekrandan planlama başka cihazın plan dışı alanlarını ezmez"); const db = yeniDb(); const a = await istemci(db); const b = await istemci(db); const g = await gozcu(db);
+    const rb = await bYaz(b, ["kl-inc-40", "kl-inc-41"].map((id) => ({ id, siparis_id: "sp-inc-1", fiyat: 99, para_birimi: "USD", urun_ad: "B adı", ek: { not: "B notu" } })));
+    k_("B1 B'nin olağan yazması", rb && rb.hata, undefined);
+    const y = planYuku({ istek: "bayat" }); y.kalemSatirlari = y.kalemSatirlari.map(bayatSatir);
+    const r = await a.rpc("uretim_planla", y);
+    k_("B1 planlama kabul (plan alanları değişmemiş)", { n: r.numaralar, h: r.hata }, { n: { "«URT1»": "10001" }, h: undefined });
+    k_("B1 plan yazıldı (emir, bağ, bölme)", await durum(g), PLANLI);
+    k_("B1 başka cihazın fiyat / para birimi / ad / notu korunur — bölünen yeni kalem de kaynağın GÜNCEL hâlini alır",
+      (await g.query(bAlanlari)).rows, [B_DEGER("kl-inc-40"), B_DEGER("kl-inc-41"), B_DEGER("kl-yeni")]);
+    // B2: planlamadan sonra B fiyatı yeniden değiştirir; A eski ekrandan (fiyat 0) planı geri alır.
+    await bYaz(b, ["kl-inc-40", "kl-inc-41", "kl-yeni"].map((id) => ({ id, siparis_id: "sp-inc-1", fiyat: 77 })));
+    const yg = geriAlYuku("10001", { istek: "bayat-gal" }); yg.kalemSatirlari = yg.kalemSatirlari.map(bayatSatir);
+    const rg = await a.rpc("uretim_plan_geri_al", yg);
+    k_("B2 geri alma kabul", { s: rg.silindi, h: rg.hata }, { s: true, h: undefined });
+    k_("B2 bağ temiz, kalem birleşik", await durum(g), BOS);
+    k_("B2 geri alma da başka cihazın fiyatını / notunu ezmez", (await g.query(bAlanlari)).rows,
+      [{ ...B_DEGER("kl-inc-40"), fiyat: 77 }, { ...B_DEGER("kl-inc-41"), fiyat: 77 }]);
+    await a.end(); await b.end(); await g.end(); sil(db); }
+
+  { console.log("B3/B4 — plan alanı çakışması açık ret; kaynağı belirsiz yeni kalem ret"); const db = yeniDb(); const a = await istemci(db); const b = await istemci(db); const g = await gozcu(db);
+    // B3: B, A'nın gördüğü kalemin MİKTARINI değiştirdi (plan alanı) → sessiz ezme yok, açık ret.
+    await bYaz(b, [{ id: "kl-inc-41", siparis_id: "sp-inc-1", miktar: 4 }]);
+    const r3 = await a.rpc("uretim_planla", planYuku({ istek: "b3" }));
+    k_("B3 başka cihaz miktarı değiştirmiş → KR131 açık ret", r3.hata, "KR131");
+    k_("B3 hiçbir şey yazılmadı", await durum(g), { uretim: null, kalem: "kl-inc-40:2:-,kl-inc-41:4:-", rez: null });
+    await bYaz(b, [{ id: "kl-inc-41", siparis_id: "sp-inc-1", miktar: 3 }]);
+    // B4: bölünen yeni kalemin kaynağı yok / bu yükün planlanan kalemi değil → plan dışı alanları nereden alacağı belirsiz: KR132.
+    const y4 = planYuku({ istek: "b4" }); y4.kalemKaynak = {};
+    k_("B4 kaynağı bildirilmemiş yeni kalem → KR132", (await a.rpc("uretim_planla", y4)).hata, "KR132");
+    const y4b = planYuku({ istek: "b4b" }); y4b.kalemKaynak = { "kl-yeni": "kl-baska" };
+    k_("B4 kaynağı bu yükte olmayan yeni kalem → KR132", (await a.rpc("uretim_planla", y4b)).hata, "KR132");
+    k_("B4 hiçbir şey yazılmadı", await durum(g), BOS);
+    await a.end(); await b.end(); await g.end(); sil(db); }
 
   console.log(`\nSONUÇ: ${gecen} geçti, ${kalan} kaldı`);
   process.exit(kalan ? 1 : 0);

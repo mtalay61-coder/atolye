@@ -28,8 +28,11 @@
 --   KR006 iptal edilmiş sipariş (fis_kes ile aynı kod).
 --
 -- ÖNKOŞUL: fis-defteri.sql (alt_yaz, fis_kalem_kilitle, fis_alt_karsilanansiz, uretim_sil) kurulu. Yoksa hiçbir şey değiştirmeden durur.
--- KURULUM SIRASI: bu dosya 1.744.195 istemcisinden ÖNCE kurulabilir (eski istemci bu işlevleri çağırmaz, davranışı değişmez). 1.744.195
--- sunucuda bu işlevleri bulamazsa planlama / geri alma YAPMAZ, açık iletiyle durur (eski parçalı yola dönmez).
+-- KURULUM SIRASI (6 Aralık, kapanış ölçümüyle düzeltildi, 168 §6): eski istemci (≤ 1.744.193 / geri dönüş 1.744.198) bu işlevleri çağırmaz ve
+-- kilit / önceki hâl denetimi olmadan emri ve kalem bağını AYRI isteklerle yazar; bu paket onu durdurmaz. Yeni istemcinin koruması eski
+-- istemcinin yazmasına karşı GEÇERLİ DEĞİL (ölçüldü: bayat eski cihaz yeni emrin kalem bağını başka emre çevirip fazla üretim bıraktı).
+-- Bu yüzden bu dosya ve 1.744.197 AYNI bakım penceresinde, planlama durdurulmuşken kurulur; bütün cihazlar 197'ye geçene dek planlama
+-- yapılmaz. 1.744.197 sunucuda bu işlevleri bulamazsa planlama / geri alma YAPMAZ, açık iletiyle durur (eski parçalı yola dönmez).
 -- Tekrar çalıştırılabilir. Geri alma: 174-plan-kaydi-geri-al.sql. Veri DEĞİŞMEZ (geçmiş kayıtlar düzeltilmez).
 -- Supabase SQL Editor kuralı: yalnız düz çift-dolar gövde, iç içe yok, başka yerde dolar işareti yok.
 begin;
@@ -139,7 +142,8 @@ revoke all on function public.pln_siparis_kilitle(text[]) from public, anon, aut
 --   istek, siparisId, noTaban (istemcinin gördüğü en büyük numara, çöp dahil — yalnız alt sınır),
 --   kalemOnce:      [{ id, miktar, karsilanan, referansNo:null }]  — planlanan kalemlerin ÖNCEKİ hâli,
 --   kalemSatirlari: [siparis_kalemleri satırı]  — planlanan kalemlerin yeni hâli (planlama {tip:'Üretim', referansNo:'«URTn»'}) + kısmi
---                   planlamada bölünen YENİ kalem (planlama null),
+--                   planlamada bölünen YENİ kalem (planlama null). Var olan kalemde YALNIZ miktar + planlama yazılır,
+--   kalemKaynak:    { yeniKalemId: kaynakKalemId } — bölünen yeni kalem, plan dışı alanlarını kaynağın SUNUCUDAKİ hâlinden alır,
 --   uretim:         [uretim satırı]  — siparis_no / takip_kodu '«URTn»', rezervasyon_siparis_id = siparisId,
 --   rezervasyonlar: [stok_rezervasyonlari satırı]  — uretim_no '«URTn»', siparis_id = siparisId }
 -- Döner: { zatenVar, numaralar: {'«URT1»': '10007', …}, uretimIdler, kalemler: [{id, karsilanan}] }.
@@ -152,6 +156,8 @@ declare
   v_uretim jsonb := public.stk_dizi(p -> 'uretim');
   v_kalem jsonb := public.stk_dizi(p -> 'kalemSatirlari');
   v_rez jsonb := public.stk_dizi(p -> 'rezervasyonlar');
+  v_kaynak jsonb := case when jsonb_typeof(p -> 'kalemKaynak') = 'object' then p -> 'kalemKaynak' else '{}'::jsonb end;
+  v_kalem_yaz jsonb;
   v_onceki jsonb;
   v_onceki_ozet text;
   v_ozet text := md5((p - 'istemci')::text);
@@ -219,13 +225,13 @@ begin
   if v_hata is not null then
     raise exception 'KR132: Kalem planlama bağı tutarsız (kalem %) — hiçbir kayıt değişmedi', v_hata using errcode = 'KR132';
   end if;
-  -- bulgu 2: emir, bağlandığı kalemlerin ürün ve rengini taşır (başka modelin emrine bağ kurulmasın).
-  select string_agg(x ->> 'id', ', ') into v_hata from jsonb_array_elements(v_kalem) x
-    join jsonb_array_elements(v_uretim) u on u ->> 'siparis_no' = x -> 'planlama' ->> 'referansNo'
-   where jsonb_typeof(x -> 'planlama') = 'object'
-     and ((x ->> 'urun_id') is distinct from (u ->> 'urun_id') or coalesce(x ->> 'renk', '') is distinct from coalesce(u ->> 'renk', ''));
-  if v_hata is not null then
-    raise exception 'KR132: Kalem ile bağlandığı emrin ürün / rengi farklı (kalem %) — hiçbir kayıt değişmedi', v_hata using errcode = 'KR132';
+  -- BÖLÜNEN YENİ KALEMİN KAYNAĞI (kapanış — bayat ekran): yeni kalemin plan dışı alanları (fiyat, para birimi, ad, not …) istemcinin ekranından
+  -- değil, kaynak kalemin SUNUCUDAKİ güncel hâlinden kurulur. Kaynak, bu yükün planlanan (önceki hâli gönderilen) kalemlerinden biri olmalı;
+  -- her yeni kalemin tam bir kaynağı var, kaynak eşlemesinde yeni olmayan kalem yok.
+  if exists (select 1 from jsonb_array_elements(v_kalem) x
+              where not (x ->> 'id') = any(v_once_idler) and not coalesce(v_kaynak ->> (x ->> 'id'), '') = any(v_once_idler))
+     or exists (select 1 from jsonb_object_keys(v_kaynak) a where a = any(v_once_idler) or not a = any(v_kalem_idler)) then
+    raise exception 'KR132: Bölünen kalemin kaynağı bildirilmemiş ya da bu planın kalemi değil — hiçbir kayıt değişmedi' using errcode = 'KR132';
   end if;
   select string_agg(coalesce(x ->> 'id', '?'), ', ') into v_hata from jsonb_array_elements(v_rez) x
    where coalesce(x ->> 'id', '') = '' or coalesce(x ->> 'siparis_id', '') <> v_sid or not coalesce(x ->> 'uretim_no', '') = any(v_yerler);
@@ -270,6 +276,29 @@ begin
     raise exception 'KR132: Kalem bu siparişin değil — hiçbir kayıt değişmedi' using errcode = 'KR132';
   end if;
   perform public.pln_kalem_once_denetle(v_once);
+  -- bulgu 2: emir, bağlandığı kalemlerin ürün ve rengini taşır (başka modelin emrine bağ kurulmasın) — kilit altında, SUNUCUDAKİ satıra göre.
+  select string_agg(x ->> 'id', ', ') into v_hata from jsonb_array_elements(v_kalem) x
+    join public.siparis_kalemleri k on k.id::text = x ->> 'id'
+    join jsonb_array_elements(v_uretim) u on u ->> 'siparis_no' = x -> 'planlama' ->> 'referansNo'
+   where jsonb_typeof(x -> 'planlama') = 'object'
+     and (k.urun_id::text is distinct from (u ->> 'urun_id') or coalesce(k.renk, '') is distinct from coalesce(u ->> 'renk', ''));
+  if v_hata is not null then
+    raise exception 'KR132: Kalem ile bağlandığı emrin ürün / rengi farklı (kalem %) — hiçbir kayıt değişmedi', v_hata using errcode = 'KR132';
+  end if;
+  -- YALNIZ PLAN ALANLARI (kapanış — bayat ekran). Kullanıcı (6 Aralık): "Planlama işlevi yalnız değiştirmesi gereken alanları yazsın; başka
+  -- cihazın notunu, fiyatını ve diğer güncel alanlarını korusun. Çakışmada sessizce ezmek yerine açık ret versin."
+  -- ÖLÇÜLEN (sonuc-plan-kaydi-sina-ONCE-bayat.txt, B1/B2): istemci kalemin TAM satırını (035 `cikar`) bayat ekrandan gönderiyor, alt_yaz hepsini
+  -- yazıyordu — B'nin az önce yazdığı fiyat / para birimi / ad / not A'nın eski değerleriyle eziliyordu. Şimdi: var olan kalemde yalnız miktar
+  -- ve planlama bağı yazılır (ikisi de yukarıda kilit altında önceki hâlle karşılaştırıldı — farklıysa KR131, açık ret); bölünen yeni kalem
+  -- kaynağın sunucudaki satırının kopyasıdır, yalnız kimlik / miktar / sıra yükten, bağ boş, karşılanan yazılmaz (tek yazarı fiş defteri).
+  select coalesce(jsonb_agg(case when (x ->> 'id') = any(v_once_idler)
+           then jsonb_build_object('id', x -> 'id', 'siparis_id', v_sid, 'miktar', x -> 'miktar', 'planlama', x -> 'planlama')
+           else (to_jsonb(k) - 'id' - 'karsilanan' - 'planlama' - 'miktar' - 'sira')
+                || jsonb_build_object('id', x -> 'id', 'siparis_id', v_sid, 'miktar', x -> 'miktar', 'planlama', null,
+                                      'sira', coalesce(x -> 'sira', to_jsonb(k.sira))) end order by x ->> 'id'), '[]'::jsonb)
+    into v_kalem_yaz
+    from jsonb_array_elements(v_kalem) x
+    left join public.siparis_kalemleri k on not (x ->> 'id') = any(v_once_idler) and k.id::text = v_kaynak ->> (x ->> 'id');
 
   -- KİLİT SIRASI 4 — NUMARA: tek yazar. Alt sınır: istemcinin gördüğü (çöp dahil), sunucudaki en büyük, çöpteki ve silinen arşivindeki.
   perform pg_advisory_xact_lock(hashtext('uretim_no_ver'));
@@ -289,7 +318,7 @@ begin
     v_no := v_no + 1;
     v_harita := v_harita || jsonb_build_object(v_yer, v_no::text);
   end loop;
-  v_metin := jsonb_build_object('u', v_uretim, 'k', v_kalem, 'r', v_rez)::text;
+  v_metin := jsonb_build_object('u', v_uretim, 'k', v_kalem_yaz, 'r', v_rez)::text;
   for v_yer in select key from jsonb_each_text(v_harita) loop
     v_metin := replace(v_metin, v_yer, v_harita ->> v_yer);
   end loop;
@@ -302,7 +331,7 @@ begin
     raise exception 'KR134: Üretim numarası başka bir kayıtla çakıştı (eski sürümde bir cihaz aynı anda üretim açmış olabilir) — yeniden deneyin. Hiçbir kayıt değişmedi'
       using errcode = 'KR134';
   end;
-  -- Kalem: karşılanan ÇIKAR (tek yazarı fiş defteri), kalemin öteki alanları ve bölünen yeni kalem yazılır.
+  -- Kalem: yalnız plan alanları (yukarıda v_kalem_yaz) + bölünen yeni kalem; karşılanan ÇIKAR (tek yazarı fiş defteri).
   perform public.alt_yaz(public.fis_alt_karsilanansiz(jsonb_build_object('siparis_kalemleri', jsonb_build_object('satirlar', v_yeni -> 'k'))));
   if jsonb_array_length(v_yeni -> 'r') > 0 then
     perform public.pln_satir_ekle('stok_rezervasyonlari', v_yeni -> 'r');
@@ -346,6 +375,7 @@ declare
   v_sil_sonuc jsonb;
   v_sonuc jsonb;
   v_sid text;
+  v_kalem_yaz jsonb;
 begin
   if v_istek is null then
     raise exception 'İstek kimliği yok (yeniden gönderimde işlem iki kez uygulanmasın diye zorunlu) — hiçbir kayıt değişmedi' using errcode = '22023';
@@ -430,6 +460,14 @@ begin
        group by sid having sum(once_t) <> sum(sonra_t)) then
     raise exception 'KR132: Plan geri alma yükü kalemleri siparişler arasında taşıyor ya da başka bir üretime bağlıyor — hiçbir kayıt değişmedi' using errcode = 'KR132';
   end if;
+  -- YALNIZ PLAN ALANLARI (kapanış — bayat ekran, B2): kalan kalemde miktar (birleşme) ve bağ (boşalır); fiyat / not / ad … sunucudaki hâliyle
+  -- kalır. Kalemler önceki hâlleri gönderilmiş, kilitli ve sunucuda var olan satırlar (yeni kalem yukarıda reddedildi).
+  select coalesce(jsonb_agg(jsonb_build_object('id', x -> 'id', 'siparis_id', k.siparis_id, 'miktar', x -> 'miktar', 'planlama', x -> 'planlama')
+                            order by x ->> 'id'), '[]'::jsonb) into v_kalem_yaz
+    from jsonb_array_elements(v_kalem) x join public.siparis_kalemleri k on k.id::text = x ->> 'id';
+  if jsonb_array_length(v_kalem_yaz) <> jsonb_array_length(v_kalem) then
+    raise exception 'KR130: Geri alınacak kalem sunucuda yok — siparişi yenileyip yeniden deneyin. Hiçbir kayıt değişmedi' using errcode = 'KR130';
+  end if;
   select string_agg(k.id::text, ', ' order by k.id) into v_hata from public.siparis_kalemleri k
    where jsonb_typeof(k.planlama) = 'object' and k.planlama ->> 'tip' = 'Üretim' and k.planlama ->> 'referansNo' = v_no and not k.id::text = any(v_once_idler);
   if v_hata is not null then
@@ -446,7 +484,7 @@ begin
     || case when p ? 'cariIdler' then jsonb_build_object('cariIdler', p -> 'cariIdler') else '{}'::jsonb end);
   if jsonb_array_length(v_kalem) > 0 or cardinality(v_sil) > 0 then
     perform public.alt_yaz(public.fis_alt_karsilanansiz(jsonb_build_object('siparis_kalemleri',
-      jsonb_build_object('satirlar', v_kalem, 'sil', to_jsonb(v_sil)))));
+      jsonb_build_object('satirlar', v_kalem_yaz, 'sil', to_jsonb(v_sil)))));
   end if;
   delete from public.stok_rezervasyonlari r where r.id::text = any(v_rez);
   if exists (select 1 from public.siparis_kalemleri k
