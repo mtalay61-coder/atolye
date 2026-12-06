@@ -171,7 +171,7 @@ Bu ortamdan canlıya SQL erişimi YOK; sorguları kullanıcı SQL Editor'de çal
 | 175 | Paket R 17 (163 / R18 kurulu değil), hy 2, 174 işlevleri / tetikleyicileri YOK (beklenen); bulut `surum` kaydı 1.443.0 (1.744.x'ten küçük → geri dönüşü etkilemez); P1–P7, S1–S3, C1–C5 hepsi 0; `fis_gece_denetimi` temiz. Onaylı reçeteli 4 ürün damgasız (174 sonrası varlığıyla kabul). |
 | 180 sınıflama | iptal edilmemiş, cari hareketli 11 fiş: P 8 · S 1 · U 2; sınıf dışı 0, karışık birim 0, Resmi başlık 0, **uyumsuz 0**. Geçmiş fişlerde 180 kurallarına aykırı kayıt yok (180 geçmişi denetlemez; bu yalnız bilgi). Kapsam küçük: 180'in uygulamadığı denetimler (§4) bu sorguda da yok. |
 
-**Sonuç: 0a (kapı 1.744.186) ŞU AN KAPATILAMAZ** — 4 cihaz eşik altında. Bu cihazlarda uygulama bir kez açılınca 186'ya kendiliğinden geçer
+**GÜNCELLEME (6 Aralık akşam): 0a TAMAMLANDI — kullanıcı kapıyı kendisi yükseltti; `select min_istemci_surum` → `1.744.186` (kullanıcı doğruladı).** Gerekçe: eşik altı 4 cihaz 2–4 Aralık'tan beri açılmamış; uygulama açılırken yayındaki 186'ya kendiliğinden geçer. Kapıya takılan eski cihazın kaydı kaybolmaz, 186'da "Yeniden dene" ister (kendiliğinden gönderim 247'de). Önceki değerlendirme: 0a (kapı 1.744.186) o an kapatılamaz — 4 cihaz eşik altında. Bu cihazlarda uygulama bir kez açılınca 186'ya kendiliğinden geçer
 (surum.json 186); sonra 181 yeniden çalıştırılır. Ya da cihaz bilinçli olarak devre dışı sayılır (kullanıcı kararı). 171'in "doğru projede
 geçmiş tarama" maddesi: bu projede hareketsiz teslim YOK; SAT-1013 / 10033 kayıtları bu projede bulunmadığından o olayın geçmişi buradan
 taranamaz — madde bu sınırla açık kalır.
