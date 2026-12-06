@@ -122,6 +122,23 @@ async function uygulamaAc(tohum = {}, { hataYaz = true, onceRota = null, tarayic
   // REÇETE PAKETİ SÜRÜMÜ (v1.744.60, 030 `recetePaketiDenetle`): sahte sunucu paketin kurulu olduğu sunucuyu taklit eder (gerçek köprü kullanan
   // sınamalarda bu rota köprüden ÖNCE kaydedildiği için istek gerçek veritabanına gider).
   await sayfa.route("**/rest/v1/rpc/rct_surum**", (r) => r.fulfill({ status: 200, contentType: "application/json", body: "9" }));
+  // PLAN KAYDI PAKETİ (v1.744.195, 174 uretim_planla / uretim_plan_geri_al): bulut açıkken planlama ve plan geri alma YALNIZ bu tek işlemli
+  // yoldan kaydedilir (paket yoksa iş durur). Ağsız senaryolar planlama akışını ölçer — sunucu kurallarını değil (onlar gerçek PostgreSQL'de:
+  // inceleme/plan-kaydi-sina.js, ekran: inceleme/plan-kaydi-ekran.js) — bu yüzden sahte sunucu paketin KABUL yanıtını verir: numara, yerel
+  // kuralla aynı biçimde noTaban + 1, + 2 … (yer tutucu sırasıyla). Gerçek köprü kullanan sınamalarda köprü bu rotadan SONRA kaydedilir, önce o denenir.
+  await sayfa.route("**/rest/v1/rpc/uretim_planla**", (r) => {
+    const p = (JSON.parse(r.request().postData() || "{}").p) || {};
+    const yerler = [...new Set((JSON.stringify(p.uretim || []).match(/«URT\d+»/g) || []))].sort((a, b) => Number(a.slice(4, -1)) - Number(b.slice(4, -1)));
+    const taban = Number(p.noTaban) || 0;
+    const numaralar = Object.fromEntries(yerler.map((y, i) => [y, String(taban + i + 1)]));
+    return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ zatenVar: false, numaralar, uretimIdler: (p.uretim || []).map((u) => u.id),
+      kalemler: (p.kalemSatirlari || []).map((k) => ({ id: k.id, karsilanan: Number(k.karsilanan) || 0 })) }) });
+  });
+  await sayfa.route("**/rest/v1/rpc/uretim_plan_geri_al**", (r) => {
+    const p = (JSON.parse(r.request().postData() || "{}").p) || {};
+    return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ silindi: true, zatenVar: false, uretimNo: p.uretimNo || null, rezSilinen: [], fisler: [],
+      kalemler: (p.kalemSatirlari || []).map((k) => ({ id: k.id, karsilanan: Number(k.karsilanan) || 0 })) }) });
+  });
   if (onceRota) await onceRota(sayfa);
   // v2 AYAR SATIRI (v1.730.1, 045 `v2AyarlariniOku`): gerçek Supabase'de `stk_ayar` ya vardır ya 404 döner (v2 kurulmamış). Sahte
   // sunucu bilmiyorsa "kurulmamış" yanıtı verilir — istek düşerse uygulama ayarı "bilinmiyor" sayıp bütün yazmaları bekletirdi.

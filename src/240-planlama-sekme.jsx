@@ -268,7 +268,8 @@ function SiparisPlanlamaSekmesi({ siparisler, stok, cariler, uretim, asortiler, 
     .filter((k) => k.miktar - (k.karsilanan || 0) > 0 && !k.planlama).map((k) => `${k.urunId}|${k.renk}`)))
     .map((ur) => { const [urunId, renk] = ur.split("|"); return { siparisId: s.id, urunId, renk }; }));
   const seciliSatirlar = tumSatirlar.filter(seciliMi);
-  const topluUret = () => {
+  // SONUÇ BEKLENİR (v1.744.195): bulutta planlama sunucu işlemidir (078) — siparişler sırayla, biri reddedilirse sonrakiler açılmaz.
+  const topluUret = async () => {
     const sipBazli = {};
     // Satın alınan ürünlerin satırları Satınalma paneline (tedarikçi orada); geri kalanı üretime. Biri bile üretim kapısına
     // takılsaydı toplu işlemin TAMAMI açılmazdı (078) — satın alınan ürün yüzünden diğer modeller de beklemesin.
@@ -279,7 +280,7 @@ function SiparisPlanlamaSekmesi({ siparisler, stok, cariler, uretim, asortiler, 
       const s = bekleyenSiparisler.find((y) => y.id === sid);
       const kalemIdler = s.kalemler.filter((k) => k.miktar - (k.karsilanan || 0) > 0 && !k.planlama
         && satirlar.some((x) => x.urunId === k.urunId && x.renk === k.renk)).map((k) => k.id);
-      if (kalemIdler.length && onPlanlaUretim(sid, kalemIdler) === false) break;
+      if (kalemIdler.length && (await onPlanlaUretim(sid, kalemIdler)) === false) break;
       acilan += satirlar.length;
     }
     if (acilan) setSecili([]);

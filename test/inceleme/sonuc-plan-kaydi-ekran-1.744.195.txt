@@ -1,0 +1,78 @@
+
+══ E1 ══
+  açılış satırları: ["İnceleme Bot|1054 - Siyah/Vizon Yılan"]
+  planla: tıklandı
+  ileti: 10001 üretim siparişi oluşturuldu
+  istekler: rpc/uretim_planla → 200 {"kalemler":[{"id":"kl-inc-40","karsilanan":0},{"id":"kl-inc-41","karsilanan":0}],"zatenVar":false,"numaralar":{"«URT1»":"10001"},"uretimIdl
+  SUNUCU: emir=10001:5 · kalem kl-inc-40→10001 kl-inc-41→10001 · rezervasyon=0 · pln_istek=1
+   yerel emir=10001:5 · yerel kalem kl-inc-40→10001 kl-inc-41→10001
+  planlamadan sonra satırlar: []
+  YENİDEN AÇILIŞ: satırlar [] · ekranda emir: 10001
+  ikinci planlama denemesi: satır yok (planlanacak kalan yok)
+  SUNUCU: emir=10001:5 · kalem kl-inc-40→10001 kl-inc-41→10001 · rezervasyon=0 · pln_istek=1
+
+══ E2 ══
+  açılış satırları: ["İnceleme Bot|1054 - Siyah/Vizon Yılan"]
+  planla: tıklandı
+  ileti: 10001 üretim siparişi oluşturuldu
+  istekler: [YANIT KAYBI] rpc/uretim_planla sunucuda 200 {"kalemler":[{"id":"kl-inc-40","karsilanan":0},{"id":"kl-inc-41","karsilanan":0}],"zatenVa | rpc/uretim_planla → 200 {"kalemler":[{"id":"kl-inc-40","karsilanan":0},{"id":"kl-inc-41","karsilanan":0}],"zatenVar":true,"numaralar":{"«URT1»":"10001"},"uretimIdle
+  SUNUCU: emir=10001:5 · kalem kl-inc-40→10001 kl-inc-41→10001 · rezervasyon=0 · pln_istek=1
+   yerel emir=10001:5 · yerel kalem kl-inc-40→10001 kl-inc-41→10001
+
+══ E3 ══
+  açılış satırları: ["İnceleme Bot|1054 - Siyah/Vizon Yılan"]
+  planla: tıklandı
+  ileti: Üretim açma: sunucuya ulaşılamadı, sonuç BİLİNMİYOR (istek sunucuya ulaşmış olabilir). Sayfayı yenileyip siparişin Planlanmış listesine bakın; aynı kalem ikinci kez planlanamaz, çift emir oluşmaz.
+  istekler: [AĞ YOK] rpc/uretim_planla | [AĞ YOK] rpc/uretim_planla | [AĞ YOK] rpc/uretim_planla | [AĞ YOK] rpc/uretim_planla
+  SUNUCU: emir=yok · kalem kl-inc-40→- kl-inc-41→- · rezervasyon=0 · pln_istek=0
+   yerel emir=yok · yerel kalem 
+  satırlar: ["İnceleme Bot|1054 - Siyah/Vizon Yılan"]
+  ağ geldi, yeniden planla: tıklandı
+  ileti: 10001 üretim siparişi oluşturuldu
+  SUNUCU: emir=10001:5 · kalem kl-inc-40→10001 kl-inc-41→10001 · rezervasyon=0 · pln_istek=1
+   yerel emir=10001:5 · yerel kalem kl-inc-40→10001 kl-inc-41→10001
+
+══ E4 ══
+  açılış satırları: ["İnceleme Bot|1054 - Siyah/Vizon Yılan"]
+  planla: tıklandı
+  istekler: [ASILI] rpc/uretim_planla sunucuda 200; yanıt hiç dönmüyor
+  kapanış öncesi yerel emir=yok · yerel kalem 
+  SUNUCU (kapanış sonrası): emir=10001:5 · kalem kl-inc-40→10001 kl-inc-41→10001 · rezervasyon=0 · pln_istek=1
+  YENİDEN AÇILIŞ: satırlar [] · ekranda emir: 10001
+  yeniden planlama denemesi: satır yok (planlanacak kalan yok)
+  ileti: 
+  SUNUCU: emir=10001:5 · kalem kl-inc-40→10001 kl-inc-41→10001 · rezervasyon=0 · pln_istek=1
+
+══ E5 ══
+  açılış satırları: ["İnceleme Bot|1054 - Siyah/Vizon Yılan"]
+  A: tıklandı · B: tıklandı
+  A iletileri: 10001 üretim siparişi oluşturuldu
+  B iletileri: Üretim açma yapılmadı — KR131: Kalemin planlaması başka cihazda değişmiş (kalem kl-inc-40: bu ekranda planlanmamış, sunucuda 10001) — siparişi yenileyip yeniden deneyin. Hiçbir kayıt değişmedi [KR131]
+  istekler A: rpc/uretim_planla → 200 {"kalemler":[{"id":"kl-inc-40","karsilanan":0},{"id":"kl-inc-41","karsilanan":0}],"zatenVar":false,"numaralar":{"«URT1»":"10001"},"uretimIdl
+  istekler B: rpc/uretim_planla → 400 {"code":"KR131","message":"KR131: Kalemin planlaması başka cihazda değişmiş (kalem kl-inc-40: bu ekranda planlanmamış, sunucuda 10001) — sip
+  SUNUCU: emir=10001:5 · kalem kl-inc-40→10001 kl-inc-41→10001 · rezervasyon=0 · pln_istek=1
+  A yerel emir=10001:5 · yerel kalem kl-inc-40→10001 kl-inc-41→10001
+  B yerel emir=yok · yerel kalem 
+
+══ E6 ══
+  açılış satırları: ["İnceleme Bot|1054 - Siyah/Vizon Yılan"]
+  planla: tıklandı
+  ileti: Üretim açma yapılmadı — sunucuda plan kaydı paketi (174: uretim_planla / uretim_plan_geri_al) kurulu değil. Planlama yalnız bu tek işlemli yoldan kaydedilir; hiçbir şey yazılmadı. Yöneticinize bildirin.
+  istekler: rpc/uretim_planla → 404 {"code":"PGRST202","message":"Could not find the function public.uretim_planla","details":null,"hint":null}
+  bütün yazma istekleri: POST rpc/uretim_planla
+  SUNUCU: emir=yok · kalem kl-inc-40→- kl-inc-41→- · rezervasyon=- · pln_istek=tablo yok
+   yerel emir=yok · yerel kalem 
+
+══ E7 ══
+  açılış satırları: ["İnceleme Bot|1054 - Siyah/Vizon Yılan"]
+  planla: tıklandı
+  SUNUCU: emir=10001:5 · kalem kl-inc-40→10001 kl-inc-41→10001 · rezervasyon=0 · pln_istek=1
+  sil menüsü: true
+  ileti: Üretim siparişi silindi — bağlı satış kalemi yeniden planlanabilir
+  istekler: [YANIT KAYBI] rpc/uretim_plan_geri_al sunucuda 200 {"iptal":null,"fisler":[],"silindi":true,"kalemler":[{"id":"kl-inc-40","karsilanan":0},{"i | rpc/uretim_plan_geri_al → 200 {"iptal":null,"fisler":[],"silindi":true,"kalemler":[{"id":"kl-inc-40","karsilanan":0},{"id":"kl-inc-41","karsilanan":0}],"uretimNo":"10001"
+  SUNUCU: emir=yok · kalem kl-inc-40→- kl-inc-41→- · rezervasyon=0 · pln_istek=2
+   yerel emir=yok · yerel kalem kl-inc-40→- kl-inc-41→-
+  YENİDEN AÇILIŞ: satırlar ["İnceleme Bot|1054 - Siyah/Vizon Yılan"] · ekranda emir: yok
+  yeniden planla: tıklandı
+  ileti: 10002 üretim siparişi oluşturuldu
+  SUNUCU: emir=10002:5 · kalem kl-inc-40→10002 kl-inc-41→10002 · rezervasyon=0 · pln_istek=3

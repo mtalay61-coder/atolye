@@ -1,0 +1,65 @@
+PLAN KAYDI SUNUCU SINAMASI — taban pk174
+P1/P2/P3 — tam + kısmi planlama, yanıt kaybı, yeni istekle yeniden
+  ✓ P1 sonuç: {"zatenVar":false,"numaralar":{"«URT1»":"10001"}}
+  ✓ P1 üretim + bağ + bölünen kalem + rezervasyon: {"uretim":"10001:3","kalem":"kl-inc-40:2:10001,kl-inc-41:1:10001,kl-yeni:2:-","rez":"10001:1.5"}
+  ✓ P1 takip kodu da numara: {"takip_kodu":"10001","rezervasyon_siparis_id":"sp-inc-1"}
+  ✓ P2 aynı istek → zatenVar, aynı numara: {"z":true,"n":{"«URT1»":"10001"}}
+  ✓ P2 değişiklik yok: {"uretim":"10001:3","kalem":"kl-inc-40:2:10001,kl-inc-41:1:10001,kl-yeni:2:-","rez":"10001:1.5"}
+  ✓ P3 yeni istek → KR131: "KR131"
+  ✓ P3 değişiklik yok: {"uretim":"10001:3","kalem":"kl-inc-40:2:10001,kl-inc-41:1:10001,kl-yeni:2:-","rez":"10001:1.5"}
+  ✓ P2 istek defteri tek kayıt: 1
+P4 — iki cihaz eşzamanlı aynı kalem
+  ✓ P4 A yazdı (açık işlem): {"«URT1»":"10001"}
+  ✓ P4 B, A'yı bekliyor: false
+  ✓ P4 B → KR131: "KR131"
+  ✓ P4 tek emir, tek bağ: {"uretim":"10001:3","kalem":"kl-inc-40:2:10001,kl-inc-41:1:10001,kl-yeni:2:-","rez":"10001:1.5"}
+P5 — son adımda hata: hiçbiri yazılmaz
+  ✓ P5 stok_rezervasyonlari insert hatası → ret: true
+  ✓ P5 stok_rezervasyonlari: üç tablo değişmedi: {"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}
+  ✓ P5 stok_rezervasyonlari: istek defteri boş: 0
+  ✓ P5 siparis_kalemleri update hatası → ret: true
+  ✓ P5 siparis_kalemleri: üç tablo değişmedi: {"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}
+  ✓ P5 siparis_kalemleri: istek defteri boş: 0
+  ✓ P5 uretim insert hatası → ret: true
+  ✓ P5 uretim: üç tablo değişmedi: {"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}
+  ✓ P5 uretim: istek defteri boş: 0
+P6/P7/P8 — iptal sipariş, bayat ekran, tutarsız yük
+  ✓ P6 iptal sipariş → KR006: "KR006"
+  ✓ P6 değişiklik yok: {"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}
+  ✓ P7 miktar başka cihazda değişmiş → KR131: "KR131"
+  ✓ P8 miktar korunmuyor → KR132: "KR132"
+  ✓ P8 emir adedi kalemlerle uyuşmuyor → KR132: "KR132"
+  ✓ P8 numarayı istemci veremez → KR132: "KR132"
+  ✓ P8 rezervasyon başka siparişe → KR132: "KR132"
+  ✓ P6–P8 değişiklik yok: {"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}
+P9 — numara
+  ✓ P9 en büyük (arşiv 10011) + 1: {"«URT1»":"10012"}
+  ✓ P9 farklı kalem, B numara kilidini bekliyor: false
+  ✓ P9 B sonraki numara: {"«URT1»":"10013"}
+  ✓ P9 noTaban yüksekse o esas: {"«URT1»":"10101"}
+P10/P11 — yetki, yoklama
+  ✓ P10 Personel (yalnız stok) → 42501: "42501"
+  ✓ P11 yoklama {} → 22023: "22023"
+  ✓ P11 geri al yoklama {} → 22023: "22023"
+  ✓ P10/P11 değişiklik yok: {"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}
+G1/G2/G3 — plan geri al
+  ✓ G3 görünmeyen bağlı kalem → KR131: "KR131"
+  ✓ G3 değişiklik yok: "10001:3"
+  ✓ G1 sonuç: {"silindi":true,"rez":["srez-x"]}
+  ✓ G1 emir yok, bağ temiz, kalem birleşti, rezervasyon yok: {"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}
+  ✓ G2 aynı istek → zatenVar: true
+  ✓ G2 değişiklik yok: {"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}
+  ✓ G1 yeniden planlanabilir (yeni numara 10002): {"«URT1»":"10002"}
+G4 — uretim_sil reddederse hiçbir şey değişmez
+  ✓ G4 KR010: "KR010"
+  ✓ G4 emir, bağ, rezervasyon yerinde: {"uretim":"10001:3","kalem":"kl-inc-40:2:10001,kl-inc-41:1:10001,kl-yeni:2:-","rez":"10001:1.5"}
+G5 — geri al ∥ aynı kalemin yeniden planlaması
+  ✓ G5 A geri aldı (açık işlem): true
+  ✓ G5 B bekliyor: false
+  ✓ G5 B → KR130 (kalem birleşip silindi): "KR130"
+  ✓ G5 son hâl tutarlı (emir yok, kalem birleşik): {"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}
+G6 — üretim zaten silinmiş: numarayla temizlik
+  ✓ G6 zatenYok + temizlik: {"z":true,"rez":["srez-x"]}
+  ✓ G6 bağ ve rezervasyon temiz: {"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}
+
+SONUÇ: 52 geçti, 0 kaldı

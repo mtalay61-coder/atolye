@@ -28,7 +28,7 @@ Planlama ile tek işlem plan kaydı ayrı paket oldu, numaralar 192'nin üstünd
 | 0 | (yayında) #400 | main `6b59fc4` | **1.744.186** (`1f16c7da3e36383733669c241f642f85dd8755a916bc79d59401e5866370dfca`) | **1.744.187** (`789093aa8d2e3e18052bfa0d3a5d205f3a62c9dbafe4d6d72302d141993d194c`) | 1.744.124 | Paket R 17 (163 kurulmadı) | 163 kuruluysa önce geri al, sonra `surum.json` → 187 |
 | 1 | Planlama bütünlüğü | `claude/planlama-butunluk`, #401 (taslak) | **1.744.188** | **1.744.189** | 1.744.186 (yayındaki) | yok | `surum.json` → 189 |
 | 2 | Proses Planlama (kalan iş kuyruğu) | `claude/proses-planlama` (yerel / taslak) | **1.744.193** | **1.744.194** | 1.744.188 | yok | `surum.json` → 194 |
-| 3 | Plan kaydı tek sunucu işlemi | `claude/plan-kaydi-tek-islem` (yerel / taslak) | **1.744.195** | **1.744.196** | 1.744.193 | yeni paket (ayrı onay) | önce `surum.json` → 196, sonra sunucu paketi geri al |
+| 3 | Plan kaydı tek sunucu işlemi | `claude/plan-kaydi-tek-islem` (yerel / taslak) | **1.744.195** | **1.744.196** (193 HTML'inden; fark yalnız sürüm satırları) | 1.744.193 | 174 (`174-plan-kaydi-uygula.sql`; istemciden ÖNCE kurulur — 195 paket yoksa planlamayı durdurur, eski istemcileri etkilemez) | önce `surum.json` → 196 ve bütün cihazlar geçer, SONRA `174-plan-kaydi-geri-al.sql` (168 §5) |
 | 4 | Ambalaj | ayrı yerel dal (başlamadı) | 1.744.197 | 1.744.198 | 1.744.195 | belirlenecek | belirlenecek |
 
 Ayrılan hazırlık numarası: **1.744.199** (G2) — 188 yayınlandıktan sonra #400'ün TAM geri dönüşü gerekirse (124 kodu, derlenmedi). 188'i

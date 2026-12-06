@@ -342,6 +342,136 @@ function fisKesTabandanCikar(tablo, cocukTablo, anahtarlar) {
   if (!m) return;
   (anahtarlar || []).forEach((k) => m.delete(k));
 }
+// SUNUCUNUN SİLDİĞİ ANA KAYIT tabandan çıkar (v1.744.195, plan geri al): kayıt ve alt satırları (atamalar) sunucuda tek işlemde silindi;
+// yazma katmanı ekrandan kalkan kaydı "silinecek" sanıp eski yoldan bir daha silmeye çalışmasın.
+function fisKesTabandanSil(tablo, eskiler) {
+  const sema = TABLO_SEMA[tablo];
+  if (!_sonHal[tablo]) return;
+  (eskiler || []).forEach((k) => { if (k && k.id !== undefined) _sonHal[tablo].delete(k.id); });
+  ((sema && sema.cocuklar) || []).forEach((cocuk) => {
+    const m = _sonHal[`${tablo}::${cocuk.tablo}`];
+    if (!m) return;
+    (eskiler || []).forEach((k) => { if (k) cocuk.cikar(k).forEach((c) => m.delete(cocuk.anahtar(c))); });
+  });
+}
+// YALNIZ SUNUCUNUN YAZDIĞI KALEMLER tabana (v1.744.195): siparişin bütün kalemleri değil — öteki kalemlerde bekleyen (henüz gönderilmemiş)
+// yerel değişiklik varsa tabana "gitti" diye yazılıp kaybolmasın. Satır biçimi yazma katmanıyla aynı (`cikar`, sıra dahil).
+function fisKesKalemTabaniKur(eskiSiparisler, yeniSiparisler, idler) {
+  const m = _sonHal["siparisler::siparis_kalemleri"];
+  if (!m) return;
+  const cocuk = TABLO_SEMA.siparisler.cocuklar[0];
+  const kume = new Set(idler || []);
+  (eskiSiparisler || []).forEach((s) => { if (s) cocuk.cikar(s).forEach((c) => { if (kume.has(cocuk.anahtar(c))) m.delete(cocuk.anahtar(c)); }); });
+  (yeniSiparisler || []).forEach((s) => {
+    if (!s) return;
+    cocuk.cikar(s).forEach((c) => { const a = cocuk.anahtar(c); if (kume.has(a)) m.set(a, JSON.stringify({ ...c, __k: a, id: a })); });
+  });
+}
+
+// ================= PLAN KAYDI — TEK SUNUCU İŞLEMİ (v1.744.195, stok-v2/guvenlik/174-plan-kaydi-uygula.sql) =================
+// Kullanıcı (6 Aralık): "Emir, sipariş kalem bağı ve rezervasyon birlikte yazılsın; biri reddedilirse hiçbiri yazılmasın. Yanıt kaybında
+// aynı istek çift emir oluşturmasın. İki cihaz aynı miktarı eşzamanlı planlayamasın… Gerekli sunucu paketi yoksa işlem açık nedenle dursun;
+// sessizce eski parçalı yola dönmesin."
+// Bulut açıkken (supabaseAcikMi) üretim planlama `uretim_planla`, plan geri alma (üretim silme) `uretim_plan_geri_al` ile TEK işlemde yazılır;
+// önce sunucu, sonra ekran (fis_kes deseni). Numara sunucudan gelir: yük yer tutucu (`«URT1»`…) taşır, yanıt `numaralar` haritasıdır.
+// Ağ düşüp yeniden gönderilen istek aynı kimlikle gider (030 yeniden deneme) — sunucu ilk sonucu döner, ikinci emir açılmaz.
+// İşlev sunucuda yoksa (paket kurulmamış) ya da reddederse HİÇBİR şey yazılmaz ve neden söylenir; eski üç ayrı yazmaya dönülmez.
+// Bulutsuz yerel kip (sunucu yok — kurulum öncesi, senaryolar) bugünkü yoldan: tek kayıt yeri cihaz.
+const PLAN_YER = (i) => `«URT${i + 1}»`;
+// Saf: nesnedeki bütün yer tutucuları sunucunun verdiği numaralarla değiştirir (`«URT1»` `«URT10»`un öneki değil: kapanış işareti var).
+function planYerTutucuDoldur(x, numaralar) {
+  if (x === undefined || x === null) return x;
+  let metin = JSON.stringify(x);
+  Object.keys(numaralar || {}).forEach((yer) => { metin = metin.split(yer).join(String(numaralar[yer])); });
+  return JSON.parse(metin);
+}
+// Saf: kalemin sunucuya giden ÖNCEKİ hâli — sunucu kilit altında aynısını bulamazsa (başka cihaz değiştirdi) reddeder (KR131).
+function planKalemOncesi(k) {
+  const ref = k && k.planlama && typeof k.planlama === "object" ? (k.planlama.referansNo || null) : null;
+  return { id: k.id, miktar: Number(k.miktar) || 0, karsilanan: Number(k.karsilanan) || 0, referansNo: ref ? String(ref) : null };
+}
+// Saf: iki sipariş listesi arasında değişen / silinen / eklenen kalemler (sipariş başına). Döner: { kalemOnce, kalemSatirlari, kalemSil,
+// idler, eskiSiparisler, yeniSiparisler } — satırlar yazma katmanının biçiminde (035 `cikar`, sıra dahil).
+function planKalemFarki(eskiler, yeniler) {
+  const cocuk = TABLO_SEMA.siparisler.cocuklar[0];
+  const kalemOnce = [];
+  const kalemSatirlari = [];
+  const kalemSil = [];
+  const idler = [];
+  const eskiSiparisler = [];
+  const yeniSiparisler = [];
+  (yeniler || []).forEach((y) => {
+    const e = (eskiler || []).find((s) => s.id === y.id);
+    if (!e || e === y) return;
+    const eskiSatir = new Map(cocuk.cikar(e).map((c) => [c.id, JSON.stringify(c)]));
+    const yeniSatir = cocuk.cikar(y);
+    const yeniIdler = new Set(yeniSatir.map((c) => c.id));
+    let degisti = false;
+    yeniSatir.forEach((c) => {
+      if (eskiSatir.get(c.id) === JSON.stringify(c)) return;
+      degisti = true;
+      kalemSatirlari.push(c);
+      idler.push(c.id);
+      const ek = (e.kalemler || []).find((k) => k.id === c.id);
+      if (ek) kalemOnce.push(planKalemOncesi(ek));
+    });
+    (e.kalemler || []).forEach((k) => {
+      if (yeniIdler.has(k.id)) return;
+      degisti = true;
+      kalemSil.push(k.id);
+      idler.push(k.id);
+      kalemOnce.push(planKalemOncesi(k));
+    });
+    if (degisti) { eskiSiparisler.push(e); yeniSiparisler.push(y); }
+  });
+  return { kalemOnce, kalemSatirlari, kalemSil, idler, eskiSiparisler, yeniSiparisler };
+}
+// Kalem değişikliğini GÜNCEL listeye uygular (saf): yalnız `idler`deki kalemler değişir / silinir / eklenir; bekleme sırasında başka
+// kalemlere gelmiş değişiklikler ezilmez. Yeni (bölünen) kalem, hedef listede kendinden önceki kalemin hemen ardına girer.
+function planKalemleriUygula(guncel, hedef, idler) {
+  const kume = new Set(idler || []);
+  const hedefMap = new Map((hedef || []).map((k) => [k.id, k]));
+  const guncelIdler = new Set((guncel || []).map((k) => k.id));
+  const konan = new Set();
+  const sonuc = [];
+  (guncel || []).forEach((k) => {
+    if (!kume.has(k.id)) { sonuc.push(k); return; }
+    const y = hedefMap.get(k.id);
+    if (y) { sonuc.push(y); konan.add(k.id); }
+    const i = (hedef || []).findIndex((x) => x.id === k.id);
+    if (i < 0) return;
+    for (let j = i + 1; j < hedef.length && !guncelIdler.has(hedef[j].id); j++) {
+      if (kume.has(hedef[j].id) && !konan.has(hedef[j].id)) { sonuc.push(hedef[j]); konan.add(hedef[j].id); }
+    }
+  });
+  (hedef || []).forEach((k) => { if (kume.has(k.id) && !konan.has(k.id) && !guncelIdler.has(k.id)) { sonuc.push(k); konan.add(k.id); } });
+  return sonuc;
+}
+// Ret / hata iletisi (saf). Paket yoksa ve bağlantı yoksa ayrı, açık metin; ağ düşüşünde sonucun BİLİNMEDİĞİ söylenir (sunucu yazmış olabilir).
+function planKaydiHataMetni(e, islem) {
+  const m = String((e && e.message) || e || "bilinmeyen hata");
+  if (/PGRST202|Could not find the function|Supabase 404/.test(m)) {
+    return `${islem} yapılmadı — sunucuda plan kaydı paketi (174: uretim_planla / uretim_plan_geri_al) kurulu değil. Planlama yalnız bu tek `
+      + "işlemli yoldan kaydedilir; hiçbir şey yazılmadı. Yöneticinize bildirin.";
+  }
+  if (e && e.yazmaKapisi) return `${islem} yapılmadı — ${m.slice(0, 200)}. Hiçbir şey yazılmadı.`;
+  if (e && e.agHatasi) {
+    return `${islem}: sunucuya ulaşılamadı, sonuç BİLİNMİYOR (istek sunucuya ulaşmış olabilir). Sayfayı yenileyip siparişin Planlanmış `
+      + "listesine bakın; aynı kalem ikinci kez planlanamaz, çift emir oluşmaz.";
+  }
+  return `${islem} yapılmadı — ${m.slice(0, 240)}. Hiçbir kayıt değişmedi.`;
+}
+async function uretimPlanlaGonder(yuk) {
+  const r = await supabaseIstek("rpc/uretim_planla", { method: "POST", body: JSON.stringify({ p: { ...yuk, istemci: fisIstemciBilgisi() } }) });
+  if (!r || !r.numaralar || typeof r.numaralar !== "object") throw new Error("Sunucu üretim numarası döndürmedi");
+  return r;
+}
+async function uretimPlanGeriAlGonder(yuk) {
+  const r = await supabaseIstek("rpc/uretim_plan_geri_al", { method: "POST", body: JSON.stringify({ p: { ...yuk, istemci: fisIstemciBilgisi() } }) });
+  if (!r || (r.silindi !== true && r.zatenYok !== true)) throw new Error("Sunucu plan geri alma sonucunu döndürmedi");
+  return r;
+}
+
 // Geri alınan / silinen satırlardan SUNUCU FİŞİNE bağlı olanlar (saf): üretim satırı sunucu fişindeyse `uretimFisAdi` taşır
 // (079-uretim-teslim), numarası `fisNo`dadır. Döner: iptal edilecek fiş numaraları + satır kimlikleri.
 function uretimSunucuFisSatirlari(stokKayitlari, cariKayitlari) {
