@@ -48,6 +48,14 @@ ZAMAN sunucu paketi kurulur. Yazmayan (yalnız okuyan) cihaz izde görünmez —
 | **4b** | **Cari başlık–hareket tutar denetimi (180)** | `claude/dort-bolum-kapanis` | — (istemci değişmez) | — | — | önce `180-cari-tutar-siniflama-salt-okur.sql` (geçmiş fişler: bilgi, düzeltme YOK) → `180-cari-tutar-denetimi-uygula.sql`. İstemci önkoşulu yok (186 / 217 / 219 / 221 / 238 meşru fişleri kabul edilir — cari kapanış zinciri) | `180-cari-tutar-denetimi-geri-al.sql` (istemciden bağımsız, her an) |
 | 5 | Ambalaj | ayrı yerel dal (başlamadı) | 1.744.240 | 1.744.241 | 1.744.238 | belirlenecek | belirlenecek |
 
+**4. adımın ayrı kurulum adımları (6 Aralık, yayın karar raporu `182` §3):** 4.1 salt okur ön tarama (`181`, `171`, `180` sınıflama,
+`175`; doğru proje) → 4.2 **238 dosyasının yayımlanması** (kapı 1.744.186'da kalır, 178 / 180 YOK — 238 paketsiz çalışır: `182` §2) →
+4.3 **cihazların 238'e geçmesi**, cihaz kimliğiyle ölçülür (`181` eşik 1.744.238: EŞİK ALTI cihaz yok; 179 yalnız kullanıcı başına iz
+tutar, tek başına yetmez; 7 gün asgari pencere, kanıt değil) → 4.4 **sürüm kapısı** `min_istemci_surum = '1.744.238'` → 4.5 `181` ile
+kapı sonrası doğrulama → 4.6 **178** (mesai dışı; ardından HER cihazda uygulama kapatılıp açılır — 238 işlev yoklamasını oturumda
+hatırlar) → 4.7 `183` ile izsiz teslim yok → 4.8 **180** (önce sınıflama salt okur; istemciden bağımsız). Geri dönüşte: 178 geri al →
+`surum.json` 239; 180 ve kapı 1.744.238 yerinde kalır (kapı indirilmez); 239 Z1 / Z3 / A6 kusurlarını GERİ GETİRİR (`182` §5).
+
 **Eşik ve geri dönüş:** `min_istemci_surum` bir kez yükseltildiyse bütün geri dönüş numaraları ondan BÜYÜK olmalı (yoksa geri dönen
 cihaz AT001'le yazamaz). Tablodaki her geri dönüş ve derin numara 238'den büyük ya da (187 / 218 / 220 / 222) yalnız eşik 186 iken
 kullanılır; `test/birim-surum-sirasi.js` bunu da denetler. Eşik 238'e çekildikten sonra 187 / 218 / 220 / 222 KULLANILMAZ (zaten 238'den
