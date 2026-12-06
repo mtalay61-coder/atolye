@@ -159,7 +159,9 @@ const araProsesSunucuyaKes = useCallback(async ({ hazirliklar, siparis, anahtar,
   const sonIstek = hazirliklar[hazirliklar.length - 1].yuk.istek;
   // 1.744.238 (178): fark SON fişle aynı sunucu işleminde (`fis_kes_rez`; önceki fişler `rezFisler` — kapasiteleri o fişlerin satırları).
   // Defter yalnız 178'in varlığı bilinmiyorsa / yoksa (1.744.229 yolu).
-  if (rezFarki && rezFarki.length && rezSunucuYolu() !== true) rezTuketimOnarimEkle({ istek: sonIstek, fark: rezFarki, uretimId: siparis.id, siparisNo: siparis.siparisNo });
+  // 1.744.247: defter HER ZAMAN (079 ile aynı — oturumun "178 var" bilgisi bayat olabilir).
+  const onarimGirdisi = { istek: sonIstek, fark: rezFarki, uretimId: siparis.id, siparisNo: siparis.siparisNo };
+  if (rezFarki && rezFarki.length) rezTuketimOnarimEkle(onarimGirdisi);
   const yazilan = [];   // { no, h }
   let sonYanit = null;
   try {
@@ -198,6 +200,22 @@ const araProsesSunucuyaKes = useCallback(async ({ hazirliklar, siparis, anahtar,
     rezTuketimOnarimSil(sonIstek);
     if (Array.isArray(sonYanit.rez) && sonYanit.rez.length) {
       setStokRezervasyonlari((onceki) => { const g = rezSunucuSatirlariniBirlestir(onceki, sonYanit.rez); rezSunucuTabaniniKur(g, sonYanit.rez); return g; });
+    }
+  } else if (rezFarki && rezFarki.length) {
+    // SON FİŞ 178'SİZ YOLDAN KESİLDİ (079 ile aynı): fark önce sunucuya, önceki fişleriyle (kapasite); işlev yoksa REST yazması. Defter girdisi
+    // önceki fişleri de taşır ki açılış / dakikalık tur aynı kapasiteyle tamamlayabilsin.
+    const rezFisler = yazilan.slice(0, -1).map((y) => y.no);
+    rezTuketimOnarimEkle({ ...onarimGirdisi, rezFisler });
+    let t = null, hata = null;
+    try { t = await rezTuketimTamamlaGonder(sonIstek, rezFarki, rezFisler); } catch (e) { hata = e; }
+    if (t) {
+      rezTuketimOnarimSil(sonIstek);
+      if (Array.isArray(t.rez) && t.rez.length) {
+        setStokRezervasyonlari((onceki) => { const g = rezSunucuSatirlariniBirlestir(onceki, t.rez); rezSunucuTabaniniKur(g, t.rez); return g; });
+      }
+    } else {   // işlev yok / yanıt onay değil / ağ hatası → REST yolu (079 ile aynı gerekçe)
+      if (hata) gunlukYaz(`Ara proses: rezervasyon tüketimi sunucuda tamamlanamadı, ayrı yazmayla gidiyor (${siparis.siparisNo}): ${String((hata && hata.message) || hata).slice(0, 160)}`, "uretim", { uretimId: siparis.id });
+      stokRezervasyonuYaz(sonIstek);
     }
   } else stokRezervasyonuYaz(sonIstek);
   const nolar = yazilan.map((y) => y.no).join(", ");
@@ -538,12 +556,15 @@ const uretimProsesVer = useCallback((uretimId, prosesAdi, personelId, bedenMikta
   // GÜNCEL LİSTEYE FARK OLARAK (v1.713.1, 020 rezervasyonFarkiniUygula): kapanış listesi bayatsa (az önce silinen
   // üretimin satırları) bütün listeyi yazmak o satırları buluta geri getiriyordu.
   // `istek` (sunucu yolu): tablo yazması bekleyen deftere alındıktan sonra rezervasyon defteri girdisi silinir (Z3).
+  // 1.744.247: defter girdisi yazma sunucuya ULAŞINCA silinir (079 ile aynı).
   const stokRezervasyonuYaz = (istek) => {
     if (nextStokRez === stokRezervasyonlari) { if (istek) rezTuketimOnarimSil(istek); return; }
+    const fark = rezTuketimFarki(stokRezervasyonlari, nextStokRez);   // 1.744.247: girdi yalnız yazma ETKİLİYSE silinir (078 `rezYazmasiEtkiliMi`)
     setStokRezervasyonlari((onceki) => {
       const guncel = rezervasyonFarkiniUygula(onceki, stokRezervasyonlari, nextStokRez);
-      if (guncel !== onceki) yazimiIzle(tabloYaz("stokrez:data", "stok_rezervasyonlari", guncel), "Stok rezervasyonları", guncel);
-      if (istek) rezTuketimOnarimSil(istek);
+      if (guncel !== onceki) yazimiIzle(tabloYaz("stokrez:data", "stok_rezervasyonlari", guncel), "Stok rezervasyonları", guncel)
+        .then(async (s) => { if (istek && s && s.ok !== false && await rezYazmasiEtkiliMi(fark)) rezTuketimOnarimSil(istek); });
+      else if (istek) rezYazmasiEtkiliMi(fark).then((e) => { if (e) rezTuketimOnarimSil(istek); });
       return guncel;
     });
   };

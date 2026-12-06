@@ -243,12 +243,22 @@ const fisIstemciBilgisi = () => ({ surum: SURUM });
 // birlikte gider; sunucu bağı ve miktarı fişin satırlarıyla doğrular ve AYNI işlemde yazar (`tuketilen`in tek yazarı sunucu). Yanıtta `rez`:
 // dokunulan rezervasyonların güncel satırları — ekran ve fark tabanı bunlarla kurulur, istemci ayrıca yazmaz.
 // Sunucuda işlev yoksa (178 kurulmadı / geri alındı: 404 PGRST202) 1.744.229 yoluna döner: fis_kes + ayrı rezervasyon yazması + açılış
-// defteri (025 `bekleyen:rezTuketim`). Sonuç oturum boyunca hatırlanır (null bilinmiyor · true var · false yok).
+// defteri (025 `bekleyen:rezTuketim`).
+// PAKET DEĞİŞİMİ OTURUM İÇİNDE (1.744.247 — kullanıcı: "oturumdaki eski paket bilgisiyle teslim yapılınca tüketim kaybolmasın"): 238 "178 yok"
+// sonucunu oturum boyunca HATIRLIYORDU; 178 açık oturum sırasında kurulunca o oturum eski yoldan yazmaya devam ediyor, 178'in koruması REST
+// `tuketilen` yazmasını yok sayıyor, tüketim kayboluyordu. Artık sonuç yalnız BİLGİ (son görülen): rezervasyonlu her teslim / iptal önce
+// 178'in işlevini dener (yoksa tek bir 404 — hiçbir şey yazılmaz), karar her istekte sunucunun o anki hâlinden çıkar. Eski yola düşülse de
+// ayrı rezervasyon yazmasından ÖNCE `rez_tuketim_tamamla` denenir (aşağıda `rezTuketimTamamlaGonder`): 178 bu arada kurulduysa fark sunucuda,
+// fişin satırlarıyla doğrulanıp uygulanır; işlev yoksa REST yazması (178 yok → koruma da yok, yazma tutar).
 let _rezSunucuYolu = null;
 function rezSunucuYolu() { return _rezSunucuYolu; }
+// 1.744.247: 42883 (undefined_function) da "işlev yok" — paket GERİ ALINIRKEN PostgREST'in şema önbelleği işlevi hâlâ biliyorsa çağrıyı
+// kurar, PostgreSQL "function … does not exist" der, PostgREST bunu 404 / 42883 olarak döner (önbellek birkaç saniyede yenilenir). Bu
+// pencerede teslim "kaydedilemedi" deyip durmak yerine 178'siz yola düşülür; o yol da güvenli (fis_kes + tamamla / REST + etkililik
+// denetimi). Hiçbir şey yazılmadan dönen hata olduğu için (işlev çağrılamadı) yineleme çift kayıt üretmez.
 function sunucuIslevYokMu(e) {
   const m = String((e && (e.code || "")) + " " + ((e && e.message) || e || ""));
-  return /PGRST202|Could not find the function/.test(m);
+  return /PGRST202|Could not find the function|\b42883\b/.test(m);
 }
 const rezFarkYuku = (rez) => (rez || []).map((x) => ({ id: x.id, once: x.once, sonra: x.sonra }));
 // Sunucunun döndürdüğü rezervasyon satırlarını listeye işle (saf): kimliği eşleşen kaydın alanları sunucununkiyle değişir; listede olmayan
@@ -282,7 +292,7 @@ async function fisKesGonder(yuk, rezSecenek) {
   // EMİR KAPISI (v1.744.58): reçeteye bağlı tüketim, üretim emri sunucuya kaydedilmeden gönderilmez (030 `receteBagiEmriBekle`).
   await receteBagiEmriBekle(stokSatirlari(yuk));
   const rez = rezSecenek && Array.isArray(rezSecenek.rez) && rezSecenek.rez.length ? rezSecenek.rez : null;
-  if (rez && _rezSunucuYolu !== false) {
+  if (rez) {
     try {
       const r = await supabaseIstek("rpc/fis_kes_rez", { method: "POST", body: JSON.stringify({ p: {
         ...yuk, rez: rezFarkYuku(rez), rezFisler: (rezSecenek.rezFisler || []).filter(Boolean), istemci: fisIstemciBilgisi() } }) });
@@ -292,7 +302,7 @@ async function fisKesGonder(yuk, rezSecenek) {
       return r;
     } catch (e) {
       if (!sunucuIslevYokMu(e)) throw e;
-      _rezSunucuYolu = false;   // 178 yok: 1.744.229 yolu (aşağıda)
+      _rezSunucuYolu = false;   // 178 yok (şu an): 1.744.229 yolu (aşağıda); sonraki teslim yine dener
     }
   }
   const r = await supabaseIstek("rpc/fis_kes", { method: "POST", body: JSON.stringify({ p: { ...yuk, istemci: fisIstemciBilgisi() } }) });
@@ -305,7 +315,7 @@ async function fisKesGonder(yuk, rezSecenek) {
 // uygulanır; yanıtta `rez` satırları. Yoksa bugünkü `fis_iptal_toplu` (rezervasyon ayrı yazılır).
 async function fisIptalTopluGonder({ fisler, sebep, alt, rez }) {
   const p = { fisler, sebep: sebep || null, alt: alt || null };
-  if (_rezSunucuYolu !== false) {
+  {   // 1.744.247: her iptalde denenir (yukarıdaki PAKET DEĞİŞİMİ notu)
     try {
       const r = await supabaseIstek("rpc/fis_iptal_rez", { method: "POST", body: JSON.stringify({ p: { ...p, rez: rezFarkYuku(rez) } }) });
       _rezSunucuYolu = true;
@@ -317,6 +327,78 @@ async function fisIptalTopluGonder({ fisler, sebep, alt, rez }) {
   }
   return supabaseIstek("rpc/fis_iptal_toplu", { method: "POST", body: JSON.stringify({ p }) });
 }
+// REZERVASYON FARKI SUNUCUDA, FİŞTEN SONRA (1.744.247): fiş 178'siz yoldan (`fis_kes`) kesildiyse fark önce `rez_tuketim_tamamla`ya gider —
+// 178 o an kuruluysa fişin satırlarıyla doğrulanıp uygulanır (aynı istek / zaten uygulanmış değer ikinci kez eklenmez, 178 §tamamla), yanıt
+// { fisNo, rez } ya da { zatenUygulandi, rez }. İşlev yoksa ya da yanıt onay değilse null (çağıran REST yazmasına döner). Başka hata fırlatılır: açılış defteri
+// girdisi kalır, 079'daki tur yeniden dener. `rezFisler`: aynı iş vermenin önceki fişleri (080).
+async function rezTuketimTamamlaGonder(istek, rez, rezFisler) {
+  try {
+    const r = await supabaseIstek("rpc/rez_tuketim_tamamla", { method: "POST", body: JSON.stringify({ p: {
+      istek, rez: rezFarkYuku(rez), rezFisler: (rezFisler || []).filter(Boolean) } }) });
+    // YANIT ONAY MI (1.744.247, tam koşu `ara-proses`): yalnız `rez` satırı taşıyan yanıt (uygulandı / zaten uygulanmış) sunucunun tüketimi
+    // ÜSTLENDİĞİNİ söyler; çağıran o satırları yerele birleştirir ve defter girdisini siler. Fiş iptal edilmişse ({ iptal }) uygulanacak
+    // bir şey yoktur (yerel liste farkı hiç almadı) → boş `rez`. Başka her biçim ({ fisYok }, boş / beklenmeyen gövde) ONAY DEĞİLDİR: eskiden
+    // `r || {}` dönüyordu, çağıran girdiyi silip yerel listeyi hiç güncellemiyordu (sahte sunucuda poşet 3/3 yerine 0/3 kaldı; gerçek
+    // sunucuda `fisYok` aynı sessiz kayba yol açardı). Artık null → çağıran REST yazmasına döner, girdi yazma ETKİLİ olana dek kalır.
+    if (r && Array.isArray(r.rez)) { _rezSunucuYolu = true; return r; }
+    if (r && r.iptal) { _rezSunucuYolu = true; return { ...r, rez: [] }; }
+    return null;
+  } catch (e) {
+    if (!sunucuIslevYokMu(e)) throw e;
+    _rezSunucuYolu = false;
+    return null;
+  }
+}
+// REZERVASYON YAZMASI ETKİLİ Mİ (1.744.247, açılış defteri girdisi silinmeden önce): REST yazması sunucuya ULAŞTI diye tüketim yazılmış
+// sayılmaz. 178 kurulduğu an `rez_tuketilen_koru` tetikleyicisi (veritabanında, hemen) REST'le gelen tuketileni sessizce eski bırakır; ama
+// PostgREST'in şema önbelleği yeni işlevleri (`fis_kes_rez`, `rez_tuketim_tamamla`) birkaç saniye sonra görür — o pencerede istemci 404
+// alıp REST'e döner, yazma "iner", değer değişmez. Girdi o an silinseydi tüketim kaybolurdu (yerel sınamada köprünün şema önbelleği
+// yenilenmeyince G1'de görüldü). Bu yüzden yazmadan sonra satırlar sunucudan okunur: farkı olan (önce ≠ sonra) bir satır hâlâ `önce`
+// değerindeyse yazma ETKİSİZ → false, girdi kalır, 079 turu `rez_tuketim_tamamla`yı yeniden dener (o satırı "önce"de bulur, uygular). Satır
+// `sonra`daysa ya da başka bir değerdeyse (başka cihaz değiştirdi — ezilmez) ya da silinmişse → true. Okunamazsa false (sonraki tur).
+async function rezYazmasiEtkiliMi(fark) {
+  const f = (fark || []).filter((x) => x && x.id != null && Math.abs((Number(x.sonra) || 0) - (Number(x.once) || 0)) >= 1e-9);
+  if (!f.length) return true;
+  const liste = [...new Set(f.map((x) => String(x.id)))].map((x) => encodeURIComponent(`"${x.replace(/"/g, '\\"')}"`)).join(",");
+  let satirlar;
+  try { satirlar = await supabaseIstek(`stok_rezervasyonlari?id=in.(${liste})&select=id,tuketilen`); } catch (e) { return false; }
+  if (!Array.isArray(satirlar)) return false;
+  const m = new Map(satirlar.map((r) => [String(r.id), Number(r.tuketilen) || 0]));
+  return f.every((x) => !m.has(String(x.id)) || Math.abs(m.get(String(x.id)) - (Number(x.once) || 0)) >= 1e-6);
+}
+// BEKLEYEN REZERVASYON YAZMASI + TÜKETİM DOĞRULAMASI (v1.744.247, kapı sınaması K2 / K4). Eski cihazın (≤ 1.744.238) teslimi fişi
+// sunucuya yazdı ama rezervasyon tüketimini taşıyan REST yazması sürüm kapısına takıldı (AT001) ya da ağda düştü; cihaz SONRA
+// güncellendi ve o arada 178 kuruldu. Bekleyen yazma iner, ama 178'in koruması (`rez_tuketilen_koru`) REST'le gelen tüketileni YOK
+// SAYAR — hata dönmez, kayıt defterden silinir, tüketim sessizce kaybolurdu (ihtiyaç ve ayrılmış fazla). Fişsiz bir tüketimi sunucuya
+// işlemenin güvenli yolu yok (hangi fişin olduğu kayıtta yazmıyor; isimden / zamandan tahmin edilmez), bu yüzden kendiliğinden
+// DÜZELTİLMEZ: yazma indikten sonra gönderilen satırların sunucudaki tüketileni okunur; farklıysa satır İNCELEME'ye alınır (şerit,
+// yerel hâl `kayit` olarak saklanır, günlüğe yazılır) — kayıt kaybolmaz, çift de yazılmaz, insan karar verir.
+// İstisna: satırın teslim onarım kaydı varsa (025 `bekleyen:rezTuketim`) tüketim oradan fişle tamamlanır — işaretlenmez.
+// Sunucu okunamazsa sessiz geçilir (yazma başarılı; doğrulama sonraki fırsata kalmaz — sınır, 182 §3).
+async function bekleyenRezYazVeDogrula(liste) {
+  const defter = ((bekleyenKayitlariOku() || {}).stok_rezervasyonlari || {}).ana || {};
+  const onarimda = new Set(rezTuketimOnarimlariOku().flatMap((g) => (g.fark || []).map((x) => String(x.id))));
+  const gonderilen = (liste || []).filter((r) => r && r.id != null && defter[String(r.id)] && !onarimda.has(String(r.id)));
+  const r = await tabloYaz("stokrez:data", "stok_rezervasyonlari", liste);
+  if (!r || r.ok === false || r.bulut === false || !gonderilen.length) return r;
+  let satirlar;
+  try {
+    const liste2 = gonderilen.map((x) => encodeURIComponent(`"${String(x.id).replace(/"/g, '\\"')}"`)).join(",");
+    satirlar = await supabaseIstek(`stok_rezervasyonlari?id=in.(${liste2})&select=id,tuketilen`);
+  } catch (e) { return r; }
+  if (!Array.isArray(satirlar)) return r;
+  const sunucu = new Map(satirlar.map((x) => [String(x.id), Number(x.tuketilen) || 0]));
+  gonderilen.forEach((y) => {
+    const id = String(y.id);
+    if (!sunucu.has(id) || Math.abs(sunucu.get(id) - (Number(y.tuketilen) || 0)) < 1e-6) return;
+    const sebep = `Rezervasyon tüketimi sunucuya işlenmedi: bu cihazda ${Number(y.tuketilen) || 0}, sunucuda ${sunucu.get(id)} (${y.urunAd || y.urunId || ""} · ${y.uretimNo || ""}). Sunucu tüketimi yalnız fişle kabul ediyor; bu kayıt güncellemeden önce bekleyen eski bir yazma — elle incelenmeli.`;
+    incelemeEkle("stok_rezervasyonlari", id, { kod: "REZ178", sebep, anahtar: "stokrez:data", kayit: y });
+    gunlukYaz(`Rezervasyon tüketimi sunucuya işlenmedi (178 koruması): ${id} — inceleme gerekiyor`, "guvenlik",
+      { tablo: "stok_rezervasyonlari", satir: id, yerel: Number(y.tuketilen) || 0, sunucu: sunucu.get(id), uretimNo: y.uretimNo || null });
+  });
+  return r;
+}
+
 // TOPLU İPTAL YANITI "HİÇBİR ŞEY DEĞİŞMEDİ" Mİ (v1.744.41, saf): `fis_iptal_toplu` → { fisler: [{ fisNo, zatenIptal, … }] }. Bütün
 // fişler çağrıdan ÖNCE iptaldiyse true (boş / tanınmayan yanıt → false: eski sunucu, olağan yol).
 function fisIptalHepsiZatenIptal(yanit) {

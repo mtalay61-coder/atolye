@@ -4,8 +4,11 @@
 -- NEDEN: 1.744.238, 178'in işlevini (fis_kes_rez) oturum başına BİR KEZ yoklar ve sonucu hatırlar (078 `_rezSunucuYolu`). 178'den ÖNCE
 -- açılmış ve o arada teslim yapmış bir oturum "işlev yok" diye hatırlar, 178 kurulduktan sonra da eski yoldan (fiş + ayrı REST
 -- rezervasyon yazması) devam eder; 178'in koruması (`rez_tuketilen_koru`) o REST yazmasını YOK SAYAR → o teslimin rezervasyon tüketimi
--- kaydedilmez (hayalet rezervasyon). Önlem: 178 kurulunca bütün uygulamalar kapatılıp yeniden açılır (182 adım 4.6). Bu sorgu önlemin
--- tuttuğunu ölçer: 178 kurulumundan sonra kesilen, rezervasyonu olan üretimin teslim fişi (ÜRT) için iz satırı yoksa listeler.
+-- kaydedilmez (hayalet rezervasyon). 1.744.247 (on altıncı düzen) bunu istemcide kapattı: işlevi her fişte yeniden dener, onarım
+-- kaydını yazma sunucuda ETKİLİ olana dek tutar (182 §3 G1–G4). Bu sorgu yine de ölçer: 178 kurulumundan sonra kesilen, rezervasyonu
+-- olan üretimin teslim fişi (ÜRT) için iz satırı yoksa listeler (kapıyı aşan eski / değiştirilmiş istemci ya da beklenmeyen bir yol).
+-- SINIR: 178'den ÖNCE kesilmiş fişin tüketimi (kapıya takılıp 178'den sonra gelen eski bekleyen yazma — 182 §3 K2 / K4) burada
+-- GÖRÜNMEZ; o satırı istemci inceleme şeridine alır (REZ178) ve günlüğe "Rezervasyon tüketimi sunucuya işlenmedi" yazar.
 -- Güven "karar": fark 0 olan meşru teslim de izsiz olur (rezervasyon önceki teslimde tamamen tüketilmiş / elle verilen ilk teslimde
 -- bitmiş). Her satır insan incelemesi ister; hiçbir kayıt DÜZELTİLMEZ.
 -- ÇALIŞTIRMA: SQL Editor'de tek sorgu; proje `mqdgucoomgqcvhvgixbl`.

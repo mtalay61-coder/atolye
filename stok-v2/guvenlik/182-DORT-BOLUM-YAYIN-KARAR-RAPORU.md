@@ -1,157 +1,194 @@
-# 182 — Dört bölüm kapanışı: tek yayın karar raporu (6 Aralık, on beşinci düzen)
+# 182 — Dört bölüm kapanışı: tek yayın karar raporu (6 Aralık, on altıncı düzen)
 
-Kapsam: istemci **1.744.238** (aday) / **1.744.239** (geri dönüş), sunucu paketleri **178** (rezervasyon tüketimi fişle tek işlem),
-**179** (cihaz sürüm izi), **180** (cari başlık ↔ hareket tutarı); önkoşul olarak 163 (Paket R 18) ve 174 (plan kaydı, KR145).
-Durum: **hiçbiri kurulmadı, yayınlanmadı.** main, `surum.json`, canlı veri dokunulmadı; geçmiş kayıt düzeltilmedi. Kod bu rapor için
-DEĞİŞMEDİ (sabit; son derleme ve koşular `4cfacd0`'daki kodla) — yalnız iki salt okur sorgu (181, 183) ve belgeler eklendi; testler
-yeniden koşulmadı. Ayrıntı: `177` §8–§12, numaralar `167` on beşinci düzen.
+Kapsam: istemci **1.744.247** (aday) / **1.744.248** (geri dönüş = 221 kodu), sunucu paketleri **178** (rezervasyon tüketimi fişle tek
+işlem), **179** (cihaz sürüm izi), **180** (cari başlık ↔ hareket tutarı, KISMİ denetim — §4); önkoşul olarak 163 (Paket R 18) ve 174
+(plan kaydı, KR145). Durum: **hiçbiri kurulmadı, yayınlanmadı.** main, `surum.json`, canlı veri dokunulmadı; geçmiş kayıt düzeltilmedi.
+On beşinci düzenin adayı 238 / 239 TERK edildi: 178 uygulama açıkken kurulunca / geri alınınca tüketim kaybediyordu (B-178, §3) ve
+sürüm kapısına takılan bekleyen kayıt güncellemeden sonra kendiliğinden gönderilmiyordu (§3 K). Numaralar `167` on altıncı düzen.
 
 ## 1. Dosyalar ve tam sha256
 
 | Dosya | sha256 |
 |---|---|
-| `atolye-erp-v1.744.238.html` (aday) | `b922f9d1b66e2b12ccf40187ff8df40db9380bc5ce749013a929d4f01ea63ba7` |
-| `atolye-erp-v1.744.239.html` (geri dönüş = 221 kodu, fark yalnız 5 sürüm satırı) | `db99da7d921b7417d475343c9b2d5c0a9242f299953d14914f2c4f5ebc27f2bb` |
+| `atolye-erp-v1.744.247.html` (aday) | `5e7351803c0a2d251170abd9edb1b27a9ac61446d67446e5916dab8ed56b4852` |
+| `atolye-erp-v1.744.248.html` (geri dönüş = 221 kodu, fark yalnız sürüm satırları) | `05e5426169f9fa678a97f30490cd87b97d57a9ef667eae015121b7f2c819d75b` |
 | `163-tuketim-hassasiyet-r18-uygula.sql` | `7d91b41aece1880b78818b03ff353647be1263bc583786e48213d573ed0b3841` |
 | `163-tuketim-hassasiyet-r18-geri-al.sql` | `a86f55c415931bbf13bf5950bcd5e2434f235c5cf69f0ada4ae629bee0ee510d` |
 | `164-tuketim-hassasiyet-salt-okur.sql` | `67f0273ab69cbce52484832cf200919b98cd7c93187bb0abe9b272a05a5d0116` |
 | `171-hareketsiz-teslim-salt-okur.sql` | `26d33c88b7ebc8582f3ed55ae44f7defa4e690eff1af49f92f1f55a2650d002a` |
 | `174-plan-kaydi-uygula.sql` (KR145'li) | `de1c95c26ded759403702c91df3715bce58f782c4fe539694c9e98155f30d9d8` |
 | `174-plan-kaydi-geri-al.sql` | `183b1827208e00fecc4b390601fbfdb1c867dc8ca4483b5b8a926d41e012b317` |
-| `178-rezervasyon-tuketim-uygula.sql` | `d6bf340846bd778a0f40fe685dbd1fb2f39b78a0b8185a10079a06dddc863e8b` |
-| `178-rezervasyon-tuketim-geri-al.sql` | `2341c79ae674dc3ea115ad16f2f825b1eb2360ec60f1b814ae6d00e24dc0139d` |
+| `178-rezervasyon-tuketim-uygula.sql` (kapı **1.744.247**, `rez_tuketim_tamamla` yeniden yazıldı) | `acf192e845a92f71137b962e8a58cd8ac2bf2ea617cdb9568c5a46d284417a2e` |
+| `178-rezervasyon-tuketim-geri-al.sql` | `c6ca972903caea02406846b0f671c6cb51156be124a46370a4800dc19cf8da2b` |
 | `179-cihaz-surum-izi-uygula.sql` | `363a8e967b9e2fd11ec49c690ab9152fac68d0d1aaef5946ab019d9c2ca3186f` |
 | `179-cihaz-surum-izi-geri-al.sql` | `96174fee7aa63173d5d8e9ce3bd911f110b080eb73b5bc032093b3f0b20edd73` |
 | `179-cihaz-surum-izi-salt-okur.sql` | `4dfe31f131decdf55681cac2b2f5a7be37f9b6aa09bd39beca0a5c3f4168c4a5` |
 | `180-cari-tutar-denetimi-uygula.sql` | `230765f9e01f0924b60b3fd809dd34eaf706ba542532f9579c3d2f23b6834cad` |
 | `180-cari-tutar-denetimi-geri-al.sql` | `59e9421dfbf55b442765d7bd399a192d3e823ecb257abf69724b4f2eb4d20a2a` |
 | `180-cari-tutar-siniflama-salt-okur.sql` | `baf11263e9d33ee6c2f025a77e9551a309c4d0d83e87be3b38b500863083cf95` |
-| `181-yayin-oncesi-cihaz-kapi-salt-okur.sql` (yeni) | `70d352f46216b23ed7ca3fb459ea209ff39fbcfbff609288b1cf589fbfb0fe28` |
-| `183-178-sonrasi-rez-iz-salt-okur.sql` (yeni) | `6e844ea65b228b37bac48e81e0a7836e55911eda169f07af9e1f321c43c80cb5` |
+| `181-yayin-oncesi-cihaz-kapi-salt-okur.sql` | `6e9fdc71f83ceab0aad15bf095b04e719c15f2fbde63bdfd14af51f37eb4ecf9` |
+| `183-178-sonrasi-rez-iz-salt-okur.sql` (yalnız açıklama güncellendi) | `0862166bfde1432b623d14bccb9dbac711b76a3602acd63f90e89873e3d97378` |
 
-Kurulum anında her dosyanın sha256'sı bu tabloyla karşılaştırılır; farklıysa kurulmaz.
+Kurulum anında her dosyanın sha256'sı bu tabloyla karşılaştırılır; farklıysa kurulmaz. 163 / 164 / 171 / 174 / 179 / 180 / 181 bu
+turda DEĞİŞMEDİ (on beşinci düzendeki değerlerle aynı).
 
-## 2. 238 bu paketler (178 / 180) kurulmadan çalışıyor mu — mevcut kanıt
+## 2. 247 bu paketler (178 / 180) kurulmadan çalışıyor mu
 
 | Kanıt | Sunucu | Sonuç |
 |---|---|---|
-| `sonuc-zincir-238-178siz.txt` — zincir, istemci 1.744.238 | `pk174k`: R18 + 174 (KR145), **178 YOK, 180 YOK, kapı YOK** (`min_istemci_surum` boş) | **467 / 5**. ANA (sipariş → plan → iş → teslim → sevk → **S6 tahsilat 25 / 25**), E1 yeniden açılış + kalan teslim, E2, D, F geçer. 5 ✗ yalnız E1 "tarayıcı kapandı" anı: başka cihaz tüketimi görmez — 221 / 229 ile AYNI bilinen sınır (178'in kapattığı an). Fiş yolu düşmez: `fis_kes_rez` 404 (PGRST202) → 229 yolu (`078` `fisKesGonder`). |
-| Kod | — | `src/078-fis-kes.jsx:245–296`: işlev yoksa `_rezSunucuYolu = false`, `fis_kes` + ayrı rezervasyon yazması + açılış defteri. |
-| Cari yolu 180'siz | `b17_156_r18` (180 yok) | 1.744.229 ile 212 / 0 (`fa85506` `sonuc-cari-kapanis.txt`). 229 → 238 arasında cari kodu DEĞİŞMEDİ (`git diff fa85506 4cfacd0 -- src`: yalnız 015 / 078-fis-kes / 079 / 080 / 100, hepsi rezervasyon yolu). 238'in kendi 180'siz cari koşusu YOK — kanıt dolaylıdır (aynı kod + zincirin S6 tahsilatı 180'siz geçti). |
-| Tam koşu | sahte sunucu (paketsiz) | `sonuc-tam-kosu-1.744.238.txt`: 280 senaryo AYNI, birim 2620 ✓ / 0 ✗. |
-| Kapı 186 ile | — | 238 ≥ 186: 0a'dan sonra kapı 1.744.186 iken 238 yazar (kapı karşılaştırması `fis-defteri.sql` `stk_istemci_koru`, sürüm dizisi karşılaştırması). |
+| `sonuc-zincir-247-178siz.txt` — zincir, istemci 1.744.247, 13 senaryo | `pk174k`: R18 + 174, **178 YOK, 180 YOK, kapı YOK** | 733 / 5 — 5 ✗ yalnız E1 "tarayıcı kapandı" anı (178'siz beklenen; başka cihaz o anda tüketimi görmez, yeniden açılışta tamamlanır) |
+| G1 / G2 / G4 ilk teslim (§3) | 178 YOK | ✓ — `fis_kes_rez` 404 → `fis_kes` + `rez_tuketim_tamamla` 404 → REST yolu; tüketim 1, onarım kaydı silindi |
+| Cari yolu 180'siz | `b17_156_r18` (180 yok) | `sonuc-cari-kapanis-180siz.txt` **212 / 0** |
+| Tam koşu | sahte sunucu (paketsiz) | birim temiz, 280 / 280 AYNI (`sonuc-tam-kosu-1.744.247.txt`) |
+| Kapı 186 ile | — | 247 ≥ 186: 0a'dan sonra kapı 1.744.186 iken 247 yazar. |
 
-## 3. Kurulum sırası (ayrı adımlar)
+## 3. 178 geçişi — oturum açıkken kurulum / geri alma, yanıt kaybı, kapıya takılan kayıt
 
-Önceki sıralar (167): **0a** cihaz doğrulaması + kapı 1.744.186 → **0b** 163 → **1** 217 → **2** 219 → **3** 221 + 174. Dört bölüm:
+**Kök neden (B-178, 238'de):** (a) 238 işlev yokluğunu oturum boyunca hatırlıyordu (`078` `_rezSunucuYolu`) → 178 kurulduktan sonra da
+`fis_kes` + ayrı REST rezervasyon yazması; (b) 178'in koruması (`rez_tuketilen_koru`) REST'le gelen `tuketilen`i SESSİZCE yok sayar;
+(c) onarım kaydı yazma kuyruğa girer girmez siliniyordu → tüketim kayboluyordu. Ayrıca (d) PostgREST şeması DDL'den sonra birkaç saniye
+yeni işlevleri görmez (veritabanında 178 ve koruma etkin, API 404) ve (e) geri alma penceresinde açık oturum düşürülmüş işlevi çağırır
+(42883).
 
-| Adım | İş | Önkoşul / ölçüt | Geri dönüş (bu adımda kalırsa) |
+**Düzeltme (1.744.247, istemci + 178):**
+- Her teslim / iş verme `fis_kes_rez`i, her geri alma `fis_iptal_rez`i yeniden dener (oturum önbelleği yok).
+- Düz `fis_kes`ten sonra tüketim önce `rez_tuketim_tamamla` ile (sunucu: fişin isteğiyle doğrular), o da yoksa REST ile yazılır.
+- Onarım kaydı (`bekleyen:rezTuketim`) teslimden ÖNCE yazılır; yalnız sunucu onayında ya da yazma indikten sonra sunucudaki `tuketilen`
+  gerçekten değiştiyse silinir (`rezYazmasiEtkiliMi`). Koruma yok saydıysa kayıt kalır, onarım döngüsü yeniden dener.
+- 42883 de "işlev yok" sayılır (eskiden teslim "kaydedilemedi" diyordu).
+- `rez_tuketim_tamamla`nın yalnız `rez` satırlı yanıtı onaydır; ağ hatasında ya da başka yanıtta (`fisYok`, boş gövde) yerel liste güncellenir ve
+  REST yazması gider (tam koşu `ara-proses` bunu yakaladı: önceki 247 derlemesinde yerel rezervasyon bayat kalıyordu).
+- Sunucu `rez_tuketim_tamamla`: güncel değeri zaten hedefe eşit satırı ATLAR (çift tüketim yok); güncel değer ne önce ne sonra ise fark
+  eklenir ve [0, miktar] aralığına kırpılır; iş vermenin ara fişleri `rezFisler` ile (aynı üretim, iptal değil, 30 dk; değilse KR147);
+  listedeki fişlerden birinin izi varsa `zatenUygulandi`.
+
+**Gerçek PostgreSQL + ekran (zincir-dort-bolum G / K; şablon pk174k, gerçek yetki, PostgREST köprüsü):**
+
+| Senaryo | Sıra | 238 (önce, `sonuc-178-gecis-once-238.txt`) | 247 (sonra, `sonuc-178-gecis-247.txt`) |
 |---|---|---|---|
-| **4.1** | Salt okur ön tarama (doğru projede): `181` (eşik 1.744.221), `171`, `180-…-siniflama-salt-okur`, `175`. Çıktılar saklanır. | Adres çubuğu `/project/mqdgucoomgqcvhvgixbl`; "0 PROJE" kimlikleri 171 / 175 / 181'de aynı. | — (yazma yok) |
-| **4.2** | **238 dosyasının yayımlanması**: `atolye-erp-v1.744.238.html` main'e + `surum.json` → 238. Kapı 1.744.186'da KALIR. 178 / 180 KURULMAZ. | 238 sha256 tabloyla aynı. §2 kanıtı: 238 paketsiz çalışır. | `surum.json` → 239 (178 yokken başka adım gerekmez). |
-| **4.3** | **Cihazların 238'e geçmesi** — açık uygulama açılışta / 10 dk arka plandan dönüşte kendiliğinden geçer, çalışırken şerit. Ölçüm (7 gün yalnız asgari pencere, kanıt DEĞİL): `181` **eşik 1.744.238** → "1 CİHAZ" bölümünde EŞİK ALTI cihaz yok (cihaz kimliğiyle, kullanıcıyla değil); kimliksiz satırlar açıklanmış; `179` kuruluysa salt okur eşik 1.744.238 → EŞİK ALTI yok. Kalan cihaz: sahibi uygulamayı yeniler ya da kullanıcı o cihazı bilinçli olarak dışarıda bırakır (kapı onu 4.4'te durdurur). | Her cihazın listesi ve sürümü kayıtlı (§6). | `surum.json` → 239. |
-| **4.4** | **Sürüm kapısının yükseltilmesi**: `update public.stk_ayar set min_istemci_surum = '1.744.238' where id = 'tekil';` | 4.3 ölçütü. | `min_istemci_surum` → '1.744.186' (yalnız 178 kurulmadıysa; 178 kuruluyken kapı 238'in altına İNDİRİLMEZ). |
-| **4.5** | Kapı sonrası doğrulama: `181` yeniden — "2 KAPI" şu an 1.744.238; eşik altı cihazlardan ve "3 BAŞLIKSIZ"dan kapıdan SONRA yeni kayıt yok. | — | — |
-| **4.6** | **178 kurulumu** — mesai dışı, açık uygulama yokken. Dosya kapı 238 değilse hiçbir şey yapmadan durur. **Kurulumdan sonra her cihazda uygulama kapatılıp yeniden açılır** (aşağıdaki B-178 bulgusu). | 4.4 + 4.5; 178 sha256. | `178-…-geri-al.sql` (238 işlevi bulamayınca 229 yoluna döner). |
-| **4.7** | 178 sonrası doğrulama: ilk teslimlerden sonra `183` → "İZSİZ TESLİM" satırı yok (varsa insan incelemesi; o cihaz yeniden açılır). | — | — |
-| **4.8** | **180 kurulumu** (ayrı gün olabilir): önce `180-…-siniflama-salt-okur` (geçmiş: bilgi, düzeltme YOK) → `180-cari-tutar-denetimi-uygula.sql`. İstemci önkoşulu yok. | 180 sha256. | `180-…-geri-al.sql` (her an, istemciden bağımsız). |
+| **G1** | aç → teslim 2 (178 yok) → oturum kapanmadan 178 kur → teslim 2 | ✗ ikinci teslimin tüketimi KAYIP: sunucu `tuketilen` 1 (doğrusu 2), ayrılmış 2, serbest 16 | ✓ `fis_kes_rez` kullanıldı, tüketilen 2, iz `kes:1`, onarım kaydı 0; başka cihaz rezervasyonu 3 / 2, kalan ihtiyaç 1 |
+| **G2** | G1 + ikinci teslimde fiş yanıtı kaybolur | ✗ aynı kayıp (1 / 2) | ✓ tüketilen 2 (çift değil), iz tek; başka cihaz doğru |
+| **G3** | 178 kuruluyken aç → teslim 2 → oturum açıkken 178 GERİ AL → teslim 2 → 178 yeniden kur → teslim 2 | ✗ geri alma sonrası teslim **kaydedilemedi** (tamam 2 kaldı), sonra da bir adım geride | ✓ geri alma sonrası `fis_kes_rez` 404 → `fis_kes` + `tamamla` 404 → REST: tüketilen 2; yeniden kurulumdan sonra `fis_kes_rez`: tüketilen 3, emir tamam, rezervasyon kapandı; başka cihaz 3 / 3 |
+| **G4** | G1 ama 178 kurulunca API şeması BAYAT (işlev API'de 404, koruma etkin) | (sınanmadı: 238 zaten G1'de kaybeder) | ✓ REST yazması indi, koruma yok saydı → onarım kaydı KALDI (1); aynı cihaz yeniden açılınca `rez_tuketim_tamamla` → tüketilen 2, kayıt 0; başka cihaz doğru |
 
-**B-178 bulgusu (kod değişmedi, kurulum adımıyla kapatılır):** 238 işlevin varlığını oturum başına bir kez yoklar ve sonucu hatırlar
-(`078` `_rezSunucuYolu`). 178'den ÖNCE açılıp teslim yapmış bir oturum, 178 kurulduktan sonra da eski yoldan devam eder; 178'in koruması
-(`rez_tuketilen_koru`) o oturumun REST rezervasyon yazmasını yok sayar (`sonuc-rez-tuketim-sina.txt` T6c: 1.744.238 başlıklı REST yazması satırı günceller ama `tuketilen` değişmez) → o
-teslimin tüketimi kaydedilmez. Bu yüzden 4.6'da kurulum mesai dışında ve ardından her cihazda yeniden açılış; 4.7'de `183` ile ölçüm.
-Kalıcı düzeltme (istemcide: koruma reddinde önbelleği sıfırlamak ya da korumanın sessiz yok saymak yerine hata vermesi) ayrı iş, kullanıcı
-kararı.
+Normal çalışmada ve yanıt kaybında çift tüketim yok: G2 (yanıt kaybı → aynı istek `zatenVar`), sunucu sınaması T2 / T8b / T9a–g
+(`sonuc-rez-tuketim-sina.txt` **56 / 0**; 178 + 180 şablonunda `-180` **56 / 0**; geri alınmış şablonda `-GERIAL` 9 / 47 — beklenen:
+işlevler ve koruma kalkar).
 
-## 4. 180 — eski istemcide kalan üç denetim, eksik kur, farklı birim sınırları
+**Kapıya takılan bekleyen kayıt (K1–K4, eski cihaz 1.744.221):** teslim sırasında rezervasyon REST yazması yoldayken kapı 1.744.247'ye
+çekilir (K1 / K2: yazma AT001 alır; K3 / K4: yazma ağda düşer), eski cihaz kapanır; AYNI cihaz kalıcı depolarıyla 1.744.247 olarak açılır
+(K2 / K4'te öncesinde 178 kurulur). 75 sn ölçülür (bekleyen yazma dakikada bir denenir).
 
-**Üç ✗ (`sonuc-cari-kapanis-221-180.txt`, 208 / 3):**
-
-| Denetim | Görülen (221) | Neden |
+| | Düzeltmeden önceki 247 derlemesi (`sonuc-kapi-bekleyen-once.txt`) | 1.744.247 son (`sonuc-kapi-bekleyen-247.txt`, 186 / 0) |
 |---|---|---|
-| A6K kullanılan kur kayıtta | `car.ek.kur`, `kas.veri.kur`, `cariPB`, `cariTutar` hepsi boş | 221 farklı birimdeki peşin tahsilatta kuru kayda yazmaz (A6 düzeltmesi 229'da geldi, `078-fisyaz`). |
-| A6K kayıttan yeniden hesap | boş | Kur yazılmadığı için `cariTutar × kur` hesaplanamaz. |
-| K farklı birimli 4 cari ↔ kasa satırında kur kayıtta | `TH-261206002`, `TH-261206009` kursuz | Aynı neden (A6, A6K fişleri). |
+| Kayıt | üretim kartı + rezervasyon yazması defterde, **AT001 "inceleme" işaretli** → dakikalık deneme ATLAR; 75 sn'de hiç gönderilmedi | eski sürümün AT001'i (`eskiSurumKapisiReddiMi`) kendiliğinden denenir |
+| K1 / K3 (178 yok) | tüketim 0 kaldı (ihtiyaç 3, doğrusu 2) — "Yeniden dene"yi bekliyor; kayıp değil, çift değil | ✓ tüketim 1, üretim kartı güncel, defter boş — tek kez |
+| K2 / K4 (178 güncellemeden önce kuruldu) | aynı (0); elle "Yeniden dene" basılsaydı yazma inip koruma tüketimi yok sayacaktı → sessiz kayıp | ✓ yazma iner, koruma yok sayar; istemci sunucuyu okur, satırı **inceleme şeridine** alır (REZ178, yerel hâl saklı, günlükte "Rezervasyon tüketimi sunucuya işlenmedi"). Tüketim çift yazılmaz (sunucu 0); kendiliğinden düzeltilmez |
 
-Üçü de **testin 229+ istemciden beklediği kayıt alanları**; 180 bu fişlerin hiçbirini REDDETMEDİ (KR150 yalnız R5 değiştirilmiş yük
-gözleminde). Yani bunlar 180'in bulgusu değil, 221'in bilinen eksiği.
+**Açık sınır (K2 / K4):** 178'den ÖNCE kesilmiş fişin, kapıya takılıp 178'den SONRA gelen tüketimi sunucuya fişsiz işlenemez (hangi fiş
+olduğu kayıtta yok; tahminle bağlanmaz). Kayıt kaybolmaz ve görünür (şerit + günlük), ama düzeltme insan kararıdır. `183` bu satırı
+GÖRMEZ (yalnız 178 sonrası fişler). Önlem kurulum sırasındadır: 4.4 kapı → 4.5 ölçüm → eski cihazların güncellenip bekleyenlerini
+göndermesi → ANCAK SONRA 4.6 178.
 
-**Eski cihazın eksik kurla kayıt yazması engelleniyor mu?** **180 ile HAYIR.** KUR kuralı yalnız kasa satırı `kur` VE `cariTutar`
-taşıyorsa çalışır; KASA kuralı farklı birimli ve `cariTutar`sız kasa ayağını denetlemez — çünkü 186 / 217 / 219 / 221'in meşru fişi tam
-böyledir (reddetmek bugünkü cihazları durdururdu). Engel **sürüm kapısıdır**: 4.4'ten sonra (kapı 1.744.238) 229'dan eski istemci hiç
-yazamaz (AT001). 0a ile 4.4 arasında (kapı 1.744.186) 186–221 cihazlar farklı birimli peşini kursuz yazmaya DEVAM EDER — bugün canlıda
-olduğu gibi. Ayrıca 180 sürüm başlığına bakmaz: 238 başlığıyla gelip kur göndermeyen (değiştirilmiş) yük de geçer — bu bir sınırdır;
-"238+ ise kur zorunlu" kuralı eklenebilir (kod değişikliği, bu turda yapılmadı).
+**Kalan dar pencere:** düz `fis_kes` düşüp `rez_tuketim_tamamla` da REST de ulaşamazsa kayıt onarım defterinde kalır ve açılışta /
+dakikada bir yeniden denenir (Z3 düzeni); iptal yolunda (`fis_iptal_rez` yok + REST) yalnız iptalin kendi yazması var — iptal sırasında
+178 kurulup aynı anda yanıt kaybolursa tüketim geri alımı inceleme gerektirebilir (sınanmadı).
 
-**Farklı para birimli fişlerde UYGULANMAYAN denetimler (sınır):**
+## 4. 180 — kapsamı: KISMİ cari tutar denetimi; bütün tutar / kur hatalarını ENGELLEMEZ
+
+180, cari fişinin başlık tutarını hareket satırlarıyla ve (kayıtta kur + karşı tutar varsa) kasa ayağını kendi içinde karşılaştırır.
+Kurun doğruluğunu, eksik kuru, farklı birimli toplamları ve sınıf dışı fişleri denetlemez. "180 kuruldu" = "cari tutarları doğru"
+DEĞİLDİR.
+
+**Güncel istemcinin (1.744.247) gerçek fiş yolları — eksik kur oluşuyor mu (kod + test):**
+
+| Yol (dosya) | Farklı birimli kasa / banka satırında kur | Kanıt |
+|---|---|---|
+| Fiş peşin tahsilat / ödeme (`078-fisyaz` 328–343) | `kur`, `cariTutar`, `cariPB` yazılır (çevrildiyse) | cari-kapanis A6 / A6K ✓ |
+| Cari kartı tahsilat / ödeme (`265-carikart` 223, 277) | çevrim gerekiyorsa "hesaba işlenecek tutar" girilmeden KAYDETMEZ; `kur` = hesap tutarı / cari tutarı | kod |
+| Sipariş Ödeme & Tahsilat (`338-siparis-odeme` 45, 75, 80, 202, 219) | aynı zorunluluk (`cevrimGerekli && !(hesapTutari > 0)` → kayıt yok); `kur` yazılır | kod + cari-kapanis S6 tahsilat |
+| Banka Excel aktarımı (`339-banka-excel` 283–291) | farklı birimde `kur` + `cariTutar` | kod |
+| Kasa & Banka formu (`210-hesaplar` 579) | kur YAZMAZ — ama form **erişilemez** (`{false && …}`; işlem Ödeme & Tahsilat'tan girilir) | kod; ölü koda dokunulmadı |
+| Çek (`088-cekler`) | kasa hareketi YAZMAZ → 180'in KUR kuralının kapsamı dışında | kod |
+
+Test: cari-kapanis "K · farklı birimli N cari ↔ kasa satırında kur kayıtta ve cariTutar × kur = kasa tutarı" — 180'li şablon **211 / 0**,
+180'siz `sonuc-cari-kapanis-180siz.txt` **212 / 0**.
+
+**Uygulanmayan sunucu denetimleri (açık sınır, 180 bunları YAPMAZ):**
 
 | Durum | Uygulanmayan | Uygulanan |
 |---|---|---|
-| Ürünlü alış / satış / sipariş teslimi (S), başlıkta birim yok, satırlar karışık birim | TOPLAM (farklı birimler toplanmaz), BİRİM (başlık birimi yok) | DEFTER, KDV |
-| Üretim fişi (U), işçilik satırları karışık birim | TOPLAM | KDV (U'da birim / defter hiç karşılaştırılmaz) |
-| Kasa / banka ayağı farklı birimde, `kur` / `cariTutar` yok (238'den eski peşin, cari kartı eski kayıt) | KUR, KASA | P'nin TOPLAM / BİRİM / DEFTER'i (cari tarafı) |
+| Ürünlü alış / satış / sipariş teslimi (S), satırlar karışık birim | TOPLAM, BİRİM | DEFTER, KDV |
+| Üretim fişi (U), işçilik satırları karışık birim | TOPLAM | KDV |
+| Kasa / banka ayağı farklı birimde, `kur` / `cariTutar` YOK (eski istemci: 186–221 peşin; cari kartı eski kayıt) | KUR, KASA — eksik kur REDDEDİLMEZ | P'nin TOPLAM / BİRİM / DEFTER'i |
 | Kasa satırlarının bir kısmında `cariTutar` var, bir kısmında yok | KASA | KUR (taşıyan satırda) |
-| Muhasebe defterindeki `ek.resmiTutar` (Resmi'nin ayrı birimi) | başlıkla karşılaştırma | — |
-| Kurun piyasa / sistem kuruna uygunluğu | hiç (yalnız kayıt içi tutarlılık: `cariTutar × kur` = kasa tutarı) | — |
-| Sınıf dışı fiş (cari satırlı başka önek), JWT'siz yazma (SQL Editor / sunucu), 180'den önce kesilmiş fiş | hepsi | — (salt okur sınıflama "dış" sayar) |
+| Muhasebe `ek.resmiTutar` (Resmi'nin ayrı birimi) | başlıkla karşılaştırma | — |
+| Kurun piyasa / sistem kuruna uygunluğu | hiç (yalnız `cariTutar × kur` = kasa tutarı) | — |
+| 247 başlığıyla gelip kur göndermeyen (değiştirilmiş) yük | "247+ ise kur zorunlu" kuralı YOK | — |
+| Sınıf dışı fiş, JWT'siz yazma (SQL Editor / sunucu), 180'den önce kesilmiş fiş | hepsi | — (salt okur sınıflama "dış" sayar) |
 
-## 5. Geri dönüş: 178, 180, sürüm kapısı ve 239'un getirdiği eski kusurlar
+Eski cihazın kursuz yazmasını 180 DEĞİL sürüm kapısı durdurur (4.4'ten sonra 1.744.247 altı AT001). 221 + 180: 208 / 3 — üç ✗ 221'in
+bilinen A6 eksiği (kur kayda yazılmaz), 180 reddetmedi (`sonuc-cari-kapanis-221-180.txt`).
 
-Sıra (238 yayındayken): **(1)** 178 kuruluysa `178-rezervasyon-tuketim-geri-al.sql` — ÖNCE (239 = 221 kodu rezervasyonu REST ile yazar,
-178 bunu yok sayar → tüketim kaybolurdu). **(2)** `surum.json` → 239. **180:** YERİNDE KALABİLİR — 221 kodunun meşru fişlerini kabul eder
-(cari 221 + 180: 208 / 3, KR150 yok; `cari-tutar-sina` eski biçim yükleri kabul); 180'in kendi sorunu varsa ayrıca, her an
-`180-…-geri-al.sql`. **Sürüm kapısı:** 1.744.238'de KALIR — 239 ≥ 238, AT001'e takılmaz. İNDİRİLMEZ: indirmek 238'e hiç geçmemiş eski
-cihazları (186–221) yeniden yazdırır. Daha eski koda dönülecekse derin numaralar (242 = 221 kodu, 243 = 219, 244 = 217, 245 = 186,
-246 = 124) — hepsi 238'den büyük, kapı yine indirilmez. **179:** iz kalabilir (yazmayı durdurmaz) ya da `179-…-geri-al.sql`.
+## 5. Kurulum sırası (ayrı adımlar)
 
-**239 ESKİ KUSURLARI GERİ GETİRİR** (221 kodu; düzeltmeler 229 / 238'de):
+Önceki sıralar (167): **0a** cihaz doğrulaması + kapı 1.744.186 (163 önkoşulu, KORUNUR) → **0b** 163 → **1** 217 → **2** 219 → **3** 221 + 174
+(KORUNUR). Dört bölüm:
 
-| Kusur | Etki | Kanıt (221) |
-|---|---|---|
-| **Z1** satış fişinin gizli ikinci satırı (bölünmüş sipariş kalemi) | **VERİ + TUTAR:** kısmi sevkte fazla stok çıkışı (mamul eksiye), fazla cari borç (400 ₺ yerine 800 ₺), kalemin karşılananı fazla | `sonuc-z1-once-221.txt` 58 / 28; zincir S5 5 ✗ |
-| **Z3** teslim yanıtı kaybında rezervasyon tüketimi | **VERİ:** `tuketilen` yazılmaz, rezervasyon tüketilmemiş görünür, ihtiyaç fazla; 221'de açılış onarımı (bekleyen defter) da YOK; 178 de geri alınmış olur | zincir E1 15 ✗ (221) |
-| **A6** farklı birimde peşin kur kayda yazılmaz | kur sonradan yeniden hesaplanamaz (yukarıdaki 3 ✗) | `sonuc-cari-kapanis-once-221.txt` |
+| Adım | İş | Önkoşul / ölçüt | Geri dönüş (bu adımda kalırsa) |
+|---|---|---|---|
+| **4.1** | Salt okur ön tarama (doğru projede): `181`, `171`, `180-…-siniflama-salt-okur`, `175` | adres `/project/mqdgucoomgqcvhvgixbl`; "0 PROJE" kimlikleri aynı | — |
+| **4.2** | **247 dosyasının yayımlanması** (main + `surum.json` → 247). Kapı 1.744.186'da KALIR; 178 / 180 KURULMAZ | 247 sha256; §2 | `surum.json` → 248 |
+| **4.3** | Cihazların 247'ye geçmesi; `181` **eşik 1.744.247** → EŞİK ALTI cihaz yok (cihaz kimliğiyle) | her cihaz listesi kayıtlı | `surum.json` → 248 |
+| **4.4** | `update public.stk_ayar set min_istemci_surum = '1.744.247' where id = 'tekil';` | 4.3 | '1.744.186' (yalnız 178 kurulmadıysa) |
+| **4.5** | `181` yeniden: eşik altı cihazlardan ve "3 BAŞLIKSIZ"dan yeni kayıt yok. Kapıya takılmış eski cihaz varsa: güncellenir, açık bırakılır (247 bekleyen kaydı en geç 1 dk'da kendiliğinden gönderir — §3 K1 / K3) | — | — |
+| **4.6** | **178** (mesai dışı önerilir). Yeniden açılış ZORUNLU DEĞİL (247 açık oturumda kurulumu anlar — §3 G1–G4). Dosya kapı 247 değilse hiçbir şey yapmadan durur | 4.5; 178 sha256 | `178-…-geri-al.sql` (247 açık oturumda da doğru yola döner — G3) |
+| **4.7** | `183` → İZSİZ TESLİM yok; cihazlarda inceleme şeridinde REZ178 satırı yok (varsa insan incelemesi — §3 K2 / K4) | — | — |
+| **4.8** | **180** (ayrı gün olabilir): önce sınıflama salt okur → uygula. İstemci önkoşulu yok | 180 sha256 | `180-…-geri-al.sql` (her an) |
 
-Sunucudaki 174 (KR145, plan bağı) ve 163 geri dönüşte yerinde kalır; onların koruması istemciden bağımsızdır.
+## 6. Geri dönüş: 178, 180, sürüm kapısı ve 248'in getirdiği eski kusurlar
 
-## 6. Canlı salt okur doğrulama (171, 180, cihazlar) — DURUM: ÇALIŞTIRILMADI
+Sıra (247 yayındayken): **(1)** 178 kuruluysa `178-…-geri-al.sql` — ÖNCE (248 = 221 kodu rezervasyonu REST ile yazar; 178 yok sayardı).
+247 açık oturumları geri alma sırasında doğru yola döner (G3). **(2)** `surum.json` → 248. **180** yerinde kalabilir (221 kodunun meşru
+fişlerini kabul eder). **Kapı** 1.744.247'de KALIR — 248 ≥ 247. İNDİRİLMEZ. Daha eski koda: derin 251 (221 kodu) … 255 (124 kodu), hepsi
+247'den büyük. **179:** iz kalabilir ya da geri alınır.
 
-Bu ortamdan canlı projeye SQL erişimi YOK (uygulamada yalnız publishable anahtar var; SQL Editor kullanıcının Supabase oturumunu ister;
-secret anahtar kullanılmaz). Bu yüzden 171 / 180 / cihaz listesi **doğru projede doğrulanmadı** — sonuç uydurulmadı. Hazır olan:
+**248 ESKİ KUSURLARI GERİ GETİRİR** (221 kodu): **Z1** satış fişinin gizli ikinci satırı (kısmi sevkte fazla stok çıkışı / cari borç);
+**Z3** teslim yanıtı kaybında rezervasyon tüketimi (açılış onarımı yok); **A6** farklı birimde peşin kur kayda yazılmaz; **K** kapıya
+takılan kaydın güncellemeden sonra kendiliğinden gönderilmemesi (221'in kendisi kapıya takılırsa — 248 ≥ 247 olduğundan takılmaz).
 
-1. SQL Editor, adres çubuğu `/project/mqdgucoomgqcvhvgixbl` (yayındaki 1.744.186'nın bağlandığı proje; 175 başlığı). Ekran adresi not edilir.
-2. Aynı sekmede sırayla, her biri ayrı çalıştırma: `181` (eşik 1.744.186; 4.3 öncesi 1.744.238) · `171` · `180-cari-tutar-siniflama-salt-okur`
-   · `175`. 171 / 175 / 181'in "0 PROJE" satırları AYNI kimlikleri (SAT-1013 id, bağlı üretim id, 10033) göstermeli — göstermiyorsa yanlış proje.
-3. Hiçbiri yazmaz; geçmiş kayıt değişmez. Çıktılar saklanıp bu rapora (bu bölüme) işlenir.
+## 7. Canlı salt okur doğrulama (181, 171, 175, 180 sınıflama) — kullanıcı çalıştırdı, 6 Aralık
 
-Yerel sınama (atılabilir kopya, gerçek veri yok): 181 — aynı kullanıcının iki cihazı (telefon 1.744.180, bilgisayar 1.744.238): telefon
-**EŞİK ALTI**, bilgisayar uygun; aynı cihaz 180 → 238 yenilemiş: uygun; kimliksiz kayıt ayrı satır; 30 günden eski cihaz pencere dışı;
-"2 KAPI" 38 kapılı tablo, kapısız yazılabilir tek tablo `site_talepleri`. 183 — rezervasyonlu iki ÜRT fişinden izsiz olan listelendi.
+Bu ortamdan canlıya SQL erişimi YOK; sorguları kullanıcı SQL Editor'de çalıştırdı. Sonuçlar özet (kişi adı ve cihaz kimliği yazılmadı):
 
-## 7. 179 tek başına neden yetmez; cihazlar nasıl listelenir; görünmeyen cihaz nasıl durur
+| Sorgu | Sonuç |
+|---|---|
+| **Proje kimliği** | SAT-1013 / 10033 üçünde de YOK (Ekim'deki işaretler bu projede artık yok) → işaret kullanılamaz. 171 ve 175 aynı sayımları veriyor (sipariş 5, üretim 1) → iki sonuç aynı projeden. Kullanıcı adres çubuğundan teyit etti: proje `mqdgucoomgqcvhvgixbl` (uygulamanın bağlandığı proje). |
+| 181 · 1 CİHAZ (eşik 1.744.186, 30 gün) | 5 cihaz: **EŞİK ALTI 4** (son sürümler 1.744.110 – 1.744.122, son görülme 2–4 Aralık), uygun 1 (1.744.186). Kimliksiz günlük 419 (hepsi 11 Kasım ve öncesi, 1.744.16 öncesi). |
+| 181 · 2 KAPI | `min_istemci_surum` YOK (kapı kapalı); 178 / 180 kurulu değil; 38 kapılı tablo; yazılabilir 20 tablodan kapısız yalnız `site_talepleri`. |
+| 181 · 3 BAŞLIKSIZ | son 30 günde 0. |
+| 171 | fiş defteri kurulu; taranan üretim 1, atama 3; yedi sınıfın hepsi kesin 0 · karar 0. Kapsam küçük (tek üretim). |
+| 175 | Paket R 17 (163 / R18 kurulu değil), hy 2, 174 işlevleri / tetikleyicileri YOK (beklenen); bulut `surum` kaydı 1.443.0 (1.744.x'ten küçük → geri dönüşü etkilemez); P1–P7, S1–S3, C1–C5 hepsi 0; `fis_gece_denetimi` temiz. Onaylı reçeteli 4 ürün damgasız (174 sonrası varlığıyla kabul). |
+| 180 sınıflama | iptal edilmemiş, cari hareketli 11 fiş: P 8 · S 1 · U 2; sınıf dışı 0, karışık birim 0, Resmi başlık 0, **uyumsuz 0**. Geçmiş fişlerde 180 kurallarına aykırı kayıt yok (180 geçmişi denetlemez; bu yalnız bilgi). Kapsam küçük: 180'in uygulamadığı denetimler (§4) bu sorguda da yok. |
 
-- **179'un sınırı:** iz oturum (e-posta) + sürüm başına. Aynı kullanıcının bir cihazı 238'e geçip yazınca eski cihazının satırı "sonra
-  yeniledi" olur — eski cihaz gizlenir. 7 gün beklemek yalnız haftada bir yazan cihazların da görünme fırsatıdır, kanıt değildir.
-- **Cihaz listesi (181 "1 CİHAZ"):** `gunluk.ayrinti.cihaz` (1.744.16'dan beri her günlük kaydında tarayıcının rastgele kimliği, tarifi,
-  sürümü) — cihaz başına kullanıcılar, tarif, görülen sürümler, SON sürüm, ilk / son görülme. Karar SON sürüme göre (aynı cihaz yenilediyse
-  uygun). Sınır: hiç işlem yapmayan / çevrimdışı / 1.744.16'dan eski cihaz görünmez.
-- **Görünmeyen / eski cihazın engellenmesi (sunucu kapısı):** `stk_istemci_koru` tetikleyicisi 38 tabloda (stok / cari / fiş / üretim /
-  sipariş / rezervasyon / tanımlar / günlük dahil) her yazmada `x-atolye-surum` başlığını `min_istemci_surum` ile karşılaştırır; başlıksız,
-  geçersiz ya da eşik altı → **AT001, hiçbir şey yazılmaz**. Kanıt (mevcut, yerel gerçek PG + gerçek yetki):
-  `sonuc-cihaz-surum-sina.txt` "Kapı" — kapı 1.744.186'da 1.744.180 ve başlıksız **AT001**, 186 / 238 yazar, reddedilen yazma izi
-  büyütmez (12 / 0); `sonuc-rez-tuketim-sina.txt` T6 — kapı 1.744.238'de 1.744.229 istemcisi **AT001**. Fiş işlevleri (`fis_kes` vb.) de
-  bu tablolara yazdığından kapıya takılır.
-- **Kapının sınırları:** (a) yalnız YAZMAYI durdurur; eski cihaz eski ekranı okumaya devam eder (yanlış ihtiyaç görebilir, kaydedemez).
-  (b) Başlık istemcinin beyanıdır: eski SÜRÜMÜ durdurur, bilerek değiştirilmiş istemciyi durdurmaz. (c) `site_talepleri` kapısız (site
-  talepleri; stok / cari değil). (d) Kapıya takılan eski cihazın gönderilemeyen kayıtlarının yeni sürüme geçince ne olduğu bu turda
-  ÖLÇÜLMEDİ.
+**Sonuç: 0a (kapı 1.744.186) ŞU AN KAPATILAMAZ** — 4 cihaz eşik altında. Bu cihazlarda uygulama bir kez açılınca 186'ya kendiliğinden geçer
+(surum.json 186); sonra 181 yeniden çalıştırılır. Ya da cihaz bilinçli olarak devre dışı sayılır (kullanıcı kararı). 171'in "doğru projede
+geçmiş tarama" maddesi: bu projede hareketsiz teslim YOK; SAT-1013 / 10033 kayıtları bu projede bulunmadığından o olayın geçmişi buradan
+taranamaz — madde bu sınırla açık kalır.
 
-## 8. Karar özeti
+## 8. 179 ve cihaz kapısı (değişmedi)
+
+179 iz oturum + sürüm başınadır, tek başına cihaz kanıtı değildir; cihaz listesi `181` "1 CİHAZ" (günlükteki cihaz kimliği). Görünmeyen
+cihazı sunucu kapısı durdurur (`stk_istemci_koru`, 38 tablo, AT001). Kapının sınırları: yalnız yazmayı durdurur; başlık istemcinin
+beyanıdır; `site_talepleri` kapısız. Kapıya takılan cihazın bekleyen kayıtları artık ÖLÇÜLDÜ (§3 K).
+
+## 9. Karar özeti
 
 | Soru | Cevap |
 |---|---|
-| 238 paketsiz yayımlanabilir mi | Evet (§2; 178'siz sınır 221 / 229 ile aynı: kapalı cihaz anı). |
-| 178 ne zaman | 4.3 ölçütü + 4.4 kapı + 4.5 doğrulama sonrası, mesai dışı, ardından her cihazda yeniden açılış (B-178). |
-| 180 ne zaman | 178'den bağımsız; salt okur sınıflamadan sonra. Eski cihazın kursuz yazmasını DURDURMAZ (kapı durdurur). |
-| Geri dönüş | 178 geri al → 239; 180 ve kapı (238) yerinde; 239 Z1 / Z3 / A6'yı geri getirir. |
-| Açık | 171 / 180 / 181 / 175 canlı salt okur çıktıları (§6); B-178 kalıcı düzeltmesi; kapıya takılan cihazın bekleyen kayıtları; 238'in kendi 180'siz cari koşusu; Z4 "Fişe koy", Z5 siparişe bağlı iade yolu. |
+| 247 paketsiz yayımlanabilir mi | Evet (§2). |
+| 178 ne zaman | 4.3 + 4.4 + 4.5 sonrası; açık oturumlar kendini toparlar (G1–G4), yeniden açılış zorunlu değil. Kapıya takılmış eski cihaz 178'den ÖNCE güncellenmeli (K2 / K4). |
+| Çift tüketim | Normal, yanıt kaybı, şema bayat, geri alma: yok (G1–G4, T9). |
+| 180 ne zaman / ne yapar | 178'den bağımsız. KISMİ denetim; eksik kuru ve kur doğruluğunu ENGELLEMEZ (§4). Güncel istemcinin gerçek fiş yollarında eksik kur yok. |
+| Geri dönüş | 178 geri al → 248; 180 ve kapı (247) yerinde; 248 Z1 / Z3 / A6'yı geri getirir. |
+| Açık | 171 / 180 / 181 / 175 canlı salt okur çıktıları (§7, 171 ayrı); K2 / K4 satırının düzeltmesi insan kararı; 180'in uygulamadığı denetimler (§4); iptal yolunda kurulum + yanıt kaybı (sınanmadı). |

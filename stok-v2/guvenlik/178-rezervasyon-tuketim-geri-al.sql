@@ -1,5 +1,5 @@
 -- 178 GERİ ALMA — rezervasyon tüketimini fiş işlemine bağlayan işlevler, iptal tetikleyicisi ve tuketilen koruması kalkar. YEREL HAZIRLIK —
--- canlıda AYRI ONAY. Sonra istemci 1.744.238 `fis_kes_rez`i bulamaz ve 1.744.229 yoluna (fis_kes + ayrı rezervasyon yazması, açılış defteri)
+-- canlıda AYRI ONAY. Sonra istemci 1.744.247 `fis_kes_rez`i bulamaz ve fis_kes + ayrı rezervasyon yazması yoluna (onarım defteri; her fişte yeniden dener)
 -- döner. İz tablosu (rez_tuketim_iz) ve içindeki kayıtlar SİLİNMEZ (geçmiş; yeniden kurulunca iptal tetikleyicisi bunları yine tersine
 -- çevirir). Rezervasyon değerleri DEĞİŞMEZ. min_istemci_surum'a dokunulmaz (eski istemciye dönülecekse ayrıca, bu dosyadan SONRA indirilir).
 -- Supabase SQL Editor kuralı: yalnız düz çift-dolar gövde, iç içe yok, başka yerde dolar işareti yok.

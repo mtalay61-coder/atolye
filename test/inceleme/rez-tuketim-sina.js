@@ -13,7 +13,7 @@
 const { execFileSync } = require("child_process");
 const path = require("path");
 const { Client } = require(process.env.KOPRU_PG || "pg");
-const TABAN = process.env.TABAN || "rz178_s2";
+const TABAN = process.env.TABAN || "rz247_s2";
 const P0 = require(path.join(__dirname, "yuk-rez-178.json"));
 const REZ = P0.rez[0].id;
 let gecen = 0, kalan = 0, sayac = 0;
@@ -29,7 +29,7 @@ const kopya = (x) => JSON.parse(JSON.stringify(x));
 const yeniIstek = (p, ek) => { const y = kopya(p); y.istek = `${p.istek}-${ek}`;
   for (const t of ["stok", "cari"]) for (const s of ((y[t] || {}).satirlar || [])) s.id = `${s.id}-${ek}`; return y; };
 
-async function istemci(db, { eposta = "ali@atolye.local", surum = "1.744.238" } = {}) {
+async function istemci(db, { eposta = "ali@atolye.local", surum = process.env.ISTEMCI_SURUM || "1.744.247" } = {}) {
   const c = new Client({ host: "localhost", database: db, user: "inc_istemci" }); await c.connect();
   c.basla = async () => {
     await c.query("begin");
@@ -150,7 +150,7 @@ const baskaCihaz = async (db) => { const c = await istemci(db, { eposta: "ayse@a
     const e2 = await bas.rest(`update public.stok_rezervasyonlari set tuketilen = 6 where id = $1`, [REZ]);
     k_("T6b sürüm başlıksız yazma → AT001", e2.hata, "AT001");
     const e3 = await A.rest(`update public.stok_rezervasyonlari set tuketilen = 6, surum = surum + 1 where id = $1`, [REZ]);
-    k_("T6c yeni istemcinin bekleyen eski yazması (1.744.238 başlıklı REST): satır güncellenir ama tüketilen 3 kalır", [e3.n, (await durum(g)).tuk], [1, 3]);
+    k_("T6c yeni istemcinin bekleyen eski yazması (güncel sürüm başlıklı REST): satır güncellenir ama tüketilen 3 kalır", [e3.n, (await durum(g)).tuk], [1, 3]);
     const e4 = await A.rest(`update public.stok_rezervasyonlari set miktar = 4 where id = $1`, [REZ]);
     k_("T6d başka alan (miktar — planlama) serbest: 4", [e4.n, (await durum(g)).miktar], [1, 4]);
     // 178'in koruması yalnız UPDATE'te (tuketilen değişikliği); ekleme 178'den geçer. Üretim rezervasyonunun eklenmesini 174 (KR139) zaten
@@ -215,6 +215,49 @@ const baskaCihaz = async (db) => { const c = await istemci(db, { eposta: "ayse@a
     await new Promise((r) => setTimeout(r, 800)); await A.query("commit"); const rb = await sB; const d = await durum(g);
     k_("T8c iptal işlemi açıkken geç tamamlama: bekler, sonra iptal görür; tüketilen 0", [!!sa.fisler, rb.iptal || rb.zatenUygulandi || rb, d.tuk], [true, true, 0]);
     await A.end(); await B.end(); await g.end(); sil(db); }
+
+  console.log("\n■ T9 1.744.247 geçiş yolu — fiş 178'siz kesildi (oturumdaki eski bilgi / paket arada kuruldu), tüketim tamamla ile");
+  { const db = yeniDb(); const A = await istemci(db), g = await gozcu(db);
+    const p = kopya(P0); delete p.rez; delete p.rezFisler;
+    await A.rpc("fis_kes", p);
+    psql(db, `update public.stok_rezervasyonlari set tuketilen = 3 where id = '${REZ}'`);   // REST yazması 178'den ÖNCE inmişti
+    const t = await A.rpc("rez_tuketim_tamamla", { istek: P0.istek, rez: P0.rez });
+    k_("T9a güncel değer zaten 'sonra' (3): satır atlanır, tüketilen 3 kalır (6 olmaz — çift tüketim yok), iz yok", [t.atlanan, (await durum(g)).tuk, (await durum(g)).iz], [1, 3, ""]);
+    const t2 = await A.rpc("rez_tuketim_tamamla", { istek: P0.istek, rez: P0.rez });
+    k_("T9b aynı tamamla yeniden (yanıt kaybı): yine atlanır, 3", [t2.atlanan, (await durum(g)).tuk], [1, 3]);
+    await A.end(); await g.end(); sil(db); }
+  { const db = yeniDb(); const A = await istemci(db), g = await gozcu(db);
+    const p = kopya(P0); delete p.rez; delete p.rezFisler;
+    await A.rpc("fis_kes", p);
+    psql(db, `update public.stok_rezervasyonlari set tuketilen = 1 where id = '${REZ}'`);   // başka cihaz arada 1 tüketti (0 → 1)
+    const t = await A.rpc("rez_tuketim_tamamla", { istek: P0.istek, rez: P0.rez });
+    k_("T9c güncel değer ne 'önce' ne 'sonra' (başka cihaz 1 tüketti): fark eklenir, miktarla (3) kırpılır → 3, iz kes:2 (atlanmaz)", [t.atlanan, (await durum(g)).tuk, (await durum(g)).iz], [0, 3, "kes:2"]);
+    await A.end(); await g.end(); sil(db); }
+  // İş vermenin iki fişi: ilk fiş (ara proses) deriyi çıkarır, son fiş (aynı emir) deri satırı taşımaz — rezervasyon farkı son fişin
+  // isteğiyle gelir, kapasite ilk fişte (080 `rezFisler`).
+  const ikiFis = async (A, ek) => { const pa = kopya(P0); delete pa.rez; delete pa.rezFisler;
+    // son fiş başka adım (Saya) — aynı adımı iki fişe yazmayı sunucu (KR032) zaten durdurur
+    let pb = yeniIstek(pa, ek); delete pb.alt; pb.stok.satirlar = pb.stok.satirlar.filter((x) => x.urunId !== "zc-deri");
+    pb = JSON.parse(JSON.stringify(pb).split('"10001-Üretim').join('"10001-Saya'));
+    const ra = await A.rpc("fis_kes", pa), rb = await A.rpc("fis_kes", pb); return { pa, pb, ra, rb }; };
+  { const db = yeniDb(); const A = await istemci(db), g = await gozcu(db);
+    const { pa, pb, ra, rb } = await ikiFis(A, "b");
+    k_("T9d hazırlık: iki fiş (ilki deri 3 çıkarır, ikincisi deri satırsız)", [!!ra.fisNo, !!rb.fisNo, (await durum(g)).fis], [true, true, 2]);
+    const t0 = await A.rpc("rez_tuketim_tamamla", { istek: pb.istek, rez: P0.rez });
+    k_("T9d yalnız son fişle: son fişte deri satırı yok → KR148, hiçbir şey yazılmaz", [t0.hata, (await durum(g)).tuk], ["KR148", 0]);
+    const t1 = await A.rpc("rez_tuketim_tamamla", { istek: pb.istek, rez: P0.rez, rezFisler: [ra.fisNo] });
+    k_("T9e rezFisler ile (ilk fiş + son fiş): 3, iz ilk fişte", [Number(((t1.rez || [])[0] || {}).tuketilen), (await durum(g)).tuk, (await durum(g)).iz], [3, 3, "kes:3"]);
+    const t2 = await A.rpc("rez_tuketim_tamamla", { istek: pa.istek, rez: P0.rez });
+    k_("T9f ilk fişin isteğiyle geç tamamlama: zatenUygulandi (izi var), 3", [t2.zatenUygulandi, (await durum(g)).tuk], [true, 3]);
+    const t3 = await A.rpc("rez_tuketim_tamamla", { istek: pb.istek, rez: P0.rez, rezFisler: [ra.fisNo] });
+    k_("T9g aynı rezFisler'li tamamla yeniden (yanıt kaybı): zatenUygulandi, 3", [t3.zatenUygulandi, (await durum(g)).tuk], [true, 3]);
+    await A.end(); await g.end(); sil(db); }
+  { const db = yeniDb(); const A = await istemci(db);
+    const pa = kopya(P0); delete pa.rez; delete pa.rezFisler;
+    const { pb, ra } = await ikiFis(A, "c"); void pa;
+    const t = await A.rpc("rez_tuketim_tamamla", { istek: pb.istek, rez: P0.rez, rezFisler: ["fis-yok", ra.fisNo] });
+    k_("T9h rezFisler'de olmayan fiş (izsiz durumda): KR147, hiçbir şey yazılmaz", t.hata, "KR147");
+    await A.end(); sil(db); }
 
   console.log(`\nSONUÇ: ${gecen} geçti, ${kalan} kaldı`);
   process.exit(kalan ? 1 : 0);

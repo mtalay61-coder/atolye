@@ -5,6 +5,11 @@
 > **180** cari başlık ↔ hareket / kasa tutarı. Son kodla zincir **737 / 0**, cari 211 / 0, tam koşu 280 AYNI. Numaralar 167 **on beşinci
 > düzen**. §3'teki "tarayıcı kapalı an AÇIK" ve §4'teki "R5 sunucu denetimi AÇIK" bu sürümde kapandı (178 / 180 kurulursa).
 
+> **GÜNCELLEME 2 (6 Aralık, on altıncı düzen — §13):** 238 / 239 TERK — 178 uygulama açıkken kurulunca / geri alınınca tüketim
+> kayboluyordu (B-178) ve sürüm kapısına takılan bekleyen kayıt güncellemeden sonra kendiliğinden gönderilmiyordu. Aday **1.744.247**,
+> geri dönüş **1.744.248** (221 kodu); ambalaj 249 / 250, derin 251–255. 178 yeniden yazıldı (kapı 247, `rez_tuketim_tamamla`). 180'in
+> adı düzeltildi: KISMİ cari tutar denetimi — bütün tutar / kur hatalarını engellemez (§13.4). Karar raporu `182`.
+
 Kullanıcı: "Planlama paketlerini sabitle; yeni özellik ekleme. Öncelik dört bölümün uçtan uca kapanışı … 607 geçti / 44 kaldı sonucunu
 'tamamlandı' sayma." Dal `claude/dort-bolum-kapanis` (#404 başı `7187f26` üstüne), aday **1.744.229**, geri dönüşü **1.744.230** (221 kodu).
 YAPILMADI: main'e birleştirme, `surum.json`, 163 / 174 kurulumu, canlı veri ya da geçmiş veri düzeltmesi, PR açma (PR'lar taslak kaldı).
@@ -217,3 +222,52 @@ okuyan cihaz izde görünmez (ilk yazmasında kapı onu durdurur — veri kaybı
 Açık kalanlar: **171** (doğru projede geçmiş tarama, AYRI AÇIK); Z4, Z5 (zincirde ölçülemeyen iki gözlem); B-R (Resmi defterli ürünlü
 fişte başlık 0 — istemci gösterimi; sunucu iki toplamı da kabul eder, düzeltme kararı kullanıcıda); 178 / 179 / 180 / 163 / 174 canlı
 kurulumu ayrı onay; geçmiş veri düzeltmesi yok.
+
+## 13. On altıncı düzen — 178 geçişi, kapıya takılan kayıt, 180'in kapsamı (6 Aralık, istemci 1.744.247)
+
+Kullanıcı: "Yeni özellik ekleme; kurulumda oluşan kayıt kaybını kapat. 178 geçişi: oturumdaki eski paket bilgisiyle teslim yapılınca
+tüketim kaybolmasın … Sürüm kapısına takılmış bekleyen kayıtların, uygulama güncellenince kaybolmadan veya çift yazılmadan nasıl
+sonuçlandığını ölç. Cari için kapsamı doğru adlandır: 180, bütün tutar/kur hatalarını engellemiyor."
+
+### 13.1 B-178 — kök neden ve düzeltme
+238 sunucu işlevinin yokluğunu oturum boyunca hatırlıyordu; 178 kurulunca da `fis_kes` + REST rezervasyon yazması gönderiyordu, 178'in
+koruması (`rez_tuketilen_koru`) REST `tuketilen`ini SESSİZCE yok sayıyordu ve onarım kaydı yazma kuyruğa girer girmez siliniyordu →
+tüketim kaybı. Geri alma penceresinde de düşürülmüş işlev 42883 veriyor, teslim "kaydedilemedi" diyordu. 1.744.247: her fiş
+`fis_kes_rez` / `fis_iptal_rez`i yeniden dener; düz `fis_kes`ten sonra tüketim `rez_tuketim_tamamla` (yoksa REST) ile yazılır; onarım kaydı
+teslimden önce yazılır ve yalnız sunucu onayında ya da sunucudaki `tuketilen` gerçekten değiştiyse (`rezYazmasiEtkiliMi`) silinir; 42883
+"işlev yok" sayılır. Sunucu `rez_tuketim_tamamla` hedefe zaten eşit satırı atlar (çift yok), iş vermenin ara fişlerini `rezFisler` ile
+kabul eder (değilse KR147). Sunucu sınaması `rez-tuketim-sina.js`: **56 / 0** (178 + 180 şablonunda da 56 / 0; geri alınmış 9 / 47 beklenen). Tam koşuda bulunan (`ara-proses` 3/3 → 0/3) ve düzeltilen: `rez_tuketim_tamamla` ağ hatası aldığında ya da `rez` satırı taşımayan
+yanıt verdiğinde ({ fisYok }, boş gövde) yerel rezervasyon güncellenmiyor, 178 yokken sonraki tur da REST yazmıyordu. Artık yalnız `rez`
+satırlı yanıt (ya da { iptal }) onaydır; öteki her durumda yerel liste güncellenir ve REST yazması gider, onarım kaydı yazma etkili olana dek kalır.
+
+### 13.2 Gerçek PostgreSQL + ekran: aç → teslim → oturum kapanmadan 178 kur → teslim (G1–G4)
+`zincir-dort-bolum.js G1,G2,G3,G4`, şablon `pk174k`, başka cihaz = ayrı tarayıcı. Önce (238): G1 / G2 ikinci teslimin tüketimi kayıp
+(sunucu 1, doğrusu 2), G3 geri alma sonrası teslim kaydedilemedi — `sonuc-178-gecis-once-238.txt` (266 / 64). Sonra (247): G1 tüketilen 2,
+başka cihaz rezervasyon 3 / 2, ihtiyaç 1; G2 yanıt kaybında çift yok; G3 oturum açıkken geri al → REST yolu doğru, yeniden kur → 3; G4 API
+şeması bayatken onarım kaydı kalır, yeniden açılışta tamamlanır — `sonuc-178-gecis-247.txt` (**441 / 0**).
+
+### 13.3 Kapıya takılan bekleyen kayıt (K1–K4)
+Eski cihaz (1.744.221) teslim ederken kapı 1.744.247'ye çekilir; aynı cihaz 247 olarak açılır. Düzeltmeden önceki 247 derlemesi: AT001
+"inceleme" işaretli kayıt dakikalık denemede ATLANIYORDU, 75 sn'de hiç gönderilmedi (kayıp değil, ama elle "Yeniden dene" basılırsa 178
+kuruluyken sessiz kayıp) — `sonuc-kapi-bekleyen-once.txt` (176 / 20). Düzeltme: eski sürümün AT001'i güncellemeden sonra kendiliğinden
+denenir (`030` `eskiSurumKapisiReddiMi`, `100` `bekleyenleriYenidenGonder`); bekleyen rezervasyon yazması indikten sonra sunucu okunur,
+koruma yok saydıysa satır inceleme şeridine REZ178 olarak alınır (`078` `bekleyenRezYazVeDogrula`, yerel hâl saklı, günlükte güvenlik
+kaydı). Sonuç `sonuc-kapi-bekleyen-247.txt` **186 / 0**: K1 / K3 (178 yok) tüketim 1, tek kez yazıldı; K2 / K4 (178 önce kurulmuş) sunucu 0,
+şeritte REZ178, çift yok. AÇIK SINIR: 178'den önce kesilmiş fişin tüketimi fişsiz bağlanamaz → insan kararı; önlem kurulum sırası (kapı →
+eski cihazlar güncellenir → ancak sonra 178).
+
+### 13.4 180 — KISMİ denetim
+180 başlık tutarını hareketlerle ve (kur + karşı tutar varsa) kasa ayağıyla karşılaştırır. Eksik kuru, kurun doğruluğunu, karışık birimli
+toplamları, sınıf dışı ve JWT'siz yazmaları denetlemez. Güncel istemcinin kasa yazan bütün yolları (078 peşin, 265 cari kartı, 338
+Ödeme & Tahsilat, 339 banka Excel) farklı birimde kuru yazıyor ve hesap tutarı girilmeden kaydetmiyor; 210 Kasa & Banka formu
+erişilemez (`{false && …}`), çek kasa satırı yazmaz. Ekran: cari-kapanis 180'li **211 / 0**, 180'siz **212 / 0**. Uygulanmayan denetimlerin tablosu
+`182` §4.
+
+### 13.5 Son kodla koşular (1.744.247)
+| Koşu | Sonuç |
+|---|---|
+| Zincir, 247 + `pk247c180` (174 + 178 + 180, kapı 247) — `sonuc-zincir-dort-bolum.txt` | **738 geçti · 0 kaldı** (G1–G4 ve K1–K4 dahil) |
+| Zincir, 247 + `pk174k` (178 YOK) — `sonuc-zincir-247-178siz.txt` | 733 / 5 — 5 ✗ yalnız E1 "tarayıcı kapandı" anı (178'siz beklenen sınır, 238'de de aynı 5) |
+| `./yap.sh` 247 | bütün denetimler temiz; sha256 `5e7351803c0a2d251170abd9edb1b27a9ac61446d67446e5916dab8ed56b4852` |
+| `./test/kosu.sh` 247 | birim temiz, **280 / 280 AYNI** (önceki derlemede `ara-proses` FARKLI → düzeltildi, §13.1) — `sonuc-tam-kosu-1.744.247.txt` |
+| Geri dönüş 1.744.248 | 221 HTML'inden, fark yalnız sürüm satırları; sha256 `05e5426169f9fa678a97f30490cd87b97d57a9ef667eae015121b7f2c819d75b` |

@@ -4,6 +4,11 @@ Hedef (kullanıcı): stok, üretim, sipariş ve carinin aynı işlemde birbirini
 KARAR içindir: main'e birleştirme, `surum.json` değişikliği, 163 / 174 kurulumu ve canlı veri düzeltmesi YAPILMADI. Ambalaj bu kapanışa
 karıştırılmadı (223 / 224 ayrılmış, başlamadı).
 
+> **GÜNCELLEME 3 (6 Aralık, on altıncı düzen — `177` §13, `182`):** 238 / 239 TERK (B-178: 178 oturum açıkken kurulunca / geri
+> alınınca tüketim kaybı; kapıya takılan bekleyen kayıt güncellemeden sonra gönderilmiyordu). Dört bölüm adayı **1.744.247** / geri dönüş
+> **1.744.248** (221 kodu); ambalaj 249 / 250, derin 251–255; 4a kapısı 1.744.247. 163 (0a, kapı 186) ve 174 (adım 3) önkoşulları aynen.
+> 180 = KISMİ cari tutar denetimi (bütün tutar / kur hatalarını engellemez). Aşağıdaki 238 / 239 / 240–246 numaraları GEÇERSİZ.
+>
 > **GÜNCELLEME 2 (6 Aralık, on beşinci düzen — `177` §8–§12):** dört bölüm kapanışı adayı **1.744.238** / geri dönüş 239; sunucu 178
 > (rezervasyon tüketimi fişle tek işlem), 179 (cihaz sürüm izi), 180 (cari tutar denetimi) — yerel, KURULMADI. Zincir 737 / 0 (238 +
 > 174 + 178 + 180). 163 öncesine **0a** (179 izi ≥ 7 gün, eşik 1.744.186'da eşik altı yok → `min_istemci_surum`), 178 öncesine **4a** (eşik

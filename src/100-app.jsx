@@ -1017,7 +1017,8 @@ function AtolyeUygulamasi() {
     // KALICI RET KENDİLİĞİNDEN DENENMEZ (v1.744.0, kullanıcı kararı 2 Kasım): sunucu kuralının reddettiği kayıt (030 `inceleme`)
     // dakikalık / "online" denemede ATLANIR — eskiden sınırsız yeniden gönderiliyordu (t-bekleyen-red, senaryo-kalici-red).
     // "Yeniden dene" (sessiz değil) elle bir kez dener.
-    const d = Object.fromEntries(Object.entries(bekleyenYazmalariOku()).filter(([, v]) => !(sessiz && v && v.inceleme)));
+    // İstisna (v1.744.247, 030 `eskiSurumKapisiReddiMi`): ESKİ sürümün aldığı AT001 güncellemeden sonra kendiliğinden denenir.
+    const d = Object.fromEntries(Object.entries(bekleyenYazmalariOku()).filter(([, v]) => !(sessiz && v && v.inceleme && !eskiSurumKapisiReddiMi(v, SURUM))));
     const isler = [];
     if (d["stok:items"]) isler.push(tabloYaz("stok:items", "urunler", stok));
     if (d["siparis:data"]) isler.push(tabloYaz("siparis:data", "siparisler", siparisler));
@@ -1052,7 +1053,8 @@ function AtolyeUygulamasi() {
     // gönderilemezse defterde kalıyor, şerit sürüyor ve 047 bekleyen anahtarlı alanı tazelemiyordu (başka cihazın değişikliği gelmiyordu).
     if (d["cop:data"]) isler.push(tabloYaz("cop:data", "cop", cop));
     if (d["onaylar:data"]) isler.push(tabloYaz("onaylar:data", "onaylar", onaylar));
-    if (d["stokrez:data"]) isler.push(tabloYaz("stokrez:data", "stok_rezervasyonlari", stokRezervasyonlari));
+    // Rezervasyon (v1.744.247): yazma indikten sonra 178'in yok saydığı tüketim inceleme şeridine alınır (078 `bekleyenRezYazVeDogrula`).
+    if (d["stokrez:data"]) isler.push(bekleyenRezYazVeDogrula(stokRezervasyonlari));
     if (d["model:data"]) isler.push(tekilYaz("model:data", "modeller", modeller));
     if (d["cekgorsel:data"]) isler.push(tabloYaz("cekgorsel:data", "cek_gorselleri", cekGorselleri, []));
     await Promise.all(isler.map((p2) => Promise.resolve(p2).catch(() => {})));

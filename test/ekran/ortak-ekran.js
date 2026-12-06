@@ -16,7 +16,8 @@ async function ekranAc(veritabani, { mudahale = null, kullanici = "Ali", adres =
   const eposta = kullanici === "Ali" ? EPOSTA : kullaniciEpostasi(kullanici);
   const k = kopruKur({ veritabani });
   const ayar = (await k.sorgu("select row_to_json(a) as r from public.stk_ayar a"))[0].r;
-  process.env.TEST_HTML = path.join(W, "test/test.html");
+  // TEST_HTML_ZORLA (6 Aralık, kapı sınaması): aynı süreçte BAŞKA sürümün test.html'iyle aç (eski cihaz → güncelleme ölçümü).
+  process.env.TEST_HTML = process.env.TEST_HTML_ZORLA || path.join(W, "test/test.html");
   const hatalar = [];
   const { tarayici, sayfa } = await O.uygulamaAc({}, { hataYaz: false, stkAyar: ayar, adres, onceRota: async (s) => {
     // gerçek API kipinde (KOPRU_SUPABASE) sahte oturum KONMAZ: giriş ekrandan, gerçek Auth hesabıyla yapılır (girisYap)

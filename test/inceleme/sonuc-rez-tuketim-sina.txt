@@ -1,5 +1,5 @@
 NOTICE:  role "inc_istemci" has already been granted membership in role "authenticated" by role "postgres"
-rez-tuketim-sina · şablon rz178_s2 · 178 kurulu EVET · kapı 1.744.238
+rez-tuketim-sina · şablon rz247_s2 · 178 kurulu EVET · kapı 1.744.247
   yük: Üretim ÜRT · stok [["zc-deri",-3,"10001-Üretim"],["inc-bot",4,"10001-Üretim-Giriş"]] · rez [{"id":"srez-mxbwdlmy-c0xe","once":0,"sonra":3}]
 
 ■ T1 normal teslim (elle verilen 3 m ilk teslimde) + T2 aynı istek ikinci kez (yanıt kaybı)
@@ -39,7 +39,7 @@ rez-tuketim-sina · şablon rz178_s2 · 178 kurulu EVET · kapı 1.744.238
 ■ T6 koruma — uygulamanın (REST) tuketilen yazması: eski istemci kapıda, yeni istemcinin yeniden gönderdiği eski yazma etkisiz
   ✓ T6a eski istemci (1.744.229) sonradan tüketim yazar → AT001, tüketilen 3: ["AT001",3]
   ✓ T6b sürüm başlıksız yazma → AT001: "AT001"
-  ✓ T6c yeni istemcinin bekleyen eski yazması (1.744.238 başlıklı REST): satır güncellenir ama tüketilen 3 kalır: [1,3]
+  ✓ T6c yeni istemcinin bekleyen eski yazması (güncel sürüm başlıklı REST): satır güncellenir ama tüketilen 3 kalır: [1,3]
   ✓ T6d başka alan (miktar — planlama) serbest: 4: [1,4]
   ✓ T6e 178 koruması yalnız UPDATE'te; yeni üretim rezervasyonu 174 kuralıyla (KR139) — değişmedi: ["UPDATE","KR139"]
   ✓ T6f yönetici (SQL Editor, JWT yok) düzeltebilir: 0: 0
@@ -61,4 +61,15 @@ rez-tuketim-sina · şablon rz178_s2 · 178 kurulu EVET · kapı 1.744.238
   ✓ T8b aynı istek eşzamanlı: ikincisi bekler → zatenVar; tek fiş, tüketilen 3, iz tek: [true,true,1,3,"kes:3"]
   ✓ T8c iptal işlemi açıkken geç tamamlama: bekler, sonra iptal görür; tüketilen 0: [true,true,0]
 
-SONUÇ: 47 geçti, 0 kaldı
+■ T9 1.744.247 geçiş yolu — fiş 178'siz kesildi (oturumdaki eski bilgi / paket arada kuruldu), tüketim tamamla ile
+  ✓ T9a güncel değer zaten 'sonra' (3): satır atlanır, tüketilen 3 kalır (6 olmaz — çift tüketim yok), iz yok: [1,3,""]
+  ✓ T9b aynı tamamla yeniden (yanıt kaybı): yine atlanır, 3: [1,3]
+  ✓ T9c güncel değer ne 'önce' ne 'sonra' (başka cihaz 1 tüketti): fark eklenir, miktarla (3) kırpılır → 3, iz kes:2 (atlanmaz): [0,3,"kes:2"]
+  ✓ T9d hazırlık: iki fiş (ilki deri 3 çıkarır, ikincisi deri satırsız): [true,true,2]
+  ✓ T9d yalnız son fişle: son fişte deri satırı yok → KR148, hiçbir şey yazılmaz: ["KR148",0]
+  ✓ T9e rezFisler ile (ilk fiş + son fiş): 3, iz ilk fişte: [3,3,"kes:3"]
+  ✓ T9f ilk fişin isteğiyle geç tamamlama: zatenUygulandi (izi var), 3: [true,3]
+  ✓ T9g aynı rezFisler'li tamamla yeniden (yanıt kaybı): zatenUygulandi, 3: [true,3]
+  ✓ T9h rezFisler'de olmayan fiş (izsiz durumda): KR147, hiçbir şey yazılmaz: "KR147"
+
+SONUÇ: 56 geçti, 0 kaldı

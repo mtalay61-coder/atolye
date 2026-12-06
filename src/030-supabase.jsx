@@ -649,6 +649,18 @@ function kuralReddiOku(metin) {
   return { kod, mesaj, satirId: m ? m[1] : null };
 }
 
+// SÜRÜM KAPISI REDDİ GÜNCELLEMEDEN SONRA (v1.744.247, kapı sınaması K1–K4). AT001 "uygulama eski — yenileyin" de kalıcı ret gibi
+// "inceleme" işaretlenir ve dakikalık denemede ATLANIR. Ama sebebi cihazın kendi sürümüdür: aynı cihaz güncellenince (kalıcı depolar
+// yerinde) kayıt artık geçebilir — ölçüm: 1.744.221'in kapıya takılan teslim kaydı 1.744.247'ye güncellemeden sonra 75 sn'de hiç
+// gönderilmedi, yalnız "Yeniden dene"yi bekliyordu (ihtiyaç o sürece yanlış). Reddeden sürüm (mesajdaki "(1.744.221)") bugünkünden
+// ESKİYSE kayıt kendiliğinden denenir; bugünkü sürüm de reddedilirse mesaj bugünkü sürümü taşır → bir daha kendiliğinden denenmez
+// (döngü yok). Saf (birim testi).
+function eskiSurumKapisiReddiMi(v, surum) {
+  if (!v || v.kod !== "AT001") return false;
+  const m = String(v.hata || "").match(/Uygulama eski \((\d+(?:\.\d+)+)\)/);
+  return !!m && surumDahaYeniMi(String(surum || ""), m[1]);
+}
+
 // İNCELEME GEREKEN SATIRLAR (v1.744.0, kullanıcı kararı 2 Kasım: "reddedilen bu tür işlemler bekleyen kayıt defterinde sonsuz
 // otomatik tekrar döngüsüne girmemeli; yerel kayıt silinmeden kullanıcıya açık hata gösterilmeli ve inceleme gerektiren duruma
 // alınmalı"). Sunucunun kalıcı olarak reddettiği satır burada durur: { [tablo]: { [satirId]: { kod, sebep, anahtar, zaman,

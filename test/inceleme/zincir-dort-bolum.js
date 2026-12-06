@@ -192,6 +192,8 @@ async function ac(db, d, geriYukle = null) {
   // müdahale edilmez (sunucuya hiçbir şey yazılmadı) — senaryonun müdahalesi asıl yazan isteğe (fis_kes) uygulanır.
   const rezVar = (await q(db, "select to_regprocedure('public.fis_kes_rez(jsonb)') is not null v"))[0].v;
   const a = await ekranAc(db, { mudahale: async (s, k) => {
+    if (d.konsol) await s.addInitScript(() => { window.__konsol = []; for (const t of ["log", "warn", "error", "info"]) { const o = console[t].bind(console);
+      console[t] = (...a) => { try { window.__konsol.push(`${t}: ${a.map((x) => (typeof x === "string" ? x : (x && x.message) || JSON.stringify(x))).join(" ").slice(0, 300)}`); } catch (e) { /* */ } o(...a); }; } });
     await s.addInitScript(() => { window.__receteOnaySerbest = true;
       window.__iletiler = []; const gor = () => document.querySelectorAll("[data-toast]").forEach((x) => { const t = x.innerText.replace(/\s+/g, " ").trim();
         if (t && !window.__iletiler.includes(t)) window.__iletiler.push(t); });
@@ -207,7 +209,19 @@ async function ac(db, d, geriYukle = null) {
     await s.route(/\/rest\/v1\//, async (r) => {
       const istek = r.request(); const yol = istek.url().replace(/^.*\/rest\/v1\//, "").replace(/\?.*$/, "");
       if (istek.method() !== "GET" && istek.method() !== "HEAD" && !/gunluk|site_kayit|degisiklik/.test(yol)) d.yazmalar.push(`${istek.method()} ${yol}`);
-      if (/^rpc\/fis_kes(_rez)?$/.test(yol) && d.fisKes && (rezVar || yol === "rpc/fis_kes")) {   // 1.744.238: teslim 178 varsa fis_kes_rez
+      // KAPI SINAMASI (K): uygulamanın rezervasyon REST yazması yola çıkınca kanca çalışır (kapıyı yükseltir); "kes" dönerse istek düşürülür.
+      if (d.rezKanca && /^stok_rezervasyonlari/.test(yol) && istek.method() !== "GET" && istek.method() !== "HEAD") {
+        const kanca = d.rezKanca; d.rezKanca = null; const sonuc = await kanca(istek);
+        if (sonuc === "kes") { d.iz.push(`[REZ YAZMASI DÜŞTÜ] ${istek.method()} ${yol}`); return r.abort("connectionreset"); }
+        const y = await k.__yanitla(istek); d.iz.push(`[REZ YAZMASI] ${istek.method()} ${yol} → ${y.status} ${kisa(y.body, 140)}`);
+        return r.fulfill({ status: y.status, headers: y.headers, body: y.body });
+      }
+      // BAŞKA CİHAZ: yeni açılan tarayıcının sunucudan ALDIĞI rezervasyon satırları (yerel depoya yazılmadan önce de görülür)
+      if (d.rezGet && /^stok_rezervasyonlari/.test(yol) && istek.method() === "GET") {
+        const y = await k.__yanitla(istek); try { d.rezGet.push(JSON.parse(y.body)); } catch (e) { /* gövde json değil */ }
+        return r.fulfill({ status: y.status, headers: y.headers, body: y.body });
+      }
+      if (/^rpc\/fis_kes(_rez)?$/.test(yol) && d.fisKes && ((d.rezVar ?? rezVar) || yol === "rpc/fis_kes")) {   // 1.744.238: teslim 178 varsa fis_kes_rez
         let govde = ""; try { govde = JSON.parse(istek.postData() || "{}").p || {}; } catch (e) { /* gövdesiz yoklama */ }
         const tur = govde.fis ? govde.fis.tur : "yoklama";
         if (tur === "yoklama" || !govde.fis) return r.fallback();
@@ -230,7 +244,13 @@ async function ac(db, d, geriYukle = null) {
 const iletiler = (s) => s.evaluate(() => (window.__iletiler || []).map((t) => t.slice(0, 220)).join(" ‖ ")).catch(() => "");
 const iletiSifirla = (s) => s.evaluate(() => { window.__iletiler = []; }).catch(() => {});
 const defterler = (s) => s.evaluate(() => { const o = (k) => { try { return Object.keys(JSON.parse(localStorage.getItem(k) || "{}")); } catch (e) { return ["?"]; } };
-  return { bekleyen: o("bekleyen:yazma"), kayitlar: o("bekleyen:kayitlar"), inceleme: o("bekleyen:inceleme"), ucusta: localStorage.getItem("bekleyen:ucusta") || "" }; }).catch((e) => ({ hata: e.message }));
+  // bekleyen: yazma defteri anahtarları; kalıcı ret işaretlileri "(inceleme KOD)" ile (030 `bekleyenYazmaEkle` ek.inceleme). inceleme: satır
+  // düzeyi inceleme (030 INCELEME_ANAHTAR) — tablo → satır → kod.
+  let y = {}; try { y = JSON.parse(localStorage.getItem("bekleyen:yazma") || "{}"); } catch (e) { y = {}; }
+  let inc = {}; try { inc = JSON.parse(localStorage.getItem("bekleyen:inceleme") || "{}"); } catch (e) { inc = {}; }
+  return { bekleyen: Object.entries(y).map(([k, v]) => (v && v.inceleme ? `${k} (inceleme ${v.kod || "?"})` : k)), kayitlar: o("bekleyen:kayitlar"),
+    inceleme: Object.entries(inc).flatMap(([t, r]) => Object.entries(r || {}).map(([id, v]) => `${t}/${id} ${(v && v.kod) || "?"}${v && v.kayit ? " (yerel hâl saklı)" : ""}`)),
+    ucusta: localStorage.getItem("bekleyen:ucusta") || "" }; }).catch((e) => ({ hata: e.message }));
 
 async function siparisKartiAc(s) {
   await O.modulAc(s, "Sipariş"); await s.waitForTimeout(700);
@@ -442,6 +462,166 @@ async function kalemDenet(db, ad, bekKalem, bekFis) {
 }
 const emirNo = async (db) => ((await q(db, "select siparis_no from public.uretim order by siparis_no limit 1"))[0] || {}).siparis_no || "10001";
 
+// ── 178 GEÇİŞİ (G1–G3, 1.744.247 düzeltmesi B-178): paket uygulama AÇIKKEN kurulur / geri alınır; aynı oturumda (sayfa yenilenmeden) yeniden
+// teslim. İstemcinin 178 yokluğunu oturum boyunca önbellekte tutması (1.744.238) ancak yenilemeden görülür: bu yüzden ikinci teslim sekme
+// yenilenmeden, modüller arası geçişle açılan karttan yapılır. Kopyada işin elle verilen malzemesi boşaltılır (reçete oranı: çift başı 0,5 m)
+// — böylece her teslim kendi tüketimini yazar (2 çift = 1 m) ve hem kayıp (1 kalır) hem çift tüketim (3 olur) miktar sınırına (3) çarpmadan
+// görünür. Paket dosyası ve kapı eşiği istemcinin kendi dizininden / sürümünden: "önce" koşusu (ISTEMCI_DIZIN=1.744.238) kendi 178'ini
+// (eşik 1.744.238), "sonra" koşusu 1.744.247'nin 178'ini (eşik 1.744.247) kurar.
+const ISTEMCI_SURUM = (fs.readFileSync(path.join(ISTEMCI, "src/015-sabitler.jsx"), "utf8").match(/const SURUM = "([^"]+)"/) || [])[1];
+const P178 = (ad) => path.join(ISTEMCI, `stok-v2/guvenlik/178-rezervasyon-tuketim-${ad}.sql`);
+const kur178 = (db) => { psql(db, ["-qc", `update public.stk_ayar set min_istemci_surum = '${ISTEMCI_SURUM}' where id = 'tekil'`]);
+  psql(db, ["-v", "ON_ERROR_STOP=1", "-q", "-f", P178("uygula")]); };
+const geriAl178 = (db) => psql(db, ["-v", "ON_ERROR_STOP=1", "-q", "-f", P178("geri-al")]);
+const elleVerileniBosalt = (db) => psql(db, ["-qc", "update public.uretim_atamalari set ek = ek - 'verilenHammaddeler'"]);
+// Sayfa YENİLENMEDEN kart: başka modüle geç, Üretim'e dön, emri aç, teslim formunu doldur, Teslim Al.
+async function teslimAyniOturum(s, no, adet, bekleMs = 6000) {
+  await O.modulAc(s, "Sipariş"); await s.waitForTimeout(600);
+  await O.modulAc(s, "Üretim"); await s.waitForTimeout(900);
+  await s.locator("button:visible", { hasText: /^Tümü \(/ }).first().click().catch(() => {}); await s.waitForTimeout(600);
+  await s.getByText(new RegExp("^\\s*" + no + "(\\s|$)")).last().click({ timeout: 6000 }).catch(() => {}); await s.waitForTimeout(1300);
+  const dug = s.locator("[data-teslim-al]:visible").first(); if (!(await dug.count())) return "teslim formu yok";
+  const f = dug.locator("xpath=ancestor::div[.//table][1]");
+  const kutu = f.locator("tr", { hasText: "SAĞLAM" }).locator("input").first();
+  await kutu.fill(String(adet)); await kutu.blur().catch(() => {}); await s.waitForTimeout(300);
+  await dug.click(); await s.waitForTimeout(bekleMs); return "Teslim Al tıklandı (sayfa yenilenmedi)";
+}
+// Oturumun JS durumu gerçekten sürüyor mu: açılışta konan işaret yenilemede kaybolur.
+const oturumIsaretle = (s) => s.evaluate(() => { window.__oturumIsareti = "ayni-oturum"; });
+const oturumAyniMi = (s) => s.evaluate(() => window.__oturumIsareti === "ayni-oturum").catch(() => false);
+// Tüketim onarım defteri: 025 REZ_ONARIM_ANAHTAR = "bekleyen:rezTuketim" (dizi; her girdi bir fişin farkı). (İlk yazımda yanlışlıkla
+// bekleyen:kayitlar'da aranıyordu — G4 "0" gösterdi oysa yeniden açılış kaydı tamamladı; düzeltildi.)
+const rezDefteri = (s) => s.evaluate(() => { try { const b = JSON.parse(localStorage.getItem("bekleyen:rezTuketim") || "[]");
+  return Array.isArray(b) ? b.length : "?"; } catch (e) { return "?"; } }).catch(() => "?");
+// BAŞKA CİHAZ: kalıcı deposu boş yeni tarayıcı. Sunucu ölçümü + o cihazın kendi yüklediği rezervasyonun tüketileni.
+async function baskaCihaz(db, ad, etiket, bek) {
+  const d = yeniDurum(); d.rezGet = []; const b = await ac(db, d);   // yenileme yok: file:// yeniden yüklemede yerel depo düşebiliyor (ortak-ekran notu)
+  // Yeni cihaz sunucudan çektiğini yerel depoya açılış yüklemesi bitince yazar; 4 sn yetmiyordu ("bulunamadı: stokrez:data") — 30 sn'ye kadar yokla.
+  let yerel = { hata: "okunmadı" };
+  for (let i = 0; i < 30; i++) {
+    await b.sayfa.waitForTimeout(1000);
+    yerel = await b.sayfa.evaluate(async () => { try { const v = await window.storage.get("stokrez:data"); const r = JSON.parse(v.value || "[]");
+      const x = r.filter((y) => y.urunId === "zc-deri"); if (!x.length) return { hata: "zc-deri satırı yok" };
+      return { miktar: x.reduce((t, y) => t + (Number(y.miktar) || 0), 0), tuketilen: x.reduce((t, y) => t + (Number(y.tuketilen) || 0), 0) }; }
+      catch (e) { return { hata: String(e.message).slice(0, 80) }; } });
+    if (!yerel.hata) break;
+  }
+  if (yerel.hata && d.rezGet.length) {   // yerel depoda yoksa: cihazın sunucudan aldığı son liste (uygulamanın belleğine yüklenen)
+    const x = (d.rezGet[d.rezGet.length - 1] || []).filter((y) => (y.urun_id || (y.veri && y.veri.urunId) || y.urunId) === "zc-deri");
+    const sayi = (y, a) => Number(y[a] ?? (y.veri && y.veri[a])) || 0;
+    if (x.length) yerel = { kaynak: `sunucudan alınan (${d.rezGet.length} GET; depo: ${yerel.hata})`, miktar: x.reduce((t, y) => t + sayi(y, "miktar"), 0), tuketilen: x.reduce((t, y) => t + sayi(y, "tuketilen"), 0) };
+    else yerel.hata += ` · GET ${d.rezGet.length}, alan: ${Object.keys((d.rezGet[0] || [])[0] || {}).join(",").slice(0, 120)}`;
+  }
+  const m = await olc(db, ad, `${etiket} — BAŞKA CİHAZ`, bek, b.sayfa, [`başka cihazın yüklediği rezervasyon (ZC Deri): ${JSON.stringify(yerel)}`]);
+  const ok = !yerel.hata && Math.abs(yerel.tuketilen - m.o.rez_tuk) < 1e-6 && Math.abs(yerel.miktar - m.o.rez) < 1e-6;
+  if (ok) gecen += 1; else kalan += 1;
+  yaz(`      ${ok ? "✓" : "✗"} başka cihazın gördüğü rezervasyon = sunucu: miktar ${yerel.miktar}/${m.o.rez} · tüketilen ${yerel.tuketilen}/${m.o.rez_tuk} · kalan ihtiyaç ${r2((yerel.miktar || 0) - (yerel.tuketilen || 0))}`);
+  SONUC.push([ad, `${etiket} — başka cihazın rezervasyonu`, ok ? "✓ 1/1" : "✗ başka cihaz ≠ sunucu"]);
+  await b.tarayici.close(); await b.k.kapat();
+}
+// S2 (iş verildi, 6 çift ustada) + elle verilen boş: 2 çift teslim = 1 m.
+const G = {
+  T1: { tamam: 2, ustada: 4, kalanUretim: 4, rez: 3, rez_tuk: 1, kalanIht: 2, deri: 19, deri_ayr: 2, deriSerbest: 17, tuketim: -1, giris: 2, mamul: 2, iscilik: 10 },
+  T2: { tamam: 4, ustada: 2, kalanUretim: 2, rez: 3, rez_tuk: 2, kalanIht: 1, deri: 18, deri_ayr: 1, deriSerbest: 17, tuketim: -2, giris: 4, mamul: 4, iscilik: 20 },
+  T3: { tamam: 6, ustada: 0, kalanUretim: 0, rez: 3, rez_tuk: 3, kalanIht: 0, deri: 17, deri_ayr: 0, deriSerbest: 17, tuketim: -3, giris: 6, mamul: 6, iscilik: 30 },
+};
+async function gecis(db, ad, { kayip = false, geriAl = false, semaBayat = false } = {}) {
+  elleVerileniBosalt(db);
+  if (geriAl) kur178(db);   // G3: uygulama açılırken 178 KURULU
+  // G4: API şeması yenilenmez (KOPRU_SEMA_BAYAT — PostgREST önbelleği işlevi henüz görmüyor; veritabanında 178 ve koruması etkin)
+  if (semaBayat) process.env.KOPRU_SEMA_BAYAT = "1";
+  const d = yeniDurum(); let a; try { a = await ac(db, d); } finally { delete process.env.KOPRU_SEMA_BAYAT; }
+  const no = await emirNo(db); const s = a.sayfa;
+  yaz(`  istemci ${ISTEMCI_SURUM} · açılışta 178 ${geriAl ? "KURULU" : "YOK"} · teslim 2: ${await teslim(s, no, 2, 6000)} · istekler: ${d.iz.join(" | ") || "-"}`);
+  await olc(db, ad, `teslim 2 (178 ${geriAl ? "kurulu" : "yok"})`, G.T1, s);
+  await oturumIsaretle(s); d.iz.length = 0; d.yazmalar.length = 0;
+  if (geriAl) { geriAl178(db); d.rezVar = false; } else { kur178(db); d.rezVar = true; }
+  yaz(`  OTURUM AÇIKKEN 178 ${geriAl ? "GERİ ALINDI (kapı aynı kalır)" : `KURULDU (kapı ${ISTEMCI_SURUM})`}`);
+  if (kayip) { d.fisKes = "kayip"; d.kayipSay = 1; }
+  await iletiSifirla(s);
+  yaz(`  aynı oturumda teslim 2${kayip ? " (fiş yanıtı kaybolur)" : ""}: ${await teslimAyniOturum(s, no, 2)} · aynı JS oturumu ${await oturumAyniMi(s)}`);
+  await s.waitForTimeout(kayip ? 20000 : 12000);   // istemcinin yeniden deneme / onarım döngüsü
+  yaz(`  istekler: ${d.iz.join(" | ") || "-"} · yazmalar: ${d.yazmalar.filter((x) => !/rpc\/(fis_bilgi|rct_surum)/.test(x)).join(", ") || "-"} · onarım kaydı ${await rezDefteri(s)} · defterler ${JSON.stringify(await defterler(s))} · ileti: ${kisa(await iletiler(s), 300)}`);
+  if (semaBayat) {   // G4: yazma iner ama koruma yok sayar — onarım kaydı KALMALI; şema yenilenince (yeniden açılış) tamamlanmalı
+    const kayit = await rezDefteri(s);
+    const m = await olc(db, ad, "aynı oturumda ikinci teslim (178 kuruldu, API şeması BAYAT)", { tamam: 4, giris: 4, tuketim: -2, rez_tuk: 1 }, s,
+      [`onarım kaydı ${kayit} (1 olmalı: tüketim henüz sunucuda değil, kayıt bekliyor)`], { "rezervasyonun tüketileni": "şema yenilenene kadar bekleyen kayıtta" });
+    const ok = kayit === 1; if (ok) gecen += 1; else kalan += 1;
+    yaz(`      ${ok ? "✓" : "✗"} onarım kaydı korunuyor: ${kayit}`); SONUC.push([ad, "şema bayatken onarım kaydı korunur", ok ? "✓ 1/1" : `✗ kayıt ${kayit}`]);
+    const g = await s.evaluate(() => { const ls = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); ls[k] = localStorage.getItem(k); }
+      return { ls, depo: { ...(window.__depo || {}) } }; });
+    await a.tarayici.close(); await a.k.kapat(); void m;
+    const d2 = yeniDurum(); d2.konsol = !!process.env.K_TANI; const b = await ac(db, d2, g); await b.sayfa.waitForTimeout(20000);
+    yaz(`  aynı cihaz yeniden açıldı (API şeması yenilendi) · 20 sn: yazmalar ${d2.yazmalar.filter((x) => !/rpc\/(fis_bilgi|rct_surum)/.test(x)).join(", ") || "yok"} · onarım kaydı ${await rezDefteri(b.sayfa)}`);
+    await olc(db, ad, "yeniden açılış sonrası (şema yenilendi)", G.T2, b.sayfa, [`iz: ${JSON.stringify(await q(db, "select fis_id, yon, artis::float from public.rez_tuketim_iz order by id"))}`]);
+    await b.tarayici.close(); await b.k.kapat();
+    await baskaCihaz(db, ad, "şema yenilendikten sonra", G.T2);
+    return;
+  }
+  await olc(db, ad, `aynı oturumda ikinci teslim (178 ${geriAl ? "geri alındı" : "kuruldu"})`, G.T2, s, [`rezervasyon satırı: ${JSON.stringify(await q(db, "select miktar::float, tuketilen::float from public.stok_rezervasyonlari"))}`,
+    `iz: ${JSON.stringify(await q(db, "select fis_id, yon, artis::float from public.rez_tuketim_iz order by id").catch(() => "tablo yok"))}`]);
+  await baskaCihaz(db, ad, "ikinci teslimden sonra", G.T2);
+  if (geriAl) {   // G3 devamı: aynı oturumda 178 YENİDEN kurulur, kalan 2 çift teslim
+    kur178(db); d.rezVar = true; d.fisKes = null; d.iz.length = 0; await iletiSifirla(s);
+    yaz(`  OTURUM AÇIKKEN 178 YENİDEN KURULDU · kalan 2 teslim: ${await teslimAyniOturum(s, no, 2)} · aynı JS oturumu ${await oturumAyniMi(s)}`);
+    await s.waitForTimeout(12000);
+    yaz(`  istekler: ${d.iz.join(" | ") || "-"} · onarım kaydı ${await rezDefteri(s)} · ileti: ${kisa(await iletiler(s), 300)}`);
+    await olc(db, ad, "178 yeniden kuruldu, kalan 2 teslim (emir tamam)", G.T3, s);
+    await baskaCihaz(db, ad, "yeniden kurulumdan sonra", G.T3);
+  }
+  await a.tarayici.close(); await a.k.kapat();
+}
+
+// ── KAPIYA TAKILAN BEKLEYEN KAYIT (K1–K4) — eski cihaz (1.744.221, ESKI_DIZIN) teslim yapar; rezervasyon REST yazması yoldayken sunucu
+// kapısı 1.744.247'ye yükseltilir. K1/K2: yazma kapıya çarpar (AT001 → kalıcı ret, inceleme). K3/K4: yazma ağda düşer (bekleyen defter),
+// kapı yükselir, cihaz kapanır. Sonra AYNI cihaz güncellenir: 1.744.247 kapanan tarayıcının kalıcı depolarıyla (localStorage + yerel depo)
+// açılır. K2/K4'te güncellemeden ÖNCE 178 kurulur. Ölçülen: rezervasyon tüketimi kayboldu mu, çift yazıldı mı, kayıt nerede kaldı.
+const ESKI_HTML = process.env.ESKI_DIZIN ? path.join(process.env.ESKI_DIZIN, "test/test.html") : null;
+async function kapiBekleyen(db, ad, { kes = false, kur178sonra = false } = {}) {
+  if (!ESKI_HTML) { yaz("  ESKI_DIZIN verilmedi — ölçülemedi"); SONUC.push([ad, "-", "ölçülemedi: ESKI_DIZIN yok"]); return; }
+  elleVerileniBosalt(db);
+  const kapiYukselt = () => psql(db, ["-qc", "update public.stk_ayar set min_istemci_surum = '1.744.247' where id = 'tekil'"]);
+  process.env.TEST_HTML_ZORLA = ESKI_HTML;
+  const d = yeniDurum(); let a;
+  try { a = await ac(db, d); } finally { delete process.env.TEST_HTML_ZORLA; }
+  const surumEski = await a.sayfa.evaluate(() => (document.title.match(/[\d.]+$/) || [""])[0]).catch(() => "?");
+  d.rezKanca = async () => { kapiYukselt(); return kes ? "kes" : "gec"; };
+  const no = await emirNo(db);
+  yaz(`  ESKİ cihaz ${surumEski} · teslim 2 (rezervasyon yazması yoldayken kapı 1.744.247${kes ? ", yazma ağda düşer" : ""}): ${await teslim(a.sayfa, no, 2, kes ? 3000 : 7000)}`);
+  yaz(`  istekler: ${d.iz.join(" | ") || "-"} · yazmalar: ${d.yazmalar.filter((x) => !/rpc\/(fis_bilgi|rct_surum)/.test(x)).join(", ")} · defterler ${JSON.stringify(await defterler(a.sayfa))} · ileti: ${kisa(await iletiler(a.sayfa), 260)}`);
+  const g = await a.sayfa.evaluate(() => { const ls = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); ls[k] = localStorage.getItem(k); }
+    return { ls, depo: { ...(window.__depo || {}) } }; });
+  await a.tarayici.close(); await a.k.kapat();
+  const { rez_tuk: tukOnce } = (await q(db, OLCUM_SQL))[0];
+  await olc(db, ad, "eski cihaz kapandı (kapı 1.744.247)", { tamam: 2, giris: 2, tuketim: -1, deri: 19, iscilik: 10 }, null, [`rezervasyon tüketileni şu an ${tukOnce} (doğrusu 1)`],
+    { "rezervasyonun tüketileni": "yazma kapıda / yolda", "ayrılmış ≤": "" });
+  if (kur178sonra) { kur178(db); yaz("  güncellemeden ÖNCE 178 kuruldu"); }
+  const d2 = yeniDurum(); const b = await ac(db, d2, g);
+  // Bekleyen yazma defteri dakikada bir yeniden denenir (100-app `yenidenGonderRef`, 60 sn) — 25 sn yetmiyordu (ilk koşu: "yazmalar yok");
+  // 75 sn beklenir (en az bir deneme).
+  await b.sayfa.waitForTimeout(75000);
+  yaz(`  AYNI cihaz 1.744.247'ye güncellendi (kalıcı depolar taşındı) · 75 sn: istekler ${d2.iz.join(" | ") || "-"} · yazmalar ${d2.yazmalar.filter((x) => !/rpc\/(fis_bilgi|rct_surum)/.test(x)).join(", ") || "yok"} · defterler ${JSON.stringify(await defterler(b.sayfa))} · ileti: ${kisa(await iletiler(b.sayfa), 300)}`);
+  if (process.env.K_TANI) yaz(`  TANI: ${JSON.stringify(await b.sayfa.evaluate(() => ({ yazma: (localStorage.getItem("bekleyen:yazma") || "").slice(0, 700),
+    kayitlar: (localStorage.getItem("bekleyen:kayitlar") || "").slice(0, 900), oturum: Object.keys(localStorage).filter((k) => /oturum/.test(k)),
+    konsol: (window.__konsol || []).filter((x) => !/Download the React DevTools/.test(x)).slice(-40) })))}`);
+  const satir = await q(db, "select miktar::float, tuketilen::float, surum from public.stok_rezervasyonlari");
+  if (!kur178sonra) {
+    // 178 yokken: eski sürümün AT001'i güncellemeden sonra kendiliğinden denenir (030 `eskiSurumKapisiReddiMi`) → tüketim yerinde, tek kez.
+    await olc(db, ad, "güncelleme sonrası", G.T1, b.sayfa, [`rezervasyon satırı: ${JSON.stringify(satir)}`]);
+  } else {
+    // 178 kurulu: REST tüketimi koruma yok sayar — sunucuya işlenemez (fişsiz tüketim yolu yok). Beklenen: tüketim ÇİFT YAZILMAZ (0 kalır),
+    // satır İNCELEME'de (REZ178, yerel hâl saklı), defter temiz değil sessiz de değil.
+    const df = await defterler(b.sayfa);
+    await olc(db, ad, "güncelleme sonrası (178 kurulu)", { tamam: 2, giris: 2, tuketim: -1, deri: 19, rez: 3, rez_tuk: 0, mamul: 2, iscilik: 10 }, b.sayfa,
+      [`rezervasyon satırı: ${JSON.stringify(satir)}`, `inceleme: ${JSON.stringify(df.inceleme)}`], { "rezervasyonun tüketileni": "178 REST tüketimini yok sayar — insan incelemesi" });
+    const ok = (df.inceleme || []).some((x) => /^stok_rezervasyonlari\/.+ REZ178 \(yerel hâl saklı\)$/.test(x));
+    if (ok) gecen += 1; else kalan += 1;
+    yaz(`      ${ok ? "✓" : "✗"} 178'in yok saydığı tüketim inceleme şeridinde (REZ178, yerel hâl saklı): ${JSON.stringify(df.inceleme)}`);
+    SONUC.push([ad, "yok sayılan tüketim incelemede", ok ? "✓ 1/1" : "✗ incelemede yok"]);
+  }
+  await b.tarayici.close(); await b.k.kapat();
+}
+
 const SENARYO = {
   ANA: ana,
   // (a) PLAN GERİ ALMA, teslimsiz: emir silinir; bölünen kalem birleşir, bağ boşalır, rezervasyon kalkar.
@@ -540,6 +720,16 @@ const SENARYO = {
     yaz(`  defterler A ${JSON.stringify(await defterler(A.sayfa))} · B ${JSON.stringify(await defterler(B.sayfa))}`);
     await olc(db, "F", "iki cihaz aynı anda teslim (4 + 4 istendi)", BEK.S3, A.sayfa);
     await A.tarayici.close(); await B.tarayici.close(); await A.k.kapat(); await B.k.kapat(); }),
+  // 178 GEÇİŞİ (oturum açıkken): G1 kurulur → aynı oturumda teslim · G2 aynısı, ikinci teslimin yanıtı kaybolur · G3 açıkken geri alınır, sonra
+  // yeniden kurulur. Şablon 178'siz olmalı (ZINCIR_SABLON=pk174k).
+  G1: () => bozulma("G1", "s2", async (db) => gecis(db, "G1")),
+  G2: () => bozulma("G2", "s2", async (db) => gecis(db, "G2", { kayip: true })),
+  G3: () => bozulma("G3", "s2", async (db) => gecis(db, "G3", { geriAl: true })),
+  G4: () => bozulma("G4", "s2", async (db) => gecis(db, "G4", { semaBayat: true })),
+  K1: () => bozulma("K1", "s2", async (db) => kapiBekleyen(db, "K1")),
+  K2: () => bozulma("K2", "s2", async (db) => kapiBekleyen(db, "K2", { kur178sonra: true })),
+  K3: () => bozulma("K3", "s2", async (db) => kapiBekleyen(db, "K3", { kes: true })),
+  K4: () => bozulma("K4", "s2", async (db) => kapiBekleyen(db, "K4", { kes: true, kur178sonra: true })),
 };
 
 async function kapanis(db, ad, kip) {

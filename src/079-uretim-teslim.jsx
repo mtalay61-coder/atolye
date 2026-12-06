@@ -455,12 +455,18 @@ useEffect(() => {
           gunlukYaz(`Üretim teslimi: rezervasyon kaydı bulunamadı — tüketim uygulanmadı (${g.siparisNo || g.uretimId}, ${fisNo})`, "uretim", { uretimId: g.uretimId, fisNo });
           continue;
         }
-        // 178 VARSA (1.744.238): tuketilen'in tek yazarı sunucu — fark `rez_tuketim_tamamla` ile fişin satırlarına karşı doğrulanıp AYNI
-        // kuralla (güncel = önceki ise sonraki) sunucuda uygulanır; REST yazması yok sayılırdı. Yoksa 1.744.229 yolu (aşağıda).
-        if (rezSunucuYolu() !== false) {
-          let t = null;
-          try { t = await supabaseIstek("rpc/rez_tuketim_tamamla", { method: "POST", body: JSON.stringify({ p: { istek: g.istek, rez: rezFarkYuku(g.fark) } }) }); }
-          catch (e) { if (!sunucuIslevYokMu(e)) { gunlukYaz(`Üretim teslimi: rezervasyon tüketimi tamamlanamadı (${g.siparisNo || g.uretimId}, ${fisNo}): ${String((e && e.message) || e).slice(0, 160)}`, "uretim", { uretimId: g.uretimId, fisNo }); if (e && e.kaliciRet) rezTuketimOnarimSil(g.istek); continue; } }
+        // 178 VARSA: tuketilen'in tek yazarı sunucu — fark `rez_tuketim_tamamla` ile fişin satırlarına karşı doğrulanıp AYNI kuralla
+        // sunucuda uygulanır (REST yazması yok sayılırdı). 1.744.247: oturumun son bildiğine bakılmaz, HER turda denenir (078 PAKET DEĞİŞİMİ);
+        // işlev yoksa (null) 1.744.229 yolu (aşağıda).
+        {
+          let t = null, hata = false;
+          try { t = await rezTuketimTamamlaGonder(g.istek, g.fark, g.rezFisler); }
+          catch (e) {
+            hata = true;
+            gunlukYaz(`Üretim teslimi: rezervasyon tüketimi tamamlanamadı (${g.siparisNo || g.uretimId}, ${fisNo}): ${String((e && e.message) || e).slice(0, 160)}`, "uretim", { uretimId: g.uretimId, fisNo });
+            if (e && e.kaliciRet) rezTuketimOnarimSil(g.istek);   // sunucu kuralı reddetti (KR146–149): yeniden denemek sonucu değiştirmez
+          }
+          if (hata) continue;   // ağ / geçici hata: girdi kalır, sonraki tur
           if (t) {
             rezSunucuSatirlariniUygula(t.rez, g.istek);
             gunlukYaz(`Üretim teslimi: rezervasyon tüketimi sunucuda ${t.zatenUygulandi ? "zaten uygulanmış" : "tamamlandı"} (${g.siparisNo || g.uretimId}, ${fisNo})`, "uretim", { uretimId: g.uretimId, fisNo });
@@ -469,10 +475,13 @@ useEffect(() => {
         }
         setStokRezervasyonlari((onceki) => {
           const guncel = rezTuketimFarkiniUygula(onceki, g.fark);
-          if (guncel !== onceki) yazimiIzle(tabloYaz("stokrez:data", "stok_rezervasyonlari", guncel), "Stok rezervasyonları", guncel);
+          // 1.744.247: girdi yazma sunucuya ULAŞINCA ve ETKİLİ olunca silinir (078 `rezYazmasiEtkiliMi`): bekleyen deftere düşerse ya da 178
+          // koruması yok saydıysa (yerel liste zaten "sonra"da olsa bile) kalır; sonraki tur — 178 görünür olunca sunucuda tamamlanır.
+          if (guncel !== onceki) yazimiIzle(tabloYaz("stokrez:data", "stok_rezervasyonlari", guncel), "Stok rezervasyonları", guncel)
+            .then(async (s) => { if (s && s.ok !== false && await rezYazmasiEtkiliMi(g.fark)) rezTuketimOnarimSil(g.istek); });
+          else rezYazmasiEtkiliMi(g.fark).then((e) => { if (e) rezTuketimOnarimSil(g.istek); });
           return guncel;
         });
-        rezTuketimOnarimSil(g.istek);
         gunlukYaz(`Üretim teslimi: rezervasyon tüketimi tamamlandı (${g.siparisNo || g.uretimId}, ${fisNo})`, "uretim", { uretimId: g.uretimId, fisNo });
       }
     } finally { rezCozumSuruyorRef.current = false; }
@@ -503,7 +512,9 @@ const uretimTeslimSunucuyaKes = useCallback(async ({ hazirlik, siparis, atamaId,
   // REZERVASYON TÜKETİMİ (1.744.238, 178): fark fişle AYNI sunucu işleminde gider (078 `fisKesGonder` → `fis_kes_rez`); yanıt kaybolup tarayıcı
   // kapansa da sunucu tam — başka cihaz doğru rezervasyonu görür. Defter (Z3, 025 `rezTuketimOnarimEkle`) yalnız sunucuda 178 olduğu henüz
   // BİLİNMİYORSA ya da YOKSA tutulur (1.744.229 yolu: fiş yanıtından sonra ayrı yazma; açılıştaki tur tamamlar).
-  if (rezFarki && rezFarki.length && rezSunucuYolu() !== true) rezTuketimOnarimEkle({ istek: yuk.istek, fark: rezFarki, uretimId: siparis.id, siparisNo: siparis.siparisNo });
+  // 1.744.247: defter HER ZAMAN tutulur (oturumun "178 var" bilgisi bayat olabilir — 178 geri alınmış olabilir); sunucu farkı aynı işlemde
+  // uygularsa yanıtla silinir (`rezSunucuSatirlariniUygula`).
+  if (rezFarki && rezFarki.length) rezTuketimOnarimEkle({ istek: yuk.istek, fark: rezFarki, uretimId: siparis.id, siparisNo: siparis.siparisNo });
   try {
     r = await fisKesGonder(yuk, { rez: rezFarki });
   } catch (e) {
@@ -522,7 +533,21 @@ const uretimTeslimSunucuyaKes = useCallback(async ({ hazirlik, siparis, atamaId,
     kayitlar: [sunucuFisKaydi(yuk, no, stokHareketleri, cariHareketleri)],
   });
   if (r.rezSunucu) rezSunucuSatirlariniUygula(r.rez, yuk.istek);
-  else stokRezervasyonuYaz(yuk.istek);
+  else if (rezFarki && rezFarki.length) {
+    // FİŞ 178'SİZ YOLDAN KESİLDİ (o an `fis_kes_rez` yoktu): fark önce sunucuya (078 `rezTuketimTamamlaGonder`) — 178 arada kurulduysa orada
+    // doğrulanıp uygulanır; işlev yoksa REST yazması. Başka hata: defter girdisi kalır, açılış / dakikalık tur tamamlar.
+    let t = null, hata = null;
+    try { t = await rezTuketimTamamlaGonder(yuk.istek, rezFarki); } catch (e) { hata = e; }
+    // AĞ / GEÇİCİ HATA DA REST YOLUNA GİDER (1.744.247, tam koşu `ara-proses`): eskiden yalnız defter girdisi kalıyordu — yerel liste farkı hiç
+    // almıyor (ekranda ihtiyaç bayat), 178 yoksa da sonraki tur yerel liste "sonra"ya geçmeden REST yazmazdı. Şimdi 1.744.229'daki gibi:
+    // yerel liste güncellenir, yazma bekleyen deftere girer; girdi yazma ETKİLİ olana dek kalır. 178 kuruluysa REST yok sayılır, tur
+    // `rez_tuketim_tamamla`yı yeniden dener (sunucu zaten "sonra"da olan satırı atlar → çift tüketim yok).
+    if (t) rezSunucuSatirlariniUygula(t.rez, yuk.istek);
+    else {
+      if (hata) gunlukYaz(`Üretim teslimi: rezervasyon tüketimi sunucuda tamamlanamadı, ayrı yazmayla gidiyor (${siparis.siparisNo}, ${r.fisNo}): ${String((hata && hata.message) || hata).slice(0, 160)}`, "uretim", { uretimId: siparis.id, fisNo: r.fisNo });
+      stokRezervasyonuYaz(yuk.istek);
+    }
+  } else stokRezervasyonuYaz(yuk.istek);
   gunlukYaz(`Üretim teslimi: ${siparis.siparisNo} → ${no}`, "uretim", { uretimId: siparis.id, atamaId, fisNo: no });
   // KART ETKİSİ KALICI (Ç4, 025 `anaSatirOnarimEkle`): ana satır yazması yoldayken sayfa kapanır ve arada başka cihaz kartı değiştirirse
   // açılıştaki yeniden gönderim çakışır; teslimin kart etkisi bu listeden sunucunun güncel kaydı üzerine yeniden uygulanır (aşağıda efekt).
@@ -1321,12 +1346,16 @@ const uretimProsesAtamaTeslimAl = useCallback((uretimId, prosesAdi, atamaId, son
   // GÜNCEL LİSTEYE FARK OLARAK (v1.713.1, 020 rezervasyonFarkiniUygula): kapanış listesi bayatsa (az önce silinen
   // üretimin satırları) bütün listeyi yazmak o satırları buluta geri getiriyordu.
   // `istek` (sunucu yolu): tablo yazması bekleyen deftere alındıktan sonra teslimin rezervasyon defteri girdisi silinir (Z3).
+  // 1.744.247: defter girdisi yazma sunucuya ULAŞINCA silinir (eskiden deftere alınınca siliniyordu: bekleyen yazma 178 kurulduktan sonra
+  // gidince tüketimi yok sayılıyor, girdi de silinmiş olduğundan kayboluyordu). Düşerse girdi kalır; 079 turu tamamlar.
   const stokRezervasyonuYaz = (istek) => {
     if (nextStokRez === stokRezervasyonlari) { if (istek) rezTuketimOnarimSil(istek); return; }
+    const fark = rezTuketimFarki(stokRezervasyonlari, nextStokRez);   // 1.744.247: girdi yalnız yazma ETKİLİYSE silinir (078 `rezYazmasiEtkiliMi`)
     setStokRezervasyonlari((onceki) => {
       const guncel = rezervasyonFarkiniUygula(onceki, stokRezervasyonlari, nextStokRez);
-      if (guncel !== onceki) yazimiIzle(tabloYaz("stokrez:data", "stok_rezervasyonlari", guncel), "Stok rezervasyonları", guncel);
-      if (istek) rezTuketimOnarimSil(istek);
+      if (guncel !== onceki) yazimiIzle(tabloYaz("stokrez:data", "stok_rezervasyonlari", guncel), "Stok rezervasyonları", guncel)
+        .then(async (s) => { if (istek && s && s.ok !== false && await rezYazmasiEtkiliMi(fark)) rezTuketimOnarimSil(istek); });
+      else if (istek) rezYazmasiEtkiliMi(fark).then((e) => { if (e) rezTuketimOnarimSil(istek); });
       return guncel;
     });
   };
