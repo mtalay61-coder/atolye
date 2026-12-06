@@ -104,6 +104,7 @@ A adımında çalıştırılır, sonuçlar 185'e eklenir. 163 öncesi sonuçlar 
 | Sorgu | 163 sonrası bakılacak | Bulgu olursa |
 |---|---|---|
 | `164` | "0 PARMAK İZİ" R18 gövdesi; "1 ÖZET" — R17 döneminde yazılmış teslimlerde tüketim yuvarlama farkı (hammadde × renk × ölçü) | listelenir; geçmiş fiş DÜZELTİLMEZ (163 yalnız yeni teslimi etkiler) |
+| → **164 SONUCU (6 Aralık)** | 0 PARMAK İZİ: "Paket R 18 · md5 03c1278f… — 163 R18 gövdesi (kurulu)". **1 ÖZET, 3 YAZILMAMIŞ, 4 FARKLI SATIR, 5 UZUN KATSAYI: satır YOK.** 2 HARİÇ: 6 satır (Aksesuar, Astar Dana, Deri ×2, Koli, Kutu), hepsi "elle verilen", hepsi 2026-12-06 | Bulgu yok. SINIR: reçeteden hesaplanan tüketim satırı canlıda hiç yok (tek teslimin bütün hammaddesi elle verilmiş); bu yüzden tarama "yuvarlama farkı yok" der ama ortak kuralı canlı veride SINAMIŞ olmaz. İlk reçeteden hesaplanan teslim F adımında olur |
 | `175` | P / S / C kontrolleri; `fis_gece_denetimi` | listelenir; nedeni salt okur incelenir |
 | `171` | hareketsiz teslim sınıfları | listelenir |
 | `180-…-siniflama` | yeni fişlerle sınıf × kural sayımı | listelenir; 180 geçmişi engellemez |
