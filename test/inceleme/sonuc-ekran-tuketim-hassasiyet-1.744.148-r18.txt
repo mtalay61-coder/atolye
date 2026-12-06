@@ -1,0 +1,67 @@
+ekran-tuketim-hassasiyet · istemci 1.744.148 (kural sunucudan: R ≥ 18 ortak kural, R17 eski) · Paket R sürüm 18 · şablon b17_156_r18 · birleşim: kesin
+  doğru (8 çift): {"KOLI":1,"BANT":0.032,"ETIKET":0.5,"TUTKAL":0.333336,"KUTU":1,"IP":0.024}
+
+■ S1 · 8 ÇİFT TEK TESLİM (atama verilensiz — atölye / barkod yolu)
+  teslim: ÜRT-261205001 · S1 tüm prosesler tamamlandı — mamul stoğa eklendi
+  tüketim: {"KOLI":1,"BANT":0.032,"ETIKET":0.5,"TUTKAL":0.333336,"KUTU":1,"IP":0.024}
+  doğrudan fark: YOK
+  ✓ S1 · kabul: tek fiş, mamul +8
+
+■ S2 · BEDENLER AYRI (5 teslim: 36, 37, 38, 39, 40)
+  36 teslim: ÜRT-261205002 · 8 adetlik atama teslim alındı (KOLI -0.125 ad [0.125×1 (36)], BANT -0.004 mt [0.004×1 (36)], ETIKET -0.0
+  37 teslim: ÜRT-261205003 · 7 adetlik atama teslim alındı (KOLI -0.25 ad [0.125×2 (37)], BANT -0.008 mt [0.004×2 (37)], ETIKET -0.12
+  38 teslim: ÜRT-261205004 · 5 adetlik atama teslim alındı (KOLI -0.25 ad [0.125×2 (38)], BANT -0.008 mt [0.004×2 (38)], ETIKET -0.12
+  39 teslim: ÜRT-261205005 · 3 adetlik atama teslim alındı (KOLI -0.25 ad [0.125×2 (39)], BANT -0.008 mt [0.004×2 (39)], ETIKET -0.12
+  40 teslim: ÜRT-261205006 · S2 tüm prosesler tamamlandı — mamul stoğa eklendi
+  tüketim: {"KOLI":1,"BANT":0.032,"ETIKET":0.5,"TUTKAL":0.333336,"KUTU":1,"IP":0.024}
+  doğrudan fark: YOK
+  ✓ S2 · kabul: 5 fiş, mamul +8
+
+■ S3 · KISMİ 3 + 5; ikinci teslimde bağlantı hatası → yeniden deneme
+  1. teslim (36:1, 37:1, 38:1): ÜRT-261205007 · 8 adetlik atama teslim alındı (KOLI -0.375 ad [0.125×1 (36) + 0.125×1 (37) + 0.125×1 (38)], BANT -0.012 
+  1. teslimden sonra: {"KOLI":0.375,"BANT":0.012,"ETIKET":0.1875,"TUTKAL":0.125001,"KUTU":0.375,"IP":0.009}
+  2. teslim, bağlantı hatası: Teslim kaydedilemedi — hiçbir değişiklik yapılmadı (Failed to fetch — POST rpc/fis_kes · gövde 17 KB · adres 11 karakter
+  ✓ S3a · bağlantı hatası: stok ve fiş değişmedi
+  2. teslim yeniden: ÜRT-261205008 · S3 tüm prosesler tamamlandı — mamul stoğa eklendi
+  tüketim: {"KOLI":1,"BANT":0.032,"ETIKET":0.5,"TUTKAL":0.333336,"KUTU":1,"IP":0.024}
+  doğrudan fark: YOK
+  ✓ S3b · iki geçerli fiş, mamul +8 (yeniden deneme tek kez yazıldı)
+
+■ S4 · İŞİ VER EKRANDAN (verilen = reçete beklentisi), tek teslim 8
+  iş verilirken yazılan verilen: {"IP":0.024,"BANT":0.032,"KOLI":1,"KUTU":1,"ETIKET":0.5,"TUTKAL":0.333336}
+  teslim: ÜRT-261205009 · S4 tüm prosesler tamamlandı — mamul stoğa eklendi
+  tüketim: {"KOLI":1,"BANT":0.032,"ETIKET":0.5,"TUTKAL":0.333336,"KUTU":1,"IP":0.024}
+  doğrudan fark: YOK
+  ✓ S4 · kabul: tek fiş, mamul +8
+
+■ S5 · ELLE VERİLEN FAZLA + ARTAN İADE (KOLI verilen 1,125 → artan 0,125 ön dolu; BANT verilen 0,0333333 → artan 0,0013333)
+  teslim: ÜRT-261205010 · S5 tüm prosesler tamamlandı — mamul stoğa eklendi — artan stoğa döndü: KOLI 0.125 ad, BANT 0.001333 mt
+  satırlar (çıkış ve iade): BANT -0.033333 0.001333 · ETIKET -0.5 · IP -0.024 · KOLI -1.125 0.125 · KUTU -1 · TUTKAL -0.333336
+  tüketim: {"KOLI":1,"BANT":0.032,"ETIKET":0.5,"TUTKAL":0.333336,"KUTU":1,"IP":0.024}
+  doğrudan fark: YOK
+
+■ S6 · TEK TESLİM + GERİ ALMA
+  teslim: ÜRT-261205011 · S6 tüm prosesler tamamlandı — mamul stoğa eklendi
+  teslimden sonra: {"KOLI":1,"BANT":0.032,"ETIKET":0.5,"TUTKAL":0.333336,"KUTU":1,"IP":0.024}
+  geri al: "Kesim" için 8 adetlik teslim alma işlemi geri alındı — hammadde ve işçilik geri alındı
+  ✓ S6 · geri alma: geçerli hareket kalmadı (her hammadde 0), mamul 0, fiş iptal
+
+■ KARŞILAŞTIRMA (aynı varyant, aynı 8 çift)
+  KOLI    doğru 1         S1 1         S2 1         S3 1         S4 1         S5(net) 1         S6 1
+  BANT    doğru 0.032     S1 0.032     S2 0.032     S3 0.032     S4 0.032     S5(net) 0.032     S6 0.032
+  ETIKET  doğru 0.5       S1 0.5       S2 0.5       S3 0.5       S4 0.5       S5(net) 0.5       S6 0.5
+  TUTKAL  doğru 0.333336  S1 0.333336  S2 0.333336  S3 0.333336  S4 0.333336  S5(net) 0.333336  S6 0.333336
+  KUTU    doğru 1         S1 1         S2 1         S3 1         S4 1         S5(net) 1         S6 1
+  IP      doğru 0.024     S1 0.024     S2 0.024     S3 0.024     S4 0.024     S5(net) 0.024     S6 0.024
+  ✓ S1 · SONRA: her hammaddede tüketim DOĞRU değere eşit (fark yok)
+  ✓ S2 · SONRA: her hammaddede tüketim DOĞRU değere eşit (fark yok)
+  ✓ S3 · SONRA: her hammaddede tüketim DOĞRU değere eşit (fark yok)
+  ✓ S4 · SONRA: her hammaddede tüketim DOĞRU değere eşit (fark yok)
+  ✓ S5 · SONRA: her hammaddede tüketim DOĞRU değere eşit (fark yok)
+  ✓ S6 · SONRA: her hammaddede tüketim DOĞRU değere eşit (fark yok)
+  ✓ SONRA · BANT 1 çiftlik bedende de düşüldü (S1'de 5 BANT satırı; eksik düşüm yok)
+  ✓ SONRA · istemci ve sunucu aynı sonucu yazdı (bütün teslimler kabul; yukarıdaki fiş denetimleri)
+  bütün hammaddelerin stok varyant toplamı (açılış 100): {"BANT":99.84,"ETIKET":97.5,"IP":99.88,"KOLI":95,"KUTU":95,"TUTKAL":98.33332}
+
+  sayfa hatası: []
+SONUÇ: 14 geçti · 0 kaldı

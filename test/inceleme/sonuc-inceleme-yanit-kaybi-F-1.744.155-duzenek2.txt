@@ -1,0 +1,39 @@
+# İNCELEME · ekran-yanit-kaybi.js senaryo F · istemci 1.744.155 · F düzeneği düzeltildi (ağ yenilemeyle düzelir, F4 80 sn) · Paket R 17 (şablon b17_156) · gerçek PostgreSQL + Chromium · 5 Aralık 2026
+# komut: IZ=1 ISTEMCI_DIZIN=<1.744.155 ağacı> node test/inceleme/ekran-yanit-kaybi.js F · kimlikler sınama fikstürüdür
+
+
+F başlangıç: {"teslim":0,"stok_hareket":0,"iscilik":0,"ana_satir":"Kesim/false/false","bot_surum":2,"atama_toplam":1}
+
+■ F1 · K1 teslim; alt kayıt RPC'si düşüyor, yeniden deneme penceresinde (1,8 sn)
+  sunucu K1: {"teslim":0,"stok_hareket":0,"iscilik":0,"ana_satir":"Tamamlandı/true/true","bot_surum":3,"atama_toplam":1}
+  yerel K1: atama 1 (teslim 1) · mamul hareketi 5 · işçilik 1 · bekleyen defter [cari:data, stok:items, uretim:siparisler] · kayıt defteri [cariler, uretim, urunler]
+  barkod günlüğü: K1 · Kesim · 8 çift · Cihazda bekliyor — yeniden okutmayın (teslim bu cihazda kayıtlı; bağlantı gelince kendiliğinden gönderilecek) ‖ Hassas Usta girdi
+  FİŞ DEFTERİ K1: K1-Kesim-Giriş → [hrk-mxaejltt-bchs,hrk-mxaejltt-bx11,hrk-mxaejltt-ka98,hrk-mxaejltt-lt0m,hrk-mxaejltt-tigd]
+  KİMLİK K1: sunucu stk_hareket [] · uretim_atamalari [th-k1-a] · car_hareket [] · yerel mamul hareketleri [hrk-mxaejltt-bchs,hrk-mxaejltt-tigd,hrk-mxaejltt-lt0m,hrk-mxaejltt-bx11,hrk-mxaejltt-ka98]
+  bildirim: K1 · Cihazda bekliyor — yeniden okutmayın. Teslim bu cihazda kayıtlı, buluta henüz gitmedi; bağlantı gelince kendiliğinden gönderilecek.
+  yazma istekleri: → PATCH urunler hedef=ekr-bot koşul surum=2 yeni surum=3 kayıtlar=[ekr-bot,koli36,koli37,koli38,koli39,koli40,bant36,bant37,bant38,bant39,bant40,etiket36,…] · PATCH urunler 200 · → POST rpc/lst_yaz kayıtlar=[K1-Kesim-Giriş,hrk-mxaejltt-bchs,hrk-mxaejltt-tigd,hrk-mxaejltt-lt0m,hrk-mxaejltt-bx11,hrk-mxaejltt-ka98] · → PATCH cariler hedef=th-usta koşul surum=3 yeni surum=4 kayıtlar=[th-usta] · POST rpc/lst_yaz 200 · PATCH cariler 200 · → PATCH uretim hedef=th-k1 koşul surum=1 yeni surum=2 kayıtlar=[th-k1] · PATCH uretim 200 · → POST rpc/fis_yaz kayıtlar=[hrk-mxaejltt-bchs,hrk-mxaejltt-tigd,hrk-mxaejltt-lt0m,hrk-mxaejltt-bx11,hrk-mxaejltt-ka98,hrk-mxaejltt-gdnd,th-k1-a] · POST rpc/fis_yaz DÜŞTÜ · → POST rpc/fis_yaz kayıtlar=[hrk-mxaejltt-bchs,hrk-mxaejltt-tigd,hrk-mxaejltt-lt0m,hrk-mxaejltt-bx11,hrk-mxaejltt-ka98,hrk-mxaejltt-gdnd,th-k1-a] · POST rpc/fis_yaz DÜŞTÜ · → POST rpc/fis_yaz kayıtlar=[hrk-mxaejltt-bchs,hrk-mxaejltt-tigd,hrk-mxaejltt-lt0m,hrk-mxaejltt-bx11,hrk-mxaejltt-ka98,hrk-mxaejltt-gdnd,th-k1-a] · POST rpc/fis_yaz DÜŞTÜ · → POST rpc/fis_yaz kayıtlar=[hrk-mxaejltt-bchs,hrk-mxaejltt-tigd,hrk-mxaejltt-lt0m,hrk-mxaejltt-bx11,hrk-mxaejltt-ka98,hrk-mxaejltt-gdnd,th-k1-a] · POST rpc/fis_yaz DÜŞTÜ
+
+■ F2 · sayfa yenilendi (yazma sonucu gelmeden), ağ düzeldi
+  sunucu K1: {"teslim":1,"stok_hareket":5,"iscilik":1,"ana_satir":"Tamamlandı/true/true","bot_surum":4,"atama_toplam":1}
+  yerel K1: atama 1 (teslim 1) · mamul hareketi 5 · işçilik 1 · bekleyen defter [] · kayıt defteri []
+  barkod günlüğü: —
+  FİŞ DEFTERİ K1: K1-Kesim-Giriş → [hrk-mxaejltt-bchs,hrk-mxaejltt-bx11,hrk-mxaejltt-ka98,hrk-mxaejltt-lt0m,hrk-mxaejltt-tigd]
+  KİMLİK K1: sunucu stk_hareket [hrk-mxaejltt-bchs,hrk-mxaejltt-bx11,hrk-mxaejltt-ka98,hrk-mxaejltt-lt0m,hrk-mxaejltt-tigd] · uretim_atamalari [th-k1-a✓] · car_hareket [hrk-mxaejltt-gdnd] · yerel mamul hareketleri [hrk-mxaejltt-bchs,hrk-mxaejltt-tigd,hrk-mxaejltt-lt0m,hrk-mxaejltt-bx11,hrk-mxaejltt-ka98]
+  bildirim: Bekleyen kayıtların hepsi buluta gönderildi
+  yazma istekleri: → PATCH urunler hedef=ekr-bot koşul surum=3 yeni surum=4 kayıtlar=[ekr-bot,koli36,koli37,koli38,koli39,koli40,bant36,bant37,bant38,bant39,bant40,etiket36,…] · → PATCH urunler hedef=h-koli koşul surum=1 yeni surum=2 kayıtlar=[h-koli] · → PATCH urunler hedef=h-bant koşul surum=1 yeni surum=2 kayıtlar=[h-bant] · → PATCH urunler hedef=h-etiket koşul surum=1 yeni surum=2 kayıtlar=[h-etiket] · → PATCH urunler hedef=h-tutkal koşul surum=1 yeni surum=2 kayıtlar=[h-tutkal] · → PATCH urunler hedef=h-kutu koşul surum=1 yeni surum=2 kayıtlar=[h-kutu] · → PATCH uretim hedef=th-k1 koşul surum=2 yeni surum=3 kayıtlar=[th-k1] · → PATCH cariler hedef=th-usta koşul surum=4 yeni surum=5 kayıtlar=[th-usta] · PATCH urunler 200 · PATCH urunler 200 · PATCH urunler 200 · PATCH urunler 200 · PATCH urunler 200 · PATCH urunler 200 · PATCH uretim 200 · PATCH cariler 200 · → PATCH urunler hedef=h-ip koşul surum=1 yeni surum=2 kayıtlar=[h-ip] · → POST rpc/alt_yaz kayıtlar=[th-k1-a] · → POST rpc/car_yaz kayıtlar=[hrk-mxaejltt-gdnd] · PATCH urunler 200 · → POST rpc/stk_yaz kayıtlar=[hrk-mxaejltt-bchs,hrk-mxaejltt-tigd,hrk-mxaejltt-lt0m,hrk-mxaejltt-bx11,hrk-mxaejltt-ka98,a-h-koli,a-h-bant,a-h-etiket,a-h-tutkal,a-h-kutu,a-h-ip] · POST rpc/car_yaz 200 · POST rpc/alt_yaz 200 · POST rpc/stk_yaz 200
+
+■ F3 · K1 yeniden okutuldu
+  sunucu K1: {"teslim":1,"stok_hareket":5,"iscilik":1,"ana_satir":"Tamamlandı/true/true","bot_surum":4,"atama_toplam":1}
+  yerel K1: atama 1 (teslim 1) · mamul hareketi 5 · işçilik 1 · bekleyen defter [] · kayıt defteri []
+  barkod günlüğü: K1: bütün prosesler bitmiş ‖ Hassas Usta girdi
+  FİŞ DEFTERİ K1: K1-Kesim-Giriş → [hrk-mxaejltt-bchs,hrk-mxaejltt-bx11,hrk-mxaejltt-ka98,hrk-mxaejltt-lt0m,hrk-mxaejltt-tigd]
+  KİMLİK K1: sunucu stk_hareket [hrk-mxaejltt-bchs,hrk-mxaejltt-bx11,hrk-mxaejltt-ka98,hrk-mxaejltt-lt0m,hrk-mxaejltt-tigd] · uretim_atamalari [th-k1-a✓] · car_hareket [hrk-mxaejltt-gdnd] · yerel mamul hareketleri [hrk-mxaejltt-bchs,hrk-mxaejltt-tigd,hrk-mxaejltt-lt0m,hrk-mxaejltt-bx11,hrk-mxaejltt-ka98]
+  yazma istekleri: yok
+
+■ F4 · 80 sn sonra (dakikalık gönderim)
+  sunucu K1: {"teslim":1,"stok_hareket":5,"iscilik":1,"ana_satir":"Tamamlandı/true/true","bot_surum":4,"atama_toplam":1}
+  yerel K1: atama 1 (teslim 1) · mamul hareketi 5 · işçilik 1 · bekleyen defter [] · kayıt defteri []
+  barkod günlüğü: K1: bütün prosesler bitmiş ‖ Hassas Usta girdi
+  FİŞ DEFTERİ K1: K1-Kesim-Giriş → [hrk-mxaejltt-bchs,hrk-mxaejltt-bx11,hrk-mxaejltt-ka98,hrk-mxaejltt-lt0m,hrk-mxaejltt-tigd]
+  KİMLİK K1: sunucu stk_hareket [hrk-mxaejltt-bchs,hrk-mxaejltt-bx11,hrk-mxaejltt-ka98,hrk-mxaejltt-lt0m,hrk-mxaejltt-tigd] · uretim_atamalari [th-k1-a✓] · car_hareket [hrk-mxaejltt-gdnd] · yerel mamul hareketleri [hrk-mxaejltt-bchs,hrk-mxaejltt-tigd,hrk-mxaejltt-lt0m,hrk-mxaejltt-bx11,hrk-mxaejltt-ka98]
+  yazma istekleri: yok

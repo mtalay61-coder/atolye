@@ -90,6 +90,7 @@ const UYGULAMA_DIS_ANAHTARLARI = new Set([
   "firma:gorunum", "oturum:aktif", "bekleyen:yazma", "bekleyen:kayitlar", "tanimlar:acikBasliklar", "tanim:silinenler",
   "gorunum:boyut", "ustMenu:kademe", "mobil:duzen", "cari:ekstre-sade", "siparis:barkodPaneli", "github:token", "github:ayar",
   "oturum:sonEtkinlik", "etiket:kaydirma", "cihaz:kimlik", "tanimlar:bekleyen-taban",
+  "bekleyen:ucusta", "bekleyen:yazim", "bekleyen:anaSatirOnarim",   // v1.744.172 (025)
 ]);
 
 function depoKullanimi() {

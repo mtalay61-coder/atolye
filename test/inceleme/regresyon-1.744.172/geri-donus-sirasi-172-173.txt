@@ -1,0 +1,58 @@
+geri-donus-sirasi · şablon b17_156_r18 (R17 + 156 + 163 kurulu) · aday 1.744.172: /tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/th · geri dönüş 1.744.173: /tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/gd173
+  ✓ başlangıç: rct_surum 18 (163 kurulu)
+■ ADIM 1 · 1.744.172 + R18: İşi Ver + Teslim Al (C1) — ortak kural (6 hane)
+ekran-tuketim-hassasiyet · istemci 1.744.172 (kural sunucudan: R ≥ 18 ortak kural, R17 eski) · Paket R sürüm 18 · şablon b17_156_r18 · birleşim: kesin
+■ 1.744.172 İŞİ VER · C1 · Paket R 18
+  işe yazılan verilen: {"BANT":0.032,"ETIKET":0.5,"IP":0.024,"KOLI":1,"KUTU":1,"TUTKAL":0.333336}
+  ✓ C1 · iş verildi, verilen her hammaddede yazılı
+SONUÇ: 1 geçti · 0 kaldı
+ekran-tuketim-hassasiyet · istemci 1.744.172 (kural sunucudan: R ≥ 18 ortak kural, R17 eski) · Paket R sürüm 18 · şablon b17_156_r18 · birleşim: kesin
+■ 1.744.172 TESLİM AL · C1 · Paket R 18 · beklenen: kesin
+  teslim: ÜRT-261205001 · C1 tüm prosesler tamamlandı — mamul stoğa eklendi
+  tüketim: {"KOLI":1,"BANT":0.032,"ETIKET":0.5,"TUTKAL":0.333336,"KUTU":1,"IP":0.024}
+  ✓ C1 · işteki verilen miktarlar teslimde DEĞİŞMEDİ (yeniden hesaplanmadı)
+  ✓ C1 · kabul; tüketim = işteki verilen (6 hane — olduğu gibi)
+SONUÇ: 2 geçti · 0 kaldı
+  ✓ 1.744.172 + R18 C1 aşamaları geçti
+  ✓ parmak izi okunabildi
+  parmak izi (adım 1 sonu, 28 satır): 1882a9a1706e…
+■ ADIM 2 · 163 GERİ AL → Paket R 17
+  ✓ 163 geri al hatasız
+  ✓ rct_surum 17
+  ✓ geri alma geçmiş satırları DEĞİŞTİRMEDİ (adım 1 parmak izi aynı)
+■ ADIM 3 · 1.744.172 + R17 (geri alınmış sunucu, aynı veritabanı): İşi Ver + Teslim Al (C2) — sunucudan R17 okur, eski kural (2 hane)
+ekran-tuketim-hassasiyet · istemci 1.744.172 (kural sunucudan: R ≥ 18 ortak kural, R17 eski) · Paket R sürüm 17 · şablon b17_156_r18 · birleşim: yeni-r17
+■ 1.744.172 İŞİ VER · C2 · Paket R 17
+  işe yazılan verilen: {"BANT":0.032,"ETIKET":0.5,"IP":0.024,"KOLI":1,"KUTU":1,"TUTKAL":0.333336}
+  ✓ C2 · iş verildi, verilen her hammaddede yazılı
+SONUÇ: 1 geçti · 0 kaldı
+ekran-tuketim-hassasiyet · istemci 1.744.172 (kural sunucudan: R ≥ 18 ortak kural, R17 eski) · Paket R sürüm 17 · şablon b17_156_r18 · birleşim: yeni-r17
+■ 1.744.172 TESLİM AL · C2 · Paket R 17 · beklenen: eski
+  teslim: ÜRT-261205002 · C2 tüm prosesler tamamlandı — mamul stoğa eklendi
+  tüketim: {"KOLI":1,"BANT":0.03,"ETIKET":0.5,"TUTKAL":0.33,"KUTU":1,"IP":0.02}
+  ✓ C2 · işteki verilen miktarlar teslimde DEĞİŞMEDİ (yeniden hesaplanmadı)
+  ✓ C2 · kabul; tüketim = işteki verilen (2 hane — eski kural)
+SONUÇ: 2 geçti · 0 kaldı
+  ✓ 1.744.172 + R17 (geri alınmış) C2 aşamaları geçti
+  ✓ adım 3 adım 1 satırlarını DEĞİŞTİRMEDİ
+■ ADIM 4 · surum.json → 1.744.173 (= 1.744.124 kodu) + R17: İşi Ver + Teslim Al (K4) — eski kural
+  ✓ 1.744.173 numarası 1.744.172'dan yeni (açık cihaz kendiliğinden geçer)
+ekran-tuketim-hassasiyet · istemci 1.744.173 (eski — satır başına 2 hane) · Paket R sürüm 17 · şablon b17_156_r18 · birleşim: once
+■ 1.744.173 İŞİ VER · K4 · Paket R 17
+  işe yazılan verilen: {"BANT":0.032,"ETIKET":0.5,"IP":0.024,"KOLI":1,"KUTU":1,"TUTKAL":0.333333}
+  ✓ K4 · iş verildi, verilen her hammaddede yazılı
+SONUÇ: 1 geçti · 0 kaldı
+ekran-tuketim-hassasiyet · istemci 1.744.173 (eski — satır başına 2 hane) · Paket R sürüm 17 · şablon b17_156_r18 · birleşim: once
+■ 1.744.173 TESLİM AL · K4 · Paket R 17 · beklenen: eski
+  teslim: ÜRT-261205003 · K4 tüm prosesler tamamlandı — mamul stoğa eklendi
+  tüketim: {"KOLI":1,"BANT":0.03,"ETIKET":0.5,"TUTKAL":0.33,"KUTU":1,"IP":0.02}
+  ✓ K4 · işteki verilen miktarlar teslimde DEĞİŞMEDİ (yeniden hesaplanmadı)
+  ✓ K4 · kabul; tüketim = işteki verilen (2 hane — eski kural)
+SONUÇ: 2 geçti · 0 kaldı
+  ✓ 1.744.173 + R17 K4 aşamaları geçti
+  ✓ adım 4 adım 1 + 3 satırlarını DEĞİŞTİRMEDİ
+  ✓ C1 tüketimi (R18'de 6 hane yazılmış) geri dönüşten sonra da aynı: KOLI 1
+■ BOZMA · parmak izi değişikliği yakalar (işlem içinde, ROLLBACK)
+  ✓ bozulmuş satırda iz FARKLI
+  ✓ ROLLBACK sonrası iz yine aynı
+SONUÇ: 14 geçti · 0 kaldı

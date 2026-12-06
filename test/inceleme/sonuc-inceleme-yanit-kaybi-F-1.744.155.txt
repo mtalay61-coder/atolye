@@ -1,0 +1,28 @@
+# GEÇERSİZ KISIM: F2–F4 düzeneğin yan etkisiyle bozuldu (yerel depo yedeği yoktu) — kanıt sayılmaz; yalnız F1 geçerli (170).
+
+F başlangıç: {"teslim":0,"stok_hareket":0,"iscilik":0,"ana_satir":"Kesim/false/false","bot_surum":2}
+
+■ F1 · K1 teslim; alt kayıt RPC'si düşüyor, yeniden deneme penceresinde (1,8 sn)
+  sunucu K1: {"teslim":0,"stok_hareket":0,"iscilik":0,"ana_satir":"Tamamlandı/true/true","bot_surum":3}
+  yerel K1: atama 1 (teslim 1) · mamul hareketi 5 · işçilik 1 · bekleyen defter [cari:data, stok:items, uretim:siparisler] · kayıt defteri [cariler, uretim, urunler]
+  barkod günlüğü: K1 · Kesim · 8 çift · Cihazda bekliyor — yeniden okutmayın (teslim bu cihazda kayıtlı; bağlantı gelince kendiliğinden gönderilecek) ‖ Hassas Usta girdi
+  bildirim: K1 · Cihazda bekliyor — yeniden okutmayın. Teslim bu cihazda kayıtlı, buluta henüz gitmedi; bağlantı gelince kendiliğinden gönderilecek.
+  yazma istekleri: PATCH urunler 200 · POST rpc/lst_yaz 200 · PATCH cariler 200 · PATCH uretim 200 · POST rpc/fis_yaz DÜŞTÜ · POST rpc/fis_yaz DÜŞTÜ · POST rpc/fis_yaz DÜŞTÜ · POST rpc/fis_yaz DÜŞTÜ
+
+■ F2 · sayfa yenilendi (yazma sonucu gelmeden), ağ düzeldi
+  sunucu K1: {"teslim":0,"stok_hareket":0,"iscilik":0,"ana_satir":"Tamamlandı/true/true","bot_surum":5}
+  yerel K1: atama 1 (teslim 0) · mamul hareketi 0 · işçilik 0 · bekleyen defter [stok:items, uretim:siparisler] · kayıt defteri [uretim, urunler]
+  barkod günlüğü: —
+  yazma istekleri: PATCH urunler 200 · PATCH urunler 200 · PATCH urunler 200 · PATCH urunler 200 · PATCH urunler 200 · PATCH urunler 200 · PATCH cariler 200 · PATCH uretim 200 · POST rpc/alt_yaz DÜŞTÜ · PATCH urunler 200 · POST rpc/stk_yaz DÜŞTÜ · POST rpc/alt_yaz DÜŞTÜ · POST rpc/stk_yaz DÜŞTÜ · POST rpc/alt_yaz DÜŞTÜ · POST rpc/stk_yaz DÜŞTÜ · POST rpc/alt_yaz DÜŞTÜ · POST rpc/stk_yaz DÜŞTÜ · PATCH urunler 200 · PATCH urunler 200 · PATCH urunler 200 · PATCH urunler 200 · PATCH urunler 200 · PATCH urunler 200 · PATCH urunler 200 · POST rpc/stk_yaz DÜŞTÜ · POST rpc/stk_yaz DÜŞTÜ · POST rpc/stk_yaz DÜŞTÜ · POST rpc/stk_yaz DÜŞTÜ
+
+■ F3 · K1 yeniden okutuldu
+  sunucu K1: {"teslim":1,"stok_hareket":5,"iscilik":1,"ana_satir":"Tamamlandı/true/true","bot_surum":6}
+  yerel K1: atama 1 (teslim 1) · mamul hareketi 5 · işçilik 1 · bekleyen defter [] · kayıt defteri []
+  barkod günlüğü: K1 · Kesim · 8 çift teslim edildi ‖ Hassas Usta girdi
+  yazma istekleri: PATCH urunler 200 · PATCH urunler 200 · PATCH urunler 200 · PATCH urunler 200 · PATCH urunler 200 · PATCH urunler 200 · PATCH urunler 200 · POST rpc/lst_yaz 200 · PATCH cariler 200 · PATCH uretim 200 · POST rpc/fis_yaz 200
+
+■ F4 · 20 sn sonra
+  sunucu K1: {"teslim":1,"stok_hareket":5,"iscilik":1,"ana_satir":"Tamamlandı/true/true","bot_surum":6}
+  yerel K1: atama 1 (teslim 1) · mamul hareketi 5 · işçilik 1 · bekleyen defter [] · kayıt defteri []
+  barkod günlüğü: K1 · Kesim · 8 çift teslim edildi ‖ Hassas Usta girdi
+  yazma istekleri: yok

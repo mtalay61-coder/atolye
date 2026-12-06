@@ -5,13 +5,38 @@
   "Temizleme (ara): tamam",
   "Saya: verildi"
  ],
+ "eskiYol": {
+  "adimlar": [
+   "Kesim: tamam",
+   "Saya: bekliyor"
+  ],
+  "hatalar": [],
+  "iscilik": [],
+  "kapiIletisi": true,
+  "posetCikis": [],
+  "posetStok": 50,
+  "rez": [
+   "Poşet: 0/3"
+  ]
+ },
+ "fisKes": [
+  [
+   "Üretim",
+   0
+  ],
+  [
+   "Üretim",
+   1
+  ]
+ ],
  "hatalar": [],
  "iscilik": [
-  "1001-Boya-İşçilik · 6 ₺",
-  "1001-Temizleme-İşçilik · 3 ₺"
+  "ÜRT-261001 · 6 ₺",
+  "ÜRT-261002 · 3 ₺"
  ],
+ "kapiIletisi": false,
  "posetCikis": [
-  "-3 · 1001-Temizleme"
+  "-3 · ÜRT-261002"
  ],
  "posetStok": 47,
  "recete": {

@@ -1,0 +1,43 @@
+════ sunucu Paket R 17 (şablon b17_156)
+■ 1.744.165 İŞİ VER · C1 · Paket R 17
+  işe yazılan verilen: {"BANT":0.032,"ETIKET":0.5,"IP":0.024,"KOLI":1,"KUTU":1,"TUTKAL":0.333336}
+  ✓ C1 · iş verildi, verilen her hammaddede yazılı
+SONUÇ: 1 geçti · 0 kaldı
+■ 1.744.124 TESLİM AL · C1 · Paket R 17 · beklenen: eski
+  teslim: ÜRT-261205001 · C1 tüm prosesler tamamlandı — mamul stoğa eklendi
+  tüketim: {"KOLI":1,"BANT":0.03,"ETIKET":0.5,"TUTKAL":0.33,"KUTU":1,"IP":0.02}
+  ✓ C1 · işteki verilen miktarlar teslimde DEĞİŞMEDİ (yeniden hesaplanmadı)
+  ✓ C1 · kabul; tüketim = işteki verilen (2 hane — eski kural)
+SONUÇ: 2 geçti · 0 kaldı
+■ 1.744.124 İŞİ VER · C2 · Paket R 17
+  işe yazılan verilen: {"BANT":0.032,"ETIKET":0.5,"IP":0.024,"KOLI":1,"KUTU":1,"TUTKAL":0.333333}
+  ✓ C2 · iş verildi, verilen her hammaddede yazılı
+SONUÇ: 1 geçti · 0 kaldı
+■ 1.744.165 TESLİM AL · C2 · Paket R 17 · beklenen: eski
+  teslim: ÜRT-261205002 · C2 tüm prosesler tamamlandı — mamul stoğa eklendi
+  tüketim: {"KOLI":1,"BANT":0.03,"ETIKET":0.5,"TUTKAL":0.33,"KUTU":1,"IP":0.02}
+  ✓ C2 · işteki verilen miktarlar teslimde DEĞİŞMEDİ (yeniden hesaplanmadı)
+  ✓ C2 · kabul; tüketim = işteki verilen (2 hane — eski kural)
+SONUÇ: 2 geçti · 0 kaldı
+════ sunucu Paket R 18 (şablon b17_156_r18)
+■ 1.744.165 İŞİ VER · C1 · Paket R 18
+  işe yazılan verilen: {"BANT":0.032,"ETIKET":0.5,"IP":0.024,"KOLI":1,"KUTU":1,"TUTKAL":0.333336}
+  ✓ C1 · iş verildi, verilen her hammaddede yazılı
+SONUÇ: 1 geçti · 0 kaldı
+■ 1.744.124 TESLİM AL · C1 · Paket R 18 · beklenen: ret
+  teslim: Teslim kaydedilemedi — hiçbir değişiklik yapılmadı (KR093: "C1" üretiminde "Kesim" işi verilirken "h-ip" elle 0.024000 verildi; bu teslimde tüketim 0.02 (1 satır) — elle verilen miktar tek satırda tüketilir. Tesl)
+  tüketim: {"KOLI":0,"BANT":0,"ETIKET":0,"TUTKAL":0,"KUTU":0,"IP":0}
+  ✓ C1 · işteki verilen miktarlar teslimde DEĞİŞMEDİ (yeniden hesaplanmadı)
+  ✓ C1 · reddedildi (KR093), hiçbir şey yazılmadı
+SONUÇ: 2 geçti · 0 kaldı
+■ 1.744.124 İŞİ VER · C2 · Paket R 18
+  işe yazılan verilen: {"BANT":0.032,"ETIKET":0.5,"IP":0.024,"KOLI":1,"KUTU":1,"TUTKAL":0.333333}
+  ✓ C2 · iş verildi, verilen her hammaddede yazılı
+SONUÇ: 1 geçti · 0 kaldı
+■ 1.744.165 TESLİM AL · C2 · Paket R 18 · beklenen: kesin
+  teslim: ÜRT-261205001 · C2 tüm prosesler tamamlandı — mamul stoğa eklendi
+  tüketim: {"KOLI":1,"BANT":0.032,"ETIKET":0.5,"TUTKAL":0.333333,"KUTU":1,"IP":0.024}
+  ✓ C2 · işteki verilen miktarlar teslimde DEĞİŞMEDİ (yeniden hesaplanmadı)
+  ✓ C2 · kabul; tüketim = işteki verilen (6 hane — olduğu gibi)
+SONUÇ: 2 geçti · 0 kaldı
+BİRLEŞİM: 0 aşama kaldı

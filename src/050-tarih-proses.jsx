@@ -57,6 +57,74 @@ function stokYuvarla(sayi) {
   return Math.round((Number(sayi) || 0) * 1e6) / 1e6;
 }
 
+// ================= STOK KAYIT HASSASİYETİ VE REÇETE TÜKETİMİ (v1.744.128, 4 Aralık) =================
+// Canlı bulgu: 10001 Temizleme — reçetede Koli çift başı 0,125, beden beden satır (36…40); 8 çift (36:1, 37:2, 38:2, 39:2, 40:1)
+// teslimde 1 yerine 1,01 Koli düştü. Neden: her reçete satırının tüketimi TOPLANMADAN ÖNCE 2 haneye yuvarlanıyordu
+// (0,125 → 0,13 iki kez). Aynı kural eksik düşüm de üretir: çift başı 0,004 tek çiftlik bedende 0 olur ve satır HİÇ düşülmez.
+// Sunucu (Paket R ≤ 17) aynı 2 hane yuvarlamayı yapıp farkı 0,005 toleransla kabul ediyordu — yanlış sonuç iki tarafta da "tutuyordu".
+//
+// KAYIT HASSASİYETİ = 6 ONDALIK. Veritabanında stok miktarı sütunları (stk_hareket.miktar, varyant / rezervasyon miktarları) ölçeksiz
+// `numeric`tir, sınırı yoktur; istemcide her stok değeri `stokYuvarla` ile 6 haneye indirilir. Tanımlı tek hassasiyet budur.
+//
+// ORTAK HESAP KURALI (istemci = sunucu Paket R 18, birebir):
+//   1. Reçete katsayısı kayıt hassasiyetinde okunur: k = yuvarla6(katsayı).
+//   2. Satır tüketimi = k × adet, TAM (adet tamsayı → yuvarlama gerekmez; tamsayı değilse çarpım yuvarla6).
+//   3. Elle verilen ve teslimde girilen artan / ek alınan miktar = yuvarla6(girilen).
+//   4. Toplamlar tam değerlerin toplamıdır; ara adımda yuvarlama YOK.
+//   5. Yuvarlama yarımda SIFIRDAN UZAĞA (PostgreSQL numeric round ile aynı) ve ONDALIK yazı üzerinde yapılır — kayan noktalı
+//      `Math.round(x * 1e6)` 0,0000005 gibi yarım değerlerde ikili gösterim yüzünden aşağı inebilir, sunucuyla ayrışırdı.
+// Sonuç: 8 çift tek teslim = bedenlerin ayrı teslimleri = kısmi teslimlerin toplamı (k × adet toplanabilir); sunucu tolerans
+// kullanmadan EŞİTLİK arar. Katsayı 6 haneden uzunsa (ör. 1/24 = 0,041666…) 1. adım onu bir kez yuvarlar; toplanabilirlik korunur.
+const STOK_ONDALIK = 6;
+const STOK_OLCEK = 10n ** BigInt(STOK_ONDALIK);
+// x → round(x × 10^6) BigInt olarak; x'in en kısa ondalık yazısı ("0.125", "5e-7") üzerinde, yarımda sıfırdan uzağa.
+function stokOndalikTamsayi(x) {
+  const n = Number(x);
+  if (!Number.isFinite(n) || n === 0) return 0n;
+  const [m, us] = Math.abs(n).toString().split("e");
+  const [tamKisim, kesir = ""] = m.split(".");
+  const rakamlar = tamKisim + kesir;
+  const kes = tamKisim.length + Number(us || 0) + STOK_ONDALIK;   // ölçekli tamsayının bittiği rakam konumu
+  let t; let sonraki;
+  if (kes <= 0) { t = 0n; sonraki = kes === 0 ? Number(rakamlar[0]) : 0; }
+  else if (kes >= rakamlar.length) { t = BigInt(rakamlar + "0".repeat(kes - rakamlar.length)); sonraki = 0; }
+  else { t = BigInt(rakamlar.slice(0, kes)); sonraki = Number(rakamlar[kes]); }
+  if (sonraki >= 5) t += 1n;
+  return n < 0 ? -t : t;
+}
+function stokTamsayidan(t) {
+  const eksi = t < 0n; const y = (eksi ? -t : t).toString().padStart(STOK_ONDALIK + 1, "0");
+  const n = Number(`${y.slice(0, -STOK_ONDALIK)}.${y.slice(-STOK_ONDALIK)}`);
+  return eksi ? -n : n;
+}
+// Girilen / okunan bir stok miktarını kayıt hassasiyetine indirir (elle verilen, artan, ek alınan).
+function stokOndalik(x) { return stokTamsayidan(stokOndalikTamsayi(x)); }
+// Reçete satırının tüketimi: yuvarla6(katsayı) × adet (kural 1–2). Sunucu: round(round(birim, 6) * round(adet, 6), 6).
+function receteTuketimi(katsayi, adet) {
+  const k = stokOndalikTamsayi(katsayi); const a = stokOndalikTamsayi(adet);
+  const c = k * a;                                              // ölçek 10^12
+  let q = c / STOK_OLCEK; const r = c % STOK_OLCEK;
+  if ((r < 0n ? -r : r) * 2n >= STOK_OLCEK) q += c < 0n ? -1n : 1n;
+  return stokTamsayidan(q);
+}
+// HANGİ KURAL — SUNUCU BELİRLER (v1.744.128). Teslim tüketimini sunucu (Paket R) satır satır EŞİTLİKLE / toleransla denetler; istemci,
+// sunucunun o anda uyguladığı kuralla hesaplamak ZORUNDA:
+//   Paket R ≥ 18 → ortak kural (yukarıda; sunucu eşitlik arar).
+//   Paket R 17   → eski kural: satır başına 2 hane, elle verilen 2 hane. Sınandı: yeni kural R17'ye gönderilirse 2 hanede 0 olan satır
+//                  (0,004 × 1) R17'de "beklenmeyen satır" sayılır → KR093, teslim kaydedilmez. Ters yönde eski kural R18'de KR093.
+// Böylece istemci ve sunucu her an AYNI hesabı yapar; yeni kural Paket R 18 kurulunca, istemci yenilenmeden, bir sonraki teslimde başlar.
+// `receteTuketimKuraliniTazele` (030) her teslimden ve iş vermeden hemen önce sunucuya sorar; okunamazsa HATA fırlatır ve çağıran
+// (079 / 080 sarmalayıcısı) işlemi BAŞLATMAZ — eski değerle devam edilmez, hiçbir şey yazılmaz. Gönderimde `recetePaketiDenetle` kuralı bir
+// kez daha karşılaştırır (sorgudan sonra paket değişirse). Planlama / ihtiyaç / iş verme beklentisi gibi sunucunun denetlemediği hesaplar HER ZAMAN ortak kuralla.
+const RECETE_TUKETIM_KESIN_SURUM = 18;
+let receteTuketimKesin = false;
+function receteSatirTuketimi(katsayi, adet) {
+  return receteTuketimKesin ? receteTuketimi(katsayi, adet) : Math.round((Number(katsayi) || 0) * (Number(adet) || 0) * 100) / 100;
+}
+function verilenTuketimi(verilen) {
+  return receteTuketimKesin ? stokOndalik(verilen || 0) : Math.round((Number(verilen) || 0) * 100) / 100;
+}
+
 function kaynakRenkStili(kaynak) {
   const kod = KAYNAK_RENK[kaynak];
   if (!kod) return {};

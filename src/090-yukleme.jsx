@@ -47,6 +47,27 @@ useEffect(() => {
           // BEKLEYEN YAZMA VARSA YEREL KAZANIR (15 Eylül, bkz. 030-supabase "bekleyen yazma
           // defteri"). Bir tablo son oturumda buluta yazılamadıysa bulutun eski hâli yerelin
           // güncel hâlini EZMEMELİ — stok tutarsızlığının kaynağı tam olarak buydu.
+          // YARIM KALAN YAZMA (v1.744.172, D1 — 040 `_yazmaOnKaydi`, kesinti doğrulaması M). Ön kayıt, kayıt kimliklerini zarf ağa çıkmadan
+          // bekleyen KAYIT defterine yazar; tablo düzeyindeki bekleyen YAZMA defteri (030) ise yalnız yazma düşünce dolar. Sekme yazma yoldayken
+          // kapandıysa ikincisi boştur: açılışta bulut esas alınır (ekrandan yerel değişiklik silinir) ve dakikalık gönderim tabloyu hiç
+          // denemezdi — ölçüldü (171 M, 172 ilk koşu): fiş kesildi, üretim ana satırı "Kesim / adım açık" kaldı. Kayıt defterinde olup
+          // yazma defterinde olmayan tablo burada yazma defterine alınır: tablo düşmüş yazmayla AYNI yoldan geçer (yerel kopya kazanır, taban
+          // buluttan kurulur, gönderim kendiliğinden yeniden denenir; 040 yazım kimliği kendi yazmamızı tanır, başka cihazınkini ezmez).
+          {
+            const KAYIT_DEFTERI_ANAHTARI = { urunler: "stok:items", siparisler: "siparis:data", uretim: "uretim:siparisler", cariler: "cari:data",
+              cop: "cop:data", onaylar: "onaylar:data", stok_rezervasyonlari: "stokrez:data" };
+            // YALNIZ UÇUŞTA KALAN TABLO (bağımsız inceleme 1–3): kayıt defterinde girdi olması yetmez — düşen yazma da oraya yazar ve o durumda
+            // "açılışta yerel kazansın mı" kararı 040 `tabloYaz`ındır (eksik yükleme kilidinde bilerek hayır). 025 `ucustaIsaretle`: ön kayıt
+            // yapıldı, yazma hiç sonuçlanmadı (başarı / düşme / çakışma işareti kaldırır). İşaret buradan sonra gerekmez: karar artık
+            // tablo düzeyindeki bekleyen yazma defterinde.
+            const yazmaDefteri = bekleyenYazmalariOku();
+            const kayitDefteri = bekleyenKayitlariOku();
+            Object.keys(ucustakiTablolar()).forEach((tb) => {
+              const anahtar = KAYIT_DEFTERI_ANAHTARI[tb];
+              if (anahtar && kayitDefteri[tb] && !yazmaDefteri[anahtar]) bekleyenYazmaEkle(anahtar, tb, "önceki oturumda yarım kalan yazma (sayfa yazma sürerken kapandı)");
+              ucustaIsaretle(tb, false);
+            });
+          }
           const bekleyenler = bekleyenYazmalariOku();
           // BULUTUN GERÇEK HÂLİ (v1.556.0): yerel kazanınca da saklanır — fark tabanı bundan kurulur
           // (025 `tabloBaslangicBekleyen`), yoksa yerelde olup bulutta olmayan kayıt hiç gönderilmez.

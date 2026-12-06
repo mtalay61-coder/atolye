@@ -26,6 +26,9 @@ const FIRMA_REHBERI_ADRESLERI = ["firmalar.json", "https://mtalay61-coder.github
 const FIRMAYA_OZEL_ANAHTARLAR = [
   "atolye:oturum", "oturum:aktif", "oturum:sonEtkinlik", "firma:gorunum", "tanim:silinenler", "bekleyen:yazma", "bekleyen:kayitlar",
   "tanimlar:bekleyen-taban",   // v1.744.16 (030): bekleyen tanım kaydının tabanı — firmaya özel
+  // v1.744.172 (025): uçuş işareti, yazım kayıtları (beklenen sürüm + kimlik) ve ana satır onarım listesi — kayıt defteriyle aynı kapsam;
+  // firmayla birlikte saklanmazsa öteki firmanın açılışı bunları kendi tablolarına uygulardı.
+  "bekleyen:ucusta", "bekleyen:yazim", "bekleyen:anaSatirOnarim",
 ];
 
 // Kod: küçük harf, Türkçe harfler sadeleşir, yalnız [a-z0-9-]. "Öz Deri" → "ozderi" (kullanıcı nasıl yazarsa yazsın

@@ -1,0 +1,44 @@
+ekran-sekme-kilidi · istemci th · <agac>/test/test.html
+
+■ 1 · Tek sekme açılır (kilit servisi var, https kökeni)
+  ✓ tek sekme açıldı: true
+  ✓ kilit servisi var ve kilit tutuluyor: ["atolye-erp-tek-sekme"]
+
+■ 2 · Eşzamanlı açılış — aynı profilde iki sekme AYNI ANDA (10 tekrar, her biri yeni profil)
+  tekrarlar: acik+kilitli · acik+kilitli · acik+kilitli · acik+kilitli · acik+kilitli · acik+kilitli · acik+kilitli · acik+kilitli · acik+kilitli · acik+kilitli
+  ✓ her tekrarda TAM OLARAK biri açık, öteki kilit ekranında (ikisi birden açık 0, ikisi birden kilitli 0): 0
+
+■ 3 · Normal kapanış → kilit bekleyen sekmeye geçer
+  ✓ A açık, B kilit ekranında: ["acik",true]
+  B'nin ekranı: "🗂️ Uygulama başka bir sekmede açık Kayıtlar karışmasın diye uygulama bu tarayıcıda aynı anda tek sekmede (ya da tek pencerede) çalışır — iki sekme birbirinin g"
+  ✓ B kilit ekranındayken uygulama BAŞLAMADI (giriş ekranı / menü yok, yerel depo okunmadı): {"giris":false,"menu":false,"depo":0}
+  A kapandıktan 126 ms sonra B açıldı
+  ✓ A kapanınca B kendiliğinden açıldı (≤ 8 sn, kullanıcı bir şey yapmadan): true
+
+■ 4 · Sekmenin ÇÖKMESİ (oluşturucu süreci çöker: Page.crash) → kilit bekleyen sekmeye geçer
+  A çöktü (crash olayı: true) · B de çöktü mü: false · 176 ms sonra B açıldı
+  ✓ A çöktü, kilit kendiliğinden bırakıldı, B açıldı (bayat kilit kalmadı): [true,false,true]
+
+■ 5 · Devir zinciri — üç sekme: A açık, B ve C bekliyor; A kapanır → yalnız biri açılır; o da kapanır → sonuncusu
+  ✓ başta: A açık, B ve C kilitli: ["acik","kilitli","kilitli"]
+  ✓ A kapanınca B ve C'den TAM OLARAK biri açıldı: ["acik","kilitli"]
+  açılan: B (önce bekleyen)
+  ✓ o da kapanınca sonuncu açıldı: true
+
+■ 6 · Kilidi tutan sekme YENİLENİR (F5) iken başka sekme bekliyor
+  yenilemeden sonra: A kilitli · B acik
+  ✓ yenilemede iki sekme birden açık DEĞİL (kilit sırayla devredilir): 1
+  ✓ bekleyen sekme kapanınca yenilenen sekme açılır: true
+
+■ 7 · Tek sekmede yenileme (bekleyen yok) — kilit hemen yeniden alınır
+  ✓ üç yenilemeden sonra açık (kendi eski kilidine takılmadı): true
+
+■ 8 · Kilit PROFİL BAŞINA — farklı profil / gizli pencere ve farklı tarayıcı süreci (= başka cihaz) birbirini KİLİTLEMEZ
+  ✓ aynı tarayıcı, iki ayrı profil: ikisi de açık: ["acik","acik"]
+  ✓ profil 1'de ikinci sekme kilitli, profil 2 etkilenmedi: ["acik","kilitli","acik"]
+  ✓ ayrı tarayıcı süreci (başka cihaz yerine): açık, öteki profilleri etkilemiyor: ["acik","acik","acik"]
+
+■ 9 · Kilit servisi olmayan tarayıcı — kapı açık kalır (eski davranış, uygulama çalışır)
+  ✓ kilit servisi yok: iki sekme de açık (koruma yok, uygulama durmuyor): ["acik","acik"]
+
+── ekran-sekme-kilidi: 17 geçti · 0 kaldı ──

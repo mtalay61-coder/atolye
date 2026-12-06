@@ -1,0 +1,60 @@
+Derleme: ../../th165/test/erp.cjs (sürüm ?)
+A) Ana satır yazıldı, alt kayıt asılı, sekme kapandı → açılışta bir kez tamamlanır
+  ✓ kapanış anında: ana satır sunucuda (sürüm 3), hareket sunucuda yok
+  ✗ kapanış anında: kayıt ve hareketi bekleyen defterde (ön kayıt)
+    beklenen: [true,true] · çıkan: [false,false]
+  ✗ kapanış anında: yazım kaydı beklenen sürüm 2 ile duruyor
+    beklenen: 2 · çıkan: null
+  ✗ açılış: çakışma yok, hareket sunucuda TAM BİR KEZ
+    beklenen: [false,1] · çıkan: [false,0]
+  ✓ açılış: ana satır yeniden yazılmadı (sürüm 3 — kendi yazmamız tanındı)
+  ✓ açılış: defter ve yazım kaydı boş
+  ✗ ikinci yazma hiçbir şey göndermez (çift kayıt yok)
+    beklenen: [0,1] · çıkan: [0,0]
+B) PATCH başarılı, alt kayıt düştü, başka cihaz yazdı, sayfa yenilendi → başka cihazın değişikliği ezilmez
+  ✓ ilk deneme: ana satır sunucuda (6), hareket düştü
+  ✗ yenileme sonrası: başka cihazın adı korunur (üzerine yazılmadı)
+    beklenen: "Sandalet B (başka cihaz)" · çıkan: "Sandalet A"
+  ✗ yenileme sonrası: sonuç görünür (kalıcı ret SURUM → inceleme), sessiz başarı değil
+    beklenen: [true,"SURUM","u2"] · çıkan: ["başarı",false]
+C) Yanıtı kaybolan yazma (aynı kimlik sunucuda) + aynı kayda yeni değişiklik → yeni değişiklik gönderilir
+  ✓ ilk yazma: sunucuda T1 (sürüm 2), istemci yanıtı alamadı
+  ✗ ikinci yazma (yeni değişiklik T2): sunucuda T2, çakışma yok
+    beklenen: ["Terlik T2",false] · çıkan: ["Terlik T1",false]
+  ✓ defter ve yazım kaydı boş
+D) Yeni kayıt (POST) + alt kayıt asılı + kapanış → açılışta kendi POST'umuz tanınır, alt kayıt bir kez
+  ✓ kapanış anında: kayıt sunucuda (sürüm 1), hareket yok
+  ✗ açılış: hata / çakışma yok, hareket TAM BİR KEZ, kayıt sürüm 1 (yeniden yazılmadı)
+    beklenen: [null,false,1,1] · çıkan: [null,false,0,1]
+  ✓ açılış: defter ve yazım kaydı boş
+E) İki kayıt, biri gerçek çakışma → çakışmayanın ön kaydı kalır ve tamamlanır, çakışanınki geri alınır
+Sürüm çakışması: urunler [ 'u6' ] [ { id: 'u6', sunucu: 2, beklenen: 1 } ]
+  ✓ çakışma bildirildi; hiçbir hareket gitmedi; u6 ezilmedi
+  ✗ defterde yalnız çakışmayan u5 (ana satırı yazıldı, hareketi bekliyor)
+    beklenen: [["u5"],["h-5"]] · çıkan: null
+  ✗ yazım kaydı yalnız u5 (beklenen 1)
+    beklenen: [["u5"],1] · çıkan: null
+  ✗ açılış: u5 hareketi bir kez gitti; u6 bulut hâlinde, ezilmedi; defter boş
+    beklenen: [1,false,"Altı (başka cihaz)",false,null] · çıkan: [0,false,"Altı (başka cihaz)",false,null]
+E2) Aynı durum, sayfa AÇIK kalır: yoklama birleştirmesi (100 `yalnizKayitDefteri`) → tablo kilitlenmez
+  – yoklama birleştirmesi yok (önce)
+G) Tek kayıt gerçek çakışma → defterde boş girdi kalmaz, açılışta yerel kazanmaz, başka cihaz korunur
+Sürüm çakışması: urunler [ 'u8' ] [ { id: 'u8', sunucu: 4, beklenen: 3 } ]
+  ✓ çakışma bildirildi, hareket gitmedi, başka cihazın adı duruyor
+  ✓ defterde urunler girdisi YOK (boş girdi tabloyu kilitler, yenilemede yerel kazandırırdı)
+  ✓ uçuş işareti yok
+  ✓ yenileme: ekranda u8 bulut hâlinde (yerel bayat hâl kazanmadı)
+  ✓ sonraki yazma: çakışma yok, başka cihazın adı korundu
+H) Düşen yazma → uçuş işareti kalkar (açılış kararı 040 tabloYaz'ın)
+  ✓ yazma düştü; kayıt defterde (Jut); uçuş işareti yok
+I) 1.744.165'ten kalan özsüz yazım kaydı + aynı kayda yeni değişiklik → sessiz kayıp yok
+  ✗ T2 ya sunucuda ya da sonuç görünür (inceleme / çakışma) — sessiz başarı değil
+    beklenen: true · çıkan: false
+  ✗ sessiz kayıp yok: başarı dönüp sunucuda T1 kalmadı
+    beklenen: false · çıkan: true
+F) Saf yardımcılar
+  – yazimOzu yok (önce)
+  – farktanCikar yok (önce)
+  – fisKesYoklamaSonucu yok (önce)
+  – teslimAnaSatiriniUygula yok (önce)
+birim-on-kayit: HATA

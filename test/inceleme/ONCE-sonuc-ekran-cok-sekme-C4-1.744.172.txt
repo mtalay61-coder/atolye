@@ -1,0 +1,38 @@
+
+Ç4 başlangıç: {"teslim":0,"stok_hareket":0,"iscilik":0,"ana_satir":"Kesim/false/false","bot_surum":2,"atama_toplam":1}
+  (ana satır sunucuda 2 ms sonra tamamlandı; alt kayıt RPC'leri asılı)
+
+■ Ç41 · K1 teslim; asılı istek deseni ^PATCH .*\/rest\/v1\/uretim\? (eşleşenlerin hiçbiri sunucuya ulaşmadı)
+  sunucu K1: {"teslim":1,"stok_hareket":5,"iscilik":1,"ana_satir":"Kesim/false/false","bot_surum":2,"atama_toplam":1}
+  yerel K1: atama 1 (teslim 1) · mamul hareketi 5 · işçilik 1 · bekleyen defter [] · kayıt defteri [uretim]
+  barkod günlüğü: Hassas Usta girdi
+  KİMLİK K1: sunucu stk_hareket [hrk-mxaplxs4-3xza,hrk-mxaplxs4-elv9,hrk-mxaplxs4-kto8,hrk-mxaplxs4-mgae,hrk-mxaplxs4-ynad] · uretim_atamalari [th-k1-a✓] · car_hareket [hrk-mxaplxs4-9p7f] · yerel mamul hareketleri [hrk-mxaplxs4-3xza,hrk-mxaplxs4-elv9,hrk-mxaplxs4-kto8,hrk-mxaplxs4-ynad,hrk-mxaplxs4-mgae]
+  yazma istekleri: → POST rpc/fis_kes · POST rpc/fis_kes 400 «{"code":"22023","message":"İstek kimliği yok (yeniden gönderimde çift fiş olmasın diye zorunlu)","details":null,"hint":null}» · → POST rpc/fis_kes kayıtlar=[hrk-mxaplxs4-3xza,hrk-mxaplxs4-elv9,hrk-mxaplxs4-kto8,hrk-mxaplxs4-ynad,hrk-mxaplxs4-mgae,hrk-mxaplxs4-9p7f,th-k1-a] · POST rpc/fis_kes 200 · → PATCH uretim hedef=th-k1 koşul surum=1 yeni surum=2 kayıtlar=[th-k1] · [ASILI] uretim?id=eq.th-k1&surum=eq.1&select=id
+  kapanış anı localStorage anahtarları: [bekleyen:kayitlar, bekleyen:ucusta, bekleyen:yazim]
+  TARAYICI KAPATILDI · sunucu: {"teslim":1,"stok_hareket":5,"iscilik":1,"ana_satir":"Kesim/false/false","bot_surum":2,"atama_toplam":1}
+  uretim satırı (kapanış): {"surum":1,"not_metni":null,"yz":null}
+  BAŞKA CİHAZ (kapalıyken): {"surum":2,"not_metni":"B cihazı notu (kapalıyken)","yz":"yz-cihazB"}
+
+■ Ç42 · aynı cihazda yeniden açıldı (6 sn)
+  sunucu K1: {"teslim":1,"stok_hareket":5,"iscilik":1,"ana_satir":"Kesim/false/false","bot_surum":2,"atama_toplam":1}
+  yerel K1: atama 1 (teslim 1) · mamul hareketi 5 · işçilik 1 · bekleyen defter [] · kayıt defteri []
+  barkod günlüğü: Hassas Usta girdi
+  KİMLİK K1: sunucu stk_hareket [hrk-mxaplxs4-3xza,hrk-mxaplxs4-elv9,hrk-mxaplxs4-kto8,hrk-mxaplxs4-mgae,hrk-mxaplxs4-ynad] · uretim_atamalari [th-k1-a✓] · car_hareket [hrk-mxaplxs4-9p7f] · yerel mamul hareketleri [hrk-mxaplxs4-3xza,hrk-mxaplxs4-elv9,hrk-mxaplxs4-kto8,hrk-mxaplxs4-mgae,hrk-mxaplxs4-ynad]
+  yazma istekleri: → PATCH uretim hedef=th-k1 koşul surum=1 yeni surum=2 kayıtlar=[th-k1]
+  uretim satırı: {"surum":2,"not_metni":"B cihazı notu (kapalıyken)","yz":"yz-cihazB"}
+
+■ Ç43 · 80 sn sonra (dakikalık gönderim)
+  sunucu K1: {"teslim":1,"stok_hareket":5,"iscilik":1,"ana_satir":"Kesim/false/false","bot_surum":2,"atama_toplam":1}
+  yerel K1: atama 1 (teslim 1) · mamul hareketi 5 · işçilik 1 · bekleyen defter [] · kayıt defteri []
+  barkod günlüğü: Hassas Usta girdi
+  KİMLİK K1: sunucu stk_hareket [hrk-mxaplxs4-3xza,hrk-mxaplxs4-elv9,hrk-mxaplxs4-kto8,hrk-mxaplxs4-mgae,hrk-mxaplxs4-ynad] · uretim_atamalari [th-k1-a✓] · car_hareket [hrk-mxaplxs4-9p7f] · yerel mamul hareketleri [hrk-mxaplxs4-3xza,hrk-mxaplxs4-elv9,hrk-mxaplxs4-kto8,hrk-mxaplxs4-mgae,hrk-mxaplxs4-ynad]
+  yazma istekleri: yok
+  uretim satırı: {"surum":2,"not_metni":"B cihazı notu (kapalıyken)","yz":"yz-cihazB"}
+
+■ Ç44 · kullanıcı K1'i yeniden okuttu
+  sunucu K1: {"teslim":1,"stok_hareket":5,"iscilik":1,"ana_satir":"Kesim/false/false","bot_surum":2,"atama_toplam":1}
+  yerel K1: atama 1 (teslim 1) · mamul hareketi 5 · işçilik 1 · bekleyen defter [] · kayıt defteri []
+  barkod günlüğü: K1: dağıtılacak iş kalmamış ‖ Hassas Usta girdi
+  KİMLİK K1: sunucu stk_hareket [hrk-mxaplxs4-3xza,hrk-mxaplxs4-elv9,hrk-mxaplxs4-kto8,hrk-mxaplxs4-mgae,hrk-mxaplxs4-ynad] · uretim_atamalari [th-k1-a✓] · car_hareket [hrk-mxaplxs4-9p7f] · yerel mamul hareketleri [hrk-mxaplxs4-3xza,hrk-mxaplxs4-elv9,hrk-mxaplxs4-kto8,hrk-mxaplxs4-mgae,hrk-mxaplxs4-ynad]
+  yazma istekleri: yok
+  uretim satırı: {"surum":2,"not_metni":"B cihazı notu (kapalıyken)","yz":"yz-cihazB"}

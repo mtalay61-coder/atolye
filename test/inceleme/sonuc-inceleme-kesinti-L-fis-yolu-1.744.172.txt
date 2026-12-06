@@ -1,0 +1,29 @@
+# ekran-yanit-kaybi.js L · fiş defteri yolu (FISYOLU=1, fis_kes) · TESLIM_KAPISI=1 · IZ=1 · istemci 1.744.172 son derleme (SHA-256 7298d9dc…7437) · yerel PostgreSQL · 5 Aralık 2026 · çıkış 0
+
+
+L başlangıç: {"teslim":0,"stok_hareket":0,"iscilik":0,"ana_satir":"Kesim/false/false","bot_surum":2,"atama_toplam":1}
+
+■ L1 · K1 teslim; stok hareketi sunucu kuralıyla kalıcı reddedildi (KR901)
+  sunucu K1: {"teslim":0,"stok_hareket":0,"iscilik":0,"ana_satir":"Kesim/false/false","bot_surum":2,"atama_toplam":1}
+  yerel K1: atama 1 (teslim 0) · mamul hareketi 0 · işçilik 0 · bekleyen defter [] · kayıt defteri []
+  barkod günlüğü: K1 · Kesim · TESLİM KAYDEDİLMEDİ — Teslim kaydedilemedi — hiçbir değişiklik yapılmadı (Sınama: kalıcı ret (stk_hareket hrk-mxao9fho-90hm: test kuralı) [KR901]). İş elinizde açık. ‖ Hassas Usta girdi
+  KİMLİK K1: sunucu stk_hareket [] · uretim_atamalari [th-k1-a] · car_hareket [] · yerel mamul hareketleri []
+  bildirim: Teslim kaydedilemedi — hiçbir değişiklik yapılmadı (Sınama: kalıcı ret (stk_hareket hrk-mxao9fho-90hm: test kuralı) [KR901])
+  yazma istekleri: → POST rpc/fis_kes · POST rpc/fis_kes 400 «{"code":"22023","message":"İstek kimliği yok (yeniden gönderimde çift fiş olmasın diye zorunlu)","details":null,"hint":null}» · → POST rpc/fis_kes kayıtlar=[hrk-mxao9fho-90hm,hrk-mxao9fho-i8h4,hrk-mxao9fho-kvzs,hrk-mxao9fho-nh5b,hrk-mxao9fho-q8qc,hrk-mxao9fho-dm9t,th-k1-a] · POST rpc/fis_kes 400 «{"code":"KR901","message":"Sınama: kalıcı ret (stk_hareket hrk-mxao9fho-90hm: test kuralı)","details":null,"hint":null}»
+  inceleme kaydı: —
+  ekranda: —
+
+■ L2 · 80 sn sonra (dakikalık gönderim kendiliğinden yeniden göndermemeli)
+  sunucu K1: {"teslim":0,"stok_hareket":0,"iscilik":0,"ana_satir":"Kesim/false/false","bot_surum":2,"atama_toplam":1}
+  yerel K1: atama 1 (teslim 0) · mamul hareketi 0 · işçilik 0 · bekleyen defter [] · kayıt defteri []
+  barkod günlüğü: K1 · Kesim · TESLİM KAYDEDİLMEDİ — Teslim kaydedilemedi — hiçbir değişiklik yapılmadı (Sınama: kalıcı ret (stk_hareket hrk-mxao9fho-90hm: test kuralı) [KR901]). İş elinizde açık. ‖ Hassas Usta girdi
+  KİMLİK K1: sunucu stk_hareket [] · uretim_atamalari [th-k1-a] · car_hareket [] · yerel mamul hareketleri []
+  yazma istekleri: yok
+
+■ L3 · kullanıcı K1'i yeniden okuttu
+  sunucu K1: {"teslim":0,"stok_hareket":0,"iscilik":0,"ana_satir":"Kesim/false/false","bot_surum":2,"atama_toplam":1}
+  yerel K1: atama 1 (teslim 0) · mamul hareketi 0 · işçilik 0 · bekleyen defter [] · kayıt defteri []
+  barkod günlüğü: K1 · Kesim · TESLİM KAYDEDİLMEDİ — Teslim kaydedilemedi — hiçbir değişiklik yapılmadı (Sınama: kalıcı ret (stk_hareket hrk-mxaobc7r-pbly: test kuralı) [KR901]). İş elinizde açık. ‖ K1 · Kesim · TESLİM KAYDEDİLMEDİ — Teslim kaydedilemedi — hiçbir değişiklik yapılmadı (Sınama: kalıcı ret (stk_hareket hrk-mxao9fho-90hm: test kuralı) [KR901]). İş elinizde açık. ‖ Hassas Usta girdi
+  KİMLİK K1: sunucu stk_hareket [] · uretim_atamalari [th-k1-a] · car_hareket [] · yerel mamul hareketleri []
+  bildirim: Teslim kaydedilemedi — hiçbir değişiklik yapılmadı (Sınama: kalıcı ret (stk_hareket hrk-mxaobc7r-pbly: test kuralı) [KR901])
+  yazma istekleri: → POST rpc/fis_kes kayıtlar=[hrk-mxaobc7r-pbly,hrk-mxaobc7r-fnso,hrk-mxaobc7s-ivh0,hrk-mxaobc7s-q58m,hrk-mxaobc7s-juvo,hrk-mxaobc7r-09re,th-k1-a] · POST rpc/fis_kes 400 «{"code":"KR901","message":"Sınama: kalıcı ret (stk_hareket hrk-mxaobc7r-pbly: test kuralı)","details":null,"hint":null}»

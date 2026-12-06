@@ -1,0 +1,35 @@
+# ekran-yanit-kaybi.js M · fiş defteri yolu (FISYOLU=1, fis_kes) · TESLIM_KAPISI=1 · IZ=1 · istemci 1.744.172 son derleme (SHA-256 7298d9dc…7437) · yerel PostgreSQL · 5 Aralık 2026 · çıkış 0
+
+
+M başlangıç: {"teslim":0,"stok_hareket":0,"iscilik":0,"ana_satir":"Kesim/false/false","bot_surum":2,"atama_toplam":1}
+  (ana satır sunucuda 2 ms sonra tamamlandı; alt kayıt RPC'leri asılı)
+
+■ M1 · K1 teslim; asılı istek deseni ^PATCH .*\/rest\/v1\/uretim\? (eşleşenlerin hiçbiri sunucuya ulaşmadı)
+  sunucu K1: {"teslim":1,"stok_hareket":5,"iscilik":1,"ana_satir":"Kesim/false/false","bot_surum":2,"atama_toplam":1}
+  yerel K1: atama 1 (teslim 1) · mamul hareketi 5 · işçilik 1 · bekleyen defter [] · kayıt defteri [uretim]
+  barkod günlüğü: Hassas Usta girdi
+  KİMLİK K1: sunucu stk_hareket [hrk-mxaoetr4-2ifk,hrk-mxaoetr4-7t7z,hrk-mxaoetr4-grhe,hrk-mxaoetr4-rbxs,hrk-mxaoetr4-swk8] · uretim_atamalari [th-k1-a✓] · car_hareket [hrk-mxaoetr4-ujxo] · yerel mamul hareketleri [hrk-mxaoetr4-swk8,hrk-mxaoetr4-2ifk,hrk-mxaoetr4-grhe,hrk-mxaoetr4-7t7z,hrk-mxaoetr4-rbxs]
+  yazma istekleri: → POST rpc/fis_kes · POST rpc/fis_kes 400 «{"code":"22023","message":"İstek kimliği yok (yeniden gönderimde çift fiş olmasın diye zorunlu)","details":null,"hint":null}» · → POST rpc/fis_kes kayıtlar=[hrk-mxaoetr4-swk8,hrk-mxaoetr4-2ifk,hrk-mxaoetr4-grhe,hrk-mxaoetr4-7t7z,hrk-mxaoetr4-rbxs,hrk-mxaoetr4-ujxo,th-k1-a] · POST rpc/fis_kes 200 · → PATCH uretim hedef=th-k1 koşul surum=1 yeni surum=2 kayıtlar=[th-k1] · [ASILI] uretim?id=eq.th-k1&surum=eq.1&select=id
+  kapanış anı localStorage anahtarları: [bekleyen:kayitlar, bekleyen:ucusta, bekleyen:yazim]
+  TARAYICI KAPATILDI · sunucu: {"teslim":1,"stok_hareket":5,"iscilik":1,"ana_satir":"Kesim/false/false","bot_surum":2,"atama_toplam":1}
+
+■ M2 · aynı cihazda yeniden açıldı (6 sn)
+  sunucu K1: {"teslim":1,"stok_hareket":5,"iscilik":1,"ana_satir":"Tamamlandı/true/true","bot_surum":2,"atama_toplam":1}
+  yerel K1: atama 1 (teslim 1) · mamul hareketi 5 · işçilik 1 · bekleyen defter [] · kayıt defteri []
+  barkod günlüğü: Hassas Usta girdi
+  KİMLİK K1: sunucu stk_hareket [hrk-mxaoetr4-2ifk,hrk-mxaoetr4-7t7z,hrk-mxaoetr4-grhe,hrk-mxaoetr4-rbxs,hrk-mxaoetr4-swk8] · uretim_atamalari [th-k1-a✓] · car_hareket [hrk-mxaoetr4-ujxo] · yerel mamul hareketleri [hrk-mxaoetr4-2ifk,hrk-mxaoetr4-7t7z,hrk-mxaoetr4-grhe,hrk-mxaoetr4-rbxs,hrk-mxaoetr4-swk8]
+  yazma istekleri: → PATCH uretim hedef=th-k1 koşul surum=1 yeni surum=2 kayıtlar=[th-k1] · → POST rpc/alt_yaz kayıtlar=[th-k1-a]
+
+■ M3 · 80 sn sonra (dakikalık gönderim)
+  sunucu K1: {"teslim":1,"stok_hareket":5,"iscilik":1,"ana_satir":"Tamamlandı/true/true","bot_surum":2,"atama_toplam":1}
+  yerel K1: atama 1 (teslim 1) · mamul hareketi 5 · işçilik 1 · bekleyen defter [] · kayıt defteri []
+  barkod günlüğü: Hassas Usta girdi
+  KİMLİK K1: sunucu stk_hareket [hrk-mxaoetr4-2ifk,hrk-mxaoetr4-7t7z,hrk-mxaoetr4-grhe,hrk-mxaoetr4-rbxs,hrk-mxaoetr4-swk8] · uretim_atamalari [th-k1-a✓] · car_hareket [hrk-mxaoetr4-ujxo] · yerel mamul hareketleri [hrk-mxaoetr4-2ifk,hrk-mxaoetr4-7t7z,hrk-mxaoetr4-grhe,hrk-mxaoetr4-rbxs,hrk-mxaoetr4-swk8]
+  yazma istekleri: yok
+
+■ M4 · kullanıcı K1'i yeniden okuttu
+  sunucu K1: {"teslim":1,"stok_hareket":5,"iscilik":1,"ana_satir":"Tamamlandı/true/true","bot_surum":2,"atama_toplam":1}
+  yerel K1: atama 1 (teslim 1) · mamul hareketi 5 · işçilik 1 · bekleyen defter [] · kayıt defteri []
+  barkod günlüğü: K1: bütün prosesler bitmiş ‖ Hassas Usta girdi
+  KİMLİK K1: sunucu stk_hareket [hrk-mxaoetr4-2ifk,hrk-mxaoetr4-7t7z,hrk-mxaoetr4-grhe,hrk-mxaoetr4-rbxs,hrk-mxaoetr4-swk8] · uretim_atamalari [th-k1-a✓] · car_hareket [hrk-mxaoetr4-ujxo] · yerel mamul hareketleri [hrk-mxaoetr4-2ifk,hrk-mxaoetr4-7t7z,hrk-mxaoetr4-grhe,hrk-mxaoetr4-rbxs,hrk-mxaoetr4-swk8]
+  yazma istekleri: yok

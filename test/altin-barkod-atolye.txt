@@ -36,12 +36,14 @@
   "tabanHucreleri": "Taban | Siyah | 20 (41) | 12 (42) | 32 adet",
   "tabanSatirSayisi": 1
  },
- "kalaniAlma": true,
+ "kalaniAlma": false,
  "kismiAlma": {
+  "cihazdaBekliyor": true,
   "elindeki": true,
   "halaAlinabilir": true,
-  "kalanUyarisi": true,
-  "mesaj": true
+  "kalanUyarisi": false,
+  "kaydedilmedi": false,
+  "mesaj": false
  },
  "parcaBarkodlari": [
   "2001-1",
@@ -56,8 +58,9 @@
  "sayaMiktari": 12,
  "teslimEdildiMi": true,
  "teslimSonrasi": {
+  "cihazdaBekliyor": true,
   "elindeki": true,
-  "mesaj": true
+  "mesaj": false
  },
  "uretimEtiketi": {
   "barkodVar": 1,

@@ -1,0 +1,75 @@
+ekran-eski-yol-bekleyen · istemci 1.744.124 · Paket R 17 · şablon b17_156 · fiş defteri: KAPALI (eski yol)
+
+■ A · K2 eski yoldan teslim, ağ AÇIK, reçete Kesim'de (Paket R 17: reçeteye bağlı tüketim yalnız fiş defterinden)
+  sunucu K2: {"teslim":0,"stok_hareket":0,"mamul":"0","tuketim":0,"iscilik":0}
+  yerel K2: atama 1 (teslim 1) · mamul hareketi 5 · bekleyen defter [] · kayıt defteri []
+  barkod günlüğü: K2 · Kesim · 8 çift teslim edildi ‖ Hassas Usta girdi
+  yazma istekleri: PATCH urunler 200 · PATCH urunler 200 · PATCH urunler 200 · PATCH urunler 200 · PATCH urunler 200 · POST rpc/lst_yaz 200 · PATCH urunler 200 · PATCH urunler 200 · PATCH cariler 200 · PATCH uretim 200
+  ✗ KALDI A barkod 'teslim edildi' YAZMAZ, 'TESLİM KAYDEDİLMEDİ' yazar — görülen [true,false] · beklenen [false,true]
+  ✓ A sunucuda yarım kayıt yok: atama / stok / işçilik 0
+  ✗ KALDI A bekleyen defter boş, iş ustada açık (yerel teslim 0) — görülen [[],1] · beklenen [[],0]
+
+■ B · yoklama stok okumasına başladı (tutulan istek 6)
+
+■ B1 · K1 teslim, yazmalar ağda düştü (yoklama okuması hâlâ tutuluyor)
+  sunucu K1: {"teslim":0,"stok_hareket":0,"mamul":"0","tuketim":0,"iscilik":0}
+  yerel K1: atama 1 (teslim 1) · mamul hareketi 5 · bekleyen defter [cari:data, fisdefter:data, stok:items, uretim:siparisler] · kayıt defteri [cariler, uretim, urunler]
+  barkod günlüğü: K1 · Kesim · 8 çift teslim edildi ‖ Hassas Usta girdi
+  bildirim: K1 tüm prosesler tamamlandı — mamul stoğa eklendi
+  yazma istekleri: PATCH urunler DÜŞTÜ · POST rpc/lst_yaz DÜŞTÜ · PATCH urunler DÜŞTÜ · POST rpc/lst_yaz DÜŞTÜ · PATCH urunler DÜŞTÜ · POST rpc/lst_yaz DÜŞTÜ · PATCH urunler DÜŞTÜ · POST rpc/lst_yaz DÜŞTÜ
+
+■ B2 · yoklama okuması bırakıldı (bulut hâli geldi)
+  sunucu K1: {"teslim":0,"stok_hareket":0,"mamul":"0","tuketim":0,"iscilik":0}
+  yerel K1: atama 1 (teslim 1) · mamul hareketi 0 · bekleyen defter [cari:data, fisdefter:data, stok:items, uretim:siparisler] · kayıt defteri [cariler, uretim, urunler]
+  barkod günlüğü: K1 · Kesim · 8 çift teslim edildi ‖ Hassas Usta girdi
+  bildirim: Başka cihazdan güncellendi: Stok
+  yazma istekleri: POST gunluk DÜŞTÜ · POST gunluk DÜŞTÜ · POST gunluk DÜŞTÜ · POST gunluk DÜŞTÜ
+  ✗ KALDI B barkod 'Cihazda bekliyor — yeniden okutmayın' (KAYDEDİLMEDİ değil, teslim edildi değil) — görülen [false,true] · beklenen [true,false]
+  ✗ KALDI B yoklama bekleyeni EZMEDİ: yerel mamul hareketi 5, bekleyen defterde stok + cari + üretim — görülen [0,true] · beklenen [5,true]
+
+■ B3 · ağ düzeldi, 75 sn (dakikalık kendiliğinden gönderim)
+  sunucu K1: {"teslim":1,"stok_hareket":0,"mamul":"0","tuketim":0,"iscilik":1}
+  yerel K1: atama 1 (teslim 1) · mamul hareketi 0 · bekleyen defter [] · kayıt defteri []
+  barkod günlüğü: K1 · Kesim · 8 çift teslim edildi ‖ Hassas Usta girdi
+  yazma istekleri: PATCH uretim 200 · PATCH cariler 200 · POST rpc/lst_yaz 200 · POST rpc/car_yaz 200 · POST rpc/alt_yaz 200 · POST gunluk 201 · POST gunluk 201
+  ✗ KALDI B sunucu: atama 1 · mamul hareketi 5 (+8) · tüketim 0 · işçilik 1 — görülen [1,0,0,0,1] · beklenen [1,5,8,0,1]
+  ✓ B defter ancak gönderilince boşaldı
+
+■ C1 · K3 teslim, ağ yok
+  sunucu K3: {"teslim":0,"stok_hareket":0,"mamul":"0","tuketim":0,"iscilik":0}
+  yerel K3: atama 1 (teslim 1) · mamul hareketi 5 · bekleyen defter [cari:data, fisdefter:data, stok:items, uretim:siparisler] · kayıt defteri [cariler, uretim, urunler]
+  barkod günlüğü: K3 · Kesim · 8 çift teslim edildi ‖ Hassas Usta girdi
+  bildirim: K3 tüm prosesler tamamlandı — mamul stoğa eklendi
+  yazma istekleri: PATCH urunler DÜŞTÜ · POST rpc/lst_yaz DÜŞTÜ · PATCH urunler DÜŞTÜ · POST rpc/lst_yaz DÜŞTÜ · PATCH urunler DÜŞTÜ · POST rpc/lst_yaz DÜŞTÜ · PATCH urunler DÜŞTÜ · POST rpc/lst_yaz DÜŞTÜ
+  ✗ KALDI C1 barkod 'Cihazda bekliyor — yeniden okutmayın' — görülen false · beklenen true
+
+■ C2 · K3 yeniden okutuldu (ağ yok)
+  sunucu K3: {"teslim":0,"stok_hareket":0,"mamul":"0","tuketim":0,"iscilik":0}
+  yerel K3: atama 1 (teslim 1) · mamul hareketi 5 · bekleyen defter [cari:data, fisdefter:data, stok:items, uretim:siparisler] · kayıt defteri [cariler, uretim, urunler]
+  barkod günlüğü: K3: bütün prosesler bitmiş ‖ K3 · Kesim · 8 çift teslim edildi ‖ Hassas Usta girdi
+  yazma istekleri: yok
+  ✗ KALDI C2 yeniden okutma hiçbir şey eklemedi (yerel atama / mamul hareketi aynı) ve uyardı — görülen [1,5,false] · beklenen [1,5,true]
+
+■ C3 · sayfa yenilendi (ağ yok)
+  sunucu K3: {"teslim":0,"stok_hareket":0,"mamul":"0","tuketim":0,"iscilik":0}
+  yerel K3: atama 1 (teslim 1) · mamul hareketi 5 · bekleyen defter [cari:data, fisdefter:data, stok:items, uretim:siparisler] · kayıt defteri [cariler, uretim, urunler]
+  barkod günlüğü: —
+  yazma istekleri: POST rpc/site_kayit_listesi DÜŞTÜ · POST rpc/site_kayit_listesi DÜŞTÜ · POST rpc/site_kayit_listesi DÜŞTÜ · POST rpc/site_kayit_listesi DÜŞTÜ · POST gunluk DÜŞTÜ · PATCH urunler DÜŞTÜ · POST rpc/site_kayit_listesi DÜŞTÜ · PATCH uretim DÜŞTÜ · PATCH cariler DÜŞTÜ · POST rpc/lst_yaz DÜŞTÜ · POST gunluk DÜŞTÜ · PATCH urunler DÜŞTÜ · POST rpc/site_kayit_listesi DÜŞTÜ · PATCH uretim DÜŞTÜ · PATCH cariler DÜŞTÜ · POST rpc/lst_yaz DÜŞTÜ · POST gunluk DÜŞTÜ · PATCH urunler DÜŞTÜ · POST rpc/site_kayit_listesi DÜŞTÜ · PATCH uretim DÜŞTÜ · PATCH cariler DÜŞTÜ · POST rpc/lst_yaz DÜŞTÜ · POST gunluk DÜŞTÜ · PATCH urunler DÜŞTÜ · PATCH urunler DÜŞTÜ · POST rpc/site_kayit_listesi DÜŞTÜ · PATCH uretim DÜŞTÜ · PATCH cariler DÜŞTÜ · POST rpc/lst_yaz DÜŞTÜ · PATCH urunler DÜŞTÜ · PATCH urunler DÜŞTÜ · PATCH urunler DÜŞTÜ
+  ✓ C3 yenilemeden sonra bekleyen kayıt ve yerel teslim duruyor
+
+■ C4 · ağ düzeldi, 75 sn
+  sunucu K3: {"teslim":1,"stok_hareket":5,"mamul":"8","tuketim":0,"iscilik":1}
+  yerel K3: atama 1 (teslim 1) · mamul hareketi 5 · bekleyen defter [] · kayıt defteri []
+  barkod günlüğü: —
+  yazma istekleri: PATCH urunler 200 · PATCH cariler 200 · POST rpc/lst_yaz 200 · PATCH uretim 200 · POST rpc/stk_yaz 200 · POST rpc/car_yaz 200 · POST rpc/alt_yaz 200 · POST gunluk 201 · POST gunluk 201 · POST gunluk 201
+  ✓ C4 sunucu: atama 1 · mamul hareketi 5 · işçilik 1 · defter boş
+
+■ C5 · ağ varken K3 yeniden okutuldu + sayfa yeniden yenilendi, 20 sn
+  sunucu K3: {"teslim":1,"stok_hareket":5,"mamul":"8","tuketim":0,"iscilik":1}
+  yerel K3: atama 1 (teslim 1) · mamul hareketi 5 · bekleyen defter [] · kayıt defteri []
+  barkod günlüğü: —
+  yazma istekleri: POST rpc/site_kayit_listesi 200 · POST rpc/site_kayit_listesi 200
+  ✓ C5 çift kayıt yok (sunucu C4 ile aynı)
+  ✓ C5 K1 de değişmedi (B ile aynı)
+
+SONUÇ: 6 geçti · 7 kaldı

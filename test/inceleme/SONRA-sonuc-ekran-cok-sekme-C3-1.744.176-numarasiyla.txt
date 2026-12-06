@@ -1,0 +1,35 @@
+
+Ç3 başlangıç: K1 {"teslim":0,"stok_hareket":0,"iscilik":0,"ana_satir":"Kesim/false/false","bot_surum":2,"atama_toplam":1} · K3 {"teslim":0,"stok_hareket":0,"iscilik":0,"ana_satir":"Kesim/false/false","bot_surum":2,"atama_toplam":1} · B: {"kilit":true,"metin":"🗂️Uygulama başka bir sekmede açıkKayıtlar karışmasın diye uygulama bu tarayıcıda aynı and","uygulama":false}
+
+■ Ç3.1 · A K1'i teslim etti; fis_kes geçti, ana satır yolda (asılı)
+  sunucu K1: {"teslim":1,"stok_hareket":5,"iscilik":1,"ana_satir":"Kesim/false/false","bot_surum":2,"atama_toplam":1}
+  yerel K1: atama 1 (teslim 1) · mamul hareketi 5 · işçilik 1 · bekleyen defter [] · kayıt defteri [uretim]
+  barkod günlüğü: Hassas Usta girdi
+  KİMLİK K1: sunucu stk_hareket [hrk-mxaqgfoh-1y39,hrk-mxaqgfoh-3auz,hrk-mxaqgfoh-4bde,hrk-mxaqgfoh-eys8,hrk-mxaqgfoh-htzf] · uretim_atamalari [th-k1-a✓] · car_hareket [hrk-mxaqgfog-wdtn] · yerel mamul hareketleri [hrk-mxaqgfoh-eys8,hrk-mxaqgfoh-4bde,hrk-mxaqgfoh-3auz,hrk-mxaqgfoh-htzf,hrk-mxaqgfoh-1y39]
+  yazma istekleri: → POST rpc/fis_kes · POST rpc/fis_kes 400 «{"code":"22023","message":"İstek kimliği yok (yeniden gönderimde çift fiş olmasın diye zorunlu)","details":null,"hint":null}» · → POST rpc/fis_kes kayıtlar=[hrk-mxaqgfoh-eys8,hrk-mxaqgfoh-4bde,hrk-mxaqgfoh-3auz,hrk-mxaqgfoh-htzf,hrk-mxaqgfoh-1y39,hrk-mxaqgfog-wdtn,th-k1-a] · POST rpc/fis_kes 200 · → PATCH uretim hedef=th-k1 koşul surum=1 yeni surum=2 kayıtlar=[th-k1] · [ASILI] uretim?id=eq.th-k1&surum=eq.1&select=id
+  A ön kaydı: kayıt defteri [uretim] · uçuş {"uretim":1796494525938} · ana satır onarım [{"uretimId":"th-k1","prosesAdi":"Kesim","atamaId":"th-k1-a","bolumTahakkuku":null,"fisNo":"ÜRT-261205001","siparisNo":"K1","zaman":1796494525888,"deneme":0}]
+
+■ Ç3.2 · B sekmesinde K3 denenir — barkod kutusu sayısı 0 · {"kilit":true,"metin":"🗂️Uygulama başka bir sekmede açıkKayıtlar karışmasın diye uygulama bu tarayıcıda aynı and","uygulama":false} · B yazma istekleri: yok
+  A KAPATILDI (ana satır yolda) · sunucu K1: {"teslim":1,"stok_hareket":5,"iscilik":1,"ana_satir":"Kesim/false/false","bot_surum":2,"atama_toplam":1}
+  B: {"kilit":false,"metin":"","uygulama":true}
+
+■ Ç3.3 · B kilidi aldı ve açıldı (~15 sn)
+  sunucu K1: {"teslim":1,"stok_hareket":5,"iscilik":1,"ana_satir":"Tamamlandı/true/true","bot_surum":2,"atama_toplam":1}
+  yerel K1: atama 1 (teslim 1) · mamul hareketi 5 · işçilik 1 · bekleyen defter [] · kayıt defteri []
+  barkod günlüğü: Hassas Usta girdi
+  sunucu K3: {"teslim":0,"stok_hareket":0,"iscilik":0,"ana_satir":"Kesim/false/false","bot_surum":2,"atama_toplam":1}
+  yerel K3: atama 1 (teslim 0) · mamul hareketi 0 · işçilik 0 · bekleyen defter [] · kayıt defteri []
+  KİMLİK K1: sunucu stk_hareket [hrk-mxaqgfoh-1y39,hrk-mxaqgfoh-3auz,hrk-mxaqgfoh-4bde,hrk-mxaqgfoh-eys8,hrk-mxaqgfoh-htzf] · uretim_atamalari [th-k1-a✓] · car_hareket [hrk-mxaqgfog-wdtn] · yerel mamul hareketleri [hrk-mxaqgfoh-1y39,hrk-mxaqgfoh-3auz,hrk-mxaqgfoh-4bde,hrk-mxaqgfoh-eys8,hrk-mxaqgfoh-htzf]
+  KİMLİK K3: sunucu stk_hareket [] · uretim_atamalari [th-k3-a] · car_hareket [] · yerel mamul hareketleri []
+  yazma istekleri: → PATCH uretim hedef=th-k1 koşul surum=1 yeni surum=2 kayıtlar=[th-k1] · PATCH uretim 200 · → POST rpc/alt_yaz kayıtlar=[th-k1-a] · POST rpc/alt_yaz 200
+
+■ Ç3.4 · 70 sn sonra
+  sunucu K1: {"teslim":1,"stok_hareket":5,"iscilik":1,"ana_satir":"Tamamlandı/true/true","bot_surum":2,"atama_toplam":1}
+  yerel K1: atama 1 (teslim 1) · mamul hareketi 5 · işçilik 1 · bekleyen defter [] · kayıt defteri []
+  barkod günlüğü: Hassas Usta girdi
+  sunucu K3: {"teslim":0,"stok_hareket":0,"iscilik":0,"ana_satir":"Kesim/false/false","bot_surum":2,"atama_toplam":1}
+  yerel K3: atama 1 (teslim 0) · mamul hareketi 0 · işçilik 0 · bekleyen defter [] · kayıt defteri []
+  KİMLİK K1: sunucu stk_hareket [hrk-mxaqgfoh-1y39,hrk-mxaqgfoh-3auz,hrk-mxaqgfoh-4bde,hrk-mxaqgfoh-eys8,hrk-mxaqgfoh-htzf] · uretim_atamalari [th-k1-a✓] · car_hareket [hrk-mxaqgfog-wdtn] · yerel mamul hareketleri [hrk-mxaqgfoh-1y39,hrk-mxaqgfoh-3auz,hrk-mxaqgfoh-4bde,hrk-mxaqgfoh-eys8,hrk-mxaqgfoh-htzf]
+  KİMLİK K3: sunucu stk_hareket [] · uretim_atamalari [th-k3-a] · car_hareket [] · yerel mamul hareketleri []
+  yazma istekleri: yok
+  uretim satırı: {"surum":2,"not_metni":null,"yz":"yz-mxaqgfsi-u84pyht6"} · stok hareketleri: [{"uretim_id":"th-k1","n":5}] · onarım listesi — · kayıt defteri {}

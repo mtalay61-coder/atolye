@@ -104,6 +104,23 @@ function dagitilmamis(u, adim) {
   return Object.entries(toplam).filter(([, m]) => m > 0).map(([beden, miktar]) => ({ beden, miktar }));
 }
 
+// BARKOD BEKLEYEN İŞLEMLERİ (v1.744.165, aşağıda "CİHAZDA BEKLEYEN İŞLER"): yerel depoda kalıcı — sayfa yenilemesinde koruma ve sonuç
+// kaybolmaz. Biçim { uretimId: { kod, ad, kimlikler, zaman } }; depo yoksa yalnız bu oturumda (bellekte) tutulur.
+const BARKOD_ISLEM_ANAHTAR = "barkod:bekleyenIslemler";
+let _barkodIslemBellek = {};
+function barkodIslemleriOku() {
+  try {
+    const d = JSON.parse(window.localStorage.getItem(BARKOD_ISLEM_ANAHTAR) || "{}");
+    return d && typeof d === "object" ? d : {};
+  } catch (e) { return { ..._barkodIslemBellek }; }
+}
+function barkodIslemiYaz(uretimId, girdi) {
+  const d = barkodIslemleriOku();
+  if (girdi) d[uretimId] = girdi; else delete d[uretimId];
+  _barkodIslemBellek = d;
+  try { window.localStorage.setItem(BARKOD_ISLEM_ANAHTAR, JSON.stringify(d)); } catch (e) { /* depo yoksa bellekte */ }
+}
+
 function BarkodAtolyeEkrani({ cariler, uretim, stok, onProsesVer, onProsesTamamla, onClose }) {
   const [personel, setPersonel] = useState(null);
   const [kod, setKod] = useState("");
@@ -136,6 +153,47 @@ function BarkodAtolyeEkrani({ cariler, uretim, stok, onProsesVer, onProsesTamaml
   // otomatik davranıştansa iki net yol daha iyi.
 
   const bildir = (tur, metin) => setGunluk((o) => [{ tur, metin, zaman: new Date() }, ...o].slice(0, 12));
+
+  // CİHAZDA BEKLEYEN İŞLER (v1.744.155 — kullanıcı: "Sonradan otomatik gönderilecek kayda 'KAYDEDİLMEDİ' deme; 'Cihazda bekliyor — yeniden
+  // okutmayın' göster"). İş verme / teslim bu cihazda uygulandı ama buluta yazılamadıysa (079 / 080 `YAZMA_BEKLIYOR`) üretimin SON İŞLEMİ izlenir.
+  //
+  // KALICI VE İŞLEME BAĞLI (v1.744.165 — #400 bağımsız inceleme B3 / B4 / B7, 170; kullanıcı: "Bekleyen işlem kimliği ve koruması sayfa
+  // yenilemesinde korunsun; yeniden okutma kendiliğinden teslim başlatmasın. Sonuç, yalnız ilgili işlemin kayıtlarına ve okutulan koda
+  // bağlansın. İlgisiz inceleme kaydı sonucu değiştirmesin"). 155'te üç açık ölçüldü:
+  //   B3 — koruma bellekteydi: sayfa yenilenince kalkıyordu; iş alınıp "cihazda bekliyor" denen kod yeniden okutulunca TESLİM başlıyordu.
+  //   B4 — sonuç bütün deftere bakıyordu: başka tablonun eski inceleme kaydı, eksiksiz gönderilen teslimi "KAYDEDİLMEDİ" gösteriyordu.
+  //   B7 — bekleyen sonuç "son okutulan kod"a (ortak ref) bağlanıyordu: yavaş bağlantıda araya okutulan başka kod korumayı alıyordu.
+  // Şimdi her üretimin son bekleyen işlemi yerel depoda durur: { uretimId: { kod, ad, kimlikler, zaman } } — `kod` OKUTMA ANINDA yakalanan
+  // kod, `kimlikler` işlemin kayıt kimlikleri (040 `islemKimlikleri`, 079 `sonIslemKimlikleriniAl`). Durum yalnız bu kimliklerden okunur
+  // (040 `islemDurumu`): defterdeyse "bekliyor", incelemedeyse "KAYDEDİLMEDİ", hiçbiri değilse "gönderildi".
+  // YENİDEN OKUTMA KORUMASI: okutulan kod, bir üretimin hâlâ bekleyen SON işleminin koduysa hiçbir şey yapılmaz (yenilemeden sonra da).
+  // Aynı üretimde başka kodla yapılan sonraki işlem (bekleyen iş alınmasının ardından parça teslimi, ardından kalanın alınması —
+  // senaryo-barkod-atolye) son işlem olur; ilk kod yeniden serbest kalır (ekrandaki hâl ilk işlemi zaten içerir).
+  const okutmaKilitliMi = (deger) => Object.values(barkodIslemleriOku()).some((g) => g && g.kod === deger && islemDurumu(g.kimlikler) === "bekliyor");
+  // Sonuç döndükten sonra çağrılır: YAZMA_BEKLIYOR → üretimin son işlemi olarak kaydedilir; true → bu üretimin önceki bekleyen kaydı (varsa)
+  // koruma vermez, yalnız sonucunun bildirilmesi için kalır. Başka sonuç (hiçbir şey uygulanmadı) önceki kaydı değiştirmez.
+  const islemSonucunuKaydet = (uretimId, kod, ad, sonuc, kimlikler) => {
+    if (!uretimId) return;
+    if (sonuc === YAZMA_BEKLIYOR && kimlikler && Object.keys(kimlikler).length) barkodIslemiYaz(uretimId, { kod, ad, kimlikler, zaman: Date.now() });
+    else if (sonuc === true) { const o = barkodIslemleriOku()[uretimId]; if (o) barkodIslemiYaz(uretimId, { ...o, kod: null }); }
+  };
+  const personelRef = React.useRef(personel);
+  personelRef.current = personel;
+  useEffect(() => {
+    const z = setInterval(() => {
+      // Personel girmeden sonuç yazılmaz: giriş günlüğü temizler, sonuç kaybolurdu (yenilemeden sonra kayıt bekler).
+      if (!personelRef.current) return;   // bayat-muaf: ref her çizimde güncellenir
+      const kayitlar = barkodIslemleriOku();   // bayat-muaf: localStorage okur, durum taşımaz
+      Object.entries(kayitlar).forEach(([uretimId, g]) => {
+        const d = g ? islemDurumu(g.kimlikler) : null;
+        if (d === "bekliyor") return;
+        barkodIslemiYaz(uretimId, null);
+        if (d === "red") bildir("hata", `${g.ad} · KAYDEDİLMEDİ — cihazda bekleyen kayıt sunucuda reddedildi (inceleme gerekiyor); ekrandaki şeritten kontrol edin`);   // bayat-muaf: bildir fonksiyonlu set kullanır
+        else if (d === "gonderildi") bildir("teslim", `${g.ad} · cihazda bekleyen kayıt buluta gönderildi`);
+      });
+    }, 3000);
+    return () => clearInterval(z);
+  }, []);
 
   // Bu personelin ELİNDEKİ işler: kendisine verilmiş ve henüz teslim etmemiş parçalar.
   const elindekiler = [];
@@ -208,7 +266,29 @@ function BarkodAtolyeEkrani({ cariler, uretim, stok, onProsesVer, onProsesTamaml
     });
   }
 
-  function isAl(u, adim) {
+  // YALNIZ GERÇEK BAŞARIDA "alındı" (v1.744.141 — bulgu 1/2, gerçek PG'de ölçüldü). Önceden iş verme çağrılıp beklenmeden "… çift alındı"
+  // yazılıyordu: kural okunamayınca (bağlantı) ya da yazma reddedilince hiçbir şey kaydedilmediği hâlde ekran başarı gösteriyordu; aynı kod hızlı
+  // iki kez okutulunca iki kez "alındı" yazıyordu. Şimdi sonuç beklenir: `true` → alındı; `ISLEM_SURUYOR` → ilk okutma sürüyor (bu okutma
+  // hiçbir şey yapmadı); başka her sonuç → "İŞ KAYDEDİLMEDİ" ve neden (bağlantı düştüyse bekleyen defter yeniden gönderir; neden metni bunu söyler) (son bildirim).
+  // YAZMA_BEKLIYOR (v1.744.155): iş bu cihazda verildi, buluta henüz gitmedi, kendiliğinden gönderilecek → "KAYDEDİLMEDİ" DEĞİL,
+  // "Cihazda bekliyor — yeniden okutmayın"; üretim bekleyenler listesine girer (yeniden okutma engellenir).
+  async function isVerSonucunuYaz(etiket, proses, adet, ek, cagri, uretimId, kod) {
+    let _r = await Promise.resolve(cagri()).catch((e) => { sonVerIletisi = String((e && e.message) || e); return false; });
+    const kimlikler = uretimId && _r !== ISLEM_SURUYOR ? sonIslemKimlikleriniAl(uretimId) : null;
+    // ANLIK BAŞARI + İNCELEMEDEKİ SATIR = KAYDEDİLMEDİ (v1.744.165): işlemin bir satırı incelemedeyse "alındı" yazılmaz.
+    if (_r === true && kimlikler && islemDurumu(kimlikler) === "red") { _r = false; sonVerIletisi = sonVerIletisi || "sunucu işin bir satırını reddetti (inceleme gerekiyor)"; }
+    islemSonucunuKaydet(uretimId, kod, `${etiket} · ${proses}`, _r, kimlikler);
+    if (_r === true) { bildir("al", `${etiket} · ${proses} · ${adet} çift alındı${ek || ""}`); return _r; }
+    if (_r === ISLEM_SURUYOR) { bildir("hata", `${etiket} · ${proses} · zaten alınıyor — ilk okutmanın sonucu bekleniyor`); return _r; }
+    if (_r === YAZMA_BEKLIYOR) {
+      bildir("bekliyor", `${etiket} · ${proses} · ${adet} çift · ${CIHAZDA_BEKLIYOR} (iş bu cihazda verildi; bağlantı gelince kendiliğinden gönderilecek)`);
+      return _r;
+    }
+    bildir("hata", `${etiket} · ${proses} · İŞ KAYDEDİLMEDİ — ${sonVerIletisi || "nedeni ekrandaki bildirimde"}`);
+    return false;
+  }
+
+  async function isAl(u, adim, kod) {
     const kalan = dagitilmamis(u, adim);
     if (kalan.length === 0) { bildir("hata", `${u.takipKodu}: dağıtılacak iş kalmamış`); return; }
     const kalanToplam = kalan.reduce((t, k) => t + k.miktar, 0);
@@ -229,13 +309,16 @@ function BarkodAtolyeEkrani({ cariler, uretim, stok, onProsesVer, onProsesTamaml
       kalan.forEach((k) => { bedenMiktarlari[k.beden] = k.miktar; });
     }
 
-    onProsesVer(u.id, adim.proses, personel.id, bedenMiktarlari);
     const adet = Object.values(bedenMiktarlari).reduce((t, m) => t + m, 0);
-    setMiktar("");
-    bildir("al", `${u.takipKodu} · ${adim.proses} · ${adet} çift alındı${adet < kalanToplam ? ` (${kalanToplam - adet} çift başkasına kaldı)` : ""}`);
+    const pid = personel.id;
+    // Miktar kutusu: başarıda ve YAZMA_BEKLIYOR'da (iş yerelde verildi) temizlenir; hiçbir şey değişmediyse (kural okunamadı, ret, sürüyor)
+    // kalır ki aynı miktarla yeniden okutulabilsin.
+    const _s = await isVerSonucunuYaz(u.takipKodu, adim.proses, adet, adet < kalanToplam ? ` (${kalanToplam - adet} çift başkasına kaldı)` : "",
+      () => onProsesVer(u.id, adim.proses, pid, bedenMiktarlari), u.id, kod);
+    if (_s === true || _s === YAZMA_BEKLIYOR) setMiktar("");
   }
 
-  async function teslimEt(u, adim, atama) {
+  async function teslimEt(u, adim, atama, kod) {
     // Teslim de tek okutmayla: tamamı sağlam kabul ediliyor. Fire/tamir varsa üretim kartındaki
     // ayrıntılı teslim ekranı kullanılıyor — atölyede okuyucudan başka bir şey olmayabilir.
     //
@@ -252,9 +335,22 @@ function BarkodAtolyeEkrani({ cariler, uretim, stok, onProsesVer, onProsesTamaml
     // kaldır"). Önceden okutur okutmaz "… teslim edildi" yazılıyor ve listeye ekleniyordu; sunucu reddetse de (KR093, KR098, KR099, ağ) ekran
     // başarı gösteriyordu. Şimdi teslim fonksiyonunun sonucu beklenir (sunucu yolunda yanıt); kaydedilmediyse hata satırı ve nedeni yazılır,
     // iş elde açık kalır.
-    const _ok = await Promise.resolve(onProsesTamamla(u.id, adim.proses, atama.id, sonuc)).catch(() => false);
-    if (_ok !== true) {
-      bildir("hata", `${atama.barkod || u.takipKodu} · ${adim.proses} · TESLİM KAYDEDİLMEDİ — ${sonTeslimHatasi || "nedeni ekrandaki bildirimde"}. İş elinizde açık.`);
+    let _ok = await Promise.resolve(onProsesTamamla(u.id, adim.proses, atama.id, sonuc)).catch(() => false);
+    const kimlikler = _ok !== ISLEM_SURUYOR ? sonIslemKimlikleriniAl(u.id) : null;
+    // ANLIK BAŞARI + İNCELEMEDEKİ SATIR = KAYDEDİLMEDİ (v1.744.165, "eksik satır varken başarı gösterilmesin").
+    if (_ok === true && kimlikler && islemDurumu(kimlikler) === "red") {
+      _ok = false; sonTeslimEksik = true;
+      sonTeslimHatasi = sonTeslimHatasi || "sunucu teslimin bir satırını reddetti (inceleme gerekiyor); teslim eksik";
+    }
+    islemSonucunuKaydet(u.id, kod, `${atama.barkod || u.takipKodu} · ${adim.proses}`, _ok, kimlikler);
+    if (_ok === ISLEM_SURUYOR) {
+      // İkinci okutma: ilki sürüyor. "KAYDEDİLMEDİ" yazılmaz (v1.744.141) — ilk okutma kaydedebilir; sonucu kendi satırında yazılır.
+      bildir("hata", `${atama.barkod || u.takipKodu} · ${adim.proses} · zaten teslim ediliyor — ilk okutmanın sonucu bekleniyor`);
+      return;
+    }
+    if (_ok !== true && _ok !== YAZMA_BEKLIYOR) {
+      // "İş elinizde açık" yalnız teslim hiç uygulanmadıysa doğrudur (v1.744.165): eksik kayıtta (bir satır incelemede) söylenmez.
+      bildir("hata", `${atama.barkod || u.takipKodu} · ${adim.proses} · TESLİM KAYDEDİLMEDİ — ${String(sonTeslimHatasi || "nedeni ekrandaki bildirimde").replace(/\.+$/, "")}.${sonTeslimEksik ? "" : " İş elinizde açık."}`);
       return;
     }
     const adet = Object.values(atama.bedenMiktarlari || {}).reduce((t, m) => t + (m || 0), 0);
@@ -266,7 +362,15 @@ function BarkodAtolyeEkrani({ cariler, uretim, stok, onProsesVer, onProsesTamaml
       proses: adim.proses,
       adet,
       zaman: new Date(),
+      bekliyor: _ok === YAZMA_BEKLIYOR,
     }, ...o]);
+    if (_ok === YAZMA_BEKLIYOR) {
+      // TESLİM BU CİHAZDA UYGULANDI, BULUTA HENÜZ GİTMEDİ (v1.744.155, 079): kendiliğinden gönderilecek — "KAYDEDİLMEDİ" denmez, "teslim
+      // edildi" de denmez. Oturum listesinde "cihazda bekliyor" işaretiyle durur (iş bu cihazda teslim edildi, elde değil); aynı kod hemen
+      // yeniden okutulursa engellenir; defter boşalınca / reddedilince günlüğe ayrıca yazılır.
+      bildir("bekliyor", `${atama.barkod || u.takipKodu} · ${adim.proses} · ${adet} çift · ${CIHAZDA_BEKLIYOR} (teslim bu cihazda kayıtlı; bağlantı gelince kendiliğinden gönderilecek)`);
+      return;
+    }
     bildir("teslim", `${atama.barkod || u.takipKodu} · ${adim.proses} · ${adet} çift teslim edildi`);
   }
 
@@ -290,6 +394,13 @@ function BarkodAtolyeEkrani({ cariler, uretim, stok, onProsesVer, onProsesTamaml
       return;
     }
     if (!personel) { bildir("hata", "Önce kendi barkodunuzu okutun"); return; }
+    // AYNI KODUN ART ARDA OKUTULMASI (v1.744.155, yukarıda): bekleyen sonucu üreten kod hemen yine okutulduysa ve defterde gönderilmemiş kayıt
+    // varsa hiçbir şey yapılmaz. Başka kod okutulunca koruma kalkar.
+    // Kalıcı kayıttan (v1.744.165, yukarıda): sayfa yenilense de geçerli; yalnız bu kodun işleminin kayıtları hâlâ bekliyorsa.
+    if (okutmaKilitliMi(deger)) {
+      bildir("bekliyor", `${deger} · ${CIHAZDA_BEKLIYOR} — önceki okutma bu cihazda kayıtlı, bağlantı gelince kendiliğinden gönderilecek`);
+      return;
+    }
 
     if (sonuc.tur === "bitmisParca") {
       // Bohçayı sonraki prosese al — KODU DEĞİŞMEDEN.
@@ -302,8 +413,7 @@ function BarkodAtolyeEkrani({ cariler, uretim, stok, onProsesVer, onProsesTamaml
       const tasinacak = (atama.sonuc && atama.sonuc.saglam) || atama.bedenMiktarlari || {};
       const adet = Object.values(tasinacak).reduce((t, m) => t + (m || 0), 0);
       if (adet <= 0) { bildir("hata", `${atama.barkod}: taşınacak sağlam çift yok`); return; }
-      onProsesVer(u.id, adim.proses, personel.id, tasinacak, atama.barkod);
-      bildir("al", `${atama.barkod} · ${adim.proses} · ${adet} çift alındı`);
+      isVerSonucunuYaz(atama.barkod, adim.proses, adet, "", () => onProsesVer(u.id, adim.proses, personel.id, tasinacak, atama.barkod), u.id, deger);
       return;
     }
 
@@ -316,7 +426,7 @@ function BarkodAtolyeEkrani({ cariler, uretim, stok, onProsesVer, onProsesTamaml
         bildir("hata", `${atama.barkod}: bu iş ${sahip ? sahip.unvan : "başka birinde"}`);
         return;
       }
-      teslimEt(u, adim, atama);
+      teslimEt(u, adim, atama, deger);
       return;
     }
 
@@ -345,12 +455,12 @@ function BarkodAtolyeEkrani({ cariler, uretim, stok, onProsesVer, onProsesTamaml
     // "İlk okutma alma, ikinci okutma teslim" kuralı: parça etiketi yanında olmayan kalfa ana
     // kodu okutarak da teslim edebilsin.
     const kendiParcasi = (s.adim.atamalar || []).find((a) => a.personelId === personel.id && !a.tamamlandiMi);
-    if (kendiParcasi) { teslimEt(u, s.adim, kendiParcasi); return; }
-    isAl(u, s.adim);
+    if (kendiParcasi) { teslimEt(u, s.adim, kendiParcasi, deger); return; }
+    isAl(u, s.adim, deger);
   }
 
   const barkodluPersonelSayisi = (cariler || []).filter((c) => c.barkodKodu).length;
-  const RENK = { al: "var(--erp-brown)", teslim: "var(--erp-primary)", giris: "var(--erp-info)", hata: "var(--erp-warn)" };
+  const RENK = { al: "var(--erp-brown)", teslim: "var(--erp-primary)", giris: "var(--erp-info)", hata: "var(--erp-warn)", bekliyor: "var(--erp-info)" };
 
   // ÜST ŞERİDİN ALTINDAN BAŞLIYOR. `inset: 0` ile ekranın tepesinden başlıyordu ama sekme
   // şeridinin zIndex'i daha yüksek (500 > 200): şerit bu ekranın başlığının ÜZERİNE oturuyordu
@@ -427,9 +537,9 @@ function BarkodAtolyeEkrani({ cariler, uretim, stok, onProsesVer, onProsesTamaml
       {/* SON İŞLEMLER — kalfanın tek geri bildirimi bu. Okuyucuyla çalışırken ekrana bakılmıyor
           bile; bakıldığında ne olduğunun tek satırda görünmesi gerekiyor. */}
       {gunluk.length > 0 && (
-        <div style={{ marginBottom: 12 }}>
+        <div data-barkod-gunluk style={{ marginBottom: 12 }}>
           {gunluk.slice(0, 4).map((g, i) => (
-            <div key={i} style={{ fontSize: i === 0 ? 16 : 13, fontWeight: i === 0 ? 700 : 400, color: i === 0 ? RENK[g.tur] : "var(--erp-border)", background: i === 0 ? "var(--erp-panel)" : "transparent", borderRadius: "var(--erp-r-md)", padding: i === 0 ? "8px 12px" : "2px 12px" }}>
+            <div key={i} data-tur={g.tur} style={{ fontSize: i === 0 ? 16 : 13, fontWeight: i === 0 ? 700 : 400, color: i === 0 ? RENK[g.tur] : "var(--erp-border)", background: i === 0 ? "var(--erp-panel)" : "transparent", borderRadius: "var(--erp-r-md)", padding: i === 0 ? "8px 12px" : "2px 12px" }}>
               {g.metin}
             </div>
           ))}
@@ -524,6 +634,7 @@ function BarkodAtolyeEkrani({ cariler, uretim, stok, onProsesVer, onProsesTamaml
                 <span className="mono" style={{ fontWeight: 700 }}>{x.barkod}</span>
                 <span>{x.urunAd}{x.renk ? ` · ${x.renk}` : ""}</span>
                 <span style={{ color: "var(--erp-text-2)" }}>{x.proses}</span>
+                {x.bekliyor && <span style={{ color: "var(--erp-info)", fontWeight: 700 }}>cihazda bekliyor</span>}
                 <span className="mono" style={{ marginLeft: "auto", fontWeight: 700 }}>{x.adet} çift</span>
               </div>
             ))}

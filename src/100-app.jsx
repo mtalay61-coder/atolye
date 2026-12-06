@@ -26,8 +26,9 @@ export default function AtolyeERP() {
   const secim = firmaSecimiOku();
   if (!secim) return <FirmaGirisEkrani />;
   // DEMO (v1.645.0, 034): örnek veri demo deposuna yazılmadan uygulama açılmaz (yükleme boş depoyu okumasın).
-  if (secim.demo) return <DemoKapisi><AtolyeUygulamasi /></DemoKapisi>;
-  return <AtolyeUygulamasi />;
+  // TEK SEKME (v1.744.172, 099 `SekmeKapisi`): firma kapısından sonra, uygulama bileşeninin DIŞINDA — kilitli sekmede yükleme efektleri hiç çalışmaz.
+  if (secim.demo) return <SekmeKapisi><DemoKapisi><AtolyeUygulamasi /></DemoKapisi></SekmeKapisi>;
+  return <SekmeKapisi><AtolyeUygulamasi /></SekmeKapisi>;
 }
 
 function AtolyeUygulamasi() {
@@ -429,9 +430,12 @@ function AtolyeUygulamasi() {
       defterYazmaGerekli.current = false;
       yazimiIzle(tabloYaz("stok:items", "urunler", sonStokRef.current), "Stok kartları", sonStokRef.current);
     }
-    const bekleyen = defterBekleyenHareketler.current;
+    // YAZMA SONUCU BEKLENEN HAREKETLER (v1.744.165, 079 `defterBekletilenMi`, 170 B9): teslim / iş verme yazması sonuçlanana kadar toplamada
+    // kalır; sonuç gelince 079 `defterBekletmeBitir` ya bırakır (deftere) ya atar (kesin çakışma) ve bu effect'i yeniden tetikler.
+    const toplanan = defterBekleyenHareketler.current;
+    const bekleyen = toplanan.filter((h) => !defterBekletilenMi(h && h.id));
+    defterBekleyenHareketler.current = toplanan.filter((h) => defterBekletilenMi(h && h.id));
     if (bekleyen.length === 0) return;
-    defterBekleyenHareketler.current = [];
     setFisDefteri((onceki) => {
       // Deftere GİRMEMİŞ olanları süz: aynı hareket iki kez toplanmış olabilir (React'in
       // güncelleyiciyi iki kez çalıştırdığı geliştirme kipi).
@@ -446,6 +450,14 @@ function AtolyeUygulamasi() {
       return yeni;
     });
   }, [defterTetik, loading]); // eslint-disable-line react-hooks/exhaustive-deps
+  // 079 bekletme sonucu: atılan (kesin çakışma — işlem yerelden geri alındı) hareketler toplamadan çıkar; ötekiler bir sonraki turda deftere.
+  useEffect(() => {
+    defterBekletmeDinleyicisiAyarla((atilan) => {
+      if (atilan && atilan.size) defterBekleyenHareketler.current = defterBekleyenHareketler.current.filter((h) => !atilan.has(h && h.id));
+      setDefterTetik((n) => n + 1);
+    });
+    return () => defterBekletmeDinleyicisiAyarla(null);
+  }, []);
   const [uretim, setUretim] = useState([]);
   const [cariler, setCariler] = useState([]);
   const [siparisler, setSiparisler] = useState([]);
@@ -1115,11 +1127,70 @@ function AtolyeUygulamasi() {
     window.__fisIptalGizli = fisIptalDugmesiGizli(tanimlar, aktifKullanici);
   }
   // Döner: içeriği GERÇEKTEN değişen alanlar (not yalnız bunlar için çıkar). Aynı olan alan state'e yazılmaz.
+  // OKUMA BİTİNCE YENİDEN DENETİM (v1.744.155, #400 açık bulgu — 169 §8.3; gerçek PG: ekran-eski-yol-bekleyen B). Bekleyen yazma ve "kendi
+  // yazmamız" denetimi (047 `degisiklikFarki`) okuma BAŞLAMADAN yapılıyordu; okuma sürerken (yavaş ağ, yük) bu cihaz aynı alanı değiştirip
+  // yazması düşerse, okuma bitince ekran ve fark tabanı yine bulut hâline çevriliyordu: bekleyen değişiklik (teslimin mamul girişi, tüketimi)
+  // ekrandan ve fark belleğinden silinir, bağlantı gelince yapılan gönderim farksız gider, "başarılı" sayılır ve bekleyen defter boşalırdı
+  // (ölçüm: atama + işçilik sunucuda, stok YOK, "Bekleyen kayıtların hepsi buluta gönderildi"). Şimdi her alan, okuma bittikten SONRA, ekrana
+  // işlenmeden hemen önce yeniden denetlenir; şunlardan biri varsa o alan bu turda İŞLENMEZ (ertelenir, sayaç "görüldü" sayılmaz, sonraki
+  // turda yeniden okunur — başka cihazın değişikliği kaybolmaz, yalnız gecikir):
+  //   • alanın bekleyen yazması (030 defteri) ya da bekleyen kayıt defteri (025) girdisi,
+  //   • alanın tablolarından birine yazma yolda ya da okuma başladıktan sonra bu cihaz yazmış (030 `bulutSonYazma`),
+  //   • alanın ekrandaki hâli okuma sürerken değişmiş (yerel değişiklik henüz yazmaya bile çıkmamış olabilir).
+  // Döner dizinin `ertelenenAlanlar` alanı bu alanları taşır; yoklama onların tablolarını erteler.
   const bulutDegisikligiUygula = useCallback(async (alanlar) => {
     const tablolar = alanlar.flatMap(alaninTablolari);
-    const bulut = await supabasedenOku({ yalniz: tablolar, resimsiz: true });
+    const okumaBasi = Date.now();
+    const onceki = { ...guncelDurumRef.current };
+    // Sürümler okuma anında YÜKLENMEZ (v1.744.165, B8): aşağıda yalnız ERTELENMEYEN alanların tablolarına yüklenir.
+    const bulut = await supabasedenOku({ yalniz: tablolar, resimsiz: true, surumYukleme: false });
     const g = guncelDurumRef.current;
+    const ALAN_KAYIT_TABLOSU = { stok: "urunler", cariler: "cariler", siparisler: "siparisler", uretim: "uretim", stokRezervasyonlari: "stok_rezervasyonlari", onaylar: "onaylar", cop: "cop" };
+    const bekleyenDefter = bekleyenYazmalariOku();
+    const kayitDefteri = typeof bekleyenKayitlariOku === "function" ? bekleyenKayitlariOku() : {};
+    const ertelenenAlanlar = [];
+    const ertelenmeli = (alan) => {
+      const anahtar = DEGISIKLIK_ALAN_ANAHTARI[alan];
+      const kayitTablo = ALAN_KAYIT_TABLOSU[alan];
+      const kendiYazma = Math.max(0, ...alaninTablolari(alan).map((t) => Number(bulutSonYazma(t)) || 0));
+      return (anahtar && bekleyenDefter[anahtar]) || (kayitTablo && kayitDefteri[kayitTablo]) || kendiYazma >= okumaBasi
+        || (alan !== "tanimlar" && g[alan] !== onceki[alan]);
+    };
+    // YALNIZ ÇAKIŞMADAN KALAN KAYIT DEFTERİ (v1.744.172, bağımsız inceleme 2. tur A): gerçek sürüm çakışmasında çakışmayan kayıtların ön kaydı
+    // defterde kalır (ana satırı yazıldı, alt kayıtları gitmedi — 040 `_anaKayitlariYaz`). Alan bu yüzden ertelenirse ekran / sürüm buluta
+    // hiç dönmez: çakışan bayat kayıt sonraki her yazmada yeniden çakışır, tablo yenilemeye kadar kilitlenirdi. Alanın başka erteleme
+    // nedeni yoksa (030 bekleyen yazması yok, tablo uçuşta değil, yazma yolda değil, ekran okuma sürerken değişmedi) açılıştaki (090)
+    // birleştirme uygulanır: defterdeki kayıtlar YEREL hâliyle (gönderilmemiş alt kayıtları korunur), gerisi BULUTTAN; fark tabanı buluttan
+    // kurulup defterdekiler tabandan düşer (025 `tabloBaslangicBekleyen`), sürümler yüklenirken defterdekilerin beklenen sürümü geri konur
+    // (025 `bekleyenSurumleriUygula`) — sonraki yazma çakışan kaydı ezmez, kalanı kendi kimliğinden tanıyıp tamamlar.
+    const birlesikAlanlar = new Set();
+    const yalnizKayitDefteri = (alan) => {
+      const anahtar = DEGISIKLIK_ALAN_ANAHTARI[alan];
+      const kayitTablo = ALAN_KAYIT_TABLOSU[alan];
+      if (!kayitTablo || !kayitDefteri[kayitTablo] || (anahtar && bekleyenDefter[anahtar])) return false;
+      // Uçuş işareti burada ÖLÇÜT DEĞİL (inceleme 3. tur): çakışmadan sonra kalan için işaret bilerek durur (sayfa kapanırsa 090 tamamlasın).
+      // Gerçekten yoldaki yazma `bulutSonYazma` ile görülür (030: yazma yoldayken "şimdi" döner → aşağıdaki koşul tutmaz).
+      const kendiYazma = Math.max(0, ...alaninTablolari(alan).map((t) => Number(bulutSonYazma(t)) || 0));
+      return kendiYazma < okumaBasi && g[alan] === onceki[alan] && Array.isArray(bulut && bulut[alan]) && Array.isArray(g[alan]);
+    };
+    alanlar = alanlar.filter((alan) => {
+      if (!ertelenmeli(alan)) return true;
+      if (yalnizKayitDefteri(alan)) { birlesikAlanlar.add(alan); return true; }
+      ertelenenAlanlar.push(alan); return false;
+    });
+    const bulutAsil = {};
+    birlesikAlanlar.forEach((alan) => {
+      bulutAsil[alan] = bulut[alan];
+      bulut[alan] = yereliBulutlaBirlestir(g[alan], bulut[alan], ALAN_KAYIT_TABLOSU[alan]);
+    });
+    // SÜRÜM = EKRANDAKİ HÂL (v1.744.165, bağımsız inceleme B8): işlenecek alanların sürümü yüklenir (içerik aynı çıksa da: ekran zaten bulut
+    // hâlinde demektir). Ertelenen alanın sürümü ESKİ kalır — ekran bayatken bir sonraki yazma çakışır, başka cihazın değişikliğini ezmez.
+    const surumSatirlari = (bulut && bulut.__surumSatirlari) || {};
+    const yuklenecek = {};
+    alanlar.forEach((alan) => alaninTablolari(alan).forEach((t) => { if (surumSatirlari[t]) yuklenecek[t] = surumSatirlari[t]; }));
+    surumSatirlariniYukle(yuklenecek);
     const degisen = [];
+    degisen.ertelenenAlanlar = ertelenenAlanlar;
     // Çok satırlı alanlar YAZMA biçiminde karşılaştırılır (047 `tabloIcerikAyni`, v1.645.11); tek satırlılar düz.
     const ALAN_TABLOSU = { stok: "urunler", cariler: "cariler", siparisler: "siparisler", uretim: "uretim",
       stokRezervasyonlari: "stok_rezervasyonlari", onaylar: "onaylar", cop: "cop" };
@@ -1156,6 +1227,19 @@ function AtolyeUygulamasi() {
           tanimlarOkundu();
         }
       }
+    });
+    // Birleşik uygulanan alanların fark TABANI buluttandır (yukarıdaki dal ekranı = birleşik hâli tabana da koydu): defterdeki kayıtlar
+    // tabandan düşer ki sonraki yazma onları (ve gönderilmemiş alt kayıtlarını) göndersin. Stokta görseller ekrandakiyle aynı biçimde.
+    birlesikAlanlar.forEach((alan) => {
+      const tablo = ALAN_KAYIT_TABLOSU[alan];
+      let taban = bulutAsil[alan] || [];
+      if (alan === "stok") {
+        const mevcutGorsel = {};
+        (stokGuncelRef.current || sonStokRef.current || []).forEach((u) => { const gr = urunGorselleri(u); if (gr) mevcutGorsel[u.id] = gr; });
+        taban = gorselleriBirlestir(taban, mevcutGorsel);
+      }
+      tabloBaslangicBekleyen(tablo, taban, bulut[alan]);
+      gunlukYaz(`Yoklama: ${tablo} çakışmadan kalan bekleyen kayıtlarla birleştirildi (defterdekiler yerelden, gerisi buluttan)`, "veri", { tablo });
     });
     // Tek satırlık tablolar: `veri` sütunu bütün hâl.
     const tekil = { muhasebe: setMuhasebe, koliler: setKoliler, gorevler: setGorevler, faturalar: setFaturalar, teklifler: setTeklifler, fis_defteri: setFisDefteri, modeller: setModeller };
@@ -1204,8 +1288,9 @@ function AtolyeUygulamasi() {
     const yolda = () => tablolar.some((t) => (_bulutYoldakiYazma[t] || 0) > 0);
     for (let i = 0; i < 40 && yolda(); i += 1) await new Promise((r) => setTimeout(r, 250));
     if (yolda() || bekleyenYazmalariOku()["stok:items"]) return false;
-    await bulutDegisikligiUygula(["stok"]);
-    return true;
+    const _d = await bulutDegisikligiUygula(["stok"]);
+    // Okuma sürerken bekleyen / yerel değişiklik çıktıysa ekran sunucu hâline geçmedi (v1.744.155): "dokunulmadı" sözleşmesi.
+    return !(_d.ertelenenAlanlar || []).length;
   }, [bulutDegisikligiUygula]);
   useEffect(() => {
     if (typeof window === "undefined") return undefined;
@@ -1223,8 +1308,10 @@ function AtolyeUygulamasi() {
         const yeni = (Array.isArray(sat) && sat[0] && sat[0].sayaclar) || {};
         if (d.gorulen === null) { d.gorulen = yeni; return; }
         const f = degisiklikFarki(d.gorulen, yeni, { sonYazma: bulutSonYazma, simdi: Date.now(), bekleyenAnahtarlar: Object.keys(bekleyenYazmalariOku()) });
+        const sonErtelenenAlanlar = [];
         if (f.alanlar.length) {
           const degisen = await bulutDegisikligiUygula(f.alanlar);
+          (degisen.ertelenenAlanlar || []).forEach((a) => sonErtelenenAlanlar.push(a));
           // İçeriği aynı çıkan alan (kendi geç görülen yazmamız) notta yazılmaz; hiçbiri değişmediyse not yok.
           if (degisen.length) {
             const adlar = degisen.map((a) => DEGISIKLIK_ALAN_ADI[a] || a).join(", ");
@@ -1233,7 +1320,11 @@ function AtolyeUygulamasi() {
             showToast(`Başka cihazdan güncellendi: ${adlar}`);
           }
         }
-        d.gorulen = degisiklikGoruldu(d.gorulen, yeni, f.ertelenen);
+        // İŞLENMEDEN ERTELENEN ALANLAR (v1.744.155, `bulutDegisikligiUygula`): okuma sürerken bekleyen / kendi yazması çıkan alanın tabloları
+        // "görüldü" sayılmaz — sonraki turda yeniden okunur.
+        const ertelenen = [...(f.ertelenen || [])];
+        sonErtelenenAlanlar.forEach((alan) => f.tablolar.forEach((t) => { if (DEGISIKLIK_TABLO_ALANI[t] === alan) ertelenen.push(t); }));
+        d.gorulen = degisiklikGoruldu(d.gorulen, yeni, ertelenen);
       } catch (e) {
         // Tablo yok (SQL çalıştırılmadı) ya da yetki yok: 5 dk sus, bir kez söyle. Ağ hatası: bir sonraki tur.
         if (/HTTP 4|Supabase 4|42P01|does not exist|permission/i.test(String((e && e.message) || e))) {
@@ -5485,6 +5576,25 @@ function AtolyeUygulamasi() {
               <div key={`${tablo}:${sid}`} data-inceleme-satir={sid} style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", color: "var(--erp-text)" }}>
                 <span style={{ flex: "1 1 320px" }}><b>{tabloAciklamasi(tablo).ad}</b> · {tablo === KIMLIK_REDDI_TABLO && v.kimlikReddi ? `${((stok || []).find((p) => p.id === v.kimlikReddi.urunId) || {}).ad || "ürün"} · ` : ""}{String(v.sebep || "").replace(/^Supabase \d+:\s*/, "")}</span>
                 <span className="mono" style={{ fontSize: 10, color: "var(--erp-text-2)" }}>{v.zaman ? tarihYaz(v.zaman) : ""}</span>
+                {/* SÜRÜM ÇAKIŞMASI AÇIKLAMASI (v1.744.186, 173 madde 15 — kullanıcı, 6 Aralık: "gerçek çakışmanın durması kabul edilebilir;
+                    kullanıcıya aynı denemenin neden geçmeyeceği ve 'Yerel hâli bırak' işleminin sonucu açık yazsın"). Bekleyen kayıt, başka
+                    cihazın sunucuda değiştirdiği satıra yazılamadı (040). Bu cihazın değişikliği kaydın ESKİ sürümüne göre yapıldı; sürüm bilerek
+                    tazelenmez (ezmeme kuralı, 040 B2) → aynı değişiklik hiçbir zaman geçemez. "Yeniden dene" bu yüzden bu satırda YOK: ölçümde
+                    (Ç7 / Ç8, 186 öncesi) basılınca hiçbir istek gitmedi, şerit kalktı ve yerel değişiklik YEDEKSİZ düştü (çakışan kayıt defterde
+                    değil; yeniden gönderimde gidecek fark yok). Bırakınca kayıt sunucudaki hâliyle açılır; yerel hâlin kopyası YALNIZ `v.kayit` doluysa (040 incelemeKayitYedekle) saklanır — inceleme 6 Aralık. Üretimde:
+                    fişi kesilmiş teslim / iş vermenin kart etkisi onarım listesinden (025, 079 — ilk tur 8 sn, sonra dakikada bir) sunucunun güncel
+                    kaydına uygulanır; sunucuya hiç ulaşmamış iş verme (fişsiz, satırsız yol) kartta görünmez — yeniden verilir (Ç8). */}
+                {v.kod === "SURUM" && (
+                  <span data-inceleme-surum-aciklama={sid} style={{ flexBasis: "100%", fontSize: 11, color: "var(--erp-text-2)", lineHeight: 1.45 }}>
+                    Bu cihazdaki değişiklik gönderilemeden kayıt başka bir cihazda değişti. Değişiklik kaydın eski hâline göre yapıldığı için aynı
+                    deneme <b>geçmez</b>: başkasının değişikliğinin üzerine yazılmaz (bu yüzden "Yeniden dene" yok). <b>Yerel hâli bırak</b> dendiğinde
+                    bu cihazdaki gönderilmemiş değişiklik uygulanmaz{v.kayit ? " (kopyası günlüğe saklanır)" : " (bu cihazda kaydın yerel kopyası bulunamadı; günlüğe yalnız sebep yazılır)"} ve kayıt sunucudaki hâliyle açılır.
+                    {tablo === "uretim"
+                      ? " Bıraktıktan sonra fişi kesilmiş teslim ve iş vermenin kart etkisi (adım, tahakkuk) kısa süre içinde sunucudaki karta kendiliğinden işlenir; sunucuya hiç ulaşmamış iş verme kartta görünmez — kartı kontrol edip işi yeniden verin."
+                      : " Bıraktıktan sonra sunucudaki hâli kontrol edin; değişiklik orada yoksa yeniden girin."}
+                    {aktifKullanici && aktifKullanici.rol !== "Yönetici" && " Bu kayıt yalnız bu cihazda bekliyor: bırakmak için bu cihazda Yönetici olarak giriş yapılmalı."}
+                  </span>
+                )}
                 {/* TANIM ÇAKIŞMASI (v1.744.38, B2): iki cihaz aynı öğeyi farklı değiştirdi; hiçbiri sessizce seçilmedi. Bu cihazın değişikliği
                     yerelde duruyor. Kullanıcı açıkça seçer: kendi değerleri (yazma yine sürüm koşullu) ya da sunucudaki hâl (yerel kopya
                     günlüğe yedeklenir). Herkes seçebilir — kendi bekleyen değişikliği. */}
@@ -5535,18 +5645,27 @@ function AtolyeUygulamasi() {
                     }}>Kaydı kapat</button>
                 )}
                 {tablo !== KIMLIK_REDDI_TABLO && (<>
+                {v.kod !== "SURUM" && (
                 <button type="button" className="btn-ghost" data-inceleme-yeniden={sid} style={{ padding: "3px 8px", fontSize: 11 }}
                   onClick={() => {
                     incelemeSil(tablo, sid);
                     if (v.anahtar) bekleyenYazmaEkle(v.anahtar, tablo, "inceleme: elle yeniden deneme");
                     bekleyenleriYenidenGonder(false);
                   }}>Yeniden dene</button>
+                )}
                 {(!aktifKullanici || aktifKullanici.rol === "Yönetici") && (
                   <button type="button" className="btn-ghost" data-inceleme-birak={sid}
                     style={{ padding: "3px 8px", fontSize: 11, color: "var(--erp-danger, #B3261E)", borderColor: "var(--erp-danger, #B3261E)" }}
                     onClick={() => {
-                      if (!window.confirm(`${tabloAciklamasi(tablo).ad}: sunucunun reddettiği bu değişiklik BIRAKILACAK; sunucudaki hâl geçerli kalır.\n\n`
-                        + "Bu cihazdaki reddedilen hâlin kopyası günlüğe (güvenlik) yazılır. Sayfa buluttan yeniden açılır. Devam?")) return;
+                      // SÜRÜM ÇAKIŞMASINDA SONUÇ AÇIK (v1.744.186, 173 madde 15): ne bırakılır, ne kendiliğinden tamamlanır, ne yeniden yapılmalı.
+                      // Bağımsız inceleme (6 Aralık): `bekleyenKayitTemizle(tablo)` tablonun bütün bekleyen kayıt defterini siler — o tabloda
+                      // gönderilmeyi bekleyen başka değişiklik kaldıysa o da bırakılır; bu yazılır (kapsam "yalnız bu kayıt" sanılmasın).
+                      const surumNotu = v.kod !== "SURUM" ? "" : (tablo === "uretim"
+                        ? "Başka cihazın değişikliği korunur. Fişi kesilmiş teslim / iş vermenin kart etkisi kısa süre içinde sunucudaki karta kendiliğinden işlenir; sunucuya hiç ulaşmamış iş verme kartta görünmez — kartı kontrol edip işi yeniden verin.\n\n"
+                        : "Başka cihazın değişikliği korunur. Sonra sunucudaki hâli kontrol edin; değişiklik orada yoksa yeniden girin.\n\n")
+                        + (v.kod === "SURUM" ? `${tabloAciklamasi(tablo).ad} tablosunda bu cihazda gönderilmeyi bekleyen başka değişiklik kaldıysa o da bırakılır.\n\n` : "");
+                      if (!window.confirm(`${tabloAciklamasi(tablo).ad}: ${v.kod === "SURUM" ? "gönderilemeyen" : "sunucunun reddettiği"} bu değişiklik BIRAKILACAK; sunucudaki hâl geçerli kalır.\n\n`
+                        + surumNotu + (v.kayit ? "Bu cihazdaki hâlin kopyası günlüğe (güvenlik) yazılır." : "Bu cihazda kaydın yerel kopyası bulunamadı; günlüğe (güvenlik) yalnız sebep yazılır.") + " Sayfa buluttan yeniden açılır. Devam?")) return;
                       gunlukYaz(`İnceleme bırakıldı: ${tabloAciklamasi(tablo).ad} ${sid}`, "guvenlik", { tablo, satir: sid, kod: v.kod, sebep: v.sebep, yerelYedek: v.kayit || null });
                       try { window.localStorage.setItem(`inceleme-yedek:${tablo}:${sid}:${Date.now()}`, JSON.stringify(v)); } catch (e) { /* */ }
                       incelemeSil(tablo, sid);
@@ -5809,15 +5928,15 @@ function AtolyeUygulamasi() {
                 kaydedilmiş değildir — <b>sayfayı yenileyip</b> güncel hâli görün ve düzenlemenizi
                 tekrar yapın.
               </div>
-              {/* TEŞHİS: beklenen ve sunucudaki sürüm yan yana. Fark 1 ise değişikliği muhtemelen
-                  bu bilgisayar yaptı (örtüşen ikinci yazma); daha büyükse gerçekten başkası
-                  araya girmiştir. Bu satır olmadan ikisi ayırt edilemiyordu. */}
+              {/* TEŞHİS: beklenen ve sunucudaki sürüm yan yana. Bu bilgisayarın yanıtı kaybolan yazması artık yazım kimliğinden
+                  tanınır (040 `yazimSonucunuSor`, v1.744.165) ve bu şeride düşmez; buradaki her satır başka bir yazmadır. */}
               {(surumCakismasi.teshis || []).length > 0 && (
                 <div className="mono" style={{ fontSize: 10, color: "#7A3B22", marginTop: 6, opacity: 0.85 }}>
                   {surumCakismasi.teshis.slice(0, 5).map((t, i) => (
                     <div key={i}>
                       {String(t.id).slice(0, 18)} · beklenen {String(t.beklenen)} · sunucuda {String(t.sunucu)}
-                      {t.sunucu != null && t.beklenen != null && t.sunucu - t.beklenen === 1 ? " (muhtemelen bu bilgisayar)" : ""}
+                      {/* "muhtemelen bu bilgisayar" notu kaldırıldı (v1.744.165): kendi yazmamız (yanıt kaybı) artık yazım kimliğinden tanınıyor
+                          ve buraya gelmiyor (040); +1 fark da başka bir cihazın tek yazmasıdır. */}
                     </div>
                   ))}
                 </div>

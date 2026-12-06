@@ -1,0 +1,40 @@
+
+Ç3 başlangıç: K1 {"teslim":0,"stok_hareket":0,"iscilik":0,"ana_satir":"Kesim/false/false","bot_surum":2,"atama_toplam":1} · K3 {"teslim":0,"stok_hareket":0,"iscilik":0,"ana_satir":"Kesim/false/false","bot_surum":2,"atama_toplam":1}
+
+■ Ç3.1 · A K1'i teslim etti; fis_kes geçti, ana satır yolda (asılı)
+  sunucu K1: {"teslim":1,"stok_hareket":5,"iscilik":1,"ana_satir":"Kesim/false/false","bot_surum":2,"atama_toplam":1}
+  yerel K1: atama 1 (teslim 1) · mamul hareketi 5 · işçilik 1 · bekleyen defter [] · kayıt defteri [uretim]
+  barkod günlüğü: Hassas Usta girdi
+  KİMLİK K1: sunucu stk_hareket [hrk-mxapj01h-19jb,hrk-mxapj01h-7t1u,hrk-mxapj01h-9vqf,hrk-mxapj01h-hktn,hrk-mxapj01h-pjiu] · uretim_atamalari [th-k1-a✓] · car_hareket [hrk-mxapj01h-a2d9] · yerel mamul hareketleri [hrk-mxapj01h-9vqf,hrk-mxapj01h-pjiu,hrk-mxapj01h-19jb,hrk-mxapj01h-7t1u,hrk-mxapj01h-hktn]
+  yazma istekleri: → POST rpc/fis_kes · POST rpc/fis_kes 400 «{"code":"22023","message":"İstek kimliği yok (yeniden gönderimde çift fiş olmasın diye zorunlu)","details":null,"hint":null}» · → POST rpc/fis_kes kayıtlar=[hrk-mxapj01h-9vqf,hrk-mxapj01h-pjiu,hrk-mxapj01h-19jb,hrk-mxapj01h-7t1u,hrk-mxapj01h-hktn,hrk-mxapj01h-a2d9,th-k1-a] · POST rpc/fis_kes 200 · → PATCH uretim hedef=th-k1 koşul surum=1 yeni surum=2 kayıtlar=[th-k1] · [ASILI] uretim?id=eq.th-k1&surum=eq.1&select=id
+  A ön kaydı: kayıt defteri [uretim] · uçuş {"uretim":1796492966025}
+
+■ Ç3.2 · B sekmesi K3'ü teslim etti (B'nin üretim yazması başarılı)
+  sunucu K3: {"teslim":1,"stok_hareket":5,"iscilik":1,"ana_satir":"Tamamlandı/true/true","bot_surum":2,"atama_toplam":1}
+  yerel K3: atama 1 (teslim 1) · mamul hareketi 5 · işçilik 1 · bekleyen defter [] · kayıt defteri []
+  barkod günlüğü: K3 · Kesim · 8 çift teslim edildi ‖ Hassas Usta girdi
+  KİMLİK K3: sunucu stk_hareket [hrk-mxapj3wu-apxq,hrk-mxapj3wu-brut,hrk-mxapj3wu-es1l,hrk-mxapj3wu-ll9e,hrk-mxapj3wu-u456] · uretim_atamalari [th-k3-a✓] · car_hareket [hrk-mxapj3wt-qbiy] · yerel mamul hareketleri [hrk-mxapj3wu-apxq,hrk-mxapj3wu-brut,hrk-mxapj3wu-es1l,hrk-mxapj3wu-ll9e,hrk-mxapj3wu-u456]
+  yazma istekleri: → POST rpc/fis_kes · POST rpc/fis_kes 400 «{"code":"22023","message":"İstek kimliği yok (yeniden gönderimde çift fiş olmasın diye zorunlu)","details":null,"hint":null}» · → POST rpc/fis_kes kayıtlar=[hrk-mxapj3wu-es1l,hrk-mxapj3wu-brut,hrk-mxapj3wu-u456,hrk-mxapj3wu-apxq,hrk-mxapj3wu-ll9e,hrk-mxapj3wt-qbiy,th-k3-a] · POST rpc/fis_kes 200 · → PATCH uretim hedef=th-k3 koşul surum=1 yeni surum=2 kayıtlar=[th-k3] · PATCH uretim 200
+  kapanış öncesi: kayıt defteri [] · uçuş {} · yazma defteri []
+  İKİ SEKME KAPATILDI · sunucu K1: {"teslim":1,"stok_hareket":5,"iscilik":1,"ana_satir":"Kesim/false/false","bot_surum":2,"atama_toplam":1}
+
+■ Ç3.3 · yeniden açıldı (6 sn)
+  sunucu K1: {"teslim":1,"stok_hareket":5,"iscilik":1,"ana_satir":"Kesim/false/false","bot_surum":2,"atama_toplam":1}
+  yerel K1: atama 1 (teslim 1) · mamul hareketi 5 · işçilik 1 · bekleyen defter [] · kayıt defteri []
+  barkod günlüğü: Hassas Usta girdi
+  sunucu K3: {"teslim":1,"stok_hareket":5,"iscilik":1,"ana_satir":"Tamamlandı/true/true","bot_surum":2,"atama_toplam":1}
+  yerel K3: atama 1 (teslim 1) · mamul hareketi 5 · işçilik 1 · bekleyen defter [] · kayıt defteri []
+  KİMLİK K1: sunucu stk_hareket [hrk-mxapj01h-19jb,hrk-mxapj01h-7t1u,hrk-mxapj01h-9vqf,hrk-mxapj01h-hktn,hrk-mxapj01h-pjiu] · uretim_atamalari [th-k1-a✓] · car_hareket [hrk-mxapj01h-a2d9] · yerel mamul hareketleri [hrk-mxapj01h-19jb,hrk-mxapj01h-7t1u,hrk-mxapj01h-9vqf,hrk-mxapj01h-hktn,hrk-mxapj01h-pjiu]
+  KİMLİK K3: sunucu stk_hareket [hrk-mxapj3wu-apxq,hrk-mxapj3wu-brut,hrk-mxapj3wu-es1l,hrk-mxapj3wu-ll9e,hrk-mxapj3wu-u456] · uretim_atamalari [th-k3-a✓] · car_hareket [hrk-mxapj3wt-qbiy] · yerel mamul hareketleri [hrk-mxapj3wu-apxq,hrk-mxapj3wu-brut,hrk-mxapj3wu-es1l,hrk-mxapj3wu-ll9e,hrk-mxapj3wu-u456]
+  yazma istekleri: yok
+
+■ Ç3.4 · 80 sn sonra
+  sunucu K1: {"teslim":1,"stok_hareket":5,"iscilik":1,"ana_satir":"Kesim/false/false","bot_surum":2,"atama_toplam":1}
+  yerel K1: atama 1 (teslim 1) · mamul hareketi 5 · işçilik 1 · bekleyen defter [] · kayıt defteri []
+  barkod günlüğü: Hassas Usta girdi
+  sunucu K3: {"teslim":1,"stok_hareket":5,"iscilik":1,"ana_satir":"Tamamlandı/true/true","bot_surum":2,"atama_toplam":1}
+  yerel K3: atama 1 (teslim 1) · mamul hareketi 5 · işçilik 1 · bekleyen defter [] · kayıt defteri []
+  KİMLİK K1: sunucu stk_hareket [hrk-mxapj01h-19jb,hrk-mxapj01h-7t1u,hrk-mxapj01h-9vqf,hrk-mxapj01h-hktn,hrk-mxapj01h-pjiu] · uretim_atamalari [th-k1-a✓] · car_hareket [hrk-mxapj01h-a2d9] · yerel mamul hareketleri [hrk-mxapj01h-19jb,hrk-mxapj01h-7t1u,hrk-mxapj01h-9vqf,hrk-mxapj01h-hktn,hrk-mxapj01h-pjiu]
+  KİMLİK K3: sunucu stk_hareket [hrk-mxapj3wu-apxq,hrk-mxapj3wu-brut,hrk-mxapj3wu-es1l,hrk-mxapj3wu-ll9e,hrk-mxapj3wu-u456] · uretim_atamalari [th-k3-a✓] · car_hareket [hrk-mxapj3wt-qbiy] · yerel mamul hareketleri [hrk-mxapj3wu-apxq,hrk-mxapj3wu-brut,hrk-mxapj3wu-es1l,hrk-mxapj3wu-ll9e,hrk-mxapj3wu-u456]
+  yazma istekleri: yok
+  stok hareketleri: [{"uretim_id":"th-k1","n":5},{"uretim_id":"th-k3","n":5}]

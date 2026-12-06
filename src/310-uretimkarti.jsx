@@ -162,7 +162,7 @@ function isEmriHammaddeMatrisiHesapla(o, stok, prosesAdi, mamulBedenleri) {
         const bm = (o.bedenMiktarlari || []).find((x) => x.beden === bd);
         const adet = bm ? bm.miktar || 0 : 0;
         if (!adet) return;
-        const m = yuvarla((r.miktar || 0) * adet);
+        const m = receteTuketimi(r.miktar || 0, adet);   // ortak kural (050, v1.744.128)
         satir.adetler[bd] = yuvarla((satir.adetler[bd] || 0) + m);
         if (r.beden) satir.hbedenler[bd] = r.beden;
         satir.toplam = yuvarla(satir.toplam + m);
@@ -289,7 +289,7 @@ function UretimSiparisKarti({ order: o, onTamEkran, baslangicAcik, acikDisaridan
             birim: hammaddeBirimi(r.hammaddeUrunId, stok, r.birim), beklenen: 0,
           });
         }
-        liste[index[anahtar]].beklenen = stokYuvarla(liste[index[anahtar]].beklenen + r.miktar * adet);
+        liste[index[anahtar]].beklenen = stokYuvarla(liste[index[anahtar]].beklenen + receteTuketimi(r.miktar, adet));   // ortak kural (050, v1.744.128)
       });
     return liste;
   }
@@ -392,7 +392,7 @@ function UretimSiparisKarti({ order: o, onTamEkran, baslangicAcik, acikDisaridan
           liste.push({ ad: r.hammaddeAd, renk: etkinRenk, beden: r.beden, birim: r.birim, toplam: 0, parcalar: [] });
         }
         const k = liste[index[anahtar]];
-        k.toplam = Math.round((k.toplam + r.miktar * adet) * 1000) / 1000;
+        k.toplam = stokYuvarla(k.toplam + receteTuketimi(r.miktar, adet));   // ortak kural (050, v1.744.128); 3 hane gösterimi yuvarlıyordu
         k.parcalar.push(`${r.miktar}×${adet}${r.mamulBeden === "Tüm Bedenler" ? "" : ` (${r.mamulBeden})`}`);
       });
     return liste;
@@ -1113,7 +1113,7 @@ function UretimSiparisKarti({ order: o, onTamEkran, baslangicAcik, acikDisaridan
                                 verilen[anahtar] = {
                                   urunId: h2.urunId, ad: h2.ad, renk: h2.renk, beden: h2.beden, birim: h2.birim,
                                   beklenen: h2.beklenen,
-                                  verilen: girilen === undefined || girilen === "" ? h2.beklenen : (parseFloat(girilen) || 0),
+                                  verilen: girilen === undefined || girilen === "" ? h2.beklenen : stokOndalik(parseFloat(girilen) || 0),   // kayıt hassasiyeti (050, v1.744.128)
                                 };
                               });
                               onProsesVer(o.id, p.proses, secim.personelId || null, tamamlanmisMiktarlar, undefined, verilen);
@@ -1318,7 +1318,7 @@ function UretimSiparisKarti({ order: o, onTamEkran, baslangicAcik, acikDisaridan
                     });
                   }
                   const kayit = liste[index[anahtar]];
-                  kayit.miktar = stokYuvarla(kayit.miktar + r.miktar * adet);
+                  kayit.miktar = stokYuvarla(kayit.miktar + receteTuketimi(r.miktar, adet));
                   kayit.adet += adet;
                   kayit.satirSayisi += 1;
                   // İlk satırda çarpanı al; sonraki satırlar farklı çarpan getirirse iptal et.

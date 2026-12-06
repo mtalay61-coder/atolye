@@ -97,12 +97,56 @@ function fisYerTutucuAileyeDoldur(kayitlar, numaralar) {
   }));
 }
 
+// ARA PROSESİN KART ETKİSİ, SUNUCU KAYDI ÜZERİNE (v1.744.172, Ç4 — 025 `anaSatirOnarimEkle`, 079 onarım efekti). Saf. İş verirken
+// kendiliğinden tamamlanan ara proses(ler)in "tamamlandı / verildi / personel" işareti ve atölye içi bölüm tahakkukları üretimin ANA
+// satırında; yeni atama ve fişler sunucuda tek işlemde (fis_kes). Ana satır yazılamazsa (yanıt kaybı + kapanış + başka cihaz) kart ara prosesi
+// açık, tahakkuku eksik gösterirdi (tahakkuk, bölüm işçiliğinin tek kaydı). Zaten uygulanmışsa kaydın KENDİSİ döner (yazma yok); adım
+// bulunamazsa null. Tahakkuk kimliği: proses + fiş adı (ara proses tahakkukunda atama yok).
+// `verilenler` (v1.744.186, 173 madde 14 — Ç7 uçtan uca): iş verilen adım(lar)ın "verildi" işareti. Atamanın kendisi fis_kes ile
+// sunucuda; işaret yalnız ana satırda. Eksik kalırsa Üretim › Proses özetinde adım "henüz verilmedi" sayılıyordu (Ç7: 8/8 atama,
+// Saya verildi=false). İşaret girdiden KÖRÜ KÖRÜNE kurulmaz: sunucu kaydındaki atamalarla adımın tüm adedi dağıtılmışsa kurulur (080
+// `hepsiDagitildi` ile aynı hesap, `adimBedenDurumu`). Bağımsız inceleme (6 Aralık): arada başka cihaz atamayı geri aldıysa (adımda
+// atama yok / eksik) onarım "verildi" yazıp onu ezmesin — o durumda işarete dokunulmaz.
+function araProsesAnaSatiriniUygula(kayit, { araAdimlari, tahakkuklar, verilenler }) {
+  if (!kayit || !Array.isArray(kayit.prosesIlerleme)) return null;
+  let degisti = false;
+  const araUygulanmis = kayit.prosesIlerleme.map((p) => {
+    const a = (araAdimlari || []).find((x) => x && x.proses === p.proses);
+    if (!a || p.tamamlandiMi) return p;
+    degisti = true;
+    return { ...p, tamamlandiMi: true, verildiMi: true, personelId: a.personelId === undefined ? p.personelId : a.personelId,
+      tamamlanmaTarihi: a.tamamlanmaTarihi || new Date().toISOString() };
+  });
+  const bedenler = kayit.bedenMiktarlari || [];
+  const ilerleme = araUygulanmis.map((p, i) => {
+    if (!(verilenler || []).includes(p.proses) || p.verildiMi || p.tamamlandiMi || p.araProsesMi) return p;
+    if (!(p.atamalar || []).length || !bedenler.length) return p;
+    const durum = adimBedenDurumu(p, bedenler, oncekiAdimdanMevcutBedenler(araUygulanmis, i, bedenler), araUygulanmis);
+    if (!durum.every((x) => x.kalan === 0)) return p;
+    degisti = true;
+    return { ...p, verildiMi: true };
+  });
+  if ((araAdimlari || []).some((a) => a && !kayit.prosesIlerleme.some((p) => p.proses === a.proses))) return null;
+  const mevcut = kayit.bolumTahakkuklari || [];
+  const eksik = (tahakkuklar || []).filter((t) => t && !mevcut.some((b) => b && b.proses === t.proses && b.fisNo === t.fisNo));
+  if (!degisti && !eksik.length) return kayit;
+  return { ...kayit, prosesIlerleme: ilerleme, ...(eksik.length ? { bolumTahakkuklari: [...mevcut, ...eksik] } : {}) };
+}
+
 function useProsesVer(d) {
   const {
-    uretim, stok, cariler, tanimlar, siparisler, stokRezervasyonlari, showToast,
+    uretim, stok, cariler, tanimlar, siparisler, stokRezervasyonlari, showToast: bildirimGoster,
     setUretim, setStok, setCariler, setStokRezervasyonlari, setSiparisler, setFisDefteri,
   } = d;
+  // Her bildirim `sonVerIletisi`ne de yazılır: barkod ekranı iş verilemeyince nedeni oradan okur (285).
+  const showToast = useCallback((m, ...k) => { sonVerIletisi = String(m == null ? "" : m); return bildirimGoster(m, ...k); }, [bildirimGoster]);
   const verSuruyorRef = useRef(new Set());
+  // ÇİFT OKUTMA / ÇİFT BASIŞ KİLİDİ (v1.744.141 — bulgu 1, gerçek PG'de üretildi). Sarmalayıcı önce sunucunun tüketim kuralını soruyor
+  // (bekleme); `verSuruyorRef` ancak ara proses fişi kesilirken kuruluyordu. Bekleme sırasında aynı iş ikinci kez okutulunca iki çağrı da
+  // aynı eski ekranla hesap yapıp iki yazma gönderiyordu (ölçüm: `PATCH uretim` ×2, `alt_yaz` ×2; barkod iki kez "alındı" yazdı — sonuncu
+  // yazan kazandı). Kilit artık BEKLEMEDEN ÖNCE kurulur ve sonuç belli olunca (başarı / ret / hata) bırakılır; ikinci çağrı hiçbir şey
+  // hesaplamaz, yazmaz, `ISLEM_SURUYOR` döner.
+  const verKilidiRef = useRef(new Set());
 
 // ARA PROSES — SUNUCU YOLU (v1.733.1, tek fiş defteri). İş verirken önceki ara proses(ler) kendiliğinden tamamlanıyorsa her biri
 // KENDİ üretim fişini (ÜRT) alır: hammadde çıkışı + işçilik. Her biri ayrı geri alındığı için ayrı fiş (100 geri al, ara proses
@@ -134,16 +178,56 @@ const araProsesSunucuyaKes = useCallback(async ({ hazirliklar, siparis, anahtar,
   const numaralar = new Map();
   yazilan.forEach(({ no, h }) => [h.yuk.fis.ek.uretimFisAdi, `${h.yuk.fis.ek.uretimFisAdi}-İşçilik`].forEach((ad) => numaralar.set(ad, no)));
   const son = hazirliklar[hazirliklar.length - 1];
-  uretimFisleriniUygula({ setStok, setCariler, setUretim, setSiparisler, setFisDefteri }, {
+  const { uretimYazmasi } = uretimFisleriniUygula({ setStok, setCariler, setUretim, setSiparisler, setFisDefteri }, {
     etkStok: ilk.etkStok, etkCari: ilk.etkCari, etkUretim: son.etkUretim, etkSiparis: son.etkSiparis,
     doldur: (x) => fisYerTutucuAileyeDoldur(x, numaralar),
     uretimYeni: (nextUretim || []).filter((u) => u.id === siparis.id),
     kayitlar: yazilan.map(({ no, h }) => sunucuFisKaydi(h.yuk, no, h.stokHareketleri, h.cariHareketleri)),
   });
   stokRezervasyonuYaz();
-  gunlukYaz(`Ara proses tamamlandı: ${siparis.siparisNo} → ${yazilan.map((y) => y.no).join(", ")}`, "uretim", { uretimId: siparis.id });
-  showToast(`${yazilan.map((y) => y.no).join(", ")} · ${mesaj}`);
-  return true;
+  const nolar = yazilan.map((y) => y.no).join(", ");
+  gunlukYaz(`Ara proses tamamlandı: ${siparis.siparisNo} → ${nolar}`, "uretim", { uretimId: siparis.id });
+  // KART ETKİSİ KALICI (Ç4, 079 ile aynı — 025 `anaSatirOnarimEkle`): yazılan kayıttaki ara proses işaretleri ve YENİ tahakkuklar.
+  const onarimAnahtari = `ara:${anahtar}:${yazilan.map((y) => y.no).join("+")}`;
+  {
+    const eskiK = (ilk.etkUretim && (ilk.etkUretim.eskiler || []).find((u) => u.id === siparis.id)) || {};
+    const yeniK = (nextUretim || []).find((u) => u.id === siparis.id) || {};
+    const araAdimlari = (yeniK.prosesIlerleme || []).filter((p) => p.araProsesMi && p.tamamlandiMi
+      && !((eskiK.prosesIlerleme || []).find((e) => e.proses === p.proses) || {}).tamamlandiMi)
+      .map((p) => ({ proses: p.proses, personelId: p.personelId === undefined ? null : p.personelId, tamamlanmaTarihi: p.tamamlanmaTarihi || null }));
+    const eskiT = eskiK.bolumTahakkuklari || [];
+    const tahakkuklar = (yeniK.bolumTahakkuklari || []).filter((t) => !eskiT.includes(t));
+    const verilenler = (yeniK.prosesIlerleme || []).filter((p) => !p.araProsesMi && p.verildiMi
+      && !((eskiK.prosesIlerleme || []).find((e) => e.proses === p.proses) || {}).verildiMi).map((p) => p.proses);
+    if (araAdimlari.length || tahakkuklar.length) {
+      anaSatirOnarimEkle({ tur: "ara", uretimId: siparis.id, atamaId: onarimAnahtari, araAdimlari, tahakkuklar, verilenler, fisNo: nolar, siparisNo: siparis.siparisNo });
+    }
+  }
+  // ÜRETİM DURUMU BEKLENİR (v1.744.172, M — 079 `uretimTeslimSunucuyaKes` ile aynı kural): fişler kesildi, ama yeni atama ve ara prosesin
+  // "tamamlandı" işareti üretimin ana satırıyla ayrı yazılır. O yazma gitmeden "iş verildi" denmez.
+  const r = await sureliBekle(uretimYazmasi, 20000);
+  if (r && r !== ZAMAN_DOLDU && r.ok !== false) { anaSatirOnarimSil(siparis.id, onarimAnahtari); showToast(`${nolar} · ${mesaj}`); return true; }
+  if (r === ZAMAN_DOLDU) {
+    // Süre doldu, yazma yolda (079 ile aynı — bağımsız inceleme 4): "kendiliğinden gönderilecek" denmez; sonuç gelince başarısızsa bildirilir.
+    sonVerIletisi = `${CIHAZDA_BEKLIYOR}. Fiş ${nolar} kesildi; iş ve üretim kartının durumu gönderiliyor, yanıt henüz gelmedi — sonuç gelince bildirilecek.`;
+    showToast(sonVerIletisi);
+    Promise.resolve(uretimYazmasi).then((son) => {
+      if (son && son.ok !== false) { anaSatirOnarimSil(siparis.id, onarimAnahtari); return; }
+      if (eskiYolYazmaSonucu({ ok: false, sonuclar: [son] }, [{ anahtar: "uretim:siparisler", tablo: "uretim" }]) === YAZMA_BEKLIYOR) return;
+      gunlukYaz(`İş verme eksik (${siparis.siparisNo}, ${nolar}): üretim ana satırı yazılamadı (gecikmiş sonuç)`, "uretim", { uretimId: siparis.id, hata: String((son && son.hata) || "") });
+      showToast(`İş eksik kaydedildi — fiş ${nolar} kesildi ama üretim kartı güncellenemedi. İş ve fiş sunucuda kayıtlı — yeniden vermeyin; kartta adımın durumunu kontrol edin.`);
+    }, () => {});
+    return YAZMA_BEKLIYOR;
+  }
+  if (eskiYolYazmaSonucu({ ok: false, sonuclar: [r] }, [{ anahtar: "uretim:siparisler", tablo: "uretim" }]) === YAZMA_BEKLIYOR) {
+    sonVerIletisi = `${CIHAZDA_BEKLIYOR}. Fiş ${nolar} kesildi; iş ve üretim kartının durumu bu cihazda bekliyor, bağlantı gelince kendiliğinden gönderilecek.`;
+    showToast(sonVerIletisi);
+    return YAZMA_BEKLIYOR;
+  }
+  showToast(`İş eksik kaydedildi — fiş ${nolar} kesildi ama üretim kartı güncellenemedi (${r && r.cakisma ? "kart aynı anda başka bir cihazda değişti"
+    : String((r && r.hata) || "bilinmeyen hata").slice(0, 160)}). İş ve fiş sunucuda kayıtlı — yeniden vermeyin; kart durumu bir dakika içinde yeniden denenecek, sonra kartta adımın durumunu kontrol edin.`);
+  gunlukYaz(`İş verme eksik (${siparis.siparisNo}, ${nolar}): üretim ana satırı yazılamadı`, "uretim", { uretimId: siparis.id, hata: String((r && r.hata) || "") });
+  return false;
 }, [showToast, setStok, setCariler, setUretim, setSiparisler, setFisDefteri]);
 
 const uretimProsesVer = useCallback((uretimId, prosesAdi, personelId, bedenMiktarlariHam, parcaBarkod, verilenHammaddeler) => {
@@ -336,7 +420,7 @@ const uretimProsesVer = useCallback((uretimId, prosesAdi, personelId, bedenMikta
             const bm = siparis.bedenMiktarlari.find((x) => x.beden === receteSatiriBedenAdi(r, urun.id, siparis.bedenMiktarlari.map((y) => y.beden), siparis.olcuIdleri));
             const uretilenMiktar = r.mamulBeden === "Tüm Bedenler" ? toplamAdet : (bm ? bm.miktar : 0);
             if (!uretilenMiktar) return;
-            const tuketilecek = Math.round(r.miktar * uretilenMiktar * 100) / 100;   // 0,30000000000000004 harekete yazılmasın (v1.568)
+            const tuketilecek = receteSatirTuketimi(r.miktar, uretilenMiktar);   // sunucunun kuralı (050, v1.744.128): R18 ortak kural, R17 2 hane
             // HATA DÜZELTMESİ: burada doğrudan r.renk kullanılıyordu; siparişte seçilen KUTU RENGİ
             // yok sayılıyor ve üretim hep reçetedeki varsayılan renkten (genellikle "Standart")
             // düşüyordu. Sonuç: doğru renkten kutu satın alınıyor ama yanlış renkten stok çıkıyor —
@@ -468,6 +552,21 @@ const uretimProsesVer = useCallback((uretimId, prosesAdi, personelId, bedenMikta
     }
   }
 
+  // ESKİ YOL KAPISI (v1.744.155, 079 `eskiYolReceteKapisi`): kendiliğinden tamamlanan ara prosesin reçeteye bağlı tüketimi bulut kipinde eski
+  // yoldan asla yazılamaz (Paket R ≥ 17, KR091) — yerelde uygulanmadan, hiçbir şey yazılmadan durulur.
+  const _kapi = eskiYolReceteKapisi(stok, nextStok);
+  if (_kapi) { sonVerIletisi = `İş verilmedi — ${_kapi}`; showToast(sonVerIletisi); return false; }
+  // İşlem ÖNCESİ hâl (v1.744.165): kimlik çıkarma ve çakışmada yerelden geri alma bunu kullanır (set'lerden önce yakalanır).
+  const once = { stok, cariler, uretim, siparisler };
+  // İşlemin kimlikleri (v1.744.165, 040 `islemKimlikleri`): barkod sonucu (285) yalnız bunlara bağlanır. Set'lerden ÖNCE: yeni hareketler
+  // fiş defteri toplamasında yazma sonucu gelene kadar bekletilir (079 `defterBekletmeBaslat`, 170 B9).
+  const kimlikler = islemKimlikleri([
+    ...(araProsesOtomatikTamamlanacakMi ? [{ tablo: "urunler", eski: once.stok, yeni: nextStok }, { tablo: "cariler", eski: once.cariler, yeni: nextCariler }] : []),
+    { tablo: "uretim", eski: once.uretim, yeni: nextUretim },
+    ...(nextSiparislerRez !== once.siparisler && setSiparisler ? [{ tablo: "siparisler", eski: once.siparisler, yeni: nextSiparislerRez }] : []),
+  ]);
+  const hareketKimlikleri = islemHareketKimlikleri(kimlikler);
+  defterBekletmeBaslat(hareketKimlikleri);
   setStok(nextStok);
   setCariler(nextCariler);
   setUretim(nextUretim);
@@ -486,18 +585,53 @@ const uretimProsesVer = useCallback((uretimId, prosesAdi, personelId, bedenMikta
   // "VERİLDİ" İLETİSİ YAZMA SONUCUNA GÖRE (v1.744.41, inceleme 25): ileti yazmadan ÖNCE gösteriliyordu. İki cihaz aynı işi verince
   // ikincinin üretim satırı sürüm çakışmasıyla reddedilir (040: atama gönderilmez, bellek geri alınır) — o cihaz yine "verildi" görüyordu.
   // Artık: yazma tuttuysa "verildi"; tutmadıysa olan söylenir (çakışmada ayrıca turuncu şerit çıkar).
+  // ÜÇ DURUM (v1.744.155, 079 `eskiYolYazmaSonucu` — kullanıcı: "Kesin ret ile bekleyen işlemi ayır"): YAZMA_BEKLIYOR yalnız yazılamayan her
+  // tablo bekleyen defterde ve inceleme işaretsizse (kendiliğinden gidecek); sürüm çakışması / kalıcı ret / deftere girmeyen hata → false.
+  _sonIslemKimlikleri.set(uretimId, kimlikler);
   return birlikteYaz(verYazmalari).then((r) => {
-    if (r && r.ok === false) {
-      const cakisma = (r.sonuclar || []).some((x) => x && x.cakisma);
-      showToast(cakisma
-        ? "İş VERİLEMEDİ — bu üretim az önce başka bir cihazda değişti (iş oradan verilmiş olabilir). Kaydınız gönderilmedi; sayfayı yenileyip güncel durumu kontrol edin."
-        : `İş verme buluta yazılamadı (${String(r.hata || "bilinmeyen hata").slice(0, 120)}) — bağlantı düzelince yeniden denenecek; ekrandaki hâl henüz kaydedilmiş değil.`);
-      return false;
+    const sonuc = eskiYolYazmaSonucu(r, verYazmalari);
+    defterBekletmeBitir(hareketKimlikleri, !(sonuc && sonuc.kesin && sonuc.cakisma));
+    if (sonuc === true) { showToast(mesaj); return true; }
+    // GERÇEK ÇAKIŞMA → İŞ VERME YERELDEN GERİ ALINIR (v1.744.165, 079 `islemiYereldenGeriAl`): gizli fark başka bir yazmaya binmesin; ekran
+    // "verilmedi" derken iş verilmiş görünmesin.
+    if (sonuc && sonuc.kesin && sonuc.cakisma) {
+      islemiYereldenGeriAl([
+        { tablo: "urunler", set: setStok, eski: once.stok, yeni: nextStok }, { tablo: "cariler", set: setCariler, eski: once.cariler, yeni: nextCariler },
+        { tablo: "uretim", set: setUretim, eski: once.uretim, yeni: nextUretim },
+        ...(nextSiparislerRez !== once.siparisler && setSiparisler ? [{ tablo: "siparisler", set: setSiparisler, eski: once.siparisler, yeni: nextSiparislerRez }] : []),
+      ]);
     }
-    showToast(mesaj);
-    return true;
-  });
+    if (sonuc === YAZMA_BEKLIYOR) {
+      sonVerIletisi = `${CIHAZDA_BEKLIYOR}. İş bu cihazda verildi, buluta henüz gitmedi; bağlantı gelince kendiliğinden gönderilecek.`;
+      showToast(sonVerIletisi);
+      return YAZMA_BEKLIYOR;
+    }
+    sonVerIletisi = sonuc.cakisma
+      ? `İş VERİLEMEDİ — bu işin ${KAYIT_TABLO_ADI[sonuc.tablo] || "kayıtlarından biri"} az önce başka bir cihazda değişti (iş oradan verilmiş olabilir). Kaydınız gönderilmedi ve bu cihazda geri alındı; güncel durum birkaç saniye içinde ekrana gelir (gelmezse sayfayı yenileyin).`
+      : sonuc.kismi
+      ? `İş eksik kaydedildi — sunucu bir satırı reddetti (${String(sonuc.hata || "bilinmeyen hata").slice(0, 160)}); o satır inceleme bekliyor (üstteki şerit), kendiliğinden tamamlanmayacak.`
+      : `İş VERİLEMEDİ — sunucu reddetti (${String(sonuc.hata || "bilinmeyen hata").slice(0, 160)}). Kayıt kendiliğinden gönderilmeyecek; sayfayı yenileyip kontrol edin.`;
+    showToast(sonVerIletisi);
+    return false;
+  }, (e) => { defterBekletmeBitir(hareketKimlikleri, true); throw e; });
 }, [uretim, stok, cariler, tanimlar, siparisler, stokRezervasyonlari, showToast, araProsesSunucuyaKes]);
 
-  return uretimProsesVer;
+  // KURAL TESPİTİ (v1.744.128): iş verirken kendiliğinden tamamlanan ara prosesin reçete tüketimi de sunucuda denetlenir — hesaptan önce
+  // sunucunun tüketim kuralı sorulur (050 `receteTuketimKesin`). Okunamazsa iş VERİLMEZ (hiçbir şey yazılmaz), neden bildirilir.
+  // DÖNÜŞ (v1.744.141): yalnız `true` = iş verildi ve kaydedildi. `ISLEM_SURUYOR` = aynı iş zaten veriliyor (bu çağrı hiçbir şey yapmadı).
+  // `YAZMA_BEKLIYOR` (v1.744.148) = yerelde verildi, buluta yazılamadı, bekleyen defterde (kaydedildi sayılmaz). Başka her değer = verilmedi;
+  // neden `sonVerIletisi`nde (son bildirim). Barkod ekranı "alındı"yı yalnız `true`da yazar.
+  return useCallback(async (uretimId, prosesAdi, ...kalan) => {
+    const kilit = `${uretimId}|${prosesAdi}`;
+    if (verKilidiRef.current.has(kilit)) { showToast("Bu iş zaten veriliyor — yanıt bekleniyor"); return ISLEM_SURUYOR; }
+    verKilidiRef.current.add(kilit);
+    sonVerIletisi = "";
+    try {
+      try { await receteTuketimKuraliniTazele(); }
+      catch (e) { showToast(`İş verilemedi — hiçbir değişiklik yapılmadı (${String((e && e.message) || e).slice(0, 160)})`); return false; }
+      return await uretimProsesVer(uretimId, prosesAdi, ...kalan);
+    } finally {
+      verKilidiRef.current.delete(kilit);
+    }
+  }, [uretimProsesVer, showToast]);
 }
