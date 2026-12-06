@@ -29,7 +29,8 @@ async function okutVeOku(sayfa, kod) {
       [...tr.querySelectorAll("td")].map((td) => td.textContent.trim()).join("|") + (tr.querySelector("td").style.fontWeight === "700" ? " ◀" : ""));
     return {
       urun: s.querySelector("[data-depo-okut-urun]").textContent,
-      basliklar: [...s.querySelectorAll("thead th")].map((th) => th.textContent).slice(0, 7),
+      basliklar: [...s.querySelectorAll("thead th")].map((th) => th.textContent).slice(0, 8),
+      belirsizIpucu: (s.querySelector("[data-depo-okut-belirsiz-baslik]") || {}).title || null,
       satirlar,
       siparisler: [...s.querySelectorAll("[data-depo-okut-siparis]")].map((d) => d.textContent.replace(/\s+/g, " ").trim()),
     };
@@ -59,6 +60,13 @@ async function calistir() {
   sp.push({ id: "sp-okut", siparisNo: "SAT-OKUT", tip: "Satış", durum: "Onaylandı", cariId: "c2", tarih: "2026-09-20",
     kalemler: [{ id: "k1", urunId: "m125", urunAd: "125 Model", renk: "Siyah", beden: "38", miktar: 3, karsilanan: 0, birimFiyat: 465 }] });
   t["siparis:data"] = JSON.stringify(sp);
+  // BELİRSİZ KOLİ (v1.744.188): 38'de iki Hazır koli — biri SAT-OKUT'a bağlı (Kolide 2), biri hiçbir siparişe bağlı değil
+  // (056 `koliStokDurumu` → belirsiz, 1). Ekran 233 Mamul Deposu ile aynı hücreyi göstermeli: stok 10 = kolide 2 + belirsiz 1
+  // + serbest 7; sütun yalnız belirsiz varken çıkar, hammadde tablosu değişmez. Salt okuma (aşağıda) kolilere de bakar.
+  t["koli:data"] = JSON.stringify([
+    { id: "ko-bagli", koliNo: "K-OKUT-1", durum: "Hazır", siparisId: "sp-okut", kalemler: [{ urunId: "m125", renk: "Siyah", beden: "38", adet: 2 }] },
+    { id: "ko-bagsiz", koliNo: "K-OKUT-2", durum: "Hazır", siparisId: null, kalemler: [{ urunId: "m125", renk: "Siyah", beden: "38", adet: 1 }] },
+  ]);
 
   // ---- A) ELLE ----
   const { tarayici, sayfa } = await uygulamaAc(t, { hataYaz: false });

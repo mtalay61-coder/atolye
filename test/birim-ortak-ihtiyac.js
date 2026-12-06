@@ -377,4 +377,29 @@ console.log("16. Rezervasyonsuz alım — oluşturma, teslim alma ve sonrasında
   bekle("16d karşılaştırma: rezervasyonlu açık alış R2'nin yolda'sı 3, net 0; R1 net 3", [deri(oD, "r2").yoldaki, deri(oD, "r2").net, deri(oD, "r1").net], [3, 0, 3]);
 }
 
+console.log("17. İade — atölyeden dönen malzeme stoğa girer, gerçekleşende AYRI görünür; kalan ihtiyacı DEĞİŞTİRMEZ");
+{
+  // Kısmi emir (2. bölüm): Deri Süet kalan ihtiyaç 85. Atölye fazla verilen 20 Süet'i iade etti: emre bağlı, reçete satırı yok, artı hareket.
+  const st0 = stok1013(), st = stok1013();
+  st.find((p) => p.id === "deri1").hareketler.push(hrk(20, "Süet", "Standart", { receteSatirId: null, aciklama: "İade" }));
+  st.find((p) => p.id === "deri1").variants[0].miktar += 20;
+  const k0 = uretimKalanIhtiyaci(kismiEmir(), st0).satirlar.find((r) => r.hammaddeUrunId === "deri1");
+  const k1 = uretimKalanIhtiyaci(kismiEmir(), st).satirlar.find((r) => r.hammaddeUrunId === "deri1");
+  bekle("iade kalan ihtiyacı değiştirmez (85 → 85; iş tüketimden değil, kalan işten)", [k0.ihtiyac, k1.ihtiyac], [85, 85]);
+  const g0 = uretimGerceklesen(kismiEmir(), st0).get(ihtiyacAnahtari("deri1", "Süet", "Standart"));
+  const g = uretimGerceklesen(kismiEmir(), st).get(ihtiyacAnahtari("deri1", "Süet", "Standart"));
+  bekle("gerçekleşen: iade +20 ayrı alanda; tüketilen değişmez (120 → 120)", [g.iadeEk - g0.iadeEk, g0.tuketilen, g.tuketilen], [20, 120, 120]);
+  const s1 = sip1013();
+  const sat = (stk) => ortakIhtiyacHesapla([s1], stk, [kismiEmir()], []).siparis("s1").satirlar.find((r) => r.hammaddeUrunId === "deri1");
+  const r0 = sat(st0), r1 = sat(st);
+  bekle("eksi stokta iade: stok -120 → -100 görünür (kırpılmaz), kullanılabilir 0 kaldığı için net değişmez", [r0.stok, r1.stok, r1.stokEksi, r1.net === r0.net, r1.ihtiyac === r0.ihtiyac], [-120, -100, true, true, true]);
+  // Pozitif stok: Süet 50 varken (tüketim yazılmamış) iade 20 → kullanılabilir 70; net 20 azalır, ihtiyaç aynı.
+  const p0 = stok1013(), p1 = stok1013();
+  [p0, p1].forEach((x) => { const d = x.find((q) => q.id === "deri1"); d.hareketler = []; d.variants[0].miktar = 50; });
+  p1.find((q) => q.id === "deri1").variants[0].miktar += 20;
+  p1.find((q) => q.id === "deri1").hareketler.push(hrk(20, "Süet", "Standart", { receteSatirId: null, aciklama: "İade" }));
+  const q0 = sat(p0), q1 = sat(p1);
+  bekle("pozitif stokta iade: stok 50 → 70, net tedarik 20 azalır (85−50=35 → 15), ihtiyaç 85 aynı", [q0.stok, q1.stok, q0.net, q1.net, q0.ihtiyac, q1.ihtiyac], [50, 70, 35, 15, 85, 85]);
+}
+
 process.exit(hata);
