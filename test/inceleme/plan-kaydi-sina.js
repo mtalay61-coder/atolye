@@ -19,7 +19,14 @@
 //   I10 aynı istek kimliği farklı yükle · I4 geri almada kalemin siparişi değişiyor / başka üretime bağ · I5 üretim yok, numarası başka üretimde
 // KAPANIŞ: B1/B2 bayat ekrandan planlama / geri alma başka cihazın fiyat, para birimi, ad ve notunu ezmez · B3 plan alanı çakışması açık ret ·
 //   B4 kaynağı belirsiz bölünen kalem ret
-// BOZMA=kilit (fis_kalem_kilitle + sipariş kilidi kalkar) · BOZMA=once (önceki hâl denetimi kalkar): atılabilir kopyada; beklenen KIRMIZI.
+// PLAN BAĞI KORUMASI (kapanış 3): eski istemcinin (≤ 1.744.193 / 198) REST yazmaları aynı yetkiyle taklit edilir (PostgREST insert / upsert /
+//   delete, rpc/alt_yaz, rpc/uretim_sil). K1 emirden emre (KR136) · K2 bağ boşaltma (KR012) / planlı kalem silme (KR137) · K3 eski yoldan
+//   planlama, bölünen parça dahil (KR135) · K4 siparişe bağlı ayrı emir (KR138) · K5 emir rezervasyonu (KR139) · K-O üç isteğin hepsi ·
+//   M meşru yollar: 197 planla / geri al, eski geri alma, sipariş düzenleme, teslim upsert'i, hurda telafisi, bağsız emir, sipariş iptal /
+//   silme (fis_bag_coz ve eski sıra), geçersiz bağ temizliği · Ç çöpten planlı emir (bilinçli ret) · A tek çağrıda bir satır reddi → hiçbiri ·
+//   Y yönetici (JWT yok) serbest.
+// BOZMA=kilit (fis_kalem_kilitle + sipariş kilidi kalkar) · BOZMA=once (önceki hâl denetimi kalkar) · BOZMA=koruma (üç koruma tetikleyicisi
+// kalkar): atılabilir kopyada; beklenen KIRMIZI.
 const { execFileSync } = require("child_process");
 const { Client } = require(process.env.KOPRU_PG || "pg");
 const TABAN = process.env.TABAN || "pk174";
@@ -41,6 +48,7 @@ function boz(db) {
   // Sipariş danışma kilidi de kalemleri sıraya koyar (aynı siparişte iki planlama) — ikisi birlikte kalkınca bayat okuma geçer.
   if (BOZMA === "kilit") uygula(def("public.uretim_planla(jsonb)").replace("perform public.fis_kalem_kilitle(v_once_idler);", "").replace("perform public.pln_siparis_kilitle(v_siparisler);", ""));
   if (BOZMA === "once") uygula(def("public.uretim_planla(jsonb)").replace("perform public.pln_kalem_once_denetle(v_once);", ""));
+  if (BOZMA === "koruma") uygula("drop trigger pln_bag_koru on public.siparis_kalemleri; drop trigger pln_emir_koru on public.uretim; drop trigger pln_rez_koru on public.stok_rezervasyonlari");
 }
 async function istemci(db, eposta = "ali@atolye.local") {
   const c = new Client({ host: "localhost", database: db, user: "inc_istemci" }); await c.connect();
@@ -55,6 +63,12 @@ async function istemci(db, eposta = "ali@atolye.local") {
     await c.basla();
     try { const r = (await c.query(`select public.${ad}($1::jsonb) r`, [JSON.stringify(p)])).rows[0].r; if (!acik) await c.query("commit"); return r; }
     catch (e) { await c.query("rollback").catch(() => {}); return { hata: e.code, ileti: String(e.message).slice(0, 140) }; }
+  };
+  // Eski istemcinin REST isteği (PostgREST: tek ifade = tek işlem): hata kodu ve iletisi döner, yazma geri alınır.
+  c.rest = async (sql, prm = []) => {
+    await c.basla();
+    try { const r = await c.query(sql, prm); await c.query("commit"); return { n: r.rowCount }; }
+    catch (e) { await c.query("rollback").catch(() => {}); return { hata: e.code, ileti: String(e.message) }; }
   };
   return c;
 }
@@ -144,7 +158,7 @@ async function main() {
     k_("P4 B, A'yı bekliyor", bitti, false);
     await a.query("commit");
     const rb = await pb;
-    k_("P4 B → KR131", rb.hata, BOZMA ? undefined : "KR131");
+    k_("P4 B → KR131", rb.hata, BOZMA && BOZMA !== "koruma" ? undefined : "KR131");
     k_("P4 tek emir, tek bağ", await durum(g), PLANLI);
     await a.end(); await b.end(); await g.end(); sil(db); }
 
@@ -316,6 +330,144 @@ async function main() {
     k_("B4 kaynağı bu yükte olmayan yeni kalem → KR132", (await a.rpc("uretim_planla", y4b)).hata, "KR132");
     k_("B4 hiçbir şey yazılmadı", await durum(g), BOS);
     await a.end(); await b.end(); await g.end(); sil(db); }
+
+  // ══ PLAN BAĞI KORUMASI (kapanış 3) ══
+  // Eski istemcinin yazmaları (≤ 1.744.193, 078 planlaUretim parçalı yol): POST uretim → rpc/alt_yaz siparis_kalemleri → POST stok_rezervasyonlari.
+  const KALEM = (id, beden, miktar, planlama, sira, ek = {}) => ({ id, siparis_id: "sp-inc-1", urun_id: "inc-bot", urun_ad: "İnceleme Bot",
+    renk: "1054 - Siyah/Vizon Yılan", beden, miktar, karsilanan: 0, planlama, sira, ...ek });
+  const eskiEmir = (c, id, no, { rez = "sp-inc-1", hurda = false, adet = 5 } = {}) => c.rest(
+    `insert into public.uretim (id, siparis_no, takip_kodu, urun_id, model, renk, adet, asama, rezervasyon_siparis_id, hurda_telafisi_mi, stoga_eklendi_mi)
+     values ($1, $2, $2, 'inc-bot', 'İnceleme Bot', '1054 - Siyah/Vizon Yılan', $3, 'Planlandı', $4, $5, false)`, [id, no, adet, rez, hurda]);
+  const eskiRez = (c, id, no, { sid = "sp-inc-1" } = {}) => c.rest(
+    `insert into public.stok_rezervasyonlari (id, urun_id, urun_ad, birim, siparis_id, siparis_no, uretim_no, miktar, tuketilen, tarih)
+     values ($1, 'ekr-bot', 'Ekran Bot', 'Adet', $2, 'SAT-9001', $3, 2.5, 0, now())`, [id, sid, no]);
+  const eskiKalem = (c, satirlar, silinecek = []) => c.rpc("alt_yaz", { siparis_kalemleri: { satirlar, sil: silinecek } });
+  const ref = (no) => ({ tip: "Üretim", referansNo: no });
+
+  { console.log("K-O — eski yolun üç isteği (boş sipariş): emir, bağ + bölme, rezervasyon — hepsi açık ret, hiçbir şey yazılmaz"); const db = yeniDb(); const e = await istemci(db); const g = await gozcu(db);
+    const r1 = await eskiEmir(e, "uretim-eski", "10001");
+    k_("K4 siparişe bağlı ayrı emir (POST uretim) → KR138", r1.hata, "KR138");
+    k_("K4 ileti açık (sürüm + hiçbir kayıt değişmedi)", /1\.744\.197/.test(r1.ileti || "") && /Hiçbir kayıt değişmedi/.test(r1.ileti || ""), true);
+    const r2 = await eskiKalem(e, [KALEM("kl-inc-40", "40", 2, ref("10001"), 0), KALEM("kl-inc-41", "41", 1, ref("10001"), 1), KALEM("kl-eski-b", "41", 2, null, 2)]);
+    k_("K3 eski yoldan planlama (alt_yaz bağ + bölme) → KR135", r2.hata, "KR135");
+    k_("K3 ileti kalem kimliğini taşır ama satır ayırma biçiminde DEĞİL (030 kuralReddiOku: bütün yazma incelemeye, kalan parça tek başına gitmez)",
+      /kl-inc-4[01]/.test(r2.ileti || "") && !/\((?:stk_hareket|kalem|sipariş)\s+/.test(r2.ileti || ""), true);
+    const r3 = await eskiRez(e, "srez-eski", "10001");
+    k_("K5 emir rezervasyonu (POST stok_rezervasyonlari) → KR139", r3.hata, "KR139");
+    k_("K-O hiçbir şey yazılmadı", await durum(g), BOS);
+    // Bölünen parça TEK başına (yeni kalem satırı Üretim bağıyla) da durur.
+    const r4 = await eskiKalem(e, [KALEM("kl-eski-p", "41", 1, ref("10001"), 3)]);
+    k_("K3 yeni kalem satırı Üretim bağıyla (INSERT) → KR135", r4.hata, "KR135");
+    const r5 = await e.rest(`insert into public.siparis_kalemleri (id, siparis_id, urun_id, urun_ad, renk, beden, miktar, karsilanan, planlama, sira)
+      values ('kl-eski-r', 'sp-inc-1', 'inc-bot', 'İnceleme Bot', '1054 - Siyah/Vizon Yılan', '41', 1, 0, $1, 4)`, [ref("10001")]);
+    k_("K3 doğrudan REST kalem ekleme zaten kapalı (alt v2: yalnız alt_yaz) → 42501", r5.hata, "42501");
+    k_("K-O hâlâ hiçbir şey yazılmadı", await durum(g), BOS);
+    await e.end(); await g.end(); sil(db); }
+
+  { console.log("K-O5 — yeni istemci planladı (10001); bayat eski ekran kendi emrini açıp bağı ona çevirmek ister"); const db = yeniDb(); const a = await istemci(db); const e = await istemci(db); const g = await gozcu(db);
+    await a.rpc("uretim_planla", planYuku());
+    k_("K-O5 yeni plan yazıldı", await durum(g), PLANLI);
+    k_("K4 bayat eski emir 10002 (POST uretim) → KR138", (await eskiEmir(e, "uretim-eski", "10002")).hata, "KR138");
+    // Bayat eski ekran: kalemler bölünmemiş, planlama boş görünüyordu → kendi planını yazar (O5'teki bozma).
+    const r = await eskiKalem(e, [KALEM("kl-inc-40", "40", 2, ref("10002"), 0), KALEM("kl-inc-41", "41", 3, ref("10002"), 1)]);
+    k_("K1 emirden emre geçiş (10001 → 10002) → KR136", r.hata, "KR136");
+    k_("K5 bayat eski rezervasyon (10002) → KR139", (await eskiRez(e, "srez-eski", "10002")).hata, "KR139");
+    k_("K5 aynı numaraya ikinci rezervasyon (10001, emir var) → KR139", (await eskiRez(e, "srez-eski2", "10001")).hata, "KR139");
+    k_("K-O5 yeni plan bozulmadı (tek emir, bağ, bölme, rezervasyon)", await durum(g), PLANLI);
+    // Emir başka yoldan (yönetici / eski kurulum) var olsa bile bağ çevrilemez.
+    psql(db, "insert into public.uretim (id, siparis_no, urun_id, renk, adet, asama, rezervasyon_siparis_id) values ('uretim-y', '10002', 'inc-bot', '1054 - Siyah/Vizon Yılan', 5, 'Planlandı', 'sp-inc-1') on conflict do nothing");
+    k_("K1 hedef emir varken de → KR136", (await eskiKalem(e, [KALEM("kl-inc-40", "40", 2, ref("10002"), 0)])).hata, "KR136");
+    k_("K1 Üretim bağı Satınalma'ya çevrilemez → KR136", (await eskiKalem(e, [KALEM("kl-inc-40", "40", 2, { tip: "Satınalma", referansNo: "ALS-1" }, 0)])).hata, "KR136");
+    psql(db, "delete from public.uretim where id = 'uretim-y'");
+    // K2: bağı boşaltma (mevcut KR012) ve planlı kalemi silme (KR137) — bayat sipariş düzenlemesi.
+    k_("K2 bağı boşaltma, emir dururken → KR012 (mevcut koruma)", (await eskiKalem(e, [KALEM("kl-inc-40", "40", 2, null, 0)])).hata, "KR012");
+    const rs = await eskiKalem(e, [], ["kl-inc-40"]);
+    k_("K2 planlı kalemi silme (alt_yaz sil) → KR137", rs.hata, "KR137");
+    k_("K2 doğrudan REST kalem silme zaten kapalı (alt v2) → 42501", (await e.rest("delete from public.siparis_kalemleri where id = 'kl-inc-41'")).hata, "42501");
+    // Bölünmemiş eski görünümle kalanı yazmak: asıl kalem (kl-inc-41) bağıyla gelir, miktar 3 → bağ aynı, yalnız miktar şişer mi?
+    // Bayat ekran kalemi BAĞSIZ gördüğü için planlama boş gönderir → KR012. (Bağı aynı gönderen ekran planlı kalemi kilitli görür: 340.)
+    k_("K2 bayat bölünmemiş görünüm (41 → 3, bağ boş) → KR012", (await eskiKalem(e, [KALEM("kl-inc-41", "41", 3, null, 1)])).hata, "KR012");
+    k_("K-O5 son hâl = yeni plan", await durum(g), PLANLI);
+    await a.end(); await e.end(); await g.end(); sil(db); }
+
+  { console.log("K3b — plan geri alındıktan sonra kalem eski yoldan yeniden planlanamaz; çöpten planlı emir geri gelmez (bilinçli)"); const db = yeniDb(); const a = await istemci(db); const e = await istemci(db); const g = await gozcu(db);
+    await a.rpc("uretim_planla", planYuku());
+    const rg = await a.rpc("uretim_plan_geri_al", geriAlYuku("10001"));
+    k_("M 197 plan geri alma çalışır (koruma takılmaz)", { s: rg.silindi, h: rg.hata }, { s: true, h: undefined });
+    k_("M geri alma sonrası boş", await durum(g), BOS);
+    k_("K3 yeniden planlama eski yoldan → KR135", (await eskiKalem(e, [KALEM("kl-inc-40", "40", 2, ref("10001"), 0)])).hata, "KR135");
+    const rc = await eskiEmir(e, "uretim-x", "10001", { adet: 3 });
+    k_("Ç çöpten planlı emir geri yükleme (siparişe bağlı) → KR138 açık ret", rc.hata, "KR138");
+    k_("Ç ileti yeniden planlamayı söyler", /Siparişten yeniden planlayın/.test(rc.ileti || ""), true);
+    const r2 = await a.rpc("uretim_planla", planYuku({ istek: "pln-2", ek: "2" }));
+    k_("M 197 yeniden planlama çalışır", r2.hata, undefined);
+    await a.end(); await e.end(); await g.end(); sil(db); }
+
+  { console.log("M — eski istemcinin plan geri alması (rpc/uretim_sil → bağ boşalt + birleştir → rezervasyon sil) çalışmaya devam eder"); const db = yeniDb(); const a = await istemci(db); const e = await istemci(db); const g = await gozcu(db);
+    await a.rpc("uretim_planla", planYuku());
+    const rs = await e.rpc("uretim_sil", { id: "uretim-x", sebep: "Üretim 10001 silindi" });
+    k_("M eski geri alma 1: uretim_sil", rs && rs.hata, undefined);
+    const rk = await eskiKalem(e, [KALEM("kl-inc-40", "40", 2, null, 0), KALEM("kl-inc-41", "41", 3, null, 1)], ["kl-yeni"]);
+    k_("M eski geri alma 2: bağ boşalt + bölünen kalemi birleştir (emir yok → serbest)", rk && rk.hata, undefined);
+    const rr = await e.rest("delete from public.stok_rezervasyonlari where uretim_no = '10001'");
+    k_("M eski geri alma 3: rezervasyon silme", rr.hata, undefined);
+    k_("M eski geri alma sonrası boş", await durum(g), BOS);
+    await a.end(); await e.end(); await g.end(); sil(db); }
+
+  { console.log("M — öteki meşru yollar: sipariş düzenleme, teslim upsert'i, hurda telafisi, bağsız emir, geçersiz bağ temizliği"); const db = yeniDb(); const a = await istemci(db); const e = await istemci(db); const g = await gozcu(db);
+    await a.rpc("uretim_planla", planYuku());
+    const rd = await eskiKalem(e, [KALEM("kl-inc-40", "40", 2, ref("10001"), 0, { fiyat: 55 })]);
+    k_("M sipariş düzenleme (bağ aynı, fiyat değişir)", rd && rd.hata, undefined);
+    // Teslim / proses: istemci uretim satırını upsert eder (on conflict) — rezervasyon_siparis_id aynı.
+    const ru = await e.rest(`insert into public.uretim (id, siparis_no, urun_id, renk, adet, asama, rezervasyon_siparis_id)
+      values ('uretim-x', '10001', 'inc-bot', '1054 - Siyah/Vizon Yılan', 3, 'Kesimde', 'sp-inc-1')
+      on conflict (id) do update set asama = excluded.asama, rezervasyon_siparis_id = excluded.rezervasyon_siparis_id`);
+    k_("M teslim / proses: var olan emrin upsert'i (bağ aynı)", ru.hata, undefined);
+    const rz = await e.rest(`insert into public.stok_rezervasyonlari (id, urun_id, siparis_id, uretim_no, miktar, tuketilen)
+      values ('srez-x', 'ekr-bot', 'sp-inc-1', '10001', 1.5, 1) on conflict (id) do update set tuketilen = excluded.tuketilen, uretim_no = excluded.uretim_no, siparis_id = excluded.siparis_id`);
+    k_("M teslim: rezervasyonun tüketileni (upsert, emir / sipariş aynı)", rz.hata, undefined);
+    k_("M hurda telafisi emri (siparişe bağlı, hurda_telafisi_mi)", (await eskiEmir(e, "uretim-h", "10002", { hurda: true, adet: 1 })).hata, undefined);
+    k_("M bağsız (stoğa) emir", (await eskiEmir(e, "uretim-s", "10003", { rez: null, adet: 1 })).hata, undefined);
+    k_("K4 bağsız emri sonradan siparişe bağlama → KR138", (await e.rest("update public.uretim set rezervasyon_siparis_id = 'sp-inc-1' where id = 'uretim-s'")).hata, "KR138");
+    k_("K5 rezervasyonu başka emre çevirme → KR139", (await e.rest("update public.stok_rezervasyonlari set uretim_no = '10003' where id = 'srez-x'")).hata, "KR139");
+    k_("M emir rezervasyonu olmayan (siparişe) rezervasyon", (await e.rest(`insert into public.stok_rezervasyonlari (id, urun_id, siparis_id, miktar, tuketilen)
+      values ('srez-sip', 'ekr-bot', 'sp-inc-1', 1, 0)`)).hata, undefined);
+    // Geçersiz bağ: emir başka yoldan silinmiş (yönetici) → bağı temizlemek serbest.
+    psql(db, "delete from public.uretim where id = 'uretim-x'");
+    k_("M geçersiz (emri silinmiş) bağın temizliği", (await eskiKalem(e, [KALEM("kl-inc-40", "40", 2, null, 0, { fiyat: 55 })])).hata, undefined);
+    await a.end(); await e.end(); await g.end(); sil(db); }
+
+  { console.log("M — sipariş iptali / silme planlı siparişte: fis_bag_coz (1.744.8+) ve eski sıra (önce emir bağı, sonra sipariş)"); const db = yeniDb(); const a = await istemci(db); const g = await gozcu(db);
+    await a.rpc("uretim_planla", planYuku());
+    const r = await a.rpc("fis_bag_coz", { siparisId: "sp-inc-1", siparisNo: "SAT-9001", sil: true });
+    k_("M sipariş silme (fis_bag_coz sil) koruma takılmaz", r && r.hata ? `${r.hata} ${r.ileti}` : null, null);
+    k_("M emir kaldı, sipariş bağı çözüldü; kalem / rezervasyon gitti", (await g.query(`select (select string_agg(siparis_no || ':' || coalesce(rezervasyon_siparis_id, '-'), ',') from public.uretim) u,
+      (select count(*)::int from public.siparis_kalemleri where siparis_id = 'sp-inc-1') k, (select count(*)::int from public.stok_rezervasyonlari) r`)).rows[0], { u: "10001:-", k: 0, r: 0 });
+    await a.end(); await g.end(); sil(db); }
+  { const db = yeniDb(); const a = await istemci(db); const e = await istemci(db); const g = await gozcu(db);
+    await a.rpc("uretim_planla", planYuku());
+    const r1 = await e.rest("update public.uretim set rezervasyon_siparis_id = null where rezervasyon_siparis_id = 'sp-inc-1'");
+    const r2 = await e.rest("delete from public.stok_rezervasyonlari where siparis_id = 'sp-inc-1'");
+    const r3 = await e.rest("delete from public.siparisler where id = 'sp-inc-1'");
+    k_("M eski sıra: emir bağını çöz → rezervasyon → sipariş sil (kalemler basamaklı)", [r1.hata, r2.hata, r3.hata], [undefined, undefined, undefined]);
+    k_("M eski sıra son hâl", (await durum(g)).uretim, "10001:3");
+    await a.end(); await e.end(); await g.end(); sil(db); }
+  { const db = yeniDb(); const a = await istemci(db); const g = await gozcu(db);
+    await a.rpc("uretim_planla", planYuku());
+    const r = await a.rpc("fis_bag_coz", { siparisId: "sp-inc-1", siparisNo: "SAT-9001", sil: false });
+    k_("M sipariş iptali (fis_bag_coz) koruma takılmaz", r && r.hata ? `${r.hata} ${r.ileti}` : null, null);
+    await a.end(); await g.end(); sil(db); }
+
+  { console.log("A — tek alt_yaz çağrısında bir satır reddedilirse hiçbiri yazılmaz"); const db = yeniDb(); const e = await istemci(db); const g = await gozcu(db);
+    const r = await eskiKalem(e, [KALEM("kl-inc-40", "40", 2, null, 0, { fiyat: 11 }), KALEM("kl-inc-41", "41", 3, ref("10001"), 1, { fiyat: 11 })]);
+    k_("A ikinci satır KR135", r.hata, "KR135");
+    k_("A birinci satırın fiyatı da yazılmadı", (await g.query("select fiyat::float f from public.siparis_kalemleri where id = 'kl-inc-40'")).rows[0].f, 0);
+    await e.end(); await g.end(); sil(db); }
+
+  { console.log("Y — SQL Editor / yönetici (JWT yok) korumadan geçer (bakım; auth.jwt() boş)"); const db = yeniDb(); const g = await gozcu(db);
+    psql(db, "insert into public.uretim (id, siparis_no, urun_id, renk, adet, asama, rezervasyon_siparis_id) values ('uretim-y', '10009', 'inc-bot', '1054 - Siyah/Vizon Yılan', 2, 'Planlandı', 'sp-inc-1'); update public.siparis_kalemleri set planlama = '{\"tip\":\"Üretim\",\"referansNo\":\"10009\"}' where id = 'kl-inc-40'");
+    k_("Y yönetici yazması geçti", (await durum(g)).kalem, "kl-inc-40:2:10009,kl-inc-41:3:-");
+    await g.end(); sil(db); }
 
   console.log(`\nSONUÇ: ${gecen} geçti, ${kalan} kaldı`);
   process.exit(kalan ? 1 : 0);
