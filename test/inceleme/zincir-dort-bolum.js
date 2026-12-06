@@ -1,0 +1,584 @@
+#!/usr/bin/env node
+// İNCELEME · DÖRT BÖLÜM AYNI ZİNCİRDE — GERÇEK POSTGRESQL + EKRAN (6 Aralık, 1.744.197 istemci + R18 + 174; şablon pk174d).
+// Kullanıcı: "stok, üretim, sipariş ve carinin aynı işlemde birbirini tuttuğunu kanıtlamak" — satış siparişi → KISMİ planlama → rezervasyon →
+// İşi Ver → KISMİ teslim → son teslim (mamul girişi) → kısmi sevk → kısmi tahsilat; her adımdan sonra sunucudan (SQL) sipariş / üretim / stok /
+// cari / kasa değerleri TEK SATIRDA ve kendi içinde tutarlılıkları (✓/✗). Ardından aynı zincir bozulmalarla (her biri ayrı veritabanı kopyası).
+// Yeni özellik / düzeltme YOK: yalnız ölçer. src/ ve SQL paketlerine dokunmaz; fikstür yalnız sınama kopyasına (zincir-fikstur.sql).
+//
+// BEKLENEN DEĞERLER ELLE (reçeteden; istemci kodundan bağımsız): SAT-9001 = 40:10 + 41:6 çift × 100 TRY · reçete çift başı 0,5 metre ZC Deri
+// (Tüm Bedenler, proses Üretim) · işçilik Üretim 5 TRY/çift · ZC Deri açılış 20 metre. Zincir: 40'ın 6'sı planlanır (kalem 6 + 4 bölünür;
+// rezervasyon 3 m) → 6 çift ZC Usta'ya → 4 teslim (2 m tüketim, +4 mamul, 20 TRY) → 2 teslim (1 m, +2 mamul, 10 TRY; emir tamam) →
+// 40'tan 4 çift sevk (−4 mamul, karşılanan 4, müşteri borcu 400) → 300 TRY nakit tahsilat (Merkez Kasa; bakiye 100).
+//
+// HER ADIMDAKİ ÖLÇÜM (`olc`): sipariş miktarı / planlanan (planlama tip Üretim bağlı kalemler) / karşılanan · emir adedi / tamamlanan (tamamlanmış
+// atamalar) / kalan · rezervasyon miktar / tüketilen / kalan ihtiyaç · ZC Deri ve mamul fiziksel (stk_stok) / ayrılmış / serbest · hareketler:
+// tüketim, mamul girişi, sevk çıkışı, stk_stok = hareket toplamı (kırpma yok), fişsiz hareket, eksi varyant · işçilik (ZC Usta cari) / müşteri
+// bakiyesi / kasa · fişsiz cari ve kasa · çift kayıt (aynı istek iki fiş, aynı fiş + kalem iki satır) · 175 bütünlük sınıfları (P1–P7, S1–S3,
+// C1–C5; dosya salt okur çalıştırılır) + fis_gece_denetimi() · istemcinin yerel stoğu (ekrandaki uygulamanın bildiği) ↔ sunucu.
+//
+// SENARYOLAR (virgülle; boşsa hepsi): ANA zincir (anlık görüntüleri sonrakiler kullanır) · A1 planlama geri alma (emir sil, teslimsiz) ·
+// A2 kısmi teslimden sonra emir sil · B1 sevk iptali (fiş sil) · B2 sipariş iptali (sevkten sonra) · C müşteri iadesi · D teslimde yanıt kaybı ·
+// E1 teslim sunucuda işlendi, yanıt asılı, tarayıcı kapandı → yeniden açılış · E2 teslim isteği sunucuya ulaşmadı, tarayıcı kapandı → yeniden
+// açılış · F iki cihaz aynı atamayı aynı anda teslim alır.
+// Koşu: NODE_PATH=… PW_CHROMIUM=… KOPRU_PG=… node test/inceleme/zincir-dort-bolum.js [ANA,A1,…]   (TESLIM_KAPISI=1 kendisi kurar: teslim
+// yalnız fiş defteri yolundan — canlıdaki kapı.) Veritabanları `zincir_` önekli; şablon pk174d'ye yazılmaz.
+const path = require("path"), fs = require("fs"), { execFileSync } = require("child_process");
+const ISTEMCI = process.env.ISTEMCI_DIZIN || path.join(__dirname, "../..");
+process.env.ISTEMCI_DIZIN = ISTEMCI; process.env.TESLIM_KAPISI = "1";
+const { ekranAc, toastlar, yenile, girisYap, O } = require(path.join(ISTEMCI, "test/ekran/ortak-ekran.js"));
+const { Client } = require(process.env.KOPRU_PG || "pg");
+const SABLON = process.env.ZINCIR_SABLON || "pk174d";
+const SECIM = (process.argv[2] || "ANA,A1,A2,B1,B2,C,D,E1,E2,F").split(",");
+const ONEK = `zincir_${process.pid}`;
+const SQL175 = path.join(ISTEMCI, "stok-v2/guvenlik/175-canli-durum-butunluk-salt-okur.sql");
+const FIKSTUR = path.join(__dirname, "zincir-fikstur.sql");
+const kisa = (s, n = 300) => String(s == null ? "" : s).replace(/\s+/g, " ").trim().slice(0, n);
+const psql = (db, args) => execFileSync("psql", ["-U", "postgres", "-h", "localhost", "-d", db, ...args], { stdio: "pipe" }).toString();
+const yaz = (...x) => console.log(...x);
+const bekle = (ms) => new Promise((r) => setTimeout(r, ms));
+let gecen = 0, kalan = 0;
+const SONUC = [];   // özet tablo: [senaryo, adım, durum]
+
+// ── VERİTABANI ──
+const dbKur = (ad, kaynak = null) => {
+  const db = `${ONEK}_${ad}`.toLowerCase();
+  psql("postgres", ["-qc", `drop database if exists ${db}`]); psql("postgres", ["-qc", `create database ${db} template ${kaynak || SABLON}`]);
+  if (!kaynak) psql(db, ["-v", "ON_ERROR_STOP=1", "-q", "-f", FIKSTUR]);
+  return db;
+};
+const q = async (db, sql, deg) => { const c = new Client({ host: "localhost", database: db, user: "postgres" }); await c.connect();
+  try { return (await c.query(sql, deg)).rows; } finally { await c.end(); } };
+
+// ── SUNUCU ÖLÇÜMÜ ──
+const OLCUM_SQL = `
+with k as (select * from public.siparis_kalemleri where siparis_id = 'sp-inc-1'),
+ u as (select * from public.uretim),   -- sınama kopyasında tek sipariş: emir, sipariş iptalinde bağı çözülse de sayılır
+ h as (select h.*, f.tur ftur from public.stk_hareket h join public.stk_fis f on f.id = h.fis_id where not coalesce(h.iptal, false) and not coalesce(f.iptal, false)),
+ c as (select * from public.car_hareket where not coalesce(iptal, false))
+select
+ (select coalesce(sum(miktar), 0) from k)::float sip,
+ (select coalesce(sum(miktar) filter (where planlama ->> 'tip' = 'Üretim' and coalesce(planlama ->> 'referansNo', '') <> ''), 0) from k)::float plan,
+ (select coalesce(sum(karsilanan), 0) from k)::float kars,
+ (select count(*) from k)::int kalem_say,
+ (select string_agg(id || ':' || miktar::float || '/' || karsilanan::float || coalesce('→' || (planlama ->> 'referansNo'), ''), ' ' order by sira, id) from k) kalemler,
+ (select count(*) from u)::int emir_say,
+ (select coalesce(sum(adet), 0) from u)::float emir,
+ (select coalesce(sum(a.miktar), 0) from public.uretim_atamalari a join u on u.id = a.uretim_id where a.tamamlandi_mi)::float tamam,
+ (select coalesce(sum(a.miktar), 0) from public.uretim_atamalari a join u on u.id = a.uretim_id where a.verildi_mi and not coalesce(a.tamamlandi_mi, false))::float ustada,
+ (select string_agg(siparis_no || ':' || asama, ',') from u) emir_durum,
+ (select count(*) from public.uretim)::int tum_emir,
+ (select coalesce(sum(miktar), 0) from public.stok_rezervasyonlari where siparis_id = 'sp-inc-1')::float rez,
+ (select coalesce(sum(tuketilen), 0) from public.stok_rezervasyonlari where siparis_id = 'sp-inc-1')::float rez_tuk,
+ (select count(*) from public.stok_rezervasyonlari)::int rez_say,
+ (select coalesce(sum(miktar), 0) from public.stk_stok where urun_id = 'zc-deri')::float deri,
+ (select coalesce(sum(miktar), 0) from public.stk_stok where urun_id = 'inc-bot')::float mamul,
+ (select coalesce(string_agg(olcu_ad || ':' || miktar::float, ' ' order by olcu_ad), '') from public.stk_stok where urun_id = 'inc-bot') mamul_beden,
+ (select coalesce(sum(miktar - tuketilen), 0) from public.stok_rezervasyonlari where urun_id = 'zc-deri')::float deri_ayr,
+ (select coalesce(sum(miktar - tuketilen), 0) from public.stok_rezervasyonlari where urun_id = 'inc-bot')::float mamul_ayr,
+ (select coalesce(sum(miktar), 0) from h where urun_id = 'zc-deri' and ftur = 'Sayım')::float deri_acilis,
+ (select coalesce(sum(miktar), 0) from h where urun_id = 'zc-deri' and uretim_id is not null)::float tuketim,
+ (select coalesce(sum(miktar), 0) from h where urun_id = 'zc-deri' and ftur not in ('Sayım') and uretim_id is null)::float deri_diger,
+ (select coalesce(sum(miktar), 0) from h where urun_id = 'inc-bot' and uretim_id is not null)::float giris,
+ (select coalesce(sum(miktar), 0) from h where urun_id = 'inc-bot' and ftur = 'Satış')::float sevk,
+ (select coalesce(sum(miktar), 0) from h where urun_id = 'inc-bot' and uretim_id is null and ftur <> 'Satış')::float mamul_diger,
+ (select coalesce(-sum(miktar), 0) from h where urun_id = 'inc-bot' and siparis_id = 'sp-inc-1')::float sevk_bagli,
+ (select count(*) from public.stk_hareket where fis_id is null)::int fissiz_stok,
+ (select count(*) from public.stk_hareket x where not exists (select 1 from public.stk_fis f where f.id = x.fis_id))::int fis_yok_stok,
+ (select count(*) from public.stk_stok where miktar < 0)::int eksi,
+ (select count(*) from public.stk_stok s where s.miktar <> (select coalesce(sum(h2.miktar), 0) from h h2 where h2.varyant_id = s.varyant_id))::int kirpma,
+ (select coalesce(sum(case when yon = 'Alacak' then tutar else -tutar end), 0) from c where cari_id = 'zc-usta')::float iscilik,
+ (select count(*) from c where cari_id = 'zc-usta')::int iscilik_say,
+ (select coalesce(sum(case when yon = 'Borç' then tutar else -tutar end), 0) from c where cari_id = 'inc-musteri')::float musteri,
+ (select coalesce(sum(case when yon = 'Borç' then tutar else 0 end), 0) from c where cari_id = 'inc-musteri')::float musteri_borc,
+ (select coalesce(sum(case when yon = 'Alacak' then tutar else 0 end), 0) from c where cari_id = 'inc-musteri')::float musteri_alacak,
+ (select coalesce(sum(tutar), 0) from c where cari_id = 'inc-musteri' and yon = 'Alacak' and fis_id in (select fis_id from public.kas_hareket where not coalesce(iptal, false)))::float tahsilat,
+ (select count(*) from public.car_hareket where fis_id is null and not coalesce(iptal, false))::int fissiz_cari,
+ (select count(*) from public.kas_hareket where fis_id is null and not coalesce(iptal, false))::int fissiz_kasa,
+ (select coalesce(sum(case when veri ->> 'yon' in ('Giriş', 'giris', 'Gelir', 'Tahsilat') then (veri ->> 'tutar')::numeric else -(veri ->> 'tutar')::numeric end), 0)
+    from public.kas_hareket where not coalesce(iptal, false))::float kasa,
+ (select count(*) from public.kas_hareket where not coalesce(iptal, false))::int kasa_say,
+ (select string_agg(distinct veri ->> 'yon', ',') from public.kas_hareket) kasa_yon,
+ (select coalesce(sum(n - 1), 0) from (select count(*) n from public.stk_fis where istek is not null and not coalesce(iptal, false) group by istek having count(*) > 1) x)::int cift_istek,
+ -- ÇİFT: aynı fiş + varyant + kalem (bağ çözülmüşse geçmiş kalem) iki hareket; fişin stok satırı fişin kalem listesinden fazla; cari satırı fazla
+ -- (üretim fişi 1 işçilik satırı, satış / alış fişi kalem başına 1, para fişi 1).
+ (select coalesce(sum(n - 1), 0) from (select count(*) n from public.stk_hareket where not coalesce(iptal, false) and fis_id is not null
+    group by fis_id, varyant_id, coalesce(kalem_id, gecmis_kalem_id, ''), coalesce(uretim_id, ''), coalesce(ek ->> 'uretimFisAdi', '') having count(*) > 1) x)::int
+  + (select coalesce(sum(greatest(0, (select count(*) from public.stk_hareket h2 where h2.fis_id = f.id and not coalesce(h2.iptal, false)) - jsonb_array_length(f.kalemler))), 0)
+       from public.stk_fis f where not coalesce(f.iptal, false) and jsonb_typeof(f.kalemler) = 'array' and jsonb_array_length(f.kalemler) > 0)::int cift_stok,
+ (select coalesce(sum(greatest(0, (select count(*) from public.car_hareket c2 where c2.fis_id = f.id and not coalesce(c2.iptal, false))
+       - case when f.tur in ('Satış', 'Alış') then jsonb_array_length(coalesce(f.kalemler, '[]'::jsonb)) else 1 end)), 0)
+    from public.stk_fis f where not coalesce(f.iptal, false))::int cift_cari,
+ (select coalesce(sum(n - 1), 0) from (select count(*) n from public.kas_hareket where not coalesce(iptal, false) group by fis_id, hesap_id, veri ->> 'tutar' having count(*) > 1) x)::int cift_kasa,
+ (select count(*) from public.stk_fis where not coalesce(iptal, false))::int fis_say,
+ (select count(*) from public.stk_fis where coalesce(iptal, false))::int fis_iptal,
+ (select string_agg(id || '(' || tur || coalesce(',' || tutar::float, '') || case when coalesce(iptal, false) then ',iptal' else '' end || ')', ' ' order by id) from public.stk_fis where id <> 'f-zc-acilis') fisler,
+ (select coalesce(sum(tutar), 0) from public.stk_fis where tur = 'Satış' and not coalesce(iptal, false))::float sf_tutar,
+ (select coalesce(sum(tutar), 0) from c where fis_id in (select id from public.stk_fis where tur = 'Satış'))::float sf_cari,
+ (select durum from public.siparisler where id = 'sp-inc-1') sip_durum`;
+
+// 175 bütünlük + gece denetimi: sıfır olmayan sınıflar (kesin / karar) ve gece denetiminin "temiz" bayrağı ile sıfır olmayan sayıları.
+function butunluk(db) {
+  const satir = psql(db, ["-At", "-F", "\t", "-v", "ON_ERROR_STOP=1", "-f", SQL175]).split("\n").filter(Boolean).map((x) => x.split("\t"));
+  const sorun = satir.filter((r) => /— ÖZET$/.test(r[1]) && !/kesin 0 · karar 0/.test(r[4])).map((r) => `${r[1].replace(/ — ÖZET$/, "").split(" ")[0]}(${r[4]})`);
+  const ornek = satir.filter((r) => r[5] === "30").map((r) => `${r[1].split(" ")[0]} ${r[3]}: ${kisa(r[4], 140)}`);
+  const g = JSON.parse(psql(db, ["-Atc", "select public.fis_gece_denetimi()::text"]).trim());
+  const gs = [];
+  for (const k of ["fissizCari", "fissizKasa"]) if (g[k] && g[k].sayi) gs.push(`${k} ${g[k].sayi}`);
+  for (const k of ["tutarFarki", "satirsizFis", "iptalTutarsiz"]) if ((g[k] || []).length) gs.push(`${k} ${g[k].length}`);
+  for (const k of ["fark", "hayalet", "duzeltme"]) if (g.karsilanan && g.karsilanan[k] && g.karsilanan[k].sayi) gs.push(`karsilanan.${k} ${g.karsilanan[k].sayi}`);
+  return { siniflar: sorun, ornek, gece: g.temiz === true && !gs.length ? "temiz" : `KİRLİ ${gs.join(", ") || `temiz=${g.temiz}`}`, geceHam: g };
+}
+
+// İstemcinin yerel stoğu (ekrandaki uygulamanın bildiği hâl) — sunucuyla karşılaştırılır.
+const istemciStok = async (sayfa) => { if (!sayfa) return null; return sayfa.evaluate(async () => {
+  try { const v = await window.storage.get("stok:items"); const st = JSON.parse(v.value);
+    const top = (id) => { const p = st.find((x) => x.id === id); return p ? (p.variants || []).reduce((t, x) => t + (Number(x.miktar) || 0), 0) : null; };
+    return { deri: top("zc-deri"), mamul: top("inc-bot") }; } catch (e) { return { hata: String(e.message).slice(0, 80) }; } }).catch((e) => ({ hata: String(e.message).slice(0, 80) })); };
+
+const r2 = (x) => Math.round(x * 1e6) / 1e6;
+// bek: beklenen değerler (elle hesap). Anahtarlar OLCUM alanlarıyla aynı; yalnız verilenler karşılaştırılır.
+async function olc(db, senaryo, etiket, bek = {}, sayfa = null, notlar = [], atla = {}) {
+  const o = (await q(db, OLCUM_SQL))[0];
+  const b = butunluk(db);
+  const ist = await istemciStok(sayfa);
+  const kalanUretim = r2(o.emir - o.tamam), kalanIht = r2(o.rez - o.rez_tuk);
+  yaz(`  ▸ [${senaryo} · ${etiket}] SİPARİŞ ${o.sip}/plan ${o.plan}/karş ${o.kars} (${o.sip_durum}) │ EMİR ${o.emir_say}×${o.emir} tamam ${o.tamam} ustada ${o.ustada} kalan ${kalanUretim} │ REZ ${o.rez} tük ${o.rez_tuk} kalanİht ${kalanIht} │ DERİ fiz ${o.deri} ayr ${o.deri_ayr} serb ${r2(o.deri - o.deri_ayr)} · MAMUL fiz ${o.mamul} [${o.mamul_beden}] ayr ${o.mamul_ayr} serb ${r2(o.mamul - o.mamul_ayr)} │ HAREKET tük ${o.tuketim} giriş ${o.giris} sevk ${o.sevk} fişsiz ${o.fissiz_stok} eksi ${o.eksi} kırpma ${o.kirpma} │ CARİ işçilik ${o.iscilik} (${o.iscilik_say} satır) müşteri ${o.musteri} (borç ${o.musteri_borc}/alacak ${o.musteri_alacak}) fişsiz ${o.fissiz_cari} │ KASA ${o.kasa} (${o.kasa_say} satır) fişsiz ${o.fissiz_kasa} │ ÇİFT istek ${o.cift_istek} stok ${o.cift_stok} cari ${o.cift_cari} kasa ${o.cift_kasa} │ 175 ${b.siniflar.length ? b.siniflar.join(" ") : "0 sınıf"} · gece ${b.gece}${ist ? ` │ İSTEMCİ deri ${ist.deri} mamul ${ist.mamul}${ist.hata ? " " + ist.hata : ""}` : ""}`);
+  yaz(`      kalemler: ${o.kalemler} · fişler: ${o.fisler || "yok"}`);
+  const sonuc = [];
+  const atlanan = [];
+  const k_ = (ad, g, e) => { const neden = Object.entries(atla).find(([on]) => ad.includes(on)); if (neden) { atlanan.push(`${ad} = ${JSON.stringify(g)} (beklenmez: ${neden[1]})`); return; }
+    const ok = typeof g === "number" && typeof e === "number" ? Math.abs(g - e) < 1e-6 : JSON.stringify(g) === JSON.stringify(e); sonuc.push([ad, ok, g, e]); };
+  // BEKLENEN (elle, reçeteden)
+  for (const [a, e] of Object.entries(bek)) {
+    const g = a === "kalanUretim" ? kalanUretim : a === "kalanIht" ? kalanIht : a === "deriSerbest" ? r2(o.deri - o.deri_ayr) : o[a];
+    k_(`beklenen ${a}`, g, e);
+  }
+  // İÇ TUTARLILIK (kendi içinde; elle beklentiden bağımsız)
+  k_("iç: deri fiziksel = açılış + tüketim + diğer hareket", o.deri, r2(o.deri_acilis + o.tuketim + o.deri_diger));
+  k_("iç: mamul fiziksel = giriş + sevk + diğer hareket", o.mamul, r2(o.giris + o.sevk + o.mamul_diger));
+  k_("iç: stk_stok = geçerli hareket toplamı (kırpma yok)", o.kirpma, 0);
+  k_("iç: fişsiz / fişi olmayan stok hareketi yok", [o.fissiz_stok, o.fis_yok_stok], [0, 0]);
+  k_("iç: fişsiz cari / kasa hareketi yok", [o.fissiz_cari, o.fissiz_kasa], [0, 0]);
+  k_("iç: çift kayıt yok (istek / stok / cari / kasa)", [o.cift_istek, o.cift_stok, o.cift_cari, o.cift_kasa], [0, 0, 0, 0]);
+  k_("iç: mamul girişi = tamamlanan teslim", o.giris, o.tamam);
+  k_("iç: işçilik = tamamlanan × 5 TRY", o.iscilik, r2(o.tamam * 5));
+  k_("iç: karşılanan = siparişe bağlı sevk çıkışı", o.kars, o.sevk_bagli);
+  k_("iç: müşteri borcu = satış fişleri tutarı = satış fişlerinin cari satırları", [o.musteri_borc, o.sf_cari], [o.sf_tutar, o.sf_tutar]);
+  k_("iç: kasa = kasalı fişlerin müşteri alacağı (tahsilat)", o.kasa, o.tahsilat);
+  k_("iç: emir adedi = planlanan", o.emir, o.plan);
+  k_("iç: rezervasyonun tüketileni = emrin hammadde tüketimi (hayalet ayrılmış yok)", o.rez_tuk, r2(-o.tuketim));
+  k_("iç: rezervasyon = planlanan × 0,5", o.rez, r2(o.plan * 0.5));
+  k_("iç: ayrılmış ≤ fiziksel (serbest ≥ 0)", o.deri - o.deri_ayr >= -1e-9, true);
+  k_("175 sınıfları 0 · gece denetimi temiz", [b.siniflar.length, b.gece], [0, "temiz"]);
+  if (ist && ist.hata) notlar = [...notlar, `istemci yerel stoğu okunamadı (${ist.hata}) — karşılaştırılmadı`];
+  if (ist && !ist.hata) k_("istemci yerel stoğu = sunucu (deri, mamul)", [ist.deri, ist.mamul], [o.deri, o.mamul]);
+  const kotu = sonuc.filter((x) => !x[1]);
+  gecen += sonuc.length - kotu.length; kalan += kotu.length;
+  yaz(`      ${kotu.length ? "✗" : "✓"} ${sonuc.length - kotu.length}/${sonuc.length}${kotu.length ? " — " + kotu.map((x) => `✗ ${x[0]}: görülen ${JSON.stringify(x[2])} · beklenen ${JSON.stringify(x[3])}`).join(" ‖ ") : ""}`);
+  if (b.ornek.length) yaz(`      175 örnek satırlar: ${b.ornek.slice(0, 6).join(" ‖ ")}`);
+  for (const n of atlanan) yaz(`      — denetlenmedi: ${n}`);
+  for (const n of notlar) yaz(`      not: ${n}`);
+  SONUC.push([senaryo, etiket, kotu.length ? `✗ ${kotu.map((x) => x[0].replace(/^(beklenen|iç): /, "")).join("; ")}` : `✓ ${sonuc.length}/${sonuc.length}`]);
+  return { o, b, kotu };
+}
+
+// ── EKRAN ──
+// Ağ müdahalesi `d` (durum) üzerinden: fis_kes için kayip (sunucu işler, yanıt bağlantı sıfırlamasıyla kaybolur), asili (sunucu işler, yanıt hiç
+// dönmez), dus (istek sunucuya ulaşmaz, asılı kalır), kapi (söz verilene kadar bekletilir; iki cihaz aynı anda bırakılır).
+const yeniDurum = () => ({ iz: [], yazmalar: [], fisKes: null, kapi: null, kayipSay: 0 });
+const ACIK = new Set();   // hata olursa kapatılacak tarayıcı / köprü havuzları
+async function ac(db, d, geriYukle = null) {
+  const a = await ekranAc(db, { mudahale: async (s, k) => {
+    await s.addInitScript(() => { window.__receteOnaySerbest = true;
+      window.__iletiler = []; const gor = () => document.querySelectorAll("[data-toast]").forEach((x) => { const t = x.innerText.replace(/\s+/g, " ").trim();
+        if (t && !window.__iletiler.includes(t)) window.__iletiler.push(t); });
+      document.addEventListener("DOMContentLoaded", () => new MutationObserver(gor).observe(document.body, { childList: true, subtree: true, characterData: true })); });
+    // YENİDEN AÇILIŞ (E): kapanan tarayıcının kalıcı depoları (localStorage + yerel depo; gerçekte IndexedDB) yeni açılışa BİR KEZ geri konur
+    // (ekran-yanit-kaybi.js K ile aynı düzen).
+    if (geriYukle) await s.addInitScript((g) => { if (sessionStorage.getItem("__geriYuklendi")) return; sessionStorage.setItem("__geriYuklendi", "1");
+      for (const [kk, v] of Object.entries(g.ls)) if (kk !== "atolye:oturum") localStorage.setItem(kk, v);
+      sessionStorage.setItem("__depoYedek", JSON.stringify(g.depo)); }, geriYukle);
+    await s.addInitScript(() => { const y = sessionStorage.getItem("__depoYedek"); if (!y) return; const ek = JSON.parse(y);
+      if (window.__depo) { Object.assign(window.__depo, ek); return; }
+      let dd; Object.defineProperty(window, "__depo", { configurable: true, get() { return dd; }, set(v) { dd = v; if (v) Object.assign(v, ek); } }); });
+    await s.route(/\/rest\/v1\//, async (r) => {
+      const istek = r.request(); const yol = istek.url().replace(/^.*\/rest\/v1\//, "").replace(/\?.*$/, "");
+      if (istek.method() !== "GET" && istek.method() !== "HEAD" && !/gunluk|site_kayit|degisiklik/.test(yol)) d.yazmalar.push(`${istek.method()} ${yol}`);
+      if (/^rpc\/fis_kes$/.test(yol) && d.fisKes) {
+        let govde = ""; try { govde = JSON.parse(istek.postData() || "{}").p || {}; } catch (e) { /* gövdesiz yoklama */ }
+        const tur = govde.fis ? govde.fis.tur : "yoklama";
+        if (tur === "yoklama" || !govde.fis) return r.fallback();
+        if (d.fisKes === "kayip" && d.kayipSay > 0) { d.kayipSay -= 1; const y = await k.__yanitla(istek); d.iz.push(`[YANIT KAYBI] fis_kes ${tur} sunucuda ${y.status} ${kisa(y.body, 90)}`); return r.abort("connectionreset"); }
+        if (d.fisKes === "asili") { const y = await k.__yanitla(istek); d.iz.push(`[ASILI] fis_kes ${tur} sunucuda ${y.status} ${kisa(y.body, 90)}; yanıt dönmüyor`); return new Promise(() => {}); }
+        if (d.fisKes === "dus") { d.iz.push(`[ULAŞMADI] fis_kes ${tur} — istek asılı, sunucuya iletilmedi`); return new Promise(() => {}); }
+        if (d.fisKes === "kapi" && d.kapi) { d.iz.push(`[KAPI] fis_kes ${tur} bekletiliyor`); await d.kapi; }
+        const y = await k.__yanitla(istek); d.iz.push(`fis_kes ${tur} → ${y.status} ${kisa(y.body, 120)}`);
+        return r.fulfill({ status: y.status, headers: y.headers, body: y.body });
+      }
+      return r.fallback();
+    });
+  } });
+  ACIK.add(a); const kap = a.tarayici.close.bind(a.tarayici), kk = a.k.kapat; let kapandi = false;
+  a.tarayici.close = async () => { ACIK.delete(a); return kap(); }; a.k.kapat = async () => { if (kapandi) return; kapandi = true; return kk(); };
+  await a.sayfa.setViewportSize({ width: 1300, height: 1100 });
+  a.sayfa.on("dialog", (x) => x.accept().catch(() => {}));
+  return a;
+}
+const iletiler = (s) => s.evaluate(() => (window.__iletiler || []).map((t) => t.slice(0, 220)).join(" ‖ ")).catch(() => "");
+const iletiSifirla = (s) => s.evaluate(() => { window.__iletiler = []; }).catch(() => {});
+const defterler = (s) => s.evaluate(() => { const o = (k) => { try { return Object.keys(JSON.parse(localStorage.getItem(k) || "{}")); } catch (e) { return ["?"]; } };
+  return { bekleyen: o("bekleyen:yazma"), kayitlar: o("bekleyen:kayitlar"), inceleme: o("bekleyen:inceleme"), ucusta: localStorage.getItem("bekleyen:ucusta") || "" }; }).catch((e) => ({ hata: e.message }));
+
+async function siparisKartiAc(s) {
+  await O.modulAc(s, "Sipariş"); await s.waitForTimeout(700);
+  const cip = s.locator('[data-durum-cip="Tümü"]:visible'); if (await cip.count()) { await cip.first().click(); await s.waitForTimeout(400); }
+  await s.locator('[data-siparis-tam-ekran="SAT-9001"]').first().click(); await s.waitForTimeout(1200);
+}
+// KISMİ PLANLAMA: Tedarik Planlama › satırın Tip'i "Üretilecek" › beden kutuları (40, 41) › Onayla.
+async function planla(s, miktarlar) {
+  await siparisKartiAc(s);
+  const sel = () => s.locator("select:visible", { has: s.locator('option[value="Uretim"]') });
+  if (!(await sel().count())) { await s.locator('[data-kart-bolum="planlama"]:visible').first().click().catch(() => {}); await s.waitForTimeout(600); }
+  if (!(await sel().count())) return "tip seçici yok";
+  await sel().first().selectOption("Uretim"); await s.waitForTimeout(400);
+  const kutular = sel().first().locator("xpath=ancestor::tr[1]").locator('input[type="number"]');
+  const n = await kutular.count();
+  for (let i = 0; i < n; i++) await kutular.nth(i).fill(String(miktarlar[i] ?? 0));
+  await s.waitForTimeout(200);
+  await s.locator("button:visible", { hasText: /^Onayla$/ }).first().click(); await s.waitForTimeout(3500);
+  return `${n} beden kutusu dolduruldu (${miktarlar.join("/")}), Onayla`;
+}
+// Yenilemeden sonra menü bir an çizilip giriş ekranı gelebilir (ortak-ekran.js uretimMenusuHazir notu): menü görünene dek giriş yinelenir.
+async function yenileHazir(s) {
+  await yenile(s); await s.waitForTimeout(1200);
+  for (let i = 0; i < 10 && !(await s.locator('[data-nav="Üretim"]').count()); i++) { await girisYap(s).catch(() => {}); await s.waitForTimeout(1500); }
+}
+async function uretimKartiAc(s, no) {
+  await yenileHazir(s);
+  await O.modulAc(s, "Üretim"); await s.waitForTimeout(900);
+  await s.locator("button:visible", { hasText: /^Tümü \(/ }).first().click().catch(() => {}); await s.waitForTimeout(600);
+  await s.getByText(new RegExp("^\\s*" + no + "(\\s|$)")).last().click({ timeout: 6000 }).catch(() => {}); await s.waitForTimeout(1300);
+}
+async function isiVer(s, no, personel = "zc-usta") {
+  await uretimKartiAc(s, no);
+  const sec = s.locator("select:visible", { has: s.locator("option", { hasText: "⚠ Personel seçin" }) });
+  if (!(await sec.count())) return "personel seçici yok";
+  await sec.last().selectOption(personel); await s.waitForTimeout(300);
+  await s.locator('button:has-text("İşi Ver"):visible').last().click(); await s.waitForTimeout(3000);
+  return "İşi Ver tıklandı";
+}
+// Teslim formu kartta açık olmalı (uretimKartiAc). `tikla=false`: yalnız doldur, düğmeyi döndür (iki cihazda aynı anda tıklamak için).
+async function teslimHazirla(s, no, adet) {
+  await uretimKartiAc(s, no);
+  const dug = s.locator("[data-teslim-al]:visible").first(); if (!(await dug.count())) return null;
+  const f = dug.locator("xpath=ancestor::div[.//table][1]");
+  const kutu = f.locator("tr", { hasText: "SAĞLAM" }).locator("input").first();
+  await kutu.fill(String(adet)); await kutu.blur().catch(() => {}); await s.waitForTimeout(300);
+  return dug;
+}
+async function teslim(s, no, adet, bekleMs = 5000) {
+  const dug = await teslimHazirla(s, no, adet); if (!dug) return "teslim formu yok";
+  await dug.click(); await s.waitForTimeout(bekleMs); return "Teslim Al tıklandı";
+}
+// KISMİ SEVK: sipariş kartı › Satış Fişi Oluştur › Siparişten seç › SAT-9001 Ekle › 40 kutusu = adet, 41 bedeni fişten çıkar (×) › Kaydet › Evet.
+async function sevk(s, adet40) {
+  await siparisKartiAc(s);
+  await s.locator("[data-fis-olustur]:visible").first().click(); await s.waitForTimeout(900);
+  await s.locator("[data-siparisten-sec]:visible").first().click(); await s.waitForTimeout(800);
+  await s.locator('[data-siparisten-ekle="SAT-9001"]:visible').first().click(); await s.waitForTimeout(900);
+  const kutu40 = s.locator('[data-fis-miktar$="|40"]:visible'); const kutu41 = s.locator('[data-fis-miktar$="|41"]:visible');
+  const once = await s.locator("[data-fis-miktar]:visible").evaluateAll((x) => x.map((e) => `${e.getAttribute("data-fis-miktar").split("|")[1]}=${e.value}`).join(" "));
+  const toplamOnce = await s.evaluate(() => (document.body.innerText.match(/(\d+) çift\s/g) || []).join(","));
+  if (await kutu40.count()) { await kutu40.first().fill(String(adet40)); await kutu40.first().blur(); await s.waitForTimeout(300); }
+  const cikar41 = await s.evaluate(() => { const i = [...document.querySelectorAll("[data-fis-miktar]")].find((x) => x.offsetParent && /\|41$/.test(x.getAttribute("data-fis-miktar")));
+    const b = i && i.closest("td") && i.closest("td").querySelector('button[title="Bu bedeni fişten çıkar"]'); if (b) b.click(); return !!b; });
+  await s.waitForTimeout(500);
+  const sonra = await s.locator("[data-fis-miktar]:visible").evaluateAll((x) => x.map((e) => `${e.getAttribute("data-fis-miktar").split("|")[1]}=${e.value}`).join(" "));
+  const toplam = await s.evaluate(() => (document.body.innerText.match(/(\d+) çift\s/g) || []).join(",").trim());
+  const kalemSayaci = await s.locator("[data-fis-kalem-sayaci]:visible").first().innerText().catch(() => "?");
+  await s.locator("[data-fis-kaydet]:visible").first().click(); await s.waitForTimeout(900);
+  const ev = s.locator("[data-fis-onay-evet]"); if (await ev.count()) await ev.first().click();
+  await s.waitForTimeout(4000);
+  return `fiş eklenince kutular [${once}] toplam ${kisa(toplamOnce)} → girildi 40=${adet40}, 41 çıkar (×): ${cikar41} → kutular [${sonra}] · ekranda toplam "${kisa(toplam)}" · sayaç "${kisa(kalemSayaci)}"`;
+}
+async function tahsilat(s, tutar) {
+  await siparisKartiAc(s);
+  await s.locator("[data-siparis-odeme-gir]:visible").first().click(); await s.waitForTimeout(900);
+  await s.locator("[data-siparis-odeme-tutar]:visible").first().fill(String(tutar));
+  const hs = s.locator("[data-siparis-odeme-hesap]:visible").first();
+  const deger = await hs.evaluate((x) => { const o = [...x.options].find((y) => /Merkez Kasa/.test(y.textContent)); return o ? o.value : null; });
+  if (deger) await hs.selectOption(deger);
+  await s.waitForTimeout(300);
+  await s.locator("[data-siparis-odeme-kaydet]:visible").first().click(); await s.waitForTimeout(4000);
+  return `tutar ${tutar}, hesap ${deger || "bulunamadı"}, Kaydet`;
+}
+async function emirSil(s, no) {
+  await uretimKartiAc(s, no);
+  const m = await O.sagTikSec(s, "[data-uretim-kart-serit]", "sil");
+  await s.waitForTimeout(500);
+  const onayMetni = kisa(await s.evaluate(() => { const b = [...document.querySelectorAll("button")].find((x) => /^Evet, Sil/.test(x.textContent.trim()) && x.offsetParent);
+    const kutu = b ? b.closest("div[style]") : null; return kutu ? kutu.innerText : ""; }), 260);
+  const tik = await s.evaluate(() => { const b = [...document.querySelectorAll("button")].find((x) => /^Evet, Sil/.test(x.textContent.trim()) && x.offsetParent); if (b) b.click(); return !!b; });
+  await s.waitForTimeout(5000);
+  return `sağ tık sil: ${m} · onay "${onayMetni}" · Evet, Sil: ${tik}`;
+}
+async function fisSil(s, fisNo) {
+  await yenileHazir(s);
+  await O.modulAc(s, "Fişler"); await s.waitForTimeout(1200);
+  const m = await O.sagTikSec(s, `[data-fis-kart="${fisNo}"]`, "sil");
+  await s.waitForTimeout(600);
+  const onay = kisa(await s.evaluate(() => document.body.innerText.match(/[^\n]*(iptal|sil)[^\n]*\?[^\n]*/i)?.[0] || ""), 200);
+  const ev = s.getByRole("button", { name: /^(Evet|Evet, Sil|Evet, İptal Et|Sil|Fişi Sil|Evet, sil)/ }).filter({ visible: true });
+  const n = await ev.count(); if (n) await ev.first().click();
+  await s.waitForTimeout(5000);
+  return `Fişler › ${fisNo} sağ tık sil: ${m} · onay düğmesi ${n} · "${onay}"`;
+}
+async function siparisIptal(s) {
+  await siparisKartiAc(s);
+  await s.locator("[data-siparis-ust-serit]:visible").first().click({ button: "right", position: { x: 6, y: 6 } }); await s.waitForTimeout(300);
+  await s.locator('[data-siparis-islem="sil"]').first().click().catch(() => {}); await s.waitForTimeout(500);
+  const sil = s.getByRole("button", { name: "Sil", exact: true }).filter({ visible: true });
+  if (await sil.count()) { await sil.first().click(); await s.waitForTimeout(600); }
+  const onay = await s.evaluate(() => { const k = [...document.querySelectorAll("[data-siparis-kapat-onayi]")].find((x) => x.getBoundingClientRect().width > 0);
+    return k ? `${k.getAttribute("data-siparis-kapat-onayi")}: ${k.innerText.replace(/\s+/g, " ").slice(0, 300)}` : "onay kutusu yok"; });
+  const evet = s.getByRole("button", { name: /^Evet, (İptal Et|Sil)$/ }).filter({ visible: true });
+  const n = await evet.count(); if (n) await evet.first().click();
+  await s.waitForTimeout(5000);
+  return `onay: ${onay} · Evet: ${n}`;
+}
+
+// ── ANLIK GÖRÜNTÜ: tarayıcı + köprü havuzu kapanır (kaynak veritabanında bağlantı kalmamalı), kopya alınır, yeniden açılır ──
+async function goruntu(a, db, ad) {
+  await a.tarayici.close().catch(() => {}); await a.k.kapat().catch(() => {});
+  await bekle(500);
+  const hedef = `${ONEK}_g_${ad}`;
+  psql("postgres", ["-qc", `drop database if exists ${hedef}`]); psql("postgres", ["-qc", `create database ${hedef} template ${db}`]);
+  return hedef;
+}
+const GORUNTU = {}; let S5O = null;
+const BEK = {   // elle hesaplanan beklenen değerler (adım adım)
+  S0: { sip: 16, plan: 0, kars: 0, emir: 0, rez: 0, deri: 20, deri_ayr: 0, mamul: 0, tuketim: 0, giris: 0, sevk: 0, iscilik: 0, musteri: 0, kasa: 0, kalem_say: 2 },
+  S1: { sip: 16, plan: 6, kars: 0, emir: 6, kalanUretim: 6, rez: 3, rez_tuk: 0, kalanIht: 3, deri: 20, deri_ayr: 3, deriSerbest: 17, mamul: 0, kalem_say: 3, iscilik: 0 },
+  S2: { sip: 16, plan: 6, emir: 6, ustada: 6, tamam: 0, kalanUretim: 6, rez: 3, rez_tuk: 0, kalanIht: 3, deri: 20, deri_ayr: 3, deriSerbest: 17, mamul: 0, iscilik: 0 },
+  // Kısmi teslim 4: reçeteden 4 × 0,5 = 2 m tüketim, 1 m rezervasyon kalır (2 çift daha üretilecek).
+  S3: { sip: 16, plan: 6, emir: 6, tamam: 4, ustada: 2, kalanUretim: 2, rez: 3, rez_tuk: 2, kalanIht: 1, deri: 18, deri_ayr: 1, deriSerbest: 17, tuketim: -2, giris: 4, mamul: 4, iscilik: 20, kars: 0 },
+  S4: { sip: 16, plan: 6, emir: 6, tamam: 6, ustada: 0, kalanUretim: 0, rez: 3, rez_tuk: 3, kalanIht: 0, deri: 17, deri_ayr: 0, deriSerbest: 17, tuketim: -3, giris: 6, mamul: 6, iscilik: 30, kars: 0 },
+  S5: { sip: 16, kars: 4, sevk: -4, mamul: 2, musteri: 400, musteri_borc: 400, deri: 17, iscilik: 30, kasa: 0 },
+  S6: { sip: 16, kars: 4, mamul: 2, musteri: 100, musteri_borc: 400, musteri_alacak: 300, kasa: 300, deri: 17, iscilik: 30 },
+};
+
+// ── ANA ZİNCİR ──
+async function ana() {
+  yaz("\n══ ANA ZİNCİR ══");
+  const db = dbKur("ana"); let d = yeniDurum(); let a = await ac(db, d); const s = () => a.sayfa;
+  await olc(db, "ANA", "S0 başlangıç", BEK.S0, s());
+  yaz(`  S1 kısmi planlama (40: 6 / 10, 41: 0): ${await planla(s(), [6, 0])} · ileti: ${kisa(await iletiler(s()), 200)}`);
+  const no = ((await q(db, "select siparis_no from public.uretim order by siparis_no limit 1"))[0] || {}).siparis_no;
+  await olc(db, "ANA", "S1 planlandı + rezervasyon", BEK.S1, s());
+  GORUNTU.s1 = await goruntu(a, db, "s1"); d = yeniDurum(); a = await ac(db, d);
+  yaz(`  S2 İşi Ver (${no}, 6 çift → ZC Usta): ${await isiVer(s(), no)} · ileti: ${kisa(await iletiler(s()), 200)}`);
+  const ver = await q(db, "select ek -> 'verilenHammaddeler' v from public.uretim_atamalari order by id limit 1");
+  await olc(db, "ANA", "S2 iş verildi", BEK.S2, s(), [`işe yazılan verilen hammadde: ${kisa(JSON.stringify((ver[0] || {}).v), 200)}`]);
+  GORUNTU.s2 = await goruntu(a, db, "s2"); d = yeniDurum(); a = await ac(db, d);
+  await iletiSifirla(s());
+  yaz(`  S3 kısmi teslim (4 / 6): ${await teslim(s(), no, 4)} · istekler: ${d.iz.join(" | ") || "-"} · ileti: ${kisa(await iletiler(s()), 400)}`);
+  await olc(db, "ANA", "S3 kısmi teslim 4", BEK.S3, s());
+  GORUNTU.s3 = await goruntu(a, db, "s3"); d = yeniDurum(); a = await ac(db, d);
+  await iletiSifirla(s());
+  yaz(`  S4 son teslim (kalan 2): ${await teslim(s(), no, 2)} · ileti: ${kisa(await iletiler(s()), 300)}`);
+  await olc(db, "ANA", "S4 üretim tamam (mamul girişi)", BEK.S4, s(), [`emir durumu: ${JSON.stringify(await q(db, "select asama, stoga_eklendi_mi from public.uretim"))}`]);
+  GORUNTU.s4 = await goruntu(a, db, "s4"); d = yeniDurum(); a = await ac(db, d);
+  // "Hazır ürünler › Fişe koy" (sipariş kartı): satış siparişinde bu düğmenin bir etkisi var mı?
+  await siparisKartiAc(s());
+  const fk = s().getByRole("button", { name: "Fişe koy" });
+  const fkSay = await fk.count(); if (fkSay) { await fk.first().click(); await s().waitForTimeout(1200); }
+  const fkSonuc = `"Fişe koy" düğmesi ${fkSay} · tıklandıktan sonra görünen fiş miktar kutusu ${await s().locator("[data-fis-miktar]:visible").count()} · ekranda açılan form: ${await s().locator("[data-fis-kaydet]:visible").count()}`;
+  await iletiSifirla(s());
+  yaz(`  S5 kısmi sevk (40'tan 4 çift): ${await sevk(s(), 4)} · ileti: ${kisa(await iletiler(s()), 300)}`);
+  const s5 = await olc(db, "ANA", "S5 kısmi sevk", BEK.S5, s(), [`sipariş kartı Hazır ürünler: ${fkSonuc}`,
+    `sevk hareketleri (kalem: miktar): ${(await q(db, "select coalesce(kalem_id,'-') || ':' || miktar::float k from public.stk_hareket h join public.stk_fis f on f.id = h.fis_id where f.tur = 'Satış' order by h.id")).map((x) => x.k).join(" ")}`]);
+  S5O = s5.o;
+  GORUNTU.s5 = await goruntu(a, db, "s5"); d = yeniDurum(); a = await ac(db, d);
+  await iletiSifirla(s());
+  yaz(`  S6 kısmi tahsilat (300 TRY nakit, Merkez Kasa): ${await tahsilat(s(), 300)} · ileti: ${kisa(await iletiler(s()), 300)}`);
+  const ks = await q(db, "select id, hesap_id, fis_id, veri ->> 'yon' yon, veri ->> 'tutar' tutar from public.kas_hareket");
+  // S5 ekranda girilenden fazla sevk ettiyse (gizli ikinci 40 satırı) tahsilatın kendi beklentisi gerçekleşen sevk üzerinden: borç − 300.
+  await olc(db, "ANA", "S6 kısmi tahsilat", { ...BEK.S6, kars: S5O.kars, mamul: S5O.mamul, musteri_borc: S5O.musteri_borc, musteri: r2(S5O.musteri_borc - 300) }, s(),
+    [`kasa satırları: ${JSON.stringify(ks)}`, `beklenen S5'in GERÇEKLEŞEN sevkine göre (borç ${S5O.musteri_borc}); elle beklenen 400 − 300 = 100 idi`]);
+  if (a.hatalar.length) yaz(`  sayfa hataları: ${a.hatalar.slice(0, 3).join(" | ")}`);
+  await a.tarayici.close(); await a.k.kapat();
+}
+
+// ── BOZULMALAR (her biri ANA'nın anlık görüntüsünden ayrı kopyada) ──
+async function bozulma(ad, kaynak, govde) {
+  yaz(`\n══ ${ad} ══`);
+  if (!GORUNTU[kaynak]) { yaz(`  ÖLÇÜLEMEDİ: ${kaynak} anlık görüntüsü yok (ANA koşulmadı ya da yarıda kaldı)`); SONUC.push([ad, "-", "ölçülemedi: görüntü yok"]); return; }
+  const db = dbKur(ad.toLowerCase(), GORUNTU[kaynak]);
+  try { await govde(db); } catch (e) { for (const a of [...ACIK]) { await a.tarayici.close().catch(() => {}); await a.k.kapat().catch(() => {}); } yaz(`  HATA: ${e.message.split("\n")[0]}`); SONUC.push([ad, "-", `HATA ${kisa(e.message, 120)}`]); }
+}
+const emirNo = async (db) => ((await q(db, "select siparis_no from public.uretim order by siparis_no limit 1"))[0] || {}).siparis_no || "10001";
+
+const SENARYO = {
+  ANA: ana,
+  // (a) PLAN GERİ ALMA, teslimsiz: emir silinir; bölünen kalem birleşir, bağ boşalır, rezervasyon kalkar.
+  A1: () => bozulma("A1", "s1", async (db) => {
+    const d = yeniDurum(); const a = await ac(db, d); const no = await emirNo(db);
+    yaz(`  emir ${no} sil: ${await emirSil(a.sayfa, no)} · ileti: ${kisa(await iletiler(a.sayfa), 300)}`);
+    await olc(db, "A1", "planlama geri alındı (S1'den)", { ...BEK.S0, kalem_say: 2, emir_say: 0, rez_say: 0 }, a.sayfa);
+    yaz(`  yeniden planlama (40: 6): ${await planla(a.sayfa, [6, 0])} · ileti: ${kisa(await iletiler(a.sayfa), 200)}`);
+    await olc(db, "A1", "geri alma sonrası yeniden planlama", { ...BEK.S1, emir_say: 1, rez_say: 1 }, a.sayfa,
+      [`emir numaraları (silinen dahil): ${JSON.stringify(await q(db, "select siparis_no, id from public.uretim union all select 'silinen', id from public.uretim_silinen"))}`]);
+    await a.tarayici.close(); await a.k.kapat(); }),
+  // (a) PLAN GERİ ALMA kısmi teslimden sonra: üretim fişi iptal edilmeli (tüketim, mamul girişi, işçilik geri döner), bağ / rezervasyon temizlenir.
+  A2: () => bozulma("A2", "s3", async (db) => {
+    const d = yeniDurum(); const a = await ac(db, d); const no = await emirNo(db);
+    yaz(`  emir ${no} sil (4 çift teslim edilmişken): ${await emirSil(a.sayfa, no)} · ileti: ${kisa(await iletiler(a.sayfa), 400)}`);
+    const m = await olc(db, "A2", "kısmi teslimden sonra emir silme", { ...BEK.S0, kalem_say: 2, emir_say: 0, rez_say: 0 }, a.sayfa);
+    yaz(`  kalan kayıt sayımı: üretim fişi geçerli ${(await q(db, "select count(*)::int n from public.stk_fis where tur = 'Üretim' and not coalesce(iptal,false)"))[0].n} · iptal ${(await q(db, "select count(*)::int n from public.stk_fis where tur = 'Üretim' and coalesce(iptal,false)"))[0].n} · atama ${(await q(db, "select count(*)::int n from public.uretim_atamalari"))[0].n} · rezervasyon ${m.o.rez_say} · işçilik net ${m.o.iscilik}`);
+    await a.tarayici.close(); await a.k.kapat(); }),
+  // (b) SEVK İPTALİ: satış fişi Fişler'den silinir (fiş iptali): mamul geri girer, karşılanan ve müşteri borcu sıfırlanır.
+  B1: () => bozulma("B1", "s5", async (db) => {
+    const d = yeniDurum(); const a = await ac(db, d);
+    const sf = ((await q(db, "select id from public.stk_fis where tur = 'Satış' order by id limit 1"))[0] || {}).id;
+    yaz(`  ${await fisSil(a.sayfa, sf)} · ileti: ${kisa(await iletiler(a.sayfa), 300)}`);
+    await olc(db, "B1", `sevk fişi ${sf} iptal`, { ...BEK.S4, kars: 0, sevk: 0, musteri: 0, musteri_borc: 0 }, a.sayfa);
+    await a.tarayici.close(); await a.k.kapat(); }),
+  // (b) SİPARİŞ İPTALİ sevkten sonra: kullanıcı kuralı "fişler bağımsız kalır, stok serbest stoğa düşer" — sevk ve borç durur, rezervasyon kalkar.
+  B2: () => bozulma("B2", "s5", async (db) => {
+    const d = yeniDurum(); const a = await ac(db, d);
+    yaz(`  sipariş iptali: ${await siparisIptal(a.sayfa)} · ileti: ${kisa(await iletiler(a.sayfa), 300)}`);
+    await olc(db, "B2", "sipariş iptal (sevkten sonra)", { mamul: S5O ? S5O.mamul : 2, deri: 17, iscilik: 30, musteri_borc: S5O ? S5O.musteri_borc : 400, rez: 0, sip_durum: "İptal" }, a.sayfa,
+      [`emir / bağ durumu: ${JSON.stringify(await q(db, "select siparis_no, asama, rezervasyon_siparis_id from public.uretim"))}`,
+       `kalem bağları: ${JSON.stringify(await q(db, "select id, karsilanan::float, planlama from public.siparis_kalemleri order by id"))}`],
+      { "karşılanan = siparişe bağlı sevk": "iptalde fişin sipariş bağı çözülür (gecmis_*), kalemin karşılananı kalır", "rezervasyon = planlanan": "iptal rezervasyonu kaldırır, kalem planlama bağı kalır",
+        "rezervasyonun tüketileni": "iptal rezervasyon satırını siler; tüketim fişte kalır" });
+    await a.tarayici.close(); await a.k.kapat(); }),
+  C: () => bozulma("C", "s5", async (db) => musteriIadesi(db)),
+  // (d) TESLİMDE YANIT KAYBI: fis_kes sunucuda işlenir, yanıt bağlantı sıfırlamasıyla kaybolur (bir kez). Beklenen: tek fiş, S3 ile aynı durum.
+  D: () => bozulma("D", "s2", async (db) => {
+    const d = yeniDurum(); d.fisKes = "kayip"; d.kayipSay = 1; const a = await ac(db, d); const no = await emirNo(db);
+    yaz(`  teslim 4 (fis_kes yanıtı kaybolur): ${await teslim(a.sayfa, no, 4, 8000)}`);
+    yaz(`  istekler: ${d.iz.join(" | ")}`); yaz(`  ileti: ${kisa(await iletiler(a.sayfa), 400)} · defterler ${JSON.stringify(await defterler(a.sayfa))}`);
+    await olc(db, "D", "yanıt kaybı sonrası", BEK.S3, a.sayfa);
+    // Kullanıcı sonucu görmediyse aynı teslimi yeniden dener: ikinci fiş oluşmamalı.
+    const dug = await teslimHazirla(a.sayfa, no, 4);
+    yaz(`  kullanıcı yeniden deniyor: teslim formu ${dug ? "var (2 çiftlik kalan atama)" : "yok"}`);
+    await a.tarayici.close(); await a.k.kapat(); }),
+  // (e) YAZMA SIRASINDA TARAYICI KAPANIR: E1 fis_kes sunucuda işlendi, yanıt asılı · E2 fis_kes sunucuya ulaşmadı. Yeniden açılışta kalıcı depolar
+  // geri konur (bekleyen kayıt defteri). Beklenen: E1 → tek fiş, eksik yok; E2 → hiç yazılmadı ya da açılışta tam bir kez yazıldı; çift yok.
+  E1: () => bozulma("E1", "s2", async (db) => kapanis(db, "E1", "asili")),
+  E2: () => bozulma("E2", "s2", async (db) => kapanis(db, "E2", "dus")),
+  // (f) İKİ CİHAZ: A ve B aynı emri açar, aynı atamayı (6 çift) aynı anda 4 olarak teslim alır; fis_kes istekleri bekletilip birlikte bırakılır.
+  F: () => bozulma("F", "s2", async (db) => {
+    const dA = yeniDurum(), dB = yeniDurum(); let birak; dA.kapi = dB.kapi = new Promise((r) => { birak = r; }); dA.fisKes = dB.fisKes = "kapi";
+    const A = await ac(db, dA), B = await ac(db, dB); const no = await emirNo(db);
+    const da = await teslimHazirla(A.sayfa, no, 4), dbb = await teslimHazirla(B.sayfa, no, 4);
+    yaz(`  iki cihazda teslim formu: A ${!!da} · B ${!!dbb}`);
+    if (da && dbb) { await Promise.all([da.click(), dbb.click()]); await bekle(2500); birak(); await bekle(9000); }
+    yaz(`  istekler A: ${dA.iz.join(" | ")}`); yaz(`  istekler B: ${dB.iz.join(" | ")}`);
+    yaz(`  A iletileri: ${kisa(await iletiler(A.sayfa), 400)}`); yaz(`  B iletileri: ${kisa(await iletiler(B.sayfa), 400)}`);
+    yaz(`  defterler A ${JSON.stringify(await defterler(A.sayfa))} · B ${JSON.stringify(await defterler(B.sayfa))}`);
+    await olc(db, "F", "iki cihaz aynı anda teslim (4 + 4 istendi)", BEK.S3, A.sayfa);
+    await A.tarayici.close(); await B.tarayici.close(); await A.k.kapat(); await B.k.kapat(); }),
+};
+
+async function kapanis(db, ad, kip) {
+  const d = yeniDurum(); d.fisKes = kip; const a = await ac(db, d); const no = await emirNo(db);
+  yaz(`  teslim 4 (fis_kes ${kip === "asili" ? "sunucuda işlenir, yanıt dönmez" : "sunucuya ulaşmaz"}): ${await teslim(a.sayfa, no, 4, 4000)}`);
+  yaz(`  istekler: ${d.iz.join(" | ")}`);
+  const g = await a.sayfa.evaluate(() => { const ls = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); ls[k] = localStorage.getItem(k); }
+    return { ls, depo: { ...(window.__depo || {}) } }; });
+  yaz(`  kapanış anı: defterler ${JSON.stringify(await defterler(a.sayfa))} · ileti: ${kisa(await iletiler(a.sayfa), 200)}`);
+  await a.tarayici.close(); await a.k.kapat();
+  await olc(db, ad, "tarayıcı kapandı (yazma yolda)", kip === "asili" ? BEK.S3 : BEK.S2, null,
+    [`rezervasyon satırı: ${JSON.stringify(await q(db, "select id, uretim_no, miktar::float, tuketilen::float from public.stok_rezervasyonlari"))}`]);
+  const d2 = yeniDurum(); const b = await ac(db, d2, g);
+  await b.sayfa.waitForTimeout(15000);
+  yaz(`  yeniden açılış (15 sn): defterler ${JSON.stringify(await defterler(b.sayfa))} · istekler ${d2.iz.join(" | ") || "-"} · yazmalar ${d2.yazmalar.filter((x) => !/rpc\/(fis_bilgi|rct_surum)/.test(x)).slice(0, 12).join(", ") || "yok"} · ileti: ${kisa(await iletiler(b.sayfa), 300)}`);
+  await olc(db, ad, "yeniden açılış sonrası", kip === "asili" ? BEK.S3 : BEK.S2, b.sayfa);
+  // Kullanıcı ekranda gördüğüne göre teslimi (yeniden) yapar: E1'de kalan 2 çiftlik atama görünmeli; E2'de 6 çiftlik atama hâlâ ustada.
+  const dug = await teslimHazirla(b.sayfa, no, 4);
+  const formMetni = dug ? kisa(await dug.locator("xpath=ancestor::div[.//table][1]").innerText(), 120) : "teslim formu yok";
+  yaz(`  açılıştan sonra kartta teslim formu: ${formMetni}`);
+  if (kip === "asili" && dug) { // E1: kullanıcı kalan 2 çifti teslim alır — açık kalan rezervasyon bu teslimde kapanıyor mu?
+    const f = dug.locator("xpath=ancestor::div[.//table][1]"); const kutu = f.locator("tr", { hasText: "SAĞLAM" }).locator("input").first();
+    await kutu.fill("2"); await kutu.blur().catch(() => {}); await b.sayfa.waitForTimeout(300); await iletiSifirla(b.sayfa); await dug.click(); await b.sayfa.waitForTimeout(6000);
+    yaz(`  kullanıcı kalan 2 çifti teslim aldı: istekler ${d2.iz.join(" | ") || "-"} · ileti ${kisa(await iletiler(b.sayfa), 300)}`);
+    await olc(db, ad, "kalan 2 teslim sonrası (emir tamam)", BEK.S4, b.sayfa,
+      [`rezervasyon satırı: ${JSON.stringify(await q(db, "select id, uretim_no, miktar::float, tuketilen::float from public.stok_rezervasyonlari"))}`]); }
+  if (kip === "dus" && dug) { await dug.click(); await b.sayfa.waitForTimeout(6000);
+    yaz(`  kullanıcı teslimi yeniden yaptı: istekler ${d2.iz.join(" | ")} · ileti ${kisa(await iletiler(b.sayfa), 300)}`);
+    await olc(db, ad, "yeniden teslim sonrası", BEK.S3, b.sayfa); }
+  await b.tarayici.close(); await b.k.kapat();
+}
+
+// (c) MÜŞTERİ İADESİ — uygulamada satış iadesi için ayrı fiş türü yok (Cari kartında yalnız "Alış Fişi" / "Satış Fişi"); doldurulmuş görüntüde
+// ölçülür: ekranda iade yolu aranır, bulunamazsa nedeni yazılır.
+async function musteriIadesi(db) {
+  const d = yeniDurum(); const a = await ac(db, d); const s = a.sayfa;
+  await O.modulAc(s, "Cari"); await s.waitForTimeout(900);
+  await s.evaluate(() => { const b = [...document.querySelectorAll("button")].find((x) => /^Müşteri\s*\(/.test(x.textContent.trim()) && x.offsetParent); if (b) b.click(); });
+  await s.waitForTimeout(500);
+  await s.evaluate(() => { const b = [...document.querySelectorAll("button")].find((x) => /İnceleme Müşteri/.test(x.textContent) && x.getBoundingClientRect().width > 0); if (b) b.click(); });
+  await s.waitForTimeout(1200);
+  const fisTurleri = await s.locator("[data-cari-fis-ac]:visible").evaluateAll((x) => x.map((e) => e.getAttribute("data-cari-fis-ac")));
+  const iadeMetni = await s.evaluate(() => [...document.querySelectorAll("button, [data-sag-tik]")].filter((x) => x.offsetParent && /iade/i.test(x.textContent)).map((x) => x.textContent.trim().slice(0, 40)));
+  yaz(`  müşteri kartında fiş türleri: ${JSON.stringify(fisTurleri)} · "iade" geçen düğme: ${JSON.stringify(iadeMetni)}`);
+  // Satış fişinin sağ tık menüsünde iade var mı (Fişler)?
+  await O.modulAc(s, "Fişler"); await s.waitForTimeout(1200);
+  const sf = ((await q(db, "select id from public.stk_fis where tur = 'Satış' order by id limit 1"))[0] || {}).id;
+  await O.sagTikAc(s, `[data-fis-kart="${sf}"]`); await s.waitForTimeout(400);
+  const menu = await s.locator("[data-sag-tik-menusu] [data-sag-tik]").evaluateAll((x) => x.map((e) => `${e.getAttribute("data-sag-tik")}:${e.textContent.trim().slice(0, 30)}`));
+  await s.keyboard.press("Escape");
+  yaz(`  Fişler › ${sf} sağ tık menüsü: ${JSON.stringify(menu)}`);
+  await iadeAlis(s, db);
+  await a.tarayici.close(); await a.k.kapat();
+}
+// İade yerine geçen ekran yolu: müşteri kartından "Alış Fişi" (müşteriden 1 çift 40 geri alınır, 100 TRY) — sipariş bağı olmadan.
+async function iadeAlis(s, db) {
+  await O.modulAc(s, "Cari"); await s.waitForTimeout(900);
+  for (let i = 0; i < 3 && !(await s.locator('[data-cari-fis-ac="Alış"]:visible').count()); i++) {
+    await s.evaluate(() => { const b = [...document.querySelectorAll("button")].find((x) => /İnceleme Müşteri/.test(x.textContent) && x.getBoundingClientRect().width > 0); if (b) b.click(); });
+    await s.waitForTimeout(1000); }
+  const ac_ = s.locator('[data-cari-fis-ac="Alış"]:visible'); if (!(await ac_.count())) { yaz("  iade (alış fişi): düğme yok"); return; }
+  await ac_.first().click(); await s.waitForTimeout(1200);
+  const urun = s.locator("[data-urun-arama]:visible").first(); await urun.click(); await urun.fill("İnceleme Bot"); await s.waitForTimeout(600);
+  const oneri = s.locator('[data-urun-secenek], [data-aramali-oneri]').filter({ hasText: "İnceleme Bot" });
+  const on = await oneri.count(); if (on) await oneri.first().dispatchEvent("mousedown"); else await urun.press("Enter");
+  await s.waitForTimeout(800);
+  const alanlar = await s.evaluate(() => [...document.querySelectorAll("input, select")].filter((x) => x.offsetParent).map((x) => [...x.attributes].map((a) => a.name).filter((n) => n.startsWith("data-")).join(",")).filter(Boolean));
+  yaz(`  iade (alış fişi) formu: ürün önerisi ${on} · görünen veri alanları ${JSON.stringify([...new Set(alanlar)]).slice(0, 400)}`);
+  // Renk / beden matrisi: 40 kutusuna 1, birim fiyat 100.
+  // Renk kutusu datalist'li: tam ad yazılır (seçenek etiketi).
+  const renk = s.locator("[data-renk-arama]:visible").first();
+  if (await renk.count()) { await renk.fill("1054 - Siyah/Vizon Yılan"); await s.waitForTimeout(500); }
+  const m40 = s.locator('[data-kalem-miktar="40"]:visible'); if (await m40.count()) await m40.first().fill("1");
+  const fiyat = s.locator("[data-kalem-fiyat]:visible"); if (await fiyat.count()) await fiyat.first().fill("100");
+  const ekle = s.locator("[data-kalem-grup] button:visible", { hasText: "Ekle" }); if (await ekle.count()) { await ekle.first().click(); await s.waitForTimeout(600); }
+  const satir = await s.locator("[data-fis-miktar]:visible").evaluateAll((x) => x.map((e) => `${e.getAttribute("data-fis-miktar")}=${e.value}`));
+  yaz(`  iade (alış fişi) satırları: ${JSON.stringify(satir)}`);
+  if (satir.length) { await s.locator("[data-fis-kaydet]:visible").first().click(); await s.waitForTimeout(900);
+    const ev = s.locator("[data-fis-onay-evet]"); if (await ev.count()) await ev.first().click(); await s.waitForTimeout(4000); }
+  yaz(`  ileti: ${kisa(await iletiler(s), 300)}`);
+  await olc(db, "C", "müşteri iadesi (alış fişi, 1 çift × 100)", { mamul: r2((S5O ? S5O.mamul : 2) + 1), kars: S5O ? S5O.kars : 4, musteri: r2((S5O ? S5O.musteri_borc : 400) - 100), musteri_borc: S5O ? S5O.musteri_borc : 400, musteri_alacak: 100, deri: 17 }, s,
+    ["alış fişi siparişe bağlı değil: karşılanan değişmez (iade siparişi açmaz) — beklenen bu varsayımla; S5'in gerçekleşen değerlerinden"]);
+}
+
+(async () => {
+  yaz(`zincir-dort-bolum · istemci ${(fs.readFileSync(path.join(ISTEMCI, "src/015-sabitler.jsx"), "utf8").match(/const SURUM = "([^"]+)"/) || [])[1]} · şablon ${SABLON} · R ${psql(SABLON, ["-Atc", "select public.rct_surum()"]).trim()} · teslim kapısı açık değil (TESLIM_KAPISI=1: yalnız fiş defteri yolu)`);
+  const sira = SECIM.includes("ANA") ? ["ANA", ...SECIM.filter((x) => x !== "ANA")] : SECIM;
+  // Geliştirme / yeniden koşu: ANA seçilmezse ZINCIR_ONCEKI=<önceki koşunun öneki> (ZINCIR_TUT=1 ile saklanmış) anlık görüntüleri kullanılır.
+  if (!SECIM.includes("ANA") && process.env.ZINCIR_ONCEKI) { for (const g of ["s1", "s2", "s3", "s4", "s5"]) GORUNTU[g] = `${process.env.ZINCIR_ONCEKI}_g_${g}`;
+    S5O = (await q(GORUNTU.s5, OLCUM_SQL))[0]; }
+  for (const S of sira) {
+    if (!SENARYO[S]) { yaz(`bilinmeyen senaryo ${S}`); continue; }
+    try { await SENARYO[S](); } catch (e) { yaz(`  ${S} HATA: ${e.message.split("\n")[0]}`); SONUC.push([S, "-", `HATA ${kisa(e.message, 120)}`]); }
+    for (const a of [...ACIK]) { await a.tarayici.close().catch(() => {}); await a.k.kapat().catch(() => {}); }
+  }
+  yaz("\n══ ÖZET ══");
+  for (const [s1, s2, s3] of SONUC) yaz(`  ${s1.padEnd(4)} │ ${s2.padEnd(52)} │ ${s3}`);
+  yaz(`\nSONUÇ: ${gecen} denetim geçti · ${kalan} kaldı`);
+  if (!process.env.ZINCIR_TUT) { const dbs = psql("postgres", ["-Atc", `select datname from pg_database where datname like '${ONEK}%'`]).split("\n").filter(Boolean);
+    for (const x of dbs) { try { psql("postgres", ["-qc", `drop database if exists ${x} with (force)`]); } catch (e) { yaz(`  silinemedi: ${x}`); } } }
+  process.exit(0);
+})();
