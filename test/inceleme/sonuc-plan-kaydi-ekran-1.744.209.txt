@@ -87,7 +87,7 @@
   iletiler: 10001 üretim siparişi oluşturuldu ‖ 5 adet (40:2, 41:3) Plan Usta'a verildi
   çakışma şeridi / iletisi: false
   yazma istekleri: PATCH uretim | POST rpc/alt_yaz
-  üretim / kalem yazma ayrıntısı: PATCH uretim?id=eq.uretim-mxbnyltg-ryii&surum=eq.1&select=id {"id":"uretim-mxbnyltg-ryii","siparis_no":"10001","takip_kodu":"10001","urun_id":"inc-bot","model":"İnceleme Bot","renk":"1054 - Siyah/Vizon Yılan","adet":5,"be ‖ POST rpc/alt_yaz {"p":{"uretim_atamalari":{"satirlar":[{"id":"atama-mxbnypfv-odp0","uretim_id":"uretim-mxbnyltg-ryii","proses":"Üretim","personel_id":"pk-usta","beden_miktarlari
+  üretim / kalem yazma ayrıntısı: PATCH uretim?id=eq.uretim-mxbpjtou-g49k&surum=eq.1&select=id {"id":"uretim-mxbpjtou-g49k","siparis_no":"10001","takip_kodu":"10001","urun_id":"inc-bot","model":"İnceleme Bot","renk":"1054 - Siyah/Vizon Yılan","adet":5,"be ‖ POST rpc/alt_yaz {"p":{"uretim_atamalari":{"satirlar":[{"id":"atama-mxbpjxeg-cpco","uretim_id":"uretim-mxbpjtou-g49k","proses":"Üretim","personel_id":"pk-usta","beden_miktarlari
   SUNUCU sonra: {"emir":"10001 sürüm 2 · adım [\"Üretim:verildi\"]","atama":"Üretim/pk-usta/verildi/5"}
   defterler: {"bekleyen":[],"inceleme":[]}
 

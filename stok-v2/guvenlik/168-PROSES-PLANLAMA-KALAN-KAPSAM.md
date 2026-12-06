@@ -345,7 +345,7 @@ canlıda renk kimliği yolunda istemci ile sunucu ayrışırsa sonuç KR143 (pla
 gözlenecek.
 
 **8.4 Sınamalar** (gerçek PG, authenticated + JWT):
-- `plan-kaydi-sina.js` **186/186** (önceki 123 madde + D0–D6 yeni 63 madde; `sonuc-plan-kaydi-sina.txt`). Damga düzeltmesinin önce kanıtı: eski tetikleyiciyle 185/186, kalan tek madde "damgasız onaya istemcinin yazdığı sahte damga" (`sonuc-plan-kaydi-sina-ONCE-damga.txt`).
+- (kapanış 4 koşusu; güncel sonuçlar §8.6) `plan-kaydi-sina.js` **186/186** (önceki 123 madde + D0–D6 yeni 63 madde). Damga düzeltmesinin önce kanıtı: eski tetikleyiciyle 185/186, kalan tek madde "damgasız onaya istemcinin yazdığı sahte damga" (`sonuc-plan-kaydi-sina-ONCE-damga.txt`).
 - Bozma (beklenen kırmızı): `BOZMA=dogrula` (doğrulama çağrısı kalkar) 42 kırmızı — D1–D5 hep geçersiz yükü yazıyor; `koruma` 26, `kilit` 3, `once` 9 (önceki gibi). Dosyalar `sonuc-plan-kaydi-sina-BOZMA-*.txt`.
 - Ekran E1–E9 (yeni şablon, fikstürlü reçete): hepsi beklendiği gibi, ✗ yok (`sonuc-plan-kaydi-ekran-1.744.209.txt`).
 - Eski istemci O1–O7 (207 ağacı, aynı PG): O1–O7 hepsi "fazla/çift üretim yok", ✗ yok (`sonuc-plan-kaydi-eski-istemci.txt`; yeni istemci fikstürlü onaylı reçeteyle planladı, doğrulamalardan geçti). Ekran ve eski istemci koşuları damga düzeltmesinden önceki şablonla; düzeltme yalnız damgasız onayın geri yazılmasını etkiler, bu koşularda o yol yok.
@@ -354,3 +354,28 @@ gözlenecek.
 
 **8.5 Geri dönüş.** 210 (207 kodu) bu işlevleri çağırmaz; plan bağı koruması (§7) eski yolu zaten durdurur. `174-plan-kaydi-geri-al.sql`
 doğrulama işlevlerini ve damga tetikleyicisini de kaldırır; `urunler.ek.receteOnay.sunucuOzet` alanı yerinde kalır (zararsız, istemci okumaz).
+
+**8.6 Kapanış 5 — bağımsız inceleme #404 bulguları kapatıldı (6 Aralık; 174 içinde, KURULMADI).** Kullanıcı: "Eski istemci yeni emrin bağını
+değiştiremesin, silemesin veya aynı miktara fazladan üretim açamasın. Meşru plan geri alma çalışmaya devam etsin. … İstemciden gelen hesap
+doğrudan doğru kabul edilmesin." İnceleme, değişen 174 alanlarında üç açık ve üç küçük madde buldu; hepsi düzeltmesiz 174'te önce ölçüldü
+(`sonuc-plan-kaydi-sina-ONCE-kapanis5.txt`, 21 kırmızı), sonra düzeltildi.
+
+| # | Açık (önce, ölçüm) | Düzeltme | Sınama |
+|---|---|---|---|
+| 1 | `uretim_plan_geri_al` başka emrin kalemine dokunabiliyordu: yükte 10002'ye bağlı kl-yeni kalemOnce + kalemSil ile gönderilince silindi, 10002 bağsız kaldı (G1a geçti); aynı numarayla Satınalma'ya çevrildi (G1b geçti); bağsız miktar 10002'nin kalemine katıldı (G1d geçti). Boşaltmayı yalnız mevcut KR012 durduruyordu (G1c). | Bağ GRUBU kuralı: kalan dolu bağ sunucudakiyle tip DAHİL aynı; geri alınan üretim dışındaki her [tip, numara] grubunda sunucudaki toplam = yükte kalan toplam. Meşru istemci (075 `bekleyenKalemleriBirlestir`) aynı plana bağlı parçaları birleştirebildiği için kalem başına değil grup başına. | G1a–d KR132, kayıt değişmez; G1e meşru geri alma ve G1f aynı plana bağlı iki parçanın birleşmesi çalışır |
+| 2 | İşlem bayrağı (`pln.plan_islem`) tekrar (zatenVar) denetiminden ÖNCE konuyor, işlem sonuna dek kalıyordu: aynı işlemde sonraki eski yol yazması korumayı atlıyordu (G2a–c geçti: bağ Satınalma'ya, zatenVar sonrası da; geri almadan sonra siparişe bağlı emir). | Bayrak tekrar dönüşünden sonra konur, başarılı dönüşten hemen önce silinir (iki işlevde). Hata olursa işlem zaten geri alınır. | G2a/b KR136, G2c KR138 |
+| 3 | Sayı alanı metin olarak geçiyordu: tuketilen "1e3" denetimde 0 sayılıp tabloya 1000 yazıldı (G3a); metin miktar / adet / beden miktarı (G3b–d); emir hurda telafisi (sonradan KR138'i atlar), stoğa eklenmiş, tamamlanmış proses / atama ile açılabiliyordu (G3e–h); kalemsiz 0 adetli ikinci emir açılabiliyordu (G3i). | Emir adedi, beden miktarları, rezervasyon miktarı JSON SAYISI ve > 0; tuketilen yok / boş / 0; yeni emir hurda telafisi değil, stoğa eklenmemiş, prosesi başlamamış. Denetimler `case` içinde (metin sayıya çevrilmeye çalışılmaz). | G3a–i KR132 + kayıt değişmez; G3j tuketilen gönderilmeyen eski biçim çalışır |
+| küçük | KR141 null ile "" bedeni ayrı anahtar; KR143 anahtarında '\|' çakışması; 0 adetli emir. | KR141 `coalesce(beden,'')`; KR143 anahtarı JSON dizisi; 0 adet madde 3'te. | regresyon (D1–D5) |
+| belge | `pln_recete_ozet` varyant kümesini (renk\|beden) kapsamıyor, istemci imzası kapsıyor. | Değiştirilmedi: sunucu damgası reçete satırları + reçete ayarlarından; varyant eklenince istemci onayı "değişti" gösterir, sunucu göstermez → istemci yeniden onay ister, sunucu engellemez. Açık risk olarak raporda. | — |
+
+D4 "tüketilmiş rezervasyon" maddesi artık KR143'ten önce yük denetiminde (KR132) duruyor; beklenti buna göre güncellendi.
+
+Sonuçlar (gerçek PG, authenticated + JWT; şablon b17_156_r18 + bu 174 + fikstür):
+- `plan-kaydi-sina.js` **210/210** (`sonuc-plan-kaydi-sina.txt`; 186 + G1–G3 24 madde). Önce: düzeltmesiz 174'te 189/210.
+- Bozma (beklenen kırmızı): `dogrula` 40, `koruma` 29, `kilit` 3, `once` 9 (`sonuc-plan-kaydi-sina-BOZMA-*.txt`).
+- Ekran E1–E9 (1.744.209): ✗ yok (`sonuc-plan-kaydi-ekran-1.744.209.txt`). Eski istemci O1–O7 (1.744.207 ağacı = geri dönüş 210 kodu,
+  yayındaki 186 ile aynı planlama yolu): hepsi "fazla/çift üretim yok", ✗ yok (`sonuc-plan-kaydi-eski-istemci.txt`).
+- `plan-rez-js-pg.js` 3000 reçete, FARK 0.
+- Dosya özetleri: `174-plan-kaydi-uygula.sql` `25b2aef4066c1e6236b91346364a03ab7e625ecc43002c4bc246ba591bb41255`,
+  `174-plan-kaydi-geri-al.sql` `e991bf5b92bf0edfa78cfde36b9e9e1a12b79a8008ee3e5ca8bd1dc836f0013b` (geri al değişmedi: yeni nesne yok).
+

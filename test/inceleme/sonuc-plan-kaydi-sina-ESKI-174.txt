@@ -1,4 +1,4 @@
-PLAN KAYDI SUNUCU SINAMASI — taban pk174eski
+PLAN KAYDI SUNUCU SINAMASI — taban <db>
 P1/P2/P3 — tam + kısmi planlama, yanıt kaybı, yeni istekle yeniden
   ✓ P1 sonuç: {"zatenVar":false,"numaralar":{"«URT1»":"10001"}}
   ✓ P1 üretim + bağ + bölünen kalem + rezervasyon: {"uretim":"10001:3","kalem":"kl-inc-40:2:10001,kl-inc-41:1:10001,kl-yeni:2:-","rez":"10001:1.5"}

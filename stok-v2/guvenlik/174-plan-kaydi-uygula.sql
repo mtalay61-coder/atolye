@@ -280,7 +280,7 @@ begin
     -- KR141 BEDEN: emrin dağılımı = bağlanan kalemlerin planlanan miktarı (miktar − önceki teslim), SUNUCUDAKİ kalem bedeniyle
     select string_agg(coalesce(bd, '(boş)') || ' emirde ' || coalesce(e_m::text, '0') || ' kalemde ' || coalesce(k_m::text, '0'), ', ') into v_hata from (
       select coalesce(e.bd, k.bd) bd, e.m e_m, k.m k_m from
-        (select y ->> 'beden' bd, round(sum(coalesce(public.rct_sayi(y -> 'miktar'), 0)), 6) m
+        (select coalesce(y ->> 'beden', '') bd, round(sum(coalesce(public.rct_sayi(y -> 'miktar'), 0)), 6) m   -- null ile "" aynı beden (inceleme küçük bulgu)
            from jsonb_array_elements(case when jsonb_typeof(u -> 'beden_miktarlari') = 'array' then u -> 'beden_miktarlari' else '[]'::jsonb end) y group by 1) e
         full join
         (select coalesce(sk.beden, '') bd, round(sum((x ->> 'miktar')::numeric - coalesce((o ->> 'karsilanan')::numeric, 0)), 6) m
@@ -305,13 +305,14 @@ begin
     end;
     if v_hata is not null then
       raise exception 'KR142: % için üretim planlanamaz — %. Ürün kartı › Reçete. Hiçbir kayıt değişmedi', v_ad, v_hata using errcode = 'KR142'; end if;
-    -- KR143 REZERVASYON: beklenen ↔ gelen, çoklu küme olarak (hammadde | renk | boy | miktar 6 hane)
+    -- KR143 REZERVASYON: beklenen ↔ gelen, çoklu küme olarak [hammadde, renk, boy, miktar 6 hane]. Anahtar JSON dizisi (kapanış 5,
+    -- inceleme küçük bulgu): '|' ile birleştirmede "a|b" + "c" ile "a" + "b|c" aynı anahtar olurdu.
     select coalesce(array_agg(z order by z), '{}') into v_bek from (
-      select (b ->> 'urun_id') || '|' || (b ->> 'renk') || '|' || (b ->> 'beden') || '|' || round((b ->> 'miktar')::numeric, 6)::text z
+      select jsonb_build_array(b ->> 'urun_id', b ->> 'renk', b ->> 'beden', round((b ->> 'miktar')::numeric, 6))::text z
         from jsonb_array_elements(public.pln_rez_beklenen(v_urun.id, u ->> 'renk', u -> 'beden_miktarlari', u -> 'ambalaj')) b) q;
     select coalesce(array_agg(z order by z), '{}') into v_gel from (
-      select coalesce(r ->> 'urun_id', '') || '|' || coalesce(r ->> 'renk', '') || '|' || coalesce(r ->> 'beden', '') || '|'
-             || round(coalesce(public.rct_sayi(r -> 'miktar'), 0), 6)::text z
+      select jsonb_build_array(coalesce(r ->> 'urun_id', ''), coalesce(r ->> 'renk', ''), coalesce(r ->> 'beden', ''),
+                               round(coalesce(public.rct_sayi(r -> 'miktar'), 0), 6))::text z
         from jsonb_array_elements(p_rez) r where r ->> 'uretim_no' = u ->> 'siparis_no') q;
     if v_bek is distinct from v_gel or exists (select 1 from jsonb_array_elements(p_rez) r
                                                 where r ->> 'uretim_no' = u ->> 'siparis_no' and coalesce(public.rct_sayi(r -> 'tuketilen'), 0) <> 0) then
@@ -365,9 +366,6 @@ begin
   perform public.stk_yetki(array['uretim'], 'kaydetme');
   perform public.stk_yetki(array['siparis'], 'kaydetme');
   perform pg_advisory_xact_lock(hashtext('uretim_planla:' || v_istek));
-  -- PLAN BAĞI KORUMASI (dosya sonu): bu işlemin yazmaları korumadan geçer. Bayrak işlem yereldir (commit / rollback ile biter);
-  -- istemci PostgREST'ten ayarlayamaz (set_config açık değil, her istek ayrı işlem).
-  perform set_config('pln.plan_islem', '1', true);
   select sonuc, ozet into v_onceki, v_onceki_ozet from public.pln_istek where istek = v_istek;
   if found then
     if v_onceki_ozet is distinct from v_ozet then
@@ -375,6 +373,13 @@ begin
     end if;
     return v_onceki || jsonb_build_object('zatenVar', true);
   end if;
+  -- PLAN BAĞI KORUMASI (dosya sonu): bu işlemin yazmaları korumadan geçer. Bayrak işlem yereldir (commit / rollback ile biter);
+  -- istemci PostgREST'ten ayarlayamaz (set_config açık değil, her istek ayrı işlem).
+  -- BAYRAĞIN ÖMRÜ (kapanış 5, bağımsız inceleme #404 bulgu 2): önce bayrak tekrar denetiminden ÖNCE konuyor ve işlem sonuna dek
+  -- kalıyordu. Aynı işlemde bu işlevden sonra başka yazma çalışırsa (SQL Editor'de elle birden çok deyim, ileride çok işlemli bir
+  -- uç) o yazma korumayı bayrakla atlardı. Şimdi bayrak yalnız bu işlevin kendi yazmalarını kapsar: tekrar dönüşü bayraksız,
+  -- başarılı dönüşten hemen önce silinir; hata olursa işlem zaten geri alınır (bayrak dahil).
+  perform set_config('pln.plan_islem', '1', true);
   if v_sid is null then raise exception 'Sipariş kimliği yok — hiçbir kayıt değişmedi' using errcode = '22023'; end if;
   if jsonb_array_length(v_uretim) = 0 or jsonb_array_length(v_once) = 0 then
     raise exception 'Planlanacak üretim / kalem yok — hiçbir kayıt değişmedi' using errcode = '22023';
@@ -431,6 +436,38 @@ begin
     raise exception 'KR132: Kısmi planlamada kalem miktarı korunmuyor (önce %, sonra %) — hiçbir kayıt değişmedi',
       (select round(coalesce(sum((x ->> 'miktar')::numeric), 0), 6) from jsonb_array_elements(v_once) x),
       (select round(coalesce(sum((x ->> 'miktar')::numeric), 0), 6) from jsonb_array_elements(v_kalem) x) using errcode = 'KR132';
+  end if;
+  -- SAYI TİPLERİ VE YENİ SATIRIN DURUMU (kapanış 5, bağımsız inceleme #404 bulgu 3). Önce: sayı alanları metin olarak da geçiyordu —
+  -- rezervasyonda tuketilen "1e3" denetimde (rct_sayi metni okumaz → 0) sıfır sayılıp tabloya 1000 olarak yazılıyordu; emir de hurda
+  -- telafisi / stoğa eklendi / tamamlanmış proses işaretiyle açılabiliyordu (hurda telafisi işaretli siparişe bağlı emir sonradan KR138'i
+  -- atlar). Şimdi: emir adedi, beden miktarları ve rezervasyon miktarı JSON SAYISI ve sıfırdan büyük; tuketilen yok / boş / 0; yeni emir
+  -- hurda telafisi değil, stoğa eklenmemiş, prosesleri başlamamış (tamamlanan adım ya da atama yok). Adet > 0 aynı zamanda kalemsiz
+  -- (0 adetli) emri de durdurur (inceleme küçük bulgu). Her denetim `case` içinde: metin değer sayıya çevrilmeye çalışılmaz.
+  select string_agg(coalesce(u ->> 'siparis_no', '?'), ', ') into v_hata from jsonb_array_elements(v_uretim) u
+   where case when jsonb_typeof(u -> 'adet') = 'number' then (u ->> 'adet')::numeric <= 0 else true end
+      or case when jsonb_typeof(u -> 'beden_miktarlari') = 'array' and jsonb_array_length(u -> 'beden_miktarlari') > 0
+              then exists (select 1 from jsonb_array_elements(u -> 'beden_miktarlari') y
+                            where case when jsonb_typeof(y -> 'miktar') = 'number' then (y ->> 'miktar')::numeric <= 0 else true end)
+              else true end
+      or coalesce(u ->> 'hurda_telafisi_mi', 'false') <> 'false' or nullif(btrim(coalesce(u ->> 'hurda_kaynak_uretim_no', '')), '') is not null
+      or coalesce(u ->> 'stoga_eklendi_mi', 'false') <> 'false'
+      or case when jsonb_typeof(u -> 'proses_ilerleme') = 'array'
+              then exists (select 1 from jsonb_array_elements(u -> 'proses_ilerleme') a
+                            where jsonb_typeof(a) <> 'object' or coalesce(a ->> 'tamamlandiMi', 'false') <> 'false'
+                               or (jsonb_typeof(a -> 'atamalar') = 'array' and jsonb_array_length(a -> 'atamalar') > 0)
+                               or (a ? 'atamalar' and jsonb_typeof(a -> 'atamalar') not in ('array', 'null')))
+              else coalesce(jsonb_typeof(u -> 'proses_ilerleme'), 'null') <> 'null' end;
+  if v_hata is not null then
+    raise exception 'KR132: Yeni üretim emri satırı geçersiz (%) — adet / beden miktarı sayı ve sıfırdan büyük olmalı; hurda telafisi, stoğa eklenmiş ya da başlamış proses olamaz. Hiçbir kayıt değişmedi', v_hata
+      using errcode = 'KR132';
+  end if;
+  select string_agg(coalesce(x ->> 'id', '?'), ', ') into v_hata from jsonb_array_elements(v_rez) x
+   where case when jsonb_typeof(x -> 'miktar') = 'number' then (x ->> 'miktar')::numeric <= 0 else true end
+      or case when coalesce(jsonb_typeof(x -> 'tuketilen'), 'null') = 'null' then false
+              when jsonb_typeof(x -> 'tuketilen') = 'number' then (x ->> 'tuketilen')::numeric <> 0 else true end;
+  if v_hata is not null then
+    raise exception 'KR132: Rezervasyon satırı geçersiz (%) — miktar sayı ve sıfırdan büyük, tüketilen boş ya da 0 olmalı. Hiçbir kayıt değişmedi', v_hata
+      using errcode = 'KR132';
   end if;
   -- EMİR ADEDİ = bağlanan kalemlerin planlanan miktarı (miktar − önceki teslim).
   select string_agg(u ->> 'siparis_no', ', ') into v_hata from jsonb_array_elements(v_uretim) u
@@ -530,6 +567,7 @@ begin
     'kalemler', (select coalesce(jsonb_agg(jsonb_build_object('id', k.id, 'karsilanan', k.karsilanan) order by k.id), '[]'::jsonb)
                    from public.siparis_kalemleri k where k.id::text = any(v_kalem_idler)));
   insert into public.pln_istek (istek, islem, sonuc, ozet) values (v_istek, 'uretim_planla', v_sonuc, v_ozet);
+  perform set_config('pln.plan_islem', '', true);
   return v_sonuc;
 end $$;
 revoke all on function public.uretim_planla(jsonb) from public, anon;
@@ -571,9 +609,6 @@ begin
   perform public.stk_yetki(array['uretim'], 'silme');
   perform public.stk_yetki(array['siparis'], 'kaydetme');
   perform pg_advisory_xact_lock(hashtext('uretim_plan_geri_al:' || v_istek));
-  -- PLAN BAĞI KORUMASI (dosya sonu): bu işlemin yazmaları korumadan geçer. Bayrak işlem yereldir (commit / rollback ile biter);
-  -- istemci PostgREST'ten ayarlayamaz (set_config açık değil, her istek ayrı işlem).
-  perform set_config('pln.plan_islem', '1', true);
   select sonuc, ozet into v_onceki, v_onceki_ozet from public.pln_istek where istek = v_istek;
   if found then
     if v_onceki_ozet is distinct from v_ozet then
@@ -581,6 +616,13 @@ begin
     end if;
     return v_onceki || jsonb_build_object('zatenVar', true);
   end if;
+  -- PLAN BAĞI KORUMASI (dosya sonu): bu işlemin yazmaları korumadan geçer. Bayrak işlem yereldir (commit / rollback ile biter);
+  -- istemci PostgREST'ten ayarlayamaz (set_config açık değil, her istek ayrı işlem).
+  -- BAYRAĞIN ÖMRÜ (kapanış 5, bağımsız inceleme #404 bulgu 2): önce bayrak tekrar denetiminden ÖNCE konuyor ve işlem sonuna dek
+  -- kalıyordu. Aynı işlemde bu işlevden sonra başka yazma çalışırsa (SQL Editor'de elle birden çok deyim, ileride çok işlemli bir
+  -- uç) o yazma korumayı bayrakla atlardı. Şimdi bayrak yalnız bu işlevin kendi yazmalarını kapsar: tekrar dönüşü bayraksız,
+  -- başarılı dönüşten hemen önce silinir; hata olursa işlem zaten geri alınır (bayrak dahil).
+  perform set_config('pln.plan_islem', '1', true);
   if v_id is null then raise exception 'Üretim kimliği yok — hiçbir kayıt değişmedi' using errcode = '22023'; end if;
   select u.siparis_no into v_no from public.uretim u where u.id::text = v_id;
   if v_no is null then
@@ -651,6 +693,30 @@ begin
        group by sid having sum(once_t) <> sum(sonra_t)) then
     raise exception 'KR132: Plan geri alma yükü kalemleri siparişler arasında taşıyor ya da başka bir üretime bağlıyor — hiçbir kayıt değişmedi' using errcode = 'KR132';
   end if;
+  -- BAŞKA PLANIN BAĞI (kapanış 5, bağımsız inceleme #404 bulgu 1). Önce: yalnız kalan bağın NUMARASI sunucuyla karşılaştırılıyordu; yükte
+  -- başka bir emre (ya da satınalmaya) bağlı kalem kalemOnce / kalemSil ile gönderilirse silinebiliyor, bağı boşaltılabiliyor ya da aynı
+  -- numarayla tipi Satınalma'ya çevrilebiliyordu — o emir bağsız kalır, sipariş yeniden planlanınca aynı miktar ikinci kez üretilirdi.
+  -- Meşru istemci (076 + 075 `bekleyenKalemleriBirlestir`) bağı boşalan kalemleri birleştirirken AYNI plana bağlı bölünmüş parçaları da
+  -- birleştirebilir (biri silinir, öteki miktarı alır) — bu yüzden kural kalem başına değil BAĞ GRUBU başına:
+  --   (a) kalan kalemin dolu bağı sunucudaki bağıyla tip DAHİL aynı (numara yukarıda denetlendi);
+  --   (b) geri alınan üretim dışındaki her bağ grubu [tip, numara] için sunucudaki toplam miktar (kalemOnce'deki kalemler) = yükte o bağla
+  --       kalan toplam. Başka planın kalemini silmek, bağını boşaltmak, bağsız miktarı ona katmak ya da ondan almak burada durur.
+  if exists (select 1 from jsonb_array_elements(v_kalem) x join public.siparis_kalemleri k on k.id::text = x ->> 'id'
+              where jsonb_typeof(x -> 'planlama') = 'object' and nullif(btrim(coalesce(x -> 'planlama' ->> 'referansNo', '')), '') is not null
+                and (jsonb_typeof(k.planlama) is distinct from 'object' or (x -> 'planlama' ->> 'tip') is distinct from (k.planlama ->> 'tip')))
+     or exists (select 1 from (
+         select jsonb_build_array(k.planlama ->> 'tip', btrim(k.planlama ->> 'referansNo')) g, k.miktar::numeric once_m, 0::numeric sonra_m
+           from jsonb_array_elements(v_once) o join public.siparis_kalemleri k on k.id::text = o ->> 'id'
+          where jsonb_typeof(k.planlama) = 'object' and nullif(btrim(coalesce(k.planlama ->> 'referansNo', '')), '') is not null
+            and not (k.planlama ->> 'tip' = 'Üretim' and btrim(k.planlama ->> 'referansNo') = v_no)
+         union all
+         select jsonb_build_array(x -> 'planlama' ->> 'tip', btrim(x -> 'planlama' ->> 'referansNo')), 0, (x ->> 'miktar')::numeric
+           from jsonb_array_elements(v_kalem) x
+          where jsonb_typeof(x -> 'planlama') = 'object' and nullif(btrim(coalesce(x -> 'planlama' ->> 'referansNo', '')), '') is not null) t
+       group by g having round(sum(once_m), 6) <> round(sum(sonra_m), 6)) then
+    raise exception 'KR132: Plan geri alma yükü başka bir planın (üretim / satınalma) kalemine dokunuyor — bağı silinemez, boşaltılamaz, tipi ya da miktarı değiştirilemez. Hiçbir kayıt değişmedi'
+      using errcode = 'KR132';
+  end if;
   -- YALNIZ PLAN ALANLARI (kapanış — bayat ekran, B2): kalan kalemde miktar (birleşme) ve bağ (boşalır); fiyat / not / ad … sunucudaki hâliyle
   -- kalır. Kalemler önceki hâlleri gönderilmiş, kilitli ve sunucuda var olan satırlar (yeni kalem yukarıda reddedildi).
   select coalesce(jsonb_agg(jsonb_build_object('id', x -> 'id', 'siparis_id', k.siparis_id, 'miktar', x -> 'miktar', 'planlama', x -> 'planlama')
@@ -688,6 +754,7 @@ begin
     'kalemler', (select coalesce(jsonb_agg(jsonb_build_object('id', k.id, 'karsilanan', k.karsilanan) order by k.id), '[]'::jsonb)
                    from public.siparis_kalemleri k where k.id::text = any(v_kalem_idler)));
   insert into public.pln_istek (istek, islem, sonuc, ozet) values (v_istek, 'uretim_plan_geri_al', v_sonuc, v_ozet);
+  perform set_config('pln.plan_islem', '', true);
   return v_sonuc;
 end $$;
 revoke all on function public.uretim_plan_geri_al(jsonb) from public, anon;

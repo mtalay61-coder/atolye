@@ -27,6 +27,7 @@
 //   Y yönetici (JWT yok) serbest.
 // SUNUCU DOĞRULAMALARI (kapanış 4): D1 ürün (KR140) · D2 beden (KR141) · D3 reçete onayı ve damgası (KR142) · D4 rezervasyon (KR143) ·
 //   D5 kutu tercihi / kutusuz · D6 onay damgası (SQL ve istemci yolu). Fikstür: plan-kaydi-fikstur.sql (inc-bot reçetesi + onay).
+//   G1–G3 (kapanış 5, bağımsız inceleme #404): geri almada başka planın bağı, işlem bayrağının ömrü, sayı tipleri / yeni satır alanları.
 // BOZMA=dogrula (pln_plan_dogrula çağrısı kalkar) · BOZMA=kilit (fis_kalem_kilitle + sipariş kilidi kalkar) · BOZMA=once (önceki hâl denetimi kalkar) · BOZMA=koruma (üç koruma tetikleyicisi
 // kalkar): atılabilir kopyada; beklenen KIRMIZI.
 const { execFileSync } = require("child_process");
@@ -515,7 +516,8 @@ async function main() {
     await dene("D4 rezervasyon reçetede olmayan hammaddeye", null, (y) => { y.rezervasyonlar[0].urun_id = "inc-bot"; }, "KR143");
     await dene("D4 rezervasyon başka renkte", null, (y) => { y.rezervasyonlar[0].renk = "Kırmızı"; }, "KR143");
     await dene("D4 rezervasyon iki kez (aynı satır ikinci kimlikle)", null, (y) => { y.rezervasyonlar.push({ ...y.rezervasyonlar[0], id: "srez-x2" }); }, "KR143");
-    await dene("D4 rezervasyon tüketilmiş gösteriliyor", null, (y) => { y.rezervasyonlar[0].tuketilen = 0.5; }, "KR143");
+    // Kapanış 5: tüketilen sıfır değilse yük denetimi (KR132, G3) KR143'ten önce durdurur.
+    await dene("D4 rezervasyon tüketilmiş gösteriliyor", null, (y) => { y.rezervasyonlar[0].tuketilen = 0.5; }, "KR132");
     // Kutu (değişken ambalaj): emirde kutu rengi seçilmişse rezervasyon O renkte; kutusuz emirde kutu rezervasyonu yok.
     const KUTU = `insert into public.urunler (id, ad, kategori, malzeme_tipi) values ('inc-kutu', 'İnceleme Kutu', 'Hammadde', 'Ambalaj');
       ${URUN} recete = recete || jsonb_build_array(jsonb_build_object('id', 'rs-inc-2', 'hammaddeUrunId', 'inc-kutu', 'hammaddeAd', 'İnceleme Kutu', 'renk', 'Beyaz',
@@ -546,6 +548,123 @@ async function main() {
       const sahte = await e.rest(`update public.urunler set ek = jsonb_set(ek, '{receteOnay,sunucuOzet}', '"sahte"') where id = 'inc-bot'`);
       k_("D6 damgasız onaya istemcinin yazdığı sahte damga atıldı", [sahte.hata || null, psql(db, "select coalesce(ek -> 'receteOnay' ->> 'sunucuOzet', '-') from public.urunler where id = 'inc-bot'")], [null, "-"]);
       await e.end(); sil(db); }
+  }
+
+  // ── KAPANIŞ 5 — bağımsız inceleme #404 bulguları (174 düzeltmesi). Önce: TABAN=pk174e (düzeltmesiz 174) → bu bölüm KIRMIZI. ──
+  // İkinci emir (10002): P1'de bölünen bağsız kl-yeni (41 bedeni, 2 çift) ayrıca planlanır — "başka planın kalemi".
+  const planYuku2 = (istek = "pln-2") => ({
+    istek, siparisId: "sp-inc-1", noTaban: 10001, kalemKaynak: {},
+    kalemOnce: [{ id: "kl-yeni", miktar: 2, karsilanan: 0, referansNo: null }],
+    kalemSatirlari: [{ id: "kl-yeni", siparis_id: "sp-inc-1", urun_id: "inc-bot", urun_ad: "İnceleme Bot", renk: "1054 - Siyah/Vizon Yılan", beden: "41",
+      miktar: 2, karsilanan: 0, planlama: { tip: "Üretim", referansNo: "«URT1»" }, sira: 2 }],
+    uretim: [{ id: "uretim-z", siparis_no: "«URT1»", takip_kodu: "«URT1»", urun_id: "inc-bot", model: "İnceleme Bot", renk: "1054 - Siyah/Vizon Yılan",
+      adet: 2, beden_miktarlari: [{ beden: "41", miktar: 2 }], proses_ilerleme: [], rezervasyon_siparis_id: "sp-inc-1", asama: "Planlandı",
+      stoga_eklendi_mi: false, hurda_telafisi_mi: false, not_metni: "Kaynak: SAT-9001" }],
+    rezervasyonlar: [{ id: "srez-z", urun_id: "ekr-bot", urun_ad: "Ekran Bot", renk: null, beden: null, birim: "Adet", siparis_id: "sp-inc-1",
+      siparis_no: "SAT-9001", uretim_no: "«URT1»", miktar: 1, tuketilen: 0, tarih: "2026-12-06T10:00:00Z" }],
+  });
+  const IKI_EMIR = { uretim: "10001:3,10002:2", kalem: "kl-inc-40:2:10001,kl-inc-41:1:10001,kl-yeni:2:10002", rez: "10001:1.5,10002:1" };
+  // 10001'in meşru geri alma yükü: kl-yeni başka emre bağlı, birleşmez (075 anahtarı farklı) — yükte yok.
+  const geriAl10001 = (istek, ek = {}) => ({
+    istek, id: "uretim-x", uretimNo: "10001", sebep: "Üretim 10001 silindi", stokIdler: [], cariIdler: [],
+    kalemOnce: [{ id: "kl-inc-40", miktar: 2, karsilanan: 0, referansNo: "10001" }, { id: "kl-inc-41", miktar: 1, karsilanan: 0, referansNo: "10001" }],
+    kalemSatirlari: [
+      { id: "kl-inc-40", siparis_id: "sp-inc-1", urun_id: "inc-bot", renk: "1054 - Siyah/Vizon Yılan", beden: "40", miktar: 2, planlama: null, sira: 0 },
+      { id: "kl-inc-41", siparis_id: "sp-inc-1", urun_id: "inc-bot", renk: "1054 - Siyah/Vizon Yılan", beden: "41", miktar: 1, planlama: null, sira: 1 }],
+    kalemSil: [], ...ek });
+  const ikiEmirKur = async () => {
+    const db = yeniDb(); const a = await istemci(db); const g = await gozcu(db);
+    const r1 = await a.rpc("uretim_planla", planYuku()); const r2 = await a.rpc("uretim_planla", planYuku2());
+    if (r1.hata || r2.hata) throw new Error(`iki emir kurulamadı: ${JSON.stringify([r1, r2])}`);
+    return { db, a, g };
+  };
+  const yeniKl41 = (m) => ({ id: "kl-inc-41", siparis_id: "sp-inc-1", urun_id: "inc-bot", renk: "1054 - Siyah/Vizon Yılan", beden: "41", miktar: m, planlama: null, sira: 1 });
+  { console.log("G1 — plan geri alma başka emrin (10002) bağına dokunamaz; meşru geri alma ve aynı plana bağlı parçaların birleşmesi çalışır");
+    const vakalar = [
+      ["G1a başka emrin kalemini birleştirme kılığında silmek (kalemSil kl-yeni → 10002 bağsız kalırdı)", geriAl10001("g1a", {
+        kalemOnce: [{ id: "kl-inc-40", miktar: 2, karsilanan: 0, referansNo: "10001" }, { id: "kl-inc-41", miktar: 1, karsilanan: 0, referansNo: "10001" },
+                    { id: "kl-yeni", miktar: 2, karsilanan: 0, referansNo: "10002" }],
+        kalemSatirlari: [geriAl10001("x").kalemSatirlari[0], yeniKl41(3)], kalemSil: ["kl-yeni"] })],
+      ["G1b başka emrin bağını aynı numarayla Satınalma'ya çevirmek", geriAl10001("g1b", {
+        kalemOnce: [...geriAl10001("x").kalemOnce, { id: "kl-yeni", miktar: 2, karsilanan: 0, referansNo: "10002" }],
+        kalemSatirlari: [...geriAl10001("x").kalemSatirlari,
+          { id: "kl-yeni", siparis_id: "sp-inc-1", urun_id: "inc-bot", renk: "1054 - Siyah/Vizon Yılan", beden: "41", miktar: 2, planlama: { tip: "Satınalma", referansNo: "10002" }, sira: 2 }] })],
+      ["G1c başka emrin bağını boşaltmak", geriAl10001("g1c", {
+        kalemOnce: [...geriAl10001("x").kalemOnce, { id: "kl-yeni", miktar: 2, karsilanan: 0, referansNo: "10002" }],
+        kalemSatirlari: [...geriAl10001("x").kalemSatirlari,
+          { id: "kl-yeni", siparis_id: "sp-inc-1", urun_id: "inc-bot", renk: "1054 - Siyah/Vizon Yılan", beden: "41", miktar: 2, planlama: null, sira: 2 }] })],
+      ["G1d bağsız miktarı başka emrin kalemine katmak (41: 1 → 0 değil, kl-yeni 2 → 3)", geriAl10001("g1d", {
+        kalemOnce: [...geriAl10001("x").kalemOnce, { id: "kl-yeni", miktar: 2, karsilanan: 0, referansNo: "10002" }],
+        kalemSatirlari: [geriAl10001("x").kalemSatirlari[0],
+          { id: "kl-yeni", siparis_id: "sp-inc-1", urun_id: "inc-bot", renk: "1054 - Siyah/Vizon Yılan", beden: "41", miktar: 3, planlama: { tip: "Üretim", referansNo: "10002" }, sira: 2 }],
+        kalemSil: ["kl-inc-41"] })],
+    ];
+    for (const [ad, yuk] of vakalar) {
+      const { db, a, g } = await ikiEmirKur();
+      const r = await a.rpc("uretim_plan_geri_al", yuk);
+      k_(`${ad}: ret`, r.hata || "geçti", "KR132");
+      k_(`${ad}: hiçbir kayıt değişmedi`, await durum(g), IKI_EMIR);
+      await a.end(); await g.end(); sil(db);
+    }
+    { const { db, a, g } = await ikiEmirKur();
+      const r = await a.rpc("uretim_plan_geri_al", geriAl10001("g1e"));
+      k_("G1e meşru geri alma (10001) çalışır, 10002 dokunulmadan kalır", [r.hata || null, await durum(g)],
+        [null, { uretim: "10002:2", kalem: "kl-inc-40:2:-,kl-inc-41:1:-,kl-yeni:2:10002", rez: "10002:1" }]);
+      await a.end(); await g.end(); sil(db); }
+    { const { db, a, g } = await ikiEmirKur();
+      // Aynı plana (10002) bağlı iki parça: yönetici yolundan bölünür (JWT yok), meşru istemci geri almada ikisini birleştirir (075).
+      psql(db, `update public.siparis_kalemleri set miktar = 1 where id = 'kl-yeni';
+        insert into public.siparis_kalemleri (id, siparis_id, urun_id, urun_ad, renk, beden, miktar, karsilanan, planlama, sira)
+        select 'kl-yeni-b', siparis_id, urun_id, urun_ad, renk, beden, 1, 0, planlama, 3 from public.siparis_kalemleri where id = 'kl-yeni';`);
+      const r = await a.rpc("uretim_plan_geri_al", geriAl10001("g1f", {
+        kalemOnce: [...geriAl10001("x").kalemOnce, { id: "kl-yeni", miktar: 1, karsilanan: 0, referansNo: "10002" }, { id: "kl-yeni-b", miktar: 1, karsilanan: 0, referansNo: "10002" }],
+        kalemSatirlari: [...geriAl10001("x").kalemSatirlari,
+          { id: "kl-yeni", siparis_id: "sp-inc-1", urun_id: "inc-bot", renk: "1054 - Siyah/Vizon Yılan", beden: "41", miktar: 2, planlama: { tip: "Üretim", referansNo: "10002" }, sira: 2 }],
+        kalemSil: ["kl-yeni-b"] }));
+      k_("G1f aynı plana bağlı parçaların birleşmesi (meşru, 075) çalışır", [r.hata || null, await durum(g)],
+        [null, { uretim: "10002:2", kalem: "kl-inc-40:2:-,kl-inc-41:1:-,kl-yeni:2:10002", rez: "10002:1" }]);
+      await a.end(); await g.end(); sil(db); }
+  }
+  { console.log("G2 — işlem bayrağı işlevden sonra aynı işlemde kalmaz (başarılı dönüş ve tekrar / zatenVar dönüşü)");
+    const db = yeniDb(); const a = await istemci(db); const g = await gozcu(db);
+    // Eski istemcinin bağ yazması (rpc/alt_yaz, K1 ile aynı yol) aynı işlemde: kl-inc-40'ın Üretim bağı Satınalma'ya.
+    const bozYaz = async () => { try { await a.query(`select public.alt_yaz($1::jsonb)`, [JSON.stringify({ siparis_kalemleri: { satirlar: [{ id: "kl-inc-40", siparis_id: "sp-inc-1", urun_id: "inc-bot", renk: "1054 - Siyah/Vizon Yılan", beden: "40", miktar: 2, planlama: { tip: "Satınalma", referansNo: "SA-1" }, sira: 0 }] } })]); await a.query("rollback"); return "geçti"; }
+      catch (e) { await a.query("rollback").catch(() => {}); return e.code; } };
+    const r1 = await a.rpc("uretim_planla", planYuku({ istek: "g2" }), { acik: true });
+    k_("G2a planlamadan sonra aynı işlemde bağ başka plana çevrilemez (KR136)", [r1.hata || null, await bozYaz()], [null, "KR136"]);
+    const r2 = await a.rpc("uretim_planla", planYuku({ istek: "g2b" }));
+    const r3 = await a.rpc("uretim_planla", planYuku({ istek: "g2b" }), { acik: true });
+    k_("G2b tekrar (zatenVar) dönüşünden sonra da korunur (KR136)", [r2.hata || null, r3.zatenVar, await bozYaz()], [null, true, "KR136"]);
+    const r4 = await a.rpc("uretim_plan_geri_al", geriAlYuku("10001", { istek: "g2c" }), { acik: true });
+    let r5; try { await a.query(`insert into public.uretim (id, siparis_no, urun_id, adet, rezervasyon_siparis_id) values ('uretim-eski', '10009', 'inc-bot', 3, 'sp-inc-1')`); await a.query("rollback"); r5 = "geçti"; }
+    catch (e) { await a.query("rollback").catch(() => {}); r5 = e.code; }
+    k_("G2c plan geri almadan sonra aynı işlemde eski yoldan emir açılamaz (KR138)", [r4.hata || null, r5], [null, "KR138"]);
+    k_("G2 sunucu: yalnız ilk (commit'li) plan", await durum(g), PLANLI);
+    await a.end(); await g.end(); sil(db); }
+  { console.log("G3 — sayı tipleri ve yeni emir / rezervasyon alanları (KR132; hiçbir kayıt değişmez)");
+    const vakalar = [
+      ["G3a rezervasyonda tuketilen \"1e3\" (metin)", (p) => { p.rezervasyonlar[0].tuketilen = "1e3"; }],
+      ["G3b rezervasyon miktarı metin \"1.5\"", (p) => { p.rezervasyonlar[0].miktar = "1.5"; }],
+      ["G3c emir adedi metin \"3\"", (p) => { p.uretim[0].adet = "3"; }],
+      ["G3d beden miktarı metin", (p) => { p.uretim[0].beden_miktarlari[0].miktar = "2"; }],
+      ["G3e emir hurda telafisi işaretli", (p) => { p.uretim[0].hurda_telafisi_mi = true; }],
+      ["G3f emir stoğa eklenmiş işaretli", (p) => { p.uretim[0].stoga_eklendi_mi = true; }],
+      ["G3g emrin prosesi tamamlanmış", (p) => { p.uretim[0].proses_ilerleme = [{ ad: "Kesim", tamamlandiMi: true, atamalar: [] }]; }],
+      ["G3h emrin prosesinde atama var", (p) => { p.uretim[0].proses_ilerleme = [{ ad: "Kesim", tamamlandiMi: false, atamalar: [{ calisanId: "c1", adet: 3 }] }]; }],
+      ["G3i kalemsiz 0 adetli ikinci emir", (p) => { p.uretim.push({ ...p.uretim[0], id: "uretim-bos", siparis_no: "«URT2»", takip_kodu: "«URT2»", adet: 0, beden_miktarlari: [] }); }],
+    ];
+    for (const [ad, boz_] of vakalar) {
+      const db = yeniDb(); const a = await istemci(db); const g = await gozcu(db);
+      const p = planYuku({ istek: ad.slice(0, 3) }); boz_(p);
+      const r = await a.rpc("uretim_planla", p);
+      k_(`${ad}: ret + hiçbir kayıt değişmedi`, [r.hata || "geçti", await durum(g)], ["KR132", BOS]);
+      await a.end(); await g.end(); sil(db);
+    }
+    { const db = yeniDb(); const a = await istemci(db); const g = await gozcu(db);
+      const p = planYuku({ istek: "g3j" }); delete p.rezervasyonlar[0].tuketilen;
+      const r = await a.rpc("uretim_planla", p);
+      k_("G3j tuketilen gönderilmezse (eski biçim) planlama çalışır", [r.hata || null, await durum(g)], [null, PLANLI]);
+      await a.end(); await g.end(); sil(db); }
   }
 
   console.log(`\nSONUÇ: ${gecen} geçti, ${kalan} kaldı`);

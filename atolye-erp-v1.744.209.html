@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Atölye ERP 1.744.198</title>
+<title>Atölye ERP 1.744.209</title>
 <!-- KURULABİLİR UYGULAMA (24 Eylül, v1.440.0 — kullanıcı: "uygulamayı kısayol olarak nasıl
      yapacağım masaüstüne / nerede var yükleme"). Tarayıcı bir sayfayı ancak şu üçü varsa
      "kurulabilir" sayıyor: manifest + ikonlar + fetch dinleyen bir servis çalışanı. Üçü de yoktu,
@@ -2501,9 +2501,9 @@ const VIRMAN_SEBEPLERI = [
     "Hesaplar arası aktarım",
     "Kasa devri",
 ];
-const SURUM = "1.744.198";
+const SURUM = "1.744.209";
 const SURUM_TARIHI = "2026-12-06";
-const SURUM_NOTU = "Geri dönüş: 1.744.193 ile aynı kod (1.744.197 tek işlemli plan kaydı geri alındı; planlama ve plan geri alma yine emir, kalem bağı ve rezervasyonu ayrı yazmalarla kaydediyor). Proses Planlama kısmi iş düzeltmesi (1.744.193) ve planlama bütünlüğü (1.744.188) yerinde.";
+const SURUM_NOTU = "Üretim planlama tek sunucu işlemiyle kaydediliyor: üretim emri, sipariş kaleminin bağı (kısmi planlamada bölünen kalem dahil) ve hammadde rezervasyonu birlikte yazılıyor; biri reddedilirse hiçbiri yazılmıyor. Üretim numarasını sunucu veriyor; bağlantı koptuğunda yeniden gönderilen istek ikinci emir açmıyor, iki cihaz aynı kalemi aynı anda planlayamıyor. Üretim silme (plan geri alma) de bağ temizliği ve rezervasyonlarla tek işlem. Sunucu paketi (174) kurulu değilse planlama ve üretim silme nedenini yazıp duruyor, eski parçalı yola dönmüyor. Planlama başka cihazın kalemde değiştirdiği fiyatı, para birimini ve notu bayat ekrandan geri yazmıyor.";
 // ================= SÜRÜM GEÇMİŞİ (23 Eylül, v1.421.0) =================
 // Kullanıcı: "Bundan sonra sürümlerde yaptığımız değişiklikleri sürüm geçmişine not edelim;
 // kullanıcılar bilgilensin. Tanımlar'da sürüm geçmişi kalsın: neler eklendi, değişti, hata vs."
@@ -2533,9 +2533,9 @@ function donemKilidiEngel(tarihler, showToast, islem = "Kayıt") {
 }
 const SAYFA_SEKMESI_ALANI = { muhasebe: "odemetahsilat", cekler: "odemetahsilat", odemerapor: "odemetahsilat", bankaexcel: "odemetahsilat", teklif: "siparis" }; // teklif: v1.723.0, Sipariş'in alt sekmesi
 const SURUM_GECMISI = [
-    { surum: "1.744.198", tarih: "06.12.2026", eklenen: [], degisen: ["Geri dönüş sürümü: 1.744.193 kodu (1.744.197 tek işlemli plan kaydı geri alındı)"], duzeltilen: [] },
-    { surum: "1.744.193", tarih: "06.12.2026", eklenen: [], degisen: ["Proses Planlama: kuyruk, kapasite ve bitiş tahmini kalan (henüz verilmemiş) işten; açık iş, tamir bekleyen ve kısmen hazır adet ayrı gösteriliyor; beden bazında kalan/hurda/tamir 056 ortak çekirdeğinden (hammadde ihtiyacıyla aynı formül)"], duzeltilen: ["Proses Planlama: adımda tek iş verilince adım kuyruktan tamamen düşüyor, kalan çiftler hiçbir yerde görünmüyor ve plan satırı kayboluyordu"] },
-    { surum: "1.744.188", tarih: "06.12.2026", eklenen: [], degisen: ["Planlama bütünlüğü (1.744.132–1.744.167) yayındaki 1.744.186 üzerine alındı: sipariş kartı, MRP ve rezervasyon deposu aynı kalan ihtiyaç hesabından; ayrıntı 1.744.150 kaydında"], duzeltilen: ["Depo okutma ekranında mamul tablosu belirsiz koliyi göstermiyordu (serbest düşük, fark okunmuyordu): Mamul Deposu ile aynı «Belirsiz koli» sütunu eklendi, yalnız belirsiz koli varken görünür"] },
+    { surum: "1.744.209", tarih: "06.12.2026", eklenen: [], degisen: ["Bulut açıkken üretim planlama (Tedarik Planlama / toplu üretim) sunucuda TEK işlem: emir, kalem bağı / kısmi bölme ve hammadde rezervasyonu birlikte yazılıyor; üretim numarasını sunucu veriyor (en büyük kullanılmış + 1, çöp ve silinen arşivi dahil). Üretim silme (plan geri alma) fiş iptali, bağ temizliği, bölünmüş kalemin birleşmesi ve üretimin bütün rezervasyonlarıyla tek işlem", "Sunucu paketi 174 (uretim_planla / uretim_plan_geri_al) kurulu değilse planlama ve üretim silme hiçbir şey yazmadan nedeniyle duruyor; eski üç ayrı yazmaya dönülmüyor"], duzeltilen: ["Planlama üç ayrı istekle yazılıyordu (emir, rezervasyon, kalem): arada bağlantı koparsa ya da biri reddedilirse bağsız emir, emirsiz bağ ya da rezervasyonsuz emir kalıyordu", "İki cihaz aynı kalemi aynı anda planlayabiliyor, aynı üretim numarasını üretebiliyordu; başka cihazın planladığı ya da teslim aldığı kalemi bayat ekrandan planlamak artık reddediliyor (siparişi yenileyin)", "Hareketsiz (henüz iş verilmemiş) üretim silinince hammadde rezervasyonları silinmiyor, silinmiş emrin talebi Depo'da kalıyordu", "Bağımsız inceleme: aynı istek kimliği farklı içerikle, yinelenen / eksi miktarlı kalem, başka ürünün emrine bağ, geri almada kalemin başka siparişe ya da başka üretime taşınması ve aynı numaralı başka üretim sunucuda reddediliyor; yanıt sonrası yeni emir ve rezervasyonun sürümü biliniyor (sahte çakışma yok); sunucuda silinmiş üretimde hammadde adımı düşerse ileti 'SİLİNMEDİ' demiyor; 502/503/504 'sonuç bilinmiyor' sayılıyor", "Planlama ve plan geri alma kalemin yalnız miktarını ve planlama bağını yazıyor: başka cihazın değiştirdiği fiyat, para birimi, ad ve not bayat ekranın kopyasıyla ezilmiyor; kısmi planlamada bölünen yeni kalem sunucudaki güncel kalemden kopyalanıyor (1.744.195 derlemesinin yerine; 195 / 196 yayınlanmadı)"] },
+    { surum: "1.744.207", tarih: "06.12.2026", eklenen: [], degisen: ["Proses Planlama: kuyruk, kapasite ve bitiş tahmini kalan (henüz verilmemiş) işten; açık iş, tamir bekleyen ve kısmen hazır adet ayrı gösteriliyor; beden bazında kalan/hurda/tamir 056 ortak çekirdeğinden (hammadde ihtiyacıyla aynı formül)"], duzeltilen: ["Proses Planlama: adımda tek iş verilince adım kuyruktan tamamen düşüyor, kalan çiftler hiçbir yerde görünmüyor ve plan satırı kayboluyordu", "Bağımsız inceleme (6 Aralık): önceki bir adıma tamire dönen çift Proses Planlama kuyruğundan düşüyordu (İşi Ver yeniden verilecek iş gösterirken) — artık iki ekran aynı sayıyı gösteriyor; «kısmen hazır» tamire ayrılan çifti geçmiş sayıyordu; emirde aynı beden iki satırda geçince hammadde ihtiyacı ve kuyruk eksik çıkıyordu (40:5 + 40:3 → 6)"] },
+    { surum: "1.744.205", tarih: "06.12.2026", eklenen: [], degisen: ["Planlama bütünlüğü (1.744.132–1.744.167) yayındaki 1.744.186 üzerine alındı: sipariş kartı, MRP ve rezervasyon deposu aynı kalan ihtiyaç hesabından; ayrıntı 1.744.150 kaydında"], duzeltilen: ["Depo okutma ekranında mamul tablosu belirsiz koliyi göstermiyordu (serbest düşük, fark okunmuyordu): Mamul Deposu ile aynı «Belirsiz koli» sütunu eklendi, yalnız belirsiz koli varken görünür", "Bağımsız inceleme (6 Aralık): alış rezervasyonu artık siparişlerin NET açığına dağıtılıyor (önce defterden karşılanmış siparişe gidip MRP aynı miktarı ikinci kez öneriyordu); defter tarihleri iç içe geçince kart / MRP ile Rezervasyon deposu farklı ayrılan gösteriyordu, ikisi de satır satır aynı sırayla dağıtıyor; kendi hazır kolisine konmuş, üretimden stoğa girmiş mal serbest stoktan iki kez düşülüyordu; hammadde ürün kartı ve depo okutma ekranı da aynı ortak hesabı kullanıyor"] },
     { surum: "1.744.186", tarih: "06.12.2026", eklenen: [], degisen: ["Gönderilemeyen değişiklik beklerken kayıt başka cihazda değiştiyse \"İnceleme gerekiyor\" şeridi aynı denemenin neden geçmeyeceğini (başkasının değişikliğinin üzerine yazılmaz) ve \"Yerel hâli bırak\"ın sonucunu (bu cihazdaki değişiklik uygulanmaz, yerel kopyası varsa günlüğe saklanır; aynı tablonun bekleyen öteki değişiklikleri de bırakılır; üretimde fişi kesilmiş iş kendiliğinden işlenir, sunucuya ulaşmamış iş yeniden verilir) açıkça yazıyor"], duzeltilen: ["Sürüm çakışmasında \"Yeniden dene\" basılınca hiçbir şey gönderilmeden şerit kalkıyor ve bu cihazdaki değişiklik iz bırakmadan düşüyordu — bu satırda düğme artık yok", "İş verirken ara proses kendiliğinden tamamlandığında kart yazılamaz ve arada başka cihazda değişirse, kart sonradan düzeltilirken iş verilen adım \"verildi\" işaretlenmiyordu: Üretim ekranındaki proses özeti adımı \"henüz verilmemiş\" sayıyordu"] },
     { surum: "1.744.179", tarih: "05.12.2026", eklenen: [], degisen: ["Uygulama aynı tarayıcıda aynı anda tek sekmede (ya da tek pencerede) çalışıyor. İkinci sekme \"Uygulama başka bir sekmede açık\" ekranı gösteriyor ve öteki sekme kapanınca kendiliğinden açılıyor"], duzeltilen: ["İki sekme açıkken birinin başarılı kaydı ötekinin gönderilmeyi bekleyen kayıtlarını siliyordu: o sekme kayıt gönderilirken kapanırsa üretim kartı teslimden sonra \"Kesim / adım açık\" kalabiliyordu", "Teslimden ya da iş vermeden sonra üretim kartının durumu yazılırken tarayıcı kapanır ve kart arada başka cihazda değişirse kartın durumu (adım tamamlandı, bölüm işçilik tahakkuku) hiç yazılmıyordu. Artık açılışta ve dakikada bir sunucudaki güncel kart üzerine uygulanıyor; başka cihazın değişikliği korunuyor"] },
     { surum: "1.744.172", tarih: "05.12.2026", eklenen: [], degisen: ["Üretim teslimi yalnız fiş defterinden (sunucuda tek işlem: stok, atama, işçilik birlikte) kaydediliyor. Fiş defteri kullanılamıyorsa (ayar okunamadı, sunucu işlevi yok ya da çalıştırma yetkisi yok) teslim hiçbir şey değiştirmeden duruyor ve nedeni yazıyor"], duzeltilen: ["Kayıt buluta gönderilirken tarayıcı kapanırsa yarım kalan parçalar (örneğin stok hareketleri) açılışta aynı işlem kimliğiyle tamamlanıyor; çift kayıt oluşmuyor, başka cihazın değişikliğinin üzerine yazılmıyor", "Yanıtı kaybolan bir kayda sonradan yeni değişiklik eklenirse bu değişiklik \"zaten gönderildi\" sayılmıyor, ayrıca gönderiliyor", "Teslimde fiş kesilip üretim kartının durumu (adım tamamlandı, aşama) yazılamadığında \"teslim edildi\" denmiyor: bağlantı yoksa \"Cihazda bekliyor\", kart başka cihazda aynı anda değiştiyse durum güncel kart üzerine yeniden uygulanıyor, olmazsa \"teslim eksik\" yazıyor"] },
@@ -6333,7 +6333,7 @@ async function supabaseIstek(yol, secenekler = {}, tekrarMi = false, islemDeneme
         }
         catch (e) { /* geçersiz yanıt: normal hata */ }
         // Bu SQLSTATE'lerde transaction tamamen geri alınmıştır. Aynı istek kimliğiyle sınırlı tekrar güvenlidir.
-        const atomikRpc = /^rpc\/(?:fis_(?:kes|iptal|iptal_toplu|bag_coz)|kas_yaz|alt_yaz|stk_yaz|tanim_renk_ad_degistir)(?:\?|$)/.test(yol);
+        const atomikRpc = /^rpc\/(?:fis_(?:kes|iptal|iptal_toplu|bag_coz)|kas_yaz|alt_yaz|stk_yaz|tanim_renk_ad_degistir|uretim_planla|uretim_plan_geri_al)(?:\?|$)/.test(yol);
         if (atomikRpc && (islemKodu === "40P01" || islemKodu === "40001") && islemDenemesi < 2) {
             await new Promise((r) => setTimeout(r, 40 * (islemDenemesi + 1)));
             return supabaseIstek(yol, secenekler, tekrarMi, islemDenemesi + 1);
@@ -12952,8 +12952,24 @@ function _ihtiyacSatirBedeneUyar(r, urunId, beden, olcuIdleri) {
 // Neden ortak: hammadde ihtiyacı (aşağıda `uretimKalanIhtiyaci`, "yeni iş") ile Proses Planlama kuyruğu (274) eskiden ayrı
 // kurallarla bakıyordu — Planlama adımda TEK atama görünce adımı kuyruktan tamamen düşürüyordu (8 çiftin 3'ü verilince kalan
 // 5 hiçbir yerde görünmüyordu). İki ekran aynı sayıyı göstersin diye formül burada bir kez yazılır.
+// AYNI BEDEN İKİ SATIRDA (6 Aralık, bağımsız inceleme 403-3): emir `bedenMiktarlari`nda aynı beden iki kez geçebilir (eski 274 ve #401
+// 056 satır satır toplardı). Beden anahtarlı durum haritasında ikinci satır birinciyi EZİYORDU (40:5 + 40:3 → hedef 3, yeni iş 8 yerine 6;
+// atamalar da satır başına iki kez sayılıyordu). Tek kural: bedenler ilk görülme sırasıyla TOPLANIR; ihtiyaç hesabı da aynı listeyi kullanır.
+function _bedenMiktarTopla(liste) {
+    const sira = [], top = {};
+    (liste || []).forEach((b) => {
+        if (!b || !((Number(b.miktar) || 0) > 0))
+            return;
+        if (!(b.beden in top)) {
+            sira.push(b.beden);
+            top[b.beden] = 0;
+        }
+        top[b.beden] += Number(b.miktar) || 0;
+    });
+    return sira.map((beden) => ({ beden, miktar: top[beden] }));
+}
 function uretimAdimDurumlari(emir) {
-    const bm = ((emir && emir.bedenMiktarlari) || []).filter((b) => b && (Number(b.miktar) || 0) > 0);
+    const bm = _bedenMiktarTopla(emir && emir.bedenMiktarlari);
     const akis = (emir && emir.prosesIlerleme) || [];
     const adimSirasi = {};
     akis.forEach((p, i) => { if (!(p.proses in adimSirasi))
@@ -12961,7 +12977,7 @@ function uretimAdimDurumlari(emir) {
     // Her adım için beden başına: işlenen (teslim alınmış sağlam + tamir + hurda; tamir işleri hariç), hurda, açık normal iş,
     // tamir işi (açık + kapalı) adedi. Önceki adımların hurdası ayrı birikir.
     const adimBilgi = akis.map((adim) => {
-        const b = { islenen: {}, hurda: {}, acik: {}, tamirIs: {}, kayitsizTeslim: false };
+        const b = { islenen: {}, hurda: {}, acik: {}, tamirIs: {}, saglam: {}, geriTamir: {}, kayitsizTeslim: false };
         (adim.atamalar || []).forEach((a) => {
             const ek = (h, beden, m) => { h[beden] = (h[beden] || 0) + (Number(m) || 0); };
             if (a.tamamlandiMi) {
@@ -12971,6 +12987,7 @@ function uretimAdimDurumlari(emir) {
                 bm.forEach(({ beden }) => {
                     const hurda = _ihtiyacListeBeden(so.hurda, beden);
                     ek(b.hurda, beden, hurda);
+                    ek(b.saglam, beden, (so.saglam || {})[beden] || 0); // sonraki adıma AKAN (075 oncekiAdimdanMevcutBedenler: tamir işi dahil)
                     if (a.tamirMi)
                         ek(b.tamirIs, beden, (a.bedenMiktarlari || {})[beden] || 0);
                     else
@@ -12984,8 +13001,11 @@ function uretimAdimDurumlari(emir) {
         return b;
     });
     // Tamire ayrılıp hedef prosese dönen çift (tamir işi açılınca o işin seçili hammaddesiyle yapılır).
+    // geriTamir (6 Aralık, inceleme 403-1/2): bu adımda ayrılıp DAHA ÖNCEKİ bir adıma dönen çift. Hammadde ihtiyacında (yukarıdaki
+    // `islenen`) değişiklik yok; Proses Planlama kuyruğu bu çifti 075 `adimBedenDurumu` ("geri dönen tamir dağıtılmış sayılmaz") gibi
+    // bu adımda yeniden VERİLECEK iş sayar — İşi Ver ile Planlama aynı sayıyı göstersin.
     const tamirDonen = akis.map(() => ({}));
-    akis.forEach((adim) => (adim.atamalar || []).forEach((a) => {
+    akis.forEach((adim, i) => (adim.atamalar || []).forEach((a) => {
         if (!a.tamamlandiMi || a.tamirMi)
             return;
         (atamaSonucu(a).tamir || []).forEach((t) => {
@@ -12993,6 +13013,8 @@ function uretimAdimDurumlari(emir) {
             if (j === undefined)
                 return;
             tamirDonen[j][t.beden] = (tamirDonen[j][t.beden] || 0) + (Number(t.miktar) || 0);
+            if (j < i)
+                adimBilgi[i].geriTamir[t.beden] = (adimBilgi[i].geriTamir[t.beden] || 0) + (Number(t.miktar) || 0);
         });
     }));
     const oncekiHurda = (i, beden) => adimBilgi.slice(0, i).reduce((t, b) => t + (b.hurda[beden] || 0), 0);
@@ -13002,7 +13024,7 @@ function uretimAdimDurumlari(emir) {
         bm.forEach(({ beden, miktar }) => {
             const hedef = Math.max(0, (Number(miktar) || 0) - oncekiHurda(i, beden));
             const islenen = bil.islenen[beden] || 0, acik = bil.acik[beden] || 0;
-            bedenler[beden] = { hedef, islenen, acik, hurda: bil.hurda[beden] || 0,
+            bedenler[beden] = { hedef, islenen, acik, hurda: bil.hurda[beden] || 0, saglam: bil.saglam[beden] || 0, geriTamir: bil.geriTamir[beden] || 0,
                 tamirBekleyen: Math.max(0, (tamirDonen[i][beden] || 0) - (bil.tamirIs[beden] || 0)),
                 kalan: Math.max(0, hedef - islenen - acik) };
         });
@@ -13019,7 +13041,7 @@ function uretimKalanIhtiyaci(emir, stok) {
     if (satinAlinanMi(urun))
         return { satirlar: [], kesin: true, nedenler: [], tamamlandiMi: true };
     const recete = Array.isArray(urun.recete) ? urun.recete : [];
-    const bm = (emir.bedenMiktarlari || []).filter((b) => b && (Number(b.miktar) || 0) > 0);
+    const bm = _bedenMiktarTopla(emir.bedenMiktarlari);
     const akis = emir.prosesIlerleme || [];
     const adimSirasi = {};
     akis.forEach((p, i) => { if (!(p.proses in adimSirasi))
@@ -13291,6 +13313,10 @@ function ortakIhtiyacHesapla(siparisler, stok, uretim, stokRez, koliler) {
                 dokumAl(a).belirsiz = stokYuvarla(dokumAl(a).belirsiz + adet);
         });
     });
+    // Planlı kalemin üretilip stoğa girmiş malı da o siparişindir — ANCAK aynı siparişin hazır kolisine konmuş kısmı yukarıda zaten
+    // düşüldü (koli `karsilanan` yazmaz, yalnız sevk yazar). Önce o koli adedi bu kalemin payından mahsup edilir; yoksa aynı çift
+    // serbestten İKİ KEZ düşüyordu (6 Aralık, bağımsız inceleme 401-B3: koliyle B'ye gereksiz üretim + hammadde).
+    const koliMahsup = new Map(koliAyrilan);
     satislar.forEach((s) => (s.kalemler || []).forEach((k) => {
         if (!(k.planlama && k.planlama.tip === "Üretim"))
             return;
@@ -13300,9 +13326,14 @@ function ortakIhtiyacHesapla(siparisler, stok, uretim, stokRez, koliler) {
         const kalan = Math.max(0, (k.miktar || 0) - (k.karsilanan || 0));
         const giren = (_uretimStogaGiren(u) || {})[k.beden] || 0;
         const a = `${k.urunId}|${stokAnahtarNrm(k.renk)}|${stokAnahtarNrm(k.beden)}`;
+        const ka = `${s.id}|${a}`;
+        const koliden = Math.min(koliMahsup.get(ka) || 0, Math.min(kalan, giren));
+        if (koliden > 0)
+            koliMahsup.set(ka, stokYuvarla(koliMahsup.get(ka) - koliden));
+        const ek = Math.max(0, Math.min(kalan, giren) - koliden);
         if (mamulSerbest.has(a))
-            mamulSerbest.set(a, Math.max(0, mamulSerbest.get(a) - Math.min(kalan, giren)));
-        dokumAl(a).ayrilmis = stokYuvarla(dokumAl(a).ayrilmis + Math.min(kalan, giren));
+            mamulSerbest.set(a, Math.max(0, mamulSerbest.get(a) - ek));
+        dokumAl(a).ayrilmis = stokYuvarla(dokumAl(a).ayrilmis + ek);
     }));
     // Dökümün kullanılabilir kısmı paylaştırmadan ÖNCE sabitlenir: ekranda "serbest" = siparişlere dağıtılabilir toplam.
     const stokDokumu = (a) => {
@@ -13452,6 +13483,7 @@ function ortakIhtiyacHesapla(siparisler, stok, uretim, stokRez, koliler) {
     });
     // ---- ARZ DAĞITIMI -------------------------------------------------------------------------
     const defterKalan = new Map(); // talepId|anahtar → { kalan, tarih }
+    const defterSatir = new Map(); // anahtar → [{ tid, kalan, tarih }] (defter sırası; 020 ile satır satır aynı dağıtım için)
     const emirTalep = new Map();
     talepler.forEach((t) => { if (t.tur === "emir")
         emirTalep.set(String(t.uretimNo), t.id); });
@@ -13480,6 +13512,10 @@ function ortakIhtiyacHesapla(siparisler, stok, uretim, stokRez, koliler) {
         if (String(r.tarih || "") < String(g.tarih))
             g.tarih = r.tarih;
         defterKalan.set(a, g);
+        const ak = ihtiyacAnahtari(r.urunId, r.renk, r.beden);
+        if (!defterSatir.has(ak))
+            defterSatir.set(ak, []);
+        defterSatir.get(ak).push({ tid, kalan: rezervasyonKalan(r), tarih: String(r.tarih) });
     });
     // Yoldaki: alış kaleminin gelmemiş kısmı rezervasyonlara sırayla (020 rezervasyonKarsilama ile aynı kural).
     const yolda = new Map(); // siparisId|anahtar → miktar
@@ -13522,11 +13558,21 @@ function ortakIhtiyacHesapla(siparisler, stok, uretim, stokRez, koliler) {
             return { talepId: t.id, tur: t.tur, siparisId: t.siparisId, siparisNo: t.siparisNo, uretimNo: t.uretimNo || null, tarih: t.tarih,
                 ihtiyac: row ? row.ihtiyac : 0, defter: dk ? dk.kalan : 0, defterTarih: dk ? dk.tarih : "" };
         }).filter(Boolean);
-        // 1) defterdeki rezervasyon, ihtiyaçla sınırlı, defter tarihi sırasıyla
-        [...satirlar].sort((x, y) => String(x.defterTarih).localeCompare(String(y.defterTarih))).forEach((d) => {
-            d.ayrilan = stokYuvarla(Math.min(Math.min(d.defter, d.ihtiyac), kalanStok));
-            kalanStok = stokYuvarla(kalanStok - d.ayrilan);
-            d.fazlaRezerve = stokYuvarla(Math.max(0, d.defter - d.ihtiyac));
+        // 1) defterdeki rezervasyon, ihtiyaçla sınırlı, defter SATIRI tarih sırasıyla — 020 `rezervasyonKarsilama` ile birebir (satır
+        //    satır; her talep kalan ihtiyacıyla tavanlı). Eskiden talep başına toplanıp EN ESKİ tarihle sıralanıyordu: tarihler iç içe
+        //    geçince (A 01.11, B 02.11, A 03.11) kart / MRP A 10 · B 0, depo A 5 · B 5 gösteriyordu (6 Aralık, inceleme 401-B2).
+        const tavan = new Map();
+        satirlar.forEach((d) => { d.ayrilan = 0; d.fazlaRezerve = stokYuvarla(Math.max(0, d.defter - d.ihtiyac)); tavan.set(d.talepId, d.ihtiyac); });
+        const satirTalep = new Map(satirlar.map((d) => [d.talepId, d]));
+        [...(defterSatir.get(a) || [])].sort((x, y) => x.tarih.localeCompare(y.tarih)).forEach((r) => {
+            const d = satirTalep.get(r.tid);
+            if (!d)
+                return;
+            const pay = stokYuvarla(Math.min(r.kalan, tavan.get(r.tid) || 0));
+            tavan.set(r.tid, stokYuvarla((tavan.get(r.tid) || 0) - pay));
+            const stoktan = stokYuvarla(Math.min(kalanStok, pay));
+            kalanStok = stokYuvarla(kalanStok - stoktan);
+            d.ayrilan = stokYuvarla(d.ayrilan + stoktan);
         });
         // 2) o siparişe yoldaki
         satirlar.forEach((d) => { d.yoldaki = stokYuvarla(Math.min(d.siparisId ? (yolda.get(`${d.siparisId}#${a}`) || 0) : 0, Math.max(0, d.ihtiyac - d.ayrilan))); });
@@ -13581,8 +13627,11 @@ function ortakIhtiyacHesapla(siparisler, stok, uretim, stokRez, koliler) {
                 if (!t.kesin)
                     t.nedenler.forEach((n) => { const m = `${t.siparisNo || t.uretimNo}: ${n}`; if (!g.notlar.includes(m))
                         g.notlar.push(m); });
+                // net: bu talebin dağıtımdan sonra KALAN açığı (ihtiyaç − ayrılan − yoldaki − serbest pay), kapsam oranıyla. Alış rezervasyonu
+                // (220 `hammaddeRezervasyonDagit`) bununla dağıtılır — brüt ihtiyaçla dağıtınca alış zaten karşılanmış talebe gidip asıl açığı
+                // kapatmıyordu, MRP aynı miktarı ikinci kez öneriyordu (6 Aralık, inceleme 401-B1).
                 if (row.ihtiyac > 0)
-                    g.kaynaklar.push({ talepId: t.id, tur: t.tur, siparisId: t.siparisId, siparisNo: t.siparisNo, uretimNo: t.uretimNo || null, ihtiyac: row.ihtiyac, kalemPay: row.kalemPay || {} });
+                    g.kaynaklar.push({ talepId: t.id, tur: t.tur, siparisId: t.siparisId, siparisNo: t.siparisNo, uretimNo: t.uretimNo || null, ihtiyac: row.ihtiyac, net: stokYuvarla((d.net || 0) * oran), kalemPay: row.kalemPay || {} });
                 sonuc.set(a, g);
             });
         });
@@ -16361,6 +16410,48 @@ function useUretimSil(d) {
                 kalemler: bekleyenKalemleriBirlestir(s.kalemler.map((k) => k.planlama && k.planlama.referansNo === siparis.siparisNo ? { ...k, planlama: null } : k)),
             };
         });
+        // PLAN GERİ ALMA — TEK SUNUCU İŞLEMİ (v1.744.209, 174 `uretim_plan_geri_al`; 078-fis-kes "PLAN KAYDI"). Bulut açıkken üretimin silinmesi
+        // (fiş iptali + üretim) ile satış kaleminin bağ temizliği / bölünmüş kalemlerin birleşmesi ve üretimin BÜTÜN rezervasyonları TEK işlemde
+        // yazılır; önce sunucu, sonra ekran. Eskiden uretim_sil'den sonra kalem ve rezervasyon ayrı isteklerle gidiyordu (arada kesilirse bağı duran
+        // silinmiş üretim / öksüz rezervasyon) ve hareketsiz üretimin silinmesi rezervasyonu hiç temizlemiyordu. Paket yoksa ya da sunucu
+        // reddederse (bayat ekran KR131, görünmeyen hareket KR010…) HİÇBİR şey değişmez; eski parçalı yola dönülmez.
+        const planGeriAlSunucuda = supabaseAcikMi();
+        const planGeriAlGonder = async (sonrakiSiparisler, stokIdler, cariIdler) => {
+            const fark = planKalemFarki(siparisler, sonrakiSiparisler);
+            const r = await uretimPlanGeriAlGonder({ istek: uid("pgal"), id: uretimId, uretimNo: siparis.siparisNo, sebep: `Üretim ${siparis.siparisNo} silindi`,
+                stokIdler, cariIdler, kalemOnce: fark.kalemOnce, kalemSatirlari: fark.kalemSatirlari, kalemSil: fark.kalemSil });
+            return { r, fark };
+        };
+        // Sunucunun yazdığını ekrana, yerel kopyaya ve fark tabanına işler (yazma katmanı bunları bir daha göndermez). Kalemler GÜNCEL listeye,
+        // yalnız dokunulanlar; sipariş başlığı da değiştiyse (alış rezervasyonu iadesi başlığa dokunmaz; güvenlik için) olağan yoldan gider.
+        const planGeriAlUygula = ({ r, fark }) => {
+            const rezSil = new Set(r.rezSilinen || []);
+            const rezMi = (x) => x.uretimNo === siparis.siparisNo || rezSil.has(x.id);
+            fisKesKalemTabaniKur(fark.eskiSiparisler, fark.yeniSiparisler, fark.idler);
+            fisKesTabandanSil("uretim", [siparis]);
+            fisKesTabandanSil("stok_rezervasyonlari", (stokRezervasyonlari || []).filter(rezMi));
+            const baslikDegisen = fark.yeniSiparisler.filter((y) => {
+                const e = fark.eskiSiparisler.find((x) => x.id === y.id);
+                return e && JSON.stringify(TABLO_SEMA.siparisler.satir(e)) !== JSON.stringify(TABLO_SEMA.siparisler.satir(y));
+            });
+            setSiparisler((onceki) => {
+                const n = (onceki || []).map((s) => {
+                    const y = fark.yeniSiparisler.find((x) => x.id === s.id);
+                    if (!y)
+                        return s;
+                    const kalemler = planKalemleriUygula(s.kalemler || [], y.kalemler || [], fark.idler);
+                    return baslikDegisen.some((b) => b.id === s.id) ? { ...y, kalemler } : { ...s, kalemler };
+                });
+                fisKesYerelYaz("siparis:data", n);
+                if (baslikDegisen.length)
+                    yazimiIzle(tabloYaz("siparis:data", "siparisler", n), "Siparişler", n);
+                return n;
+            });
+            setStokRezervasyonlari((onceki) => { const n = (onceki || []).filter((x) => !rezMi(x)); fisKesYerelYaz("stokrez:data", n); return n; });
+            setUretim((onceki) => { const n = (onceki || []).filter((o) => o.id !== uretimId); fisKesYerelYaz("uretim:siparisler", n); return n; });
+            gunlukYaz(`Üretim planı sunucuda tek işlemde geri alındı: ${siparis.siparisNo}${r.fisler && r.fisler.length ? ` — iptal edilen fiş: ${r.fisler.join(", ")}` : ""}`
+                + `${(r.rezSilinen || []).length ? ` · ${(r.rezSilinen || []).length} rezervasyon` : ""}${r.zatenVar ? " (yeniden gönderim)" : ""}`, "uretim", { uretimId, fisler: r.fisler || [], rezSilinen: r.rezSilinen || [] });
+        };
         // TEMİZLİK KARARI TAHMİNLE VERİLMEZ.
         //
         // Çağıran taraf `cascade`i `prosesIlerleme` bayraklarına bakarak belirliyordu: "hiçbir adım
@@ -16515,7 +16606,24 @@ function useUretimSil(d) {
             // Şimdi EKRANA DOKUNMADAN önce sunucu tek işlemde karar verir (078 uretimSilGonder): fişleri iptal edip üretimi siler ya da
             // reddeder — reddedilirse hiçbir kayıt (sunucu, ekran, çöp) değişmez. Sunucuda işlem kurulu değilse (canlıda SQL ayrı onayla
             // kurulur) eski hareket varken silme hiç denenmez; yalnız sunucu fişli (ÜRT) hareketi olan üretim bugünkü yoldan silinir.
-            if (fisKesYolu()) {
+            let planSonucu = null;
+            if (planGeriAlSunucuda) {
+                const stokIdler = silinenStokKayitlari.map(({ hareket: h }) => h && h.id).filter(Boolean);
+                const cariIdler = silinenCariKayitlari.map(({ hareket: h }) => h && h.id).filter(Boolean);
+                try {
+                    planSonucu = await planGeriAlGonder(nextSiparislerRez, stokIdler, cariIdler);
+                }
+                catch (e) {
+                    // Ağ düşüşünde sonuç BİLİNMİYOR (sunucu silmiş olabilir): "SİLİNMEDİ" denmez — metin durumu kendisi söyler (bağımsız inceleme 11).
+                    showToast(`⚠ ${planKaydiHataMetni(e, "Üretim silme")}`);
+                    gunlukYaz(`Üretim silme (plan geri alma) reddedildi (${siparis.siparisNo})`, "uretim", { uretimId, hata: String((e && e.message) || e).slice(0, 220) });
+                    return { ok: false };
+                }
+                // İptal edilen satırlar fark tabanından çıkar (yeniden gönderilmesin); tek işlemde bütün eşleşen satırlar iptal edildi.
+                fisKesTabandanCikar("urunler", "stok_hareketleri", stokIdler);
+                fisKesTabandanCikar("cariler", "cari_hareketleri", cariIdler);
+            }
+            else if (fisKesYolu()) {
                 const sunucuSatirlari = uretimSunucuFisSatirlari(silinenStokKayitlari, silinenCariKayitlari);
                 const eskiSatirSayisi = [...silinenStokKayitlari, ...silinenCariKayitlari].filter(({ hareket: h }) => !(h && h.uretimFisAdi && h.fisNo)).length;
                 const stokIdler = silinenStokKayitlari.map(({ hareket: h }) => h && h.id).filter(Boolean);
@@ -16579,7 +16687,10 @@ function useUretimSil(d) {
                         { anahtar: "cari:data", tablo: "cariler", kayitlar: nextCariler },
                     ]) },
             ];
-            if (etkilendiMi || rezEtkilendi) {
+            // Sunucu planı geri aldıysa sipariş, rezervasyon ve üretim ZATEN yazıldı: yalnız ekrana / tabana işlenir (adım değil).
+            if (planSonucu)
+                planGeriAlUygula(planSonucu);
+            if (!planSonucu && (etkilendiMi || rezEtkilendi)) {
                 adimlar.push({ ad: "bağlı satış siparişi", yerelUygula: () => setSiparisler(nextSiparislerRez),
                     yaz: () => tabloYaz("siparis:data", "siparisler", nextSiparislerRez) });
             }
@@ -16592,12 +16703,14 @@ function useUretimSil(d) {
             // silinmiyordu. Rezervasyon "açık talep" sayıldığı için Depo ekranında talep ve ihtiyaç
             // olduğundan yüksek çıkıyordu — silinmiş üretimlerin talebi defterde birikiyordu.
             // (Aynı sınıf hata `karsilanan` sayacında da vardı, v1.367.0'da türetmeye geçilerek kapandı.)
-            if (rezervasyonAzaldi) {
+            if (!planSonucu && rezervasyonAzaldi) {
                 adimlar.push({ ad: "stok rezervasyonları", yerelUygula: () => setStokRezervasyonlari(kalanRezervasyonlar),
                     yaz: () => tabloYaz("stokrez:data", "stok_rezervasyonlari", kalanRezervasyonlar) });
             }
-            adimlar.push({ ad: "üretim kaydı", yerelUygula: () => setUretim(nextUretimListesi),
-                yaz: () => tabloYaz("uretim:siparisler", "uretim", nextUretimListesi) });
+            if (!planSonucu) {
+                adimlar.push({ ad: "üretim kaydı", yerelUygula: () => setUretim(nextUretimListesi),
+                    yaz: () => tabloYaz("uretim:siparisler", "uretim", nextUretimListesi) });
+            }
             const sonuc = await adimlariYurut(adimlar);
             // FİŞ DEFTERİNDE İPTAL (v1.711.1 — kullanıcı: silinen 10032 üretiminin fişi denetimde "Fiş defterinde var, stokta
             // yok" diye 29 satır çıkardı). Teslim geri alma (`fisDefterindeIptal`) defteri işaretliyordu, üretim SİLME hiç
@@ -16625,11 +16738,19 @@ function useUretimSil(d) {
                 });
             }
             // Başarı da başarısızlık da yazılır. Yarım kalan işlem, tamamlanandan DAHA çok iz gerektirir.
-            gunlukYaz(sonuc.ok ? `Üretim silindi: ${siparis.siparisNo}` : `Üretim silme YARIM KALDI: ${siparis.siparisNo}`, "uretim", { siparisNo: siparis.siparisNo, urun: siparis.urunAd || "", stokHareketi: silinenStokSayisi,
+            // SUNUCU PLANI GERİ ALDIYSA (planSonucu) üretim, kalem bağı ve rezervasyonlar ZATEN silindi; yarım kalan yalnız hammadde / cari adımıdır.
+            // "Üretim SİLİNMEDİ" demek yanlış olurdu (bağımsız inceleme 8): kullanıcı silinmiş üretimi aramaya ya da yeniden silmeye kalkardı.
+            gunlukYaz(sonuc.ok ? `Üretim silindi: ${siparis.siparisNo}`
+                : planSonucu ? `Üretim sunucuda silindi, hammadde/cari adımı YARIM KALDI: ${siparis.siparisNo}` : `Üretim silme YARIM KALDI: ${siparis.siparisNo}`, "uretim", { siparisNo: siparis.siparisNo, urun: siparis.urunAd || "", stokHareketi: silinenStokSayisi,
                 cariHareketi: silinenCariSayisi, kalanAdim: sonuc.ok ? null : sonuc.kalan, hata: sonuc.ok ? null : sonuc.hata });
             if (!sonuc.ok) {
                 // YARIM KALDI. Kullanıcıya ne olduğunu ve ne yapması gerektiğini SÖYLÜYORUZ.
                 // Üretim kaydı hâlâ duruyor (en sona bırakıldığı için); silme yeniden denenebilir.
+                if (planSonucu) {
+                    showToast(`⚠ Üretim ${siparis.siparisNo} sunucuda SİLİNDİ (emir, kalem bağı, rezervasyon); "${sonuc.kalan}" adımı kaydedilemedi (${sonuc.hata}). `
+                        + "Bekleyen kayıt olarak duruyor, bağlantı gelince gönderilir; Kayıt Durumu'ndan izleyin.");
+                    return { ok: false };
+                }
                 showToast(`⚠ Silme YARIM KALDI — "${sonuc.kalan}" adımı kaydedilemedi (${sonuc.hata}). ` +
                     `Tamamlanan: ${sonuc.yapilan.length ? sonuc.yapilan.join(", ") : "hiçbiri"}. ` +
                     `Üretim kaydı SİLİNMEDİ, duruyor. Sayfayı yenileyip tekrar deneyin.`);
@@ -16645,6 +16766,20 @@ function useUretimSil(d) {
         const kalanUretim = uretim.filter((o) => o.id !== uretimId);
         // Bu ekranda hareketi yok — ama başka bir cihaz az önce teslim yazmış olabilir. Fiş defteri kuruluyken sunucu tek işlemde
         // karar verir (boş satır listesiyle: görünmeyen geçerli hareket varsa KR010, hiçbir şey değişmez). İşlem kurulu değilse bugünkü yol.
+        if (planGeriAlSunucuda) {
+            let planSonucuSade;
+            try {
+                planSonucuSade = await planGeriAlGonder(nextSiparisler, [], []);
+            }
+            catch (e) {
+                showToast(`⚠ ${planKaydiHataMetni(e, "Üretim silme")}`);
+                gunlukYaz(`Üretim silme (plan geri alma) reddedildi (${siparis.siparisNo})`, "uretim", { uretimId, hata: String((e && e.message) || e).slice(0, 220) });
+                return { ok: false };
+            }
+            planGeriAlUygula(planSonucuSade);
+            showToast("Üretim siparişi silindi" + (etkilendiMi ? " — bağlı satış kalemi yeniden planlanabilir" : ""));
+            return { ok: true };
+        }
         if (fisKesYolu()) {
             try {
                 await uretimSilGonder({ id: uretimId, sebep: `Üretim ${siparis.siparisNo} silindi`, stokIdler: [], cariIdler: [] });
@@ -19116,6 +19251,208 @@ function fisKesTabandanCikar(tablo, cocukTablo, anahtarlar) {
         return;
     (anahtarlar || []).forEach((k) => m.delete(k));
 }
+// SUNUCUNUN SİLDİĞİ ANA KAYIT tabandan çıkar (v1.744.209, plan geri al): kayıt ve alt satırları (atamalar) sunucuda tek işlemde silindi;
+// yazma katmanı ekrandan kalkan kaydı "silinecek" sanıp eski yoldan bir daha silmeye çalışmasın.
+function fisKesTabandanSil(tablo, eskiler) {
+    const sema = TABLO_SEMA[tablo];
+    if (!_sonHal[tablo])
+        return;
+    // Sürüm de unutulur (040 silinen ana kayıtla aynı kural): kimlik yeniden yazılırsa güncelleme değil ekleme gitsin.
+    (eskiler || []).forEach((k) => { if (k && k.id !== undefined) {
+        _sonHal[tablo].delete(k.id);
+        if (_surumler[tablo])
+            _surumler[tablo].delete(k.id);
+    } });
+    ((sema && sema.cocuklar) || []).forEach((cocuk) => {
+        const m = _sonHal[`${tablo}::${cocuk.tablo}`];
+        if (!m)
+            return;
+        (eskiler || []).forEach((k) => { if (k)
+            cocuk.cikar(k).forEach((c) => m.delete(cocuk.anahtar(c))); });
+    });
+}
+// YALNIZ SUNUCUNUN YAZDIĞI KALEMLER tabana (v1.744.209): siparişin bütün kalemleri değil — öteki kalemlerde bekleyen (henüz gönderilmemiş)
+// yerel değişiklik varsa tabana "gitti" diye yazılıp kaybolmasın. Satır biçimi yazma katmanıyla aynı (`cikar`, sıra dahil).
+// YALNIZ PLAN ALANLARI (kapanış — bayat ekran): sunucu kalemde yalnız miktar + planlama bağını yazar. Taban satırı = ÖNCEKİ taban satırı
+// (sunucunun bu işlemden önceki hâli hakkındaki en iyi bilgimiz) + bu iki alan; bölünen yeni kalem = kaynağın önceki taban satırı + kimlik /
+// miktar / sıra, bağ boş, karşılanan 0. Ekranın bayat fiyat / notu tabana "sunucuda" diye yazılmaz; bu kalemde bekleyen kendi yerel
+// değişikliğimiz de (tabandan farklı kaldığı için) olağan yoldan gönderilmeye devam eder. Önceki taban yoksa eski davranış (yeni satırın tamamı).
+function fisKesKalemTabaniKur(eskiSiparisler, yeniSiparisler, idler, kaynaklar) {
+    const m = _sonHal["siparisler::siparis_kalemleri"];
+    if (!m)
+        return;
+    const cocuk = TABLO_SEMA.siparisler.cocuklar[0];
+    const kume = new Set(idler || []);
+    const onceki = new Map();
+    (eskiSiparisler || []).forEach((s) => { if (s)
+        cocuk.cikar(s).forEach((c) => { const a = cocuk.anahtar(c); if (m.has(a))
+            onceki.set(a, m.get(a)); }); });
+    [...kume].forEach((a) => { if (m.has(a) && !onceki.has(a))
+        onceki.set(a, m.get(a)); });
+    Object.values(kaynaklar || {}).forEach((a) => { if (m.has(a) && !onceki.has(a))
+        onceki.set(a, m.get(a)); });
+    (eskiSiparisler || []).forEach((s) => { if (s)
+        cocuk.cikar(s).forEach((c) => { if (kume.has(cocuk.anahtar(c)))
+            m.delete(cocuk.anahtar(c)); }); });
+    (yeniSiparisler || []).forEach((s) => {
+        if (!s)
+            return;
+        cocuk.cikar(s).forEach((c) => {
+            const a = cocuk.anahtar(c);
+            if (!kume.has(a))
+                return;
+            const kendi = onceki.get(a);
+            const kaynak = !kendi && kaynaklar && kaynaklar[a] ? onceki.get(kaynaklar[a]) : null;
+            if (kendi) {
+                m.set(a, JSON.stringify({ ...JSON.parse(kendi), miktar: c.miktar, planlama: c.planlama }));
+                return;
+            }
+            if (kaynak) {
+                m.set(a, JSON.stringify({ ...JSON.parse(kaynak), id: a, __k: a, miktar: c.miktar, karsilanan: 0, planlama: c.planlama, sira: c.sira }));
+                return;
+            }
+            m.set(a, JSON.stringify({ ...c, __k: a, id: a }));
+        });
+    });
+}
+// ================= PLAN KAYDI — TEK SUNUCU İŞLEMİ (v1.744.209, stok-v2/guvenlik/174-plan-kaydi-uygula.sql) =================
+// Kullanıcı (6 Aralık): "Emir, sipariş kalem bağı ve rezervasyon birlikte yazılsın; biri reddedilirse hiçbiri yazılmasın. Yanıt kaybında
+// aynı istek çift emir oluşturmasın. İki cihaz aynı miktarı eşzamanlı planlayamasın… Gerekli sunucu paketi yoksa işlem açık nedenle dursun;
+// sessizce eski parçalı yola dönmesin."
+// Bulut açıkken (supabaseAcikMi) üretim planlama `uretim_planla`, plan geri alma (üretim silme) `uretim_plan_geri_al` ile TEK işlemde yazılır;
+// önce sunucu, sonra ekran (fis_kes deseni). Numara sunucudan gelir: yük yer tutucu (`«URT1»`…) taşır, yanıt `numaralar` haritasıdır.
+// Ağ düşüp yeniden gönderilen istek aynı kimlikle gider (030 yeniden deneme) — sunucu ilk sonucu döner, ikinci emir açılmaz.
+// İşlev sunucuda yoksa (paket kurulmamış) ya da reddederse HİÇBİR şey yazılmaz ve neden söylenir; eski üç ayrı yazmaya dönülmez.
+// Bulutsuz yerel kip (sunucu yok — kurulum öncesi, senaryolar) bugünkü yoldan: tek kayıt yeri cihaz.
+const PLAN_YER = (i) => `«URT${i + 1}»`;
+// Saf: nesnedeki bütün yer tutucuları sunucunun verdiği numaralarla değiştirir (`«URT1»` `«URT10»`un öneki değil: kapanış işareti var).
+function planYerTutucuDoldur(x, numaralar) {
+    if (x === undefined || x === null)
+        return x;
+    let metin = JSON.stringify(x);
+    Object.keys(numaralar || {}).forEach((yer) => { metin = metin.split(yer).join(String(numaralar[yer])); });
+    return JSON.parse(metin);
+}
+// Saf: kalemin sunucuya giden ÖNCEKİ hâli — sunucu kilit altında aynısını bulamazsa (başka cihaz değiştirdi) reddeder (KR131).
+function planKalemOncesi(k) {
+    const ref = k && k.planlama && typeof k.planlama === "object" ? (k.planlama.referansNo || null) : null;
+    return { id: k.id, miktar: Number(k.miktar) || 0, karsilanan: Number(k.karsilanan) || 0, referansNo: ref ? String(ref) : null };
+}
+// Saf: iki sipariş listesi arasında değişen / silinen / eklenen kalemler (sipariş başına). Döner: { kalemOnce, kalemSatirlari, kalemSil,
+// idler, eskiSiparisler, yeniSiparisler } — satırlar yazma katmanının biçiminde (035 `cikar`, sıra dahil).
+function planKalemFarki(eskiler, yeniler) {
+    const cocuk = TABLO_SEMA.siparisler.cocuklar[0];
+    const kalemOnce = [];
+    const kalemSatirlari = [];
+    const kalemSil = [];
+    const idler = [];
+    const eskiSiparisler = [];
+    const yeniSiparisler = [];
+    (yeniler || []).forEach((y) => {
+        const e = (eskiler || []).find((s) => s.id === y.id);
+        if (!e || e === y)
+            return;
+        const eskiSatir = new Map(cocuk.cikar(e).map((c) => [c.id, JSON.stringify(c)]));
+        const yeniSatir = cocuk.cikar(y);
+        const yeniIdler = new Set(yeniSatir.map((c) => c.id));
+        let degisti = false;
+        yeniSatir.forEach((c) => {
+            if (eskiSatir.get(c.id) === JSON.stringify(c))
+                return;
+            degisti = true;
+            kalemSatirlari.push(c);
+            idler.push(c.id);
+            const ek = (e.kalemler || []).find((k) => k.id === c.id);
+            if (ek)
+                kalemOnce.push(planKalemOncesi(ek));
+        });
+        (e.kalemler || []).forEach((k) => {
+            if (yeniIdler.has(k.id))
+                return;
+            degisti = true;
+            kalemSil.push(k.id);
+            idler.push(k.id);
+            kalemOnce.push(planKalemOncesi(k));
+        });
+        if (degisti) {
+            eskiSiparisler.push(e);
+            yeniSiparisler.push(y);
+        }
+    });
+    return { kalemOnce, kalemSatirlari, kalemSil, idler, eskiSiparisler, yeniSiparisler };
+}
+// Kalem değişikliğini GÜNCEL listeye uygular (saf): yalnız `idler`deki kalemler değişir / silinir / eklenir; bekleme sırasında başka
+// kalemlere gelmiş değişiklikler ezilmez. Yeni (bölünen) kalem, hedef listede kendinden önceki kalemin hemen ardına girer.
+// YALNIZ PLAN ALANLARI (kapanış — bayat ekran): var olan kalemde yalnız miktar + planlama hedeften gelir, öteki alanlar GÜNCEL kalemden
+// (bekleme sırasında gelmiş fiyat / not değişikliği ezilmez); bölünen yeni kalem güncel kaynağın kopyası (kimlik, miktar, bağ hedeften).
+function planKalemleriUygula(guncel, hedef, idler, kaynaklar) {
+    const guncelMap = new Map((guncel || []).map((k) => [k.id, k]));
+    const kur = (y) => {
+        const g = guncelMap.get(y.id);
+        if (g)
+            return { ...g, miktar: y.miktar, planlama: y.planlama === undefined ? null : y.planlama };
+        const kay = kaynaklar && kaynaklar[y.id] ? guncelMap.get(kaynaklar[y.id]) : null;
+        return kay ? { ...kay, id: y.id, miktar: y.miktar, karsilanan: 0, planlama: y.planlama === undefined ? null : y.planlama } : y;
+    };
+    const kume = new Set(idler || []);
+    const hedefMap = new Map((hedef || []).map((k) => [k.id, k]));
+    const guncelIdler = new Set((guncel || []).map((k) => k.id));
+    const konan = new Set();
+    const sonuc = [];
+    (guncel || []).forEach((k) => {
+        if (!kume.has(k.id)) {
+            sonuc.push(k);
+            return;
+        }
+        const y = hedefMap.get(k.id);
+        if (y) {
+            sonuc.push(kur(y));
+            konan.add(k.id);
+        }
+        const i = (hedef || []).findIndex((x) => x.id === k.id);
+        if (i < 0)
+            return;
+        for (let j = i + 1; j < hedef.length && !guncelIdler.has(hedef[j].id); j++) {
+            if (kume.has(hedef[j].id) && !konan.has(hedef[j].id)) {
+                sonuc.push(kur(hedef[j]));
+                konan.add(hedef[j].id);
+            }
+        }
+    });
+    (hedef || []).forEach((k) => { if (kume.has(k.id) && !konan.has(k.id) && !guncelIdler.has(k.id)) {
+        sonuc.push(kur(k));
+        konan.add(k.id);
+    } });
+    return sonuc;
+}
+// Ret / hata iletisi (saf). Paket yoksa ve bağlantı yoksa ayrı, açık metin; ağ düşüşünde sonucun BİLİNMEDİĞİ söylenir (sunucu yazmış olabilir).
+function planKaydiHataMetni(e, islem) {
+    const m = String((e && e.message) || e || "bilinmeyen hata");
+    if (/PGRST202|Could not find the function|Supabase 404/.test(m)) {
+        return `${islem} yapılmadı — sunucuda plan kaydı paketi (174: uretim_planla / uretim_plan_geri_al) kurulu değil. Planlama yalnız bu tek `
+            + "işlemli yoldan kaydedilir; hiçbir şey yazılmadı. Yöneticinize bildirin.";
+    }
+    if (e && e.yazmaKapisi)
+        return `${islem} yapılmadı — ${m.slice(0, 200)}. Hiçbir şey yazılmadı.`;
+    // Ağ düşüşü ya da ağ geçidi hatası (502/503/504: istek sunucuya ulaşmış, işlem yapılmış olabilir) → sonuç BİLİNMİYOR (bağımsız inceleme 11).
+    if ((e && e.agHatasi) || /Supabase 50[234]\b/.test(m)) {
+        return `${islem}: sunucuya ulaşılamadı, sonuç BİLİNMİYOR (istek sunucuya ulaşmış olabilir). Sayfayı yenileyip siparişin Planlanmış `
+            + "listesine bakın; aynı kalem ikinci kez planlanamaz, çift emir oluşmaz.";
+    }
+    return `${islem} yapılmadı — ${m.slice(0, 240)}. Hiçbir kayıt değişmedi.`;
+}
+async function uretimPlanlaGonder(yuk) {
+    const r = await supabaseIstek("rpc/uretim_planla", { method: "POST", body: JSON.stringify({ p: { ...yuk, istemci: fisIstemciBilgisi() } }) });
+    if (!r || !r.numaralar || typeof r.numaralar !== "object")
+        throw new Error("Sunucu üretim numarası döndürmedi");
+    return r;
+}
+async function uretimPlanGeriAlGonder(yuk) {
+    const r = await supabaseIstek("rpc/uretim_plan_geri_al", { method: "POST", body: JSON.stringify({ p: { ...yuk, istemci: fisIstemciBilgisi() } }) });
+    if (!r || (r.silindi !== true && r.zatenYok !== true))
+        throw new Error("Sunucu plan geri alma sonucunu döndürmedi");
+    return r;
+}
 // Geri alınan / silinen satırlardan SUNUCU FİŞİNE bağlı olanlar (saf): üretim satırı sunucu fişindeyse `uretimFisAdi` taşır
 // (079-uretim-teslim), numarası `fisNo`dadır. Döner: iptal edilecek fiş numaraları + satır kimlikleri.
 function uretimSunucuFisSatirlari(stokKayitlari, cariKayitlari) {
@@ -19688,8 +20025,284 @@ function pesinOdemeYonuDuzelt(h) {
 //   • Aynı ürün/renk/beden için FARKLI fişlere planlanmış tekrar eden kalemler otomatik
 //     birleştirilmiyor: ayrı tedarik kayıtlarını temsil ediyorlar, birleştirmek hangi malın
 //     hangi fişten geldiğini kaybettirirdi.
+// SAF PLAN HESABI (v1.744.209 — yerel ve sunucu yolu ORTAK): seçilen kalemlerden üretim emirleri, hammadde rezervasyonları ve siparişin yeni
+// kalem listesi (planlanan kalem bağlı; kısmi planlamada bölünen yeni kalem). Kayıt yazmaz. `numara(i)`: i. emrin numarası (0'dan).
+// Planlanacak bir şey yoksa null. Kurallar aşağıda, eskiden planlaUretim'in içindeydi (değişmedi).
+function uretimPlaniKur({ satisSiparis, satisSiparisId, girdiListesi, uretim, stok, tanimlar, siparisler, stokRezervasyonlari, numara }) {
+    // Aynı ÜRÜN + RENKTEKİ kalemleri tek üretim siparişinde topla.
+    // ANAHTARDA ÜRÜN DE VAR (v1.532.0 — toplu planlama): eskiden yalnız renkti; çağrı hep TEK ürünün
+    // satırlarıyla geldiği için yetiyordu. Toplu planlamada farklı modellerin aynı adlı rengi (iki modelde
+    // "Siyah") tek üretime karışırdı. Her grup bir üretim: 20 satır seçildiyse 20 üretim.
+    const renkGruplari = {};
+    girdiListesi.forEach((g) => {
+        const k = satisSiparis.kalemler.find((x) => x.id === g.kalemId);
+        if (!k)
+            return;
+        const kalan = k.miktar - (k.karsilanan || 0);
+        const miktar = g.miktar != null ? Math.min(g.miktar, kalan) : kalan;
+        if (miktar <= 0)
+            return;
+        // KUTU RENGİ DE ANAHTARDA (v1.569.0, denetim): aynı ürün+renkte farklı kutu seçilmiş satırlar tek üretimde
+        // birleşiyor, üretimin `ambalaj`ı yalnız ilk satırın kutusunu taşıyor — öbür satırlar yanlış kutudan düşüyordu.
+        const grupAnahtari = `${k.urunId}|${k.renk}|${(k.ambalaj && k.ambalaj.renk) || ""}`;
+        if (!renkGruplari[grupAnahtari])
+            renkGruplari[grupAnahtari] = [];
+        renkGruplari[grupAnahtari].push({ renk: k.renk, renkId: k.renkId || null, kalemId: k.id, beden: k.beden, miktar, urunAd: k.urunAd, urunId: k.urunId, ambalaj: k.ambalaj || null });
+    });
+    const yeniUretimler = [];
+    const referanslar = {}; // kalemId -> uretimNo
+    const kaynaklar = {}; // bölünen yeni kalemId -> kaynak kalemId (sunucu yeni kalemin plan dışı alanlarını kaynağın SUNUCUDAKİ hâlinden kurar)
+    // HATA DÜZELTMESİ: numara eskiden `uretim.length` üzerinden üretiliyordu. Bir üretim siparişi
+    // silindiğinde dizi kısalıyor ve BİR SONRAKİ planlama, hâlâ kullanımda olan bir numarayı
+    // yeniden veriyordu. İki farklı üretim aynı numarayı taşıyınca, satış kalemlerinin
+    // `planlama.referansNo` bağlantısı yanlış kayda gidiyor; silme işlemi de ilgisiz kalemlerin
+    // planlamasını temizliyordu. Doğrusu: dizinin uzunluğu değil, KULLANILMIŞ EN BÜYÜK numara.
+    // SİLİNENLER DE SAYILIYOR: numara serbest kalmıyor, çöpteki üretimin numarası yeniden
+    // verilmiyor. Aksi halde eski etiket ve parça barkodları yeni üretime aitmiş gibi görünürdü.
+    // NUMARA ÇAĞIRANDAN (v1.744.209): yerel kipte en büyük + 1 (aşağıdaki kural), bulutta yer tutucu — numarayı sunucu verir.
+    let sira = -1;
+    Object.values(renkGruplari).forEach((satirlar) => {
+        const renk = satirlar[0].renk;
+        sira++;
+        const uretimNo = numara(sira);
+        const urun = stok.find((p) => p.id === satirlar[0].urunId);
+        // Elle açılan üretimle AYNI adım kuralı (v1.477.0, `uretimProsesAdimlari`): ara prosesler baştan
+        // yerinde (önceden iş verilirken sonradan ekleniyordu) ve ara proses adı normal adım olmuyor.
+        const prosesIlerleme = uretimProsesAdimlari(urun, renk, tanimlar, (satirlar.find((x) => x.renkId) || {}).renkId || null);
+        yeniUretimler.push({
+            id: uid("uretim"),
+            siparisNo: uretimNo,
+            // takipKodu: barkod/tarama amaçlı, siparisNo'dan BAĞIMSIZ bir alan — siparisNo fiş/cari takibinde
+            // kullanılan iş mantığına bağlıyken, takipKodu sadece bu üretimi (kendi id'sinden) bulmak için
+            // kullanılır. İkisi ayrı tutulduğu için biri değişse/yeniden adlandırılsa bile diğeri etkilenmez.
+            takipKodu: uretimNo,
+            // rezervasyonSiparisId: bu üretimi TALEP EDEN satış siparişinin GERÇEK kimliği (id, siparisNo
+            // değil). Üretim tamamlanıp mamul stoğa eklendiğinde bu kimlik stok hareketine de taşınır —
+            // böylece "bu ürün hangi satıştan geldi" sorusu tahmine değil, kesin bir zincire dayanır.
+            rezervasyonSiparisId: satisSiparisId,
+            // Kutu bilgisi üretim emrine KOPYALANIR (referansla bırakılmaz): atölyedeki kişi üretim
+            // kartına baktığında hangi kutuya gireceğini görmeli, satış siparişini açmak zorunda
+            // kalmamalı. Ayrıca satış siparişi sonradan değişse bile o an basılmış emir tutarlı kalır.
+            // Kutu tercihi ÖNCE kalemden, yoksa siparişten alınır — kutu artık kalem bazında
+            // seçiliyor (bkz. ambalajRengiUygula). Yalnızca siparişe bakmak, kalem bazlı seçimi
+            // görmüyordu ve üretim hep reçetedeki varsayılan kutuyu (Standart) tüketiyordu.
+            ambalaj: (() => {
+                // "Kutusuz" (v1.744.104) da bir SEÇİMDİR: emre taşınır (tercih yoksa kutu, kutunun düştüğü adımda üretim kartından seçilir).
+                const kalemAmbalaj = satirlar.find((x) => x.ambalaj && (x.ambalaj.renk || x.ambalaj.kutusuz));
+                if (kalemAmbalaj)
+                    return kalemAmbalaj.ambalaj;
+                const kaynakSip = siparisler.find((x) => x.id === satisSiparisId);
+                return kaynakSip && kaynakSip.ambalaj && (kaynakSip.ambalaj.renk || kaynakSip.ambalaj.kutusuz) ? kaynakSip.ambalaj : null;
+            })(),
+            model: satirlar[0].urunAd,
+            adet: satirlar.reduce((s, x) => s + x.miktar, 0),
+            beden: `${olcuGoster(renk) ? `${olcuGoster(renk)} · ` : ""}${satirlar.map((x) => `${olcuMiktarMetni(x.beden, x.miktar)}`).join(", ")}`,
+            urunId: satirlar[0].urunId,
+            renk,
+            // Aynı beden iki satırda gelirse TOPLANIR (v1.569.0): tüketim/rezervasyon `.find` ile ilk kaydı okuyordu,
+            // ikinci satırın malzemesi eksik düşülüp eksik ayrılıyordu.
+            bedenMiktarlari: satirlar.reduce((liste, x) => {
+                const var_ = liste.find((b) => b.beden === x.beden);
+                if (var_)
+                    var_.miktar += x.miktar;
+                else
+                    liste.push({ beden: x.beden, miktar: x.miktar });
+                return liste;
+            }, []),
+            stogaEklendiMi: false,
+            prosesIlerleme,
+            termin: "",
+            not: `Kaynak: ${satisSiparis.siparisNo}`,
+            asama: "Planlandı",
+            olusturuldu: new Date().toISOString(),
+        });
+        satirlar.forEach((x) => { referanslar[x.kalemId] = uretimNo; });
+    });
+    if (yeniUretimler.length === 0)
+        return null;
+    // ---- OTOMATİK HAMMADDE REZERVASYONU ----
+    // Üretim kararı alındığı an, reçeteye göre gereken hammaddenin MEVCUT STOKTA bulunan kısmı
+    // bu siparişe ayrılır. Ayırmazsak, aynı malzeme başka bir siparişin üretimine gidebilir ve
+    // bu sipariş üretime girdiğinde malzeme yok olur — eksik ancak o anda fark edilir.
+    //
+    // Yalnızca SERBEST (başka siparişe ayrılmamış) miktar rezerve edilir; zaten rezerve olanı
+    // ikinci kez ayırmak, aynı malı iki siparişe söz vermek olurdu.
+    // Stokta olmayan kısım rezerve EDİLMEZ — o, satın alma ile karşılanır ve alış rezervasyonu
+    // olarak zaten kaydediliyor.
+    const yeniStokRez = [];
+    yeniUretimler.forEach((u) => {
+        const mamul = uretimUrunu(u, stok);
+        if (!mamul || !Array.isArray(mamul.recete))
+            return;
+        const toplamAdet = (u.bedenMiktarlari || []).reduce((t, bm) => t + (bm.miktar || 0), 0);
+        // Hammadde+renk+beden bazında toplam ihtiyaç
+        const ihtiyac = {};
+        mamul.recete
+            .filter((r) => /* "bu renkte kullanılmaz" (v1.744.102, AÇIK-8): tüketim / ihtiyaç yok */ !r.kullanilmaz && !ambalajKutusuzSatirMi(r, u, stok) && receteSatiriMamulRenginde(r, u.urunId, u.renk, u.renkId))
+            .forEach((r) => {
+            const bm = (u.bedenMiktarlari || []).find((x) => x.beden === receteSatiriBedenAdi(r, u.urunId, (u.bedenMiktarlari || []).map((y) => y.beden), u.olcuIdleri));
+            const adet = r.mamulBeden === "Tüm Bedenler" ? toplamAdet : (bm ? bm.miktar : 0);
+            if (!adet)
+                return;
+            const etkinRenk = ambalajRengiUygula(r, u, stok);
+            const anahtar = `${r.hammaddeUrunId}|${etkinRenk}|${r.beden}`;
+            if (!ihtiyac[anahtar]) {
+                ihtiyac[anahtar] = { urunId: r.hammaddeUrunId, ad: r.hammaddeAd, renk: etkinRenk, beden: r.beden, birim: hammaddeBirimi(r.hammaddeUrunId, stok, r.birim), miktar: 0 };
+            }
+            ihtiyac[anahtar].miktar = stokYuvarla(ihtiyac[anahtar].miktar + receteTuketimi(r.miktar, adet)); // ortak kural (050, v1.744.128)
+        });
+        Object.values(ihtiyac).forEach((h) => {
+            if (!(h.miktar > 0))
+                return;
+            // AYNI ÜRETİM İÇİN İKİNCİ KEZ REZERVASYON YAZILMAZ.
+            //
+            // Bildirilen belirti: bir malzemenin talep listesinde AYNI sipariş dört kez, hepsi
+            // "talep 20". Planlama aynı üretim için tekrar çalıştığında rezervasyon defterine ikinci
+            // bir kayıt ekliyordu; talep de o kadar kat büyüyordu.
+            //
+            // Anahtar (üretim no + malzeme): bir üretimin bir malzemeye ihtiyacı TEK bir taleptir.
+            // Miktar değiştiyse doğru davranış eskisini güncellemek olurdu; ama planlama miktarı
+            // yeniden hesapladığı için ikinci yazımı ATLAMAK yeterli — eski kayıt zaten aynı hesabın
+            // sonucu. Kullanıcı üretimi değiştirdiyse planlamayı temizleyip yeniden planlıyor.
+            const zatenVar = [...(stokRezervasyonlari || []), ...yeniStokRez].some((r) => r.uretimNo === u.siparisNo && r.urunId === h.urunId && r.renk === h.renk && r.beden === h.beden);
+            if (zatenVar)
+                return;
+            // Rezervasyon TAM İHTİYAÇ kadar yazılır — stokta olan kadarıyla SINIRLANMAZ.
+            //
+            // Rezervasyon bir TALEPTİR: "bu sipariş bu malzemeden şu kadar isteyecek". Talebi stokla
+            // kısmak, mevcut olmayanı hiç talep etmemek demekti; o zaman açık ihtiyaç görünmez ve
+            // satın alma neye göre yapılacağını bilemezdi.
+            //
+            // Stokun yetip yetmediği AYRI bir hesaptır (bkz. rezervasyonKarsilama): talepler stoğa
+            // tarih sırasıyla dağıtılır, karşılanamayan kısım "açık" olarak kalır ve satın almayı o
+            // sayı yönlendirir.
+            yeniStokRez.push({
+                id: uid("srez"),
+                urunId: h.urunId, urunAd: h.ad, renk: h.renk, beden: h.beden, birim: h.birim,
+                siparisId: satisSiparisId, siparisNo: satisSiparis.siparisNo,
+                uretimNo: u.siparisNo,
+                miktar: h.miktar, tuketilen: 0,
+                tarih: new Date().toISOString(),
+            });
+        });
+    });
+    // ÖNEMLİ: bir kalemin SADECE BİR KISMI planlanmışsa (örn. 2 çiftlik bir kalemin 1 çifti üretime
+    // verildiyse), o kalemi OLDUĞU GİBİ "planlandı" işaretlemek YANLIŞTIR — geri kalan (planlanmamış)
+    // miktar sessizce kaybolur, bir daha planlanamaz hale gelir. Bunun yerine kalem İKİYE BÖLÜNÜR:
+    // planlanan miktar kadar bir kalem (planlama dolu) + kalan miktar kadar YENİ bir kalem (planlama
+    // boş, hâlâ "bekleyen" listesinde görünmeye devam eder).
+    const girdiMiktarlari = {}; // kalemId -> bu çağrıda planlanan miktar
+    girdiListesi.forEach((g) => {
+        const k = satisSiparis.kalemler.find((x) => x.id === g.kalemId);
+        if (!k)
+            return;
+        const kalanOncesi = k.miktar - (k.karsilanan || 0);
+        const planlanan = g.miktar != null ? Math.min(g.miktar, kalanOncesi) : kalanOncesi;
+        if (planlanan > 0)
+            girdiMiktarlari[g.kalemId] = planlanan;
+    });
+    const yeniKalemler = [];
+    {
+        const s = satisSiparis;
+        s.kalemler.forEach((k) => {
+            const uretimNo = referanslar[k.id];
+            const planlananMiktar = girdiMiktarlari[k.id];
+            if (!uretimNo || !planlananMiktar) {
+                yeniKalemler.push(k);
+                return;
+            }
+            const kalanOncesi = k.miktar - (k.karsilanan || 0);
+            if (planlananMiktar >= kalanOncesi) {
+                // Kalemin TÜM kalan miktarı planlandı — bölmeye gerek yok, doğrudan işaretle.
+                yeniKalemler.push({ ...k, planlama: { tip: "Üretim", referansNo: uretimNo } });
+            }
+            else {
+                // KISMİ planlama: kalemi ikiye böl. İlk parça (planlananMiktar kadar) planlanmış sayılır;
+                // ikinci parça (kalan fark) YENİ bir kalem olarak, planlanmamış şekilde eklenir — böylece
+                // "Tedarik Planlama" ekranında hâlâ bekleyen olarak görünüp AYRICA planlanabilir. Orijinal
+                // kalemde ZATEN teslim alınmış (karsilanan) bir miktar varsa, bu bilgi İLK (planlanan)
+                // parçaya aktarılır — planlananMiktar zaten "karşılanmamış" kısımdan hesaplandığı için bu
+                // tutarlıdır; ikinci (yeni ayrılan, henüz hiç planlanmamış) parça her zaman karsilanan=0'dır.
+                yeniKalemler.push({ ...k, miktar: planlananMiktar + (k.karsilanan || 0), planlama: { tip: "Üretim", referansNo: uretimNo } });
+                const yeniId = uid("kalem");
+                kaynaklar[yeniId] = k.id;
+                yeniKalemler.push({ ...k, id: yeniId, miktar: k.miktar - planlananMiktar - (k.karsilanan || 0), karsilanan: 0, planlama: null });
+            }
+        });
+    }
+    return { yeniUretimler, yeniStokRez, yeniKalemler, referanslar, kaynaklar };
+}
 function usePlanlama(d) {
     const { uretim, stok, tanimlar, siparisler, cariler, stokRezervasyonlari, showToast, setUretim, setSiparisler, setStokRezervasyonlari, setStok, cop, } = d;
+    // ÜRETİM PLANLAMA — SUNUCU YOLU (v1.744.209, 174 `uretim_planla`). Plan bugünkü kurallarla yerelde hesaplanır (uretimPlaniKur), numara yerine
+    // yer tutucuyla; sunucu emir + kalem bağı / bölme + rezervasyonu TEK işlemde yazar ve numarayı verir. Ancak "yazıldı" yanıtından sonra ekran,
+    // yerel kopya ve fark tabanı güncellenir — yazma katmanı bu kayıtları bir daha göndermez. Reddedilirse (başka cihaz aynı kalemi planlamış:
+    // KR131, paket yok, bağlantı yok) HİÇBİR şey değişmez; false döner, çağıran formu temizlemez.
+    // Kalem farkı YALNIZ planın dokunduğu kalemler (bağlanan + bölünen yeni): bölme sonraki kalemlerin `sira`sını kaydırır, onlar sunucuya bu
+    // işlemle gitmez (kayma bir sonraki sipariş yazmasında olağan yoldan gider; sunucu başka cihazın bağına dokunulmasını reddederdi).
+    const uretimPlaniSunucuyaKaydet = async (satisSiparisId, girdiListesi) => {
+        const satisSiparis = (siparisler || []).find((s) => s.id === satisSiparisId);
+        if (!satisSiparis)
+            return false;
+        // bayat-muaf: tek bekleme sunucu yanıtı; plan ve yük ondan ÖNCE bu fotoğraftan kurulur, uygulama güncel listeye yalnız dokunulan kalemleri işler.
+        const plan = uretimPlaniKur({ satisSiparis, satisSiparisId, girdiListesi, uretim, stok, tanimlar, siparisler, stokRezervasyonlari, numara: PLAN_YER });
+        if (!plan)
+            return true;
+        const yeniSiparis = { ...satisSiparis, kalemler: plan.yeniKalemler };
+        const eskiIdler = new Set((satisSiparis.kalemler || []).map((k) => k.id));
+        const dokunulan = new Set([...Object.keys(plan.referanslar), ...plan.yeniKalemler.filter((k) => !eskiIdler.has(k.id)).map((k) => k.id)]);
+        const tamFark = planKalemFarki([satisSiparis], [yeniSiparis]);
+        const kalemOnce = tamFark.kalemOnce.filter((x) => dokunulan.has(x.id));
+        const kalemSatirlari = tamFark.kalemSatirlari.filter((x) => dokunulan.has(x.id));
+        const yuk = {
+            istek: uid("pln"), siparisId: satisSiparisId, noTaban: String(enBuyukUretimNo(uretim, cop)),
+            kalemOnce, kalemSatirlari,
+            // Bölünen yeni kalemin kaynağı (yalnız dokunulanlar): sunucu yeni kalemi kaynağın GÜNCEL satırından kurar — bu ekranın bayat fiyat / notu gitmez.
+            kalemKaynak: Object.fromEntries(Object.entries(plan.kaynaklar || {}).filter(([id]) => dokunulan.has(id))),
+            uretim: plan.yeniUretimler.map((u) => TABLO_SEMA.uretim.satir(u)),
+            rezervasyonlar: plan.yeniStokRez.map((r) => TABLO_SEMA.stok_rezervasyonlari.satir(r)),
+        };
+        let r;
+        try {
+            r = await uretimPlanlaGonder(yuk);
+        }
+        catch (e) {
+            const metin = planKaydiHataMetni(e, "Üretim açma");
+            showToast(metin);
+            gunlukYaz(`Üretim planlama kaydedilemedi (${satisSiparis.siparisNo}): ${String((e && e.message) || e).slice(0, 200)}`, "siparis", { siparisId: satisSiparisId, kod: (e && e.kod) || null, agHatasi: !!(e && e.agHatasi) });
+            return false;
+        }
+        const doldur = (x) => planYerTutucuDoldur(x, r.numaralar);
+        const uretimYeni = doldur(plan.yeniUretimler);
+        const rezYeni = doldur(plan.yeniStokRez);
+        const siparisYeni = doldur(yeniSiparis);
+        const idler = [...dokunulan];
+        // Taban (yazma katmanı bunları "bulutta" bilsin) → ekran + yerel kopya. Üretim ve rezervasyon yeni kayıt; kalemler yalnız dokunulanlar.
+        fisKesTabaniKur("uretim", [], uretimYeni);
+        if (rezYeni.length)
+            fisKesTabaniKur("stok_rezervasyonlari", [], rezYeni);
+        // YALNIZ PLAN ALANLARI (kapanış — bayat ekran): sunucu kalemde yalnız miktar + bağ yazdı (bölünen kalem kaynağın sunucu satırından); taban ve
+        // ekran da yalnız bunları alır — bu ekranın bayat fiyat / notu ne tabana "sunucuda" diye ne ekrandaki güncel değerin üstüne yazılır.
+        fisKesKalemTabaniKur([satisSiparis], [siparisYeni], idler, plan.kaynaklar);
+        // SÜRÜM (bağımsız inceleme 7): sunucu yeni satırları surum = 1 ile yazdı. Bilinmezse sonraki ilk değişiklik "yeni kayıt" sayılıp ekleme
+        // olarak gider ve var olan satıra çarpar (sahte çakışma). Yeniden gönderimde (zatenVar) satır bu arada başka cihazda değişmişse 1
+        // bayattır — bu ezme değil, sürüm çakışması olarak yakalanır (güvenli yön).
+        uretimYeni.forEach((u) => kayitSurumunuYukle("uretim", u.id, 1));
+        rezYeni.forEach((x) => kayitSurumunuYukle("stok_rezervasyonlari", x.id, 1));
+        setUretim((onceki) => { const n = [...uretimYeni, ...(onceki || []).filter((o) => !uretimYeni.some((y) => y.id === o.id))]; fisKesYerelYaz("uretim:siparisler", n); return n; });
+        if (rezYeni.length) {
+            setStokRezervasyonlari((onceki) => { const n = [...(onceki || []).filter((o) => !rezYeni.some((y) => y.id === o.id)), ...rezYeni]; fisKesYerelYaz("stokrez:data", n); return n; });
+        }
+        setSiparisler((onceki) => {
+            const n = (onceki || []).map((s) => (s.id !== satisSiparisId ? s : { ...s, kalemler: planKalemleriUygula(s.kalemler || [], siparisYeni.kalemler, idler, plan.kaynaklar) }));
+            fisKesYerelYaz("siparis:data", n);
+            return n;
+        });
+        const nolar = uretimYeni.map((u) => u.siparisNo);
+        gunlukYaz(`Üretim planlandı (tek işlem): ${satisSiparis.siparisNo} → ${nolar.join(", ")}${r.zatenVar ? " (yeniden gönderim: sunucu ilk sonucu döndürdü)" : ""}`, "siparis", { siparisId: satisSiparisId, uretimNolar: nolar, istek: yuk.istek });
+        showToast(uretimYeni.length === 1 ? `${nolar[0]} üretim siparişi oluşturuldu` : `${uretimYeni.length} üretim siparişi oluşturuldu`);
+        return true;
+    };
     const planlaUretim = useCallback((satisSiparisId, girdiler) => {
         const girdiListesi = (Array.isArray(girdiler) ? girdiler : [girdiler])
             .map((x) => (typeof x === "string" ? { kalemId: x, miktar: null } : x));
@@ -19715,168 +20328,24 @@ function usePlanlama(d) {
                 return false;
             }
         }
+        // BULUT AÇIKKEN TEK SUNUCU İŞLEMİ (v1.744.209, 078-fis-kes "PLAN KAYDI"): emir + kalem bağı + rezervasyon birlikte; numara sunucudan.
+        // Paket yoksa ya da reddederse hiçbir şey yazılmaz (aşağıdaki üç ayrı yazmaya DÖNÜLMEZ). Çağıran sonucu bekler (true / false).
+        if (supabaseAcikMi())
+            return uretimPlaniSunucuyaKaydet(satisSiparisId, girdiListesi);
         setSiparisler((prevSiparisler) => {
             const satisSiparis = prevSiparisler.find((s) => s.id === satisSiparisId);
             if (!satisSiparis)
                 return prevSiparisler;
-            // Aynı ÜRÜN + RENKTEKİ kalemleri tek üretim siparişinde topla.
-            // ANAHTARDA ÜRÜN DE VAR (v1.532.0 — toplu planlama): eskiden yalnız renkti; çağrı hep TEK ürünün
-            // satırlarıyla geldiği için yetiyordu. Toplu planlamada farklı modellerin aynı adlı rengi (iki modelde
-            // "Siyah") tek üretime karışırdı. Her grup bir üretim: 20 satır seçildiyse 20 üretim.
-            const renkGruplari = {};
-            girdiListesi.forEach((g) => {
-                const k = satisSiparis.kalemler.find((x) => x.id === g.kalemId);
-                if (!k)
-                    return;
-                const kalan = k.miktar - (k.karsilanan || 0);
-                const miktar = g.miktar != null ? Math.min(g.miktar, kalan) : kalan;
-                if (miktar <= 0)
-                    return;
-                // KUTU RENGİ DE ANAHTARDA (v1.569.0, denetim): aynı ürün+renkte farklı kutu seçilmiş satırlar tek üretimde
-                // birleşiyor, üretimin `ambalaj`ı yalnız ilk satırın kutusunu taşıyor — öbür satırlar yanlış kutudan düşüyordu.
-                const grupAnahtari = `${k.urunId}|${k.renk}|${(k.ambalaj && k.ambalaj.renk) || ""}`;
-                if (!renkGruplari[grupAnahtari])
-                    renkGruplari[grupAnahtari] = [];
-                renkGruplari[grupAnahtari].push({ renk: k.renk, renkId: k.renkId || null, kalemId: k.id, beden: k.beden, miktar, urunAd: k.urunAd, urunId: k.urunId, ambalaj: k.ambalaj || null });
-            });
-            const yeniUretimler = [];
-            const referanslar = {}; // kalemId -> uretimNo
-            // HATA DÜZELTMESİ: numara eskiden `uretim.length` üzerinden üretiliyordu. Bir üretim siparişi
-            // silindiğinde dizi kısalıyor ve BİR SONRAKİ planlama, hâlâ kullanımda olan bir numarayı
-            // yeniden veriyordu. İki farklı üretim aynı numarayı taşıyınca, satış kalemlerinin
-            // `planlama.referansNo` bağlantısı yanlış kayda gidiyor; silme işlemi de ilgisiz kalemlerin
-            // planlamasını temizliyordu. Doğrusu: dizinin uzunluğu değil, KULLANILMIŞ EN BÜYÜK numara.
-            // SİLİNENLER DE SAYILIYOR: numara serbest kalmıyor, çöpteki üretimin numarası yeniden
-            // verilmiyor. Aksi halde eski etiket ve parça barkodları yeni üretime aitmiş gibi görünürdü.
-            let sayac = enBuyukUretimNo(uretim, cop) - URETIM_NO_TABAN;
-            Object.values(renkGruplari).forEach((satirlar) => {
-                const renk = satirlar[0].renk;
-                sayac++;
-                const uretimNo = String(URETIM_NO_TABAN + sayac);
-                const urun = stok.find((p) => p.id === satirlar[0].urunId);
-                // Elle açılan üretimle AYNI adım kuralı (v1.477.0, `uretimProsesAdimlari`): ara prosesler baştan
-                // yerinde (önceden iş verilirken sonradan ekleniyordu) ve ara proses adı normal adım olmuyor.
-                const prosesIlerleme = uretimProsesAdimlari(urun, renk, tanimlar, (satirlar.find((x) => x.renkId) || {}).renkId || null);
-                yeniUretimler.push({
-                    id: uid("uretim"),
-                    siparisNo: uretimNo,
-                    // takipKodu: barkod/tarama amaçlı, siparisNo'dan BAĞIMSIZ bir alan — siparisNo fiş/cari takibinde
-                    // kullanılan iş mantığına bağlıyken, takipKodu sadece bu üretimi (kendi id'sinden) bulmak için
-                    // kullanılır. İkisi ayrı tutulduğu için biri değişse/yeniden adlandırılsa bile diğeri etkilenmez.
-                    takipKodu: uretimNo,
-                    // rezervasyonSiparisId: bu üretimi TALEP EDEN satış siparişinin GERÇEK kimliği (id, siparisNo
-                    // değil). Üretim tamamlanıp mamul stoğa eklendiğinde bu kimlik stok hareketine de taşınır —
-                    // böylece "bu ürün hangi satıştan geldi" sorusu tahmine değil, kesin bir zincire dayanır.
-                    rezervasyonSiparisId: satisSiparisId,
-                    // Kutu bilgisi üretim emrine KOPYALANIR (referansla bırakılmaz): atölyedeki kişi üretim
-                    // kartına baktığında hangi kutuya gireceğini görmeli, satış siparişini açmak zorunda
-                    // kalmamalı. Ayrıca satış siparişi sonradan değişse bile o an basılmış emir tutarlı kalır.
-                    // Kutu tercihi ÖNCE kalemden, yoksa siparişten alınır — kutu artık kalem bazında
-                    // seçiliyor (bkz. ambalajRengiUygula). Yalnızca siparişe bakmak, kalem bazlı seçimi
-                    // görmüyordu ve üretim hep reçetedeki varsayılan kutuyu (Standart) tüketiyordu.
-                    ambalaj: (() => {
-                        // "Kutusuz" (v1.744.104) da bir SEÇİMDİR: emre taşınır (tercih yoksa kutu, kutunun düştüğü adımda üretim kartından seçilir).
-                        const kalemAmbalaj = satirlar.find((x) => x.ambalaj && (x.ambalaj.renk || x.ambalaj.kutusuz));
-                        if (kalemAmbalaj)
-                            return kalemAmbalaj.ambalaj;
-                        const kaynakSip = siparisler.find((x) => x.id === satisSiparisId);
-                        return kaynakSip && kaynakSip.ambalaj && (kaynakSip.ambalaj.renk || kaynakSip.ambalaj.kutusuz) ? kaynakSip.ambalaj : null;
-                    })(),
-                    model: satirlar[0].urunAd,
-                    adet: satirlar.reduce((s, x) => s + x.miktar, 0),
-                    beden: `${olcuGoster(renk) ? `${olcuGoster(renk)} · ` : ""}${satirlar.map((x) => `${olcuMiktarMetni(x.beden, x.miktar)}`).join(", ")}`,
-                    urunId: satirlar[0].urunId,
-                    renk,
-                    // Aynı beden iki satırda gelirse TOPLANIR (v1.569.0): tüketim/rezervasyon `.find` ile ilk kaydı okuyordu,
-                    // ikinci satırın malzemesi eksik düşülüp eksik ayrılıyordu.
-                    bedenMiktarlari: satirlar.reduce((liste, x) => {
-                        const var_ = liste.find((b) => b.beden === x.beden);
-                        if (var_)
-                            var_.miktar += x.miktar;
-                        else
-                            liste.push({ beden: x.beden, miktar: x.miktar });
-                        return liste;
-                    }, []),
-                    stogaEklendiMi: false,
-                    prosesIlerleme,
-                    termin: "",
-                    not: `Kaynak: ${satisSiparis.siparisNo}`,
-                    asama: "Planlandı",
-                    olusturuldu: new Date().toISOString(),
-                });
-                satirlar.forEach((x) => { referanslar[x.kalemId] = uretimNo; });
-            });
-            if (yeniUretimler.length === 0)
+            // HATA DÜZELTMESİ (numara): bkz. uretimPlaniKur — kullanılmış EN BÜYÜK numara + 1, çöptekiler dahil.
+            const baslangic = enBuyukUretimNo(uretim, cop);
+            const plan = uretimPlaniKur({ satisSiparis, satisSiparisId, girdiListesi, uretim, stok, tanimlar, siparisler, stokRezervasyonlari,
+                numara: (i) => String(baslangic + i + 1) });
+            if (!plan)
                 return prevSiparisler;
+            const { yeniUretimler, yeniStokRez, yeniKalemler } = plan;
             const nextUretim = [...yeniUretimler, ...uretim];
             setUretim(nextUretim);
             yazimiIzle(tabloYaz("uretim:siparisler", "uretim", nextUretim), "Üretim", nextUretim);
-            // ---- OTOMATİK HAMMADDE REZERVASYONU ----
-            // Üretim kararı alındığı an, reçeteye göre gereken hammaddenin MEVCUT STOKTA bulunan kısmı
-            // bu siparişe ayrılır. Ayırmazsak, aynı malzeme başka bir siparişin üretimine gidebilir ve
-            // bu sipariş üretime girdiğinde malzeme yok olur — eksik ancak o anda fark edilir.
-            //
-            // Yalnızca SERBEST (başka siparişe ayrılmamış) miktar rezerve edilir; zaten rezerve olanı
-            // ikinci kez ayırmak, aynı malı iki siparişe söz vermek olurdu.
-            // Stokta olmayan kısım rezerve EDİLMEZ — o, satın alma ile karşılanır ve alış rezervasyonu
-            // olarak zaten kaydediliyor.
-            const yeniStokRez = [];
-            yeniUretimler.forEach((u) => {
-                const mamul = uretimUrunu(u, stok);
-                if (!mamul || !Array.isArray(mamul.recete))
-                    return;
-                const toplamAdet = (u.bedenMiktarlari || []).reduce((t, bm) => t + (bm.miktar || 0), 0);
-                // Hammadde+renk+beden bazında toplam ihtiyaç
-                const ihtiyac = {};
-                mamul.recete
-                    .filter((r) => /* "bu renkte kullanılmaz" (v1.744.102, AÇIK-8): tüketim / ihtiyaç yok */ !r.kullanilmaz && !ambalajKutusuzSatirMi(r, u, stok) && receteSatiriMamulRenginde(r, u.urunId, u.renk, u.renkId))
-                    .forEach((r) => {
-                    const bm = (u.bedenMiktarlari || []).find((x) => x.beden === receteSatiriBedenAdi(r, u.urunId, (u.bedenMiktarlari || []).map((y) => y.beden), u.olcuIdleri));
-                    const adet = r.mamulBeden === "Tüm Bedenler" ? toplamAdet : (bm ? bm.miktar : 0);
-                    if (!adet)
-                        return;
-                    const etkinRenk = ambalajRengiUygula(r, u, stok);
-                    const anahtar = `${r.hammaddeUrunId}|${etkinRenk}|${r.beden}`;
-                    if (!ihtiyac[anahtar]) {
-                        ihtiyac[anahtar] = { urunId: r.hammaddeUrunId, ad: r.hammaddeAd, renk: etkinRenk, beden: r.beden, birim: hammaddeBirimi(r.hammaddeUrunId, stok, r.birim), miktar: 0 };
-                    }
-                    ihtiyac[anahtar].miktar = stokYuvarla(ihtiyac[anahtar].miktar + receteTuketimi(r.miktar, adet)); // ortak kural (050, v1.744.128)
-                });
-                Object.values(ihtiyac).forEach((h) => {
-                    if (!(h.miktar > 0))
-                        return;
-                    // AYNI ÜRETİM İÇİN İKİNCİ KEZ REZERVASYON YAZILMAZ.
-                    //
-                    // Bildirilen belirti: bir malzemenin talep listesinde AYNI sipariş dört kez, hepsi
-                    // "talep 20". Planlama aynı üretim için tekrar çalıştığında rezervasyon defterine ikinci
-                    // bir kayıt ekliyordu; talep de o kadar kat büyüyordu.
-                    //
-                    // Anahtar (üretim no + malzeme): bir üretimin bir malzemeye ihtiyacı TEK bir taleptir.
-                    // Miktar değiştiyse doğru davranış eskisini güncellemek olurdu; ama planlama miktarı
-                    // yeniden hesapladığı için ikinci yazımı ATLAMAK yeterli — eski kayıt zaten aynı hesabın
-                    // sonucu. Kullanıcı üretimi değiştirdiyse planlamayı temizleyip yeniden planlıyor.
-                    const zatenVar = [...(stokRezervasyonlari || []), ...yeniStokRez].some((r) => r.uretimNo === u.siparisNo && r.urunId === h.urunId && r.renk === h.renk && r.beden === h.beden);
-                    if (zatenVar)
-                        return;
-                    // Rezervasyon TAM İHTİYAÇ kadar yazılır — stokta olan kadarıyla SINIRLANMAZ.
-                    //
-                    // Rezervasyon bir TALEPTİR: "bu sipariş bu malzemeden şu kadar isteyecek". Talebi stokla
-                    // kısmak, mevcut olmayanı hiç talep etmemek demekti; o zaman açık ihtiyaç görünmez ve
-                    // satın alma neye göre yapılacağını bilemezdi.
-                    //
-                    // Stokun yetip yetmediği AYRI bir hesaptır (bkz. rezervasyonKarsilama): talepler stoğa
-                    // tarih sırasıyla dağıtılır, karşılanamayan kısım "açık" olarak kalır ve satın almayı o
-                    // sayı yönlendirir.
-                    yeniStokRez.push({
-                        id: uid("srez"),
-                        urunId: h.urunId, urunAd: h.ad, renk: h.renk, beden: h.beden, birim: h.birim,
-                        siparisId: satisSiparisId, siparisNo: satisSiparis.siparisNo,
-                        uretimNo: u.siparisNo,
-                        miktar: h.miktar, tuketilen: 0,
-                        tarih: new Date().toISOString(),
-                    });
-                });
-            });
             if (yeniStokRez.length > 0) {
                 // GÜNCEL LİSTEYE EKLENİR (v1.713.0): kapanıştaki `stokRezervasyonlari` bayat olabilir (az önce silinen üretimin
                 // satırlarını hâlâ taşır) ve bütün liste yazıldığı için silinen rezervasyonu buluta geri getirirdi.
@@ -19886,50 +20355,7 @@ function usePlanlama(d) {
                     return nextStokRez;
                 });
             }
-            // ÖNEMLİ: bir kalemin SADECE BİR KISMI planlanmışsa (örn. 2 çiftlik bir kalemin 1 çifti üretime
-            // verildiyse), o kalemi OLDUĞU GİBİ "planlandı" işaretlemek YANLIŞTIR — geri kalan (planlanmamış)
-            // miktar sessizce kaybolur, bir daha planlanamaz hale gelir. Bunun yerine kalem İKİYE BÖLÜNÜR:
-            // planlanan miktar kadar bir kalem (planlama dolu) + kalan miktar kadar YENİ bir kalem (planlama
-            // boş, hâlâ "bekleyen" listesinde görünmeye devam eder).
-            const girdiMiktarlari = {}; // kalemId -> bu çağrıda planlanan miktar
-            girdiListesi.forEach((g) => {
-                const k = satisSiparis.kalemler.find((x) => x.id === g.kalemId);
-                if (!k)
-                    return;
-                const kalanOncesi = k.miktar - (k.karsilanan || 0);
-                const planlanan = g.miktar != null ? Math.min(g.miktar, kalanOncesi) : kalanOncesi;
-                if (planlanan > 0)
-                    girdiMiktarlari[g.kalemId] = planlanan;
-            });
-            const nextSiparisler = prevSiparisler.map((s) => {
-                if (s.id !== satisSiparisId)
-                    return s;
-                const yeniKalemler = [];
-                s.kalemler.forEach((k) => {
-                    const uretimNo = referanslar[k.id];
-                    const planlananMiktar = girdiMiktarlari[k.id];
-                    if (!uretimNo || !planlananMiktar) {
-                        yeniKalemler.push(k);
-                        return;
-                    }
-                    const kalanOncesi = k.miktar - (k.karsilanan || 0);
-                    if (planlananMiktar >= kalanOncesi) {
-                        // Kalemin TÜM kalan miktarı planlandı — bölmeye gerek yok, doğrudan işaretle.
-                        yeniKalemler.push({ ...k, planlama: { tip: "Üretim", referansNo: uretimNo } });
-                    }
-                    else {
-                        // KISMİ planlama: kalemi ikiye böl. İlk parça (planlananMiktar kadar) planlanmış sayılır;
-                        // ikinci parça (kalan fark) YENİ bir kalem olarak, planlanmamış şekilde eklenir — böylece
-                        // "Tedarik Planlama" ekranında hâlâ bekleyen olarak görünüp AYRICA planlanabilir. Orijinal
-                        // kalemde ZATEN teslim alınmış (karsilanan) bir miktar varsa, bu bilgi İLK (planlanan)
-                        // parçaya aktarılır — planlananMiktar zaten "karşılanmamış" kısımdan hesaplandığı için bu
-                        // tutarlıdır; ikinci (yeni ayrılan, henüz hiç planlanmamış) parça her zaman karsilanan=0'dır.
-                        yeniKalemler.push({ ...k, miktar: planlananMiktar + (k.karsilanan || 0), planlama: { tip: "Üretim", referansNo: uretimNo } });
-                        yeniKalemler.push({ ...k, id: uid("kalem"), miktar: k.miktar - planlananMiktar - (k.karsilanan || 0), karsilanan: 0, planlama: null });
-                    }
-                });
-                return { ...s, kalemler: yeniKalemler };
-            });
+            const nextSiparisler = prevSiparisler.map((s) => (s.id !== satisSiparisId ? s : { ...s, kalemler: yeniKalemler }));
             yazimiIzle(tabloYaz("siparis:data", "siparisler", nextSiparisler), "Siparişler", nextSiparisler);
             showToast(yeniUretimler.length === 1
                 ? `${yeniUretimler[0].siparisNo} üretim siparişi oluşturuldu`
@@ -19937,7 +20363,7 @@ function usePlanlama(d) {
             return nextSiparisler;
         });
         return true;
-    }, [uretim, stok, tanimlar, siparisler, stokRezervasyonlari, showToast, cop]);
+    }, [uretim, stok, tanimlar, siparisler, stokRezervasyonlari, showToast, cop, uretimPlaniSunucuyaKaydet]);
     // Bir veya birden fazla kalemi (farklı renk/beden dahil) TEK bir Alış siparişinde, seçilen TEK tedarikçiye planlar.
     // girdiler: kalemId string dizisi (kalan tam miktar) YA DA {kalemId, miktar} çiftleri (özel adet).
     // `secenek.ayriAyri` (v1.532.0 — toplu planlama, kullanıcı: "20 alış siparişini tek tedarikçiden WhatsApp'tan
@@ -33794,7 +34220,7 @@ function AtolyeUygulamasi() {
                             }, showToast: showToast, onVeritabaniSifirla: veritabaniSifirla, supabaseBagli: supabaseAcikMi(), gocDurumu: gocDurumu, onSupabaseyeGoc: supabaseyeGoc, onDefterTopluOnar: defterTopluOnar, onHammaddeRenkAdDegistir: hammaddeRenkAdDegistir, onMamulRenkleriniKodla: mamulRenkleriniKodla, onOlcuAdDegistir: olcuAdDegistir, onOzelKodBirlestir: ozelKodAlanlariniBirlestirYaz, stok: stok, cariler: cariler, siparisler: siparisler, aktifKullanici: aktifKullanici, MODULLER: MODULLER, MODUL_ADLARI: MODUL_ADLARI, onJsonYedekle: verileriJsonYedekle, onJsonGeriYukle: jsonDosyasindanGeriYukle, onExcelAktar: verileriExcelAktar, sonYedekTarihi: sonYedekTarihi, onSimdiYedekle: () => otomatikYedekAl(false), onYedektenGeriYukle: yedektenGeriYukle, cop: cop, onCopGeriYukle: coptanGeriYukle, onCopKaliciSil: coptanKaliciSil, onCopBosalt: copuBosalt })),
                     tab === "modelhane" && (React.createElement(ModelhaneModule, { receteSablonlari: tanimlar.receteSablonlari || [], onReceteSablonuKaydet: receteSablonuKaydet, stok: stok, kurlar: muhasebe.kurlar || {}, cariler: cariler, kurGecmisi: muhasebe.kurGecmisi, onNumuneUret: numuneUret, modeller: modeller, onSave: saveModeller, onKoleksiyonaAl: modeliKoleksiyonaAl, onNumuneUretimi: numuneUretimiAc, showToast: showToast, kullaniciYetkisiVar: kullaniciYetkisiVar })),
                     React.createElement(GizliModul, { aktif: tab === "stok" || tab === "mamulstok" },
-                        React.createElement(StokModule, { kapsam: stokKapsamRef.current, kurlar: muhasebe.kurlar || {}, kurGecmisi: muhasebe.kurGecmisi, onFiseGitNo: fiseGit, stokRezervasyonlari: stokRezervasyonlariGecerli, stokRezervasyonlari: stokRezervasyonlariGecerli, tumSiparisler: siparisler, hedefUrunId: stokHedefUrunId, hedefSekme: stokHedefSekme, onHedefTuketildi: () => { setStokHedefUrunId(null); setStokHedefSekme(null); }, donusHedefi: donusHedefi, onDonusYap: donusYap, items: stok, onSave: saveStok, showToast: showToast, tanimlar: tanimlar, onGoToTanimlar: () => setTab("tanimlar"), cariler: cariler, onCariHareket: addCariHareketFromStok, onStokFisiKes: stokFisiKes, onGoToCari: cariyeGit, onRemoveHareketGlobal: removeHareketEverywhere, siparisler: siparisler, uretim: uretim, onGoToSiparis: sipariseGit, onSiparisPenceresiAc: siparisPenceresiAc, onGoToUretim: (uretimId) => { setUretimHedefId(uretimId || null); setTab("uretim"); }, onYeniRenkKaydet: yeniRenkKaydet, onBarkodTamamla: urunBarkodunuTamamla, onHizliCariEkle: hizliCariEkle, onRenkleriTipeBagla: renkleriTipeBagla, onYeniMalzemeTipiKaydet: yeniMalzemeTipiKaydet, onYeniOlcuKaydet: yeniOlcuKaydet, onReceteSablonuKaydet: receteSablonuKaydet, onYeniMamulTipiKaydet: yeniMamulTipiKaydet, onCevirilerKaydet: (c) => tanimlarKodluYaz({ ...tanimlar, ceviriler: c }), onSiteGruplariKaydet: (g) => tanimlarKodluYaz({ ...tanimlar, siteGruplari: g }), onYeniOzelKodAlani: yeniOzelKodAlaniKaydet, onFiyatGrubuMarj: fiyatGrubuMarjKaydet, onKombinasyonOlustur: kombinasyonOlusturGlobal, onMamulRenkEtiketleri: mamulRenkEtiketleri, onAsortiOlustur: asortiOlustur, kullaniciYetkisiVar: kullaniciYetkisiVar, onayIste: onayIste, onCopaAt: copaAt, onPencereAc: pencereAc, aktifPencereId: aktifPencereId, onPencereKapat: pencereKapat, onPencereKucult: pencereKucult, 
+                        React.createElement(StokModule, { koliler: koliler, kapsam: stokKapsamRef.current, kurlar: muhasebe.kurlar || {}, kurGecmisi: muhasebe.kurGecmisi, onFiseGitNo: fiseGit, stokRezervasyonlari: stokRezervasyonlariGecerli, stokRezervasyonlari: stokRezervasyonlariGecerli, tumSiparisler: siparisler, hedefUrunId: stokHedefUrunId, hedefSekme: stokHedefSekme, onHedefTuketildi: () => { setStokHedefUrunId(null); setStokHedefSekme(null); }, donusHedefi: donusHedefi, onDonusYap: donusYap, items: stok, onSave: saveStok, showToast: showToast, tanimlar: tanimlar, onGoToTanimlar: () => setTab("tanimlar"), cariler: cariler, onCariHareket: addCariHareketFromStok, onStokFisiKes: stokFisiKes, onGoToCari: cariyeGit, onRemoveHareketGlobal: removeHareketEverywhere, siparisler: siparisler, uretim: uretim, onGoToSiparis: sipariseGit, onSiparisPenceresiAc: siparisPenceresiAc, onGoToUretim: (uretimId) => { setUretimHedefId(uretimId || null); setTab("uretim"); }, onYeniRenkKaydet: yeniRenkKaydet, onBarkodTamamla: urunBarkodunuTamamla, onHizliCariEkle: hizliCariEkle, onRenkleriTipeBagla: renkleriTipeBagla, onYeniMalzemeTipiKaydet: yeniMalzemeTipiKaydet, onYeniOlcuKaydet: yeniOlcuKaydet, onReceteSablonuKaydet: receteSablonuKaydet, onYeniMamulTipiKaydet: yeniMamulTipiKaydet, onCevirilerKaydet: (c) => tanimlarKodluYaz({ ...tanimlar, ceviriler: c }), onSiteGruplariKaydet: (g) => tanimlarKodluYaz({ ...tanimlar, siteGruplari: g }), onYeniOzelKodAlani: yeniOzelKodAlaniKaydet, onFiyatGrubuMarj: fiyatGrubuMarjKaydet, onKombinasyonOlustur: kombinasyonOlusturGlobal, onMamulRenkEtiketleri: mamulRenkEtiketleri, onAsortiOlustur: asortiOlustur, kullaniciYetkisiVar: kullaniciYetkisiVar, onayIste: onayIste, onCopaAt: copaAt, onPencereAc: pencereAc, aktifPencereId: aktifPencereId, onPencereKapat: pencereKapat, onPencereKucult: pencereKucult, 
                             // Şeritteki ürün sekmeleri — Stok modülü hangi kartları kurulu tutacağını buradan
                             // okuyor (bkz. StokModule, "tek kaynak").
                             acikUrunIdleri: acikUrunIdleri })),
@@ -40263,7 +40689,7 @@ function BagimsizStokGirisiFormu({ items, asortiler, onKaydet, onAsortiOlustur, 
         renk && (React.createElement(Field, { label: "Not (opsiyonel)" },
             React.createElement("input", { value: not, onChange: (e) => setNot(e.target.value), placeholder: "\u00D6rn. Say\u0131m d\u00FCzeltmesi, numune, fire\u2026", style: inputStyle })))));
 }
-function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onReceteSablonuKaydet, kurlar, kurGecmisi, onFiseGitNo, hedefUrunId, hedefSekme, onHedefTuketildi, donusHedefi, onDonusYap, stokRezervasyonlari, tumSiparisler, items, onSave, showToast, tanimlar, onGoToTanimlar, cariler, onCariHareket, onGoToCari, onRemoveHareketGlobal, siparisler, uretim, onGoToSiparis, onSiparisPenceresiAc, onGoToUretim, onCopaAt, onYeniRenkKaydet, onBarkodTamamla, onRenkleriTipeBagla, onHizliCariEkle, onYeniMalzemeTipiKaydet, onYeniOlcuKaydet, onYeniMamulTipiKaydet, onYeniOzelKodAlani, onKombinasyonOlustur, onMamulRenkEtiketleri, onAsortiOlustur, kullaniciYetkisiVar, onayIste, onPencereAc, aktifPencereId, onPencereKapat, onPencereKucult, acikUrunIdleri, onCevirilerKaydet, onSiteGruplariKaydet }) {
+function StokModule({ koliler, onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onReceteSablonuKaydet, kurlar, kurGecmisi, onFiseGitNo, hedefUrunId, hedefSekme, onHedefTuketildi, donusHedefi, onDonusYap, stokRezervasyonlari, tumSiparisler, items, onSave, showToast, tanimlar, onGoToTanimlar, cariler, onCariHareket, onGoToCari, onRemoveHareketGlobal, siparisler, uretim, onGoToSiparis, onSiparisPenceresiAc, onGoToUretim, onCopaAt, onYeniRenkKaydet, onBarkodTamamla, onRenkleriTipeBagla, onHizliCariEkle, onYeniMalzemeTipiKaydet, onYeniOlcuKaydet, onYeniMamulTipiKaydet, onYeniOzelKodAlani, onKombinasyonOlustur, onMamulRenkEtiketleri, onAsortiOlustur, kullaniciYetkisiVar, onayIste, onPencereAc, aktifPencereId, onPencereKapat, onPencereKucult, acikUrunIdleri, onCevirilerKaydet, onSiteGruplariKaydet }) {
     const [showForm, setShowForm] = useState(false);
     // ARAMA KAPSAMA GÖRE AYRI (v1.596.0 — kullanıcı: "mamul arama ile stok arama aynıları kalıyor, hammadde ile ayrılsın"):
     // Stok ve Mamul Stok aynı bileşen (kapsam prop'u), tek `query` iki ekranda da görünüyordu. Metin kapsam başına tutulur.
@@ -42407,7 +42833,7 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
                                 React.createElement(X, { size: 16 }),
                                 " Kapat"))),
                     React.createElement("div", { style: { padding: "12px 16px 16px", flex: 1, overflowY: "auto", minWidth: 0 } },
-                        React.createElement(ProductMatrixCard, { kurlar: kurlar, kurGecmisi: kurGecmisi, tanimlarAylikUretimHedefi: tanimlar.aylikUretimHedefi, tanimlarGenelGiderler: tanimlar.genelGiderler, onFiseGitNo: onFiseGitNo, asortiler: tanimlar.asortiler || [], 
+                        React.createElement(ProductMatrixCard, { koliler: koliler, kurlar: kurlar, kurGecmisi: kurGecmisi, tanimlarAylikUretimHedefi: tanimlar.aylikUretimHedefi, tanimlarGenelGiderler: tanimlar.genelGiderler, onFiseGitNo: onFiseGitNo, asortiler: tanimlar.asortiler || [], 
                             // key'e hedef sekme dahil: aynı ürün zaten açıkken tekrar "Reçeteyi aç" denirse
                             // bileşen yeniden kurulur ve istenen sekme uygulanır. Aksi halde başlangıç değeri
                             // yalnızca ilk kurulumda okunduğu için ikinci yönlendirme etkisiz kalırdı.
@@ -43657,8 +44083,12 @@ function ReceteRenkArama({ hammaddeId, yr, onSec, onKapat, secili, kullanilmaz }
             React.createElement("input", { type: "color", value: renkKodu, title: "G\u00F6r\u00FCn\u00FCm rengi", "data-recete-renk-yeni-hex": "1", onChange: (e) => setRenkKodu(e.target.value), style: { width: 28, height: 24, padding: 0, border: "1px solid var(--erp-border)", borderRadius: 4 } }))),
         t && !tam && !renksizKart && React.createElement("span", { style: { fontSize: 11, color: "var(--erp-text-3)" } }, "Tan\u0131mlar'a ortak renk olarak eklenir (renk kodu, barkod kodu otomatik), hammadde stok kart\u0131na da a\u00E7\u0131l\u0131r.")));
 }
-function ProductMatrixCard({ tanimlarTum, onKapasiteKaydet, kurlar, kurGecmisi, receteSablonlari, onReceteSablonuKaydet, tanimlarAylikUretimHedefi, tanimlarGenelGiderler, onFiseGitNo, product, tanimlarRenkler, tanimlarBedenler, tanimlarBedenGruplari, onYeniOlcuKaydet, onYeniOzelKodAlani, onFiyatGrubuMarj, onDefterDuzeltmeYaz, baslangicSekme, stokRezervasyonlari, tumSiparisler, onAddRenk, onAddBeden, onRemoveRenk, onRemoveBeden, onRemoveProduct, onPasifDegistir, renksizAtamaDurumu, onRenksizeRenkAta, onTeknikCizimEkle, onTeknikCizimSil, onTeknikCizimGuncelle, onTeknikNotChange, onTeknikCizimAc, onRenkResmiChange, onRenkResmiRemove, onKategoriChange, onKapakResmiChange, cariler, onGoToCari, onRemoveHareketGlobal, onEkFiyatEkle, onEkFiyatSil, tumUrunler, onKullanilanUrunAc, onHizliCariEkle, onHizliHammaddeEkle, onReceteSilToplu, onReceteGrubuGuncelle: receteGrubuGuncelleHam, onProsesUcretGuncelle, tanimlarProsesler, tanimlarAraProsesler, tanimlarBirimler, tanimlarHammaddeTipleri, onUrunGuncelle, onMinStokGuncelle, baslangicAcik, siparisler, uretim, onGoToSiparis, onSiparisPenceresiAc, onGoToUretim, tanimlarOzelKodAlanlari, tanimlarKombinasyonlar, onYeniRenkKaydet, onBarkodTamamla, onRenkleriTipeBagla, firmaBilgileri, tanimlarFiyatGruplari, onPencereAc, onKombinasyonOlustur, onGoToUrun, showToast, asortiler, tanimlarCeviriler, onCevirilerKaydet, tanimlarSiteGruplari, onSiteGruplariKaydet }) {
+function ProductMatrixCard({ tanimlarTum, onKapasiteKaydet, kurlar, kurGecmisi, receteSablonlari, onReceteSablonuKaydet, tanimlarAylikUretimHedefi, tanimlarGenelGiderler, onFiseGitNo, product, tanimlarRenkler, tanimlarBedenler, tanimlarBedenGruplari, onYeniOlcuKaydet, onYeniOzelKodAlani, onFiyatGrubuMarj, onDefterDuzeltmeYaz, baslangicSekme, stokRezervasyonlari, tumSiparisler, onAddRenk, onAddBeden, onRemoveRenk, onRemoveBeden, onRemoveProduct, onPasifDegistir, renksizAtamaDurumu, onRenksizeRenkAta, onTeknikCizimEkle, onTeknikCizimSil, onTeknikCizimGuncelle, onTeknikNotChange, onTeknikCizimAc, onRenkResmiChange, onRenkResmiRemove, onKategoriChange, onKapakResmiChange, cariler, onGoToCari, onRemoveHareketGlobal, onEkFiyatEkle, onEkFiyatSil, tumUrunler, onKullanilanUrunAc, onHizliCariEkle, onHizliHammaddeEkle, onReceteSilToplu, onReceteGrubuGuncelle: receteGrubuGuncelleHam, onProsesUcretGuncelle, tanimlarProsesler, tanimlarAraProsesler, tanimlarBirimler, tanimlarHammaddeTipleri, onUrunGuncelle, onMinStokGuncelle, baslangicAcik, siparisler, uretim, onGoToSiparis, onSiparisPenceresiAc, onGoToUretim, tanimlarOzelKodAlanlari, tanimlarKombinasyonlar, onYeniRenkKaydet, onBarkodTamamla, onRenkleriTipeBagla, firmaBilgileri, tanimlarFiyatGruplari, onPencereAc, onKombinasyonOlustur, onGoToUrun, showToast, koliler, asortiler, tanimlarCeviriler, onCevirilerKaydet, tanimlarSiteGruplari, onSiteGruplariKaydet }) {
     const [open, setOpen] = useState(!!baslangicAcik);
+    // Hammadde kartının "Stok durumu" sekmesi için ortak ihtiyaç (6 Aralık, inceleme 401-B4). Yalnız kart AÇIKKEN hesaplanır: liste her
+    // ürün için bu bileşeni çizer, kapalı kartta bütün siparişleri taramak gereksiz yük olurdu.
+    const kartOrtakIhtiyac = useMemo(() => (open && product.kategori !== "Mamul"
+        ? ortakIhtiyacHesapla(tumSiparisler || [], tumUrunler || [], uretim || [], stokRezervasyonlari || [], koliler || []) : null), [open, product.kategori, tumSiparisler, tumUrunler, uretim, stokRezervasyonlari, koliler]);
     const [urunSagMenu, setUrunSagMenu] = useState(null);
     // Sitede görünen adların çevirisi (v1.651.0, 268): sağ tık › "Çeviriler".
     const [ceviriAcik, setCeviriAcik] = useState(false);
@@ -45325,7 +45755,8 @@ function ProductMatrixCard({ tanimlarTum, onKapasiteKaydet, kurlar, kurGecmisi, 
                     { id: "stokDurumu", ad: "Stok durumu", icerik: (React.createElement(React.Fragment, null, (() => {
                             const satirlar = [];
                             (product.variants || []).forEach((v) => {
-                                const d = stokDurumu(product.id, v.renk, v.beden, tumSiparisler, stokRezervasyonlari, [product]);
+                                // ORTAK ÇEKİRDEK (6 Aralık, inceleme 401-B4): Rezervasyon deposu / MRP ile aynı talep sınırı (`ihtiyac`).
+                                const d = stokDurumu(product.id, v.renk, v.beden, tumSiparisler, stokRezervasyonlari, [product], kartOrtakIhtiyac);
                                 // Hareketsiz varyantları gizle: ne stok, ne talep, ne yoldaki alım varsa satır boş olur.
                                 if (d.stok === 0 && d.toplamTalep === 0 && d.yoldaSerbest === 0 && d.yoldaRezerve === 0)
                                     return;
@@ -51984,7 +52415,9 @@ function hammaddeRezervasyonDagit(kaynaklar, miktar) {
             index[k.siparisId] = { siparisId: k.siparisId, siparisNo: k.siparisNo, ihtiyac: 0 };
             sirali.push(index[k.siparisId]);
         }
-        index[k.siparisId].ihtiyac += (k.hammaddeMiktar != null ? k.hammaddeMiktar : k.adet) || 0;
+        // NET AÇIK (6 Aralık, inceleme 401-B1): kaynak `netMiktar` taşıyorsa (MRP, 056 dağıtımından) o kullanılır — defterden ayrılmış,
+        // yolda ya da serbest stoktan karşılanan kısım ikinci kez alış rezervasyonu almaz. Taşımayan eski çağıran brüt payla devam eder.
+        index[k.siparisId].ihtiyac += (k.netMiktar != null ? k.netMiktar : k.hammaddeMiktar != null ? k.hammaddeMiktar : k.adet) || 0;
     });
     let kalan = m;
     const cikan = [];
@@ -52251,12 +52684,14 @@ function mrpHesapla(siparisler, stok, uretim, sadeceUretimPlanli, kurlar, stokRe
             if (t.tur === "emir") {
                 const u = (uretim || []).find((x) => String(x.siparisNo) === String(t.uretimNo)) || {};
                 kaynaklar.push({ siparisId: null, siparisNo: null, urunAd: u.model || "", kalemRenk: u.renk || "", kalemBeden: "", adet: u.adet || 0,
-                    hammaddeMiktar: t.ihtiyac, planliMi: true, planTipi: "Üretim", uretimSiparisNo: t.uretimNo, siparissizEmir: true });
+                    hammaddeMiktar: t.ihtiyac, netMiktar: t.net, planliMi: true, planTipi: "Üretim", uretimSiparisNo: t.uretimNo, siparissizEmir: true });
                 return;
             }
             // Kalem payı çekirdekten (056): yalnız bu hammaddeyi gerçekten doğuran kalemler kaynak olur (satın alınan ürün,
             // ürün stoğundan karşılanan, sevk edilmiş kalem kaynak listesine girmez).
             const s = satisById.get(t.siparisId) || { kalemler: [] };
+            // Net açık kalemlere brüt pay oranında bölünür (alış rezervasyonu siparişe yazılır; kalem dağılımı yalnız gösterim).
+            const netOran = t.ihtiyac > 0 ? (t.net || 0) / t.ihtiyac : 0;
             Object.entries(t.kalemPay || {}).forEach(([kid, pay]) => {
                 if (!(pay > 0))
                     return;
@@ -52264,7 +52699,7 @@ function mrpHesapla(siparisler, stok, uretim, sadeceUretimPlanli, kurlar, stokRe
                 if (!k)
                     return;
                 kaynaklar.push({ siparisId: s.id, siparisNo: s.siparisNo, urunAd: k.urunAd, kalemRenk: k.renk, kalemBeden: k.beden,
-                    adet: (k.miktar || 0) - (k.karsilanan || 0), hammaddeMiktar: pay, planliMi: !!k.planlama, planTipi: k.planlama ? k.planlama.tip : null,
+                    adet: (k.miktar || 0) - (k.karsilanan || 0), hammaddeMiktar: pay, netMiktar: stokYuvarla(pay * netOran), planliMi: !!k.planlama, planTipi: k.planlama ? k.planlama.tip : null,
                     uretimSiparisNo: k.planlama && k.planlama.tip === "Üretim" ? k.planlama.referansNo : null });
             });
         });
@@ -53927,6 +54362,9 @@ function depoOkutSonucu(kod, { stok, siparisler, uretim, koliler, cariler, stokR
         : seviye === "asorti" ? (cozum.dagilim || []).map((d) => d.beden)
             : [];
     const mamulMu = urun.kategori === "Mamul";
+    // ORTAK ÇEKİRDEK (6 Aralık, inceleme 401-B4): hammadde hücresinin rezerve / serbest değeri Rezervasyon deposu ve MRP ile AYNI
+    // hesaptan (defter talebi sahibinin kalan ihtiyacıyla sınırlı). Eskiden `ihtiyac` verilmiyordu: talep = defter kalanı.
+    const ortakIhtiyac = mamulMu ? null : ortakIhtiyacHesapla(siparisler || [], stok || [], uretim || [], stokRezervasyonlari || [], koliler || []);
     const bolumler = renkler.map((renk) => {
         const varyantlar = (urun.variants || []).filter((v) => v.renk === renk);
         const bedenler = bedenSirala(varyantlar.map((v) => v.beden));
@@ -53941,7 +54379,7 @@ function depoOkutSonucu(kod, { stok, siparisler, uretim, koliler, cariler, stokR
             return { renk, hucreler, belirsizVar, toplam: satir ? satir.toplam : null };
         }
         const hucreler = bedenler.map((b) => {
-            const d = stokDurumu(urun.id, renk, b, siparisler, stokRezervasyonlari, stok);
+            const d = stokDurumu(urun.id, renk, b, siparisler, stokRezervasyonlari, stok, ortakIhtiyac);
             return { beden: b, stok: d.stok, rezerve: d.rezerve, serbest: d.serbest, yolda: d.yoldaToplamAlim };
         });
         return { renk, hucreler };
@@ -55046,7 +55484,8 @@ function SiparisPlanlamaSekmesi({ siparisler, stok, cariler, uretim, asortiler, 
         .filter((k) => k.miktar - (k.karsilanan || 0) > 0 && !k.planlama).map((k) => `${k.urunId}|${k.renk}`)))
         .map((ur) => { const [urunId, renk] = ur.split("|"); return { siparisId: s.id, urunId, renk }; }));
     const seciliSatirlar = tumSatirlar.filter(seciliMi);
-    const topluUret = () => {
+    // SONUÇ BEKLENİR (v1.744.209): bulutta planlama sunucu işlemidir (078) — siparişler sırayla, biri reddedilirse sonrakiler açılmaz.
+    const topluUret = async () => {
         const sipBazli = {};
         // Satın alınan ürünlerin satırları Satınalma paneline (tedarikçi orada); geri kalanı üretime. Biri bile üretim kapısına
         // takılsaydı toplu işlemin TAMAMI açılmazdı (078) — satın alınan ürün yüzünden diğer modeller de beklemesin.
@@ -55057,7 +55496,7 @@ function SiparisPlanlamaSekmesi({ siparisler, stok, cariler, uretim, asortiler, 
             const s = bekleyenSiparisler.find((y) => y.id === sid);
             const kalemIdler = s.kalemler.filter((k) => k.miktar - (k.karsilanan || 0) > 0 && !k.planlama
                 && satirlar.some((x) => x.urunId === k.urunId && x.renk === k.renk)).map((k) => k.id);
-            if (kalemIdler.length && onPlanlaUretim(sid, kalemIdler) === false)
+            if (kalemIdler.length && (await onPlanlaUretim(sid, kalemIdler)) === false)
                 break;
             acilan += satirlar.length;
         }
@@ -66408,7 +66847,10 @@ function prosesAdimKalani(o, proses) {
     Object.entries(d.bedenler).forEach(([beden, b]) => {
         toplamHedef += b.hedef;
         tamirBekleyen += b.tamirBekleyen;
-        const k = adim.araProsesMi ? (adim.tamamlandiMi || (adim.atamalar || []).length > 0 ? 0 : b.hedef) : b.kalan;
+        // Asıl adım: verilmemiş iş + bu adımdan ÖNCEKİ bir adıma tamire dönmüş çift (orada onarılıp buraya yeniden verilecek; 075
+        // `adimBedenDurumu` ile aynı — 6 Aralık, inceleme 403-1). Aynı adıma dönen tamir `tamirBekleyen`de ayrı kalır.
+        const k = adim.araProsesMi ? (adim.tamamlandiMi || (adim.atamalar || []).length > 0 ? 0 : b.hedef)
+            : Math.max(0, Math.min(b.hedef, b.hedef - b.islenen + b.geriTamir) - b.acik);
         if (k > 0) {
             kalanBedenler[beden] = k;
             kalan += k;
@@ -66446,8 +66888,10 @@ function prosesAdimKalani(o, proses) {
             const sb = son.bedenler[beden], bu = d.bedenler[beden];
             if (!sb || !bu)
                 return;
-            const gecen = Math.max(0, sb.islenen - sb.hurda);
-            hazirAdet += Math.max(0, Math.min(k, gecen - bu.islenen - bu.acik));
+            // Geçen = önceki adımın SAĞLAM teslimi (tamir işlerininki dahil) — 075 `oncekiAdimdanMevcutBedenler` ile aynı; tamire ayrılan
+            // çift geçmiş sayılmaz (6 Aralık, inceleme 403-2). Bu adımda tüketilen: işlenen − önceki adıma geri dönen tamir + açık iş.
+            const gecen = sb.saglam;
+            hazirAdet += Math.max(0, Math.min(k, gecen - (bu.islenen - bu.geriTamir) - bu.acik));
         });
     }
     const kismi = kalan > 0 && kalan < toplamHedef;
@@ -74685,13 +75129,14 @@ function PlanlamaBolumu({ siparis, stok, cariler, tumSiparisler, uretimSiparisle
     else
         delete y[anahtar]; return y; });
     const tedarikcilerToplu = (cariler || []).filter((c) => (c.tip === "Tedarikçi" || c.tip === "Her İkisi") && !c.pasif);
-    function topluGonder(tip) {
+    // Üretim sonucu BEKLENİR (v1.744.209): bulutta sunucu işlemi; reddedilirse seçim ve form korunur.
+    async function topluGonder(tip) {
         const girdiler = seciliSatirlar.flatMap((x) => x.kalemler.map((k) => ({ kalemId: k.id, miktar: k.miktar - (k.karsilanan || 0) })));
         if (girdiler.length === 0)
             return;
         // Reçete onay kapısı (v1.634.0) üretimi reddederse seçim korunur.
         if (tip === "Uretim") {
-            if (onPlanlaUretim(siparis.id, girdiler) === false)
+            if ((await onPlanlaUretim(siparis.id, girdiler)) === false)
                 return;
         }
         else {
@@ -75111,7 +75556,7 @@ function PlanlamaSatiri({ grup, siparis, stok, cariler, tumSiparisler, uretimSip
                     React.createElement("option", { value: "" }, "Tedarik\u00E7i se\u00E7in\u2026"),
                     tedarikciler.filter((c) => !c.pasif).map((c) => React.createElement("option", { key: c.id, value: c.id }, c.unvan))))) : (React.createElement("div", { style: { fontSize: 11, color: "var(--erp-warn)", marginBottom: 8 } }, "Kay\u0131tl\u0131 tedarik\u00E7i yok \u2014 \u00F6nce Cari ekran\u0131ndan ekleyin."))),
             React.createElement("div", { style: { display: "flex", gap: 6 } },
-                React.createElement("button", { className: "btn-primary", style: { padding: "5px 10px", fontSize: 11 }, disabled: !formAcikMi || (Object.values(kalemTipleri).includes("Satınalma") && !cariId), onClick: () => {
+                React.createElement("button", { className: "btn-primary", style: { padding: "5px 10px", fontSize: 11 }, disabled: !formAcikMi || (Object.values(kalemTipleri).includes("Satınalma") && !cariId), onClick: async () => {
                         // Kalemler TİPE göre ikiye ayrılır — her grup için AYRI AYRI (varsa) planlama çağrısı
                         // yapılır. Bu, "Kırmızı Üretim'e, Siyah Satınalma'ya" gibi karışık bir onayı TEK
                         // tıklamada, doğru şekilde ikiye bölerek işler.
@@ -75125,12 +75570,14 @@ function PlanlamaSatiri({ grup, siparis, stok, cariler, tumSiparisler, uretimSip
                             .filter((g) => g.miktar > 0);
                         if (uretimGirdileri.length === 0 && satinalmaGirdileri.length === 0)
                             return;
+                        // Tedarikçi bekleme ÖNCESİ alınır (v1.744.209): üretim sunucuya yazılırken seçim değişirse alış yine tıklanan anın tedarikçisine.
+                        const secilenCariId = cariId;
                         // Reçete onay kapısı (v1.634.0) reddederse hiçbir şey yapılmaz: satın alma yarısı da açılmasın,
                         // girilen miktarlar kalsın.
-                        if (uretimGirdileri.length > 0 && onPlanlaUretim(siparis.id, uretimGirdileri) === false)
+                        if (uretimGirdileri.length > 0 && (await onPlanlaUretim(siparis.id, uretimGirdileri)) === false)
                             return;
                         if (satinalmaGirdileri.length > 0)
-                            onPlanlaSatinAlma(siparis.id, satinalmaGirdileri, cariId);
+                            onPlanlaSatinAlma(siparis.id, satinalmaGirdileri, secilenCariId);
                         setKalemTipleri({});
                         setMiktarlar({});
                         setCariId("");
@@ -80745,7 +81192,7 @@ class HataKalkani extends React.Component {
       style: { padding: 24, fontFamily: "ui-monospace, monospace", background: "#FCE7DA",
                color: "#7A3B22", minHeight: "100vh", whiteSpace: "pre-wrap", lineHeight: 1.6 }
     },
-      React.createElement("h2", { style: { marginTop: 0, color: "#B85C2E" } }, "Uygulama durdu (s\u00FCr\u00FCm 1.744.198)"),
+      React.createElement("h2", { style: { marginTop: 0, color: "#B85C2E" } }, "Uygulama durdu (s\u00FCr\u00FCm 1.744.209)"),
       React.createElement("p", null, "Bu ekran\u0131n g\u00F6r\u00FCnt\u00FCs\u00FCn\u00FC g\u00F6nderin. Verileriniz diskte duruyor, silinmedi."),
       React.createElement("pre", { style: { background: "#fff", padding: 12, borderRadius: 6, overflow: "auto" } },
         String(h && h.message || h) + "\n\n" + String(h && h.stack || "")),
