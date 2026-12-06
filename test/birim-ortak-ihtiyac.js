@@ -402,4 +402,48 @@ console.log("17. İade — atölyeden dönen malzeme stoğa girer, gerçekleşen
   bekle("pozitif stokta iade: stok 50 → 70, net tedarik 20 azalır (85−50=35 → 15), ihtiyaç 85 aynı", [q0.stok, q1.stok, q0.net, q1.net, q0.ihtiyac, q1.ihtiyac], [50, 70, 35, 15, 85, 85]);
 }
 
+// ---- BAĞIMSIZ İNCELEME (6 Aralık) 401-B1/B2/B3 — kart, MRP ve depo aynı sayı; alıştan sonra ikinci alım önerilmez ----
+console.log("İ1-İ3. bağımsız inceleme bulguları");
+{
+  const { stokDurumu: SD } = require("./erp.cjs");
+  const mamul = (m) => ({ id: "im", ad: "M", kategori: "Mamul", recete: [{ id: "r", mamulRenk: "S", mamulBeden: "Tüm Bedenler", hammaddeUrunId: "ih", hammaddeAd: "Deri", renk: "S", beden: "Std", miktar: 10, proses: "Kesim" }], variants: [{ renk: "S", beden: "38", miktar: m }] });
+  const hm = (m) => ({ id: "ih", ad: "Deri", kategori: "Hammadde", variants: [{ renk: "S", beden: "Std", miktar: m }], hareketler: [] });
+  const sp = (id, tarih, ek) => ({ id, siparisNo: id, tip: "Satış", durum: "Bekliyor", tarih, kalemler: [{ id: id + "k", urunId: "im", urunAd: "M", renk: "S", beden: "38", miktar: 2, karsilanan: 0, ...(ek || {}) }] });
+  // B2: defter tarihleri iç içe (A 01.11, B 02.11, A 03.11), stok 10 → depo ile kart aynı: A 5, B 5
+  {
+    const st = [mamul(0), hm(10)], S = [sp("A", "2026-12-01"), sp("B", "2026-12-02")];
+    const rez = [{ id: 1, siparisId: "A", urunId: "ih", renk: "S", beden: "Std", miktar: 5, tarih: "2026-11-01" },
+      { id: 2, siparisId: "B", urunId: "ih", renk: "S", beden: "Std", miktar: 5, tarih: "2026-11-02" },
+      { id: 3, siparisId: "A", urunId: "ih", renk: "S", beden: "Std", miktar: 5, tarih: "2026-11-03" }];
+    const o = ortakIhtiyacHesapla(S, st, [], rez, []);
+    const depo = {}; SD("ih", "S", "Std", S, rez, st, o).talepler.forEach((t) => { depo[t.siparisId] = (depo[t.siparisId] || 0) + t.karsilanan; });
+    const kart = ["A", "B"].map((x) => o.siparis(x).satirlar[0].ayrilan);
+    const mrp = mrpHesapla(S, st, [], false, {}, rez, [])[0].ayrilan;
+    bekle("İ2 iç içe defter: depo [A,B] = kart [A,B] = [5,5]; MRP ayrılan 10", [[depo.A, depo.B], kart, mrp], [[5, 5], [5, 5], 10]);
+  }
+  // B1: A defterden karşılanmış, açık B'de — alış rezervasyonu B'ye gider, alıştan sonra net 0
+  {
+    const st = [mamul(0), hm(20)], S = [sp("A", "2026-12-01"), sp("B", "2026-12-02")];
+    const rez = [{ id: 1, siparisId: "A", urunId: "ih", renk: "S", beden: "Std", miktar: 20, tarih: "2026-11-01" }];
+    const m = mrpHesapla(S, st, [], false, {}, rez, [])[0];
+    const dag = hammaddeRezervasyonDagit(m.kaynaklar, m.net);
+    bekle("İ1 net 20 → alış rezervasyonu B'ye 20 (A zaten defterden karşılandı)", dag.map((x) => [x.siparisId, x.miktar]), [["B", 20]]);
+    const S2 = [...S, { id: "al", siparisNo: "ALS", tip: "Alış", durum: "Bekliyor", kalemler: [{ id: "x", urunId: "ih", renk: "S", beden: "Std", miktar: m.net, karsilanan: 0, rezervasyonlar: dag }] }];
+    const m2 = mrpHesapla(S2, st, [], false, {}, rez, [])[0];
+    bekle("İ1 alıştan sonra MRP net 0, B kartı net 0 (ikinci alım önerilmez)", [m2.net, ortakIhtiyacHesapla(S2, st, [], rez, []).siparis("B").satirlar[0].net], [0, 0]);
+    bekle("İ1 eski çağıran (netMiktar yok) brüt payla aynen", hammaddeRezervasyonDagit([{ siparisId: "A", hammaddeMiktar: 20 }, { siparisId: "B", hammaddeMiktar: 20 }], 20).map((x) => [x.siparisId, x.miktar]), [["A", 20]]);
+  }
+  // B3: A'nın tamamlanan emrinden stoğa giren 4 çift A'nın hazır kolisinde → B serbest 4 çiftten karşılanır (koli olsun olmasın aynı)
+  {
+    const tes = { id: "aK", bedenMiktarlari: { "38": 4 }, miktar: 4, tamamlandiMi: true, fisNo: "F", sonuc: { saglam: { "38": 4 }, tamir: [], hurda: [] } };
+    const u = { id: "u1", siparisNo: "1001", urunId: "im", renk: "S", adet: 4, stogaEklendiMi: true, bedenMiktarlari: [{ beden: "38", miktar: 4 }], prosesIlerleme: [{ proses: "Kesim", tamamlandiMi: true, atamalar: [tes] }] };
+    const A = { ...sp("A", "2026-12-01", { miktar: 4, planlama: { tip: "Üretim", referansNo: "1001" } }) };
+    const B = { ...sp("B", "2026-12-02", { miktar: 4 }) };
+    const koli = { id: "k1", durum: "Hazır", siparisId: "A", uretimId: "u1", kalemler: [{ urunId: "im", renk: "S", beden: "38", adet: 4 }] };
+    const sonuc = (kl) => { const o = ortakIhtiyacHesapla([A, B], [mamul(8), hm(0)], [u], [], kl); const kd = o.siparis("B").kalemDurumu[0];
+      return [kd.uretilecek, kd.stokDokumu.ayrilmis, kd.stokDokumu.serbest, (o.siparis("B").satirlar[0] || {}).ihtiyac || 0]; };
+    bekle("İ3 koliyle de B üretilecek 0, döküm ayrılmış 4 / serbest 4, B Deri 0 (koli + stoğa giren iki kez düşülmez)", [sonuc([]), sonuc([koli])], [[0, 4, 4, 0], [0, 4, 4, 0]]);
+  }
+}
+
 process.exit(hata);

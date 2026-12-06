@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Atölye ERP 1.744.194</title>
+<title>Atölye ERP 1.744.208</title>
 <!-- KURULABİLİR UYGULAMA (24 Eylül, v1.440.0 — kullanıcı: "uygulamayı kısayol olarak nasıl
      yapacağım masaüstüne / nerede var yükleme"). Tarayıcı bir sayfayı ancak şu üçü varsa
      "kurulabilir" sayıyor: manifest + ikonlar + fetch dinleyen bir servis çalışanı. Üçü de yoktu,
@@ -2501,9 +2501,9 @@ const VIRMAN_SEBEPLERI = [
     "Hesaplar arası aktarım",
     "Kasa devri",
 ];
-const SURUM = "1.744.194";
+const SURUM = "1.744.208";
 const SURUM_TARIHI = "2026-12-06";
-const SURUM_NOTU = "Geri dönüş: 1.744.188 ile aynı kod (1.744.193 Proses Planlama kısmi iş düzeltmesi geri alındı; Proses Planlama yine adımda tek iş verilince adımı kuyruktan düşürüyor ve yükü emrin tamamından hesaplıyor). Planlama bütünlüğü (1.744.188) yerinde.";
+const SURUM_NOTU = "Geri dönüş: 1.744.205 ile aynı kod (1.744.207 Proses Planlama kısmi iş düzeltmesi geri alındı; Proses Planlama yine adımda tek iş verilince adımı kuyruktan düşürüyor ve yükü emrin tamamından hesaplıyor). Planlama bütünlüğü (1.744.205) yerinde.";
 // ================= SÜRÜM GEÇMİŞİ (23 Eylül, v1.421.0) =================
 // Kullanıcı: "Bundan sonra sürümlerde yaptığımız değişiklikleri sürüm geçmişine not edelim;
 // kullanıcılar bilgilensin. Tanımlar'da sürüm geçmişi kalsın: neler eklendi, değişti, hata vs."
@@ -2533,8 +2533,8 @@ function donemKilidiEngel(tarihler, showToast, islem = "Kayıt") {
 }
 const SAYFA_SEKMESI_ALANI = { muhasebe: "odemetahsilat", cekler: "odemetahsilat", odemerapor: "odemetahsilat", bankaexcel: "odemetahsilat", teklif: "siparis" }; // teklif: v1.723.0, Sipariş'in alt sekmesi
 const SURUM_GECMISI = [
-    { surum: "1.744.194", tarih: "06.12.2026", eklenen: [], degisen: ["Geri dönüş sürümü: 1.744.188 kodu (1.744.193 Proses Planlama kısmi iş düzeltmesi geri alındı)"], duzeltilen: [] },
-    { surum: "1.744.188", tarih: "06.12.2026", eklenen: [], degisen: ["Planlama bütünlüğü (1.744.132–1.744.167) yayındaki 1.744.186 üzerine alındı: sipariş kartı, MRP ve rezervasyon deposu aynı kalan ihtiyaç hesabından; ayrıntı 1.744.150 kaydında"], duzeltilen: ["Depo okutma ekranında mamul tablosu belirsiz koliyi göstermiyordu (serbest düşük, fark okunmuyordu): Mamul Deposu ile aynı «Belirsiz koli» sütunu eklendi, yalnız belirsiz koli varken görünür"] },
+    { surum: "1.744.208", tarih: "06.12.2026", eklenen: [], degisen: ["Geri dönüş sürümü: 1.744.205 kodu (1.744.207 Proses Planlama kısmi iş düzeltmesi geri alındı)"], duzeltilen: [] },
+    { surum: "1.744.205", tarih: "06.12.2026", eklenen: [], degisen: ["Planlama bütünlüğü (1.744.132–1.744.167) yayındaki 1.744.186 üzerine alındı: sipariş kartı, MRP ve rezervasyon deposu aynı kalan ihtiyaç hesabından; ayrıntı 1.744.150 kaydında"], duzeltilen: ["Depo okutma ekranında mamul tablosu belirsiz koliyi göstermiyordu (serbest düşük, fark okunmuyordu): Mamul Deposu ile aynı «Belirsiz koli» sütunu eklendi, yalnız belirsiz koli varken görünür", "Bağımsız inceleme (6 Aralık): alış rezervasyonu artık siparişlerin NET açığına dağıtılıyor (önce defterden karşılanmış siparişe gidip MRP aynı miktarı ikinci kez öneriyordu); defter tarihleri iç içe geçince kart / MRP ile Rezervasyon deposu farklı ayrılan gösteriyordu, ikisi de satır satır aynı sırayla dağıtıyor; kendi hazır kolisine konmuş, üretimden stoğa girmiş mal serbest stoktan iki kez düşülüyordu; hammadde ürün kartı ve depo okutma ekranı da aynı ortak hesabı kullanıyor"] },
     { surum: "1.744.186", tarih: "06.12.2026", eklenen: [], degisen: ["Gönderilemeyen değişiklik beklerken kayıt başka cihazda değiştiyse \"İnceleme gerekiyor\" şeridi aynı denemenin neden geçmeyeceğini (başkasının değişikliğinin üzerine yazılmaz) ve \"Yerel hâli bırak\"ın sonucunu (bu cihazdaki değişiklik uygulanmaz, yerel kopyası varsa günlüğe saklanır; aynı tablonun bekleyen öteki değişiklikleri de bırakılır; üretimde fişi kesilmiş iş kendiliğinden işlenir, sunucuya ulaşmamış iş yeniden verilir) açıkça yazıyor"], duzeltilen: ["Sürüm çakışmasında \"Yeniden dene\" basılınca hiçbir şey gönderilmeden şerit kalkıyor ve bu cihazdaki değişiklik iz bırakmadan düşüyordu — bu satırda düğme artık yok", "İş verirken ara proses kendiliğinden tamamlandığında kart yazılamaz ve arada başka cihazda değişirse, kart sonradan düzeltilirken iş verilen adım \"verildi\" işaretlenmiyordu: Üretim ekranındaki proses özeti adımı \"henüz verilmemiş\" sayıyordu"] },
     { surum: "1.744.179", tarih: "05.12.2026", eklenen: [], degisen: ["Uygulama aynı tarayıcıda aynı anda tek sekmede (ya da tek pencerede) çalışıyor. İkinci sekme \"Uygulama başka bir sekmede açık\" ekranı gösteriyor ve öteki sekme kapanınca kendiliğinden açılıyor"], duzeltilen: ["İki sekme açıkken birinin başarılı kaydı ötekinin gönderilmeyi bekleyen kayıtlarını siliyordu: o sekme kayıt gönderilirken kapanırsa üretim kartı teslimden sonra \"Kesim / adım açık\" kalabiliyordu", "Teslimden ya da iş vermeden sonra üretim kartının durumu yazılırken tarayıcı kapanır ve kart arada başka cihazda değişirse kartın durumu (adım tamamlandı, bölüm işçilik tahakkuku) hiç yazılmıyordu. Artık açılışta ve dakikada bir sunucudaki güncel kart üzerine uygulanıyor; başka cihazın değişikliği korunuyor"] },
     { surum: "1.744.172", tarih: "05.12.2026", eklenen: [], degisen: ["Üretim teslimi yalnız fiş defterinden (sunucuda tek işlem: stok, atama, işçilik birlikte) kaydediliyor. Fiş defteri kullanılamıyorsa (ayar okunamadı, sunucu işlevi yok ya da çalıştırma yetkisi yok) teslim hiçbir şey değiştirmeden duruyor ve nedeni yazıyor"], duzeltilen: ["Kayıt buluta gönderilirken tarayıcı kapanırsa yarım kalan parçalar (örneğin stok hareketleri) açılışta aynı işlem kimliğiyle tamamlanıyor; çift kayıt oluşmuyor, başka cihazın değişikliğinin üzerine yazılmıyor", "Yanıtı kaybolan bir kayda sonradan yeni değişiklik eklenirse bu değişiklik \"zaten gönderildi\" sayılmıyor, ayrıca gönderiliyor", "Teslimde fiş kesilip üretim kartının durumu (adım tamamlandı, aşama) yazılamadığında \"teslim edildi\" denmiyor: bağlantı yoksa \"Cihazda bekliyor\", kart başka cihazda aynı anda değiştiyse durum güncel kart üzerine yeniden uygulanıyor, olmazsa \"teslim eksik\" yazıyor"] },
@@ -13260,6 +13260,10 @@ function ortakIhtiyacHesapla(siparisler, stok, uretim, stokRez, koliler) {
                 dokumAl(a).belirsiz = stokYuvarla(dokumAl(a).belirsiz + adet);
         });
     });
+    // Planlı kalemin üretilip stoğa girmiş malı da o siparişindir — ANCAK aynı siparişin hazır kolisine konmuş kısmı yukarıda zaten
+    // düşüldü (koli `karsilanan` yazmaz, yalnız sevk yazar). Önce o koli adedi bu kalemin payından mahsup edilir; yoksa aynı çift
+    // serbestten İKİ KEZ düşüyordu (6 Aralık, bağımsız inceleme 401-B3: koliyle B'ye gereksiz üretim + hammadde).
+    const koliMahsup = new Map(koliAyrilan);
     satislar.forEach((s) => (s.kalemler || []).forEach((k) => {
         if (!(k.planlama && k.planlama.tip === "Üretim"))
             return;
@@ -13269,9 +13273,14 @@ function ortakIhtiyacHesapla(siparisler, stok, uretim, stokRez, koliler) {
         const kalan = Math.max(0, (k.miktar || 0) - (k.karsilanan || 0));
         const giren = (_uretimStogaGiren(u) || {})[k.beden] || 0;
         const a = `${k.urunId}|${stokAnahtarNrm(k.renk)}|${stokAnahtarNrm(k.beden)}`;
+        const ka = `${s.id}|${a}`;
+        const koliden = Math.min(koliMahsup.get(ka) || 0, Math.min(kalan, giren));
+        if (koliden > 0)
+            koliMahsup.set(ka, stokYuvarla(koliMahsup.get(ka) - koliden));
+        const ek = Math.max(0, Math.min(kalan, giren) - koliden);
         if (mamulSerbest.has(a))
-            mamulSerbest.set(a, Math.max(0, mamulSerbest.get(a) - Math.min(kalan, giren)));
-        dokumAl(a).ayrilmis = stokYuvarla(dokumAl(a).ayrilmis + Math.min(kalan, giren));
+            mamulSerbest.set(a, Math.max(0, mamulSerbest.get(a) - ek));
+        dokumAl(a).ayrilmis = stokYuvarla(dokumAl(a).ayrilmis + ek);
     }));
     // Dökümün kullanılabilir kısmı paylaştırmadan ÖNCE sabitlenir: ekranda "serbest" = siparişlere dağıtılabilir toplam.
     const stokDokumu = (a) => {
@@ -13421,6 +13430,7 @@ function ortakIhtiyacHesapla(siparisler, stok, uretim, stokRez, koliler) {
     });
     // ---- ARZ DAĞITIMI -------------------------------------------------------------------------
     const defterKalan = new Map(); // talepId|anahtar → { kalan, tarih }
+    const defterSatir = new Map(); // anahtar → [{ tid, kalan, tarih }] (defter sırası; 020 ile satır satır aynı dağıtım için)
     const emirTalep = new Map();
     talepler.forEach((t) => { if (t.tur === "emir")
         emirTalep.set(String(t.uretimNo), t.id); });
@@ -13449,6 +13459,10 @@ function ortakIhtiyacHesapla(siparisler, stok, uretim, stokRez, koliler) {
         if (String(r.tarih || "") < String(g.tarih))
             g.tarih = r.tarih;
         defterKalan.set(a, g);
+        const ak = ihtiyacAnahtari(r.urunId, r.renk, r.beden);
+        if (!defterSatir.has(ak))
+            defterSatir.set(ak, []);
+        defterSatir.get(ak).push({ tid, kalan: rezervasyonKalan(r), tarih: String(r.tarih) });
     });
     // Yoldaki: alış kaleminin gelmemiş kısmı rezervasyonlara sırayla (020 rezervasyonKarsilama ile aynı kural).
     const yolda = new Map(); // siparisId|anahtar → miktar
@@ -13491,11 +13505,21 @@ function ortakIhtiyacHesapla(siparisler, stok, uretim, stokRez, koliler) {
             return { talepId: t.id, tur: t.tur, siparisId: t.siparisId, siparisNo: t.siparisNo, uretimNo: t.uretimNo || null, tarih: t.tarih,
                 ihtiyac: row ? row.ihtiyac : 0, defter: dk ? dk.kalan : 0, defterTarih: dk ? dk.tarih : "" };
         }).filter(Boolean);
-        // 1) defterdeki rezervasyon, ihtiyaçla sınırlı, defter tarihi sırasıyla
-        [...satirlar].sort((x, y) => String(x.defterTarih).localeCompare(String(y.defterTarih))).forEach((d) => {
-            d.ayrilan = stokYuvarla(Math.min(Math.min(d.defter, d.ihtiyac), kalanStok));
-            kalanStok = stokYuvarla(kalanStok - d.ayrilan);
-            d.fazlaRezerve = stokYuvarla(Math.max(0, d.defter - d.ihtiyac));
+        // 1) defterdeki rezervasyon, ihtiyaçla sınırlı, defter SATIRI tarih sırasıyla — 020 `rezervasyonKarsilama` ile birebir (satır
+        //    satır; her talep kalan ihtiyacıyla tavanlı). Eskiden talep başına toplanıp EN ESKİ tarihle sıralanıyordu: tarihler iç içe
+        //    geçince (A 01.11, B 02.11, A 03.11) kart / MRP A 10 · B 0, depo A 5 · B 5 gösteriyordu (6 Aralık, inceleme 401-B2).
+        const tavan = new Map();
+        satirlar.forEach((d) => { d.ayrilan = 0; d.fazlaRezerve = stokYuvarla(Math.max(0, d.defter - d.ihtiyac)); tavan.set(d.talepId, d.ihtiyac); });
+        const satirTalep = new Map(satirlar.map((d) => [d.talepId, d]));
+        [...(defterSatir.get(a) || [])].sort((x, y) => x.tarih.localeCompare(y.tarih)).forEach((r) => {
+            const d = satirTalep.get(r.tid);
+            if (!d)
+                return;
+            const pay = stokYuvarla(Math.min(r.kalan, tavan.get(r.tid) || 0));
+            tavan.set(r.tid, stokYuvarla((tavan.get(r.tid) || 0) - pay));
+            const stoktan = stokYuvarla(Math.min(kalanStok, pay));
+            kalanStok = stokYuvarla(kalanStok - stoktan);
+            d.ayrilan = stokYuvarla(d.ayrilan + stoktan);
         });
         // 2) o siparişe yoldaki
         satirlar.forEach((d) => { d.yoldaki = stokYuvarla(Math.min(d.siparisId ? (yolda.get(`${d.siparisId}#${a}`) || 0) : 0, Math.max(0, d.ihtiyac - d.ayrilan))); });
@@ -13550,8 +13574,11 @@ function ortakIhtiyacHesapla(siparisler, stok, uretim, stokRez, koliler) {
                 if (!t.kesin)
                     t.nedenler.forEach((n) => { const m = `${t.siparisNo || t.uretimNo}: ${n}`; if (!g.notlar.includes(m))
                         g.notlar.push(m); });
+                // net: bu talebin dağıtımdan sonra KALAN açığı (ihtiyaç − ayrılan − yoldaki − serbest pay), kapsam oranıyla. Alış rezervasyonu
+                // (220 `hammaddeRezervasyonDagit`) bununla dağıtılır — brüt ihtiyaçla dağıtınca alış zaten karşılanmış talebe gidip asıl açığı
+                // kapatmıyordu, MRP aynı miktarı ikinci kez öneriyordu (6 Aralık, inceleme 401-B1).
                 if (row.ihtiyac > 0)
-                    g.kaynaklar.push({ talepId: t.id, tur: t.tur, siparisId: t.siparisId, siparisNo: t.siparisNo, uretimNo: t.uretimNo || null, ihtiyac: row.ihtiyac, kalemPay: row.kalemPay || {} });
+                    g.kaynaklar.push({ talepId: t.id, tur: t.tur, siparisId: t.siparisId, siparisNo: t.siparisNo, uretimNo: t.uretimNo || null, ihtiyac: row.ihtiyac, net: stokYuvarla((d.net || 0) * oran), kalemPay: row.kalemPay || {} });
                 sonuc.set(a, g);
             });
         });
@@ -33763,7 +33790,7 @@ function AtolyeUygulamasi() {
                             }, showToast: showToast, onVeritabaniSifirla: veritabaniSifirla, supabaseBagli: supabaseAcikMi(), gocDurumu: gocDurumu, onSupabaseyeGoc: supabaseyeGoc, onDefterTopluOnar: defterTopluOnar, onHammaddeRenkAdDegistir: hammaddeRenkAdDegistir, onMamulRenkleriniKodla: mamulRenkleriniKodla, onOlcuAdDegistir: olcuAdDegistir, onOzelKodBirlestir: ozelKodAlanlariniBirlestirYaz, stok: stok, cariler: cariler, siparisler: siparisler, aktifKullanici: aktifKullanici, MODULLER: MODULLER, MODUL_ADLARI: MODUL_ADLARI, onJsonYedekle: verileriJsonYedekle, onJsonGeriYukle: jsonDosyasindanGeriYukle, onExcelAktar: verileriExcelAktar, sonYedekTarihi: sonYedekTarihi, onSimdiYedekle: () => otomatikYedekAl(false), onYedektenGeriYukle: yedektenGeriYukle, cop: cop, onCopGeriYukle: coptanGeriYukle, onCopKaliciSil: coptanKaliciSil, onCopBosalt: copuBosalt })),
                     tab === "modelhane" && (React.createElement(ModelhaneModule, { receteSablonlari: tanimlar.receteSablonlari || [], onReceteSablonuKaydet: receteSablonuKaydet, stok: stok, kurlar: muhasebe.kurlar || {}, cariler: cariler, kurGecmisi: muhasebe.kurGecmisi, onNumuneUret: numuneUret, modeller: modeller, onSave: saveModeller, onKoleksiyonaAl: modeliKoleksiyonaAl, onNumuneUretimi: numuneUretimiAc, showToast: showToast, kullaniciYetkisiVar: kullaniciYetkisiVar })),
                     React.createElement(GizliModul, { aktif: tab === "stok" || tab === "mamulstok" },
-                        React.createElement(StokModule, { kapsam: stokKapsamRef.current, kurlar: muhasebe.kurlar || {}, kurGecmisi: muhasebe.kurGecmisi, onFiseGitNo: fiseGit, stokRezervasyonlari: stokRezervasyonlariGecerli, stokRezervasyonlari: stokRezervasyonlariGecerli, tumSiparisler: siparisler, hedefUrunId: stokHedefUrunId, hedefSekme: stokHedefSekme, onHedefTuketildi: () => { setStokHedefUrunId(null); setStokHedefSekme(null); }, donusHedefi: donusHedefi, onDonusYap: donusYap, items: stok, onSave: saveStok, showToast: showToast, tanimlar: tanimlar, onGoToTanimlar: () => setTab("tanimlar"), cariler: cariler, onCariHareket: addCariHareketFromStok, onStokFisiKes: stokFisiKes, onGoToCari: cariyeGit, onRemoveHareketGlobal: removeHareketEverywhere, siparisler: siparisler, uretim: uretim, onGoToSiparis: sipariseGit, onSiparisPenceresiAc: siparisPenceresiAc, onGoToUretim: (uretimId) => { setUretimHedefId(uretimId || null); setTab("uretim"); }, onYeniRenkKaydet: yeniRenkKaydet, onBarkodTamamla: urunBarkodunuTamamla, onHizliCariEkle: hizliCariEkle, onRenkleriTipeBagla: renkleriTipeBagla, onYeniMalzemeTipiKaydet: yeniMalzemeTipiKaydet, onYeniOlcuKaydet: yeniOlcuKaydet, onReceteSablonuKaydet: receteSablonuKaydet, onYeniMamulTipiKaydet: yeniMamulTipiKaydet, onCevirilerKaydet: (c) => tanimlarKodluYaz({ ...tanimlar, ceviriler: c }), onSiteGruplariKaydet: (g) => tanimlarKodluYaz({ ...tanimlar, siteGruplari: g }), onYeniOzelKodAlani: yeniOzelKodAlaniKaydet, onFiyatGrubuMarj: fiyatGrubuMarjKaydet, onKombinasyonOlustur: kombinasyonOlusturGlobal, onMamulRenkEtiketleri: mamulRenkEtiketleri, onAsortiOlustur: asortiOlustur, kullaniciYetkisiVar: kullaniciYetkisiVar, onayIste: onayIste, onCopaAt: copaAt, onPencereAc: pencereAc, aktifPencereId: aktifPencereId, onPencereKapat: pencereKapat, onPencereKucult: pencereKucult, 
+                        React.createElement(StokModule, { koliler: koliler, kapsam: stokKapsamRef.current, kurlar: muhasebe.kurlar || {}, kurGecmisi: muhasebe.kurGecmisi, onFiseGitNo: fiseGit, stokRezervasyonlari: stokRezervasyonlariGecerli, stokRezervasyonlari: stokRezervasyonlariGecerli, tumSiparisler: siparisler, hedefUrunId: stokHedefUrunId, hedefSekme: stokHedefSekme, onHedefTuketildi: () => { setStokHedefUrunId(null); setStokHedefSekme(null); }, donusHedefi: donusHedefi, onDonusYap: donusYap, items: stok, onSave: saveStok, showToast: showToast, tanimlar: tanimlar, onGoToTanimlar: () => setTab("tanimlar"), cariler: cariler, onCariHareket: addCariHareketFromStok, onStokFisiKes: stokFisiKes, onGoToCari: cariyeGit, onRemoveHareketGlobal: removeHareketEverywhere, siparisler: siparisler, uretim: uretim, onGoToSiparis: sipariseGit, onSiparisPenceresiAc: siparisPenceresiAc, onGoToUretim: (uretimId) => { setUretimHedefId(uretimId || null); setTab("uretim"); }, onYeniRenkKaydet: yeniRenkKaydet, onBarkodTamamla: urunBarkodunuTamamla, onHizliCariEkle: hizliCariEkle, onRenkleriTipeBagla: renkleriTipeBagla, onYeniMalzemeTipiKaydet: yeniMalzemeTipiKaydet, onYeniOlcuKaydet: yeniOlcuKaydet, onReceteSablonuKaydet: receteSablonuKaydet, onYeniMamulTipiKaydet: yeniMamulTipiKaydet, onCevirilerKaydet: (c) => tanimlarKodluYaz({ ...tanimlar, ceviriler: c }), onSiteGruplariKaydet: (g) => tanimlarKodluYaz({ ...tanimlar, siteGruplari: g }), onYeniOzelKodAlani: yeniOzelKodAlaniKaydet, onFiyatGrubuMarj: fiyatGrubuMarjKaydet, onKombinasyonOlustur: kombinasyonOlusturGlobal, onMamulRenkEtiketleri: mamulRenkEtiketleri, onAsortiOlustur: asortiOlustur, kullaniciYetkisiVar: kullaniciYetkisiVar, onayIste: onayIste, onCopaAt: copaAt, onPencereAc: pencereAc, aktifPencereId: aktifPencereId, onPencereKapat: pencereKapat, onPencereKucult: pencereKucult, 
                             // Şeritteki ürün sekmeleri — Stok modülü hangi kartları kurulu tutacağını buradan
                             // okuyor (bkz. StokModule, "tek kaynak").
                             acikUrunIdleri: acikUrunIdleri })),
@@ -40232,7 +40259,7 @@ function BagimsizStokGirisiFormu({ items, asortiler, onKaydet, onAsortiOlustur, 
         renk && (React.createElement(Field, { label: "Not (opsiyonel)" },
             React.createElement("input", { value: not, onChange: (e) => setNot(e.target.value), placeholder: "\u00D6rn. Say\u0131m d\u00FCzeltmesi, numune, fire\u2026", style: inputStyle })))));
 }
-function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onReceteSablonuKaydet, kurlar, kurGecmisi, onFiseGitNo, hedefUrunId, hedefSekme, onHedefTuketildi, donusHedefi, onDonusYap, stokRezervasyonlari, tumSiparisler, items, onSave, showToast, tanimlar, onGoToTanimlar, cariler, onCariHareket, onGoToCari, onRemoveHareketGlobal, siparisler, uretim, onGoToSiparis, onSiparisPenceresiAc, onGoToUretim, onCopaAt, onYeniRenkKaydet, onBarkodTamamla, onRenkleriTipeBagla, onHizliCariEkle, onYeniMalzemeTipiKaydet, onYeniOlcuKaydet, onYeniMamulTipiKaydet, onYeniOzelKodAlani, onKombinasyonOlustur, onMamulRenkEtiketleri, onAsortiOlustur, kullaniciYetkisiVar, onayIste, onPencereAc, aktifPencereId, onPencereKapat, onPencereKucult, acikUrunIdleri, onCevirilerKaydet, onSiteGruplariKaydet }) {
+function StokModule({ koliler, onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onReceteSablonuKaydet, kurlar, kurGecmisi, onFiseGitNo, hedefUrunId, hedefSekme, onHedefTuketildi, donusHedefi, onDonusYap, stokRezervasyonlari, tumSiparisler, items, onSave, showToast, tanimlar, onGoToTanimlar, cariler, onCariHareket, onGoToCari, onRemoveHareketGlobal, siparisler, uretim, onGoToSiparis, onSiparisPenceresiAc, onGoToUretim, onCopaAt, onYeniRenkKaydet, onBarkodTamamla, onRenkleriTipeBagla, onHizliCariEkle, onYeniMalzemeTipiKaydet, onYeniOlcuKaydet, onYeniMamulTipiKaydet, onYeniOzelKodAlani, onKombinasyonOlustur, onMamulRenkEtiketleri, onAsortiOlustur, kullaniciYetkisiVar, onayIste, onPencereAc, aktifPencereId, onPencereKapat, onPencereKucult, acikUrunIdleri, onCevirilerKaydet, onSiteGruplariKaydet }) {
     const [showForm, setShowForm] = useState(false);
     // ARAMA KAPSAMA GÖRE AYRI (v1.596.0 — kullanıcı: "mamul arama ile stok arama aynıları kalıyor, hammadde ile ayrılsın"):
     // Stok ve Mamul Stok aynı bileşen (kapsam prop'u), tek `query` iki ekranda da görünüyordu. Metin kapsam başına tutulur.
@@ -42376,7 +42403,7 @@ function StokModule({ onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onRecet
                                 React.createElement(X, { size: 16 }),
                                 " Kapat"))),
                     React.createElement("div", { style: { padding: "12px 16px 16px", flex: 1, overflowY: "auto", minWidth: 0 } },
-                        React.createElement(ProductMatrixCard, { kurlar: kurlar, kurGecmisi: kurGecmisi, tanimlarAylikUretimHedefi: tanimlar.aylikUretimHedefi, tanimlarGenelGiderler: tanimlar.genelGiderler, onFiseGitNo: onFiseGitNo, asortiler: tanimlar.asortiler || [], 
+                        React.createElement(ProductMatrixCard, { koliler: koliler, kurlar: kurlar, kurGecmisi: kurGecmisi, tanimlarAylikUretimHedefi: tanimlar.aylikUretimHedefi, tanimlarGenelGiderler: tanimlar.genelGiderler, onFiseGitNo: onFiseGitNo, asortiler: tanimlar.asortiler || [], 
                             // key'e hedef sekme dahil: aynı ürün zaten açıkken tekrar "Reçeteyi aç" denirse
                             // bileşen yeniden kurulur ve istenen sekme uygulanır. Aksi halde başlangıç değeri
                             // yalnızca ilk kurulumda okunduğu için ikinci yönlendirme etkisiz kalırdı.
@@ -43626,8 +43653,12 @@ function ReceteRenkArama({ hammaddeId, yr, onSec, onKapat, secili, kullanilmaz }
             React.createElement("input", { type: "color", value: renkKodu, title: "G\u00F6r\u00FCn\u00FCm rengi", "data-recete-renk-yeni-hex": "1", onChange: (e) => setRenkKodu(e.target.value), style: { width: 28, height: 24, padding: 0, border: "1px solid var(--erp-border)", borderRadius: 4 } }))),
         t && !tam && !renksizKart && React.createElement("span", { style: { fontSize: 11, color: "var(--erp-text-3)" } }, "Tan\u0131mlar'a ortak renk olarak eklenir (renk kodu, barkod kodu otomatik), hammadde stok kart\u0131na da a\u00E7\u0131l\u0131r.")));
 }
-function ProductMatrixCard({ tanimlarTum, onKapasiteKaydet, kurlar, kurGecmisi, receteSablonlari, onReceteSablonuKaydet, tanimlarAylikUretimHedefi, tanimlarGenelGiderler, onFiseGitNo, product, tanimlarRenkler, tanimlarBedenler, tanimlarBedenGruplari, onYeniOlcuKaydet, onYeniOzelKodAlani, onFiyatGrubuMarj, onDefterDuzeltmeYaz, baslangicSekme, stokRezervasyonlari, tumSiparisler, onAddRenk, onAddBeden, onRemoveRenk, onRemoveBeden, onRemoveProduct, onPasifDegistir, renksizAtamaDurumu, onRenksizeRenkAta, onTeknikCizimEkle, onTeknikCizimSil, onTeknikCizimGuncelle, onTeknikNotChange, onTeknikCizimAc, onRenkResmiChange, onRenkResmiRemove, onKategoriChange, onKapakResmiChange, cariler, onGoToCari, onRemoveHareketGlobal, onEkFiyatEkle, onEkFiyatSil, tumUrunler, onKullanilanUrunAc, onHizliCariEkle, onHizliHammaddeEkle, onReceteSilToplu, onReceteGrubuGuncelle: receteGrubuGuncelleHam, onProsesUcretGuncelle, tanimlarProsesler, tanimlarAraProsesler, tanimlarBirimler, tanimlarHammaddeTipleri, onUrunGuncelle, onMinStokGuncelle, baslangicAcik, siparisler, uretim, onGoToSiparis, onSiparisPenceresiAc, onGoToUretim, tanimlarOzelKodAlanlari, tanimlarKombinasyonlar, onYeniRenkKaydet, onBarkodTamamla, onRenkleriTipeBagla, firmaBilgileri, tanimlarFiyatGruplari, onPencereAc, onKombinasyonOlustur, onGoToUrun, showToast, asortiler, tanimlarCeviriler, onCevirilerKaydet, tanimlarSiteGruplari, onSiteGruplariKaydet }) {
+function ProductMatrixCard({ tanimlarTum, onKapasiteKaydet, kurlar, kurGecmisi, receteSablonlari, onReceteSablonuKaydet, tanimlarAylikUretimHedefi, tanimlarGenelGiderler, onFiseGitNo, product, tanimlarRenkler, tanimlarBedenler, tanimlarBedenGruplari, onYeniOlcuKaydet, onYeniOzelKodAlani, onFiyatGrubuMarj, onDefterDuzeltmeYaz, baslangicSekme, stokRezervasyonlari, tumSiparisler, onAddRenk, onAddBeden, onRemoveRenk, onRemoveBeden, onRemoveProduct, onPasifDegistir, renksizAtamaDurumu, onRenksizeRenkAta, onTeknikCizimEkle, onTeknikCizimSil, onTeknikCizimGuncelle, onTeknikNotChange, onTeknikCizimAc, onRenkResmiChange, onRenkResmiRemove, onKategoriChange, onKapakResmiChange, cariler, onGoToCari, onRemoveHareketGlobal, onEkFiyatEkle, onEkFiyatSil, tumUrunler, onKullanilanUrunAc, onHizliCariEkle, onHizliHammaddeEkle, onReceteSilToplu, onReceteGrubuGuncelle: receteGrubuGuncelleHam, onProsesUcretGuncelle, tanimlarProsesler, tanimlarAraProsesler, tanimlarBirimler, tanimlarHammaddeTipleri, onUrunGuncelle, onMinStokGuncelle, baslangicAcik, siparisler, uretim, onGoToSiparis, onSiparisPenceresiAc, onGoToUretim, tanimlarOzelKodAlanlari, tanimlarKombinasyonlar, onYeniRenkKaydet, onBarkodTamamla, onRenkleriTipeBagla, firmaBilgileri, tanimlarFiyatGruplari, onPencereAc, onKombinasyonOlustur, onGoToUrun, showToast, koliler, asortiler, tanimlarCeviriler, onCevirilerKaydet, tanimlarSiteGruplari, onSiteGruplariKaydet }) {
     const [open, setOpen] = useState(!!baslangicAcik);
+    // Hammadde kartının "Stok durumu" sekmesi için ortak ihtiyaç (6 Aralık, inceleme 401-B4). Yalnız kart AÇIKKEN hesaplanır: liste her
+    // ürün için bu bileşeni çizer, kapalı kartta bütün siparişleri taramak gereksiz yük olurdu.
+    const kartOrtakIhtiyac = useMemo(() => (open && product.kategori !== "Mamul"
+        ? ortakIhtiyacHesapla(tumSiparisler || [], tumUrunler || [], uretim || [], stokRezervasyonlari || [], koliler || []) : null), [open, product.kategori, tumSiparisler, tumUrunler, uretim, stokRezervasyonlari, koliler]);
     const [urunSagMenu, setUrunSagMenu] = useState(null);
     // Sitede görünen adların çevirisi (v1.651.0, 268): sağ tık › "Çeviriler".
     const [ceviriAcik, setCeviriAcik] = useState(false);
@@ -45294,7 +45325,8 @@ function ProductMatrixCard({ tanimlarTum, onKapasiteKaydet, kurlar, kurGecmisi, 
                     { id: "stokDurumu", ad: "Stok durumu", icerik: (React.createElement(React.Fragment, null, (() => {
                             const satirlar = [];
                             (product.variants || []).forEach((v) => {
-                                const d = stokDurumu(product.id, v.renk, v.beden, tumSiparisler, stokRezervasyonlari, [product]);
+                                // ORTAK ÇEKİRDEK (6 Aralık, inceleme 401-B4): Rezervasyon deposu / MRP ile aynı talep sınırı (`ihtiyac`).
+                                const d = stokDurumu(product.id, v.renk, v.beden, tumSiparisler, stokRezervasyonlari, [product], kartOrtakIhtiyac);
                                 // Hareketsiz varyantları gizle: ne stok, ne talep, ne yoldaki alım varsa satır boş olur.
                                 if (d.stok === 0 && d.toplamTalep === 0 && d.yoldaSerbest === 0 && d.yoldaRezerve === 0)
                                     return;
@@ -51953,7 +51985,9 @@ function hammaddeRezervasyonDagit(kaynaklar, miktar) {
             index[k.siparisId] = { siparisId: k.siparisId, siparisNo: k.siparisNo, ihtiyac: 0 };
             sirali.push(index[k.siparisId]);
         }
-        index[k.siparisId].ihtiyac += (k.hammaddeMiktar != null ? k.hammaddeMiktar : k.adet) || 0;
+        // NET AÇIK (6 Aralık, inceleme 401-B1): kaynak `netMiktar` taşıyorsa (MRP, 056 dağıtımından) o kullanılır — defterden ayrılmış,
+        // yolda ya da serbest stoktan karşılanan kısım ikinci kez alış rezervasyonu almaz. Taşımayan eski çağıran brüt payla devam eder.
+        index[k.siparisId].ihtiyac += (k.netMiktar != null ? k.netMiktar : k.hammaddeMiktar != null ? k.hammaddeMiktar : k.adet) || 0;
     });
     let kalan = m;
     const cikan = [];
@@ -52220,12 +52254,14 @@ function mrpHesapla(siparisler, stok, uretim, sadeceUretimPlanli, kurlar, stokRe
             if (t.tur === "emir") {
                 const u = (uretim || []).find((x) => String(x.siparisNo) === String(t.uretimNo)) || {};
                 kaynaklar.push({ siparisId: null, siparisNo: null, urunAd: u.model || "", kalemRenk: u.renk || "", kalemBeden: "", adet: u.adet || 0,
-                    hammaddeMiktar: t.ihtiyac, planliMi: true, planTipi: "Üretim", uretimSiparisNo: t.uretimNo, siparissizEmir: true });
+                    hammaddeMiktar: t.ihtiyac, netMiktar: t.net, planliMi: true, planTipi: "Üretim", uretimSiparisNo: t.uretimNo, siparissizEmir: true });
                 return;
             }
             // Kalem payı çekirdekten (056): yalnız bu hammaddeyi gerçekten doğuran kalemler kaynak olur (satın alınan ürün,
             // ürün stoğundan karşılanan, sevk edilmiş kalem kaynak listesine girmez).
             const s = satisById.get(t.siparisId) || { kalemler: [] };
+            // Net açık kalemlere brüt pay oranında bölünür (alış rezervasyonu siparişe yazılır; kalem dağılımı yalnız gösterim).
+            const netOran = t.ihtiyac > 0 ? (t.net || 0) / t.ihtiyac : 0;
             Object.entries(t.kalemPay || {}).forEach(([kid, pay]) => {
                 if (!(pay > 0))
                     return;
@@ -52233,7 +52269,7 @@ function mrpHesapla(siparisler, stok, uretim, sadeceUretimPlanli, kurlar, stokRe
                 if (!k)
                     return;
                 kaynaklar.push({ siparisId: s.id, siparisNo: s.siparisNo, urunAd: k.urunAd, kalemRenk: k.renk, kalemBeden: k.beden,
-                    adet: (k.miktar || 0) - (k.karsilanan || 0), hammaddeMiktar: pay, planliMi: !!k.planlama, planTipi: k.planlama ? k.planlama.tip : null,
+                    adet: (k.miktar || 0) - (k.karsilanan || 0), hammaddeMiktar: pay, netMiktar: stokYuvarla(pay * netOran), planliMi: !!k.planlama, planTipi: k.planlama ? k.planlama.tip : null,
                     uretimSiparisNo: k.planlama && k.planlama.tip === "Üretim" ? k.planlama.referansNo : null });
             });
         });
@@ -53896,6 +53932,9 @@ function depoOkutSonucu(kod, { stok, siparisler, uretim, koliler, cariler, stokR
         : seviye === "asorti" ? (cozum.dagilim || []).map((d) => d.beden)
             : [];
     const mamulMu = urun.kategori === "Mamul";
+    // ORTAK ÇEKİRDEK (6 Aralık, inceleme 401-B4): hammadde hücresinin rezerve / serbest değeri Rezervasyon deposu ve MRP ile AYNI
+    // hesaptan (defter talebi sahibinin kalan ihtiyacıyla sınırlı). Eskiden `ihtiyac` verilmiyordu: talep = defter kalanı.
+    const ortakIhtiyac = mamulMu ? null : ortakIhtiyacHesapla(siparisler || [], stok || [], uretim || [], stokRezervasyonlari || [], koliler || []);
     const bolumler = renkler.map((renk) => {
         const varyantlar = (urun.variants || []).filter((v) => v.renk === renk);
         const bedenler = bedenSirala(varyantlar.map((v) => v.beden));
@@ -53910,7 +53949,7 @@ function depoOkutSonucu(kod, { stok, siparisler, uretim, koliler, cariler, stokR
             return { renk, hucreler, belirsizVar, toplam: satir ? satir.toplam : null };
         }
         const hucreler = bedenler.map((b) => {
-            const d = stokDurumu(urun.id, renk, b, siparisler, stokRezervasyonlari, stok);
+            const d = stokDurumu(urun.id, renk, b, siparisler, stokRezervasyonlari, stok, ortakIhtiyac);
             return { beden: b, stok: d.stok, rezerve: d.rezerve, serbest: d.serbest, yolda: d.yoldaToplamAlim };
         });
         return { renk, hucreler };
@@ -80627,7 +80666,7 @@ class HataKalkani extends React.Component {
       style: { padding: 24, fontFamily: "ui-monospace, monospace", background: "#FCE7DA",
                color: "#7A3B22", minHeight: "100vh", whiteSpace: "pre-wrap", lineHeight: 1.6 }
     },
-      React.createElement("h2", { style: { marginTop: 0, color: "#B85C2E" } }, "Uygulama durdu (s\u00FCr\u00FCm 1.744.194)"),
+      React.createElement("h2", { style: { marginTop: 0, color: "#B85C2E" } }, "Uygulama durdu (s\u00FCr\u00FCm 1.744.208)"),
       React.createElement("p", null, "Bu ekran\u0131n g\u00F6r\u00FCnt\u00FCs\u00FCn\u00FC g\u00F6nderin. Verileriniz diskte duruyor, silinmedi."),
       React.createElement("pre", { style: { background: "#fff", padding: 12, borderRadius: 6, overflow: "auto" } },
         String(h && h.message || h) + "\n\n" + String(h && h.stack || "")),

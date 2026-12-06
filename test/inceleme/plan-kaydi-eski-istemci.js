@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// İNCELEME · PAKET 174 + ESKİ İSTEMCİ (1.744.193, parçalı yazma yolu) — GERÇEK POSTGRESQL + İKİ EKRAN.
+// İNCELEME · PAKET 174 + ESKİ İSTEMCİ (1.744.207, parçalı yazma yolu) — GERÇEK POSTGRESQL + İKİ EKRAN.
 // Kullanıcı (kapanış, 4. madde): "Paket 174'ün eski istemciyle eşzamanlı planlamada da fazla veya çift üretimi önleyip önlemediğini
 // ölç. Eski yazma yolu korumayı aşabiliyorsa 'eski istemciyi etkilemez' ifadesini düzelt ve güvenli geçiş planını yaz."
 // Düzenek: aynı yerel PostgreSQL kopyası (174 kurulu); YENİ = bu ağacın test.html'i (uretim_planla, tek işlem), ESKİ = ESKI_DIZIN ağacının
-// test.html'i (1.744.193: emir REST ile, kalem bağı alt_yaz ile, rezervasyon ayrı istekle; kilit ve önceki hâl denetimi YOK).
+// test.html'i (1.744.207: emir REST ile, kalem bağı alt_yaz ile, rezervasyon ayrı istekle; kilit ve önceki hâl denetimi YOK).
 // İkisi de aynı sürecte açılır (her ortak-ekran modülü kendi ağacının test.html'ini yükler).
 // Senaryolar:
 //   O1 eşzamanlı: yeni ve eski aynı kalemi aynı anda planlar (yeninin RPC'si ve eskinin ilk yazması bekletilip birlikte bırakılır).
@@ -20,11 +20,11 @@
 //   O7 (kapanış 3, koruma) eski istemcinin PLAN GERİ ALMASI: yeni planlar; eski ekran yenilenip emri Üretim'den siler (rpc/uretim_sil →
 //      bağ boşaltma + birleştirme → rezervasyon). Meşru yol: çalışmaya devam etmeli.
 // Ölçülen: sunucuda emir sayısı / adetleri, kalem bağları, bağsız (yetim) emir, rezervasyon, iki ekranın iletisi ve yerel görünümü.
-// Koşu: ESKI_DIZIN=<1.744.193 ağacı> KOPRU_PG=<pg> NODE_PATH=... PW_CHROMIUM=... node plan-kaydi-eski-istemci.js [O1,O2,O3]
+// Koşu: ESKI_DIZIN=<1.744.207 ağacı> KOPRU_PG=<pg> NODE_PATH=... PW_CHROMIUM=... node plan-kaydi-eski-istemci.js [O1,O2,O3]
 const path = require("path"), { execFileSync } = require("child_process");
 const YENI_DIZIN = path.join(__dirname, "../..");
 const ESKI_DIZIN = process.env.ESKI_DIZIN;
-if (!ESKI_DIZIN) { console.error("ESKI_DIZIN gerekli (1.744.193 çalışma ağacı)"); process.exit(2); }
+if (!ESKI_DIZIN) { console.error("ESKI_DIZIN gerekli (1.744.207 çalışma ağacı)"); process.exit(2); }
 process.env.ISTEMCI_DIZIN = YENI_DIZIN; const YENI = require(path.join(YENI_DIZIN, "test/ekran/ortak-ekran.js"));
 process.env.ISTEMCI_DIZIN = ESKI_DIZIN; const ESKI = require(path.join(ESKI_DIZIN, "test/ekran/ortak-ekran.js"));
 const { Client } = require(process.env.KOPRU_PG || "pg");
@@ -105,7 +105,7 @@ const yerel = (sayfa) => sayfa.evaluate(async () => {
   const bek = Object.keys(JSON.parse(localStorage.getItem("bekleyen:yazma") || "{}"));
   return `yerel emir=${u.map((x) => `${x.siparisNo}:${x.adet}`).join(",") || "yok"} · yerel kalem ${(s ? s.kalemler : []).map((k) => `${k.id}→${(k.planlama && k.planlama.referansNo) || "-"}`).join(" ")} · bekleyen yazma=${bek.join(",") || "yok"}`;
 });
-// EKRANDAKİ HATA (kapanış 3): eski istemci başarı iletisini yazmadan ÖNCE gösterir (193 davranışı); sunucu reddi ayrıca hata şeridine ve
+// EKRANDAKİ HATA (kapanış 3): eski istemci başarı iletisini yazmadan ÖNCE gösterir (eski parçalı yol davranışı); sunucu reddi ayrıca hata şeridine ve
 // "inceleme gerekiyor" defterine düşer. Görünen metin (KR kodlu ya da yazılamadı / inceleme satırları) ve defter anahtarları kaydedilir.
 const ekranHatasi = (sayfa) => sayfa.evaluate(() => {
   const satir = (document.body.innerText || "").split("\n").map((x) => x.replace(/\s+/g, " ").trim())

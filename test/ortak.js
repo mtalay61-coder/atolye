@@ -122,7 +122,7 @@ async function uygulamaAc(tohum = {}, { hataYaz = true, onceRota = null, tarayic
   // REÇETE PAKETİ SÜRÜMÜ (v1.744.60, 030 `recetePaketiDenetle`): sahte sunucu paketin kurulu olduğu sunucuyu taklit eder (gerçek köprü kullanan
   // sınamalarda bu rota köprüden ÖNCE kaydedildiği için istek gerçek veritabanına gider).
   await sayfa.route("**/rest/v1/rpc/rct_surum**", (r) => r.fulfill({ status: 200, contentType: "application/json", body: "9" }));
-  // PLAN KAYDI PAKETİ (v1.744.197, 174 uretim_planla / uretim_plan_geri_al): bulut açıkken planlama ve plan geri alma YALNIZ bu tek işlemli
+  // PLAN KAYDI PAKETİ (v1.744.209, 174 uretim_planla / uretim_plan_geri_al): bulut açıkken planlama ve plan geri alma YALNIZ bu tek işlemli
   // yoldan kaydedilir (paket yoksa iş durur). Ağsız senaryolar planlama akışını ölçer — sunucu kurallarını değil (onlar gerçek PostgreSQL'de:
   // inceleme/plan-kaydi-sina.js, ekran: inceleme/plan-kaydi-ekran.js) — bu yüzden sahte sunucu paketin KABUL yanıtını verir: numara, yerel
   // kuralla aynı biçimde noTaban + 1, + 2 … (yer tutucu sırasıyla). Gerçek köprü kullanan sınamalarda köprü bu rotadan SONRA kaydedilir, önce o denenir.

@@ -35,7 +35,7 @@ const uretimSil = useCallback(async (uretimId, cascade) => {
     };
   });
 
-  // PLAN GERİ ALMA — TEK SUNUCU İŞLEMİ (v1.744.197, 174 `uretim_plan_geri_al`; 078-fis-kes "PLAN KAYDI"). Bulut açıkken üretimin silinmesi
+  // PLAN GERİ ALMA — TEK SUNUCU İŞLEMİ (v1.744.209, 174 `uretim_plan_geri_al`; 078-fis-kes "PLAN KAYDI"). Bulut açıkken üretimin silinmesi
   // (fiş iptali + üretim) ile satış kaleminin bağ temizliği / bölünmüş kalemlerin birleşmesi ve üretimin BÜTÜN rezervasyonları TEK işlemde
   // yazılır; önce sunucu, sonra ekran. Eskiden uretim_sil'den sonra kalem ve rezervasyon ayrı isteklerle gidiyordu (arada kesilirse bağı duran
   // silinmiş üretim / öksüz rezervasyon) ve hareketsiz üretimin silinmesi rezervasyonu hiç temizlemiyordu. Paket yoksa ya da sunucu

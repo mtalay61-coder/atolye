@@ -23,7 +23,7 @@ function PlanlamaBolumu({ siparis, stok, cariler, tumSiparisler, uretimSiparisle
   const tumuSecili = bekleyenSatirlar.length > 0 && seciliSatirlar.length === bekleyenSatirlar.length;
   const secimDegistir = (anahtar, deger) => setSecili((o) => { const y = { ...o }; if (deger) y[anahtar] = true; else delete y[anahtar]; return y; });
   const tedarikcilerToplu = (cariler || []).filter((c) => (c.tip === "Tedarikçi" || c.tip === "Her İkisi") && !c.pasif);
-  // Üretim sonucu BEKLENİR (v1.744.197): bulutta sunucu işlemi; reddedilirse seçim ve form korunur.
+  // Üretim sonucu BEKLENİR (v1.744.209): bulutta sunucu işlemi; reddedilirse seçim ve form korunur.
   async function topluGonder(tip) {
     const girdiler = seciliSatirlar.flatMap((x) => x.kalemler.map((k) => ({ kalemId: k.id, miktar: k.miktar - (k.karsilanan || 0) })));
     if (girdiler.length === 0) return;
@@ -598,7 +598,7 @@ function PlanlamaSatiri({ grup, siparis, stok, cariler, tumSiparisler, uretimSip
                   .map((k) => ({ kalemId: k.id, miktar: parseFloat(miktarlar[k.id]) || 0 }))
                   .filter((g) => g.miktar > 0);
                 if (uretimGirdileri.length === 0 && satinalmaGirdileri.length === 0) return;
-                // Tedarikçi bekleme ÖNCESİ alınır (v1.744.197): üretim sunucuya yazılırken seçim değişirse alış yine tıklanan anın tedarikçisine.
+                // Tedarikçi bekleme ÖNCESİ alınır (v1.744.209): üretim sunucuya yazılırken seçim değişirse alış yine tıklanan anın tedarikçisine.
                 const secilenCariId = cariId;
                 // Reçete onay kapısı (v1.634.0) reddederse hiçbir şey yapılmaz: satın alma yarısı da açılmasın,
                 // girilen miktarlar kalsın.

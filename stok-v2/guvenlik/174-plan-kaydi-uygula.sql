@@ -3,7 +3,7 @@
 -- çift emir oluşturmasın. İki cihaz aynı miktarı eşzamanlı planlayamasın. Kısmi planlama ve plan iptali/geri alma birlikte tutarlı olsun.
 -- Gerekli sunucu paketi yoksa işlem açık nedenle dursun; sessizce eski parçalı yola dönmesin."
 --
--- NEDEN: 1.744.193'e kadar Tedarik Planlama'dan üretim açmak ÜÇ AYRI istek (078 planlaUretim): üretim listesi (uretim), stok
+-- NEDEN: 1.744.207'e kadar Tedarik Planlama'dan üretim açmak ÜÇ AYRI istek (078 planlaUretim): üretim listesi (uretim), stok
 -- rezervasyonları (stok_rezervasyonlari), sipariş kalemleri (siparis_kalemleri, planlama bağı + kısmi bölme). Arada sekme kapanırsa ya da biri
 -- reddedilirse sunucuda bağsız emir, emirsiz bağ ya da rezervasyonsuz emir kalıyordu. Numarayı da istemci veriyordu (yerel listenin en
 -- büyüğü + 1): iki cihaz aynı anda aynı numarayı üretebiliyor, aynı kalemi ikisi birden planlayabiliyordu (kalem kilidi yok). Plan geri alma
@@ -29,12 +29,12 @@
 --   KR140–KR143 sunucu doğrulamaları (kapanış 4): ürün uygunluğu, beden dağılımı, reçete onayı, rezervasyon miktarı — aşağıda.
 --
 -- ÖNKOŞUL: fis-defteri.sql (alt_yaz, fis_kalem_kilitle, fis_alt_karsilanansiz, uretim_sil) kurulu. Yoksa hiçbir şey değiştirmeden durur.
--- KURULUM SIRASI (6 Aralık; kapanış 3 ile güncellendi, 168 §6–7): eski istemci (≤ 1.744.193 / geri dönüş 1.744.198) bu işlevleri çağırmaz ve
+-- KURULUM SIRASI (6 Aralık; kapanış 3 ile güncellendi, 168 §6–7): eski istemci (1.744.209 öncesi (yayındaki 1.744.186 dahil) / geri dönüş 1.744.210) bu işlevleri çağırmaz ve
 -- kilit / önceki hâl denetimi olmadan emri ve kalem bağını AYRI isteklerle yazar. Kapanış ölçümü (168 §6.4, O5): bayat eski cihaz yeni
 -- emrin kalem bağını başka emre çevirip fazla üretim bıraktı. Dosyanın sonundaki PLAN BAĞI KORUMASI artık bu yazmaları açık KR koduyla
 -- durdurur (eski istemcide planlama, emirden emre geçiş, planlı kalem silme, ayrı emir ve emir rezervasyonu; eski plan geri alma çalışır).
--- Bakım penceresi EK ÖNLEM olarak kalır: bu dosya ve 1.744.197 aynı pencerede, planlama durdurulmuşken kurulur; bütün cihazlar 197'ye
--- geçene dek planlama yapılmaz (eski cihazdaki kullanıcı ret iletisiyle karşılaşmasın). 1.744.197 sunucuda bu işlevleri bulamazsa
+-- Bakım penceresi EK ÖNLEM olarak kalır: bu dosya ve 1.744.209 aynı pencerede, planlama durdurulmuşken kurulur; bütün cihazlar 209'a
+-- geçene dek planlama yapılmaz (eski cihazdaki kullanıcı ret iletisiyle karşılaşmasın). 1.744.209 sunucuda bu işlevleri bulamazsa
 -- planlama / geri alma YAPMAZ, açık iletiyle durur (eski parçalı yola dönmez).
 -- SUNUCU DOĞRULAMALARI (kapanış 4, 168 §8): kurulumdan sonra planlama yalnız onaylı reçeteyle, sunucudaki kalan miktarla ve sunucunun
 -- hesapladığı rezervasyonla yazılır (KR140–KR143). 174'ten önceki damgasız onaylar varlığıyla kabul edilir; ilk yeniden onayda damgalanır.
@@ -699,7 +699,7 @@ grant execute on function public.uretim_plan_geri_al(jsonb) to authenticated;
 -- çalışmaya devam etsin. Amaç: eski istemci yeni planı bozamamalı veya fazla üretim oluşturamamalı; güvenli olmayan yazma açık hatayla
 -- durmalı. Bakım penceresi ek önlem olarak kalsın."
 --
--- NEDEN: ≤ 1.744.193 (ve geri dönüş 1.744.198) planlamayı üç ayrı REST isteğiyle yazar (POST uretim → rpc/alt_yaz siparis_kalemleri →
+-- NEDEN: 1.744.209 öncesi (yayındaki 1.744.186 dahil; geri dönüş 1.744.210) planlamayı üç ayrı REST isteğiyle yazar (POST uretim → rpc/alt_yaz siparis_kalemleri →
 -- stok_rezervasyonlari), kilit ve önceki hâl denetimi yoktur. Ölçüm (168 §6.5, O5): bayat eski ekran, yeni istemcinin açtığı emrin
 -- kalem bağını kendi açtığı emre çevirdi; sunucuda iki emir, siparişin iki katı üretim kaldı. Yeni istemcinin denetimi (kalemOnce, kilit)
 -- yalnız uretim_planla içinde; eski yolun yazmasını göremez. Koruma bu yüzden TABLO düzeyinde: planlama bağını, siparişe bağlı emri ve
@@ -715,7 +715,7 @@ grant execute on function public.uretim_plan_geri_al(jsonb) to authenticated;
 --          siparişi) siliniyor. Sipariş silme / iptal (fis_bag_coz) önce emrin sipariş bağını çözer → o yol takılmaz.
 --   KR138  ESKİ YOLDAN AYRI EMİR: siparişe bağlı (rezervasyon_siparis_id dolu) üretim emri uretim_planla dışından ekleniyor ya da var olan
 --          emir sonradan bir siparişe bağlanıyor / başka siparişe çevriliyor. İstisna: hurda telafisi (hurda_telafisi_mi) — kaynak emrin
---          yerine geçen ek emirdir, planlama değildir (084, 197'de de REST ile açılır).
+--          yerine geçen ek emirdir, planlama değildir (084, 209'da de REST ile açılır).
 --   KR139  ESKİ YOLDAN EMİR REZERVASYONU: üretim numaralı (uretim_no dolu) stok rezervasyonu satırı uretim_planla dışından ekleniyor ya da
 --          var olan satırın emri / siparişi değiştiriliyor. (Eski yol emri açamasa da rezervasyonu ayrı istekle yollar; aynı numaralı emir
 --          başka cihazda varsa ikinci kez rezerve ederdi.)
@@ -726,7 +726,7 @@ grant execute on function public.uretim_plan_geri_al(jsonb) to authenticated;
 -- Var olan satırın "upsert"i (PostgREST / alt_yaz `insert … on conflict (id) do update`): BEFORE INSERT önerilen satırı görür, yalnız
 -- gönderilen sütunlar dolu olur. Kimlik zaten varsa INSERT denetimi atlanır; asıl karar BEFORE UPDATE'te gerçek eski satırla verilir.
 --
--- SERBEST KALAN (ölçüldü, 168 §7): 1.744.197'nin plan kaydı ve plan geri alma işlevleri (bayrak); eski istemcinin plan geri alması
+-- SERBEST KALAN (ölçüldü, 168 §7): 1.744.209'nin plan kaydı ve plan geri alma işlevleri (bayrak); eski istemcinin plan geri alması
 -- (rpc/uretim_sil → emir yok → bağı boşaltma serbest; rezervasyon silme serbest); sipariş düzenleme (bağ aynı kalır); teslim / proses /
 -- İşi Ver (bağa dokunmaz; rezervasyonun yalnız tüketileni değişir); hurda telafisi; sipariş iptali ve silme (fis_bag_coz); geçersiz
 -- (emri silinmiş) bağın temizlenmesi; bağsız (stoğa) üretim açma.
@@ -758,7 +758,7 @@ begin
     if exists (select 1 from public.siparis_kalemleri k where k.id = new.id) then return new; end if;
     v_yeni := public.pln_uretim_ref(new.planlama);
     if v_yeni is not null then
-      raise exception 'KR135: Eski sürümün planlama yolu durduruldu — kalem % yeni satır olarak üretim % bağıyla eklenemez. Planlama yalnız 1.744.197 ve sonrası ile, sunucu işlemiyle yapılır — uygulamayı yenileyip güncel sürüme geçin. Hiçbir kayıt değişmedi', new.id, v_yeni
+      raise exception 'KR135: Eski sürümün planlama yolu durduruldu — kalem % yeni satır olarak üretim % bağıyla eklenemez. Planlama yalnız 1.744.209 ve sonrası ile, sunucu işlemiyle yapılır — uygulamayı yenileyip güncel sürüme geçin. Hiçbir kayıt değişmedi', new.id, v_yeni
         using errcode = 'KR135';
     end if;
     return new;
@@ -767,7 +767,7 @@ begin
   if tg_op = 'DELETE' then
     if v_eski is not null and exists (select 1 from public.uretim u
                                        where u.siparis_no = v_eski and u.rezervasyon_siparis_id::text = old.siparis_id::text) then
-      raise exception 'KR137: Planlı kalem silinemez — kalem %, üretim % bu siparişe bağlı duruyor. Önce planı geri alın (Üretim → sil); eski sürümdeyseniz uygulamayı yenileyip 1.744.197 ve sonrasına geçin. Hiçbir kayıt değişmedi', old.id, v_eski
+      raise exception 'KR137: Planlı kalem silinemez — kalem %, üretim % bu siparişe bağlı duruyor. Önce planı geri alın (Üretim → sil); eski sürümdeyseniz uygulamayı yenileyip 1.744.209 ve sonrasına geçin. Hiçbir kayıt değişmedi', old.id, v_eski
         using errcode = 'KR137';
     end if;
     return old;
@@ -776,11 +776,11 @@ begin
   v_yeni := public.pln_uretim_ref(new.planlama);
   v_yeni_dolu := jsonb_typeof(new.planlama) = 'object' and nullif(btrim(coalesce(new.planlama ->> 'referansNo', '')), '') is not null;
   if v_eski is null and v_yeni is not null then
-    raise exception 'KR135: Eski sürümün planlama yolu durduruldu — kalem % için üretim % bağı yalnız sunucu işlemiyle yazılır. Planlama yalnız 1.744.197 ve sonrası ile yapılır — uygulamayı yenileyip güncel sürüme geçin. Hiçbir kayıt değişmedi', new.id, v_yeni
+    raise exception 'KR135: Eski sürümün planlama yolu durduruldu — kalem % için üretim % bağı yalnız sunucu işlemiyle yazılır. Planlama yalnız 1.744.209 ve sonrası ile yapılır — uygulamayı yenileyip güncel sürüme geçin. Hiçbir kayıt değişmedi', new.id, v_yeni
       using errcode = 'KR135';
   end if;
   if v_eski is not null and v_yeni_dolu and v_yeni is distinct from v_eski then
-    raise exception 'KR136: Kalemin üretim bağı başka plana çevrilemez — kalem %: sunucuda üretim %, gelen %. Bu ekran bayat ya da eski sürüm — sayfayı yenileyin; eski sürümdeyseniz 1.744.197 ve sonrasına geçin. Hiçbir kayıt değişmedi', new.id, v_eski,
+    raise exception 'KR136: Kalemin üretim bağı başka plana çevrilemez — kalem %: sunucuda üretim %, gelen %. Bu ekran bayat ya da eski sürüm — sayfayı yenileyin; eski sürümdeyseniz 1.744.209 ve sonrasına geçin. Hiçbir kayıt değişmedi', new.id, v_eski,
       coalesce(new.planlama ->> 'tip', '?') || ' ' || coalesce(new.planlama ->> 'referansNo', '?')
       using errcode = 'KR136';
   end if;
@@ -802,7 +802,7 @@ begin
   elsif new.rezervasyon_siparis_id::text is not distinct from old.rezervasyon_siparis_id::text then
     return new;
   end if;
-  raise exception 'KR138: Siparişe bağlı üretim emri yalnız planlama işlemiyle açılır / bağlanır (üretim %, sipariş %). Eski sürümün planlama yolu ya da çöpten / yedekten geri yükleme durduruldu: aynı sipariş için ikinci üretim oluşmasın. Siparişten yeniden planlayın; eski sürümdeyseniz uygulamayı yenileyip 1.744.197 ve sonrasına geçin. Hiçbir kayıt değişmedi',
+  raise exception 'KR138: Siparişe bağlı üretim emri yalnız planlama işlemiyle açılır / bağlanır (üretim %, sipariş %). Eski sürümün planlama yolu ya da çöpten / yedekten geri yükleme durduruldu: aynı sipariş için ikinci üretim oluşmasın. Siparişten yeniden planlayın; eski sürümdeyseniz uygulamayı yenileyip 1.744.209 ve sonrasına geçin. Hiçbir kayıt değişmedi',
     coalesce(new.siparis_no, new.id::text), new.rezervasyon_siparis_id
     using errcode = 'KR138';
 end $$;
@@ -822,7 +822,7 @@ begin
   elsif new.uretim_no is not distinct from old.uretim_no and new.siparis_id::text is not distinct from old.siparis_id::text then
     return new;
   end if;
-  raise exception 'KR139: Üretim rezervasyonu yalnız planlama işlemiyle yazılır (rezervasyon %, üretim %). Eski sürümün planlama yolu ya da geri yükleme durduruldu: aynı emir ikinci kez rezerve edilmesin. Eski sürümdeyseniz uygulamayı yenileyip 1.744.197 ve sonrasına geçin. Hiçbir kayıt değişmedi',
+  raise exception 'KR139: Üretim rezervasyonu yalnız planlama işlemiyle yazılır (rezervasyon %, üretim %). Eski sürümün planlama yolu ya da geri yükleme durduruldu: aynı emir ikinci kez rezerve edilmesin. Eski sürümdeyseniz uygulamayı yenileyip 1.744.209 ve sonrasına geçin. Hiçbir kayıt değişmedi',
     new.id, new.uretim_no
     using errcode = 'KR139';
 end $$;

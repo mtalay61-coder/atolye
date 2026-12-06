@@ -342,7 +342,7 @@ function fisKesTabandanCikar(tablo, cocukTablo, anahtarlar) {
   if (!m) return;
   (anahtarlar || []).forEach((k) => m.delete(k));
 }
-// SUNUCUNUN SİLDİĞİ ANA KAYIT tabandan çıkar (v1.744.197, plan geri al): kayıt ve alt satırları (atamalar) sunucuda tek işlemde silindi;
+// SUNUCUNUN SİLDİĞİ ANA KAYIT tabandan çıkar (v1.744.209, plan geri al): kayıt ve alt satırları (atamalar) sunucuda tek işlemde silindi;
 // yazma katmanı ekrandan kalkan kaydı "silinecek" sanıp eski yoldan bir daha silmeye çalışmasın.
 function fisKesTabandanSil(tablo, eskiler) {
   const sema = TABLO_SEMA[tablo];
@@ -355,7 +355,7 @@ function fisKesTabandanSil(tablo, eskiler) {
     (eskiler || []).forEach((k) => { if (k) cocuk.cikar(k).forEach((c) => m.delete(cocuk.anahtar(c))); });
   });
 }
-// YALNIZ SUNUCUNUN YAZDIĞI KALEMLER tabana (v1.744.197): siparişin bütün kalemleri değil — öteki kalemlerde bekleyen (henüz gönderilmemiş)
+// YALNIZ SUNUCUNUN YAZDIĞI KALEMLER tabana (v1.744.209): siparişin bütün kalemleri değil — öteki kalemlerde bekleyen (henüz gönderilmemiş)
 // yerel değişiklik varsa tabana "gitti" diye yazılıp kaybolmasın. Satır biçimi yazma katmanıyla aynı (`cikar`, sıra dahil).
 // YALNIZ PLAN ALANLARI (kapanış — bayat ekran): sunucu kalemde yalnız miktar + planlama bağını yazar. Taban satırı = ÖNCEKİ taban satırı
 // (sunucunun bu işlemden önceki hâli hakkındaki en iyi bilgimiz) + bu iki alan; bölünen yeni kalem = kaynağın önceki taban satırı + kimlik /
@@ -385,7 +385,7 @@ function fisKesKalemTabaniKur(eskiSiparisler, yeniSiparisler, idler, kaynaklar) 
   });
 }
 
-// ================= PLAN KAYDI — TEK SUNUCU İŞLEMİ (v1.744.197, stok-v2/guvenlik/174-plan-kaydi-uygula.sql) =================
+// ================= PLAN KAYDI — TEK SUNUCU İŞLEMİ (v1.744.209, stok-v2/guvenlik/174-plan-kaydi-uygula.sql) =================
 // Kullanıcı (6 Aralık): "Emir, sipariş kalem bağı ve rezervasyon birlikte yazılsın; biri reddedilirse hiçbiri yazılmasın. Yanıt kaybında
 // aynı istek çift emir oluşturmasın. İki cihaz aynı miktarı eşzamanlı planlayamasın… Gerekli sunucu paketi yoksa işlem açık nedenle dursun;
 // sessizce eski parçalı yola dönmesin."
