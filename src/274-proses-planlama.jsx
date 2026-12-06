@@ -45,9 +45,19 @@ function prosesAdimKalani(o, proses) {
     if (k > 0) { kalan = k; toplamHedef = k; nedenler.push("emirde beden dağılımı yok — toplam adet gösterildi, kısmi iş izlenemez"); }
   }
   if (adim.tamamlandiMi && kalan > 0) {
-    nedenler.push(`${proses}: adım tamamlandı işaretli ama ${kalan} çiftin teslim kaydı yok — işarete güvenildi, kuyrukta 0 (kesin değil)`);
-    Object.keys(kalanBedenler).forEach((b) => delete kalanBedenler[b]);
-    kalan = 0;
+    // GERİ DÖNEN TAMİR TAMAMLANMIŞ ADIMDA (6 Aralık, kapanış 5 incelemesi 403-A). 079 adımı "tamamlandı" işaretlerken tamire ayrılanı
+    // da teslim sayar (tamamlananToplam): Saya 6 sağlam + 2 Kesim'e tamir → Saya tamamlandı. O 2 çift Kesim'de onarılıp Saya'ya döner
+    // ama adım kapalı olduğu için eskiden kuyrukta 0 görünüyordu (sessiz kayıp). Yalnız geri dönen tamir payı kuyrukta tutulur ve
+    // nedeni açık yazılır; kaydı eksik kalan (işarete güvenilen) pay eskisi gibi 0. İşi Ver tamamlanmış adıma iş vermez (080) —
+    // bu 079 akışının önceden var olan açığı; burada yalnız görünür kılınır, 079 / 080 değiştirilmedi.
+    let tut = 0;
+    Object.keys(kalanBedenler).forEach((beden) => {
+      const g = Math.min(kalanBedenler[beden], d.bedenler[beden] ? d.bedenler[beden].geriTamir : 0);
+      if (g > 0) { kalanBedenler[beden] = g; tut += g; } else delete kalanBedenler[beden];
+    });
+    if (kalan - tut > 0) nedenler.push(`${proses}: adım tamamlandı işaretli ama ${kalan - tut} çiftin teslim kaydı yok — işarete güvenildi, kuyrukta 0 (kesin değil)`);
+    if (tut > 0) nedenler.push(`${proses}: adım tamamlandı işaretli ama ${tut} çift önceki adıma tamire döndü — onarılınca bu adımda yeniden verilmeli; adım kapalı olduğu için İşi Ver'den verilemez, adımı yeniden açın (kesin değil)`);
+    kalan = tut;
   }
   const acikIsler = adim.araProsesMi ? [] : (adim.atamalar || []).filter((a) => !a.tamamlandiMi && !a.tamirMi).map((a) => ({
     id: a.id || null, personelId: a.personelId || null, personelAdi: a.personelAdi || a.personel || "",
@@ -59,16 +69,20 @@ function prosesAdimKalani(o, proses) {
   const oncekiAsil = adimlar.slice(0, i).filter((x) => !x.adim.araProsesMi);
   const hazir = oncekiAsil.every((x) => x.adim.tamamlandiMi);
   let hazirAdet = 0;
-  if (hazir) hazirAdet = kalan;
+  const son = oncekiAsil[oncekiAsil.length - 1];
+  // Önceki asıl adım yoksa (ilk adım) ya da önceki adım kayıtsız teslimle (sonuç/fiş yok, eski veri) tamamlandıysa akış sayılamaz:
+  // hazırsa kalanın tamamı hazır kabul edilir (eski kural).
+  if (!son || (hazir && son.kayitsizTeslim)) hazirAdet = hazir ? kalan : 0;
   else {
-    const son = oncekiAsil[oncekiAsil.length - 1];
     Object.entries(kalanBedenler).forEach(([beden, k]) => {
       const sb = son.bedenler[beden], bu = d.bedenler[beden];
       if (!sb || !bu) return;
       // Geçen = önceki adımın SAĞLAM teslimi (tamir işlerininki dahil) — 075 `oncekiAdimdanMevcutBedenler` ile aynı; tamire ayrılan
-      // çift geçmiş sayılmaz (6 Aralık, inceleme 403-2). Bu adımda tüketilen: işlenen − önceki adıma geri dönen tamir + açık iş.
-      const gecen = sb.saglam;
-      hazirAdet += Math.max(0, Math.min(k, gecen - (bu.islenen - bu.geriTamir) - bu.acik));
+      // çift geçmiş sayılmaz (6 Aralık, inceleme 403-2). Bu adımda tüketilen: işlenen (geri dönen tamir dahil) + açık iş.
+      // KAPANIŞ 5 (403-B): eskiden işlenenden geri dönen tamir düşülüyordu → çift hâlâ önceki adımda onarımdayken "hazır" sayılıyordu
+      // (fiziksel önünde 0 iken hazır 2). Onarılınca önceki adımın tamir işinin sağlamı `saglam`a eklenir; çift o zaman hazır olur.
+      // Önceki adımlar tamamlanmış olsa da (hazır) aynı üst sınır: tamire dönmüş çift onarılmadan hazır değil.
+      hazirAdet += Math.max(0, Math.min(k, sb.saglam - bu.islenen - bu.acik));
     });
   }
   const kismi = kalan > 0 && kalan < toplamHedef;

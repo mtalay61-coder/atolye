@@ -161,5 +161,47 @@ console.log("Eski (beden dağılımı olmayan) emir — eski kural korunur");
   bekle("atama var → kuyruktan düşer (izlenemez)", prosesAdimDurumu(u2, "Kesim"), null);
 }
 
+// ---- KAPANIŞ 5 BAĞIMSIZ İNCELEMESİ (6 Aralık) 403-A/B/C — ölçülen yanlışların birim kanıtı ----
+console.log("İ4. 403-A geri dönen tamir TAMAMLANMIŞ adımda (079: tamire ayrılan teslim sayılır, Saya tamamlandı işaretli)");
+{
+  const bm = [{ beden: "40", miktar: 8 }];
+  const tamirAc = { id: "kt", tamirMi: true, bedenMiktarlari: { "40": 2 }, miktar: 2, tamamlandiMi: false };
+  const u = { id: "g", siparisNo: "G", urunId: "m", adet: 8, bedenMiktarlari: bm, prosesIlerleme: [
+    adim("Kesim", { atamalar: [teslim("k1", { "40": 8 }), tamirAc] }),
+    adim("Saya", { tamamlandiMi: true, atamalar: [teslim("s1", { "40": 8 }, { saglam: { "40": 6 }, tamir: [{ beden: "40", miktar: 2, hedefProses: "Kesim" }] })] }),
+    adim("Taban")] };
+  const d = prosesAdimKalani(u, "Saya");
+  bekle("onarım sürerken: Saya kuyrukta 2 (önce 0), hazır 0, açık neden", [d.kalan, d.hazirAdet, d.nedenler.some((n) => n.includes("tamire döndü"))], [2, 0, true]);
+  u.prosesIlerleme[0].atamalar[1] = teslim("kt", { "40": 2 }, null, { tamirMi: true }); u.prosesIlerleme[0].tamamlandiMi = true;
+  const d2 = prosesAdimKalani(u, "Saya");
+  bekle("onarım bitince: Saya kuyrukta 2, hazır 2 (Saya'ya akan 10 − işlenen 8)", [d2.kalan, d2.hazirAdet, prosesKuyrugu([u], "Saya").length], [2, 2, 1]);
+  // Kaydı eksik tamamlanan (geri dönen tamir yok) adım eskisi gibi 0 + "işarete güvenildi".
+  const u3 = { ...u, prosesIlerleme: [adim("Kesim", { tamamlandiMi: true, atamalar: [teslim("k1", { "40": 8 })] }), adim("Saya", { tamamlandiMi: true, atamalar: [teslim("s1", { "40": 5 })] })] };
+  const d3 = prosesAdimKalani(u3, "Saya");
+  bekle("kaydı eksik tamamlanan adım: kuyrukta 0, neden 'işarete güvenildi'", [d3.kalan, d3.nedenler.some((n) => n.includes("işarete güvenildi"))], [0, true]);
+}
+console.log("İ5. 403-B kısmen hazır: çift önceki adımda onarımdayken hazır sayılmaz");
+{
+  const bm = [{ beden: "40", miktar: 8 }];
+  const u = { id: "h", siparisNo: "H", urunId: "m", adet: 8, bedenMiktarlari: bm, prosesIlerleme: [
+    adim("Kesim", { atamalar: [teslim("k1", { "40": 5 }), { id: "kt", tamirMi: true, bedenMiktarlari: { "40": 2 }, miktar: 2, tamamlandiMi: false }, acikIs("k2", { "40": 3 })] }),
+    adim("Saya", { atamalar: [teslim("s1", { "40": 5 }, { saglam: { "40": 3 }, tamir: [{ beden: "40", miktar: 2, hedefProses: "Kesim" }] })] }),
+    adim("Taban")] };
+  const d = prosesAdimKalani(u, "Saya");
+  bekle("Saya kalan 5, hazır 0 (önce 2; Saya önünde fiziksel 0)", [d.kalan, d.hazirAdet], [5, 0]);
+}
+console.log("İ6. 403-C tamir işinin tamiri: Saya'daki tamir işi 1 çifti Kesim'e yolladı, Kesim onardı → Saya'da yeniden verilecek 1");
+{
+  const bm = [{ beden: "40", miktar: 8 }];
+  const akis = [
+    adim("Kesim", { tamamlandiMi: true, atamalar: [teslim("k1", { "40": 8 }), teslim("kt", { "40": 1 }, null, { tamirMi: true })] }),
+    adim("Saya", { atamalar: [teslim("s1", { "40": 8 }, { saglam: { "40": 7 }, tamir: [{ beden: "40", miktar: 1, hedefProses: "Saya" }] }),
+      teslim("st", { "40": 1 }, { saglam: { "40": 0 }, tamir: [{ beden: "40", miktar: 1, hedefProses: "Kesim" }] }, { tamirMi: true })] }),
+    adim("Taban")];
+  const u = { id: "c", siparisNo: "C", urunId: "m", adet: 8, bedenMiktarlari: bm, prosesIlerleme: akis };
+  const d = prosesAdimKalani(u, "Saya");
+  bekle("Saya kalan 1 (önce 0) = İşi Ver kalanı; Kesim tamir bekleyen 0", [d.kalan, adimBedenDurumu(akis[1], bm, oncekiAdimdanMevcutBedenler(akis, 1, bm), akis)[0].kalan, prosesAdimKalani(u, "Kesim").tamirBekleyen], [1, 1, 0]);
+}
+
 console.log(hata ? "── proses kuyruğu testi HATALI ──" : "── proses kuyruğu testi temiz ──");
 process.exit(hata);
