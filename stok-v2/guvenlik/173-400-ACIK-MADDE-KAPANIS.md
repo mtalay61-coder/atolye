@@ -270,7 +270,7 @@ koşu bu son kodla koşuldu.
 | Ambalaj | 1.744.190 | 1.744.191 (188 kodu) |
 | G2 | 1.744.192 | — |
 
-129–185 terk (179 / 180 / 181 / 182 dahil; 179 / 180 HTML'leri dalda geçmiş olarak durur, kullanılmaz). Çakışma yok
+129–185 terk (179 / 180 / 181 / 182 dahil; 179 / 180 ve öteki ara HTML'ler birleşmeden önce daldan çıkarıldı, yalnız git geçmişinde durur). Çakışma yok
 (`birim-surum-sirasi`: 179–185 → 186 geçişi dahil).
 
 ### 9.5 Bilinen sınırlamalar

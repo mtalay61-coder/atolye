@@ -32,8 +32,10 @@ ayrılmış numaranın (185, yedinci düzenin G2'si) üstünden; eski #401 / amb
 Ayrılan hazırlık numarası: **1.744.192** (G2) — yalnız 188 yayınlandıktan sonra #400'ün tam geri dönüşü gerekirse (124 kodu, derlenmedi).
 188 / 189'u açmış cihaz 187'ye kendiliğinden geçmez; bu yüzden 188 yayınlandıktan sonra #400'ün geri dönüşü 187 değil 192'dir.
 Terk edilen numaralar (yayınlanmadı, hiçbir yere yönlendirilmez) — öncekilere ek: **1.744.179 / 1.744.180** (#400 yedinci düzen; HTML'leri
-dalda durur, kullanılmaz), **1.744.181 / 182** (#401), **1.744.183 / 184** (ambalaj), **1.744.185** (G2). 179 / 180'i yerelde açmış bir
+birleşmeden önce daldan çıkarıldı, yalnız geçmişte durur; kullanılmaz), **1.744.181 / 182** (#401), **1.744.183 / 184** (ambalaj), **1.744.185** (G2). 179 / 180'i yerelde açmış bir
 cihaz 186'ya kendiliğinden geçer. `test/birim-surum-sirasi.js` bu tabloyu denetler (terk 129–185).
+#400'ün eklediği 14 ara HTML (130, 131, 141, 142, 148, 149, 155, 156, 165, 166, 172, 173, 179, 180) birleşmeden önce ayrı commit'le
+çıkarıldı (main'de hiçbiri yoktu); dalda yalnız aday 186 ve geri dönüş 187 kalır. Ham dosyalar git geçmişinde durur.
 
 <details><summary>Yedinci düzen (GEÇERSİZ, kayıt için)</summary>
 
