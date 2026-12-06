@@ -19,6 +19,11 @@ Bu belge 167 (sürüm tablosu) ve 182'yi (karar raporu) DEĞİŞTİRMEZ; ikisini
 | Teslim işlevi parmak izi | `03c1278f65ad00c45fb84b81442da431` | kullanıcı beyanı; yerel R18 kurulumunda (pk174k, b17_156_r18) ölçülen değerle AYNI |
 | 174 / 178 / 179 / 180 | kurulu değil | 175 / 181 (6 Aralık) |
 
+**A / 184 SONUCU (6 Aralık, kullanıcı çalıştırdı):** 1–4 ve 6–11 TAMAM — Paket R 18, teslim gövdesi md5 `03c1278f65ad00c45fb84b81442da431`
+(ham ve CR'siz), kapı 1.744.186, 174 / 178 / 180 YOK, 38 kapılı tablo, bağsız sipariş emri 0. Satır 5 `fis_aktif` = false (bilgi):
+istemci fiş defteri yolunu sütunun VARLIĞINDAN seçer (045 `fisDefteriKuruluAyarla`), değerden değil; 174 / 178 / 180 bu alanı
+okumaz; yerel şablonlarda da false. **163 canlıda doğrulandı.** A'nın kalan kısmı (164 / 175 / 171 / 180 sınıflama / 181) bekliyor.
+
 163 YENİDEN KURULMAZ. A adımı FARKLI çıkarsa sonraki adımlara geçilmez; durum kullanıcıyla incelenir.
 
 ## 1. Neden bu sıra (kısa gerekçe)
