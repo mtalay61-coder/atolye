@@ -1,5 +1,7 @@
 # 182 — Dört bölüm kapanışı: tek yayın karar raporu (6 Aralık, on altıncı düzen)
 
+> **GÜNCELLEME (6 Aralık gece):** canlıya geçiş sırası artık `185-CANLI-GECIS-PLANI.md`. 163 kullanıcı beyanına göre kuruldu (`184` ile salt okur doğrulanacak). §5'teki 4.2–4.8 aynen geçerli, yalnız 174 (önceki adım 3) 247 yayınından SONRA ve kapıdan ÖNCE yer alır; 247 öncesi geri dönüş 248 değil **254** (186 kodu; 248 de 174 ister).
+
 Kapsam: istemci **1.744.247** (aday) / **1.744.248** (geri dönüş = 221 kodu), sunucu paketleri **178** (rezervasyon tüketimi fişle tek
 işlem), **179** (cihaz sürüm izi), **180** (cari başlık ↔ hareket tutarı, KISMİ denetim — §4); önkoşul olarak 163 (Paket R 18) ve 174
 (plan kaydı, KR145). Durum: **hiçbiri kurulmadı, yayınlanmadı.** main, `surum.json`, canlı veri dokunulmadı; geçmiş kayıt düzeltilmedi.

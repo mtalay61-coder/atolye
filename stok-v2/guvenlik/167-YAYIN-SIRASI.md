@@ -66,7 +66,7 @@ cihaz AT001'le yazamaz). Tablodaki her geri dönüş ve derin numara 247'den bü
 kullanılır; `test/birim-surum-sirasi.js` bunu da denetler. Eşik 247'ye çekildikten sonra 187 / 218 / 220 / 222 KULLANILMAZ (zaten 247'den
 küçük oldukları için cihazlar da geçmez) — derin numaralar (251–255) kullanılır.
 
-**Derin geri dönüş (ayrılmış, hiçbiri derlenmedi; gerektiğinde o kodla `geri2.py` ile derlenir):** tablodaki bütün numaralardan (≤ 250)
+**Derin geri dönüş (ayrılmış; 6 Aralık gece **254 derlendi** (186 kodu, `5243d8d6fdc5b0f29b22957365cab1bffca2c8b015d212c25528abf536e966e4`, canlı geçiş planı `185` adım 1–2 geri dönüşü), diğerleri gerektiğinde o kodla `geri2.py` ile derlenir):** tablodaki bütün numaralardan (≤ 250)
 yüksek; daha eski koda daha yüksek numara.
 
 | Numara | Kod | Ne zaman |
