@@ -115,9 +115,13 @@ function uretimAdimDurumlari(emir) {
   // geriTamir (6 Aralık, inceleme 403-1/2): bu adımda ayrılıp DAHA ÖNCEKİ bir adıma dönen çift. Hammadde ihtiyacında (yukarıdaki
   // `islenen`) değişiklik yok; Proses Planlama kuyruğu bu çifti 075 `adimBedenDurumu` ("geri dönen tamir dağıtılmış sayılmaz") gibi
   // bu adımda yeniden VERİLECEK iş sayar — İşi Ver ile Planlama aynı sayıyı göstersin.
+  // TAMİR İŞİNİN TAMİRİ (6 Aralık, kapanış 5 incelemesi 403-C): tamir işi de teslimde yeniden tamire ayırabilir (079 aynı kuralla
+  // hedef prosese tamir ataması açar). Eskiden tamir işlerinin sonucu burada atlanıyordu: Saya'daki tamir işinin Kesim'e yolladığı
+  // çift Saya'ya geri dönünce Planlama'da 0, İşi Ver'de 1 görünüyordu. Artık normal işle aynı sayılır (hedefteki tamir işi
+  // açılınca `tamirIs` ile düşer; hammadde ihtiyacındaki `islenen` değişmez — tamir işleri orada zaten ayrı).
   const tamirDonen = akis.map(() => ({}));
   akis.forEach((adim, i) => (adim.atamalar || []).forEach((a) => {
-    if (!a.tamamlandiMi || a.tamirMi) return;
+    if (!a.tamamlandiMi) return;
     (atamaSonucu(a).tamir || []).forEach((t) => {
       const j = t && t.hedefProses != null ? adimSirasi[t.hedefProses] : undefined;
       if (j === undefined) return;
