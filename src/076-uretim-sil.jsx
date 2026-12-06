@@ -228,7 +228,8 @@ const uretimSil = useCallback(async (uretimId, cascade) => {
       try {
         planSonucu = await planGeriAlGonder(nextSiparislerRez, stokIdler, cariIdler);
       } catch (e) {
-        showToast(`⚠ Üretim SİLİNMEDİ — ${planKaydiHataMetni(e, "Üretim silme")}`);
+        // Ağ düşüşünde sonuç BİLİNMİYOR (sunucu silmiş olabilir): "SİLİNMEDİ" denmez — metin durumu kendisi söyler (bağımsız inceleme 11).
+        showToast(`⚠ ${planKaydiHataMetni(e, "Üretim silme")}`);
         gunlukYaz(`Üretim silme (plan geri alma) reddedildi (${siparis.siparisNo})`, "uretim", { uretimId, hata: String((e && e.message) || e).slice(0, 220) });
         return { ok: false };
       }
@@ -346,8 +347,11 @@ const uretimSil = useCallback(async (uretimId, cascade) => {
       });
     }
     // Başarı da başarısızlık da yazılır. Yarım kalan işlem, tamamlanandan DAHA çok iz gerektirir.
+    // SUNUCU PLANI GERİ ALDIYSA (planSonucu) üretim, kalem bağı ve rezervasyonlar ZATEN silindi; yarım kalan yalnız hammadde / cari adımıdır.
+    // "Üretim SİLİNMEDİ" demek yanlış olurdu (bağımsız inceleme 8): kullanıcı silinmiş üretimi aramaya ya da yeniden silmeye kalkardı.
     gunlukYaz(
-      sonuc.ok ? `Üretim silindi: ${siparis.siparisNo}` : `Üretim silme YARIM KALDI: ${siparis.siparisNo}`,
+      sonuc.ok ? `Üretim silindi: ${siparis.siparisNo}`
+        : planSonucu ? `Üretim sunucuda silindi, hammadde/cari adımı YARIM KALDI: ${siparis.siparisNo}` : `Üretim silme YARIM KALDI: ${siparis.siparisNo}`,
       "uretim",
       { siparisNo: siparis.siparisNo, urun: siparis.urunAd || "", stokHareketi: silinenStokSayisi,
         cariHareketi: silinenCariSayisi, kalanAdim: sonuc.ok ? null : sonuc.kalan, hata: sonuc.ok ? null : sonuc.hata }
@@ -355,6 +359,13 @@ const uretimSil = useCallback(async (uretimId, cascade) => {
     if (!sonuc.ok) {
       // YARIM KALDI. Kullanıcıya ne olduğunu ve ne yapması gerektiğini SÖYLÜYORUZ.
       // Üretim kaydı hâlâ duruyor (en sona bırakıldığı için); silme yeniden denenebilir.
+      if (planSonucu) {
+        showToast(
+          `⚠ Üretim ${siparis.siparisNo} sunucuda SİLİNDİ (emir, kalem bağı, rezervasyon); "${sonuc.kalan}" adımı kaydedilemedi (${sonuc.hata}). `
+          + "Bekleyen kayıt olarak duruyor, bağlantı gelince gönderilir; Kayıt Durumu'ndan izleyin."
+        );
+        return { ok: false };
+      }
       showToast(
         `⚠ Silme YARIM KALDI — "${sonuc.kalan}" adımı kaydedilemedi (${sonuc.hata}). ` +
         `Tamamlanan: ${sonuc.yapilan.length ? sonuc.yapilan.join(", ") : "hiçbiri"}. ` +
@@ -380,7 +391,7 @@ const uretimSil = useCallback(async (uretimId, cascade) => {
     try {
       planSonucuSade = await planGeriAlGonder(nextSiparisler, [], []);
     } catch (e) {
-      showToast(`⚠ Üretim SİLİNMEDİ — ${planKaydiHataMetni(e, "Üretim silme")}`);
+      showToast(`⚠ ${planKaydiHataMetni(e, "Üretim silme")}`);
       gunlukYaz(`Üretim silme (plan geri alma) reddedildi (${siparis.siparisNo})`, "uretim", { uretimId, hata: String((e && e.message) || e).slice(0, 220) });
       return { ok: false };
     }

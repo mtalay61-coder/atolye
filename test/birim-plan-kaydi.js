@@ -64,6 +64,13 @@ const yeni = [{ ...eski[0], kalemler: [kalem("k1", 3, { planlama: { tip: "Üreti
   const ret = E.planKaydiHataMetni(Object.assign(new Error("KR131: Kalemin planlaması başka cihazda değişmiş"), { kod: "KR131" }), "Üretim açma");
   ok(/KR131/.test(ret) && /Hiçbir kayıt değişmedi/.test(ret), "ret: sunucu nedeni + hiçbir kayıt değişmedi");
   ok(![paket, agM, ret].some((m) => /açılamadı yapılmadı/.test(m)), "iletide 'açılamadı yapılmadı' çift olumsuzluğu yok");
+  // Ağ geçidi hatası: istek sunucuya ulaşmış olabilir — "hiçbir kayıt değişmedi" DENMEZ (bağımsız inceleme 11).
+  ["502", "503", "504"].forEach((k) => {
+    const g = E.planKaydiHataMetni(new Error(`Supabase ${k}: Bad Gateway`), "Üretim silme");
+    ok(/BİLİNMİYOR/.test(g) && !/değişmedi|yazılmadı/.test(g), `${k}: sonuç bilinmiyor, "değişmedi" denmiyor`);
+  });
+  const d500 = E.planKaydiHataMetni(new Error("Supabase 500: KR131 başka cihaz"), "Üretim silme");
+  ok(/Hiçbir kayıt değişmedi/.test(d500), "500 (işlev hatası, işlem geri alındı) ret sayılır");
 }
 
 // 5) Planın kurulması: yer tutucuyla numara, kısmi miktar bölünür, emir adedi = planlanan miktar

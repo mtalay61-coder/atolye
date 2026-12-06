@@ -5,6 +5,8 @@ P1/P2/P3 — tam + kısmi planlama, yanıt kaybı, yeni istekle yeniden
   ✓ P1 takip kodu da numara: {"takip_kodu":"10001","rezervasyon_siparis_id":"sp-inc-1"}
   ✓ P2 aynı istek → zatenVar, aynı numara: {"z":true,"n":{"«URT1»":"10001"}}
   ✓ P2 değişiklik yok: {"uretim":"10001:3","kalem":"kl-inc-40:2:10001,kl-inc-41:1:10001,kl-yeni:2:-","rez":"10001:1.5"}
+  ✓ I10 aynı istek kimliği farklı yükle → KR132: "KR132"
+  ✓ I10 değişiklik yok: {"uretim":"10001:3","kalem":"kl-inc-40:2:10001,kl-inc-41:1:10001,kl-yeni:2:-","rez":"10001:1.5"}
   ✗ P3 yeni istek → KR131: undefined · beklenen "KR131"
   ✗ P3 değişiklik yok: {"uretim":"10001:3,10002:3","kalem":"kl-inc-40:2:10002,kl-inc-41:1:10002,kl-yeni:2:-,kl-yeniB:2:-","rez":"10001:1.5,10002:1.5"} · beklenen {"uretim":"10001:3","kalem":"kl-inc-40:2:10001,kl-inc-41:1:10001,kl-yeni:2:-","rez":"10001:1.5"}
   ✗ P2 istek defteri tek kayıt: 2 · beklenen 1
@@ -27,10 +29,13 @@ P6/P7/P8 — iptal sipariş, bayat ekran, tutarsız yük
   ✓ P6 iptal sipariş → KR006: "KR006"
   ✓ P6 değişiklik yok: {"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}
   ✓ P7 miktar başka cihazda değişmiş → KR131: undefined
-  ✗ P8 miktar korunmuyor → KR132: undefined · beklenen "KR132"
-  ✗ P8 emir adedi kalemlerle uyuşmuyor → KR132: undefined · beklenen "KR132"
-  ✗ P8 numarayı istemci veremez → KR132: undefined · beklenen "KR132"
-  ✗ P8 rezervasyon başka siparişe → KR132: undefined · beklenen "KR132"
+  ✓ P8 miktar korunmuyor → KR132: "KR132"
+  ✓ P8 emir adedi kalemlerle uyuşmuyor → KR132: "KR132"
+  ✓ P8 numarayı istemci veremez → KR132: "KR132"
+  ✓ P8 rezervasyon başka siparişe → KR132: "KR132"
+  ✓ I1 aynı kalemin önceki hâli iki kez → KR132: "KR132"
+  ✓ I2 eksi miktarlı bölme → KR132: "KR132"
+  ✓ I2b emir başka ürünün → KR132: "KR132"
   ✗ P6–P8 değişiklik yok: {"uretim":"10001:3","kalem":"kl-inc-40:2:10001,kl-inc-41:1:10001,kl-yeni:2:-","rez":"10001:1.5"} · beklenen {"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}
 P9 — numara
   ✓ P9 en büyük (arşiv 10011) + 1: {"«URT1»":"10012"}
@@ -45,6 +50,9 @@ P10/P11 — yetki, yoklama
 G1/G2/G3 — plan geri al
   ✓ G3 görünmeyen bağlı kalem → KR131: "KR131"
   ✓ G3 değişiklik yok: "10001:3"
+  ✓ I4 geri almada kalemin siparişi değişiyor → KR132: "KR132"
+  ✓ I4 geri almada başka üretime bağ → KR132: "KR132"
+  ✓ I4 değişiklik yok: {"uretim":"10001:3","kalem":"kl-inc-40:2:10001,kl-inc-41:1:10001,kl-yeni:2:-","rez":"10001:1.5"}
   ✓ G1 sonuç: {"silindi":true,"rez":["srez-x"]}
   ✓ G1 emir yok, bağ temiz, kalem birleşti, rezervasyon yok: {"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}
   ✓ G2 aynı istek → zatenVar: true
@@ -61,5 +69,8 @@ G5 — geri al ∥ aynı kalemin yeniden planlaması
 G6 — üretim zaten silinmiş: numarayla temizlik
   ✓ G6 zatenYok + temizlik: {"z":true,"rez":["srez-x"]}
   ✓ G6 bağ ve rezervasyon temiz: {"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}
+I5 — üretim yok, aynı numara başka üretimde: dokunulmaz
+  ✓ I5 → KR133: "KR133"
+  ✓ I5 bağ ve rezervasyon yerinde: {"uretim":"10001:3","kalem":"kl-inc-40:2:10001,kl-inc-41:1:10001,kl-yeni:2:-","rez":"10001:1.5"}
 
-SONUÇ: 41 geçti, 11 kaldı
+SONUÇ: 55 geçti, 7 kaldı

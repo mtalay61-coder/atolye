@@ -254,6 +254,11 @@ const uretimPlaniSunucuyaKaydet = async (satisSiparisId, girdiListesi) => {
   fisKesTabaniKur("uretim", [], uretimYeni);
   if (rezYeni.length) fisKesTabaniKur("stok_rezervasyonlari", [], rezYeni);
   fisKesKalemTabaniKur([satisSiparis], [siparisYeni], idler);
+  // SÜRÜM (bağımsız inceleme 7): sunucu yeni satırları surum = 1 ile yazdı. Bilinmezse sonraki ilk değişiklik "yeni kayıt" sayılıp ekleme
+  // olarak gider ve var olan satıra çarpar (sahte çakışma). Yeniden gönderimde (zatenVar) satır bu arada başka cihazda değişmişse 1
+  // bayattır — bu ezme değil, sürüm çakışması olarak yakalanır (güvenli yön).
+  uretimYeni.forEach((u) => kayitSurumunuYukle("uretim", u.id, 1));
+  rezYeni.forEach((x) => kayitSurumunuYukle("stok_rezervasyonlari", x.id, 1));
   setUretim((onceki) => { const n = [...uretimYeni, ...(onceki || []).filter((o) => !uretimYeni.some((y) => y.id === o.id))]; fisKesYerelYaz("uretim:siparisler", n); return n; });
   if (rezYeni.length) {
     setStokRezervasyonlari((onceki) => { const n = [...(onceki || []).filter((o) => !rezYeni.some((y) => y.id === o.id)), ...rezYeni]; fisKesYerelYaz("stokrez:data", n); return n; });

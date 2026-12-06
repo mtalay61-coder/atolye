@@ -347,7 +347,8 @@ function fisKesTabandanCikar(tablo, cocukTablo, anahtarlar) {
 function fisKesTabandanSil(tablo, eskiler) {
   const sema = TABLO_SEMA[tablo];
   if (!_sonHal[tablo]) return;
-  (eskiler || []).forEach((k) => { if (k && k.id !== undefined) _sonHal[tablo].delete(k.id); });
+  // Sürüm de unutulur (040 silinen ana kayıtla aynı kural): kimlik yeniden yazılırsa güncelleme değil ekleme gitsin.
+  (eskiler || []).forEach((k) => { if (k && k.id !== undefined) { _sonHal[tablo].delete(k.id); if (_surumler[tablo]) _surumler[tablo].delete(k.id); } });
   ((sema && sema.cocuklar) || []).forEach((cocuk) => {
     const m = _sonHal[`${tablo}::${cocuk.tablo}`];
     if (!m) return;
@@ -455,7 +456,8 @@ function planKaydiHataMetni(e, islem) {
       + "işlemli yoldan kaydedilir; hiçbir şey yazılmadı. Yöneticinize bildirin.";
   }
   if (e && e.yazmaKapisi) return `${islem} yapılmadı — ${m.slice(0, 200)}. Hiçbir şey yazılmadı.`;
-  if (e && e.agHatasi) {
+  // Ağ düşüşü ya da ağ geçidi hatası (502/503/504: istek sunucuya ulaşmış, işlem yapılmış olabilir) → sonuç BİLİNMİYOR (bağımsız inceleme 11).
+  if ((e && e.agHatasi) || /Supabase 50[234]\b/.test(m)) {
     return `${islem}: sunucuya ulaşılamadı, sonuç BİLİNMİYOR (istek sunucuya ulaşmış olabilir). Sayfayı yenileyip siparişin Planlanmış `
       + "listesine bakın; aynı kalem ikinci kez planlanamaz, çift emir oluşmaz.";
   }

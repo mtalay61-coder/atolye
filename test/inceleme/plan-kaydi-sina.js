@@ -15,6 +15,8 @@
 //   G4  uretim_sil reddederse (fişsiz eski cari hareketi, KR010) bağ ve rezervasyon da yerinde kalır
 //   G5  geri al ∥ yeniden planlama aynı kalem → ikincisi bekler, KR130 / KR131; tutarlı son hâl
 //   G6  üretim sunucuda zaten yoksa (eski cihaz sildi) numarayla bağ / rezervasyon temizliği
+// BAĞIMSIZ İNCELEME (6 Aralık) bulguları: I1 aynı kalemin önceki hâli iki kez (miktar şişirme) · I2 eksi miktarlı bölme · I2b emir başka ürünün ·
+//   I10 aynı istek kimliği farklı yükle · I4 geri almada kalemin siparişi değişiyor / başka üretime bağ · I5 üretim yok, numarası başka üretimde
 // BOZMA=kilit (fis_kalem_kilitle + sipariş kilidi kalkar) · BOZMA=once (önceki hâl denetimi kalkar): atılabilir kopyada; beklenen KIRMIZI.
 const { execFileSync } = require("child_process");
 const { Client } = require(process.env.KOPRU_PG || "pg");
@@ -120,6 +122,8 @@ async function main() {
     const r2 = await a.rpc("uretim_planla", planYuku());
     k_("P2 aynı istek → zatenVar, aynı numara", { z: r2.zatenVar, n: r2.numaralar }, { z: true, n: { "«URT1»": "10001" } });
     k_("P2 değişiklik yok", await durum(g), PLANLI);
+    k_("I10 aynı istek kimliği farklı yükle → KR132", (await a.rpc("uretim_planla", planYuku({ m41: 2 }))).hata, "KR132");
+    k_("I10 değişiklik yok", await durum(g), PLANLI);
     const r3 = await a.rpc("uretim_planla", planYuku({ istek: "pln-2", ek: "B" }));
     k_("P3 yeni istek → KR131", r3.hata, "KR131");
     k_("P3 değişiklik yok", await durum(g), PLANLI);
@@ -169,6 +173,15 @@ async function main() {
     k_("P8 numarayı istemci veremez → KR132", (await a.rpc("uretim_planla", y8c)).hata, "KR132");
     const y8d = planYuku(); y8d.rezervasyonlar[0].siparis_id = "baska";
     k_("P8 rezervasyon başka siparişe → KR132", (await a.rpc("uretim_planla", y8d)).hata, "KR132");
+    // I1: kl-inc-40'ın önceki hâli iki kez → korunum 4 = 4, adet 4 (bölünen "kl-sahte" 2 çift) — sipariş 2'den 4'e şişerdi.
+    const y1 = planYuku({ m41: 0 }); y1.kalemOnce.push({ ...y1.kalemOnce[0] });
+    y1.kalemSatirlari.push({ ...y1.kalemSatirlari[0], id: "kl-sahte", planlama: null, sira: 1 }); y1.uretim[0].adet = 4;
+    k_("I1 aynı kalemin önceki hâli iki kez → KR132", (await a.rpc("uretim_planla", y1)).hata, "KR132");
+    // I2: 41 (3 çift) → 4 bağlı + −1 bağsız: toplam 3 = 3, emir 6 çift.
+    const y2 = planYuku({ m41: 1 }); y2.kalemSatirlari[1].miktar = 4; y2.kalemSatirlari[2].miktar = -1; y2.uretim[0].adet = 6;
+    k_("I2 eksi miktarlı bölme → KR132", (await a.rpc("uretim_planla", y2)).hata, "KR132");
+    const y2b = planYuku(); y2b.uretim[0].urun_id = "ekr-bot";
+    k_("I2b emir başka ürünün → KR132", (await a.rpc("uretim_planla", y2b)).hata, "KR132");
     k_("P6–P8 değişiklik yok", await durum(g), BOS);
     await a.end(); await g.end(); sil(db); }
 
@@ -203,6 +216,11 @@ async function main() {
     k_("G3 görünmeyen bağlı kalem → KR131", r3.hata, "KR131");
     k_("G3 değişiklik yok", (await durum(g)).uretim, "10001:3");
     psql(db, "delete from public.siparis_kalemleri where id = 'kl-gizli'");
+    const y4 = geriAlYuku("10001", { istek: "gal-i4" }); y4.kalemSatirlari[0].siparis_id = "baska-siparis";
+    k_("I4 geri almada kalemin siparişi değişiyor → KR132", (await a.rpc("uretim_plan_geri_al", y4)).hata, "KR132");
+    const y4b = geriAlYuku("10001", { istek: "gal-i4b" }); y4b.kalemSatirlari[0].planlama = { tip: "Üretim", referansNo: "10099" };
+    k_("I4 geri almada başka üretime bağ → KR132", (await a.rpc("uretim_plan_geri_al", y4b)).hata, "KR132");
+    k_("I4 değişiklik yok", await durum(g), PLANLI);
     const r = await a.rpc("uretim_plan_geri_al", geriAlYuku("10001"));
     k_("G1 sonuç", { silindi: r.silindi, rez: r.rezSilinen, hata: r.hata }, { silindi: true, rez: ["srez-x"], hata: undefined });
     k_("G1 emir yok, bağ temiz, kalem birleşti, rezervasyon yok", await durum(g), BOS);
@@ -226,7 +244,7 @@ async function main() {
     // B, bölünen kalemi (kl-yeni, 2 çift) planlamaya çalışır — A onu birleştirip siliyor.
     const yb = { istek: "B", siparisId: "sp-inc-1", noTaban: 10000, kalemOnce: [{ id: "kl-yeni", miktar: 2, karsilanan: 0, referansNo: null }],
       kalemSatirlari: [{ id: "kl-yeni", siparis_id: "sp-inc-1", urun_id: "inc-bot", renk: "1054 - Siyah/Vizon Yılan", beden: "41", miktar: 2, planlama: { tip: "Üretim", referansNo: "«URT1»" }, sira: 2 }],
-      uretim: [{ id: "uretim-b", siparis_no: "«URT1»", takip_kodu: "«URT1»", urun_id: "inc-bot", adet: 2, beden_miktarlari: [{ beden: "41", miktar: 2 }], rezervasyon_siparis_id: "sp-inc-1" }],
+      uretim: [{ id: "uretim-b", siparis_no: "«URT1»", takip_kodu: "«URT1»", urun_id: "inc-bot", renk: "1054 - Siyah/Vizon Yılan", adet: 2, beden_miktarlari: [{ beden: "41", miktar: 2 }], rezervasyon_siparis_id: "sp-inc-1" }],
       rezervasyonlar: [] };
     let bitti = false;
     const pb = b.rpc("uretim_planla", yb).then((x) => { bitti = true; return x; });
@@ -243,6 +261,14 @@ async function main() {
     const r = await a.rpc("uretim_plan_geri_al", geriAlYuku("10001"));
     k_("G6 zatenYok + temizlik", { z: r.zatenYok, rez: r.rezSilinen }, { z: true, rez: ["srez-x"] });
     k_("G6 bağ ve rezervasyon temiz", await durum(g), BOS);
+    await a.end(); await g.end(); sil(db); }
+
+  { console.log("I5 — üretim yok, aynı numara başka üretimde: dokunulmaz"); const db = yeniDb(); const a = await istemci(db); const g = await gozcu(db);
+    await a.rpc("uretim_planla", planYuku());
+    psql(db, "update public.uretim set id = 'uretim-baska' where id = 'uretim-x'");   // numara 10001 artık BAŞKA kimlikte
+    const r = await a.rpc("uretim_plan_geri_al", geriAlYuku("10001", { istek: "gal-i5" }));
+    k_("I5 → KR133", r.hata, "KR133");
+    k_("I5 bağ ve rezervasyon yerinde", await durum(g), PLANLI);
     await a.end(); await g.end(); sil(db); }
 
   console.log(`\nSONUÇ: ${gecen} geçti, ${kalan} kaldı`);

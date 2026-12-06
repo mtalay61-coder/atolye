@@ -59,7 +59,7 @@
   planla: tıklandı
   ileti: Üretim açma yapılmadı — sunucuda plan kaydı paketi (174: uretim_planla / uretim_plan_geri_al) kurulu değil. Planlama yalnız bu tek işlemli yoldan kaydedilir; hiçbir şey yazılmadı. Yöneticinize bildirin.
   istekler: rpc/uretim_planla → 404 {"code":"PGRST202","message":"Could not find the function public.uretim_planla","details":null,"hint":null}
-  bütün yazma istekleri: POST rpc/uretim_planla
+  bütün yazma istekleri: PATCH cariler | PATCH cariler | PATCH tanimlar | POST rpc/uretim_planla
   SUNUCU: emir=yok · kalem kl-inc-40→- kl-inc-41→- · rezervasyon=- · pln_istek=tablo yok
    yerel emir=yok · yerel kalem 
 

@@ -50,6 +50,9 @@ create table if not exists public.pln_istek (
   sonuc jsonb not null,
   olusturma timestamptz not null default now()
 );
+-- YÜK ÖZETİ (bağımsız inceleme bulgu 10): aynı istek kimliği FARKLI yükle gelirse ilk sonuç dönmez, ret (KR132) — eski numaralar yeni plana
+-- uygulanıp ekranda sunucuda olmayan emir görünmesin. Yeniden gönderim gövdesi aynıdır (istemci aynı gövdeyi yollar).
+alter table public.pln_istek add column if not exists ozet text;
 alter table public.pln_istek enable row level security;
 revoke all on public.pln_istek from public, anon, authenticated;
 
@@ -150,6 +153,8 @@ declare
   v_kalem jsonb := public.stk_dizi(p -> 'kalemSatirlari');
   v_rez jsonb := public.stk_dizi(p -> 'rezervasyonlar');
   v_onceki jsonb;
+  v_onceki_ozet text;
+  v_ozet text := md5((p - 'istemci')::text);
   v_yerler text[];
   v_once_idler text[];
   v_kalem_idler text[];
@@ -167,11 +172,17 @@ begin
     raise exception 'İstek kimliği yok (yeniden gönderimde çift üretim emri olmasın diye zorunlu) — hiçbir kayıt değişmedi' using errcode = '22023';
   end if;
   -- KİLİT SIRASI 1 — aynı istek eşzamanlı: ikincisi birinciyi bekler, sonra onun sonucunu alır.
-  perform pg_advisory_xact_lock(hashtext('uretim_planla:' || v_istek));
-  select sonuc into v_onceki from public.pln_istek where istek = v_istek;
-  if found then return v_onceki || jsonb_build_object('zatenVar', true); end if;
+  -- Yetki önce (bulgu 10: kayıtlı sonuç yetkisiz çağırana dönmesin).
   perform public.stk_yetki(array['uretim'], 'kaydetme');
   perform public.stk_yetki(array['siparis'], 'kaydetme');
+  perform pg_advisory_xact_lock(hashtext('uretim_planla:' || v_istek));
+  select sonuc, ozet into v_onceki, v_onceki_ozet from public.pln_istek where istek = v_istek;
+  if found then
+    if v_onceki_ozet is distinct from v_ozet then
+      raise exception 'KR132: Aynı istek kimliği farklı içerikle gönderildi — hiçbir kayıt değişmedi' using errcode = 'KR132';
+    end if;
+    return v_onceki || jsonb_build_object('zatenVar', true);
+  end if;
   if v_sid is null then raise exception 'Sipariş kimliği yok — hiçbir kayıt değişmedi' using errcode = '22023'; end if;
   if jsonb_array_length(v_uretim) = 0 or jsonb_array_length(v_once) = 0 then
     raise exception 'Planlanacak üretim / kalem yok — hiçbir kayıt değişmedi' using errcode = '22023';
@@ -192,8 +203,12 @@ begin
   if exists (select 1 from jsonb_array_elements(v_once) x where nullif(btrim(coalesce(x ->> 'referansNo', '')), '') is not null)
      or exists (select 1 from unnest(v_once_idler) i where not i = any(v_kalem_idler))
      or exists (select 1 from jsonb_array_elements(v_kalem) x where coalesce(x ->> 'id', '') = '' or coalesce(x ->> 'siparis_id', '') <> v_sid)
-     or cardinality(v_kalem_idler) <> jsonb_array_length(v_kalem) then
-    raise exception 'KR132: Kalem satırları tutarsız — planlanan kalem önceden bağsız olmalı, her kalem bu siparişin ve tek kez gönderilmeli. Hiçbir kayıt değişmedi'
+     or cardinality(v_kalem_idler) <> jsonb_array_length(v_kalem)
+     -- bulgu 1: aynı kalemin önceki hâli iki kez gelirse korunum / adet iki kez sayılırdı (sipariş miktarı şişer).
+     or cardinality(v_once_idler) <> jsonb_array_length(v_once)
+     -- bulgu 2: sıfır / eksi / sayı olmayan miktarla korunum atlatılamasın (−5'lik kalem, siparişten büyük emir).
+     or exists (select 1 from jsonb_array_elements(v_kalem) x where jsonb_typeof(x -> 'miktar') is distinct from 'number' or (x ->> 'miktar')::numeric <= 0) then
+    raise exception 'KR132: Kalem satırları tutarsız — planlanan kalem önceden bağsız olmalı, her kalem bu siparişin, tek kez ve sıfırdan büyük miktarla gönderilmeli. Hiçbir kayıt değişmedi'
       using errcode = 'KR132';
   end if;
   -- Bağ yalnız bu yükün yer tutucularına, tipi Üretim; yeni (bölünen) kalem bağsız.
@@ -203,6 +218,14 @@ begin
       or (jsonb_typeof(x -> 'planlama') = 'object' and not (x ->> 'id') = any(v_once_idler));
   if v_hata is not null then
     raise exception 'KR132: Kalem planlama bağı tutarsız (kalem %) — hiçbir kayıt değişmedi', v_hata using errcode = 'KR132';
+  end if;
+  -- bulgu 2: emir, bağlandığı kalemlerin ürün ve rengini taşır (başka modelin emrine bağ kurulmasın).
+  select string_agg(x ->> 'id', ', ') into v_hata from jsonb_array_elements(v_kalem) x
+    join jsonb_array_elements(v_uretim) u on u ->> 'siparis_no' = x -> 'planlama' ->> 'referansNo'
+   where jsonb_typeof(x -> 'planlama') = 'object'
+     and ((x ->> 'urun_id') is distinct from (u ->> 'urun_id') or coalesce(x ->> 'renk', '') is distinct from coalesce(u ->> 'renk', ''));
+  if v_hata is not null then
+    raise exception 'KR132: Kalem ile bağlandığı emrin ürün / rengi farklı (kalem %) — hiçbir kayıt değişmedi', v_hata using errcode = 'KR132';
   end if;
   select string_agg(coalesce(x ->> 'id', '?'), ', ') into v_hata from jsonb_array_elements(v_rez) x
    where coalesce(x ->> 'id', '') = '' or coalesce(x ->> 'siparis_id', '') <> v_sid or not coalesce(x ->> 'uretim_no', '') = any(v_yerler);
@@ -250,7 +273,8 @@ begin
 
   -- KİLİT SIRASI 4 — NUMARA: tek yazar. Alt sınır: istemcinin gördüğü (çöp dahil), sunucudaki en büyük, çöpteki ve silinen arşivindeki.
   perform pg_advisory_xact_lock(hashtext('uretim_no_ver'));
-  v_no := case when coalesce(p ->> 'noTaban', '') ~ '\A[0-9]{1,15}\Z' then (p ->> 'noTaban')::bigint else 0 end;
+  -- noTaban en çok 12 hane (bulgu 11: 15 haneli taban 16 haneli numara üretir, aşağıdaki 15 hane süzgeci onu görmez → hep KR134).
+  v_no := case when coalesce(p ->> 'noTaban', '') ~ '\A[0-9]{1,12}\Z' then (p ->> 'noTaban')::bigint else 0 end;
   select coalesce(max(u.siparis_no::bigint), 0) into v_aday from public.uretim u where u.siparis_no ~ '\A[0-9]{1,15}\Z';
   v_no := greatest(v_no, v_aday);
   if to_regclass('public.cop') is not null then
@@ -288,7 +312,7 @@ begin
     'uretimIdler', (select coalesce(jsonb_agg(x -> 'id' order by x ->> 'id'), '[]'::jsonb) from jsonb_array_elements(v_uretim) x),
     'kalemler', (select coalesce(jsonb_agg(jsonb_build_object('id', k.id, 'karsilanan', k.karsilanan) order by k.id), '[]'::jsonb)
                    from public.siparis_kalemleri k where k.id::text = any(v_kalem_idler)));
-  insert into public.pln_istek (istek, islem, sonuc) values (v_istek, 'uretim_planla', v_sonuc);
+  insert into public.pln_istek (istek, islem, sonuc, ozet) values (v_istek, 'uretim_planla', v_sonuc, v_ozet);
   return v_sonuc;
 end $$;
 revoke all on function public.uretim_planla(jsonb) from public, anon;
@@ -310,6 +334,8 @@ declare
   v_kalem jsonb := public.stk_dizi(p -> 'kalemSatirlari');
   v_sil text[] := array(select jsonb_array_elements_text(public.stk_dizi(p -> 'kalemSil')));
   v_onceki jsonb;
+  v_onceki_ozet text;
+  v_ozet text := md5((p - 'istemci')::text);
   v_no text;
   v_once_idler text[];
   v_kalem_idler text[];
@@ -324,14 +350,26 @@ begin
   if v_istek is null then
     raise exception 'İstek kimliği yok (yeniden gönderimde işlem iki kez uygulanmasın diye zorunlu) — hiçbir kayıt değişmedi' using errcode = '22023';
   end if;
-  perform pg_advisory_xact_lock(hashtext('uretim_plan_geri_al:' || v_istek));
-  select sonuc into v_onceki from public.pln_istek where istek = v_istek;
-  if found then return v_onceki || jsonb_build_object('zatenVar', true); end if;
   perform public.stk_yetki(array['uretim'], 'silme');
   perform public.stk_yetki(array['siparis'], 'kaydetme');
+  perform pg_advisory_xact_lock(hashtext('uretim_plan_geri_al:' || v_istek));
+  select sonuc, ozet into v_onceki, v_onceki_ozet from public.pln_istek where istek = v_istek;
+  if found then
+    if v_onceki_ozet is distinct from v_ozet then
+      raise exception 'KR132: Aynı istek kimliği farklı içerikle gönderildi — hiçbir kayıt değişmedi' using errcode = 'KR132';
+    end if;
+    return v_onceki || jsonb_build_object('zatenVar', true);
+  end if;
   if v_id is null then raise exception 'Üretim kimliği yok — hiçbir kayıt değişmedi' using errcode = '22023'; end if;
   select u.siparis_no into v_no from public.uretim u where u.id::text = v_id;
-  if v_no is null then v_no := nullif(btrim(coalesce(p ->> 'uretimNo', '')), ''); end if;
+  if v_no is null then
+    v_no := nullif(btrim(coalesce(p ->> 'uretimNo', '')), '');
+    -- bulgu 5: üretim yok ama numarası BAŞKA bir üretimde → o üretimin bağ / rezervasyonuna dokunulmaz.
+    if v_no is not null and exists (select 1 from public.uretim u where u.siparis_no = v_no) then
+      raise exception 'KR133: Üretim % artık yok; aynı numara (%) başka bir üretimde — ona dokunulmadı. Sayfayı yenileyin. Hiçbir kayıt değişmedi', v_id, v_no
+        using errcode = 'KR133';
+    end if;
+  end if;
   if v_no is null then
     raise exception 'KR133: Geri alınacak üretim bulunamadı ve numarası bilinmiyor (%) — hiçbir kayıt değişmedi', v_id using errcode = 'KR133';
   end if;
@@ -343,7 +381,8 @@ begin
      or exists (select 1 from unnest(v_kalem_idler) i where not i = any(v_once_idler))
      or exists (select 1 from unnest(v_sil) i where not i = any(v_once_idler) or i = any(v_kalem_idler))
      or exists (select 1 from unnest(v_once_idler) i where not (i = any(v_kalem_idler) or i = any(v_sil)))
-     or exists (select 1 from jsonb_array_elements(v_kalem) x where jsonb_typeof(x -> 'planlama') = 'object' and x -> 'planlama' ->> 'referansNo' = v_no) then
+     or exists (select 1 from jsonb_array_elements(v_kalem) x where jsonb_typeof(x -> 'planlama') = 'object' and x -> 'planlama' ->> 'referansNo' = v_no)
+     or exists (select 1 from jsonb_array_elements(v_kalem) x where jsonb_typeof(x -> 'miktar') is distinct from 'number' or (x ->> 'miktar')::numeric <= 0) then
     raise exception 'KR132: Plan geri alma yükü tutarsız (kalem listesi / bağ) — hiçbir kayıt değişmedi' using errcode = 'KR132';
   end if;
   if (select round(coalesce(sum((x ->> 'miktar')::numeric), 0), 6) from jsonb_array_elements(v_kalem) x)
@@ -375,6 +414,22 @@ begin
        and coalesce(h.kalem_id, h.gecmis_kalem_id) is not null) q;
   perform public.fis_kalem_kilitle(v_idler);
   perform public.pln_kalem_once_denetle(v_once);
+  -- bulgu 4 (kilit altında, sunucudaki satıra göre): kalem siparişini değiştirmez; miktar SİPARİŞ BAŞINA korunur (siparişler arası taşınmaz);
+  -- kalan bağ ya boşalır ya önceki bağıyla aynı kalır (geri alma başka üretime bağ kurmaz).
+  if exists (select 1 from jsonb_array_elements(v_kalem) x join public.siparis_kalemleri k on k.id::text = x ->> 'id'
+              where coalesce(x ->> 'siparis_id', '') <> k.siparis_id::text
+                 or (jsonb_typeof(x -> 'planlama') = 'object' and nullif(x -> 'planlama' ->> 'referansNo', '') is not null
+                     and (x -> 'planlama' ->> 'referansNo') is distinct from (case when jsonb_typeof(k.planlama) = 'object' then k.planlama ->> 'referansNo' end)))
+     or exists (
+       select 1 from (
+         select k.siparis_id::text sid, round(sum((o ->> 'miktar')::numeric), 6) once_t, 0::numeric sonra_t
+           from jsonb_array_elements(v_once) o join public.siparis_kalemleri k on k.id::text = o ->> 'id' group by k.siparis_id
+         union all
+         select k.siparis_id::text, 0, round(sum((x ->> 'miktar')::numeric), 6)
+           from jsonb_array_elements(v_kalem) x join public.siparis_kalemleri k on k.id::text = x ->> 'id' group by k.siparis_id) t
+       group by sid having sum(once_t) <> sum(sonra_t)) then
+    raise exception 'KR132: Plan geri alma yükü kalemleri siparişler arasında taşıyor ya da başka bir üretime bağlıyor — hiçbir kayıt değişmedi' using errcode = 'KR132';
+  end if;
   select string_agg(k.id::text, ', ' order by k.id) into v_hata from public.siparis_kalemleri k
    where jsonb_typeof(k.planlama) = 'object' and k.planlama ->> 'tip' = 'Üretim' and k.planlama ->> 'referansNo' = v_no and not k.id::text = any(v_once_idler);
   if v_hata is not null then
@@ -403,7 +458,7 @@ begin
   v_sonuc := v_sil_sonuc || jsonb_build_object('zatenVar', false, 'uretimNo', v_no, 'rezSilinen', to_jsonb(v_rez),
     'kalemler', (select coalesce(jsonb_agg(jsonb_build_object('id', k.id, 'karsilanan', k.karsilanan) order by k.id), '[]'::jsonb)
                    from public.siparis_kalemleri k where k.id::text = any(v_kalem_idler)));
-  insert into public.pln_istek (istek, islem, sonuc) values (v_istek, 'uretim_plan_geri_al', v_sonuc);
+  insert into public.pln_istek (istek, islem, sonuc, ozet) values (v_istek, 'uretim_plan_geri_al', v_sonuc, v_ozet);
   return v_sonuc;
 end $$;
 revoke all on function public.uretim_plan_geri_al(jsonb) from public, anon;

@@ -100,9 +100,10 @@ hesabın aynısı (`uretimPlaniKur`, numara en büyük + 1).
 **Sınamalar:**
 | Katman | Dosya | Sonuç |
 |---|---|---|
-| Sunucu (gerçek PG, istemci rolü) | `test/inceleme/plan-kaydi-sina.js` P1–P11, G1–G6 | 52/52 (`sonuc-plan-kaydi-sina.txt`) |
+| Sunucu (gerçek PG, istemci rolü) | `test/inceleme/plan-kaydi-sina.js` P1–P11, G1–G6, I1–I10 | 62/62 (`sonuc-plan-kaydi-sina.txt`) |
+| İnceleme öncesi 174 ile aynı takım | `TABAN=pk174eski` | 14 kırmızı — I1, I2, I2b, I4, I5, I10 ve onların değişiklik-yok denetimleri (`sonuc-plan-kaydi-sina-ESKI-174.txt`) |
 | Bozma: kalem + sipariş kilidi kalkar | `BOZMA=kilit` | 3 kırmızı: P4 iki cihazda çift emir; G5 silinen kalem yeniden doğar |
-| Bozma: önceki hâl denetimi kalkar | `BOZMA=once` | 11 kırmızı |
+| Bozma: önceki hâl denetimi kalkar | `BOZMA=once` | 7 kırmızı (P2, P3, P4, P6–P8, G5) |
 | Ekran + gerçek PG | `test/inceleme/plan-kaydi-ekran.js` E1–E7 | hepsi beklendiği gibi (`sonuc-plan-kaydi-ekran-1.744.195.txt`) |
 | İstemci yardımcıları | `test/birim-plan-kaydi.js` (kosu.sh) | temiz |
 
@@ -133,3 +134,25 @@ bozulmaz, yalnız iş durur.
 Geçiş süresi: 195'e geçmemiş cihazlar (186 / 188 / 193) eski parçalı yolla yazar; 174 onları kilitlemez. Eşzamanlı planlama koruması
 (KR131, tek emir) yalnız iki 195 cihazı arasında tam; 195 eski cihazın yazdığı bağı önceki hâl denetiminde görür ve reddeder, ama eski
 cihaz 195'in yazdığını görmeden yazabilir (bugünkü durum). Bütün cihazlar 195'e geçtikten sonra kapanır.
+
+### Bağımsız inceleme (6 Aralık) ve sonucu
+
+Değişen alanlar (174, 076, 078-fis-kes, 078-planlama, testler) ayrı bir inceleyiciye yalnız kodla verildi. Bulgular ve durumları:
+
+| # | Bulgu | Durum |
+|---|---|---|
+| 1 | `kalemOnce` aynı kalemi iki kez taşırsa denetim yalnız birini karşılaştırıyordu | DÜZELTİLDİ — KR132 (I1) |
+| 2 | Eksi / sıfır miktarlı kalem satırı ve başka ürün / renkteki emre bağ kabul ediliyordu | DÜZELTİLDİ — KR132 (I2, I2b) |
+| 3 | Bayat ekran koruması yalnız miktar / karşılanan / bağ; kalemin öteki alanları (not, fiyat) bayat kopyayla ezilebilir | AÇIK — bugünkü sipariş yazmasıyla aynı; olağan sipariş yazması sürüm koşullu |
+| 4 | Geri almada kalem başka siparişe taşınabiliyor ya da başka üretime bağlanabiliyordu | DÜZELTİLDİ — kilit altında DB'deki sipariş / önceki bağ ile karşılaştırma + sipariş başına miktar korunumu, KR132 (I4) |
+| 5 | Üretim kimliği yoksa ama aynı numaralı başka üretim varsa numarayla temizlik ona ait bağları silebilirdi | DÜZELTİLDİ — KR133 (I5) |
+| 6 | Teslim geçmişli (iptal edilmiş hareketli) kalem birleştirmede `KR002` → üretim silinemiyor | AÇIK — iş durur, veri bozulmaz; açık iletiyle |
+| 7 | Yanıttan sonra yeni emir / rezervasyonun sürümü bilinmiyordu: sonraki ilk değişiklik ekleme olarak gidip sahte çakışma verirdi | DÜZELTİLDİ — 078-planlama `kayitSurumunuYukle(…, 1)`; plan geri almada sürüm unutulur (078-fis-kes `fisKesTabandanSil`). Kod incelemesiyle doğrulandı; ekranda üretime sonradan yazan kısa yol olmadığı için ayrı ekran ölçümü YOK |
+| 8 | Sunucu üretimi sildikten sonra hammadde / cari adımı düşerse ileti "Üretim SİLİNMEDİ" diyordu | DÜZELTİLDİ — 076: "sunucuda SİLİNDİ; … adımı kaydedilemedi, bekleyen kayıt olarak duruyor"; günlük de ayrı |
+| 9 | `uretim_sil` ek kalem kilidi sırası farklı → nadir 40P01 | AÇIK — 030 atomikRpc 40P01'de yeniden dener |
+| 10 | Aynı istek kimliği farklı yükle gelirse ilk sonuç dönüyordu; yetki denetimi okumadan sonraydı | DÜZELTİLDİ — `pln_istek.ozet` (yük özeti) farklıysa KR132 (I10); `stk_yetki` kilit ve okumadan önce |
+| 11 | 502 / 503 / 504 "Hiçbir kayıt değişmedi" deniyordu; `noTaban` sınırsız | DÜZELTİLDİ — "sonuç BİLİNMİYOR" (birim); `noTaban` en çok 12 hane. AÇIK kalanlar: alış numarası çakışması, geri alma sırasında eşzamanlı rezervasyon ekleme, sunucunun döndürdüğü `karsilanan` istemcide kullanılmıyor |
+
+Doğrulanamayanlar: satış dışı sipariş tiplerinde bağ (sınanmadı), `karsilanan` kayan nokta karşılaştırması (sınanmadı; 056 `stokYuvarla` ile aynı hassasiyet varsayıldı).
+Açık maddelerin hiçbiri kayıt kaybı / çift emir üretmez: 3 bayat ekrandan kalem alanı ezme (bugünkü durum), 6 ve 9 işi durdurur.
+
