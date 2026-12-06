@@ -1,0 +1,46 @@
+{
+ "hatalar": [],
+ "kismi": {
+  "bekleyen": [],
+  "planlanan": [
+   {
+    "acikIs": "açık iş 3",
+    "kalan": "5 çift",
+    "kesinDegil": false,
+    "kismi": "/ 8 · kısmi",
+    "no": "1101",
+    "sure": "0.63"
+   }
+  ]
+ },
+ "planKaydiKismidenSonra": true,
+ "planlandi": {
+  "bekleyen": [],
+  "planlanan": [
+   {
+    "acikIs": null,
+    "kalan": "8 çift",
+    "kesinDegil": false,
+    "kismi": null,
+    "no": "1101",
+    "sure": "1"
+   }
+  ]
+ },
+ "tamamiVerildi": {
+  "atamaSayisi": 2,
+  "ekran": {
+   "bekleyen": [],
+   "planlanan": []
+  },
+  "planKaydi": true
+ },
+ "ver1": "tıklandı",
+ "ver2": "tıklandı",
+ "verilen": [
+  {
+   "38": 2,
+   "39": 1
+  }
+ ]
+}
