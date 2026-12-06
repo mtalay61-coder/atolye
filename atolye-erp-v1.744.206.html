@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Atölye ERP 1.744.189</title>
+<title>Atölye ERP 1.744.206</title>
 <!-- KURULABİLİR UYGULAMA (24 Eylül, v1.440.0 — kullanıcı: "uygulamayı kısayol olarak nasıl
      yapacağım masaüstüne / nerede var yükleme"). Tarayıcı bir sayfayı ancak şu üçü varsa
      "kurulabilir" sayıyor: manifest + ikonlar + fetch dinleyen bir servis çalışanı. Üçü de yoktu,
@@ -2493,9 +2493,9 @@ const VIRMAN_SEBEPLERI = [
     "Hesaplar arası aktarım",
     "Kasa devri",
 ];
-const SURUM = "1.744.189";
+const SURUM = "1.744.206";
 const SURUM_TARIHI = "2026-12-06";
-const SURUM_NOTU = "Geri dönüş: 1.744.186 ile aynı kod (1.744.188 Planlama bütünlüğü — sipariş kartı / MRP / rezervasyon deposunun ortak kalan ihtiyaç hesabı, belirsiz koli ayrımı, rezervasyonsuz alım onayı — geri alındı; numara adaydan YÜKSEK ki açık cihazlar kendiliğinden geçsin). Sunucu değişikliği yok.";
+const SURUM_NOTU = "Geri dönüş: 1.744.186 ile aynı kod (1.744.205 Planlama bütünlüğü — sipariş kartı / MRP / rezervasyon deposunun ortak kalan ihtiyaç hesabı, belirsiz koli ayrımı, rezervasyonsuz alım onayı — geri alındı; numara adaydan YÜKSEK ki açık cihazlar kendiliğinden geçsin). Sunucu değişikliği yok.";
 // ================= SÜRÜM GEÇMİŞİ (23 Eylül, v1.421.0) =================
 // Kullanıcı: "Bundan sonra sürümlerde yaptığımız değişiklikleri sürüm geçmişine not edelim;
 // kullanıcılar bilgilensin. Tanımlar'da sürüm geçmişi kalsın: neler eklendi, değişti, hata vs."
@@ -2525,7 +2525,7 @@ function donemKilidiEngel(tarihler, showToast, islem = "Kayıt") {
 }
 const SAYFA_SEKMESI_ALANI = { muhasebe: "odemetahsilat", cekler: "odemetahsilat", odemerapor: "odemetahsilat", bankaexcel: "odemetahsilat", teklif: "siparis" }; // teklif: v1.723.0, Sipariş'in alt sekmesi
 const SURUM_GECMISI = [
-    { surum: "1.744.189", tarih: "06.12.2026", eklenen: [], degisen: ["Geri dönüş sürümü: 1.744.186 kodu (1.744.188 Planlama bütünlüğü değişiklikleri geri alındı; sipariş kartı, MRP ve rezervasyon deposu yine ayrı hesaplıyor)"], duzeltilen: [] },
+    { surum: "1.744.206", tarih: "06.12.2026", eklenen: [], degisen: ["Geri dönüş sürümü: 1.744.186 kodu (1.744.205 Planlama bütünlüğü değişiklikleri geri alındı; sipariş kartı, MRP ve rezervasyon deposu yine ayrı hesaplıyor)"], duzeltilen: [] },
     { surum: "1.744.186", tarih: "06.12.2026", eklenen: [], degisen: ["Gönderilemeyen değişiklik beklerken kayıt başka cihazda değiştiyse \"İnceleme gerekiyor\" şeridi aynı denemenin neden geçmeyeceğini (başkasının değişikliğinin üzerine yazılmaz) ve \"Yerel hâli bırak\"ın sonucunu (bu cihazdaki değişiklik uygulanmaz, yerel kopyası varsa günlüğe saklanır; aynı tablonun bekleyen öteki değişiklikleri de bırakılır; üretimde fişi kesilmiş iş kendiliğinden işlenir, sunucuya ulaşmamış iş yeniden verilir) açıkça yazıyor"], duzeltilen: ["Sürüm çakışmasında \"Yeniden dene\" basılınca hiçbir şey gönderilmeden şerit kalkıyor ve bu cihazdaki değişiklik iz bırakmadan düşüyordu — bu satırda düğme artık yok", "İş verirken ara proses kendiliğinden tamamlandığında kart yazılamaz ve arada başka cihazda değişirse, kart sonradan düzeltilirken iş verilen adım \"verildi\" işaretlenmiyordu: Üretim ekranındaki proses özeti adımı \"henüz verilmemiş\" sayıyordu"] },
     { surum: "1.744.179", tarih: "05.12.2026", eklenen: [], degisen: ["Uygulama aynı tarayıcıda aynı anda tek sekmede (ya da tek pencerede) çalışıyor. İkinci sekme \"Uygulama başka bir sekmede açık\" ekranı gösteriyor ve öteki sekme kapanınca kendiliğinden açılıyor"], duzeltilen: ["İki sekme açıkken birinin başarılı kaydı ötekinin gönderilmeyi bekleyen kayıtlarını siliyordu: o sekme kayıt gönderilirken kapanırsa üretim kartı teslimden sonra \"Kesim / adım açık\" kalabiliyordu", "Teslimden ya da iş vermeden sonra üretim kartının durumu yazılırken tarayıcı kapanır ve kart arada başka cihazda değişirse kartın durumu (adım tamamlandı, bölüm işçilik tahakkuku) hiç yazılmıyordu. Artık açılışta ve dakikada bir sunucudaki güncel kart üzerine uygulanıyor; başka cihazın değişikliği korunuyor"] },
     { surum: "1.744.172", tarih: "05.12.2026", eklenen: [], degisen: ["Üretim teslimi yalnız fiş defterinden (sunucuda tek işlem: stok, atama, işçilik birlikte) kaydediliyor. Fiş defteri kullanılamıyorsa (ayar okunamadı, sunucu işlevi yok ya da çalıştırma yetkisi yok) teslim hiçbir şey değiştirmeden duruyor ve nedeni yazıyor"], duzeltilen: ["Kayıt buluta gönderilirken tarayıcı kapanırsa yarım kalan parçalar (örneğin stok hareketleri) açılışta aynı işlem kimliğiyle tamamlanıyor; çift kayıt oluşmuyor, başka cihazın değişikliğinin üzerine yazılmıyor", "Yanıtı kaybolan bir kayda sonradan yeni değişiklik eklenirse bu değişiklik \"zaten gönderildi\" sayılmıyor, ayrıca gönderiliyor", "Teslimde fiş kesilip üretim kartının durumu (adım tamamlandı, aşama) yazılamadığında \"teslim edildi\" denmiyor: bağlantı yoksa \"Cihazda bekliyor\", kart başka cihazda aynı anda değiştiyse durum güncel kart üzerine yeniden uygulanıyor, olmazsa \"teslim eksik\" yazıyor"] },
@@ -79722,7 +79722,7 @@ class HataKalkani extends React.Component {
       style: { padding: 24, fontFamily: "ui-monospace, monospace", background: "#FCE7DA",
                color: "#7A3B22", minHeight: "100vh", whiteSpace: "pre-wrap", lineHeight: 1.6 }
     },
-      React.createElement("h2", { style: { marginTop: 0, color: "#B85C2E" } }, "Uygulama durdu (s\u00FCr\u00FCm 1.744.189)"),
+      React.createElement("h2", { style: { marginTop: 0, color: "#B85C2E" } }, "Uygulama durdu (s\u00FCr\u00FCm 1.744.206)"),
       React.createElement("p", null, "Bu ekran\u0131n g\u00F6r\u00FCnt\u00FCs\u00FCn\u00FC g\u00F6nderin. Verileriniz diskte duruyor, silinmedi."),
       React.createElement("pre", { style: { background: "#fff", padding: 12, borderRadius: 6, overflow: "auto" } },
         String(h && h.message || h) + "\n\n" + String(h && h.stack || "")),
