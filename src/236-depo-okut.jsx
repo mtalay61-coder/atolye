@@ -54,6 +54,9 @@ function depoOkutSonucu(kod, { stok, siparisler, uretim, koliler, cariler, stokR
         : seviye === "asorti" ? (cozum.dagilim || []).map((d) => d.beden)
             : [];
     const mamulMu = urun.kategori === "Mamul";
+    // ORTAK ÇEKİRDEK (6 Aralık, inceleme 401-B4): hammadde hücresinin rezerve / serbest değeri Rezervasyon deposu ve MRP ile AYNI
+    // hesaptan (defter talebi sahibinin kalan ihtiyacıyla sınırlı). Eskiden `ihtiyac` verilmiyordu: talep = defter kalanı.
+    const ortakIhtiyac = mamulMu ? null : ortakIhtiyacHesapla(siparisler || [], stok || [], uretim || [], stokRezervasyonlari || [], koliler || []);
     const bolumler = renkler.map((renk) => {
         const varyantlar = (urun.variants || []).filter((v) => v.renk === renk);
         const bedenler = bedenSirala(varyantlar.map((v) => v.beden));
@@ -68,7 +71,7 @@ function depoOkutSonucu(kod, { stok, siparisler, uretim, koliler, cariler, stokR
             return { renk, hucreler, belirsizVar, toplam: satir ? satir.toplam : null };
         }
         const hucreler = bedenler.map((b) => {
-            const d = stokDurumu(urun.id, renk, b, siparisler, stokRezervasyonlari, stok);
+            const d = stokDurumu(urun.id, renk, b, siparisler, stokRezervasyonlari, stok, ortakIhtiyac);
             return { beden: b, stok: d.stok, rezerve: d.rezerve, serbest: d.serbest, yolda: d.yoldaToplamAlim };
         });
         return { renk, hucreler };

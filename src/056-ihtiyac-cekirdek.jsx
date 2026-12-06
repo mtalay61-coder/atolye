@@ -327,6 +327,10 @@ function ortakIhtiyacHesapla(siparisler, stok, uretim, stokRez, koliler) {
       else dokumAl(a).belirsiz = stokYuvarla(dokumAl(a).belirsiz + adet);
     });
   });
+  // Planlı kalemin üretilip stoğa girmiş malı da o siparişindir — ANCAK aynı siparişin hazır kolisine konmuş kısmı yukarıda zaten
+  // düşüldü (koli `karsilanan` yazmaz, yalnız sevk yazar). Önce o koli adedi bu kalemin payından mahsup edilir; yoksa aynı çift
+  // serbestten İKİ KEZ düşüyordu (6 Aralık, bağımsız inceleme 401-B3: koliyle B'ye gereksiz üretim + hammadde).
+  const koliMahsup = new Map(koliAyrilan);
   satislar.forEach((s) => (s.kalemler || []).forEach((k) => {
     if (!(k.planlama && k.planlama.tip === "Üretim")) return;
     const u = emirNo.get(String(k.planlama.referansNo));
@@ -334,8 +338,12 @@ function ortakIhtiyacHesapla(siparisler, stok, uretim, stokRez, koliler) {
     const kalan = Math.max(0, (k.miktar || 0) - (k.karsilanan || 0));
     const giren = (_uretimStogaGiren(u) || {})[k.beden] || 0;
     const a = `${k.urunId}|${stokAnahtarNrm(k.renk)}|${stokAnahtarNrm(k.beden)}`;
-    if (mamulSerbest.has(a)) mamulSerbest.set(a, Math.max(0, mamulSerbest.get(a) - Math.min(kalan, giren)));
-    dokumAl(a).ayrilmis = stokYuvarla(dokumAl(a).ayrilmis + Math.min(kalan, giren));
+    const ka = `${s.id}|${a}`;
+    const koliden = Math.min(koliMahsup.get(ka) || 0, Math.min(kalan, giren));
+    if (koliden > 0) koliMahsup.set(ka, stokYuvarla(koliMahsup.get(ka) - koliden));
+    const ek = Math.max(0, Math.min(kalan, giren) - koliden);
+    if (mamulSerbest.has(a)) mamulSerbest.set(a, Math.max(0, mamulSerbest.get(a) - ek));
+    dokumAl(a).ayrilmis = stokYuvarla(dokumAl(a).ayrilmis + ek);
   }));
   // Dökümün kullanılabilir kısmı paylaştırmadan ÖNCE sabitlenir: ekranda "serbest" = siparişlere dağıtılabilir toplam.
   const stokDokumu = (a) => { const d = mamulDokum.get(a) || { toplam: 0, ayrilmis: 0, belirsiz: 0 };
@@ -448,6 +456,7 @@ function ortakIhtiyacHesapla(siparisler, stok, uretim, stokRez, koliler) {
 
   // ---- ARZ DAĞITIMI -------------------------------------------------------------------------
   const defterKalan = new Map();   // talepId|anahtar → { kalan, tarih }
+  const defterSatir = new Map();   // anahtar → [{ tid, kalan, tarih }] (defter sırası; 020 ile satır satır aynı dağıtım için)
   const emirTalep = new Map();
   talepler.forEach((t) => { if (t.tur === "emir") emirTalep.set(String(t.uretimNo), t.id); });
   const uretimSiparisi = new Map();
@@ -468,6 +477,9 @@ function ortakIhtiyacHesapla(siparisler, stok, uretim, stokRez, koliler) {
     g.kalan = stokYuvarla(g.kalan + rezervasyonKalan(r));
     if (String(r.tarih || "") < String(g.tarih)) g.tarih = r.tarih;
     defterKalan.set(a, g);
+    const ak = ihtiyacAnahtari(r.urunId, r.renk, r.beden);
+    if (!defterSatir.has(ak)) defterSatir.set(ak, []);
+    defterSatir.get(ak).push({ tid, kalan: rezervasyonKalan(r), tarih: String(r.tarih) });
   });
   // Yoldaki: alış kaleminin gelmemiş kısmı rezervasyonlara sırayla (020 rezervasyonKarsilama ile aynı kural).
   const yolda = new Map();   // siparisId|anahtar → miktar
@@ -506,11 +518,20 @@ function ortakIhtiyacHesapla(siparisler, stok, uretim, stokRez, koliler) {
       return { talepId: t.id, tur: t.tur, siparisId: t.siparisId, siparisNo: t.siparisNo, uretimNo: t.uretimNo || null, tarih: t.tarih,
         ihtiyac: row ? row.ihtiyac : 0, defter: dk ? dk.kalan : 0, defterTarih: dk ? dk.tarih : "" };
     }).filter(Boolean);
-    // 1) defterdeki rezervasyon, ihtiyaçla sınırlı, defter tarihi sırasıyla
-    [...satirlar].sort((x, y) => String(x.defterTarih).localeCompare(String(y.defterTarih))).forEach((d) => {
-      d.ayrilan = stokYuvarla(Math.min(Math.min(d.defter, d.ihtiyac), kalanStok));
-      kalanStok = stokYuvarla(kalanStok - d.ayrilan);
-      d.fazlaRezerve = stokYuvarla(Math.max(0, d.defter - d.ihtiyac));
+    // 1) defterdeki rezervasyon, ihtiyaçla sınırlı, defter SATIRI tarih sırasıyla — 020 `rezervasyonKarsilama` ile birebir (satır
+    //    satır; her talep kalan ihtiyacıyla tavanlı). Eskiden talep başına toplanıp EN ESKİ tarihle sıralanıyordu: tarihler iç içe
+    //    geçince (A 01.11, B 02.11, A 03.11) kart / MRP A 10 · B 0, depo A 5 · B 5 gösteriyordu (6 Aralık, inceleme 401-B2).
+    const tavan = new Map();
+    satirlar.forEach((d) => { d.ayrilan = 0; d.fazlaRezerve = stokYuvarla(Math.max(0, d.defter - d.ihtiyac)); tavan.set(d.talepId, d.ihtiyac); });
+    const satirTalep = new Map(satirlar.map((d) => [d.talepId, d]));
+    [...(defterSatir.get(a) || [])].sort((x, y) => x.tarih.localeCompare(y.tarih)).forEach((r) => {
+      const d = satirTalep.get(r.tid);
+      if (!d) return;
+      const pay = stokYuvarla(Math.min(r.kalan, tavan.get(r.tid) || 0));
+      tavan.set(r.tid, stokYuvarla((tavan.get(r.tid) || 0) - pay));
+      const stoktan = stokYuvarla(Math.min(kalanStok, pay));
+      kalanStok = stokYuvarla(kalanStok - stoktan);
+      d.ayrilan = stokYuvarla(d.ayrilan + stoktan);
     });
     // 2) o siparişe yoldaki
     satirlar.forEach((d) => { d.yoldaki = stokYuvarla(Math.min(d.siparisId ? (yolda.get(`${d.siparisId}#${a}`) || 0) : 0, Math.max(0, d.ihtiyac - d.ayrilan))); });
@@ -557,7 +578,10 @@ function ortakIhtiyacHesapla(siparisler, stok, uretim, stokRez, koliler) {
         (row.notlar || []).forEach((n) => { if (!g.notlar.includes(n)) g.notlar.push(n); });
         if (t.kapsamNotu && row.ihtiyac > 0) { const m = `üretim ${t.uretimNo}: ${t.kapsamNotu}`; if (!g.kapsamNotlari.includes(m)) g.kapsamNotlari.push(m); }
         if (!t.kesin) t.nedenler.forEach((n) => { const m = `${t.siparisNo || t.uretimNo}: ${n}`; if (!g.notlar.includes(m)) g.notlar.push(m); });
-        if (row.ihtiyac > 0) g.kaynaklar.push({ talepId: t.id, tur: t.tur, siparisId: t.siparisId, siparisNo: t.siparisNo, uretimNo: t.uretimNo || null, ihtiyac: row.ihtiyac, kalemPay: row.kalemPay || {} });
+        // net: bu talebin dağıtımdan sonra KALAN açığı (ihtiyaç − ayrılan − yoldaki − serbest pay), kapsam oranıyla. Alış rezervasyonu
+        // (220 `hammaddeRezervasyonDagit`) bununla dağıtılır — brüt ihtiyaçla dağıtınca alış zaten karşılanmış talebe gidip asıl açığı
+        // kapatmıyordu, MRP aynı miktarı ikinci kez öneriyordu (6 Aralık, inceleme 401-B1).
+        if (row.ihtiyac > 0) g.kaynaklar.push({ talepId: t.id, tur: t.tur, siparisId: t.siparisId, siparisNo: t.siparisNo, uretimNo: t.uretimNo || null, ihtiyac: row.ihtiyac, net: stokYuvarla((d.net || 0) * oran), kalemPay: row.kalemPay || {} });
         sonuc.set(a, g);
       });
     });

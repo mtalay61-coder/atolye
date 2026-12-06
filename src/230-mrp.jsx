@@ -19,18 +19,20 @@ function mrpHesapla(siparisler, stok, uretim, sadeceUretimPlanli, kurlar, stokRe
       if (t.tur === "emir") {
         const u = (uretim || []).find((x) => String(x.siparisNo) === String(t.uretimNo)) || {};
         kaynaklar.push({ siparisId: null, siparisNo: null, urunAd: u.model || "", kalemRenk: u.renk || "", kalemBeden: "", adet: u.adet || 0,
-          hammaddeMiktar: t.ihtiyac, planliMi: true, planTipi: "Üretim", uretimSiparisNo: t.uretimNo, siparissizEmir: true });
+          hammaddeMiktar: t.ihtiyac, netMiktar: t.net, planliMi: true, planTipi: "Üretim", uretimSiparisNo: t.uretimNo, siparissizEmir: true });
         return;
       }
       // Kalem payı çekirdekten (056): yalnız bu hammaddeyi gerçekten doğuran kalemler kaynak olur (satın alınan ürün,
       // ürün stoğundan karşılanan, sevk edilmiş kalem kaynak listesine girmez).
       const s = satisById.get(t.siparisId) || { kalemler: [] };
+      // Net açık kalemlere brüt pay oranında bölünür (alış rezervasyonu siparişe yazılır; kalem dağılımı yalnız gösterim).
+      const netOran = t.ihtiyac > 0 ? (t.net || 0) / t.ihtiyac : 0;
       Object.entries(t.kalemPay || {}).forEach(([kid, pay]) => {
         if (!(pay > 0)) return;
         const k = (s.kalemler || []).find((x, i) => _kalemKimligi(x, i) === kid);
         if (!k) return;
         kaynaklar.push({ siparisId: s.id, siparisNo: s.siparisNo, urunAd: k.urunAd, kalemRenk: k.renk, kalemBeden: k.beden,
-          adet: (k.miktar || 0) - (k.karsilanan || 0), hammaddeMiktar: pay, planliMi: !!k.planlama, planTipi: k.planlama ? k.planlama.tip : null,
+          adet: (k.miktar || 0) - (k.karsilanan || 0), hammaddeMiktar: pay, netMiktar: stokYuvarla(pay * netOran), planliMi: !!k.planlama, planTipi: k.planlama ? k.planlama.tip : null,
           uretimSiparisNo: k.planlama && k.planlama.tip === "Üretim" ? k.planlama.referansNo : null });
       });
     });

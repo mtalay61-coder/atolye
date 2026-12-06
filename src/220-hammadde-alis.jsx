@@ -144,7 +144,9 @@ function hammaddeRezervasyonDagit(kaynaklar, miktar) {
       index[k.siparisId] = { siparisId: k.siparisId, siparisNo: k.siparisNo, ihtiyac: 0 };
       sirali.push(index[k.siparisId]);
     }
-    index[k.siparisId].ihtiyac += (k.hammaddeMiktar != null ? k.hammaddeMiktar : k.adet) || 0;
+    // NET AÇIK (6 Aralık, inceleme 401-B1): kaynak `netMiktar` taşıyorsa (MRP, 056 dağıtımından) o kullanılır — defterden ayrılmış,
+    // yolda ya da serbest stoktan karşılanan kısım ikinci kez alış rezervasyonu almaz. Taşımayan eski çağıran brüt payla devam eder.
+    index[k.siparisId].ihtiyac += (k.netMiktar != null ? k.netMiktar : k.hammaddeMiktar != null ? k.hammaddeMiktar : k.adet) || 0;
   });
 
   let kalan = m;

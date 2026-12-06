@@ -6060,6 +6060,7 @@ function AtolyeUygulamasi() {
               geçince son hâli korunuyor (gizli modülün süzgeci boş yere sıfırlanmasın). */}
           <GizliModul aktif={tab === "stok" || tab === "mamulstok"}>
             <StokModule
+              koliler={koliler}
               kapsam={stokKapsamRef.current}
               kurlar={muhasebe.kurlar || {}}
               kurGecmisi={muhasebe.kurGecmisi}

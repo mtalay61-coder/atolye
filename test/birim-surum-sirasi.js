@@ -1,4 +1,4 @@
-// BİRİM — YAYIN SIRASI VE GERİ DÖNÜŞ NUMARALARI (4 Aralık; on birinci düzen 6 Aralık). Kullanıcı: "İki dalın aday / geri dönüş
+// BİRİM — YAYIN SIRASI VE GERİ DÖNÜŞ NUMARALARI (4 Aralık; on birinci düzen 6 Aralık; on ikinci düzen 6 Aralık). Kullanıcı: "İki dalın aday / geri dönüş
 // numaralarını yayın sırasına göre tek tabloda düzenle; eski sürüme otomatik dönüş sorunu oluşmasın." + (6 Aralık): "Geri dönüş numarası,
 // cihazların gördüğü en yüksek sürümden büyük olmalı. Üst paketler yayınlandıktan sonra 189/194'e sırayla dönülebileceğini varsayma."
 // NEDEN: açık uygulama yalnız surum.json'daki sürüm KENDİSİNDEN YENİYSE kendiliğinden geçer (030 `surumeOtomatikGec` →
@@ -12,18 +12,20 @@ const { surumDahaYeniMi } = require("./erp.cjs");
 const YAYINDA = "1.744.186";   // 6 Aralık: #400 main'de, surum.json 186 (PR #402). Yayındaki geri dönüşü 187 (124 kodu).
 const YAYIN_GERI = "1.744.187";
 const SIRA = [
-  { is: "#401 planlama bütünlüğü", aday: "1.744.188", geriDonus: "1.744.189", geriDonusKodu: "1.744.186" },
-  { is: "proses planlama", aday: "1.744.193", geriDonus: "1.744.194", geriDonusKodu: "1.744.188" },
-  { is: "plan kaydı tek işlem + plan bağı koruması (174)", aday: "1.744.197", geriDonus: "1.744.198", geriDonusKodu: "1.744.193" },
-  { is: "ambalaj (ayrı dal)", aday: "1.744.199", geriDonus: "1.744.200", geriDonusKodu: "1.744.197" },
+  { is: "#401 planlama bütünlüğü", aday: "1.744.205", geriDonus: "1.744.206", geriDonusKodu: "1.744.186" },
+  { is: "proses planlama", aday: "1.744.207", geriDonus: "1.744.208", geriDonusKodu: "1.744.205" },
+  { is: "plan kaydı tek işlem + plan bağı koruması + sunucu doğrulamaları (174)", aday: "1.744.209", geriDonus: "1.744.210", geriDonusKodu: "1.744.207" },
+  { is: "ambalaj (ayrı dal)", aday: "1.744.211", geriDonus: "1.744.212", geriDonusKodu: "1.744.209" },
 ];
-// DERİN GERİ DÖNÜŞ (on birinci düzen): üst paket yayınlandıktan sonra eski koda dönüş. Hiçbiri derlenmedi; gerektiğinde o kodla derlenir.
-// Daha eski kod → daha yüksek numara: 193 kodu (201) → 188 kodu (202) → 186 kodu (203) → 124 kodu (204) zinciri her adımda yukarı.
+// DERİN GERİ DÖNÜŞ (on ikinci düzen): üst paket yayınlandıktan sonra eski koda dönüş. Hiçbiri derlenmedi; gerektiğinde o kodla derlenir.
+// Daha eski kod → daha yüksek numara: 207 kodu (213) → 205 kodu (214) → 186 kodu (215) → 124 kodu (216) zinciri her adımda yukarı.
+// ON İKİNCİ DÜZEN NEDENİ: bağımsız inceleme (6 Aralık) üç paketin kodunu değiştirdi; derlenmiş 188 / 193 / 197 (ve geri dönüşleri)
+// commit'li olduğundan üstüne yazılmaz (yap.sh), yeni numara alınır. Yeni numaralar bugüne dek derlenen her numaradan (≤ 198) büyük.
 const DERIN = [
-  { kod: "1.744.193", no: "1.744.201" },
-  { kod: "1.744.188", no: "1.744.202" },
-  { kod: "1.744.186", no: "1.744.203" },
-  { kod: "1.744.124", no: "1.744.204" },   // G2: #400'ün TAM geri dönüşü (eski adı G2 199 / 201)
+  { kod: "1.744.207", no: "1.744.213" },
+  { kod: "1.744.205", no: "1.744.214" },
+  { kod: "1.744.186", no: "1.744.215" },
+  { kod: "1.744.124", no: "1.744.216" },   // G2: #400'ün TAM geri dönüşü
 ];
 let kaldi = 0;
 const ok = (ad, k) => { console.log(`  ${k ? "✓" : "✗"} ${ad}`); if (!k) kaldi++; };
@@ -40,15 +42,13 @@ const tum = [YAYINDA, YAYIN_GERI, ...SIRA.flatMap((x) => [x.aday, x.geriDonus])]
 const derinNo = DERIN.map((d) => d.no);
 ok("numaralar tekil (tablo + derin)", new Set([...tum, ...derinNo]).size === tum.length + derinNo.length);
 ok("her derin numara tablodaki BÜTÜN numaralardan yüksek", DERIN.every((d) => tum.every((n) => surumDahaYeniMi(d.no, n))));
-// Terk edilen numaralar: 129–185 (birinci–yedinci düzen), 190–192 (yalnız ayrılmış, derlenmedi), 195–196 (plan kaydı ilk derlemesi),
-// 199 / 201 eski G2 ayırmaları yeniden anlam kazandı (199 ambalaj adayı, 201 derin geri dönüş) — ikisi de hiç derlenmedi.
-const TERK = [...Array.from({ length: 57 }, (_, i) => `1.744.${129 + i}`), "1.744.190", "1.744.191", "1.744.192", "1.744.195", "1.744.196"];
+// Terk edilen numaralar: 129–185 (birinci–yedinci düzen), 188–204 (sekizinci–on birinci düzen: 188/189, 193/194, 195/196, 197/198
+// derlenmişti — yalnız dallarda ve geçmişte; 190–192 ve 199–204 hiç derlenmedi).
+const TERK = [...Array.from({ length: 57 }, (_, i) => `1.744.${129 + i}`), ...Array.from({ length: 17 }, (_, i) => `1.744.${188 + i}`)];
 ok("terk edilen numaralar tabloda / derinde yok", TERK.every((n) => !tum.includes(n) && !derinNo.includes(n)));
-const DERLENMIS_TERK = TERK.filter((n) => !["1.744.190", "1.744.191", "1.744.192"].includes(n));
-// Derlenmiş terk numarasını açmış (sınama) cihaz da sonraki her numaraya kendiliğinden geçmeli: 129–185 her adaydan küçük;
-// 195 / 196 plan kaydı adayından (197) ve sonrakilerden küçük.
-ok("129–185 her adaydan küçük", SIRA.every((x) => DERLENMIS_TERK.filter((n) => !["1.744.195", "1.744.196"].includes(n)).every((n) => surumDahaYeniMi(x.aday, n))));
-ok("195 / 196 plan kaydı adayından (197) ve sonrakilerden küçük", SIRA.slice(2).every((x) => ["1.744.195", "1.744.196"].every((n) => surumDahaYeniMi(x.aday, n))));
+// Derlenmiş terk numarasını açmış (sınama) cihaz da sonraki her numaraya kendiliğinden geçmeli: derlenen en yüksek terk 198.
+const DERLENMIS_TERK = TERK.filter((n) => Number(n.split(".")[2]) <= 198 && !["1.744.190", "1.744.191", "1.744.192"].includes(n));
+ok("derlenmiş terk numaraları (129–185, 188–198) her adaydan küçük", SIRA.every((x) => DERLENMIS_TERK.every((n) => surumDahaYeniMi(x.aday, n))));
 
 // SEÇİM KURALI + BÜTÜN GERİYE DÖNÜŞ ZİNCİRLERİ. Durum: yayınlanmış paket sayısı k (0 = yalnız 186) ve o ana dek görülen en yüksek numara.
 // Hedef kod istenince: hedef, en son yayınlanan adayın geri dönüş koduysa ve o adayın KENDİ geri dönüşü görülen en yüksekten yeniyse
@@ -84,11 +84,11 @@ for (let k = 0; k < adaylar.length; k++) {
 ok(`bütün geriye dönüş zincirleri (${zincir} adım) cihazların gördüğü en yüksek numaradan YENİ numarayla`, zincirHata.length === 0);
 if (zincirHata.length) zincirHata.slice(0, 8).forEach((h) => console.log("     " + h));
 // Somut örnekler (167'deki tablo):
-ok("197 yayında → 193 koduna: 198 (kendi geri dönüşü)", sec(3, "1.744.193", ["1.744.186", "1.744.188", "1.744.193", "1.744.197"]) === "1.744.198");
-ok("197 yayında → 188 koduna: 189 DEĞİL, derin 202", sec(3, "1.744.188", ["1.744.197"]) === "1.744.202" && !surumDahaYeniMi("1.744.194", "1.744.197"));
-ok("197 yayında → 186 koduna: 203; 124 koduna: 204", sec(3, "1.744.186", ["1.744.197"]) === "1.744.203" && sec(3, "1.744.124", ["1.744.197"]) === "1.744.204");
-ok("193 yayında → 186 koduna: 189 DEĞİL (189 < 193), derin 203", sec(2, "1.744.186", ["1.744.193"]) === "1.744.203");
-ok("188 yayında → 186 koduna: 189; 124 koduna 187 DEĞİL, derin 204", sec(1, "1.744.186", ["1.744.188"]) === "1.744.189" && sec(1, "1.744.124", ["1.744.188"]) === "1.744.204");
-ok("199 (ambalaj) yayında → 197 koduna: 200; 193 koduna: 198 DEĞİL, derin 201", sec(4, "1.744.197", ["1.744.199"]) === "1.744.200" && sec(4, "1.744.193", ["1.744.199"]) === "1.744.201");
+ok("209 yayında → 207 koduna: 210 (kendi geri dönüşü)", sec(3, "1.744.207", ["1.744.186", "1.744.205", "1.744.207", "1.744.209"]) === "1.744.210");
+ok("209 yayında → 205 koduna: 208 DEĞİL, derin 214", sec(3, "1.744.205", ["1.744.209"]) === "1.744.214" && !surumDahaYeniMi("1.744.208", "1.744.209"));
+ok("209 yayında → 186 koduna: 215; 124 koduna: 216", sec(3, "1.744.186", ["1.744.209"]) === "1.744.215" && sec(3, "1.744.124", ["1.744.209"]) === "1.744.216");
+ok("207 yayında → 186 koduna: 206 DEĞİL (206 < 207), derin 215", sec(2, "1.744.186", ["1.744.207"]) === "1.744.215");
+ok("205 yayında → 186 koduna: 206; 124 koduna 187 DEĞİL, derin 216", sec(1, "1.744.186", ["1.744.205"]) === "1.744.206" && sec(1, "1.744.124", ["1.744.205"]) === "1.744.216");
+ok("211 (ambalaj) yayında → 209 koduna: 212; 207 koduna: 210 DEĞİL, derin 213", sec(4, "1.744.209", ["1.744.211"]) === "1.744.212" && sec(4, "1.744.207", ["1.744.211"]) === "1.744.213");
 console.log(`── surum-sirasi: ${kaldi} kaldı ──`);
 process.exit(kaldi ? 1 : 0);
