@@ -1,0 +1,3339 @@
+# Tam koşu — dal claude/plan-kaydi-tek-islem (#404), test edilen commit e8cf496b2cc42b129915f8f5ff53e73c7a1a39a5 (174 + plan bağı koruması; istemci 1.744.197 / geri dönüş 1.744.198, src 5d36ff6 ile aynı), KOSU_IS=6, 6 Aralık
+# Sonuç: birim testleri temiz, 280/280 senaryo AYNI, çıkış 0.
+Derlendi: test/erp.cjs  (6645 KB)
+Paketlendi: test.html  (7.5 MB)
+  ✓ eşik 20
+  ✓ 19 silme (hepsi) geçer — küçük tablo
+  ✓ 20 silme, 100 kayıttan: geçer (yarıdan az)
+  ✓ 50 silme, 100 kayıttan: engel (yarısı)
+  ✓ 30 silme, 30 kayıttan: engel
+  ✓ 0 silme: geçer
+  ✓ engel bulucu: ana tablo
+  ✓ engel bulucu: temiz
+  ✓ 30/30 üretim silmesi engellendi
+  ✓ hiç veri isteği gitmedi
+  ✓ günlüğe TOPLU SİLME ENGELLENDİ düştü
+  ✓ bekleyen kayıt defterine düşmedi
+  ✓ ikinci deneme de engellendi (bellek geri alınmış)
+  ✓ izinle DELETE gitti
+  ✓ 30'dan 3 silme geçti
+  ✓ 40/40 stok hareketi silmesi engellendi
+  ✓ ürün PATCH'i bile gitmedi (varyant 0'a ezilmedi)
+  ✓ 40 varyantın rengi değişti → geçti (net kayıp 0)
+  ✓ eski adlı varyantlar silindi, yenileri yazıldı
+  ✓ Bot'un 40 varyantı yerine bir şey gelmeden gitti → engel
+  ✓ Bot'un kaybını Terlik'in 40 yeni satırı örtmez → engel
+  ✓ yedek: üretim 30 ve hareket 40 silinecek diye yazar
+  ✓ kilidi aşanlar: hareket ve üretim (varyant 1 değil)
+  ✓ güncel yedek: silinecek yok
+  ✓ saf: yalnız eksik olanlar
+  ✓ köprü yokken HEAD gitmez
+  ✓ köprü varken üretim + iş ataması sayıldı
+  ✓ bulut = elde → bildirim yok
+  ✓ bulutta 3 eksik → bildirim
+  ✓ günlüğe YAZMA DOĞRULAMA düştü
+  ✓ bulutta fazla → sessiz (başka cihaz eklemiş olabilir)
+  ✓ sayı okunamadı → sessiz
+  ✓ değişiklik yoksa doğrulama yok
+birim-toplu-silme-kilidi: tamam
+1) Ağ hatasında yeniden deneme
+  ✓ 2 kopuş sonrası 3. deneme geçti (tek kayıtlı istek)
+  ✓ aralar beklendi (≥ 2,2 sn)
+  ✓ 4 kopuş: 3 yeniden denemeden sonra hata yukarı, düşen istek yazılı
+  ✓ okuma denenmez: ilk kopuşta hemen hata
+2) Parçalı POST
+  ✓ 950 satır → 3 istek (400 · 400 · 150)
+  ✓ satır anahtarları eşitlendi (eksik alan null)
+  ✓ merge-duplicates
+2b) Boyuta göre parçalama
+  ✓ 10 × 300 KB satır → 900 KB sınırında 2'şerli parçalar
+  ✓ tek satır sınırdan büyükse tek başına
+  ✓ küçük satırlar 400'lük
+3) Gruplu bileşik silme
+  ✓ 9 satır → 5 istek (u1 Siyah, u1 Taba, u2 Siyah, u2 null, u3)
+  ✓ ürün+renk grubu beden listesiyle
+  ✓ NULL beden tek başına is.null
+  ✓ tırnaklı renk kaçışlı
+  ✓ hepsi DELETE
+  ✓ 250 beden → 100'erlik 3 istek
+birim-yazma-dayaniklilik: tamam
+1) Saf kural — kimlikli liste (teklifler)
+  ✓ başka cihazın yenisi korunur, bu cihazın yenisi eklenir
+  ✓ bu cihazın silmesi gider
+  ✓ başka cihazın silmesi gider (bu cihaz dokunmamış)
+  ✓ başka cihazın değişikliği korunur (bu cihaz dokunmamış)
+  ✓ iki taraf farklı alanı değiştirdi → ikisi de
+  ✓ aynı alan → bu cihaz kazanır
+  ✓ bu cihaz sildi ama başka cihaz değiştirdi → kalır (bulut hâli)
+  ✓ başka cihaz sildi ama bu cihaz değiştirdi → kalır (yerel hâl)
+2) Saf kural — iç içe nesne (Kasa & Banka)
+  ✓ aynı kasaya iki cihazdan iki hareket → ikisi de
+  ✓ kur bu cihazdan
+  ✓ taban yok (bulut okunamamıştı) + boş hâl → buluttaki kasalar/bankalar/çekler korunur
+  ✓ taban var, bu cihaz bilerek boşalttı → boşalır
+3) tekilYaz akışı
+  ✓ önce bulut okundu, sonra yazıldı
+  ✓ buluta birleşik liste gitti (B korunuyor)
+  ✓ ekrana birleşik bildirildi
+  ✓ taban = bu cihazın gönderdiği hâl
+  ✓ ikinci yazma: ekranda olmayan B yine korunur
+Supabase yazma hatası: teklifler Error: Failed to fetch — GET teklifler · gövde 0 KB · adres 33 karakter
+    at supabaseIstek (<depo>/test/erp.cjs:6149:26)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5) {
+  agHatasi: true
+}
+  ✓ bulut okunamadı → POST yok
+  ✓ bekleyen deftere düştü
+  ✓ birleştirmesiz: GET yok, yalnız Z
+  ✓ bulutta satır yok → yerel aynen
+birim-tekil-birlestir: tamam
+  ✓ iki kombinasyon rengi ayrı kalır, yalnız yazım değişir
+  ✓ kombinasyon varyantına renk kimliği damgalanmaz
+  ✓ reçete mamul rengi de ayrı kalır
+  ✓ düz ad: kimlikle ve adla bulunur, kimlik damgalanır
+  ✓ reçete hammadde rengi damgalanır
+  ✓ kimliği başka renk olan varyanta dokunulmaz
+── renk adı kombinasyon testi temiz ──
+1) yetkiler
+  ✓ stok personeli: hiçbiri
+  ✓ satış: yalnız satış
+  ✓ muhasebe: yalnız alış
+  ✓ cari + satış düzenleme: fiyat grubu da
+  ✓ Yönetici: hepsi
+  ✓ giriş sistemi kapalı: hepsi
+  ✓ yetki GÜNCEL kayıttan (oturumdaki eski nesne değil)
+2) ürün süzgeci
+  ✓ yalnız ad değişti: dokunulmaz (aynı dizi), geri alınan 0
+  ✓ ad + iki fiyat: ad kalır, fiyatlar eskiye döner
+  ✓ öteki ürün nesnesi aynen
+  ✓ satış yetkili: satış yazılır, alış döner
+  ✓ iki yetki: aynı dizi
+  ✓ kural: satış kuralı yazılır, alış kuralı eskiye döner
+  ✓ kural silme (satış) yetkisiz: geri gelir
+  ✓ aynı fiyatın metin hâli (form) değişiklik sayılmaz
+  ✓ yeni ürün fiyatlı: ürün eklenir, fiyat 0
+  ✓ yeni ürün fiyatsız: dokunulmaz
+3) cari fiyat grubu
+  ✓ yetkisiz: grup eskiye döner, unvan kalır
+  ✓ yetkili: yazılır
+  ✓ yeni cari gruplu, yetkisiz: grup boş
+  ✓ grup değişmedi: dokunulmaz
+1) serbest durumlar
+  ✓ giriş sistemi kapalı → true (kullanıcı yok)
+  ✓ giriş sistemi kapalı → true (yetkisiz kullanıcı)
+  ✓ tanımlar yok → true (yetkiVarMi ile aynı)
+  ✓ Yönetici → true
+2) altı modülün her birinde tek başına silme
+  ✓ yalnız stok › silme → true
+  ✓ yalnız fisler › silme → true
+  ✓ yalnız siparis › silme → true
+  ✓ yalnız uretim › silme → true
+  ✓ yalnız cari › silme → true
+  ✓ yalnız muhasebe › silme → true
+3) silme yoksa
+  ✓ yalnız muhasebe görüntüleme + düzenleme + kaydetme → false
+  ✓ yalnız üretim görüntüleme + düzenleme + kaydetme → false
+  ✓ altı modülde de kaydetme / düzenleme, silme yok → false
+  ✓ tanimlar / rapor modülünde silme → false (sunucu listesinde yok)
+  ✓ yetki kaydı hiç yok → false
+  ✓ kullanıcı yok (giriş açık) → false
+4) GÜNCEL kayıt tanımlardan
+  ✓ oturumdaki eski nesnede silme var, güncel kayıtta yok → false
+  ✓ oturumdaki eski nesnede yok, güncel kayıtta var → true
+  ✓ tanımlarda kaydı olmayan kullanıcı kendi nesnesinden okunur
+5) düğme gizli mi (onay sistemi)
+  ✓ yetki yok, onay kapalı → gizli
+  ✓ yetki yok, onay AÇIK → eski davranış (gizlenmez)
+  ✓ yetki var → gizlenmez
+  ✓ Yönetici → gizlenmez
+  ✓ giriş kapalı → gizlenmez
+
+Tümü geçti
+  ✓ 1 farklı yeni öğeler: çakışma yok
+  ✓ 1 birleşimde ikisi de var
+  ✓ 1 sayaç = büyüğü (çakışma sayılmaz)
+  ✓ 2 aynı öğe farklı alan: çakışma yok
+  ✓ 2 iki alan da korunur
+  ✓ 3 aynı alan: çakışma
+  ✓ 4 aynı değer: çakışma yok
+  ✓ 5a sildim / değişti: çakışma
+  ✓ 5b değiştirdim / silindi: çakışma
+  ✓ 6 taban yok: liste boş
+  ✓ 7 tek taraflı değişiklik: çakışma yok
+  ✓ 8 düz alan
+  ✓ 8b tabanda olmayan alana iki farklı değer: çakışma
+  ✓ 8b aynı değer: çakışma yok
+  ✓ 8b yalnız bir taraf ekledi: çakışma yok
+  ✓ 9 sunucudaki Lacivert kodlarını korur
+  ✓ 9 yeni Kırmızı sıradaki kodlara geçer
+  ✓ 9 değişiklik bildirilir
+  ✓ 9 girdi değişmedi (saf)
+  ✓ 9 ton kodları tekil
+  ✓ 10 çakışma yok → aynı nesne
+  ✓ 11 kombinasyon kodu: açık çakışma
+  ✓ 11 kombinasyon kodu değişmedi
+  ✓ 12 tabansız taban: ortak kimlikler yerel hâliyle; başka cihazda SİLİNMİŞ (defterde) öğe tabanda KALIR; yalnız bu cihazda olan yeni öğe tabanda YOK
+  ✓ 12 sunucuda hiç olmayan liste tabanda da yok (boş liste değil)
+  ✓ 13 YANLIŞ ÇAKIŞMA YOK: yalnız bu cihazda olan varsayılan kayıt (sunucuda liste yok) çakışma sayılmaz
+  ✓ 14 uzlaştırma: AD ve KOD değişikliği sunucudan alındı, başka cihazın eklediği korundu, silinmiş kayıt YENİDEN OLUŞMADI, yerel yeni öğe kaldı
+  ✓ 14 yerel yeni liste (özel kod alanı) kaldı
+  ✓ 15 (karşılaştırma) taban YOKKEN iki yönlü birleştirme başka cihazın ad / kod değişikliğini GERİ ALIR
+  ✓ 16 tabanda BOŞ liste, sunucuda liste yok, bu cihazda öğe: çakışma değil
+  ✓ 17 gerçek taban: silinen öğe bu cihazda DEĞİŞTİYSE çakışma
+  ✓ 17 gerçek taban: silinen öğeye bu cihaz dokunmadıysa çakışma yok ve öğe yeniden oluşmaz
+  ✓ 18 gerçek taban: aynı öğede iki farklı ad → çakışma (yazma durur)
+  ✓ 19 kayıp taban: ortak öğede yalnız iki tarafta AYNI alanlar; farklı alan tabanda yok
+  ✓ 20 ortak kayıttaki HER fark çakışma: ad, kod, kimliksiz alan (firma tel), düz değer (not); otomatik sayaç ve yalnız bir tarafta olan alan çakışma DEĞİL
+  ✓ 20 çakışma kaydı iki değeri de taşır (inceleme için)
+  ✓ 21 (karşılaştırma) taban hiç yoktuysa aynı veri çakışma vermez — sunucu esas
+  ✓ 22 onaydan sonra: bu cihazın değerleri gitti, başka cihazın eklediği korundu, silinen kayıt yeniden oluşmadı, yerel yeni öğe kaldı
+  ✓ 22 başka cihazın yalnız kendisinde olan alanı korundu
+  ✓ 23 ortak kayıtlarda fark yok: çakışma yok, iki taraf da eklediğini korur
+── tanım çakışması testi temiz ──
+1) Yeni fiş: kimlikle tek istek
+  ✓ tek rpc isteği
+  ✓ alt tablolara REST isteği yok
+  ✓ model rengi kodundan, beden adından
+  ✓ hammadde rengi adından, Standart ölçüsüz
+  ✓ miktarı değişen varyant gönderilmez (stok sunucuda hesaplanır)
+2) Yeniden adlandırma: istek yok
+  ✓ ad değişikliği hiçbir stok isteği üretmedi
+3) Kodsuz renk model rengine: hareket yeni kimlikle, eski varyant kaldırılır
+  ✓ h5 yeniden yazıldı (kombi-1 / b-37)
+  ✓ yeni varyant açıldı
+  ✓ eski varyant kaldırıldı
+4) Silme → iptal; varyant kaldır; min stok
+  ✓ hareket iptal
+  ✓ satır gönderilmedi
+  ✓ Siyah varyantı kaldırıldı
+  ✓ min stok
+5) İstek düşerse: bellek geri, bekleyen defter, yeniden gönderim aynı yük
+  ✓ söz reddedildi
+  ✓ bekleyen defterde ürünün hareketi
+  ✓ yeniden gönderimde h12 yine gitti
+6) Büyük yük parçalanır
+  ✓ üç parça (500/500/200)
+  ✓ varyant açma ilk, iptal ve kaldırma son parçada
+  ✓ boş satırlı yük tek parça
+7) Fiş numarası olmayan hareket OTO- fişine
+  ✓ OTO-q1
+8) Bayrak kapalı: bugünkü yol
+  ✓ rpc yok, REST stok_hareketleri POST var
+9) Türkçe ad karşılaştırması
+  ✓ IŞIK GRİ / ipek / boşluklar
+  ✓ ölçü tipine göre
+  ✓ stokV2Nrm
+
+TAMAM
+1) Stok + cari v2: tek fis_yaz
+  ✓ tek rpc: fis_yaz
+  ✓ stok kısmı
+  ✓ cari kısmı (bugünkü sütun adlarıyla)
+  ✓ alt tablolara REST yok
+  ✓ iki söz de çözüldü
+2) Yalnız stok v2: stk_yaz + cari REST
+  ✓ stk_yaz + REST cari_hareketleri POST
+3) İstek düşerse: ikisi de reddedilir, ikisi de bekleyen defterde, yeniden gönderim aynı satırlar
+  ✓ iki söz de reddedildi
+  ✓ bekleyen defterde iki taraf
+  ✓ yeniden gönderim: ikisi birlikte, aynı satırlar
+4) Zarfın öteki tablosu gelmezse bekleme dolunca tek başına yazılır
+  ✓ yalnız stok: stk_yaz
+5) Cari silme → iptal; değişmeyen satır gitmez
+  ✓ cariV2Yuku
+  ✓ tek car_yaz, yalnız iptal
+6) birlikteYaz: iki yazma birlikte, tek sonuç
+  ✓ ok + tek fis_yaz
+7) Sipariş sevki: sipariş kalemi (karşılanan) + stok + cari TEK fis_yaz (v1.728.0)
+  ✓ tek fis_yaz: stok + cari + kalem
+  ✓ kalem tablosuna REST yok
+  ✓ altV2Yuku silme
+  ✓ kalem silme → alt_yaz sil
+
+TAMAM
+1) Yanıt kaybı → kendi yazmamız tanınır, alt kayıt gider
+  ✓ iki PATCH (ilki işlendi + yanıt koptu, yeniden deneme 0 satır), ikisi aynı yazım kimliğiyle
+  ✓ çakışma sayılmadı
+  ✓ sürüm benimsendi (3)
+  ✓ stok hareketi (alt kayıt) gönderildi
+  ✓ yazım kaydı silindi
+2) Gerçek çakışma (+1, başka kimlik) → çakışma, sürüm tazelenmez, ikinci bayat yazma da çakışır
+Sürüm çakışması: urunler [ 'u1' ] [ { id: 'u1', sunucu: 4, beklenen: 3 } ]
+  ✓ çakışma
+  ✓ teşhis: beklenen 3, sunucuda 4
+  ✓ sürüm TAZELENMEDİ (3 kaldı)
+  ✓ alt kayıt gönderilmedi
+  ✓ sunucu satırı ezilmedi
+Sürüm çakışması: urunler [ 'u1' ] [ { id: 'u1', sunucu: 4, beklenen: 3 } ]
+  ✓ aynı bayat hâlle ikinci yazma yine çakışır (ezmez)
+3) Kimliğimiz ama sürüm +2 → çakışma
+Sürüm çakışması: urunler [ 'u1' ] [ { id: 'u1', sunucu: 6, beklenen: 4 } ]
+  ✓ sürüm 6, kimlik bizim → yine çakışma
+4) Bekleyen kaydın gerçek çakışması → kalıcı ret biçimi (incelemeye alınır)
+  ✓ hata: kaliciRet, kod SURUM, satır u1, tablo urunler
+  ✓ sunucu satırı ezilmedi (sürüm 7)
+5) Yenileme: bekleyen kaydın son denemedeki sürümü geri konur
+  ✓ u1 (defterde) 6, u2 (defterde değil) sunucudaki 3
+6) Düşen istek → kimlik kalır; yeniden gönderim aynı kimlik ve sürümle, kendi yazma tanınır
+  ✓ yazma düştü, kimlik kaldı (beklenen 1), sunucu 2'de
+  ✓ yeniden gönderim aynı kimlikle, kendi yazma tanındı, hareket gitti, defter boş
+7) Saf yardımcılar
+  ✓ satirIcerikAyni: sayı/sayısal metin, null/undefined, anahtar sırası
+  ✓ satirIcerikAyni: farklı değer
+  ✓ ekiKokeAc yazım kimliğini köke açmaz
+  ✓ islemKimlikleri: yalnız değişen ana kayıt + alt satır
+  ✓ islemDurumu: defter boş → gönderildi
+  ✓ ilgisiz tablonun inceleme kaydı sonucu DEĞİŞTİRMEZ (B4)
+  ✓ işlemin kaydı defterde → bekliyor
+  ✓ işlemin satırı incelemede → red (B6)
+  ✓ kimlik yoksa null
+8) Fiş defteri bekletmesi (B9): kesin çakışmada atılır, öteki sonuçta deftere bırakılır
+  ✓ islemHareketKimlikleri
+  ✓ başlatılan kimlikler bekletiliyor, öteki değil
+  ✓ çakışma → atılan [h-a,h-b]; başarı → atılan yok; hiçbiri bekletilmiyor
+birim-yazim-kimligi: tamam
+A · onarım listesi
+  ✓ aynı atama tek girdi (son kazanır)
+  ✓ deneme sayacı
+  ✓ silme yalnız o girdi
+  ✓ boş liste anahtarı kaldırır
+B · ara proses etkisi (080)
+  ✓ etki uygulandı, başka cihazın notu korundu
+  ✓ öteki adımlar değişmedi
+  ✓ ikinci uygulama: kaydın kendisi (yazma yok, çift tahakkuk yok)
+  ✓ adım yoksa null
+  ✓ verilen adım: Saya verildi, atamalar ve not korundu
+  ✓ verilenler ile ikinci uygulama: kaydın kendisi
+  ✓ verilenler yokken (eski girdi) Saya işaretine dokunulmaz
+  ✓ tamamlanmış adıma verildi yazılmaz
+  ✓ Saya ataması sunucuda yok: verildi kurulmaz
+  ✓ Saya ataması eksik (3/5): verildi kurulmaz
+C · teslim etkisi (079) — sunucuda başka cihazın notu varken
+  ✓ adım tamamlandı, aşama ilerledi, not korundu
+  ✓ ikinci uygulama: kaydın kendisi
+  ✓ atama sunucuda tamam değilse (teslim geri alınmış) null — onarım bırakılır
+D · 2D kalıcı ret / ağ düşmesi
+  ✓ kalıcı ret: uçuş işareti kaldı, kayıt defterde
+  ✓ ağ düşmesi: uçuş işareti kalktı (karar 030 yazma defterinde)
+  ✓ başka tablonun kalıcı reddi: işaret kalkar
+
+TAMAM
+Derleme: erp.cjs (sürüm ?)
+A) Ana satır yazıldı, alt kayıt asılı, sekme kapandı → açılışta bir kez tamamlanır
+  ✓ kapanış anında: ana satır sunucuda (sürüm 3), hareket sunucuda yok
+  ✓ kapanış anında: kayıt ve hareketi bekleyen defterde (ön kayıt)
+  ✓ kapanış anında: yazım kaydı beklenen sürüm 2 ile duruyor
+  ✓ kapanış anında: tablo uçuşta işaretli (090 açılışta yerel kazandırır)
+  ✓ açılış: çakışma yok, hareket sunucuda TAM BİR KEZ
+  ✓ açılış: ana satır yeniden yazılmadı (sürüm 3 — kendi yazmamız tanındı)
+  ✓ açılış: defter ve yazım kaydı boş
+  ✓ açılış: uçuş işareti kalktı
+  ✓ ikinci yazma hiçbir şey göndermez (çift kayıt yok)
+B) PATCH başarılı, alt kayıt düştü, başka cihaz yazdı, sayfa yenilendi → başka cihazın değişikliği ezilmez
+  ✓ ilk deneme: ana satır sunucuda (6), hareket düştü
+  ✓ yenileme sonrası: başka cihazın adı korunur (üzerine yazılmadı)
+  ✓ yenileme sonrası: sonuç görünür (kalıcı ret SURUM → inceleme), sessiz başarı değil
+C) Yanıtı kaybolan yazma (aynı kimlik sunucuda) + aynı kayda yeni değişiklik → yeni değişiklik gönderilir
+  ✓ ilk yazma: sunucuda T1 (sürüm 2), istemci yanıtı alamadı
+  ✓ ikinci yazma (yeni değişiklik T2): sunucuda T2, çakışma yok
+  ✓ defter ve yazım kaydı boş
+D) Yeni kayıt (POST) + alt kayıt asılı + kapanış → açılışta kendi POST'umuz tanınır, alt kayıt bir kez
+  ✓ kapanış anında: kayıt sunucuda (sürüm 1), hareket yok
+  ✓ açılış: hata / çakışma yok, hareket TAM BİR KEZ, kayıt sürüm 1 (yeniden yazılmadı)
+  ✓ açılış: defter ve yazım kaydı boş
+E) İki kayıt, biri gerçek çakışma → çakışmayanın ön kaydı kalır ve tamamlanır, çakışanınki geri alınır
+Sürüm çakışması: urunler [ 'u6' ] [ { id: 'u6', sunucu: 2, beklenen: 1 } ]
+  ✓ çakışma bildirildi; hiçbir hareket gitmedi; u6 ezilmedi
+  ✓ defterde yalnız çakışmayan u5 (ana satırı yazıldı, hareketi bekliyor)
+  ✓ yazım kaydı yalnız u5 (beklenen 1)
+  ✓ uçuş işareti duruyor (gönderilecek u5 kaldı — kapanırsa açılışta tamamlanır)
+  ✓ açılış: u5 hareketi bir kez gitti; u6 bulut hâlinde, ezilmedi; defter boş
+E2) Aynı durum, sayfa AÇIK kalır: yoklama birleştirmesi (100 `yalnizKayitDefteri`) → tablo kilitlenmez
+Sürüm çakışması: urunler [ 'u6' ] [ { id: 'u6', sunucu: 2, beklenen: 1 } ]
+  ✓ çakışma (u6), u5 ana satırı yazıldı (sürüm 2), hareket yok
+  ✓ yoklama: ekranda u5 yerel (hareketiyle), u6 bulut hâlinde
+  ✓ sonraki yazma: çakışma yok, u5 hareketi TAM BİR KEZ, u6 ezilmedi, defter ve işaret boş
+G) Tek kayıt gerçek çakışma → defterde boş girdi kalmaz, açılışta yerel kazanmaz, başka cihaz korunur
+Sürüm çakışması: urunler [ 'u8' ] [ { id: 'u8', sunucu: 4, beklenen: 3 } ]
+  ✓ çakışma bildirildi, hareket gitmedi, başka cihazın adı duruyor
+  ✓ defterde urunler girdisi YOK (boş girdi tabloyu kilitler, yenilemede yerel kazandırırdı)
+  ✓ uçuş işareti yok
+  ✓ yenileme: ekranda u8 bulut hâlinde (yerel bayat hâl kazanmadı)
+  ✓ sonraki yazma: çakışma yok, başka cihazın adı korundu
+H) Düşen yazma → uçuş işareti kalkar (açılış kararı 040 tabloYaz'ın)
+  ✓ yazma düştü; kayıt defterde (Jut); uçuş işareti yok
+I) 1.744.165'ten kalan özsüz yazım kaydı + aynı kayda yeni değişiklik → sessiz kayıp yok
+  ✓ T2 ya sunucuda ya da sonuç görünür (inceleme / çakışma) — sessiz başarı değil
+  ✓ sessiz kayıp yok: başarı dönüp sunucuda T1 kalmadı
+F) Saf yardımcılar
+  ✓ yazimOzu: sürüm, yazım kimliği ve anahtar sırası özü değiştirmez
+  ✓ yazimOzu: içerik değişince öz değişir
+  ✓ farktanCikar: çakışan kayıt ve alt kayıtları çıkar
+  ✓ fisKesYoklamaSonucu: 22023 (işlev var, kimliksiz istek) → geçer
+  ✓ fisKesYoklamaSonucu: 200 → geçer
+  ✓ fisKesYoklamaSonucu: işlev yok / yetki yok / bağlantı yok → durur, neden ayrı
+  ✓ tek adım, atama tamam → adım tamam, Tamamlandı, stoğa eklendi; başka cihazın alanı korunur
+  ✓ zaten uygulanmışsa aynı nesne (ikinci kez yazılmaz)
+  ✓ atama güncel kayıtta tamam görünmüyorsa null (tahmin yok)
+  ✓ kısmi teslim: adım açık kalır, tahakkuk bir kez eklenir
+birim-on-kayit: tamam
+  ✓ miktarı aşan teslim: sunucunun 24'ü yerelde (Math.min'in 20'si değil)
+  ✓ öteki kalem ve sipariş aynı nesne
+  ✓ durum DEĞİŞMEZ (F1 kapsamı dışı — F4)
+  ✓ girdi değişmedi (saf)
+  ✓ eski sunucu (kalemler yok): aynı dizi
+  ✓ boş liste: aynı dizi
+  ✓ değer zaten aynı: aynı dizi
+  ✓ listede olmayan kalem kimliği yok sayılır
+  ✓ iptal sonrası 0 ve metin sayı
+  ✓ sayı kimlikli kalem (metin eşleşir)
+  ✓ bozuk girdi atlanır
+
+── sunucu karşılananı testi temiz ──
+1. SAT-1013 kabul ölçütü (kalan 0, net 0; gerçekleşen ve eksi stok ayrı; Koli 0,01 görünür)
+  ✓ emir kesin, kalan ihtiyaç her hammaddede 0
+  ✓ Koli planlanan = yapılan (ortak kural) 1
+  ✓ Koli gerçekleşen tüketim 1,01 — yuvarlama farkı 0,01 GİZLENMEZ
+  ✓ kart: kalan ihtiyaç 0, net 0 (her satır)
+  ✓ kart: eksi stok AYRI görünür (stokEksi, ham stok korunur)
+  ✓ 055 kart işlevi artık ortak çekirdekten: eksik 0 (önce 240 / 80 / 352 …)
+  ✓ MRP aynı çekirdekten: gereken 0, eksik 0
+2. Kısmi teslim — tamamlanan beden / açık iş / elle verilen / henüz verilmeyen ayrı
+  ✓ Deri Süet: yapılan 3×15, yeni iş 3×15 (39+40), açık işte elle 40 (reçete 30 değil), ihtiyaç 85
+  ✓ Deri Napa: açık iş reçeteden 2×5 (elle verilmedi), yeni iş 3×5
+  ✓ Saya (Aksesuar) hiç başlamadı: 8
+  ✓ fazla tüketim kalan ihtiyacı KAPATMAZ (85 kalır)
+  ✓ kısmi teslimin kalanı: elle verilen anahtar 0, diğerleri reçeteden 1 çift
+3. Fire / tamir ayrı
+  ✓ Kesim'de hurda 1 (36): Saya hedefi küçülür — Aksesuar 36 için iş kalmaz; yeni iş 38+39+40 = 5
+  ✓ fire adedi ayrı (1), Kesim'de hurda işlenmiş sayılır (malzemesi gitti)
+  ✓ Saya'dan Kesim'e tamire dönen 1 çift: tamirde bekliyor, kesin değil
+  ✓ tamir işi açılınca: yalnız seçili hammadde (Deri Süet 15), Napa'ya tamir ihtiyacı yok; bekleyen 0
+4. İki sipariş aynı stoğu paylaşır (tarih sırası, defter rezervasyonu ihtiyaçla sınırlı, fazla rezerve ayrı)
+  ✓ rezervasyonsuz: önce A (100 serbest, net 20), B net 60
+  ✓ B'nin defter kaydı (80) ihtiyacıyla (60) sınırlı ayrılır, 20 fazla rezerve; A kalan 40'tan
+  ✓ MRP aynı dağıtım: gereken 180, eksik 80 (= kart toplamı)
+5. Stoktan mamul karşılama (planlanmamış kalem; üretilmiş ama sevk edilmemiş mal başkasınındır)
+  ✓ ürün stoğu 3: yalnız 2 çift üretilecek (Deri Süet 30)
+  ✓ üretilmiş ama sevk edilmemiş 2 çift (38) SAT-1013'ün: SAT-X'e 1 kalır, 4 çift üretilecek
+6. Kısmi alış (yoldaki = alış kaleminin gelmemiş kısmı, o siparişe)
+  ✓ ihtiyaç 60: stoktan 20, yoldaki 30 (50 − gelen 20), net 10; eksik (yoldaki öncesi) 40
+7. İptal
+  ✓ iptal sipariş kartı yok
+  ✓ iptal siparişin AÇIK emri sessizce düşmez: MRP'de ayrı kapsamla, nedeni yazılı
+  ✓ kapsam notu MRP satırına gider; tek başına 'kesin değil' yapmaz
+  ✓ MRP'de o emrin Deri Süet ihtiyacı (85) görünür
+  ✓ satın almaya planlı kalemin alış siparişi yok/iptal → kesin değil
+8. Geri alma (teslim geri alınınca iş yeniden açık sayılır)
+  ✓ geri alınan 3 çift açık işe döner: Napa 25 → 40 (açık iş 25)
+9. Eksik bağ → kesin değil (sıfır verilmez)
+  ✓ bağlı emir bulunamadı: tam ihtiyaç (Deri Süet 120), kesin değil, nedeni yazılı
+  ✓ adım tamamlandı ama teslim kaydı yok: ihtiyaç 0 (bayrak) AMA kesin değil + not
+  ✓ teslim sonucu / fiş kaydı yok → kesin değil
+  ✓ kutu seçilmemiş: varsayılan renkte 8, kesin değil
+  ✓ prosesi akışta olmayan satır: tamamı (16) gösterilir, kesin değil
+10. Kaynak payı ve alış dağıtımı
+  ✓ siparişsiz emre rezervasyon yazılmaz; sipariş payı 7.5 (6 hane, ×100 yuvarlama yok)
+  ✓ 0,125 birim payı korunur (eski ×100 yuvarlama 0,13 yapardı)
+11. Bağ biçimleri
+  ✓ akışı kurulmamış emir: kalan = planlanan, kesin
+  ✓ rezervasyonla bağlı emir siparişin emri sayılır (siparişsiz emir talebi yok)
+12. POZİTİF STOK — serbest stok siparişler arasında bir kez paylaşılır; kendi kolisi gerçek ayırma; kart = MRP
+  ✓ 12a A: 3 çift serbest stoktan karşılanabilir (ayrılmadı), üretilecek 0
+  ✓ 12a B: kalan 2 serbest çift (aynı çift İKİNCİ kez sayılmaz), 2 çift üretilecek
+  ✓ 12a toplam serbest pay = stok (5), fazlası değil
+  ✓ 12a' tarih sırası değişince pay da değişir: B 4, A 1 (toplam 5)
+  ✓ 12b hammadde pozitif stok: A ihtiyaç 0; B ihtiyaç 30, stoktan 20, net 10
+  ✓ 12b kart = MRP: kart A + kart B gereken = MRP gereken (30), kart B eksik = MRP eksik (10)
+  ✓ 12b kartın kalem durumu çekirdekle aynı (A serbest stoktan karşılanabilir 3)
+  ✓ 12c kendi kolisi: B 2 koliye ayrıldı, serbest 3 önce A'ya (3), B'ye serbest 0, B 2 üretilecek
+  ✓ 12c B'nin tamamı kolide: durum 'koliye ayrıldı', hammadde ihtiyacı yok
+  ✓ 12d başka siparişin kolisi serbest değildir: A koli 2 + serbest 1; B serbest 2, üretilecek 2
+  ✓ 12e sevk edilmiş ve iptal siparişin kolisi serbest payı azaltmaz (A 3 + B 2 = 5)
+  ✓ 12f iptal edilen sipariş serbest paydan çıkar: B 4 serbest, üretilecek 0
+  ✓ 12g kısmi sevk: A kalan 1, B 4 serbest (toplam 5)
+13. Kesin değil: eksik bağ ve varsayım ayrı
+  ✓ neden 'eksik bağ — varsayım' olarak ayrılır
+  ✓ varsayımsız eski metin: 'belirtilmemiş' (boş bırakılmaz)
+  ✓ üretilen nedenler (bağ yok, kart yok, kutu yok, akışta yok, teslim kaydı yok) hepsi varsayımlı
+14. Koli durumu — sipariş iptali TEK BAŞINA stoğu serbestleştirmez (sevk, koli durumu, başka sipariş bağı korunur)
+  ✓ 14a serbest YALNIZ hepsi doğruysa: Hazır, sevk izi yok, bağ yok, işaretli sipariş gerçekten İptal
+  ✓ 14b işaretli sipariş silinmişse de serbest (088 kuralı)
+  ✓ 14c koli durumu Hazır değil (sevk edildi / kapatıldı) → sevk, serbest değil
+  ✓ 14d Hazır görünse de sevk fişi / sevk zamanı izi varsa → belirsiz
+  ✓ 14e işaretli sipariş aslında iptal değil → belirsiz
+  ✓ 14f iptal işaretli kolide hâlâ sipariş kimliği var (silinmiş sipariş) → belirsiz
+  ✓ 14g iptal işareti yok, sipariş bulunamıyor → belirsiz (serbest değil)
+  ✓ 14h iptal kolisi carinin başka aktif siparişine içerikle eşleşiyor → o siparişin (serbest değil)
+  ✓ 14i kolinin üretim emri aktif siparişe planlı → o siparişin
+  ✓ 14j kolinin üretim emri aktif siparişe REZERVASYONLA bağlı → o siparişin
+  ✓ 14k rezervasyonun siparişi de iptal → bağ yok, öteki koşullar tutuyor → serbest
+  ✓ 14l her serbest-olmayan sonucun nedeni yazılı
+  ✓ 14m çekirdek: serbest koli A'nın payını azaltmaz (3/0), belirsiz koli azaltır ama ayırmaz (3/0 → serbest 5−2=3 yeter)
+  ✓ 14n A 5 çift: serbest koli → serbest 5; belirsiz koli → serbest 3, üretilecek 2 (iptal işareti tek başına serbestleştirmez)
+  ✓ 14o Mamul Deposu [stok, kolide, belirsiz, serbest]: serbest koli hiçbirine girmez; belirsiz koli AYRI satırda, stok aynı
+15. Stok dökümü — toplam / siparişe ayrılmış / belirsiz / serbest ayrı; fiziksel stok ve hareketler DEĞİŞMEZ
+  ✓ 15a döküm: toplam 5 = siparişe ayrılmış 2 + belirsiz 1 + serbest 2
+  ✓ 15b kalem: koliye ayrıldı 2, serbestten 2, üretilecek 0; döküm kalemde de var
+  ✓ 15c hesaplardan sonra stok kartı, varyant miktarı, hareketler ve koliler BİREBİR aynı (hiçbir şey yazılmadı)
+  ✓ 15d Mamul Deposu aynı döküm: stok 5 · kolide 2 · belirsiz 1 · serbest 2
+16. Rezervasyonsuz alım — oluşturma, teslim alma ve sonrasındaki paylaşım AYRI
+  ✓ 16a oluşturma: R1 ihtiyaç 3, yoldaki 0, serbest pay 0, net 3 (tahsis yok, ihtiyaç açık)
+  ✓ 16a' oluşturma: R2 de net 3; alış kaleminde rezervasyon yok
+  ✓ 16b teslim: tek sipariş (R1) — serbest stoktan pay 3, net 0, ayrılan 0 (karşılanabilir, ayrılmadı)
+  ✓ 16c paylaşım: R1 pay 3 net 0; R2 pay 1 net 2; toplam pay 4 = stok
+  ✓ 16c' R1 iptal → R2 pay 3, net 0 (tahsis yoktu, serbest stok yeniden paylaşılır)
+  ✓ 16d karşılaştırma: rezervasyonlu açık alış R2'nin yolda'sı 3, net 0; R1 net 3
+17. İade — atölyeden dönen malzeme stoğa girer, gerçekleşende AYRI görünür; kalan ihtiyacı DEĞİŞTİRMEZ
+  ✓ iade kalan ihtiyacı değiştirmez (85 → 85; iş tüketimden değil, kalan işten)
+  ✓ gerçekleşen: iade +20 ayrı alanda; tüketilen değişmez (120 → 120)
+  ✓ eksi stokta iade: stok -120 → -100 görünür (kırpılmaz), kullanılabilir 0 kaldığı için net değişmez
+  ✓ pozitif stokta iade: stok 50 → 70, net tedarik 20 azalır (85−50=35 → 15), ihtiyaç 85 aynı
+  ✓ yer tutucular iç içe her yerde numarayla değişir, öteki alanlar aynı
+  ✓ boş değer olduğu gibi döner
+  ✓ girdi değiştirilmez (kopya döner)
+  ✓ ham fark: değişen k1, eklenen k1b, sırası kayan k2 — ["k1","k1b","k2"]
+  ✓ k2 satırı içerikte aynı (2 çift, bağsız); yalnız sıra 1 → 2
+  ✓ süzülünce: k1 (öncesi 8 çift, planlanmamış) + k1b (yeni, öncesi yok)
+  ✓ silinen kalem yok
+  ✓ satırlar yazma biçiminde (siparis_id, planlama bağı yer tutucuyla)
+  ✓ silinen kalem kalemSil'de ve önceki hâliyle
+  ✓ değişmeyen sipariş fark üretmez
+  ✓ bölünen kalem kendinden öncekinin ardına girer, sıra korunur — k1,k1b,k2,k3
+  ✓ planlanan kalem hedef hâline geçer
+  ✓ başka cihazın k2 değişikliği ve k3 eklemesi ezilmez
+  ✓ idlerde olup hedefte olmayan kalem silinir (geri alma)
+  ✓ planlanan kalem: miktar + bağ hedeften, fiyat / not / para birimi güncelden — {"id":"k1","urunId":"u1","urunAd":"Bot","renk":"Siyah","beden":"40","miktar":3,"karsilanan":0,"birim":"çift","birimFiyat":99,"not":"B notu","paraBirimi":"USD","planlama":{"tip":"Üretim","referansNo":"10001"}}
+  ✓ bölünen kalem güncel kaynağın kopyası — {"id":"k1b","urunId":"u1","urunAd":"Bot","renk":"Siyah","beden":"40","miktar":5,"karsilanan":0,"birim":"çift","birimFiyat":99,"not":"B notu","paraBirimi":"USD","planlama":null}
+  ✓ geri alma: birleşen kalemde fiyat güncel kalır, bağ boşalır
+  ✓ paket yok: 174 kurulu değil, hiçbir şey yazılmadı
+  ✓ ağ hatası: sonuç bilinmiyor, çift emir oluşmaz
+  ✓ ret: sunucu nedeni + hiçbir kayıt değişmedi
+  ✓ iletide 'açılamadı yapılmadı' çift olumsuzluğu yok
+  ✓ 502: sonuç bilinmiyor, "değişmedi" denmiyor
+  ✓ 503: sonuç bilinmiyor, "değişmedi" denmiyor
+  ✓ 504: sonuç bilinmiyor, "değişmedi" denmiyor
+  ✓ 500 (işlev hatası, işlem geri alındı) ret sayılır
+  ✓ emir numarası yer tutucu (numarayı sunucu verir)
+  ✓ emir yalnız planlanan 3 çift — 3
+  ✓ kısmi planlama kalemi böler: 3 planlı + 5 kuyrukta — [["k1",3,"«URT1»"],["kalem-mxbn61fg-t8g4",5,null]]
+  ✓ referanslar yer tutucuyu gösterir
+  ✓ bölünen kalemin kaynağı bildirilir (sunucu plan dışı alanları oradan kurar)
+── plan kaydı birim: temiz ──
+  ✓ uretim_planla 40P01 bir kez → aynı gövdeyle (istek pln-sabit) tekrar, başarı — 2 istek
+  ✓ sürekli kilit çakışması: en çok 3 istek (2 tekrar), sonra hata — 3 istek
+  ✓ kullanıcı iletisi: Üretim açma yapılmadı — Supabase 400: {"code":"40P01","message":"40P01: sınama reddi"}. Hiçbir kayıt değişmedi.
+  ✓ uretim_plan_geri_al 40001 iki kez → üçüncüde başarı, aynı istek kimliği — 3 istek
+  ✓ kalıcı ret (KR131) tekrarlanmaz — 1 istek
+  ✓ ağ + kilit iç içe: sınırlı (12 ≤ 12), hepsi aynı gövde
+  ✓ yalnız ağ düşüşü: 4 istek (1 + 3 tekrar), sonra "sonuç BİLİNMİYOR" — 4 istek
+── plan kilit tekrarı: temiz ──
+  ✓ otomatik geçiş yalnız yukarı: 1.744.129, 1.744.130'dan yeni DEĞİL (eski hazırlığın sorunu)
+  ✓ sayı sayı karşılaştırma (1.744.131 > 1.744.130, 1.744.1000 > 1.744.999)
+  ✓ #401 planlama bütünlüğü: aday 1.744.188 yayındakinden / öncekinden yeni (1.744.186)
+  ✓ #401 planlama bütünlüğü: geri dönüş 1.744.189 adaydan YENİ → adayı açmış cihazlar kendiliğinden geçer
+  ✓ #401 planlama bütünlüğü: geri dönüş kodu 1.744.186 = bir önceki adım
+  ✓ proses planlama: aday 1.744.193 yayındakinden / öncekinden yeni (1.744.189)
+  ✓ proses planlama: geri dönüş 1.744.194 adaydan YENİ → adayı açmış cihazlar kendiliğinden geçer
+  ✓ proses planlama: geri dönüş kodu 1.744.188 = bir önceki adım
+  ✓ plan kaydı tek işlem + plan bağı koruması (174): aday 1.744.197 yayındakinden / öncekinden yeni (1.744.194)
+  ✓ plan kaydı tek işlem + plan bağı koruması (174): geri dönüş 1.744.198 adaydan YENİ → adayı açmış cihazlar kendiliğinden geçer
+  ✓ plan kaydı tek işlem + plan bağı koruması (174): geri dönüş kodu 1.744.193 = bir önceki adım
+  ✓ ambalaj (ayrı dal): aday 1.744.199 yayındakinden / öncekinden yeni (1.744.198)
+  ✓ ambalaj (ayrı dal): geri dönüş 1.744.200 adaydan YENİ → adayı açmış cihazlar kendiliğinden geçer
+  ✓ ambalaj (ayrı dal): geri dönüş kodu 1.744.197 = bir önceki adım
+  ✓ numaralar tekil (tablo + derin)
+  ✓ her derin numara tablodaki BÜTÜN numaralardan yüksek
+  ✓ terk edilen numaralar tabloda / derinde yok
+  ✓ 129–185 her adaydan küçük
+  ✓ 195 / 196 plan kaydı adayından (197) ve sonrakilerden küçük
+  ✓ bütün geriye dönüş zincirleri (129 adım) cihazların gördüğü en yüksek numaradan YENİ numarayla
+  ✓ 197 yayında → 193 koduna: 198 (kendi geri dönüşü)
+  ✓ 197 yayında → 188 koduna: 189 DEĞİL, derin 202
+  ✓ 197 yayında → 186 koduna: 203; 124 koduna: 204
+  ✓ 193 yayında → 186 koduna: 189 DEĞİL (189 < 193), derin 203
+  ✓ 188 yayında → 186 koduna: 189; 124 koduna 187 DEĞİL, derin 204
+  ✓ 199 (ambalaj) yayında → 197 koduna: 200; 193 koduna: 198 DEĞİL, derin 201
+── surum-sirasi: 0 kaldı ──
+  ✓ KR kodu + stk_hareket satırı
+  ✓ KR kodu + kalem satırı (iki nokta öncesi)
+  ✓ KR kodu + sipariş
+  ✓ AT001 eski sürüm kalıcı ret
+  ✓ 42501 kural reddi sayılmaz
+  ✓ JSON olmayan gövde
+  ✓ açıklama: kural reddi yetki / bağlantı değil
+  ✓ teslimsiz kalemler birleşir
+  ✓ teslimli kalem birleşmez (ne katılır ne alır)
+── kalıcı ret birim testi temiz ──
+  ✓ fazla satırlar: yalnız satış, kalemli, kalanı aşan (255 işareti dahil)
+  ✓ fazla yoksa onay adımı atlanır
+  ✓ Yönetici değil: soru sorulmaz, durur
+  ✓ Yönetici değil: uyarı fazlayı ve kuralı söyler
+  ✓ girişsiz (kullanıcı yok): durur
+  ✓ Yönetici, gerekçe boş: durur
+  ✓ Yönetici, vazgeçti (null): durur
+  ✓ Yönetici, gerekçe: onay nesnesi (sunucunun beklediği biçim)
+  ✓ gerekçe 500 karakterle sınırlı
+  ✓ teslim yükü: onaysız → alan yok
+  ✓ teslim yükü: onaylı → üst düzey alan
+  ✓ fiş kalemleri: kaleme göre toplanır, kalan siparişten
+  ✓ işaretsiz ama elle büyütülmüş satır fazla sayılır
+  ✓ kalan kadar teslim fazla değil
+1) bugünkü olay: yayında 1.744.22, yayınlanmamış 23/24/25
+  ✓ çıkış 0
+  ✓ yayındaki 1.744.22 kaldı, son 3 kaldı, yalnız 21 silindi
+  ✓ silme git'e işlendi (staged D)
+2) olağan: yayındaki en yenilerden biri
+  ✓ çıkış 0
+  ✓ son 3 kaldı
+3) sort -V: 1.744.9 < 1.744.10
+  ✓ en eski (1.744.9) silindi
+4) surum.json yok / bozuk / url geçersiz → hiçbir şey silinmez
+  ✓ yok: çıkış 0, atlandı
+  ✓ yok: 5 dosya duruyor
+  ✓ bozuk JSON: çıkış 0, atlandı
+  ✓ bozuk JSON: 5 dosya duruyor
+  ✓ url boş: çıkış 0, atlandı
+  ✓ url boş: 5 dosya duruyor
+  ✓ url başka dosya: çıkış 0, atlandı
+  ✓ url başka dosya: 5 dosya duruyor
+5) yayındaki dosya diskte yok → DUR (çıkış 1)
+  ✓ çıkış 1 ve DUR iletisi
+6) yap.sh temizliği bu betikle yapıyor (doğrudan silme kalmadı)
+  ✓ yap.sh surum-temizle.sh'ı çağırıyor ve başarısızlıkta duruyor
+  ✓ yap.sh'ta başka 'git rm' yok
+── surum-temizle: 17 geçti, 0 kaldı ──
+── satinAlinanMi
+  ✓ işaretli mamul → evet
+  ✓ işaretsiz mamul → hayır
+  ✓ hammaddede işaret yok sayılır
+  ✓ ürün yok → hayır
+── üretim kapısı
+  ✓ satın alınan ürün üretime girmez (ileti)
+  ✓ reçete onay serbestisi açıkken de reddeder
+  ✓ serbestiyle üretilen ürün geçer (kıyas)
+── hammadde ihtiyacı
+  ✓ üretilen ürün hammadde ihtiyacı doğurur (3 × 2 = 6)
+  ✓ satın alınan ürün ihtiyaca katılmaz (kaynaklarda yok)
+── sipariş başına ihtiyaç (sipariş kartı)
+  ✓ satın alınan kalem hammadde satırı üretmez
+  ✓ satın alınan kalem reçetesiz sayılmaz
+── maliyet
+  ✓ maliyet alış fiyatından (tur alis)
+  ✓ maliyet tutarı = alış fiyatı (250 TL)
+  ✓ üretilen ürün reçeteden hesaplanır (kıyas)
+── satin-alinan: 14 geçti, 0 kaldı ──
+── maasHareketiMi
+  ✓ MAŞ- sunucu maaş fişi (işlem tipi yok) → maaş
+  ✓ MS- sunucu mesai fişi → maaş
+  ✓ yalnız maasAnahtari taşıyan hareket → maaş
+  ✓ eski MAAS- / işlem tipi Maaş hâlâ maaş
+  ✓ ödeme (ÖD-) maaş değil
+  ✓ tahsilat / satış / işçilik maaş değil
+── Kâr-Zarar › bölüm
+  ✓ bölüm maaşı 140.000 (80.000 + 60.000)
+  ✓ tahakkuk 150.000, 5000 adet
+  ✓ bölüm kârı 10.000
+── aylık verim / çift başı gerçek
+  ✓ Kasım satırı var
+  ✓ çift başı gerçek = 140.000 ÷ 5000 = 28 ₺
+  ✓ verim = 150.000 ÷ 140.000 ≈ %107
+── bölüm gider kartı (Kâr-Zarar Giderler)
+  ✓ bolumId / giderKartId taşıyan maaş fişi kartta
+── maas-fisi-bolum: 13 geçti, 0 kaldı ──
+── sezon paylaştırması (Eylül–Kasım)
+  ✓ İlkbahar/Yaz 2027 adet 1300 (Ekim 600 + Kasım 700)
+  ✓ İlkbahar/Yaz maliyet = 600×140 + 700×140 = 182.000
+  ✓ Sonbahar/Kış 2026 adet 400, maliyet 400×140 = 56.000
+  ✓ siparişsiz üretim (sezonsuz) 300 × 140 = 42.000
+  ✓ sezonsuz en sonda
+  ✓ çift başı gerçek 140 (sezonlar)
+  ✓ reçetedeki ortalama: SK 35, İY 30
+  ✓ başka bölümün tahakkuku sayılmadı (toplam adet 2000)
+  ✓ teslimsiz Eylül maaşı dağıtılamayan = 140.000
+  ✓ dağıtılan + dağıtılamayan = toplam maaş (420.000)
+── farklı ay çift başı
+  ✓ İY maliyet her ay kendi çift başıyla (84.000 + 140.000 = 224.000)
+── dönem süzgeci
+  ✓ yalnız Kasım: İY 700, sezonsuz 300; SK yok
+  ✓ Kasım'da dağıtılamayan yok
+  ✓ dönem çift başı (rapor satırı) = 420.000 ÷ 2000 = 210 (boş Eylül dahil)
+── Son 3 / 6 ay
+  ✓ son 3 ay: 2 ay öncesinin 1'i, bu ayın sonu
+  ✓ son 6 ay: 5 ay öncesinin 1'i
+── tarih aralığı
+  ✓ aralık: iki uç dahil (1 Ekim 00:00 – 30 Kasım 23:59)
+  ✓ Ekim–Kasım aralığında Eylül dağıtılamayanı yok, adet 2000
+  ✓ ters / eksik aralık boş (hiçbir tarih uymaz — 'Tümü' sanılmaz)
+── bolum-sezon-maliyet: 19 geçti, 0 kaldı ──
+  ✓ fiş bölümü: bedenler sütun (sayı sırasıyla), sonda toplam ve tutar
+  ✓ fiş bölümü: fiş başına tek satır (ürün + renk)
+  ✓ beden sütunları sağa yaslı
+  ✓ stok hareketi: çıkış eksi, satır başına toplam
+  ✓ sayısal bedenler önce, harfliler beden sırasıyla (S, M, XL), bedensiz '—' en sonda
+  ✓ aynı beden toplanır; toplam bütün bedenler
+  ✓ boş gün: bölüm satırsız
+  ✓ Excel yazıldı
+  ✓ Excel dosya adı
+  ✓ Excel Fişler başlığı
+  ✓ Excel Fişler satırı sayı
+  ✓ Excel stok hareketi: çıkış eksi
+  ✓ Fiş kurulu — kuralların açık olmasına bağlı değil
+  ✓ Fiş kurulu — bağlantı kapansa da engel sürer
+  ✓ Sunucu ayarı okunamadı — önce veri korunur
+  ✓ Fişsiz eski sistem — geri yükleme yolu korunur
+  ✓ Yerelde bağ görünmese de sunucu iptali ilk işlem; ret gelince yerel değişiklik yok
+birim-tuketim-hassasiyet
+  ✓ kayıt hassasiyeti 6 hane
+  ✓ 0,125 × 1 = 0,125 (eskiden 0,13)
+  ✓ 0,004 × 1 = 0,004 (eskiden 0 — eksik düşüm)
+  ✓ 0,003 × 8 = 0,024
+  ✓ 0,0416667 × 1 = 0,041667 (katsayı 6 haneye)
+  ✓ 0,0416667 × 8 = 0,333336
+  ✓ 0,1 × 3 = 0,3 (ikili kayan nokta 0,30000000000000004 değil)
+  ✓ 0,0000005 × 1 = 0,000001 (yarım sıfırdan uzağa)
+  ✓ 0,0000004 × 1 = 0 (katsayı kayıt hassasiyetinin altında)
+  ✓ 0,333333 × 0,5 = 0,166667 (çarpım sonunda bir kez yuvarlanır)
+  ✓ eksi: -0,125 × 1 = -0,125
+  ✓ metin katsayı "0.125" → 0,125
+  ✓ boş/NaN → 0
+  ✓ stokOndalik 1,0000005 → 1,000001; 2,4999994 → 2,499999
+  ✓ katsayı 0.125: tek teslim = beden beden = kısmi; satırlar tam → toplam = k × 8
+  ✓ katsayı 0.125: beden satırları toplamı = Tüm Bedenler satırı (1)
+  ✓ katsayı 0.004: tek teslim = beden beden = kısmi; satırlar tam → toplam = k × 8
+  ✓ katsayı 0.004: beden satırları toplamı = Tüm Bedenler satırı (0.032)
+  ✓ katsayı 0.0625: tek teslim = beden beden = kısmi; satırlar tam → toplam = k × 8
+  ✓ katsayı 0.0625: beden satırları toplamı = Tüm Bedenler satırı (0.5)
+  ✓ katsayı 0.0416667: tek teslim = beden beden = kısmi; satırlar tam → toplam = k × 8
+  ✓ katsayı 0.0416667: beden satırları toplamı = Tüm Bedenler satırı (0.333336)
+  ✓ katsayı 0.003: tek teslim = beden beden = kısmi; satırlar tam → toplam = k × 8
+  ✓ katsayı 0.003: beden satırları toplamı = Tüm Bedenler satırı (0.024)
+  ✓ katsayı 0.001: tek teslim = beden beden = kısmi; satırlar tam → toplam = k × 8
+  ✓ katsayı 0.001: beden satırları toplamı = Tüm Bedenler satırı (0.008)
+  ✓ katsayı 0.0005: tek teslim = beden beden = kısmi; satırlar tam → toplam = k × 8
+  ✓ katsayı 0.0005: beden satırları toplamı = Tüm Bedenler satırı (0.004)
+  ✓ katsayı 0.000001: tek teslim = beden beden = kısmi; satırlar tam → toplam = k × 8
+  ✓ katsayı 0.000001: beden satırları toplamı = Tüm Bedenler satırı (0.000008)
+  ✓ 1000 satır × 0,001 toplamı = 1
+BİRİM TÜKETİM HASSASİYETİ: TEMİZ
+  ✓ fiş kurulu, fis_aktif=false: onaylı JSON geri yükleme engellendi, veri ve bulut değişmedi
+  ✓ fiş kurulu, fis_aktif=true: onaylı JSON geri yükleme engellendi, veri ve bulut değişmedi
+1) Saf fark
+  ✓ taban = yeni → boş
+  ✓ boş fark boş sayılır
+  ✓ anahtar sırası farklı (jsonb geri okuması) → boş
+  ✓ yeni hareket → yalnız o
+  ✓ silinen hareket → iptal (silme değil)
+  ✓ değişen hareket → yalnız o
+  ✓ hesabı değişen hareket → yeni hesapla
+  ✓ hesap adı değişti → yalnız hesap (hareketleri gitmez)
+  ✓ hesap yükünde hareketler ve kimlik yok, sıra yok
+  ✓ hesap kaldırıldı → hesapSil
+  ✓ yeni hesap → tür banka
+  ✓ yalnız kur → yalnız ayar (herkese açık kur yazması)
+  ✓ çek silindi → çek iptal
+  ✓ ayar anahtarı kalktı → ayarSil
+   bayat / boş cihaz
+  ✓ başka cihazın kaydına dokunulmaz
+  ✓ taban yok + boş hâl (bulut okunamamış telefon) → hiçbir şey silinmez, yalnız kur
+  ✓ taban yok + dolu hâl → yalnız ekleme / güncelleme
+   kimliksiz eski kayıt
+  ✓ iki aynı kimliksiz hareket → iki ayrı kalıcı kimlik
+  ✓ aynı içerik her seferinde aynı kimlik
+  ✓ kimliksiz çek de kimlik alır
+  ✓ kimliksiz kayıt değişmedikçe fark yok
+2) tekilYaz — kas_yaz, belge yazılmaz
+  ✓ tek rpc/kas_yaz, muhasebe'ye GET/POST yok
+  ✓ yük yalnız yeni hareket
+  ✓ taban ilerledi
+  ✓ aynı hâl yeniden → istek yok
+3) Düşen yazma
+Supabase yazma hatası: muhasebe Error: Failed to fetch — POST rpc/kas_yaz · gövde 0 KB · adres 11 karakter
+    at supabaseIstek (<depo>/test/erp.cjs:6149:26)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async v2KopruGonder (<depo>/test/erp.cjs:8637:26) {
+  agHatasi: true
+}
+  ✓ bekleyen defterde
+  ✓ taban ilerlemedi
+  ✓ sonraki yazma düşen farkı da taşır
+  ✓ defter temizlendi
+4) Zarf — kasa + cari tek fis_yaz
+  ✓ tek rpc: fis_yaz (kas_yaz / car_yaz ayrı yok)
+  ✓ kasa ve cari parçası
+  ✓ zarftan sonra taban ilerledi
+   zarf düşerse ikisi de bekleyende
+Supabase yazma hatası: muhasebe Error: Failed to fetch — POST rpc/fis_yaz · gövde 1 KB · adres 11 karakter
+    at supabaseIstek (<depo>/test/erp.cjs:6149:26)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async v2KopruGonder (<depo>/test/erp.cjs:8589:17)
+    at async _zarfUygula (<depo>/test/erp.cjs:9419:13) {
+  agHatasi: true
+}
+  ✓ cari reddedildi, kasa bekleyende, taban yerinde
+  ✓ yeniden gönderim ikisini birlikte taşır
+   kasa v2 değilse zarf kasayı beklemez
+  ✓ kasaZarfiAc → null
+  ✓ cari hemen gitti (zarf beklemesi yok)
+5) Büyük yük parça parça
+  ✓ 3 parça, hareketler bölündü
+  ✓ hesaplar ve ayar son parçada
+  ✓ üç kas_yaz isteği
+6) Toplu iptal kilidi
+Supabase yazma hatası: muhasebe Error: Toplu silme engellendi: Kasa & Banka'da 30 hareket (eldeki 30 kayıttan) tek yazmada kaldırılacaktı; bu bir hata belirtisidir, buluta DOKUNULMADI. Sayfayı yenileyip buluttaki hâli yükleyin.
+    at kasaV2YukHazirla (<depo>/test/erp.cjs:8365:19)
+    at kasaIsi (<depo>/test/erp.cjs:6727:21)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5) {
+  topluSilmeEngeli: true
+}
+  ✓ 30 hareketin hepsi iptal olacaktı → sunucuya istek yok, bekleyen defterde değil
+  ✓ günlüğe TOPLU SİLME ENGELLENDİ düştü
+Supabase yazma hatası: muhasebe Error: Toplu silme engellendi: Kasa & Banka'da 30 hareket (eldeki 30 kayıttan) tek yazmada kaldırılacaktı; bu bir hata belirtisidir, buluta DOKUNULMADI. Sayfayı yenileyip buluttaki hâli yükleyin.
+    at kasaV2YukHazirla (<depo>/test/erp.cjs:8365:19)
+    at kasaIsi (<depo>/test/erp.cjs:6727:21)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5) {
+  topluSilmeEngeli: true
+}
+  ✓ bütün hesaplar birden kalkacaktı → sunucuya istek yok
+  ✓ tek hareket silmek serbest
+  ✓ yedekten geri yükleme (izinli) geçer
+Supabase yazma hatası: muhasebe Error: Toplu silme engellendi: Kasa & Banka'da 30 hareket (eldeki 30 kayıttan) tek yazmada kaldırılacaktı; bu bir hata belirtisidir, buluta DOKUNULMADI. Sayfayı yenileyip buluttaki hâli yükleyin.
+    at kasaV2YukHazirla (<depo>/test/erp.cjs:8365:19)
+    at <depo>/test/erp.cjs:9372:46
+    at Array.map (<anonymous>)
+    at _zarfUygula (<depo>/test/erp.cjs:9372:14)
+    at <depo>/test/erp.cjs:9446:53
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5) {
+  topluSilmeEngeli: true
+}
+  ✓ zarfta kilit → hiçbir istek, cari de reddedildi
+
+TAMAM
+1) Saf fark
+  ✓ aynı → boş
+  ✓ anahtar sırası farklı → boş
+  ✓ başa eklenen → eksi sıra
+  ✓ sona eklenen → artı sıra
+  ✓ başa iki kayıt: ekrandaki sırayı korur
+  ✓ değişen → sırasız, yalnız o
+  ✓ silinen → iptal
+  ✓ başka cihazın kaydı (ne tabanda ne ekranda) → dokunulmaz
+  ✓ taban yok + boş liste → hiçbir şey silinmez
+  ✓ taban yok + dolu → yalnız yazma, sıra yok
+  ✓ boş taban → yeni kayıtlar sırayla sona
+  ✓ kimliksiz iki aynı kayıt → iki kalıcı kimlik
+2) tekilYaz — lst_yaz, dizi yazılmaz
+  ✓ yalnız bilinen listeler
+  ✓ tek rpc/lst_yaz, teklifler'e GET/POST yok
+  ✓ yük: tablo + yalnız yeni kayıt
+  ✓ taban ilerledi
+  ✓ aynı hâl → istek yok
+3) Geçiş yapılmamış liste bugünkü yoldan
+  ✓ koliler: belge POST'u, lst_yaz yok
+4) Düşen yazma ve toplu iptal kilidi
+Supabase yazma hatası: teklifler Error: Failed to fetch — POST rpc/lst_yaz · gövde 0 KB · adres 11 karakter
+    at supabaseIstek (<depo>/test/erp.cjs:6149:26)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async listeV2Gonder (<depo>/test/erp.cjs:8487:17) {
+  agHatasi: true
+}
+  ✓ bekleyen defterde, taban yerinde
+  ✓ sonraki yazma düşen farkı da taşır
+Supabase yazma hatası: faturalar Error: Toplu silme engellendi: faturalar listesinden 30 kayıt (eldeki 30 kayıttan) tek yazmada kaldırılacaktı; bu bir hata belirtisidir, buluta DOKUNULMADI. Sayfayı yenileyip buluttaki hâli yükleyin.
+    at listeV2YukHazirla (<depo>/test/erp.cjs:8475:19)
+    at listeIsi (<depo>/test/erp.cjs:6734:21)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5) {
+  topluSilmeEngeli: true
+}
+  ✓ 30 kaydın hepsi iptal olacaktı → sunucuya istek yok, defter yok
+  ✓ tek kayıt silmek serbest
+  ✓ yedekten geri yükleme (izinli) geçer
+
+TAMAM
+1) Taban yokken yazılmaz
+Supabase yazma hatası: muhasebe Error: Kasa & Banka: buluttaki hâl bu açılışta okunamadı — yazma bekletildi (sayfayı yenileyin; kayıt kaybolmaz)
+    at v2TabanYokHatasi (<depo>/test/erp.cjs:8355:12)
+    at kasaV2YukHazirla (<depo>/test/erp.cjs:8360:15)
+    at kasaIsi (<depo>/test/erp.cjs:6727:21)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+Supabase yazma hatası: teklifler Error: teklifler: buluttaki hâl bu açılışta okunamadı — yazma bekletildi (sayfayı yenileyin; kayıt kaybolmaz)
+    at v2TabanYokHatasi (<depo>/test/erp.cjs:8355:12)
+    at listeV2YukHazirla (<depo>/test/erp.cjs:8471:15)
+    at listeIsi (<depo>/test/erp.cjs:6734:21)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+  ✓ kasa / liste: sunucuya istek yok
+  ✓ ikisi de bekleyende
+2) Sunucu ayarı okunamadıysa bekletilir
+Supabase yazma hatası: cariler Error: Sunucu ayarı (v2 geçişi) henüz okunamadı — cariler yazması bekletildi, bağlantı gelince gönderilir
+    at v2AyarYazmaEngeli (<depo>/test/erp.cjs:9843:12)
+    at _tabloEsitleUygula (<depo>/test/erp.cjs:9326:70)
+    at <depo>/test/erp.cjs:8801:42
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+  ✓ cari yazması: istek yok, sonuç başarısız, bekleyende
+Supabase yazma hatası: muhasebe Error: Sunucu ayarı (v2 geçişi) henüz okunamadı — muhasebe yazması bekletildi, bağlantı gelince gönderilir
+    at v2AyarYazmaEngeli (<depo>/test/erp.cjs:9843:12)
+    at tekilYaz (<depo>/test/erp.cjs:6738:66)
+    at <depo>/test/birim-v2-koruma.js:46:9
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+  ✓ kasa yazması da bekletildi
+3) fis_yaz yanıtında eksik parça → hata
+  ✓ eksik kasa parçası hata verdi
+  ✓ tam yanıt → hata yok
+
+TAMAM
+  ✓ teslim edilmiş, bağlı sipariş → bulgu yok
+  ✓ iptal: hareketin bağı çözüldü, karşılanan kaldı
+  ✓ iptal edilmiş sipariş → ciddi bulgu YOK
+  ✓ aynı durum iptal edilmemiş siparişte → hâlâ bulgu (kontrol çalışıyor)
+  ✓ üretim listesi verilmediyse rezervasyon 'silinmiş' sayılmaz
+  ✓ üretim var → rezervasyonu yetim değil
+  ✓ üretim gerçekten silinmiş → bulgu
+
+TAMAM
+  ✓ cihaz sayımı
+  ✓ boş girdi
+  ✓ aynı
+  ✓ cihazda fazla + arşivde var → silinmiş olabilir
+  ✓ bulutta fazla → cihaz bayat
+  ✓ okunamayan
+  ✓ Content-Range 0-0/1234
+  ✓ Content-Range */0
+  ✓ Content-Range bozuk
+  ✓ arşiv: yalnız DELETE + tablo, yinelenen kayıtta en yeni
+  ✓ varyant anahtarı
+  ✓ üretim anahtarı yok (id)
+  ✓ varyant: bileşik anahtarla tekilleşir
+  ✓ geri yükleme sırası: üst tablo önce
+  ✓ üretim verilmedi → null
+  ✓ üretim verilmedi → durum bilinmiyor, sahte fark yok
+  ✓ kimlik farkı: bulutta olup cihazda olmayan + bekleyen silme
+  ✓ kimlik farkı: cihazda olup bulutta olmayan
+  ✓ kimlik farkı: defter yoksa da çalışır
+  ✓ v2 kapalı → bugünkü yol
+  ✓ stok v2: varyant / hareket geri yüklenemez
+  ✓ cari v2: car_yaz
+  ✓ alt v2: alt_yaz
+  ✓ ana tablolar bugünkü yol
+birim-bulut-sayim: tamam
+  ✓ silinmiş üretimin (10033) rezervasyonu düşer; sayı/dize karışık numaralar eşleşir; üretimsiz satır kalır
+  ✓ hepsi geçerliyse AYNI dizi döner (gereksiz çizim yok)
+  ✓ aynı dizi kimliği
+  ✓ boş girdiler
+  ✓ üretim listesi boşsa üretimli rezervasyonların hepsi düşer
+  ✓ silinmiş a geri gelmez; b'ye +5 fark binmiş (3→8); c aynı; yeni d korunur
+  ✓ c nesnesi aynı kaldı
+  ✓ fark yoksa aynı dizi
+  ✓ ad değişikliği fark olarak uygulanır
+  ✓ kimliksiz kayıt sipariş+ürün+renk+beden+tarih ile eşlenir
+birim-gecerli-rezervasyon: tamam
+  ✓ ilk numara TKL-1001
+  ✓ en büyük + 1, çöp dahil
+  ✓ durum: saklanan
+  ✓ durum: süresi doldu (açık + tarih geçti)
+  ✓ durum: dönüşmüş teklif süresi dolmaz
+  ✓ toplam para birimi başına (KDV'li)
+  ✓ sipariş: SAT numarası, Satış, Bekliyor, teklif bağı
+  ✓ sipariş kalemleri birebir, yeni kimlik, karşılanan 0
+  ✓ sipariş kalemi ambalaj null, kdvsiz kalemde kdvOrani yok, planlama taşınmaz
+  ✓ kalem notu ve ambalaj birebir geçer (form aynı)
+  ✓ doğrulama: boş
+  ✓ doğrulama: miktarsız
+  ✓ doğrulama: tamam
+  ✓ gruplama ürün+renk, ölçüler sıralı
+  ✓ çıktı: başlık, müşteri, kalem, KDV ve toplam
+  ✓ çıktı: HTML kaçışı
+birim-teklif: tamam
+1) Plan
+  ✓ var olan 1 renkli kombinasyon yeniden kullanılır
+  ✓ tanımlı renge yeni kombinasyon: sonraki kod 1004
+  ✓ bilinmeyen renk: renk 104 açılır, kombinasyon 1005
+  ✓ kodlu ad olduğu gibi döner
+  ✓ boş ve Standart atlanır
+  ✓ boşluklu yazım kırpılır, aynı renge gider
+  ✓ açılan renk: kod 104, görünüm rengi sorudan
+  ✓ açılan kombinasyonlar: Taba ve Kırmızı
+  ✓ tanımlar yeni nesne, girdi değişmedi
+  ✓ değişiklik yoksa aynı tanımlar referansı
+  ✓ boş tanımlarda ilk kodlar 101 / 1001
+2) Kodsuz liste
+  ✓ yalnız mamul, kodsuz, ürün başına tekil
+3) Yeniden adlandırma
+  ✓ sayılar
+  ✓ varyantlar
+  ✓ renk resmi anahtarı
+  ✓ hareketler
+  ✓ harici barkod
+  ✓ reçete mamulRenk değişir, hammadde rengi kalır
+  ✓ hammadde ürünü dokunulmaz (aynı referans)
+  ✓ sipariş kalemleri: yalnız o ürünün; hammadde kalemi kalır
+  ✓ değişmeyen sipariş aynı referans
+  ✓ üretim: büyük/küçük harf farkı eşleşir, başka ürün kalır
+  ✓ koli kalemleri
+  ✓ teklif kalemleri
+  ✓ boş eşleşme: her liste aynı referans
+birim-mamul-renk-kodlama: tamam
+  ✓ stok başlangıca döndü
+  ✓ cariler başlangıca döndü
+  ✓ siparişin karşılananı ve durumu geri döndü
+  ✓ silinen kayıt sayısı
+  ✓ Muhasebe defterinde KALEM BAŞINA TEK cari hareketi
+  ✓ defteri Muhasebe
+  ✓ ikiz bağı yok
+  ✓ kimlikler stok hareketiyle aynı
+  ✓ geri alınca cariler başlangıca döndü
+  ✓ eski ikizde yalnız biri verilse de ikisi de silindi
+  ✓ hesap seçilmezse kasa hareketi yok
+  ✓ kasa hareketi üretildi
+  ✓ hesap doğru
+  ✓ alışta kasadan çıkış
+  ✓ tutar peşin kadar
+  ✓ cariye kapatan kayıt yazıldı
+  ✓ bağ aynı
+  ✓ kapatan kaydın fiş numarası var
+  ✓ alışta kapatan kayıt Ödeme (Borç) yönünde
+  ✓ peşin ödeme cari bakiyeyi +500 değiştirir
+  ✓ geri alınca kasa bağı bildirildi
+  ✓ geri alınca cariler başlangıca döndü
+  ✓ hatalı alış peşini düzelir
+  ✓ satış peşine dokunulmaz
+  ✓ zaten doğru kayıt aynı kalır
+  ✓ bağsız kayıt dokunulmaz
+  ✓ Deri miktarı geri düştü
+  ✓ Bot miktarı değişmedi
+  ✓ diğer kalemin hareketleri duruyor
+  ✓ üretim fişi izinsiz silinemez
+  ✓ engellenince hiçbir şey değişmedi
+  ✓ işçilik fişi silinince hammadde çıkışı da silindi
+  ✓ hammadde stoğa geri döndü
+  ✓ mamul girişi de silindi
+  ✓ mamul stoktan düştü
+  ✓ işçilik cari kaydı silindi
+  ✓ atama teslim alınmamışa döndü
+  ✓ adım tamamlanmamışa döndü
+  ✓ atama personelde duruyor (silinmedi)
+  ✓ mamul stoğa eklendi işareti kalktı
+  ✓ aşama o prosese geri alındı
+  ✓ hareket yazıldı
+  ✓ stok hareketle tutuyor
+  ✓ karşılıksız hareket için varyant açıldı
+  ✓ yeni varyant AÇILMADI
+  ✓ miktar Standart varyantına yazıldı
+  ✓ gerçek renk bozulmadı
+── birim testi temiz ──
+  ✓ proses fiş ekinden
+  ✓ uzun ad önce
+  ✓ işçilik değil
+  ✓ bağsızken karşılıksız sayılır
+  ✓ bağlanınca yalnız bağsız proses kalır
+  ✓ kesim kartı ekstresi
+  ✓ hammadde kartı ekstresi (3 × 10)
+  ✓ Kâr/Zarar: bağlı işçilik karta geçer
+  ✓ Kâr/Zarar: net kâr değişmez (çift sayım yok)
+  ✓ aynı adlı kart bağlanır, eksik açılır
+  ✓ ikinci çağrı değişiklik yapmaz
+  ✓ elle kurulan bağa dokunulmaz
+  ✓ stok giriş/çıkış kartları açılır
+  ✓ stok girişi gelir kartında (2×10 + 4×5)
+  ✓ stok çıkışı gider kartında, açılış sayılmaz
+  ✓ satış gelir kartında
+  ✓ alış gider kartında
+  ✓ satış kartı Satışlar grubunda
+  ✓ elle taşınan satış kartı geri çekilmez
+  ✓ bölümsüz maaş karşılıksız sayılır
+  ✓ mesai tutarı
+  ✓ kişiye özel aylık saat
+  ✓ Fasoncu bölüme bağlı proseste bile cariye
+  ✓ bölüm personeli bölüme bağlı olmayan proseste de bölüme
+  ✓ ikisi de değil → prosesin bölümü
+  ✓ ikisi de değil, bölümsüz proses → cariye
+  ✓ mesai fişi maaş sayılır
+  ✓ bölüm değişince kayıt taşınır, bilgiler korunur
+  ✓ kutu ambalaj tipinde
+  ✓ deri ambalaj tipinde değil
+  ✓ alan yoksa ürün tipine bakılır (eski satır)
+  ✓ alan yoksa normal malzeme sabittir
+  ✓ tipi Ambalaj olmayan üründe de satır işareti geçerli
+  ✓ ambalaj tipli üründe satır sabit işaretliyse sabittir
+  ✓ eski satırda renk siparişten gelir
+  ✓ sabit satır değişken değildir
+  ✓ sabit satırda reçetedeki renk korunur
+  ✓ değişken satırda sipariş rengi uygulanır
+  ✓ deri satırı siparişten etkilenmez
+  ✓ sabit ambalaj satırı eksik renk uyarısı verir
+  ✓ değişken ambalaj (kutu) satırı da kapsam denetiminde (Taba eksik)
+  ✓ kutu hücresinde "Bu renkte kullanılmaz" kapsar
+  ✓ seçenek yazılmamışsa o hammaddenin tüm renkleri
+  ✓ seçenek yazılmışsa yalnızca onlar
+  ✓ sabit satır siparişe seçenek üretmez
+  ✓ birden çok ambalaj satırı birleşir, deri karışmaz
+  ✓ reçetesiz mamulde seçenek yok
+  ✓ tipsiz kutu da siparişe seçenek üretir
+── ambalaj birim testi temiz ──
+fiyat kuralı — cari + renk + beden
+  ✓ en özel kural kazanır (Siyah/40)
+  ✓ beden tutmazsa renk seviyesi (Siyah/41)
+  ✓ renk tutmazsa cari geneli (Bej/40)
+  ✓ alış kuralı satışla karışmaz
+  ✓ cari yoksa kart fiyatı
+  ✓ kaynak etiketi kırılımı söyler
+  ✓ eski kayıt (renk/beden alanı yok)
+── fiyat kuralı testi temiz ──
+  ✓ her satır aynı anahtar kümesi
+  ✓ eksikler null, değerler korunur
+  ✓ boş paket
+  ✓ tek satır olduğu gibi
+  ✓ ham kalemlerin anahtar kümesi farklı (hatanın sebebi)
+  ✓ eşitlenince aynı küme, ek null
+── satır eşitleme testi temiz ──
+Kimlik taşıma
+  ✓ ölçü kimliği varyanttan gelir (ad "40" iki grupta da var; giden kimlik ürünün kendi varyantınınki)
+  ✓ renk kimliği HER türden renkte gider (renkKimlik; ad değiştirmenin kullandığı renkId'ye bağlı değil)
+  ✓ renk + ölçü birlikte: doğru varyantın kimlikleri (Siyah · 41)
+  ✓ varyantı OLMAYAN renk / ölçü (ilk giriş): kimlik uydurulmaz, adla gider
+  ✓ kimlik vermeyen sunucu: satır birebir eskisi gibi (kimlikler null, adlar dolu)
+  ✓ ürün nesnesi verilmezse (eski çağrı biçimi) çökmez, adla gider
+  ✓ yer tutucu (Standart) için kimlik de ad da gitmez
+  ✓ fisKesVaryantKimligi: eşleşme birebir adladır (boş ↔ boş)
+  ✓ açık seçim: varyant + ölçü kimliği gider; renksiz varyantta renk adı da kimliği de gitmez
+  ✓ açık seçim, AYNI ADLI iki varyant: ad aynı, giden kimlik SEÇİLEN varyantınki (addan arama yapılmaz)
+  ✓ açık seçim yoksa satırda varyantId ANAHTARI yok (öteki akışların yükü değişmedi)
+  ✓ rezervasyon: kimlik yokken satırda renk_id / olcu_id ANAHTARI yok (eski sunucu tanımadığı sütunu görmez)
+  ✓ rezervasyon: sunucudan gelen kimlik aynen geri gider
+  ✓ depo yokken: okunamadı → varyant açılmaz, açıklama var
+  ✓ tek kayıt: kimliği bulunur
+  ✓ aynı adda iki kayıt, seçim yok: ÇOK → açılmaz; açıklama iki kaydı kodlarıyla sayar
+  ✓ aynı adda iki kayıt, kullanıcı birini SEÇTİ: o kimlik
+  ✓ pasif kayıt (seçilen ya da adla bulunan tek kayıt): açılmaz
+  ✓ ölçü: aynı ad iki grupta — grup verilince TEK (Boyut 40 ≠ Beden 40)
+  ✓ Tanımlar'da olup sunucuya henüz yansımamış kayıt da adaydır (tek)
+  ✓ hiçbir yerde olmayan ad: yok (bu işlemde yeni tanım açılıyor; ad tek anlamlı)
+  ✓ köprü: ürünün MEVCUT varyantının kimliği Tanımlar'daki ad eşleşmesinin önündedir (u1'in Kahve'si r-b; Tanımlar ilk kaydı r-a verirdi)
+  ✓ köprü: kullanıcının kartta seçtiği kayıt (ürün + ad → kimlik) gönderilir
+  ✓ köprü: üründe aynı adla iki ölçü kaydı varsa depo kimlik VERMEZ (tahmin yok)
+  ✓ fiş satırı (seçici olmayan yollar — teslim, tüketim, cari fişi): mevcut ETKİN varyantta varyant kimliği gider
+  ✓ PASİF renk kaydındaki varyant: kimlik TAŞINMAZ, satır adla gider (pasif renge tüketimin sunucu reddi korunur)
+  ✓ PASİF varyant: kimlik taşınmaz, adla gider
+  ✓ YENİ varyant (üründe yok), ad tek kayda çıkıyor: renk ve ölçü KİMLİĞİ taşınır, hata yok
+  ✓ YENİ varyant, aynı adda iki renk kaydı ve seçim yok: satır HATALI işaretlenir (fiş gönderilmez)
+  ✓ YENİ varyant, pasif renk kaydı: satır hatalı
+  ✓ YENİ varyant, kullanıcı kaydı SEÇMİŞ: seçilen kimlik gider, hata yok
+  ✓ yeni varyant denetimi: seçilen kayıt sonradan PASİF olduysa hata
+  ✓ köprü: aynı adda iki kayıt + seçim yok → o varyant GÖNDERİLMEZ, geçerli olan gider; sebep `reddedilen`de
+  ✓ köprü: `reddedilen` yükün sayılan alanı değil (sunucuya gitmez, yük karşılaştırmasını bozmaz)
+  ✓ köprü: sunucunun REDDETTİĞİ satır bir daha gönderilmez; aynı ürünün geçerli satırı gider
+  ✓ köprü: reddedilmiş (sunucuda olmayan) satır kaldırılınca sunucuya kaldırma GİTMEZ; işaretin kalkacağı bildirilir
+  ✓ ret işareti kaldırılabiliyor
+  ✓ model rengi: aynı adda iki renk kaydı, seçim yok → AÇILMAZ (belirsizler), tek kayıtlı ad açılır
+  ✓ model rengi: seçilen kayıt (r-b) bileşen olur — ilk kayıt (r-a) değil
+  ✓ kalem: ÜRÜN değişti, renk / ölçü adı aynı → eski ürünün kimliği taşınmaz, yeni ürünün varyantından alınır
+  ✓ kalem: kimliği olmayan (pasif / bilinmeyen) varyanta geçildi → bayat kimlik alanları SİLİNİR
+  ✓ kalem: aynı adlı K1 / K2'den SEÇİLMİŞ K2, sipariş hiçbir şey değişmeden kaydedildi → K2 KORUNUR (ilk kayda dönüşmez)
+  ✓ kalem: seçilmiş K1 de korunur (sıra değil seçim belirler)
+  ✓ kalem: aynı adlı iki varyant, seçim YOK → renk kimliği YAZILMAZ (ilk kayıt seçilmez); ortak ölçü kimliği yazılır
+  ✓ kalem: rengi Siyah'a çevrildi, eski (K2) kimliği taşıyor → bayat kimlik taşınmaz, Siyah'ın tek kaydı yazılır
+  ✓ kalem: ÜRÜN değişti (yeni üründe aynı ad tek kayıt K1), eski ürünün K2 kimliği taşınmaz → yeni ürünün kaydı
+  ✓ fiş satırı: aynı adlı iki varyantta `fisKesVaryantKimligi` ilk kaydı seçmez (renk boş, ortak ölçü dolu)
+  ✓ kalem: kimlik deposu okunamadı → yerel varyantlardan aynı kural (seçilmiş K2 korunur; seçimsiz belirsizlikte boş)
+Reçete satırı kimliği
+  ✓ YENİ satır: hammaddenin o adla tek varyant kaydının kimliği yazılır (renk ve ölçü ayrı ayrı; ölçü hammaddenin KENDİ grubundan — Boyut 40)
+  ✓ DEĞİŞMEYEN satırlara dokunulmaz: kimliksiz eski satır doldurulmaz, çelişkili eski satır düzeltilmez, yer tutucu kimliği yerinde
+  ✓ MİKTAR (ve proses / mamul rengi) değişikliği, satır kimliği aynı: satır değişmemiş sayılır — kimliğe dokunulmaz
+  ✓ YER TUTUCU: yeni satırda "Standart" alanına kimlik YAZILMAZ; kopyalanan satırın gerçek "Standart" KAYDINA bağı korunur (adı yüzünden silinmez)
+  ✓ SATIR KOPYALAMA (yeni satır kimliği), sağlıklı kaynak: kimlik adıyla uyuşuyor — aynen kalır
+  ✓ SATIR KOPYALAMA, çelişkili kaynak (ad Kahve, kimlik Siyah): yeni satır sayılır; çelişkili kimlik TAŞINMAZ, ad iki kayda çıktığı için kullanıcıya sorulur
+  ✓ AD DEĞİŞTİ, kimlik eski kaldı (bayat): eski kimlik saklanmaz, yeni adın tek kaydı yazılır
+  ✓ AD DEĞİŞTİ, yeni adın hiçbir kaydı yok: kimlik alanı BOŞ kalır (uydurma yok)
+  ✓ KİMLİK DEĞİŞTİRME, aynı adlı başka kayda (Kahve K1 → Kahve K2): adıyla uyuşan kimlik aynen kabul
+  ✓ AYNI ADDA İKİ KAYIT (Kahve renk K1 + Kahve model K2), seçim yok: kimlik yazılmaz, `belirsiz` döner (çağıran sorar; vazgeçilirse reçete kaydedilmez)
+  ✓ kullanıcı kaydı seçince (model K2) o kimlik yazılır, belirsiz kalmaz
+  ✓ seçicide KAYIT seçildiyse (aynı ad, başka kayıt) mevcut satırın tutarlı kimliğinin önüne geçer: K1 → K2
+  ✓ KİMLİKLER OKUNAMADI: yeni satıra kimlik uydurulmaz; adı değişen satırdaki eski kimlik saklanmaz
+  ✓ stok v2 kapalıyken hiçbir şey yapılmaz
+Tüketim hareketinin reçete bağı
+  ✓ reçeteden düşen hareket iki bağ alanını birlikte taşır
+  ✓ renk siparişteki ambalaj tercihinden geldiyse `ambalajRengi` işareti
+  ✓ kimliği olmayan (çok eski) reçete satırında bağ YOK — yarım bağ gönderilmez
+  ✓ giden satır: bağ ÜST düzeyde (sunucu oradan okur) + üretim emri + görülen birim miktar / proses; `ek`te de durur (harekette saklanır)
+  ✓ reçeteye bağlı olmayan hareket (stok girişi, eski kayıt): bağ alanı YOK — bugünkü yük
+  ✓ yalnız bir bağ alanı taşıyan hareket: istemci YARIM bağ göndermez
+Reçete düzenlemesinde satır kimliği
+  ✓ MİKTAR düzenlemesi (ekran satırı silip kimliksiz yeniden ekliyor): satır KİMLİĞİ korunur
+  ✓ RENK düzenlemesi: kimlik korunur (sunucu satırı DEĞİŞMİŞ sayıp doğrular, yeni satır saymaz)
+  ✓ grup düzenlemesi (birden çok satır, sıra karışık): her satır KENDİ kimliğini alır (mamul rengi + bedeniyle eşlenir, sıraya göre değil)
+  ✓ HAMMADDE değişimi (stok değiştir): aynı mamul rengi + bedenindeki satırın kimliği korunur
+  ✓ GERÇEK KOPYA / yeni ekleme (silinen satır yok): YENİ kimlik
+  ✓ bir satır silinip İKİ satır eklendi (bölme): biri eski kimliği alır, öteki yeni kimlik
+  ✓ başka mamul rengine KOPYALAMA (kaynak silinmiyor): yeni kimlik; silinen başka satırın kimliği yanlış satıra verilmez
+  ✓ mamul rengi / bedeni değişen birebir düzenleme (silinen = eklenen sayısı): sırayla eşlenir, kimlik korunur
+  ✓ kimliğiyle gelen satır aynen; aynı kimlik iki satıra verilmez
+Üretim emri kimlikli mi
+  ✓ renk ve her beden kimlikli: kimlikli emir
+  ✓ ek boş (eski emir): KİMLİKSİZ
+  ✓ renk kimliği yok: KİMLİKSİZ
+  ✓ bir bedenin kimliği yok: KİMLİKSİZ
+  ✓ renksiz / bedensiz (yer tutucu) emirde kimlik beklenmez
+Mamul bağı: satır seçimi kimlikle, reçete satırına mamul kimliği
+  ✓ renk: satır ve emir kimlikli → kimlik karşılaştırılır (aynı adlı iki mamul rengi KARIŞMAZ)
+  ✓ renk: satır yalnız adlı, ad üründe TEK kayıt → kimliğe çözülür ve emrin kimliğiyle karşılaştırılır
+  ✓ renk: satır yalnız adlı ve ad üründe İKİ kayıt → kimlik çözülemez, ada göre (kararı sunucu verir: KR089)
+  ✓ beden: kimlikle eşleşen emir bedeninin ADI döner; emirde olmayan beden → null
+  ✓ beden: aynı adlı başka gruptaki kayıt (Boyut 40) Beden 40 emrine uymaz
+  ✓ beden: satır yalnız adlı → mamulün varyantından çözülür
+  ✓ YENİ satır: mamul rengi ve bedeni kimliği MAMULÜN kendi varyantlarından yazılır
+  ✓ "TÜM BEDENLER" kapsamı: beden kimliği YAZILMAZ; var olan alana dokunulmaz
+  ✓ yalnız MAMUL tarafı değişti (beden 40 → 41): mamul kimliği yazılır; hammadde tarafına (çelişkili olsa da) dokunulmaz
+  ✓ yalnız miktar değişti: iki tarafa da dokunulmaz (mevcut satır doldurulmaz)
+  ✓ mamulde AYNI ADLI iki renk: kimlik yazılmaz, `belirsiz` (kayıt sorulur)
+  ✓ YENİ satır pasif renk kaydına bağlanıyor → `pasif` döner (reçete kaydedilmez)
+  ✓ pasif renge bağlı ESKİ satırda yalnız miktar değişti → pasif bildirilmez (eski satır kaydı engellemez)
+  ✓ mevcut satırın rengi pasif kayda ÇEVRİLDİ → `pasif`
+  ✓ stok v2 kapalı / kimlikler yok: satır seçimi bugünkü gibi ADLA
+Sunucuda reçete paketi var mı (tüketimden önce)
+  ✓ sürüm 9 → tamam · sürüm 8 → eski, gönderilmez · fonksiyon yok → paket kurulu değil, gönderilmez
+  ✓ paket kuruluyken iki gönderim → iki soru; paket KALDIRILINCA açık sayfa durur; yeniden kurulunca yenilemeden çalışır; dört gönderimde dört soru
+receteSatirKimlikTemizle (saf)
+  ✓ yeni mamul rengi + hammadde "Standart": mamul ve hammadde kimliği TAŞINMAZ
+  ✓ yeni mamul rengi + hammadde aynı gerçek renk (sabit malzeme): hammadde kimliği KALIR, mamul kimliği taşınmaz
+  ✓ hammadde rengi başka gerçek renk: eski kimlik taşınmaz (kayıtta yeni adın kaydı yazılır)
+  ✓ hiçbir ad değişmediyse kimlikler aynen
+  ✓ kaynak "Standart" + gerçek Standart kaydı, kopyada ad AYNI: bağ TAŞINIR (yalnız adı "Standart" diye silinmez — v1.744.98)
+Yeni mamul rengi (yeniRenkReceteSatirlari) — canlı kurgu
+  ✓ 1047 satırı AÇILMAZ (eski: kural (3) "Standart"); DENEME HAMMADDE boş grup — matriste "eşleştir…" + uyarı
+Kayıt katmanı (receteKimlikleriniYaz)
+  ✓ YENİ satır, ad "Standart" + eski kimlik (r-bej): kimlik SİLİNİR; mamul kimliği yeni rengin kaydı (r-napa) — yeni renge kopyalanan satır yeni rengin kimliğini taşır
+  ✓ uçtan uca: kullanıcı boş hücrede "Renksiz"i ELLE seçti (kimliksiz Standart) → kayıt: mamul kimliği r-napa, renksiz (kimliksiz)
+  ✓ DEĞİŞMEYEN eski satır (canlıdaki 89 satır gibi: "Standart" + gerçek Standart kaydı): AYNEN kalır — mevcut veri değişmez
+  ✓ eski satırda yalnız MİKTAR değişti: dokunulmaz
+  ✓ eski satırda hücre Bej → "Standart" yapıldı (kimlik Bej'de kaldı): kimlik SİLİNİR (renksiz)
+  ✓ eski satırda hücre "Standart" → Bej yapıldı: Bej'in kaydı yazılır
+  ✓ Tanımlar'da gerçek "Standart" kaydı olsa da yeni renksiz satır ona BAĞLANMAZ
+  ✓ RENK ADI DEĞİŞİKLİĞİ (Bej → Krem, aynı kayıt): kimlik KORUNUR
+  ✓ aynı kayıtta açılan model rengi (depoda / Tanımlar'da yok): mamul kimliği ürünün KENDİ yeni varyantından (kombi-yeni)
+  ✓ ürünün varyantlarında aynı adla İKİ kimlik varsa uydurulmaz (yazılmaz)
+  ✓ 083 model rengi planı açtığı kaydın kimliğini döndürür (etiket → kimlik)
+RENKSİZ ile GERÇEK "Standart" KAYDI ayrımı (v1.744.98)
+  ✓ A1 · YENİ satır "Standart" + gerçek Standart KAYDI (r-standart): bağ KORUNUR
+  ✓ A2 · YENİ satır "Standart" + BAŞKA renk kaydı (Bej): ÇELİŞKİ — bağ SİLİNİR (renksiz)
+  ✓ A3 · YENİ satır "Standart", kimlik YOK: renksiz kalır — Tanımlar'daki "Standart" kaydına ad aramasıyla BAĞLANMAZ
+  ✓ A4 · YENİ satır "Standart" + kaydı OKUNAMAYAN kimlik: çelişki kanıtlanamaz — dokunulmaz (tahmin yok)
+  ✓ A5 · eski satırda hücre Bej → "Standart" ve kullanıcı gerçek Standart kaydını seçti (kimlik r-standart): bağ KORUNUR
+  ✓ A6 · gerçek Standart kaydı yalnız Tanımlar listesinde (depoda yok): adı "Standart" → bağ KORUNUR
+  ✓ A7 · yeni mamul rengi, kaynak satırlar gerçek Standart kaydına bağlı ama hammadde RENKLİ (Bej var): satır açılmaz, boş grup
+  ✓ A7b · aynı kurgu, hammadde RENKSİZ (yalnız Standart): yeni satır renksiz açılır, gerçek Standart bağı TAŞINIR, mamul kimliği taşınmaz
+Yeni mamul rengi renkli hammaddede renksize KENDİLİĞİNDEN bağlanmaz (v1.744.100 — canlı: 1010 - Beyaz)
+  ✓ B1 · 1010 - Beyaz: DENEME HAMMADDE satırı açılmaz, "eşleştirin" uyarısında
+  ✓ B2 · "Reçeteye Ekle" ile aynı kural (hammaddeOtomatikRengi): Beyaz → boş; aynı ad Bej → Bej; geçmişteki Beyaz→Standart önerilmez
+  ✓ B3 · renksiz hammadde (yalnız Standart) değişmedi: Standart
+  ✓ B4 · tek gerçek renkli hammadde (renksiz varyantı yok) değişmedi: o renk
+  ✓ B5 · Bej + renksiz iki seçenektir: Beyaz Bej'e de bağlanmaz
+  ✓ B6 · gerçek renk geçmişi hâlâ öneri (kırmızı): başka üründe Beyaz → DENEME HAMMADDE Bej
+Renk adı değişikliği reçeteye uygulanırken (046 renkAdVaryantReceteUygula)
+  ✓ kimlikle eşleşen satırın adı değişir, kimliği aynı; renksiz satıra dokunulmaz
+── reçete renk kimliği testi temiz ──
+Normalleştirme (receteKullanilmazUygula)
+  ✓ N1 seçici değeri → işaretli satır: renk boş, miktar 0, renk kimliği / geçmiş / onay işareti yok
+  ✓ N2 işaretli satırda GERÇEK renk seçildi → işaret kalkar, miktar grubun tüketen satırından (uydurulmaz)
+  ✓ N3 grupta tüketen satır yoksa miktar 0 kalır (onay "miktarı girilmemiş" der)
+  ✓ N4 işaretli satıra miktar yazılmaya çalışılırsa 0'da kalır (işaretli satır tüketmez)
+  ✓ N5 sıradan satıra dokunulmaz (Renksiz seçimi işaret değildir: tüketir)
+Yayılmama — yeni renk / eksik eşleşme / şablon
+  ✓ Y1 yeni renk (Mavi): DH için "kullanılmaz" kararı KOPYALANMAZ — boş kalır; AS adla Mavi
+  ✓ Y2 grubun bütün satırları kullanılmaz → yeni renk boş (karar kullanıcıda)
+  ✓ Y3 eksik eşleşmeleri doldur: kullanılmaz hücre EKSİK sayılmaz (Beyaz için satır açılmaz), Mavi için DH boş
+  ✓ Y4 şablona kullanılmaz satırı girmez
+Stok değişimi — karar korunur
+  ✓ S1 kullanılmaz satır yeni stokta da kullanılmaz (renk çözülmez, miktar 0); tüketen satır kuralla çözülür
+Onay ve açılış
+  ✓ O1 kullanılmaz hücre kapsar: renk kapsam eksiği yok
+  ✓ O2 miktarı 0 olan kullanılmaz satır "miktarı girilmemiş" sayılmaz → reçete onaylanabilir (onaysız, eksik değil)
+  ✓ O3 aynı hücre BOŞ ise eksik: "DH (Kesim): Beyaz rengi tanımsız"
+  ✓ O4 açılış: Beyaz'da yalnız kullanılmaz + tüketen satırlar → engel yok (sunucu KR095 ile aynı sayım)
+Kart bazlı kapsam
+  ✓ K1 aynı adımda aynı hammaddenin ikinci kartı (e8) Beyaz'da boş → EKSİK (eskiden 4 MM tam diye gizleniyordu)
+  ✓ K2 onay "eksik" ve ileti kartı söyler
+  ✓ K3 ESKİ PARÇALI kart (aynı kullanım iki karta bölünmüş) iki kart da eksik görünür — OTOMATİK birleştirilmez (karar kullanıcıda, 129)
+  ✓ K4 beden kapsamı da kart başına
+Pozisyon kuralı
+  ✓ P1 '2. Renk' tek bileşenli renkte gerekmez; iki bileşenlide gerekir; '1. Renk' her zaman
+  ✓ P2 '2. Renk' kartı: tek bileşenli 1028 eksik SAYILMAZ, iki bileşenli 1005 eksik
+Kutu
+  ✓ B1 kutu kartı artık muaf değil: Beyaz'da kutu yok → eksik (kutu işaretli)
+  ✓ B2 seçilmemiş kutu: Kesim adımında seçim GEREKMEZ (önceki adım durmaz), Paket adımında gerekir — seçenekler kutunun renkleri
+  ✓ B3 kutu rengi ya da bilinçli kutusuz seçilmişse gerekmez
+  ✓ B4 kullanılmaz kutu hücresi (kutusuz satılan renk) seçim istemez
+  ✓ B5 kutusuz emirde değişken kutu satırı atlanır; sabit ambalaj ve öteki satırlar atlanmaz
+  ✓ B6 sipariş ihtiyacı: kutusuz kalemde kutu ihtiyacı YOK; renk seçili kalemde o renk
+  ✓ B7 seçici değeri sabit
+  ✓ B8 iş verirken: seçimsiz emirde kutu satırı ATLANIR; renk / kutusuz seçiliyse ya da kutu değilse atlanmaz
+  ✓ B9 teslim kapısı: seçimsiz Paket işi eksik; Kesim işi, seçilmiş emir, kutusuz emir eksik değil
+  ✓ B10 tamir işi: kutu seçilmemişse (yalnız sünger) kutu aranmaz; kutu seçiliyse aranır
+  ✓ B11 ileti emri, adımı ve kutuyu söyler
+
+stok v2 AÇIK (kimlikler okunmuş)
+  ✓ 1a renk adı değişti (satır 'Siyah'/r-kom, emir 'Kömür'): adımlar KİMLİKLE reçeteden — Kesim, Dikim (eskiden adla 'Üretim')
+  ✓ 1b aynı durum, açılış kapısı geçer (satır kimlikle uyuyor)
+  ✓ 1c emrin kimliği biliniyorsa (r-kom) aynı sonuç
+  ✓ 2a aynı ad 'Siyah', farklı kimlik (satır r-sb, emir r-kom): adla eşleşmez sayılmaz — açılış ENGELLENİR
+  ✓ 2b ileti aynı adlı başka renk kaydını açıkça söyler
+  ✓ 2c adımlar da kimlikle: hiçbir satır uymaz → (kapı açılışı zaten engeller) adım kuralı 'Üretim'e düşer
+  ✓ 3a eşleşmeyen renk (reçete yalnız Kömür, emir Taba): ENGELLENİR
+  ✓ 3b ileti seçilen rengi ve reçetedeki mamul renklerini gösterir
+  ✓ 3c mamul rengi BOŞ satır da renge uymaz ve iletide '(mamul rengi boş)' olarak görünür
+  ✓ 4a reçetesiz ürün: kapı YOK (bugünkü akış), tek adım 'Üretim'
+  ✓ 4b yalnız taslak satır (hammaddesi seçilmemiş) ve silinmiş hammaddeli satır: reçetesiz sayılır, kapı YOK
+  ✓ 5a hammaddesiz ek proses (Paketleme) adım olur, kapı geçer
+  ✓ 5b yalnız hammaddesiz ek proses (reçete satırı yok): reçetesiz sayılır, kapı YOK, adım Paketleme
+
+stok v2 KAPALI (kimlik yok → ad)
+  ✓ 1a kimlik okunamıyor: ad karşılaştırması — 'Kömür' satırların adına ('Siyah') uymaz → kapı engeller (tahmin yok)
+  ✓ 3a eşleşmeyen renk (reçete yalnız Kömür, emir Taba): ENGELLENİR
+  ✓ 3b ileti seçilen rengi ve reçetedeki mamul renklerini gösterir
+  ✓ 3c mamul rengi BOŞ satır da renge uymaz ve iletide '(mamul rengi boş)' olarak görünür
+  ✓ 4a reçetesiz ürün: kapı YOK (bugünkü akış), tek adım 'Üretim'
+  ✓ 4b yalnız taslak satır (hammaddesi seçilmemiş) ve silinmiş hammaddeli satır: reçetesiz sayılır, kapı YOK
+  ✓ 5a hammaddesiz ek proses (Paketleme) adım olur, kapı geçer
+  ✓ 5b yalnız hammaddesiz ek proses (reçete satırı yok): reçetesiz sayılır, kapı YOK, adım Paketleme
+
+── üretim adımı kimlik testi temiz ──
+  ✓ yerel çift: eski 7'de kalır, yeni 10 (9 dolu), sayaç 10
+  ✓ çakışma yoksa aynı nesneler, değişen yok
+  ✓ bulutta 7 başka üründe → Eski 13 (12 bulutta dolu); Başka 9 kendi kimliğinde kalır
+  ✓ stok no'suz ürüne dokunulmaz
+── stok no onarımı testi temiz ──
+  ✓ kalem → siparişler, cariler, muhasebe; ürünler değişmedi; bilinmeyen yok
+  ✓ 5 sn önce bizim yazdığımız cariler + bekleyen muhasebe ertelenir
+  ✓ 20 sn önceki yazma artık ertelenmez
+  ✓ görüldü: ertelenenler eski değerde
+  ✓ ilk okuma (önceki yok) → hepsi değişmiş sayılmaz çünkü 100 ilk okumayı 'görüldü' yapar; burada boş önceki ile fark
+  ✓ alan tabloları
+  ✓ ana tablo damgası alt tabloları da kapsar (alan bazında)
+  ✓ başka alanın damgası kapsamaz (stok yazması carileri ertelemez)
+  ✓ anahtar sırası önemsiz (jsonb yeniden sıralar)
+  ✓ undefined alan yok sayılır
+  ✓ dizi sırası önemli, değer farkı yakalanır
+  ✓ düz karşılaştırma aynı içeriği FARKLI sanıyordu (hatanın kendisi)
+  ✓ yazma biçiminde karşılaştırma: aynı
+  ✓ başka cihazın yeni hareketi: farklı
+  ✓ tutar değişti: farklı
+  ✓ boş renk görseli {} = bulutta yok: aynı
+  ✓ boş renk görseli {} = null: aynı
+  ✓ gerçek görsel eklendi: farklı
+  ✓ ürün adı değişti: farkın adı söylenir
+  ✓ aynıysa fark yok
+  ✓ sunucu kayıt zamanı (olusturma / guncelleme) içerik değil: aynı
+  ✓ sunucu alanı varken gerçek değişiklik yine farklı
+  ✓ cari kodu sayı / yazı: aynı
+  ✓ cari kodu değişti: farklı
+  ✓ ÖNCE (açılış satırı görülmemiş): uygulama dışı sütun fark sayılıyor
+  ✓ açılışta gelen uygulama dışı sütun (vitrinde_mi) yoklamada yok: aynı
+  ✓ dış sütun varken gerçek değişiklik yine farklı
+  ✓ uygulamanın kendi ek alanı (sitedeGoster) yine karşılaştırılır
+  ✓ varyant renk kimliği (bulutta null) içerik değil: aynı
+  ✓ varyantın renk ADI değişirse yine farklı
+  ✓ varyant miktarı değişirse yine farklı
+  ✓ birden çok fark: en fazla 3'ü birlikte yazılır
+  ✓ ürün: bulutta yeni ek alanı (stokKodu) → farklı
+  ✓ ürün: bulutta yeni sütun alanı (kdvOrani) → farklı
+  ✓ ürün: bulutta boş alan (null / "" / [] / {}) → aynı
+  ✓ ürün: bulutta sunucu kayıt bilgisi (olusturma) → aynı
+  ✓ ürün: bulutta uygulama dışı sütun (vitrindeMi — açılışta görülen) → aynı
+  ✓ cari: bulutun fazla alanı yine yok sayılır (tek yön)
+── değişiklik sayacı testi temiz ──
+  ✓ 1) bayat cihaz A'yı düzenler: yalnız A güncellenir, silinen yok
+  ✓ 2) açılış ekranı: A yerelden (düzenlenmiş), B ve S buluttan
+  ✓ 2) ilk yazma: yalnız A gider; S ne silinir ne yeniden gönderilir
+  ✓ 3) açılış ekranı: B (bu cihazda silinen) yok, S var
+  ✓ 3) ilk yazma: A gider, yalnız B silinir; S'ye dokunulmaz
+  ✓ 4) ayrıntısız bekleyen: yerel + buluttaki yeniler (S dahil)
+  ✓ 5) bekleyen cari yazması varken tazelenmez, ertelenir
+  ✓ 5) ertelenen 'görüldü' sayılmaz
+  ✓ 5) bekleyen bitince tazelenir
+  ✓ 6) tazelemeden sonra S'ye kod atanması güncellemedir (ekleme değil)
+── sunucu carisi birim testi temiz ──
+  ✓ yeni hareket damgalı, eski boş, sistem korunur
+  ✓ değişmeyen kayıt aynı nesne
+  ✓ kullanıcı yoksa aynı dizi
+  ✓ yeni hareket yoksa aynı dizi
+  ✓ yeni sipariş olusturan alır, eski almaz, olusturuldu korunur
+── kullanıcı damgası testi temiz ──
+  ✓ satışta yalnız Tahsilat (alan ya da THS- ön eki); birime göre ayrı; kalan siparişin biriminden
+  ✓ alışta yalnız Ödeme; fazla ödemede kalan 0
+  ✓ siparişin biriminde ödeme yoksa ödenen 0, kalan tam
+  ✓ carisiz çağrı boş
+  ✓ kalan kuruşa yuvarlanır
+  ✓ eksik yok → yeterli
+  ✓ eksik yok, yolda olsa da → yeterli
+  ✓ eksiğin tamamı yolda → yolda
+  ✓ yolda eksikten fazla → yolda
+  ✓ bir kısmı yolda → kismen
+  ✓ hiç sipariş yok → eksik
+  ✓ alış yok → eksik
+  ✓ 10 yolda → kismen
+  ✓ 15 yolda → yolda
+  ✓ başka siparişin alışı sayılmaz
+  ✓ toplu: hepsi yeterli
+  ✓ toplu: eksiklerin hepsi yolda
+  ✓ toplu: biri yolda biri siparişsiz → kismen
+  ✓ toplu: hiç sipariş yok
+  ✓ toplu: boş liste
+  ✓ tam reçete → eksik yok
+  ✓ tam ama onaysız → onaysiz
+  ✓ onaysız → kapı kapalı
+  ✓ onaylı → onayli
+  ✓ onaylı → kapı açık
+  ✓ hammadde adı değişince onay düşmez
+  ✓ satır sırası değişince onay düşmez
+  ✓ miktar değişince → degisti
+  ✓ değişti → kapı mesajı
+  ✓ yeni renk eklendi, reçetesi yok → eksik
+  ✓ eksik renk cümlesi
+  ✓ beden eksik → cümle
+  ✓ miktarsız satır
+  ✓ kırmızı renk onaylanmamış
+  ✓ kırmızı ✓ ile onaylanınca (renkOnayli) imza değişmez
+  ✓ boş reçete
+  ✓ eksik reçete kapı mesajı
+  ✓ onay kaydı olsa da eksikse onaylı değil
+── reçete onay testi temiz ──
+  ✓ yalnız tanımadığımız anahtar başka uygulamanın
+  ✓ önekli anahtar önek atılarak listeleniyor
+  ✓ firma:gorunum bize ait
+── depo sahiplik testi temiz ──
+  ✓ eski tek kapsam göçsüz okunur
+  ✓ eski genel = boş
+  ✓ çok tipli: Ayakkabı ürününe uyar
+  ✓ çok tipli: sezonu uyan ürüne uyar
+  ✓ çok tipli: hiçbirine uymayan ürüne uymaz
+  ✓ ürün alanları: genel önce, sonra uyanlar
+  ✓ aynı adla başka tip: yeni alan açılmaz, tip eklenir
+  ✓ aynı ad aynı tip: değişiklik yok
+  ✓ aynı ad Genel istenirse alan genel olur
+  ✓ yeni ad: yeni alan
+  ✓ 3 ikiz birleşti
+  ✓ kalan alanlar ve kapsamları
+  ✓ değer taşındı (ikiz anahtarı silindi)
+  ✓ çakışma bildirildi, kalan değer korundu
+  ✓ çakışan ürün değişmedi (ikiz değeri durur)
+  ✓ değeri olmayan ürün yazılmaz
+  ✓ ikiz yoksa hiçbir şey değişmez
+── özel kod çoklu tip testi temiz ──
+  ✓ aynı ad: Siyah→Siyah, Kahve→Kahve
+  ✓ stok, birim değişti; miktar/proses kaldı
+  ✓ id taşınmaz (yeni satır)
+  ✓ çözülemeyen renk eski değerle kalır, sayılır
+  ✓ renksiz stok: Standart
+  ✓ bedensiz stok: beden satırları tek 'Tüm Bedenler'
+  ✓ miktarlar farklıysa bedenler korunur
+  ✓ bedenli stok: mamul bedenlerine açılır
+  ✓ kombinasyonda pozisyon rengi (2. Renk = Siyah)
+  ✓ yalnız değişen kayıt işlenir, öteki değişiklikler korunur
+  ✓ bu işlemin sildiği kayıt düşer, eklediği gelir
+  ✓ önceki prosese giden tamir dağıtılmamış sayılır
+  ✓ sonraki prosese giden tamir bu adımdan geçmiş sayılır
+  ✓ hurda dağıtılmış sayılır
+  ✓ açılış farkı Standart/boş ayrımı yapmaz
+  ✓ kalan KDV dahil
+  ✓ KDV yoksa eski davranış
+  ✓ fiş ailesi atamadaki numaradan
+  ✓ numarasız (eski) atamada konumdan
+  ✓ farklı ekleme ayrı grup
+  ✓ aynı ekleme tek grup
+  ✓ kur yok: tl 0, kurEksik
+  ✓ kur var: çevrilir
+  ✓ kur varken eksik maliyet TL (10 desi × 10 $ × 40)
+  ✓ kur yokken 0 + kurEksik
+  ✓ kod: Türkçe harf + boşluk + büyük harf
+  ✓ adres: supabase.co kabul
+  ✓ adres: başka alan adı ret
+  ✓ adres: http ret
+  ✓ anahtar: publishable kabul
+  ✓ anahtar: secret ret
+  ✓ anahtar: eski anon JWT kabul
+  ✓ anahtar: service_role JWT ret
+  ✓ ref
+  ✓ engel: bekleyen yok → serbest
+  ✓ engel: bekleyen yazma var → sebep
+  ✓ değişim oldu
+  ✓ seçim yazıldı (kod sade)
+  ✓ ana firmanın oturumu saklandı, ortada kalmadı
+  ✓ cihaz ayarı yerinde
+  ✓ gizli anahtarla değişim reddedilir
+  ✓ aynı proje ilk seçim: değişti (yenile)
+  ✓ aynı proje: oturum yerinde, saklama kutusu yok, kod sade
+  ✓ aynı seçim ikinci kez: değişiklik yok
+  ✓ demoya geçiş
+  ✓ defter + oturum ana kutusunda, ortada yok
+  ✓ ana koda dönüş (seçimsiz = ana proje)
+  ✓ defter ve oturum geri geldi, kutu kapandı
+  ✓ boş firma + Yönetici → açılır
+  ✓ ürün varsa açılmaz
+  ✓ renk varsa açılmaz
+  ✓ tamamlandıysa açılmaz
+  ✓ Yönetici değilse açılmaz
+  ✓ giriş kapalıysa herkes
+  ✓ liste ayrıştırma
+  ✓ firma: unvan kırpıldı, logo korundu, boş alan yazılmadı, KDV
+  ✓ ölçü: 38 tekrar açılmadı, boyut yerinde
+  ✓ renk: siyah tekrar açılmadı; kodlar 107,108 (106 model rengi atlandı)
+  ✓ proses: Kesim tekrar yok; sıra ve binlik aralık
+  ✓ tamamlandı işareti
+  ✓ girdi değişmedi
+  ✓ anahtarlar
+  ✓ stokta hareket karşılığı olmayan miktar yok
+  ✓ her ürünün açılış fişi var
+  ✓ reçete hammaddeleri var
+  ✓ sipariş ürünleri var
+  ✓ sipariş carileri var
+  ✓ varyant renkleri tanımlı
+  ✓ varyant bedenleri tanımlı (ya da bedensiz)
+  ✓ giriş kapalı, kurulum tamam (sihirbaz açılmaz)
+  ✓ renk kodları tekil
+  ✓ tam belge
+  ✓ zoom 1 ve metin ölçeği sabit
+  ✓ aralıklar normal, th dönüşümsüz
+  ✓ gövde içeride, genişlik 794
+  ✓ bakiye: alacak 250 $
+  ✓ sipariş: iptal sayılmaz, başka cari sayılmaz
+  ✓ adet/teslim/kalan + tutar/kalan tutar
+  ✓ siparişe bağlı tahsilat ve kalan
+  ✓ gecikme ve toplamlar
+  ✓ son tahsilat 10 gün → iyi
+  ✓ 45 gün → takip
+  ✓ 90 gün → riskli
+  ✓ hiç tahsilat yok, borç 100 gün → riskli + neden
+  ✓ alacak yok → iyi
+  ✓ tedarikçi borcumuz, ödeme yok → takip
+  ✓ HTML: başlık, bakiye, durum, sipariş
+  ✓ Satış → Borç (müşteri bize borçlanır)
+  ✓ Alış → Alacak (biz tedarikçiye borçlanırız)
+  ✓ Ödeme → Borç (borcumuzu kapatır)
+  ✓ Tahsilat → Alacak (alacağımızı kapatır)
+  ✓ İşçilik → Alacak (biz personele borçlanırız)
+  ✓ işçilik ile alış aynı yönde (ikisi de alım)
+  ✓ işçilik ile ödeme ters yönde (ödeme işçilik borcunu kapatır)
+  ✓ alış ve satış ters yönde
+  ✓ satış ile ödeme aynı yönde (ikisi de bakiyeyi artırır)
+  ✓ alış ile tahsilat aynı yönde (ikisi de bakiyeyi azaltır)
+── cari yön testi temiz ──
+  ✓ Tahsilat → THS
+  ✓ Ödeme → ODM
+  ✓ Alış → AF
+  ✓ Satış → SF
+  ✓ bilinmeyen tip → EL
+  ✓ ilk numara 001
+  ✓ ikinci numara 002
+  ✓ boşluk atlanmaz, en büyükten devam
+  ✓ ödeme kendi sayacını tutar
+  ✓ dünkü numara bugünü etkilemez
+  ✓ eski rastgele numara sayaca karışmaz
+  ✓ çakışma varsa atlanır
+  ✓ cari hareketlerinden numara toplama
+── fiş no testi temiz ──
+  ✓ Ziraat IBAN'ı tanınır
+  ✓ Garanti IBAN'ı tanınır
+  ✓ İş Bankası tanınır
+  ✓ boşluklar ve küçük harf sorun değil
+  ✓ bilinmeyen banka kodu → boş
+  ✓ IBAN değilse → boş
+  ✓ boş girdi → boş
+  ✓ yabancı IBAN → boş
+  ✓ yalnızca o bankanın şubeleri, tekrarsız ve sıralı
+  ✓ banka verilmezse hepsi
+  ✓ geçmiş yoksa boş liste
+  ✓ banka listesi dolu
+── banka testi temiz ──
+  ✓ tek karakterde 25 öğe (bitiş çubuğu dahil)
+  ✓ Start B deseni doğru
+  ✓ bitiş deseni ve kapanış çubuğu
+  ✓ iki karakterde 31 öğe
+  ✓ kontrol deseni doğru (102)
+  ✓ boş metin → null
+  ✓ Türkçe karakter → null (Code128-B dışı)
+  ✓ svg üretiliyor
+  ✓ kod yazısı svg içinde
+  ✓ geçersiz kodda boş svg
+── barkod testi temiz ──
+  ✓ ilk parça -1
+  ✓ ikinci parça -2
+  ✓ en büyükten devam eder
+  ✓ silinen parçanın kodu tekrar kullanılmaz
+  ✓ başka üretimin kodları karışmaz
+  ✓ personel barkodu tanınır
+  ✓ parça barkodu tanınır
+  ✓ ana üretim kodu tanınır
+  ✓ bilinmeyen kod → null
+  ✓ boş kod → null
+  ✓ sırası gelen adım Kesim
+  ✓ Kesim bitince sıra Saya
+  ✓ hepsi bitmişse sıradaki yok
+  ✓ kalan dağıtılmamış miktar
+  ✓ tamamı dağıtılmışsa boş
+  ✓ hiç kayıt yoksa taban 10000 → ilk üretim 10001
+  ✓ eski 4 haneli numaralar tabanı düşürmez
+  ✓ en büyük mevcut numara
+  ✓ silinen numara çöpten okunur
+  ✓ çöpteki başka tür sayılmaz
+  ✓ ek barkoddan gelir
+  ✓ silmeden sonra ek kaymaz
+  ✓ barkodsuz eski kayıtta konum
+  ✓ tek atamada ek yok
+  ✓ atamasız (ara proses) ek yok
+  ✓ bölünmemiş üretim
+  ✓ bölünmemişte parça kodu yok
+  ✓ bölünmüş üretim tanınır
+  ✓ parça kodları sırayla
+  ✓ bölünmüşte sıradaki kod 10006-3
+── atölye barkod testi temiz ──
+  ✓ hiçbir değerde küsurat yok
+  ✓ stok / ayrılan / serbest
+  ✓ satın alma teslim alınanı saymaz
+  ✓ yoldan tahsisli
+  ✓ açık yok
+  ✓ talep denklemi tutuyor
+  ✓ teslim alınmış alış yolda görünmez
+  ✓ talep stoktan karşılanır
+  ✓ beklenen serbest = serbest
+  ✓ stok yoksa ayrılan 0
+  ✓ yoldaki tamamı
+  ✓ tamamı talebe tahsisli → beklenen serbest 0
+  ✓ açık yok
+  ✓ tahsis yok
+  ✓ beklenen serbest = serbest + sahipsiz yolda
+  ✓ ihtiyaç kadar dağıtılır, küsurat yok
+  ✓ yetmeyen miktar sırayla
+  ✓ fazlası rezerve edilmez
+  ✓ kesirli ihtiyaç korunur
+── stok durumu testi temiz ──
+  ✓ hammadde: hepsi çıkış → Üretime Çıkış
+  ✓ mamul: hepsi giriş → Üretimden Giriş
+  ✓ karışık → sade Üretim
+  ✓ üretim hareketi yoksa → sade Üretim
+  ✓ boş liste → sade Üretim
+  ✓ çok gruplu çıkış
+  ✓ Satınalma → Alış Fişi
+  ✓ Satış → Satış Fişi
+  ✓ Üretim yöne göre
+  ✓ bilinmeyen kaynak olduğu gibi
+── hareket etiketi testi temiz ──
+  ✓ dört seviye uzunluğu
+  ✓ uzunluklar çakışmıyor
+  ✓ kod sıfırla dolduruluyor
+  ✓ hane taşarsa boş
+  ✓ sıfır geçerli — Standart için ayrılmış
+  ✓ null kod → boş
+  ✓ tanımsız kod → boş
+  ✓ atanan sayıları
+  ✓ hiçbir aile dolmadı
+  ✓ stok no 1'den başlıyor
+  ✓ beden kodları sırayla
+  ✓ sayaçlar kayıtlı
+  ✓ ikinci atama kod değiştirmiyor
+  ✓ kodlar aynı kaldı
+  ✓ ton kodu korunuyor
+  ✓ barkod kodu ayrı alanda
+  ✓ ad değişse de stok no aynı
+  ✓ silinen renk numarası yeniden kullanılmıyor
+  ✓ son numara (99) verildi
+  ✓ sınırı aşan koda kod verilmiyor
+  ✓ dolan aile bildiriliyor
+  ✓ sadece stok
+  ✓ stok + renk
+  ✓ stok + renk + beden
+  ✓ stok + renk + asorti
+  ✓ eksik parça → boş kod
+  ✓ varyant barkodu
+  ✓ boyut ölçüsü kendi kodunu kullanıyor
+  ✓ stok seviyesi
+  ✓ renk seviyesi
+  ✓ beden seviyesi
+  ✓ asorti kodu 13 hane
+  ✓ asorti dağılımı
+  ✓ asorti toplamı 8 çift
+  ✓ eksik beden yok
+  ✓ eksik bedenler bildiriliyor
+  ✓ eksik olmayan beden ekleniyor
+  ✓ ölçüsüz varyantın barkodu kuruluyor
+  ✓ renksiz VE ölçüsüz varyantın barkodu kuruluyor
+  ✓ ölçüsüz kod çözülüyor
+  ✓ renksiz kod çözülüyor
+  ✓ Standart eksik olarak bildirilmiyor
+  ✓ tanımlanmış Standart kendi kodunu alır
+  ✓ ön eki yanlış → null
+  ✓ rakam olmayan → null
+  ✓ tanınmayan stok no → null
+  ✓ tanınmayan renk kodu → null
+  ✓ üründe olmayan renk → null
+  ✓ üründe olmayan beden → null
+  ✓ geçersiz uzunluk → null
+  ✓ boş kod → null
+  ✓ carilere kod atandı
+  ✓ cari sayacı kayıtlı
+  ✓ ekranda dört hane
+  ✓ kodsuz cari boş metin
+  ✓ unvan değişince kod aynı
+  ✓ ikinci atama kod vermiyor
+  ✓ silinen numara yeniden kullanılmıyor
+  ✓ cari aralığı dolunca bildiriliyor
+  ✓ model rengi tanımsız SAYILMIYOR
+  ✓ barkod kombinasyon koduyla kuruluyor (renk kodu 1001)
+  ✓ okutulunca model rengine çözülüyor
+  ✓ etiket adı değişse kod başından eşleşir
+  ✓ renk sayacı kombinasyon kodunu (1001) atlıyor
+
+Barkod şeması: tamam
+  ✓ "Standart" adı Tanımlar'daki Standart kaydına bağlanmaz
+  ✓ boş ad kimlik almaz
+  ✓ "Standart " (sondaki boşlukla) da yer tutucudur, kimlik almaz
+  ✓ gerçek renk adı eskisi gibi kimlik alır (Bej → r-bej)
+  ✓ açılış damgası: renksiz varyant kimliksiz kalır, Bej varyantı r-bej alır
+  ✓ açılış damgası: reçetenin Standart satırı kimliksiz kalır, Bej satırı r-bej alır
+TAMAM
+  ✓ renksiz (kimliksiz Standart) yeni barkodu 90·0069·0000·00
+  ✓ renksiz, boş adlı ve ölçülü (36): 90·0050·0000·02
+  ✓ gerçek renk Bej değişmez: 90·0069·0015·00
+  ✓ "Standart" kaydına KİMLİKLE bağlı varyant değişmez: 90·0070·0021·00
+  ✓ yeni 0000 etiketi → renksiz varyant (u1#0)
+  ✓ ESKİ 0021 etiketi → AYNI renksiz varyant (u1#0)
+  ✓ boş adlı renksiz: yeni 0000 etiketi → u4#0 (eski kodda boş ad Tanımlar'da bulunamadığı için barkodu HİÇ yoktu; eski etiket yok)
+  ✓ ölçülü renksiz ("Standart", 36): yeni 90·0051·0000·02, yeni ve ESKİ 0021 etiketi aynı varyant (u5#0)
+  ✓ Standart kaydına bağlı varyantın barkodu (0021) → o varyant (u2#0)
+  ✓ 0000 renksizi olmayan üründe hiçbir varyanta çıkmaz (u2, yalnız kimlikli Standart)
+  ✓ ikisi bir arada (u3): yeni 0000 → renksiz (u3#0); ESKİ 0021 → BELİRSİZ, çözülmez (null) — sessizce kimlikli Standart'a da renksize de gitmez
+  ✓ ikisi bir arada (u3): kart barkodları ayrışır — renksiz 900071000000, kimlikli Standart 900071002100
+  ✓ Bej: 36 kimlikli, ölçüsüz kimliksiz (karışık eski veri) — ikisi de çözülür, renk etiketi de
+  ✓ Bej etiketi → Bej (u1#1)
+  ✓ renksiz mi (kimlikle): kimliksiz Standart EVET · gerçek Standart kaydına bağlı HAYIR · boş ad EVET · Bej HAYIR · tanımda OLMAYAN kimlikli Standart HAYIR
+  ✓ kimliği bulunamayan Standart (u7): doğrulanamaz; barkodu YOK (0000'a da 0021'e de geçmez); 0000 ve 0021 okutması ÇÖZÜLMEZ
+  ✓ doğrulanamaz yalnız kimlik DOLU ve tanımsızsa: kimliksiz renksiz HAYIR, gerçek Standart HAYIR, Bej HAYIR
+  ✓ depo OKUNAMADI + PG kipi + Tanımlar'da gerçek Standart: renksiz satıra barkod BASILMAZ, yeni 0000 ve eski 0021 ÇÖZÜLMEZ
+  ✓ depo okunamadı: gerçek renk (Bej) etkilenmez — barkod ve okutma sürer
+  ✓ depo okunamadı ama Tanımlar'da "Standart" kaydı YOK: birleşme olamaz, renksiz 0000 basılır ve çözülür
+  ✓ depo OKUNDU, sunucuda u1 Standart/Standart için İKİ varyant: barkod basılmaz, kod çözülmez
+  ✓ depo OKUNDU, sunucuda TEK renksiz varyant: barkod 0000, yeni ve eski etiket çözülür
+TAMAM
+  ✓ kullanıcının örnekleri
+  ✓ Türkçe I/ı ve İ/i: IŞIK İPEK → Işık İpek; ılık iğne → Ilık İğne; ŞİMŞEK ÇİZME → Şimşek Çizme
+  ✓ karışık yazım ve fazla boşluk: '  kahve   SÜET ' → 'Kahve Süet'
+  ✓ rakamlı kelime değişmez (kod / stok no / model): MT268 TABAN 4MM, 27001 KLASİK
+  ✓ kısaltmalar değişmez: DİAMOND AYAKKABI LTD. ŞTİ., ABC A.Ş., PVC TABAN, EVA KÖPÜK, 4 MM SÜNGER, KDV DAHİL
+  ✓ Tanımlar'dan eklenen kısaltma: ABS TOKA (ABS listede) → ABS Toka; listede yoksa Abs Toka
+  ✓ e-posta ve adres içindeki parça değişmez
+  ✓ tire, eğik çizgi, parantez sonrası büyük; kesme işareti sonrası küçük
+  ✓ boş ve null olduğu gibi
+  ✓ kaydetme geçidi: YALNIZ yeni kayıt (u2) düzenlenir; var olan (u1) aynen; kod / barkod alanlarına dokunulmaz
+  ✓ değişiklik yoksa AYNI dizi döner (gereksiz çizim / yazma yok)
+  ✓ Tanımlar: yeni renk / kullanıcı düzenlenir; var olan SİYAH / ALİ aynen; ölçü (beden / boyut) listesi DÜZENLENMEZ (XL, PLATFORM)
+  ✓ bağlaçlar: KUMAŞ VE DERİ → Kumaş Ve Deri; BOYA İLE CİLA → Boya İle Cila; alışlar (mal ve hammadde) → Alışlar (Mal Ve Hammadde)
+  ✓ kullaniciKaydi: ad oluşturma anında düzelir, kaynak 'kullanici' yazılır (kalıcı alan)
+  ✓ sistemKaydi: ad AYNEN, kaynak 'sistem'
+  ✓ kullaniciKaydi: kod / kısaltma istisnaları ve unvan alanı (Cari: DİAMOND AYAKKABI LTD. ŞTİ.)
+  ✓ geçit (yalnizKullanici): yalnız 'kullanici' kaynaklı yeni kayıt düzelir; sistem ve kaynaksız AYNEN; var olan AYNEN
+  ✓ Tanımlar geçidi de aynı kuralla
+  ✓ JSON'dan geri okunan kayıtta kaynak durur; geçit aynı sonucu verir (yenileme / başka cihaz)
+  ✓ seçenek verilmezse (saf kullanım) eskisi gibi hepsi
+TAMAM
+  ✓ imza histogramı normalize
+  ✓ aHash 64 bit
+  ✓ kendine benzerlik tam
+  ✓ aynı mal farklı ışıkta hâlâ yakın
+  ✓ siyah ile bej ayrışıyor
+  ✓ doygun renk gri ekseninden ayrı
+  ✓ renk aynı, desen farklı → tam eşleşme değil
+  ✓ renk aynı olduğu için yine de yüksek
+  ✓ en yakın aday başta
+  ✓ hepsi listeleniyor
+  ✓ skorlar azalan sırada
+  ✓ görselsiz aday listede kalıyor
+  ✓ görselsiz aday en sonda
+  ✓ görselsiz aday işaretli
+  ✓ enFazla uygulanıyor
+  ✓ boş havuz → boş liste
+  ✓ imzasız hedef → sıfır skor
+
+── görsel eşleştirme testi temiz ──
+  ✓ genel alan her ürüne uyar
+  ✓ başka tipin alanı uymaz
+  ✓ mamul tipi alanı hammaddeye uymaz
+  ✓ tip eşleşmesi büyük/küçük harf duyarsız
+  ✓ deriye uygulanan alanlar
+  ✓ tabana uygulanan alanlar
+  ✓ bota uygulanan alanlar
+  ✓ sezon alanı eşleşen sezonda çıkıyor
+  ✓ sezon alanı başka sezonda çıkmıyor
+  ✓ sezonsuz üründe sezon alanı yok
+  ✓ Tüm Sezon joker değil
+  ✓ tipsiz üründe yalnız genel
+  ✓ genel alan başta
+  ✓ dolu kodlar etiketiyle
+  ✓ boş değer listelenmiyor
+  ✓ arama metni
+  ✓ eşleşen kod
+  ✓ eşleşmeyen sorgu
+  ✓ tip değişinde eski değer görünmüyor
+  ✓ eski değer kayıtta duruyor
+  ✓ tip geri alınınca değer dönüyor
+  ✓ boş etiketler alan açmıyor
+  ✓ alanlar genel kapsamlı
+  ✓ değerler kimliğe bağlandı
+  ✓ boş değer taşınmıyor
+  ✓ zaten nesne olan dokunulmuyor
+  ✓ değişim bildiriliyor
+  ✓ ikinci göç alan eklemiyor
+  ✓ ikinci göç değerleri bozmuyor
+  ✓ ikinci göçte değişim yok
+  ✓ boş kurulum
+
+── özel kod testi temiz ──
+  ✓ Genel kaydı Genel'e girer
+  ✓ Genel kaydı Resmi'ye girmez
+  ✓ Resmi kaydı Resmi'ye girer
+  ✓ Muhasebe kaydı Genel'e girer
+  ✓ Muhasebe kaydı Resmi'ye girer
+  ✓ defteri boş kayıt Genel sayılır
+  ✓ defteri boş kayıt Resmi sayılmaz
+  ✓ Tümü her şeyi kapsar
+  ✓ defter verilmezse her şey kapsanır
+  ✓ hesap toplamı tek sayar
+  ✓ Genel = Genel + Muhasebe
+  ✓ Resmi = Resmi + Muhasebe
+  ✓ çıkış Genel'den düşer
+  ✓ çıkış Resmi'den düşer
+  ✓ bir ikiz birleşti
+  ✓ kayıt sayısı bire düştü
+  ✓ GENEL ikizin kimliği korundu
+  ✓ defteri Muhasebe oldu
+  ✓ esId düştü
+  ✓ ikizsiz kayıt dokunulmadı
+  ✓ yetim yarım korundu
+  ✓ ikinci göç bir şey değiştirmiyor
+  ✓ Genel bakiye göçten etkilenmedi
+  ✓ Resmi bakiye doğru
+  ✓ TL kasada soru döviz üzerinden
+  ✓ öneri dövizin TL fiyatı
+  ✓ yön bölme
+  ✓ 3655 TRY = 65,27 EUR
+  ✓ EUR kasada da soru döviz üzerinden
+  ✓ yön çarpma
+  ✓ 100 EUR = 5600 TRY
+  ✓ çapraz kur doğrudan
+  ✓ çapraz öneri iki TL kurundan
+  ✓ aynı para biriminde soru yok
+  ✓ kur bilinmiyorsa öneri yok
+  ✓ geçersiz kur null döner
+  ✓ ₺ → TRY
+  ✓ $ → USD
+  ✓ € → EUR
+  ✓ TRY → TRY
+  ✓ USD → USD
+  ✓ kaldırılmış sembol (£) tanınmıyor
+  ✓ hiç bilinmeyen sembol
+  ✓ boş değer null
+  ✓ tanımsız null
+  ✓ 42000 TL / 1000 USD = 42 kur
+  ✓ gidiş-dönüş tutarlı
+  ✓ 1000 USD / 42000 TL = 42 kur
+  ✓ döviz kasada da tutarlı
+  ✓ sıfır hedef null
+  ✓ sıfır kaynak null
+
+── defter testi temiz ──
+  ✓ portföyde beş işlem
+  ✓ ciro edilmişte işlem yok
+  ✓ tahsildeki üç işlem
+  ✓ temiz portföy çeki silinebilir
+  ✓ ciro edilmiş silinemez
+  ✓ geçmişi olan silinemez
+  ✓ durum Tahsilde
+  ✓ banka üst alanda
+  ✓ geçmişe bir satır eklendi
+  ✓ satır geçişi anlatıyor
+  ✓ geçmiş birikiyor
+  ✓ ilk satır duruyor
+  ✓ son durum
+  ✓ banka bilgisi korunuyor
+  ✓ ciro edilmişi tekrar ciro etmek null
+  ✓ bilinmeyen işlem null
+  ✓ şahsi çekte ciro/tahsile yok
+  ✓ şahsi çeki ciro etme reddedilir
+
+── çek testi temiz ──
+  ✓ ilk ölçüm kaydedildi
+  ✓ üç ölçüm
+  ✓ ortalama
+  ✓ planlanan korunuyor
+  ✓ küçük fark öneri doğurmuyor
+  ✓ iki ölçümde öneri yok
+  ✓ üç ölçüm + %10 fark → öneri
+  ✓ fark oranı
+  ✓ reçete fazla yazılmışsa da öneri
+  ✓ fark negatif
+  ✓ sıfır tüketim sayılmıyor
+  ✓ hiç ölçüm yoksa null
+  ✓ başka renk ayrı tutuluyor
+  ✓ girdi değiştirilmiyor
+  ✓ planlanan güncelleniyor
+  ✓ reçete fazla düşüyorsa teşhis 'reçete'
+  ✓ şüpheli mamül adlandırılıyor
+  ✓ tüketim uyumluysa teşhis 'giriş'
+  ✓ ölçülen fazlaysa reçete suçlanmıyor
+  ✓ ölçüm yoksa 'bilinmiyor'
+  ✓ başka renk karışmıyor
+  ✓ tek ölçümde reçete suçlanmıyor
+
+── reçete gerçekleşme testi temiz ──
+  ✓ 0
+  ✓ 7
+  ✓ 100 — 'bir yüz' değil
+  ✓ 1000 — 'bir bin' değil
+  ✓ 1001
+  ✓ 42000
+  ✓ 101000 — binlerde 1 başka rakamla söylenir
+  ✓ 250375
+  ✓ 1000000
+  ✓ 2001010
+  ✓ TL kuruşlu
+  ✓ USD
+  ✓ EUR sentli, yuvarlama
+  ✓ kuruş tek hane
+1. çözme
+  ✓ harici kod beden seviyesinde
+  ✓ boşluk ve baştaki/sondaki fark önemsiz
+2. kendi şemamız önce
+  ✓ 90'lı kod şemadan çözülüyor
+3. silinmiş beden
+  ✓ bağlı beden üründe yoksa eşleşme yok
+  ✓ tanınmayan kodun sebebi harici barkodu anıyor
+4. çakışma
+  ✓ başka bedenin harici kodu
+  ✓ kendi kodunu yeniden yazmak serbest
+  ✓ bizim barkodumuzla çakışma
+  ✓ yeni kod serbest
+5. ayarla
+  ✓ aynı bedenin kodu değişti, tek kayıt
+  ✓ boş kod siliyor
+  ✓ liste yoksa da çalışır
+
+── harici barkod testi temiz ──
+  ✓ sipariş: şema dışı alanlar ek'te
+  ✓ kalem: KDV ve notlar ek'te
+  ✓ şema dışı alanı olmayan kalemde ek hiç yok (SQL'siz kayıt etkilenmesin)
+  ✓ okuma: sipariş alanları kökte
+  ✓ okuma: kalemin KDV oranı ve notları kökte
+  ✓ sütun değeri ek'tekini ezer
+  ✓ ek yoksa / null ise kayıt aynen
+  ✓ ürün: renk başlığı gidiş-dönüş
+  ✓ stok hareketi: şema dışı alanlar gidiş-dönüş
+  ✓ cari: şema dışı alan + elle sayılan ek birlikte
+  ✓ cari hareketi: İŞLEM TİPİ ve çek kimliği ek'te (önce hiç gitmiyordu)
+  ✓ üretim: şema dışı alanlar gidiş-dönüş
+  ✓ atama: şema dışı alan gidiş-dönüş
+  ✓ üretimin proses dizisi ek'e kopyalanmıyor (zaten sütunda)
+  ✓ eksik alan defterden doldu (işlem tipi, matrah)
+  ✓ var olan değere dokunulmadı (tutar 100 kaldı)
+  ✓ bağ alanları doldurulmadı (esId, siparisId)
+  ✓ iptal edilmiş fişin kopyası kullanılmadı; dokunulmayan kayıt aynı nesne
+  ✓ stok hareketi: birim fiyat ve ürün adı doldu, urunId eklenmedi
+  ✓ sayılar
+  ✓ ikinci çalıştırma hiçbir şey değiştirmiyor (kendini sınırlıyor)
+
+── sipariş ek testi temiz ──
+  ✓ 90 günden eski düşer, 89 günlük kalır
+  ✓ 400 yeni kayıt kesilmeden kalır
+  ✓ Kullanıcı 40 günlük kaydı silemez
+  ✓ Yönetici 10 günlük kaydı silemez
+  ✓ …sebep kalan günü söyler
+  ✓ Yönetici 30 günlük kaydı siler
+  ✓ oturum yoksa silinemez
+  ✓ 19 silme uyarmaz
+  ✓ 20 silme uyarır
+  ✓ 5 dk önce uyarıldıysa yeniden uyarmaz
+  ✓ 11 dk önce uyarıldıysa yeniden uyarır
+  ✓ 1 dk arayla 20 silme: pencerede yalnız 11 kalır
+  ✓ listeden düşen görev
+  ✓ renk, tip ve kullanıcı düşer; nesne alan (firma) karışmaz
+  ✓ kullanıcı çöpe şifresiz düşer
+  ✓ ad değişikliği silme sayılmaz
+  ✓ tanım başlığı
+  ✓ iç içe şifre atılır
+  ✓ ürün satırı
+  ✓ çöp satırı başlığı
+  ✓ görüntü satırı
+birim-cop: tamam
+Sipariş
+  ✓ müşteri adı
+  ✓ tarih gün.ay.yıl
+  ✓ kalem özeti
+  ✓ toplam tutar
+  ✓ tablo ilk satır ürün adı
+  ✓ kimlik dizisi görünmez
+Silinmiş cari
+  ✓ alışta Tedarikçi etiketi, kimlik yerine açıklama
+Üretim
+  ✓ adet bedenlerden
+  ✓ sıfır beden atlanır
+  ✓ proses adımları
+Cari hareketi
+  ✓ tutar para birimiyle
+  ✓ yön Türkçe
+Gizli alan / bilinmeyen tür
+  ✓ şifre görünmez
+  ✓ …Id iç alan atlanır
+  ✓ evet/hayır
+  ✓ tanımda da şifre görünmez
+Teknik ayrıntı (ham kayıt) — gizli alanlar
+  ✓ hiçbir gizli değer ham metinde yok
+  ✓ gizli olmayan değer duruyor
+  ✓ alan adı kalır, değeri •••
+  ✓ boş veri çökmez
+Silinmiş kayıttaki adlar korunur
+  ✓ cari hareketi: sahibi silinmiş → saklı ünvan
+  ✓ cari hareketi: cari duruyor → güncel ünvan
+  ✓ çek: cari silinmiş → kayıttaki cariAd
+  ✓ stok hareketi: ürün silinmiş → saklı ürün adı
+  ✓ sipariş kalemi: ürün silinmiş → kalemdeki urunAd; ad yoksa (silinmiş ürün)
+  ✓ üretim: model adı saklı
+  ✓ üretim: personel silinmiş, ad saklı değil → (silinmiş cari)
+  ✓ hiçbir özette kimlik dizisi yok
+Boş kayıt çökmez
+  ✓ veri yok
+  ✓ kaynaklar: 2 genel + maliyet + gruplar, grup birimi koda çevrili
+  ✓ grup fiyatı (renk kırılımlı kural karışmaz)
+  ✓ grupta fiyat yok → boş (null)
+  ✓ genel satış
+  ✓ genel 0 → boş
+  ✓ %14 artış
+  ✓ 10 TL indirim
+  ✓ %14 + 5'e yuvarla (456 → 455)
+  ✓ kuruş artığı yok (0,1 + 0,2)
+  ✓ eksiye düşen → boş
+  ✓ boş fiyat dönüşmez
+  ✓ işlem yok → aynı fiyat
+  ✓ maliyete kâr satıştan (v1.583.0): 1000, %30 → 1428,57
+  ✓ iki ürün değişti
+  ✓ var olan kural güncellendi (kimlik ve birim korunur)
+  ✓ renkli kural yerinde
+  ✓ yeni kural grubun biriminde
+  ✓ geçmişe düştü
+  ✓ fiş (fiyatBul) yazılanı görüyor
+  ✓ aynı fiyat → değişiklik sayılmaz
+  ✓ boşaltmak grup kuralını siler, renkli kural kalır
+  ✓ genel satış yazılır
+  ✓ listede olmayan ürüne dokunulmaz
+  ✓ aynı birim: olduğu gibi, boş satır yazılmaz
+  ✓ USD'ye kurla
+  ✓ kur yoksa atlanır ve sayılır
+  ✓ yeni gruba yazıldı, kaynak grup değişmedi
+  ✓ USD grubunda fiyat yok → boş
+  ✓ seçenekler: yalnız dolu ve uyan değerler
+  ✓ tek alan süzgeci
+  ✓ iki alan (VE)
+  ✓ boş seçim süzmez
+  ✓ aynı adlı alanlar tek seçenek (değerler birleşik)
+  ✓ temsilci kimlikle süzgeç bütün aynı adlı alanlara bakar
+  ✓ başlıklar
+  ✓ satırlar
+  ✓ resimler
+  ✓ önizleme yokken yeni sütun yok
+birim-fiyat-listesi: tamam
+  ✓ liste resmi: renk resmi önce
+  ✓ liste resmi: renk yoksa kapak
+  ✓ liste resmi: hiç yoksa boş
+  ✓ grup kaynağı: fiyat listesi yazımının tarihi (grupId ile)
+  ✓ başka grup: tarih yok
+  ✓ eski kayıt: etiketle grup adı eşleşir
+  ✓ genel kaynak: grup adı içermeyen kayıt
+  ✓ maliyet kaynağında tarih yok
+  ✓ reçete: 192 + 50 + 20 = 262 (kartla aynı)
+  ✓ eksik yok
+  ✓ kur yoksa eksik
+  ✓ işçiliksiz reçete eksik
+  ✓ fiyatı olmayan hammadde eksik
+  ✓ hedef yokken genel gider eksik
+  ✓ reçetesiz: alış 3 $ × 48
+  ✓ reçete de alış da yok
+  ✓ onay yok
+  ✓ onay kaydı
+  ✓ onaylı ve değişmemiş → ok
+  ✓ kur biraz oynadı (%0,5 altı) → hâlâ ok
+  ✓ işçilik arttı → eskidi
+  ✓ fiyat listesi maliyet kaynağı = 262 TL
+  ✓ %25 kâr → 327,5
+birim-maliyet-onay: tamam
+  ✓ başkasının eklediği renk ve model rengi korunur
+  ✓ bu cihazda silinen (Gri) geri gelmez
+  ✓ aynı kimlikte yerel kazanır
+  ✓ düz liste ve nesneler yerelden
+  ✓ bulut yoksa yerel aynen
+  ✓ yerelde hiç olmayan liste buluttan gelir
+  ✓ yalnız kombinasyonu olmayan etiketler (1001 var, düz renk sayılmaz)
+  ✓ kod aynı, renkler eşleşti
+  ✓ tanımda olmayan renk (Yılan Deri) yeni renk olarak
+  ✓ '/' içeren renk adı en uzun eşleşmeyle
+  ✓ barkod renk tanımı artık bulunuyor, kodu 1017
+  ✓ onarım sonrası kayıp yok
+  ✓ eski renk 44'ü korur, Siyah değişmez
+  ✓ yeni renk ve model rengiyle çakışan renk yeni kod alır, hepsi tekil
+  ✓ değişenler raporlanır
+  ✓ ton kodu (kod) dokunulmaz
+  ✓ çakışma yoksa aynı nesne
+  ✓ başka cihazda silinen çıkarılır, silinenler taşınır
+  ✓ 120 günü geçen silinen budanır, öğe geri gelir
+birim-tanim-birlestir: tamam
+  ✓ internetsiz yazma düştü
+  ✓ defterde Jut 'yaz'
+  ✓ Jut da buluta gitti (eskiden yalnız reçete gidiyordu)
+  ✓ başarıdan sonra defter temiz
+  ✓ yeni oturumda ilk yazma Jut 2'yi gönderdi
+  ✓ başka cihazın hareketi (h1) silinmedi, ürünler de silinmedi
+  ✓ yerel hareket (h2) gönderildi
+  ✓ yerel + bulutta yeni ürün
+  ✓ defterdeki A yerelden + buluttaki hareketi
+  ✓ defterde olmayan P buluttan (B'nin değişikliği korunur)
+  ✓ reçetede olup stokta olmayan: Jut
+  ✓ aynı kimlikle hammadde kartı
+  ✓ stokta varsa kayıp sayılmaz
+  ✓ kasa fişleri: internetsiz + başka cihaz
+  ✓ buluttaki yeni hesap eklendi
+  ✓ aynı alanda yerel kazanır, yeni anahtar gelir
+  ✓ bulut yoksa yerel
+birim-bekleyen-kayit: tamam
+1) Kapı
+  ✓ açılış (bilinmiyor) + bulut jetonu yok → kapalı
+  ✓ giriş ekranı → kapalı
+  ✓ kapalıyken POST reddedilir, ağa çıkmaz
+  ✓ kapalıyken okuma, günlük ve salt-okur işlev gider
+  ✓ günlük SİLME kapıya takılır
+  ✓ oturum açık → engel yok
+2) Eksik yükleme kilidi
+  ✓ kilit → engel eksik-yukleme
+  ✓ kilitliyken tanım yazması sunucuya gitmez
+  ✓ kilitliyken bekleyen deftere düşmez
+  ✓ kilitliyken fiş kesme (RPC) de gitmez
+3) Oturum kapalıyken tanım yazması
+Supabase yazma hatası: tanimlar Error: Oturum kapalı — sunucuya yazılmadı (giriş yapınca gönderilir) — POST tanimlar
+    at supabaseIstek (<depo>/test/erp.cjs:6111:23)
+    at tanimSurumlu (<depo>/test/erp.cjs:6675:23)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5) {
+  yazmaKapisi: 'oturum-kapali'
+}
+  ✓ POST yok
+  ✓ bekleyen defterde (giriş yapınca gönderilir)
+4) Gönderim sırasında çıkış (kuyrukta beklerken)
+Supabase yazma hatası: tanimlar Error: Oturum kapalı — sunucuya yazılmadı (giriş yapınca gönderilir) — POST tanimlar
+    at supabaseIstek (<depo>/test/erp.cjs:6111:23)
+    at tanimSurumlu (<depo>/test/erp.cjs:6675:23) {
+  yazmaKapisi: 'oturum-kapali'
+}
+  ✓ birleştirme okuması bitti ama POST gitmedi
+  ✓ kayıt defterde kaldı (kaybolmadı)
+5) Tanımlar sunucudan okunamazsa yazılmaz
+Supabase yazma hatası: tanimlar Error: Tanımlar sunucudan okunamadı — eski kopya gönderilmedi (Failed to fetch — GET tanimlar · gövde 0 KB · adres 38 karakter)
+    at tanimSurumlu (<depo>/test/erp.cjs:6622:27)
+  ✓ POST yok (eski kopya bütünüyle gönderilmedi)
+  ✓ defterde, sebep okunamadı
+6) Uzlaştırma — başka cihazın eklediği ve değiştirdiği korunur
+  ✓ başka cihazın eklediği r2 korundu
+  ✓ başka cihazın DEĞİŞTİRDİĞİ r1 adı korundu (eski kopya geri yazmadı)
+  ✓ başka cihazın sildiği r3 geri gelmedi
+  ✓ bu cihazın gerçek değişikliği (r4 kodu) kaldı
+  ✓ bu cihazın eklediği k1 kaldı
+  ✓ okunur özet (öğe adı yok)
+  ✓ özette ad / değer geçmiyor
+  ✓ taban yoksa (eski davranış) aynı kimlikte bu cihaz kazanır — yalnız ekleme / silme korunur
+Tanımlar bulutla birleştirildi (sınama): başka cihazdan 1 öğe korundu (renkler 1); 1 öğede sunucudaki değişiklik korundu (renkler 1); başka cihazda silinen 1 öğe çıkarıldı (renkler 1)
+  ✓ tekilYaz: sunucuya giden — r1 'Siyah Süet', r2 var, r3 yok, r4 kod 44, k1 var
+7) Tazelik
+  ✓ okundu → taze
+  ✓ bağlantı geri geldi → bayat
+Tanımlar sunucudan tazelenemedi — otomatik tanım yazması yapılmadı: Error: Failed to fetch — GET tanimlar · gövde 0 KB · adres 32 karakter
+    at supabaseIstek (<depo>/test/erp.cjs:6149:26)
+    at async tanimlariSunucudanTazele (<depo>/test/erp.cjs:26980:19)
+    at async <depo>/test/birim-yazma-kapisi.js:131:54 {
+  agHatasi: true
+}
+  ✓ tazeleme okunamazsa null (yazma yapılmaz)
+  ✓ başarısız tazelemeden sonra hâlâ bayat
+  ✓ tazeleme başarılı → uzlaşmış hâl (r1 'Siyah Süet', k1 kaldı) ve taze
+  ✓ tazeleme hiçbir şey YAZMADI
+8) Sayfa yenilense de bekleyen tanım kaydının tabanı korunur
+Supabase yazma hatası: tanimlar Error: Oturum kapalı — sunucuya yazılmadı (giriş yapınca gönderilir) — POST tanimlar
+    at supabaseIstek (<depo>/test/erp.cjs:6111:23)
+    at tanimSurumlu (<depo>/test/erp.cjs:6675:23) {
+  yazmaKapisi: 'oturum-kapali'
+}
+  ✓ düşen tanım yazmasının tabanı saklandı
+  ✓ yenilemeden sonra: başka cihazın değiştirdiği ad korunur, bu cihazın k1'i kalır, eklenen r2 gelir
+  ✓ başarılı yazma → POST gitti, saklı taban silindi, defter boş
+── yazma kapısı testi temiz ──
+    · Ürün eklendi — Çizme (No 102): 1 renk: Taba · 5 beden: 38, 39, 40, 41, 42
+    · Ürün güncellendi — Bot (No 101): 1 renk eklendi: Lacivert · 2 beden eklendi: 42, 43 · stok miktarı değişti (1 renk/beden; toplam 8 → 10) · 1 stok hareketi eklendi · kapak resmi eklendi · renk resmi eklendi: Lacivert · satış fiyatı: 900 → 950
+    · Ürün silindi — Terlik
+  ✓ yeni ürün: renk ve beden sayısıyla
+  ✓ güncellenen ürün: renk / beden / stok / hareket / görsel / fiyat
+  ✓ silinen ürün
+  ✓ görsel verisi metne girmez
+  ✓ yalnız kapak resmi
+  ✓ görselsiz okunan kayıtta görsel 'kaldırıldı' denmez; ad değişikliği yazılır
+  ✓ cari: hareket eklendi + telefon
+  ✓ sipariş: kalem değişti + durum
+  ✓ eski hâl yoksa yalnız başlık
+── değişim özeti testi temiz ──
+1) Yetki
+  ✓ anahtarsız ve jetonsuz → 401
+  ✓ yanlış anahtar → 401
+  ✓ hiç e-posta gitmedi
+2) Ayar kapalı
+  ✓ kapalı → gönderim yok
+3) Yeni talep + kayıt → tek e-posta, iki alıcı
+  ✓ tamam
+  ✓ alıcı başına bir e-posta (geçersiz adres atlandı)
+    konu: Site talebi: Magaza A +1 - Talay Ayakkabi
+    | Web sitesinden 1 yeni sipariş talebi, 1 yeni müşteri kaydı.
+    | 
+    | SİPARİŞ TALEBİ — Mağaza A · 06.12.2026 12:28
+    |   Toplam 34 çift · 3 satır · Ödeme: Çek, 90 gün vade
+    |   - Bot · Siyah: 40×12, 41×10 (22 çift)
+    |   - Çizme · Taba: 38×12 (12 çift)
+    |   Not: Acil
+    | 
+    | MÜŞTERİ KAYDI — Mağaza B · 06.12.2026 12:30
+    |   Yetkili: Ali · Tel: 0555 · İzmir
+    | 
+    | ERP'de: sipariş talepleri Siparişler › Satış ekranının üstünde; müşteri kayıtları Cari ekranında onay bekler.
+  ✓ konu ASCII ve ≤ 60
+  ✓ talep satırı
+  ✓ model · renk: beden sıralı × çift
+  ✓ toplam + ödeme
+  ✓ müşteri kaydı
+  ✓ fiyat ve şifre özeti GİTMEZ
+  ✓ 2 saatten eski ve reddedilen talep yok
+  ✓ kayıt: iki satır gönderildi
+4) İkinci çağrı aynı talebi bildirmez
+  ✓ zaten bildirildi, yeni e-posta yok
+5) SMTP hatası kayda yazılır, tekrar denenmez
+  ✓ hata döndü ve kayda yazıldı
+  ✓ hata sonrası aynı talep yeniden gönderilmez
+6) Alıcı yok
+  ✓ zamanlayıcı: alıcı yok → sahiplenmez
+  ✓ deneme: alıcı yok → 400
+7) Deneme (kullanıcı jetonu)
+  ✓ geçersiz jeton → 401
+  ✓ deneme gitti, talep sahiplenilmedi
+  ✓ denemeden sonra gerçek bildirim t3'ü gönderir
+── site bildirimi testi temiz ──
+  ✓ boş adlı tanım atlanır
+  ✓ yeni sipariş: yalnız aktif sezonlar (2027 Yaz pasif → yok)
+  ✓ aktif sezonlu sipariş: değer listede, ek seçenek yok
+  ✓ pasif sezonlu eski sipariş: değeri korunur, (pasif) etiketiyle
+  ✓ tanımda olmayan eski serbest sezon: korunur, (listede yok)
+  ✓ tanım yoksa seçenek yok (form serbest yazıya döner)
+── sipariş sezonu testi temiz ──
+  ✓ mamul rengiyle aynı deri pozisyon 1, diğerleri sabit
+  ✓ şablon işçiliği: sıfır ücret girmez
+  ✓ her mamul rengi kendi derisini alır
+  ✓ sabit renk (Nikel) her renkte aynı
+  ✓ pozisyonlu satır '1. Renk' açıklaması
+  ✓ miktar taşınır
+  ✓ işçilik: boş olan dolar, dolu (Saya 20) ezilmez
+  ✓ ara proses ve ücreti gelir
+  ✓ her hammaddenin kendi eklemeId'si, renkler arasında ortak
+  ✓ eklemeId 'sablon-' önekli (geri alma)
+  ✓ reçete görünümü: 3 kart (hammadde başına)
+  ✓ eski tek-kimlikli şablon satırları da ayrışır
+  ✓ ikinci uygulamada hepsi zaten var
+  ✓ kombinasyonda 2. bileşen
+  ✓ hedef model renginde 2. bileşen (Taba)
+  ✓ pozisyonsuz eski şablon: renk aynen
+  ✓ bedene göre değişenler şablona girer, hiçbiri atlanmaz
+  ✓ taban: hammadde no = mamul no
+  ✓ bağcık (tek boy) bedensiz satır
+  ✓ taban her bedene (kaynakta olmayan 39 dahil)
+  ✓ haritalı: beden ve miktar haritadan; 39 karşılıksız
+  ✓ karşılıksız beden adıyla bildirilir
+  ✓ bağcık tüm bedenler
+  ✓ yalnız 38'de olan malzeme yalnız 38'e (tüm bedenlere yayılmaz)
+  ✓ kısmi malzeme yalnız 38'e, uyarısız
+  ✓ bedenli şablon ikinci kez eklenmez
+  ✓ aynı adlı renk: Taba Süet deri → Taba Süet
+  ✓ geçmişten hatırlanan işaretli (Siyah Süet → Bağcık Siyah*)
+  ✓ bilinmeyen boş (Pudra Süet → Bağcık)
+  ✓ bilinmeyen boş (Pudra Süet → Taban)
+  ✓ tek renkli hammadde sabit (Yapıştırıcı Beyaz)
+  ✓ 'Standart' + gerçek renk (Silme Suyu: Standart, Mavi): renksiz önerilmez, boş
+  ✓ boşlar listelenir
+  ✓ başka hammaddedeki karar da öneri (normal eklemeyle aynı): Taban Siyah*
+  ✓ geçmiş sayısı
+  ✓ yeniden uygulama: hepsi zaten var
+birim-recete-sablon: tamam
+  ✓ aynı adlı renk (Deri Bej Süet), açıklama korunur
+  ✓ geçmişten (Bağcık Bej*)
+  ✓ bütün renklerde aynı → sabit (Yapıştırıcı Beyaz)
+  ✓ tek renkli / Standart
+  ✓ bilinmeyen boş (Taban)
+  ✓ bedenli satır bedenleriyle kopyalanır (tek renkli hammadde)
+  ✓ id taşınmaz, yeni renk
+  ✓ zaten varsa hiçbir şey
+  ✓ kısmen dolu renkte kalan gruplar dolar, Deri tekrar açılmaz
+  ✓ tek bedende farklı boy → Tüm Bedenler satırı bedenlere açılır
+  ✓ Hepsi → açılmaz, boy değişir
+  ✓ açılmış satırda tek beden
+  ✓ aynı değer → değişiklik yok
+  ✓ aynı renk AYNEN (Deri, açıklama, miktar)
+  ✓ aynı renk: taban numaraları + hedefte olan 42 açılır (no = no)
+  ✓ haritalı bedende 42 karşılıksız → bildirilir
+  ✓ yeni renk: aynı ad (Deri Bej Süet) ve geçmiş (Bağcık Bej*)
+  ✓ yeni renk: bilinmeyen boş (Taban · Bej Süet)
+  ✓ kopya- kimliği, kaynak eklemesi başına bir
+  ✓ işçilik boşsa gelir
+  ✓ ikinci kez: hepsi zaten var
+  ✓ aynı ad + geçmiş dolar; renkli hammaddede Standart kullanımı ve bilinmeyen boş
+  ✓ tamamsa boş
+  ✓ kartı olmayan hammaddede seçenekler reçetelerden
+  ✓ kart renkleri önce, reçetedeki fazlalar sonra
+  ✓ renk renk ayrı eklenmiş hammadde: çift satır yok
+  ✓ yeni renk: ayrı eklemelerden tek satır
+  ✓ tekli renge '2. Renk' açılmaz
+  ✓ sabit malzeme aynı-ad kuralından önce (Toka Nikel kalır)
+  ✓ kopyada aynı hammaddenin ikinci kullanımı gelir
+  ✓ en yakın beden (sayısal)
+  ✓ eksik beden bulunur (42)
+  ✓ Tüm Bedenler satırı varsa eksik yok
+  ✓ eşleştir… seçilince satır en yakın bedenden açılır
+  ✓ varyantlar verilmezse eski davranış (satır açılmaz)
+  ✓ Hepsi → eksikleri de doldurur
+  ✓ hatırlanan boy aynı değerle seçilince işaret düşer
+  ✓ boy seçenekleri: kart yoksa reçetelerden
+  ✓ stoktan çek: 42 geçmişten (kırmızı), 43 bilinmiyor → boş + adı
+  ✓ şablon: 42 geçmişten (miktar en yakın bedenden), 43 boş + adı
+  ✓ şablon: boy = numara, miktar bedene göre → eksik numara düşmez
+birim-yeni-renk-recete: tamam
+  ✓ kasa bakiyesi
+  ✓ TRY'de çek fazlası borç tarafına düşer
+  ✓ USD alacak kurla
+  ✓ kuru olmayan birim: TL yok, net 0, not var
+  ✓ ciro edilen vadesi gelmemiş çek bilgi satırı
+  ✓ şahsi çek yükümlülük
+  ✓ stok değerleri
+  ✓ alacak satırı yalnız Alacak sütununda, borç satırı yalnız Borç sütununda (eksi)
+  ✓ Alacak + Borç = Net
+  ✓ bilgi satırı Alacak/Borç'a girmez
+  ✓ Resmi: 500 + Muhasebe 200
+  ✓ Resmi'de Genel defterli çek yok
+  ✓ Genel'de kasa var
+  ✓ 10 Eylül kasa
+  ✓ 10 Eylül çek portföyde
+  ✓ 10 Eylül deri miktarı
+  ✓ mamul satış fiyatıyla
+  ✓ özet
+  ✓ FIFO bakiye
+  ✓ FIFO açık kalemler: S1 kapandı, S2'nin 300'ü, S3
+  ✓ dilimler
+  ✓ ortalama gecikme / en eski
+  ✓ USD ayrı
+  ✓ varsayılan vade 30: S2 30 gün gecikmiş
+  ✓ borç yaşlandırma
+  ✓ rapor satırında dilimler
+  ✓ üretimdeki mal gerçekleşen değer
+  ✓ işçilik ödenen / ödenmemiş (FIFO)
+  ✓ yalnız kesim bitmişken
+  ✓ mamul stok: hammadde + işçilik payı
+  ✓ üretim satırı raporda
+  ✓ yalnız hammadde yöntemi
+  ✓ tamamlanan üretim listede yok
+  ✓ dönem: hazır değerler 800 → 500
+  ✓ dönem: net varlık farkı
+  ✓ nakit: başlangıç kasa
+  ✓ nakit: vadesi geçmiş borç
+  ✓ nakit: 1. hafta (vadesiz alacak +30 gün, verilen çek)
+  ✓ nakit: 2. hafta alınan çek (ciro edilen girmez)
+  ✓ nakit: sonrası USD alacak kurla
+  ✓ nakit: en düşük nokta vadesi geçmiş satırı (bugün beklenen borç)
+  ✓ nakit: vadesi geçenler katılmayınca 1. hafta birikimli ve en düşük
+  ✓ nakit: aylık dönemler
+  ✓ maliyet: devam eden — plan adedi (10) üzerinden
+  ✓ maliyet: tamamlanan — stoğa giren 4 çift, fire + reçete dışı tutkal
+  ✓ maliyet: kalem ayrıntısı (farka göre)
+  ✓ maliyet: yalnız tamamlananlar
+── finans ek testi temiz ──
+  ✓ sıra: Kesim → Boya* → Temizleme* → Saya → Ütü* (eski tek kimlik) → Montaj
+  ✓ ara adımların kimliği ve carisi
+  ✓ ara sırası asılın arasında
+  ✓ aynı ara proses iki yerde → tek adım
+  ✓ reçetesiz → tek 'Üretim' adımı
+  ✓ araProsesIdleri: dizi ve tek kimlik
+  ✓ araProsesCiftleri
+── ara proses testi temiz ──
+  ✓ aynı hammadde, en son karar
+  ✓ başka hammadde: bu hammaddede bulunan en son karar (Taba yok → Kahve)
+  ✓ başka hammaddenin kararı (renk bu hammaddede var)
+  ✓ kombinasyon pozisyonu: 'Kırmızı' → Bordo, 'Bej' → Krem
+  ✓ değişken ambalaj hafızada yok
+  ✓ kayıt yoksa boş
+  ✓ satır pozisyon rengi
+── geçmiş renk testi temiz ──
+Renksiz / bedensiz kuralı
+  ✓ Standart/Standart renksiz ve bedensiz
+  ✓ boş/boş renksiz ve bedensiz
+  ✓ hiç varyant yok: renksiz ve bedensiz
+  ✓ renksiz ama bedenli
+  ✓ renkli ama bedensiz
+  ✓ gerçek renk varsa renksiz değil (yer tutucu satır olsa da)
+  ✓ ürün yoksa false
+Stok eşleşmesi ("Standart" ↔ "")
+  ✓ reçetenin Standart satırı boş kayıtlı stoğu buluyor
+Oran önceliği
+  ✓ açma anahtarı
+  ✓ varsayılan mamul / diğer
+  ✓ Tanımlarda yoksa %20
+  ✓ ürün kartındaki oran varsayılanı ezer
+  ✓ satırda seçilen her şeyi ezer (0 dahil)
+  ✓ satırda yoksa ürünün
+Hesap ve döküm
+  ✓ kuruş yuvarlama
+  ✓ oran bazında döküm
+fisYaz
+  ✓ KDV'li: tutar dahil, matrah/oran/KDV ayrı, birim fiyat hariç; USD satır TL matrah üstüne
+  ✓ oran taşımayan kalem eskisi gibi
+  ✓ sipariş yolu: birim fiyat KDV'den önce (tutar/miktar)
+Algoritmalar
+  ✓ normalleştirme
+  ✓ geçerli VKN
+  ✓ son hanesi bozuk VKN
+  ✓ VKN 10 hane değilse
+  ✓ geçerli TCKN
+  ✓ bozuk TCKN (10. / 11. hane, 0 ile başlayan)
+Vergi No alanı
+  ✓ boş
+  ✓ VKN
+  ✓ TCKN
+  ✓ bozuk VKN mesajı
+  ✓ harf (eski kayıtta dairesiyle tek kutu)
+  ✓ hane sayısı
+  ✓ TCKN alanı
+Mükerrer
+  ✓ aynı VKN (boşluklu kayıt)
+  ✓ TCKN alanındaki numara da
+  ✓ kendisi sayılmaz
+  ✓ boş numara eşleşmez
+  ✓ uyarılar: hatalı + mükerrer ayrı ayrı
+  ✓ uyarılar: temiz
+  ✓ uyarılar: hatalı
+Kaydedilen biçim
+  ✓ geçerli numara yalın rakam
+  ✓ geçersiz olduğu gibi (kırpılmış)
+Gerçek fiş yazımından
+  ✓ stok hareketinde fiyat yok (hatanın kökü)
+  ✓ KDV'siz: gelir = tutar
+  ✓ KDV'li: gelir = matrah (cari tutarı 240)
+  ✓ USD satır: cariye çevrilmiş TL
+Cari ayağı yoksa
+  ✓ stoktaki fiyat, yoksa 0 + sayılır
+Eksik kur uyarısı (v1.538.0)
+  ✓ kuru olmayan para birimi raporlanır
+  ✓ kur varsa uyarı yok, tutar çevrilir
+Defter seçimi (v1.543.0)
+  ✓ Tümü: hepsi
+  ✓ Genel: Genel satış + Muhasebe/Genel gider, Resmi işçilik yok
+  ✓ Resmi: Resmi satış + işçilik + Muhasebe gideri
+  ✓ işçilik defteri ayarı: yoksa Genel, geçersizse Genel
+  ✓ fişin defteri: cari ayağından; yoksa null; Muhasebe öncelikli
+Yardımcılar
+  ✓ 3 ay önce (ay sonu taşması)
+  ✓ gün kuru: o gün ya da öncesi en yakın
+Son 3 ay ortalaması
+  ✓ miktar ağırlıklı (10×100 + 30×80)/40 = 85; eski ve başka renk yok
+  ✓ kaynak yazısı
+  ✓ boy ayrı
+  ✓ reçetede 'Tüm Bedenler' boy sayılmaz
+  ✓ hepsi USD → USD ortalama (10×2 + 30×3)/40 = 2,75 $, TL = 110
+3 aydan eski son alış
+  ✓ 64 ₺ / 32 = 2 $ → bugün 80 ₺
+  ✓ o günün kuru yoksa olduğu gibi, kaynakta yazar
+  ✓ rapor tarihinden sonraki alış sayılmaz
+Alış yoksa eski davranış
+  ✓ alışı olmayan renk → kart
+  ✓ bağlam yok → kart (eski çağrılar)
+  ✓ sonAlisMaliyeti alış yoksa null
+Kâr/zarar maliyeti
+  ✓ reçeteli mamul: 2 × 0,5 × 85 = 85 (işçilik hariç); reçetesiz: 2 × 60 = 120
+Taslak fişten
+  ✓ satırlar: ad, miktar, birim kodu, matrah, oran, KDV (peşin tahsilat satırı yok)
+  ✓ toplam = cariye yazılan
+  ✓ senaryo cari kartından (mükellef → Temel), seri, önizleme no
+  ✓ eksiksiz: engel yok, uyarı yok
+Eksikler
+  ✓ KDV'siz fiş engel
+  ✓ mükellefiyet bilinmiyor → senaryo engeli
+  ✓ mükellef değil → e-Arşiv serisi + e-posta uyarısı
+  ✓ alıcı: hatalı vergi no, daire, il
+  ✓ satıcı daire + geçersiz seri
+  ✓ %0 KDV → istisna kodu engeli, kod girilince kalkar
+  ✓ 7 gün kuralı uyarısı
+  ✓ engel var mı
+Numara ve kimlik
+  ✓ 16 karakter biçim
+  ✓ seri geçerliliği
+  ✓ sıra seri+yıl içinde, taslaklar (numarasız) sayılmaz
+  ✓ ETTN UUID v4
+  ✓ ticari profil Tanımlar'dan
+UBL-TR XML
+  ✓ profil
+  ✓ numara
+  ✓ TR1.2
+  ✓ ETTN
+  ✓ satıcı VKN
+  ✓ alıcı unvan kaçışlı
+  ✓ toplam KDV
+  ✓ %10 alt toplam
+  ✓ ödenecek
+  ✓ satır birimi
+  ✓ KDV kodu
+  ✓ yazıyla
+  ✓ fiş notu
+  ✓ satır sayısı
+  ✓ TRY faturada kur yok
+  ✓ öğe sırası şemaya uygun
+  ✓ TCKN'li alıcı: şema ve ad/soyad, vergi dairesi zorunlu değil
+  ✓ döviz: USD belge, kur 40
+  ✓ belge PB
+  ✓ kur
+  ✓ USD tutar
+  ✓ yazıyla USD
+  ✓ taslakta seçilen kur kullanılır
+Birim ve yazıyla
+  ✓ birim kodları
+  ✓ tutar yazıyla (çek bordrosuyla aynı yardımcı)
+Faturalı fiş kilidi (v1.504.0)
+  ✓ numaralı fatura → engel, hiçbir şey değişmez
+  ✓ taslak (numarasız) engel değil
+  ✓ iptal edilmiş fatura engel değil
+  ✓ faturalar verilmeyen eski çağrı
+  ✓ kolisiz: 16 talep, 16 serbest → açık 0
+  ✓ kendi kolisinde 16 → açık 0 (önce 16'ydı), serbest 0
+  ✓ S1'in kolisi S2'nin açığını kapatmaz
+  ✓ koli siparişin kalanını aşarsa yalnız kalan kadar
+  ✓ aşan kısım başka siparişe sayılmaz
+  ✓ sipariş no'suz ama carisi belli koli içerikten çözülür
+  ✓ hiç çözülemeyen (sipariş ve cari yok) koli açığı kapatmaz — belirsiz satırında, serbest sayılmaz
+  ✓ sevk edilmiş koli sayılmaz
+  ✓ görselsiz ürün için paket üretilmiyor
+  ✓ kapak boşaltıldı
+  ✓ alan duruyor, sadece boş
+  ✓ diğer alanlar korundu
+  ✓ yerel kayıt küçüldü
+  ✓ görseller geri geldi
+  ✓ haritasız birleştirme çökmez
+  ✓ bulut hali ezilmiyor
+  ✓ ilk seferde hepsi yazılıyor
+  ✓ silinecek yok
+  ✓ değişmeyen görsel yeniden yazılmıyor
+  ✓ yalnız değişen yazılıyor
+  ✓ yetim anahtar siliniyor
+  ✓ görselsiz ürün null
+  ✓ boş renk görseli saklanmıyor
+
+── görsel deposu testi temiz ──
+  ✓ hareketsiz üründe tüm miktar açık
+  ✓ kısmen açıklanmış ürün
+  ✓ tam açıklanmış üründe fark yok
+  ✓ hareket fazlaysa açılış eksi
+  ✓ yalnız açığı olan iki ürüne yazıldı
+  ✓ ürün başına TEK fiş numarası
+  ✓ fiş numarası var
+  ✓ kaynağı Açılış
+  ✓ dokunulmayan ürün aynı nesne
+  ✓ miktarlar değişmedi
+  ✓ açık sıfırlandı
+  ✓ ikinci çağırı hareket üretmiyor
+  ✓ açık listesi iki satır
+  ✓ satır ürünü tanımlıyor
+  ✓ varyantlar aynı fişe bağlı
+  ✓ varyant başına bir hareket
+
+── açılış fişi testi temiz ──
+1. ciro hareketi silinir
+  ✓ engel yok
+  ✓ ciro hareketi silindi
+  ✓ çek SİLİNMİYOR
+  ✓ çek portföye döndü
+  ✓ geçmiş iki satır
+  ✓ ilk satıra dokunulmadı
+  ✓ geri alma satırı geçişi anlatıyor
+  ✓ hangi satırın geri alındığı kimlikle bağlı
+  ✓ geri alma anı ve kullanıcı
+  ✓ çağırana bildirildi
+  ✓ girdi değiştirilmedi
+  ✓ yeniden ciro edilebilir
+  ✓ geri alınmış ciro silme kilidini tutmaz
+  ✓ sonra giriş hareketi silinebilir
+  ✓ çek girişiyle birlikte gider
+2. işlem görmüş çekin girişi silinmez
+  ✓ engel çek-işlemde
+  ✓ HİÇBİR ŞEY DEĞİŞMEDİ — cariler
+  ✓ HİÇBİR ŞEY DEĞİŞMEDİ — çekler
+  ✓ silinen yok
+  ✓ mesaj ciro fişini söylüyor
+  ✓ mesaj alıcı cariyi söylüyor
+  ✓ tahsildeki çekin girişi de kilitli
+  ✓ mesaj aşamayı söylüyor
+  ✓ temiz çekte engel yok
+  ✓ temiz çek girişiyle gider
+  ✓ kimliksiz eski çekte de kilit
+3. kilit yardımcısı
+  ✓ giriş hareketi kilitli
+  ✓ ciro hareketi kilitli değil
+  ✓ ilgisiz hareket kilitli değil
+4. kenar durumlar
+  ✓ portföydeki çeke dokunulmuyor
+  ✓ eski biçim ciro geri dönüyor
+  ✓ ciro alanları temizlendi
+5. iade
+  ✓ alınan çekin iadesi ÖDEME, Borç
+  ✓ tutar ve birim girişin aynası
+  ✓ çeke bağlı ve fişli
+  ✓ dövizli girişte iade aynı dövizde
+  ✓ giriş + iade bakiyeyi sıfırlıyor
+  ✓ şahsi çekin iadesi TAHSİLAT, Alacak
+  ✓ carisiz çekte hareket yok
+  ✓ iadeli çekin girişi kilitli
+  ✓ mesaj iade fişini ve yolu söylüyor
+  ✓ iade fişi silinince çek portföye döner
+  ✓ geri alma satırı
+  ✓ tahsilden iade geri alınınca Tahsilde
+6. tahsil
+  ✓ alınan çekin tahsili hesaba GİRİŞ
+  ✓ cari yok — borç çek alınırken kapandı
+  ✓ şahsi çekin tahsili hesaptan ÇIKIŞ
+  ✓ tahsil çekin defterinde
+  ✓ hareket doğru bankaya, en üste
+  ✓ diğer hesaplara dokunulmadı
+  ✓ girdi değişmedi
+  ✓ tahsil satırı hesap bağını taşıyor
+  ✓ banka hareketi silinince Tahsilde
+  ✓ geri alma satırı
+  ✓ ilgisiz hareket çeke dokunmuyor
+  ✓ tahsil edilmiş çekin girişi kilitli
+  ✓ mesaj hesabı ve yolu söylüyor
+  ✓ tahsil geri alınınca kilit Tahsilde aşamasıyla sürüyor
+
+── çek bağı testi temiz ──
+1. düz satırlar
+  ✓ satış: her kalem aşamalarına bölünür, alış dışarıda
+  ✓ cari adı çözüldü
+  ✓ kalan ve tutar hesaplandı
+  ✓ planlama tipi ve referansı
+  ✓ alış tarafı ayrı, aşaması 'bekleniyor'
+1b. resim: renk resmi varsa o, yoksa kapak
+  ✓ renk resmi / kapak / yok
+  ✓ resimde arama yapılmıyor
+  ✓ gruplamada ilk resim
+  ✓ matriste resim anahtar değil, satırda ilk resim
+2. süzgeç
+  ✓ metin eşit (büyük/küçük harf duyarsız)
+  ✓ sayı büyük
+  ✓ tarih sonrası
+  ✓ iki süzgeç VE
+  ✓ boş değerli süzgeç yok sayılır
+  ✓ tanınmayan alan yok sayılır
+  ✓ dolu/boş işlemleri
+2b. serbest arama
+  ✓ metin sütunlarında arar, harf duyarsız
+  ✓ aşama ve planlama metninde de arar (planlanmamış üç kalemin dört satırı)
+  ✓ sayıda aramaz
+  ✓ boş arama hepsini bırakır
+  ✓ hesapta arama süzgeçten önce
+2c. sütun aramaları
+  ✓ metin sütunu içerir
+  ✓ iki sütun birden (VE)
+  ✓ sayı eşit
+  ✓ sayı büyük
+  ✓ sayı aralık
+  ✓ küçük eşit, virgüllü
+  ✓ boş kutu süzmez
+  ✓ anlaşılmayan sayı girdisi hiçbir satırı geçirmez
+  ✓ bilinmeyen sütun yok sayılır
+  ✓ sayı koşulu: boş → null
+  ✓ tarih kutusu gün.ay.yıl anlıyor
+  ✓ tarih kutusu yıl olmadan ay.gün
+  ✓ tarih kutusu ISO da olur
+  ✓ gruplu raporda sütun araması satırlara uygulanır
+3. gruplama
+  ✓ dört grup (ürün·renk·aşama)
+  ✓ aşama miktarı toplandı
+  ✓ metin sütununda farklı değerler sayıldı
+  ✓ tek değerli metin olduğu gibi
+  ✓ gruplama yoksa satırlar aynen
+4. hesap: süz + grupla + sırala + toplam
+  ✓ gruplama alanları başa alınır
+  ✓ süzülüp gruplandı, azalan
+  ✓ toplam satırı
+  ✓ ham satır sayısı
+  ✓ karışık para biriminde tutar toplanmıyor
+  ✓ sıralama artan
+  ✓ bilinmeyen sütun ve grup atlanır
+4b. kalem bazlı sayılar aşama satırlarında BİR kez sayılır
+  ✓ kalem iki aşama satırı
+  ✓ grupta miktar ve tutar bir kez, aşama miktarı toplam
+  ✓ gruplamasız toplam satırında da bir kez
+4c. tutarlar ve toplanmayan birim fiyat
+  ✓ kalem tutarları
+  ✓ toplamda birim fiyat YOK, tutarlar kalem başına bir kez, aşama tutarı her satır
+  ✓ grupta birim fiyat toplanmıyor, tek değer olduğu gibi
+5. üretim aşama dağılımı — kullanıcının örneği
+  ✓ aşamalar
+  ✓ sipariş satırları — kullanıcının örneği
+  ✓ aşama satırları prosesini taşıyor (ikon için)
+  ✓ aşama miktarları sipariş toplamını veriyor
+  ✓ hurda ayrı satır, sağlam akıyor
+  ✓ prosessiz üretim
+  ✓ satın alma: teslim alınan ve yolda
+6. matris — kullanıcının örneği: 36 kesimde, 37-38 bitmiş
+  ✓ matris açık, bedenler sütun
+  ✓ aşaması farklı beden AYRI satır, aynı olanlar TEK satır
+  ✓ anahtar sütunlar beden dışındaki metinler
+  ✓ diğer sayısal sütun kalem başına bir kez
+  ✓ beden toplamları ve genel toplam
+  ✓ gruplama varsa anahtar gruplama alanları
+  ✓ aşama gruplarına dağılan kalemin genel toplamı bir kez
+  ✓ liste gruplamasında da genel toplam bir kez
+  ✓ aşama seçili değilse TEK satır
+  ✓ hücrede aşama dökümü (prosesiyle)
+  ✓ hücre toplamları ve satır toplamı
+  ✓ aynı bedende iki aşama → hücrede iki satır
+  ✓ matris kapalı → satır düzeni
+
+── rapor testi temiz ──
+  ✓ yakalar — A: set sonrası okuma
+  ✓ yakalar — A: hook'a d ile gelen state
+  ✓ yakalar — A: iç içe callback'te okuma
+  ✓ yakalar — B: await sonrası okuma
+  ✓ yakalar — B: try içindeki return hata yolunda atlanır
+  ✓ yakalar — B: catch'te geri alma
+  ✓ yakalar — C: useCallback dizisinde state yok
+  ✓ yakalar — C: dizide olmayan başka useCallback (v1.406 hatası)
+  ✓ yakalar — C: hook'tan dönen fonksiyon
+  ✓ yakalar — C/efekt: zamanlayıcıda eski fonksiyon (bağlantı gelince veri kaybı)
+  ✓ yakalar — C/efekt: saklanan onClick (başlık Kaydet)
+  ✓ yakalar — C/efekt: await sonrası
+  ✓ yakalar — T: bağımlılık dizisinde aşağıda tanımlı ad
+  ✓ geçer — C/efekt: senkron tetikleyici (bilinçli eksik)
+  ✓ geçer — C/efekt: ref üzerinden güncel fonksiyon
+  ✓ geçer — C: tam bağımlılık
+  ✓ geçer — C: setter, ref ve sabit ifade dizide aranmaz
+  ✓ geçer — C: modül düzeyi ad
+  ✓ geçer — C: ölü koddaki okuma
+  ✓ geçer — yeni değer değişkende
+  ✓ geçer — fonksiyonlu set
+  ✓ geçer — if / else dışlayan dallar
+  ✓ geçer — set sonrası return
+  ✓ geçer — yerel gölge değişken
+  ✓ geçer — await ÖNCESİ okuma
+  ✓ geçer — ölü kod (return sonrası)
+  ✓ geçer — gerekçeli muafiyet
+  ✓ geçer — setter'ın kendisi
+  ✓ gerekçesiz muafiyet geçmez
+  ✓ temiz etiket: 4 seviye × 2 yön doğru okunuyor
+  ✓ iyi kare (keskin, az gürültü): okuma %100 (en az %97)
+  ✓ orta kare (hafif bulanık, gölgeli): okuma %94 (en az %80)
+  ✓ kötü kare (bulanık, gürültülü): okuma %6 (en az %0)
+  ✓ YANLIŞ OKUMA: 0 (1800 karede) — sıfır olmalı
+  ✓ barkodsuz 2000 rastgele çizgi deseninden kod çıkmıyor (çıkan: 0)
+── code128 çözücü testi temiz ──
+son alış fiyatları
+  ✓ yalnız alış fişleri, en yeni önce, kimlikle (satırdaki ad küçük harfli olsa da; kimliksiz 777 GİRMEZ)
+  ✓ renge göre
+  ✓ sınır
+  ✓ çevrimli alışta kalemin kendi birimi
+  ✓ bilinmeyen ürün → boş
+  ✓ AD METNİ verilirse boş (adla eşleştirme yok)
+  ✓ kimliksiz satır ürün kartında ayrıca listelenir (bağlanmadan)
+  ✓ boş ad → boş
+
+── son alış testi temiz ──
+numara normalize
+  ✓ 05xx → 905xx
+  ✓ 5xx → 905xx
+  ✓ +90 korunur
+  ✓ 00 90 korunur
+  ✓ boş → boş
+özet metni ve bağlantı
+  ✓ başlık, cari, matris satırları
+  ✓ toplam ve not
+  ✓ WhatsApp önce whatsapp numarası
+  ✓ whatsapp yoksa telefon
+  ✓ numara yoksa numarasız bağlantı
+çıktı HTML (matris)
+  ✓ firma, sipariş no, cari
+  ✓ beden sütunları
+  ✓ ürün+renk satırı (2 grup)
+  ✓ model bloğu bir kez, resim hücresi iki renk + başlık + toplamı kapsıyor
+  ✓ model toplamı: beden beden (13, 6) ve 19 çift
+  ✓ durum sütunu yok
+  ✓ genel toplam adet
+  ✓ tek renkli modelde Toplam satırı yok
+  ✓ tutar dolar (400 + 81 = 481)
+  ✓ HTML kaçışı
+
+── sipariş çıktısı testi temiz ──
+önizleme
+  ✓ fişler, alış, üretim, koli, ayrılan
+  ✓ işlem görmüş → iptal
+  ✓ önizleme hiçbir şeyi değiştirmez
+iptal
+  ✓ fiş hareketi SİLİNMEDİ, miktar aynı, bağ koptu
+  ✓ stok miktarı değişmedi
+  ✓ cari hareketi (tutar) aynı, bağ koptu
+  ✓ mamul girişinin 'bu satış için' zinciri boşaldı
+  ✓ başka siparişin hareketine dokunulmadı
+  ✓ sipariş İptal durumunda kalıyor (silinmedi)
+  ✓ alış DEVAM: durum aynı, zincir ve bu siparişin rezervasyonu kalktı, diğerininki duruyor
+  ✓ SAT-1001 ('SAT-10' ile başlıyor) etkilenmedi
+  ✓ üretim DEVAM: zincir boş, not işaretli
+  ✓ koli duruyor, siparişsiz
+  ✓ hammadde rezervasyonu kalktı (diğer sipariş duruyor)
+  ✓ fiş defteri: kayıt ve kopyası bağsız
+serbest stok
+  ✓ önce: 6 çift kolide, serbest 0 · sonra: kolide 0, serbest 6, talep 0
+boş sipariş → silme
+  ✓ bağı olmayan sipariş işlem görmemiş sayılır
+yalnız fiş girişi iptale zorlar (v1.544.0)
+  ✓ fişsiz, satışa bağlı alış → silinebilir (bağ var ama bilgi)
+  ✓ silmede de satışın planlaması boşalıyor, alış iptale dönmüyor
+  ✓ planlanmış ama fişsiz satış → silinebilir
+  ✓ teslim alınmış (karşılanan) → iptal
+  ✓ fiş hareketi varsa → iptal
+mevcut yetim hareketler
+  ✓ silinmiş siparişe bağlı olanlar bağsız, miktar/tutar aynı; var olana dokunulmadı
+
+── sipariş iptal testi temiz ──
+  ✓ kayıt yoksa kodun sırası ve varsayılan genişlik
+  ✓ kayıtlı sıra, genişlik, gizli; kodda olmayan blok yok sayılır; yeni blok sona
+  ✓ gizlenemez blok gizlenmez, geçersiz genişlik varsayılana döner
+  ✓ aynı blok iki kez kayıtlıysa bir kez
+serbest genişlik (v1.528.0)
+  ✓ 1–12 arası sayı geçerli; 0, 13, kesirli ve yazıyla sayı varsayılana döner
+  ✓ sütun: ad → sayı, sayı → sayı, geçersiz → 12
+  ✓ çekerken 4/6/12 adıyla yazılır
+  ✓ taşı: c → a'nın yerine
+  ✓ taşı: a → c'nin yerine
+  ✓ taşı: bilinmeyen hedef → değişmez
+boyut ayarı
+  ✓ geçerli değerler korunur, geçersiz → normal
+  ✓ boş → hepsi normal
+
+── ekran düzeni testi temiz ──
+  ✓ otomatik tahsilat açıklaması tamamen düşer
+  ✓ otomatik ödeme açıklaması tamamen düşer
+  ✓ elle yazılan not kalır
+  ✓ carisiz serbest açıklama aynen
+  ✓ kur bilgisi kalır
+  ✓ tip + kur parantezi kalır (v1.537.0)
+  ✓ boş → boş
+
+── kasa açıklama testi temiz ──
+  ✓ ilk çağrı gönderdi
+  ✓ iki alıcı, tek e-posta
+  ✓ gönderim kaydı yazıldı
+  ✓ ikinci çağrı aynı gün göndermez
+  ✓ satış fişi raporda
+  ✓ kasa gün sonu bakiyesi
+  ✓ cari bakiye (satış 500 − tahsilat 300)
+  ✓ Deri tek satır, son alış fiyatıyla
+  ✓ Bot tek satır, kart fiyatıyla
+  ✓ renk/beden sütunu yok
+  ✓ ek dosya HTML
+  ✓ özet metinde stok tutarı
+  ✓ saat gelmeden göndermez
+  ✓ otomatik kapalıyken göndermez
+  ✓ yanlış anahtar reddedilir
+  ✓ deneme gönderir, kayıt yazmaz
+  ✓ denetim işlevi yokken bölüm yok
+  ✓ denetim bölümü: 3 sorun
+  ✓ kural sonrası fişsiz satır, satırsız fiş, tutar farkı, iptal listesi
+  ✓ özet metinde sorun
+  ✓ temiz denetim: eski fişsiz satır sorun sayılmaz
+birim-gun-sonu-sunucu: tamam
+  ✓ kalıp+bıçak darboğaz × makine adedi
+  ✓ bıçak 38'de daha yavaş
+  ✓ kalıpta olmayan beden eksik
+  ✓ kalıpsız makine kendi hızı
+  ✓ bağsız proses eksik
+  ✓ iş yükü
+  ✓ eleman günlük saat (mola düşer)
+  ✓ gece vardiyası
+  ✓ 3 pres, 1 bıçak → aynı anda tek pres
+  ✓ bıçak adedi boş → 3 preste ortak
+── kapasite testi temiz ──
+  ✓ Kesim kuyruğu: verilen ve biten üretim hariç
+  ✓ Saya: hazır olan/olmayan
+  ✓ ekle sırası dizi sırasıyla
+  ✓ kaydırınca sıra + birikimli gün
+  ✓ bitiş: 1 gün bugün, 3 gün çarşamba
+  ✓ cumartesiden 2 gün → pazartesi
+  ✓ personel kuyruğu ayrı ve kişinin hızıyla
+  ✓ çıkar
+── proses planlama testi temiz ──
+P1. 8 çift, Kesim'de 3 çift verilmiş (açık)
+  ✓ Kesim kalan 5 (38:2, 39:3), açık iş 3 ayrı, kısmi
+  ✓ emir Kesim kuyruğunda KALIYOR (eskiden tek atama → kuyruktan düşüyordu)
+  ✓ açık iş listesi: kime, kaç çift
+  ✓ yük kalan 5 çiftten: 5 saat (toplam emirden 8 değil)
+  ✓ personel kapasitesiyle de kalandan: 5 saat
+P2. Kesim'de 3 çift teslim alınmış, 5 verilmemiş
+  ✓ Kesim kalan 5
+  ✓ Saya kalan 8, hazır değil, 3 çift kısmen hazır
+  ✓ Saya'da 2 verilince: kalan 6, açık 2, kısmen hazır 1
+P3. Kesim'de 1 hurda
+  ✓ Saya hedefi 7, bekleyen 7 (38:3), kısmi değil
+P4. Saya'dan Kesim'e 1 tamir dönüşü, tamir işi yok
+  ✓ Kesim: tamir bekliyor 1, kalan adede eklenmez (0)
+  ✓ tamir bekleyen adım kuyrukta görünür (kalan 0)
+  ✓ tamir işi açılınca tamir bekleyen 0 → kuyruktan düşer
+P5. Adım tamamlandı işaretli, teslim kaydı 8'in 5'i
+  ✓ kalan 0 + kesin değil nedeni; kuyrukta yok
+P6. Akışı kurulmamış emir
+  ✓ hiçbir proses kuyruğunda yok (bugünkü davranış korunur)
+P7. Planlı emirde kısmi iş verilir
+  ✓ plan satırı kalır; süre 8 → 5 saat (kalan adetle)
+  ✓ tamamı verilince planlanan listeden düşer (plan kaydı üretimde kalır)
+P8. Eşitlik — Proses Planlama kalan adedi × reçete = 056 yeniIs (aynı yardımcı)
+  ✓ P1 açık 3: Kesim kalan×2 = deri yeniIs, Saya kalan×1 = iplik yeniIs
+  ✓ P2 teslim 3: Kesim kalan×2 = deri yeniIs, Saya kalan×1 = iplik yeniIs
+  ✓ P3 hurda 1: Kesim kalan×2 = deri yeniIs, Saya kalan×1 = iplik yeniIs
+  ✓ fazla teslim: Kesim kalan×2 = deri yeniIs, Saya kalan×1 = iplik yeniIs
+Eski (beden dağılımı olmayan) emir — eski kural korunur
+  ✓ atama yok → toplam adet kuyrukta + neden
+  ✓ atama var → kuyruktan düşer (izlenemez)
+── proses kuyruğu testi temiz ──
+  ✓ alım ayında 1 aylık pay
+  ✓ alımdan önceki ay 0
+  ✓ 24. ay (Eylül 2028) son pay
+  ✓ süre bitince 0
+  ✓ yıllık aralık 3 ay (Eki-Ara)
+  ✓ dönem amortismanı kart kart (USD kurla)
+  ✓ ürün payı
+  ✓ bağsız ürüne pay yok
+── demirbaş testi temiz ──
+  ✓ hafta Pzt–Paz
+  ✓ ay gün sayısı
+  ✓ elle hedef
+  ✓ kapasiteden hedef
+  ✓ Kesim haftalık: gerçekleşen/hurda/bekleyen/hedef(6 iş günü)/oran
+  ✓ Saya personelde
+  ✓ personel gün gün
+  ✓ açık üretimler (biten hariç) ve Kesim ✓
+  ✓ biten üretim = son proseste teslim (u1 Saya bitmedi, u3 Kesim son adım)
+  ✓ günlük yalnız o gün
+── üretim raporu testi temiz ──
+  ✓ Kesim verilmeden Saya'ya akış yok
+  ✓ Kesim kısmen teslim → Saya'ya o kadar
+  ✓ iki ara proses art arda da şeffaf
+  ✓ ilk adım siparişin tamamı
+  ✓ denetim bozuğu bulur, doğruyu bulmaz
+── adım kuralı testi temiz ──
+── doğrulama
+  ✓ geçerli (TRY ↔ TRY, 1000)
+  ✓ geçerli metin tutar '250,5'
+  ✓ karşı cari yok → ret
+  ✓ ilk cari yok → ret
+  ✓ aynı cari → ret
+  ✓ geçersiz tutar "" → ret
+  ✓ geçersiz tutar "0" → ret
+  ✓ geçersiz tutar 0 → ret
+  ✓ geçersiz tutar -5 → ret
+  ✓ geçersiz tutar "-5" → ret
+  ✓ geçersiz tutar "abc" → ret
+  ✓ geçersiz tutar null → ret
+  ✓ geçersiz tutar null → ret
+  ✓ geçersiz tutar null → ret
+  ✓ geçersiz tutar undefined → ret
+  ✓ TRY → USD farklı para birimi → ret, kur dönüşümü yok
+  ✓ USD → TRY de ret
+  ✓ USD ↔ USD geçer
+  ✓ para birimi yazılmamış cari TRY sayılır (TRY ile geçer, USD ile ret)
+── satırlar ve bakiye
+  ✓ Ödeme: ilk cari Ödeme/Borç, karşı Tahsilat/Alacak
+  ✓ iki satır aynı tutar, para birimi, şekil Virman
+  ✓ karşılıklı bağ (virmanKarsiCariId)
+  ✓ Tahsilat: ilk cari Tahsilat/Alacak, karşı Ödeme/Borç
+  ✓ bakiye: A +1000 − 250 = 750, B −750 (toplam 0)
+── cari-virman: 24 geçti, 0 kaldı ──
+sürüm karşılaştırma
+  ✓ yeni yama
+  ✓ aynı sürüm
+  ✓ eski sürüm
+  ✓ iki haneli ara sürüm (metin karşılaştırması burada yanılırdı)
+  ✓ ters yön
+  ✓ eksik hane
+  ✓ boş değer
+
+── sürüm testi temiz ──
+gün sonu gruplaması · ürün kimliği
+■ 1 · Aynı adlı iki AYRI kart (İKİZ KART t1 3 × 100, t2 5 × 200) ayrı satırda kalır
+  ✓ 1a · HTML / e-posta + ekran · fiş bölümü: İKİZ KART İKİ satır (tutar 300 ₺ ve 1.000 ₺; tek satırda toplanmaz)
+  ✓ 1b · Diğer stok hareketleri: İKİZ KART İKİ satır (3 ve 5)
+  ✓ 1c · Excel Fişler: İKİZ KART İKİ satır (300 / 1000)
+  ✓ 1d · Excel Stok hareketleri: İKİZ KART İKİ satır
+  ✓ 1e · HTML metninde İKİZ KART satırları: fiş 2 + stok hareketi 2 + gün sonu stok 2 = 6
+■ 2 · Kart yeniden adlandırılınca: toplamlar ve satır sayıları aynı, görünen ad güncel
+  ✓ 2a · bütün bölümlerin toplamları / tutarları ve satır sayıları değişmedi (HTML + Excel)
+  ✓ 2b · görünen adlar GÜNCEL (eski ad hiçbir bölümde yok)
+  ✓ 2c · Üretim — stok hareketleri: güncel ad, toplam 4 (HTML ve Excel)
+  ✓ 2d · Üretim — proses atamaları: model adı kimlikten GÜNCEL (üretim kaydındaki kopya 'DENEME ÜRÜN' değil)
+■ 3 · 1.744.83 öncesi kayıt (cari satırında urunId yok)
+  ✓ 3 · eski kayıtta da (ad değişikliği sonrası) bölümler aynı
+■ 4 · İki kimliksiz aynı adlı satır (biri satır kimlikli, biri kimliksiz) — tahmin yok, ayrı satır, işaretli
+  ✓ 4a · HTML / e-posta + ekran: İKİ ayrı satır (20 ₺ / 2 metre, 60 ₺ / 3 metre), ikisi de 'ürün bağı doğrulanamadı'
+  ✓ 4b · Excel Fişler: İKİ ayrı satır (20 / 60), işaretli
+  ✓ 4c · HTML metninde işaret iki kez
+■ 5 · Karışık: aynı adlı GERÇEK kart (kimlikli 4 × 30) + iki kimliksiz satır — kimliksizler karta katılmaz
+  ✓ 5a · HTML: kimlikli 'ESKİ KUMAŞ' 120 ₺ / 4 metre AYRI; iki kimliksiz ayrı ve işaretli (toplam 3 satır)
+  ✓ 5b · Excel: aynı üç satır
+  ✓ 5c · kart adı değişince: kimlikli satır 'Eski Kumaş Yeni' 120 ₺; kimliksizler değişmeden ayrı ve işaretli
+TAMAM
+✓ SQL 40P01/40001: aynı gövdeyle en çok iki tekrar; AT001 kalıcı ret tek deneme
+ürün adı değişikliği · yeni kod
+  önce: {"sonAlis":[["h1",[5,7]],["t1",[100]],["t2",[200]]],"maliyet":[["h1",5.5714],["t1",100],["t2",200]],"gunSonuFiyat":[["h1",5,true],["t1",100,true],["t2",200,true]]}
+
+■ 0 · Ad değişmeden önce doğru mu (aynı fişte farklı fiyatlı iki satır, aynı adlı iki kart)
+  ✓ 0a · son alış: DENEME HAMMADDE [5, 7]; İKİZ KART t1 yalnız [100], t2 yalnız [200] (adla eşleşince ikisi de [100, 200])
+  ✓ 0b · maliyet (son 3 ay, miktar ağırlıklı): h1 (10×5 + 4×7) / 14 = 5,5714; t1 100; t2 200
+  ✓ 0c · fiş satırları ortak hareket kimliğiyle: her satır KENDİ fiyatı ve tutarıyla (10 × 5 = 50, 4 × 7 = 28; 2 × 50, 1 × 60)
+  sonra: {"sonAlis":[["h1",[5,7]],["t1",[100]],["t2",[200]]],"maliyet":[["h1",5.5714],["t1",100],["t2",200]],"gunSonuFiyat":[["h1",5,true],["t1",100,true],["t2",200,true]]}
+
+■ 1 · Ad değişikliğinden sonra DEĞİŞMEMESİ gerekenler
+  ✓ 1a · kart / varyant kimlikleri aynı
+  ✓ 1b · stok miktarları aynı
+  ✓ 1c · fiş toplamları aynı
+  ✓ 1d · cari bakiyeleri aynı
+  ✓ 1e · reçete bağı aynı (kimlikle: h1)
+  ✓ 1f · son alış fiyatları aynı
+  ✓ 1g · maliyet aynı
+  ✓ 1h · gün sonu stok alış fiyatı aynı ve son alıştan
+  ✓ 1i · gün sonu stok fiyatı son alıştan (kart fiyatına düşmüyor) ve İKİZ KART'lar ayrı (100 / 200)
+  ✓ 1j · fiş satırları ad değişince de aynı fiyat / tutarla
+
+■ 2 · Gösterim: güncel ad + işlem anındaki ad ayrıca korunur
+  ✓ 2a · gün sonu fiş kalemi GÜNCEL adla (kimlikten)
+  ✓ 2b · işlem anındaki ad ayrıca (cari satırındaki kopya — kayıt DEĞİŞTİRİLMEDİ)
+  ✓ 2c · fiş satırı güncel adla
+  ✓ 2d · cari satırlarındaki ad kopyası olduğu gibi (toplu değişiklik yok)
+
+■ 3 · Kimliği OLMAYAN eski kayıt: tahminle bağ kurulmaz, belirsizlik görünür
+  ✓ 3a · son alış listesine GİRMEZ (999 yok)
+  ✓ 3b · maliyete GİRMEZ
+  ✓ 3c · belirsiz kayıt ayrıca raporlanır (ürün kartında uyarı)
+  ✓ 3d · aynı adlı iki kart: kimliksiz 'İKİZ KART' kaydı hiçbirine bağlanmaz
+
+■ 4 · 1.744.83 ÖNCESİ yazılmış kayıt (cari satırında urunId YOK — canlıdaki SF-261130001 gibi): ortak hareket kimliğiyle çözülür
+  ✓ 4a · eski kayıtlarda urunId gerçekten yok
+  ✓ 4b · fisToplami: urunId'siz eski kayıtta da ad değişikliği sonrası aynı
+  ✓ 4b · bakiye: urunId'siz eski kayıtta da ad değişikliği sonrası aynı
+  ✓ 4b · sonAlis: urunId'siz eski kayıtta da ad değişikliği sonrası aynı
+  ✓ 4b · maliyet: urunId'siz eski kayıtta da ad değişikliği sonrası aynı
+  ✓ 4b · gunSonuFiyat: urunId'siz eski kayıtta da ad değişikliği sonrası aynı
+  ✓ 4b · gunSonuKalemAdlari: urunId'siz eski kayıtta da ad değişikliği sonrası aynı
+  ✓ 4b · gunSonuIslemAdlari: urunId'siz eski kayıtta da ad değişikliği sonrası aynı
+  ✓ 4b · fisSatirlari: urunId'siz eski kayıtta da ad değişikliği sonrası aynı
+  ✓ 4c · stok satırı yoksa (geçmiş sınırı): h1'e bağlanmaz, son alış boş; kimliksiz olarak raporlanır (ad = güncel ad değil → 0; eski adla 2 değil)
+TAMAM
+Hammadde renk / ölçü kullanımı
+  ✓ belirlenmemiş kart ve mamul: yapı yok (bugünkü davranış)
+  ✓ etiket
+  ✓ renksiz kart: renkli varyant yok, renksiz var · renkli kart tersi · eski kart ikisi de
+  ✓ ölçü türü: beden kartında yalnız Beden, boyut kartında yalnız Boyut, ölçüsüzde hiçbiri, eskide hepsi
+  ✓ ölçüsüz varyant: beden/boyut kartında yok
+  ✓ varyant kuralı yalnız kimlik + tür (adı 'Standart' olan gerçek kayıt = renk)
+  ✓ form: renk kullanımı zorunlu (varsayılan yok)
+  ✓ form: renkli + renk yok → ileti; renksiz + renk var → ileti
+  ✓ form: ölçülü seçilip ölçü seçilmemiş → ileti (Standart ölçüsüz kalem açılmaz)
+  ✓ form: geçerli seçimler
+  ✓ form → alanlar
+  ✓ mamul formu denetlenmez
+  ✓ sunucu iletisi ayıklanır (KR124)
+  ✓ başka hata: null
+  ✓ çözülmüş ileti tam gösterilir (KR121)
+  ✓ başka KR kodu (KR094) bu ekranın iletisi sayılmaz
+  ✓ şema: alan varsa snake_case gider, yoksa sütun hiç gönderilmez
+  senaryo tanim-is-sirasi ................. AYNI
+  senaryo bekleyen-birak ................. AYNI
+  senaryo arsiv-goruntu ................. AYNI
+  senaryo mamul-renk-kodlu ................. AYNI
+  senaryo teklif ................. AYNI
+  senaryo uctan-uca ................. AYNI
+  senaryo siparis-planlama-toplu ................. AYNI
+  senaryo uretim-raporu ................. AYNI
+  senaryo demirbas-alim ................. AYNI
+  senaryo proses-planlama ................. AYNI
+  senaryo proses-kismi ................. AYNI
+  senaryo kapasite-tanim ................. AYNI
+  senaryo cari-tipleri-tanim ................. AYNI
+  senaryo kilavuz ................. AYNI
+  senaryo recete-renk-eklendi ................. AYNI
+  senaryo cari-ozel-tip ................. AYNI
+  senaryo kullanici-kisit ................. AYNI
+  senaryo fis ................. AYNI
+  senaryo siparis ................. AYNI
+  senaryo silme ................. AYNI
+  senaryo uretim ................. AYNI
+  senaryo cari-kart ................. AYNI
+  senaryo recete-oneri ................. AYNI
+  senaryo cikis-fisi ................. AYNI
+  senaryo cok-modelli-fis ................. AYNI
+  senaryo onay-duzenleme ................. AYNI
+  senaryo fis-ozet ................. AYNI
+  senaryo cari-bakiye ................. AYNI
+  senaryo gorsel-secici ................. AYNI
+  senaryo hata-paneli ................. AYNI
+  senaryo depo-koprusu ................. AYNI
+  senaryo geri-donus ................. AYNI
+  senaryo son-islemler ................. AYNI
+  senaryo bakiye-renk ................. AYNI
+  senaryo cek-girisi ................. AYNI
+  senaryo paketleme ................. AYNI
+  senaryo sevkiyat ................. AYNI
+  senaryo barkod-atolye ................. AYNI
+  senaryo mamul-depo ................. AYNI
+  senaryo satin-alma-sutunu ................. AYNI
+  senaryo satin-al-dugmesi ................. AYNI
+  senaryo barkod-siparis ................. AYNI
+  senaryo katalog ................. AYNI
+  senaryo sekmeler ................. AYNI
+  senaryo ozel-kod-ekle ................. AYNI
+  senaryo siparis-duzenle ................. AYNI
+  senaryo gorsel-depo ................. AYNI
+  senaryo acilis-fisi ................. AYNI
+  senaryo pesin-tahsilat ................. AYNI
+  senaryo kur-cevirici ................. AYNI
+  senaryo cek-ciro ................. AYNI
+  senaryo cek-gorsel ................. AYNI
+  senaryo eksi-stok-ihtiyac ................. AYNI
+  senaryo verilen-hammadde ................. AYNI
+  senaryo recete-gerceklesme ................. AYNI
+  senaryo fis-ihtiyactan ................. AYNI
+  senaryo cek-bag ................. AYNI
+  senaryo cek-iade-tahsil ................. AYNI
+  senaryo bulut-giris ................. AYNI
+  senaryo bulut-on-giris ................. AYNI
+  senaryo bulut-kullanici ................. AYNI
+  senaryo recete-sil-onay ................. AYNI
+  senaryo pencere-sekmeleri ................. AYNI
+  senaryo rapor-siparis ................. AYNI
+  senaryo hazir-urunler ................. AYNI
+  senaryo tedarik-girisleri ................. AYNI
+  senaryo koli-uretim-siniri ................. AYNI
+  senaryo json-yedek ................. AYNI
+  senaryo renk-kodu ................. AYNI
+  senaryo renk-gocu ................. AYNI
+  senaryo yoneticisiz ................. AYNI
+  senaryo siparisten-sec ................. AYNI
+  senaryo gorevler ................. AYNI
+  senaryo sohbet ................. AYNI
+  senaryo surum-duyuru ................. AYNI
+  senaryo beden-adi ................. AYNI
+  senaryo beden-grubu ................. AYNI
+  senaryo mobil-gorunum ................. AYNI
+  senaryo stok-matris ................. AYNI
+  senaryo bekleyen-yazma ................. AYNI
+  senaryo fis-defteri ................. AYNI
+  senaryo oturum ................. AYNI
+  senaryo stok-turetme ................. AYNI
+  senaryo kasa-cari-yon ................. AYNI
+  senaryo kasa-islemler ................. AYNI
+  senaryo teknik-cizim ................. AYNI
+  senaryo modelhane ................. AYNI
+  senaryo gider-kartlari ................. AYNI
+  senaryo menu-gruplari ................. AYNI
+  senaryo kullanici-rolleri ................. AYNI
+  senaryo olcu-secimi ................. AYNI
+  senaryo kar-zarar ................. AYNI
+  senaryo yazma-kapisi ................. AYNI
+  senaryo gunluk-ozet ................. AYNI
+  senaryo site-bildirim ................. AYNI
+  senaryo siparis-sezon-tanim ................. AYNI
+  senaryo ekstre-yazdir-matris ................. AYNI
+  senaryo anasayfa-alacak ................. AYNI
+  senaryo siparis-matris-sabit ................. AYNI
+  senaryo asorti-koli ................. AYNI
+  senaryo karsilanan-turetme ................. AYNI
+  senaryo karsiliksiz-para ................. AYNI
+  senaryo genel-gider ................. AYNI
+  senaryo kaynaksiz-hareket ................. AYNI
+  senaryo gider-gruplari ................. AYNI
+  senaryo urun-maliyeti ................. AYNI
+  senaryo kart-eylemleri ................. AYNI
+  senaryo sil-onayi ................. AYNI
+  senaryo maliyet-dokumu ................. AYNI
+  senaryo fiyat-grubu ................. AYNI
+  senaryo fiyat-grubu-duzenle ................. AYNI
+  senaryo oturum-dustu ................. AYNI
+  senaryo maliyet-duzenle ................. AYNI
+  senaryo maliyet-renk-fiyati ................. AYNI
+  senaryo maliyet-satis-uyari ................. AYNI
+  senaryo maliyet-renk-beden ................. AYNI
+  senaryo stok-arama-ayri ................. AYNI
+  senaryo ozel-kod-mevcut ................. AYNI
+  senaryo fiyat-grubu-marj ................. AYNI
+  senaryo recete-standart-kart ................. AYNI
+  senaryo sapma-silinen-uretim ................. AYNI
+  senaryo recete-duzen ................. AYNI
+  senaryo renksiz-otomatik ................. AYNI
+  senaryo recete-sablon ................. AYNI
+  senaryo gelir-gider ................. AYNI
+  senaryo fis-defteri-bayat ................. AYNI
+  senaryo bayat-efekt ................. AYNI
+  senaryo iscilik-yonu ................. AYNI
+  senaryo uretim-iade ................. AYNI
+  senaryo yazma-hatasi ................. AYNI
+  senaryo surum-otomatik ................. AYNI
+  senaryo yenileme-ekran ................. AYNI
+  senaryo renk-arama ................. AYNI
+  senaryo depo-okut ................. AYNI
+  senaryo beden-etiketi ................. AYNI
+  senaryo github-yayin ................. AYNI
+  senaryo depo-sevkiyat ................. AYNI
+  senaryo siparis-koli-sevk ................. AYNI
+  senaryo koli-satir-gruplama ................. AYNI
+  senaryo siparisten-koli-sec ................. AYNI
+  senaryo alis-tek-ekran ................. AYNI
+  senaryo renksiz-malzeme ................. AYNI
+  senaryo iscilik-gorunum ................. AYNI
+  senaryo ekstre-sade ................. AYNI
+  senaryo standart-gizli ................. AYNI
+  senaryo siparis-kamera ................. AYNI
+  senaryo foto-ile-urun ................. AYNI
+  senaryo siparis-yazdir ................. AYNI
+  senaryo siparise-urun-ekle ................. AYNI
+  senaryo mamul-stok ................. AYNI
+  senaryo finans-menu ................. AYNI
+  senaryo cek-kur-geri-al ................. AYNI
+  senaryo cek-yazdir ................. AYNI
+  senaryo cek-ozet ................. AYNI
+  senaryo cek-kayip-fis ................. AYNI
+  senaryo finans-rapor ................. AYNI
+  senaryo finans-yaslandirma ................. AYNI
+  senaryo finans-uretim ................. AYNI
+  senaryo model-rengi-arama ................. AYNI
+  senaryo renk-kodu-standart ................. AYNI
+  senaryo siparis-renk-resim ................. AYNI
+  senaryo siparis-form-duzen ................. AYNI
+  senaryo malzeme-tipi-renk ................. AYNI
+  senaryo standart-form ................. AYNI
+  senaryo finans-ek ................. AYNI
+  senaryo proses-notu ................. AYNI
+  senaryo ara-proses ................. AYNI
+  senaryo renksiz-alis ................. AYNI
+  senaryo gecmis-renk ................. AYNI
+  senaryo fiyat-pb ................. AYNI
+  senaryo olcu-fiyat ................. AYNI
+  senaryo fiyat-grup ................. AYNI
+  senaryo fiyat-grup-secici ................. AYNI
+  senaryo barkod-otomatik ................. AYNI
+  senaryo model-rengi-barkod ................. AYNI
+  senaryo barkod-acilista ................. AYNI
+  senaryo stok-no-onar ................. AYNI
+  senaryo resim-damga ................. AYNI
+  senaryo katalog-fiyatlar ................. AYNI
+  senaryo kesimhane ................. AYNI
+  senaryo tanim-basliklari ................. AYNI
+  senaryo renksiz-recete ................. AYNI
+  senaryo renk-basligi ................. AYNI
+  senaryo renk-basligi-uretim ................. AYNI
+  senaryo kdv-fis ................. AYNI
+  senaryo vergi-no ................. AYNI
+  senaryo maliyet-son-alis ................. AYNI
+  senaryo efatura ................. AYNI
+  senaryo siparis-kdv ................. AYNI
+  senaryo sevkiyat-kdv ................. AYNI
+  senaryo standart-kart ................. AYNI
+  senaryo siparis-iptal ................. AYNI
+  senaryo siparis-satir-fiyat ................. AYNI
+  senaryo siparis-satir-ekle ................. AYNI
+  senaryo cari-liste-toplam ................. AYNI
+  senaryo boyut-ayari ................. AYNI
+  senaryo ekran-duzeni ................. AYNI
+  senaryo urun-karti-duzeni ................. AYNI
+  senaryo cari-karti-duzeni ................. AYNI
+  senaryo siparis-karti-duzeni ................. AYNI
+  senaryo toplu-planlama ................. AYNI
+  senaryo kasa-duzeni ................. AYNI
+  senaryo kismi-teslim ................. AYNI
+  senaryo cek-defter ................. AYNI
+  senaryo harici-barkod ................. AYNI
+  senaryo defter-secimi ................. AYNI
+  senaryo cop-guvenlik ................. AYNI
+  senaryo fiyat-listesi ................. AYNI
+  senaryo fiyat-birim ................. AYNI
+  senaryo maliyet-onay ................. AYNI
+  senaryo tanim-birlestir ................. AYNI
+  senaryo fiyat-listesi-suzgec ................. AYNI
+  senaryo renk-ac-sorusu ................. AYNI
+  senaryo kayip-hammadde ................. AYNI
+  senaryo cevrimdisi-kilit ................. AYNI
+  senaryo siparis-odeme ................. AYNI
+  senaryo siparis-beden-geri ................. AYNI
+  senaryo siparis-islemler ................. AYNI
+  senaryo cari-rapor ................. AYNI
+  senaryo cari-secici ................. AYNI
+  senaryo siparis-notlar ................. AYNI
+  senaryo siparis-telefon-baslik ................. AYNI
+  senaryo siparis-satir-notu ................. AYNI
+  senaryo siparis-belge-sezon ................. AYNI
+  senaryo kayit-seridi ................. AYNI
+  senaryo siparis-kart-hizasi ................. AYNI
+  senaryo rapor-sabit-baslik ................. AYNI
+  senaryo siparis-satir-aramali ................. AYNI
+  senaryo hammadde-durum-renk ................. AYNI
+  senaryo hiz-buyuk-liste ................. AYNI
+  senaryo recete-onay ................. AYNI
+  senaryo logo-kucult ................. AYNI
+  senaryo ozel-kod-coklu ................. AYNI
+  senaryo recete-genis ................. AYNI
+  senaryo sag-tik-her-yer ................. AYNI
+  senaryo cari-renk ................. AYNI
+  senaryo sag-tik-kart ................. AYNI
+  senaryo siparis-git ................. AYNI
+  senaryo denetim-1640 ................. AYNI
+  senaryo otomatik-cikis ................. AYNI
+  senaryo firma-secimi ................. AYNI
+  senaryo kurulum-sihirbazi ................. AYNI
+  senaryo demo-firma ................. AYNI
+  senaryo odeme-tahsilat ................. AYNI
+  senaryo anasayfa-gosterge ................. AYNI
+  senaryo site-portal ................. AYNI
+  senaryo site-yonetim-yetki ................. AYNI
+  senaryo site-ayarlari ................. AYNI
+  senaryo kayit-ceviri ................. AYNI
+  senaryo banka-excel ................. AYNI
+  senaryo mutabakat-donem ................. AYNI
+  senaryo cari-mutabakat ................. AYNI
+  senaryo gunluk-matris ................. AYNI
+  senaryo gun-sonu ................. AYNI
+  senaryo sevk-paneli ................. AYNI
+  senaryo alis-satis ................. AYNI
+  senaryo yeni-cari-tum ................. AYNI
+  senaryo acilis-defter ................. AYNI
+  senaryo fis-kes ................. AYNI
+  senaryo stok-fis-kes ................. AYNI
+  senaryo para-fis-kes ................. AYNI
+  senaryo banka-fis-kes ................. AYNI
+  senaryo fis-iptal ................. AYNI
+  senaryo cek-fis-kes ................. AYNI
+  senaryo irsaliye-fis ................. AYNI
+  senaryo kendiliginden-yok ................. AYNI
+  senaryo kasa-fisleri ................. AYNI
+  senaryo karsilanan-fis-yolu ................. AYNI
+  senaryo stok-siparis-sekme ................. AYNI
+  senaryo siparis-cari-para ................. AYNI
+  senaryo siparis-kalem-duzen ................. AYNI
+  senaryo satin-alinan-urun ................. AYNI
+  senaryo bolum-sezon-maliyet ................. AYNI
+  senaryo bos-recete-proses ................. AYNI
+  senaryo cari-virman ................. AYNI
+  senaryo fazla-onay ................. AYNI
+  senaryo hammadde-yapi ................. AYNI
+  senaryo serbest-stok-karsilama ................. AYNI
+  senaryo rezervasyonsuz-alim ................. AYNI
+  senaryo belirsiz-koli ................. AYNI
+── tarayıcı testleri temiz ──
+çıkış 0

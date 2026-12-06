@@ -35,6 +35,48 @@ const uretimSil = useCallback(async (uretimId, cascade) => {
     };
   });
 
+  // PLAN GERİ ALMA — TEK SUNUCU İŞLEMİ (v1.744.221, 174 `uretim_plan_geri_al`; 078-fis-kes "PLAN KAYDI"). Bulut açıkken üretimin silinmesi
+  // (fiş iptali + üretim) ile satış kaleminin bağ temizliği / bölünmüş kalemlerin birleşmesi ve üretimin BÜTÜN rezervasyonları TEK işlemde
+  // yazılır; önce sunucu, sonra ekran. Eskiden uretim_sil'den sonra kalem ve rezervasyon ayrı isteklerle gidiyordu (arada kesilirse bağı duran
+  // silinmiş üretim / öksüz rezervasyon) ve hareketsiz üretimin silinmesi rezervasyonu hiç temizlemiyordu. Paket yoksa ya da sunucu
+  // reddederse (bayat ekran KR131, görünmeyen hareket KR010…) HİÇBİR şey değişmez; eski parçalı yola dönülmez.
+  const planGeriAlSunucuda = supabaseAcikMi();
+  const planGeriAlGonder = async (sonrakiSiparisler, stokIdler, cariIdler) => {
+    const fark = planKalemFarki(siparisler, sonrakiSiparisler);
+    const r = await uretimPlanGeriAlGonder({ istek: uid("pgal"), id: uretimId, uretimNo: siparis.siparisNo, sebep: `Üretim ${siparis.siparisNo} silindi`,
+      stokIdler, cariIdler, kalemOnce: fark.kalemOnce, kalemSatirlari: fark.kalemSatirlari, kalemSil: fark.kalemSil });
+    return { r, fark };
+  };
+  // Sunucunun yazdığını ekrana, yerel kopyaya ve fark tabanına işler (yazma katmanı bunları bir daha göndermez). Kalemler GÜNCEL listeye,
+  // yalnız dokunulanlar; sipariş başlığı da değiştiyse (alış rezervasyonu iadesi başlığa dokunmaz; güvenlik için) olağan yoldan gider.
+  const planGeriAlUygula = ({ r, fark }) => {
+    const rezSil = new Set(r.rezSilinen || []);
+    const rezMi = (x) => x.uretimNo === siparis.siparisNo || rezSil.has(x.id);
+    fisKesKalemTabaniKur(fark.eskiSiparisler, fark.yeniSiparisler, fark.idler);
+    fisKesTabandanSil("uretim", [siparis]);
+    fisKesTabandanSil("stok_rezervasyonlari", (stokRezervasyonlari || []).filter(rezMi));
+    const baslikDegisen = fark.yeniSiparisler.filter((y) => {
+      const e = fark.eskiSiparisler.find((x) => x.id === y.id);
+      return e && JSON.stringify(TABLO_SEMA.siparisler.satir(e)) !== JSON.stringify(TABLO_SEMA.siparisler.satir(y));
+    });
+    setSiparisler((onceki) => {
+      const n = (onceki || []).map((s) => {
+        const y = fark.yeniSiparisler.find((x) => x.id === s.id);
+        if (!y) return s;
+        const kalemler = planKalemleriUygula(s.kalemler || [], y.kalemler || [], fark.idler);
+        return baslikDegisen.some((b) => b.id === s.id) ? { ...y, kalemler } : { ...s, kalemler };
+      });
+      fisKesYerelYaz("siparis:data", n);
+      if (baslikDegisen.length) yazimiIzle(tabloYaz("siparis:data", "siparisler", n), "Siparişler", n);
+      return n;
+    });
+    setStokRezervasyonlari((onceki) => { const n = (onceki || []).filter((x) => !rezMi(x)); fisKesYerelYaz("stokrez:data", n); return n; });
+    setUretim((onceki) => { const n = (onceki || []).filter((o) => o.id !== uretimId); fisKesYerelYaz("uretim:siparisler", n); return n; });
+    gunlukYaz(`Üretim planı sunucuda tek işlemde geri alındı: ${siparis.siparisNo}${r.fisler && r.fisler.length ? ` — iptal edilen fiş: ${r.fisler.join(", ")}` : ""}`
+      + `${(r.rezSilinen || []).length ? ` · ${(r.rezSilinen || []).length} rezervasyon` : ""}${r.zatenVar ? " (yeniden gönderim)" : ""}`,
+      "uretim", { uretimId, fisler: r.fisler || [], rezSilinen: r.rezSilinen || [] });
+  };
+
   // TEMİZLİK KARARI TAHMİNLE VERİLMEZ.
   //
   // Çağıran taraf `cascade`i `prosesIlerleme` bayraklarına bakarak belirliyordu: "hiçbir adım
@@ -179,7 +221,22 @@ const uretimSil = useCallback(async (uretimId, cascade) => {
     // Şimdi EKRANA DOKUNMADAN önce sunucu tek işlemde karar verir (078 uretimSilGonder): fişleri iptal edip üretimi siler ya da
     // reddeder — reddedilirse hiçbir kayıt (sunucu, ekran, çöp) değişmez. Sunucuda işlem kurulu değilse (canlıda SQL ayrı onayla
     // kurulur) eski hareket varken silme hiç denenmez; yalnız sunucu fişli (ÜRT) hareketi olan üretim bugünkü yoldan silinir.
-    if (fisKesYolu()) {
+    let planSonucu = null;
+    if (planGeriAlSunucuda) {
+      const stokIdler = silinenStokKayitlari.map(({ hareket: h }) => h && h.id).filter(Boolean);
+      const cariIdler = silinenCariKayitlari.map(({ hareket: h }) => h && h.id).filter(Boolean);
+      try {
+        planSonucu = await planGeriAlGonder(nextSiparislerRez, stokIdler, cariIdler);
+      } catch (e) {
+        // Ağ düşüşünde sonuç BİLİNMİYOR (sunucu silmiş olabilir): "SİLİNMEDİ" denmez — metin durumu kendisi söyler (bağımsız inceleme 11).
+        showToast(`⚠ ${planKaydiHataMetni(e, "Üretim silme")}`);
+        gunlukYaz(`Üretim silme (plan geri alma) reddedildi (${siparis.siparisNo})`, "uretim", { uretimId, hata: String((e && e.message) || e).slice(0, 220) });
+        return { ok: false };
+      }
+      // İptal edilen satırlar fark tabanından çıkar (yeniden gönderilmesin); tek işlemde bütün eşleşen satırlar iptal edildi.
+      fisKesTabandanCikar("urunler", "stok_hareketleri", stokIdler);
+      fisKesTabandanCikar("cariler", "cari_hareketleri", cariIdler);
+    } else if (fisKesYolu()) {
       const sunucuSatirlari = uretimSunucuFisSatirlari(silinenStokKayitlari, silinenCariKayitlari);
       const eskiSatirSayisi = [...silinenStokKayitlari, ...silinenCariKayitlari].filter(({ hareket: h }) => !(h && h.uretimFisAdi && h.fisNo)).length;
       const stokIdler = silinenStokKayitlari.map(({ hareket: h }) => h && h.id).filter(Boolean);
@@ -242,7 +299,9 @@ const uretimSil = useCallback(async (uretimId, cascade) => {
           { anahtar: "cari:data", tablo: "cariler", kayitlar: nextCariler },
         ]) },
     ];
-    if (etkilendiMi || rezEtkilendi) {
+    // Sunucu planı geri aldıysa sipariş, rezervasyon ve üretim ZATEN yazıldı: yalnız ekrana / tabana işlenir (adım değil).
+    if (planSonucu) planGeriAlUygula(planSonucu);
+    if (!planSonucu && (etkilendiMi || rezEtkilendi)) {
       adimlar.push({ ad: "bağlı satış siparişi", yerelUygula: () => setSiparisler(nextSiparislerRez),
         yaz: () => tabloYaz("siparis:data", "siparisler", nextSiparislerRez) });
     }
@@ -255,12 +314,14 @@ const uretimSil = useCallback(async (uretimId, cascade) => {
     // silinmiyordu. Rezervasyon "açık talep" sayıldığı için Depo ekranında talep ve ihtiyaç
     // olduğundan yüksek çıkıyordu — silinmiş üretimlerin talebi defterde birikiyordu.
     // (Aynı sınıf hata `karsilanan` sayacında da vardı, v1.367.0'da türetmeye geçilerek kapandı.)
-    if (rezervasyonAzaldi) {
+    if (!planSonucu && rezervasyonAzaldi) {
       adimlar.push({ ad: "stok rezervasyonları", yerelUygula: () => setStokRezervasyonlari(kalanRezervasyonlar),
         yaz: () => tabloYaz("stokrez:data", "stok_rezervasyonlari", kalanRezervasyonlar) });
     }
-    adimlar.push({ ad: "üretim kaydı", yerelUygula: () => setUretim(nextUretimListesi),
-      yaz: () => tabloYaz("uretim:siparisler", "uretim", nextUretimListesi) });
+    if (!planSonucu) {
+      adimlar.push({ ad: "üretim kaydı", yerelUygula: () => setUretim(nextUretimListesi),
+        yaz: () => tabloYaz("uretim:siparisler", "uretim", nextUretimListesi) });
+    }
 
     const sonuc = await adimlariYurut(adimlar);
     // FİŞ DEFTERİNDE İPTAL (v1.711.1 — kullanıcı: silinen 10032 üretiminin fişi denetimde "Fiş defterinde var, stokta
@@ -286,8 +347,11 @@ const uretimSil = useCallback(async (uretimId, cascade) => {
       });
     }
     // Başarı da başarısızlık da yazılır. Yarım kalan işlem, tamamlanandan DAHA çok iz gerektirir.
+    // SUNUCU PLANI GERİ ALDIYSA (planSonucu) üretim, kalem bağı ve rezervasyonlar ZATEN silindi; yarım kalan yalnız hammadde / cari adımıdır.
+    // "Üretim SİLİNMEDİ" demek yanlış olurdu (bağımsız inceleme 8): kullanıcı silinmiş üretimi aramaya ya da yeniden silmeye kalkardı.
     gunlukYaz(
-      sonuc.ok ? `Üretim silindi: ${siparis.siparisNo}` : `Üretim silme YARIM KALDI: ${siparis.siparisNo}`,
+      sonuc.ok ? `Üretim silindi: ${siparis.siparisNo}`
+        : planSonucu ? `Üretim sunucuda silindi, hammadde/cari adımı YARIM KALDI: ${siparis.siparisNo}` : `Üretim silme YARIM KALDI: ${siparis.siparisNo}`,
       "uretim",
       { siparisNo: siparis.siparisNo, urun: siparis.urunAd || "", stokHareketi: silinenStokSayisi,
         cariHareketi: silinenCariSayisi, kalanAdim: sonuc.ok ? null : sonuc.kalan, hata: sonuc.ok ? null : sonuc.hata }
@@ -295,6 +359,13 @@ const uretimSil = useCallback(async (uretimId, cascade) => {
     if (!sonuc.ok) {
       // YARIM KALDI. Kullanıcıya ne olduğunu ve ne yapması gerektiğini SÖYLÜYORUZ.
       // Üretim kaydı hâlâ duruyor (en sona bırakıldığı için); silme yeniden denenebilir.
+      if (planSonucu) {
+        showToast(
+          `⚠ Üretim ${siparis.siparisNo} sunucuda SİLİNDİ (emir, kalem bağı, rezervasyon); "${sonuc.kalan}" adımı kaydedilemedi (${sonuc.hata}). `
+          + "Bekleyen kayıt olarak duruyor, bağlantı gelince gönderilir; Kayıt Durumu'ndan izleyin."
+        );
+        return { ok: false };
+      }
       showToast(
         `⚠ Silme YARIM KALDI — "${sonuc.kalan}" adımı kaydedilemedi (${sonuc.hata}). ` +
         `Tamamlanan: ${sonuc.yapilan.length ? sonuc.yapilan.join(", ") : "hiçbiri"}. ` +
@@ -315,6 +386,19 @@ const uretimSil = useCallback(async (uretimId, cascade) => {
   const kalanUretim = uretim.filter((o) => o.id !== uretimId);
   // Bu ekranda hareketi yok — ama başka bir cihaz az önce teslim yazmış olabilir. Fiş defteri kuruluyken sunucu tek işlemde
   // karar verir (boş satır listesiyle: görünmeyen geçerli hareket varsa KR010, hiçbir şey değişmez). İşlem kurulu değilse bugünkü yol.
+  if (planGeriAlSunucuda) {
+    let planSonucuSade;
+    try {
+      planSonucuSade = await planGeriAlGonder(nextSiparisler, [], []);
+    } catch (e) {
+      showToast(`⚠ ${planKaydiHataMetni(e, "Üretim silme")}`);
+      gunlukYaz(`Üretim silme (plan geri alma) reddedildi (${siparis.siparisNo})`, "uretim", { uretimId, hata: String((e && e.message) || e).slice(0, 220) });
+      return { ok: false };
+    }
+    planGeriAlUygula(planSonucuSade);
+    showToast("Üretim siparişi silindi" + (etkilendiMi ? " — bağlı satış kalemi yeniden planlanabilir" : ""));
+    return { ok: true };
+  }
   if (fisKesYolu()) {
     try {
       await uretimSilGonder({ id: uretimId, sebep: `Üretim ${siparis.siparisNo} silindi`, stokIdler: [], cariIdler: [] });
