@@ -33,9 +33,10 @@ E.anaSatirOnarimSil("u2", "a2");
 bekle("boş liste anahtarı kaldırır", "bekleyen:anaSatirOnarim" in bellek, false);
 
 console.log("B · ara proses etkisi (080)");
-const sunucuKaydi = { id: "u1", notMetni: "B cihazı notu", prosesIlerleme: [
-  { proses: "Kesim", tamamlandiMi: true, atamalar: [] }, { proses: "Boya", araProsesMi: true, tamamlandiMi: false, atamalar: [] },
-  { proses: "Saya", tamamlandiMi: false, atamalar: [{ id: "a9", tamamlandiMi: false }] }], bolumTahakkuklari: [{ proses: "Kesim", fisNo: "ÜRT-0-İşçilik", tutar: 5 }] };
+// Bağımsız inceleme (6 Aralık): "verildi" sunucudaki atamalardan doğrulanır → kayıt beden miktarı ve Kesim'den akan 5 çift taşır.
+const sunucuKaydi = { id: "u1", notMetni: "B cihazı notu", bedenMiktarlari: [{ beden: "40", miktar: 5 }], prosesIlerleme: [
+  { proses: "Kesim", tamamlandiMi: true, atamalar: [{ id: "a0", tamamlandiMi: true, bedenMiktarlari: { 40: 5 } }] }, { proses: "Boya", araProsesMi: true, tamamlandiMi: false, atamalar: [] },
+  { proses: "Saya", tamamlandiMi: false, atamalar: [{ id: "a9", tamamlandiMi: false, bedenMiktarlari: { 40: 5 } }] }], bolumTahakkuklari: [{ proses: "Kesim", fisNo: "ÜRT-0-İşçilik", tutar: 5 }] };
 const g = { araAdimlari: [{ proses: "Boya", personelId: "c-boya", tamamlanmaTarihi: "2026-12-05T10:00:00.000Z" }],
   tahakkuklar: [{ proses: "Boya", fisNo: "ÜRT-7-İşçilik", tutar: 12 }] };
 const h1 = E.araProsesAnaSatiriniUygula(sunucuKaydi, g);
@@ -43,6 +44,18 @@ bekle("etki uygulandı, başka cihazın notu korundu", [h1.notMetni, h1.prosesIl
 bekle("öteki adımlar değişmedi", [h1.prosesIlerleme[0] === sunucuKaydi.prosesIlerleme[0], h1.prosesIlerleme[2] === sunucuKaydi.prosesIlerleme[2]], [true, true]);
 bekle("ikinci uygulama: kaydın kendisi (yazma yok, çift tahakkuk yok)", E.araProsesAnaSatiriniUygula(h1, g) === h1, true);
 bekle("adım yoksa null", E.araProsesAnaSatiriniUygula(sunucuKaydi, { araAdimlari: [{ proses: "Yok" }], tahakkuklar: [] }), null);
+// 173 madde 14 (v1.744.186): iş verilen adımın "verildi" işareti de onarımda kurulur (Ç7: atama sunucuda, işaret eksik kalıyordu).
+const gv = { ...g, verilenler: ["Saya"] };
+const h2 = E.araProsesAnaSatiriniUygula(sunucuKaydi, gv);
+bekle("verilen adım: Saya verildi, atamalar ve not korundu", [h2.prosesIlerleme[2].verildiMi, h2.prosesIlerleme[2].atamalar.length, h2.notMetni], [true, 1, "B cihazı notu"]);
+bekle("verilenler ile ikinci uygulama: kaydın kendisi", E.araProsesAnaSatiriniUygula(h2, gv) === h2, true);
+bekle("verilenler yokken (eski girdi) Saya işaretine dokunulmaz", !!h1.prosesIlerleme[2].verildiMi, false);
+const tamam = { ...sunucuKaydi, prosesIlerleme: sunucuKaydi.prosesIlerleme.map((p) => (p.proses === "Saya" ? { ...p, tamamlandiMi: true, verildiMi: false } : p)) };
+bekle("tamamlanmış adıma verildi yazılmaz", !!E.araProsesAnaSatiriniUygula(tamam, gv).prosesIlerleme[2].verildiMi, false);
+// Atama sunucuda yoksa (iş geri alınmış) ya da eksikse verildi KURULMAZ (inceleme bulgusu 1: yerel "verildi" sunucuyu ezmesin).
+const sayaAtamali = (atamalar) => ({ ...sunucuKaydi, prosesIlerleme: sunucuKaydi.prosesIlerleme.map((p) => (p.proses === "Saya" ? { ...p, atamalar } : p)) });
+bekle("Saya ataması sunucuda yok: verildi kurulmaz", !!E.araProsesAnaSatiriniUygula(sayaAtamali([]), gv).prosesIlerleme[2].verildiMi, false);
+bekle("Saya ataması eksik (3/5): verildi kurulmaz", !!E.araProsesAnaSatiriniUygula(sayaAtamali([{ id: "a9", tamamlandiMi: false, bedenMiktarlari: { 40: 3 } }]), gv).prosesIlerleme[2].verildiMi, false);
 
 console.log("C · teslim etkisi (079) — sunucuda başka cihazın notu varken");
 const t0 = { id: "u3", asama: "Kesim", notMetni: "B cihazı notu", bedenMiktarlari: [{ beden: "40", miktar: 5 }], stogaEklendiMi: false,

@@ -102,15 +102,29 @@ function fisYerTutucuAileyeDoldur(kayitlar, numaralar) {
 // satırında; yeni atama ve fişler sunucuda tek işlemde (fis_kes). Ana satır yazılamazsa (yanıt kaybı + kapanış + başka cihaz) kart ara prosesi
 // açık, tahakkuku eksik gösterirdi (tahakkuk, bölüm işçiliğinin tek kaydı). Zaten uygulanmışsa kaydın KENDİSİ döner (yazma yok); adım
 // bulunamazsa null. Tahakkuk kimliği: proses + fiş adı (ara proses tahakkukunda atama yok).
-function araProsesAnaSatiriniUygula(kayit, { araAdimlari, tahakkuklar }) {
+// `verilenler` (v1.744.186, 173 madde 14 — Ç7 uçtan uca): iş verilen adım(lar)ın "verildi" işareti. Atamanın kendisi fis_kes ile
+// sunucuda; işaret yalnız ana satırda. Eksik kalırsa Üretim › Proses özetinde adım "henüz verilmedi" sayılıyordu (Ç7: 8/8 atama,
+// Saya verildi=false). İşaret girdiden KÖRÜ KÖRÜNE kurulmaz: sunucu kaydındaki atamalarla adımın tüm adedi dağıtılmışsa kurulur (080
+// `hepsiDagitildi` ile aynı hesap, `adimBedenDurumu`). Bağımsız inceleme (6 Aralık): arada başka cihaz atamayı geri aldıysa (adımda
+// atama yok / eksik) onarım "verildi" yazıp onu ezmesin — o durumda işarete dokunulmaz.
+function araProsesAnaSatiriniUygula(kayit, { araAdimlari, tahakkuklar, verilenler }) {
   if (!kayit || !Array.isArray(kayit.prosesIlerleme)) return null;
   let degisti = false;
-  const ilerleme = kayit.prosesIlerleme.map((p) => {
+  const araUygulanmis = kayit.prosesIlerleme.map((p) => {
     const a = (araAdimlari || []).find((x) => x && x.proses === p.proses);
     if (!a || p.tamamlandiMi) return p;
     degisti = true;
     return { ...p, tamamlandiMi: true, verildiMi: true, personelId: a.personelId === undefined ? p.personelId : a.personelId,
       tamamlanmaTarihi: a.tamamlanmaTarihi || new Date().toISOString() };
+  });
+  const bedenler = kayit.bedenMiktarlari || [];
+  const ilerleme = araUygulanmis.map((p, i) => {
+    if (!(verilenler || []).includes(p.proses) || p.verildiMi || p.tamamlandiMi || p.araProsesMi) return p;
+    if (!(p.atamalar || []).length || !bedenler.length) return p;
+    const durum = adimBedenDurumu(p, bedenler, oncekiAdimdanMevcutBedenler(araUygulanmis, i, bedenler), araUygulanmis);
+    if (!durum.every((x) => x.kalan === 0)) return p;
+    degisti = true;
+    return { ...p, verildiMi: true };
   });
   if ((araAdimlari || []).some((a) => a && !kayit.prosesIlerleme.some((p) => p.proses === a.proses))) return null;
   const mevcut = kayit.bolumTahakkuklari || [];
@@ -183,8 +197,10 @@ const araProsesSunucuyaKes = useCallback(async ({ hazirliklar, siparis, anahtar,
       .map((p) => ({ proses: p.proses, personelId: p.personelId === undefined ? null : p.personelId, tamamlanmaTarihi: p.tamamlanmaTarihi || null }));
     const eskiT = eskiK.bolumTahakkuklari || [];
     const tahakkuklar = (yeniK.bolumTahakkuklari || []).filter((t) => !eskiT.includes(t));
+    const verilenler = (yeniK.prosesIlerleme || []).filter((p) => !p.araProsesMi && p.verildiMi
+      && !((eskiK.prosesIlerleme || []).find((e) => e.proses === p.proses) || {}).verildiMi).map((p) => p.proses);
     if (araAdimlari.length || tahakkuklar.length) {
-      anaSatirOnarimEkle({ tur: "ara", uretimId: siparis.id, atamaId: onarimAnahtari, araAdimlari, tahakkuklar, fisNo: nolar, siparisNo: siparis.siparisNo });
+      anaSatirOnarimEkle({ tur: "ara", uretimId: siparis.id, atamaId: onarimAnahtari, araAdimlari, tahakkuklar, verilenler, fisNo: nolar, siparisNo: siparis.siparisNo });
     }
   }
   // ÜRETİM DURUMU BEKLENİR (v1.744.172, M — 079 `uretimTeslimSunucuyaKes` ile aynı kural): fişler kesildi, ama yeni atama ve ara prosesin

@@ -197,7 +197,7 @@ process.env.KURAL_PROVASI = "1"; if (!FISYOLU) process.env.PROVA_FISSIZ = "1"; e
     await yuklenmeBitti();
     if (geriYukle || process.env.ACILIS_IZ) console.log(`  [açılış] ${JSON.stringify(await kilitDurumu())} · ${(await s.evaluate(() => document.body.innerText.replace(/\s+/g, " ").slice(0, 200)))}`);
     try { await O.modulAc(s, "Üretim"); } catch (e) {
-      const yol = `/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/pgsekme/acilis-${Date.now()}.png`;
+      const yol = require("path").join(require("os").tmpdir(), `acilis-${Date.now()}.png`);
       await s.screenshot({ path: yol }).catch(() => {});
       console.log(`  [açılış hatası] ${JSON.stringify(await kilitDurumu().catch((x) => String(x)))} · ${await s.evaluate(() => document.body.innerText.replace(/\s+/g, " ").slice(0, 300)).catch((x) => String(x))} · ${yol}`);
       throw e; }
@@ -487,11 +487,26 @@ process.env.KURAL_PROVASI = "1"; if (!FISYOLU) process.env.PROVA_FISSIZ = "1"; e
       if (await S2.locator('input[type="password"]:visible').count()) { await girisYap(S2, "Ali").catch(() => {}); await S2.waitForTimeout(3000); continue; }
       if ((await S2.locator('[data-nav="Üretim"]').count()) && !(await S2.getByText("Yükleniyor…", { exact: false }).count())) break;
       await S2.waitForTimeout(1000); }
-    try { await O.modulAc(S2, "Üretim"); } catch (e) { const yol = `/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/pgsekme/ara-${Date.now()}.png`;
+    try { await O.modulAc(S2, "Üretim"); } catch (e) { const yol = require("path").join(require("os").tmpdir(), `ara-${Date.now()}.png`);
       await S2.screenshot({ path: yol }).catch(() => {}); console.log(`  [modül açılamadı] ${await S2.evaluate(() => document.body.innerText.replace(/\s+/g, " ").slice(0, 400)).catch((x) => String(x))} · ${yol}`); throw e; }
     await S2.waitForTimeout(900);
     await S2.locator("button:visible", { hasText: /^Tümü \(/ }).first().click().catch(() => {}); await S2.waitForTimeout(600);
     await S2.getByText(/^\s*AP1(\s|$)/).last().click({ timeout: 8000 }); await S2.waitForTimeout(1300); };
+  // PROSES ÖZETİ (Üretim › Proses sekmesi, 300) — kullanıcının gördüğü "Verildi (rezerve)" / "Henüz verilmedi" sayıları, `verildiMi`
+  // işaretinden hesaplanır (173 madde 14). Beklenen: Saya için "verildi" sayısı = Saya ataması olan üretim sayısı (sunucu).
+  const ozetOku = async (S2, proses) => {
+    await O.modulAc(S2, "Üretim"); await S2.waitForTimeout(900);
+    await S2.locator("button:visible", { hasText: /^Proses/ }).first().click().catch(() => {}); await S2.waitForTimeout(900);
+    return S2.evaluate((pr) => {
+      const baslik = [...document.querySelectorAll("span")].find((x) => x.textContent.trim() === pr && x.getBoundingClientRect().width > 0);
+      const kutu = baslik && baslik.parentElement && baslik.parentElement.parentElement;
+      if (!kutu) return null;
+      const t = kutu.innerText.replace(/\s+/g, " ");
+      const v = /Verildi \(rezerve\):\s*(\d+)/.exec(t), h = /Henüz verilmedi:\s*(\d+)/.exec(t);
+      return { verildi: v ? +v[1] : null, verilmedi: h ? +h[1] : null };
+    }, proses);
+  };
+  const atamaliUretimSayisi = async (proses) => +(await c.query("select count(distinct uretim_id)::int n from public.uretim_atamalari where proses = $1", [proses])).rows[0].n;
   const kesintiAra = async (harf, baskaCihaz, fisli) => {
     await araKur(fisli);
     console.log(`\n${harf} · ara proses ${fisli ? "FİŞLİ (KOLI Yıkama'da düşer → 080 sunucu yolu, fis_kes)" : "SATIRSIZ (reçetesiz, işçilik bölüme → fiş yok, eski yazma yolu)"} · kapalıyken başka cihaz: ${baskaCihaz ? "VAR" : "yok"}`);
@@ -530,10 +545,19 @@ process.env.KURAL_PROVASI = "1"; if (!FISYOLU) process.env.PROVA_FISSIZ = "1"; e
     console.log(`  yazma istekleri: ${B.durum.yazma.splice(0).join(" · ") || "yok"}`);
     const birak = B.s.locator("[data-inceleme-birak]");
     if (await birak.count()) {
+      // 173 madde 15 (v1.744.186): sürüm çakışmasında şerit, aynı denemenin neden geçmeyeceğini ve bırakmanın sonucunu yazar. "Yeniden dene"
+      // bu satırda YOK: 186 öncesi ölçümde basılınca istek gitmedi, şerit kalktı, değişiklik yedeksiz düştü — düğmenin olmadığı sınanır.
+      const aciklama = await B.s.locator("[data-inceleme-surum-aciklama]").first().innerText().catch(() => "");
+      console.log(`  şerit açıklaması: ${aciklama.replace(/\s+/g, " ") || "—"}`);
+      kA(`${harf} şerit: aynı denemenin neden geçmeyeceği ve bırakmanın sonucu yazıyor`, [/geçmez/.test(aciklama), /üzerine yazılmaz/.test(aciklama), /Yerel hâli bırak/.test(aciklama), /Bıraktıktan sonra/.test(aciklama), /yeniden verin/.test(aciklama)], [true, true, true, true, true]);
+      kA(`${harf} sürüm çakışması satırında "Yeniden dene" düğmesi yok`, await B.s.locator("[data-inceleme-yeniden]").count(), 0);
+      let onayMetni = ""; B.s.on("dialog", (d) => { onayMetni = d.message(); });
       console.log(`  şeritte "Yerel hâli bırak" düğmesi var → kullanıcı basar`);
       const anahtarlar = () => B.s.evaluate(() => Object.keys(localStorage).sort().join(",")).catch((x) => String(x));
       console.log(`  bırak öncesi: onarım ${JSON.stringify((await listeler(B.s)).on ? "VAR" : "yok")} · anahtarlar [${await anahtarlar()}]`);
-      await birak.first().evaluate((d) => d.click()); await B.s.waitForTimeout(400);
+      await B.s.locator("[data-inceleme-birak]").first().evaluate((d) => d.click()); await B.s.waitForTimeout(400);
+      console.log(`  onay penceresi: ${onayMetni.replace(/\s+/g, " ")}`);
+      kA(`${harf} onay penceresi: başka cihazın değişikliği korunur, fişli iş kendiliğinden işlenir, ulaşmamış iş yeniden verilir, tablo geneli bırakma yazılı`, [/korunur/.test(onayMetni), /kendiliğinden/.test(onayMetni), /yeniden verin/.test(onayMetni), /başka değişiklik kaldıysa o da bırakılır/.test(onayMetni)], [true, true, true, true]);
       console.log(`  bırak + 0,4 sn (yeniden yüklemeden önce): onarım ${(await listeler(B.s).catch(() => ({}))).on ? "VAR" : "yok"}`);
       await B.s.waitForTimeout(3600);
       console.log(`  yeniden yüklendi (uygulama bağlanmadan): onarım ${(await listeler(B.s).catch(() => ({}))).on ? "VAR" : "yok"} · adres ${B.s.url().slice(-50)} · anahtarlar [${await anahtarlar()}]`);
@@ -556,18 +580,20 @@ process.env.KURAL_PROVASI = "1"; if (!FISYOLU) process.env.PROVA_FISSIZ = "1"; e
       kA(`${harf} son: başka cihazın notu korundu`, son.not_metni, "B cihazı notu (kapalıyken)");
       kA(`${harf} son: bırakılan yerel hâl inceleme yedeğinde`, await B.s.evaluate(() => Object.keys(localStorage).some((k) => k.startsWith("inceleme-yedek:uretim:th-ap1:"))), true);
       kA(`${harf} son: onarım listesi ve bekleyen defterler boş`, [ls.on, ls.kay, ls.yaz], [null, [], []]);
+      { const oz = await ozetOku(B.s, "Saya").catch(() => null), n = await atamaliUretimSayisi("Saya");
+        kA(`${harf} son: proses özeti (ekran) Saya "Verildi" sayısı = Saya ataması olan üretim sayısı (sunucu, ${n})`, oz && oz.verildi, n); }
       await B.kapat(); console.log(`\n── ${harf}: ${araGecen} geçti · ${araKalan} kaldı ──`); return;
     }
-    // FİŞLİ + BAŞKA CİHAZ (Ç7, 173 madde 14 — GÖRÜNÜM, öneri uygulanmadı): onarım iş verilen adımın `verildiMi` işaretini kurmuyor; atama
-    // sunucuda, kart "8 / 8 dağıtıldı" gösterir. İşaret ayrıca yazılır, beklenen bilinen hâl.
-    const sayaVerildiBek = !(baskaCihaz && fisli);
-    kA(`${harf} son: Yıkama tamamlandı/verildi, Saya verildi${sayaVerildiBek ? "" : " işareti false (bilinen: 173 madde 14)"}`, [/Yıkama:true\/true/.test(son.adimlar), /Saya:false\/true/.test(son.adimlar)], [true, sayaVerildiBek]);
+    // FİŞLİ + BAŞKA CİHAZ (Ç7, 173 madde 14 — v1.744.186'da düzeltildi): onarım iş verilen adımın `verildiMi` işaretini de kurar.
+    kA(`${harf} son: Yıkama tamamlandı/verildi, Saya verildi`, [/Yıkama:true\/true/.test(son.adimlar), /Saya:false\/true/.test(son.adimlar)], [true, true]);
     kA(`${harf} son: bölüm tahakkuku TEK kez (8 çift × 4 ₺ = 32 ₺), fişe bağlı`, [son.tahakkuk_sayisi, son.tahakkuk_tutar, /^Yıkama@/.test(son.tahakkuk_fis || "")], [1, 32, true]);
     // KOLI beden başına reçete satırı → fişte 4 hareket (36–39); kapanıştaki sayıyla AYNI kalmalı (yeniden gönderimde çift yok).
     kA(`${harf} son: tek Saya ataması, fiş ${fisli ? "tek" : "yok"}, cari hareketi yok, stok hareketi kapanıştakiyle aynı (${k1.stok_hareket}; çift yok)`, [son.atamalar, son.fis_gecerli, son.fis_iptal, son.cari_hareket, son.stok_hareket],
       ["Kesim:8:th-usta:teslim Saya:8:th-usta:bekliyor", fisli ? 1 : 0, 0, 0, k1.stok_hareket]);
     if (baskaCihaz) kA(`${harf} son: başka cihazın notu korundu`, son.not_metni, "B cihazı notu (kapalıyken)");
     kA(`${harf} son: onarım listesi ve bekleyen defterler boş`, [ls.on, ls.kay, ls.yaz], [null, [], []]);
+    { const oz = await ozetOku(B.s, "Saya").catch(() => null), n = await atamaliUretimSayisi("Saya");
+      kA(`${harf} son: proses özeti (ekran) Saya "Verildi" sayısı = Saya ataması olan üretim sayısı (sunucu, ${n})`, oz && oz.verildi, n); }
     // Kartı ekranda da oku (kullanıcının gördüğü): Yıkama satırı tamamlandı mı?
     await kartAcAra(B.s).catch(() => {});
     const kart = await B.s.evaluate(() => { const t = document.body.innerText.replace(/\s+/g, " "); const i = t.indexOf("Yıkama"); return i < 0 ? "—" : t.slice(Math.max(0, i - 40), i + 140); });

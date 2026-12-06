@@ -206,3 +206,81 @@ Terk edilen (yayınlanmaz): 129–178; bu düzende 172–178. 180 HTML'i bu dald
 **Düzeltme (yalnız test):** `test/ortak.js` `uygulamaAc` artık gövdede metin de bekler (boş sayfa "yüklendi" sayılmaz). Kullanıcı
 etkisi yok: gerçek uygulamada kilit yanıtı ms düzeyinde; ilk çizim birkaç ms boş kalır. Ham çıktılar oturum çalışma alanında
 (`kosu179.log`, `kosu179b.log`, `kosu179-ham/`).
+
+## 9 · 3. tur (6 Aralık): madde 14 düzeltildi, madde 15 metni ve "Yeniden dene", numaralar 186 / 187
+
+Kullanıcı (kelimesi kelimesine): "Madde 14’ü düzelt; aynı kesinti ve başka cihaz senaryosunda proses özeti, atama ve tahakkukun birlikte
+doğru olduğunu doğrula. Madde 15’te gerçek çakışmanın durması kabul edilebilir; kullanıcıya aynı denemenin neden geçmeyeceği ve “Yerel hâli
+bırak” işleminin sonucu açık yazsın. Sonra aday ve geri dönüş numaralarını birlikte güncelle. 181/182 ve diğer hazırlık numaralarıyla
+çakışma bırakma. Son kodla temiz tam koşuyu tamamla; yalnız değişen alanı yeniden incelet. … 171’in proje teyidi beklediğini koru. Yeni
+özellik ekleme; main, surum.json, canlı kurulum ve yayın yapma."
+
+### 9.1 Değişiklik (src/)
+
+- **Madde 14 — `src/080-proses-ver.jsx` `araProsesAnaSatiriniUygula`:** onarım girdisi artık `verilenler` taşır (bu iş vermede
+  `verildiMi` false → true olan asıl adımlar, `araProsesSunucuyaKes`). Onarım bu adıma "verildi"yi **körü körüne yazmaz**: sunucunun
+  güncel kaydındaki atamalarla, iş vermenin kendi hesabıyla aynı biçimde (`adimBedenDurumu` + `oncekiAdimdanMevcutBedenler`, 080
+  `hepsiDagitildi`) bütün bedenlerde kalan 0 ise kurar. Atama sunucuda yoksa (iş geri alınmış) ya da eksikse işarete dokunulmaz; zaten
+  verilmiş / tamamlanmış adım ve ara adım dışarıda; değişiklik yoksa kaydın kendisi döner (yazma yok). İlk sürüm (yalnız `verilenler`
+  listesine bakan) bağımsız incelemede "atama başka cihazda geri alınmışsa verildi ezilir" bulgusuyla düzeltildi.
+- **Madde 15 — `src/100-app.jsx` inceleme şeridi, yalnız `kod === "SURUM"`:**
+  - **"Yeniden dene" bu satırda yok.** Ölçüldü (186'nın ilk derlemesi, Ç7 / Ç8): basılınca hiçbir istek gitmedi, şerit kalktı ve yerel
+    değişiklik **yedeksiz düştü** (çakışan kayıt bekleyen defterde değil; yeniden gönderimde gidecek fark yok). Aynı deneme, kaydın eski
+    sürümüyle gittiği ve sürüm bilerek tazelenmediği (ezmeme kuralı) için hiçbir zaman geçemez.
+  - Açıklama: neden geçmez (başkasının değişikliğinin üzerine yazılmaz), "Yerel hâli bırak"ın sonucu (bu cihazdaki değişiklik uygulanmaz;
+    yerel kopya varsa günlüğe saklanır, yoksa "bulunamadı" yazar; kayıt sunucudaki hâliyle açılır), "Bıraktıktan sonra": üretimde fişi
+    kesilmiş teslim / iş vermenin kart etkisi kendiliğinden işlenir, sunucuya hiç ulaşmamış iş verme yeniden verilir; öteki tablolarda
+    "sunucudaki hâli kontrol edin, yoksa yeniden girin". Yönetici olmayan kullanıcıya: "bu kayıt yalnız bu cihazda bekliyor, bırakmak için
+    bu cihazda Yönetici olarak giriş yapılmalı".
+  - Onay penceresi ek olarak: "bu tabloda bu cihazda gönderilmeyi bekleyen başka değişiklik kaldıysa o da bırakılır"
+    (`bekleyenKayitTemizle(tablo)` tablonun bütün defterini siler — kapsam açık yazıldı, davranış değiştirilmedi).
+  - SURUM dışı kodlarda (kural reddi, kimlik reddi) düğmeler ve metin aynı; yalnız onaydaki kopya cümlesi `v.kayit` boşsa "bulunamadı" der.
+
+### 9.2 Sınamalar (son kod, 186 sha256 `1f16c7da…dfca`)
+
+| Sınama | Sonuç |
+|---|---|
+| `test/birim-onarim-listesi.js` | **20 / 20** (yeni: verilenler ile Saya verildi, tekrar = aynı kayıt, eski girdi dokunmaz, tamamlanmış adım, atama yok → kurulmaz, atama eksik 3/5 → kurulmaz) |
+| Ç5 satırsız (PG + ekran) | **6 / 6** |
+| Ç6 fişli | **6 / 6** |
+| Ç7 fişli + başka cihaz | **10 / 10** — şerit metni, "Yeniden dene" yok, onay metni (tablo geneli dahil); bırak + 80 sn: Yıkama tamam, **Saya verildi**, tahakkuk **1 × 32 ₺** fişe bağlı, **tek** Saya ataması, fiş 1, cari 0, stok hareketi 4 (çift yok), başka cihazın notu korundu, defterler boş, **ekran proses özeti Saya "Verildi" = 1 = sunucudaki atamalı üretim sayısı** |
+| Ç8 satırsız + başka cihaz | **10 / 10** — iş tümüyle bırakıldı (yarım kayıt yok), tahakkuk / atama / fiş / cari / stok 0, not korundu, yerel hâl inceleme yedeğinde, özet 0 = 0 |
+| Geri dönüş sırası 186 → 163 geri al → 187 | **14 / 14** (`test/inceleme/sonuc-geri-donus-sirasi-186-187.txt`) |
+| `birim-surum-sirasi` | **0 kaldı** (sekizinci düzen) |
+| `./yap.sh` | tüm denetimler temiz, derleme OK |
+| Tam koşu `KOSU_IS=6 ./test/kosu.sh` | **276 / 276 AYNI**, 0 FARKLI, 0 HATALI, birimlerde ✗ yok, ayrı tekrar gerekmedi |
+
+Ham çıktılar `test/inceleme/sonuc-ara-proses-C{5..8}-*-1.744.186.txt` (yollar `<agac>` / `<calisma>` ile temizlendi).
+
+### 9.3 Bağımsız inceleme (yalnız değişen alan)
+
+İki tur. 1. tur (ilk 080 sürümü + metin): atama geri alınmışsa verildi ezilmesi (yüksek → 080 atamaya dayalı yapıldı), metin bulguları
+(“Bıraktıktan sonra”, “kapalıyken” yumuşatma, tablo geneli bırakma, üretim dışı yönlendirme, Yönetici olmayan kullanıcı) → uygulandı;
+yeniden okuma yarışı (en çok 10 tur) → önceden var olan sınıf, sınırlama olarak yazıldı. 2. tur (son fark): **yüksek / orta bulgu yok**;
+hesap iş vermeyle tutarlı, JSX dengeli, SURUM dışı davranış aynı, tablo geneli metni gerçek kapsamla uyumlu. İki düşük metin bulgusu
+(Yönetici kararının başka cihazdan verilemeyeceği; kopyanın her durumda saklanmadığı) uygulandı, ardından yeniden derlenip Ç5–Ç8 ve tam
+koşu bu son kodla koşuldu.
+
+### 9.4 Numaralar (sekizinci düzen — 167)
+
+| İş | Aday | Geri dönüş |
+|---|---|---|
+| #400 | **1.744.186** | **1.744.187** (124 kodu) |
+| #401 | 1.744.188 | 1.744.189 (186 kodu) |
+| Ambalaj | 1.744.190 | 1.744.191 (188 kodu) |
+| G2 | 1.744.192 | — |
+
+129–185 terk (179 / 180 / 181 / 182 dahil; 179 / 180 HTML'leri dalda geçmiş olarak durur, kullanılmaz). Çakışma yok
+(`birim-surum-sirasi`: 179–185 → 186 geçişi dahil).
+
+### 9.5 Bilinen sınırlamalar
+
+1. Onarımda sunucudan yeniden okuma ile yazma arasında başka cihaz yazarsa tur boşa gider; en çok 10 tur, sonra "Teslim eksik" (önceden var).
+2. "Yerel hâli bırak" tablonun bütün bekleyen defterini temizler (metinde yazıyor; davranış değişmedi).
+3. "Kısa süre içinde": onarım ilk turu 8 sn, sonra 60 sn'de bir — süre yaklaşık.
+4. Satırsız yolda (sunucuya hiç ulaşmamış iş verme) iş kartta görünmez, yeniden verilmesi gerekir (Ç8; kayıp değil, hiç yazılmamış).
+5. Sürüm çakışmasında yerel kopya yalnız `v.kayit` doluysa saklanır; değilse metin bunu söyler.
+6. Madde 11 (H) önceden var, değişmedi. Tek sekme kilidi davranış değişikliği (179'dan beri) sürüyor.
+7. **171 proje teyidi hâlâ bekliyor**: teyit gelene dek geçmiş etki hakkında kesin sonuç yazılmaz.
+
+main, `surum.json`, canlı kurulum, 163 ve yayın YOK; PR taslak.

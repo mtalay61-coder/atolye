@@ -5576,6 +5576,25 @@ function AtolyeUygulamasi() {
               <div key={`${tablo}:${sid}`} data-inceleme-satir={sid} style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", color: "var(--erp-text)" }}>
                 <span style={{ flex: "1 1 320px" }}><b>{tabloAciklamasi(tablo).ad}</b> · {tablo === KIMLIK_REDDI_TABLO && v.kimlikReddi ? `${((stok || []).find((p) => p.id === v.kimlikReddi.urunId) || {}).ad || "ürün"} · ` : ""}{String(v.sebep || "").replace(/^Supabase \d+:\s*/, "")}</span>
                 <span className="mono" style={{ fontSize: 10, color: "var(--erp-text-2)" }}>{v.zaman ? tarihYaz(v.zaman) : ""}</span>
+                {/* SÜRÜM ÇAKIŞMASI AÇIKLAMASI (v1.744.186, 173 madde 15 — kullanıcı, 6 Aralık: "gerçek çakışmanın durması kabul edilebilir;
+                    kullanıcıya aynı denemenin neden geçmeyeceği ve 'Yerel hâli bırak' işleminin sonucu açık yazsın"). Bekleyen kayıt, başka
+                    cihazın sunucuda değiştirdiği satıra yazılamadı (040). Bu cihazın değişikliği kaydın ESKİ sürümüne göre yapıldı; sürüm bilerek
+                    tazelenmez (ezmeme kuralı, 040 B2) → aynı değişiklik hiçbir zaman geçemez. "Yeniden dene" bu yüzden bu satırda YOK: ölçümde
+                    (Ç7 / Ç8, 186 öncesi) basılınca hiçbir istek gitmedi, şerit kalktı ve yerel değişiklik YEDEKSİZ düştü (çakışan kayıt defterde
+                    değil; yeniden gönderimde gidecek fark yok). Bırakınca kayıt sunucudaki hâliyle açılır; yerel hâlin kopyası YALNIZ `v.kayit` doluysa (040 incelemeKayitYedekle) saklanır — inceleme 6 Aralık. Üretimde:
+                    fişi kesilmiş teslim / iş vermenin kart etkisi onarım listesinden (025, 079 — ilk tur 8 sn, sonra dakikada bir) sunucunun güncel
+                    kaydına uygulanır; sunucuya hiç ulaşmamış iş verme (fişsiz, satırsız yol) kartta görünmez — yeniden verilir (Ç8). */}
+                {v.kod === "SURUM" && (
+                  <span data-inceleme-surum-aciklama={sid} style={{ flexBasis: "100%", fontSize: 11, color: "var(--erp-text-2)", lineHeight: 1.45 }}>
+                    Bu cihazdaki değişiklik gönderilemeden kayıt başka bir cihazda değişti. Değişiklik kaydın eski hâline göre yapıldığı için aynı
+                    deneme <b>geçmez</b>: başkasının değişikliğinin üzerine yazılmaz (bu yüzden "Yeniden dene" yok). <b>Yerel hâli bırak</b> dendiğinde
+                    bu cihazdaki gönderilmemiş değişiklik uygulanmaz{v.kayit ? " (kopyası günlüğe saklanır)" : " (bu cihazda kaydın yerel kopyası bulunamadı; günlüğe yalnız sebep yazılır)"} ve kayıt sunucudaki hâliyle açılır.
+                    {tablo === "uretim"
+                      ? " Bıraktıktan sonra fişi kesilmiş teslim ve iş vermenin kart etkisi (adım, tahakkuk) kısa süre içinde sunucudaki karta kendiliğinden işlenir; sunucuya hiç ulaşmamış iş verme kartta görünmez — kartı kontrol edip işi yeniden verin."
+                      : " Bıraktıktan sonra sunucudaki hâli kontrol edin; değişiklik orada yoksa yeniden girin."}
+                    {aktifKullanici && aktifKullanici.rol !== "Yönetici" && " Bu kayıt yalnız bu cihazda bekliyor: bırakmak için bu cihazda Yönetici olarak giriş yapılmalı."}
+                  </span>
+                )}
                 {/* TANIM ÇAKIŞMASI (v1.744.38, B2): iki cihaz aynı öğeyi farklı değiştirdi; hiçbiri sessizce seçilmedi. Bu cihazın değişikliği
                     yerelde duruyor. Kullanıcı açıkça seçer: kendi değerleri (yazma yine sürüm koşullu) ya da sunucudaki hâl (yerel kopya
                     günlüğe yedeklenir). Herkes seçebilir — kendi bekleyen değişikliği. */}
@@ -5626,18 +5645,27 @@ function AtolyeUygulamasi() {
                     }}>Kaydı kapat</button>
                 )}
                 {tablo !== KIMLIK_REDDI_TABLO && (<>
+                {v.kod !== "SURUM" && (
                 <button type="button" className="btn-ghost" data-inceleme-yeniden={sid} style={{ padding: "3px 8px", fontSize: 11 }}
                   onClick={() => {
                     incelemeSil(tablo, sid);
                     if (v.anahtar) bekleyenYazmaEkle(v.anahtar, tablo, "inceleme: elle yeniden deneme");
                     bekleyenleriYenidenGonder(false);
                   }}>Yeniden dene</button>
+                )}
                 {(!aktifKullanici || aktifKullanici.rol === "Yönetici") && (
                   <button type="button" className="btn-ghost" data-inceleme-birak={sid}
                     style={{ padding: "3px 8px", fontSize: 11, color: "var(--erp-danger, #B3261E)", borderColor: "var(--erp-danger, #B3261E)" }}
                     onClick={() => {
-                      if (!window.confirm(`${tabloAciklamasi(tablo).ad}: sunucunun reddettiği bu değişiklik BIRAKILACAK; sunucudaki hâl geçerli kalır.\n\n`
-                        + "Bu cihazdaki reddedilen hâlin kopyası günlüğe (güvenlik) yazılır. Sayfa buluttan yeniden açılır. Devam?")) return;
+                      // SÜRÜM ÇAKIŞMASINDA SONUÇ AÇIK (v1.744.186, 173 madde 15): ne bırakılır, ne kendiliğinden tamamlanır, ne yeniden yapılmalı.
+                      // Bağımsız inceleme (6 Aralık): `bekleyenKayitTemizle(tablo)` tablonun bütün bekleyen kayıt defterini siler — o tabloda
+                      // gönderilmeyi bekleyen başka değişiklik kaldıysa o da bırakılır; bu yazılır (kapsam "yalnız bu kayıt" sanılmasın).
+                      const surumNotu = v.kod !== "SURUM" ? "" : (tablo === "uretim"
+                        ? "Başka cihazın değişikliği korunur. Fişi kesilmiş teslim / iş vermenin kart etkisi kısa süre içinde sunucudaki karta kendiliğinden işlenir; sunucuya hiç ulaşmamış iş verme kartta görünmez — kartı kontrol edip işi yeniden verin.\n\n"
+                        : "Başka cihazın değişikliği korunur. Sonra sunucudaki hâli kontrol edin; değişiklik orada yoksa yeniden girin.\n\n")
+                        + (v.kod === "SURUM" ? `${tabloAciklamasi(tablo).ad} tablosunda bu cihazda gönderilmeyi bekleyen başka değişiklik kaldıysa o da bırakılır.\n\n` : "");
+                      if (!window.confirm(`${tabloAciklamasi(tablo).ad}: ${v.kod === "SURUM" ? "gönderilemeyen" : "sunucunun reddettiği"} bu değişiklik BIRAKILACAK; sunucudaki hâl geçerli kalır.\n\n`
+                        + surumNotu + (v.kayit ? "Bu cihazdaki hâlin kopyası günlüğe (güvenlik) yazılır." : "Bu cihazda kaydın yerel kopyası bulunamadı; günlüğe (güvenlik) yalnız sebep yazılır.") + " Sayfa buluttan yeniden açılır. Devam?")) return;
                       gunlukYaz(`İnceleme bırakıldı: ${tabloAciklamasi(tablo).ad} ${sid}`, "guvenlik", { tablo, satir: sid, kod: v.kod, sebep: v.sebep, yerelYedek: v.kayit || null });
                       try { window.localStorage.setItem(`inceleme-yedek:${tablo}:${sid}:${Date.now()}`, JSON.stringify(v)); } catch (e) { /* */ }
                       incelemeSil(tablo, sid);
