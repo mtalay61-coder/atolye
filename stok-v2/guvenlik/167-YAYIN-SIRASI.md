@@ -1,4 +1,4 @@
-# 167 — Yayın sırası, aday ve geri dönüş numaraları (4 Aralık)
+# 167 — Yayın sırası, aday ve geri dönüş numaraları (4 Aralık; on birinci düzen 6 Aralık)
 
 Durum (6 Aralık): Yayında istemci **1.744.186** (#400; main `6b59fc4`, `surum.json` PR #402), sunucu Paket R **17** (163 KURULMADI).
 Tablodaki öteki numaralar yayınlanmadı / kurulmadı.
@@ -17,7 +17,50 @@ Ek iki koşul (koddan):
   okunur (salt okur: `select veri from public.surum;`, alan `veri.surum`); kayıt geri dönüş numarasından yüksekse geri dönüş etkisiz kalır.
 - Döngü koruması: aynı sürüme bir sekmede bir kez geçilir (`sessionStorage`). Geri dönüş yeni numara olduğu için bu korumaya takılmaz.
 
-## Tablo (yayın sırasıyla) — 6 Aralık, onuncu düzen (GEÇERLİ)
+## Tablo (yayın sırasıyla) — 6 Aralık, on birinci düzen (GEÇERLİ)
+
+On birinci düzen (6 Aralık): adaylar ve paketlerin KENDİ geri dönüşleri onuncu düzenle aynı; yeni olan **derin geri dönüş** numaraları.
+Kural (kullanıcı): geri dönüş numarası, herhangi bir cihazın o ana dek gördüğü en yüksek sürümden BÜYÜK olmalı; üst paketler
+yayınlandıktan sonra 189 / 194'e sırayla dönülebileceği varsayılmaz. Bu dosya #401, Proses ve plan kaydı dallarında BİREBİR aynıdır
+(`test/birim-surum-sirasi.js` de).
+
+| Sıra | İş | Dal / PR | Aday | Kendi geri dönüşü | Geri dönüşün kodu | Sunucu | Geri dönüş sırası |
+|---|---|---|---|---|---|---|---|
+| 0 | (yayında) #400 | main `6b59fc4` | **1.744.186** (`1f16c7da3e36383733669c241f642f85dd8755a916bc79d59401e5866370dfca`) | **1.744.187** (`789093aa8d2e3e18052bfa0d3a5d205f3a62c9dbafe4d6d72302d141993d194c`) | 1.744.124 | Paket R 17 (163 kurulmadı) | 163 kuruluysa önce geri al, sonra `surum.json` → 187 |
+| 1 | Planlama bütünlüğü | `claude/planlama-butunluk`, #401 (taslak) | **1.744.188** (`c42f23c736ffab4fd5ee25eb980cee21c42d0648daef4c66ab8bed736fbafcd7`) | **1.744.189** (`41dc40097c989aeeb1c8972ce590ba969941383e3057ebbc98e7c6093787a1d5`) | 1.744.186 | yok | `surum.json` → 189 |
+| 2 | Proses Planlama (kalan iş kuyruğu) | `claude/proses-planlama`, #403 (taslak) | **1.744.193** (`b4f3f9d683bdd00034fab9ff05691d7390de600dd685f8fa4094fd82654e94dd`) | **1.744.194** (`b29d193fa0bc2237bb6639f119f17797c94c3f710c9bab98f2c404673530ee03`) | 1.744.188 | yok | `surum.json` → 194 |
+| 3 | Plan kaydı tek sunucu işlemi + plan bağı koruması | `claude/plan-kaydi-tek-islem`, #404 (taslak) | **1.744.197** | **1.744.198** (193 HTML'inden; fark yalnız sürüm satırları) | 1.744.193 | 174 (`174-plan-kaydi-uygula.sql`: tek işlem + eski yol bağ koruması) — 197 ile aynı bakım penceresinde | planlama durdurulur → `surum.json` → 198 → cihazlar doğrulanır → SONRA `174-plan-kaydi-geri-al.sql` (168 §6–7) |
+| 4 | Ambalaj | ayrı yerel dal (başlamadı) | 1.744.199 | 1.744.200 | 1.744.197 | belirlenecek | belirlenecek |
+
+Hash'ler: plan kaydı satırının güncel sha256 değerleri plan kaydı PR'ında (#404) ve 168 §7'de; tablo yalnız numarayı sabitler.
+
+**Kendi geri dönüşünün geçerliliği:** bir paketin kendi geri dönüşü (187 / 189 / 194 / 198 / 200) YALNIZ o paketin adayı, cihazların
+gördüğü en yüksek numarayken kullanılır. Örnek: 193 yayınlandıktan sonra 189 (186 kodu) KULLANILMAZ — 193'ü açmış cihaz 189'a geçmez.
+
+**Derin geri dönüş (ayrılmış, hiçbiri derlenmedi; gerektiğinde o kodla derlenir):** tablodaki bütün numaralardan (≤ 200) yüksek; daha
+eski koda daha yüksek numara, böylece geriye doğru her adım bir öncekinden yukarıda kalır.
+
+| Numara | Kod | Ne zaman |
+|---|---|---|
+| **1.744.201** | 193 kodu (Proses, plan kaydı yok) | 199 (ambalaj) yayınlandıktan sonra plan kaydını geri almak (198 artık küçük) |
+| **1.744.202** | 188 kodu (#401, Proses yok) | 193 ya da üstü yayınlandıktan sonra Proses'i geri almak (194 yalnız 193 en yüksekken) |
+| **1.744.203** | 186 kodu (#401 yok) | 193 ya da üstü yayınlandıktan sonra #401'i geri almak (189 yalnız 188 en yüksekken) |
+| **1.744.204** | 124 kodu (#400 yok) — eski adı G2 | 188 ya da üstü yayınlandıktan sonra #400'ü TAM geri almak (187 yalnız 186 en yüksekken) |
+
+Örnekler (`test/birim-surum-sirasi.js` bütün geriye dönüş zincirlerini denetler): 197 yayında → 193 koduna 198; 188 koduna **202**;
+186 koduna **203**; 124 koduna **204**. 197 → 198 → 202 → 203 → 204 zinciri her adımda yukarı.
+Sunucu sırası derin geri dönüşte de geçerli: 174 kuruluysa ve hedef kod 193 ya da altıysa, 174 geri alma `surum.json` ve cihaz
+doğrulamasından SONRA (168 §7); 163 kuruluysa 204'ten önce 163 geri alınır.
+Tablo dışı her yeni derleme (ör. bir geri dönüşten sonra yeniden ileri gidiş), o ana dek herhangi bir cihazın görmüş olabileceği en yüksek
+numaradan büyük alınır; derin numaralardan biri kullanıldıysa sonraki aday 204'ün de üstünden.
+
+Terk edilen numaralar (yayınlanmadı, hiçbir yere yönlendirilmez): **129–185**, **190 / 191 / 192** (hiç derlenmedi), **195 / 196** (plan
+kaydı ilk derlemesi; yalnız dalda). Eski G2 ayırmaları 199 ve 201 hiç derlenmedi; 199 artık ambalaj adayı, 201 derin geri dönüş.
+#401'in eski aday HTML'leri (132, 134, 136, 143, 150, 157, 167) 186 üzerine taşınırken daldan çıkarıldı; yalnız git geçmişinde durur.
+
+<details><summary>Onuncu düzen (GEÇERSİZ, kayıt için — derin geri dönüş yoktu; G2 201)</summary>
+
+### Onuncu düzen
 
 Onuncu düzen (6 Aralık, plan kaydı kapanışı): plan kaydının 195 / 196 derlemesi bayat ekran düzeltmesiyle kod değiştirdi (168 §6) →
 **195 / 196 TERK** (derlenmişti, yalnız dalda; daldan çıkarıldı, geçmişte durur). Plan kaydı **197 / 198**, ambalaj **199 / 200**, G2 **201**.
@@ -37,6 +80,8 @@ Terk edilen numaralar (yayınlanmadı, hiçbir yere yönlendirilmez): **129–18
 düzenin ambalaj / G2 ayırması; hiç derlenmedi) ve **195 / 196** (dokuzuncu düzenin plan kaydı derlemesi). `test/birim-surum-sirasi.js` bu tabloyu denetler.
 Not: #401 ve Proses dallarındaki 167 kopyası dokuzuncu düzeni gösterir (o dallarda kod değişmedi, belge güncellenmedi); geçerli tablo bu daldaki.
 #401'in eski aday HTML'leri (132, 134, 136, 143, 150, 157, 167) 186 üzerine taşınırken daldan çıkarıldı; yalnız git geçmişinde durur.
+
+</details>
 
 <details><summary>Dokuzuncu düzen (GEÇERSİZ, kayıt için — plan kaydı kapanışından önceki)</summary>
 
