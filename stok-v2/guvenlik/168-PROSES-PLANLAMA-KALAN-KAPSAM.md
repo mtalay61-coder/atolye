@@ -304,3 +304,49 @@ hash'leri §6 ile aynı.
 
 **7.6 Bakım penceresi** (6.5) değişmeden geçerli, ek önlem. 6.5/7'deki "ileride" maddesi bu bölümle yapıldı (emirden emre geçişle sınırlı
 değil, K1–K5).
+
+## 8. Planlama sunucu doğrulamaları (6 Aralık, kapanış 4) — YEREL, 174 içinde; KURULMADI
+
+Kullanıcı: "Reçete onayı, ürün/renk/beden uygunluğu ve rezervasyon miktarı sunucuda doğrulansın. İstemciden gelen hesap doğrudan doğru
+kabul edilmesin. Eski/yeni iki cihaz, doğrudan REST isteği, yanıt kaybı ve geri dönüş birleşimlerini sına."
+
+**8.1 Ne denetleniyor.** `uretim_planla`, KR132 (ürün / renk eşleşmesi) denetiminden hemen sonra ve İLK YAZMADAN ÖNCE
+`pln_plan_dogrula(üretim, kalemler, önceki hâl, rezervasyonlar)` çağırır. Hepsi sunucudaki satırlardan; istemcinin gönderdiği miktar /
+rezervasyon yalnız karşılaştırılır:
+
+| Kod | Ne durur |
+|---|---|
+| KR140 | Ürün kartı Mamul değil, pasif ya da satın alınan (`ek.satinAlinan`). (Kartı hiç olmayan ürün KR132.) |
+| KR141 | Emrin beden dağılımı ≠ bağlanan kalemlerin SUNUCUDAKİ kalan miktarı (miktar − karşılanan), bedeni sunucudaki kalemden |
+| KR142 | Reçete boş; kullanılmaz olmayan satırda miktar ≤ 0; onaylanmamış geçmiş rengi (`renkGecmisten`); emrin rengine satır yok; onay yok / imza boş; onaydan sonra reçete değişmiş (sunucu damgası ≠ güncel özet) |
+| KR143 | Rezervasyon çoklu kümesi (hammadde \| renk \| beden \| 6 hane miktar) ≠ `pln_rez_beklenen`; tüketilen ≠ 0 |
+
+**8.2 Reçete onayı ve sunucu damgası.** İstemcinin onay imzası (055 `receteImzasi`, djb2) sunucuda yeniden üretilemez (istemci kod
+yorumuna bağlı). Bunun yerine `zz_pln_recete_onay_damga` (urunler BEFORE INSERT / UPDATE OF ek, recete) YENİ onayda (imza değişti, ilk
+onay ya da onay alanları değişti) `ek.receteOnay.sunucuOzet := pln_recete_ozet(reçete, ek)` yazar. Özet: kimlik / ekleme / ad / görünüm
+alanları atılmış, boş değerler atılmış, sayılar `trim_scale` ile (0.50 = 0.5) satırların sıralı md5'i + `receteEkProsesler`. Ad "zz_":
+BEFORE tetikleyicileri ad sırasıyla çalışır, `rct_recete_koru` reçeteyi tamamlayabilir; damga en son, kayda geçen reçeteden alınır.
+Aynı imzayla geri yazmada eski damga korunur (bayat istemci damgasız onay gönderse de). Damgasız eski onay (174'ten önce) aynı imzayla
+geri yazılırken istemcinin gönderdiği `sunucuOzet` ATILIR (önce: istemci kendi özetini yazıp değişmiş reçeteyi onaylı gösterebiliyordu —
+D6, önce 185/186, sonra 186/186).
+**Bilerek açık:** 174'ten önce verilmiş, damgası olmayan onay yalnız VARLIĞIYLA kabul edilir (sunucu o onayın hangi reçeteye verildiğini
+bilemez). İstemci kapısı (imza ≠ güncel reçete → "onaysız") yerinde. İlk yeniden onayla damga oluşur. 175'te "onaylı / damgalı" sayısı.
+Kapsam yalnız siparişten planlama; elle bağsız emir, hurda telafisi, numune yalnız istemci kapısında (değişmedi).
+
+**8.3 Rezervasyon aynası.** `pln_rez_beklenen` istemcinin 078 `uretimPlaniKur` otomatik rezervasyonunun satır satır aynası: kullanılmaz
+atlanır, kutusuz emirde değişken ambalaj atlanır, `rct_mamul_renk_uygun`, "Tüm Bedenler" = toplam adet / değilse `rct_teslim_bedeni`,
+ambalaj tercihli etkin renk, anahtar ham metin (`undefined` dahil), miktar round(round(k,6)×round(adet,6),6). Eşitlik: `plan-rez-js-pg.js`
+3000 rastgele reçete (2490 rezervasyonlu) gerçek istemci işleviyle → **fark 0**. Sınır: düğümde stokV2 kapalı → renk eşleşmesi adla;
+canlıda renk kimliği yolunda istemci ile sunucu ayrışırsa sonuç KR143 (planlama durur, veri yazılmaz) — açık risk, 175 / ilk planlamada
+gözlenecek.
+
+**8.4 Sınamalar** (gerçek PG, authenticated + JWT):
+- `plan-kaydi-sina.js` **186/186** (önceki 123 madde + D0–D6 yeni 63 madde; `sonuc-plan-kaydi-sina.txt`). Damga düzeltmesinin önce kanıtı: eski tetikleyiciyle 185/186, kalan tek madde "damgasız onaya istemcinin yazdığı sahte damga" (`sonuc-plan-kaydi-sina-ONCE-damga.txt`).
+- Bozma (beklenen kırmızı): `BOZMA=dogrula` (doğrulama çağrısı kalkar) 42 kırmızı — D1–D5 hep geçersiz yükü yazıyor; `koruma` 26, `kilit` 3, `once` 9 (önceki gibi). Dosyalar `sonuc-plan-kaydi-sina-BOZMA-*.txt`.
+- Ekran E1–E9 (yeni şablon, fikstürlü reçete): hepsi beklendiği gibi, ✗ yok (`sonuc-plan-kaydi-ekran-1.744.197.txt`).
+- Eski istemci O1–O7 (193 ağacı, aynı PG): O1–O7 hepsi "fazla/çift üretim yok", ✗ yok (`sonuc-plan-kaydi-eski-istemci.txt`; yeni istemci fikstürlü onaylı reçeteyle planladı, doğrulamalardan geçti). Ekran ve eski istemci koşuları damga düzeltmesinden önceki şablonla; düzeltme yalnız damgasız onayın geri yazılmasını etkiler, bu koşularda o yol yok.
+- Doğrudan REST: D6 (onay yolu), sina'nın eski yol taklitleri (POST uretim / alt_yaz / stok_rezervasyonlari) KR135–KR139 ile durur;
+  `uretim_planla` doğrudan çağrısı (D0–D5) aynı doğrulamalardan geçer — istemci sürümünden bağımsız.
+
+**8.5 Geri dönüş.** 198 (193 kodu) bu işlevleri çağırmaz; plan bağı koruması (§7) eski yolu zaten durdurur. `174-plan-kaydi-geri-al.sql`
+doğrulama işlevlerini ve damga tetikleyicisini de kaldırır; `urunler.ek.receteOnay.sunucuOzet` alanı yerinde kalır (zararsız, istemci okumaz).

@@ -161,7 +161,7 @@ async function main() {
     k_("P4 B, A'yı bekliyor", bitti, false);
     await a.query("commit");
     const rb = await pb;
-    k_("P4 B → KR131", rb.hata, BOZMA && BOZMA !== "koruma" ? undefined : "KR131");
+    k_("P4 B → KR131", rb.hata, BOZMA && !["koruma", "dogrula"].includes(BOZMA) ? undefined : "KR131");
     k_("P4 tek emir, tek bağ", await durum(g), PLANLI);
     await a.end(); await b.end(); await g.end(); sil(db); }
 
@@ -540,6 +540,11 @@ async function main() {
       psql(db, `${URUN} ek = ek - 'receteOnay'${W}`);
       const r = await e.rest(`update public.urunler set ek = ek || '{"receteOnay": {"imza": "istemci", "onaylayan": "Ali"}}'::jsonb where id = 'inc-bot'`);
       k_("D6 istemci onayı (REST) damgalandı", [r.hata || null, /^[0-9a-f]{32}$/.test(psql(db, "select ek -> 'receteOnay' ->> 'sunucuOzet' from public.urunler where id = 'inc-bot'"))], [null, true]);
+      // Damgasız eski onaya istemci kendi "sunucuOzet"ini yazamaz (imza aynı, damga yok → gelen damga atılır).
+      // (174'ten önceki onayı taklit: damga tetikleyicisi kapalıyken damgası silinir — açıkken eski damgayı geri koyardı)
+      psql(db, `alter table public.urunler disable trigger zz_pln_recete_onay_damga; ${URUN} ek = jsonb_set(ek, '{receteOnay}', (ek -> 'receteOnay') - 'sunucuOzet')${W}; alter table public.urunler enable trigger zz_pln_recete_onay_damga`);
+      const sahte = await e.rest(`update public.urunler set ek = jsonb_set(ek, '{receteOnay,sunucuOzet}', '"sahte"') where id = 'inc-bot'`);
+      k_("D6 damgasız onaya istemcinin yazdığı sahte damga atıldı", [sahte.hata || null, psql(db, "select coalesce(ek -> 'receteOnay' ->> 'sunucuOzet', '-') from public.urunler where id = 'inc-bot'")], [null, "-"]);
       await e.end(); sil(db); }
   }
 

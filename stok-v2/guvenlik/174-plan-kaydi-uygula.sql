@@ -36,6 +36,8 @@
 -- Bakım penceresi EK ÖNLEM olarak kalır: bu dosya ve 1.744.197 aynı pencerede, planlama durdurulmuşken kurulur; bütün cihazlar 197'ye
 -- geçene dek planlama yapılmaz (eski cihazdaki kullanıcı ret iletisiyle karşılaşmasın). 1.744.197 sunucuda bu işlevleri bulamazsa
 -- planlama / geri alma YAPMAZ, açık iletiyle durur (eski parçalı yola dönmez).
+-- SUNUCU DOĞRULAMALARI (kapanış 4, 168 §8): kurulumdan sonra planlama yalnız onaylı reçeteyle, sunucudaki kalan miktarla ve sunucunun
+-- hesapladığı rezervasyonla yazılır (KR140–KR143). 174'ten önceki damgasız onaylar varlığıyla kabul edilir; ilk yeniden onayda damgalanır.
 -- Tekrar çalıştırılabilir. Geri alma: 174-plan-kaydi-geri-al.sql. Veri DEĞİŞMEZ (geçmiş kayıtlar düzeltilmez).
 -- Supabase SQL Editor kuralı: yalnız düz çift-dolar gövde, iç içe yok, başka yerde dolar işareti yok.
 begin;
@@ -195,6 +197,10 @@ begin
     new.ek := jsonb_set(new.ek, '{receteOnay,sunucuOzet}', to_jsonb(public.pln_recete_ozet(new.recete, new.ek)));
   elsif v_eski ? 'sunucuOzet' then
     new.ek := jsonb_set(new.ek, '{receteOnay,sunucuOzet}', v_eski -> 'sunucuOzet');
+  else
+    -- Damgasız eski onay (174'ten önce verilmiş) aynı imzayla geri yazılıyor: damgayı YALNIZ sunucu koyar. İstemcinin gönderdiği
+    -- sunucuOzet atılır — yoksa bir istemci değişmiş reçetenin özetini kendi yazıp onaysız reçeteyi onaylı gösterebilirdi.
+    new.ek := new.ek #- '{receteOnay,sunucuOzet}';
   end if;
   return new;
 end $$;
