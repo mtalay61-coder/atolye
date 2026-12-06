@@ -1,0 +1,67 @@
+cari-tutar-sina · şablon ct_taban (+ rz178_s2) · 180 depodan kuruldu · kapı yok
+  yükler: AF 5000 TRY Genel · AF 300 EUR Resmi · AF 240 EUR Genel · SF 240 TRY Genel · SF+TH 150 USD Genel · SF+TH 40 USD Genel · TH 100 TRY Genel · TH 10 USD Genel · ÖD 20 EUR Genel · AF+ÖD 500 TRY Muhasebe · SF 30 USD Muhasebe · AF 120 TRY Genel · SF 48 EUR Genel · SF+TH 200 TRY Genel · CVR 50 TRY Genel
+
+■ A meşru yükler (1.744.238 istemcisinin gönderdiği, yeni istek / kimlikle) — hepsi kabul, bulgu yok
+  ✓ A 15 meşru yük (bağlı makbuzlar dahil) kabul, car_tutar_bulgu boş: []
+    · sınıflar (A fişleri): {"P":10,"S":9} · P önekleri AF/Resmi AF/Genel CVR/Genel TH/Genel TH/Genel TH/Genel TH/Genel TH/Genel ÖD/Genel ÖD/Muhasebe
+  ✓ A sınıf dağılımı: S (ürünlü alış / satış) 9, P 10 (açılış 2, tahsilat / ödeme 3, virman 1, bağlı peşin makbuz 4): [9,10]
+  ✓ J aynı istek ikinci kez: ilk kabul, ikinci zatenVar (aynı fiş): [true,true,true]
+
+■ B ürünlü satış fişi (SF 240 TRY, KDV %20: matrah 200 + 40) — değiştirilmiş yük KR150, hiçbir şey yazılmaz
+  ✓ B1 başlık 250 (satır 240): ["TOPLAM"]
+  ✓ B2 cari satırı USD (başlık TRY): ["BİRİM"]
+  ✓ B3 cari satırı Muhasebe defteri (başlık Genel): ["DEFTER"]
+  ✓ B4 matrah 210 (tutar 240 = 210 + 40 değil): ["KDV"]
+  ✓ B5 KDV 41 (200 × %20 = 40): ["KDV"]
+  ✓ B6 satır 999 EUR, başlık 240 TRY (177 R5): ["BİRİM","KDV","TOPLAM"]
+  ✓ B1–B6 reddinde hiçbir kayıt yazılmadı (fiş / cari / kasa / stok sayısı): "26/27/11/12"
+  ✓ B7 KDV oranı yok (null) — matrah / KDV alanı denetlenmez (işçilik satırı gibi): "kabul"
+  ✓ B8 Resmi defter, başlık 0 (bugünkü istemcinin yazdığı — B-R): "kabul"
+  ✓ B9 Resmi defter, başlık 240 (bütün satırlar — istemci düzeltilirse): "kabul"
+  ✓ B10 Resmi defter, başlık 100 (ne 0 ne 240): ["TOPLAM"]
+  ✓ B11 başlıkta birim yok + satırlar TRY / USD (karışık): toplam denetlenmez → kabul, sınıf S karışık birim: [true,[]]
+
+■ C para fişleri — tahsilat / ödeme (kasa ayağı, kur), açılış, virman
+  ✓ C1 TH 10 USD ← kasa 400 TRY (kur 40): kasa 410 (10 × 40 ≠ 410): ["KUR"]
+  ✓ C2 kasa cariPB EUR (fişin cari birimi USD): ["KUR"]
+  ✓ C3 cari + başlık 11 USD, kasa 10 USD karşılığı (400 TRY) — cariye kasadan fazlası işlenemez: ["KASA"]
+  ✓ C4 kasa cariTutar 11 + tutar 440 (kendi içinde tutarlı), cari 10: ["KASA"]
+  ✓ C5 cari 12, başlık 10: ["TOPLAM"]
+  ✓ C6 TH 100 TRY, kasa 90 TRY (aynı birim, cariTutar yok): ["KASA"]
+  ✓ C7 TH 100 TRY, kasa 100 ama cariTutar / cariPB yazılmamış (eski biçim) — aynı birim kuralı: "kabul"
+  ✓ C8 ÖD 20 EUR ← banka 900 TRY (kur 45): kur 44: ["KUR"]
+  ✓ C9 ÖD 20 EUR, banka 900 TRY ama kur / cariTutar yok (eski biçim) — karşılaştırılamaz, kabul: "kabul"
+  ✓ C10 virman: bir ayak 60 (başlık 50): ["TOPLAM"]
+  ✓ C11 virman: iki ayak 60, başlık 50: ["TOPLAM"]
+  ✓ C12 virman: iki ayak 60, başlık 60 (tutarlı): "kabul"
+  ✓ C13 açılış (Resmi, EUR 300): cari satırı Genel defter: ["DEFTER"]
+  ✓ C14 açılış: cari 301: ["TOPLAM"]
+  ✓ C reddedilenlerde hiçbir kayıt yazılmadı (kabul edilen 3 fiş dışında): [3,4,2,0]
+
+■ D bağlı peşin makbuz (satış fişi + aynı işlemde tahsilat makbuzu) — ayrı fiş, kendi başlığıyla; ana fişin toplamına katılmaz
+    · yük: SF 150 USD + bağlı TH 100 USD (kasa 100)
+  ✓ D1 makbuz cari 120, makbuz başlığı 100: ["TOPLAM"]
+  ✓ D2 makbuz başlığı + cari 120, kasa 100 (aynı birim): ["KASA"]
+  ✓ D3 makbuz kasa 90: ["KASA"]
+  ✓ D4 makbuz satırı Muhasebe defteri: ["DEFTER"]
+  ✓ D1–D4: makbuz reddi ana satış fişini de yazdırmadı (tek işlem): "26/27/11/12"
+  ✓ D5 ana fiş başlığı 50 (150 − peşin 100): ["TOPLAM"]
+  ✓ D6 ana fiş başlığı 250 (150 + peşin 100): ["TOPLAM"]
+  ✓ D7 meşru: ana fiş S 150 / makbuz P 100, ikisi de bulgusuz: [150,"S",100,"P",0]
+
+■ U üretim teslimi (ÜRT, işçilik satırı; 178 kurulu zincir şablonu) — başlık = işçilik toplamı, defter karşılaştırılmaz
+  ✓ U1 başlık 25 (işçilik 20): ["TOPLAM"]
+  ✓ U2 işçilik 30 (başlık 20): ["TOPLAM"]
+  ✓ U1–U2 reddinde fiş / stok / rezervasyon yazılmadı: ["1/0/0/1","0"]
+  ✓ U3 işçilik satırı Resmi defter (firma işçilik defteri) — başlık Genel, defter karşılaştırılmaz: "kabul"
+  ✓ U4 meşru teslim yükü (gerçek, değiştirilmemiş): kabul, sınıf U, bulgu yok: ["U",[]]
+
+■ K kapsam: JWT'siz (SQL Editor / sunucu) yazma denetlenmez; geri al → değiştirilmiş yük yine kabul (180 ÖNCESİ kanıtı)
+  ✓ K1 JWT yok (postgres) + başlık 250: denetlenmez, yazılır; bulgu sonradan okunur: ["kabul",["TOPLAM"]]
+  ✓ K2–K8 180 geri alınınca değiştirilmiş yükler KABUL (önce: açık buydu): []
+    · bulgulu fişler (işlev): {"CVR-261206002":"TOPLAM","SF-261206012":"KDV","SF-261206010":"TOPLAM","SF-261206011":"TOPLAM","TH-261206010":"KUR","TH-261206011":"KASA","SF-261206013":"BİRİM","SF-261206014":"DEFTER"}
+  ✓ L salt okur sınıflama = car_tutar_bulgu (fiş başına kural kümesi): {"CVR-261206002":"TOPLAM","SF-261206010":"TOPLAM","SF-261206011":"TOPLAM","SF-261206012":"KDV","SF-261206013":"BİRİM","SF-261206014":"DEFTER","TH-261206010":"KUR","TH-261206011":"KASA"}
+  ✓ L bulgulu fiş sayısı: K1–K8 (8): 8
+  ✓ L sayım satırları var (sınıf başına): ["P","S"]
+
+── cari-tutar-sina: 48 geçti, 0 kaldı ──

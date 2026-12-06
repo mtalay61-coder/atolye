@@ -405,6 +405,19 @@ useEffect(() => {
   return () => { clearTimeout(ilk); clearInterval(dongu); };
 }, [uretimAnaSatiriniYenidenUygula, showToast]);
 
+// SUNUCUNUN REZERVASYON SATIRLARI EKRANA (1.744.238, 178): `fis_kes_rez` / `fis_iptal_rez` / `rez_tuketim_tamamla` yanıtındaki güncel
+// satırlar listeye işlenir, sürüm ve fark tabanı kurulur — yazma katmanı bunları yeniden göndermez (sunucu `tuketilen`in tek yazarı; REST
+// yazması zaten yok sayılır). `istek`: teslimin açılış defteri girdisi (varsa) silinir.
+const rezSunucuSatirlariniUygula = useCallback((satirlar, istek) => {
+  if (istek) rezTuketimOnarimSil(istek);
+  if (!Array.isArray(satirlar) || satirlar.length === 0) return;
+  setStokRezervasyonlari((onceki) => {
+    const guncel = rezSunucuSatirlariniBirlestir(onceki, satirlar);
+    rezSunucuTabaniniKur(guncel, satirlar);
+    return guncel;
+  });
+}, [setStokRezervasyonlari]);
+
 // AÇILIŞTA / DAKİKADA BİR REZERVASYON TÜKETİMİ ÇÖZÜMLEMESİ (Z3 — 025 `rezTuketimOnarimEkle`). Liste boşsa ağ yok. Rezervasyon tablosunun
 // bekleyen yazması varken beklenir (önce o sonuçlansın). Her girdi için fiş istek kimliğiyle sorulur:
 //   fiş var (iptal değil)        → fark GÜNCEL rezervasyon listesine uygulanır (tekrar güvenli), yazılır, girdi silinir;
@@ -442,6 +455,18 @@ useEffect(() => {
           gunlukYaz(`Üretim teslimi: rezervasyon kaydı bulunamadı — tüketim uygulanmadı (${g.siparisNo || g.uretimId}, ${fisNo})`, "uretim", { uretimId: g.uretimId, fisNo });
           continue;
         }
+        // 178 VARSA (1.744.238): tuketilen'in tek yazarı sunucu — fark `rez_tuketim_tamamla` ile fişin satırlarına karşı doğrulanıp AYNI
+        // kuralla (güncel = önceki ise sonraki) sunucuda uygulanır; REST yazması yok sayılırdı. Yoksa 1.744.229 yolu (aşağıda).
+        if (rezSunucuYolu() !== false) {
+          let t = null;
+          try { t = await supabaseIstek("rpc/rez_tuketim_tamamla", { method: "POST", body: JSON.stringify({ p: { istek: g.istek, rez: rezFarkYuku(g.fark) } }) }); }
+          catch (e) { if (!sunucuIslevYokMu(e)) { gunlukYaz(`Üretim teslimi: rezervasyon tüketimi tamamlanamadı (${g.siparisNo || g.uretimId}, ${fisNo}): ${String((e && e.message) || e).slice(0, 160)}`, "uretim", { uretimId: g.uretimId, fisNo }); if (e && e.kaliciRet) rezTuketimOnarimSil(g.istek); continue; } }
+          if (t) {
+            rezSunucuSatirlariniUygula(t.rez, g.istek);
+            gunlukYaz(`Üretim teslimi: rezervasyon tüketimi sunucuda ${t.zatenUygulandi ? "zaten uygulanmış" : "tamamlandı"} (${g.siparisNo || g.uretimId}, ${fisNo})`, "uretim", { uretimId: g.uretimId, fisNo });
+            continue;
+          }
+        }
         setStokRezervasyonlari((onceki) => {
           const guncel = rezTuketimFarkiniUygula(onceki, g.fark);
           if (guncel !== onceki) yazimiIzle(tabloYaz("stokrez:data", "stok_rezervasyonlari", guncel), "Stok rezervasyonları", guncel);
@@ -455,7 +480,7 @@ useEffect(() => {
   const ilk = setTimeout(tur, 9000);
   const dongu = setInterval(tur, 60000);
   return () => { clearTimeout(ilk); clearInterval(dongu); };
-}, [setStokRezervasyonlari]);
+}, [setStokRezervasyonlari, rezSunucuSatirlariniUygula]);
 
 // ÜRETİM TESLİMİ — SUNUCU YOLU (v1.733.0, tek fiş defteri). Önce sunucu (`fis_kes`: fiş + stok + cari satırları + atamalar +
 // sipariş kalemleri tek işlemde), sonra ekran. Sunucu yazamazsa HİÇBİR ŞEY değişmez: kullanıcı "kaydedilemedi" görür, iş ustada
@@ -475,11 +500,12 @@ const uretimTeslimSunucuyaKes = useCallback(async ({ hazirlik, siparis, atamaId,
     showToast(sonTeslimHatasi);
     return false;
   }
-  // REZERVASYON TÜKETİMİ DEFTERE (Z3, 025 `rezTuketimOnarimEkle`): fiş GÖNDERİLMEDEN önce. Yanıt yolda kalıp sayfa kapanırsa fiş sunucuda,
-  // rezervasyon artışı hiçbir yerde olurdu; açılıştaki tur fişi istek kimliğiyle bulur ve farkı uygular.
-  if (rezFarki && rezFarki.length) rezTuketimOnarimEkle({ istek: yuk.istek, fark: rezFarki, uretimId: siparis.id, siparisNo: siparis.siparisNo });
+  // REZERVASYON TÜKETİMİ (1.744.238, 178): fark fişle AYNI sunucu işleminde gider (078 `fisKesGonder` → `fis_kes_rez`); yanıt kaybolup tarayıcı
+  // kapansa da sunucu tam — başka cihaz doğru rezervasyonu görür. Defter (Z3, 025 `rezTuketimOnarimEkle`) yalnız sunucuda 178 olduğu henüz
+  // BİLİNMİYORSA ya da YOKSA tutulur (1.744.229 yolu: fiş yanıtından sonra ayrı yazma; açılıştaki tur tamamlar).
+  if (rezFarki && rezFarki.length && rezSunucuYolu() !== true) rezTuketimOnarimEkle({ istek: yuk.istek, fark: rezFarki, uretimId: siparis.id, siparisNo: siparis.siparisNo });
   try {
-    r = await fisKesGonder(yuk);
+    r = await fisKesGonder(yuk, { rez: rezFarki });
   } catch (e) {
     sonTeslimHatasi = `Teslim kaydedilemedi — hiçbir değişiklik yapılmadı (${String((e && e.message) || e).slice(0, 160)})`;
     showToast(sonTeslimHatasi);
@@ -495,7 +521,8 @@ const uretimTeslimSunucuyaKes = useCallback(async ({ hazirlik, siparis, atamaId,
     uretimYeni,
     kayitlar: [sunucuFisKaydi(yuk, no, stokHareketleri, cariHareketleri)],
   });
-  stokRezervasyonuYaz(yuk.istek);
+  if (r.rezSunucu) rezSunucuSatirlariniUygula(r.rez, yuk.istek);
+  else stokRezervasyonuYaz(yuk.istek);
   gunlukYaz(`Üretim teslimi: ${siparis.siparisNo} → ${no}`, "uretim", { uretimId: siparis.id, atamaId, fisNo: no });
   // KART ETKİSİ KALICI (Ç4, 025 `anaSatirOnarimEkle`): ana satır yazması yoldayken sayfa kapanır ve arada başka cihaz kartı değiştirirse
   // açılıştaki yeniden gönderim çakışır; teslimin kart etkisi bu listeden sunucunun güncel kaydı üzerine yeniden uygulanır (aşağıda efekt).
@@ -551,7 +578,7 @@ const uretimTeslimSunucuyaKes = useCallback(async ({ hazirlik, siparis, atamaId,
   gunlukYaz(`Üretim teslimi eksik (${siparis.siparisNo}, ${no}): ana satır yazılamadı`, "uretim", { uretimId: siparis.id, atamaId, fisNo: no, hata: String((ilk && ilk.hata) || "") });
   showToast(`Teslim eksik — ${sonTeslimHatasi}`);
   return false;
-}, [showToast, stok, setStok, setCariler, setUretim, setSiparisler, setFisDefteri, uretimAnaSatiriniYenidenUygula]);
+}, [showToast, stok, setStok, setCariler, setUretim, setSiparisler, setFisDefteri, uretimAnaSatiriniYenidenUygula, rezSunucuSatirlariniUygula]);
 
 
 const uretimProsesAtamaTeslimAl = useCallback((uretimId, prosesAdi, atamaId, sonuc) => {

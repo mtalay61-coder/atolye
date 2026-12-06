@@ -2070,6 +2070,7 @@ function AtolyeUygulamasi() {
     // sipariş rezervasyonu, eski usul satırlar) bugünkü yoldan.
     const sunucuSatirlari = fisKesYolu() ? uretimSunucuFisSatirlari(sonuc.silinenStokKayitlari, sonuc.silinenCariKayitlari) : null;
     let zatenGeriAlinmis = false;   // v1.744.41: sunucu "fişler zaten iptal" dedi (aşağıda)
+    let geriAlIptalYaniti = null;   // 1.744.238: `rez` satırları (aşağıda, rezervasyon)
     if (fisKesYolu() && (!sunucuSatirlari || !sunucuSatirlari.fisler.length) && (sonuc.silinenStokKayitlari.length || sonuc.silinenCariKayitlari.length)) {
       showToast("Üretim tesliminin fişleri doğrulanamadı — kayıtlar korunuyor. Listeyi yenileyip tekrar deneyin.");
       return;
@@ -2080,9 +2081,10 @@ function AtolyeUygulamasi() {
       const alt = atamaFarki.satirlar.length || atamaFarki.sil.length ? { uretim_atamalari: atamaFarki } : null;
       let iptalYaniti = null;
       try {
-        iptalYaniti = await supabaseIstek("rpc/fis_iptal_toplu", { method: "POST", body: JSON.stringify({p:{
-          fisler:sunucuSatirlari.fisler,sebep:`Üretim teslimi geri alındı (${siparis.siparisNo} · ${prosesAdi})`,alt
-        }}) });
+        // 1.744.238 (178): rezervasyon iadesi iptalle AYNI sunucu işleminde (078 `fisIptalTopluGonder` → `fis_iptal_rez`); 178 yoksa bugünkü yol.
+        iptalYaniti = await fisIptalTopluGonder({ fisler: sunucuSatirlari.fisler, sebep: `Üretim teslimi geri alındı (${siparis.siparisNo} · ${prosesAdi})`, alt,
+          rez: rezTuketimFarki(stokRezervasyonlari, nextStokRezGeri) });
+        geriAlIptalYaniti = iptalYaniti;
       } catch (e) {
         showToast(`Geri alınamadı — hiçbir değişiklik yapılmadı (${String((e && e.message) || e).slice(0, 160)})`);
         gunlukYaz(`Üretim teslimi geri alınamadı (${siparis.siparisNo} · ${prosesAdi}): ${String((e && e.message) || e).slice(0, 200)}`, "uretim", { uretimId, atamaId });
@@ -2138,7 +2140,12 @@ function AtolyeUygulamasi() {
       geriAlYazmalari.push({ anahtar: "siparis:data", tablo: "siparisler", kayitlar: nextSiparislerRez, etiket: "Siparişler" });
     }
     birlikteYaz(geriAlYazmalari);
-    if (stokRezDegisti) {
+    if (geriAlIptalYaniti && geriAlIptalYaniti.rezSunucu) {
+      // Sunucu rezervasyonu iptalle aynı işlemde geri aldı (izden tam uygulanan kadar ya da eski fişte doğrulanan fark): ekran ve taban sunucu
+      // satırlarından; istemcinin hesabı YAZILMAZ (tuketilen'in tek yazarı sunucu).
+      const satirlar = Array.isArray(geriAlIptalYaniti.rez) ? geriAlIptalYaniti.rez : [];
+      if (satirlar.length) setStokRezervasyonlari((onceki) => { const g = rezSunucuSatirlariniBirlestir(onceki, satirlar); rezSunucuTabaniniKur(g, satirlar); return g; });
+    } else if (stokRezDegisti) {
       setStokRezervasyonlari(nextStokRezGeri);
       yazimiIzle(tabloYaz("stokrez:data", "stok_rezervasyonlari", nextStokRezGeri), "Stok rezervasyonları", nextStokRezGeri);
     }

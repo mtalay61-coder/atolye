@@ -4,6 +4,11 @@ Hedef (kullanıcı): stok, üretim, sipariş ve carinin aynı işlemde birbirini
 KARAR içindir: main'e birleştirme, `surum.json` değişikliği, 163 / 174 kurulumu ve canlı veri düzeltmesi YAPILMADI. Ambalaj bu kapanışa
 karıştırılmadı (223 / 224 ayrılmış, başlamadı).
 
+> **GÜNCELLEME 2 (6 Aralık, on beşinci düzen — `177` §8–§12):** dört bölüm kapanışı adayı **1.744.238** / geri dönüş 239; sunucu 178
+> (rezervasyon tüketimi fişle tek işlem), 179 (cihaz sürüm izi), 180 (cari tutar denetimi) — yerel, KURULMADI. Zincir 737 / 0 (238 +
+> 174 + 178 + 180). 163 öncesine **0a** (179 izi ≥ 7 gün, eşik 1.744.186'da eşik altı yok → `min_istemci_surum`), 178 öncesine **4a** (eşik
+> 1.744.238). Ambalaj 240 / 241, derin 242–246 (aşağıdaki 225–228 ve 233–237 GEÇERSİZ).
+
 > **GÜNCELLEME (6 Aralık, dört bölüm kapanışı — `177-DORT-BOLUM-KAPANIS.md`):** §3'ün Z1 / Z3'ü ve §4'ün A6'sı dal
 > `claude/dort-bolum-kapanis`'ta 1.744.229 ile düzeltildi; 174'e KR145 eklendi (emrin sipariş bağı eski cihazdan boşaltılamaz). Zincir
 > yeniden: 732 geçti · 5 kaldı (kalan 5 = Z3'ün tarayıcı kapalı anı; TAMAMLANDI SAYILMAZ). Cari 212 / 0. Numaralar 167 **on dördüncü

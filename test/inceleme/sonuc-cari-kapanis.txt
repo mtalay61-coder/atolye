@@ -1,5 +1,4 @@
-# cari-kapanis.js — aday 1.744.229 (6 Aralık): 212 geçti, 0 kaldı. Önce (1.744.221 istemcisi, aynı test): 207 geçti, 5 kaldı — peşin farklı birimde kur kayıtta yok (A6K, K kur).
-cari-kapanis · <db> (şablon b17_156_r18) · fiş kuralları KAPALI · istemci ERP test
+cari-kapanis · <db> (şablon c180) · fiş kuralları KAPALI · istemci ERP test
 
 ══ A0 · başlangıç ══
   — ölçüm: A0
@@ -289,18 +288,15 @@ cari-kapanis · <db> (şablon b17_156_r18) · fiş kuralları KAPALI · istemci 
   ✓ [R4 · hiçbir satır / bakiye değişmedi] {"sayac":{"fis":19,"car":20,"stk":9,"kas":7,"fis_iptal":2,"car_iptal":2},"kasa":{"K1":1600,"KUSD":100,"B1":-900},"stok":{"Siyah/40":3,"Siyah/41":0,"Taba/40":0,"Taba/41":4},"cari":{"kp-m-try":{"TRY":-30},"kp-m-usd":{"USD":70},"kp-t-eur":{"EUR":-472},"kp-t-try":{"TRY":-4950}}}
 
 ══ R5 · GÖZLEM — tutarsız yük: sunucu cari tutarını / para birimini fişle karşılaştırıyor mu? ══
-    GÖZLEM: durum 200 · kod - · fiş SF-261206007
-    kabul edilen fiş: başlık tutar 70 TRY · cari [["Borç",999,"EUR"]] · cari kartı para birimi TRY
-    (gözlem fişi iptal edildi: 200)
-  ✓ [R5 · gözlem fişi iptalinden sonra bakiyeler eski hâlde] {"kasa":{"K1":1600,"KUSD":100,"B1":-900},"stok":{"Siyah/40":3,"Siyah/41":0,"Taba/40":0,"Taba/41":4},"cari":{"kp-m-try":{"TRY":-30},"kp-m-usd":{"USD":70},"kp-t-eur":{"EUR":-472},"kp-t-try":{"TRY":-4950}}}
+    GÖZLEM: durum 400 · kod KR150 · fiş - · KR150: Fiş SF-261206007 cari tutarları tutarsız — KDV kp3-hrk-mxbxs4ov-eff1: tutar ≠ matrah + KDV ya da KDV ≠ matrah × oran · BİRİM: cari satırı başlığın birimi
 
 ══ T1 · aynı peşinli satış isteği ağda İKİ KEZ (aynı istek kimliği) ══
-    sunucu: [{"m":"cift","n":1,"durum":200,"govde":"{\"fisNo\":\"SF-261206008\",\"kalemler\":[],\"zatenVar\":false,\"bagliFisNo\":\"TH-261206007\",\"karsilananDuzeltme\":[]}"},{"m":"cift","n":2,"durum":200,"govde":"{\"fisNo\":\"SF-261206008\",\"kalemler\":[],\"zatenVar\":true,\"bagliFisNo\":\"TH-261206007\",\"karsilananDuzeltme\":[]}"}] · ekran: Satış fişi kaydedildi — SF-261206008 (+ tahsilat TH-261206007) · 1 kalem · 60 ₺ Geri al
-    fiş SF-261206008: {"id":"SF-261206008","tur":"Satış","onek":"SF","aile":"stok","<db>":"kp-m-try","para_birimi":"TRY","kur":null,"tutar":60,"kdv":null,"defter":"Genel","kasa_hesap_id":null,"bagli_fis":"TH-261206007","iptal":false}
-      car {"<db>":"kp-m-try","yon":"Borç","tutar":60,"pb":"TRY","defter":"Genel","fis_no":"SF-261206008","iptal":false,"kdv_orani":0,"matrah":60,"kdv":0,"resmi_pb":null,"resmi_tutar":null,"hesap_pb":null,"hesap_tutar":null,"kur":null,"islem":null}
+    sunucu: [{"m":"cift","n":1,"durum":200,"govde":"{\"fisNo\":\"SF-261206007\",\"kalemler\":[],\"zatenVar\":false,\"bagliFisNo\":\"TH-261206006\",\"karsilananDuzeltme\":[]}"},{"m":"cift","n":2,"durum":200,"govde":"{\"fisNo\":\"SF-261206007\",\"kalemler\":[],\"zatenVar\":true,\"bagliFisNo\":\"TH-261206006\",\"karsilananDuzeltme\":[]}"}] · ekran: Satış fişi kaydedildi — SF-261206007 (+ tahsilat TH-261206006) · 1 kalem · 60 ₺ Geri al
+    fiş SF-261206007: {"id":"SF-261206007","tur":"Satış","onek":"SF","aile":"stok","<db>":"kp-m-try","para_birimi":"TRY","kur":null,"tutar":60,"kdv":null,"defter":"Genel","kasa_hesap_id":null,"bagli_fis":"TH-261206006","iptal":false}
+      car {"<db>":"kp-m-try","yon":"Borç","tutar":60,"pb":"TRY","defter":"Genel","fis_no":"SF-261206007","iptal":false,"kdv_orani":0,"matrah":60,"kdv":0,"resmi_pb":null,"resmi_tutar":null,"hesap_pb":null,"hesap_tutar":null,"kur":null,"islem":null}
       stk {"v":"Siyah/40","miktar":-1,"iptal":false}
-    fiş TH-261206007: {"id":"TH-261206007","tur":"Tahsilat","onek":"TH","aile":"para","<db>":"kp-m-try","para_birimi":"TRY","kur":null,"tutar":25,"kdv":null,"defter":"Genel","kasa_hesap_id":"K1","bagli_fis":"SF-261206008","iptal":false}
-      car {"<db>":"kp-m-try","yon":"Tahsilat","tutar":25,"pb":"TRY","defter":"Genel","fis_no":"TH-261206007","iptal":false,"kdv_orani":null,"matrah":null,"kdv":null,"resmi_pb":null,"resmi_tutar":null,"hesap_pb":"TRY","hesap_tutar":25,"kur":null,"islem":"Tahsilat"}
+    fiş TH-261206006: {"id":"TH-261206006","tur":"Tahsilat","onek":"TH","aile":"para","<db>":"kp-m-try","para_birimi":"TRY","kur":null,"tutar":25,"kdv":null,"defter":"Genel","kasa_hesap_id":"K1","bagli_fis":"SF-261206007","iptal":false}
+      car {"<db>":"kp-m-try","yon":"Tahsilat","tutar":25,"pb":"TRY","defter":"Genel","fis_no":"TH-261206006","iptal":false,"kdv_orani":null,"matrah":null,"kdv":null,"resmi_pb":null,"resmi_tutar":null,"hesap_pb":"TRY","hesap_tutar":25,"kur":null,"islem":"Tahsilat"}
       kas {"hesap_id":"K1","yon":"Giriş","tutar":25,"<db>":null,"<db>":null,"kur":null,"defter":"Genel","iptal":false}
   ✓ [T1 · tek fiş + tek bağlı makbuz (2 stk_fis), 2 car, 1 stk, 1 kas satırı] [2,2,1,1]
   — ölçüm: T1
@@ -314,12 +310,12 @@ cari-kapanis · <db> (şablon b17_156_r18) · fiş kuralları KAPALI · istemci 
   ✓ [T1 · stok EKRAN = kayıt] {"Siyah/40":2,"Siyah/41":0,"Taba/40":0,"Taba/41":4}
 
 ══ T2 · yanıt kaybı: peşinli satış sunucuda işlenir, yanıt bağlantı sıfırlamasıyla kaybolur (istemci aynı istekle yeniden dener) ══
-    sunucu: [{"m":"kayip","n":1,"durum":200,"govde":"{\"fisNo\":\"SF-261206009\",\"kalemler\":[],\"zatenVar\":false,\"bagliFisNo\":\"TH-261206008\",\"karsilananDuzeltme\":[]}"}] · ekran: Satış fişi kaydedildi — SF-261206009 (+ tahsilat TH-261206008) · 1 kalem · 10 $ Geri al
-    fiş SF-261206009: {"id":"SF-261206009","tur":"Satış","onek":"SF","aile":"stok","<db>":"kp-m-usd","para_birimi":"USD","kur":null,"tutar":10,"kdv":null,"defter":"Genel","kasa_hesap_id":null,"bagli_fis":"TH-261206008","iptal":false}
-      car {"<db>":"kp-m-usd","yon":"Borç","tutar":10,"pb":"USD","defter":"Genel","fis_no":"SF-261206009","iptal":false,"kdv_orani":0,"matrah":10,"kdv":0,"resmi_pb":null,"resmi_tutar":null,"hesap_pb":null,"hesap_tutar":null,"kur":null,"islem":null}
+    sunucu: [{"m":"kayip","n":1,"durum":200,"govde":"{\"fisNo\":\"SF-261206008\",\"kalemler\":[],\"zatenVar\":false,\"bagliFisNo\":\"TH-261206007\",\"karsilananDuzeltme\":[]}"}] · ekran: Satış fişi kaydedildi — SF-261206008 (+ tahsilat TH-261206007) · 1 kalem · 10 $ Geri al
+    fiş SF-261206008: {"id":"SF-261206008","tur":"Satış","onek":"SF","aile":"stok","<db>":"kp-m-usd","para_birimi":"USD","kur":null,"tutar":10,"kdv":null,"defter":"Genel","kasa_hesap_id":null,"bagli_fis":"TH-261206007","iptal":false}
+      car {"<db>":"kp-m-usd","yon":"Borç","tutar":10,"pb":"USD","defter":"Genel","fis_no":"SF-261206008","iptal":false,"kdv_orani":0,"matrah":10,"kdv":0,"resmi_pb":null,"resmi_tutar":null,"hesap_pb":null,"hesap_tutar":null,"kur":null,"islem":null}
       stk {"v":"Siyah/40","miktar":-1,"iptal":false}
-    fiş TH-261206008: {"id":"TH-261206008","tur":"Tahsilat","onek":"TH","aile":"para","<db>":"kp-m-usd","para_birimi":"USD","kur":null,"tutar":4,"kdv":null,"defter":"Genel","kasa_hesap_id":"KUSD","bagli_fis":"SF-261206009","iptal":false}
-      car {"<db>":"kp-m-usd","yon":"Tahsilat","tutar":4,"pb":"USD","defter":"Genel","fis_no":"TH-261206008","iptal":false,"kdv_orani":null,"matrah":null,"kdv":null,"resmi_pb":null,"resmi_tutar":null,"hesap_pb":"USD","hesap_tutar":4,"kur":null,"islem":"Tahsilat"}
+    fiş TH-261206007: {"id":"TH-261206007","tur":"Tahsilat","onek":"TH","aile":"para","<db>":"kp-m-usd","para_birimi":"USD","kur":null,"tutar":4,"kdv":null,"defter":"Genel","kasa_hesap_id":"KUSD","bagli_fis":"SF-261206008","iptal":false}
+      car {"<db>":"kp-m-usd","yon":"Tahsilat","tutar":4,"pb":"USD","defter":"Genel","fis_no":"TH-261206007","iptal":false,"kdv_orani":null,"matrah":null,"kdv":null,"resmi_pb":null,"resmi_tutar":null,"hesap_pb":"USD","hesap_tutar":4,"kur":null,"islem":"Tahsilat"}
       kas {"hesap_id":"KUSD","yon":"Giriş","tutar":4,"<db>":null,"<db>":null,"kur":null,"defter":"Genel","iptal":false}
   ✓ [T2 · tek fiş + tek bağlı makbuz, 2 car, 1 stk, 1 kas satırı] [2,2,1,1]
   ✓ [T2 · ekranda kaydedildi] true
@@ -334,7 +330,7 @@ cari-kapanis · <db> (şablon b17_156_r18) · fiş kuralları KAPALI · istemci 
   ✓ [T2 · stok EKRAN = kayıt] {"Siyah/40":1,"Siyah/41":0,"Taba/40":0,"Taba/41":4}
 
 ══ T3 · kısmi tahsilat (cari kartı) isteği ağda İKİ KEZ ══
-    sunucu: [{"m":"cift","n":1,"durum":200,"govde":"{\"fisNo\":\"TH-261206009\",\"kalemler\":[],\"zatenVar\":false,\"bagliFisNo\":null,\"karsilananDuzeltme\":[]}"},{"m":"cift","n":2,"durum":200,"govde":"{\"fisNo\":\"TH-261206009\",\"kalemler\":[],\"zatenVar\":true,\"bagliFisNo\":null,\"karsilananDuzeltme\":[]}"}] · ekran: Tahsilat kaydedildi — TH-261206009 Geri al
+    sunucu: [{"m":"cift","n":1,"durum":200,"govde":"{\"fisNo\":\"TH-261206008\",\"kalemler\":[],\"zatenVar\":false,\"bagliFisNo\":null,\"karsilananDuzeltme\":[]}"},{"m":"cift","n":2,"durum":200,"govde":"{\"fisNo\":\"TH-261206008\",\"kalemler\":[],\"zatenVar\":true,\"bagliFisNo\":null,\"karsilananDuzeltme\":[]}"}] · ekran: Tahsilat kaydedildi — TH-261206008 Geri al
   ✓ [T3 · tek TH fişi, 1 car, 1 kas satırı] [1,1,1]
   — ölçüm: T3
   ✓ [T3 · Kapanış Müşteri TL · KAYIT (Tümü/Genel/Resmi) = beklenen] {"Tümü":{"TRY":-25},"Genel":{"TRY":-25},"Resmi":{}}
@@ -345,12 +341,12 @@ cari-kapanis · <db> (şablon b17_156_r18) · fiş kuralları KAPALI · istemci 
   ✓ [T3 · kasa/banka EKRAN = kayıt] {"K1":1655,"KUSD":104,"B1":-900}
 
 ══ A6K · satış peşin farklı birim, kesirli kur: sistem kuru USD 41,3721; Müşteri USD, Taba 41 × 1 @ 33,33 $, peşin Merkez Kasa (TRY) tam ══
-    ekran: Satış fişi kaydedildi — SF-261206010 (+ tahsilat TH-261206010) · 1 kalem · 33,33 $ Geri al
-    fiş SF-261206010: {"id":"SF-261206010","tur":"Satış","onek":"SF","aile":"stok","<db>":"kp-m-usd","para_birimi":"USD","kur":null,"tutar":33.33,"kdv":null,"defter":"Genel","kasa_hesap_id":null,"bagli_fis":"TH-261206010","iptal":false}
-      car {"<db>":"kp-m-usd","yon":"Borç","tutar":33.33,"pb":"USD","defter":"Genel","fis_no":"SF-261206010","iptal":false,"kdv_orani":0,"matrah":33.33,"kdv":0,"resmi_pb":null,"resmi_tutar":null,"hesap_pb":null,"hesap_tutar":null,"kur":null,"islem":null}
+    ekran: Satış fişi kaydedildi — SF-261206009 (+ tahsilat TH-261206009) · 1 kalem · 33,33 $ Geri al
+    fiş SF-261206009: {"id":"SF-261206009","tur":"Satış","onek":"SF","aile":"stok","<db>":"kp-m-usd","para_birimi":"USD","kur":null,"tutar":33.33,"kdv":null,"defter":"Genel","kasa_hesap_id":null,"bagli_fis":"TH-261206009","iptal":false}
+      car {"<db>":"kp-m-usd","yon":"Borç","tutar":33.33,"pb":"USD","defter":"Genel","fis_no":"SF-261206009","iptal":false,"kdv_orani":0,"matrah":33.33,"kdv":0,"resmi_pb":null,"resmi_tutar":null,"hesap_pb":null,"hesap_tutar":null,"kur":null,"islem":null}
       stk {"v":"Taba/41","miktar":-1,"iptal":false}
-    fiş TH-261206010: {"id":"TH-261206010","tur":"Tahsilat","onek":"TH","aile":"para","<db>":"kp-m-usd","para_birimi":"USD","kur":null,"tutar":33.33,"kdv":null,"defter":"Genel","kasa_hesap_id":"K1","bagli_fis":"SF-261206010","iptal":false}
-      car {"<db>":"kp-m-usd","yon":"Tahsilat","tutar":33.33,"pb":"USD","defter":"Genel","fis_no":"TH-261206010","iptal":false,"kdv_orani":null,"matrah":null,"kdv":null,"resmi_pb":null,"resmi_tutar":null,"hesap_pb":"TRY","hesap_tutar":1378.93,"kur":41.3721,"islem":"Tahsilat"}
+    fiş TH-261206009: {"id":"TH-261206009","tur":"Tahsilat","onek":"TH","aile":"para","<db>":"kp-m-usd","para_birimi":"USD","kur":null,"tutar":33.33,"kdv":null,"defter":"Genel","kasa_hesap_id":"K1","bagli_fis":"SF-261206009","iptal":false}
+      car {"<db>":"kp-m-usd","yon":"Tahsilat","tutar":33.33,"pb":"USD","defter":"Genel","fis_no":"TH-261206009","iptal":false,"kdv_orani":null,"matrah":null,"kdv":null,"resmi_pb":null,"resmi_tutar":null,"hesap_pb":"TRY","hesap_tutar":1378.93,"kur":41.3721,"islem":"Tahsilat"}
       kas {"hesap_id":"K1","yon":"Giriş","tutar":1378.93,"<db>":"USD","<db>":33.33,"kur":41.3721,"defter":"Genel","iptal":false}
     kayıt: car [33.33,"USD","TRY",1378.93,41.3721] · kas [1378.93,"USD",33.33,41.3721] · tutarlardan bölüm 41.372037 · şimdiki sistem kuru 40
   ✓ [A6K · kasa 1.378,93 TRY, cari 33,33 USD] [33.33,"USD",1378.93,1378.93]
@@ -423,7 +419,7 @@ cari-kapanis · <db> (şablon b17_156_r18) · fiş kuralları KAPALI · istemci 
     kur · ÖD-… cari 20 EUR → kasa 900 TRY · car.kur null · kas.kur 45 cariPB EUR cariTutar 20 · bölüm 45.000000
   ✓ [K · farklı birimli 4 cari↔kasa satırında kur kayıtta ve cariTutar × kur = kasa tutarı] []
 
-  ağ: 440 istek, hatalı 5 [{"m":"POST","yol":"rpc/fis_kes","durum":400,"kod":"KR010","mesaj":"Cari hareket tutarı sonlu bir sayı olmalı"},{"m":"POST","yol":"rpc/fis_kes","durum":403,"kod":"42501","mesaj":"Bu işlem için yetkiniz yok: stok hareketi yazma (gereken: stok, fişler, sipariş, üretim, cari, muhasebe, tanımlar modüllerinden birinde kaydetme)"},{"m":"POST","yol":"rpc/fis_kes","durum":400,"kod":"22023","mesaj":"Cari hareketinde kimlik ya da cari yok"},{"m":"POST","yol":"rpc/fis_iptal","durum":400,"kod":"P0002","mesaj":"Fiş bulunamadı: YOK-000"},{"m":"POST","yol":"rpc/fis_iptal","durum":403,"kod":"42501","mesaj":"Bu işlem için yetkiniz yok: fiş iptali (gereken: stok, fişler, sipariş, üretim, cari, muhasebe modüllerinden birinde silme)"}]
+  ağ: 439 istek, hatalı 6 [{"m":"POST","yol":"rpc/fis_kes","durum":400,"kod":"KR010","mesaj":"Cari hareket tutarı sonlu bir sayı olmalı"},{"m":"POST","yol":"rpc/fis_kes","durum":403,"kod":"42501","mesaj":"Bu işlem için yetkiniz yok: stok hareketi yazma (gereken: stok, fişler, sipariş, üretim, cari, muhasebe, tanımlar modüllerinden birinde kaydetme)"},{"m":"POST","yol":"rpc/fis_kes","durum":400,"kod":"22023","mesaj":"Cari hareketinde kimlik ya da cari yok"},{"m":"POST","yol":"rpc/fis_iptal","durum":400,"kod":"P0002","mesaj":"Fiş bulunamadı: YOK-000"},{"m":"POST","yol":"rpc/fis_iptal","durum":403,"kod":"42501","mesaj":"Bu işlem için yetkiniz yok: fiş iptali (gereken: stok, fişler, sipariş, üretim, cari, muhasebe modüllerinden birinde silme)"},{"m":"POST","yol":"rpc/fis_kes","durum":400,"kod":"KR150","mesaj":"KR150: Fiş SF-261206007 cari tutarları tutarsız — KDV kp3-hrk-mxbxs4ov-eff1: tutar ≠ matrah + KDV ya da KDV ≠ matrah × oran · BİRİM: cari satırı başlığın birimi (TRY) dışında · TOPLAM: başlık 70 ≠ Res"}]
   ✓ [sayfa hatası yok] []
 
-── cari-kapanis: 212 geçti, 0 kaldı ──
+── cari-kapanis: 211 geçti, 0 kaldı ──

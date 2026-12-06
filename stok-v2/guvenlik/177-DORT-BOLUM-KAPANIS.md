@@ -1,5 +1,10 @@
 # 177 — Dört bölüm kapanışı: zincirin 44 kalanı, cari tutar / kur, emir bağı (6 Aralık)
 
+> **GÜNCELLEME (6 Aralık, Z3 sunucuda — §8–§12):** aday **1.744.238** (229 / 230 terk), geri dönüşü **1.744.239** (221 kodu). Sunucu
+> paketleri (YEREL, KURULMADI): **178** rezervasyon tüketimi fişle aynı işlemde, **179** cihaz sürüm izi (163 / 178 öncesi doğrulama),
+> **180** cari başlık ↔ hareket / kasa tutarı. Son kodla zincir **737 / 0**, cari 211 / 0, tam koşu 280 AYNI. Numaralar 167 **on beşinci
+> düzen**. §3'teki "tarayıcı kapalı an AÇIK" ve §4'teki "R5 sunucu denetimi AÇIK" bu sürümde kapandı (178 / 180 kurulursa).
+
 Kullanıcı: "Planlama paketlerini sabitle; yeni özellik ekleme. Öncelik dört bölümün uçtan uca kapanışı … 607 geçti / 44 kaldı sonucunu
 'tamamlandı' sayma." Dal `claude/dort-bolum-kapanis` (#404 başı `7187f26` üstüne), aday **1.744.229**, geri dönüşü **1.744.230** (221 kodu).
 YAPILMADI: main'e birleştirme, `surum.json`, 163 / 174 kurulumu, canlı veri ya da geçmiş veri düzeltmesi, PR açma (PR'lar taslak kaldı).
@@ -112,3 +117,103 @@ koşulmadı → 163 yayın sırasında 174'ten ÖNCE (167 sıra 0b), böylece ku
   SQL Editor oturumunda çalıştırılmalı; sonuç gelmeden geçmiş veri hakkında hüküm yok, otomatik düzeltme yok.
 - Açık: Z3 kapalı cihaz anı (sunucu paketi gerekir), R5 sunucu denetimi (sunucu paketi gerekir), Z4, Z5, #401 / #403 / #404 dallarındaki
   167 kopyası on üçüncü düzende (GEÇERSİZ).
+
+## 8. Z3 sunucuda — rezervasyon tüketimi fişle aynı işlemde (178, istemci 1.744.238)
+
+Kullanıcı (Z3 onayı, canlı kurulum onayı DEĞİL): "Rezervasyon tüketimi, teslim fişi ve stok hareketleriyle aynı veritabanı işleminde
+yazılsın … Tarayıcı kapanıp bir daha açılmasa bile başka cihaz doğru rezervasyon ve ihtiyacı görsün."
+
+- **Sunucu** `178-rezervasyon-tuketim-uygula.sql` (sha256 `d6bf3408…3e8b`; geri al `2341c79a…139d`): `fis_kes_rez` = `fis_kes` +
+  rezervasyon farkı TEK işlemde; `fis_iptal_rez` = toplu iptal + izi olmayan (178 öncesi) fişlerin geri alma farkı; `rez_tuketim_tamamla`
+  = 1.744.229 açılış defterinin geç tamamlaması. Kural istemcide kalır (FIFO, elle verilen toplam ilk teslimde, kısmi teslimde o teslimin
+  adedi, rezervasyonu aşan kısım rezervasyonsuz); sunucu BAĞI (fiş üretim fişi, emir sunucuda ve siparişe bağlı, rezervasyon o
+  siparişin, ürün / renk / ölçü fişte), MİKTARI (artış ≤ fişin çıkış satırları; "-EkMalzeme" düşmez) ve DEĞERİ (satır kilidi altında
+  önce = güncelse sonra, değilse fark; 0 ≤ tüketilen ≤ miktar) doğrular. Uygulanan fark `rez_tuketim_iz`e yazılır; fiş hangi yoldan
+  iptal edilirse edilsin tetikleyici izi AYNI işlemde tersine çevirir (geri alma = uygulanan kadar). Aynı istek ikinci kez → `zatenVar`,
+  fark uygulanmaz. REST'ten gelen `tuketilen` değişikliği yok sayılır (eski istemcinin sonradan gelen yazması ikinci kez uygulanamaz).
+  Ret kodları KR146 (yük) / KR147 (bağ) / KR148 (miktar) / KR149 (rezervasyon yok); hepsinde fiş dahil hiçbir şey yazılmaz.
+- **Kurulum önkoşulu:** `min_istemci_surum` ≥ 1.744.238 değilse dosya HİÇBİR ŞEY yapmadan durur (eski istemcinin REST tüketimi yok
+  sayılacağı için tüketim kaybolurdu). Sıra 167 sıra 4a: 238 yayında → 179 izi eşik 238'de temiz → `min_istemci_surum = '1.744.238'` → 178.
+- **İstemci 1.744.238** (`078` / `079` / `080` / `100`): teslim ve geri alma önce `fis_kes_rez` / `fis_iptal_rez`'i dener; işlev yoksa
+  (PGRST202) 229 yoluna (fiş + ayrı yazma + açılış defteri) döner. Birim `birim-rez-sunucu.js` 11 / 11.
+- **Sunucu sınaması** `rez-tuketim-sina.js` (gerçek 1.744.238 yükü, zincir ANA S2 anlık görüntüsü): **47 / 0** (`sonuc-rez-tuketim-sina.txt`);
+  180 de kuruluyken **47 / 0** (`…-180.txt`); 178 geri alınınca **8 / 39** (`…-GERIAL.txt` — korumaların kalktığının önce kanıtı).
+  Kapsam: normal, aynı istek, geç tamamlama, iptal, çift iptal, iptal + tamamla, kısmi, aşan, kırpma, başka cihazın payı, 11 ret (bağ /
+  miktar / biçim — hiçbiri yazmaz), eski istemci AT001, başlıksız AT001, REST tüketimi yok sayılır, eski yol + tamamla, eşzamanlılık
+  (REST fiş işlemini bekler, aynı istek eşzamanlı → zatenVar, iptal sürerken tamamla).
+
+## 9. Cari başlık ↔ hareket tutarı sunucuda (180)
+
+Kullanıcı: "Para birimi, defter, KDV ve bağlı peşin makbuz ayrımlarını dikkate al; farklı toplamları körlemesine eşitleme."
+
+`180-cari-tutar-denetimi-uygula.sql` (sha256 `230765f9…4cad`; geri al `59e9421d…2a2a`; salt okur sınıflama `baf11263…95`): `stk_fis`'e
+ERTELENMİŞ kısıt tetikleyicisi (işlem sonunda; `fis_kes`'e dokunulmaz). Sınıf fişin aile / önekinden; her sınıfın KENDİ eşitliği:
+
+| Sınıf | Eşitlik | Bilerek denetlenmeyen |
+|---|---|---|
+| S ürünlü alış / satış, sipariş teslimi (stok AF / SF) | başlık = Resmi OLMAYAN satırların toplamı **ya da** bütün satırların toplamı (B-R: Resmi defterli fişte istemci 0 yazar); satır birimi ve defteri = başlığınki | başlıkta birim yok + satırlar karışık birimde → toplam (farklı birimler toplanmaz) |
+| P para fişi (TH / ÖD / açılış / virman / bağlı makbuz) | her YÖNÜN satır toplamı = başlık (virmanda iki ayak); birim, defter = başlık | Muhasebe `ek.resmiTutar` (başka birim) |
+| U üretim (ÜRT) | başlık = işçilik satırları toplamı | defter (işçilik firma ayarındaki defterde) |
+| KDV (her sınıf) | `kdvOrani` SAYI olan satırda tutar = matrah + KDV, KDV = matrah × oran (0,01) | oran null (işçilik) |
+| KUR (kasa ayağı) | `cariTutar × kur` = kasa tutarı (0,011), `cariPB` fişin cari birimi | kur yazılmamış eski kayıt |
+| KASA (TH / ÖD makbuzu) | kasa `cariTutar` toplamı = başlık; `cariTutar` yoksa ve satır aynı birimli hesap bildiriyorsa kasa tutarı = başlık | farklı birim + `cariTutar` yok (238 öncesi peşin) |
+
+Bağlı peşin makbuz AYRI fiştir: ana satış fişinin toplamına katılmaz / ondan düşülmez; makbuz kendi başlığıyla denetlenir; makbuz reddi
+ana fişi de yazdırmaz (tek işlem). Ret KR150 — hiçbir şey yazılmaz. Yalnız kurulumdan SONRA, kullanıcı oturumunda (JWT) kesilen fişler;
+geçmiş fişler düzeltilmez (salt okur sınıflama yalnız gösterir). İstemci önkoşulu yok.
+
+- **Sınama** `cari-tutar-sina.js` — gerçek 15 yük (238 istemcisinin cari kapanışında gönderdiği): **48 / 0** (`sonuc-cari-tutar-sina.txt`).
+  A meşru 15 yük + 4 bağlı makbuz kabul, bulgu yok (S 9, P 10); aynı istek → zatenVar. B ürünlü satış: başlık / birim / defter / matrah /
+  KDV / R5 (999 EUR) → KR150, hiçbir şey yazılmaz; KDV oranı null kabul; Resmi defter başlık 0 ve 240 kabul, 100 ret; karışık birim
+  kabul. C para: kur, cariPB, kasa ↔ cari, aynı birim kasa, eski biçim (kabul), virman ayakları, açılış defter / tutar. D bağlı makbuz:
+  makbuz tutarı / kasa / defter, ana başlığa peşini ekleme / çıkarma → KR150; meşru S 150 + P 100. U üretim: başlık / işçilik → KR150,
+  işçilik Resmi defter kabul, gerçek teslim yükü kabul. K kapsam: JWT'siz yazılır (bulgu sonradan okunur); **180 geri alınınca 7
+  değiştirilmiş yük KABUL** (önce kanıtı); L salt okur sınıflama = `car_tutar_bulgu` (8 bulgulu fiş, fiş başına aynı kurallar).
+- **Ekran** `cari-kapanis.js`, 238 + 180: **211 / 0** (`sonuc-cari-kapanis.txt`; R5 değiştirilmiş yükü artık KR150, meşru fişlerin hiçbiri reddedilmedi). Eski istemci
+  221 + 180: **208 / 3** (`sonuc-cari-kapanis-221-180.txt`) — 3 kalan yalnız 229 / 238 ile gelen peşin kur kaydını ölçen denetimler (221
+  kur yazmaz: beklenen); KR150 yine yalnız R5'te → 180 eski istemcinin meşru fişlerini durdurmuyor.
+- **KASA kuralı bu turda eklendi** (ilk tasarımda peşin makbuzun kasa ayağı başlıkla karşılaştırılmıyordu — cari 11 / kasa 10 USD
+  karşılığı kabul edilirdi; C3 / C4 / C6 / D2 / D3).
+
+## 10. 163 öncesi cihaz sürüm doğrulaması (179)
+
+Kullanıcı: "163 öncesinde cihazların uygun sürümde olduğunu doğrulama adımı bulunsun."
+
+`179-cihaz-surum-izi-uygula.sql` (sha256 `363a8e96…186f`; geri al `96174fee…dd73`; salt okur `4dfe31f1…c4a5`): sürüm kapısı olan her
+tabloya (`stk_istemci_koru`, 38 tablo) iz tetikleyicisi; kullanıcı oturumundaki her yazma işlemi [e-posta, `x-atolye-surum`] çiftini
+`stk_cihaz_surum`a işler (işlem başına bir; başlıksız / geçersiz ayrı). Hiçbir yazmayı durdurmaz. Salt okur karar: eşik altı satır yok
+(özet "eşik altı 0") → `min_istemci_surum` eşiğe → sunucu paketi. Sınama `cihaz-surum-sina.js` **12 / 0** (`sonuc-cihaz-surum-sina.txt`):
+kurulum her korumalı tabloda, iki kez kurulum, authenticated iz tablosunu okuyamaz; 180 / başlıksız / geçersiz EŞİK ALTI → yeniledikten
+sonra "sonra yeniledi", eşik altı 0; aynı iz eşik 238'de 4 eşik altı (178 kapısı kapatılmaz); kapı 186'da 180 ve başlıksız AT001,
+reddedilen yazma izi büyütmez; geri al: tetikleyici yok, tablo kalır, yazma sürer. Sınır: cihaz değil oturum (e-posta) izlenir; yalnız
+okuyan cihaz izde görünmez (ilk yazmasında kapı onu durdurur — veri kaybı yok, yeniden dener).
+
+## 11. Eski / yeni istemci × sunucu matrisi
+
+| İstemci | Sunucu | Sonuç | Kanıt |
+|---|---|---|---|
+| 1.744.238 | 174 + 178 + 180 (`pk178c180`) | **737 / 0** — 13 senaryo, E1 "tarayıcı kapandı" dahil | `sonuc-zincir-dort-bolum.txt` |
+| 1.744.238 | 174, 178 YOK (`pk174k`) | 467 / 5 — ANA, E1 (yeniden açılış + kalan teslim), E2, D, F geçer; 5 ✗ yalnız E1 "tarayıcı kapandı" anı (başka cihaz tüketimi görmez — 229 ile aynı sınır). Fiş yolu düşmez (PGRST202 → 229 yolu) | `sonuc-zincir-238-178siz.txt` |
+| 1.744.229 / başlıksız | kapı 238 + 178 | AT001 "uygulamayı yenileyin" — hiçbir şey yazılmaz | `rez-tuketim-sina` T6 |
+| 1.744.238 | 178 geri alındı | istemci 229 yoluna döner; sunucu korumaları yok (8 / 39) | `…-GERIAL.txt` |
+| 1.744.238 / 1.744.221 | 180 | meşru fişlerde KR150 yok (211 / 0; 208 / 3 — 3 kalan 221'de kur yazılmaması) | `sonuc-cari-kapanis*.txt` |
+| 1.744.221 kodu (239) | 178 kurulu | KULLANILMAZ: 221 rezervasyonu REST ile yazar, 178 yok sayar → önce 178 geri al (167 sıra 4) | tasarım (178 koruması) |
+
+## 12. Son kodla koşular (6 Aralık, on beşinci düzen)
+
+| Koşu | Sonuç |
+|---|---|
+| Zincir, 238 + `pk178c180` (174 KR145 + 178 + 180, kapı 1.744.238, R18) — `sonuc-zincir-dort-bolum.txt` | **737 geçti · 0 kaldı** (13 senaryo; önceki 229 koşusunun 5 kalanı — E1 tarayıcı kapalı anı — kapandı) |
+| Zincir, 238 + `pk174k` (178 YOK) — `sonuc-zincir-238-178siz.txt` | 467 / 5 (ANA, E1, E2, D, F; 5 = E1 kapalı an — 178'siz beklenen) |
+| Cari kapanışı, 238 + 180 / 221 + 180 | 211 / 0 · 208 / 3 (3 = 221'de kur kaydı yok, beklenen) |
+| 178 sunucu sınaması (rz178_s2 / + 180 / geri alındı) | 47 / 0 · 47 / 0 · 8 / 39 |
+| 180 cari tutar sınaması | 48 / 0 |
+| 179 cihaz sürüm izi sınaması | 12 / 0 |
+| `./yap.sh` 238 | bütün denetimler temiz, derleme OK; 238 sha256 `b922f9d1b66e2b12ccf40187ff8df40db9380bc5ce749013a929d4f01ea63ba7` |
+| `./test/kosu.sh` 238 (KOSU_IS=4) | birim 0 ✗ (2620 ✓; `birim-rez-sunucu` dahil), **280 senaryonun hepsi AYNI** — `sonuc-tam-kosu-1.744.238.txt` |
+| Sürüm sırası birimi (on beşinci düzen) | 0 kaldı, 321 geriye dönüş adımı, eşik denetimleri; #401 / #403 / #404 dallarında da 0 kaldı |
+| Geri dönüş 1.744.239 | 221 HTML'inden, fark yalnız 5 sürüm satırı; sha256 `db99da7d921b7417d475343c9b2d5c0a9242f299953d14914f2c4f5ebc27f2bb` |
+
+Açık kalanlar: **171** (doğru projede geçmiş tarama, AYRI AÇIK); Z4, Z5 (zincirde ölçülemeyen iki gözlem); B-R (Resmi defterli ürünlü
+fişte başlık 0 — istemci gösterimi; sunucu iki toplamı da kabul eder, düzeltme kararı kullanıcıda); 178 / 179 / 180 / 163 / 174 canlı
+kurulumu ayrı onay; geçmiş veri düzeltmesi yok.

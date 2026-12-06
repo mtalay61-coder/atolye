@@ -1,0 +1,237 @@
+{
+ "istek": "fis-mxbwennj-fd4j",
+ "fis": {
+  "aile": "stok",
+  "tur": "Üretim",
+  "onek": "ÜRT",
+  "kaynak": "Üretim",
+  "defter": "Genel",
+  "tarih": "2026-12-06T13:49:46.688Z",
+  "uretimId": "uretim-mxbwdlmx-nxrn",
+  "siparisNo": "10001",
+  "cariId": "zc-usta",
+  "tutar": 20,
+  "aciklama": "Üretim 10001 · Üretim teslimi — İnceleme Bot 1054 - Siyah/Vizon Yılan",
+  "kullanici": null,
+  "kalemler": [
+   {
+    "urunId": "zc-deri",
+    "urunAd": "ZC Deri",
+    "renk": "Siyah",
+    "beden": "Standart",
+    "miktar": -3,
+    "hareketId": "hrk-mxbwennj-qecn",
+    "uretimFisAdi": "10001-Üretim"
+   },
+   {
+    "urunId": "inc-bot",
+    "urunAd": "İnceleme Bot",
+    "renk": "1054 - Siyah/Vizon Yılan",
+    "beden": "40",
+    "miktar": 4,
+    "hareketId": "hrk-mxbwennj-dr9a",
+    "uretimFisAdi": "10001-Üretim-Giriş"
+   }
+  ],
+  "ek": {
+   "proses": "Üretim",
+   "uretimFisAdi": "10001-Üretim",
+   "receteTuketimi": true
+  }
+ },
+ "stok": {
+  "satirlar": [
+   {
+    "id": "hrk-mxbwennj-qecn",
+    "fisId": "«FIS»",
+    "urunId": "zc-deri",
+    "renkId": "r-siyah",
+    "renk": "Siyah",
+    "olcuId": null,
+    "olcu": null,
+    "miktar": -3,
+    "kaynak": "Üretim",
+    "tarih": "2026-12-06T13:49:46.687Z",
+    "siparisId": null,
+    "siparisNo": "10001",
+    "kalemId": null,
+    "cariId": null,
+    "uretimId": "uretim-mxbwdlmx-nxrn",
+    "rezervasyonSiparisId": null,
+    "fazlaGonderim": false,
+    "aciklama": null,
+    "ek": {
+     "uretimFisAdi": "10001-Üretim",
+     "receteUrunId": "inc-bot",
+     "receteSatirId": "rs-zc-1",
+     "receteMiktar": 0.5,
+     "receteProses": "Üretim"
+    },
+    "receteSatirId": "rs-zc-1",
+    "receteUrunId": "inc-bot",
+    "receteMiktar": 0.5,
+    "receteProses": "Üretim",
+    "varyantId": "v-zc-deri"
+   },
+   {
+    "id": "hrk-mxbwennj-dr9a",
+    "fisId": "«FIS»",
+    "urunId": "inc-bot",
+    "renkId": "k-1054",
+    "renk": "1054 - Siyah/Vizon Yılan",
+    "olcuId": "b-40",
+    "olcu": "40",
+    "miktar": 4,
+    "kaynak": "Üretim",
+    "tarih": "2026-12-06T13:49:46.687Z",
+    "siparisId": null,
+    "siparisNo": "10001",
+    "kalemId": null,
+    "cariId": null,
+    "uretimId": "uretim-mxbwdlmx-nxrn",
+    "rezervasyonSiparisId": "sp-inc-1",
+    "fazlaGonderim": false,
+    "aciklama": null,
+    "ek": {
+     "uretimFisAdi": "10001-Üretim-Giriş"
+    },
+    "varyantId": "vry-inc-40"
+   }
+  ]
+ },
+ "cari": {
+  "satirlar": [
+   {
+    "id": "hrk-mxbwennj-vka6",
+    "cari_id": "zc-usta",
+    "tarih": "2026-12-06",
+    "zaman": "2026-12-06T13:49:46.687Z",
+    "yon": "Alacak",
+    "tutar": 20,
+    "para_birimi": "TRY",
+    "odeme_sekli": "Nakit",
+    "vade": null,
+    "defter": "Genel",
+    "fis_no": "«FIS»",
+    "siparis_no": "10001",
+    "uretim_id": "uretim-mxbwdlmx-nxrn",
+    "urun_ad": "İnceleme Bot",
+    "renk": "1054 - Siyah/Vizon Yılan",
+    "aciklama": "Üretim işçilik ücreti — İnceleme Bot · 4 adet × 5 ₺",
+    "ek": {
+     "islemTipi": "İşçilik",
+     "uretimFisAdi": "10001-Üretim-İşçilik",
+     "miktar": 4,
+     "birimFiyat": 5,
+     "birim": "adet",
+     "beden": null,
+     "kalemParaBirimi": null,
+     "hamBirimFiyat": null,
+     "kur": null,
+     "kurHedef": null,
+     "matrah": null,
+     "kdvOrani": null,
+     "kdvTutari": null,
+     "esId": null,
+     "siparisId": null,
+     "kalemId": null,
+     "cariAd": null,
+     "kullanici": null,
+     "cek": null,
+     "muhasebeBagId": null,
+     "hesapAd": null,
+     "hesapPB": null,
+     "hesapTutar": null
+    }
+   }
+  ]
+ },
+ "alt": {
+  "uretim_atamalari": {
+   "satirlar": [
+    {
+     "id": "atama-mxbwe4sm-v2pr",
+     "uretim_id": "uretim-mxbwdlmx-nxrn",
+     "proses": "Üretim",
+     "personel_id": "zc-usta",
+     "beden_miktarlari": {
+      "40": 4
+     },
+     "miktar": 4,
+     "verildi_mi": true,
+     "verilme_tarihi": "2026-12-06T13:49:22.246+00:00",
+     "tamamlandi_mi": true,
+     "tamamlanma_tarihi": "2026-12-06T13:49:46.687Z",
+     "sonuc": {
+      "saglam": {
+       "40": 4
+      },
+      "tamir": [],
+      "hurda": []
+     },
+     "tamir_mi": false,
+     "tamir_kaynak_proses": null,
+     "tamir_sebep": null,
+     "tamir_ucret": 0,
+     "tamir_hammaddeler": [],
+     "barkod": "10001",
+     "ek": {
+      "verilenHammaddeler": {
+       "zc-deri|Siyah|Standart": {
+        "ad": "ZC Deri",
+        "renk": "Siyah",
+        "beden": "Standart",
+        "birim": "metre",
+        "urunId": "zc-deri",
+        "verilen": 3,
+        "beklenen": 3
+       }
+      },
+      "fisNo": "10001-Üretim"
+     }
+    },
+    {
+     "id": "atama-mxbwennj-86a4",
+     "uretim_id": "uretim-mxbwdlmx-nxrn",
+     "proses": "Üretim",
+     "personel_id": "zc-usta",
+     "beden_miktarlari": {
+      "40": 2
+     },
+     "miktar": 2,
+     "verildi_mi": true,
+     "verilme_tarihi": "2026-12-06T13:49:22.246+00:00",
+     "tamamlandi_mi": false,
+     "tamamlanma_tarihi": null,
+     "sonuc": null,
+     "tamir_mi": false,
+     "tamir_kaynak_proses": null,
+     "tamir_sebep": null,
+     "tamir_ucret": 0,
+     "tamir_hammaddeler": [],
+     "barkod": "10001",
+     "ek": {
+      "verilenHammaddeler": null,
+      "dusulenHammaddeler": [
+       "zc-deri|Siyah|Standart"
+      ],
+      "hammaddeDusuldu": true,
+      "kismiKalanKaynak": "atama-mxbwe4sm-v2pr"
+     }
+    }
+   ],
+   "sil": []
+  }
+ },
+ "rez": [
+  {
+   "id": "srez-mxbwdlmy-c0xe",
+   "once": 0,
+   "sonra": 3
+  }
+ ],
+ "rezFisler": [],
+ "istemci": {
+  "surum": "1.744.238"
+ }
+}

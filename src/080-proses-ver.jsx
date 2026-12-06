@@ -157,12 +157,18 @@ const araProsesSunucuyaKes = useCallback(async ({ hazirliklar, siparis, anahtar,
   // REZERVASYON TÜKETİMİ DEFTERE (Z3, 079 ile aynı — 025 `rezTuketimOnarimEkle`): fişlerden ÖNCE, SON fişin istek kimliğiyle (iş verme
   // son fişle tamamlanır; biri yazılamazsa öncekiler iptal edilir — son fiş yoksa fark uygulanmaz).
   const sonIstek = hazirliklar[hazirliklar.length - 1].yuk.istek;
-  if (rezFarki && rezFarki.length) rezTuketimOnarimEkle({ istek: sonIstek, fark: rezFarki, uretimId: siparis.id, siparisNo: siparis.siparisNo });
+  // 1.744.238 (178): fark SON fişle aynı sunucu işleminde (`fis_kes_rez`; önceki fişler `rezFisler` — kapasiteleri o fişlerin satırları).
+  // Defter yalnız 178'in varlığı bilinmiyorsa / yoksa (1.744.229 yolu).
+  if (rezFarki && rezFarki.length && rezSunucuYolu() !== true) rezTuketimOnarimEkle({ istek: sonIstek, fark: rezFarki, uretimId: siparis.id, siparisNo: siparis.siparisNo });
   const yazilan = [];   // { no, h }
+  let sonYanit = null;
   try {
-    for (const h of hazirliklar) {
-      const r = await fisKesGonder(h.yuk);
+    for (let i = 0; i < hazirliklar.length; i++) {
+      const h = hazirliklar[i];
+      const son = i === hazirliklar.length - 1;
+      const r = await fisKesGonder(h.yuk, son ? { rez: rezFarki, rezFisler: yazilan.map((y) => y.no) } : undefined);
       yazilan.push({ no: r.fisNo, h });
+      if (son) sonYanit = r;
     }
   } catch (e) {
     const geriAlinamayan = [];
@@ -188,7 +194,12 @@ const araProsesSunucuyaKes = useCallback(async ({ hazirliklar, siparis, anahtar,
     uretimYeni: (nextUretim || []).filter((u) => u.id === siparis.id),
     kayitlar: yazilan.map(({ no, h }) => sunucuFisKaydi(h.yuk, no, h.stokHareketleri, h.cariHareketleri)),
   });
-  stokRezervasyonuYaz(sonIstek);
+  if (sonYanit && sonYanit.rezSunucu) {
+    rezTuketimOnarimSil(sonIstek);
+    if (Array.isArray(sonYanit.rez) && sonYanit.rez.length) {
+      setStokRezervasyonlari((onceki) => { const g = rezSunucuSatirlariniBirlestir(onceki, sonYanit.rez); rezSunucuTabaniniKur(g, sonYanit.rez); return g; });
+    }
+  } else stokRezervasyonuYaz(sonIstek);
   const nolar = yazilan.map((y) => y.no).join(", ");
   gunlukYaz(`Ara proses tamamlandı: ${siparis.siparisNo} → ${nolar}`, "uretim", { uretimId: siparis.id });
   // KART ETKİSİ KALICI (Ç4, 079 ile aynı — 025 `anaSatirOnarimEkle`): yazılan kayıttaki ara proses işaretleri ve YENİ tahakkuklar.
@@ -232,7 +243,7 @@ const araProsesSunucuyaKes = useCallback(async ({ hazirliklar, siparis, anahtar,
     : String((r && r.hata) || "bilinmeyen hata").slice(0, 160)}). İş ve fiş sunucuda kayıtlı — yeniden vermeyin; kart durumu bir dakika içinde yeniden denenecek, sonra kartta adımın durumunu kontrol edin.`);
   gunlukYaz(`İş verme eksik (${siparis.siparisNo}, ${nolar}): üretim ana satırı yazılamadı`, "uretim", { uretimId: siparis.id, hata: String((r && r.hata) || "") });
   return false;
-}, [showToast, setStok, setCariler, setUretim, setSiparisler, setFisDefteri]);
+}, [showToast, setStok, setCariler, setUretim, setSiparisler, setFisDefteri, setStokRezervasyonlari]);
 
 const uretimProsesVer = useCallback((uretimId, prosesAdi, personelId, bedenMiktarlariHam, parcaBarkod, verilenHammaddeler) => {
   const sunucuYolu = fisKesYolu();

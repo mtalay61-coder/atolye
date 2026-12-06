@@ -188,6 +188,9 @@ async function olc(db, senaryo, etiket, bek = {}, sayfa = null, notlar = [], atl
 const yeniDurum = () => ({ iz: [], yazmalar: [], fisKes: null, kapi: null, kayipSay: 0 });
 const ACIK = new Set();   // hata olursa kapatılacak tarayıcı / köprü havuzları
 async function ac(db, d, geriYukle = null) {
+  // 178 kurulu değilse (1.744.238 istemci + eski sunucu) fis_kes_rez 404 PGRST202 döner ve istemci aynı isteği fis_kes ile yineler; o 404'e
+  // müdahale edilmez (sunucuya hiçbir şey yazılmadı) — senaryonun müdahalesi asıl yazan isteğe (fis_kes) uygulanır.
+  const rezVar = (await q(db, "select to_regprocedure('public.fis_kes_rez(jsonb)') is not null v"))[0].v;
   const a = await ekranAc(db, { mudahale: async (s, k) => {
     await s.addInitScript(() => { window.__receteOnaySerbest = true;
       window.__iletiler = []; const gor = () => document.querySelectorAll("[data-toast]").forEach((x) => { const t = x.innerText.replace(/\s+/g, " ").trim();
@@ -204,7 +207,7 @@ async function ac(db, d, geriYukle = null) {
     await s.route(/\/rest\/v1\//, async (r) => {
       const istek = r.request(); const yol = istek.url().replace(/^.*\/rest\/v1\//, "").replace(/\?.*$/, "");
       if (istek.method() !== "GET" && istek.method() !== "HEAD" && !/gunluk|site_kayit|degisiklik/.test(yol)) d.yazmalar.push(`${istek.method()} ${yol}`);
-      if (/^rpc\/fis_kes$/.test(yol) && d.fisKes) {
+      if (/^rpc\/fis_kes(_rez)?$/.test(yol) && d.fisKes && (rezVar || yol === "rpc/fis_kes")) {   // 1.744.238: teslim 178 varsa fis_kes_rez
         let govde = ""; try { govde = JSON.parse(istek.postData() || "{}").p || {}; } catch (e) { /* gövdesiz yoklama */ }
         const tur = govde.fis ? govde.fis.tur : "yoklama";
         if (tur === "yoklama" || !govde.fis) return r.fallback();
@@ -422,8 +425,9 @@ async function bozulma(ad, kaynak, govde) {
 }
 // Z1 yardımcıları: 40 bedenine Sayım fişiyle 4 çift mamul (kopyada; fişli hareket — fişsiz hareket kuralı korunur).
 const mamulAcilis = (db) => psql(db, ["-v", "ON_ERROR_STOP=1", "-qc",
-  `insert into public.stk_fis (id, tur, tarih) values ('f-z1-acilis', 'Sayım', now());
-   insert into public.stk_hareket (id, fis_id, varyant_id, urun_id, miktar, kaynak, tarih) values ('h-z1-acilis', 'f-z1-acilis', 'vry-inc-40', 'inc-bot', 4, 'Sayım', now());`]);
+  `begin; set local fis.kapi = 'acik';   -- sürüm kapısı kurulu şablonda (pk178) doğrudan fiş yazımı kapalı; kopyanın kendi açılış verisi
+   insert into public.stk_fis (id, tur, tarih) values ('f-z1-acilis', 'Sayım', now());
+   insert into public.stk_hareket (id, fis_id, varyant_id, urun_id, miktar, kaynak, tarih) values ('h-z1-acilis', 'f-z1-acilis', 'vry-inc-40', 'inc-bot', 4, 'Sayım', now()); commit;`]);
 // Kalem başına karşılanan + satış fişi sayısı / satırı / adedi (sunucudan). "bolunen" = kl-inc-40'tan bölünen bağsız parça.
 async function kalemDenet(db, ad, bekKalem, bekFis) {
   const ks = await q(db, "select id, beden, miktar::float, karsilanan::float, planlama ->> 'referansNo' ref from public.siparis_kalemleri where siparis_id = 'sp-inc-1' order by beden, id");

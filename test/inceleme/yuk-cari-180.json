@@ -1,0 +1,1831 @@
+[
+{
+"istek": "fis-mxbwzy66-xyb4",
+"fis": {
+"aile": "para",
+"tarih": "2026-12-06",
+"defter": "Genel",
+"cariId": "kp-t-try",
+"kasaHesapId": null,
+"paraBirimi": "TRY",
+"tutar": 5000,
+"aciklama": "Açılış bakiyesi",
+"kullanici": null,
+"kalemler": [],
+"tur": "Alış",
+"onek": "AF",
+"kaynak": "Cari kartı"
+},
+"cari": {
+"satirlar": [
+{
+"id": "hrk-mxbwzy66-axi6",
+"cari_id": "kp-t-try",
+"tarih": "2026-12-06",
+"zaman": "2026-12-06T14:06:20.094Z",
+"yon": "Alacak",
+"tutar": 5000,
+"para_birimi": "TRY",
+"odeme_sekli": "Nakit",
+"vade": null,
+"defter": "Genel",
+"fis_no": "«FIS»",
+"siparis_no": null,
+"uretim_id": null,
+"urun_ad": null,
+"renk": null,
+"aciklama": "Açılış bakiyesi",
+"ek": {
+"kullanici": "Ali",
+"beden": null,
+"miktar": null,
+"birim": null,
+"birimFiyat": null,
+"kalemParaBirimi": null,
+"hamBirimFiyat": null,
+"kur": null,
+"kurHedef": null,
+"matrah": null,
+"kdvOrani": null,
+"kdvTutari": null,
+"esId": null,
+"siparisId": null,
+"kalemId": null,
+"cariAd": null,
+"cek": null,
+"muhasebeBagId": null,
+"hesapAd": null,
+"hesapPB": null,
+"hesapTutar": null
+}
+}
+]
+},
+"istemci": {
+"surum": "1.744.238"
+}
+},
+{
+"istek": "fis-mxbx05so-ac84",
+"fis": {
+"aile": "para",
+"tarih": "2026-12-06",
+"defter": "Resmi",
+"cariId": "kp-t-eur",
+"kasaHesapId": null,
+"paraBirimi": "EUR",
+"tutar": 300,
+"aciklama": "Açılış bakiyesi (resmi)",
+"kullanici": null,
+"kalemler": [],
+"tur": "Alış",
+"onek": "AF",
+"kaynak": "Cari kartı"
+},
+"cari": {
+"satirlar": [
+{
+"id": "hrk-mxbx05so-7hks",
+"cari_id": "kp-t-eur",
+"tarih": "2026-12-06",
+"zaman": "2026-12-06T14:06:29.976Z",
+"yon": "Alacak",
+"tutar": 300,
+"para_birimi": "EUR",
+"odeme_sekli": "Nakit",
+"vade": null,
+"defter": "Resmi",
+"fis_no": "«FIS»",
+"siparis_no": null,
+"uretim_id": null,
+"urun_ad": null,
+"renk": null,
+"aciklama": "Açılış bakiyesi (resmi)",
+"ek": {
+"kullanici": "Ali",
+"beden": null,
+"miktar": null,
+"birim": null,
+"birimFiyat": null,
+"kalemParaBirimi": null,
+"hamBirimFiyat": null,
+"kur": null,
+"kurHedef": null,
+"matrah": null,
+"kdvOrani": null,
+"kdvTutari": null,
+"esId": null,
+"siparisId": null,
+"kalemId": null,
+"cariAd": null,
+"cek": null,
+"muhasebeBagId": null,
+"hesapAd": null,
+"hesapPB": null,
+"hesapTutar": null
+}
+}
+]
+},
+"istemci": {
+"surum": "1.744.238"
+}
+},
+{
+"istek": "fis-mxbx0dvf-g59d",
+"fis": {
+"aile": "stok",
+"tur": "Alış",
+"onek": "AF",
+"kaynak": "Satınalma",
+"defter": "Genel",
+"tarih": "2026-12-06T14:06:40.000Z",
+"cariId": "kp-t-eur",
+"paraBirimi": "EUR",
+"tutar": 240,
+"aciklama": "Cariden Alış fişi",
+"kullanici": null,
+"kalemler": [
+{
+"urunId": "ekr-bot",
+"urunAd": "Ekran Bot",
+"renk": "Siyah",
+"beden": "40",
+"birim": "çift",
+"miktar": 10,
+"birimFiyat": 20,
+"paraBirimi": "EUR",
+"kdvOrani": 20,
+"kalemId": null,
+"hareketId": "hrk-mxbx0dve-mp5n"
+}
+],
+"ek": {
+"odemeSekli": "Nakit",
+"vade": ""
+}
+},
+"stok": {
+"satirlar": [
+{
+"id": "hrk-mxbx0dve-mp5n",
+"fisId": "«FIS»",
+"urunId": "ekr-bot",
+"renkId": "r-siyah",
+"renk": "Siyah",
+"olcuId": "b-40",
+"olcu": "40",
+"miktar": 10,
+"kaynak": "Satınalma",
+"tarih": "2026-12-06T14:06:40.000Z",
+"siparisId": null,
+"siparisNo": null,
+"kalemId": null,
+"cariId": "kp-t-eur",
+"uretimId": null,
+"rezervasyonSiparisId": null,
+"fazlaGonderim": false,
+"aciklama": "Alış fişi · «FIS»",
+"ek": {},
+"varyantId": "vry-ekr-Siyah-40"
+}
+]
+},
+"cari": {
+"satirlar": [
+{
+"id": "hrk-mxbx0dve-mp5n",
+"cari_id": "kp-t-eur",
+"tarih": "2026-12-06",
+"zaman": "2026-12-06T14:06:40.441Z",
+"yon": "Alacak",
+"tutar": 240,
+"para_birimi": "EUR",
+"odeme_sekli": "Nakit",
+"vade": null,
+"defter": "Genel",
+"fis_no": "«FIS»",
+"siparis_no": null,
+"uretim_id": null,
+"urun_ad": "Ekran Bot",
+"renk": "Siyah",
+"aciklama": "Cariden Alış fişi: Ekran Bot · Siyah · 40 · 10 çift",
+"ek": {
+"matrah": 200,
+"kdvOrani": 20,
+"kdvTutari": 40,
+"urunId": "ekr-bot",
+"beden": "40",
+"miktar": 10,
+"birim": "çift",
+"birimFiyat": 20,
+"hamBirimFiyat": null,
+"kur": null,
+"kurHedef": null,
+"kalemParaBirimi": null,
+"kullanici": null,
+"esId": null,
+"siparisId": null,
+"kalemId": null,
+"cariAd": null,
+"cek": null,
+"muhasebeBagId": null,
+"hesapAd": null,
+"hesapPB": null,
+"hesapTutar": null
+}
+}
+]
+},
+"istemci": {
+"surum": "1.744.238"
+}
+},
+{
+"istek": "fis-mxbx0no3-jxd4",
+"fis": {
+"aile": "stok",
+"tur": "Satış",
+"onek": "SF",
+"kaynak": "Satış",
+"defter": "Genel",
+"tarih": "2026-12-06T14:06:53.000Z",
+"cariId": "kp-m-try",
+"paraBirimi": "TRY",
+"tutar": 240,
+"aciklama": "Cariye Satış fişi",
+"kullanici": null,
+"kalemler": [
+{
+"urunId": "ekr-bot",
+"urunAd": "Ekran Bot",
+"renk": "Siyah",
+"beden": "40",
+"birim": "çift",
+"miktar": 2,
+"birimFiyat": 100,
+"paraBirimi": "TRY",
+"kdvOrani": 20,
+"kalemId": null,
+"hareketId": "hrk-mxbx0no3-yj54"
+}
+],
+"ek": {
+"odemeSekli": "Nakit",
+"vade": ""
+}
+},
+"stok": {
+"satirlar": [
+{
+"id": "hrk-mxbx0no3-yj54",
+"fisId": "«FIS»",
+"urunId": "ekr-bot",
+"renkId": "r-siyah",
+"renk": "Siyah",
+"olcuId": "b-40",
+"olcu": "40",
+"miktar": -2,
+"kaynak": "Satış",
+"tarih": "2026-12-06T14:06:53.000Z",
+"siparisId": null,
+"siparisNo": null,
+"kalemId": null,
+"cariId": "kp-m-try",
+"uretimId": null,
+"rezervasyonSiparisId": null,
+"fazlaGonderim": false,
+"aciklama": "Satış fişi · «FIS»",
+"ek": {},
+"varyantId": "vry-ekr-Siyah-40"
+}
+]
+},
+"cari": {
+"satirlar": [
+{
+"id": "hrk-mxbx0no3-yj54",
+"cari_id": "kp-m-try",
+"tarih": "2026-12-06",
+"zaman": "2026-12-06T14:06:53.139Z",
+"yon": "Borç",
+"tutar": 240,
+"para_birimi": "TRY",
+"odeme_sekli": "Nakit",
+"vade": null,
+"defter": "Genel",
+"fis_no": "«FIS»",
+"siparis_no": null,
+"uretim_id": null,
+"urun_ad": "Ekran Bot",
+"renk": "Siyah",
+"aciklama": "Cariye Satış fişi: Ekran Bot · Siyah · 40 · 2 çift",
+"ek": {
+"matrah": 200,
+"kdvOrani": 20,
+"kdvTutari": 40,
+"urunId": "ekr-bot",
+"beden": "40",
+"miktar": 2,
+"birim": "çift",
+"birimFiyat": 100,
+"hamBirimFiyat": null,
+"kur": null,
+"kurHedef": null,
+"kalemParaBirimi": null,
+"kullanici": null,
+"esId": null,
+"siparisId": null,
+"kalemId": null,
+"cariAd": null,
+"cek": null,
+"muhasebeBagId": null,
+"hesapAd": null,
+"hesapPB": null,
+"hesapTutar": null
+}
+}
+]
+},
+"istemci": {
+"surum": "1.744.238"
+}
+},
+{
+"istek": "fis-mxbx0xsx-jm7r",
+"fis": {
+"aile": "stok",
+"tur": "Satış",
+"onek": "SF",
+"kaynak": "Satış",
+"defter": "Genel",
+"tarih": "2026-12-06T14:07:06.000Z",
+"cariId": "kp-m-usd",
+"paraBirimi": "USD",
+"tutar": 150,
+"aciklama": "Cariye Satış fişi",
+"kullanici": null,
+"kalemler": [
+{
+"urunId": "ekr-bot",
+"urunAd": "Ekran Bot",
+"renk": "Siyah",
+"beden": "40",
+"birim": "çift",
+"miktar": 3,
+"birimFiyat": 50,
+"paraBirimi": "USD",
+"kdvOrani": 0,
+"kalemId": null,
+"hareketId": "hrk-mxbx0xsw-8y8n"
+}
+],
+"ek": {
+"odemeSekli": "Nakit",
+"vade": ""
+}
+},
+"stok": {
+"satirlar": [
+{
+"id": "hrk-mxbx0xsw-8y8n",
+"fisId": "«FIS»",
+"urunId": "ekr-bot",
+"renkId": "r-siyah",
+"renk": "Siyah",
+"olcuId": "b-40",
+"olcu": "40",
+"miktar": -3,
+"kaynak": "Satış",
+"tarih": "2026-12-06T14:07:06.000Z",
+"siparisId": null,
+"siparisNo": null,
+"kalemId": null,
+"cariId": "kp-m-usd",
+"uretimId": null,
+"rezervasyonSiparisId": null,
+"fazlaGonderim": false,
+"aciklama": "Satış fişi · «FIS»",
+"ek": {},
+"varyantId": "vry-ekr-Siyah-40"
+}
+]
+},
+"cari": {
+"satirlar": [
+{
+"id": "hrk-mxbx0xsw-8y8n",
+"cari_id": "kp-m-usd",
+"tarih": "2026-12-06",
+"zaman": "2026-12-06T14:07:06.272Z",
+"yon": "Borç",
+"tutar": 150,
+"para_birimi": "USD",
+"odeme_sekli": "Nakit",
+"vade": null,
+"defter": "Genel",
+"fis_no": "«FIS»",
+"siparis_no": null,
+"uretim_id": null,
+"urun_ad": "Ekran Bot",
+"renk": "Siyah",
+"aciklama": "Cariye Satış fişi: Ekran Bot · Siyah · 40 · 3 çift",
+"ek": {
+"matrah": 150,
+"kdvOrani": 0,
+"kdvTutari": 0,
+"urunId": "ekr-bot",
+"beden": "40",
+"miktar": 3,
+"birim": "çift",
+"birimFiyat": 50,
+"hamBirimFiyat": null,
+"kur": null,
+"kurHedef": null,
+"kalemParaBirimi": null,
+"kullanici": null,
+"esId": null,
+"siparisId": null,
+"kalemId": null,
+"cariAd": null,
+"cek": null,
+"muhasebeBagId": null,
+"hesapAd": null,
+"hesapPB": null,
+"hesapTutar": null
+}
+}
+]
+},
+"bagli": {
+"fis": {
+"aile": "para",
+"tur": "Tahsilat",
+"onek": "TH",
+"defter": "Genel",
+"tarih": "2026-12-06",
+"cariId": "kp-m-usd",
+"kasaHesapId": "KUSD",
+"paraBirimi": "USD",
+"tutar": 100,
+"aciklama": "Tahsilat (Döviz Kasa) · «ANAFIS»",
+"kullanici": null
+},
+"cari": {
+"satirlar": [
+{
+"id": "hrk-mxbx0xsx-izih",
+"cari_id": "kp-m-usd",
+"tarih": "2026-12-06",
+"zaman": "2026-12-06T14:07:06.272Z",
+"yon": "Tahsilat",
+"tutar": 100,
+"para_birimi": "USD",
+"odeme_sekli": "Nakit",
+"vade": null,
+"defter": "Genel",
+"fis_no": "«FIS»",
+"siparis_no": null,
+"uretim_id": null,
+"urun_ad": null,
+"renk": null,
+"aciklama": "Tahsilat (Döviz Kasa) · «ANAFIS»",
+"ek": {
+"islemTipi": "Tahsilat",
+"muhasebeBagId": "mhbag-mxbx0xsx-anvc",
+"kullanici": null,
+"hesapAd": "Döviz Kasa",
+"hesapPB": "USD",
+"hesapTutar": 100,
+"beden": null,
+"miktar": null,
+"birim": null,
+"birimFiyat": null,
+"kalemParaBirimi": null,
+"hamBirimFiyat": null,
+"kur": null,
+"kurHedef": null,
+"matrah": null,
+"kdvOrani": null,
+"kdvTutari": null,
+"esId": null,
+"siparisId": null,
+"kalemId": null,
+"cariAd": null,
+"cek": null
+}
+}
+]
+},
+"kasa": {
+"hareketler": [
+{
+"id": "mhrk-mxbx0xsx-0lws",
+"hesap_id": "KUSD",
+"veri": {
+"id": "mhrk-mxbx0xsx-0lws",
+"tarih": "2026-12-06",
+"yon": "Giriş",
+"tutar": 100,
+"cariId": "kp-m-usd",
+"muhasebeBagId": "mhbag-mxbx0xsx-anvc",
+"defter": "Genel",
+"aciklama": "Tahsilat (Döviz Kasa) · «ANAFIS»",
+"fisNo": "«FIS»"
+}
+}
+]
+}
+},
+"istemci": {
+"surum": "1.744.238"
+}
+},
+{
+"istek": "fis-mxbx198i-yvpn",
+"fis": {
+"aile": "stok",
+"tur": "Satış",
+"onek": "SF",
+"kaynak": "Satış",
+"defter": "Genel",
+"tarih": "2026-12-06T14:07:21.000Z",
+"cariId": "kp-m-usd",
+"paraBirimi": "USD",
+"tutar": 40,
+"aciklama": "Cariye Satış fişi",
+"kullanici": null,
+"kalemler": [
+{
+"urunId": "ekr-bot",
+"urunAd": "Ekran Bot",
+"renk": "Siyah",
+"beden": "40",
+"birim": "çift",
+"miktar": 1,
+"birimFiyat": 40,
+"paraBirimi": "USD",
+"kdvOrani": 0,
+"kalemId": null,
+"hareketId": "hrk-mxbx198i-ofe6"
+}
+],
+"ek": {
+"odemeSekli": "Nakit",
+"vade": ""
+}
+},
+"stok": {
+"satirlar": [
+{
+"id": "hrk-mxbx198i-ofe6",
+"fisId": "«FIS»",
+"urunId": "ekr-bot",
+"renkId": "r-siyah",
+"renk": "Siyah",
+"olcuId": "b-40",
+"olcu": "40",
+"miktar": -1,
+"kaynak": "Satış",
+"tarih": "2026-12-06T14:07:21.000Z",
+"siparisId": null,
+"siparisNo": null,
+"kalemId": null,
+"cariId": "kp-m-usd",
+"uretimId": null,
+"rezervasyonSiparisId": null,
+"fazlaGonderim": false,
+"aciklama": "Satış fişi · «FIS»",
+"ek": {},
+"varyantId": "vry-ekr-Siyah-40"
+}
+]
+},
+"cari": {
+"satirlar": [
+{
+"id": "hrk-mxbx198i-ofe6",
+"cari_id": "kp-m-usd",
+"tarih": "2026-12-06",
+"zaman": "2026-12-06T14:07:21.090Z",
+"yon": "Borç",
+"tutar": 40,
+"para_birimi": "USD",
+"odeme_sekli": "Nakit",
+"vade": null,
+"defter": "Genel",
+"fis_no": "«FIS»",
+"siparis_no": null,
+"uretim_id": null,
+"urun_ad": "Ekran Bot",
+"renk": "Siyah",
+"aciklama": "Cariye Satış fişi: Ekran Bot · Siyah · 40 · 1 çift",
+"ek": {
+"matrah": 40,
+"kdvOrani": 0,
+"kdvTutari": 0,
+"urunId": "ekr-bot",
+"beden": "40",
+"miktar": 1,
+"birim": "çift",
+"birimFiyat": 40,
+"hamBirimFiyat": null,
+"kur": null,
+"kurHedef": null,
+"kalemParaBirimi": null,
+"kullanici": null,
+"esId": null,
+"siparisId": null,
+"kalemId": null,
+"cariAd": null,
+"cek": null,
+"muhasebeBagId": null,
+"hesapAd": null,
+"hesapPB": null,
+"hesapTutar": null
+}
+}
+]
+},
+"bagli": {
+"fis": {
+"aile": "para",
+"tur": "Tahsilat",
+"onek": "TH",
+"defter": "Genel",
+"tarih": "2026-12-06",
+"cariId": "kp-m-usd",
+"kasaHesapId": "K1",
+"paraBirimi": "USD",
+"tutar": 40,
+"aciklama": "Tahsilat (Merkez Kasa) · «ANAFIS»",
+"kullanici": null
+},
+"cari": {
+"satirlar": [
+{
+"id": "hrk-mxbx198i-igww",
+"cari_id": "kp-m-usd",
+"tarih": "2026-12-06",
+"zaman": "2026-12-06T14:07:21.090Z",
+"yon": "Tahsilat",
+"tutar": 40,
+"para_birimi": "USD",
+"odeme_sekli": "Nakit",
+"vade": null,
+"defter": "Genel",
+"fis_no": "«FIS»",
+"siparis_no": null,
+"uretim_id": null,
+"urun_ad": null,
+"renk": null,
+"aciklama": "Tahsilat (Merkez Kasa) · «ANAFIS»",
+"ek": {
+"islemTipi": "Tahsilat",
+"muhasebeBagId": "mhbag-mxbx198i-g5e0",
+"kullanici": null,
+"hesapAd": "Merkez Kasa",
+"hesapPB": "TRY",
+"hesapTutar": 1600,
+"kur": 40,
+"kurHedef": null,
+"beden": null,
+"miktar": null,
+"birim": null,
+"birimFiyat": null,
+"kalemParaBirimi": null,
+"hamBirimFiyat": null,
+"matrah": null,
+"kdvOrani": null,
+"kdvTutari": null,
+"esId": null,
+"siparisId": null,
+"kalemId": null,
+"cariAd": null,
+"cek": null
+}
+}
+]
+},
+"kasa": {
+"hareketler": [
+{
+"id": "mhrk-mxbx198i-gdjx",
+"hesap_id": "K1",
+"veri": {
+"id": "mhrk-mxbx198i-gdjx",
+"tarih": "2026-12-06",
+"yon": "Giriş",
+"tutar": 1600,
+"cariId": "kp-m-usd",
+"cariTutar": 40,
+"cariPB": "USD",
+"kur": 40,
+"muhasebeBagId": "mhbag-mxbx198i-g5e0",
+"defter": "Genel",
+"aciklama": "Tahsilat (Merkez Kasa) · «ANAFIS»",
+"fisNo": "«FIS»"
+}
+}
+]
+}
+},
+"istemci": {
+"surum": "1.744.238"
+}
+},
+{
+"istek": "fis-mxbx1iuv-itil",
+"fis": {
+"aile": "para",
+"tarih": "2026-12-06",
+"defter": "Genel",
+"cariId": "kp-m-try",
+"kasaHesapId": "K1",
+"paraBirimi": "TRY",
+"tutar": 100,
+"aciklama": "Tahsilat (Merkez Kasa)",
+"kullanici": null,
+"kalemler": [],
+"tur": "Tahsilat",
+"onek": "TH",
+"kaynak": "Cari kartı"
+},
+"cari": {
+"satirlar": [
+{
+"id": "hrk-mxbx1iuv-7sga",
+"cari_id": "kp-m-try",
+"tarih": "2026-12-06",
+"zaman": "2026-12-06T14:07:33.559Z",
+"yon": "Alacak",
+"tutar": 100,
+"para_birimi": "TRY",
+"odeme_sekli": "Nakit",
+"vade": null,
+"defter": "Genel",
+"fis_no": "«FIS»",
+"siparis_no": null,
+"uretim_id": null,
+"urun_ad": null,
+"renk": null,
+"aciklama": "Tahsilat (Merkez Kasa)",
+"ek": {
+"kullanici": "Ali",
+"muhasebeBagId": "mhbag-mxbx1iuv-wl3c",
+"hesapAd": "Merkez Kasa",
+"hesapPB": "TRY",
+"hesapTutar": 100,
+"beden": null,
+"miktar": null,
+"birim": null,
+"birimFiyat": null,
+"kalemParaBirimi": null,
+"hamBirimFiyat": null,
+"kur": null,
+"kurHedef": null,
+"matrah": null,
+"kdvOrani": null,
+"kdvTutari": null,
+"esId": null,
+"siparisId": null,
+"kalemId": null,
+"cariAd": null,
+"cek": null
+}
+}
+]
+},
+"kasa": {
+"hareketler": [
+{
+"id": "mhrk-mxbx1iuv-ken6",
+"hesap_id": "K1",
+"veri": {
+"id": "mhrk-mxbx1iuv-ken6",
+"tarih": "2026-12-06",
+"yon": "Giriş",
+"tutar": 100,
+"cariTutar": 100,
+"cariPB": "TRY",
+"cariId": "kp-m-try",
+"muhasebeBagId": "mhbag-mxbx1iuv-wl3c",
+"defter": "Genel",
+"aciklama": "Tahsilat · Kapanış Müşteri TL · Tahsilat (Merkez Kasa)",
+"fisNo": "«FIS»"
+}
+}
+]
+},
+"istemci": {
+"surum": "1.744.238"
+}
+},
+{
+"istek": "fis-mxbx1qtc-wqlr",
+"fis": {
+"aile": "para",
+"tarih": "2026-12-06",
+"defter": "Genel",
+"cariId": "kp-m-usd",
+"kasaHesapId": "K1",
+"paraBirimi": "USD",
+"tutar": 10,
+"aciklama": "Tahsilat (Merkez Kasa): 400 ₺ → 10 $ (kur 40)",
+"kullanici": null,
+"kalemler": [],
+"tur": "Tahsilat",
+"onek": "TH",
+"kaynak": "Cari kartı"
+},
+"cari": {
+"satirlar": [
+{
+"id": "hrk-mxbx1qtc-thod",
+"cari_id": "kp-m-usd",
+"tarih": "2026-12-06",
+"zaman": "2026-12-06T14:07:43.872Z",
+"yon": "Alacak",
+"tutar": 10,
+"para_birimi": "USD",
+"odeme_sekli": "Nakit",
+"vade": null,
+"defter": "Genel",
+"fis_no": "«FIS»",
+"siparis_no": null,
+"uretim_id": null,
+"urun_ad": null,
+"renk": null,
+"aciklama": "Tahsilat (Merkez Kasa): 400 ₺ → 10 $ (kur 40)",
+"ek": {
+"kullanici": "Ali",
+"muhasebeBagId": "mhbag-mxbx1qtc-77sn",
+"hesapAd": "Merkez Kasa",
+"hesapPB": "TRY",
+"hesapTutar": 400,
+"beden": null,
+"miktar": null,
+"birim": null,
+"birimFiyat": null,
+"kalemParaBirimi": null,
+"hamBirimFiyat": null,
+"kur": null,
+"kurHedef": null,
+"matrah": null,
+"kdvOrani": null,
+"kdvTutari": null,
+"esId": null,
+"siparisId": null,
+"kalemId": null,
+"cariAd": null,
+"cek": null
+}
+}
+]
+},
+"kasa": {
+"hareketler": [
+{
+"id": "mhrk-mxbx1qtc-c3v9",
+"hesap_id": "K1",
+"veri": {
+"id": "mhrk-mxbx1qtc-c3v9",
+"tarih": "2026-12-06",
+"yon": "Giriş",
+"tutar": 400,
+"cariTutar": 10,
+"cariPB": "USD",
+"kur": 40,
+"cariId": "kp-m-usd",
+"muhasebeBagId": "mhbag-mxbx1qtc-77sn",
+"defter": "Genel",
+"aciklama": "Tahsilat · Kapanış Müşteri USD · Tahsilat (Merkez Kasa): 400 ₺ → 10 $ (kur 40)",
+"fisNo": "«FIS»"
+}
+}
+]
+},
+"istemci": {
+"surum": "1.744.238"
+}
+},
+{
+"istek": "fis-mxbx1yxi-st1x",
+"fis": {
+"aile": "para",
+"tarih": "2026-12-06",
+"defter": "Genel",
+"cariId": "kp-t-eur",
+"kasaHesapId": "B1",
+"paraBirimi": "EUR",
+"tutar": 20,
+"aciklama": "Ödeme (Ziraat): 900 ₺ → 20 € (kur 45)",
+"kullanici": null,
+"kalemler": [],
+"tur": "Ödeme",
+"onek": "ÖD",
+"kaynak": "Cari kartı"
+},
+"cari": {
+"satirlar": [
+{
+"id": "hrk-mxbx1yxi-7hwc",
+"cari_id": "kp-t-eur",
+"tarih": "2026-12-06",
+"zaman": "2026-12-06T14:07:54.390Z",
+"yon": "Borç",
+"tutar": 20,
+"para_birimi": "EUR",
+"odeme_sekli": "Nakit",
+"vade": null,
+"defter": "Genel",
+"fis_no": "«FIS»",
+"siparis_no": null,
+"uretim_id": null,
+"urun_ad": null,
+"renk": null,
+"aciklama": "Ödeme (Ziraat): 900 ₺ → 20 € (kur 45)",
+"ek": {
+"kullanici": "Ali",
+"muhasebeBagId": "mhbag-mxbx1yxi-r63q",
+"hesapAd": "Ziraat",
+"hesapPB": "TRY",
+"hesapTutar": 900,
+"beden": null,
+"miktar": null,
+"birim": null,
+"birimFiyat": null,
+"kalemParaBirimi": null,
+"hamBirimFiyat": null,
+"kur": null,
+"kurHedef": null,
+"matrah": null,
+"kdvOrani": null,
+"kdvTutari": null,
+"esId": null,
+"siparisId": null,
+"kalemId": null,
+"cariAd": null,
+"cek": null
+}
+}
+]
+},
+"kasa": {
+"hareketler": [
+{
+"id": "mhrk-mxbx1yxi-erb0",
+"hesap_id": "B1",
+"veri": {
+"id": "mhrk-mxbx1yxi-erb0",
+"tarih": "2026-12-06",
+"yon": "Çıkış",
+"tutar": 900,
+"cariTutar": 20,
+"cariPB": "EUR",
+"kur": 45,
+"cariId": "kp-t-eur",
+"muhasebeBagId": "mhbag-mxbx1yxi-r63q",
+"defter": "Genel",
+"aciklama": "Ödeme · Kapanış Tedarikçi EUR · Ödeme (Ziraat): 900 ₺ → 20 € (kur 45)",
+"fisNo": "«FIS»"
+}
+}
+]
+},
+"istemci": {
+"surum": "1.744.238"
+}
+},
+{
+"istek": "fis-mxbx28ps-lrhs",
+"fis": {
+"aile": "stok",
+"tur": "Alış",
+"onek": "AF",
+"kaynak": "Satınalma",
+"defter": "Muhasebe",
+"tarih": "2026-12-06T14:08:07.000Z",
+"cariId": "kp-t-try",
+"paraBirimi": "TRY",
+"tutar": 500,
+"aciklama": "Cariden Alış fişi",
+"kullanici": null,
+"kalemler": [
+{
+"urunId": "ekr-bot",
+"urunAd": "Ekran Bot",
+"renk": "Taba",
+"beden": "41",
+"birim": "çift",
+"miktar": 5,
+"birimFiyat": 100,
+"paraBirimi": "TRY",
+"kdvOrani": 0,
+"kalemId": null,
+"hareketId": "hrk-mxbx28ps-baa4"
+}
+],
+"ek": {
+"odemeSekli": "Nakit",
+"vade": ""
+}
+},
+"stok": {
+"satirlar": [
+{
+"id": "hrk-mxbx28ps-baa4",
+"fisId": "«FIS»",
+"urunId": "ekr-bot",
+"renkId": "srenk-b0f70f1be079",
+"renk": "Taba",
+"olcuId": "b-41",
+"olcu": "41",
+"miktar": 5,
+"kaynak": "Satınalma",
+"tarih": "2026-12-06T14:08:07.000Z",
+"siparisId": null,
+"siparisNo": null,
+"kalemId": null,
+"cariId": "kp-t-try",
+"uretimId": null,
+"rezervasyonSiparisId": null,
+"fazlaGonderim": false,
+"aciklama": "Alış fişi · «FIS»",
+"ek": {},
+"varyantId": "vry-ekr-Taba-41"
+}
+]
+},
+"cari": {
+"satirlar": [
+{
+"id": "hrk-mxbx28ps-baa4",
+"cari_id": "kp-t-try",
+"tarih": "2026-12-06",
+"zaman": "2026-12-06T14:08:07.072Z",
+"yon": "Alacak",
+"tutar": 500,
+"para_birimi": "TRY",
+"odeme_sekli": "Nakit",
+"vade": null,
+"defter": "Muhasebe",
+"fis_no": "«FIS»",
+"siparis_no": null,
+"uretim_id": null,
+"urun_ad": "Ekran Bot",
+"renk": "Taba",
+"aciklama": "Cariden Alış fişi: Ekran Bot · Taba · 41 · 5 çift",
+"ek": {
+"matrah": 500,
+"kdvOrani": 0,
+"kdvTutari": 0,
+"urunId": "ekr-bot",
+"beden": "41",
+"miktar": 5,
+"birim": "çift",
+"birimFiyat": 100,
+"hamBirimFiyat": null,
+"kur": null,
+"kurHedef": null,
+"kalemParaBirimi": null,
+"kullanici": null,
+"esId": null,
+"siparisId": null,
+"kalemId": null,
+"cariAd": null,
+"cek": null,
+"muhasebeBagId": null,
+"hesapAd": null,
+"hesapPB": null,
+"hesapTutar": null
+}
+}
+]
+},
+"bagli": {
+"fis": {
+"aile": "para",
+"tur": "Ödeme",
+"onek": "ÖD",
+"defter": "Muhasebe",
+"tarih": "2026-12-06",
+"cariId": "kp-t-try",
+"kasaHesapId": "K1",
+"paraBirimi": "TRY",
+"tutar": 500,
+"aciklama": "Ödeme (Merkez Kasa) · «ANAFIS»",
+"kullanici": null
+},
+"cari": {
+"satirlar": [
+{
+"id": "hrk-mxbx28ps-bnqg",
+"cari_id": "kp-t-try",
+"tarih": "2026-12-06",
+"zaman": "2026-12-06T14:08:07.072Z",
+"yon": "Borç",
+"tutar": 500,
+"para_birimi": "TRY",
+"odeme_sekli": "Nakit",
+"vade": null,
+"defter": "Muhasebe",
+"fis_no": "«FIS»",
+"siparis_no": null,
+"uretim_id": null,
+"urun_ad": null,
+"renk": null,
+"aciklama": "Ödeme (Merkez Kasa) · «ANAFIS»",
+"ek": {
+"islemTipi": "Ödeme",
+"muhasebeBagId": "mhbag-mxbx28ps-cqtx",
+"kullanici": null,
+"hesapAd": "Merkez Kasa",
+"hesapPB": "TRY",
+"hesapTutar": 500,
+"beden": null,
+"miktar": null,
+"birim": null,
+"birimFiyat": null,
+"kalemParaBirimi": null,
+"hamBirimFiyat": null,
+"kur": null,
+"kurHedef": null,
+"matrah": null,
+"kdvOrani": null,
+"kdvTutari": null,
+"esId": null,
+"siparisId": null,
+"kalemId": null,
+"cariAd": null,
+"cek": null
+}
+}
+]
+},
+"kasa": {
+"hareketler": [
+{
+"id": "mhrk-mxbx28ps-hyfv",
+"hesap_id": "K1",
+"veri": {
+"id": "mhrk-mxbx28ps-hyfv",
+"tarih": "2026-12-06",
+"yon": "Çıkış",
+"tutar": 500,
+"cariId": "kp-t-try",
+"muhasebeBagId": "mhbag-mxbx28ps-cqtx",
+"defter": "Muhasebe",
+"aciklama": "Ödeme (Merkez Kasa) · «ANAFIS»",
+"fisNo": "«FIS»"
+}
+}
+]
+}
+},
+"istemci": {
+"surum": "1.744.238"
+}
+},
+{
+"istek": "fis-mxbx2kd6-o5pu",
+"fis": {
+"aile": "stok",
+"tur": "Satış",
+"onek": "SF",
+"kaynak": "Satış",
+"defter": "Muhasebe",
+"tarih": "2026-12-06T14:08:22.000Z",
+"cariId": "kp-m-usd",
+"paraBirimi": "USD",
+"tutar": 30,
+"aciklama": "Cariye Satış fişi",
+"kullanici": null,
+"kalemler": [
+{
+"urunId": "ekr-bot",
+"urunAd": "Ekran Bot",
+"renk": "Taba",
+"beden": "41",
+"birim": "çift",
+"miktar": 1,
+"birimFiyat": 30,
+"paraBirimi": "USD",
+"kdvOrani": 0,
+"kalemId": null,
+"hareketId": "hrk-mxbx2kd5-u4ax"
+}
+],
+"ek": {
+"odemeSekli": "Nakit",
+"vade": "",
+"resmi": {
+"pb": "TRY",
+"toplam": 1200,
+"oran": 40
+}
+}
+},
+"stok": {
+"satirlar": [
+{
+"id": "hrk-mxbx2kd5-u4ax",
+"fisId": "«FIS»",
+"urunId": "ekr-bot",
+"renkId": "srenk-b0f70f1be079",
+"renk": "Taba",
+"olcuId": "b-41",
+"olcu": "41",
+"miktar": -1,
+"kaynak": "Satış",
+"tarih": "2026-12-06T14:08:22.000Z",
+"siparisId": null,
+"siparisNo": null,
+"kalemId": null,
+"cariId": "kp-m-usd",
+"uretimId": null,
+"rezervasyonSiparisId": null,
+"fazlaGonderim": false,
+"aciklama": "Satış fişi · «FIS»",
+"ek": {},
+"varyantId": "vry-ekr-Taba-41"
+}
+]
+},
+"cari": {
+"satirlar": [
+{
+"id": "hrk-mxbx2kd5-u4ax",
+"cari_id": "kp-m-usd",
+"tarih": "2026-12-06",
+"zaman": "2026-12-06T14:08:22.169Z",
+"yon": "Borç",
+"tutar": 30,
+"para_birimi": "USD",
+"odeme_sekli": "Nakit",
+"vade": null,
+"defter": "Muhasebe",
+"fis_no": "«FIS»",
+"siparis_no": null,
+"uretim_id": null,
+"urun_ad": "Ekran Bot",
+"renk": "Taba",
+"aciklama": "Cariye Satış fişi: Ekran Bot · Taba · 41 · 1 çift",
+"ek": {
+"matrah": 30,
+"kdvOrani": 0,
+"kdvTutari": 0,
+"urunId": "ekr-bot",
+"beden": "41",
+"miktar": 1,
+"birim": "çift",
+"birimFiyat": 30,
+"hamBirimFiyat": null,
+"kur": null,
+"kurHedef": null,
+"kalemParaBirimi": null,
+"resmiPB": "TRY",
+"resmiTutar": 1200,
+"kullanici": null,
+"esId": null,
+"siparisId": null,
+"kalemId": null,
+"cariAd": null,
+"cek": null,
+"muhasebeBagId": null,
+"hesapAd": null,
+"hesapPB": null,
+"hesapTutar": null
+}
+}
+]
+},
+"istemci": {
+"surum": "1.744.238"
+}
+},
+{
+"istek": "fis-mxbx2u7c-r1nw",
+"fis": {
+"aile": "stok",
+"tur": "Alış",
+"onek": "AF",
+"kaynak": "Satınalma",
+"defter": "Genel",
+"tarih": "2026-12-06T14:08:34.000Z",
+"cariId": "kp-m-try",
+"paraBirimi": "TRY",
+"tutar": 120,
+"aciklama": "Cariden Alış fişi",
+"kullanici": null,
+"kalemler": [
+{
+"urunId": "ekr-bot",
+"urunAd": "Ekran Bot",
+"renk": "Siyah",
+"beden": "40",
+"birim": "çift",
+"miktar": 1,
+"birimFiyat": 100,
+"paraBirimi": "TRY",
+"kdvOrani": 20,
+"kalemId": null,
+"hareketId": "hrk-mxbx2u7c-yuam"
+}
+],
+"ek": {
+"odemeSekli": "Nakit",
+"vade": ""
+}
+},
+"stok": {
+"satirlar": [
+{
+"id": "hrk-mxbx2u7c-yuam",
+"fisId": "«FIS»",
+"urunId": "ekr-bot",
+"renkId": "r-siyah",
+"renk": "Siyah",
+"olcuId": "b-40",
+"olcu": "40",
+"miktar": 1,
+"kaynak": "Satınalma",
+"tarih": "2026-12-06T14:08:34.000Z",
+"siparisId": null,
+"siparisNo": null,
+"kalemId": null,
+"cariId": "kp-m-try",
+"uretimId": null,
+"rezervasyonSiparisId": null,
+"fazlaGonderim": false,
+"aciklama": "Alış fişi · «FIS»",
+"ek": {},
+"varyantId": "vry-ekr-Siyah-40"
+}
+]
+},
+"cari": {
+"satirlar": [
+{
+"id": "hrk-mxbx2u7c-yuam",
+"cari_id": "kp-m-try",
+"tarih": "2026-12-06",
+"zaman": "2026-12-06T14:08:34.919Z",
+"yon": "Alacak",
+"tutar": 120,
+"para_birimi": "TRY",
+"odeme_sekli": "Nakit",
+"vade": null,
+"defter": "Genel",
+"fis_no": "«FIS»",
+"siparis_no": null,
+"uretim_id": null,
+"urun_ad": "Ekran Bot",
+"renk": "Siyah",
+"aciklama": "Cariden Alış fişi: Ekran Bot · Siyah · 40 · 1 çift",
+"ek": {
+"matrah": 100,
+"kdvOrani": 20,
+"kdvTutari": 20,
+"urunId": "ekr-bot",
+"beden": "40",
+"miktar": 1,
+"birim": "çift",
+"birimFiyat": 100,
+"hamBirimFiyat": null,
+"kur": null,
+"kurHedef": null,
+"kalemParaBirimi": null,
+"kullanici": null,
+"esId": null,
+"siparisId": null,
+"kalemId": null,
+"cariAd": null,
+"cek": null,
+"muhasebeBagId": null,
+"hesapAd": null,
+"hesapPB": null,
+"hesapTutar": null
+}
+}
+]
+},
+"istemci": {
+"surum": "1.744.238"
+}
+},
+{
+"istek": "fis-mxbx341j-mqv8",
+"fis": {
+"aile": "stok",
+"tur": "Satış",
+"onek": "SF",
+"kaynak": "Satış",
+"defter": "Genel",
+"tarih": "2026-12-06T14:08:47.000Z",
+"cariId": "kp-t-eur",
+"paraBirimi": "EUR",
+"tutar": 48,
+"aciklama": "Cariye Satış fişi",
+"kullanici": null,
+"kalemler": [
+{
+"urunId": "ekr-bot",
+"urunAd": "Ekran Bot",
+"renk": "Siyah",
+"beden": "40",
+"birim": "çift",
+"miktar": 2,
+"birimFiyat": 20,
+"paraBirimi": "EUR",
+"kdvOrani": 20,
+"kalemId": null,
+"hareketId": "hrk-mxbx341j-gtxc"
+}
+],
+"ek": {
+"odemeSekli": "Nakit",
+"vade": ""
+}
+},
+"stok": {
+"satirlar": [
+{
+"id": "hrk-mxbx341j-gtxc",
+"fisId": "«FIS»",
+"urunId": "ekr-bot",
+"renkId": "r-siyah",
+"renk": "Siyah",
+"olcuId": "b-40",
+"olcu": "40",
+"miktar": -2,
+"kaynak": "Satış",
+"tarih": "2026-12-06T14:08:47.000Z",
+"siparisId": null,
+"siparisNo": null,
+"kalemId": null,
+"cariId": "kp-t-eur",
+"uretimId": null,
+"rezervasyonSiparisId": null,
+"fazlaGonderim": false,
+"aciklama": "Satış fişi · «FIS»",
+"ek": {},
+"varyantId": "vry-ekr-Siyah-40"
+}
+]
+},
+"cari": {
+"satirlar": [
+{
+"id": "hrk-mxbx341j-gtxc",
+"cari_id": "kp-t-eur",
+"tarih": "2026-12-06",
+"zaman": "2026-12-06T14:08:47.671Z",
+"yon": "Borç",
+"tutar": 48,
+"para_birimi": "EUR",
+"odeme_sekli": "Nakit",
+"vade": null,
+"defter": "Genel",
+"fis_no": "«FIS»",
+"siparis_no": null,
+"uretim_id": null,
+"urun_ad": "Ekran Bot",
+"renk": "Siyah",
+"aciklama": "Cariye Satış fişi: Ekran Bot · Siyah · 40 · 2 çift",
+"ek": {
+"matrah": 40,
+"kdvOrani": 20,
+"kdvTutari": 8,
+"urunId": "ekr-bot",
+"beden": "40",
+"miktar": 2,
+"birim": "çift",
+"birimFiyat": 20,
+"hamBirimFiyat": null,
+"kur": null,
+"kurHedef": null,
+"kalemParaBirimi": null,
+"kullanici": null,
+"esId": null,
+"siparisId": null,
+"kalemId": null,
+"cariAd": null,
+"cek": null,
+"muhasebeBagId": null,
+"hesapAd": null,
+"hesapPB": null,
+"hesapTutar": null
+}
+}
+]
+},
+"istemci": {
+"surum": "1.744.238"
+}
+},
+{
+"istek": "fis-mxbx3e18-rk13",
+"fis": {
+"aile": "stok",
+"tur": "Satış",
+"onek": "SF",
+"kaynak": "Satış",
+"defter": "Genel",
+"tarih": "2026-12-06T14:09:00.000Z",
+"cariId": "kp-m-try",
+"paraBirimi": "TRY",
+"tutar": 200,
+"aciklama": "Cariye Satış fişi",
+"kullanici": null,
+"kalemler": [
+{
+"urunId": "ekr-bot",
+"urunAd": "Ekran Bot",
+"renk": "Taba",
+"beden": "41",
+"birim": "çift",
+"miktar": 1,
+"birimFiyat": 200,
+"paraBirimi": "TRY",
+"kdvOrani": 0,
+"kalemId": null,
+"hareketId": "hrk-mxbx3e17-vghi"
+}
+],
+"ek": {
+"odemeSekli": "Nakit",
+"vade": ""
+}
+},
+"stok": {
+"satirlar": [
+{
+"id": "hrk-mxbx3e17-vghi",
+"fisId": "«FIS»",
+"urunId": "ekr-bot",
+"renkId": "srenk-b0f70f1be079",
+"renk": "Taba",
+"olcuId": "b-41",
+"olcu": "41",
+"miktar": -1,
+"kaynak": "Satış",
+"tarih": "2026-12-06T14:09:00.000Z",
+"siparisId": null,
+"siparisNo": null,
+"kalemId": null,
+"cariId": "kp-m-try",
+"uretimId": null,
+"rezervasyonSiparisId": null,
+"fazlaGonderim": false,
+"aciklama": "Satış fişi · «FIS»",
+"ek": {},
+"varyantId": "vry-ekr-Taba-41"
+}
+]
+},
+"cari": {
+"satirlar": [
+{
+"id": "hrk-mxbx3e17-vghi",
+"cari_id": "kp-m-try",
+"tarih": "2026-12-06",
+"zaman": "2026-12-06T14:09:00.619Z",
+"yon": "Borç",
+"tutar": 200,
+"para_birimi": "TRY",
+"odeme_sekli": "Nakit",
+"vade": null,
+"defter": "Genel",
+"fis_no": "«FIS»",
+"siparis_no": null,
+"uretim_id": null,
+"urun_ad": "Ekran Bot",
+"renk": "Taba",
+"aciklama": "Cariye Satış fişi: Ekran Bot · Taba · 41 · 1 çift",
+"ek": {
+"matrah": 200,
+"kdvOrani": 0,
+"kdvTutari": 0,
+"urunId": "ekr-bot",
+"beden": "41",
+"miktar": 1,
+"birim": "çift",
+"birimFiyat": 200,
+"hamBirimFiyat": null,
+"kur": null,
+"kurHedef": null,
+"kalemParaBirimi": null,
+"kullanici": null,
+"esId": null,
+"siparisId": null,
+"kalemId": null,
+"cariAd": null,
+"cek": null,
+"muhasebeBagId": null,
+"hesapAd": null,
+"hesapPB": null,
+"hesapTutar": null
+}
+}
+]
+},
+"bagli": {
+"fis": {
+"aile": "para",
+"tur": "Tahsilat",
+"onek": "TH",
+"defter": "Genel",
+"tarih": "2026-12-06",
+"cariId": "kp-m-try",
+"kasaHesapId": "K1",
+"paraBirimi": "TRY",
+"tutar": 200,
+"aciklama": "Tahsilat (Merkez Kasa) · «ANAFIS»",
+"kullanici": null
+},
+"cari": {
+"satirlar": [
+{
+"id": "hrk-mxbx3e18-hp3h",
+"cari_id": "kp-m-try",
+"tarih": "2026-12-06",
+"zaman": "2026-12-06T14:09:00.619Z",
+"yon": "Tahsilat",
+"tutar": 200,
+"para_birimi": "TRY",
+"odeme_sekli": "Nakit",
+"vade": null,
+"defter": "Genel",
+"fis_no": "«FIS»",
+"siparis_no": null,
+"uretim_id": null,
+"urun_ad": null,
+"renk": null,
+"aciklama": "Tahsilat (Merkez Kasa) · «ANAFIS»",
+"ek": {
+"islemTipi": "Tahsilat",
+"muhasebeBagId": "mhbag-mxbx3e17-w52r",
+"kullanici": null,
+"hesapAd": "Merkez Kasa",
+"hesapPB": "TRY",
+"hesapTutar": 200,
+"beden": null,
+"miktar": null,
+"birim": null,
+"birimFiyat": null,
+"kalemParaBirimi": null,
+"hamBirimFiyat": null,
+"kur": null,
+"kurHedef": null,
+"matrah": null,
+"kdvOrani": null,
+"kdvTutari": null,
+"esId": null,
+"siparisId": null,
+"kalemId": null,
+"cariAd": null,
+"cek": null
+}
+}
+]
+},
+"kasa": {
+"hareketler": [
+{
+"id": "mhrk-mxbx3e18-ilne",
+"hesap_id": "K1",
+"veri": {
+"id": "mhrk-mxbx3e18-ilne",
+"tarih": "2026-12-06",
+"yon": "Giriş",
+"tutar": 200,
+"cariId": "kp-m-try",
+"muhasebeBagId": "mhbag-mxbx3e17-w52r",
+"defter": "Genel",
+"aciklama": "Tahsilat (Merkez Kasa) · «ANAFIS»",
+"fisNo": "«FIS»"
+}
+}
+]
+}
+},
+"istemci": {
+"surum": "1.744.238"
+}
+},
+{
+"istek": "fis-mxbx3q9f-eo5i",
+"fis": {
+"aile": "para",
+"tarih": "2026-12-06",
+"defter": "Genel",
+"cariId": "kp-m-try",
+"kasaHesapId": null,
+"paraBirimi": "TRY",
+"tutar": 50,
+"aciklama": "Virman (tahsilat) — karşı: Kapanış Tedarikçi TL",
+"kullanici": null,
+"kalemler": [],
+"tur": "Cari virmanı",
+"onek": "CVR",
+"kaynak": "Ödeme & Tahsilat",
+"ek": {
+"karsiCariId": "kp-t-try"
+}
+},
+"cari": {
+"satirlar": [
+{
+"id": "hrk-mxbx3q9f-tm5o",
+"cari_id": "kp-m-try",
+"tarih": "2026-12-06",
+"zaman": "2026-12-06T14:09:16.467Z",
+"yon": "Alacak",
+"tutar": 50,
+"para_birimi": "TRY",
+"odeme_sekli": "Virman",
+"vade": null,
+"defter": "Genel",
+"fis_no": "«FIS»",
+"siparis_no": null,
+"uretim_id": null,
+"urun_ad": null,
+"renk": null,
+"aciklama": "Virman (tahsilat) — karşı: Kapanış Tedarikçi TL",
+"ek": {
+"islemTipi": "Tahsilat",
+"virmanKarsiCariId": "kp-t-try",
+"kullanici": null,
+"beden": null,
+"miktar": null,
+"birim": null,
+"birimFiyat": null,
+"kalemParaBirimi": null,
+"hamBirimFiyat": null,
+"kur": null,
+"kurHedef": null,
+"matrah": null,
+"kdvOrani": null,
+"kdvTutari": null,
+"esId": null,
+"siparisId": null,
+"kalemId": null,
+"cariAd": null,
+"cek": null,
+"muhasebeBagId": null,
+"hesapAd": null,
+"hesapPB": null,
+"hesapTutar": null
+}
+},
+{
+"id": "hrk-mxbx3q9f-yx6g",
+"cari_id": "kp-t-try",
+"tarih": "2026-12-06",
+"zaman": "2026-12-06T14:09:16.467Z",
+"yon": "Borç",
+"tutar": 50,
+"para_birimi": "TRY",
+"odeme_sekli": "Virman",
+"vade": null,
+"defter": "Genel",
+"fis_no": "«FIS»",
+"siparis_no": null,
+"uretim_id": null,
+"urun_ad": null,
+"renk": null,
+"aciklama": "Virman (ödeme) — karşı: Kapanış Müşteri TL",
+"ek": {
+"islemTipi": "Ödeme",
+"virmanKarsiCariId": "kp-m-try",
+"kullanici": null,
+"beden": null,
+"miktar": null,
+"birim": null,
+"birimFiyat": null,
+"kalemParaBirimi": null,
+"hamBirimFiyat": null,
+"kur": null,
+"kurHedef": null,
+"matrah": null,
+"kdvOrani": null,
+"kdvTutari": null,
+"esId": null,
+"siparisId": null,
+"kalemId": null,
+"cariAd": null,
+"cek": null,
+"muhasebeBagId": null,
+"hesapAd": null,
+"hesapPB": null,
+"hesapTutar": null
+}
+}
+]
+},
+"istemci": {
+"surum": "1.744.238"
+}
+}
+]

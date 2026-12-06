@@ -1,0 +1,426 @@
+cari-kapanis · <db> (şablon c180) · fiş kuralları KAPALI · istemci ERP test
+
+══ A0 · başlangıç ══
+  — ölçüm: A0
+  ✓ [A0 · Kapanış Müşteri TL · KAYIT (Tümü/Genel/Resmi) = beklenen] {"Tümü":{},"Genel":{},"Resmi":{}}
+  ✓ [A0 · Kapanış Müşteri TL · EKRAN liste ALACAK/BORÇ = kayıt Tümü] {}
+  ✓ [A0 · Kapanış Müşteri TL · EKRAN kart şeridi Genel / Resmi = kayıt] {"Genel":{},"Resmi":{}}
+  ✓ [A0 · Kapanış Müşteri TL · EKRAN ekstre TOPLAM (Tümü/Genel/Resmi) = kayıt] {"Tümü":{},"Genel":{},"Resmi":{}}
+  ✓ [A0 · Kapanış Müşteri USD · KAYIT (Tümü/Genel/Resmi) = beklenen] {"Tümü":{},"Genel":{},"Resmi":{}}
+  ✓ [A0 · Kapanış Müşteri USD · EKRAN liste ALACAK/BORÇ = kayıt Tümü] {}
+  ✓ [A0 · Kapanış Müşteri USD · EKRAN kart şeridi Genel / Resmi = kayıt] {"Genel":{},"Resmi":{}}
+  ✓ [A0 · Kapanış Müşteri USD · EKRAN ekstre TOPLAM (Tümü/Genel/Resmi) = kayıt] {"Tümü":{},"Genel":{},"Resmi":{}}
+  ✓ [A0 · Kapanış Tedarikçi EUR · KAYIT (Tümü/Genel/Resmi) = beklenen] {"Tümü":{},"Genel":{},"Resmi":{}}
+  ✓ [A0 · Kapanış Tedarikçi EUR · EKRAN liste ALACAK/BORÇ = kayıt Tümü] {}
+  ✓ [A0 · Kapanış Tedarikçi EUR · EKRAN kart şeridi Genel / Resmi = kayıt] {"Genel":{},"Resmi":{}}
+  ✓ [A0 · Kapanış Tedarikçi EUR · EKRAN ekstre TOPLAM (Tümü/Genel/Resmi) = kayıt] {"Tümü":{},"Genel":{},"Resmi":{}}
+  ✓ [A0 · Kapanış Tedarikçi TL · KAYIT (Tümü/Genel/Resmi) = beklenen] {"Tümü":{},"Genel":{},"Resmi":{}}
+  ✓ [A0 · Kapanış Tedarikçi TL · EKRAN liste ALACAK/BORÇ = kayıt Tümü] {}
+  ✓ [A0 · Kapanış Tedarikçi TL · EKRAN kart şeridi Genel / Resmi = kayıt] {"Genel":{},"Resmi":{}}
+  ✓ [A0 · Kapanış Tedarikçi TL · EKRAN ekstre TOPLAM (Tümü/Genel/Resmi) = kayıt] {"Tümü":{},"Genel":{},"Resmi":{}}
+  ✓ [A0 · kasa/banka KAYIT = beklenen] {"K1":0,"KUSD":0,"B1":0}
+  ✓ [A0 · kasa/banka EKRAN = kayıt] {"K1":0,"KUSD":0,"B1":0}
+  ✓ [A0 · stok KAYIT = beklenen] {"Siyah/40":0,"Siyah/41":0,"Taba/40":0,"Taba/41":0}
+  ✓ [A0 · stok EKRAN = kayıt] {"Siyah/40":0,"Siyah/41":0,"Taba/40":0,"Taba/41":0}
+
+══ A1 · açılış: Tedarikçi TL ürünsüz alış 5.000 ₺ Genel ══
+    ekran: Alış kaydedildi — AF-261206001 Geri al
+    fiş AF-261206001: {"id":"AF-261206001","tur":"Alış","onek":"AF","aile":"para","<db>":"kp-t-try","para_birimi":"TRY","kur":null,"tutar":5000,"kdv":null,"defter":"Genel","kasa_hesap_id":null,"bagli_fis":null,"iptal":false}
+      car {"<db>":"kp-t-try","yon":"Alacak","tutar":5000,"pb":"TRY","defter":"Genel","fis_no":"AF-261206001","iptal":false,"kdv_orani":null,"matrah":null,"kdv":null,"resmi_pb":null,"resmi_tutar":null,"hesap_pb":null,"hesap_tutar":null,"kur":null,"islem":null}
+  ✓ [A1 · tek fiş, tek cari satırı, stok/kasa satırı yok] [1,0,0]
+  — ölçüm: A1
+  ✓ [A1 · Kapanış Tedarikçi TL · KAYIT (Tümü/Genel/Resmi) = beklenen] {"Tümü":{"TRY":-5000},"Genel":{"TRY":-5000},"Resmi":{}}
+  ✓ [A1 · Kapanış Tedarikçi TL · EKRAN liste ALACAK/BORÇ = kayıt Tümü] {"TRY":-5000}
+  ✓ [A1 · Kapanış Tedarikçi TL · EKRAN kart şeridi Genel / Resmi = kayıt] {"Genel":{"TRY":-5000},"Resmi":{}}
+  ✓ [A1 · Kapanış Tedarikçi TL · EKRAN ekstre TOPLAM (Tümü/Genel/Resmi) = kayıt] {"Tümü":{"TRY":-5000},"Genel":{"TRY":-5000},"Resmi":{}}
+  ✓ [A1 · kasa/banka KAYIT = beklenen] {"K1":0,"KUSD":0,"B1":0}
+  ✓ [A1 · kasa/banka EKRAN = kayıt] {"K1":0,"KUSD":0,"B1":0}
+
+══ A2 · açılış: Tedarikçi EUR ürünsüz alış 300 € RESMİ defter ══
+    ekran: Alış kaydedildi — AF-261206002 Geri al
+    fiş AF-261206002: {"id":"AF-261206002","tur":"Alış","onek":"AF","aile":"para","<db>":"kp-t-eur","para_birimi":"EUR","kur":null,"tutar":300,"kdv":null,"defter":"Resmi","kasa_hesap_id":null,"bagli_fis":null,"iptal":false}
+      car {"<db>":"kp-t-eur","yon":"Alacak","tutar":300,"pb":"EUR","defter":"Resmi","fis_no":"AF-261206002","iptal":false,"kdv_orani":null,"matrah":null,"kdv":null,"resmi_pb":null,"resmi_tutar":null,"hesap_pb":null,"hesap_tutar":null,"kur":null,"islem":null}
+  — ölçüm: A2 (Resmi kayıt Genel'e karışmamalı)
+  ✓ [A2 (Resmi kayıt Genel'e karışmamalı) · Kapanış Tedarikçi EUR · KAYIT (Tümü/Genel/Resmi) = beklenen] {"Tümü":{"EUR":-300},"Genel":{},"Resmi":{"EUR":-300}}
+  ✓ [A2 (Resmi kayıt Genel'e karışmamalı) · Kapanış Tedarikçi EUR · EKRAN liste ALACAK/BORÇ = kayıt Tümü] {"EUR":-300}
+  ✓ [A2 (Resmi kayıt Genel'e karışmamalı) · Kapanış Tedarikçi EUR · EKRAN kart şeridi Genel / Resmi = kayıt] {"Genel":{},"Resmi":{"EUR":-300}}
+  ✓ [A2 (Resmi kayıt Genel'e karışmamalı) · Kapanış Tedarikçi EUR · EKRAN ekstre TOPLAM (Tümü/Genel/Resmi) = kayıt] {"Tümü":{"EUR":-300},"Genel":{},"Resmi":{"EUR":-300}}
+
+══ A3 · alış vadeli: Tedarikçi EUR, Ekran Bot Siyah 40 × 10 @ 20 €, KDV %20, Genel ══
+    döküm: Matrah (KDV hariç) 200,00 € KDV %20 40,00 € Fiş Toplamı (KDV dahil) 240,00 € · ekran: Alış fişi kaydedildi — AF-261206003 · 1 kalem · 240 € Geri al
+    fiş AF-261206003: {"id":"AF-261206003","tur":"Alış","onek":"AF","aile":"stok","<db>":"kp-t-eur","para_birimi":"EUR","kur":null,"tutar":240,"kdv":null,"defter":"Genel","kasa_hesap_id":null,"bagli_fis":null,"iptal":false}
+      car {"<db>":"kp-t-eur","yon":"Alacak","tutar":240,"pb":"EUR","defter":"Genel","fis_no":"AF-261206003","iptal":false,"kdv_orani":20,"matrah":200,"kdv":40,"resmi_pb":null,"resmi_tutar":null,"hesap_pb":null,"hesap_tutar":null,"kur":null,"islem":null}
+      stk {"v":"Siyah/40","miktar":10,"iptal":false}
+  ✓ [A3 · cari satırı: Alacak 240 EUR = matrah 200 + KDV 40, oran %20 kayıtta] [["Alacak",240,"EUR",200,20,40]]
+  — ölçüm: A3
+  ✓ [A3 · Kapanış Tedarikçi EUR · KAYIT (Tümü/Genel/Resmi) = beklenen] {"Tümü":{"EUR":-540},"Genel":{"EUR":-240},"Resmi":{"EUR":-300}}
+  ✓ [A3 · Kapanış Tedarikçi EUR · EKRAN liste ALACAK/BORÇ = kayıt Tümü] {"EUR":-540}
+  ✓ [A3 · Kapanış Tedarikçi EUR · EKRAN kart şeridi Genel / Resmi = kayıt] {"Genel":{"EUR":-240},"Resmi":{"EUR":-300}}
+  ✓ [A3 · Kapanış Tedarikçi EUR · EKRAN ekstre TOPLAM (Tümü/Genel/Resmi) = kayıt] {"Tümü":{"EUR":-540},"Genel":{"EUR":-240},"Resmi":{"EUR":-300}}
+  ✓ [A3 · stok KAYIT = beklenen] {"Siyah/40":10,"Siyah/41":0,"Taba/40":0,"Taba/41":0}
+  ✓ [A3 · stok EKRAN = kayıt] {"Siyah/40":10,"Siyah/41":0,"Taba/40":0,"Taba/41":0}
+
+══ A4 · satış vadeli: Müşteri TL, Siyah 40 × 2 @ 100 ₺, KDV %20, Genel ══
+    döküm: Matrah (KDV hariç) 200,00 ₺ KDV %20 40,00 ₺ Fiş Toplamı (KDV dahil) 240,00 ₺ · ekran: Satış fişi kaydedildi — SF-261206001 · 1 kalem · 240 ₺ Geri al
+    fiş SF-261206001: {"id":"SF-261206001","tur":"Satış","onek":"SF","aile":"stok","<db>":"kp-m-try","para_birimi":"TRY","kur":null,"tutar":240,"kdv":null,"defter":"Genel","kasa_hesap_id":null,"bagli_fis":null,"iptal":false}
+      car {"<db>":"kp-m-try","yon":"Borç","tutar":240,"pb":"TRY","defter":"Genel","fis_no":"SF-261206001","iptal":false,"kdv_orani":20,"matrah":200,"kdv":40,"resmi_pb":null,"resmi_tutar":null,"hesap_pb":null,"hesap_tutar":null,"kur":null,"islem":null}
+      stk {"v":"Siyah/40","miktar":-2,"iptal":false}
+  ✓ [A4 · cari satırı: Borç 240 TRY = matrah 200 + KDV 40, oran %20] [["Borç",240,"TRY",200,20,40]]
+  — ölçüm: A4
+  ✓ [A4 · Kapanış Müşteri TL · KAYIT (Tümü/Genel/Resmi) = beklenen] {"Tümü":{"TRY":240},"Genel":{"TRY":240},"Resmi":{}}
+  ✓ [A4 · Kapanış Müşteri TL · EKRAN liste ALACAK/BORÇ = kayıt Tümü] {"TRY":240}
+  ✓ [A4 · Kapanış Müşteri TL · EKRAN kart şeridi Genel / Resmi = kayıt] {"Genel":{"TRY":240},"Resmi":{}}
+  ✓ [A4 · Kapanış Müşteri TL · EKRAN ekstre TOPLAM (Tümü/Genel/Resmi) = kayıt] {"Tümü":{"TRY":240},"Genel":{"TRY":240},"Resmi":{}}
+  ✓ [A4 · stok KAYIT = beklenen] {"Siyah/40":8,"Siyah/41":0,"Taba/40":0,"Taba/41":0}
+  ✓ [A4 · stok EKRAN = kayıt] {"Siyah/40":8,"Siyah/41":0,"Taba/40":0,"Taba/41":0}
+
+══ A5 · satış kısmi peşin: Müşteri USD, Siyah 40 × 3 @ 50 $, KDV %0, peşin Döviz Kasa 100 $ ══
+    ekran: Satış fişi kaydedildi — SF-261206002 (+ tahsilat TH-261206001) · 1 kalem · 150 $ Geri al
+    fiş SF-261206002: {"id":"SF-261206002","tur":"Satış","onek":"SF","aile":"stok","<db>":"kp-m-usd","para_birimi":"USD","kur":null,"tutar":150,"kdv":null,"defter":"Genel","kasa_hesap_id":null,"bagli_fis":"TH-261206001","iptal":false}
+      car {"<db>":"kp-m-usd","yon":"Borç","tutar":150,"pb":"USD","defter":"Genel","fis_no":"SF-261206002","iptal":false,"kdv_orani":0,"matrah":150,"kdv":0,"resmi_pb":null,"resmi_tutar":null,"hesap_pb":null,"hesap_tutar":null,"kur":null,"islem":null}
+      stk {"v":"Siyah/40","miktar":-3,"iptal":false}
+    fiş TH-261206001: {"id":"TH-261206001","tur":"Tahsilat","onek":"TH","aile":"para","<db>":"kp-m-usd","para_birimi":"USD","kur":null,"tutar":100,"kdv":null,"defter":"Genel","kasa_hesap_id":"KUSD","bagli_fis":"SF-261206002","iptal":false}
+      car {"<db>":"kp-m-usd","yon":"Tahsilat","tutar":100,"pb":"USD","defter":"Genel","fis_no":"TH-261206001","iptal":false,"kdv_orani":null,"matrah":null,"kdv":null,"resmi_pb":null,"resmi_tutar":null,"hesap_pb":"USD","hesap_tutar":100,"kur":null,"islem":"Tahsilat"}
+      kas {"hesap_id":"KUSD","yon":"Giriş","tutar":100,"<db>":null,"<db>":null,"kur":null,"defter":"Genel","iptal":false}
+  ✓ [A5 · satış fişi + BAĞLI tahsilat makbuzu (TH), ikisi birbirine bağlı; makbuz kasası KUSD] [true,true,"KUSD"]
+    GÖZLEM A5 · peşin tahsilat makbuzunun cari satırında yon = "Tahsilat" (ödeme makbuzunda "Borç", kart tahsilatında "Alacak"; bakiye "Borç dışı her şey −" kuralıyla doğru — 078-fisyaz.jsx:304)
+  — ölçüm: A5
+  ✓ [A5 · Kapanış Müşteri USD · KAYIT (Tümü/Genel/Resmi) = beklenen] {"Tümü":{"USD":50},"Genel":{"USD":50},"Resmi":{}}
+  ✓ [A5 · Kapanış Müşteri USD · EKRAN liste ALACAK/BORÇ = kayıt Tümü] {"USD":50}
+  ✓ [A5 · Kapanış Müşteri USD · EKRAN kart şeridi Genel / Resmi = kayıt] {"Genel":{"USD":50},"Resmi":{}}
+  ✓ [A5 · Kapanış Müşteri USD · EKRAN ekstre TOPLAM (Tümü/Genel/Resmi) = kayıt] {"Tümü":{"USD":50},"Genel":{"USD":50},"Resmi":{}}
+  ✓ [A5 · kasa/banka KAYIT = beklenen] {"K1":0,"KUSD":100,"B1":0}
+  ✓ [A5 · kasa/banka EKRAN = kayıt] {"K1":0,"KUSD":100,"B1":0}
+  ✓ [A5 · stok KAYIT = beklenen] {"Siyah/40":5,"Siyah/41":0,"Taba/40":0,"Taba/41":0}
+  ✓ [A5 · stok EKRAN = kayıt] {"Siyah/40":5,"Siyah/41":0,"Taba/40":0,"Taba/41":0}
+
+══ A6 · satış peşin farklı birim: Müşteri USD, Siyah 40 × 1 @ 40 $, KDV %0, peşin Merkez Kasa (TRY) tam ══
+    ekran: Satış fişi kaydedildi — SF-261206003 (+ tahsilat TH-261206002) · 1 kalem · 40 $ Geri al
+    fiş SF-261206003: {"id":"SF-261206003","tur":"Satış","onek":"SF","aile":"stok","<db>":"kp-m-usd","para_birimi":"USD","kur":null,"tutar":40,"kdv":null,"defter":"Genel","kasa_hesap_id":null,"bagli_fis":"TH-261206002","iptal":false}
+      car {"<db>":"kp-m-usd","yon":"Borç","tutar":40,"pb":"USD","defter":"Genel","fis_no":"SF-261206003","iptal":false,"kdv_orani":0,"matrah":40,"kdv":0,"resmi_pb":null,"resmi_tutar":null,"hesap_pb":null,"hesap_tutar":null,"kur":null,"islem":null}
+      stk {"v":"Siyah/40","miktar":-1,"iptal":false}
+    fiş TH-261206002: {"id":"TH-261206002","tur":"Tahsilat","onek":"TH","aile":"para","<db>":"kp-m-usd","para_birimi":"USD","kur":null,"tutar":40,"kdv":null,"defter":"Genel","kasa_hesap_id":"K1","bagli_fis":"SF-261206003","iptal":false}
+      car {"<db>":"kp-m-usd","yon":"Tahsilat","tutar":40,"pb":"USD","defter":"Genel","fis_no":"TH-261206002","iptal":false,"kdv_orani":null,"matrah":null,"kdv":null,"resmi_pb":null,"resmi_tutar":null,"hesap_pb":"TRY","hesap_tutar":1600,"kur":null,"islem":"Tahsilat"}
+      kas {"hesap_id":"K1","yon":"Giriş","tutar":1600,"<db>":null,"<db>":null,"kur":null,"defter":"Genel","iptal":false}
+  ✓ [A6 · makbuz: cariye 40 USD, kasaya 1.600 TRY (kur 40 iki tutardan izlenebilir: car.ek.hesapTutar / tutar)] [40,"USD","TRY",1600,1600,40]
+    GÖZLEM A6 · işlem kuru AÇIKÇA yazılmıyor: stk_fis.kur null · car.ek.kur null · kas.veri.kur null · kas.veri.cariPB null (cari kartı tahsilatında — A8 — kas.veri.kur / cariPB / cariTutar yazılıyor)
+  — ölçüm: A6
+  ✓ [A6 · Kapanış Müşteri USD · KAYIT (Tümü/Genel/Resmi) = beklenen] {"Tümü":{"USD":50},"Genel":{"USD":50},"Resmi":{}}
+  ✓ [A6 · Kapanış Müşteri USD · EKRAN liste ALACAK/BORÇ = kayıt Tümü] {"USD":50}
+  ✓ [A6 · Kapanış Müşteri USD · EKRAN kart şeridi Genel / Resmi = kayıt] {"Genel":{"USD":50},"Resmi":{}}
+  ✓ [A6 · Kapanış Müşteri USD · EKRAN ekstre TOPLAM (Tümü/Genel/Resmi) = kayıt] {"Tümü":{"USD":50},"Genel":{"USD":50},"Resmi":{}}
+  ✓ [A6 · kasa/banka KAYIT = beklenen] {"K1":1600,"KUSD":100,"B1":0}
+  ✓ [A6 · kasa/banka EKRAN = kayıt] {"K1":1600,"KUSD":100,"B1":0}
+  ✓ [A6 · stok KAYIT = beklenen] {"Siyah/40":4,"Siyah/41":0,"Taba/40":0,"Taba/41":0}
+  ✓ [A6 · stok EKRAN = kayıt] {"Siyah/40":4,"Siyah/41":0,"Taba/40":0,"Taba/41":0}
+
+══ A7 · kısmi tahsilat: Müşteri TL, Nakit, Merkez Kasa 100 ₺ (cari kartı › Tahsilat) ══
+    ekran: Tahsilat kaydedildi — TH-261206003 Geri al
+    fiş TH-261206003: {"id":"TH-261206003","tur":"Tahsilat","onek":"TH","aile":"para","<db>":"kp-m-try","para_birimi":"TRY","kur":null,"tutar":100,"kdv":null,"defter":"Genel","kasa_hesap_id":"K1","bagli_fis":null,"iptal":false}
+      car {"<db>":"kp-m-try","yon":"Alacak","tutar":100,"pb":"TRY","defter":"Genel","fis_no":"TH-261206003","iptal":false,"kdv_orani":null,"matrah":null,"kdv":null,"resmi_pb":null,"resmi_tutar":null,"hesap_pb":"TRY","hesap_tutar":100,"kur":null,"islem":null}
+      kas {"hesap_id":"K1","yon":"Giriş","tutar":100,"<db>":"TRY","<db>":100,"kur":null,"defter":"Genel","iptal":false}
+  — ölçüm: A7
+  ✓ [A7 · Kapanış Müşteri TL · KAYIT (Tümü/Genel/Resmi) = beklenen] {"Tümü":{"TRY":140},"Genel":{"TRY":140},"Resmi":{}}
+  ✓ [A7 · Kapanış Müşteri TL · EKRAN liste ALACAK/BORÇ = kayıt Tümü] {"TRY":140}
+  ✓ [A7 · Kapanış Müşteri TL · EKRAN kart şeridi Genel / Resmi = kayıt] {"Genel":{"TRY":140},"Resmi":{}}
+  ✓ [A7 · Kapanış Müşteri TL · EKRAN ekstre TOPLAM (Tümü/Genel/Resmi) = kayıt] {"Tümü":{"TRY":140},"Genel":{"TRY":140},"Resmi":{}}
+  ✓ [A7 · kasa/banka KAYIT = beklenen] {"K1":1700,"KUSD":100,"B1":0}
+  ✓ [A7 · kasa/banka EKRAN = kayıt] {"K1":1700,"KUSD":100,"B1":0}
+
+══ A8 · kısmi tahsilat farklı birim: Müşteri USD, Merkez Kasa'ya 400 ₺, cariye USD kur 40 → 10 $ ══
+    ekran: Tahsilat kaydedildi — TH-261206004 Geri al
+    fiş TH-261206004: {"id":"TH-261206004","tur":"Tahsilat","onek":"TH","aile":"para","<db>":"kp-m-usd","para_birimi":"USD","kur":null,"tutar":10,"kdv":null,"defter":"Genel","kasa_hesap_id":"K1","bagli_fis":null,"iptal":false}
+      car {"<db>":"kp-m-usd","yon":"Alacak","tutar":10,"pb":"USD","defter":"Genel","fis_no":"TH-261206004","iptal":false,"kdv_orani":null,"matrah":null,"kdv":null,"resmi_pb":null,"resmi_tutar":null,"hesap_pb":"TRY","hesap_tutar":400,"kur":null,"islem":null}
+      kas {"hesap_id":"K1","yon":"Giriş","tutar":400,"<db>":"USD","<db>":10,"kur":40,"defter":"Genel","iptal":false}
+  ✓ [A8 · işlem kuru kayıtta: cari 10 USD, kasa 400 TRY, kas.veri.kur 40, cariPB USD] [10,"USD",400,40,"USD",10]
+  — ölçüm: A8
+  ✓ [A8 · Kapanış Müşteri USD · KAYIT (Tümü/Genel/Resmi) = beklenen] {"Tümü":{"USD":40},"Genel":{"USD":40},"Resmi":{}}
+  ✓ [A8 · Kapanış Müşteri USD · EKRAN liste ALACAK/BORÇ = kayıt Tümü] {"USD":40}
+  ✓ [A8 · Kapanış Müşteri USD · EKRAN kart şeridi Genel / Resmi = kayıt] {"Genel":{"USD":40},"Resmi":{}}
+  ✓ [A8 · Kapanış Müşteri USD · EKRAN ekstre TOPLAM (Tümü/Genel/Resmi) = kayıt] {"Tümü":{"USD":40},"Genel":{"USD":40},"Resmi":{}}
+  ✓ [A8 · kasa/banka KAYIT = beklenen] {"K1":2100,"KUSD":100,"B1":0}
+  ✓ [A8 · kasa/banka EKRAN = kayıt] {"K1":2100,"KUSD":100,"B1":0}
+
+══ A9 · kısmi ödeme farklı birim: Tedarikçi EUR, Ziraat'ten 900 ₺, cariye EUR kur 45 → 20 € ══
+    ekran: Ödeme kaydedildi — ÖD-261206001 Geri al
+    fiş ÖD-261206001: {"id":"ÖD-261206001","tur":"Ödeme","onek":"ÖD","aile":"para","<db>":"kp-t-eur","para_birimi":"EUR","kur":null,"tutar":20,"kdv":null,"defter":"Genel","kasa_hesap_id":"B1","bagli_fis":null,"iptal":false}
+      car {"<db>":"kp-t-eur","yon":"Borç","tutar":20,"pb":"EUR","defter":"Genel","fis_no":"ÖD-261206001","iptal":false,"kdv_orani":null,"matrah":null,"kdv":null,"resmi_pb":null,"resmi_tutar":null,"hesap_pb":"TRY","hesap_tutar":900,"kur":null,"islem":null}
+      kas {"hesap_id":"B1","yon":"Çıkış","tutar":900,"<db>":"EUR","<db>":20,"kur":45,"defter":"Genel","iptal":false}
+  ✓ [A9 · işlem kuru kayıtta: cari Borç 20 EUR, banka Çıkış 900 TRY, kur 45] ["Borç",20,"EUR","Çıkış",900,45,"EUR"]
+  — ölçüm: A9
+  ✓ [A9 · Kapanış Tedarikçi EUR · KAYIT (Tümü/Genel/Resmi) = beklenen] {"Tümü":{"EUR":-520},"Genel":{"EUR":-220},"Resmi":{"EUR":-300}}
+  ✓ [A9 · Kapanış Tedarikçi EUR · EKRAN liste ALACAK/BORÇ = kayıt Tümü] {"EUR":-520}
+  ✓ [A9 · Kapanış Tedarikçi EUR · EKRAN kart şeridi Genel / Resmi = kayıt] {"Genel":{"EUR":-220},"Resmi":{"EUR":-300}}
+  ✓ [A9 · Kapanış Tedarikçi EUR · EKRAN ekstre TOPLAM (Tümü/Genel/Resmi) = kayıt] {"Tümü":{"EUR":-520},"Genel":{"EUR":-220},"Resmi":{"EUR":-300}}
+  ✓ [A9 · kasa/banka KAYIT = beklenen] {"K1":2100,"KUSD":100,"B1":-900}
+  ✓ [A9 · kasa/banka EKRAN = kayıt] {"K1":2100,"KUSD":100,"B1":-900}
+
+══ A10 · alış peşin tam, MUHASEBE defteri: Tedarikçi TL, Taba 41 × 5 @ 100 ₺, KDV %0, peşin Merkez Kasa ══
+    ekran: Alış fişi kaydedildi — AF-261206004 (+ ödeme ÖD-261206002) · 1 kalem · 500 ₺ Geri al
+    fiş AF-261206004: {"id":"AF-261206004","tur":"Alış","onek":"AF","aile":"stok","<db>":"kp-t-try","para_birimi":"TRY","kur":null,"tutar":500,"kdv":null,"defter":"Muhasebe","kasa_hesap_id":null,"bagli_fis":"ÖD-261206002","iptal":false}
+      car {"<db>":"kp-t-try","yon":"Alacak","tutar":500,"pb":"TRY","defter":"Muhasebe","fis_no":"AF-261206004","iptal":false,"kdv_orani":0,"matrah":500,"kdv":0,"resmi_pb":null,"resmi_tutar":null,"hesap_pb":null,"hesap_tutar":null,"kur":null,"islem":null}
+      stk {"v":"Taba/41","miktar":5,"iptal":false}
+    fiş ÖD-261206002: {"id":"ÖD-261206002","tur":"Ödeme","onek":"ÖD","aile":"para","<db>":"kp-t-try","para_birimi":"TRY","kur":null,"tutar":500,"kdv":null,"defter":"Muhasebe","kasa_hesap_id":"K1","bagli_fis":"AF-261206004","iptal":false}
+      car {"<db>":"kp-t-try","yon":"Borç","tutar":500,"pb":"TRY","defter":"Muhasebe","fis_no":"ÖD-261206002","iptal":false,"kdv_orani":null,"matrah":null,"kdv":null,"resmi_pb":null,"resmi_tutar":null,"hesap_pb":"TRY","hesap_tutar":500,"kur":null,"islem":"Ödeme"}
+      kas {"hesap_id":"K1","yon":"Çıkış","tutar":500,"<db>":null,"<db>":null,"kur":null,"defter":"Muhasebe","iptal":false}
+  — ölçüm: A10
+  ✓ [A10 · Kapanış Tedarikçi TL · KAYIT (Tümü/Genel/Resmi) = beklenen] {"Tümü":{"TRY":-5000},"Genel":{"TRY":-5000},"Resmi":{}}
+  ✓ [A10 · Kapanış Tedarikçi TL · EKRAN liste ALACAK/BORÇ = kayıt Tümü] {"TRY":-5000}
+  ✓ [A10 · Kapanış Tedarikçi TL · EKRAN kart şeridi Genel / Resmi = kayıt] {"Genel":{"TRY":-5000},"Resmi":{}}
+  ✓ [A10 · Kapanış Tedarikçi TL · EKRAN ekstre TOPLAM (Tümü/Genel/Resmi) = kayıt] {"Tümü":{"TRY":-5000},"Genel":{"TRY":-5000},"Resmi":{}}
+  ✓ [A10 · kasa/banka KAYIT = beklenen] {"K1":1600,"KUSD":100,"B1":-900}
+  ✓ [A10 · kasa/banka EKRAN = kayıt] {"K1":1600,"KUSD":100,"B1":-900}
+  ✓ [A10 · stok KAYIT = beklenen] {"Siyah/40":4,"Siyah/41":0,"Taba/40":0,"Taba/41":5}
+  ✓ [A10 · stok EKRAN = kayıt] {"Siyah/40":4,"Siyah/41":0,"Taba/40":0,"Taba/41":5}
+
+══ A11 · satış vadeli, MUHASEBE defteri, Resmi TRY kur 40: Müşteri USD, Taba 41 × 1 @ 30 $, KDV %0 ══
+    ekran: Satış fişi kaydedildi — SF-261206004 · 1 kalem · 30 $ Geri al
+    fiş SF-261206004: {"id":"SF-261206004","tur":"Satış","onek":"SF","aile":"stok","<db>":"kp-m-usd","para_birimi":"USD","kur":null,"tutar":30,"kdv":null,"defter":"Muhasebe","kasa_hesap_id":null,"bagli_fis":null,"iptal":false}
+      car {"<db>":"kp-m-usd","yon":"Borç","tutar":30,"pb":"USD","defter":"Muhasebe","fis_no":"SF-261206004","iptal":false,"kdv_orani":0,"matrah":30,"kdv":0,"resmi_pb":"TRY","resmi_tutar":1200,"hesap_pb":null,"hesap_tutar":null,"kur":null,"islem":null}
+      stk {"v":"Taba/41","miktar":-1,"iptal":false}
+  ✓ [A11 · TEK cari satırı: 30 USD Muhasebe, resmiPB TRY / resmiTutar 1.200 kayıtta] [["Borç",30,"USD","Muhasebe","TRY",1200]]
+  — ölçüm: A11 (Genel USD, Resmi TRY ayrı)
+  ✓ [A11 (Genel USD, Resmi TRY ayrı) · Kapanış Müşteri USD · KAYIT (Tümü/Genel/Resmi) = beklenen] {"Tümü":{"USD":70},"Genel":{"USD":70},"Resmi":{"TRY":1200}}
+  ✓ [A11 (Genel USD, Resmi TRY ayrı) · Kapanış Müşteri USD · EKRAN liste ALACAK/BORÇ = kayıt Tümü] {"USD":70}
+  ✓ [A11 (Genel USD, Resmi TRY ayrı) · Kapanış Müşteri USD · EKRAN kart şeridi Genel / Resmi = kayıt] {"Genel":{"USD":70},"Resmi":{"TRY":1200}}
+  ✓ [A11 (Genel USD, Resmi TRY ayrı) · Kapanış Müşteri USD · EKRAN ekstre TOPLAM (Tümü/Genel/Resmi) = kayıt] {"Tümü":{"USD":70},"Genel":{"USD":70},"Resmi":{"TRY":1200}}
+  ✓ [A11 (Genel USD, Resmi TRY ayrı) · stok KAYIT = beklenen] {"Siyah/40":4,"Siyah/41":0,"Taba/40":0,"Taba/41":4}
+  ✓ [A11 (Genel USD, Resmi TRY ayrı) · stok EKRAN = kayıt] {"Siyah/40":4,"Siyah/41":0,"Taba/40":0,"Taba/41":4}
+
+══ A12 · satış iadesi: Müşteri TL'den Alış fişi, Siyah 40 × 1 @ 100 ₺, KDV %20 ══
+    ekran: Alış fişi kaydedildi — AF-261206005 · 1 kalem · 120 ₺ Geri al
+    fiş AF-261206005: {"id":"AF-261206005","tur":"Alış","onek":"AF","aile":"stok","<db>":"kp-m-try","para_birimi":"TRY","kur":null,"tutar":120,"kdv":null,"defter":"Genel","kasa_hesap_id":null,"bagli_fis":null,"iptal":false}
+      car {"<db>":"kp-m-try","yon":"Alacak","tutar":120,"pb":"TRY","defter":"Genel","fis_no":"AF-261206005","iptal":false,"kdv_orani":20,"matrah":100,"kdv":20,"resmi_pb":null,"resmi_tutar":null,"hesap_pb":null,"hesap_tutar":null,"kur":null,"islem":null}
+      stk {"v":"Siyah/40","miktar":1,"iptal":false}
+  — ölçüm: A12
+  ✓ [A12 · Kapanış Müşteri TL · KAYIT (Tümü/Genel/Resmi) = beklenen] {"Tümü":{"TRY":20},"Genel":{"TRY":20},"Resmi":{}}
+  ✓ [A12 · Kapanış Müşteri TL · EKRAN liste ALACAK/BORÇ = kayıt Tümü] {"TRY":20}
+  ✓ [A12 · Kapanış Müşteri TL · EKRAN kart şeridi Genel / Resmi = kayıt] {"Genel":{"TRY":20},"Resmi":{}}
+  ✓ [A12 · Kapanış Müşteri TL · EKRAN ekstre TOPLAM (Tümü/Genel/Resmi) = kayıt] {"Tümü":{"TRY":20},"Genel":{"TRY":20},"Resmi":{}}
+  ✓ [A12 · stok KAYIT = beklenen] {"Siyah/40":5,"Siyah/41":0,"Taba/40":0,"Taba/41":4}
+  ✓ [A12 · stok EKRAN = kayıt] {"Siyah/40":5,"Siyah/41":0,"Taba/40":0,"Taba/41":4}
+
+══ A13 · alış iadesi: Tedarikçi EUR'ya Satış fişi, Siyah 40 × 2 @ 20 €, KDV %20 ══
+    ekran: Satış fişi kaydedildi — SF-261206005 · 1 kalem · 48 € Geri al
+    fiş SF-261206005: {"id":"SF-261206005","tur":"Satış","onek":"SF","aile":"stok","<db>":"kp-t-eur","para_birimi":"EUR","kur":null,"tutar":48,"kdv":null,"defter":"Genel","kasa_hesap_id":null,"bagli_fis":null,"iptal":false}
+      car {"<db>":"kp-t-eur","yon":"Borç","tutar":48,"pb":"EUR","defter":"Genel","fis_no":"SF-261206005","iptal":false,"kdv_orani":20,"matrah":40,"kdv":8,"resmi_pb":null,"resmi_tutar":null,"hesap_pb":null,"hesap_tutar":null,"kur":null,"islem":null}
+      stk {"v":"Siyah/40","miktar":-2,"iptal":false}
+  — ölçüm: A13
+  ✓ [A13 · Kapanış Tedarikçi EUR · KAYIT (Tümü/Genel/Resmi) = beklenen] {"Tümü":{"EUR":-472},"Genel":{"EUR":-172},"Resmi":{"EUR":-300}}
+  ✓ [A13 · Kapanış Tedarikçi EUR · EKRAN liste ALACAK/BORÇ = kayıt Tümü] {"EUR":-472}
+  ✓ [A13 · Kapanış Tedarikçi EUR · EKRAN kart şeridi Genel / Resmi = kayıt] {"Genel":{"EUR":-172},"Resmi":{"EUR":-300}}
+  ✓ [A13 · Kapanış Tedarikçi EUR · EKRAN ekstre TOPLAM (Tümü/Genel/Resmi) = kayıt] {"Tümü":{"EUR":-472},"Genel":{"EUR":-172},"Resmi":{"EUR":-300}}
+  ✓ [A13 · stok KAYIT = beklenen] {"Siyah/40":3,"Siyah/41":0,"Taba/40":0,"Taba/41":4}
+  ✓ [A13 · stok EKRAN = kayıt] {"Siyah/40":3,"Siyah/41":0,"Taba/40":0,"Taba/41":4}
+
+══ A14 · iptal: Müşteri TL'ye peşinli satış (Taba 41 × 1 @ 200 ₺, KDV %0, peşin Merkez Kasa tam) → bildirimdeki Geri al ══
+    ekran: Satış fişi kaydedildi — SF-261206006 (+ tahsilat TH-261206005) · 1 kalem · 200 ₺ Geri al
+    Geri al düğmesi bulundu · ekran: "SF-261206006" iptal edildi (bağlı TH-261206005 de) — 1 stok, 2 cari, 1 kasa satırı
+    fiş SF-261206006: {"id":"SF-261206006","tur":"Satış","onek":"SF","aile":"stok","<db>":"kp-m-try","para_birimi":"TRY","kur":null,"tutar":200,"kdv":null,"defter":"Genel","kasa_hesap_id":null,"bagli_fis":"TH-261206005","iptal":true}
+      car {"<db>":"kp-m-try","yon":"Borç","tutar":200,"pb":"TRY","defter":"Genel","fis_no":"SF-261206006","iptal":true,"kdv_orani":0,"matrah":200,"kdv":0,"resmi_pb":null,"resmi_tutar":null,"hesap_pb":null,"hesap_tutar":null,"kur":null,"islem":null}
+      stk {"v":"Taba/41","miktar":-1,"iptal":true}
+    fiş TH-261206005: {"id":"TH-261206005","tur":"Tahsilat","onek":"TH","aile":"para","<db>":"kp-m-try","para_birimi":"TRY","kur":null,"tutar":200,"kdv":null,"defter":"Genel","kasa_hesap_id":"K1","bagli_fis":"SF-261206006","iptal":true}
+      car {"<db>":"kp-m-try","yon":"Tahsilat","tutar":200,"pb":"TRY","defter":"Genel","fis_no":"TH-261206005","iptal":true,"kdv_orani":null,"matrah":null,"kdv":null,"resmi_pb":null,"resmi_tutar":null,"hesap_pb":"TRY","hesap_tutar":200,"kur":null,"islem":"Tahsilat"}
+      kas {"hesap_id":"K1","yon":"Giriş","tutar":200,"<db>":null,"<db>":null,"kur":null,"defter":"Genel","iptal":true}
+  ✓ [A14 · fiş + bağlı makbuz iptal; bütün cari / kasa / stok satırları iptal] {"fis":[true,true],"car":[true,true],"kas":[true],"stk":[true]}
+  — ölçüm: A14 (iptal sonrası bakiye eski hâlde)
+  ✓ [A14 (iptal sonrası bakiye eski hâlde) · Kapanış Müşteri TL · KAYIT (Tümü/Genel/Resmi) = beklenen] {"Tümü":{"TRY":20},"Genel":{"TRY":20},"Resmi":{}}
+  ✓ [A14 (iptal sonrası bakiye eski hâlde) · Kapanış Müşteri TL · EKRAN liste ALACAK/BORÇ = kayıt Tümü] {"TRY":20}
+  ✓ [A14 (iptal sonrası bakiye eski hâlde) · Kapanış Müşteri TL · EKRAN kart şeridi Genel / Resmi = kayıt] {"Genel":{"TRY":20},"Resmi":{}}
+  ✓ [A14 (iptal sonrası bakiye eski hâlde) · Kapanış Müşteri TL · EKRAN ekstre TOPLAM (Tümü/Genel/Resmi) = kayıt] {"Tümü":{"TRY":20},"Genel":{"TRY":20},"Resmi":{}}
+  ✓ [A14 (iptal sonrası bakiye eski hâlde) · kasa/banka KAYIT = beklenen] {"K1":1600,"KUSD":100,"B1":-900}
+  ✓ [A14 (iptal sonrası bakiye eski hâlde) · kasa/banka EKRAN = kayıt] {"K1":1600,"KUSD":100,"B1":-900}
+  ✓ [A14 (iptal sonrası bakiye eski hâlde) · stok KAYIT = beklenen] {"Siyah/40":3,"Siyah/41":0,"Taba/40":0,"Taba/41":4}
+  ✓ [A14 (iptal sonrası bakiye eski hâlde) · stok EKRAN = kayıt] {"Siyah/40":3,"Siyah/41":0,"Taba/40":0,"Taba/41":4}
+    ikinci fis_iptal: 200 {"fisNo":"SF-261206006","cekler":[],"kalemler":[],"bagliFisNo":"TH-261206005","zatenIptal":true,"karsilananDuzeltme":[]}
+  ✓ [A14 · zaten iptal fişin yeniden iptali: zatenIptal, satır sayıları aynı] [true,{"fis":18,"car":18,"stk":9,"kas":7,"fis_iptal":2,"car_iptal":2}]
+
+══ A15 · cari virmanı: Tahsilat + Virman, Müşteri TL → karşı Tedarikçi TL, 50 ₺ ══
+    ekran: Cari virmanı kaydedildi — CVR-261206001 Geri al
+    fiş CVR-261206001: {"id":"CVR-261206001","tur":"Cari virmanı","onek":"CVR","aile":"para","<db>":"kp-m-try","para_birimi":"TRY","kur":null,"tutar":50,"kdv":null,"defter":"Genel","kasa_hesap_id":null,"bagli_fis":null,"iptal":false}
+      car {"<db>":"kp-m-try","yon":"Alacak","tutar":50,"pb":"TRY","defter":"Genel","fis_no":"CVR-261206001","iptal":false,"kdv_orani":null,"matrah":null,"kdv":null,"resmi_pb":null,"resmi_tutar":null,"hesap_pb":null,"hesap_tutar":null,"kur":null,"islem":"Tahsilat"}
+      car {"<db>":"kp-t-try","yon":"Borç","tutar":50,"pb":"TRY","defter":"Genel","fis_no":"CVR-261206001","iptal":false,"kdv_orani":null,"matrah":null,"kdv":null,"resmi_pb":null,"resmi_tutar":null,"hesap_pb":null,"hesap_tutar":null,"kur":null,"islem":"Ödeme"}
+  ✓ [A15 · tek CVR fişi, iki cari satırı, kasa satırı yok] ["CVR",2,0]
+  — ölçüm: A15
+  ✓ [A15 · Kapanış Müşteri TL · KAYIT (Tümü/Genel/Resmi) = beklenen] {"Tümü":{"TRY":-30},"Genel":{"TRY":-30},"Resmi":{}}
+  ✓ [A15 · Kapanış Müşteri TL · EKRAN liste ALACAK/BORÇ = kayıt Tümü] {"TRY":-30}
+  ✓ [A15 · Kapanış Müşteri TL · EKRAN kart şeridi Genel / Resmi = kayıt] {"Genel":{"TRY":-30},"Resmi":{}}
+  ✓ [A15 · Kapanış Müşteri TL · EKRAN ekstre TOPLAM (Tümü/Genel/Resmi) = kayıt] {"Tümü":{"TRY":-30},"Genel":{"TRY":-30},"Resmi":{}}
+  ✓ [A15 · Kapanış Tedarikçi TL · KAYIT (Tümü/Genel/Resmi) = beklenen] {"Tümü":{"TRY":-4950},"Genel":{"TRY":-4950},"Resmi":{}}
+  ✓ [A15 · Kapanış Tedarikçi TL · EKRAN liste ALACAK/BORÇ = kayıt Tümü] {"TRY":-4950}
+  ✓ [A15 · Kapanış Tedarikçi TL · EKRAN kart şeridi Genel / Resmi = kayıt] {"Genel":{"TRY":-4950},"Resmi":{}}
+  ✓ [A15 · Kapanış Tedarikçi TL · EKRAN ekstre TOPLAM (Tümü/Genel/Resmi) = kayıt] {"Tümü":{"TRY":-4950},"Genel":{"TRY":-4950},"Resmi":{}}
+  ✓ [A15 · kasa/banka KAYIT = beklenen] {"K1":1600,"KUSD":100,"B1":-900}
+  ✓ [A15 · kasa/banka EKRAN = kayıt] {"K1":1600,"KUSD":100,"B1":-900}
+
+══ A15b · cari virmanı farklı birim: Müşteri USD → Tedarikçi TL (ekranda ret beklenir) ══
+    ekran: Para birimleri farklı (Kapanış Müşteri USD: USD, Kapanış Tedarikçi TL: TRY) — cari virmanında kur dönüşümü yok; aynı para birimindeki cariler arasında yapılır
+  ✓ [A15b · farklı birimli virman: fiş yok, satır sayıları aynı] [0,{"fis":19,"car":20,"stk":9,"kas":7,"fis_iptal":2,"car_iptal":2}]
+
+══ R1 · tek işlem: peşinli satışın BAĞLI makbuz cari satırı yolda NaN (car_yaz KR010) → hiçbir satır kalmamalı ══
+    sunucu: [{"m":"boz","n":1,"durum":400,"govde":"{\"code\":\"KR010\",\"message\":\"Cari hareket tutarı sonlu bir sayı olmalı\",\"details\":null,\"hint\":null}"}] · ekran: Fiş kaydedilemedi — hiçbir değişiklik yapılmadı (Cari hareket tutarı sonlu bir sayı olmalı [KR010])
+  ✓ [R1 · sunucu reddetti (KR010)] [[true,true]]
+  ✓ [R1 · fiş / cari / stok / kasa satırı ve bakiyeler değişmedi] {"sayac":{"fis":19,"car":20,"stk":9,"kas":7,"fis_iptal":2,"car_iptal":2},"kasa":{"K1":1600,"KUSD":100,"B1":-900},"stok":{"Siyah/40":3,"Siyah/41":0,"Taba/40":0,"Taba/41":4},"cari":{"kp-m-try":{"TRY":-30},"kp-m-usd":{"USD":70},"kp-t-eur":{"EUR":-472},"kp-t-try":{"TRY":-4950}}}
+  ✓ [R1 · ekranda kaydedilemedi] true
+  — ölçüm: R1 (ekranda da etki yok)
+  ✓ [R1 (ekranda da etki yok) · Kapanış Müşteri TL · KAYIT (Tümü/Genel/Resmi) = beklenen] {"Tümü":{"TRY":-30},"Genel":{"TRY":-30},"Resmi":{}}
+  ✓ [R1 (ekranda da etki yok) · Kapanış Müşteri TL · EKRAN liste ALACAK/BORÇ = kayıt Tümü] {"TRY":-30}
+  ✓ [R1 (ekranda da etki yok) · Kapanış Müşteri TL · EKRAN kart şeridi Genel / Resmi = kayıt] {"Genel":{"TRY":-30},"Resmi":{}}
+  ✓ [R1 (ekranda da etki yok) · Kapanış Müşteri TL · EKRAN ekstre TOPLAM (Tümü/Genel/Resmi) = kayıt] {"Tümü":{"TRY":-30},"Genel":{"TRY":-30},"Resmi":{}}
+  ✓ [R1 (ekranda da etki yok) · kasa/banka KAYIT = beklenen] {"K1":1600,"KUSD":100,"B1":-900}
+  ✓ [R1 (ekranda da etki yok) · kasa/banka EKRAN = kayıt] {"K1":1600,"KUSD":100,"B1":-900}
+  ✓ [R1 (ekranda da etki yok) · stok KAYIT = beklenen] {"Siyah/40":3,"Siyah/41":0,"Taba/40":0,"Taba/41":4}
+  ✓ [R1 (ekranda da etki yok) · stok EKRAN = kayıt] {"Siyah/40":3,"Siyah/41":0,"Taba/40":0,"Taba/41":4}
+
+══ R2 · yetkisiz: Veli (yalnız stok görüntüleme) aynı peşinli satış isteğini kendi jetonuyla ══
+    sunucu: {"durum":403,"kod":"42501","mesaj":"Bu işlem için yetkiniz yok: stok hareketi yazma (gereken: stok, fişler, sipariş, üretim, cari, muhasebe, tanımlar modüllerinden birinde kaydetme)","fisNo":null}
+  ✓ [R2 · ret 42501] [true,"42501"]
+  ✓ [R2 · hiçbir satır / bakiye değişmedi] {"sayac":{"fis":19,"car":20,"stk":9,"kas":7,"fis_iptal":2,"car_iptal":2},"kasa":{"K1":1600,"KUSD":100,"B1":-900},"stok":{"Siyah/40":3,"Siyah/41":0,"Taba/40":0,"Taba/41":4},"cari":{"kp-m-try":{"TRY":-30},"kp-m-usd":{"USD":70},"kp-t-eur":{"EUR":-472},"kp-t-try":{"TRY":-4950}}}
+
+══ R3 · eksik alan: ana cari satırında <db> boş (car_yaz 22023) ══
+    sunucu: {"durum":400,"kod":"22023","mesaj":"Cari hareketinde kimlik ya da cari yok","fisNo":null}
+  ✓ [R3 · ret 22023] [true,"22023"]
+  ✓ [R3 · hiçbir satır / bakiye değişmedi (stok + kasa da)] {"sayac":{"fis":19,"car":20,"stk":9,"kas":7,"fis_iptal":2,"car_iptal":2},"kasa":{"K1":1600,"KUSD":100,"B1":-900},"stok":{"Siyah/40":3,"Siyah/41":0,"Taba/40":0,"Taba/41":4},"cari":{"kp-m-try":{"TRY":-30},"kp-m-usd":{"USD":70},"kp-t-eur":{"EUR":-472},"kp-t-try":{"TRY":-4950}}}
+
+══ R4 · var olmayan fiş iptali (fis_iptal P0002) ve yetkisiz iptal (Veli, silme yetkisi yok) ══
+    yok: {"durum":400,"kod":"P0002","mesaj":"Fiş bulunamadı: YOK-000"} · Veli: {"durum":403,"kod":"42501","mesaj":"Bu işlem için yetkiniz yok: fiş iptali (gereken: stok, fişler, sipariş, üretim, cari, muhasebe modüllerinden birinde sil"}
+  ✓ [R4 · var olmayan fiş: P0002; Veli: 42501] ["P0002","42501"]
+  ✓ [R4 · hiçbir satır / bakiye değişmedi] {"sayac":{"fis":19,"car":20,"stk":9,"kas":7,"fis_iptal":2,"car_iptal":2},"kasa":{"K1":1600,"KUSD":100,"B1":-900},"stok":{"Siyah/40":3,"Siyah/41":0,"Taba/40":0,"Taba/41":4},"cari":{"kp-m-try":{"TRY":-30},"kp-m-usd":{"USD":70},"kp-t-eur":{"EUR":-472},"kp-t-try":{"TRY":-4950}}}
+
+══ R5 · GÖZLEM — tutarsız yük: sunucu cari tutarını / para birimini fişle karşılaştırıyor mu? ══
+    GÖZLEM: durum 400 · kod KR150 · fiş - · KR150: Fiş SF-261206007 cari tutarları tutarsız — KDV kp3-hrk-mxbxz794-oee2: tutar ≠ matrah + KDV ya da KDV ≠ matrah × oran · BİRİM: cari satırı başlığın birimi
+
+══ T1 · aynı peşinli satış isteği ağda İKİ KEZ (aynı istek kimliği) ══
+    sunucu: [{"m":"cift","n":1,"durum":200,"govde":"{\"fisNo\":\"SF-261206007\",\"kalemler\":[],\"zatenVar\":false,\"bagliFisNo\":\"TH-261206006\",\"karsilananDuzeltme\":[]}"},{"m":"cift","n":2,"durum":200,"govde":"{\"fisNo\":\"SF-261206007\",\"kalemler\":[],\"zatenVar\":true,\"bagliFisNo\":\"TH-261206006\",\"karsilananDuzeltme\":[]}"}] · ekran: Satış fişi kaydedildi — SF-261206007 (+ tahsilat TH-261206006) · 1 kalem · 60 ₺ Geri al
+    fiş SF-261206007: {"id":"SF-261206007","tur":"Satış","onek":"SF","aile":"stok","<db>":"kp-m-try","para_birimi":"TRY","kur":null,"tutar":60,"kdv":null,"defter":"Genel","kasa_hesap_id":null,"bagli_fis":"TH-261206006","iptal":false}
+      car {"<db>":"kp-m-try","yon":"Borç","tutar":60,"pb":"TRY","defter":"Genel","fis_no":"SF-261206007","iptal":false,"kdv_orani":0,"matrah":60,"kdv":0,"resmi_pb":null,"resmi_tutar":null,"hesap_pb":null,"hesap_tutar":null,"kur":null,"islem":null}
+      stk {"v":"Siyah/40","miktar":-1,"iptal":false}
+    fiş TH-261206006: {"id":"TH-261206006","tur":"Tahsilat","onek":"TH","aile":"para","<db>":"kp-m-try","para_birimi":"TRY","kur":null,"tutar":25,"kdv":null,"defter":"Genel","kasa_hesap_id":"K1","bagli_fis":"SF-261206007","iptal":false}
+      car {"<db>":"kp-m-try","yon":"Tahsilat","tutar":25,"pb":"TRY","defter":"Genel","fis_no":"TH-261206006","iptal":false,"kdv_orani":null,"matrah":null,"kdv":null,"resmi_pb":null,"resmi_tutar":null,"hesap_pb":"TRY","hesap_tutar":25,"kur":null,"islem":"Tahsilat"}
+      kas {"hesap_id":"K1","yon":"Giriş","tutar":25,"<db>":null,"<db>":null,"kur":null,"defter":"Genel","iptal":false}
+  ✓ [T1 · tek fiş + tek bağlı makbuz (2 stk_fis), 2 car, 1 stk, 1 kas satırı] [2,2,1,1]
+  — ölçüm: T1
+  ✓ [T1 · Kapanış Müşteri TL · KAYIT (Tümü/Genel/Resmi) = beklenen] {"Tümü":{"TRY":5},"Genel":{"TRY":5},"Resmi":{}}
+  ✓ [T1 · Kapanış Müşteri TL · EKRAN liste ALACAK/BORÇ = kayıt Tümü] {"TRY":5}
+  ✓ [T1 · Kapanış Müşteri TL · EKRAN kart şeridi Genel / Resmi = kayıt] {"Genel":{"TRY":5},"Resmi":{}}
+  ✓ [T1 · Kapanış Müşteri TL · EKRAN ekstre TOPLAM (Tümü/Genel/Resmi) = kayıt] {"Tümü":{"TRY":5},"Genel":{"TRY":5},"Resmi":{}}
+  ✓ [T1 · kasa/banka KAYIT = beklenen] {"K1":1625,"KUSD":100,"B1":-900}
+  ✓ [T1 · kasa/banka EKRAN = kayıt] {"K1":1625,"KUSD":100,"B1":-900}
+  ✓ [T1 · stok KAYIT = beklenen] {"Siyah/40":2,"Siyah/41":0,"Taba/40":0,"Taba/41":4}
+  ✓ [T1 · stok EKRAN = kayıt] {"Siyah/40":2,"Siyah/41":0,"Taba/40":0,"Taba/41":4}
+
+══ T2 · yanıt kaybı: peşinli satış sunucuda işlenir, yanıt bağlantı sıfırlamasıyla kaybolur (istemci aynı istekle yeniden dener) ══
+    sunucu: [{"m":"kayip","n":1,"durum":200,"govde":"{\"fisNo\":\"SF-261206008\",\"kalemler\":[],\"zatenVar\":false,\"bagliFisNo\":\"TH-261206007\",\"karsilananDuzeltme\":[]}"}] · ekran: Satış fişi kaydedildi — SF-261206008 (+ tahsilat TH-261206007) · 1 kalem · 10 $ Geri al
+    fiş SF-261206008: {"id":"SF-261206008","tur":"Satış","onek":"SF","aile":"stok","<db>":"kp-m-usd","para_birimi":"USD","kur":null,"tutar":10,"kdv":null,"defter":"Genel","kasa_hesap_id":null,"bagli_fis":"TH-261206007","iptal":false}
+      car {"<db>":"kp-m-usd","yon":"Borç","tutar":10,"pb":"USD","defter":"Genel","fis_no":"SF-261206008","iptal":false,"kdv_orani":0,"matrah":10,"kdv":0,"resmi_pb":null,"resmi_tutar":null,"hesap_pb":null,"hesap_tutar":null,"kur":null,"islem":null}
+      stk {"v":"Siyah/40","miktar":-1,"iptal":false}
+    fiş TH-261206007: {"id":"TH-261206007","tur":"Tahsilat","onek":"TH","aile":"para","<db>":"kp-m-usd","para_birimi":"USD","kur":null,"tutar":4,"kdv":null,"defter":"Genel","kasa_hesap_id":"KUSD","bagli_fis":"SF-261206008","iptal":false}
+      car {"<db>":"kp-m-usd","yon":"Tahsilat","tutar":4,"pb":"USD","defter":"Genel","fis_no":"TH-261206007","iptal":false,"kdv_orani":null,"matrah":null,"kdv":null,"resmi_pb":null,"resmi_tutar":null,"hesap_pb":"USD","hesap_tutar":4,"kur":null,"islem":"Tahsilat"}
+      kas {"hesap_id":"KUSD","yon":"Giriş","tutar":4,"<db>":null,"<db>":null,"kur":null,"defter":"Genel","iptal":false}
+  ✓ [T2 · tek fiş + tek bağlı makbuz, 2 car, 1 stk, 1 kas satırı] [2,2,1,1]
+  ✓ [T2 · ekranda kaydedildi] true
+  — ölçüm: T2
+  ✓ [T2 · Kapanış Müşteri USD · KAYIT (Tümü/Genel/Resmi) = beklenen] {"Tümü":{"USD":76},"Genel":{"USD":76},"Resmi":{"TRY":1200}}
+  ✓ [T2 · Kapanış Müşteri USD · EKRAN liste ALACAK/BORÇ = kayıt Tümü] {"USD":76}
+  ✓ [T2 · Kapanış Müşteri USD · EKRAN kart şeridi Genel / Resmi = kayıt] {"Genel":{"USD":76},"Resmi":{"TRY":1200}}
+  ✓ [T2 · Kapanış Müşteri USD · EKRAN ekstre TOPLAM (Tümü/Genel/Resmi) = kayıt] {"Tümü":{"USD":76},"Genel":{"USD":76},"Resmi":{"TRY":1200}}
+  ✓ [T2 · kasa/banka KAYIT = beklenen] {"K1":1625,"KUSD":104,"B1":-900}
+  ✓ [T2 · kasa/banka EKRAN = kayıt] {"K1":1625,"KUSD":104,"B1":-900}
+  ✓ [T2 · stok KAYIT = beklenen] {"Siyah/40":1,"Siyah/41":0,"Taba/40":0,"Taba/41":4}
+  ✓ [T2 · stok EKRAN = kayıt] {"Siyah/40":1,"Siyah/41":0,"Taba/40":0,"Taba/41":4}
+
+══ T3 · kısmi tahsilat (cari kartı) isteği ağda İKİ KEZ ══
+    sunucu: [{"m":"cift","n":1,"durum":200,"govde":"{\"fisNo\":\"TH-261206008\",\"kalemler\":[],\"zatenVar\":false,\"bagliFisNo\":null,\"karsilananDuzeltme\":[]}"},{"m":"cift","n":2,"durum":200,"govde":"{\"fisNo\":\"TH-261206008\",\"kalemler\":[],\"zatenVar\":true,\"bagliFisNo\":null,\"karsilananDuzeltme\":[]}"}] · ekran: Tahsilat kaydedildi — TH-261206008 Geri al
+  ✓ [T3 · tek TH fişi, 1 car, 1 kas satırı] [1,1,1]
+  — ölçüm: T3
+  ✓ [T3 · Kapanış Müşteri TL · KAYIT (Tümü/Genel/Resmi) = beklenen] {"Tümü":{"TRY":-25},"Genel":{"TRY":-25},"Resmi":{}}
+  ✓ [T3 · Kapanış Müşteri TL · EKRAN liste ALACAK/BORÇ = kayıt Tümü] {"TRY":-25}
+  ✓ [T3 · Kapanış Müşteri TL · EKRAN kart şeridi Genel / Resmi = kayıt] {"Genel":{"TRY":-25},"Resmi":{}}
+  ✓ [T3 · Kapanış Müşteri TL · EKRAN ekstre TOPLAM (Tümü/Genel/Resmi) = kayıt] {"Tümü":{"TRY":-25},"Genel":{"TRY":-25},"Resmi":{}}
+  ✓ [T3 · kasa/banka KAYIT = beklenen] {"K1":1655,"KUSD":104,"B1":-900}
+  ✓ [T3 · kasa/banka EKRAN = kayıt] {"K1":1655,"KUSD":104,"B1":-900}
+
+══ A6K · satış peşin farklı birim, kesirli kur: sistem kuru USD 41,3721; Müşteri USD, Taba 41 × 1 @ 33,33 $, peşin Merkez Kasa (TRY) tam ══
+    ekran: Satış fişi kaydedildi — SF-261206009 (+ tahsilat TH-261206009) · 1 kalem · 33,33 $ Geri al
+    fiş SF-261206009: {"id":"SF-261206009","tur":"Satış","onek":"SF","aile":"stok","<db>":"kp-m-usd","para_birimi":"USD","kur":null,"tutar":33.33,"kdv":null,"defter":"Genel","kasa_hesap_id":null,"bagli_fis":"TH-261206009","iptal":false}
+      car {"<db>":"kp-m-usd","yon":"Borç","tutar":33.33,"pb":"USD","defter":"Genel","fis_no":"SF-261206009","iptal":false,"kdv_orani":0,"matrah":33.33,"kdv":0,"resmi_pb":null,"resmi_tutar":null,"hesap_pb":null,"hesap_tutar":null,"kur":null,"islem":null}
+      stk {"v":"Taba/41","miktar":-1,"iptal":false}
+    fiş TH-261206009: {"id":"TH-261206009","tur":"Tahsilat","onek":"TH","aile":"para","<db>":"kp-m-usd","para_birimi":"USD","kur":null,"tutar":33.33,"kdv":null,"defter":"Genel","kasa_hesap_id":"K1","bagli_fis":"SF-261206009","iptal":false}
+      car {"<db>":"kp-m-usd","yon":"Tahsilat","tutar":33.33,"pb":"USD","defter":"Genel","fis_no":"TH-261206009","iptal":false,"kdv_orani":null,"matrah":null,"kdv":null,"resmi_pb":null,"resmi_tutar":null,"hesap_pb":"TRY","hesap_tutar":1378.93,"kur":null,"islem":"Tahsilat"}
+      kas {"hesap_id":"K1","yon":"Giriş","tutar":1378.93,"<db>":null,"<db>":null,"kur":null,"defter":"Genel","iptal":false}
+    kayıt: car [33.33,"USD","TRY",1378.93,null] · kas [1378.93,null,null,null] · tutarlardan bölüm 41.372037 · şimdiki sistem kuru 40
+  ✓ [A6K · kasa 1.378,93 TRY, cari 33,33 USD] [33.33,"USD",1378.93,1378.93]
+  ✗ [A6K · kullanılan kur kayıtta: car.ek.kur 41,3721, kas.veri.kur 41,3721 / cariPB USD / cariTutar 33,33] [null,null,null,null] · beklenen [41.3721,41.3721,"USD",33.33]
+  ✗ [A6K · kayıttan yeniden hesap: cariTutar × kur, 2 haneye yuvarlanınca kasa tutarı] null · beklenen 1378.93
+  — ölçüm: A6K
+  ✓ [A6K · Kapanış Müşteri USD · KAYIT (Tümü/Genel/Resmi) = beklenen] {"Tümü":{"USD":76},"Genel":{"USD":76},"Resmi":{"TRY":1200}}
+  ✓ [A6K · Kapanış Müşteri USD · EKRAN liste ALACAK/BORÇ = kayıt Tümü] {"USD":76}
+  ✓ [A6K · Kapanış Müşteri USD · EKRAN kart şeridi Genel / Resmi = kayıt] {"Genel":{"USD":76},"Resmi":{"TRY":1200}}
+  ✓ [A6K · Kapanış Müşteri USD · EKRAN ekstre TOPLAM (Tümü/Genel/Resmi) = kayıt] {"Tümü":{"USD":76},"Genel":{"USD":76},"Resmi":{"TRY":1200}}
+  ✓ [A6K · kasa/banka KAYIT = beklenen] {"K1":3033.93,"KUSD":104,"B1":-900}
+  ✓ [A6K · kasa/banka EKRAN = kayıt] {"K1":3033.93,"KUSD":104,"B1":-900}
+  ✓ [A6K · stok KAYIT = beklenen] {"Siyah/40":1,"Siyah/41":0,"Taba/40":0,"Taba/41":3}
+  ✓ [A6K · stok EKRAN = kayıt] {"Siyah/40":1,"Siyah/41":0,"Taba/40":0,"Taba/41":3}
+
+══ Y · sayfa yenilendi (veriler sunucudan) — bütün cariler, kasa, stok ══
+  — ölçüm: Y
+  ✓ [Y · Kapanış Müşteri TL · KAYIT (Tümü/Genel/Resmi) = beklenen] {"Tümü":{"TRY":-25},"Genel":{"TRY":-25},"Resmi":{}}
+  ✓ [Y · Kapanış Müşteri TL · EKRAN liste ALACAK/BORÇ = kayıt Tümü] {"TRY":-25}
+  ✓ [Y · Kapanış Müşteri TL · EKRAN kart şeridi Genel / Resmi = kayıt] {"Genel":{"TRY":-25},"Resmi":{}}
+  ✓ [Y · Kapanış Müşteri TL · EKRAN ekstre TOPLAM (Tümü/Genel/Resmi) = kayıt] {"Tümü":{"TRY":-25},"Genel":{"TRY":-25},"Resmi":{}}
+  ✓ [Y · Kapanış Müşteri USD · KAYIT (Tümü/Genel/Resmi) = beklenen] {"Tümü":{"USD":76},"Genel":{"USD":76},"Resmi":{"TRY":1200}}
+  ✓ [Y · Kapanış Müşteri USD · EKRAN liste ALACAK/BORÇ = kayıt Tümü] {"USD":76}
+  ✓ [Y · Kapanış Müşteri USD · EKRAN kart şeridi Genel / Resmi = kayıt] {"Genel":{"USD":76},"Resmi":{"TRY":1200}}
+  ✓ [Y · Kapanış Müşteri USD · EKRAN ekstre TOPLAM (Tümü/Genel/Resmi) = kayıt] {"Tümü":{"USD":76},"Genel":{"USD":76},"Resmi":{"TRY":1200}}
+  ✓ [Y · Kapanış Tedarikçi EUR · KAYIT (Tümü/Genel/Resmi) = beklenen] {"Tümü":{"EUR":-472},"Genel":{"EUR":-172},"Resmi":{"EUR":-300}}
+  ✓ [Y · Kapanış Tedarikçi EUR · EKRAN liste ALACAK/BORÇ = kayıt Tümü] {"EUR":-472}
+  ✓ [Y · Kapanış Tedarikçi EUR · EKRAN kart şeridi Genel / Resmi = kayıt] {"Genel":{"EUR":-172},"Resmi":{"EUR":-300}}
+  ✓ [Y · Kapanış Tedarikçi EUR · EKRAN ekstre TOPLAM (Tümü/Genel/Resmi) = kayıt] {"Tümü":{"EUR":-472},"Genel":{"EUR":-172},"Resmi":{"EUR":-300}}
+  ✓ [Y · Kapanış Tedarikçi TL · KAYIT (Tümü/Genel/Resmi) = beklenen] {"Tümü":{"TRY":-4950},"Genel":{"TRY":-4950},"Resmi":{}}
+  ✓ [Y · Kapanış Tedarikçi TL · EKRAN liste ALACAK/BORÇ = kayıt Tümü] {"TRY":-4950}
+  ✓ [Y · Kapanış Tedarikçi TL · EKRAN kart şeridi Genel / Resmi = kayıt] {"Genel":{"TRY":-4950},"Resmi":{}}
+  ✓ [Y · Kapanış Tedarikçi TL · EKRAN ekstre TOPLAM (Tümü/Genel/Resmi) = kayıt] {"Tümü":{"TRY":-4950},"Genel":{"TRY":-4950},"Resmi":{}}
+  ✓ [Y · kasa/banka KAYIT = beklenen] {"K1":3033.93,"KUSD":104,"B1":-900}
+  ✓ [Y · kasa/banka EKRAN = kayıt] {"K1":3033.93,"KUSD":104,"B1":-900}
+  ✓ [Y · stok KAYIT = beklenen] {"Siyah/40":1,"Siyah/41":0,"Taba/40":0,"Taba/41":3}
+  ✓ [Y · stok EKRAN = kayıt] {"Siyah/40":1,"Siyah/41":0,"Taba/40":0,"Taba/41":3}
+
+══ K · fiş başlığı (stk_fis.tutar / para_birimi / defter) ile o fişin cari satırları ══
+    AF-… başlık 5000 TRY Genel kdv null kur null · cari [{"t":5000,"pb":"TRY","d":"Genel","y":"Alacak"}]
+    AF-… başlık 300 EUR Resmi kdv null kur null · cari [{"t":300,"pb":"EUR","d":"Resmi","y":"Alacak"}]
+    AF-… başlık 240 EUR Genel kdv null kur null · cari [{"t":240,"pb":"EUR","d":"Genel","y":"Alacak"}]
+    SF-… başlık 240 TRY Genel kdv null kur null · cari [{"t":240,"pb":"TRY","d":"Genel","y":"Borç"}]
+    SF-… başlık 150 USD Genel kdv null kur null · cari [{"t":150,"pb":"USD","d":"Genel","y":"Borç"}]
+    TH-… başlık 100 USD Genel kdv null kur null · cari [{"t":100,"pb":"USD","d":"Genel","y":"Tahsilat"}]
+    SF-… başlık 40 USD Genel kdv null kur null · cari [{"t":40,"pb":"USD","d":"Genel","y":"Borç"}]
+    TH-… başlık 40 USD Genel kdv null kur null · cari [{"t":40,"pb":"USD","d":"Genel","y":"Tahsilat"}]
+    TH-… başlık 100 TRY Genel kdv null kur null · cari [{"t":100,"pb":"TRY","d":"Genel","y":"Alacak"}]
+    TH-… başlık 10 USD Genel kdv null kur null · cari [{"t":10,"pb":"USD","d":"Genel","y":"Alacak"}]
+    ÖD-… başlık 20 EUR Genel kdv null kur null · cari [{"t":20,"pb":"EUR","d":"Genel","y":"Borç"}]
+    AF-… başlık 500 TRY Muhasebe kdv null kur null · cari [{"t":500,"pb":"TRY","d":"Muhasebe","y":"Alacak"}]
+    ÖD-… başlık 500 TRY Muhasebe kdv null kur null · cari [{"t":500,"pb":"TRY","d":"Muhasebe","y":"Borç"}]
+    SF-… başlık 30 USD Muhasebe kdv null kur null · cari [{"t":30,"pb":"USD","d":"Muhasebe","y":"Borç"}]
+    AF-… başlık 120 TRY Genel kdv null kur null · cari [{"t":120,"pb":"TRY","d":"Genel","y":"Alacak"}]
+    SF-… başlık 48 EUR Genel kdv null kur null · cari [{"t":48,"pb":"EUR","d":"Genel","y":"Borç"}]
+    CVR-… başlık 50 TRY Genel kdv null kur null · cari [{"t":50,"pb":"TRY","d":"Genel","y":"Borç"},{"t":50,"pb":"TRY","d":"Genel","y":"Alacak"}]
+    SF-… başlık 60 TRY Genel kdv null kur null · cari [{"t":60,"pb":"TRY","d":"Genel","y":"Borç"}]
+    TH-… başlık 25 TRY Genel kdv null kur null · cari [{"t":25,"pb":"TRY","d":"Genel","y":"Tahsilat"}]
+    SF-… başlık 10 USD Genel kdv null kur null · cari [{"t":10,"pb":"USD","d":"Genel","y":"Borç"}]
+    TH-… başlık 4 USD Genel kdv null kur null · cari [{"t":4,"pb":"USD","d":"Genel","y":"Tahsilat"}]
+    TH-… başlık 30 TRY Genel kdv null kur null · cari [{"t":30,"pb":"TRY","d":"Genel","y":"Alacak"}]
+    SF-… başlık 33.33 USD Genel kdv null kur null · cari [{"t":33.33,"pb":"USD","d":"Genel","y":"Borç"}]
+    TH-… başlık 33.33 USD Genel kdv null kur null · cari [{"t":33.33,"pb":"USD","d":"Genel","y":"Tahsilat"}]
+  ✓ [K · geçerli fişlerde cari satırının para birimi = fiş para birimi] []
+  ✓ [K · geçerli fişlerde cari satırının defteri = fiş defteri] []
+  ✓ [K · geçerli fişlerde her yönün cari satır toplamı = başlık tutarı (24 fiş)] []
+    kur · TH-… cari 40 USD → kasa 1600 TRY · car.kur null · kas.kur null cariPB null cariTutar null · bölüm 40.000000
+    kur · TH-… cari 10 USD → kasa 400 TRY · car.kur null · kas.kur 40 cariPB USD cariTutar 10 · bölüm 40.000000
+    kur · TH-… cari 33.33 USD → kasa 1378.93 TRY · car.kur null · kas.kur null cariPB null cariTutar null · bölüm 41.372037
+    kur · ÖD-… cari 20 EUR → kasa 900 TRY · car.kur null · kas.kur 45 cariPB EUR cariTutar 20 · bölüm 45.000000
+  ✗ [K · farklı birimli 4 cari↔kasa satırında kur kayıtta ve cariTutar × kur = kasa tutarı] ["TH-261206002","TH-261206009"] · beklenen []
+
+  ağ: 439 istek, hatalı 6 [{"m":"POST","yol":"rpc/fis_kes","durum":400,"kod":"KR010","mesaj":"Cari hareket tutarı sonlu bir sayı olmalı"},{"m":"POST","yol":"rpc/fis_kes","durum":403,"kod":"42501","mesaj":"Bu işlem için yetkiniz yok: stok hareketi yazma (gereken: stok, fişler, sipariş, üretim, cari, muhasebe, tanımlar modüllerinden birinde kaydetme)"},{"m":"POST","yol":"rpc/fis_kes","durum":400,"kod":"22023","mesaj":"Cari hareketinde kimlik ya da cari yok"},{"m":"POST","yol":"rpc/fis_iptal","durum":400,"kod":"P0002","mesaj":"Fiş bulunamadı: YOK-000"},{"m":"POST","yol":"rpc/fis_iptal","durum":403,"kod":"42501","mesaj":"Bu işlem için yetkiniz yok: fiş iptali (gereken: stok, fişler, sipariş, üretim, cari, muhasebe modüllerinden birinde silme)"},{"m":"POST","yol":"rpc/fis_kes","durum":400,"kod":"KR150","mesaj":"KR150: Fiş SF-261206007 cari tutarları tutarsız — KDV kp3-hrk-mxbxz794-oee2: tutar ≠ matrah + KDV ya da KDV ≠ matrah × oran · BİRİM: cari satırı başlığın birimi (TRY) dışında · TOPLAM: başlık 70 ≠ Res"}]
+  ✓ [sayfa hatası yok] []
+
+── cari-kapanis: 208 geçti, 3 kaldı ──
+   kalanlar: A6K · kullanılan kur kayıtta: car.ek.kur 41,3721, kas.veri.kur 41,3721 / cariPB USD / cariTutar 33,33 | A6K · kayıttan yeniden hesap: cariTutar × kur, 2 haneye yuvarlanınca kasa tutarı | K · farklı birimli 4 cari↔kasa satırında kur kayıtta ve cariTutar × kur = kasa tutarı
