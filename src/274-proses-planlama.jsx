@@ -33,7 +33,10 @@ function prosesAdimKalani(o, proses) {
   Object.entries(d.bedenler).forEach(([beden, b]) => {
     toplamHedef += b.hedef;
     tamirBekleyen += b.tamirBekleyen;
-    const k = adim.araProsesMi ? (adim.tamamlandiMi || (adim.atamalar || []).length > 0 ? 0 : b.hedef) : b.kalan;
+    // Asıl adım: verilmemiş iş + bu adımdan ÖNCEKİ bir adıma tamire dönmüş çift (orada onarılıp buraya yeniden verilecek; 075
+    // `adimBedenDurumu` ile aynı — 6 Aralık, inceleme 403-1). Aynı adıma dönen tamir `tamirBekleyen`de ayrı kalır.
+    const k = adim.araProsesMi ? (adim.tamamlandiMi || (adim.atamalar || []).length > 0 ? 0 : b.hedef)
+      : Math.max(0, Math.min(b.hedef, b.hedef - b.islenen + b.geriTamir) - b.acik);
     if (k > 0) { kalanBedenler[beden] = k; kalan += k; }
   });
   // BEDEN DAĞILIMI OLMAYAN (eski) emir: beden beden izlenemez — eski kural korunur (atama yoksa toplam adet kuyrukta), nedeni yazılır.
@@ -62,8 +65,10 @@ function prosesAdimKalani(o, proses) {
     Object.entries(kalanBedenler).forEach(([beden, k]) => {
       const sb = son.bedenler[beden], bu = d.bedenler[beden];
       if (!sb || !bu) return;
-      const gecen = Math.max(0, sb.islenen - sb.hurda);
-      hazirAdet += Math.max(0, Math.min(k, gecen - bu.islenen - bu.acik));
+      // Geçen = önceki adımın SAĞLAM teslimi (tamir işlerininki dahil) — 075 `oncekiAdimdanMevcutBedenler` ile aynı; tamire ayrılan
+      // çift geçmiş sayılmaz (6 Aralık, inceleme 403-2). Bu adımda tüketilen: işlenen − önceki adıma geri dönen tamir + açık iş.
+      const gecen = sb.saglam;
+      hazirAdet += Math.max(0, Math.min(k, gecen - (bu.islenen - bu.geriTamir) - bu.acik));
     });
   }
   const kismi = kalan > 0 && kalan < toplamHedef;

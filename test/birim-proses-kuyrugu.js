@@ -2,7 +2,7 @@
 // Kullanıcı: "8 çiftin 3'ü verilmişse kalan 5 çift kuyrukta kalsın; açık iş 3 ayrı görünsün. Beden bazında kalan iş, hurda ve
 // tamir hesabı ortak çekirdekten gelsin. Kapasite ve bitiş tahmini toplam emirden değil, kalan işten hesaplansın. Kısmi iş
 // verilince mevcut plan satırı kaybolmasın." Test planı: 168 belgesi §1, P1–P8.
-const { prosesKuyrugu, prosesAdimKalani, prosesAdimDurumu, prosesPlanTakvimi, prosesPlaniniDegistir, uretimKalanIhtiyaci } = require("./erp.cjs");
+const { prosesKuyrugu, prosesAdimKalani, prosesAdimDurumu, prosesPlanTakvimi, prosesPlaniniDegistir, uretimKalanIhtiyaci, adimBedenDurumu, oncekiAdimdanMevcutBedenler } = require("./erp.cjs");
 let hata = 0;
 const bekle = (ad, a, b) => { const ok = JSON.stringify(a) === JSON.stringify(b); console.log(`  ${ok ? "✓" : "✗"} ${ad}`); if (!ok) { hata = 1; console.log("    beklenen:", JSON.stringify(b), "· çıkan:", JSON.stringify(a)); } };
 
@@ -112,6 +112,44 @@ console.log("P8. Eşitlik — Proses Planlama kalan adedi × reçete = 056 yeniI
     bekle(`${ad}: Kesim kalan×2 = deri yeniIs, Saya kalan×1 = iplik yeniIs`,
       [prosesAdimKalani(u, "Kesim").kalan * 2, prosesAdimKalani(u, "Saya").kalan], [yeni("h"), yeni("i")]);
   });
+}
+
+// BAĞIMSIZ İNCELEME (6 Aralık) 403-1/2/3: ölçüt İşi Ver'in kendi hesabı (075 adimBedenDurumu / oncekiAdimdanMevcutBedenler).
+console.log("İ1. Saya'da 2 çift ÖNCEKİ adıma (Kesim) tamire döndü — Saya'da yeniden verilecek 2 kuyrukta (İşi Ver ile aynı)");
+{
+  const bm = [{ beden: "40", miktar: 8 }];
+  const u = { id: "t", siparisNo: "T", urunId: "m", adet: 8, bedenMiktarlari: bm, prosesIlerleme: [
+    adim("Kesim", { tamamlandiMi: true, atamalar: [teslim("k1", { "40": 8 })] }),
+    adim("Saya", { atamalar: [teslim("s1", { "40": 8 }, { saglam: { "40": 6 }, tamir: [{ beden: "40", miktar: 2, hedefProses: "Kesim" }] })] }),
+    adim("Taban")] };
+  const isiVer = adimBedenDurumu(u.prosesIlerleme[1], bm, null, u.prosesIlerleme)[0].kalan;
+  bekle("Saya kalan = İşi Ver dağıtılmamış (2); emir Saya kuyruğunda", [prosesAdimKalani(u, "Saya").kalan, isiVer, prosesKuyrugu([u], "Saya").length], [2, 2, 1]);
+  bekle("Kesim'de tamir bekleyen 2 (ayrı)", prosesAdimKalani(u, "Kesim").tamirBekleyen, 2);
+  bekle("Taban hazır adet = Saya'nın sağlam teslimi (6, 8 değil)", [prosesAdimKalani(u, "Taban").hazirAdet, oncekiAdimdanMevcutBedenler(u.prosesIlerleme, 2, bm)["40"]], [6, 6]);
+  // Kesim'de tamir işi açılıp teslim alınınca 2 çift Saya'ya akar; Saya bunları verince kuyruk boşalır.
+  const u2 = JSON.parse(JSON.stringify(u));
+  u2.prosesIlerleme[0].atamalar.push(teslim("kt", { "40": 2 }, null, { tamirMi: true }));
+  bekle("tamir işi teslim alındı → Saya'da 2 çift hazır", prosesAdimKalani(u2, "Saya").hazirAdet, 2);
+  u2.prosesIlerleme[1].atamalar.push(acikIs("s2", { "40": 2 }));
+  bekle("Saya 2 çifti yeniden verdi → kalan 0 (İşi Ver de 0)", [prosesAdimKalani(u2, "Saya").kalan, adimBedenDurumu(u2.prosesIlerleme[1], bm, null, u2.prosesIlerleme)[0].kalan], [0, 0]);
+  bekle("hammadde ihtiyacında tamir kuralı DEĞİŞMEDİ (Saya satırı yeni iş 0, işlenen 8)", (() => { const st = [{ id: "m", kategori: "Mamul", recete: [{ hammaddeUrunId: "h", proses: "Saya", miktar: 1, mamulBeden: "Tüm Bedenler", mamulRenk: "Siyah" }] }, { id: "h", ad: "H" }];
+    const r = uretimKalanIhtiyaci({ ...u, renk: "Siyah" }, st).satirlar[0]; return r && r.yeniIs; })(), 0);
+}
+console.log("İ2. Kesim'de 3 teslim (2 sağlam + 1 aynı adıma tamir) — Saya'da hazır 2 (3 değil)");
+{
+  const bm = [{ beden: "40", miktar: 8 }];
+  const u = { id: "t", siparisNo: "T", urunId: "m", adet: 8, bedenMiktarlari: bm, prosesIlerleme: [
+    adim("Kesim", { atamalar: [teslim("k1", { "40": 3 }, { saglam: { "40": 2 }, tamir: [{ beden: "40", miktar: 1, hedefProses: "Kesim" }] })] }), adim("Saya")] };
+  bekle("hazır 2 = İşi Ver'in akan miktarı", [prosesAdimKalani(u, "Saya").hazirAdet, oncekiAdimdanMevcutBedenler(u.prosesIlerleme, 1, bm)["40"]], [2, 2]);
+}
+console.log("İ3. Aynı beden iki satırda (40:5 + 40:3) — toplanır");
+{
+  const u = { id: "d", siparisNo: "D", urunId: "m", renk: "Siyah", adet: 8, bedenMiktarlari: [{ beden: "40", miktar: 5 }, { beden: "40", miktar: 3 }], prosesIlerleme: [adim("Kesim")] };
+  const st = [{ id: "m", kategori: "Mamul", recete: [{ hammaddeUrunId: "h", proses: "Kesim", miktar: 1, mamulBeden: "Tüm Bedenler", mamulRenk: "Siyah" }] }, { id: "h", ad: "H" }];
+  const r = uretimKalanIhtiyaci(u, st).satirlar[0];
+  bekle("kuyruk 8, ihtiyaç planlanan 8 / yeni iş 8 (önce 3 ve 6)", [prosesAdimKalani(u, "Kesim").kalan, r.planlanan, r.yeniIs], [8, 8, 8]);
+  const u2 = { ...u, prosesIlerleme: [adim("Kesim", { atamalar: [acikIs("a", { "40": 3 })] })] };
+  bekle("3 verilince kalan 5, açık iş 3 bir kez sayılır", [prosesAdimKalani(u2, "Kesim").kalan, uretimKalanIhtiyaci(u2, st).satirlar[0].acikIs], [5, 3]);
 }
 
 console.log("Eski (beden dağılımı olmayan) emir — eski kural korunur");
