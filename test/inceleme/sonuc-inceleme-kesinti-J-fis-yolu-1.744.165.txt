@@ -1,0 +1,27 @@
+# ekran-yanit-kaybi.js J · fiş defteri yolu (FISYOLU=1, fis_kes) · IZ=1 · istemci 1.744.165 (th 49781fb) · yerel PostgreSQL · 5 Aralık 2026 · çıkış 0
+
+J başlangıç: {"teslim":0,"stok_hareket":0,"iscilik":0,"ana_satir":"Kesim/false/false","bot_surum":2,"atama_toplam":1} · uretim {"surum":1,"not_metni":null,"yz":null}
+
+■ J1 · K1 teslim; PATCH uretim işlendi, yanıt kayboldu, araya B cihazı girdi
+  sunucu K1: {"teslim":1,"stok_hareket":5,"iscilik":1,"ana_satir":"Tamamlandı/true/true","bot_surum":2,"atama_toplam":1}
+  yerel K1: atama 1 (teslim 1) · mamul hareketi 5 · işçilik 1 · bekleyen defter [] · kayıt defteri []
+  barkod günlüğü: K1 · Kesim · 8 çift teslim edildi ‖ Hassas Usta girdi
+  KİMLİK K1: sunucu stk_hareket [hrk-mxaj88mx-0wxz,hrk-mxaj88mx-5u65,hrk-mxaj88mx-laji,hrk-mxaj88mx-rqss,hrk-mxaj88mx-vi6b] · uretim_atamalari [th-k1-a✓] · car_hareket [hrk-mxaj88mx-yb3c] · yerel mamul hareketleri [hrk-mxaj88mx-5u65,hrk-mxaj88mx-0wxz,hrk-mxaj88mx-laji,hrk-mxaj88mx-rqss,hrk-mxaj88mx-vi6b]
+  yazma istekleri: → POST rpc/fis_kes kayıtlar=[hrk-mxaj88mx-5u65,hrk-mxaj88mx-0wxz,hrk-mxaj88mx-laji,hrk-mxaj88mx-rqss,hrk-mxaj88mx-vi6b,hrk-mxaj88mx-yb3c,th-k1-a] · POST rpc/fis_kes 200 · → PATCH uretim hedef=th-k1 koşul surum=1 yeni surum=2 kayıtlar=[th-k1] · [YANIT KAYBI] PATCH uretim sunucuda 200 [{"id":"th-k1","siparis_no":"K1","urun_id":"ekr-bot","asama" · [B CİHAZI] {"surum":3,"not_metni":"B cihazı notu","yz":"yz-cihazB"} · PATCH uretim DÜŞTÜ · → PATCH uretim hedef=th-k1 koşul surum=1 yeni surum=2 kayıtlar=[th-k1] · PATCH uretim 200
+  uretim satırı: {"surum":3,"not_metni":"B cihazı notu","yz":"yz-cihazB"}
+
+■ J2 · 80 sn sonra (yoklama + dakikalık gönderim)
+  sunucu K1: {"teslim":1,"stok_hareket":5,"iscilik":1,"ana_satir":"Tamamlandı/true/true","bot_surum":2,"atama_toplam":1}
+  yerel K1: atama 1 (teslim 1) · mamul hareketi 5 · işçilik 1 · bekleyen defter [] · kayıt defteri []
+  barkod günlüğü: K1 · Kesim · 8 çift teslim edildi ‖ Hassas Usta girdi
+  KİMLİK K1: sunucu stk_hareket [hrk-mxaj88mx-0wxz,hrk-mxaj88mx-5u65,hrk-mxaj88mx-laji,hrk-mxaj88mx-rqss,hrk-mxaj88mx-vi6b] · uretim_atamalari [th-k1-a✓] · car_hareket [hrk-mxaj88mx-yb3c] · yerel mamul hareketleri [hrk-mxaj88mx-5u65,hrk-mxaj88mx-0wxz,hrk-mxaj88mx-laji,hrk-mxaj88mx-rqss,hrk-mxaj88mx-vi6b]
+  yazma istekleri: yok
+  uretim satırı: {"surum":3,"not_metni":"B cihazı notu","yz":"yz-cihazB"}
+
+■ J3 · kullanıcı K1'i yeniden okuttu
+  sunucu K1: {"teslim":1,"stok_hareket":5,"iscilik":1,"ana_satir":"Tamamlandı/true/true","bot_surum":2,"atama_toplam":1}
+  yerel K1: atama 1 (teslim 1) · mamul hareketi 5 · işçilik 1 · bekleyen defter [] · kayıt defteri []
+  barkod günlüğü: K1: bütün prosesler bitmiş ‖ K1 · Kesim · 8 çift teslim edildi ‖ Hassas Usta girdi
+  KİMLİK K1: sunucu stk_hareket [hrk-mxaj88mx-0wxz,hrk-mxaj88mx-5u65,hrk-mxaj88mx-laji,hrk-mxaj88mx-rqss,hrk-mxaj88mx-vi6b] · uretim_atamalari [th-k1-a✓] · car_hareket [hrk-mxaj88mx-yb3c] · yerel mamul hareketleri [hrk-mxaj88mx-5u65,hrk-mxaj88mx-0wxz,hrk-mxaj88mx-laji,hrk-mxaj88mx-rqss,hrk-mxaj88mx-vi6b]
+  yazma istekleri: yok
+  uretim satırı: {"surum":3,"not_metni":"B cihazı notu","yz":"yz-cihazB"}

@@ -340,9 +340,15 @@ async function _anaKayitlariYaz(y) {
   });
 
   if (yeniler.length > 0) {
-    await supabasePostParcali(tablo, yeniler.map((k) => (
-      surumDesteklenmiyor ? sema.satir(k) : { ...sema.satir(k), surum: 1 }
-    )));
+    // Yeni kayıt da ön kaydındaki yazım kimliğini taşır (v1.744.172, D1; 025 `bekleyenSurumleriUygula`): POST işlenip sayfa kapandıysa
+    // açılıştaki yeniden gönderim kendi kaydımızı kimlikten tanır.
+    await supabasePostParcali(tablo, yeniler.map((k) => {
+      if (surumDesteklenmiyor) return sema.satir(k);
+      const g = { ...sema.satir(k), surum: 1 };
+      const on = YAZIM_KIMLIGI_TABLOLARI.has(tablo) ? yazimKaydiAl(tablo, k.id) : null;
+      if (on && on.yeni && on.yz) g.ek = { ...(g.ek || {}), [YAZIM_KIMLIK_ALANI]: on.yz };
+      return g;
+    }));
     if (!surumDesteklenmiyor) yeniler.forEach((k) => surumMap.set(k.id, 1));
   }
 
@@ -355,33 +361,57 @@ async function _anaKayitlariYaz(y) {
       const beklenen = surumMap.get(k.id);
       // YAZIM KİMLİĞİ (v1.744.165, 025): aynı kayıt aynı beklenen sürümle yeniden gönderiliyorsa (yanıtı kaybolan istek, sayfa yenilemesi,
       // bekleyen defter) ÖNCEKİ kimlik kullanılır — kendi yazmamız ancak öyle tanınır. Kimlik istekten ÖNCE kalıcı depoya yazılır.
-      const onceki = typeof yazimKaydiAl === "function" ? yazimKaydiAl(tablo, k.id) : null;
-      const yz = onceki && Number(onceki.beklenen) === Number(beklenen) && onceki.yz ? onceki.yz : yazimKimligiUret();
-      yazimKaydiYaz(tablo, k.id, { beklenen, yz, zaman: Date.now() });
-      const govde = { ...sema.satir(k), surum: beklenen + 1 };
-      if (YAZIM_KIMLIGI_TABLOLARI.has(tablo)) govde.ek = { ...(govde.ek || {}), [YAZIM_KIMLIK_ALANI]: yz };
-      const donen = await supabaseIstek(
-        `${tablo}?id=eq.${pgKimlik(k.id)}&surum=eq.${beklenen}&select=id`,
-        {
-          method: "PATCH",
-          headers: { Prefer: "return=representation" },
-          body: JSON.stringify(govde),
-        }
-      );
+      // ÖN KAYIT (v1.744.172, D1): kimlik + beklenen sürüm + gönderilecek içeriğin özü zarf ağa çıkmadan yazıldı (`_yazmaOnKaydi`); burada
+      // yalnız okunur. Ön kayıt yoksa (sürüm sonradan geldi) aynı kural burada uygulanır.
+      const govdeTaban = sema.satir(k);
+      const oz = yazimOzu(govdeTaban);
+      const onceki = yazimKaydiAl(tablo, k.id);
+      // Yeni kaydın ön kaydı "beklenen 0" taşır (POST sürüm 1 yazar; açılışta sürüm 0 konur — 025 `bekleyenSurumleriUygula`): o da aynı denemedir.
+      // ÖZSÜZ KAYIT AYNI DENEME SAYILMAZ (v1.744.172, bağımsız inceleme 6): 1.744.165'ten kalan yazım kaydında öz yok — o kimlikle sunucuya
+      // hangi içeriğin gittiği bilinmez; "kendi" kararı yeni değişikliği gönderilmiş sayardı (sessiz kayıp). Yeni kimlik üretilir: eski
+      // yazma işlendiyse sonuç gerçek çakışmadır (görünür, inceleme), ezme ve kayıp yok.
+      const ayniDeneme = !!(onceki && Number(onceki.beklenen) === Number(beklenen) && onceki.yz && onceki.oz);
+      const yz = ayniDeneme ? onceki.yz : yazimKimligiUret();
+      // Öz: bu kimlikle sunucuya İLK giden içerik (D2) — aynı kimliğin yeniden kullanımında değiştirilmez; sunucuda hangisi varsa o.
+      const gidenOz = ayniDeneme ? onceki.oz : oz;
+      if (!ayniDeneme) yazimKaydiYaz(tablo, k.id, { beklenen, yz, oz: gidenOz, zaman: Date.now() });
+      const patchGonder = (kosul, kimlik) => {
+        const govde = { ...govdeTaban, surum: kosul + 1 };
+        if (YAZIM_KIMLIGI_TABLOLARI.has(tablo)) govde.ek = { ...(govde.ek || {}), [YAZIM_KIMLIK_ALANI]: kimlik };
+        return supabaseIstek(`${tablo}?id=eq.${pgKimlik(k.id)}&surum=eq.${kosul}&select=id`,
+          { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify(govde) })
+          .then((donen) => ({ donen, govde }));
+      };
+      const { donen, govde } = await patchGonder(beklenen, yz);
       // Sıfır satır döndüyse koşul tutmadı. Bu "başkası değiştirdi" DEMEK DEĞİL (v1.744.165, B1): kendi yazmamızın yanıtı kaybolup 030
       // isteği yeniden denediyse de 0 satır döner. Sunucuya sorulur (`yazimSonucunuSor`): kendi yazmamızsa sürüm benimsenir ve zarf
       // DEVAM EDER (alt kayıtlar kimliğe göre upsert — tekrar çift kayıt üretmez); değilse gerçek çakışma.
       if (Array.isArray(donen) && donen.length === 0) {
         const karar = await yazimSonucunuSor(tablo, sema, k, beklenen, yz, govde);
-        if (karar.kendi) {
+        if (karar.kendi && gidenOz !== oz) {
+          // KENDİ YAZMAMIZ AMA İÇERİK DEĞİŞMİŞ (v1.744.172, D2): sunucudaki satır bu kimlikle ÖNCEKİ içeriği taşıyor; yeni değişiklik
+          // gönderilmiş sayılmaz. Sunucunun sürümü koşul olarak, YENİ kimlikle bir kez daha yazılır. Arada başka cihaz yazdıysa bu da 0 satır
+          // alır ve sunucuya yine sorulur: yeni kimlik bizimse (yanıt kaybı) benimsenir, değilse gerçek çakışmadır — ezme yok.
+          const yz2 = yazimKimligiUret();
+          yazimKaydiYaz(tablo, k.id, { beklenen: Number(karar.sunucu), yz: yz2, oz, zaman: Date.now() });
+          const ikinci = await patchGonder(Number(karar.sunucu), yz2);
+          if (Array.isArray(ikinci.donen) && ikinci.donen.length === 0) {
+            const karar2 = await yazimSonucunuSor(tablo, sema, k, Number(karar.sunucu), yz2, ikinci.govde);
+            if (karar2.kendi) surumMap.set(k.id, karar2.sunucu);
+            else cakisanlar.push({ id: k.id, sunucu: karar2.sunucu, okundu: karar2.okundu, beklenen: Number(karar.sunucu) });
+          } else surumMap.set(k.id, Number(karar.sunucu) + 1);
+          gunlukYaz(`Kendi yazmamız sunucuda, içerik değişmiş: ${tablo} ${k.id} — yeni değişiklik ayrıca yazıldı (sürüm ${karar.sunucu})`, "veri",
+            { tablo, id: k.id, beklenen, sunucu: karar.sunucu });
+        } else if (karar.kendi) {
           surumMap.set(k.id, karar.sunucu);
-          yazimKaydiYaz(tablo, k.id, null);
           gunlukYaz(`Yanıtı kaybolan yazma tanındı: ${tablo} ${k.id} (sürüm ${beklenen} → ${karar.sunucu}, yazım kimliği aynı) — çakışma sayılmadı`, "veri",
             { tablo, id: k.id, beklenen, sunucu: karar.sunucu });
         } else cakisanlar.push({ id: k.id, sunucu: karar.sunucu, okundu: karar.okundu, beklenen });
       } else {
         surumMap.set(k.id, beklenen + 1);
-        yazimKaydiYaz(tablo, k.id, null);
+        // Sunucuda artık bu içerik var: öz güncellenir (aynı kimlikle değişmiş içerik gönderildiyse yeniden yazma gereksiz tetiklenmesin).
+        // Kayıt SİLİNMEZ (D1): zarfın alt kayıtları bitmeden sayfa kapanırsa açılıştaki yeniden gönderim beklenen sürümü ve kimliği bulmalı.
+        yazimKaydiYaz(tablo, k.id, { beklenen, yz, oz, zaman: Date.now() });
       }
     }));
   }
@@ -426,7 +456,23 @@ async function _anaKayitlariYaz(y) {
     // öteki bütün kayıtlarını durdururdu. Bu kayıt "inceleme gerekiyor"a alınır (030; yerel hâli yedeklenir, kullanıcı şeritten bırakır
     // ya da yeniden dener): 040 ayıklaması onu (ve alt kayıtlarını) paketten çıkarır, öteki değişiklikler gider. Kalıcı ret yolu
     // (`tabloYaz`) bunu yapar — o yüzden aynı biçimde hata atılır. Ezme yok, sessiz kayıp yok.
-    const defter = typeof bekleyenKayitlariOku === "function" ? bekleyenKayitlariOku()[tablo] : null;
+    // Ön kayıt geri (v1.744.172, D1): defter bu zarftan ÖNCEKİ hâline döner, çakışmayan kayıtlar (ana satırı yazıldı, alt kayıtları
+    // gitmedi) yeniden eklenir — sayfa kapansa da tamamlanırlar. Çakışan kayıt bayat yerel hâldir: deftere girmez (yeniden gönderim
+    // başkasının değişikliğinin üstüne giderdi). "Bekleyen" sınaması da ön kayda değil ÖNCEKİ deftere bakar (yoksa her çakışma
+    // bekleyen sayılırdı).
+    const defter = y.oncekiDefter !== undefined ? y.oncekiDefter : bekleyenKayitlariOku()[tablo];
+    if (y.onKayitYapildi) {
+      bekleyenDefterTablosunuKur(tablo, defter ? JSON.parse(JSON.stringify(defter)) : null);
+      const { fark: kalanFark, cocukFarklari: kalanCocuk } = farktanCikar(tablo, fark, y.cocukFarklari, new Set(idler.map(String)));
+      // BOŞ GİRDİ KALMAZ (bağımsız inceleme 1 — kritik): tek kayıtlık yazma çakışınca kalan fark boştur; `bekleyenKayitEkle` boş da olsa
+      // tablo girdisi yazardı → 100 yoklaması alanı her turda erteler (ekran / sürüm buluta dönmez, tablo kilitlenir), yenilemede 090 onu
+      // "yarım kalan yazma" sayıp yerel tabloyu kazandırırdı (başka cihazın değişikliği ezilirdi). 025 `bekleyenKayitEkle` artık boş
+      // girdi yazmaz; "uçuşta" işareti de yalnız gönderilecek kayıt kaldıysa durur.
+      // ZARFTA KALAN YOK (bağımsız inceleme 2. tur B): zarf bir işlemdir (fiş: stok + cari); öteki tabloların ön kaydı geri alınırken
+      // (`_zarfUygula`) bu tablonun çakışmayan kayıtları tek başına tamamlanırsa yarım işlem doğardı. Defter yalnız önceki hâline döner.
+      if (!y.zarfta) bekleyenKayitEkle(tablo, kalanFark, kalanCocuk);
+      ucustaIsaretle(tablo, !y.zarfta && !!bekleyenKayitlariOku()[tablo] && farkDoluMu(kalanFark, kalanCocuk));
+    }
     const bekleyenCakisan = cakisanlar.find((c) => c.okundu && c.sunucu != null && defter && defter.ana && defter.ana[String(c.id)] === "yaz");
     if (bekleyenCakisan) {
       gunlukYaz(`Bekleyen kayıt sunucuda başka cihazda değişmiş: ${tablo} ${bekleyenCakisan.id} — inceleme gerekiyor (üzerine yazılmadı)`, "guvenlik",
@@ -493,17 +539,74 @@ async function _silinenAnaKayitlariYaz(y) {
   }
 }
 
+// ÖN KAYIT (v1.744.172, D1 — kesinti doğrulaması K, 171). Kullanıcı (5 Aralık): "İşlem, ilk ağ isteğinden önce kalıcı bekleyen deftere
+// yazılsın. Tarayıcı kapanıp açılınca eksik parçalar aynı işlem kimliğiyle tamamlansın."
+// SORUN (ölçüldü, K): defter yalnız yazma DÜŞÜNCE (`_yazmaDustu`) dolduruluyordu. Ana satır yazılıp alt kayıtlar gitmeden sekme kapanırsa
+// hata yakalanmıyor, defter boş kalıyordu; açılışta fark tabanı buluttan kurulunca ana satır "gitti" sayılıyor, alt kayıtlar hiç
+// gönderilmiyordu (sunucuda üretim Tamamlandı, stok hareketi yok). Yazım kaydı da her PATCH'ten sonra siliniyordu: yeniden gönderim
+// beklenen sürümü bilmeden bulut sürümüyle (başkasının değişikliğinin üstüne) gidebilirdi.
+// ÇÖZÜM: zarf ağa çıkmadan bütün ana / alt kayıt kimlikleri deftere, sürümü bilinen (ya da yeni) her ana kaydın beklenen sürümü, yazım
+// kimliği ve içerik özü yazım kayıtlarına yazılır. Başarılı sonda (`_yazmaBitti`) ikisi birlikte silinir; düşünce kalır; gerçek çakışmada
+// çakışan kayıtlarınki geri alınır. Açılışta (090) defterdeki kayıtlar tabandan düşer, sürüm ön kayıttan konur (025
+// `bekleyenSurumleriUygula`): sunucuda kendi yazmamız varsa kimlikten tanınır ve eksik alt kayıtlar gönderilir (kimliğe göre upsert, çift
+// kayıt yok), başka cihaz değiştirmişse çakışmadır (kayıt incelemeye, ezme yok).
+function _yazmaOnKaydi(y) {
+  const { tablo, sema, fark, cocukFarklari } = y;
+  y.oncekiDefter = bekleyenDefterTablosu(tablo);
+  const anaVar = fark.eklenen.length + fark.guncellenen.length + fark.silinen.length > 0;
+  const cocukVar = (cocukFarklari || []).some(({ cFark }) => cFark.eklenen.length + cFark.guncellenen.length + (cFark.silinen || []).length > 0);
+  if (!anaVar && !cocukVar) return;
+  bekleyenKayitEkle(tablo, fark, cocukFarklari);
+  y.onKayitYapildi = true;
+  ucustaIsaretle(tablo, true);
+  if (surumDesteklenmiyor) return;
+  const surumMap = _surumler[tablo] || new Map();
+  const kimlikli = YAZIM_KIMLIGI_TABLOLARI.has(tablo);
+  [...fark.eklenen, ...fark.guncellenen].forEach((k) => {
+    if (!k || k.id === undefined) return;
+    const onceki = yazimKaydiAl(tablo, k.id);
+    if (surumMap.has(k.id)) {
+      const beklenen = surumMap.get(k.id);
+      if (onceki && Number(onceki.beklenen) === Number(beklenen) && onceki.yz && onceki.oz) return;   // aynı deneme: kimlik ve öz korunur
+      yazimKaydiYaz(tablo, k.id, { beklenen, yz: yazimKimligiUret(), oz: yazimOzu(sema.satir(k)), zaman: Date.now() });
+    } else if (kimlikli) {
+      if (onceki && onceki.yeni && onceki.yz && onceki.oz) return;
+      yazimKaydiYaz(tablo, k.id, { beklenen: 0, yeni: true, yz: yazimKimligiUret(), oz: yazimOzu(sema.satir(k)), zaman: Date.now() });
+    }
+  });
+}
+// Saf: farktan (ana ve alt) verilen ana kayıt kimliklerini ve onlara bağlı alt kayıtları çıkarır.
+function farktanCikar(tablo, fark, cocukFarklari, haric) {
+  const ebeveynAlan = { urunler: "urun_id", cariler: "cari_id", siparisler: "siparis_id", uretim: "uretim_id" }[tablo];
+  const disari = (k) => !!k && (haric.has(String(k.id)) || (ebeveynAlan && k[ebeveynAlan] != null && haric.has(String(k[ebeveynAlan]))));
+  const suz = (f) => ({ ...f, eklenen: (f.eklenen || []).filter((k) => !disari(k)), guncellenen: (f.guncellenen || []).filter((k) => !disari(k)),
+    silinen: (f.silinen || []).filter((id) => !haric.has(String(id))), silinenKayitlar: (f.silinenKayitlar || []).filter((k) => !disari(k)) });
+  return { fark: suz(fark), cocukFarklari: (cocukFarklari || []).map(({ cocuk, cFark }) => ({ cocuk, cFark: suz(cFark) })) };
+}
+
 // Yazma düştü: bellek geri, gönderilemeyenler kalıcı deftere (hata yukarı gider; tabloYaz bekleyen şeridini açar).
-function _yazmaDustu(y) {
+function _yazmaDustu(y, e) {
   // Kural provası (v1.742.0, 038 eskiYolKaydinaYaz): düşen yazmanın farkı da kaydedilir — test ortamında bulut okunmadığı için
   // eski yol yazmaları köprüye varmadan buraya düşüyor. Yalnız test açar; hesap saf (v2KopruYuku).
   if (typeof window !== "undefined" && Array.isArray(window.__eskiYolKaydi)) { try { eskiYolKaydinaYaz([v2KopruYuku(y)].filter(Boolean), true); } catch (e) { /* */ } }
   y.bellegiGeriAl();
   bekleyenKayitEkle(y.tablo, y.fark, y.cocukFarklari);
+  // Yazma SONUÇLANDI (düştü): uçuş işareti kalkar — açılışta "yerel kazanır" kararını artık tablo düzeyindeki bekleyen yazma defteri (030,
+  // `tabloYaz` hata yolu) verir. O yol eksik yükleme kilidinde bilerek yazmaz (eksik hâl yerel esas sayılmasın); 090 da onu çiğnemez
+  // (bağımsız inceleme 3).
+  // KALICI RETTE İŞARET KALIR (v1.744.172, açık madde 2D — kullanıcı: "veri kaybı ihtimali varsa kapat"): kalıcı retten sonra 030 hata yolu
+  // reddedilen satırı incelemeye alıp AYNI tabloyu hemen yeniden gönderir; satır bilinmiyorsa / tur sınırı dolduysa tablo inceleme kaydı olur
+  // (030 defteri). İşaret burada inerse yeniden gönderimin ön kaydına kadar ne işaret ne 030 kaydı kalırdı: o aralıkta sekme kapanırsa
+  // açılışta tablo buluttan gelir, gönderilmemiş değişiklikler kaybolurdu. İşaret kalınca açılış 090 onu yazma defterine alır (030 inceleme
+  // kaydı varsa almaz) ve reddedilen satır incelemede olduğu için yeniden gönderime girmez.
+  ucustaIsaretle(y.tablo, !!(e && e.kaliciRet && !(e.tablo && e.tablo !== y.tablo)));
 }
 // Hepsi gitti: defterdeki önceki bekleyenler de bu yazmayla gönderildi (tabanda yoklardı); yazma sonrası doğrulama.
 async function _yazmaBitti(y) {
   bekleyenKayitTemizle(y.tablo);
+  ucustaIsaretle(y.tablo, false);
+  // Yazım kayıtları zarfın SONUNDA temizlenir (v1.744.172, D1) — tablo kuyruğu sıralı, defterle aynı kapsam.
+  yazimKayitlariniTemizle(y.tablo);
   await yazmayiDogrula(y.tablo, y.sema, y.sayim, y.cocukFarklari);
   return y.sayim;
 }
@@ -522,6 +625,7 @@ async function _tabloEsitleUygula(tablo, kayitlar, secenek = {}) {
     // Sunucu ayarı (v2 bayrakları) okunamadıysa ağa çıkılmaz (v1.730.1, 045 `v2AyarYazmaEngeli`): eski yola gitse alt satırlar
     // görünüme / kapalı tabloya yazılamaz, yazma yarım kalırdı. Hazırlıktan SONRA atılır ki düşen yazmanın iki koruması işlesin
     // (v1.556 "Jut"): fark belleği geri alınır, değişen kayıtlar bekleyen kayıt defterine yazılır.
+    _yazmaOnKaydi(y);
     const ayarEngeli = typeof v2AyarYazmaEngeli === "function" ? v2AyarYazmaEngeli(tablo) : null;
     if (ayarEngeli) throw ayarEngeli;
     const cakisma = await _anaKayitlariYaz(y);
@@ -529,7 +633,7 @@ async function _tabloEsitleUygula(tablo, kayitlar, secenek = {}) {
     await _altKayitlariYaz(y);
     await _silinenAnaKayitlariYaz(y);
   } catch (e) {
-    _yazmaDustu(y);
+    _yazmaDustu(y, e);
     throw e;
   }
   return _yazmaBitti(y);
@@ -574,6 +678,9 @@ async function _zarfUygula(isler) {
   const sonuclar = {};
   try {
     // Sunucu ayarı okunamadıysa ağa çıkılmaz (bkz. _tabloEsitleUygula) — zarfın hiçbir tablosu; hepsi bekleyen deftere.
+    // Kasa & Banka köprüsü `hazir`'da değil (TABLO_SEMA dışı) ama zarfın bir parçası: kasa + cari zarfı da zarftır (inceleme 3. tur).
+    hazir.forEach((y) => { y.zarfta = hazir.length + ozelKopruler.length > 1; });
+    hazir.forEach(_yazmaOnKaydi);   // ön kayıt (D1): zarfın bütün tabloları ağa çıkmadan
     for (const y of hazir) {
       const ayarEngeli = typeof v2AyarYazmaEngeli === "function" ? v2AyarYazmaEngeli(y.tablo) : null;
       if (ayarEngeli) throw ayarEngeli;
@@ -584,6 +691,11 @@ async function _zarfUygula(isler) {
         // Bir tablo bayat: zarfın hiçbir alt kaydı yazılmaz. Öteki tabloların belleği de geri — sonraki yazma
         // (yenilemeden sonra) hepsini yeniden gönderir.
         hazir.forEach((x) => { if (x !== y) x.bellegiGeriAl(); });
+        // ÖTEKİ TABLOLARIN ÖN KAYDI GERİ (v1.744.172, bağımsız inceleme 2): zarf bir işlemdir (fiş: stok + cari). Ön kayıt kalırsa yenilemeden
+        // sonra 090 onları "yarım kalan yazma" sayıp TEK BAŞINA gönderirdi (cari hareketi var, stok tarafı yok). Önceki davranış korunur:
+        // defter zarftan önceki hâline döner, kullanıcı çakışmayı çözünce işlem bütün olarak yeniden yapılır. (Çakışan tablodan ÖNCE ana
+        // satırı yazılmış tablo sunucuda yazılı kalır — 171 §3 #3, eski davranış, belgelendi.)
+        hazir.forEach((x) => { if (x !== y && x.onKayitYapildi) { bekleyenDefterTablosunuKur(x.tablo, x.oncekiDefter); ucustaIsaretle(x.tablo, false); } });
         hazir.forEach((x) => { sonuclar[x.tablo] = cakisma; });
         if (ozelKopruler.length) sonuclar.muhasebe = cakisma;
         return sonuclar;
@@ -598,7 +710,7 @@ async function _zarfUygula(isler) {
     if (kopruler.length) await v2KopruGonder(kopruler);
     for (const y of hazir) await _silinenAnaKayitlariYaz(y);
   } catch (e) {
-    hazir.forEach(_yazmaDustu);
+    hazir.forEach((y) => _yazmaDustu(y, e));
     throw e;
   }
   for (const y of hazir) sonuclar[y.tablo] = await _yazmaBitti(y);

@@ -22,741 +22,741 @@
   {
     "dosya": "010-stokdurumu.jsx",
     "bas": 1059,
-    "son": 1735
+    "son": 1717
   },
   {
     "dosya": "012-stok-turetme.jsx",
-    "bas": 1736,
-    "son": 1947
+    "bas": 1718,
+    "son": 1929
   },
   {
     "dosya": "013-ad-duzen.jsx",
-    "bas": 1948,
-    "son": 2094
+    "bas": 1930,
+    "son": 2076
   },
   {
     "dosya": "013-karsilanan.jsx",
-    "bas": 2095,
-    "son": 2160
+    "bas": 2077,
+    "son": 2142
   },
   {
     "dosya": "015-sabitler.jsx",
-    "bas": 2161,
-    "son": 4586
+    "bas": 2143,
+    "son": 4568
   },
   {
     "dosya": "020-rezervasyon.jsx",
-    "bas": 4587,
-    "son": 4989
+    "bas": 4569,
+    "son": 4954
   },
   {
     "dosya": "025-veri-fark.jsx",
-    "bas": 4990,
-    "son": 5572
+    "bas": 4955,
+    "son": 5657
   },
   {
     "dosya": "030-supabase.jsx",
-    "bas": 5573,
-    "son": 6635
+    "bas": 5658,
+    "son": 6720
   },
   {
     "dosya": "032-firma.jsx",
-    "bas": 6636,
-    "son": 6958
+    "bas": 6721,
+    "son": 7046
   },
   {
     "dosya": "033-kurulum-sihirbazi.jsx",
-    "bas": 6959,
-    "son": 7192
+    "bas": 7047,
+    "son": 7280
   },
   {
     "dosya": "034-demo-firma.jsx",
-    "bas": 7193,
-    "son": 7360
+    "bas": 7281,
+    "son": 7448
   },
   {
     "dosya": "035-sema.jsx",
-    "bas": 7361,
-    "son": 7685
+    "bas": 7449,
+    "son": 7773
   },
   {
     "dosya": "038-stok-v2-kopru.jsx",
-    "bas": 7686,
-    "son": 8450
+    "bas": 7774,
+    "son": 8538
   },
   {
     "dosya": "040-esitle.jsx",
-    "bas": 8451,
-    "son": 9354
+    "bas": 8539,
+    "son": 9554
   },
   {
     "dosya": "045-oku.jsx",
-    "bas": 9355,
-    "son": 10128
+    "bas": 9555,
+    "son": 10328
   },
   {
     "dosya": "046-renk-ad-eslesme.jsx",
-    "bas": 10129,
-    "son": 10175
+    "bas": 10329,
+    "son": 10375
   },
   {
     "dosya": "047-degisiklik.jsx",
-    "bas": 10176,
-    "son": 10380
+    "bas": 10376,
+    "son": 10580
   },
   {
     "dosya": "048-kullanici-damga.jsx",
-    "bas": 10381,
-    "son": 10436
+    "bas": 10581,
+    "son": 10636
   },
   {
     "dosya": "050-tarih-proses.jsx",
-    "bas": 10437,
-    "son": 10769
+    "bas": 10637,
+    "son": 10969
   },
   {
     "dosya": "055-recete.jsx",
-    "bas": 10770,
-    "son": 11969
-  },
-  {
-    "dosya": "056-ihtiyac-cekirdek.jsx",
-    "bas": 11970,
-    "son": 12543
+    "bas": 10970,
+    "son": 12192
   },
   {
     "dosya": "057-hammadde-yapi.jsx",
-    "bas": 12544,
-    "son": 12862
+    "bas": 12193,
+    "son": 12511
   },
   {
     "dosya": "060-depo.jsx",
-    "bas": 12863,
-    "son": 13149
+    "bas": 12512,
+    "son": 12799
   },
   {
     "dosya": "062-gorsel-depo.jsx",
-    "bas": 13150,
-    "son": 13308
+    "bas": 12800,
+    "son": 12958
   },
   {
     "dosya": "065-giris.jsx",
-    "bas": 13309,
-    "son": 13543
+    "bas": 12959,
+    "son": 13193
   },
   {
     "dosya": "070-ihtiyacmatrisi.jsx",
-    "bas": 13544,
-    "son": 13812
+    "bas": 13194,
+    "son": 13462
   },
   {
     "dosya": "074-urun-kimlik.jsx",
-    "bas": 13813,
-    "son": 13869
+    "bas": 13463,
+    "son": 13519
   },
   {
     "dosya": "075-fis-ortak.jsx",
-    "bas": 13870,
-    "son": 15016
+    "bas": 13520,
+    "son": 14666
   },
   {
     "dosya": "075-onay.jsx",
-    "bas": 15017,
-    "son": 15106
+    "bas": 14667,
+    "son": 14756
   },
   {
     "dosya": "076-acilis-fisi.jsx",
-    "bas": 15107,
-    "son": 15199
+    "bas": 14757,
+    "son": 14849
   },
   {
     "dosya": "076-uretim-sil.jsx",
-    "bas": 15200,
-    "son": 15549
+    "bas": 14850,
+    "son": 15199
   },
   {
     "dosya": "077-alis-ortalama.jsx",
-    "bas": 15550,
-    "son": 15689
+    "bas": 15200,
+    "son": 15339
   },
   {
     "dosya": "077-barkod.jsx",
-    "bas": 15690,
-    "son": 16467
+    "bas": 15340,
+    "son": 16117
   },
   {
     "dosya": "077-cop.jsx",
-    "bas": 16468,
-    "son": 16792
+    "bas": 16118,
+    "son": 16442
   },
   {
     "dosya": "077-fisdefter.jsx",
-    "bas": 16793,
-    "son": 17022
+    "bas": 16443,
+    "son": 16672
   },
   {
     "dosya": "077-kdv.jsx",
-    "bas": 17023,
-    "son": 17101
+    "bas": 16673,
+    "son": 16751
   },
   {
     "dosya": "077-vergino.jsx",
-    "bas": 17102,
-    "son": 17190
+    "bas": 16752,
+    "son": 16840
   },
   {
     "dosya": "078-bulut-sayim.jsx",
-    "bas": 17191,
-    "son": 17514
+    "bas": 16841,
+    "son": 17164
   },
   {
     "dosya": "078-fis-kes.jsx",
-    "bas": 17515,
-    "son": 18008
+    "bas": 17165,
+    "son": 17696
   },
   {
     "dosya": "078-fisyaz.jsx",
-    "bas": 18009,
-    "son": 18364
+    "bas": 17697,
+    "son": 18052
   },
   {
     "dosya": "078-planlama.jsx",
-    "bas": 18365,
-    "son": 18815
+    "bas": 18053,
+    "son": 18499
   },
   {
     "dosya": "079-fisgerial.jsx",
-    "bas": 18816,
-    "son": 19287
+    "bas": 18500,
+    "son": 18971
   },
   {
     "dosya": "079-uretim-teslim.jsx",
-    "bas": 19288,
-    "son": 20386
+    "bas": 18972,
+    "son": 20292
   },
   {
     "dosya": "080-efatura.jsx",
-    "bas": 20387,
-    "son": 20717
+    "bas": 20293,
+    "son": 20623
   },
   {
     "dosya": "080-proses-ver.jsx",
-    "bas": 20718,
-    "son": 21278
+    "bas": 20624,
+    "son": 21260
   },
   {
     "dosya": "081-siparis-teslim.jsx",
-    "bas": 21279,
-    "son": 21614
+    "bas": 21261,
+    "son": 21596
   },
   {
     "dosya": "082-ad-degistir.jsx",
-    "bas": 21615,
-    "son": 21995
+    "bas": 21597,
+    "son": 21977
   },
   {
     "dosya": "083-mamul-renk-kodlama.jsx",
-    "bas": 21996,
-    "son": 22162
+    "bas": 21978,
+    "son": 22144
   },
   {
     "dosya": "084-hurda-telafi.jsx",
-    "bas": 22163,
-    "son": 22225
+    "bas": 22145,
+    "son": 22207
   },
   {
     "dosya": "085-muhasebe-bagi.jsx",
-    "bas": 22226,
-    "son": 22250
+    "bas": 22208,
+    "son": 22232
   },
   {
     "dosya": "086-goc.jsx",
-    "bas": 22251,
-    "son": 22379
+    "bas": 22233,
+    "son": 22361
   },
   {
     "dosya": "087-silme-zinciri.jsx",
-    "bas": 22380,
-    "son": 22608
+    "bas": 22362,
+    "son": 22590
   },
   {
     "dosya": "088-cekler.jsx",
-    "bas": 22609,
-    "son": 22841
+    "bas": 22591,
+    "son": 22823
   },
   {
     "dosya": "088-siparis-iptal.jsx",
-    "bas": 22842,
-    "son": 23107
+    "bas": 22824,
+    "son": 23089
   },
   {
     "dosya": "089-carifisi.jsx",
-    "bas": 23108,
-    "son": 23421
+    "bas": 23090,
+    "son": 23403
   },
   {
     "dosya": "089-kayip-hammadde.jsx",
-    "bas": 23422,
-    "son": 23465
+    "bas": 23404,
+    "son": 23447
   },
   {
     "dosya": "089-tanim-birlestir.jsx",
-    "bas": 23466,
-    "son": 23925
+    "bas": 23448,
+    "son": 23907
   },
   {
     "dosya": "090-yukleme.jsx",
-    "bas": 23926,
-    "son": 24625
+    "bas": 23908,
+    "son": 24628
   },
   {
     "dosya": "091-fisdefter-yaz.jsx",
-    "bas": 24626,
-    "son": 24720
+    "bas": 24629,
+    "son": 24723
   },
   {
     "dosya": "091-tanim-tazele.jsx",
-    "bas": 24721,
-    "son": 24849
+    "bas": 24724,
+    "son": 24852
   },
   {
     "dosya": "092-koliler.jsx",
-    "bas": 24850,
-    "son": 24928
+    "bas": 24853,
+    "son": 24931
   },
   {
     "dosya": "093-yedekleme.jsx",
-    "bas": 24929,
-    "son": 25314
+    "bas": 24932,
+    "son": 25317
   },
   {
     "dosya": "094-yetki.jsx",
-    "bas": 25315,
-    "son": 25458
+    "bas": 25318,
+    "son": 25461
   },
   {
     "dosya": "095-pencereler.jsx",
-    "bas": 25459,
-    "son": 25595
+    "bas": 25462,
+    "son": 25598
+  },
+  {
+    "dosya": "099-sekme-kapisi.jsx",
+    "bas": 25599,
+    "son": 25678
   },
   {
     "dosya": "100-app.jsx",
-    "bas": 25596,
-    "son": 32769
+    "bas": 25679,
+    "son": 32916
   },
   {
     "dosya": "110-navigasyon.jsx",
-    "bas": 32770,
-    "son": 33699
+    "bas": 32917,
+    "son": 33846
   },
   {
     "dosya": "115-tanim-ogeleri.jsx",
-    "bas": 33700,
-    "son": 34424
+    "bas": 33847,
+    "son": 34571
   },
   {
     "dosya": "118-gorsel-eslestirme.jsx",
-    "bas": 34425,
-    "son": 34695
+    "bas": 34572,
+    "son": 34842
   },
   {
     "dosya": "120-gunluk.jsx",
-    "bas": 34696,
-    "son": 34997
+    "bas": 34843,
+    "son": 35144
   },
   {
     "dosya": "125-veridenetimi.jsx",
-    "bas": 34998,
-    "son": 35682
+    "bas": 35145,
+    "son": 35829
   },
   {
     "dosya": "130-tanimlar.jsx",
-    "bas": 35683,
-    "son": 38691
+    "bas": 35830,
+    "son": 38838
   },
   {
     "dosya": "131-siparis-sezon.jsx",
-    "bas": 38692,
-    "son": 38778
+    "bas": 38839,
+    "son": 38925
   },
   {
     "dosya": "132-cop-icerik.jsx",
-    "bas": 38779,
-    "son": 39081
+    "bas": 38926,
+    "son": 39228
   },
   {
     "dosya": "135-tanim-bolumler.jsx",
-    "bas": 39082,
-    "son": 39817
+    "bas": 39229,
+    "son": 39964
   },
   {
     "dosya": "137-surum-gecmisi.jsx",
-    "bas": 39818,
-    "son": 39866
+    "bas": 39965,
+    "son": 40013
   },
   {
     "dosya": "140-asorti.jsx",
-    "bas": 39867,
-    "son": 40335
+    "bas": 40014,
+    "son": 40482
   },
   {
     "dosya": "145-recete-grupla.jsx",
-    "bas": 40336,
-    "son": 40762
+    "bas": 40483,
+    "son": 40909
   },
   {
     "dosya": "150-stok-giris.jsx",
-    "bas": 40763,
-    "son": 40950
+    "bas": 40910,
+    "son": 41097
   },
   {
     "dosya": "152-stok.jsx",
-    "bas": 40951,
-    "son": 44097
+    "bas": 41098,
+    "son": 44244
   },
   {
     "dosya": "155-stok-hucre.jsx",
-    "bas": 44098,
-    "son": 44363
+    "bas": 44245,
+    "son": 44510
   },
   {
     "dosya": "156-maliyet-hesap.jsx",
-    "bas": 44364,
-    "son": 44491
+    "bas": 44511,
+    "son": 44638
   },
   {
     "dosya": "157-fiyat-listesi.jsx",
-    "bas": 44492,
-    "son": 45208
+    "bas": 44639,
+    "son": 45355
   },
   {
     "dosya": "160-urunkarti.jsx",
-    "bas": 45209,
-    "son": 52607
+    "bas": 45356,
+    "son": 52754
   },
   {
     "dosya": "200-cari-sabit.jsx",
-    "bas": 52608,
-    "son": 53965
+    "bas": 52755,
+    "son": 54112
   },
   {
     "dosya": "205-muhasebe.jsx",
-    "bas": 53966,
-    "son": 54561
+    "bas": 54113,
+    "son": 54708
   },
   {
     "dosya": "207-kasa-cari-ortak.jsx",
-    "bas": 54562,
-    "son": 54720
+    "bas": 54709,
+    "son": 54867
   },
   {
     "dosya": "210-hesaplar.jsx",
-    "bas": 54721,
-    "son": 56610
+    "bas": 54868,
+    "son": 56757
   },
   {
     "dosya": "211-kasa-hareketleri.jsx",
-    "bas": 56611,
-    "son": 56765
+    "bas": 56758,
+    "son": 56912
   },
   {
     "dosya": "220-hammadde-alis.jsx",
-    "bas": 56766,
-    "son": 57006
+    "bas": 56913,
+    "son": 57150
   },
   {
     "dosya": "225-kur.jsx",
-    "bas": 57007,
-    "son": 57244
+    "bas": 57151,
+    "son": 57388
   },
   {
     "dosya": "230-mrp.jsx",
-    "bas": 57245,
-    "son": 57764
+    "bas": 57389,
+    "son": 57923
   },
   {
     "dosya": "233-mamul-depo.jsx",
-    "bas": 57765,
-    "son": 58051
+    "bas": 57924,
+    "son": 58203
   },
   {
     "dosya": "234-kamera-okuyucu.jsx",
-    "bas": 58052,
-    "son": 58245
+    "bas": 58204,
+    "son": 58397
   },
   {
     "dosya": "235-hammaddeihtiyac.jsx",
-    "bas": 58246,
-    "son": 59416
+    "bas": 58398,
+    "son": 59488
   },
   {
     "dosya": "236-depo-okut.jsx",
-    "bas": 59417,
-    "son": 59642
+    "bas": 59489,
+    "son": 59714
   },
   {
     "dosya": "237-koli-fis.jsx",
-    "bas": 59643,
-    "son": 59734
+    "bas": 59715,
+    "son": 59806
   },
   {
     "dosya": "238-sevkiyat.jsx",
-    "bas": 59735,
-    "son": 59922
+    "bas": 59807,
+    "son": 59994
   },
   {
     "dosya": "239-sevkiyat-merkezi.jsx",
-    "bas": 59923,
-    "son": 60384
+    "bas": 59995,
+    "son": 60456
   },
   {
     "dosya": "240-planlama-sekme.jsx",
-    "bas": 60385,
-    "son": 60899
+    "bas": 60457,
+    "son": 60971
   },
   {
     "dosya": "245-rapor.jsx",
-    "bas": 60900,
-    "son": 61974
+    "bas": 60972,
+    "son": 62046
   },
   {
     "dosya": "246-uretim-gider-bag.jsx",
-    "bas": 61975,
-    "son": 62295
+    "bas": 62047,
+    "son": 62367
   },
   {
     "dosya": "247-karzarar.jsx",
-    "bas": 62296,
-    "son": 62833
+    "bas": 62368,
+    "son": 62905
   },
   {
     "dosya": "248-finans-rapor.jsx",
-    "bas": 62834,
-    "son": 64153
+    "bas": 62906,
+    "son": 64225
   },
   {
     "dosya": "250-fisler.jsx",
-    "bas": 64154,
-    "son": 64667
+    "bas": 64226,
+    "son": 64739
   },
   {
     "dosya": "255-stokfisi.jsx",
-    "bas": 64668,
-    "son": 66486
+    "bas": 64740,
+    "son": 66558
   },
   {
     "dosya": "260-cari.jsx",
-    "bas": 66487,
-    "son": 68120
+    "bas": 66559,
+    "son": 68192
   },
   {
     "dosya": "262-cari-rapor.jsx",
-    "bas": 68121,
-    "son": 68444
+    "bas": 68193,
+    "son": 68516
   },
   {
     "dosya": "263-mutabakat.jsx",
-    "bas": 68445,
-    "son": 68636
+    "bas": 68517,
+    "son": 68708
   },
   {
     "dosya": "264-gun-sonu.jsx",
-    "bas": 68637,
-    "son": 69178
+    "bas": 68709,
+    "son": 69250
   },
   {
     "dosya": "265-carikart.jsx",
-    "bas": 69179,
-    "son": 71465
+    "bas": 69251,
+    "son": 71537
   },
   {
     "dosya": "266-site-erisim.jsx",
-    "bas": 71466,
-    "son": 72012
+    "bas": 71538,
+    "son": 72084
   },
   {
     "dosya": "267-site-ayarlari.jsx",
-    "bas": 72013,
-    "son": 72354
+    "bas": 72085,
+    "son": 72426
   },
   {
     "dosya": "268-kayit-ceviri.jsx",
-    "bas": 72355,
-    "son": 72672
+    "bas": 72427,
+    "son": 72744
   },
   {
     "dosya": "269-site-bloklar.jsx",
-    "bas": 72673,
-    "son": 72885
+    "bas": 72745,
+    "son": 72957
   },
   {
     "dosya": "270-miktar.jsx",
-    "bas": 72886,
-    "son": 73011
+    "bas": 72958,
+    "son": 73083
   },
   {
     "dosya": "271-kilavuz.jsx",
-    "bas": 73012,
-    "son": 73450
+    "bas": 73084,
+    "son": 73522
   },
   {
     "dosya": "272-personel.jsx",
-    "bas": 73451,
-    "son": 73563
+    "bas": 73523,
+    "son": 73635
   },
   {
     "dosya": "273-kapasite.jsx",
-    "bas": 73564,
-    "son": 74099
+    "bas": 73636,
+    "son": 74171
   },
   {
     "dosya": "274-proses-planlama.jsx",
-    "bas": 74100,
-    "son": 74305
+    "bas": 74172,
+    "son": 74377
   },
   {
     "dosya": "275-yazdir.jsx",
-    "bas": 74306,
-    "son": 75261
+    "bas": 74378,
+    "son": 75333
   },
   {
     "dosya": "276-uretim-raporu.jsx",
-    "bas": 75262,
-    "son": 75514
+    "bas": 75334,
+    "son": 75586
   },
   {
     "dosya": "277-adim-denetimi.jsx",
-    "bas": 75515,
-    "son": 75573
+    "bas": 75587,
+    "son": 75645
   },
   {
     "dosya": "277-fatura.jsx",
-    "bas": 75574,
-    "son": 75814
+    "bas": 75646,
+    "son": 75886
   },
   {
     "dosya": "280-atolye.jsx",
-    "bas": 75815,
-    "son": 76560
+    "bas": 75887,
+    "son": 76632
   },
   {
     "dosya": "285-barkod-atolye.jsx",
-    "bas": 76561,
-    "son": 77206
+    "bas": 76633,
+    "son": 77278
   },
   {
     "dosya": "300-uretim.jsx",
-    "bas": 77207,
-    "son": 77844
+    "bas": 77279,
+    "son": 77916
   },
   {
     "dosya": "305-teslimalma.jsx",
-    "bas": 77845,
-    "son": 78326
+    "bas": 77917,
+    "son": 78398
   },
   {
     "dosya": "310-uretimkarti.jsx",
-    "bas": 78327,
-    "son": 79715
+    "bas": 78399,
+    "son": 79787
   },
   {
     "dosya": "315-paketleme.jsx",
-    "bas": 79716,
-    "son": 80801
+    "bas": 79788,
+    "son": 80873
   },
   {
     "dosya": "320-siparis-sabit.jsx",
-    "bas": 80802,
-    "son": 80977
+    "bas": 80874,
+    "son": 81049
   },
   {
     "dosya": "325-siparis.jsx",
-    "bas": 80978,
-    "son": 83796
+    "bas": 81050,
+    "son": 83868
   },
   {
     "dosya": "326-teklif.jsx",
-    "bas": 83797,
-    "son": 84143
+    "bas": 83869,
+    "son": 84215
   },
   {
     "dosya": "330-siparis-ozet.jsx",
-    "bas": 84144,
-    "son": 84702
+    "bas": 84216,
+    "son": 84774
   },
   {
     "dosya": "335-planlama-bolum.jsx",
-    "bas": 84703,
-    "son": 85330
+    "bas": 84775,
+    "son": 85402
   },
   {
     "dosya": "337-cari-virman.jsx",
-    "bas": 85331,
-    "son": 85450
+    "bas": 85403,
+    "son": 85522
   },
   {
     "dosya": "338-siparis-odeme.jsx",
-    "bas": 85451,
-    "son": 85731
+    "bas": 85523,
+    "son": 85803
   },
   {
     "dosya": "339-banka-excel.jsx",
-    "bas": 85732,
-    "son": 86200
+    "bas": 85804,
+    "son": 86272
   },
   {
     "dosya": "340-sipariskarti.jsx",
-    "bas": 86201,
-    "son": 89046
+    "bas": 86273,
+    "son": 89041
   },
   {
     "dosya": "350-ortak-ui.jsx",
-    "bas": 89047,
-    "son": 89314
+    "bas": 89042,
+    "son": 89309
   },
   {
     "dosya": "352-eylem-cubugu.jsx",
-    "bas": 89315,
-    "son": 89451
+    "bas": 89310,
+    "son": 89446
   },
   {
     "dosya": "370-gorevler.jsx",
-    "bas": 89452,
-    "son": 89804
+    "bas": 89447,
+    "son": 89799
   },
   {
     "dosya": "372-sohbet.jsx",
-    "bas": 89805,
-    "son": 90047
+    "bas": 89800,
+    "son": 90042
   },
   {
     "dosya": "385-mobil-gorunum.jsx",
-    "bas": 90048,
-    "son": 90357
+    "bas": 90043,
+    "son": 90352
   },
   {
     "dosya": "386-boyut-ayari.jsx",
-    "bas": 90358,
-    "son": 90522
+    "bas": 90353,
+    "son": 90517
   },
   {
     "dosya": "387-ekran-duzeni.jsx",
-    "bas": 90523,
-    "son": 90998
+    "bas": 90518,
+    "son": 90993
   },
   {
     "dosya": "390-modelhane.jsx",
-    "bas": 90999,
-    "son": 91733
+    "bas": 90994,
+    "son": 91728
   },
   {
     "dosya": "396-gelirgider.jsx",
-    "bas": 91734,
-    "son": 92080
+    "bas": 91729,
+    "son": 92075
   },
   {
     "dosya": "397-genel-gider.jsx",
-    "bas": 92081,
-    "son": 92387
+    "bas": 92076,
+    "son": 92382
   }
 ]

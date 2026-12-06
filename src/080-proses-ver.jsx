@@ -97,6 +97,42 @@ function fisYerTutucuAileyeDoldur(kayitlar, numaralar) {
   }));
 }
 
+// ARA PROSESİN KART ETKİSİ, SUNUCU KAYDI ÜZERİNE (v1.744.172, Ç4 — 025 `anaSatirOnarimEkle`, 079 onarım efekti). Saf. İş verirken
+// kendiliğinden tamamlanan ara proses(ler)in "tamamlandı / verildi / personel" işareti ve atölye içi bölüm tahakkukları üretimin ANA
+// satırında; yeni atama ve fişler sunucuda tek işlemde (fis_kes). Ana satır yazılamazsa (yanıt kaybı + kapanış + başka cihaz) kart ara prosesi
+// açık, tahakkuku eksik gösterirdi (tahakkuk, bölüm işçiliğinin tek kaydı). Zaten uygulanmışsa kaydın KENDİSİ döner (yazma yok); adım
+// bulunamazsa null. Tahakkuk kimliği: proses + fiş adı (ara proses tahakkukunda atama yok).
+// `verilenler` (v1.744.186, 173 madde 14 — Ç7 uçtan uca): iş verilen adım(lar)ın "verildi" işareti. Atamanın kendisi fis_kes ile
+// sunucuda; işaret yalnız ana satırda. Eksik kalırsa Üretim › Proses özetinde adım "henüz verilmedi" sayılıyordu (Ç7: 8/8 atama,
+// Saya verildi=false). İşaret girdiden KÖRÜ KÖRÜNE kurulmaz: sunucu kaydındaki atamalarla adımın tüm adedi dağıtılmışsa kurulur (080
+// `hepsiDagitildi` ile aynı hesap, `adimBedenDurumu`). Bağımsız inceleme (6 Aralık): arada başka cihaz atamayı geri aldıysa (adımda
+// atama yok / eksik) onarım "verildi" yazıp onu ezmesin — o durumda işarete dokunulmaz.
+function araProsesAnaSatiriniUygula(kayit, { araAdimlari, tahakkuklar, verilenler }) {
+  if (!kayit || !Array.isArray(kayit.prosesIlerleme)) return null;
+  let degisti = false;
+  const araUygulanmis = kayit.prosesIlerleme.map((p) => {
+    const a = (araAdimlari || []).find((x) => x && x.proses === p.proses);
+    if (!a || p.tamamlandiMi) return p;
+    degisti = true;
+    return { ...p, tamamlandiMi: true, verildiMi: true, personelId: a.personelId === undefined ? p.personelId : a.personelId,
+      tamamlanmaTarihi: a.tamamlanmaTarihi || new Date().toISOString() };
+  });
+  const bedenler = kayit.bedenMiktarlari || [];
+  const ilerleme = araUygulanmis.map((p, i) => {
+    if (!(verilenler || []).includes(p.proses) || p.verildiMi || p.tamamlandiMi || p.araProsesMi) return p;
+    if (!(p.atamalar || []).length || !bedenler.length) return p;
+    const durum = adimBedenDurumu(p, bedenler, oncekiAdimdanMevcutBedenler(araUygulanmis, i, bedenler), araUygulanmis);
+    if (!durum.every((x) => x.kalan === 0)) return p;
+    degisti = true;
+    return { ...p, verildiMi: true };
+  });
+  if ((araAdimlari || []).some((a) => a && !kayit.prosesIlerleme.some((p) => p.proses === a.proses))) return null;
+  const mevcut = kayit.bolumTahakkuklari || [];
+  const eksik = (tahakkuklar || []).filter((t) => t && !mevcut.some((b) => b && b.proses === t.proses && b.fisNo === t.fisNo));
+  if (!degisti && !eksik.length) return kayit;
+  return { ...kayit, prosesIlerleme: ilerleme, ...(eksik.length ? { bolumTahakkuklari: [...mevcut, ...eksik] } : {}) };
+}
+
 function useProsesVer(d) {
   const {
     uretim, stok, cariler, tanimlar, siparisler, stokRezervasyonlari, showToast: bildirimGoster,
@@ -142,16 +178,56 @@ const araProsesSunucuyaKes = useCallback(async ({ hazirliklar, siparis, anahtar,
   const numaralar = new Map();
   yazilan.forEach(({ no, h }) => [h.yuk.fis.ek.uretimFisAdi, `${h.yuk.fis.ek.uretimFisAdi}-İşçilik`].forEach((ad) => numaralar.set(ad, no)));
   const son = hazirliklar[hazirliklar.length - 1];
-  uretimFisleriniUygula({ setStok, setCariler, setUretim, setSiparisler, setFisDefteri }, {
+  const { uretimYazmasi } = uretimFisleriniUygula({ setStok, setCariler, setUretim, setSiparisler, setFisDefteri }, {
     etkStok: ilk.etkStok, etkCari: ilk.etkCari, etkUretim: son.etkUretim, etkSiparis: son.etkSiparis,
     doldur: (x) => fisYerTutucuAileyeDoldur(x, numaralar),
     uretimYeni: (nextUretim || []).filter((u) => u.id === siparis.id),
     kayitlar: yazilan.map(({ no, h }) => sunucuFisKaydi(h.yuk, no, h.stokHareketleri, h.cariHareketleri)),
   });
   stokRezervasyonuYaz();
-  gunlukYaz(`Ara proses tamamlandı: ${siparis.siparisNo} → ${yazilan.map((y) => y.no).join(", ")}`, "uretim", { uretimId: siparis.id });
-  showToast(`${yazilan.map((y) => y.no).join(", ")} · ${mesaj}`);
-  return true;
+  const nolar = yazilan.map((y) => y.no).join(", ");
+  gunlukYaz(`Ara proses tamamlandı: ${siparis.siparisNo} → ${nolar}`, "uretim", { uretimId: siparis.id });
+  // KART ETKİSİ KALICI (Ç4, 079 ile aynı — 025 `anaSatirOnarimEkle`): yazılan kayıttaki ara proses işaretleri ve YENİ tahakkuklar.
+  const onarimAnahtari = `ara:${anahtar}:${yazilan.map((y) => y.no).join("+")}`;
+  {
+    const eskiK = (ilk.etkUretim && (ilk.etkUretim.eskiler || []).find((u) => u.id === siparis.id)) || {};
+    const yeniK = (nextUretim || []).find((u) => u.id === siparis.id) || {};
+    const araAdimlari = (yeniK.prosesIlerleme || []).filter((p) => p.araProsesMi && p.tamamlandiMi
+      && !((eskiK.prosesIlerleme || []).find((e) => e.proses === p.proses) || {}).tamamlandiMi)
+      .map((p) => ({ proses: p.proses, personelId: p.personelId === undefined ? null : p.personelId, tamamlanmaTarihi: p.tamamlanmaTarihi || null }));
+    const eskiT = eskiK.bolumTahakkuklari || [];
+    const tahakkuklar = (yeniK.bolumTahakkuklari || []).filter((t) => !eskiT.includes(t));
+    const verilenler = (yeniK.prosesIlerleme || []).filter((p) => !p.araProsesMi && p.verildiMi
+      && !((eskiK.prosesIlerleme || []).find((e) => e.proses === p.proses) || {}).verildiMi).map((p) => p.proses);
+    if (araAdimlari.length || tahakkuklar.length) {
+      anaSatirOnarimEkle({ tur: "ara", uretimId: siparis.id, atamaId: onarimAnahtari, araAdimlari, tahakkuklar, verilenler, fisNo: nolar, siparisNo: siparis.siparisNo });
+    }
+  }
+  // ÜRETİM DURUMU BEKLENİR (v1.744.172, M — 079 `uretimTeslimSunucuyaKes` ile aynı kural): fişler kesildi, ama yeni atama ve ara prosesin
+  // "tamamlandı" işareti üretimin ana satırıyla ayrı yazılır. O yazma gitmeden "iş verildi" denmez.
+  const r = await sureliBekle(uretimYazmasi, 20000);
+  if (r && r !== ZAMAN_DOLDU && r.ok !== false) { anaSatirOnarimSil(siparis.id, onarimAnahtari); showToast(`${nolar} · ${mesaj}`); return true; }
+  if (r === ZAMAN_DOLDU) {
+    // Süre doldu, yazma yolda (079 ile aynı — bağımsız inceleme 4): "kendiliğinden gönderilecek" denmez; sonuç gelince başarısızsa bildirilir.
+    sonVerIletisi = `${CIHAZDA_BEKLIYOR}. Fiş ${nolar} kesildi; iş ve üretim kartının durumu gönderiliyor, yanıt henüz gelmedi — sonuç gelince bildirilecek.`;
+    showToast(sonVerIletisi);
+    Promise.resolve(uretimYazmasi).then((son) => {
+      if (son && son.ok !== false) { anaSatirOnarimSil(siparis.id, onarimAnahtari); return; }
+      if (eskiYolYazmaSonucu({ ok: false, sonuclar: [son] }, [{ anahtar: "uretim:siparisler", tablo: "uretim" }]) === YAZMA_BEKLIYOR) return;
+      gunlukYaz(`İş verme eksik (${siparis.siparisNo}, ${nolar}): üretim ana satırı yazılamadı (gecikmiş sonuç)`, "uretim", { uretimId: siparis.id, hata: String((son && son.hata) || "") });
+      showToast(`İş eksik kaydedildi — fiş ${nolar} kesildi ama üretim kartı güncellenemedi. İş ve fiş sunucuda kayıtlı — yeniden vermeyin; kartta adımın durumunu kontrol edin.`);
+    }, () => {});
+    return YAZMA_BEKLIYOR;
+  }
+  if (eskiYolYazmaSonucu({ ok: false, sonuclar: [r] }, [{ anahtar: "uretim:siparisler", tablo: "uretim" }]) === YAZMA_BEKLIYOR) {
+    sonVerIletisi = `${CIHAZDA_BEKLIYOR}. Fiş ${nolar} kesildi; iş ve üretim kartının durumu bu cihazda bekliyor, bağlantı gelince kendiliğinden gönderilecek.`;
+    showToast(sonVerIletisi);
+    return YAZMA_BEKLIYOR;
+  }
+  showToast(`İş eksik kaydedildi — fiş ${nolar} kesildi ama üretim kartı güncellenemedi (${r && r.cakisma ? "kart aynı anda başka bir cihazda değişti"
+    : String((r && r.hata) || "bilinmeyen hata").slice(0, 160)}). İş ve fiş sunucuda kayıtlı — yeniden vermeyin; kart durumu bir dakika içinde yeniden denenecek, sonra kartta adımın durumunu kontrol edin.`);
+  gunlukYaz(`İş verme eksik (${siparis.siparisNo}, ${nolar}): üretim ana satırı yazılamadı`, "uretim", { uretimId: siparis.id, hata: String((r && r.hata) || "") });
+  return false;
 }, [showToast, setStok, setCariler, setUretim, setSiparisler, setFisDefteri]);
 
 const uretimProsesVer = useCallback((uretimId, prosesAdi, personelId, bedenMiktarlariHam, parcaBarkod, verilenHammaddeler) => {

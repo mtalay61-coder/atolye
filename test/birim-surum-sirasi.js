@@ -7,13 +7,12 @@
 const { surumDahaYeniMi } = require("./erp.cjs");
 const YAYINDA = "1.744.124";
 const SIRA = [
-  // 5 Aralık (beşinci düzen): dördüncü düzenin adayı 155'te bağımsız inceleme yanıt kaybı / yenileme / sonuç bağlama açıkları buldu
-  // (170 B1–B8) → kod değişti, 155 yayınlanmaz; numaralar en yüksek ayrılmış numaranın (161, dördüncü düzenin G2'si) üstünden.
-  // 162–164 istemci numarası olarak hiç derlenmedi (sunucu paket belgeleri 162 / 163 / 164 ile karışmasın diye atlandı).
-  { is: "#400 tüketim hassasiyeti", aday: "1.744.165", geriDonus: "1.744.166", geriDonusKodu: "1.744.124" },
-  // #401 #400'ün kodunu içerir → o da yeniden derlenir (157 terk).
-  { is: "#401 planlama bütünlüğü", aday: "1.744.167", geriDonus: "1.744.168", geriDonusKodu: "1.744.165" },
-  { is: "ambalaj (ayrı dal)", aday: "1.744.169", geriDonus: "1.744.170", geriDonusKodu: "1.744.167" },
+  // 6 Aralık (sekizinci düzen): yedinci düzenin adayı 179'da madde 14 (iş verilen adımın "verildi" işareti) ve madde 15 (sürüm çakışması
+  // açıklaması) düzeltildi → kod değişti (173 §9), 179 yayınlanmaz; numaralar en yüksek ayrılmış numaranın (185, yedinci düzenin G2'si) üstünden.
+  { is: "#400 tüketim hassasiyeti", aday: "1.744.186", geriDonus: "1.744.187", geriDonusKodu: "1.744.124" },
+  // #401 #400'ün kodunu içerir → o da yeniden derlenir.
+  { is: "#401 planlama bütünlüğü", aday: "1.744.188", geriDonus: "1.744.189", geriDonusKodu: "1.744.186" },
+  { is: "ambalaj (ayrı dal)", aday: "1.744.190", geriDonus: "1.744.191", geriDonusKodu: "1.744.188" },
 ];
 let kaldi = 0;
 const ok = (ad, k) => { console.log(`  ${k ? "✓" : "✗"} ${ad}`); if (!k) kaldi++; };
@@ -31,13 +30,16 @@ ok("numaralar tekil", new Set(tum).size === tum.length);
 // Yayınlanmamış, terk edilmiş numaralar (129 eski geri dönüş; 130–131 #400'ün bulgu öncesi derlemesi; 132–137 #401'in önceki derlemeleri ve
 // ayrılmış geri dönüşü; 138–139 ambalajın eski ayrımı; 140 eski G2; 141–147 ikinci düzen: #400 141 / 142, #401 143 / 144, ambalaj 145 / 146,
 // G2 147; 148–154 üçüncü düzen: #400 148 / 149, #401 150 / 151, ambalaj 152 / 153, G2 154; 155–161 dördüncü düzen: #400 155 / 156,
-// #401 157 / 158, ambalaj 159 / 160, G2 161; 162–164 atlandı) tabloda YOK: kimse onlara yönlenmez.
-const TERK = Array.from({ length: 36 }, (_, i) => `1.744.${129 + i}`);
+// #401 157 / 158, ambalaj 159 / 160, G2 161; 162–164 atlandı; 165–171 beşinci düzen: #400 165 / 166, #401 167 / 168, ambalaj 169 / 170,
+// G2 171; 172–178 altıncı düzen: #400 172 / 173, #401 174 / 175, ambalaj 176 / 177, G2 178; 179–185 yedinci düzen: #400 179 / 180,
+// #401 181 / 182, ambalaj 183 / 184, G2 185) tabloda YOK: kimse onlara yönlenmez.
+const TERK = Array.from({ length: 57 }, (_, i) => `1.744.${129 + i}`);
 ok(`terk edilen numaralar (${TERK[0]} … ${TERK[TERK.length - 1]}) tabloda yok`, TERK.every((n) => !tum.includes(n)));
 ok("her aday terk edilen bütün numaralardan yeni (eski bir derlemeyi açmış cihaz da yeni adaya kendiliğinden geçer)", SIRA.every((x) => TERK.every((n) => surumDahaYeniMi(x.aday, n))));
-// #400'ün TAM geri dönüşü (124 kodu), surum.json 167'ye çevrildikten sonra (167 G2): 166 artık geri dönüş değil; hazırlık numarası 1.744.171.
-const G2 = "1.744.171";
-ok("167 / 168'e geçmiş cihaz 166'ya kendiliğinden GEÇMEZ (166, #400 geri dönüşü yalnız 167'den önce)", !surumDahaYeniMi("1.744.166", "1.744.167") && !surumDahaYeniMi("1.744.166", "1.744.168"));
+// #400'ün TAM geri dönüşü (124 kodu), surum.json 188'e çevrildikten sonra (G2): 187 artık geri dönüş değil; hazırlık numarası 1.744.192.
+const G2 = "1.744.192";
+ok("188 / 189'a geçmiş cihaz 187'ye kendiliğinden GEÇMEZ (187, #400 geri dönüşü yalnız 188'den önce)", !surumDahaYeniMi("1.744.187", "1.744.188") && !surumDahaYeniMi("1.744.187", "1.744.189"));
+ok("eski düzenin 179 / 180'ini açmış cihaz 186'ya kendiliğinden geçer; 186 eski #401 / ambalaj numaralarından (181–185) da yeni", ["1.744.179", "1.744.180", "1.744.181", "1.744.182", "1.744.183", "1.744.184", "1.744.185"].every((n) => surumDahaYeniMi("1.744.186", n)));
 ok(`G2 ${G2} tablodaki bütün numaralardan yeni (ambalaj dahil) ve tekil`, tum.every((n) => surumDahaYeniMi(G2, n)) && !tum.includes(G2));
 console.log(`── surum-sirasi: ${kaldi} kaldı ──`);
 process.exit(kaldi ? 1 : 0);

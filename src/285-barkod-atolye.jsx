@@ -350,7 +350,7 @@ function BarkodAtolyeEkrani({ cariler, uretim, stok, onProsesVer, onProsesTamaml
     }
     if (_ok !== true && _ok !== YAZMA_BEKLIYOR) {
       // "İş elinizde açık" yalnız teslim hiç uygulanmadıysa doğrudur (v1.744.165): eksik kayıtta (bir satır incelemede) söylenmez.
-      bildir("hata", `${atama.barkod || u.takipKodu} · ${adim.proses} · TESLİM KAYDEDİLMEDİ — ${sonTeslimHatasi || "nedeni ekrandaki bildirimde"}.${sonTeslimEksik ? "" : " İş elinizde açık."}`);
+      bildir("hata", `${atama.barkod || u.takipKodu} · ${adim.proses} · TESLİM KAYDEDİLMEDİ — ${String(sonTeslimHatasi || "nedeni ekrandaki bildirimde").replace(/\.+$/, "")}.${sonTeslimEksik ? "" : " İş elinizde açık."}`);
       return;
     }
     const adet = Object.values(atama.bedenMiktarlari || {}).reduce((t, m) => t + (m || 0), 0);

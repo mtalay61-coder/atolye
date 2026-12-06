@@ -1,0 +1,25 @@
+
+Ç6 · ara proses FİŞLİ (KOLI Yıkama'da düşer → 080 sunucu yolu, fis_kes) · kapalıyken başka cihaz: yok
+
+Ç6 başlangıç: adımlar [Kesim:true/true Yıkama:false/- Saya:false/false] · aşama Yıkama · sürüm 1 · not null · tahakkuk 0 adet / 0 ₺ [] · atamalar [Kesim:8:th-usta:teslim] · fiş 0 geçerli / 0 iptal · cari hareketi 0 · stok hareketi 0
+  Ç61 · Saya verildi; fis_kes işlendi, PATCH uretim asılı — sunucu: adımlar [Kesim:true/true Yıkama:false/- Saya:false/false] · aşama Yıkama · sürüm 1 · not null · tahakkuk 0 adet / 0 ₺ [] · atamalar [Kesim:8:th-usta:teslim Saya:8:th-usta:bekliyor] · fiş 1 geçerli / 0 iptal · cari hareketi 0 · stok hareketi 4
+  ekranda: — · listeler {"on":"[{\"tur\":\"ara\",\"uretimId\":\"th-ap1\",\"atamaId\":\"ara:th-ap1|Saya:ÜRT-261206001\",\"araAdimlari\":[{\"proses\":\"Yıkama\",\"personelId\":null,\"tamamlanmaTarihi\":\"2026-12-06T03:53:57.019Z\"}],\"tahakkuklar\":[{\"id\":\"tah-mxbb4f17-xvin\",\"bolumId\":\"bl-yik\",\"bolumAd\":\"Yıkamahane\",\"proses\":\"Yıkama\",\"atamaId\":null,\"fisNo\":\"AP1-Yıkama-İşçilik\",\"tarih\":\"2026-12-06\",\"zaman\":\"2026-12-06T03:53:57.019Z\",\"adet\":8,\"ucret\":4,\"tutar\":32,\"personelId\":null,\"model\":\"Ekran Bot\",\"renk\":\"Siyah\"}],\"verilenler\":[\"Saya\"],\"fisNo\":\"ÜRT-261206001\",\"siparisNo\":\"AP1\",\"zaman\":1796529237176,\"deneme\":0}]","inc":null,"kay":["uretim"],"yaz":[]}
+  yazma istekleri: → POST rpc/fis_kes kayıtlar=[hrk-mxbb4f16-lkb6,hrk-mxbb4f17-4l4t,hrk-mxbb4f17-jeau,hrk-mxbb4f17-oaow,atama-mxbb4f16-9kgg] · POST rpc/fis_kes 200 · → PATCH uretim hedef=th-ap1 koşul surum=1 yeni surum=2 kayıtlar=[th-ap1,tah-mxbb4f17-xvin] · [ASILI] uretim?id=eq.th-ap1&surum=eq.1&select=id
+  TARAYICI KAPATILDI (yazma yoldayken) · sunucu: adımlar [Kesim:true/true Yıkama:false/- Saya:false/false] · aşama Yıkama · sürüm 1 · not null · tahakkuk 0 adet / 0 ₺ [] · atamalar [Kesim:8:th-usta:teslim Saya:8:th-usta:bekliyor] · fiş 1 geçerli / 0 iptal · cari hareketi 0 · stok hareketi 4
+  ✓ [Ç6 kapanışta: tek ÜRT fişi + tek Saya ataması (fis_kes), cari hareketi yok (bölüm), Yıkama açık, tahakkuk yok] [1,"Kesim:8:th-usta:teslim Saya:8:th-usta:bekliyor",0,true,0]
+
+■ Ç62 · aynı cihazda yeniden açıldı (15 sn) — sunucu: adımlar [Kesim:true/true Yıkama:true/true Saya:false/true] · aşama Yıkama · sürüm 2 · not null · tahakkuk 1 adet / 32 ₺ [Yıkama@AP1-Yıkama-İşçilik] · atamalar [Kesim:8:th-usta:teslim Saya:8:th-usta:bekliyor] · fiş 1 geçerli / 0 iptal · cari hareketi 0 · stok hareketi 4
+  ekranda: — · listeler {"on":null,"inc":null,"kay":[],"yaz":[]}
+  yazma istekleri: → PATCH uretim hedef=th-ap1 koşul surum=1 yeni surum=2 kayıtlar=[th-ap1,tah-mxbb4f17-xvin] · → POST rpc/alt_yaz kayıtlar=[atama-mxbb4f16-9kgg]
+
+■ Ç63 · 85 sn sonra (onarım turu 8 sn + 60 sn) — sunucu: adımlar [Kesim:true/true Yıkama:true/true Saya:false/true] · aşama Yıkama · sürüm 2 · not null · tahakkuk 1 adet / 32 ₺ [Yıkama@AP1-Yıkama-İşçilik] · atamalar [Kesim:8:th-usta:teslim Saya:8:th-usta:bekliyor] · fiş 1 geçerli / 0 iptal · cari hareketi 0 · stok hareketi 4
+  ekranda: — · listeler {"on":null,"inc":null,"kay":[],"yaz":[]}
+  yazma istekleri: yok
+  ✓ [Ç6 son: Yıkama tamamlandı/verildi, Saya verildi] [true,true]
+  ✓ [Ç6 son: bölüm tahakkuku TEK kez (8 çift × 4 ₺ = 32 ₺), fişe bağlı] [1,32,true]
+  ✓ [Ç6 son: tek Saya ataması, fiş tek, cari hareketi yok, stok hareketi kapanıştakiyle aynı (4; çift yok)] ["Kesim:8:th-usta:teslim Saya:8:th-usta:bekliyor",1,0,0,4]
+  ✓ [Ç6 son: onarım listesi ve bekleyen defterler boş] [null,[],[]]
+  ✓ [Ç6 son: proses özeti (ekran) Saya "Verildi" sayısı = Saya ataması olan üretim sayısı (sunucu, 1)] 1
+  kart (ekranda): aştırıldı 05.12.2026 detay / geri al 2. Yıkama Tamamlandı Ara Proses · Otomatik 06.12.2026 detay / geri al 3. Saya 8 / 8 adet dağıtıldı AP1 Hassas Usta 8 adet (36:2, 37:2, 38:2, 39
+
+── Ç6: 6 geçti · 0 kaldı ──
