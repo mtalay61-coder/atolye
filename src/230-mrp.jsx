@@ -27,12 +27,16 @@ function mrpHesapla(siparisler, stok, uretim, sadeceUretimPlanli, kurlar, stokRe
       const s = satisById.get(t.siparisId) || { kalemler: [] };
       // Net açık kalemlere brüt pay oranında bölünür (alış rezervasyonu siparişe yazılır; kalem dağılımı yalnız gösterim).
       const netOran = t.ihtiyac > 0 ? (t.net || 0) / t.ihtiyac : 0;
-      Object.entries(t.kalemPay || {}).forEach(([kid, pay]) => {
-        if (!(pay > 0)) return;
+      // Yuvarlama artığı son kaleme (6 Aralık, kapanış 5 — inceleme 401-C): 3 × 3,333333 = 9,999999 rezerve ediliyor, alıştan sonra MRP
+      // 0,000001 net gösterip satırı "eksik" bırakıyordu. Kalemlerin net toplamı siparişin netine birebir eşit.
+      const netKalemler = Object.entries(t.kalemPay || {}).filter(([kid, pay]) => pay > 0 && (s.kalemler || []).some((x, i) => _kalemKimligi(x, i) === kid));
+      let netDagitilan = 0;
+      netKalemler.forEach(([kid, pay], ni) => {
         const k = (s.kalemler || []).find((x, i) => _kalemKimligi(x, i) === kid);
-        if (!k) return;
+        const kalemNet = ni === netKalemler.length - 1 ? stokYuvarla(Math.max(0, (t.net || 0) - netDagitilan)) : stokYuvarla(pay * netOran);
+        netDagitilan = stokYuvarla(netDagitilan + kalemNet);
         kaynaklar.push({ siparisId: s.id, siparisNo: s.siparisNo, urunAd: k.urunAd, kalemRenk: k.renk, kalemBeden: k.beden,
-          adet: (k.miktar || 0) - (k.karsilanan || 0), hammaddeMiktar: pay, netMiktar: stokYuvarla(pay * netOran), planliMi: !!k.planlama, planTipi: k.planlama ? k.planlama.tip : null,
+          adet: (k.miktar || 0) - (k.karsilanan || 0), hammaddeMiktar: pay, netMiktar: kalemNet, planliMi: !!k.planlama, planTipi: k.planlama ? k.planlama.tip : null,
           uretimSiparisNo: k.planlama && k.planlama.tip === "Üretim" ? k.planlama.referansNo : null });
       });
     });

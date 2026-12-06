@@ -446,4 +446,61 @@ console.log("İ1-İ3. bağımsız inceleme bulguları");
   }
 }
 
+// ---- KAPANIŞ 5 BAĞIMSIZ İNCELEMESİ (6 Aralık) 401-A/B/C/E — ölçülen yanlışların birim kanıtı ----
+console.log("İ4-İ7. kapanış 5 inceleme bulguları");
+{
+  const mamul = (m) => ({ id: "im", ad: "M", kategori: "Mamul", recete: [{ id: "r", mamulRenk: "S", mamulBeden: "Tüm Bedenler", hammaddeUrunId: "ih", hammaddeAd: "Deri", renk: "S", beden: "Std", miktar: 10, proses: "Kesim" }], variants: [{ renk: "S", beden: "38", miktar: m }] });
+  const hm = (m) => ({ id: "ih", ad: "Deri", kategori: "Hammadde", variants: [{ renk: "S", beden: "Std", miktar: m }], hareketler: [] });
+  const tes = { id: "aK", bedenMiktarlari: { "38": 4 }, miktar: 4, tamamlandiMi: true, fisNo: "F", sonuc: { saglam: { "38": 4 }, tamir: [], hurda: [] } };
+  const u = { id: "u1", siparisNo: "1001", urunId: "im", renk: "S", adet: 4, stogaEklendiMi: true, bedenMiktarlari: [{ beden: "38", miktar: 4 }], prosesIlerleme: [{ proses: "Kesim", tamamlandiMi: true, atamalar: [tes] }] };
+  const kl = (id, beden, miktar, ek) => ({ id, urunId: "im", urunAd: "M", renk: "S", beden, miktar, karsilanan: 0, ...(ek || {}) });
+  const sp = (id, tarih, kalemler) => ({ id, siparisNo: id, tip: "Satış", durum: "Bekliyor", tarih, kalemler });
+  const plan = { planlama: { tip: "Üretim", referansNo: "1001" } };
+  // 401-A: aynı siparişte k1 emirle (giren 4, A'nın hazır kolisinde), k2 planlanmamış 4. Eskiden koli payı kopyada azalıyor,
+  // asıl harita dolu kalıyordu → k2'nin serbest payı ikinci kez düşülüp k2 "üretilecek 0", Deri 0 çıkıyordu (4 çift ve 40 m kayıp).
+  {
+    const A = sp("A", "2026-12-01", [kl("k1", "38", 4, plan), kl("k2", "38", 4)]);
+    const koli = { id: "kx", durum: "Hazır", siparisId: "A", uretimId: "u1", kalemler: [{ urunId: "im", renk: "S", beden: "38", adet: 4 }] };
+    const sonuc = (k) => { const s = ortakIhtiyacHesapla([A], [mamul(4), hm(0)], [u], [], k).siparis("A");
+      return [s.kalemDurumu.find((x) => x.kalemId === "k2").uretilecek, (s.satirlar[0] || {}).ihtiyac || 0]; };
+    bekle("İ4 401-A k2 üretilecek 4 / Deri 40 — kolisiz ve koliyle aynı", [sonuc([]), sonuc([koli])], [[4, 40], [4, 40]]);
+  }
+  // 401-B: yalnız üretim planlı MRP — eskiden oranla dağıtılan net her alıştan sonra yarıya iniyordu (10 → 5 → 2.5 …);
+  // bir alış rezervasyonu ihtiyacı kapatınca ikinci turda net 0 olmalı.
+  {
+    const ub = { id: "ub", siparisNo: "1001", urunId: "im", renk: "S", adet: 1, bedenMiktarlari: [{ beden: "38", miktar: 1 }], prosesIlerleme: [{ proses: "Kesim", tamamlandiMi: false, atamalar: [] }] };
+    let S = [sp("A", "2026-12-01", [kl("k1", "38", 1, plan), kl("k2", "39", 1)])];
+    const st = [{ ...mamul(0), variants: [] }, hm(0)];
+    const netler = [];
+    for (let tur = 1; tur <= 3; tur++) {
+      const m = mrpHesapla(S, st, [ub], true, {}, [], []).find((r) => r.hammaddeUrunId === "ih");
+      netler.push(m ? m.net : 0);
+      if (!m || !(m.net > 0)) break;
+      S = [...S, { id: "AL" + tur, tip: "Alış", durum: "Bekliyor", siparisNo: "AL" + tur, kalemler: [{ id: "x", urunId: "ih", renk: "S", beden: "Std", miktar: m.net, karsilanan: 0, rezervasyonlar: hammaddeRezervasyonDagit(m.kaynaklar, m.net) }] }];
+    }
+    bekle("İ5 401-B yalnız üretim planlı: net 10 → alış → net 0 (yarılanmaz)", netler, [10, 0]);
+  }
+  // 401-C: kalem net payları yuvarlanıp toplamı siparişin netinden sapıyordu; son kalem kalanı alır → toplam birebir.
+  {
+    const st = [{ ...mamul(0), variants: [] }, null];
+    const sonuc = [];
+    for (const stok of [20, 10, 25]) {
+      st[1] = hm(stok);
+      const S = [sp("A", "2026-12-01", ["38", "39", "40"].map((b, i) => kl("k" + i, b, 1)))];
+      const m = mrpHesapla(S, st, [], false, {}, [], []).find((r) => r.hammaddeUrunId === "ih");
+      const top = m.kaynaklar.reduce((t, k) => t + (k.netMiktar || 0), 0);
+      const S2 = [...S, { id: "AL", tip: "Alış", durum: "Bekliyor", siparisNo: "AL", kalemler: [{ id: "x", urunId: "ih", renk: "S", beden: "Std", miktar: m.net, karsilanan: 0, rezervasyonlar: hammaddeRezervasyonDagit(m.kaynaklar, m.net) }] }];
+      sonuc.push([m.net, Math.abs(top - m.net) < 1e-9, mrpHesapla(S2, st, [], false, {}, [], []).find((r) => r.hammaddeUrunId === "ih").net]);
+    }
+    bekle("İ6 401-C stok 20/10/25: kalem netMiktar toplamı = net, alıştan sonra net 0", sonuc, [[10, true, 0], [20, true, 0], [5, true, 0]]);
+  }
+  // 401-E: A ve B aynı emre (1001, giren 4) bağlı; eskiden emrin girişi her siparişte yeniden sayılıp 8 ayrılmış görünüyor,
+  // C'nin serbest payı sıfırlanıyordu. Emir+beden başına tükenen sayaç → ayrılmış 4, C serbest 2.
+  {
+    const A = sp("A", "2026-12-01", [kl("a1", "38", 4, plan)]), B = sp("B", "2026-12-02", [kl("b1", "38", 4, plan)]), C = sp("C", "2026-12-03", [kl("c1", "38", 2)]);
+    const kd = ortakIhtiyacHesapla([A, B, C], [mamul(6), hm(0)], [u], [], []).siparis("C").kalemDurumu[0];
+    bekle("İ7 401-E paylaşılan emir: C döküm ayrılmış 4 / serbest 2, C üretilecek 0", [kd.stokDokumu.ayrilmis, kd.serbesttenKarsilanabilir, kd.uretilecek], [4, 2, 0]);
+  }
+}
+
 process.exit(hata);
