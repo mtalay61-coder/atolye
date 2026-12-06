@@ -417,3 +417,21 @@ Sonuçlar (gerçek PG, authenticated + JWT; şablon b17_156_r18 + bu 174 + fikst
 - *`pln_emir_koru` emrin sipariş bağını boşaltmaya (rezervasyon_siparis_id = null) izin verir; bağ çözülünce KR137 / KR144 düşer* — önceden var,
   **açık risk**. Eski istemcinin meşru sipariş iptali / silmesi tam bu sırayla yazar (önce emir bağı, sonra sipariş; §7.2 "çalışmaya devam
   eden"), ayırt edecek sunucu bilgisi yok. Fazla üretim için bilinçli iki adımlı yazma (bağı çöz + kalemi değiştir + yeniden planla) gerekir.
+  → **KAPANDI (6 Aralık, dört bölüm kapanışı — §9).**
+
+## 9. Emrin sipariş bağı boşaltma koruması — KR145 (6 Aralık, dört bölüm kapanışı) — YEREL, 174 içinde; KURULMADI
+
+§8'in son açık riski ölçüldü ve kapatıldı. "Ayırt edecek sunucu bilgisi yok" varsayımı yanlıştı: meşru iptal / silme sunucuda `fis_bag_coz`
+üzerinden gider ve o siparişin iptal danışma kilidini (`hashtextextended('fis_siparis_iptal:' || id, 0)`) tutar; plan geri alma
+`uretim_plan_geri_al` (plan işlemi işareti). Eski istemcinin "önce emir bağı, sonra sipariş" sırası yalnız fiş defteri OLMAYAN sunucuda
+oluşur (canlıda fiş defteri var).
+
+`pln_emir_koru` yeni sıra: (1) JWT yok ya da plan işlemi → geç. (2) Yeni bağ boş ve eski bağ doluysa: sipariş var + İptal değil + o
+siparişin bir kalemi bu emre planlı (`pln_uretim_ref(planlama) = btrim(old.siparis_no)`) + bu oturum iptal kilidini tutmuyor
+(`pg_locks`, `objsubid = 1`, `pid = pg_backend_pid()`) → **KR145**; değilse geç. (3) Hurda telafisi → geç. (4) KR138 (önceki gibi).
+Geri al dosyası değişmez (işlevi 174 öncesine döndürür).
+
+Sınama `test/inceleme/emir-bag-sina.js` (`sonuc-emir-bag-sina.txt`): önce (eski 174) 16 / 8 — bağ boşaltılınca bağsız 2 → 5, ikinci emir
+planlanabiliyor, planlı kalem silinebiliyor. Sonra (`pk174k`) 23 / 23; R17'de (`r17_174k` = pk174k + 163 geri al) 23 / 23 ve plan kaydı
+sınaması 240 / 240 (`sonuc-174-r17.txt`). Meşru yollar (EB3) ve eşzamanlı meşru iptal + eski cihaz (EB4) çalışır. Kapsam dışı: bağlı emrin
+`siparis_no`'sunu değiştirmek, emri silmek.

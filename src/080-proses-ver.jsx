@@ -152,8 +152,12 @@ function useProsesVer(d) {
 // KENDİ üretim fişini (ÜRT) alır: hammadde çıkışı + işçilik. Her biri ayrı geri alındığı için ayrı fiş (100 geri al, ara proses
 // dalı). Fişler sırayla kesilir; iş vermenin kendisi (yeni atama, sipariş kalemi rezervasyonu) SON fişle aynı işlemde gider — tek ara
 // proseste (olağan durum) hepsi tek işlem. Biri yazılamazsa önce yazılanlar İPTAL edilir ve ekranda hiçbir şey değişmez.
-const araProsesSunucuyaKes = useCallback(async ({ hazirliklar, siparis, anahtar, nextUretim, stokRezervasyonuYaz, mesaj }) => {
+const araProsesSunucuyaKes = useCallback(async ({ hazirliklar, siparis, anahtar, nextUretim, stokRezervasyonuYaz, rezFarki, mesaj }) => {
   verSuruyorRef.current.add(anahtar);
+  // REZERVASYON TÜKETİMİ DEFTERE (Z3, 079 ile aynı — 025 `rezTuketimOnarimEkle`): fişlerden ÖNCE, SON fişin istek kimliğiyle (iş verme
+  // son fişle tamamlanır; biri yazılamazsa öncekiler iptal edilir — son fiş yoksa fark uygulanmaz).
+  const sonIstek = hazirliklar[hazirliklar.length - 1].yuk.istek;
+  if (rezFarki && rezFarki.length) rezTuketimOnarimEkle({ istek: sonIstek, fark: rezFarki, uretimId: siparis.id, siparisNo: siparis.siparisNo });
   const yazilan = [];   // { no, h }
   try {
     for (const h of hazirliklar) {
@@ -184,7 +188,7 @@ const araProsesSunucuyaKes = useCallback(async ({ hazirliklar, siparis, anahtar,
     uretimYeni: (nextUretim || []).filter((u) => u.id === siparis.id),
     kayitlar: yazilan.map(({ no, h }) => sunucuFisKaydi(h.yuk, no, h.stokHareketleri, h.cariHareketleri)),
   });
-  stokRezervasyonuYaz();
+  stokRezervasyonuYaz(sonIstek);
   const nolar = yazilan.map((y) => y.no).join(", ");
   gunlukYaz(`Ara proses tamamlandı: ${siparis.siparisNo} → ${nolar}`, "uretim", { uretimId: siparis.id });
   // KART ETKİSİ KALICI (Ç4, 079 ile aynı — 025 `anaSatirOnarimEkle`): yazılan kayıttaki ara proses işaretleri ve YENİ tahakkuklar.
@@ -522,11 +526,13 @@ const uretimProsesVer = useCallback((uretimId, prosesAdi, personelId, bedenMikta
     nextCariler = yeniHareketleriDamgala(cariler, nextCariler, ad, simdi); }
   // GÜNCEL LİSTEYE FARK OLARAK (v1.713.1, 020 rezervasyonFarkiniUygula): kapanış listesi bayatsa (az önce silinen
   // üretimin satırları) bütün listeyi yazmak o satırları buluta geri getiriyordu.
-  const stokRezervasyonuYaz = () => {
-    if (nextStokRez === stokRezervasyonlari) return;
+  // `istek` (sunucu yolu): tablo yazması bekleyen deftere alındıktan sonra rezervasyon defteri girdisi silinir (Z3).
+  const stokRezervasyonuYaz = (istek) => {
+    if (nextStokRez === stokRezervasyonlari) { if (istek) rezTuketimOnarimSil(istek); return; }
     setStokRezervasyonlari((onceki) => {
       const guncel = rezervasyonFarkiniUygula(onceki, stokRezervasyonlari, nextStokRez);
       if (guncel !== onceki) yazimiIzle(tabloYaz("stokrez:data", "stok_rezervasyonlari", guncel), "Stok rezervasyonları", guncel);
+      if (istek) rezTuketimOnarimSil(istek);
       return guncel;
     });
   };
@@ -548,7 +554,7 @@ const uretimProsesVer = useCallback((uretimId, prosesAdi, personelId, bedenMikta
     if (doluAralar.length) {
       // Atama ve sipariş kalemi (alt) yalnız SON fişte.
       const hazirliklar = doluAralar.map((x, i) => (i === doluAralar.length - 1 ? x.yukKur(true) : x.h));
-      return araProsesSunucuyaKes({ hazirliklar, siparis, anahtar: verAnahtari, nextUretim, stokRezervasyonuYaz, mesaj });
+      return araProsesSunucuyaKes({ hazirliklar, siparis, anahtar: verAnahtari, nextUretim, stokRezervasyonuYaz, rezFarki: rezTuketimFarki(stokRezervasyonlari, nextStokRez), mesaj });
     }
   }
 

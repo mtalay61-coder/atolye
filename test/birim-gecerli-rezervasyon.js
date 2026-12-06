@@ -45,5 +45,18 @@ bekle("fark yoksa aynı dizi", rezervasyonFarkiniUygula(guncel, kapanis, kapanis
 bekle("ad değişikliği fark olarak uygulanır", rezervasyonFarkiniUygula(guncel, kapanis, kapanis.map((r) => (r.beden === "41" ? { ...r, beden: "41,5" } : r))).map((r) => r.beden), ["41,5", "42", "43"]);
 const kimliksiz = [{ siparisId: "s1", urunId: "u1", renk: "Siyah", beden: "41", tarih: "t1", tuketilen: 0, miktar: 5 }];
 bekle("kimliksiz kayıt sipariş+ürün+renk+beden+tarih ile eşlenir", rezervasyonFarkiniUygula(kimliksiz, kimliksiz, [{ ...kimliksiz[0], tuketilen: 2 }])[0].tuketilen, 2);
+// ---- Z3 (v1.744.229): teslimin rezervasyon tüketimi defteri — fark hesabı ve tekrar güvenli uygulama (025).
+const { rezTuketimFarki, rezTuketimFarkiniUygula } = require("./erp.cjs");
+const r0 = [{ id: "s1", miktar: 3, tuketilen: 0 }, { id: "s2", miktar: 2, tuketilen: 1 }, { miktar: 4, tuketilen: 0 }];
+const r1 = [{ id: "s1", miktar: 3, tuketilen: 3 }, { id: "s2", miktar: 2, tuketilen: 1 }, { miktar: 4, tuketilen: 4 }];
+const f = rezTuketimFarki(r0, r1);
+bekle("fark: yalnız değişen kimlikli kayıt (kimliksiz atlanır)", f, [{ id: "s1", once: 0, sonra: 3 }]);
+const u1 = rezTuketimFarkiniUygula(r0, f);
+bekle("değer hâlâ 'once' → 'sonra' yazılır", u1.map((x) => x.tuketilen), [3, 1, 0]);
+bekle("ikinci uygulama: zaten 'sonra' → AYNI dizi (çift sayılmaz)", rezTuketimFarkiniUygula(u1, f) === u1, true);
+bekle("başka değere değişmiş → yalnız fark eklenir, miktarla kırpılır", rezTuketimFarkiniUygula([{ id: "s1", miktar: 3, tuketilen: 1 }], f)[0].tuketilen, 3);
+bekle("başka değere değişmiş, kırpılmadan", rezTuketimFarkiniUygula([{ id: "s1", miktar: 9, tuketilen: 1 }], f)[0].tuketilen, 4);
+bekle("geri yönde fark 0'ın altına inmez", rezTuketimFarkiniUygula([{ id: "s1", miktar: 3, tuketilen: 1 }], [{ id: "s1", once: 3, sonra: 0 }])[0].tuketilen, 0);
+bekle("listede olmayan kayıt (silinmiş) geri gelmez → aynı dizi", (() => { const l = [{ id: "x", miktar: 1, tuketilen: 0 }]; return rezTuketimFarkiniUygula(l, f) === l; })(), true);
 if (hata) { console.log("BİRİM TESTİ HATA: geçerli rezervasyon"); process.exit(1); }
 console.log("birim-gecerli-rezervasyon: tamam");

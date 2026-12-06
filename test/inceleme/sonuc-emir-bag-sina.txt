@@ -1,0 +1,68 @@
+# emir-bag-sina.js — TABAN=<db> (174 KR145'li, R18)
+EMİR BAĞI BOŞALTMA SINAMASI — taban <db> · pln_emir_koru: KR145 var (bu kapanış)
+EB1/EB2 — eski cihaz siparişi iptal etmeden emrin bağını çözer; ardından ihtiyaç ve fazla planlama
+  ✓ hazırlık: planlama 10001 (40 → 2, 41 → 1 / 3 bölünür): ["10001",{"uretim":"10001:3:sp-inc-1","kalem":"kl-inc-40:2:10001,kl-inc-41:1:10001,kl-yeni:2:-","bagsiz":2,"rez":"10001:1.5:sp-inc-1","sip":"Bekliyor"}]
+  ✓ EB1 eski cihaz REST: sipariş açıkken emrin bağını çözmek → KR145: "KR145"
+    · ileti: KR145: Üretim emrinin sipariş bağı çözülemez — üretim 10001, sipariş sp-inc-1 açık ve kalemleri bu üretime bağlı. Bağ yalnız plan geri alma (Üretim → sil) ya da sipariş iptaliyle çözülür; bu ekran bay
+  ✓ EB1 sonrası sunucu (plan bozulmadı): {"uretim":"10001:3:sp-inc-1","kalem":"kl-inc-40:2:10001,kl-inc-41:1:10001,kl-yeni:2:-","bagsiz":2,"rez":"10001:1.5:sp-inc-1","sip":"Bekliyor"}
+  ✓ EB2a kalem ihtiyacı tekrar sayılmaz (bağsız kalem miktarı 2 kalır): 2
+  ✓ EB2b planlı kalemi yeniden planlamak → KR131: "KR131"
+  ✓ EB2c planlı kalemi silmek → KR137: "KR137"
+  ✓ EB2d emir hâlâ siparişe bağlı (rezervasyonun tüketimi doğru yere düşer): "10001:3:sp-inc-1"
+EB1 — bağı başka biçimlerde çözmek (upsert / ek alanı / çoklu satır)
+  ✓ EB1 upsert (alt_yaz / PostgREST biçimi) ile bağ çözme → KR145: "KR145"
+  ✓ EB1 koşulsuz toplu güncelleme → KR145: "KR145"
+  ✓ EB1 sunucu bozulmadı: "10001:3:sp-inc-1"
+EB3 — meşru yollar
+  ✓ EB3 sipariş iptali (fis_bag_coz) çalışır: null
+  ✓ EB3 iptal sonrası: emir kaldı, sipariş bağı çözüldü, rezervasyon silindi, sipariş İptal: ["10001:3:-",null,"İptal"]
+  ✓ EB3 sipariş silme (fis_bag_coz sil) çalışır: null
+  ✓ EB3 silme sonrası emir bağsız kaldı: "10001:3:-"
+  ✓ EB3 plan geri alma (uretim_plan_geri_al) çalışır: null
+  ✓ EB3 geri alma sonrası: emir yok, kalemler bağsız ve birleşik: "kl-inc-40:2:-,kl-inc-41:3:-"
+  ✓ EB3 yönetici (SQL Editor, JWT yok) bağı çözebilir: "10001:3:-"
+  ✓ EB3 sipariş zaten İptal iken emrin bağ temizliği (REST) geçer: null
+  ✓ EB3 hiçbir kalemi bağlı olmayan emrin bağ temizliği (REST) geçer: null
+  ✓ EB3 bağsız emrin olağan yazması geçer: null
+EB4 — eşzamanlı: meşru iptal sürerken eski cihaz bağı çözer
+  ✓ EB4 eski cihaz iptal bitene kadar bekler: false
+  ✓ EB4 iptal commit → eski cihazın yazması etkisiz (bağ zaten boş), hata yok: [null,null]
+  ✓ EB4 son hâl: iptal tamam, emir bağsız: ["10001:3:-","İptal"]
+
+SONUÇ: 23 geçti, 0 kaldı
+
+# önce — TABAN=<db> (174 KR145'siz)
+EMİR BAĞI BOŞALTMA SINAMASI — taban <db> · pln_emir_koru: KR145 yok (mevcut 174)
+EB1/EB2 — eski cihaz siparişi iptal etmeden emrin bağını çözer; ardından ihtiyaç ve fazla planlama
+  ✓ hazırlık: planlama 10001 (40 → 2, 41 → 1 / 3 bölünür): ["10001",{"uretim":"10001:3:sp-inc-1","kalem":"kl-inc-40:2:10001,kl-inc-41:1:10001,kl-yeni:2:-","bagsiz":2,"rez":"10001:1.5:sp-inc-1","sip":"Bekliyor"}]
+  ✗ EB1 eski cihaz REST: sipariş açıkken emrin bağını çözmek → KR145: "geçti (1 satır)" · beklenen "KR145"
+  ✗ EB1 sonrası sunucu (plan bozulmadı): {"uretim":"10001:3:-","kalem":"kl-inc-40:2:10001,kl-inc-41:1:10001,kl-yeni:2:-","bagsiz":2,"rez":"10001:1.5:sp-inc-1","sip":"Bekliyor"} · beklenen {"uretim":"10001:3:sp-inc-1","kalem":"kl-inc-40:2:10001,kl-inc-41:1:10001,kl-yeni:2:-","bagsiz":2,"rez":"10001:1.5:sp-inc-1","sip":"Bekliyor"}
+    · bağ çözüldükten sonra: {"uretim":"10001:3:-","kalem":"kl-inc-40:2:10001,kl-inc-41:1:10001,kl-yeni:2:-","bagsiz":2,"rez":"10001:1.5:sp-inc-1","sip":"Bekliyor"}
+  ✓ EB2a kalem ihtiyacı tekrar sayılmaz (bağsız kalem miktarı 2 kalır): 2
+  ✓ EB2b planlı kalemi yeniden planlamak → KR131: "KR131"
+  ✗ EB2c planlı kalemi silmek → KR137: "geçti" · beklenen "KR137"
+    · silinip yeniden eklenen kalem: eklendi · yeniden planlama: {"«URT1»":"10002"}
+  ✗ EB2c fazla üretim yok: sipariş 40 bedeni için tek emir (toplam emir adedi 3): 5 · beklenen 3
+    · son hâl: {"uretim":"10001:3:-,10002:2:sp-inc-1","kalem":"kl-inc-41:1:10001,kl-yeni:2:-,kl-40-yeni:2:10002","bagsiz":2,"rez":"10001:1.5:sp-inc-1,10002:1:sp-inc-1","sip":"Bekliyor"}
+  ✗ EB2d emir hâlâ siparişe bağlı (rezervasyonun tüketimi doğru yere düşer): "10001:3:-,10002:2:sp-inc-1" · beklenen "10001:3:sp-inc-1"
+EB1 — bağı başka biçimlerde çözmek (upsert / ek alanı / çoklu satır)
+  ✗ EB1 upsert (alt_yaz / PostgREST biçimi) ile bağ çözme → KR145: "geçti (1)" · beklenen "KR145"
+  ✗ EB1 koşulsuz toplu güncelleme → KR145: "geçti (1)" · beklenen "KR145"
+  ✗ EB1 sunucu bozulmadı: "10001:3:-" · beklenen "10001:3:sp-inc-1"
+EB3 — meşru yollar
+  ✓ EB3 sipariş iptali (fis_bag_coz) çalışır: null
+  ✓ EB3 iptal sonrası: emir kaldı, sipariş bağı çözüldü, rezervasyon silindi, sipariş İptal: ["10001:3:-",null,"İptal"]
+  ✓ EB3 sipariş silme (fis_bag_coz sil) çalışır: null
+  ✓ EB3 silme sonrası emir bağsız kaldı: "10001:3:-"
+  ✓ EB3 plan geri alma (uretim_plan_geri_al) çalışır: null
+  ✓ EB3 geri alma sonrası: emir yok, kalemler bağsız ve birleşik: "kl-inc-40:2:-,kl-inc-41:3:-"
+  ✓ EB3 yönetici (SQL Editor, JWT yok) bağı çözebilir: "10001:3:-"
+  ✓ EB3 sipariş zaten İptal iken emrin bağ temizliği (REST) geçer: null
+  ✓ EB3 hiçbir kalemi bağlı olmayan emrin bağ temizliği (REST) geçer: null
+  ✓ EB3 bağsız emrin olağan yazması geçer: null
+EB4 — eşzamanlı: meşru iptal sürerken eski cihaz bağı çözer
+  ✓ EB4 eski cihaz iptal bitene kadar bekler: false
+  ✓ EB4 iptal commit → eski cihazın yazması etkisiz (bağ zaten boş), hata yok: [null,null]
+  ✓ EB4 son hâl: iptal tamam, emir bağsız: ["10001:3:-","İptal"]
+
+SONUÇ: 16 geçti, 8 kaldı

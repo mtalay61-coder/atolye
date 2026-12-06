@@ -1,3 +1,4 @@
+# plan-kaydi-sina.js — TABAN=<db> (174 KR145'li, R18), 6 Aralık dört bölüm kapanışı: 240 geçti, 0 kaldı. R17 karşılığı: sonuc-174-r17.txt
 PLAN KAYDI SUNUCU SINAMASI — taban <db>
 P1/P2/P3 — tam + kısmi planlama, yanıt kaybı, yeni istekle yeniden
   ✓ P1 sonuç: {"zatenVar":false,"numaralar":{"«URT1»":"10001"}}
@@ -136,8 +137,8 @@ M — öteki meşru yollar: sipariş düzenleme, teslim upsert'i, hurda telafisi
 M — sipariş iptali / silme planlı siparişte: fis_bag_coz (1.744.8+) ve eski sıra (önce emir bağı, sonra sipariş)
   ✓ M sipariş silme (fis_bag_coz sil) koruma takılmaz: null
   ✓ M emir kaldı, sipariş bağı çözüldü; kalem / rezervasyon gitti: {"u":"10001:-","k":0,"r":0}
-  ✓ M eski sıra: emir bağını çöz → rezervasyon → sipariş sil (kalemler basamaklı): [null,null,null]
-  ✓ M eski sıra son hâl: "10001:3"
+  ✓ M eski sıra (174 kuruluyken oluşmaz): emir bağı KR145, sipariş silme KR137: ["KR145",null,"KR137"]
+  ✓ M eski sıra son hâl: emir ve sipariş yerinde: ["10001:3",1]
   ✓ M sipariş iptali (fis_bag_coz) koruma takılmaz: null
 A — tek alt_yaz çağrısında bir satır reddedilirse hiçbiri yazılmaz
   ✓ A ikinci satır KR135: "KR135"

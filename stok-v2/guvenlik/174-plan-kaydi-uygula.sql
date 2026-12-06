@@ -808,6 +808,13 @@ grant execute on function public.uretim_plan_geri_al(jsonb) to authenticated;
 --   KR138  ESKİ YOLDAN AYRI EMİR: siparişe bağlı (rezervasyon_siparis_id dolu) üretim emri uretim_planla dışından ekleniyor ya da var olan
 --          emir sonradan bir siparişe bağlanıyor / başka siparişe çevriliyor. İstisna: hurda telafisi (hurda_telafisi_mi) — kaynak emrin
 --          yerine geçen ek emirdir, planlama değildir (084, 221'de de REST ile açılır).
+--   KR145  EMRİN SİPARİŞ BAĞINI ÇÖZMEK (dört bölüm kapanışı): siparişe bağlı emrin rezervasyon_siparis_id'si planlama / iptal dışından
+--          boşaltılıyor — sipariş açık (İptal değil) ve kalemlerinden en az biri hâlâ bu emre Üretim bağlı. Ölçüldü (emir-bag-sina.js EB2c):
+--          bağ çözülünce KR137 artık tetiklenmiyor; planlı kalem silinip aynı beden yeniden eklenince ikinci emir açılıyordu (3 yerine 5 çift).
+--          Meşru yollar geçer: plan işlemi (uretim_planla / uretim_plan_geri_al bayrağı), sipariş iptali / silme (fis_bag_coz — o işlem
+--          siparişin 'fis_siparis_iptal' danışma kilidini tutar; bu oturumda tutuluyorsa bağ çözülebilir), sipariş zaten İptal ya da yok,
+--          hiçbir kalem bu emre bağlı değil (bağ yalnız iz), yönetici (JWT yok). Eski iptal sırası (önce emir bağı, sonra sipariş — yalnız fiş
+--          defteri KURULU OLMAYAN sunucuda kullanılan yol) 174 kuruluyken oluşmaz: 174 fiş defterini (fis_kalem_kilitle) gerektirir.
 --   KR139  ESKİ YOLDAN EMİR REZERVASYONU: üretim numaralı (uretim_no dolu) stok rezervasyonu satırı uretim_planla dışından ekleniyor ya da
 --          var olan satırın emri / siparişi değiştiriliyor. (Eski yol emri açamasa da rezervasyonu ayrı istekle yollar; aynı numaralı emir
 --          başka cihazda varsa ikinci kez rezerve ederdi.)
@@ -908,8 +915,32 @@ create trigger pln_bag_koru before insert or update or delete on public.siparis_
 
 create or replace function public.pln_emir_koru() returns trigger
 language plpgsql security definer set search_path = public, extensions, pg_temp as $$
+declare
+  v_sid text;
+  v_kilit bigint;
 begin
-  if auth.jwt() is null or public.pln_plan_islemi_mi() or new.rezervasyon_siparis_id is null or coalesce(new.hurda_telafisi_mi, false) then
+  if auth.jwt() is null or public.pln_plan_islemi_mi() then
+    return new;
+  end if;
+  -- KR145 (dört bölüm kapanışı): bağı ÇÖZMEK yalnız planlama / iptal yolundan — sipariş açık ve kalemleri bu emre bağlıyken eski cihaz çözemez.
+  if new.rezervasyon_siparis_id is null then
+    if tg_op = 'UPDATE' and old.rezervasyon_siparis_id is not null then
+      v_sid := old.rezervasyon_siparis_id::text;
+      v_kilit := hashtextextended('fis_siparis_iptal:' || v_sid, 0);
+      if exists (select 1 from public.siparisler s where s.id::text = v_sid and s.durum is distinct from 'İptal')
+         and exists (select 1 from public.siparis_kalemleri k
+                      where k.siparis_id::text = v_sid and public.pln_uretim_ref(k.planlama) = btrim(old.siparis_no))
+         -- fis_bag_coz (18) siparişin danışma kilidini işlem boyunca tutar: bu oturum tutuyorsa çağıran iptal / silme işlemidir.
+         and not exists (select 1 from pg_locks l
+                          where l.locktype = 'advisory' and l.pid = pg_backend_pid() and l.granted and l.objsubid = 1
+                            and ((l.classid::bigint << 32) | l.objid::bigint) = v_kilit) then
+        raise exception 'KR145: Üretim emrinin sipariş bağı çözülemez — üretim %, sipariş % açık ve kalemleri bu üretime bağlı. Bağ yalnız plan geri alma (Üretim → sil) ya da sipariş iptaliyle çözülür; bu ekran bayat ya da eski sürüm — sayfayı yenileyin, eski sürümdeyseniz 1.744.229 ve sonrasına geçin. Hiçbir kayıt değişmedi',
+          coalesce(old.siparis_no, old.id::text), v_sid using errcode = 'KR145';
+      end if;
+    end if;
+    return new;
+  end if;
+  if coalesce(new.hurda_telafisi_mi, false) then
     return new;
   end if;
   if tg_op = 'INSERT' then

@@ -1,4 +1,4 @@
-# cari-kapanis.js — son ağaç 1.744.221 (6 Aralık); önceki koşu (1.744.197) ile aynı: 199 geçti, 0 kaldı
+# cari-kapanis.js — aday 1.744.229 (6 Aralık): 212 geçti, 0 kaldı. Önce (1.744.221 istemcisi, aynı test): 207 geçti, 5 kaldı — peşin farklı birimde kur kayıtta yok (A6K, K kur).
 cari-kapanis · <db> (şablon b17_156_r18) · fiş kuralları KAPALI · istemci ERP test
 
 ══ A0 · başlangıç ══
@@ -101,10 +101,10 @@ cari-kapanis · <db> (şablon b17_156_r18) · fiş kuralları KAPALI · istemci 
       car {"<db>":"kp-m-usd","yon":"Borç","tutar":40,"pb":"USD","defter":"Genel","fis_no":"SF-261206003","iptal":false,"kdv_orani":0,"matrah":40,"kdv":0,"resmi_pb":null,"resmi_tutar":null,"hesap_pb":null,"hesap_tutar":null,"kur":null,"islem":null}
       stk {"v":"Siyah/40","miktar":-1,"iptal":false}
     fiş TH-261206002: {"id":"TH-261206002","tur":"Tahsilat","onek":"TH","aile":"para","<db>":"kp-m-usd","para_birimi":"USD","kur":null,"tutar":40,"kdv":null,"defter":"Genel","kasa_hesap_id":"K1","bagli_fis":"SF-261206003","iptal":false}
-      car {"<db>":"kp-m-usd","yon":"Tahsilat","tutar":40,"pb":"USD","defter":"Genel","fis_no":"TH-261206002","iptal":false,"kdv_orani":null,"matrah":null,"kdv":null,"resmi_pb":null,"resmi_tutar":null,"hesap_pb":"TRY","hesap_tutar":1600,"kur":null,"islem":"Tahsilat"}
-      kas {"hesap_id":"K1","yon":"Giriş","tutar":1600,"<db>":null,"<db>":null,"kur":null,"defter":"Genel","iptal":false}
+      car {"<db>":"kp-m-usd","yon":"Tahsilat","tutar":40,"pb":"USD","defter":"Genel","fis_no":"TH-261206002","iptal":false,"kdv_orani":null,"matrah":null,"kdv":null,"resmi_pb":null,"resmi_tutar":null,"hesap_pb":"TRY","hesap_tutar":1600,"kur":40,"islem":"Tahsilat"}
+      kas {"hesap_id":"K1","yon":"Giriş","tutar":1600,"<db>":"USD","<db>":40,"kur":40,"defter":"Genel","iptal":false}
   ✓ [A6 · makbuz: cariye 40 USD, kasaya 1.600 TRY (kur 40 iki tutardan izlenebilir: car.ek.hesapTutar / tutar)] [40,"USD","TRY",1600,1600,40]
-    GÖZLEM A6 · işlem kuru AÇIKÇA yazılmıyor: stk_fis.kur null · car.ek.kur null · kas.veri.kur null · kas.veri.cariPB null (cari kartı tahsilatında — A8 — kas.veri.kur / cariPB / cariTutar yazılıyor)
+    GÖZLEM A6 · işlem kuru AÇIKÇA yazılmıyor: stk_fis.kur null · car.ek.kur 40 · kas.veri.kur 40 · kas.veri.cariPB USD (cari kartı tahsilatında — A8 — kas.veri.kur / cariPB / cariTutar yazılıyor)
   — ölçüm: A6
   ✓ [A6 · Kapanış Müşteri USD · KAYIT (Tümü/Genel/Resmi) = beklenen] {"Tümü":{"USD":50},"Genel":{"USD":50},"Resmi":{}}
   ✓ [A6 · Kapanış Müşteri USD · EKRAN liste ALACAK/BORÇ = kayıt Tümü] {"USD":50}
@@ -344,6 +344,28 @@ cari-kapanis · <db> (şablon b17_156_r18) · fiş kuralları KAPALI · istemci 
   ✓ [T3 · kasa/banka KAYIT = beklenen] {"K1":1655,"KUSD":104,"B1":-900}
   ✓ [T3 · kasa/banka EKRAN = kayıt] {"K1":1655,"KUSD":104,"B1":-900}
 
+══ A6K · satış peşin farklı birim, kesirli kur: sistem kuru USD 41,3721; Müşteri USD, Taba 41 × 1 @ 33,33 $, peşin Merkez Kasa (TRY) tam ══
+    ekran: Satış fişi kaydedildi — SF-261206010 (+ tahsilat TH-261206010) · 1 kalem · 33,33 $ Geri al
+    fiş SF-261206010: {"id":"SF-261206010","tur":"Satış","onek":"SF","aile":"stok","<db>":"kp-m-usd","para_birimi":"USD","kur":null,"tutar":33.33,"kdv":null,"defter":"Genel","kasa_hesap_id":null,"bagli_fis":"TH-261206010","iptal":false}
+      car {"<db>":"kp-m-usd","yon":"Borç","tutar":33.33,"pb":"USD","defter":"Genel","fis_no":"SF-261206010","iptal":false,"kdv_orani":0,"matrah":33.33,"kdv":0,"resmi_pb":null,"resmi_tutar":null,"hesap_pb":null,"hesap_tutar":null,"kur":null,"islem":null}
+      stk {"v":"Taba/41","miktar":-1,"iptal":false}
+    fiş TH-261206010: {"id":"TH-261206010","tur":"Tahsilat","onek":"TH","aile":"para","<db>":"kp-m-usd","para_birimi":"USD","kur":null,"tutar":33.33,"kdv":null,"defter":"Genel","kasa_hesap_id":"K1","bagli_fis":"SF-261206010","iptal":false}
+      car {"<db>":"kp-m-usd","yon":"Tahsilat","tutar":33.33,"pb":"USD","defter":"Genel","fis_no":"TH-261206010","iptal":false,"kdv_orani":null,"matrah":null,"kdv":null,"resmi_pb":null,"resmi_tutar":null,"hesap_pb":"TRY","hesap_tutar":1378.93,"kur":41.3721,"islem":"Tahsilat"}
+      kas {"hesap_id":"K1","yon":"Giriş","tutar":1378.93,"<db>":"USD","<db>":33.33,"kur":41.3721,"defter":"Genel","iptal":false}
+    kayıt: car [33.33,"USD","TRY",1378.93,41.3721] · kas [1378.93,"USD",33.33,41.3721] · tutarlardan bölüm 41.372037 · şimdiki sistem kuru 40
+  ✓ [A6K · kasa 1.378,93 TRY, cari 33,33 USD] [33.33,"USD",1378.93,1378.93]
+  ✓ [A6K · kullanılan kur kayıtta: car.ek.kur 41,3721, kas.veri.kur 41,3721 / cariPB USD / cariTutar 33,33] [41.3721,41.3721,"USD",33.33]
+  ✓ [A6K · kayıttan yeniden hesap: cariTutar × kur, 2 haneye yuvarlanınca kasa tutarı] 1378.93
+  — ölçüm: A6K
+  ✓ [A6K · Kapanış Müşteri USD · KAYIT (Tümü/Genel/Resmi) = beklenen] {"Tümü":{"USD":76},"Genel":{"USD":76},"Resmi":{"TRY":1200}}
+  ✓ [A6K · Kapanış Müşteri USD · EKRAN liste ALACAK/BORÇ = kayıt Tümü] {"USD":76}
+  ✓ [A6K · Kapanış Müşteri USD · EKRAN kart şeridi Genel / Resmi = kayıt] {"Genel":{"USD":76},"Resmi":{"TRY":1200}}
+  ✓ [A6K · Kapanış Müşteri USD · EKRAN ekstre TOPLAM (Tümü/Genel/Resmi) = kayıt] {"Tümü":{"USD":76},"Genel":{"USD":76},"Resmi":{"TRY":1200}}
+  ✓ [A6K · kasa/banka KAYIT = beklenen] {"K1":3033.93,"KUSD":104,"B1":-900}
+  ✓ [A6K · kasa/banka EKRAN = kayıt] {"K1":3033.93,"KUSD":104,"B1":-900}
+  ✓ [A6K · stok KAYIT = beklenen] {"Siyah/40":1,"Siyah/41":0,"Taba/40":0,"Taba/41":3}
+  ✓ [A6K · stok EKRAN = kayıt] {"Siyah/40":1,"Siyah/41":0,"Taba/40":0,"Taba/41":3}
+
 ══ Y · sayfa yenilendi (veriler sunucudan) — bütün cariler, kasa, stok ══
   — ölçüm: Y
   ✓ [Y · Kapanış Müşteri TL · KAYIT (Tümü/Genel/Resmi) = beklenen] {"Tümü":{"TRY":-25},"Genel":{"TRY":-25},"Resmi":{}}
@@ -362,10 +384,10 @@ cari-kapanis · <db> (şablon b17_156_r18) · fiş kuralları KAPALI · istemci 
   ✓ [Y · Kapanış Tedarikçi TL · EKRAN liste ALACAK/BORÇ = kayıt Tümü] {"TRY":-4950}
   ✓ [Y · Kapanış Tedarikçi TL · EKRAN kart şeridi Genel / Resmi = kayıt] {"Genel":{"TRY":-4950},"Resmi":{}}
   ✓ [Y · Kapanış Tedarikçi TL · EKRAN ekstre TOPLAM (Tümü/Genel/Resmi) = kayıt] {"Tümü":{"TRY":-4950},"Genel":{"TRY":-4950},"Resmi":{}}
-  ✓ [Y · kasa/banka KAYIT = beklenen] {"K1":1655,"KUSD":104,"B1":-900}
-  ✓ [Y · kasa/banka EKRAN = kayıt] {"K1":1655,"KUSD":104,"B1":-900}
-  ✓ [Y · stok KAYIT = beklenen] {"Siyah/40":1,"Siyah/41":0,"Taba/40":0,"Taba/41":4}
-  ✓ [Y · stok EKRAN = kayıt] {"Siyah/40":1,"Siyah/41":0,"Taba/40":0,"Taba/41":4}
+  ✓ [Y · kasa/banka KAYIT = beklenen] {"K1":3033.93,"KUSD":104,"B1":-900}
+  ✓ [Y · kasa/banka EKRAN = kayıt] {"K1":3033.93,"KUSD":104,"B1":-900}
+  ✓ [Y · stok KAYIT = beklenen] {"Siyah/40":1,"Siyah/41":0,"Taba/40":0,"Taba/41":3}
+  ✓ [Y · stok EKRAN = kayıt] {"Siyah/40":1,"Siyah/41":0,"Taba/40":0,"Taba/41":3}
 
 ══ K · fiş başlığı (stk_fis.tutar / para_birimi / defter) ile o fişin cari satırları ══
     AF-… başlık 5000 TRY Genel kdv null kur null · cari [{"t":5000,"pb":"TRY","d":"Genel","y":"Alacak"}]
@@ -384,16 +406,24 @@ cari-kapanis · <db> (şablon b17_156_r18) · fiş kuralları KAPALI · istemci 
     SF-… başlık 30 USD Muhasebe kdv null kur null · cari [{"t":30,"pb":"USD","d":"Muhasebe","y":"Borç"}]
     AF-… başlık 120 TRY Genel kdv null kur null · cari [{"t":120,"pb":"TRY","d":"Genel","y":"Alacak"}]
     SF-… başlık 48 EUR Genel kdv null kur null · cari [{"t":48,"pb":"EUR","d":"Genel","y":"Borç"}]
-    CVR-… başlık 50 TRY Genel kdv null kur null · cari [{"t":50,"pb":"TRY","d":"Genel","y":"Borç"},{"t":50,"pb":"TRY","d":"Genel","y":"Alacak"}]
+    CVR-… başlık 50 TRY Genel kdv null kur null · cari [{"t":50,"pb":"TRY","d":"Genel","y":"Alacak"},{"t":50,"pb":"TRY","d":"Genel","y":"Borç"}]
     SF-… başlık 60 TRY Genel kdv null kur null · cari [{"t":60,"pb":"TRY","d":"Genel","y":"Borç"}]
     TH-… başlık 25 TRY Genel kdv null kur null · cari [{"t":25,"pb":"TRY","d":"Genel","y":"Tahsilat"}]
     SF-… başlık 10 USD Genel kdv null kur null · cari [{"t":10,"pb":"USD","d":"Genel","y":"Borç"}]
     TH-… başlık 4 USD Genel kdv null kur null · cari [{"t":4,"pb":"USD","d":"Genel","y":"Tahsilat"}]
     TH-… başlık 30 TRY Genel kdv null kur null · cari [{"t":30,"pb":"TRY","d":"Genel","y":"Alacak"}]
+    SF-… başlık 33.33 USD Genel kdv null kur null · cari [{"t":33.33,"pb":"USD","d":"Genel","y":"Borç"}]
+    TH-… başlık 33.33 USD Genel kdv null kur null · cari [{"t":33.33,"pb":"USD","d":"Genel","y":"Tahsilat"}]
   ✓ [K · geçerli fişlerde cari satırının para birimi = fiş para birimi] []
   ✓ [K · geçerli fişlerde cari satırının defteri = fiş defteri] []
+  ✓ [K · geçerli fişlerde her yönün cari satır toplamı = başlık tutarı (24 fiş)] []
+    kur · TH-… cari 40 USD → kasa 1600 TRY · car.kur 40 · kas.kur 40 cariPB USD cariTutar 40 · bölüm 40.000000
+    kur · TH-… cari 10 USD → kasa 400 TRY · car.kur null · kas.kur 40 cariPB USD cariTutar 10 · bölüm 40.000000
+    kur · TH-… cari 33.33 USD → kasa 1378.93 TRY · car.kur 41.3721 · kas.kur 41.3721 cariPB USD cariTutar 33.33 · bölüm 41.372037
+    kur · ÖD-… cari 20 EUR → kasa 900 TRY · car.kur null · kas.kur 45 cariPB EUR cariTutar 20 · bölüm 45.000000
+  ✓ [K · farklı birimli 4 cari↔kasa satırında kur kayıtta ve cariTutar × kur = kasa tutarı] []
 
-  ağ: 370 istek, hatalı 5 [{"m":"POST","yol":"rpc/fis_kes","durum":400,"kod":"KR010","mesaj":"Cari hareket tutarı sonlu bir sayı olmalı"},{"m":"POST","yol":"rpc/fis_kes","durum":403,"kod":"42501","mesaj":"Bu işlem için yetkiniz yok: stok hareketi yazma (gereken: stok, fişler, sipariş, üretim, cari, muhasebe, tanımlar modüllerinden birinde kaydetme)"},{"m":"POST","yol":"rpc/fis_kes","durum":400,"kod":"22023","mesaj":"Cari hareketinde kimlik ya da cari yok"},{"m":"POST","yol":"rpc/fis_iptal","durum":400,"kod":"P0002","mesaj":"Fiş bulunamadı: YOK-000"},{"m":"POST","yol":"rpc/fis_iptal","durum":403,"kod":"42501","mesaj":"Bu işlem için yetkiniz yok: fiş iptali (gereken: stok, fişler, sipariş, üretim, cari, muhasebe modüllerinden birinde silme)"}]
+  ağ: 440 istek, hatalı 5 [{"m":"POST","yol":"rpc/fis_kes","durum":400,"kod":"KR010","mesaj":"Cari hareket tutarı sonlu bir sayı olmalı"},{"m":"POST","yol":"rpc/fis_kes","durum":403,"kod":"42501","mesaj":"Bu işlem için yetkiniz yok: stok hareketi yazma (gereken: stok, fişler, sipariş, üretim, cari, muhasebe, tanımlar modüllerinden birinde kaydetme)"},{"m":"POST","yol":"rpc/fis_kes","durum":400,"kod":"22023","mesaj":"Cari hareketinde kimlik ya da cari yok"},{"m":"POST","yol":"rpc/fis_iptal","durum":400,"kod":"P0002","mesaj":"Fiş bulunamadı: YOK-000"},{"m":"POST","yol":"rpc/fis_iptal","durum":403,"kod":"42501","mesaj":"Bu işlem için yetkiniz yok: fiş iptali (gereken: stok, fişler, sipariş, üretim, cari, muhasebe modüllerinden birinde silme)"}]
   ✓ [sayfa hatası yok] []
 
-── cari-kapanis: 199 geçti, 0 kaldı ──
+── cari-kapanis: 212 geçti, 0 kaldı ──

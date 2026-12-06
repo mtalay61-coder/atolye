@@ -458,8 +458,11 @@ async function main() {
     const r1 = await e.rest("update public.uretim set rezervasyon_siparis_id = null where rezervasyon_siparis_id = 'sp-inc-1'");
     const r2 = await e.rest("delete from public.stok_rezervasyonlari where siparis_id = 'sp-inc-1'");
     const r3 = await e.rest("delete from public.siparisler where id = 'sp-inc-1'");
-    k_("M eski sıra: emir bağını çöz → rezervasyon → sipariş sil (kalemler basamaklı)", [r1.hata, r2.hata, r3.hata], [undefined, undefined, undefined]);
-    k_("M eski sıra son hâl", (await durum(g)).uretim, "10001:3");
+    // DÖRT BÖLÜM KAPANIŞI (KR145): "eski sıra" yalnız fiş defteri KURULU OLMAYAN sunucuda kullanılır (087: fisKesYolu yoksa); 174 fiş
+    // defterini gerektirir, yani 174 kuruluyken bu sıra meşru istemciden gelmez. İlk adımı (sipariş açıkken emrin bağını çözmek) artık
+    // KR145 ile durur; sipariş silme de emir hâlâ bağlı olduğundan KR137. Rezervasyon silme (r2) korunmuyor — sipariş ve plan yerinde kalır.
+    k_("M eski sıra (174 kuruluyken oluşmaz): emir bağı KR145, sipariş silme KR137", [r1.hata, r2.hata, r3.hata], ["KR145", undefined, "KR137"]);
+    k_("M eski sıra son hâl: emir ve sipariş yerinde", [(await durum(g)).uretim, (await g.query("select count(*)::int n from public.siparisler where id = 'sp-inc-1'")).rows[0].n], ["10001:3", 1]);
     await a.end(); await e.end(); await g.end(); sil(db); }
   { const db = yeniDb(); const a = await istemci(db); const g = await gozcu(db);
     await a.rpc("uretim_planla", planYuku());
