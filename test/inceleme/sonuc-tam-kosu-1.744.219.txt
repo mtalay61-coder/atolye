@@ -1,7 +1,7 @@
-# TAM KOŞU — 1.744.207 (#403), commit 1bdf61f (1bdf61ff922c2a07f367a06467743fd587f20bc7), KOSU_IS=6 ./test/kosu.sh, 6 Aralık
-# Sonuç: birim testleri temiz, 280 senaryo AYNI, 0 FARKLI, çıkış 0. (Önceki 193 kaydı numara değişince kaldırıldı; geçmişte durur.)
+# TAM KOŞU — 1.744.219 (#403), commit cbaa2a9 (cbaa2a951154e569dc7fe092e2cd999efa58a3b2), KOSU_IS=6 ./test/kosu.sh, 6 Aralık
+# Sonuç: birim testleri temiz, 280 senaryo AYNI, 0 FARKLI, çıkış 0. (Önceki 207 kaydı numara değişince kaldırıldı; geçmişte durur.)
 
-Derlendi: test/erp.cjs  (6626 KB)
+Derlendi: test/erp.cjs  (6631 KB)
 Paketlendi: test.html  (7.5 MB)
   ✓ eşik 20
   ✓ 19 silme (hepsi) geçer — küçük tablo
@@ -233,7 +233,7 @@ TAMAM
   ✓ alt tablolara REST yok
   ✓ iki söz de çözüldü
 2) Yalnız stok v2: stk_yaz + cari REST
-  ✓ stk_yaz + REST cari_hareketleri POST
+  ✓ stk_yaz + REST <db> POST
 3) İstek düşerse: ikisi de reddedilir, ikisi de bekleyen defterde, yeniden gönderim aynı satırlar
   ✓ iki söz de reddedildi
   ✓ bekleyen defterde iki taraf
@@ -496,31 +496,36 @@ birim-on-kayit: tamam
   ✓ İ1 alıştan sonra MRP net 0, B kartı net 0 (ikinci alım önerilmez)
   ✓ İ1 eski çağıran (netMiktar yok) brüt payla aynen
   ✓ İ3 koliyle de B üretilecek 0, döküm ayrılmış 4 / serbest 4, B Deri 0 (koli + stoğa giren iki kez düşülmez)
+İ4-İ7. kapanış 5 inceleme bulguları
+  ✓ İ4 401-A k2 üretilecek 4 / Deri 40 — kolisiz ve koliyle aynı
+  ✓ İ5 401-B yalnız üretim planlı: net 10 → alış → net 0 (yarılanmaz)
+  ✓ İ6 401-C stok 20/10/25: kalem netMiktar toplamı = net, alıştan sonra net 0
+  ✓ İ7 401-E paylaşılan emir: C döküm ayrılmış 4 / serbest 2, C üretilecek 0
   ✓ otomatik geçiş yalnız yukarı: 1.744.129, 1.744.130'dan yeni DEĞİL (eski hazırlığın sorunu)
   ✓ sayı sayı karşılaştırma (1.744.131 > 1.744.130, 1.744.1000 > 1.744.999)
-  ✓ #401 planlama bütünlüğü: aday 1.744.205 yayındakinden / öncekinden yeni (1.744.186)
-  ✓ #401 planlama bütünlüğü: geri dönüş 1.744.206 adaydan YENİ → adayı açmış cihazlar kendiliğinden geçer
+  ✓ #401 planlama bütünlüğü: aday 1.744.217 yayındakinden / öncekinden yeni (1.744.186)
+  ✓ #401 planlama bütünlüğü: geri dönüş 1.744.218 adaydan YENİ → adayı açmış cihazlar kendiliğinden geçer
   ✓ #401 planlama bütünlüğü: geri dönüş kodu 1.744.186 = bir önceki adım
-  ✓ proses planlama: aday 1.744.207 yayındakinden / öncekinden yeni (1.744.206)
-  ✓ proses planlama: geri dönüş 1.744.208 adaydan YENİ → adayı açmış cihazlar kendiliğinden geçer
-  ✓ proses planlama: geri dönüş kodu 1.744.205 = bir önceki adım
-  ✓ plan kaydı tek işlem + plan bağı koruması + sunucu doğrulamaları (174): aday 1.744.209 yayındakinden / öncekinden yeni (1.744.208)
-  ✓ plan kaydı tek işlem + plan bağı koruması + sunucu doğrulamaları (174): geri dönüş 1.744.210 adaydan YENİ → adayı açmış cihazlar kendiliğinden geçer
-  ✓ plan kaydı tek işlem + plan bağı koruması + sunucu doğrulamaları (174): geri dönüş kodu 1.744.207 = bir önceki adım
-  ✓ ambalaj (ayrı dal): aday 1.744.211 yayındakinden / öncekinden yeni (1.744.210)
-  ✓ ambalaj (ayrı dal): geri dönüş 1.744.212 adaydan YENİ → adayı açmış cihazlar kendiliğinden geçer
-  ✓ ambalaj (ayrı dal): geri dönüş kodu 1.744.209 = bir önceki adım
+  ✓ proses planlama: aday 1.744.219 yayındakinden / öncekinden yeni (1.744.218)
+  ✓ proses planlama: geri dönüş 1.744.220 adaydan YENİ → adayı açmış cihazlar kendiliğinden geçer
+  ✓ proses planlama: geri dönüş kodu 1.744.217 = bir önceki adım
+  ✓ plan kaydı tek işlem + plan bağı koruması + sunucu doğrulamaları (174): aday 1.744.221 yayındakinden / öncekinden yeni (1.744.220)
+  ✓ plan kaydı tek işlem + plan bağı koruması + sunucu doğrulamaları (174): geri dönüş 1.744.222 adaydan YENİ → adayı açmış cihazlar kendiliğinden geçer
+  ✓ plan kaydı tek işlem + plan bağı koruması + sunucu doğrulamaları (174): geri dönüş kodu 1.744.219 = bir önceki adım
+  ✓ ambalaj (ayrı dal): aday 1.744.223 yayındakinden / öncekinden yeni (1.744.222)
+  ✓ ambalaj (ayrı dal): geri dönüş 1.744.224 adaydan YENİ → adayı açmış cihazlar kendiliğinden geçer
+  ✓ ambalaj (ayrı dal): geri dönüş kodu 1.744.221 = bir önceki adım
   ✓ numaralar tekil (tablo + derin)
   ✓ her derin numara tablodaki BÜTÜN numaralardan yüksek
   ✓ terk edilen numaralar tabloda / derinde yok
-  ✓ derlenmiş terk numaraları (129–185, 188–198) her adaydan küçük
+  ✓ derlenmiş terk numaraları (129–185, 188–198, 205–210) her adaydan küçük
   ✓ bütün geriye dönüş zincirleri (129 adım) cihazların gördüğü en yüksek numaradan YENİ numarayla
-  ✓ 209 yayında → 207 koduna: 210 (kendi geri dönüşü)
-  ✓ 209 yayında → 205 koduna: 208 DEĞİL, derin 214
-  ✓ 209 yayında → 186 koduna: 215; 124 koduna: 216
-  ✓ 207 yayında → 186 koduna: 206 DEĞİL (206 < 207), derin 215
-  ✓ 205 yayında → 186 koduna: 206; 124 koduna 187 DEĞİL, derin 216
-  ✓ 211 (ambalaj) yayında → 209 koduna: 212; 207 koduna: 210 DEĞİL, derin 213
+  ✓ 221 yayında → 219 koduna: 222 (kendi geri dönüşü)
+  ✓ 221 yayında → 217 koduna: 220 DEĞİL, derin 226
+  ✓ 221 yayında → 186 koduna: 227; 124 koduna: 228
+  ✓ 219 yayında → 186 koduna: 218 DEĞİL (218 < 219), derin 227
+  ✓ 217 yayında → 186 koduna: 218; 124 koduna 187 DEĞİL, derin 228
+  ✓ 223 (ambalaj) yayında → 221 koduna: 224; 219 koduna: 222 DEĞİL, derin 225
 ── surum-sirasi: 0 kaldı ──
   ✓ KR kodu + stk_hareket satırı
   ✓ KR kodu + kalem satırı (iki nokta öncesi)
@@ -2114,7 +2119,7 @@ Tanımlar bulutla birleştirildi (sınama): başka cihazdan 1 öğe korundu (ren
   ✓ bağlantı geri geldi → bayat
 Tanımlar sunucudan tazelenemedi — otomatik tanım yazması yapılmadı: Error: Failed to fetch — GET tanimlar · gövde 0 KB · adres 32 karakter
     at supabaseIstek (<depo>/test/erp.cjs:6148:26)
-    at async tanimlariSunucudanTazele (<depo>/test/erp.cjs:26651:19)
+    at async tanimlariSunucudanTazele (<depo>/test/erp.cjs:26672:19)
     at async <depo>/test/birim-yazma-kapisi.js:131:54 {
   agHatasi: true
 }
@@ -2157,13 +2162,13 @@ Supabase yazma hatası: tanimlar Error: Oturum kapalı — sunucuya yazılmadı 
     konu: Site talebi: Magaza A +1 - Talay Ayakkabi
     | Web sitesinden 1 yeni sipariş talebi, 1 yeni müşteri kaydı.
     | 
-    | SİPARİŞ TALEBİ — Mağaza A · 06.12.2026 13:24
+    | SİPARİŞ TALEBİ — Mağaza A · 06.12.2026 14:09
     |   Toplam 34 çift · 3 satır · Ödeme: Çek, 90 gün vade
     |   - Bot · Siyah: 40×12, 41×10 (22 çift)
     |   - Çizme · Taba: 38×12 (12 çift)
     |   Not: Acil
     | 
-    | MÜŞTERİ KAYDI — Mağaza B · 06.12.2026 13:26
+    | MÜŞTERİ KAYDI — Mağaza B · 06.12.2026 14:11
     |   Yetkili: Ali · Tel: 0555 · İzmir
     | 
     | ERP'de: sipariş talepleri Siparişler › Satış ekranının üstünde; müşteri kayıtları Cari ekranında onay bekler.
@@ -2883,6 +2888,14 @@ P8. Eşitlik — Proses Planlama kalan adedi × reçete = 056 yeniIs (aynı yard
 Eski (beden dağılımı olmayan) emir — eski kural korunur
   ✓ atama yok → toplam adet kuyrukta + neden
   ✓ atama var → kuyruktan düşer (izlenemez)
+İ4. 403-A geri dönen tamir TAMAMLANMIŞ adımda (079: tamire ayrılan teslim sayılır, Saya tamamlandı işaretli)
+  ✓ onarım sürerken: Saya kuyrukta 2 (önce 0), hazır 0, açık neden
+  ✓ onarım bitince: Saya kuyrukta 2, hazır 2 (Saya'ya akan 10 − işlenen 8)
+  ✓ kaydı eksik tamamlanan adım: kuyrukta 0, neden 'işarete güvenildi'
+İ5. 403-B kısmen hazır: çift önceki adımda onarımdayken hazır sayılmaz
+  ✓ Saya kalan 5, hazır 0 (önce 2; Saya önünde fiziksel 0)
+İ6. 403-C tamir işinin tamiri: Saya'daki tamir işi 1 çifti Kesim'e yolladı, Kesim onardı → Saya'da yeniden verilecek 1
+  ✓ Saya kalan 1 (önce 0) = İşi Ver kalanı; Kesim tamir bekleyen 0
 ── proses kuyruğu testi temiz ──
   ✓ alım ayında 1 aylık pay
   ✓ alımdan önceki ay 0
