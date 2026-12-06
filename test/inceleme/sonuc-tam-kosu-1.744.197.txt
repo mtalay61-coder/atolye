@@ -1,4 +1,5 @@
-# Tam koşu — dal claude/plan-kaydi-tek-islem, test edilen commit 36140af97a556cc30939cda98c8bf5a31e9b0083 (kod; dal başı 0829443 yalnız HTML), KOSU_IS=6, 6 Aralık
+# Tam koşu — dal claude/plan-kaydi-tek-islem (#404), test edilen commit e8cf496b2cc42b129915f8f5ff53e73c7a1a39a5 (174 + plan bağı koruması; istemci 1.744.197 / geri dönüş 1.744.198, src 5d36ff6 ile aynı), KOSU_IS=6, 6 Aralık
+# Sonuç: birim testleri temiz, 280/280 senaryo AYNI, çıkış 0.
 Derlendi: test/erp.cjs  (6645 KB)
 Paketlendi: test.html  (7.5 MB)
   ✓ eşik 20
@@ -515,7 +516,7 @@ birim-on-kayit: tamam
   ✓ 500 (işlev hatası, işlem geri alındı) ret sayılır
   ✓ emir numarası yer tutucu (numarayı sunucu verir)
   ✓ emir yalnız planlanan 3 çift — 3
-  ✓ kısmi planlama kalemi böler: 3 planlı + 5 kuyrukta — [["k1",3,"«URT1»"],["kalem-mxbl9bgq-0yty",5,null]]
+  ✓ kısmi planlama kalemi böler: 3 planlı + 5 kuyrukta — [["k1",3,"«URT1»"],["kalem-mxbn61fg-t8g4",5,null]]
   ✓ referanslar yer tutucuyu gösterir
   ✓ bölünen kalemin kaynağı bildirilir (sunucu plan dışı alanları oradan kurar)
 ── plan kaydı birim: temiz ──
@@ -532,24 +533,27 @@ birim-on-kayit: tamam
   ✓ #401 planlama bütünlüğü: aday 1.744.188 yayındakinden / öncekinden yeni (1.744.186)
   ✓ #401 planlama bütünlüğü: geri dönüş 1.744.189 adaydan YENİ → adayı açmış cihazlar kendiliğinden geçer
   ✓ #401 planlama bütünlüğü: geri dönüş kodu 1.744.186 = bir önceki adım
-  ✓ proses planlama (ayrı dal): aday 1.744.193 yayındakinden / öncekinden yeni (1.744.189)
-  ✓ proses planlama (ayrı dal): geri dönüş 1.744.194 adaydan YENİ → adayı açmış cihazlar kendiliğinden geçer
-  ✓ proses planlama (ayrı dal): geri dönüş kodu 1.744.188 = bir önceki adım
-  ✓ plan kaydı tek işlem (sunucu paketi + istemci): aday 1.744.197 yayındakinden / öncekinden yeni (1.744.194)
-  ✓ plan kaydı tek işlem (sunucu paketi + istemci): geri dönüş 1.744.198 adaydan YENİ → adayı açmış cihazlar kendiliğinden geçer
-  ✓ plan kaydı tek işlem (sunucu paketi + istemci): geri dönüş kodu 1.744.193 = bir önceki adım
+  ✓ proses planlama: aday 1.744.193 yayındakinden / öncekinden yeni (1.744.189)
+  ✓ proses planlama: geri dönüş 1.744.194 adaydan YENİ → adayı açmış cihazlar kendiliğinden geçer
+  ✓ proses planlama: geri dönüş kodu 1.744.188 = bir önceki adım
+  ✓ plan kaydı tek işlem + plan bağı koruması (174): aday 1.744.197 yayındakinden / öncekinden yeni (1.744.194)
+  ✓ plan kaydı tek işlem + plan bağı koruması (174): geri dönüş 1.744.198 adaydan YENİ → adayı açmış cihazlar kendiliğinden geçer
+  ✓ plan kaydı tek işlem + plan bağı koruması (174): geri dönüş kodu 1.744.193 = bir önceki adım
   ✓ ambalaj (ayrı dal): aday 1.744.199 yayındakinden / öncekinden yeni (1.744.198)
   ✓ ambalaj (ayrı dal): geri dönüş 1.744.200 adaydan YENİ → adayı açmış cihazlar kendiliğinden geçer
   ✓ ambalaj (ayrı dal): geri dönüş kodu 1.744.197 = bir önceki adım
-  ✓ numaralar tekil
-  ✓ terk edilen numaralar (129–185, 190–192, 195–196) tabloda yok
-  ✓ her aday derlenmiş terk numaralarından (129–185) yeni (eski bir derlemeyi açmış cihaz da yeni adaya kendiliğinden geçer)
-  ✓ 190–192'den sonra gelen paketler (193+) onlardan da yeni
-  ✓ 195 / 196'yı açmış cihaz plan kaydı adayı 197'ye ve sonrakilere geçer
-  ✓ yayındaki geri dönüş 187, 186'dan yeni (186'yı açmış cihaz geçer)
-  ✓ #401 adayı 188, yayındaki geri dönüş 187'den de yeni
-  ✓ 188 / 189'a geçmiş cihaz 187'ye kendiliğinden GEÇMEZ (187 yalnız 188'den önce geri dönüş)
-  ✓ G2 1.744.201 tablodaki bütün numaralardan yeni ve tekil
+  ✓ numaralar tekil (tablo + derin)
+  ✓ her derin numara tablodaki BÜTÜN numaralardan yüksek
+  ✓ terk edilen numaralar tabloda / derinde yok
+  ✓ 129–185 her adaydan küçük
+  ✓ 195 / 196 plan kaydı adayından (197) ve sonrakilerden küçük
+  ✓ bütün geriye dönüş zincirleri (129 adım) cihazların gördüğü en yüksek numaradan YENİ numarayla
+  ✓ 197 yayında → 193 koduna: 198 (kendi geri dönüşü)
+  ✓ 197 yayında → 188 koduna: 189 DEĞİL, derin 202
+  ✓ 197 yayında → 186 koduna: 203; 124 koduna: 204
+  ✓ 193 yayında → 186 koduna: 189 DEĞİL (189 < 193), derin 203
+  ✓ 188 yayında → 186 koduna: 189; 124 koduna 187 DEĞİL, derin 204
+  ✓ 199 (ambalaj) yayında → 197 koduna: 200; 193 koduna: 198 DEĞİL, derin 201
 ── surum-sirasi: 0 kaldı ──
   ✓ KR kodu + stk_hareket satırı
   ✓ KR kodu + kalem satırı (iki nokta öncesi)
@@ -2186,13 +2190,13 @@ Supabase yazma hatası: tanimlar Error: Oturum kapalı — sunucuya yazılmadı 
     konu: Site talebi: Magaza A +1 - Talay Ayakkabi
     | Web sitesinden 1 yeni sipariş talebi, 1 yeni müşteri kaydı.
     | 
-    | SİPARİŞ TALEBİ — Mağaza A · 06.12.2026 11:35
+    | SİPARİŞ TALEBİ — Mağaza A · 06.12.2026 12:28
     |   Toplam 34 çift · 3 satır · Ödeme: Çek, 90 gün vade
     |   - Bot · Siyah: 40×12, 41×10 (22 çift)
     |   - Çizme · Taba: 38×12 (12 çift)
     |   Not: Acil
     | 
-    | MÜŞTERİ KAYDI — Mağaza B · 06.12.2026 11:37
+    | MÜŞTERİ KAYDI — Mağaza B · 06.12.2026 12:30
     |   Yetkili: Ali · Tel: 0555 · İzmir
     | 
     | ERP'de: sipariş talepleri Siparişler › Satış ekranının üstünde; müşteri kayıtları Cari ekranında onay bekler.
