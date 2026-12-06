@@ -1,0 +1,250 @@
+# claude-dort-serit.js — açılış şeridi ayrıştırması (istemci 1.744.256, şablon codex_four_template = pk174k + fikstür + kapı 256 + 178 + 180). 6 Aralık 2026.
+A (fikstür olduğu gibi + giriş yapmayan Yönetici): {
+ "kodsuz": 3,
+ "sonKodsuz": 0,
+ "roller": "Kullanıcı,Kullanıcı,Kullanıcı,Kullanıcı",
+ "sonuc": {
+  "Satis": {
+   "serit": "Buluta gönderilemeyen kayıt var: Cari kartları — inceleme gerekiyor (kendiliğinden denenmez)",
+   "yazmalar": [
+    "POST rpc/site_kayit_listesi 200",
+    "PATCH cariler 400 KR040 · Bu değişiklik için yetkiniz yok: cari kartı (Ekran Müşteri: ek) (gereken: cari: düzenleme). Hiçbir şey kaydedilmedi.",
+    "PATCH cariler 400 KR040 · Bu değişiklik için yetkiniz yok: cari kartı (ZC Usta: ek) (gereken: cari: düzenleme). Hiçbir şey kaydedilmedi.",
+    "PATCH cariler 400 KR040 · Bu değişiklik için yetkiniz yok: cari kartı (İnceleme Müşteri: ek) (gereken: cari: düzenleme). Hiçbir şey kaydedilmedi.",
+    "PATCH tanimlar 200",
+    "POST gunluk 201",
+    "POST gunluk 201",
+    "POST rpc/site_kayit_listesi 200",
+    "PATCH tanimlar 400 KR040 · Bu değişiklik için yetkiniz yok: stokGirisGelirKartId (gereken: muhasebe: düzenleme ya da tanımlar: düzenleme). Hiçbir şey kaydedilmedi."
+   ],
+   "yukseltme": false,
+   "otomatik": [
+    "İşçilik gider kartları açılıp proseslere bağlandı (Finans › Gelir / Gider)"
+   ]
+  },
+  "Planlama": {
+   "serit": "Buluta gönderilemeyen kayıt var: Cari kartları — inceleme gerekiyor (kendiliğinden denenmez)",
+   "yazmalar": [
+    "POST rpc/site_kayit_listesi 200",
+    "PATCH cariler 400 KR040 · Bu değişiklik için yetkiniz yok: cari kartı (İnceleme Müşteri: ek) (gereken: cari: düzenleme). Hiçbir şey kaydedilmedi.",
+    "PATCH cariler 400 KR040 · Bu değişiklik için yetkiniz yok: cari kartı (Ekran Müşteri: ek) (gereken: cari: düzenleme). Hiçbir şey kaydedilmedi.",
+    "PATCH cariler 400 KR040 · Bu değişiklik için yetkiniz yok: cari kartı (ZC Usta: ek) (gereken: cari: düzenleme). Hiçbir şey kaydedilmedi.",
+    "PATCH tanimlar 200",
+    "POST gunluk 201",
+    "POST gunluk 201",
+    "POST rpc/site_kayit_listesi 200",
+    "PATCH tanimlar 400 KR040 · Bu değişiklik için yetkiniz yok: stokGirisGelirKartId (gereken: muhasebe: düzenleme ya da tanımlar: düzenleme). Hiçbir şey kaydedilmedi."
+   ],
+   "yukseltme": false,
+   "otomatik": [
+    "İşçilik gider kartları açılıp proseslere bağlandı (Finans › Gelir / Gider)"
+   ]
+  },
+  "Uretim": {
+   "serit": "Buluta gönderilemeyen kayıt var: Cari kartları — inceleme gerekiyor (kendiliğinden denenmez)",
+   "yazmalar": [
+    "POST rpc/site_kayit_listesi 200",
+    "PATCH cariler 400 KR040 · Bu değişiklik için yetkiniz yok: cari kartı (ZC Usta: ek) (gereken: cari: düzenleme). Hiçbir şey kaydedilmedi.",
+    "PATCH cariler 400 KR040 · Bu değişiklik için yetkiniz yok: cari kartı (İnceleme Müşteri: ek) (gereken: cari: düzenleme). Hiçbir şey kaydedilmedi.",
+    "PATCH cariler 400 KR040 · Bu değişiklik için yetkiniz yok: cari kartı (Ekran Müşteri: ek) (gereken: cari: düzenleme). Hiçbir şey kaydedilmedi.",
+    "PATCH tanimlar 200",
+    "POST gunluk 201",
+    "POST gunluk 201",
+    "POST rpc/site_kayit_listesi 200",
+    "PATCH tanimlar 400 KR040 · Bu değişiklik için yetkiniz yok: stokGirisGelirKartId (gereken: muhasebe: düzenleme ya da tanımlar: düzenleme). Hiçbir şey kaydedilmedi."
+   ],
+   "yukseltme": false,
+   "otomatik": [
+    "İşçilik gider kartları açılıp proseslere bağlandı (Finans › Gelir / Gider)"
+   ]
+  },
+  "Muhasebe": {
+   "serit": "Buluta gönderilemeyen kayıt var: Tanımlar — inceleme gerekiyor (kendiliğinden denenmez)",
+   "yazmalar": [
+    "POST rpc/site_kayit_listesi 200",
+    "PATCH cariler 200",
+    "PATCH cariler 200",
+    "PATCH cariler 200",
+    "HEAD cariler 200",
+    "HEAD <db> 200",
+    "POST gunluk 201",
+    "PATCH tanimlar 200",
+    "POST gunluk 201",
+    "POST gunluk 201",
+    "POST rpc/site_kayit_listesi 200",
+    "PATCH tanimlar 400 KR040 · Bu değişiklik için yetkiniz yok: Tanımlar › satisGrubuKuruldu (gereken: tanımlar: düzenleme). Hiçbir şey kaydedilmedi."
+   ],
+   "yukseltme": false,
+   "otomatik": [
+    "İşçilik gider kartları açılıp proseslere bağlandı (Finans › Gelir / Gider)"
+   ]
+  }
+ }
+}
+PASS A: fikstürde kodsuz cari var: true
+PASS A: yönetici olmayan dört hesapta şerit görünür: [true,true,true,true]
+PASS A: açılışta reddedilen yazma var (KR040): true
+B (önce Yönetici açtı, sonra dört hesap): {
+ "kodsuz": 3,
+ "sonKodsuz": 0,
+ "roller": "Kullanıcı,Kullanıcı,Kullanıcı,Kullanıcı",
+ "sonuc": {
+  "Ali": {
+   "yazmalar": [
+    "POST rpc/site_kayit_listesi 200",
+    "PATCH cariler 200",
+    "PATCH cariler 200",
+    "PATCH cariler 200",
+    "HEAD cariler 200",
+    "HEAD <db> 200",
+    "PATCH tanimlar 200",
+    "POST gunluk 201",
+    "POST gunluk 201",
+    "POST gunluk 201",
+    "POST rpc/site_kayit_listesi 200",
+    "PATCH tanimlar 200",
+    "POST gunluk 201"
+   ]
+  },
+  "Satis": {
+   "serit": "yok",
+   "yazmalar": [
+    "POST rpc/site_kayit_listesi 200",
+    "POST gunluk 201",
+    "POST rpc/site_kayit_listesi 200"
+   ],
+   "yukseltme": false,
+   "otomatik": []
+  },
+  "Planlama": {
+   "serit": "yok",
+   "yazmalar": [
+    "POST rpc/site_kayit_listesi 200",
+    "POST gunluk 201",
+    "POST rpc/site_kayit_listesi 200"
+   ],
+   "yukseltme": false,
+   "otomatik": []
+  },
+  "Uretim": {
+   "serit": "yok",
+   "yazmalar": [
+    "POST rpc/site_kayit_listesi 200",
+    "POST gunluk 201",
+    "POST rpc/site_kayit_listesi 200"
+   ],
+   "yukseltme": false,
+   "otomatik": []
+  },
+  "Muhasebe": {
+   "serit": "yok",
+   "yazmalar": [
+    "POST rpc/site_kayit_listesi 200",
+    "POST gunluk 201",
+    "POST rpc/site_kayit_listesi 200"
+   ],
+   "yukseltme": false,
+   "otomatik": []
+  }
+ }
+}
+PASS B: Yönetici açılışında reddedilen yazma yok: false
+PASS B: Yönetici açılışından sonra kodsuz cari yok: 0
+PASS B: dört hesapta da şerit YOK: ["yok","yok","yok","yok"]
+PASS B: dört hesabın açılışında reddedilen yazma yok: true
+PASS A / B: hiçbir hesap istemcide Yönetici'ye yükseltilmedi: false
+C (Yönetici yok — Codex listesi): {
+ "kodsuz": 3,
+ "sonKodsuz": 0,
+ "roller": "Kullanıcı,Kullanıcı,Kullanıcı,Kullanıcı",
+ "sonuc": {
+  "Satis": {
+   "serit": "Buluta gönderilemeyen kayıt var: Cari kartları — inceleme gerekiyor (kendiliğinden denenmez)",
+   "yazmalar": [
+    "POST rpc/site_kayit_listesi 200",
+    "PATCH cariler 400 KR040 · Bu değişiklik için yetkiniz yok: cari kartı (Ekran Müşteri: ek) (gereken: cari: düzenleme). Hiçbir şey kaydedilmedi.",
+    "PATCH cariler 400 KR040 · Bu değişiklik için yetkiniz yok: cari kartı (İnceleme Müşteri: ek) (gereken: cari: düzenleme). Hiçbir şey kaydedilmedi.",
+    "PATCH cariler 400 KR040 · Bu değişiklik için yetkiniz yok: cari kartı (ZC Usta: ek) (gereken: cari: düzenleme). Hiçbir şey kaydedilmedi.",
+    "PATCH tanimlar 200",
+    "POST gunluk 201",
+    "POST gunluk 201",
+    "POST rpc/site_kayit_listesi 200",
+    "PATCH tanimlar 403 42501 · Kullanıcı listesini ve giriş ayarını yalnız Yönetici değiştirebilir",
+    "POST gunluk 201",
+    "PATCH tanimlar 400 KR040 · Bu değişiklik için yetkiniz yok: stokGirisGelirKartId (gereken: muhasebe: düzenleme ya da tanımlar: düzenleme). Hiçbir şey kaydedilmedi."
+   ],
+   "yukseltme": false,
+   "otomatik": [
+    "İşçilik gider kartları açılıp proseslere bağlandı (Finans › Gelir / Gider)"
+   ]
+  },
+  "Planlama": {
+   "serit": "Buluta gönderilemeyen kayıt var: Cari kartları — inceleme gerekiyor (kendiliğinden denenmez)",
+   "yazmalar": [
+    "POST rpc/site_kayit_listesi 200",
+    "PATCH cariler 400 KR040 · Bu değişiklik için yetkiniz yok: cari kartı (Ekran Müşteri: ek) (gereken: cari: düzenleme). Hiçbir şey kaydedilmedi.",
+    "PATCH cariler 400 KR040 · Bu değişiklik için yetkiniz yok: cari kartı (İnceleme Müşteri: ek) (gereken: cari: düzenleme). Hiçbir şey kaydedilmedi.",
+    "PATCH cariler 400 KR040 · Bu değişiklik için yetkiniz yok: cari kartı (ZC Usta: ek) (gereken: cari: düzenleme). Hiçbir şey kaydedilmedi.",
+    "PATCH tanimlar 200",
+    "POST gunluk 201",
+    "POST gunluk 201",
+    "POST rpc/site_kayit_listesi 200",
+    "PATCH tanimlar 403 42501 · Kullanıcı listesini ve giriş ayarını yalnız Yönetici değiştirebilir",
+    "POST gunluk 201",
+    "PATCH tanimlar 400 KR040 · Bu değişiklik için yetkiniz yok: stokGirisGelirKartId (gereken: muhasebe: düzenleme ya da tanımlar: düzenleme). Hiçbir şey kaydedilmedi."
+   ],
+   "yukseltme": false,
+   "otomatik": [
+    "İşçilik gider kartları açılıp proseslere bağlandı (Finans › Gelir / Gider)"
+   ]
+  },
+  "Uretim": {
+   "serit": "Buluta gönderilemeyen kayıt var: Cari kartları — inceleme gerekiyor (kendiliğinden denenmez)",
+   "yazmalar": [
+    "POST rpc/site_kayit_listesi 200",
+    "PATCH cariler 400 KR040 · Bu değişiklik için yetkiniz yok: cari kartı (İnceleme Müşteri: ek) (gereken: cari: düzenleme). Hiçbir şey kaydedilmedi.",
+    "PATCH cariler 400 KR040 · Bu değişiklik için yetkiniz yok: cari kartı (ZC Usta: ek) (gereken: cari: düzenleme). Hiçbir şey kaydedilmedi.",
+    "PATCH cariler 400 KR040 · Bu değişiklik için yetkiniz yok: cari kartı (Ekran Müşteri: ek) (gereken: cari: düzenleme). Hiçbir şey kaydedilmedi.",
+    "PATCH tanimlar 200",
+    "POST gunluk 201",
+    "POST gunluk 201",
+    "POST rpc/site_kayit_listesi 200",
+    "PATCH tanimlar 403 42501 · Kullanıcı listesini ve giriş ayarını yalnız Yönetici değiştirebilir",
+    "POST gunluk 201",
+    "PATCH tanimlar 400 KR040 · Bu değişiklik için yetkiniz yok: stokGirisGelirKartId (gereken: muhasebe: düzenleme ya da tanımlar: düzenleme). Hiçbir şey kaydedilmedi.",
+    "PATCH tanimlar 400 KR040 · Bu değişiklik için yetkiniz yok: stokGirisGelirKartId (gereken: muhasebe: düzenleme ya da tanımlar: düzenleme). Hiçbir şey kaydedilmedi."
+   ],
+   "yukseltme": false,
+   "otomatik": [
+    "İşçilik gider kartları açılıp proseslere bağlandı (Finans › Gelir / Gider)"
+   ]
+  },
+  "Muhasebe": {
+   "serit": "Buluta gönderilemeyen kayıt var: Tanımlar — inceleme gerekiyor (kendiliğinden denenmez)",
+   "yazmalar": [
+    "POST rpc/site_kayit_listesi 200",
+    "PATCH cariler 200",
+    "PATCH cariler 200",
+    "PATCH cariler 200",
+    "HEAD cariler 200",
+    "HEAD <db> 200",
+    "POST gunluk 201",
+    "PATCH tanimlar 200",
+    "POST gunluk 201",
+    "POST gunluk 201",
+    "POST rpc/site_kayit_listesi 200",
+    "PATCH tanimlar 403 42501 · Kullanıcı listesini ve giriş ayarını yalnız Yönetici değiştirebilir",
+    "POST gunluk 201",
+    "PATCH tanimlar 400 KR040 · Bu değişiklik için yetkiniz yok: Tanımlar › satisGrubuKuruldu (gereken: tanımlar: düzenleme). Hiçbir şey kaydedilmedi."
+   ],
+   "yukseltme": false,
+   "otomatik": [
+    "İşçilik gider kartları açılıp proseslere bağlandı (Finans › Gelir / Gider)"
+   ]
+  }
+ }
+}
+PASS C: yükseltme yazması sunucuda 42501 ile reddedildi: true
+PASS C: veritabanında dört hesap Kullanıcı kaldı: "Kullanıcı,Kullanıcı,Kullanıcı,Kullanıcı"
+ÖLÇÜLDÜ C: istemcide 'Yönetici yapıldı' iletisi görülen hesaplar: []
+TOTAL 10 PASS 0 FAIL

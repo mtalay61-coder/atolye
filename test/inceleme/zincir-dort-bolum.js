@@ -221,6 +221,16 @@ async function ac(db, d, geriYukle = null) {
         const y = await k.__yanitla(istek); try { d.rezGet.push(JSON.parse(y.body)); } catch (e) { /* gövde json değil */ }
         return r.fulfill({ status: y.status, headers: y.headers, body: y.body });
       }
+      // İPTAL YANIT KAYBI (G6 / G7b, yayın öncesi madde 1): toplu iptal sunucuda İŞLENİR, yanıt bağlantı sıfırlamasıyla kaybolur (bir kez).
+      // Sunucu 404 / hata dönerse (işlev yok) müdahale edilmez — o çağrı hiçbir şey yazmadı, istemci kendi yoluna döner.
+      if (/^rpc\/fis_iptal_(rez|toplu)$/.test(yol) && d.iptalKayip > 0) {
+        const y = await k.__yanitla(istek);
+        if (y.status < 300) { d.iptalKayip -= 1; d.iz.push(`[YANIT KAYBI] ${yol} sunucuda ${y.status} ${kisa(y.body, 120)}`); return r.abort("connectionreset"); }
+        d.iz.push(`${yol} → ${y.status} ${kisa(y.body, 140)}`); return r.fulfill({ status: y.status, headers: y.headers, body: y.body });
+      }
+      if (/^rpc\/fis_iptal_(rez|toplu)$/.test(yol) && d.iptalIzle) {
+        const y = await k.__yanitla(istek); d.iz.push(`${yol} → ${y.status} ${kisa(y.body, 160)}`); return r.fulfill({ status: y.status, headers: y.headers, body: y.body });
+      }
       if (/^rpc\/fis_kes(_rez)?$/.test(yol) && d.fisKes && ((d.rezVar ?? rezVar) || yol === "rpc/fis_kes")) {   // 1.744.238: teslim 178 varsa fis_kes_rez
         let govde = ""; try { govde = JSON.parse(istek.postData() || "{}").p || {}; } catch (e) { /* gövdesiz yoklama */ }
         const tur = govde.fis ? govde.fis.tur : "yoklama";
@@ -572,6 +582,95 @@ async function gecis(db, ad, { kayip = false, geriAl = false, semaBayat = false 
   await a.tarayici.close(); await a.k.kapat();
 }
 
+// ── 178 GEÇİŞİNDE GERİ AL (G5–G8, yayın öncesi madde 1–2; 6 Aralık) — kullanıcı: "178 kurulurken / geri alınırken iptal + yanıt kaybı" ve
+// "iç yardımcı işlevden gelen 42883'ün yanlışlıkla 'paket yok' sayılıp eski yola düşmesi". G1–G4 yalnız TESLİMİ sınıyordu (182 "iptal
+// yolunda kurulum + yanıt kaybı (sınanmadı)"). Her senaryo S2'den (6 çift ustada, elle verilen boşaltılmış: 2 çift = 1 m):
+//   G5 açılışta 178 YOK, API şeması BAYAT (KOPRU_SEMA_BAYAT: köprü, bir kez "yok" gördüğü işlevi oturum boyunca yok sayar — PostgREST'in
+//      yenilenmediği pencere) → iki teslim (2 + 2, izsiz, tük 2) → ilk teslim 178 kurulmadan geri alınır (`fis_iptal_rez` 404 → köprü "yok"u
+//      önbelleğe alır; eski yol doğru: tük 1) → oturum açıkken 178 kurulur → ikinci teslim Geri Al: `fis_iptal_rez` hâlâ 404 PGRST202,
+//      veritabanında koruma ETKİN. Eski yol (fis_iptal_toplu + REST iade) iadeyi sessizce kaybeder (fiş iptal, tük 1 kalır). Doğru: geri alma
+//      YAPILMAZ ("birkaç saniye sonra yeniden deneyin"), sonra şema yenilenince (yeniden açılış) Geri Al tam.
+//   G6 açılışta 178 YOK → iki teslim (2 + 2, izsiz, tük 2) → 178 kurulur (şema güncel) → Geri Al, `fis_iptal_rez` yanıtı kaybolur (sunucu
+//      işledi) → istemci yineler → iade BİR kez (tük 1; iki kez olsaydı 0).
+//   G7 açılışta 178 KURULU → teslim 2 (izli) → oturum açıkken 178 GERİ ALINIR → Geri Al: `fis_iptal_rez(p => jsonb)` 42883 (gerçek PG; köprü
+//      PostgREST gibi 404) → eski yol, koruma yok → iade REST'le → tük 0. G7b aynısı, `fis_iptal_toplu` yanıtı kaybolur.
+//   G8 açılışta 178 YOK → teslim 2 (izsiz) → 178 kurulur → İÇ yardımcı `rez_satirlari(text[])` düşürülür (gerçek PG 42883 "function
+//      public.rez_satirlari(text[]) does not exist" — üst işlev VAR) → Geri Al. Eski istemci bunu "paket yok" sayıp eski yola düşer (iade
+//      koruma yüzünden kaybolur). Doğru: "Geri alınamadı — hiçbir değişiklik yapılmadı", sunucu T1'de kalır.
+G.T0 = { tamam: 0, ustada: 6, kalanUretim: 6, rez: 3, rez_tuk: 0, kalanIht: 3, deri: 20, deri_ayr: 3, deriSerbest: 17, tuketim: 0, giris: 0, mamul: 0, iscilik: 0 };
+// Sayfa YENİLENMEDEN kartı aç ve tamamlanmış atamanın "Geri Al"ına bas (ekran-geri-al-ileti.js ile aynı seçiciler).
+async function geriAlAyniOturum(s, no, bekleMs = 7000) {
+  const GERI = 'span:has-text("Teslim Alındı") >> button:has-text("Geri Al")', TAM = 'div:has-text("Atamalar:") >> button:has-text("Geri Al")';
+  const kartAc = async () => { await O.modulAc(s, "Sipariş"); await s.waitForTimeout(600); await O.modulAc(s, "Üretim"); await s.waitForTimeout(900);
+    await s.locator("button:visible", { hasText: /^Tümü \(/ }).first().click().catch(() => {}); await s.waitForTimeout(600);
+    await s.getByText(new RegExp("^\\s*" + no + "(\\s|$)")).last().click({ timeout: 6000 }).catch(() => {}); await s.waitForTimeout(1300); };
+  await kartAc();
+  for (let tur = 0; tur < 3; tur++) {
+    for (const sec of [GERI, TAM]) if (await s.locator(sec + ":visible").count()) { await s.locator(sec + ":visible").first().click(); await s.waitForTimeout(bekleMs); return "Geri Al tıklandı"; }
+    const detay = s.getByText("detay / geri al");
+    if ((await detay.count()) && (await detay.last().isVisible())) { await detay.last().click(); await s.waitForTimeout(900); continue; }
+    await kartAc();
+  }
+  return "Geri Al düğmesi bulunamadı";
+}
+const fisDurumu = async (db) => (await q(db, "select count(*) filter (where not iptal)::int || ' geçerli / ' || count(*) filter (where iptal)::int || ' iptal' x from public.stk_fis where tur = 'Üretim'"))[0].x;
+const izDurumu = async (db) => q(db, "select fis_id, yon, artis::float, geri_alindi from public.rez_tuketim_iz order by id").then((r) => JSON.stringify(r)).catch(() => "tablo yok");
+async function iptalGecis(db, ad, { kurulu = false, semaBayat = false, ikiTeslim = false, kayip = false, toplaKayip = false, icHata = false } = {}) {
+  elleVerileniBosalt(db);
+  if (kurulu) kur178(db);
+  if (semaBayat) process.env.KOPRU_SEMA_BAYAT = "1";
+  const d = yeniDurum(); d.iptalIzle = true; let a; try { a = await ac(db, d); } finally { delete process.env.KOPRU_SEMA_BAYAT; }
+  const no = await emirNo(db); const s = a.sayfa;
+  yaz(`  istemci ${ISTEMCI_SURUM} · açılışta 178 ${kurulu ? "KURULU" : "YOK"}${semaBayat ? " · API şeması BAYAT" : ""} · teslim 2: ${await teslim(s, no, 2, 6000)}`);
+  if (ikiTeslim || semaBayat) yaz(`  ikinci teslim 2 (aynı oturum): ${await teslimAyniOturum(s, no, 2)}`);
+  const T = ikiTeslim || semaBayat ? G.T2 : G.T1;
+  await olc(db, ad, `teslim${ikiTeslim || semaBayat ? " 2 + 2" : " 2"} (178 ${kurulu ? "kurulu" : "yok"})`, T, s, [`iz: ${await izDurumu(db)}`]);
+  if (semaBayat) {   // ilk teslim 178 YOKKEN geri alınır: köprü `fis_iptal_rez` yokluğunu önbelleğe alır (bayat şema penceresinin ön koşulu)
+    await iletiSifirla(s);
+    yaz(`  178 yokken ilk Geri Al: ${await geriAlAyniOturum(s, no)} · istekler: ${d.iz.join(" | ") || "-"} · ileti: ${kisa(await iletiler(s), 200)}`);
+    await olc(db, ad, "178 yokken bir teslim geri alındı (eski yol doğru)", G.T1, s, [`fişler: ${await fisDurumu(db)}`]);
+  }
+  await oturumIsaretle(s); d.iz.length = 0; d.yazmalar.length = 0;
+  if (kurulu) { geriAl178(db); d.rezVar = false; yaz("  OTURUM AÇIKKEN 178 GERİ ALINDI"); }
+  else { kur178(db); d.rezVar = true; yaz(`  OTURUM AÇIKKEN 178 KURULDU (kapı ${ISTEMCI_SURUM})${semaBayat ? " — API şeması yenilenmedi" : ""}`); }
+  if (icHata) { psql(db, ["-v", "ON_ERROR_STOP=1", "-qc", "drop function public.rez_satirlari(text[])"]); yaz("  İÇ YARDIMCI DÜŞÜRÜLDÜ: rez_satirlari(text[]) (üst işlev fis_iptal_rez kurulu)"); }
+  if (kayip || toplaKayip) d.iptalKayip = 1;
+  await iletiSifirla(s);
+  yaz(`  aynı oturumda Geri Al${kayip || toplaKayip ? " (iptal yanıtı kaybolur, sunucu işler)" : ""}: ${await geriAlAyniOturum(s, no)} · aynı JS oturumu ${await oturumAyniMi(s)}`);
+  await s.waitForTimeout(kayip || toplaKayip ? 12000 : 6000);
+  const ileti = await iletiler(s);
+  yaz(`  istekler: ${d.iz.join(" | ") || "-"} · yazmalar: ${d.yazmalar.filter((x) => !/rpc\/(fis_bilgi|rct_surum)/.test(x)).join(", ") || "-"} · defterler ${JSON.stringify(await defterler(s))}`);
+  yaz(`  ileti: ${kisa(ileti, 400)}`);
+  if (process.env.ZINCIR_HATA_AYIKLA) yaz(`  [hata ayıklama] köprü: ${JSON.stringify((a.k.gunluk || []).filter((x) => /stk_ayar|fis_iptal|stok_rezervasyon/.test(x.yol || "")).slice(-12))}`);
+  const rezSatiri = JSON.stringify(await q(db, "select miktar::float, tuketilen::float from public.stok_rezervasyonlari"));
+  if (semaBayat || icHata) {
+    // Doğru sonuç: geri alma YAPILMADI (sunucu teslim hâlinde), kullanıcıya açık ret; iade kaybı yok.
+    await olc(db, ad, `Geri Al (${icHata ? "iç 42883" : "178 kuruldu, API şeması bayat"}) → yapılmamalı`, G.T1, s, [`fişler: ${await fisDurumu(db)}`, `rezervasyon satırı: ${rezSatiri}`, `iz: ${await izDurumu(db)}`]);
+    const beklenen = icHata ? /Geri alınamadı/ : /yeniden deneyin/;
+    const ok = beklenen.test(ileti) && (await fisDurumu(db)) === (semaBayat ? "1 geçerli / 1 iptal" : "1 geçerli / 0 iptal"); if (ok) gecen += 1; else kalan += 1;
+    yaz(`      ${ok ? "✓" : "✗"} açık ret iletisi (${beklenen}) ve fiş geçerli: ${await fisDurumu(db)}`);
+    SONUC.push([ad, "Geri Al yapılmadı + açık ret", ok ? "✓ 1/1" : "✗ sessiz geri alma / ileti yok"]);
+    if (semaBayat) {   // şema yenilendi (yeniden açılış, köprü önbelleksiz) → kullanıcı Geri Al'ı yeniden dener → tam
+      const g = await s.evaluate(() => { const ls = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); ls[k] = localStorage.getItem(k); }
+        return { ls, depo: { ...(window.__depo || {}) } }; });
+      await a.tarayici.close(); await a.k.kapat();
+      const d2 = yeniDurum(); d2.iptalIzle = true; const b = await ac(db, d2, g); await b.sayfa.waitForTimeout(4000); await iletiSifirla(b.sayfa);
+      yaz(`  şema yenilendi (yeniden açılış) · Geri Al yeniden: ${await geriAlAyniOturum(b.sayfa, no)} · istekler: ${d2.iz.join(" | ") || "-"} · ileti: ${kisa(await iletiler(b.sayfa), 300)}`);
+      await olc(db, ad, "şema yenilendikten sonra Geri Al", G.T0, b.sayfa, [`fişler: ${await fisDurumu(db)}`, `iz: ${await izDurumu(db)}`]);
+      await b.tarayici.close(); await b.k.kapat();
+      await baskaCihaz(db, ad, "Geri Al tamamlandıktan sonra", G.T0);
+      return;
+    }
+    await a.tarayici.close(); await a.k.kapat();
+    await baskaCihaz(db, ad, "reddedilen Geri Al'dan sonra", G.T1);
+    return;
+  }
+  const H = ikiTeslim ? G.T1 : G.T0;   // iki teslimden biri geri alındı → 2 çift / 1 m kalır
+  await olc(db, ad, `Geri Al (178 ${kurulu ? "geri alındı" : "kuruldu"}${kayip || toplaKayip ? ", yanıt kaybı" : ""})`, H, s, [`fişler: ${await fisDurumu(db)}`, `rezervasyon satırı: ${rezSatiri}`, `iz: ${await izDurumu(db)}`]);
+  await a.tarayici.close(); await a.k.kapat();
+  await baskaCihaz(db, ad, "Geri Al'dan sonra", H);
+}
+
 // ── KAPIYA TAKILAN BEKLEYEN KAYIT (K1–K4) — eski cihaz (1.744.221, ESKI_DIZIN) teslim yapar; rezervasyon REST yazması yoldayken sunucu
 // kapısı 1.744.247'ye yükseltilir. K1/K2: yazma kapıya çarpar (AT001 → kalıcı ret, inceleme). K3/K4: yazma ağda düşer (bekleyen defter),
 // kapı yükselir, cihaz kapanır. Sonra AYNI cihaz güncellenir: 1.744.247 kapanan tarayıcının kalıcı depolarıyla (localStorage + yerel depo)
@@ -726,6 +825,11 @@ const SENARYO = {
   G2: () => bozulma("G2", "s2", async (db) => gecis(db, "G2", { kayip: true })),
   G3: () => bozulma("G3", "s2", async (db) => gecis(db, "G3", { geriAl: true })),
   G4: () => bozulma("G4", "s2", async (db) => gecis(db, "G4", { semaBayat: true })),
+  G5: () => bozulma("G5", "s2", async (db) => iptalGecis(db, "G5", { semaBayat: true })),
+  G6: () => bozulma("G6", "s2", async (db) => iptalGecis(db, "G6", { ikiTeslim: true, kayip: true })),
+  G7: () => bozulma("G7", "s2", async (db) => iptalGecis(db, "G7", { kurulu: true })),
+  G7b: () => bozulma("G7b", "s2", async (db) => iptalGecis(db, "G7b", { kurulu: true, toplaKayip: true })),
+  G8: () => bozulma("G8", "s2", async (db) => iptalGecis(db, "G8", { icHata: true })),
   K1: () => bozulma("K1", "s2", async (db) => kapiBekleyen(db, "K1")),
   K2: () => bozulma("K2", "s2", async (db) => kapiBekleyen(db, "K2", { kur178sonra: true })),
   K3: () => bozulma("K3", "s2", async (db) => kapiBekleyen(db, "K3", { kes: true })),

@@ -13,7 +13,7 @@
 const { execFileSync } = require("child_process");
 const path = require("path");
 const { Client } = require(process.env.KOPRU_PG || "pg");
-const TABAN = process.env.TABAN || "rz247_s2";
+const TABAN = process.env.TABAN || "rz256_s2";   // rz247_s2 + kapı 1.744.256 + bu daldaki 178 (yayın öncesi madde 3)
 const P0 = require(path.join(__dirname, "yuk-rez-178.json"));
 const REZ = P0.rez[0].id;
 let gecen = 0, kalan = 0, sayac = 0;
@@ -29,7 +29,7 @@ const kopya = (x) => JSON.parse(JSON.stringify(x));
 const yeniIstek = (p, ek) => { const y = kopya(p); y.istek = `${p.istek}-${ek}`;
   for (const t of ["stok", "cari"]) for (const s of ((y[t] || {}).satirlar || [])) s.id = `${s.id}-${ek}`; return y; };
 
-async function istemci(db, { eposta = "ali@atolye.local", surum = process.env.ISTEMCI_SURUM || "1.744.247" } = {}) {
+async function istemci(db, { eposta = "ali@atolye.local", surum = process.env.ISTEMCI_SURUM || "1.744.256" } = {}) {
   const c = new Client({ host: "localhost", database: db, user: "inc_istemci" }); await c.connect();
   c.basla = async () => {
     await c.query("begin");

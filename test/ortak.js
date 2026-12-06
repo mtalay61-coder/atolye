@@ -145,8 +145,11 @@ async function uygulamaAc(tohum = {}, { hataYaz = true, onceRota = null, tarayic
   // onceRota'dan SONRA kaydedilir: Playwright son kaydedilen rotayı önce dener.
   // `stkAyar` (v1.732.0): v2 / fiş defteri kurulu bir sunucuyu taklit eden senaryo ayar satırını verir.
   // `stkAyarHata` (v1.742.3): sunucu ayarı OKUNAMIYOR (ağ hatası) — uygulama "ayar bilinmiyor" durumunda kalır.
-  await sayfa.route("**/rest/v1/stk_ayar**", (r) => (stkAyarHata ? r.abort() : stkAyar
-    ? r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify([stkAyar]) })
+  // `stkAyar` İŞLEV olabilir (6 Aralık, yayın öncesi madde 1): gerçek PG köprüsüyle açılan ekran (ekran/ortak-ekran.js) satırı HER
+  // istekte veritabanından okur. Önce açılıştaki anlık görüntü dönüyordu — oturum açıkken 178 kurulup geri alınınca uygulamanın
+  // `rezKorumaKuruluMu` okuması bayat değeri görüyordu (G5 / G7 yanlış sonuç; gerçek sunucuda bu okuma canlıdır).
+  await sayfa.route("**/rest/v1/stk_ayar**", async (r) => (stkAyarHata ? r.abort() : stkAyar
+    ? r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify([typeof stkAyar === "function" ? await stkAyar() : stkAyar]) })
     : r.fulfill({ status: 404, contentType: "application/json",
       body: JSON.stringify({ code: "PGRST205", message: "Could not find the table 'public.stk_ayar' in the schema cache" }) })));
   // HTTPS KÖKENİ (17 Kasım, v1.744.24): `adres` TEST_KOK altındaysa test.html bu adresten sunulur. file:// kökeninde

@@ -256,9 +256,17 @@ function rezSunucuYolu() { return _rezSunucuYolu; }
 // kurar, PostgreSQL "function … does not exist" der, PostgREST bunu 404 / 42883 olarak döner (önbellek birkaç saniyede yenilenir). Bu
 // pencerede teslim "kaydedilemedi" deyip durmak yerine 178'siz yola düşülür; o yol da güvenli (fis_kes + tamamla / REST + etkililik
 // denetimi). Hiçbir şey yazılmadan dönen hata olduğu için (işlev çağrılamadı) yineleme çift kayıt üretmez.
-function sunucuIslevYokMu(e) {
+// 1.744.256 (yayın öncesi madde 2): 42883 yalnız ÇAĞRILAN işlevin KENDİSİ için "yok" sayılır. 42883 PostgreSQL'in genel "undefined_function"
+// kodudur: işlevin İÇİNDE çağrılan bir yardımcı (ör. `rez_satirlari`) ya da işleç (`operator does not exist`) eksikse de aynı kod gelir
+// (gerçek PG: "function public.rez_satirlari(text[]) does not exist"). Eskiden her 42883 eski yola düşürüyordu: 178 kuruluyken izsiz fişin
+// iptali `fis_iptal_toplu`ya döner, rezervasyon iadesi REST'le gider, `rez_tuketilen_koru` onu yok sayar → tüketim sessizce geri alınmamış
+// kalırdı. Artık iletideki işlev adı `ad` ile eşleşmiyorsa hata GERÇEK sayılır (çağıran durur, "geri alınamadı"); `ad` verilmezse 42883 hiç
+// "yok" sayılmaz. PGRST202 / "Could not find the function" PostgREST'in kendi yanıtıdır, yalnız üst işlev için gelir — değişmedi.
+function sunucuIslevYokMu(e, ad) {
   const m = String((e && (e.code || "")) + " " + ((e && e.message) || e || ""));
-  return /PGRST202|Could not find the function|\b42883\b/.test(m);
+  if (/PGRST202|Could not find the function/.test(m)) return true;
+  if (!/\b42883\b/.test(m) || !ad) return false;
+  return new RegExp('function\\s+(?:\\\\?"?public\\\\?"?\\.)?\\\\?"?' + ad + '\\\\?"?\\s*\\(').test(m);
 }
 const rezFarkYuku = (rez) => (rez || []).map((x) => ({ id: x.id, once: x.once, sonra: x.sonra }));
 // Sunucunun döndürdüğü rezervasyon satırlarını listeye işle (saf): kimliği eşleşen kaydın alanları sunucununkiyle değişir; listede olmayan
@@ -301,7 +309,7 @@ async function fisKesGonder(yuk, rezSecenek) {
       fisKarsilananDuzeltmeBildir(r, "fis_kes");
       return r;
     } catch (e) {
-      if (!sunucuIslevYokMu(e)) throw e;
+      if (!sunucuIslevYokMu(e, "fis_kes_rez")) throw e;
       _rezSunucuYolu = false;   // 178 yok (şu an): 1.744.229 yolu (aşağıda); sonraki teslim yine dener
     }
   }
@@ -313,6 +321,19 @@ async function fisKesGonder(yuk, rezSecenek) {
 // ÜRETİM TESLİMİ GERİ ALMA — toplu iptal (100 geri al). `rez`: istemcinin rezervasyon iadesi farkı. 178 varsa `fis_iptal_rez`: izi olan fişin
 // (178'den sonra kesilmiş) rezervasyonu sunucuda tam uygulanan kadar geri alınır, istemcinin farkı yalnız izi olmayan eski fişte doğrulanıp
 // uygulanır; yanıtta `rez` satırları. Yoksa bugünkü `fis_iptal_toplu` (rezervasyon ayrı yazılır).
+// 1.744.256 (yayın öncesi madde 1): "işlev yok" yanıtında, iade edilecek rezervasyon VARSA eski yola düşmeden önce 178'in veritabanında
+// kurulu olup olmadığı okunur (`rezKorumaKuruluMu`). 178 kurulduğu an `rez_tuketilen_koru` REST'le gelen tuketileni yok sayar; ama PostgREST'in
+// şema önbelleği `fis_iptal_rez`i birkaç saniye sonra görür. O pencerede eski yol fişi iptal eder, iade REST'le gider ve sessizce kaybolurdu
+// (zincir G5, önce: tük 1 kaldı) — iptal edilmiş izsiz fişin iadesini sonradan uygulayacak bir sunucu yolu da yoktur. Artık bu durumda geri
+// alma HİÇ yapılmaz (hiçbir şey yazılmadı), kullanıcıya "birkaç saniye sonra yeniden deneyin" denir; şema yenilenince `fis_iptal_rez` iadeyi
+// iptalle aynı işlemde uygular. Koruma kurulu değilse (178 yok ya da geri alındı — geri alma `rez_tuketim_kurulum`u boşaltır) eski yol güvenli:
+// REST iadesi tutar. Okunamazsa da durulur (bilinmeyen durumda iade riske atılmaz). İade yoksa (rez boş) okuma yapılmaz, eski yol.
+const REZ_SEMA_PENCERESI = "Sunucu güncelleniyor (rezervasyon paketi yeni kuruldu, sunucu arayüzü henüz tanımıyor) — birkaç saniye sonra yeniden deneyin. Hiçbir değişiklik yapılmadı";
+async function rezKorumaKuruluMu() {
+  const r = await supabaseIstek("stk_ayar?id=eq.tekil&select=*");
+  if (!Array.isArray(r)) throw new Error("sunucu ayarı okunamadı");
+  return !!(r[0] && r[0].rez_tuketim_kurulum);
+}
 async function fisIptalTopluGonder({ fisler, sebep, alt, rez }) {
   const p = { fisler, sebep: sebep || null, alt: alt || null };
   {   // 1.744.247: her iptalde denenir (yukarıdaki PAKET DEĞİŞİMİ notu)
@@ -321,11 +342,45 @@ async function fisIptalTopluGonder({ fisler, sebep, alt, rez }) {
       _rezSunucuYolu = true;
       return r;
     } catch (e) {
-      if (!sunucuIslevYokMu(e)) throw e;
+      if (!sunucuIslevYokMu(e, "fis_iptal_rez")) throw e;
       _rezSunucuYolu = false;
+      if (rezFarkYuku(rez).some((x) => Math.abs((Number(x.sonra) || 0) - (Number(x.once) || 0)) >= 1e-9)) {
+        let kurulu;
+        try { kurulu = await rezKorumaKuruluMu(); } catch (x) { throw new Error(`${REZ_SEMA_PENCERESI} (178 durumu okunamadı: ${String((x && x.message) || x).slice(0, 80)})`); }
+        if (kurulu) throw new Error(REZ_SEMA_PENCERESI);
+      }
     }
   }
   return supabaseIstek("rpc/fis_iptal_toplu", { method: "POST", body: JSON.stringify({ p }) });
+}
+// GERİ ALMA İADESİ ETKİLİ Mİ (1.744.256, yayın öncesi madde 1 — ikinci kat): iptal eski yoldan (`fis_iptal_toplu`) gittiyse iade REST'le yazılır.
+// Okuma ile REST yazması arasında 178 kurulursa (dar yarış) koruma iadeyi yok sayar; bu yüzden yazma indikten sonra sunucu okunur: farkı olan
+// satır hâlâ `önce`deyse iade İŞLENMEDİ → satır inceleme şeridine (REZ178, yerel hâl saklı) ve günlüğe; sessiz kayıp yok. Başka bir değerde
+// (başka cihaz değiştirdi) ya da silinmişse dokunulmaz (`rezYazmasiEtkiliMi` ile aynı kural). Döner: işlenmeyen satır sayısı (okunamazsa null).
+async function rezIadesiniDogrula(yazim, fark, liste, etiket) {
+  const f = (fark || []).filter((x) => x && x.id != null && Math.abs((Number(x.sonra) || 0) - (Number(x.once) || 0)) >= 1e-9);
+  if (!f.length) return 0;
+  let r; try { r = await yazim; } catch (e) { return null; }
+  if (!r || r.ok === false || r.bulut === false) return null;   // yazma inmedi: bekleyen defter (bekleyenRezYazVeDogrula) denetler
+  let satirlar;
+  try {
+    const idler = f.map((x) => encodeURIComponent(`"${String(x.id).replace(/"/g, '\\"')}"`)).join(",");
+    satirlar = await supabaseIstek(`stok_rezervasyonlari?id=in.(${idler})&select=id,tuketilen`);
+  } catch (e) { return null; }
+  if (!Array.isArray(satirlar)) return null;
+  const sunucu = new Map(satirlar.map((x) => [String(x.id), Number(x.tuketilen) || 0]));
+  let n = 0;
+  f.forEach((x) => {
+    const id = String(x.id);
+    if (!sunucu.has(id) || Math.abs(sunucu.get(id) - (Number(x.once) || 0)) >= 1e-6) return;
+    const y = (liste || []).find((k) => k && String(k.id) === id) || null;
+    const sebep = `Geri alma iadesi sunucuya işlenmedi: bu cihazda ${Number(x.sonra) || 0}, sunucuda ${sunucu.get(id)} (${(y && (y.urunAd || y.urunId)) || ""} · ${etiket || ""}). Fiş iptal edildi ama rezervasyon koruması (178) REST iadesini yok saydı — elle incelenmeli.`;
+    incelemeEkle("stok_rezervasyonlari", id, { kod: "REZ178", sebep, anahtar: "stokrez:data", kayit: y });
+    gunlukYaz(`Geri alma iadesi sunucuya işlenmedi (178 koruması): ${id} — inceleme gerekiyor`, "guvenlik",
+      { tablo: "stok_rezervasyonlari", satir: id, once: Number(x.once) || 0, sonra: Number(x.sonra) || 0, sunucu: sunucu.get(id), etiket: etiket || null });
+    n += 1;
+  });
+  return n;
 }
 // REZERVASYON FARKI SUNUCUDA, FİŞTEN SONRA (1.744.247): fiş 178'siz yoldan (`fis_kes`) kesildiyse fark önce `rez_tuketim_tamamla`ya gider —
 // 178 o an kuruluysa fişin satırlarıyla doğrulanıp uygulanır (aynı istek / zaten uygulanmış değer ikinci kez eklenmez, 178 §tamamla), yanıt
@@ -344,7 +399,7 @@ async function rezTuketimTamamlaGonder(istek, rez, rezFisler) {
     if (r && r.iptal) { _rezSunucuYolu = true; return { ...r, rez: [] }; }
     return null;
   } catch (e) {
-    if (!sunucuIslevYokMu(e)) throw e;
+    if (!sunucuIslevYokMu(e, "rez_tuketim_tamamla")) throw e;
     _rezSunucuYolu = false;
     return null;
   }

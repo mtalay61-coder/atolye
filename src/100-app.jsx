@@ -2073,6 +2073,9 @@ function AtolyeUygulamasi() {
     const sunucuSatirlari = fisKesYolu() ? uretimSunucuFisSatirlari(sonuc.silinenStokKayitlari, sonuc.silinenCariKayitlari) : null;
     let zatenGeriAlinmis = false;   // v1.744.41: sunucu "fişler zaten iptal" dedi (aşağıda)
     let geriAlIptalYaniti = null;   // 1.744.238: `rez` satırları (aşağıda, rezervasyon)
+    // 1.744.256: iade farkı BEKLEMEDEN ÖNCE bir kez hesaplanır — sunucuya giden (fis_iptal_rez) ile sonradan doğrulanan (rezIadesiniDogrula)
+    // aynı fark olsun; await sonrası `stokRezervasyonlari` bekleme öncesinin fotoğrafıdır (denetim 18).
+    const geriAlRezFarki = rezTuketimFarki(stokRezervasyonlari, nextStokRezGeri);
     if (fisKesYolu() && (!sunucuSatirlari || !sunucuSatirlari.fisler.length) && (sonuc.silinenStokKayitlari.length || sonuc.silinenCariKayitlari.length)) {
       showToast("Üretim tesliminin fişleri doğrulanamadı — kayıtlar korunuyor. Listeyi yenileyip tekrar deneyin.");
       return;
@@ -2085,7 +2088,7 @@ function AtolyeUygulamasi() {
       try {
         // 1.744.238 (178): rezervasyon iadesi iptalle AYNI sunucu işleminde (078 `fisIptalTopluGonder` → `fis_iptal_rez`); 178 yoksa bugünkü yol.
         iptalYaniti = await fisIptalTopluGonder({ fisler: sunucuSatirlari.fisler, sebep: `Üretim teslimi geri alındı (${siparis.siparisNo} · ${prosesAdi})`, alt,
-          rez: rezTuketimFarki(stokRezervasyonlari, nextStokRezGeri) });
+          rez: geriAlRezFarki });
         geriAlIptalYaniti = iptalYaniti;
       } catch (e) {
         showToast(`Geri alınamadı — hiçbir değişiklik yapılmadı (${String((e && e.message) || e).slice(0, 160)})`);
@@ -2149,7 +2152,14 @@ function AtolyeUygulamasi() {
       if (satirlar.length) setStokRezervasyonlari((onceki) => { const g = rezSunucuSatirlariniBirlestir(onceki, satirlar); rezSunucuTabaniniKur(g, satirlar); return g; });
     } else if (stokRezDegisti) {
       setStokRezervasyonlari(nextStokRezGeri);
-      yazimiIzle(tabloYaz("stokrez:data", "stok_rezervasyonlari", nextStokRezGeri), "Stok rezervasyonları", nextStokRezGeri);
+      const rezYazimi = tabloYaz("stokrez:data", "stok_rezervasyonlari", nextStokRezGeri);
+      yazimiIzle(rezYazimi, "Stok rezervasyonları", nextStokRezGeri);
+      // 1.744.256 (yayın öncesi madde 1): iptal sunucuda eski yoldan gittiyse iadenin gerçekten işlendiği okunur (078 `rezIadesiniDogrula`).
+      if (geriAlIptalYaniti) {
+        rezIadesiniDogrula(rezYazimi, geriAlRezFarki, nextStokRezGeri, `${siparis.siparisNo} · ${prosesAdi}`)
+          .then((n) => { if (n) showToast(`Dikkat: teslim geri alındı ama ${n} rezervasyon iadesi sunucuya işlenmedi — satır inceleme şeridine alındı (yerel hâl saklı).`); })
+          .catch(() => {});
+      }
     }
 
     showToast(

@@ -24,11 +24,11 @@
 --       olursa olsun) tetikleyici o izi AYNI işlemde tersine çevirir: geri alma tam olarak uygulanan kadardır, istemcinin yeniden hesabı değil.
 --   Aynı istek ikinci kez gelirse fis_kes "zatenVar" döner, fark UYGULANMAZ (iz zaten var): ikinci tüketim yok.
 --
--- İŞLEVLER (istemci 1.744.247+; yoksa istemci 1.744.229 yoluna — fis_kes + ayrı yazma — döner, aşağıda KURULUM):
+-- İŞLEVLER (istemci 1.744.256+; yoksa istemci 1.744.229 yoluna — fis_kes + ayrı yazma — döner, aşağıda KURULUM):
 --   fis_kes_rez(p)            = fis_kes(p − rez − rezFisler) + rezervasyon farkı, tek işlem. Dönüş fis_kes'inki + rez (güncel satırlar).
 --   fis_iptal_rez(p)          = fis_iptal_toplu(p − rez) + izi olmayan (bu paketten ÖNCE kesilmiş) fişlerin geri alma farkı, tek işlem.
 --   rez_tuketim_tamamla(p)    = { istek, rez, rezFisler? }: 178'siz yoldan (`fis_kes`) kesilmiş fişin farkı — açılış defteri (025
---                               `bekleyen:rezTuketim`) ya da 1.744.247'nin fişten hemen sonraki çağrısı (paket o arada kurulmuş olabilir).
+--                               `bekleyen:rezTuketim`) ya da 1.744.256'nın fişten hemen sonraki çağrısı (paket o arada kurulmuş olabilir).
 --                               Fiş yoksa / iptalse / izi varsa hiçbir şey yazmaz; güncel değeri zaten "sonra" olan satıra dokunmaz.
 -- KORUMA: uygulamanın (REST) stok_rezervasyonlari.tuketilen değişikliği yok sayılır (eski değer kalır, hata yok — sipariş kaleminin
 --   karşılananındaki kuralla aynı, fis_kalem_karsilanan_koru). Tuketilen'in tek yazarı bu dosyanın işlevleri. Eski istemcinin bekleyen
@@ -38,13 +38,13 @@
 --   bağlı değil, rezervasyon başka siparişin, ürün / renk / ölçü fişte yok, önceki fiş başka emrin) · KR148 miktar fişin satırlarını aşıyor ·
 --   KR149 rezervasyon sunucuda yok (silinmiş — sayfayı yenileyin). Hepsinde HİÇBİR ŞEY yazılmaz (fiş dahil).
 --
--- KURULUM ÖNKOŞULU — ESKİ İSTEMCİ: 1.744.247'den eski istemci rezervasyonu fiş dışında yazar (1.744.238 de: "178 yok" sonucunu oturum
+-- KURULUM ÖNKOŞULU — ESKİ İSTEMCİ: 1.744.256'dan eski istemci rezervasyonu fiş dışında yazar (1.744.238 de: "178 yok" sonucunu oturum
 --   boyunca hatırlıyor, 178 açık oturumda kurulunca eski yoldan yazmaya devam ediyordu — 182 B-178); koruma o yazmayı yok sayacağı için
---   eski istemcide teslimin rezervasyon tüketimi KAYBOLURDU. Bu yüzden dosya `stk_ayar.min_istemci_surum` en az 1.744.247 değilse HİÇBİR
---   ŞEY değiştirmeden durur (eski istemci yazamaz: AT001 "uygulamayı yenileyin"). Sıra (167 on altıncı düzen): istemci 1.744.247 yayında →
---   cihazlar 1.744.247+ (181 cihaz kimliğiyle, 179 kullanıcıyla) → min_istemci_surum = '1.744.247' → bu dosya. 1.744.247 her teslimde
+--   eski istemcide teslimin rezervasyon tüketimi KAYBOLURDU. Bu yüzden dosya `stk_ayar.min_istemci_surum` en az 1.744.256 değilse HİÇBİR
+--   ŞEY değiştirmeden durur (eski istemci yazamaz: AT001 "uygulamayı yenileyin"). Sıra (167 on yedinci düzen; 247 hiç yayınlanmadı — 178 kurulurken geri almada iade kaybı ve iç 42883 hatası 256'da kapandı): istemci 1.744.256 yayında →
+--   cihazlar 1.744.256+ (181 cihaz kimliğiyle, 179 kullanıcıyla) → min_istemci_surum = '1.744.256' → bu dosya. 1.744.256 her teslimde
 --   işlevi yeniden dener ve fişi 178'siz yoldan kestiyse farkı önce `rez_tuketim_tamamla`ya gönderir: açık oturum sırasında kurulum güvenli.
---   Geri alma: 178-rezervasyon-tuketim-geri-al.sql (istemci 1.744.247 işlevi bulamayınca fis_kes + tamamla/REST yoluna döner; min_istemci_surum ayrıca
+--   Geri alma: 178-rezervasyon-tuketim-geri-al.sql (istemci 1.744.256 işlevi bulamayınca fis_kes + tamamla/REST yoluna döner; min_istemci_surum ayrıca
 --   indirilmeden eski istemciye dönülmez). Veri DEĞİŞMEZ (geçmiş rezervasyonlar düzeltilmez; iz yalnız bu dosyadan sonraki fişler için).
 -- Supabase SQL Editor kuralı: yalnız düz çift-dolar gövde, iç içe yok, başka yerde dolar işareti yok.
 begin;
@@ -59,8 +59,8 @@ begin
   end if;
   select min_istemci_surum into v_min from public.stk_ayar where id = 'tekil';
   if coalesce(v_min, '') !~ '\A[0-9]{1,5}\.[0-9]{1,5}\.[0-9]{1,5}\Z'
-     or string_to_array(v_min, '.')::int[] < array[1, 744, 247] then
-    raise exception '178: stk_ayar.min_istemci_surum en az 1.744.247 olmalı (şu an: %) — eski istemci rezervasyonu fiş dışında yazar; bu paketle o yazma yok sayılır ve tüketim kaybolurdu. Önce bütün cihazların 1.744.247+ olduğunu doğrulayın (179), sonra min_istemci_surum. Hiçbir şey değiştirilmedi.', coalesce(v_min, 'boş');
+     or string_to_array(v_min, '.')::int[] < array[1, 744, 256] then
+    raise exception '178: stk_ayar.min_istemci_surum en az 1.744.256 olmalı (şu an: %) — eski istemci rezervasyonu fiş dışında yazar; bu paketle o yazma yok sayılır ve tüketim kaybolurdu. Önce bütün cihazların 1.744.256+ olduğunu doğrulayın (179), sonra min_istemci_surum. Hiçbir şey değiştirilmedi.', coalesce(v_min, 'boş');
   end if;
 end $$;
 
@@ -110,6 +110,7 @@ declare
   v_once numeric; v_sonra numeric; v_d numeric; v_cur numeric; v_hedef numeric; v_a numeric;
   v_tur text; v_kalan numeric; v_m numeric; v_pay jsonb; v_kalan_a numeric;
   v_idler text[] := '{}';
+  z record;
 begin
   if p_yon not in ('kes', 'iptal_eski') then raise exception 'rez_tuketim_uygula: yön %', p_yon using errcode = '22023'; end if;
   if jsonb_array_length(v_rez) = 0 then return '[]'::jsonb; end if;
@@ -163,6 +164,29 @@ begin
             from public.stk_hareket h left join public.stk_varyant v on v.id = h.varyant_id
            where h.fis_id = any(p_fisler)
            group by 1, 2, 3, 4) a;
+  -- DOLU KAPASİTE (yayın öncesi madde 3, 6 Aralık): bu fişlerin satırlarına daha önce BAŞKA bir çağrıda yazılmış, geri alınmamış tüketim izi
+  -- varsa o kadarı doludur — aynı deri satırı iki rezervasyona birden sayılmaz. Bugün yalnız `rez_tuketim_tamamla`nın kısmi yolunda (önceki
+  -- fişte başka rezervasyonun izi var) etkili: `fis_kes_rez` izi olan önceki fişi KR147 ile reddeder, yeni fişin izi yoktur; `iptal_eski`
+  -- yalnız izi olmayan fişlerle çağrılır. İz satırı, dağıtımdaki eşleşme kuralıyla (ürün; renk / ölçü kimliği varsa) aynı fişin satırından düşülür.
+  if p_yon = 'kes' then
+    for z in select i.fis_id, i.artis, s.urun_id::text urun, s.renk_id::text renk, s.olcu_id::text olcu
+               from public.rez_tuketim_iz i join public.stok_rezervasyonlari s on s.id::text = i.rez_id
+              where i.fis_id = any(p_fisler) and i.yon = 'kes' and not i.geri_alindi and abs(i.artis) >= 0.000001 order by i.id loop
+      v_tur := case when z.artis > 0 then 'tuk' else 'iad' end;
+      v_kalan := abs(z.artis);
+      for v_i in 0 .. jsonb_array_length(v_kap) - 1 loop
+        exit when v_kalan < 0.000001;
+        v_k := v_kap -> v_i;
+        continue when v_k ->> 'fis' is distinct from z.fis_id or v_k ->> 'urun' is distinct from z.urun;
+        continue when z.renk is not null and v_k ->> 'renk' is not null and v_k ->> 'renk' <> z.renk;
+        continue when z.olcu is not null and v_k ->> 'olcu' is not null and v_k ->> 'olcu' <> z.olcu;
+        v_m := least(v_kalan, (v_k ->> v_tur)::numeric);
+        continue when v_m <= 0;
+        v_kap := jsonb_set(v_kap, array[v_i::text, v_tur], to_jsonb((v_k ->> v_tur)::numeric - v_m));
+        v_kalan := v_kalan - v_m;
+      end loop;
+    end loop;
+  end if;
 
   perform set_config('rez.kapi', 'acik', true);
   for x in select e from jsonb_array_elements(v_rez) e order by e ->> 'id' loop
@@ -278,7 +302,7 @@ revoke all on function public.fis_iptal_rez(jsonb) from public, anon;
 grant execute on function public.fis_iptal_rez(jsonb) to authenticated;
 
 -- GEÇ TAMAMLAMA — 178'siz yoldan kesilmiş fişin rezervasyon farkı: 1.744.229+ açılış defteri (025 `bekleyen:rezTuketim`; yanıt kaybı, ya da
--- REST yazması 178 kurulduktan sonra gidip yok sayıldı) ve 1.744.247'nin fişten hemen sonraki çağrısı (fiş `fis_kes` ile kesildi çünkü o an
+-- REST yazması 178 kurulduktan sonra gidip yok sayıldı) ve 1.744.256'nın fişten hemen sonraki çağrısı (fiş `fis_kes` ile kesildi çünkü o an
 -- `fis_kes_rez` yoktu; bu arada kurulduysa fark burada uygulanır). p = { istek, rez, rezFisler? }.
 --   Fiş yok → { fisYok } · iptal → { iptal } · bu fişe (ya da önceki fişlerinden birine) fark zaten uygulandıysa → { zatenUygulandi }.
 --   ÇİFT TÜKETİME KARŞI (1.744.247, kullanıcı: "Normal çalışmada ve yanıt kaybında çift tüketim oluşmasın"): fiş 178'siz yoldan kesildiğinde
@@ -295,6 +319,7 @@ declare
   v_rez jsonb := public.stk_dizi(p -> 'rez');
   v_once text[] := array(select jsonb_array_elements_text(public.stk_dizi(p -> 'rezFisler')));
   v_idler text[];
+  v_kapsanan text[];
   v_kalan jsonb;
   v_hata text;
 begin
@@ -305,7 +330,18 @@ begin
   if not found then return jsonb_build_object('fisYok', true); end if;
   if f.iptal then return jsonb_build_object('fisNo', f.id, 'iptal', true); end if;
   v_idler := array(select e ->> 'id' from jsonb_array_elements(v_rez) e where coalesce(e ->> 'id', '') <> '' order by e ->> 'id');
-  if exists (select 1 from public.rez_tuketim_iz z where z.fis_id = f.id or z.fis_id = any(v_once)) then
+  -- ZATEN UYGULANDI — SATIR BAŞINA (yayın öncesi madde 3, 6 Aralık): eskiden bu fişlerden (ana fiş + rezFisler) HERHANGİ birinde HERHANGİ bir
+  -- iz varsa bütün çağrı "zatenUygulandi" dönüyordu. Çok fişli iş vermede önceki fişte BAŞKA bir rezervasyonun izi varken (ör. o fişin kendi
+  -- isteğiyle daha önce tamamlanmış) bu çağrının öteki rezervasyonları hiç uygulanmıyor, istemci yanıtı onay sayıp defter girdisini siliyordu
+  -- → tüketim sessizce eksik (test/inceleme/uc-madde-sunucu.js M3, önce: REZ2 0 kaldı). Artık bir satır yalnız KENDİ rezervasyonunun bu
+  -- fişlerde `kes` izi varsa kapsanmış sayılır; farkı olan her satır kapsanmışsa çağrı "zatenUygulandi" (yanıt kaybı / yeniden deneme — çift
+  -- tüketim yok, eskisiyle aynı), değilse kapsanmayanlar uygulanır (kapsananlar atlanır), dolu kapasite düşülerek (rez_tuketim_uygula).
+  v_kapsanan := array(select distinct z.rez_id from public.rez_tuketim_iz z where (z.fis_id = f.id or z.fis_id = any(v_once)) and z.yon = 'kes');
+  if exists (select 1 from public.rez_tuketim_iz z where z.fis_id = f.id or z.fis_id = any(v_once))
+     and not exists (select 1 from jsonb_array_elements(v_rez) e
+                      where not ((e ->> 'id') = any(v_kapsanan))
+                        and not (jsonb_typeof(e -> 'once') = 'number' and jsonb_typeof(e -> 'sonra') = 'number'
+                                 and abs((e ->> 'sonra')::numeric - (e ->> 'once')::numeric) < 0.000001)) then
     return jsonb_build_object('fisNo', f.id, 'zatenUygulandi', true, 'rez', public.rez_satirlari(v_idler));
   end if;
   select string_agg(o, ', ') into v_hata from unnest(v_once) o
@@ -318,7 +354,8 @@ begin
   -- Zaten "sonra"da olan satırlar (yukarıdaki ÇİFT TÜKETİME KARŞI) satır kilidi altında ayıklanır; biçim / bağ / miktar denetimi kalanlarda.
   perform 1 from public.stok_rezervasyonlari s where s.id::text = any(v_idler) order by s.id for update;
   v_kalan := coalesce((select jsonb_agg(e) from jsonb_array_elements(v_rez) e
-                        where not exists (select 1 from public.stok_rezervasyonlari s
+                        where not ((e ->> 'id') = any(v_kapsanan))
+                          and not exists (select 1 from public.stok_rezervasyonlari s
                                            where s.id::text = e ->> 'id' and jsonb_typeof(e -> 'once') = 'number' and jsonb_typeof(e -> 'sonra') = 'number'
                                              and abs((e ->> 'sonra')::numeric - (e ->> 'once')::numeric) >= 0.000001
                                              and abs(coalesce(s.tuketilen, 0) - (e ->> 'sonra')::numeric) < 0.000001)), '[]'::jsonb);

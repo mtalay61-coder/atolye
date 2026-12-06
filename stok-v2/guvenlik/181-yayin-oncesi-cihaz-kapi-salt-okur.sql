@@ -3,7 +3,7 @@
 -- sunucudaki sürüm kapısıyla engellendiğini göster."
 --
 -- NEDEN AYRI SORGU: 179'un izi (stk_cihaz_surum) OTURUM (e-posta) + sürüm başına tutulur, CİHAZ başına değil. Aynı kullanıcının iki
--- cihazı varsa biri 1.744.247'ye geçip yazınca öteki (eski) cihazın satırı "sonra yeniledi" görünür — 179 tek başına cihazı kanıtlamaz.
+-- cihazı varsa biri 1.744.256'ya geçip yazınca öteki (eski) cihazın satırı "sonra yeniledi" görünür — 179 tek başına cihazı kanıtlamaz.
 -- Cihaz kimliği yalnız `gunluk.ayrinti` içinde var (1.744.16'dan beri her günlük kaydına tarayıcının rastgele kimliği `cihaz`, kısa
 -- tarifi `cihazTarifi` ve uygulama `surum`u yazılır — 025 gunlukYaz). Bu sorgu cihazları oradan listeler. SINIR: günlük istemcinin
 -- kendi yazdığı kayıttır (çevrimdışı / hiç işlem yapmayan / 1.744.16'dan eski cihaz görünmez) — görünmeyen cihazın tek güvencesi
@@ -13,7 +13,7 @@
 -- NE YAPMAZ: TEK SELECT — hiçbir tablo, işlev, ayar DEĞİŞMEZ. Geçmiş kayıt düzeltilmez. İsimden tahmin yok: cihaz = günlükteki kimlik.
 -- ÇALIŞTIRMA: Supabase SQL Editor'e yapıştırıp bir kez (tek sorgu). Aynı sekmede 171 ve 180 salt okur dosyalarını da çalıştırın; adres
 -- çubuğundaki `/project/<ref>` `mqdgucoomgqcvhvgixbl` olmalı ve "0 PROJE" satırları 171 / 175'in "0 PROJE" kimlikleriyle aynı olmalı.
--- EŞİK: aşağıdaki `esik` — 163 öncesi '1.744.186', 178 öncesi (4a) '1.744.247' (on altıncı düzen; 238 terk). PENCERE: son 30 gün (değiştirilebilir).
+-- EŞİK: aşağıdaki `esik` — 163 öncesi '1.744.186', 178 öncesi (4a) '1.744.256' (on yedinci düzen; 238 ve 247 terk). PENCERE: son 30 gün (değiştirilebilir).
 --
 -- KARAR (kapıyı yükseltmeden ÖNCE): "1 CİHAZ" bölümünde durum = "EŞİK ALTI" satırı kalmamalı; kalan her cihazın sahibi uygulamayı
 -- yenilemeli ya da cihaz bilinçli olarak devre dışı sayılmalı (kullanıcı kararı). "kimliksiz" satırları (cihaz kimliği yok) ayrıca

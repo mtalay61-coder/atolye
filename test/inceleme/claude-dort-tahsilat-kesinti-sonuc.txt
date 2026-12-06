@@ -1,0 +1,32 @@
+
+■ A — istek sunucuya ULAŞMAZ (connectionreset)
+Muhasebe · tahsilat 100: tutar 100, hesap kasa:K1, Kaydet
+PASS kopuk: başlangıç tahsilatı kasa 100, 1 fiş: [100,1]
+Muhasebe · tahsilat 50 (ağ sorunu): tutar 50, hesap kasa:K1, Kaydet
+  ileti: Tahsilat kaydedildi — TH-261207001 Geri al ‖ Tahsilat kaydedilemedi — hiçbir değişiklik yapılmadı (Failed to fetch — POST rpc/fis_kes · gövde 1 KB · adres 11 karakter)
+ÖLÇÜLDÜ kopuk: düşüşten sonra istemci defterleri: {"bekleyen":[],"kayitlar":[],"inceleme":[],"ucusta":""}
+PASS kopuk: ağ sorunu denendi: true
+PASS kopuk: istek sunucuya ulaşmadı — kasa 100, 1 fiş: [100,1]
+ÖLÇÜLDÜ kopuk: bağlantı geldi + yeniden açılış (kasa / fiş): [100,1,"100"]
+Muhasebe · tahsilat 50 elle yeniden: tutar 50, hesap kasa:K1, Kaydet
+ÖLÇÜLDÜ kopuk: 75 sn sonra / yeniden açılış + 20 sn sonra (kasa / fiş / tutarlar): [[150,2,"100,50"],[150,2,"100,50"]]
+PASS kopuk: sonda TEK 50 — kasa 150, 2 geçerli tahsilat fişi (gecikmeli çift gönderim YOK): [150,2]
+ÖLÇÜLDÜ kopuk: son istemci defterleri: {"bekleyen":[],"kayitlar":[],"inceleme":[],"ucusta":""}
+
+■ B — istek işlenir, YANIT düşer
+Muhasebe · tahsilat 100: tutar 100, hesap kasa:K1, Kaydet
+PASS yanit: başlangıç tahsilatı kasa 100, 1 fiş: [100,1]
+Muhasebe · tahsilat 50 (ağ sorunu): tutar 50, hesap kasa:K1, Kaydet
+  ileti: Tahsilat kaydedildi — TH-261207001 Geri al ‖ Tahsilat kaydedilemedi — hiçbir değişiklik yapılmadı (Failed to fetch — POST rpc/fis_kes · gövde 1 KB · adres 11 karakter)
+ÖLÇÜLDÜ yanit: düşüşten sonra istemci defterleri: {"bekleyen":[],"kayitlar":[],"inceleme":[],"ucusta":""}
+PASS yanit: ağ sorunu denendi: true
+ÖLÇÜLDÜ yanıt kaybı: tarayıcıya verilmeyen sunucu yanıtı: ["200 {\"fisNo\":\"TH-261207002\",\"kalemler\":[],\"zatenVar\":false,\"bagliFisNo\":null,\"karsilananDuzeltme\":[]}","200 {\"fisNo\":\"TH-261207002\",\"kalemler\":[],\"zatenVar\":true,\"bagliFisNo\":null,\"karsilananDuzeltme\":[]}","200 {\"fisNo\":\"TH-261207002\",\"kalemler\":[],\"zatenVar\":true,\"bagliFisNo\":null,\"karsilananDuzeltme\":[]}","200 {\"fisNo\":\"TH-261207002\",\"kalemler\":[],\"zatenVar\":true,\"bagliFisNo\":null,\"karsilananDuzeltme\":[]}"]
+PASS yanıt kaybı: istek sunucuda İŞLENDİ — kasa 150, 2 fiş: [150,2]
+FAIL yanıt kaybı: ekran 'hiçbir değişiklik yapılmadı' DEMİYOR (sunucuda kaydedildi): true expected false
+ÖLÇÜLDÜ yanit: bağlantı geldi + yeniden açılış (kasa / fiş): [150,2,"100,50"]
+ÖLÇÜLDÜ yanit: tahsilat sunucuda zaten var — elle yeniden GİRİLMEDİ: {"ekrandaGorunen":true}
+ÖLÇÜLDÜ yanit: 75 sn sonra / yeniden açılış + 20 sn sonra (kasa / fiş / tutarlar): [[150,2,"100,50"],[150,2,"100,50"]]
+PASS yanit: sonda TEK 50 — kasa 150, 2 geçerli tahsilat fişi (gecikmeli çift gönderim YOK): [150,2]
+ÖLÇÜLDÜ yanit: son istemci defterleri: {"bekleyen":[],"kayitlar":[],"inceleme":[],"ucusta":""}
+TOTAL 8 PASS 1 FAIL
+çıkış 1
