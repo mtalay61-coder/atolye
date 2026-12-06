@@ -110,6 +110,7 @@ A adımında çalıştırılır, sonuçlar 185'e eklenir. 163 öncesi sonuçlar 
 | `171` | hareketsiz teslim sınıfları | listelenir |
 | → **171 SONUCU (6 Aralık)** | Fiş defteri KURULU (fis_aktif=false — istemci sütunun varlığına bakar). SAT-1013 / 10033 bu projede YOK. Taranan üretim 1 (10002, Tamamlandı, 3 atama). Üretim fişi 37, bunlardan iptal edilmemiş 3 — hepsi fiş defteri yolundan (fis_kes), 2026-12-06 06:06; eski yol (istek boş) iptalsiz fiş YOK. İşlevler beklenen yetkide (fis_tek_kes authenticated'a kapalı). **Yedi sınıfın hepsi kesin 0 · karar 0** ("fiş defteri kaydı 0" eski `lst_kayit` sayımıdır, ilgisiz) | Bulgu yok. GÖZLEM (bulgu değil): 34 üretim fişi iptal edilmiş; iptallerin tutarlılığı 175 S2 / gece denetimi `iptalTutarsiz` ile 0 |
 | `180-…-siniflama` | yeni fişlerle sınıf × kural sayımı | listelenir; 180 geçmişi engellemez |
+| → **180 SINIFLAMA SONUCU (6 Aralık)** | P 8 · S 1 · U 2 fiş (iptalsiz, cari hareketli); karışık birim 0, Resmi başlık 0, **uyumsuz 0**; sınıf dışı satır yok — 163 öncesiyle AYNI sayım (cari hareketli yeni fiş yok; 171'deki 3 iptalsiz üretim fişinden 2'si cari hareketli) | Bulgu yok |
 | `181` | cihaz / kapı / başlıksız | EŞİK ALTI cihaz → §3 |
 
 ## 6. Adım 1'in kapsamı (main'e ne girer)
