@@ -177,7 +177,7 @@ işlese de `pln_istek` ilk sonucu döner). Sürekli çakışma: 3 istek sonra "y
 (1 istek). Ağ yeniden denemesi (700 / 1500 / 3000 ms) ile iç içe en kötü durum 12 istek, hepsi aynı gövde; yalnız ağ düşerse 4 istek ve
 "sonuç BİLİNMİYOR".
 
-**6.4 Eski istemci (1.744.193 parçalı yol) + 174 — KORUMA AŞILABİLİYOR.** Ölçüm `test/inceleme/plan-kaydi-eski-istemci.js` (aynı gerçek PG,
+**6.4 Eski istemci (1.744.193 parçalı yol) + 174 — KORUMA AŞILABİLİYORDU (korumasız 174; §7 ile kapatıldı).** Ölçüm `test/inceleme/plan-kaydi-eski-istemci.js` (aynı gerçek PG,
 iki ekran: yeni = bu dal, eski = 193 ağacı; `sonuc-plan-kaydi-eski-istemci.txt`):
 | # | Durum | Sonuç |
 |---|---|---|
@@ -208,7 +208,99 @@ geçerli değildir.
 6. **Geri dönüş:** 198 (193 kodu) da parçalı yolla yazar; 197 ↔ 198 karışık dönem aynı riski taşır. Önce yine planlama durdurulur, `surum.json` → 198,
    bütün cihazların geçtiği (4. adımdaki sorgu, 198) doğrulanır, SONRA `174-plan-kaydi-geri-al.sql`. Ters sırada (197 açıkken 174 kaldırılırsa)
    197 planlamayı açık iletiyle durdurur — veri bozulmaz, iş durur.
-7. **İleride (bu pakette YOK, ayrı karar):** eski yolu sunucuda kapatmak için kalem bağının bir emirden başka emre `alt_yaz` ile çevrilmesini reddeden
+7. **YAPILDI → §7 (kapanış 3).** Önceki not: eski yolu sunucuda kapatmak için kalem bağının bir emirden başka emre `alt_yaz` ile çevrilmesini reddeden
    tetikleyici (yalnız `uretim_planla` içinden izin) eski istemcinin bu yazmasını açık hataya çevirir; kurulursa 193 / 198 ile planlama durur.
 
 **6.6 Tam koşu:** commit `36140af` (197 kodu), `KOSU_IS=6 ./kosu.sh` → birim testleri temiz, 280/280 senaryo AYNI (`test/inceleme/sonuc-tam-kosu-1.744.197.txt`).
+
+## 7. Plan bağı sunucu koruması (6 Aralık, kapanış 3) — YEREL, 174 içinde; KURULMADI
+
+Kullanıcı: "Eski istemcinin O5'te yaptığı bağ bozmayı engelleyen sunucu korumasını yerelde hazırla. Yalnız emirden emre geçişi değil;
+bağın silinmesini, planlı kalemin yeniden planlanmasını ve eski yoldan ayrı emir açılmasını da değerlendir. Meşru plan geri alma işlemi
+çalışmaya devam etsin. Amaç: eski istemci yeni planı bozamamalı veya fazla üretim oluşturamamalı; güvenli olmayan yazma açık hatayla
+durmalı. Bakım penceresi ek önlem olarak kalsın."
+
+**7.1 Tasarım.** Koruma 174'ün sonunda, aynı paketle kurulur / geri alınır (`174-plan-kaydi-geri-al.sql` önce tetikleyicileri kaldırır).
+`uretim_planla` ve `uretim_plan_geri_al` kilitlerden hemen sonra işlem yerel bayrak koyar (`set_config('pln.plan_islem','1', true)`); istemci
+PostgREST'ten bunu ayarlayamaz (set_config açık değil, her istek ayrı işlem). Üç BEFORE tetikleyicisi bayrak yokken (ve oturumlu istemci
+isteğinde — `auth.jwt()` boşsa SQL Editor / yönetici serbest) karar verir:
+
+| Kod | Tablo / olay | Ne durur |
+|---|---|---|
+| KR135 | siparis_kalemleri UPDATE / yeni satır INSERT | Bağı olmayan kaleme Üretim bağı yazmak = eski yoldan planlama (kısmi planlamada bölünen parça dahil); plan geri alındıktan sonra eski yoldan yeniden planlama |
+| KR136 | siparis_kalemleri UPDATE | Üretim bağlı kalemin bağını başka dolu referansa çevirmek (başka emir ya da Satınalma) — **O5'teki bozma** |
+| KR012 | siparis_kalemleri UPDATE (mevcut `uretim_planlama_koru`, dokunulmadı) | Emir dururken bağı boşaltmak |
+| KR137 | siparis_kalemleri DELETE | Bağlı emir hâlâ BU siparişe bağlıyken (rezervasyon_siparis_id = kalemin siparişi) planlı kalemi silmek |
+| KR138 | uretim INSERT / UPDATE OF rezervasyon_siparis_id | Siparişe bağlı emri planlama dışından açmak, var olan emri siparişe bağlamak / başka siparişe çevirmek. İstisna: hurda telafisi (`hurda_telafisi_mi`) |
+| KR139 | stok_rezervasyonlari INSERT / UPDATE OF uretim_no, siparis_id | Üretim numaralı rezervasyonu planlama dışından eklemek ya da emrini / siparişini değiştirmek |
+
+Upsert (`insert … on conflict (id) do update`, PostgREST ve alt_yaz): BEFORE INSERT yalnız gönderilen sütunları görür; kimlik zaten varsa
+INSERT denetimi atlanır, karar BEFORE UPDATE'te gerçek eski satırla verilir (teslim / proses yazmaları takılmaz).
+
+**İleti biçimi (ölçümle karar).** İlk sürüm iletide `(kalem <id>:` yazıyordu. Eski istemci (030 `kuralReddiOku`) bu biçimi görünce
+reddedilen satırı "inceleme"ye alıp AYNI tablonun kalan satırlarını hemen yeniden gönderiyor (O1'de ikinci `alt_yaz` 200 döndü). Kısmi
+planlamada bu, bölünen bağsız kalan parçayı tek başına yazıp sipariş miktarını şişirebilirdi. İletiler bu biçimden çıkarıldı: kalem
+kimliği yine yazıyor (`— kalem kl-…`) ama satır ayrılmıyor; bütün tablo yazması "inceleme gerekiyor (kendiliğinden denenmez)" olur.
+
+**7.2 Eski istemcinin (≤ 1.744.193 ve geri dönüş 1.744.198) DURDUĞU işlemler** (174 kuruluyken; hepsi açık KR iletisiyle, sunucuda hiçbir şey yazılmaz):
+1. Tedarik Planlama / "Üretime gönder" ile üretim planlama — tam ya da kısmi (POST uretim KR138, kalem bağı KR135, rezervasyon KR139).
+2. Bayat ekrandan aynı kalemi başka emre planlama / bağı başka emre veya Satınalma'ya çevirme (KR136).
+3. Bayat sipariş düzenlemesiyle planlı kalemin bağını boşaltma (KR012) ya da planlı kalemi silme (KR137).
+4. Siparişe bağlı ayrı emir açma, bağsız emri sonradan siparişe bağlama (KR138); emir rezervasyonu ekleme / başka emre çevirme (KR139).
+5. Çöpten PLANLI (siparişe bağlı) emir geri yükleme ve yedekten geri yüklemede siparişe bağlı emir / emir rezervasyonu / Üretim bağlı kalem
+   yeniden ekleme — **197'de de durur** (bilinçli: bağsız geri gelen emir aynı sipariş için ikinci üretim olur; ileti "Siparişten yeniden
+   planlayın"; yönetici gerekirse SQL Editor'den yapar).
+
+**Çalışmaya devam eden** (ölçüldü): 197 planla / geri al (E1–E9, sunucu M), eski istemcinin plan geri alması (rpc/uretim_sil → bağ boşaltma +
+bölünen kalemi birleştirme → rezervasyon silme; sunucu M + ekran O7), sipariş düzenleme (bağ aynı), teslim / proses / İşi Ver upsert'leri,
+rezervasyonun tüketileni, hurda telafisi, bağsız (stoğa) emir, sipariş iptali ve silme (fis_bag_coz ve eski sıra: önce emir bağı, sonra
+sipariş), emri silinmiş geçersiz bağın temizliği, siparişe (emirsiz) rezervasyon.
+
+**Eski ekranda görünen (O1–O7, 193 ekranı):** 193 başarı iletisini yazmadan ÖNCE gösterir ("10001 üretim siparişi oluşturuldu") — sunucu
+düzeyinde değiştirilemez, 193 davranışı. Sunucu reddi ardından hata şeridine düşer: «Üretim — inceleme gerekiyor (kendiliğinden denenmez)
+‖ Siparişler — inceleme gerekiyor (kendiliğinden denenmez) ‖ Buluta yazılamadı: siparisler»; bekleyen defterde KR iletisi. Eski cihazın
+yerel görünümü sayfa yenilenene dek sunucuda olmayan emri gösterir; sunucu doğru kalır. Bu yüzden bakım penceresi (6.5) ek önlem olarak
+kalır: eski cihazlar planlama yapmadan önce 197'ye geçirilir.
+
+**7.3 Ekran ölçümü** (`plan-kaydi-eski-istemci.js`, aynı gerçek PG, yeni = 197, eski = 193 ağacı; `sonuc-plan-kaydi-eski-istemci.txt`):
+| # | Durum | Eski istemcinin istekleri | Sunucu son hâli |
+|---|---|---|---|
+| O1 | Aynı anda | POST uretim KR138 · alt_yaz KR135 (tek istek; kalan satır yeniden gönderilmedi) | Yeninin emri 10001, bağ doğru — tek emir |
+| O2 | Yeni planladı, bayat eski | POST uretim KR138 · alt_yaz 200 (bağ zaten AYNI 10001 — değişiklik yok) | Tek emir, bağ doğru |
+| O3 | Eski planlamak ister (boş kalem), sonra yeni | POST uretim KR138 · alt_yaz KR135 | Eski hiçbir şey yazamadı; yeni planladı — tek emir |
+| O4 | Başka cihaz emir sildi, yeni + bayat eski | POST uretim KR138 · alt_yaz 200 (bağ AYNI) | Tek emir 10002, bağ doğru |
+| O5 | **Önceki bozma**: eskinin görmediği başka siparişin 10001'i; yeni 10002 açtı, eski 10001'e bağlamak ister | POST uretim KR138 · alt_yaz **KR136** | Kalemler 10002'de kaldı; fazla üretim YOK (10001 başka siparişin düzenek emri, hesap dışı) |
+| O6 | Eski KISMİ planlama (40 → 2, 41 → 1/3) | POST uretim KR138 · alt_yaz KR135 | Hiçbir şey yazılmadı; bölünen kalan parça sunucuya gitmedi |
+| O7 | Yeni planladı; eski emri Üretim'den siler (plan geri alma) | rpc/uretim_sil 200 · alt_yaz 200 · DELETE uretim 204 | Emir silindi, bağ boş — **meşru eski yol çalışıyor** |
+Her senaryoda hüküm "fazla / çift üretim yok". Eski ekranda (O1–O6): başarı iletisi + şerit «Üretim — inceleme gerekiyor (kendiliğinden
+denenmez) ‖ Siparişler — inceleme gerekiyor (kendiliğinden denenmez) ‖ Buluta yazılamadı: siparisler»; bekleyen defterde KR138 / KR135 /
+KR136 iletisi. 197 regresyonu `plan-kaydi-ekran.js` E1–E9 (`sonuc-plan-kaydi-ekran-1.744.197.txt`): korumasız kayıtla aynı — E2 yanıt
+kaybı tek emir, E5 iki cihaz tek emir + öteki KR131 (kazanan cihaz yarışa göre A ya da B), E7 plan geri alma (yanıt kaybıyla) tek kez,
+E8 İşi Ver sürüm koşullu güncelleme takılmadı.
+
+**7.4 Sunucu sınaması** `plan-kaydi-sina.js` (gerçek yetki: authenticated + JWT; eski yol REST / alt_yaz / uretim_sil taklidi):
+123/123 (`sonuc-plan-kaydi-sina.txt`). K-O üç eski istek boş siparişte (KR138 / KR135 / KR139, hiçbir şey yazılmadı; doğrudan REST kalem
+yazması zaten 42501), K-O5 (KR138, KR136, KR139 ×2, hedef emir varken de KR136, Satınalma'ya çevirme KR136, KR012, KR137), K3b (geri
+almadan sonra eski yoldan yeniden planlama KR135; çöpten planlı emir KR138 "Siparişten yeniden planlayın"; 197 yeniden planlama çalışır),
+M eski geri alma 3 adım, M sipariş düzenleme / teslim upsert'i / rezervasyon tüketileni / hurda telafisi / bağsız emir / geçersiz bağ
+temizliği, K4 bağsız emri sonradan siparişe bağlama KR138, K5 rezervasyonu başka emre çevirme KR139, M sipariş silme (fis_bag_coz ve
+eski sıra) ve iptal, A tek alt_yaz çağrısında bir satır reddi → hiçbiri, Y yönetici serbest. Bozma: `BOZMA=koruma` (üç tetikleyici
+kalkar) 26 kırmızı; `kilit` 3, `once` 10 (koruma öncesiyle aynı). Geri al dosyası: tetikleyiciler ve işlevler kalkar, mevcut
+`uretim_planlama_koru` kalır.
+
+Hash (son hâl): `174-plan-kaydi-uygula.sql` sha256 `e7bd5c8f6882c12d779a373bd88ea695c0cd5a8afd0ad73842f8c65341aaa2b1`,
+`174-plan-kaydi-geri-al.sql` `242bd6b7b51d7c6e27c78090a2e3e4a7a8fa2f58742c399c2f1cda42bf6c2d1a`. İstemci değişmedi: 197 / 198 HTML
+hash'leri §6 ile aynı.
+
+**7.5 197 / 198 karışık dönem ve geri dönüş.** 198 = 193 kodu (yalnız sürüm satırları farklı); eski istemci ölçümleri (ESKI = 193 ağacı)
+198 için de geçerli.
+- 174 kurulu, cihazların bir kısmı 197, bir kısmı 198: 198 cihazlarda planlama 7.2'deki iletilerle durur, 197 cihazların planı bozulmaz;
+  198'in plan geri alması çalışır. Fazla üretim oluşmaz (O1–O7).
+- Geri dönüş (yalnız 197 görülen en yüksek numarayken 198; sonra derin 201 = 193 kodu): planlama durdurulur → `surum.json` 198 → bütün cihazların
+  geçtiği doğrulanır (6.5/4) → `174-plan-kaydi-geri-al.sql`. Geri almadan önce 198 cihazlar planlayamaz (koruma); geri aldıktan sonra açık kalmış
+  197 cihaz planlayamaz (E6: "174 kurulu değil", eski yola dönmez). İki aşamada da veri bozulmaz, yalnız iş durur.
+- Geri al dosyası korumayı da kaldırır: ondan sonra eski parçalı yol yeniden planlayabilir (198'in kendi riski, 6.4) — bu yüzden geri dönüş de
+  bakım penceresinde.
+
+**7.6 Bakım penceresi** (6.5) değişmeden geçerli, ek önlem. 6.5/7'deki "ileride" maddesi bu bölümle yapıldı (emirden emre geçişle sınırlı
+değil, K1–K5).

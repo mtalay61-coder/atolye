@@ -86,5 +86,62 @@ B3/B4 — plan alanı çakışması açık ret; kaynağı belirsiz yeni kalem re
   ✓ B4 kaynağı bildirilmemiş yeni kalem → KR132: "KR132"
   ✓ B4 kaynağı bu yükte olmayan yeni kalem → KR132: "KR132"
   ✗ B4 hiçbir şey yazılmadı: {"uretim":"10001:3","kalem":"kl-inc-40:2:10001,kl-inc-41:3:10001,kl-yeni:2:-","rez":"10001:1.5"} · beklenen {"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}
+K-O — eski yolun üç isteği (boş sipariş): emir, bağ + bölme, rezervasyon — hepsi açık ret, hiçbir şey yazılmaz
+  ✓ K4 siparişe bağlı ayrı emir (POST uretim) → KR138: "KR138"
+  ✓ K4 ileti açık (sürüm + hiçbir kayıt değişmedi): true
+  ✓ K3 eski yoldan planlama (alt_yaz bağ + bölme) → KR135: "KR135"
+  ✓ K3 ileti kalem kimliğini taşır ama satır ayırma biçiminde DEĞİL (030 kuralReddiOku: bütün yazma incelemeye, kalan parça tek başına gitmez): true
+  ✓ K5 emir rezervasyonu (POST stok_rezervasyonlari) → KR139: "KR139"
+  ✓ K-O hiçbir şey yazılmadı: {"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}
+  ✓ K3 yeni kalem satırı Üretim bağıyla (INSERT) → KR135: "KR135"
+  ✓ K3 doğrudan REST kalem ekleme zaten kapalı (alt v2: yalnız alt_yaz) → 42501: "42501"
+  ✓ K-O hâlâ hiçbir şey yazılmadı: {"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}
+K-O5 — yeni istemci planladı (10001); bayat eski ekran kendi emrini açıp bağı ona çevirmek ister
+  ✓ K-O5 yeni plan yazıldı: {"uretim":"10001:3","kalem":"kl-inc-40:2:10001,kl-inc-41:1:10001,kl-yeni:2:-","rez":"10001:1.5"}
+  ✓ K4 bayat eski emir 10002 (POST uretim) → KR138: "KR138"
+  ✓ K1 emirden emre geçiş (10001 → 10002) → KR136: "KR136"
+  ✓ K5 bayat eski rezervasyon (10002) → KR139: "KR139"
+  ✓ K5 aynı numaraya ikinci rezervasyon (10001, emir var) → KR139: "KR139"
+  ✓ K-O5 yeni plan bozulmadı (tek emir, bağ, bölme, rezervasyon): {"uretim":"10001:3","kalem":"kl-inc-40:2:10001,kl-inc-41:1:10001,kl-yeni:2:-","rez":"10001:1.5"}
+  ✓ K1 hedef emir varken de → KR136: "KR136"
+  ✓ K1 Üretim bağı Satınalma'ya çevrilemez → KR136: "KR136"
+  ✓ K2 bağı boşaltma, emir dururken → KR012 (mevcut koruma): "KR012"
+  ✓ K2 planlı kalemi silme (alt_yaz sil) → KR137: "KR137"
+  ✓ K2 doğrudan REST kalem silme zaten kapalı (alt v2) → 42501: "42501"
+  ✓ K2 bayat bölünmemiş görünüm (41 → 3, bağ boş) → KR012: "KR012"
+  ✓ K-O5 son hâl = yeni plan: {"uretim":"10001:3","kalem":"kl-inc-40:2:10001,kl-inc-41:1:10001,kl-yeni:2:-","rez":"10001:1.5"}
+K3b — plan geri alındıktan sonra kalem eski yoldan yeniden planlanamaz; çöpten planlı emir geri gelmez (bilinçli)
+  ✓ M 197 plan geri alma çalışır (koruma takılmaz): {"s":true}
+  ✓ M geri alma sonrası boş: {"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}
+  ✓ K3 yeniden planlama eski yoldan → KR135: "KR135"
+  ✓ Ç çöpten planlı emir geri yükleme (siparişe bağlı) → KR138 açık ret: "KR138"
+  ✓ Ç ileti yeniden planlamayı söyler: true
+  ✓ M 197 yeniden planlama çalışır: undefined
+M — eski istemcinin plan geri alması (rpc/uretim_sil → bağ boşalt + birleştir → rezervasyon sil) çalışmaya devam eder
+  ✓ M eski geri alma 1: uretim_sil: undefined
+  ✓ M eski geri alma 2: bağ boşalt + bölünen kalemi birleştir (emir yok → serbest): undefined
+  ✓ M eski geri alma 3: rezervasyon silme: undefined
+  ✓ M eski geri alma sonrası boş: {"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}
+M — öteki meşru yollar: sipariş düzenleme, teslim upsert'i, hurda telafisi, bağsız emir, geçersiz bağ temizliği
+  ✓ M sipariş düzenleme (bağ aynı, fiyat değişir): undefined
+  ✓ M teslim / proses: var olan emrin upsert'i (bağ aynı): undefined
+  ✓ M teslim: rezervasyonun tüketileni (upsert, emir / sipariş aynı): undefined
+  ✓ M hurda telafisi emri (siparişe bağlı, hurda_telafisi_mi): undefined
+  ✓ M bağsız (stoğa) emir: undefined
+  ✓ K4 bağsız emri sonradan siparişe bağlama → KR138: "KR138"
+  ✓ K5 rezervasyonu başka emre çevirme → KR139: "KR139"
+  ✓ M emir rezervasyonu olmayan (siparişe) rezervasyon: undefined
+  ✓ M geçersiz (emri silinmiş) bağın temizliği: undefined
+M — sipariş iptali / silme planlı siparişte: fis_bag_coz (1.744.8+) ve eski sıra (önce emir bağı, sonra sipariş)
+  ✓ M sipariş silme (fis_bag_coz sil) koruma takılmaz: null
+  ✓ M emir kaldı, sipariş bağı çözüldü; kalem / rezervasyon gitti: {"u":"10001:-","k":0,"r":0}
+  ✓ M eski sıra: emir bağını çöz → rezervasyon → sipariş sil (kalemler basamaklı): [null,null,null]
+  ✓ M eski sıra son hâl: "10001:3"
+  ✓ M sipariş iptali (fis_bag_coz) koruma takılmaz: null
+A — tek alt_yaz çağrısında bir satır reddedilirse hiçbiri yazılmaz
+  ✓ A ikinci satır KR135: "KR135"
+  ✓ A birinci satırın fiyatı da yazılmadı: 0
+Y — SQL Editor / yönetici (JWT yok) korumadan geçer (bakım; auth.jwt() boş)
+  ✓ Y yönetici yazması geçti: "kl-inc-40:2:10009,kl-inc-41:3:-"
 
-SONUÇ: 64 geçti, 10 kaldı
+SONUÇ: 113 geçti, 10 kaldı

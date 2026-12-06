@@ -1,3 +1,4 @@
+# 1.744.197 + 174 (plan bağı korumalı) — gerçek PostgreSQL + ekran E1–E9 (6 Aralık, kapanış 3). E5'te kazanan cihaz yarışa göre değişir (A ya da B); sonuç aynı: tek emir, öteki KR131.
 
 ══ E1 ══
   açılış satırları: ["İnceleme Bot|1054 - Siyah/Vizon Yılan"]
@@ -46,13 +47,13 @@
 ══ E5 ══
   açılış satırları: ["İnceleme Bot|1054 - Siyah/Vizon Yılan"]
   A: tıklandı · B: tıklandı
-  A iletileri: 10001 üretim siparişi oluşturuldu
-  B iletileri: Üretim açma yapılmadı — KR131: Kalemin planlaması başka cihazda değişmiş (kalem kl-inc-40: bu ekranda planlanmamış, sunucuda 10001) — siparişi yenileyip yeniden deneyin. Hiçbir kayıt değişmedi [KR131]
-  istekler A: rpc/uretim_planla → 200 {"kalemler":[{"id":"kl-inc-40","karsilanan":0},{"id":"kl-inc-41","karsilanan":0}],"zatenVar":false,"numaralar":{"«URT1»":"10001"},"uretimIdl
-  istekler B: rpc/uretim_planla → 400 {"code":"KR131","message":"KR131: Kalemin planlaması başka cihazda değişmiş (kalem kl-inc-40: bu ekranda planlanmamış, sunucuda 10001) — sip
+  A iletileri: Üretim açma yapılmadı — KR131: Kalemin planlaması başka cihazda değişmiş (kalem kl-inc-40: bu ekranda planlanmamış, sunucuda 10001) — siparişi yenileyip yeniden deneyin. Hiçbir kayıt değişmedi [KR131] ‖ Başka cihazdan güncellendi: Üretim, Siparişler
+  B iletileri: 10001 üretim siparişi oluşturuldu
+  istekler A: rpc/uretim_planla → 400 {"code":"KR131","message":"KR131: Kalemin planlaması başka cihazda değişmiş (kalem kl-inc-40: bu ekranda planlanmamış, sunucuda 10001) — sip
+  istekler B: rpc/uretim_planla → 200 {"kalemler":[{"id":"kl-inc-40","karsilanan":0},{"id":"kl-inc-41","karsilanan":0}],"zatenVar":false,"numaralar":{"«URT1»":"10001"},"uretimIdl
   SUNUCU: emir=10001:5 · kalem kl-inc-40→10001 kl-inc-41→10001 · rezervasyon=0 · pln_istek=1
-  A yerel emir=10001:5 · yerel kalem kl-inc-40→10001 kl-inc-41→10001
-  B yerel emir=yok · yerel kalem 
+  A yerel emir=yok · yerel kalem 
+  B yerel emir=10001:5 · yerel kalem kl-inc-40→10001 kl-inc-41→10001
 
 ══ E6 ══
   açılış satırları: ["İnceleme Bot|1054 - Siyah/Vizon Yılan"]
@@ -87,7 +88,7 @@
   iletiler: 10001 üretim siparişi oluşturuldu ‖ 5 adet (40:2, 41:3) Plan Usta'a verildi
   çakışma şeridi / iletisi: false
   yazma istekleri: PATCH uretim | POST rpc/alt_yaz
-  üretim / kalem yazma ayrıntısı: PATCH uretim?id=eq.uretim-mxbl7ajp-lqrc&surum=eq.1&select=id {"id":"uretim-mxbl7ajp-lqrc","siparis_no":"10001","takip_kodu":"10001","urun_id":"inc-bot","model":"İnceleme Bot","renk":"1054 - Siyah/Vizon Yılan","adet":5,"be ‖ POST rpc/alt_yaz {"p":{"uretim_atamalari":{"satirlar":[{"id":"atama-mxbl7e6n-i6eh","uretim_id":"uretim-mxbl7ajp-lqrc","proses":"Üretim","personel_id":"pk-usta","beden_miktarlari
+  üretim / kalem yazma ayrıntısı: PATCH uretim?id=eq.uretim-mxbn46vj-af7p&surum=eq.1&select=id {"id":"uretim-mxbn46vj-af7p","siparis_no":"10001","takip_kodu":"10001","urun_id":"inc-bot","model":"İnceleme Bot","renk":"1054 - Siyah/Vizon Yılan","adet":5,"be ‖ POST rpc/alt_yaz {"p":{"uretim_atamalari":{"satirlar":[{"id":"atama-mxbn4ahz-h34f","uretim_id":"uretim-mxbn46vj-af7p","proses":"Üretim","personel_id":"pk-usta","beden_miktarlari
   SUNUCU sonra: {"emir":"10001 sürüm 2 · adım [\"Üretim:verildi\"]","atama":"Üretim/pk-usta/verildi/5"}
   defterler: {"bekleyen":[],"inceleme":[]}
 
@@ -99,3 +100,4 @@
   SUNUCU (planlamadan 6 sn sonra): kl-inc-40:2:10001:fiyat 99:USD:not B notu · kl-inc-41:3:10001:fiyat 99:USD:not B notu
   kalem yazma istekleri: yok (yalnız rpc/uretim_planla)
   defterler: {"bekleyen":[],"inceleme":[]}
+çıkış 0

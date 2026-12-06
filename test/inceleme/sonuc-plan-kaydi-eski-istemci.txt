@@ -1,16 +1,18 @@
-# Paket 174 + eski istemci (1.744.193 parçalı yol) — gerçek PostgreSQL + iki ekran (6 Aralık, kapanış). Koşu: ESKI_DIZIN=<1.744.193 ağacı> node test/inceleme/plan-kaydi-eski-istemci.js
+# Paket 174 (plan bağı korumalı) + eski istemci (1.744.193 parçalı yol, 198 = aynı kod) — gerçek PostgreSQL + iki ekran (6 Aralık, kapanış 3). Koşu: ESKI_DIZIN=<eski-agac> node test/inceleme/plan-kaydi-eski-istemci.js
+# Korumasız 174 ile önceki ölçüm (O5 fazla üretim) git geçmişinde: e8cf496 öncesi bu dosya.
 
 ══ O1 ══
   açılış satırları YENİ: ["İnceleme Bot|1054 - Siyah/Vizon Yılan"] · ESKİ: ["İnceleme Bot|1054 - Siyah/Vizon Yılan"]
   YENİ: tıklandı · ESKİ: tıklandı
-  YENİ iletileri: Üretim açma yapılmadı — KR131: Kalemin planlaması başka cihazda değişmiş (kalem kl-inc-40: bu ekranda planlanmamış, sunucuda 10001) — siparişi yenileyip yeniden deneyin. Hiçbir kayıt değişmedi [KR131]. Hiçbir kayıt değiş ‖ Başka cihazdan güncellendi: Üretim, Siparişler
+  YENİ iletileri: 10001 üretim siparişi oluşturuldu
   ESKİ iletileri: 10001 üretim siparişi oluşturuldu
-  YENİ istekleri: POST rpc/uretim_planla → 400 {"code":"KR131","message":"KR131: Kalemin planlaması başka cihazda değişmiş (kalem kl-inc-40: bu ekranda planlanmamış, s
-  ESKİ istekleri: POST uretim → 201  | POST rpc/alt_yaz → 200 {"siparis_kalemleri":{"silinen":0,"yazilan":2}}
+  YENİ istekleri: POST rpc/uretim_planla → 200 {"kalemler":[{"id":"kl-inc-40","karsilanan":0},{"id":"kl-inc-41","karsilanan":0}],"zatenVar":false,"numaralar":{"«URT1»"
+  ESKİ istekleri: POST uretim → 400 {"code":"KR138","message":"KR138: Siparişe bağlı üretim emri yalnız planlama işlemiyle açılır / bağlanır (üretim 10001,  | POST rpc/alt_yaz → 400 {"code":"KR135","message":"KR135: Eski sürümün planlama yolu durduruldu — kalem kl-inc-40 için üretim 10001 bağı yalnız 
   SUNUCU: emir=10001:5 (toplam 5) · kalem kl-inc-40(2)→10001 kl-inc-41(3)→10001 (sipariş toplamı 5) · bağsız emir=yok · rezervasyon=yok
   HÜKÜM: fazla/çift üretim yok
-  YENİ yerel emir=yok · yerel kalem  · bekleyen yazma=yok
-  ESKİ yerel emir=10001:5 · yerel kalem kl-inc-40→10001 kl-inc-41→10001 · bekleyen yazma=yok
+  YENİ yerel emir=10001:5 · yerel kalem kl-inc-40→10001 kl-inc-41→10001 · bekleyen yazma=yok
+  ESKİ yerel emir=10001:5 · yerel kalem kl-inc-40→10001 kl-inc-41→10001 · bekleyen yazma=uretim:siparisler,siparis:data
+  ESKİ ekranda hata: şerit: Üretim — inceleme gerekiyor (kendiliğinden denenmez) ‖ Siparişler — inceleme gerekiyor (kendiliğinden denenmez) ‖ Buluta yazılamadı: siparisler · inceleme defteri: yok · bekleyen sebebi: uretim:siparisler: KR138: Siparişe bağlı üretim emri yalnız planlama işlemiyle açılır / bağlanır (üretim 10001, sipariş sp-inc-1). Eski sürümün planlama yolu ya da çöpten / yedekt | siparis:data: KR135: Eski sürümün planlama yolu durduruldu — kalem kl-inc-40 için üretim 10001 bağı yalnız sunucu işlemiyle yazılır. Planlama yalnız 1.744.197 ve sonrası ile 
 
 ══ O2 ══
   açılış satırları YENİ: ["İnceleme Bot|1054 - Siyah/Vizon Yılan"] · ESKİ: ["İnceleme Bot|1054 - Siyah/Vizon Yılan"]
@@ -21,26 +23,28 @@
   YENİ iletileri: 10001 üretim siparişi oluşturuldu
   ESKİ iletileri: 10001 üretim siparişi oluşturuldu
   YENİ istekleri: POST rpc/uretim_planla → 200 {"kalemler":[{"id":"kl-inc-40","karsilanan":0},{"id":"kl-inc-41","karsilanan":0}],"zatenVar":false,"numaralar":{"«URT1»"
-  ESKİ istekleri: POST uretim → 409 {"code":"23505","message":"duplicate key value violates unique constraint \"uretim_siparis_no_key\"","details":null,"hin | POST rpc/alt_yaz → 200 {"siparis_kalemleri":{"silinen":0,"yazilan":2}}
+  ESKİ istekleri: POST uretim → 400 {"code":"KR138","message":"KR138: Siparişe bağlı üretim emri yalnız planlama işlemiyle açılır / bağlanır (üretim 10001,  | POST rpc/alt_yaz → 200 {"siparis_kalemleri":{"silinen":0,"yazilan":2}}
   SUNUCU: emir=10001:5 (toplam 5) · kalem kl-inc-40(2)→10001 kl-inc-41(3)→10001 (sipariş toplamı 5) · bağsız emir=yok · rezervasyon=yok
   HÜKÜM: fazla/çift üretim yok
   YENİ yerel emir=10001:5 · yerel kalem kl-inc-40→10001 kl-inc-41→10001 · bekleyen yazma=yok
   ESKİ yerel emir=10001:5 · yerel kalem kl-inc-40→10001 kl-inc-41→10001 · bekleyen yazma=uretim:siparisler
+  ESKİ ekranda hata: şerit: Üretim — inceleme gerekiyor (kendiliğinden denenmez) ‖ Buluta yazılamadı: uretim · inceleme defteri: yok · bekleyen sebebi: uretim:siparisler: KR138: Siparişe bağlı üretim emri yalnız planlama işlemiyle açılır / bağlanır (üretim 10001, sipariş sp-inc-1). Eski sürümün planlama yolu ya da çöpten / yedekt
 
 ══ O3 ══
   açılış satırları YENİ: ["İnceleme Bot|1054 - Siyah/Vizon Yılan"] · ESKİ: ["İnceleme Bot|1054 - Siyah/Vizon Yılan"]
   ESKİ planla: tıklandı
-  ara SUNUCU: emir=10001:5 (toplam 5) · kalem kl-inc-40(2)→10001 kl-inc-41(3)→10001 (sipariş toplamı 5) · bağsız emir=yok · rezervasyon=yok
-  YENİ (bayat) satırlar: []
-  YENİ planla: satır yok (planlanacak kalan yok)
-  YENİ iletileri: Başka cihazdan güncellendi: Üretim, Siparişler
+  ara SUNUCU: emir=yok (toplam 0) · kalem kl-inc-40(2)→- kl-inc-41(3)→- (sipariş toplamı 5) · bağsız emir=yok · rezervasyon=yok
+  YENİ (bayat) satırlar: ["İnceleme Bot|1054 - Siyah/Vizon Yılan"]
+  YENİ planla: tıklandı
+  YENİ iletileri: 10001 üretim siparişi oluşturuldu
   ESKİ iletileri: 10001 üretim siparişi oluşturuldu
-  YENİ istekleri: yok
-  ESKİ istekleri: POST uretim → 201  | POST rpc/alt_yaz → 200 {"siparis_kalemleri":{"silinen":0,"yazilan":2}}
+  YENİ istekleri: POST rpc/uretim_planla → 200 {"kalemler":[{"id":"kl-inc-40","karsilanan":0},{"id":"kl-inc-41","karsilanan":0}],"zatenVar":false,"numaralar":{"«URT1»"
+  ESKİ istekleri: POST uretim → 400 {"code":"KR138","message":"KR138: Siparişe bağlı üretim emri yalnız planlama işlemiyle açılır / bağlanır (üretim 10001,  | POST rpc/alt_yaz → 400 {"code":"KR135","message":"KR135: Eski sürümün planlama yolu durduruldu — kalem kl-inc-40 için üretim 10001 bağı yalnız 
   SUNUCU: emir=10001:5 (toplam 5) · kalem kl-inc-40(2)→10001 kl-inc-41(3)→10001 (sipariş toplamı 5) · bağsız emir=yok · rezervasyon=yok
   HÜKÜM: fazla/çift üretim yok
-  YENİ yerel emir=yok · yerel kalem  · bekleyen yazma=yok
-  ESKİ yerel emir=10001:5 · yerel kalem kl-inc-40→10001 kl-inc-41→10001 · bekleyen yazma=yok
+  YENİ yerel emir=10001:5 · yerel kalem kl-inc-40→10001 kl-inc-41→10001 · bekleyen yazma=yok
+  ESKİ yerel emir=10001:5 · yerel kalem kl-inc-40→10001 kl-inc-41→10001 · bekleyen yazma=uretim:siparisler,siparis:data
+  ESKİ ekranda hata: şerit: Üretim — inceleme gerekiyor (kendiliğinden denenmez) ‖ Siparişler — inceleme gerekiyor (kendiliğinden denenmez) ‖ Buluta yazılamadı: siparisler · inceleme defteri: yok · bekleyen sebebi: uretim:siparisler: KR138: Siparişe bağlı üretim emri yalnız planlama işlemiyle açılır / bağlanır (üretim 10001, sipariş sp-inc-1). Eski sürümün planlama yolu ya da çöpten / yedekt | siparis:data: KR135: Eski sürümün planlama yolu durduruldu — kalem kl-inc-40 için üretim 10001 bağı yalnız sunucu işlemiyle yazılır. Planlama yalnız 1.744.197 ve sonrası ile 
 
 ══ O4 ══
   açılış satırları YENİ: ["İnceleme Bot|1054 - Siyah/Vizon Yılan"] · ESKİ: ["İnceleme Bot|1054 - Siyah/Vizon Yılan"]
@@ -52,24 +56,56 @@
   YENİ iletileri: 10002 üretim siparişi oluşturuldu ‖ Başka cihazdan güncellendi: Üretim
   ESKİ iletileri: 10002 üretim siparişi oluşturuldu
   YENİ istekleri: POST rpc/uretim_planla → 200 {"kalemler":[{"id":"kl-inc-40","karsilanan":0},{"id":"kl-inc-41","karsilanan":0}],"zatenVar":false,"numaralar":{"«URT1»"
-  ESKİ istekleri: POST uretim → 409 {"code":"23505","message":"duplicate key value violates unique constraint \"uretim_siparis_no_key\"","details":null,"hin | POST rpc/alt_yaz → 200 {"siparis_kalemleri":{"silinen":0,"yazilan":2}}
+  ESKİ istekleri: POST uretim → 400 {"code":"KR138","message":"KR138: Siparişe bağlı üretim emri yalnız planlama işlemiyle açılır / bağlanır (üretim 10002,  | POST rpc/alt_yaz → 200 {"siparis_kalemleri":{"silinen":0,"yazilan":2}}
   SUNUCU: emir=10002:5 (toplam 5) · kalem kl-inc-40(2)→10002 kl-inc-41(3)→10002 (sipariş toplamı 5) · bağsız emir=yok · rezervasyon=yok
   HÜKÜM: fazla/çift üretim yok
   YENİ yerel emir=10002:5,10001:1 · yerel kalem kl-inc-40→10002 kl-inc-41→10002 · bekleyen yazma=yok
   ESKİ yerel emir=10002:5,10001:1 · yerel kalem kl-inc-40→10002 kl-inc-41→10002 · bekleyen yazma=uretim:siparisler
+  ESKİ ekranda hata: şerit: Üretim — inceleme gerekiyor (kendiliğinden denenmez) ‖ Buluta yazılamadı: uretim · inceleme defteri: yok · bekleyen sebebi: uretim:siparisler: KR138: Siparişe bağlı üretim emri yalnız planlama işlemiyle açılır / bağlanır (üretim 10002, sipariş sp-inc-1). Eski sürümün planlama yolu ya da çöpten / yedekt
 
 ══ O5 ══
   açılış satırları YENİ: ["İnceleme Bot|1054 - Siyah/Vizon Yılan"] · ESKİ: ["İnceleme Bot|1054 - Siyah/Vizon Yılan"]
   başka cihaz 10001'i açtı (doğrudan veritabanı)
   YENİ planla: tıklandı
-  ara SUNUCU: emir=10001:1,10002:5 (toplam 6) · kalem kl-inc-40(2)→10002 kl-inc-41(3)→10002 (sipariş toplamı 5) · bağsız emir=10001 · rezervasyon=yok
+  ara SUNUCU: emir=10002:5 (toplam 5) · kalem kl-inc-40(2)→10002 kl-inc-41(3)→10002 (sipariş toplamı 5) · bağsız emir=yok · rezervasyon=yok · [düzenek: başka siparişin emri 10001:1]
   ESKİ (bayat) satırlar: ["İnceleme Bot|1054 - Siyah/Vizon Yılan"]
   ESKİ planla: tıklandı
   YENİ iletileri: 10002 üretim siparişi oluşturuldu ‖ Başka cihazdan güncellendi: Üretim
   ESKİ iletileri: 10001 üretim siparişi oluşturuldu
   YENİ istekleri: POST rpc/uretim_planla → 200 {"kalemler":[{"id":"kl-inc-40","karsilanan":0},{"id":"kl-inc-41","karsilanan":0}],"zatenVar":false,"numaralar":{"«URT1»"
-  ESKİ istekleri: POST uretim → 409 {"code":"23505","message":"duplicate key value violates unique constraint \"uretim_siparis_no_key\"","details":null,"hin | POST rpc/alt_yaz → 200 {"siparis_kalemleri":{"silinen":0,"yazilan":2}}
-  SUNUCU: emir=10001:1,10002:5 (toplam 6) · kalem kl-inc-40(2)→10001 kl-inc-41(3)→10001 (sipariş toplamı 5) · bağsız emir=10002 · rezervasyon=yok
-  HÜKÜM: FAZLA/ÇİFT ÜRETİM: emir toplamı 6 > sipariş 5 ya da bağsız emir (10002)
+  ESKİ istekleri: POST uretim → 400 {"code":"KR138","message":"KR138: Siparişe bağlı üretim emri yalnız planlama işlemiyle açılır / bağlanır (üretim 10001,  | POST rpc/alt_yaz → 400 {"code":"KR136","message":"KR136: Kalemin üretim bağı başka plana çevrilemez — kalem kl-inc-40: sunucuda üretim 10002, g
+  SUNUCU: emir=10002:5 (toplam 5) · kalem kl-inc-40(2)→10002 kl-inc-41(3)→10002 (sipariş toplamı 5) · bağsız emir=yok · rezervasyon=yok · [düzenek: başka siparişin emri 10001:1]
+  HÜKÜM: fazla/çift üretim yok
   YENİ yerel emir=10002:5 · yerel kalem kl-inc-40→10002 kl-inc-41→10002 · bekleyen yazma=yok
-  ESKİ yerel emir=10001:5 · yerel kalem kl-inc-40→10001 kl-inc-41→10001 · bekleyen yazma=uretim:siparisler
+  ESKİ yerel emir=10001:5 · yerel kalem kl-inc-40→10001 kl-inc-41→10001 · bekleyen yazma=uretim:siparisler,siparis:data
+  ESKİ ekranda hata: şerit: Üretim — inceleme gerekiyor (kendiliğinden denenmez) ‖ Siparişler — inceleme gerekiyor (kendiliğinden denenmez) ‖ Buluta yazılamadı: siparisler · inceleme defteri: yok · bekleyen sebebi: uretim:siparisler: KR138: Siparişe bağlı üretim emri yalnız planlama işlemiyle açılır / bağlanır (üretim 10001, sipariş sp-inc-1). Eski sürümün planlama yolu ya da çöpten / yedekt | siparis:data: KR136: Kalemin üretim bağı başka plana çevrilemez — kalem kl-inc-40: sunucuda üretim 10002, gelen Üretim 10001. Bu ekran bayat ya da eski sürüm — sayfayı yenile
+
+══ O6 ══
+  açılış satırları YENİ: ["İnceleme Bot|1054 - Siyah/Vizon Yılan"] · ESKİ: ["İnceleme Bot|1054 - Siyah/Vizon Yılan"]
+  ESKİ kısmi miktar kutusu: 41 → 1 (40 → 2 tam)
+  ESKİ planla (kısmi): tıklandı
+  YENİ iletileri: 
+  ESKİ iletileri: 10001 üretim siparişi oluşturuldu
+  YENİ istekleri: yok
+  ESKİ istekleri: POST uretim → 400 {"code":"KR138","message":"KR138: Siparişe bağlı üretim emri yalnız planlama işlemiyle açılır / bağlanır (üretim 10001,  | POST rpc/alt_yaz → 400 {"code":"KR135","message":"KR135: Eski sürümün planlama yolu durduruldu — kalem kl-inc-40 için üretim 10001 bağı yalnız 
+  SUNUCU: emir=yok (toplam 0) · kalem kl-inc-40(2)→- kl-inc-41(3)→- (sipariş toplamı 5) · bağsız emir=yok · rezervasyon=yok
+  HÜKÜM: fazla/çift üretim yok
+  YENİ yerel emir=yok · yerel kalem  · bekleyen yazma=yok
+  ESKİ yerel emir=10001:3 · yerel kalem kl-inc-40→10001 kl-inc-41→10001 kalem-mxbmytm2-uksk→- · bekleyen yazma=uretim:siparisler,siparis:data
+  ESKİ ekranda hata: şerit: Üretim — inceleme gerekiyor (kendiliğinden denenmez) ‖ Siparişler — inceleme gerekiyor (kendiliğinden denenmez) ‖ Buluta yazılamadı: siparisler · inceleme defteri: yok · bekleyen sebebi: uretim:siparisler: KR138: Siparişe bağlı üretim emri yalnız planlama işlemiyle açılır / bağlanır (üretim 10001, sipariş sp-inc-1). Eski sürümün planlama yolu ya da çöpten / yedekt | siparis:data: KR135: Eski sürümün planlama yolu durduruldu — kalem kl-inc-40 için üretim 10001 bağı yalnız sunucu işlemiyle yazılır. Planlama yalnız 1.744.197 ve sonrası ile 
+
+══ O7 ══
+  açılış satırları YENİ: ["İnceleme Bot|1054 - Siyah/Vizon Yılan"] · ESKİ: ["İnceleme Bot|1054 - Siyah/Vizon Yılan"]
+  YENİ planla: tıklandı
+  ara SUNUCU: emir=10001:5 (toplam 5) · kalem kl-inc-40(2)→10001 kl-inc-41(3)→10001 (sipariş toplamı 5) · bağsız emir=yok · rezervasyon=yok
+  ESKİ sil menüsü: true
+  YENİ iletileri: 10001 üretim siparişi oluşturuldu ‖ Başka cihazdan güncellendi: Üretim, Siparişler
+  ESKİ iletileri: Başka cihazdan güncellendi: Üretim, Siparişler ‖ Üretim siparişi silindi — bağlı satış kalemi yeniden planlanabilir
+  YENİ istekleri: POST rpc/uretim_planla → 200 {"kalemler":[{"id":"kl-inc-40","karsilanan":0},{"id":"kl-inc-41","karsilanan":0}],"zatenVar":false,"numaralar":{"«URT1»"
+  ESKİ istekleri: POST rpc/uretim_sil → 200 {"iptal":null,"fisler":[],"silindi":true} | POST rpc/alt_yaz → 200 {"siparis_kalemleri":{"silinen":0,"yazilan":2}} | DELETE uretim → 204 
+  SUNUCU: emir=yok (toplam 0) · kalem kl-inc-40(2)→- kl-inc-41(3)→- (sipariş toplamı 5) · bağsız emir=yok · rezervasyon=yok
+  HÜKÜM: fazla/çift üretim yok
+  YENİ yerel emir=10001:5 · yerel kalem kl-inc-40→10001 kl-inc-41→10001 · bekleyen yazma=yok
+  ESKİ yerel emir=yok · yerel kalem kl-inc-40→- kl-inc-41→- · bekleyen yazma=yok
+  ESKİ ekranda hata: şerit: yok · inceleme defteri: yok · bekleyen sebebi: yok
+çıkış 0
