@@ -1,6 +1,7 @@
-# Tam koşu — dal claude/proses-planlama (#403, ayrı paket), test edilen commit a377312e1a58f448c93b22cc33220e473a3175ba (kod 12bd9af + #401 tablo birleşmesi; aday 1.744.193 / geri dönüş 1.744.194), KOSU_IS=6, 6 Aralık
-# Sonuç: birim testleri temiz, 280/280 senaryo AYNI, çıkış 0. Kendi adayıyla koşuldu (üst dal #404'ün koşusu bunun yerine sayılmaz).
-Derlendi: test/erp.cjs  (6619 KB)
+# TAM KOŞU — 1.744.207 (#403), commit 1bdf61f (1bdf61ff922c2a07f367a06467743fd587f20bc7), KOSU_IS=6 ./test/kosu.sh, 6 Aralık
+# Sonuç: birim testleri temiz, 280 senaryo AYNI, 0 FARKLI, çıkış 0. (Önceki 193 kaydı numara değişince kaldırıldı; geçmişte durur.)
+
+Derlendi: test/erp.cjs  (6626 KB)
 Paketlendi: test.html  (7.5 MB)
   ✓ eşik 20
   ✓ 19 silme (hepsi) geçer — küçük tablo
@@ -489,32 +490,37 @@ birim-on-kayit: tamam
   ✓ gerçekleşen: iade +20 ayrı alanda; tüketilen değişmez (120 → 120)
   ✓ eksi stokta iade: stok -120 → -100 görünür (kırpılmaz), kullanılabilir 0 kaldığı için net değişmez
   ✓ pozitif stokta iade: stok 50 → 70, net tedarik 20 azalır (85−50=35 → 15), ihtiyaç 85 aynı
+İ1-İ3. bağımsız inceleme bulguları
+  ✓ İ2 iç içe defter: depo [A,B] = kart [A,B] = [5,5]; MRP ayrılan 10
+  ✓ İ1 net 20 → alış rezervasyonu B'ye 20 (A zaten defterden karşılandı)
+  ✓ İ1 alıştan sonra MRP net 0, B kartı net 0 (ikinci alım önerilmez)
+  ✓ İ1 eski çağıran (netMiktar yok) brüt payla aynen
+  ✓ İ3 koliyle de B üretilecek 0, döküm ayrılmış 4 / serbest 4, B Deri 0 (koli + stoğa giren iki kez düşülmez)
   ✓ otomatik geçiş yalnız yukarı: 1.744.129, 1.744.130'dan yeni DEĞİL (eski hazırlığın sorunu)
   ✓ sayı sayı karşılaştırma (1.744.131 > 1.744.130, 1.744.1000 > 1.744.999)
-  ✓ #401 planlama bütünlüğü: aday 1.744.188 yayındakinden / öncekinden yeni (1.744.186)
-  ✓ #401 planlama bütünlüğü: geri dönüş 1.744.189 adaydan YENİ → adayı açmış cihazlar kendiliğinden geçer
+  ✓ #401 planlama bütünlüğü: aday 1.744.205 yayındakinden / öncekinden yeni (1.744.186)
+  ✓ #401 planlama bütünlüğü: geri dönüş 1.744.206 adaydan YENİ → adayı açmış cihazlar kendiliğinden geçer
   ✓ #401 planlama bütünlüğü: geri dönüş kodu 1.744.186 = bir önceki adım
-  ✓ proses planlama: aday 1.744.193 yayındakinden / öncekinden yeni (1.744.189)
-  ✓ proses planlama: geri dönüş 1.744.194 adaydan YENİ → adayı açmış cihazlar kendiliğinden geçer
-  ✓ proses planlama: geri dönüş kodu 1.744.188 = bir önceki adım
-  ✓ plan kaydı tek işlem + plan bağı koruması (174): aday 1.744.197 yayındakinden / öncekinden yeni (1.744.194)
-  ✓ plan kaydı tek işlem + plan bağı koruması (174): geri dönüş 1.744.198 adaydan YENİ → adayı açmış cihazlar kendiliğinden geçer
-  ✓ plan kaydı tek işlem + plan bağı koruması (174): geri dönüş kodu 1.744.193 = bir önceki adım
-  ✓ ambalaj (ayrı dal): aday 1.744.199 yayındakinden / öncekinden yeni (1.744.198)
-  ✓ ambalaj (ayrı dal): geri dönüş 1.744.200 adaydan YENİ → adayı açmış cihazlar kendiliğinden geçer
-  ✓ ambalaj (ayrı dal): geri dönüş kodu 1.744.197 = bir önceki adım
+  ✓ proses planlama: aday 1.744.207 yayındakinden / öncekinden yeni (1.744.206)
+  ✓ proses planlama: geri dönüş 1.744.208 adaydan YENİ → adayı açmış cihazlar kendiliğinden geçer
+  ✓ proses planlama: geri dönüş kodu 1.744.205 = bir önceki adım
+  ✓ plan kaydı tek işlem + plan bağı koruması + sunucu doğrulamaları (174): aday 1.744.209 yayındakinden / öncekinden yeni (1.744.208)
+  ✓ plan kaydı tek işlem + plan bağı koruması + sunucu doğrulamaları (174): geri dönüş 1.744.210 adaydan YENİ → adayı açmış cihazlar kendiliğinden geçer
+  ✓ plan kaydı tek işlem + plan bağı koruması + sunucu doğrulamaları (174): geri dönüş kodu 1.744.207 = bir önceki adım
+  ✓ ambalaj (ayrı dal): aday 1.744.211 yayındakinden / öncekinden yeni (1.744.210)
+  ✓ ambalaj (ayrı dal): geri dönüş 1.744.212 adaydan YENİ → adayı açmış cihazlar kendiliğinden geçer
+  ✓ ambalaj (ayrı dal): geri dönüş kodu 1.744.209 = bir önceki adım
   ✓ numaralar tekil (tablo + derin)
   ✓ her derin numara tablodaki BÜTÜN numaralardan yüksek
   ✓ terk edilen numaralar tabloda / derinde yok
-  ✓ 129–185 her adaydan küçük
-  ✓ 195 / 196 plan kaydı adayından (197) ve sonrakilerden küçük
+  ✓ derlenmiş terk numaraları (129–185, 188–198) her adaydan küçük
   ✓ bütün geriye dönüş zincirleri (129 adım) cihazların gördüğü en yüksek numaradan YENİ numarayla
-  ✓ 197 yayında → 193 koduna: 198 (kendi geri dönüşü)
-  ✓ 197 yayında → 188 koduna: 189 DEĞİL, derin 202
-  ✓ 197 yayında → 186 koduna: 203; 124 koduna: 204
-  ✓ 193 yayında → 186 koduna: 189 DEĞİL (189 < 193), derin 203
-  ✓ 188 yayında → 186 koduna: 189; 124 koduna 187 DEĞİL, derin 204
-  ✓ 199 (ambalaj) yayında → 197 koduna: 200; 193 koduna: 198 DEĞİL, derin 201
+  ✓ 209 yayında → 207 koduna: 210 (kendi geri dönüşü)
+  ✓ 209 yayında → 205 koduna: 208 DEĞİL, derin 214
+  ✓ 209 yayında → 186 koduna: 215; 124 koduna: 216
+  ✓ 207 yayında → 186 koduna: 206 DEĞİL (206 < 207), derin 215
+  ✓ 205 yayında → 186 koduna: 206; 124 koduna 187 DEĞİL, derin 216
+  ✓ 211 (ambalaj) yayında → 209 koduna: 212; 207 koduna: 210 DEĞİL, derin 213
 ── surum-sirasi: 0 kaldı ──
   ✓ KR kodu + stk_hareket satırı
   ✓ KR kodu + kalem satırı (iki nokta öncesi)
@@ -2108,7 +2114,7 @@ Tanımlar bulutla birleştirildi (sınama): başka cihazdan 1 öğe korundu (ren
   ✓ bağlantı geri geldi → bayat
 Tanımlar sunucudan tazelenemedi — otomatik tanım yazması yapılmadı: Error: Failed to fetch — GET tanimlar · gövde 0 KB · adres 32 karakter
     at supabaseIstek (<depo>/test/erp.cjs:6148:26)
-    at async tanimlariSunucudanTazele (<depo>/test/erp.cjs:26602:19)
+    at async tanimlariSunucudanTazele (<depo>/test/erp.cjs:26651:19)
     at async <depo>/test/birim-yazma-kapisi.js:131:54 {
   agHatasi: true
 }
@@ -2151,13 +2157,13 @@ Supabase yazma hatası: tanimlar Error: Oturum kapalı — sunucuya yazılmadı 
     konu: Site talebi: Magaza A +1 - Talay Ayakkabi
     | Web sitesinden 1 yeni sipariş talebi, 1 yeni müşteri kaydı.
     | 
-    | SİPARİŞ TALEBİ — Mağaza A · 06.12.2026 11:54
+    | SİPARİŞ TALEBİ — Mağaza A · 06.12.2026 13:24
     |   Toplam 34 çift · 3 satır · Ödeme: Çek, 90 gün vade
     |   - Bot · Siyah: 40×12, 41×10 (22 çift)
     |   - Çizme · Taba: 38×12 (12 çift)
     |   Not: Acil
     | 
-    | MÜŞTERİ KAYDI — Mağaza B · 06.12.2026 11:56
+    | MÜŞTERİ KAYDI — Mağaza B · 06.12.2026 13:26
     |   Yetkili: Ali · Tel: 0555 · İzmir
     | 
     | ERP'de: sipariş talepleri Siparişler › Satış ekranının üstünde; müşteri kayıtları Cari ekranında onay bekler.
@@ -2862,6 +2868,18 @@ P8. Eşitlik — Proses Planlama kalan adedi × reçete = 056 yeniIs (aynı yard
   ✓ P2 teslim 3: Kesim kalan×2 = deri yeniIs, Saya kalan×1 = iplik yeniIs
   ✓ P3 hurda 1: Kesim kalan×2 = deri yeniIs, Saya kalan×1 = iplik yeniIs
   ✓ fazla teslim: Kesim kalan×2 = deri yeniIs, Saya kalan×1 = iplik yeniIs
+İ1. Saya'da 2 çift ÖNCEKİ adıma (Kesim) tamire döndü — Saya'da yeniden verilecek 2 kuyrukta (İşi Ver ile aynı)
+  ✓ Saya kalan = İşi Ver dağıtılmamış (2); emir Saya kuyruğunda
+  ✓ Kesim'de tamir bekleyen 2 (ayrı)
+  ✓ Taban hazır adet = Saya'nın sağlam teslimi (6, 8 değil)
+  ✓ tamir işi teslim alındı → Saya'da 2 çift hazır
+  ✓ Saya 2 çifti yeniden verdi → kalan 0 (İşi Ver de 0)
+  ✓ hammadde ihtiyacında tamir kuralı DEĞİŞMEDİ (Saya satırı yeni iş 0, işlenen 8)
+İ2. Kesim'de 3 teslim (2 sağlam + 1 aynı adıma tamir) — Saya'da hazır 2 (3 değil)
+  ✓ hazır 2 = İşi Ver'in akan miktarı
+İ3. Aynı beden iki satırda (40:5 + 40:3) — toplanır
+  ✓ kuyruk 8, ihtiyaç planlanan 8 / yeni iş 8 (önce 3 ve 6)
+  ✓ 3 verilince kalan 5, açık iş 3 bir kez sayılır
 Eski (beden dağılımı olmayan) emir — eski kural korunur
   ✓ atama yok → toplam adet kuyrukta + neden
   ✓ atama var → kuyruktan düşer (izlenemez)
@@ -3297,4 +3315,3 @@ Hammadde renk / ölçü kullanımı
   senaryo rezervasyonsuz-alim ................. AYNI
   senaryo belirsiz-koli ................. AYNI
 ── tarayıcı testleri temiz ──
-çıkış 0
