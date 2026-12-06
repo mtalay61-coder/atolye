@@ -1,6 +1,7 @@
 # 167 — Yayın sırası, aday ve geri dönüş numaraları (4 Aralık)
 
-Durum: **hiçbiri yayınlanmadı / kurulmadı.** Yayında: istemci **1.744.124** (`surum.json`, main `dcd23b7`), sunucu Paket R **17**.
+Durum (6 Aralık): Yayında istemci **1.744.186** (#400; main `6b59fc4`, `surum.json` PR #402), sunucu Paket R **17** (163 KURULMADI).
+Tablodaki öteki numaralar yayınlanmadı / kurulmadı.
 Bu belge yalnız numaraları ve sırayı sabitler; main'e birleştirme, sunucu kurulumu, `surum.json` ve yayın her biri ayrı onay ister.
 
 ## Neden geri dönüş numarası adaydan YÜKSEK
@@ -16,7 +17,29 @@ Ek iki koşul (koddan):
   okunur (salt okur: `select veri from public.surum;`, alan `veri.surum`); kayıt geri dönüş numarasından yüksekse geri dönüş etkisiz kalır.
 - Döngü koruması: aynı sürüme bir sekmede bir kez geçilir (`sessionStorage`). Geri dönüş yeni numara olduğu için bu korumaya takılmaz.
 
-## Tablo (yayın sırasıyla) — 6 Aralık, sekizinci düzen (GEÇERLİ)
+## Tablo (yayın sırasıyla) — 6 Aralık, dokuzuncu düzen (GEÇERLİ)
+
+Dokuzuncu düzen: #400 1.744.186 yayında (PR #400 → main `b522d1d`, `surum.json` PR #402 → main `6b59fc4`). #401 numaralarını korur
+(188 / 189; hiç derlenmemişti). Sekizinci düzende yalnız AYRILMIŞ, derlenmemiş **190 / 191** (ambalaj) ve **192** (G2) terk edilir; Proses
+Planlama ile tek işlem plan kaydı ayrı paket oldu, numaralar 192'nin üstünden.
+
+| Sıra | İş | Dal / PR | Aday | Geri dönüş | Geri dönüşün kodu | Sunucu | Geri dönüş sırası |
+|---|---|---|---|---|---|---|---|
+| 0 | (yayında) #400 | main `6b59fc4` | **1.744.186** (`1f16c7da3e36383733669c241f642f85dd8755a916bc79d59401e5866370dfca`) | **1.744.187** (`789093aa8d2e3e18052bfa0d3a5d205f3a62c9dbafe4d6d72302d141993d194c`) | 1.744.124 | Paket R 17 (163 kurulmadı) | 163 kuruluysa önce geri al, sonra `surum.json` → 187 |
+| 1 | Planlama bütünlüğü | `claude/planlama-butunluk`, #401 (taslak) | **1.744.188** | **1.744.189** | 1.744.186 (yayındaki) | yok | `surum.json` → 189 |
+| 2 | Proses Planlama (kalan iş kuyruğu) | `claude/proses-planlama` (yerel / taslak) | **1.744.193** | **1.744.194** | 1.744.188 | yok | `surum.json` → 194 |
+| 3 | Plan kaydı tek sunucu işlemi | `claude/plan-kaydi-tek-islem` (yerel / taslak) | **1.744.195** | **1.744.196** | 1.744.193 | yeni paket (ayrı onay) | önce `surum.json` → 196, sonra sunucu paketi geri al |
+| 4 | Ambalaj | ayrı yerel dal (başlamadı) | 1.744.197 | 1.744.198 | 1.744.195 | belirlenecek | belirlenecek |
+
+Ayrılan hazırlık numarası: **1.744.199** (G2) — 188 yayınlandıktan sonra #400'ün TAM geri dönüşü gerekirse (124 kodu, derlenmedi). 188'i
+açmış cihaz 187'ye kendiliğinden geçmez.
+Terk edilen numaralar (yayınlanmadı, hiçbir yere yönlendirilmez): **129–185** (birinci–yedinci düzen) ve **190 / 191 / 192** (sekizinci
+düzenin ambalaj / G2 ayırması; hiç derlenmedi). `test/birim-surum-sirasi.js` bu tabloyu denetler.
+#401'in eski aday HTML'leri (132, 134, 136, 143, 150, 157, 167) 186 üzerine taşınırken daldan çıkarıldı; yalnız git geçmişinde durur.
+
+<details><summary>Sekizinci düzen (GEÇERSİZ, kayıt için — 186 yayınlanmadan önceki)</summary>
+
+### Sekizinci düzen
 
 Sekizinci düzen: yedinci düzenin adayı 179'da 173 madde 14 (kesintiden sonra kart yeniden uygulanırken iş verilen adımın "verildi"
 işareti) ve madde 15 (sürüm çakışmasında şerit / onay metni) düzeltildi → kod değişti (173 §9), 179 yayınlanmaz. Numaralar en yüksek
@@ -36,6 +59,8 @@ birleşmeden önce daldan çıkarıldı, yalnız geçmişte durur; kullanılmaz)
 cihaz 186'ya kendiliğinden geçer. `test/birim-surum-sirasi.js` bu tabloyu denetler (terk 129–185).
 #400'ün eklediği 14 ara HTML (130, 131, 141, 142, 148, 149, 155, 156, 165, 166, 172, 173, 179, 180) birleşmeden önce ayrı commit'le
 çıkarıldı (main'de hiçbiri yoktu); dalda yalnız aday 186 ve geri dönüş 187 kalır. Ham dosyalar git geçmişinde durur.
+
+</details>
 
 <details><summary>Yedinci düzen (GEÇERSİZ, kayıt için)</summary>
 
