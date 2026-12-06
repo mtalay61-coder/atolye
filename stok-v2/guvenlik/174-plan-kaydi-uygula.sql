@@ -21,11 +21,12 @@
 -- kilidi altında sunucudaki hâl farklıysa (başka cihaz aynı kalemi planlamış, teslim yazmış, miktarı değiştirmiş) → KR131, hiçbir şey yazılmaz.
 -- İkinci cihaz aynı kalemi bekler, ilk işlem bitince bağı dolu görür ve reddedilir: aynı miktar iki kez planlanamaz.
 --
--- RET KODLARI (yeni aralık KR130–KR139; KR120–KR126 başka pakette kullanılıyor; KR135–KR139 plan bağı koruması, dosya sonu):
+-- RET KODLARI (yeni aralık KR130–KR143; KR120–KR126 başka pakette kullanılıyor; KR135–KR139 plan bağı koruması, dosya sonu):
 --   KR130 sipariş / kalem yok (silinmiş)              KR131 kalem başka cihazda değişmiş / planlanmış (yenileyip yeniden deneyin)
 --   KR132 yük tutarsız (istemci hatası; miktar korunumu, yer tutucu, sipariş bağı)
 --   KR133 geri alınacak üretim bulunamadı / numarası bilinmiyor     KR134 üretim numarası çakıştı (eski istemci aynı anda numara verdi)
 --   KR006 iptal edilmiş sipariş (fis_kes ile aynı kod).
+--   KR140–KR143 sunucu doğrulamaları (kapanış 4): ürün uygunluğu, beden dağılımı, reçete onayı, rezervasyon miktarı — aşağıda.
 --
 -- ÖNKOŞUL: fis-defteri.sql (alt_yaz, fis_kalem_kilitle, fis_alt_karsilanansiz, uretim_sil) kurulu. Yoksa hiçbir şey değiştirmeden durur.
 -- KURULUM SIRASI (6 Aralık; kapanış 3 ile güncellendi, 168 §6–7): eski istemci (≤ 1.744.193 / geri dönüş 1.744.198) bu işlevleri çağırmaz ve
@@ -139,6 +140,180 @@ begin
   end if;
 end $$;
 revoke all on function public.pln_siparis_kilitle(text[]) from public, anon, authenticated;
+
+-- ══ SUNUCU DOĞRULAMALARI (6 Aralık, kapanış 4) ══════════════════════════════════════════════════════════════════════════════════════════
+-- Kullanıcı: "Reçete onayı, ürün/renk/beden uygunluğu ve rezervasyon miktarı sunucuda doğrulansın. İstemciden gelen hesap doğrudan doğru
+-- kabul edilmesin."
+-- NEDEN: uretim_planla emri, bedenleri ve rezervasyonları istemcinin hesabıyla yazıyordu; yalnız kalem ↔ emir ürün / rengi ve miktar
+-- korunumu denetleniyordu (KR132). Reçetesi onaysız / eksik ürüne, satın alınan ya da pasif ürüne emir; kalemlerle uyuşmayan beden dağılımı;
+-- reçeteden fazla / eksik ya da reçetede olmayan hammaddeye rezervasyon sunucudan geçerdi. Şimdi üçü de yazmadan önce, kilit altında,
+-- SUNUCUDAKİ satırlardan yeniden hesaplanır; uyuşmazsa açık ret, hiçbir kayıt yazılmaz:
+--   KR140  ürün uygun değil: ürün kartı yok, Mamul değil, pasif ya da satın alınan (reçetesiz) ürün.
+--   KR141  beden dağılımı: emrin beden_miktarlari, bağlanan kalemlerin (sunucudaki beden adı) planlanan miktarlarıyla birebir değil.
+--   KR142  reçete onayı: reçete boş, miktarsız satır, onaylanmamış geçmişten gelen renk eşleşmesi, emrin rengine uyan satır yok, onay yok
+--          ya da onaydan sonra reçete değişmiş (sunucu damgası, aşağıda).
+--   KR143  rezervasyon: gönderilen rezervasyonlar, emrin reçetesinden istemcinin kuralıyla (078 uretimPlaniKur) yeniden hesaplanan
+--          ihtiyaçla birebir değil (hammadde, etkin renk, boy, miktar — 6 hane).
+-- REÇETE ONAYI NASIL DOĞRULANIR: istemcinin onay imzası (055 receteImzasi) JavaScript'in JSON.stringify sırasına ve sayı yazımına bağlı;
+-- sunucuda birebir yeniden üretilemez (iç içe nesnelerde anahtar sırası jsonb'de değişir). Bu yüzden sunucu KENDİ damgasını tutar: ürün
+-- satırına yeni bir onay yazıldığında (imza değişti ya da ilk onay) `pln_recete_onay_damga` tetikleyicisi o anki reçetenin özetini
+-- (pln_recete_ozet: imza dışı alanlar istemcideki gibi çıkarılmış satırlar + hammaddesiz prosesler; sıra / sayı yazımı farkı özet
+-- değiştirmez) onay kaydına `sunucuOzet` olarak ekler. Planlamada özet güncel reçeteyle aynı olmalı. Damgasız ESKİ onay (174 kurulmadan
+-- önce verilmiş): onay kaydı ve imza dolu olmalı, bayatlığı sunucuda bilinemez — istemci kapısı (receteOnayDurumu) yerinde; ürün yeniden
+-- onaylanınca damgalanır. 175 salt okur sorgusu damgasız onaylı ürünleri sayar.
+-- KAPSAM: yalnız planlama (uretim_planla). Elle açılan bağsız (stoğa) emir, hurda telafisi ve numune bu yoldan geçmez (istemci kapısı).
+
+-- Reçete özeti: satırlardan istemcinin imza dışı tuttuğu alanlar ve boş değerler çıkarılır; satırlar metinleriyle sıralanır (sıra farkı
+-- değişiklik sayılmaz). Sayılar sondaki sıfırlardan arındırılır (trim_scale): jsonb 0.50'yi metinde 0.50 yazar, istemci aynı değeri 0.5
+-- gönderir — yazım farkı reçete değişikliği sayılmasın (sınandı: D3).
+create or replace function public.pln_recete_ozet(p_recete jsonb, p_ek jsonb) returns text
+language sql immutable set search_path = public, pg_temp as $$
+  select md5(jsonb_build_array(
+    coalesce((select jsonb_agg(t.s order by t.s::text) from (
+       select (select coalesce(jsonb_object_agg(kv.key, case when jsonb_typeof(kv.value) = 'number' then to_jsonb(trim_scale((kv.value #>> '{}')::numeric)) else kv.value end), '{}'::jsonb)
+                 from jsonb_each(r) kv
+                where kv.key not in ('id', 'eklemeId', 'eklemeTarihi', 'renkGecmisten', 'renkOnayli', 'hammaddeAd')
+                  and jsonb_typeof(kv.value) <> 'null' and kv.value <> '""'::jsonb) s
+         from jsonb_array_elements(case when jsonb_typeof(p_recete) = 'array' then p_recete else '[]'::jsonb end) r
+        where jsonb_typeof(r) = 'object') t), '[]'::jsonb),
+    coalesce((select jsonb_agg(e order by e::text) from jsonb_array_elements(
+       case when jsonb_typeof(p_ek -> 'receteEkProsesler') = 'array' then p_ek -> 'receteEkProsesler' else '[]'::jsonb end) e), '[]'::jsonb))::text)
+$$;
+revoke all on function public.pln_recete_ozet(jsonb, jsonb) from public, anon, authenticated;
+
+-- Onay damgası: yeni onay (imza ilk kez / değişti) → o anki reçetenin özeti onaya eklenir. Onay aynı kalıp reçete değişirse damga ESKİ
+-- reçeteyi gösterir (planlamada KR142 "onaydan sonra değişti" — istemcinin "degisti" durumu). Bayat istemci onayı damgasız geri yazarsa
+-- (imza aynı) eski damga korunur. Onay kaldırılırsa (null) dokunulmaz.
+create or replace function public.pln_recete_onay_damga() returns trigger
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  v_yeni jsonb := case when jsonb_typeof(new.ek) = 'object' and jsonb_typeof(new.ek -> 'receteOnay') = 'object' then new.ek -> 'receteOnay' end;
+  v_eski jsonb := case when tg_op = 'UPDATE' and jsonb_typeof(old.ek) = 'object' and jsonb_typeof(old.ek -> 'receteOnay') = 'object' then old.ek -> 'receteOnay' end;
+begin
+  if v_yeni is null or nullif(btrim(coalesce(v_yeni ->> 'imza', '')), '') is null then return new; end if;
+  if v_eski is null or (v_yeni ->> 'imza') is distinct from (v_eski ->> 'imza') or (v_yeni - 'sunucuOzet') is distinct from (v_eski - 'sunucuOzet') then
+    new.ek := jsonb_set(new.ek, '{receteOnay,sunucuOzet}', to_jsonb(public.pln_recete_ozet(new.recete, new.ek)));
+  elsif v_eski ? 'sunucuOzet' then
+    new.ek := jsonb_set(new.ek, '{receteOnay,sunucuOzet}', v_eski -> 'sunucuOzet');
+  end if;
+  return new;
+end $$;
+revoke all on function public.pln_recete_onay_damga() from public, anon, authenticated;
+drop trigger if exists zz_pln_recete_onay_damga on public.urunler;
+-- AD "zz_" ile başlar: PostgreSQL aynı olaydaki BEFORE tetikleyicilerini AD SIRASIYLA çalıştırır; rct_recete_koru reçete satırlarını
+-- tamamlayabilir (new.recete := …). Damga EN SON çalışmalı ki kayda geçen reçetenin özetini alsın.
+create trigger zz_pln_recete_onay_damga before insert or update of ek, recete on public.urunler
+  for each row execute function public.pln_recete_onay_damga();
+
+-- BEKLENEN REZERVASYON — istemcinin kuralıyla birebir (078 uretimPlaniKur "OTOMATİK HAMMADDE REZERVASYONU"; seçim / renk / boy işlevleri
+-- teslim denetiminin istemciyle eşlenmiş işlevleri: rct_mamul_renk_uygun, rct_teslim_bedeni; tüketim kuralı 050 receteTuketimi =
+-- round(round(katsayı, 6) × round(adet, 6), 6)). Yeni emirde istemci renk kimliği / ölçü kimliği taşımaz (u.renkId, u.olcuIdleri yok) →
+-- ad karşılaştırmasına düşen aynı yol. Satırlar: kullanılmaz değil, kutusuz emirde değişken ambalaj değil, emrin mamul renginde.
+-- Anahtar istemcideki gibi HAM metin (hammadde | etkin renk | boy; tanımsız = 'undefined'); dönen satırlarda renk / boy boşsa '' (istemci
+-- boş değeri null yazar). Miktarı sıfır olan anahtar dönmez (istemci yazmaz).
+create or replace function public.pln_rez_beklenen(p_urun text, p_renk text, p_bm jsonb, p_amb jsonb) returns jsonb
+language plpgsql stable security definer set search_path = public, pg_temp as $$
+declare
+  v_rec jsonb; x jsonb; v_dag jsonb; v_toplam numeric; v_b text; v_adet numeric; v_hid text; v_kat text; v_tip text; v_degisken boolean;
+  v_tercih jsonb := case when jsonb_typeof(p_amb) = 'object' then p_amb end; v_etkin text; v_anahtar text;
+  v_ihtiyac jsonb := '{}'::jsonb; v_sonuc jsonb := '[]'::jsonb; v_k text; v_v jsonb;
+begin
+  select case when jsonb_typeof(u.recete) = 'array' then u.recete end into v_rec from public.urunler u where u.id = p_urun;
+  if v_rec is null then return '[]'::jsonb; end if;
+  select coalesce(jsonb_object_agg(z.bd, z.m), '{}'::jsonb), coalesce(sum(z.m), 0) into v_dag, v_toplam from (
+    select y ->> 'beden' bd, sum(coalesce(public.rct_sayi(y -> 'miktar'), 0)) m
+      from jsonb_array_elements(case when jsonb_typeof(p_bm) = 'array' then p_bm else '[]'::jsonb end) y
+     where y ->> 'beden' is not null group by 1) z;
+  for x in select r from jsonb_array_elements(v_rec) r where jsonb_typeof(r) = 'object' loop
+    if coalesce(x ->> 'kullanilmaz', '') = 'true' then continue; end if;
+    v_hid := x ->> 'hammaddeUrunId';
+    select kategori, coalesce(malzeme_tipi, '') into v_kat, v_tip from public.urunler where id = v_hid;
+    v_degisken := case when x ? 'ambalajDegisken' then coalesce(x ->> 'ambalajDegisken', '') = 'true' else coalesce(v_kat, '') <> 'Mamul' and coalesce(v_tip, '') = 'Ambalaj' end;
+    if v_tercih is not null and coalesce(v_tercih ->> 'kutusuz', '') = 'true' and v_degisken then continue; end if;
+    if not public.rct_mamul_renk_uygun(x, p_urun, p_renk, null) then continue; end if;
+    if (x ->> 'mamulBeden') = 'Tüm Bedenler' then   -- istemci: r.mamulBeden === "Tüm Bedenler" (birebir)
+      v_adet := v_toplam;
+    else v_b := public.rct_teslim_bedeni(x, p_urun, v_dag, null); v_adet := case when v_b is null then 0 else coalesce(public.rct_sayi(v_dag -> v_b), 0) end; end if;
+    if coalesce(v_adet, 0) = 0 then continue; end if;
+    if v_tercih is null or coalesce(v_tercih ->> 'renk', '') = '' then v_etkin := public.rct_js(x -> 'renk');
+    elsif coalesce(v_tercih ->> 'urunId', '') <> '' then v_etkin := case when v_hid = v_tercih ->> 'urunId' then v_tercih ->> 'renk' else public.rct_js(x -> 'renk') end;
+    else v_etkin := case when v_degisken then v_tercih ->> 'renk' else public.rct_js(x -> 'renk') end; end if;
+    v_anahtar := public.rct_js(x -> 'hammaddeUrunId') || '|' || v_etkin || '|' || public.rct_js(x -> 'beden');
+    v_ihtiyac := jsonb_set(v_ihtiyac, array[v_anahtar], jsonb_build_object(
+      'urun_id', coalesce(v_hid, ''),
+      'renk', case when v_etkin in ('undefined', 'null') then '' else v_etkin end,
+      'beden', case when public.rct_js(x -> 'beden') in ('undefined', 'null') then '' else public.rct_js(x -> 'beden') end,
+      'miktar', round(coalesce(public.rct_sayi(v_ihtiyac -> v_anahtar -> 'miktar'), 0)
+                      + round(round(coalesce(public.rct_sayi(x -> 'miktar'), 0), 6) * round(v_adet, 6), 6), 6)));
+  end loop;
+  for v_k, v_v in select key, value from jsonb_each(v_ihtiyac) loop
+    if (v_v ->> 'miktar')::numeric > 0 then v_sonuc := v_sonuc || jsonb_build_array(v_v); end if;
+  end loop;
+  return v_sonuc;
+end $$;
+revoke all on function public.pln_rez_beklenen(text, text, jsonb, jsonb) from public, anon, authenticated;
+
+-- Planlama doğrulaması (uretim_planla içinden, kilit altında, yazmadan önce). p_uretim / p_kalem / p_once / p_rez: uretim_planla'nın yükü.
+create or replace function public.pln_plan_dogrula(p_uretim jsonb, p_kalem jsonb, p_once jsonb, p_rez jsonb) returns void
+language plpgsql stable security definer set search_path = public, pg_temp as $$
+declare
+  u jsonb; v_urun public.urunler; v_ek jsonb; v_onay jsonb; v_rec jsonb; v_ad text; v_hata text; v_bek text[]; v_gel text[];
+begin
+  for u in select e from jsonb_array_elements(p_uretim) e loop
+    v_urun := null;
+    select * into v_urun from public.urunler where id = u ->> 'urun_id';
+    v_ad := coalesce(v_urun.ad, u ->> 'model', u ->> 'urun_id', '?');
+    v_ek := case when jsonb_typeof(v_urun.ek) = 'object' then v_urun.ek else '{}'::jsonb end;
+    -- KR140 ÜRÜN
+    if v_urun.id is null then
+      raise exception 'KR140: Üretim planlanamaz — ürün kartı sunucuda yok (%). Sayfayı yenileyin. Hiçbir kayıt değişmedi', v_ad using errcode = 'KR140'; end if;
+    if coalesce(v_urun.kategori, '') <> 'Mamul' or coalesce(v_urun.pasif, false) or coalesce(v_ek ->> 'satinAlinan', '') = 'true' then
+      raise exception 'KR140: Üretim planlanamaz — % üretilen bir mamul değil (%). Hiçbir kayıt değişmedi', v_ad,
+        case when coalesce(v_ek ->> 'satinAlinan', '') = 'true' then 'satın alınan ürün: satın almaya gönderin' when coalesce(v_urun.pasif, false) then 'ürün pasif'
+             else 'kategori ' || coalesce(v_urun.kategori, 'yok') end using errcode = 'KR140'; end if;
+    -- KR141 BEDEN: emrin dağılımı = bağlanan kalemlerin planlanan miktarı (miktar − önceki teslim), SUNUCUDAKİ kalem bedeniyle
+    select string_agg(coalesce(bd, '(boş)') || ' emirde ' || coalesce(e_m::text, '0') || ' kalemde ' || coalesce(k_m::text, '0'), ', ') into v_hata from (
+      select coalesce(e.bd, k.bd) bd, e.m e_m, k.m k_m from
+        (select y ->> 'beden' bd, round(sum(coalesce(public.rct_sayi(y -> 'miktar'), 0)), 6) m
+           from jsonb_array_elements(case when jsonb_typeof(u -> 'beden_miktarlari') = 'array' then u -> 'beden_miktarlari' else '[]'::jsonb end) y group by 1) e
+        full join
+        (select coalesce(sk.beden, '') bd, round(sum((x ->> 'miktar')::numeric - coalesce((o ->> 'karsilanan')::numeric, 0)), 6) m
+           from jsonb_array_elements(p_kalem) x join jsonb_array_elements(p_once) o on o ->> 'id' = x ->> 'id'
+           join public.siparis_kalemleri sk on sk.id::text = x ->> 'id'
+          where x -> 'planlama' ->> 'referansNo' = u ->> 'siparis_no' group by 1) k on k.bd = coalesce(e.bd, '')
+       where e.m is distinct from k.m) q;
+    if v_hata is not null then
+      raise exception 'KR141: % emrinin beden dağılımı bağlanan kalemlerle uyuşmuyor (%) — sayfayı yenileyip yeniden planlayın. Hiçbir kayıt değişmedi', v_ad, v_hata using errcode = 'KR141'; end if;
+    -- KR142 REÇETE ONAYI
+    v_rec := case when jsonb_typeof(v_urun.recete) = 'array' then v_urun.recete else '[]'::jsonb end;
+    v_onay := case when jsonb_typeof(v_ek -> 'receteOnay') = 'object' then v_ek -> 'receteOnay' end;
+    v_hata := case
+      when jsonb_array_length(v_rec) = 0 then 'reçetede hiç hammadde yok'
+      when exists (select 1 from jsonb_array_elements(v_rec) r where coalesce(r ->> 'kullanilmaz', '') <> 'true' and not coalesce(public.rct_sayi(r -> 'miktar'), 0) > 0)
+        then 'miktarı girilmemiş satır var'
+      when exists (select 1 from jsonb_array_elements(v_rec) r where coalesce(r ->> 'renkGecmisten', '') = 'true') then 'geçmişten gelen (kırmızı) renk eşleşmesi onaylanmadı'
+      when not exists (select 1 from jsonb_array_elements(v_rec) r where public.rct_mamul_renk_uygun(r, v_urun.id, u ->> 'renk', null))
+        then 'reçetede "' || coalesce(u ->> 'renk', '') || '" rengine bağlı satır yok'
+      when v_onay is null or nullif(btrim(coalesce(v_onay ->> 'imza', '')), '') is null then 'reçete onaylanmamış'
+      when v_onay ? 'sunucuOzet' and (v_onay ->> 'sunucuOzet') is distinct from public.pln_recete_ozet(v_urun.recete, v_ek) then 'reçete onaydan sonra değişti — yeniden onaylayın'
+    end;
+    if v_hata is not null then
+      raise exception 'KR142: % için üretim planlanamaz — %. Ürün kartı › Reçete. Hiçbir kayıt değişmedi', v_ad, v_hata using errcode = 'KR142'; end if;
+    -- KR143 REZERVASYON: beklenen ↔ gelen, çoklu küme olarak (hammadde | renk | boy | miktar 6 hane)
+    select coalesce(array_agg(z order by z), '{}') into v_bek from (
+      select (b ->> 'urun_id') || '|' || (b ->> 'renk') || '|' || (b ->> 'beden') || '|' || round((b ->> 'miktar')::numeric, 6)::text z
+        from jsonb_array_elements(public.pln_rez_beklenen(v_urun.id, u ->> 'renk', u -> 'beden_miktarlari', u -> 'ambalaj')) b) q;
+    select coalesce(array_agg(z order by z), '{}') into v_gel from (
+      select coalesce(r ->> 'urun_id', '') || '|' || coalesce(r ->> 'renk', '') || '|' || coalesce(r ->> 'beden', '') || '|'
+             || round(coalesce(public.rct_sayi(r -> 'miktar'), 0), 6)::text z
+        from jsonb_array_elements(p_rez) r where r ->> 'uretim_no' = u ->> 'siparis_no') q;
+    if v_bek is distinct from v_gel or exists (select 1 from jsonb_array_elements(p_rez) r
+                                                where r ->> 'uretim_no' = u ->> 'siparis_no' and coalesce(public.rct_sayi(r -> 'tuketilen'), 0) <> 0) then
+      raise exception 'KR143: % emrinin hammadde rezervasyonu reçeteyle uyuşmuyor (sunucu: %; gelen: %) — sayfayı yenileyip yeniden planlayın. Hiçbir kayıt değişmedi', v_ad,
+        coalesce(left(array_to_string(v_bek, ', '), 300), 'yok'), coalesce(left(array_to_string(v_gel, ', '), 300), 'yok') using errcode = 'KR143'; end if;
+  end loop;
+end $$;
+revoke all on function public.pln_plan_dogrula(jsonb, jsonb, jsonb, jsonb) from public, anon, authenticated;
 
 -- ÜRETİM PLANLA — p = {
 --   istek, siparisId, noTaban (istemcinin gördüğü en büyük numara, çöp dahil — yalnız alt sınır),
@@ -290,6 +465,8 @@ begin
   if v_hata is not null then
     raise exception 'KR132: Kalem ile bağlandığı emrin ürün / rengi farklı (kalem %) — hiçbir kayıt değişmedi', v_hata using errcode = 'KR132';
   end if;
+  -- SUNUCU DOĞRULAMALARI (kapanış 4): ürün (KR140), beden (KR141), reçete onayı (KR142), rezervasyon (KR143) — sunucudaki satırlardan.
+  perform public.pln_plan_dogrula(v_uretim, v_kalem, v_once, v_rez);
   -- YALNIZ PLAN ALANLARI (kapanış — bayat ekran). Kullanıcı (6 Aralık): "Planlama işlevi yalnız değiştirmesi gereken alanları yazsın; başka
   -- cihazın notunu, fiyatını ve diğer güncel alanlarını korusun. Çakışmada sessizce ezmek yerine açık ret versin."
   -- ÖLÇÜLEN (sonuc-plan-kaydi-sina-ONCE-bayat.txt, B1/B2): istemci kalemin TAM satırını (035 `cikar`) bayat ekrandan gönderiyor, alt_yaz hepsini

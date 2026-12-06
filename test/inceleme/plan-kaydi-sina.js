@@ -25,7 +25,9 @@
 //   M meşru yollar: 197 planla / geri al, eski geri alma, sipariş düzenleme, teslim upsert'i, hurda telafisi, bağsız emir, sipariş iptal /
 //   silme (fis_bag_coz ve eski sıra), geçersiz bağ temizliği · Ç çöpten planlı emir (bilinçli ret) · A tek çağrıda bir satır reddi → hiçbiri ·
 //   Y yönetici (JWT yok) serbest.
-// BOZMA=kilit (fis_kalem_kilitle + sipariş kilidi kalkar) · BOZMA=once (önceki hâl denetimi kalkar) · BOZMA=koruma (üç koruma tetikleyicisi
+// SUNUCU DOĞRULAMALARI (kapanış 4): D1 ürün (KR140) · D2 beden (KR141) · D3 reçete onayı ve damgası (KR142) · D4 rezervasyon (KR143) ·
+//   D5 kutu tercihi / kutusuz · D6 onay damgası (SQL ve istemci yolu). Fikstür: plan-kaydi-fikstur.sql (inc-bot reçetesi + onay).
+// BOZMA=dogrula (pln_plan_dogrula çağrısı kalkar) · BOZMA=kilit (fis_kalem_kilitle + sipariş kilidi kalkar) · BOZMA=once (önceki hâl denetimi kalkar) · BOZMA=koruma (üç koruma tetikleyicisi
 // kalkar): atılabilir kopyada; beklenen KIRMIZI.
 const { execFileSync } = require("child_process");
 const { Client } = require(process.env.KOPRU_PG || "pg");
@@ -48,6 +50,7 @@ function boz(db) {
   // Sipariş danışma kilidi de kalemleri sıraya koyar (aynı siparişte iki planlama) — ikisi birlikte kalkınca bayat okuma geçer.
   if (BOZMA === "kilit") uygula(def("public.uretim_planla(jsonb)").replace("perform public.fis_kalem_kilitle(v_once_idler);", "").replace("perform public.pln_siparis_kilitle(v_siparisler);", ""));
   if (BOZMA === "once") uygula(def("public.uretim_planla(jsonb)").replace("perform public.pln_kalem_once_denetle(v_once);", ""));
+  if (BOZMA === "dogrula") uygula(def("public.uretim_planla(jsonb)").replace("perform public.pln_plan_dogrula(v_uretim, v_kalem, v_once, v_rez);", ""));
   if (BOZMA === "koruma") uygula("drop trigger pln_bag_koru on public.siparis_kalemleri; drop trigger pln_emir_koru on public.uretim; drop trigger pln_rez_koru on public.stok_rezervasyonlari");
 }
 async function istemci(db, eposta = "ali@atolye.local") {
@@ -468,6 +471,77 @@ async function main() {
     psql(db, "insert into public.uretim (id, siparis_no, urun_id, renk, adet, asama, rezervasyon_siparis_id) values ('uretim-y', '10009', 'inc-bot', '1054 - Siyah/Vizon Yılan', 2, 'Planlandı', 'sp-inc-1'); update public.siparis_kalemleri set planlama = '{\"tip\":\"Üretim\",\"referansNo\":\"10009\"}' where id = 'kl-inc-40'");
     k_("Y yönetici yazması geçti", (await durum(g)).kalem, "kl-inc-40:2:10009,kl-inc-41:3:-");
     await g.end(); sil(db); }
+
+  // SUNUCU DOĞRULAMALARI (kapanış 4; KR140–KR143). Kullanıcı: "Reçete onayı, ürün/renk/beden uygunluğu ve rezervasyon miktarı sunucuda
+  // doğrulansın. İstemciden gelen hesap doğrudan doğru kabul edilmesin." Her ret sonrası üç tabloda hiçbir şey yazılmamış olmalı (BOS).
+  { console.log("D — sunucu doğrulamaları: ürün (KR140), beden (KR141), reçete onayı (KR142), rezervasyon (KR143)");
+    const dene = async (ad, hazirla, yukDegis, beklenen) => {
+      const db = yeniDb(); const a = await istemci(db); const g = await gozcu(db);
+      if (hazirla) psql(db, hazirla);
+      const y = planYuku(); if (yukDegis) yukDegis(y);
+      const r = await a.rpc("uretim_planla", y);
+      const ok = k_(`${ad} → ${beklenen || "geçer"}`, r.hata || null, beklenen || null);
+      if (!ok && r.ileti) console.log(`      ileti: ${r.ileti}`);
+      if (beklenen) k_(`${ad} hiçbir şey yazılmadı`, await durum(g), BOS); else k_(`${ad} planlandı`, (await durum(g)).uretim, "10001:3");
+      await a.end(); await g.end(); sil(db); return r;
+    };
+    const URUN = "update public.urunler set ";
+    const W = " where id = 'inc-bot'";
+    await dene("D0 onaylı reçete + doğru yük", null, null, null);
+    await dene("D1 ürün satın alınan", `${URUN} ek = ek || '{"satinAlinan": true}'${W}`, null, "KR140");
+    await dene("D1 ürün pasif", `${URUN} pasif = true${W}`, null, "KR140");
+    await dene("D1 ürün Mamul değil", `${URUN} kategori = 'Hammadde'${W}`, null, "KR140");
+    await dene("D1 ürün kartı yok (emir başka ürün kimliği)", null, (y) => { y.uretim[0].urun_id = "yok-urun"; }, "KR132");   // kalem ↔ emir ürünü önce (KR132)
+    await dene("D2 beden dağılımı kalemlerle uyuşmuyor (40:3 41:0)", null, (y) => { y.uretim[0].beden_miktarlari = [{ beden: "40", miktar: 3 }]; }, "KR141");
+    await dene("D2 beden adı yanlış (42)", null, (y) => { y.uretim[0].beden_miktarlari = [{ beden: "40", miktar: 2 }, { beden: "42", miktar: 1 }]; }, "KR141");
+    await dene("D3 reçete onayı yok", `${URUN} ek = ek - 'receteOnay'${W}`, null, "KR142");
+    await dene("D3 reçete onay imzası boş", `${URUN} ek = jsonb_set(ek, '{receteOnay,imza}', '""')${W}`, null, "KR142");
+    await dene("D3 onaydan sonra reçete değişti (miktar 0,6; onay aynı)", `${URUN} recete = jsonb_set(recete, '{0,miktar}', '0.6')${W}`, null, "KR142");
+    await dene("D3 yalnız hammadde adı değişti (imza dışı) — onay geçerli", `${URUN} recete = jsonb_set(recete, '{0,hammaddeAd}', '"Ekran Bot Yeni Ad"')${W}`, null, null);
+    await dene("D3 yalnız satır sırası / sayı yazımı (0.50) değişti — onay geçerli",
+      `${URUN} recete = jsonb_build_array(jsonb_set(recete -> 0, '{miktar}', '0.50'::jsonb))${W}`, null, null);
+    await dene("D3 bayat istemci onayı damgasız geri yazdı (imza aynı) — damga korunur, geçer",
+      `${URUN} ek = jsonb_set(ek, '{receteOnay}', (ek -> 'receteOnay') - 'sunucuOzet')${W}`, null, null);
+    await dene("D3 reçete değişti + yeniden onay (yeni imza) → yeni miktarla geçer",
+      `${URUN} recete = jsonb_set(recete, '{0,miktar}', '0.6')${W}; ${URUN} ek = jsonb_set(ek, '{receteOnay,imza}', '"fikstur-2"')${W}`,
+      (y) => { y.rezervasyonlar[0].miktar = 1.8; }, null);
+    await dene("D3 reçete boş", `${URUN} recete = '[]'${W}`, null, "KR142");
+    await dene("D3 miktarsız satır", `${URUN} recete = jsonb_set(recete, '{0,miktar}', '0')${W}; ${URUN} ek = jsonb_set(ek, '{receteOnay,imza}', '"f3"')${W}`, null, "KR142");
+    await dene("D3 geçmişten gelen renk onaylanmamış", `${URUN} recete = jsonb_set(recete, '{0,renkGecmisten}', 'true')${W}`, null, "KR142");
+    await dene("D3 reçetede emrin rengine satır yok", `${URUN} recete = jsonb_set(recete, '{0,mamulRenk}', '"Başka Renk"')${W}; ${URUN} ek = jsonb_set(ek, '{receteOnay,imza}', '"f4"')${W}`, null, "KR142");
+    await dene("D4 rezervasyon fazla (×10)", null, (y) => { y.rezervasyonlar[0].miktar = 15; }, "KR143");
+    await dene("D4 rezervasyon eksik (0,5 az)", null, (y) => { y.rezervasyonlar[0].miktar = 1; }, "KR143");
+    await dene("D4 rezervasyon hiç yok", null, (y) => { y.rezervasyonlar = []; }, "KR143");
+    await dene("D4 rezervasyon reçetede olmayan hammaddeye", null, (y) => { y.rezervasyonlar[0].urun_id = "inc-bot"; }, "KR143");
+    await dene("D4 rezervasyon başka renkte", null, (y) => { y.rezervasyonlar[0].renk = "Kırmızı"; }, "KR143");
+    await dene("D4 rezervasyon iki kez (aynı satır ikinci kimlikle)", null, (y) => { y.rezervasyonlar.push({ ...y.rezervasyonlar[0], id: "srez-x2" }); }, "KR143");
+    await dene("D4 rezervasyon tüketilmiş gösteriliyor", null, (y) => { y.rezervasyonlar[0].tuketilen = 0.5; }, "KR143");
+    // Kutu (değişken ambalaj): emirde kutu rengi seçilmişse rezervasyon O renkte; kutusuz emirde kutu rezervasyonu yok.
+    const KUTU = `insert into public.urunler (id, ad, kategori, malzeme_tipi) values ('inc-kutu', 'İnceleme Kutu', 'Hammadde', 'Ambalaj');
+      ${URUN} recete = recete || jsonb_build_array(jsonb_build_object('id', 'rs-inc-2', 'hammaddeUrunId', 'inc-kutu', 'hammaddeAd', 'İnceleme Kutu', 'renk', 'Beyaz',
+        'mamulRenk', '1054 - Siyah/Vizon Yılan', 'mamulBeden', 'Tüm Bedenler', 'miktar', 1, 'proses', 'Paketleme')),
+        ek = jsonb_set(ek, '{receteOnay,imza}', '"kutu"')${W}`;
+    const kutuRez = (renk) => ({ id: "srez-k", urun_id: "inc-kutu", urun_ad: "İnceleme Kutu", renk, beden: null, birim: "Adet", siparis_id: "sp-inc-1",
+      siparis_no: "SAT-9001", uretim_no: "«URT1»", miktar: 3, tuketilen: 0, tarih: "2026-12-06T10:00:00Z" });
+    await dene("D5 kutu: tercih yok → reçetedeki renk (Beyaz)", KUTU, (y) => { y.rezervasyonlar.push(kutuRez("Beyaz")); }, null);
+    await dene("D5 kutu: tercih Siyah → rezervasyon Siyah", KUTU, (y) => { y.uretim[0].ambalaj = { renk: "Siyah" }; y.rezervasyonlar.push(kutuRez("Siyah")); }, null);
+    await dene("D5 kutu: tercih Siyah, istemci Beyaz gönderdi", KUTU, (y) => { y.uretim[0].ambalaj = { renk: "Siyah" }; y.rezervasyonlar.push(kutuRez("Beyaz")); }, "KR143");
+    await dene("D5 kutu: kutusuz emir → kutu rezervasyonu yok", KUTU, (y) => { y.uretim[0].ambalaj = { kutusuz: true }; }, null);
+    await dene("D5 kutu: kutusuz emirde kutu rezervasyonu gönderildi", KUTU, (y) => { y.uretim[0].ambalaj = { kutusuz: true }; y.rezervasyonlar.push(kutuRez("Beyaz")); }, "KR143");
+    // Damga: onay SQL'den / istemciden yazıldığında tetikleyici sunucu özetini ekler; reçete değişip onay aynı kalırsa eski özet kalır.
+    { const db = yeniDb(); const g = await gozcu(db);
+      const oz = () => psql(db, "select ek -> 'receteOnay' ->> 'sunucuOzet' from public.urunler where id = 'inc-bot'");
+      const o1 = oz(); psql(db, `${URUN} recete = jsonb_set(recete, '{0,miktar}', '0.7')${W}`); const o2 = oz();
+      psql(db, `${URUN} ek = jsonb_set(ek, '{receteOnay,imza}', '"yeni"')${W}`); const o3 = oz();
+      k_("D6 damga: reçete değişince onay damgası değişmez, yeni onayla güncellenir", [o1 === o2, o2 !== o3, /^[0-9a-f]{32}$/.test(o3)], [true, true, true]);
+      await g.end(); sil(db); }
+    // Eski istemci yoluyla da (REST upsert, JWT'li) onay damgalanır — onay yolu sürümden bağımsız.
+    { const db = yeniDb(); const e = await istemci(db);
+      psql(db, `${URUN} ek = ek - 'receteOnay'${W}`);
+      const r = await e.rest(`update public.urunler set ek = ek || '{"receteOnay": {"imza": "istemci", "onaylayan": "Ali"}}'::jsonb where id = 'inc-bot'`);
+      k_("D6 istemci onayı (REST) damgalandı", [r.hata || null, /^[0-9a-f]{32}$/.test(psql(db, "select ek -> 'receteOnay' ->> 'sunucuOzet' from public.urunler where id = 'inc-bot'"))], [null, true]);
+      await e.end(); sil(db); }
+  }
 
   console.log(`\nSONUÇ: ${gecen} geçti, ${kalan} kaldı`);
   process.exit(kalan ? 1 : 0);
