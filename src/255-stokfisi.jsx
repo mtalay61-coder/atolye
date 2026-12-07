@@ -399,6 +399,27 @@ function StokFisiFormu({ pencereId, tip, cari: gelenCari, cariler, stok, asortil
   }
 
   function kalemSil(id) { setKalemler((k) => k.filter((x) => x.id !== id)); }
+  // AYNI HÜCREDEKİ BİRDEN ÇOK KALEM (dört bölüm kapanışı, Z1). Bölünmüş sipariş kalemi (planlamada bir parçası üretime bağlanan,
+  // kalanı stoktan) "Siparişten ekle" ile fişe İKİ ayrı kalem olarak gelir: aynı ürün + renk + beden, ayrı `kalemId`. Matris eskiden
+  // hücrede yalnız İLKİNİ gösteriyordu (`find`); ikincisi görünmeden kaydediliyordu — kullanıcı 40'a 4 yazıyor, fiş 4 + 2 çıkarıyordu,
+  // "×" de yalnız görünen kalemi siliyordu. Artık hücre toplamı gösterir; girilen yeni toplam kalemlere SIRAYLA dağıtılır: her kalem
+  // en çok siparişten gelen kalanı (`siparisKalan`, yoksa mevcut miktarı) alır, artan son kaleme yazılır, 0'a düşen kalem fişten çıkar.
+  // Her parçanın sipariş bağı (kalemId) korunur — karşılanan miktar doğru kaleme işlenir, aynı ürün iki kez düşmez.
+  function hucreMiktarDagit(idler, yeni) {
+    setKalemler((liste) => {
+      const hucre = idler.map((id) => liste.find((x) => x.id === id)).filter(Boolean);
+      if (hucre.length === 0) return liste;
+      const pay = {};
+      let kalan = yeni;
+      hucre.forEach((x, i) => {
+        const tavan = i === hucre.length - 1 ? kalan : Math.min(kalan, x.siparisKalan > 0 ? x.siparisKalan : (x.miktar || 0));
+        pay[x.id] = stokYuvarla(Math.max(0, tavan));
+        kalan = stokYuvarla(kalan - pay[x.id]);
+      });
+      return liste.filter((x) => !(x.id in pay) || pay[x.id] > 0).map((x) => (x.id in pay ? { ...x, miktar: pay[x.id] } : x));
+    });
+  }
+  function hucreSil(idler) { setKalemler((k) => k.filter((x) => !idler.includes(x.id))); }
   function kalemDuzenle(id, alan, deger) {
     setKalemler((k) => k.map((x) => (x.id === id ? { ...x, [alan]: deger } : x)));
   }
@@ -510,7 +531,8 @@ function StokFisiFormu({ pencereId, tip, cari: gelenCari, cariler, stok, asortil
         return r.resmiPB && cevrimSonucu.toplam > 0 ? { pb: r.resmiPB, toplam: r.resmiTutar, oran: r.resmiTutar / cevrimSonucu.toplam } : null;
       })(),
       // KDV açıksa her kalem oranını TAŞIR (anlık kopya): ürünün oranı sonradan değişse de fiş değişmez.
-      kalemler: kdvAktif ? kalemler.map((k) => ({ ...k, kdvOrani: kalemOrani(k) })) : kalemler,
+      // `siparisKalan` yalnız formun dağıtım tavanı (hucreMiktarDagit) — kayda geçmez; fiş kalemi eskisiyle aynı alanları taşır.
+      kalemler: kalemler.map(({ siparisKalan, ...k }) => (kdvAktif ? { ...k, kdvOrani: kalemOrani(k) } : k)),
       // Seçilen cari fişin bir parçası: pencere hangi cariyle açılmış olursa olsun, KAYIT
       // kullanıcının seçtiğine yazılır.
       cariId: seciliCariId,
@@ -1256,6 +1278,8 @@ function StokFisiFormu({ pencereId, tip, cari: gelenCari, cariler, stok, asortil
                           setKalemler((o) => [...o, ...bekleyen.map(({ k, kalan }) => ({
                             id: uid("fkalem"), urunId: k.urunId, urunAd: k.urunAd, birim: k.birim || "", renk: k.renk || "", beden: k.beden || "",
                             miktar: kalan, birimFiyat: k.birimFiyat || 0, paraBirimi: k.paraBirimi || "TRY",
+                            // Siparişten gelen kalan: aynı hücrede birden çok kalem varken girilen toplamın dağıtım tavanı (hucreMiktarDagit).
+                            siparisKalan: kalan,
                             // Siparişte satırla girilen KDV oranı fişe geçer (v1.502.0); yoksa ürünün oranı (kalemOrani).
                             ...(typeof k.kdvOrani === "number" ? { kdvOrani: k.kdvOrani } : {}),
                             kalemId: k.id, siparis: { id: s.id, siparisNo: s.siparisNo, rezervasyonSiparisId: s.rezervasyonSiparisId || null },
@@ -1571,26 +1595,32 @@ function StokFisiFormu({ pencereId, tip, cari: gelenCari, cariler, stok, asortil
                               </td>
                             );
                           }
-                          const k = alt.kalemler.find((x) => stokAnahtarNrm(x.beden) === b);
+                          // Hücredeki BÜTÜN kalemler (Z1): bölünmüş sipariş kalemi aynı bedende iki kalem getirir; hücre toplamı gösterir.
+                          const ks = alt.kalemler.filter((x) => stokAnahtarNrm(x.beden) === b);
+                          const k = ks[0];
+                          const hucreToplam = stokYuvarla(ks.reduce((t, x) => t + (x.miktar || 0), 0));
+                          const idler = ks.map((x) => x.id);
                           if (!k) return <td key={b} style={{ padding: "4px 6px", textAlign: "center", color: "var(--erp-line-soft)", fontSize: 11 }}>—</td>;
                           return (
                             <td key={b} style={{ padding: "4px 6px", textAlign: "center" }}>
                               <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 3 }}>
                                 <input
-                                  key={`${k.id}-${k.miktar}`}
+                                  key={`${idler.join(",")}-${hucreToplam}`}
                                   type="number" step="any" min="0"
-                                  defaultValue={k.miktar}
+                                  defaultValue={hucreToplam}
                                   data-fis-miktar={`${g.renk}|${b}`}
-                                  title={k.hazir ? `Hazır ${k.hazir}` : undefined}
+                                  data-fis-hucre-kalem={ks.length}
+                                  title={[k.hazir ? `Hazır ${k.hazir}` : "", ks.length > 1 ? `${ks.length} sipariş kalemi: ${ks.map((x) => x.miktar).join(" + ")}` : ""].filter(Boolean).join(" · ") || undefined}
                                   onBlur={(e) => {
                                     const yeni = parseFloat(e.target.value);
-                                    if (!(yeni > 0) || yeni === k.miktar) return;
-                                    kalemDuzenle(k.id, "miktar", yeni);
+                                    if (!(yeni > 0) || yeni === hucreToplam) return;
+                                    if (ks.length === 1) kalemDuzenle(k.id, "miktar", yeni);
+                                    else hucreMiktarDagit(idler, yeni);
                                   }}
                                   className="mono"
                                   style={{ width: 52, padding: "3px 4px", fontSize: 11, border: "1px solid var(--erp-line)", borderRadius: "var(--erp-r-sm)", textAlign: "center" }}
                                 />
-                                <button onClick={() => kalemSil(k.id)} title="Bu bedeni fişten çıkar"
+                                <button onClick={() => hucreSil(idler)} title="Bu bedeni fişten çıkar"
                                   style={{ border: "none", background: "none", color: "var(--erp-text-3)", cursor: "pointer", display: "flex", padding: 0 }}>
                                   <X size={10} />
                                 </button>

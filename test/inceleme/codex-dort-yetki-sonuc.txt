@@ -1,0 +1,2 @@
+ROLE {"current_user":"authenticated","finance_permission":false}
+REJECTED 42501 Bu işlem için yetkiniz yok (stok: kaydetme)

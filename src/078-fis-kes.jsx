@@ -238,18 +238,470 @@ function fazlaTeslimOnayiAl(fazlalar, aktifKullanici, showToast, sor = (m) => wi
 // İSTEMCİ KİMLİĞİ (v1.743.0, F1 — VERI-TUTARLILIGI-F0.md § 1 / F7): her fiş isteği sürümünü taşır. Sunucu bugün yalnız kabul
 // eder (zorlama F7'de, `stk_ayar.min_istemci_surum`); eski sunucu bilinmeyen alanı yok sayar — iki yönde de geriye uyumlu.
 const fisIstemciBilgisi = () => ({ surum: SURUM });
-async function fisKesGonder(yuk) {
+// REZERVASYON TÜKETİMİ SUNUCUDA (1.744.238 — 178 `fis_kes_rez`; kullanıcı 6 Aralık: "Rezervasyon tüketimi, teslim fişi ve stok hareketleriyle aynı
+// veritabanı işleminde yazılsın"). Teslimin / iş vermenin rezervasyon farkı ([{ id, once, sonra }] — 025 `rezTuketimFarki`) fiş yüküyle
+// birlikte gider; sunucu bağı ve miktarı fişin satırlarıyla doğrular ve AYNI işlemde yazar (`tuketilen`in tek yazarı sunucu). Yanıtta `rez`:
+// dokunulan rezervasyonların güncel satırları — ekran ve fark tabanı bunlarla kurulur, istemci ayrıca yazmaz.
+// Sunucuda işlev yoksa (178 kurulmadı / geri alındı: 404 PGRST202) 1.744.229 yoluna döner: fis_kes + ayrı rezervasyon yazması + açılış
+// defteri (025 `bekleyen:rezTuketim`).
+// PAKET DEĞİŞİMİ OTURUM İÇİNDE (1.744.247 — kullanıcı: "oturumdaki eski paket bilgisiyle teslim yapılınca tüketim kaybolmasın"): 238 "178 yok"
+// sonucunu oturum boyunca HATIRLIYORDU; 178 açık oturum sırasında kurulunca o oturum eski yoldan yazmaya devam ediyor, 178'in koruması REST
+// `tuketilen` yazmasını yok sayıyor, tüketim kayboluyordu. Artık sonuç yalnız BİLGİ (son görülen): rezervasyonlu her teslim / iptal önce
+// 178'in işlevini dener (yoksa tek bir 404 — hiçbir şey yazılmaz), karar her istekte sunucunun o anki hâlinden çıkar. Eski yola düşülse de
+// ayrı rezervasyon yazmasından ÖNCE `rez_tuketim_tamamla` denenir (aşağıda `rezTuketimTamamlaGonder`): 178 bu arada kurulduysa fark sunucuda,
+// fişin satırlarıyla doğrulanıp uygulanır; işlev yoksa REST yazması (178 yok → koruma da yok, yazma tutar).
+let _rezSunucuYolu = null;
+function rezSunucuYolu() { return _rezSunucuYolu; }
+// 1.744.247: 42883 (undefined_function) da "işlev yok" — paket GERİ ALINIRKEN PostgREST'in şema önbelleği işlevi hâlâ biliyorsa çağrıyı
+// kurar, PostgreSQL "function … does not exist" der, PostgREST bunu 404 / 42883 olarak döner (önbellek birkaç saniyede yenilenir). Bu
+// pencerede teslim "kaydedilemedi" deyip durmak yerine 178'siz yola düşülür; o yol da güvenli (fis_kes + tamamla / REST + etkililik
+// denetimi). Hiçbir şey yazılmadan dönen hata olduğu için (işlev çağrılamadı) yineleme çift kayıt üretmez.
+// 1.744.256 (yayın öncesi madde 2): 42883 yalnız ÇAĞRILAN işlevin KENDİSİ için "yok" sayılır. 42883 PostgreSQL'in genel "undefined_function"
+// kodudur: işlevin İÇİNDE çağrılan bir yardımcı (ör. `rez_satirlari`) ya da işleç (`operator does not exist`) eksikse de aynı kod gelir
+// (gerçek PG: "function public.rez_satirlari(text[]) does not exist"). Eskiden her 42883 eski yola düşürüyordu: 178 kuruluyken izsiz fişin
+// iptali `fis_iptal_toplu`ya döner, rezervasyon iadesi REST'le gider, `rez_tuketilen_koru` onu yok sayar → tüketim sessizce geri alınmamış
+// kalırdı. Artık iletideki işlev adı `ad` ile eşleşmiyorsa hata GERÇEK sayılır (çağıran durur, "geri alınamadı"); `ad` verilmezse 42883 hiç
+// "yok" sayılmaz. PGRST202 / "Could not find the function" PostgREST'in kendi yanıtıdır, yalnız üst işlev için gelir — değişmedi.
+function sunucuIslevYokMu(e, ad) {
+  const m = String((e && (e.code || "")) + " " + ((e && e.message) || e || ""));
+  if (/PGRST202|Could not find the function/.test(m)) return true;
+  if (!/\b42883\b/.test(m) || !ad) return false;
+  return new RegExp('function\\s+(?:\\\\?"?public\\\\?"?\\.)?\\\\?"?' + ad + '\\\\?"?\\s*\\(').test(m);
+}
+const rezFarkYuku = (rez) => (rez || []).map((x) => ({ id: x.id, once: x.once, sonra: x.sonra }));
+// Sunucunun döndürdüğü rezervasyon satırlarını listeye işle (saf): kimliği eşleşen kaydın alanları sunucununkiyle değişir; listede olmayan
+// satır eklenmez (bu arada silinmiş sayılır — plan geri alma). Değişmediyse aynı dizi döner.
+function rezSunucuSatirlariniBirlestir(liste, satirlar) {
+  const gelen = new Map((Array.isArray(satirlar) ? satirlar : []).filter((s) => s && s.id != null).map((s) => [s.id, kayitaCevir(s)]));
+  if (gelen.size === 0) return liste;
+  let degisti = false;
+  const yeni = (liste || []).map((r) => {
+    const g = r && gelen.get(r.id);
+    if (!g) return r;
+    const b = { ...r, ...g };
+    if (JSON.stringify(b) === JSON.stringify(r)) return r;
+    degisti = true;
+    return b;
+  });
+  return degisti ? yeni : liste;
+}
+// Sunucu satırlarının sürümü + fark tabanı (yazma katmanı bu satırları "yerel değişiklik" sanıp yeniden göndermesin).
+function rezSunucuTabaniniKur(liste, satirlar) {
+  const idler = new Set((Array.isArray(satirlar) ? satirlar : []).map((s) => s && s.id));
+  const kayitlar = (liste || []).filter((r) => r && idler.has(r.id));
+  if (kayitlar.length) fisKesTabaniKur("stok_rezervasyonlari", [], kayitlar);
+  (Array.isArray(satirlar) ? satirlar : []).forEach((s) => { if (s && s.id != null && s.surum != null) kayitSurumunuYukle("stok_rezervasyonlari", s.id, s.surum); });
+}
+// ================= SONUCU BELİRSİZ FİŞ — İŞLEM KİMLİĞİYLE DOĞRULAMA (1.744.265, B1) =================
+// Kullanıcı (7 Aralık): "Yanıt kaybolduğunda 'hiçbir değişiklik yapılmadı' deme. 'Sonuç doğrulanamadı; yeniden kayıt girmeyin' uyarısı
+// göster ve mümkünse aynı işlem kimliğiyle sunucudan sonucu doğrula. Sunucuya ulaşmayan istek ile işlenip yanıtı kaybolan isteği ayır."
+// ÖLÇÜLEN (claude-dort-tahsilat-kesinti B, 1.744.256 ve yayındaki 186): istek sunucuda işlendi, yanıt düştü; ekran "Tahsilat kaydedilemedi —
+// hiçbir değişiklik yapılmadı" dedi. Kullanıcı buna güvenip yeniden girerse YENİ istek kimliği gider → ikinci tahsilat.
+// İKİ HATA SINIFI:
+//   • Sunucu YANIT VERDİ (4xx / kodlu 5xx): `fis_kes` tek veritabanı işlemi — ret = hiçbir şey yazılmadı. Eski ileti DOĞRU, aynen kalır.
+//   • Yanıt YOK (030 `agHatasi`: bağlantı koptu / yeniden denemeler tükendi) ya da ağ geçidi yanıtı (030 `agGecidi`: kodsuz 5xx): tarayıcı
+//     isteğin sunucuya ulaşıp ulaşmadığını BİLEMEZ (ikisi de "Failed to fetch"). Sonuç sunucudan, fişin istek kimliğiyle sorulur
+//     (`stk_fis.istek` benzersiz — `stk_fis_istek` indeksi; aynı okuma 079 rezervasyon çözümlemesinde var):
+//       – fiş VAR  → istek sunucuda işlenmiş, yanıtı kaybolmuş. AYNI yük aynı kimlikle yeniden gönderilir: `fis_kes` / `fis_kes_rez` ikinci
+//                    çağrıda yazmaz, aynı fişi `zatenVar` ile döndürür (rezervasyon farkı da yeniden uygulanmaz — 178 `rezZatenUygulandi`).
+//                    Çağıran normal başarı yolundan devam eder (ekran + yerel kopya). Yanıtta `dogrulandi: true` → çağıran "bağlantı koptu,
+//                    kayıt sunucuda doğrulandı" der. Yeniden gönderimin yanıtı da düşerse: `sunucudaVar` hatası (fiş no ile) — "kaydedildi,
+//                    yeniden girmeyin, ekran yenilenince görünür".
+//       – fiş YOK  → "ULAŞMADI" DEĞİLDİR (kullanıcı, 7 Aralık 2. tur: "İlk yazma hâlâ işlenirken iki sorgunun da boş döndüğü durumu sınayın.
+//                    'Bulunamadı' sonucunu 'hiç ulaşmadı' diye yorumlamayın."). Okuma yalnız İŞLENMİŞ (commit edilmiş) fişi görür; ilk istek
+//                    veritabanında hâlâ sürüyor olabilir ya da ağda gecikmiş olabilir. Bu yüzden AYNI yük AYNI kimlikle bir kez daha gönderilir:
+//                    `fis_kes` ilk satırında `pg_advisory_xact_lock(hashtext('fis_kes:' || istek))` alır — ilk istek sürüyorsa yeniden gönderim
+//                    onun bitmesini BEKLER, sonra fişi görür ve `zatenVar` döner; ilk istek hiç ulaşmadıysa / geri alındıysa fişi şimdi yazar.
+//                    Her iki durumda TAM BİR fiş (`stk_fis_istek` benzersiz indeksi de ikinciyi engeller). Yeniden gönderimin:
+//                      · yanıtı gelirse → başarı (`dogrulandi`); çağıran normal başarı yolundan devam eder;
+//                      · yanıtı da gelmezse → `sonucBelirsiz` ("Sonuç doğrulanamadı; yeniden kayıt girmeyin");
+//                      · sunucu REDDİ gelirse → kesin ret metni (aynı yük, kilidin arkasında, fiş yokken denetlendi); girdi yine de 10 dk
+//                        izlenir (ağda gecikmiş ilk istek sonradan işlenirse bildirilir).
+//       – okunamadı → `sonucBelirsiz` hatası. Girdi sonradan doğrulama defterine yazılır (`FIS_DOGRULAMA_ANAHTAR`); bağlantı gelince / dakikada
+//                    bir (100 `belirsizFisleriDenetle`) aynı kimlikle sorulur: kayıtlıysa bildirilir (fiş no — yeniden girmeyin); bulunamazsa
+//                    "ulaşmadı" DENMEZ — "henüz bulunamadı; ulaşmamış ya da hâlâ işleniyor olabilir" denir ve girdi korunur.
+// AYNI İŞLEMİN YENİDEN DENENMESİ AYNI KİMLİKLE (kullanıcı: "Belirsiz işlemin yeniden denemesinde aynı işlem kimliğini koruyun; yeni kimlikle
+// ikinci kayıt açılmadığını doğrulayın."): çağıranlar her Kaydet'te yeni `uid("fis")` üretir. Sonucu belirsiz girdinin yükünün PARMAK İZİ
+// (`fisParmakIzi`: istek kimliği, zaman damgaları ve üretilmiş geçici kimlikler dışarıda — tür, cari, tutar, ürün, miktar, kasa…) defterde
+// tutulur. Aynı içerikte yeni bir yük gelirse (`fisIstegiYenidenKullan`) yeni kimlik ATILIR, belirsiz girdinin kimliği kullanılır: ilk istek
+// sunucuda işlendiyse `zatenVar` (aynı fiş), işlenmediyse şimdi yazılır — ikinci kayıt açılmaz. Girdi yalnız sonuç KESİNLEŞİNCE silinir
+// (fiş bulundu ya da gönderim yanıt aldı). SINIR: belirsiz girdi çözülmeden kullanıcı bilerek AYNI içerikte ikinci bir işlem girerse o da aynı
+// kimliğe bağlanır (birleşir) — "yeniden kayıt girmeyin" uyarısının bilinçli sonucu; girdi çözülünce aynı içerik yeniden yeni işlemdir.
+// İçeriği DEĞİŞTİRİLMİŞ yük (başka tutar / miktar) yeni işlemdir, yeni kimlik alır.
+const FIS_DOGRULAMA_ANAHTAR = "fis:dogrulanacak";
+const FIS_BELIRSIZ_OMUR_MS = 7 * 24 * 3600000;   // çözülmeyen belirsiz girdi en çok 7 gün tutulur
+const FIS_RET_IZLEME_MS = 10 * 60000;            // yeniden gönderimi reddedilen girdi 10 dk izlenir (gecikmiş ilk istek)
+function fisSonucuBelirsizMi(e) { return !!(e && (e.agHatasi || e.agGecidi)); }
+function fisDogrulamaBekleme() {
+  const w = typeof window !== "undefined" ? window : {};
+  return Array.isArray(w.__fisDogrulamaMs) ? w.__fisDogrulamaMs : [1500, 3000];   // sınamalar kısaltır
+}
+async function fisIstekKaydi(istek) {
+  const r = await supabaseIstek(`stk_fis?istek=eq.${encodeURIComponent(istek)}&select=id,iptal`);
+  if (!Array.isArray(r)) throw new Error("fiş okunamadı");
+  return r[0] || null;
+}
+// PARMAK İZİ — aynı işlemin yeniden denemesini tanımak için. Dışarıda kalan yalnız BU GÖNDERİMDE ÜRETİLEN değişkenler: `istek`, ISO zaman
+// damgaları ve geçici kimlikler (`fisGeciciKimlikleri`: hareket satırlarının kendi kimliği, muhasebe bağ belirteci, bu işlemde doğan çekin
+// kimlikleri). Geçici kimlik silinmez, GÖRÜNDÜĞÜ SIRAYA göre "#1", "#2"… olur: kasa satırının hangi cari satırına bağlı olduğu (`esId`,
+// `hareketId`) izde kalır, rastgele değer kalmaz. Anahtarlar sıralanır. KALICI İŞ KİMLİKLERİ (cari, ürün, varyant / renk / ölçü, kasa / banka
+// hesabı, sipariş, kalem, atama, üretim emri, reçete satırı) olduğu gibi izde kalır.
+// Neden değer DESENİYLE değil (7 Aralık, kullanıcı ölçümü — 274): önceki sürüm `uid()` biçimli ve UUID her değeri "*" yapıyordu; cari,
+// hesap, ürün, sipariş kimlikleri de bu biçimde. A müşterisine 100 ₺ tahsilat belirsiz kalmışken B müşterisine 100 ₺ tahsilatın izi AYNI
+// çıkıyor, B'nin kimliği A'nınkiyle değiştiriliyordu → ikinci tahsilat ilk işlemin yeniden denemesi sanılabilirdi. Hangi değerin geçici
+// olduğunu yükün YAPISI söyler (hangi satırın kendi kimliği), değerin biçimi söylemez.
+// `alt` (bağlı kayıtların SON HÂLİ: sipariş kaleminin güncel karşılananı, atamanın sunucudaki satırı…) izde YOK — yalnız sipariş kalemlerinin bu
+// işlemle ARTIŞI (`alt.*.artis`, işlemin kendisi) kalır. Neden (7 Aralık, işleniyor + yanıt kaybı sınaması): yanıtı kaybolan ilk istek sunucuda
+// işlenince başka cihaz güncellemesi o kaydın SONUCUNU (karşılanan +1) bu cihaza getiriyor; açık formda yeniden Kaydet aynı işlemi kuruyor ama
+// `alt` satırları yeni karşılananla geliyordu → iz tutmuyor, yeni kimlik gidiyor, sunucu İKİNCİ fişi yazıyordu. İşlemin kimliğini fiş, stok,
+// cari, kasa satırları ve kalem artışı belirler; bağlı kaydın son hâli değil. (Üretim teslimlerini atama adı — `fis.ek.uretimFisAdi` — ayırır.)
+// Bu gönderimde üretilen geçici kimlikler (saf). Kaynak yükün yapısı: stok / cari satırlarının ve kasa hareketlerinin kendi kimliği (kasa
+// satırının `veri.id`'si dahil), muhasebe bağ belirteci (`muhasebeBagId` — kasa ile cari ayağını eşleyen, işlemde üretilen değer) ve kasa
+// `cekler` girdisinde ÖNCEKİ HÂLDE OLMAYAN kimlikler (yeni çekin kendisi, var olan çeke eklenen yeni hareket). `bagli` (ikinci fiş) aynı kuralla.
+function fisGeciciKimlikleri(yuk) {
+  const k = new Set();
+  const ekle = (v) => { if (v != null && v !== "") k.add(String(v)); };
+  const kimlikleriTopla = (v, kume) => {
+    if (Array.isArray(v)) v.forEach((x) => kimlikleriTopla(x, kume));
+    else if (v && typeof v === "object") Object.keys(v).forEach((a) => { if (a === "id" && v[a] != null) kume.add(String(v[a])); else kimlikleriTopla(v[a], kume); });
+    return kume;
+  };
+  const bagTara = (v) => {
+    if (Array.isArray(v)) v.forEach(bagTara);
+    else if (v && typeof v === "object") Object.keys(v).forEach((a) => { if (a === "muhasebeBagId") ekle(v[a]); else bagTara(v[a]); });
+  };
+  const govde = (y) => {
+    if (!y || typeof y !== "object") return;
+    (((y.stok || {}).satirlar) || []).forEach((r) => { if (r) ekle(r.id); });
+    (((y.cari || {}).satirlar) || []).forEach((r) => { if (r) ekle(r.id); });
+    (((y.kasa || {}).hareketler) || []).forEach((r) => { if (r) { ekle(r.id); if (r.veri) ekle(r.veri.id); } });
+    (((y.kasa || {}).cekler) || []).forEach((c) => {
+      if (!c) return;
+      const onceki = kimlikleriTopla(c.onceki, new Set());
+      if (!onceki.has(String(c.id))) ekle(c.id);
+      kimlikleriTopla(c.veri, new Set()).forEach((x) => { if (!onceki.has(x)) ekle(x); });
+    });
+    bagTara(y.stok); bagTara(y.cari); bagTara(y.kasa);
+  };
+  govde(yuk);
+  if (yuk && yuk.bagli) govde(yuk.bagli);
+  return k;
+}
+function fisParmakIzi(yuk) {
+  const gecici = fisGeciciKimlikleri(yuk);
+  const sira = new Map();   // geçici kimlik → "#n" (ilk görünüş sırası; anahtarlar sıralı gezildiği için belirlenimci)
+  const duz = (v) => {
+    if (Array.isArray(v)) return v.map(duz);
+    if (v && typeof v === "object") { const o = {}; Object.keys(v).sort().forEach((k) => { if (k !== "istek") o[k] = duz(v[k]); }); return o; }
+    if (typeof v === "string" && /^\d{4}-\d\d-\d\dT\d\d:/.test(v)) return "*";
+    if ((typeof v === "string" || typeof v === "number") && gecici.has(String(v))) {
+      if (!sira.has(String(v))) sira.set(String(v), `#${sira.size + 1}`);
+      return sira.get(String(v));
+    }
+    return v;
+  };
+  const yalnizArtis = (alt) => {
+    if (!alt || typeof alt !== "object") return null;
+    const o = {}; Object.keys(alt).forEach((k) => { if (alt[k] && alt[k].artis != null) o[k] = alt[k].artis; });
+    return Object.keys(o).length ? o : null;
+  };
+  const kopya = { ...(yuk || {}) };
+  if ("alt" in kopya) kopya.alt = yalnizArtis(kopya.alt);
+  if (kopya.bagli && typeof kopya.bagli === "object" && "alt" in kopya.bagli) kopya.bagli = { ...kopya.bagli, alt: yalnizArtis(kopya.bagli.alt) };
+  const s = JSON.stringify(duz(kopya));
+  let h1 = 0x811c9dc5, h2 = 0x01000193;   // iki FNV-1a turu: 64 bitlik iz, metin defterde tutulmaz
+  for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); h1 = Math.imul(h1 ^ c, 16777619) >>> 0; h2 = Math.imul(h2 ^ c, 2246822519) >>> 0; }
+  return `${s.length}:${h1.toString(36)}:${h2.toString(36)}`;
+}
+function fisDogrulamalariOku() {
+  try { const d = JSON.parse(window.localStorage.getItem(FIS_DOGRULAMA_ANAHTAR) || "[]"); return Array.isArray(d) ? d : []; } catch (e) { return []; }
+}
+function fisDogrulamaYaz(liste) {
+  try { window.localStorage.setItem(FIS_DOGRULAMA_ANAHTAR, JSON.stringify(liste.slice(-50))); } catch (e) { /* depo yoksa bildirim de yok */ }
+}
+function fisDogrulamaEkle(g) {
+  const liste = fisDogrulamalariOku().filter((x) => x && x.istek !== g.istek);
+  fisDogrulamaYaz([...liste, { ...g, zaman: Date.now() }]);
+}
+function fisDogrulamaSil(istek) { fisDogrulamaYaz(fisDogrulamalariOku().filter((x) => x && x.istek !== istek)); }
+function fisIslemEtiketi(yuk) {
+  const f = (yuk && yuk.fis) || {};
+  return [f.tur, f.cariUnvan || f.cariAd || "", f.tutar != null ? `${f.tutar} ${f.paraBirimi || ""}`.trim() : ""].filter(Boolean).join(" · ") || "fiş";
+}
+// Çağıran yükü kurduktan HEMEN sonra (istek kimliğini başka bir yere — onarım defteri vb. — yazmadan önce) çağırır; `fisKesGonder` de
+// çağırır (iki kez çağrılması zararsız). Sonucu belirsiz, aynı içerikte bir girdi varsa yükün kimliği onunkiyle değiştirilir.
+function fisIstegiYenidenKullan(yuk) {
+  if (!yuk || !yuk.istek) return yuk;
+  const iz = fisParmakIzi(yuk);
+  const g = fisDogrulamalariOku().find((x) => x && x.parmak === iz && !x.ret && x.istek !== yuk.istek);
+  if (g) {
+    gunlukYaz(`Sonucu doğrulanmamış işlem yeniden denendi — aynı işlem kimliği kullanılıyor (${g.istek}); ikinci kayıt açılmaz`, "fis", { istek: g.istek, yeni: yuk.istek });
+    yuk.istek = g.istek;
+  }
+  return yuk;
+}
+// Sonuç belirsiz / sunucuda var — `e.message` kullanıcıya gösterilecek TAM metindir (çağıran olduğu gibi gösterir).
+function fisSonucHatasi(tur, istek, mesaj, ek) {
+  const e = new Error(mesaj);
+  e.fisSonucu = tur; e.istek = istek;
+  if (tur === "belirsiz") e.sonucBelirsiz = true;
+  if (tur === "var") e.sunucudaVar = (ek && ek.fisNo) || true;
+  return e;
+}
+// ÇAĞIRANIN İLETİSİ — dört yol (tahsilat / para fişi, stok fişi, cari fişi, üretim teslimi, sipariş teslimi) ve İşi Ver aynı metni kullanır.
+// `etiket` "Tahsilat", "Teslim", "Fiş"… Kesin ret (sunucu yanıt verdi): eski metin — doğru, çünkü işlem geri alındı.
+function fisKayitHataMetni(etiket, e) {
+  const ham = String((e && e.message) || e).slice(0, 220);
+  // Belirsiz / sunucuda var iletisi 078'in kendi kurduğu tam metindir (aynı-kimlik notu sonda) — kırpılmaz.
+  if (e && e.sonucBelirsiz) return `${etiket}: Sonuç doğrulanamadı; yeniden kayıt girmeyin. ${String(e.message).slice(0, 600)}`;
+  if (e && e.sunucudaVar) return `${etiket} sunucuda KAYDEDİLDİ — yeniden girmeyin. ${ham}`;
+  return `${etiket} kaydedilemedi — hiçbir değişiklik yapılmadı (${ham.slice(0, 160)})`;
+}
+const FIS_AYNI_KIMLIK_NOTU = "Aynı işlemi yeniden denerseniz aynı işlem kimliğiyle gönderilir; ikinci kayıt açılmaz.";
+async function fisSonucunuDogrula(yuk, rezSecenek, hata) {
+  const istek = yuk.istek;
+  const etiket = fisIslemEtiketi(yuk);
+  const parmak = fisParmakIzi(yuk);
+  const bekle = fisDogrulamaBekleme();
+  let kayit, okundu = false;
+  for (let i = 0; i < bekle.length; i++) {
+    await new Promise((r) => setTimeout(r, bekle[i]));
+    try { kayit = await fisIstekKaydi(istek); okundu = true; } catch (e) { okundu = false; kayit = null; break; }
+    if (kayit) break;
+  }
+  if (!okundu) {
+    fisDogrulamaEkle({ istek, etiket, parmak });
+    throw fisSonucHatasi("belirsiz", istek, `Bağlantı koptu, sunucu yanıtı gelmedi ve sonuç sunucudan okunamadı. Bağlantı gelince bu işlem `
+      + `kimliğiyle kontrol edilip sonuç bildirilecek. ${FIS_AYNI_KIMLIK_NOTU} (${String((hata && hata.message) || hata).slice(0, 80)})`);
+  }
+  // Fiş VAR (işlenmiş, yanıtı kaybolmuş) ya da YOK (ulaşmamış YA DA hâlâ işleniyor): ikisinde de AYNI yük AYNI kimlikle bir kez daha gönderilir.
+  // Var → `zatenVar` (yazmaz). Yok → `fis_kes` kilidi ilk isteği bekler; ilk istek işlendiyse `zatenVar`, işlenmediyse şimdi yazar.
+  let r;
+  try { r = await fisKesGonderTek(yuk, rezSecenek); }
+  catch (e) {
+    if (kayit) {
+      fisDogrulamaSil(istek);
+      throw fisSonucHatasi("var", istek, `Fiş ${kayit.id} sunucuda var ama ayrıntısı alınamadı; ekran yenilenince görünür.`, { fisNo: kayit.id });
+    }
+    if (fisSonucuBelirsizMi(e)) {
+      fisDogrulamaEkle({ istek, etiket, parmak });
+      throw fisSonucHatasi("belirsiz", istek, `Bağlantı koptu; bu işlem kimliğiyle sunucuda henüz kayıt görünmüyor — istek ulaşmamış ya da `
+        + `hâlâ işleniyor olabilir — ve yeniden gönderim de yanıt almadı. Bağlantı gelince aynı kimlikle kontrol edilip sonuç bildirilecek. `
+        + FIS_AYNI_KIMLIK_NOTU);
+    }
+    // Sunucu yeniden gönderimi REDDETTİ (kilidin arkasında, fiş yokken): kesin ret. Gecikmiş ilk istek ihtimaline karşı 10 dk izlenir.
+    fisDogrulamaEkle({ istek, etiket, parmak, ret: true });
+    throw e;
+  }
+  fisDogrulamaSil(istek);
+  gunlukYaz(`Bağlantı koptu — ${etiket} sunucuda doğrulandı (${r.fisNo}, aynı işlem kimliği${kayit ? "" : "; okumada henüz görünmüyordu, yeniden gönderimle kesinleşti"}${r.zatenVar ? ", ilk istek işlenmişti" : ", şimdi yazıldı"})`,
+    "fis", { fisNo: r.fisNo, istek });
+  return { ...r, dogrulandi: true };
+}
+// SONRADAN DOĞRULAMA TURU — 100 bağlantı gelince ve dakikada bir çağırır. `bildir(metin)` kullanıcı iletisi. Okunamayan girdi kalır.
+// Bulunamayan girdi için "ulaşmadı" DENMEZ: bir kez "henüz bulunamadı" bildirilir, girdi korunur (yeniden deneme aynı kimliği alsın diye).
+// Yeniden gönderimi reddedilmiş girdi (`ret`) sessizce 10 dk izlenir; kayıtlı çıkarsa bildirilir.
+let _fisDogrulamaSuruyor = false;
+async function belirsizFisleriDenetle(bildir) {
+  if (_fisDogrulamaSuruyor || !supabaseAcikMi()) return;
+  const liste = fisDogrulamalariOku();
+  if (!liste.length) return;
+  _fisDogrulamaSuruyor = true;
+  try {
+    for (const g of liste) {
+      let kayit;
+      try { kayit = await fisIstekKaydi(g.istek); } catch (e) { continue; }
+      if (kayit) {
+        fisDogrulamaSil(g.istek);
+        bildir(`Bağlantı kopmadan önce gönderilen işlem sunucuda KAYITLI: ${g.etiket} → fiş ${kayit.id}${kayit.iptal ? " (iptal edilmiş)" : ""}. Yeniden girmeyin.`);
+        gunlukYaz(`Sonuç doğrulandı: ${g.etiket} sunucuda kayıtlı (${kayit.id})`, "fis", { fisNo: kayit.id, istek: g.istek });
+        continue;
+      }
+      const yas = Date.now() - (g.zaman || 0);
+      if (g.ret) { if (yas > FIS_RET_IZLEME_MS) fisDogrulamaSil(g.istek); continue; }
+      if (yas > FIS_BELIRSIZ_OMUR_MS) { fisDogrulamaSil(g.istek); continue; }
+      if (!g.bildirildi) {
+        fisDogrulamaYaz(fisDogrulamalariOku().map((x) => (x && x.istek === g.istek ? { ...x, bildirildi: true } : x)));
+        bildir(`Bağlantı kopmadan önce gönderilen işlem sunucuda HENÜZ BULUNAMADI: ${g.etiket}. İstek ulaşmamış ya da hâlâ işleniyor olabilir; `
+          + `sonuç kesin değil, izlenmeye devam ediyor. ${FIS_AYNI_KIMLIK_NOTU}`);
+        gunlukYaz(`Sonuç henüz bulunamadı: ${g.etiket} (kesin değil, izleniyor)`, "fis", { istek: g.istek });
+      }
+    }
+  } finally { _fisDogrulamaSuruyor = false; }
+}
+async function fisKesGonder(yuk, rezSecenek) {
+  fisIstegiYenidenKullan(yuk);
+  let r;
+  try { r = await fisKesGonderTek(yuk, rezSecenek); }
+  catch (e) {
+    if (!fisSonucuBelirsizMi(e) || !yuk || !yuk.istek) throw e;
+    return fisSonucunuDogrula(yuk, rezSecenek, e);
+  }
+  if (yuk && yuk.istek) fisDogrulamaSil(yuk.istek);   // yanıt geldi: belirsiz girdi (varsa, aynı kimlikle yeniden deneme) çözüldü
+  return r;
+}
+async function fisKesGonderTek(yuk, rezSecenek) {
   // KİMLİK KAPISI (v1.744.55): yeni varyant açacak bir satırın kimliği belirsiz / okunamıyor / pasifse fiş HİÇ gönderilmez.
   const stokSatirlari = (y) => [...((((y || {}).stok || {}).satirlar) || []), ...(((((y || {}).bagli || {}).stok || {}).satirlar) || [])];
   const hatali = stokSatirlari(yuk).find((s) => s && s._kimlikHatasi);
   if (hatali) throw new Error(hatali._kimlikHatasi);
   // EMİR KAPISI (v1.744.58): reçeteye bağlı tüketim, üretim emri sunucuya kaydedilmeden gönderilmez (030 `receteBagiEmriBekle`).
   await receteBagiEmriBekle(stokSatirlari(yuk));
+  const rez = rezSecenek && Array.isArray(rezSecenek.rez) && rezSecenek.rez.length ? rezSecenek.rez : null;
+  if (rez) {
+    try {
+      const r = await supabaseIstek("rpc/fis_kes_rez", { method: "POST", body: JSON.stringify({ p: {
+        ...yuk, rez: rezFarkYuku(rez), rezFisler: (rezSecenek.rezFisler || []).filter(Boolean), istemci: fisIstemciBilgisi() } }) });
+      if (!r || !r.fisNo) throw new Error("Sunucu fiş numarası döndürmedi");
+      _rezSunucuYolu = true;
+      fisKarsilananDuzeltmeBildir(r, "fis_kes");
+      return r;
+    } catch (e) {
+      if (!sunucuIslevYokMu(e, "fis_kes_rez")) throw e;
+      _rezSunucuYolu = false;   // 178 yok (şu an): 1.744.229 yolu (aşağıda); sonraki teslim yine dener
+    }
+  }
   const r = await supabaseIstek("rpc/fis_kes", { method: "POST", body: JSON.stringify({ p: { ...yuk, istemci: fisIstemciBilgisi() } }) });
   if (!r || !r.fisNo) throw new Error("Sunucu fiş numarası döndürmedi");
   fisKarsilananDuzeltmeBildir(r, "fis_kes");
   return r;
 }
+// ÜRETİM TESLİMİ GERİ ALMA — toplu iptal (100 geri al). `rez`: istemcinin rezervasyon iadesi farkı. 178 varsa `fis_iptal_rez`: izi olan fişin
+// (178'den sonra kesilmiş) rezervasyonu sunucuda tam uygulanan kadar geri alınır, istemcinin farkı yalnız izi olmayan eski fişte doğrulanıp
+// uygulanır; yanıtta `rez` satırları. Yoksa bugünkü `fis_iptal_toplu` (rezervasyon ayrı yazılır).
+// 1.744.256 (yayın öncesi madde 1): "işlev yok" yanıtında, iade edilecek rezervasyon VARSA eski yola düşmeden önce 178'in veritabanında
+// kurulu olup olmadığı okunur (`rezKorumaKuruluMu`). 178 kurulduğu an `rez_tuketilen_koru` REST'le gelen tuketileni yok sayar; ama PostgREST'in
+// şema önbelleği `fis_iptal_rez`i birkaç saniye sonra görür. O pencerede eski yol fişi iptal eder, iade REST'le gider ve sessizce kaybolurdu
+// (zincir G5, önce: tük 1 kaldı) — iptal edilmiş izsiz fişin iadesini sonradan uygulayacak bir sunucu yolu da yoktur. Artık bu durumda geri
+// alma HİÇ yapılmaz (hiçbir şey yazılmadı), kullanıcıya "birkaç saniye sonra yeniden deneyin" denir; şema yenilenince `fis_iptal_rez` iadeyi
+// iptalle aynı işlemde uygular. Koruma kurulu değilse (178 yok ya da geri alındı — geri alma `rez_tuketim_kurulum`u boşaltır) eski yol güvenli:
+// REST iadesi tutar. Okunamazsa da durulur (bilinmeyen durumda iade riske atılmaz). İade yoksa (rez boş) okuma yapılmaz, eski yol.
+const REZ_SEMA_PENCERESI = "Sunucu güncelleniyor (rezervasyon paketi yeni kuruldu, sunucu arayüzü henüz tanımıyor) — birkaç saniye sonra yeniden deneyin. Hiçbir değişiklik yapılmadı";
+async function rezKorumaKuruluMu() {
+  const r = await supabaseIstek("stk_ayar?id=eq.tekil&select=*");
+  if (!Array.isArray(r)) throw new Error("sunucu ayarı okunamadı");
+  return !!(r[0] && r[0].rez_tuketim_kurulum);
+}
+async function fisIptalTopluGonder({ fisler, sebep, alt, rez }) {
+  const p = { fisler, sebep: sebep || null, alt: alt || null };
+  {   // 1.744.247: her iptalde denenir (yukarıdaki PAKET DEĞİŞİMİ notu)
+    try {
+      const r = await supabaseIstek("rpc/fis_iptal_rez", { method: "POST", body: JSON.stringify({ p: { ...p, rez: rezFarkYuku(rez) } }) });
+      _rezSunucuYolu = true;
+      return r;
+    } catch (e) {
+      if (!sunucuIslevYokMu(e, "fis_iptal_rez")) throw e;
+      _rezSunucuYolu = false;
+      if (rezFarkYuku(rez).some((x) => Math.abs((Number(x.sonra) || 0) - (Number(x.once) || 0)) >= 1e-9)) {
+        let kurulu;
+        try { kurulu = await rezKorumaKuruluMu(); } catch (x) { throw new Error(`${REZ_SEMA_PENCERESI} (178 durumu okunamadı: ${String((x && x.message) || x).slice(0, 80)})`); }
+        if (kurulu) throw new Error(REZ_SEMA_PENCERESI);
+      }
+    }
+  }
+  return supabaseIstek("rpc/fis_iptal_toplu", { method: "POST", body: JSON.stringify({ p }) });
+}
+// GERİ ALMA İADESİ ETKİLİ Mİ (1.744.256, yayın öncesi madde 1 — ikinci kat): iptal eski yoldan (`fis_iptal_toplu`) gittiyse iade REST'le yazılır.
+// Okuma ile REST yazması arasında 178 kurulursa (dar yarış) koruma iadeyi yok sayar; bu yüzden yazma indikten sonra sunucu okunur: farkı olan
+// satır hâlâ `önce`deyse iade İŞLENMEDİ → satır inceleme şeridine (REZ178, yerel hâl saklı) ve günlüğe; sessiz kayıp yok. Başka bir değerde
+// (başka cihaz değiştirdi) ya da silinmişse dokunulmaz (`rezYazmasiEtkiliMi` ile aynı kural). Döner: işlenmeyen satır sayısı (okunamazsa null).
+async function rezIadesiniDogrula(yazim, fark, liste, etiket) {
+  const f = (fark || []).filter((x) => x && x.id != null && Math.abs((Number(x.sonra) || 0) - (Number(x.once) || 0)) >= 1e-9);
+  if (!f.length) return 0;
+  let r; try { r = await yazim; } catch (e) { return null; }
+  if (!r || r.ok === false || r.bulut === false) return null;   // yazma inmedi: bekleyen defter (bekleyenRezYazVeDogrula) denetler
+  let satirlar;
+  try {
+    const idler = f.map((x) => encodeURIComponent(`"${String(x.id).replace(/"/g, '\\"')}"`)).join(",");
+    satirlar = await supabaseIstek(`stok_rezervasyonlari?id=in.(${idler})&select=id,tuketilen`);
+  } catch (e) { return null; }
+  if (!Array.isArray(satirlar)) return null;
+  const sunucu = new Map(satirlar.map((x) => [String(x.id), Number(x.tuketilen) || 0]));
+  let n = 0;
+  f.forEach((x) => {
+    const id = String(x.id);
+    if (!sunucu.has(id) || Math.abs(sunucu.get(id) - (Number(x.once) || 0)) >= 1e-6) return;
+    const y = (liste || []).find((k) => k && String(k.id) === id) || null;
+    const sebep = `Geri alma iadesi sunucuya işlenmedi: bu cihazda ${Number(x.sonra) || 0}, sunucuda ${sunucu.get(id)} (${(y && (y.urunAd || y.urunId)) || ""} · ${etiket || ""}). Fiş iptal edildi ama rezervasyon koruması (178) REST iadesini yok saydı — elle incelenmeli.`;
+    incelemeEkle("stok_rezervasyonlari", id, { kod: "REZ178", sebep, anahtar: "stokrez:data", kayit: y });
+    gunlukYaz(`Geri alma iadesi sunucuya işlenmedi (178 koruması): ${id} — inceleme gerekiyor`, "guvenlik",
+      { tablo: "stok_rezervasyonlari", satir: id, once: Number(x.once) || 0, sonra: Number(x.sonra) || 0, sunucu: sunucu.get(id), etiket: etiket || null });
+    n += 1;
+  });
+  return n;
+}
+// REZERVASYON FARKI SUNUCUDA, FİŞTEN SONRA (1.744.247): fiş 178'siz yoldan (`fis_kes`) kesildiyse fark önce `rez_tuketim_tamamla`ya gider —
+// 178 o an kuruluysa fişin satırlarıyla doğrulanıp uygulanır (aynı istek / zaten uygulanmış değer ikinci kez eklenmez, 178 §tamamla), yanıt
+// { fisNo, rez } ya da { zatenUygulandi, rez }. İşlev yoksa ya da yanıt onay değilse null (çağıran REST yazmasına döner). Başka hata fırlatılır: açılış defteri
+// girdisi kalır, 079'daki tur yeniden dener. `rezFisler`: aynı iş vermenin önceki fişleri (080).
+async function rezTuketimTamamlaGonder(istek, rez, rezFisler) {
+  try {
+    const r = await supabaseIstek("rpc/rez_tuketim_tamamla", { method: "POST", body: JSON.stringify({ p: {
+      istek, rez: rezFarkYuku(rez), rezFisler: (rezFisler || []).filter(Boolean) } }) });
+    // YANIT ONAY MI (1.744.247, tam koşu `ara-proses`): yalnız `rez` satırı taşıyan yanıt (uygulandı / zaten uygulanmış) sunucunun tüketimi
+    // ÜSTLENDİĞİNİ söyler; çağıran o satırları yerele birleştirir ve defter girdisini siler. Fiş iptal edilmişse ({ iptal }) uygulanacak
+    // bir şey yoktur (yerel liste farkı hiç almadı) → boş `rez`. Başka her biçim ({ fisYok }, boş / beklenmeyen gövde) ONAY DEĞİLDİR: eskiden
+    // `r || {}` dönüyordu, çağıran girdiyi silip yerel listeyi hiç güncellemiyordu (sahte sunucuda poşet 3/3 yerine 0/3 kaldı; gerçek
+    // sunucuda `fisYok` aynı sessiz kayba yol açardı). Artık null → çağıran REST yazmasına döner, girdi yazma ETKİLİ olana dek kalır.
+    if (r && Array.isArray(r.rez)) { _rezSunucuYolu = true; return r; }
+    if (r && r.iptal) { _rezSunucuYolu = true; return { ...r, rez: [] }; }
+    return null;
+  } catch (e) {
+    if (!sunucuIslevYokMu(e, "rez_tuketim_tamamla")) throw e;
+    _rezSunucuYolu = false;
+    return null;
+  }
+}
+// REZERVASYON YAZMASI ETKİLİ Mİ (1.744.247, açılış defteri girdisi silinmeden önce): REST yazması sunucuya ULAŞTI diye tüketim yazılmış
+// sayılmaz. 178 kurulduğu an `rez_tuketilen_koru` tetikleyicisi (veritabanında, hemen) REST'le gelen tuketileni sessizce eski bırakır; ama
+// PostgREST'in şema önbelleği yeni işlevleri (`fis_kes_rez`, `rez_tuketim_tamamla`) birkaç saniye sonra görür — o pencerede istemci 404
+// alıp REST'e döner, yazma "iner", değer değişmez. Girdi o an silinseydi tüketim kaybolurdu (yerel sınamada köprünün şema önbelleği
+// yenilenmeyince G1'de görüldü). Bu yüzden yazmadan sonra satırlar sunucudan okunur: farkı olan (önce ≠ sonra) bir satır hâlâ `önce`
+// değerindeyse yazma ETKİSİZ → false, girdi kalır, 079 turu `rez_tuketim_tamamla`yı yeniden dener (o satırı "önce"de bulur, uygular). Satır
+// `sonra`daysa ya da başka bir değerdeyse (başka cihaz değiştirdi — ezilmez) ya da silinmişse → true. Okunamazsa false (sonraki tur).
+async function rezYazmasiEtkiliMi(fark) {
+  const f = (fark || []).filter((x) => x && x.id != null && Math.abs((Number(x.sonra) || 0) - (Number(x.once) || 0)) >= 1e-9);
+  if (!f.length) return true;
+  const liste = [...new Set(f.map((x) => String(x.id)))].map((x) => encodeURIComponent(`"${x.replace(/"/g, '\\"')}"`)).join(",");
+  let satirlar;
+  try { satirlar = await supabaseIstek(`stok_rezervasyonlari?id=in.(${liste})&select=id,tuketilen`); } catch (e) { return false; }
+  if (!Array.isArray(satirlar)) return false;
+  const m = new Map(satirlar.map((r) => [String(r.id), Number(r.tuketilen) || 0]));
+  return f.every((x) => !m.has(String(x.id)) || Math.abs(m.get(String(x.id)) - (Number(x.once) || 0)) >= 1e-6);
+}
+// BEKLEYEN REZERVASYON YAZMASI + TÜKETİM DOĞRULAMASI (v1.744.247, kapı sınaması K2 / K4). Eski cihazın (≤ 1.744.238) teslimi fişi
+// sunucuya yazdı ama rezervasyon tüketimini taşıyan REST yazması sürüm kapısına takıldı (AT001) ya da ağda düştü; cihaz SONRA
+// güncellendi ve o arada 178 kuruldu. Bekleyen yazma iner, ama 178'in koruması (`rez_tuketilen_koru`) REST'le gelen tüketileni YOK
+// SAYAR — hata dönmez, kayıt defterden silinir, tüketim sessizce kaybolurdu (ihtiyaç ve ayrılmış fazla). Fişsiz bir tüketimi sunucuya
+// işlemenin güvenli yolu yok (hangi fişin olduğu kayıtta yazmıyor; isimden / zamandan tahmin edilmez), bu yüzden kendiliğinden
+// DÜZELTİLMEZ: yazma indikten sonra gönderilen satırların sunucudaki tüketileni okunur; farklıysa satır İNCELEME'ye alınır (şerit,
+// yerel hâl `kayit` olarak saklanır, günlüğe yazılır) — kayıt kaybolmaz, çift de yazılmaz, insan karar verir.
+// İstisna: satırın teslim onarım kaydı varsa (025 `bekleyen:rezTuketim`) tüketim oradan fişle tamamlanır — işaretlenmez.
+// Sunucu okunamazsa sessiz geçilir (yazma başarılı; doğrulama sonraki fırsata kalmaz — sınır, 182 §3).
+async function bekleyenRezYazVeDogrula(liste) {
+  const defter = ((bekleyenKayitlariOku() || {}).stok_rezervasyonlari || {}).ana || {};
+  const onarimda = new Set(rezTuketimOnarimlariOku().flatMap((g) => (g.fark || []).map((x) => String(x.id))));
+  const gonderilen = (liste || []).filter((r) => r && r.id != null && defter[String(r.id)] && !onarimda.has(String(r.id)));
+  const r = await tabloYaz("stokrez:data", "stok_rezervasyonlari", liste);
+  if (!r || r.ok === false || r.bulut === false || !gonderilen.length) return r;
+  let satirlar;
+  try {
+    const liste2 = gonderilen.map((x) => encodeURIComponent(`"${String(x.id).replace(/"/g, '\\"')}"`)).join(",");
+    satirlar = await supabaseIstek(`stok_rezervasyonlari?id=in.(${liste2})&select=id,tuketilen`);
+  } catch (e) { return r; }
+  if (!Array.isArray(satirlar)) return r;
+  const sunucu = new Map(satirlar.map((x) => [String(x.id), Number(x.tuketilen) || 0]));
+  gonderilen.forEach((y) => {
+    const id = String(y.id);
+    if (!sunucu.has(id) || Math.abs(sunucu.get(id) - (Number(y.tuketilen) || 0)) < 1e-6) return;
+    const sebep = `Rezervasyon tüketimi sunucuya işlenmedi: bu cihazda ${Number(y.tuketilen) || 0}, sunucuda ${sunucu.get(id)} (${y.urunAd || y.urunId || ""} · ${y.uretimNo || ""}). Sunucu tüketimi yalnız fişle kabul ediyor; bu kayıt güncellemeden önce bekleyen eski bir yazma — elle incelenmeli.`;
+    incelemeEkle("stok_rezervasyonlari", id, { kod: "REZ178", sebep, anahtar: "stokrez:data", kayit: y });
+    gunlukYaz(`Rezervasyon tüketimi sunucuya işlenmedi (178 koruması): ${id} — inceleme gerekiyor`, "guvenlik",
+      { tablo: "stok_rezervasyonlari", satir: id, yerel: Number(y.tuketilen) || 0, sunucu: sunucu.get(id), uretimNo: y.uretimNo || null });
+  });
+  return r;
+}
+
 // TOPLU İPTAL YANITI "HİÇBİR ŞEY DEĞİŞMEDİ" Mİ (v1.744.41, saf): `fis_iptal_toplu` → { fisler: [{ fisNo, zatenIptal, … }] }. Bütün
 // fişler çağrıdan ÖNCE iptaldiyse true (boş / tanınmayan yanıt → false: eski sunucu, olağan yol).
 function fisIptalHepsiZatenIptal(yanit) {
@@ -342,6 +794,163 @@ function fisKesTabandanCikar(tablo, cocukTablo, anahtarlar) {
   if (!m) return;
   (anahtarlar || []).forEach((k) => m.delete(k));
 }
+// SUNUCUNUN SİLDİĞİ ANA KAYIT tabandan çıkar (v1.744.221, plan geri al): kayıt ve alt satırları (atamalar) sunucuda tek işlemde silindi;
+// yazma katmanı ekrandan kalkan kaydı "silinecek" sanıp eski yoldan bir daha silmeye çalışmasın.
+function fisKesTabandanSil(tablo, eskiler) {
+  const sema = TABLO_SEMA[tablo];
+  if (!_sonHal[tablo]) return;
+  // Sürüm de unutulur (040 silinen ana kayıtla aynı kural): kimlik yeniden yazılırsa güncelleme değil ekleme gitsin.
+  (eskiler || []).forEach((k) => { if (k && k.id !== undefined) { _sonHal[tablo].delete(k.id); if (_surumler[tablo]) _surumler[tablo].delete(k.id); } });
+  ((sema && sema.cocuklar) || []).forEach((cocuk) => {
+    const m = _sonHal[`${tablo}::${cocuk.tablo}`];
+    if (!m) return;
+    (eskiler || []).forEach((k) => { if (k) cocuk.cikar(k).forEach((c) => m.delete(cocuk.anahtar(c))); });
+  });
+}
+// YALNIZ SUNUCUNUN YAZDIĞI KALEMLER tabana (v1.744.221): siparişin bütün kalemleri değil — öteki kalemlerde bekleyen (henüz gönderilmemiş)
+// yerel değişiklik varsa tabana "gitti" diye yazılıp kaybolmasın. Satır biçimi yazma katmanıyla aynı (`cikar`, sıra dahil).
+// YALNIZ PLAN ALANLARI (kapanış — bayat ekran): sunucu kalemde yalnız miktar + planlama bağını yazar. Taban satırı = ÖNCEKİ taban satırı
+// (sunucunun bu işlemden önceki hâli hakkındaki en iyi bilgimiz) + bu iki alan; bölünen yeni kalem = kaynağın önceki taban satırı + kimlik /
+// miktar / sıra, bağ boş, karşılanan 0. Ekranın bayat fiyat / notu tabana "sunucuda" diye yazılmaz; bu kalemde bekleyen kendi yerel
+// değişikliğimiz de (tabandan farklı kaldığı için) olağan yoldan gönderilmeye devam eder. Önceki taban yoksa eski davranış (yeni satırın tamamı).
+function fisKesKalemTabaniKur(eskiSiparisler, yeniSiparisler, idler, kaynaklar) {
+  const m = _sonHal["siparisler::siparis_kalemleri"];
+  if (!m) return;
+  const cocuk = TABLO_SEMA.siparisler.cocuklar[0];
+  const kume = new Set(idler || []);
+  const onceki = new Map();
+  (eskiSiparisler || []).forEach((s) => { if (s) cocuk.cikar(s).forEach((c) => { const a = cocuk.anahtar(c); if (m.has(a)) onceki.set(a, m.get(a)); }); });
+  [...kume].forEach((a) => { if (m.has(a) && !onceki.has(a)) onceki.set(a, m.get(a)); });
+  Object.values(kaynaklar || {}).forEach((a) => { if (m.has(a) && !onceki.has(a)) onceki.set(a, m.get(a)); });
+  (eskiSiparisler || []).forEach((s) => { if (s) cocuk.cikar(s).forEach((c) => { if (kume.has(cocuk.anahtar(c))) m.delete(cocuk.anahtar(c)); }); });
+  (yeniSiparisler || []).forEach((s) => {
+    if (!s) return;
+    cocuk.cikar(s).forEach((c) => {
+      const a = cocuk.anahtar(c);
+      if (!kume.has(a)) return;
+      const kendi = onceki.get(a);
+      const kaynak = !kendi && kaynaklar && kaynaklar[a] ? onceki.get(kaynaklar[a]) : null;
+      if (kendi) { m.set(a, JSON.stringify({ ...JSON.parse(kendi), miktar: c.miktar, planlama: c.planlama })); return; }
+      if (kaynak) { m.set(a, JSON.stringify({ ...JSON.parse(kaynak), id: a, __k: a, miktar: c.miktar, karsilanan: 0, planlama: c.planlama, sira: c.sira })); return; }
+      m.set(a, JSON.stringify({ ...c, __k: a, id: a }));
+    });
+  });
+}
+
+// ================= PLAN KAYDI — TEK SUNUCU İŞLEMİ (v1.744.221, stok-v2/guvenlik/174-plan-kaydi-uygula.sql) =================
+// Kullanıcı (6 Aralık): "Emir, sipariş kalem bağı ve rezervasyon birlikte yazılsın; biri reddedilirse hiçbiri yazılmasın. Yanıt kaybında
+// aynı istek çift emir oluşturmasın. İki cihaz aynı miktarı eşzamanlı planlayamasın… Gerekli sunucu paketi yoksa işlem açık nedenle dursun;
+// sessizce eski parçalı yola dönmesin."
+// Bulut açıkken (supabaseAcikMi) üretim planlama `uretim_planla`, plan geri alma (üretim silme) `uretim_plan_geri_al` ile TEK işlemde yazılır;
+// önce sunucu, sonra ekran (fis_kes deseni). Numara sunucudan gelir: yük yer tutucu (`«URT1»`…) taşır, yanıt `numaralar` haritasıdır.
+// Ağ düşüp yeniden gönderilen istek aynı kimlikle gider (030 yeniden deneme) — sunucu ilk sonucu döner, ikinci emir açılmaz.
+// İşlev sunucuda yoksa (paket kurulmamış) ya da reddederse HİÇBİR şey yazılmaz ve neden söylenir; eski üç ayrı yazmaya dönülmez.
+// Bulutsuz yerel kip (sunucu yok — kurulum öncesi, senaryolar) bugünkü yoldan: tek kayıt yeri cihaz.
+const PLAN_YER = (i) => `«URT${i + 1}»`;
+// Saf: nesnedeki bütün yer tutucuları sunucunun verdiği numaralarla değiştirir (`«URT1»` `«URT10»`un öneki değil: kapanış işareti var).
+function planYerTutucuDoldur(x, numaralar) {
+  if (x === undefined || x === null) return x;
+  let metin = JSON.stringify(x);
+  Object.keys(numaralar || {}).forEach((yer) => { metin = metin.split(yer).join(String(numaralar[yer])); });
+  return JSON.parse(metin);
+}
+// Saf: kalemin sunucuya giden ÖNCEKİ hâli — sunucu kilit altında aynısını bulamazsa (başka cihaz değiştirdi) reddeder (KR131).
+function planKalemOncesi(k) {
+  const ref = k && k.planlama && typeof k.planlama === "object" ? (k.planlama.referansNo || null) : null;
+  return { id: k.id, miktar: Number(k.miktar) || 0, karsilanan: Number(k.karsilanan) || 0, referansNo: ref ? String(ref) : null };
+}
+// Saf: iki sipariş listesi arasında değişen / silinen / eklenen kalemler (sipariş başına). Döner: { kalemOnce, kalemSatirlari, kalemSil,
+// idler, eskiSiparisler, yeniSiparisler } — satırlar yazma katmanının biçiminde (035 `cikar`, sıra dahil).
+function planKalemFarki(eskiler, yeniler) {
+  const cocuk = TABLO_SEMA.siparisler.cocuklar[0];
+  const kalemOnce = [];
+  const kalemSatirlari = [];
+  const kalemSil = [];
+  const idler = [];
+  const eskiSiparisler = [];
+  const yeniSiparisler = [];
+  (yeniler || []).forEach((y) => {
+    const e = (eskiler || []).find((s) => s.id === y.id);
+    if (!e || e === y) return;
+    const eskiSatir = new Map(cocuk.cikar(e).map((c) => [c.id, JSON.stringify(c)]));
+    const yeniSatir = cocuk.cikar(y);
+    const yeniIdler = new Set(yeniSatir.map((c) => c.id));
+    let degisti = false;
+    yeniSatir.forEach((c) => {
+      if (eskiSatir.get(c.id) === JSON.stringify(c)) return;
+      degisti = true;
+      kalemSatirlari.push(c);
+      idler.push(c.id);
+      const ek = (e.kalemler || []).find((k) => k.id === c.id);
+      if (ek) kalemOnce.push(planKalemOncesi(ek));
+    });
+    (e.kalemler || []).forEach((k) => {
+      if (yeniIdler.has(k.id)) return;
+      degisti = true;
+      kalemSil.push(k.id);
+      idler.push(k.id);
+      kalemOnce.push(planKalemOncesi(k));
+    });
+    if (degisti) { eskiSiparisler.push(e); yeniSiparisler.push(y); }
+  });
+  return { kalemOnce, kalemSatirlari, kalemSil, idler, eskiSiparisler, yeniSiparisler };
+}
+// Kalem değişikliğini GÜNCEL listeye uygular (saf): yalnız `idler`deki kalemler değişir / silinir / eklenir; bekleme sırasında başka
+// kalemlere gelmiş değişiklikler ezilmez. Yeni (bölünen) kalem, hedef listede kendinden önceki kalemin hemen ardına girer.
+// YALNIZ PLAN ALANLARI (kapanış — bayat ekran): var olan kalemde yalnız miktar + planlama hedeften gelir, öteki alanlar GÜNCEL kalemden
+// (bekleme sırasında gelmiş fiyat / not değişikliği ezilmez); bölünen yeni kalem güncel kaynağın kopyası (kimlik, miktar, bağ hedeften).
+function planKalemleriUygula(guncel, hedef, idler, kaynaklar) {
+  const guncelMap = new Map((guncel || []).map((k) => [k.id, k]));
+  const kur = (y) => {
+    const g = guncelMap.get(y.id);
+    if (g) return { ...g, miktar: y.miktar, planlama: y.planlama === undefined ? null : y.planlama };
+    const kay = kaynaklar && kaynaklar[y.id] ? guncelMap.get(kaynaklar[y.id]) : null;
+    return kay ? { ...kay, id: y.id, miktar: y.miktar, karsilanan: 0, planlama: y.planlama === undefined ? null : y.planlama } : y;
+  };
+  const kume = new Set(idler || []);
+  const hedefMap = new Map((hedef || []).map((k) => [k.id, k]));
+  const guncelIdler = new Set((guncel || []).map((k) => k.id));
+  const konan = new Set();
+  const sonuc = [];
+  (guncel || []).forEach((k) => {
+    if (!kume.has(k.id)) { sonuc.push(k); return; }
+    const y = hedefMap.get(k.id);
+    if (y) { sonuc.push(kur(y)); konan.add(k.id); }
+    const i = (hedef || []).findIndex((x) => x.id === k.id);
+    if (i < 0) return;
+    for (let j = i + 1; j < hedef.length && !guncelIdler.has(hedef[j].id); j++) {
+      if (kume.has(hedef[j].id) && !konan.has(hedef[j].id)) { sonuc.push(kur(hedef[j])); konan.add(hedef[j].id); }
+    }
+  });
+  (hedef || []).forEach((k) => { if (kume.has(k.id) && !konan.has(k.id) && !guncelIdler.has(k.id)) { sonuc.push(kur(k)); konan.add(k.id); } });
+  return sonuc;
+}
+// Ret / hata iletisi (saf). Paket yoksa ve bağlantı yoksa ayrı, açık metin; ağ düşüşünde sonucun BİLİNMEDİĞİ söylenir (sunucu yazmış olabilir).
+function planKaydiHataMetni(e, islem) {
+  const m = String((e && e.message) || e || "bilinmeyen hata");
+  if (/PGRST202|Could not find the function|Supabase 404/.test(m)) {
+    return `${islem} yapılmadı — sunucuda plan kaydı paketi (174: uretim_planla / uretim_plan_geri_al) kurulu değil. Planlama yalnız bu tek `
+      + "işlemli yoldan kaydedilir; hiçbir şey yazılmadı. Yöneticinize bildirin.";
+  }
+  if (e && e.yazmaKapisi) return `${islem} yapılmadı — ${m.slice(0, 200)}. Hiçbir şey yazılmadı.`;
+  // Ağ düşüşü ya da ağ geçidi hatası (502/503/504: istek sunucuya ulaşmış, işlem yapılmış olabilir) → sonuç BİLİNMİYOR (bağımsız inceleme 11).
+  if ((e && e.agHatasi) || /Supabase 50[234]\b/.test(m)) {
+    return `${islem}: sunucuya ulaşılamadı, sonuç BİLİNMİYOR (istek sunucuya ulaşmış olabilir). Sayfayı yenileyip siparişin Planlanmış `
+      + "listesine bakın; aynı kalem ikinci kez planlanamaz, çift emir oluşmaz.";
+  }
+  return `${islem} yapılmadı — ${m.slice(0, 240)}. Hiçbir kayıt değişmedi.`;
+}
+async function uretimPlanlaGonder(yuk) {
+  const r = await supabaseIstek("rpc/uretim_planla", { method: "POST", body: JSON.stringify({ p: { ...yuk, istemci: fisIstemciBilgisi() } }) });
+  if (!r || !r.numaralar || typeof r.numaralar !== "object") throw new Error("Sunucu üretim numarası döndürmedi");
+  return r;
+}
+async function uretimPlanGeriAlGonder(yuk) {
+  const r = await supabaseIstek("rpc/uretim_plan_geri_al", { method: "POST", body: JSON.stringify({ p: { ...yuk, istemci: fisIstemciBilgisi() } }) });
+  if (!r || (r.silindi !== true && r.zatenYok !== true)) throw new Error("Sunucu plan geri alma sonucunu döndürmedi");
+  return r;
+}
+
 // Geri alınan / silinen satırlardan SUNUCU FİŞİNE bağlı olanlar (saf): üretim satırı sunucu fişindeyse `uretimFisAdi` taşır
 // (079-uretim-teslim), numarası `fisNo`dadır. Döner: iptal edilecek fiş numaraları + satır kimlikleri.
 function uretimSunucuFisSatirlari(stokKayitlari, cariKayitlari) {

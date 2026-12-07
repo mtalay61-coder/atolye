@@ -122,14 +122,34 @@ async function uygulamaAc(tohum = {}, { hataYaz = true, onceRota = null, tarayic
   // REÇETE PAKETİ SÜRÜMÜ (v1.744.60, 030 `recetePaketiDenetle`): sahte sunucu paketin kurulu olduğu sunucuyu taklit eder (gerçek köprü kullanan
   // sınamalarda bu rota köprüden ÖNCE kaydedildiği için istek gerçek veritabanına gider).
   await sayfa.route("**/rest/v1/rpc/rct_surum**", (r) => r.fulfill({ status: 200, contentType: "application/json", body: "9" }));
+  // PLAN KAYDI PAKETİ (v1.744.221, 174 uretim_planla / uretim_plan_geri_al): bulut açıkken planlama ve plan geri alma YALNIZ bu tek işlemli
+  // yoldan kaydedilir (paket yoksa iş durur). Ağsız senaryolar planlama akışını ölçer — sunucu kurallarını değil (onlar gerçek PostgreSQL'de:
+  // inceleme/plan-kaydi-sina.js, ekran: inceleme/plan-kaydi-ekran.js) — bu yüzden sahte sunucu paketin KABUL yanıtını verir: numara, yerel
+  // kuralla aynı biçimde noTaban + 1, + 2 … (yer tutucu sırasıyla). Gerçek köprü kullanan sınamalarda köprü bu rotadan SONRA kaydedilir, önce o denenir.
+  await sayfa.route("**/rest/v1/rpc/uretim_planla**", (r) => {
+    const p = (JSON.parse(r.request().postData() || "{}").p) || {};
+    const yerler = [...new Set((JSON.stringify(p.uretim || []).match(/«URT\d+»/g) || []))].sort((a, b) => Number(a.slice(4, -1)) - Number(b.slice(4, -1)));
+    const taban = Number(p.noTaban) || 0;
+    const numaralar = Object.fromEntries(yerler.map((y, i) => [y, String(taban + i + 1)]));
+    return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ zatenVar: false, numaralar, uretimIdler: (p.uretim || []).map((u) => u.id),
+      kalemler: (p.kalemSatirlari || []).map((k) => ({ id: k.id, karsilanan: Number(k.karsilanan) || 0 })) }) });
+  });
+  await sayfa.route("**/rest/v1/rpc/uretim_plan_geri_al**", (r) => {
+    const p = (JSON.parse(r.request().postData() || "{}").p) || {};
+    return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ silindi: true, zatenVar: false, uretimNo: p.uretimNo || null, rezSilinen: [], fisler: [],
+      kalemler: (p.kalemSatirlari || []).map((k) => ({ id: k.id, karsilanan: Number(k.karsilanan) || 0 })) }) });
+  });
   if (onceRota) await onceRota(sayfa);
   // v2 AYAR SATIRI (v1.730.1, 045 `v2AyarlariniOku`): gerçek Supabase'de `stk_ayar` ya vardır ya 404 döner (v2 kurulmamış). Sahte
   // sunucu bilmiyorsa "kurulmamış" yanıtı verilir — istek düşerse uygulama ayarı "bilinmiyor" sayıp bütün yazmaları bekletirdi.
   // onceRota'dan SONRA kaydedilir: Playwright son kaydedilen rotayı önce dener.
   // `stkAyar` (v1.732.0): v2 / fiş defteri kurulu bir sunucuyu taklit eden senaryo ayar satırını verir.
   // `stkAyarHata` (v1.742.3): sunucu ayarı OKUNAMIYOR (ağ hatası) — uygulama "ayar bilinmiyor" durumunda kalır.
-  await sayfa.route("**/rest/v1/stk_ayar**", (r) => (stkAyarHata ? r.abort() : stkAyar
-    ? r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify([stkAyar]) })
+  // `stkAyar` İŞLEV olabilir (6 Aralık, yayın öncesi madde 1): gerçek PG köprüsüyle açılan ekran (ekran/ortak-ekran.js) satırı HER
+  // istekte veritabanından okur. Önce açılıştaki anlık görüntü dönüyordu — oturum açıkken 178 kurulup geri alınınca uygulamanın
+  // `rezKorumaKuruluMu` okuması bayat değeri görüyordu (G5 / G7 yanlış sonuç; gerçek sunucuda bu okuma canlıdır).
+  await sayfa.route("**/rest/v1/stk_ayar**", async (r) => (stkAyarHata ? r.abort() : stkAyar
+    ? r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify([typeof stkAyar === "function" ? await stkAyar() : stkAyar]) })
     : r.fulfill({ status: 404, contentType: "application/json",
       body: JSON.stringify({ code: "PGRST205", message: "Could not find the table 'public.stk_ayar' in the schema cache" }) })));
   // HTTPS KÖKENİ (17 Kasım, v1.744.24): `adres` TEST_KOK altındaysa test.html bu adresten sunulur. file:// kökeninde

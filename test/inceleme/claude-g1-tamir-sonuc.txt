@@ -1,0 +1,85 @@
+# SONRA — aday 1.744.274 (teslim / iptal / gerial)
+
+■ SENARYO teslim
+plan 6: 2 beden kutusu dolduruldu (6/0), Onayla
+İşi Ver 6: İşi Ver tıklandı
+ÖLÇÜLDÜ [teslim] işi verildi: {"asama":"Planlandı","kapandi":false,"ilerleme":["Üretim:açık"],"acikTamir":0,"acikTamirCift":0,"mamul":0,"deri":20,"iscilik":0,"butunluk":[0,0,0,0,0,0,0,0]}
+teslim SAĞLAM 5 / TAMİR 1: Teslim Al tıklandı
+  ileti: ÜRT-261207001 · 10001: Üretim teslim alındı — sağlam çiftler mamul stoğa eklendi; 1 çift tamirde — emir tamir teslim alınınca tamamlanır — 1 çift TAMİRE gönderildi (Üretim). — rezervasyon kapandı: 10001
+ÖLÇÜLDÜ [teslim] teslim 5 + tamir 1: {"asama":"Üretim","kapandi":false,"ilerleme":["Üretim:açık"],"acikTamir":1,"acikTamirCift":1,"mamul":5,"deri":17,"iscilik":30,"butunluk":[0,0,0,0,0,0,0,0]}
+PASS [teslim] teslim 5/1: açık tamir işi 1 (1 çift): [1,1]
+PASS [teslim] teslim 5/1: aşama "Tamamlandı" DEĞİL ve üretim kapanmış sayılmıyor (açık tamir var): [true,false]
+PASS [teslim] teslim 5/1: üretim kartında "Tamamlandı" yazmıyor: false
+PASS [teslim] teslim 5/1: mamul +5 (yalnız sağlam), bütünlük temiz: [5,[0,0,0,0,0,0,0,0]]
+ÖLÇÜLDÜ [teslim] teslim 5/1: işçilik farkı: 30
+tamir teslimi SAĞLAM 1: Teslim Al tıklandı
+  ileti: ÜRT-261207002 · 10001 tüm prosesler tamamlandı — mamul stoğa eklendi
+ÖLÇÜLDÜ [teslim] tamir teslim alındı: {"asama":"Tamamlandı","kapandi":true,"ilerleme":["Üretim:tamam"],"acikTamir":0,"acikTamirCift":0,"mamul":6,"deri":17,"iscilik":30,"butunluk":[0,0,0,0,0,0,0,0]}
+PASS [teslim] tamir teslimi: açık tamir 0, emir "Tamamlandı", üretim kapandı: [0,"Tamamlandı",true]
+PASS [teslim] tamir teslimi: mamul +1 (tamirden dönen sağlam), bütünlük temiz: [1,[0,0,0,0,0,0,0,0]]
+ÖLÇÜLDÜ [teslim] tamir teslimi: işçilik farkı: 0
+STOK-ISCILIK [teslim] [[0,20,0],[5,17,30],[6,17,30]]
+
+■ SENARYO iptal
+plan 6: 2 beden kutusu dolduruldu (6/0), Onayla
+İşi Ver 6: İşi Ver tıklandı
+ÖLÇÜLDÜ [iptal] işi verildi: {"asama":"Planlandı","kapandi":false,"ilerleme":["Üretim:açık"],"acikTamir":0,"acikTamirCift":0,"mamul":0,"deri":20,"iscilik":0,"butunluk":[0,0,0,0,0,0,0,0]}
+teslim SAĞLAM 5 / TAMİR 1: Teslim Al tıklandı
+  ileti: ÜRT-261207001 · 10001: Üretim teslim alındı — sağlam çiftler mamul stoğa eklendi; 1 çift tamirde — emir tamir teslim alınınca tamamlanır — 1 çift TAMİRE gönderildi (Üretim). — rezervasyon kapandı: 10001
+ÖLÇÜLDÜ [iptal] teslim 5 + tamir 1: {"asama":"Üretim","kapandi":false,"ilerleme":["Üretim:açık"],"acikTamir":1,"acikTamirCift":1,"mamul":5,"deri":17,"iscilik":30,"butunluk":[0,0,0,0,0,0,0,0]}
+PASS [iptal] teslim 5/1: açık tamir işi 1 (1 çift): [1,1]
+PASS [iptal] teslim 5/1: aşama "Tamamlandı" DEĞİL ve üretim kapanmış sayılmıyor (açık tamir var): [true,false]
+PASS [iptal] teslim 5/1: üretim kartında "Tamamlandı" yazmıyor: false
+PASS [iptal] teslim 5/1: mamul +5 (yalnız sağlam), bütünlük temiz: [5,[0,0,0,0,0,0,0,0]]
+ÖLÇÜLDÜ [iptal] teslim 5/1: işçilik farkı: 30
+tamir işini geri al: Geri Al tıklandı (1 düğme vardı)
+  ileti: "Üretim" için 1 adetlik tamir işi geri alındı — 10001 tamamlandı (açık iş kalmadı)
+ÖLÇÜLDÜ [iptal] tamir işi geri alındı: {"asama":"Tamamlandı","kapandi":true,"ilerleme":["Üretim:tamam"],"acikTamir":0,"acikTamirCift":0,"mamul":5,"deri":17,"iscilik":30,"butunluk":[0,0,0,0,0,0,0,0]}
+PASS [iptal] tamir iptali: açık tamir 0: 0
+PASS [iptal] tamir iptali: stok ve işçilik DEĞİŞMEDİ (geri alınan işin hareketi yoktu): [0,0,0,[0,0,0,0,0,0,0,0]]
+PASS [iptal] tamir iptali: açık iş kalmadı → adım tamam, emir "Tamamlandı", üretim kapandı: [["Üretim:tamam"],"Tamamlandı",true]
+STOK-ISCILIK [iptal] [[0,20,0],[5,17,30],[5,17,30]]
+
+■ SENARYO gerial
+plan 6: 2 beden kutusu dolduruldu (6/0), Onayla
+İşi Ver 6: İşi Ver tıklandı
+ÖLÇÜLDÜ [gerial] işi verildi: {"asama":"Planlandı","kapandi":false,"ilerleme":["Üretim:açık"],"acikTamir":0,"acikTamirCift":0,"mamul":0,"deri":20,"iscilik":0,"butunluk":[0,0,0,0,0,0,0,0]}
+teslim SAĞLAM 5 / TAMİR 1: Teslim Al tıklandı
+  ileti: ÜRT-261207001 · 10001: Üretim teslim alındı — sağlam çiftler mamul stoğa eklendi; 1 çift tamirde — emir tamir teslim alınınca tamamlanır — 1 çift TAMİRE gönderildi (Üretim). — rezervasyon kapandı: 10001
+ÖLÇÜLDÜ [gerial] teslim 5 + tamir 1: {"asama":"Üretim","kapandi":false,"ilerleme":["Üretim:açık"],"acikTamir":1,"acikTamirCift":1,"mamul":5,"deri":17,"iscilik":30,"butunluk":[0,0,0,0,0,0,0,0]}
+PASS [gerial] teslim 5/1: açık tamir işi 1 (1 çift): [1,1]
+PASS [gerial] teslim 5/1: aşama "Tamamlandı" DEĞİL ve üretim kapanmış sayılmıyor (açık tamir var): [true,false]
+PASS [gerial] teslim 5/1: üretim kartında "Tamamlandı" yazmıyor: false
+PASS [gerial] teslim 5/1: mamul +5 (yalnız sağlam), bütünlük temiz: [5,[0,0,0,0,0,0,0,0]]
+ÖLÇÜLDÜ [gerial] teslim 5/1: işçilik farkı: 30
+ilk teslimi geri al: Geri Al tıklandı (1 düğme vardı)
+  ileti: "Üretim" için 6 adetlik teslim alma işlemi geri alındı — hammadde ve işçilik geri alındı · rezervasyon payları serbest bırakıldı ‖ "Üretim" için 6 adetlik atama geri alındı
+ÖLÇÜLDÜ [gerial] teslim geri alındı: {"asama":"Üretim","kapandi":false,"ilerleme":["Üretim:açık"],"acikTamir":0,"acikTamirCift":0,"mamul":0,"deri":20,"iscilik":0,"butunluk":[0,0,0,0,0,0,0,0]}
+PASS [gerial] teslim geri alındı: doğan tamir işi de kalktı (açık tamir 0): 0
+PASS [gerial] teslim geri alındı: emir "Tamamlandı" değil, üretim kapalı sayılmıyor: [true,false]
+PASS [gerial] teslim geri alındı: mamul / deri / işçilik İŞİ VER anına döndü, bütünlük temiz: [0,20,0,[0,0,0,0,0,0,0,0]]
+STOK-ISCILIK [gerial] [[0,20,0],[5,17,30],[0,20,0]]
+TOTAL 20 PASS 0 FAIL
+
+# iptal yeniden (onay tıklaması yalnız açık pencerede — test düzeltmesi)
+
+■ SENARYO iptal
+plan 6: 2 beden kutusu dolduruldu (6/0), Onayla
+İşi Ver 6: İşi Ver tıklandı
+ÖLÇÜLDÜ [iptal] işi verildi: {"asama":"Planlandı","kapandi":false,"ilerleme":["Üretim:açık"],"acikTamir":0,"acikTamirCift":0,"mamul":0,"deri":20,"iscilik":0,"butunluk":[0,0,0,0,0,0,0,0]}
+teslim SAĞLAM 5 / TAMİR 1: Teslim Al tıklandı
+  ileti: ÜRT-261207001 · 10001: Üretim teslim alındı — sağlam çiftler mamul stoğa eklendi; 1 çift tamirde — emir tamir teslim alınınca tamamlanır — 1 çift TAMİRE gönderildi (Üretim). — rezervasyon kapandı: 10001
+ÖLÇÜLDÜ [iptal] teslim 5 + tamir 1: {"asama":"Üretim","kapandi":false,"ilerleme":["Üretim:açık"],"acikTamir":1,"acikTamirCift":1,"mamul":5,"deri":17,"iscilik":30,"butunluk":[0,0,0,0,0,0,0,0]}
+PASS [iptal] teslim 5/1: açık tamir işi 1 (1 çift): [1,1]
+PASS [iptal] teslim 5/1: aşama "Tamamlandı" DEĞİL ve üretim kapanmış sayılmıyor (açık tamir var): [true,false]
+PASS [iptal] teslim 5/1: üretim kartında "Tamamlandı" yazmıyor: false
+PASS [iptal] teslim 5/1: mamul +5 (yalnız sağlam), bütünlük temiz: [5,[0,0,0,0,0,0,0,0]]
+ÖLÇÜLDÜ [iptal] teslim 5/1: işçilik farkı: 30
+tamir işini geri al: Geri Al tıklandı (1 düğme vardı)
+  ileti: "Üretim" için 1 adetlik tamir işi geri alındı — 10001 tamamlandı (açık iş kalmadı)
+ÖLÇÜLDÜ [iptal] tamir işi geri alındı: {"asama":"Tamamlandı","kapandi":true,"ilerleme":["Üretim:tamam"],"acikTamir":0,"acikTamirCift":0,"mamul":5,"deri":17,"iscilik":30,"butunluk":[0,0,0,0,0,0,0,0]}
+PASS [iptal] tamir iptali: açık tamir 0: 0
+PASS [iptal] tamir iptali: stok ve işçilik DEĞİŞMEDİ (geri alınan işin hareketi yoktu): [0,0,0,[0,0,0,0,0,0,0,0]]
+PASS [iptal] tamir iptali: açık iş kalmadı → adım tamam, emir "Tamamlandı", üretim kapandı: [["Üretim:tamam"],"Tamamlandı",true]
+STOK-ISCILIK [iptal] [[0,20,0],[5,17,30],[5,17,30]]
+TOTAL 7 PASS 0 FAIL

@@ -1,0 +1,30 @@
+# teslim yolu, işleniyor-kayıp, test düzeltmesinden sonra (KAYITLI iletisi baştan teslim sırasında da sayılır)
+
+■ KİP isleniyor-kayip
+Planlama · plan 6: 2 beden kutusu dolduruldu (6/0), Onayla
+Uretim · İşi Ver 6: İşi Ver tıklandı
+PASS hazırlık [isleniyor-kayip] · bütünlük (fişsiz stok/cari/kasa, çift istek/stok/cari/kasa, eksi): [0,0,0,0,0,0,0,0]
+  Üretim teslimi [isleniyor-kayip] ekran adımı: Teslim Al tıklandı
+  Üretim teslimi [isleniyor-kayip] ağ: işlendi-yanıt-düştü 5 · ulaşmadı 3 · doğrulama okuması geçti 3 / düştü 0 · geçen gönderim 0
+  Üretim teslimi [isleniyor-kayip] tarayıcıya verilmeyen sunucu yanıtları: [ilk, uzun işlem] 200 {"rez":[{"id":"srez-mxcuxb8h-7vw8","renk":"Siyah","beden":"Standart"," | [yeniden gönderim] 200 {"rez":[{"id":"srez-mxcuxb8h-7vw8","renk":"Siyah","beden":"Standart"," | [yeniden gönderim] 200 {"rez":[{"id":"srez-mxcuxb8h-7vw8","renk":"Siyah","beden":"Standart"," | [yeniden gönderim] 200 {"rez":[{"id":"srez-mxcuxb8h-7vw8","renk":"Siyah","beden":"Standart"," | [yeniden gönderim] 200 {"rez":[{"id":"srez-mxcuxb8h-7vw8","renk":"Siyah","beden":"Standart","
+  Üretim teslimi [isleniyor-kayip] doğrulama okuması anı: [{"kayitli":0,"uyuyan":1,"yanit":"[]"},{"kayitli":0,"uyuyan":1,"yanit":"[]"},{"kayitli":0,"uyuyan":1,"yanit":"[]"}]
+  Üretim teslimi [isleniyor-kayip] ileti: Teslim: Sonuç doğrulanamadı; yeniden kayıt girmeyin. Bağlantı koptu; bu işlem kimliğiyle sunucuda henüz kayıt görünmüyor — istek ulaşmamış ya da hâlâ işleniyor olabilir — ve yeniden gönderim de yanıt almadı. Bağlantı gelince aynı kimlikle kontrol edilip sonuç bildirilecek. Aynı işlemi yeniden denerseniz aynı işlem kimliğiyle gönderilir; ikinci kayıt açılmaz. ‖ Başka cihazdan güncellendi: Stok, Cariler, Üretim, Rezervasyonlar
+ÖLÇÜLDÜ Üretim teslimi [isleniyor-kayip] yeni fişler (tür): ["Üretim"]
+ÖLÇÜLDÜ Üretim teslimi [isleniyor-kayip] gönderilen fiş istekleri (kimlik): ["fis-mxcuxs1m-d9do","fis-mxcuxs1m-d9do","fis-mxcuxs1m-d9do","fis-mxcuxs1m-d9do","fis-mxcuxs1m-d9do","fis-mxcuxs1m-d9do","fis-mxcuxs1m-d9do","fis-mxcuxs1m-d9do"]
+PASS Üretim teslimi [isleniyor-kayip]: ekranda "hiçbir değişiklik yapılmadı" YOK: false
+PASS Üretim teslimi [isleniyor-kayip]: "bulunamadı" "ulaşmadı" diye yorumlanmıyor: false
+PASS Üretim teslimi [isleniyor-kayip]: ileti "Sonuç doğrulanamadı; yeniden kayıt girmeyin": true
+PASS Üretim teslimi [isleniyor-kayip]: ileti aynı kimlikle yeniden denemenin ikinci kayıt açmadığını söylüyor: true
+PASS Üretim teslimi [isleniyor-kayip]: bütün gönderimler AYNI işlem kimliği: true
+PASS Üretim teslimi [isleniyor-kayip]: ertelenmiş doğrulama listesinde bu işlem: 1
+PASS Üretim teslimi [işleniyor-kayıp]: okumalar ilk işlem sürerken boş döndü: [true,true]
+PASS Üretim teslimi [işleniyor-kayıp]: sunucuda TAM BİR Üretim fişi (ilk işlem): [["Üretim","fis-mxcuxs1m-d9do"]]
+  Üretim teslimi [isleniyor-kayip] bağlantı geldi, kullanıcı baştan teslim eder: form kapalı, baştan: Teslim Al tıklandı
+ÖLÇÜLDÜ Üretim teslimi [isleniyor-kayip] üretim fişleri (kimlik / atama / mamul girişi): [{"istek":"fis-mxcuxs1m-d9do","atama":"10001-Üretim","giris":3},{"istek":"fis-mxcuyjzi-voxl","atama":"10001-Üretim-2","giris":3}]
+PASS Üretim teslimi [isleniyor-kayip]: ilk teslim tek fiş (ilk kimlik), her fiş ayrı atama, toplam mamul girişi ≤ verilen 6: [1,true,true]
+  Üretim teslimi [isleniyor-kayip] baştan teslim sırasındaki iletiler: Bağlantı kopmadan önce gönderilen işlem sunucuda KAYITLI: Üretim · 15 → fiş ÜRT-261207001. Yeniden girmeyin. ‖ ÜRT-261207002 · 10001 tüm prosesler tamamlandı — mamul stoğa eklendi
+  Üretim teslimi [isleniyor-kayip] bağlantı geldikten sonra: Bağlantı kopmadan önce gönderilen işlem sunucuda KAYITLI: Üretim · 15 → fiş ÜRT-261207001. Yeniden girmeyin. ‖ ÜRT-261207002 · 10001 tüm prosesler tamamlandı — mamul stoğa eklendi
+PASS Üretim teslimi [isleniyor-kayip]: ilk işlem için "sunucuda KAYITLI" bildirildi, ertelenmiş liste boşaldı: [true,[]]
+PASS Üretim teslimi [isleniyor-kayip] · bütünlük (fişsiz stok/cari/kasa, çift istek/stok/cari/kasa, eksi): [0,0,0,0,0,0,0,0]
+ÖLÇÜLDÜ [isleniyor-kayip] son fiş listesi (tür): ["Sayım","Üretim","Üretim"]
+TOTAL 12 PASS 0 FAIL

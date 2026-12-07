@@ -1,0 +1,151 @@
+{
+  "commit": "8adba62c091ba38d183f38cfbc3dc617b23bdbad",
+  "pass": 44,
+  "fail": 0,
+  "events": [
+    {
+      "user": "Planlama",
+      "step": "plan 6 pairs",
+      "start": "2026-12-06T19:19:30.248Z",
+      "end": "2026-12-06T19:19:37.687Z",
+      "result": "2 beden kutusu dolduruldu (6/0), Onayla"
+    },
+    {
+      "user": "Uretim",
+      "step": "give6",
+      "start": "2026-12-06T19:19:37.737Z",
+      "end": "2026-12-06T19:19:50.546Z",
+      "result": "İşi Ver tıklandı"
+    },
+    {
+      "user": "Uretim",
+      "step": "partial4 response lost",
+      "start": "2026-12-06T19:19:50.577Z",
+      "end": "2026-12-06T19:20:05.150Z",
+      "result": "Teslim Al tıklandı"
+    },
+    {
+      "user": "Uretim",
+      "step": "final2",
+      "start": "2026-12-06T19:20:05.181Z",
+      "end": "2026-12-06T19:20:19.832Z",
+      "result": "Teslim Al tıklandı"
+    },
+    {
+      "user": "Muhasebe",
+      "step": "receive300",
+      "start": "2026-12-06T19:20:32.860Z",
+      "end": "2026-12-06T19:20:40.749Z",
+      "result": "tutar 300, hesap kasa:kasa-1, Kaydet"
+    },
+    {
+      "user": "Satis",
+      "step": "ship4",
+      "start": "2026-12-06T19:20:32.859Z",
+      "end": "2026-12-06T19:20:44.408Z",
+      "result": "fiş eklenince kutular [40=10 41=6] toplam 16 çift → girildi 40=4, 41 çıkar (×): true → kutular [40=4] · ekranda toplam \"4 çift\" · sayaç \"1 kalem\""
+    },
+    {
+      "user": "Planlama",
+      "step": "race-plan41",
+      "start": "2026-12-06T19:20:57.313Z",
+      "end": "2026-12-06T19:21:04.723Z",
+      "result": "2 beden kutusu dolduruldu (0/6), Onayla"
+    },
+    {
+      "user": "Satis",
+      "step": "race-plan41",
+      "start": "2026-12-06T19:20:57.314Z",
+      "end": "2026-12-06T19:21:04.723Z",
+      "result": "2 beden kutusu dolduruldu (0/6), Onayla"
+    },
+    {
+      "user": "Uretim",
+      "step": "give second order6",
+      "start": "2026-12-06T19:21:04.755Z",
+      "end": "2026-12-06T19:21:17.438Z",
+      "result": "İşi Ver tıklandı"
+    },
+    {
+      "user": "Uretim",
+      "step": "deliver3 response suspended",
+      "start": "2026-12-06T19:21:17.439Z",
+      "end": "2026-12-06T19:21:29.065Z",
+      "result": "Teslim Al tıklandı"
+    },
+    {
+      "user": "Uretim",
+      "step": "final3 after reopening",
+      "start": "2026-12-06T19:21:48.803Z",
+      "end": "2026-12-06T19:22:02.131Z",
+      "result": "Teslim Al tıklandı"
+    },
+    {
+      "user": "Muhasebe",
+      "step": "network disconnected receive50",
+      "start": "2026-12-06T19:22:07.156Z",
+      "end": "2026-12-06T19:22:15.020Z",
+      "result": "tutar 50, hesap kasa:kasa-1, Kaydet"
+    },
+    {
+      "user": "Muhasebe",
+      "step": "network recovered receive50",
+      "start": "2026-12-06T19:22:19.766Z",
+      "end": "2026-12-06T19:22:27.816Z",
+      "result": "tutar 50, hesap kasa:kasa-1, Kaydet"
+    }
+  ],
+  "state": {
+    "sip": 16,
+    "plan": 12,
+    "kars": 4,
+    "kalem_say": 3,
+    "kalemler": "kl-inc-40:6/4→10001 kalem-mxc86rrw-6a2a:4/0 kl-inc-41:6/0→10002",
+    "emir_say": 2,
+    "emir": 12,
+    "tamam": 12,
+    "ustada": 0,
+    "emir_durum": "10001:Tamamlandı,10002:Tamamlandı",
+    "tum_emir": 2,
+    "rez": 6,
+    "rez_tuk": 6,
+    "rez_say": 2,
+    "deri": 14,
+    "mamul": 8,
+    "mamul_beden": "40:2 41:6",
+    "deri_ayr": 0,
+    "mamul_ayr": 0,
+    "deri_acilis": 20,
+    "tuketim": -6,
+    "deri_diger": 0,
+    "giris": 12,
+    "sevk": -4,
+    "mamul_diger": 0,
+    "sevk_bagli": 4,
+    "fissiz_stok": 0,
+    "fis_yok_stok": 0,
+    "eksi": 0,
+    "kirpma": 0,
+    "iscilik": 60,
+    "iscilik_say": 4,
+    "musteri": 50,
+    "musteri_borc": 400,
+    "musteri_alacak": 350,
+    "tahsilat": 350,
+    "fissiz_cari": 0,
+    "fissiz_kasa": 0,
+    "kasa": 350,
+    "kasa_say": 2,
+    "kasa_yon": "Giriş",
+    "cift_istek": 0,
+    "cift_stok": 0,
+    "cift_cari": 0,
+    "cift_kasa": 0,
+    "fis_say": 8,
+    "fis_iptal": 0,
+    "fisler": "SF-261206001(Satış,400) TH-261206001(Tahsilat,300) TH-261206002(Tahsilat,50) ÜRT-261206001(Üretim,20) ÜRT-261206002(Üretim,10) ÜRT-261206003(Üretim,15) ÜRT-261206004(Üretim,15)",
+    "sf_tutar": 400,
+    "sf_cari": 400,
+    "sip_durum": "Kısmi Teslim"
+  }
+}

@@ -1,0 +1,79 @@
+# claude-dort-ek.js — istemci 1.744.283 · commit 92c4ad6 (92c4ad683d7522d9c96c942db3c862d55fa714dc) · aday HTML sha256 2f6017e59af6b2b277d38c9de67c84bd3ce462be105fba62d61413de536f95f3 · 7 Aralık, yirminci düzen
+PASS dört ayrı tarayıcı bağlamı, dördü de Kullanıcı rolünde: [4,true]
+PASS hiçbir oturum istemcide Yönetici'ye yükseltilmedi: false
+ÖLÇÜLDÜ açılış şeridi (Satis): "Buluta gönderilemeyen kayıt var: Cari kartları — inceleme gerekiyor (kendiliğinden denenmez)"
+ÖLÇÜLDÜ açılış şeridi (Planlama): "Buluta gönderilemeyen kayıt var: Cari kartları — inceleme gerekiyor (kendiliğinden denenmez)"
+ÖLÇÜLDÜ açılış şeridi (Uretim): "Buluta gönderilemeyen kayıt var: Cari kartları — inceleme gerekiyor (kendiliğinden denenmez)"
+ÖLÇÜLDÜ açılış şeridi (Muhasebe): "Buluta gönderilemeyen kayıt var: Tanımlar — inceleme gerekiyor (kendiliğinden denenmez)"
+Planlama · plan 6: 2 beden kutusu dolduruldu (6/0), Onayla
+Uretim · İşi Ver 6: İşi Ver tıklandı
+PASS plan 6 / rezervasyon 3 / ustada 6: [6,3,6]
+Uretim · teslim sağlam 4 / tamir 1 / hurda 1: Teslim Al tıklandı
+  ileti: İşçilik gider kartları açılıp proseslere bağlandı (Finans › Gelir / Gider) ‖ ÜRT-261207001 · 10001: Üretim teslim alındı — sağlam çiftler mamul stoğa eklendi; 1 çift tamirde — emir tamir teslim alınınca tamamlanır — ⚠ 1 çift HURDA (ücret ödenmedi, harcanan hammadde kayıp). Siparişi tamamlamak içi
+PASS tamir/hurda teslimi · bütünlük (fişsiz stok/cari/kasa, çift istek/stok/cari/kasa, eksi): [0,0,0,0,0,0,0,0]
+PASS mamul yalnız sağlam kadar arttı (4): 4
+PASS verilen hammadde (3 m) bir kez tüketildi: deri 17: 17
+PASS hurdaya ücret yok: işçilik ≤ 5 × (sağlam 4 + tamir 1) = 25: true
+ÖLÇÜLDÜ işçilik (sağlam 4 × 5 = 20; tamir çiftinin bu aşama ücreti kuralda 'değişken, elle' — ölçülen): 25
+ÖLÇÜLDÜ üretim kayıtları (teslimden hemen sonra): [{"siparis_no":"10001","asama":"Üretim","adet":"6","hurda_telafisi_mi":false,"hurda_kaynak_uretim_no":null,"atama":2}]
+PASS teslimden sonra kendiliğinden telafi üretimi açılmadı (kullanıcı kararı): 1
+PASS kartta '1 çift hurda' uyarısı: true
+PASS 'Telafi üretimi aç' düğmesi görünür: true
+  ileti: İşçilik gider kartları açılıp proseslere bağlandı (Finans › Gelir / Gider) ‖ Hurda telafisi için 10002 numaralı üretim açıldı — 1 çift, ilk prosesten başlıyor
+ÖLÇÜLDÜ telafi üretimi: [{"siparis_no":"10002","adet":"1","hurda_telafisi_mi":true,"hurda_kaynak_uretim_no":"10001"}]
+PASS telafi: 1 üretim, 1 çift, kaynağa bağlı: [[1,"10001"]]
+PASS hurda telafisi · bütünlük (fişsiz stok/cari/kasa, çift istek/stok/cari/kasa, eksi): [0,0,0,0,0,0,0,0]
+ÖLÇÜLDÜ açık tamir ataması: {"n":1,"m":1}
+Uretim · fazla teslim (5 > açık): Teslim Al DEVRE DIŞI (ekran reddetti — tıklanamadı)
+  ileti: İşçilik gider kartları açılıp proseslere bağlandı (Finans › Gelir / Gider)
+PASS fazla teslim denemesi · bütünlük (fişsiz stok/cari/kasa, çift istek/stok/cari/kasa, eksi): [0,0,0,0,0,0,0,0]
+PASS fazla teslim: mamul / deri / işçilik değişmedi: [4,17,25]
+Satis · fazla sevk 12 (sipariş 10, mamul 4): fiş eklenince kutular [40=10 41=6] toplam 16 çift → girildi 40=12, 41 çıkar (×): true → kutular [40=12] · ekranda toplam "12 çift" · sayaç "2 kalem"
+  ileti: İşçilik gider kartları açılıp proseslere bağlandı (Finans › Gelir / Gider) ‖ Başka cihazdan güncellendi: Üretim, Siparişler, Rezervasyonlar ‖ Başka cihazdan güncellendi: Üretim ‖ Başka cihazdan güncellendi: Stok, Üretim, Rezervasyonlar ‖ SAT-9001: 16 fişe eklendi (siparişe bağlı) ‖ Satış siparişi aşılıyor — İnceleme Bot 1054 - Siyah/Vizon Yılan 40: 2 fazla. Sipariş fazlası yalnız yönetici onayıyla teslim edilir.
+PASS fazla sevk denemesi · bütünlük (fişsiz stok/cari/kasa, çift istek/stok/cari/kasa, eksi): [0,0,0,0,0,0,0,0]
+ÖLÇÜLDÜ fazla sevk sonrası karşılanan / mamul / müşteri borcu: [0,4,0]
+PASS fazla sevk: karşılanan sipariş miktarını (10) aşmadı: true
+Muhasebe · tahsilat 300: tutar 300, hesap kasa:K1, Kaydet
+Satis · sevk 3: fiş eklenince kutular [40=10 41=6] toplam 16 çift → girildi 40=3, 41 çıkar (×): true → kutular [40=3] · ekranda toplam "3 çift" · sayaç "1 kalem"
+PASS sevk 3 + tahsilat 300 · bütünlük (fişsiz stok/cari/kasa, çift istek/stok/cari/kasa, eksi): [0,0,0,0,0,0,0,0]
+PASS sevk 3: karşılanan +3, mamul −3, müşteri borcu +300: [3,-3,300]
+PASS tahsilat 300: kasa +300: 300
+Satis · müşteri iadesi denemesi: Alış fişi kaydedildi (1 satır)
+  ileti: İşçilik gider kartları açılıp proseslere bağlandı (Finans › Gelir / Gider) ‖ 1 kalem eklendi ‖ Alış fişi kaydedildi — AF-261207001 · 1 kalem · 100 ₺
+PASS Satis iade denemesi · bütünlük (fişsiz stok/cari/kasa, çift istek/stok/cari/kasa, eksi): [0,0,0,0,0,0,0,0]
+ÖLÇÜLDÜ Satis (cari / fiş yetkisi yok, stok kaydetme var) iade fişi sunucuda: "KABUL — politika sorusu"
+PASS Satis iadesi kabul: yarım kayıt yok — mamul +1, müşteri −100, fiş +1: [1,-100,1]
+Muhasebe · müşteri iadesi: Alış fişi kaydedildi (1 satır)
+  ileti: İşçilik gider kartları açılıp proseslere bağlandı (Finans › Gelir / Gider) ‖ 1 kalem eklendi ‖ Alış fişi kaydedildi — AF-261207002 · 1 kalem · 100 ₺ Geri al
+PASS Muhasebe iade · bütünlük (fişsiz stok/cari/kasa, çift istek/stok/cari/kasa, eksi): [0,0,0,0,0,0,0,0]
+ÖLÇÜLDÜ Muhasebe iadesi sunucuda: "KABUL"
+PASS iade kabul: mamul +1, müşteri bakiyesi −100, karşılanan değişmez: [1,-100,0]
+PASS iptal edilecek tahsilat fişi bulundu: true
+Satis · tahsilat fişini silme denemesi: Fişler › TH-261207001 sağ tık sil: false · onay düğmesi 0 · ""
+  ileti: İşçilik gider kartları açılıp proseslere bağlandı (Finans › Gelir / Gider)
+PASS yetkisiz fiş silme denemesi · bütünlük (fişsiz stok/cari/kasa, çift istek/stok/cari/kasa, eksi): [0,0,0,0,0,0,0,0]
+PASS Satis silemedi: fiş geçerli, kasa / müşteri değişmedi: [false,300,-200]
+Muhasebe · tahsilat fişini iptal: Fişler › TH-261207001 sağ tık sil: true · onay düğmesi 1 · "⚠ Bu fişin kaynağı (sipariş/üretim) HÂLÂ VAR — bu fişi silerseniz, o kayıttaki miktar/durum bilgileri fişteki hareketlerle tutarsız hale gelebilir (örn. sipariş 'karşılandı' sayılırken stoktan hiç düş"
+  ileti: İşçilik gider kartları açılıp proseslere bağlandı (Finans › Gelir / Gider) ‖ "TH-261207001" iptal edildi — 1 cari, 1 kasa satırı
+PASS tahsilat iptali · bütünlük (fişsiz stok/cari/kasa, çift istek/stok/cari/kasa, eksi): [0,0,0,0,0,0,0,0]
+PASS iptal: fiş iptal işaretli (silinmedi), kasa −300, müşteri bakiyesi +300: [true,-300,300]
+Muhasebe · döviz tahsilat: tutar 10 USD, kasa 350 TRY, defter Resmi
+  ileti: İşçilik gider kartları açılıp proseslere bağlandı (Finans › Gelir / Gider) ‖ Tahsilat kaydedildi — TH-261207002 Geri al
+PASS döviz tahsilat · bütünlük (fişsiz stok/cari/kasa, çift istek/stok/cari/kasa, eksi): [0,0,0,0,0,0,0,0]
+ÖLÇÜLDÜ döviz tahsilat fişi (başlık / cari / kasa satırları): [{"id":"TH-261207002","defter":"Resmi","para_birimi":"USD","kur":null,"tutar":10,"cari":[{"ek":{"cek":null,"kur":null,"esId":null,"beden":null,"birim":null,"cariAd":null,"matrah":null,"miktar":null,"hesapAd":"Merkez Kasa","hesapPB":"TRY","kalemId":null,"kdvOrani":null,"kurHedef":null,"islemTipi":"Tahsilat","kdvTutari":null,"kullanici":"Muhasebe","siparisId":"sp-inc-1","birimFiyat":null,"hesapTutar":350,"hamBirimFiyat":null,"muhasebeBagId":"mhbag-mxd1i1ba-1ppf","kalemParaBirimi":null},"pb":"USD","yon":"Alacak","tutar":10,"defter":"Resmi"}],"kasa":[{"id":"mhrk-mxd1i1ba-ys6v","kur":35,"yon":"Giriş","fisNo":"TH-261207002","tarih":"2026-12-07","tutar":350,"cariId":"inc-musteri","cariPB":"USD","defter":"Resmi","aciklama":"Tahsilat · İnceleme Müşteri · Sipariş SAT-9001","cariTutar":10,"muhasebeBagId":"mhbag-mxd1i1ba-1ppf"}]}]
+PASS döviz: kasa +350 TRY: 350
+PASS döviz: fiş başlığı Resmi defter, USD 10: ["Resmi","USD",10]
+PASS döviz: cari satırı USD 10 Alacak, Resmi: ["USD",10,"Alacak","Resmi"]
+PASS döviz: kasa satırında kur 35, cariTutar 10 USD, 10 × 35 = 350 TRY: [35,10,"USD",350,true]
+ÖLÇÜLDÜ döviz: başlık kur alanı (bu yolda boş, kasa satırında taşınır): null
+Uretim · tahsilat 50 denemesi: tutar 50, hesap kasa:K1, Kaydet
+  ileti: İşçilik gider kartları açılıp proseslere bağlandı (Finans › Gelir / Gider) ‖ Tahsilat kaydedilemedi — hiçbir değişiklik yapılmadı (Bu işlem için yetkiniz yok: kasa hareketi yazma (gereken: muhasebe, fişler, cari modüllerinden birinde kaydetme))
+PASS yetkisiz tahsilat · bütünlük (fişsiz stok/cari/kasa, çift istek/stok/cari/kasa, eksi): [0,0,0,0,0,0,0,0]
+PASS Uretim tahsilat kaydedemedi: kasa / müşteri değişmedi: [350,90]
+ÖLÇÜLDÜ yetkisiz tahsilatta kullanıcıya görünen ileti / şerit: "İşçilik gider kartları açılıp proseslere bağlandı (Finans › Gelir / Gider) ‖ Tahsilat kaydedilemedi — hiçbir değişiklik yapılmadı (Bu işlem için yetkiniz yok: kasa hareketi yazma (gereken: muhasebe, f"
+ÖLÇÜLDÜ son şerit (Satis): "Buluta gönderilemeyen kayıt var: Cari kartları — inceleme gerekiyor (kendiliğinden denenmez)"
+ÖLÇÜLDÜ son şerit (Planlama): "Buluta gönderilemeyen kayıt var: Cari kartları — inceleme gerekiyor (kendiliğinden denenmez)"
+ÖLÇÜLDÜ son şerit (Uretim): "Buluta gönderilemeyen kayıt var: Cari kartları — inceleme gerekiyor (kendiliğinden denenmez)"
+ÖLÇÜLDÜ son şerit (Muhasebe): "Buluta gönderilemeyen kayıt var: Tanımlar — inceleme gerekiyor (kendiliğinden denenmez)"
+SON {"sip":16,"plan":6,"kars":3,"kalem_say":3,"kalemler":"kl-inc-40:6/3→10001 kalem-mxd1elz9-b45n:4/0 kl-inc-41:6/0","emir_say":2,"emir":7,"tamam":6,"ustada":1,"emir_durum":"10001:Üretim,10002:Planlandı","tum_emir":2,"rez":3,"rez_tuk":3,"rez_say":1,"deri":17,"mamul":3,"mamul_beden":"40:3 41:0","deri_ayr":0,"mamul_ayr":0,"deri_acilis":20,"tuketim":-3,"deri_diger":0,"giris":4,"sevk":-3,"mamul_diger":2,"sevk_bagli":3,"fissiz_stok":0,"fis_yok_stok":0,"eksi":0,"kirpma":0,"iscilik":25,"iscilik_say":1,"musteri":90,"musteri_borc":300,"musteri_alacak":210,"tahsilat":10,"fissiz_cari":0,"fissiz_kasa":0,"kasa":350,"kasa_say":1,"kasa_yon":"Giriş","cift_istek":0,"cift_stok":0,"cift_cari":0,"cift_kasa":0,"fis_say":6,"fis_iptal":1,"fisler":"AF-261207001(Alış,100) AF-261207002(Alış,100) SF-261207001(Satış,300) TH-261207001(Tahsilat,300,iptal) TH-261207002(Tahsilat,10) ÜRT-261207001(Üretim,25)","sf_tutar":300,"sf_cari":300,"sip_durum":"Kısmi Teslim"}
+TOTAL 35 PASS 0 FAIL · 18 ölçüm (geçti/kaldı sayılmaz)

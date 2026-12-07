@@ -1,0 +1,309 @@
+# 174 (KR145'li, bu dal) R17 üstünde: şablon r17_174k = <db> + 163-tuketim-hassasiyet-r18-geri-al.sql (rct_surum() = 17; rct_teslim_fis_denetle gövdesi b17_156 ile aynı md5).
+# Karşılaştırma: aynı sınamalar <db> (R18) üstünde plan-kaydi-sina 240/240, emir-bag-sina 23/23.
+
+## plan-kaydi-sina.js (TABAN=r17_174k)
+PLAN KAYDI SUNUCU SINAMASI — taban r17_174k
+P1/P2/P3 — tam + kısmi planlama, yanıt kaybı, yeni istekle yeniden
+  ✓ P1 sonuç: {"zatenVar":false,"numaralar":{"«URT1»":"10001"}}
+  ✓ P1 üretim + bağ + bölünen kalem + rezervasyon: {"uretim":"10001:3","kalem":"kl-inc-40:2:10001,kl-inc-41:1:10001,kl-yeni:2:-","rez":"10001:1.5"}
+  ✓ P1 takip kodu da numara: {"takip_kodu":"10001","rezervasyon_siparis_id":"sp-inc-1"}
+  ✓ P2 aynı istek → zatenVar, aynı numara: {"z":true,"n":{"«URT1»":"10001"}}
+  ✓ P2 değişiklik yok: {"uretim":"10001:3","kalem":"kl-inc-40:2:10001,kl-inc-41:1:10001,kl-yeni:2:-","rez":"10001:1.5"}
+  ✓ I10 aynı istek kimliği farklı yükle → KR132: "KR132"
+  ✓ I10 değişiklik yok: {"uretim":"10001:3","kalem":"kl-inc-40:2:10001,kl-inc-41:1:10001,kl-yeni:2:-","rez":"10001:1.5"}
+  ✓ P3 yeni istek → KR131: "KR131"
+  ✓ P3 değişiklik yok: {"uretim":"10001:3","kalem":"kl-inc-40:2:10001,kl-inc-41:1:10001,kl-yeni:2:-","rez":"10001:1.5"}
+  ✓ P2 istek defteri tek kayıt: 1
+P4 — iki cihaz eşzamanlı aynı kalem
+  ✓ P4 A yazdı (açık işlem): {"«URT1»":"10001"}
+  ✓ P4 B, A'yı bekliyor: false
+  ✓ P4 B → KR131: "KR131"
+  ✓ P4 tek emir, tek bağ: {"uretim":"10001:3","kalem":"kl-inc-40:2:10001,kl-inc-41:1:10001,kl-yeni:2:-","rez":"10001:1.5"}
+P5 — son adımda hata: hiçbiri yazılmaz
+  ✓ P5 stok_rezervasyonlari insert hatası → ret: true
+  ✓ P5 stok_rezervasyonlari: üç tablo değişmedi: {"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}
+  ✓ P5 stok_rezervasyonlari: istek defteri boş: 0
+  ✓ P5 siparis_kalemleri update hatası → ret: true
+  ✓ P5 siparis_kalemleri: üç tablo değişmedi: {"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}
+  ✓ P5 siparis_kalemleri: istek defteri boş: 0
+  ✓ P5 uretim insert hatası → ret: true
+  ✓ P5 uretim: üç tablo değişmedi: {"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}
+  ✓ P5 uretim: istek defteri boş: 0
+P6/P7/P8 — iptal sipariş, bayat ekran, tutarsız yük
+  ✓ P6 iptal sipariş → KR006: "KR006"
+  ✓ P6 değişiklik yok: {"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}
+  ✓ P7 miktar başka cihazda değişmiş → KR131: "KR131"
+  ✓ P8 miktar korunmuyor → KR132: "KR132"
+  ✓ P8 emir adedi kalemlerle uyuşmuyor → KR132: "KR132"
+  ✓ P8 numarayı istemci veremez → KR132: "KR132"
+  ✓ P8 rezervasyon başka siparişe → KR132: "KR132"
+  ✓ I1 aynı kalemin önceki hâli iki kez → KR132: "KR132"
+  ✓ I2 eksi miktarlı bölme → KR132: "KR132"
+  ✓ I2b emir başka ürünün → KR132: "KR132"
+  ✓ P6–P8 değişiklik yok: {"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}
+P9 — numara
+  ✓ P9 en büyük (arşiv 10011) + 1: {"«URT1»":"10012"}
+  ✓ P9 farklı kalem, B numara kilidini bekliyor: false
+  ✓ P9 B sonraki numara: {"«URT1»":"10013"}
+  ✓ P9 noTaban yüksekse o esas: {"«URT1»":"10101"}
+P10/P11 — yetki, yoklama
+  ✓ P10 Personel (yalnız stok) → 42501: "42501"
+  ✓ P11 yoklama {} → 22023: "22023"
+  ✓ P11 geri al yoklama {} → 22023: "22023"
+  ✓ P10/P11 değişiklik yok: {"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}
+G1/G2/G3 — plan geri al
+  ✓ G3 görünmeyen bağlı kalem → KR131: "KR131"
+  ✓ G3 değişiklik yok: "10001:3"
+  ✓ I4 geri almada kalemin siparişi değişiyor → KR132: "KR132"
+  ✓ I4 geri almada başka üretime bağ → KR132: "KR132"
+  ✓ I4 değişiklik yok: {"uretim":"10001:3","kalem":"kl-inc-40:2:10001,kl-inc-41:1:10001,kl-yeni:2:-","rez":"10001:1.5"}
+  ✓ G1 sonuç: {"silindi":true,"rez":["srez-x"]}
+  ✓ G1 emir yok, bağ temiz, kalem birleşti, rezervasyon yok: {"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}
+  ✓ G2 aynı istek → zatenVar: true
+  ✓ G2 değişiklik yok: {"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}
+  ✓ G1 yeniden planlanabilir (yeni numara 10002): {"«URT1»":"10002"}
+G4 — uretim_sil reddederse hiçbir şey değişmez
+  ✓ G4 KR010: "KR010"
+  ✓ G4 emir, bağ, rezervasyon yerinde: {"uretim":"10001:3","kalem":"kl-inc-40:2:10001,kl-inc-41:1:10001,kl-yeni:2:-","rez":"10001:1.5"}
+G5 — geri al ∥ aynı kalemin yeniden planlaması
+  ✓ G5 A geri aldı (açık işlem): true
+  ✓ G5 B bekliyor: false
+  ✓ G5 B → KR130 (kalem birleşip silindi): "KR130"
+  ✓ G5 son hâl tutarlı (emir yok, kalem birleşik): {"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}
+G6 — üretim zaten silinmiş: numarayla temizlik
+  ✓ G6 zatenYok + temizlik: {"z":true,"rez":["srez-x"]}
+  ✓ G6 bağ ve rezervasyon temiz: {"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}
+I5 — üretim yok, aynı numara başka üretimde: dokunulmaz
+  ✓ I5 → KR133: "KR133"
+  ✓ I5 bağ ve rezervasyon yerinde: {"uretim":"10001:3","kalem":"kl-inc-40:2:10001,kl-inc-41:1:10001,kl-yeni:2:-","rez":"10001:1.5"}
+B1/B2 — bayat ekrandan planlama başka cihazın plan dışı alanlarını ezmez
+  ✓ B1 B'nin olağan yazması: undefined
+  ✓ B1 planlama kabul (plan alanları değişmemiş): {"n":{"«URT1»":"10001"}}
+  ✓ B1 plan yazıldı (emir, bağ, bölme): {"uretim":"10001:3","kalem":"kl-inc-40:2:10001,kl-inc-41:1:10001,kl-yeni:2:-","rez":"10001:1.5"}
+  ✓ B1 başka cihazın fiyat / para birimi / ad / notu korunur — bölünen yeni kalem de kaynağın GÜNCEL hâlini alır: [{"id":"kl-inc-40","fiyat":99,"para_birimi":"USD","urun_ad":"B adı","not_metni":"B notu"},{"id":"kl-inc-41","fiyat":99,"para_birimi":"USD","urun_ad":"B adı","not_metni":"B notu"},{"id":"kl-yeni","fiyat":99,"para_birimi":"USD","urun_ad":"B adı","not_metni":"B notu"}]
+  ✓ B2 geri alma kabul: {"s":true}
+  ✓ B2 bağ temiz, kalem birleşik: {"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}
+  ✓ B2 geri alma da başka cihazın fiyatını / notunu ezmez: [{"id":"kl-inc-40","fiyat":77,"para_birimi":"USD","urun_ad":"B adı","not_metni":"B notu"},{"id":"kl-inc-41","fiyat":77,"para_birimi":"USD","urun_ad":"B adı","not_metni":"B notu"}]
+B3/B4 — plan alanı çakışması açık ret; kaynağı belirsiz yeni kalem ret
+  ✓ B3 başka cihaz miktarı değiştirmiş → KR131 açık ret: "KR131"
+  ✓ B3 hiçbir şey yazılmadı: {"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:4:-","rez":null}
+  ✓ B4 kaynağı bildirilmemiş yeni kalem → KR132: "KR132"
+  ✓ B4 kaynağı bu yükte olmayan yeni kalem → KR132: "KR132"
+  ✓ B4 hiçbir şey yazılmadı: {"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}
+K-O — eski yolun üç isteği (boş sipariş): emir, bağ + bölme, rezervasyon — hepsi açık ret, hiçbir şey yazılmaz
+  ✓ K4 siparişe bağlı ayrı emir (POST uretim) → KR138: "KR138"
+  ✓ K4 ileti açık (sürüm + hiçbir kayıt değişmedi): true
+  ✓ K3 eski yoldan planlama (alt_yaz bağ + bölme) → KR135: "KR135"
+  ✓ K3 ileti kalem kimliğini taşır ama satır ayırma biçiminde DEĞİL (030 kuralReddiOku: bütün yazma incelemeye, kalan parça tek başına gitmez): true
+  ✓ K5 emir rezervasyonu (POST stok_rezervasyonlari) → KR139: "KR139"
+  ✓ K-O hiçbir şey yazılmadı: {"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}
+  ✓ K3 yeni kalem satırı Üretim bağıyla (INSERT) → KR135: "KR135"
+  ✓ K3 doğrudan REST kalem ekleme zaten kapalı (alt v2: yalnız alt_yaz) → 42501: "42501"
+  ✓ K-O hâlâ hiçbir şey yazılmadı: {"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}
+K-O5 — yeni istemci planladı (10001); bayat eski ekran kendi emrini açıp bağı ona çevirmek ister
+  ✓ K-O5 yeni plan yazıldı: {"uretim":"10001:3","kalem":"kl-inc-40:2:10001,kl-inc-41:1:10001,kl-yeni:2:-","rez":"10001:1.5"}
+  ✓ K4 bayat eski emir 10002 (POST uretim) → KR138: "KR138"
+  ✓ K1 emirden emre geçiş (10001 → 10002) → KR136: "KR136"
+  ✓ K5 bayat eski rezervasyon (10002) → KR139: "KR139"
+  ✓ K5 aynı numaraya ikinci rezervasyon (10001, emir var) → KR139: "KR139"
+  ✓ K-O5 yeni plan bozulmadı (tek emir, bağ, bölme, rezervasyon): {"uretim":"10001:3","kalem":"kl-inc-40:2:10001,kl-inc-41:1:10001,kl-yeni:2:-","rez":"10001:1.5"}
+  ✓ K1 hedef emir varken de → KR136: "KR136"
+  ✓ K1 Üretim bağı Satınalma'ya çevrilemez → KR136: "KR136"
+  ✓ K2 bağı boşaltma, emir dururken → KR012 (mevcut koruma): "KR012"
+  ✓ K2 planlı kalemi silme (alt_yaz sil) → KR137: "KR137"
+  ✓ K2 doğrudan REST kalem silme zaten kapalı (alt v2) → 42501: "42501"
+  ✓ K2 bayat bölünmemiş görünüm (41 → 3, bağ boş) → KR144 (miktar) — önce KR012: "KR144"
+  ✓ K2 bağ boş, miktar aynı → KR012 (mevcut koruma): "KR012"
+  ✓ K-O5 son hâl = yeni plan: {"uretim":"10001:3","kalem":"kl-inc-40:2:10001,kl-inc-41:1:10001,kl-yeni:2:-","rez":"10001:1.5"}
+K3b — plan geri alındıktan sonra kalem eski yoldan yeniden planlanamaz; çöpten planlı emir geri gelmez (bilinçli)
+  ✓ M 209 plan geri alma çalışır (koruma takılmaz): {"s":true}
+  ✓ M geri alma sonrası boş: {"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}
+  ✓ K3 yeniden planlama eski yoldan → KR135: "KR135"
+  ✓ Ç çöpten planlı emir geri yükleme (siparişe bağlı) → KR138 açık ret: "KR138"
+  ✓ Ç ileti yeniden planlamayı söyler: true
+  ✓ M 209 yeniden planlama çalışır: undefined
+M — eski istemcinin plan geri alması (rpc/uretim_sil → bağ boşalt + birleştir → rezervasyon sil) çalışmaya devam eder
+  ✓ M eski geri alma 1: uretim_sil: undefined
+  ✓ M eski geri alma 2: bağ boşalt + bölünen kalemi birleştir (emir yok → serbest): undefined
+  ✓ M eski geri alma 3: rezervasyon silme: undefined
+  ✓ M eski geri alma sonrası boş: {"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}
+M — öteki meşru yollar: sipariş düzenleme, teslim upsert'i, hurda telafisi, bağsız emir, geçersiz bağ temizliği
+  ✓ M sipariş düzenleme (bağ aynı, fiyat değişir): undefined
+  ✓ M teslim / proses: var olan emrin upsert'i (bağ aynı): undefined
+  ✓ M teslim: rezervasyonun tüketileni (upsert, emir / sipariş aynı): undefined
+  ✓ M hurda telafisi emri (siparişe bağlı, hurda_telafisi_mi): undefined
+  ✓ M bağsız (stoğa) emir: undefined
+  ✓ K4 bağsız emri sonradan siparişe bağlama → KR138: "KR138"
+  ✓ K5 rezervasyonu başka emre çevirme → KR139: "KR139"
+  ✓ M emir rezervasyonu olmayan (siparişe) rezervasyon: undefined
+  ✓ M geçersiz (emri silinmiş) bağın temizliği: undefined
+M — sipariş iptali / silme planlı siparişte: fis_bag_coz (1.744.8+) ve eski sıra (önce emir bağı, sonra sipariş)
+  ✓ M sipariş silme (fis_bag_coz sil) koruma takılmaz: null
+  ✓ M emir kaldı, sipariş bağı çözüldü; kalem / rezervasyon gitti: {"u":"10001:-","k":0,"r":0}
+  ✓ M eski sıra (174 kuruluyken oluşmaz): emir bağı KR145, sipariş silme KR137: ["KR145",null,"KR137"]
+  ✓ M eski sıra son hâl: emir ve sipariş yerinde: ["10001:3",1]
+  ✓ M sipariş iptali (fis_bag_coz) koruma takılmaz: null
+A — tek alt_yaz çağrısında bir satır reddedilirse hiçbiri yazılmaz
+  ✓ A ikinci satır KR135: "KR135"
+  ✓ A birinci satırın fiyatı da yazılmadı: 0
+Y — SQL Editor / yönetici (JWT yok) korumadan geçer (bakım; auth.jwt() boş)
+  ✓ Y yönetici yazması geçti: "kl-inc-40:2:10009,kl-inc-41:3:-"
+D — sunucu doğrulamaları: ürün (KR140), beden (KR141), reçete onayı (KR142), rezervasyon (KR143)
+  ✓ D0 onaylı reçete + doğru yük → geçer: null
+  ✓ D0 onaylı reçete + doğru yük planlandı: "10001:3"
+  ✓ D1 ürün satın alınan → KR140: "KR140"
+  ✓ D1 ürün satın alınan hiçbir şey yazılmadı: {"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}
+  ✓ D1 ürün pasif → KR140: "KR140"
+  ✓ D1 ürün pasif hiçbir şey yazılmadı: {"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}
+  ✓ D1 ürün Mamul değil → KR140: "KR140"
+  ✓ D1 ürün Mamul değil hiçbir şey yazılmadı: {"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}
+  ✓ D1 ürün kartı yok (emir başka ürün kimliği) → KR132: "KR132"
+  ✓ D1 ürün kartı yok (emir başka ürün kimliği) hiçbir şey yazılmadı: {"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}
+  ✓ D2 beden dağılımı kalemlerle uyuşmuyor (40:3 41:0) → KR141: "KR141"
+  ✓ D2 beden dağılımı kalemlerle uyuşmuyor (40:3 41:0) hiçbir şey yazılmadı: {"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}
+  ✓ D2 beden adı yanlış (42) → KR141: "KR141"
+  ✓ D2 beden adı yanlış (42) hiçbir şey yazılmadı: {"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}
+  ✓ D3 reçete onayı yok → KR142: "KR142"
+  ✓ D3 reçete onayı yok hiçbir şey yazılmadı: {"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}
+  ✓ D3 reçete onay imzası boş → KR142: "KR142"
+  ✓ D3 reçete onay imzası boş hiçbir şey yazılmadı: {"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}
+  ✓ D3 onaydan sonra reçete değişti (miktar 0,6; onay aynı) → KR142: "KR142"
+  ✓ D3 onaydan sonra reçete değişti (miktar 0,6; onay aynı) hiçbir şey yazılmadı: {"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}
+  ✓ D3 yalnız hammadde adı değişti (imza dışı) — onay geçerli → geçer: null
+  ✓ D3 yalnız hammadde adı değişti (imza dışı) — onay geçerli planlandı: "10001:3"
+  ✓ D3 yalnız satır sırası / sayı yazımı (0.50) değişti — onay geçerli → geçer: null
+  ✓ D3 yalnız satır sırası / sayı yazımı (0.50) değişti — onay geçerli planlandı: "10001:3"
+  ✓ D3 bayat istemci onayı damgasız geri yazdı (imza aynı) — damga korunur, geçer → geçer: null
+  ✓ D3 bayat istemci onayı damgasız geri yazdı (imza aynı) — damga korunur, geçer planlandı: "10001:3"
+  ✓ D3 reçete değişti + yeniden onay (yeni imza) → yeni miktarla geçer → geçer: null
+  ✓ D3 reçete değişti + yeniden onay (yeni imza) → yeni miktarla geçer planlandı: "10001:3"
+  ✓ D3 reçete boş → KR142: "KR142"
+  ✓ D3 reçete boş hiçbir şey yazılmadı: {"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}
+  ✓ D3 miktarsız satır → KR142: "KR142"
+  ✓ D3 miktarsız satır hiçbir şey yazılmadı: {"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}
+  ✓ D3 geçmişten gelen renk onaylanmamış → KR142: "KR142"
+  ✓ D3 geçmişten gelen renk onaylanmamış hiçbir şey yazılmadı: {"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}
+  ✓ D3 reçetede emrin rengine satır yok → KR142: "KR142"
+  ✓ D3 reçetede emrin rengine satır yok hiçbir şey yazılmadı: {"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}
+  ✓ D4 rezervasyon fazla (×10) → KR143: "KR143"
+  ✓ D4 rezervasyon fazla (×10) hiçbir şey yazılmadı: {"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}
+  ✓ D4 rezervasyon eksik (0,5 az) → KR143: "KR143"
+  ✓ D4 rezervasyon eksik (0,5 az) hiçbir şey yazılmadı: {"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}
+  ✓ D4 rezervasyon hiç yok → KR143: "KR143"
+  ✓ D4 rezervasyon hiç yok hiçbir şey yazılmadı: {"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}
+  ✓ D4 rezervasyon reçetede olmayan hammaddeye → KR143: "KR143"
+  ✓ D4 rezervasyon reçetede olmayan hammaddeye hiçbir şey yazılmadı: {"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}
+  ✓ D4 rezervasyon başka renkte → KR143: "KR143"
+  ✓ D4 rezervasyon başka renkte hiçbir şey yazılmadı: {"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}
+  ✓ D4 rezervasyon iki kez (aynı satır ikinci kimlikle) → KR143: "KR143"
+  ✓ D4 rezervasyon iki kez (aynı satır ikinci kimlikle) hiçbir şey yazılmadı: {"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}
+  ✓ D4 rezervasyon tüketilmiş gösteriliyor → KR132: "KR132"
+  ✓ D4 rezervasyon tüketilmiş gösteriliyor hiçbir şey yazılmadı: {"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}
+  ✓ D5 kutu: tercih yok → reçetedeki renk (Beyaz) → geçer: null
+  ✓ D5 kutu: tercih yok → reçetedeki renk (Beyaz) planlandı: "10001:3"
+  ✓ D5 kutu: tercih Siyah → rezervasyon Siyah → geçer: null
+  ✓ D5 kutu: tercih Siyah → rezervasyon Siyah planlandı: "10001:3"
+  ✓ D5 kutu: tercih Siyah, istemci Beyaz gönderdi → KR143: "KR143"
+  ✓ D5 kutu: tercih Siyah, istemci Beyaz gönderdi hiçbir şey yazılmadı: {"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}
+  ✓ D5 kutu: kutusuz emir → kutu rezervasyonu yok → geçer: null
+  ✓ D5 kutu: kutusuz emir → kutu rezervasyonu yok planlandı: "10001:3"
+  ✓ D5 kutu: kutusuz emirde kutu rezervasyonu gönderildi → KR143: "KR143"
+  ✓ D5 kutu: kutusuz emirde kutu rezervasyonu gönderildi hiçbir şey yazılmadı: {"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}
+  ✓ D6 damga: reçete değişince onay damgası değişmez, yeni onayla güncellenir: [true,true,true]
+  ✓ D6 istemci onayı (REST) damgalandı: [null,true]
+  ✓ D6 damgasız onaya istemcinin yazdığı sahte damga atıldı: [null,"-"]
+G1 — plan geri alma başka emrin (10002) bağına dokunamaz; meşru geri alma ve aynı plana bağlı parçaların birleşmesi çalışır
+  ✓ G1a başka emrin kalemini birleştirme kılığında silmek (kalemSil kl-yeni → 10002 bağsız kalırdı): ret: "KR132"
+  ✓ G1a başka emrin kalemini birleştirme kılığında silmek (kalemSil kl-yeni → 10002 bağsız kalırdı): hiçbir kayıt değişmedi: {"uretim":"10001:3,10002:2","kalem":"kl-inc-40:2:10001,kl-inc-41:1:10001,kl-yeni:2:10002","rez":"10001:1.5,10002:1"}
+  ✓ G1b başka emrin bağını aynı numarayla Satınalma'ya çevirmek: ret: "KR132"
+  ✓ G1b başka emrin bağını aynı numarayla Satınalma'ya çevirmek: hiçbir kayıt değişmedi: {"uretim":"10001:3,10002:2","kalem":"kl-inc-40:2:10001,kl-inc-41:1:10001,kl-yeni:2:10002","rez":"10001:1.5,10002:1"}
+  ✓ G1c başka emrin bağını boşaltmak: ret: "KR132"
+  ✓ G1c başka emrin bağını boşaltmak: hiçbir kayıt değişmedi: {"uretim":"10001:3,10002:2","kalem":"kl-inc-40:2:10001,kl-inc-41:1:10001,kl-yeni:2:10002","rez":"10001:1.5,10002:1"}
+  ✓ G1d bağsız miktarı başka emrin kalemine katmak (41: 1 → 0 değil, kl-yeni 2 → 3): ret: "KR132"
+  ✓ G1d bağsız miktarı başka emrin kalemine katmak (41: 1 → 0 değil, kl-yeni 2 → 3): hiçbir kayıt değişmedi: {"uretim":"10001:3,10002:2","kalem":"kl-inc-40:2:10001,kl-inc-41:1:10001,kl-yeni:2:10002","rez":"10001:1.5,10002:1"}
+  ✓ G1e meşru geri alma (10001) çalışır, 10002 dokunulmadan kalır: [null,{"uretim":"10002:2","kalem":"kl-inc-40:2:-,kl-inc-41:1:-,kl-yeni:2:10002","rez":"10002:1"}]
+  ✓ G1f aynı plana bağlı parçaların birleşmesi (meşru, 075) çalışır: [null,{"uretim":"10002:2","kalem":"kl-inc-40:2:-,kl-inc-41:1:-,kl-yeni:2:10002","rez":"10002:1"}]
+G2 — işlem bayrağı işlevden sonra aynı işlemde kalmaz (başarılı dönüş ve tekrar / zatenVar dönüşü)
+  ✓ G2a planlamadan sonra aynı işlemde bağ başka plana çevrilemez (KR136): [null,"KR136"]
+  ✓ G2b tekrar (zatenVar) dönüşünden sonra da korunur (KR136): [null,true,"KR136"]
+  ✓ G2c plan geri almadan sonra aynı işlemde eski yoldan emir açılamaz (KR138): [null,"KR138"]
+  ✓ G2 sunucu: yalnız ilk (commit'li) plan: {"uretim":"10001:3","kalem":"kl-inc-40:2:10001,kl-inc-41:1:10001,kl-yeni:2:-","rez":"10001:1.5"}
+G3 — sayı tipleri ve yeni emir / rezervasyon alanları (KR132; hiçbir kayıt değişmez)
+  ✓ G3a rezervasyonda tuketilen "1e3" (metin): ret + hiçbir kayıt değişmedi: ["KR132",{"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}]
+  ✓ G3b rezervasyon miktarı metin "1.5": ret + hiçbir kayıt değişmedi: ["KR132",{"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}]
+  ✓ G3c emir adedi metin "3": ret + hiçbir kayıt değişmedi: ["KR132",{"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}]
+  ✓ G3d beden miktarı metin: ret + hiçbir kayıt değişmedi: ["KR132",{"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}]
+  ✓ G3e emir hurda telafisi işaretli: ret + hiçbir kayıt değişmedi: ["KR132",{"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}]
+  ✓ G3f emir stoğa eklenmiş işaretli: ret + hiçbir kayıt değişmedi: ["KR132",{"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}]
+  ✓ G3g emrin prosesi tamamlanmış: ret + hiçbir kayıt değişmedi: ["KR132",{"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}]
+  ✓ G3h emrin prosesinde atama var: ret + hiçbir kayıt değişmedi: ["KR132",{"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}]
+  ✓ G3i kalemsiz 0 adetli ikinci emir: ret + hiçbir kayıt değişmedi: ["KR132",{"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}]
+  ✓ G3j tuketilen gönderilmezse (eski biçim) planlama çalışır: [null,{"uretim":"10001:3","kalem":"kl-inc-40:2:10001,kl-inc-41:1:10001,kl-yeni:2:-","rez":"10001:1.5"}]
+G4 — KR144 planlı kalemin miktarı / ürünü / rengi / bedeni eski yoldan değişmez (bağ aynı kalsa da); meşru yollar çalışır
+  ✓ G4a miktar 1 → 3 (bağ aynı): ret + hiçbir kayıt değişmedi: ["KR144",{"uretim":"10001:3","kalem":"kl-inc-40:2:10001,kl-inc-41:1:10001,kl-yeni:2:-","rez":"10001:1.5"}]
+  ✓ G4b bölme: planlı 40 kalemi 2 → 1 + aynı çağrıda bağsız 1'lik yeni kalem (sonra yeniden planlanırdı): ret + hiçbir kayıt değişmedi: ["KR144",{"uretim":"10001:3","kalem":"kl-inc-40:2:10001,kl-inc-41:1:10001,kl-yeni:2:-","rez":"10001:1.5"}]
+  ✓ G4c beden 41 → 42: ret + hiçbir kayıt değişmedi: ["KR144",{"uretim":"10001:3","kalem":"kl-inc-40:2:10001,kl-inc-41:1:10001,kl-yeni:2:-","rez":"10001:1.5"}]
+  ✓ G4d ürün başka modele: ret + hiçbir kayıt değişmedi: ["KR144",{"uretim":"10001:3","kalem":"kl-inc-40:2:10001,kl-inc-41:1:10001,kl-yeni:2:-","rez":"10001:1.5"}]
+  ✓ G4e renk başka renge: ret + hiçbir kayıt değişmedi: ["KR144",{"uretim":"10001:3","kalem":"kl-inc-40:2:10001,kl-inc-41:1:10001,kl-yeni:2:-","rez":"10001:1.5"}]
+  ✓ G4f meşru: planlı kalemin fiyatı / sırası (miktar, model, bağ aynı) yazılır: [null,"99"]
+  ✓ G4g meşru: bağsız kalemin miktarı değişir (KR144 yalnız planlı kalemde): [null,"kl-inc-40:2:10001,kl-inc-41:1:10001,kl-yeni:5:-"]
+  ✓ G4h meşru: emir silindikten sonra (eski geri alma sırası) miktar değişir: [null,null]
+  ✓ G4i meşru: renk adı değişikliği planlı kalemde de çalışır (KR144 durdurmaz), emir aynı adı alır: [null,true,true]
+  ✓ G4j meşru: bayat cihaz eski renk adıyla yazar (yalnız fiyat) → kabul, ad güncel ada çevrilir: [null,"77|1054 - Siyah/Vizon Piton"]
+  ✓ G4j ret: ad değişikliğinden sonra başka renge geçiş yine KR144: "KR144"
+  ✓ G4j doğrudan PATCH yolu yok: oturumlu istemcinin UPDATE yetkisi yok (42501), kayıt değişmedi: ["42501","77"]
+G5b — geri almada miktar başka bedene / modele taşınamaz (korunum [sipariş, ürün, renk, beden] başına)
+  ✓ G5b 41 bedeninin 2 çifti 40'a (sipariş toplamı aynı): ret + hiçbir kayıt değişmedi: ["KR132",{"uretim":"10001:3","kalem":"kl-inc-40:2:10001,kl-inc-41:1:10001,kl-yeni:2:-","rez":"10001:1.5"}]
+  ✓ G5b meşru geri alma (41 + bölünen parça birleşir) çalışır: [null,{"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}]
+G6b — yeni emir alanları JSON türüyle; aşama ve ek alanı (KR132; hiçbir kayıt değişmez)
+  ✓ G6b-a adımda tamamlandiMi "false" METNİ yerine "evet": ret + hiçbir kayıt değişmedi: ["KR132",{"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}]
+  ✓ G6b-b adımda tamamlandiMi "true" metni: ret + hiçbir kayıt değişmedi: ["KR132",{"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}]
+  ✓ G6b-c adımda personel dolu: ret + hiçbir kayıt değişmedi: ["KR132",{"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}]
+  ✓ G6b-d adımda tamamlanma tarihi dolu: ret + hiçbir kayıt değişmedi: ["KR132",{"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}]
+  ✓ G6b-e hurda telafisi "true" metni: ret + hiçbir kayıt değişmedi: ["KR132",{"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}]
+  ✓ G6b-f stoğa eklendi "evet" metni: ret + hiçbir kayıt değişmedi: ["KR132",{"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}]
+  ✓ G6b-g aşama Tamamlandı: ret + hiçbir kayıt değişmedi: ["KR132",{"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}]
+  ✓ G6b-h ek alanında beden dışı anahtar: ret + hiçbir kayıt değişmedi: ["KR132",{"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}]
+  ✓ G6b-m meşru istemci biçimi (adım alanları null, ara proses, ek = beden) çalışır: [null,{"uretim":"10001:3","kalem":"kl-inc-40:2:10001,kl-inc-41:1:10001,kl-yeni:2:-","rez":"10001:1.5"}]
+  ✓ G6b-n aşama gönderilmezse (boş) çalışır — başlamış emir değil: [null,{"uretim":"10001:3","kalem":"kl-inc-40:2:10001,kl-inc-41:1:10001,kl-yeni:2:-","rez":"10001:1.5"}]
+G7 — 6 ondalık sınırı ve boşluklu bağ numarası
+  ✓ G7a kalem miktarı 7 ondalık (1.0000001 + 1.9999999 = 3, korunum 6 hanede geçerdi): ret + hiçbir kayıt değişmedi: ["KR132",{"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}]
+  ✓ G7b emir adedi 7 ondalık: ret + hiçbir kayıt değişmedi: ["KR132",{"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}]
+  ✓ G7c beden miktarı 7 ondalık: ret + hiçbir kayıt değişmedi: ["KR132",{"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}]
+  ✓ G7d rezervasyon miktarı 7 ondalık (KR143 6 hanede eşit sayardı): ret + hiçbir kayıt değişmedi: ["KR132",{"uretim":null,"kalem":"kl-inc-40:2:-,kl-inc-41:3:-","rez":null}]
+  ✓ G7e boşluklu bağlı görünmeyen kalem → KR131 (önce: emir silinir, kalem silinmiş emre bağlı kalırdı): ["KR131","10001:3"]
+
+SONUÇ: 240 geçti, 0 kaldı
+
+## emir-bag-sina.js (TABAN=r17_174k)
+EMİR BAĞI BOŞALTMA SINAMASI — taban r17_174k · pln_emir_koru: KR145 var (bu kapanış)
+EB1/EB2 — eski cihaz siparişi iptal etmeden emrin bağını çözer; ardından ihtiyaç ve fazla planlama
+  ✓ hazırlık: planlama 10001 (40 → 2, 41 → 1 / 3 bölünür): ["10001",{"uretim":"10001:3:sp-inc-1","kalem":"kl-inc-40:2:10001,kl-inc-41:1:10001,kl-yeni:2:-","bagsiz":2,"rez":"10001:1.5:sp-inc-1","sip":"Bekliyor"}]
+  ✓ EB1 eski cihaz REST: sipariş açıkken emrin bağını çözmek → KR145: "KR145"
+    · ileti: KR145: Üretim emrinin sipariş bağı çözülemez — üretim 10001, sipariş sp-inc-1 açık ve kalemleri bu üretime bağlı. Bağ yalnız plan geri alma (Üretim → sil) ya da sipariş iptaliyle çözülür; bu ekran bay
+  ✓ EB1 sonrası sunucu (plan bozulmadı): {"uretim":"10001:3:sp-inc-1","kalem":"kl-inc-40:2:10001,kl-inc-41:1:10001,kl-yeni:2:-","bagsiz":2,"rez":"10001:1.5:sp-inc-1","sip":"Bekliyor"}
+  ✓ EB2a kalem ihtiyacı tekrar sayılmaz (bağsız kalem miktarı 2 kalır): 2
+  ✓ EB2b planlı kalemi yeniden planlamak → KR131: "KR131"
+  ✓ EB2c planlı kalemi silmek → KR137: "KR137"
+  ✓ EB2d emir hâlâ siparişe bağlı (rezervasyonun tüketimi doğru yere düşer): "10001:3:sp-inc-1"
+EB1 — bağı başka biçimlerde çözmek (upsert / ek alanı / çoklu satır)
+  ✓ EB1 upsert (alt_yaz / PostgREST biçimi) ile bağ çözme → KR145: "KR145"
+  ✓ EB1 koşulsuz toplu güncelleme → KR145: "KR145"
+  ✓ EB1 sunucu bozulmadı: "10001:3:sp-inc-1"
+EB3 — meşru yollar
+  ✓ EB3 sipariş iptali (fis_bag_coz) çalışır: null
+  ✓ EB3 iptal sonrası: emir kaldı, sipariş bağı çözüldü, rezervasyon silindi, sipariş İptal: ["10001:3:-",null,"İptal"]
+  ✓ EB3 sipariş silme (fis_bag_coz sil) çalışır: null
+  ✓ EB3 silme sonrası emir bağsız kaldı: "10001:3:-"
+  ✓ EB3 plan geri alma (uretim_plan_geri_al) çalışır: null
+  ✓ EB3 geri alma sonrası: emir yok, kalemler bağsız ve birleşik: "kl-inc-40:2:-,kl-inc-41:3:-"
+  ✓ EB3 yönetici (SQL Editor, JWT yok) bağı çözebilir: "10001:3:-"
+  ✓ EB3 sipariş zaten İptal iken emrin bağ temizliği (REST) geçer: null
+  ✓ EB3 hiçbir kalemi bağlı olmayan emrin bağ temizliği (REST) geçer: null
+  ✓ EB3 bağsız emrin olağan yazması geçer: null
+EB4 — eşzamanlı: meşru iptal sürerken eski cihaz bağı çözer
+  ✓ EB4 eski cihaz iptal bitene kadar bekler: false
+  ✓ EB4 iptal commit → eski cihazın yazması etkisiz (bağ zaten boş), hata yok: [null,null]
+  ✓ EB4 son hâl: iptal tamam, emir bağsız: ["10001:3:-","İptal"]
+
+SONUÇ: 23 geçti, 0 kaldı

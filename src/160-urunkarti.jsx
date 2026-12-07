@@ -363,8 +363,13 @@ function ProductMatrixCard({
   onTeknikCizimEkle, onTeknikCizimSil, onTeknikCizimGuncelle, onTeknikNotChange, onTeknikCizimAc,
   onRenkResmiChange, onRenkResmiRemove, onKategoriChange, onKapakResmiChange, cariler, onGoToCari, onRemoveHareketGlobal,
   onEkFiyatEkle, onEkFiyatSil, tumUrunler, onKullanilanUrunAc, onHizliCariEkle, onHizliHammaddeEkle, onReceteSilToplu, onReceteGrubuGuncelle: receteGrubuGuncelleHam, onProsesUcretGuncelle, tanimlarProsesler, tanimlarAraProsesler, tanimlarBirimler, tanimlarHammaddeTipleri, onUrunGuncelle,
-  onMinStokGuncelle, baslangicAcik, siparisler, uretim, onGoToSiparis, onSiparisPenceresiAc, onGoToUretim, tanimlarOzelKodAlanlari, tanimlarKombinasyonlar, onYeniRenkKaydet, onBarkodTamamla, onRenkleriTipeBagla, firmaBilgileri, tanimlarFiyatGruplari, onPencereAc, onKombinasyonOlustur, onGoToUrun, showToast, asortiler, tanimlarCeviriler, onCevirilerKaydet, tanimlarSiteGruplari, onSiteGruplariKaydet }) {
+  onMinStokGuncelle, baslangicAcik, siparisler, uretim, onGoToSiparis, onSiparisPenceresiAc, onGoToUretim, tanimlarOzelKodAlanlari, tanimlarKombinasyonlar, onYeniRenkKaydet, onBarkodTamamla, onRenkleriTipeBagla, firmaBilgileri, tanimlarFiyatGruplari, onPencereAc, onKombinasyonOlustur, onGoToUrun, showToast, koliler, asortiler, tanimlarCeviriler, onCevirilerKaydet, tanimlarSiteGruplari, onSiteGruplariKaydet }) {
   const [open, setOpen] = useState(!!baslangicAcik);
+  // Hammadde kartının "Stok durumu" sekmesi için ortak ihtiyaç (6 Aralık, inceleme 401-B4). Yalnız kart AÇIKKEN hesaplanır: liste her
+  // ürün için bu bileşeni çizer, kapalı kartta bütün siparişleri taramak gereksiz yük olurdu.
+  const kartOrtakIhtiyac = useMemo(() => (open && product.kategori !== "Mamul"
+    ? ortakIhtiyacHesapla(tumSiparisler || [], tumUrunler || [], uretim || [], stokRezervasyonlari || [], koliler || []) : null),
+  [open, product.kategori, tumSiparisler, tumUrunler, uretim, stokRezervasyonlari, koliler]);
   const [urunSagMenu, setUrunSagMenu] = useState(null);
   // Sitede görünen adların çevirisi (v1.651.0, 268): sağ tık › "Çeviriler".
   const [ceviriAcik, setCeviriAcik] = useState(false);
@@ -2268,7 +2273,8 @@ function ProductMatrixCard({
       {(() => {
         const satirlar = [];
         (product.variants || []).forEach((v) => {
-          const d = stokDurumu(product.id, v.renk, v.beden, tumSiparisler, stokRezervasyonlari, [product]);
+          // ORTAK ÇEKİRDEK (6 Aralık, inceleme 401-B4): Rezervasyon deposu / MRP ile aynı talep sınırı (`ihtiyac`).
+          const d = stokDurumu(product.id, v.renk, v.beden, tumSiparisler, stokRezervasyonlari, [product], kartOrtakIhtiyac);
           // Hareketsiz varyantları gizle: ne stok, ne talep, ne yoldaki alım varsa satır boş olur.
           if (d.stok === 0 && d.toplamTalep === 0 && d.yoldaSerbest === 0 && d.yoldaRezerve === 0) return;
           satirlar.push({ renk: v.renk, beden: v.beden, ...d });

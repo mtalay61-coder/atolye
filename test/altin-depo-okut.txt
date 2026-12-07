@@ -5,17 +5,19 @@
     "Beden",
     "Stok",
     "Kolide",
+    "Belirsiz koli",
     "Serbest",
     "Üretimde",
     "Talep",
     "Açık"
    ],
+   "belirsizIpucu": "Hiçbir aktif siparişe kesin bağlanamayan hazır koli: yalnız kullanılabilir stoktan dışlandı, stok kaydı değişmedi",
    "satirlar": [
-    "36|4|·|4|·|·|·",
-    "37|4|·|4|·|·|·",
-    "38|10|·|10|·|3|· ◀",
-    "39|4|·|4|·|·|·",
-    "40|4|·|4|·|·|·"
+    "36|4|·|·|4|·|·|·",
+    "37|4|·|·|4|·|·|·",
+    "38|10|2|1|7|·|3|· ◀",
+    "39|4|·|·|4|·|·|·",
+    "40|4|·|·|4|·|·|·"
    ],
    "siparisler": [
     "SAT-OKUTMüşteri BSiyah · 383 çift"
@@ -30,6 +32,7 @@
     "Serbest",
     "Yolda"
    ],
+   "belirsizIpucu": null,
    "satirlar": [
     "—|7|·|7|6"
    ],
@@ -44,17 +47,19 @@
     "Beden",
     "Stok",
     "Kolide",
+    "Belirsiz koli",
     "Serbest",
     "Üretimde",
     "Talep",
     "Açık"
    ],
+   "belirsizIpucu": "Hiçbir aktif siparişe kesin bağlanamayan hazır koli: yalnız kullanılabilir stoktan dışlandı, stok kaydı değişmedi",
    "satirlar": [
-    "36|4|·|4|·|·|·",
-    "37|4|·|4|·|·|·",
-    "38|10|·|10|·|3|·",
-    "39|4|·|4|·|·|·",
-    "40|4|·|4|·|·|·"
+    "36|4|·|·|4|·|·|·",
+    "37|4|·|·|4|·|·|·",
+    "38|10|2|1|7|·|3|·",
+    "39|4|·|·|4|·|·|·",
+    "40|4|·|·|4|·|·|·"
    ],
    "siparisler": [
     "SAT-OKUTMüşteri BSiyah · 383 çift"

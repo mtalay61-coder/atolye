@@ -556,7 +556,7 @@ async function supabaseIstek(yol, secenekler = {}, tekrarMi = false, islemDeneme
     let islemKodu = null;
     try { islemKodu = JSON.parse(metin).code; } catch (e) { /* geçersiz yanıt: normal hata */ }
     // Bu SQLSTATE'lerde transaction tamamen geri alınmıştır. Aynı istek kimliğiyle sınırlı tekrar güvenlidir.
-    const atomikRpc = /^rpc\/(?:fis_(?:kes|iptal|iptal_toplu|bag_coz)|kas_yaz|alt_yaz|stk_yaz|tanim_renk_ad_degistir)(?:\?|$)/.test(yol);
+    const atomikRpc = /^rpc\/(?:fis_(?:kes|iptal|iptal_toplu|bag_coz)|kas_yaz|alt_yaz|stk_yaz|tanim_renk_ad_degistir|uretim_planla|uretim_plan_geri_al)(?:\?|$)/.test(yol);
     if (atomikRpc && (islemKodu === "40P01" || islemKodu === "40001") && islemDenemesi < 2) {
       await new Promise((r) => setTimeout(r, 40 * (islemDenemesi + 1)));
       return supabaseIstek(yol, secenekler, tekrarMi, islemDenemesi + 1);
@@ -588,7 +588,13 @@ async function supabaseIstek(yol, secenekler = {}, tekrarMi = false, islemDeneme
         + `(Girişsiz çalışmak istiyorsanız Supabase'de rls-kimlik.sql'in GERİ ALMA bloğunu çalıştırın.) `
         + `Ham hata: ${yanit.status} ${metin.slice(0, 80)}`);
     }
-    throw new Error(`Supabase ${yanit.status}: ${metin.slice(0, 200)}`);
+    const sonHata = new Error(`Supabase ${yanit.status}: ${metin.slice(0, 200)}`);
+    // AĞ GEÇİDİ YANITI (1.744.265, B1): 5xx ama gövdede veritabanı hata kodu YOK (502 / 503 / 504 — ağ geçidi, zaman aşımı). Bu yanıtı
+    // veritabanı değil aradaki katman verdi; işlem veritabanında sürmüş ve TAMAMLANMIŞ olabilir. Kod taşıyan yanıt (PostgREST'in
+    // veritabanı hatası) işlemin geri alındığını kesin söyler; bu söylemez. 078 `fisKesGonder` bu işareti ağ hatası gibi "sonuç belirsiz"
+    // sayar ve aynı istek kimliğiyle sunucudan doğrular.
+    if (yanit.status >= 500 && !islemKodu) sonHata.agGecidi = true;
+    throw sonHata;
   }
   return yanit.status === 204 ? null : yanit.json().catch(() => null);
 }
@@ -647,6 +653,18 @@ function kuralReddiOku(metin) {
   const mesaj = String(j.message || `Sunucu kuralı reddetti (${kod})`);
   const m = mesaj.match(/\((?:stk_hareket|kalem|sipariş)\s+([^\s:),]+)/);
   return { kod, mesaj, satirId: m ? m[1] : null };
+}
+
+// SÜRÜM KAPISI REDDİ GÜNCELLEMEDEN SONRA (v1.744.247, kapı sınaması K1–K4). AT001 "uygulama eski — yenileyin" de kalıcı ret gibi
+// "inceleme" işaretlenir ve dakikalık denemede ATLANIR. Ama sebebi cihazın kendi sürümüdür: aynı cihaz güncellenince (kalıcı depolar
+// yerinde) kayıt artık geçebilir — ölçüm: 1.744.221'in kapıya takılan teslim kaydı 1.744.247'ye güncellemeden sonra 75 sn'de hiç
+// gönderilmedi, yalnız "Yeniden dene"yi bekliyordu (ihtiyaç o sürece yanlış). Reddeden sürüm (mesajdaki "(1.744.221)") bugünkünden
+// ESKİYSE kayıt kendiliğinden denenir; bugünkü sürüm de reddedilirse mesaj bugünkü sürümü taşır → bir daha kendiliğinden denenmez
+// (döngü yok). Saf (birim testi).
+function eskiSurumKapisiReddiMi(v, surum) {
+  if (!v || v.kod !== "AT001") return false;
+  const m = String(v.hata || "").match(/Uygulama eski \((\d+(?:\.\d+)+)\)/);
+  return !!m && surumDahaYeniMi(String(surum || ""), m[1]);
 }
 
 // İNCELEME GEREKEN SATIRLAR (v1.744.0, kullanıcı kararı 2 Kasım: "reddedilen bu tür işlemler bekleyen kayıt defterinde sonsuz

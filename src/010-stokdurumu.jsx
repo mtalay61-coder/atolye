@@ -131,6 +131,20 @@ function StokDurumuMatrisi({ satirlar, onGoToSiparis, onGoToUrun, onSatinAlPlanl
                   sipariş verildi · {g.yoldaToplamAlim}
                 </span>
               )}
+              {/* HESAP KESİN DEĞİL — eksik bağ ve varsayım başlıkta (056 `ihtiyacNedenMetni`); bu satırların açığı düğmelere yazılmaz. */}
+              {g.satirlar.some((x) => x.kesin === false) && (
+                <span
+                  data-depo-kesin-degil
+                  className="mono"
+                  title={[...new Set(g.satirlar.filter((x) => x.kesin === false).flatMap((x) => x.kesinNotlar || []))].slice(0, 6).map(ihtiyacNedenMetni).join("\n")}
+                  style={{
+                    fontSize: 10, fontWeight: 700, padding: "2px 8px", borderRadius: "var(--erp-r-pill)",
+                    color: "var(--erp-warn)", background: "#E1611F14", border: "1px solid #E1611F55",
+                  }}
+                >
+                  hesap kesin değil — otomatik doldurulmaz
+                </span>
+              )}
               {g.acikToplam <= 0 && g.yoldaToplamAlim <= 0 && (
                 <span
                   className="mono"
@@ -156,8 +170,10 @@ function StokDurumuMatrisi({ satirlar, onGoToSiparis, onGoToUrun, onSatinAlPlanl
                     // sayıyı planlama ekranında yeniden yazmak gereksiz bir adım.
                     // AÇIK SATIRLAR RENGİYLE BİRLİKTE — alış fişiyle aynı biçim (bkz. yukarıdaki
                     // Alış Fişi düğmesi). Eskiden `g.renk` gidiyordu ve hep boştu.
+                    // HESABI KESİN OLMAYAN SATIRIN AÇIĞI YAZILMAZ (kullanıcı, 4 Aralık): sayı bir varsayıma dayanıyor (056 nedenleri);
+                    // pencere yine açılır, miktarı kullanıcı kendisi yazar.
                     const kalemler = g.satirlar
-                      .filter((x) => x.acikToplam > 0)
+                      .filter((x) => x.acikToplam > 0 && x.kesin !== false)
                       .map((x) => ({ renk: x.renk || "", beden: x.beden || "", miktar: x.acikToplam }));
                     onSatinAlPlanla(g.urunId, g.urunAd, kalemler);
                   }}
@@ -187,8 +203,10 @@ function StokDurumuMatrisi({ satirlar, onGoToSiparis, onGoToUrun, onSatinAlPlanl
                     // etti — hep boş. Miktarlar da yalnız BEDENE göre toplanıyordu: iki rengin aynı
                     // bedeni birbirini eziyordu. Fişe renksiz bir kalem geliyor, aynı ihtiyaç MRP'den
                     // Gold olarak ikinci kez geliyordu.
+                    // HESABI KESİN OLMAYAN SATIRIN AÇIĞI YAZILMAZ (kullanıcı, 4 Aralık): sayı bir varsayıma dayanıyor (056 nedenleri);
+                    // pencere yine açılır, miktarı kullanıcı kendisi yazar.
                     const kalemler = g.satirlar
-                      .filter((x) => x.acikToplam > 0)
+                      .filter((x) => x.acikToplam > 0 && x.kesin !== false)
                       .map((x) => ({ renk: x.renk || "", beden: x.beden || "", miktar: x.acikToplam }));
                     onAlisFisi({ urunId: g.urunId, urunAd: g.urunAd, kalemler });
                   }}

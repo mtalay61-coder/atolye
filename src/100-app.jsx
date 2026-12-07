@@ -848,6 +848,16 @@ function AtolyeUygulamasi() {
     const toplam = secenek && secenek.geriAl ? Math.max(sure, 9000) : sure;
     toastZamanlayici.current = setTimeout(() => { setToast(null); setToastGeriAl(null); toastZamanlayici.current = null; }, toplam);
   }, []);
+  // SONUCU BELİRSİZ FİŞLERİN SONRADAN DOĞRULANMASI (1.744.265, B1 — 078 `belirsizFisleriDenetle`): yanıtı gelmeyen ve o an sunucudan da
+  // okunamayan fiş, bağlantı gelince ve dakikada bir aynı işlem kimliğiyle sorulur; sonuç (kayıtlı → fiş no, ya da ulaşmamış → yeniden
+  // girilebilir) kullanıcıya bildirilir. Açılışta da bir kez (önceki oturumdan kalan girdi). Ağ yoksa / liste boşsa hiçbir istek gitmez.
+  useEffect(() => {
+    const tur = () => { belirsizFisleriDenetle((m) => showToast(m)).catch(() => {}); };
+    const ilk = setTimeout(tur, 5000);
+    const dongu = setInterval(tur, typeof window !== "undefined" && window.__fisDogrulamaTurMs ? window.__fisDogrulamaTurMs : 60000);
+    window.addEventListener("online", tur);
+    return () => { clearTimeout(ilk); clearInterval(dongu); window.removeEventListener("online", tur); };
+  }, [showToast]);
   // Yazma katmanının kural reddini (yukarıda `__supabaseHataBildir`) bildirime taşıyan köprü: showToast orada henüz tanımlı değil.
   useEffect(() => { window.__kuralReddiGoster = (metin) => showToast(metin); return () => { delete window.__kuralReddiGoster; }; }, [showToast]);
   // KAYIT SEÇME PENCERESİ (v1.744.55, 045 `kimlikKaydiSec`): aynı adda birden çok renk / ölçü kaydı varken hangisi olduğu kullanıcıya
@@ -1017,7 +1027,8 @@ function AtolyeUygulamasi() {
     // KALICI RET KENDİLİĞİNDEN DENENMEZ (v1.744.0, kullanıcı kararı 2 Kasım): sunucu kuralının reddettiği kayıt (030 `inceleme`)
     // dakikalık / "online" denemede ATLANIR — eskiden sınırsız yeniden gönderiliyordu (t-bekleyen-red, senaryo-kalici-red).
     // "Yeniden dene" (sessiz değil) elle bir kez dener.
-    const d = Object.fromEntries(Object.entries(bekleyenYazmalariOku()).filter(([, v]) => !(sessiz && v && v.inceleme)));
+    // İstisna (v1.744.247, 030 `eskiSurumKapisiReddiMi`): ESKİ sürümün aldığı AT001 güncellemeden sonra kendiliğinden denenir.
+    const d = Object.fromEntries(Object.entries(bekleyenYazmalariOku()).filter(([, v]) => !(sessiz && v && v.inceleme && !eskiSurumKapisiReddiMi(v, SURUM))));
     const isler = [];
     if (d["stok:items"]) isler.push(tabloYaz("stok:items", "urunler", stok));
     if (d["siparis:data"]) isler.push(tabloYaz("siparis:data", "siparisler", siparisler));
@@ -1052,7 +1063,8 @@ function AtolyeUygulamasi() {
     // gönderilemezse defterde kalıyor, şerit sürüyor ve 047 bekleyen anahtarlı alanı tazelemiyordu (başka cihazın değişikliği gelmiyordu).
     if (d["cop:data"]) isler.push(tabloYaz("cop:data", "cop", cop));
     if (d["onaylar:data"]) isler.push(tabloYaz("onaylar:data", "onaylar", onaylar));
-    if (d["stokrez:data"]) isler.push(tabloYaz("stokrez:data", "stok_rezervasyonlari", stokRezervasyonlari));
+    // Rezervasyon (v1.744.247): yazma indikten sonra 178'in yok saydığı tüketim inceleme şeridine alınır (078 `bekleyenRezYazVeDogrula`).
+    if (d["stokrez:data"]) isler.push(bekleyenRezYazVeDogrula(stokRezervasyonlari));
     if (d["model:data"]) isler.push(tekilYaz("model:data", "modeller", modeller));
     if (d["cekgorsel:data"]) isler.push(tabloYaz("cekgorsel:data", "cek_gorselleri", cekGorselleri, []));
     await Promise.all(isler.map((p2) => Promise.resolve(p2).catch(() => {})));
@@ -1833,7 +1845,9 @@ function AtolyeUygulamasi() {
     try {
       r = await fisKesGonder(h.yuk);
     } catch (e) {
-      showToast(`${hataEtiketi || "Fiş"} kaydedilemedi — hiçbir değişiklik yapılmadı (${String((e && e.message) || e).slice(0, 160)})`);
+      // B1 (1.744.265): metin 078 `fisKayitHataMetni` — sunucu reddi "hiçbir değişiklik yapılmadı"; yanıtsız istek işlem kimliğiyle doğrulanır, sonuç
+      // belirsizse "Sonuç doğrulanamadı; yeniden kayıt girmeyin", ulaşmadıysa "kaydedilmedi (doğrulandı)".
+      showToast(fisKayitHataMetni(hataEtiketi || "Fiş", e));
       gunlukYaz(`${hataEtiketi || "Stok fişi"} kaydedilemedi: ${String((e && e.message) || e).slice(0, 200)}`, "stok", { tur: fis.tur });
       return null;
     } finally {
@@ -1926,10 +1940,12 @@ function AtolyeUygulamasi() {
       const yeniAtamalar = (p.atamalar || []).filter((a) => a.id !== atamaId);
       return { ...p, atamalar: yeniAtamalar, verildiMi: false };
     });
-    const nextUretim = uretim.map((o) => (o.id === uretimId ? { ...o, prosesIlerleme: nextProsesIlerleme } : o));
+    // Tamir işi geri alındıysa adımın / emrin tamamlanması yeniden hesaplanır (G1 — 079 `tamirGeriAlinincaDurum`); olağan atamada değişmez.
+    const yeniKayit = atama.tamirMi ? tamirGeriAlinincaDurum({ ...siparis, prosesIlerleme: nextProsesIlerleme }, adimIndex) : { ...siparis, prosesIlerleme: nextProsesIlerleme };
+    const nextUretim = uretim.map((o) => (o.id === uretimId ? yeniKayit : o));
     setUretim(nextUretim);
     yazimiIzle(tabloYaz("uretim:siparisler", "uretim", nextUretim), "Üretim", nextUretim);
-    showToast(`"${prosesAdi}" için ${atama.miktar} adetlik atama geri alındı`);
+    showToast(`"${prosesAdi}" için ${atama.miktar} adetlik ${atama.tamirMi ? "tamir işi" : "atama"} geri alındı${atama.tamirMi && yeniKayit.asama === "Tamamlandı" ? ` — ${siparis.siparisNo} tamamlandı (açık iş kalmadı)` : ""}`);
   }, [uretim, showToast]);
 
   // PERSONELSİZ TAMİR ATAMASINA PERSONEL (v1.639.0, denetim): atölye ekranından ya da "Sonra atanacak" ile doğan tamir
@@ -2070,6 +2086,10 @@ function AtolyeUygulamasi() {
     // sipariş rezervasyonu, eski usul satırlar) bugünkü yoldan.
     const sunucuSatirlari = fisKesYolu() ? uretimSunucuFisSatirlari(sonuc.silinenStokKayitlari, sonuc.silinenCariKayitlari) : null;
     let zatenGeriAlinmis = false;   // v1.744.41: sunucu "fişler zaten iptal" dedi (aşağıda)
+    let geriAlIptalYaniti = null;   // 1.744.238: `rez` satırları (aşağıda, rezervasyon)
+    // 1.744.256: iade farkı BEKLEMEDEN ÖNCE bir kez hesaplanır — sunucuya giden (fis_iptal_rez) ile sonradan doğrulanan (rezIadesiniDogrula)
+    // aynı fark olsun; await sonrası `stokRezervasyonlari` bekleme öncesinin fotoğrafıdır (denetim 18).
+    const geriAlRezFarki = rezTuketimFarki(stokRezervasyonlari, nextStokRezGeri);
     if (fisKesYolu() && (!sunucuSatirlari || !sunucuSatirlari.fisler.length) && (sonuc.silinenStokKayitlari.length || sonuc.silinenCariKayitlari.length)) {
       showToast("Üretim tesliminin fişleri doğrulanamadı — kayıtlar korunuyor. Listeyi yenileyip tekrar deneyin.");
       return;
@@ -2080,9 +2100,10 @@ function AtolyeUygulamasi() {
       const alt = atamaFarki.satirlar.length || atamaFarki.sil.length ? { uretim_atamalari: atamaFarki } : null;
       let iptalYaniti = null;
       try {
-        iptalYaniti = await supabaseIstek("rpc/fis_iptal_toplu", { method: "POST", body: JSON.stringify({p:{
-          fisler:sunucuSatirlari.fisler,sebep:`Üretim teslimi geri alındı (${siparis.siparisNo} · ${prosesAdi})`,alt
-        }}) });
+        // 1.744.238 (178): rezervasyon iadesi iptalle AYNI sunucu işleminde (078 `fisIptalTopluGonder` → `fis_iptal_rez`); 178 yoksa bugünkü yol.
+        iptalYaniti = await fisIptalTopluGonder({ fisler: sunucuSatirlari.fisler, sebep: `Üretim teslimi geri alındı (${siparis.siparisNo} · ${prosesAdi})`, alt,
+          rez: geriAlRezFarki });
+        geriAlIptalYaniti = iptalYaniti;
       } catch (e) {
         showToast(`Geri alınamadı — hiçbir değişiklik yapılmadı (${String((e && e.message) || e).slice(0, 160)})`);
         gunlukYaz(`Üretim teslimi geri alınamadı (${siparis.siparisNo} · ${prosesAdi}): ${String((e && e.message) || e).slice(0, 200)}`, "uretim", { uretimId, atamaId });
@@ -2138,9 +2159,21 @@ function AtolyeUygulamasi() {
       geriAlYazmalari.push({ anahtar: "siparis:data", tablo: "siparisler", kayitlar: nextSiparislerRez, etiket: "Siparişler" });
     }
     birlikteYaz(geriAlYazmalari);
-    if (stokRezDegisti) {
+    if (geriAlIptalYaniti && geriAlIptalYaniti.rezSunucu) {
+      // Sunucu rezervasyonu iptalle aynı işlemde geri aldı (izden tam uygulanan kadar ya da eski fişte doğrulanan fark): ekran ve taban sunucu
+      // satırlarından; istemcinin hesabı YAZILMAZ (tuketilen'in tek yazarı sunucu).
+      const satirlar = Array.isArray(geriAlIptalYaniti.rez) ? geriAlIptalYaniti.rez : [];
+      if (satirlar.length) setStokRezervasyonlari((onceki) => { const g = rezSunucuSatirlariniBirlestir(onceki, satirlar); rezSunucuTabaniniKur(g, satirlar); return g; });
+    } else if (stokRezDegisti) {
       setStokRezervasyonlari(nextStokRezGeri);
-      yazimiIzle(tabloYaz("stokrez:data", "stok_rezervasyonlari", nextStokRezGeri), "Stok rezervasyonları", nextStokRezGeri);
+      const rezYazimi = tabloYaz("stokrez:data", "stok_rezervasyonlari", nextStokRezGeri);
+      yazimiIzle(rezYazimi, "Stok rezervasyonları", nextStokRezGeri);
+      // 1.744.256 (yayın öncesi madde 1): iptal sunucuda eski yoldan gittiyse iadenin gerçekten işlendiği okunur (078 `rezIadesiniDogrula`).
+      if (geriAlIptalYaniti) {
+        rezIadesiniDogrula(rezYazimi, geriAlRezFarki, nextStokRezGeri, `${siparis.siparisNo} · ${prosesAdi}`)
+          .then((n) => { if (n) showToast(`Dikkat: teslim geri alındı ama ${n} rezervasyon iadesi sunucuya işlenmedi — satır inceleme şeridine alındı (yerel hâl saklı).`); })
+          .catch(() => {});
+      }
     }
 
     showToast(
@@ -3979,7 +4012,9 @@ function AtolyeUygulamasi() {
     try {
       r = await fisKesGonder(h.yuk);
     } catch (e) {
-      showToast(`${hataEtiketi || "Kayıt"} kaydedilemedi — hiçbir değişiklik yapılmadı (${String((e && e.message) || e).slice(0, 160)})`);
+      // B1 (1.744.265): metin 078 `fisKayitHataMetni` — sunucu reddi "hiçbir değişiklik yapılmadı"; yanıtsız istek işlem kimliğiyle doğrulanır, sonuç
+      // belirsizse "Sonuç doğrulanamadı; yeniden kayıt girmeyin", ulaşmadıysa "kaydedilmedi (doğrulandı)".
+      showToast(fisKayitHataMetni(hataEtiketi || "Kayıt", e));
       gunlukYaz(`${hataEtiketi || "Para fişi"} kaydedilemedi: ${String((e && e.message) || e).slice(0, 200)}`, "cari", { cariId, tur: fis && fis.tur });
       return null;
     } finally {
@@ -6060,6 +6095,7 @@ function AtolyeUygulamasi() {
               geçince son hâli korunuyor (gizli modülün süzgeci boş yere sıfırlanmasın). */}
           <GizliModul aktif={tab === "stok" || tab === "mamulstok"}>
             <StokModule
+              koliler={koliler}
               kapsam={stokKapsamRef.current}
               kurlar={muhasebe.kurlar || {}}
               kurGecmisi={muhasebe.kurGecmisi}
@@ -6587,6 +6623,8 @@ function AtolyeUygulamasi() {
           </GizliModul>
           <GizliModul aktif={tab === "planlama"}>
             <PlanlamaModule
+              koliler={koliler}
+              stokRezervasyonlari={stokRezervasyonlariGecerli}
               tanimlar={tanimlar}
               onUretimKaydet={saveUretim}
               kurlar={muhasebe.kurlar || {}}
@@ -6966,6 +7004,8 @@ function AtolyeUygulamasi() {
                           />
                         ) : planlamaMi ? (
                           <HammaddeIhtiyacSekmesi
+                            koliler={koliler}
+                            stokRezervasyonlari={stokRezervasyonlariGecerli}
                             siparisler={siparisler}
                             stok={stok}
                             uretim={uretim}

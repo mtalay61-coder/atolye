@@ -1,0 +1,83 @@
+zincir-dort-bolum · istemci 1.744.247 · şablon <db> · R 18 · teslim kapısı açık değil (TESLIM_KAPISI=1: yalnız fiş defteri yolu)
+
+══ K1 ══
+  ESKİ cihaz  · teslim 2 (rezervasyon yazması yoldayken kapı 1.744.247): Teslim Al tıklandı
+  istekler: [REZ YAZMASI] PATCH stok_rezervasyonlari → 400 {"code":"AT001","message":"AT001: Uygulama eski (1.744.221) — en az 1.744.247 gerekiyor; uygulamayı yenileyin","details":null,"hint":null} · yazmalar: POST rpc/fis_kes, POST rpc/fis_kes, PATCH uretim, PATCH stok_rezervasyonlari · defterler {"bekleyen":["uretim:siparisler (inceleme AT001)","stokrez:data (inceleme AT001)"],"kayitlar":["uretim","stok_rezervasyonlari"],"inceleme":[],"ucusta":"{\"uretim\":1796573039454,\"stok_rezervasyonlari\":1796573039499}"} · ileti: Teslim eksik — fiş ÜRT-261206001 kesildi (stok, atama ve işçilik sunucuda kayıtlı) ama üretim kartının durumu güncellenemedi (AT001: Uygulama eski (1.744.221) — en az 1.744.247 gerekiyor; uygulamayı yenileyin [AT001]). T
+  ▸ [K1 · eski cihaz kapandı (kapı 1.744.247)] SİPARİŞ 16/plan 6/karş 0 (Bekliyor) │ EMİR 1×6 tamam 2 ustada 4 kalan 4 │ REZ 3 tük 0 kalanİht 3 │ DERİ fiz 19 ayr 3 serb 16 · MAMUL fiz 2 [40:2 41:0] ayr 0 serb 2 │ HAREKET tük -1 giriş 2 sevk 0 fişsiz 0 eksi 0 kırpma 0 │ CARİ işçilik 10 (1 satır) müşteri 0 (borç 0/alacak 0) fişsiz 0 │ KASA 0 (0 satır) fişsiz 0 │ ÇİFT istek 0 stok 0 cari 0 kasa 0 │ 175 0 sınıf · gece temiz
+      kalemler: kl-inc-40:6/0→10001 kalem-mxbzu2j1-9jli:4/0 kl-inc-41:6/0 · fişler: ÜRT-261206001(Üretim,10)
+      ✓ 19/19
+      — denetlenmedi: iç: rezervasyonun tüketileni = emrin hammadde tüketimi (hayalet ayrılmış yok) = 0 (beklenmez: yazma kapıda / yolda)
+      — denetlenmedi: iç: ayrılmış ≤ fiziksel (serbest ≥ 0) = true (beklenmez: )
+      not: rezervasyon tüketileni şu an 0 (doğrusu 1)
+  AYNI cihaz 1.744.247'ye güncellendi (kalıcı depolar taşındı) · 75 sn: istekler - · yazmalar PATCH uretim, PATCH stok_rezervasyonlari, POST rpc/alt_yaz · defterler {"bekleyen":[],"kayitlar":[],"inceleme":[],"ucusta":"{}"} · ileti: Bekleyen kayıtların hepsi buluta gönderildi
+  ▸ [K1 · güncelleme sonrası] SİPARİŞ 16/plan 6/karş 0 (Bekliyor) │ EMİR 1×6 tamam 2 ustada 4 kalan 4 │ REZ 3 tük 1 kalanİht 2 │ DERİ fiz 19 ayr 2 serb 17 · MAMUL fiz 2 [40:2 41:0] ayr 0 serb 2 │ HAREKET tük -1 giriş 2 sevk 0 fişsiz 0 eksi 0 kırpma 0 │ CARİ işçilik 10 (1 satır) müşteri 0 (borç 0/alacak 0) fişsiz 0 │ KASA 0 (0 satır) fişsiz 0 │ ÇİFT istek 0 stok 0 cari 0 kasa 0 │ 175 0 sınıf · gece temiz │ İSTEMCİ deri 19 mamul 2
+      kalemler: kl-inc-40:6/0→10001 kalem-mxbzu2j1-9jli:4/0 kl-inc-41:6/0 · fişler: ÜRT-261206001(Üretim,10)
+      ✓ 30/30
+      not: rezervasyon satırı: [{"miktar":3,"tuketilen":1,"surum":2}]
+
+══ K2 ══
+  ESKİ cihaz  · teslim 2 (rezervasyon yazması yoldayken kapı 1.744.247): Teslim Al tıklandı
+  istekler: [REZ YAZMASI] PATCH stok_rezervasyonlari → 400 {"code":"AT001","message":"AT001: Uygulama eski (1.744.221) — en az 1.744.247 gerekiyor; uygulamayı yenileyin","details":null,"hint":null} · yazmalar: POST rpc/fis_kes, POST rpc/fis_kes, PATCH uretim, PATCH stok_rezervasyonlari · defterler {"bekleyen":["uretim:siparisler (inceleme AT001)","stokrez:data (inceleme AT001)"],"kayitlar":["uretim","stok_rezervasyonlari"],"inceleme":[],"ucusta":"{\"uretim\":1796573149162,\"stok_rezervasyonlari\":1796573149206}"} · ileti: Teslim eksik — fiş ÜRT-261206001 kesildi (stok, atama ve işçilik sunucuda kayıtlı) ama üretim kartının durumu güncellenemedi (AT001: Uygulama eski (1.744.221) — en az 1.744.247 gerekiyor; uygulamayı yenileyin [AT001]). T
+  ▸ [K2 · eski cihaz kapandı (kapı 1.744.247)] SİPARİŞ 16/plan 6/karş 0 (Bekliyor) │ EMİR 1×6 tamam 2 ustada 4 kalan 4 │ REZ 3 tük 0 kalanİht 3 │ DERİ fiz 19 ayr 3 serb 16 · MAMUL fiz 2 [40:2 41:0] ayr 0 serb 2 │ HAREKET tük -1 giriş 2 sevk 0 fişsiz 0 eksi 0 kırpma 0 │ CARİ işçilik 10 (1 satır) müşteri 0 (borç 0/alacak 0) fişsiz 0 │ KASA 0 (0 satır) fişsiz 0 │ ÇİFT istek 0 stok 0 cari 0 kasa 0 │ 175 0 sınıf · gece temiz
+      kalemler: kl-inc-40:6/0→10001 kalem-mxbzu2j1-9jli:4/0 kl-inc-41:6/0 · fişler: ÜRT-261206001(Üretim,10)
+      ✓ 19/19
+      — denetlenmedi: iç: rezervasyonun tüketileni = emrin hammadde tüketimi (hayalet ayrılmış yok) = 0 (beklenmez: yazma kapıda / yolda)
+      — denetlenmedi: iç: ayrılmış ≤ fiziksel (serbest ≥ 0) = true (beklenmez: )
+      not: rezervasyon tüketileni şu an 0 (doğrusu 1)
+  güncellemeden ÖNCE 178 kuruldu
+  AYNI cihaz 1.744.247'ye güncellendi (kalıcı depolar taşındı) · 75 sn: istekler - · yazmalar PATCH uretim, PATCH stok_rezervasyonlari, POST rpc/alt_yaz · defterler {"bekleyen":[],"kayitlar":[],"inceleme":["stok_rezervasyonlari/srez-mxbzu2j1-eh0k REZ178 (yerel hâl saklı)"],"ucusta":"{}"} · ileti: Bekleyen kayıtların hepsi buluta gönderildi ‖ Başka cihazdan güncellendi: Rezervasyonlar
+  ▸ [K2 · güncelleme sonrası (178 kurulu)] SİPARİŞ 16/plan 6/karş 0 (Bekliyor) │ EMİR 1×6 tamam 2 ustada 4 kalan 4 │ REZ 3 tük 0 kalanİht 3 │ DERİ fiz 19 ayr 3 serb 16 · MAMUL fiz 2 [40:2 41:0] ayr 0 serb 2 │ HAREKET tük -1 giriş 2 sevk 0 fişsiz 0 eksi 0 kırpma 0 │ CARİ işçilik 10 (1 satır) müşteri 0 (borç 0/alacak 0) fişsiz 0 │ KASA 0 (0 satır) fişsiz 0 │ ÇİFT istek 0 stok 0 cari 0 kasa 0 │ 175 0 sınıf · gece temiz │ İSTEMCİ deri 19 mamul 2
+      kalemler: kl-inc-40:6/0→10001 kalem-mxbzu2j1-9jli:4/0 kl-inc-41:6/0 · fişler: ÜRT-261206001(Üretim,10)
+      ✓ 24/24
+      — denetlenmedi: iç: rezervasyonun tüketileni = emrin hammadde tüketimi (hayalet ayrılmış yok) = 0 (beklenmez: 178 REST tüketimini yok sayar — insan incelemesi)
+      not: rezervasyon satırı: [{"miktar":3,"tuketilen":0,"surum":2}]
+      not: inceleme: ["stok_rezervasyonlari/srez-mxbzu2j1-eh0k REZ178 (yerel hâl saklı)"]
+      ✓ 178'in yok saydığı tüketim inceleme şeridinde (REZ178, yerel hâl saklı): ["stok_rezervasyonlari/srez-mxbzu2j1-eh0k REZ178 (yerel hâl saklı)"]
+
+══ K3 ══
+  ESKİ cihaz  · teslim 2 (rezervasyon yazması yoldayken kapı 1.744.247, yazma ağda düşer): Teslim Al tıklandı
+  istekler: [REZ YAZMASI DÜŞTÜ] PATCH stok_rezervasyonlari · yazmalar: POST rpc/fis_kes, POST rpc/fis_kes, PATCH uretim, PATCH stok_rezervasyonlari, PATCH stok_rezervasyonlari · defterler {"bekleyen":["uretim:siparisler (inceleme AT001)","stokrez:data (inceleme AT001)"],"kayitlar":["uretim","stok_rezervasyonlari"],"inceleme":[],"ucusta":"{\"uretim\":1796573259317,\"stok_rezervasyonlari\":1796573259379}"} · ileti: Teslim eksik — fiş ÜRT-261206001 kesildi (stok, atama ve işçilik sunucuda kayıtlı) ama üretim kartının durumu güncellenemedi (AT001: Uygulama eski (1.744.221) — en az 1.744.247 gerekiyor; uygulamayı yenileyin [AT001]). T
+  ▸ [K3 · eski cihaz kapandı (kapı 1.744.247)] SİPARİŞ 16/plan 6/karş 0 (Bekliyor) │ EMİR 1×6 tamam 2 ustada 4 kalan 4 │ REZ 3 tük 0 kalanİht 3 │ DERİ fiz 19 ayr 3 serb 16 · MAMUL fiz 2 [40:2 41:0] ayr 0 serb 2 │ HAREKET tük -1 giriş 2 sevk 0 fişsiz 0 eksi 0 kırpma 0 │ CARİ işçilik 10 (1 satır) müşteri 0 (borç 0/alacak 0) fişsiz 0 │ KASA 0 (0 satır) fişsiz 0 │ ÇİFT istek 0 stok 0 cari 0 kasa 0 │ 175 0 sınıf · gece temiz
+      kalemler: kl-inc-40:6/0→10001 kalem-mxbzu2j1-9jli:4/0 kl-inc-41:6/0 · fişler: ÜRT-261206001(Üretim,10)
+      ✓ 19/19
+      — denetlenmedi: iç: rezervasyonun tüketileni = emrin hammadde tüketimi (hayalet ayrılmış yok) = 0 (beklenmez: yazma kapıda / yolda)
+      — denetlenmedi: iç: ayrılmış ≤ fiziksel (serbest ≥ 0) = true (beklenmez: )
+      not: rezervasyon tüketileni şu an 0 (doğrusu 1)
+  AYNI cihaz 1.744.247'ye güncellendi (kalıcı depolar taşındı) · 75 sn: istekler - · yazmalar PATCH uretim, PATCH stok_rezervasyonlari, POST rpc/alt_yaz · defterler {"bekleyen":[],"kayitlar":[],"inceleme":[],"ucusta":"{}"} · ileti: Bekleyen kayıtların hepsi buluta gönderildi
+  ▸ [K3 · güncelleme sonrası] SİPARİŞ 16/plan 6/karş 0 (Bekliyor) │ EMİR 1×6 tamam 2 ustada 4 kalan 4 │ REZ 3 tük 1 kalanİht 2 │ DERİ fiz 19 ayr 2 serb 17 · MAMUL fiz 2 [40:2 41:0] ayr 0 serb 2 │ HAREKET tük -1 giriş 2 sevk 0 fişsiz 0 eksi 0 kırpma 0 │ CARİ işçilik 10 (1 satır) müşteri 0 (borç 0/alacak 0) fişsiz 0 │ KASA 0 (0 satır) fişsiz 0 │ ÇİFT istek 0 stok 0 cari 0 kasa 0 │ 175 0 sınıf · gece temiz │ İSTEMCİ deri 19 mamul 2
+      kalemler: kl-inc-40:6/0→10001 kalem-mxbzu2j1-9jli:4/0 kl-inc-41:6/0 · fişler: ÜRT-261206001(Üretim,10)
+      ✓ 30/30
+      not: rezervasyon satırı: [{"miktar":3,"tuketilen":1,"surum":2}]
+
+══ K4 ══
+  ESKİ cihaz  · teslim 2 (rezervasyon yazması yoldayken kapı 1.744.247, yazma ağda düşer): Teslim Al tıklandı
+  istekler: [REZ YAZMASI DÜŞTÜ] PATCH stok_rezervasyonlari · yazmalar: POST rpc/fis_kes, POST rpc/fis_kes, PATCH uretim, PATCH stok_rezervasyonlari, PATCH stok_rezervasyonlari · defterler {"bekleyen":["uretim:siparisler (inceleme AT001)","stokrez:data (inceleme AT001)"],"kayitlar":["uretim","stok_rezervasyonlari"],"inceleme":[],"ucusta":"{\"uretim\":1796573365486,\"stok_rezervasyonlari\":1796573365549}"} · ileti: Teslim eksik — fiş ÜRT-261206001 kesildi (stok, atama ve işçilik sunucuda kayıtlı) ama üretim kartının durumu güncellenemedi (AT001: Uygulama eski (1.744.221) — en az 1.744.247 gerekiyor; uygulamayı yenileyin [AT001]). T
+  ▸ [K4 · eski cihaz kapandı (kapı 1.744.247)] SİPARİŞ 16/plan 6/karş 0 (Bekliyor) │ EMİR 1×6 tamam 2 ustada 4 kalan 4 │ REZ 3 tük 0 kalanİht 3 │ DERİ fiz 19 ayr 3 serb 16 · MAMUL fiz 2 [40:2 41:0] ayr 0 serb 2 │ HAREKET tük -1 giriş 2 sevk 0 fişsiz 0 eksi 0 kırpma 0 │ CARİ işçilik 10 (1 satır) müşteri 0 (borç 0/alacak 0) fişsiz 0 │ KASA 0 (0 satır) fişsiz 0 │ ÇİFT istek 0 stok 0 cari 0 kasa 0 │ 175 0 sınıf · gece temiz
+      kalemler: kl-inc-40:6/0→10001 kalem-mxbzu2j1-9jli:4/0 kl-inc-41:6/0 · fişler: ÜRT-261206001(Üretim,10)
+      ✓ 19/19
+      — denetlenmedi: iç: rezervasyonun tüketileni = emrin hammadde tüketimi (hayalet ayrılmış yok) = 0 (beklenmez: yazma kapıda / yolda)
+      — denetlenmedi: iç: ayrılmış ≤ fiziksel (serbest ≥ 0) = true (beklenmez: )
+      not: rezervasyon tüketileni şu an 0 (doğrusu 1)
+  güncellemeden ÖNCE 178 kuruldu
+  AYNI cihaz 1.744.247'ye güncellendi (kalıcı depolar taşındı) · 75 sn: istekler - · yazmalar PATCH uretim, PATCH stok_rezervasyonlari, POST rpc/alt_yaz · defterler {"bekleyen":[],"kayitlar":[],"inceleme":["stok_rezervasyonlari/srez-mxbzu2j1-eh0k REZ178 (yerel hâl saklı)"],"ucusta":"{}"} · ileti: Bekleyen kayıtların hepsi buluta gönderildi ‖ Başka cihazdan güncellendi: Rezervasyonlar
+  ▸ [K4 · güncelleme sonrası (178 kurulu)] SİPARİŞ 16/plan 6/karş 0 (Bekliyor) │ EMİR 1×6 tamam 2 ustada 4 kalan 4 │ REZ 3 tük 0 kalanİht 3 │ DERİ fiz 19 ayr 3 serb 16 · MAMUL fiz 2 [40:2 41:0] ayr 0 serb 2 │ HAREKET tük -1 giriş 2 sevk 0 fişsiz 0 eksi 0 kırpma 0 │ CARİ işçilik 10 (1 satır) müşteri 0 (borç 0/alacak 0) fişsiz 0 │ KASA 0 (0 satır) fişsiz 0 │ ÇİFT istek 0 stok 0 cari 0 kasa 0 │ 175 0 sınıf · gece temiz │ İSTEMCİ deri 19 mamul 2
+      kalemler: kl-inc-40:6/0→10001 kalem-mxbzu2j1-9jli:4/0 kl-inc-41:6/0 · fişler: ÜRT-261206001(Üretim,10)
+      ✓ 24/24
+      — denetlenmedi: iç: rezervasyonun tüketileni = emrin hammadde tüketimi (hayalet ayrılmış yok) = 0 (beklenmez: 178 REST tüketimini yok sayar — insan incelemesi)
+      not: rezervasyon satırı: [{"miktar":3,"tuketilen":0,"surum":2}]
+      not: inceleme: ["stok_rezervasyonlari/srez-mxbzu2j1-eh0k REZ178 (yerel hâl saklı)"]
+      ✓ 178'in yok saydığı tüketim inceleme şeridinde (REZ178, yerel hâl saklı): ["stok_rezervasyonlari/srez-mxbzu2j1-eh0k REZ178 (yerel hâl saklı)"]
+
+══ ÖZET ══
+  K1   │ eski cihaz kapandı (kapı 1.744.247)                  │ ✓ 19/19
+  K1   │ güncelleme sonrası                                   │ ✓ 30/30
+  K2   │ eski cihaz kapandı (kapı 1.744.247)                  │ ✓ 19/19
+  K2   │ güncelleme sonrası (178 kurulu)                      │ ✓ 24/24
+  K2   │ yok sayılan tüketim incelemede                       │ ✓ 1/1
+  K3   │ eski cihaz kapandı (kapı 1.744.247)                  │ ✓ 19/19
+  K3   │ güncelleme sonrası                                   │ ✓ 30/30
+  K4   │ eski cihaz kapandı (kapı 1.744.247)                  │ ✓ 19/19
+  K4   │ güncelleme sonrası (178 kurulu)                      │ ✓ 24/24
+  K4   │ yok sayılan tüketim incelemede                       │ ✓ 1/1
+
+SONUÇ: 186 denetim geçti · 0 kaldı

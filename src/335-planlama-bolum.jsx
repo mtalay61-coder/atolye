@@ -23,11 +23,12 @@ function PlanlamaBolumu({ siparis, stok, cariler, tumSiparisler, uretimSiparisle
   const tumuSecili = bekleyenSatirlar.length > 0 && seciliSatirlar.length === bekleyenSatirlar.length;
   const secimDegistir = (anahtar, deger) => setSecili((o) => { const y = { ...o }; if (deger) y[anahtar] = true; else delete y[anahtar]; return y; });
   const tedarikcilerToplu = (cariler || []).filter((c) => (c.tip === "Tedarikçi" || c.tip === "Her İkisi") && !c.pasif);
-  function topluGonder(tip) {
+  // Üretim sonucu BEKLENİR (v1.744.221): bulutta sunucu işlemi; reddedilirse seçim ve form korunur.
+  async function topluGonder(tip) {
     const girdiler = seciliSatirlar.flatMap((x) => x.kalemler.map((k) => ({ kalemId: k.id, miktar: k.miktar - (k.karsilanan || 0) })));
     if (girdiler.length === 0) return;
     // Reçete onay kapısı (v1.634.0) üretimi reddederse seçim korunur.
-    if (tip === "Uretim") { if (onPlanlaUretim(siparis.id, girdiler) === false) return; }
+    if (tip === "Uretim") { if ((await onPlanlaUretim(siparis.id, girdiler)) === false) return; }
     else {
       if (!topluCariId) { if (showToast) showToast("Önce tedarikçi seçin"); return; }
       onPlanlaSatinAlma(siparis.id, girdiler, topluCariId, { ayriAyri: !tekAlis });
@@ -584,7 +585,7 @@ function PlanlamaSatiri({ grup, siparis, stok, cariler, tumSiparisler, uretimSip
               className="btn-primary"
               style={{ padding: "5px 10px", fontSize: 11 }}
               disabled={!formAcikMi || (Object.values(kalemTipleri).includes("Satınalma") && !cariId)}
-              onClick={() => {
+              onClick={async () => {
                 // Kalemler TİPE göre ikiye ayrılır — her grup için AYRI AYRI (varsa) planlama çağrısı
                 // yapılır. Bu, "Kırmızı Üretim'e, Siyah Satınalma'ya" gibi karışık bir onayı TEK
                 // tıklamada, doğru şekilde ikiye bölerek işler.
@@ -597,10 +598,12 @@ function PlanlamaSatiri({ grup, siparis, stok, cariler, tumSiparisler, uretimSip
                   .map((k) => ({ kalemId: k.id, miktar: parseFloat(miktarlar[k.id]) || 0 }))
                   .filter((g) => g.miktar > 0);
                 if (uretimGirdileri.length === 0 && satinalmaGirdileri.length === 0) return;
+                // Tedarikçi bekleme ÖNCESİ alınır (v1.744.221): üretim sunucuya yazılırken seçim değişirse alış yine tıklanan anın tedarikçisine.
+                const secilenCariId = cariId;
                 // Reçete onay kapısı (v1.634.0) reddederse hiçbir şey yapılmaz: satın alma yarısı da açılmasın,
                 // girilen miktarlar kalsın.
-                if (uretimGirdileri.length > 0 && onPlanlaUretim(siparis.id, uretimGirdileri) === false) return;
-                if (satinalmaGirdileri.length > 0) onPlanlaSatinAlma(siparis.id, satinalmaGirdileri, cariId);
+                if (uretimGirdileri.length > 0 && (await onPlanlaUretim(siparis.id, uretimGirdileri)) === false) return;
+                if (satinalmaGirdileri.length > 0) onPlanlaSatinAlma(siparis.id, satinalmaGirdileri, secilenCariId);
                 setKalemTipleri({});
                 setMiktarlar({});
                 setCariId("");

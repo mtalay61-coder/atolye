@@ -1,0 +1,42 @@
+# İNCELEME · ekran-yanit-kaybi.js senaryo H · istemci 1.744.167 (#401, SHA-256 63486fab…c254) · Paket R 17 (şablon b17_156) · gerçek PostgreSQL + Chromium · 5 Aralık 2026
+# komut: IZ=1 ISTEMCI_DIZIN=<1.744.167 ağacı> node test/inceleme/ekran-yanit-kaybi.js H · kimlikler sınama fikstürüdür
+
+
+H başlangıç: {"teslim":0,"stok_hareket":0,"iscilik":0,"ana_satir":"Kesim/false/false","bot_surum":2,"atama_toplam":0}
+
+■ H1 · K4 (atamasız) okutuldu → iş alma; ağ yok
+  sunucu K4: {"teslim":0,"stok_hareket":0,"iscilik":0,"ana_satir":"Kesim/false/false","bot_surum":2,"atama_toplam":0}
+  yerel K4: atama 1 (teslim 0) · mamul hareketi 0 · işçilik 0 · bekleyen defter [uretim:siparisler] · kayıt defteri [uretim]
+  barkod günlüğü: K4 · Kesim · 8 çift · Cihazda bekliyor — yeniden okutmayın (iş bu cihazda verildi; bağlantı gelince kendiliğinden gönderilecek) ‖ Hassas Usta girdi
+  KİMLİK K4: sunucu stk_hareket [] · uretim_atamalari [] · car_hareket [] · yerel mamul hareketleri []
+  bildirim: Cihazda bekliyor — yeniden okutmayın. İş bu cihazda verildi, buluta henüz gitmedi; bağlantı gelince kendiliğinden gönderilecek.
+  yazma istekleri: → PATCH uretim hedef=th-k4 koşul surum=1 yeni surum=2 kayıtlar=[th-k4] · PATCH uretim DÜŞTÜ · → PATCH uretim hedef=th-k4 koşul surum=1 yeni surum=2 kayıtlar=[th-k4] · PATCH uretim DÜŞTÜ · → PATCH uretim hedef=th-k4 koşul surum=1 yeni surum=2 kayıtlar=[th-k4] · PATCH uretim DÜŞTÜ · → PATCH uretim hedef=th-k4 koşul surum=1 yeni surum=2 kayıtlar=[th-k4] · PATCH uretim DÜŞTÜ
+
+■ H2 · K4 hemen yeniden okutuldu (koruma)
+  sunucu K4: {"teslim":0,"stok_hareket":0,"iscilik":0,"ana_satir":"Kesim/false/false","bot_surum":2,"atama_toplam":0}
+  yerel K4: atama 1 (teslim 0) · mamul hareketi 0 · işçilik 0 · bekleyen defter [uretim:siparisler] · kayıt defteri [uretim]
+  barkod günlüğü: K4 · Cihazda bekliyor — yeniden okutmayın — önceki okutma bu cihazda kayıtlı, bağlantı gelince kendiliğinden gönderilecek ‖ K4 · Kesim · 8 çift · Cihazda bekliyor — yeniden okutmayın (iş bu cihazda verildi; bağlantı gelince kendiliğinden gönderilecek) ‖ Hassas Usta girdi
+  KİMLİK K4: sunucu stk_hareket [] · uretim_atamalari [] · car_hareket [] · yerel mamul hareketleri []
+  bildirim: Cihazda bekliyor — yeniden okutmayın. İş bu cihazda verildi, buluta henüz gitmedi; bağlantı gelince kendiliğinden gönderilecek.
+  yazma istekleri: yok
+
+■ H3 · sayfa yenilendi (ağ yok)
+  sunucu K4: {"teslim":0,"stok_hareket":0,"iscilik":0,"ana_satir":"Kesim/false/false","bot_surum":2,"atama_toplam":0}
+  yerel K4: atama 1 (teslim 0) · mamul hareketi 0 · işçilik 0 · bekleyen defter [stok:items, uretim:siparisler] · kayıt defteri [uretim, urunler]
+  barkod günlüğü: —
+  KİMLİK K4: sunucu stk_hareket [] · uretim_atamalari [] · car_hareket [] · yerel mamul hareketleri []
+  yazma istekleri: → PATCH urunler hedef=h-koli koşul surum=1 yeni surum=2 kayıtlar=[h-koli] · → PATCH urunler hedef=h-bant koşul surum=1 yeni surum=2 kayıtlar=[h-bant] · → PATCH urunler hedef=h-etiket koşul surum=1 yeni surum=2 kayıtlar=[h-etiket] · → PATCH urunler hedef=h-tutkal koşul surum=1 yeni surum=2 kayıtlar=[h-tutkal] · → PATCH urunler hedef=h-kutu koşul surum=1 yeni surum=2 kayıtlar=[h-kutu] · → PATCH urunler hedef=h-ip koşul surum=1 yeni surum=2 kayıtlar=[h-ip] · → PATCH uretim hedef=th-k4 koşul surum=1 yeni surum=2 kayıtlar=[th-k4] · PATCH urunler DÜŞTÜ · PATCH urunler DÜŞTÜ · PATCH urunler DÜŞTÜ · PATCH urunler DÜŞTÜ · PATCH urunler DÜŞTÜ · PATCH urunler DÜŞTÜ · PATCH uretim DÜŞTÜ · → PATCH urunler hedef=h-koli koşul surum=1 yeni surum=2 kayıtlar=[h-koli] · → PATCH urunler hedef=h-bant koşul surum=1 yeni surum=2 kayıtlar=[h-bant] · → PATCH urunler hedef=h-etiket koşul surum=1 yeni surum=2 kayıtlar=[h-etiket] · → PATCH urunler hedef=h-tutkal koşul surum=1 yeni surum=2 kayıtlar=[h-tutkal] · → PATCH urunler hedef=h-kutu koşul surum=1 yeni surum=2 kayıtlar=[h-kutu] · → PATCH urunler hedef=h-ip koşul surum=1 yeni surum=2 kayıtlar=[h-ip] · → PATCH uretim hedef=th-k4 koşul surum=1 yeni surum=2 kayıtlar=[th-k4] · PATCH urunler DÜŞTÜ · PATCH urunler DÜŞTÜ · PATCH urunler DÜŞTÜ · PATCH urunler DÜŞTÜ · PATCH urunler DÜŞTÜ · PATCH urunler DÜŞTÜ · PATCH uretim DÜŞTÜ · → PATCH urunler hedef=h-koli koşul surum=1 yeni surum=2 kayıtlar=[h-koli] · PATCH urunler DÜŞTÜ · → PATCH urunler hedef=h-bant koşul surum=1 yeni surum=2 kayıtlar=[h-bant] · → PATCH urunler hedef=h-etiket koşul surum=1 yeni surum=2 kayıtlar=[h-etiket] · → PATCH urunler hedef=h-tutkal koşul surum=1 yeni surum=2 kayıtlar=[h-tutkal] · → PATCH urunler hedef=h-kutu koşul surum=1 yeni surum=2 kayıtlar=[h-kutu] · → PATCH urunler hedef=h-ip koşul surum=1 yeni surum=2 kayıtlar=[h-ip] · → PATCH uretim hedef=th-k4 koşul surum=1 yeni surum=2 kayıtlar=[th-k4] · PATCH urunler DÜŞTÜ · PATCH urunler DÜŞTÜ · PATCH urunler DÜŞTÜ · PATCH urunler DÜŞTÜ · PATCH urunler DÜŞTÜ · PATCH uretim DÜŞTÜ · → PATCH urunler hedef=h-koli koşul surum=1 yeni surum=2 kayıtlar=[h-koli] · PATCH urunler DÜŞTÜ · → PATCH urunler hedef=h-bant koşul surum=1 yeni surum=2 kayıtlar=[h-bant] · → PATCH urunler hedef=h-etiket koşul surum=1 yeni surum=2 kayıtlar=[h-etiket] · → PATCH urunler hedef=h-tutkal koşul surum=1 yeni surum=2 kayıtlar=[h-tutkal] · → PATCH urunler hedef=h-kutu koşul surum=1 yeni surum=2 kayıtlar=[h-kutu] · → PATCH urunler hedef=h-ip koşul surum=1 yeni surum=2 kayıtlar=[h-ip] · → PATCH uretim hedef=th-k4 koşul surum=1 yeni surum=2 kayıtlar=[th-k4] · PATCH urunler DÜŞTÜ · PATCH urunler DÜŞTÜ · PATCH urunler DÜŞTÜ · PATCH urunler DÜŞTÜ · PATCH urunler DÜŞTÜ · PATCH uretim DÜŞTÜ
+
+■ H4 · yenilemeden sonra K4 yeniden okutuldu (kullanıcı 'iş alındı mı?' diye)
+  sunucu K4: {"teslim":0,"stok_hareket":0,"iscilik":0,"ana_satir":"Kesim/false/false","bot_surum":2,"atama_toplam":0}
+  yerel K4: atama 1 (teslim 0) · mamul hareketi 0 · işçilik 0 · bekleyen defter [stok:items, uretim:siparisler] · kayıt defteri [uretim, urunler]
+  barkod günlüğü: K4 · Cihazda bekliyor — yeniden okutmayın — önceki okutma bu cihazda kayıtlı, bağlantı gelince kendiliğinden gönderilecek ‖ Hassas Usta girdi
+  KİMLİK K4: sunucu stk_hareket [] · uretim_atamalari [] · car_hareket [] · yerel mamul hareketleri []
+  yazma istekleri: yok
+
+■ H5 · ağ düzeldi, 80 sn
+  sunucu K4: {"teslim":0,"stok_hareket":0,"iscilik":0,"ana_satir":"Kesim/false/false","bot_surum":2,"atama_toplam":1}
+  yerel K4: atama 1 (teslim 0) · mamul hareketi 0 · işçilik 0 · bekleyen defter [] · kayıt defteri []
+  barkod günlüğü: K4 · Kesim · cihazda bekleyen kayıt buluta gönderildi ‖ K4 · Cihazda bekliyor — yeniden okutmayın — önceki okutma bu cihazda kayıtlı, bağlantı gelince kendiliğinden gönderilecek ‖ Hassas Usta girdi
+  KİMLİK K4: sunucu stk_hareket [] · uretim_atamalari [atama-mxahl69w-ahww] · car_hareket [] · yerel mamul hareketleri []
+  yazma istekleri: → PATCH urunler hedef=h-koli koşul surum=1 yeni surum=2 kayıtlar=[h-koli] · → PATCH urunler hedef=h-bant koşul surum=1 yeni surum=2 kayıtlar=[h-bant] · → PATCH urunler hedef=h-etiket koşul surum=1 yeni surum=2 kayıtlar=[h-etiket] · → PATCH urunler hedef=h-tutkal koşul surum=1 yeni surum=2 kayıtlar=[h-tutkal] · → PATCH urunler hedef=h-kutu koşul surum=1 yeni surum=2 kayıtlar=[h-kutu] · → PATCH urunler hedef=h-ip koşul surum=1 yeni surum=2 kayıtlar=[h-ip] · → PATCH uretim hedef=th-k4 koşul surum=1 yeni surum=2 kayıtlar=[th-k4] · PATCH urunler 200 · PATCH urunler 200 · PATCH urunler 200 · PATCH urunler 200 · PATCH uretim 200 · PATCH urunler 200 · → POST rpc/alt_yaz kayıtlar=[atama-mxahl69w-ahww] · PATCH urunler 200 · → POST rpc/stk_yaz kayıtlar=[a-h-koli,a-h-bant,a-h-etiket,a-h-tutkal,a-h-kutu,a-h-ip] · POST rpc/alt_yaz 200 · POST rpc/stk_yaz 200

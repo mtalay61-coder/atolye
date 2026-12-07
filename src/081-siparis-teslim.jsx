@@ -64,7 +64,9 @@ const siparisTeslimSunucuyaKes = useCallback(async ({ hesap, defterKaydi, koliId
   try {
     r = await fisKesGonder(yuk);
   } catch (e) {
-    showToast(`Teslim kaydedilemedi — hiçbir değişiklik yapılmadı (${String((e && e.message) || e).slice(0, 160)})`);
+  // B1 (1.744.265): metin 078 `fisKayitHataMetni` — sunucu reddi "hiçbir değişiklik yapılmadı"; yanıtsız istek işlem kimliğiyle doğrulanır, sonuç
+  // belirsizse "Sonuç doğrulanamadı; yeniden kayıt girmeyin", ulaşmadıysa "kaydedilmedi (doğrulandı)".
+    showToast(fisKayitHataMetni("Teslim", e));
     gunlukYaz(`Sipariş teslimi kaydedilemedi (${siparis.siparisNo}): ${String((e && e.message) || e).slice(0, 200)}`, "siparis", { siparisId: siparis.id });
     return false;
   }

@@ -61,7 +61,11 @@ function ayniVaryantMi(renk1, beden1, renk2, beden2) {
   return stokAnahtarNrm(renk1) === stokAnahtarNrm(renk2) && stokAnahtarNrm(beden1) === stokAnahtarNrm(beden2);
 }
 
-function rezervasyonKarsilama(urunId, renk, beden, tumSiparisler, stokRez, stokListesi) {
+// ORTAK ÇEKİRDEK (Planlama bütünlüğü, 4 Aralık): `ihtiyac` (056 `ortakIhtiyacHesapla` sonucu) verilirse defterdeki her talep, sahibinin
+// o hammaddedeki KALAN ihtiyacıyla sınırlanır (kart ve MRP ile aynı sayı); aşan kısım `fazlaRezerve` (ihtiyaç kalmadı — serbest
+// bırakılabilir) olarak ayrıca döner, stoktan pay almaz. Verilmezse eski davranış (talep = defter kalanı). Her iki durumda EKSİ STOK
+// dağıtılmaz: önceden `kalanStok` eksi başlıyor, talebe eksi "karşılanan" yazılıyor, açık büyüyordu (220 / 230'daki eksi stok kuralı).
+function rezervasyonKarsilama(urunId, renk, beden, tumSiparisler, stokRez, stokListesi, ihtiyac) {
   const urun = (stokListesi || []).find((p) => p.id === urunId);
   // `stokAnahtarNrm` (v1.493.0): reçete renksiz hammaddeyi "Standart" yazar, hammaddenin kaydı ""
   // olabilir — birebir karşılaştırmada stok 0 görünüyordu (MRP 230, planlama 335, reçete 055 aynı).
@@ -69,10 +73,20 @@ function rezervasyonKarsilama(urunId, renk, beden, tumSiparisler, stokRez, stokL
   const stok = varyant ? varyant.miktar : 0;
 
   // Talepler: stok rezervasyon defteri (üretim kararında yazılan tam ihtiyaç).
+  const tavan = new Map();   // talepId → kalan ihtiyaç (defter satırları tarih sırasıyla tüketir)
   const talepler = (stokRez || [])
     .filter((r) => r.urunId === urunId && ayniVaryantMi(r.renk, r.beden, renk, beden) && rezervasyonKalan(r) > 0)
-    .map((r) => ({ ...r, kalan: rezervasyonKalan(r) }))
-    .sort((a, b) => String(a.tarih).localeCompare(String(b.tarih)));
+    .sort((a, b) => String(a.tarih).localeCompare(String(b.tarih)))
+    .map((r) => {
+      const defter = rezervasyonKalan(r);
+      if (!ihtiyac) return { ...r, kalan: defter, defterKalan: defter, fazlaRezerve: 0 };
+      const { talepId, ihtiyac: ih } = ihtiyac.defterIhtiyaci(r);
+      const anahtar = talepId || "yok";
+      if (!tavan.has(anahtar)) tavan.set(anahtar, talepId ? ih : 0);
+      const kalan = stokYuvarla(Math.min(defter, tavan.get(anahtar)));
+      tavan.set(anahtar, stokYuvarla(tavan.get(anahtar) - kalan));
+      return { ...r, kalan, defterKalan: defter, fazlaRezerve: stokYuvarla(defter - kalan), kalanIhtiyac: talepId ? ih : 0 };
+    });
 
   // Sipariş bazında yoldaki (teslim alınmamış) alış rezervasyonları — o talebe özel arz.
   const yoldaHaritasi = {};
@@ -103,7 +117,7 @@ function rezervasyonKarsilama(urunId, renk, beden, tumSiparisler, stokRez, stokL
     });
   });
 
-  let kalanStok = stok;
+  let kalanStok = Math.max(0, stok);   // eksi stok dağıtılmaz (kayıt sorunu; `stokEksi` ile ayrıca döner)
   const sonuc = talepler.map((t) => {
     const stoktan = Math.min(kalanStok, t.kalan);
     kalanStok = stokYuvarla(kalanStok - stoktan);
@@ -115,6 +129,9 @@ function rezervasyonKarsilama(urunId, renk, beden, tumSiparisler, stokRez, stokL
 
   return {
     stok,
+    stokEksi: stok < 0,
+    ortakHesap: !!ihtiyac,
+    fazlaRezerveToplam: stokYuvarla(sonuc.reduce((s, t) => s + (t.fazlaRezerve || 0), 0)),
     talepler: sonuc,
     toplamTalep: stokYuvarla(sonuc.reduce((s, t) => s + t.kalan, 0)),
     stoktanKarsilanan: stokYuvarla(sonuc.reduce((s, t) => s + t.karsilanan, 0)),
@@ -305,8 +322,8 @@ function rezervasyonFarkiniUygula(guncel, eskiListe, yeniListe) {
 // Ayrıca rezerveli yoldaki alım (yoldaRezerve) ayrı tutulur: o mal gelecek ama BAŞKA bir siparişe
 // ait olduğu için serbest miktara eklenmez. Bu ayrımı yapmamak, "yolda mal var" diye yeni bir işe
 // girişmeye ve o malı iki kez söz vermeye yol açardı.
-function stokDurumu(urunId, renk, beden, tumSiparisler, stokRez, stokListesi) {
-  const kars = rezervasyonKarsilama(urunId, renk, beden, tumSiparisler, stokRez, stokListesi);
+function stokDurumu(urunId, renk, beden, tumSiparisler, stokRez, stokListesi, ihtiyac) {
+  const kars = rezervasyonKarsilama(urunId, renk, beden, tumSiparisler, stokRez, stokListesi, ihtiyac);
 
   // Rezervasyonsuz (genel) alımlar: kaleminde hiç rezervasyon taşımayan, henüz teslim alınmamış
   // alış satırları. Bunlar geldiğinde serbest stoğa eklenir.
@@ -338,7 +355,7 @@ function stokDurumu(urunId, renk, beden, tumSiparisler, stokRez, stokListesi) {
     });
   });
 
-  const serbest = stokYuvarla(kars.stok - kars.stoktanKarsilanan);
+  const serbest = stokYuvarla(Math.max(0, kars.stok) - kars.stoktanKarsilanan);   // eksi stokta serbest 0 (eksi değer `stok`ta görünür)
   return {
     ...kars,
     rezerve: kars.stoktanKarsilanan,

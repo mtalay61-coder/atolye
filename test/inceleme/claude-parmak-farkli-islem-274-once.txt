@@ -1,0 +1,118 @@
+# claude-parmak-farkli-islem.js — ÖNCE: istemci 1.744.274 (ccae583, düzeltmeden önce) · aynı şablon ve adımlar · 7 Aralık
+istemci sürümü: 
+
+■ 1. A → kasa 100 ₺, yanıt + doğrulama düşer: Parmak Müşteri A › Tahsilat 100 ₺ → Parmak Kasa, Kaydet
+  ileti: Tahsilat: Sonuç doğrulanamadı; yeniden kayıt girmeyin. Bağlantı koptu, sunucu yanıtı gelmedi ve sonuç sunucudan okunamadı. Bağlantı gelince bu işlem kimliğiyle kontrol edilip sonuç bildirilecek. Aynı işlemi yeniden denerseniz aynı işlem kimliğiyle gönderilir; ikinci kayıt açılmaz. (Failed to fetch — POST rpc/fis_kes · gövde 1 KB · adres 11 karakter) ‖ Başka cihazdan güncellendi: Cariler, Kasa / Banka
+ÖLÇÜLDÜ 1. A → kasa 100 ₺, yanıt + doğrulama düşer · gönderilen fiş istekleri: [{"adim":"belirsiz","istek":"fis-mxd079i9-no3d","cari":"A","hesap":"kasa","tutar":100},{"adim":"belirsiz","istek":"fis-mxd079i9-no3d","cari":"A","hesap":"kasa","tutar":100},{"adim":"belirsiz","istek":"fis-mxd079i9-no3d","cari":"A","hesap":"kasa","tutar":100},{"adim":"belirsiz","istek":"fis-mxd079i9-no3d","cari":"A","hesap":"kasa","tutar":100}]
+ÖLÇÜLDÜ 1. A → kasa 100 ₺, yanıt + doğrulama düşer · sunucu Tahsilat fişleri (cari / hesap / tutar / kimlik): [["A","kasa",100,"fis-mxd079i9-no3d"]]
+ÖLÇÜLDÜ 1. A → kasa 100 ₺, yanıt + doğrulama düşer · cari bakiyeleri (Borç +): {"A":-100,"B":0}
+ÖLÇÜLDÜ 1. A → kasa 100 ₺, yanıt + doğrulama düşer · hesap toplamları: {"kasa":100,"banka":0}
+ÖLÇÜLDÜ 1. A → kasa 100 ₺, yanıt + doğrulama düşer · ertelenmiş doğrulama listesi: [{"istek":"fis-mxd079i9-no3d","ret":false}]
+PASS 1 · ileti "Sonuç doğrulanamadı; yeniden kayıt girmeyin": true
+PASS 1 · bütün gönderimler A'nın tek kimliği: [true,1]
+PASS 1 · sunucuda A'nın kasaya TEK Tahsilatı (istek işlendi): [["cari-mj3k2p1a-7xq2","kasa-mj1a0b2c-00aa","fis-mxd079i9-no3d"]]
+PASS 1 · ertelenmiş listede A (belirsiz): [{"istek":"fis-mxd079i9-no3d","ret":false}]
+
+■ 2. B → kasa 100 ₺ (A belirsizken): Parmak Müşteri B › Tahsilat 100 ₺ → Parmak Kasa, Kaydet
+  ileti: Tahsilat kaydedildi — TH-261207002
+ÖLÇÜLDÜ 2. B → kasa 100 ₺ (A belirsizken) · gönderilen fiş istekleri: [{"adim":"olagan","istek":"fis-mxd07nmk-g0y8","cari":"B","hesap":"kasa","tutar":100}]
+ÖLÇÜLDÜ 2. B → kasa 100 ₺ (A belirsizken) · sunucu Tahsilat fişleri (cari / hesap / tutar / kimlik): [["A","kasa",100,"fis-mxd079i9-no3d"],["B","kasa",100,"fis-mxd07nmk-g0y8"]]
+ÖLÇÜLDÜ 2. B → kasa 100 ₺ (A belirsizken) · cari bakiyeleri (Borç +): {"A":-100,"B":-100}
+ÖLÇÜLDÜ 2. B → kasa 100 ₺ (A belirsizken) · hesap toplamları: {"kasa":200,"banka":0}
+ÖLÇÜLDÜ 2. B → kasa 100 ₺ (A belirsizken) · ertelenmiş doğrulama listesi: [{"istek":"fis-mxd079i9-no3d","ret":false}]
+  TANI A → B yük farkı:
+    yuk.istek: "fis-mxd079i9-no3d" → "fis-mxd07nmk-g0y8"
+    yuk.fis.cariId: "cari-mj3k2p1a-7xq2" → "cari-mj3k2p9z-c41m"
+    yuk.cari.satirlar.0.id: "hrk-mxd079i9-pqox" → "hrk-mxd07nmk-1nib"
+    yuk.cari.satirlar.0.<db>: "cari-mj3k2p1a-7xq2" → "cari-mj3k2p9z-c41m"
+    yuk.cari.satirlar.0.zaman: "2026-12-07T08:23:46.401Z" → "2026-12-07T08:24:04.700Z"
+    yuk.cari.satirlar.0.ek.muhasebeBagId: "mhbag-mxd079i9-p60u" → "mhbag-mxd07nmk-6i2n"
+    yuk.kasa.hareketler.0.id: "mhrk-mxd079i9-xwio" → "mhrk-mxd07nmk-olzn"
+    yuk.kasa.hareketler.0.veri.id: "mhrk-mxd079i9-xwio" → "mhrk-mxd07nmk-olzn"
+    yuk.kasa.hareketler.0.veri.cariId: "cari-mj3k2p1a-7xq2" → "cari-mj3k2p9z-c41m"
+    yuk.kasa.hareketler.0.veri.muhasebeBagId: "mhbag-mxd079i9-p60u" → "mhbag-mxd07nmk-6i2n"
+    yuk.kasa.hareketler.0.veri.aciklama: "Tahsilat · Parmak Müşteri A · Tahsilat (Parmak Kasa)" → "Tahsilat · Parmak Müşteri B · Tahsilat (Parmak Kasa)"
+PASS 2 · B'nin isteği KENDİ kimliğiyle gitti (A'nın kimliği alınmadı): [true,true,true]
+PASS 2 · sunucuda B'nin carisine AYRI Tahsilat (B'nin kimliği): [["kasa-mj1a0b2c-00aa",100,"fis-mxd07nmk-g0y8"]]
+PASS 2 · bakiyeler: A −100, B −100 (iki tahsilat da kayıtlı): {"A":-100,"B":-100}
+PASS 2 · Parmak Kasa toplamı 200: 200
+PASS 2 · ekranda "kaydedildi" sanılıp kaybolan işlem yok (ileti 'sunucuda KAYDEDİLDİ — yeniden girmeyin' değil): false
+PASS 2 · A hâlâ ertelenmiş listede (B onu çözmedi): ["fis-mxd079i9-no3d"]
+
+■ 3. A → banka 100 ₺ (A kasada belirsizken): Parmak Müşteri A › Tahsilat 100 ₺ → Parmak Banka, Kaydet
+  ileti: Tahsilat kaydedildi — TH-261207003
+ÖLÇÜLDÜ 3. A → banka 100 ₺ (A kasada belirsizken) · gönderilen fiş istekleri: [{"adim":"olagan","istek":"fis-mxd07wrq-d794","cari":"A","hesap":"banka","tutar":100}]
+ÖLÇÜLDÜ 3. A → banka 100 ₺ (A kasada belirsizken) · sunucu Tahsilat fişleri (cari / hesap / tutar / kimlik): [["A","kasa",100,"fis-mxd079i9-no3d"],["B","kasa",100,"fis-mxd07nmk-g0y8"],["A","banka",100,"fis-mxd07wrq-d794"]]
+ÖLÇÜLDÜ 3. A → banka 100 ₺ (A kasada belirsizken) · cari bakiyeleri (Borç +): {"A":-200,"B":-100}
+ÖLÇÜLDÜ 3. A → banka 100 ₺ (A kasada belirsizken) · hesap toplamları: {"kasa":200,"banka":100}
+ÖLÇÜLDÜ 3. A → banka 100 ₺ (A kasada belirsizken) · ertelenmiş doğrulama listesi: [{"istek":"fis-mxd079i9-no3d","ret":false}]
+PASS 3 · A'nın banka tahsilatı kendi kimliğiyle: [true,true]
+PASS 3 · sunucuda A'nın bankaya AYRI Tahsilatı: 1
+PASS 3 · hesaplar: kasa 200, banka 100: {"kasa":200,"banka":100}
+
+■ 4. A → kasa 100 ₺ YENİDEN (gerçek yeniden deneme): Parmak Müşteri A › Tahsilat 100 ₺ → Parmak Kasa, Kaydet
+  ileti: Tahsilat kaydedildi — TH-261207001
+ÖLÇÜLDÜ 4. A → kasa 100 ₺ YENİDEN (gerçek yeniden deneme) · gönderilen fiş istekleri: [{"adim":"olagan","istek":"fis-mxd079i9-no3d","cari":"A","hesap":"kasa","tutar":100}]
+ÖLÇÜLDÜ 4. A → kasa 100 ₺ YENİDEN (gerçek yeniden deneme) · sunucu Tahsilat fişleri (cari / hesap / tutar / kimlik): [["A","kasa",100,"fis-mxd079i9-no3d"],["B","kasa",100,"fis-mxd07nmk-g0y8"],["A","banka",100,"fis-mxd07wrq-d794"]]
+ÖLÇÜLDÜ 4. A → kasa 100 ₺ YENİDEN (gerçek yeniden deneme) · cari bakiyeleri (Borç +): {"A":-200,"B":-100}
+ÖLÇÜLDÜ 4. A → kasa 100 ₺ YENİDEN (gerçek yeniden deneme) · hesap toplamları: {"kasa":200,"banka":100}
+ÖLÇÜLDÜ 4. A → kasa 100 ₺ YENİDEN (gerçek yeniden deneme) · ertelenmiş doğrulama listesi: []
+PASS 4 · yeniden deneme A'nın İLK kimliğiyle gitti: [true,true]
+PASS 4 · A'nın kasaya Tahsilatı hâlâ TEK (ikinci kayıt yok): ["fis-mxd079i9-no3d"]
+PASS 4 · son durum: üç Tahsilat (A-kasa, B-kasa, A-banka): [["A","kasa"],["B","kasa"],["A","banka"]]
+PASS 4 · bakiyeler A −200, B −100; hesaplar kasa 200, banka 100: [{"A":-200,"B":-100},{"kasa":200,"banka":100}]
+PASS 4 · ertelenmiş liste boşaldı: []
+PASS tahsilat adımları sonu · bütünlük (fişsiz stok/cari/kasa, çift istek/stok/cari/kasa, eksi): [0,0,0,0,0,0,0,0]
+
+■ 5. A ← Alış fişi İnceleme Bot 40×1 @100, yanıt + doğrulama düşer: Parmak Müşteri A › Alış fişi İnceleme Bot / 1054 - Siyah/Vizon Yılan 40 × 1 @ 100 (1 satır), Kaydet
+  ileti: 1 kalem eklendi ‖ Başka cihazdan güncellendi: Stok, Cariler ‖ Fiş: Sonuç doğrulanamadı; yeniden kayıt girmeyin. Bağlantı koptu, sunucu yanıtı gelmedi ve sonuç sunucudan okunamadı. Bağlantı gelince bu işlem kimliğiyle kontrol edilip sonuç bildirilecek. Aynı işlemi yeniden denerseniz aynı işlem kimliğiyle gönderilir; ikinci kayıt açılmaz. (Failed to fetch — POST rpc/fis_kes · gövde 2 KB · adres 11 karakter)
+ÖLÇÜLDÜ 5. A ← Alış fişi İnceleme Bot 40×1 @100, yanıt + doğrulama düşer · gönderilen fiş istekleri: [{"adim":"belirsiz","istek":"fis-mxd08ib8-8n5j","cari":"A","tutar":100},{"adim":"belirsiz","istek":"fis-mxd08ib8-8n5j","cari":"A","tutar":100},{"adim":"belirsiz","istek":"fis-mxd08ib8-8n5j","cari":"A","tutar":100},{"adim":"belirsiz","istek":"fis-mxd08ib8-8n5j","cari":"A","tutar":100}]
+ÖLÇÜLDÜ 5. A ← Alış fişi İnceleme Bot 40×1 @100, yanıt + doğrulama düşer · sunucu Tahsilat fişleri (cari / hesap / tutar / kimlik): [["A","kasa",100,"fis-mxd079i9-no3d"],["B","kasa",100,"fis-mxd07nmk-g0y8"],["A","banka",100,"fis-mxd07wrq-d794"]]
+ÖLÇÜLDÜ 5. A ← Alış fişi İnceleme Bot 40×1 @100, yanıt + doğrulama düşer · cari bakiyeleri (Borç +): {"A":-300,"B":-100}
+ÖLÇÜLDÜ 5. A ← Alış fişi İnceleme Bot 40×1 @100, yanıt + doğrulama düşer · hesap toplamları: {"kasa":200,"banka":100}
+ÖLÇÜLDÜ 5. A ← Alış fişi İnceleme Bot 40×1 @100, yanıt + doğrulama düşer · ertelenmiş doğrulama listesi: [{"istek":"fis-mxd08ib8-8n5j","ret":false}]
+PASS 5 · ileti "Sonuç doğrulanamadı", sunucuda A'nın TEK Alış fişi, ertelenmiş listede: [true,[["cari-mj3k2p1a-7xq2","fis-mxd08ib8-8n5j"]],["fis-mxd08ib8-8n5j"]]
+
+■ 6. B ← aynı ürün / renk / beden / miktar / fiyat (A belirsizken): Parmak Müşteri B › Alış fişi İnceleme Bot / 1054 - Siyah/Vizon Yılan 40 × 1 @ 100 (1 satır), Kaydet
+  ileti: 1 kalem eklendi ‖ Alış fişi kaydedildi — AF-261207001 · 1 kalem · 100 ₺
+ÖLÇÜLDÜ 6. B ← aynı ürün / renk / beden / miktar / fiyat (A belirsizken) · gönderilen fiş istekleri: [{"adim":"olagan","istek":"fis-mxd08ib8-8n5j","cari":"B","tutar":100}]
+ÖLÇÜLDÜ 6. B ← aynı ürün / renk / beden / miktar / fiyat (A belirsizken) · sunucu Tahsilat fişleri (cari / hesap / tutar / kimlik): [["A","kasa",100,"fis-mxd079i9-no3d"],["B","kasa",100,"fis-mxd07nmk-g0y8"],["A","banka",100,"fis-mxd07wrq-d794"]]
+ÖLÇÜLDÜ 6. B ← aynı ürün / renk / beden / miktar / fiyat (A belirsizken) · cari bakiyeleri (Borç +): {"A":-300,"B":-100}
+ÖLÇÜLDÜ 6. B ← aynı ürün / renk / beden / miktar / fiyat (A belirsizken) · hesap toplamları: {"kasa":200,"banka":100}
+ÖLÇÜLDÜ 6. B ← aynı ürün / renk / beden / miktar / fiyat (A belirsizken) · ertelenmiş doğrulama listesi: []
+  TANI A → B Alış yük farkı:
+    yuk.fis.tarih: "2026-12-07T08:24:44.000Z" → "2026-12-07T08:25:07.000Z"
+    yuk.fis.cariId: "cari-mj3k2p1a-7xq2" → "cari-mj3k2p9z-c41m"
+    yuk.fis.kalemler.0.hareketId: "hrk-mxd08ib7-bhpb" → "hrk-mxd08zpi-s2st"
+    yuk.stok.satirlar.0.id: "hrk-mxd08ib7-bhpb" → "hrk-mxd08zpi-s2st"
+    yuk.stok.satirlar.0.tarih: "2026-12-07T08:24:44.000Z" → "2026-12-07T08:25:07.000Z"
+    yuk.stok.satirlar.0.cariId: "cari-mj3k2p1a-7xq2" → "cari-mj3k2p9z-c41m"
+    yuk.cari.satirlar.0.id: "hrk-mxd08ib7-bhpb" → "hrk-mxd08zpi-s2st"
+    yuk.cari.satirlar.0.<db>: "cari-mj3k2p1a-7xq2" → "cari-mj3k2p9z-c41m"
+    yuk.cari.satirlar.0.zaman: "2026-12-07T08:24:44.466Z" → "2026-12-07T08:25:07.014Z"
+FAIL 6 · B'nin Alış fişi KENDİ kimliğiyle gitti: [true,false] expected [true,true]
+FAIL 6 · sunucuda iki ayrı Alış fişi (A, B): ["cari-mj3k2p1a-7xq2"] expected ["cari-mj3k2p1a-7xq2","cari-mj3k2p9z-c41m"]
+FAIL 6 · İnceleme Bot stoğu iki alışla arttı (ölçülen fark +2): 1 expected 2
+FAIL 6 · A hâlâ ertelenmiş listede: [] expected ["fis-mxd08ib8-8n5j"]
+
+■ 7. A ← BAŞKA ürün (Ekran Bot / Siyah) aynı miktar / fiyat (A belirsizken): Parmak Müşteri A › Alış fişi Ekran Bot / Siyah 40 × 1 @ 100 (1 satır), Kaydet
+  ileti: 1 kalem eklendi ‖ Alış fişi kaydedildi — AF-261207002 · 1 kalem · 100 ₺
+ÖLÇÜLDÜ 7. A ← BAŞKA ürün (Ekran Bot / Siyah) aynı miktar / fiyat (A belirsizken) · gönderilen fiş istekleri: [{"adim":"olagan","istek":"fis-mxd09c4q-t5r1","cari":"A","tutar":100}]
+ÖLÇÜLDÜ 7. A ← BAŞKA ürün (Ekran Bot / Siyah) aynı miktar / fiyat (A belirsizken) · sunucu Tahsilat fişleri (cari / hesap / tutar / kimlik): [["A","kasa",100,"fis-mxd079i9-no3d"],["B","kasa",100,"fis-mxd07nmk-g0y8"],["A","banka",100,"fis-mxd07wrq-d794"]]
+ÖLÇÜLDÜ 7. A ← BAŞKA ürün (Ekran Bot / Siyah) aynı miktar / fiyat (A belirsizken) · cari bakiyeleri (Borç +): {"A":-400,"B":-100}
+ÖLÇÜLDÜ 7. A ← BAŞKA ürün (Ekran Bot / Siyah) aynı miktar / fiyat (A belirsizken) · hesap toplamları: {"kasa":200,"banka":100}
+ÖLÇÜLDÜ 7. A ← BAŞKA ürün (Ekran Bot / Siyah) aynı miktar / fiyat (A belirsizken) · ertelenmiş doğrulama listesi: []
+FAIL 7 · başka ürünün fişi kendi kimliğiyle; sunucuda A'ya ikinci Alış (Ekran Bot): [true,[["A","inc-bot"],["A","ekr-bot"]]] expected [true,[["A","inc-bot"],["B","inc-bot"],["A","ekr-bot"]]]
+
+■ 8. A ← İnceleme Bot 40×1 @100 YENİDEN (gerçek yeniden deneme): Parmak Müşteri A › Alış fişi İnceleme Bot / 1054 - Siyah/Vizon Yılan 40 × 1 @ 100 (1 satır), Kaydet
+  ileti: 1 kalem eklendi ‖ Alış fişi kaydedildi — AF-261207003 · 1 kalem · 100 ₺
+ÖLÇÜLDÜ 8. A ← İnceleme Bot 40×1 @100 YENİDEN (gerçek yeniden deneme) · gönderilen fiş istekleri: [{"adim":"olagan","istek":"fis-mxd09okf-ht4y","cari":"A","tutar":100}]
+ÖLÇÜLDÜ 8. A ← İnceleme Bot 40×1 @100 YENİDEN (gerçek yeniden deneme) · sunucu Tahsilat fişleri (cari / hesap / tutar / kimlik): [["A","kasa",100,"fis-mxd079i9-no3d"],["B","kasa",100,"fis-mxd07nmk-g0y8"],["A","banka",100,"fis-mxd07wrq-d794"]]
+ÖLÇÜLDÜ 8. A ← İnceleme Bot 40×1 @100 YENİDEN (gerçek yeniden deneme) · cari bakiyeleri (Borç +): {"A":-500,"B":-100}
+ÖLÇÜLDÜ 8. A ← İnceleme Bot 40×1 @100 YENİDEN (gerçek yeniden deneme) · hesap toplamları: {"kasa":200,"banka":100}
+ÖLÇÜLDÜ 8. A ← İnceleme Bot 40×1 @100 YENİDEN (gerçek yeniden deneme) · ertelenmiş doğrulama listesi: []
+FAIL 8 · yeniden deneme A'nın İLK Alış kimliğiyle: [true,false] expected [true,true]
+FAIL 8 · son: üç Alış fişi (A İnceleme Bot TEK, B İnceleme Bot, A Ekran Bot); stok farkı İnceleme +2, Ekran +1: [[["A","inc-bot",true],["A","ekr-bot",false],["A","inc-bot",false]],2,1] expected [[["A","inc-bot",true],["B","inc-bot",false],["A","ekr-bot",false]],2,1]
+PASS 8 · ertelenmiş liste boşaldı: []
+PASS son · bütünlük (fişsiz stok/cari/kasa, çift istek/stok/cari/kasa, eksi): [0,0,0,0,0,0,0,0]
+TOTAL 22 PASS 7 FAIL

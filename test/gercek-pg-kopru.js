@@ -70,6 +70,10 @@ function kopruKur({ veritabani, port = Number(process.env.PGPORT || 5432), host 
   const gunluk = [];   // her istek: { m, yol, durum, kod }
   const pkOnbellek = new Map();
   const isOnbellek = new Map();
+  // ŞEMA ÖNBELLEĞİ (6 Aralık, 178 geçişi): Supabase'de PostgREST şemayı DDL'den sonra kendisi yeniler (işlev kurulunca birkaç saniyede
+  // görünür). Köprü "işlev yok" sonucunu ÖNBELLEĞE ALMAZ (oturum açıkken kurulan paket görünsün); KOPRU_SEMA_BAYAT=1 ile alır — PostgREST'in
+  // yenilenmediği pencereyi (işlev veritabanında var, API'de 404) sınamak için. Köprü kurulurken okunur.
+  const semaBayat = !!process.env.KOPRU_SEMA_BAYAT;
 
   const kimlik = (ad) => {
     if (!/^[a-z_][a-z0-9_]*$/i.test(ad)) { const e = new Error(`geçersiz ad: ${ad}`); e.code = "PGRST100"; throw e; }
@@ -89,7 +93,7 @@ function kopruKur({ veritabani, port = Number(process.env.PGPORT || 5432), host 
       format_type(p.prorettype, null) as donus from pg_proc p join pg_namespace n on n.oid = p.pronamespace
       where n.nspname = 'public' and p.proname = $1 order by p.pronargs desc limit 1`, [ad]);
     const b = r.rows[0] || null;
-    isOnbellek.set(ad, b);
+    if (b || semaBayat) isOnbellek.set(ad, b);
     return b;
   }
 
@@ -248,7 +252,7 @@ function kopruKur({ veritabani, port = Number(process.env.PGPORT || 5432), host 
       return json(sonuc.durum === 200 && sonuc.govde === undefined ? 204 : sonuc.durum, sonuc.govde, sonuc.ek);
     } catch (e) {
       const kod = e.code || "XX000";
-      const durum = e.http || (kod === "42501" ? 403 : kod === "42P01" ? 404 : kod === "23505" ? 409 : kod === "PGRST100" ? 400 : 400);
+      const durum = e.http || (kod === "42501" ? 403 : kod === "42P01" ? 404 : kod === "42883" ? 404 : kod === "23505" ? 409 : kod === "PGRST100" ? 400 : 400);
       gunluk.push({ m, yol: yol.split("?")[0], durum, kod, mesaj: String(e.message).slice(0, 200) });
       // 29 Kasım: reddedilen yazmalar da kayda (KOPRU_KAYIT) — "ikinci cihazın isteğine ne oldu" sorusu için (hata: kod + ileti).
       if (process.env.KOPRU_KAYIT && m !== "GET") {

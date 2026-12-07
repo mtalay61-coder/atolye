@@ -1,0 +1,114 @@
+# Codex'in codex-dort-kullanici.js'i DEĞİŞTİRİLMEDEN, Claude ortamında: istemci 1.744.265, şablon pk174k + zincir fikstürü + kapı 1.744.265 + 178 + 180 (7 Aralık, son aday)
+PASS four non-admin users: ["Kullanıcı","Kullanıcı","Kullanıcı","Kullanıcı"] expected ["Kullanıcı","Kullanıcı","Kullanıcı","Kullanıcı"]
+PASS four isolated browser contexts: 4 expected 4
+SESSION Satis {
+  title: 'ERP test',
+  text: 'Atölye ERP\n' +
+    'Anasayfa\n' +
+    'Depo\n' +
+    'Üretim\n' +
+    'Planlama\n' +
+    'Siparişler\n' +
+    'Finans\n' +
+    '?\n' +
+    'Buluta gönderilemeyen kayıt var:\n' +
+    'Cari kartları — inceleme g'
+}
+SESSION Planlama {
+  title: 'ERP test',
+  text: 'Atölye ERP\n' +
+    'Anasayfa\n' +
+    'Depo\n' +
+    'Üretim\n' +
+    'Planlama\n' +
+    'Siparişler\n' +
+    'Finans\n' +
+    '?\n' +
+    'Buluta gönderilemeyen kayıt var:\n' +
+    'Cari kartları — inceleme g'
+}
+SESSION Uretim {
+  title: 'ERP test',
+  text: 'Atölye ERP\n' +
+    'Anasayfa\n' +
+    'Depo\n' +
+    'Üretim\n' +
+    'Planlama\n' +
+    'Siparişler\n' +
+    'Finans\n' +
+    '?\n' +
+    'Buluta gönderilemeyen kayıt var:\n' +
+    'Cari kartları — inceleme g'
+}
+SESSION Muhasebe {
+  title: 'ERP test',
+  text: 'Atölye ERP\n' +
+    'Anasayfa\n' +
+    'Depo\n' +
+    'Üretim\n' +
+    'Planlama\n' +
+    'Siparişler\n' +
+    'Finans\n' +
+    '?\n' +
+    'Buluta gönderilemeyen kayıt var:\n' +
+    'Tanımlar — inceleme gereki'
+}
+Planlama plan 6 pairs 2 beden kutusu dolduruldu (6/0), Onayla
+PASS one production: 1 expected 1
+PASS planned6: 6 expected 6
+PASS reserve3: 3 expected 3
+Uretim give6 İşi Ver tıklandı
+PASS open assignment6: 6 expected 6
+Uretim partial4 response lost Teslim Al tıklandı
+PASS partial4: 4 expected 4
+PASS raw17 supplied total consumed once: 17 expected 17
+PASS reserveUsed3 first partial: 3 expected 3
+Uretim final2 Teslim Al tıklandı
+PASS complete6: 6 expected 6
+PASS raw17: 17 expected 17
+PASS goods6: 6 expected 6
+PASS labor30: 30 expected 30
+PASS reserveUsed3: 3 expected 3
+Muhasebe receive300 tutar 300, hesap kasa:K1, Kaydet
+Satis ship4 fiş eklenince kutular [40=10 41=6] toplam 16 çift → girildi 40=4, 41 çıkar (×): true → kutular [40=4] · ekranda toplam "4 çift" · sayaç "1 kalem"
+PASS ship4: 4 expected 4
+PASS goods2: 2 expected 2
+PASS customer100: 100 expected 100
+PASS cash300: 300 expected 300
+PASS no duplicate requests: 0 expected 0
+PASS no duplicate stock: 0 expected 0
+PASS no orphan stock: 0 expected 0
+PASS no orphan finance: 0 expected 0
+BASELINE {"sip":16,"plan":6,"kars":4,"kalem_say":3,"kalemler":"kl-inc-40:6/4→10001 kalem-mxcqkqvw-cmjb:4/0 kl-inc-41:6/0","emir_say":1,"emir":6,"tamam":6,"ustada":0,"emir_durum":"10001:Tamamlandı","tum_emir":1,"rez":3,"rez_tuk":3,"rez_say":1,"deri":17,"mamul":2,"mamul_beden":"40:2 41:0","deri_ayr":0,"mamul_ayr":0,"deri_acilis":20,"tuketim":-3,"deri_diger":0,"giris":6,"sevk":-4,"mamul_diger":0,"sevk_bagli":4,"fissiz_stok":0,"fis_yok_stok":0,"eksi":0,"kirpma":0,"iscilik":30,"iscilik_say":2,"musteri":100,"musteri_borc":400,"musteri_alacak":300,"tahsilat":300,"fissiz_cari":0,"fissiz_kasa":0,"kasa":300,"kasa_say":1,"kasa_yon":"Giriş","cift_istek":0,"cift_stok":0,"cift_cari":0,"cift_kasa":0,"fis_say":5,"fis_iptal":0,"fisler":"SF-261207001(Satış,400) TH-261207001(Tahsilat,300) ÜRT-261207001(Üretim,20) ÜRT-261207002(Üretim,10)","sf_tutar":400,"sf_cari":400,"sip_durum":"Kısmi Teslim"}
+Planlama race-plan41 2 beden kutusu dolduruldu (0/6), Onayla
+Satis race-plan41 2 beden kutusu dolduruldu (0/6), Onayla
+PASS race exactly one additional order: 2 expected 2
+PASS race total planned12: 12 expected 12
+PASS race total reserve6: 6 expected 6
+Uretim give second order6 İşi Ver tıklandı
+Uretim deliver3 response suspended Teslim Al tıklandı
+PASS before close delivery9: 9 expected 9
+PASS before close reserve consumed6: 6 expected 6
+PASS reopen no duplicate delivery: 9 expected 9
+PASS reopen no duplicate labor: 45 expected 45
+PASS reopen raw14: 14 expected 14
+PASS reopen reserve6: 6 expected 6
+REOPEN_TOAST 
+Uretim final3 after reopening Teslim Al tıklandı
+PASS all production12: 12 expected 12
+PASS all labor60: 60 expected 60
+PASS all raw14: 14 expected 14
+PASS all goods8 after shipment4: 8 expected 8
+PASS all reserved consumed6: 6 expected 6
+Muhasebe network disconnected receive50 tutar 50, hesap kasa:K1, Kaydet
+PASS offline no extra cash: 300 expected 300
+PASS offline no extra customer movement: 100 expected 100
+PASS outage exercised: true expected true
+Muhasebe network recovered receive50 tutar 50, hesap kasa:K1, Kaydet
+PASS recovered cash350: 350 expected 350
+PASS recovered customer50: 50 expected 50
+PASS no duplicate requests final: 0 expected 0
+PASS no duplicate stock final: 0 expected 0
+PASS no duplicate cash final: 0 expected 0
+FINAL {"sip":16,"plan":12,"kars":4,"kalem_say":3,"kalemler":"kl-inc-40:6/4→10001 kalem-mxcqkqvw-cmjb:4/0 kl-inc-41:6/0→10002","emir_say":2,"emir":12,"tamam":12,"ustada":0,"emir_durum":"10001:Tamamlandı,10002:Tamamlandı","tum_emir":2,"rez":6,"rez_tuk":6,"rez_say":2,"deri":14,"mamul":8,"mamul_beden":"40:2 41:6","deri_ayr":0,"mamul_ayr":0,"deri_acilis":20,"tuketim":-6,"deri_diger":0,"giris":12,"sevk":-4,"mamul_diger":0,"sevk_bagli":4,"fissiz_stok":0,"fis_yok_stok":0,"eksi":0,"kirpma":0,"iscilik":60,"iscilik_say":4,"musteri":50,"musteri_borc":400,"musteri_alacak":350,"tahsilat":350,"fissiz_cari":0,"fissiz_kasa":0,"kasa":350,"kasa_say":2,"kasa_yon":"Giriş","cift_istek":0,"cift_stok":0,"cift_cari":0,"cift_kasa":0,"fis_say":8,"fis_iptal":0,"fisler":"SF-261207001(Satış,400) TH-261207001(Tahsilat,300) TH-261207002(Tahsilat,50) ÜRT-261207001(Üretim,20) ÜRT-261207002(Üretim,10) ÜRT-261207003(Üretim,15) ÜRT-261207004(Üretim,15)","sf_tutar":400,"sf_cari":400,"sip_durum":"Kısmi Teslim"}
+TOTAL 44 PASS 0 FAIL

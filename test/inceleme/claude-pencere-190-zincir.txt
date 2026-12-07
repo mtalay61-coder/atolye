@@ -1,0 +1,77 @@
+zincir-dort-bolum · istemci 1.744.283 · şablon pnc_taban · R 18 · teslim kapısı açık değil (TESLIM_KAPISI=1: yalnız fiş defteri yolu)
+
+══ ANA ZİNCİR ══
+  ▸ [ANA · S0 başlangıç] SİPARİŞ 16/plan 0/karş 0 (Bekliyor) │ EMİR 0×0 tamam 0 ustada 0 kalan 0 │ REZ 0 tük 0 kalanİht 0 │ DERİ fiz 20 ayr 0 serb 20 · MAMUL fiz 0 [40:0 41:0] ayr 0 serb 0 │ HAREKET tük 0 giriş 0 sevk 0 fişsiz 0 eksi 0 kırpma 0 │ CARİ işçilik 0 (0 satır) müşteri 0 (borç 0/alacak 0) fişsiz 0 │ KASA 0 (0 satır) fişsiz 0 │ ÇİFT istek 0 stok 0 cari 0 kasa 0 │ 175 0 sınıf · gece temiz │ İSTEMCİ deri 20 mamul 0 (ekran durumu)
+      kalemler: kl-inc-40:10/0 kl-inc-41:6/0 · fişler: yok
+      ✓ 32/32
+  S1 kısmi planlama (40: 6 / 10, 41: 0): 2 beden kutusu dolduruldu (6/0), Onayla · ileti: 10001 üretim siparişi oluşturuldu
+  ▸ [ANA · S1 planlandı + rezervasyon] SİPARİŞ 16/plan 6/karş 0 (Bekliyor) │ EMİR 1×6 tamam 0 ustada 0 kalan 6 │ REZ 3 tük 0 kalanİht 3 │ DERİ fiz 20 ayr 3 serb 17 · MAMUL fiz 0 [40:0 41:0] ayr 0 serb 0 │ HAREKET tük 0 giriş 0 sevk 0 fişsiz 0 eksi 0 kırpma 0 │ CARİ işçilik 0 (0 satır) müşteri 0 (borç 0/alacak 0) fişsiz 0 │ KASA 0 (0 satır) fişsiz 0 │ ÇİFT istek 0 stok 0 cari 0 kasa 0 │ 175 0 sınıf · gece temiz │ İSTEMCİ deri 20 mamul 0 (ekran durumu)
+      kalemler: kl-inc-40:6/0→10001 kalem-mxd7u3u6-alnn:4/0 kl-inc-41:6/0 · fişler: yok
+      ✓ 31/31
+  S2 İşi Ver (10001, 6 çift → ZC Usta): İşi Ver tıklandı · ileti: 6 adet (40:6) ZC Usta'a verildi
+  ▸ [ANA · S2 iş verildi] SİPARİŞ 16/plan 6/karş 0 (Bekliyor) │ EMİR 1×6 tamam 0 ustada 6 kalan 6 │ REZ 3 tük 0 kalanİht 3 │ DERİ fiz 20 ayr 3 serb 17 · MAMUL fiz 0 [40:0 41:0] ayr 0 serb 0 │ HAREKET tük 0 giriş 0 sevk 0 fişsiz 0 eksi 0 kırpma 0 │ CARİ işçilik 0 (0 satır) müşteri 0 (borç 0/alacak 0) fişsiz 0 │ KASA 0 (0 satır) fişsiz 0 │ ÇİFT istek 0 stok 0 cari 0 kasa 0 │ 175 0 sınıf · gece temiz │ İSTEMCİ deri 20 mamul 0 (ekran durumu)
+      kalemler: kl-inc-40:6/0→10001 kalem-mxd7u3u6-alnn:4/0 kl-inc-41:6/0 · fişler: yok
+      ✓ 31/31
+      not: işe yazılan verilen hammadde: {"zc-deri|Siyah|Standart":{"ad":"ZC Deri","renk":"Siyah","beden":"Standart","birim":"metre","urunId":"zc-deri","verilen":3,"beklenen":3}}
+  S3 kısmi teslim (4 / 6): Teslim Al tıklandı · istekler: - · ileti: ÜRT-261207001 · 6 adetlik atama teslim alındı (ZC Deri -3 metre [elle verilen 3]) — bu kısım mamul stoğa eklendi — 2 çift ustada kaldı; aynı ustada açık iş olarak duruyor, sonra teslim alınabilir. — rezervasyon kapandı:
+  ▸ [ANA · S3 kısmi teslim 4] SİPARİŞ 16/plan 6/karş 0 (Bekliyor) │ EMİR 1×6 tamam 4 ustada 2 kalan 2 │ REZ 3 tük 3 kalanİht 0 │ DERİ fiz 17 ayr 0 serb 17 · MAMUL fiz 4 [40:4 41:0] ayr 0 serb 4 │ HAREKET tük -3 giriş 4 sevk 0 fişsiz 0 eksi 0 kırpma 0 │ CARİ işçilik 20 (1 satır) müşteri 0 (borç 0/alacak 0) fişsiz 0 │ KASA 0 (0 satır) fişsiz 0 │ ÇİFT istek 0 stok 0 cari 0 kasa 0 │ 175 0 sınıf · gece temiz │ İSTEMCİ deri 17 mamul 4 (ekran durumu)
+      kalemler: kl-inc-40:6/0→10001 kalem-mxd7u3u6-alnn:4/0 kl-inc-41:6/0 · fişler: ÜRT-261207001(Üretim,20)
+      ✓ 34/34
+  S4 son teslim (kalan 2): Teslim Al tıklandı · ileti: ÜRT-261207002 · 10001 tüm prosesler tamamlandı — mamul stoğa eklendi
+  ▸ [ANA · S4 üretim tamam (mamul girişi)] SİPARİŞ 16/plan 6/karş 0 (Bekliyor) │ EMİR 1×6 tamam 6 ustada 0 kalan 0 │ REZ 3 tük 3 kalanİht 0 │ DERİ fiz 17 ayr 0 serb 17 · MAMUL fiz 6 [40:6 41:0] ayr 0 serb 6 │ HAREKET tük -3 giriş 6 sevk 0 fişsiz 0 eksi 0 kırpma 0 │ CARİ işçilik 30 (2 satır) müşteri 0 (borç 0/alacak 0) fişsiz 0 │ KASA 0 (0 satır) fişsiz 0 │ ÇİFT istek 0 stok 0 cari 0 kasa 0 │ 175 0 sınıf · gece temiz │ İSTEMCİ deri 17 mamul 6 (ekran durumu)
+      kalemler: kl-inc-40:6/0→10001 kalem-mxd7u3u6-alnn:4/0 kl-inc-41:6/0 · fişler: ÜRT-261207001(Üretim,20) ÜRT-261207002(Üretim,10)
+      ✓ 34/34
+      not: emir durumu: [{"asama":"Tamamlandı","stoga_eklendi_mi":true}]
+  S5 kısmi sevk (40'tan 4 çift): fiş eklenince kutular [40=10 41=6] toplam 16 çift → girildi 40=4, 41 çıkar (×): true → kutular [40=4] · ekranda toplam "4 çift" · sayaç "1 kalem" · ileti: SAT-9001: 16 fişe eklendi (siparişe bağlı) ‖ Satış fişi kaydedildi — SF-261207001 · 1 kalem · 400 ₺ Geri al
+  ▸ [ANA · S5 kısmi sevk] SİPARİŞ 16/plan 6/karş 4 (Kısmi Teslim) │ EMİR 1×6 tamam 6 ustada 0 kalan 0 │ REZ 3 tük 3 kalanİht 0 │ DERİ fiz 17 ayr 0 serb 17 · MAMUL fiz 2 [40:2 41:0] ayr 0 serb 2 │ HAREKET tük -3 giriş 6 sevk -4 fişsiz 0 eksi 0 kırpma 0 │ CARİ işçilik 30 (2 satır) müşteri 400 (borç 400/alacak 0) fişsiz 0 │ KASA 0 (0 satır) fişsiz 0 │ ÇİFT istek 0 stok 0 cari 0 kasa 0 │ 175 0 sınıf · gece temiz │ İSTEMCİ deri 17 mamul 2 (ekran durumu)
+      kalemler: kl-inc-40:6/4→10001 kalem-mxd7u3u6-alnn:4/0 kl-inc-41:6/0 · fişler: SF-261207001(Satış,400) ÜRT-261207001(Üretim,20) ÜRT-261207002(Üretim,10)
+      ✓ 26/26
+      not: sipariş kartı Hazır ürünler: "Fişe koy" düğmesi 1 · tıklandıktan sonra görünen fiş miktar kutusu 0 · ekranda açılan form: 0
+      not: sevk hareketleri (kalem: miktar): kl-inc-40:-4
+  S6 kısmi tahsilat (300 TRY nakit, Merkez Kasa): tutar 300, hesap kasa:K1, Kaydet · ileti: Tahsilat kaydedildi — TH-261207001 Geri al
+  ▸ [ANA · S6 kısmi tahsilat] SİPARİŞ 16/plan 6/karş 4 (Kısmi Teslim) │ EMİR 1×6 tamam 6 ustada 0 kalan 0 │ REZ 3 tük 3 kalanİht 0 │ DERİ fiz 17 ayr 0 serb 17 · MAMUL fiz 2 [40:2 41:0] ayr 0 serb 2 │ HAREKET tük -3 giriş 6 sevk -4 fişsiz 0 eksi 0 kırpma 0 │ CARİ işçilik 30 (2 satır) müşteri 100 (borç 400/alacak 300) fişsiz 0 │ KASA 300 (1 satır) fişsiz 0 │ ÇİFT istek 0 stok 0 cari 0 kasa 0 │ 175 0 sınıf · gece temiz │ İSTEMCİ deri 17 mamul 2 (ekran durumu)
+      kalemler: kl-inc-40:6/4→10001 kalem-mxd7u3u6-alnn:4/0 kl-inc-41:6/0 · fişler: SF-261207001(Satış,400) TH-261207001(Tahsilat,300) ÜRT-261207001(Üretim,20) ÜRT-261207002(Üretim,10)
+      ✓ 26/26
+      not: kasa satırları: [{"id":"mhrk-mxd7wq85-lox7","hesap_id":"K1","fis_id":"TH-261207001","yon":"Giriş","tutar":"300"}]
+      not: beklenen S5'in GERÇEKLEŞEN sevkine göre (borç 400); elle beklenen 400 − 300 = 100 idi
+
+══ IPT ══
+  I1 tahsilat iptal: Fişler › TH-261207001 sağ tık sil: true · onay düğmesi 1 · "⚠ Bu fişin kaynağı (sipariş/üretim) HÂLÂ VAR — bu fişi silerseniz, o kayıttaki miktar/durum bilgileri fişteki hareketlerle tutarsız hale gelebilir (örn. sipariş 'karşılandı' sayılırken stoktan hiç düş" · ileti: "TH-261207001" iptal edildi — 1 cari, 1 kasa satırı
+  ▸ [IPT · I1 tahsilat fişi TH-261207001 iptal] SİPARİŞ 16/plan 6/karş 4 (Kısmi Teslim) │ EMİR 1×6 tamam 6 ustada 0 kalan 0 │ REZ 3 tük 3 kalanİht 0 │ DERİ fiz 17 ayr 0 serb 17 · MAMUL fiz 2 [40:2 41:0] ayr 0 serb 2 │ HAREKET tük -3 giriş 6 sevk -4 fişsiz 0 eksi 0 kırpma 0 │ CARİ işçilik 30 (2 satır) müşteri 400 (borç 400/alacak 0) fişsiz 0 │ KASA 0 (0 satır) fişsiz 0 │ ÇİFT istek 0 stok 0 cari 0 kasa 0 │ 175 0 sınıf · gece temiz │ İSTEMCİ deri 17 mamul 2 (ekran durumu)
+      kalemler: kl-inc-40:6/4→10001 kalem-mxd7u3u6-alnn:4/0 kl-inc-41:6/0 · fişler: SF-261207001(Satış,400) TH-261207001(Tahsilat,300,iptal) ÜRT-261207001(Üretim,20) ÜRT-261207002(Üretim,10)
+      ✓ 25/25
+  I2 sevk iptal: Fişler › SF-261207001 sağ tık sil: true · onay düğmesi 1 · "⚠ Bu fişin kaynağı (sipariş/üretim) HÂLÂ VAR — bu fişi silerseniz, o kayıttaki miktar/durum bilgileri fişteki hareketlerle tutarsız hale gelebilir (örn. sipariş 'karşılandı' sayılırken stoktan hiç düş" · ileti: "SF-261207001" iptal edildi — 1 stok, 1 cari satırı
+  ▸ [IPT · I2 sevk fişi SF-261207001 iptal] SİPARİŞ 16/plan 6/karş 0 (Bekliyor) │ EMİR 1×6 tamam 6 ustada 0 kalan 0 │ REZ 3 tük 3 kalanİht 0 │ DERİ fiz 17 ayr 0 serb 17 · MAMUL fiz 6 [40:6 41:0] ayr 0 serb 6 │ HAREKET tük -3 giriş 6 sevk 0 fişsiz 0 eksi 0 kırpma 0 │ CARİ işçilik 30 (2 satır) müşteri 0 (borç 0/alacak 0) fişsiz 0 │ KASA 0 (0 satır) fişsiz 0 │ ÇİFT istek 0 stok 0 cari 0 kasa 0 │ 175 0 sınıf · gece temiz │ İSTEMCİ deri 17 mamul 6 (ekran durumu)
+      kalemler: kl-inc-40:6/0→10001 kalem-mxd7u3u6-alnn:4/0 kl-inc-41:6/0 · fişler: SF-261207001(Satış,400,iptal) TH-261207001(Tahsilat,300,iptal) ÜRT-261207001(Üretim,20) ÜRT-261207002(Üretim,10)
+      ✓ 38/38
+  I3 teslim geri al 1: Geri Al tıklandı · ileti: "Üretim" için 4 adetlik teslim alma işlemi geri alındı — hammadde ve işçilik geri alındı · rezervasyon payları serbest bırakıldı · üretim fişi 1 geçerli / 1 iptal
+  I3 teslim geri al 2: Geri Al tıklandı · ileti: "Üretim" için 4 adetlik teslim alma işlemi geri alındı — hammadde ve işçilik geri alındı · rezervasyon payları serbest bırakıldı ‖ "Üretim" için 2 adetlik teslim alma işlemi geri alındı — hammadde ve işçilik geri alındı · üretim fişi 0 geçerli / 2 iptal
+  ▸ [IPT · I3 iki teslim geri alındı] SİPARİŞ 16/plan 6/karş 0 (Bekliyor) │ EMİR 1×6 tamam 0 ustada 6 kalan 6 │ REZ 3 tük 0 kalanİht 3 │ DERİ fiz 20 ayr 3 serb 17 · MAMUL fiz 0 [40:0 41:0] ayr 0 serb 0 │ HAREKET tük 0 giriş 0 sevk 0 fişsiz 0 eksi 0 kırpma 0 │ CARİ işçilik 0 (0 satır) müşteri 0 (borç 0/alacak 0) fişsiz 0 │ KASA 0 (0 satır) fişsiz 0 │ ÇİFT istek 0 stok 0 cari 0 kasa 0 │ 175 0 sınıf · gece temiz │ İSTEMCİ deri 20 mamul 0 (ekran durumu)
+      kalemler: kl-inc-40:6/0→10001 kalem-mxd7u3u6-alnn:4/0 kl-inc-41:6/0 · fişler: SF-261207001(Satış,400,iptal) TH-261207001(Tahsilat,300,iptal) ÜRT-261207001(Üretim,20,iptal) ÜRT-261207002(Üretim,10,iptal)
+      ✓ 37/37
+  I4 plan geri al: emir 10001 sil: sağ tık sil: true · onay "Evet, Sil Vazgeç" · Evet, Sil: true · ileti: Üretim siparişi silindi — bağlı satış kalemi yeniden planlanabilir
+  ▸ [IPT · I4 plan geri alındı (emir silindi)] SİPARİŞ 16/plan 0/karş 0 (Bekliyor) │ EMİR 0×0 tamam 0 ustada 0 kalan 0 │ REZ 0 tük 0 kalanİht 0 │ DERİ fiz 20 ayr 0 serb 20 · MAMUL fiz 0 [40:0 41:0] ayr 0 serb 0 │ HAREKET tük 0 giriş 0 sevk 0 fişsiz 0 eksi 0 kırpma 0 │ CARİ işçilik 0 (0 satır) müşteri 0 (borç 0/alacak 0) fişsiz 0 │ KASA 0 (0 satır) fişsiz 0 │ ÇİFT istek 0 stok 0 cari 0 kasa 0 │ 175 0 sınıf · gece temiz │ İSTEMCİ deri 20 mamul 0 (ekran durumu)
+      kalemler: kl-inc-40:10/0 kl-inc-41:6/0 · fişler: SF-261207001(Satış,400,iptal) TH-261207001(Tahsilat,300,iptal) ÜRT-261207001(Üretim,20,iptal) ÜRT-261207002(Üretim,10,iptal)
+      ✓ 34/34
+  I5 sipariş iptal: onay: sil: Bu siparişin fiş girişi yok. Silmek istediğinize emin misiniz? (Çöp Kutusu'ndan geri alınabilir) Evet, Sil Vazgeç · Evet: 1 · ileti: SAT-9001 silindi — Tanımlar > Çöp Kutusu'ndan geri alınabilir
+  ▸ [IPT · I5 sipariş iptal (fişsiz → Çöp Kutusu)] SİPARİŞ 0/plan 0/karş 0 (null) │ EMİR 0×0 tamam 0 ustada 0 kalan 0 │ REZ 0 tük 0 kalanİht 0 │ DERİ fiz 20 ayr 0 serb 20 · MAMUL fiz 0 [40:0 41:0] ayr 0 serb 0 │ HAREKET tük 0 giriş 0 sevk 0 fişsiz 0 eksi 0 kırpma 0 │ CARİ işçilik 0 (0 satır) müşteri 0 (borç 0/alacak 0) fişsiz 0 │ KASA 0 (0 satır) fişsiz 0 │ ÇİFT istek 0 stok 0 cari 0 kasa 0 │ 175 0 sınıf · gece temiz │ İSTEMCİ deri 20 mamul 0 (ekran durumu)
+      kalemler: null · fişler: SF-261207001(Satış,400,iptal) TH-261207001(Tahsilat,300,iptal) ÜRT-261207001(Üretim,20,iptal) ÜRT-261207002(Üretim,10,iptal)
+      ✓ 35/35
+      not: çöpteki sipariş kaydı: 1
+
+══ ÖZET ══
+  ANA  │ S0 başlangıç                                         │ ✓ 32/32
+  ANA  │ S1 planlandı + rezervasyon                           │ ✓ 31/31
+  ANA  │ S2 iş verildi                                        │ ✓ 31/31
+  ANA  │ S3 kısmi teslim 4                                    │ ✓ 34/34
+  ANA  │ S4 üretim tamam (mamul girişi)                       │ ✓ 34/34
+  ANA  │ S5 kısmi sevk                                        │ ✓ 26/26
+  ANA  │ S6 kısmi tahsilat                                    │ ✓ 26/26
+  IPT  │ I1 tahsilat fişi TH-261207001 iptal                  │ ✓ 25/25
+  IPT  │ I2 sevk fişi SF-261207001 iptal                      │ ✓ 38/38
+  IPT  │ I3 iki teslim geri alındı                            │ ✓ 37/37
+  IPT  │ I4 plan geri alındı (emir silindi)                   │ ✓ 34/34
+  IPT  │ I5 sipariş iptal (fişsiz → Çöp Kutusu)               │ ✓ 35/35
+
+SONUÇ: 383 denetim geçti · 0 kaldı · 0 ölçülemedi (geçti sayılmadı)
+BITTI

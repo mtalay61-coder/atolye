@@ -136,9 +136,14 @@ async function calistir() {
       // aynısı"). Depo satırı bütün renkleri tek grupta topladığı için düğme eskiden boş renk
       // gönderiyordu: başlık "Satın Al: Deri · undefined", ardından "Deri bulunamadı" bildirimi.
       basliktaUndefinedYok: !gorunen.some((m) => /undefined/.test(m)),
-      bulunamadiBildirimiYok: !/bulunamadı/.test(document.body.innerText),
+      // 1.744.132: Planlama'nın "hesap kesin değil" kutusu tohumdaki kartı olmayan Taban için "hammadde kartı bulunamadı (Taban)" yazar
+      // (doğru uyarı). Denetim asıl hatanın metnine ("Deri bulunamadı" bildirimi) daraltıldı.
+      bulunamadiBildirimiYok: !/Deri bulunamadı/.test(document.body.innerText),
       // PANEL RENK+BEDEN SATIRLARIYLA AÇILIYOR: açığı olan iki rengin de satırı var ve miktarları
       // Depo'daki açıkla dolu (Siyah 20, Taba 7).
+      // 1.744.132 (Planlama bütünlüğü): siparişsiz açık emir 10007 artık Planlama'da talep — panel MRP satırından açılır (tek renk:
+      // renk sütunu yok → "beden · gereken · önerilen"). Siyah gereken 20, önerilen 13 (= 20 − stok 7). Taba satırı YOK: emir yalnız 41
+      // bedeni (Taba reçetede yalnız 42) — defterdeki Taba 7 kalan ihtiyacı aşan "fazla ayrılmış" kayıt, açık sayılmaz.
       panelSatirlari: (() => {
         const baslik = [...document.querySelectorAll("span")]
           .find((x) => /Hammadde Satın Alma/.test(x.textContent) && x.offsetParent !== null);

@@ -124,7 +124,9 @@ const stokFisiSunucuyaKes = useCallback(async ({ cariId, tip, fis, fisGovdesi, s
   try {
     r = await fisKesGonder(yuk);
   } catch (e) {
-    showToast(`Fiş kaydedilemedi — hiçbir değişiklik yapılmadı (${String((e && e.message) || e).slice(0, 160)})`);
+  // B1 (1.744.265): metin 078 `fisKayitHataMetni` — sunucu reddi "hiçbir değişiklik yapılmadı"; yanıtsız istek işlem kimliğiyle doğrulanır, sonuç
+  // belirsizse "Sonuç doğrulanamadı; yeniden kayıt girmeyin", ulaşmadıysa "kaydedilmedi (doğrulandı)".
+    showToast(fisKayitHataMetni("Fiş", e));
     gunlukYaz(`Fiş kaydedilemedi (${tip}): ${String((e && e.message) || e).slice(0, 200)}`, "cari", { cariId });
     return null;
   }

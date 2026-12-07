@@ -1,0 +1,2 @@
+ROLE {"current_user":"authenticated","claims":{"sub":"00000000-0000-0000-0000-000000000001","role":"authenticated","email":"satis@atolye.local"},"stock_permission":true,"finance_permission":false}
+REJECTED 42501 Bu işlem için yetkiniz yok: kasa hareketi yazma (gereken: muhasebe, fişler, cari modüllerinden birinde kaydetme)

@@ -11,6 +11,9 @@ const { TOHUM } = require("./tohum.js");
 async function calistir() {
   const t = { ...TOHUM };
   const stok = JSON.parse(TOHUM["stok:items"]);
+  // ÜRÜN STOĞU SIFIR (1.744.132): planlanmamış kalem artık serbest ürün stoğundan karşılanıyor (056, Mamul Deposu ile aynı kural); tohumdaki
+  // Bot stoğu (40:5, 41:9) kalemleri karşılayıp hammadde ihtiyacını sıfırlardı. Bu senaryo o kuralı değil ihtiyaç ekranını ölçüyor.
+  { const b = stok.find((p) => p.id === "u2"); b.variants.forEach((v) => { v.miktar = 0; }); b.hareketler = []; }   // miktar hareketlerden türetilir (012)
   stok.push({ id: "u3", ad: "Taban", kategori: "Hammadde", birim: "adet", olcuTipi: "Beden",
     variants: [{ renk: "Siyah", beden: "41", miktar: 10 }, { renk: "Siyah", beden: "42", miktar: 0 }], recete: [] });
   t["stok:items"] = JSON.stringify(stok);
