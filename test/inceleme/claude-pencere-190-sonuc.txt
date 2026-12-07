@@ -1,0 +1,55 @@
+claude-pencere-190 · sorgu sha256 4c3010882f88506c70b013e44f9a319bee01876c9e0a786d7702aefb7d915e29 · zincir öneki <ÖNEK>
+  ✓ sorgu gövdesinde yazma / DDL sözcüğü yok
+  ✓ dosyada $ yok (SQL Editor kuralı)
+  ✓ tek deyim (tek ;)
+  ✓ depodaki hâli (girdi boş) = başlangıç koşusu: yalnız görüntü satırı (1 satır)
+
+══ 1–2. Taban görüntüsü → zincirin 11 aşaması (FARK 0 beklenir) ══
+      görüntü: 41 tablo · 2442 karakter
+  ✓ S1: BİLGİ 8 · TAMAM 51 · ÖLÇÜLEMEDİ 1
+  ✓ S2: BİLGİ 10 · TAMAM 51 · ÖLÇÜLEMEDİ 1
+  ✓ S3: BİLGİ 15 · TAMAM 51 · ÖLÇÜLEMEDİ 1
+  ✓ S4: BİLGİ 17 · TAMAM 51 · ÖLÇÜLEMEDİ 1
+  ✓ S5: BİLGİ 19 · TAMAM 51 · ÖLÇÜLEMEDİ 1
+  ✓ S6: BİLGİ 23 · TAMAM 51 · ÖLÇÜLEMEDİ 1
+  ✓ I1: BİLGİ 24 · TAMAM 51 · ÖLÇÜLEMEDİ 1
+  ✓ I2: BİLGİ 26 · TAMAM 51 · ÖLÇÜLEMEDİ 1
+  ✓ I3: BİLGİ 28 · TAMAM 51 · ÖLÇÜLEMEDİ 1
+  ✓ I4: BİLGİ 29 · TAMAM 51 · ÖLÇÜLEMEDİ 1
+  ✓ I5: BİLGİ 31 · TAMAM 51 · ÖLÇÜLEMEDİ 1
+      fiş: 50 pencerede OLUŞTURULAN test dışı fiş: 0 TAMAM · 51 pencerede İPTAL EDİLEN test dışı fiş: 0 TAMAM · 52 test fişleri (bilgi): 4 BİLGİ
+      günlük (pencerede): 13 kullanıcı/cihaz/sürüm grubu · yazılan tablolar (degisiklik): car_hareket, cariler, cop, kas_cek, kas_hareket, kas_hesap, siparis_kalemleri, siparisler, stk_fis, stk_hareket, stok_rezervasyonlari, uretim, uretim_atamalari, urunler
+      içeriği aynı ama yazılmış (pg_stat ipucu): car_hareket, cariler, cop, kas_hareket, pln_istek, rez_tuketim_iz, siparis_kalemleri, siparisler, stk_fis, stk_hareket, stok_rezervasyonlari, uretim, uretim_atamalari, uretim_silinen, urunler
+  ✓ test cihazları girilince (13 cihaz): günlük grupları 13/13 TAMAM
+
+══ 3. Kurulumdan önceki görüntü → 174 + kapı + 178 + 180 kurulduktan sonra (uygulama açılmadan) ══
+  ✓ BİLGİ 4 · TAMAM 54 · ÖLÇÜLEMEDİ 1 · yeni tablo: pln_istek TAMAM, rez_tuketim_iz TAMAM · ayar: car_tutar_kurulum TAMAM, min_istemci_surum TAMAM, rez_tuketim_kurulum TAMAM
+
+══ 4. BOZUK — her biri ayrı kopyada tek test DIŞI yazma; beklenen satır(lar) FARK ══
+  ✓ N01 test dışı yeni fiş (sayım) (S6): beklenen FARK [10,50] yakalanan [10,50] · tüm FARK: 10 stk_fis (1 satır→2 satır) | 50 pencerede OLUŞTURULAN test dışı fiş (0→1)
+  ✓ N02 pencereden önceki fiş iptal edildi (S6): beklenen FARK [10,51] yakalanan [10,51] · tüm FARK: 10 stk_fis (1 satır→1 satır) | 51 pencerede İPTAL EDİLEN test dışı fiş (0→1)
+  ✓ N03 fişsiz yeni sipariş (I5): beklenen FARK [10] yakalanan [10] · tüm FARK: 10 siparisler (0 satır→1 satır)
+  ✓ N04 test dışı cari kartı (telefon) — fiş yok (I5): beklenen FARK [10] yakalanan [10] · tüm FARK: 10 cariler (3 satır→3 satır)
+  ✓ N05 test dışı ürün kartı (fiyat) — fiş yok (I5): beklenen FARK [10] yakalanan [10] · tüm FARK: 10 urunler (3 satır→3 satır)
+  ✓ N06 Tanımlar değişti (I5): beklenen FARK [10] yakalanan [10] · tüm FARK: 10 tanimlar (1 satır→1 satır)
+  ✓ N07 dokunulan kartın iş alanı (test ürününün adı) (I5): beklenen FARK [10] yakalanan [10] · tüm FARK: 10 urunler (3 satır→3 satır)
+  ✓ N08 dokunulan kartın ek'i DIŞINDA alan (usta vergi no) (I5): beklenen FARK [10] yakalanan [10] · tüm FARK: 10 cariler (3 satır→3 satır)
+  ✓ N09 varyant eklendi (I5): beklenen FARK [10] yakalanan [10] · tüm FARK: 10 stk_varyant (7 satır→8 satır)
+  ✓ N10 kasa hesabı ayarı (I5): beklenen FARK [10] yakalanan [10] · tüm FARK: 10 kas_hesap (2 satır→2 satır)
+  ✓ N11 başka cihazdan günlük (test cihazları girili) (I5): beklenen FARK [21] yakalanan [21] · tüm FARK: 21 gunluk — pencerede: Veli · cihaz cihaz-yabanci · sürüm 1.744.186 (→1 satır (siparis))
+  ✓ N12 eski tarihli geç günlük kaydı (I5): beklenen FARK [20] yakalanan [20] · tüm FARK: 20 gunluk — pencereden önceki satırlar (4 satır→5 satır)
+  ✓ N13 test dışı silinme arşivi satırı (I5): beklenen FARK [22] yakalanan [22] · tüm FARK: 22 silinen_arsiv — pencerede test dışı yeni satır (0→1)
+  ✓ N14 stk_ayar başka alan (I5): beklenen FARK [40] yakalanan [40] · tüm FARK: 40 stk_ayar.siparis_durum_sunucu (true→false)
+  ✓ N15 kapı yanlış sürüm (I5): beklenen FARK [40] yakalanan [40] · tüm FARK: 40 stk_ayar.min_istemci_surum ("1.744.283"→"1.744.282")
+  ✓ N16 174 tablosunda test dışı plan kaydı (I5): beklenen FARK [10] yakalanan [10] · tüm FARK: 10 pln_istek (0 satır→1 satır)
+  ✓ N17 178 tablosunda test dışı iz (I5): beklenen FARK [10] yakalanan [10] · tüm FARK: 10 rez_tuketim_iz (0 satır→1 satır)
+  ✓ N18 eski günün fiş sayacı (I5): beklenen FARK [30] yakalanan [30] · tüm FARK: 30 fis_sayac — pencere gününden önceki satırlar (0→1)
+  ✓ N19 dokunulan listesi eksik (usta yok) — yazma yok (I5): beklenen FARK [60,62] yakalanan [60,62] · tüm FARK: 10 cariler (3 satır→3 satır) | 60 testin dokunduğu ama dokunulan listesinde olmayan kart (0→1) | 62 dokunulan listesi başlangıçtakiyle aynı (["inc-musteri", "inc-bot", "zc-deri", "zc-usta"]→["inc-musteri", "inc-bot", "zc-deri"])
+  ✓ N13b aynı değere yazma ama tetikleyici açık (cari sürümü artar) (I5): beklenen FARK [10] yakalanan [10] · tüm FARK: 10 cariler (3 satır→3 satır)
+  ✓ N20 test dışı varyant silindi (fiş yok) (S6): beklenen FARK [10] yakalanan [10] · tüm FARK: 10 stk_varyant (7 satır→6 satır)
+
+══ 5. SINIR — aynı değere geri yazılan satır (içerik değişmez) ══
+  ✓ cariler TAMAM (içerik aynı) · ipucu önce "" → sonra "içerik aynı; pg_stat 1 yazma (ipucu)" — FARK VERMEZ, yalnız pg_stat sayısı artar (sınır olarak belgelendi)
+  ✓ sorgu koşusu tablo istatistiklerinde ekleme / güncelleme / silme sayısını değiştirmedi
+
+SONUÇ: 40 denetim geçti · 0 kaldı

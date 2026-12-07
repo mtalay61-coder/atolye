@@ -46,7 +46,8 @@ const SONUC = [];   // özet tablo: [senaryo, adım, durum]
 const dbKur = (ad, kaynak = null) => {
   const db = `${ONEK}_${ad}`.toLowerCase();
   psql("postgres", ["-qc", `drop database if exists ${db}`]); psql("postgres", ["-qc", `create database ${db} template ${kaynak || SABLON}`]);
-  if (!kaynak) psql(db, ["-v", "ON_ERROR_STOP=1", "-q", "-f", FIKSTUR]);
+  // ZINCIR_FIKSTUR_HAZIR=1: şablon fikstürü zaten içerir (191 bakım penceresi provası: fikstür kurulumdan ÖNCE yazıldı, canlıdaki sıra).
+  if (!kaynak && !process.env.ZINCIR_FIKSTUR_HAZIR) psql(db, ["-v", "ON_ERROR_STOP=1", "-q", "-f", FIKSTUR]);
   return db;
 };
 const q = async (db, sql, deg) => { const c = new Client({ host: "localhost", database: db, user: "postgres" }); await c.connect();

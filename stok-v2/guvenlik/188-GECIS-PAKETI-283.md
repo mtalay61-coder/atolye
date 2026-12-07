@@ -23,6 +23,19 @@ birleştirme, etkinleştirme veya canlı SQL kurulumu onayı değildir."
 >   satırları tablodan çıkar. §6 madde 5 ve 189 buna göre yazıldı.
 > - Bu tur `src/` ve HTML'lere DOKUNMADI; sınanan kod yine `92c4ad6` (§1). Yeni dosyalar yalnız salt okur sorgu, test ve sonuçlar.
 
+> **GÜNCELLEME (7 Aralık, üçüncü tur — kullanıcı: "174 + 178 + 180'i ve canlı testini aynı bakım penceresinde tamamlayacak süreyi
+> hazırlasın. Gerçek işler test bitene kadar durmalı. … test fişleri hariç gerçek iş fişi sayısı sıfır olmalı. Ayrıca yalnız fiş sayımı,
+> fiş oluşturmayan bütün yazmaların durduğunu kanıtlamaz."):**
+> - **Tek pencere planı: `191-BAKIM-PENCERESI-283.md`** — P0 iş durur → P1 yedek → P2 190 BAŞLANGIÇ → A1 283 (yalnız test cihazı) →
+>   A2 174 → A3 kapı → A4 178 → **A5 180 aynı pencerede** → F (11 aşama, her biri 189) → son salt okurlar → 190 BİTİŞ. Tahmin
+>   2 sa 37 dk – 3 sa 50 dk + yedek; ayrılması önerilen 5 sa + yedek. Canlıda ölçülmedi.
+> - **Yeni salt okur `190-bakim-penceresi-yazma-denetimi-salt-okur.sql`:** pencere başında ve sonunda `public`'in her tablosunun içerik
+>   özeti; test kapsamı dışında tek satır / tek alan değişse FARK. Ayrıca test dışı fiş oluşturma = 0 ve iptal = 0. Yerel sınama 40 / 0
+>   (21 bozulmanın hepsi yakalandı; fişsiz yazmalar dahil). **Canlıda çalıştırılmadı. 189 ve 190 Claude'un raporudur; kullanıcı
+>   bağımsız incelemedi.**
+> - Test kartları (müşteri, ürün, hammadde + açılış stoğu, personel) **pencereden önce** açılır (`191` §3.0 T0).
+> - B2 ve diğer açık sınırlar AÇIK (§7).
+
 Bu belge yeni karar ya da kod getirmez; `185` (sıra), `187` (sınama kapanışı) ve `167` (numaralar) üzerine tek sayfalık uygulama
 paketidir. Çelişki olursa sha ve sıra için `185` geçerlidir; bu belge 7 Aralık'ta `185` ile yeniden karşılaştırıldı (§3).
 
@@ -100,7 +113,7 @@ sha256'sı bu tabloyla karşılaştırılır; farklıysa kurulmaz.
 | Ö5 | **Geri dönüş dosyaları doğrulanmış** (§3; 7 Aralık'ta depoda eşit). Pages'e çıktıktan SONRA da sitedeki 283 / 284 / 290 dosyalarının sha'sı yeniden karşılaştırılır (ONAY-1'in ilk yarısı) | Claude depoda (yapıldı) · kullanıcı / Claude sitede (birleştirmeden sonra) | `sha256sum` çıktısı = §3 |
 | Ö6 | **Adım A salt okur durum yeniden** (6 Aralık sonucu bayatladı): `184`, `175`, `164`, `171`, `180-…-siniflama`, `181` (eşik 1.744.186) — adres `/project/mqdgucoomgqcvhvgixbl` | kullanıcı, SQL Editor | `185` §4 A satırındaki beklenenler |
 | Ö7 | **Canlı mutabakat sorgusu HAZIR** (7 Aralık): `189-canli-mutabakat-salt-okur.sql`, sha `71bdf85c6c8a69d6e6b4f8b9bd55b9c4a4eb909aa35d1802cdef3b28c39d0001`. Tek SELECT, yazmaz; test siparişinin kimliğinden planlanan / üretilen / sevk edilen, hammadde tüketimi, rezervasyon ve iz, cari, kasa, fişsiz / çift ve iptal sonuçlarını satır satır TAMAM / FARK / ÖLÇÜLEMEDİ döker. Beklenenler uygulamadan kopyalanmaz: `girdi` bölümüne test girdileri yazılır, sorgu beklenenleri onlardan türetir. Yerel sınama: `test/inceleme/claude-mutabakat-189-sonuc.txt` (34 geçti · 0 kaldı). **Canlıda henüz çalıştırılmadı** | Claude (yapıldı, yerel) · kullanıcı F'de SQL Editor'de | sonuç dosyası + §3 sha |
-| Ö8 | **Sıfır işlem penceresi (kullanıcı, 7 Aralık: "az değil, sıfır"):** adım 1'e başlamadan pencerenin başlangıç saati yazılır; o andan **paketler kurulup doğrulanana kadar** (adım 5'in doğrulaması ve F'nin 189 sonucu temiz) gerçek işlerde **planlama, üretim teslimi, sevk ve tahsilat YAPILMAZ — sıfır**. Bunlara ek olarak Tedarik Planlama, "Üretime gönder", üretim silme ve barkod okutma da yapılmaz. F'de yalnız test siparişi işlenir. 180 ayrı güne bırakılırsa durdurma o güne kadar sürer; bunu istemeyen kullanıcı 180'i aynı pencereye alır (karar kullanıcının). Neden sıfır: 178'den önceki teslim eski yolu kullanır (178'siz zincirde 5 açık denetim); ayrıca pencere içinde gerçek iş olmazsa Ö4 yedeğine dönüş yalnız kurulumu ve test siparişini geri alır | kullanıcı | pencere başlangıç / bitiş saati + pencere sonunda salt okur `select tur, count(*) from public.stk_fis where olusturma >= '<başlangıç saati>' group by tur;` → yalnız test siparişinin fişleri |
+| Ö8 | **Sıfır işlem penceresi (kullanıcı, 7 Aralık: "az değil, sıfır") — tek pencere planı ve süreler `191`'de; 180 AYNI pencerede:** adım 1'e başlamadan pencerenin başlangıç saati yazılır; o andan **paketler kurulup doğrulanana kadar** (adım 5'in doğrulaması ve F'nin 189 sonucu temiz) gerçek işlerde **planlama, üretim teslimi, sevk ve tahsilat YAPILMAZ — sıfır**. Bunlara ek olarak Tedarik Planlama, "Üretime gönder", üretim silme ve barkod okutma da yapılmaz. F'de yalnız test siparişi işlenir. Kullanıcı 7 Aralık'ta 180'i aynı pencereye aldı; durdurma test bitip `191` §4 ölçütleri sağlanana kadar sürer. Neden sıfır: 178'den önceki teslim eski yolu kullanır (178'siz zincirde 5 açık denetim); ayrıca pencere içinde gerçek iş olmazsa Ö4 yedeğine dönüş yalnız kurulumu ve test siparişini geri alır | kullanıcı | pencere başlangıç / bitiş saati + pencere sonunda **`190` BİTİŞ**: test dışı oluşturulan fiş 0, iptal edilen fiş 0 VE fiş açmayan yazmalar için her tabloda FARK yok (yalnız fiş sayımı yetmez — `191` §2) |
 
 ### 4.1 Ö4 yedek kaydı (adım 1'den önce doldurulur)
 
@@ -125,7 +138,7 @@ son çaredir.
 | **2** | `174-plan-kaydi-uygula.sql` (aynı akşam) | 184 satır 6–7 değişir (beklenen); 175 "1 PAKET"te 174 işlevleri; 184 satır 11 bağsız emir 0; test kalemi planlanır → geri alınır | planlama durdurulur → `surum.json` → 290 → cihazlar 290'da → ancak sonra `174-…-geri-al.sql`. Yalnız istemci sorunu: `surum.json` → 284 | **ONAY-2** |
 | **3** | Kapı: `update public.stk_ayar set min_istemci_surum = '1.744.283' where id = 'tekil';` | 184 satır 4 = 1.744.283; 181: eşik altı cihazdan ve "3 BAŞLIKSIZ"dan yeni kayıt yok | `'1.744.186'` (yalnız 178 KURULMADIYSA). 284 ve 290 kapıdan (283) büyük olduğu için istemci geri dönüşü kapıyı indirmeyi gerektirmez | **ONAY-3** |
 | **4** | `178-rezervasyon-tuketim-uygula.sql`, mesai dışı | 184 satır 8 damga; `183` İZSİZ TESLİM 0; açık oturum yeniden açılmadan doğru yolu kullanır | `178-…-geri-al.sql` (283 açık oturumda eski yola döner); gerekirse sonra `surum.json` → 284. Kapı 283'te kalır | **ONAY-4** |
-| **5** | `180-cari-tutar-denetimi-uygula.sql` (ayrı gün olabilir) | `180-…-siniflama` yeniden, kullanıcı gördü; 184 satır 9 damga | `180-…-geri-al.sql`, her an | **ONAY-5** |
+| **5** | `180-cari-tutar-denetimi-uygula.sql` (kullanıcı kararı 7 Aralık: aynı pencerede, `191` A5) | `180-…-siniflama` yeniden, kullanıcı gördü; 184 satır 9 damga | `180-…-geri-al.sql`, her an | **ONAY-5** |
 | **F** | Tek test siparişiyle canlı karşılaştırma (§6) | §6 | bulguya göre ilgili adımın geri dönüşü; veri onarımı YOK | **ONAY-6** (test kaydı açmak) |
 
 **178'in önemi:** 178 kurulmadan 283 tek başına yeterli değildir — yerel 178'siz zincirde kalan 5 denetim (yazma sırasında tarayıcı
