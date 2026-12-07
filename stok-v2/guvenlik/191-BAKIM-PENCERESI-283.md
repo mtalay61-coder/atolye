@@ -89,11 +89,14 @@ Yedekten tam geri yükleme bu süreye SIĞDIRILMADI: süresi bilinmiyor ve **ger
 
 1. **Fiş:** 190 satır 50 (pencerede oluşturulan test dışı fiş) = **0**, satır 51 (pencerede iptal edilen test dışı fiş) = **0**; satır
    52'deki test fişleri yalnız test siparişinin fişleri.
-2. **Fiş dışı yazma:** 190 BİTİŞ'te **hiç FARK yok** (satır 10, 20, 21, 22, 30, 40, 60, 61, 62). Satır 53 (`storage.objects`, görseller)
-   canlıda ölçülebiliyorsa 0; ölçülemiyorsa "ölçülemedi" olarak kayda geçer — görsel yüklemenin durduğu bu sorguyla kanıtlanmış sayılmaz.
-3. **Test zinciri:** son 189 koşusu (I5) FARK 0, ÖLÇÜLEMEDİ 0.
-4. **Son salt okurlar** (K1) temiz.
-5. A1b yapıldıysa: BAŞLANGIÇ→ARA farkları test cihazının açılışıyla açıklandı; ARA→BİTİŞ'te FARK yok.
+2. **Fiş dışı yazma:** 190 BİTİŞ'te **hiç FARK yok** (satır 10, 20, 21, 22, 30, 40, 53, 60, 61, 62). `stk_ayar`'da (satır 40) yalnız
+   kapı ve iki kurulum damgası değişebilir; izin listesinde olmayan yeni ya da kaldırılan alan FARK'tır.
+3. **Görseller:** satır 53 (`storage.objects`, pencerede yeni + güncellenen dosya) **TAMAM (0)** olmalı. Pozitif sayı FARK. Tablo yok,
+   okuma yetkisi yok ya da zaman sütunları yoksa ÖLÇÜLEMEDİ: o zaman görsel yüklemenin durduğu bu sorguyla kanıtlanmamıştır; pencere
+   bu ölçütle kapanmaz — görseller panelden ayrıca doğrulanır ya da kullanıcı bunu bilerek karara bağlar.
+4. **Test zinciri:** son 189 koşusu (I5) FARK 0, ÖLÇÜLEMEDİ 0.
+5. **Son salt okurlar** (K1) temiz.
+6. A1b yapıldıysa: BAŞLANGIÇ→ARA farkları test cihazının açılışıyla açıklandı; ARA→BİTİŞ'te FARK yok.
 
 BİLGİ satırları (21 günlük kırılımı, 23 Tanımlar açılış görüntüsü, 31 sayaç artışları, pg_stat ipuçları) okunur ve kayda geçer;
 yazmanın NEREYE yapıldığını gösterirler ama TAMAM / FARK kararı vermezler.
@@ -127,7 +130,7 @@ yazmanın NEREYE yapıldığını gösterirler ama TAMAM / FARK kararı vermezle
 
 Kurulum canlıdaki sıraya göre yerelde yeniden kuruldu: R18 şablonu (canlı eşdeğeri) → test kartları (fikstür) → kapı 186 → 174 →
 kapı 283 → 178 → 180 → uygulama bir kez açıldı (taban) → ekranla 11 aşamalı zincir (`ZINCIR_FIKSTUR_HAZIR=1 ZINCIR_SABLON=<taban>`):
-**383 denetim geçti · 0 kaldı · 0 ölçülemedi** (`…-190-zincir.txt`). Sonra 190 (`…-190-sonuc.txt`, **40 geçti · 0 kaldı**):
+**383 denetim geçti · 0 kaldı · 0 ölçülemedi** (`…-190-zincir.txt`). Sonra 190 (`…-190-sonuc.txt`, **53 geçti · 0 kaldı**; ilk sürüm 40 / 0 idi, bağımsız inceleme sonrası §7.1):
 
 - Depodaki hâli (girdi boş) = başlangıç koşusu: yalnız görüntü satırı. Dosyada `$` yok, tek deyim, yazma sözcüğü yok; koşu
   `begin transaction read only` içinde ve pg_stat yazma sayılarını değiştirmiyor.
@@ -149,9 +152,33 @@ Yerel provanın canlıyı temsil etmeyen yanları: veri köprüyle yazıldı (ge
 gün sonu cron'u ve `storage` şeması yok (satır 53 ölçülemedi); canlı tablo boyutları ve 283'ün canlıda ilk açılışta yazıp yazmadığı
 bilinmiyor (A1b bunun için).
 
+### 7.1 Bağımsız inceleme düzeltmesi (7 Aralık, kullanıcının GitHub'da kod okuması; kullanıcı sorguyu PostgreSQL'de çalıştırmadı)
+
+İki eksik bildirildi; ikisi de eski sürümde (`4c301088…`) yerelde yeniden üretildi, sonra düzeltildi:
+
+| Bulgu | Eski sürüm (aynı kopyada: pencerede 1 yeni dosya + `stk_ayar`'a yeni alan) | Yeni sürüm |
+|---|---|---|
+| Satır 53 görseller: `storage.objects` varsa durum BOŞ kalıyordu (0 da, pozitif de) | `53 … 1 | (boş)` | `53 … 1 | FARK · yeni 1 · güncellenen 0` |
+| Satır 40: izin listesi dışındaki YENİ ayar alanı BİLGİ'ydi (geçişi durdurmazdı) | `40 stk_ayar.deneme_alan | BİLGİ | kurulumun eklediği alan` | `40 … | FARK | beklenmeyen YENİ ayar alanı — izin listesinde yok` |
+
+Düzeltme: satır 53 önce tablonun varlığını, okuma yetkisini ve `created_at` / `updated_at` sütunlarını denetler (yoksa ÖLÇÜLEMEDİ ve
+nedeni — sorgu hata verip bütün sonucu düşürmez), sonra pencerede yeni ve güncellenen dosyayı ayrı sayar: 0 TAMAM, pozitif FARK.
+Satır 40'ta izin listesi (kapı = 1.744.283; `rez_tuketim_kurulum`, `car_tutar_kurulum` dolu) dışındaki her değişiklik FARK — yeni alan
+(dolu ya da boş) ve kaldırılan alan dahil. Son seçimdeki güvenlik ağı artık boş durumu her zaman ÖLÇÜLEMEDİ yapar (TAMAM'a asla).
+
+Eklenen sınamalar (hepsi geçti):
+- Görseller: pencerede dosya yok (önceden 1 dosya var) → 0 TAMAM; yeni dosya → 1 FARK; önceden var olan dosya güncellendi → 1 FARK;
+  ikisi birlikte → 2 FARK; tablo yok → ÖLÇÜLEMEDİ; tablo var ama sorguyu çalıştıran rolün okuma yetkisi yok (pencerede yeni dosya
+  olduğu hâlde) → ÖLÇÜLEMEDİ, hata yok; zaman sütunu yok → ÖLÇÜLEMEDİ. Yerel şablonda Supabase'in `storage.objects`'i olmadığı için
+  kopyada aynı adlı ve aynı zaman sütunlu tablo kuruldu — gerçek Supabase tablosunun bütün sütunları değil.
+- Ayar (kurulum öncesi görüntü → kurulum sonrası): izinli kurulum alanı dolu → TAMAM; izinli alan boş → FARK (öbürleri TAMAM);
+  beklenmeyen yeni alan dolu → FARK, boş → FARK (izinli alanlar TAMAM); var olan alan kaldırıldı → FARK.
+- Boş durum: bütün koşular (51) güvenlik ağı KALDIRILMIŞ sorgu kopyasıyla yapıldı; durum sütununda boş ya da dört değer dışında satır
+  **0**. Depodaki dosya (ağ ile) ve ağsız kopya I5'te aynı sonucu verdi.
+
 ## 8. Dosyalar
 
 | Dosya | sha256 |
 |---|---|
-| `stok-v2/guvenlik/190-bakim-penceresi-yazma-denetimi-salt-okur.sql` | `4c3010882f88506c70b013e44f9a319bee01876c9e0a786d7702aefb7d915e29` |
+| `stok-v2/guvenlik/190-bakim-penceresi-yazma-denetimi-salt-okur.sql` | `a36e743b7d31d9a81764362700a8290b30c45bb8bd62018505a0d3cbecc82ed2` (önceki `4c301088…5e29` GEÇERSİZ, §7.1) |
 | `stok-v2/guvenlik/189-canli-mutabakat-salt-okur.sql` | `71bdf85c6c8a69d6e6b4f8b9bd55b9c4a4eb909aa35d1802cdef3b28c39d0001` (bu turda değişmedi) |

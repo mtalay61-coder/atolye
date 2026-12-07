@@ -30,8 +30,9 @@ birleştirme, etkinleştirme veya canlı SQL kurulumu onayı değildir."
 >   A2 174 → A3 kapı → A4 178 → **A5 180 aynı pencerede** → F (11 aşama, her biri 189) → son salt okurlar → 190 BİTİŞ. Tahmin
 >   2 sa 37 dk – 3 sa 50 dk + yedek; ayrılması önerilen 5 sa + yedek. Canlıda ölçülmedi.
 > - **Yeni salt okur `190-bakim-penceresi-yazma-denetimi-salt-okur.sql`:** pencere başında ve sonunda `public`'in her tablosunun içerik
->   özeti; test kapsamı dışında tek satır / tek alan değişse FARK. Ayrıca test dışı fiş oluşturma = 0 ve iptal = 0. Yerel sınama 40 / 0
->   (21 bozulmanın hepsi yakalandı; fişsiz yazmalar dahil). **Canlıda çalıştırılmadı. 189 ve 190 Claude'un raporudur; kullanıcı
+>   özeti; test kapsamı dışında tek satır / tek alan değişse FARK. Ayrıca test dışı fiş oluşturma = 0 ve iptal = 0. Yerel sınama 53 / 0
+>   (21 bozulmanın hepsi yakalandı; fişsiz yazmalar dahil). Kullanıcının bağımsız kod okumasında bulunan iki eksik (görsel satırında boş
+>   durum; izin listesi dışındaki yeni `stk_ayar` alanının yalnız BİLGİ olması) düzeltildi ve ayrı sınandı (`191` §7.1). **Canlıda çalıştırılmadı. 189 ve 190 Claude'un raporudur; kullanıcı
 >   bağımsız incelemedi.**
 > - Test kartları (müşteri, ürün, hammadde + açılış stoğu, personel) **pencereden önce** açılır (`191` §3.0 T0).
 > - B2 ve diğer açık sınırlar AÇIK (§7).

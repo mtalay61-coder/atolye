@@ -1,4 +1,4 @@
-claude-pencere-190 · sorgu sha256 4c3010882f88506c70b013e44f9a319bee01876c9e0a786d7702aefb7d915e29 · zincir öneki <ÖNEK>
+claude-pencere-190 · sorgu sha256 a36e743b7d31d9a81764362700a8290b30c45bb8bd62018505a0d3cbecc82ed2 · zincir öneki <ÖNEK>
   ✓ sorgu gövdesinde yazma / DDL sözcüğü yok
   ✓ dosyada $ yok (SQL Editor kuralı)
   ✓ tek deyim (tek ;)
@@ -24,6 +24,10 @@ claude-pencere-190 · sorgu sha256 4c3010882f88506c70b013e44f9a319bee01876c9e0a7
 
 ══ 3. Kurulumdan önceki görüntü → 174 + kapı + 178 + 180 kurulduktan sonra (uygulama açılmadan) ══
   ✓ BİLGİ 4 · TAMAM 54 · ÖLÇÜLEMEDİ 1 · yeni tablo: pln_istek TAMAM, rez_tuketim_iz TAMAM · ayar: car_tutar_kurulum TAMAM, min_istemci_surum TAMAM, rez_tuketim_kurulum TAMAM
+  ✓ ayar — izinli kurulum alanı boş (178 damgası yok): car_tutar_kurulum TAMAM (izin verilen kurulum alanı (178 / 180 damgası); boşsa FARK) | min_istemci_surum TAMAM (kapı: 1.744.283 beklenir) | rez_tuketim_kurulum FARK (izin verilen kurulum alanı (178 / 180 damgası); boşsa FARK)
+  ✓ ayar — beklenmeyen YENİ alan (dolu): car_tutar_kurulum TAMAM (izin verilen kurulum alanı (178 / 180 damgası); boşsa FARK) | min_istemci_surum TAMAM (kapı: 1.744.283 beklenir) | rez_tuketim_kurulum TAMAM (izin verilen kurulum alanı (178 / 180 damgası); boşsa FARK) | deneme_alan FARK (beklenmeyen YENİ ayar alanı — izin listesinde yok)
+  ✓ ayar — beklenmeyen YENİ alan (boş): car_tutar_kurulum TAMAM (izin verilen kurulum alanı (178 / 180 damgası); boşsa FARK) | min_istemci_surum TAMAM (kapı: 1.744.283 beklenir) | rez_tuketim_kurulum TAMAM (izin verilen kurulum alanı (178 / 180 damgası); boşsa FARK) | deneme_bos FARK (beklenmeyen YENİ ayar alanı — izin listesinde yok)
+  ✓ ayar — var olan alan kaldırıldı: car_tutar_kurulum TAMAM (izin verilen kurulum alanı (178 / 180 damgası); boşsa FARK) | min_istemci_surum TAMAM (kapı: 1.744.283 beklenir) | rez_tuketim_kurulum TAMAM (izin verilen kurulum alanı (178 / 180 damgası); boşsa FARK) | liste_tablolari FARK (ayar alanı kaldırıldı)
 
 ══ 4. BOZUK — her biri ayrı kopyada tek test DIŞI yazma; beklenen satır(lar) FARK ══
   ✓ N01 test dışı yeni fiş (sayım) (S6): beklenen FARK [10,50] yakalanan [10,50] · tüm FARK: 10 stk_fis (1 satır→2 satır) | 50 pencerede OLUŞTURULAN test dışı fiş (0→1)
@@ -50,6 +54,17 @@ claude-pencere-190 · sorgu sha256 4c3010882f88506c70b013e44f9a319bee01876c9e0a7
 
 ══ 5. SINIR — aynı değere geri yazılan satır (içerik değişmez) ══
   ✓ cariler TAMAM (içerik aynı) · ipucu önce "" → sonra "içerik aynı; pg_stat 1 yazma (ipucu)" — FARK VERMEZ, yalnız pg_stat sayısı artar (sınır olarak belgelendi)
-  ✓ sorgu koşusu tablo istatistiklerinde ekleme / güncelleme / silme sayısını değiştirmedi
 
-SONUÇ: 40 denetim geçti · 0 kaldı
+══ 5b. Görseller — storage.objects (0 dosya / yeni / güncellenen / yok / yetkisiz / sütunsuz) ══
+  ✓ görsel — pencerede dosya yok (önceden 1 dosya var): 0 TAMAM · yeni 0 · güncellenen 0
+  ✓ görsel — pencerede YENİ dosya: 1 FARK · yeni 1 · güncellenen 0
+  ✓ görsel — önceden var olan dosya GÜNCELLENDİ: 1 FARK · yeni 0 · güncellenen 1
+  ✓ görsel — yeni + güncellenen birlikte: 2 FARK · yeni 1 · güncellenen 1
+  ✓ görsel — zaman sütunları yok: (boş) ÖLÇÜLEMEDİ · ölçülemedi: storage.objects zaman sütunları (created_at / updated_at) yok — görsel yüklemenin durduğu bu sorguyla kanıtlanmış sayılmaz
+  ✓ görsel — storage.objects tablosu yok: ÖLÇÜLEMEDİ · ölçülemedi: storage.objects tablosu yok — görsel yüklemenin durduğu bu sorguyla kanıtlanmış sayılmaz
+  ✓ görsel — tablo var, okuma yetkisi yok (pencerede 1 yeni dosya olduğu hâlde): ÖLÇÜLEMEDİ · ölçülemedi: storage.objects okuma yetkisi yok — görsel yüklemenin durduğu bu sorguyla kanıtlanmış sayılmaz
+  ✓ sorgu koşusu tablo istatistiklerinde ekleme / güncelleme / silme sayısını değiştirmedi
+  ✓ bütün koşularda (51 koşu, güvenlik ağı KALDIRILMIŞ sorguyla) durum sütunu boş ya da tanımsız satır: 0
+  ✓ depodaki dosya (güvenlik ağı ile) ve ağsız kopya aynı sonucu verdi (I5)
+
+SONUÇ: 53 denetim geçti · 0 kaldı

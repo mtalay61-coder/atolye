@@ -27,9 +27,11 @@
 --     cihazdan gelen günlük satırı FARK. `silinen_arsiv`de test kapsamı ve Tanımlar açılış görüntüsü dışındaki yeni satır FARK.
 --   * Sayaçlar (`degisiklik` — tablo başına yazma sayacı; `fis_sayac` — günlük fiş numarası): pencere günü öncesi aynı kalmalı; pencerede
 --     artan sayaçlar BİLGİ (hangi tablolara yazıldığını gösterir).
---   * `stk_ayar`: yalnız kapı (`min_istemci_surum` = 1.744.283) ve 178 / 180'in eklediği kurulum damgaları değişebilir; başka alan FARK.
+--   * `stk_ayar`: yalnız kapı (`min_istemci_surum` = 1.744.283) ve 178 / 180'in eklediği kurulum damgaları (`rez_tuketim_kurulum`,
+--     `car_tutar_kurulum`, dolu) değişebilir; başka her değişiklik — izin listesinde olmayan YENİ alan ve kaldırılan alan dahil — FARK.
 --   * Pencerede yeni açılan tablolar (`pln_istek` 174, `rez_tuketim_iz` 178): test kapsamı dışında satır FARK.
---   * Ayrıca açıkça: pencerede oluşturulan ya da iptal edilen TEST DIŞI fiş = 0; `storage.objects`'e pencerede yüklenen dosya = 0.
+--   * Ayrıca açıkça: pencerede oluşturulan ya da iptal edilen TEST DIŞI fiş = 0; `storage.objects`'te pencerede yeni ya da güncellenen
+--     dosya = 0 (0 TAMAM, pozitif FARK; tablo / yetki / zaman sütunu yoksa ÖLÇÜLEMEDİ).
 --   * `pg_stat_user_tables` yazma sayıları (ekleme + güncelleme + silme) yalnız BİLGİ: içeriği aynı kalan ama yazılmış tabloyu gösterir
 --     (ör. test rezervasyonu eklendi + silindi). Bu sayılar sunucu yeniden başlarsa sıfırlanır; kanıt değil, ipucudur.
 --
@@ -127,6 +129,21 @@ fs_ozet as (select count(*) n, coalesce(md5(string_agg(onek || '|' || gun || '|'
             from public.fis_sayac where gun < to_char((select z from gun_sinir) at time zone 'Europe/Istanbul', 'YYMMDD')),
 ayar as (select to_jsonb(a) j from public.stk_ayar a where id = 'tekil'),
 sayac as (select sayaclar j from public.degisiklik where id = 'tekil'),
+-- Görseller (storage.objects): tablo yoksa, okuma yetkisi yoksa ya da zaman sütunları yoksa SAYILMAZ → ÖLÇÜLEMEDİ (sorgu hata verip
+-- bütün sonucu düşürmesin diye önce denetlenir). Yeni dosya = pencerede oluşturulan; güncellenen = önceden var olup pencerede değişen.
+dosya as (
+  select case when to_regclass('storage.objects') is null then 'storage.objects tablosu yok'
+              when not has_table_privilege(to_regclass('storage.objects'), 'SELECT') then 'storage.objects okuma yetkisi yok'
+              when (select count(*) from pg_attribute a where a.attrelid = to_regclass('storage.objects') and a.attname in ('created_at', 'updated_at') and not a.attisdropped) <> 2
+                then 'storage.objects zaman sütunları (created_at / updated_at) yok'
+              when (select bz from b) is null then 'başlangıç zamanı yok' end engel),
+dosya_say as (
+  select (select engel from dosya) engel,
+         case when (select engel from dosya) is null then (xpath('/row/y/text()', q))[1]::text::bigint end yeni,
+         case when (select engel from dosya) is null then (xpath('/row/g/text()', q))[1]::text::bigint end guncel
+  from (select case when (select engel from dosya) is null then query_to_xml(format(
+          'select count(*) filter (where created_at >= %L::timestamptz) y, count(*) filter (where created_at < %L::timestamptz and updated_at >= %L::timestamptz) g from storage.objects',
+          (select bz from b)::text, (select bz from b)::text, (select bz from b)::text), false, true, '') end q) z),
 -- ── ANLIK GÖRÜNTÜ (her koşuda üretilir; BAŞLANGIÇ koşusununki saklanır) ──
 goruntu as (
   select jsonb_build_object(
@@ -215,10 +232,12 @@ d(sira, bolum, denetim, bas, simdi, durum, aciklama) as (
          coalesce(e.value::text, 'yok'), coalesce(n.value::text, 'yok'),
          case when coalesce(n.key, e.key) = 'min_istemci_surum' then case when n.value #>> '{}' = '1.744.283' then 'TAMAM' else 'FARK' end
               when e.key is null and n.key in ('rez_tuketim_kurulum', 'car_tutar_kurulum') then case when n.value <> 'null'::jsonb then 'TAMAM' else 'FARK' end
-              when e.key is null then 'BİLGİ'
-              else 'FARK' end,
+              else 'FARK' end,   -- açıkça izin verilmeyen her değişiklik (yeni alan dahil) FARK — eskiden yeni alan BİLGİ'ydi (bağımsız inceleme, 7 Aralık)
          case when coalesce(n.key, e.key) = 'min_istemci_surum' then 'kapı: 1.744.283 beklenir'
-              when e.key is null then 'kurulumun eklediği alan' else 'beklenmeyen ayar değişikliği' end
+              when e.key is null and n.key in ('rez_tuketim_kurulum', 'car_tutar_kurulum') then 'izin verilen kurulum alanı (178 / 180 damgası); boşsa FARK'
+              when e.key is null then 'beklenmeyen YENİ ayar alanı — izin listesinde yok'
+              when n.key is null then 'ayar alanı kaldırıldı'
+              else 'beklenmeyen ayar değişikliği' end
   from jsonb_each((select j from ayar)) n full join jsonb_each((select bj from b) -> 'ayar') e on e.key = n.key
   where (select baslangic from girdi) is not null and n.value is distinct from e.value
   union all
@@ -234,12 +253,13 @@ d(sira, bolum, denetim, bas, simdi, durum, aciklama) as (
   select 52, 'Fiş', 'test fişleri (bilgi)', null, count(*)::text, 'BİLGİ', coalesce(left(string_agg(id, ' ' order by id), 300), '')
   from f where (select baslangic from girdi) is not null
   union all
-  select 53, 'Dosya', 'storage.objects — pencerede yüklenen dosya', '0',
-         case when to_regclass('storage.objects') is null then null
-              else (xpath('/row/n/text()', query_to_xml(format('select count(*) n from storage.objects where created_at >= %L::timestamptz or updated_at >= %L::timestamptz',
-                     (select bz from b)::text, (select bz from b)::text), false, true, '')))[1]::text end,
-         case when to_regclass('storage.objects') is null then 'ÖLÇÜLEMEDİ' end, 'görseller (ürün / çek / logo) veritabanı tablosu dışında'
-  where (select baslangic from girdi) is not null
+  select 53, 'Dosya', 'storage.objects — pencerede yeni + güncellenen dosya (görseller)', '0',
+         case when x.engel is null then (x.yeni + x.guncel)::text end,
+         case when x.engel is not null or x.yeni is null or x.guncel is null then 'ÖLÇÜLEMEDİ'
+              when x.yeni + x.guncel = 0 then 'TAMAM' else 'FARK' end,
+         case when x.engel is not null then 'ölçülemedi: ' || x.engel || ' — görsel yüklemenin durduğu bu sorguyla kanıtlanmış sayılmaz'
+              else 'yeni ' || x.yeni || ' · güncellenen ' || x.guncel end
+  from dosya_say x where (select baslangic from girdi) is not null
   union all
   -- dokunulan listesi testin dokunduklarını kapsıyor mu
   select 60, 'Kapsam', 'testin dokunduğu ama dokunulan listesinde olmayan kart', '0', count(*)::text,
@@ -259,7 +279,7 @@ d(sira, bolum, denetim, bas, simdi, durum, aciklama) as (
   where (select baslangic from girdi) is not null
 )
 select sira, bolum, denetim, bas as baslangic, simdi,
-       coalesce(durum, case when simdi is null then 'ÖLÇÜLEMEDİ' end) as durum, aciklama
+       coalesce(durum, 'ÖLÇÜLEMEDİ') as durum, aciklama   -- güvenlik ağı: boş durum asla TAMAM sayılmasın (yerel sınama boş durum görmez)
 from d
 where d.sira = 0 or (select baslangic from girdi) is not null   -- toplama satırları WHERE'e rağmen tek satır döndürür: başlangıçta yalnız görüntü
 order by sira, durum desc, denetim;

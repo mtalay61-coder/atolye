@@ -11,6 +11,9 @@
 //  4. BOZUK: ayrı kopyalara tek bir test DIŞI yazma (tetikleyiciler kapalı: session_replication_role = replica — uygulamanın yapacağı
 //     yazmanın ham taklidi) — beklenen satır(lar) FARK olmalı. Fiş açan da açmayan da var: "yalnız fiş sayımı yetmez" bunu gösterir.
 //  5. SINIR (bilerek gösterilir): aynı değere geri yazılan satır içerik olarak görünmez — yalnız pg_stat ipucu.
+//  3b. AYAR (bağımsız inceleme, 7 Aralık): izinli kurulum alanı TAMAM, boş izinli alan / izin listesi dışı yeni alan / kaldırılan alan FARK.
+//  5b. GÖRSELLER (aynı inceleme): storage.objects'te 0 dosya TAMAM, yeni / güncellenen FARK, tablo yok / yetki yok / sütun yok ÖLÇÜLEMEDİ.
+//  7. BOŞ DURUM: bütün koşular dosyanın son satırındaki güvenlik ağı (boş → ÖLÇÜLEMEDİ) kaldırılmış kopyayla yapılır; boş durum sayılır.
 //
 // PENCERE BAŞI ZAMANI: yerelde görüntü zincirden SONRA alınabildiği için (taban veritabanı değişmeden kalır) görüntünün `zaman` alanı
 // tabanın son yazmasından 1 sn sonrasına çekilir — canlıda başlangıç koşusu iş durduktan hemen sonra yapılır, aynı anlama gelir.
@@ -22,6 +25,13 @@ const ONEK = process.env.PNC_ONEK, TABAN = process.env.PNC_TABAN, ONCE = process
 if (!ONEK || !TABAN) { console.error("PNC_ONEK ve PNC_TABAN gerekli"); process.exit(2); }
 const SQL_YOL = path.join(__dirname, "../../stok-v2/guvenlik/190-bakim-penceresi-yazma-denetimi-salt-okur.sql");
 const SQL = fs.readFileSync(SQL_YOL, "utf8");
+// Boş durum denetimi: dosyanın son satırındaki güvenlik ağı (coalesce → ÖLÇÜLEMEDİ) boş durumu gizler. Bütün koşular ağı KALDIRILMIŞ
+// kopyayla yapılır; her satırın durumu dört değerden biri olmalı, boş olan sayılır (bölüm 7). Ağ dışında iki metin birebir aynıdır.
+const AG = "coalesce(durum, 'ÖLÇÜLEMEDİ') as durum";
+if (SQL.split(AG).length !== 2) { console.error("güvenlik ağı satırı bulunamadı"); process.exit(2); }
+const SQL_HAM = SQL.replace(AG, "durum as durum");
+const DURUMLAR = new Set(["TAMAM", "FARK", "BİLGİ", "ÖLÇÜLEMEDİ"]);
+let bosDurum = [], koşuSay = 0;
 const psql = (db, args, girdi) => execFileSync("psql", ["-X", "-h", "localhost", "-U", "postgres", "-d", db, ...args], { encoding: "utf8", input: girdi, stdio: ["pipe", "pipe", "pipe"] });
 const yaz = (s) => process.stdout.write(s + "\n");
 const q = (s) => `'${String(s).replace(/'/g, "''")}'`;
@@ -36,11 +46,14 @@ function sorgu({ siparis = SIPARIS, dokunulan = DOKUNULAN, cihazlar = [], baslan
   const bas = SQL.indexOf("-- >>> GİRDİ"), son = SQL.indexOf("-- <<< GİRDİ");
   if (bas < 0 || son < 0) throw new Error("GİRDİ işaretleri bulunamadı");
   const g = `-- >>> GİRDİ\n  select ${q(siparis)}::text as siparis, ${dizi(dokunulan)} as dokunulan, ${dizi(cihazlar)} as test_cihazlar, ${baslangic === null ? "null" : q(baslangic)}::text as baslangic\n),                 `;
-  return SQL.slice(0, bas) + g + SQL.slice(son);
+  return SQL_HAM.slice(0, SQL_HAM.indexOf("-- >>> GİRDİ")) + g + SQL_HAM.slice(SQL_HAM.indexOf("-- <<< GİRDİ"));
 }
-function kos(db, sql) {
-  const cikti = psql(db, ["-At", "-F", "\t", "-v", "ON_ERROR_STOP=1"], `begin transaction read only;\n${sql}\nrollback;\n`);
-  return cikti.split("\n").filter((x) => /^\d+\t/.test(x)).map((x) => { const [sira, bolum, denetim, bas, simdi, durum, aciklama] = x.split("\t"); return { sira: +sira, bolum, denetim, bas, simdi, durum, aciklama }; });
+function kos(db, sql, rol) {
+  const cikti = psql(db, ["-At", "-F", "\t", "-v", "ON_ERROR_STOP=1"], `begin transaction read only;\n${rol ? `set local role ${rol};\n` : ""}${sql}\nrollback;\n`);
+  const r = cikti.split("\n").filter((x) => /^\d+\t/.test(x)).map((x) => { const [sira, bolum, denetim, bas, simdi, durum, aciklama] = x.split("\t"); return { sira: +sira, bolum, denetim, bas, simdi, durum, aciklama }; });
+  koşuSay++;
+  for (const x of r) if (!DURUMLAR.has(x.durum)) bosDurum.push(`${db} satır ${x.sira} ${x.denetim}: "${x.durum}"`);
+  return r;
 }
 function goruntu(db, girdi = {}) {
   const r = kos(db, sorgu(girdi));
@@ -62,7 +75,7 @@ const govde = SQL.replace(/--[^\n]*/g, "").replace(/'[^']*'/g, "''");
 sonuc(!/\b(insert|update|delete|truncate|alter|create|drop|grant|revoke|perform|copy)\b/i.test(govde), "sorgu gövdesinde yazma / DDL sözcüğü yok");
 sonuc(!/\$/.test(SQL), "dosyada $ yok (SQL Editor kuralı)");
 sonuc((govde.match(/;/g) || []).length === 1, "tek deyim (tek ;)");
-{ const r = kos(TABAN, SQL); sonuc(r.length === 1 && r[0].sira === 0 && r[0].durum === "BİLGİ", `depodaki hâli (girdi boş) = başlangıç koşusu: yalnız görüntü satırı (${r.length} satır)`); }
+{ const r = kos(TABAN, SQL_HAM); sonuc(r.length === 1 && r[0].sira === 0 && r[0].durum === "BİLGİ", `depodaki hâli (girdi boş) = başlangıç koşusu: yalnız görüntü satırı (${r.length} satır)`); }
 
 // ── 1–2. BAŞLANGIÇ (taban) → TEMİZ BİTİŞ (11 aşama) ──
 yaz("\n══ 1–2. Taban görüntüsü → zincirin 11 aşaması (FARK 0 beklenir) ══");
@@ -84,6 +97,7 @@ for (const a of Object.keys(DB)) {
   const s21 = r.filter((x) => x.sira === 21);
   sonuc(s21.length && s21.every((x) => x.durum === "TAMAM") && !kotu(r).length, `test cihazları girilince (${cihazlar.length} cihaz): günlük grupları ${s21.length}/${s21.length} TAMAM`); }
 
+const kopyalar = [];
 // ── 3. Kurulum öncesi görüntü → kurulum sonrası ──
 if (ONCE && KURULU) {
   yaz("\n══ 3. Kurulumdan önceki görüntü → 174 + kapı + 178 + 180 kurulduktan sonra (uygulama açılmadan) ══");
@@ -93,6 +107,21 @@ if (ONCE && KURULU) {
   const ayar = r.filter((x) => x.sira === 40);
   sonuc(!kotu(r).length && yeni.length === 2 && yeni.every((x) => x.durum === "TAMAM") && ayar.length === 3 && ayar.every((x) => x.durum === "TAMAM"),
     `${ozet(r)} · yeni tablo: ${yeni.map((x) => x.denetim + " " + x.durum).join(", ")} · ayar: ${ayar.map((x) => x.denetim.replace("stk_ayar.", "") + " " + x.durum).join(", ")}`);
+  // Ayar alanları ayrı ayrı: izin verilen kurulum alanı TAMAM; izinli alan boş → FARK; izin listesinde olmayan YENİ alan → FARK (dolu da boş da)
+  const AY = [
+    ["izinli kurulum alanı boş (178 damgası yok)", `update public.stk_ayar set rez_tuketim_kurulum = null`, { "stk_ayar.rez_tuketim_kurulum": "FARK", "stk_ayar.car_tutar_kurulum": "TAMAM", "stk_ayar.min_istemci_surum": "TAMAM" }],
+    ["beklenmeyen YENİ alan (dolu)", `alter table public.stk_ayar add column deneme_alan text default 'x'`, { "stk_ayar.deneme_alan": "FARK", "stk_ayar.rez_tuketim_kurulum": "TAMAM", "stk_ayar.car_tutar_kurulum": "TAMAM" }],
+    ["beklenmeyen YENİ alan (boş)", `alter table public.stk_ayar add column deneme_bos text`, { "stk_ayar.deneme_bos": "FARK", "stk_ayar.rez_tuketim_kurulum": "TAMAM" }],
+    ["var olan alan kaldırıldı", `alter table public.stk_ayar drop column liste_tablolari`, { "stk_ayar.liste_tablolari": "FARK" }],
+  ];
+  for (const [ad, yazma, bek] of AY) {
+    const db = `pnc190_ay${AY.findIndex((x) => x[0] === ad)}`; kopyalar.push(db);
+    psql("postgres", ["-qc", `drop database if exists ${db}`]); psql("postgres", ["-qc", `create database ${db} template ${KURULU}`]);
+    psql(db, ["-v", "ON_ERROR_STOP=1", "-q"], `begin; set local session_replication_role = replica;\n${yazma};\ncommit;\n`);
+    const rr = kos(db, sorgu({ baslangic: B0 })); const a = rr.filter((x) => x.sira === 40);
+    const tut = Object.entries(bek).every(([k, d]) => (a.find((x) => x.denetim === k) || {}).durum === d);
+    sonuc(tut, `ayar — ${ad}: ${a.map((x) => `${x.denetim.replace("stk_ayar.", "")} ${x.durum} (${x.aciklama})`).join(" | ")}`);
+  }
 }
 
 // ── 4. BOZUK ──
@@ -122,7 +151,6 @@ const BOZ = [
   ["N13b aynı değere yazma ama tetikleyici açık (cari sürümü artar)", IPT, `update public.cariler set telefon = telefon where id = 'ekr-musteri'`, [10], { tetik: true }],
   ["N20 test dışı varyant silindi (fiş yok)", ANA, `delete from public.stk_varyant where id = (select min(id) from public.stk_varyant where urun_id = 'ekr-bot')`, [10]],
 ];
-const kopyalar = [];
 const cihazSet = cihazlar;
 for (const [ad, kaynak, govdeSql, bekSira, ek] of BOZ) {
   const db = `pnc190_${ad.slice(0, 3).toLowerCase()}`; kopyalar.push(db);
@@ -150,11 +178,52 @@ yaz("\n══ 5. SINIR — aynı değere geri yazılan satır (içerik değişme
   const r = kos(db, sorgu({ baslangic: BAS })); const c = r.find((x) => x.sira === 10 && x.denetim === "cariler");
   sonuc(c.durum === "TAMAM" && c.aciklama !== r0.aciklama, `cariler ${c.durum} (içerik aynı) · ipucu önce "${r0.aciklama}" → sonra "${c.aciklama}" — FARK VERMEZ, yalnız pg_stat sayısı artar (sınır olarak belgelendi)`); }
 
+// ── 5b. GÖRSELLER (storage.objects) — yerel şablonda Supabase'in storage şeması yok: kopyada aynı adlı tablo kurulur ──
+yaz("\n══ 5b. Görseller — storage.objects (0 dosya / yeni / güncellenen / yok / yetkisiz / sütunsuz) ══");
+{ const STO = `create schema if not exists storage;
+    create table storage.objects (id text primary key, bucket_id text, name text, created_at timestamptz, updated_at timestamptz);
+    insert into storage.objects values ('o-eski', 'urun-gorselleri', 'eski.jpg', '2026-01-01', '2026-01-02');`;
+  const G = [
+    ["pencerede dosya yok (önceden 1 dosya var)", "", "TAMAM", "0"],
+    ["pencerede YENİ dosya", `insert into storage.objects values ('o-yeni', 'urun-gorselleri', 'yeni.jpg', now(), now())`, "FARK", "1"],
+    ["önceden var olan dosya GÜNCELLENDİ", `update storage.objects set updated_at = now() where id = 'o-eski'`, "FARK", "1"],
+    ["yeni + güncellenen birlikte", `insert into storage.objects values ('o-yeni', 'b', 'y.jpg', now(), now()); update storage.objects set updated_at = now() where id = 'o-eski'`, "FARK", "2"],
+    ["zaman sütunları yok", `alter table storage.objects drop column updated_at`, "ÖLÇÜLEMEDİ", ""],
+  ];
+  for (const [i, [ad, yazma, bekDurum, bekSay]] of G.entries()) {
+    const db = `pnc190_g${i}`; kopyalar.push(db);
+    psql("postgres", ["-qc", `drop database if exists ${db}`]); psql("postgres", ["-qc", `create database ${db} template ${DB.I5}`]);
+    psql(db, ["-v", "ON_ERROR_STOP=1", "-q"], `${STO}\n${yazma};`);
+    const r = kos(db, sorgu({ baslangic: BAS })); const x = r.find((y) => y.sira === 53);
+    sonuc(x && x.durum === bekDurum && x.simdi === bekSay && !kotu(r).filter((y) => y.sira !== 53).length, `görsel — ${ad}: ${x && `${x.simdi || "(boş)"} ${x.durum} · ${x.aciklama}`}`);
+  }
+  { const r = kos(DB.I5, sorgu({ baslangic: BAS })); const x = r.find((y) => y.sira === 53);
+    sonuc(x && x.durum === "ÖLÇÜLEMEDİ" && /tablosu yok/.test(x.aciklama), `görsel — storage.objects tablosu yok: ${x && `${x.durum} · ${x.aciklama}`}`); }
+  { // Tablo var, okuma yetkisi yok: sorgu yetkisiz bir rolle (public tablolarını okuyabilen) çalıştırılır — hata verip düşmemeli
+    const db = "pnc190_gy"; kopyalar.push(db);
+    psql("postgres", ["-qc", `drop database if exists ${db}`]); psql("postgres", ["-qc", `create database ${db} template ${DB.I5}`]);
+    psql("postgres", ["-qc", `do $r$ begin if not exists (select 1 from pg_roles where rolname = 'pnc190_okur') then create role pnc190_okur nologin; end if; end $r$`]);
+    psql(db, ["-v", "ON_ERROR_STOP=1", "-q"], `${STO}\ninsert into storage.objects values ('o-yeni', 'b', 'y.jpg', now(), now());
+      grant usage on schema public, storage to pnc190_okur; grant select on all tables in schema public to pnc190_okur;`);
+    let x, hata = null;
+    try { const r = kos(db, sorgu({ baslangic: BAS }), "pnc190_okur"); x = r.find((y) => y.sira === 53); } catch (e) { hata = (e.stderr || e.message).split("\n")[0]; }
+    sonuc(!hata && x && x.durum === "ÖLÇÜLEMEDİ" && /yetkisi yok/.test(x.aciklama), `görsel — tablo var, okuma yetkisi yok (pencerede 1 yeni dosya olduğu hâlde): ${hata ? "HATA " + hata : `${x.durum} · ${x.aciklama}`}`);
+  }
+}
+
 // ── 6. salt okur kanıtı ──
 { const say = () => psql(DB.I5, ["-Atc", "select string_agg(relname || ':' || n_tup_ins || '/' || n_tup_upd || '/' || n_tup_del, ' ' order by relname) from pg_stat_user_tables"]).trim();
   const once = say(); kos(DB.I5, sorgu({ baslangic: BAS })); const sonra = say();
   sonuc(once === sonra, "sorgu koşusu tablo istatistiklerinde ekleme / güncelleme / silme sayısını değiştirmedi"); }
 
+// ── 7. boş durum ──
+sonuc(!bosDurum.length, `bütün koşularda (${koşuSay} koşu, güvenlik ağı KALDIRILMIŞ sorguyla) durum sütunu boş ya da tanımsız satır: ${bosDurum.length}${bosDurum.length ? " — " + bosDurum.slice(0, 5).join(" | ") : ""}`);
+{ const a = kos(DB.I5, sorgu({ baslangic: BAS })), bas = SQL.indexOf("-- >>> GİRDİ"), son = SQL.indexOf("-- <<< GİRDİ");
+  const gercek = sorgu({ baslangic: BAS }).replace("durum as durum", AG);
+  const b = kos(DB.I5, gercek); const ayni = JSON.stringify(a.map((x) => [x.sira, x.denetim, x.durum])) === JSON.stringify(b.map((x) => [x.sira, x.denetim, x.durum]));
+  sonuc(ayni, "depodaki dosya (güvenlik ağı ile) ve ağsız kopya aynı sonucu verdi (I5)"); }
+
 for (const db of kopyalar) psql("postgres", ["-qc", `drop database if exists ${db}`]);
+psql("postgres", ["-qc", "drop role if exists pnc190_okur"]);
 yaz(`\nSONUÇ: ${gecen} denetim geçti · ${kalan} kaldı`);
 process.exit(kalan ? 1 : 0);
