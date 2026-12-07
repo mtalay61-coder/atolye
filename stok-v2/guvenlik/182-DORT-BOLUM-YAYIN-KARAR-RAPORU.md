@@ -1,6 +1,12 @@
-# 182 — Dört bölüm kapanışı: tek yayın karar raporu (6 Aralık, on altıncı düzen)
+# 182 — Dört bölüm kapanışı: tek yayın karar raporu (6 Aralık, on altıncı düzen; güncel numaralar yirminci düzen)
 
 > **GÜNCELLEME (6 Aralık gece):** canlıya geçiş sırası artık `185-CANLI-GECIS-PLANI.md`. 163 kullanıcı beyanına göre kuruldu (`184` ile salt okur doğrulanacak). §5'teki 4.2–4.8 aynen geçerli, yalnız 174 (önceki adım 3) 247 yayınından SONRA ve kapıdan ÖNCE yer alır; 247 öncesi geri dönüş 248 değil **254** (186 kodu; 248 de 174 ister).
+
+> **GÜNCELLEME (7 Aralık, yirminci düzen) — 274 TERK, aday 1.744.283 / geri dönüş 1.744.284 / derin 1.744.290 (`167`).** 274
+> incelemesinde işlem tanıma (078 `fisParmakIzi`) kalıcı cari / ürün / hesap kimliklerini silerken bulundu: belirsiz A işlemi varken aynı
+> tutarlı B işlemi A'nın kimliğiyle gidip yazılmıyordu (gerçek PG + ekran ölçümü). İstemcide düzeltildi; 178 / 180 dosyaları değişmedi.
+> Aşağıda "247", "256", "265" ya da "274" geçen adımlar 283 ile okunur (kapı `'1.744.283'`). `181`in yorumundaki 4a eşiği 1.744.283 oldu
+> (sorgu aynı) → yeni sha `a749e8a719e6b8292fcff071d3cd724158d4b4c3b8d6eda817ae8a2b4049dc37`. Geçerli sha'lar ve sıra `185`'tedir (§12).
 
 > **GÜNCELLEME (7 Aralık, on dokuzuncu düzen) — 265 TERK, aday 1.744.274 / geri dönüş 1.744.275 / derin 1.744.281 (`167`).** İkinci tur:
 > B1-2 ("bulunamadı" ulaşmadı sayılmaz, yeniden denemede aynı işlem kimliği — sevkte ikinci Satış fişi hatası bulundu ve kapandı) ve G1

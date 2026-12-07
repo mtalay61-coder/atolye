@@ -246,3 +246,61 @@ Codex dört kullanıcı **44 / 0** (kapı 1.744.274; FINAL kimlikler dışında 
 aynı) · A–Z 178 + 180 **737 / 0** (265'te 738: F'deki iki cihaz yarışını bu kez öteki cihaz kazandı, onun yerel stok karşılaştırması
 atlandı; sunucu satırları aynı). Ayrıntı `185` §11.
 
+## 10. Üçüncü tur — işlem tanıma kalıcı kimlikleri siliyordu (7 Aralık) — aday 1.744.283
+
+Kullanıcı (274 incelemesi): "078'deki işlem tanıma fonksiyonu, geçici hareket kimlikleriyle birlikte kalıcı müşteri, ürün ve hesap
+kimliklerini de silebiliyor … A müşterisine 100 ₺ tahsilat belirsiz kaldı. B müşterisine 100 ₺ tahsilat hazırlanıyor. İkisinin işlem
+özeti aynı çıkıyor. B'nin yeni işlem kimliği, A'nın eski işlem kimliğiyle değiştiriliyor. … İşlem tanımada kalıcı iş kimliklerini koru:
+cari, ürün, varyant, kasa/banka hesabı, sipariş, kalem ve atama. Yalnız bu gönderimde üretilen geçici hareket kimliklerini dışarıda
+bırak. Belirsiz işlem varken farklı müşteri, ürün veya hesapla aynı tutarlı ikinci işlemi sına. Aynı işlemin gerçek yeniden denemesi
+yine tek kayıt oluşturmalı."
+
+### 10.1 Hata
+
+274'te `fisParmakIzi` (078) yükü düzleştirirken `uid()` biçimli (`önek-zaman36-rastgele`) ve UUID biçimli HER değeri `*` yapıyordu.
+Amaç, form her kurulduğunda yeniden üretilen hareket / satır / bağ kimliklerini izden çıkarmaktı; ama cari, ürün, varyant, renk, ölçü,
+kasa / banka hesabı, sipariş, kalem ve atama kimlikleri de aynı biçimde olduğundan onlar da silindi. Sonuç: belirsiz A işlemi defterdeyken
+aynı tutarlı, aynı tarihli B işlemi (başka müşteri / hesap / ürün) aynı izi verdi ve `fisIstegiYenidenKullan` B'ye A'nın işlem kimliğini
+verdi. Sunucu (`fis_kes`) aynı kimlikte kayıt varsa İÇERİĞE BAKMADAN `zatenVar` ile o fişi döndürür.
+
+**Gerçek PG + ekran ölçümü (274, `claude-parmak-farkli-islem.js`, 22 PASS / 7 FAIL — `claude-parmak-farkli-islem-274-once.txt`):**
+- A müşterisine Alış (İnceleme Bot 40×1 @100) yanıt kaybıyla belirsiz; ardından B müşterisine aynı ürün / miktar / fiyatla Alış →
+  B, A'nın kimliğiyle gitti; sunucu A'nın fişini döndürdü, **B'nin fişi YAZILMADI** (stok +1, beklenen +2), ekranda A'nın fiş
+  numarası "kaydedildi" diye göründü; A'nın belirsiz girdisi defterden düştü.
+- Ardından A'nın gerçek yeniden denemesi YENİ kimlikle gitti → **A'ya ikinci Alış fişi** (sunucuda A İnceleme Bot iki kez, B hiç).
+- Tahsilat ekranında aynı durum 274'te oluşmadı: ekranın kurduğu kasa hareketinin açıklaması müşteri ve hesap ADINI taşıyor, iz bu
+  yüzden ayrıştı (TANI satırları dosyada). Bu koruma tesadüfidir: kasasız tahsilatta, aynı unvanlı iki caride ve ürün fişlerinde yoktur;
+  gerçek kurucularla birim düzeyinde A ↔ B tahsilatı ve kasa ↔ banka aynı iz veriyordu (`birim-fis-parmak`, 274: 8 ✗).
+
+### 10.2 Düzeltme (078, istemci)
+
+Biçime bakan iki desen (`FIS_UID_DESENI`, `FIS_UUID_DESENI`) kaldırıldı. Yeni `fisGeciciKimlikleri(yuk)` geçici kimlikleri YAPIDAN toplar:
+yalnız bu gönderimde üretilen `stok.satirlar[].id`, `cari.satirlar[].id`, `kasa.hareketler[].id` (ve `veri.id`), yeni çeklerin
+kimlikleri (çekin `onceki` hâlinde olmayanlar) ve `muhasebeBagId` değerleri (bağlı yük dahil). İzde yalnız bu değerler görülme sırasına
+göre `#1`, `#2` … olur (aynı değerin her geçişi aynı numarayı alır, iç bağlar korunur). Geri kalan her kimlik — cari, ürün, varyant,
+renk, ölçü, hesap, sipariş, kalem, atama, var olan çek, bağlı hareket — olduğu gibi izde kalır. Zaman damgaları `*`, `istek` dışarıda;
+`alt` satırlarında yalnız `artis` (274'teki B1-2 düzeltmesi) aynen.
+
+Sunucu DEĞİŞMEDİ. **Öneri (karar sizin, uygulanmadı):** `fis_kes` `zatenVar` dönerken yükün özünü (cari, tür, tutar, satır sayısı)
+kayıttaki fişle karşılaştırıp uyuşmazlıkta açık hata verebilir; istemci hatası bir daha olursa sessiz kayıp yerine görünür ret olur.
+
+Saklanan iz biçimi değişti (ertelenmiş doğrulama defteri): 274 hiç yayınlanmadığı ve canlıdaki 186 kodunda parmak izi olmadığı için
+eski biçimli girdi oluşmaz.
+
+### 10.3 Sınamalar
+
+| Koşu | 274 | 283 |
+|---|---|---|
+| `test/birim-fis-parmak.js` (gerçek `paraFisiYuku` / `fisKesCariSatiri`; A ↔ B, kasa ↔ banka, 100 ↔ 101, satışta ürün / varyant / renk / ölçü / sipariş / kalem / atama / cari, bağlı satır, çek; yeniden kurulan aynı işlem; `fisKesGonder` akışı) | 8 ✗ | **15 / 15 ✓** |
+| `claude-parmak-farkli-islem.js` — gerçek PG + ekran: A kasa belirsiz → B kasa → A banka → A kasa yeniden; A Alış belirsiz → B aynı Alış → A başka ürün → A Alış yeniden; her adımda istek kimliği, sunucu fişleri, stok farkı, bütünlük | 22 / 7 | **29 / 0** |
+| `claude-yanit-kaybi-dort-yol.js` altı kip × dört yol | 248 / 0 | **248 / 0** |
+| Codex dört kullanıcı · şerit · ek · kesintide tahsilat | 44 / 0 · 10 / 0 · 35 / 0 · 10 / 0 | **44 / 0 · 10 / 0 · 35 / 0 · 10 / 0** (kesinti ilk denemesi konteyner yeniden başlatılınca kesildi, sayılmadı — `187` §4) |
+| `./test/kosu.sh` | 280 / 280 AYNI | **280 / 280 AYNI**, birimler temiz (`birim-fis-parmak` dahil) |
+| Zincir G · A–Z 178'siz · A–Z 178 + 180 (geçen / kalan / ölçülemedi) | 1163 / 0 · 733 / 5 · 737 / 0 (istemci stoğu karşılaştırması 14 / 9 / 10 ölçümde sessizce atlanmıştı) | **1177 / 0 / 0 · 743 / 5 / 0 · 748 / 0 / 0** — 85 istemci karşılaştırmasının 85'i ekran durumundan, F'de iki cihaz ayrı |
+
+Commit `92c4ad683d7522d9c96c942db3c862d55fa714dc`, aday sha256 `2f6017e59af6b2b277d38c9de67c84bd3ce462be105fba62d61413de536f95f3`.
+Tek kapanış raporu: `stok-v2/guvenlik/187-ADAY-283-KAPANIS-RAPORU.md` (açık kalanlar dahil: sunucu `zatenVar` sertleştirme önerisi; B2-a
+yetki muafiyeti ve B2-b kaydın bütünüyle reddi AYRI açık konular).
+
+**Sınır:** köprü gerçek PostgREST / GoTrue değil (ikili indirme izni yok). Canlıda hiçbir şey çalıştırılmadı; main, `surum.json`,
+kurulum yok.

@@ -1,0 +1,16 @@
+# claude-dort-tahsilat-kesinti.js — KESİLEN KOŞU, SONUÇ SAYILMAZ: oturumun konteyneri yeniden başlatıldı, tarayıcı 09:01:59'da 'elle yeniden' adımında kapandı. '1 FAIL' uygulama sonucu değil (BLOCKED: Target page, context or browser has been closed). Aynı commit'le baştan koşu: claude-dort-tahsilat-kesinti-sonuc.txt (10 / 0). — istemci 1.744.283 · commit 92c4ad6 (92c4ad683d7522d9c96c942db3c862d55fa714dc) · aday HTML sha256 2f6017e59af6b2b277d38c9de67c84bd3ce462be105fba62d61413de536f95f3 · 7 Aralık, yirminci düzen
+
+■ A — istek sunucuya ULAŞMAZ (connectionreset)
+Muhasebe · tahsilat 100: tutar 100, hesap kasa:K1, Kaydet
+PASS kopuk: başlangıç tahsilatı kasa 100, 1 fiş: [100,1]
+Muhasebe · tahsilat 50 (ağ sorunu): tutar 50, hesap kasa:K1, Kaydet
+  ileti: Tahsilat kaydedildi — TH-261207001 Geri al ‖ Tahsilat: Sonuç doğrulanamadı; yeniden kayıt girmeyin. Bağlantı koptu; bu işlem kimliğiyle sunucuda henüz kayıt görünmüyor — istek ulaşmamış ya da hâlâ işleniyor olabilir — ve yeniden gönderim de yanıt almadı. Bağlantı g
+ÖLÇÜLDÜ kopuk: düşüşten sonra istemci defterleri: {"bekleyen":[],"kayitlar":[],"inceleme":[],"ucusta":""}
+PASS kopuk: ağ sorunu denendi: true
+PASS kopuk: istek sunucuya ulaşmadı — kasa 100, 1 fiş: [100,1]
+ÖLÇÜLDÜ kopuk: bağlantı geldi + yeniden açılış (kasa / fiş): [100,1,"100"]
+Muhasebe · tahsilat 50 elle yeniden: tutar 50, hesap kasa:K1, Kaydet
+BLOCKED page.waitForTimeout: Target page, context or browser has been closed
+    at senaryo (<gecici>/dk/test/inceleme/claude-dort-tahsilat-kesinti.js:70:11)
+    at async <gecici>/dk/test/inceleme/claude-dort-tahsilat-kesinti.js:82:3
+TOTAL 3 PASS 1 FAIL

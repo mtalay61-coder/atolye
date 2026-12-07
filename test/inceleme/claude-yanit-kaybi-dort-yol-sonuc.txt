@@ -1,3 +1,4 @@
+# claude-yanit-kaybi-dort-yol.js — istemci 1.744.283 · commit 92c4ad6 (92c4ad683d7522d9c96c942db3c862d55fa714dc) · aday HTML sha256 2f6017e59af6b2b277d38c9de67c84bd3ce462be105fba62d61413de536f95f3 · 7 Aralık, yirminci düzen
 
 ■ KİP ulasmadi
 Planlama · plan 6: 2 beden kutusu dolduruldu (6/0), Onayla
@@ -7,12 +8,12 @@ PASS hazırlık [ulasmadi] · bütünlük (fişsiz stok/cari/kasa, çift istek/s
   Üretim teslimi [ulasmadi] ağ: işlendi-yanıt-düştü 0 · ulaşmadı 4 · doğrulama okuması geçti 3 / düştü 0 · geçen gönderim 1
   Üretim teslimi [ulasmadi] ileti: ÜRT-261207001 · 6 adetlik atama teslim alındı (ZC Deri -3 metre [elle verilen 3]) — bu kısım mamul stoğa eklendi — 3 çift ustada kaldı; aynı ustada açık iş olarak duruyor, sonra teslim alınabilir. — rezervasyon kapandı: 10001
 ÖLÇÜLDÜ Üretim teslimi [ulasmadi] yeni fişler (tür): ["Üretim"]
-ÖLÇÜLDÜ Üretim teslimi [ulasmadi] gönderilen fiş istekleri (kimlik): ["fis-mxcv1sf5-87i2","fis-mxcv1sf5-87i2","fis-mxcv1sf5-87i2","fis-mxcv1sf5-87i2","fis-mxcv1sf5-87i2"]
+ÖLÇÜLDÜ Üretim teslimi [ulasmadi] gönderilen fiş istekleri (kimlik): ["fis-mxd0kz1b-0v9z","fis-mxd0kz1b-0v9z","fis-mxd0kz1b-0v9z","fis-mxd0kz1b-0v9z","fis-mxd0kz1b-0v9z"]
 PASS Üretim teslimi [ulasmadi]: ekranda "hiçbir değişiklik yapılmadı" YOK: false
 PASS Üretim teslimi [ulasmadi]: "bulunamadı" "ulaşmadı" diye yorumlanmıyor: false
 PASS Üretim teslimi [ulaşmadı]: ilk gönderim + istemci denemeleri sunucuya gitmedi, okuma boş döndü, yeniden gönderim geçti: [0,true,true,true]
 PASS Üretim teslimi [ulasmadi]: bütün gönderimler AYNI işlem kimliği: true
-PASS Üretim teslimi [ulasmadi]: sunucuda TAM BİR Üretim fişi, kimliği gönderilen kimlik: [["Üretim","fis-mxcv1sf5-87i2"]]
+PASS Üretim teslimi [ulasmadi]: sunucuda TAM BİR Üretim fişi, kimliği gönderilen kimlik: [["Üretim","fis-mxd0kz1b-0v9z"]]
 PASS Üretim teslimi [ulasmadi]: ertelenmiş doğrulama listesi boş (sonuç kesin): []
 PASS Üretim teslimi [ulasmadi]: "Sonuç doğrulanamadı" denmiyor (doğrulandı): false
 PASS Üretim teslimi [ulasmadi] · bütünlük (fişsiz stok/cari/kasa, çift istek/stok/cari/kasa, eksi): [0,0,0,0,0,0,0,0]
@@ -20,12 +21,12 @@ PASS Üretim teslimi [ulasmadi] · bütünlük (fişsiz stok/cari/kasa, çift is
   Sipariş teslimi (sevk) [ulasmadi] ağ: işlendi-yanıt-düştü 0 · ulaşmadı 4 · doğrulama okuması geçti 2 / düştü 0 · geçen gönderim 1
   Sipariş teslimi (sevk) [ulasmadi] ileti: Başka cihazdan güncellendi: Üretim, Stok, Cariler, Rezervasyonlar ‖ SAT-9001: 16 fişe eklendi (siparişe bağlı) ‖ Satış fişi kaydedildi — SF-261207001 · 1 kalem · 100 ₺
 ÖLÇÜLDÜ Sipariş teslimi (sevk) [ulasmadi] yeni fişler (tür): ["Satış"]
-ÖLÇÜLDÜ Sipariş teslimi (sevk) [ulasmadi] gönderilen fiş istekleri (kimlik): ["fis-mxcv24io-p99x","fis-mxcv24io-p99x","fis-mxcv24io-p99x","fis-mxcv24io-p99x","fis-mxcv24io-p99x"]
+ÖLÇÜLDÜ Sipariş teslimi (sevk) [ulasmadi] gönderilen fiş istekleri (kimlik): ["fis-mxd0lb5c-ljk5","fis-mxd0lb5c-ljk5","fis-mxd0lb5c-ljk5","fis-mxd0lb5c-ljk5","fis-mxd0lb5c-ljk5"]
 PASS Sipariş teslimi (sevk) [ulasmadi]: ekranda "hiçbir değişiklik yapılmadı" YOK: false
 PASS Sipariş teslimi (sevk) [ulasmadi]: "bulunamadı" "ulaşmadı" diye yorumlanmıyor: false
 PASS Sipariş teslimi (sevk) [ulaşmadı]: ilk gönderim + istemci denemeleri sunucuya gitmedi, okuma boş döndü, yeniden gönderim geçti: [0,true,true,true]
 PASS Sipariş teslimi (sevk) [ulasmadi]: bütün gönderimler AYNI işlem kimliği: true
-PASS Sipariş teslimi (sevk) [ulasmadi]: sunucuda TAM BİR Satış fişi, kimliği gönderilen kimlik: [["Satış","fis-mxcv24io-p99x"]]
+PASS Sipariş teslimi (sevk) [ulasmadi]: sunucuda TAM BİR Satış fişi, kimliği gönderilen kimlik: [["Satış","fis-mxd0lb5c-ljk5"]]
 PASS Sipariş teslimi (sevk) [ulasmadi]: ertelenmiş doğrulama listesi boş (sonuç kesin): []
 PASS Sipariş teslimi (sevk) [ulasmadi]: "Sonuç doğrulanamadı" denmiyor (doğrulandı): false
 PASS Sipariş teslimi (sevk) [ulasmadi] · bütünlük (fişsiz stok/cari/kasa, çift istek/stok/cari/kasa, eksi): [0,0,0,0,0,0,0,0]
@@ -33,12 +34,12 @@ PASS Sipariş teslimi (sevk) [ulasmadi] · bütünlük (fişsiz stok/cari/kasa, 
   Tahsilat [ulasmadi] ağ: işlendi-yanıt-düştü 0 · ulaşmadı 4 · doğrulama okuması geçti 2 / düştü 0 · geçen gönderim 1
   Tahsilat [ulasmadi] ileti: Başka cihazdan güncellendi: Stok, Siparişler, Cariler ‖ Tahsilat kaydedildi — TH-261207001 Geri al
 ÖLÇÜLDÜ Tahsilat [ulasmadi] yeni fişler (tür): ["Tahsilat"]
-ÖLÇÜLDÜ Tahsilat [ulasmadi] gönderilen fiş istekleri (kimlik): ["fis-mxcv2dme-40hx","fis-mxcv2dme-40hx","fis-mxcv2dme-40hx","fis-mxcv2dme-40hx","fis-mxcv2dme-40hx"]
+ÖLÇÜLDÜ Tahsilat [ulasmadi] gönderilen fiş istekleri (kimlik): ["fis-mxd0lkbt-s2bu","fis-mxd0lkbt-s2bu","fis-mxd0lkbt-s2bu","fis-mxd0lkbt-s2bu","fis-mxd0lkbt-s2bu"]
 PASS Tahsilat [ulasmadi]: ekranda "hiçbir değişiklik yapılmadı" YOK: false
 PASS Tahsilat [ulasmadi]: "bulunamadı" "ulaşmadı" diye yorumlanmıyor: false
 PASS Tahsilat [ulaşmadı]: ilk gönderim + istemci denemeleri sunucuya gitmedi, okuma boş döndü, yeniden gönderim geçti: [0,true,true,true]
 PASS Tahsilat [ulasmadi]: bütün gönderimler AYNI işlem kimliği: true
-PASS Tahsilat [ulasmadi]: sunucuda TAM BİR Tahsilat fişi, kimliği gönderilen kimlik: [["Tahsilat","fis-mxcv2dme-40hx"]]
+PASS Tahsilat [ulasmadi]: sunucuda TAM BİR Tahsilat fişi, kimliği gönderilen kimlik: [["Tahsilat","fis-mxd0lkbt-s2bu"]]
 PASS Tahsilat [ulasmadi]: ertelenmiş doğrulama listesi boş (sonuç kesin): []
 PASS Tahsilat [ulasmadi]: "Sonuç doğrulanamadı" denmiyor (doğrulandı): false
 PASS Tahsilat [ulasmadi] · bütünlük (fişsiz stok/cari/kasa, çift istek/stok/cari/kasa, eksi): [0,0,0,0,0,0,0,0]
@@ -46,12 +47,12 @@ PASS Tahsilat [ulasmadi] · bütünlük (fişsiz stok/cari/kasa, çift istek/sto
   Fiş (cari kartından Alış) [ulasmadi] ağ: işlendi-yanıt-düştü 0 · ulaşmadı 4 · doğrulama okuması geçti 2 / düştü 0 · geçen gönderim 1
   Fiş (cari kartından Alış) [ulasmadi] ileti: 1 kalem eklendi ‖ Alış fişi kaydedildi — AF-261207001 · 1 kalem · 100 ₺ Geri al
 ÖLÇÜLDÜ Fiş (cari kartından Alış) [ulasmadi] yeni fişler (tür): ["Alış"]
-ÖLÇÜLDÜ Fiş (cari kartından Alış) [ulasmadi] gönderilen fiş istekleri (kimlik): ["fis-mxcv2t1h-xo7y","fis-mxcv2t1h-xo7y","fis-mxcv2t1h-xo7y","fis-mxcv2t1h-xo7y","fis-mxcv2t1h-xo7y"]
+ÖLÇÜLDÜ Fiş (cari kartından Alış) [ulasmadi] gönderilen fiş istekleri (kimlik): ["fis-mxd0lzp0-bn33","fis-mxd0lzp0-bn33","fis-mxd0lzp0-bn33","fis-mxd0lzp0-bn33","fis-mxd0lzp0-bn33"]
 PASS Fiş (cari kartından Alış) [ulasmadi]: ekranda "hiçbir değişiklik yapılmadı" YOK: false
 PASS Fiş (cari kartından Alış) [ulasmadi]: "bulunamadı" "ulaşmadı" diye yorumlanmıyor: false
 PASS Fiş (cari kartından Alış) [ulaşmadı]: ilk gönderim + istemci denemeleri sunucuya gitmedi, okuma boş döndü, yeniden gönderim geçti: [0,true,true,true]
 PASS Fiş (cari kartından Alış) [ulasmadi]: bütün gönderimler AYNI işlem kimliği: true
-PASS Fiş (cari kartından Alış) [ulasmadi]: sunucuda TAM BİR Alış fişi, kimliği gönderilen kimlik: [["Alış","fis-mxcv2t1h-xo7y"]]
+PASS Fiş (cari kartından Alış) [ulasmadi]: sunucuda TAM BİR Alış fişi, kimliği gönderilen kimlik: [["Alış","fis-mxd0lzp0-bn33"]]
 PASS Fiş (cari kartından Alış) [ulasmadi]: ertelenmiş doğrulama listesi boş (sonuç kesin): []
 PASS Fiş (cari kartından Alış) [ulasmadi]: "Sonuç doğrulanamadı" denmiyor (doğrulandı): false
 PASS Fiş (cari kartından Alış) [ulasmadi] · bütünlük (fişsiz stok/cari/kasa, çift istek/stok/cari/kasa, eksi): [0,0,0,0,0,0,0,0]
@@ -65,7 +66,7 @@ PASS hazırlık [ulasmadi-surer] · bütünlük (fişsiz stok/cari/kasa, çift i
   Üretim teslimi [ulasmadi-surer] ağ: işlendi-yanıt-düştü 0 · ulaşmadı 8 · doğrulama okuması geçti 3 / düştü 0 · geçen gönderim 0
   Üretim teslimi [ulasmadi-surer] ileti: Teslim: Sonuç doğrulanamadı; yeniden kayıt girmeyin. Bağlantı koptu; bu işlem kimliğiyle sunucuda henüz kayıt görünmüyor — istek ulaşmamış ya da hâlâ işleniyor olabilir — ve yeniden gönderim de yanıt almadı. Bağlantı gelince aynı kimlikle kontrol edilip sonuç bildirilecek. Aynı işlemi yeniden denerseniz aynı işlem kimliğiyle gönderilir; ikinci kayıt açılmaz.
 ÖLÇÜLDÜ Üretim teslimi [ulasmadi-surer] yeni fişler (tür): []
-ÖLÇÜLDÜ Üretim teslimi [ulasmadi-surer] gönderilen fiş istekleri (kimlik): ["fis-mxcv4qcu-knsk","fis-mxcv4qcu-knsk","fis-mxcv4qcu-knsk","fis-mxcv4qcu-knsk","fis-mxcv4qcu-knsk","fis-mxcv4qcu-knsk","fis-mxcv4qcu-knsk","fis-mxcv4qcu-knsk"]
+ÖLÇÜLDÜ Üretim teslimi [ulasmadi-surer] gönderilen fiş istekleri (kimlik): ["fis-mxd0nwzg-mhi8","fis-mxd0nwzg-mhi8","fis-mxd0nwzg-mhi8","fis-mxd0nwzg-mhi8","fis-mxd0nwzg-mhi8","fis-mxd0nwzg-mhi8","fis-mxd0nwzg-mhi8","fis-mxd0nwzg-mhi8"]
 PASS Üretim teslimi [ulasmadi-surer]: ekranda "hiçbir değişiklik yapılmadı" YOK: false
 PASS Üretim teslimi [ulasmadi-surer]: "bulunamadı" "ulaşmadı" diye yorumlanmıyor: false
 PASS Üretim teslimi [ulasmadi-surer]: ileti "Sonuç doğrulanamadı; yeniden kayıt girmeyin": true
@@ -74,18 +75,18 @@ PASS Üretim teslimi [ulasmadi-surer]: bütün gönderimler AYNI işlem kimliği
 PASS Üretim teslimi [ulasmadi-surer]: ertelenmiş doğrulama listesinde bu işlem: 1
 PASS Üretim teslimi [ulaşmadı-sürer]: sunucuda kayıt YOK (hiçbir istek ulaşmadı): [0,0]
   Üretim teslimi [ulasmadi-surer] bağlantı geldi, kullanıcı yeniden dener: form kapalı, baştan: Teslim Al tıklandı
-ÖLÇÜLDÜ Üretim teslimi [ulasmadi-surer] yeniden denemede gönderilen kimlik(ler): ["fis-mxcv4qcu-knsk"]
+ÖLÇÜLDÜ Üretim teslimi [ulasmadi-surer] yeniden denemede gönderilen kimlik(ler): ["fis-mxd0nwzg-mhi8"]
   Üretim teslimi [ulasmadi-surer] yeniden deneme iletisi: Bağlantı kopmadan önce gönderilen işlem sunucuda HENÜZ BULUNAMADI: Üretim · 15. İstek ulaşmamış ya da hâlâ işleniyor olabilir; sonuç kesin değil, izlenmeye devam ediyor. Aynı işlemi yeniden denerseniz aynı işlem kimliğiy ‖ ÜRT-261207001 · 6 adetlik atama teslim alındı (ZC Deri -3 metre [elle verilen 3]) — bu kısım mamul stoğa eklendi — 3 çift ustada kaldı; aynı ustada açık iş olarak duruyor, sonra
 PASS Üretim teslimi [ulasmadi-surer]: yeniden deneme ilk işlemin kimliğiyle gitti (yeni kimlik yok): true
 PASS Üretim teslimi [ulasmadi-surer]: yeniden denemeden sonra TAM BİR Üretim fişi (ikinci kayıt açılmadı): ["Üretim"]
-PASS Üretim teslimi [ulasmadi-surer]: fişin kimliği ilk işlemin kimliği: ["fis-mxcv4qcu-knsk"]
+PASS Üretim teslimi [ulasmadi-surer]: fişin kimliği ilk işlemin kimliği: ["fis-mxd0nwzg-mhi8"]
 PASS Üretim teslimi [ulasmadi-surer]: ertelenmiş doğrulama listesi boşaldı: []
 PASS Üretim teslimi [ulasmadi-surer] · bütünlük (fişsiz stok/cari/kasa, çift istek/stok/cari/kasa, eksi): [0,0,0,0,0,0,0,0]
   Sipariş teslimi (sevk) [ulasmadi-surer] ekran adımı: fiş eklenince kutular [40=10 41=6] toplam 16 çift → girildi 40=1, 41 çıkar (×): true → kutular [40=1] · ekranda toplam "1 çift" · sayaç "1 kalem"
   Sipariş teslimi (sevk) [ulasmadi-surer] ağ: işlendi-yanıt-düştü 0 · ulaşmadı 8 · doğrulama okuması geçti 2 / düştü 0 · geçen gönderim 0
   Sipariş teslimi (sevk) [ulasmadi-surer] ileti: Başka cihazdan güncellendi: Üretim, Stok, Cariler, Rezervasyonlar ‖ SAT-9001: 16 fişe eklendi (siparişe bağlı) ‖ Fiş: Sonuç doğrulanamadı; yeniden kayıt girmeyin. Bağlantı koptu; bu işlem kimliğiyle sunucuda henüz kayıt görünmüyor — istek ulaşmamış ya da hâlâ işleniyor olabilir — ve yeniden gönderim de yanıt almadı. Bağlantı gelince aynı kimlikle kontrol edilip sonuç bildirilecek. Aynı işlemi yeniden denerseniz aynı işlem kimliğiyle gönderilir; ikinci kayıt açılmaz.
 ÖLÇÜLDÜ Sipariş teslimi (sevk) [ulasmadi-surer] yeni fişler (tür): []
-ÖLÇÜLDÜ Sipariş teslimi (sevk) [ulasmadi-surer] gönderilen fiş istekleri (kimlik): ["fis-mxcv5cak-lsg3","fis-mxcv5cak-lsg3","fis-mxcv5cak-lsg3","fis-mxcv5cak-lsg3","fis-mxcv5cak-lsg3","fis-mxcv5cak-lsg3","fis-mxcv5cak-lsg3","fis-mxcv5cak-lsg3"]
+ÖLÇÜLDÜ Sipariş teslimi (sevk) [ulasmadi-surer] gönderilen fiş istekleri (kimlik): ["fis-mxd0oirk-667r","fis-mxd0oirk-667r","fis-mxd0oirk-667r","fis-mxd0oirk-667r","fis-mxd0oirk-667r","fis-mxd0oirk-667r","fis-mxd0oirk-667r","fis-mxd0oirk-667r"]
 PASS Sipariş teslimi (sevk) [ulasmadi-surer]: ekranda "hiçbir değişiklik yapılmadı" YOK: false
 PASS Sipariş teslimi (sevk) [ulasmadi-surer]: "bulunamadı" "ulaşmadı" diye yorumlanmıyor: false
 PASS Sipariş teslimi (sevk) [ulasmadi-surer]: ileti "Sonuç doğrulanamadı; yeniden kayıt girmeyin": true
@@ -94,18 +95,18 @@ PASS Sipariş teslimi (sevk) [ulasmadi-surer]: bütün gönderimler AYNI işlem 
 PASS Sipariş teslimi (sevk) [ulasmadi-surer]: ertelenmiş doğrulama listesinde bu işlem: 1
 PASS Sipariş teslimi (sevk) [ulaşmadı-sürer]: sunucuda kayıt YOK (hiçbir istek ulaşmadı): [0,0]
   Sipariş teslimi (sevk) [ulasmadi-surer] bağlantı geldi, kullanıcı yeniden dener: açık fişte yeniden Kaydet
-ÖLÇÜLDÜ Sipariş teslimi (sevk) [ulasmadi-surer] yeniden denemede gönderilen kimlik(ler): ["fis-mxcv5cak-lsg3"]
+ÖLÇÜLDÜ Sipariş teslimi (sevk) [ulasmadi-surer] yeniden denemede gönderilen kimlik(ler): ["fis-mxd0oirk-667r"]
   Sipariş teslimi (sevk) [ulasmadi-surer] yeniden deneme iletisi: Fiş: Sonuç doğrulanamadı; yeniden kayıt girmeyin. Bağlantı koptu; bu işlem kimliğiyle sunucuda henüz kayıt görünmüyor — istek ulaşmamış ya da hâlâ işleniyor olabilir — ve yeniden gönderim de yanıt almadı. Bağlantı gelinc ‖ Satış fişi kaydedildi — SF-261207001 · 1 kalem · 100 ₺
 PASS Sipariş teslimi (sevk) [ulasmadi-surer]: yeniden deneme ilk işlemin kimliğiyle gitti (yeni kimlik yok): true
 PASS Sipariş teslimi (sevk) [ulasmadi-surer]: yeniden denemeden sonra TAM BİR Satış fişi (ikinci kayıt açılmadı): ["Satış"]
-PASS Sipariş teslimi (sevk) [ulasmadi-surer]: fişin kimliği ilk işlemin kimliği: ["fis-mxcv5cak-lsg3"]
+PASS Sipariş teslimi (sevk) [ulasmadi-surer]: fişin kimliği ilk işlemin kimliği: ["fis-mxd0oirk-667r"]
 PASS Sipariş teslimi (sevk) [ulasmadi-surer]: ertelenmiş doğrulama listesi boşaldı: []
 PASS Sipariş teslimi (sevk) [ulasmadi-surer] · bütünlük (fişsiz stok/cari/kasa, çift istek/stok/cari/kasa, eksi): [0,0,0,0,0,0,0,0]
   Tahsilat [ulasmadi-surer] ekran adımı: tutar 100, hesap kasa:K1, Kaydet
   Tahsilat [ulasmadi-surer] ağ: işlendi-yanıt-düştü 0 · ulaşmadı 8 · doğrulama okuması geçti 2 / düştü 0 · geçen gönderim 0
   Tahsilat [ulasmadi-surer] ileti: Başka cihazdan güncellendi: Stok, Siparişler, Cariler ‖ Tahsilat: Sonuç doğrulanamadı; yeniden kayıt girmeyin. Bağlantı koptu; bu işlem kimliğiyle sunucuda henüz kayıt görünmüyor — istek ulaşmamış ya da hâlâ işleniyor olabilir — ve yeniden gönderim de yanıt almadı. Bağlantı gelince aynı kimlikle kontrol edilip sonuç bildirilecek. Aynı işlemi yeniden denerseniz aynı işlem kimliğiyle gönderilir; ikinci kayıt açılmaz.
 ÖLÇÜLDÜ Tahsilat [ulasmadi-surer] yeni fişler (tür): []
-ÖLÇÜLDÜ Tahsilat [ulasmadi-surer] gönderilen fiş istekleri (kimlik): ["fis-mxcv5qgq-ky3s","fis-mxcv5qgq-ky3s","fis-mxcv5qgq-ky3s","fis-mxcv5qgq-ky3s","fis-mxcv5qgq-ky3s","fis-mxcv5qgq-ky3s","fis-mxcv5qgq-ky3s","fis-mxcv5qgq-ky3s"]
+ÖLÇÜLDÜ Tahsilat [ulasmadi-surer] gönderilen fiş istekleri (kimlik): ["fis-mxd0owyo-ikk4","fis-mxd0owyo-ikk4","fis-mxd0owyo-ikk4","fis-mxd0owyo-ikk4","fis-mxd0owyo-ikk4","fis-mxd0owyo-ikk4","fis-mxd0owyo-ikk4","fis-mxd0owyo-ikk4"]
 PASS Tahsilat [ulasmadi-surer]: ekranda "hiçbir değişiklik yapılmadı" YOK: false
 PASS Tahsilat [ulasmadi-surer]: "bulunamadı" "ulaşmadı" diye yorumlanmıyor: false
 PASS Tahsilat [ulasmadi-surer]: ileti "Sonuç doğrulanamadı; yeniden kayıt girmeyin": true
@@ -114,18 +115,18 @@ PASS Tahsilat [ulasmadi-surer]: bütün gönderimler AYNI işlem kimliği: true
 PASS Tahsilat [ulasmadi-surer]: ertelenmiş doğrulama listesinde bu işlem: 1
 PASS Tahsilat [ulaşmadı-sürer]: sunucuda kayıt YOK (hiçbir istek ulaşmadı): [0,0]
   Tahsilat [ulasmadi-surer] bağlantı geldi, kullanıcı yeniden dener: açık ödeme formunda yeniden Kaydet
-ÖLÇÜLDÜ Tahsilat [ulasmadi-surer] yeniden denemede gönderilen kimlik(ler): ["fis-mxcv5qgq-ky3s"]
+ÖLÇÜLDÜ Tahsilat [ulasmadi-surer] yeniden denemede gönderilen kimlik(ler): ["fis-mxd0owyo-ikk4"]
   Tahsilat [ulasmadi-surer] yeniden deneme iletisi: Tahsilat kaydedildi — TH-261207001 Geri al
 PASS Tahsilat [ulasmadi-surer]: yeniden deneme ilk işlemin kimliğiyle gitti (yeni kimlik yok): true
 PASS Tahsilat [ulasmadi-surer]: yeniden denemeden sonra TAM BİR Tahsilat fişi (ikinci kayıt açılmadı): ["Tahsilat"]
-PASS Tahsilat [ulasmadi-surer]: fişin kimliği ilk işlemin kimliği: ["fis-mxcv5qgq-ky3s"]
+PASS Tahsilat [ulasmadi-surer]: fişin kimliği ilk işlemin kimliği: ["fis-mxd0owyo-ikk4"]
 PASS Tahsilat [ulasmadi-surer]: ertelenmiş doğrulama listesi boşaldı: []
 PASS Tahsilat [ulasmadi-surer] · bütünlük (fişsiz stok/cari/kasa, çift istek/stok/cari/kasa, eksi): [0,0,0,0,0,0,0,0]
   Fiş (cari kartından Alış) [ulasmadi-surer] ekran adımı: Alış fişi Kaydet (1 satır)
   Fiş (cari kartından Alış) [ulasmadi-surer] ağ: işlendi-yanıt-düştü 0 · ulaşmadı 8 · doğrulama okuması geçti 2 / düştü 0 · geçen gönderim 0
   Fiş (cari kartından Alış) [ulasmadi-surer] ileti: 1 kalem eklendi ‖ Fiş: Sonuç doğrulanamadı; yeniden kayıt girmeyin. Bağlantı koptu; bu işlem kimliğiyle sunucuda henüz kayıt görünmüyor — istek ulaşmamış ya da hâlâ işleniyor olabilir — ve yeniden gönderim de yanıt almadı. Bağlantı gelince aynı kimlikle kontrol edilip sonuç bildirilecek. Aynı işlemi yeniden denerseniz aynı işlem kimliğiyle gönderilir; ikinci kayıt açılmaz.
 ÖLÇÜLDÜ Fiş (cari kartından Alış) [ulasmadi-surer] yeni fişler (tür): []
-ÖLÇÜLDÜ Fiş (cari kartından Alış) [ulasmadi-surer] gönderilen fiş istekleri (kimlik): ["fis-mxcv6a5k-a3fm","fis-mxcv6a5k-a3fm","fis-mxcv6a5k-a3fm","fis-mxcv6a5k-a3fm","fis-mxcv6a5k-a3fm","fis-mxcv6a5k-a3fm","fis-mxcv6a5k-a3fm","fis-mxcv6a5k-a3fm"]
+ÖLÇÜLDÜ Fiş (cari kartından Alış) [ulasmadi-surer] gönderilen fiş istekleri (kimlik): ["fis-mxd0pgml-61ns","fis-mxd0pgml-61ns","fis-mxd0pgml-61ns","fis-mxd0pgml-61ns","fis-mxd0pgml-61ns","fis-mxd0pgml-61ns","fis-mxd0pgml-61ns","fis-mxd0pgml-61ns"]
 PASS Fiş (cari kartından Alış) [ulasmadi-surer]: ekranda "hiçbir değişiklik yapılmadı" YOK: false
 PASS Fiş (cari kartından Alış) [ulasmadi-surer]: "bulunamadı" "ulaşmadı" diye yorumlanmıyor: false
 PASS Fiş (cari kartından Alış) [ulasmadi-surer]: ileti "Sonuç doğrulanamadı; yeniden kayıt girmeyin": true
@@ -134,11 +135,11 @@ PASS Fiş (cari kartından Alış) [ulasmadi-surer]: bütün gönderimler AYNI i
 PASS Fiş (cari kartından Alış) [ulasmadi-surer]: ertelenmiş doğrulama listesinde bu işlem: 1
 PASS Fiş (cari kartından Alış) [ulaşmadı-sürer]: sunucuda kayıt YOK (hiçbir istek ulaşmadı): [0,0]
   Fiş (cari kartından Alış) [ulasmadi-surer] bağlantı geldi, kullanıcı yeniden dener: açık fişte yeniden Kaydet
-ÖLÇÜLDÜ Fiş (cari kartından Alış) [ulasmadi-surer] yeniden denemede gönderilen kimlik(ler): ["fis-mxcv6a5k-a3fm"]
+ÖLÇÜLDÜ Fiş (cari kartından Alış) [ulasmadi-surer] yeniden denemede gönderilen kimlik(ler): ["fis-mxd0pgml-61ns"]
   Fiş (cari kartından Alış) [ulasmadi-surer] yeniden deneme iletisi: Fiş: Sonuç doğrulanamadı; yeniden kayıt girmeyin. Bağlantı koptu; bu işlem kimliğiyle sunucuda henüz kayıt görünmüyor — istek ulaşmamış ya da hâlâ işleniyor olabilir — ve yeniden gönderim de yanıt almadı. Bağlantı gelinc ‖ Alış fişi kaydedildi — AF-261207001 · 1 kalem · 100 ₺ Geri al
 PASS Fiş (cari kartından Alış) [ulasmadi-surer]: yeniden deneme ilk işlemin kimliğiyle gitti (yeni kimlik yok): true
 PASS Fiş (cari kartından Alış) [ulasmadi-surer]: yeniden denemeden sonra TAM BİR Alış fişi (ikinci kayıt açılmadı): ["Alış"]
-PASS Fiş (cari kartından Alış) [ulasmadi-surer]: fişin kimliği ilk işlemin kimliği: ["fis-mxcv6a5k-a3fm"]
+PASS Fiş (cari kartından Alış) [ulasmadi-surer]: fişin kimliği ilk işlemin kimliği: ["fis-mxd0pgml-61ns"]
 PASS Fiş (cari kartından Alış) [ulasmadi-surer]: ertelenmiş doğrulama listesi boşaldı: []
 PASS Fiş (cari kartından Alış) [ulasmadi-surer] · bütünlük (fişsiz stok/cari/kasa, çift istek/stok/cari/kasa, eksi): [0,0,0,0,0,0,0,0]
 ÖLÇÜLDÜ [ulasmadi-surer] son fiş listesi (tür): ["Sayım","Üretim","Satış","Tahsilat","Alış"]
@@ -149,15 +150,15 @@ Uretim · İşi Ver 6: İşi Ver tıklandı
 PASS hazırlık [kayip] · bütünlük (fişsiz stok/cari/kasa, çift istek/stok/cari/kasa, eksi): [0,0,0,0,0,0,0,0]
   Üretim teslimi [kayip] ekran adımı: Teslim Al tıklandı
   Üretim teslimi [kayip] ağ: işlendi-yanıt-düştü 4 · ulaşmadı 0 · doğrulama okuması geçti 1 / düştü 0 · geçen gönderim 1
-  Üretim teslimi [kayip] tarayıcıya verilmeyen sunucu yanıtları: 200 {"rez":[{"id":"srez-mxcv7wbk-09q7","renk":"Siyah","beden":"Standart"," | 200 {"rez":[{"id":"srez-mxcv7wbk-09q7","renk":"Siyah","beden":"Standart"," | 200 {"rez":[{"id":"srez-mxcv7wbk-09q7","renk":"Siyah","beden":"Standart"," | 200 {"rez":[{"id":"srez-mxcv7wbk-09q7","renk":"Siyah","beden":"Standart","
+  Üretim teslimi [kayip] tarayıcıya verilmeyen sunucu yanıtları: 200 {"rez":[{"id":"srez-mxd0r2gj-xglr","renk":"Siyah","beden":"Standart"," | 200 {"rez":[{"id":"srez-mxd0r2gj-xglr","renk":"Siyah","beden":"Standart"," | 200 {"rez":[{"id":"srez-mxd0r2gj-xglr","renk":"Siyah","beden":"Standart"," | 200 {"rez":[{"id":"srez-mxd0r2gj-xglr","renk":"Siyah","beden":"Standart","
   Üretim teslimi [kayip] ileti: ÜRT-261207001 · 6 adetlik atama teslim alındı (ZC Deri -3 metre [elle verilen 3]) — bu kısım mamul stoğa eklendi — 3 çift ustada kaldı; aynı ustada açık iş olarak duruyor, sonra teslim alınabilir. — rezervasyon kapandı: 10001
 ÖLÇÜLDÜ Üretim teslimi [kayip] yeni fişler (tür): ["Üretim"]
-ÖLÇÜLDÜ Üretim teslimi [kayip] gönderilen fiş istekleri (kimlik): ["fis-mxcv8d60-n4fu","fis-mxcv8d60-n4fu","fis-mxcv8d60-n4fu","fis-mxcv8d60-n4fu","fis-mxcv8d60-n4fu"]
+ÖLÇÜLDÜ Üretim teslimi [kayip] gönderilen fiş istekleri (kimlik): ["fis-mxd0rj9k-110l","fis-mxd0rj9k-110l","fis-mxd0rj9k-110l","fis-mxd0rj9k-110l","fis-mxd0rj9k-110l"]
 PASS Üretim teslimi [kayip]: ekranda "hiçbir değişiklik yapılmadı" YOK: false
 PASS Üretim teslimi [kayip]: "bulunamadı" "ulaşmadı" diye yorumlanmıyor: false
 PASS Üretim teslimi [kayip]: istek sunucuda İŞLENDİ, yanıt düştü; aynı kimlikle yeniden gönderim geçti: [true,true,true]
 PASS Üretim teslimi [kayip]: bütün gönderimler AYNI işlem kimliği: true
-PASS Üretim teslimi [kayip]: sunucuda TAM BİR Üretim fişi, kimliği gönderilen kimlik: [["Üretim","fis-mxcv8d60-n4fu"]]
+PASS Üretim teslimi [kayip]: sunucuda TAM BİR Üretim fişi, kimliği gönderilen kimlik: [["Üretim","fis-mxd0rj9k-110l"]]
 PASS Üretim teslimi [kayip]: ertelenmiş doğrulama listesi boş (sonuç kesin): []
 PASS Üretim teslimi [kayip]: "Sonuç doğrulanamadı" denmiyor (doğrulandı): false
 PASS Üretim teslimi [kayip] · bütünlük (fişsiz stok/cari/kasa, çift istek/stok/cari/kasa, eksi): [0,0,0,0,0,0,0,0]
@@ -166,12 +167,12 @@ PASS Üretim teslimi [kayip] · bütünlük (fişsiz stok/cari/kasa, çift istek
   Sipariş teslimi (sevk) [kayip] tarayıcıya verilmeyen sunucu yanıtları: 200 {"fisNo":"…","kalemler":[{"id":"kl-inc-40","karsilanan":1}],"zatenVar" | 200 {"fisNo":"…","kalemler":[{"id":"kl-inc-40","karsilanan":1}],"zatenVar" | 200 {"fisNo":"…","kalemler":[{"id":"kl-inc-40","karsilanan":1}],"zatenVar" | 200 {"fisNo":"…","kalemler":[{"id":"kl-inc-40","karsilanan":1}],"zatenVar"
   Sipariş teslimi (sevk) [kayip] ileti: Başka cihazdan güncellendi: Üretim, Stok, Cariler, Rezervasyonlar ‖ SAT-9001: 16 fişe eklendi (siparişe bağlı) ‖ Satış fişi kaydedildi — SF-261207001 · 1 kalem · 100 ₺
 ÖLÇÜLDÜ Sipariş teslimi (sevk) [kayip] yeni fişler (tür): ["Satış"]
-ÖLÇÜLDÜ Sipariş teslimi (sevk) [kayip] gönderilen fiş istekleri (kimlik): ["fis-mxcv8n00-9i6n","fis-mxcv8n00-9i6n","fis-mxcv8n00-9i6n","fis-mxcv8n00-9i6n","fis-mxcv8n00-9i6n"]
+ÖLÇÜLDÜ Sipariş teslimi (sevk) [kayip] gönderilen fiş istekleri (kimlik): ["fis-mxd0rt2p-lnfx","fis-mxd0rt2p-lnfx","fis-mxd0rt2p-lnfx","fis-mxd0rt2p-lnfx","fis-mxd0rt2p-lnfx"]
 PASS Sipariş teslimi (sevk) [kayip]: ekranda "hiçbir değişiklik yapılmadı" YOK: false
 PASS Sipariş teslimi (sevk) [kayip]: "bulunamadı" "ulaşmadı" diye yorumlanmıyor: false
 PASS Sipariş teslimi (sevk) [kayip]: istek sunucuda İŞLENDİ, yanıt düştü; aynı kimlikle yeniden gönderim geçti: [true,true,true]
 PASS Sipariş teslimi (sevk) [kayip]: bütün gönderimler AYNI işlem kimliği: true
-PASS Sipariş teslimi (sevk) [kayip]: sunucuda TAM BİR Satış fişi, kimliği gönderilen kimlik: [["Satış","fis-mxcv8n00-9i6n"]]
+PASS Sipariş teslimi (sevk) [kayip]: sunucuda TAM BİR Satış fişi, kimliği gönderilen kimlik: [["Satış","fis-mxd0rt2p-lnfx"]]
 PASS Sipariş teslimi (sevk) [kayip]: ertelenmiş doğrulama listesi boş (sonuç kesin): []
 PASS Sipariş teslimi (sevk) [kayip]: "Sonuç doğrulanamadı" denmiyor (doğrulandı): false
 PASS Sipariş teslimi (sevk) [kayip] · bütünlük (fişsiz stok/cari/kasa, çift istek/stok/cari/kasa, eksi): [0,0,0,0,0,0,0,0]
@@ -180,12 +181,12 @@ PASS Sipariş teslimi (sevk) [kayip] · bütünlük (fişsiz stok/cari/kasa, çi
   Tahsilat [kayip] tarayıcıya verilmeyen sunucu yanıtları: 200 {"fisNo":"…","kalemler":[],"zatenVar":false,"bagliFisNo":null,"karsila | 200 {"fisNo":"…","kalemler":[],"zatenVar":true,"bagliFisNo":null,"karsilan | 200 {"fisNo":"…","kalemler":[],"zatenVar":true,"bagliFisNo":null,"karsilan | 200 {"fisNo":"…","kalemler":[],"zatenVar":true,"bagliFisNo":null,"karsilan
   Tahsilat [kayip] ileti: Başka cihazdan güncellendi: Stok, Siparişler, Cariler ‖ Başka cihazdan güncellendi: Cariler, Kasa / Banka ‖ Tahsilat kaydedildi — TH-261207001 Geri al
 ÖLÇÜLDÜ Tahsilat [kayip] yeni fişler (tür): ["Tahsilat"]
-ÖLÇÜLDÜ Tahsilat [kayip] gönderilen fiş istekleri (kimlik): ["fis-mxcv8vcf-2bt2","fis-mxcv8vcf-2bt2","fis-mxcv8vcf-2bt2","fis-mxcv8vcf-2bt2","fis-mxcv8vcf-2bt2"]
+ÖLÇÜLDÜ Tahsilat [kayip] gönderilen fiş istekleri (kimlik): ["fis-mxd0s1g3-kk4d","fis-mxd0s1g3-kk4d","fis-mxd0s1g3-kk4d","fis-mxd0s1g3-kk4d","fis-mxd0s1g3-kk4d"]
 PASS Tahsilat [kayip]: ekranda "hiçbir değişiklik yapılmadı" YOK: false
 PASS Tahsilat [kayip]: "bulunamadı" "ulaşmadı" diye yorumlanmıyor: false
 PASS Tahsilat [kayip]: istek sunucuda İŞLENDİ, yanıt düştü; aynı kimlikle yeniden gönderim geçti: [true,true,true]
 PASS Tahsilat [kayip]: bütün gönderimler AYNI işlem kimliği: true
-PASS Tahsilat [kayip]: sunucuda TAM BİR Tahsilat fişi, kimliği gönderilen kimlik: [["Tahsilat","fis-mxcv8vcf-2bt2"]]
+PASS Tahsilat [kayip]: sunucuda TAM BİR Tahsilat fişi, kimliği gönderilen kimlik: [["Tahsilat","fis-mxd0s1g3-kk4d"]]
 PASS Tahsilat [kayip]: ertelenmiş doğrulama listesi boş (sonuç kesin): []
 PASS Tahsilat [kayip]: "Sonuç doğrulanamadı" denmiyor (doğrulandı): false
 PASS Tahsilat [kayip] · bütünlük (fişsiz stok/cari/kasa, çift istek/stok/cari/kasa, eksi): [0,0,0,0,0,0,0,0]
@@ -194,12 +195,12 @@ PASS Tahsilat [kayip] · bütünlük (fişsiz stok/cari/kasa, çift istek/stok/c
   Fiş (cari kartından Alış) [kayip] tarayıcıya verilmeyen sunucu yanıtları: 200 {"fisNo":"…","kalemler":[],"zatenVar":false,"bagliFisNo":null,"karsila | 200 {"fisNo":"…","kalemler":[],"zatenVar":true,"bagliFisNo":null,"karsilan | 200 {"fisNo":"…","kalemler":[],"zatenVar":true,"bagliFisNo":null,"karsilan | 200 {"fisNo":"…","kalemler":[],"zatenVar":true,"bagliFisNo":null,"karsilan
   Fiş (cari kartından Alış) [kayip] ileti: 1 kalem eklendi ‖ Alış fişi kaydedildi — AF-261207001 · 1 kalem · 100 ₺ Geri al
 ÖLÇÜLDÜ Fiş (cari kartından Alış) [kayip] yeni fişler (tür): ["Alış"]
-ÖLÇÜLDÜ Fiş (cari kartından Alış) [kayip] gönderilen fiş istekleri (kimlik): ["fis-mxcv9a20-m4jd","fis-mxcv9a20-m4jd","fis-mxcv9a20-m4jd","fis-mxcv9a20-m4jd","fis-mxcv9a20-m4jd"]
+ÖLÇÜLDÜ Fiş (cari kartından Alış) [kayip] gönderilen fiş istekleri (kimlik): ["fis-mxd0sg3u-548t","fis-mxd0sg3u-548t","fis-mxd0sg3u-548t","fis-mxd0sg3u-548t","fis-mxd0sg3u-548t"]
 PASS Fiş (cari kartından Alış) [kayip]: ekranda "hiçbir değişiklik yapılmadı" YOK: false
 PASS Fiş (cari kartından Alış) [kayip]: "bulunamadı" "ulaşmadı" diye yorumlanmıyor: false
 PASS Fiş (cari kartından Alış) [kayip]: istek sunucuda İŞLENDİ, yanıt düştü; aynı kimlikle yeniden gönderim geçti: [true,true,true]
 PASS Fiş (cari kartından Alış) [kayip]: bütün gönderimler AYNI işlem kimliği: true
-PASS Fiş (cari kartından Alış) [kayip]: sunucuda TAM BİR Alış fişi, kimliği gönderilen kimlik: [["Alış","fis-mxcv9a20-m4jd"]]
+PASS Fiş (cari kartından Alış) [kayip]: sunucuda TAM BİR Alış fişi, kimliği gönderilen kimlik: [["Alış","fis-mxd0sg3u-548t"]]
 PASS Fiş (cari kartından Alış) [kayip]: ertelenmiş doğrulama listesi boş (sonuç kesin): []
 PASS Fiş (cari kartından Alış) [kayip]: "Sonuç doğrulanamadı" denmiyor (doğrulandı): false
 PASS Fiş (cari kartından Alış) [kayip] · bütünlük (fişsiz stok/cari/kasa, çift istek/stok/cari/kasa, eksi): [0,0,0,0,0,0,0,0]
@@ -211,10 +212,10 @@ Uretim · İşi Ver 6: İşi Ver tıklandı
 PASS hazırlık [belirsiz] · bütünlük (fişsiz stok/cari/kasa, çift istek/stok/cari/kasa, eksi): [0,0,0,0,0,0,0,0]
   Üretim teslimi [belirsiz] ekran adımı: Teslim Al tıklandı
   Üretim teslimi [belirsiz] ağ: işlendi-yanıt-düştü 4 · ulaşmadı 0 · doğrulama okuması geçti 0 / düştü 2 · geçen gönderim 0
-  Üretim teslimi [belirsiz] tarayıcıya verilmeyen sunucu yanıtları: 200 {"rez":[{"id":"srez-mxcvaoio-891x","renk":"Siyah","beden":"Standart"," | 200 {"rez":[{"id":"srez-mxcvaoio-891x","renk":"Siyah","beden":"Standart"," | 200 {"rez":[{"id":"srez-mxcvaoio-891x","renk":"Siyah","beden":"Standart"," | 200 {"rez":[{"id":"srez-mxcvaoio-891x","renk":"Siyah","beden":"Standart","
+  Üretim teslimi [belirsiz] tarayıcıya verilmeyen sunucu yanıtları: 200 {"rez":[{"id":"srez-mxd0tu7y-y02s","renk":"Siyah","beden":"Standart"," | 200 {"rez":[{"id":"srez-mxd0tu7y-y02s","renk":"Siyah","beden":"Standart"," | 200 {"rez":[{"id":"srez-mxd0tu7y-y02s","renk":"Siyah","beden":"Standart"," | 200 {"rez":[{"id":"srez-mxd0tu7y-y02s","renk":"Siyah","beden":"Standart","
   Üretim teslimi [belirsiz] ileti: Teslim: Sonuç doğrulanamadı; yeniden kayıt girmeyin. Bağlantı koptu, sunucu yanıtı gelmedi ve sonuç sunucudan okunamadı. Bağlantı gelince bu işlem kimliğiyle kontrol edilip sonuç bildirilecek. Aynı işlemi yeniden denerseniz aynı işlem kimliğiyle gönderilir; ikinci kayıt açılmaz. (Failed to fetch — POST rpc/fis_kes_rez · gövde 4 KB · adres 15 karakter) ‖ Başka cihazdan güncellendi: Stok, Cariler, Üretim, Rezervasyonlar
 ÖLÇÜLDÜ Üretim teslimi [belirsiz] yeni fişler (tür): ["Üretim"]
-ÖLÇÜLDÜ Üretim teslimi [belirsiz] gönderilen fiş istekleri (kimlik): ["fis-mxcvb5bv-2yvh","fis-mxcvb5bv-2yvh","fis-mxcvb5bv-2yvh","fis-mxcvb5bv-2yvh"]
+ÖLÇÜLDÜ Üretim teslimi [belirsiz] gönderilen fiş istekleri (kimlik): ["fis-mxd0ub1l-8qra","fis-mxd0ub1l-8qra","fis-mxd0ub1l-8qra","fis-mxd0ub1l-8qra"]
 PASS Üretim teslimi [belirsiz]: ekranda "hiçbir değişiklik yapılmadı" YOK: false
 PASS Üretim teslimi [belirsiz]: "bulunamadı" "ulaşmadı" diye yorumlanmıyor: false
 PASS Üretim teslimi [belirsiz]: istek sunucuda İŞLENDİ, yanıt tarayıcıya ulaşmadı: true
@@ -232,7 +233,7 @@ PASS Üretim teslimi [belirsiz] · bütünlük (fişsiz stok/cari/kasa, çift is
   Sipariş teslimi (sevk) [belirsiz] tarayıcıya verilmeyen sunucu yanıtları: 200 {"fisNo":"…","kalemler":[{"id":"kl-inc-40","karsilanan":1}],"zatenVar" | 200 {"fisNo":"…","kalemler":[{"id":"kl-inc-40","karsilanan":1}],"zatenVar" | 200 {"fisNo":"…","kalemler":[{"id":"kl-inc-40","karsilanan":1}],"zatenVar" | 200 {"fisNo":"…","kalemler":[{"id":"kl-inc-40","karsilanan":1}],"zatenVar"
   Sipariş teslimi (sevk) [belirsiz] ileti: Başka cihazdan güncellendi: Stok, Cariler, Üretim, Rezervasyonlar ‖ SAT-9001: 16 fişe eklendi (siparişe bağlı) ‖ Fiş: Sonuç doğrulanamadı; yeniden kayıt girmeyin. Bağlantı koptu, sunucu yanıtı gelmedi ve sonuç sunucudan okunamadı. Bağlantı gelince bu işlem kimliğiyle kontrol edilip sonuç bildirilecek. Aynı işlemi yeniden denerseniz aynı işlem kimliğiyle gönderilir; ikinci kayıt açılmaz. (Failed to fetch — POST rpc/fis_kes · gövde 2 KB · adres 11 karakter) ‖ Başka cihazdan güncellendi: Stok, Cariler, Siparişler
 ÖLÇÜLDÜ Sipariş teslimi (sevk) [belirsiz] yeni fişler (tür): ["Satış"]
-ÖLÇÜLDÜ Sipariş teslimi (sevk) [belirsiz] gönderilen fiş istekleri (kimlik): ["fis-mxcvbi8x-fvvk","fis-mxcvbi8x-fvvk","fis-mxcvbi8x-fvvk","fis-mxcvbi8x-fvvk"]
+ÖLÇÜLDÜ Sipariş teslimi (sevk) [belirsiz] gönderilen fiş istekleri (kimlik): ["fis-mxd0unz7-vx7f","fis-mxd0unz7-vx7f","fis-mxd0unz7-vx7f","fis-mxd0unz7-vx7f"]
 PASS Sipariş teslimi (sevk) [belirsiz]: ekranda "hiçbir değişiklik yapılmadı" YOK: false
 PASS Sipariş teslimi (sevk) [belirsiz]: "bulunamadı" "ulaşmadı" diye yorumlanmıyor: false
 PASS Sipariş teslimi (sevk) [belirsiz]: istek sunucuda İŞLENDİ, yanıt tarayıcıya ulaşmadı: true
@@ -250,7 +251,7 @@ PASS Sipariş teslimi (sevk) [belirsiz] · bütünlük (fişsiz stok/cari/kasa, 
   Tahsilat [belirsiz] tarayıcıya verilmeyen sunucu yanıtları: 200 {"fisNo":"…","kalemler":[],"zatenVar":false,"bagliFisNo":null,"karsila | 200 {"fisNo":"…","kalemler":[],"zatenVar":true,"bagliFisNo":null,"karsilan | 200 {"fisNo":"…","kalemler":[],"zatenVar":true,"bagliFisNo":null,"karsilan | 200 {"fisNo":"…","kalemler":[],"zatenVar":true,"bagliFisNo":null,"karsilan
   Tahsilat [belirsiz] ileti: Başka cihazdan güncellendi: Cariler, Kasa / Banka ‖ Tahsilat: Sonuç doğrulanamadı; yeniden kayıt girmeyin. Bağlantı koptu, sunucu yanıtı gelmedi ve sonuç sunucudan okunamadı. Bağlantı gelince bu işlem kimliğiyle kontrol edilip sonuç bildirilecek. Aynı işlemi yeniden denerseniz aynı işlem kimliğiyle gönderilir; ikinci kayıt açılmaz. (Failed to fetch — POST rpc/fis_kes · gövde 1 KB · adres 11 karakter)
 ÖLÇÜLDÜ Tahsilat [belirsiz] yeni fişler (tür): ["Tahsilat"]
-ÖLÇÜLDÜ Tahsilat [belirsiz] gönderilen fiş istekleri (kimlik): ["fis-mxcvbtpe-ug31","fis-mxcvbtpe-ug31","fis-mxcvbtpe-ug31","fis-mxcvbtpe-ug31"]
+ÖLÇÜLDÜ Tahsilat [belirsiz] gönderilen fiş istekleri (kimlik): ["fis-mxd0uzfn-ig3y","fis-mxd0uzfn-ig3y","fis-mxd0uzfn-ig3y","fis-mxd0uzfn-ig3y"]
 PASS Tahsilat [belirsiz]: ekranda "hiçbir değişiklik yapılmadı" YOK: false
 PASS Tahsilat [belirsiz]: "bulunamadı" "ulaşmadı" diye yorumlanmıyor: false
 PASS Tahsilat [belirsiz]: istek sunucuda İŞLENDİ, yanıt tarayıcıya ulaşmadı: true
@@ -268,7 +269,7 @@ PASS Tahsilat [belirsiz] · bütünlük (fişsiz stok/cari/kasa, çift istek/sto
   Fiş (cari kartından Alış) [belirsiz] tarayıcıya verilmeyen sunucu yanıtları: 200 {"fisNo":"…","kalemler":[],"zatenVar":false,"bagliFisNo":null,"karsila | 200 {"fisNo":"…","kalemler":[],"zatenVar":true,"bagliFisNo":null,"karsilan | 200 {"fisNo":"…","kalemler":[],"zatenVar":true,"bagliFisNo":null,"karsilan | 200 {"fisNo":"…","kalemler":[],"zatenVar":true,"bagliFisNo":null,"karsilan
   Fiş (cari kartından Alış) [belirsiz] ileti: 1 kalem eklendi ‖ Fiş: Sonuç doğrulanamadı; yeniden kayıt girmeyin. Bağlantı koptu, sunucu yanıtı gelmedi ve sonuç sunucudan okunamadı. Bağlantı gelince bu işlem kimliğiyle kontrol edilip sonuç bildirilecek. Aynı işlemi yeniden denerseniz aynı işlem kimliğiyle gönderilir; ikinci kayıt açılmaz. (Failed to fetch — POST rpc/fis_kes · gövde 2 KB · adres 11 karakter)
 ÖLÇÜLDÜ Fiş (cari kartından Alış) [belirsiz] yeni fişler (tür): ["Alış"]
-ÖLÇÜLDÜ Fiş (cari kartından Alış) [belirsiz] gönderilen fiş istekleri (kimlik): ["fis-mxcvcbgu-shpt","fis-mxcvcbgu-shpt","fis-mxcvcbgu-shpt","fis-mxcvcbgu-shpt"]
+ÖLÇÜLDÜ Fiş (cari kartından Alış) [belirsiz] gönderilen fiş istekleri (kimlik): ["fis-mxd0vh3q-ocjy","fis-mxd0vh3q-ocjy","fis-mxd0vh3q-ocjy","fis-mxd0vh3q-ocjy"]
 PASS Fiş (cari kartından Alış) [belirsiz]: ekranda "hiçbir değişiklik yapılmadı" YOK: false
 PASS Fiş (cari kartından Alış) [belirsiz]: "bulunamadı" "ulaşmadı" diye yorumlanmıyor: false
 PASS Fiş (cari kartından Alış) [belirsiz]: istek sunucuda İŞLENDİ, yanıt tarayıcıya ulaşmadı: true
@@ -289,17 +290,17 @@ Uretim · İşi Ver 6: İşi Ver tıklandı
 PASS hazırlık [isleniyor] · bütünlük (fişsiz stok/cari/kasa, çift istek/stok/cari/kasa, eksi): [0,0,0,0,0,0,0,0]
   Üretim teslimi [isleniyor] ekran adımı: Teslim Al tıklandı
   Üretim teslimi [isleniyor] ağ: işlendi-yanıt-düştü 1 · ulaşmadı 3 · doğrulama okuması geçti 3 / düştü 0 · geçen gönderim 1
-  Üretim teslimi [isleniyor] tarayıcıya verilmeyen sunucu yanıtları: [ilk, uzun işlem] 200 {"rez":[{"id":"srez-mxcvdtcm-t125","renk":"Siyah","beden":"Standart","
+  Üretim teslimi [isleniyor] tarayıcıya verilmeyen sunucu yanıtları: [ilk, uzun işlem] 200 {"rez":[{"id":"srez-mxd0wxzt-6qce","renk":"Siyah","beden":"Standart","
   Üretim teslimi [isleniyor] doğrulama okuması anı: [{"kayitli":0,"uyuyan":1,"yanit":"[]"},{"kayitli":0,"uyuyan":1,"yanit":"[]"},{"kayitli":0,"uyuyan":1,"yanit":"[]"}]
   Üretim teslimi [isleniyor] ileti: ÜRT-261207001 · 6 adetlik atama teslim alındı (ZC Deri -3 metre [elle verilen 3]) — bu kısım mamul stoğa eklendi — 3 çift ustada kaldı; aynı ustada açık iş olarak duruyor, sonra teslim alınabilir. — rezervasyon kapandı: 10001
 ÖLÇÜLDÜ Üretim teslimi [isleniyor] yeni fişler (tür): ["Üretim"]
-ÖLÇÜLDÜ Üretim teslimi [isleniyor] gönderilen fiş istekleri (kimlik): ["fis-mxcvea7i-lhnh","fis-mxcvea7i-lhnh","fis-mxcvea7i-lhnh","fis-mxcvea7i-lhnh","fis-mxcvea7i-lhnh"]
+ÖLÇÜLDÜ Üretim teslimi [isleniyor] gönderilen fiş istekleri (kimlik): ["fis-mxd0xeot-os6l","fis-mxd0xeot-os6l","fis-mxd0xeot-os6l","fis-mxd0xeot-os6l","fis-mxd0xeot-os6l"]
 PASS Üretim teslimi [isleniyor]: ekranda "hiçbir değişiklik yapılmadı" YOK: false
 PASS Üretim teslimi [isleniyor]: "bulunamadı" "ulaşmadı" diye yorumlanmıyor: false
 PASS Üretim teslimi [isleniyor]: istek sunucuda İŞLENDİ, yanıt düştü; aynı kimlikle yeniden gönderim geçti: [true,true,true]
 PASS Üretim teslimi [işleniyor]: iki doğrulama okuması da ilk işlem sürerken yapıldı ve BOŞ döndü (kayıtlı 0, uyuyan bağlantı var): [true,true]
 PASS Üretim teslimi [isleniyor]: bütün gönderimler AYNI işlem kimliği: true
-PASS Üretim teslimi [isleniyor]: sunucuda TAM BİR Üretim fişi, kimliği gönderilen kimlik: [["Üretim","fis-mxcvea7i-lhnh"]]
+PASS Üretim teslimi [isleniyor]: sunucuda TAM BİR Üretim fişi, kimliği gönderilen kimlik: [["Üretim","fis-mxd0xeot-os6l"]]
 PASS Üretim teslimi [isleniyor]: ertelenmiş doğrulama listesi boş (sonuç kesin): []
 PASS Üretim teslimi [isleniyor]: "Sonuç doğrulanamadı" denmiyor (doğrulandı): false
 PASS Üretim teslimi [isleniyor] · bütünlük (fişsiz stok/cari/kasa, çift istek/stok/cari/kasa, eksi): [0,0,0,0,0,0,0,0]
@@ -309,13 +310,13 @@ PASS Üretim teslimi [isleniyor] · bütünlük (fişsiz stok/cari/kasa, çift i
   Sipariş teslimi (sevk) [isleniyor] doğrulama okuması anı: [{"kayitli":0,"uyuyan":1,"yanit":"[]"},{"kayitli":0,"uyuyan":1,"yanit":"[]"}]
   Sipariş teslimi (sevk) [isleniyor] ileti: Başka cihazdan güncellendi: Üretim, Stok, Cariler, Rezervasyonlar ‖ SAT-9001: 16 fişe eklendi (siparişe bağlı) ‖ Satış fişi kaydedildi — SF-261207001 · 1 kalem · 100 ₺
 ÖLÇÜLDÜ Sipariş teslimi (sevk) [isleniyor] yeni fişler (tür): ["Satış"]
-ÖLÇÜLDÜ Sipariş teslimi (sevk) [isleniyor] gönderilen fiş istekleri (kimlik): ["fis-mxcvf1ir-c0kl","fis-mxcvf1ir-c0kl","fis-mxcvf1ir-c0kl","fis-mxcvf1ir-c0kl","fis-mxcvf1ir-c0kl"]
+ÖLÇÜLDÜ Sipariş teslimi (sevk) [isleniyor] gönderilen fiş istekleri (kimlik): ["fis-mxd0y5wr-rb3c","fis-mxd0y5wr-rb3c","fis-mxd0y5wr-rb3c","fis-mxd0y5wr-rb3c","fis-mxd0y5wr-rb3c"]
 PASS Sipariş teslimi (sevk) [isleniyor]: ekranda "hiçbir değişiklik yapılmadı" YOK: false
 PASS Sipariş teslimi (sevk) [isleniyor]: "bulunamadı" "ulaşmadı" diye yorumlanmıyor: false
 PASS Sipariş teslimi (sevk) [isleniyor]: istek sunucuda İŞLENDİ, yanıt düştü; aynı kimlikle yeniden gönderim geçti: [true,true,true]
 PASS Sipariş teslimi (sevk) [işleniyor]: iki doğrulama okuması da ilk işlem sürerken yapıldı ve BOŞ döndü (kayıtlı 0, uyuyan bağlantı var): [true,true]
 PASS Sipariş teslimi (sevk) [isleniyor]: bütün gönderimler AYNI işlem kimliği: true
-PASS Sipariş teslimi (sevk) [isleniyor]: sunucuda TAM BİR Satış fişi, kimliği gönderilen kimlik: [["Satış","fis-mxcvf1ir-c0kl"]]
+PASS Sipariş teslimi (sevk) [isleniyor]: sunucuda TAM BİR Satış fişi, kimliği gönderilen kimlik: [["Satış","fis-mxd0y5wr-rb3c"]]
 PASS Sipariş teslimi (sevk) [isleniyor]: ertelenmiş doğrulama listesi boş (sonuç kesin): []
 PASS Sipariş teslimi (sevk) [isleniyor]: "Sonuç doğrulanamadı" denmiyor (doğrulandı): false
 PASS Sipariş teslimi (sevk) [isleniyor] · bütünlük (fişsiz stok/cari/kasa, çift istek/stok/cari/kasa, eksi): [0,0,0,0,0,0,0,0]
@@ -325,13 +326,13 @@ PASS Sipariş teslimi (sevk) [isleniyor] · bütünlük (fişsiz stok/cari/kasa,
   Tahsilat [isleniyor] doğrulama okuması anı: [{"kayitli":0,"uyuyan":1,"yanit":"[]"},{"kayitli":0,"uyuyan":1,"yanit":"[]"}]
   Tahsilat [isleniyor] ileti: Başka cihazdan güncellendi: Stok, Siparişler, Cariler ‖ Tahsilat kaydedildi — TH-261207001 Geri al
 ÖLÇÜLDÜ Tahsilat [isleniyor] yeni fişler (tür): ["Tahsilat"]
-ÖLÇÜLDÜ Tahsilat [isleniyor] gönderilen fiş istekleri (kimlik): ["fis-mxcvfq6s-pwrq","fis-mxcvfq6s-pwrq","fis-mxcvfq6s-pwrq","fis-mxcvfq6s-pwrq","fis-mxcvfq6s-pwrq"]
+ÖLÇÜLDÜ Tahsilat [isleniyor] gönderilen fiş istekleri (kimlik): ["fis-mxd0yuiv-ydif","fis-mxd0yuiv-ydif","fis-mxd0yuiv-ydif","fis-mxd0yuiv-ydif","fis-mxd0yuiv-ydif"]
 PASS Tahsilat [isleniyor]: ekranda "hiçbir değişiklik yapılmadı" YOK: false
 PASS Tahsilat [isleniyor]: "bulunamadı" "ulaşmadı" diye yorumlanmıyor: false
 PASS Tahsilat [isleniyor]: istek sunucuda İŞLENDİ, yanıt düştü; aynı kimlikle yeniden gönderim geçti: [true,true,true]
 PASS Tahsilat [işleniyor]: iki doğrulama okuması da ilk işlem sürerken yapıldı ve BOŞ döndü (kayıtlı 0, uyuyan bağlantı var): [true,true]
 PASS Tahsilat [isleniyor]: bütün gönderimler AYNI işlem kimliği: true
-PASS Tahsilat [isleniyor]: sunucuda TAM BİR Tahsilat fişi, kimliği gönderilen kimlik: [["Tahsilat","fis-mxcvfq6s-pwrq"]]
+PASS Tahsilat [isleniyor]: sunucuda TAM BİR Tahsilat fişi, kimliği gönderilen kimlik: [["Tahsilat","fis-mxd0yuiv-ydif"]]
 PASS Tahsilat [isleniyor]: ertelenmiş doğrulama listesi boş (sonuç kesin): []
 PASS Tahsilat [isleniyor]: "Sonuç doğrulanamadı" denmiyor (doğrulandı): false
 PASS Tahsilat [isleniyor] · bütünlük (fişsiz stok/cari/kasa, çift istek/stok/cari/kasa, eksi): [0,0,0,0,0,0,0,0]
@@ -341,13 +342,13 @@ PASS Tahsilat [isleniyor] · bütünlük (fişsiz stok/cari/kasa, çift istek/st
   Fiş (cari kartından Alış) [isleniyor] doğrulama okuması anı: [{"kayitli":0,"uyuyan":1,"yanit":"[]"},{"kayitli":0,"uyuyan":1,"yanit":"[]"}]
   Fiş (cari kartından Alış) [isleniyor] ileti: 1 kalem eklendi ‖ Alış fişi kaydedildi — AF-261207001 · 1 kalem · 100 ₺ Geri al
 ÖLÇÜLDÜ Fiş (cari kartından Alış) [isleniyor] yeni fişler (tür): ["Alış"]
-ÖLÇÜLDÜ Fiş (cari kartından Alış) [isleniyor] gönderilen fiş istekleri (kimlik): ["fis-mxcvgl2n-4mg7","fis-mxcvgl2n-4mg7","fis-mxcvgl2n-4mg7","fis-mxcvgl2n-4mg7","fis-mxcvgl2n-4mg7"]
+ÖLÇÜLDÜ Fiş (cari kartından Alış) [isleniyor] gönderilen fiş istekleri (kimlik): ["fis-mxd0zpew-msjw","fis-mxd0zpew-msjw","fis-mxd0zpew-msjw","fis-mxd0zpew-msjw","fis-mxd0zpew-msjw"]
 PASS Fiş (cari kartından Alış) [isleniyor]: ekranda "hiçbir değişiklik yapılmadı" YOK: false
 PASS Fiş (cari kartından Alış) [isleniyor]: "bulunamadı" "ulaşmadı" diye yorumlanmıyor: false
 PASS Fiş (cari kartından Alış) [isleniyor]: istek sunucuda İŞLENDİ, yanıt düştü; aynı kimlikle yeniden gönderim geçti: [true,true,true]
 PASS Fiş (cari kartından Alış) [işleniyor]: iki doğrulama okuması da ilk işlem sürerken yapıldı ve BOŞ döndü (kayıtlı 0, uyuyan bağlantı var): [true,true]
 PASS Fiş (cari kartından Alış) [isleniyor]: bütün gönderimler AYNI işlem kimliği: true
-PASS Fiş (cari kartından Alış) [isleniyor]: sunucuda TAM BİR Alış fişi, kimliği gönderilen kimlik: [["Alış","fis-mxcvgl2n-4mg7"]]
+PASS Fiş (cari kartından Alış) [isleniyor]: sunucuda TAM BİR Alış fişi, kimliği gönderilen kimlik: [["Alış","fis-mxd0zpew-msjw"]]
 PASS Fiş (cari kartından Alış) [isleniyor]: ertelenmiş doğrulama listesi boş (sonuç kesin): []
 PASS Fiş (cari kartından Alış) [isleniyor]: "Sonuç doğrulanamadı" denmiyor (doğrulandı): false
 PASS Fiş (cari kartından Alış) [isleniyor] · bütünlük (fişsiz stok/cari/kasa, çift istek/stok/cari/kasa, eksi): [0,0,0,0,0,0,0,0]
@@ -359,11 +360,11 @@ Uretim · İşi Ver 6: İşi Ver tıklandı
 PASS hazırlık [isleniyor-kayip] · bütünlük (fişsiz stok/cari/kasa, çift istek/stok/cari/kasa, eksi): [0,0,0,0,0,0,0,0]
   Üretim teslimi [isleniyor-kayip] ekran adımı: Teslim Al tıklandı
   Üretim teslimi [isleniyor-kayip] ağ: işlendi-yanıt-düştü 5 · ulaşmadı 3 · doğrulama okuması geçti 3 / düştü 0 · geçen gönderim 0
-  Üretim teslimi [isleniyor-kayip] tarayıcıya verilmeyen sunucu yanıtları: [ilk, uzun işlem] 200 {"rez":[{"id":"srez-mxcvigou-mkvd","renk":"Siyah","beden":"Standart"," | [yeniden gönderim] 200 {"rez":[{"id":"srez-mxcvigou-mkvd","renk":"Siyah","beden":"Standart"," | [yeniden gönderim] 200 {"rez":[{"id":"srez-mxcvigou-mkvd","renk":"Siyah","beden":"Standart"," | [yeniden gönderim] 200 {"rez":[{"id":"srez-mxcvigou-mkvd","renk":"Siyah","beden":"Standart"," | [yeniden gönderim] 200 {"rez":[{"id":"srez-mxcvigou-mkvd","renk":"Siyah","beden":"Standart","
+  Üretim teslimi [isleniyor-kayip] tarayıcıya verilmeyen sunucu yanıtları: [ilk, uzun işlem] 200 {"rez":[{"id":"srez-mxd11l3c-rk4w","renk":"Siyah","beden":"Standart"," | [yeniden gönderim] 200 {"rez":[{"id":"srez-mxd11l3c-rk4w","renk":"Siyah","beden":"Standart"," | [yeniden gönderim] 200 {"rez":[{"id":"srez-mxd11l3c-rk4w","renk":"Siyah","beden":"Standart"," | [yeniden gönderim] 200 {"rez":[{"id":"srez-mxd11l3c-rk4w","renk":"Siyah","beden":"Standart"," | [yeniden gönderim] 200 {"rez":[{"id":"srez-mxd11l3c-rk4w","renk":"Siyah","beden":"Standart","
   Üretim teslimi [isleniyor-kayip] doğrulama okuması anı: [{"kayitli":0,"uyuyan":1,"yanit":"[]"},{"kayitli":0,"uyuyan":1,"yanit":"[]"},{"kayitli":0,"uyuyan":1,"yanit":"[]"}]
   Üretim teslimi [isleniyor-kayip] ileti: Teslim: Sonuç doğrulanamadı; yeniden kayıt girmeyin. Bağlantı koptu; bu işlem kimliğiyle sunucuda henüz kayıt görünmüyor — istek ulaşmamış ya da hâlâ işleniyor olabilir — ve yeniden gönderim de yanıt almadı. Bağlantı gelince aynı kimlikle kontrol edilip sonuç bildirilecek. Aynı işlemi yeniden denerseniz aynı işlem kimliğiyle gönderilir; ikinci kayıt açılmaz. ‖ Başka cihazdan güncellendi: Stok, Cariler, Üretim, Rezervasyonlar
 ÖLÇÜLDÜ Üretim teslimi [isleniyor-kayip] yeni fişler (tür): ["Üretim"]
-ÖLÇÜLDÜ Üretim teslimi [isleniyor-kayip] gönderilen fiş istekleri (kimlik): ["fis-mxcvixka-64so","fis-mxcvixka-64so","fis-mxcvixka-64so","fis-mxcvixka-64so","fis-mxcvixka-64so","fis-mxcvixka-64so","fis-mxcvixka-64so","fis-mxcvixka-64so"]
+ÖLÇÜLDÜ Üretim teslimi [isleniyor-kayip] gönderilen fiş istekleri (kimlik): ["fis-mxd121um-j5jo","fis-mxd121um-j5jo","fis-mxd121um-j5jo","fis-mxd121um-j5jo","fis-mxd121um-j5jo","fis-mxd121um-j5jo","fis-mxd121um-j5jo","fis-mxd121um-j5jo"]
 PASS Üretim teslimi [isleniyor-kayip]: ekranda "hiçbir değişiklik yapılmadı" YOK: false
 PASS Üretim teslimi [isleniyor-kayip]: "bulunamadı" "ulaşmadı" diye yorumlanmıyor: false
 PASS Üretim teslimi [isleniyor-kayip]: ileti "Sonuç doğrulanamadı; yeniden kayıt girmeyin": true
@@ -371,9 +372,9 @@ PASS Üretim teslimi [isleniyor-kayip]: ileti aynı kimlikle yeniden denemenin i
 PASS Üretim teslimi [isleniyor-kayip]: bütün gönderimler AYNI işlem kimliği: true
 PASS Üretim teslimi [isleniyor-kayip]: ertelenmiş doğrulama listesinde bu işlem: 1
 PASS Üretim teslimi [işleniyor-kayıp]: okumalar ilk işlem sürerken boş döndü: [true,true]
-PASS Üretim teslimi [işleniyor-kayıp]: sunucuda TAM BİR Üretim fişi (ilk işlem): [["Üretim","fis-mxcvixka-64so"]]
+PASS Üretim teslimi [işleniyor-kayıp]: sunucuda TAM BİR Üretim fişi (ilk işlem): [["Üretim","fis-mxd121um-j5jo"]]
   Üretim teslimi [isleniyor-kayip] bağlantı geldi, kullanıcı baştan teslim eder: form kapalı, baştan: Teslim Al tıklandı
-ÖLÇÜLDÜ Üretim teslimi [isleniyor-kayip] üretim fişleri (kimlik / atama / mamul girişi): [{"istek":"fis-mxcvixka-64so","atama":"10001-Üretim","giris":3},{"istek":"fis-mxcvjpiy-jzjg","atama":"10001-Üretim-2","giris":3}]
+ÖLÇÜLDÜ Üretim teslimi [isleniyor-kayip] üretim fişleri (kimlik / atama / mamul girişi): [{"istek":"fis-mxd121um-j5jo","atama":"10001-Üretim","giris":3},{"istek":"fis-mxd12tq7-u55u","atama":"10001-Üretim-2","giris":3}]
 PASS Üretim teslimi [isleniyor-kayip]: ilk teslim tek fiş (ilk kimlik), her fiş ayrı atama, toplam mamul girişi ≤ verilen 6: [1,true,true]
   Üretim teslimi [isleniyor-kayip] baştan teslim sırasındaki iletiler: Bağlantı kopmadan önce gönderilen işlem sunucuda KAYITLI: Üretim · 15 → fiş ÜRT-261207001. Yeniden girmeyin. ‖ ÜRT-261207002 · 10001 tüm prosesler tamamlandı — mamul stoğa eklendi
   Üretim teslimi [isleniyor-kayip] bağlantı geldikten sonra: Bağlantı kopmadan önce gönderilen işlem sunucuda KAYITLI: Üretim · 15 → fiş ÜRT-261207001. Yeniden girmeyin. ‖ ÜRT-261207002 · 10001 tüm prosesler tamamlandı — mamul stoğa eklendi
@@ -385,7 +386,7 @@ PASS Üretim teslimi [isleniyor-kayip] · bütünlük (fişsiz stok/cari/kasa, �
   Sipariş teslimi (sevk) [isleniyor-kayip] doğrulama okuması anı: [{"kayitli":0,"uyuyan":1,"yanit":"[]"},{"kayitli":0,"uyuyan":1,"yanit":"[]"}]
   Sipariş teslimi (sevk) [isleniyor-kayip] ileti: Başka cihazdan güncellendi: Üretim, Stok, Cariler ‖ SAT-9001: 16 fişe eklendi (siparişe bağlı) ‖ Fiş: Sonuç doğrulanamadı; yeniden kayıt girmeyin. Bağlantı koptu; bu işlem kimliğiyle sunucuda henüz kayıt görünmüyor — istek ulaşmamış ya da hâlâ işleniyor olabilir — ve yeniden gönderim de yanıt almadı. Bağlantı gelince aynı kimlikle kontrol edilip sonuç bildirilecek. Aynı işlemi yeniden denerseniz aynı işlem kimliğiyle gönderilir; ikinci kayıt açılmaz. ‖ Başka cihazdan güncellendi: Stok, Cariler, Siparişler
 ÖLÇÜLDÜ Sipariş teslimi (sevk) [isleniyor-kayip] yeni fişler (tür): ["Satış"]
-ÖLÇÜLDÜ Sipariş teslimi (sevk) [isleniyor-kayip] gönderilen fiş istekleri (kimlik): ["fis-mxcvk041-8yoh","fis-mxcvk041-8yoh","fis-mxcvk041-8yoh","fis-mxcvk041-8yoh","fis-mxcvk041-8yoh","fis-mxcvk041-8yoh","fis-mxcvk041-8yoh","fis-mxcvk041-8yoh"]
+ÖLÇÜLDÜ Sipariş teslimi (sevk) [isleniyor-kayip] gönderilen fiş istekleri (kimlik): ["fis-mxd1349c-ue6a","fis-mxd1349c-ue6a","fis-mxd1349c-ue6a","fis-mxd1349c-ue6a","fis-mxd1349c-ue6a","fis-mxd1349c-ue6a","fis-mxd1349c-ue6a","fis-mxd1349c-ue6a"]
 PASS Sipariş teslimi (sevk) [isleniyor-kayip]: ekranda "hiçbir değişiklik yapılmadı" YOK: false
 PASS Sipariş teslimi (sevk) [isleniyor-kayip]: "bulunamadı" "ulaşmadı" diye yorumlanmıyor: false
 PASS Sipariş teslimi (sevk) [isleniyor-kayip]: ileti "Sonuç doğrulanamadı; yeniden kayıt girmeyin": true
@@ -393,13 +394,13 @@ PASS Sipariş teslimi (sevk) [isleniyor-kayip]: ileti aynı kimlikle yeniden den
 PASS Sipariş teslimi (sevk) [isleniyor-kayip]: bütün gönderimler AYNI işlem kimliği: true
 PASS Sipariş teslimi (sevk) [isleniyor-kayip]: ertelenmiş doğrulama listesinde bu işlem: 1
 PASS Sipariş teslimi (sevk) [işleniyor-kayıp]: okumalar ilk işlem sürerken boş döndü: [true,true]
-PASS Sipariş teslimi (sevk) [işleniyor-kayıp]: sunucuda TAM BİR Satış fişi (ilk işlem): [["Satış","fis-mxcvk041-8yoh"]]
+PASS Sipariş teslimi (sevk) [işleniyor-kayıp]: sunucuda TAM BİR Satış fişi (ilk işlem): [["Satış","fis-mxd1349c-ue6a"]]
   Sipariş teslimi (sevk) [isleniyor-kayip] bağlantı geldi, kullanıcı yeniden dener: açık fişte yeniden Kaydet
-ÖLÇÜLDÜ Sipariş teslimi (sevk) [isleniyor-kayip] yeniden denemede gönderilen kimlik(ler): ["fis-mxcvk041-8yoh"]
+ÖLÇÜLDÜ Sipariş teslimi (sevk) [isleniyor-kayip] yeniden denemede gönderilen kimlik(ler): ["fis-mxd1349c-ue6a"]
   Sipariş teslimi (sevk) [isleniyor-kayip] yeniden deneme iletisi: Başka cihazdan güncellendi: Stok, Cariler, Siparişler ‖ Satış fişi kaydedildi — SF-261207001 · 1 kalem · 100 ₺
 PASS Sipariş teslimi (sevk) [isleniyor-kayip]: yeniden deneme ilk işlemin kimliğiyle gitti (yeni kimlik yok): true
 PASS Sipariş teslimi (sevk) [isleniyor-kayip]: yeniden denemeden sonra TAM BİR Satış fişi (ikinci kayıt açılmadı): ["Satış"]
-PASS Sipariş teslimi (sevk) [isleniyor-kayip]: fişin kimliği ilk işlemin kimliği: ["fis-mxcvk041-8yoh"]
+PASS Sipariş teslimi (sevk) [isleniyor-kayip]: fişin kimliği ilk işlemin kimliği: ["fis-mxd1349c-ue6a"]
 PASS Sipariş teslimi (sevk) [isleniyor-kayip]: ertelenmiş doğrulama listesi boşaldı: []
 PASS Sipariş teslimi (sevk) [isleniyor-kayip] · bütünlük (fişsiz stok/cari/kasa, çift istek/stok/cari/kasa, eksi): [0,0,0,0,0,0,0,0]
   Tahsilat [isleniyor-kayip] ekran adımı: tutar 100, hesap kasa:K1, Kaydet
@@ -408,7 +409,7 @@ PASS Sipariş teslimi (sevk) [isleniyor-kayip] · bütünlük (fişsiz stok/cari
   Tahsilat [isleniyor-kayip] doğrulama okuması anı: [{"kayitli":0,"uyuyan":1,"yanit":"[]"},{"kayitli":0,"uyuyan":1,"yanit":"[]"}]
   Tahsilat [isleniyor-kayip] ileti: Başka cihazdan güncellendi: Stok, Cariler, Siparişler ‖ Tahsilat: Sonuç doğrulanamadı; yeniden kayıt girmeyin. Bağlantı koptu; bu işlem kimliğiyle sunucuda henüz kayıt görünmüyor — istek ulaşmamış ya da hâlâ işleniyor olabilir — ve yeniden gönderim de yanıt almadı. Bağlantı gelince aynı kimlikle kontrol edilip sonuç bildirilecek. Aynı işlemi yeniden denerseniz aynı işlem kimliğiyle gönderilir; ikinci kayıt açılmaz.
 ÖLÇÜLDÜ Tahsilat [isleniyor-kayip] yeni fişler (tür): ["Tahsilat"]
-ÖLÇÜLDÜ Tahsilat [isleniyor-kayip] gönderilen fiş istekleri (kimlik): ["fis-mxcvkuh3-r0q9","fis-mxcvkuh3-r0q9","fis-mxcvkuh3-r0q9","fis-mxcvkuh3-r0q9","fis-mxcvkuh3-r0q9","fis-mxcvkuh3-r0q9","fis-mxcvkuh3-r0q9","fis-mxcvkuh3-r0q9"]
+ÖLÇÜLDÜ Tahsilat [isleniyor-kayip] gönderilen fiş istekleri (kimlik): ["fis-mxd13yle-75fe","fis-mxd13yle-75fe","fis-mxd13yle-75fe","fis-mxd13yle-75fe","fis-mxd13yle-75fe","fis-mxd13yle-75fe","fis-mxd13yle-75fe","fis-mxd13yle-75fe"]
 PASS Tahsilat [isleniyor-kayip]: ekranda "hiçbir değişiklik yapılmadı" YOK: false
 PASS Tahsilat [isleniyor-kayip]: "bulunamadı" "ulaşmadı" diye yorumlanmıyor: false
 PASS Tahsilat [isleniyor-kayip]: ileti "Sonuç doğrulanamadı; yeniden kayıt girmeyin": true
@@ -416,13 +417,13 @@ PASS Tahsilat [isleniyor-kayip]: ileti aynı kimlikle yeniden denemenin ikinci k
 PASS Tahsilat [isleniyor-kayip]: bütün gönderimler AYNI işlem kimliği: true
 PASS Tahsilat [isleniyor-kayip]: ertelenmiş doğrulama listesinde bu işlem: 1
 PASS Tahsilat [işleniyor-kayıp]: okumalar ilk işlem sürerken boş döndü: [true,true]
-PASS Tahsilat [işleniyor-kayıp]: sunucuda TAM BİR Tahsilat fişi (ilk işlem): [["Tahsilat","fis-mxcvkuh3-r0q9"]]
+PASS Tahsilat [işleniyor-kayıp]: sunucuda TAM BİR Tahsilat fişi (ilk işlem): [["Tahsilat","fis-mxd13yle-75fe"]]
   Tahsilat [isleniyor-kayip] bağlantı geldi, kullanıcı yeniden dener: açık ödeme formunda yeniden Kaydet
-ÖLÇÜLDÜ Tahsilat [isleniyor-kayip] yeniden denemede gönderilen kimlik(ler): ["fis-mxcvkuh3-r0q9"]
+ÖLÇÜLDÜ Tahsilat [isleniyor-kayip] yeniden denemede gönderilen kimlik(ler): ["fis-mxd13yle-75fe"]
   Tahsilat [isleniyor-kayip] yeniden deneme iletisi: Tahsilat kaydedildi — TH-261207001 Geri al ‖ Başka cihazdan güncellendi: Cariler, Kasa / Banka
 PASS Tahsilat [isleniyor-kayip]: yeniden deneme ilk işlemin kimliğiyle gitti (yeni kimlik yok): true
 PASS Tahsilat [isleniyor-kayip]: yeniden denemeden sonra TAM BİR Tahsilat fişi (ikinci kayıt açılmadı): ["Tahsilat"]
-PASS Tahsilat [isleniyor-kayip]: fişin kimliği ilk işlemin kimliği: ["fis-mxcvkuh3-r0q9"]
+PASS Tahsilat [isleniyor-kayip]: fişin kimliği ilk işlemin kimliği: ["fis-mxd13yle-75fe"]
 PASS Tahsilat [isleniyor-kayip]: ertelenmiş doğrulama listesi boşaldı: []
 PASS Tahsilat [isleniyor-kayip] · bütünlük (fişsiz stok/cari/kasa, çift istek/stok/cari/kasa, eksi): [0,0,0,0,0,0,0,0]
   Fiş (cari kartından Alış) [isleniyor-kayip] ekran adımı: Alış fişi Kaydet (1 satır)
@@ -431,7 +432,7 @@ PASS Tahsilat [isleniyor-kayip] · bütünlük (fişsiz stok/cari/kasa, çift is
   Fiş (cari kartından Alış) [isleniyor-kayip] doğrulama okuması anı: [{"kayitli":0,"uyuyan":1,"yanit":"[]"},{"kayitli":0,"uyuyan":1,"yanit":"[]"}]
   Fiş (cari kartından Alış) [isleniyor-kayip] ileti: 1 kalem eklendi ‖ Fiş: Sonuç doğrulanamadı; yeniden kayıt girmeyin. Bağlantı koptu; bu işlem kimliğiyle sunucuda henüz kayıt görünmüyor — istek ulaşmamış ya da hâlâ işleniyor olabilir — ve yeniden gönderim de yanıt almadı. Bağlantı gelince aynı kimlikle kontrol edilip sonuç bildirilecek. Aynı işlemi yeniden denerseniz aynı işlem kimliğiyle gönderilir; ikinci kayıt açılmaz.
 ÖLÇÜLDÜ Fiş (cari kartından Alış) [isleniyor-kayip] yeni fişler (tür): ["Alış"]
-ÖLÇÜLDÜ Fiş (cari kartından Alış) [isleniyor-kayip] gönderilen fiş istekleri (kimlik): ["fis-mxcvlugg-xazr","fis-mxcvlugg-xazr","fis-mxcvlugg-xazr","fis-mxcvlugg-xazr","fis-mxcvlugg-xazr","fis-mxcvlugg-xazr","fis-mxcvlugg-xazr","fis-mxcvlugg-xazr"]
+ÖLÇÜLDÜ Fiş (cari kartından Alış) [isleniyor-kayip] gönderilen fiş istekleri (kimlik): ["fis-mxd14yds-ua2o","fis-mxd14yds-ua2o","fis-mxd14yds-ua2o","fis-mxd14yds-ua2o","fis-mxd14yds-ua2o","fis-mxd14yds-ua2o","fis-mxd14yds-ua2o","fis-mxd14yds-ua2o"]
 PASS Fiş (cari kartından Alış) [isleniyor-kayip]: ekranda "hiçbir değişiklik yapılmadı" YOK: false
 PASS Fiş (cari kartından Alış) [isleniyor-kayip]: "bulunamadı" "ulaşmadı" diye yorumlanmıyor: false
 PASS Fiş (cari kartından Alış) [isleniyor-kayip]: ileti "Sonuç doğrulanamadı; yeniden kayıt girmeyin": true
@@ -439,13 +440,13 @@ PASS Fiş (cari kartından Alış) [isleniyor-kayip]: ileti aynı kimlikle yenid
 PASS Fiş (cari kartından Alış) [isleniyor-kayip]: bütün gönderimler AYNI işlem kimliği: true
 PASS Fiş (cari kartından Alış) [isleniyor-kayip]: ertelenmiş doğrulama listesinde bu işlem: 1
 PASS Fiş (cari kartından Alış) [işleniyor-kayıp]: okumalar ilk işlem sürerken boş döndü: [true,true]
-PASS Fiş (cari kartından Alış) [işleniyor-kayıp]: sunucuda TAM BİR Alış fişi (ilk işlem): [["Alış","fis-mxcvlugg-xazr"]]
+PASS Fiş (cari kartından Alış) [işleniyor-kayıp]: sunucuda TAM BİR Alış fişi (ilk işlem): [["Alış","fis-mxd14yds-ua2o"]]
   Fiş (cari kartından Alış) [isleniyor-kayip] bağlantı geldi, kullanıcı yeniden dener: açık fişte yeniden Kaydet
-ÖLÇÜLDÜ Fiş (cari kartından Alış) [isleniyor-kayip] yeniden denemede gönderilen kimlik(ler): ["fis-mxcvlugg-xazr"]
+ÖLÇÜLDÜ Fiş (cari kartından Alış) [isleniyor-kayip] yeniden denemede gönderilen kimlik(ler): ["fis-mxd14yds-ua2o"]
   Fiş (cari kartından Alış) [isleniyor-kayip] yeniden deneme iletisi: Fiş: Sonuç doğrulanamadı; yeniden kayıt girmeyin. Bağlantı koptu; bu işlem kimliğiyle sunucuda henüz kayıt görünmüyor — istek ulaşmamış ya da hâlâ işleniyor olabilir — ve yeniden gönderim de yanıt almadı. Bağlantı gelinc ‖ Alış fişi kaydedildi — AF-261207001 · 1 kalem · 100 ₺ Geri al ‖ Başka cihazdan güncellendi: Stok, Cariler
 PASS Fiş (cari kartından Alış) [isleniyor-kayip]: yeniden deneme ilk işlemin kimliğiyle gitti (yeni kimlik yok): true
 PASS Fiş (cari kartından Alış) [isleniyor-kayip]: yeniden denemeden sonra TAM BİR Alış fişi (ikinci kayıt açılmadı): ["Alış"]
-PASS Fiş (cari kartından Alış) [isleniyor-kayip]: fişin kimliği ilk işlemin kimliği: ["fis-mxcvlugg-xazr"]
+PASS Fiş (cari kartından Alış) [isleniyor-kayip]: fişin kimliği ilk işlemin kimliği: ["fis-mxd14yds-ua2o"]
 PASS Fiş (cari kartından Alış) [isleniyor-kayip]: ertelenmiş doğrulama listesi boşaldı: []
 PASS Fiş (cari kartından Alış) [isleniyor-kayip] · bütünlük (fişsiz stok/cari/kasa, çift istek/stok/cari/kasa, eksi): [0,0,0,0,0,0,0,0]
 ÖLÇÜLDÜ [isleniyor-kayip] son fiş listesi (tür): ["Sayım","Üretim","Üretim","Satış","Tahsilat","Alış"]
