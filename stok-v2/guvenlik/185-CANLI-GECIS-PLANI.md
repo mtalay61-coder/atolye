@@ -8,6 +8,9 @@ geçmesine dayanarak 'canlı tamamlandı' deme. Ambalaj ve diğer yeni işler bu
 Bu belge 167 (sürüm tablosu) ve 182'yi (karar raporu) DEĞİŞTİRMEZ; ikisini canlının bugünkü durumuna göre TEK sıraya indirir.
 Çelişki olursa sha256 ve sıra için bu belge geçerlidir.
 
+> **UYGULAMA PAKETİ (7 Aralık):** `188-GECIS-PAKETI-283.md` — sabit commit, kapsam, sha'lar, ön koşullar (Ö1–Ö8). §7.3'teki canlı
+> mutabakat sorgusu henüz yazılmadı; adım F'den önce gerekir.
+>
 > **GÜNCELLEME 3 (7 Aralık, yirminci düzen — `167`).** 274 incelemesinde işlem tanıma (078 `fisParmakIzi`) hatası bulundu (§12): kalıcı
 > cari / ürün / hesap kimlikleri izden siliniyordu; belirsiz A işlemi varken aynı tutarlı B işlemi A'nın işlem kimliğini alıyor, B
 > yazılmıyordu. Düzeltildi → **aday 1.744.283**, geri dönüş **1.744.284** (221 kodu), derin **1.744.290** (186 kodu); 274 / 275 / 281
