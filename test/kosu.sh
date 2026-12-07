@@ -13,6 +13,7 @@ node birim-yazma-dayaniklilik.js || HATA=1
 node birim-tekil-birlestir.js || HATA=1
 node birim-rez-sunucu.js || HATA=1
 node birim-fis-dogrulama.js || HATA=1
+node birim-fis-parmak.js || HATA=1
 node birim-renk-ad-kombinasyon.js || HATA=1
 node birim-fiyat-yetki.js || HATA=1
 node birim-fis-iptal-yetki.js || HATA=1

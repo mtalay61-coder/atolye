@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Atölye ERP 1.744.274</title>
+<title>Atölye ERP 1.744.283</title>
 <!-- KURULABİLİR UYGULAMA (24 Eylül, v1.440.0 — kullanıcı: "uygulamayı kısayol olarak nasıl
      yapacağım masaüstüne / nerede var yükleme"). Tarayıcı bir sayfayı ancak şu üçü varsa
      "kurulabilir" sayıyor: manifest + ikonlar + fetch dinleyen bir servis çalışanı. Üçü de yoktu,
@@ -2501,9 +2501,9 @@ const VIRMAN_SEBEPLERI = [
     "Hesaplar arası aktarım",
     "Kasa devri",
 ];
-const SURUM = "1.744.274";
+const SURUM = "1.744.283";
 const SURUM_TARIHI = "2026-12-07";
-const SURUM_NOTU = "Bağlantı koptuğunda fiş, tahsilat, üretim teslimi ve sipariş teslimi için \"hiçbir değişiklik yapılmadı\" ya da \"sunucuya ulaşmadı\" denmiyor: sunucu yanıt vermediyse uygulama işlemi aynı işlem kimliğiyle yeniden gönderiyor — kayıt sunucuda varsa (ya da ilk istek hâlâ işleniyorsa) aynı fiş dönüyor, ikinci kayıt açılmıyor; yine yanıt alınamazsa \"Sonuç doğrulanamadı; yeniden kayıt girmeyin\" uyarısı çıkıyor ve bağlantı gelince sonuç bildiriliyor. Aynı işlemi yeniden denerseniz (arada ekran sunucudan güncellense de) aynı işlem kimliğiyle gidiyor. Açık tamir işi varken üretim emri artık \"Tamamlandı\" görünmüyor; tamir teslim alınınca ya da geri alınınca tamamlanıyor (stok ve işçilik değişmedi). Uygulama açıkken sunucu paketi 178 kurulurken üretim teslimi geri alınırsa rezervasyon iadesi artık sessizce kaybolmuyor: sunucu arayüzü yeni paketi henüz tanımıyorsa geri alma yapılmıyor ve birkaç saniye sonra yeniden denemeniz isteniyor; iade sunucuya işlenmezse satır inceleme şeridine alınıyor. Sunucu işlevinin içinden gelen bir hata artık \"paket kurulu değil\" sayılıp eski yola düşmüyor (geri alma yapılmıyor, neden yazılıyor). Uygulama açıkken sunucu paketi 178 kurulsa ya da geri alınsa da üretim tesliminde ve iş vermede rezervasyon tüketimi kaybolmuyor ve iki kez yazılmıyor: uygulama her fişte sunucu işlevini yeniden deniyor, tüketim onarım kaydı yazma sunucuya ulaşana kadar silinmiyor. Sürüm kapısına takılan bekleyen kayıt uygulama güncellenince kendiliğinden gönderiliyor. Sunucu paketi 178 kuruluysa üretim tesliminde ve iş vermede hammadde rezervasyonunun tüketimi fişle aynı sunucu işleminde yazılıyor: yanıt kaybolup tarayıcı hiç açılmasa da başka cihaz doğru rezervasyonu görüyor; teslim geri alınınca rezervasyon da aynı işlemde geri dönüyor. Satış ve alış fişinde aynı ürün, renk ve bedende birden çok sipariş kalemi varsa (bölünmüş sipariş kalemi) hücre artık toplamı gösteriyor; girilen miktar kalemlere dağıtılıyor, gizli ikinci satır kaydedilmiyor. Teslim yanıtı kaybolup tarayıcı kapansa da rezervasyonun tüketileni açılışta tamamlanıyor. Farklı birimli peşin tahsilatta kullanılan kur kayda yazılıyor. Üretim planlama tek sunucu işlemiyle kaydediliyor: üretim emri, sipariş kaleminin bağı (kısmi planlamada bölünen kalem dahil) ve hammadde rezervasyonu birlikte yazılıyor; biri reddedilirse hiçbiri yazılmıyor. Üretim numarasını sunucu veriyor; bağlantı koptuğunda yeniden gönderilen istek ikinci emir açmıyor, iki cihaz aynı kalemi aynı anda planlayamıyor. Üretim silme (plan geri alma) de bağ temizliği ve rezervasyonlarla tek işlem. Sunucu paketi (174) kurulu değilse planlama ve üretim silme nedenini yazıp duruyor, eski parçalı yola dönmüyor. Planlama başka cihazın kalemde değiştirdiği fiyatı, para birimini ve notu bayat ekrandan geri yazmıyor.";
+const SURUM_NOTU = "Sonucu doğrulanamamış bir işlem varken aynı tutarla başka müşteriye, başka kasa / banka hesabına ya da başka ürünle girilen işlem artık o işlemin yeniden denemesi sayılmıyor: kendi kaydı açılıyor (önceden kimliği ilk işleminkiyle değiştirilebiliyor, sunucu ilk işlemin fişini döndürüyor, ikinci işlem yazılmıyordu). Aynı işlemin gerçek yeniden denemesi yine tek kayıt. Bağlantı koptuğunda fiş, tahsilat, üretim teslimi ve sipariş teslimi için \"hiçbir değişiklik yapılmadı\" ya da \"sunucuya ulaşmadı\" denmiyor: sunucu yanıt vermediyse uygulama işlemi aynı işlem kimliğiyle yeniden gönderiyor — kayıt sunucuda varsa (ya da ilk istek hâlâ işleniyorsa) aynı fiş dönüyor, ikinci kayıt açılmıyor; yine yanıt alınamazsa \"Sonuç doğrulanamadı; yeniden kayıt girmeyin\" uyarısı çıkıyor ve bağlantı gelince sonuç bildiriliyor. Aynı işlemi yeniden denerseniz (arada ekran sunucudan güncellense de) aynı işlem kimliğiyle gidiyor. Açık tamir işi varken üretim emri artık \"Tamamlandı\" görünmüyor; tamir teslim alınınca ya da geri alınınca tamamlanıyor (stok ve işçilik değişmedi). Uygulama açıkken sunucu paketi 178 kurulurken üretim teslimi geri alınırsa rezervasyon iadesi artık sessizce kaybolmuyor: sunucu arayüzü yeni paketi henüz tanımıyorsa geri alma yapılmıyor ve birkaç saniye sonra yeniden denemeniz isteniyor; iade sunucuya işlenmezse satır inceleme şeridine alınıyor. Sunucu işlevinin içinden gelen bir hata artık \"paket kurulu değil\" sayılıp eski yola düşmüyor (geri alma yapılmıyor, neden yazılıyor). Uygulama açıkken sunucu paketi 178 kurulsa ya da geri alınsa da üretim tesliminde ve iş vermede rezervasyon tüketimi kaybolmuyor ve iki kez yazılmıyor: uygulama her fişte sunucu işlevini yeniden deniyor, tüketim onarım kaydı yazma sunucuya ulaşana kadar silinmiyor. Sürüm kapısına takılan bekleyen kayıt uygulama güncellenince kendiliğinden gönderiliyor. Sunucu paketi 178 kuruluysa üretim tesliminde ve iş vermede hammadde rezervasyonunun tüketimi fişle aynı sunucu işleminde yazılıyor: yanıt kaybolup tarayıcı hiç açılmasa da başka cihaz doğru rezervasyonu görüyor; teslim geri alınınca rezervasyon da aynı işlemde geri dönüyor. Satış ve alış fişinde aynı ürün, renk ve bedende birden çok sipariş kalemi varsa (bölünmüş sipariş kalemi) hücre artık toplamı gösteriyor; girilen miktar kalemlere dağıtılıyor, gizli ikinci satır kaydedilmiyor. Teslim yanıtı kaybolup tarayıcı kapansa da rezervasyonun tüketileni açılışta tamamlanıyor. Farklı birimli peşin tahsilatta kullanılan kur kayda yazılıyor. Üretim planlama tek sunucu işlemiyle kaydediliyor: üretim emri, sipariş kaleminin bağı (kısmi planlamada bölünen kalem dahil) ve hammadde rezervasyonu birlikte yazılıyor; biri reddedilirse hiçbiri yazılmıyor. Üretim numarasını sunucu veriyor; bağlantı koptuğunda yeniden gönderilen istek ikinci emir açmıyor, iki cihaz aynı kalemi aynı anda planlayamıyor. Üretim silme (plan geri alma) de bağ temizliği ve rezervasyonlarla tek işlem. Sunucu paketi (174) kurulu değilse planlama ve üretim silme nedenini yazıp duruyor, eski parçalı yola dönmüyor. Planlama başka cihazın kalemde değiştirdiği fiyatı, para birimini ve notu bayat ekrandan geri yazmıyor.";
 // ================= SÜRÜM GEÇMİŞİ (23 Eylül, v1.421.0) =================
 // Kullanıcı: "Bundan sonra sürümlerde yaptığımız değişiklikleri sürüm geçmişine not edelim;
 // kullanıcılar bilgilensin. Tanımlar'da sürüm geçmişi kalsın: neler eklendi, değişti, hata vs."
@@ -2533,6 +2533,7 @@ function donemKilidiEngel(tarihler, showToast, islem = "Kayıt") {
 }
 const SAYFA_SEKMESI_ALANI = { muhasebe: "odemetahsilat", cekler: "odemetahsilat", odemerapor: "odemetahsilat", bankaexcel: "odemetahsilat", teklif: "siparis" }; // teklif: v1.723.0, Sipariş'in alt sekmesi
 const SURUM_GECMISI = [
+    { surum: "1.744.283", tarih: "07.12.2026", eklenen: [], degisen: [], duzeltilen: ["İşlem tanıma (078 `fisParmakIzi`) kalıcı iş kimliklerini siliyordu: `uid()` biçimli ve UUID her değer \"*\" oluyordu — cari, ürün, varyant, kasa / banka hesabı, sipariş, kalem, atama kimlikleri de. Sonucu belirsiz A işlemi varken aynı tutarlı B işlemi (başka müşteri / hesap / ürün kimliği) aynı iz çıkıyor, B'nin kimliği A'nınkiyle değiştiriliyordu; sunucu aynı kimlikte içeriğe bakmadan A'nın fişini döndürdüğü için B yazılmıyor, ekran \"kaydedildi — <A'nın fiş no>\" diyor; A'nın girdisi tükendiği için A'nın gerçek yeniden denemesi yeni kimlikle ikinci kayıt açıyordu (gerçek PG + ekran, cari kartı Alış fişi: claude-parmak-farkli-islem 274'te 7 FAIL). İz artık yalnız bu gönderimde üretilen değerleri dışarıda bırakıyor (`istek`, zaman damgası, hareket satırlarının kendi kimliği, muhasebe bağı, yeni çekin kimlikleri — yükün yapısından, değerin biçiminden değil); geçici kimlik sırayla \"#n\" olur, bağ yapısı izde kalır."] },
     { surum: "1.744.274", tarih: "07.12.2026", eklenen: [], degisen: ["Yanıt kaybında \"bulunamadı\" artık \"ulaşmadı\" sayılmıyor: aynı işlem kimliğiyle sunucuda kayıt görünmüyorsa ilk istek hâlâ işleniyor olabilir — uygulama aynı kimlikle yeniden gönderir (sunucu istek kilidinde ilk işlemi bekler, kayıt varsa `zatenVar`), yanıt yine gelmezse \"Sonuç doğrulanamadı\" der; ertelenmiş doğrulama bulamazsa \"henüz bulunamadı, izleniyor\" der (kesin hüküm yok)."], duzeltilen: ["Sonucu belirsiz işlemin yeniden denemesi yeni kimlikle gidiyordu: arada başka cihaz güncellemesi ilk işlemin sonucunu (sipariş kaleminin karşılananı) getirince yükün `alt` satırları değişiyor, parmak izi tutmuyor, sunucu ikinci fişi yazıyordu (işleniyor + yanıt kaybı sınaması, sevk). Parmak izi artık bağlı kayıtların son hâline değil işlemin kendisine (fiş / stok / cari / kasa satırları, kalem artışı) bakıyor.", "G1: açık tamir işi varken üretim emri \"Tamamlandı\" ve üretim kapandı işaretli yazılıyordu (079 `tumuTamam` tamir ataması eklenmeden önce hesaplanıyordu). Durum artık tamir atamalarından sonraki ilerlemeden; tamir işi geri alınınca adım / emir yeniden hesaplanıyor (100 `uretimProsesVerGeriAl`). Stok ve işçilik değişmedi."] },
     { surum: "1.744.265", tarih: "07.12.2026", eklenen: ["Sonucu belirsiz fiş için sonradan doğrulama: yanıtı gelmeyen ve o an sunucudan da okunamayan işlem, bağlantı gelince ve dakikada bir aynı işlem kimliğiyle sorulur; kayıtlıysa fiş numarasıyla, ulaşmadıysa \"yeniden girebilirsiniz\" diye bildirilir (078 `belirsizFisleriDenetle`, 100)."], degisen: [], duzeltilen: ["B1 — yanıt kaybında yanlış \"hiçbir değişiklik yapılmadı\": ağ hatası ya da ağ geçidi yanıtında (030 `agHatasi` / `agGecidi`) fiş sunucuda işlenmiş olabilir; kullanıcı iletiye güvenip yeniden girince ikinci tahsilat oluşuyordu (claude-dort-tahsilat-kesinti B, 186'da da). Artık fiş istek kimliğiyle okunur: VAR → aynı yük aynı kimlikle yeniden gönderilir (`fis_kes` / `fis_kes_rez` zatenVar — yazmaz), normal başarı; YOK (iki okuma) → \"sunucuya ulaşmadı (doğrulandı)\"; okunamadı → \"Sonuç doğrulanamadı; yeniden kayıt girmeyin\". Sunucu reddinde eski metin kalır (işlem geri alındı). Yollar: tahsilat / para fişi (100 `paraFisiKes`), stok fişi (100 `stokFisiKes`), cari fişi (089), üretim teslimi (079), sipariş teslimi (081), İşi Ver (080 — sunucuda kalan son fiş geri alınır)."] },
     { surum: "1.744.256", tarih: "06.12.2026", eklenen: [], degisen: [], duzeltilen: ["Yayın öncesi madde 1 — 178 kurulurken geri alma: uygulama açıkken 178 kurulunca PostgREST'in şema önbelleği `fis_iptal_rez`i birkaç saniye tanımıyor (404); geri alma eski yola (`fis_iptal_toplu` + REST iade) düşüyor, veritabanındaki `rez_tuketilen_koru` iadeyi yok sayıyordu → fiş iptal, rezervasyon tüketimi geri alınmamış (sessiz; zincir G5). Artık iade varsa ve 178 veritabanında kuruluysa (`stk_ayar.rez_tuketim_kurulum`) geri alma hiç yapılmıyor (\"birkaç saniye sonra yeniden deneyin\"); okunamazsa da duruluyor. Eski yoldan giden iade yazıldıktan sonra sunucudan okunuyor: işlenmemişse satır inceleme şeridine (REZ178) ve günlüğe.", "Yayın öncesi madde 2 — 42883 ayrımı: `sunucuIslevYokMu` her 42883'ü \"işlev yok\" sayıyordu; işlevin İÇİNDEKİ yardımcı ya da işleç eksik olsa da (gerçek PG: \"function public.rez_satirlari(text[]) does not exist\") eski yola düşülüyordu. Artık 42883 yalnız iletideki işlev adı çağrılan işlevin kendisiyse \"yok\" (`fis_kes_rez`, `fis_iptal_rez`, `rez_tuketim_tamamla`); değilse hata gerçek (\"Geri alınamadı — hiçbir değişiklik yapılmadı\").", "Yayın öncesi madde 3 — sunucu (178 `rez_tuketim_tamamla`): çok fişli iş vermenin geç tamamlamasında önceki fişte BAŞKA bir rezervasyonun izi varken bütün çağrı \"zatenUygulandi\" dönüyor, kalan rezervasyonlar uygulanmıyordu. Artık satır başına: yalnız kendi rezervasyonunun izi olan satır atlanır, öteki satırlar o fişlerin dolu kapasitesi düşülerek uygulanır (aynı satır iki rezervasyona sayılmaz). 178 dosyası değişti (sha 182 / 185'te). 247 terk (hiç yayınlanmadı)."] },
@@ -19368,17 +19369,79 @@ async function fisIstekKaydi(istek) {
         throw new Error("fiş okunamadı");
     return r[0] || null;
 }
-// PARMAK İZİ — aynı işlemin yeniden denemesini tanımak için. Değişkenler dışarıda: `istek`, ISO zaman damgaları, `uid()` biçimli geçici
-// kimlikler (önek-zaman36-rastgele) ve UUID'ler "*" olur; anahtarlar sıralanır. Geri kalan her şey (tür, cari, tutar, kasa, ürün, renk, miktar,
-// kalem / atama / sipariş kimlikleri) aynı olmalı.
-const FIS_UID_DESENI = /^[a-zçğıöşü][a-zçğıöşü0-9]*-[0-9a-z]{7,12}-[0-9a-z]{2,8}$/i;
-const FIS_UUID_DESENI = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+// PARMAK İZİ — aynı işlemin yeniden denemesini tanımak için. Dışarıda kalan yalnız BU GÖNDERİMDE ÜRETİLEN değişkenler: `istek`, ISO zaman
+// damgaları ve geçici kimlikler (`fisGeciciKimlikleri`: hareket satırlarının kendi kimliği, muhasebe bağ belirteci, bu işlemde doğan çekin
+// kimlikleri). Geçici kimlik silinmez, GÖRÜNDÜĞÜ SIRAYA göre "#1", "#2"… olur: kasa satırının hangi cari satırına bağlı olduğu (`esId`,
+// `hareketId`) izde kalır, rastgele değer kalmaz. Anahtarlar sıralanır. KALICI İŞ KİMLİKLERİ (cari, ürün, varyant / renk / ölçü, kasa / banka
+// hesabı, sipariş, kalem, atama, üretim emri, reçete satırı) olduğu gibi izde kalır.
+// Neden değer DESENİYLE değil (7 Aralık, kullanıcı ölçümü — 274): önceki sürüm `uid()` biçimli ve UUID her değeri "*" yapıyordu; cari,
+// hesap, ürün, sipariş kimlikleri de bu biçimde. A müşterisine 100 ₺ tahsilat belirsiz kalmışken B müşterisine 100 ₺ tahsilatın izi AYNI
+// çıkıyor, B'nin kimliği A'nınkiyle değiştiriliyordu → ikinci tahsilat ilk işlemin yeniden denemesi sanılabilirdi. Hangi değerin geçici
+// olduğunu yükün YAPISI söyler (hangi satırın kendi kimliği), değerin biçimi söylemez.
 // `alt` (bağlı kayıtların SON HÂLİ: sipariş kaleminin güncel karşılananı, atamanın sunucudaki satırı…) izde YOK — yalnız sipariş kalemlerinin bu
 // işlemle ARTIŞI (`alt.*.artis`, işlemin kendisi) kalır. Neden (7 Aralık, işleniyor + yanıt kaybı sınaması): yanıtı kaybolan ilk istek sunucuda
 // işlenince başka cihaz güncellemesi o kaydın SONUCUNU (karşılanan +1) bu cihaza getiriyor; açık formda yeniden Kaydet aynı işlemi kuruyor ama
 // `alt` satırları yeni karşılananla geliyordu → iz tutmuyor, yeni kimlik gidiyor, sunucu İKİNCİ fişi yazıyordu. İşlemin kimliğini fiş, stok,
 // cari, kasa satırları ve kalem artışı belirler; bağlı kaydın son hâli değil. (Üretim teslimlerini atama adı — `fis.ek.uretimFisAdi` — ayırır.)
+// Bu gönderimde üretilen geçici kimlikler (saf). Kaynak yükün yapısı: stok / cari satırlarının ve kasa hareketlerinin kendi kimliği (kasa
+// satırının `veri.id`'si dahil), muhasebe bağ belirteci (`muhasebeBagId` — kasa ile cari ayağını eşleyen, işlemde üretilen değer) ve kasa
+// `cekler` girdisinde ÖNCEKİ HÂLDE OLMAYAN kimlikler (yeni çekin kendisi, var olan çeke eklenen yeni hareket). `bagli` (ikinci fiş) aynı kuralla.
+function fisGeciciKimlikleri(yuk) {
+    const k = new Set();
+    const ekle = (v) => { if (v != null && v !== "")
+        k.add(String(v)); };
+    const kimlikleriTopla = (v, kume) => {
+        if (Array.isArray(v))
+            v.forEach((x) => kimlikleriTopla(x, kume));
+        else if (v && typeof v === "object")
+            Object.keys(v).forEach((a) => { if (a === "id" && v[a] != null)
+                kume.add(String(v[a]));
+            else
+                kimlikleriTopla(v[a], kume); });
+        return kume;
+    };
+    const bagTara = (v) => {
+        if (Array.isArray(v))
+            v.forEach(bagTara);
+        else if (v && typeof v === "object")
+            Object.keys(v).forEach((a) => { if (a === "muhasebeBagId")
+                ekle(v[a]);
+            else
+                bagTara(v[a]); });
+    };
+    const govde = (y) => {
+        if (!y || typeof y !== "object")
+            return;
+        (((y.stok || {}).satirlar) || []).forEach((r) => { if (r)
+            ekle(r.id); });
+        (((y.cari || {}).satirlar) || []).forEach((r) => { if (r)
+            ekle(r.id); });
+        (((y.kasa || {}).hareketler) || []).forEach((r) => { if (r) {
+            ekle(r.id);
+            if (r.veri)
+                ekle(r.veri.id);
+        } });
+        (((y.kasa || {}).cekler) || []).forEach((c) => {
+            if (!c)
+                return;
+            const onceki = kimlikleriTopla(c.onceki, new Set());
+            if (!onceki.has(String(c.id)))
+                ekle(c.id);
+            kimlikleriTopla(c.veri, new Set()).forEach((x) => { if (!onceki.has(x))
+                ekle(x); });
+        });
+        bagTara(y.stok);
+        bagTara(y.cari);
+        bagTara(y.kasa);
+    };
+    govde(yuk);
+    if (yuk && yuk.bagli)
+        govde(yuk.bagli);
+    return k;
+}
 function fisParmakIzi(yuk) {
+    const gecici = fisGeciciKimlikleri(yuk);
+    const sira = new Map(); // geçici kimlik → "#n" (ilk görünüş sırası; anahtarlar sıralı gezildiği için belirlenimci)
     const duz = (v) => {
         if (Array.isArray(v))
             return v.map(duz);
@@ -19388,8 +19451,13 @@ function fisParmakIzi(yuk) {
                 o[k] = duz(v[k]); });
             return o;
         }
-        if (typeof v === "string" && (/^\d{4}-\d\d-\d\dT\d\d:/.test(v) || FIS_UID_DESENI.test(v) || FIS_UUID_DESENI.test(v)))
+        if (typeof v === "string" && /^\d{4}-\d\d-\d\dT\d\d:/.test(v))
             return "*";
+        if ((typeof v === "string" || typeof v === "number") && gecici.has(String(v))) {
+            if (!sira.has(String(v)))
+                sira.set(String(v), `#${sira.size + 1}`);
+            return sira.get(String(v));
+        }
         return v;
     };
     const yalnizArtis = (alt) => {
@@ -82204,7 +82272,7 @@ class HataKalkani extends React.Component {
       style: { padding: 24, fontFamily: "ui-monospace, monospace", background: "#FCE7DA",
                color: "#7A3B22", minHeight: "100vh", whiteSpace: "pre-wrap", lineHeight: 1.6 }
     },
-      React.createElement("h2", { style: { marginTop: 0, color: "#B85C2E" } }, "Uygulama durdu (s\u00FCr\u00FCm 1.744.274)"),
+      React.createElement("h2", { style: { marginTop: 0, color: "#B85C2E" } }, "Uygulama durdu (s\u00FCr\u00FCm 1.744.283)"),
       React.createElement("p", null, "Bu ekran\u0131n g\u00F6r\u00FCnt\u00FCs\u00FCn\u00FC g\u00F6nderin. Verileriniz diskte duruyor, silinmedi."),
       React.createElement("pre", { style: { background: "#fff", padding: 12, borderRadius: 6, overflow: "auto" } },
         String(h && h.message || h) + "\n\n" + String(h && h.stack || "")),

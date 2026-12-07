@@ -37,6 +37,9 @@ const psql = (db, args) => execFileSync("psql", ["-U", "postgres", "-h", "localh
 const yaz = (...x) => console.log(...x);
 const bekle = (ms) => new Promise((r) => setTimeout(r, ms));
 let gecen = 0, kalan = 0;
+// ÖLÇÜLEMEYEN (283 kapanışı, kullanıcı: "okunamayan kontrol 'geçti' sayılmasın"): istemci stoğu okunamazsa denetim ne geçti ne kaldı —
+// ayrı sayılır, SONUÇ satırında ve özette görünür. Eskiden yalnız "not:" satırı yazılıyor, toplamda hiç görünmüyordu.
+let olculemeyen = 0;
 const SONUC = [];   // özet tablo: [senaryo, adım, durum]
 
 // ── VERİTABANI ──
@@ -129,23 +132,49 @@ function butunluk(db) {
   return { siniflar: sorun, ornek, gece: g.temiz === true && !gs.length ? "temiz" : `KİRLİ ${gs.join(", ") || `temiz=${g.temiz}`}`, geceHam: g };
 }
 
-// İstemcinin yerel stoğu (ekrandaki uygulamanın bildiği hâl) — sunucuyla karşılaştırılır.
+// İstemcinin bildiği stok — sunucuyla karşılaştırılır. NEDEN EKRAN DURUMU (283 kapanışı): eskiden yalnız yerel depo `stok:items` okunuyordu;
+// o anahtar ancak cihaz KENDİSİ stok yazınca dolar (078 fisKesYerelYaz), buluttan gelen stok yalnız ekran durumundadır. Bu yüzden 274
+// koşularında ölçümlerin bir kısmında (G 14/39, 178'siz 9/24, c180 10/24) ve iki cihaz yarışını KAYBEDEN cihazda karşılaştırma atlanıyordu.
+// Önce ekranın React durumundaki stok listesi (useState / useReducer kuyruğu olan kancalar; zc-deri kartını içeren dizi) okunur; birden
+// çok aday farklı değer verirse çelişki ölçülemedi sayılır. Ekran durumu bulunamazsa yerel depo denenir. Hiçbiri yoksa {hata}.
 const istemciStok = async (sayfa) => { if (!sayfa) return null; return sayfa.evaluate(async () => {
+  const top = (st, id) => { const p = st.find((x) => x && x.id === id); return p ? (p.variants || []).reduce((t, x) => t + (Number(x.miktar) || 0), 0) : null; };
+  let hataEkran = "";
+  try {
+    const fiberAnahtari = (el) => Object.keys(el).find((k) => k.startsWith("__reactFiber$") || k.startsWith("__reactContainer$"));
+    let f = null; for (const el of [document.getElementById("root"), ...document.querySelectorAll("body *")]) { const k = el && fiberAnahtari(el); if (k) { f = el[k]; break; } }
+    if (f && f.stateNode && f.stateNode.current) f = f.stateNode.current;
+    while (f && f.return) f = f.return;
+    const adaylar = new Set(); const yigin = [f]; let say = 0;
+    while (yigin.length && say < 300000) { const x = yigin.pop(); say++; if (!x) continue;
+      let h = x.memoizedState, g = 0;
+      while (h && typeof h === "object" && "next" in h && g < 1000) { g++;
+        const v = h.memoizedState; if (h.queue && Array.isArray(v) && v.some((u) => u && u.id === "zc-deri" && Array.isArray(u.variants))) adaylar.add(v);
+        h = h.next; }
+      if (x.child) yigin.push(x.child); if (x.sibling) yigin.push(x.sibling); }
+    const degerler = [...new Set([...adaylar].map((st) => JSON.stringify([top(st, "zc-deri"), top(st, "inc-bot")])))];
+    if (degerler.length === 1) { const [deri, mamul] = JSON.parse(degerler[0]); return { deri, mamul, kaynak: "ekran durumu" }; }
+    hataEkran = degerler.length ? `ekran durumunda çelişkili stok listeleri ${degerler.join(" / ")}` : "ekran durumunda stok listesi yok";
+  } catch (e) { hataEkran = `ekran durumu: ${String(e.message).slice(0, 60)}`; }
   try { const v = await window.storage.get("stok:items"); const st = JSON.parse(v.value);
-    const top = (id) => { const p = st.find((x) => x.id === id); return p ? (p.variants || []).reduce((t, x) => t + (Number(x.miktar) || 0), 0) : null; };
-    return { deri: top("zc-deri"), mamul: top("inc-bot") }; } catch (e) { return { hata: String(e.message).slice(0, 80) }; } }).catch((e) => ({ hata: String(e.message).slice(0, 80) })); };
+    return { deri: top(st, "zc-deri"), mamul: top(st, "inc-bot"), kaynak: "yerel depo" }; }
+  catch (e) { return { hata: `${hataEkran} · yerel depo: ${String(e.message).slice(0, 60)}` }; } }).catch((e) => ({ hata: String(e.message).slice(0, 80) })); };
 
 const r2 = (x) => Math.round(x * 1e6) / 1e6;
 // bek: beklenen değerler (elle hesap). Anahtarlar OLCUM alanlarıyla aynı; yalnız verilenler karşılaştırılır.
 async function olc(db, senaryo, etiket, bek = {}, sayfa = null, notlar = [], atla = {}) {
   const o = (await q(db, OLCUM_SQL))[0];
   const b = butunluk(db);
-  const ist = await istemciStok(sayfa);
+  // sayfa: tek sayfa ya da [{ ad, sayfa }] — iki cihazlı senaryoda HER cihaz ayrı karşılaştırılır (yarışı kim kazanırsa kazansın).
+  const cihazlar = Array.isArray(sayfa) ? sayfa : [{ ad: "", sayfa }];
+  const istler = []; for (const c of cihazlar) istler.push({ ad: c.ad, ist: await istemciStok(c.sayfa) });
+  const istYaz = istler.filter((x) => x.ist).map(({ ad, ist }) => ` │ İSTEMCİ${ad ? " " + ad : ""} ${ist.hata ? `OKUNAMADI ${ist.hata}` : `deri ${ist.deri} mamul ${ist.mamul} (${ist.kaynak})`}`).join("");
   const kalanUretim = r2(o.emir - o.tamam), kalanIht = r2(o.rez - o.rez_tuk);
-  yaz(`  ▸ [${senaryo} · ${etiket}] SİPARİŞ ${o.sip}/plan ${o.plan}/karş ${o.kars} (${o.sip_durum}) │ EMİR ${o.emir_say}×${o.emir} tamam ${o.tamam} ustada ${o.ustada} kalan ${kalanUretim} │ REZ ${o.rez} tük ${o.rez_tuk} kalanİht ${kalanIht} │ DERİ fiz ${o.deri} ayr ${o.deri_ayr} serb ${r2(o.deri - o.deri_ayr)} · MAMUL fiz ${o.mamul} [${o.mamul_beden}] ayr ${o.mamul_ayr} serb ${r2(o.mamul - o.mamul_ayr)} │ HAREKET tük ${o.tuketim} giriş ${o.giris} sevk ${o.sevk} fişsiz ${o.fissiz_stok} eksi ${o.eksi} kırpma ${o.kirpma} │ CARİ işçilik ${o.iscilik} (${o.iscilik_say} satır) müşteri ${o.musteri} (borç ${o.musteri_borc}/alacak ${o.musteri_alacak}) fişsiz ${o.fissiz_cari} │ KASA ${o.kasa} (${o.kasa_say} satır) fişsiz ${o.fissiz_kasa} │ ÇİFT istek ${o.cift_istek} stok ${o.cift_stok} cari ${o.cift_cari} kasa ${o.cift_kasa} │ 175 ${b.siniflar.length ? b.siniflar.join(" ") : "0 sınıf"} · gece ${b.gece}${ist ? ` │ İSTEMCİ deri ${ist.deri} mamul ${ist.mamul}${ist.hata ? " " + ist.hata : ""}` : ""}`);
+  yaz(`  ▸ [${senaryo} · ${etiket}] SİPARİŞ ${o.sip}/plan ${o.plan}/karş ${o.kars} (${o.sip_durum}) │ EMİR ${o.emir_say}×${o.emir} tamam ${o.tamam} ustada ${o.ustada} kalan ${kalanUretim} │ REZ ${o.rez} tük ${o.rez_tuk} kalanİht ${kalanIht} │ DERİ fiz ${o.deri} ayr ${o.deri_ayr} serb ${r2(o.deri - o.deri_ayr)} · MAMUL fiz ${o.mamul} [${o.mamul_beden}] ayr ${o.mamul_ayr} serb ${r2(o.mamul - o.mamul_ayr)} │ HAREKET tük ${o.tuketim} giriş ${o.giris} sevk ${o.sevk} fişsiz ${o.fissiz_stok} eksi ${o.eksi} kırpma ${o.kirpma} │ CARİ işçilik ${o.iscilik} (${o.iscilik_say} satır) müşteri ${o.musteri} (borç ${o.musteri_borc}/alacak ${o.musteri_alacak}) fişsiz ${o.fissiz_cari} │ KASA ${o.kasa} (${o.kasa_say} satır) fişsiz ${o.fissiz_kasa} │ ÇİFT istek ${o.cift_istek} stok ${o.cift_stok} cari ${o.cift_cari} kasa ${o.cift_kasa} │ 175 ${b.siniflar.length ? b.siniflar.join(" ") : "0 sınıf"} · gece ${b.gece}${istYaz}`);
   yaz(`      kalemler: ${o.kalemler} · fişler: ${o.fisler || "yok"}`);
   const sonuc = [];
   const atlanan = [];
+  const olculemedi = [];
   const k_ = (ad, g, e) => { const neden = Object.entries(atla).find(([on]) => ad.includes(on)); if (neden) { atlanan.push(`${ad} = ${JSON.stringify(g)} (beklenmez: ${neden[1]})`); return; }
     const ok = typeof g === "number" && typeof e === "number" ? Math.abs(g - e) < 1e-6 : JSON.stringify(g) === JSON.stringify(e); sonuc.push([ad, ok, g, e]); };
   // BEKLENEN (elle, reçeteden)
@@ -170,15 +199,18 @@ async function olc(db, senaryo, etiket, bek = {}, sayfa = null, notlar = [], atl
   k_("iç: rezervasyon = planlanan × 0,5", o.rez, r2(o.plan * 0.5));
   k_("iç: ayrılmış ≤ fiziksel (serbest ≥ 0)", o.deri - o.deri_ayr >= -1e-9, true);
   k_("175 sınıfları 0 · gece denetimi temiz", [b.siniflar.length, b.gece], [0, "temiz"]);
-  if (ist && ist.hata) notlar = [...notlar, `istemci yerel stoğu okunamadı (${ist.hata}) — karşılaştırılmadı`];
-  if (ist && !ist.hata) k_("istemci yerel stoğu = sunucu (deri, mamul)", [ist.deri, ist.mamul], [o.deri, o.mamul]);
+  for (const { ad, ist } of istler) { const adi = `istemci${ad ? " " + ad : ""} stoğu = sunucu (deri, mamul)`;
+    if (!ist) continue;   // sayfa yok (tarayıcı kapalı adımı) — ölçülecek istemci yok
+    if (ist.hata) olculemedi.push(`${adi}: OKUNAMADI (${ist.hata})`); else k_(adi, [ist.deri, ist.mamul], [o.deri, o.mamul]); }
+  olculemeyen += olculemedi.length;
   const kotu = sonuc.filter((x) => !x[1]);
   gecen += sonuc.length - kotu.length; kalan += kotu.length;
   yaz(`      ${kotu.length ? "✗" : "✓"} ${sonuc.length - kotu.length}/${sonuc.length}${kotu.length ? " — " + kotu.map((x) => `✗ ${x[0]}: görülen ${JSON.stringify(x[2])} · beklenen ${JSON.stringify(x[3])}`).join(" ‖ ") : ""}`);
   if (b.ornek.length) yaz(`      175 örnek satırlar: ${b.ornek.slice(0, 6).join(" ‖ ")}`);
   for (const n of atlanan) yaz(`      — denetlenmedi: ${n}`);
+  for (const n of olculemedi) yaz(`      ? ÖLÇÜLEMEDİ (geçti sayılmadı): ${n}`);
   for (const n of notlar) yaz(`      not: ${n}`);
-  SONUC.push([senaryo, etiket, kotu.length ? `✗ ${kotu.map((x) => x[0].replace(/^(beklenen|iç): /, "")).join("; ")}` : `✓ ${sonuc.length}/${sonuc.length}`]);
+  SONUC.push([senaryo, etiket, (kotu.length ? `✗ ${kotu.map((x) => x[0].replace(/^(beklenen|iç): /, "")).join("; ")}` : `✓ ${sonuc.length}/${sonuc.length}`) + (olculemedi.length ? ` · ? ${olculemedi.length} ölçülemedi` : "")]);
   return { o, b, kotu };
 }
 
@@ -817,7 +849,7 @@ const SENARYO = {
     yaz(`  istekler A: ${dA.iz.join(" | ")}`); yaz(`  istekler B: ${dB.iz.join(" | ")}`);
     yaz(`  A iletileri: ${kisa(await iletiler(A.sayfa), 400)}`); yaz(`  B iletileri: ${kisa(await iletiler(B.sayfa), 400)}`);
     yaz(`  defterler A ${JSON.stringify(await defterler(A.sayfa))} · B ${JSON.stringify(await defterler(B.sayfa))}`);
-    await olc(db, "F", "iki cihaz aynı anda teslim (4 + 4 istendi)", BEK.S3, A.sayfa);
+    await olc(db, "F", "iki cihaz aynı anda teslim (4 + 4 istendi)", BEK.S3, [{ ad: "A", sayfa: A.sayfa }, { ad: "B", sayfa: B.sayfa }]);
     await A.tarayici.close(); await B.tarayici.close(); await A.k.kapat(); await B.k.kapat(); }),
   // 178 GEÇİŞİ (oturum açıkken): G1 kurulur → aynı oturumda teslim · G2 aynısı, ikinci teslimin yanıtı kaybolur · G3 açıkken geri alınır, sonra
   // yeniden kurulur. Şablon 178'siz olmalı (ZINCIR_SABLON=pk174k).
@@ -931,7 +963,7 @@ async function iadeAlis(s, db) {
   }
   yaz("\n══ ÖZET ══");
   for (const [s1, s2, s3] of SONUC) yaz(`  ${s1.padEnd(4)} │ ${s2.padEnd(52)} │ ${s3}`);
-  yaz(`\nSONUÇ: ${gecen} denetim geçti · ${kalan} kaldı`);
+  yaz(`\nSONUÇ: ${gecen} denetim geçti · ${kalan} kaldı · ${olculemeyen} ölçülemedi (geçti sayılmadı)`);
   if (!process.env.ZINCIR_TUT) { const dbs = psql("postgres", ["-Atc", `select datname from pg_database where datname like '${ONEK}%'`]).split("\n").filter(Boolean);
     for (const x of dbs) { try { psql("postgres", ["-qc", `drop database if exists ${x} with (force)`]); } catch (e) { yaz(`  silinemedi: ${x}`); } } }
   process.exit(0);

@@ -341,21 +341,63 @@ async function fisIstekKaydi(istek) {
   if (!Array.isArray(r)) throw new Error("fiş okunamadı");
   return r[0] || null;
 }
-// PARMAK İZİ — aynı işlemin yeniden denemesini tanımak için. Değişkenler dışarıda: `istek`, ISO zaman damgaları, `uid()` biçimli geçici
-// kimlikler (önek-zaman36-rastgele) ve UUID'ler "*" olur; anahtarlar sıralanır. Geri kalan her şey (tür, cari, tutar, kasa, ürün, renk, miktar,
-// kalem / atama / sipariş kimlikleri) aynı olmalı.
-const FIS_UID_DESENI = /^[a-zçğıöşü][a-zçğıöşü0-9]*-[0-9a-z]{7,12}-[0-9a-z]{2,8}$/i;
-const FIS_UUID_DESENI = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+// PARMAK İZİ — aynı işlemin yeniden denemesini tanımak için. Dışarıda kalan yalnız BU GÖNDERİMDE ÜRETİLEN değişkenler: `istek`, ISO zaman
+// damgaları ve geçici kimlikler (`fisGeciciKimlikleri`: hareket satırlarının kendi kimliği, muhasebe bağ belirteci, bu işlemde doğan çekin
+// kimlikleri). Geçici kimlik silinmez, GÖRÜNDÜĞÜ SIRAYA göre "#1", "#2"… olur: kasa satırının hangi cari satırına bağlı olduğu (`esId`,
+// `hareketId`) izde kalır, rastgele değer kalmaz. Anahtarlar sıralanır. KALICI İŞ KİMLİKLERİ (cari, ürün, varyant / renk / ölçü, kasa / banka
+// hesabı, sipariş, kalem, atama, üretim emri, reçete satırı) olduğu gibi izde kalır.
+// Neden değer DESENİYLE değil (7 Aralık, kullanıcı ölçümü — 274): önceki sürüm `uid()` biçimli ve UUID her değeri "*" yapıyordu; cari,
+// hesap, ürün, sipariş kimlikleri de bu biçimde. A müşterisine 100 ₺ tahsilat belirsiz kalmışken B müşterisine 100 ₺ tahsilatın izi AYNI
+// çıkıyor, B'nin kimliği A'nınkiyle değiştiriliyordu → ikinci tahsilat ilk işlemin yeniden denemesi sanılabilirdi. Hangi değerin geçici
+// olduğunu yükün YAPISI söyler (hangi satırın kendi kimliği), değerin biçimi söylemez.
 // `alt` (bağlı kayıtların SON HÂLİ: sipariş kaleminin güncel karşılananı, atamanın sunucudaki satırı…) izde YOK — yalnız sipariş kalemlerinin bu
 // işlemle ARTIŞI (`alt.*.artis`, işlemin kendisi) kalır. Neden (7 Aralık, işleniyor + yanıt kaybı sınaması): yanıtı kaybolan ilk istek sunucuda
 // işlenince başka cihaz güncellemesi o kaydın SONUCUNU (karşılanan +1) bu cihaza getiriyor; açık formda yeniden Kaydet aynı işlemi kuruyor ama
 // `alt` satırları yeni karşılananla geliyordu → iz tutmuyor, yeni kimlik gidiyor, sunucu İKİNCİ fişi yazıyordu. İşlemin kimliğini fiş, stok,
 // cari, kasa satırları ve kalem artışı belirler; bağlı kaydın son hâli değil. (Üretim teslimlerini atama adı — `fis.ek.uretimFisAdi` — ayırır.)
+// Bu gönderimde üretilen geçici kimlikler (saf). Kaynak yükün yapısı: stok / cari satırlarının ve kasa hareketlerinin kendi kimliği (kasa
+// satırının `veri.id`'si dahil), muhasebe bağ belirteci (`muhasebeBagId` — kasa ile cari ayağını eşleyen, işlemde üretilen değer) ve kasa
+// `cekler` girdisinde ÖNCEKİ HÂLDE OLMAYAN kimlikler (yeni çekin kendisi, var olan çeke eklenen yeni hareket). `bagli` (ikinci fiş) aynı kuralla.
+function fisGeciciKimlikleri(yuk) {
+  const k = new Set();
+  const ekle = (v) => { if (v != null && v !== "") k.add(String(v)); };
+  const kimlikleriTopla = (v, kume) => {
+    if (Array.isArray(v)) v.forEach((x) => kimlikleriTopla(x, kume));
+    else if (v && typeof v === "object") Object.keys(v).forEach((a) => { if (a === "id" && v[a] != null) kume.add(String(v[a])); else kimlikleriTopla(v[a], kume); });
+    return kume;
+  };
+  const bagTara = (v) => {
+    if (Array.isArray(v)) v.forEach(bagTara);
+    else if (v && typeof v === "object") Object.keys(v).forEach((a) => { if (a === "muhasebeBagId") ekle(v[a]); else bagTara(v[a]); });
+  };
+  const govde = (y) => {
+    if (!y || typeof y !== "object") return;
+    (((y.stok || {}).satirlar) || []).forEach((r) => { if (r) ekle(r.id); });
+    (((y.cari || {}).satirlar) || []).forEach((r) => { if (r) ekle(r.id); });
+    (((y.kasa || {}).hareketler) || []).forEach((r) => { if (r) { ekle(r.id); if (r.veri) ekle(r.veri.id); } });
+    (((y.kasa || {}).cekler) || []).forEach((c) => {
+      if (!c) return;
+      const onceki = kimlikleriTopla(c.onceki, new Set());
+      if (!onceki.has(String(c.id))) ekle(c.id);
+      kimlikleriTopla(c.veri, new Set()).forEach((x) => { if (!onceki.has(x)) ekle(x); });
+    });
+    bagTara(y.stok); bagTara(y.cari); bagTara(y.kasa);
+  };
+  govde(yuk);
+  if (yuk && yuk.bagli) govde(yuk.bagli);
+  return k;
+}
 function fisParmakIzi(yuk) {
+  const gecici = fisGeciciKimlikleri(yuk);
+  const sira = new Map();   // geçici kimlik → "#n" (ilk görünüş sırası; anahtarlar sıralı gezildiği için belirlenimci)
   const duz = (v) => {
     if (Array.isArray(v)) return v.map(duz);
     if (v && typeof v === "object") { const o = {}; Object.keys(v).sort().forEach((k) => { if (k !== "istek") o[k] = duz(v[k]); }); return o; }
-    if (typeof v === "string" && (/^\d{4}-\d\d-\d\dT\d\d:/.test(v) || FIS_UID_DESENI.test(v) || FIS_UUID_DESENI.test(v))) return "*";
+    if (typeof v === "string" && /^\d{4}-\d\d-\d\dT\d\d:/.test(v)) return "*";
+    if ((typeof v === "string" || typeof v === "number") && gecici.has(String(v))) {
+      if (!sira.has(String(v))) sira.set(String(v), `#${sira.size + 1}`);
+      return sira.get(String(v));
+    }
     return v;
   };
   const yalnizArtis = (alt) => {
