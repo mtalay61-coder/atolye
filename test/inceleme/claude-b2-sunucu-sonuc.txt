@@ -1,0 +1,54 @@
+# claude-b2-yetki-sunucu.js — B2_ONCE_DB (186 yok) ve B2_DB (186 kurulu) yerel kopyalar; JWT + authenticated rolü, ROLLBACK (7 Aralık 2026; yerel, canlı değil)
+  bugün · Satis (siparis/uretim/stok) · Ürünsüz Alış → KABUL
+PASS bugün · Satis · Ürünsüz Alış: true
+  bugün · Satis (siparis/uretim/stok) · Ürünsüz Satış → KABUL
+PASS bugün · Satis · Ürünsüz Satış: true
+  bugün · Satis (siparis/uretim/stok) · Tahsilat (kasa ayaklı) → RET 42501 Bu işlem için yetkiniz yok: kasa hareketi yazma (gereken: muhasebe, fişler, cari modüllerinden birinde kaydetme)
+PASS bugün · Satis · Tahsilat (kasa ayaklı): false
+  bugün · Uretim (uretim/stok/siparis) · Ürünsüz Alış → KABUL
+PASS bugün · Uretim · Ürünsüz Alış: true
+  bugün · Uretim (uretim/stok/siparis) · Ürünsüz Satış → KABUL
+PASS bugün · Uretim · Ürünsüz Satış: true
+  bugün · Uretim (uretim/stok/siparis) · Tahsilat (kasa ayaklı) → RET 42501 Bu işlem için yetkiniz yok: kasa hareketi yazma (gereken: muhasebe, fişler, cari modüllerinden birinde kaydetme)
+PASS bugün · Uretim · Tahsilat (kasa ayaklı): false
+  bugün · Muhasebe (cari/muhasebe/fisler/siparis) · Ürünsüz Alış → KABUL
+PASS bugün · Muhasebe · Ürünsüz Alış: true
+  bugün · Muhasebe (cari/muhasebe/fisler/siparis) · Ürünsüz Satış → KABUL
+PASS bugün · Muhasebe · Ürünsüz Satış: true
+  bugün · Muhasebe (cari/muhasebe/fisler/siparis) · Tahsilat (kasa ayaklı) → KABUL
+PASS bugün · Muhasebe · Tahsilat (kasa ayaklı): true
+  bugün · Stokcu (stok) · Ürünsüz Alış → KABUL
+PASS bugün · Stokcu · Ürünsüz Alış: true
+  bugün · Stokcu (stok) · Ürünsüz Satış → KABUL
+PASS bugün · Stokcu · Ürünsüz Satış: true
+  bugün · Stokcu (stok) · Tahsilat (kasa ayaklı) → RET 42501 Bu işlem için yetkiniz yok: kasa hareketi yazma (gereken: muhasebe, fişler, cari modüllerinden birinde kaydetme)
+PASS bugün · Stokcu · Tahsilat (kasa ayaklı): false
+  186 kurulu · Satis (siparis/uretim/stok) · Ürünsüz Alış → RET 42501 Bu işlem için yetkiniz yok: siparişe bağlı olmayan Alış fişi cari bakiyesi yazar (gereken: muhasebe, fişler, cari modüllerinden birinde kaydetme). Hiç
+PASS 186 · Satis · Ürünsüz Alış: false
+PASS 186 · Satis · Ürünsüz Alış: ret 42501, gerekeni söylüyor: true
+  186 kurulu · Satis (siparis/uretim/stok) · Ürünsüz Satış → KABUL
+PASS 186 · Satis · Ürünsüz Satış: true
+  186 kurulu · Satis (siparis/uretim/stok) · Tahsilat (kasa ayaklı) → RET 42501 Bu işlem için yetkiniz yok: kasa hareketi yazma (gereken: muhasebe, fişler, cari modüllerinden birinde kaydetme)
+PASS 186 · Satis · Tahsilat (kasa ayaklı): false
+  186 kurulu · Uretim (uretim/stok/siparis) · Ürünsüz Alış → RET 42501 Bu işlem için yetkiniz yok: siparişe bağlı olmayan Alış fişi cari bakiyesi yazar (gereken: muhasebe, fişler, cari modüllerinden birinde kaydetme). Hiç
+PASS 186 · Uretim · Ürünsüz Alış: false
+PASS 186 · Uretim · Ürünsüz Alış: ret 42501, gerekeni söylüyor: true
+  186 kurulu · Uretim (uretim/stok/siparis) · Ürünsüz Satış → KABUL
+PASS 186 · Uretim · Ürünsüz Satış: true
+  186 kurulu · Uretim (uretim/stok/siparis) · Tahsilat (kasa ayaklı) → RET 42501 Bu işlem için yetkiniz yok: kasa hareketi yazma (gereken: muhasebe, fişler, cari modüllerinden birinde kaydetme)
+PASS 186 · Uretim · Tahsilat (kasa ayaklı): false
+  186 kurulu · Muhasebe (cari/muhasebe/fisler/siparis) · Ürünsüz Alış → KABUL
+PASS 186 · Muhasebe · Ürünsüz Alış: true
+  186 kurulu · Muhasebe (cari/muhasebe/fisler/siparis) · Ürünsüz Satış → KABUL
+PASS 186 · Muhasebe · Ürünsüz Satış: true
+  186 kurulu · Muhasebe (cari/muhasebe/fisler/siparis) · Tahsilat (kasa ayaklı) → KABUL
+PASS 186 · Muhasebe · Tahsilat (kasa ayaklı): true
+  186 kurulu · Stokcu (stok) · Ürünsüz Alış → RET 42501 Bu işlem için yetkiniz yok: siparişe bağlı olmayan Alış fişi cari bakiyesi yazar (gereken: muhasebe, fişler, cari modüllerinden birinde kaydetme). Hiç
+PASS 186 · Stokcu · Ürünsüz Alış: false
+PASS 186 · Stokcu · Ürünsüz Alış: ret 42501, gerekeni söylüyor: true
+  186 kurulu · Stokcu (stok) · Ürünsüz Satış → RET 42501 Bu işlem için yetkiniz yok: siparişe bağlı olmayan Satış fişi cari bakiyesi yazar (gereken: muhasebe, fişler, cari, sipariş modüllerinden birinde kayd
+PASS 186 · Stokcu · Ürünsüz Satış: false
+PASS 186 · Stokcu · Ürünsüz Satış: ret 42501, gerekeni söylüyor: true
+  186 kurulu · Stokcu (stok) · Tahsilat (kasa ayaklı) → RET 42501 Bu işlem için yetkiniz yok: kasa hareketi yazma (gereken: muhasebe, fişler, cari modüllerinden birinde kaydetme)
+PASS 186 · Stokcu · Tahsilat (kasa ayaklı): false
+TOTAL 28 PASS 0 FAIL

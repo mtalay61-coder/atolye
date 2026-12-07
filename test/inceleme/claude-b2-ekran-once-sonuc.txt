@@ -1,0 +1,41 @@
+# claude-b2-yetki-ekran.js — ONERI=0 (bugünkü sunucu), şablon codex_four_template, istemci 1.744.265 (7 Aralık 2026; yerel, canlı değil)
+PASS 186 tetiği yok: 0
+Planlama · plan 6: 2 beden kutusu dolduruldu (6/0), Onayla
+Uretim · İşi Ver 6: İşi Ver tıklandı
+Uretim · üretim teslimi 4: Teslim Al tıklandı
+  ileti: ÜRT-261207001 · 6 adetlik atama teslim alındı (ZC Deri -3 metre [elle verilen 3]) — bu kısım mamul stoğa eklendi — 2 çift ustada kaldı; aynı ustada açık iş olarak duruyor, sonra teslim alınabilir. — rezervasyon kapandı: 
+ÖLÇÜLDÜ Uretim · üretim teslimi 4 · yeni fiş / müşteri bakiyesi farkı: [["Üretim"],0]
+PASS Uretim · üretim teslimi 4: KABUL — tam bir Üretim fişi: ["Üretim"]
+PASS Uretim · üretim teslimi 4 · bütünlük: [0,0,0,0,0,0,0,0]
+Satis · sevk 1 (siparişe bağlı satış): fiş eklenince kutular [40=10 41=6] toplam 16 çift → girildi 40=1, 41 çıkar (×): true → kutular [40=1] · ekranda toplam "1 çift" · sayaç "1 kalem"
+  ileti: Başka cihazdan güncellendi: Üretim, Stok, Cariler, Rezervasyonlar ‖ SAT-9001: 16 fişe eklendi (siparişe bağlı) ‖ Satış fişi kaydedildi — SF-261207001 · 1 kalem · 100 ₺
+ÖLÇÜLDÜ Satis · sevk 1 (siparişe bağlı satış) · yeni fiş / müşteri bakiyesi farkı: [["Satış"],100]
+PASS Satis · sevk 1 (siparişe bağlı satış): KABUL — tam bir Satış fişi: ["Satış"]
+PASS Satis · sevk 1 (siparişe bağlı satış) · bütünlük: [0,0,0,0,0,0,0,0]
+Satis · müşteri kartından Alış (iade): Alış fişi Kaydet (1 satır)
+  ileti: 1 kalem eklendi ‖ Alış fişi kaydedildi — AF-261207001 · 1 kalem · 100 ₺
+ÖLÇÜLDÜ Satis · müşteri kartından Alış (iade) · yeni fiş / müşteri bakiyesi farkı: [["Alış"],-100]
+PASS Satis · müşteri kartından Alış (iade): KABUL — tam bir Alış fişi: ["Alış"]
+PASS Satis · müşteri kartından Alış (iade) · bütünlük: [0,0,0,0,0,0,0,0]
+Uretim · müşteri kartından Alış (iade): Alış fişi Kaydet (1 satır)
+  ileti: 1 kalem eklendi ‖ Alış fişi kaydedildi — AF-261207002 · 1 kalem · 100 ₺
+ÖLÇÜLDÜ Uretim · müşteri kartından Alış (iade) · yeni fiş / müşteri bakiyesi farkı: [["Alış"],-100]
+PASS Uretim · müşteri kartından Alış (iade): KABUL — tam bir Alış fişi: ["Alış"]
+PASS Uretim · müşteri kartından Alış (iade) · bütünlük: [0,0,0,0,0,0,0,0]
+Muhasebe · müşteri kartından Alış (iade): Alış fişi Kaydet (1 satır)
+  ileti: 1 kalem eklendi ‖ Alış fişi kaydedildi — AF-261207003 · 1 kalem · 100 ₺ Geri al
+ÖLÇÜLDÜ Muhasebe · müşteri kartından Alış (iade) · yeni fiş / müşteri bakiyesi farkı: [["Alış"],-100]
+PASS Muhasebe · müşteri kartından Alış (iade): KABUL — tam bir Alış fişi: ["Alış"]
+PASS Muhasebe · müşteri kartından Alış (iade) · bütünlük: [0,0,0,0,0,0,0,0]
+Stokcu · müşteri kartından Satış: Satış fişi Kaydet (1 satır)
+  ileti: 1 kalem eklendi ‖ Satış fişi kaydedildi — SF-261207002 · 1 kalem · 100 ₺
+ÖLÇÜLDÜ Stokcu · müşteri kartından Satış · yeni fiş / müşteri bakiyesi farkı: [["Satış"],100]
+PASS Stokcu · müşteri kartından Satış: KABUL — tam bir Satış fişi: ["Satış"]
+PASS Stokcu · müşteri kartından Satış · bütünlük: [0,0,0,0,0,0,0,0]
+Satis · müşteri kartından Satış: Satış fişi Kaydet (1 satır)
+  ileti: 1 kalem eklendi ‖ Satış fişi kaydedildi — SF-261207003 · 1 kalem · 100 ₺
+ÖLÇÜLDÜ Satis · müşteri kartından Satış · yeni fiş / müşteri bakiyesi farkı: [["Satış"],100]
+PASS Satis · müşteri kartından Satış: KABUL — tam bir Satış fişi: ["Satış"]
+PASS Satis · müşteri kartından Satış · bütünlük: [0,0,0,0,0,0,0,0]
+ÖLÇÜLDÜ son fiş listesi (tür): ["Sayım","Üretim","Satış","Alış","Alış","Alış","Satış","Satış"]
+TOTAL 15 PASS 0 FAIL
