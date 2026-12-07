@@ -2,6 +2,10 @@
 
 > **GÜNCELLEME (6 Aralık gece):** canlıya geçiş sırası artık `185-CANLI-GECIS-PLANI.md`. 163 kullanıcı beyanına göre kuruldu (`184` ile salt okur doğrulanacak). §5'teki 4.2–4.8 aynen geçerli, yalnız 174 (önceki adım 3) 247 yayınından SONRA ve kapıdan ÖNCE yer alır; 247 öncesi geri dönüş 248 değil **254** (186 kodu; 248 de 174 ister).
 
+> **GÜNCELLEME (7 Aralık, on sekizinci düzen) — 256 TERK, aday 1.744.265 / geri dönüş 1.744.266 / derin 1.744.272 (`167`).** Dört kullanıcı
+> doğrulamasının B1 bulgusu (yanıt kaybında kesin "hiçbir değişiklik yapılmadı") istemcide düzeltildi; 178 / 180 dosyaları değişmedi. Aşağıda
+> "247" ya da "256" geçen adımlar 265 ile okunur (kapı `'1.744.265'`); geçerli sha'lar ve sıra `185`'tedir.
+
 > **GÜNCELLEME (6 Aralık, on yedinci düzen) — 247 TERK, aday 1.744.256 / geri dönüş 1.744.257 / derin 1.744.263 (`167`).** Yayın öncesi üç madde
 > (178 kurulurken Geri Al + yanıt kaybı; iç işlevden 42883; çok fişli geç tamamlama) hedefli testlerle doğrulanmış hata çıktı ve düzeltildi —
 > kanıt ve tablo `185` §9 (G5–G8, M2, M3). Aşağıdaki "(sınanmadı)" notları (178 kurulurken yanıt kaybı) artık G6 ile sınandı. Bu raporun 247
@@ -33,7 +37,7 @@ sürüm kapısına takılan bekleyen kayıt güncellemeden sonra kendiliğinden 
 | `180-cari-tutar-denetimi-uygula.sql` | `230765f9e01f0924b60b3fd809dd34eaf706ba542532f9579c3d2f23b6834cad` |
 | `180-cari-tutar-denetimi-geri-al.sql` | `59e9421dfbf55b442765d7bd399a192d3e823ecb257abf69724b4f2eb4d20a2a` |
 | `180-cari-tutar-siniflama-salt-okur.sql` | `baf11263e9d33ee6c2f025a77e9551a309c4d0d83e87be3b38b500863083cf95` |
-| `181-yayin-oncesi-cihaz-kapi-salt-okur.sql` | `6e9fdc71f83ceab0aad15bf095b04e719c15f2fbde63bdfd14af51f37eb4ecf9` |
+| `181-yayin-oncesi-cihaz-kapi-salt-okur.sql` | `735d8f4888daf7ea4904b794ecb02f53b431c651e9227ea4183198411b6e8b3f` (7 Aralık; yalnız yorumdaki eşik metni değişti, sorgu aynı) |
 | `183-178-sonrasi-rez-iz-salt-okur.sql` (yalnız açıklama güncellendi) | `0862166bfde1432b623d14bccb9dbac711b76a3602acd63f90e89873e3d97378` |
 
 Kurulum anında her dosyanın sha256'sı bu tabloyla karşılaştırılır; farklıysa kurulmaz. 163 / 164 / 171 / 174 / 179 / 180 / 181 bu

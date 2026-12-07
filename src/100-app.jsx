@@ -848,6 +848,16 @@ function AtolyeUygulamasi() {
     const toplam = secenek && secenek.geriAl ? Math.max(sure, 9000) : sure;
     toastZamanlayici.current = setTimeout(() => { setToast(null); setToastGeriAl(null); toastZamanlayici.current = null; }, toplam);
   }, []);
+  // SONUCU BELİRSİZ FİŞLERİN SONRADAN DOĞRULANMASI (1.744.265, B1 — 078 `belirsizFisleriDenetle`): yanıtı gelmeyen ve o an sunucudan da
+  // okunamayan fiş, bağlantı gelince ve dakikada bir aynı işlem kimliğiyle sorulur; sonuç (kayıtlı → fiş no, ya da ulaşmamış → yeniden
+  // girilebilir) kullanıcıya bildirilir. Açılışta da bir kez (önceki oturumdan kalan girdi). Ağ yoksa / liste boşsa hiçbir istek gitmez.
+  useEffect(() => {
+    const tur = () => { belirsizFisleriDenetle((m) => showToast(m)).catch(() => {}); };
+    const ilk = setTimeout(tur, 5000);
+    const dongu = setInterval(tur, typeof window !== "undefined" && window.__fisDogrulamaTurMs ? window.__fisDogrulamaTurMs : 60000);
+    window.addEventListener("online", tur);
+    return () => { clearTimeout(ilk); clearInterval(dongu); window.removeEventListener("online", tur); };
+  }, [showToast]);
   // Yazma katmanının kural reddini (yukarıda `__supabaseHataBildir`) bildirime taşıyan köprü: showToast orada henüz tanımlı değil.
   useEffect(() => { window.__kuralReddiGoster = (metin) => showToast(metin); return () => { delete window.__kuralReddiGoster; }; }, [showToast]);
   // KAYIT SEÇME PENCERESİ (v1.744.55, 045 `kimlikKaydiSec`): aynı adda birden çok renk / ölçü kaydı varken hangisi olduğu kullanıcıya
@@ -1835,7 +1845,9 @@ function AtolyeUygulamasi() {
     try {
       r = await fisKesGonder(h.yuk);
     } catch (e) {
-      showToast(`${hataEtiketi || "Fiş"} kaydedilemedi — hiçbir değişiklik yapılmadı (${String((e && e.message) || e).slice(0, 160)})`);
+      // B1 (1.744.265): metin 078 `fisKayitHataMetni` — sunucu reddi "hiçbir değişiklik yapılmadı"; yanıtsız istek işlem kimliğiyle doğrulanır, sonuç
+      // belirsizse "Sonuç doğrulanamadı; yeniden kayıt girmeyin", ulaşmadıysa "kaydedilmedi (doğrulandı)".
+      showToast(fisKayitHataMetni(hataEtiketi || "Fiş", e));
       gunlukYaz(`${hataEtiketi || "Stok fişi"} kaydedilemedi: ${String((e && e.message) || e).slice(0, 200)}`, "stok", { tur: fis.tur });
       return null;
     } finally {
@@ -3998,7 +4010,9 @@ function AtolyeUygulamasi() {
     try {
       r = await fisKesGonder(h.yuk);
     } catch (e) {
-      showToast(`${hataEtiketi || "Kayıt"} kaydedilemedi — hiçbir değişiklik yapılmadı (${String((e && e.message) || e).slice(0, 160)})`);
+      // B1 (1.744.265): metin 078 `fisKayitHataMetni` — sunucu reddi "hiçbir değişiklik yapılmadı"; yanıtsız istek işlem kimliğiyle doğrulanır, sonuç
+      // belirsizse "Sonuç doğrulanamadı; yeniden kayıt girmeyin", ulaşmadıysa "kaydedilmedi (doğrulandı)".
+      showToast(fisKayitHataMetni(hataEtiketi || "Kayıt", e));
       gunlukYaz(`${hataEtiketi || "Para fişi"} kaydedilemedi: ${String((e && e.message) || e).slice(0, 200)}`, "cari", { cariId, tur: fis && fis.tur });
       return null;
     } finally {

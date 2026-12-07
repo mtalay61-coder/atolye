@@ -39,6 +39,8 @@ async function senaryo(db, kip) {
   };
   await s.route(/\/rest\/v1\/rpc\/fis_kes$/, kes);
   console.log(`Muhasebe · tahsilat 50 (ağ sorunu): ${await H.tahsilat(s, 50)}`);
+  // Sonuç iletisi beklenir (265: istemcinin yazma denemeleri 0,7 + 1,5 + 3 sn, ardından işlem kimliğiyle doğrulama); en çok 40 sn.
+  for (let i = 0; i < 40 && !/kaydedilemedi|kaydedilmedi|KAYDEDİLDİ|doğrulanamadı/.test(await H.iletiler(s)); i++) await s.waitForTimeout(1000);
   const ileti = await H.iletiler(s);
   console.log(`  ileti: ${ileti.slice(0, 500)}`);
   olc(`${kip}: düşüşten sonra istemci defterleri`, await H.defterler(s));
@@ -51,7 +53,10 @@ async function senaryo(db, kip) {
     // İLETİ DÜRÜSTLÜĞÜ: istek sunucuda işlendi, yanıt gelmedi — istemci sonucu BİLEMEZ. "hiçbir değişiklik yapılmadı" kesin hükmü burada
     // yanlış; kullanıcı buna güvenip yeniden girerse (yeni istek kimliği) ikinci tahsilat oluşur. 100-app `paraFisiKes` / `stokFisiKes`,
     // 089, 079, 081 aynı metni ağ hatasında da veriyor (main 186'da da aynı). Beklenti iş kuralından: belirsiz sonuç belirsiz söylenmeli.
+    // 1.744.256'da FAIL (B1); 1.744.265 düzeltmesi (078 `fisKesGonder`): yanıtsız istek aynı işlem kimliğiyle sunucudan okunur. Bu akışta okuma
+    // geçer (kayıt VAR) ama yeniden gönderim de düşer (bağlantı hâlâ kopuk) → ileti "sunucuda KAYDEDİLDİ — yeniden girmeyin" (078 sunucudaVar).
     check("yanıt kaybı: ekran 'hiçbir değişiklik yapılmadı' DEMİYOR (sunucuda kaydedildi)", /kaydedilemedi — hiçbir değişiklik yapılmadı/.test(ileti), false);
+    check("yanıt kaybı (265): ekran kaydın sunucuda olduğunu ve yeniden girilmemesini söylüyor", /sunucuda KAYDEDİLDİ — yeniden girmeyin|Sonuç doğrulanamadı; yeniden kayıt girmeyin/.test(ileti), true);
   }
   await s.unroute(/\/rest\/v1\/rpc\/fis_kes$/, kes);
   await H.yenileHazir(s);

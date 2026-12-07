@@ -174,10 +174,13 @@ const araProsesSunucuyaKes = useCallback(async ({ hazirliklar, siparis, anahtar,
     }
   } catch (e) {
     const geriAlinamayan = [];
+    // B1 (1.744.265): son fiş sunucuda VAR ama yanıtı alınamadıysa (078 `sunucudaVar`) o da geri alınır — numarası doğrulamadan biliniyor.
+    if (e && typeof e.sunucudaVar === "string") yazilan.push({ no: e.sunucudaVar, h: null });
     for (const y of yazilan) {
       try { await fisIptalGonder(y.no, "İş verme kaydedilemedi — ara proses fişi geri alındı"); } catch (e2) { geriAlinamayan.push(y.no); }
     }
-    showToast(`İş verilemedi — hiçbir değişiklik yapılmadı (${String((e && e.message) || e).slice(0, 160)})`
+    // Sonucu belirsiz fiş (078 `sonucBelirsiz`) geri alınamaz — numarası yok; metin "Sonuç doğrulanamadı; yeniden kayıt girmeyin" der.
+    showToast((e && e.sonucBelirsiz ? fisKayitHataMetni("İş verme", e) : `İş verilemedi — hiçbir değişiklik yapılmadı (${String((e && e.message) || e).slice(0, 160)})`)
       + (geriAlinamayan.length ? ` ⚠ ${geriAlinamayan.join(", ")} fişi sunucuda kaldı, iptal edilemedi — Fiş Defteri'nden kontrol edin` : ""));
     gunlukYaz(`İş verme kaydedilemedi (${siparis.siparisNo}): ${String((e && e.message) || e).slice(0, 200)}`, "uretim",
       { uretimId: siparis.id, yazilipIptalEdilen: yazilan.map((y) => y.no), iptalEdilemeyen: geriAlinamayan });

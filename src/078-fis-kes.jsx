@@ -292,7 +292,136 @@ function rezSunucuTabaniniKur(liste, satirlar) {
   if (kayitlar.length) fisKesTabaniKur("stok_rezervasyonlari", [], kayitlar);
   (Array.isArray(satirlar) ? satirlar : []).forEach((s) => { if (s && s.id != null && s.surum != null) kayitSurumunuYukle("stok_rezervasyonlari", s.id, s.surum); });
 }
+// ================= SONUCU BELİRSİZ FİŞ — İŞLEM KİMLİĞİYLE DOĞRULAMA (1.744.265, B1) =================
+// Kullanıcı (7 Aralık): "Yanıt kaybolduğunda 'hiçbir değişiklik yapılmadı' deme. 'Sonuç doğrulanamadı; yeniden kayıt girmeyin' uyarısı
+// göster ve mümkünse aynı işlem kimliğiyle sunucudan sonucu doğrula. Sunucuya ulaşmayan istek ile işlenip yanıtı kaybolan isteği ayır."
+// ÖLÇÜLEN (claude-dort-tahsilat-kesinti B, 1.744.256 ve yayındaki 186): istek sunucuda işlendi, yanıt düştü; ekran "Tahsilat kaydedilemedi —
+// hiçbir değişiklik yapılmadı" dedi. Kullanıcı buna güvenip yeniden girerse YENİ istek kimliği gider → ikinci tahsilat.
+// İKİ HATA SINIFI:
+//   • Sunucu YANIT VERDİ (4xx / kodlu 5xx): `fis_kes` tek veritabanı işlemi — ret = hiçbir şey yazılmadı. Eski ileti DOĞRU, aynen kalır.
+//   • Yanıt YOK (030 `agHatasi`: bağlantı koptu / yeniden denemeler tükendi) ya da ağ geçidi yanıtı (030 `agGecidi`: kodsuz 5xx): tarayıcı
+//     isteğin sunucuya ulaşıp ulaşmadığını BİLEMEZ (ikisi de "Failed to fetch"). Sonuç sunucudan, fişin istek kimliğiyle sorulur
+//     (`stk_fis.istek` benzersiz — `stk_fis_istek` indeksi; aynı okuma 079 rezervasyon çözümlemesinde var):
+//       – fiş VAR  → istek sunucuda işlenmiş, yanıtı kaybolmuş. AYNI yük aynı kimlikle yeniden gönderilir: `fis_kes` / `fis_kes_rez` ikinci
+//                    çağrıda yazmaz, aynı fişi `zatenVar` ile döndürür (rezervasyon farkı da yeniden uygulanmaz — 178 `rezZatenUygulandi`).
+//                    Çağıran normal başarı yolundan devam eder (ekran + yerel kopya). Yanıtta `dogrulandi: true` → çağıran "bağlantı koptu,
+//                    kayıt sunucuda doğrulandı" der. Yeniden gönderimin yanıtı da düşerse: `sunucudaVar` hatası (fiş no ile) — "kaydedildi,
+//                    yeniden girmeyin, ekran yenilenince görünür".
+//       – fiş YOK  → iki okumayla (arada bekleme: yolda / işlenmekte olan isteğe süre) → `ulasmadi` hatası: "sunucuya ulaşmadı, kaydedilmedi
+//                    (doğrulandı)". SINIR: iki okumadan da uzun süren bir sunucu işlemi (ağ geçidi zaman aşımında veritabanının sürmesi)
+//                    sonradan tamamlanabilir; bu yüzden girdi sonradan doğrulama defterine de yazılır ve bağlantı / zaman turunda yeniden
+//                    sorulur — "ulaşmadı" sonradan "kayıtlı"ya dönerse kullanıcıya bildirilir.
+//       – okunamadı → `sonucBelirsiz` hatası: "Sonuç doğrulanamadı; yeniden kayıt girmeyin". Girdi sonradan doğrulama defterine yazılır
+//                    (`FIS_DOGRULAMA_ANAHTAR`); bağlantı gelince / dakikada bir (100 `belirsizFisleriDenetle`) aynı kimlikle sorulur ve sonuç
+//                    bildirilir: kayıtlı (fiş no — yeniden girmeyin) ya da sunucuya ulaşmamış (şimdi yeniden girilebilir).
+// YENİDEN GÖNDERME YALNIZ FİŞ VARKEN: yok ya da bilinmiyorken istemci yükü kendiliğinden yeniden GÖNDERMEZ — kayıt kararı kullanıcınındır;
+// "ulaşmadı" kesinleştiyse yeniden girebilir, "belirsiz"ken giremeyeceğini bilir.
+const FIS_DOGRULAMA_ANAHTAR = "fis:dogrulanacak";
+function fisSonucuBelirsizMi(e) { return !!(e && (e.agHatasi || e.agGecidi)); }
+function fisDogrulamaBekleme() {
+  const w = typeof window !== "undefined" ? window : {};
+  return Array.isArray(w.__fisDogrulamaMs) ? w.__fisDogrulamaMs : [1500, 3000];   // sınamalar kısaltır
+}
+async function fisIstekKaydi(istek) {
+  const r = await supabaseIstek(`stk_fis?istek=eq.${encodeURIComponent(istek)}&select=id,iptal`);
+  if (!Array.isArray(r)) throw new Error("fiş okunamadı");
+  return r[0] || null;
+}
+function fisDogrulamalariOku() {
+  try { const d = JSON.parse(window.localStorage.getItem(FIS_DOGRULAMA_ANAHTAR) || "[]"); return Array.isArray(d) ? d : []; } catch (e) { return []; }
+}
+function fisDogrulamaYaz(liste) {
+  try { window.localStorage.setItem(FIS_DOGRULAMA_ANAHTAR, JSON.stringify(liste.slice(-50))); } catch (e) { /* depo yoksa bildirim de yok */ }
+}
+function fisDogrulamaEkle(g) {
+  const liste = fisDogrulamalariOku().filter((x) => x && x.istek !== g.istek);
+  fisDogrulamaYaz([...liste, { ...g, zaman: Date.now() }]);
+}
+function fisDogrulamaSil(istek) { fisDogrulamaYaz(fisDogrulamalariOku().filter((x) => x && x.istek !== istek)); }
+function fisIslemEtiketi(yuk) {
+  const f = (yuk && yuk.fis) || {};
+  return [f.tur, f.cariUnvan || f.cariAd || "", f.tutar != null ? `${f.tutar} ${f.paraBirimi || ""}`.trim() : ""].filter(Boolean).join(" · ") || "fiş";
+}
+// Sonuç belirsiz / ulaşmadı / sunucuda var — hepsinde `e.message` kullanıcıya gösterilecek TAM metindir (çağıran olduğu gibi gösterir).
+function fisSonucHatasi(tur, istek, mesaj, ek) {
+  const e = new Error(mesaj);
+  e.fisSonucu = tur; e.istek = istek;
+  if (tur === "belirsiz") e.sonucBelirsiz = true;
+  if (tur === "ulasmadi") e.ulasmadi = true;
+  if (tur === "var") e.sunucudaVar = (ek && ek.fisNo) || true;
+  return e;
+}
+// ÇAĞIRANIN İLETİSİ — dört yol (tahsilat / para fişi, stok fişi, cari fişi, üretim teslimi, sipariş teslimi) ve İşi Ver aynı metni kullanır.
+// `etiket` "Tahsilat", "Teslim", "Fiş"… Kesin ret (sunucu yanıt verdi): eski metin — doğru, çünkü işlem geri alındı.
+function fisKayitHataMetni(etiket, e) {
+  const ham = String((e && e.message) || e).slice(0, 160);
+  if (e && e.sonucBelirsiz) return `${etiket}: Sonuç doğrulanamadı; yeniden kayıt girmeyin. ${ham}`;
+  if (e && e.sunucudaVar) return `${etiket} sunucuda KAYDEDİLDİ — yeniden girmeyin. ${ham}`;
+  if (e && e.ulasmadi) return `${etiket} kaydedilmedi — istek sunucuya ulaşmadı (sunucuda doğrulandı). ${ham}`;
+  return `${etiket} kaydedilemedi — hiçbir değişiklik yapılmadı (${ham})`;
+}
+async function fisSonucunuDogrula(yuk, rezSecenek, hata) {
+  const istek = yuk.istek;
+  const etiket = fisIslemEtiketi(yuk);
+  const bekle = fisDogrulamaBekleme();
+  let kayit, okundu = false;
+  for (let i = 0; i < bekle.length; i++) {
+    await new Promise((r) => setTimeout(r, bekle[i]));
+    try { kayit = await fisIstekKaydi(istek); okundu = true; } catch (e) { okundu = false; kayit = null; break; }
+    if (kayit) break;
+  }
+  if (!okundu) {
+    fisDogrulamaEkle({ istek, etiket });
+    throw fisSonucHatasi("belirsiz", istek, `Bağlantı koptu, sunucu yanıtı gelmedi ve sonuç sunucudan okunamadı. Bağlantı gelince bu işlem `
+      + `kimliğiyle kontrol edilip sonuç bildirilecek. (${String((hata && hata.message) || hata).slice(0, 100)})`);
+  }
+  if (!kayit) {
+    fisDogrulamaEkle({ istek, etiket, ulasmadi: true });
+    throw fisSonucHatasi("ulasmadi", istek, "Bu işlem kimliğiyle sunucuda kayıt yok; yeniden girebilirsiniz.");
+  }
+  // Fiş var: işlenmiş, yanıtı kaybolmuş. Aynı kimlikle yeniden gönderim yazmaz, aynı fişi döndürür (zatenVar).
+  let r;
+  try { r = await fisKesGonderTek(yuk, rezSecenek); }
+  catch (e) {
+    fisDogrulamaSil(istek);
+    throw fisSonucHatasi("var", istek, `Fiş ${kayit.id} sunucuda var ama ayrıntısı alınamadı; ekran yenilenince görünür.`, { fisNo: kayit.id });
+  }
+  fisDogrulamaSil(istek);
+  gunlukYaz(`Bağlantı koptu — ${etiket} sunucuda doğrulandı (${r.fisNo}, aynı işlem kimliği)`, "fis", { fisNo: r.fisNo, istek });
+  return { ...r, dogrulandi: true };
+}
+// SONRADAN DOĞRULAMA TURU — 100 bağlantı gelince ve dakikada bir çağırır. `bildir(metin)` kullanıcı iletisi. Okunamayan girdi kalır.
+// "ulaşmadı" girdisi 10 dakika daha izlenir (uzun süren sunucu işlemi sonradan tamamlandıysa bildirilir), sonra sessizce silinir.
+let _fisDogrulamaSuruyor = false;
+async function belirsizFisleriDenetle(bildir) {
+  if (_fisDogrulamaSuruyor || !supabaseAcikMi()) return;
+  const liste = fisDogrulamalariOku();
+  if (!liste.length) return;
+  _fisDogrulamaSuruyor = true;
+  try {
+    for (const g of liste) {
+      let kayit;
+      try { kayit = await fisIstekKaydi(g.istek); } catch (e) { continue; }
+      if (kayit) {
+        fisDogrulamaSil(g.istek);
+        bildir(`Bağlantı kopmadan önce gönderilen işlem sunucuda KAYITLI: ${g.etiket} → fiş ${kayit.id}${kayit.iptal ? " (iptal edilmiş)" : ""}. Yeniden girmeyin.`);
+        gunlukYaz(`Sonuç doğrulandı: ${g.etiket} sunucuda kayıtlı (${kayit.id})`, "fis", { fisNo: kayit.id, istek: g.istek });
+      } else if (!g.ulasmadi) {
+        fisDogrulamaSil(g.istek);
+        bildir(`Bağlantı kopmadan önce gönderilen işlem sunucuya ULAŞMAMIŞ, kaydedilmedi: ${g.etiket}. Şimdi yeniden girebilirsiniz.`);
+        gunlukYaz(`Sonuç doğrulandı: ${g.etiket} sunucuya ulaşmamış`, "fis", { istek: g.istek });
+      } else if (Date.now() - (g.zaman || 0) > 10 * 60000) fisDogrulamaSil(g.istek);
+    }
+  } finally { _fisDogrulamaSuruyor = false; }
+}
 async function fisKesGonder(yuk, rezSecenek) {
+  try { return await fisKesGonderTek(yuk, rezSecenek); }
+  catch (e) {
+    if (!fisSonucuBelirsizMi(e) || !yuk || !yuk.istek) throw e;
+    return fisSonucunuDogrula(yuk, rezSecenek, e);
+  }
+}
+async function fisKesGonderTek(yuk, rezSecenek) {
   // KİMLİK KAPISI (v1.744.55): yeni varyant açacak bir satırın kimliği belirsiz / okunamıyor / pasifse fiş HİÇ gönderilmez.
   const stokSatirlari = (y) => [...((((y || {}).stok || {}).satirlar) || []), ...(((((y || {}).bagli || {}).stok || {}).satirlar) || [])];
   const hatali = stokSatirlari(yuk).find((s) => s && s._kimlikHatasi);

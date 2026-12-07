@@ -8,6 +8,13 @@ geçmesine dayanarak 'canlı tamamlandı' deme. Ambalaj ve diğer yeni işler bu
 Bu belge 167 (sürüm tablosu) ve 182'yi (karar raporu) DEĞİŞTİRMEZ; ikisini canlının bugünkü durumuna göre TEK sıraya indirir.
 Çelişki olursa sha256 ve sıra için bu belge geçerlidir.
 
+> **GÜNCELLEME (7 Aralık, on sekizinci düzen — `167`).** Dört kullanıcı doğrulamasının B1 bulgusu (yanıt kaybında ekranın kesin
+> "hiçbir değişiklik yapılmadı" demesi) yayın öncesinde düzeltildi → **aday 1.744.265**, geri dönüş **1.744.266** (221 kodu), derin
+> **1.744.272** (186 kodu); 256 / 257 / 263 **terk** (dalda `git rm`, Pages'e çıkmaz). Bu belgedeki bütün adımlar 265 / 266 / 272 ile
+> güncellendi: adım 1 `surum.json` → 265, adım 3 kapı `'1.744.265'`, 181 eşiği `'1.744.265'`. 178 dosyası DEĞİŞMEDİ (sha aynı): kapı
+> denetimi "en az 1.744.256" — 265 bunu sağlar. Sunucu tarafında yeni paket YOK; B2 (yetki) önerisi ayrı incelemede, bu sıraya girmez.
+> §9 yayın öncesi üç maddenin kaydıdır (247 → 256); B1 kaydı §10.
+
 ## 0. Bugünkü canlı durum (kullanıcı beyanı; adım A ile salt okur doğrulanacak)
 
 | Konu | Değer | Kaynak |
@@ -28,41 +35,41 @@ okumaz; yerel şablonlarda da false. **163 canlıda doğrulandı.** A'nın kalan
 
 ## 1. Neden bu sıra (kısa gerekçe)
 
-1. **Ara istemciler (217 / 219 / 221) atlanır.** 256 bunların bütün kodunu içerir (dallar: #401 ⊂ #403 ⊂ #404 ⊂ #405; dk'de olmayan
-   commit yalnız aynı içerikli yayın tablosu commit'leriydi, birleştirildi, ağaç değişmedi). 256 hem 174'süz (planlama ve üretim silme
+1. **Ara istemciler (217 / 219 / 221) atlanır.** 265 bunların bütün kodunu içerir (dallar: #401 ⊂ #403 ⊂ #404 ⊂ #405; dk'de olmayan
+   commit yalnız aynı içerikli yayın tablosu commit'leriydi, birleştirildi, ağaç değişmedi). 265 hem 174'süz (planlama ve üretim silme
    açık iletiyle durur, hiçbir şey yazmaz — 078 `planKaydiHataMetni`, SURUM_GECMISI 221) hem 174'lü (pk174k şablonu: zincir 738/0, tam
    koşu 280/280 AYNI) sınandı. Ara sürümleri tek tek yayımlamak cihaz geçişi ve kapı adımlarını üçe katlardı, kazancı yok.
-2. **Önce istemci (256), sonra 174.** 168 §6.5 "önce 174, hemen ardından istemci" diyordu; o sırada eski istemci 174'lü sunucuda planlama
+2. **Önce istemci (265), sonra 174.** 168 §6.5 "önce 174, hemen ardından istemci" diyordu; o sırada eski istemci 174'lü sunucuda planlama
    yazarsa KR135–KR139 ile açık hatayla reddedilir (veri bozulmaz) ama kullanıcı ne olduğunu anlamaz ve süre dar pencereye bağlıdır.
-   Ters sırada 256, 174 gelene kadar planlamayı **yazmadan** durdurur; 174 kurulunca açık oturumda bir sonraki denemede çalışır (her
-   planlama `rpc/uretim_planla` çağırır, önbellek yok). Dar pencere gerekmez; tek bedel: 256 yayını ile 174 kurulumu arasında planlama
+   Ters sırada 265, 174 gelene kadar planlamayı **yazmadan** durdurur; 174 kurulunca açık oturumda bir sonraki denemede çalışır (her
+   planlama `rpc/uretim_planla` çağırır, önbellek yok). Dar pencere gerekmez; tek bedel: 265 yayını ile 174 kurulumu arasında planlama
    ve üretim silme kapalıdır → ikisi AYNI akşam yapılır.
-3. **Kapı 256, 178'den önce** (182 §5 4.4): 178 kurulunca eski istemcinin REST rezervasyon yolu yanlış olur; kapı eski istemciyi
+3. **Kapı 265, 178'den önce** (182 §5 4.4): 178 kurulunca eski istemcinin REST rezervasyon yolu yanlış olur; kapı eski istemciyi
    yazmadan durdurur.
 4. **180 bağımsızdır**, istemci önkoşulu yok; en sona, ayrı güne konabilir.
 5. **179 kurulmaz**: cihaz kanıtı 181'dir (günlükteki cihaz kimliği); 179 oturum başına iz tutar (182 §8).
 6. **Geri dönüş numarası küçük olamaz**: istemci yalnız daha YENİ sürüme geçer (030 `surumeOtomatikGec` → `surumDahaYeniMi`). Bu yüzden
-   186'nın kendisine dönülmez; 186 kodu **1.744.263** olarak derlendi (aşağıda sha).
+   186'nın kendisine dönülmez; 186 kodu **1.744.272** olarak derlendi (aşağıda sha).
 
 ## 2. Dosyalar ve sha256 (kurulum anında karşılaştırılır; farklıysa kurulmaz)
 
 | Dosya | Rol | sha256 |
 |---|---|---|
-| `atolye-erp-v1.744.256.html` | aday (247 + üç madde düzeltmesi, §9) | `7979ce365a08d81491d4464d2da3a1676e58eafb007d4f968bbb87a281a1f7bb` |
-| `atolye-erp-v1.744.257.html` | geri dönüş = 221 kodu (174 ister) — 248'den yeniden numaralandı | `91f5a6071679402d543349774563a4154e34e5a4f177f7181c031604b216cc78` |
-| `atolye-erp-v1.744.263.html` | derin geri dönüş = 186 kodu (174'süz planlar) — 254'ün yerine derlendi | `9b7f1457fdf1ec28c298e799b8338e2392393158f8e1a5e104eb17de8c371e2a` |
+| `atolye-erp-v1.744.265.html` | aday (256 + B1: yanıt kaybında sonucun işlem kimliğiyle doğrulanması — §10) | `197bf14632f52959b69a5de83d2b5344ea139c5a6035a4a89a456eb09c4c3454` |
+| `atolye-erp-v1.744.266.html` | geri dönüş = 221 kodu (174 ister) — 248 → 257 → 266 | `ec665f4f529897f306aa30e6316cbdce79313ff8908ea59daa6886903a004114` |
+| `atolye-erp-v1.744.272.html` | derin geri dönüş = 186 kodu (174'süz planlar) — 254 → 263 → 272 | `c08c5e3ed002f7e46dcc435c451f7bd0d2e07a0b6d16b488c29be3ee3d073abc` |
 | `atolye-erp-v1.744.186.html` | yayındaki (karşılaştırma) | `1f16c7da3e36383733669c241f642f85dd8755a916bc79d59401e5866370dfca` |
 | `174-plan-kaydi-uygula.sql` (KR145'li) | | `de1c95c26ded759403702c91df3715bce58f782c4fe539694c9e98155f30d9d8` |
 | `174-plan-kaydi-geri-al.sql` | | `183b1827208e00fecc4b390601fbfdb1c867dc8ca4483b5b8a926d41e012b317` |
-| `178-rezervasyon-tuketim-uygula.sql` (kapı 1.744.256 ister; çok fişli geç tamamlama düzeltmesi, §9) | | `ff7f7c32f377be029e28fc03b3d5cdb617a8c1d6b511e12bca2d36e3c22a8959` |
+| `178-rezervasyon-tuketim-uygula.sql` (kapı en az 1.744.256 ister — kapı 265 bunu sağlar, dosya DEĞİŞMEDİ; çok fişli geç tamamlama düzeltmesi, §9) | | `ff7f7c32f377be029e28fc03b3d5cdb617a8c1d6b511e12bca2d36e3c22a8959` |
 | `178-rezervasyon-tuketim-geri-al.sql` | | `76e20c03bcd6f02a0700eb1d75d205df161898523fd63698f38f16d6b1379dcf` |
 | `180-cari-tutar-denetimi-uygula.sql` | | `230765f9e01f0924b60b3fd809dd34eaf706ba542532f9579c3d2f23b6834cad` |
 | `180-cari-tutar-denetimi-geri-al.sql` | | `59e9421dfbf55b442765d7bd399a192d3e823ecb257abf69724b4f2eb4d20a2a` |
 | `184-canli-durum-163-sonrasi-salt-okur.sql` | YENİ — durum satırları (TAMAM / FARKLI), satır 11 bağsız emir | `8b362cfc7b5c9224940d482363dcfc0a9d627b4c89166a7b5789e95cdbe3fe0d` |
-| `164` / `171` / `175` / `180-…-siniflama` / `181` / `183` salt okur | sorgu değişmedi (181: yalnız yorumdaki 4a eşiği 1.744.256 oldu — sorgudaki `esik` adım 4a'da elle yazılır) | 182 §1 |
+| `164` / `171` / `175` / `180-…-siniflama` / `181` / `183` salt okur | sorgu değişmedi (181: yalnız yorumdaki 4a eşiği 1.744.265 oldu (on sekizinci düzen) — sorgudaki `esik` adım 4a'da elle yazılır) | 182 §1 |
 
-263 derlemesi: `1.744.186` HTML'inde yalnız sürüm satırları değişti (başlık, `SURUM`, `SURUM_NOTU`, hata ekranı başlığı, `SURUM_GECMISI`
-başına bir kayıt; `diff` 9 satır) — 257 de 221 HTML'inden aynı yolla (9 satır); kod 186 ile birebir, 186 canlıda zaten çalışıyor. `birim-surum-sirasi` 263'ü "186 koduna derin
+272 derlemesi (7 Aralık, on sekizinci düzen): 263 HTML'inden (o da `1.744.186` HTML'inden) yalnız sürüm satırları değişti (başlık, `SURUM`,
+`SURUM_TARIHI`, `SURUM_NOTU`, hata ekranı başlığı, `SURUM_GECMISI` kaydı; 6 satır) — 266 de 257 HTML'inden (o da 221'den) aynı yolla (6 satır); kod 186 ile birebir, 186 canlıda zaten çalışıyor. `birim-surum-sirasi` 272'yi "186 koduna derin
 geri dönüş" olarak seçiyor (0 kaldı).
 
 ## 3. Bekleyen cihaz kayıtları — her geçişten ÖNCE (B, 1, 2, 3, 4)
@@ -86,10 +93,10 @@ salt okur SQL hazırlama) onay gerektirmez. SQL'i canlıda **kullanıcı** çal�
 | Adım | İş | Önkoşul | Doğrulama (geçmeden önce hepsi) | Geri dönüş | ONAY |
 |---|---|---|---|---|---|
 | **A** | **Salt okur durum** (163 sonrası): `184`, `175`, `164`, `171`, `180-…-siniflama`, `181` (eşik 1.744.186) | adres `/project/mqdgucoomgqcvhvgixbl` | 184: satır 1–4, 6–11 **TAMAM** (R 18, md5 `03c1278f…` iki biçimde, kapı 186, 174 / 178 / 180 YOK, 38 kapılı tablo). 175: P1–P7, S1–S3, C1–C5 = 0, `fis_gece_denetimi` temiz. 164: "1 ÖZET" farkları **listelenir** (onarım yok — §5). 181: EŞİK ALTI 0 | — (salt okur) | gerekmez |
-| **1** | **İstemci 256 yayını**: PR zinciri main'e (§6) → `surum.json` = `{"surum": "1.744.256", "url": "atolye-erp-v1.744.256.html", …}` | A temiz; §3 bekleyen 0 (bütün cihazlar); mesai dışı; 174 aynı akşam kurulabilecek | Yayındaki dosyanın sha'sı = `@SHA256K@`; her cihaz açılışta 256'ya geçer (10 dk'dan uzun arka plan da); **181 eşik `'1.744.256'`** → EŞİK ALTI 0; Tedarik Planlama "plan kaydı paketi (174) kurulu değil … hiçbir şey yazılmadı" iletisini verir (beklenen) | `surum.json` → **263** (186 kodu; 174'süz planlama çalışır). 257 bu adımda işe yaramaz (o da 174 ister). Kapı 186'da, dokunulmaz | **ONAY-1** (main birleştirme + surum.json) |
-| **2** | **174 kurulumu** (`174-plan-kaydi-uygula.sql`, sha `de1c95…`) | 1 tamam; 181 eşik 256 → EŞİK ALTI 0 (186'da açık cihaz yok); §3 bekleyen 0 | 184 satır 6–7 işlev adı (artık "YOK" değil → FARKLI görünmesi BEKLENİR); 175 "1 PAKET" 174 işlevleri / tetikleyicileri var; 184 satır 11 **bağsız emir 0** (168 §6.5); bir cihazda test siparişinin bir kalemi planlanır → "Planlanmış"ta görünür → planlama geri alınır (iz F'de mutabakata girer) | Planlama durdurulur → `surum.json` → **263** → cihazlar 263'te (181 eşik 263) → **ancak sonra** `174-plan-kaydi-geri-al.sql` (sha `183b18…`). Yalnız istemci sorunuysa: `surum.json` → 257 (174 yerinde kalır) | **ONAY-2** (canlı kurulum) |
-| **3** | **Kapı 256**: `update public.stk_ayar set min_istemci_surum = '1.744.256' where id = 'tekil';` | 2 tamam; 181 eşik 256 → EŞİK ALTI 0 ya da kalan cihaz için yazılı "devre dışı" kararı; §3 bekleyen 0 | 184 satır 4 = 1.744.256; 181 yeniden: eşik altı cihazlardan ve "3 BAŞLIKSIZ"dan YENİ kayıt yok | `'1.744.186'` (yalnız 178 KURULMADIYSA). 257 ve 263 ≥ 256 olduğundan istemci geri dönüşü kapıyı indirmeyi GEREKTİRMEZ | **ONAY-3** (etkinleştirme) |
-| **4** | **178 kurulumu** (`178-…-uygula.sql`, sha `ff7f7c…`); mesai dışı | 3 tamam (dosya kapı 256 değilse hiçbir şey yapmadan durur); §3 bekleyen 0; kapıya takılmış eski cihaz kalmadı (182 K2 / K4) | 184 satır 8 damga dolu; `183` → İZSİZ TESLİM 0; cihazlarda inceleme şeridinde REZ178 satırı yok; açık oturum yeniden açılmadan doğru yolu kullanır (182 G1–G4) | `178-…-geri-al.sql` (sha `76e20c…`; 256 açık oturumda doğru yola döner — G3) → gerekirse `surum.json` → 257 (178 geri alındıktan SONRA). Kapı 256'da kalır | **ONAY-4** (canlı kurulum) |
+| **1** | **İstemci 265 yayını**: PR zinciri main'e (§6) → `surum.json` = `{"surum": "1.744.265", "url": "atolye-erp-v1.744.265.html", …}` | A temiz; §3 bekleyen 0 (bütün cihazlar); mesai dışı; 174 aynı akşam kurulabilecek | Yayındaki dosyanın sha'sı = `@SHA256K@`; her cihaz açılışta 265'e geçer (10 dk'dan uzun arka plan da); **181 eşik `'1.744.265'`** → EŞİK ALTI 0; Tedarik Planlama "plan kaydı paketi (174) kurulu değil … hiçbir şey yazılmadı" iletisini verir (beklenen) | `surum.json` → **272** (186 kodu; 174'süz planlama çalışır). 266 bu adımda işe yaramaz (o da 174 ister). Kapı 186'da, dokunulmaz | **ONAY-1** (main birleştirme + surum.json) |
+| **2** | **174 kurulumu** (`174-plan-kaydi-uygula.sql`, sha `de1c95…`) | 1 tamam; 181 eşik 265 → EŞİK ALTI 0 (186'da açık cihaz yok); §3 bekleyen 0 | 184 satır 6–7 işlev adı (artık "YOK" değil → FARKLI görünmesi BEKLENİR); 175 "1 PAKET" 174 işlevleri / tetikleyicileri var; 184 satır 11 **bağsız emir 0** (168 §6.5); bir cihazda test siparişinin bir kalemi planlanır → "Planlanmış"ta görünür → planlama geri alınır (iz F'de mutabakata girer) | Planlama durdurulur → `surum.json` → **272** → cihazlar 272'de (181 eşik 272) → **ancak sonra** `174-plan-kaydi-geri-al.sql` (sha `183b18…`). Yalnız istemci sorunuysa: `surum.json` → 266 (174 yerinde kalır) | **ONAY-2** (canlı kurulum) |
+| **3** | **Kapı 265**: `update public.stk_ayar set min_istemci_surum = '1.744.265' where id = 'tekil';` | 2 tamam; 181 eşik 265 → EŞİK ALTI 0 ya da kalan cihaz için yazılı "devre dışı" kararı; §3 bekleyen 0 | 184 satır 4 = 1.744.265; 181 yeniden: eşik altı cihazlardan ve "3 BAŞLIKSIZ"dan YENİ kayıt yok | `'1.744.186'` (yalnız 178 KURULMADIYSA). 266 ve 272 ≥ 265 olduğundan istemci geri dönüşü kapıyı indirmeyi GEREKTİRMEZ | **ONAY-3** (etkinleştirme) |
+| **4** | **178 kurulumu** (`178-…-uygula.sql`, sha `ff7f7c…`); mesai dışı | 3 tamam (dosya kapı en az 1.744.256 değilse hiçbir şey yapmadan durur; kapı 265 bunu sağlar); §3 bekleyen 0; kapıya takılmış eski cihaz kalmadı (182 K2 / K4) | 184 satır 8 damga dolu; `183` → İZSİZ TESLİM 0; cihazlarda inceleme şeridinde REZ178 satırı yok; açık oturum yeniden açılmadan doğru yolu kullanır (182 G1–G4) | `178-…-geri-al.sql` (sha `76e20c…`; 265 açık oturumda doğru yola döner — G3) → gerekirse `surum.json` → 266 (178 geri alındıktan SONRA). Kapı 265'te kalır | **ONAY-4** (canlı kurulum) |
 | **5** | **180 kurulumu** (`180-…-uygula.sql`, sha `230765…`); ayrı gün olabilir | `180-…-siniflama-salt-okur` yeniden: uyumsuz satırlar listelendi, kullanıcı gördü (180 geçmişi denetlemez, yeni fişleri denetler) | 184 satır 9 damga dolu; bir test tahsilatı / fişi kabul edilir (F içinde) | `180-…-geri-al.sql` (sha `59e942…`), her an; istemci etkisi yok | **ONAY-5** (canlı kurulum) |
 | **F** | **Canlı mutabakat** (§7) | 1–5 tamam | §7'deki her ara ve son kontrol; 175, 171, 183, 180 sınıflama, 181 temiz | Bulguya göre ilgili adımın geri dönüşü; veri onarımı YOK (kullanıcı kararı) | test kaydı açmak için **ONAY-6** |
 
@@ -106,7 +113,7 @@ A adımında çalıştırılır, sonuçlar 185'e eklenir. 163 öncesi sonuçlar 
 | `164` | "0 PARMAK İZİ" R18 gövdesi; "1 ÖZET" — R17 döneminde yazılmış teslimlerde tüketim yuvarlama farkı (hammadde × renk × ölçü) | listelenir; geçmiş fiş DÜZELTİLMEZ (163 yalnız yeni teslimi etkiler) |
 | → **164 SONUCU (6 Aralık)** | 0 PARMAK İZİ: "Paket R 18 · md5 03c1278f… — 163 R18 gövdesi (kurulu)". **1 ÖZET, 3 YAZILMAMIŞ, 4 FARKLI SATIR, 5 UZUN KATSAYI: satır YOK.** 2 HARİÇ: 6 satır (Aksesuar, Astar Dana, Deri ×2, Koli, Kutu), hepsi "elle verilen", hepsi 2026-12-06 | Bulgu yok. SINIR: reçeteden hesaplanan tüketim satırı canlıda hiç yok (tek teslimin bütün hammaddesi elle verilmiş); bu yüzden tarama "yuvarlama farkı yok" der ama ortak kuralı canlı veride SINAMIŞ olmaz. İlk reçeteden hesaplanan teslim F adımında olur |
 | `175` | P / S / C kontrolleri; `fis_gece_denetimi` | listelenir; nedeni salt okur incelenir |
-| → **175 SONUCU (6 Aralık)** | Sayımlar: sipariş 5 · kalem 160 · üretim 1 · rezervasyon 6 · stok fişi 57 · stok hareketi 212 · cari hareketi 50 · cari 23 · ürün 63 (sipariş 5 / üretim 1 = 163 öncesiyle aynı proje). Paket R 18, md5 `03c1278f` (satırdaki "beklenen 17" metni 163 öncesinden kalma). hy 2. 174 işlevleri / tetikleyicileri YOK (beklenen). Onaylı reçeteli 4 ürün damgasız (174 sonrası varlığıyla kabul). Bulut `surum` kaydı 1.443.0 (256 / 257 / 263'ten küçük → geri dönüşü etkilemez). **P1–P7, S1–S3, C1–C5: kesin 0 · karar 0. `fis_gece_denetimi` temiz** (fişsiz cari / kasa 0, iptal tutarsız yok, karşılanan fark / hayalet / düzeltme 0, satırsız fiş yok, tutar farkı yok; kuralAcik false) | Bulgu yok |
+| → **175 SONUCU (6 Aralık)** | Sayımlar: sipariş 5 · kalem 160 · üretim 1 · rezervasyon 6 · stok fişi 57 · stok hareketi 212 · cari hareketi 50 · cari 23 · ürün 63 (sipariş 5 / üretim 1 = 163 öncesiyle aynı proje). Paket R 18, md5 `03c1278f` (satırdaki "beklenen 17" metni 163 öncesinden kalma). hy 2. 174 işlevleri / tetikleyicileri YOK (beklenen). Onaylı reçeteli 4 ürün damgasız (174 sonrası varlığıyla kabul). Bulut `surum` kaydı 1.443.0 (265 / 266 / 272'den küçük → geri dönüşü etkilemez). **P1–P7, S1–S3, C1–C5: kesin 0 · karar 0. `fis_gece_denetimi` temiz** (fişsiz cari / kasa 0, iptal tutarsız yok, karşılanan fark / hayalet / düzeltme 0, satırsız fiş yok, tutar farkı yok; kuralAcik false) | Bulgu yok |
 | `171` | hareketsiz teslim sınıfları | listelenir |
 | → **171 SONUCU (6 Aralık)** | Fiş defteri KURULU (fis_aktif=false — istemci sütunun varlığına bakar). SAT-1013 / 10033 bu projede YOK. Taranan üretim 1 (10002, Tamamlandı, 3 atama). Üretim fişi 37, bunlardan iptal edilmemiş 3 — hepsi fiş defteri yolundan (fis_kes), 2026-12-06 06:06; eski yol (istek boş) iptalsiz fiş YOK. İşlevler beklenen yetkide (fis_tek_kes authenticated'a kapalı). **Yedi sınıfın hepsi kesin 0 · karar 0** ("fiş defteri kaydı 0" eski `lst_kayit` sayımıdır, ilgisiz) | Bulgu yok. GÖZLEM (bulgu değil): 34 üretim fişi iptal edilmiş; iptallerin tutarlılığı 175 S2 / gece denetimi `iptalTutarsiz` ile 0 |
 | `180-…-siniflama` | yeni fişlerle sınıf × kural sayımı | listelenir; 180 geçmişi engellemez |
@@ -119,16 +126,16 @@ A adımında çalıştırılır, sonuçlar 185'e eklenir. 163 öncesi sonuçlar 
 PR'ler yığın hâlinde: #401 (main ← `claude/planlama-butunluk`), #403 (← `claude/proses-planlama`), #404 (← `claude/plan-kaydi-tek-islem`),
 #405 (← `claude/dort-bolum-kapanis`). `claude/dort-bolum-kapanis` diğer üç dalın bütün commit'lerini içerir (bu turda birleştirildi; ağaç
 değişmedi). Önerilen yol: #405'in tabanı `main` yapılır, taslaktan çıkarılır ve **tek birleştirme** yapılır; #401 / #403 / #404 "#405 ile
-birleşti" notuyla kapatılır. Main'e girenler: `src/` (217→256 kodu), `stok-v2/guvenlik/` paketleri ve salt okur sorgular (canlıda
+birleşti" notuyla kapatılır. Main'e girenler: `src/` (217→265 kodu), `stok-v2/guvenlik/` paketleri ve salt okur sorgular (canlıda
 kendiliğinden çalışmaz), `test/`, belgeler ve **yalnız üç yayın HTML'i** (ÜRETİLEN):
 
 | HTML | Rol | Cihaz kendiliğinden geçer mi |
 |---|---|---|
-| `atolye-erp-v1.744.256.html` | aday | evet — `surum.json` bunu gösterdiğinde (ONAY-1, ayrı commit) |
-| `atolye-erp-v1.744.257.html` | geri dönüş (221 kodu; 174 ister) | yalnız `surum.json` elle bunu gösterirse |
-| `atolye-erp-v1.744.263.html` | derin geri dönüş (186 kodu; 174'süz) | yalnız `surum.json` elle bunu gösterirse |
+| `atolye-erp-v1.744.265.html` | aday | evet — `surum.json` bunu gösterdiğinde (ONAY-1, ayrı commit) |
+| `atolye-erp-v1.744.266.html` | geri dönüş (221 kodu; 174 ister) | yalnız `surum.json` elle bunu gösterirse |
+| `atolye-erp-v1.744.272.html` | derin geri dönüş (186 kodu; 174'süz) | yalnız `surum.json` elle bunu gösterirse |
 
-**Terk edilen ara adaylar Pages'e ÇIKMAZ:** 217, 218, 219, 220, 221, 222, 229, 230, 238, 239, 247, 248, 254 dalda `git rm` ile silindi.
+**Terk edilen ara adaylar Pages'e ÇIKMAZ:** 217, 218, 219, 220, 221, 222, 229, 230, 238, 239, 247, 248, 254, 256, 257, 263 dalda `git rm` ile silindi.
 Bunların hiçbiri main'de hiç olmadı (main'deki en yeni HTML 1.744.187), dolayısıyla birleştirme farkında görünmezler; geçmişte (dal
 commit'lerinde) dururlar. Main'de zaten bulunan eski HTML'lere (≤ 187) dokunulmaz. `surum.json` AYRI commit'tir (birleştirmeden sonra,
 ONAY-1 kapsamında); bu turda main ve `surum.json` DEĞİŞMEDİ.
@@ -181,3 +188,25 @@ G7 ✗ göründü — gerçek sunucuda bu okuma canlıdır. Artık her istekte v
 
 **Sınır:** taşıyıcı deponun köprüsü (gerçek PostgREST / GoTrue DEĞİL); "şema bayat" köprünün benzetimidir (KOPRU_SEMA_BAYAT). Gerçek
 PostgREST ikilisini indirmek bu ortamda izin almadı (kullanıcı izni gerekir).
+
+## 10. B1 — yanıt kaybında dürüst ileti (7 Aralık) — aday 256 → 265
+
+Kullanıcı: "Yanıt kaybolduğunda 'hiçbir değişiklik yapılmadı' deme. 'Sonuç doğrulanamadı; yeniden kayıt girmeyin' uyarısı göster ve
+mümkünse aynı işlem kimliğiyle sunucudan sonucu doğrula. … Sunucuya ulaşmayan istek ile işlenip yanıtı kaybolan isteği ayır. Son adayla
+dört kullanıcı ve tam test koşusunu yeniden çalıştır." Ayrıntı: `test/inceleme/CLAUDE-DORT-KULLANICI-DOGRULAMA.md` §6.
+
+| Durum | Önce (256) | Sonra (265) |
+|---|---|---|
+| İstek sunucuya ulaşmadı | "kaydedilemedi — hiçbir değişiklik yapılmadı" (doğrulanmadan) | işlem kimliğiyle sorulur, iki okumada yok → "istek sunucuya ulaşmadı (sunucuda doğrulandı) … yeniden girebilirsiniz" |
+| İşlendi, yanıt kayboldu | ✗ "hiçbir değişiklik yapılmadı" — oysa kayıt sunucuda; yeniden giriş = yeni kimlik = ikinci kayıt | sorulur, fiş var → aynı kimlikle yeniden gönderim (`zatenVar`) → başarılı biter |
+| İşlendi, doğrulama da düşüyor | ✗ aynı yanlış ileti | "Sonuç doğrulanamadı; yeniden kayıt girmeyin" + ertelenmiş doğrulama; bağlantı gelince "sunucuda KAYITLI → fiş <no>" |
+
+Dosyalar: istemci `src/078` (+ 030 `agGecidi`, çağıranlar 079 / 080 / 081 / 089 / 100-app); sunucu değişikliği YOK (178 dosyası aynı).
+Testler: `claude-yanit-kaybi-dort-yol.js` (4 yol × 3 kip) önce 256 **42 / 24 FAIL** (FAIL'ler yalnız ileti / doğrulama; veri denetimleri
+PASS) → sonra 265 **91 / 0** (ulaşmadı 25, kayıp 29, belirsiz 37); `claude-dort-tahsilat-kesinti.js` **10 / 0** (6 Aralık 8 / 1); birim `birim-fis-dogrulama.js` 19 / 19.
+081 `siparisGerceklestir` ekrandan erişilemiyor; ortak ileti işlevi ve birimle kapsanıyor.
+
+Son adayla koşular (7 Aralık): Codex dört kullanıcı **44 / 0** (kapı 1.744.265; FINAL tarih dışında 256 ile aynı) · şerit 10 / 0 · ek 35 / 0 · kesinti 10 / 0 · `./test/kosu.sh` **280 / 280 AYNI**, birimler tamam · zincir ANA + G1–G8 **1163 / 0** (256 ile bölüm bölüm aynı) · A–Z 178'siz 733 / 5 (E1 ara anı, beklenen; 256 ile aynı) · A–Z 178 + 180 **738 / 0** (`sonuc-zincir-265-G.txt`, `-178siz`, `-c180`).
+
+B2 (yetki) bu adaya girmedi: sunucu önerisi 186 ayrı dalda (`claude/b2-fis-tur-yetkisi`), bu sıradan bağımsız, ayrı onay ister.
+G1 (açık tamir varken "Tamamlandı") ayrı bulgu; düzeltilmedi.

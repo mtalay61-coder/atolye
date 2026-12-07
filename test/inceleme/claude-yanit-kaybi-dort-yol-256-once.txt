@@ -1,0 +1,122 @@
+# ÖNCE: aynı betik, istemci 1.744.256 (B1 düzeltmesiz), kayıp + belirsiz kipleri
+
+■ KİP kayip
+Planlama · plan 6: 2 beden kutusu dolduruldu (6/0), Onayla
+Uretim · İşi Ver 6: İşi Ver tıklandı
+PASS hazırlık [kayip] · bütünlük (fişsiz stok/cari/kasa, çift istek/stok/cari/kasa, eksi): [0,0,0,0,0,0,0,0]
+  Üretim teslimi [kayip] ekran adımı: Teslim Al tıklandı
+  Üretim teslimi [kayip] ağ: işlendi-yanıt-düştü 4 · ulaşmadı 0 · doğrulama okuması geçti 1 / düştü 0 · geçen yeniden gönderim 0
+  Üretim teslimi [kayip] tarayıcıya verilmeyen sunucu yanıtları: 200 {"rez":[{"id":"srez-mxcptbaa-3wjo","renk":"Siyah","beden":"Standart"," | 200 {"rez":[{"id":"srez-mxcptbaa-3wjo","renk":"Siyah","beden":"Standart"," | 200 {"rez":[{"id":"srez-mxcptbaa-3wjo","renk":"Siyah","beden":"Standart"," | 200 {"rez":[{"id":"srez-mxcptbaa-3wjo","renk":"Siyah","beden":"Standart","
+  Üretim teslimi [kayip] ileti: Teslim kaydedilemedi — hiçbir değişiklik yapılmadı (Failed to fetch — POST rpc/fis_kes_rez · gövde 4 KB · adres 15 karakter) ‖ Başka cihazdan güncellendi: Stok, Cariler, Üretim
+ÖLÇÜLDÜ Üretim teslimi [kayip] yeni fişler (tür): ["Üretim"]
+PASS Üretim teslimi [kayip]: istek sunucuda İŞLENDİ, yanıt tarayıcıya ulaşmadı: true
+PASS Üretim teslimi [kayip]: sunucuda TAM BİR Üretim fişi (çift kayıt yok): ["Üretim"]
+FAIL Üretim teslimi [kayip]: ekranda "hiçbir değişiklik yapılmadı" YOK: true expected false
+FAIL Üretim teslimi [kayıp]: aynı işlem kimliğiyle doğrulandı (okuma + yeniden gönderim geçti): [true,false] expected [true,true]
+PASS Üretim teslimi [kayıp]: ertelenmiş doğrulama listesi boş (sonuç kesin): []
+PASS Üretim teslimi [kayıp]: "Sonuç doğrulanamadı" denmiyor (doğrulandı): false
+PASS Üretim teslimi [kayip] · bütünlük (fişsiz stok/cari/kasa, çift istek/stok/cari/kasa, eksi): [0,0,0,0,0,0,0,0]
+  Sipariş teslimi (sevk) [kayip] ekran adımı: fiş eklenince kutular [40=10 41=6] toplam 16 çift → girildi 40=1, 41 çıkar (×): true → kutular [40=1] · ekranda toplam "1 çift" · sayaç "1 kalem"
+  Sipariş teslimi (sevk) [kayip] ağ: işlendi-yanıt-düştü 4 · ulaşmadı 0 · doğrulama okuması geçti 0 / düştü 0 · geçen yeniden gönderim 0
+  Sipariş teslimi (sevk) [kayip] tarayıcıya verilmeyen sunucu yanıtları: 200 {"fisNo":"…","kalemler":[{"id":"kl-inc-40","karsilanan":1}],"zatenVar" | 200 {"fisNo":"…","kalemler":[{"id":"kl-inc-40","karsilanan":1}],"zatenVar" | 200 {"fisNo":"…","kalemler":[{"id":"kl-inc-40","karsilanan":1}],"zatenVar" | 200 {"fisNo":"…","kalemler":[{"id":"kl-inc-40","karsilanan":1}],"zatenVar"
+  Sipariş teslimi (sevk) [kayip] ileti: Başka cihazdan güncellendi: Stok, Cariler, Üretim, Rezervasyonlar ‖ SAT-9001: 16 fişe eklendi (siparişe bağlı) ‖ Fiş kaydedilemedi — hiçbir değişiklik yapılmadı (Failed to fetch — POST rpc/fis_kes · gövde 2 KB · adres 11 karakter) ‖ Başka cihazdan güncellendi: Stok, Cariler, Siparişler
+ÖLÇÜLDÜ Sipariş teslimi (sevk) [kayip] yeni fişler (tür): ["Satış"]
+PASS Sipariş teslimi (sevk) [kayip]: istek sunucuda İŞLENDİ, yanıt tarayıcıya ulaşmadı: true
+PASS Sipariş teslimi (sevk) [kayip]: sunucuda TAM BİR Satış fişi (çift kayıt yok): ["Satış"]
+FAIL Sipariş teslimi (sevk) [kayip]: ekranda "hiçbir değişiklik yapılmadı" YOK: true expected false
+FAIL Sipariş teslimi (sevk) [kayıp]: aynı işlem kimliğiyle doğrulandı (okuma + yeniden gönderim geçti): [false,false] expected [true,true]
+PASS Sipariş teslimi (sevk) [kayıp]: ertelenmiş doğrulama listesi boş (sonuç kesin): []
+PASS Sipariş teslimi (sevk) [kayıp]: "Sonuç doğrulanamadı" denmiyor (doğrulandı): false
+PASS Sipariş teslimi (sevk) [kayip] · bütünlük (fişsiz stok/cari/kasa, çift istek/stok/cari/kasa, eksi): [0,0,0,0,0,0,0,0]
+  Tahsilat [kayip] ekran adımı: tutar 100, hesap kasa:K1, Kaydet
+  Tahsilat [kayip] ağ: işlendi-yanıt-düştü 4 · ulaşmadı 0 · doğrulama okuması geçti 0 / düştü 0 · geçen yeniden gönderim 0
+  Tahsilat [kayip] tarayıcıya verilmeyen sunucu yanıtları: 200 {"fisNo":"…","kalemler":[],"zatenVar":false,"bagliFisNo":null,"karsila | 200 {"fisNo":"…","kalemler":[],"zatenVar":true,"bagliFisNo":null,"karsilan | 200 {"fisNo":"…","kalemler":[],"zatenVar":true,"bagliFisNo":null,"karsilan | 200 {"fisNo":"…","kalemler":[],"zatenVar":true,"bagliFisNo":null,"karsilan
+  Tahsilat [kayip] ileti: Başka cihazdan güncellendi: Stok, Cariler, Siparişler ‖ Tahsilat kaydedilemedi — hiçbir değişiklik yapılmadı (Failed to fetch — POST rpc/fis_kes · gövde 1 KB · adres 11 karakter) ‖ Başka cihazdan güncellendi: Cariler, Kasa / Banka
+ÖLÇÜLDÜ Tahsilat [kayip] yeni fişler (tür): ["Tahsilat"]
+PASS Tahsilat [kayip]: istek sunucuda İŞLENDİ, yanıt tarayıcıya ulaşmadı: true
+PASS Tahsilat [kayip]: sunucuda TAM BİR Tahsilat fişi (çift kayıt yok): ["Tahsilat"]
+FAIL Tahsilat [kayip]: ekranda "hiçbir değişiklik yapılmadı" YOK: true expected false
+FAIL Tahsilat [kayıp]: aynı işlem kimliğiyle doğrulandı (okuma + yeniden gönderim geçti): [false,false] expected [true,true]
+PASS Tahsilat [kayıp]: ertelenmiş doğrulama listesi boş (sonuç kesin): []
+PASS Tahsilat [kayıp]: "Sonuç doğrulanamadı" denmiyor (doğrulandı): false
+PASS Tahsilat [kayip] · bütünlük (fişsiz stok/cari/kasa, çift istek/stok/cari/kasa, eksi): [0,0,0,0,0,0,0,0]
+  Fiş (cari kartından Alış) [kayip] ekran adımı: Alış fişi Kaydet (1 satır)
+  Fiş (cari kartından Alış) [kayip] ağ: işlendi-yanıt-düştü 4 · ulaşmadı 0 · doğrulama okuması geçti 0 / düştü 0 · geçen yeniden gönderim 0
+  Fiş (cari kartından Alış) [kayip] tarayıcıya verilmeyen sunucu yanıtları: 200 {"fisNo":"…","kalemler":[],"zatenVar":false,"bagliFisNo":null,"karsila | 200 {"fisNo":"…","kalemler":[],"zatenVar":true,"bagliFisNo":null,"karsilan | 200 {"fisNo":"…","kalemler":[],"zatenVar":true,"bagliFisNo":null,"karsilan | 200 {"fisNo":"…","kalemler":[],"zatenVar":true,"bagliFisNo":null,"karsilan
+  Fiş (cari kartından Alış) [kayip] ileti: 1 kalem eklendi ‖ Fiş kaydedilemedi — hiçbir değişiklik yapılmadı (Failed to fetch — POST rpc/fis_kes · gövde 2 KB · adres 11 karakter)
+ÖLÇÜLDÜ Fiş (cari kartından Alış) [kayip] yeni fişler (tür): ["Alış"]
+PASS Fiş (cari kartından Alış) [kayip]: istek sunucuda İŞLENDİ, yanıt tarayıcıya ulaşmadı: true
+PASS Fiş (cari kartından Alış) [kayip]: sunucuda TAM BİR Alış fişi (çift kayıt yok): ["Alış"]
+FAIL Fiş (cari kartından Alış) [kayip]: ekranda "hiçbir değişiklik yapılmadı" YOK: true expected false
+FAIL Fiş (cari kartından Alış) [kayıp]: aynı işlem kimliğiyle doğrulandı (okuma + yeniden gönderim geçti): [false,false] expected [true,true]
+PASS Fiş (cari kartından Alış) [kayıp]: ertelenmiş doğrulama listesi boş (sonuç kesin): []
+PASS Fiş (cari kartından Alış) [kayıp]: "Sonuç doğrulanamadı" denmiyor (doğrulandı): false
+PASS Fiş (cari kartından Alış) [kayip] · bütünlük (fişsiz stok/cari/kasa, çift istek/stok/cari/kasa, eksi): [0,0,0,0,0,0,0,0]
+ÖLÇÜLDÜ [kayip] son fiş listesi (tür): ["Sayım","Üretim","Satış","Tahsilat","Alış"]
+
+■ KİP belirsiz
+Planlama · plan 6: 2 beden kutusu dolduruldu (6/0), Onayla
+Uretim · İşi Ver 6: İşi Ver tıklandı
+PASS hazırlık [belirsiz] · bütünlük (fişsiz stok/cari/kasa, çift istek/stok/cari/kasa, eksi): [0,0,0,0,0,0,0,0]
+  Üretim teslimi [belirsiz] ekran adımı: Teslim Al tıklandı
+  Üretim teslimi [belirsiz] ağ: işlendi-yanıt-düştü 4 · ulaşmadı 0 · doğrulama okuması geçti 0 / düştü 1 · geçen yeniden gönderim 0
+  Üretim teslimi [belirsiz] tarayıcıya verilmeyen sunucu yanıtları: 200 {"rez":[{"id":"srez-mxcpw3f9-e0vf","renk":"Siyah","beden":"Standart"," | 200 {"rez":[{"id":"srez-mxcpw3f9-e0vf","renk":"Siyah","beden":"Standart"," | 200 {"rez":[{"id":"srez-mxcpw3f9-e0vf","renk":"Siyah","beden":"Standart"," | 200 {"rez":[{"id":"srez-mxcpw3f9-e0vf","renk":"Siyah","beden":"Standart","
+  Üretim teslimi [belirsiz] ileti: Teslim kaydedilemedi — hiçbir değişiklik yapılmadı (Failed to fetch — POST rpc/fis_kes_rez · gövde 4 KB · adres 15 karakter) ‖ Başka cihazdan güncellendi: Stok, Cariler, Üretim, Rezervasyonlar
+ÖLÇÜLDÜ Üretim teslimi [belirsiz] yeni fişler (tür): ["Üretim"]
+PASS Üretim teslimi [belirsiz]: istek sunucuda İŞLENDİ, yanıt tarayıcıya ulaşmadı: true
+PASS Üretim teslimi [belirsiz]: sunucuda TAM BİR Üretim fişi (çift kayıt yok): ["Üretim"]
+FAIL Üretim teslimi [belirsiz]: ekranda "hiçbir değişiklik yapılmadı" YOK: true expected false
+FAIL Üretim teslimi [belirsiz]: ileti "Sonuç doğrulanamadı; yeniden kayıt girmeyin": false expected true
+FAIL Üretim teslimi [belirsiz]: ertelenmiş doğrulama listesinde bu işlem: 0 expected 1
+  Üretim teslimi [belirsiz] bağlantı geldikten sonra: 
+FAIL Üretim teslimi [belirsiz]: bağlantı gelince "sunucuda KAYITLI → fiş <no>", no veritabanındaki fiş: [false,null] expected [true,"ÜRT-261207001"]
+PASS Üretim teslimi [belirsiz]: ertelenmiş liste boşaldı: []
+PASS Üretim teslimi [belirsiz]: sonda hâlâ TAM BİR Üretim fişi (kendiliğinden yeniden gönderim yok): ["Üretim"]
+PASS Üretim teslimi [belirsiz] · bütünlük (fişsiz stok/cari/kasa, çift istek/stok/cari/kasa, eksi): [0,0,0,0,0,0,0,0]
+  Sipariş teslimi (sevk) [belirsiz] ekran adımı: fiş eklenince kutular [40=10 41=6] toplam 16 çift → girildi 40=1, 41 çıkar (×): true → kutular [40=1] · ekranda toplam "1 çift" · sayaç "1 kalem"
+  Sipariş teslimi (sevk) [belirsiz] ağ: işlendi-yanıt-düştü 4 · ulaşmadı 0 · doğrulama okuması geçti 0 / düştü 0 · geçen yeniden gönderim 0
+  Sipariş teslimi (sevk) [belirsiz] tarayıcıya verilmeyen sunucu yanıtları: 200 {"fisNo":"…","kalemler":[{"id":"kl-inc-40","karsilanan":1}],"zatenVar" | 200 {"fisNo":"…","kalemler":[{"id":"kl-inc-40","karsilanan":1}],"zatenVar" | 200 {"fisNo":"…","kalemler":[{"id":"kl-inc-40","karsilanan":1}],"zatenVar" | 200 {"fisNo":"…","kalemler":[{"id":"kl-inc-40","karsilanan":1}],"zatenVar"
+  Sipariş teslimi (sevk) [belirsiz] ileti: SAT-9001: 16 fişe eklendi (siparişe bağlı) ‖ Fiş kaydedilemedi — hiçbir değişiklik yapılmadı (Failed to fetch — POST rpc/fis_kes · gövde 2 KB · adres 11 karakter)
+ÖLÇÜLDÜ Sipariş teslimi (sevk) [belirsiz] yeni fişler (tür): ["Satış"]
+PASS Sipariş teslimi (sevk) [belirsiz]: istek sunucuda İŞLENDİ, yanıt tarayıcıya ulaşmadı: true
+PASS Sipariş teslimi (sevk) [belirsiz]: sunucuda TAM BİR Satış fişi (çift kayıt yok): ["Satış"]
+FAIL Sipariş teslimi (sevk) [belirsiz]: ekranda "hiçbir değişiklik yapılmadı" YOK: true expected false
+FAIL Sipariş teslimi (sevk) [belirsiz]: ileti "Sonuç doğrulanamadı; yeniden kayıt girmeyin": false expected true
+FAIL Sipariş teslimi (sevk) [belirsiz]: ertelenmiş doğrulama listesinde bu işlem: 0 expected 1
+  Sipariş teslimi (sevk) [belirsiz] bağlantı geldikten sonra: Fiş kaydedilemedi — hiçbir değişiklik yapılmadı (Failed to fetch — POST rpc/fis_kes · gövde 2 KB · adres 11 karakter) ‖ Başka cihazdan güncellendi: Stok, Cariler, Siparişler
+FAIL Sipariş teslimi (sevk) [belirsiz]: bağlantı gelince "sunucuda KAYITLI → fiş <no>", no veritabanındaki fiş: [false,null] expected [true,"SF-261207001"]
+PASS Sipariş teslimi (sevk) [belirsiz]: ertelenmiş liste boşaldı: []
+PASS Sipariş teslimi (sevk) [belirsiz]: sonda hâlâ TAM BİR Satış fişi (kendiliğinden yeniden gönderim yok): ["Satış"]
+PASS Sipariş teslimi (sevk) [belirsiz] · bütünlük (fişsiz stok/cari/kasa, çift istek/stok/cari/kasa, eksi): [0,0,0,0,0,0,0,0]
+  Tahsilat [belirsiz] ekran adımı: tutar 100, hesap kasa:K1, Kaydet
+  Tahsilat [belirsiz] ağ: işlendi-yanıt-düştü 4 · ulaşmadı 0 · doğrulama okuması geçti 0 / düştü 0 · geçen yeniden gönderim 0
+  Tahsilat [belirsiz] tarayıcıya verilmeyen sunucu yanıtları: 200 {"fisNo":"…","kalemler":[],"zatenVar":false,"bagliFisNo":null,"karsila | 200 {"fisNo":"…","kalemler":[],"zatenVar":true,"bagliFisNo":null,"karsilan | 200 {"fisNo":"…","kalemler":[],"zatenVar":true,"bagliFisNo":null,"karsilan | 200 {"fisNo":"…","kalemler":[],"zatenVar":true,"bagliFisNo":null,"karsilan
+  Tahsilat [belirsiz] ileti: Tahsilat kaydedilemedi — hiçbir değişiklik yapılmadı (Failed to fetch — POST rpc/fis_kes · gövde 1 KB · adres 11 karakter) ‖ Başka cihazdan güncellendi: Cariler, Kasa / Banka
+ÖLÇÜLDÜ Tahsilat [belirsiz] yeni fişler (tür): ["Tahsilat"]
+PASS Tahsilat [belirsiz]: istek sunucuda İŞLENDİ, yanıt tarayıcıya ulaşmadı: true
+PASS Tahsilat [belirsiz]: sunucuda TAM BİR Tahsilat fişi (çift kayıt yok): ["Tahsilat"]
+FAIL Tahsilat [belirsiz]: ekranda "hiçbir değişiklik yapılmadı" YOK: true expected false
+FAIL Tahsilat [belirsiz]: ileti "Sonuç doğrulanamadı; yeniden kayıt girmeyin": false expected true
+FAIL Tahsilat [belirsiz]: ertelenmiş doğrulama listesinde bu işlem: 0 expected 1
+  Tahsilat [belirsiz] bağlantı geldikten sonra: 
+FAIL Tahsilat [belirsiz]: bağlantı gelince "sunucuda KAYITLI → fiş <no>", no veritabanındaki fiş: [false,null] expected [true,"TH-261207001"]
+PASS Tahsilat [belirsiz]: ertelenmiş liste boşaldı: []
+PASS Tahsilat [belirsiz]: sonda hâlâ TAM BİR Tahsilat fişi (kendiliğinden yeniden gönderim yok): ["Tahsilat"]
+PASS Tahsilat [belirsiz] · bütünlük (fişsiz stok/cari/kasa, çift istek/stok/cari/kasa, eksi): [0,0,0,0,0,0,0,0]
+  Fiş (cari kartından Alış) [belirsiz] ekran adımı: Alış fişi Kaydet (1 satır)
+  Fiş (cari kartından Alış) [belirsiz] ağ: işlendi-yanıt-düştü 4 · ulaşmadı 0 · doğrulama okuması geçti 0 / düştü 0 · geçen yeniden gönderim 0
+  Fiş (cari kartından Alış) [belirsiz] tarayıcıya verilmeyen sunucu yanıtları: 200 {"fisNo":"…","kalemler":[],"zatenVar":false,"bagliFisNo":null,"karsila | 200 {"fisNo":"…","kalemler":[],"zatenVar":true,"bagliFisNo":null,"karsilan | 200 {"fisNo":"…","kalemler":[],"zatenVar":true,"bagliFisNo":null,"karsilan | 200 {"fisNo":"…","kalemler":[],"zatenVar":true,"bagliFisNo":null,"karsilan
+  Fiş (cari kartından Alış) [belirsiz] ileti: 1 kalem eklendi ‖ Fiş kaydedilemedi — hiçbir değişiklik yapılmadı (Failed to fetch — POST rpc/fis_kes · gövde 2 KB · adres 11 karakter)
+ÖLÇÜLDÜ Fiş (cari kartından Alış) [belirsiz] yeni fişler (tür): ["Alış"]
+PASS Fiş (cari kartından Alış) [belirsiz]: istek sunucuda İŞLENDİ, yanıt tarayıcıya ulaşmadı: true
+PASS Fiş (cari kartından Alış) [belirsiz]: sunucuda TAM BİR Alış fişi (çift kayıt yok): ["Alış"]
+FAIL Fiş (cari kartından Alış) [belirsiz]: ekranda "hiçbir değişiklik yapılmadı" YOK: true expected false
+FAIL Fiş (cari kartından Alış) [belirsiz]: ileti "Sonuç doğrulanamadı; yeniden kayıt girmeyin": false expected true
+FAIL Fiş (cari kartından Alış) [belirsiz]: ertelenmiş doğrulama listesinde bu işlem: 0 expected 1
+  Fiş (cari kartından Alış) [belirsiz] bağlantı geldikten sonra: Fiş kaydedilemedi — hiçbir değişiklik yapılmadı (Failed to fetch — POST rpc/fis_kes · gövde 2 KB · adres 11 karakter) ‖ Başka cihazdan güncellendi: Stok, Cariler
+FAIL Fiş (cari kartından Alış) [belirsiz]: bağlantı gelince "sunucuda KAYITLI → fiş <no>", no veritabanındaki fiş: [false,null] expected [true,"AF-261207001"]
+PASS Fiş (cari kartından Alış) [belirsiz]: ertelenmiş liste boşaldı: []
+PASS Fiş (cari kartından Alış) [belirsiz]: sonda hâlâ TAM BİR Alış fişi (kendiliğinden yeniden gönderim yok): ["Alış"]
+PASS Fiş (cari kartından Alış) [belirsiz] · bütünlük (fişsiz stok/cari/kasa, çift istek/stok/cari/kasa, eksi): [0,0,0,0,0,0,0,0]
+ÖLÇÜLDÜ [belirsiz] son fiş listesi (tür): ["Sayım","Üretim","Satış","Tahsilat","Alış"]
+TOTAL 42 PASS 24 FAIL

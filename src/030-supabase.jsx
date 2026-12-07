@@ -588,7 +588,13 @@ async function supabaseIstek(yol, secenekler = {}, tekrarMi = false, islemDeneme
         + `(Girişsiz çalışmak istiyorsanız Supabase'de rls-kimlik.sql'in GERİ ALMA bloğunu çalıştırın.) `
         + `Ham hata: ${yanit.status} ${metin.slice(0, 80)}`);
     }
-    throw new Error(`Supabase ${yanit.status}: ${metin.slice(0, 200)}`);
+    const sonHata = new Error(`Supabase ${yanit.status}: ${metin.slice(0, 200)}`);
+    // AĞ GEÇİDİ YANITI (1.744.265, B1): 5xx ama gövdede veritabanı hata kodu YOK (502 / 503 / 504 — ağ geçidi, zaman aşımı). Bu yanıtı
+    // veritabanı değil aradaki katman verdi; işlem veritabanında sürmüş ve TAMAMLANMIŞ olabilir. Kod taşıyan yanıt (PostgREST'in
+    // veritabanı hatası) işlemin geri alındığını kesin söyler; bu söylemez. 078 `fisKesGonder` bu işareti ağ hatası gibi "sonuç belirsiz"
+    // sayar ve aynı istek kimliğiyle sunucudan doğrular.
+    if (yanit.status >= 500 && !islemKodu) sonHata.agGecidi = true;
+    throw sonHata;
   }
   return yanit.status === 204 ? null : yanit.json().catch(() => null);
 }
