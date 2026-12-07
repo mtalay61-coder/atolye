@@ -1,4 +1,3 @@
-# claude-b2-yetki-ekran.js — ONERI=1 (186 uygula kurulu kopya), şablon codex_four_template, istemci 1.744.265 (7 Aralık 2026; yerel, canlı değil)
 PASS 186 tetiği kurulu: 1
 Planlama · plan 6: 2 beden kutusu dolduruldu (6/0), Onayla
 Uretim · İşi Ver 6: İşi Ver tıklandı
@@ -12,6 +11,11 @@ Satis · sevk 1 (siparişe bağlı satış): fiş eklenince kutular [40=10 41=6]
 ÖLÇÜLDÜ Satis · sevk 1 (siparişe bağlı satış) · yeni fiş / müşteri bakiyesi farkı: [["Satış"],100]
 PASS Satis · sevk 1 (siparişe bağlı satış): KABUL — tam bir Satış fişi: ["Satış"]
 PASS Satis · sevk 1 (siparişe bağlı satış) · bütünlük: [0,0,0,0,0,0,0,0]
+YalnizUretim · sevk 1 (siparişe bağlı satış, K2 yetkisi yok): fiş eklenince kutular [40=9 41=6] toplam 15 çift → girildi 40=1, 41 çıkar (×): true → kutular [40=1] · ekranda toplam "1 çift" · sayaç "1 kalem"
+  ileti: Başka cihazdan güncellendi: Stok, Siparişler, Cariler ‖ SAT-9001: 15 fişe eklendi (siparişe bağlı) ‖ Satış fişi kaydedildi — SF-261207002 · 1 kalem · 100 ₺
+ÖLÇÜLDÜ YalnizUretim · sevk 1 (siparişe bağlı satış, K2 yetkisi yok) · yeni fiş / müşteri bakiyesi farkı: [["Satış"],100]
+PASS YalnizUretim · sevk 1 (siparişe bağlı satış, K2 yetkisi yok): KABUL — tam bir Satış fişi: ["Satış"]
+PASS YalnizUretim · sevk 1 (siparişe bağlı satış, K2 yetkisi yok) · bütünlük: [0,0,0,0,0,0,0,0]
 Satis · müşteri kartından Alış (iade): Alış fişi Kaydet (1 satır)
   ileti: 1 kalem eklendi ‖ Fiş kaydedilemedi — hiçbir değişiklik yapılmadı (Bu işlem için yetkiniz yok: siparişe bağlı olmayan Alış fişi cari bakiyesi yazar (gereken: muhasebe, fişler, cari modüllerinden birinde kaydetme). Hiçbir şey de)
 ÖLÇÜLDÜ Satis · müşteri kartından Alış (iade) · yeni fiş / müşteri bakiyesi farkı: [[],0]
@@ -35,10 +39,22 @@ Stokcu · müşteri kartından Satış: Satış fişi Kaydet (1 satır)
 PASS Stokcu · müşteri kartından Satış: RET — fiş yok, müşteri bakiyesi değişmedi: [[],0]
 PASS Stokcu · müşteri kartından Satış: ret iletisi gerekeni söylüyor: true
 PASS Stokcu · müşteri kartından Satış · bütünlük: [0,0,0,0,0,0,0,0]
+YalnizUretim · müşteri kartından Satış: Satış fişi Kaydet (1 satır)
+  ileti: 1 kalem eklendi ‖ Fiş kaydedilemedi — hiçbir değişiklik yapılmadı (Bu işlem için yetkiniz yok: siparişe bağlı olmayan Satış fişi cari bakiyesi yazar (gereken: muhasebe, fişler, cari, sipariş modüllerinden birinde kaydetme). Hiç)
+ÖLÇÜLDÜ YalnizUretim · müşteri kartından Satış · yeni fiş / müşteri bakiyesi farkı: [[],0]
+PASS YalnizUretim · müşteri kartından Satış: RET — fiş yok, müşteri bakiyesi değişmedi: [[],0]
+PASS YalnizUretim · müşteri kartından Satış: ret iletisi gerekeni söylüyor: true
+PASS YalnizUretim · müşteri kartından Satış · bütünlük: [0,0,0,0,0,0,0,0]
+YalnizUretim · müşteri kartından Alış (iade): Alış fişi Kaydet (1 satır)
+  ileti: 1 kalem eklendi ‖ Fiş kaydedilemedi — hiçbir değişiklik yapılmadı (Bu işlem için yetkiniz yok: siparişe bağlı olmayan Alış fişi cari bakiyesi yazar (gereken: muhasebe, fişler, cari modüllerinden birinde kaydetme). Hiçbir şey de)
+ÖLÇÜLDÜ YalnizUretim · müşteri kartından Alış (iade) · yeni fiş / müşteri bakiyesi farkı: [[],0]
+PASS YalnizUretim · müşteri kartından Alış (iade): RET — fiş yok, müşteri bakiyesi değişmedi: [[],0]
+PASS YalnizUretim · müşteri kartından Alış (iade): ret iletisi gerekeni söylüyor: true
+PASS YalnizUretim · müşteri kartından Alış (iade) · bütünlük: [0,0,0,0,0,0,0,0]
 Satis · müşteri kartından Satış: Satış fişi Kaydet (1 satır)
-  ileti: 1 kalem eklendi ‖ Satış fişi kaydedildi — SF-261207002 · 1 kalem · 100 ₺
+  ileti: 1 kalem eklendi ‖ Satış fişi kaydedildi — SF-261207003 · 1 kalem · 100 ₺
 ÖLÇÜLDÜ Satis · müşteri kartından Satış · yeni fiş / müşteri bakiyesi farkı: [["Satış"],100]
 PASS Satis · müşteri kartından Satış: KABUL — tam bir Satış fişi: ["Satış"]
 PASS Satis · müşteri kartından Satış · bütünlük: [0,0,0,0,0,0,0,0]
-ÖLÇÜLDÜ son fiş listesi (tür): ["Sayım","Üretim","Satış","Alış","Satış"]
-TOTAL 18 PASS 0 FAIL
+ÖLÇÜLDÜ son fiş listesi (tür): ["Sayım","Üretim","Satış","Satış","Alış","Satış"]
+TOTAL 26 PASS 0 FAIL

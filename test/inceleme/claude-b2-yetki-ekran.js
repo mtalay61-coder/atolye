@@ -2,8 +2,9 @@
 // Kural (kullanıcı): alış / iade fişini ilgili fiş türüne açık yetkisi olan kullanıcı oluştursun; üretim ya da stok yetkisi tek başına cari
 // kartından bağımsız alış / iade kesmeye yetmesin; üretim teslimi ve sevkin kendi işlemleri içindeki cari yazmaları korunsun.
 // ONERI=0 (bugünkü sunucu) ve ONERI=1 (186 uygula kurulu kopya) aynı ekran adımlarıyla koşulur; beklentiler kuraldan.
-// Hesaplar (Codex izinleri) + yalnız stok kaydetmeli "Stokcu"; Yönetici "Ali" listede, kurulum için bir kez açar.
-// Koşu: ONERI=1 node test/inceleme/claude-b2-yetki-ekran.js   (şablon codex_four_template; B2_SQL=stok-v2/guvenlik/186-b2-fis-tur-yetkisi-uygula.sql)
+// Hesaplar (Codex izinleri) + yalnız stok kaydetmeli "Stokcu" + yalnız üretim / stok kaydetmeli "YalnizUretim" (ikinci tur, kullanıcı: "K2'de
+// yalnız üretim yetkisi yeterli olmasın"; siparişe bağlı sevk ise bağ sunucuda doğrulanarak korunsun); Yönetici "Ali" listede, kurulum için bir kez açar.
+// Koşu: ONERI=1 node test/inceleme/claude-b2-yetki-ekran.js   (şablon codex_four_template; 186 dosyası B2_SQL ile verilir)
 const H = require("./codex-dort-yardimci");
 const ONERI = process.env.ONERI === "1";
 const DB = ONERI ? "claude_b2_sonra" : "claude_b2_once";
@@ -11,8 +12,8 @@ let pass = 0, fail = 0;
 const check = (ad, got, want) => { const ok = JSON.stringify(got) === JSON.stringify(want); ok ? pass++ : fail++; console.log(`${ok ? "PASS" : "FAIL"} ${ad}: ${JSON.stringify(got)}${ok ? "" : ` expected ${JSON.stringify(want)}`}`); return ok; };
 const olc = (ad, v) => console.log(`ÖLÇÜLDÜ ${ad}: ${JSON.stringify(v)}`);
 const modules = ["stok", "siparis", "uretim", "cari", "muhasebe", "fisler", "planlama", "depo", "rapor"];
-const izin = (n) => ({ Muhasebe: ["cari", "muhasebe", "fisler", "siparis"], Uretim: ["uretim", "stok", "siparis"], Stokcu: ["stok"] })[n] || ["siparis", "uretim", "stok"];
-const users = ["Satis", "Planlama", "Uretim", "Muhasebe", "Stokcu"].map((n, i) => ({ id: "codex-u" + i, ad: n, kullaniciAdi: n, eposta: n.toLowerCase() + "@atolye.local", rol: "Kullanıcı",
+const izin = (n) => ({ Muhasebe: ["cari", "muhasebe", "fisler", "siparis"], Uretim: ["uretim", "stok", "siparis"], Stokcu: ["stok"], YalnizUretim: ["uretim", "stok"] })[n] || ["siparis", "uretim", "stok"];
+const users = ["Satis", "Planlama", "Uretim", "Muhasebe", "Stokcu", "YalnizUretim"].map((n, i) => ({ id: "codex-u" + i, ad: n, kullaniciAdi: n, eposta: n.toLowerCase() + "@atolye.local", rol: "Kullanıcı",
   yetkiler: Object.fromEntries(modules.map((m) => [m, { goruntuleme: true, duzenleme: izin(n).includes(m), kaydetme: izin(n).includes(m), silme: n === "Muhasebe" && m === "fisler" }])) }));
 const yonetici = { id: "u-ali", ad: "Ali", kullaniciAdi: "Ali", eposta: "ali@atolye.local", rol: "Yönetici" };
 const fisler = async () => H.q(DB, "select id, tur from public.stk_fis where not coalesce(iptal, false) order by olusturma");
@@ -78,16 +79,20 @@ async function adim(ad, s, yap, tur, kabul) {
   // Korunan işlemler (her iki koşuda kabul): üretim teslimi (işçilik cari satırı), sevk (siparişe bağlı satış).
   await adim("Uretim · üretim teslimi 4", A.Uretim.sayfa, () => H.teslim(A.Uretim.sayfa, no, 4, 6000), "Üretim", true);
   await adim("Satis · sevk 1 (siparişe bağlı satış)", A.Satis.sayfa, () => H.sevk(A.Satis.sayfa, 1), "Satış", true);
+  // Sipariş / cari / fiş yetkisi OLMAYAN hesabın sevki: bağ (aynı carinin açık siparişi + kalemi) sunucuda doğrulanır → muaf, kabul.
+  await adim("YalnizUretim · sevk 1 (siparişe bağlı satış, K2 yetkisi yok)", A.YalnizUretim.sayfa, () => H.sevk(A.YalnizUretim.sayfa, 1), "Satış", true);
   // Bağımsız Alış (müşteri iadesi): K1 — muhasebe / fişler / cari.
   await adim("Satis · müşteri kartından Alış (iade)", A.Satis.sayfa, () => cariFisi(A.Satis.sayfa, "Alış"), "Alış", !ONERI);
   await adim("Uretim · müşteri kartından Alış (iade)", A.Uretim.sayfa, () => cariFisi(A.Uretim.sayfa, "Alış"), "Alış", !ONERI);
   await adim("Muhasebe · müşteri kartından Alış (iade)", A.Muhasebe.sayfa, () => cariFisi(A.Muhasebe.sayfa, "Alış"), "Alış", true);
   // Bağımsız Satış: K2 — muhasebe / fişler / cari / sipariş. Stokcu (yalnız stok) reddedilir; Satis (sipariş) kabul.
   await adim("Stokcu · müşteri kartından Satış", A.Stokcu.sayfa, () => cariFisi(A.Stokcu.sayfa, "Satış"), "Satış", !ONERI);
+  await adim("YalnizUretim · müşteri kartından Satış", A.YalnizUretim.sayfa, () => cariFisi(A.YalnizUretim.sayfa, "Satış"), "Satış", !ONERI);
+  await adim("YalnizUretim · müşteri kartından Alış (iade)", A.YalnizUretim.sayfa, () => cariFisi(A.YalnizUretim.sayfa, "Alış"), "Alış", !ONERI);
   await adim("Satis · müşteri kartından Satış", A.Satis.sayfa, () => cariFisi(A.Satis.sayfa, "Satış"), "Satış", true);
   olc("son fiş listesi (tür)", (await fisler()).map((f) => f.tur));
   for (const a of Object.values(A)) { await a.tarayici.close().catch(() => {}); await a.k.kapat().catch(() => {}); H.ACIK.delete(a); }
-  H.psql("postgres", ["-qc", `drop database if exists ${DB} with (force)`]);
+  if (process.env.TUT !== "1") H.psql("postgres", ["-qc", `drop database if exists ${DB} with (force)`]);   // TUT=1: 186 salt okur sorgusu bu veride denenir
 })().catch((e) => { fail++; console.log(`BLOCKED ${e.stack}`); }).finally(async () => {
   for (const a of [...H.ACIK]) { await a.tarayici.close().catch(() => {}); await a.k.kapat().catch(() => {}); }
   console.log(`TOTAL ${pass} PASS ${fail} FAIL`);

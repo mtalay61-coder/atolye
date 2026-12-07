@@ -1,4 +1,3 @@
-# claude-b2-yetki-sunucu.js — B2_ONCE_DB (186 yok) ve B2_DB (186 kurulu) yerel kopyalar; JWT + authenticated rolü, ROLLBACK (7 Aralık 2026; yerel, canlı değil)
   bugün · Satis (siparis/uretim/stok) · Ürünsüz Alış → KABUL
 PASS bugün · Satis · Ürünsüz Alış: true
   bugün · Satis (siparis/uretim/stok) · Ürünsüz Satış → KABUL
@@ -23,6 +22,12 @@ PASS bugün · Stokcu · Ürünsüz Alış: true
 PASS bugün · Stokcu · Ürünsüz Satış: true
   bugün · Stokcu (stok) · Tahsilat (kasa ayaklı) → RET 42501 Bu işlem için yetkiniz yok: kasa hareketi yazma (gereken: muhasebe, fişler, cari modüllerinden birinde kaydetme)
 PASS bugün · Stokcu · Tahsilat (kasa ayaklı): false
+  bugün · YalnizUretim (uretim/stok) · Ürünsüz Alış → KABUL
+PASS bugün · YalnizUretim · Ürünsüz Alış: true
+  bugün · YalnizUretim (uretim/stok) · Ürünsüz Satış → KABUL
+PASS bugün · YalnizUretim · Ürünsüz Satış: true
+  bugün · YalnizUretim (uretim/stok) · Tahsilat (kasa ayaklı) → RET 42501 Bu işlem için yetkiniz yok: kasa hareketi yazma (gereken: muhasebe, fişler, cari modüllerinden birinde kaydetme)
+PASS bugün · YalnizUretim · Tahsilat (kasa ayaklı): false
   186 kurulu · Satis (siparis/uretim/stok) · Ürünsüz Alış → RET 42501 Bu işlem için yetkiniz yok: siparişe bağlı olmayan Alış fişi cari bakiyesi yazar (gereken: muhasebe, fişler, cari modüllerinden birinde kaydetme). Hiç
 PASS 186 · Satis · Ürünsüz Alış: false
 PASS 186 · Satis · Ürünsüz Alış: ret 42501, gerekeni söylüyor: true
@@ -51,4 +56,290 @@ PASS 186 · Stokcu · Ürünsüz Satış: false
 PASS 186 · Stokcu · Ürünsüz Satış: ret 42501, gerekeni söylüyor: true
   186 kurulu · Stokcu (stok) · Tahsilat (kasa ayaklı) → RET 42501 Bu işlem için yetkiniz yok: kasa hareketi yazma (gereken: muhasebe, fişler, cari modüllerinden birinde kaydetme)
 PASS 186 · Stokcu · Tahsilat (kasa ayaklı): false
-TOTAL 28 PASS 0 FAIL
+  186 kurulu · YalnizUretim (uretim/stok) · Ürünsüz Alış → RET 42501 Bu işlem için yetkiniz yok: siparişe bağlı olmayan Alış fişi cari bakiyesi yazar (gereken: muhasebe, fişler, cari modüllerinden birinde kaydetme). Hiç
+PASS 186 · YalnizUretim · Ürünsüz Alış: false
+PASS 186 · YalnizUretim · Ürünsüz Alış: ret 42501, gerekeni söylüyor: true
+  186 kurulu · YalnizUretim (uretim/stok) · Ürünsüz Satış → RET 42501 Bu işlem için yetkiniz yok: siparişe bağlı olmayan Satış fişi cari bakiyesi yazar (gereken: muhasebe, fişler, cari, sipariş modüllerinden birinde kayd
+PASS 186 · YalnizUretim · Ürünsüz Satış: false
+PASS 186 · YalnizUretim · Ürünsüz Satış: ret 42501, gerekeni söylüyor: true
+  186 kurulu · YalnizUretim (uretim/stok) · Tahsilat (kasa ayaklı) → RET 42501 Bu işlem için yetkiniz yok: kasa hareketi yazma (gereken: muhasebe, fişler, cari modüllerinden birinde kaydetme)
+PASS 186 · YalnizUretim · Tahsilat (kasa ayaklı): false
+  bugün · Satis (siparis/uretim/stok) · gerçek bağ: başlık sp-inc-1 + kalem kl-inc-40 → KABUL
+PASS bugün · Satis · gerçek bağ: başlık sp-inc-1 + kalem kl-inc-40: true
+  bugün · Satis (siparis/uretim/stok) · gerçek bağ: yalnız başlık sp-inc-1 (ürünsüz) → KABUL
+PASS bugün · Satis · gerçek bağ: yalnız başlık sp-inc-1 (ürünsüz): true
+  bugün · Satis (siparis/uretim/stok) · gerçek bağ: yalnız stok satırı kalemi kl-inc-40 (siparişi kalemden) → KABUL
+PASS bugün · Satis · gerçek bağ: yalnız stok satırı kalemi kl-inc-40 (siparişi kalemden): true
+  bugün · Satis (siparis/uretim/stok) · uydurma başlık siparişi sp-yok → KABUL
+PASS bugün · Satis · uydurma başlık siparişi sp-yok: true
+  bugün · Satis (siparis/uretim/stok) · uydurma stok satırı siparişi sp-yok → KABUL
+PASS bugün · Satis · uydurma stok satırı siparişi sp-yok: true
+  bugün · Satis (siparis/uretim/stok) · başka carinin siparişi sp-b2-diger (başlık) → RET KR056 KR056: siparişin carisi bu arada değişmiş — fiş kesilmedi; ekranı yenileyip tekrar deneyin
+    (iş kuralı reddi, yetkiden önce: KR056)
+  bugün · Satis (siparis/uretim/stok) · başka carinin siparişi + kalemi (stok satırı) → KABUL
+PASS bugün · Satis · başka carinin siparişi + kalemi (stok satırı): true
+  bugün · Satis (siparis/uretim/stok) · gerçek sipariş sp-inc-1 + BAŞKA siparişin kalemi kl-b2-diger → KABUL
+PASS bugün · Satis · gerçek sipariş sp-inc-1 + BAŞKA siparişin kalemi kl-b2-diger: true
+  bugün · Satis (siparis/uretim/stok) · iptal sipariş sp-b2-iptal (başlık) → RET KR006 İptal edilmiş siparişe yeni fiş yazılamaz (sipariş sp-b2-iptal) — siparişi yenileyin
+    (iş kuralı reddi, yetkiden önce: KR006)
+  bugün · Satis (siparis/uretim/stok) · Alış: uydurma başlık siparişi sp-yok → KABUL
+PASS bugün · Satis · Alış: uydurma başlık siparişi sp-yok: true
+  bugün · Satis (siparis/uretim/stok) · Alış: başka carinin siparişi sp-b2-diger → RET KR056 KR056: siparişin carisi bu arada değişmiş — fiş kesilmedi; ekranı yenileyip tekrar deneyin
+    (iş kuralı reddi, yetkiden önce: KR056)
+  bugün · Uretim (uretim/stok/siparis) · gerçek bağ: başlık sp-inc-1 + kalem kl-inc-40 → KABUL
+PASS bugün · Uretim · gerçek bağ: başlık sp-inc-1 + kalem kl-inc-40: true
+  bugün · Uretim (uretim/stok/siparis) · gerçek bağ: yalnız başlık sp-inc-1 (ürünsüz) → KABUL
+PASS bugün · Uretim · gerçek bağ: yalnız başlık sp-inc-1 (ürünsüz): true
+  bugün · Uretim (uretim/stok/siparis) · gerçek bağ: yalnız stok satırı kalemi kl-inc-40 (siparişi kalemden) → KABUL
+PASS bugün · Uretim · gerçek bağ: yalnız stok satırı kalemi kl-inc-40 (siparişi kalemden): true
+  bugün · Uretim (uretim/stok/siparis) · uydurma başlık siparişi sp-yok → KABUL
+PASS bugün · Uretim · uydurma başlık siparişi sp-yok: true
+  bugün · Uretim (uretim/stok/siparis) · uydurma stok satırı siparişi sp-yok → KABUL
+PASS bugün · Uretim · uydurma stok satırı siparişi sp-yok: true
+  bugün · Uretim (uretim/stok/siparis) · başka carinin siparişi sp-b2-diger (başlık) → RET KR056 KR056: siparişin carisi bu arada değişmiş — fiş kesilmedi; ekranı yenileyip tekrar deneyin
+    (iş kuralı reddi, yetkiden önce: KR056)
+  bugün · Uretim (uretim/stok/siparis) · başka carinin siparişi + kalemi (stok satırı) → KABUL
+PASS bugün · Uretim · başka carinin siparişi + kalemi (stok satırı): true
+  bugün · Uretim (uretim/stok/siparis) · gerçek sipariş sp-inc-1 + BAŞKA siparişin kalemi kl-b2-diger → KABUL
+PASS bugün · Uretim · gerçek sipariş sp-inc-1 + BAŞKA siparişin kalemi kl-b2-diger: true
+  bugün · Uretim (uretim/stok/siparis) · iptal sipariş sp-b2-iptal (başlık) → RET KR006 İptal edilmiş siparişe yeni fiş yazılamaz (sipariş sp-b2-iptal) — siparişi yenileyin
+    (iş kuralı reddi, yetkiden önce: KR006)
+  bugün · Uretim (uretim/stok/siparis) · Alış: uydurma başlık siparişi sp-yok → KABUL
+PASS bugün · Uretim · Alış: uydurma başlık siparişi sp-yok: true
+  bugün · Uretim (uretim/stok/siparis) · Alış: başka carinin siparişi sp-b2-diger → RET KR056 KR056: siparişin carisi bu arada değişmiş — fiş kesilmedi; ekranı yenileyip tekrar deneyin
+    (iş kuralı reddi, yetkiden önce: KR056)
+  bugün · Muhasebe (cari/muhasebe/fisler/siparis) · gerçek bağ: başlık sp-inc-1 + kalem kl-inc-40 → KABUL
+PASS bugün · Muhasebe · gerçek bağ: başlık sp-inc-1 + kalem kl-inc-40: true
+  bugün · Muhasebe (cari/muhasebe/fisler/siparis) · gerçek bağ: yalnız başlık sp-inc-1 (ürünsüz) → KABUL
+PASS bugün · Muhasebe · gerçek bağ: yalnız başlık sp-inc-1 (ürünsüz): true
+  bugün · Muhasebe (cari/muhasebe/fisler/siparis) · gerçek bağ: yalnız stok satırı kalemi kl-inc-40 (siparişi kalemden) → KABUL
+PASS bugün · Muhasebe · gerçek bağ: yalnız stok satırı kalemi kl-inc-40 (siparişi kalemden): true
+  bugün · Muhasebe (cari/muhasebe/fisler/siparis) · uydurma başlık siparişi sp-yok → KABUL
+PASS bugün · Muhasebe · uydurma başlık siparişi sp-yok: true
+  bugün · Muhasebe (cari/muhasebe/fisler/siparis) · uydurma stok satırı siparişi sp-yok → KABUL
+PASS bugün · Muhasebe · uydurma stok satırı siparişi sp-yok: true
+  bugün · Muhasebe (cari/muhasebe/fisler/siparis) · başka carinin siparişi sp-b2-diger (başlık) → RET KR056 KR056: siparişin carisi bu arada değişmiş — fiş kesilmedi; ekranı yenileyip tekrar deneyin
+    (iş kuralı reddi, yetkiden önce: KR056)
+  bugün · Muhasebe (cari/muhasebe/fisler/siparis) · başka carinin siparişi + kalemi (stok satırı) → KABUL
+PASS bugün · Muhasebe · başka carinin siparişi + kalemi (stok satırı): true
+  bugün · Muhasebe (cari/muhasebe/fisler/siparis) · gerçek sipariş sp-inc-1 + BAŞKA siparişin kalemi kl-b2-diger → KABUL
+PASS bugün · Muhasebe · gerçek sipariş sp-inc-1 + BAŞKA siparişin kalemi kl-b2-diger: true
+  bugün · Muhasebe (cari/muhasebe/fisler/siparis) · iptal sipariş sp-b2-iptal (başlık) → RET KR006 İptal edilmiş siparişe yeni fiş yazılamaz (sipariş sp-b2-iptal) — siparişi yenileyin
+    (iş kuralı reddi, yetkiden önce: KR006)
+  bugün · Muhasebe (cari/muhasebe/fisler/siparis) · Alış: uydurma başlık siparişi sp-yok → KABUL
+PASS bugün · Muhasebe · Alış: uydurma başlık siparişi sp-yok: true
+  bugün · Muhasebe (cari/muhasebe/fisler/siparis) · Alış: başka carinin siparişi sp-b2-diger → RET KR056 KR056: siparişin carisi bu arada değişmiş — fiş kesilmedi; ekranı yenileyip tekrar deneyin
+    (iş kuralı reddi, yetkiden önce: KR056)
+  bugün · Stokcu (stok) · gerçek bağ: başlık sp-inc-1 + kalem kl-inc-40 → KABUL
+PASS bugün · Stokcu · gerçek bağ: başlık sp-inc-1 + kalem kl-inc-40: true
+  bugün · Stokcu (stok) · gerçek bağ: yalnız başlık sp-inc-1 (ürünsüz) → KABUL
+PASS bugün · Stokcu · gerçek bağ: yalnız başlık sp-inc-1 (ürünsüz): true
+  bugün · Stokcu (stok) · gerçek bağ: yalnız stok satırı kalemi kl-inc-40 (siparişi kalemden) → KABUL
+PASS bugün · Stokcu · gerçek bağ: yalnız stok satırı kalemi kl-inc-40 (siparişi kalemden): true
+  bugün · Stokcu (stok) · uydurma başlık siparişi sp-yok → KABUL
+PASS bugün · Stokcu · uydurma başlık siparişi sp-yok: true
+  bugün · Stokcu (stok) · uydurma stok satırı siparişi sp-yok → KABUL
+PASS bugün · Stokcu · uydurma stok satırı siparişi sp-yok: true
+  bugün · Stokcu (stok) · başka carinin siparişi sp-b2-diger (başlık) → RET KR056 KR056: siparişin carisi bu arada değişmiş — fiş kesilmedi; ekranı yenileyip tekrar deneyin
+    (iş kuralı reddi, yetkiden önce: KR056)
+  bugün · Stokcu (stok) · başka carinin siparişi + kalemi (stok satırı) → KABUL
+PASS bugün · Stokcu · başka carinin siparişi + kalemi (stok satırı): true
+  bugün · Stokcu (stok) · gerçek sipariş sp-inc-1 + BAŞKA siparişin kalemi kl-b2-diger → KABUL
+PASS bugün · Stokcu · gerçek sipariş sp-inc-1 + BAŞKA siparişin kalemi kl-b2-diger: true
+  bugün · Stokcu (stok) · iptal sipariş sp-b2-iptal (başlık) → RET KR006 İptal edilmiş siparişe yeni fiş yazılamaz (sipariş sp-b2-iptal) — siparişi yenileyin
+    (iş kuralı reddi, yetkiden önce: KR006)
+  bugün · Stokcu (stok) · Alış: uydurma başlık siparişi sp-yok → KABUL
+PASS bugün · Stokcu · Alış: uydurma başlık siparişi sp-yok: true
+  bugün · Stokcu (stok) · Alış: başka carinin siparişi sp-b2-diger → RET KR056 KR056: siparişin carisi bu arada değişmiş — fiş kesilmedi; ekranı yenileyip tekrar deneyin
+    (iş kuralı reddi, yetkiden önce: KR056)
+  bugün · YalnizUretim (uretim/stok) · gerçek bağ: başlık sp-inc-1 + kalem kl-inc-40 → KABUL
+PASS bugün · YalnizUretim · gerçek bağ: başlık sp-inc-1 + kalem kl-inc-40: true
+  bugün · YalnizUretim (uretim/stok) · gerçek bağ: yalnız başlık sp-inc-1 (ürünsüz) → KABUL
+PASS bugün · YalnizUretim · gerçek bağ: yalnız başlık sp-inc-1 (ürünsüz): true
+  bugün · YalnizUretim (uretim/stok) · gerçek bağ: yalnız stok satırı kalemi kl-inc-40 (siparişi kalemden) → KABUL
+PASS bugün · YalnizUretim · gerçek bağ: yalnız stok satırı kalemi kl-inc-40 (siparişi kalemden): true
+  bugün · YalnizUretim (uretim/stok) · uydurma başlık siparişi sp-yok → KABUL
+PASS bugün · YalnizUretim · uydurma başlık siparişi sp-yok: true
+  bugün · YalnizUretim (uretim/stok) · uydurma stok satırı siparişi sp-yok → KABUL
+PASS bugün · YalnizUretim · uydurma stok satırı siparişi sp-yok: true
+  bugün · YalnizUretim (uretim/stok) · başka carinin siparişi sp-b2-diger (başlık) → RET KR056 KR056: siparişin carisi bu arada değişmiş — fiş kesilmedi; ekranı yenileyip tekrar deneyin
+    (iş kuralı reddi, yetkiden önce: KR056)
+  bugün · YalnizUretim (uretim/stok) · başka carinin siparişi + kalemi (stok satırı) → KABUL
+PASS bugün · YalnizUretim · başka carinin siparişi + kalemi (stok satırı): true
+  bugün · YalnizUretim (uretim/stok) · gerçek sipariş sp-inc-1 + BAŞKA siparişin kalemi kl-b2-diger → KABUL
+PASS bugün · YalnizUretim · gerçek sipariş sp-inc-1 + BAŞKA siparişin kalemi kl-b2-diger: true
+  bugün · YalnizUretim (uretim/stok) · iptal sipariş sp-b2-iptal (başlık) → RET KR006 İptal edilmiş siparişe yeni fiş yazılamaz (sipariş sp-b2-iptal) — siparişi yenileyin
+    (iş kuralı reddi, yetkiden önce: KR006)
+  bugün · YalnizUretim (uretim/stok) · Alış: uydurma başlık siparişi sp-yok → KABUL
+PASS bugün · YalnizUretim · Alış: uydurma başlık siparişi sp-yok: true
+  bugün · YalnizUretim (uretim/stok) · Alış: başka carinin siparişi sp-b2-diger → RET KR056 KR056: siparişin carisi bu arada değişmiş — fiş kesilmedi; ekranı yenileyip tekrar deneyin
+    (iş kuralı reddi, yetkiden önce: KR056)
+  bugün · Stokcu · doğrudan car_yaz (fişsiz) → RET KR009 Hareket yalnız fiş kesilerek yazılır (car_hareket b2-car-0.4367842459467317) — eski yazma yolu kapalı
+PASS bugün · Stokcu · doğrudan car_yaz fişsiz cari satırı yazamaz: false
+  bugün · YalnizUretim · doğrudan car_yaz (fişsiz) → RET KR009 Hareket yalnız fiş kesilerek yazılır (car_hareket b2-car-0.9901672701306301) — eski yazma yolu kapalı
+PASS bugün · YalnizUretim · doğrudan car_yaz fişsiz cari satırı yazamaz: false
+  186 kurulu · Satis (siparis/uretim/stok) · gerçek bağ: başlık sp-inc-1 + kalem kl-inc-40 → KABUL
+PASS 186 · Satis · gerçek bağ: başlık sp-inc-1 + kalem kl-inc-40: true
+  186 kurulu · Satis (siparis/uretim/stok) · gerçek bağ: yalnız başlık sp-inc-1 (ürünsüz) → KABUL
+PASS 186 · Satis · gerçek bağ: yalnız başlık sp-inc-1 (ürünsüz): true
+  186 kurulu · Satis (siparis/uretim/stok) · gerçek bağ: yalnız stok satırı kalemi kl-inc-40 (siparişi kalemden) → KABUL
+PASS 186 · Satis · gerçek bağ: yalnız stok satırı kalemi kl-inc-40 (siparişi kalemden): true
+  186 kurulu · Satis (siparis/uretim/stok) · uydurma başlık siparişi sp-yok → KABUL
+PASS 186 · Satis · uydurma başlık siparişi sp-yok: true
+  186 kurulu · Satis (siparis/uretim/stok) · uydurma stok satırı siparişi sp-yok → KABUL
+PASS 186 · Satis · uydurma stok satırı siparişi sp-yok: true
+  186 kurulu · Satis (siparis/uretim/stok) · başka carinin siparişi sp-b2-diger (başlık) → RET KR056 KR056: siparişin carisi bu arada değişmiş — fiş kesilmedi; ekranı yenileyip tekrar deneyin
+    (iş kuralı reddi, yetkiden önce: KR056)
+  186 kurulu · Satis (siparis/uretim/stok) · başka carinin siparişi + kalemi (stok satırı) → KABUL
+PASS 186 · Satis · başka carinin siparişi + kalemi (stok satırı): true
+  186 kurulu · Satis (siparis/uretim/stok) · gerçek sipariş sp-inc-1 + BAŞKA siparişin kalemi kl-b2-diger → KABUL
+PASS 186 · Satis · gerçek sipariş sp-inc-1 + BAŞKA siparişin kalemi kl-b2-diger: true
+  186 kurulu · Satis (siparis/uretim/stok) · iptal sipariş sp-b2-iptal (başlık) → RET KR006 İptal edilmiş siparişe yeni fiş yazılamaz (sipariş sp-b2-iptal) — siparişi yenileyin
+    (iş kuralı reddi, yetkiden önce: KR006)
+  186 kurulu · Satis (siparis/uretim/stok) · Alış: uydurma başlık siparişi sp-yok → RET 42501 Bu işlem için yetkiniz yok: siparişe bağlı olmayan Alış fişi cari bakiyesi yazar (gereken: muhasebe, fişler, cari modüllerinden birinde kaydetme). Sipariş bağı geçersiz: sipariş sp-yok sunucuda yok. Hiçbir şey değişmedi.
+PASS 186 · Satis · Alış: uydurma başlık siparişi sp-yok: false
+PASS 186 · Satis · Alış: uydurma başlık siparişi sp-yok: ret 42501 + geçersiz bağın nedeni iletide: true
+  186 kurulu · Satis (siparis/uretim/stok) · Alış: başka carinin siparişi sp-b2-diger → RET KR056 KR056: siparişin carisi bu arada değişmiş — fiş kesilmedi; ekranı yenileyip tekrar deneyin
+    (iş kuralı reddi, yetkiden önce: KR056)
+  186 kurulu · Uretim (uretim/stok/siparis) · gerçek bağ: başlık sp-inc-1 + kalem kl-inc-40 → KABUL
+PASS 186 · Uretim · gerçek bağ: başlık sp-inc-1 + kalem kl-inc-40: true
+  186 kurulu · Uretim (uretim/stok/siparis) · gerçek bağ: yalnız başlık sp-inc-1 (ürünsüz) → KABUL
+PASS 186 · Uretim · gerçek bağ: yalnız başlık sp-inc-1 (ürünsüz): true
+  186 kurulu · Uretim (uretim/stok/siparis) · gerçek bağ: yalnız stok satırı kalemi kl-inc-40 (siparişi kalemden) → KABUL
+PASS 186 · Uretim · gerçek bağ: yalnız stok satırı kalemi kl-inc-40 (siparişi kalemden): true
+  186 kurulu · Uretim (uretim/stok/siparis) · uydurma başlık siparişi sp-yok → KABUL
+PASS 186 · Uretim · uydurma başlık siparişi sp-yok: true
+  186 kurulu · Uretim (uretim/stok/siparis) · uydurma stok satırı siparişi sp-yok → KABUL
+PASS 186 · Uretim · uydurma stok satırı siparişi sp-yok: true
+  186 kurulu · Uretim (uretim/stok/siparis) · başka carinin siparişi sp-b2-diger (başlık) → RET KR056 KR056: siparişin carisi bu arada değişmiş — fiş kesilmedi; ekranı yenileyip tekrar deneyin
+    (iş kuralı reddi, yetkiden önce: KR056)
+  186 kurulu · Uretim (uretim/stok/siparis) · başka carinin siparişi + kalemi (stok satırı) → KABUL
+PASS 186 · Uretim · başka carinin siparişi + kalemi (stok satırı): true
+  186 kurulu · Uretim (uretim/stok/siparis) · gerçek sipariş sp-inc-1 + BAŞKA siparişin kalemi kl-b2-diger → KABUL
+PASS 186 · Uretim · gerçek sipariş sp-inc-1 + BAŞKA siparişin kalemi kl-b2-diger: true
+  186 kurulu · Uretim (uretim/stok/siparis) · iptal sipariş sp-b2-iptal (başlık) → RET KR006 İptal edilmiş siparişe yeni fiş yazılamaz (sipariş sp-b2-iptal) — siparişi yenileyin
+    (iş kuralı reddi, yetkiden önce: KR006)
+  186 kurulu · Uretim (uretim/stok/siparis) · Alış: uydurma başlık siparişi sp-yok → RET 42501 Bu işlem için yetkiniz yok: siparişe bağlı olmayan Alış fişi cari bakiyesi yazar (gereken: muhasebe, fişler, cari modüllerinden birinde kaydetme). Sipariş bağı geçersiz: sipariş sp-yok sunucuda yok. Hiçbir şey değişmedi.
+PASS 186 · Uretim · Alış: uydurma başlık siparişi sp-yok: false
+PASS 186 · Uretim · Alış: uydurma başlık siparişi sp-yok: ret 42501 + geçersiz bağın nedeni iletide: true
+  186 kurulu · Uretim (uretim/stok/siparis) · Alış: başka carinin siparişi sp-b2-diger → RET KR056 KR056: siparişin carisi bu arada değişmiş — fiş kesilmedi; ekranı yenileyip tekrar deneyin
+    (iş kuralı reddi, yetkiden önce: KR056)
+  186 kurulu · Muhasebe (cari/muhasebe/fisler/siparis) · gerçek bağ: başlık sp-inc-1 + kalem kl-inc-40 → KABUL
+PASS 186 · Muhasebe · gerçek bağ: başlık sp-inc-1 + kalem kl-inc-40: true
+  186 kurulu · Muhasebe (cari/muhasebe/fisler/siparis) · gerçek bağ: yalnız başlık sp-inc-1 (ürünsüz) → KABUL
+PASS 186 · Muhasebe · gerçek bağ: yalnız başlık sp-inc-1 (ürünsüz): true
+  186 kurulu · Muhasebe (cari/muhasebe/fisler/siparis) · gerçek bağ: yalnız stok satırı kalemi kl-inc-40 (siparişi kalemden) → KABUL
+PASS 186 · Muhasebe · gerçek bağ: yalnız stok satırı kalemi kl-inc-40 (siparişi kalemden): true
+  186 kurulu · Muhasebe (cari/muhasebe/fisler/siparis) · uydurma başlık siparişi sp-yok → KABUL
+PASS 186 · Muhasebe · uydurma başlık siparişi sp-yok: true
+  186 kurulu · Muhasebe (cari/muhasebe/fisler/siparis) · uydurma stok satırı siparişi sp-yok → KABUL
+PASS 186 · Muhasebe · uydurma stok satırı siparişi sp-yok: true
+  186 kurulu · Muhasebe (cari/muhasebe/fisler/siparis) · başka carinin siparişi sp-b2-diger (başlık) → RET KR056 KR056: siparişin carisi bu arada değişmiş — fiş kesilmedi; ekranı yenileyip tekrar deneyin
+    (iş kuralı reddi, yetkiden önce: KR056)
+  186 kurulu · Muhasebe (cari/muhasebe/fisler/siparis) · başka carinin siparişi + kalemi (stok satırı) → KABUL
+PASS 186 · Muhasebe · başka carinin siparişi + kalemi (stok satırı): true
+  186 kurulu · Muhasebe (cari/muhasebe/fisler/siparis) · gerçek sipariş sp-inc-1 + BAŞKA siparişin kalemi kl-b2-diger → KABUL
+PASS 186 · Muhasebe · gerçek sipariş sp-inc-1 + BAŞKA siparişin kalemi kl-b2-diger: true
+  186 kurulu · Muhasebe (cari/muhasebe/fisler/siparis) · iptal sipariş sp-b2-iptal (başlık) → RET KR006 İptal edilmiş siparişe yeni fiş yazılamaz (sipariş sp-b2-iptal) — siparişi yenileyin
+    (iş kuralı reddi, yetkiden önce: KR006)
+  186 kurulu · Muhasebe (cari/muhasebe/fisler/siparis) · Alış: uydurma başlık siparişi sp-yok → KABUL
+PASS 186 · Muhasebe · Alış: uydurma başlık siparişi sp-yok: true
+  186 kurulu · Muhasebe (cari/muhasebe/fisler/siparis) · Alış: başka carinin siparişi sp-b2-diger → RET KR056 KR056: siparişin carisi bu arada değişmiş — fiş kesilmedi; ekranı yenileyip tekrar deneyin
+    (iş kuralı reddi, yetkiden önce: KR056)
+  186 kurulu · Stokcu (stok) · gerçek bağ: başlık sp-inc-1 + kalem kl-inc-40 → KABUL
+PASS 186 · Stokcu · gerçek bağ: başlık sp-inc-1 + kalem kl-inc-40: true
+  186 kurulu · Stokcu (stok) · gerçek bağ: yalnız başlık sp-inc-1 (ürünsüz) → KABUL
+PASS 186 · Stokcu · gerçek bağ: yalnız başlık sp-inc-1 (ürünsüz): true
+  186 kurulu · Stokcu (stok) · gerçek bağ: yalnız stok satırı kalemi kl-inc-40 (siparişi kalemden) → KABUL
+PASS 186 · Stokcu · gerçek bağ: yalnız stok satırı kalemi kl-inc-40 (siparişi kalemden): true
+  186 kurulu · Stokcu (stok) · uydurma başlık siparişi sp-yok → RET 42501 Bu işlem için yetkiniz yok: siparişe bağlı olmayan Satış fişi cari bakiyesi yazar (gereken: muhasebe, fişler, cari, sipariş modüllerinden birinde kaydetme). Sipariş bağı geçersiz: sipariş sp-yok sunucuda yok. Hiçbir şey 
+PASS 186 · Stokcu · uydurma başlık siparişi sp-yok: false
+PASS 186 · Stokcu · uydurma başlık siparişi sp-yok: ret 42501 + geçersiz bağın nedeni iletide: true
+  186 kurulu · Stokcu (stok) · uydurma stok satırı siparişi sp-yok → RET 42501 Bu işlem için yetkiniz yok: siparişe bağlı olmayan Satış fişi cari bakiyesi yazar (gereken: muhasebe, fişler, cari, sipariş modüllerinden birinde kaydetme). Sipariş bağı geçersiz: sipariş sp-yok sunucuda yok. Hiçbir şey 
+PASS 186 · Stokcu · uydurma stok satırı siparişi sp-yok: false
+PASS 186 · Stokcu · uydurma stok satırı siparişi sp-yok: ret 42501 + geçersiz bağın nedeni iletide: true
+  186 kurulu · Stokcu (stok) · başka carinin siparişi sp-b2-diger (başlık) → RET KR056 KR056: siparişin carisi bu arada değişmiş — fiş kesilmedi; ekranı yenileyip tekrar deneyin
+    (iş kuralı reddi, yetkiden önce: KR056)
+  186 kurulu · Stokcu (stok) · başka carinin siparişi + kalemi (stok satırı) → RET 42501 Bu işlem için yetkiniz yok: siparişe bağlı olmayan Satış fişi cari bakiyesi yazar (gereken: muhasebe, fişler, cari, sipariş modüllerinden birinde kaydetme). Sipariş bağı geçersiz: sipariş sp-b2-diger bu carinin değil. Hi
+PASS 186 · Stokcu · başka carinin siparişi + kalemi (stok satırı): false
+PASS 186 · Stokcu · başka carinin siparişi + kalemi (stok satırı): ret 42501 + geçersiz bağın nedeni iletide: true
+  186 kurulu · Stokcu (stok) · gerçek sipariş sp-inc-1 + BAŞKA siparişin kalemi kl-b2-diger → RET 42501 Bu işlem için yetkiniz yok: siparişe bağlı olmayan Satış fişi cari bakiyesi yazar (gereken: muhasebe, fişler, cari, sipariş modüllerinden birinde kaydetme). Sipariş bağı geçersiz: kalem kl-b2-diger bu siparişin (sp-inc-1
+PASS 186 · Stokcu · gerçek sipariş sp-inc-1 + BAŞKA siparişin kalemi kl-b2-diger: false
+PASS 186 · Stokcu · gerçek sipariş sp-inc-1 + BAŞKA siparişin kalemi kl-b2-diger: ret 42501 + geçersiz bağın nedeni iletide: true
+  186 kurulu · Stokcu (stok) · iptal sipariş sp-b2-iptal (başlık) → RET KR006 İptal edilmiş siparişe yeni fiş yazılamaz (sipariş sp-b2-iptal) — siparişi yenileyin
+    (iş kuralı reddi, yetkiden önce: KR006)
+  186 kurulu · Stokcu (stok) · Alış: uydurma başlık siparişi sp-yok → RET 42501 Bu işlem için yetkiniz yok: siparişe bağlı olmayan Alış fişi cari bakiyesi yazar (gereken: muhasebe, fişler, cari modüllerinden birinde kaydetme). Sipariş bağı geçersiz: sipariş sp-yok sunucuda yok. Hiçbir şey değişmedi.
+PASS 186 · Stokcu · Alış: uydurma başlık siparişi sp-yok: false
+PASS 186 · Stokcu · Alış: uydurma başlık siparişi sp-yok: ret 42501 + geçersiz bağın nedeni iletide: true
+  186 kurulu · Stokcu (stok) · Alış: başka carinin siparişi sp-b2-diger → RET KR056 KR056: siparişin carisi bu arada değişmiş — fiş kesilmedi; ekranı yenileyip tekrar deneyin
+    (iş kuralı reddi, yetkiden önce: KR056)
+  186 kurulu · YalnizUretim (uretim/stok) · gerçek bağ: başlık sp-inc-1 + kalem kl-inc-40 → KABUL
+PASS 186 · YalnizUretim · gerçek bağ: başlık sp-inc-1 + kalem kl-inc-40: true
+  186 kurulu · YalnizUretim (uretim/stok) · gerçek bağ: yalnız başlık sp-inc-1 (ürünsüz) → KABUL
+PASS 186 · YalnizUretim · gerçek bağ: yalnız başlık sp-inc-1 (ürünsüz): true
+  186 kurulu · YalnizUretim (uretim/stok) · gerçek bağ: yalnız stok satırı kalemi kl-inc-40 (siparişi kalemden) → KABUL
+PASS 186 · YalnizUretim · gerçek bağ: yalnız stok satırı kalemi kl-inc-40 (siparişi kalemden): true
+  186 kurulu · YalnizUretim (uretim/stok) · uydurma başlık siparişi sp-yok → RET 42501 Bu işlem için yetkiniz yok: siparişe bağlı olmayan Satış fişi cari bakiyesi yazar (gereken: muhasebe, fişler, cari, sipariş modüllerinden birinde kaydetme). Sipariş bağı geçersiz: sipariş sp-yok sunucuda yok. Hiçbir şey 
+PASS 186 · YalnizUretim · uydurma başlık siparişi sp-yok: false
+PASS 186 · YalnizUretim · uydurma başlık siparişi sp-yok: ret 42501 + geçersiz bağın nedeni iletide: true
+  186 kurulu · YalnizUretim (uretim/stok) · uydurma stok satırı siparişi sp-yok → RET 42501 Bu işlem için yetkiniz yok: siparişe bağlı olmayan Satış fişi cari bakiyesi yazar (gereken: muhasebe, fişler, cari, sipariş modüllerinden birinde kaydetme). Sipariş bağı geçersiz: sipariş sp-yok sunucuda yok. Hiçbir şey 
+PASS 186 · YalnizUretim · uydurma stok satırı siparişi sp-yok: false
+PASS 186 · YalnizUretim · uydurma stok satırı siparişi sp-yok: ret 42501 + geçersiz bağın nedeni iletide: true
+  186 kurulu · YalnizUretim (uretim/stok) · başka carinin siparişi sp-b2-diger (başlık) → RET KR056 KR056: siparişin carisi bu arada değişmiş — fiş kesilmedi; ekranı yenileyip tekrar deneyin
+    (iş kuralı reddi, yetkiden önce: KR056)
+  186 kurulu · YalnizUretim (uretim/stok) · başka carinin siparişi + kalemi (stok satırı) → RET 42501 Bu işlem için yetkiniz yok: siparişe bağlı olmayan Satış fişi cari bakiyesi yazar (gereken: muhasebe, fişler, cari, sipariş modüllerinden birinde kaydetme). Sipariş bağı geçersiz: sipariş sp-b2-diger bu carinin değil. Hi
+PASS 186 · YalnizUretim · başka carinin siparişi + kalemi (stok satırı): false
+PASS 186 · YalnizUretim · başka carinin siparişi + kalemi (stok satırı): ret 42501 + geçersiz bağın nedeni iletide: true
+  186 kurulu · YalnizUretim (uretim/stok) · gerçek sipariş sp-inc-1 + BAŞKA siparişin kalemi kl-b2-diger → RET 42501 Bu işlem için yetkiniz yok: siparişe bağlı olmayan Satış fişi cari bakiyesi yazar (gereken: muhasebe, fişler, cari, sipariş modüllerinden birinde kaydetme). Sipariş bağı geçersiz: kalem kl-b2-diger bu siparişin (sp-inc-1
+PASS 186 · YalnizUretim · gerçek sipariş sp-inc-1 + BAŞKA siparişin kalemi kl-b2-diger: false
+PASS 186 · YalnizUretim · gerçek sipariş sp-inc-1 + BAŞKA siparişin kalemi kl-b2-diger: ret 42501 + geçersiz bağın nedeni iletide: true
+  186 kurulu · YalnizUretim (uretim/stok) · iptal sipariş sp-b2-iptal (başlık) → RET KR006 İptal edilmiş siparişe yeni fiş yazılamaz (sipariş sp-b2-iptal) — siparişi yenileyin
+    (iş kuralı reddi, yetkiden önce: KR006)
+  186 kurulu · YalnizUretim (uretim/stok) · Alış: uydurma başlık siparişi sp-yok → RET 42501 Bu işlem için yetkiniz yok: siparişe bağlı olmayan Alış fişi cari bakiyesi yazar (gereken: muhasebe, fişler, cari modüllerinden birinde kaydetme). Sipariş bağı geçersiz: sipariş sp-yok sunucuda yok. Hiçbir şey değişmedi.
+PASS 186 · YalnizUretim · Alış: uydurma başlık siparişi sp-yok: false
+PASS 186 · YalnizUretim · Alış: uydurma başlık siparişi sp-yok: ret 42501 + geçersiz bağın nedeni iletide: true
+  186 kurulu · YalnizUretim (uretim/stok) · Alış: başka carinin siparişi sp-b2-diger → RET KR056 KR056: siparişin carisi bu arada değişmiş — fiş kesilmedi; ekranı yenileyip tekrar deneyin
+    (iş kuralı reddi, yetkiden önce: KR056)
+  186 kurulu · Stokcu · doğrudan car_yaz (fişsiz) → RET KR009 Hareket yalnız fiş kesilerek yazılır (car_hareket b2-car-0.378970458795747) — eski yazma yolu kapalı
+PASS 186 · Stokcu · doğrudan car_yaz fişsiz cari satırı yazamaz: false
+  186 kurulu · YalnizUretim · doğrudan car_yaz (fişsiz) → RET KR009 Hareket yalnız fiş kesilerek yazılır (car_hareket b2-car-0.5100062960663836) — eski yazma yolu kapalı
+PASS 186 · YalnizUretim · doğrudan car_yaz fişsiz cari satırı yazamaz: false
+  186 kurulu · Muhasebe · tetik: iptal sipariş → KABUL
+PASS 186 · Muhasebe · tetik: iptal sipariş: true
+  186 kurulu · Muhasebe · tetik: başka carinin siparişi → KABUL
+PASS 186 · Muhasebe · tetik: başka carinin siparişi: true
+  186 kurulu · Muhasebe · tetik: uydurma sipariş → KABUL
+PASS 186 · Muhasebe · tetik: uydurma sipariş: true
+  186 kurulu · Muhasebe · tetik: gerçek sipariş → KABUL
+PASS 186 · Muhasebe · tetik: gerçek sipariş: true
+  186 kurulu · Muhasebe · tetik: Alış iptal sipariş → KABUL
+PASS 186 · Muhasebe · tetik: Alış iptal sipariş: true
+  186 kurulu · Stokcu · tetik: iptal sipariş → RET 42501 Bu işlem için yetkiniz yok: siparişe bağlı olmayan Satış fişi cari bakiyesi yazar (gereken: muhasebe, fişler, cari, sipariş modüllerinden birinde kaydetme). Sipariş bağı geçersiz: sipariş sp-b2-iptal iptal. Hiçbir şey de
+PASS 186 · Stokcu · tetik: iptal sipariş: false
+PASS 186 · Stokcu · tetik: iptal sipariş: ret 42501 + neden: true
+  186 kurulu · Stokcu · tetik: başka carinin siparişi → RET 42501 Bu işlem için yetkiniz yok: siparişe bağlı olmayan Satış fişi cari bakiyesi yazar (gereken: muhasebe, fişler, cari, sipariş modüllerinden birinde kaydetme). Sipariş bağı geçersiz: sipariş sp-b2-diger bu carinin değil. Hi
+PASS 186 · Stokcu · tetik: başka carinin siparişi: false
+PASS 186 · Stokcu · tetik: başka carinin siparişi: ret 42501 + neden: true
+  186 kurulu · Stokcu · tetik: uydurma sipariş → RET 42501 Bu işlem için yetkiniz yok: siparişe bağlı olmayan Satış fişi cari bakiyesi yazar (gereken: muhasebe, fişler, cari, sipariş modüllerinden birinde kaydetme). Sipariş bağı geçersiz: sipariş sp-yok sunucuda yok. Hiçbir şey 
+PASS 186 · Stokcu · tetik: uydurma sipariş: false
+PASS 186 · Stokcu · tetik: uydurma sipariş: ret 42501 + neden: true
+  186 kurulu · Stokcu · tetik: gerçek sipariş → KABUL
+PASS 186 · Stokcu · tetik: gerçek sipariş: true
+  186 kurulu · Stokcu · tetik: Alış iptal sipariş → RET 42501 Bu işlem için yetkiniz yok: siparişe bağlı olmayan Alış fişi cari bakiyesi yazar (gereken: muhasebe, fişler, cari modüllerinden birinde kaydetme). Sipariş bağı geçersiz: sipariş sp-b2-iptal iptal. Hiçbir şey değişmedi.
+PASS 186 · Stokcu · tetik: Alış iptal sipariş: false
+PASS 186 · Stokcu · tetik: Alış iptal sipariş: ret 42501 + neden: true
+  186 kurulu · YalnizUretim · tetik: iptal sipariş → RET 42501 Bu işlem için yetkiniz yok: siparişe bağlı olmayan Satış fişi cari bakiyesi yazar (gereken: muhasebe, fişler, cari, sipariş modüllerinden birinde kaydetme). Sipariş bağı geçersiz: sipariş sp-b2-iptal iptal. Hiçbir şey de
+PASS 186 · YalnizUretim · tetik: iptal sipariş: false
+PASS 186 · YalnizUretim · tetik: iptal sipariş: ret 42501 + neden: true
+  186 kurulu · YalnizUretim · tetik: başka carinin siparişi → RET 42501 Bu işlem için yetkiniz yok: siparişe bağlı olmayan Satış fişi cari bakiyesi yazar (gereken: muhasebe, fişler, cari, sipariş modüllerinden birinde kaydetme). Sipariş bağı geçersiz: sipariş sp-b2-diger bu carinin değil. Hi
+PASS 186 · YalnizUretim · tetik: başka carinin siparişi: false
+PASS 186 · YalnizUretim · tetik: başka carinin siparişi: ret 42501 + neden: true
+  186 kurulu · YalnizUretim · tetik: uydurma sipariş → RET 42501 Bu işlem için yetkiniz yok: siparişe bağlı olmayan Satış fişi cari bakiyesi yazar (gereken: muhasebe, fişler, cari, sipariş modüllerinden birinde kaydetme). Sipariş bağı geçersiz: sipariş sp-yok sunucuda yok. Hiçbir şey 
+PASS 186 · YalnizUretim · tetik: uydurma sipariş: false
+PASS 186 · YalnizUretim · tetik: uydurma sipariş: ret 42501 + neden: true
+  186 kurulu · YalnizUretim · tetik: gerçek sipariş → KABUL
+PASS 186 · YalnizUretim · tetik: gerçek sipariş: true
+  186 kurulu · YalnizUretim · tetik: Alış iptal sipariş → RET 42501 Bu işlem için yetkiniz yok: siparişe bağlı olmayan Alış fişi cari bakiyesi yazar (gereken: muhasebe, fişler, cari modüllerinden birinde kaydetme). Sipariş bağı geçersiz: sipariş sp-b2-iptal iptal. Hiçbir şey değişmedi.
+PASS 186 · YalnizUretim · tetik: Alış iptal sipariş: false
+PASS 186 · YalnizUretim · tetik: Alış iptal sipariş: ret 42501 + neden: true
+TOTAL 155 PASS 0 FAIL
