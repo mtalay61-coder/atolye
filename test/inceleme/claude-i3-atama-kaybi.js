@@ -282,6 +282,21 @@ async function ac(db, d, geriYukle = null) {
         const y = await k.__yanitla(istek); d.iz.push(`fis_kes ${tur} → ${y.status} ${kisa(y.body, 120)}`);
         return r.fulfill({ status: y.status, headers: y.headers, body: y.body });
       }
+      // I3 SINAMASI (195): belirli yazma isteğine bir kez müdahale — kes: sunucuya ULAŞMAZ; ret: sunucu kalıcı kuralla reddeder (KR999, ulaşmaz);
+      // kayip: sunucu İŞLER, yanıt bağlantı sıfırlamasıyla kaybolur.
+      // ÇEVRİMDIŞI (I3Y5/I3Y6): setOffline yönlendirilen istekleri durdurmaz (köprü cevaplar) — bağlantı yokken HER istek düşürülür.
+      if (d.cevrimdisi) { d.iz.push(`[BAĞLANTI YOK] ${istek.method()} ${yol}`); return r.abort("internetdisconnected"); }
+      if (d.mud && istek.method() !== "GET" && istek.method() !== "HEAD") {
+        const m = d.mud.find((x) => x.say > 0 && x.re.test(yol));
+        if (m) {
+          m.say -= 1;
+          if (m.tip === "kes") { d.iz.push(`[ULAŞMADI] ${istek.method()} ${yol}`); return r.abort("connectionreset"); }
+          if (m.tip === "ret") { d.iz.push(`[RET KR999] ${istek.method()} ${yol}`); return r.fulfill({ status: 400, contentType: "application/json", body: JSON.stringify({ code: "KR999", message: "KR999: yerel sınama reddi" }) }); }
+          // kopus: istek ulaşmaz VE bağlantı o anda tümden kesilir (işlem ortasında internet gitti)
+          if (m.tip === "kopus") { d.iz.push(`[KOPUŞ] ${istek.method()} ${yol} ulaşmadı; bağlantı kesildi`); d.cevrimdisi = true; if (d.kopusFn) await d.kopusFn(); return r.abort("internetdisconnected"); }
+          if (m.tip === "kayip") { const y = await k.__yanitla(istek); d.iz.push(`[YANIT KAYBI] ${istek.method()} ${yol} sunucuda ${y.status} ${kisa(y.body, 100)}`); return r.abort("connectionreset"); }
+        }
+      }
       return r.fallback();
     });
   } });
@@ -766,8 +781,22 @@ async function kapiBekleyen(db, ad, { kes = false, kur178sonra = false } = {}) {
 const atamalarSql = "select id, miktar::float m, verildi_mi v, tamamlandi_mi t, coalesce(ek ->> 'kismiKalanKaynak', '-') kaynak from public.uretim_atamalari order by id";
 const adimSql = "select jsonb_path_query_array(proses_ilerleme, '$[*].verildiMi') verildi, jsonb_path_query_array(proses_ilerleme, '$[*].tamamlandiMi') tamam, jsonb_path_query_array(proses_ilerleme, '$[*].atamalar.size()') jsonatama from public.uretim";
 const arsivSql = "select to_char(zaman at time zone 'UTC', 'HH24:MI:SS.MS') z, tablo, islem, satir_id, veri ->> 'verildi_mi' v, veri ->> 'tamamlandi_mi' t from public.silinen_arsiv where tablo in ('uretim_atamalari', 'uretim') and islem = 'DELETE' order by id";
-async function i3(db, ad, ikinciTik) {
+// CİHAZ ÖYKÜNMESİ (195): Chromium CDP ile mobil ölçü (mobile: true, ölçek 2) + dokunmatik; dokunuş touchStart/touchEnd (tarayıcı tıklamaya çevirir).
+// Gerçek cihaz değildir: yerleşim ve dokunma olayı öykünülür; parmak hassasiyeti, ekran yenileme hızı ölçülmez.
+const CIHAZ = { tablet: { width: 800, height: 1280 }, telefon: { width: 390, height: 844 } };
+async function cihazOykunle(s, ad) {
+  const c = await s.context().newCDPSession(s); const o = CIHAZ[ad];
+  await c.send("Emulation.setDeviceMetricsOverride", { width: o.width, height: o.height, deviceScaleFactor: 2, mobile: true });
+  await c.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 });
+  s.__cdp = c; await s.waitForTimeout(800);
+}
+async function bas(s, x, y) {
+  if (s.__cdp) { await s.__cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] }); await s.__cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); }
+  else await s.mouse.click(x, y);
+}
+async function i3(db, ad, ikinciTik, sec = {}) {
   const d = yeniDurum(); const a = await ac(db, d); const s = a.sayfa; const no = await emirNo(db);
+  if (sec.cihaz) { await cihazOykunle(s, sec.cihaz); yaz(`  cihaz öykünmesi: ${sec.cihaz} ${JSON.stringify(CIHAZ[sec.cihaz])}, dokunmatik`); }
   const istek = []; const pencere = [];
   s.on("request", (r) => { if (!/\/rest\/v1\//.test(r.url()) || r.method() === "GET" || r.method() === "HEAD") return;
     const yol = decodeURIComponent(r.url().replace(/^.*\/rest\/v1\//, "")); if (/^(gunluk|degisiklik|site_kayit)/.test(yol)) return;
@@ -788,7 +817,7 @@ async function i3(db, ad, ikinciTik) {
       if (!dg) { const det = s.getByText("detay / geri al"); if ((await det.count()) && (await det.last().isVisible())) { await det.last().click(); await s.waitForTimeout(900); } else { await uretimKartiAc(s, no); } }
     }
     if (!dg) { yaz(`  tur ${tur}: teslim Geri Al düğmesi yok`); break; }
-    const n = await dg.count(); const hedef = dg.last(); const kutu1 = await hedef.boundingBox();
+    const n = await dg.count(); const hedef = dg.last(); await hedef.scrollIntoViewIfNeeded().catch(() => {}); await s.waitForTimeout(300); const kutu1 = await hedef.boundingBox();
     istek.length = 0; pencere.length = 0; await iletiSifirla(s);
     const t0 = Date.now();
     if (typeof ikinciTik === "number") {
@@ -797,14 +826,15 @@ async function i3(db, ad, ikinciTik) {
       const cx = kutu1.x + kutu1.width / 2, cy = kutu1.y + kutu1.height / 2;
       const noktada = () => s.evaluate(({ x, y }) => { const e = document.elementFromPoint(x, y); const b = e && e.closest("button");
         return b ? `BUTTON "${b.innerText.trim().slice(0, 20)}" title="${(b.getAttribute("title") || "").slice(0, 50)}"` : (e ? `${e.tagName} "${(e.innerText || "").trim().slice(0, 20)}"` : "-"); }, { x: cx, y: cy });
-      const once = await noktada(); await s.mouse.click(cx, cy);
-      await s.waitForTimeout(ikinciTik); const ara = await noktada(); const t2 = Date.now(); await s.mouse.click(cx, cy);
+      const once = await noktada(); await bas(s, cx, cy);
+      await s.waitForTimeout(ikinciTik); const ara = await noktada(); const t2 = Date.now(); await bas(s, cx, cy);
       await s.waitForTimeout(7000);
       yaz(`  tur ${tur} · ÇİFT DOKUNUŞ aynı noktaya, ara ${ikinciTik} ms (gerçek ${t2 - t0} ms) · 1. dokunuşta noktada: ${once} · 2. dokunuşta noktada: ${ara} · 7 s sonra noktada: ${await noktada()}`);
     } else { await hedef.click(); await s.waitForTimeout(7000); }
     yaz(`  tur ${tur} · 1. tık TESLİM Geri Al [${gorunum}] (görünen ${n} düğmeden sonuncusu; konum ${JSON.stringify(kutu1 && { x: Math.round(kutu1.x), y: Math.round(kutu1.y) })})`);
     yaz(`    onay penceresi: ${pencere.join(" | ") || "YOK"} · ileti: ${kisa(await iletiler(s), 260)}`);
     for (const x of istek) yaz(`    istek: ${x}`);
+    yaz(`    düğme metinleri: ${JSON.stringify(await s.evaluate(() => [...document.querySelectorAll('button')].filter((b) => /geri al|iptal et/i.test(b.innerText) && b.offsetParent).map((b) => `${b.innerText.trim()}${b.disabled ? ' (kapalı)' : ''}`)))} · onay paneli: ${await s.locator('[data-is-verme-iptal-onay]').count()}`);
     await tablo(`tur ${tur} teslim geri alındı`);
     if (ikinciTik !== true) continue;
     // Aynı konumda ne var? (kullanıcı aynı yere ikinci kez dokunursa ne olur)
@@ -827,9 +857,73 @@ async function i3(db, ad, ikinciTik) {
   for (const x of ars) yaz(`  arşiv tam: ${kisa(JSON.stringify(x), 900)}`);
   const son = await q(db, "select count(*)::int n, coalesce(sum(miktar) filter (where verildi_mi and not tamamlandi_mi), 0)::float ustada from public.uretim_atamalari");
   const sonuc = son[0];
-  if (typeof ikinciTik === "number") SONUC.push([ad, `aynı noktaya çift dokunuş, ara ${ikinciTik} ms`, `atama ${sonuc.n} · ustada ${sonuc.ustada}`]);
+  if (typeof ikinciTik === "number") SONUC.push([ad, `aynı noktaya çift dokunuş, ara ${ikinciTik} ms${sec.cihaz ? ` · ${sec.cihaz} dokunmatik` : ""}`, `atama ${sonuc.n} · ustada ${sonuc.ustada} (yanlışlıkla silinmezse 2 · 6)`]);
   else if (ikinciTik) SONUC.push([ad, "teslim Geri Al + aynı satırda ikinci Geri Al", `atama ${sonuc.n} · ustada ${sonuc.ustada} (canlı I3: atama 0 · ustada 0)`]);
   else SONUC.push([ad, "yalnız teslim Geri Al ×2", `atama ${sonuc.n} · ustada ${sonuc.ustada} (beklenen ustada 6)`]);
+  await a.tarayici.close(); await a.k.kapat();
+}
+
+// I3Y (195): KISMİ atamanın teslimini geri al → iş vermeyi iptal et (onaylı yol varsa onaylı), iptal yazmasına müdahale ile. Önce (283) ve
+// sonra (292) aynı senaryo: 283'te düğme "Geri Al" (title "Yanlış personele/miktarla verildiyse"), 292'de [data-is-verme-iptal] + onay.
+//   sec.mud: [{ re, tip: kes|ret|kayip, say }]  sec.offline: iptal öncesi bağlantı kesilir  sec.vazgec: onayda Vazgeç  sec.hemenEvet: onay açılır açılmaz Evet
+const KISMI = "atama-mxdp0rdz-n60z";
+async function i3y(db, ad, sec = {}) {
+  const d = yeniDurum(); const a = await ac(db, d); const s = a.sayfa; const no = await emirNo(db);
+  const istek = [];
+  s.on("request", (r) => { if (!/\/rest\/v1\//.test(r.url()) || r.method() === "GET" || r.method() === "HEAD") return;
+    const yol = decodeURIComponent(r.url().replace(/^.*\/rest\/v1\//, "")); if (/^(gunluk|degisiklik|site_kayit)/.test(yol)) return;
+    istek.push(`${new Date().toISOString().slice(11, 23)} ${r.method()} ${kisa(yol, 90)} ${/alt_yaz/.test(yol) ? kisa(r.postData() || "", 160) : ""}`); });
+  const durum = async () => `atamalar ${JSON.stringify(await q(db, atamalarSql))} · adım ${JSON.stringify(await q(db, adimSql))} · arşiv ${(await q(db, arsivSql)).length}`;
+  const gunluk = async () => JSON.stringify(await q(db, "select left(eylem, 120) e, ayrinti ->> 'atamaId' atama, ayrinti ->> 'uretimId' emir, ayrinti ->> 'sonuc' sonuc from public.gunluk where kapsam = 'uretim' and eylem ilike '%iş verme%' order by zaman"));
+  await uretimKartiAc(s, no);
+  // 1) kısmi atamanın teslimini geri al (283: Atamalar listesinin son Geri Al'ı; 292: data-teslim-geri-al)
+  const yeniT = s.locator(`[data-teslim-geri-al="${KISMI}"]:visible`);
+  if (!(await yeniT.count()) && !(await s.locator('div:has-text("Atamalar:") >> button:has-text("Geri Al"):visible').count())) { const det = s.getByText("detay / geri al"); if (await det.count()) { await det.last().click(); await s.waitForTimeout(900); } }
+  if (await yeniT.count()) await yeniT.first().click(); else await s.locator('div:has-text("Atamalar:") >> button:has-text("Geri Al"):visible').last().click();
+  await s.waitForTimeout(7000);
+  yaz(`  teslim geri alındı: ${await durum()} · ileti: ${kisa(await iletiler(s), 160)}`);
+  // 2) müdahale + iş verme iptali
+  istek.length = 0; await iletiSifirla(s); d.iz.length = 0;
+  if (sec.mud) d.mud = sec.mud.map((m) => ({ ...m }));
+  d.kopusFn = () => s.context().setOffline(true);
+  const kilitVar = () => s.evaluate(() => document.body.innerText.includes("İnternet bağlantısı yok"));
+  if (sec.offline) { d.cevrimdisi = true; await s.context().setOffline(true); await s.waitForTimeout(sec.offlineBekle || 1500); yaz(`  bağlantı kesildi (${sec.offlineBekle || 1500} ms bekledi) · ekranda kilit: ${await kilitVar()}`); }
+  let yol = "yok", onay = "-";
+  const yeniD = s.locator(`[data-is-verme-iptal="${KISMI}"]:visible`);
+  if (await yeniD.count()) {
+    yol = "yeni"; await yeniD.first().click({ timeout: 4000 }).catch((e) => { yol = `yeni (tıklanamadı: ${kisa(e.message, 80)})`; });
+    await s.waitForTimeout(150);
+    const evet = s.locator(`[data-is-verme-iptal-evet="${KISMI}"]`);
+    const panel = s.locator(`[data-is-verme-iptal-onay="${KISMI}"]`);
+    onay = (await panel.count()) ? `panel: "${(await panel.innerText()).replace(/\s+/g, " ").slice(0, 600)}" · Evet açılışta ${(await evet.isDisabled()) ? "KAPALI" : "açık"}` : "panel AÇILMADI";
+    if (sec.hemenEvet && (await evet.count())) { await evet.click({ force: true, timeout: 1000 }).catch(() => {}); await s.waitForTimeout(300); onay += ` · hemen Evet → panel ${(await panel.count()) ? "açık kaldı" : "kapandı"}`; }
+    if (sec.vazgec) { await s.locator(`[data-is-verme-iptal-vazgec="${KISMI}"]`).click(); onay += " · Vazgeç"; }
+    else if (await evet.count()) { await s.waitForTimeout(900); await evet.click({ timeout: 4000 }).catch((e) => { onay += ` · Evet tıklanamadı (${kisa(e.message, 80)})`; }); }
+  } else {
+    const eski = s.locator('button[title^="Yanlış personele/miktarla verildiyse"]:visible');
+    if (await eski.count()) { yol = "eski (onaysız)"; await eski.last().click({ timeout: 4000 }).catch((e) => { yol += ` tıklanamadı ${kisa(e.message, 80)}`; }); }
+  }
+  await s.waitForTimeout(8000);
+  yaz(`  iş verme iptali [${yol}] ${onay}`);
+  yaz(`    ileti: ${kisa(await iletiler(s), 500)}`);
+  for (const x of istek) yaz(`    istek: ${x}`);
+  for (const x of d.iz) yaz(`    müdahale: ${x}`);
+  yaz(`    hemen sonra sunucu: ${await durum()}${d.cevrimdisi ? ` · ekranda kilit: ${await kilitVar()}` : ""}`);
+  yaz(`    defter: ${kisa(JSON.stringify(await defterler(s)), 300)}`);
+  yaz(`    günlük: ${await gunluk()}`);
+  if (sec.mud || sec.offline) {
+    if (d.cevrimdisi) { d.cevrimdisi = false; await s.context().setOffline(false); }
+    d.mud = null; istek.length = 0; await iletiSifirla(s);
+    await s.waitForTimeout(sec.sonraBekle || 75000);
+    yaz(`  ${Math.round((sec.sonraBekle || 75000) / 1000)} sn sonra (müdahale kalktı, bağlantı var): ${await durum()}`);
+    yaz(`    ileti: ${kisa(await iletiler(s), 400)}`);
+    for (const x of istek) yaz(`    istek: ${x}`);
+    yaz(`    defter: ${kisa(JSON.stringify(await defterler(s)), 300)}`);
+    yaz(`    günlük: ${await gunluk()}`);
+  }
+  const son = (await q(db, `select count(*)::int n from public.uretim_atamalari where id = '${KISMI}'`))[0].n;
+  const adim = (await q(db, "select (proses_ilerleme -> 0 ->> 'verildiMi') v from public.uretim"))[0].v;
+  SONUC.push([ad, sec.ad || "iş verme iptali", `kısmi atama sunucuda ${son ? "DURUYOR" : "silindi"} · adım verildiMi ${adim}`]);
   await a.tarayici.close(); await a.k.kapat();
 }
 
@@ -875,6 +969,19 @@ const SENARYO = {
   I3C150: () => bozulma("I3C150", "s4", async (db) => i3(db, "I3C150", 150)),
   I3C900: () => bozulma("I3C900", "s4", async (db) => i3(db, "I3C900", 900)),
   I3C3000: () => bozulma("I3C3000", "s4", async (db) => i3(db, "I3C3000", 3000)),
+  // 195 — cihaz yerleşimi (öykünme): aynı noktaya 150 ms çift dokunuş.
+  I3MT: () => bozulma("I3MT", "s4", async (db) => i3(db, "I3MT", 150, { cihaz: "tablet" })),
+  I3MP: () => bozulma("I3MP", "s4", async (db) => i3(db, "I3MP", 150, { cihaz: "telefon" })),
+  I3MT900: () => bozulma("I3MT900", "s4", async (db) => i3(db, "I3MT900", 900, { cihaz: "tablet" })),
+  // 195 — iş verme iptali: bilinçli iptal, vazgeç, ret, kesinti, yanıt kaybı, yarım kayıt.
+  I3B: () => bozulma("I3B", "s4", async (db) => i3y(db, "I3B", { ad: "bilinçli iptal (onay → Evet)", hemenEvet: true })),
+  I3V: () => bozulma("I3V", "s4", async (db) => i3y(db, "I3V", { ad: "onayda Vazgeç", vazgec: true })),
+  I3Y1: () => bozulma("I3Y1", "s4", async (db) => i3y(db, "I3Y1", { ad: "alt_yaz ULAŞMADI (emir yazıldı)", mud: [{ re: /^rpc\/alt_yaz$/, tip: "kes", say: 1 }] })),
+  I3Y2: () => bozulma("I3Y2", "s4", async (db) => i3y(db, "I3Y2", { ad: "alt_yaz RET KR999 (emir yazıldı)", mud: [{ re: /^rpc\/alt_yaz$/, tip: "ret", say: 1 }] })),
+  I3Y3: () => bozulma("I3Y3", "s4", async (db) => i3y(db, "I3Y3", { ad: "emir PATCH ULAŞMADI", mud: [{ re: /^uretim$/, tip: "kes", say: 1 }] })),
+  I3Y4: () => bozulma("I3Y4", "s4", async (db) => i3y(db, "I3Y4", { ad: "alt_yaz YANIT KAYBI (sunucu işledi)", mud: [{ re: /^rpc\/alt_yaz$/, tip: "kayip", say: 1 }] })),
+  I3Y5: () => bozulma("I3Y5", "s4", async (db) => i3y(db, "I3Y5", { ad: "emir yazıldı, alt_yaz anında bağlantı koptu", mud: [{ re: /^rpc\/alt_yaz$/, tip: "kopus", say: 1 }] })),
+  I3Y6: () => bozulma("I3Y6", "s4", async (db) => i3y(db, "I3Y6", { ad: "iptalden önce bağlantı yok (çevrimdışı)", offline: true, offlineBekle: 4000 })),
   C: () => bozulma("C", "s5", async (db) => musteriIadesi(db)),
   // ── IPT · 188 §6 İPTAL ZİNCİRİ (canlı mutabakat sorgusu 189'un yerel sınaması için) ──
   // S6'dan sırayla: tahsilat fişi iptal → sevk fişi iptal → iki teslimin geri alınması → plan geri alma (emir sil) → sipariş iptali. Her adımdan

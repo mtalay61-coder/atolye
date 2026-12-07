@@ -193,6 +193,37 @@ function UretimSiparisKarti({ order: o, onTamEkran, baslangicAcik, acikDisaridan
   const [silOnayGoster, setSilOnayGoster] = useState(false);
   const [uretimSagMenu, setUretimSagMenu] = useState(null); // sağ tık menüsü (v1.636.0)
   const [acikDetay, setAcikDetay] = useState(null); // açık olan tamamlanmış prosesin adı
+  // GERİ ALMA KİLİDİ VE İŞ VERME İPTAL ONAYI (v1.744.292, I3 atama kaybı — 193/194). Teslim geri alınınca ekran yenileniyor ve aynı
+  // satırda, aynı adla ("Geri Al"), çoğu yerleşimde AYNI noktada iş verme geri alma düğmesi beliriyordu; ikinci dokunuş onaysız atamayı
+  // siliyordu. Şimdi: (1) iki düğmenin adı ayrı; (2) bir geri alma sürerken ve bittikten sonra kısa bir süre (GERI_AL_SAKIN_MS) kartın
+  // bütün geri alma düğmeleri kapalı — değişen ekrana düşen ikinci dokunuş hiçbir şey çalıştırmaz; (3) iş vermeyi iptal etmek önce
+  // personel / miktar / malzeme kaydını gösteren onay ister, "Evet" düğmesi de açıldıktan sonra kısa süre kapalı kalır. Kilit App'te de var
+  // (100 `geriAlIslemdeRef`: başka pencere / kart aynı emirde ikinci işlemi başlatamaz).
+  const GERI_AL_SAKIN_MS = 1200;
+  const ONAY_HAZIR_MS = 700;
+  const [geriAlIslemde, setGeriAlIslemde] = useState(false);
+  const [geriAlSakin, setGeriAlSakin] = useState(false);
+  const [isVermeOnay, setIsVermeOnay] = useState(null);   // { proses, atamaId }
+  const [onayHazir, setOnayHazir] = useState(false);
+  const geriAlKilitRef = React.useRef(false);
+  useEffect(() => {
+    if (!isVermeOnay) { setOnayHazir(false); return undefined; }
+    setOnayHazir(false);
+    const z = setTimeout(() => setOnayHazir(true), ONAY_HAZIR_MS);
+    return () => clearTimeout(z);
+  }, [isVermeOnay]);
+  const geriAlKapali = geriAlIslemde || geriAlSakin;
+  // Kilit ref'te de tutulur: aynı olay döngüsündeki iki tık (durum henüz çizilmeden) ikinci işlemi başlatamasın.
+  const geriAlCalistir = (is) => {
+    if (geriAlKilitRef.current) return;
+    geriAlKilitRef.current = true;
+    setGeriAlIslemde(true);
+    Promise.resolve().then(is).catch(() => {}).finally(() => {
+      setGeriAlIslemde(false);
+      setGeriAlSakin(true);
+      setTimeout(() => { geriAlKilitRef.current = false; setGeriAlSakin(false); }, GERI_AL_SAKIN_MS);
+    });
+  };
   const [vurgulu, setVurgulu] = useState(false);
   // Tam ekran pencerede kart HER ZAMAN açık başlar: pencereyi açıp bir de kartı açmak
   // gereksiz bir tıklama olurdu.
@@ -818,9 +849,11 @@ function UretimSiparisKarti({ order: o, onTamEkran, baslangicAcik, acikDisaridan
                               className="btn-ghost"
                               style={{ padding: "3px 8px", fontSize: 10, marginLeft: 6 }}
                               title="Yanlış personele verilip teslim alınmışsa — hammadde ve işçilik etkisini geri alır"
-                              onClick={() => onProsesTeslimGeriAl(o.id, p.proses, a.id)}
+                              data-teslim-geri-al={a.id}
+                              disabled={geriAlKapali}
+                              onClick={() => geriAlCalistir(() => onProsesTeslimGeriAl(o.id, p.proses, a.id))}
                             >
-                              Geri Al
+                              {geriAlIslemde ? "İşleniyor…" : "Teslimi geri al"}
                             </button>}
                           </span>
                         ) : (
@@ -848,14 +881,42 @@ function UretimSiparisKarti({ order: o, onTamEkran, baslangicAcik, acikDisaridan
                             )}
                             <button
                               className="btn-ghost"
-                              style={{ padding: "4px 8px", fontSize: 11 }}
-                              title="Yanlış personele/miktarla verildiyse — hiçbir stok/cari etkisi olmadan geri alır"
-                              onClick={() => onProsesVerGeriAl(o.id, p.proses, a.id)}
+                              style={{ padding: "4px 8px", fontSize: 11, color: "var(--erp-warn)" }}
+                              title="Yanlış personele/miktarla verildiyse — onay sorar; stok/cari etkisi olmadan atamayı kaldırır"
+                              data-is-verme-iptal={a.id}
+                              disabled={geriAlKapali || !!isVermeOnay}
+                              onClick={() => { if (geriAlKilitRef.current || geriAlKapali) return; setIsVermeOnay({ proses: p.proses, atamaId: a.id }); }}
                             >
-                              Geri Al
+                              İş vermeyi iptal et
                             </button>
                           </span>
                         )}
+                        {/* İŞ VERME İPTAL ONAYI (v1.744.292): satırın ALTINDA, tam genişlikte — düğmenin üstüne gelmez; yanlış ikinci dokunuş
+                            yalnız bu paneli açar. Neyin kalkacağı açıkça yazılır. */}
+                        {!a.tamamlandiMi && isVermeOnay && isVermeOnay.atamaId === a.id && isVermeOnay.proses === p.proses && (() => {
+                          const oz = isVermeIptalOzeti(a, (id) => ((stok || []).find((s) => s.id === id) || {}).ad || null);
+                          return (
+                            <div data-is-verme-iptal-onay={a.id} style={{ flexBasis: "100%", marginTop: 6, padding: 10, background: "var(--erp-orange-bg)", border: "1.5px solid #E1611F", borderRadius: "var(--erp-r-md)", display: "grid", gap: 4, fontSize: 12 }}>
+                              <div style={{ fontWeight: 700, color: "var(--erp-warn)" }}>{oz.tamirMi ? "Tamir işini" : "İş vermeyi"} iptal etmek istediğinize emin misiniz?</div>
+                              <div><b>Personel:</b> {personelAdi} · <b>Proses:</b> {p.proses}</div>
+                              <div><b>Miktar:</b> {oz.miktar} adet{oz.bedenler ? ` (${oz.bedenler})` : ""}</div>
+                              <div><b>Kaldırılacak malzeme kaydı:</b> {oz.verilen.length ? oz.verilen.map((v) => v.metin).join(" · ") : "bu işe kayıtlı malzeme yok"}</div>
+                              {oz.verilen.length > 0 && <div style={{ color: "var(--erp-text-2)" }}>Stoktan düşülmemişti; malzeme personeldeyse geri alın.</div>}
+                              {oz.dusulmus.length > 0 && <div style={{ color: "var(--erp-text-2)" }}>Önceki kısmi teslimde stoktan düşülmüş malzeme ({oz.dusulmus.map((v) => v.metin).join(" · ")}) bu iptalle stoğa geri DÖNMEZ.</div>}
+                              <div style={{ color: "var(--erp-text-2)" }}>Stok ve cari değişmez. Atama silinir; {oz.miktar} adet yeniden dağıtılabilir.</div>
+                              <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 4 }}>
+                                <button type="button" className="btn-ghost" data-is-verme-iptal-vazgec={a.id} style={{ padding: "6px 12px", fontSize: 12 }} onClick={() => setIsVermeOnay(null)}>
+                                  Vazgeç
+                                </button>
+                                <button type="button" className="btn-primary" data-is-verme-iptal-evet={a.id} style={{ padding: "6px 12px", fontSize: 12 }}
+                                  disabled={!onayHazir || geriAlKapali}
+                                  onClick={() => { const h = isVermeOnay; setIsVermeOnay(null); geriAlCalistir(() => onProsesVerGeriAl(o.id, h.proses, h.atamaId)); }}>
+                                  Evet, iş vermeyi iptal et
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })()}
                         {/* Teslim alma formu — bekleyen atamalarda DOĞRUDAN açık.
                             Önceden bir "Teslim Al" düğmesine basmak gerekiyordu; ama iş verilmiş bir
                             atamada zaten yapılacak tek şey teslim almaktır. Araya düğme koymak
@@ -1242,10 +1303,12 @@ function UretimSiparisKarti({ order: o, onTamEkran, baslangicAcik, acikDisaridan
                                     <button
                                       className="btn-ghost"
                                       style={{ padding: "2px 8px", fontSize: 10, marginLeft: "auto" }}
-                                      title="Bu atamayı geri alır — düşülen hammadde stoğa döner, işçilik cariden silinir"
-                                      onClick={(e) => { e.stopPropagation(); onProsesTeslimGeriAl(o.id, p.proses, a.id); }}
+                                      title="Bu atamanın teslimini geri alır — düşülen hammadde stoğa döner, işçilik cariden silinir"
+                                      data-teslim-geri-al={a.id}
+                                      disabled={geriAlKapali}
+                                      onClick={(e) => { e.stopPropagation(); geriAlCalistir(() => onProsesTeslimGeriAl(o.id, p.proses, a.id)); }}
                                     >
-                                      Geri Al
+                                      {geriAlIslemde ? "İşleniyor…" : "Teslimi geri al"}
                                     </button>
                                   ) : (
                                     <span
@@ -1267,7 +1330,8 @@ function UretimSiparisKarti({ order: o, onTamEkran, baslangicAcik, acikDisaridan
                         className="btn-ghost"
                         style={{ padding: "4px 10px", fontSize: 11, marginTop: 8 }}
                         title="Bu ara prosesin otomatik tamamlanmasını geri alır"
-                        onClick={(e) => { e.stopPropagation(); onProsesTeslimGeriAl(o.id, p.proses, null); }}
+                        disabled={geriAlKapali}
+                        onClick={(e) => { e.stopPropagation(); geriAlCalistir(() => onProsesTeslimGeriAl(o.id, p.proses, null)); }}
                       >
                         Bu Ara Prosesi Geri Al
                       </button>
