@@ -1,4 +1,4 @@
-# claude-dort-ek.js — istemci 1.744.265, şablon pk174k + zincir fikstürü + kapı 1.744.265 + 178 + 180 (7 Aralık, son aday)
+# claude-dort-ek.js — istemci 1.744.274, şablon pk174k + zincir fikstürü + kapı 1.744.274 + 178 + 180 (7 Aralık, son aday, on dokuzuncu düzen)
 PASS dört ayrı tarayıcı bağlamı, dördü de Kullanıcı rolünde: [4,true]
 PASS hiçbir oturum istemcide Yönetici'ye yükseltilmedi: false
 ÖLÇÜLDÜ açılış şeridi (Satis): "Buluta gönderilemeyen kayıt var: Cari kartları — inceleme gerekiyor (kendiliğinden denenmez)"
@@ -9,13 +9,13 @@ Planlama · plan 6: 2 beden kutusu dolduruldu (6/0), Onayla
 Uretim · İşi Ver 6: İşi Ver tıklandı
 PASS plan 6 / rezervasyon 3 / ustada 6: [6,3,6]
 Uretim · teslim sağlam 4 / tamir 1 / hurda 1: Teslim Al tıklandı
-  ileti: İşçilik gider kartları açılıp proseslere bağlandı (Finans › Gelir / Gider) ‖ ÜRT-261207001 · 10001 tüm prosesler tamamlandı — mamul stoğa eklendi — ⚠ 1 çift HURDA (ücret ödenmedi, harcanan hammadde kayıp). Siparişi tamamlamak için 1 çift yeniden başlatılmalı. — 1 çift TAMİRE gönderildi (Üretim). 
+  ileti: İşçilik gider kartları açılıp proseslere bağlandı (Finans › Gelir / Gider) ‖ ÜRT-261207001 · 10001: Üretim teslim alındı — sağlam çiftler mamul stoğa eklendi; 1 çift tamirde — emir tamir teslim alınınca tamamlanır — ⚠ 1 çift HURDA (ücret ödenmedi, harcanan hammadde kayıp). Siparişi tamamlamak içi
 PASS tamir/hurda teslimi · bütünlük (fişsiz stok/cari/kasa, çift istek/stok/cari/kasa, eksi): [0,0,0,0,0,0,0,0]
 PASS mamul yalnız sağlam kadar arttı (4): 4
 PASS verilen hammadde (3 m) bir kez tüketildi: deri 17: 17
 PASS hurdaya ücret yok: işçilik ≤ 5 × (sağlam 4 + tamir 1) = 25: true
 ÖLÇÜLDÜ işçilik (sağlam 4 × 5 = 20; tamir çiftinin bu aşama ücreti kuralda 'değişken, elle' — ölçülen): 25
-ÖLÇÜLDÜ üretim kayıtları (teslimden hemen sonra): [{"siparis_no":"10001","asama":"Tamamlandı","adet":"6","hurda_telafisi_mi":false,"hurda_kaynak_uretim_no":null,"atama":2}]
+ÖLÇÜLDÜ üretim kayıtları (teslimden hemen sonra): [{"siparis_no":"10001","asama":"Üretim","adet":"6","hurda_telafisi_mi":false,"hurda_kaynak_uretim_no":null,"atama":2}]
 PASS teslimden sonra kendiliğinden telafi üretimi açılmadı (kullanıcı kararı): 1
 PASS kartta '1 çift hurda' uyarısı: true
 PASS 'Telafi üretimi aç' düğmesi görünür: true
@@ -60,7 +60,7 @@ PASS iptal: fiş iptal işaretli (silinmedi), kasa −300, müşteri bakiyesi +3
 Muhasebe · döviz tahsilat: tutar 10 USD, kasa 350 TRY, defter Resmi
   ileti: İşçilik gider kartları açılıp proseslere bağlandı (Finans › Gelir / Gider) ‖ Tahsilat kaydedildi — TH-261207002 Geri al
 PASS döviz tahsilat · bütünlük (fişsiz stok/cari/kasa, çift istek/stok/cari/kasa, eksi): [0,0,0,0,0,0,0,0]
-ÖLÇÜLDÜ döviz tahsilat fişi (başlık / cari / kasa satırları): [{"id":"TH-261207002","defter":"Resmi","para_birimi":"USD","kur":null,"tutar":10,"cari":[{"ek":{"cek":null,"kur":null,"esId":null,"beden":null,"birim":null,"cariAd":null,"matrah":null,"miktar":null,"hesapAd":"Merkez Kasa","hesapPB":"TRY","kalemId":null,"kdvOrani":null,"kurHedef":null,"islemTipi":"Tahsilat","kdvTutari":null,"kullanici":"Muhasebe","siparisId":"sp-inc-1","birimFiyat":null,"hesapTutar":350,"hamBirimFiyat":null,"muhasebeBagId":"mhbag-mxcqw7pe-bvhg","kalemParaBirimi":null},"pb":"USD","yon":"Alacak","tutar":10,"defter":"Resmi"}],"kasa":[{"id":"mhrk-mxcqw7pe-hwd9","kur":35,"yon":"Giriş","fisNo":"TH-261207002","tarih":"2026-12-07","tutar":350,"cariId":"inc-musteri","cariPB":"USD","defter":"Resmi","aciklama":"Tahsilat · İnceleme Müşteri · Sipariş SAT-9001","cariTutar":10,"muhasebeBagId":"mhbag-mxcqw7pe-bvhg"}]}]
+ÖLÇÜLDÜ döviz tahsilat fişi (başlık / cari / kasa satırları): [{"id":"TH-261207002","defter":"Resmi","para_birimi":"USD","kur":null,"tutar":10,"cari":[{"ek":{"cek":null,"kur":null,"esId":null,"beden":null,"birim":null,"cariAd":null,"matrah":null,"miktar":null,"hesapAd":"Merkez Kasa","hesapPB":"TRY","kalemId":null,"kdvOrani":null,"kurHedef":null,"islemTipi":"Tahsilat","kdvTutari":null,"kullanici":"Muhasebe","siparisId":"sp-inc-1","birimFiyat":null,"hesapTutar":350,"hamBirimFiyat":null,"muhasebeBagId":"mhbag-mxcvz2wu-hr7a","kalemParaBirimi":null},"pb":"USD","yon":"Alacak","tutar":10,"defter":"Resmi"}],"kasa":[{"id":"mhrk-mxcvz2wu-z5k6","kur":35,"yon":"Giriş","fisNo":"TH-261207002","tarih":"2026-12-07","tutar":350,"cariId":"inc-musteri","cariPB":"USD","defter":"Resmi","aciklama":"Tahsilat · İnceleme Müşteri · Sipariş SAT-9001","cariTutar":10,"muhasebeBagId":"mhbag-mxcvz2wu-hr7a"}]}]
 PASS döviz: kasa +350 TRY: 350
 PASS döviz: fiş başlığı Resmi defter, USD 10: ["Resmi","USD",10]
 PASS döviz: cari satırı USD 10 Alacak, Resmi: ["USD",10,"Alacak","Resmi"]
@@ -75,5 +75,5 @@ PASS Uretim tahsilat kaydedemedi: kasa / müşteri değişmedi: [350,90]
 ÖLÇÜLDÜ son şerit (Planlama): "Buluta gönderilemeyen kayıt var: Cari kartları — inceleme gerekiyor (kendiliğinden denenmez)"
 ÖLÇÜLDÜ son şerit (Uretim): "Buluta gönderilemeyen kayıt var: Cari kartları — inceleme gerekiyor (kendiliğinden denenmez)"
 ÖLÇÜLDÜ son şerit (Muhasebe): "Buluta gönderilemeyen kayıt var: Tanımlar — inceleme gerekiyor (kendiliğinden denenmez)"
-SON {"sip":16,"plan":6,"kars":3,"kalem_say":3,"kalemler":"kl-inc-40:6/3→10001 kalem-mxcqsscg-xrxl:4/0 kl-inc-41:6/0","emir_say":2,"emir":7,"tamam":6,"ustada":1,"emir_durum":"10001:Tamamlandı,10002:Planlandı","tum_emir":2,"rez":3,"rez_tuk":3,"rez_say":1,"deri":17,"mamul":3,"mamul_beden":"40:3 41:0","deri_ayr":0,"mamul_ayr":0,"deri_acilis":20,"tuketim":-3,"deri_diger":0,"giris":4,"sevk":-3,"mamul_diger":2,"sevk_bagli":3,"fissiz_stok":0,"fis_yok_stok":0,"eksi":0,"kirpma":0,"iscilik":25,"iscilik_say":1,"musteri":90,"musteri_borc":300,"musteri_alacak":210,"tahsilat":10,"fissiz_cari":0,"fissiz_kasa":0,"kasa":350,"kasa_say":1,"kasa_yon":"Giriş","cift_istek":0,"cift_stok":0,"cift_cari":0,"cift_kasa":0,"fis_say":6,"fis_iptal":1,"fisler":"AF-261207001(Alış,100) AF-261207002(Alış,100) SF-261207001(Satış,300) TH-261207001(Tahsilat,300,iptal) TH-261207002(Tahsilat,10) ÜRT-261207001(Üretim,25)","sf_tutar":300,"sf_cari":300,"sip_durum":"Kısmi Teslim"}
+SON {"sip":16,"plan":6,"kars":3,"kalem_say":3,"kalemler":"kl-inc-40:6/3→10001 kalem-mxcvvmg7-s556:4/0 kl-inc-41:6/0","emir_say":2,"emir":7,"tamam":6,"ustada":1,"emir_durum":"10001:Üretim,10002:Planlandı","tum_emir":2,"rez":3,"rez_tuk":3,"rez_say":1,"deri":17,"mamul":3,"mamul_beden":"40:3 41:0","deri_ayr":0,"mamul_ayr":0,"deri_acilis":20,"tuketim":-3,"deri_diger":0,"giris":4,"sevk":-3,"mamul_diger":2,"sevk_bagli":3,"fissiz_stok":0,"fis_yok_stok":0,"eksi":0,"kirpma":0,"iscilik":25,"iscilik_say":1,"musteri":90,"musteri_borc":300,"musteri_alacak":210,"tahsilat":10,"fissiz_cari":0,"fissiz_kasa":0,"kasa":350,"kasa_say":1,"kasa_yon":"Giriş","cift_istek":0,"cift_stok":0,"cift_cari":0,"cift_kasa":0,"fis_say":6,"fis_iptal":1,"fisler":"AF-261207001(Alış,100) AF-261207002(Alış,100) SF-261207001(Satış,300) TH-261207001(Tahsilat,300,iptal) TH-261207002(Tahsilat,10) ÜRT-261207001(Üretim,25)","sf_tutar":300,"sf_cari":300,"sip_durum":"Kısmi Teslim"}
 TOTAL 35 PASS 0 FAIL · 18 ölçüm (geçti/kaldı sayılmaz)

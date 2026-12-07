@@ -2,6 +2,11 @@
 
 > **GÜNCELLEME (6 Aralık gece):** canlıya geçiş sırası artık `185-CANLI-GECIS-PLANI.md`. 163 kullanıcı beyanına göre kuruldu (`184` ile salt okur doğrulanacak). §5'teki 4.2–4.8 aynen geçerli, yalnız 174 (önceki adım 3) 247 yayınından SONRA ve kapıdan ÖNCE yer alır; 247 öncesi geri dönüş 248 değil **254** (186 kodu; 248 de 174 ister).
 
+> **GÜNCELLEME (7 Aralık, on dokuzuncu düzen) — 265 TERK, aday 1.744.274 / geri dönüş 1.744.275 / derin 1.744.281 (`167`).** İkinci tur:
+> B1-2 ("bulunamadı" ulaşmadı sayılmaz, yeniden denemede aynı işlem kimliği — sevkte ikinci Satış fişi hatası bulundu ve kapandı) ve G1
+> (açık tamirde emir "Tamamlandı" yazılmaz) istemcide; 178 / 180 dosyaları değişmedi. Aşağıda "247", "256" ya da "265" geçen adımlar 274
+> ile okunur (kapı `'1.744.274'`); geçerli sha'lar ve sıra `185`'tedir (§11).
+
 > **GÜNCELLEME (7 Aralık, on sekizinci düzen) — 256 TERK, aday 1.744.265 / geri dönüş 1.744.266 / derin 1.744.272 (`167`).** Dört kullanıcı
 > doğrulamasının B1 bulgusu (yanıt kaybında kesin "hiçbir değişiklik yapılmadı") istemcide düzeltildi; 178 / 180 dosyaları değişmedi. Aşağıda
 > "247" ya da "256" geçen adımlar 265 ile okunur (kapı `'1.744.265'`); geçerli sha'lar ve sıra `185`'tedir.

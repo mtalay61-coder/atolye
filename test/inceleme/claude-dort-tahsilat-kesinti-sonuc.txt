@@ -1,10 +1,10 @@
-# claude-dort-tahsilat-kesinti.js — istemci 1.744.265, şablon pk174k + zincir fikstürü + kapı 1.744.265 + 178 + 180 (7 Aralık, son aday)
+# claude-dort-tahsilat-kesinti.js — istemci 1.744.274, şablon pk174k + zincir fikstürü + kapı 1.744.274 + 178 + 180 (7 Aralık, son aday, on dokuzuncu düzen)
 
 ■ A — istek sunucuya ULAŞMAZ (connectionreset)
 Muhasebe · tahsilat 100: tutar 100, hesap kasa:K1, Kaydet
 PASS kopuk: başlangıç tahsilatı kasa 100, 1 fiş: [100,1]
 Muhasebe · tahsilat 50 (ağ sorunu): tutar 50, hesap kasa:K1, Kaydet
-  ileti: Tahsilat kaydedildi — TH-261207001 Geri al ‖ Tahsilat kaydedilmedi — istek sunucuya ulaşmadı (sunucuda doğrulandı). Bu işlem kimliğiyle sunucuda kayıt yok; yeniden girebilirsiniz.
+  ileti: Tahsilat kaydedildi — TH-261207001 Geri al ‖ Tahsilat: Sonuç doğrulanamadı; yeniden kayıt girmeyin. Bağlantı koptu; bu işlem kimliğiyle sunucuda henüz kayıt görünmüyor — istek ulaşmamış ya da hâlâ işleniyor olabilir — ve yeniden gönderim de yanıt almadı. Bağlantı g
 ÖLÇÜLDÜ kopuk: düşüşten sonra istemci defterleri: {"bekleyen":[],"kayitlar":[],"inceleme":[],"ucusta":""}
 PASS kopuk: ağ sorunu denendi: true
 PASS kopuk: istek sunucuya ulaşmadı — kasa 100, 1 fiş: [100,1]

@@ -1940,10 +1940,12 @@ function AtolyeUygulamasi() {
       const yeniAtamalar = (p.atamalar || []).filter((a) => a.id !== atamaId);
       return { ...p, atamalar: yeniAtamalar, verildiMi: false };
     });
-    const nextUretim = uretim.map((o) => (o.id === uretimId ? { ...o, prosesIlerleme: nextProsesIlerleme } : o));
+    // Tamir işi geri alındıysa adımın / emrin tamamlanması yeniden hesaplanır (G1 — 079 `tamirGeriAlinincaDurum`); olağan atamada değişmez.
+    const yeniKayit = atama.tamirMi ? tamirGeriAlinincaDurum({ ...siparis, prosesIlerleme: nextProsesIlerleme }, adimIndex) : { ...siparis, prosesIlerleme: nextProsesIlerleme };
+    const nextUretim = uretim.map((o) => (o.id === uretimId ? yeniKayit : o));
     setUretim(nextUretim);
     yazimiIzle(tabloYaz("uretim:siparisler", "uretim", nextUretim), "Üretim", nextUretim);
-    showToast(`"${prosesAdi}" için ${atama.miktar} adetlik atama geri alındı`);
+    showToast(`"${prosesAdi}" için ${atama.miktar} adetlik ${atama.tamirMi ? "tamir işi" : "atama"} geri alındı${atama.tamirMi && yeniKayit.asama === "Tamamlandı" ? ` — ${siparis.siparisNo} tamamlandı (açık iş kalmadı)` : ""}`);
   }, [uretim, showToast]);
 
   // PERSONELSİZ TAMİR ATAMASINA PERSONEL (v1.639.0, denetim): atölye ekranından ya da "Sonra atanacak" ile doğan tamir

@@ -156,6 +156,8 @@ const araProsesSunucuyaKes = useCallback(async ({ hazirliklar, siparis, anahtar,
   verSuruyorRef.current.add(anahtar);
   // REZERVASYON TÜKETİMİ DEFTERE (Z3, 079 ile aynı — 025 `rezTuketimOnarimEkle`): fişlerden ÖNCE, SON fişin istek kimliğiyle (iş verme
   // son fişle tamamlanır; biri yazılamazsa öncekiler iptal edilir — son fiş yoksa fark uygulanmaz).
+  // Sonucu belirsiz kalmış aynı fiş yeniden deneniyorsa aynı işlem kimliği (078 `fisIstegiYenidenKullan`) — onarım defterinden ÖNCE.
+  hazirliklar.forEach((h) => fisIstegiYenidenKullan(h.yuk));
   const sonIstek = hazirliklar[hazirliklar.length - 1].yuk.istek;
   // 1.744.238 (178): fark SON fişle aynı sunucu işleminde (`fis_kes_rez`; önceki fişler `rezFisler` — kapasiteleri o fişlerin satırları).
   // Defter yalnız 178'in varlığı bilinmiyorsa / yoksa (1.744.229 yolu).

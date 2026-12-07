@@ -1,4 +1,4 @@
-# claude-dort-serit.js — istemci 1.744.265, şablon pk174k + zincir fikstürü + kapı 1.744.265 + 178 + 180 (7 Aralık, son aday)
+# claude-dort-serit.js — istemci 1.744.274, şablon pk174k + zincir fikstürü + kapı 1.744.274 + 178 + 180 (7 Aralık, son aday, on dokuzuncu düzen)
 A (fikstür olduğu gibi + giriş yapmayan Yönetici): {
  "kodsuz": 3,
  "sonKodsuz": 0,
@@ -8,8 +8,8 @@ A (fikstür olduğu gibi + giriş yapmayan Yönetici): {
    "serit": "Buluta gönderilemeyen kayıt var: Cari kartları — inceleme gerekiyor (kendiliğinden denenmez)",
    "yazmalar": [
     "POST rpc/site_kayit_listesi 200",
-    "PATCH cariler 400 KR040 · Bu değişiklik için yetkiniz yok: cari kartı (İnceleme Müşteri: ek) (gereken: cari: düzenleme). Hiçbir şey kaydedilmedi.",
     "PATCH cariler 400 KR040 · Bu değişiklik için yetkiniz yok: cari kartı (Ekran Müşteri: ek) (gereken: cari: düzenleme). Hiçbir şey kaydedilmedi.",
+    "PATCH cariler 400 KR040 · Bu değişiklik için yetkiniz yok: cari kartı (İnceleme Müşteri: ek) (gereken: cari: düzenleme). Hiçbir şey kaydedilmedi.",
     "PATCH cariler 400 KR040 · Bu değişiklik için yetkiniz yok: cari kartı (ZC Usta: ek) (gereken: cari: düzenleme). Hiçbir şey kaydedilmedi.",
     "PATCH tanimlar 200",
     "POST gunluk 201",
@@ -27,8 +27,8 @@ A (fikstür olduğu gibi + giriş yapmayan Yönetici): {
    "yazmalar": [
     "POST rpc/site_kayit_listesi 200",
     "PATCH cariler 400 KR040 · Bu değişiklik için yetkiniz yok: cari kartı (Ekran Müşteri: ek) (gereken: cari: düzenleme). Hiçbir şey kaydedilmedi.",
-    "PATCH cariler 400 KR040 · Bu değişiklik için yetkiniz yok: cari kartı (İnceleme Müşteri: ek) (gereken: cari: düzenleme). Hiçbir şey kaydedilmedi.",
     "PATCH cariler 400 KR040 · Bu değişiklik için yetkiniz yok: cari kartı (ZC Usta: ek) (gereken: cari: düzenleme). Hiçbir şey kaydedilmedi.",
+    "PATCH cariler 400 KR040 · Bu değişiklik için yetkiniz yok: cari kartı (İnceleme Müşteri: ek) (gereken: cari: düzenleme). Hiçbir şey kaydedilmedi.",
     "PATCH tanimlar 200",
     "POST gunluk 201",
     "POST gunluk 201",
@@ -44,9 +44,9 @@ A (fikstür olduğu gibi + giriş yapmayan Yönetici): {
    "serit": "Buluta gönderilemeyen kayıt var: Cari kartları — inceleme gerekiyor (kendiliğinden denenmez)",
    "yazmalar": [
     "POST rpc/site_kayit_listesi 200",
-    "PATCH cariler 400 KR040 · Bu değişiklik için yetkiniz yok: cari kartı (Ekran Müşteri: ek) (gereken: cari: düzenleme). Hiçbir şey kaydedilmedi.",
     "PATCH cariler 400 KR040 · Bu değişiklik için yetkiniz yok: cari kartı (İnceleme Müşteri: ek) (gereken: cari: düzenleme). Hiçbir şey kaydedilmedi.",
     "PATCH cariler 400 KR040 · Bu değişiklik için yetkiniz yok: cari kartı (ZC Usta: ek) (gereken: cari: düzenleme). Hiçbir şey kaydedilmedi.",
+    "PATCH cariler 400 KR040 · Bu değişiklik için yetkiniz yok: cari kartı (Ekran Müşteri: ek) (gereken: cari: düzenleme). Hiçbir şey kaydedilmedi.",
     "PATCH tanimlar 200",
     "POST gunluk 201",
     "POST gunluk 201",
@@ -95,10 +95,10 @@ B (önce Yönetici açtı, sonra dört hesap): {
     "PATCH cariler 200",
     "PATCH cariler 200",
     "PATCH cariler 200",
-    "HEAD <db> 200",
     "HEAD cariler 200",
-    "PATCH tanimlar 200",
+    "HEAD <db> 200",
     "POST gunluk 201",
+    "PATCH tanimlar 200",
     "POST gunluk 201",
     "POST gunluk 201",
     "POST rpc/site_kayit_listesi 200",
@@ -162,9 +162,9 @@ C (Yönetici yok — Codex listesi): {
    "serit": "Buluta gönderilemeyen kayıt var: Cari kartları — inceleme gerekiyor (kendiliğinden denenmez)",
    "yazmalar": [
     "POST rpc/site_kayit_listesi 200",
-    "PATCH cariler 400 KR040 · Bu değişiklik için yetkiniz yok: cari kartı (İnceleme Müşteri: ek) (gereken: cari: düzenleme). Hiçbir şey kaydedilmedi.",
     "PATCH cariler 400 KR040 · Bu değişiklik için yetkiniz yok: cari kartı (Ekran Müşteri: ek) (gereken: cari: düzenleme). Hiçbir şey kaydedilmedi.",
     "PATCH cariler 400 KR040 · Bu değişiklik için yetkiniz yok: cari kartı (ZC Usta: ek) (gereken: cari: düzenleme). Hiçbir şey kaydedilmedi.",
+    "PATCH cariler 400 KR040 · Bu değişiklik için yetkiniz yok: cari kartı (İnceleme Müşteri: ek) (gereken: cari: düzenleme). Hiçbir şey kaydedilmedi.",
     "PATCH tanimlar 200",
     "POST gunluk 201",
     "POST gunluk 201",
@@ -182,9 +182,9 @@ C (Yönetici yok — Codex listesi): {
    "serit": "Buluta gönderilemeyen kayıt var: Cari kartları — inceleme gerekiyor (kendiliğinden denenmez)",
    "yazmalar": [
     "POST rpc/site_kayit_listesi 200",
+    "PATCH cariler 400 KR040 · Bu değişiklik için yetkiniz yok: cari kartı (ZC Usta: ek) (gereken: cari: düzenleme). Hiçbir şey kaydedilmedi.",
     "PATCH cariler 400 KR040 · Bu değişiklik için yetkiniz yok: cari kartı (İnceleme Müşteri: ek) (gereken: cari: düzenleme). Hiçbir şey kaydedilmedi.",
     "PATCH cariler 400 KR040 · Bu değişiklik için yetkiniz yok: cari kartı (Ekran Müşteri: ek) (gereken: cari: düzenleme). Hiçbir şey kaydedilmedi.",
-    "PATCH cariler 400 KR040 · Bu değişiklik için yetkiniz yok: cari kartı (ZC Usta: ek) (gereken: cari: düzenleme). Hiçbir şey kaydedilmedi.",
     "PATCH tanimlar 200",
     "POST gunluk 201",
     "POST gunluk 201",
@@ -202,9 +202,9 @@ C (Yönetici yok — Codex listesi): {
    "serit": "Buluta gönderilemeyen kayıt var: Cari kartları — inceleme gerekiyor (kendiliğinden denenmez)",
    "yazmalar": [
     "POST rpc/site_kayit_listesi 200",
-    "PATCH cariler 400 KR040 · Bu değişiklik için yetkiniz yok: cari kartı (İnceleme Müşteri: ek) (gereken: cari: düzenleme). Hiçbir şey kaydedilmedi.",
-    "PATCH cariler 400 KR040 · Bu değişiklik için yetkiniz yok: cari kartı (Ekran Müşteri: ek) (gereken: cari: düzenleme). Hiçbir şey kaydedilmedi.",
     "PATCH cariler 400 KR040 · Bu değişiklik için yetkiniz yok: cari kartı (ZC Usta: ek) (gereken: cari: düzenleme). Hiçbir şey kaydedilmedi.",
+    "PATCH cariler 400 KR040 · Bu değişiklik için yetkiniz yok: cari kartı (Ekran Müşteri: ek) (gereken: cari: düzenleme). Hiçbir şey kaydedilmedi.",
+    "PATCH cariler 400 KR040 · Bu değişiklik için yetkiniz yok: cari kartı (İnceleme Müşteri: ek) (gereken: cari: düzenleme). Hiçbir şey kaydedilmedi.",
     "PATCH tanimlar 200",
     "POST gunluk 201",
     "POST gunluk 201",

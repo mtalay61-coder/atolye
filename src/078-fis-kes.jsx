@@ -307,16 +307,30 @@ function rezSunucuTabaniniKur(liste, satirlar) {
 //                    Çağıran normal başarı yolundan devam eder (ekran + yerel kopya). Yanıtta `dogrulandi: true` → çağıran "bağlantı koptu,
 //                    kayıt sunucuda doğrulandı" der. Yeniden gönderimin yanıtı da düşerse: `sunucudaVar` hatası (fiş no ile) — "kaydedildi,
 //                    yeniden girmeyin, ekran yenilenince görünür".
-//       – fiş YOK  → iki okumayla (arada bekleme: yolda / işlenmekte olan isteğe süre) → `ulasmadi` hatası: "sunucuya ulaşmadı, kaydedilmedi
-//                    (doğrulandı)". SINIR: iki okumadan da uzun süren bir sunucu işlemi (ağ geçidi zaman aşımında veritabanının sürmesi)
-//                    sonradan tamamlanabilir; bu yüzden girdi sonradan doğrulama defterine de yazılır ve bağlantı / zaman turunda yeniden
-//                    sorulur — "ulaşmadı" sonradan "kayıtlı"ya dönerse kullanıcıya bildirilir.
-//       – okunamadı → `sonucBelirsiz` hatası: "Sonuç doğrulanamadı; yeniden kayıt girmeyin". Girdi sonradan doğrulama defterine yazılır
-//                    (`FIS_DOGRULAMA_ANAHTAR`); bağlantı gelince / dakikada bir (100 `belirsizFisleriDenetle`) aynı kimlikle sorulur ve sonuç
-//                    bildirilir: kayıtlı (fiş no — yeniden girmeyin) ya da sunucuya ulaşmamış (şimdi yeniden girilebilir).
-// YENİDEN GÖNDERME YALNIZ FİŞ VARKEN: yok ya da bilinmiyorken istemci yükü kendiliğinden yeniden GÖNDERMEZ — kayıt kararı kullanıcınındır;
-// "ulaşmadı" kesinleştiyse yeniden girebilir, "belirsiz"ken giremeyeceğini bilir.
+//       – fiş YOK  → "ULAŞMADI" DEĞİLDİR (kullanıcı, 7 Aralık 2. tur: "İlk yazma hâlâ işlenirken iki sorgunun da boş döndüğü durumu sınayın.
+//                    'Bulunamadı' sonucunu 'hiç ulaşmadı' diye yorumlamayın."). Okuma yalnız İŞLENMİŞ (commit edilmiş) fişi görür; ilk istek
+//                    veritabanında hâlâ sürüyor olabilir ya da ağda gecikmiş olabilir. Bu yüzden AYNI yük AYNI kimlikle bir kez daha gönderilir:
+//                    `fis_kes` ilk satırında `pg_advisory_xact_lock(hashtext('fis_kes:' || istek))` alır — ilk istek sürüyorsa yeniden gönderim
+//                    onun bitmesini BEKLER, sonra fişi görür ve `zatenVar` döner; ilk istek hiç ulaşmadıysa / geri alındıysa fişi şimdi yazar.
+//                    Her iki durumda TAM BİR fiş (`stk_fis_istek` benzersiz indeksi de ikinciyi engeller). Yeniden gönderimin:
+//                      · yanıtı gelirse → başarı (`dogrulandi`); çağıran normal başarı yolundan devam eder;
+//                      · yanıtı da gelmezse → `sonucBelirsiz` ("Sonuç doğrulanamadı; yeniden kayıt girmeyin");
+//                      · sunucu REDDİ gelirse → kesin ret metni (aynı yük, kilidin arkasında, fiş yokken denetlendi); girdi yine de 10 dk
+//                        izlenir (ağda gecikmiş ilk istek sonradan işlenirse bildirilir).
+//       – okunamadı → `sonucBelirsiz` hatası. Girdi sonradan doğrulama defterine yazılır (`FIS_DOGRULAMA_ANAHTAR`); bağlantı gelince / dakikada
+//                    bir (100 `belirsizFisleriDenetle`) aynı kimlikle sorulur: kayıtlıysa bildirilir (fiş no — yeniden girmeyin); bulunamazsa
+//                    "ulaşmadı" DENMEZ — "henüz bulunamadı; ulaşmamış ya da hâlâ işleniyor olabilir" denir ve girdi korunur.
+// AYNI İŞLEMİN YENİDEN DENENMESİ AYNI KİMLİKLE (kullanıcı: "Belirsiz işlemin yeniden denemesinde aynı işlem kimliğini koruyun; yeni kimlikle
+// ikinci kayıt açılmadığını doğrulayın."): çağıranlar her Kaydet'te yeni `uid("fis")` üretir. Sonucu belirsiz girdinin yükünün PARMAK İZİ
+// (`fisParmakIzi`: istek kimliği, zaman damgaları ve üretilmiş geçici kimlikler dışarıda — tür, cari, tutar, ürün, miktar, kasa…) defterde
+// tutulur. Aynı içerikte yeni bir yük gelirse (`fisIstegiYenidenKullan`) yeni kimlik ATILIR, belirsiz girdinin kimliği kullanılır: ilk istek
+// sunucuda işlendiyse `zatenVar` (aynı fiş), işlenmediyse şimdi yazılır — ikinci kayıt açılmaz. Girdi yalnız sonuç KESİNLEŞİNCE silinir
+// (fiş bulundu ya da gönderim yanıt aldı). SINIR: belirsiz girdi çözülmeden kullanıcı bilerek AYNI içerikte ikinci bir işlem girerse o da aynı
+// kimliğe bağlanır (birleşir) — "yeniden kayıt girmeyin" uyarısının bilinçli sonucu; girdi çözülünce aynı içerik yeniden yeni işlemdir.
+// İçeriği DEĞİŞTİRİLMİŞ yük (başka tutar / miktar) yeni işlemdir, yeni kimlik alır.
 const FIS_DOGRULAMA_ANAHTAR = "fis:dogrulanacak";
+const FIS_BELIRSIZ_OMUR_MS = 7 * 24 * 3600000;   // çözülmeyen belirsiz girdi en çok 7 gün tutulur
+const FIS_RET_IZLEME_MS = 10 * 60000;            // yeniden gönderimi reddedilen girdi 10 dk izlenir (gecikmiş ilk istek)
 function fisSonucuBelirsizMi(e) { return !!(e && (e.agHatasi || e.agGecidi)); }
 function fisDogrulamaBekleme() {
   const w = typeof window !== "undefined" ? window : {};
@@ -326,6 +340,36 @@ async function fisIstekKaydi(istek) {
   const r = await supabaseIstek(`stk_fis?istek=eq.${encodeURIComponent(istek)}&select=id,iptal`);
   if (!Array.isArray(r)) throw new Error("fiş okunamadı");
   return r[0] || null;
+}
+// PARMAK İZİ — aynı işlemin yeniden denemesini tanımak için. Değişkenler dışarıda: `istek`, ISO zaman damgaları, `uid()` biçimli geçici
+// kimlikler (önek-zaman36-rastgele) ve UUID'ler "*" olur; anahtarlar sıralanır. Geri kalan her şey (tür, cari, tutar, kasa, ürün, renk, miktar,
+// kalem / atama / sipariş kimlikleri) aynı olmalı.
+const FIS_UID_DESENI = /^[a-zçğıöşü][a-zçğıöşü0-9]*-[0-9a-z]{7,12}-[0-9a-z]{2,8}$/i;
+const FIS_UUID_DESENI = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+// `alt` (bağlı kayıtların SON HÂLİ: sipariş kaleminin güncel karşılananı, atamanın sunucudaki satırı…) izde YOK — yalnız sipariş kalemlerinin bu
+// işlemle ARTIŞI (`alt.*.artis`, işlemin kendisi) kalır. Neden (7 Aralık, işleniyor + yanıt kaybı sınaması): yanıtı kaybolan ilk istek sunucuda
+// işlenince başka cihaz güncellemesi o kaydın SONUCUNU (karşılanan +1) bu cihaza getiriyor; açık formda yeniden Kaydet aynı işlemi kuruyor ama
+// `alt` satırları yeni karşılananla geliyordu → iz tutmuyor, yeni kimlik gidiyor, sunucu İKİNCİ fişi yazıyordu. İşlemin kimliğini fiş, stok,
+// cari, kasa satırları ve kalem artışı belirler; bağlı kaydın son hâli değil. (Üretim teslimlerini atama adı — `fis.ek.uretimFisAdi` — ayırır.)
+function fisParmakIzi(yuk) {
+  const duz = (v) => {
+    if (Array.isArray(v)) return v.map(duz);
+    if (v && typeof v === "object") { const o = {}; Object.keys(v).sort().forEach((k) => { if (k !== "istek") o[k] = duz(v[k]); }); return o; }
+    if (typeof v === "string" && (/^\d{4}-\d\d-\d\dT\d\d:/.test(v) || FIS_UID_DESENI.test(v) || FIS_UUID_DESENI.test(v))) return "*";
+    return v;
+  };
+  const yalnizArtis = (alt) => {
+    if (!alt || typeof alt !== "object") return null;
+    const o = {}; Object.keys(alt).forEach((k) => { if (alt[k] && alt[k].artis != null) o[k] = alt[k].artis; });
+    return Object.keys(o).length ? o : null;
+  };
+  const kopya = { ...(yuk || {}) };
+  if ("alt" in kopya) kopya.alt = yalnizArtis(kopya.alt);
+  if (kopya.bagli && typeof kopya.bagli === "object" && "alt" in kopya.bagli) kopya.bagli = { ...kopya.bagli, alt: yalnizArtis(kopya.bagli.alt) };
+  const s = JSON.stringify(duz(kopya));
+  let h1 = 0x811c9dc5, h2 = 0x01000193;   // iki FNV-1a turu: 64 bitlik iz, metin defterde tutulmaz
+  for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); h1 = Math.imul(h1 ^ c, 16777619) >>> 0; h2 = Math.imul(h2 ^ c, 2246822519) >>> 0; }
+  return `${s.length}:${h1.toString(36)}:${h2.toString(36)}`;
 }
 function fisDogrulamalariOku() {
   try { const d = JSON.parse(window.localStorage.getItem(FIS_DOGRULAMA_ANAHTAR) || "[]"); return Array.isArray(d) ? d : []; } catch (e) { return []; }
@@ -342,27 +386,40 @@ function fisIslemEtiketi(yuk) {
   const f = (yuk && yuk.fis) || {};
   return [f.tur, f.cariUnvan || f.cariAd || "", f.tutar != null ? `${f.tutar} ${f.paraBirimi || ""}`.trim() : ""].filter(Boolean).join(" · ") || "fiş";
 }
-// Sonuç belirsiz / ulaşmadı / sunucuda var — hepsinde `e.message` kullanıcıya gösterilecek TAM metindir (çağıran olduğu gibi gösterir).
+// Çağıran yükü kurduktan HEMEN sonra (istek kimliğini başka bir yere — onarım defteri vb. — yazmadan önce) çağırır; `fisKesGonder` de
+// çağırır (iki kez çağrılması zararsız). Sonucu belirsiz, aynı içerikte bir girdi varsa yükün kimliği onunkiyle değiştirilir.
+function fisIstegiYenidenKullan(yuk) {
+  if (!yuk || !yuk.istek) return yuk;
+  const iz = fisParmakIzi(yuk);
+  const g = fisDogrulamalariOku().find((x) => x && x.parmak === iz && !x.ret && x.istek !== yuk.istek);
+  if (g) {
+    gunlukYaz(`Sonucu doğrulanmamış işlem yeniden denendi — aynı işlem kimliği kullanılıyor (${g.istek}); ikinci kayıt açılmaz`, "fis", { istek: g.istek, yeni: yuk.istek });
+    yuk.istek = g.istek;
+  }
+  return yuk;
+}
+// Sonuç belirsiz / sunucuda var — `e.message` kullanıcıya gösterilecek TAM metindir (çağıran olduğu gibi gösterir).
 function fisSonucHatasi(tur, istek, mesaj, ek) {
   const e = new Error(mesaj);
   e.fisSonucu = tur; e.istek = istek;
   if (tur === "belirsiz") e.sonucBelirsiz = true;
-  if (tur === "ulasmadi") e.ulasmadi = true;
   if (tur === "var") e.sunucudaVar = (ek && ek.fisNo) || true;
   return e;
 }
 // ÇAĞIRANIN İLETİSİ — dört yol (tahsilat / para fişi, stok fişi, cari fişi, üretim teslimi, sipariş teslimi) ve İşi Ver aynı metni kullanır.
 // `etiket` "Tahsilat", "Teslim", "Fiş"… Kesin ret (sunucu yanıt verdi): eski metin — doğru, çünkü işlem geri alındı.
 function fisKayitHataMetni(etiket, e) {
-  const ham = String((e && e.message) || e).slice(0, 160);
-  if (e && e.sonucBelirsiz) return `${etiket}: Sonuç doğrulanamadı; yeniden kayıt girmeyin. ${ham}`;
+  const ham = String((e && e.message) || e).slice(0, 220);
+  // Belirsiz / sunucuda var iletisi 078'in kendi kurduğu tam metindir (aynı-kimlik notu sonda) — kırpılmaz.
+  if (e && e.sonucBelirsiz) return `${etiket}: Sonuç doğrulanamadı; yeniden kayıt girmeyin. ${String(e.message).slice(0, 600)}`;
   if (e && e.sunucudaVar) return `${etiket} sunucuda KAYDEDİLDİ — yeniden girmeyin. ${ham}`;
-  if (e && e.ulasmadi) return `${etiket} kaydedilmedi — istek sunucuya ulaşmadı (sunucuda doğrulandı). ${ham}`;
-  return `${etiket} kaydedilemedi — hiçbir değişiklik yapılmadı (${ham})`;
+  return `${etiket} kaydedilemedi — hiçbir değişiklik yapılmadı (${ham.slice(0, 160)})`;
 }
+const FIS_AYNI_KIMLIK_NOTU = "Aynı işlemi yeniden denerseniz aynı işlem kimliğiyle gönderilir; ikinci kayıt açılmaz.";
 async function fisSonucunuDogrula(yuk, rezSecenek, hata) {
   const istek = yuk.istek;
   const etiket = fisIslemEtiketi(yuk);
+  const parmak = fisParmakIzi(yuk);
   const bekle = fisDogrulamaBekleme();
   let kayit, okundu = false;
   for (let i = 0; i < bekle.length; i++) {
@@ -371,27 +428,37 @@ async function fisSonucunuDogrula(yuk, rezSecenek, hata) {
     if (kayit) break;
   }
   if (!okundu) {
-    fisDogrulamaEkle({ istek, etiket });
+    fisDogrulamaEkle({ istek, etiket, parmak });
     throw fisSonucHatasi("belirsiz", istek, `Bağlantı koptu, sunucu yanıtı gelmedi ve sonuç sunucudan okunamadı. Bağlantı gelince bu işlem `
-      + `kimliğiyle kontrol edilip sonuç bildirilecek. (${String((hata && hata.message) || hata).slice(0, 100)})`);
+      + `kimliğiyle kontrol edilip sonuç bildirilecek. ${FIS_AYNI_KIMLIK_NOTU} (${String((hata && hata.message) || hata).slice(0, 80)})`);
   }
-  if (!kayit) {
-    fisDogrulamaEkle({ istek, etiket, ulasmadi: true });
-    throw fisSonucHatasi("ulasmadi", istek, "Bu işlem kimliğiyle sunucuda kayıt yok; yeniden girebilirsiniz.");
-  }
-  // Fiş var: işlenmiş, yanıtı kaybolmuş. Aynı kimlikle yeniden gönderim yazmaz, aynı fişi döndürür (zatenVar).
+  // Fiş VAR (işlenmiş, yanıtı kaybolmuş) ya da YOK (ulaşmamış YA DA hâlâ işleniyor): ikisinde de AYNI yük AYNI kimlikle bir kez daha gönderilir.
+  // Var → `zatenVar` (yazmaz). Yok → `fis_kes` kilidi ilk isteği bekler; ilk istek işlendiyse `zatenVar`, işlenmediyse şimdi yazar.
   let r;
   try { r = await fisKesGonderTek(yuk, rezSecenek); }
   catch (e) {
-    fisDogrulamaSil(istek);
-    throw fisSonucHatasi("var", istek, `Fiş ${kayit.id} sunucuda var ama ayrıntısı alınamadı; ekran yenilenince görünür.`, { fisNo: kayit.id });
+    if (kayit) {
+      fisDogrulamaSil(istek);
+      throw fisSonucHatasi("var", istek, `Fiş ${kayit.id} sunucuda var ama ayrıntısı alınamadı; ekran yenilenince görünür.`, { fisNo: kayit.id });
+    }
+    if (fisSonucuBelirsizMi(e)) {
+      fisDogrulamaEkle({ istek, etiket, parmak });
+      throw fisSonucHatasi("belirsiz", istek, `Bağlantı koptu; bu işlem kimliğiyle sunucuda henüz kayıt görünmüyor — istek ulaşmamış ya da `
+        + `hâlâ işleniyor olabilir — ve yeniden gönderim de yanıt almadı. Bağlantı gelince aynı kimlikle kontrol edilip sonuç bildirilecek. `
+        + FIS_AYNI_KIMLIK_NOTU);
+    }
+    // Sunucu yeniden gönderimi REDDETTİ (kilidin arkasında, fiş yokken): kesin ret. Gecikmiş ilk istek ihtimaline karşı 10 dk izlenir.
+    fisDogrulamaEkle({ istek, etiket, parmak, ret: true });
+    throw e;
   }
   fisDogrulamaSil(istek);
-  gunlukYaz(`Bağlantı koptu — ${etiket} sunucuda doğrulandı (${r.fisNo}, aynı işlem kimliği)`, "fis", { fisNo: r.fisNo, istek });
+  gunlukYaz(`Bağlantı koptu — ${etiket} sunucuda doğrulandı (${r.fisNo}, aynı işlem kimliği${kayit ? "" : "; okumada henüz görünmüyordu, yeniden gönderimle kesinleşti"}${r.zatenVar ? ", ilk istek işlenmişti" : ", şimdi yazıldı"})`,
+    "fis", { fisNo: r.fisNo, istek });
   return { ...r, dogrulandi: true };
 }
 // SONRADAN DOĞRULAMA TURU — 100 bağlantı gelince ve dakikada bir çağırır. `bildir(metin)` kullanıcı iletisi. Okunamayan girdi kalır.
-// "ulaşmadı" girdisi 10 dakika daha izlenir (uzun süren sunucu işlemi sonradan tamamlandıysa bildirilir), sonra sessizce silinir.
+// Bulunamayan girdi için "ulaşmadı" DENMEZ: bir kez "henüz bulunamadı" bildirilir, girdi korunur (yeniden deneme aynı kimliği alsın diye).
+// Yeniden gönderimi reddedilmiş girdi (`ret`) sessizce 10 dk izlenir; kayıtlı çıkarsa bildirilir.
 let _fisDogrulamaSuruyor = false;
 async function belirsizFisleriDenetle(bildir) {
   if (_fisDogrulamaSuruyor || !supabaseAcikMi()) return;
@@ -406,20 +473,30 @@ async function belirsizFisleriDenetle(bildir) {
         fisDogrulamaSil(g.istek);
         bildir(`Bağlantı kopmadan önce gönderilen işlem sunucuda KAYITLI: ${g.etiket} → fiş ${kayit.id}${kayit.iptal ? " (iptal edilmiş)" : ""}. Yeniden girmeyin.`);
         gunlukYaz(`Sonuç doğrulandı: ${g.etiket} sunucuda kayıtlı (${kayit.id})`, "fis", { fisNo: kayit.id, istek: g.istek });
-      } else if (!g.ulasmadi) {
-        fisDogrulamaSil(g.istek);
-        bildir(`Bağlantı kopmadan önce gönderilen işlem sunucuya ULAŞMAMIŞ, kaydedilmedi: ${g.etiket}. Şimdi yeniden girebilirsiniz.`);
-        gunlukYaz(`Sonuç doğrulandı: ${g.etiket} sunucuya ulaşmamış`, "fis", { istek: g.istek });
-      } else if (Date.now() - (g.zaman || 0) > 10 * 60000) fisDogrulamaSil(g.istek);
+        continue;
+      }
+      const yas = Date.now() - (g.zaman || 0);
+      if (g.ret) { if (yas > FIS_RET_IZLEME_MS) fisDogrulamaSil(g.istek); continue; }
+      if (yas > FIS_BELIRSIZ_OMUR_MS) { fisDogrulamaSil(g.istek); continue; }
+      if (!g.bildirildi) {
+        fisDogrulamaYaz(fisDogrulamalariOku().map((x) => (x && x.istek === g.istek ? { ...x, bildirildi: true } : x)));
+        bildir(`Bağlantı kopmadan önce gönderilen işlem sunucuda HENÜZ BULUNAMADI: ${g.etiket}. İstek ulaşmamış ya da hâlâ işleniyor olabilir; `
+          + `sonuç kesin değil, izlenmeye devam ediyor. ${FIS_AYNI_KIMLIK_NOTU}`);
+        gunlukYaz(`Sonuç henüz bulunamadı: ${g.etiket} (kesin değil, izleniyor)`, "fis", { istek: g.istek });
+      }
     }
   } finally { _fisDogrulamaSuruyor = false; }
 }
 async function fisKesGonder(yuk, rezSecenek) {
-  try { return await fisKesGonderTek(yuk, rezSecenek); }
+  fisIstegiYenidenKullan(yuk);
+  let r;
+  try { r = await fisKesGonderTek(yuk, rezSecenek); }
   catch (e) {
     if (!fisSonucuBelirsizMi(e) || !yuk || !yuk.istek) throw e;
     return fisSonucunuDogrula(yuk, rezSecenek, e);
   }
+  if (yuk && yuk.istek) fisDogrulamaSil(yuk.istek);   // yanıt geldi: belirsiz girdi (varsa, aynı kimlikle yeniden deneme) çözüldü
+  return r;
 }
 async function fisKesGonderTek(yuk, rezSecenek) {
   // KİMLİK KAPISI (v1.744.55): yeni varyant açacak bir satırın kimliği belirsiz / okunamıyor / pasifse fiş HİÇ gönderilmez.

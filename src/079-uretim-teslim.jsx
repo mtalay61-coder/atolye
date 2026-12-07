@@ -144,6 +144,26 @@ function teslimAnaSatiriniUygula(kayit, { prosesAdi, atamaId, bolumTahakkuku }) 
   return { ...kayit, prosesIlerleme: ilerleme, asama, stogaEklendiMi: stoga,
     ...(tahakkukVar ? {} : { bolumTahakkuklari: [...(kayit.bolumTahakkuklari || []), bolumTahakkuku] }) };
 }
+// TAMİR İŞİ GERİ ALINDIKTAN SONRA ADIM / EMİR DURUMU (G1, 7 Aralık): verilmiş ama teslim alınmamış tamir ataması "geri al" ile kaldırılınca
+// (100 `uretimProsesVerGeriAl`) hedef adım, tamir eklenirken açıldığı (`tamamlandiMi:false`) hâlde kalıyordu; emrin başka işi kalmasa da
+// hiç "Tamamlandı" olamıyordu. Adımın tamamlanması teslimdeki kuralla yeniden hesaplanır (bütün atamalar teslim alındı ve teslim alınan
+// toplam ≥ önceki adımların hurdası düşülmüş hedef); bütün adımlar tamamsa emir "Tamamlandı" + üretim kapandı işareti. Stok ve işçilik
+// yazılmaz: geri alınan tamir işi henüz hiçbir hareket üretmemişti.
+function tamirGeriAlinincaDurum(kayit, adimIndex) {
+  if (!kayit || !Array.isArray(kayit.prosesIlerleme) || !kayit.prosesIlerleme[adimIndex]) return kayit;
+  const adim = kayit.prosesIlerleme[adimIndex];
+  const atamalar = adim.atamalar || [];
+  const toplamAdet = (kayit.bedenMiktarlari || []).reduce((t, bm) => t + (Number(bm.miktar) || 0), 0);
+  const oncekiHurda = kayit.prosesIlerleme.slice(0, adimIndex).reduce((t, x) => t + (x.atamalar || [])
+    .filter((a) => a.tamamlandiMi).reduce((t2, a) => t2 + ((atamaSonucu(a).hurda) || []).reduce((t3, h) => t3 + (h.miktar || 0), 0), 0), 0);
+  const tamamlanan = atamalar.filter((a) => a.tamamlandiMi).reduce((t, a) => t + (Number(a.miktar) || 0), 0);
+  const adimTamam = atamalar.length > 0 && atamalar.every((a) => a.tamamlandiMi) && tamamlanan >= Math.max(0, toplamAdet - oncekiHurda);
+  if (!adimTamam || adim.tamamlandiMi) return kayit;
+  const sonTeslim = atamalar.map((a) => a.tamamlanmaTarihi).filter(Boolean).sort().pop() || new Date().toISOString();
+  const ilerleme = kayit.prosesIlerleme.map((p, i) => (i === adimIndex ? { ...p, tamamlandiMi: true, tamamlanmaTarihi: sonTeslim } : p));
+  const emirTamam = ilerleme.every((p) => p.tamamlandiMi);
+  return { ...kayit, prosesIlerleme: ilerleme, ...(emirTamam ? { asama: "Tamamlandı", stogaEklendiMi: true } : {}) };
+}
 // Sözü en çok `ms` bekler; dolarsa ZAMAN_DOLDU döner (söz sürer — yazma kuyrukta / yolda, kaydı bekleyen defterde).
 const ZAMAN_DOLDU = "zaman-doldu";
 // Onarım: kayıt incelemede (079 `uretimAnaSatiriniYenidenUygula`) — çağıranlar başarısızlık gibi sayar, onarım listesi bekler.
@@ -497,6 +517,8 @@ useEffect(() => {
 // sonra bugünkü yoldan (fiş satırı değiller; düşerse bekleyen defter yeniden gönderir).
 const uretimTeslimSunucuyaKes = useCallback(async ({ hazirlik, siparis, atamaId, nextUretim, stokRezervasyonuYaz, rezFarki, bolumMesaji, mesaj, prosesAdi, bolumTahakkuku }) => {
   const { yuk, etkStok, etkCari, etkUretim, etkSiparis, stokHareketleri, cariHareketleri } = hazirlik;
+  // Sonucu belirsiz kalmış aynı teslim yeniden deneniyorsa aynı işlem kimliği (078 `fisIstegiYenidenKullan`) — onarım defterine yazılmadan ÖNCE.
+  fisIstegiYenidenKullan(yuk);
   teslimSuruyorRef.current.add(atamaId);
   let r;
   // KUTUSUZ EMRİN KUTU ADIMI (v1.744.104): sunucu Paket R 16'dan eskiyse kutusuzu tanımaz, kutu tüketimi bekleyip reddeder — gönderilmeden
@@ -1070,9 +1092,17 @@ const uretimProsesAtamaTeslimAl = useCallback((uretimId, prosesAdi, atamaId, son
     });
   }
 
+  // AÇIK TAMİR VARKEN "TAMAMLANDI" YOK (G1, kullanıcı 7 Aralık: "Açık tamir varken durum 'Tamamlandı' olmasın"). `tumuTamam` tamir
+  // atamaları eklenmeden ÖNCE hesaplanıyordu: son teslimde tamire ayrılan çift varsa hedef proses yukarıda yeniden açılıyor (`tamamlandiMi:
+  // false`) ama emir yine "Tamamlandı" ve `stogaEklendiMi` (üretim kapandı işareti: aktif üretim listesi, sipariş özeti "Üretildi", planlama)
+  // true yazılıyordu. Emrin durumu artık tamir atamaları EKLENDİKTEN SONRAKİ ilerlemeden okunur — onarım yolunun (`teslimAnaSatiriniUygula`)
+  // zaten yaptığı gibi. Stok ve işçilik bu değere BAĞLI DEĞİL: mamul girişi atama başına (yukarıda, sağlam çiftler), işçilik fiş satırlarında;
+  // ikisi de değişmez. Tamir teslim alınınca hedef proses yeniden tamamlanır ve emir o teslimde "Tamamlandı" olur.
+  const emirTamam = nextProsesIlerleme.every((p) => p.tamamlandiMi);
+  const acikTamirIleBekliyor = tumuTamam && !emirTamam;
   const nextUretim = uretim.map((o) =>
     o.id === uretimId
-      ? { ...o, prosesIlerleme: nextProsesIlerleme, asama: tumuTamam ? "Tamamlandı" : prosesAdi, stogaEklendiMi: tumuTamam || o.stogaEklendiMi,
+      ? { ...o, prosesIlerleme: nextProsesIlerleme, asama: emirTamam ? "Tamamlandı" : prosesAdi, stogaEklendiMi: emirTamam || o.stogaEklendiMi,
           ...(bolumTahakkuku ? { bolumTahakkuklari: [...(o.bolumTahakkuklari || []), bolumTahakkuku] } : {}) }
       : o
   );
@@ -1283,7 +1313,7 @@ const uretimProsesAtamaTeslimAl = useCallback((uretimId, prosesAdi, atamaId, son
     // eksik ancak o sipariş üretime girdiğinde ortaya çıkar.
     rezervasyonUyarisi += ` — ⚠ rezervasyon dışı tüketim: ${rezervasyonsuzlar.join(", ")}. Başka siparişlerin rezervesi etkilenmiş olabilir.`;
   }
-  if (tumuTamam && siparis.rezervasyonSiparisId) {
+  if (emirTamam && siparis.rezervasyonSiparisId) {
     const bagliSatis = siparisler.find((s) => s.id === siparis.rezervasyonSiparisId);
     if (bagliSatis) {
       const ilgiliKalemler = bagliSatis.kalemler.filter((k) => k.urunId === siparis.urunId && k.renk === siparis.renk);
@@ -1294,9 +1324,11 @@ const uretimProsesAtamaTeslimAl = useCallback((uretimId, prosesAdi, atamaId, son
     }
   }
 
-  const mesaj = (tumuTamam
+  const mesaj = (emirTamam
       ? `${siparis.siparisNo} tüm prosesler tamamlandı — mamul stoğa eklendi`
-      : buAdimTamamlandiMi
+      : acikTamirIleBekliyor
+      ? `${siparis.siparisNo}: ${prosesAdi} teslim alındı${buAdimSonProsesMi ? " — sağlam çiftler mamul stoğa eklendi" : ""}; ${tamirAdet} çift tamirde — emir tamir teslim alınınca tamamlanır`
+      : buAdimTamamlandiMi && nextProsesIlerleme[adimIndex].tamamlandiMi
       ? `${prosesAdi} adımı tamamen bitti${hareketOzet.length ? ` (${hareketOzet.join(", ")})` : ""}${buAdimSonProsesMi ? " — bu kısım mamul stoğa eklendi" : ""}`
       : `${atama.miktar} adetlik atama teslim alındı${hareketOzet.length ? ` (${hareketOzet.join(", ")})` : ""}${buAdimSonProsesMi ? " — bu kısım mamul stoğa eklendi" : ""}`)
     + rezervasyonUyarisi;

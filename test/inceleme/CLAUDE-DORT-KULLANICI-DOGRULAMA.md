@@ -139,7 +139,7 @@ Son adayla tam koşu: `./test/kosu.sh` 280 / 280 AYNI; zincir ANA + G1–G8 **11
 **Sınır:** 081 `siparisGerceklestir` ekrandan erişilemiyor (sipariş kartının üç girişi de 089'u açıyor); ortak ileti işlevi ve birim
 testiyle kapsanıyor. Köprü gerçek PostgREST / GoTrue değil (§2).
 
-## 7. B2 — yetki tablosu ve sunucu önerisi (ayrı incelemede)
+## 7. B2 — yetki tablosu ve sunucu önerisi (ayrı incelemede; ikinci tur §9.2)
 
 Kural (kullanıcı): alış / iade fişini ilgili fiş türüne açık yetkisi olan kullanıcı oluşturabilsin; üretim ya da stok yetkisi tek
 başına cari kartından bağımsız alış / iade kesmeye yetmesin; üretim teslimi ve sevkin kendi işlemleri içindeki cari yazmaları korunsun.
@@ -148,7 +148,7 @@ Yetki tablosu, öneri 186 (`car_hareket` BEFORE INSERT tetiği; siparişe bağl�
 `claude/b2-fis-tur-yetkisi` → `stok-v2/guvenlik/186-B2-YETKI-TABLOSU.md`. Bu daldaki aday 265'e dahil DEĞİL; istemci değişikliği
 gerektirmez, kurulumu ayrı onay ister.
 
-## 8. G1 — açık tamir varken "Tamamlandı" (ayrı bulgu, düzeltilmedi)
+## 8. G1 — açık tamir varken "Tamamlandı" (ilk kayıt; ikinci turda DÜZELTİLDİ — §9.3)
 
 **Gözlem** (`claude-dort-ek-sonuc.txt`): son proseste teslim sağlam 4 / tamir 1 / hurda 1 verildi. Hemen ardından emir aşaması
 "Tamamlandı", ileti "10001 tüm prosesler tamamlandı — mamul stoğa eklendi"; aynı anda bir açık tamir ataması var ({n:1, m:1}); son
@@ -163,3 +163,86 @@ değeri kullanıyor. Sonuç: proses ilerlemesinde açık adım var, başlık "Ta
 
 **Sınıf:** doğrulanmış tutarsızlık (veri kaybı yok). İstenirse düzeltme: `tumuTamam`'ı tamir atamalarından sonra yeniden hesaplamak; aşama
 ve ileti buna bağlanır. Senin onayın olmadan yapılmadı; ayrı iş olarak bekliyor.
+
+## 9. İkinci tur — B1-2, B2-2, G1 (7 Aralık) — aday 1.744.274
+
+Kullanıcı: "B1: İlk yazma hâlâ işlenirken iki sorgunun da boş döndüğü durumu sınayın. 'Bulunamadı' sonucunu 'hiç ulaşmadı' diye
+yorumlamayın. Belirsiz işlemin yeniden denemesinde aynı işlem kimliğini koruyun; yeni kimlikle ikinci kayıt açılmadığını doğrulayın.
+B2: K1 ve K3 önerileri uygun. K2'de siparişsiz Satış için muhasebe/fişler/cari veya sipariş kaydetme yetkisi yeterli olabilir; yalnız
+üretim yetkisi yeterli olmasın. Siparişe bağlı işlemleri muaf tutarken bağın sunucuda gerçek ve geçerli olduğunu doğrulayın … G1: Açık
+tamir varken durum 'Tamamlandı' olmasın. Tamir teslimi, iptali ve geri almayı da sınayın; stok ve işçilik değişmesin."
+
+### 9.1 B1-2 — "bulunamadı" ≠ "ulaşmadı"; yeniden denemede aynı kimlik
+
+**265'teki yanlış varsayım:** iki doğrulama okumasında fiş yoksa "istek sunucuya ulaşmadı (sunucuda doğrulandı) … yeniden girebilirsiniz"
+deniyordu. Oysa ilk istek hâlâ işleniyor olabilir (uzun işlem, kilit beklemesi): okuma boş döner, birkaç saniye sonra fiş yazılır.
+
+**274 (078):** boş okuma hiçbir hüküm vermez. İstemci yükü AYNI işlem kimliğiyle yeniden gönderir; sunucu `fis_kes:<istek>` kilidinde
+ilk işlemin bitmesini bekler, kayıt varsa `zatenVar` döner — ikinci kayıt açılamaz. Yeniden gönderim de yanıt almazsa "Sonuç
+doğrulanamadı; yeniden kayıt girmeyin … istek ulaşmamış ya da hâlâ işleniyor olabilir" ve ertelenmiş doğrulama. Ertelenmiş doğrulama
+bulamazsa "HENÜZ BULUNAMADI … sonuç kesin değil, izlenmeye devam ediyor" der (girdi 7 güne dek tutulur; "ULAŞMAMIŞ" hükmü kaldırıldı).
+Kullanıcı aynı işlemi yeniden denerse `fisIstegiYenidenKullan` belirsiz girdinin kimliğini kullanır (parmak izi eşleşirse).
+
+**Sınamada bulunan gerçek hata (düzeltildi):** işleniyor + yanıt kaybı kipinde kullanıcı sevki yeniden denediğinde YENİ kimlik gitti ve
+sunucuda İKİNCİ Satış fişi oluştu (ara kod koşusu `claude-yanit-kaybi-dort-yol-ara-once.txt`: `["Satış","Satış"]`). Kök: arada gelen
+başka cihaz güncellemesi ilk işlemin sonucunu (sipariş kaleminin `karsilanan`ı) karta getiriyor, yükün `alt` satırları değişiyor, parmak
+izi tutmuyordu. Düzeltme: parmak izi bağlı kayıtların son hâline değil işlemin kendisine bakar — `alt` (ve `bagli.alt`) yalnız `artis`
+ile girer. Birim: `birim-fis-dogrulama.js` (karşılanan farkı = aynı işlem; artış farkı = farklı işlem).
+
+**Sınama — `claude-yanit-kaybi-dort-yol.js` altı kip** (dört yol: üretim teslimi, sevk, tahsilat, cari kartı Alış):
+
+| Kip | Ne yapılır |
+|---|---|
+| ulaşmadı | fiş isteği hiç gitmez; okumalar boş → "ulaşmadı" DENMEZ, aynı kimlikle yeniden gönderim, sonra başarı |
+| ulaşmadı-sürer | bağlantı uzun süre yok → "Sonuç doğrulanamadı", liste girdisi; hiç kayıt yok |
+| kayıp | işlenir, yanıtlar düşer; okuma bulur → aynı kimlik `zatenVar` |
+| belirsiz | işlenir, okumalar da düşer → "doğrulanamadı"; bağlantı gelince "KAYITLI" |
+| **işleniyor** | ilk yazma sunucuda 25 sn sürer (stk_fis AFTER INSERT tetiğinde `pg_sleep`), iki okuma o sırada boş döner — kanıt her okumada `kayitli=0, uyuyan=1`; yeniden gönderim kilitte bekler, TAM BİR fiş, kimliği gönderilen kimlik |
+| **işleniyor-kayıp** | işleniyor + yeniden gönderimlerin yanıtları da düşer → "doğrulanamadı"; ardından kullanıcı aynı işlemi yeniden dener: gönderilen kimlik ilk kimlik, TAM BİR fiş, liste boşalır. Teslimde form kapanmış olur; kullanıcının "baştan" teslimi KALAN çiftlerin ayrı teslimidir — ilk fiş bir kez, her fiş ayrı atama, toplam mamul ≤ verilen |
+
+Her adımda: ekranda "hiçbir değişiklik yapılmadı" yok, "ulaşmadı / ULAŞMAMIŞ" yorumu yok, bütün gönderimler aynı kimlik, bütünlük 0.
+
+| Koşu | Sonuç |
+|---|---|
+| 274, altı kip × dört yol | **248 / 0** (`claude-yanit-kaybi-dort-yol-sonuc.txt`) |
+| Ara kod (parmak izi düzeltmesinden önce) | 120 / 15 — sevk ve teslimde ikinci fiş (gerçek hata), kalanı kırpılmış ileti okuması (test hatası, düzeltildi) |
+| Teslim, işleniyor-kayıp, test düzeltmesinden sonra | 12 / 0 — ilk koşudaki tek FAIL: "KAYITLI" iletisi dönemsel denetimde baştan teslim sırasında çıkmış, test yalnız sonraki iletileri okuyordu |
+
+### 9.2 B2-2 — K2 ve bağ doğrulaması (ayrı dal, kurulmadı)
+
+`claude/b2-fis-tur-yetkisi` (taslak PR #406): 186 tetiği muafiyeti yalnız GEÇERLİ bağa tanır — sipariş var, İptal değil, carisi fişin ve
+hareketin carisiyle aynı, kalem (varsa) o siparişin. Sahte kimlik / başka cari / başka siparişin kalemi muaf sayılmaz, karar yetkiye
+düşer. K2: Satış = muhasebe / fişler / cari / sipariş; yalnız üretim (+ stok) yetmez. Sunucu 155 / 0, ekran bugün 21 / 0 ve 186 ile
+26 / 0. Ayrıntı: o daldaki `stok-v2/guvenlik/186-B2-YETKI-TABLOSU.md`. İstemci değişmedi; aday 274'e dahil değil.
+
+### 9.3 G1 — açık tamirde "Tamamlandı" yok (düzeltildi)
+
+**079:** emir durumu artık tamir atamaları EKLENDİKTEN sonraki ilerlemeden (`emirTamam`); açık tamir varken aşama son prosesin adı,
+`stogaEklendiMi` değişmez, ileti "… 1 çift tamirde — emir tamir teslim alınınca tamamlanır". Rezervasyon kapatma da `emirTamam`'a bağlı.
+**100 `uretimProsesVerGeriAl`:** tamir işi geri alınınca (verilmiş, teslim alınmamış) adım ve emir yeniden hesaplanır
+(`tamirGeriAlinincaDurum`); açık iş kalmadıysa "Tamamlandı". Stok ve cari yazılmaz. Stok ve işçilik hesabına dokunulmadı.
+
+**Sınama — `claude-g1-tamir.js`** (plan 6 → İşi Ver 6 → teslim sağlam 5 / tamir 1, sonra üç yol; her yolda `STOK-ISCILIK` = [mamul,
+deri, işçilik] üç anda):
+
+| Yol | 274 | 265 (önce) | Stok / işçilik 265 = 274 |
+|---|---|---|---|
+| teslim 5/1 sonrası | açık tamir 1, aşama "Tamamlandı" DEĞİL, kapanmış değil | ✗ aşama "Tamamlandı", kapanmış | [5,17,30] = [5,17,30] |
+| tamir teslimi (Ver + sağlam 1) | Tamamlandı, kapandı, mamul +1 | aynı | [6,17,30] = [6,17,30] |
+| tamir iptali (Geri Al, verilmiş iş) | açık tamir 0, adım tamam, Tamamlandı, stok / işçilik farkı 0 | ✗ adım AÇIK kalıyor ama aşama "Tamamlandı" (çelişik) | [5,17,30] = [5,17,30] |
+| teslimi geri al | tamir de kalkar, Tamamlandı değil, değerler İşi Ver anına döner | aynı | [0,20,0] = [0,20,0] |
+
+274: **20 / 0** (`claude-g1-tamir-sonuc.txt`); 265: 5 FAIL (hepsi durum / adım denetimi; `claude-g1-tamir-265-once.txt`). İlk iptal
+koşusunda 265'te "stok geri gitti" görünmüştü: test, onay penceresi yerine adı "Geri Al" olan ikinci düğmeye (teslimi geri al) basmıştı;
+onay yalnız açık pencerede aranacak biçimde düzeltildi ve iptal iki sürümde yeniden koşuldu — stok / işçilik iki sürümde aynı.
+
+**Davranış değişikliği (bilerek):** tamir işi geri alınınca emir artık tamamlanıyor (265'te adım açık kalıyor, başlık bayat
+"Tamamlandı"); `claude-dort-ek.js` son satırında emir durumu açık tamirle artık "Üretim".
+
+### 9.4 Son aday 274 ile tam koşu
+
+Codex dört kullanıcı **44 / 0** (kapı 1.744.274; FINAL kimlikler dışında 265 ile aynı) · şerit 10 / 0 · ek 35 / 0 · kesinti 10 / 0 ·
+`./test/kosu.sh` 280 / 280 AYNI, birimler tamam · zincir ANA + G1–G8 + G7b **1163 / 0** · A–Z 178'siz 733 / 5 (E1, beklenen; 265 ile
+aynı) · A–Z 178 + 180 **737 / 0** (265'te 738: F'deki iki cihaz yarışını bu kez öteki cihaz kazandı, onun yerel stok karşılaştırması
+atlandı; sunucu satırları aynı). Ayrıntı `185` §11.
+
