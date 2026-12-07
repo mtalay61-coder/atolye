@@ -9,7 +9,9 @@ Bu belge 167 (sürüm tablosu) ve 182'yi (karar raporu) DEĞİŞTİRMEZ; ikisini
 Çelişki olursa sha256 ve sıra için bu belge geçerlidir.
 
 > **UYGULAMA PAKETİ (7 Aralık):** `188-GECIS-PAKETI-283.md` — sabit commit, kapsam, sha'lar, ön koşullar (Ö1–Ö8). §7.3'teki canlı
-> mutabakat sorgusu henüz yazılmadı; adım F'den önce gerekir.
+> mutabakat sorgusu artık hazır: `189-canli-mutabakat-salt-okur.sql` (yerelde sınandı, canlıda çalıştırılmadı; `188` §6). Aynı turda:
+> önce Ö1 + Ö3; adım 1'den paketler doğrulanana kadar planlama / teslim / sevk / tahsilat SIFIR (`188` Ö8); yedek kaydı tamamlanma,
+> kapsam, geri yükleme yolu ve prova durumuyla (`188` §4.1 — prova YAPILMADI).
 >
 > **GÜNCELLEME 3 (7 Aralık, yirminci düzen — `167`).** 274 incelemesinde işlem tanıma (078 `fisParmakIzi`) hatası bulundu (§12): kalıcı
 > cari / ürün / hesap kimlikleri izden siliniyordu; belirsiz A işlemi varken aynı tutarlı B işlemi A'nın işlem kimliğini alıyor, B
@@ -98,6 +100,8 @@ Bekleyen kayıtlar cihazın yerel deposundadır (IndexedDB); **sunucu göremez**
 4. Cihaza ulaşılamıyorsa (açılmıyor, kayıp): kullanıcı "bu cihaz devre dışı" kararını yazılı verir; kayıt "devre dışı, bekleyen kayıt
    durumu bilinmiyor" olarak tutulur (kullanıcının açıkça vermediği bir veri kaybı kabulü yazılmaz). Karar vermeden geçilmez.
 5. Kontrol sırasında ve geçiş bitene kadar: Tedarik Planlama, "Üretime gönder", üretim silme ve barkod okutma YAPILMAZ (mesai dışı).
+   Ayrıca adım 1'den paketler kurulup doğrulanana kadar gerçek işlerde planlama, üretim teslimi, sevk ve tahsilat **sıfır** (kullanıcı,
+   7 Aralık: "az değil, sıfır"; `188` Ö8). F'de yalnız test siparişi işlenir.
 
 ## 4. Tek sıra
 
@@ -162,9 +166,10 @@ yerine **veritabanı satırlarıyla** göstermek. Bir test siparişi (kullanıc�
 
 1. Sipariş (1 kalem, 2 beden) → **planlama** (Tedarik Planlama) → üretim emri → iş verme → **kısmi teslim** (stok + rezervasyon tüketimi,
    178 yolu) → kalan teslim → **sevk** (SF, kısmi) → kalan sevk → **cari** borç → **tahsilat** (TH, ayrı para birimiyse kur).
-2. İptal zinciri: tahsilat iptal → sevk iptal → teslim geri al → plan geri al → sipariş iptal.
-3. Her adımdan sonra salt okur mutabakat sorgusu (`186-canli-mutabakat-salt-okur.sql` — HAZIRLANACAK, F'den önce yerel pk174k zincir
-   kopyasında sınanır): sipariş kalemi ↔ üretim emri bağı, rezervasyon ↔ tüketim, stok hareketi ↔ fiş, sevk miktarı ↔ sipariş kalemi,
+2. İptal zinciri: tahsilat iptal → sevk iptal → teslim geri al → plan geri al → sipariş iptal. (Yerel bulgu, 7 Aralık: geçerli fişi
+   kalmayan siparişte uygulama "İptal" yerine "Sil — Çöp Kutusu" sunar; sipariş satırı tablodan çıkar — `188` §6.)
+3. Her adımdan sonra salt okur mutabakat sorgusu (`189-canli-mutabakat-salt-okur.sql` — HAZIR, 7 Aralık; yerel zincirin 11 aşamasında
+   0 FARK, bilerek bozulmuş 16 kopyanın her birinde FARK; `188` §6. Önceki taslak adı 186 idi, B2 paketiyle çakıştığı için 189): sipariş kalemi ↔ üretim emri bağı, rezervasyon ↔ tüketim, stok hareketi ↔ fiş, sevk miktarı ↔ sipariş kalemi,
    cari hareket ↔ fiş başlığı (180 kuralı), tahsilat ↔ kasa; iptalden sonra her toplam başlangıç değerine döner, iptal edilen satırlar
    `iptal` işaretli kalır (silinmez).
 4. Son: `175`, `171`, `183`, `180-…-siniflama`, `181` yeniden — hepsi temiz.

@@ -1,0 +1,46 @@
+# 189 canlı mutabakat sorgusu — YEREL sınama (canlıda çalıştırılmadı). Dal başı 12a3020115a67adebd09584000284296157c3267 + çalışma ağacındaki 189 ve bu test; zincir: zincir-dort-bolum.js ANA,IPT (ZINCIR_TUT=1, şablon pk247c180, istemci 1.744.283) — 380 geçti, I5'teki 3 kalan aşağıda açıklandı.
+claude-mutabakat-189 · sorgu sha256 71bdf85c6c8a69d6e6b4f8b9bd55b9c4a4eb909aa35d1802cdef3b28c39d0001 · zincir öneki <ÖNEK>
+  ✓ sorgu gövdesinde yazma / DDL sözcüğü yok
+  ✓ dosyada $ yok (SQL Editor kuralı: yalnız $$; bu dosyada hiç gerekmiyor)
+  ✓ tek deyim (tek ;)
+
+══ 1. TEMİZ — yerel zincirin 11 aşaması ══
+  ✓ S1: 51 satır · TAMAM 46 · BİLGİ 5
+  ✓ S2: 51 satır · TAMAM 46 · BİLGİ 5
+  ✓ S3: 51 satır · TAMAM 46 · BİLGİ 5
+  ✓ S4: 51 satır · TAMAM 46 · BİLGİ 5
+  ✓ S5: 51 satır · TAMAM 46 · BİLGİ 5
+  ✓ S6: 51 satır · TAMAM 46 · BİLGİ 5
+      fişler: SF-261207001(Satış,400) TH-261207001(Tahsilat,300) ÜRT-261207001(Üretim,20) ÜRT-261207002(Üretim,10) · sipariş yeri tablo
+  ✓ I1: 51 satır · TAMAM 46 · BİLGİ 5
+  ✓ I2: 51 satır · TAMAM 46 · BİLGİ 5
+  ✓ I3: 51 satır · TAMAM 46 · BİLGİ 5
+  ✓ I4: 51 satır · TAMAM 45 · BİLGİ 6
+  ✓ I5: 51 satır · TAMAM 44 · BİLGİ 7
+      fişler: SF-261207001(Satış,400,iptal) TH-261207001(Tahsilat,300,iptal) ÜRT-261207001(Üretim,20,iptal) ÜRT-261207002(Üretim,10,iptal) · sipariş yeri çöp
+
+══ 2. BOZUK — her biri ayrı kopyada tek bozulma; beklenen denetim(ler) FARK ══
+  ✓ B01 mamul giriş hareketi silindi (S6): beklenen FARK [15,33] yakalanan [15,33] · tüm FARK: 15 mamul girişi (üretim fişi hareketi) (6→4) | 33 test mamulü stoğu (2→0)
+  ✓ B02 satış fişinin cari satırı çift (S6): beklenen FARK [41,44,82] yakalanan [41,44,82] · tüm FARK: 41 müşteri borcu (400→800) | 44 satış fişinin cari satırları = fiş tutarı (400→800) | 82 çift cari satırı (0→1)
+  ✓ B03 fişsiz kasa satırı (test müşterisi) (S6): beklenen FARK [72] yakalanan [72] · tüm FARK: 72 fişsiz kasa satırı (test müşterisi) (0→1)
+  ✓ B04 rezervasyonun tüketileni yanlış (S6): beklenen FARK [22] yakalanan [22] · tüm FARK: 22 rezervasyonun tüketileni (3→2)
+  ✓ B05 iptal sevk fişinde geçerli stok satırı (I2): beklenen FARK [90] yakalanan [90] · tüm FARK: 90 iptal fişinde geçerli satır (0→1)
+  ✓ B06 istek kimliksiz ikinci satış fişi (S5): beklenen FARK [30,31,43,62] yakalanan [30,31,43,62] · tüm FARK: 30 sevk (satış fişi mamul çıkışı) (4→8) | 31 siparişe bağlı sevk (4→8) | 33 test mamulü stoğu (2→-2) | 34 test mamulünde eksi varyant (0→1) | 43 satış fişi tutarı (400→800) | 44 satış fişinin cari satırları = fiş tutarı (800→400) | 62 geçerli satış fişi (1→2)
+  ✓ B07 fişsiz cari satırı (test müşterisi) (S6): beklenen FARK [71] yakalanan [71] · tüm FARK: 71 fişsiz cari satırı (test müşterisi / emri) (0→1)
+  ✓ B08 tahsilatın kasa satırı silindi (S6): beklenen FARK [50,51] yakalanan [50,51] · tüm FARK: 50 kasa (tahsilat fişlerinin kasa satırları) (300→0) | 51 kasa = tahsilat cari satırı (300→0)
+  ✓ B09 iptal tahsilat fişinin satırları silindi (I1): beklenen FARK [92] yakalanan [92] · tüm FARK: 92 satırı silinmiş iptal fişi (0→1)
+  ✓ B10 karşılanan yanlış (S5): beklenen FARK [32] yakalanan [32] · tüm FARK: 32 karşılanan (kalemler) (4→5)
+  ✓ B11 test mamulüne test dışı fişle giriş (S6): beklenen FARK [33] yakalanan [33] · tüm FARK: 33 test mamulü stoğu (2→7)
+  ✓ B12 bir işçilik cari satırı silindi (S4): beklenen FARK [40] yakalanan [40] · tüm FARK: 40 işçilik (üretim fişi cari satırları) (30→20)
+  ✓ B13 iptal tahsilatın kasa satırı geçerli kaldı (I1): beklenen FARK [90] yakalanan [90] · tüm FARK: 90 iptal fişinde geçerli satır (0→1)
+  ✓ B14 iptal üretim fişinin iz geri alması kayıp (I3): beklenen FARK [24] yakalanan [24] · tüm FARK: 24 net izi sıfır olmayan iptal fişi (0→1)
+  ✓ B15 üretim fişinde çift hammadde satırı (S4): beklenen FARK [20,81] yakalanan [20,81] · tüm FARK: 20 tüketim (üretim fişindeki hammadde satırları) (3→6) | 81 çift stok satırı (0→1)
+  ✓ B16 silinmiş emrin rezervasyonu kaldı (I4): beklenen FARK [21] yakalanan [21] · tüm FARK: 21 rezervasyon miktarı (0→3)
+
+══ 3. GİRDİSİZ dosya ve bulunamayan sipariş — hiçbir satır TAMAM / FARK demez ══
+  ✓ depodaki hâli (girdi doldurulmamış) S6'da: FARK 1 · ÖLÇÜLEMEDİ 50
+  ✓ olmayan sipariş no: satır 1 FARK (bulunan 0) · TAMAM 1 · FARK 1 · ÖLÇÜLEMEDİ 49
+  ✓ aynı sipariş no iki kayıt: satır 1 FARK · TAMAM 1 · FARK 1 · ÖLÇÜLEMEDİ 49
+  ✓ sorgu koşusu tablo istatistiklerinde ekleme / güncelleme / silme sayısını değiştirmedi
+
+SONUÇ: 34 denetim geçti · 0 kaldı

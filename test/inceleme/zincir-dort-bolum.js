@@ -117,7 +117,8 @@ select
  (select string_agg(id || '(' || tur || coalesce(',' || tutar::float, '') || case when coalesce(iptal, false) then ',iptal' else '' end || ')', ' ' order by id) from public.stk_fis where id <> 'f-zc-acilis') fisler,
  (select coalesce(sum(tutar), 0) from public.stk_fis where tur = 'Satış' and not coalesce(iptal, false))::float sf_tutar,
  (select coalesce(sum(tutar), 0) from c where fis_id in (select id from public.stk_fis where tur = 'Satış'))::float sf_cari,
- (select durum from public.siparisler where id = 'sp-inc-1') sip_durum`;
+ (select durum from public.siparisler where id = 'sp-inc-1') sip_durum,
+ (select count(*) from public.cop where tur = 'siparis' and veri -> 'veri' ->> 'id' = 'sp-inc-1')::int cop_kaydi`;
 
 // 175 bütünlük + gece denetimi: sıfır olmayan sınıflar (kesin / karar) ve gece denetiminin "temiz" bayrağı ile sıfır olmayan sayıları.
 function butunluk(db) {
@@ -476,6 +477,7 @@ async function ana() {
     [`kasa satırları: ${JSON.stringify(ks)}`, `beklenen S5'in GERÇEKLEŞEN sevkine göre (borç ${S5O.musteri_borc}); elle beklenen 400 − 300 = 100 idi`]);
   if (a.hatalar.length) yaz(`  sayfa hataları: ${a.hatalar.slice(0, 3).join(" | ")}`);
   await a.tarayici.close(); await a.k.kapat();
+  GORUNTU.s6 = db;   // IPT (iptal zinciri) bu son durumun kopyasından başlar; tarayıcı ve köprü kapalı
 }
 
 // ── BOZULMALAR (her biri ANA'nın anlık görüntüsünden ayrı kopyada) ──
@@ -789,6 +791,36 @@ const SENARYO = {
         "rezervasyonun tüketileni": "iptal rezervasyon satırını siler; tüketim fişte kalır" });
     await a.tarayici.close(); await a.k.kapat(); }),
   C: () => bozulma("C", "s5", async (db) => musteriIadesi(db)),
+  // ── IPT · 188 §6 İPTAL ZİNCİRİ (canlı mutabakat sorgusu 189'un yerel sınaması için) ──
+  // S6'dan sırayla: tahsilat fişi iptal → sevk fişi iptal → iki teslimin geri alınması → plan geri alma (emir sil) → sipariş iptali. Her adımdan
+  // sonra ölçülür ve ANLIK GÖRÜNTÜ alınır (ZINCIR_TUT=1 ile saklanır; 189 her aşamada bu kopyalarda koşulur). Beklenen elle: her iptal kendi
+  // katkısını geri alır, iptal edilen fiş ve satırları silinmez (iptal işaretli kalır).
+  IPT: () => bozulma("IPT", "s6", async (db) => {
+    let d = yeniDurum(); let a = await ac(db, d);
+    const fisNo = async (tur) => ((await q(db, "select id from public.stk_fis where tur = $1 and not coalesce(iptal, false) order by id limit 1", [tur]))[0] || {}).id;
+    const S6B = { kars: S5O ? S5O.kars : 4, mamul: 2, musteri_borc: S5O ? S5O.musteri_borc : 400, deri: 17, iscilik: 30 };
+    const th = await fisNo("Tahsilat");
+    yaz(`  I1 tahsilat iptal: ${await fisSil(a.sayfa, th)} · ileti: ${kisa(await iletiler(a.sayfa), 300)}`);
+    await olc(db, "IPT", `I1 tahsilat fişi ${th} iptal`, { ...S6B, musteri: S6B.musteri_borc, musteri_alacak: 0, kasa: 0 }, a.sayfa);
+    GORUNTU.i1 = await goruntu(a, db, "i1"); d = yeniDurum(); a = await ac(db, d);
+    const sf = await fisNo("Satış");
+    yaz(`  I2 sevk iptal: ${await fisSil(a.sayfa, sf)} · ileti: ${kisa(await iletiler(a.sayfa), 300)}`);
+    await olc(db, "IPT", `I2 sevk fişi ${sf} iptal`, { ...BEK.S4, kars: 0, sevk: 0, musteri: 0, musteri_borc: 0, kasa: 0 }, a.sayfa);
+    GORUNTU.i2 = await goruntu(a, db, "i2"); d = yeniDurum(); a = await ac(db, d);
+    const no = await emirNo(db);
+    for (let i = 1; i <= 2; i++) { await iletiSifirla(a.sayfa); yaz(`  I3 teslim geri al ${i}: ${await geriAlAyniOturum(a.sayfa, no)} · ileti: ${kisa(await iletiler(a.sayfa), 300)} · üretim fişi ${await fisDurumu(db)}`); }
+    await olc(db, "IPT", "I3 iki teslim geri alındı", { ...BEK.S2, kars: 0, sevk: 0, giris: 0, tuketim: 0, musteri: 0, kasa: 0 }, a.sayfa);
+    GORUNTU.i3 = await goruntu(a, db, "i3"); d = yeniDurum(); a = await ac(db, d);
+    yaz(`  I4 plan geri al: emir ${no} sil: ${await emirSil(a.sayfa, no)} · ileti: ${kisa(await iletiler(a.sayfa), 300)}`);
+    await olc(db, "IPT", "I4 plan geri alındı (emir silindi)", { ...BEK.S0, kalem_say: 2, emir_say: 0, rez_say: 0 }, a.sayfa);
+    GORUNTU.i4 = await goruntu(a, db, "i4"); d = yeniDurum(); a = await ac(db, d);
+    yaz(`  I5 sipariş iptal: ${await siparisIptal(a.sayfa)} · ileti: ${kisa(await iletiler(a.sayfa), 300)}`);
+    // I5 BEKLENTİSİ (ilk koşuda "durum İptal" yazılmıştı, 3 kalan): bütün fişleri iptal edilmiş siparişte uygulama İptal değil SİL sunar
+    // ("Bu siparişin fiş girişi yok … Çöp Kutusu'ndan geri alınabilir"); sipariş ve kalem satırları tablodan çıkar, kayıt cop'ta kalır.
+    const cop = (await q(db, "select count(*)::int n from public.cop where tur = 'siparis' and veri -> 'veri' ->> 'id' = 'sp-inc-1'"))[0].n;
+    await olc(db, "IPT", "I5 sipariş iptal (fişsiz → Çöp Kutusu)", { ...BEK.S0, sip: 0, kalem_say: 0, emir_say: 0, rez_say: 0, cop_kaydi: 1 }, a.sayfa,
+      [`çöpteki sipariş kaydı: ${cop}`]);
+    await a.tarayici.close(); await a.k.kapat(); }),
   // ── Z1 · BÖLÜNMÜŞ SİPARİŞ KALEMİ SATIŞ FİŞİNDE (dört bölüm kapanışı) ──
   // S4'te 40 bedeni iki kalem: kl-inc-40 (6, Üretim 10001) + bölünen bağsız parça (4). "Siparişten ekle" ikisini ayrı kalem getirir.
   // Eski matris hücrede yalnız ilkini gösteriyordu; ikincisi görünmeden kaydediliyordu (ANA S5: 4 girildi, 8 çıktı). Beklenen: fiş YALNIZ
@@ -955,6 +987,7 @@ async function iadeAlis(s, db) {
   const sira = SECIM.includes("ANA") ? ["ANA", ...SECIM.filter((x) => x !== "ANA")] : SECIM;
   // Geliştirme / yeniden koşu: ANA seçilmezse ZINCIR_ONCEKI=<önceki koşunun öneki> (ZINCIR_TUT=1 ile saklanmış) anlık görüntüleri kullanılır.
   if (!SECIM.includes("ANA") && process.env.ZINCIR_ONCEKI) { for (const g of ["s1", "s2", "s3", "s4", "s5"]) GORUNTU[g] = `${process.env.ZINCIR_ONCEKI}_g_${g}`;
+    GORUNTU.s6 = `${process.env.ZINCIR_ONCEKI}_ana`;
     S5O = (await q(GORUNTU.s5, OLCUM_SQL))[0]; }
   for (const S of sira) {
     if (!SENARYO[S]) { yaz(`bilinmeyen senaryo ${S}`); continue; }
