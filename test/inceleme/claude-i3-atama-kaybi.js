@@ -227,13 +227,14 @@ async function olc(db, senaryo, etiket, bek = {}, sayfa = null, notlar = [], atl
 // dönmez), dus (istek sunucuya ulaşmaz, asılı kalır), kapi (söz verilene kadar bekletilir; iki cihaz aynı anda bırakılır).
 const yeniDurum = () => ({ iz: [], yazmalar: [], fisKes: null, kapi: null, kayipSay: 0 });
 const ACIK = new Set();   // hata olursa kapatılacak tarayıcı / köprü havuzları
-async function ac(db, d, geriYukle = null) {
+async function ac(db, d, geriYukle = null, kullanici = "Ali") {
   // 178 kurulu değilse (1.744.238 istemci + eski sunucu) fis_kes_rez 404 PGRST202 döner ve istemci aynı isteği fis_kes ile yineler; o 404'e
   // müdahale edilmez (sunucuya hiçbir şey yazılmadı) — senaryonun müdahalesi asıl yazan isteğe (fis_kes) uygulanır.
   const rezVar = (await q(db, "select to_regprocedure('public.fis_kes_rez(jsonb)') is not null v"))[0].v;
-  const a = await ekranAc(db, { mudahale: async (s, k) => {
+  const a = await ekranAc(db, { kullanici, mudahale: async (s, k) => {
     if (d.konsol) await s.addInitScript(() => { window.__konsol = []; for (const t of ["log", "warn", "error", "info"]) { const o = console[t].bind(console);
       console[t] = (...a) => { try { window.__konsol.push(`${t}: ${a.map((x) => (typeof x === "string" ? x : (x && x.message) || JSON.stringify(x))).join(" ").slice(0, 300)}`); } catch (e) { /* */ } o(...a); }; } });
+    if (d.kilitAcik) await s.addInitScript(() => { Object.defineProperty(window, "__cevrimdisiSerbest", { configurable: true, get() { return false; }, set() {} }); });
     await s.addInitScript(() => { window.__receteOnaySerbest = true;
       window.__iletiler = []; const gor = () => document.querySelectorAll("[data-toast]").forEach((x) => { const t = x.innerText.replace(/\s+/g, " ").trim();
         if (t && !window.__iletiler.includes(t)) window.__iletiler.push(t); });
@@ -249,6 +250,9 @@ async function ac(db, d, geriYukle = null) {
     await s.route(/\/rest\/v1\//, async (r) => {
       const istek = r.request(); const yol = istek.url().replace(/^.*\/rest\/v1\//, "").replace(/\?.*$/, "");
       if (istek.method() !== "GET" && istek.method() !== "HEAD" && !/gunluk|site_kayit|degisiklik/.test(yol)) d.yazmalar.push(`${istek.method()} ${yol}`);
+      // BAYAT CİHAZ (196 N6T): başka cihazın değişikliğini haber veren yoklama (100 `degisiklik?id=eq.tekil`, 8 sn) asılı kalır — yoklama
+      // meşgulken yenisi başlamaz, ekran sunucudan güncellenmez (telefon arka planda / yoklama arasında kalmış cihaz).
+      if (d.bayat && /^degisiklik/.test(yol) && istek.method() === "GET") { d.iz.push("[YOKLAMA ASILI] degisiklik"); return new Promise(() => {}); }
       // KAPI SINAMASI (K): uygulamanın rezervasyon REST yazması yola çıkınca kanca çalışır (kapıyı yükseltir); "kes" dönerse istek düşürülür.
       if (d.rezKanca && /^stok_rezervasyonlari/.test(yol) && istek.method() !== "GET" && istek.method() !== "HEAD") {
         const kanca = d.rezKanca; d.rezKanca = null; const sonuc = await kanca(istek);
@@ -294,6 +298,8 @@ async function ac(db, d, geriYukle = null) {
           if (m.tip === "ret") { d.iz.push(`[RET KR999] ${istek.method()} ${yol}`); return r.fulfill({ status: 400, contentType: "application/json", body: JSON.stringify({ code: "KR999", message: "KR999: yerel sınama reddi" }) }); }
           // kopus: istek ulaşmaz VE bağlantı o anda tümden kesilir (işlem ortasında internet gitti)
           if (m.tip === "kopus") { d.iz.push(`[KOPUŞ] ${istek.method()} ${yol} ulaşmadı; bağlantı kesildi`); d.cevrimdisi = true; if (d.kopusFn) await d.kopusFn(); return r.abort("internetdisconnected"); }
+          if (m.tip === "asili") { const y = await k.__yanitla(istek); d.iz.push(`[ASILI] ${istek.method()} ${yol} sunucuda ${y.status} ${kisa(y.body, 100)}; yanıt dönmüyor`); return new Promise(() => {}); }
+          if (m.tip === "dus") { d.iz.push(`[ULAŞMADI, ASILI] ${istek.method()} ${yol}`); return new Promise(() => {}); }
           if (m.tip === "kayip") { const y = await k.__yanitla(istek); d.iz.push(`[YANIT KAYBI] ${istek.method()} ${yol} sunucuda ${y.status} ${kisa(y.body, 100)}`); return r.abort("connectionreset"); }
         }
       }
@@ -927,8 +933,213 @@ async function i3y(db, ad, sec = {}) {
   await a.tarayici.close(); await a.k.kapat();
 }
 
+
+// ── 196 TEK İŞLEM SINAMASI (N*) — önce 1.744.292 (ISTEMCI_DIZIN=292 ağacı, 196 yok), sonra 1.744.293 + 196 (PAKET196=1) ──
+// Her adımda ölçülen (196 sunucu sınamasıyla aynı): atamalar, adım işaretleri, aşama / stoğa, sürüm, kalan (adet − olağan atama), ustadaki iş
+// (zc-usta, verilmiş + teslimsiz), stok hareketi toplamı, işçilik (zc-usta cari), açık rezervasyon (planlama ihtiyacı), üretim fişi durumu.
+const P196 = path.join(__dirname, "../../stok-v2/guvenlik/196-is-verme-iptal-uygula.sql");
+const p196 = (db) => { if (process.env.PAKET196) { psql(db, ["-v", "ON_ERROR_STOP=1", "-q", "-f", P196]); yaz("  sunucu paketi 196 kuruldu"); } else yaz("  sunucu paketi 196 YOK"); };
+const N_OLCU = `with u as (select * from public.uretim order by siparis_no limit 1), a as (select x.* from public.uretim_atamalari x, u where x.uretim_id = u.id)
+select (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'm', miktar, 'v', verildi_mi, 't', tamamlandi_mi, 'tamir', tamir_mi) order by id), '[]') from a) atamalar,
+  (select jsonb_agg(jsonb_build_object('v', e -> 'verildiMi', 't', e -> 'tamamlandiMi')) from u, jsonb_array_elements(u.proses_ilerleme) e) adim,
+  (select asama from u) asama, (select stoga_eklendi_mi from u) stoga, (select surum from u) surum,
+  (select adet from u) - (select coalesce(sum(miktar), 0) from a where not coalesce(tamir_mi, false)) kalan,
+  (select coalesce(sum(miktar), 0) from a where personel_id = 'zc-usta' and verildi_mi and not tamamlandi_mi) ustada,
+  (select coalesce(sum(miktar), 0) from public.stk_hareket where not iptal) stok,
+  (select coalesce(sum(tutar), 0) from public.car_hareket where not iptal and cari_id = 'zc-usta') iscilik,
+  (select coalesce(sum(miktar - coalesce(tuketilen, 0)), 0) from public.stok_rezervasyonlari) acik_rez,
+  (select count(*) filter (where not coalesce(iptal, false)) || ' geçerli / ' || count(*) filter (where iptal) || ' iptal' from public.stk_fis where tur = 'Üretim') urt_fis`;
+const nOlc = async (db) => { const r = (await q(db, N_OLCU))[0];
+  return `atamalar ${JSON.stringify(r.atamalar)} · adım ${JSON.stringify(r.adim)} · aşama ${r.asama} · stoğa ${r.stoga} · sürüm ${r.surum} · kalan ${Number(r.kalan)} · ustada ${Number(r.ustada)} · stok Σ ${Number(r.stok)} · işçilik Σ ${Number(r.iscilik)} · açık rez ${Number(r.acik_rez)} · ÜRT fiş ${r.urt_fis}`; };
+const nGunluk = async (db) => JSON.stringify(await q(db, "select left(eylem, 110) e, ayrinti ->> 'atamaId' atama, ayrinti ->> 'sonuc' sonuc, ayrinti ->> 'kod' kod from public.gunluk where kapsam = 'uretim' and (eylem ilike '%verme%' or eylem ilike '%tamir%') order by zaman"));
+const nIstek = (s, liste) => s.on("request", (r) => { if (!/\/rest\/v1\//.test(r.url()) || r.method() === "GET" || r.method() === "HEAD") return;
+  const yol = decodeURIComponent(r.url().replace(/^.*\/rest\/v1\//, "")); if (/^(gunluk|degisiklik|site_kayit)/.test(yol)) return;
+  liste.push(`${new Date().toISOString().slice(11, 23)} ${r.method()} ${kisa(yol, 90)} ${/alt_yaz|is_verme_iptal/.test(yol) ? kisa(r.postData() || "", 220) : ""}`); });
+async function teslimGeriAlKismi(s, no) {
+  await uretimKartiAc(s, no);
+  const t = s.locator(`[data-teslim-geri-al="${KISMI}"]:visible`);
+  if (!(await t.count())) { const det = s.getByText("detay / geri al"); if (await det.count()) { await det.last().click(); await s.waitForTimeout(900); } }
+  if (await t.count()) await t.first().click(); else await s.locator('div:has-text("Atamalar:") >> button:has-text("Geri Al"):visible').last().click();
+  await s.waitForTimeout(7000);
+}
+// İş vermeyi iptal et: 292/293'te [data-is-verme-iptal] → onay paneli → Evet. `evet: false` paneli açık bırakır.
+async function iptalAc(s, atamaId = KISMI) {
+  const d = s.locator(`[data-is-verme-iptal="${atamaId}"]:visible`);
+  if (!(await d.count())) return "düğme yok";
+  await d.first().click({ timeout: 4000 }).catch(() => {}); await s.waitForTimeout(900);
+  return (await s.locator(`[data-is-verme-iptal-onay="${atamaId}"]`).count()) ? "onay açık" : "onay açılmadı";
+}
+const iptalEvet = (s, atamaId = KISMI, timeout = 4000) => s.locator(`[data-is-verme-iptal-evet="${atamaId}"]`).click({ timeout }).then(() => "Evet basıldı", (e) => `Evet basılamadı (${kisa(e.message.split("\n")[0], 120)})`);
+const kilitVarMi = (s) => s.evaluate(() => document.body.innerText.includes("İnternet bağlantısı yok")).catch(() => "?");
+// EKRAN ve TEK İPTAL: kartta iş görünüyor mu (iptal / teslim düğmesi), sunucu istek defterinde kaç iptal (196), arşivde kaç atama silmesi.
+const nEkran = async (s, db, no) => { await uretimKartiAc(s, no).catch(() => {});
+  const iptalD = await s.locator(`[data-is-verme-iptal="${KISMI}"]`).count(); const teslimD = await s.locator("[data-teslim-al]:visible").count();
+  const defter = (await q(db, "select to_regclass('public.uis_istek') is not null v"))[0].v ? (await q(db, `select count(*)::int n from public.uis_istek where atama_id = '${KISMI}'`))[0].n : "tablo yok";
+  const arsiv = (await q(db, `select count(*)::int n from public.silinen_arsiv where tablo = 'uretim_atamalari' and satir_id = '${KISMI}'`))[0].n;
+  const iz = typeof defter === "number" ? JSON.stringify(await q(db, `select kullanici, to_char(olusturma at time zone 'UTC', 'HH24:MI:SS') zaman_utc, atama_id, uretim_id, sonuc ->> 'miktar' miktar from public.uis_istek where atama_id = '${KISMI}'`)) : "-";
+  return `ekranda iş: iptal düğmesi ${iptalD} · teslim formu ${teslimD} · sunucu istek defterinde iptal ${defter} ${iz} · arşivde atama silmesi ${arsiv}`; };
+const nSonuc = async (db, ad, adim) => { const r = (await q(db, `select count(*)::int n from public.uretim_atamalari where id = '${KISMI}'`))[0].n;
+  const v = (await q(db, "select (proses_ilerleme -> 0 ->> 'verildiMi') v from public.uretim order by siparis_no limit 1"))[0].v;
+  SONUC.push([ad, adim, `kısmi atama ${r ? "DURUYOR" : "yok"} · adım verildiMi ${v} · ${r && v === "false" ? "KAYIK (yarım)" : (!r && v === "true" ? "KAYIK (atamasız verildi)" : "tutarlı")}`]); };
+
+// N1–N5: tek cihaz, iptal yazmasına müdahale. sec.mud: [{tip}] iptal isteğine (292: alt_yaz, 293: is_verme_iptal) · sec.kapat: müdahaleden 3 s sonra
+// tarayıcı kapanır, kalıcı depolar yeni açılışa geri konur (gerçek cihazda IndexedDB + localStorage kalır).
+const IPTAL_RE = /^rpc\/(alt_yaz|is_verme_iptal)$/;
+async function nTek(db, ad, sec = {}) {
+  p196(db);
+  const d = yeniDurum(); let a = await ac(db, d); let s = a.sayfa; const no = await emirNo(db); const istek = []; nIstek(s, istek);
+  await teslimGeriAlKismi(s, no);
+  yaz(`  teslim geri alındı: ${await nOlc(db)}`);
+  istek.length = 0; await iletiSifirla(s); d.iz.length = 0;
+  if (sec.mud) d.mud = sec.mud.map((m) => ({ re: IPTAL_RE, say: 1, ...m }));
+  yaz(`  iş vermeyi iptal et: ${await iptalAc(s)} → ${await iptalEvet(s)}`);
+  await s.waitForTimeout(sec.kapat ? 3000 : 9000);
+  yaz(`    ileti: ${kisa(await iletiler(s), 600)}`);
+  for (const x of istek) yaz(`    istek: ${x}`);
+  for (const x of d.iz) yaz(`    müdahale: ${x}`);
+  yaz(`    hemen sonra sunucu: ${await nOlc(db)}`);
+  yaz(`    defter: ${kisa(JSON.stringify(await defterler(s)), 300)} · günlük: ${await nGunluk(db)}`);
+  if (sec.kapat) {
+    const g = await s.evaluate(() => { const ls = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); ls[k] = localStorage.getItem(k); } return { ls, depo: { ...(window.__depo || {}) } }; });
+    await a.tarayici.close(); await a.k.kapat();
+    yaz(`  TARAYICI KAPANDI · sunucu: ${await nOlc(db)}`);
+    const d2 = yeniDurum(); a = await ac(db, d2, g); s = a.sayfa; istek.length = 0; nIstek(s, istek);
+    await s.waitForTimeout(sec.sonraBekle || 75000);
+    yaz(`  yeniden açıldı, ${Math.round((sec.sonraBekle || 75000) / 1000)} sn sonra: ${await nOlc(db)}`);
+  } else if (sec.mud) {
+    d.mud = null; istek.length = 0; await iletiSifirla(s);
+    await s.waitForTimeout(sec.sonraBekle || 75000);
+    yaz(`  ${Math.round((sec.sonraBekle || 75000) / 1000)} sn sonra (müdahale kalktı): ${await nOlc(db)}`);
+  }
+  yaz(`  ${await nEkran(s, db, no)}`);
+  if (sec.kapat || sec.mud) {
+    yaz(`    ileti: ${kisa(await iletiler(s), 500)}`);
+    for (const x of istek) yaz(`    istek: ${x}`);
+    yaz(`    defter: ${kisa(JSON.stringify(await defterler(s)), 300)} · günlük: ${await nGunluk(db)}`);
+  }
+  await nSonuc(db, ad, sec.ad);
+  await a.tarayici.close(); await a.k.kapat();
+}
+
+// N6: İKİ CİHAZ. A teslimi geri alır; B (aynı emir) açılır. mod "iptal-teslim": B teslim formunu hazırlar, A iptal eder, B ~0,5 s sonra Teslim Al'a
+// basar (bayat ekran). mod "iptal-iptal": iki cihaz da onay panelini açar, A Evet, B 0,3 s sonra Evet.
+async function nIkiCihaz(db, ad, mod) {
+  p196(db);
+  const dA = yeniDurum(), dB = yeniDurum(); const A = await ac(db, dA); const no = await emirNo(db); const iA = [], iB = [];
+  await teslimGeriAlKismi(A.sayfa, no);
+  const B = await ac(db, dB); nIstek(A.sayfa, iA); nIstek(B.sayfa, iB);
+  await uretimKartiAc(B.sayfa, no);
+  yaz(`  başlangıç (teslim geri alındı, B açık): ${await nOlc(db)}`);
+  await iletiSifirla(A.sayfa); await iletiSifirla(B.sayfa);
+  if (mod === "iptal-teslim") {
+    const dug = await teslimHazirla(B.sayfa, no, 2); yaz(`  B teslim formu (2 sağlam): ${dug ? "hazır" : "YOK"}`);
+    dB.bayat = true; await bekle(9000);   // B'nin süren yoklaması biter, sonraki asılı kalır
+    yaz(`  A iş vermeyi iptal et: ${await iptalAc(A.sayfa)} → ${await iptalEvet(A.sayfa)}`);
+    await bekle(500);
+    if (dug) { await dug.click().catch((e) => yaz(`  B Teslim Al basılamadı: ${kisa(e.message, 100)}`)); yaz("  B (bayat ekran) Teslim Al'a bastı"); }
+  } else {
+    yaz(`  A: ${await iptalAc(A.sayfa)} · B: ${await iptalAc(B.sayfa)}`);
+    const ea = iptalEvet(A.sayfa); await bekle(300); const eb = iptalEvet(B.sayfa);
+    yaz(`  A ${await ea} · B ${await eb}`);
+  }
+  await bekle(10000);
+  yaz(`  10 sn sonra sunucu: ${await nOlc(db)}`);
+  yaz(`  A ileti: ${kisa(await iletiler(A.sayfa), 400)}`); yaz(`  B ileti: ${kisa(await iletiler(B.sayfa), 500)}`);
+  for (const x of iA) yaz(`    A istek: ${x}`);
+  for (const x of iB) yaz(`    B istek: ${x}`);
+  await bekle(60000);
+  yaz(`  70 sn sonra sunucu: ${await nOlc(db)}`);
+  yaz(`  B ileti (sonra): ${kisa(await iletiler(B.sayfa), 400)} · defter A ${kisa(JSON.stringify(await defterler(A.sayfa)), 200)} · B ${kisa(JSON.stringify(await defterler(B.sayfa)), 200)}`);
+  yaz(`  günlük: ${await nGunluk(db)}`);
+  const arsiv = await q(db, "select satir_id, veri ->> 'tamamlandi_mi' t from public.silinen_arsiv where tablo = 'uretim_atamalari' order by id");
+  yaz(`  arşivde silinen atamalar: ${JSON.stringify(arsiv)}`);
+  yaz(`  üretim fişleri: ${JSON.stringify(await q(db, "select id, iptal, tutar::float, jsonb_array_length(coalesce(kalemler, '[]'::jsonb)) kalem from public.stk_fis where tur = 'Üretim' order by olusturma"))}`);
+  yaz(`  B ${await nEkran(B.sayfa, db, no)} · A ${await nEkran(A.sayfa, db, no)}`);
+  await nSonuc(db, ad, mod === "iptal-teslim" ? "iki cihaz: A iptal, B bayat ekrandan teslim" : "iki cihaz: ikisi de iptal");
+  await A.tarayici.close(); await B.tarayici.close(); await A.k.kapat(); await B.k.kapat();
+}
+
+// N7: TAMİR İŞİ İPTALİ. S4 kopyası: emir açık (Üretim, adım tamamlanmamış, stoğa false), bütün olağan atamalar teslimli + 1 adet verilmiş tamir işi.
+// Beklenen: tamir işi kalkar, adım ve emir tamamlanır (Tamamlandı + stoğa), stok / işçilik / fiş değişmez.
+async function nTamir(db, ad) {
+  p196(db);
+  psql(db, ["-v", "ON_ERROR_STOP=1", "-qc", `update public.uretim set asama = 'Üretim', stoga_eklendi_mi = false, proses_ilerleme = jsonb_set(proses_ilerleme, '{0}',
+    (proses_ilerleme -> 0) || '{"tamamlandiMi": false, "tamamlanmaTarihi": null}');
+    insert into public.uretim_atamalari (id, uretim_id, proses, personel_id, beden_miktarlari, miktar, verildi_mi, verilme_tarihi, tamir_mi, tamir_kaynak_proses, tamir_sebep)
+    select 'atama-tamir-1', id, 'Üretim', 'zc-usta', '{"40": 1}', 1, true, now(), true, 'Üretim', 'sınama' from public.uretim order by siparis_no limit 1`]);
+  const d = yeniDurum(); const a = await ac(db, d); const s = a.sayfa; const no = await emirNo(db); const istek = []; nIstek(s, istek);
+  yaz(`  başlangıç (açık tamir işi): ${await nOlc(db)}`);
+  await uretimKartiAc(s, no);
+  const panel = await iptalAc(s, "atama-tamir-1");
+  const metin = await s.locator('[data-is-verme-iptal-onay="atama-tamir-1"]').innerText().catch(() => "-");
+  yaz(`  tamir işi iptali: ${panel} · panel: "${kisa(metin, 300)}" → ${await iptalEvet(s, "atama-tamir-1")}`);
+  await s.waitForTimeout(9000);
+  yaz(`    ileti: ${kisa(await iletiler(s), 400)}`);
+  for (const x of istek) yaz(`    istek: ${x}`);
+  yaz(`  sonra: ${await nOlc(db)}`);
+  yaz(`  ekranda emir aşaması: ${kisa(await s.evaluate(() => { const e = [...document.querySelectorAll("*")].find((x) => x.children.length === 0 && /Tamamlandı/.test(x.textContent || "")); return e ? e.textContent : "Tamamlandı yazısı yok"; }), 80)}`);
+  yaz(`  günlük: ${await nGunluk(db)}`);
+  const r = (await q(db, "select asama, stoga_eklendi_mi s, (select count(*) from public.uretim_atamalari where id = 'atama-tamir-1')::int n from public.uretim order by siparis_no limit 1"))[0];
+  SONUC.push([ad, "tamir işi iptali (son açık iş)", `tamir ataması ${r.n ? "DURUYOR" : "yok"} · aşama ${r.asama} · stoğa ${r.s}`]);
+  await a.tarayici.close(); await a.k.kapat();
+}
+
+// N8: GERÇEK ÇEVRİMDIŞI KİLİT (test sayfasının __cevrimdisiSerbest işareti kaldırılır). (a) bağlantı gider → kilit iner mi, iptal düğmesine
+// basılabilir mi; (b) onay paneli açıkken bağlantı gider → Evet'e basılabilir mi. Bağlantı gelince kendiliğinden bir şey gönderiliyor mu.
+async function nKilit(db, ad, panelAcik) {
+  p196(db);
+  const d = yeniDurum(); d.kilitAcik = true; const a = await ac(db, d); const s = a.sayfa; const no = await emirNo(db); const istek = []; nIstek(s, istek);
+  await teslimGeriAlKismi(s, no);
+  yaz(`  teslim geri alındı (kilit açık değil: ${!(await kilitVarMi(s))}): ${await nOlc(db)}`);
+  if (panelAcik) yaz(`  onay paneli: ${await iptalAc(s)}`);
+  istek.length = 0; d.cevrimdisi = true; await s.context().setOffline(true); await s.waitForTimeout(2500);
+  yaz(`  bağlantı kesildi · 2,5 sn sonra ekranda kilit: ${await kilitVarMi(s)}`);
+  const sonucB = panelAcik ? await iptalEvet(s, KISMI, 3000) : `${await s.locator(`[data-is-verme-iptal="${KISMI}"]`).first().click({ timeout: 3000 }).then(() => "düğmeye basıldı", (e) => `düğmeye basılamadı (${kisa(e.message.split("\n")[0], 100)})`)}`;
+  yaz(`  ${panelAcik ? "Evet" : "İş vermeyi iptal et"}: ${sonucB}`);
+  await s.waitForTimeout(3000);
+  yaz(`  çevrimdışında istek: ${istek.join(" | ") || "yok"} · müdahale: ${d.iz.filter((x) => !/GET/.test(x)).slice(0, 4).join(" | ") || "-"}`);
+  d.cevrimdisi = false; await s.context().setOffline(false); await s.waitForTimeout(15000);
+  yaz(`  bağlantı geldi, 15 sn sonra: kilit ${await kilitVarMi(s)} · sunucu: ${await nOlc(db)}`);
+  yaz(`  bağlantı gelince yazma isteği: ${istek.join(" | ") || "yok"} · onay paneli ${await s.locator(`[data-is-verme-iptal-onay="${KISMI}"]`).count() ? "açık" : "kapalı"} · ileti: ${kisa(await iletiler(s), 300)}`);
+  await nSonuc(db, ad, panelAcik ? "çevrimdışı kilit: onay açıkken bağlantı gitti" : "çevrimdışı kilit: iptal düğmesi");
+  await a.tarayici.close(); await a.k.kapat();
+}
+
+
+// N9: YETKİSİZ KULLANICI DÜĞMEYE ULAŞIR. S3 kopyası (kısmi iş verilmiş, teslimsiz). Ayşe'ye (yalnız stok kaydetme) üretim GÖRÜNTÜLEME verilir —
+// Üretim sekmesini açar, "İş vermeyi iptal et"i görür; üretim kaydetmesi yok. Beklenen (293+196): sunucu 42501, hiçbir şey değişmez.
+async function nYetkisiz(db, ad) {
+  p196(db);
+  psql(db, ["-v", "ON_ERROR_STOP=1", "-qc", `update public.tanimlar set veri = jsonb_set(veri, '{kullanicilar}', (select jsonb_agg(case when k ->> 'id' = 'u-ayse'
+    then jsonb_set(k, '{yetkiler,uretim}', '{"goruntuleme": true}') else k end) from jsonb_array_elements(veri -> 'kullanicilar') k)) where id = 'tekil'`]);
+  const once = await nOlc(db); yaz(`  önce: ${once}`);
+  const d = yeniDurum(); const a = await ac(db, d, null, "Ayşe"); const s = a.sayfa; const no = await emirNo(db); const istek = []; nIstek(s, istek);
+  await uretimKartiAc(s, no);
+  yaz(`  Ayşe (stok kaydetme + üretim görüntüleme) iş vermeyi iptal et: ${await iptalAc(s)} → ${await iptalEvet(s)}`);
+  await s.waitForTimeout(8000);
+  yaz(`    ileti: ${kisa(await iletiler(s), 400)}`);
+  for (const x of istek) yaz(`    istek: ${x}`);
+  const son = await nOlc(db); yaz(`  sonra: ${son}`);
+  yaz(`  günlük: ${await nGunluk(db)}`);
+  SONUC.push([ad, "yetkisiz kullanıcı (üretim kaydetmesi yok) iptale bastı", once === son ? "sunucuda HİÇBİR ŞEY değişmedi" : "DEĞİŞTİ"]);
+  await a.tarayici.close(); await a.k.kapat();
+}
+
 const SENARYO = {
   ANA: ana,
+  // ── 196 tek işlem (N*): önce 292 (196 yok) / sonra 293 + PAKET196=1 ──
+  N1: () => bozulma("N1", "s4", async (db) => nTek(db, "N1", { ad: "bilinçli iptal (olağan)" })),
+  N2: () => bozulma("N2", "s4", async (db) => nTek(db, "N2", { ad: "kalıcı ret (iptal isteği KR999)", mud: [{ tip: "ret" }] })),
+  N3: () => bozulma("N3", "s4", async (db) => nTek(db, "N3", { ad: "yanıt kaybı (sunucu işledi)", mud: [{ tip: "kayip" }] })),
+  N4: () => bozulma("N4", "s4", async (db) => nTek(db, "N4", { ad: "iptal anında bağlantı koptu", mud: [{ tip: "kopus" }] })),
+  N5A: () => bozulma("N5A", "s4", async (db) => nTek(db, "N5A", { ad: "tarayıcı kapandı: iptal sunucuda işlendi, yanıt yolda", mud: [{ tip: "asili" }], kapat: true })),
+  N5D: () => bozulma("N5D", "s4", async (db) => nTek(db, "N5D", { ad: "tarayıcı kapandı: iptal isteği sunucuya ulaşmadı", mud: [{ tip: "dus" }], kapat: true })),
+  N6T: () => bozulma("N6T", "s4", async (db) => nIkiCihaz(db, "N6T", "iptal-teslim")),
+  N6I: () => bozulma("N6I", "s4", async (db) => nIkiCihaz(db, "N6I", "iptal-iptal")),
+  N7: () => bozulma("N7", "s4", async (db) => nTamir(db, "N7")),
+  N8A: () => bozulma("N8A", "s4", async (db) => nKilit(db, "N8A", false)),
+  N8B: () => bozulma("N8B", "s4", async (db) => nKilit(db, "N8B", true)),
+  N9: () => bozulma("N9", "s3", async (db) => nYetkisiz(db, "N9")),
   // (a) PLAN GERİ ALMA, teslimsiz: emir silinir; bölünen kalem birleşir, bağ boşalır, rezervasyon kalkar.
   A1: () => bozulma("A1", "s1", async (db) => {
     const d = yeniDurum(); const a = await ac(db, d); const no = await emirNo(db);

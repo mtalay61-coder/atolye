@@ -1,0 +1,207 @@
+# 196 ÖNCE — istemci 1.744.292, sunucu paketi 196 YOK (yerel PG, S3/S4). Maskeli; site_kayit_listesi yoklama satırları çıkarıldı.
+zincir-dort-bolum · istemci 1.744.292 · şablon pk247c180 · R 18 · teslim kapısı açık değil (TESLIM_KAPISI=1: yalnız fiş defteri yolu)
+
+══ N1 ══
+  sunucu paketi 196 YOK
+  teslim geri alındı: atamalar [{"m":4,"t":true,"v":true,"id":"atama-mxdp06px-b1r2","tamir":false},{"m":2,"t":false,"v":true,"id":"atama-mxdp0rdz-n60z","tamir":false}] · adım [{"t":false,"v":true}] · aşama Üretim · stoğa false · sürüm 5 · kalan 0 · ustada 2 · stok Σ 21 · işçilik Σ 20 · açık rez 0 · ÜRT fiş 1 geçerli / 1 iptal
+  iş vermeyi iptal et: onay açık → Evet basıldı
+    ileti: "Üretim" için 2 adetlik teslim alma işlemi geri alındı — hammadde ve işçilik geri alındı ‖ "Üretim" için 2 adetlik iş verme iptal edildi (ZC Usta) — sunucuda doğrulandı
+    istek: 22:05:11.893 PATCH uretim?id=eq.uretim-mxdozfcf-pxzk&surum=eq.5&select=id 
+    istek: 22:05:11.907 POST rpc/alt_yaz {"p":{"uretim_atamalari":{"satirlar":[],"sil":["atama-mxdp0rdz-n60z"]}}}
+    hemen sonra sunucu: atamalar [{"m":4,"t":true,"v":true,"id":"atama-mxdp06px-b1r2","tamir":false}] · adım [{"t":false,"v":false}] · aşama Üretim · stoğa false · sürüm 6 · kalan 2 · ustada 0 · stok Σ 21 · işçilik Σ 20 · açık rez 0 · ÜRT fiş 1 geçerli / 1 iptal
+    defter: {"bekleyen":[],"kayitlar":[],"inceleme":[],"ucusta":"{}"} · günlük: [{"e":"İş verme iptal edildi: 10001 · Üretim · 2 adet · ZC Usta","atama":"atama-mxdp0rdz-n60z","sonuc":"tamam","kod":null}]
+  ekranda iş: iptal düğmesi 0 · teslim formu 0 · sunucu istek defterinde iptal tablo yok - · arşivde atama silmesi 1
+
+══ N2 ══
+  sunucu paketi 196 YOK
+  teslim geri alındı: atamalar [{"m":4,"t":true,"v":true,"id":"atama-mxdp06px-b1r2","tamir":false},{"m":2,"t":false,"v":true,"id":"atama-mxdp0rdz-n60z","tamir":false}] · adım [{"t":false,"v":true}] · aşama Üretim · stoğa false · sürüm 5 · kalan 0 · ustada 2 · stok Σ 21 · işçilik Σ 20 · açık rez 0 · ÜRT fiş 1 geçerli / 1 iptal
+  iş vermeyi iptal et: onay açık → Evet basıldı
+    ileti: "Üretim" için 2 adetlik teslim alma işlemi geri alındı — hammadde ve işçilik geri alındı ‖ İş verme iptali YARIM kaldı: üretim emri güncellendi ama atama sunucudan kaldırılamadı (KR999: yerel sınama reddi [KR999]). Sunucu reddetti — kayıt incelemede, kendiliğinden yeniden GÖNDERİLMEZ. İşin durumunu kontrol edi
+    istek: 22:06:03.156 PATCH uretim?id=eq.uretim-mxdozfcf-pxzk&surum=eq.5&select=id 
+    istek: 22:06:03.170 POST rpc/alt_yaz {"p":{"uretim_atamalari":{"satirlar":[],"sil":["atama-mxdp0rdz-n60z"]}}}
+    müdahale: [RET KR999] POST rpc/alt_yaz
+    hemen sonra sunucu: atamalar [{"m":4,"t":true,"v":true,"id":"atama-mxdp06px-b1r2","tamir":false},{"m":2,"t":false,"v":true,"id":"atama-mxdp0rdz-n60z","tamir":false}] · adım [{"t":false,"v":false}] · aşama Üretim · stoğa false · sürüm 6 · kalan 0 · ustada 2 · stok Σ 21 · işçilik Σ 20 · açık rez 0 · ÜRT fiş 1 geçerli / 1 iptal
+    defter: {"bekleyen":["uretim:siparisler (inceleme KR999)"],"kayitlar":["uretim"],"inceleme":[],"ucusta":"{\"uretim\":1796681163172}"} · günlük: [{"e":"İş verme iptali YARIM KALDI (10001 · Üretim · 2 adet · ZC Usta)","atama":"atama-mxdp0rdz-n60z","sonuc":"yarim","kod":null}]
+  75 sn sonra (müdahale kalktı): atamalar [{"m":4,"t":true,"v":true,"id":"atama-mxdp06px-b1r2","tamir":false},{"m":2,"t":false,"v":true,"id":"atama-mxdp0rdz-n60z","tamir":false}] · adım [{"t":false,"v":false}] · aşama Üretim · stoğa false · sürüm 6 · kalan 0 · ustada 2 · stok Σ 21 · işçilik Σ 20 · açık rez 0 · ÜRT fiş 1 geçerli / 1 iptal
+  ekranda iş: iptal düğmesi 1 · teslim formu 1 · sunucu istek defterinde iptal tablo yok - · arşivde atama silmesi 0
+    ileti: 
+    defter: {"bekleyen":["uretim:siparisler (inceleme KR999)"],"kayitlar":["uretim"],"inceleme":[],"ucusta":"{}"} · günlük: [{"e":"İş verme iptali YARIM KALDI (10001 · Üretim · 2 adet · ZC Usta)","atama":"atama-mxdp0rdz-n60z","sonuc":"yarim","kod":null}]
+
+══ N3 ══
+  sunucu paketi 196 YOK
+  teslim geri alındı: atamalar [{"m":4,"t":true,"v":true,"id":"atama-mxdp06px-b1r2","tamir":false},{"m":2,"t":false,"v":true,"id":"atama-mxdp0rdz-n60z","tamir":false}] · adım [{"t":false,"v":true}] · aşama Üretim · stoğa false · sürüm 5 · kalan 0 · ustada 2 · stok Σ 21 · işçilik Σ 20 · açık rez 0 · ÜRT fiş 1 geçerli / 1 iptal
+  iş vermeyi iptal et: onay açık → Evet basıldı
+    ileti: "Üretim" için 2 adetlik teslim alma işlemi geri alındı — hammadde ve işçilik geri alındı ‖ "Üretim" için 2 adetlik iş verme iptal edildi (ZC Usta) — sunucuda doğrulandı
+    istek: 22:08:09.830 PATCH uretim?id=eq.uretim-mxdozfcf-pxzk&surum=eq.5&select=id 
+    istek: 22:08:09.852 POST rpc/alt_yaz {"p":{"uretim_atamalari":{"satirlar":[],"sil":["atama-mxdp0rdz-n60z"]}}}
+    istek: 22:08:09.881 POST rpc/alt_yaz {"p":{"uretim_atamalari":{"satirlar":[],"sil":["atama-mxdp0rdz-n60z"]}}}
+    müdahale: [YANIT KAYBI] POST rpc/alt_yaz sunucuda 200 {"uretim_atamalari":{"silinen":1,"yazilan":0}}
+    hemen sonra sunucu: atamalar [{"m":4,"t":true,"v":true,"id":"atama-mxdp06px-b1r2","tamir":false}] · adım [{"t":false,"v":false}] · aşama Üretim · stoğa false · sürüm 6 · kalan 2 · ustada 0 · stok Σ 21 · işçilik Σ 20 · açık rez 0 · ÜRT fiş 1 geçerli / 1 iptal
+    defter: {"bekleyen":[],"kayitlar":[],"inceleme":[],"ucusta":"{}"} · günlük: [{"e":"İş verme iptal edildi: 10001 · Üretim · 2 adet · ZC Usta","atama":"atama-mxdp0rdz-n60z","sonuc":"tamam","kod":null}]
+  75 sn sonra (müdahale kalktı): atamalar [{"m":4,"t":true,"v":true,"id":"atama-mxdp06px-b1r2","tamir":false}] · adım [{"t":false,"v":false}] · aşama Üretim · stoğa false · sürüm 6 · kalan 2 · ustada 0 · stok Σ 21 · işçilik Σ 20 · açık rez 0 · ÜRT fiş 1 geçerli / 1 iptal
+  ekranda iş: iptal düğmesi 0 · teslim formu 0 · sunucu istek defterinde iptal tablo yok - · arşivde atama silmesi 1
+    ileti: 
+    defter: {"bekleyen":[],"kayitlar":[],"inceleme":[],"ucusta":"{}"} · günlük: [{"e":"İş verme iptal edildi: 10001 · Üretim · 2 adet · ZC Usta","atama":"atama-mxdp0rdz-n60z","sonuc":"tamam","kod":null}]
+
+══ N4 ══
+  sunucu paketi 196 YOK
+  teslim geri alındı: atamalar [{"m":4,"t":true,"v":true,"id":"atama-mxdp06px-b1r2","tamir":false},{"m":2,"t":false,"v":true,"id":"atama-mxdp0rdz-n60z","tamir":false}] · adım [{"t":false,"v":true}] · aşama Üretim · stoğa false · sürüm 5 · kalan 0 · ustada 2 · stok Σ 21 · işçilik Σ 20 · açık rez 0 · ÜRT fiş 1 geçerli / 1 iptal
+  iş vermeyi iptal et: onay açık → Evet basıldı
+    ileti: "Üretim" için 2 adetlik teslim alma işlemi geri alındı — hammadde ve işçilik geri alındı ‖ İş verme iptali sunucuya yazılamadı (Failed to fetch — POST rpc/alt_yaz · gövde 0 KB · adres 11 karakter). Kayıt bekleyen kayıtlarda; bağlantı gelince yeniden gönderilecek. İş henüz iptal edilmiş sayılmaz.
+    istek: 22:10:13.202 PATCH uretim?id=eq.uretim-mxdozfcf-pxzk&surum=eq.5&select=id 
+    istek: 22:10:13.213 POST rpc/alt_yaz {"p":{"uretim_atamalari":{"satirlar":[],"sil":["atama-mxdp0rdz-n60z"]}}}
+    istek: 22:10:13.236 POST rpc/alt_yaz {"p":{"uretim_atamalari":{"satirlar":[],"sil":["atama-mxdp0rdz-n60z"]}}}
+    istek: 22:10:13.258 POST rpc/alt_yaz {"p":{"uretim_atamalari":{"satirlar":[],"sil":["atama-mxdp0rdz-n60z"]}}}
+    istek: 22:10:13.280 POST rpc/alt_yaz {"p":{"uretim_atamalari":{"satirlar":[],"sil":["atama-mxdp0rdz-n60z"]}}}
+    müdahale: [KOPUŞ] POST rpc/alt_yaz ulaşmadı; bağlantı kesildi
+    müdahale: [BAĞLANTI YOK] POST rpc/alt_yaz
+    müdahale: [BAĞLANTI YOK] POST rpc/alt_yaz
+    müdahale: [BAĞLANTI YOK] POST rpc/alt_yaz
+    müdahale: [BAĞLANTI YOK] GET uretim_atamalari
+    müdahale: [BAĞLANTI YOK] GET uretim
+    müdahale: [BAĞLANTI YOK] POST gunluk
+    müdahale: [BAĞLANTI YOK] POST gunluk
+    müdahale: [BAĞLANTI YOK] POST gunluk
+    müdahale: [BAĞLANTI YOK] POST gunluk
+    müdahale: [BAĞLANTI YOK] GET degisiklik
+    müdahale: [BAĞLANTI YOK] GET degisiklik
+    hemen sonra sunucu: atamalar [{"m":4,"t":true,"v":true,"id":"atama-mxdp06px-b1r2","tamir":false},{"m":2,"t":false,"v":true,"id":"atama-mxdp0rdz-n60z","tamir":false}] · adım [{"t":false,"v":false}] · aşama Üretim · stoğa false · sürüm 6 · kalan 0 · ustada 2 · stok Σ 21 · işçilik Σ 20 · açık rez 0 · ÜRT fiş 1 geçerli / 1 iptal
+    defter: {"bekleyen":["uretim:siparisler"],"kayitlar":["uretim"],"inceleme":[],"ucusta":"{}"} · günlük: []
+  75 sn sonra (müdahale kalktı): atamalar [{"m":4,"t":true,"v":true,"id":"atama-mxdp06px-b1r2","tamir":false},{"m":2,"t":false,"v":true,"id":"atama-mxdp0rdz-n60z","tamir":false}] · adım [{"t":false,"v":false}] · aşama Üretim · stoğa false · sürüm 6 · kalan 0 · ustada 2 · stok Σ 21 · işçilik Σ 20 · açık rez 0 · ÜRT fiş 1 geçerli / 1 iptal
+  ekranda iş: iptal düğmesi 0 · teslim formu 0 · sunucu istek defterinde iptal tablo yok - · arşivde atama silmesi 0
+    ileti: 
+    istek: 22:11:13.320 PATCH uretim?id=eq.uretim-mxdozfcf-pxzk&surum=eq.6&select=id 
+    istek: 22:11:13.342 PATCH uretim?id=eq.uretim-mxdozfcf-pxzk&surum=eq.6&select=id 
+    istek: 22:11:13.365 PATCH uretim?id=eq.uretim-mxdozfcf-pxzk&surum=eq.6&select=id 
+    istek: 22:11:13.387 PATCH uretim?id=eq.uretim-mxdozfcf-pxzk&surum=eq.6&select=id 
+    istek: 22:11:37.620 POST rpc/alt_yaz {"p":{"uretim_atamalari":{"satirlar":[],"sil":["atama-mxdp0rdz-n60z"]}}}
+    istek: 22:11:37.676 POST rpc/alt_yaz {"p":{"uretim_atamalari":{"satirlar":[],"sil":["atama-mxdp0rdz-n60z"]}}}
+    istek: 22:11:37.715 POST rpc/alt_yaz {"p":{"uretim_atamalari":{"satirlar":[],"sil":["atama-mxdp0rdz-n60z"]}}}
+    istek: 22:11:37.762 POST rpc/alt_yaz {"p":{"uretim_atamalari":{"satirlar":[],"sil":["atama-mxdp0rdz-n60z"]}}}
+    defter: {"bekleyen":["uretim:siparisler","tanimlar:data"],"kayitlar":["uretim"],"inceleme":[],"ucusta":"{}"} · günlük: []
+
+══ N5A ══
+  sunucu paketi 196 YOK
+  teslim geri alındı: atamalar [{"m":4,"t":true,"v":true,"id":"atama-mxdp06px-b1r2","tamir":false},{"m":2,"t":false,"v":true,"id":"atama-mxdp0rdz-n60z","tamir":false}] · adım [{"t":false,"v":true}] · aşama Üretim · stoğa false · sürüm 5 · kalan 0 · ustada 2 · stok Σ 21 · işçilik Σ 20 · açık rez 0 · ÜRT fiş 1 geçerli / 1 iptal
+  iş vermeyi iptal et: onay açık → Evet basıldı
+    ileti: "Üretim" için 2 adetlik teslim alma işlemi geri alındı — hammadde ve işçilik geri alındı
+    istek: 22:12:49.318 PATCH uretim?id=eq.uretim-mxdozfcf-pxzk&surum=eq.5&select=id 
+    istek: 22:12:49.329 POST rpc/alt_yaz {"p":{"uretim_atamalari":{"satirlar":[],"sil":["atama-mxdp0rdz-n60z"]}}}
+    müdahale: [ASILI] POST rpc/alt_yaz sunucuda 200 {"uretim_atamalari":{"silinen":1,"yazilan":0}}; yanıt dönmüyor
+    hemen sonra sunucu: atamalar [{"m":4,"t":true,"v":true,"id":"atama-mxdp06px-b1r2","tamir":false}] · adım [{"t":false,"v":false}] · aşama Üretim · stoğa false · sürüm 6 · kalan 2 · ustada 0 · stok Σ 21 · işçilik Σ 20 · açık rez 0 · ÜRT fiş 1 geçerli / 1 iptal
+    defter: {"bekleyen":[],"kayitlar":["uretim"],"inceleme":[],"ucusta":"{\"uretim\":1796681569315}"} · günlük: []
+  TARAYICI KAPANDI · sunucu: atamalar [{"m":4,"t":true,"v":true,"id":"atama-mxdp06px-b1r2","tamir":false}] · adım [{"t":false,"v":false}] · aşama Üretim · stoğa false · sürüm 6 · kalan 2 · ustada 0 · stok Σ 21 · işçilik Σ 20 · açık rez 0 · ÜRT fiş 1 geçerli / 1 iptal
+  yeniden açıldı, 75 sn sonra: atamalar [{"m":4,"t":true,"v":true,"id":"atama-mxdp06px-b1r2","tamir":false}] · adım [{"t":false,"v":false}] · aşama Üretim · stoğa false · sürüm 6 · kalan 2 · ustada 0 · stok Σ 21 · işçilik Σ 20 · açık rez 0 · ÜRT fiş 1 geçerli / 1 iptal
+  ekranda iş: iptal düğmesi 0 · teslim formu 0 · sunucu istek defterinde iptal tablo yok - · arşivde atama silmesi 1
+    ileti: 
+    defter: {"bekleyen":[],"kayitlar":[],"inceleme":[],"ucusta":""} · günlük: []
+
+══ N5D ══
+  sunucu paketi 196 YOK
+  teslim geri alındı: atamalar [{"m":4,"t":true,"v":true,"id":"atama-mxdp06px-b1r2","tamir":false},{"m":2,"t":false,"v":true,"id":"atama-mxdp0rdz-n60z","tamir":false}] · adım [{"t":false,"v":true}] · aşama Üretim · stoğa false · sürüm 5 · kalan 0 · ustada 2 · stok Σ 21 · işçilik Σ 20 · açık rez 0 · ÜRT fiş 1 geçerli / 1 iptal
+  iş vermeyi iptal et: onay açık → Evet basıldı
+    ileti: "Üretim" için 2 adetlik teslim alma işlemi geri alındı — hammadde ve işçilik geri alındı
+    istek: 22:14:55.673 PATCH uretim?id=eq.uretim-mxdozfcf-pxzk&surum=eq.5&select=id 
+    istek: 22:14:55.685 POST rpc/alt_yaz {"p":{"uretim_atamalari":{"satirlar":[],"sil":["atama-mxdp0rdz-n60z"]}}}
+    müdahale: [ULAŞMADI, ASILI] POST rpc/alt_yaz
+    hemen sonra sunucu: atamalar [{"m":4,"t":true,"v":true,"id":"atama-mxdp06px-b1r2","tamir":false},{"m":2,"t":false,"v":true,"id":"atama-mxdp0rdz-n60z","tamir":false}] · adım [{"t":false,"v":false}] · aşama Üretim · stoğa false · sürüm 6 · kalan 0 · ustada 2 · stok Σ 21 · işçilik Σ 20 · açık rez 0 · ÜRT fiş 1 geçerli / 1 iptal
+    defter: {"bekleyen":[],"kayitlar":["uretim"],"inceleme":[],"ucusta":"{\"uretim\":1796681695670}"} · günlük: []
+  TARAYICI KAPANDI · sunucu: atamalar [{"m":4,"t":true,"v":true,"id":"atama-mxdp06px-b1r2","tamir":false},{"m":2,"t":false,"v":true,"id":"atama-mxdp0rdz-n60z","tamir":false}] · adım [{"t":false,"v":false}] · aşama Üretim · stoğa false · sürüm 6 · kalan 0 · ustada 2 · stok Σ 21 · işçilik Σ 20 · açık rez 0 · ÜRT fiş 1 geçerli / 1 iptal
+  yeniden açıldı, 75 sn sonra: atamalar [{"m":4,"t":true,"v":true,"id":"atama-mxdp06px-b1r2","tamir":false}] · adım [{"t":false,"v":false}] · aşama Üretim · stoğa false · sürüm 6 · kalan 2 · ustada 0 · stok Σ 21 · işçilik Σ 20 · açık rez 0 · ÜRT fiş 1 geçerli / 1 iptal
+  ekranda iş: iptal düğmesi 0 · teslim formu 0 · sunucu istek defterinde iptal tablo yok - · arşivde atama silmesi 1
+    ileti: 
+    defter: {"bekleyen":[],"kayitlar":[],"inceleme":[],"ucusta":""} · günlük: []
+
+══ N6T ══
+  sunucu paketi 196 YOK
+  başlangıç (teslim geri alındı, B açık): atamalar [{"m":4,"t":true,"v":true,"id":"atama-mxdp06px-b1r2","tamir":false},{"m":2,"t":false,"v":true,"id":"atama-mxdp0rdz-n60z","tamir":false}] · adım [{"t":false,"v":true}] · aşama Üretim · stoğa false · sürüm 5 · kalan 0 · ustada 2 · stok Σ 21 · işçilik Σ 20 · açık rez 0 · ÜRT fiş 1 geçerli / 1 iptal
+  B teslim formu (2 sağlam): hazır
+  A iş vermeyi iptal et: onay açık → Evet basıldı
+  B (bayat ekran) Teslim Al'a bastı
+  10 sn sonra sunucu: atamalar [{"m":4,"t":true,"v":true,"id":"atama-mxdp06px-b1r2","tamir":false}] · adım [{"t":false,"v":false}] · aşama Üretim · stoğa false · sürüm 6 · kalan 2 · ustada 0 · stok Σ 21 · işçilik Σ 20 · açık rez 0 · ÜRT fiş 1 geçerli / 1 iptal
+  A ileti: "Üretim" için 2 adetlik iş verme iptal edildi (ZC Usta) — sunucuda doğrulandı
+  B ileti: Teslim kaydedilemedi — hiçbir değişiklik yapılmadı (Teslim alınacak iş sunucuda yok (atama atama-mxdp0rdz-n60z) — başka cihazda geri alınmış ya da silinmiş olabilir; ekranı yenileyin. Hiçbir şey kaydedilmedi. [KR)
+    A istek: 22:17:39.839 PATCH uretim?id=eq.uretim-mxdozfcf-pxzk&surum=eq.5&select=id 
+    A istek: 22:17:39.850 POST rpc/alt_yaz {"p":{"uretim_atamalari":{"satirlar":[],"sil":["atama-mxdp0rdz-n60z"]}}}
+    B istek: 22:17:40.378 POST rpc/fis_kes 
+    B istek: 22:17:40.386 POST rpc/fis_kes 
+  70 sn sonra sunucu: atamalar [{"m":4,"t":true,"v":true,"id":"atama-mxdp06px-b1r2","tamir":false}] · adım [{"t":false,"v":false}] · aşama Üretim · stoğa false · sürüm 6 · kalan 2 · ustada 0 · stok Σ 21 · işçilik Σ 20 · açık rez 0 · ÜRT fiş 1 geçerli / 1 iptal
+  B ileti (sonra): Teslim kaydedilemedi — hiçbir değişiklik yapılmadı (Teslim alınacak iş sunucuda yok (atama atama-mxdp0rdz-n60z) — başka cihazda geri alınmış ya da silinmiş olabilir; ekranı yenileyin. Hiçbir şey kaydedilmedi. [KR) · defter A {"bekleyen":[],"kayitlar":[],"inceleme":[],"ucusta":"{}"} · B {"bekleyen":[],"kayitlar":[],"inceleme":[],"ucusta":""}
+  günlük: [{"e":"İş verme iptal edildi: 10001 · Üretim · 2 adet · ZC Usta","atama":"atama-mxdp0rdz-n60z","sonuc":"tamam","kod":null}]
+  arşivde silinen atamalar: [{"satir_id":"atama-mxdp0rdz-n60z","t":"false"}]
+  üretim fişleri: [{"id":"ÜRT-261207001","iptal":false,"tutar":20,"kalem":2},{"id":"ÜRT-261207002","iptal":true,"tutar":10,"kalem":1}]
+  B ekranda iş: iptal düğmesi 0 · teslim formu 0 · sunucu istek defterinde iptal tablo yok - · arşivde atama silmesi 1 · A ekranda iş: iptal düğmesi 0 · teslim formu 0 · sunucu istek defterinde iptal tablo yok - · arşivde atama silmesi 1
+
+══ N6I ══
+  sunucu paketi 196 YOK
+  başlangıç (teslim geri alındı, B açık): atamalar [{"m":4,"t":true,"v":true,"id":"atama-mxdp06px-b1r2","tamir":false},{"m":2,"t":false,"v":true,"id":"atama-mxdp0rdz-n60z","tamir":false}] · adım [{"t":false,"v":true}] · aşama Üretim · stoğa false · sürüm 5 · kalan 0 · ustada 2 · stok Σ 21 · işçilik Σ 20 · açık rez 0 · ÜRT fiş 1 geçerli / 1 iptal
+  A: onay açık · B: onay açık
+  A Evet basıldı · B Evet basıldı
+  10 sn sonra sunucu: atamalar [{"m":4,"t":true,"v":true,"id":"atama-mxdp06px-b1r2","tamir":false}] · adım [{"t":false,"v":false}] · aşama Üretim · stoğa false · sürüm 6 · kalan 2 · ustada 0 · stok Σ 21 · işçilik Σ 20 · açık rez 0 · ÜRT fiş 1 geçerli / 1 iptal
+  A ileti: "Üretim" için 2 adetlik iş verme iptal edildi (ZC Usta) — sunucuda doğrulandı
+  B ileti: İş verme iptali sunucuya yazılamadı (sürüm çakışması — buluta yazılmadı). Kayıt bekleyen kayıtlarda; bağlantı gelince yeniden gönderilecek. İş henüz iptal edilmiş sayılmaz.
+    A istek: 22:20:00.346 PATCH uretim?id=eq.uretim-mxdozfcf-pxzk&surum=eq.5&select=id 
+    A istek: 22:20:00.359 POST rpc/alt_yaz {"p":{"uretim_atamalari":{"satirlar":[],"sil":["atama-mxdp0rdz-n60z"]}}}
+    B istek: 22:20:00.648 PATCH uretim?id=eq.uretim-mxdozfcf-pxzk&surum=eq.5&select=id 
+  70 sn sonra sunucu: atamalar [{"m":4,"t":true,"v":true,"id":"atama-mxdp06px-b1r2","tamir":false}] · adım [{"t":false,"v":false}] · aşama Üretim · stoğa false · sürüm 6 · kalan 2 · ustada 0 · stok Σ 21 · işçilik Σ 20 · açık rez 0 · ÜRT fiş 1 geçerli / 1 iptal
+  B ileti (sonra): İş verme iptali sunucuya yazılamadı (sürüm çakışması — buluta yazılmadı). Kayıt bekleyen kayıtlarda; bağlantı gelince yeniden gönderilecek. İş henüz iptal edilmiş sayılmaz. ‖ İş verme iptali sonradan tamamlandı (10001 · Üretim · 2 adet · ZC Usta) — sunucuda doğrulandı · defter A {"bekleyen":[],"kayitlar":[],"inceleme":[],"ucusta":"{}"} · B {"bekleyen":[],"kayitlar":[],"inceleme":[],"ucusta":"{}"}
+  günlük: [{"e":"İş verme iptal edildi: 10001 · Üretim · 2 adet · ZC Usta","atama":"atama-mxdp0rdz-n60z","sonuc":"tamam","kod":null},{"e":"İş verme iptali sunucuya yazılamadı (10001 · Üretim · 2 adet · ZC Usta)","atama":"atama-mxdp0rdz-n60z","sonuc":"yazilamadi","kod":null},{"e":"İş verme iptali sonradan tamamlandı: 10001 · Üretim · 2 adet · ZC Usta","atama":"atama-mxdp0rdz-n60z","sonuc":"tamam-sonradan","kod":null}]
+  arşivde silinen atamalar: [{"satir_id":"atama-mxdp0rdz-n60z","t":"false"}]
+  üretim fişleri: [{"id":"ÜRT-261207001","iptal":false,"tutar":20,"kalem":2},{"id":"ÜRT-261207002","iptal":true,"tutar":10,"kalem":1}]
+  B ekranda iş: iptal düğmesi 0 · teslim formu 0 · sunucu istek defterinde iptal tablo yok - · arşivde atama silmesi 1 · A ekranda iş: iptal düğmesi 0 · teslim formu 0 · sunucu istek defterinde iptal tablo yok - · arşivde atama silmesi 1
+
+══ N7 ══
+  sunucu paketi 196 YOK
+  başlangıç (açık tamir işi): atamalar [{"m":4,"t":true,"v":true,"id":"atama-mxdp06px-b1r2","tamir":false},{"m":2,"t":true,"v":true,"id":"atama-mxdp0rdz-n60z","tamir":false},{"m":1,"t":false,"v":true,"id":"atama-tamir-1","tamir":true}] · adım [{"t":false,"v":true}] · aşama Üretim · stoğa false · sürüm 5 · kalan 0 · ustada 1 · stok Σ 23 · işçilik Σ 30 · açık rez 0 · ÜRT fiş 2 geçerli / 0 iptal
+  tamir işi iptali: onay açık · panel: "Tamir işini iptal etmek istediğinize emin misiniz? Personel: ZC Usta · Proses: Üretim Miktar: 1 adet (40: 1) Kaldırılacak malzeme kaydı: bu işe kayıtlı malzeme yok Stok ve cari değişmez. Atama silinir; 1 adet yeniden dağıtılabilir. Vazgeç Evet, iş vermeyi iptal et" → Evet basıldı
+    ileti: "Üretim" için 1 adetlik tamir işi iptal edildi (ZC Usta) — sunucuda doğrulandı · 10001 tamamlandı (açık iş kalmadı)
+    istek: 22:21:52.410 PATCH uretim?id=eq.uretim-mxdozfcf-pxzk&surum=eq.5&select=id 
+    istek: 22:21:52.423 POST rpc/alt_yaz {"p":{"uretim_atamalari":{"satirlar":[],"sil":["atama-tamir-1"]}}}
+  sonra: atamalar [{"m":4,"t":true,"v":true,"id":"atama-mxdp06px-b1r2","tamir":false},{"m":2,"t":true,"v":true,"id":"atama-mxdp0rdz-n60z","tamir":false}] · adım [{"t":true,"v":false}] · aşama Tamamlandı · stoğa true · sürüm 6 · kalan 0 · ustada 0 · stok Σ 23 · işçilik Σ 30 · açık rez 0 · ÜRT fiş 2 geçerli / 0 iptal
+  ekranda emir aşaması: // --- mini modül kabuğu --- var __kayit = {}, __onbellek = {}; function require
+  günlük: [{"e":"İş verme iptal edildi: 10001 · Üretim · 1 adet · ZC Usta","atama":"atama-tamir-1","sonuc":"tamam","kod":null}]
+
+══ N8A ══
+  sunucu paketi 196 YOK
+  teslim geri alındı (kilit açık değil: true): atamalar [{"m":4,"t":true,"v":true,"id":"atama-mxdp06px-b1r2","tamir":false},{"m":2,"t":false,"v":true,"id":"atama-mxdp0rdz-n60z","tamir":false}] · adım [{"t":false,"v":true}] · aşama Üretim · stoğa false · sürüm 5 · kalan 0 · ustada 2 · stok Σ 21 · işçilik Σ 20 · açık rez 0 · ÜRT fiş 1 geçerli / 1 iptal
+  bağlantı kesildi · 2,5 sn sonra ekranda kilit: true
+  İş vermeyi iptal et: düğmeye basılamadı (locator.click: Timeout 3000ms exceeded.)
+  çevrimdışında istek: yok · müdahale: -
+  bağlantı geldi, 15 sn sonra: kilit false · sunucu: atamalar [{"m":4,"t":true,"v":true,"id":"atama-mxdp06px-b1r2","tamir":false},{"m":2,"t":false,"v":true,"id":"atama-mxdp0rdz-n60z","tamir":false}] · adım [{"t":false,"v":true}] · aşama Üretim · stoğa false · sürüm 5 · kalan 0 · ustada 2 · stok Σ 21 · işçilik Σ 20 · açık rez 0 · ÜRT fiş 1 geçerli / 1 iptal
+  bağlantı gelince yazma isteği: yok · onay paneli kapalı · ileti: "Üretim" için 2 adetlik teslim alma işlemi geri alındı — hammadde ve işçilik geri alındı
+
+══ N8B ══
+  sunucu paketi 196 YOK
+  teslim geri alındı (kilit açık değil: true): atamalar [{"m":4,"t":true,"v":true,"id":"atama-mxdp06px-b1r2","tamir":false},{"m":2,"t":false,"v":true,"id":"atama-mxdp0rdz-n60z","tamir":false}] · adım [{"t":false,"v":true}] · aşama Üretim · stoğa false · sürüm 5 · kalan 0 · ustada 2 · stok Σ 21 · işçilik Σ 20 · açık rez 0 · ÜRT fiş 1 geçerli / 1 iptal
+  onay paneli: onay açık
+  bağlantı kesildi · 2,5 sn sonra ekranda kilit: true
+  Evet: Evet basılamadı (locator.click: Timeout 3000ms exceeded.)
+  çevrimdışında istek: yok · müdahale: -
+  bağlantı geldi, 15 sn sonra: kilit false · sunucu: atamalar [{"m":4,"t":true,"v":true,"id":"atama-mxdp06px-b1r2","tamir":false},{"m":2,"t":false,"v":true,"id":"atama-mxdp0rdz-n60z","tamir":false}] · adım [{"t":false,"v":true}] · aşama Üretim · stoğa false · sürüm 5 · kalan 0 · ustada 2 · stok Σ 21 · işçilik Σ 20 · açık rez 0 · ÜRT fiş 1 geçerli / 1 iptal
+  bağlantı gelince yazma isteği: yok · onay paneli açık · ileti: "Üretim" için 2 adetlik teslim alma işlemi geri alındı — hammadde ve işçilik geri alındı
+
+══ N9 ══
+  sunucu paketi 196 YOK
+  önce: atamalar [{"m":4,"t":true,"v":true,"id":"atama-mxdp06px-b1r2","tamir":false},{"m":2,"t":false,"v":true,"id":"atama-mxdp0rdz-n60z","tamir":false}] · adım [{"t":false,"v":true}] · aşama Üretim · stoğa false · sürüm 3 · kalan 0 · ustada 2 · stok Σ 21 · işçilik Σ 20 · açık rez 0 · ÜRT fiş 1 geçerli / 0 iptal
+  Ayşe (stok kaydetme + üretim görüntüleme) iş vermeyi iptal et: onay açık → Evet basıldı
+    ileti: "Üretim" için 2 adetlik iş verme iptal edildi (ZC Usta) — sunucuda doğrulandı
+    istek: 22:24:12.926 PATCH uretim?id=eq.uretim-mxdozfcf-pxzk&surum=eq.3&select=id 
+    istek: 22:24:12.941 POST rpc/alt_yaz {"p":{"uretim_atamalari":{"satirlar":[],"sil":["atama-mxdp0rdz-n60z"]}}}
+  sonra: atamalar [{"m":4,"t":true,"v":true,"id":"atama-mxdp06px-b1r2","tamir":false}] · adım [{"t":false,"v":false}] · aşama Üretim · stoğa false · sürüm 4 · kalan 2 · ustada 0 · stok Σ 21 · işçilik Σ 20 · açık rez 0 · ÜRT fiş 1 geçerli / 0 iptal
+  günlük: [{"e":"İş verme iptal edildi: 10001 · Üretim · 2 adet · ZC Usta","atama":"atama-mxdp0rdz-n60z","sonuc":"tamam","kod":null}]
+
+══ ÖZET ══
+  N1   │ bilinçli iptal (olağan)                              │ kısmi atama yok · adım verildiMi false · tutarlı
+  N2   │ kalıcı ret (iptal isteği KR999)                      │ kısmi atama DURUYOR · adım verildiMi false · KAYIK (yarım)
+  N3   │ yanıt kaybı (sunucu işledi)                          │ kısmi atama yok · adım verildiMi false · tutarlı
+  N4   │ iptal anında bağlantı koptu                          │ kısmi atama DURUYOR · adım verildiMi false · KAYIK (yarım)
+  N5A  │ tarayıcı kapandı: iptal sunucuda işlendi, yanıt yolda │ kısmi atama yok · adım verildiMi false · tutarlı
+  N5D  │ tarayıcı kapandı: iptal isteği sunucuya ulaşmadı     │ kısmi atama yok · adım verildiMi false · tutarlı
+  N6T  │ iki cihaz: A iptal, B bayat ekrandan teslim          │ kısmi atama yok · adım verildiMi false · tutarlı
+  N6I  │ iki cihaz: ikisi de iptal                            │ kısmi atama yok · adım verildiMi false · tutarlı
+  N7   │ tamir işi iptali (son açık iş)                       │ tamir ataması yok · aşama Tamamlandı · stoğa true
+  N8A  │ çevrimdışı kilit: iptal düğmesi                      │ kısmi atama DURUYOR · adım verildiMi true · tutarlı
+  N8B  │ çevrimdışı kilit: onay açıkken bağlantı gitti        │ kısmi atama DURUYOR · adım verildiMi true · tutarlı
+  N9   │ yetkisiz kullanıcı (üretim kaydetmesi yok) iptale bastı │ DEĞİŞTİ
+
+SONUÇ: 0 denetim geçti · 0 kaldı · 0 ölçülemedi (geçti sayılmadı)

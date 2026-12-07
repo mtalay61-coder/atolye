@@ -85,3 +85,36 @@ function isVermeSonradanIzle({ iz, ilkSonuc, ilkHata, metin, bildir, aralikMs = 
   };
   setTimeout(tur, aralikMs);
 }
+
+// TEK SUNUCU İŞLEMİ (v1.744.293, 196 `is_verme_iptal`). 1.744.292'ye kadar iptal İKİ AYRI istekti (önce emrin satırı PATCH, sonra atama
+// alt_yaz): ikincisi kalıcı retle dönerse emir "verilmedi" der, atama sunucuda kalırdı (YARIM — 195 §5'te ölçüldü, kendiliğinden düzelmez).
+// Şimdi istemci HİÇBİR ŞEY yazmaz, yalnız ne iptal edileceğini söyler: emir + adım + atama kimliği ve ekranda gördüğü hâl (`once` — miktar,
+// personel, tamir işareti; sunucu güncel hâlle karşılaştırır, farklıysa bayat ekran KR155). Değişikliği sunucu hesaplar ve TEK işlemde yazar
+// (adım "verilmedi" + atama silme + tamirde tamamlanma): ya hepsi ya hiçbiri. Aynı `istek` ikinci kez gelirse sunucu ilk sonucu döndürür
+// (yanıtı kaybolan isteğin yeniden gönderimi ikinci işlem yapmaz). İşlev yoksa iptal YAPILMAZ — iki istekli eski yola dönülmez.
+async function isVermeIptalGonder(yuk) {
+  const r = await supabaseIstek("rpc/is_verme_iptal", { method: "POST", body: JSON.stringify({ p: { ...yuk, istemci: fisIstemciBilgisi() } }) });
+  if (!r || r.iptal !== true) throw new Error("Sunucu iş verme iptali sonucunu döndürmedi");
+  return r;
+}
+// Sonuç BELİRSİZ mi (saf)? Ağ düşüşü ya da kod taşımayan ağ geçidi yanıtı (502/503/504): istek sunucuya ulaşmış, işlem yapılmış olabilir.
+// Kod taşıyan ret (KRnnn, 42501, AT001, 22023) işlemin geri alındığını kesin söyler — belirsiz değildir.
+function isVermeIptalBelirsizMi(e) {
+  if (!e) return false;
+  if (e.agHatasi || e.agGecidi) return true;
+  return /Supabase 50[234]\b/.test(String(e.message || e)) && !e.kod;
+}
+// Paket (196) kurulu değil mi (saf)? PostgREST işlevi bulamazsa PGRST202 / 404 döner.
+function isVermeIptalPaketYokMu(e) {
+  return /PGRST202|Could not find the function|Supabase 404/.test(String((e && e.message) || e || ""));
+}
+// Ret iletisi (saf). Sunucunun Türkçe iletisi "hiçbir kayıt değişmedi" diyorsa tekrarlanmaz.
+function isVermeIptalHataMetni(e, Tur) {
+  const m = String((e && e.message) || e || "bilinmeyen hata");
+  if (isVermeIptalPaketYokMu(e)) {
+    return `${Tur} iptali yapılmadı — sunucuda iş verme iptali paketi (196: is_verme_iptal) kurulu değil. İptal yalnız bu tek işlemli `
+      + "yoldan yapılır; hiçbir şey yazılmadı. Yöneticinize bildirin.";
+  }
+  const kisa = m.slice(0, 240);
+  return `${Tur} iptali yapılmadı — ${kisa}${/hiçbir (?:kayıt|şey) değişmedi/i.test(kisa) ? "" : ". Hiçbir kayıt değişmedi"}.`;
+}
