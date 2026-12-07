@@ -37,7 +37,7 @@ S4 fiş ayrıntısı: ÜRT-1 = Test Ürünü +2, Test Hammaddesi −4, cari Alac
 ## 6. Ekran gözlemleri (kullanıcı)
 - "ikisini de geri aldım, üretim başlangıca döndü". Geri Al iletilerinin tam metni alınmadı.
 
-## 7. Ölçülenden çıkan (çıkarım, kanıtlanmadı)
+## 7. Ölçülenden çıkan (ilk okuma; kesin sıra için §9)
 - Her Geri Al yalnız kendi geri aldığı atamayı sildi: ÜRT-002 iptal günlüğü 19:22:27 → ATAMA-B silme 19:22:43 (+16 s);
   ÜRT-001 iptal günlüğü 19:22:51 → ATAMA-A silme 19:22:53 (+2 s).
 - Arşivdeki kopyalar "verildi, teslim alınmadı": iptal atamayı doğru hâle getirmiş, silme sonraki AYRI bir yazma.
@@ -46,3 +46,22 @@ S4 fiş ayrıntısı: ÜRT-1 = Test Ürünü +2, Test Hammaddesi −4, cari Alac
 
 ## 8. Tam döküm
 canli/I3-kanit-tam-salt-okur.sql — I4'ten ÖNCE çalıştırılacak; çıktısı bu dosyanın eki olarak saklanacak.
+
+## 9. Tam döküm (I4 öncesi; sorgu: canli/I3-kanit-tam-salt-okur.sql) — sunucu saatleriyle kesin sıra
+Günlük saati istemciden gelir (025-veri-fark 437); aşağıdaki saatler SUNUCUDAN (stk_fis.iptal_zamani, silinen_arsiv.zaman).
+
+| Sunucu saati (UTC) | Olay |
+|---|---|
+| 19:22:26.977 | ÜRT-2 iptal işlemi (fiş + stok + cari satırları) |
+| 19:22:43.540 | ATAMA-B DELETE (+16.6 s, ayrı işlem) |
+| 19:22:51.124 | ÜRT-1 iptal işlemi (+ rezervasyon tüketim izi iadesi −4) |
+| 19:22:53.739 | ATAMA-A DELETE (+2.6 s, ayrı işlem) |
+
+- Arşiv kopyaları: ikisi de verildi_mi true, tamamlandi_mi false, tamamlanma_tarihi null, sonuc {saglam 2} duruyor.
+  ATAMA-A ek.verilenHammaddeler {test hammaddesi: verilen 4, beklenen 4}; ATAMA-B ek.dusulenHammaddeler [aynı anahtar], hammaddeDusuldu true.
+- Emir satırı (sürüm 8): proses_ilerleme tek adım Test, verildiMi false, personelId null, tamamlandiMi false. Atama tablosu boş.
+- Arşivde emir / sipariş / kalem silinmesi YOK; yalnız iki atama.
+- Bütün fiş satırları (stok, cari, kasa) iptal; iptal zamanları kendi fişininkiyle aynı — yarım iptal yok.
+- Rezervasyon miktar 4, tüketilen 0. Tüketim izi: kes +4 (geri_alindi) → iptal −4.
+- Bütün işlemler tek cihaz, istemci 1.744.283, Chrome tablet.
+Sonuç: iptal işlemi atamayı doğru geri almış; silme ondan SONRA gelen ayrı bir istekte. Hangi istek olduğu yerel yeniden üretimde belirlenecek.
