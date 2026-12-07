@@ -37,6 +37,10 @@ birleştirme, etkinleştirme veya canlı SQL kurulumu onayı değildir."
 > - Test kartları (müşteri, ürün, hammadde + açılış stoğu, personel) **pencereden önce** açılır (`191` §3.0 T0).
 > - B2 ve diğer açık sınırlar AÇIK (§7).
 
+> **GÜNCELLEME (7 Aralık, dördüncü tur):** son kontrol ve tek kontrol listesi **`192-GECIS-KONTROL-LISTESI-283.md`** — dal başı,
+> 283 / 284 / 290 ve kurulum dosyalarının sha'ları bu belgeyle EŞİT; main'e göre 0 silinen dosya; `surum.json` değişmiyor. Kullanıcıdan
+> istenenler (Ö1, Ö3, Ö4) adım adım; yalnız ONAY-1a (birleştirme, `surum.json` hariç) isteniyor.
+
 Bu belge yeni karar ya da kod getirmez; `185` (sıra), `187` (sınama kapanışı) ve `167` (numaralar) üzerine tek sayfalık uygulama
 paketidir. Çelişki olursa sha ve sıra için `185` geçerlidir; bu belge 7 Aralık'ta `185` ile yeniden karşılaştırıldı (§3).
 
