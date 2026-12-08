@@ -126,3 +126,26 @@ kanıtlamaz — güvence uygulamaların kapalı tutulmasıdır.
   kabul testi, uygulamaların yeniden açılması ve üretime dönüş ONAYLI DEĞİL. AÇIK-İ1 kabul kararı bekliyor.
 - **Bu noktadan geri dönüş:** `196-is-verme-iptal-geri-al.sql` (ayrı onay; yalnız işlevi kaldırır, KR156 + defter kalır). Tam dönüş
   gerekirse 8 Aralık 11:04:28 dökümü (196'yı ve sonraki her yazmayı siler).
+
+## 8. surum.json 1.744.293 ve kontrol açılışları (8 Aralık 2026)
+
+- **surum.json:** kullanıcı onayı "30471f7 commit'iyle ve yalnız bu dosya değişikliği kapsamında". PR #409 → `main` 2d9db9f (değişen
+  tek dosya `surum.json`). Pages `build` / `deploy` başarılı. Sitede (önbelleksiz okuma) `surum.json` = 1.744.293,
+  `atolye-erp-v1.744.293.html`, sha256 `295a5164…1cd331` (`main` ile aynı); 293 HTML 200, sha256 `0b4f4f3f…a091e`. Kapı değişmedi
+  (SQL çalıştırılmadı). Geri dönüş: `surum.json` → 1.744.294 (283 kodu; ayrı onay).
+- **Kullanıcı düzeltmesi:** uygulamayı kontrol için açmak üretime dönüş DEĞİLDİR; cihaz açılmadan sürüm ve Kayıt Durumu görülemez.
+  Sıra: (1) kullanılacak cihazlar birer birer, yalnız kontrol için açılır; (2) Profil'de 1.744.293, Kayıt Durumu'nda bekleyen 0 /
+  inceleme 0 doğrulanır, gerçek işlem yapılmaz; (3) `198c` (181, eşik 1.744.293) değerlendirilir, ekran teyidi aşağıya yazılır;
+  (4) ayrı onayla kapı 293 (197), ardından canlı kabul testi. Üretime dönüş kararı kabul testinden SONRA. AÇIK-İ1 kabulü verilmedi.
+- **198c'nin sınırı:** "son sürüm" cihazın günlüğe yazdığı son kaydın sürümüdür. Kayıtlı oturumla açılan uygulama günlüğe yazmaz
+  (elle giriş "Giriş yaptı" kaydı yazar, sürümüyle). Kontrol için açılıp 293'e geçen cihaz sorguda hâlâ EŞİK ALTI görünebilir; o
+  cihaz için karar ekran teyidiyle verilir. Sorguda görünmeyen cihazın güvencesi kapıdır (293'e çıkınca eski istemci yazamaz).
+
+### 8.1 Ekran teyidi (cihaz başına; kimlikler maskeli)
+
+| Cihaz (198c kimliği / tarif, maskeli) | Kullanıcı | 198c son sürüm | Ekran: Profil sürümü | Kayıt Durumu bekleyen / inceleme | Gerçek işlem yapılmadı | Karar |
+|---|---|---|---|---|---|---|
+| (doldurulacak) | | | | | | kullanılacak / devre dışı |
+
+**Kapı 293 önkoşulu:** kullanılacak her cihaz satırında ekran sürümü 1.744.293 ve 0 / 0; kullanılmayacak her EŞİK ALTI cihaz için
+kullanıcının "devre dışı" kararı. Kimliksiz satırlar ayrıca konuşulur.
