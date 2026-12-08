@@ -42,7 +42,7 @@ Gövde md5'i (`prosrc`) kurulduğu ortamdan bağımsızdır; CR'li yapıştırma
 | 14 | kapılı tablo | 38 | bilgi |
 | 15 | cihazlar (7 gün) | 1.744.110: 1 · 1.744.118: 1 · 1.744.186: 2 · 1.744.283: 1 | bilgi |
 | 16 | 283 altı cihaz | 4 | bilgi — bkz. §5 |
-| 17 | son günlük kaydı | 2026-12-07 19:37:29 UTC | bilgi — o andan beri yazma yok |
+| 17 | son günlük kaydı | 2026-12-07 19:37:29 UTC | bilgi — o andan beri GÜNLÜK kaydı yok. Günlük her veritabanı yazmasını kanıtlamaz; "yazma yok" denemez |
 | 20 | `uretim` özeti | 1 · `d725f006183f2f25350b13d975ce1ca3` | 198b satır 20 ile AYNI olmalı |
 | 21 | `uretim_atamalari` özeti | 3 · `56e86b58469e07b36d116682cda540e3` | 198b satır 21 ile AYNI olmalı |
 | 22 | açık iş | 0 · 0 | bilgi |
@@ -55,21 +55,41 @@ Sonuç: 198a'da FARKLI yok. 196'nın kurulum önkoşulları sağlanmış.
 `atolye-2026-12-07-pencere.dump`, kullanıcının bilgisayarında (Masaüstü), 3,08 MB; bitiş **21:16**, hata yok. Kapsam `public` +
 `auth` + `storage` kayıtları; görsel dosyaları DAHİL DEĞİL. Geri yükleme `pg_restore` ile; **geri yükleme provası YAPILMADI**.
 
-**Bu döküme dönüş neyi kaybettirir.** Döküm pencerenin P1 adımında, 174 / 178 / 180 kurulumlarından ve test siparişinden ÖNCE
-bitti (P0 20:32 → P1 21:16 → A1 … K2). 21:16 kayıtta saat dilimi belirtilmemiş; günlükteki test kayıtları 19:12–19:37 UTC ve
-sıralamaya göre 21:16 Türkiye saatidir (= 18:16 UTC) — **çıkarım, kullanıcı doğrulamalı**. Döküme tam dönüş şunları siler:
+**Bu döküme dönüş neyi kaybettirir.** Pencere sırasına göre döküm P1'de, 174 / 178 / 180 kurulumlarından ve test siparişinden
+ÖNCE alındı; bu kurulumları İÇERMEZ (kullanıcı da teyit etti). 21:16'nın saat dilimi **teyit edilemedi**; bu yüzden dökümle
+günlükteki UTC saatleri arasında kesin bir sınır çizilmez. Döküme tam dönüş en az şunları siler:
 - **174** (`uretim_planla`, `uretim_plan_geri_al`, plan bağı koruması), **kapı 1.744.283** (186'ya döner), **178** ve **180**
   kurulumları ve damgaları;
 - pencere içindeki bütün test kayıtları: test siparişi, üretim emri, atamalar, fişler, rezervasyonlar, tahsilat / sevk ve iptalleri,
   günlük ve silinen arşivi satırları (F0–F11, I1–I5 — I3 kanıtının canlıdaki satırları dahil; kanıt depoda `193`'te kalır);
-- 18:16 UTC – 19:37:29 UTC arasındaki her yazma (198a satır 17: sonrasında yazma yok).
+- dökümün bittiği andan geri yüklemeye kadar yapılan, günlüğe düşsün düşmesin, her yazma.
 
 Ayrıca: `surum.json` veritabanında değildir — döküme dönülürse yayındaki 283 istemcisi 174'süz veritabanıyla kalır (planlama "174
-kurulu değil" der). Tam dönüşte istemci de `290`'a (186 kodu) alınmalıdır; bu kendi başına ayrı karar.
+kurulu değil" der). Tam dönüşte istemcinin de `290`'a (186 kodu) alınması gerekir; bu ayrı karar.
 
-**Öneri: 196'dan ÖNCE yeni döküm.** 7 Aralık 19:37:29 UTC'den beri yazma yok; şimdi alınan döküm 196'nın hemen öncesini birebir
-temsil eder ve ona dönüş yalnız 196'yı (ve sonrasını) kaybettirir. Aynı komut, yeni dosya adı (ör. `atolye-2026-12-08-196-oncesi.dump`);
-kayıt: bitiş saati (saat dilimiyle), boyut, hata / uyarı satırı, `pg_restore -l` ile `stk_fis`, `cariler`, `users` görünüyor mu.
+### 4.1 196 öncesi yeni döküm (8 Aralık) — 196'dan ÖNCE zorunlu
+
+- **Önce iş durur:** bütün cihazlarda uygulama kapatılır (arka plan sekmesi dahil); saat yazılır. Devre dışı sayılan cihazların
+  yazması kapı 283'te reddedilir.
+- Aynı yöntem (`pg_dump`, Session pooler, `-n public -n auth -n storage -Fc`), yeni dosya `atolye-2026-12-08-196-oncesi.dump`;
+  uyarı / hata akışı ayrı dosyaya (`2>`), komutun çıkış kodu hemen ardından okunur.
+- Kayıt (aşağıdaki tablo kullanıcıdan gelen değerlerle doldurulur):
+
+| Alan | Değer |
+|---|---|
+| Uygulamaların kapatıldığı saat (Türkiye) | — |
+| Dökümün bittiği saat (Türkiye; bilgisayarın saat dilimi `tzutil /g` ile) | — |
+| Dosya boyutu (bayt) | — |
+| `pg_dump` çıkış kodu (0 olmalı) | — |
+| Uyarı / hata dosyasının içeriği (boş olmalı) | — |
+| `pg_restore -l` çıkış kodu (0 olmalı) | — |
+| TABLE DATA sayısı: `public` / `auth` / `storage` | — |
+| `public` tablo sayısı (karşılaştırma: TABLE DATA public ile aynı olmalı) | — |
+| `TABLE DATA public stk_fis`, `public cariler`, `auth users` satırları | — |
+| Geri yükleme provası | YAPILMADI (`pg_restore -l` liste açar; prova değildir) |
+
+**Bu döküme dönüş** 196'yı ve ondan sonraki her şeyi kaybettirir; dökümle 196 arasında başka yazma olduysa (günlüğe düşmeyenler
+dahil) o yazmalar da kaybolur. Bu yüzden döküm uygulamalar KAPALIYKEN alınır ve 196 aynı kapalılık süresinde kurulur.
 Dökümden sonra, 196'dan önce 198a yeniden çalıştırılır: satır 17, 20, 21 aynı kalmalı.
 
 ## 5. Açık notlar (196'yı durdurmaz)
@@ -82,7 +102,7 @@ Dökümden sonra, 196'dan önce 198a yeniden çalıştırılır: satır 17, 20, 
 
 ## 6. Kurulum adımı (onay gelince — yalnız bu adım)
 
-1. Yeni döküm (§4) ve kaydı; 198a yeniden (satır 17 / 20 / 21 değişmedi).
+1. Uygulamalar kapalı; yeni döküm (§4.1) ve kaydı; 198a yeniden (satır 17 / 20 / 21 değişmedi). Uygulamalar 198b'ye kadar kapalı kalır.
 2. `196-is-verme-iptal-uygula.sql` (`dcd62b44…`) SQL Editor'de tek seferde. Tek `begin … commit`: hata olursa hiçbir şey kurulmaz.
 3. Hemen `198b`: satır 1–12 ve 14 TAMAM; satır 20 / 21 = 198a.
 4. **DUR:** SQL hatası ya da 198b'de herhangi bir FARKLI → bildirilir. Geri dönüş `196-is-verme-iptal-geri-al.sql` (ayrı onay).
