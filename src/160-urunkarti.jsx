@@ -2925,7 +2925,7 @@ function ProductMatrixCard({
                 const sb = (receteSablonlari || []).find((x) => x.id === sablonSecim);
                 if (!sb) return;
                 const { eklenecekler, atlanan, ekAlanlar, iscilikSayisi, bedenEksikler, bosEslesmeler, gecmisSayisi, bedenGecmisSayisi } = sablonuUruneUygula(sb, product, { tumUrunler });
-                // Yalnız hammaddesiz proses ya da bekleyen liste gelse de yazılır (v1.744.303): ikisi de `ekAlanlar`da.
+                // Yalnız hammaddesiz proses ya da bekleyen liste gelse de yazılır (v1.744.304): ikisi de `ekAlanlar`da.
                 if (eklenecekler.length === 0 && Object.keys(ekAlanlar).length === 0) { (showToast || (() => {}))(atlanan > 0 ? "Şablondaki malzemelerin hepsi zaten reçetede" : "Şablon boş"); return; }
                 const yeniBekleyen = ((ekAlanlar.receteEslesmeBekleyen || []).length) - ((product.receteEslesmeBekleyen || []).length);
                 // Reçete + işçilik TEK yazımda (iki ayrı yazım, ikincisi birincinin üstüne eski listeyle yazardı).
@@ -3003,7 +3003,7 @@ function ProductMatrixCard({
           </div>
           )}
           {(() => {
-            // HİÇBİR RENKTE EŞLEŞMEYEN MALZEME (v1.744.303 — 055 `receteEslesmeBekleyenleri`). Kopya / şablondan gelen ama bu ürünün hiçbir
+            // HİÇBİR RENKTE EŞLEŞMEYEN MALZEME (v1.744.304 — 055 `receteEslesmeBekleyenleri`). Kopya / şablondan gelen ama bu ürünün hiçbir
             // renginde rengi bulunamayan hammaddenin kartı yok; eskiden sessizce kayboluyordu. Burada turuncu listede durur ve onayı durdurur.
             // "Reçeteye Ekle" ile o proseste eklenince kendiliğinden düşer; bilerek kullanılmayacaksa "Listeden çıkar".
             const bekleyen = receteEslesmeBekleyenleri(product);
@@ -3957,17 +3957,21 @@ function ProductMatrixCard({
                     >
                       {pg.sira != null ? (
                         <>
+                          {/* Numara = reçetedeki yeri (v1.744.304, `receteProsesYerineTasi`): Tanımlar'daki genel sıra bu üründe
+                              olmayan prosesleri de saydığından 1, 2, 5, 7, 8 gibi atlıyordu. Anahtar numarayı içerir: sıra
+                              değişince kutu yeni numarayla yeniden kurulur (defaultValue eski değerde kalmasın). */}
                           <input
+                            key={`${pg.proses}-${pgIndex + 1}`}
                             type="number"
                             min="1"
-                            defaultValue={pg.sira + 1}
-                            title="Bu prosesin sıra numarasını doğrudan yazın — örn. sıralamada boşluk (1,2,3,6 gibi) varsa, 6'yı 4 yaparak boşluğu kapatabilirsiniz. Sadece bu ürüne özeldir, Tanımlar'daki genel sırayı değiştirmez."
+                            data-recete-proses-no={pg.proses}
+                            defaultValue={pgIndex + 1}
+                            title="Bu prosesin reçetedeki sırası — başka bir numara yazınca proses o sıraya taşınır. Sadece bu ürüne özeldir, Tanımlar'daki genel sırayı değiştirmez."
                             onBlur={(e) => {
                               const yeniNo = parseInt(e.target.value, 10);
-                              if (!yeniNo || yeniNo < 1 || yeniNo - 1 === pg.sira) return;
-                              onUrunGuncelle(product.id, {
-                                receteProsesSirasiOverride: { ...(product.receteProsesSirasiOverride || {}), [pg.proses]: yeniNo - 1 },
-                              });
+                              const yeni = receteProsesYerineTasi(pgListesi, pg.proses, yeniNo, product.receteProsesSirasiOverride);
+                              if (!yeni) { e.target.value = pgIndex + 1; return; }
+                              onUrunGuncelle(product.id, { receteProsesSirasiOverride: yeni });
                             }}
                             className="mono"
                             style={{

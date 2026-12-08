@@ -1,0 +1,17 @@
+# SONRA — aynı senaryo, 1.744.304 kodu, 8 Aralık (= altin-recete-proses-no.txt)
+{
+ "hatalar": [],
+ "ilkGorunum": [
+  "1.Kesim",
+  "2.Saya",
+  "3.Kalfa"
+ ],
+ "kalfaBireSonra": [
+  "1.Kalfa",
+  "2.Kesim",
+  "3.Saya"
+ ],
+ "ozelSira": {
+  "Kalfa": -1
+ }
+}

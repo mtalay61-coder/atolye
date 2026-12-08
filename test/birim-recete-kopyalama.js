@@ -1,4 +1,4 @@
-// BİRİM TESTİ — REÇETE KOPYALAMA YOLLARI (v1.744.303)
+// BİRİM TESTİ — REÇETE KOPYALAMA YOLLARI (v1.744.304)
 // Kullanıcı (8 Aralık): "Reçete kopyalandığında aynı ham maddeden alt alta 2 veya 3 tane varsa sadece bir tanesini alıyor."
 // "Saya ham maddesinde bir şey ekledim ama o gelmedi." "Kopyaladığımız reçetede iki renk vardı, ana reçetemizde beş renk …
 // kurallara uygun şekilde yapsın veya tam tersi de olabilir … yaptığımız iş tam olsun."

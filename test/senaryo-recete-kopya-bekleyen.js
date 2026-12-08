@@ -1,4 +1,4 @@
-// SENARYO — BAŞKA STOKTAN REÇETE ÇEK: alt alta aynı hammadde + hiçbir renkte eşleşmeyen malzeme (v1.744.303)
+// SENARYO — BAŞKA STOKTAN REÇETE ÇEK: alt alta aynı hammadde + hiçbir renkte eşleşmeyen malzeme (v1.744.304)
 // Kullanıcı (8 Aralık): "Reçete kopyalandığında aynı ham maddeden alt alta 2 veya 3 tane varsa sadece bir tanesini alıyor …
 // yaptığımız iş tam olsun." Kaynak "Bot" (Siyah): Deri, üç ayrı Toka (1 / 2 / 3), İplik, hammaddesiz proses "Saya Hazırlık".
 // Hedef "Çizme" yalnız Lacivert: Toka tek renkli (Nikel) → üçü de gelir; Deri (Siyah / Taba) ve İplik (Siyah / Beyaz) Lacivert'te
