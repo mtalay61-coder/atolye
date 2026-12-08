@@ -1,0 +1,66 @@
+zincir-dort-bolum · istemci 1.744.292 · şablon pk247c180 · R 18 · teslim kapısı açık değil (TESLIM_KAPISI=1: yalnız fiş defteri yolu)
+
+══ I3Y2 ══
+  teslim geri alındı: atamalar [{"id":"atama-mxdp06px-b1r2","m":4,"v":true,"t":true,"kaynak":"-"},{"id":"atama-mxdp0rdz-n60z","m":2,"v":true,"t":false,"kaynak":"atama-mxdp06px-b1r2"}] · adım [{"verildi":[true],"tamam":[false],"jsonatama":[]}] · arşiv 0 · ileti: "Üretim" için 2 adetlik teslim alma işlemi geri alındı — hammadde ve işçilik geri alındı
+  iş verme iptali [yeni] panel: "İş vermeyi iptal etmek istediğinize emin misiniz? Personel: ZC Usta · Proses: Üretim Miktar: 2 adet (40: 2) Kaldırılacak malzeme kaydı: bu işe kayıtlı malzeme yok Önceki kısmi teslimde stoktan düşülmüş malzeme (ZC Deri · Siyah) bu iptalle stoğa geri DÖNMEZ. Stok ve cari değişmez. Atama silinir; 2 adet yeniden dağıtılabilir. Vazgeç Evet, iş vermeyi iptal et" · Evet açılışta KAPALI
+    ileti: "Üretim" için 2 adetlik teslim alma işlemi geri alındı — hammadde ve işçilik geri alındı ‖ İş verme iptali YARIM kaldı: üretim emri güncellendi ama atama sunucudan kaldırılamadı (KR999: yerel sınama reddi [KR999]). Sunucu reddetti — kayıt incelemede, kendiliğinden yeniden GÖNDERİLMEZ. İşin durumunu kontrol edi
+    istek: 20:57:28.434 PATCH uretim?id=eq.uretim-mxdozfcf-pxzk&surum=eq.5&select=id 
+    istek: 20:57:28.447 POST rpc/alt_yaz {"p":{"uretim_atamalari":{"satirlar":[],"sil":["atama-mxdp0rdz-n60z"]}}}
+    müdahale: [RET KR999] POST rpc/alt_yaz
+    hemen sonra sunucu: atamalar [{"id":"atama-mxdp06px-b1r2","m":4,"v":true,"t":true,"kaynak":"-"},{"id":"atama-mxdp0rdz-n60z","m":2,"v":true,"t":false,"kaynak":"atama-mxdp06px-b1r2"}] · adım [{"verildi":[false],"tamam":[false],"jsonatama":[]}] · arşiv 0
+    defter: {"bekleyen":["uretim:siparisler (inceleme KR999)"],"kayitlar":["uretim"],"inceleme":[],"ucusta":"{\"uretim\":1796677048449}"}
+    günlük: [{"e":"İş verme iptali YARIM KALDI (10001 · Üretim · 2 adet · ZC Usta)","atama":"atama-mxdp0rdz-n60z","emir":"uretim-mxdozfcf-pxzk","sonuc":"yarim"}]
+  75 sn sonra (müdahale kalktı, bağlantı var): atamalar [{"id":"atama-mxdp06px-b1r2","m":4,"v":true,"t":true,"kaynak":"-"},{"id":"atama-mxdp0rdz-n60z","m":2,"v":true,"t":false,"kaynak":"atama-mxdp06px-b1r2"}] · adım [{"verildi":[false],"tamam":[false],"jsonatama":[]}] · arşiv 0
+    ileti: 
+    defter: {"bekleyen":["uretim:siparisler (inceleme KR999)"],"kayitlar":["uretim"],"inceleme":[],"ucusta":"{\"uretim\":1796677048449}"}
+    günlük: [{"e":"İş verme iptali YARIM KALDI (10001 · Üretim · 2 adet · ZC Usta)","atama":"atama-mxdp0rdz-n60z","emir":"uretim-mxdozfcf-pxzk","sonuc":"yarim"}]
+
+══ I3Y5 ══
+  teslim geri alındı: atamalar [{"id":"atama-mxdp06px-b1r2","m":4,"v":true,"t":true,"kaynak":"-"},{"id":"atama-mxdp0rdz-n60z","m":2,"v":true,"t":false,"kaynak":"atama-mxdp06px-b1r2"}] · adım [{"verildi":[true],"tamam":[false],"jsonatama":[]}] · arşiv 0 · ileti: "Üretim" için 2 adetlik teslim alma işlemi geri alındı — hammadde ve işçilik geri alındı
+  iş verme iptali [yeni] panel: "İş vermeyi iptal etmek istediğinize emin misiniz? Personel: ZC Usta · Proses: Üretim Miktar: 2 adet (40: 2) Kaldırılacak malzeme kaydı: bu işe kayıtlı malzeme yok Önceki kısmi teslimde stoktan düşülmüş malzeme (ZC Deri · Siyah) bu iptalle stoğa geri DÖNMEZ. Stok ve cari değişmez. Atama silinir; 2 adet yeniden dağıtılabilir. Vazgeç Evet, iş vermeyi iptal et" · Evet açılışta KAPALI
+    ileti: "Üretim" için 2 adetlik teslim alma işlemi geri alındı — hammadde ve işçilik geri alındı ‖ İş verme iptali sunucuya yazılamadı (Failed to fetch — POST rpc/alt_yaz · gövde 0 KB · adres 11 karakter). Kayıt bekleyen kayıtlarda; bağlantı gelince yeniden gönderilecek. İş henüz iptal edilmiş sayılmaz.
+    istek: 20:59:24.025 PATCH uretim?id=eq.uretim-mxdozfcf-pxzk&surum=eq.5&select=id 
+    istek: 20:59:24.043 POST rpc/alt_yaz {"p":{"uretim_atamalari":{"satirlar":[],"sil":["atama-mxdp0rdz-n60z"]}}}
+    müdahale: [KOPUŞ] POST rpc/alt_yaz ulaşmadı; bağlantı kesildi
+    müdahale: [BAĞLANTI YOK] GET uretim_atamalari
+    müdahale: [BAĞLANTI YOK] GET uretim
+    müdahale: [BAĞLANTI YOK] POST gunluk
+    müdahale: [BAĞLANTI YOK] GET degisiklik
+    hemen sonra sunucu: atamalar [{"id":"atama-mxdp06px-b1r2","m":4,"v":true,"t":true,"kaynak":"-"},{"id":"atama-mxdp0rdz-n60z","m":2,"v":true,"t":false,"kaynak":"atama-mxdp06px-b1r2"}] · adım [{"verildi":[false],"tamam":[false],"jsonatama":[]}] · arşiv 0 · ekranda kilit: false
+    defter: {"bekleyen":["uretim:siparisler"],"kayitlar":["uretim"],"inceleme":[],"ucusta":"{}"}
+    günlük: []
+  75 sn sonra (müdahale kalktı, bağlantı var): atamalar [{"id":"atama-mxdp06px-b1r2","m":4,"v":true,"t":true,"kaynak":"-"}] · adım [{"verildi":[false],"tamam":[false],"jsonatama":[]}] · arşiv 1
+    ileti: Bekleyen kayıtların hepsi buluta gönderildi ‖ İş verme iptali sonradan tamamlandı (10001 · Üretim · 2 adet · ZC Usta) — sunucuda doğrulandı
+    istek: 20:59:32.054 PATCH uretim?id=eq.uretim-mxdozfcf-pxzk&surum=eq.6&select=id 
+    istek: 20:59:32.122 POST rpc/alt_yaz {"p":{"uretim_atamalari":{"satirlar":[],"sil":["atama-mxdp0rdz-n60z"]}}}
+    defter: {"bekleyen":[],"kayitlar":[],"inceleme":[],"ucusta":"{}"}
+    günlük: [{"e":"İş verme iptali sonradan tamamlandı: 10001 · Üretim · 2 adet · ZC Usta","atama":"atama-mxdp0rdz-n60z","emir":"uretim-mxdozfcf-pxzk","sonuc":"tamam-sonradan"}]
+
+══ I3Y6 ══
+  teslim geri alındı: atamalar [{"id":"atama-mxdp06px-b1r2","m":4,"v":true,"t":true,"kaynak":"-"},{"id":"atama-mxdp0rdz-n60z","m":2,"v":true,"t":false,"kaynak":"atama-mxdp06px-b1r2"}] · adım [{"verildi":[true],"tamam":[false],"jsonatama":[]}] · arşiv 0 · ileti: "Üretim" için 2 adetlik teslim alma işlemi geri alındı — hammadde ve işçilik geri alındı
+  bağlantı kesildi (4000 ms bekledi) · ekranda kilit: false
+  iş verme iptali [yeni] panel: "İş vermeyi iptal etmek istediğinize emin misiniz? Personel: ZC Usta · Proses: Üretim Miktar: 2 adet (40: 2) Kaldırılacak malzeme kaydı: bu işe kayıtlı malzeme yok Önceki kısmi teslimde stoktan düşülmüş malzeme (ZC Deri · Siyah) bu iptalle stoğa geri DÖNMEZ. Stok ve cari değişmez. Atama silinir; 2 adet yeniden dağıtılabilir. Vazgeç Evet, iş vermeyi iptal et" · Evet açılışta KAPALI
+    ileti: İş verme iptali sunucuya yazılamadı (Failed to fetch — PATCH uretim · gövde 1 KB · adres 54 karakter). Kayıt bekleyen kayıtlarda; bağlantı gelince yeniden gönderilecek. İş henüz iptal edilmiş sayılmaz.
+    istek: 21:01:20.669 PATCH uretim?id=eq.uretim-mxdozfcf-pxzk&surum=eq.5&select=id 
+    müdahale: [BAĞLANTI YOK] GET degisiklik
+    müdahale: [BAĞLANTI YOK] PATCH uretim
+    müdahale: [BAĞLANTI YOK] GET uretim_atamalari
+    müdahale: [BAĞLANTI YOK] GET uretim
+    müdahale: [BAĞLANTI YOK] POST gunluk
+    müdahale: [BAĞLANTI YOK] GET degisiklik
+    hemen sonra sunucu: atamalar [{"id":"atama-mxdp06px-b1r2","m":4,"v":true,"t":true,"kaynak":"-"},{"id":"atama-mxdp0rdz-n60z","m":2,"v":true,"t":false,"kaynak":"atama-mxdp06px-b1r2"}] · adım [{"verildi":[true],"tamam":[false],"jsonatama":[]}] · arşiv 0 · ekranda kilit: false
+    defter: {"bekleyen":["uretim:siparisler"],"kayitlar":["uretim"],"inceleme":[],"ucusta":"{}"}
+    günlük: []
+  75 sn sonra (müdahale kalktı, bağlantı var): atamalar [{"id":"atama-mxdp06px-b1r2","m":4,"v":true,"t":true,"kaynak":"-"}] · adım [{"verildi":[false],"tamam":[false],"jsonatama":[]}] · arşiv 1
+    ileti: Bekleyen kayıtların hepsi buluta gönderildi ‖ İş verme iptali sonradan tamamlandı (10001 · Üretim · 2 adet · ZC Usta) — sunucuda doğrulandı
+    istek: 21:01:28.709 PATCH uretim?id=eq.uretim-mxdozfcf-pxzk&surum=eq.5&select=id 
+    istek: 21:01:28.789 POST rpc/alt_yaz {"p":{"uretim_atamalari":{"satirlar":[],"sil":["atama-mxdp0rdz-n60z"]}}}
+    defter: {"bekleyen":[],"kayitlar":[],"inceleme":[],"ucusta":"{}"}
+    günlük: [{"e":"İş verme iptali sonradan tamamlandı: 10001 · Üretim · 2 adet · ZC Usta","atama":"atama-mxdp0rdz-n60z","emir":"uretim-mxdozfcf-pxzk","sonuc":"tamam-sonradan"}]
+
+══ ÖZET ══
+  I3Y2 │ alt_yaz RET KR999 (emir yazıldı)                     │ kısmi atama sunucuda DURUYOR · adım verildiMi false
+  I3Y5 │ emir yazıldı, alt_yaz anında bağlantı koptu          │ kısmi atama sunucuda silindi · adım verildiMi false
+  I3Y6 │ iptalden önce bağlantı yok (çevrimdışı)              │ kısmi atama sunucuda silindi · adım verildiMi false
+
+SONUÇ: 0 denetim geçti · 0 kaldı · 0 ölçülemedi (geçti sayılmadı)

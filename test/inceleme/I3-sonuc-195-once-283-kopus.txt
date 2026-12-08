@@ -1,0 +1,44 @@
+zincir-dort-bolum · istemci 1.744.283 · şablon pk247c180 · R 18 · teslim kapısı açık değil (TESLIM_KAPISI=1: yalnız fiş defteri yolu)
+
+══ I3Y5 ══
+  teslim geri alındı: atamalar [{"id":"atama-mxdp06px-b1r2","m":4,"v":true,"t":true,"kaynak":"-"},{"id":"atama-mxdp0rdz-n60z","m":2,"v":true,"t":false,"kaynak":"atama-mxdp06px-b1r2"}] · adım [{"verildi":[true],"tamam":[false],"jsonatama":[]}] · arşiv 0 · ileti: "Üretim" için 2 adetlik teslim alma işlemi geri alındı — hammadde ve işçilik geri alındı
+  iş verme iptali [eski (onaysız)] -
+    ileti: "Üretim" için 2 adetlik atama geri alındı
+    istek: 20:33:48.304 PATCH uretim?id=eq.uretim-mxdozfcf-pxzk&surum=eq.5&select=id 
+    istek: 20:33:48.319 POST rpc/alt_yaz {"p":{"uretim_atamalari":{"satirlar":[],"sil":["atama-mxdp0rdz-n60z"]}}}
+    müdahale: [KOPUŞ] POST rpc/alt_yaz ulaşmadı; bağlantı kesildi
+    müdahale: [BAĞLANTI YOK] GET degisiklik
+    hemen sonra sunucu: atamalar [{"id":"atama-mxdp06px-b1r2","m":4,"v":true,"t":true,"kaynak":"-"},{"id":"atama-mxdp0rdz-n60z","m":2,"v":true,"t":false,"kaynak":"atama-mxdp06px-b1r2"}] · adım [{"verildi":[false],"tamam":[false],"jsonatama":[]}] · arşiv 0 · ekranda kilit: false
+    defter: {"bekleyen":["uretim:siparisler"],"kayitlar":["uretim"],"inceleme":[],"ucusta":"{}"}
+    günlük: []
+  75 sn sonra (müdahale kalktı, bağlantı var): atamalar [{"id":"atama-mxdp06px-b1r2","m":4,"v":true,"t":true,"kaynak":"-"}] · adım [{"verildi":[false],"tamam":[false],"jsonatama":[]}] · arşiv 1
+    ileti: Bekleyen kayıtların hepsi buluta gönderildi
+    istek: 20:33:56.340 PATCH uretim?id=eq.uretim-mxdozfcf-pxzk&surum=eq.6&select=id 
+    istek: 20:33:56.420 POST rpc/alt_yaz {"p":{"uretim_atamalari":{"satirlar":[],"sil":["atama-mxdp0rdz-n60z"]}}}
+    defter: {"bekleyen":[],"kayitlar":[],"inceleme":[],"ucusta":"{}"}
+    günlük: []
+
+══ I3Y6 ══
+  teslim geri alındı: atamalar [{"id":"atama-mxdp06px-b1r2","m":4,"v":true,"t":true,"kaynak":"-"},{"id":"atama-mxdp0rdz-n60z","m":2,"v":true,"t":false,"kaynak":"atama-mxdp06px-b1r2"}] · adım [{"verildi":[true],"tamam":[false],"jsonatama":[]}] · arşiv 0 · ileti: "Üretim" için 2 adetlik teslim alma işlemi geri alındı — hammadde ve işçilik geri alındı
+  bağlantı kesildi (4000 ms bekledi) · ekranda kilit: false
+  iş verme iptali [eski (onaysız)] -
+    ileti: "Üretim" için 2 adetlik atama geri alındı
+    istek: 20:35:43.999 PATCH uretim?id=eq.uretim-mxdozfcf-pxzk&surum=eq.5&select=id 
+    müdahale: [BAĞLANTI YOK] GET degisiklik
+    müdahale: [BAĞLANTI YOK] PATCH uretim
+    müdahale: [BAĞLANTI YOK] GET degisiklik
+    hemen sonra sunucu: atamalar [{"id":"atama-mxdp06px-b1r2","m":4,"v":true,"t":true,"kaynak":"-"},{"id":"atama-mxdp0rdz-n60z","m":2,"v":true,"t":false,"kaynak":"atama-mxdp06px-b1r2"}] · adım [{"verildi":[true],"tamam":[false],"jsonatama":[]}] · arşiv 0 · ekranda kilit: false
+    defter: {"bekleyen":["uretim:siparisler"],"kayitlar":["uretim"],"inceleme":[],"ucusta":"{}"}
+    günlük: []
+  75 sn sonra (müdahale kalktı, bağlantı var): atamalar [{"id":"atama-mxdp06px-b1r2","m":4,"v":true,"t":true,"kaynak":"-"}] · adım [{"verildi":[false],"tamam":[false],"jsonatama":[]}] · arşiv 1
+    ileti: Bekleyen kayıtların hepsi buluta gönderildi
+    istek: 20:35:52.044 PATCH uretim?id=eq.uretim-mxdozfcf-pxzk&surum=eq.5&select=id 
+    istek: 20:35:52.122 POST rpc/alt_yaz {"p":{"uretim_atamalari":{"satirlar":[],"sil":["atama-mxdp0rdz-n60z"]}}}
+    defter: {"bekleyen":[],"kayitlar":[],"inceleme":[],"ucusta":"{}"}
+    günlük: []
+
+══ ÖZET ══
+  I3Y5 │ emir yazıldı, alt_yaz anında bağlantı koptu          │ kısmi atama sunucuda silindi · adım verildiMi false
+  I3Y6 │ iptalden önce bağlantı yok (çevrimdışı)              │ kısmi atama sunucuda silindi · adım verildiMi false
+
+SONUÇ: 0 denetim geçti · 0 kaldı · 0 ölçülemedi (geçti sayılmadı)

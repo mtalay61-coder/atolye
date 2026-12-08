@@ -1924,29 +1924,172 @@ function AtolyeUygulamasi() {
     uretim, stok, cariler, tanimlar, siparisler, stokRezervasyonlari, showToast, setUretim, setStok, setCariler, setStokRezervasyonlari, setSiparisler, setFisDefteri,
   });
 
-  // "Verildi" ama henüz "teslim alınmadı" bir ATAMAYI geri alır — örn. yanlış personele/miktarla iş
-  // verilmişse, hiçbir stok/cari etkisi henüz oluşmadığı için bu tamamen zararsız, basit bir geri
-  // alma işlemidir. Atama tamamen kaldırılır, dağıtılan miktar geri "kalan"a döner.
-  const uretimProsesVerGeriAl = useCallback((uretimId, prosesAdi, atamaId) => {
+  // Geri alma kilidi (v1.744.292, I3): üretim emri kimlikleri — o emirde teslim geri alma ya da iş verme iptali sürüyor.
+  const geriAlIslemdeRef = useRef(new Set());
+
+  // İŞ VERMEYİ İPTAL ET (v1.744.292 — I3 atama kaybı, 193/194). "Verildi" ama henüz "teslim alınmadı" bir ATAMAYI kaldırır —
+  // yanlış personele / miktarla iş verildiyse. Stok / cari etkisi yoktur (malzeme ancak teslimde düşer); atama satırı ve adımın
+  // "verildi" işareti kalkar, dağıtılan miktar "kalan"a döner.
+  //
+  // NEDEN DEĞİŞTİ (canlı F zinciri I3, 7 Aralık; yerel yeniden üretim 194): bu işin düğmesi teslim geri alma düğmesiyle AYNI adı ("Geri Al")
+  // taşıyordu ve teslim geri alınınca ekran yenilenip AYNI yerde beliriyordu. Onay sorulmadığı, günlüğe ayrı kayıt düşmediği için ikinci
+  // dokunuş (çift dokunma ya da "bir daha bas") iki atamayı sessizce sildi. Şimdi:
+  //   • ekran düğmesi ayrı adlı ("İş vermeyi iptal et") ve önce açık onay ister (310 — personel, miktar, malzeme kaydı);
+  //   • aynı atamada işlem sürerken ikinci çağrı reddedilir (`geriAlIslemdeRef`, teslim geri almayla ORTAK — biri sürerken öteki başlamaz);
+  //   • yazma BEKLENİR; başarı yalnız sunucudan okunarak doğrulanınca söylenir (atama satırı yok + adım "verilmedi"); doğrulanamazsa ya da
+  //     yarım kaldıysa (emir yazıldı, atama silinemedi — iki ayrı istek, bkz. 195) bu açıkça söylenir;
+  //   • günlüğe emir + atama kimliği ve SONUÇ yazılır (tamam / yazılamadı / yarım / doğrulanamadı).
+  // Düşen yazmanın korumaları (fark belleği, bekleyen kayıt defteri) DEĞİŞMEDİ: yazma tabloYaz'dan geçer; burada yalnız sonuç okunur.
+  // Dönüş: { sonuc } — 310 düğme kilidini çözmek için bekler.
+  // SUNUCU SONUCUNU EKRANA UYGULA (v1.744.293): iptal sunucuda yapıldı; ekran, fark tabanı ve kayıt sürümü SUNUCU satırından kurulur (079
+  // `uretimAnaSatiriniYenidenUygula` ile aynı okuma) — böylece yazma katmanı bu değişikliği "gönderilecek fark" sanmaz, bir daha göndermez,
+  // başka cihazın emre yaptığı değişiklik de ekrana gelir. Sunucu satırı okunamazsa yerel hesap + sunucunun döndürdüğü sürüm kullanılır
+  // (taban "sunucuda bu var" der; sonraki yazma yalnız gerçekten değişen alanı, doğru sürüm koşuluyla gönderir — ezme yok).
+  const isVermeSunucuHaliniUygula = useCallback(async (uretimId, r, yerelHedef) => {
+    let bulut = null;
+    try { bulut = await supabasedenOku({ yalniz: alaninTablolari("uretim"), resimsiz: true, surumYukleme: false }); } catch (e) { bulut = null; }
+    const sunucuKaydi = ((bulut && bulut.uretim) || []).find((u) => u && u.id === uretimId) || null;
+    const surumSatiri = ((((bulut && bulut.__surumSatirlari) || {}).uretim) || []).find((x) => x && x.id === uretimId) || null;
+    const kayit = (sunucuKaydi && surumSatiri) ? sunucuKaydi : yerelHedef;
+    const surum = (sunucuKaydi && surumSatiri) ? surumSatiri.surum : r.surum;
+    await new Promise((coz) => setUretim((onceki) => {
+      const eski = (onceki || []).find((u) => u.id === uretimId);
+      fisKesTabaniKur("uretim", eski ? [eski] : [], [kayit]);
+      if (surum !== undefined && surum !== null) kayitSurumunuYukle("uretim", uretimId, surum);
+      const n = (onceki || []).map((u) => (u.id === uretimId ? kayit : u));
+      fisKesYerelYaz("uretim:siparisler", n);
+      coz();
+      return n;
+    }));
+    return { kayit, kaynak: sunucuKaydi && surumSatiri ? "sunucu" : "yerel-hesap" };
+  }, [setUretim]);
+
+  // İŞ VERME İPTALİ — SUNUCU YOLU (v1.744.293, 196 `is_verme_iptal`). Sonuçlar:
+  //   • tamam — sunucu yaptı (ya da aynı istek zaten yapılmıştı: `tekrar`); ekran sunucu satırından kurulur; günlük "tamam".
+  //   • paket-yok — işlev kurulu değil: HİÇBİR ŞEY yazılmaz, eski iki istekli yola DÖNÜLMEZ.
+  //   • reddedildi — sunucu kesin ret (yetki, teslimli, başka cihazda iptal / değişmiş, sürüm kapısı): işlem geri alındı, hiçbir şey değişmedi.
+  //   • belirsiz (ağ / ağ geçidi) — önce AYNI istek kimliğiyle bir kez yeniden gönderilir (sunucu ilk sonucu döndürür, ikinci işlem olmaz);
+  //     yine belirsizse sunucu OKUNUR: iptal görünüyorsa tamam, iş duruyorsa "yapılmadı", okunamazsa "sonuç BİLİNMİYOR". Son iki durumda
+  //     sonradan izleyici sunucuyu okur (YAZMAZ; kendiliğinden yeniden gönderim YOK — kullanıcı onaylı işlemi zaman geçtikten sonra tekrar
+  //     yollamak, arada değişmiş bir işi iptal edebilirdi; kullanıcı yeniden basarsa yeni istek sunucuda yine denetlenir).
+  // Hiçbir durumda bekleyen kayıt defterine yazılmaz: iyimser yerel değişiklik yapılmadığı için gönderilecek bir fark da yoktur.
+  const isVermeIptalSunucuYolu = useCallback(async ({ siparis, prosesAdi, atama, atamaId, uretimId, iz, Tur, metin, personelAdi, yerelHedef }) => {
+    const yuk = { istek: uid("ivi"), uretimId, proses: prosesAdi, atamaId,
+      once: { miktar: Number(atama.miktar) || 0, personelId: atama.personelId || null, tamirMi: !!atama.tamirMi } };
+    const izI = { ...iz, istek: yuk.istek, yol: "sunucu-tek-islem" };
+    const basari = async (r, ek) => {
+      const { kayit, kaynak } = await isVermeSunucuHaliniUygula(uretimId, r, yerelHedef);
+      const emirBitti = !!(r.emirTamamlandi || (kayit && kayit.asama === "Tamamlandı" && atama.tamirMi));
+      gunlukYaz(`İş verme iptal edildi: ${metin}${r.tekrar ? " (yeniden gönderim: sunucu ilk sonucu döndürdü)" : ""}`, "uretim",
+        { ...izI, sonuc: "tamam", tekrar: !!r.tekrar, surum: r.surum, ekran: kaynak, ...(ek || {}) });
+      showToast(`"${prosesAdi}" için ${atama.miktar} adetlik ${atama.tamirMi ? "tamir işi" : "iş verme"} iptal edildi${personelAdi ? ` (${personelAdi})` : ""} — sunucuda tek işlemde yapıldı${emirBitti ? ` · ${siparis.siparisNo} tamamlandı (açık iş kalmadı)` : ""}`);
+      return { sonuc: "tamam" };
+    };
+    // Gönderim ile uygulama AYRI: ekrana uygulamadaki bir hata "sunucu reddetti" sanılmasın (sunucu yapmıştır).
+    let hata = null;
+    let r = null;
+    try { r = await isVermeIptalGonder(yuk); } catch (e) { hata = e; }
+    if (r) return basari(r);
+    if (isVermeIptalBelirsizMi(hata)) {
+      const ilkHata = String((hata && hata.message) || hata).slice(0, 160);
+      try { r = await isVermeIptalGonder(yuk); } catch (e2) { hata = e2; }
+      if (r) return basari(r, { yenidenGonderim: true, ilkHata });
+    }
+    const hataMetni = String((hata && hata.message) || hata || "bilinmeyen hata").slice(0, 200);
+    if (isVermeIptalPaketYokMu(hata)) {
+      gunlukYaz(`İş verme iptali yapılmadı (sunucu paketi 196 yok): ${metin}`, "uretim", { ...izI, sonuc: "paket-yok", hata: hataMetni });
+      showToast(`⚠ ${isVermeIptalHataMetni(hata, Tur)}`);
+      return { sonuc: "paket-yok" };
+    }
+    if (!isVermeIptalBelirsizMi(hata)) {
+      gunlukYaz(`İş verme iptali reddedildi: ${metin}`, "uretim", { ...izI, sonuc: "reddedildi", kod: (hata && hata.kod) || null, hata: hataMetni });
+      showToast(`⚠ ${isVermeIptalHataMetni(hata, Tur)}`);
+      return { sonuc: "reddedildi", kod: (hata && hata.kod) || null };
+    }
+    const durum = await isVermeSunucuDurumu(uretimId, prosesAdi, atamaId);
+    if (durum.okundu && !durum.atamaVar && durum.adimVerildi === false) {
+      return basari({ surum: undefined }, { dogrulama: "okuma", ilkHata: hataMetni });
+    }
+    const sonuc = durum.okundu ? "yapilmadi" : "bilinmiyor";
+    gunlukYaz(`İş verme iptali ${durum.okundu ? "yapılmadı (sunucuya ulaşılamadı; iş sunucuda duruyor)" : "sonucu BİLİNMİYOR"}: ${metin}`, "uretim",
+      { ...izI, sonuc, hata: hataMetni, sunucu: durum });
+    showToast(durum.okundu
+      ? `${Tur} iptali yapılmadı — sunucuya ulaşılamadı (${hataMetni}); iş sunucuda duruyor, hiçbir kayıt değişmedi. Bağlantıyı kontrol edip yeniden deneyin.`
+      : `${Tur} iptali: sunucuya ulaşılamadı, sonuç BİLİNMİYOR (istek sunucuya ulaşmış olabilir). İptal ya tamamen yapıldı ya hiç yapılmadı — yarım kalmaz. Bağlantı gelince listeyi yenileyip işin durumuna bakın.`);
+    isVermeSonradanIzle({ iz: izI, ilkSonuc: sonuc, ilkHata: hataMetni, metin, bildir: showToast });
+    return { sonuc };
+  }, [isVermeSunucuHaliniUygula, showToast]);
+
+  const uretimProsesVerGeriAl = useCallback(async (uretimId, prosesAdi, atamaId) => {
     const siparis = uretim.find((o) => o.id === uretimId);
-    if (!siparis || !siparis.prosesIlerleme) return;
+    if (!siparis || !siparis.prosesIlerleme) return { sonuc: "yok" };
     const adimIndex = siparis.prosesIlerleme.findIndex((p) => p.proses === prosesAdi);
-    if (adimIndex === -1) return;
+    if (adimIndex === -1) return { sonuc: "yok" };
     const adim = siparis.prosesIlerleme[adimIndex];
     const atama = (adim.atamalar || []).find((a) => a.id === atamaId);
-    if (!atama || atama.tamamlandiMi) return;
-    const nextProsesIlerleme = siparis.prosesIlerleme.map((p, i) => {
-      if (i !== adimIndex) return p;
-      const yeniAtamalar = (p.atamalar || []).filter((a) => a.id !== atamaId);
-      return { ...p, atamalar: yeniAtamalar, verildiMi: false };
-    });
-    // Tamir işi geri alındıysa adımın / emrin tamamlanması yeniden hesaplanır (G1 — 079 `tamirGeriAlinincaDurum`); olağan atamada değişmez.
-    const yeniKayit = atama.tamirMi ? tamirGeriAlinincaDurum({ ...siparis, prosesIlerleme: nextProsesIlerleme }, adimIndex) : { ...siparis, prosesIlerleme: nextProsesIlerleme };
-    const nextUretim = uretim.map((o) => (o.id === uretimId ? yeniKayit : o));
-    setUretim(nextUretim);
-    yazimiIzle(tabloYaz("uretim:siparisler", "uretim", nextUretim), "Üretim", nextUretim);
-    showToast(`"${prosesAdi}" için ${atama.miktar} adetlik ${atama.tamirMi ? "tamir işi" : "atama"} geri alındı${atama.tamirMi && yeniKayit.asama === "Tamamlandı" ? ` — ${siparis.siparisNo} tamamlandı (açık iş kalmadı)` : ""}`);
-  }, [uretim, showToast]);
+    if (!atama) { showToast("Bu iş artık listede yok — ekran güncel olmayabilir; değişiklik yapılmadı"); return { sonuc: "yok" }; }
+    if (atama.tamamlandiMi) { showToast("Bu iş teslim alınmış — önce teslimi geri alın; değişiklik yapılmadı"); return { sonuc: "teslimli" }; }
+    const kilit = uretimId;   // emir başına TEK geri alma işlemi (teslim geri alma ile ortak)
+    if (geriAlIslemdeRef.current.has(kilit)) {
+      showToast("Bu iş için bir işlem sürüyor — bitmesini bekleyin; ikinci istek gönderilmedi");
+      return { sonuc: "islemde" };
+    }
+    geriAlIslemdeRef.current.add(kilit);
+    const personelAdi = ((cariler || []).find((c) => c.id === atama.personelId) || {}).unvan || null;
+    const iz = { uretimId, siparisNo: siparis.siparisNo, proses: prosesAdi, atamaId, personelId: atama.personelId || null, miktar: atama.miktar,
+      tamirMi: !!atama.tamirMi };
+    const tur = atama.tamirMi ? "tamir işi" : "iş verme";
+    // "iş".toUpperCase() → "IŞ" (noktasız I) — Türkçe büyük harf: "İş".
+    const Tur = `${tur[0].toLocaleUpperCase("tr-TR")}${tur.slice(1)}`;
+    const metin = `${siparis.siparisNo} · ${prosesAdi} · ${atama.miktar} adet${personelAdi ? ` · ${personelAdi}` : ""}`;
+    try {
+      const nextProsesIlerleme = siparis.prosesIlerleme.map((p, i) => {
+        if (i !== adimIndex) return p;
+        const yeniAtamalar = (p.atamalar || []).filter((a) => a.id !== atamaId);
+        return { ...p, atamalar: yeniAtamalar, verildiMi: false };
+      });
+      // Tamir işi geri alındıysa adımın / emrin tamamlanması yeniden hesaplanır (G1 — 079 `tamirGeriAlinincaDurum`); olağan atamada değişmez.
+      const yeniKayit = atama.tamirMi ? tamirGeriAlinincaDurum({ ...siparis, prosesIlerleme: nextProsesIlerleme }, adimIndex) : { ...siparis, prosesIlerleme: nextProsesIlerleme };
+      // BULUT AÇIK → TEK SUNUCU İŞLEMİ (v1.744.293, 196). Yerel hesap (`yeniKayit`) yalnız sunucu satırı okunamazsa ekran için yedektir;
+      // sunucuya GİTMEZ. Bulut kapalıysa (yalnız yerel çalışma) aşağıdaki eski yerel yol sürer.
+      if (typeof supabaseAcikMi === "function" && supabaseAcikMi()) {
+        return await isVermeIptalSunucuYolu({ siparis, prosesAdi, atama, atamaId, uretimId, iz, Tur, metin, personelAdi, yerelHedef: yeniKayit });
+      }
+      const nextUretim = uretim.map((o) => (o.id === uretimId ? yeniKayit : o));
+      setUretim(nextUretim);
+      const yazim = await yazimiIzle(tabloYaz("uretim:siparisler", "uretim", nextUretim), "Üretim", nextUretim);
+      if (!yazim || yazim.ok === false) {
+        const hata = String((yazim && yazim.hata) || "bilinmeyen hata").slice(0, 200);
+        // Düşen yazma bekleyen kayıt defterinde (bağlantı gelince yeniden gider) ya da kalıcı ret incelemede — sunucuda ne olduğu okunur.
+        const durum = await isVermeSunucuDurumu(uretimId, prosesAdi, atamaId);
+        const yarim = durum.okundu && durum.atamaVar && durum.adimVerildi === false;
+        gunlukYaz(`İş verme iptali ${yarim ? "YARIM KALDI" : "sunucuya yazılamadı"} (${siparis.siparisNo} · ${prosesAdi} · ${atama.miktar} adet${personelAdi ? ` · ${personelAdi}` : ""})`, "uretim",
+          { ...iz, sonuc: yarim ? "yarim" : "yazilamadi", hata, sunucu: durum });
+        showToast(yarim
+          ? `${Tur} iptali YARIM kaldı: üretim emri güncellendi ama atama sunucudan kaldırılamadı (${hata}). ${yazim && yazim.kaliciRet ? "Sunucu reddetti — kayıt incelemede, kendiliğinden yeniden GÖNDERİLMEZ." : "Kayıt bekleyen kayıtlarda; bağlantı gelince yeniden gönderilecek."} İşin durumunu kontrol edin.`
+          : `${Tur} iptali sunucuya yazılamadı (${hata}). ${yazim && yazim.kaliciRet ? "Sunucu reddetti — kayıt incelemede." : "Kayıt bekleyen kayıtlarda; bağlantı gelince yeniden gönderilecek."} İş henüz iptal edilmiş sayılmaz.`);
+        // Bekleyen kayıt defteri bağlantı gelince yeniden gönderir; sonucu (ve çevrimdışında düşen günlük satırının yerini) izleyici yazar.
+        isVermeSonradanIzle({ iz, ilkSonuc: yarim ? "yarim" : "yazilamadi", ilkHata: hata, metin, bildir: showToast });
+        return { sonuc: yarim ? "yarim" : "yazilamadi" };
+      }
+      const durum = await isVermeSunucuDurumu(uretimId, prosesAdi, atamaId);
+      if (!durum.okundu || durum.atamaVar || durum.adimVerildi !== false) {
+        const yarim = durum.okundu && durum.atamaVar;
+        gunlukYaz(`İş verme iptali sunucuda ${yarim ? "YARIM görünüyor" : "doğrulanamadı"} (${siparis.siparisNo} · ${prosesAdi} · ${atama.miktar} adet${personelAdi ? ` · ${personelAdi}` : ""})`, "uretim",
+          { ...iz, sonuc: yarim ? "yarim" : "dogrulanamadi", sunucu: durum });
+        showToast(yarim
+          ? `${Tur} iptali gönderildi ama sunucuda atama hâlâ duruyor — işin durumunu kontrol edin.`
+          : `${Tur} iptali gönderildi ama sunucudan doğrulanamadı — listeyi yenileyip işin durumunu kontrol edin.`);
+        isVermeSonradanIzle({ iz, ilkSonuc: yarim ? "yarim" : "dogrulanamadi", ilkHata: null, metin, bildir: showToast });
+        return { sonuc: yarim ? "yarim" : "dogrulanamadi" };
+      }
+      gunlukYaz(`İş verme iptal edildi: ${siparis.siparisNo} · ${prosesAdi} · ${atama.miktar} adet${personelAdi ? ` · ${personelAdi}` : ""}`, "uretim", { ...iz, sonuc: "tamam", sunucu: durum });
+      showToast(`"${prosesAdi}" için ${atama.miktar} adetlik ${atama.tamirMi ? "tamir işi" : "iş verme"} iptal edildi${personelAdi ? ` (${personelAdi})` : ""} — sunucuda doğrulandı${atama.tamirMi && yeniKayit.asama === "Tamamlandı" ? ` · ${siparis.siparisNo} tamamlandı (açık iş kalmadı)` : ""}`);
+      return { sonuc: "tamam" };
+    } finally {
+      geriAlIslemdeRef.current.delete(kilit);
+    }
+  }, [uretim, cariler, showToast, isVermeIptalSunucuYolu]);
 
   // PERSONELSİZ TAMİR ATAMASINA PERSONEL (v1.639.0, denetim): atölye ekranından ya da "Sonra atanacak" ile doğan tamir
   // ataması `verildiMi: false` doğuyor; adımda dağıtılmış sayıldığı için "alınabilir iş"te çıkmıyor, kartta da personel
@@ -1991,7 +2134,7 @@ function AtolyeUygulamasi() {
   // stoğa geri ekler, personele işlenmiş işçilik cari kaydını kaldırır, ve (son proses ise) stoğa
   // eklenmiş mamulü de geri düşer. Yalnızca bu adımdan SONRAKİ hiçbir adım başlamamışsa (verilmemişse)
   // izin verilir — aksi halde sıralı ilerleme bozulur.
-  const uretimProsesAtamaTeslimGeriAl = useCallback(async (uretimId, prosesAdi, atamaId) => {
+  const teslimGeriAlGovde = useCallback(async (uretimId, prosesAdi, atamaId) => {
     const siparis = uretim.find((o) => o.id === uretimId);
     if (!siparis || !siparis.prosesIlerleme) return;
     const adimIndex = siparis.prosesIlerleme.findIndex((p) => p.proses === prosesAdi);
@@ -2158,7 +2301,7 @@ function AtolyeUygulamasi() {
       setSiparisler(nextSiparislerRez);
       geriAlYazmalari.push({ anahtar: "siparis:data", tablo: "siparisler", kayitlar: nextSiparislerRez, etiket: "Siparişler" });
     }
-    birlikteYaz(geriAlYazmalari);
+    const geriAlYazimi = birlikteYaz(geriAlYazmalari);
     if (geriAlIptalYaniti && geriAlIptalYaniti.rezSunucu) {
       // Sunucu rezervasyonu iptalle aynı işlemde geri aldı (izden tam uygulanan kadar ya da eski fişte doğrulanan fark): ekran ve taban sunucu
       // satırlarından; istemcinin hesabı YAZILMAZ (tuketilen'in tek yazarı sunucu).
@@ -2187,7 +2330,22 @@ function AtolyeUygulamasi() {
             : `"${prosesAdi}" için ${atama.miktar} adetlik teslim alma işlemi geri alındı — hammadde ve işçilik geri alındı`) +
           (iadeEdilenRez > 0 ? " · rezervasyon payları serbest bırakıldı" : "")
     );
+    // Kilit (yukarıda) üretim / stok / cari yazması bitene kadar sürsün; sonuç bildirimi tabloYaz'ın kendi yolundan (şerit, bekleyen defter).
+    await geriAlYazimi;
+    return { sonuc: "tamam" };
   }, [faturalar, uretim, stok, cariler, siparisler, stokRezervasyonlari, showToast, muhasebe, koliler, fisDefterindeIptal, bulutDegisikligiUygula]);
+  // TEKRAR BASMA KİLİDİ (v1.744.292, I3): aynı emirde bir geri alma (teslim ya da iş verme iptali) sürerken ikincisi başlamaz. Eskiden
+  // `fis_iptal_rez` yanıtı beklenirken ekran eski hâldeydi; ikinci dokunuş aynı teslimi bir kez daha geri almaya çalışıyordu. Kilit,
+  // üretim satırının yazılması da bitene kadar tutulur (aşağıda `geriAlYazimi` beklenir) — böylece teslimi geri alınan işin "iş vermeyi
+  // iptal et"i de, iptal yazması bitmeden ve sunucuda sıra karışmadan çalışamaz.
+  const uretimProsesAtamaTeslimGeriAl = useCallback(async (uretimId, prosesAdi, atamaId) => {
+    if (geriAlIslemdeRef.current.has(uretimId)) {
+      showToast("Bu üretim emrinde bir geri alma işlemi sürüyor — bitmesini bekleyin; ikinci istek gönderilmedi");
+      return { sonuc: "islemde" };
+    }
+    geriAlIslemdeRef.current.add(uretimId);
+    try { return await teslimGeriAlGovde(uretimId, prosesAdi, atamaId); } finally { geriAlIslemdeRef.current.delete(uretimId); }
+  }, [teslimGeriAlGovde, showToast]);
 
   // Bir üretim siparişini siler; bu üretime bağlı (Tedarik Planlama ile oluşmuş) bir satış kalemi varsa
   // o kalemin planlama referansını temizleyerek yeniden planlanabilir hale getirir.

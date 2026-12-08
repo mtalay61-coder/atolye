@@ -1,0 +1,114 @@
+# 196 sunucu takımı — güncel 196 (KR157, yeniden gönderimde yetki), 8 Aralık. 9561fbb'deki 35/0 hâli git geçmişinde.
+196 sunucu sınaması · kaynak <db> · 2026-12-08
+
+══ T1 ══
+  önce: atamalar [{"m":4,"t":true,"v":true,"id":"atama-mxdp06px-b1r2","tamir":false},{"m":2,"t":false,"v":true,"id":"atama-mxdp0rdz-n60z","tamir":false}] · adım [{"tamam":false,"proses":"Üretim","verildi":true,"jsonAtama":0}] · aşama Üretim · stoğa false · sürüm 3 · kalan 0 · ustada 2 · stok Σ 21 · işçilik Σ 20 · açık rez 0.000000 · yan etki 5db9d1b2 · istek 0
+  çağrı: TAMAM {"iptal":true,"surum":4,"miktar":2,"proses":"Üretim","atamaId":"atama-mxdp0rdz-n60z","tamirMi":false,"uretimId":"uretim-mxdozfcf-pxzk","personelId":"zc-usta","adimTamamlandi":false,"emirTamamlandi":false}
+  sonra: atamalar [{"m":4,"t":true,"v":true,"id":"atama-mxdp06px-b1r2","tamir":false}] · adım [{"tamam":false,"proses":"Üretim","verildi":false,"jsonAtama":0}] · aşama Üretim · stoğa false · sürüm 4 · kalan 2 · ustada 0 · stok Σ 21 · işçilik Σ 20 · açık rez 0.000000 · yan etki 5db9d1b2 · istek 1
+  arşivde silinen atama: 1
+  ✓ atama silindi VE adım verilmedi — birlikte
+  ✓ kalan +2, ustadaki iş −2
+  ✓ stok, işçilik, rezervasyon, öteki tablolar değişmedi
+  ✓ istek defterinde 1 kayıt
+
+══ T2 ══
+  1. çağrı: TAMAM {"iptal":true,"surum":4,"miktar":2,"proses":"Üretim","atamaId":"atama-mxdp0rdz-n60z","tamirMi":false,"uretimId":"uretim-mxdozfcf-pxzk","personelId":"zc-usta","adimTamamlandi":false,"emirTamamlandi":false}
+  2. çağrı (aynı istek): TAMAM {"iptal":true,"surum":4,"miktar":2,"proses":"Üretim","tekrar":true,"atamaId":"atama-mxdp0rdz-n60z","tamirMi":false,"uretimId":"uretim-mxdozfcf-pxzk","personelId":"zc-usta","adimTamamlandi":false,"emirTamamlandi":false}
+  sonra: atamalar [{"m":4,"t":true,"v":true,"id":"atama-mxdp06px-b1r2","tamir":false}] · adım [{"tamam":false,"proses":"Üretim","verildi":false,"jsonAtama":0}] · aşama Üretim · stoğa false · sürüm 4 · kalan 2 · ustada 0 · stok Σ 21 · işçilik Σ 20 · açık rez 0.000000 · yan etki 5db9d1b2 · istek 1
+  ✓ aynı istek: ilk sonuç döndü (tekrar), hiçbir şey değişmedi (sürüm aynı)
+  3. çağrı (aynı istek, farklı içerik): RET KR151: KR151: Aynı istek kimliği farklı içerikle gönderildi — hiçbir kayıt değişmedi
+  ✓ aynı istek farklı içerik → KR151, değişiklik yok
+  4. çağrı (yeni istek, aynı atama): RET KR153: KR153: Bu iş sunucuda artık yok (başka cihazda iptal edilmiş ya da değişmiş olabilir) — hiçbir kayıt değişmedi; listeyi yenileyin
+  ✓ yeni istekle aynı atama → KR153 (zaten yok), değişiklik yok
+
+══ T3 ══
+  teslimli atama: RET KR154: KR154: Bu iş teslim alınmış — önce teslimi geri alın; hiçbir kayıt değişmedi
+  ✓ teslimli atama → KR154, değişiklik yok
+  olmayan atama: RET KR153: KR153: Bu iş sunucuda artık yok (başka cihazda iptal edilmiş ya da değişmiş olabilir) — hiçbir kayıt değişmedi; listeyi yenileyin
+  ✓ olmayan atama → KR153, değişiklik yok
+  bayat ekran (miktar 3): RET KR155: KR155: Bu iş başka bir cihazda değişmiş (sunucuda: 2 adet, olağan iş) — hiçbir kayıt değişmedi; listeyi yenileyip yeniden deneyin
+  ✓ bayat ekran (miktar 3) → KR155, değişiklik yok
+  bayat ekran (başka personel): RET KR155: KR155: Bu iş başka bir cihazda değişmiş (sunucuda: 2 adet, olağan iş) — hiçbir kayıt değişmedi; listeyi yenileyip yeniden deneyin
+  ✓ bayat ekran (başka personel) → KR155, değişiklik yok
+  başka emrin adımı: RET KR152: KR152: Emirde "Kesim" adımı yok — hiçbir kayıt değişmedi
+  ✓ başka emrin adımı → KR152, değişiklik yok
+  istek kimliği yok: RET 22023: İş verme iptali: istek kimliği yok — hiçbir kayıt değişmedi
+  ✓ istek kimliği yok → 22023, değişiklik yok
+
+══ T4 ══
+  stok yetkili (üretim kaydetme yok): RET 42501: Bu işlem için yetkiniz yok: bu işlem (gereken: üretim modüllerinden birinde kaydetme)
+  ✓ üretim yetkisiz → 42501, değişiklik yok
+  Yönetici, eski sürüm başlığı (kapı 1.744.247): RET AT001: AT001: Uygulama eski (1.744.186) — en az 1.744.247 gerekiyor; uygulamayı yenileyin
+  ✓ sürüm kapısı (AT001) → hiçbir şey değişmedi (atama silme de geri alındı)
+  Yönetici, güncel sürüm: TAMAM {"iptal":true,"surum":4,"miktar":2,"proses":"Üretim","atamaId":"atama-mxdp0rdz-n60z","tamirMi":false,"uretimId":"uretim-mxdozfcf-pxzk","personelId":"zc-usta","adimTamamlandi":false,"emirTamamlandi":false}
+  sonra: atamalar [{"m":4,"t":true,"v":true,"id":"atama-mxdp06px-b1r2","tamir":false}] · adım [{"tamam":false,"proses":"Üretim","verildi":false,"jsonAtama":0}] · aşama Üretim · stoğa false · sürüm 4 · kalan 2 · ustada 0 · stok Σ 21 · işçilik Σ 20 · açık rez 0.000000 · yan etki 5db9d1b2 · istek 1
+  ✓ Yönetici → iptal; istek defterinde kullanıcı
+
+══ T5 ══
+  emir güncellemesi reddedilir: RET KR999: KR999: sınama reddi
+  sonra: atamalar [{"m":4,"t":true,"v":true,"id":"atama-mxdp06px-b1r2","tamir":false},{"m":2,"t":false,"v":true,"id":"atama-mxdp0rdz-n60z","tamir":false}] · adım [{"tamam":false,"proses":"Üretim","verildi":true,"jsonAtama":0}] · aşama Üretim · stoğa false · sürüm 3 · kalan 0 · ustada 2 · stok Σ 21 · işçilik Σ 20 · açık rez 0.000000 · yan etki 5db9d1b2 · istek 0
+  ✓ emir reddedildi → atama DURUYOR, adım verildi, istek defteri boş (yarım kayıt yok)
+  atama silmesi reddedilir: RET KR999: KR999: sınama reddi
+  ✓ atama silmesi reddedildi → emir de değişmedi
+  ret kalktıktan sonra AYNI istek: TAMAM {"iptal":true,"surum":4,"miktar":2,"proses":"Üretim","atamaId":"atama-mxdp0rdz-n60z","tamirMi":false,"uretimId":"uretim-mxdozfcf-pxzk","personelId":"zc-usta","adimTamamlandi":false,"emirTamamlandi":false}
+  ✓ reddedilen istek deftere yazılmamıştı → aynı kimlikle yeniden gönderim işlenir
+
+══ T6 ══
+  (a) A işlemde (commit yok): TAMAM {"iptal":true,"surum":4,"miktar":2,"proses":"Üretim","atamaId":"atama-mxdp0rdz-n60z","tamirMi":false,"uretimId":"uretim-mxdozfcf-pxzk","personelId":"zc-usta","adimTamamlandi":false,"emirTamamlandi":false} · B 700 ms sonra bekliyor
+  (a) A commit → B: RET KR153: KR153: Bu iş sunucuda artık yok (başka cihazda iptal edilmiş ya da değişmiş olabilir) — hiçbir kayıt değişmedi; listeyi yenileyin
+  ✓ iki cihaz aynı iş: ikincisi bekledi, KR153 — tek iptal
+  (b) aynı istek iki oturum: A TAMAM {"iptal":true,"surum":4,"miktar":2,"proses":"Üretim","atamaId":"atama-mxdp0rdz-n60z","tamirMi":false,"uretimId":"uretim-mxdozfcf-pxzk","personelId":"zc-usta","adimTamamlandi":false,"emirTamamlandi":false} · B TAMAM {"iptal":true,"surum":4,"miktar":2,"proses":"Üretim","tekrar":true,"atamaId":"atama-mxdp0rdz-n60z","tamirMi":false,"uretimId":"uretim-mxdozfcf-pxzk","personelId":"zc-usta","adimTamamlandi":false,"emirTamamlandi":false}
+  ✓ aynı istek eşzamanlı: ikincisi ilk sonucu aldı, tek işlem
+  (c) iptal sırasında bayat PATCH (surum=3): 0 satır yazıldı · sonra: atamalar [{"m":4,"t":true,"v":true,"id":"atama-mxdp06px-b1r2","tamir":false}] · adım [{"tamam":false,"proses":"Üretim","verildi":false,"jsonAtama":0}] · aşama Üretim · stoğa false · sürüm 4 · kalan 2 · ustada 0 · stok Σ 21 · işçilik Σ 20 · açık rez 0.000000 · yan etki 5db9d1b2 · istek 1
+  ✓ bayat PATCH sürüm koşuluna takıldı (0 satır), iptal ezilmedi
+
+══ T7 ══
+  önce: atamalar [{"m":4,"t":true,"v":true,"id":"atama-mxdp06px-b1r2","tamir":false},{"m":2,"t":true,"v":true,"id":"atama-mxdp0rdz-n60z","tamir":false},{"m":1,"t":false,"v":true,"id":"atama-tamir-1","tamir":true}] · adım [{"tamam":false,"proses":"Üretim","verildi":true,"jsonAtama":0}] · aşama Üretim · stoğa false · sürüm 5 · kalan 0 · ustada 1 · stok Σ 23 · işçilik Σ 30 · açık rez 0.000000 · yan etki ae8d83c5 · istek 0
+  tamir işi iptali: TAMAM {"iptal":true,"surum":6,"miktar":1,"proses":"Üretim","atamaId":"atama-tamir-1","tamirMi":true,"uretimId":"uretim-mxdozfcf-pxzk","personelId":"zc-usta","adimTamamlandi":true,"emirTamamlandi":true}
+  sonra: atamalar [{"m":4,"t":true,"v":true,"id":"atama-mxdp06px-b1r2","tamir":false},{"m":2,"t":true,"v":true,"id":"atama-mxdp0rdz-n60z","tamir":false}] · adım [{"tamam":true,"proses":"Üretim","verildi":false,"jsonAtama":0}] · aşama Tamamlandı · stoğa true · sürüm 6 · kalan 0 · ustada 0 · stok Σ 23 · işçilik Σ 30 · açık rez 0.000000 · yan etki ae8d83c5 · istek 1
+  ✓ tamir iptali → adım ve emir tamamlandı
+  ✓ stok / işçilik / öteki tablolar değişmedi
+  teslimsiz iş varken tamir iptali: TAMAM {"iptal":true,"surum":4,"miktar":1,"proses":"Üretim","atamaId":"atama-tamir-2","tamirMi":true,"uretimId":"uretim-mxdozfcf-pxzk","personelId":"zc-usta","adimTamamlandi":false,"emirTamamlandi":false} · sonra: atamalar [{"m":4,"t":true,"v":true,"id":"atama-mxdp06px-b1r2","tamir":false},{"m":2,"t":false,"v":true,"id":"atama-mxdp0rdz-n60z","tamir":false}] · adım [{"tamam":false,"proses":"Üretim","verildi":false,"jsonAtama":0}] · aşama Üretim · stoğa false · sürüm 4 · kalan 0 · ustada 2 · stok Σ 21 · işçilik Σ 20 · açık rez 0.000000 · yan etki 5db9d1b2 · istek 1
+  ✓ teslimsiz atama varken emir tamamlanmadı
+  olağan işi tamir diye iptal (bayat tamir işareti): RET KR155: KR155: Bu iş başka bir cihazda değişmiş (sunucuda: 2 adet, olağan iş) — hiçbir kayıt değişmedi; listeyi yenileyip yeniden deneyin
+  ✓ tamir işareti uyuşmuyor → KR155
+
+══ T8 ══
+  JSON atama iptali: TAMAM {"iptal":true,"surum":5,"miktar":1,"proses":"Üretim","atamaId":"atama-json-1","tamirMi":false,"uretimId":"uretim-mxdozfcf-pxzk","personelId":"zc-usta","adimTamamlandi":false,"emirTamamlandi":false} · sonra: atamalar [{"m":4,"t":true,"v":true,"id":"atama-mxdp06px-b1r2","tamir":false},{"m":2,"t":false,"v":true,"id":"atama-mxdp0rdz-n60z","tamir":false}] · adım [{"tamam":false,"proses":"Üretim","verildi":false,"jsonAtama":0}] · aşama Üretim · stoğa false · sürüm 5 · kalan 0 · ustada 2 · stok Σ 21 · işçilik Σ 20 · açık rez 0.000000 · yan etki 5db9d1b2 · istek 1
+  ✓ JSON atama çıktı, tablo atamalarına dokunulmadı
+
+══ T10 ══
+  ÖNCE (196 yok, 292 iki istekli iptal sonrası bayat teslim yazması): TAMAM {"uretim_atamalari":{"silinen":0,"yazilan":1}} · atamalar [{"m":4,"t":true,"v":true,"id":"atama-mxdp06px-b1r2","tamir":false},{"m":2,"t":true,"v":true,"id":"atama-mxdp0rdz-n60z","tamir":false}] · adım [{"tamam":false,"proses":"Üretim","verildi":false,"jsonAtama":0}] · aşama Üretim · stoğa false · sürüm 4 · kalan 0 · ustada 0 · stok Σ 21 · işçilik Σ 20 · açık rez 0.000000 · yan etki 5db9d1b2 · istek 0
+  ✓ ÖNCE: iptal edilen atama teslimli olarak GERİ YAZILDI, adım verilmedi (kayık — ölçüldü)
+  SONRA (196): RET KR156: KR156: Bu iş başka bir cihazda iptal edilmiş — yeniden yazılamaz; hiçbir kayıt değişmedi. Listeyi yenileyin (satır: atama-mxdp0rdz-n60z) · atamalar [{"m":4,"t":true,"v":true,"id":"atama-mxdp06px-b1r2","tamir":false}] · adım [{"tamam":false,"proses":"Üretim","verildi":false,"jsonAtama":0}] · aşama Üretim · stoğa false · sürüm 4 · kalan 2 · ustada 0 · stok Σ 21 · işçilik Σ 20 · açık rez 0.000000 · yan etki 5db9d1b2 · istek 1
+  ✓ SONRA: bayat yazma KR156, atama geri gelmedi, hiçbir şey değişmedi
+  var olan atamanın güncellenmesi: TAMAM {"uretim_atamalari":{"silinen":0,"yazilan":1}}
+  ✓ var olan atamanın güncellenmesi engellenmedi (yalnız ekleme denetlenir)
+  ✓ yeni kimlikle iş verme engellenmedi
+
+══ T11 ══
+  (a) Ayşe üretim kaydetme VAR, iptal: TAMAM {"iptal":true,"surum":4,"miktar":2,"proses":"Üretim","atamaId":"atama-mxdp0rdz-n60z","tamirMi":false,"uretimId":"uretim-mxdozfcf-pxzk","personelId":"zc-usta","adimTamamlandi":false,"emirTamamlandi":false}
+  (b) Ayşe aynı istek, yetkili: TAMAM {"iptal":true,"surum":4,"miktar":2,"proses":"Üretim","tekrar":true,"atamaId":"atama-mxdp0rdz-n60z","tamirMi":false,"uretimId":"uretim-mxdozfcf-pxzk","personelId":"zc-usta","adimTamamlandi":false,"emirTamamlandi":false}
+  iptal sonrası: atamalar [{"m":4,"t":true,"v":true,"id":"atama-mxdp06px-b1r2","tamir":false}] · adım [{"tamam":false,"proses":"Üretim","verildi":false,"jsonAtama":0}] · aşama Üretim · stoğa false · sürüm 4 · kalan 2 · ustada 0 · stok Σ 21 · işçilik Σ 20 · açık rez 0.000000 · yan etki 5db9d1b2 · istek 1
+  Ayşe'nin üretim kaydetme yetkisi KALDIRILDI
+  (c) Ayşe aynı istek, yetkisiz: RET 42501: Bu işlem için yetkiniz yok: bu yeniden gönderim reddedildi. İLK gönderim iptali YAPMIŞTI; bu yeniden gönderimde hiçbir kayıt değişmedi — listeyi yenileyin
+  (d) Ali (Yönetici, başka kullanıcı) aynı istek: RET KR157: KR157: Bu istek kimliği başka bir kullanıcıya ait — hiçbir kayıt değişmedi
+  (e) tanımsız hesap (yetkisiz) aynı istek: RET 42501: Bu işlem için yetkiniz yok: bu işlem (gereken: üretim modüllerinden birinde kaydetme)
+  sonra: atamalar [{"m":4,"t":true,"v":true,"id":"atama-mxdp06px-b1r2","tamir":false}] · adım [{"tamam":false,"proses":"Üretim","verildi":false,"jsonAtama":0}] · aşama Üretim · stoğa false · sürüm 4 · kalan 2 · ustada 0 · stok Σ 21 · işçilik Σ 20 · açık rez 0.000000 · yan etki 5db9d1b2 · istek 1
+  ✓ yetkili kullanıcı: iptal + aynı isteğin yeniden gönderimi ilk sonucu döndürür (davranış korunur)
+  ✓ yetkisi kaldırılan kullanıcının yeniden gönderimi → 42501, önceki sonuç DÖNMEZ, ileti ilk gönderimin yapıldığını söyler
+  ✓ başka (yetkili) kullanıcı aynı istek kimliğiyle → KR157, önceki sonuç DÖNMEZ
+  ✓ başka yetkisiz hesap → olağan 42501 (önceki gönderimden söz etmez)
+  ✓ (c)–(e) hiçbir kaydı değiştirmedi; defterde tek satır
+
+══ T9 ══
+  olağan geri alma sonrası: işlev false · defter true · koruma tetikleyicisi true · atama sayısı 1 · adım verildiMi false
+  ✓ olağan geri alma: işlev kalktı, koruma ve defter KALDI, veri yerinde
+  geri almadan sonra bayat teslim yazması: RET KR156
+  ✓ geri almadan sonra da iptal edilmiş atama geri yazılamıyor (KR156)
+  ✓ geri almadan sonra 292 yolu (yeni iş verme + alt_yaz ile silme) engellenmedi
+  koruma kaldırıldıktan sonra: defter false · tetikleyici false · bayat teslim yazması YAZILDI · atamalar [{"m":4,"t":true,"v":true,"id":"atama-mxdp06px-b1r2","tamir":false},{"m":2,"t":true,"v":true,"id":"atama-mxdp0rdz-n60z","tamir":false}] · adım [{"tamam":false,"proses":"Üretim","verildi":false,"jsonAtama":0}] · aşama Üretim · stoğa false · sürüm 4 · kalan 0 · ustada 0 · stok Σ 21 · işçilik Σ 20 · açık rez 0.000000 · yan etki 5db9d1b2 · istek 0
+  ✓ RİSK ölçüldü: koruma kalkınca iptal edilmiş atama teslimli olarak geri yazılıyor, adım 'verilmedi' (kayık)
+  yeniden kurulum: tamam
+
+SONUÇ: 40 geçti · 0 kaldı
