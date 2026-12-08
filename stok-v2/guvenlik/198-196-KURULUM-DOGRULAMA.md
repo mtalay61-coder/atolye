@@ -214,3 +214,51 @@ kullanıcının "devre dışı" kararı. Kimliksiz satırlar ayrıca konuşulur.
   kalan test kayıtlarının temizliği dahil değil." Tanımlar ayrı mesajla tamamlandı: renk **1010 - Beyaz**, proses **Kesim**, personel
   `<PERSONEL>` (Kesim prosesinde; ad maskeli). Cihaz C2 (Chrome · bilgisayar, K-A, 1.744.293).
 - **Yürütme kuralı:** adım adım; her adımın sonucu (ekran iletisi + 197 / 198f) görülmeden sonrakine geçilmez. Fark olduğu gibi yazılır.
+
+### 11.1 Canlı sonuçlar (8 Aralık 2026, UTC; cihaz C2, K-A)
+
+Maskeler: emir `<TEST-EMİR-2>`, sipariş `<TEST-SİPARİŞ-2>`, 4 çiftlik atama ATAMA-4, 2 çiftlik atama ATAMA-2, personel `<PERSONEL>`,
+kullanıcı K-A. Ham kimlikler depoda yok. Sorgular: 197 (`197-kabul-testi-salt-okur.sql`, emir no + `Kesim` konarak; yerel kopya
+sha256 `5b627eca3d0f7690eb5593845c54eebc541fea822962e3a886ce7c0bf17f6cc1`, depoya konmadı çünkü emir no içerir) ve `198f`.
+
+| Adım | Ekran / ileti | 197 | 198f | Planlama › Kesim |
+|---|---|---|---|---|
+| Ö | — | — | kart 0 | — |
+| 1–4 | kartlar, MNL-261208001 +10, reçete Kesim 1 m (onaylı, ücret yok) | — | hammadde 10, mamul 40: 0 / 41: 0 | — |
+| 5–7 | sipariş 3 / 3, emir 6, rezervasyon | aşama Planlandı | rez 6 / 0 | — |
+| 8 İşi Ver 6 | — | ATAMA 6 verildi | — | — |
+| 9 teslim 4 (T2) | — | aşama Kesim; ATAMA-4 teslimli + ATAMA-2 (2, ustada); ÜRT-261208001; rez 6 / 6 | hammadde 4; mamul 2 / 2; ÜRT-…001 hammadde −6 | Bekleyen 0 |
+| 10 teslim 2 (A0) | — | Tamamlandı, stoğa true, sürüm 4; açık iş 0, teslim 6; ÜRT-…002 | hammadde **4**; mamul 3 / 3; ÜRT-…002 yalnız mamul (hammadde satırı yok) | Bekleyen 0 |
+| 11 A1 ATAMA-2 teslimi geri al | ileti **görülmedi** | aşama Kesim, stoğa false, sürüm 5; adım verildi true / tamamlandı false; ATAMA-2 verildi true, teslim false; kalan 0, açık iş 2, teslim 4; ÜRT-…002 iptal; rez 6 / 6; günlükte geri alma satırı **yok** (sorgu emir no geçen satırları süzüyor; yazılmadı mı, metinde no mu yok — ayırt edilmedi) | hammadde 4; mamul 2 / 2; fiş 3 (iptal 1); hareket 6 (iptal 2) | Bekleyen 0; ayrıca açık iş satırı görünmedi |
+| 12 A2 İş vermeyi iptal et › Vazgeç | onay penceresi (aşağıda); iş kartta duruyor | A1 ile **birebir aynı** (sürüm 5; defter / arşiv satırı yok) | (Vazgeç stoğa dokunmaz; alınmadı) | — |
+| 13 A3 aynı › Evet | ileti görüntüsü alınamadı | adım verildi **false**; yalnız ATAMA-4; basit kalan **2**, açık iş 0, teslim 4; istek defteri 1 (`is_verme_iptal`, ATAMA-2, 2, K-A) ve silinen arşivi 1 (ATAMA-2, 2, verildi true, teslim false) **aynı saniye** 11:46:57; günlük 11:46:56 "İş verme iptal edildi: … Kesim · 2 adet · `<PERSONEL>` · sonuç tamam"; fiş ve rez A1 ile aynı; sürüm 6 | A1 ile **birebir aynı** (hammadde 4, mamul 2 / 2, fiş 3 / iptal 1, hareket 6 / iptal 2, rez 6 / 6) | Bekleyen **1 iş**: emir, 40: 1 · 41: 1, **2 çift**, "/ 6 · kısmi" (sunucu 2 = ekran 2) |
+| K2-1 ATAMA-4 teslimi geri al | "\"Kesim\" için 4 adetlik teslim alma işlemi geri alındı — hammadde ve işçilik geri alındı · rezervasyon payları serbest bırakıldı" | ÜRT-…001 iptal; ATAMA-4 verildi true, teslim false; kalan 2, açık iş 4, teslim 0; rez tüketilen 0, açık 6; defter / arşiv yeni satır yok; sürüm 7 | hammadde **10**; mamul 0 / 0; ÜRT-…001 tüm satırları iptal (hammadde −6 dahil); fiş 3 (iptal 2); hareket 6 (iptal 5); rez 6 / 0 | — |
+| K2-2 Üretimi sil › Evet, Sil | "Üretim siparişi silindi — bağlı satış kalemi yeniden planlanabilir" | (emir yok) | emir 0, rezervasyon 0; hammadde 10, mamul 0 / 0; sipariş kalemi 2 | — |
+| K2-3 sipariş › Sil › Evet, Sil | onay: "Bu siparişin fiş girişi yok. Silmek istediğinize emin misiniz? (Çöp Kutusu'ndan geri alınabilir)" | — | sipariş kalemi 0; ÇÖP 1 (siparis · Satış `<TEST-SİPARİŞ-2>`); hammadde 10, mamul 0 / 0; fiş 3 (MNL geçerli, 2 ÜRT iptal) | — |
+
+**A2 / A3 onay penceresi (metin; personel maskeli):** "İş vermeyi iptal etmek istediğinize emin misiniz? Personel: `<PERSONEL>` ·
+Proses: Kesim · Miktar: 2 adet (40: 1, 41: 1) · Kaldırılacak malzeme kaydı: bu işe kayıtlı malzeme yok · Önceki kısmi teslimde stoktan
+düşülmüş malzeme (Test Kabul 293 Hammadde · Standart) bu iptalle stoğa geri DÖNMEZ. · Stok ve cari değişmez. Atama silinir; 2 adet
+yeniden dağıtılabilir."
+
+**Kabul ölçütü (197 §6): A1 = A2 = A3 — TUTTU.** Hammadde 4, rezervasyon 6 / 6, mamul 2 / 2, ÜRT fişleri (001 geçerli, 002 iptal) üç
+aşamada aynı. A3'te değişen yalnız atama (silindi, arşivde), adım bayrağı, kalan (2; Planlama ekranı da 2), istek defteri, arşiv ve
+günlük. İstek defteri ile arşiv satırı aynı saniyede (tek işlemle uyumlu).
+
+**K2 kapanış son bakiyesi (beklenenle aynı):** hammadde 10, mamul 0 / 0, rezervasyon 0, emir 0, sipariş kalemi 0, sipariş çöpte.
+
+**Kalan test kayıtları (temizlik bu onaya dahil değil; ayrı karar):** "Test Kabul 293" ve "Test Kabul 293 Hammadde" kartları,
+MNL-261208001 açılış fişi (geçerli, +10), iki iptal ÜRT fişi, TEST müşteri carisi, çöpteki sipariş, ATAMA-2 arşiv satırı, istek defteri
+satırı, günlük satırları.
+
+**Olduğu gibi kaydedilen notlar (kabul ölçütünü etkilemez):**
+- **N1 (D-İ1 kanıtı):** K2-1 iletisi "hammadde ve işçilik geri alındı" dedi; hammadde gerçekten döndü (6 m) ama ücretsiz işçilikte geri
+  alınacak işçilik yoktu. İleti, neyin geri alındığına bakmadan aynı metni gösteriyor. A1 iletisi görülmedi (yerel provada aynı metin).
+- **N2:** A1'de (teslim geri alma) günlükte emir numaralı satır çıkmadı.
+- **N3:** A3'ten sonra adım bayrağı verildiMi false oldu; K2-1'de ATAMA-4 teslimsiz açık iş (4) olarak döndüğü hâlde bayrak false kaldı.
+  Yerel taslakta K2-1 için bu alanın beklentisi yazılmamıştı; kusur diye sınıflanmadı, açık not. Emir K2-2'de silindi.
+- **N4:** günlük satırı 11:46:56, sunucu satırları 11:46:57 (saniyeye yuvarlı gösterim; sıra çıkarılmadı).
+- **N5 (AÇIK-M1 ile ilgili):** onay penceresi personeldeki 2 m'yi miktarıyla göstermiyor; ayrı açık iş olarak duruyor.
+
+**Bu sonuç ne değildir:** üretime dönüş kararı değil; "canlı tamamlandı / tam güvenli" değil (B2 açık). Ayrı onay/karar bekleyenler:
+üretime dönüş, AÇIK-İ1 kabulü, AÇIK-M1, D-İ1, G3, kalan test kayıtlarının temizliği. Ambalaj (#93) bekliyor.
