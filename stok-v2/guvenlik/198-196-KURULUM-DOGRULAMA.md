@@ -4,8 +4,9 @@
 > çalıştırmadı, sorguları kullanıcı Supabase SQL Editor'de çalıştırdı.
 > - **196 KURULU** (güncel hâl, sha256 `dcd62b44…31cf8`; §7). **`surum.json` 1.744.293** (PR #409, `main` 2d9db9f; §8). **Kapı 1.744.293** (§9).
 > - **I3 düzeltmesinin canlı kabulü TAMAMLANDI:** kabul ölçütü tuttu (A1 = A2 = A3; §11.1), K2 kapanışı başlangıç stoklarına döndü.
-> - **I3'ün kapanması öteki eksiklerin kabulü DEĞİLDİR.** Üretime dönüş kullanıcının açık kararıdır; kullanım sınırları §12'de.
-> - **ONAYLI DEĞİL / bekleyen:** üretime dönüş; AÇIK-İ1 kabul kararı; kalan test kayıtlarının temizliği; AÇIK-M1, D-İ1, D-N3, G3.
+> - **I3'ün kapanması öteki eksiklerin kabulü DEĞİLDİR.** **Sınırlı kullanıma dönüş ONAYLANDI** (8 Aralık; yalnız kontrol edilmiş 293
+>   cihazları, §12 kullanım sınırları altında; §12.1).
+> - **ONAYLI DEĞİL / bekleyen:** sınırsız kullanım (dar yetkili kullanıcılar, C3 / C5 kontrolsüz); AÇIK-İ1 kabul kararı; kalan test kayıtlarının temizliği; AÇIK-M1, D-İ1, D-N3, G3.
 >   B2 açık. "Canlı tamamlandı / tam güvenli" denmez.
 > - Aşağıdaki bölümler yazıldıkları andaki durumu anlatır (ör. §7 "surum.json … ONAYLI DEĞİL"); güncel durum bu kutudur.
 >
@@ -328,4 +329,15 @@ dokunmuyor; kalan ekranda doğru görünüyor (§11.1). N3'te fazla iş dağıt�
    stok / fiş / cari ekranından ne olduğu doğrulanır.
 
 **Karar:** üretime dönüş kullanıcının açık kararıdır; bu rapor onu vermez. Yeni geliştirme başlatılmadı (AÇIK-M1, B2, D-İ1, D-N3 ayrı iş).
+
+### 12.1 Sınırlı kullanıma dönüş onayı (8 Aralık 2026)
+
+- **Onay (kullanıcı, aynen):** "Rapordaki koşulları uygulayarak, kontrol edilmiş 293 cihazlarıyla sınırlı kullanıma dönüşü onaylıyorum.
+  Diğer açık eksikler kabul edilmiş sayılmasın."
+- **Kapsam:** kontrol edilmiş 293 cihazları (§8.1: C1, C2, C4), §12'deki dört koşul altında: personeldeki malzeme için ayrı miktar / iade
+  defteri, B2 bitmeden dar yetkili kullanıcı yok, ilk gerçek işlemlerde stok / cari kontrolü, yanıltıcı iletiye dayanıp yeniden kayıt yok.
+- **Kapsam dışı (ayrı onay):** C3 / C5'in kullanımı (önce sürüm + Kayıt Durumu kontrolü), dar yetkili kullanıcı açmak, yeni geliştirme
+  (AÇIK-M1, B2, D-İ1, D-N3), canlı SQL, test kayıtlarının temizliği.
+- **Kabul edilmeyenler:** AÇIK-M1, B2, D-İ1, D-N3, AÇIK-İ1, G3, N2 açık kalıyor. Bu onay onları kabul etmek değildir.
+- Claude canlıda hiçbir işlem yapmadı; bu onay yalnız kayda geçirildi.
 
