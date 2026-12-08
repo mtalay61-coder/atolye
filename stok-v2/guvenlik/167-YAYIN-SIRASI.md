@@ -1,5 +1,6 @@
-# 167 — Yayın sırası, aday ve geri dönüş numaraları (4 Aralık; yirminci düzen 7 Aralık)
+# 167 — Yayın sırası, aday ve geri dönüş numaraları (4 Aralık; yirmi birinci düzen 8 Aralık)
 
+Durum (8 Aralık): Yayında istemci **1.744.283** (main `b7a992a`, `surum.json` PR #407; HTML sha256 `2f6017e59af6b2b277d38c9de67c84bd3ce462be105fba62d61413de536f95f3`). Aşağıdaki 6 Aralık satırı kayıt içindir.
 Durum (6 Aralık): Yayında istemci **1.744.186** (#400; main `6b59fc4`, `surum.json` PR #402), sunucu Paket R **17** (163, 174, 178, 179, 180
 KURULMADI; `min_istemci_surum` canlıda değiştirilmedi).
 Tablodaki öteki numaralar yayınlanmadı / kurulmadı.
@@ -18,7 +19,35 @@ Ek iki koşul (koddan):
   okunur (salt okur: `select veri from public.surum;`, alan `veri.surum`); kayıt geri dönüş numarasından yüksekse geri dönüş etkisiz kalır.
 - Döngü koruması: aynı sürüme bir sekmede bir kez geçilir (`sessionStorage`). Geri dönüş yeni numara olduğu için bu korumaya takılmaz.
 
-## Tablo (yayın sırasıyla) — 7 Aralık, yirminci düzen (GEÇERLİ)
+## Tablo — 8 Aralık, yirmi birinci düzen (GEÇERLİ)
+
+Yirmi birinci düzen (8 Aralık, I3 / 196 — `197-I3-196-INCELEME-GECIS.md`): 283 canlıda. İş verme iptali tek sunucu işlemine taşındı
+(SQL 196 + istemci). **Yeni aday 1.744.293** (sha256 `0b4f4f3f68808c498acebda0ba7b7fa1efe43ae3961f2f8ca13044aba38a091e`), kendi geri
+dönüşü **1.744.294** (283 HTML'inden; fark yalnız sürüm satırları, 11 satır; sha256
+`5895c658623a32c1910acca989707570b12dcadd1bfa22082a6696e12341e631`). 292 derlendi, hiç yayınlanmadı → terk. 293 eski ambalaj (285 / 286)
+ve derin (287–291) numaralarından büyük olduğu için: **ambalaj 295 / 296, derin 297–302** (283 kodu için yeni 297); **285–292 terk**
+(290 ve 292 derlenmişti, dalda duruyor; ötekiler hiç derlenmedi). Eşikler: 0a 186 ve 4a 283 KALIR; **5a = 1.744.293 isteğe bağlı, ayrı
+karar** (283 cihazlarının iki istekli iptal yolunu kapatır). 294 > 293 olduğundan kapı 293'e çekilmiş olsa da geri dönüş AT001'e takılmaz.
+
+| Sıra | İş | Aday | Kendi geri dönüşü | Geri dönüşün kodu | Sunucu | Geri dönüş sırası |
+|---|---|---|---|---|---|---|
+| 0–4 | (yirminci düzendeki gibi; 4 = 283 yayında) | 283 | 284 | 221 | — | aşağıdaki yirminci düzen tablosu |
+| **5** | **İş verme iptali tek sunucu işlemi (I3)** | **1.744.293** | **1.744.294** (283 kodu) | 1.744.283 | **196 ÖNCE** (`196-is-verme-iptal-uygula.sql`); 293 196 olmadan iş verme iptalini DURDURUR | `surum.json` → 294 → cihazlar 294'te (181) → SONRA `196-is-verme-iptal-geri-al.sql` (KR156 + `uis_istek` KALIR) |
+| 6 | Ambalaj | 1.744.295 | 1.744.296 | 1.744.293 | belirlenecek | belirlenecek |
+
+| Derin numara | Kod | Ne zaman |
+|---|---|---|
+| 1.744.297 | 283 kodu | 295 (ambalaj) yayınlandıktan sonra 196 istemcisini geri almak (294 artık küçük) |
+| 1.744.298 | 221 kodu | 293 / 295 yayınlandıktan sonra dört bölüm kapanışını geri almak (284 artık küçük; 178 kuruluysa ÖNCE 178 geri al) |
+| 1.744.299 | 219 kodu | plan kaydını geri almak (174 geri al) |
+| 1.744.300 | 217 kodu | Proses Planlamayı geri almak |
+| 1.744.301 | 186 kodu | #401'i geri almak (290'ın yerine; gerektiğinde 186 HTML'inden derlenir) |
+| 1.744.302 | 124 kodu | #400'ün TAM geri dönüşü |
+
+`test/birim-surum-sirasi.js` bu düzeni denetler (769 zincir adımı, 0 kaldı). Aşağıdaki yirminci düzen metninde geçen 285–291 numaraları
+artık KULLANILMAZ.
+
+## Tablo (yayın sırasıyla) — 7 Aralık, yirminci düzen (GEÇERSİZ, yirmi birinci düzenle değişti; kayıt için)
 
 Yirminci düzen (7 Aralık, 274 incelemesi — `test/inceleme/CLAUDE-DORT-KULLANICI-DOGRULAMA.md` §10, `185` §12): işlem tanıma
 (078 `fisParmakIzi`) kalıcı iş kimliklerini (cari, ürün, varyant, kasa / banka hesabı, sipariş, kalem, atama) `uid()` / UUID biçimi

@@ -801,6 +801,7 @@ async function bas(s, x, y) {
   else await s.mouse.click(x, y);
 }
 async function i3(db, ad, ikinciTik, sec = {}) {
+  if (process.env.PAKET196) p196(db);   // geri dönüş istemcisi (283 kodu) 196 kuruluyken / olağan geri almadan sonra
   const d = yeniDurum(); const a = await ac(db, d); const s = a.sayfa; const no = await emirNo(db);
   if (sec.cihaz) { await cihazOykunle(s, sec.cihaz); yaz(`  cihaz öykünmesi: ${sec.cihaz} ${JSON.stringify(CIHAZ[sec.cihaz])}, dokunmatik`); }
   const istek = []; const pencere = [];
@@ -938,7 +939,11 @@ async function i3y(db, ad, sec = {}) {
 // Her adımda ölçülen (196 sunucu sınamasıyla aynı): atamalar, adım işaretleri, aşama / stoğa, sürüm, kalan (adet − olağan atama), ustadaki iş
 // (zc-usta, verilmiş + teslimsiz), stok hareketi toplamı, işçilik (zc-usta cari), açık rezervasyon (planlama ihtiyacı), üretim fişi durumu.
 const P196 = path.join(__dirname, "../../stok-v2/guvenlik/196-is-verme-iptal-uygula.sql");
-const p196 = (db) => { if (process.env.PAKET196) { psql(db, ["-v", "ON_ERROR_STOP=1", "-q", "-f", P196]); yaz("  sunucu paketi 196 kuruldu"); } else yaz("  sunucu paketi 196 YOK"); };
+// GERIAL196=1: kurulumdan hemen sonra OLAĞAN geri dönüş dosyası da çalışır (işlev kalkar, KR156 + istek defteri kalır) — geri dönüş
+// istemcisinin (1.744.294 = 283 kodu) bu durumda çalıştığını ölçmek için.
+const G196 = path.join(__dirname, "../../stok-v2/guvenlik/196-is-verme-iptal-geri-al.sql");
+const p196 = (db) => { if (process.env.PAKET196) { psql(db, ["-v", "ON_ERROR_STOP=1", "-q", "-f", P196]); yaz("  sunucu paketi 196 kuruldu");
+  if (process.env.GERIAL196) { psql(db, ["-v", "ON_ERROR_STOP=1", "-q", "-f", G196]); yaz("  196 OLAĞAN GERİ ALMA çalıştı (işlev kalktı; KR156 + uis_istek kaldı)"); } } else yaz("  sunucu paketi 196 YOK"); };
 const N_OLCU = `with u as (select * from public.uretim order by siparis_no limit 1), a as (select x.* from public.uretim_atamalari x, u where x.uretim_id = u.id)
 select (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'm', miktar, 'v', verildi_mi, 't', tamamlandi_mi, 'tamir', tamir_mi) order by id), '[]') from a) atamalar,
   (select jsonb_agg(jsonb_build_object('v', e -> 'verildiMi', 't', e -> 'tamamlandiMi')) from u, jsonb_array_elements(u.proses_ilerleme) e) adim,
@@ -981,6 +986,46 @@ const nEkran = async (s, db, no) => { await uretimKartiAc(s, no).catch(() => {})
 const nSonuc = async (db, ad, adim) => { const r = (await q(db, `select count(*)::int n from public.uretim_atamalari where id = '${KISMI}'`))[0].n;
   const v = (await q(db, "select (proses_ilerleme -> 0 ->> 'verildiMi') v from public.uretim order by siparis_no limit 1"))[0].v;
   SONUC.push([ad, adim, `kısmi atama ${r ? "DURUYOR" : "yok"} · adım verildiMi ${v} · ${r && v === "false" ? "KAYIK (yarım)" : (!r && v === "true" ? "KAYIK (atamasız verildi)" : "tutarlı")}`]); };
+
+// KP — CANLI KABUL TESTİNİN YEREL PROVASI (8 Aralık; kullanıcı: "teslimi geri alma → atamanın korunması → açık onayla iş vermeyi iptal →
+// kalan iş ve Planlama ekranının sunucuyla eşleşmesi"). Her adımda sunucu ölçümü + Proses Planlama sekmesinde bu emrin satırı
+// (data-proses-kalan / data-proses-acik-is) okunur; ekran ile sunucu AYNI sayıyı göstermeli.
+async function kpPlanlama(s, no, proses = "Üretim") {
+  await s.getByRole("button", { name: "Planlama", exact: true }).first().click().catch(() => {}); await s.waitForTimeout(700);
+  await s.locator('[data-planlama-alt="proses"]:visible').first().click().catch(() => {}); await s.waitForTimeout(500);
+  await s.locator(`[data-proses-sekme="${proses}"]:visible`).first().click().catch(() => {}); await s.waitForTimeout(700);
+  return s.evaluate((no) => {
+    const gor = (e) => e.getBoundingClientRect().width > 0;
+    const satir = [...document.querySelectorAll(`[data-bekleyen-is="${no}"], [data-planlanan-is="${no}"]`)].filter(gor)[0];
+    if (!satir) return `Proses Planlama (Üretim): emir ${no} listede YOK (kalan 0 → kuyrukta değil)`;
+    const k = satir.querySelector("[data-proses-kalan]"), a = satir.querySelector("[data-proses-acik-is]");
+    return `Proses Planlama (Üretim): emir ${no} kalan ${k ? k.getAttribute("data-proses-kalan") : "?"} · açık iş ${a ? a.getAttribute("data-proses-acik-is") : 0}${satir.querySelector("[data-proses-kesin-degil]") ? " · KESİN DEĞİL" : ""}`;
+  }, String(no));
+}
+async function kpKabul(db, ad) {
+  p196(db);
+  const d = yeniDurum(); const a = await ac(db, d); const s = a.sayfa; const no = await emirNo(db); const istek = []; nIstek(s, istek);
+  yaz(`  0 başlangıç (S4, iki atama teslimli): ${await nOlc(db)}`);
+  yaz(`    ${await kpPlanlama(s, no)}`);
+  await teslimGeriAlKismi(s, no);
+  const kalanAtama = (await q(db, `select count(*)::int n from public.uretim_atamalari where id = '${KISMI}'`))[0].n;
+  yaz(`  1 teslimi geri al: ${await nOlc(db)}`);
+  yaz(`    atama korunuyor mu: ${kalanAtama ? "EVET (atama sunucuda, teslimsiz)" : "HAYIR — atama silindi"} · iletisi: ${kisa(await iletiler(s), 400)}`);
+  yaz(`    ${await kpPlanlama(s, no)}`);
+  istek.length = 0; await iletiSifirla(s);
+  await uretimKartiAc(s, no);
+  const ac1 = await iptalAc(s);
+  const panel = ac1 === "onay açık" ? kisa(await s.locator(`[data-is-verme-iptal-onay="${KISMI}"]`).innerText(), 400).replace(/\s+/g, " ") : "-";
+  yaz(`  2 iş vermeyi iptal et: ${ac1} · panel: "${panel}" → ${await iptalEvet(s)}`);
+  await s.waitForTimeout(6000);
+  yaz(`    ileti: ${kisa(await iletiler(s), 400)}`); istek.forEach((x) => yaz(`    istek: ${x}`));
+  yaz(`  3 sonra sunucu: ${await nOlc(db)}`);
+  yaz(`    ${await kpPlanlama(s, no)}`);
+  yaz(`    ${await nEkran(s, db, no)}`);
+  yaz(`    günlük: ${await nGunluk(db)}`);
+  await nSonuc(db, ad, "kabul provası: teslim geri al → iptal → Planlama");
+  await a.tarayici.close(); await a.k.kapat();
+}
 
 // N1–N5: tek cihaz, iptal yazmasına müdahale. sec.mud: [{tip}] iptal isteğine (292: alt_yaz, 293: is_verme_iptal) · sec.kapat: müdahaleden 3 s sonra
 // tarayıcı kapanır, kalıcı depolar yeni açılışa geri konur (gerçek cihazda IndexedDB + localStorage kalır).
@@ -1140,6 +1185,7 @@ const SENARYO = {
   N8A: () => bozulma("N8A", "s4", async (db) => nKilit(db, "N8A", false)),
   N8B: () => bozulma("N8B", "s4", async (db) => nKilit(db, "N8B", true)),
   N9: () => bozulma("N9", "s3", async (db) => nYetkisiz(db, "N9")),
+  KP: () => bozulma("KP", "s4", async (db) => kpKabul(db, "KP")),
   // (a) PLAN GERİ ALMA, teslimsiz: emir silinir; bölünen kalem birleşir, bağ boşalır, rezervasyon kalkar.
   A1: () => bozulma("A1", "s1", async (db) => {
     const d = yeniDurum(); const a = await ac(db, d); const no = await emirNo(db);

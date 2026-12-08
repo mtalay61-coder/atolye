@@ -1,5 +1,5 @@
 -- 196 KORUMA KALDIR — İPTAL EDİLMİŞ ATAMA KORUMASINI (KR156) ve istek defterini kaldırır. AYRI KARAR; olağan geri alma bunu YAPMAZ.
--- Önce 196-is-verme-iptal-geri-al.sql çalışmış olmalı (işlev kalkmış, cihazlar 1.744.292'de).
+-- Önce 196-is-verme-iptal-geri-al.sql çalışmış olmalı (işlev kalkmış, cihazlar 1.744.294'te = 283 kodu).
 --
 -- RİSK (ölçüldü — 196 T9 / T10): koruma kalkınca, iptal edilmiş atamayı fiş defteri DIŞINDAN (alt_yaz, bekleyen kayıt, eski yazma yolu)
 -- yeniden ekleyen bir cihaz atamayı TESLİMLİ olarak geri yazar; emrin adımı "verilmedi" kalır (kayık), iş hem "dağıtılacak" hem "teslim

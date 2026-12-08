@@ -70,7 +70,7 @@ N5A'da uygulama günlüğü eksik; iz sunucu defterinde duruyor ve olağan geri 
 ### 2.4 Geri dönüş
 
 - **Olağan geri dönüş = `196-is-verme-iptal-geri-al.sql`:** yalnız işlevi (`is_verme_iptal`, `uis_adim_atamalari`) kaldırır. **KR156 tetikleyicisi
-  ve `uis_istek` defteri KALIR.** Sıra: önce istemci 292'ye, sonra bu dosya.
+  ve `uis_istek` defteri KALIR.** Sıra: önce istemci geri dönüşe, sonra bu dosya. (8 Aralık: geri dönüş istemcisi 292 değil **1.744.294 = 283 kodu**; 292 hiç yayınlanmadı, terk — `197-I3-196-INCELEME-GECIS.md` §4.)
   - T9: geri almadan sonra işlev yok, defter ve tetikleyici var, veri yerinde; bayat teslim yazması yine KR156; 292 yolu (yeni iş verme +
     `alt_yaz` ile silme) engellenmedi.
   - 292'nin kendi iptal ettiği atamalar deftere girmez → onlar için koruma yok (292'deki bayat cihaz riski sürer).

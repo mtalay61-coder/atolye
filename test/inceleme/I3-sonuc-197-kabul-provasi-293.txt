@@ -1,0 +1,23 @@
+# 197 kabul provası (yerel PG + Chromium) — istemci 1.744.293 + SQL 196. Komut: PAKET196=1 ... claude-i3-atama-kaybi.js KP (8 Aralık)
+# Emir 10001 ve kimlikler YEREL zincir veritabanınındır (canlı değil). Bu senaryoda denetim sayacı yok: gözlem kaydıdır, 'geçti' sayılmaz.
+zincir-dort-bolum · istemci 1.744.293 · şablon pk247c180 · R 18 · teslim kapısı açık değil (TESLIM_KAPISI=1: yalnız fiş defteri yolu)
+
+══ KP ══
+  sunucu paketi 196 kuruldu
+  0 başlangıç (S4, iki atama teslimli): atamalar [{"m":4,"t":true,"v":true,"id":"atama-mxdp06px-b1r2","tamir":false},{"m":2,"t":true,"v":true,"id":"atama-mxdp0rdz-n60z","tamir":false}] · adım [{"t":true,"v":true}] · aşama Tamamlandı · stoğa true · sürüm 4 · kalan 0 · ustada 0 · stok Σ 23 · işçilik Σ 30 · açık rez 0 · ÜRT fiş 2 geçerli / 0 iptal
+    Proses Planlama (Üretim): emir 10001 listede YOK (kalan 0 → kuyrukta değil)
+  1 teslimi geri al: atamalar [{"m":4,"t":true,"v":true,"id":"atama-mxdp06px-b1r2","tamir":false},{"m":2,"t":false,"v":true,"id":"atama-mxdp0rdz-n60z","tamir":false}] · adım [{"t":false,"v":true}] · aşama Üretim · stoğa false · sürüm 5 · kalan 0 · ustada 2 · stok Σ 21 · işçilik Σ 20 · açık rez 0 · ÜRT fiş 1 geçerli / 1 iptal
+    atama korunuyor mu: EVET (atama sunucuda, teslimsiz) · iletisi: "Üretim" için 2 adetlik teslim alma işlemi geri alındı — hammadde ve işçilik geri alındı
+    Proses Planlama (Üretim): emir 10001 listede YOK (kalan 0 → kuyrukta değil)
+  2 iş vermeyi iptal et: onay açık · panel: "İş vermeyi iptal etmek istediğinize emin misiniz? Personel: ZC Usta · Proses: Üretim Miktar: 2 adet (40: 2) Kaldırılacak malzeme kaydı: bu işe kayıtlı malzeme yok Önceki kısmi teslimde stoktan düşülmüş malzeme (ZC Deri · Siyah) bu iptalle stoğa geri DÖNMEZ. Stok ve cari değişmez. Atama silinir; 2 adet yeniden dağıtılabilir. Vazgeç Evet, iş vermeyi iptal et" → Evet basıldı
+    ileti: "Üretim" için 2 adetlik iş verme iptal edildi (ZC Usta) — sunucuda tek işlemde yapıldı
+    istek: 05:41:38.070 POST rpc/is_verme_iptal {"p":{"istek":"ivi-mxe9ulqq-hnwe","uretimId":"uretim-mxdozfcf-pxzk","proses":"Üretim","atamaId":"atama-mxdp0rdz-n60z","once":{"miktar":2,"personelId":"zc-usta","tamirMi":false},"istemci":{"surum":"1.744.293"}}}
+  3 sonra sunucu: atamalar [{"m":4,"t":true,"v":true,"id":"atama-mxdp06px-b1r2","tamir":false}] · adım [{"t":false,"v":false}] · aşama Üretim · stoğa false · sürüm 6 · kalan 2 · ustada 0 · stok Σ 21 · işçilik Σ 20 · açık rez 0 · ÜRT fiş 1 geçerli / 1 iptal
+    Proses Planlama (Üretim): emir 10001 kalan 2 · açık iş 0
+    ekranda iş: iptal düğmesi 0 · teslim formu 0 · sunucu istek defterinde iptal 1 [{"kullanici":"ali@atolye.local","zaman_utc":"05:41:38","atama_id":"atama-mxdp0rdz-n60z","uretim_id":"uretim-mxdozfcf-pxzk","miktar":"2"}] · arşivde atama silmesi 1
+    günlük: [{"e":"İş verme iptal edildi: 10001 · Üretim · 2 adet · ZC Usta","atama":"atama-mxdp0rdz-n60z","sonuc":"tamam","kod":null}]
+
+══ ÖZET ══
+  KP   │ kabul provası: teslim geri al → iptal → Planlama     │ kısmi atama yok · adım verildiMi false · tutarlı
+
+SONUÇ: 0 denetim geçti · 0 kaldı · 0 ölçülemedi (geçti sayılmadı)
