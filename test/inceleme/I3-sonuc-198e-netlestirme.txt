@@ -1,0 +1,230 @@
+198e netleştirme · 2026-12-08T10:57 UTC · senaryolar N
+
+══ N: ücretsiz senaryo, her aşamada ham kanıt · k198e_n
+  ✓ Depo › Stok › "Ürün Ekle" · Ad "TEST Kabul 293 Hammadde" · Birim metre · Renk kullanımı "Renksiz" · "Bu üründe beden/ölçü yok" işaretli · "Matris Oluştur" · "Kaydet"  → "İşçilik gider kartları açılıp proseslere bağlandı (Finans › Gelir / Gider) ‖ Ürün ve matris kaydedildi ‖ Test Kabul 293 Hammadde: barkod oluşturuldu — stok no 0001"
+  ✓ Depo › Stok › "Stok Girişi" · Ürün "TEST Kabul 293 Hammadde" · Renk "Standart" (renksiz kartta tek seçenek) · Miktar 10 · "Kaydet"  → "Stok girişi kaydedildi — fiş: MNL-261208001"
+  ✓ Depo › Ürün Stok › "Ürün Ekle" · Ad "TEST Kabul 293" · Birim çift · Renk ara "Siyah" → "1055 - Siyah" (yerel; canlıda mevcut bir renk) · Bedenler 40, 41 · "Matris Oluştur" · "Kaydet"  → "Test Kabul 293: barkod oluşturuldu — stok no 0002"
+  ✓ Depo › Ürün Stok › "Test Kabul 293" kartı › "Reçete" sekmesi · Proses "Üretim" · "Hammadde ara…" → "Test Kabul 293 Hammadde" · Miktar 1 (Tüm Bedenler) · "Reçeteye Ekle" · "İşçilik (₺/adet):" BOŞ · "Reçeteyi onayla"  → "1 reçete satırı "Üretim" prosesine eklendi ‖ Test Kabul 293: reçete onaylandı"
+  ✓ Finans › Cari › "Cari Ekle" · Unvan "TEST Kabul 293 Müşteri" · Tip Müşteri · "Kaydet"  → "Cari eklendi"
+  ✓ Siparişler › Sipariş › "Yeni Sipariş" · Müşteri ara "Kabul 293" → seç · Ürün ara "Kabul 293" → "Test Kabul 293" · Renk "1055 - Siyah" · Miktar 40: 3, 41: 3 · Birim Fiyat 0 · "Ekle" · "Siparişi Kaydet"  → "2 kalem eklendi ‖ Başka cihazdan güncellendi: Stok ‖ Sipariş oluşturuldu"
+  ✓ Siparişler › Sipariş › SAT-9002 satırı (tam ekran) › "Tedarik Planlama" · satır Tip "Üretilecek" · beden kutuları 40: 3, 41: 3 · "Onayla"  → "10001 üretim siparişi oluşturuldu"
+  ▸ KANIT T0 planlama sonrası
+(atama yok)
+fiş MNL-261208001 · Giriş · iptal false | HAM 10
+depo stk_stok: HAM 10 · MAM 40 0 · MAM 41 0
+rezervasyon srez-mxel6i9w-p1w6 · miktar 6 · tüketilen 0 · açık 6 · emir 10001
+(rez_tuketim_iz satırı yok)
+    ekran (sipariş kartı › Hammadde İhtiyacı): Test Kabul 293 Hammadde ⏎ Kalan ihtiyaç: 6 metre (planlanan 6 · yapılan iş 0 · verilmemiş iş 6) ⏎ Stok: 10 ⏎ Bu siparişe ayrılmış: 6 ⏎ Durum: Stokta var
+    Proses Planlama: emir 10001 kalan 6 · açık iş 0
+  İşi Ver: kutular 40 kalan 3 · 41 kalan 3 · Verilen hammadde kutusu (yer tutucu 6) = BOŞ → "6 adet (40:3, 41:3) ZC Usta'a verildi"
+  ▸ KANIT T1 İşi Ver 6
+atama atama-mxel6zlf-sk4i · miktar 6 · verildi true · teslim false · bedenler {"40": 3, "41": 3}
+      ek.verilenHammaddeler: stok-mxel5bee-aq1o|Standart|Standart → verilen 6 / beklenen 6 metre
+      ek.dusulenHammaddeler: YOK · ek.hammaddeDusuldu: YOK
+fiş MNL-261208001 · Giriş · iptal false | HAM 10
+depo stk_stok: HAM 10 · MAM 40 0 · MAM 41 0
+rezervasyon srez-mxel6i9w-p1w6 · miktar 6 · tüketilen 0 · açık 6 · emir 10001
+(rez_tuketim_iz satırı yok)
+    ekran (sipariş kartı › Hammadde İhtiyacı): Test Kabul 293 Hammadde ⏎ Kalan ihtiyaç: 6 metre (planlanan 6 · yapılan iş 0 · açık işte elle verilen 6) ⏎ Stok: 10 ⏎ Bu siparişe ayrılmış: 6 ⏎ Durum: Stokta var
+    Proses Planlama: emir 10001 listede YOK (kalan 0)
+  teslim 4: form "Teslim Al · 6 adet verilmişti" · SAĞLAM kutuları önceden 3/3 → 2/2 · "Teslim Al" → "ÜRT-261208001 · 6 adetlik atama teslim alındı (Test Kabul 293 Hammadde -6 metre [elle verilen 6]) — bu kısım mamul stoğa eklendi — 2 çift ustada kaldı; aynı ustada açık iş olarak duruyor, sonra teslim alınabilir. — rezervasyon kapandı: 10001"
+  ▸ KANIT T2 teslim 4
+atama atama-mxel6zlf-sk4i · miktar 4 · verildi true · teslim true · bedenler {"40": 2, "41": 2}
+      ek.verilenHammaddeler: stok-mxel5bee-aq1o|Standart|Standart → verilen 6 / beklenen 6 metre
+      ek.dusulenHammaddeler: YOK · ek.hammaddeDusuldu: YOK
+    atama atama-mxel7g4z-zf00 · miktar 2 · verildi true · teslim false · bedenler {"40": 1, "41": 1}
+      ek.verilenHammaddeler: null
+      ek.dusulenHammaddeler: ["stok-mxel5bee-aq1o|Standart|Standart"] · ek.hammaddeDusuldu: true
+fiş MNL-261208001 · Giriş · iptal false | HAM 10
+    fiş ÜRT-261208001 · Üretim · iptal false | HAM -6, MAM 41 2 rez→sip-mxel6bbv-hmys, MAM 40 2 rez→sip-mxel6bbv-hmys
+depo stk_stok: HAM 4 · MAM 40 2 · MAM 41 2
+rezervasyon srez-mxel6i9w-p1w6 · miktar 6 · tüketilen 6.000000 · açık 0.000000 · emir 10001
+rez_tuketim_iz fiş ÜRT-261208001 · kes · artış 6.000000 · önce 0 → sonra 6.000000 · geri alındı false
+    ekran (sipariş kartı › Hammadde İhtiyacı): Test Kabul 293 Hammadde ⏎ Kalan ihtiyaç: 0 metre (planlanan 6 · yapılan iş 4) ⏎ Gerçekleşen tüketim: 6 (kalan ihtiyaçtan düşülmez) ⏎ Stok: 4 ⏎ Rezervasyon yok ⏎ Durum: Stokta var
+    Proses Planlama: emir 10001 listede YOK (kalan 0)
+  teslim 2: form "Teslim Al · 2 adet verilmişti" · SAĞLAM kutuları önceden 1/1 → 1/1 · "Teslim Al" → "ÜRT-261208002 · 10001 tüm prosesler tamamlandı — mamul stoğa eklendi"
+  ▸ KANIT A0 teslim 2
+atama atama-mxel6zlf-sk4i · miktar 4 · verildi true · teslim true · bedenler {"40": 2, "41": 2}
+      ek.verilenHammaddeler: stok-mxel5bee-aq1o|Standart|Standart → verilen 6 / beklenen 6 metre
+      ek.dusulenHammaddeler: YOK · ek.hammaddeDusuldu: YOK
+    atama atama-mxel7g4z-zf00 · miktar 2 · verildi true · teslim true · bedenler {"40": 1, "41": 1}
+      ek.verilenHammaddeler: null
+      ek.dusulenHammaddeler: ["stok-mxel5bee-aq1o|Standart|Standart"] · ek.hammaddeDusuldu: true
+fiş MNL-261208001 · Giriş · iptal false | HAM 10
+    fiş ÜRT-261208001 · Üretim · iptal false | HAM -6, MAM 41 2 rez→sip-mxel6bbv-hmys, MAM 40 2 rez→sip-mxel6bbv-hmys
+    fiş ÜRT-261208002 · Üretim · iptal false | MAM 40 1 rez→sip-mxel6bbv-hmys, MAM 41 1 rez→sip-mxel6bbv-hmys
+depo stk_stok: HAM 4 · MAM 40 3 · MAM 41 3
+rezervasyon srez-mxel6i9w-p1w6 · miktar 6 · tüketilen 6.000000 · açık 0.000000 · emir 10001
+rez_tuketim_iz fiş ÜRT-261208001 · kes · artış 6.000000 · önce 0 → sonra 6.000000 · geri alındı false
+    ekran (sipariş kartı › Hammadde İhtiyacı): Test Kabul 293 Hammadde ⏎ Kalan ihtiyaç: 0 metre (planlanan 6 · yapılan iş 6) ⏎ Gerçekleşen tüketim: 6 (kalan ihtiyaçtan düşülmez) ⏎ Stok: 4 ⏎ Rezervasyon yok ⏎ Durum: Stokta var
+    Proses Planlama: emir 10001 listede YOK (kalan 0)
+  A1 teslimi geri al (atama-mxel7g4z-zf00): teslim satırındaki "Teslimi geri al" düğmesi [data-teslim-geri-al] → ""Üretim" için 2 adetlik teslim alma işlemi geri alındı — hammadde ve işçilik geri alındı"
+  ▸ KANIT A1 teslim geri alındı
+atama atama-mxel6zlf-sk4i · miktar 4 · verildi true · teslim true · bedenler {"40": 2, "41": 2}
+      ek.verilenHammaddeler: stok-mxel5bee-aq1o|Standart|Standart → verilen 6 / beklenen 6 metre
+      ek.dusulenHammaddeler: YOK · ek.hammaddeDusuldu: YOK
+    atama atama-mxel7g4z-zf00 · miktar 2 · verildi true · teslim false · bedenler {"40": 1, "41": 1}
+      ek.verilenHammaddeler: null
+      ek.dusulenHammaddeler: ["stok-mxel5bee-aq1o|Standart|Standart"] · ek.hammaddeDusuldu: true
+fiş MNL-261208001 · Giriş · iptal false | HAM 10
+    fiş ÜRT-261208001 · Üretim · iptal false | HAM -6, MAM 41 2 rez→sip-mxel6bbv-hmys, MAM 40 2 rez→sip-mxel6bbv-hmys
+    fiş ÜRT-261208002 · Üretim · iptal true | MAM 40 1 (iptal) rez→sip-mxel6bbv-hmys, MAM 41 1 (iptal) rez→sip-mxel6bbv-hmys
+depo stk_stok: HAM 4 · MAM 40 2 · MAM 41 2
+rezervasyon srez-mxel6i9w-p1w6 · miktar 6 · tüketilen 6.000000 · açık 0.000000 · emir 10001
+rez_tuketim_iz fiş ÜRT-261208001 · kes · artış 6.000000 · önce 0 → sonra 6.000000 · geri alındı false
+    ekran (sipariş kartı › Hammadde İhtiyacı): Test Kabul 293 Hammadde ⏎ Kalan ihtiyaç: 0 metre (planlanan 6 · yapılan iş 4) ⏎ Gerçekleşen tüketim: 6 (kalan ihtiyaçtan düşülmez) ⏎ Stok: 4 ⏎ Rezervasyon yok ⏎ Durum: Stokta var
+    Proses Planlama: emir 10001 listede YOK (kalan 0)
+  A2 panel: onay açık · "İş vermeyi iptal etmek istediğinize emin misiniz? Personel: ZC Usta · Proses: Üretim Miktar: 2 adet (40: 1, 41: 1) Kaldırılacak malzeme kaydı: bu işe kayıtlı malzeme yok Önceki kısmi teslimde stoktan düşülmüş malzeme (Test Kabul 293 Hammadde · Standart) bu iptalle stoğa geri DÖNMEZ. Stok ve cari değişmez. Atama silinir; 2 adet yeniden dağıtılabilir. Vazgeç Evet, iş vermeyi iptal et"
+  A3 Evet → ""Üretim" için 2 adetlik iş verme iptal edildi (ZC Usta) — sunucuda tek işlemde yapıldı"
+  ▸ KANIT A3 iş verme iptal edildi
+atama atama-mxel6zlf-sk4i · miktar 4 · verildi true · teslim true · bedenler {"40": 2, "41": 2}
+      ek.verilenHammaddeler: stok-mxel5bee-aq1o|Standart|Standart → verilen 6 / beklenen 6 metre
+      ek.dusulenHammaddeler: YOK · ek.hammaddeDusuldu: YOK
+    ARŞİV (silinen atama) atama-mxel7g4z-zf00 · miktar 2 · verildi true · teslim false
+      ek.verilenHammaddeler: null
+      ek.dusulenHammaddeler: ["stok-mxel5bee-aq1o|Standart|Standart"]
+fiş MNL-261208001 · Giriş · iptal false | HAM 10
+    fiş ÜRT-261208001 · Üretim · iptal false | HAM -6, MAM 41 2 rez→sip-mxel6bbv-hmys, MAM 40 2 rez→sip-mxel6bbv-hmys
+    fiş ÜRT-261208002 · Üretim · iptal true | MAM 40 1 (iptal) rez→sip-mxel6bbv-hmys, MAM 41 1 (iptal) rez→sip-mxel6bbv-hmys
+depo stk_stok: HAM 4 · MAM 40 2 · MAM 41 2
+rezervasyon srez-mxel6i9w-p1w6 · miktar 6 · tüketilen 6.000000 · açık 0.000000 · emir 10001
+rez_tuketim_iz fiş ÜRT-261208001 · kes · artış 6.000000 · önce 0 → sonra 6.000000 · geri alındı false
+    ekran (sipariş kartı › Hammadde İhtiyacı): Test Kabul 293 Hammadde ⏎ Kalan ihtiyaç: 2 metre (planlanan 6 · yapılan iş 4 · verilmemiş iş 2) ⏎ Gerçekleşen tüketim: 6 (kalan ihtiyaçtan düşülmez) ⏎ Stok: 4 ⏎ Serbest stoktan pay: 2 ⏎ Rezervasyon yok ⏎ Durum: Stokta var
+    Proses Planlama: emir 10001 kalan 2 · açık iş 0
+  A3 anlık görüntüsü: k198e_n_a3
+
+══ ÖZET
+SONUÇ: 0 geçti · 0 kaldı
+198e netleştirme · 2026-12-08T11:01 UTC · senaryolar K0,K1a,K1b,K2
+
+══ K0: olduğu gibi bırak · k198e_k0
+  ── K0 son bakiyeler (A3 hâli): 15/15 ✓
+    son: {"ham":4,"m40":2,"m41":2,"rez":"6/6","emir":"Üretim stoğa false","kalan":2,"acikIs":0,"siparis":"Bekliyor karşılanan 0","copSiparis":0,"personelCari":"0 satır Σ 0","urt":"1 geçerli / 1 iptal","fissizHareket":0,"eksiStok":0,"yetimRez":0,"acikIsTum":0,"s175":"temiz (15 sınıf)","gece":"temiz"}
+
+══ K1a: kalan 2 çifti yeniden ver + teslim al (Verilen hammadde 0) · k198e_k1a · emir 10001
+  1 İşi Ver: kutular 40 kalan 1 · 41 kalan 1 · Verilen hammadde kutusu (yer tutucu 2) = 0 → "2 adet (40:1, 41:1) ZC Usta'a verildi"
+  ▸ KANIT K1a İşi Ver sonrası
+atama atama-mxel6zlf-sk4i · miktar 4 · verildi true · teslim true · bedenler {"40": 2, "41": 2}
+      ek.verilenHammaddeler: stok-mxel5bee-aq1o|Standart|Standart → verilen 6 / beklenen 6 metre
+      ek.dusulenHammaddeler: YOK · ek.hammaddeDusuldu: YOK
+    atama atama-mxel9z29-7txt · miktar 2 · verildi true · teslim false · bedenler {"40": 1, "41": 1}
+      ek.verilenHammaddeler: stok-mxel5bee-aq1o|Standart|Standart → verilen 0 / beklenen 2 metre
+      ek.dusulenHammaddeler: YOK · ek.hammaddeDusuldu: YOK
+    ARŞİV (silinen atama) atama-mxel7g4z-zf00 · miktar 2 · verildi true · teslim false
+      ek.verilenHammaddeler: null
+      ek.dusulenHammaddeler: ["stok-mxel5bee-aq1o|Standart|Standart"]
+fiş MNL-261208001 · Giriş · iptal false | HAM 10
+    fiş ÜRT-261208001 · Üretim · iptal false | HAM -6, MAM 41 2 rez→sip-mxel6bbv-hmys, MAM 40 2 rez→sip-mxel6bbv-hmys
+    fiş ÜRT-261208002 · Üretim · iptal true | MAM 40 1 (iptal) rez→sip-mxel6bbv-hmys, MAM 41 1 (iptal) rez→sip-mxel6bbv-hmys
+depo stk_stok: HAM 4 · MAM 40 2 · MAM 41 2
+rezervasyon srez-mxel6i9w-p1w6 · miktar 6 · tüketilen 6.000000 · açık 0.000000 · emir 10001
+rez_tuketim_iz fiş ÜRT-261208001 · kes · artış 6.000000 · önce 0 → sonra 6.000000 · geri alındı false
+  2 Teslim: form "Teslim Al · 2 adet verilmişti" · SAĞLAM kutuları önceden 1/1 → 1/1 · "Teslim Al" → "ÜRT-261208003 · 10001 tüm prosesler tamamlandı — mamul stoğa eklendi"
+  ▸ KANIT K1a teslim sonrası
+atama atama-mxel6zlf-sk4i · miktar 4 · verildi true · teslim true · bedenler {"40": 2, "41": 2}
+      ek.verilenHammaddeler: stok-mxel5bee-aq1o|Standart|Standart → verilen 6 / beklenen 6 metre
+      ek.dusulenHammaddeler: YOK · ek.hammaddeDusuldu: YOK
+    atama atama-mxel9z29-7txt · miktar 2 · verildi true · teslim true · bedenler {"40": 1, "41": 1}
+      ek.verilenHammaddeler: stok-mxel5bee-aq1o|Standart|Standart → verilen 0 / beklenen 2 metre
+      ek.dusulenHammaddeler: YOK · ek.hammaddeDusuldu: YOK
+    ARŞİV (silinen atama) atama-mxel7g4z-zf00 · miktar 2 · verildi true · teslim false
+      ek.verilenHammaddeler: null
+      ek.dusulenHammaddeler: ["stok-mxel5bee-aq1o|Standart|Standart"]
+fiş MNL-261208001 · Giriş · iptal false | HAM 10
+    fiş ÜRT-261208001 · Üretim · iptal false | HAM -6, MAM 41 2 rez→sip-mxel6bbv-hmys, MAM 40 2 rez→sip-mxel6bbv-hmys
+    fiş ÜRT-261208002 · Üretim · iptal true | MAM 40 1 (iptal) rez→sip-mxel6bbv-hmys, MAM 41 1 (iptal) rez→sip-mxel6bbv-hmys
+    fiş ÜRT-261208003 · Üretim · iptal false | MAM 40 1 rez→sip-mxel6bbv-hmys, MAM 41 1 rez→sip-mxel6bbv-hmys
+depo stk_stok: HAM 4 · MAM 40 3 · MAM 41 3
+rezervasyon srez-mxel6i9w-p1w6 · miktar 6 · tüketilen 6.000000 · açık 0.000000 · emir 10001
+rez_tuketim_iz fiş ÜRT-261208001 · kes · artış 6.000000 · önce 0 → sonra 6.000000 · geri alındı false
+    Proses Planlama: emir 10001 listede YOK (kalan 0)
+  ── K1a son bakiyeler: 15/15 ✓
+    son: {"ham":4,"m40":3,"m41":3,"rez":"6/6","emir":"Tamamlandı stoğa true","kalan":0,"acikIs":0,"siparis":"Bekliyor karşılanan 0","copSiparis":0,"personelCari":"0 satır Σ 0","urt":"2 geçerli / 1 iptal","fissizHareket":0,"eksiStok":0,"yetimRez":0,"acikIsTum":0,"s175":"temiz (15 sınıf)","gece":"temiz"}
+
+══ K1b: kalan 2 çifti yeniden ver + teslim al (Verilen hammadde BOŞ) · k198e_k1b · emir 10001
+  1 İşi Ver: kutular 40 kalan 1 · 41 kalan 1 · Verilen hammadde kutusu (yer tutucu 2) = BOŞ → "2 adet (40:1, 41:1) ZC Usta'a verildi"
+  ▸ KANIT K1b İşi Ver sonrası
+atama atama-mxel6zlf-sk4i · miktar 4 · verildi true · teslim true · bedenler {"40": 2, "41": 2}
+      ek.verilenHammaddeler: stok-mxel5bee-aq1o|Standart|Standart → verilen 6 / beklenen 6 metre
+      ek.dusulenHammaddeler: YOK · ek.hammaddeDusuldu: YOK
+    atama atama-mxelawpb-9q95 · miktar 2 · verildi true · teslim false · bedenler {"40": 1, "41": 1}
+      ek.verilenHammaddeler: stok-mxel5bee-aq1o|Standart|Standart → verilen 2 / beklenen 2 metre
+      ek.dusulenHammaddeler: YOK · ek.hammaddeDusuldu: YOK
+    ARŞİV (silinen atama) atama-mxel7g4z-zf00 · miktar 2 · verildi true · teslim false
+      ek.verilenHammaddeler: null
+      ek.dusulenHammaddeler: ["stok-mxel5bee-aq1o|Standart|Standart"]
+fiş MNL-261208001 · Giriş · iptal false | HAM 10
+    fiş ÜRT-261208001 · Üretim · iptal false | HAM -6, MAM 41 2 rez→sip-mxel6bbv-hmys, MAM 40 2 rez→sip-mxel6bbv-hmys
+    fiş ÜRT-261208002 · Üretim · iptal true | MAM 40 1 (iptal) rez→sip-mxel6bbv-hmys, MAM 41 1 (iptal) rez→sip-mxel6bbv-hmys
+depo stk_stok: HAM 4 · MAM 40 2 · MAM 41 2
+rezervasyon srez-mxel6i9w-p1w6 · miktar 6 · tüketilen 6.000000 · açık 0.000000 · emir 10001
+rez_tuketim_iz fiş ÜRT-261208001 · kes · artış 6.000000 · önce 0 → sonra 6.000000 · geri alındı false
+  2 Teslim: form "Teslim Al · 2 adet verilmişti" · SAĞLAM kutuları önceden 1/1 → 1/1 · "Teslim Al" → "ÜRT-261208003 · 10001 tüm prosesler tamamlandı — mamul stoğa eklendi — ⚠ rezervasyon dışı tüketim: Test Kabul 293 Hammadde 2 metre. Başka siparişlerin rezervesi etkilenmiş olabilir."
+  ▸ KANIT K1b teslim sonrası
+atama atama-mxel6zlf-sk4i · miktar 4 · verildi true · teslim true · bedenler {"40": 2, "41": 2}
+      ek.verilenHammaddeler: stok-mxel5bee-aq1o|Standart|Standart → verilen 6 / beklenen 6 metre
+      ek.dusulenHammaddeler: YOK · ek.hammaddeDusuldu: YOK
+    atama atama-mxelawpb-9q95 · miktar 2 · verildi true · teslim true · bedenler {"40": 1, "41": 1}
+      ek.verilenHammaddeler: stok-mxel5bee-aq1o|Standart|Standart → verilen 2 / beklenen 2 metre
+      ek.dusulenHammaddeler: YOK · ek.hammaddeDusuldu: YOK
+    ARŞİV (silinen atama) atama-mxel7g4z-zf00 · miktar 2 · verildi true · teslim false
+      ek.verilenHammaddeler: null
+      ek.dusulenHammaddeler: ["stok-mxel5bee-aq1o|Standart|Standart"]
+fiş MNL-261208001 · Giriş · iptal false | HAM 10
+    fiş ÜRT-261208001 · Üretim · iptal false | HAM -6, MAM 41 2 rez→sip-mxel6bbv-hmys, MAM 40 2 rez→sip-mxel6bbv-hmys
+    fiş ÜRT-261208002 · Üretim · iptal true | MAM 40 1 (iptal) rez→sip-mxel6bbv-hmys, MAM 41 1 (iptal) rez→sip-mxel6bbv-hmys
+    fiş ÜRT-261208003 · Üretim · iptal false | MAM 40 1 rez→sip-mxel6bbv-hmys, MAM 41 1 rez→sip-mxel6bbv-hmys, HAM -2
+depo stk_stok: HAM 2 · MAM 40 3 · MAM 41 3
+rezervasyon srez-mxel6i9w-p1w6 · miktar 6 · tüketilen 6.000000 · açık 0.000000 · emir 10001
+rez_tuketim_iz fiş ÜRT-261208001 · kes · artış 6.000000 · önce 0 → sonra 6.000000 · geri alındı false
+    Proses Planlama: emir 10001 listede YOK (kalan 0)
+  ── K1b son bakiyeler: 15/15 ✓
+    son: {"ham":2,"m40":3,"m41":3,"rez":"6/6","emir":"Tamamlandı stoğa true","kalan":0,"acikIs":0,"siparis":"Bekliyor karşılanan 0","copSiparis":0,"personelCari":"0 satır Σ 0","urt":"2 geçerli / 1 iptal","fissizHareket":0,"eksiStok":0,"yetimRez":0,"acikIsTum":0,"s175":"temiz (15 sınıf)","gece":"temiz"}
+
+══ K2: geri alma yolu · k198e_k2 · emir 10001 · sipariş SAT-9002
+  1 4 çiftin teslimini geri al (atama-mxel6zlf-sk4i): teslim satırındaki "Teslimi geri al" düğmesi [data-teslim-geri-al] → ""Üretim" için 4 adetlik teslim alma işlemi geri alındı — hammadde ve işçilik geri alındı · rezervasyon payları serbest bırakıldı"
+  ▸ KANIT K2-1 teslim geri alındı
+atama atama-mxel6zlf-sk4i · miktar 4 · verildi true · teslim false · bedenler {"40": 2, "41": 2}
+      ek.verilenHammaddeler: stok-mxel5bee-aq1o|Standart|Standart → verilen 6 / beklenen 6 metre
+      ek.dusulenHammaddeler: YOK · ek.hammaddeDusuldu: YOK
+    ARŞİV (silinen atama) atama-mxel7g4z-zf00 · miktar 2 · verildi true · teslim false
+      ek.verilenHammaddeler: null
+      ek.dusulenHammaddeler: ["stok-mxel5bee-aq1o|Standart|Standart"]
+fiş MNL-261208001 · Giriş · iptal false | HAM 10
+    fiş ÜRT-261208001 · Üretim · iptal true | HAM -6 (iptal), MAM 41 2 (iptal) rez→sip-mxel6bbv-hmys, MAM 40 2 (iptal) rez→sip-mxel6bbv-hmys
+    fiş ÜRT-261208002 · Üretim · iptal true | MAM 40 1 (iptal) rez→sip-mxel6bbv-hmys, MAM 41 1 (iptal) rez→sip-mxel6bbv-hmys
+depo stk_stok: HAM 10 · MAM 40 0 · MAM 41 0
+rezervasyon srez-mxel6i9w-p1w6 · miktar 6 · tüketilen 0.000000 · açık 6.000000 · emir 10001
+rez_tuketim_iz fiş ÜRT-261208001 · kes · artış 6.000000 · önce 0 → sonra 6.000000 · geri alındı true
+    rez_tuketim_iz fiş ÜRT-261208001 · iptal · artış -6.000000 · önce 6.000000 → sonra 0.000000 · geri alındı false
+  ── K2-1 4 çiftin teslimi geri alındı: 15/15 ✓
+    son: {"ham":10,"m40":0,"m41":0,"rez":"6/0","emir":"Üretim stoğa false","kalan":2,"acikIs":4,"siparis":"Bekliyor karşılanan 0","copSiparis":0,"personelCari":"0 satır Σ 0","urt":"0 geçerli / 2 iptal","fissizHareket":0,"eksiStok":0,"yetimRez":0,"acikIsTum":4,"s175":"temiz (15 sınıf)","gece":"temiz"}
+  2 Üretimi sil: sağ tık › "Üretimi sil": true · panel "Bu üretim siparişini silmek istediğinize emin misiniz? Evet, Sil Vazgeç" · basılan "Evet, Sil" → "Üretim siparişi silindi — bağlı satış kalemi yeniden planlanabilir"
+  ▸ KANIT K2-2 üretim silindi
+ARŞİV (silinen atama) atama-mxel7g4z-zf00 · miktar 2 · verildi true · teslim false
+      ek.verilenHammaddeler: null
+      ek.dusulenHammaddeler: ["stok-mxel5bee-aq1o|Standart|Standart"]
+    ARŞİV (silinen atama) atama-mxel6zlf-sk4i · miktar 4 · verildi true · teslim false
+      ek.verilenHammaddeler: {"stok-mxel5bee-aq1o|Standart|Standart": {"ad": "Test Kabul 293 Hammadde", "renk": "Standart", "beden": "Standart", "birim": "metre", "urunId": "stok-mxel5bee-aq1o", "verilen": 6, "beklenen": 6}}
+      ek.dusulenHammaddeler: YOK
+fiş MNL-261208001 · Giriş · iptal false | HAM 10
+    fiş ÜRT-261208001 · Üretim · iptal true | HAM -6 (iptal), MAM 41 2 (iptal) rez→sip-mxel6bbv-hmys, MAM 40 2 (iptal) rez→sip-mxel6bbv-hmys
+    fiş ÜRT-261208002 · Üretim · iptal true | MAM 40 1 (iptal) rez→sip-mxel6bbv-hmys, MAM 41 1 (iptal) rez→sip-mxel6bbv-hmys
+depo stk_stok: HAM 10 · MAM 40 0 · MAM 41 0
+(rezervasyon yok)
+rez_tuketim_iz fiş ÜRT-261208001 · kes · artış 6.000000 · önce 0 → sonra 6.000000 · geri alındı true
+    rez_tuketim_iz fiş ÜRT-261208001 · iptal · artış -6.000000 · önce 6.000000 → sonra 0.000000 · geri alındı false
+  ── K2-2 üretim silindi: 15/15 ✓
+    son: {"ham":10,"m40":0,"m41":0,"rez":"yok","emir":"yok","kalan":0,"acikIs":0,"siparis":"Bekliyor karşılanan 0","copSiparis":0,"personelCari":"0 satır Σ 0","urt":"0 geçerli / 2 iptal","fissizHareket":0,"eksiStok":0,"yetimRez":0,"acikIsTum":0,"s175":"temiz (15 sınıf)","gece":"temiz"}
+  3 Siparişi sil: sipariş tam ekran › üst şerit sağ tık (menü: duzenle, odeme, sil) › "Sil" · onay: sil: Bu siparişin fiş girişi yok. Silmek istediğinize emin misiniz? (Çöp Kutusu'ndan geri alınabilir) Evet, Sil Vazgeç · basılan "Evet, Sil" → "SAT-9002 silindi — Tanımlar > Çöp Kutusu'ndan geri alınabilir"
+  ── K2-3 sipariş silindi: 14/14 ✓
+    son: {"ham":10,"m40":0,"m41":0,"rez":"yok","emir":"yok","kalan":0,"acikIs":0,"siparis":"yok","copSiparis":1,"personelCari":"0 satır Σ 0","urt":"0 geçerli / 2 iptal","fissizHareket":0,"eksiStok":0,"yetimRez":0,"acikIsTum":0,"s175":"temiz (15 sınıf)","gece":"temiz"}
+
+══ ÖZET
+  K0 · K0 son bakiyeler (A3 hâli) · ✓ 15/15
+  K1a · K1a son bakiyeler · ✓ 15/15
+  K1b · K1b son bakiyeler · ✓ 15/15
+  K2 · K2-1 4 çiftin teslimi geri alındı · ✓ 15/15
+  K2 · K2-2 üretim silindi · ✓ 15/15
+  K2 · K2-3 sipariş silindi · ✓ 14/14
+SONUÇ: 89 geçti · 0 kaldı

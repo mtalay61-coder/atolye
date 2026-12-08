@@ -195,3 +195,172 @@ Yerel A3 sonundaki sunucu dökümüne göre (ham çıktı "KALAN KAYITLAR"). Hi�
    - tamir işi;
    - T0 / T1'in canlıdaki süresi;
    - müşteri carisinin canlıda başka bir otomatik işlem (ör. site kaydı) tetikleyip tetiklemediği.
+
+---
+
+# NETLEŞTİRME (8 Aralık, ikinci tur) — §e, §f, §g
+
+Yukarıdaki bölümler ve ilk koşunun ham çıktısı **değiştirilmedi**: `I3-sonuc-198e-kabul-taslak.txt`, sonuç **362 geçti / 44 kaldı**.
+
+Bu turun dosyaları:
+- Senaryo: `test/inceleme/claude-198e-netlestirme.js`. Senaryo adları: N, K0, K1a, K1b, K2.
+  - İlk dosyadaki kurulum, ekran ve ölçüm yardımcılarını AYNEN kullanır.
+  - İlk dosyaya tek değişiklik yapıldı: yardımcıları dışa veriyor; doğrudan çalıştırılınca eskisi gibi U5,U0 koşar.
+- Ham çıktı: `test/inceleme/I3-sonuc-198e-netlestirme.txt`.
+- Sonuç: **89 geçti · 0 kaldı.** Bu sayı yalnız kapanış seçeneklerinin önceden yazılmış beklentilerini kapsar (N yalnız kanıt döker, sayım yapmaz).
+
+Kurulum ilk turla aynı: istemci 1.744.293, 196, kapı 293, R18, ücretsiz işçilik (U0). N koşusunun kimlikleri ilk koşudan farklıdır (yeni veritabanı).
+
+## (e) 44 farkın gruplaması
+
+Her koşu (U5, U0) aynı 22 farkı verdi; toplam 44. **Hiçbiri beklentiye yazılarak kapatılmadı.**
+
+| Grup | Kontroller | Aşama | Beklenen | Ölçülen | Sayı | Karar |
+|---|---|---|---|---|---|---|
+| **G1** hammadde ve rezervasyon | `hamStok`, `hamHareket`, `hamAyrilmis`, 197 `rezTuketilen`, 197 `acikRez` | T2, A1, A2, A3 | 6, 6, 2, 4, 2 | 4, 4, 0, 6, 0 | 5 alan × 4 aşama × 2 koşu = **40** | **(A)** Test beklentisi, önceden belirlenmiş kurala aykırı |
+| **G2** adım "verildi" gösterimi | 197 `adimVerildi` | T0 | false | "-" | 1 × 2 = **2** | **(C)** 197 sorgusunun gösterimi |
+| **G3** emir aşaması | 197 `asama` | T1 | Üretim | Planlandı | 1 × 2 = **2** | **(C)** Aşama İşi Ver'de değil, ilk teslimde değişir; beklenti kod davranışından farklı |
+
+**(B) gerçek uygulama kusuru: 44'ün içinde yok.** 44'ün dışında bir ileti kusuru var: §f-4.
+
+### G1 kanıtı
+
+Kanıtın kimlikleri N koşusundan (aynı akış, ücretsiz). `I3-sonuc-198e-netlestirme.txt` "KANIT T1 … A3".
+
+1. **İşi Ver (T1).** Atamanın `ek.verilenHammaddeler` alanı:
+   `…|Standart|Standart → verilen 6 / beklenen 6 metre`.
+   "Verilen hammadde" kutusu boştu (ekrandaki yer tutucu 6).
+2. **Teslim 4 (T2).**
+   - Fiş `ÜRT-261208001`: `HAM -6, MAM 41 +2, MAM 40 +2` (MAM satırları siparişe bağlı).
+   - `rez_tuketim_iz`: `ÜRT-261208001 · kes · artış 6 · önce 0 → sonra 6`. Rezervasyon `6 / tüketilen 6 / açık 0`.
+   - Bölünen kalan atama (2 çift): `ek.verilenHammaddeler: null`, `ek.dusulenHammaddeler: ["…|Standart|Standart"]`, `ek.hammaddeDusuldu: true`.
+3. **Teslim 2 (A0).** Fiş `ÜRT-261208002`: yalnız `MAM 40 +1, MAM 41 +1`. **HAM satırı yok.**
+4. **A1.** `ÜRT-261208002` iptal; satırları `MAM 40 1 (iptal), MAM 41 1 (iptal)`. HAM satırı olmadığı için hammadde değişmedi. `rez_tuketim_iz`'e yeni satır düşmedi.
+
+**Kural kaynağı (önceden belirlenmiş):**
+
+- **Kod**
+  - `src/310-uretimkarti.jsx:1076`: İşi Ver ekranındaki metin, "boş bırakırsanız reçete kadar verilmiş sayılır — artan teslim alırken hesaplanır".
+  - `src/310-uretimkarti.jsx:1168–1177`: "Dokunulmayan hücrede reçete beklentisi gönderiliyor: en sık durum 'reçete kadar verdim'". Kodda: `verilen: girilen === undefined || girilen === "" ? h2.beklenen : …`.
+  - `src/079-uretim-teslim.jsx:754–760`: "elle verilen anahtar … toplamın TAMAMI bu işin İLK teslimde düşülür (… malzeme ustaya bütünüyle verildi) ve anahtar kalan işin `dusulenHammaddeler` listesine yazılır".
+  - `src/079-uretim-teslim.jsx:801–805`: "sunucu elle verilen toplamı işin İLK tesliminde bekler … İşi Ver dokunulmayan hücreye de reçete kadarını yazdığı için her hammaddenin anahtarı vardır".
+  - Sunucu tarafı: Paket R sürüm 9 ve sonrası, KR093 "elle verilen miktar tek satırda tüketilir" (079:795).
+- **Karar kaydı**
+  - `DEVAM-NOTU.md:1110–1123`, "### v1.744.71 (30 Kasım) — kısmi teslimin kalanı hammadde başına". Kullanıcı alıntısı: "elle verilen toplam ilk teslimde tamamen düşüldü ile reçeteden yalnız teslim edilen adet kadar düşüldü durumlarını ayır". Karar: "Elle verilen anahtar: toplamın TAMAMI işin ilk tesliminde, tek satırda".
+  - `DEVAM-NOTU.md:12298–12301`: "Kullanıcı gerçekte verdiğini yazıyor; boş bırakırsa reçete kadar verilmiş sayılıyor (en sık durum bu)".
+
+İlk turdaki beklentiler, tüketimi "teslim edilen çift × 1 m" diye yazmıştı. Bu, yukarıdaki kurala aykırı bir **test beklentisi** hatasıdır.
+
+### G2 kanıtı ve kaynağı
+
+- 197 sorgusunun T0 satırı: `adım | Üretim · verildiMi - · tamamlandiMi false`.
+- Sorgu, anahtar olmayınca "-" yazıyor: `197-kabul-testi-salt-okur.sql:33`, `coalesce(e ->> 'verildiMi', '-')`.
+- Planlamanın açtığı emrin adımında `verildiMi` anahtarı henüz yok; İşi Ver'den sonra `true` oluyor (T1).
+- Bunun bilinçli bir karar olup olmadığı için **kural kaynağı bulunamadı.** Veride bir eksiklik yok: "-" ile false aynı anlama geliyor.
+
+### G3 kanıtı ve kaynağı
+
+- `src/079-uretim-teslim.jsx:1105`: aşama teslimde yazılıyor, `asama: emirTamam ? "Tamamlandı" : prosesAdi`.
+- İşi Ver işlevi (`src/080-proses-ver.jsx:271–470`) aşamaya dokunmuyor.
+- Ölçüm: T1'de "Planlandı", T2'de "Üretim".
+- "Aşama ilk teslimde değişir" için bir karar kaydı **DEVAM-NOTU'nda bulunamadı.** Beklenti kod davranışından farklı; kusur diye sınıflandırmadım.
+
+## (f) Malzemenin anlamı: verilmiş mi, tüketilmiş mi?
+
+Ham satırlar `I3-sonuc-198e-netlestirme.txt` "KANIT" bloklarındadır. Her aşamada üç yer ayrı ayrı izlendi:
+- **(i) Depo:** `stk_stok` ve fiş satırları.
+- **(ii) Personel tarafı:** atamanın `ek` alanı. Ekrandaki karşılığı sipariş kartı › Hammadde İhtiyacı satırının açıklaması (`src/340-sipariskarti.jsx:1358–1362`). Ayrı bir "personeldeki malzeme" ekranı ya da tablosu **yok**: yalnız atamanın `ek` alanı ve bu açıklama var.
+- **(iii) Rezervasyon:** `stok_rezervasyonlari` ve `rez_tuketim_iz`.
+
+| Aşama | (i) Depo | (ii) Personel: atama `ek` + ekran | (iii) Rezervasyon |
+|---|---|---|---|
+| T0 | MNL +10 · HAM 10 | Atama yok · ekran "Kalan ihtiyaç 6 (verilmemiş iş 6) · ayrılmış 6" | 6 / 0 / açık 6 |
+| T1 İşi Ver 6 | HAM 10 (fiş yok) | Atama 6: `verilen 6 / beklenen 6` · ekran "açık işte elle verilen 6" | 6 / 0 / açık 6 |
+| T2 teslim 4 | `ÜRT-…001`: HAM **−6** · HAM 4 | Atama 4 (teslimli): `verilen 6`. Kalan atama 2: `verilenHammaddeler null`, `dusulenHammaddeler [anahtar]`. Ekran: "Kalan ihtiyaç 0 · Gerçekleşen tüketim 6" | 6 / **6** / 0 · iz `kes +6` |
+| A0 teslim 2 | `ÜRT-…002`: yalnız MAM · HAM 4 | Aynı | 6 / 6 / 0 |
+| A1 geri al | `ÜRT-…002` iptal (yalnız MAM satırları) · HAM 4 | Aynı (2'lik atama teslimsiz, `dusulen` listesi duruyor) | 6 / 6 / 0 · iz değişmedi |
+| A3 iptal | HAM 4 | 2'lik atama silindi. Arşivdeki kopyası: `verilenHammaddeler null`, `dusulenHammaddeler [anahtar]` (miktar yok). Ekran: "**Kalan ihtiyaç 2 m (verilmemiş iş 2)** · Gerçekleşen tüketim 6 · Serbest stoktan pay 2" | 6 / 6 / 0 |
+
+**Bulgular:**
+
+1. **6 m'nin anlamı.** İşi Ver'de 6 m personele **verildi** (atama `verilen 6`; depo değişmedi). İlk teslimde 6 m'nin tamamı depodan **tüketildi** (`ÜRT-…001 HAM −6`, rezervasyon tüketimi +6). O andan sonra kayıtta "personelde duran malzeme" yok: uygulama 6 m'yi tüketilmiş sayıyor.
+   - Gerçekte 4 çifte 4 m kullanıldı. Kalan **2 m fiziksel olarak personelde.**
+2. **İptal edilen 2 çiftin payı (2 m) üç yerde de miktarıyla temsil edilmiyor:**
+   - (i) Depo: −6 tek satırda `ÜRT-…001`'e, yani 4 çiftin teslimine yazılı.
+   - (ii) Kalan atamada yalnız "bu anahtar düşüldü" listesi var, miktar yok. Atama silinince bu liste de yalnız arşivde kalıyor.
+   - (iii) Rezervasyon 6/6 kapalı.
+   - **Bu bulgudur:** A3'ten sonra 2 m hiçbir yerde "personelde" görünmüyor.
+   - Aynı anda ekran kalan 2 çift için **yeniden 2 m ihtiyaç** gösteriyor ("verilmemiş iş 2", "Serbest stoktan pay 2"). Gerçekleşen 6 m tüketim bu ihtiyaçtan düşülmüyor.
+   - Uygulama bunu iptal panelinde açıkça söylüyor: "Önceki kısmi teslimde stoktan düşülmüş malzeme … bu iptalle stoğa geri DÖNMEZ" (`src/310-uretimkarti.jsx:905`, tasarım `src/081-is-verme-iptal.jsx:30–36`). Yani bu, **tasarım gereği bir temsil kaybı.** Kusur sayılıp sayılmayacağı kullanıcının kararı.
+3. **İptalin etkisi yok (asıl soru):** A1 ile A3 arasında (i), (iii) ve fişler aynı. (ii)'de yalnız atama silindi.
+4. **A1 iletisi gerçekte ne geri aldı?**
+   - İleti: "hammadde ve işçilik geri alındı".
+   - Gerçekte yalnız `ÜRT-261208002` iptal edildi; satırları `MAM 40 +1, MAM 41 +1`. Hammadde satırı yoktu (ilk teslimde düşülmüştü); işçilik satırı yoktu (U0).
+   - İleti metni sabit: `src/100-app.jsx:2330` her geri almada bu cümleyi yazıyor. **Yanıltıcı ileti; (B) uygulama kusuru adayı** (yalnız metin, veri doğru).
+   - U5'te işçilik gerçekten geri alındı: 10 ₺'lik satır iptal edildi (§b).
+
+## (g) Testin kapanışı (A3 kopyasından)
+
+- A3 anlık görüntüsü `k198e_n_a3`; her seçenek ayrı kopyada.
+- Adımlar ve beklenen son bakiyeler koşudan **önce** yazıldı: senaryo dosyasında `BEK_K`.
+- Hepsi ekrandan, uygulamanın olağan düğmeleriyle yapıldı. Sayım fişi ya da elle düzeltme yok.
+
+Bütünlük her seçenekte denetlendi:
+- 175 salt okur sınıfları.
+- `fis_gece_denetimi()`. Şablonda yoktu; `stok-v2/fis-gece-denetimi.sql` kopyalara kuruldu. Salt okur işlev, canlıyla ilgisi yok.
+- Ayrıca doğrudan: fişsiz hareket, eksi stok, yetim rezervasyon, açık iş.
+
+**Seçenekler ve adımlar:**
+
+| Seçenek | Adımlar (ekran) |
+|---|---|
+| **K0** olduğu gibi bırak | — |
+| **K1a** tamamla, malzeme verilmeden | Emir kartı · personel · "Verilen hammadde" kutusuna **0** · "İşi Ver" (40: 1, 41: 1) → "Teslim Al" (1 / 1) |
+| **K1b** tamamla, kutu boş | Aynısı, "Verilen hammadde" **boş** (uygulama 2 m verilmiş sayar) |
+| **K2** geri alma yolu | 1) 4 çiftin "Teslimi geri al" düğmesi<br>2) emir şeridi sağ tık › "Üretimi sil" › "Evet, Sil"<br>3) sipariş tam ekran › üst şerit sağ tık › "Sil" › "Evet, Sil" |
+
+**Ölçülen son bakiyeler** (hepsi önceden yazılan beklentiyle aynı çıktı):
+
+| Seçenek | Hammadde | Mamul 40 / 41 | Rezervasyon (miktar / tüketilen) | Emir | Sipariş |
+|---|---|---|---|---|---|
+| **K0** | 4 | 2 / 2 | 6 / 6 | Üretim, kalan 2 | Bekliyor, karşılanan 0 |
+| **K1a** | **4** | 3 / 3 | 6 / 6 | **Tamamlandı**, stoğa true, kalan 0 | Bekliyor, karşılanan 0 |
+| **K1b** | **2** | 3 / 3 | 6 / 6 | Tamamlandı | Bekliyor, karşılanan 0 |
+| **K2** | **10** | 0 / 0 | yok | yok (silindi) | yok (Çöp Kutusu'nda 1) |
+
+Bütün seçeneklerde ortak: personel cari 0 satır (U0); fişsiz hareket, eksi stok, yetim rezervasyon 0; 175 temiz (15 sınıf); gece denetimi temiz.
+
+Seçeneklere göre değişenler:
+
+| Seçenek | ÜRT fişi (geçerli / iptal) | Açık iş | Sonuç |
+|---|---|---|---|
+| **K0** | 1 / 1 | 0 | 15 / 15 ✓ |
+| **K1a** | 2 / 1 | 0 | 15 / 15 ✓ |
+| **K1b** | 2 / 1 | 0 | 15 / 15 ✓ |
+| **K2** | 0 / 2 | 0 | 15 + 15 + 14 ✓ |
+
+**Notlar:**
+
+- **K0:** Emir Proses Planlama'da "kalan 2" olarak durur. Sipariş kartında "Kalan ihtiyaç 2 m" görünür. Personeldeki 2 m kayıtta görünmez (§f-2).
+- **K1a:** Yeni atama `verilen 0 / beklenen 2`. Teslim fişi `ÜRT-…003`: yalnız `MAM 40 +1, MAM 41 +1`, **HAM satırı yok.** Dayanak: `079:805` "verilen 0 ise tüketim de beklenmez". 6 çift için toplam 6 m tüketim. Kayıt fiziksel duruma uyar: personeldeki 2 m kullanıldı.
+- **K1b:** Yeni atama `verilen 2`. `ÜRT-…003`: `HAM −2`. Uygulama uyarısı: "⚠ rezervasyon dışı tüketim: … 2 metre. Başka siparişlerin rezervesi etkilenmiş olabilir." 6 çifte **8 m** tüketim yazılır. Fiziksel olarak personelde kalan 2 m ikinci kez düşülür.
+- **K2:**
+  - Adım 1 iletisi: "… 4 adetlik teslim alma işlemi geri alındı — hammadde ve işçilik geri alındı · rezervasyon payları serbest bırakıldı". `ÜRT-…001` iptal: `HAM −6 (iptal)`, MAM satırları iptal. `rez_tuketim_iz` `iptal −6 · 6 → 0`. HAM 10, rezervasyon 6/0, açık iş 4.
+  - Adım 2: "Üretim siparişi silindi — bağlı satış kalemi yeniden planlanabilir". Panel ilerlemiş uyarısı vermedi: düz "silmek istediğinize emin misiniz?". Emir, atama ve rezervasyon kalktı; atama arşive yazıldı.
+  - Adım 3: "Bu siparişin fiş girişi yok. Silmek istediğinize emin misiniz? (Çöp Kutusu'ndan geri alınabilir)" → "SAT-9002 silindi".
+  - **Kalanlar:** iki ürün kartı ve varyantları, onaylı reçete, MNL fişi (10 m), iki iptal ÜRT fişi ve iptal hareketleri, TEST müşteri carisi, Çöp Kutusu'nda sipariş, silinen arşivinde iki atama, istek defterinde 1 kayıt, günlük satırları.
+  - Not: K2 akışı personelin elindeki 6 m'nin geri alındığını varsayar. Hammadde 10'a döner; fiziksel malzeme de depoya geri konmalıdır.
+
+**Öneri:** **K1a.**
+- Olağan yoldur (İşi Ver + Teslim Al). Emri gerçekten tamamlar. Personeldeki 2 m'yi yeniden stoktan düşmez; kayıt fiziksel durumla tutarlı kalır.
+- Fişsiz hareket, eksi stok, yetim rezervasyon ve açık iş bırakmaz.
+- Kabul testinin asıl ölçütünü (A1 = A3) etkilemez; kapanış testten sonra yapılır.
+- K1b önerilmez: aynı 2 m'yi ikinci kez düşürür ve "rezervasyon dışı tüketim" uyarısı verir.
+- K2, kayıtları ve stoğu sıfırlamak isteniyorsa uygundur, ama personeldeki malzemenin fiziksel olarak depoya dönmesini gerektirir.
+
+**Açık noktalar (kapanış):**
+
+1. K1a ve K1b'de sipariş "Bekliyor" kalır (6 çift hazır, sevk yok). Siparişi kapatmak bir satış fişi (sevk) gerektirir; bu, yeni bir fiş ve cari satırı demektir. **Sınanmadı.**
+2. K2'den sonra TEST kartları, MNL fişi ve TEST müşteri carisi durur. Kartın ya da carinin silinmesi **sınanmadı** (hareketli kartın silinip silinemeyeceği ayrı konu).
+3. Canlıda personel gerçek bir kişi olacak. K1a "malzeme personelde" varsayımına dayanır; personelden teyit alınmalı.
+4. U5 (ücretli) ile kapanış ölçülmedi. K1a'da ikinci teslim 2 × 5 = 10 ₺ işçilik yazar (kuraldan beklenen; **ölçülmedi**).

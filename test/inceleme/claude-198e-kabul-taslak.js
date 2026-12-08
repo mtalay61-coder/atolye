@@ -304,7 +304,11 @@ async function kos(ad) {
   await a.tarayici.close(); await a.k.kapat();
 }
 
-(async () => {
+// NETLEŞTİRME (198e §e–g, claude-198e-netlestirme.js) bu dosyanın kurulum / ekran / ölçüm yardımcılarını AYNEN kullanır: doğrudan
+// çalıştırılınca ilk koşu (U5,U0) değişmeden koşar; require edilince yalnız yardımcılar döner.
+module.exports = { dbKur, ac, iletiAl, menu, uid, tek, psql, kisa, yaz, kurulum, uretimKartiAc, isiVer, teslim, teslimGeriAl, iptalPanel, planlamaKalan, k197, ek,
+  HAM, MAM, MUS, PROSES, PERSONEL, KAPI, ISTEMCI, O };
+if (require.main === module) (async () => {
   yaz(`198e kabul taslağı yerel doğrulama · ${new Date().toISOString().slice(0, 16)} UTC · istemci dizini ${path.basename(ISTEMCI)} · senaryolar ${SECIM.join(",")}`);
   for (const ad of SECIM) { try { await kos(ad); } catch (e) { kalan++; SONUC.push([ad, "HATA", kisa(e.message, 200)]); yaz(`  HATA: ${e.stack}`); } }
   yaz(`\n══ ÖZET`); SONUC.forEach((x) => yaz(`  ${x[0]} · ${x[1]} · ${x[2]}`));
