@@ -67,6 +67,10 @@ N5A'da uygulama günlüğü eksik; iz sunucu defterinde duruyor ve olağan geri 
   - Not: N9 günlüğünde `kod` boş (42501 sayısal kodu günlüğe geçmiyor), ileti "bu işlem (gereken: …)" diye yinelemeli. Yalnız metin; bu
     turda değiştirilmedi ("yeni değişiklik yok").
 
+- **Yeniden gönderimde de yetki (8 Aralık, inceleme #408):** önceki hâl önceki sonucu yetki denetiminden ÖNCE döndürüyordu — yetkisi
+  kaldırılmış kullanıcı, başka yetkili kullanıcı ve tanımsız hesap aynı istek kimliğiyle önceki sonucu okuyabiliyordu (T11 önce: 3 KALDI).
+  Şimdi yetki HER çağrıda önce; önceki sonuç yalnız isteği gönderen kullanıcıya döner (başkasına KR157). Ayrıntı `197` §5.
+
 ### 2.4 Geri dönüş
 
 - **Olağan geri dönüş = `196-is-verme-iptal-geri-al.sql`:** yalnız işlevi (`is_verme_iptal`, `uis_adim_atamalari`) kaldırır. **KR156 tetikleyicisi

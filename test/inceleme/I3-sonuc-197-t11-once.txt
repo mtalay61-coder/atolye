@@ -1,0 +1,19 @@
+# 196 T11 ÖNCE — 9561fbb'deki 196 (önceki sonuç yetki denetiminden önce dönüyordu). 3 KALDI = açığın kanıtı (8 Aralık).
+196 sunucu sınaması · kaynak <db> · 2026-12-08
+
+══ T11 ══
+  (a) Ayşe üretim kaydetme VAR, iptal: TAMAM {"iptal":true,"surum":4,"miktar":2,"proses":"Üretim","atamaId":"atama-mxdp0rdz-n60z","tamirMi":false,"uretimId":"uretim-mxdozfcf-pxzk","personelId":"zc-usta","adimTamamlandi":false,"emirTamamlandi":false}
+  (b) Ayşe aynı istek, yetkili: TAMAM {"iptal":true,"surum":4,"miktar":2,"proses":"Üretim","tekrar":true,"atamaId":"atama-mxdp0rdz-n60z","tamirMi":false,"uretimId":"uretim-mxdozfcf-pxzk","personelId":"zc-usta","adimTamamlandi":false,"emirTamamlandi":false}
+  iptal sonrası: atamalar [{"m":4,"t":true,"v":true,"id":"atama-mxdp06px-b1r2","tamir":false}] · adım [{"tamam":false,"proses":"Üretim","verildi":false,"jsonAtama":0}] · aşama Üretim · stoğa false · sürüm 4 · kalan 2 · ustada 0 · stok Σ 21 · işçilik Σ 20 · açık rez 0.000000 · yan etki 5db9d1b2 · istek 1
+  Ayşe'nin üretim kaydetme yetkisi KALDIRILDI
+  (c) Ayşe aynı istek, yetkisiz: TAMAM {"iptal":true,"surum":4,"miktar":2,"proses":"Üretim","tekrar":true,"atamaId":"atama-mxdp0rdz-n60z","tamirMi":false,"uretimId":"uretim-mxdozfcf-pxzk","personelId":"zc-usta","adimTamamlandi":false,"emirTamamlandi":false}
+  (d) Ali (Yönetici, başka kullanıcı) aynı istek: TAMAM {"iptal":true,"surum":4,"miktar":2,"proses":"Üretim","tekrar":true,"atamaId":"atama-mxdp0rdz-n60z","tamirMi":false,"uretimId":"uretim-mxdozfcf-pxzk","personelId":"zc-usta","adimTamamlandi":false,"emirTamamlandi":false}
+  (e) tanımsız hesap (yetkisiz) aynı istek: TAMAM {"iptal":true,"surum":4,"miktar":2,"proses":"Üretim","tekrar":true,"atamaId":"atama-mxdp0rdz-n60z","tamirMi":false,"uretimId":"uretim-mxdozfcf-pxzk","personelId":"zc-usta","adimTamamlandi":false,"emirTamamlandi":false}
+  sonra: atamalar [{"m":4,"t":true,"v":true,"id":"atama-mxdp06px-b1r2","tamir":false}] · adım [{"tamam":false,"proses":"Üretim","verildi":false,"jsonAtama":0}] · aşama Üretim · stoğa false · sürüm 4 · kalan 2 · ustada 0 · stok Σ 21 · işçilik Σ 20 · açık rez 0.000000 · yan etki 5db9d1b2 · istek 1
+  ✓ yetkili kullanıcı: iptal + aynı isteğin yeniden gönderimi ilk sonucu döndürür (davranış korunur)
+  ✗ yetkisi kaldırılan kullanıcının yeniden gönderimi → 42501, önceki sonuç DÖNMEZ, ileti ilk gönderimin yapıldığını söyler
+  ✗ başka (yetkili) kullanıcı aynı istek kimliğiyle → KR157, önceki sonuç DÖNMEZ
+  ✗ başka yetkisiz hesap → olağan 42501 (önceki gönderimden söz etmez)
+  ✓ (c)–(e) hiçbir kaydı değiştirmedi; defterde tek satır
+
+SONUÇ: 2 geçti · 3 kaldı

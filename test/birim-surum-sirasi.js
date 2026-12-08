@@ -22,7 +22,8 @@ const SIRA = [
 // YİRMİ BİRİNCİ DÜZEN (I3 / 196, 8 Aralık): 283 canlıda (surum.json 283, PR #407). İş verme iptali tek sunucu işlemine taşındı (196);
 // aday 1.744.293, kendi geri dönüşü 1.744.294 (283 HTML'inden, fark yalnız sürüm satırları). 292 derlendi, hiç yayınlanmadı → terk.
 // 293, eski ambalaj (285 / 286) ve derin (287–291) numaralarından büyük → ambalaj 295 / 296, derin 297–302 (283 kodu için yeni 297);
-// 285–292 terk (290 ve 292 derlenmişti; ötekiler hiç). Eşik 5a (isteğe bağlı, ayrı karar): min_istemci_surum 1.744.293.
+// 285–292 terk (290 ve 292 derlenmişti; ötekiler hiç; 292 HTML'i dağıtımdan çıkarıldı, git geçmişinde). Eşik 5a: min_istemci_surum 1.744.293
+// — 8 Aralık incelemesiyle ZORUNLU adım (cihazlar 293'te + bekleyen kayıt yok → ayrı onayla), isteğe bağlı değil.
 // YİRMİNCİ DÜZEN (parmak izi, 7 Aralık): işlem tanıma kalıcı iş kimliklerini (cari, ürün, varyant, hesap, sipariş, kalem, atama) artık
 // koruyor; yalnız bu gönderimde üretilen hareket kimlikleri dışarıda. Derlenmiş 274 / 275 / 281 commit'li ve 274 hiç yayınlanmadı → yeni aday
 // 283 / 284; ambalaj 285 / 286, derin 287–291 (186 kodu 290); 274–282 terk. Eşik 4a = 283.
@@ -43,7 +44,7 @@ const SIRA = [
 // ambalaj 240 / 241, derin 242–246; 229–237 terk. Ayrıca sunucu eşiği (stk_ayar.min_istemci_surum): 163 öncesi 186, 178 öncesi 238.
 // Eşik yükseldikten sonra kullanılacak her geri dönüş numarası eşikten büyük olmalı (yoksa AT001 — geri dönen cihaz yazamaz).
 const ESIK = [{ adim: "0a (163 öncesi)", surum: "1.744.186", sonra: 0 }, { adim: "4a (178 öncesi)", surum: "1.744.283", sonra: 4 },
-  { adim: "5a (isteğe bağlı: 283 cihazları iki istekli iptal yolunu kullanmasın)", surum: "1.744.293", sonra: 5 }];
+  { adim: "5a (ZORUNLU, normal kullanım öncesi: 283 cihazları iki istekli iptal yolunu kullanmasın — 197-kapi-293-uygula.sql)", surum: "1.744.293", sonra: 5 }];
 // ON DÖRDÜNCÜ DÜZEN (dört bölüm kapanışı, 6 Aralık): 229 / 230 #404'ün üstüne eklendi. 229, eski ambalaj (223 / 224) ve derin (225–228)
 // numaralarından büyük → yayın sırası ve "derin her şeyden yüksek" kuralı bozulmasın diye ambalaj 231 / 232'ye, derin 233–237'ye taşındı;
 // 223–228 terk edildi (hiçbiri derlenmedi).

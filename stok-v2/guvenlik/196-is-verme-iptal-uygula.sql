@@ -10,8 +10,9 @@
 --
 -- İŞLEV: is_verme_iptal(p) — TEK İŞLEM (ya hepsi ya hiçbiri):
 --   • istek kimliği zorunlu (yoksa HİÇBİR ŞEY yazmadan 22023); aynı istek ikinci kez gelirse ilk sonucu döner (uis_istek), ikinci iptal
---     yapılmaz; aynı kimlik FARKLI içerikle gelirse KR151.
---   • yetki: üretim modülünde kaydetme (stk_yetki; Yönetici her zaman). Yetkisiz → 42501, hiçbir şey değişmez.
+--     yapılmaz; aynı kimlik FARKLI içerikle gelirse KR151; BAŞKA kullanıcıdan gelirse KR157 (önceki sonuç dönmez).
+--   • yetki: üretim modülünde kaydetme (stk_yetki; Yönetici her zaman), HER çağrıda — yeniden gönderimde de, önceki sonuca bakmadan önce
+--     (8 Aralık, inceleme #408). Yetkisiz → 42501, hiçbir şey değişmez, önceki sonuç dönmez.
 --   • kilit sırası (alt_yaz ile aynı yön): istek (danışma kilidi) → emir satırı (FOR UPDATE) → atama satırı (FOR UPDATE) → yazmalar.
 --   • GÜNCEL ATAMA kilit altında okunur: emir / adım yoksa KR152; atama yoksa (başka cihaz iptal etti / teslim zinciri değiştirdi) KR153;
 --     teslim alınmışsa KR154 (önce teslim geri alınır); istemcinin gördüğü hâl (miktar, personel, tamir işareti) sunucudakinden farklıysa
@@ -28,12 +29,14 @@
 --   KR151 aynı istek kimliği farklı içerikle      KR152 emir / adım yok
 --   KR153 atama sunucuda yok (iptal edilmiş / değişmiş)   KR154 atama teslim alınmış     KR155 atama başka cihazda değişmiş (bayat ekran)
 --   KR156 iptal edilmiş atama kimliği yeniden eklenmek istendi (bayat cihazın alt_yaz yazması — tetikleyici, aşağıda)
+--   KR157 istek kimliği başka bir kullanıcıya ait (önceki sonuç yalnız isteği gönderen kullanıcıya döner)
 --
 -- KURULUM SIRASI: önce bu dosya, sonra istemci 1.744.293. 1.744.293 işlevi bulamazsa iş verme iptalini YAPMAZ, açık iletiyle durur
 -- (iki ayrı yazmalı eski yola dönmez). Eski istemciler (≤ 1.744.292) bu işlevi çağırmaz, eski iki istekli yolu kullanmayı sürdürür —
--- yarım kayıt riski onlarda sürer; kapı (stk_ayar.min_istemci_surum) 1.744.293'e yükseltilince kapanır (ayrı karar).
+-- yarım kayıt riski onlarda sürer; kapı (stk_ayar.min_istemci_surum) 1.744.293'e yükseltilince kapanır. Kapı 293, normal kullanıma
+-- dönmeden ÖNCE ZORUNLU adımdır (197 §2 adım 4; ayrı onay; 197-kapi-293-uygula.sql).
 -- Tekrar çalıştırılabilir. Geri alma: 196-is-verme-iptal-geri-al.sql — YALNIZ işlevi kaldırır, KR156 koruması ve istek defteri KALIR
--- (292 cihazlarının işleyişini değiştirmez). Korumanın kaldırılması ayrı karar: 196-is-verme-iptal-koruma-kaldir.sql (riski orada: bayat
+-- (geri dönüş istemcisi 1.744.294 = 283 kodu; onun işleyişini değiştirmez). Korumanın kaldırılması ayrı karar: 196-is-verme-iptal-koruma-kaldir.sql (riski orada: bayat
 -- cihaz iptal edilmiş atamayı stok ve işçiliğiyle yeniden yazabilir; defter silinince yeniden kurulum eski iptalleri korumaz). Veri DEĞİŞMEZ (geçmiş kayıtlar düzeltilmez; canlıda silinmiş
 -- atamalar geri yazılmaz).
 -- Supabase SQL Editor kuralı: yalnız düz çift-dolar gövde, iç içe yok, başka yerde dolar işareti yok.
@@ -91,6 +94,9 @@ declare
   v_ozet text;
   v_onceki jsonb;
   v_onceki_ozet text;
+  v_onceki_kullanici text;
+  v_kullanici text := lower(nullif(coalesce(auth.jwt() ->> 'email', ''), ''));
+  v_bulundu boolean;
   v_u public.uretim%rowtype;
   v_a public.uretim_atamalari%rowtype;
   v_tabloda boolean := false;
@@ -125,15 +131,31 @@ begin
     coalesce(v_once ->> 'tamirMi', '')));
   -- KİLİT 1 — aynı istek eşzamanlı: ikincisi birincinin bitmesini bekler, sonra onun sonucunu alır (ikinci iptal yapılmaz).
   perform pg_advisory_xact_lock(hashtext('is_verme_iptal:' || v_istek));
-  select sonuc, ozet into v_onceki, v_onceki_ozet from public.uis_istek where istek = v_istek;
-  if found then
+  select sonuc, ozet, kullanici into v_onceki, v_onceki_ozet, v_onceki_kullanici from public.uis_istek where istek = v_istek;
+  v_bulundu := found;
+  -- YETKİ HER ÇAĞRIDA (8 Aralık, inceleme #408): ilk gönderimde de yeniden gönderimde de önce yetki. Eskiden önceki sonuç yetki denetiminden
+  -- ÖNCE dönüyordu — yeni yazma olmasa da yetkisi kaldırılmış bir oturum önceki sonucu okuyabiliyordu (196 T11 önce ölçümü).
+  -- Yetkisiz yeniden gönderim AYNI kullanıcınınsa ileti bunu söyler (ilk gönderim iptali yapmıştı; bu gönderim hiçbir şey değiştirmedi) —
+  -- "yapılmadı" sanılıp ekranın yanlış yorumlanmasın diye; sonuç verisi DÖNMEZ. Başkasının isteğiyse yalnız olağan yetki iletisi.
+  begin
+    perform public.stk_yetki(array['uretim'], 'kaydetme');
+  exception when insufficient_privilege then
+    if v_bulundu and v_onceki_kullanici is not distinct from v_kullanici then
+      raise exception 'Bu işlem için yetkiniz yok: bu yeniden gönderim reddedildi. İLK gönderim iptali YAPMIŞTI; bu yeniden gönderimde hiçbir kayıt değişmedi — listeyi yenileyin'
+        using errcode = '42501';
+    end if;
+    raise;
+  end;
+  if v_bulundu then
+    -- İstek kimliği yalnız onu ilk gönderen kullanıcıya sonuç döndürür; başka kullanıcı (yetkili olsa da) önceki sonucu okuyamaz.
+    if v_onceki_kullanici is distinct from v_kullanici then
+      raise exception 'KR157: Bu istek kimliği başka bir kullanıcıya ait — hiçbir kayıt değişmedi' using errcode = 'KR157';
+    end if;
     if v_onceki_ozet is distinct from v_ozet then
       raise exception 'KR151: Aynı istek kimliği farklı içerikle gönderildi — hiçbir kayıt değişmedi' using errcode = 'KR151';
     end if;
     return v_onceki || jsonb_build_object('tekrar', true);
   end if;
-
-  perform public.stk_yetki(array['uretim'], 'kaydetme');
 
   -- KİLİT 2 — emir satırı. Teslim / iş verme / öteki cihazın PATCH'i bu satırı bekler; iptal bitince güncel hâlin üstüne yazarlar.
   select * into v_u from public.uretim where id = v_uretim for update;
@@ -223,7 +245,7 @@ begin
   v_sonuc := jsonb_build_object('iptal', true, 'uretimId', v_uretim, 'proses', v_proses, 'atamaId', v_atama, 'surum', v_surum,
     'miktar', v_miktar, 'personelId', v_personel, 'tamirMi', v_tamir, 'adimTamamlandi', v_adim_tamam, 'emirTamamlandi', v_emir_tamam);
   insert into public.uis_istek (istek, islem, ozet, uretim_id, atama_id, kullanici, sonuc)
-  values (v_istek, 'is_verme_iptal', v_ozet, v_uretim, v_atama, lower(nullif(coalesce(auth.jwt() ->> 'email', ''), '')), v_sonuc);
+  values (v_istek, 'is_verme_iptal', v_ozet, v_uretim, v_atama, v_kullanici, v_sonuc);
   return v_sonuc;
 end $$;
 revoke all on function public.is_verme_iptal(jsonb) from public, anon;

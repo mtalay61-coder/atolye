@@ -1,9 +1,15 @@
-# 197 — I3 / 196 inceleme paketi: aday, geri dönüş, kurulum sırası, yetki etkisi, canlı kabul testi (8 Aralık)
+# 197 — I3 / 196 inceleme paketi: aday, geri dönüş, kurulum sırası, yetki etkisi, canlı kabul testi (8 Aralık; inceleme turu 2)
 
 Kullanıcı (8 Aralık): "9561fbb için kod, 196 kurulum/geri alma dosyaları ve kanıtları incelemeye sun. Aday HTML'in tam hash'ini, mevcut
 canlı 283 kodundan üretilmiş ve 293'ten yüksek numaralı geri dönüşü, kurulum sırasını ve yetki etkisini tek raporda topla. 293, 196
 olmadan iptali durduruyor; bu davranışı geçiş planında belirt. Olağan geri dönüşte KR156 ve sunucu defteri korunsun. Canlı kabul testi
 hazırla … Önceki test kayıtlarını geri yazma. Onay gelmeden birleştirme, yayın veya SQL kurulumu yapma."
+
+**İnceleme turu 2 (8 Aralık, #408 incelemesi) — değişenler:** (1) 197 kabul sorgusu teslim geri alma, bilinçli iptal ve tamir iptali
+SONRASINDA da çalıştırılıp bağımsız beklentilerle karşılaştırıldı (§6); (2) kapı 1.744.293 artık ZORUNLU adım (§2 adım 4,
+`197-kapi-293-uygula.sql`); (3) terk edilen 292 HTML'i dağıtımdan çıkarıldı (git geçmişinde `c5cb8c1`); (4) `is_verme_iptal` yeniden
+gönderimde de yetkiyi denetliyor, önceki sonuç yalnız isteği gönderen kullanıcıya dönüyor (KR157) — §5. İstemci (`src/`, 293 ve 294
+HTML'leri) DEĞİŞMEDİ; değişen yalnız `196-is-verme-iptal-uygula.sql`, yeni `197-kapi-293-uygula.sql`, testler ve belgeler.
 
 **Bu belge yalnız inceleme içindir.** Birleştirme, `surum.json`, SQL kurulumu, kapı (`min_istemci_surum`) değişikliği, canlı test kaydı —
 her biri AYRI açık onay ister; hiçbiri yapılmadı. Canlıda hiçbir şey ölçülmedi. B2 açık; K3 işe dönüş onaylı değil (önerilmez); I3 FARK
@@ -19,16 +25,17 @@ Ayrıntılı tasarım ve ölçümler: `196-IS-VERME-IPTAL-TEK-ISLEM.md` (§1–6
 | `atolye-erp-v1.744.283.html` | **canlı** (main `b7a992a`, `surum.json` PR #407) | `2f6017e59af6b2b277d38c9de67c84bd3ce462be105fba62d61413de536f95f3` |
 | `atolye-erp-v1.744.293.html` | **aday** (commit `9561fbb`) | `0b4f4f3f68808c498acebda0ba7b7fa1efe43ae3961f2f8ca13044aba38a091e` |
 | `atolye-erp-v1.744.294.html` | **geri dönüş** = 283 kodu | `5895c658623a32c1910acca989707570b12dcadd1bfa22082a6696e12341e631` |
-| `atolye-erp-v1.744.292.html` | derlendi, hiç yayınlanmadı → **terk** (dalda kalır) | `880a9fc1cf1db6ed42fd8c9f9a28ee457b775f8d52218a3af168c7778451a05c` |
-| `196-is-verme-iptal-uygula.sql` | kurulum | `6d6223d89c2900338852eed7ea0be057226150d1f450075b47fe74bc85b8f40c` |
+| ~~`atolye-erp-v1.744.292.html`~~ | derlendi, hiç yayınlanmadı → **terk; dağıtımdan ÇIKARILDI** (git geçmişinde `c5cb8c1`) | `880a9fc1cf1db6ed42fd8c9f9a28ee457b775f8d52218a3af168c7778451a05c` |
+| `196-is-verme-iptal-uygula.sql` | kurulum (tur 2: yeniden gönderimde yetki + KR157) | `dcd62b441919098236161d2217567d60ea3760a9a74e25e3c5eb9d7905d31cf8` (9561fbb hâli `6d6223d8…c6ed`, KURULMAMALI) |
 | `196-is-verme-iptal-geri-al.sql` | olağan geri alma (yalnız işlev) | `c8d74d014be75d7d590b20690d5bcec9f73c81688a64de706bdaab16574f4ccb` |
 | `196-is-verme-iptal-koruma-kaldir.sql` | AYRI KARAR, olağan geri dönüş adımı DEĞİL | `8b4d904b1bdc131ea12f682ddaced3800768e02223e6ec7663215dfd1cfb154d` |
 | `196-yetki-etkisi-salt-okur.sql` | salt okur (kim etkilenir) | `7ff9ad49c0fbd071d15b6ea16c6ed6d766a1f5ccdfae24704e80acda6891d231` |
-| `197-kabul-testi-salt-okur.sql` | salt okur (kabul testi anlık görüntüsü) | `8fe8cfd0275be9d7eb2cefcf22a6a17fa295b385813a7fe70eabdc06dccb4e62` |
+| `197-kabul-testi-salt-okur.sql` | salt okur (kabul testi anlık görüntüsü; tur 2'de değişmedi) | `8fe8cfd0275be9d7eb2cefcf22a6a17fa295b385813a7fe70eabdc06dccb4e62` |
+| `197-kapi-293-uygula.sql` | kapı 283 → 293 (ZORUNLU, ayrı onay; 196'nın güncel hâlini ve mevcut kapının 283 olduğunu denetler) | `49a97c94fcb0a599a0108d7398abf9cd3de5482fe731ca328679d1f2a02e97ab` |
 
 (Geri al ve koruma kaldır dosyalarında bu turda YALNIZ yorum satırları değişti: geri dönüş istemcisi 292 yerine 294 = 283 kodu. Kod satırı
 aynı.) Bütün SQL dosyaları SQL Editor kuralına uyar: düz çift-dolar gövde, iç içe yok; geri al / koruma kaldır / iki salt okur dosyada dolar
-işareti hiç yok.
+işareti hiç yok; `197-kapi-293-uygula.sql` tek düz `do` gövdesi.
 
 ### 294 nasıl üretildi, 283'ten farkı
 
@@ -43,7 +50,7 @@ kaybedilen davranışı söyler (iptal yeniden iki ayrı yazma; düğme ayrımı
 - 292 (derlendi) ve 290 (186 kodu, derlendi) hiç yayınlanmadı; ikisi de 293'ten küçük → açmış sınama cihazı 293'e geçer.
 - 293, eski ambalaj (285/286) ve derin (287–291) numaralarından büyük → **ambalaj 295/296, derin 297–302** (297 = 283 kodu, 298 = 221,
   299 = 219, 300 = 217, 301 = 186, 302 = 124). **285–292 terk.** 293 yayınlandıktan sonra eski derin numaralar (287–291) KULLANILAMAZ.
-- Eşik 0a 186 / 4a 283 yerinde. **5a = 293 isteğe bağlı** (§2 adım 4). 294 > 293 → kapı 293'te olsa da geri dönüş AT001'e takılmaz;
+- Eşik 0a 186 / 4a 283 yerinde. **5a = 293 ZORUNLU** (§2 adım 4). 294 > 293 → kapı 293'te iken geri dönüş AT001'e takılmaz;
   kapı geri dönüşte İNDİRİLMEZ.
 
 ## 2. Kurulum sırası (her adım ayrı onay)
@@ -54,8 +61,11 @@ kaybedilen davranışı söyler (iptal yeniden iki ayrı yazma; düğme ayrımı
 | **1** | **196 kurulumu** `196-is-verme-iptal-uygula.sql` (SQL Editor, tek işlem) | 283 cihazlar etkilenmez: işlevi çağırmaz, eski iki istekli yolu kullanır; KR156 yalnız `uis_istek`'teki (boş) kimlikleri korur. **Ölçüldü:** 283 kodu + 196 kurulu → I3K atama 2 · ustada 6, I3C150 atama 1 · ustada 2 (eski yol çalışır, I3 kusuru da aynen sürer) | `196-is-verme-iptal-geri-al.sql` (istemci zaten 283) |
 | **2** | `surum.json` → **1.744.293** | 196 kurulu (adım 1). **293, 196 OLMADAN iş verme iptalini DURDURUR** (§3) — sıra tersine çevrilmez | `surum.json` → 294 |
 | **3** | Cihazların 293'e geçmesi | `181` ile cihaz sürümleri ölçülür; geçmemiş cihaz eski iki istekli yolu kullanmaya devam eder (YARIM riski ve 196 korumasının dışında) | `surum.json` → 294 |
-| **4** | (İsteğe bağlı, ayrı karar) kapı `min_istemci_surum = '1.744.293'` | 181'de 293 altı yazan cihaz yok. Kazancı: 283 cihazlarının iki istekli iptal yolu kapanır. Bedeli: 293 altı her cihaz HER yazmada AT001 alır | kapı indirilmez; `surum.json` → 294 (294 > 293) |
-| **5** | Canlı kabul testi (§6) | YENİ test emri (önceki test kayıtları kullanılmaz, geri yazılmaz); test kaydı açmak ayrı onay | — |
+| **4** | **ZORUNLU — normal kullanıma dönmeden ÖNCE:** kapı `197-kapi-293-uygula.sql` (283 → 293) | (a) `181` eşik 1.744.293: yazan hiçbir cihaz EŞİK ALTI değil; (b) kullanılacak HER cihazda uygulama 293'te açıldı ve "Kayıt Durumu"nda bekleyen / incelemede kayıt YOK (283'te bekleyen kayıt kapıdan sonra AT001 alır); (c) dosya 196'nın güncel (KR157'li) hâlini ve kapının 283 olduğunu kendisi denetler, değilse hiçbir şey yapmaz (yerelde 4 durum sınandı). Ölçüldü: kapı 293'te 283 istemcisi teslim geri almada AT001 "Uygulama eski … en az 1.744.293", sunucuda değişiklik yok; 293 istemcisi KP / KPT / N3 / N9'u olağan tamamladı | kapı indirilmez; `surum.json` → 294 (294 > 293) |
+| **5** | Canlı kabul testi (§6) — kapı 293'ten SONRA | YENİ test emri (önceki test kayıtları kullanılmaz, geri yazılmaz); test kaydı açmak ayrı onay | — |
+
+**Adım 4 tamamlanmadan üretim normal kullanıma açılmaz.** Kapı 283'te kaldıkça 283'teki bir cihaz iptali eski iki istekli yolla yapar: I3
+kusuru, yarım kayıt riski ve 196 korumasının dışında kalma o cihazda sürer.
 
 **Bakım penceresi gerekmez:** 196 kurulumu 283 cihazların yazmasını durdurmaz (adım 1 ölçümü). Kurulum tek `begin … commit`; yarıda
 kalırsa hiçbir şey kurulmaz.
@@ -72,6 +82,8 @@ Sonuçları:
 - Geri dönüşte sıra: önce `surum.json` → 294 ve cihazlar 294'te, SONRA `196-geri-al`. Ters sırada, 293'te kalan cihazlarda iptal arada durur
   (veri bozulmaz).
 - Teslim alma, teslimi geri alma ve iş verme 196'dan bağımsızdır; yalnız "İş vermeyi iptal et" durur.
+- Kapı 293'e çekildikten sonra 196 geri alınırsa (olağan geri dönüş §4) iptal yine ancak `surum.json` 294 ve cihazlar 294'teyken
+  yapılabilir — sıra §4'teki gibi.
 
 ## 4. Geri dönüş (olağan) — KR156 ve sunucu defteri KORUNUR
 
@@ -99,8 +111,25 @@ yazılmaz → onlar için KR156 koruması yoktur.
 - **YARIM YERİNE TEMİZ RET:** yalnız başka bir modülde yazma yetkisi olanlar — 283'te emir yazılıp atama silmesi reddediliyordu (YARIM),
   293'te hiçbir şey yazılmaz.
 - Etkilenmeyen: Yönetici / üretim kaydetmesi olanlar; hiçbir yazma yetkisi olmayanlar; giriş kapalıysa herkes.
-- **Yürürlük cihaz başınadır:** değişiklik kullanıcının cihazı 293'e geçince başlar. Kapı 283'te kaldıkça 283'teki cihaz eski kuralla
-  (ve eski YARIM riskiyle) iptal edebilir; kapı 293'e çekilince bu kapanır.
+- **Yürürlük:** değişiklik kullanıcının cihazı 293'e geçince başlar; kapı 293 (§2 adım 4, zorunlu) eski kuralı tamamen kapatır.
+
+**Yeniden gönderimde yetki (tur 2).** 9561fbb'deki işlev aynı istek kimliği ikinci kez gelince önceki sonucu yetki denetiminden ÖNCE
+döndürüyordu (yeni yazma yok, ama okuma vardı). Ölçüm T11 önce (`I3-sonuc-197-t11-once.txt`): Ayşe'ye üretim kaydetme verildi → iptal
+(istek X) → yetkisi kaldırıldı → X ile (c) Ayşe, (d) Ali (Yönetici, başka kullanıcı), (e) tanımsız hesap — üçü de önceki sonucu ALDI
+(`tekrar: true`, emir / atama / miktar / personel). Yeni hâl (`196-is-verme-iptal-uygula.sql` tur 2):
+- yetki HER çağrıda, önceki sonuca bakmadan önce;
+- yetkisi kaldırılan AYNI kullanıcı → 42501 "bu yeniden gönderim reddedildi. İLK gönderim iptali YAPMIŞTI; bu yeniden gönderimde hiçbir
+  kayıt değişmedi — listeyi yenileyin" (sonuç verisi yok);
+- başka kullanıcı (yetkili olsa da) → **KR157** "istek kimliği başka bir kullanıcıya ait";
+- başka yetkisiz hesap → olağan 42501 (önceki gönderimden söz etmez);
+- yetkili aynı kullanıcı → ilk sonuç (`tekrar: true`) — yanıt kaybındaki yeniden gönderim AYNEN çalışır (T11 (b), ekran N3).
+T11 sonra 5 / 5; sunucu takımı **40 / 0** (`I3-sonuc-196-sunucu.txt`). Hiçbir durumda kayıt değişmedi, defterde tek satır.
+
+**Bilinen sınır (istemci değiştirilmedi):** yalnız şu dar pencerede 293'ün iletisi yanıltıcı olabilir — ilk gönderim sunucuda işlendi, yanıtı
+kayboldu, istemci hemen (milisaniyeler içinde) AYNI istekle yeniden gönderdi ve TAM o arada kullanıcının üretim yetkisi kaldırıldı. 293
+bunu "kesin ret" sayar; ileti başında "İş verme iptali yapılmadı —" der, ardından sunucunun "İLK gönderim iptali YAPMIŞTI … listeyi
+yenileyin" metni gelir; günlüğe "reddedildi" yazılır, ekran yenilenene dek iş görünür. Veri doğrudur (iptal tek kez yapılmış). Bunu
+istemcide düzeltmek (kesin retten sonra sunucuyu okumak) yeni aday numarası ister (293 / 294 terk, yeni düzen) — yapılmadı; karar sizin.
 - Düğme yetkiye göre gizlenmez; yetkisiz basış "yapılmadı — hiçbir kayıt değişmedi" der (N9 ekran, T4 sunucu: önce / sonra AYNI).
 - Canlıda kimin hangi sınıfta olduğu `196-yetki-etkisi-salt-okur.sql` ile ölçülür (çalıştırılmadı; sonuç kullanıcı adı içerir, depoya
   konmaz). Yetki kaybedenler için ya üretim kaydetme yetkisi verilir ya da kayıp kabul edilir — karar kullanıcınındır; burada
@@ -108,7 +137,7 @@ yazılmaz → onlar için KR156 koruması yoktur.
 
 ## 6. Canlı kabul testi (hazır; ÇALIŞTIRILMADI — her adım ayrı onay)
 
-**Önkoşul:** §2 adım 1–2 (196 kurulu, test cihazı 293'te; sürüm menüde / hata ekranında görülür). Test, Yönetici ya da üretim kaydetmesi
+**Önkoşul:** §2 adım 1–4 (güncel 196 kurulu, cihazlar 293'te, kapı 293; sürüm menüde / hata ekranında görülür). Test, Yönetici ya da üretim kaydetmesi
 olan bir kullanıcıyla yapılır.
 
 **Test kaydı (ayrı onay):** yalnız bu test için YENİ bir emir açılır — tek proses, beden dağılımlı, tamirsiz; bir personele iki kısmi
@@ -134,37 +163,65 @@ kaydedilir; beklenti değiştirilmez, veri düzeltilmez.
 ve tamir payıyla hesaplar. Beden dağılımlı, tamirsiz test emrinde ikisi aynı olmalı; çok prosesli / tamirli emirde farklı olabilir — o yüzden
 test emri basit tutulur.
 
-### Yerel kabul provası (8 Aralık; `I3-sonuc-197-kabul-provasi-293.txt`)
+**Tamir işi iptali (canlıda da yapılacak; tur 2):** test emrinde (ya da ayrı bir YENİ test emrinde) bütün olağan işler teslim alınmışken
+1 adetlik bir tamir işi verilir; "İş vermeyi iptal et" → onay → Evet. Beklenen (197 sorgusu): tamir ataması yok, `silinen arşivi`nde ve
+`istek defteri`nde 1'er satır (tamir ataması); emir aşaması **Tamamlandı**, stoğa true, adım tamamlandiMi true; basit kalan **değişmez**
+(tamir kalanı saymaz), açık iş 1 → 0; olağan atamalar ve fişler aynı; Planlama kalanı = sorgunun basit kalanı. Adım `verildiMi` **false**
+olur — 283 istemcisinin yerel kuralıyla aynı (aşağıda); bu bir sapma sayılmaz.
 
-Yerel PG + Chromium, istemci 1.744.293 + 196, aynı adımlar (senaryo `KP`, `test/inceleme/claude-i3-atama-kaybi.js`). Bu senaryoda otomatik
-denetim sayacı yok — gözlem kaydıdır, "geçti" sayılmaz:
+### Yerel kabul provası (8 Aralık; son hâl `I3-sonuc-197-kabul-provasi-293.txt`)
 
-| Adım | Sunucu | Proses Planlama (Üretim) |
-|---|---|---|
-| A0 | atamalar 4 + 2 teslimli · kalan 0 · ustada 0 · stok Σ 23 · işçilik Σ 30 · ÜRT 2 / 0 | listede YOK |
-| A1 | kısmi atama (2) KORUNDU: verildi, teslimsiz · kalan 0 · ustada 2 · stok Σ 21 · işçilik Σ 20 · ÜRT 1 geçerli / 1 iptal | listede YOK |
-| A2 | onay paneli: personel, proses, "2 adet (40: 2)", "bu işe kayıtlı malzeme yok", "önceki kısmi teslimde stoktan düşülmüş malzeme … geri DÖNMEZ", "Atama silinir; 2 adet yeniden dağıtılabilir" → Evet · tek istek `POST rpc/is_verme_iptal` | — |
-| A3 | atama 4 kaldı · adım verildiMi false · kalan **2** · ustada 0 · stok / işçilik / ÜRT A1 ile aynı · istek defterinde 1 iptal · arşivde 1 atama silmesi · günlük "İş verme iptal edildi … · sonuç tamam" | kalan **2** · açık iş 0 |
+Yerel PG + Chromium, istemci 1.744.293 + **güncel 196** + **kapı 1.744.293**. Her adımda canlıda çalıştırılacak
+`197-kabul-testi-salt-okur.sql` BİREBİR (yalnız emir no / proses yerine konarak) çalıştırıldı; çıktısı ayrıştırılıp senaryonun
+TANIMINDAN yazılmış beklentilerle alan alan karşılaştırıldı (emir sayısı, işlev, KR156, aşama, stoğa, adım verildi / tamamlandı, atama
+listesi — miktar / verildi / teslim / tamir —, basit kalan, açık iş, teslim alınan, istek defteri, arşiv, fiş geçerli / iptal, açık
+rezervasyon) + Proses Planlama ekranındaki kalan = sorgunun basit kalanı.
 
-Sunucu kalanı (2) ile Planlama kalanı (2) yerelde eşleşti. `197-kabul-testi-salt-okur.sql` yerel kopyada sınandı: 196 kurulu A0 durumunda
-beklenen satırları verdi (emir 1, işlev ve KR156 var, iki atama, basit kalan 0, iki ÜRT fişi, rezervasyon, günlük); 196'sız veritabanında
-beklenen hatayla durdu. Sorgu A3 (iptal sonrası) durumunda ayrıca çalıştırılmadı; A3 sunucu değerleri KP'nin ölçüm sorgusundan
-(aynı kalan formülü) alınmıştır.
+| Adım | 197 sorgusu | Sunucu / ekran özeti | Proses Planlama (Üretim) |
+|---|---|---|---|
+| A0 başlangıç | **15 / 15** | atamalar 4 + 2 teslimli · kalan 0 · açık iş 0 · ÜRT 2 / 0 | listede YOK (= 0) |
+| A1 teslim geri alındı | **15 / 15** | kısmi atama (2) KORUNDU: verildi, teslimsiz · açık iş 2 · ÜRT 1 geçerli / 1 iptal · arşivde yok | listede YOK (= 0) |
+| A2 iptal onayı | — | panel: personel, proses, "2 adet (40: 2)", malzeme notu, "Atama silinir; 2 adet yeniden dağıtılabilir" → Evet · tek `POST rpc/is_verme_iptal` | — |
+| A3 iptal sonrası | **15 / 15** | atama 4 kaldı · adım verildiMi false · basit kalan **2** · açık iş 0 · defterde 1 · arşivde 1 · fiş / stok / rezervasyon A1 ile aynı | kalan **2** · açık iş 0 |
+| T0 açık tamir işi | **16 / 16** | 4 + 2 teslimli + tamir 1 verilmiş · aşama Üretim · açık iş 1 | listede YOK (= 0) |
+| T1 tamir iptali sonrası | **16 / 16** | tamir ataması yok · Tamamlandı · stoğa true · adım tamamlandı, verildiMi false · açık iş 0 · defterde 1 · arşivde 1 · ÜRT 2 / 0 | listede YOK (= 0) |
+
+Aynı koşuda: **N3** (yanıt kaybı → aynı istekle yeniden gönderim, güncel 196'da da ilk sonuç döndü; iptal tek kez) tutarlı; **N9**
+(yetkisiz) sunucuda hiçbir şey değişmedi. Toplam **77 denetim geçti · 0 kaldı**. Kapı 293'te 283 istemcisi: teslim geri alma AT001,
+sunucuda değişiklik yok (`I3-sonuc-197-kapi-293-istemci-283.txt`).
+
+**İlk koşu (şeffaflık; `I3-sonuc-197-kabul-ilk-kosu.txt`, 9561fbb'deki 196, kapı yok):** KP 45 / 45; KPT'de 2 KALDI:
+1. T0 "atamalar": beklenen nesnenin yazılış sırası farklıydı (değerler aynı) — karşılaştırma kimliğe göre sıralı yapıldı.
+2. T1 "adimVerildi": beklenti "true" yazılmıştı, ölçülen **false**. Kaynak: tamir iptali adımın `verildiMi`'sini false yazar — 283'ün
+   yerel iptal yolu da aynı (`{ ...p, atamalar, verildiMi: false }`, ardından 079 `tamirGeriAlinincaDurum` yalnız tamamlandı işaretler);
+   196 aynı kuralı sunucuda uygular. Adım düzeyinde `verildiMi` okuyan her yer (080, 090, 100, 300, 310) önce `tamamlandiMi`'ye bakıyor →
+   tamamlanmış adımda etkisiz; Planlama kalanı 0. Beklenti bu kurala göre düzeltildi; davranış değiştirilmedi. Bu, I3 FARK değildir
+   (I3 FARK'ın beklentisine dokunulmadı).
 
 ## 7. Kanıtlar ve regresyon
 
-- 9561fbb (önceki tur): sunucu takımı 35 / 0 · ekran 292 ↔ 293 N1–N9 · yap temiz · kosu 280 AYNI · birim temiz
-  (`I3-sonuc-196-{once-292,sonra-293,sunucu}.txt`, 196 §3–5).
-- Bu tur: kabul provası KP (293 + 196); geri dönüş 283 kodu + 196 ve + olağan geri alma (I3K, I3C150) — üç yeni maskeli çıktı
-  `test/inceleme/I3-sonuc-197-*.txt`; `birim-surum-sirasi` 0 kaldı. Uygulama kodu (`src/`) bu turda DEĞİŞMEDİ → tam koşu yeniden
-  yapılmadı (değişmeyen kod yeniden sınanmaz); değişenler: sürüm tablosu testi, inceleme betiği (GERIAL196 + KP), belgeler, 294 HTML,
-  197 salt okur SQL, 196 geri al / koruma kaldır yorumları.
+- 9561fbb (önceki tur): ekran 292 ↔ 293 N1–N9 · yap temiz · kosu 280 AYNI · birim temiz (`I3-sonuc-196-{once-292,sonra-293}.txt`).
+- Tur 1 (30445bc): 294 geri dönüşü — 283 kodu + 196 ve + olağan geri alma (I3K, I3C150; `I3-sonuc-197-geri-donus-294-*.txt`).
+- Tur 2 (bu commit):
+  - sunucu takımı güncel 196 ile **40 / 0** (35 eski + T11 5) — `I3-sonuc-196-sunucu.txt`; T11 eski 196 ile 2 / 5 (açığın kanıtı) —
+    `I3-sonuc-197-t11-once.txt`;
+  - ekran KP / KPT / N3 / N9 güncel 196 + kapı 293 ile **77 / 0** — `I3-sonuc-197-kabul-provasi-293.txt`; ilk koşu
+    `I3-sonuc-197-kabul-ilk-kosu.txt`;
+  - kapı 293'te 283 istemcisi — `I3-sonuc-197-kapi-293-istemci-283.txt`;
+  - `197-kapi-293-uygula.sql` dört durumda (196 yok / eski 196 / güncel 196 + kapı 283 / kapı zaten 293) yerel kopyada sınandı: yalnız
+    üçüncüde kapıyı değiştirdi;
+  - `birim-surum-sirasi` 0 kaldı; birim testleri temiz.
+- `src/` DEĞİŞMEDİ → tam koşu (kosu.sh) ve yap.sh yeniden yapılmadı (değişmeyen kod yeniden sınanmaz; 293 / 294 HTML'leri aynı bayt).
+- 294 geri dönüş ölçümü (283 kodu + 196) tur 2'de yeniden koşulmadı: 283 kodu `is_verme_iptal`'i çağırmaz; değişen yalnız o işlev, KR156
+  tetikleyicisi ve defter aynı.
 
 ## 8. Sınırlar (açık)
 
 - Canlıda hiçbir şey kurulmadı / ölçülmedi; kabul testi canlıda yapılmadı.
-- 283 cihazları kapı 293'e çekilene dek iki istekli yolu kullanır: YARIM riski ve I3 kusuru o cihazlarda sürer; onların iptalleri KR156
-  korumasının dışında.
+- Kapı 293 (zorunlu adım 4) uygulanana dek 283 cihazları iki istekli yolu kullanır: YARIM riski ve I3 kusuru o cihazlarda sürer; onların
+  iptalleri KR156 korumasının dışında. Kapı 293'ten önce cihazdaki bekleyen kayıtların boşaltıldığı yalnız cihaz ekranından (Kayıt
+  Durumu) görülür; sunucudan ölçülemez.
+- Yeniden gönderim + o anda yetki kaldırma dar penceresinde 293'ün iletisi yanıltıcı (§5 bilinen sınır); istemci değiştirilmedi.
 - B4 (KR030) bayat teslimi canlıda reddediyor varsayımı bu iş için yeniden doğrulanmadı; B4'süz + 196 bileşimi ölçülmedi.
 - 196 §6'daki açık maddeler (N4, N8B, çevrimdışı kilit tam HTML'de, yetkisiz ret iletisi / günlük `kod`) geçerli.
 - B2 açık; K3 işe dönüş onaylı değil ve önerilmez; ambalaj (#93) bekliyor.

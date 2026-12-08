@@ -874,6 +874,7 @@ async function i3(db, ad, ikinciTik, sec = {}) {
 // sonra (292) aynı senaryo: 283'te düğme "Geri Al" (title "Yanlış personele/miktarla verildiyse"), 292'de [data-is-verme-iptal] + onay.
 //   sec.mud: [{ re, tip: kes|ret|kayip, say }]  sec.offline: iptal öncesi bağlantı kesilir  sec.vazgec: onayda Vazgeç  sec.hemenEvet: onay açılır açılmaz Evet
 const KISMI = "atama-mxdp0rdz-n60z";
+const B_ATAMA = "atama-mxdp06px-b1r2";   // teslimli 4 (S3 / S4)
 async function i3y(db, ad, sec = {}) {
   const d = yeniDurum(); const a = await ac(db, d); const s = a.sayfa; const no = await emirNo(db);
   const istek = [];
@@ -943,6 +944,8 @@ const P196 = path.join(__dirname, "../../stok-v2/guvenlik/196-is-verme-iptal-uyg
 // istemcisinin (1.744.294 = 283 kodu) bu durumda çalıştığını ölçmek için.
 const G196 = path.join(__dirname, "../../stok-v2/guvenlik/196-is-verme-iptal-geri-al.sql");
 const p196 = (db) => { if (process.env.PAKET196) { psql(db, ["-v", "ON_ERROR_STOP=1", "-q", "-f", P196]); yaz("  sunucu paketi 196 kuruldu");
+  // KAPI: sürüm kapısı (stk_ayar.min_istemci_surum) bu değere çekilir — 197 §2 adım 4 (normal kullanım öncesi zorunlu kapı 293) provası.
+  if (process.env.KAPI) { psql(db, ["-v", "ON_ERROR_STOP=1", "-qc", `update public.stk_ayar set min_istemci_surum = '${process.env.KAPI}' where id = 'tekil'`]); yaz(`  sürüm kapısı min_istemci_surum = ${process.env.KAPI}`); }
   if (process.env.GERIAL196) { psql(db, ["-v", "ON_ERROR_STOP=1", "-q", "-f", G196]); yaz("  196 OLAĞAN GERİ ALMA çalıştı (işlev kalktı; KR156 + uis_istek kaldı)"); } } else yaz("  sunucu paketi 196 YOK"); };
 const N_OLCU = `with u as (select * from public.uretim order by siparis_no limit 1), a as (select x.* from public.uretim_atamalari x, u where x.uretim_id = u.id)
 select (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'm', miktar, 'v', verildi_mi, 't', tamamlandi_mi, 'tamir', tamir_mi) order by id), '[]') from a) atamalar,
@@ -1002,16 +1005,60 @@ async function kpPlanlama(s, no, proses = "Üretim") {
     return `Proses Planlama (Üretim): emir ${no} kalan ${k ? k.getAttribute("data-proses-kalan") : "?"} · açık iş ${a ? a.getAttribute("data-proses-acik-is") : 0}${satir.querySelector("[data-proses-kesin-degil]") ? " · KESİN DEĞİL" : ""}`;
   }, String(no));
 }
+
+// 197 KABUL SORGUSU — canlıda çalıştırılacak `197-kabul-testi-salt-okur.sql` BİREBİR (yalnız emir no / proses yerine konur) bu kopyada
+// çalıştırılır; çıktısı ayrıştırılıp senaryonun TANIMINDAN gelen bağımsız beklentilerle karşılaştırılır (ölçüm sorgusu nOlc'tan değil).
+const K197 = path.join(__dirname, "../../stok-v2/guvenlik/197-kabul-testi-salt-okur.sql");
+function k197(db, no, proses = "Üretim") {
+  const sql = fs.readFileSync(K197, "utf8").replace("'<YENİ-TEST-EMİR>'::text", `'${no}'::text`).replace("'Üretim'::text as proses", `'${proses}'::text as proses`);
+  const satir = psql(db, ["-v", "ON_ERROR_STOP=1", "-At", "-F", "\t", "-c", sql]).split("\n").filter(Boolean).map((x) => x.split("\t"));
+  const b = (ad) => satir.filter((x) => x[1] === ad).map((x) => x[2]);
+  const sayi = (m) => (m ? Number(m[1]) : null);
+  const kon = b("kontrol")[0] || "", emir = b("emir")[0] || "", adim = b("adım")[0] || "", kal = b("kalan (sunucu)")[0] || "";
+  const atamalar = {};
+  for (const x of b("atama")) { const m = x.match(/^(\S+) · .* · miktar (\S+) · verildi (\S+) · teslim (\S+) · tamir (\S+)/); if (m) atamalar[m[1]] = `${Number(m[2])}${m[3] === "true" ? "v" : "-"}${m[4] === "true" ? "t" : "-"}${m[5] === "true" ? "T" : ""}`; }
+  const fis = b("fiş");
+  return {
+    satir, emirSay: sayi(kon.match(/emir bulundu: (\d+)/)), islev: (kon.match(/is_verme_iptal işlevi: (\S+)/) || [])[1], kr156: (kon.match(/KR156 tetikleyicisi: (\S+)/) || [])[1],
+    asama: (emir.match(/aşama (\S+)/) || [])[1], stoga: (emir.match(/stoğa (\S+)/) || [])[1],
+    adimVerildi: (adim.match(/verildiMi (\S+)/) || [])[1], adimTamam: (adim.match(/tamamlandiMi (\S+)/) || [])[1],
+    atamalar: JSON.stringify(Object.keys(atamalar).sort().reduce((o, k) => ({ ...o, [k]: atamalar[k] }), {})),
+    basitKalan: sayi(kal.match(/basit kalan (\S+)/)), acikIs: sayi(kal.match(/açık iş \(verildi, teslimsiz\) (\S+)/)), teslimAlinan: sayi(kal.match(/teslim alınan (\S+)/)),
+    defter: JSON.stringify(b("istek defteri (196)").map((x) => (x.match(/atama (\S+)/) || [])[1]).sort()),
+    arsivAtama: JSON.stringify(b("silinen arşivi").filter((x) => / uretim_atamalari DELETE · /.test(x)).map((x) => x.match(/DELETE · (\S+)/)[1]).sort()),
+    fis: `${fis.filter((x) => /iptal false/.test(x)).length} geçerli / ${fis.filter((x) => /iptal true/.test(x)).length} iptal`,
+    acikRez: b("rezervasyon").reduce((t, x) => t + Number((x.match(/açık (\S+)$/) || [])[1] || 0), 0),
+  };
+}
+// Beklenen ile 197 çıktısını alan alan karşılaştır; her alan bir denetim. Planlama kalanı (ekrandan, kpPlanlama) sorgunun basit kalanıyla.
+function k197Denet(ad, adim, r, bek, planlama) {
+  // Atama listesi kimliğe göre sıralı karşılaştırılır (beklenen nesnenin yazılış sırası önemsiz).
+  const sirala = (j) => { try { const o = JSON.parse(j); return JSON.stringify(Object.keys(o).sort().reduce((x, k) => ({ ...x, [k]: o[k] }), {})); } catch { return j; } };
+  const sonuc = Object.entries(bek).map(([k, e]) => (k === "atamalar" ? [k, sirala(r[k]), sirala(e)] : [k, r[k], e]));
+  if (planlama != null) { const m = planlama.match(/kalan (\d+)/); sonuc.push(["Planlama kalanı = 197 basit kalan", m ? Number(m[1]) : (/listede YOK/.test(planlama) ? 0 : "?"), r.basitKalan]); }
+  const kotu = sonuc.filter(([, x, e]) => x !== e); gecen += sonuc.length - kotu.length; kalan += kotu.length;
+  yaz(`    197 sorgusu ${adim}: ${sonuc.length - kotu.length}/${sonuc.length}${kotu.length ? " ✗ " + kotu.map(([k, x, e]) => `${k}: ${x} (beklenen ${e})`).join(" · ") : " ✓"}`);
+  for (const x of r.satir) yaz(`      | ${x[0]} ${x[1]} | ${kisa(x[2].replace(/zaman \(UTC\): .*$/, "zaman …"), 200)}`);
+  SONUC.push([ad, `197 sorgusu: ${adim}`, kotu.length ? `✗ ${kotu.map((x) => x[0]).join("; ")}` : `✓ ${sonuc.length}/${sonuc.length}`]);
+}
+// Senaryonun TANIMINDAN beklentiler (S4: emir 6 adet, tek proses Üretim; B = 4 teslimli, KISMI = 2 teslimli; iki ÜRT fişi; rezervasyon tüketilmiş).
+const BEK_ORTAK = { emirSay: 1, islev: "var", kr156: "var", acikRez: 0 };
+const BEK_A0 = { ...BEK_ORTAK, asama: "Tamamlandı", adimVerildi: "true", adimTamam: "true", atamalar: JSON.stringify({ [B_ATAMA]: "4vt", [KISMI]: "2vt" }),
+  basitKalan: 0, acikIs: 0, teslimAlinan: 6, defter: "[]", arsivAtama: "[]", fis: "2 geçerli / 0 iptal" };
+const BEK_A1 = { ...BEK_A0, asama: "Üretim", adimTamam: "false", atamalar: JSON.stringify({ [B_ATAMA]: "4vt", [KISMI]: "2v-" }), acikIs: 2, teslimAlinan: 4, fis: "1 geçerli / 1 iptal" };
+const BEK_A3 = { ...BEK_A1, adimVerildi: "false", atamalar: JSON.stringify({ [B_ATAMA]: "4vt" }), basitKalan: 2, acikIs: 0,
+  defter: JSON.stringify([KISMI]), arsivAtama: JSON.stringify([KISMI]) };
+
 async function kpKabul(db, ad) {
   p196(db);
   const d = yeniDurum(); const a = await ac(db, d); const s = a.sayfa; const no = await emirNo(db); const istek = []; nIstek(s, istek);
   yaz(`  0 başlangıç (S4, iki atama teslimli): ${await nOlc(db)}`);
-  yaz(`    ${await kpPlanlama(s, no)}`);
+  { const pl = await kpPlanlama(s, no); yaz(`    ${pl}`); k197Denet(ad, "A0 başlangıç", k197(db, no), BEK_A0, pl); }
   await teslimGeriAlKismi(s, no);
   const kalanAtama = (await q(db, `select count(*)::int n from public.uretim_atamalari where id = '${KISMI}'`))[0].n;
   yaz(`  1 teslimi geri al: ${await nOlc(db)}`);
   yaz(`    atama korunuyor mu: ${kalanAtama ? "EVET (atama sunucuda, teslimsiz)" : "HAYIR — atama silindi"} · iletisi: ${kisa(await iletiler(s), 400)}`);
-  yaz(`    ${await kpPlanlama(s, no)}`);
+  { const pl = await kpPlanlama(s, no); yaz(`    ${pl}`); k197Denet(ad, "A1 teslim geri alındı", k197(db, no), BEK_A1, pl); }
   istek.length = 0; await iletiSifirla(s);
   await uretimKartiAc(s, no);
   const ac1 = await iptalAc(s);
@@ -1020,10 +1067,39 @@ async function kpKabul(db, ad) {
   await s.waitForTimeout(6000);
   yaz(`    ileti: ${kisa(await iletiler(s), 400)}`); istek.forEach((x) => yaz(`    istek: ${x}`));
   yaz(`  3 sonra sunucu: ${await nOlc(db)}`);
-  yaz(`    ${await kpPlanlama(s, no)}`);
+  { const pl = await kpPlanlama(s, no); yaz(`    ${pl}`); k197Denet(ad, "A3 iş verme iptal edildi", k197(db, no), BEK_A3, pl); }
   yaz(`    ${await nEkran(s, db, no)}`);
   yaz(`    günlük: ${await nGunluk(db)}`);
   await nSonuc(db, ad, "kabul provası: teslim geri al → iptal → Planlama");
+  await a.tarayici.close(); await a.k.kapat();
+}
+
+// KPT: TAMİR İŞİ İPTALİ kabul denetimi (N7 kurulumu). Beklenen (tanımdan): tamir işi kalkar; adım ve emir tamamlanır (Tamamlandı, stoğa
+// true); olağan atamalar ve fişler değişmez; dağıtılacak kalan 0 kalır (tamir kalanı saymaz); açık iş 1 → 0; defter + arşivde tamir ataması.
+async function kpTamir(db, ad) {
+  p196(db);
+  psql(db, ["-v", "ON_ERROR_STOP=1", "-qc", `update public.uretim set asama = 'Üretim', stoga_eklendi_mi = false, proses_ilerleme = jsonb_set(proses_ilerleme, '{0}',
+    (proses_ilerleme -> 0) || '{"tamamlandiMi": false, "tamamlanmaTarihi": null}');
+    insert into public.uretim_atamalari (id, uretim_id, proses, personel_id, beden_miktarlari, miktar, verildi_mi, verilme_tarihi, tamir_mi, tamir_kaynak_proses, tamir_sebep)
+    select 'atama-tamir-1', id, 'Üretim', 'zc-usta', '{"40": 1}', 1, true, now(), true, 'Üretim', 'sınama' from public.uretim order by siparis_no limit 1`]);
+  const d = yeniDurum(); const a = await ac(db, d); const s = a.sayfa; const no = await emirNo(db); const istek = []; nIstek(s, istek);
+  const T0 = { ...BEK_ORTAK, asama: "Üretim", stoga: "false", adimVerildi: "true", adimTamam: "false",
+    atamalar: JSON.stringify({ [B_ATAMA]: "4vt", "atama-tamir-1": "1v-T", [KISMI]: "2vt" }), basitKalan: 0, acikIs: 1, teslimAlinan: 6, defter: "[]", arsivAtama: "[]", fis: "2 geçerli / 0 iptal" };
+  yaz(`  başlangıç (açık tamir işi): ${await nOlc(db)}`);
+  { const pl = await kpPlanlama(s, no); yaz(`    ${pl}`); k197Denet(ad, "T0 açık tamir işi", k197(db, no), T0, pl); }
+  await uretimKartiAc(s, no);
+  const panel = await iptalAc(s, "atama-tamir-1");
+  yaz(`  tamir işi iptali: ${panel} → ${await iptalEvet(s, "atama-tamir-1")}`);
+  await s.waitForTimeout(9000);
+  yaz(`    ileti: ${kisa(await iletiler(s), 400)}`); istek.forEach((x) => yaz(`    istek: ${x}`));
+  yaz(`  sonra: ${await nOlc(db)}`);
+  // adimVerildi "false": tamir işi iptali adımın verildiMi'sini false yazar — 283 istemcisinin yerel kuralıyla AYNI (src/100-app.jsx iptal yolu
+  // `{ ...p, atamalar, verildiMi: false }`, sonra 079 tamirGeriAlinincaDurum yalnız tamamlandiMi'yi işaretler; 196 bu kuralı sunucuda uygular).
+  // İlk koşuda beklenti "true" yazılmıştı ve KALDI (8 Aralık); kod taraması: adım düzeyinde verildiMi okuyan her yer (080, 090, 100, 300, 310)
+  // önce tamamlandiMi'ye bakıyor → tamamlanmış adımda etkisiz. Beklenti bu kurala göre düzeltildi; davranış değiştirilmedi (197 §6).
+  const T1 = { ...T0, asama: "Tamamlandı", stoga: "true", adimTamam: "true", adimVerildi: "false", atamalar: JSON.stringify({ [B_ATAMA]: "4vt", [KISMI]: "2vt" }), acikIs: 0,
+    defter: JSON.stringify(["atama-tamir-1"]), arsivAtama: JSON.stringify(["atama-tamir-1"]) };
+  { const pl = await kpPlanlama(s, no); yaz(`    ${pl}`); k197Denet(ad, "T1 tamir işi iptal edildi", k197(db, no), T1, pl); }
   await a.tarayici.close(); await a.k.kapat();
 }
 
@@ -1186,6 +1262,7 @@ const SENARYO = {
   N8B: () => bozulma("N8B", "s4", async (db) => nKilit(db, "N8B", true)),
   N9: () => bozulma("N9", "s3", async (db) => nYetkisiz(db, "N9")),
   KP: () => bozulma("KP", "s4", async (db) => kpKabul(db, "KP")),
+  KPT: () => bozulma("KPT", "s4", async (db) => kpTamir(db, "KPT")),
   // (a) PLAN GERİ ALMA, teslimsiz: emir silinir; bölünen kalem birleşir, bağ boşalır, rezervasyon kalkar.
   A1: () => bozulma("A1", "s1", async (db) => {
     const d = yeniDurum(); const a = await ac(db, d); const no = await emirNo(db);

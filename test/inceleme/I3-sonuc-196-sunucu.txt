@@ -1,5 +1,5 @@
-# 196 sunucu takımı (test/inceleme/claude-196-sunucu.js), yerel PG. Maskeli.
-196 sunucu sınaması · kaynak <db> · 2026-12-07
+# 196 sunucu takımı — güncel 196 (KR157, yeniden gönderimde yetki), 8 Aralık. 9561fbb'deki 35/0 hâli git geçmişinde.
+196 sunucu sınaması · kaynak <db> · 2026-12-08
 
 ══ T1 ══
   önce: atamalar [{"m":4,"t":true,"v":true,"id":"atama-mxdp06px-b1r2","tamir":false},{"m":2,"t":false,"v":true,"id":"atama-mxdp0rdz-n60z","tamir":false}] · adım [{"tamam":false,"proses":"Üretim","verildi":true,"jsonAtama":0}] · aşama Üretim · stoğa false · sürüm 3 · kalan 0 · ustada 2 · stok Σ 21 · işçilik Σ 20 · açık rez 0.000000 · yan etki 5db9d1b2 · istek 0
@@ -86,6 +86,21 @@
   ✓ var olan atamanın güncellenmesi engellenmedi (yalnız ekleme denetlenir)
   ✓ yeni kimlikle iş verme engellenmedi
 
+══ T11 ══
+  (a) Ayşe üretim kaydetme VAR, iptal: TAMAM {"iptal":true,"surum":4,"miktar":2,"proses":"Üretim","atamaId":"atama-mxdp0rdz-n60z","tamirMi":false,"uretimId":"uretim-mxdozfcf-pxzk","personelId":"zc-usta","adimTamamlandi":false,"emirTamamlandi":false}
+  (b) Ayşe aynı istek, yetkili: TAMAM {"iptal":true,"surum":4,"miktar":2,"proses":"Üretim","tekrar":true,"atamaId":"atama-mxdp0rdz-n60z","tamirMi":false,"uretimId":"uretim-mxdozfcf-pxzk","personelId":"zc-usta","adimTamamlandi":false,"emirTamamlandi":false}
+  iptal sonrası: atamalar [{"m":4,"t":true,"v":true,"id":"atama-mxdp06px-b1r2","tamir":false}] · adım [{"tamam":false,"proses":"Üretim","verildi":false,"jsonAtama":0}] · aşama Üretim · stoğa false · sürüm 4 · kalan 2 · ustada 0 · stok Σ 21 · işçilik Σ 20 · açık rez 0.000000 · yan etki 5db9d1b2 · istek 1
+  Ayşe'nin üretim kaydetme yetkisi KALDIRILDI
+  (c) Ayşe aynı istek, yetkisiz: RET 42501: Bu işlem için yetkiniz yok: bu yeniden gönderim reddedildi. İLK gönderim iptali YAPMIŞTI; bu yeniden gönderimde hiçbir kayıt değişmedi — listeyi yenileyin
+  (d) Ali (Yönetici, başka kullanıcı) aynı istek: RET KR157: KR157: Bu istek kimliği başka bir kullanıcıya ait — hiçbir kayıt değişmedi
+  (e) tanımsız hesap (yetkisiz) aynı istek: RET 42501: Bu işlem için yetkiniz yok: bu işlem (gereken: üretim modüllerinden birinde kaydetme)
+  sonra: atamalar [{"m":4,"t":true,"v":true,"id":"atama-mxdp06px-b1r2","tamir":false}] · adım [{"tamam":false,"proses":"Üretim","verildi":false,"jsonAtama":0}] · aşama Üretim · stoğa false · sürüm 4 · kalan 2 · ustada 0 · stok Σ 21 · işçilik Σ 20 · açık rez 0.000000 · yan etki 5db9d1b2 · istek 1
+  ✓ yetkili kullanıcı: iptal + aynı isteğin yeniden gönderimi ilk sonucu döndürür (davranış korunur)
+  ✓ yetkisi kaldırılan kullanıcının yeniden gönderimi → 42501, önceki sonuç DÖNMEZ, ileti ilk gönderimin yapıldığını söyler
+  ✓ başka (yetkili) kullanıcı aynı istek kimliğiyle → KR157, önceki sonuç DÖNMEZ
+  ✓ başka yetkisiz hesap → olağan 42501 (önceki gönderimden söz etmez)
+  ✓ (c)–(e) hiçbir kaydı değiştirmedi; defterde tek satır
+
 ══ T9 ══
   olağan geri alma sonrası: işlev false · defter true · koruma tetikleyicisi true · atama sayısı 1 · adım verildiMi false
   ✓ olağan geri alma: işlev kalktı, koruma ve defter KALDI, veri yerinde
@@ -96,4 +111,4 @@
   ✓ RİSK ölçüldü: koruma kalkınca iptal edilmiş atama teslimli olarak geri yazılıyor, adım 'verilmedi' (kayık)
   yeniden kurulum: tamam
 
-SONUÇ: 35 geçti · 0 kaldı
+SONUÇ: 40 geçti · 0 kaldı

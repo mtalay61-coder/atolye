@@ -26,8 +26,10 @@ Yirmi birinci düzen (8 Aralık, I3 / 196 — `197-I3-196-INCELEME-GECIS.md`): 2
 dönüşü **1.744.294** (283 HTML'inden; fark yalnız sürüm satırları, 11 satır; sha256
 `5895c658623a32c1910acca989707570b12dcadd1bfa22082a6696e12341e631`). 292 derlendi, hiç yayınlanmadı → terk. 293 eski ambalaj (285 / 286)
 ve derin (287–291) numaralarından büyük olduğu için: **ambalaj 295 / 296, derin 297–302** (283 kodu için yeni 297); **285–292 terk**
-(290 ve 292 derlenmişti, dalda duruyor; ötekiler hiç derlenmedi). Eşikler: 0a 186 ve 4a 283 KALIR; **5a = 1.744.293 isteğe bağlı, ayrı
-karar** (283 cihazlarının iki istekli iptal yolunu kapatır). 294 > 293 olduğundan kapı 293'e çekilmiş olsa da geri dönüş AT001'e takılmaz.
+(290 derlenmişti, main'de duruyor; 292 derlenmişti, HTML'i 8 Aralık incelemesiyle dağıtımdan ÇIKARILDI — git geçmişinde `c5cb8c1`; ötekiler
+hiç derlenmedi). Eşikler: 0a 186 ve 4a 283 KALIR; **5a = 1.744.293 ZORUNLU** (8 Aralık incelemesi: normal kullanıma dönmeden önce; cihazlar 293'te
+ve bekleyen kayıt yok → ayrı onayla `197-kapi-293-uygula.sql`; 283 cihazlarının iki istekli iptal yolunu kapatır). 294 > 293 olduğundan kapı
+293'te iken geri dönüş AT001'e takılmaz; kapı geri dönüşte indirilmez.
 
 | Sıra | İş | Aday | Kendi geri dönüşü | Geri dönüşün kodu | Sunucu | Geri dönüş sırası |
 |---|---|---|---|---|---|---|

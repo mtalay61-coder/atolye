@@ -11,7 +11,8 @@ const { Client } = require(process.env.KOPRU_PG || "pg");
 
 const KOK = path.resolve(__dirname, "..", "..");
 const ONCEKI = process.env.ZINCIR_ONCEKI || "zincir_3369";
-const UYGULA = path.join(KOK, "stok-v2/guvenlik/196-is-verme-iptal-uygula.sql");
+// UYGULA196: önce / sonra ölçümü için başka bir 196 dosyası (ör. 9561fbb hâli) — öntanımlı depodaki dosya.
+const UYGULA = process.env.UYGULA196 || path.join(KOK, "stok-v2/guvenlik/196-is-verme-iptal-uygula.sql");
 const GERI_AL = path.join(KOK, "stok-v2/guvenlik/196-is-verme-iptal-geri-al.sql");
 const KORUMA_KALDIR = path.join(KOK, "stok-v2/guvenlik/196-is-verme-iptal-koruma-kaldir.sql");
 const EMIR = "uretim-mxdozfcf-pxzk";
@@ -228,6 +229,35 @@ const SENARYO = {
   // GERİ ALMA: (1) olağan geri alma işlevi kaldırır, KR156 koruması ve istek defteri KALIR — iptal edilmiş atama yine geri yazılamaz,
   // 292 yolu (alt_yaz sil + yeni kimlikle iş verme) etkilenmez. (2) koruma kaldır dosyası (ayrı karar): koruma ve defter kalkar — bayat
   // yazma iptal edilmiş atamayı yeniden ekler (RİSK, ölçülür). (3) yeniden kurulum.
+  // T11 — YETKİ YENİDEN GÖNDERİMDE DE (8 Aralık, inceleme #408). Önceki sürüm önceki sonucu yetki denetiminden ÖNCE döndürüyordu.
+  // Ayşe'ye üretim kaydetme verilir → iptal (istek X) → yetkisi kaldırılır → aynı istek: (c) Ayşe'nin kendisi, (d) başka yetkili kullanıcı
+  // (Ali, Yönetici), (e) defterde olmayan yetkisiz hesap. Beklenen (yeni): (c) 42501 + "İLK gönderim iptali YAPMIŞTI", sonuç verisi yok;
+  // (d) KR157; (e) olağan 42501 (önceki gönderimden söz etmez). Hiçbirinde kayıt değişmez, defterde tek satır kalır.
+  T11: async () => {
+    const db = kopya("t11", "s3"); const c = await baglan(db);
+    const oturum = async (eposta, p) => {
+      await c.query("begin");
+      await c.query("select set_config('request.jwt.claims', $1, true), set_config('request.headers', $2, true)",
+        [JSON.stringify({ email: eposta, role: "authenticated" }), JSON.stringify({ "x-atolye-surum": "1.744.293" })]);
+      const s = await cagri(c, p); await c.query(s.ok ? "commit" : "rollback"); return s; };
+    const uretimYetkisi = (v) => c.query(`update public.tanimlar set veri = jsonb_set(veri, '{kullanicilar}', (select jsonb_agg(case when k ->> 'eposta' = 'ayse@atolye.local'
+      then jsonb_set(k, '{yetkiler,uretim}', $1::jsonb, true) else k end order by o) from jsonb_array_elements(veri -> 'kullanicilar') with ordinality x(k, o))) where id = 'tekil'`,
+      [JSON.stringify({ goruntuleme: true, kaydetme: v })]);
+    await uretimYetkisi(true);
+    const a = await oturum("ayse@atolye.local", yukKismi("ist-t11")); yaz(`  (a) Ayşe üretim kaydetme VAR, iptal: ${sonucMetni(a)}`);
+    const b = await oturum("ayse@atolye.local", yukKismi("ist-t11")); yaz(`  (b) Ayşe aynı istek, yetkili: ${sonucMetni(b)}`);
+    const sonra0 = await olc(c); yaz(`  iptal sonrası: ${kisa(sonra0)}`);
+    await uretimYetkisi(false); yaz("  Ayşe'nin üretim kaydetme yetkisi KALDIRILDI");
+    const cc = await oturum("ayse@atolye.local", yukKismi("ist-t11")); yaz(`  (c) Ayşe aynı istek, yetkisiz: ${sonucMetni(cc)}`);
+    const d = await oturum("ali@atolye.local", yukKismi("ist-t11")); yaz(`  (d) Ali (Yönetici, başka kullanıcı) aynı istek: ${sonucMetni(d)}`);
+    const e = await oturum("yok@atolye.local", yukKismi("ist-t11")); yaz(`  (e) tanımsız hesap (yetkisiz) aynı istek: ${sonucMetni(e)}`);
+    const son = await olc(c); yaz(`  sonra: ${kisa(son)}`);
+    denetle("T11", a.ok && !a.r.tekrar && b.ok && b.r.tekrar === true, "yetkili kullanıcı: iptal + aynı isteğin yeniden gönderimi ilk sonucu döndürür (davranış korunur)");
+    denetle("T11", !cc.ok && cc.kod === "42501" && /İLK gönderim iptali YAPMIŞTI/.test(cc.ileti), "yetkisi kaldırılan kullanıcının yeniden gönderimi → 42501, önceki sonuç DÖNMEZ, ileti ilk gönderimin yapıldığını söyler");
+    denetle("T11", !d.ok && d.kod === "KR157", "başka (yetkili) kullanıcı aynı istek kimliğiyle → KR157, önceki sonuç DÖNMEZ");
+    denetle("T11", !e.ok && e.kod === "42501" && !/İLK gönderim/.test(e.ileti), "başka yetkisiz hesap → olağan 42501 (önceki gönderimden söz etmez)");
+    denetle("T11", ayni(sonra0, son) && Number(son.istek_say) === 1, "(c)–(e) hiçbir kaydı değiştirmedi; defterde tek satır");
+    await c.end(); },
   T9: async () => {
     const db = kopya("t9", "s3"); const c = await baglan(db);
     const satir = (await q(c, `select to_jsonb(a) r from public.uretim_atamalari a where id = '${KISMI}'`))[0].r;

@@ -1,0 +1,103 @@
+# 197 kabul provası — İLK KOŞU (8 Aralık, 9561fbb'deki 196, kapı yok). KPT'de 2 KALDI: (1) beklenen atama listesinin yazılış sırası (karşılaştırma sıralı yapıldı), (2) tamir iptali sonrası adım verildiMi beklentisi 'true' yazılmıştı, ölçülen 'false' — 283 ile aynı kural; gerekçe 197 §6. Şeffaflık için saklandı.
+zincir-dort-bolum · istemci 1.744.293 · şablon pk247c180 · R 18 · teslim kapısı açık değil (TESLIM_KAPISI=1: yalnız fiş defteri yolu)
+
+══ KP ══
+  sunucu paketi 196 kuruldu
+  0 başlangıç (S4, iki atama teslimli): atamalar [{"m":4,"t":true,"v":true,"id":"atama-mxdp06px-b1r2","tamir":false},{"m":2,"t":true,"v":true,"id":"atama-mxdp0rdz-n60z","tamir":false}] · adım [{"t":true,"v":true}] · aşama Tamamlandı · stoğa true · sürüm 4 · kalan 0 · ustada 0 · stok Σ 23 · işçilik Σ 30 · açık rez 0 · ÜRT fiş 2 geçerli / 0 iptal
+    Proses Planlama (Üretim): emir 10001 listede YOK (kalan 0 → kuyrukta değil)
+    197 sorgusu A0 başlangıç: 15/15 ✓
+      | 0 kontrol | emir bulundu: 1 (1 olmalı) · kapı min_istemci_surum: 1.744.247 · is_verme_iptal işlevi: var · KR156 tetikleyicisi: var · zaman …
+      | 1 emir | id uretim-mxdozfcf-pxzk · adet 6 · aşama Tamamlandı · stoğa true · sürüm 4 · bedenler [{"beden": "40", "miktar": 6}]
+      | 2 adım | Üretim · verildiMi true · tamamlandiMi true
+      | 3 atama | atama-mxdp06px-b1r2 · Üretim · personel zc-usta · miktar 4 · verildi true · teslim true · tamir false · bedenler {"40": 4}
+      | 3 atama | atama-mxdp0rdz-n60z · Üretim · personel zc-usta · miktar 2 · verildi true · teslim true · tamir false · bedenler {"40": 2}
+      | 4 kalan (sunucu) | Üretim: adet 6 · atanan (tamirsiz) 6 · basit kalan 0 · açık iş (verildi, teslimsiz) 0 · teslim alınan 6
+      | 7 fiş | ÜRT-261207001 · Üretim · 19:58:33 UTC · iptal false
+      | 7 fiş | ÜRT-261207002 · Üretim · 19:59:04 UTC · iptal false
+      | 8 rezervasyon | srez-mxdozfcg-5unh · ZC Deri · miktar 3 · tüketilen 3.000000 · açık 0.000000
+      | 9 günlük | 19:58:34 UTC · Üretim teslimi: 10001 → ÜRT-261207001 · sonuç - · kod -
+      | 9 günlük | 19:59:04 UTC · Üretim teslimi: 10001 → ÜRT-261207002 · sonuç - · kod -
+  1 teslimi geri al: atamalar [{"m":4,"t":true,"v":true,"id":"atama-mxdp06px-b1r2","tamir":false},{"m":2,"t":false,"v":true,"id":"atama-mxdp0rdz-n60z","tamir":false}] · adım [{"t":false,"v":true}] · aşama Üretim · stoğa false · sürüm 5 · kalan 0 · ustada 2 · stok Σ 21 · işçilik Σ 20 · açık rez 0 · ÜRT fiş 1 geçerli / 1 iptal
+    atama korunuyor mu: EVET (atama sunucuda, teslimsiz) · iletisi: "Üretim" için 2 adetlik teslim alma işlemi geri alındı — hammadde ve işçilik geri alındı
+    Proses Planlama (Üretim): emir 10001 listede YOK (kalan 0 → kuyrukta değil)
+    197 sorgusu A1 teslim geri alındı: 15/15 ✓
+      | 0 kontrol | emir bulundu: 1 (1 olmalı) · kapı min_istemci_surum: 1.744.247 · is_verme_iptal işlevi: var · KR156 tetikleyicisi: var · zaman …
+      | 1 emir | id uretim-mxdozfcf-pxzk · adet 6 · aşama Üretim · stoğa false · sürüm 5 · bedenler [{"beden": "40", "miktar": 6}]
+      | 2 adım | Üretim · verildiMi true · tamamlandiMi false
+      | 3 atama | atama-mxdp06px-b1r2 · Üretim · personel zc-usta · miktar 4 · verildi true · teslim true · tamir false · bedenler {"40": 4}
+      | 3 atama | atama-mxdp0rdz-n60z · Üretim · personel zc-usta · miktar 2 · verildi true · teslim false · tamir false · bedenler {"40": 2}
+      | 4 kalan (sunucu) | Üretim: adet 6 · atanan (tamirsiz) 6 · basit kalan 0 · açık iş (verildi, teslimsiz) 2 · teslim alınan 4
+      | 7 fiş | ÜRT-261207001 · Üretim · 19:58:33 UTC · iptal false
+      | 7 fiş | ÜRT-261207002 · Üretim · 19:59:04 UTC · iptal true
+      | 8 rezervasyon | srez-mxdozfcg-5unh · ZC Deri · miktar 3 · tüketilen 3.000000 · açık 0.000000
+      | 9 günlük | 19:58:34 UTC · Üretim teslimi: 10001 → ÜRT-261207001 · sonuç - · kod -
+      | 9 günlük | 19:59:04 UTC · Üretim teslimi: 10001 → ÜRT-261207002 · sonuç - · kod -
+  2 iş vermeyi iptal et: onay açık · panel: "İş vermeyi iptal etmek istediğinize emin misiniz? Personel: ZC Usta · Proses: Üretim Miktar: 2 adet (40: 2) Kaldırılacak malzeme kaydı: bu işe kayıtlı malzeme yok Önceki kısmi teslimde stoktan düşülmüş malzeme (ZC Deri · Siyah) bu iptalle stoğa geri DÖNMEZ. Stok ve cari değişmez. Atama silinir; 2 adet yeniden dağıtılabilir. Vazgeç Evet, iş vermeyi iptal et" → Evet basıldı
+    ileti: "Üretim" için 2 adetlik iş verme iptal edildi (ZC Usta) — sunucuda tek işlemde yapıldı
+    istek: 06:04:36.940 POST rpc/is_verme_iptal {"p":{"istek":"ivi-mxeao5om-2sak","uretimId":"uretim-mxdozfcf-pxzk","proses":"Üretim","atamaId":"atama-mxdp0rdz-n60z","once":{"miktar":2,"personelId":"zc-usta","tamirMi":false},"istemci":{"surum":"1.744.293"}}}
+  3 sonra sunucu: atamalar [{"m":4,"t":true,"v":true,"id":"atama-mxdp06px-b1r2","tamir":false}] · adım [{"t":false,"v":false}] · aşama Üretim · stoğa false · sürüm 6 · kalan 2 · ustada 0 · stok Σ 21 · işçilik Σ 20 · açık rez 0 · ÜRT fiş 1 geçerli / 1 iptal
+    Proses Planlama (Üretim): emir 10001 kalan 2 · açık iş 0
+    197 sorgusu A3 iş verme iptal edildi: 15/15 ✓
+      | 0 kontrol | emir bulundu: 1 (1 olmalı) · kapı min_istemci_surum: 1.744.247 · is_verme_iptal işlevi: var · KR156 tetikleyicisi: var · zaman …
+      | 1 emir | id uretim-mxdozfcf-pxzk · adet 6 · aşama Üretim · stoğa false · sürüm 6 · bedenler [{"beden": "40", "miktar": 6}]
+      | 2 adım | Üretim · verildiMi false · tamamlandiMi false
+      | 3 atama | atama-mxdp06px-b1r2 · Üretim · personel zc-usta · miktar 4 · verildi true · teslim true · tamir false · bedenler {"40": 4}
+      | 4 kalan (sunucu) | Üretim: adet 6 · atanan (tamirsiz) 4 · basit kalan 2 · açık iş (verildi, teslimsiz) 0 · teslim alınan 4
+      | 5 istek defteri (196) | 06:04:36 UTC · is_verme_iptal · atama atama-mxdp0rdz-n60z · kullanıcı ali@atolye.local · miktar 2
+      | 6 silinen arşivi | 06:04:36 UTC · uretim_atamalari DELETE · atama-mxdp0rdz-n60z · miktar 2 · verildi true · teslim false
+      | 7 fiş | ÜRT-261207001 · Üretim · 19:58:33 UTC · iptal false
+      | 7 fiş | ÜRT-261207002 · Üretim · 19:59:04 UTC · iptal true
+      | 8 rezervasyon | srez-mxdozfcg-5unh · ZC Deri · miktar 3 · tüketilen 3.000000 · açık 0.000000
+      | 9 günlük | 06:04:36 UTC · İş verme iptal edildi: 10001 · Üretim · 2 adet · ZC Usta · sonuç tamam · kod -
+      | 9 günlük | 19:58:34 UTC · Üretim teslimi: 10001 → ÜRT-261207001 · sonuç - · kod -
+      | 9 günlük | 19:59:04 UTC · Üretim teslimi: 10001 → ÜRT-261207002 · sonuç - · kod -
+    ekranda iş: iptal düğmesi 0 · teslim formu 0 · sunucu istek defterinde iptal 1 [{"kullanici":"ali@atolye.local","zaman_utc":"06:04:36","atama_id":"atama-mxdp0rdz-n60z","uretim_id":"uretim-mxdozfcf-pxzk","miktar":"2"}] · arşivde atama silmesi 1
+    günlük: [{"e":"İş verme iptal edildi: 10001 · Üretim · 2 adet · ZC Usta","atama":"atama-mxdp0rdz-n60z","sonuc":"tamam","kod":null}]
+
+══ KPT ══
+  sunucu paketi 196 kuruldu
+  başlangıç (açık tamir işi): atamalar [{"m":4,"t":true,"v":true,"id":"atama-mxdp06px-b1r2","tamir":false},{"m":2,"t":true,"v":true,"id":"atama-mxdp0rdz-n60z","tamir":false},{"m":1,"t":false,"v":true,"id":"atama-tamir-1","tamir":true}] · adım [{"t":false,"v":true}] · aşama Üretim · stoğa false · sürüm 5 · kalan 0 · ustada 1 · stok Σ 23 · işçilik Σ 30 · açık rez 0 · ÜRT fiş 2 geçerli / 0 iptal
+    Proses Planlama (Üretim): emir 10001 listede YOK (kalan 0 → kuyrukta değil)
+    197 sorgusu T0 açık tamir işi: 15/16 ✗ atamalar: {"atama-mxdp06px-b1r2":"4vt","atama-mxdp0rdz-n60z":"2vt","atama-tamir-1":"1v-T"} (beklenen {"atama-mxdp06px-b1r2":"4vt","atama-tamir-1":"1v-T","atama-mxdp0rdz-n60z":"2vt"})
+      | 0 kontrol | emir bulundu: 1 (1 olmalı) · kapı min_istemci_surum: 1.744.247 · is_verme_iptal işlevi: var · KR156 tetikleyicisi: var · zaman …
+      | 1 emir | id uretim-mxdozfcf-pxzk · adet 6 · aşama Üretim · stoğa false · sürüm 5 · bedenler [{"beden": "40", "miktar": 6}]
+      | 2 adım | Üretim · verildiMi true · tamamlandiMi false
+      | 3 atama | atama-mxdp06px-b1r2 · Üretim · personel zc-usta · miktar 4 · verildi true · teslim true · tamir false · bedenler {"40": 4}
+      | 3 atama | atama-mxdp0rdz-n60z · Üretim · personel zc-usta · miktar 2 · verildi true · teslim true · tamir false · bedenler {"40": 2}
+      | 3 atama | atama-tamir-1 · Üretim · personel zc-usta · miktar 1 · verildi true · teslim false · tamir true · bedenler {"40": 1}
+      | 4 kalan (sunucu) | Üretim: adet 6 · atanan (tamirsiz) 6 · basit kalan 0 · açık iş (verildi, teslimsiz) 1 · teslim alınan 6
+      | 7 fiş | ÜRT-261207001 · Üretim · 19:58:33 UTC · iptal false
+      | 7 fiş | ÜRT-261207002 · Üretim · 19:59:04 UTC · iptal false
+      | 8 rezervasyon | srez-mxdozfcg-5unh · ZC Deri · miktar 3 · tüketilen 3.000000 · açık 0.000000
+      | 9 günlük | 19:58:34 UTC · Üretim teslimi: 10001 → ÜRT-261207001 · sonuç - · kod -
+      | 9 günlük | 19:59:04 UTC · Üretim teslimi: 10001 → ÜRT-261207002 · sonuç - · kod -
+  tamir işi iptali: onay açık → Evet basıldı
+    ileti: "Üretim" için 1 adetlik tamir işi iptal edildi (ZC Usta) — sunucuda tek işlemde yapıldı · 10001 tamamlandı (açık iş kalmadı)
+    istek: 06:05:19.688 POST rpc/is_verme_iptal {"p":{"istek":"ivi-mxeap2o5-swg5","uretimId":"uretim-mxdozfcf-pxzk","proses":"Üretim","atamaId":"atama-tamir-1","once":{"miktar":1,"personelId":"zc-usta","tamirMi":true},"istemci":{"surum":"1.744.293"}}}
+  sonra: atamalar [{"m":4,"t":true,"v":true,"id":"atama-mxdp06px-b1r2","tamir":false},{"m":2,"t":true,"v":true,"id":"atama-mxdp0rdz-n60z","tamir":false}] · adım [{"t":true,"v":false}] · aşama Tamamlandı · stoğa true · sürüm 6 · kalan 0 · ustada 0 · stok Σ 23 · işçilik Σ 30 · açık rez 0 · ÜRT fiş 2 geçerli / 0 iptal
+    Proses Planlama (Üretim): emir 10001 listede YOK (kalan 0 → kuyrukta değil)
+    197 sorgusu T1 tamir işi iptal edildi: 15/16 ✗ adimVerildi: false (beklenen true)
+      | 0 kontrol | emir bulundu: 1 (1 olmalı) · kapı min_istemci_surum: 1.744.247 · is_verme_iptal işlevi: var · KR156 tetikleyicisi: var · zaman …
+      | 1 emir | id uretim-mxdozfcf-pxzk · adet 6 · aşama Tamamlandı · stoğa true · sürüm 6 · bedenler [{"beden": "40", "miktar": 6}]
+      | 2 adım | Üretim · verildiMi false · tamamlandiMi true
+      | 3 atama | atama-mxdp06px-b1r2 · Üretim · personel zc-usta · miktar 4 · verildi true · teslim true · tamir false · bedenler {"40": 4}
+      | 3 atama | atama-mxdp0rdz-n60z · Üretim · personel zc-usta · miktar 2 · verildi true · teslim true · tamir false · bedenler {"40": 2}
+      | 4 kalan (sunucu) | Üretim: adet 6 · atanan (tamirsiz) 6 · basit kalan 0 · açık iş (verildi, teslimsiz) 0 · teslim alınan 6
+      | 5 istek defteri (196) | 06:05:19 UTC · is_verme_iptal · atama atama-tamir-1 · kullanıcı ali@atolye.local · miktar 1
+      | 6 silinen arşivi | 06:05:19 UTC · uretim_atamalari DELETE · atama-tamir-1 · miktar 1 · verildi true · teslim false
+      | 7 fiş | ÜRT-261207001 · Üretim · 19:58:33 UTC · iptal false
+      | 7 fiş | ÜRT-261207002 · Üretim · 19:59:04 UTC · iptal false
+      | 8 rezervasyon | srez-mxdozfcg-5unh · ZC Deri · miktar 3 · tüketilen 3.000000 · açık 0.000000
+      | 9 günlük | 06:05:19 UTC · İş verme iptal edildi: 10001 · Üretim · 1 adet · ZC Usta · sonuç tamam · kod -
+      | 9 günlük | 19:58:34 UTC · Üretim teslimi: 10001 → ÜRT-261207001 · sonuç - · kod -
+      | 9 günlük | 19:59:04 UTC · Üretim teslimi: 10001 → ÜRT-261207002 · sonuç - · kod -
+
+══ ÖZET ══
+  KP   │ 197 sorgusu: A0 başlangıç                            │ ✓ 15/15
+  KP   │ 197 sorgusu: A1 teslim geri alındı                   │ ✓ 15/15
+  KP   │ 197 sorgusu: A3 iş verme iptal edildi                │ ✓ 15/15
+  KP   │ kabul provası: teslim geri al → iptal → Planlama     │ kısmi atama yok · adım verildiMi false · tutarlı
+  KPT  │ 197 sorgusu: T0 açık tamir işi                       │ ✗ atamalar
+  KPT  │ 197 sorgusu: T1 tamir işi iptal edildi               │ ✗ adimVerildi
+
+SONUÇ: 75 denetim geçti · 2 kaldı · 0 ölçülemedi (geçti sayılmadı)
