@@ -173,3 +173,14 @@ denenir — tarayıcı verisi silinmedikçe).
 
 **Kapı 293 önkoşulu:** kullanılacak her cihaz satırında ekran sürümü 1.744.293 ve 0 / 0; kullanılmayacak her EŞİK ALTI cihaz için
 kullanıcının "devre dışı" kararı. Kimliksiz satırlar ayrıca konuşulur.
+
+## 9. Kapı 293 sonucu (8 Aralık 2026)
+
+- **Onay:** §8.1 "Ekran teyidi 3 ve kapı onayı". Dosya `197-kapi-293-uygula.sql` (sha256 `49a97c94…97ab`, `main`'den birebir); kullanıcı
+  SQL Editor'de çalıştırdı; Claude canlıda hiçbir şey çalıştırmadı.
+- **Sonuç:** dosyanın son satırı `tekil | 1.744.293` — kapı 1.744.283 → **1.744.293**. Dosyanın kendi denetimleri (196 güncel, kapı
+  283) geçti; geçmeseydi istisna verip hiçbir şey değiştirmezdi. Bildirim satırı (bulut sürüm kaydı) kullanıcıdan alınmadı.
+- **Etki:** 1.744.293 altı her istemci yazamaz (AT001). C3 / C5 (şimdilik kullanılmayacak) dahil. `site_talepleri` kapı dışında.
+  198b artık satır 1'de FARKLI verir (283 bekler) — beklenen.
+- **Geri dönüş:** kapı İNDİRİLMEZ; istemci geri dönüşü `surum.json` → 1.744.294 (294 > 293). İndirmek ayrı karar.
+- **Durum:** canlı kabul testi (197 §6, YENİ test emri; test kaydı ayrı onay), üretime dönüş ve AÇIK-İ1 kabulü ONAYLI DEĞİL.
