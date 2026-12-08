@@ -15,7 +15,7 @@
 
 İki sorgu da tek SELECT; dolar işareti yok (SQL Editor kuralı).
 
-## 2. Yerel sınama (gerçek şema kopyası `zincir_3369_g_s1`, PostgreSQL 16)
+## 2. Yerel sınama (gerçek şema kopyası `<db>`, PostgreSQL 16)
 
 | Kopya | 198a | 198b |
 |---|---|---|
