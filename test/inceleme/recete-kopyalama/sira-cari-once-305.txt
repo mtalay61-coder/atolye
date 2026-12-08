@@ -1,0 +1,12 @@
+# ÖNCE (1.744.305 kodu, 8ef5a56) — birim-recete-kopyalama.js bölüm 6
+6 · Ürüne özel proses sırası ve ara proses carisi kopyada taşınır (v1.744.306)
+  ✗ hedefte sıra yok → kaynağınki aynen
+    beklenen: [{"Montaj":0,"Kesim":1,"Saya":2},true,false] · çıkan: [null,null,null]
+  ✗ hedefte cari yok → kaynağınki (boş değer taşınmaz)
+    beklenen: [{"ap-jut":"cari-1","ap-haka":"cari-2"},2] · çıkan: [null,null]
+  ✗ hedefin kendi sırası korunur, işaretlenir
+    beklenen: [false,true] · çıkan: [false,null]
+  ✗ hedefin seçili carisi ezilmez, eksik olan dolar
+    beklenen: {"ap-jut":"cari-9","ap-haka":"cari-2"} · çıkan: undefined
+  ✓ kaynakta ikisi de yoksa alan yazılmaz
+BAŞARISIZ

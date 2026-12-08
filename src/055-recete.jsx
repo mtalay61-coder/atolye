@@ -1254,6 +1254,29 @@ function stoktanReceteKopyala(kaynak, hedef, tumUrunler) {
   sonuc.iscilikSayisi += n;
   const ekp = receteEkProsesBirlestir(hedef.receteEkProsesler, isc.receteEkProsesler);
   if (ekp) { sonuc.ekAlanlar.receteEkProsesler = ekp; sonuc.ekProsesSayisi = ekp.length - (hedef.receteEkProsesler || []).length; }
+  // ÜRÜNE ÖZEL PROSES SIRASI ve ARA PROSES CARİSİ (v1.744.306 — kullanıcı, 8 Aralık: "Evet, ikisi de kopyada taşınsın"; 27162 →
+  // 27164'te ikisi de gelmiyordu). İşçilikteki kural: hedefte boş olan dolar, dolu olan ezilmez.
+  //   · Sıra (`receteProsesSirasiOverride`, proses adı → tam sayı) BÜTÜN olarak taşınır: hedefin kendi sırası yoksa kaynağınki
+  //     aynen yazılır; varsa hedefinki korunur (`prosesSirasiKorundu`). Proses proses karıştırmak iki prosese aynı yeri verebilirdi.
+  //     Değerler Tanımlar'daki genel sırayla aynı ölçekte (145 `receteProsesYerineTasi`), hedefteki öbür prosesler Tanımlar sırasında.
+  //   · Cari (`araProsesCariOverride`, ara proses kimliği → cari kimliği): hedefte o ara proses için cari seçilmemişse kaynağınki.
+  // Şablon bu alanları TAŞIMAZ (kullanıcı yalnız kopya dedi).
+  const kSira = kaynak.receteProsesSirasiOverride || {};
+  const hSira = hedef.receteProsesSirasiOverride || {};
+  const dolu = (o) => Object.values(o).some((x) => x != null && x !== "");
+  sonuc.prosesSirasiKopyalandi = false;
+  sonuc.prosesSirasiKorundu = false;
+  if (dolu(kSira)) {
+    if (!dolu(hSira)) { sonuc.ekAlanlar.receteProsesSirasiOverride = { ...kSira }; sonuc.prosesSirasiKopyalandi = true; }
+    else if (JSON.stringify(kSira) !== JSON.stringify(hSira)) sonuc.prosesSirasiKorundu = true;
+  }
+  const apc = { ...(hedef.araProsesCariOverride || {}) };
+  sonuc.araCariSayisi = 0;
+  Object.entries(kaynak.araProsesCariOverride || {}).forEach(([id, c]) => {
+    if (c == null || c === "" || (apc[id] != null && apc[id] !== "")) return;
+    apc[id] = c; sonuc.araCariSayisi++;
+  });
+  if (sonuc.araCariSayisi) sonuc.ekAlanlar.araProsesCariOverride = apc;
   // Hiçbir renkte eşleşmeyen kartlar (hedefin rengi yoksa kopya zaten yapılmaz; liste de yazılmaz).
   sonuc.eslesmeBekleyen = [];
   if (hRenkler.length) {

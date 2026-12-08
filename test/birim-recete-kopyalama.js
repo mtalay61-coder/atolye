@@ -1,4 +1,4 @@
-// BİRİM TESTİ — REÇETE KOPYALAMA YOLLARI (v1.744.304; bekleyen kart v1.744.305)
+// BİRİM TESTİ — REÇETE KOPYALAMA YOLLARI (v1.744.304; bekleyen kart v1.744.305; sıra / cari v1.744.306)
 // Kullanıcı (8 Aralık): "Reçete kopyalandığında aynı ham maddeden alt alta 2 veya 3 tane varsa sadece bir tanesini alıyor."
 // "Saya ham maddesinde bir şey ekledim ama o gelmedi." "Kopyaladığımız reçetede iki renk vardı, ana reçetemizde beş renk …
 // kurallara uygun şekilde yapsın veya tam tersi de olabilir … yaptığımız iş tam olsun."
@@ -164,6 +164,19 @@ console.log("5 · Şablon: farklı kullanımlar ayrı kalır");
   // Eski (birleşik) şablon kaydı açıklamasız: eski davranış ("şablon: ad").
   const eski = E.sablonuUruneUygula({ id: "o", ad: "Eski", satirlar: [{ id: "ss1", hammaddeUrunId: "h-jut", hammaddeAd: "Jut", renk: "Standart", birim: "adet", proses: "Saya", beden: "Standart", miktar: 1 }] }, hedef, { tumUrunler: tum });
   bekle("eski şablon kaydı: açıklama 'şablon: ad'", eski.eklenecekler.map((r) => r.aciklama), ["şablon: Eski"]);
+}
+
+console.log("6 · Ürüne özel proses sırası ve ara proses carisi kopyada taşınır (v1.744.306)");
+{
+  const KS = { ...K, receteProsesSirasiOverride: { Montaj: 0, Kesim: 1, Saya: 2 }, araProsesCariOverride: { "ap-jut": "cari-1", "ap-haka": "cari-2", "ap-bos": "" } };
+  const k = E.stoktanReceteKopyala(KS, urun("H-S", ["Siyah"], ["36"], []), tum);
+  bekle("hedefte sıra yok → kaynağınki aynen", [k.ekAlanlar.receteProsesSirasiOverride, k.prosesSirasiKopyalandi, k.prosesSirasiKorundu], [{ Montaj: 0, Kesim: 1, Saya: 2 }, true, false]);
+  bekle("hedefte cari yok → kaynağınki (boş değer taşınmaz)", [k.ekAlanlar.araProsesCariOverride, k.araCariSayisi], [{ "ap-jut": "cari-1", "ap-haka": "cari-2" }, 2]);
+  const kh = E.stoktanReceteKopyala(KS, urun("H-S2", ["Siyah"], ["36"], [], { receteProsesSirasiOverride: { Saya: 0 }, araProsesCariOverride: { "ap-jut": "cari-9" } }), tum);
+  bekle("hedefin kendi sırası korunur, işaretlenir", ["receteProsesSirasiOverride" in kh.ekAlanlar, kh.prosesSirasiKorundu], [false, true]);
+  bekle("hedefin seçili carisi ezilmez, eksik olan dolar", kh.ekAlanlar.araProsesCariOverride, { "ap-jut": "cari-9", "ap-haka": "cari-2" });
+  const ky = E.stoktanReceteKopyala(K, urun("H-S3", ["Siyah"], ["36"], []), tum);
+  bekle("kaynakta ikisi de yoksa alan yazılmaz", ["receteProsesSirasiOverride" in ky.ekAlanlar, "araProsesCariOverride" in ky.ekAlanlar], [false, false]);
 }
 
 console.log(hata ? "BAŞARISIZ" : "TAMAM");

@@ -2992,6 +2992,9 @@ function ProductMatrixCard({
                       + (k.bedenGecmisSayisi ? ` · ${k.bedenGecmisSayisi} boy geçmişten (kırmızı) — kontrol edin` : "")
                       + (k.bedenEksikler.length ? ` · ${k.bedenEksikler.length} boy/beden karşılığı BOŞ (turuncu "eşleştir…"): ${k.bedenEksikler.join(", ")}` : "")
                       + (k.ekProsesSayisi ? ` · ${k.ekProsesSayisi} hammaddesiz proses` : "")
+                      + (k.prosesSirasiKopyalandi ? " · ürüne özel proses sırası" : "")
+                      + (k.prosesSirasiKorundu ? " · proses sırası bu ürünün kendi sırası olarak KORUNDU (kaynağınki farklı)" : "")
+                      + (k.araCariSayisi ? ` · ${k.araCariSayisi} ara proses carisi` : "")
                       + (k.eslesmeBekleyen.length ? ` · ${k.eslesmeBekleyen.length} malzeme hiçbir renkte eşleşmedi (${k.eslesmeBekleyen.map((b) => b.hammaddeAd).join(", ")}) — kendi prosesinde turuncu "eşleştir…" kartı açıldı` : ""));
                     setKopyaKaynak("");
                   }}>
