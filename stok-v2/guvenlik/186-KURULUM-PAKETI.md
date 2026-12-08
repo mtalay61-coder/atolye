@@ -92,7 +92,7 @@ geçmez**; son çare 3. adımdaki döküm (dönüş, dökümden sonraki her yazm
 | `stk_fis`, `cariler`, `auth users` TABLE DATA satırları | |
 | Geri yükleme provası | YAPILMADI (yapılmadıysa böyle yazılır) |
 
-## 6a. Canlı kurulum kaydı (8 Aralık, sürüyor)
+## 6a. Canlı kurulum kaydı (8 Aralık)
 
 - 18:30 uygulamalar kapatıldı; 190 başlangıç `zaman` 15:35:18 UTC (18:35:18 TR).
 - Döküm `atolye-2026-12-08-186-oncesi.dump`: bitiş 19:07 (`time /t` 19:08, Turkey Standard Time), 3.393.859 bayt, pg_dump 17.12
@@ -103,7 +103,17 @@ geçmez**; son çare 3. adımdaki döküm (dönüş, dökümden sonraki her yazm
 - Kurulum doğrulaması: 10 sütun beklenen; **gövde CRLF ile yapıştırılmış** (`c5db3b7d…`, 4102, `govdede_cr` true) — §1'deki kural
   gereği kendiliğinden geçmiş SAYILMADI. Yerel eşdeğerlik: aynı CRLF kurulum yerelde birebir aynı satırı verdi, CR çıkarılınca gövde
   `45338431…`; değiştirilmemiş sunucu sınaması CRLF kurulumda 201 / 0, LF sonucuyla (rastgele kimlikler dışında) aynı —
-  `test/inceleme/claude-186-crlf-esdegerlik-sonuc.txt`. Kabul kararı kullanıcıda.
+  `test/inceleme/claude-186-crlf-esdegerlik-sonuc.txt`. Canlıda `md5(replace(prosrc, chr(13), ''))` = `45338431…` → **true**;
+  kullanıcı kararı **A**: kurulum "kod aynı, yalnız satır sonu CRLF" notuyla doğrulandı.
+- Yönetici sorgusu: 3 Yönetici satırı `true | true`, kayıtsız deneme kimliği `false | false`; canlı `yetki_var_mi` md5 `2fe30ec8…`
+  (yereldekiyle aynı). KAPSAM: veritabanı yetki kararı; uygulama oturumu / uçtan uca fiş testi DEĞİL.
+- 190 bitiş (16:21:05 UTC; pencere 45 dk 47 sn): 41 tablo + günlük / sayaç / fiş / kapsam TAMAM; pencerede oluşturulan / iptal edilen
+  fiş 0; **satır 53 Storage TAMAM** (yeni 0 · güncellenen 0); ÖLÇÜLEMEDİ yalnız **satır 61** (beklenen istisna); **tek FARK
+  `gun_sonu_gonderim`** 34 → 35 satır, 2 yazma. Açıklama salt okur sorguyla doğrulandı: pencereden önceki 34 satırın özeti başlangıçtakiyle
+  aynı (`e561356a…`), pencerede yazılan tek satır `gun` 2026-12-08, durum "gönderildi (…", zaman 16:15:05 UTC (19:15 TR) — zamanlanmış gün
+  sonu gönderimi (insert + update = 2 yazma); kullanıcı raporun geldiğini teyit etti. Personel yazması değil → FARK açıklandı.
+- **Sonuç: 186 canlı kurulumu doğrulandı** (8 Aralık 2026). Kalan gözlem: cihazlar açıldıktan sonra Yönetici'nin ilk gerçek Alış / Satış
+  kaydı (test kaydı açılmaz; adım 7'nin yerine geçmez).
 
 ## 7. Açık kalanlar (186 kurulumu bunları kapatmaz)
 
