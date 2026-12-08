@@ -145,10 +145,10 @@ kanıtlamaz — güvence uygulamaların kapalı tutulmasıdır.
 
 | Cihaz (198c kimliği / tarif, maskeli) | Kullanıcı | 198c son sürüm | Ekran: Profil sürümü | Kayıt Durumu bekleyen / inceleme | Gerçek işlem yapılmadı | Karar |
 |---|---|---|---|---|---|---|
-| C1 · Chrome · tablet | K-A | 1.744.283 (son 2026-12-07 19:37) | 1.744.293 · 2026-12-07 | (bekliyor) | (bekliyor) | kullanılacak |
-| C2 · Chrome · bilgisayar | K-A | 1.744.186 (son 2026-12-07 15:18) | 1.744.293 · 2026-12-07 | (bekliyor) | (bekliyor) | kullanılacak |
+| C1 · Chrome · tablet | K-A | 1.744.283 (son 2026-12-07 19:37) | 1.744.293 · 2026-12-07 | (bekliyor) | (bekliyor) | (bekliyor) |
+| C2 · Chrome · bilgisayar | K-A | 1.744.186 (son 2026-12-07 15:18) | 1.744.293 · 2026-12-07 | (bekliyor) | (bekliyor) | (bekliyor) |
 | C3 · Chrome · bilgisayar | K-B | 1.744.186 (son 2026-12-07 15:21) | (bekliyor) | (bekliyor) | (bekliyor) | (bekliyor) |
-| C4 · Edge · bilgisayar | K-A | 1.744.110 (son 2026-12-02 22:22) | 1.744.293 · 2026-12-07 | (bekliyor) | (bekliyor) | kullanılacak |
+| C4 · Edge · bilgisayar | K-A | 1.744.110 (son 2026-12-02 22:22) | 1.744.293 · 2026-12-07 | (bekliyor) | (bekliyor) | (bekliyor) |
 | C5 · Safari · telefon | K-B | 1.744.118 (son 2026-12-04 09:43) | (bekliyor) | (bekliyor) | (bekliyor) | (bekliyor) |
 
 **198c canlı sonucu (8 Aralık; kullanıcı çalıştırdı; cihaz kimlikleri C1–C5, kullanıcılar K-A / K-B diye maskelendi):** pencere 30 gün,
