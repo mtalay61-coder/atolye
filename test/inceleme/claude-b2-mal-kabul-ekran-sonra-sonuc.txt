@@ -1,0 +1,30 @@
+PASS 186 tetiği kurulu: 1
+PASS 186 gövdesinde sipariş tipi koşulu: true
+ÖLÇÜLDÜ istemci / kapı: ["","1.744.293"]
+Stokcu · tedarikçi kartı › Alış › Siparişten seç B2-ALIS (mal kabul): Alış fişi Kaydet (1 satır, siparişten)
+  ileti: B2-ALIS: 5 fişe eklendi (siparişe bağlı) ‖ Alış fişi kaydedildi — AF-261208001 · 1 kalem · 500 ₺
+ÖLÇÜLDÜ Stokcu · tedarikçi kartı › Alış › Siparişten seç B2-ALIS (mal kabul) · yeni fiş / cari bakiyesi farkı / stok satırı, stok miktarı, cari satırı farkı / kalem karşılanan farkı / siparişe bağlı stok farkı: [["Alış"],-500,[1,5,1],5,5]
+PASS Stokcu · tedarikçi kartı › Alış › Siparişten seç B2-ALIS (mal kabul): KABUL — tam bir Alış fişi: ["Alış"]
+PASS Stokcu · tedarikçi kartı › Alış › Siparişten seç B2-ALIS (mal kabul): B2 ret iletisi YOK: false
+PASS Stokcu · tedarikçi kartı › Alış › Siparişten seç B2-ALIS (mal kabul): siparişe bağlı stok girişi +5 (B2-ALIS / kalem): 5
+PASS Stokcu · tedarikçi kartı › Alış › Siparişten seç B2-ALIS (mal kabul): sipariş kalemi karşılanan +5: 5
+PASS Stokcu · tedarikçi kartı › Alış › Siparişten seç B2-ALIS (mal kabul): tedarikçi bakiyesi −500 (Alacak 5 × 100): -500
+PASS Stokcu · tedarikçi kartı › Alış › Siparişten seç B2-ALIS (mal kabul) · bütünlük: [0,0,0,0,0,0,0,0]
+Stokcu · tedarikçi kartı › Alış, siparişsiz (bağımsız Alış): Alış fişi Kaydet (1 satır, elle)
+  ileti: 1 kalem eklendi ‖ Fiş kaydedilemedi — hiçbir değişiklik yapılmadı (Bu işlem için yetkiniz yok: siparişe bağlı olmayan Alış fişi cari bakiyesi yazar (gereken: muhasebe, fişler, cari modüllerinden birinde kaydetme). Hiçbir şey de)
+ÖLÇÜLDÜ Stokcu · tedarikçi kartı › Alış, siparişsiz (bağımsız Alış) · yeni fiş / cari bakiyesi farkı / stok satırı, stok miktarı, cari satırı farkı / kalem karşılanan farkı / siparişe bağlı stok farkı: [[],0,[0,0,0],0,0]
+PASS Stokcu · tedarikçi kartı › Alış, siparişsiz (bağımsız Alış): RET — fiş yok, cari bakiyesi değişmedi: [[],0]
+PASS Stokcu · tedarikçi kartı › Alış, siparişsiz (bağımsız Alış): RET — stok satırı / stok miktarı / cari satırı farkı 0: [0,0,0]
+PASS Stokcu · tedarikçi kartı › Alış, siparişsiz (bağımsız Alış): RET — sipariş kalemi değişmedi: [0,0]
+PASS Stokcu · tedarikçi kartı › Alış, siparişsiz (bağımsız Alış): ret iletisi gerekeni söylüyor: true
+PASS Stokcu · tedarikçi kartı › Alış, siparişsiz (bağımsız Alış) · bütünlük: [0,0,0,0,0,0,0,0]
+Stokcu · müşteri kartı › Alış (iade), siparişsiz: Alış fişi Kaydet (1 satır, elle)
+  ileti: 1 kalem eklendi ‖ Fiş kaydedilemedi — hiçbir değişiklik yapılmadı (Bu işlem için yetkiniz yok: siparişe bağlı olmayan Alış fişi cari bakiyesi yazar (gereken: muhasebe, fişler, cari modüllerinden birinde kaydetme). Hiçbir şey de)
+ÖLÇÜLDÜ Stokcu · müşteri kartı › Alış (iade), siparişsiz · yeni fiş / cari bakiyesi farkı / stok satırı, stok miktarı, cari satırı farkı / kalem karşılanan farkı / siparişe bağlı stok farkı: [[],0,[0,0,0],0,0]
+PASS Stokcu · müşteri kartı › Alış (iade), siparişsiz: RET — fiş yok, cari bakiyesi değişmedi: [[],0]
+PASS Stokcu · müşteri kartı › Alış (iade), siparişsiz: RET — stok satırı / stok miktarı / cari satırı farkı 0: [0,0,0]
+PASS Stokcu · müşteri kartı › Alış (iade), siparişsiz: RET — sipariş kalemi değişmedi: [0,0]
+PASS Stokcu · müşteri kartı › Alış (iade), siparişsiz: ret iletisi gerekeni söylüyor: true
+PASS Stokcu · müşteri kartı › Alış (iade), siparişsiz · bütünlük: [0,0,0,0,0,0,0,0]
+ÖLÇÜLDÜ son fiş listesi (tür): ["Sayım","Alış"]
+TOTAL 18 PASS 0 FAIL

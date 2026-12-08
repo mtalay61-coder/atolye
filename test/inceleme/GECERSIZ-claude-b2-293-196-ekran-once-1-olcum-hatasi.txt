@@ -1,0 +1,72 @@
+GEÇERSİZ KOŞU — ÖLÇÜM ARACI HATASI (8 Aralık, B2 önce, 186 yok). Geçerli sonuç: claude-b2-293-196-ekran-once-sonuc.txt.
+Neden: kısmi teslim atamayı böldü (4 teslim + 2 açık); betik geri alma düğmesini eski atamada aradı, bulamadı → geri alma yapılmadı;
+ardından 4 çiftlik teslim (ustada yalnız 2 çift) kapalı düğmede 30 sn bekledi (BLOCKED). Üründe hata değil.
+──────── (aşağısı koşunun kendi çıktısı, değiştirilmedi) ────────
+PASS 186 tetiği yok: 0
+Planlama · plan 6: 2 beden kutusu dolduruldu (6/0), Onayla
+ÖLÇÜLDÜ istemci / kapı / 196: ["","1.744.293",true]
+Uretim · İşi Ver 6: İşi Ver tıklandı
+  ileti: 6 adet (40:6) ZC Usta'a verildi
+ÖLÇÜLDÜ Uretim · İşi Ver 6 · etkiler: {"yeniFis":[],"iptalArti":0,"atamaFark":1,"iscilikNet":0,"iscilikSatir":0,"musteriFark":0}
+PASS Uretim · İşi Ver 6: B2 ret iletisi YOK: false
+PASS Uretim · İşi Ver 6: yeni fiş: []
+PASS Uretim · İşi Ver 6: atama sayısı farkı: 1
+PASS Uretim · İşi Ver 6: işçilik |net fark|: 0
+PASS Uretim · İşi Ver 6: müşteri bakiyesi farkı: 0
+PASS Uretim · İşi Ver 6 · bütünlük: [0,0,0,0,0,0,0,0]
+YalnizUretim · İşi Ver iptali (196, teslimsiz 6 çift): atama atama-mx… [data-is-verme-iptal] › [data-is-verme-iptal-evet]
+  ileti: "Üretim" için 6 adetlik iş verme iptal edildi (ZC Usta) — sunucuda tek işlemde yapıldı
+ÖLÇÜLDÜ YalnizUretim · İşi Ver iptali (196, teslimsiz 6 çift) · etkiler: {"yeniFis":[],"iptalArti":0,"atamaFark":-1,"iscilikNet":0,"iscilikSatir":0,"musteriFark":0}
+PASS YalnizUretim · İşi Ver iptali (196, teslimsiz 6 çift): B2 ret iletisi YOK: false
+PASS YalnizUretim · İşi Ver iptali (196, teslimsiz 6 çift): yeni fiş: []
+PASS YalnizUretim · İşi Ver iptali (196, teslimsiz 6 çift): atama sayısı farkı: -1
+PASS YalnizUretim · İşi Ver iptali (196, teslimsiz 6 çift): işçilik |net fark|: 0
+PASS YalnizUretim · İşi Ver iptali (196, teslimsiz 6 çift): müşteri bakiyesi farkı: 0
+PASS YalnizUretim · İşi Ver iptali (196, teslimsiz 6 çift) · bütünlük: [0,0,0,0,0,0,0,0]
+YalnizUretim · İşi Ver 6 (yeniden): İşi Ver tıklandı
+  ileti: 6 adet (40:6) ZC Usta'a verildi
+ÖLÇÜLDÜ YalnizUretim · İşi Ver 6 (yeniden) · etkiler: {"yeniFis":[],"iptalArti":0,"atamaFark":1,"iscilikNet":0,"iscilikSatir":0,"musteriFark":0}
+PASS YalnizUretim · İşi Ver 6 (yeniden): B2 ret iletisi YOK: false
+PASS YalnizUretim · İşi Ver 6 (yeniden): yeni fiş: []
+PASS YalnizUretim · İşi Ver 6 (yeniden): atama sayısı farkı: 1
+PASS YalnizUretim · İşi Ver 6 (yeniden): işçilik |net fark|: 0
+PASS YalnizUretim · İşi Ver 6 (yeniden): müşteri bakiyesi farkı: 0
+PASS YalnizUretim · İşi Ver 6 (yeniden) · bütünlük: [0,0,0,0,0,0,0,0]
+Uretim · üretim teslimi 4 (işçilik 5 ₺/çift): Teslim Al tıklandı
+  ileti: ÜRT-261208001 · 6 adetlik atama teslim alındı (ZC Deri -3 metre [elle verilen 3]) — bu kısım mamul stoğa eklendi — 2 çift ustada kaldı; aynı ustada açık iş olarak duruyor, sonra teslim alınabilir. — rezervasyon kapandı: 
+ÖLÇÜLDÜ Uretim · üretim teslimi 4 (işçilik 5 ₺/çift) · etkiler: {"yeniFis":["Üretim"],"iptalArti":0,"atamaFark":1,"iscilikNet":-20,"iscilikSatir":1,"musteriFark":0}
+PASS Uretim · üretim teslimi 4 (işçilik 5 ₺/çift): B2 ret iletisi YOK: false
+PASS Uretim · üretim teslimi 4 (işçilik 5 ₺/çift): yeni fiş: ["Üretim"]
+PASS Uretim · üretim teslimi 4 (işçilik 5 ₺/çift): işçilik |net fark|: 20
+PASS Uretim · üretim teslimi 4 (işçilik 5 ₺/çift): müşteri bakiyesi farkı: 0
+PASS Uretim · üretim teslimi 4 (işçilik 5 ₺/çift) · bütünlük: [0,0,0,0,0,0,0,0]
+YalnizUretim · teslim geri alma: teslim geri al düğmesi yok
+  ileti: 
+ÖLÇÜLDÜ YalnizUretim · teslim geri alma · etkiler: {"yeniFis":[],"iptalArti":0,"atamaFark":0,"iscilikNet":0,"iscilikSatir":0,"musteriFark":0}
+PASS YalnizUretim · teslim geri alma: B2 ret iletisi YOK: false
+FAIL YalnizUretim · teslim geri alma: iptal edilen fiş: 0 expected 1
+FAIL YalnizUretim · teslim geri alma: işçilik |net fark|: 0 expected 20
+PASS YalnizUretim · teslim geri alma: müşteri bakiyesi farkı: 0
+PASS YalnizUretim · teslim geri alma · bütünlük: [0,0,0,0,0,0,0,0]
+BLOCKED locator.click: Timeout 30000ms exceeded.
+Call log:
+[2m  - waiting for locator('[data-teslim-al]:visible').first()[22m
+[2m    - locator resolved to <button disabled data-teslim-al="1" class="btn-primary">…</button>[22m
+[2m  - attempting click action[22m
+[2m    2 × waiting for element to be visible, enabled and stable[22m
+[2m      - element is not enabled[22m
+[2m    - retrying click action[22m
+[2m    - waiting 20ms[22m
+[2m    2 × waiting for element to be visible, enabled and stable[22m
+[2m      - element is not enabled[22m
+[2m    - retrying click action[22m
+[2m      - waiting 100ms[22m
+[2m    58 × waiting for element to be visible, enabled and stable[22m
+[2m       - element is not enabled[22m
+[2m     - retrying click action[22m
+[2m       - waiting 500ms[22m
+
+    at Object.teslim (<gecici>/b2m/test/inceleme/codex-dort-yardimci.js:282:13)
+    at async korunan (<gecici>/b2m/test/inceleme/claude-b2-yetki-ekran.js:38:25)
+    at async <gecici>/b2m/test/inceleme/claude-b2-yetki-ekran.js:140:3
+TOTAL 27 PASS 3 FAIL

@@ -1,0 +1,19 @@
+== b2c_ekran_once (186 yok; tetik 0) · etkin ÜRT fişi ÜRT-261208002
+  YalnizUretim (uretim/stok kaydetme, silme yok) → RET 42501 (çağrı) Bu işlem için yetkiniz yok: fiş iptali (Geri Al) (gereken: stok, fişler, sipariş, üretim, cari, muhasebe modüllerinden birinde silme) · sonra iptal false
+PASS 186 yok · YalnizUretim · doğrudan fis_iptal_toplu: 42501 ile ret (hata kodu): true
+PASS 186 yok · YalnizUretim · ret iletisi yetki reddi: true
+PASS 186 yok · YalnizUretim · fiş iptal değil: false
+  Muhasebe (fişler silme) → KABUL · işlem içinde iptal true · geri alındıktan sonra iptal false
+PASS 186 yok · Muhasebe · pozitif denetim: aynı çağrı ertelenmiş denetimlerle KABUL: "KABUL"
+PASS 186 yok · Muhasebe · işlem içinde fiş iptal edildi: true
+PASS 186 yok · Muhasebe · ROLLBACK sonrası fiş iptal değil (sınama verisi korunur): false
+== b2c_ekran_sonra (186 kurulu; tetik 1) · etkin ÜRT fişi ÜRT-261208002
+  YalnizUretim (uretim/stok kaydetme, silme yok) → RET 42501 (çağrı) Bu işlem için yetkiniz yok: fiş iptali (Geri Al) (gereken: stok, fişler, sipariş, üretim, cari, muhasebe modüllerinden birinde silme) · sonra iptal false
+PASS 186 kurulu · YalnizUretim · doğrudan fis_iptal_toplu: 42501 ile ret (hata kodu): true
+PASS 186 kurulu · YalnizUretim · ret iletisi yetki reddi: true
+PASS 186 kurulu · YalnizUretim · fiş iptal değil: false
+  Muhasebe (fişler silme) → KABUL · işlem içinde iptal true · geri alındıktan sonra iptal false
+PASS 186 kurulu · Muhasebe · pozitif denetim: aynı çağrı ertelenmiş denetimlerle KABUL: "KABUL"
+PASS 186 kurulu · Muhasebe · işlem içinde fiş iptal edildi: true
+PASS 186 kurulu · Muhasebe · ROLLBACK sonrası fiş iptal değil (sınama verisi korunur): false
+TOTAL 12 PASS 0 FAIL

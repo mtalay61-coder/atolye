@@ -1,0 +1,38 @@
+NOTICE:  database "b2c_etki" does not exist, skipping
+PASS başlangıç: 186 tetiği yok: 0
+186 yok · Stokcu · Alış ↔ SATIŞ siparişi → KABUL (kalıcı)
+PASS 186 yok · Stokcu · Alış ↔ SATIŞ siparişi: kesildi: "KABUL"
+186 yok · Muhasebe · Satış ↔ ALIŞ siparişi → KABUL (kalıcı)
+PASS 186 yok · Muhasebe · Satış ↔ ALIŞ siparişi: kesildi: "KABUL"
+186 yok · Stokcu · Alış ↔ Alış siparişi → KABUL (kalıcı)
+PASS 186 yok · Stokcu · Alış ↔ Alış siparişi: kesildi: "KABUL"
+186 yok · Stokcu · bağsız Satış → KABUL (kalıcı)
+PASS 186 yok · Stokcu · bağsız Satış: kesildi: "KABUL"
+── salt okur (186 kurulmadan) ──
+bolum|kullanici|kaydetme_moduller|bugun_alis_satis|oneri_sonra_alis|oneri_sonra_satis|etki
+1-kullanici|Muhasebe|cari,fisler,muhasebe,siparis|t|t|t|
+1-kullanici|Stokcu|stok|t|f|f|Alış kaybeder · Satış kaybeder
+(2 rows)
+bolum|tur|bag_sinifi|kullanici|fis_sayisi|ilk|son|oneri_sonra
+2-son-90-gun|Alış|geçerli bağ|Stokcu|1|2026-12-08|2026-12-08|muaf — etkilenmez
+2-son-90-gun|Alış|tip uyumsuz bağ (sipariş tipi ≠ fiş türü)|Stokcu|1|2026-12-08|2026-12-08|KURULUMDAN SONRA YAPAMAZ
+2-son-90-gun|Satış|bağsız|Stokcu|1|2026-12-08|2026-12-08|KURULUMDAN SONRA YAPAMAZ
+2-son-90-gun|Satış|tip uyumsuz bağ (sipariş tipi ≠ fiş türü)|Muhasebe|1|2026-12-08|2026-12-08|yetkisi yetiyor
+(4 rows)
+PASS etki · Stokcu · Alış ↔ SATIŞ siparişi: bağ sınıfı + tahmin: ["tip uyumsuz bağ (sipariş tipi ≠ fiş türü)","KURULUMDAN SONRA YAPAMAZ"]
+PASS etki · Muhasebe · Satış ↔ ALIŞ siparişi: bağ sınıfı + tahmin: ["tip uyumsuz bağ (sipariş tipi ≠ fiş türü)","yetkisi yetiyor"]
+PASS etki · Stokcu · Alış ↔ Alış siparişi: bağ sınıfı + tahmin: ["geçerli bağ","muaf — etkilenmez"]
+PASS etki · Stokcu · bağsız Satış: bağ sınıfı + tahmin: ["bağsız","KURULUMDAN SONRA YAPAMAZ"]
+psql:<gecici>/b2m/stok-v2/guvenlik/186-b2-fis-tur-yetkisi-uygula.sql:102: NOTICE:  trigger "b2_fis_tur_yetki" for relation "public.car_hareket" does not exist, skipping
+PASS 186 kuruldu: 1
+186 kurulu · Stokcu · Alış ↔ SATIŞ siparişi → RET 42501 Bu işlem için yetkiniz yok: siparişe bağlı olmayan Alış fişi cari bakiyesi yazar (gereken: muhasebe, fişler, cari modüllerinden birinde kaydetme). Sipariş bağı geçersiz: sipariş sp-inc-1 bir Satış siparişi (Alış fişi yalnız Alış siparişinde muaf). Hiçbir şey değişmedi. (geri alındı)
+PASS tutarlılık · Stokcu · Alış ↔ SATIŞ siparişi: tahmin "KURULUMDAN SONRA YAPAMAZ" ↔ tetik: "RET 42501"
+PASS 186 kurulu · Stokcu · Alış ↔ SATIŞ siparişi: fiş / stok satırı / stok toplamı / cari satırı / müşteri bakiyesi farkı: [0,0,0,0,0]
+186 kurulu · Muhasebe · Satış ↔ ALIŞ siparişi → KABUL (geri alındı)
+PASS tutarlılık · Muhasebe · Satış ↔ ALIŞ siparişi: tahmin "yetkisi yetiyor" ↔ tetik: "KABUL"
+186 kurulu · Stokcu · Alış ↔ Alış siparişi → KABUL (geri alındı)
+PASS tutarlılık · Stokcu · Alış ↔ Alış siparişi: tahmin "muaf — etkilenmez" ↔ tetik: "KABUL"
+186 kurulu · Stokcu · bağsız Satış → RET 42501 Bu işlem için yetkiniz yok: siparişe bağlı olmayan Satış fişi cari bakiyesi yazar (gereken: muhasebe, fişler, cari, sipariş modüllerinden birinde kaydetme). Hiçbir şey değişmedi. (geri alındı)
+PASS tutarlılık · Stokcu · bağsız Satış: tahmin "KURULUMDAN SONRA YAPAMAZ" ↔ tetik: "RET 42501"
+PASS 186 kurulu · Stokcu · bağsız Satış: fiş / stok satırı / stok toplamı / cari satırı / müşteri bakiyesi farkı: [0,0,0,0,0]
+TOTAL 16 PASS 0 FAIL

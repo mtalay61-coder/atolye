@@ -1,0 +1,8 @@
+-- 186-b2-fis-tur-yetkisi-salt-okur.sql, b2c_malkabul_once kopyasında (186 yok; claude-b2-mal-kabul-ekran.js ONERI=0 TUT=1 sonrası)
+bolum|kullanici|kaydetme_moduller|bugun_alis_satis|oneri_sonra_alis|oneri_sonra_satis|etki
+1-kullanici|Stokcu|stok|t|f|f|Alış kaybeder · Satış kaybeder
+(1 row)
+bolum|tur|bag_sinifi|kullanici|fis_sayisi|ilk|son|oneri_sonra
+2-son-90-gun|Alış|bağsız|Stokcu|2|2026-12-08|2026-12-08|KURULUMDAN SONRA YAPAMAZ
+2-son-90-gun|Alış|geçerli bağ|Stokcu|1|2026-12-08|2026-12-08|muaf — etkilenmez
+(2 rows)
