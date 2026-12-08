@@ -1,4 +1,4 @@
-// BİRİM TESTİ — REÇETE KOPYALAMA YOLLARI (v1.744.304)
+// BİRİM TESTİ — REÇETE KOPYALAMA YOLLARI (v1.744.304; bekleyen kart v1.744.305)
 // Kullanıcı (8 Aralık): "Reçete kopyalandığında aynı ham maddeden alt alta 2 veya 3 tane varsa sadece bir tanesini alıyor."
 // "Saya ham maddesinde bir şey ekledim ama o gelmedi." "Kopyaladığımız reçetede iki renk vardı, ana reçetemizde beş renk …
 // kurallara uygun şekilde yapsın veya tam tersi de olabilir … yaptığımız iş tam olsun."
@@ -7,10 +7,13 @@
 //   2. Başka stoktan çekmede "hedefte zaten var" denetimi birebir değildi: hedefte 1 Toka varsa kaynaktaki 3 Toka'nın hepsi atlanıyordu.
 //   3. Hammaddesiz prosesler (`receteEkProsesler`) ne stoktan çekmede ne şablonda taşınıyordu.
 //   4. Hedefin hiçbir renginde eşleşmeyen hammadde karttan tamamen kayboluyor, onay hiçbir şey demiyordu (sessiz eksik tüketim).
+//      v1.744.305: kart yeni renkteki gibi açılır — turuncu "eşleştir…" seçimi satırları kartın kendi kimliğiyle açar (`ornek`).
 //   5. Şablon oluşturulurken farklı kullanımlar (Deri Yüz / Astar, üç ayrı Toka) birleşip şablondan atılıyordu.
 const E = require("./erp.cjs");
 // Düzeltme öncesi kodda bu işlev yok: "önce" koşusu çökmeden her bölümü ölçsün diye boş liste döner (✗ olarak görünür).
 const bekleyenleri = E.receteEslesmeBekleyenleri || (() => []);
+const renkSatirlari = E.receteBekleyenRenkSatirlari || (() => []);
+const cozulduMu = E.receteBekleyenCozulduMu || (() => null);
 let hata = 0;
 const bekle = (ad, a, b) => {
   const ok = JSON.stringify(a) === JSON.stringify(b);
@@ -97,12 +100,32 @@ console.log("4 · Hiçbir renkte eşleşmeyen hammadde sessizce kaybolmaz");
   const bek = (k.ekAlanlar.receteEslesmeBekleyen || []).map((b) => `${b.hammaddeAd}|${b.proses}`).sort();
   bekle("eşleşmeyenler reçetede bekleyen olarak kalır", bek, ["Etiket|Saya", "Taban|Montaj", "İplik|Saya"]);
   const son = { ...hedef, recete: kimlikle(k.eklenecekler), receteEslesmeBekleyen: k.ekAlanlar.receteEslesmeBekleyen };
-  const eks = E.receteEksikleri(son, tum).filter((e) => /hiçbir renkte eşleşmedi/.test(e));
+  const eks = E.receteEksikleri(son, tum).filter((e) => /hammadde rengi seçilmedi/.test(e));
   bekle("onay durur: her bekleyen hammadde eksik listesinde", eks.length, 3);
   bekle("bekleyen listesi", bekleyenleri(son).map((b) => b.hammaddeAd).sort(), ["Etiket", "Taban", "İplik"]);
-  // Kullanıcı İplik'i Reçeteye Ekle ile ekleyince o madde kendiliğinden düşer.
-  const ekli = { ...son, recete: son.recete.concat([{ id: "elle1", ...s("m1", "iplik", "Lacivert", "Beyaz", 0.5) }]) };
-  bekle("eklenen hammadde bekleyenden düşer", bekleyenleri(ekli).map((b) => b.hammaddeAd).sort(), ["Etiket", "Taban"]);
+  const bl = son.receteEslesmeBekleyen || [];
+  bekle("her bekleyen kartın kendi kimliği ve örnek satırı var", [new Set(bl.map((b) => b.kartId)).size, bl.every((b) => b.kartId && (b.ornek || []).length > 0)], [3, true]);
+  bekle("örnek satırda renk / kimlik yok", bl.flatMap((b) => b.ornek || []).some((r) => "renk" in r || "mamulRenk" in r || "id" in r || "eklemeId" in r), false);
+  const ip = bl.find((b) => b.hammaddeAd === "İplik");
+  // Turuncu "eşleştir…" kutusundan Lacivert için Beyaz seçilir (yeni renkte olduğu gibi): satır kartın kimliğiyle açılır.
+  const ipS = renkSatirlari(ip, "Lacivert", "Beyaz", "", son);
+  bekle("İplik · Lacivert → Beyaz: tek satır, kaynak miktarı, kartın kimliği", ipS.map((r) => `${r.mamulRenk}|${r.mamulBeden}|${r.renk}|${r.miktar}|${r.proses}|${r.eklemeId === ip.kartId}`), ["Lacivert|Tüm Bedenler|Beyaz|0.5|Saya|true"]);
+  const ekli = { ...son, recete: son.recete.concat(kimlikle(ipS).map((r, i) => ({ ...r, id: "ip" + i }))) };
+  bekle("renk seçilen kart bekleyenden düşer", bekleyenleri(ekli).map((b) => b.hammaddeAd).sort(), ["Etiket", "Taban"]);
+  bekle("onayda İplik artık 'rengi seçilmedi' değil", E.receteEksikleri(ekli, tum).filter((e) => /İplik.*hammadde rengi seçilmedi/.test(e)).length, 0);
+  // Başka eklemeyle elle girilen İplik bekleyen kartı düşürmez (kaynakta iki İplik olabilir; birebir kural) — kart çöp kutusuyla silinir.
+  const elleIp = { ...son, recete: son.recete.concat([{ ...s("m1", "iplik", "Lacivert", "Beyaz", 0.5), id: "elle1" }]) };
+  bekle("başka eklemeyle girilen İplik kartı düşürmez", bekleyenleri(elleIp).map((b) => b.hammaddeAd).sort(), ["Etiket", "Taban", "İplik"]);
+  // Bedenli kart (Taban, mamul bedeni başına): hedefin bedenleri açılır; boy = numara olduğundan kaynakta olmayan 39 en yakından (38).
+  const tb = bl.find((b) => b.hammaddeAd === "Taban");
+  bekle("Taban · Lacivert: 36 / 37 / 38", renkSatirlari(tb, "Lacivert", "Siyah", "", son).map((r) => `${r.mamulBeden}|${r.beden}|${r.miktar}`), ["36|36|1", "37|37|1", "38|38|1"]);
+  const h39 = urun("H-B39", ["Lacivert"], ["37", "38", "39"], []);
+  bekle("Taban · hedef 37–39: 36 alınmaz, 39 açılır", renkSatirlari(tb, "Lacivert", "Siyah", "", h39).map((r) => `${r.mamulBeden}|${r.beden}|${r.miktar}`).sort(), ["37|37|1", "38|38|1", "39|39|1"]);
+  // Pozisyonlu kart: her pozisyon (1. Renk / 2. Renk) en az bir renkte açılmadan kart düşmez.
+  const pk = { kartId: "kp", hammaddeUrunId: "h-deri", proses: "Kesim", ornek: [{ aciklama: "1. Renk", mamulBeden: "Tüm Bedenler", miktar: 1 }, { aciklama: "2. Renk", mamulBeden: "Tüm Bedenler", miktar: 2 }] };
+  const p1 = renkSatirlari(pk, "Lacivert", "Siyah", "1. Renk", h39);
+  bekle("pozisyonlu: yalnız 1. Renk açıldı → bekliyor", cozulduMu(pk, p1), false);
+  bekle("pozisyonlu: iki pozisyon açıldı → düştü", cozulduMu(pk, p1.concat(renkSatirlari(pk, "Lacivert", "Kahve", "2. Renk", h39))), true);
   bekle("yeniden çekmede aynı madde iki kez yazılmaz", (E.stoktanReceteKopyala(K, son, tum).ekAlanlar.receteEslesmeBekleyen || son.receteEslesmeBekleyen || []).length, 3);
   // Kaynak 2 renk → hedef 5 renk: eşleşmeyen yeni renkler turuncu kalır (kart var, onay "rengi tanımsız" der), Toka'lar eksiksiz.
   const h5 = urun("H-G", ["Siyah", "Kahve", "Lacivert", "Beyaz", "Kırmızı"], ["36", "37", "38"], []);
@@ -135,6 +158,9 @@ console.log("5 · Şablon: farklı kullanımlar ayrı kalır");
   bekle("hedefte 1 Toka varken 2 ve 3 eklenir", tokalar(birToka.eklenecekler, "Siyah"), [2, 3]);
   const lac = E.sablonuUruneUygula(sablon, urun("H-L", ["Lacivert"], ["36", "37", "38"], []), { tumUrunler: tum });
   bekle("şablon: hiçbir renkte eşleşmeyen hammadde bekleyen olarak kalır", (lac.ekAlanlar.receteEslesmeBekleyen || []).map((b) => b.hammaddeAd).sort(), ["Etiket", "Taban", "İplik"]);
+  const lacTb = (lac.ekAlanlar.receteEslesmeBekleyen || []).find((b) => b.hammaddeAd === "Taban") || {};
+  bekle("şablon: bedenli örnek mamul bedeni başına", (lacTb.ornek || []).map((r) => `${r.mamulBeden}|${r.miktar}`).sort(), ["36|1", "37|1", "38|1"]);
+  bekle("şablon: kart kimliği 'sablon'", /^sablon/.test(lacTb.kartId || ""), true);
   // Eski (birleşik) şablon kaydı açıklamasız: eski davranış ("şablon: ad").
   const eski = E.sablonuUruneUygula({ id: "o", ad: "Eski", satirlar: [{ id: "ss1", hammaddeUrunId: "h-jut", hammaddeAd: "Jut", renk: "Standart", birim: "adet", proses: "Saya", beden: "Standart", miktar: 1 }] }, hedef, { tumUrunler: tum });
   bekle("eski şablon kaydı: açıklama 'şablon: ad'", eski.eklenecekler.map((r) => r.aciklama), ["şablon: Eski"]);

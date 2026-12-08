@@ -728,7 +728,14 @@ function sablonuUruneUygula(sablon, product, ctx) {
   if (ekp) ekAlanlar.receteEkProsesler = ekp;
   if (renkler.length) {
     const kartlar = new Map();
-    (sablon.satirlar || []).forEach((sa, i) => kartlar.set(i, [{ ...sa, miktar: sa.miktar != null ? sa.miktar : "bedene göre", aciklama: sablonSatirAciklamasi(sa, sablon) }]));
+    // Şablon satırı → kart satırları (örnek): bedene göre değişen satır mamul bedeni başına bir satır, öbürü "Tüm Bedenler".
+    (sablon.satirlar || []).forEach((sa, i) => {
+      const ortak = { hammaddeUrunId: sa.hammaddeUrunId, hammaddeAd: sa.hammaddeAd, birim: sa.birim || "", proses: sa.proses || "",
+        aciklama: sablonSatirAciklamasi(sa, sablon), ambalajDegisken: false };
+      kartlar.set(i, sa.bedenler
+        ? Object.entries(sa.bedenler).map(([mb, e]) => ({ ...ortak, mamulBeden: mb, beden: (e && e.beden) || "Standart", miktar: parseFloat(e && e.miktar) || 0 }))
+        : [{ ...ortak, mamulBeden: "Tüm Bedenler", beden: sa.beden || "Standart", miktar: parseFloat(sa.miktar) || 0 }]);
+    });
     const bek = receteEslesmeBekleyenEkle(product, kartlar, temsilEdilen, `şablon: ${sablon.ad}`);
     if (bek) ekAlanlar.receteEslesmeBekleyen = bek;
   }
@@ -1075,28 +1082,78 @@ function receteEkProsesBirlestir(hedefListe, kaynakListe) {
 // HİÇBİR RENKTE EŞLEŞMEYEN HAMMADDE (v1.744.304 — denetim, 8 Aralık; kullanıcı: "yaptığımız iş tam olsun"). Kopya / şablonla gelen
 // bir kart hedefin HİÇBİR renginde çözülemezse (kaynak Siyah / Kahve, hedef yalnız Lacivert; İplik'te Lacivert yok) satır açılmaz —
 // kural bu (renk tahmin edilmez). Ama hedefte o hammaddenin hiç satırı olmadığı için kart da yoktu: turuncu "eşleştir…" kutusu
-// çıkmıyor, onay hiçbir şey demiyor, üretimde o malzeme hiç düşmüyordu (sessiz eksik tüketim).
+// çıkmıyor, onay hiçbir şey demiyor, üretimde o malzeme hiç düşmüyordu (sessiz eksik tüketim). 27162 → 27164'te Saya'nın tek
+// kartı (Aksesuar) böyle düşünce Saya grubu ve altındaki ara proses de görünmez olmuştu.
+// YENİ RENKLE AYNI MANTIK (kullanıcı, 8 Aralık: "ürün stoğa renk eklediğimizde eklenen rengin hammadde rengi turuncu ve boş
+// geliyor, düzenlememiz için reçetede onaysız sayılıyor; kopyalamada da aynı mantığı kurgulasın"): kart KENDİ PROSESİNİN altında
+// görünür, hedefin her rengi turuncu "eşleştir…"; renk seçilince o rengin satırları açılır (`receteBekleyenRenkSatirlari`).
 // Yer tutucu reçete SATIRI açılmaz: boş renkli satır sunucuda (Paket R, KR098) kartı "eşleşmiş" sayar ve tüketimi tahmine bırakırdı.
-// Bunun yerine ürüne ayrı bir liste yazılır (`receteEslesmeBekleyen`, şema dışı alan → `ek`; sunucunun tüketim kuralı okumaz):
-// { hammaddeUrunId, hammaddeAd, proses, aciklama, kaynak, miktar }. Liste reçete sekmesinde turuncu şerit olarak görünür ve onayı
-// durdurur (`receteEksikleri`) — yeni üretim açılamaz. O hammadde o proseste reçeteye eklenince madde kendiliğinden düşer; kullanıcı
-// bilerek kullanmayacaksa şeritten çıkarır.
+// Kart, ürünün ayrı listesinde durur (`receteEslesmeBekleyen`, şema dışı alan → `ek`; sunucunun tüketim kuralı okumaz):
+// { kartId, hammaddeUrunId, hammaddeAd, proses, aciklama, kaynak, miktar, ornek }. `ornek`: kaynak kartın TEK bir renginin satırları
+// (kimlik / renk alanları ayıklanmış — bedenler, boy, miktar, birim, pozisyon açıklaması aynen); `kartId`: açılacak satırların ortak
+// `eklemeId`'si (bütün renkler tek kartta toplansın). Onay durur (`receteEksikleri`) — yeni üretim açılamaz.
+// Kart, örnekteki HER pozisyonun (açıklama) en az bir renkte satırı olunca düşer; kalan renkler artık gerçek kartta, yeni renkte
+// olduğu gibi turuncu "eşleştir…" ve kapsam eksiği. Kullanıcı bilerek kullanmayacaksa kartı siler.
+function receteBekleyenCozulduMu(b, recete) {
+  if (!b.kartId) return (recete || []).some((r) => r.hammaddeUrunId === b.hammaddeUrunId && (r.proses || "") === (b.proses || ""));
+  const kart = (recete || []).filter((r) => r.eklemeId === b.kartId);
+  if (!kart.length) return false;
+  const gereken = new Set((b.ornek || []).map((r) => r.aciklama || ""));
+  return Array.from(gereken).every((a) => kart.some((r) => (r.aciklama || "") === a));
+}
 function receteEslesmeBekleyenleri(urun) {
   const recete = (urun && urun.recete) || [];
-  return ((urun && urun.receteEslesmeBekleyen) || []).filter((b) => b && !recete.some((r) => r.hammaddeUrunId === b.hammaddeUrunId && (r.proses || "") === (b.proses || "")));
+  return ((urun && urun.receteEslesmeBekleyen) || []).filter((b) => b && !receteBekleyenCozulduMu(b, recete));
 }
-// Kopyada temsil edilmeyen kaynak kartlarından bekleyen maddeleri kurar ve hedefin listesine katar. `kartlar`: Map(kart anahtarı → satırlar).
-// Döner: yeni liste ya da (yeni madde yoksa) null.
+// Bekleyen kartın pozisyonları (açıklama sırasıyla; pozisyonsuz kart → [""]) ve bir pozisyonun hâlâ açılmamış olup olmadığı.
+function receteBekleyenPozisyonlari(b) {
+  const p = Array.from(new Set((b.ornek || []).map((r) => r.aciklama || "")));
+  return p.length ? p.sort((x, y) => (parseInt(x, 10) || 999) - (parseInt(y, 10) || 999)) : [""];
+}
+// Kaynak kartın satırlarından örnek: ilk mamul renginin satırları, kimlik ve renk alanları ayıklanmış.
+function receteOrnekSatirlari(satirlar) {
+  const ilk = (satirlar || []).find((x) => !x.kullanilmaz) || (satirlar || [])[0];
+  if (!ilk) return [];
+  return satirlar.filter((r) => r.mamulRenk === ilk.mamulRenk && !r.kullanilmaz)
+    .map(({ id, mamulRenk: _m, mamulRenkId: _mi, renk: _r, renkId: _ri, renkGecmisten: _rg, bedenGecmisten: _bg, eklemeId: _e, eklemeTarihi: _t,
+      onaylandi: _o, ...rest }) => rest);
+}
+// Turuncu kutudan renk seçilince açılacak satırlar: örneğin o pozisyonu (`poz`, açıklama) hedef rengine (`mr`) ve seçilen hammadde
+// rengine (`renk`) uyarlanır. Bedenler kopyadaki kuralla: "Tüm Bedenler" aynen; bedenli satırda hedefte olmayan beden alınmaz,
+// kaynakta olmayan hedef bedeni boy = numara ise açılır (miktar en yakın bedenden), değilse açılmaz (kartta turuncu beden kutusu).
+function receteBekleyenRenkSatirlari(b, mr, renk, poz, hedef) {
+  if (!b || !renk) return [];
+  const satirlar = (b.ornek || []).filter((r) => (r.aciklama || "") === (poz || ""));
+  const bedenler = bedenSirala(Array.from(new Set(((hedef && hedef.variants) || []).filter((v) => v.renk === mr).map((v) => v.beden).filter(Boolean))));
+  const tum = satirlar.filter((r) => !r.mamulBeden || r.mamulBeden === "Tüm Bedenler");
+  const bedenli = satirlar.filter((r) => r.mamulBeden && r.mamulBeden !== "Tüm Bedenler");
+  let son = tum.slice();
+  if (bedenli.length) {
+    son = son.concat(bedenli.filter((r) => bedenler.length === 0 || bedenler.includes(r.mamulBeden)));
+    const kapsanan = new Set(bedenli.map((r) => r.mamulBeden));
+    const bedenAyni = bedenli.every((r) => kodEsit(r.beden || "", r.mamulBeden));
+    if (bedenAyni) bedenler.filter((x) => !kapsanan.has(x)).forEach((x) => {
+      const k = bedenli.find((r) => r.mamulBeden === enYakinBeden(bedenli.map((y) => y.mamulBeden), x)) || bedenli[bedenli.length - 1];
+      son.push({ ...k, mamulBeden: x, beden: x });
+    });
+  }
+  const eklemeTarihi = new Date().toISOString();
+  return son.map((r) => ({ ...r, mamulRenk: mr, renk, eklemeId: b.kartId, eklemeTarihi }));
+}
+// Kopyada temsil edilmeyen kaynak kartlarından bekleyen kartları kurar ve hedefin listesine katar. `kartlar`: Map(kart anahtarı → satırlar).
+// Döner: yeni liste ya da (yeni kart yoksa) null.
 function receteEslesmeBekleyenEkle(hedef, kartlar, temsilEdilen, kaynakAd) {
   const liste = ((hedef && hedef.receteEslesmeBekleyen) || []).slice();
   const anahtar = (b) => `${b.hammaddeUrunId}|${b.proses || ""}|${b.aciklama || ""}`;
-  const var_ = new Set(liste.map(anahtar));
+  const var_ = new Set(receteEslesmeBekleyenleri(hedef).map(anahtar));
   let eklendi = 0;
   kartlar.forEach((satirlar, k) => {
     if (temsilEdilen.has(k)) return;
     const r = satirlar.find((x) => !x.kullanilmaz) || satirlar[0];
-    const b = { hammaddeUrunId: r.hammaddeUrunId, hammaddeAd: r.hammaddeAd || "?", proses: r.proses || "", aciklama: r.aciklama || "", kaynak: kaynakAd || "",
-      miktar: Array.from(new Set(satirlar.filter((x) => !x.kullanilmaz).map((x) => `${x.miktar}${x.birim ? " " + x.birim : ""}`))).join(" / ") };
+    const b = { kartId: uid(/^şablon/.test(kaynakAd || "") ? "sablon" : "kopya"), hammaddeUrunId: r.hammaddeUrunId, hammaddeAd: r.hammaddeAd || "?",
+      proses: r.proses || "", aciklama: r.aciklama || "", kaynak: kaynakAd || "",
+      miktar: Array.from(new Set(satirlar.filter((x) => !x.kullanilmaz).map((x) => `${x.miktar}${x.birim ? " " + x.birim : ""}`))).join(" / "),
+      ornek: receteOrnekSatirlari(satirlar) };
     if (var_.has(anahtar(b))) return;
     var_.add(anahtar(b));
     liste.push(b);
@@ -1257,7 +1314,7 @@ function receteEksikleri(urun, stok) {
   }
   // Kopya / şablondan gelip hedefin hiçbir renginde eşleşmeyen hammadde (v1.744.304): kartı yok, ama tüketimi eksik — onay durur.
   receteEslesmeBekleyenleri(urun).forEach((b) =>
-    eksikler.push(`${b.hammaddeAd || "?"}${b.proses ? ` (${b.proses})` : ""}${b.aciklama ? ` · ${b.aciklama}` : ""}: kopyadan geldi, hiçbir renkte eşleşmedi — "Reçeteye Ekle" ile ekleyin ya da bekleyen listesinden çıkarın`));
+    eksikler.push(`${b.hammaddeAd || "?"}${b.proses ? ` (${b.proses})` : ""}${b.aciklama ? ` · ${b.aciklama}` : ""}: kopyadan geldi, hammadde rengi seçilmedi — kartın turuncu "eşleştir…" kutularından renk seçin ya da kartı silin`));
   const kirmizi = recete.filter((r) => r.renkGecmisten);
   if (kirmizi.length > 0) {
     const adlar = Array.from(new Set(kirmizi.map((r) => r.hammaddeAd || "?")));

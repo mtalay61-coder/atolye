@@ -1,10 +1,11 @@
-// SENARYO — BAŞKA STOKTAN REÇETE ÇEK: alt alta aynı hammadde + hiçbir renkte eşleşmeyen malzeme (v1.744.304)
+// SENARYO — BAŞKA STOKTAN REÇETE ÇEK: alt alta aynı hammadde + hiçbir renkte eşleşmeyen malzeme (v1.744.304; kart v1.744.305)
 // Kullanıcı (8 Aralık): "Reçete kopyalandığında aynı ham maddeden alt alta 2 veya 3 tane varsa sadece bir tanesini alıyor …
 // yaptığımız iş tam olsun." Kaynak "Bot" (Siyah): Deri, üç ayrı Toka (1 / 2 / 3), İplik, hammaddesiz proses "Saya Hazırlık".
 // Hedef "Çizme" yalnız Lacivert: Toka tek renkli (Nikel) → üçü de gelir; Deri (Siyah / Taba) ve İplik (Siyah / Beyaz) Lacivert'te
-// çözülemez → satır açılmaz, reçetenin üstünde turuncu "hiçbir renkte eşleşmeyen" listede durur (önceden sessizce kayboluyordu).
-// Ölçülen: kopyalanan Toka miktarları, kayıttaki bekleyen liste, şerit maddeleri, onay engeli metni, hammaddesiz proses,
-// "listeden çıkar" sonrası şerit ve kayıt.
+// çözülemez → satır açılmaz (önceden sessizce kayboluyordu). v1.744.305 (kullanıcı: "kopyalamada da aynı mantığı kurgulasın"): kart,
+// ürüne yeni renk eklendiğindeki gibi KENDİ PROSESİNDE turuncu "eşleştir…" hücreleriyle görünür; renk seçilince satır açılır.
+// Ölçülen: kopyalanan Toka miktarları, kayıttaki bekleyen kartlar (örnek + kimlik), ekrandaki kartların prosesi ve hücreleri, eski
+// şeridin yokluğu, onay engeli; İplik'e Lacivert → Beyaz seçimi sonrası satır / kart / onay; Deri kartı silindikten sonra kayıt ve ekran.
 const { uygulamaAc, depoOku } = require("./ortak.js");
 const { TOHUM } = require("./tohum.js");
 const { normalles } = require("./senaryo-fis.js");
@@ -46,30 +47,49 @@ async function calistir() {
   await sayfa.waitForTimeout(900);
   const toast = await sayfa.evaluate(() => { const m = document.body.innerText.match(/"Bot" reçetesinden[^\n]*/); return m ? m[0] : null; });
   const kayit = (await depoOku(sayfa, "stok:items")).find((p) => p.id === "u7");
-  const serit = await sayfa.evaluate(() => {
-    const s = document.querySelector("[data-recete-eslesme-bekleyen]");
-    return s ? { sayi: s.getAttribute("data-recete-eslesme-bekleyen"), maddeler: [...s.querySelectorAll("[data-recete-eslesme-bekleyen-madde]")].map((m) => m.textContent.trim()) } : null;
-  });
-  const onayEngeli = await sayfa.evaluate(() => (document.body.innerText.match(/[^\n]*hiçbir renkte eşleşmedi[^\n]*/g) || []).length);
-  // Deri'yi listeden çıkar (bu üründe kullanılmayacak)
-  // Şerit yoksa tıklanmaz: sonuç dosyasında "serit: null" olarak görünür (zaman aşımıyla düşmek ölçümü gizlerdi).
-  if (await sayfa.locator('[data-recete-eslesme-bekleyen-madde="Deri"] [data-sil-onay]').count()) {
-    await sayfa.locator('[data-recete-eslesme-bekleyen-madde="Deri"] [data-sil-onay]').click();
+  // Bekleyen kartlar ekranda: hangi proses grubunun içinde, hangi hücreler (pozisyon|renk) turuncu "eşleştir…".
+  const kartlar = () => sayfa.evaluate(() => [...document.querySelectorAll("[data-recete-bekleyen-kart]")].map((k) => {
+    let g = k; while (g && !g.querySelector("[data-recete-proses-no]")) g = g.parentElement;
+    const no = g && g.querySelector("[data-recete-proses-no]");
+    return { ad: k.getAttribute("data-recete-bekleyen-kart"), proses: no ? no.getAttribute("data-recete-proses-no") : null,
+      hucreler: [...k.querySelectorAll("[data-recete-bekleyen-hucre]")].map((h) => `${h.getAttribute("data-recete-bekleyen-hucre")}=${h.getAttribute("data-recete-renk-kutu")}`) };
+  }));
+  const onayEngeli = () => sayfa.evaluate(() => (document.body.innerText.match(/[^\n]*kopyadan geldi, hammadde rengi seçilmedi[^\n]*/g) || []).map((x) => x.trim().slice(0, 40)));
+  const ilk = { kartlar: await kartlar(), eskiSerit: await sayfa.locator("[data-recete-eslesme-bekleyen]").count(), onayEngeli: await onayEngeli() };
+  // İplik kartında Lacivert için turuncu kutudan "Beyaz" seçilir (yeni renkteki gibi): satır kartın kimliğiyle açılır, kart gerçek karta döner.
+  // Kutu yoksa tıklanmaz: sonuçta görünür (zaman aşımıyla düşmek ölçümü gizlerdi).
+  if (await sayfa.locator('[data-recete-bekleyen-kart="İplik"] [data-recete-bekleyen-hucre="-|Lacivert"]').count()) {
+    await sayfa.locator('[data-recete-bekleyen-kart="İplik"] [data-recete-bekleyen-hucre="-|Lacivert"]').click();
+    await sayfa.waitForTimeout(300);
+    await sayfa.locator('[data-recete-renk-secenek="Beyaz"]').first().click();
+    await sayfa.waitForTimeout(900);
+  }
+  const secim = (await depoOku(sayfa, "stok:items")).find((p) => p.id === "u7");
+  const ipKart = (kayit.receteEslesmeBekleyen || []).find((b) => b.hammaddeAd === "İplik") || {};
+  const secimSonrasi = {
+    iplikSatirlari: (secim.recete || []).filter((r) => r.hammaddeAd === "İplik").map((r) => `${r.mamulRenk}|${r.mamulBeden}|${r.renk}|${r.miktar}|${r.proses}|kartKimligi=${r.eklemeId === ipKart.kartId}`),
+    kartlar: await kartlar(), onayEngeli: await onayEngeli(),
+    bekleyenKayit: (secim.receteEslesmeBekleyen || []).filter((b) => !(secim.recete || []).some((r) => r.eklemeId === b.kartId)).map((b) => b.hammaddeAd),
+  };
+  // Deri kartı silinir (bu üründe kullanılmayacak).
+  if (await sayfa.locator('[data-recete-bekleyen-kart="Deri"] [data-sil-onay]').count()) {
+    await sayfa.locator('[data-recete-bekleyen-kart="Deri"] [data-sil-onay]').click();
     await sayfa.waitForTimeout(300);
     await sayfa.locator("[data-sil-onayla]").first().click();
     await sayfa.waitForTimeout(900);
   }
   const sonra = (await depoOku(sayfa, "stok:items")).find((p) => p.id === "u7");
-  const seritSonra = await sayfa.evaluate(() => [...document.querySelectorAll("[data-recete-eslesme-bekleyen-madde]")].map((m) => m.getAttribute("data-recete-eslesme-bekleyen-madde")));
+  const silSonrasi = { kayit: (sonra.receteEslesmeBekleyen || []).map((b) => b.hammaddeAd), kartlar: await kartlar(), onayEngeli: await onayEngeli(),
+    deriSatiri: (sonra.recete || []).filter((r) => r.hammaddeAd === "Deri").length };
   await tarayici.close();
   return {
     hatalar, toast,
     kopyalanan: (kayit.recete || []).map((r) => `${r.hammaddeAd}|${r.mamulRenk}|${r.renk}|${r.miktar}`).sort(),
     kartSayisi: new Set((kayit.recete || []).map((r) => r.eklemeId)).size,
     hammaddesizProses: kayit.receteEkProsesler,
-    bekleyenKayit: (kayit.receteEslesmeBekleyen || []).map((b) => `${b.hammaddeAd}|${b.proses}|${b.miktar}|${b.kaynak}`),
-    serit, onayEngeliSatiri: onayEngeli > 0,
-    cikarSonrasi: { kayit: (sonra.receteEslesmeBekleyen || []).map((b) => b.hammaddeAd), serit: seritSonra },
+    bekleyenKayit: (kayit.receteEslesmeBekleyen || []).map((b) => `${b.hammaddeAd}|${b.proses}|${b.miktar}|${b.kaynak}|ornek=${(b.ornek || []).length}|kartId=${b.kartId ? "var" : "yok"}`),
+    yerTutucuSatir: (kayit.recete || []).filter((r) => !r.renk).length,
+    ilk, secimSonrasi, silSonrasi,
   };
 }
 

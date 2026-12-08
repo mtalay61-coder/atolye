@@ -1,0 +1,49 @@
+1 · Yeni renk: aynı hammaddenin ayrı kullanımları
+  ✓ üç Toka kullanımı da yeni renge geçer (miktar 1, 2, 3)
+  ✓ üçü ayrı kart (kendi eklemeId'leri)
+  ✓ renk renk ayrı girilmiş tek kullanım → yeni renkte tek Toka
+  ✓ yeni renkte elle girilmiş Toka varsa ikincisi açılmaz
+  ✓ otomatik eşleştir şeridi: üç Toka kartı da Lacivert'e
+2 · Başka stoktan çek: hedefte zaten olan satır birebir sayılır
+  ✓ hedefte 1 Toka (1) varken yalnız o atlanır, 2 ve 3 gelir
+  ✓ atlanan sayısı 1
+  ✓ aynı renkler: kaynak satırların hepsi gelir
+  ✓ aynı kaynaktan ikinci kez çekmek çift satır açmaz
+3 · Hammaddesiz prosesler
+  ✓ stoktan çekme: hedeftekiler kalır, kaynaktakiler eklenir
+  ✓ zaten olan proses tekrar eklenmez (alan hiç yazılmaz)
+  ✓ şablon işçiliği hammaddesiz prosesleri taşır
+  ✓ şablon uygulama: hammaddesiz proses eklenir
+4 · Hiçbir renkte eşleşmeyen hammadde sessizce kaybolmaz
+  ✓ eşleşen satırlar gelir (Deri ×2, Toka ×3, Jut)
+  ✓ eşleşmeyenler reçetede bekleyen olarak kalır
+  ✓ onay durur: her bekleyen hammadde eksik listesinde
+  ✓ bekleyen listesi
+  ✓ her bekleyen kartın kendi kimliği ve örnek satırı var
+  ✓ örnek satırda renk / kimlik yok
+  ✓ İplik · Lacivert → Beyaz: tek satır, kaynak miktarı, kartın kimliği
+  ✓ renk seçilen kart bekleyenden düşer
+  ✓ onayda İplik artık 'rengi seçilmedi' değil
+  ✓ başka eklemeyle girilen İplik kartı düşürmez
+  ✓ Taban · Lacivert: 36 / 37 / 38
+  ✓ Taban · hedef 37–39: 36 alınmaz, 39 açılır
+  ✓ pozisyonlu: yalnız 1. Renk açıldı → bekliyor
+  ✓ pozisyonlu: iki pozisyon açıldı → düştü
+  ✓ yeniden çekmede aynı madde iki kez yazılmaz
+  ✓ 2 → 5 renk: her renkte üç Toka
+  ✓ 2 → 5 renk: Toka için onay engeli yok
+  ✓ 2 → 5 renk: bekleyen yok (kartlar var)
+  ✓ 3 → 2 renk: kaynakta olan renkler aynen
+5 · Şablon: farklı kullanımlar ayrı kalır
+  ✓ şablona girmeyen yok
+  ✓ Deri Yüz ve Astar ayrı, üç Toka ayrı
+  ✓ uygulama: Deri açıklaması korunur
+  ✓ uygulama: üç Toka
+  ✓ uygulama: satır sayısı kaynağın bir rengi kadar
+  ✓ şablonu ikinci kez uygulamak çift açmaz
+  ✓ hedefte 1 Toka varken 2 ve 3 eklenir
+  ✓ şablon: hiçbir renkte eşleşmeyen hammadde bekleyen olarak kalır
+  ✓ şablon: bedenli örnek mamul bedeni başına
+  ✓ şablon: kart kimliği 'sablon'
+  ✓ eski şablon kaydı: açıklama 'şablon: ad'
+TAMAM

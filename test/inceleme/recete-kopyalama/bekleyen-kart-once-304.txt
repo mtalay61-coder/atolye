@@ -1,0 +1,34 @@
+# ÖNCE (1.744.304): eşleşmeyen malzeme reçetenin üstünde turuncu şeritte; = bu daldaki eski altin-recete-kopya-bekleyen.txt
+{
+ "bekleyenKayit": [
+  "Deri|Kesim|2 metre|Bot",
+  "İplik|Saya|0.5 metre|Bot"
+ ],
+ "cikarSonrasi": {
+  "kayit": [
+   "İplik"
+  ],
+  "serit": [
+   "İplik"
+  ]
+ },
+ "hammaddesizProses": [
+  "Saya Hazırlık"
+ ],
+ "hatalar": [],
+ "kartSayisi": 3,
+ "kopyalanan": [
+  "Toka|Lacivert|Nikel|1",
+  "Toka|Lacivert|Nikel|2",
+  "Toka|Lacivert|Nikel|3"
+ ],
+ "onayEngeliSatiri": true,
+ "serit": {
+  "maddeler": [
+   "DeriKesim · kaynakta 2 metre · Bot",
+   "İplikSaya · kaynakta 0.5 metre · Bot"
+  ],
+  "sayi": "2"
+ },
+ "toast": "\"Bot\" reçetesinden 3 satır kopyalandı · 2 eşleşme BOŞ (turuncu \"eşleştir…\") · 1 hammaddesiz proses · 2 malzeme HİÇBİR renkte eşleşmedi (Deri, İplik) — reçetenin üstündeki turuncu listeye bakın"
+}
