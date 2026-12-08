@@ -1,0 +1,67 @@
+{
+ "bekleyenKayit": [
+  "Deri|Kesim|2 metre|Bot|ornek=1|kartId=var",
+  "İplik|Saya|0.5 metre|Bot|ornek=1|kartId=var"
+ ],
+ "hammaddesizProses": [
+  "Saya Hazırlık"
+ ],
+ "hatalar": [],
+ "ilk": {
+  "eskiSerit": 0,
+  "kartlar": [
+   {
+    "ad": "Deri",
+    "hucreler": [
+     "-|Lacivert=bos"
+    ],
+    "proses": "Kesim"
+   },
+   {
+    "ad": "İplik",
+    "hucreler": [
+     "-|Lacivert=bos"
+    ],
+    "proses": "Saya"
+   }
+  ],
+  "onayEngeli": [
+   "Deri (Kesim): kopyadan geldi, hammadde r",
+   "İplik (Saya): kopyadan geldi, hammadde r"
+  ]
+ },
+ "kartSayisi": 3,
+ "kopyalanan": [
+  "Toka|Lacivert|Nikel|1",
+  "Toka|Lacivert|Nikel|2",
+  "Toka|Lacivert|Nikel|3"
+ ],
+ "secimSonrasi": {
+  "bekleyenKayit": [
+   "Deri"
+  ],
+  "iplikSatirlari": [
+   "Lacivert|Tüm Bedenler|Beyaz|0.5|Saya|kartKimligi=true"
+  ],
+  "kartlar": [
+   {
+    "ad": "Deri",
+    "hucreler": [
+     "-|Lacivert=bos"
+    ],
+    "proses": "Kesim"
+   }
+  ],
+  "onayEngeli": [
+   "Deri (Kesim): kopyadan geldi, hammadde r"
+  ]
+ },
+ "silSonrasi": {
+  "deriSatiri": 0,
+  "kartlar": [],
+  "kayit": [],
+  "onayEngeli": []
+ },
+ "toast": "\"Bot\" reçetesinden 3 satır kopyalandı · 2 eşleşme BOŞ (turuncu \"eşleştir…\") · 1 hammaddesiz proses · 2 malzeme hiçbir renkte eşleşmedi (Deri, İplik) — kendi prosesinde turuncu \"eşleştir…\" kartı açıldı",
+ "yerTutucuSatir": 0
+}

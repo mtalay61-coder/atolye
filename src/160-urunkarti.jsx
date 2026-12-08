@@ -2925,10 +2925,12 @@ function ProductMatrixCard({
                 const sb = (receteSablonlari || []).find((x) => x.id === sablonSecim);
                 if (!sb) return;
                 const { eklenecekler, atlanan, ekAlanlar, iscilikSayisi, bedenEksikler, bosEslesmeler, gecmisSayisi, bedenGecmisSayisi } = sablonuUruneUygula(sb, product, { tumUrunler });
-                if (eklenecekler.length === 0 && !iscilikSayisi) { (showToast || (() => {}))(atlanan > 0 ? "Şablondaki malzemelerin hepsi zaten reçetede" : "Şablon boş"); return; }
+                // Yalnız hammaddesiz proses ya da bekleyen liste gelse de yazılır (v1.744.304): ikisi de `ekAlanlar`da.
+                if (eklenecekler.length === 0 && Object.keys(ekAlanlar).length === 0) { (showToast || (() => {}))(atlanan > 0 ? "Şablondaki malzemelerin hepsi zaten reçetede" : "Şablon boş"); return; }
+                const yeniBekleyen = ((ekAlanlar.receteEslesmeBekleyen || []).length) - ((product.receteEslesmeBekleyen || []).length);
                 // Reçete + işçilik TEK yazımda (iki ayrı yazım, ikincisi birincinin üstüne eski listeyle yazardı).
                 onReceteGrubuGuncelle(product.id, [], eklenecekler, ekAlanlar);
-                (showToast || (() => {}))(`"${sb.ad}" şablonundan ${eklenecekler.length} satır eklendi${atlanan > 0 ? ` · ${atlanan} zaten vardı` : ""}${iscilikSayisi ? ` · ${iscilikSayisi} işçilik/ara proses ücreti` : ""}${bedenEksikler.length ? ` · ${bedenEksikler.length} boy/beden karşılığı BOŞ (turuncu "eşleştir…"): ${bedenEksikler.join(", ")}` : ""}${bedenGecmisSayisi ? ` · ${bedenGecmisSayisi} boy geçmişten (kırmızı) — kontrol edin` : ""}${gecmisSayisi ? ` · ${gecmisSayisi} renk geçmişten (kırmızı) — kontrol edin` : ""}${bosEslesmeler.length ? ` · ${bosEslesmeler.length} renk eşleşmesi BOŞ (turuncu "eşleştir…")` : ""}`);
+                (showToast || (() => {}))(`"${sb.ad}" şablonundan ${eklenecekler.length} satır eklendi${atlanan > 0 ? ` · ${atlanan} zaten vardı` : ""}${iscilikSayisi ? ` · ${iscilikSayisi} işçilik/ara proses ücreti` : ""}${bedenEksikler.length ? ` · ${bedenEksikler.length} boy/beden karşılığı BOŞ (turuncu "eşleştir…"): ${bedenEksikler.join(", ")}` : ""}${bedenGecmisSayisi ? ` · ${bedenGecmisSayisi} boy geçmişten (kırmızı) — kontrol edin` : ""}${gecmisSayisi ? ` · ${gecmisSayisi} renk geçmişten (kırmızı) — kontrol edin` : ""}${bosEslesmeler.length ? ` · ${bosEslesmeler.length} renk eşleşmesi BOŞ (turuncu "eşleştir…")` : ""}${ekAlanlar.receteEkProsesler ? " · hammaddesiz proses eklendi" : ""}${yeniBekleyen > 0 ? ` · ${yeniBekleyen} malzeme hiçbir renkte eşleşmedi — kendi prosesinde turuncu "eşleştir…" kartı açıldı` : ""}`);
               }}
               style={{ padding: "5px 12px", fontSize: 12 }}>
               {(product.recete || []).length === 0 ? "Şablondan reçete oluştur" : "Şablondan reçeteye ekle"}
@@ -2979,7 +2981,7 @@ function ProductMatrixCard({
                     const kaynak = kaynaklar.find((u) => u.id === kopyaKaynak);
                     if (!kaynak) return;
                     const k = stoktanReceteKopyala(kaynak, product, tumUrunler);
-                    if (k.eklenecekler.length === 0 && !k.iscilikSayisi) { (showToast || (() => {}))(k.atlanan ? "Kaynağın reçetesi zaten bu üründe" : "Kopyalanacak satır yok"); return; }
+                    if (k.eklenecekler.length === 0 && Object.keys(k.ekAlanlar).length === 0) { (showToast || (() => {}))(k.atlanan ? "Kaynağın reçetesi zaten bu üründe" : "Kopyalanacak satır yok"); return; }
                     onReceteGrubuGuncelle(product.id, [], k.eklenecekler, k.ekAlanlar);
                     (showToast || (() => {}))(`"${kaynak.ad}" reçetesinden ${k.eklenecekler.length} satır kopyalandı`
                       + (k.ayniRenkSayisi ? ` · ${k.ayniRenkSayisi} renk aynen` : "")
@@ -2988,7 +2990,12 @@ function ProductMatrixCard({
                       + (k.gecmisSayisi ? ` · ${k.gecmisSayisi} renk geçmişten (kırmızı) — kontrol edin` : "")
                       + (k.bosGruplar.length ? ` · ${k.bosGruplar.length} eşleşme BOŞ (turuncu "eşleştir…")` : "")
                       + (k.bedenGecmisSayisi ? ` · ${k.bedenGecmisSayisi} boy geçmişten (kırmızı) — kontrol edin` : "")
-                      + (k.bedenEksikler.length ? ` · ${k.bedenEksikler.length} boy/beden karşılığı BOŞ (turuncu "eşleştir…"): ${k.bedenEksikler.join(", ")}` : ""));
+                      + (k.bedenEksikler.length ? ` · ${k.bedenEksikler.length} boy/beden karşılığı BOŞ (turuncu "eşleştir…"): ${k.bedenEksikler.join(", ")}` : "")
+                      + (k.ekProsesSayisi ? ` · ${k.ekProsesSayisi} hammaddesiz proses` : "")
+                      + (k.prosesSirasiKopyalandi ? " · ürüne özel proses sırası" : "")
+                      + (k.prosesSirasiKorundu ? " · proses sırası bu ürünün kendi sırası olarak KORUNDU (kaynağınki farklı)" : "")
+                      + (k.araCariSayisi ? ` · ${k.araCariSayisi} ara proses carisi` : "")
+                      + (k.eslesmeBekleyen.length ? ` · ${k.eslesmeBekleyen.length} malzeme hiçbir renkte eşleşmedi (${k.eslesmeBekleyen.map((b) => b.hammaddeAd).join(", ")}) — kendi prosesinde turuncu "eşleştir…" kartı açıldı` : ""));
                     setKopyaKaynak("");
                   }}>
                   Reçeteyi çek
@@ -3851,11 +3858,15 @@ function ProductMatrixCard({
               </div>
             );
           })()}
-          {((product.recete || []).length > 0 || (product.receteEkProsesler || []).length > 0) && (
+          {((product.recete || []).length > 0 || (product.receteEkProsesler || []).length > 0 || receteEslesmeBekleyenleri(product).length > 0) && (
             <>
               <div style={{ display: "grid", gap: 14, marginBottom: 12 }}>
               {(() => {
-                const pgListesi = receteProsesGrupla(product.recete, tanimlarProsesler, product.receteProsesSirasiOverride, product.receteEkProsesler);
+                // Kopyadan gelip hiçbir renkte eşleşmeyen kartın prosesi de grup olarak açılır (v1.744.305): yoksa kartın yeri de, prosesin
+                // ara prosesi / işçiliği de görünmezdi (27162 → 27164 Saya). Grup satırsızsa "hammadde yok" rozeti çıkmaz — kartı var.
+                const bekleyenKartlar = receteEslesmeBekleyenleri(product);
+                const pgListesi = receteProsesGrupla(product.recete, tanimlarProsesler, product.receteProsesSirasiOverride,
+                  [...(product.receteEkProsesler || []), ...bekleyenKartlar.map((b) => b.proses).filter(Boolean)]);
                 return pgListesi.map((pg, pgIndex) => (
                 <div
                   key={pg.proses}
@@ -3922,17 +3933,21 @@ function ProductMatrixCard({
                     >
                       {pg.sira != null ? (
                         <>
+                          {/* Numara = reçetedeki yeri (v1.744.304, `receteProsesYerineTasi`): Tanımlar'daki genel sıra bu üründe
+                              olmayan prosesleri de saydığından 1, 2, 5, 7, 8 gibi atlıyordu. Anahtar numarayı içerir: sıra
+                              değişince kutu yeni numarayla yeniden kurulur (defaultValue eski değerde kalmasın). */}
                           <input
+                            key={`${pg.proses}-${pgIndex + 1}`}
                             type="number"
                             min="1"
-                            defaultValue={pg.sira + 1}
-                            title="Bu prosesin sıra numarasını doğrudan yazın — örn. sıralamada boşluk (1,2,3,6 gibi) varsa, 6'yı 4 yaparak boşluğu kapatabilirsiniz. Sadece bu ürüne özeldir, Tanımlar'daki genel sırayı değiştirmez."
+                            data-recete-proses-no={pg.proses}
+                            defaultValue={pgIndex + 1}
+                            title="Bu prosesin reçetedeki sırası — başka bir numara yazınca proses o sıraya taşınır. Sadece bu ürüne özeldir, Tanımlar'daki genel sırayı değiştirmez."
                             onBlur={(e) => {
                               const yeniNo = parseInt(e.target.value, 10);
-                              if (!yeniNo || yeniNo < 1 || yeniNo - 1 === pg.sira) return;
-                              onUrunGuncelle(product.id, {
-                                receteProsesSirasiOverride: { ...(product.receteProsesSirasiOverride || {}), [pg.proses]: yeniNo - 1 },
-                              });
+                              const yeni = receteProsesYerineTasi(pgListesi, pg.proses, yeniNo, product.receteProsesSirasiOverride);
+                              if (!yeni) { e.target.value = pgIndex + 1; return; }
+                              onUrunGuncelle(product.id, { receteProsesSirasiOverride: yeni });
                             }}
                             className="mono"
                             style={{
@@ -3966,7 +3981,7 @@ function ProductMatrixCard({
                         />
                       </label>
                     )}
-                    {pg.bosMu && (
+                    {pg.bosMu && !bekleyenKartlar.some((b) => (b.proses || "Belirtilmemiş") === pg.proses) && (
                       <span data-recete-bos-proses-rozet={pg.proses} style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 11, fontWeight: 700,
                         color: "var(--erp-text-2)", background: "var(--erp-panel-2)", border: "1px dashed var(--erp-line)", borderRadius: "var(--erp-r-pill)", padding: "2px 8px" }}>
                         hammadde yok · yalnız işçilik
@@ -5196,6 +5211,86 @@ function ProductMatrixCard({
                           })()}
                         </div>
                       </div>
+                      );
+                    })}
+                    {/* EŞLEŞME BEKLEYEN KART (v1.744.305 — kullanıcı, 8 Aralık: "ürün stoğa renk eklediğimizde eklenen rengin hammadde rengi
+                        turuncu ve boş geliyor … kopyalamada da aynı mantığı kurgulasın"). Kopya / şablondan gelip hedefin HİÇBİR renginde çözülemeyen
+                        kart (055 `receteEslesmeBekleyenleri`) kendi prosesinde, yeni renkteki gibi: her renk turuncu "eşleştir…". Renk seçilince o
+                        rengin satırları kartın kendi `eklemeId`'siyle açılır (055 `receteBekleyenRenkSatirlari`) — kart gerçek karta döner, kalan
+                        renkler orada turuncu kalır. Reçeteye satır YAZILMADAN durur (boş renkli yer tutucu sunucuda KR098'i "eşleşmiş" sayardı);
+                        onay `receteEksikleri` ile durur. Bu üründe kullanılmayacaksa çöp kutusuyla silinir. */}
+                    {bekleyenKartlar.filter((b) => (b.proses || "Belirtilmemiş") === pg.proses).map((b) => {
+                      const kartSatirlari = b.kartId ? (product.recete || []).filter((r) => r.eklemeId === b.kartId) : [];
+                      const pozlar = receteBekleyenPozisyonlari(b).filter((p) => !kartSatirlari.some((r) => (r.aciklama || "") === p));
+                      const secenekler = hammaddeRenkSecenekleri(b.hammaddeUrunId, tumUrunler);
+                      const anahtar = (x) => `${x.hammaddeUrunId}|${x.proses || ""}|${x.aciklama || ""}`;
+                      const sil = () => onUrunGuncelle && onUrunGuncelle(product.id, { receteEslesmeBekleyen: (product.receteEslesmeBekleyen || [])
+                        .filter((x) => (b.kartId ? x.kartId !== b.kartId : anahtar(x) !== anahtar(b))) });
+                      const pozMiktar = (p) => {
+                        const l = (b.ornek || []).filter((r) => (r.aciklama || "") === p);
+                        const m = Array.from(new Set(l.map((r) => `${r.miktar}${r.birim ? " " + r.birim : ""}`)));
+                        return m.length === 1 ? m[0] : m.length ? "bedene göre" : "";
+                      };
+                      return (
+                        <div key={b.kartId || anahtar(b)} data-recete-bekleyen-kart={b.hammaddeAd}
+                          style={{ border: "1px dashed #B85C2E", borderRadius: "var(--erp-r-md)", background: "var(--erp-orange-bg)", padding: "8px 10px", minWidth: 0 }}>
+                          <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginBottom: 6 }}>
+                            <span style={{ fontWeight: 700, fontSize: 14 }}>{b.hammaddeAd}</span>
+                            <span style={{ fontSize: 11, color: "var(--erp-text-2)" }}>kopyadan geldi{b.kaynak ? ` · ${b.kaynak}` : ""}{b.miktar ? ` · kaynakta ${b.miktar}` : ""}</span>
+                            <span style={{ fontSize: 11, fontWeight: 700, color: "var(--erp-warn)" }}>hammadde rengi seçilmedi — reçete onaylanamaz</span>
+                            <span style={{ flex: 1 }} />
+                            {onUrunGuncelle && (
+                              <SilOnayButonu boyut={12} baslikNormal={`${b.hammaddeAd}: kartı sil (bu üründe kullanılmayacak)`}
+                                baslikOnay={`${b.hammaddeAd} kartı silinecek — reçeteye eklenmeyecek. Tekrar dokunun`}
+                                onConfirm={sil} />
+                            )}
+                          </div>
+                          {!(b.ornek || []).length || renkler.length === 0 ? (
+                            <div style={{ fontSize: 12, color: "var(--erp-text-2)" }}>Kartın örnek satırı yok — "Reçeteye Ekle" ile ekleyin ya da kartı silin.</div>
+                          ) : (
+                            <div style={{ overflowX: "auto" }}>
+                              <table style={{ borderCollapse: "collapse", fontSize: 12 }}>
+                                <thead>
+                                  <tr>
+                                    <th style={{ padding: "4px 8px", textAlign: "left", fontWeight: 600, color: "var(--erp-text-2)" }}>{pozlar.some(Boolean) ? "Pozisyon" : ""}</th>
+                                    <th style={{ padding: "4px 8px", textAlign: "left", fontWeight: 600, color: "var(--erp-text-2)" }}>Miktar</th>
+                                    {renkler.map((mr) => <th key={mr} style={{ padding: "4px 8px", fontWeight: 600 }}>{mr}</th>)}
+                                  </tr>
+                                </thead>
+                                <tbody>
+                                  {pozlar.map((poz) => (
+                                    <tr key={poz || "-"} data-recete-bekleyen-poz={poz || "-"}>
+                                      <td style={{ padding: "4px 8px", fontWeight: 600 }}>{poz || "—"}</td>
+                                      <td className="mono" style={{ padding: "4px 8px", color: "var(--erp-text-2)" }}>{pozMiktar(poz)}</td>
+                                      {renkler.map((mr) => (
+                                        <td key={mr} style={{ padding: "4px 8px", textAlign: "center" }}>
+                                          <ReceteRenkSecimi hammaddeId={b.hammaddeUrunId} yr={receteRenkYeni} value=""
+                                            data-recete-bekleyen-hucre={`${poz || "-"}|${mr}`}
+                                            onChange={(e) => {
+                                              const yeni = receteBekleyenRenkSatirlari(b, mr, e.target.value, poz, product);
+                                              if (!yeni.length) return;
+                                              // Son pozisyon da açıldıysa kart listeden AYNI yazımda çıkar: kayıtta çözülmüş bekleyen kalmasın
+                                              // (kalırsa kart sonradan silindiğinde geri gelir ve onayı yeniden durdururdu).
+                                              const cozuldu = receteBekleyenCozulduMu(b, (product.recete || []).concat(yeni));
+                                              onReceteGrubuGuncelle(product.id, [], yeni, cozuldu
+                                                ? { receteEslesmeBekleyen: (product.receteEslesmeBekleyen || []).filter((x) => x.kartId !== b.kartId) } : undefined);
+                                            }}
+                                            className="mono"
+                                            title={`"${mr}" için hammadde rengi seçin — bu rengin satırı açılır`}
+                                            style={{ fontSize: 13, fontWeight: 700, color: "var(--erp-warn)", border: "1px dashed #B85C2E", borderRadius: "var(--erp-r-sm)", padding: "1px 2px", background: "var(--erp-orange-bg)" }}
+                                          >
+                                            <option value="">eşleştir…</option>
+                                            {secenekler.map((rr) => <option key={rr} value={rr}>{rr}</option>)}
+                                          </ReceteRenkSecimi>
+                                        </td>
+                                      ))}
+                                    </tr>
+                                  ))}
+                                </tbody>
+                              </table>
+                            </div>
+                          )}
+                        </div>
                       );
                     })}
                   </div>

@@ -1,0 +1,87 @@
+# SONRA (1.744.306 kodu, 2405786) — node senaryo-recete-kopya-sira-cari.js (gerçek ekran, Chromium, paketlenmiş uygulama)
+{
+ "A_hedefBos": {
+  "ekranOnce": {
+   "araCari": [],
+   "prosesSirasi": []
+  },
+  "ekranSonra": {
+   "araCari": [
+    "Haka=c4:Personel D",
+    "Jut Dikim=c4:Personel D"
+   ],
+   "prosesSirasi": [
+    "1.Montaj",
+    "2.Kesim",
+    "3.Saya"
+   ]
+  },
+  "hatalar": [],
+  "kayit": {
+   "araProsesCariOverride": {
+    "ap1": "c4",
+    "ap2": "c4"
+   },
+   "araProsesEklentileri": {
+    "Montaj": [
+     "ap2"
+    ],
+    "Saya": [
+     "ap1"
+    ]
+   },
+   "receteProsesSirasiOverride": {
+    "Kesim": 1,
+    "Montaj": 0,
+    "Saya": 2
+   },
+   "satir": [
+    "Kesim|1",
+    "Montaj|3",
+    "Saya|2"
+   ]
+  },
+  "toast": "\"Bot\" reçetesinden 3 satır kopyalandı · 2 işçilik/ara proses · ürüne özel proses sırası · 2 ara proses carisi"
+ },
+ "B_hedefDolu": {
+  "ekranOnce": {
+   "araCari": [],
+   "prosesSirasi": []
+  },
+  "ekranSonra": {
+   "araCari": [
+    "Jut Dikim=c3:Personel C",
+    "Haka=c4:Personel D"
+   ],
+   "prosesSirasi": [
+    "1.Saya",
+    "2.Kesim",
+    "3.Montaj"
+   ]
+  },
+  "hatalar": [],
+  "kayit": {
+   "araProsesCariOverride": {
+    "ap1": "c3",
+    "ap2": "c4"
+   },
+   "araProsesEklentileri": {
+    "Montaj": [
+     "ap2"
+    ],
+    "Saya": [
+     "ap1"
+    ]
+   },
+   "receteProsesSirasiOverride": {
+    "Saya": 0
+   },
+   "satir": [
+    "Kesim|1",
+    "Montaj|3",
+    "Saya|2"
+   ]
+  },
+  "toast": "\"Bot\" reçetesinden 3 satır kopyalandı · 2 işçilik/ara proses · proses sırası bu ürünün kendi sırası olarak KORUNDU (kaynağınki farklı) · 1 ara proses carisi"
+ }
+}

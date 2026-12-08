@@ -1,0 +1,4 @@
+# GEÇERSİZ — senaryo-recete-kopya-bekleyen ilk koşusu (8 Aralık). Tohum hatası: Çizme, Bot'tan hareket geçmişiyle
+# klonlandı; uygulama stoğu hareketlerden kurduğu için Çizme'ye 'Siyah 41' varyantı eklendi, Siyah 'aynen' kopyalandı.
+# Tohum düzeltildi (hareketler: []); geçerli sonuç altin-recete-kopya-bekleyen.txt.
+# kopyalanan: Deri|Siyah|Siyah|2, Toka|Siyah|Nikel|1/2/3, İplik|Siyah|Siyah|0.5 · serit: null

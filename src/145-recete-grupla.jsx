@@ -88,6 +88,40 @@ function receteProsesGrupla(recete, tanimlarProsesler, urunSiraOverride, ekProse
     });
 }
 
+// PROSES NUMARASI = REÇETEDEKİ YERİ (v1.744.304 — kullanıcı, 8 Aralık: "Proses bir olsun. Bir sonraki 2, 3, 4 diye gitsin …
+// numaralar atlayarak gitmiş."). Kartta numara `sira + 1` idi: Tanımlar'daki genel sıra (ör. Kesim 0, Saya 1, Kalfa 4, Üste 6,
+// Temizleme 7) bu üründe olmayan prosesleri de saydığı için 1, 2, 5, 7, 8 görünüyordu. Artık gösterilen numara grubun reçetedeki
+// yeri (1, 2, 3 …); SIRALAMA aynı (`sira`), üretim adımları / maliyet / yazdırma etkilenmez.
+// Numarayı elle yazınca (`yeniNo`, 1'den) proses o YERE taşınır. Yazılan değer TAM SAYI kalır: ara proses adımı asıl prosesin
+// `sira + 0.5 + …` değerini alır (080), kesirli sıra (ör. 1,5) ara adımı sonraki prosesin arkasına itebilirdi. Yalnız değeri
+// gerçekten değişen proseslere ürüne özel sıra (`receteProsesSirasiOverride`) yazılır — öbürleri Tanımlar'a bağlı kalır.
+// Döner: yeni override nesnesi, değişiklik yoksa null. Saf.
+function receteProsesYerineTasi(pgListesi, proses, yeniNo, mevcutOverride) {
+  const numarali = (pgListesi || []).filter((pg) => pg.sira != null);
+  const eskiYer = numarali.findIndex((pg) => pg.proses === proses);
+  if (eskiYer < 0 || !(yeniNo >= 1)) return null;
+  const hedefYer = Math.min(Math.floor(yeniNo), numarali.length) - 1;
+  if (hedefYer === eskiYer) return null;
+  const sirali = numarali.filter((pg) => pg.proses !== proses);
+  sirali.splice(hedefYer, 0, numarali[eskiYer]);
+  const yeni = { ...(mevcutOverride || {}) };
+  let degisti = false;
+  let onceki = null;
+  sirali.forEach((pg) => {
+    let deger;
+    if (pg.proses === proses) {
+      // Taşınan: öncekinin hemen arkası; en başa taşındıysa sonrakinin hemen önü.
+      deger = onceki != null ? onceki + 1 : (sirali[1] ? Math.floor(sirali[1].sira) - 1 : 0);
+    } else {
+      deger = pg.sira;
+    }
+    if (onceki != null && !(deger > onceki)) deger = Math.floor(onceki) + 1;
+    if (deger !== pg.sira) { yeni[pg.proses] = deger; degisti = true; }
+    onceki = deger;
+  });
+  return degisti ? yeni : null;
+}
+
 // Aynı fişteki (veya fiş yoksa aynı gün/işlemdeki) hareketleri gruplar; renk+beden liste halinde gösterilir.
 // Bir MAMUL ürünün renk/bedeni için: henüz teslim edilmemiş (karşılanmamış) satış siparişi kalemlerinin
 // toplamı kadar "rezerve" (taahhüt edilmiş ama fiziksel stoktan düşülmemiş) miktarı hesaplar.

@@ -1,0 +1,17 @@
+# ÖNCE — senaryo-recete-proses-no, düzeltmesiz origin/main 6567457 kodu, 8 Aralık (numara Tanımlar sırası: 1/2/5; Kalfa'ya 1 yazınca iki '1')
+{
+ "hatalar": [],
+ "ilkGorunum": [
+  "1.Kesim",
+  "2.Saya",
+  "5.Kalfa"
+ ],
+ "kalfaBireSonra": [
+  "1.Kesim",
+  "1.Kalfa",
+  "2.Saya"
+ ],
+ "ozelSira": {
+  "Kalfa": 0
+ }
+}
