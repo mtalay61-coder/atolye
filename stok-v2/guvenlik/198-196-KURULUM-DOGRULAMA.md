@@ -1,0 +1,88 @@
+# 198 — 196 kurulumu: kurulum öncesi canlı durum, yedek ve kurulum sonrası doğrulama (8 Aralık 2026)
+
+> **ONAY DURUMU:** bu belge ve iki salt okur sorgu yalnız kayıttır. **196 kurulumu ONAYLI DEĞİL** (ayrı onay). `surum.json` 293,
+> kapı 293, canlı kabul testi ve üretime dönüş de onaylı değil. AÇIK-İ1'in kabul kararı bekliyor. Claude canlıda hiçbir sorgu
+> çalıştırmaz; sorguları kullanıcı Supabase SQL Editor'de çalıştırır.
+
+## 1. Dosyalar
+
+| Dosya | SHA-256 | Ne |
+|---|---|---|
+| `196-is-verme-iptal-uygula.sql` (main `91bb6a1`) | `dcd62b441919098236161d2217567d60ea3760a9a74e25e3c5eb9d7905d31cf8` | kurulacak dosya (güncel, KR157'li). **Eski 196 `6d6223d8…` KULLANILMAZ** |
+| `198a-196-oncesi-canli-durum-salt-okur.sql` | `89fc827f8a48d1b2a03e4fe02f6b3d2bf2f6560a41a91729609179fae554175d` | kurulum öncesi: kapı, 174/178/180, 196'nın yokluğu, önkoşullar, cihazlar, veri özeti |
+| `198b-196-sonrasi-dogrulama-salt-okur.sql` | `3caca324e14b849e2b1ad6c16ed9b938dde206dcdb7c07627820258a8cab8aed` | kurulumdan hemen sonra: işlev gövde md5'leri, yetkiler, defter, tetikleyici, değişmeyenler |
+| `196-is-verme-iptal-geri-al.sql` | `c8d74d01…cb4f4ccb` | geri dönüş (ayrı onay): yalnız işlevi kaldırır, KR156 + defter kalır |
+
+İki sorgu da tek SELECT; dolar işareti yok (SQL Editor kuralı).
+
+## 2. Yerel sınama (gerçek şema kopyası `zincir_3369_g_s1`, PostgreSQL 16)
+
+| Kopya | 198a | 198b |
+|---|---|---|
+| 196 kurulmamış | satır 9–12 TAMAM (YOK) | satır 2–12 FARKLI (kurulmamış — beklenen) |
+| güncel 196 kurulu | satır 9–12 FARKLI (kurulu) | satır 1–12, 14 **TAMAM** |
+| ESKİ 196 (`6d6223d8…`) kurulu | — | satır 3 (KR157) ve 4 (gövde md5 `c44190c3…`) **FARKLI** |
+
+Kopyanın kapısı 1.744.247 olduğu için 198b sınamasında 283'e çekildi. Parmak izleri güncel 196'nın yerel kurulumundan:
+`is_verme_iptal` `ccb09ce32380f54cc6c5b6bfea9c058b`, `uis_adim_atamalari` `95b55a8ad000f17b2d5d7319928bf31b`,
+`uis_iptal_atama_koru` `08bd095856403bf272d619af2d19a32a`, `uis_istek` sütun yapısı `fe27cd36aca9f27444acf37ac335a4fc`.
+Gövde md5'i (`prosrc`) kurulduğu ortamdan bağımsızdır; CR'li yapıştırmaya karşı CR'siz md5 de kabul edilir.
+
+## 3. 198a canlı sonucu (kullanıcı çalıştırdı, 2026-12-08 06:46:08 UTC)
+
+| sıra | kontrol | bulunan | sonuç |
+|---|---|---|---|
+| 1 | kapı | 1.744.283 | TAMAM |
+| 2 | bulut sürüm kaydı (`public.surum`) | 1.443.0 | bilgi |
+| 3 | Paket R | 18 | bilgi |
+| 4–7 | 174 (iki işlev), 178 damgası, 180 damgası | var | TAMAM |
+| 8 | 196 önkoşulları | hepsi var | TAMAM |
+| 9–12 | 196 nesneleri | YOK | TAMAM |
+| 13 | `uretim_atamalari` tetikleyicileri | arsiv_silinen, b3a_yazma_koru, degisiklik_izle, stk_istemci_koru (hepsi O) | bilgi — yerel kopyayla aynı |
+| 14 | kapılı tablo | 38 | bilgi |
+| 15 | cihazlar (7 gün) | 1.744.110: 1 · 1.744.118: 1 · 1.744.186: 2 · 1.744.283: 1 | bilgi |
+| 16 | 283 altı cihaz | 4 | bilgi — bkz. §5 |
+| 17 | son günlük kaydı | 2026-12-07 19:37:29 UTC | bilgi — o andan beri yazma yok |
+| 20 | `uretim` özeti | 1 · `d725f006183f2f25350b13d975ce1ca3` | 198b satır 20 ile AYNI olmalı |
+| 21 | `uretim_atamalari` özeti | 3 · `56e86b58469e07b36d116682cda540e3` | 198b satır 21 ile AYNI olmalı |
+| 22 | açık iş | 0 · 0 | bilgi |
+
+Sonuç: 198a'da FARKLI yok. 196'nın kurulum önkoşulları sağlanmış.
+
+## 4. Yedek
+
+**Mevcut döküm (7 Aralık, pencere P1):** `pg_dump` (Session pooler), `-n public -n auth -n storage -Fc`; dosya
+`atolye-2026-12-07-pencere.dump`, kullanıcının bilgisayarında (Masaüstü), 3,08 MB; bitiş **21:16**, hata yok. Kapsam `public` +
+`auth` + `storage` kayıtları; görsel dosyaları DAHİL DEĞİL. Geri yükleme `pg_restore` ile; **geri yükleme provası YAPILMADI**.
+
+**Bu döküme dönüş neyi kaybettirir.** Döküm pencerenin P1 adımında, 174 / 178 / 180 kurulumlarından ve test siparişinden ÖNCE
+bitti (P0 20:32 → P1 21:16 → A1 … K2). 21:16 kayıtta saat dilimi belirtilmemiş; günlükteki test kayıtları 19:12–19:37 UTC ve
+sıralamaya göre 21:16 Türkiye saatidir (= 18:16 UTC) — **çıkarım, kullanıcı doğrulamalı**. Döküme tam dönüş şunları siler:
+- **174** (`uretim_planla`, `uretim_plan_geri_al`, plan bağı koruması), **kapı 1.744.283** (186'ya döner), **178** ve **180**
+  kurulumları ve damgaları;
+- pencere içindeki bütün test kayıtları: test siparişi, üretim emri, atamalar, fişler, rezervasyonlar, tahsilat / sevk ve iptalleri,
+  günlük ve silinen arşivi satırları (F0–F11, I1–I5 — I3 kanıtının canlıdaki satırları dahil; kanıt depoda `193`'te kalır);
+- 18:16 UTC – 19:37:29 UTC arasındaki her yazma (198a satır 17: sonrasında yazma yok).
+
+Ayrıca: `surum.json` veritabanında değildir — döküme dönülürse yayındaki 283 istemcisi 174'süz veritabanıyla kalır (planlama "174
+kurulu değil" der). Tam dönüşte istemci de `290`'a (186 kodu) alınmalıdır; bu kendi başına ayrı karar.
+
+**Öneri: 196'dan ÖNCE yeni döküm.** 7 Aralık 19:37:29 UTC'den beri yazma yok; şimdi alınan döküm 196'nın hemen öncesini birebir
+temsil eder ve ona dönüş yalnız 196'yı (ve sonrasını) kaybettirir. Aynı komut, yeni dosya adı (ör. `atolye-2026-12-08-196-oncesi.dump`);
+kayıt: bitiş saati (saat dilimiyle), boyut, hata / uyarı satırı, `pg_restore -l` ile `stk_fis`, `cariler`, `users` görünüyor mu.
+Dökümden sonra, 196'dan önce 198a yeniden çalıştırılır: satır 17, 20, 21 aynı kalmalı.
+
+## 5. Açık notlar (196'yı durdurmaz)
+
+- **Satır 16 — 283 altı 4 cihaz.** 7 Aralık kararında üç cihaz "devre dışı" sayıldı (kimlikleri depoya yazılmaz); dördüncüsü bu sayıdan
+  belirlenemez. Kapı 283 bu cihazların yazmasını reddeder; 196 onların yolunu değiştirmez. Kapı 293'ten (197 §2 adım 4) ÖNCE
+  `181-yayin-oncesi-cihaz-kapi-salt-okur.sql` eşik `'1.744.293'` ile cihaz cihaz (son saat dahil) ölçülmesi zorunlu.
+- **Satır 2 — bulut sürüm kaydı 1.443.0.** `public.surum` uygulamanın kendi kaydı; kapı ve `surum.json` ile karşılaştırılmaz, yalnız kayıt.
+- Cihazlardaki bekleyen / inceleme kayıtları sunucudan görünmez; "Kayıt Durumu" her cihazda ayrıca kontrol edilir (kapı 293 için zorunlu).
+
+## 6. Kurulum adımı (onay gelince — yalnız bu adım)
+
+1. Yeni döküm (§4) ve kaydı; 198a yeniden (satır 17 / 20 / 21 değişmedi).
+2. `196-is-verme-iptal-uygula.sql` (`dcd62b44…`) SQL Editor'de tek seferde. Tek `begin … commit`: hata olursa hiçbir şey kurulmaz.
+3. Hemen `198b`: satır 1–12 ve 14 TAMAM; satır 20 / 21 = 198a.
+4. **DUR:** SQL hatası ya da 198b'de herhangi bir FARKLI → bildirilir. Geri dönüş `196-is-verme-iptal-geri-al.sql` (ayrı onay).
