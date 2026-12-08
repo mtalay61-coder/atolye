@@ -195,3 +195,9 @@ kullanıcının "devre dışı" kararı. Kimliksiz satırlar ayrıca konuşulur.
   reçetede geçerse işaretler. Yerelde geri alınan sahte kartlarla sınandı: eski hammadde ve onu reçetesinde taşıyan kart işaretlendi,
   ötekisi temiz geldi; işlem geri alındı (kart sayısı 0).
 - **Aşama kuralı:** A0 → A1 → A2/A3 → (tur 2) her aşamada 197 sorgusu önce / sonra; sonuç görülmeden sonraki aşamaya geçilmez.
+- **198d canlı sonucu (2026-12-08 08:52 UTC; kart kimlikleri maskeli):** adında "test" geçen 2 kart. (1) "Test Ürünü" (mamul) — proses
+  ücreti anahtarları Kesim, Test; reçete 1 satır, hammaddesi "Test Hammaddesi" = **eski test hammaddesi → bu kartla test YAPILMAZ**
+  (197 §6); tek aktif varyant "1010 - Beyaz · ölçüsüz". (2) "Test Hammaddesi" — eski test hammaddesinin kendisi, KULLANILMAZ. Bu
+  kartlardan açılmış emir 0. Not: reçete satırında `hammaddeId` anahtarı yok (198d hammadde adını "kart bulunamadı" gösterdi; eşleşme
+  md5 ile başka bir alandan geldi) — sonucu değiştirmez.
+- **Sonuç:** canlıda koşulları sağlayan TEST kartı YOK. Seçenekler kullanıcıya soruldu (yeni TEST kartı açmak da canlı yazmadır).
