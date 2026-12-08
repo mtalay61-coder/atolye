@@ -77,15 +77,15 @@ kurulu değil" der). Tam dönüşte istemcinin de `290`'a (186 kodu) alınması 
 
 | Alan | Değer |
 |---|---|
-| Uygulamaların kapatıldığı saat (Türkiye) | — |
-| Dökümün bittiği saat (Türkiye; bilgisayarın saat dilimi `tzutil /g` ile) | — |
-| Dosya boyutu (bayt) | — |
-| `pg_dump` çıkış kodu (0 olmalı) | — |
-| Uyarı / hata dosyasının içeriği (boş olmalı) | — |
-| `pg_restore -l` çıkış kodu (0 olmalı) | — |
-| TABLE DATA sayısı: `public` / `auth` / `storage` | — |
-| `public` tablo sayısı (karşılaştırma: TABLE DATA public ile aynı olmalı) | — |
-| `TABLE DATA public stk_fis`, `public cariler`, `auth users` satırları | — |
+| Uygulamaların kapatıldığı saat (Türkiye) | — (kullanıcıdan bekleniyor) |
+| Dökümün bittiği saat (Türkiye; bilgisayarın saat dilimi `tzutil /g` ile) | 08.12.2026 11:04:28 — `Turkey Standard Time` (= 08:04:28 UTC). `pg_dump` 17.12, Session pooler; bilgisayar 7 Aralık dökümünü alan bilgisayar değil |
+| Dosya boyutu (bayt) | 3.353.801 (`atolye-2026-12-08-196-oncesi.dump`, Masaüstü; ikinci kopya kullanıcı tarafından alındı — yeri bekleniyor) |
+| `pg_dump` çıkış kodu (0 olmalı) | **0** (aynı satırda, dökümün hemen ardından okundu) |
+| Uyarı / hata dosyasının içeriği (boş olmalı) | **boş** (`type` hiçbir şey yazmadı) |
+| `pg_restore -l` çıkış kodu (0 olmalı) | **0** |
+| TABLE DATA sayısı: `public` / `auth` / `storage` | **47 / 27 / 10** |
+| Canlı tablo sayısı `pg_tables`: `public` / `auth` / `storage` | **47 / 27 / 10** — TABLE DATA ile EŞİT |
+| `TABLE DATA public stk_fis`, `public cariler`, `auth users` satırları | üçü de VAR (`auth users` sahibi `supabase_auth_admin`, ötekiler `postgres`) |
 | Geri yükleme provası | YAPILMADI (`pg_restore -l` liste açar; prova değildir) |
 
 **Bu döküme dönüş** 196'yı ve ondan sonraki her şeyi kaybettirir; dökümle 196 arasında başka yazma olduysa (günlüğe düşmeyenler
