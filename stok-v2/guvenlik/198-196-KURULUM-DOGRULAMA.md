@@ -206,3 +206,11 @@ kullanıcının "devre dışı" kararı. Kimliksiz satırlar ayrıca konuşulur.
   test taslağının son hâli — ücretsiz işçilik, K2 kapanış). Kart bazlı bakiye sorgusu `198f`. Canlıya yazma onayı YOK.
 - **Günlük teyidi (kullanıcının yapıştırdığı satır, 08/12 14:18):** K-A, "Giriş yaptı", rol Yönetici, C2 (Chrome · bilgisayar), sürüm
   **1.744.293**, kimlik bulut. Ekran teyidine ek olarak C2'nin 293'ü günlükte de görüldü (198c yeniden çalıştırılırsa C2 "uygun" çıkmalı).
+
+## 11. Canlı kabul testi — onay ve yürütme (8 Aralık 2026)
+
+- **Onay (kullanıcı):** "198e §h'deki canlı kabul testini onaylıyorum: cihaz Chrome bilgisayar, renk …, proses …, personel …. Yeni TEST
+  kartları, 10 m açılış stoğu, TEST müşteri carisi, sıfır fiyatlı TEST siparişi, test işlemleri ve K2 kapanışı dahil. Üretime dönüş ve
+  kalan test kayıtlarının temizliği dahil değil." Tanımlar ayrı mesajla tamamlandı: renk **1010 - Beyaz**, proses **Kesim**, personel
+  `<PERSONEL>` (Kesim prosesinde; ad maskeli). Cihaz C2 (Chrome · bilgisayar, K-A, 1.744.293).
+- **Yürütme kuralı:** adım adım; her adımın sonucu (ekran iletisi + 197 / 198f) görülmeden sonrakine geçilmez. Fark olduğu gibi yazılır.
