@@ -184,3 +184,14 @@ kullanıcının "devre dışı" kararı. Kimliksiz satırlar ayrıca konuşulur.
   198b artık satır 1'de FARKLI verir (283 bekler) — beklenen.
 - **Geri dönüş:** kapı İNDİRİLMEZ; istemci geri dönüşü `surum.json` → 1.744.294 (294 > 293). İndirmek ayrı karar.
 - **Durum:** canlı kabul testi (197 §6, YENİ test emri; test kaydı ayrı onay), üretime dönüş ve AÇIK-İ1 kabulü ONAYLI DEĞİL.
+
+## 10. Canlı kabul testi — hazırlık (8 Aralık 2026)
+
+- **Onay (kullanıcı):** "Yalnız TEST kartlarıyla canlı kabul testini onaylıyorum … Ürün, beden, miktar ve proses bilgilerini önce
+  kesinleştirelim. Her aşamanın sonucunu görmeden sonrakine geçmeyelim. Gerçek üretime dönüş ve test kayıtlarının temizliği bu onaya
+  dahil değil." Cihaz adı mesajda boş kaldı (sorulacak).
+- **Kesinleştirme sorgusu:** `198d-test-kartlari-salt-okur.sql` (sha256 `9833a8a3cced4eaf9c2bf570ca5ae78caa870b74b386797276579d566439dea8`). Yalnız SELECT; adında "test" geçen kartları,
+  reçetelerini, aktif varyantlarını ve mevcut emirlerini listeler; eski test hammaddesini (md5 ile, ham kimlik depoda yok) kendisi ya da
+  reçetede geçerse işaretler. Yerelde geri alınan sahte kartlarla sınandı: eski hammadde ve onu reçetesinde taşıyan kart işaretlendi,
+  ötekisi temiz geldi; işlem geri alındı (kart sayısı 0).
+- **Aşama kuralı:** A0 → A1 → A2/A3 → (tur 2) her aşamada 197 sorgusu önce / sonra; sonuç görülmeden sonraki aşamaya geçilmez.
