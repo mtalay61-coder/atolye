@@ -1,0 +1,298 @@
+198e kabul taslağı yerel doğrulama · 2026-12-08T09:31 UTC · istemci dizini tek · senaryolar U5,U0
+
+══ U5: reçete işçiliği 5 ₺/çift (ücretli) · veritabanı k198e_u5 (şablon pk247c180 + fikstür + 196 + kapı 1.744.293)
+  istemci 1.744.293 (test/test.html) · Paket R rct_surum() 18 · kapı 1.744.293 · 196 is_verme_iptal t
+  ✓ Depo › Stok › "Ürün Ekle" · Ad "TEST Kabul 293 Hammadde" · Birim metre · Renk kullanımı "Renksiz" · "Bu üründe beden/ölçü yok" işaretli · "Matris Oluştur" · "Kaydet"  → "İşçilik gider kartları açılıp proseslere bağlandı (Finans › Gelir / Gider) ‖ Ürün ve matris kaydedildi ‖ Test Kabul 293 Hammadde: barkod oluşturuldu — stok no 0001"
+  ✓ Depo › Stok › "Stok Girişi" · Ürün "TEST Kabul 293 Hammadde" · Renk "Standart" (renksiz kartta tek seçenek) · Miktar 10 · "Kaydet"  → "Stok girişi kaydedildi — fiş: MNL-261208001"
+  ✓ Depo › Ürün Stok › "Ürün Ekle" · Ad "TEST Kabul 293" · Birim çift · Renk ara "Siyah" → "1055 - Siyah" (yerel; canlıda mevcut bir renk) · Bedenler 40, 41 · "Matris Oluştur" · "Kaydet"  → "Test Kabul 293: barkod oluşturuldu — stok no 0002"
+  ✓ Depo › Ürün Stok › "Test Kabul 293" kartı › "Reçete" sekmesi · Proses "Üretim" · "Hammadde ara…" → "Test Kabul 293 Hammadde" · Miktar 1 (Tüm Bedenler) · "Reçeteye Ekle" · "İşçilik (₺/adet):" 5 · "Reçeteyi onayla"  → "1 reçete satırı "Üretim" prosesine eklendi ‖ Test Kabul 293: reçete onaylandı"
+  ✓ Finans › Cari › "Cari Ekle" · Unvan "TEST Kabul 293 Müşteri" · Tip Müşteri · "Kaydet"  → "Cari eklendi"
+  ✓ Siparişler › Sipariş › "Yeni Sipariş" · Müşteri ara "Kabul 293" → seç · Ürün ara "Kabul 293" → "Test Kabul 293" · Renk "1055 - Siyah" · Miktar 40: 3, 41: 3 · Birim Fiyat 0 · "Ekle" · "Siparişi Kaydet"  → "Başka cihazdan güncellendi: Stok ‖ 2 kalem eklendi ‖ Sipariş oluşturuldu"
+  ✓ Siparişler › Sipariş › SAT-9002 satırı (tam ekran) › "Tedarik Planlama" · satır Tip "Üretilecek" · beden kutuları 40: 3, 41: 3 · "Onayla"  → "10001 üretim siparişi oluşturuldu"
+  sipariş SAT-9002 · planlamanın açtığı emir 10001
+  reçete (sunucu): [{"id": "recete-mxei2tcf-2bu8", "renk": "Standart", "beden": "Standart", "birim": "metre", "miktar": 1, "proses": "Üretim", "aciklama": "", "eklemeId": "recekle-mxei2tce-cqu5", "mamulRenk": "1055 - Siyah", "hammaddeAd": "Test Kabul 293 Hammadde", "mamulBeden": "Tüm Bedenler", "mamulRenkId": "kombi-mxei2l0w-gqwf", "eklemeTarihi": "2026-12-08T09:31:58.094Z", "hammaddeUrunId": "stok-mxei27hd-dpi9", "
+  ── T0 planlama sonrası (İşi Ver öncesi): 28/29 ✗ adimVerildi: - (beklenen false)
+    ek: hammadde stk_stok 10 (hareket Σ 10) · ayrılmış 6 · mamul 40=0 41=0 (hareket Σ 0) · MNL 1 · işçilik Σ 0 (0 satır) · müşteri cari satırı 0 · atama bedenleri -
+    Proses Planlama: emir 10001 kalan 6 · açık iş 0
+      | 0 kontrol | emir bulundu: 1 (1 olmalı) · kapı min_istemci_surum: 1.744.293 · is_verme_iptal işlevi: var · KR156 tetikleyicisi: var · zaman …
+      | 1 emir | id uretim-mxei3fg8-jvsw · adet 6 · aşama Planlandı · stoğa false · sürüm 1 · bedenler [{"beden": "40", "miktar": 3}, {"beden": "41", "miktar": 3}]
+      | 2 adım | Üretim · verildiMi - · tamamlandiMi false
+      | 4 kalan (sunucu) | Üretim: adet 6 · atanan (tamirsiz) 0 · basit kalan 6 · açık iş (verildi, teslimsiz) 0 · teslim alınan 0
+      | 8 rezervasyon | srez-mxei3fg9-lldd · Test Kabul 293 Hammadde · miktar 6 · tüketilen 0 · açık 6
+  İşi Ver: 40 kalan 3 · 41 kalan 3 → "6 adet (40:3, 41:3) ZC Usta'a verildi"
+  ── T1 İşi Ver 6 sonrası: 28/29 ✗ asama: Planlandı (beklenen Üretim)
+    ek: hammadde stk_stok 10 (hareket Σ 10) · ayrılmış 6 · mamul 40=0 41=0 (hareket Σ 0) · MNL 1 · işçilik Σ 0 (0 satır) · müşteri cari satırı 0 · atama bedenleri 6={"40": 3, "41": 3}
+    Proses Planlama: emir 10001 listede YOK (kalan 0)
+      | 0 kontrol | emir bulundu: 1 (1 olmalı) · kapı min_istemci_surum: 1.744.293 · is_verme_iptal işlevi: var · KR156 tetikleyicisi: var · zaman …
+      | 1 emir | id uretim-mxei3fg8-jvsw · adet 6 · aşama Planlandı · stoğa false · sürüm 2 · bedenler [{"beden": "40", "miktar": 3}, {"beden": "41", "miktar": 3}]
+      | 2 adım | Üretim · verildiMi true · tamamlandiMi false
+      | 3 atama | atama-mxei3t0z-bya0 · Üretim · personel zc-usta · miktar 6 · verildi true · teslim false · tamir false · bedenler {"40": 3, "41": 3}
+      | 4 kalan (sunucu) | Üretim: adet 6 · atanan (tamirsiz) 6 · basit kalan 0 · açık iş (verildi, teslimsiz) 6 · teslim alınan 0
+      | 8 rezervasyon | srez-mxei3fg9-lldd · Test Kabul 293 Hammadde · miktar 6 · tüketilen 0 · açık 6
+  teslim 4: form "Teslim Al · 6 adet verilmişti" · SAĞLAM kutuları önceden 3/3 → 2/2 · "Teslim Al" → "ÜRT-261208001 · 6 adetlik atama teslim alındı (Test Kabul 293 Hammadde -6 metre [elle verilen 6]) — bu kısım mamul stoğa eklendi — 2 çift ustada kaldı; aynı ustada açık iş olarak duruyor, sonra teslim alınabilir. — rezervasyon kapandı: 10001"
+  ── T2 teslim 4 (40:2 + 41:2) sonrası: 24/29 ✗ rezTuketilen: 6 (beklenen 4) · acikRez: 0 (beklenen 2) · hamStok: 4 (beklenen 6) · hamHareket: 4 (beklenen 6) · hamAyrilmis: 0 (beklenen 2)
+    ek: hammadde stk_stok 4 (hareket Σ 4) · ayrılmış 0 · mamul 40=2 41=2 (hareket Σ 4) · MNL 1 · işçilik Σ 20 (1 satır) · müşteri cari satırı 0 · atama bedenleri 4={"40": 2, "41": 2} ; 2={"40": 1, "41": 1}
+    Proses Planlama: emir 10001 listede YOK (kalan 0)
+      | 0 kontrol | emir bulundu: 1 (1 olmalı) · kapı min_istemci_surum: 1.744.293 · is_verme_iptal işlevi: var · KR156 tetikleyicisi: var · zaman …
+      | 1 emir | id uretim-mxei3fg8-jvsw · adet 6 · aşama Üretim · stoğa false · sürüm 3 · bedenler [{"beden": "40", "miktar": 3}, {"beden": "41", "miktar": 3}]
+      | 2 adım | Üretim · verildiMi true · tamamlandiMi false
+      | 3 atama | atama-mxei3t0z-bya0 · Üretim · personel zc-usta · miktar 4 · verildi true · teslim true · tamir false · bedenler {"40": 2, "41": 2}
+      | 3 atama | atama-mxei45jp-6cwj · Üretim · personel zc-usta · miktar 2 · verildi true · teslim false · tamir false · bedenler {"40": 1, "41": 1}
+      | 4 kalan (sunucu) | Üretim: adet 6 · atanan (tamirsiz) 6 · basit kalan 0 · açık iş (verildi, teslimsiz) 2 · teslim alınan 4
+      | 7 fiş | ÜRT-261208001 · Üretim · 09:33:00 UTC · iptal false
+      | 8 rezervasyon | srez-mxei3fg9-lldd · Test Kabul 293 Hammadde · miktar 6 · tüketilen 6.000000 · açık 0.000000
+      | 9 günlük | … UTC · Üretim teslimi: 10001 → ÜRT-261208001 · sonuç - · kod -
+  teslim 2: form "Teslim Al · 2 adet verilmişti" · SAĞLAM kutuları önceden 1/1 → 1/1 · "Teslim Al" → "ÜRT-261208002 · 10001 tüm prosesler tamamlandı — mamul stoğa eklendi"
+  ── A0 iki iş teslimli: 29/29 ✓
+    ek: hammadde stk_stok 4 (hareket Σ 4) · ayrılmış 0 · mamul 40=3 41=3 (hareket Σ 6) · MNL 1 · işçilik Σ 30 (2 satır) · müşteri cari satırı 0 · atama bedenleri 4={"40": 2, "41": 2} ; 2={"40": 1, "41": 1}
+    Proses Planlama: emir 10001 listede YOK (kalan 0)
+      | 0 kontrol | emir bulundu: 1 (1 olmalı) · kapı min_istemci_surum: 1.744.293 · is_verme_iptal işlevi: var · KR156 tetikleyicisi: var · zaman …
+      | 1 emir | id uretim-mxei3fg8-jvsw · adet 6 · aşama Tamamlandı · stoğa true · sürüm 4 · bedenler [{"beden": "40", "miktar": 3}, {"beden": "41", "miktar": 3}]
+      | 2 adım | Üretim · verildiMi true · tamamlandiMi true
+      | 3 atama | atama-mxei3t0z-bya0 · Üretim · personel zc-usta · miktar 4 · verildi true · teslim true · tamir false · bedenler {"40": 2, "41": 2}
+      | 3 atama | atama-mxei45jp-6cwj · Üretim · personel zc-usta · miktar 2 · verildi true · teslim true · tamir false · bedenler {"40": 1, "41": 1}
+      | 4 kalan (sunucu) | Üretim: adet 6 · atanan (tamirsiz) 6 · basit kalan 0 · açık iş (verildi, teslimsiz) 0 · teslim alınan 6
+      | 7 fiş | ÜRT-261208001 · Üretim · 09:33:00 UTC · iptal false
+      | 7 fiş | ÜRT-261208002 · Üretim · 09:33:19 UTC · iptal false
+      | 8 rezervasyon | srez-mxei3fg9-lldd · Test Kabul 293 Hammadde · miktar 6 · tüketilen 6.000000 · açık 0.000000
+      | 9 günlük | … UTC · Üretim teslimi: 10001 → ÜRT-261208001 · sonuç - · kod -
+      | 9 günlük | … UTC · Üretim teslimi: 10001 → ÜRT-261208002 · sonuç - · kod -
+  küçük iş (2 çift) atama kimliği (yerel): atama-mxei45jp-6cwj
+  A1 teslimi geri al: teslim satırındaki "Teslimi geri al" düğmesi [data-teslim-geri-al] → ""Üretim" için 2 adetlik teslim alma işlemi geri alındı — hammadde ve işçilik geri alındı"
+  ── A1 küçük işin teslimi geri alındı: 24/29 ✗ rezTuketilen: 6 (beklenen 4) · acikRez: 0 (beklenen 2) · hamStok: 4 (beklenen 6) · hamHareket: 4 (beklenen 6) · hamAyrilmis: 0 (beklenen 2)
+    ek: hammadde stk_stok 4 (hareket Σ 4) · ayrılmış 0 · mamul 40=2 41=2 (hareket Σ 4) · MNL 1 · işçilik Σ 20 (2 satır) · müşteri cari satırı 0 · atama bedenleri 4={"40": 2, "41": 2} ; 2={"40": 1, "41": 1}
+    Proses Planlama: emir 10001 listede YOK (kalan 0)
+      | 0 kontrol | emir bulundu: 1 (1 olmalı) · kapı min_istemci_surum: 1.744.293 · is_verme_iptal işlevi: var · KR156 tetikleyicisi: var · zaman …
+      | 1 emir | id uretim-mxei3fg8-jvsw · adet 6 · aşama Üretim · stoğa false · sürüm 5 · bedenler [{"beden": "40", "miktar": 3}, {"beden": "41", "miktar": 3}]
+      | 2 adım | Üretim · verildiMi true · tamamlandiMi false
+      | 3 atama | atama-mxei3t0z-bya0 · Üretim · personel zc-usta · miktar 4 · verildi true · teslim true · tamir false · bedenler {"40": 2, "41": 2}
+      | 3 atama | atama-mxei45jp-6cwj · Üretim · personel zc-usta · miktar 2 · verildi true · teslim false · tamir false · bedenler {"40": 1, "41": 1}
+      | 4 kalan (sunucu) | Üretim: adet 6 · atanan (tamirsiz) 6 · basit kalan 0 · açık iş (verildi, teslimsiz) 2 · teslim alınan 4
+      | 7 fiş | ÜRT-261208001 · Üretim · 09:33:00 UTC · iptal false
+      | 7 fiş | ÜRT-261208002 · Üretim · 09:33:19 UTC · iptal true
+      | 8 rezervasyon | srez-mxei3fg9-lldd · Test Kabul 293 Hammadde · miktar 6 · tüketilen 6.000000 · açık 0.000000
+      | 9 günlük | … UTC · Üretim teslimi: 10001 → ÜRT-261208001 · sonuç - · kod -
+      | 9 günlük | … UTC · Üretim teslimi: 10001 → ÜRT-261208002 · sonuç - · kod -
+  A2 "İş vermeyi iptal et" → onay açık · panel: "İş vermeyi iptal etmek istediğinize emin misiniz? Personel: ZC Usta · Proses: Üretim Miktar: 2 adet (40: 1, 41: 1) Kaldırılacak malzeme kaydı: bu işe kayıtlı malzeme yok Önceki kısmi teslimde stoktan düşülmüş malzeme (Test Kabul 293 Hammadde · Standart) bu iptalle stoğa geri DÖNMEZ. Stok ve cari değişmez. Atama silinir; 2 adet yeniden dağıtılabilir. Vazgeç Evet, iş vermeyi iptal et"
+  A2 Vazgeç → ileti: "-"
+  ── A2 Vazgeç (hiçbir şey değişmemeli): 24/29 ✗ rezTuketilen: 6 (beklenen 4) · acikRez: 0 (beklenen 2) · hamStok: 4 (beklenen 6) · hamHareket: 4 (beklenen 6) · hamAyrilmis: 0 (beklenen 2)
+    ek: hammadde stk_stok 4 (hareket Σ 4) · ayrılmış 0 · mamul 40=2 41=2 (hareket Σ 4) · MNL 1 · işçilik Σ 20 (2 satır) · müşteri cari satırı 0 · atama bedenleri 4={"40": 2, "41": 2} ; 2={"40": 1, "41": 1}
+    Proses Planlama: emir 10001 listede YOK (kalan 0)
+      | 0 kontrol | emir bulundu: 1 (1 olmalı) · kapı min_istemci_surum: 1.744.293 · is_verme_iptal işlevi: var · KR156 tetikleyicisi: var · zaman …
+      | 1 emir | id uretim-mxei3fg8-jvsw · adet 6 · aşama Üretim · stoğa false · sürüm 5 · bedenler [{"beden": "40", "miktar": 3}, {"beden": "41", "miktar": 3}]
+      | 2 adım | Üretim · verildiMi true · tamamlandiMi false
+      | 3 atama | atama-mxei3t0z-bya0 · Üretim · personel zc-usta · miktar 4 · verildi true · teslim true · tamir false · bedenler {"40": 2, "41": 2}
+      | 3 atama | atama-mxei45jp-6cwj · Üretim · personel zc-usta · miktar 2 · verildi true · teslim false · tamir false · bedenler {"40": 1, "41": 1}
+      | 4 kalan (sunucu) | Üretim: adet 6 · atanan (tamirsiz) 6 · basit kalan 0 · açık iş (verildi, teslimsiz) 2 · teslim alınan 4
+      | 7 fiş | ÜRT-261208001 · Üretim · 09:33:00 UTC · iptal false
+      | 7 fiş | ÜRT-261208002 · Üretim · 09:33:19 UTC · iptal true
+      | 8 rezervasyon | srez-mxei3fg9-lldd · Test Kabul 293 Hammadde · miktar 6 · tüketilen 6.000000 · açık 0.000000
+      | 9 günlük | … UTC · Üretim teslimi: 10001 → ÜRT-261208001 · sonuç - · kod -
+      | 9 günlük | … UTC · Üretim teslimi: 10001 → ÜRT-261208002 · sonuç - · kod -
+  A2 Evet → ileti: ""Üretim" için 2 adetlik iş verme iptal edildi (ZC Usta) — sunucuda tek işlemde yapıldı"
+  ── A3 iş verme iptal edildi: 24/29 ✗ rezTuketilen: 6 (beklenen 4) · acikRez: 0 (beklenen 2) · hamStok: 4 (beklenen 6) · hamHareket: 4 (beklenen 6) · hamAyrilmis: 0 (beklenen 2)
+    ek: hammadde stk_stok 4 (hareket Σ 4) · ayrılmış 0 · mamul 40=2 41=2 (hareket Σ 4) · MNL 1 · işçilik Σ 20 (2 satır) · müşteri cari satırı 0 · atama bedenleri 4={"40": 2, "41": 2}
+    Proses Planlama: emir 10001 kalan 2 · açık iş 0
+      | 0 kontrol | emir bulundu: 1 (1 olmalı) · kapı min_istemci_surum: 1.744.293 · is_verme_iptal işlevi: var · KR156 tetikleyicisi: var · zaman …
+      | 1 emir | id uretim-mxei3fg8-jvsw · adet 6 · aşama Üretim · stoğa false · sürüm 6 · bedenler [{"beden": "40", "miktar": 3}, {"beden": "41", "miktar": 3}]
+      | 2 adım | Üretim · verildiMi false · tamamlandiMi false
+      | 3 atama | atama-mxei3t0z-bya0 · Üretim · personel zc-usta · miktar 4 · verildi true · teslim true · tamir false · bedenler {"40": 2, "41": 2}
+      | 4 kalan (sunucu) | Üretim: adet 6 · atanan (tamirsiz) 4 · basit kalan 2 · açık iş (verildi, teslimsiz) 0 · teslim alınan 4
+      | 5 istek defteri (196) | … UTC · is_verme_iptal · atama atama-mxei45jp-6cwj · kullanıcı ali@atolye.local · miktar 2
+      | 6 silinen arşivi | … UTC · uretim_atamalari DELETE · atama-mxei45jp-6cwj · miktar 2 · verildi true · teslim false
+      | 7 fiş | ÜRT-261208001 · Üretim · 09:33:00 UTC · iptal false
+      | 7 fiş | ÜRT-261208002 · Üretim · 09:33:19 UTC · iptal true
+      | 8 rezervasyon | srez-mxei3fg9-lldd · Test Kabul 293 Hammadde · miktar 6 · tüketilen 6.000000 · açık 0.000000
+      | 9 günlük | … UTC · Üretim teslimi: 10001 → ÜRT-261208001 · sonuç - · kod -
+      | 9 günlük | … UTC · Üretim teslimi: 10001 → ÜRT-261208002 · sonuç - · kod -
+      | 9 günlük | … UTC · İş verme iptal edildi: 10001 · Üretim · 2 adet · ZC Usta · sonuç tamam · kod -
+  ekranda iş kaldı mı: iptal düğmesi 0 (planlama ekranındayız; kart yeniden açılıyor)
+    kart yeniden açıldı: iptal düğmesi 0 · teslim formu 0
+  KALAN KAYITLAR (sunucu):
+ürün kartı: Test Kabul 293 (çift)
+    ürün kartı: Test Kabul 293 Hammadde (metre)
+    varyant: 3 (Test Kabul 293, Test Kabul 293 Hammadde)
+    stok fişi: Giriş · Manuel · iptal false · defter Genel
+    stok fişi: Üretim · Üretim · iptal false · defter Genel
+    stok fişi: Üretim · Üretim · iptal true · defter Genel
+    stok hareketi: 6 satır (2 iptal)
+    rezervasyon: Test Kabul 293 Hammadde miktar 6 tüketilen 6.000000
+    cari: Test Kabul 293 Müşteri (Müşteri)
+    sipariş: SAT-9002 · durum Bekliyor · kalem 2
+    üretim emri: 10001 · adet 6 · aşama Üretim
+    atama: 4 · verildi true · teslim true
+    işçilik cari hareketi (personel): 2 satır, Σ 20 (1 iptal)
+    istek defteri (uis_istek): 1
+    silinen arşivi: uretim_atamalari DELETE 1
+    günlük (bu emir): 9
+  EKRAN ADIMLARI (U5):
+    1. Depo › Stok › "Ürün Ekle" · Ad "TEST Kabul 293 Hammadde" · Birim metre · Renk kullanımı "Renksiz" · "Bu üründe beden/ölçü yok" işaretli · "Matris Oluştur" · "Kaydet"  → ileti: "İşçilik gider kartları açılıp proseslere bağlandı (Finans › Gelir / Gider) ‖ Ürün ve matris kaydedildi ‖ Test Kabul 293 Hammadde: barkod oluşturuldu — stok no 0001"
+    2. Depo › Stok › "Stok Girişi" · Ürün "TEST Kabul 293 Hammadde" · Renk "Standart" (renksiz kartta tek seçenek) · Miktar 10 · "Kaydet"  → ileti: "Stok girişi kaydedildi — fiş: MNL-261208001"
+    3. Depo › Ürün Stok › "Ürün Ekle" · Ad "TEST Kabul 293" · Birim çift · Renk ara "Siyah" → "1055 - Siyah" (yerel; canlıda mevcut bir renk) · Bedenler 40, 41 · "Matris Oluştur" · "Kaydet"  → ileti: "Test Kabul 293: barkod oluşturuldu — stok no 0002"
+    4. Depo › Ürün Stok › "Test Kabul 293" kartı › "Reçete" sekmesi · Proses "Üretim" · "Hammadde ara…" → "Test Kabul 293 Hammadde" · Miktar 1 (Tüm Bedenler) · "Reçeteye Ekle" · "İşçilik (₺/adet):" 5 · "Reçeteyi onayla"  → ileti: "1 reçete satırı "Üretim" prosesine eklendi ‖ Test Kabul 293: reçete onaylandı"
+    5. Finans › Cari › "Cari Ekle" · Unvan "TEST Kabul 293 Müşteri" · Tip Müşteri · "Kaydet"  → ileti: "Cari eklendi"
+    6. Siparişler › Sipariş › "Yeni Sipariş" · Müşteri ara "Kabul 293" → seç · Ürün ara "Kabul 293" → "Test Kabul 293" · Renk "1055 - Siyah" · Miktar 40: 3, 41: 3 · Birim Fiyat 0 · "Ekle" · "Siparişi Kaydet"  → ileti: "Başka cihazdan güncellendi: Stok ‖ 2 kalem eklendi ‖ Sipariş oluşturuldu"
+    7. Siparişler › Sipariş › SAT-9002 satırı (tam ekran) › "Tedarik Planlama" · satır Tip "Üretilecek" · beden kutuları 40: 3, 41: 3 · "Onayla"  → ileti: "10001 üretim siparişi oluşturuldu"
+    8. Üretim › Üretim › "Tümü" › emir 10001 kartı · Personel seçici "⚠ Personel seçin" → <personel> · "İşi Ver" (kutular: 40 kalan 3 · 41 kalan 3)  → ileti: "6 adet (40:3, 41:3) ZC Usta'a verildi"
+    9. Emir kartı › form "Teslim Al · 6 adet verilmişti" · SAĞLAM kutuları önceden 3/3 → 2/2 · "Teslim Al"  → ileti: "ÜRT-261208001 · 6 adetlik atama teslim alındı (Test Kabul 293 Hammadde -6 metre [elle verilen 6]) — bu kısım mamul stoğa eklendi — 2 çift ustada kaldı; aynı ustada açık iş olarak duruyor, sonra teslim alınabilir. — rezervasyon kapandı: 10001"
+    10. Emir kartı › form "Teslim Al · 2 adet verilmişti" · SAĞLAM kutuları önceden 1/1 → 1/1 · "Teslim Al"  → ileti: "ÜRT-261208002 · 10001 tüm prosesler tamamlandı — mamul stoğa eklendi"
+    11. A1 · Emir kartı › 2 çiftlik işin teslim satırı › teslim satırındaki "Teslimi geri al" düğmesi [data-teslim-geri-al]  → ileti: ""Üretim" için 2 adetlik teslim alma işlemi geri alındı — hammadde ve işçilik geri alındı"
+    12. A2 · Emir kartı › 2 çiftlik işte "İş vermeyi iptal et" › onay paneli ("İş vermeyi iptal etmek istediğinize emin misiniz? Personel: ZC Usta · Proses: Üretim Miktar: 2 adet (40: 1, 41: 1) Kaldırılacak malzeme kaydı: bu işe kayıtlı malzeme yok Önceki kısmi teslimde stoktan düşülmüş malzeme (Test Kabul 293 Hammadde · Standart) bu iptalle stoğa geri DÖNMEZ. Stok ve cari değişmez. Atama silinir; 2 adet yeniden dağıtılabilir. Vazgeç Evet, iş vermeyi iptal et") › "Vazgeç"  → ileti: "-"
+    13. A2 · aynı düğme › onay paneli › "Evet"  → ileti: ""Üretim" için 2 adetlik iş verme iptal edildi (ZC Usta) — sunucuda tek işlemde yapıldı"
+
+══ U0: reçete işçiliği boş (ücretsiz) · veritabanı k198e_u0 (şablon pk247c180 + fikstür + 196 + kapı 1.744.293)
+  istemci 1.744.293 (test/test.html) · Paket R rct_surum() 18 · kapı 1.744.293 · 196 is_verme_iptal t
+  ✓ Depo › Stok › "Ürün Ekle" · Ad "TEST Kabul 293 Hammadde" · Birim metre · Renk kullanımı "Renksiz" · "Bu üründe beden/ölçü yok" işaretli · "Matris Oluştur" · "Kaydet"  → "İşçilik gider kartları açılıp proseslere bağlandı (Finans › Gelir / Gider) ‖ Ürün ve matris kaydedildi ‖ Test Kabul 293 Hammadde: barkod oluşturuldu — stok no 0001"
+  ✓ Depo › Stok › "Stok Girişi" · Ürün "TEST Kabul 293 Hammadde" · Renk "Standart" (renksiz kartta tek seçenek) · Miktar 10 · "Kaydet"  → "Stok girişi kaydedildi — fiş: MNL-261208001"
+  ✓ Depo › Ürün Stok › "Ürün Ekle" · Ad "TEST Kabul 293" · Birim çift · Renk ara "Siyah" → "1055 - Siyah" (yerel; canlıda mevcut bir renk) · Bedenler 40, 41 · "Matris Oluştur" · "Kaydet"  → "Test Kabul 293: barkod oluşturuldu — stok no 0002"
+  ✓ Depo › Ürün Stok › "Test Kabul 293" kartı › "Reçete" sekmesi · Proses "Üretim" · "Hammadde ara…" → "Test Kabul 293 Hammadde" · Miktar 1 (Tüm Bedenler) · "Reçeteye Ekle" · "İşçilik (₺/adet):" BOŞ · "Reçeteyi onayla"  → "1 reçete satırı "Üretim" prosesine eklendi ‖ Test Kabul 293: reçete onaylandı"
+  ✓ Finans › Cari › "Cari Ekle" · Unvan "TEST Kabul 293 Müşteri" · Tip Müşteri · "Kaydet"  → "Cari eklendi"
+  ✓ Siparişler › Sipariş › "Yeni Sipariş" · Müşteri ara "Kabul 293" → seç · Ürün ara "Kabul 293" → "Test Kabul 293" · Renk "1055 - Siyah" · Miktar 40: 3, 41: 3 · Birim Fiyat 0 · "Ekle" · "Siparişi Kaydet"  → "2 kalem eklendi ‖ Başka cihazdan güncellendi: Stok ‖ Sipariş oluşturuldu"
+  ✓ Siparişler › Sipariş › SAT-9002 satırı (tam ekran) › "Tedarik Planlama" · satır Tip "Üretilecek" · beden kutuları 40: 3, 41: 3 · "Onayla"  → "10001 üretim siparişi oluşturuldu"
+  sipariş SAT-9002 · planlamanın açtığı emir 10001
+  reçete (sunucu): [{"id": "recete-mxei747m-grud", "renk": "Standart", "beden": "Standart", "birim": "metre", "miktar": 1, "proses": "Üretim", "aciklama": "", "eklemeId": "recekle-mxei747l-picf", "mamulRenk": "1055 - Siyah", "hammaddeAd": "Test Kabul 293 Hammadde", "mamulBeden": "Tüm Bedenler", "mamulRenkId": "kombi-mxei6vxh-o39z", "eklemeTarihi": "2026-12-08T09:35:18.801Z", "hammaddeUrunId": "stok-mxei6idy-wkvo", "
+  ── T0 planlama sonrası (İşi Ver öncesi): 28/29 ✗ adimVerildi: - (beklenen false)
+    ek: hammadde stk_stok 10 (hareket Σ 10) · ayrılmış 6 · mamul 40=0 41=0 (hareket Σ 0) · MNL 1 · işçilik Σ 0 (0 satır) · müşteri cari satırı 0 · atama bedenleri -
+    Proses Planlama: emir 10001 kalan 6 · açık iş 0
+      | 0 kontrol | emir bulundu: 1 (1 olmalı) · kapı min_istemci_surum: 1.744.293 · is_verme_iptal işlevi: var · KR156 tetikleyicisi: var · zaman …
+      | 1 emir | id uretim-mxei7p5t-rxx5 · adet 6 · aşama Planlandı · stoğa false · sürüm 1 · bedenler [{"beden": "40", "miktar": 3}, {"beden": "41", "miktar": 3}]
+      | 2 adım | Üretim · verildiMi - · tamamlandiMi false
+      | 4 kalan (sunucu) | Üretim: adet 6 · atanan (tamirsiz) 0 · basit kalan 6 · açık iş (verildi, teslimsiz) 0 · teslim alınan 0
+      | 8 rezervasyon | srez-mxei7p5u-z15n · Test Kabul 293 Hammadde · miktar 6 · tüketilen 0 · açık 6
+  İşi Ver: 40 kalan 3 · 41 kalan 3 → "6 adet (40:3, 41:3) ZC Usta'a verildi"
+  ── T1 İşi Ver 6 sonrası: 28/29 ✗ asama: Planlandı (beklenen Üretim)
+    ek: hammadde stk_stok 10 (hareket Σ 10) · ayrılmış 6 · mamul 40=0 41=0 (hareket Σ 0) · MNL 1 · işçilik Σ 0 (0 satır) · müşteri cari satırı 0 · atama bedenleri 6={"40": 3, "41": 3}
+    Proses Planlama: emir 10001 listede YOK (kalan 0)
+      | 0 kontrol | emir bulundu: 1 (1 olmalı) · kapı min_istemci_surum: 1.744.293 · is_verme_iptal işlevi: var · KR156 tetikleyicisi: var · zaman …
+      | 1 emir | id uretim-mxei7p5t-rxx5 · adet 6 · aşama Planlandı · stoğa false · sürüm 2 · bedenler [{"beden": "40", "miktar": 3}, {"beden": "41", "miktar": 3}]
+      | 2 adım | Üretim · verildiMi true · tamamlandiMi false
+      | 3 atama | atama-mxei84zz-py2e · Üretim · personel zc-usta · miktar 6 · verildi true · teslim false · tamir false · bedenler {"40": 3, "41": 3}
+      | 4 kalan (sunucu) | Üretim: adet 6 · atanan (tamirsiz) 6 · basit kalan 0 · açık iş (verildi, teslimsiz) 6 · teslim alınan 0
+      | 8 rezervasyon | srez-mxei7p5u-z15n · Test Kabul 293 Hammadde · miktar 6 · tüketilen 0 · açık 6
+  teslim 4: form "Teslim Al · 6 adet verilmişti" · SAĞLAM kutuları önceden 3/3 → 2/2 · "Teslim Al" → "ÜRT-261208001 · 6 adetlik atama teslim alındı (Test Kabul 293 Hammadde -6 metre [elle verilen 6]) — bu kısım mamul stoğa eklendi — 2 çift ustada kaldı; aynı ustada açık iş olarak duruyor, sonra teslim alınabilir. — rezervasyon kapandı: 10001"
+  ── T2 teslim 4 (40:2 + 41:2) sonrası: 24/29 ✗ rezTuketilen: 6 (beklenen 4) · acikRez: 0 (beklenen 2) · hamStok: 4 (beklenen 6) · hamHareket: 4 (beklenen 6) · hamAyrilmis: 0 (beklenen 2)
+    ek: hammadde stk_stok 4 (hareket Σ 4) · ayrılmış 0 · mamul 40=2 41=2 (hareket Σ 4) · MNL 1 · işçilik Σ 0 (0 satır) · müşteri cari satırı 0 · atama bedenleri 4={"40": 2, "41": 2} ; 2={"40": 1, "41": 1}
+    Proses Planlama: emir 10001 listede YOK (kalan 0)
+      | 0 kontrol | emir bulundu: 1 (1 olmalı) · kapı min_istemci_surum: 1.744.293 · is_verme_iptal işlevi: var · KR156 tetikleyicisi: var · zaman …
+      | 1 emir | id uretim-mxei7p5t-rxx5 · adet 6 · aşama Üretim · stoğa false · sürüm 3 · bedenler [{"beden": "40", "miktar": 3}, {"beden": "41", "miktar": 3}]
+      | 2 adım | Üretim · verildiMi true · tamamlandiMi false
+      | 3 atama | atama-mxei84zz-py2e · Üretim · personel zc-usta · miktar 4 · verildi true · teslim true · tamir false · bedenler {"40": 2, "41": 2}
+      | 3 atama | atama-mxei8ho8-urtu · Üretim · personel zc-usta · miktar 2 · verildi true · teslim false · tamir false · bedenler {"40": 1, "41": 1}
+      | 4 kalan (sunucu) | Üretim: adet 6 · atanan (tamirsiz) 6 · basit kalan 0 · açık iş (verildi, teslimsiz) 2 · teslim alınan 4
+      | 7 fiş | ÜRT-261208001 · Üretim · 09:36:22 UTC · iptal false
+      | 8 rezervasyon | srez-mxei7p5u-z15n · Test Kabul 293 Hammadde · miktar 6 · tüketilen 6.000000 · açık 0.000000
+      | 9 günlük | … UTC · Üretim teslimi: 10001 → ÜRT-261208001 · sonuç - · kod -
+  teslim 2: form "Teslim Al · 2 adet verilmişti" · SAĞLAM kutuları önceden 1/1 → 1/1 · "Teslim Al" → "ÜRT-261208002 · 10001 tüm prosesler tamamlandı — mamul stoğa eklendi"
+  ── A0 iki iş teslimli: 29/29 ✓
+    ek: hammadde stk_stok 4 (hareket Σ 4) · ayrılmış 0 · mamul 40=3 41=3 (hareket Σ 6) · MNL 1 · işçilik Σ 0 (0 satır) · müşteri cari satırı 0 · atama bedenleri 4={"40": 2, "41": 2} ; 2={"40": 1, "41": 1}
+    Proses Planlama: emir 10001 listede YOK (kalan 0)
+      | 0 kontrol | emir bulundu: 1 (1 olmalı) · kapı min_istemci_surum: 1.744.293 · is_verme_iptal işlevi: var · KR156 tetikleyicisi: var · zaman …
+      | 1 emir | id uretim-mxei7p5t-rxx5 · adet 6 · aşama Tamamlandı · stoğa true · sürüm 4 · bedenler [{"beden": "40", "miktar": 3}, {"beden": "41", "miktar": 3}]
+      | 2 adım | Üretim · verildiMi true · tamamlandiMi true
+      | 3 atama | atama-mxei84zz-py2e · Üretim · personel zc-usta · miktar 4 · verildi true · teslim true · tamir false · bedenler {"40": 2, "41": 2}
+      | 3 atama | atama-mxei8ho8-urtu · Üretim · personel zc-usta · miktar 2 · verildi true · teslim true · tamir false · bedenler {"40": 1, "41": 1}
+      | 4 kalan (sunucu) | Üretim: adet 6 · atanan (tamirsiz) 6 · basit kalan 0 · açık iş (verildi, teslimsiz) 0 · teslim alınan 6
+      | 7 fiş | ÜRT-261208001 · Üretim · 09:36:22 UTC · iptal false
+      | 7 fiş | ÜRT-261208002 · Üretim · 09:36:41 UTC · iptal false
+      | 8 rezervasyon | srez-mxei7p5u-z15n · Test Kabul 293 Hammadde · miktar 6 · tüketilen 6.000000 · açık 0.000000
+      | 9 günlük | … UTC · Üretim teslimi: 10001 → ÜRT-261208001 · sonuç - · kod -
+      | 9 günlük | … UTC · Üretim teslimi: 10001 → ÜRT-261208002 · sonuç - · kod -
+  küçük iş (2 çift) atama kimliği (yerel): atama-mxei8ho8-urtu
+  A1 teslimi geri al: teslim satırındaki "Teslimi geri al" düğmesi [data-teslim-geri-al] → ""Üretim" için 2 adetlik teslim alma işlemi geri alındı — hammadde ve işçilik geri alındı"
+  ── A1 küçük işin teslimi geri alındı: 24/29 ✗ rezTuketilen: 6 (beklenen 4) · acikRez: 0 (beklenen 2) · hamStok: 4 (beklenen 6) · hamHareket: 4 (beklenen 6) · hamAyrilmis: 0 (beklenen 2)
+    ek: hammadde stk_stok 4 (hareket Σ 4) · ayrılmış 0 · mamul 40=2 41=2 (hareket Σ 4) · MNL 1 · işçilik Σ 0 (0 satır) · müşteri cari satırı 0 · atama bedenleri 4={"40": 2, "41": 2} ; 2={"40": 1, "41": 1}
+    Proses Planlama: emir 10001 listede YOK (kalan 0)
+      | 0 kontrol | emir bulundu: 1 (1 olmalı) · kapı min_istemci_surum: 1.744.293 · is_verme_iptal işlevi: var · KR156 tetikleyicisi: var · zaman …
+      | 1 emir | id uretim-mxei7p5t-rxx5 · adet 6 · aşama Üretim · stoğa false · sürüm 5 · bedenler [{"beden": "40", "miktar": 3}, {"beden": "41", "miktar": 3}]
+      | 2 adım | Üretim · verildiMi true · tamamlandiMi false
+      | 3 atama | atama-mxei84zz-py2e · Üretim · personel zc-usta · miktar 4 · verildi true · teslim true · tamir false · bedenler {"40": 2, "41": 2}
+      | 3 atama | atama-mxei8ho8-urtu · Üretim · personel zc-usta · miktar 2 · verildi true · teslim false · tamir false · bedenler {"40": 1, "41": 1}
+      | 4 kalan (sunucu) | Üretim: adet 6 · atanan (tamirsiz) 6 · basit kalan 0 · açık iş (verildi, teslimsiz) 2 · teslim alınan 4
+      | 7 fiş | ÜRT-261208001 · Üretim · 09:36:22 UTC · iptal false
+      | 7 fiş | ÜRT-261208002 · Üretim · 09:36:41 UTC · iptal true
+      | 8 rezervasyon | srez-mxei7p5u-z15n · Test Kabul 293 Hammadde · miktar 6 · tüketilen 6.000000 · açık 0.000000
+      | 9 günlük | … UTC · Üretim teslimi: 10001 → ÜRT-261208001 · sonuç - · kod -
+      | 9 günlük | … UTC · Üretim teslimi: 10001 → ÜRT-261208002 · sonuç - · kod -
+  A2 "İş vermeyi iptal et" → onay açık · panel: "İş vermeyi iptal etmek istediğinize emin misiniz? Personel: ZC Usta · Proses: Üretim Miktar: 2 adet (40: 1, 41: 1) Kaldırılacak malzeme kaydı: bu işe kayıtlı malzeme yok Önceki kısmi teslimde stoktan düşülmüş malzeme (Test Kabul 293 Hammadde · Standart) bu iptalle stoğa geri DÖNMEZ. Stok ve cari değişmez. Atama silinir; 2 adet yeniden dağıtılabilir. Vazgeç Evet, iş vermeyi iptal et"
+  A2 Vazgeç → ileti: "-"
+  ── A2 Vazgeç (hiçbir şey değişmemeli): 24/29 ✗ rezTuketilen: 6 (beklenen 4) · acikRez: 0 (beklenen 2) · hamStok: 4 (beklenen 6) · hamHareket: 4 (beklenen 6) · hamAyrilmis: 0 (beklenen 2)
+    ek: hammadde stk_stok 4 (hareket Σ 4) · ayrılmış 0 · mamul 40=2 41=2 (hareket Σ 4) · MNL 1 · işçilik Σ 0 (0 satır) · müşteri cari satırı 0 · atama bedenleri 4={"40": 2, "41": 2} ; 2={"40": 1, "41": 1}
+    Proses Planlama: emir 10001 listede YOK (kalan 0)
+      | 0 kontrol | emir bulundu: 1 (1 olmalı) · kapı min_istemci_surum: 1.744.293 · is_verme_iptal işlevi: var · KR156 tetikleyicisi: var · zaman …
+      | 1 emir | id uretim-mxei7p5t-rxx5 · adet 6 · aşama Üretim · stoğa false · sürüm 5 · bedenler [{"beden": "40", "miktar": 3}, {"beden": "41", "miktar": 3}]
+      | 2 adım | Üretim · verildiMi true · tamamlandiMi false
+      | 3 atama | atama-mxei84zz-py2e · Üretim · personel zc-usta · miktar 4 · verildi true · teslim true · tamir false · bedenler {"40": 2, "41": 2}
+      | 3 atama | atama-mxei8ho8-urtu · Üretim · personel zc-usta · miktar 2 · verildi true · teslim false · tamir false · bedenler {"40": 1, "41": 1}
+      | 4 kalan (sunucu) | Üretim: adet 6 · atanan (tamirsiz) 6 · basit kalan 0 · açık iş (verildi, teslimsiz) 2 · teslim alınan 4
+      | 7 fiş | ÜRT-261208001 · Üretim · 09:36:22 UTC · iptal false
+      | 7 fiş | ÜRT-261208002 · Üretim · 09:36:41 UTC · iptal true
+      | 8 rezervasyon | srez-mxei7p5u-z15n · Test Kabul 293 Hammadde · miktar 6 · tüketilen 6.000000 · açık 0.000000
+      | 9 günlük | … UTC · Üretim teslimi: 10001 → ÜRT-261208001 · sonuç - · kod -
+      | 9 günlük | … UTC · Üretim teslimi: 10001 → ÜRT-261208002 · sonuç - · kod -
+  A2 Evet → ileti: ""Üretim" için 2 adetlik iş verme iptal edildi (ZC Usta) — sunucuda tek işlemde yapıldı"
+  ── A3 iş verme iptal edildi: 24/29 ✗ rezTuketilen: 6 (beklenen 4) · acikRez: 0 (beklenen 2) · hamStok: 4 (beklenen 6) · hamHareket: 4 (beklenen 6) · hamAyrilmis: 0 (beklenen 2)
+    ek: hammadde stk_stok 4 (hareket Σ 4) · ayrılmış 0 · mamul 40=2 41=2 (hareket Σ 4) · MNL 1 · işçilik Σ 0 (0 satır) · müşteri cari satırı 0 · atama bedenleri 4={"40": 2, "41": 2}
+    Proses Planlama: emir 10001 kalan 2 · açık iş 0
+      | 0 kontrol | emir bulundu: 1 (1 olmalı) · kapı min_istemci_surum: 1.744.293 · is_verme_iptal işlevi: var · KR156 tetikleyicisi: var · zaman …
+      | 1 emir | id uretim-mxei7p5t-rxx5 · adet 6 · aşama Üretim · stoğa false · sürüm 6 · bedenler [{"beden": "40", "miktar": 3}, {"beden": "41", "miktar": 3}]
+      | 2 adım | Üretim · verildiMi false · tamamlandiMi false
+      | 3 atama | atama-mxei84zz-py2e · Üretim · personel zc-usta · miktar 4 · verildi true · teslim true · tamir false · bedenler {"40": 2, "41": 2}
+      | 4 kalan (sunucu) | Üretim: adet 6 · atanan (tamirsiz) 4 · basit kalan 2 · açık iş (verildi, teslimsiz) 0 · teslim alınan 4
+      | 5 istek defteri (196) | … UTC · is_verme_iptal · atama atama-mxei8ho8-urtu · kullanıcı ali@atolye.local · miktar 2
+      | 6 silinen arşivi | … UTC · uretim_atamalari DELETE · atama-mxei8ho8-urtu · miktar 2 · verildi true · teslim false
+      | 7 fiş | ÜRT-261208001 · Üretim · 09:36:22 UTC · iptal false
+      | 7 fiş | ÜRT-261208002 · Üretim · 09:36:41 UTC · iptal true
+      | 8 rezervasyon | srez-mxei7p5u-z15n · Test Kabul 293 Hammadde · miktar 6 · tüketilen 6.000000 · açık 0.000000
+      | 9 günlük | … UTC · Üretim teslimi: 10001 → ÜRT-261208001 · sonuç - · kod -
+      | 9 günlük | … UTC · Üretim teslimi: 10001 → ÜRT-261208002 · sonuç - · kod -
+      | 9 günlük | … UTC · İş verme iptal edildi: 10001 · Üretim · 2 adet · ZC Usta · sonuç tamam · kod -
+  ekranda iş kaldı mı: iptal düğmesi 0 (planlama ekranındayız; kart yeniden açılıyor)
+    kart yeniden açıldı: iptal düğmesi 0 · teslim formu 0
+  KALAN KAYITLAR (sunucu):
+ürün kartı: Test Kabul 293 (çift)
+    ürün kartı: Test Kabul 293 Hammadde (metre)
+    varyant: 3 (Test Kabul 293, Test Kabul 293 Hammadde)
+    stok fişi: Giriş · Manuel · iptal false · defter Genel
+    stok fişi: Üretim · Üretim · iptal false · defter Genel
+    stok fişi: Üretim · Üretim · iptal true · defter Genel
+    stok hareketi: 6 satır (2 iptal)
+    rezervasyon: Test Kabul 293 Hammadde miktar 6 tüketilen 6.000000
+    cari: Test Kabul 293 Müşteri (Müşteri)
+    sipariş: SAT-9002 · durum Bekliyor · kalem 2
+    üretim emri: 10001 · adet 6 · aşama Üretim
+    atama: 4 · verildi true · teslim true
+    işçilik cari hareketi (personel): 0 satır, Σ 0 (0 iptal)
+    istek defteri (uis_istek): 1
+    silinen arşivi: uretim_atamalari DELETE 1
+    günlük (bu emir): 9
+  EKRAN ADIMLARI (U0):
+    1. Depo › Stok › "Ürün Ekle" · Ad "TEST Kabul 293 Hammadde" · Birim metre · Renk kullanımı "Renksiz" · "Bu üründe beden/ölçü yok" işaretli · "Matris Oluştur" · "Kaydet"  → ileti: "İşçilik gider kartları açılıp proseslere bağlandı (Finans › Gelir / Gider) ‖ Ürün ve matris kaydedildi ‖ Test Kabul 293 Hammadde: barkod oluşturuldu — stok no 0001"
+    2. Depo › Stok › "Stok Girişi" · Ürün "TEST Kabul 293 Hammadde" · Renk "Standart" (renksiz kartta tek seçenek) · Miktar 10 · "Kaydet"  → ileti: "Stok girişi kaydedildi — fiş: MNL-261208001"
+    3. Depo › Ürün Stok › "Ürün Ekle" · Ad "TEST Kabul 293" · Birim çift · Renk ara "Siyah" → "1055 - Siyah" (yerel; canlıda mevcut bir renk) · Bedenler 40, 41 · "Matris Oluştur" · "Kaydet"  → ileti: "Test Kabul 293: barkod oluşturuldu — stok no 0002"
+    4. Depo › Ürün Stok › "Test Kabul 293" kartı › "Reçete" sekmesi · Proses "Üretim" · "Hammadde ara…" → "Test Kabul 293 Hammadde" · Miktar 1 (Tüm Bedenler) · "Reçeteye Ekle" · "İşçilik (₺/adet):" BOŞ · "Reçeteyi onayla"  → ileti: "1 reçete satırı "Üretim" prosesine eklendi ‖ Test Kabul 293: reçete onaylandı"
+    5. Finans › Cari › "Cari Ekle" · Unvan "TEST Kabul 293 Müşteri" · Tip Müşteri · "Kaydet"  → ileti: "Cari eklendi"
+    6. Siparişler › Sipariş › "Yeni Sipariş" · Müşteri ara "Kabul 293" → seç · Ürün ara "Kabul 293" → "Test Kabul 293" · Renk "1055 - Siyah" · Miktar 40: 3, 41: 3 · Birim Fiyat 0 · "Ekle" · "Siparişi Kaydet"  → ileti: "2 kalem eklendi ‖ Başka cihazdan güncellendi: Stok ‖ Sipariş oluşturuldu"
+    7. Siparişler › Sipariş › SAT-9002 satırı (tam ekran) › "Tedarik Planlama" · satır Tip "Üretilecek" · beden kutuları 40: 3, 41: 3 · "Onayla"  → ileti: "10001 üretim siparişi oluşturuldu"
+    8. Üretim › Üretim › "Tümü" › emir 10001 kartı · Personel seçici "⚠ Personel seçin" → <personel> · "İşi Ver" (kutular: 40 kalan 3 · 41 kalan 3)  → ileti: "6 adet (40:3, 41:3) ZC Usta'a verildi"
+    9. Emir kartı › form "Teslim Al · 6 adet verilmişti" · SAĞLAM kutuları önceden 3/3 → 2/2 · "Teslim Al"  → ileti: "ÜRT-261208001 · 6 adetlik atama teslim alındı (Test Kabul 293 Hammadde -6 metre [elle verilen 6]) — bu kısım mamul stoğa eklendi — 2 çift ustada kaldı; aynı ustada açık iş olarak duruyor, sonra teslim alınabilir. — rezervasyon kapandı: 10001"
+    10. Emir kartı › form "Teslim Al · 2 adet verilmişti" · SAĞLAM kutuları önceden 1/1 → 1/1 · "Teslim Al"  → ileti: "ÜRT-261208002 · 10001 tüm prosesler tamamlandı — mamul stoğa eklendi"
+    11. A1 · Emir kartı › 2 çiftlik işin teslim satırı › teslim satırındaki "Teslimi geri al" düğmesi [data-teslim-geri-al]  → ileti: ""Üretim" için 2 adetlik teslim alma işlemi geri alındı — hammadde ve işçilik geri alındı"
+    12. A2 · Emir kartı › 2 çiftlik işte "İş vermeyi iptal et" › onay paneli ("İş vermeyi iptal etmek istediğinize emin misiniz? Personel: ZC Usta · Proses: Üretim Miktar: 2 adet (40: 1, 41: 1) Kaldırılacak malzeme kaydı: bu işe kayıtlı malzeme yok Önceki kısmi teslimde stoktan düşülmüş malzeme (Test Kabul 293 Hammadde · Standart) bu iptalle stoğa geri DÖNMEZ. Stok ve cari değişmez. Atama silinir; 2 adet yeniden dağıtılabilir. Vazgeç Evet, iş vermeyi iptal et") › "Vazgeç"  → ileti: "-"
+    13. A2 · aynı düğme › onay paneli › "Evet"  → ileti: ""Üretim" için 2 adetlik iş verme iptal edildi (ZC Usta) — sunucuda tek işlemde yapıldı"
+
+══ ÖZET
+  U5 · T0 planlama sonrası (İşi Ver öncesi) · ✗ adimVerildi
+  U5 · T1 İşi Ver 6 sonrası · ✗ asama
+  U5 · T2 teslim 4 (40:2 + 41:2) sonrası · ✗ rezTuketilen; acikRez; hamStok; hamHareket; hamAyrilmis
+  U5 · A0 iki iş teslimli · ✓ 29/29
+  U5 · A1 küçük işin teslimi geri alındı · ✗ rezTuketilen; acikRez; hamStok; hamHareket; hamAyrilmis
+  U5 · A2 Vazgeç (hiçbir şey değişmemeli) · ✗ rezTuketilen; acikRez; hamStok; hamHareket; hamAyrilmis
+  U5 · A3 iş verme iptal edildi · ✗ rezTuketilen; acikRez; hamStok; hamHareket; hamAyrilmis
+  U0 · T0 planlama sonrası (İşi Ver öncesi) · ✗ adimVerildi
+  U0 · T1 İşi Ver 6 sonrası · ✗ asama
+  U0 · T2 teslim 4 (40:2 + 41:2) sonrası · ✗ rezTuketilen; acikRez; hamStok; hamHareket; hamAyrilmis
+  U0 · A0 iki iş teslimli · ✓ 29/29
+  U0 · A1 küçük işin teslimi geri alındı · ✗ rezTuketilen; acikRez; hamStok; hamHareket; hamAyrilmis
+  U0 · A2 Vazgeç (hiçbir şey değişmemeli) · ✗ rezTuketilen; acikRez; hamStok; hamHareket; hamAyrilmis
+  U0 · A3 iş verme iptal edildi · ✗ rezTuketilen; acikRez; hamStok; hamHareket; hamAyrilmis
+SONUÇ: 362 geçti · 44 kaldı
