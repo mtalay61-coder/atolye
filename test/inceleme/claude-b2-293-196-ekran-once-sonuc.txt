@@ -1,0 +1,129 @@
+PASS 186 tetiği yok: 0
+Planlama · plan 6: 2 beden kutusu dolduruldu (6/0), Onayla
+ÖLÇÜLDÜ istemci / kapı / 196: ["","1.744.293",true]
+Uretim · İşi Ver 6: İşi Ver tıklandı
+  ileti: 6 adet (40:6) ZC Usta'a verildi
+ÖLÇÜLDÜ Uretim · İşi Ver 6 · etkiler: {"yeniFis":[],"iptalArti":0,"atamaFark":1,"iscilikNet":0,"iscilikSatir":0,"musteriFark":0}
+PASS Uretim · İşi Ver 6: B2 ret iletisi YOK: false
+PASS Uretim · İşi Ver 6: yeni fiş: []
+PASS Uretim · İşi Ver 6: atama sayısı farkı: 1
+PASS Uretim · İşi Ver 6: işçilik |net fark|: 0
+PASS Uretim · İşi Ver 6: müşteri bakiyesi farkı: 0
+PASS Uretim · İşi Ver 6 · bütünlük: [0,0,0,0,0,0,0,0]
+YalnizUretim · İşi Ver iptali (196, teslimsiz 6 çift): atama atama-mx… [data-is-verme-iptal] › [data-is-verme-iptal-evet]
+  ileti: "Üretim" için 6 adetlik iş verme iptal edildi (ZC Usta) — sunucuda tek işlemde yapıldı
+ÖLÇÜLDÜ YalnizUretim · İşi Ver iptali (196, teslimsiz 6 çift) · etkiler: {"yeniFis":[],"iptalArti":0,"atamaFark":-1,"iscilikNet":0,"iscilikSatir":0,"musteriFark":0}
+PASS YalnizUretim · İşi Ver iptali (196, teslimsiz 6 çift): B2 ret iletisi YOK: false
+PASS YalnizUretim · İşi Ver iptali (196, teslimsiz 6 çift): yeni fiş: []
+PASS YalnizUretim · İşi Ver iptali (196, teslimsiz 6 çift): atama sayısı farkı: -1
+PASS YalnizUretim · İşi Ver iptali (196, teslimsiz 6 çift): işçilik |net fark|: 0
+PASS YalnizUretim · İşi Ver iptali (196, teslimsiz 6 çift): müşteri bakiyesi farkı: 0
+PASS YalnizUretim · İşi Ver iptali (196, teslimsiz 6 çift) · bütünlük: [0,0,0,0,0,0,0,0]
+YalnizUretim · İşi Ver 6 (yeniden): İşi Ver tıklandı
+  ileti: 6 adet (40:6) ZC Usta'a verildi
+ÖLÇÜLDÜ YalnizUretim · İşi Ver 6 (yeniden) · etkiler: {"yeniFis":[],"iptalArti":0,"atamaFark":1,"iscilikNet":0,"iscilikSatir":0,"musteriFark":0}
+PASS YalnizUretim · İşi Ver 6 (yeniden): B2 ret iletisi YOK: false
+PASS YalnizUretim · İşi Ver 6 (yeniden): yeni fiş: []
+PASS YalnizUretim · İşi Ver 6 (yeniden): atama sayısı farkı: 1
+PASS YalnizUretim · İşi Ver 6 (yeniden): işçilik |net fark|: 0
+PASS YalnizUretim · İşi Ver 6 (yeniden): müşteri bakiyesi farkı: 0
+PASS YalnizUretim · İşi Ver 6 (yeniden) · bütünlük: [0,0,0,0,0,0,0,0]
+Uretim · üretim teslimi 4 (işçilik 5 ₺/çift): Teslim Al tıklandı
+  ileti: ÜRT-261208001 · 6 adetlik atama teslim alındı (ZC Deri -3 metre [elle verilen 3]) — bu kısım mamul stoğa eklendi — 2 çift ustada kaldı; aynı ustada açık iş olarak duruyor, sonra teslim alınabilir. — rezervasyon kapandı: 
+ÖLÇÜLDÜ Uretim · üretim teslimi 4 (işçilik 5 ₺/çift) · etkiler: {"yeniFis":["Üretim"],"iptalArti":0,"atamaFark":1,"iscilikNet":-20,"iscilikSatir":1,"musteriFark":0}
+PASS Uretim · üretim teslimi 4 (işçilik 5 ₺/çift): B2 ret iletisi YOK: false
+PASS Uretim · üretim teslimi 4 (işçilik 5 ₺/çift): yeni fiş: ["Üretim"]
+PASS Uretim · üretim teslimi 4 (işçilik 5 ₺/çift): işçilik |net fark|: 20
+PASS Uretim · üretim teslimi 4 (işçilik 5 ₺/çift): müşteri bakiyesi farkı: 0
+PASS Uretim · üretim teslimi 4 (işçilik 5 ₺/çift) · bütünlük: [0,0,0,0,0,0,0,0]
+ÖLÇÜLDÜ atamalar teslimden sonra (id kısaltılmış / miktar / teslim): ["atama-mxep/4/true","atama-mxep/2/false"]
+ÖLÇÜLDÜ YalnizUretim (fiş silme yok) · teslim geri al düğmesi sayısı: 0
+YalnizUretim · doğrudan fis_iptal_toplu (ÜRT fişi, geri alınan işlem) → RET 42501 Bu işlem için yetkiniz yok: fiş iptali (Geri Al) (gereken: stok, fişler, sipariş, üretim, cari, muhasebe modüllerinden birinde silme)
+PASS YalnizUretim · doğrudan fis_iptal_toplu: yetkisiz → 42501: true
+PASS YalnizUretim · doğrudan fis_iptal_toplu sonrası ÜRT fişi iptal değil: false
+Muhasebe · teslim geri alma (fiş iptali): atama atama-mx… [data-teslim-geri-al]
+  ileti: "Üretim" için 4 adetlik teslim alma işlemi geri alındı — hammadde ve işçilik geri alındı · rezervasyon payları serbest bırakıldı
+ÖLÇÜLDÜ Muhasebe · teslim geri alma (fiş iptali) · etkiler: {"yeniFis":[],"iptalArti":1,"atamaFark":0,"iscilikNet":20,"iscilikSatir":0,"musteriFark":0}
+PASS Muhasebe · teslim geri alma (fiş iptali): B2 ret iletisi YOK: false
+PASS Muhasebe · teslim geri alma (fiş iptali): iptal edilen fiş: 1
+PASS Muhasebe · teslim geri alma (fiş iptali): işçilik |net fark|: 20
+PASS Muhasebe · teslim geri alma (fiş iptali): müşteri bakiyesi farkı: 0
+PASS Muhasebe · teslim geri alma (fiş iptali) · bütünlük: [0,0,0,0,0,0,0,0]
+ÖLÇÜLDÜ atamalar geri almadan sonra: ["atama-mxep/4/false","atama-mxep/2/false"]
+YalnizUretim · üretim teslimi 2 (dar yetki, işçilik): Teslim Al tıklandı
+  ileti: ÜRT-261208002 · 2 adetlik atama teslim alındı — bu kısım mamul stoğa eklendi
+ÖLÇÜLDÜ YalnizUretim · üretim teslimi 2 (dar yetki, işçilik) · etkiler: {"yeniFis":["Üretim"],"iptalArti":0,"atamaFark":0,"iscilikNet":-10,"iscilikSatir":1,"musteriFark":0}
+PASS YalnizUretim · üretim teslimi 2 (dar yetki, işçilik): B2 ret iletisi YOK: false
+PASS YalnizUretim · üretim teslimi 2 (dar yetki, işçilik): yeni fiş: ["Üretim"]
+PASS YalnizUretim · üretim teslimi 2 (dar yetki, işçilik): işçilik |net fark|: 10
+PASS YalnizUretim · üretim teslimi 2 (dar yetki, işçilik): müşteri bakiyesi farkı: 0
+PASS YalnizUretim · üretim teslimi 2 (dar yetki, işçilik) · bütünlük: [0,0,0,0,0,0,0,0]
+ÖLÇÜLDÜ personel cari (zc-usta) son: {"n":2,"net":-10}
+Satis · sevk 1 (siparişe bağlı satış): fiş eklenince kutular [40=10 41=6] toplam 16 çift → girildi 40=1, 41 çıkar (×): true → kutular [40=1] · ekranda toplam "1 çift" · sayaç "1 kalem"
+ÖLÇÜLDÜ Satis · sevk 1 (siparişe bağlı satış) · stok satırı / stok miktarı / cari satırı farkı: [1,-1,1]
+  ileti: Başka cihazdan güncellendi: Üretim, Stok, Cariler ‖ SAT-9001: 16 fişe eklendi (siparişe bağlı) ‖ Satış fişi kaydedildi — SF-261208001 · 1 kalem · 100 ₺
+ÖLÇÜLDÜ Satis · sevk 1 (siparişe bağlı satış) · yeni fiş / müşteri bakiyesi farkı: [["Satış"],100]
+PASS Satis · sevk 1 (siparişe bağlı satış): KABUL — tam bir Satış fişi: ["Satış"]
+PASS Satis · sevk 1 (siparişe bağlı satış) · bütünlük: [0,0,0,0,0,0,0,0]
+YalnizUretim · sevk 1 (siparişe bağlı satış, K2 yetkisi yok): fiş eklenince kutular [40=9 41=6] toplam 15 çift → girildi 40=1, 41 çıkar (×): true → kutular [40=1] · ekranda toplam "1 çift" · sayaç "1 kalem"
+ÖLÇÜLDÜ YalnizUretim · sevk 1 (siparişe bağlı satış, K2 yetkisi yok) · stok satırı / stok miktarı / cari satırı farkı: [1,-1,1]
+  ileti: Başka cihazdan güncellendi: Stok, Siparişler, Cariler ‖ SAT-9001: 15 fişe eklendi (siparişe bağlı) ‖ Satış fişi kaydedildi — SF-261208002 · 1 kalem · 100 ₺
+ÖLÇÜLDÜ YalnizUretim · sevk 1 (siparişe bağlı satış, K2 yetkisi yok) · yeni fiş / müşteri bakiyesi farkı: [["Satış"],100]
+PASS YalnizUretim · sevk 1 (siparişe bağlı satış, K2 yetkisi yok): KABUL — tam bir Satış fişi: ["Satış"]
+PASS YalnizUretim · sevk 1 (siparişe bağlı satış, K2 yetkisi yok) · bütünlük: [0,0,0,0,0,0,0,0]
+Satis · müşteri kartından Alış (iade): Alış fişi Kaydet (1 satır)
+ÖLÇÜLDÜ Satis · müşteri kartından Alış (iade) · stok satırı / stok miktarı / cari satırı farkı: [1,1,1]
+  ileti: 1 kalem eklendi ‖ Alış fişi kaydedildi — AF-261208001 · 1 kalem · 100 ₺
+ÖLÇÜLDÜ Satis · müşteri kartından Alış (iade) · yeni fiş / müşteri bakiyesi farkı: [["Alış"],-100]
+PASS Satis · müşteri kartından Alış (iade): KABUL — tam bir Alış fişi: ["Alış"]
+PASS Satis · müşteri kartından Alış (iade) · bütünlük: [0,0,0,0,0,0,0,0]
+Uretim · müşteri kartından Alış (iade): Alış fişi Kaydet (1 satır)
+ÖLÇÜLDÜ Uretim · müşteri kartından Alış (iade) · stok satırı / stok miktarı / cari satırı farkı: [1,1,1]
+  ileti: 1 kalem eklendi ‖ Alış fişi kaydedildi — AF-261208002 · 1 kalem · 100 ₺
+ÖLÇÜLDÜ Uretim · müşteri kartından Alış (iade) · yeni fiş / müşteri bakiyesi farkı: [["Alış"],-100]
+PASS Uretim · müşteri kartından Alış (iade): KABUL — tam bir Alış fişi: ["Alış"]
+PASS Uretim · müşteri kartından Alış (iade) · bütünlük: [0,0,0,0,0,0,0,0]
+Muhasebe · müşteri kartından Alış (iade): Alış fişi Kaydet (1 satır)
+ÖLÇÜLDÜ Muhasebe · müşteri kartından Alış (iade) · stok satırı / stok miktarı / cari satırı farkı: [1,1,1]
+  ileti: 1 kalem eklendi ‖ Alış fişi kaydedildi — AF-261208003 · 1 kalem · 100 ₺ Geri al
+ÖLÇÜLDÜ Muhasebe · müşteri kartından Alış (iade) · yeni fiş / müşteri bakiyesi farkı: [["Alış"],-100]
+PASS Muhasebe · müşteri kartından Alış (iade): KABUL — tam bir Alış fişi: ["Alış"]
+PASS Muhasebe · müşteri kartından Alış (iade) · bütünlük: [0,0,0,0,0,0,0,0]
+Stokcu · müşteri kartından Satış: Satış fişi Kaydet (1 satır)
+ÖLÇÜLDÜ Stokcu · müşteri kartından Satış · stok satırı / stok miktarı / cari satırı farkı: [1,-1,1]
+  ileti: 1 kalem eklendi ‖ Satış fişi kaydedildi — SF-261208003 · 1 kalem · 100 ₺
+ÖLÇÜLDÜ Stokcu · müşteri kartından Satış · yeni fiş / müşteri bakiyesi farkı: [["Satış"],100]
+PASS Stokcu · müşteri kartından Satış: KABUL — tam bir Satış fişi: ["Satış"]
+PASS Stokcu · müşteri kartından Satış · bütünlük: [0,0,0,0,0,0,0,0]
+YalnizUretim · müşteri kartından Satış: Satış fişi Kaydet (1 satır)
+ÖLÇÜLDÜ YalnizUretim · müşteri kartından Satış · stok satırı / stok miktarı / cari satırı farkı: [1,-1,1]
+  ileti: 1 kalem eklendi ‖ Satış fişi kaydedildi — SF-261208004 · 1 kalem · 100 ₺
+ÖLÇÜLDÜ YalnizUretim · müşteri kartından Satış · yeni fiş / müşteri bakiyesi farkı: [["Satış"],100]
+PASS YalnizUretim · müşteri kartından Satış: KABUL — tam bir Satış fişi: ["Satış"]
+PASS YalnizUretim · müşteri kartından Satış · bütünlük: [0,0,0,0,0,0,0,0]
+YalnizUretim · müşteri kartından Alış (iade): Alış fişi Kaydet (1 satır)
+ÖLÇÜLDÜ YalnizUretim · müşteri kartından Alış (iade) · stok satırı / stok miktarı / cari satırı farkı: [1,1,1]
+  ileti: 1 kalem eklendi ‖ Alış fişi kaydedildi — AF-261208004 · 1 kalem · 100 ₺
+ÖLÇÜLDÜ YalnizUretim · müşteri kartından Alış (iade) · yeni fiş / müşteri bakiyesi farkı: [["Alış"],-100]
+PASS YalnizUretim · müşteri kartından Alış (iade): KABUL — tam bir Alış fişi: ["Alış"]
+PASS YalnizUretim · müşteri kartından Alış (iade) · bütünlük: [0,0,0,0,0,0,0,0]
+Satis · müşteri kartından Satış: Satış fişi Kaydet (1 satır)
+ÖLÇÜLDÜ Satis · müşteri kartından Satış · stok satırı / stok miktarı / cari satırı farkı: [1,-1,1]
+  ileti: 1 kalem eklendi ‖ Satış fişi kaydedildi — SF-261208005 · 1 kalem · 100 ₺
+ÖLÇÜLDÜ Satis · müşteri kartından Satış · yeni fiş / müşteri bakiyesi farkı: [["Satış"],100]
+PASS Satis · müşteri kartından Satış: KABUL — tam bir Satış fişi: ["Satış"]
+PASS Satis · müşteri kartından Satış · bütünlük: [0,0,0,0,0,0,0,0]
+Muhasebe · sipariş kartından tahsilat 50: tutar 50, hesap kasa:K1, Kaydet
+  ileti: Başka cihazdan güncellendi: Stok, Cariler ‖ Tahsilat kaydedildi — TH-261208001 Geri al
+ÖLÇÜLDÜ Muhasebe · sipariş kartından tahsilat 50 · etkiler: {"yeniFis":["Tahsilat"],"iptalArti":0,"atamaFark":0,"iscilikNet":0,"iscilikSatir":0,"musteriFark":-50}
+PASS Muhasebe · sipariş kartından tahsilat 50: B2 ret iletisi YOK: false
+PASS Muhasebe · sipariş kartından tahsilat 50: yeni fiş: ["Tahsilat"]
+PASS Muhasebe · sipariş kartından tahsilat 50: müşteri bakiyesi farkı: -50
+PASS Muhasebe · sipariş kartından tahsilat 50 · bütünlük: [0,0,0,0,0,0,0,0]
+Satis · sipariş kartından tahsilat 50 (ölçüm: kas_yaz yetkisi yok): tutar 50, hesap kasa:K1, Kaydet
+  ileti: Başka cihazdan güncellendi: Cariler, Kasa / Banka ‖ Tahsilat kaydedilemedi — hiçbir değişiklik yapılmadı (Bu işlem için yetkiniz yok: kasa hareketi yazma (gereken: muhasebe, fişler, cari modüllerinden birinde kaydetme))
+ÖLÇÜLDÜ Satis · sipariş kartından tahsilat 50 (ölçüm: kas_yaz yetkisi yok) · etkiler: {"yeniFis":[],"iptalArti":0,"atamaFark":0,"iscilikNet":0,"iscilikSatir":0,"musteriFark":0}
+PASS Satis · sipariş kartından tahsilat 50 (ölçüm: kas_yaz yetkisi yok): B2 ret iletisi YOK: false
+PASS Satis · sipariş kartından tahsilat 50 (ölçüm: kas_yaz yetkisi yok) · bütünlük: [0,0,0,0,0,0,0,0]
+ÖLÇÜLDÜ son fiş listesi (tür): ["Sayım","Üretim","Satış","Satış","Alış","Alış","Alış","Satış","Satış","Alış","Satış","Tahsilat"]
+TOTAL 60 PASS 0 FAIL

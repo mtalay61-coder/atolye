@@ -1,6 +1,11 @@
 # B2 — Alış / Satış (iade) fişi yetki tablosu ve sunucu önerisi 186
 
 7 Aralık 2026 (ikinci tur aynı gün). **İnceleme belgesi; kurulmadı.** Canlı Supabase'e, main'e, yayına dokunulmadı.
+
+> **8 Aralık — güncel main üzerine taşındı ve 1.744.293 + 196 ile yerelde yeniden sınandı (§8).** SQL dosyaları değişmedi (§7 sha aynı).
+> Retlerde fiş / stok / cari değişikliği 0; meşru sevk, üretim teslimi (işçilikli), teslim geri alma ve 196 İşi Ver iptali çalışıyor.
+> **Açık bulgu (§8.6): sipariş tipi uyumsuz bağ (ör. Satış siparişine bağlı Alış) 186'da muaf sayılıyor — 186 bunu engellemiyor.**
+> Kurulum, birleştirme, yayın yapılmadı.
 Kurulum ayrı ve açık onay ister; 185 canlı geçiş sırasından bağımsızdır (§7).
 
 Kaynak bulgu: `test/inceleme/CLAUDE-DORT-KULLANICI-DOGRULAMA.md` §4 B2 — yalnız stok / sipariş / üretim
@@ -156,3 +161,114 @@ sorun olursa `186-…-geri-al.sql` (tetiği ve işlevi siler; veri değişmez).
 | `186-b2-fis-tur-yetkisi-salt-okur.sql` | `3e3a82c0634a3ac88d80f70e4dceeaf81765f805646442f47300134a27217b33` |
 
 185 canlı geçiş sırasından bağımsızdır; istemci sürümü gerektirmez. Ben canlıda SQL çalıştırmıyorum.
+
+## 8. Güncel main (1.744.293 + 196) üzerinde yeniden sınama — 8 Aralık
+
+**Taşıma.** #406'nın iki commit'i güncel `main` (2d9db9f, istemci 1.744.293) üzerine çakışmasız aktarıldı. SQL dosyaları değişmedi.
+
+**Yerel kopya** (canlıya hizalı; I3 canlı kabulünden önce kullanılan 198e kurulumu): şablon `pk247c180` + `test/inceleme/zincir-fikstur.sql`
+(SAT-9001 10 + 6 çift × 100 TRY, ZC Usta, Üretim işçiliği 5 ₺/çift) + `196-is-verme-iptal-uygula.sql` + kapı `min_istemci_surum = 1.744.293`;
+istemci `test/test.html` main'in kaynağından (1.744.293). Aynı şablondan iki kopya: 186 yok / 186 kurulu. Canlı değil; canlı gövde okunmadı.
+
+### 8.1 Sonuçlar (geçerli koşular)
+
+| Sınama | Ne | Sonuç | Dosya |
+|---|---|---|---|
+| `claude-b2-yetki-sunucu.js` (`B2_SURUM=1.744.293`) | §6'daki tüm sunucu denemeleri + **sipariş tipi × fiş türü** (§8.6) | **175 / 0** | `claude-b2-293-196-sunucu-sonuc.txt` |
+| `claude-b2-yetki-ekran.js` `B2_CANLI=1 ONERI=0` | 186 yok — ekran adımları (§8.2–8.4) | **60 / 0** | `claude-b2-293-196-ekran-once-sonuc.txt` |
+| `claude-b2-yetki-ekran.js` `B2_CANLI=1 ONERI=1` | 186 kurulu — aynı adımlar | **70 / 0** | `claude-b2-293-196-ekran-sonra-sonuc.txt` |
+| `claude-b2-dogrudan-iptal.js` | Düğmesiz doğrudan `fis_iptal_toplu` (§8.5) | **12 / 0** | `claude-b2-293-196-dogrudan-iptal-sonuc.txt` |
+| 186 salt okur | 186 kurulu ekran kopyasında | §6 ile aynı sınıflama | `claude-b2-293-196-salt-okur-sonra-sonuc.txt` |
+| 186 uygula ×2 / geri al ×2 / uygula | Aynı şablonun kopyasında | hatasız, yinelenebilir (tetik 1 → 0 → 1) | — |
+
+**Geçersiz koşular — ayrı tutuldu, sonuç sayılmaz** (`GECERSIZ-claude-b2-293-196-*.txt`, her birinin başında nedeni): iki ölçüm aracı
+hatası (geri alma düğmesi yanlış atamada / silme yetkisi olmayan hesapta arandı) ve ölçüt eklemek için yarıda durdurulan iki koşu.
+Ürün davranışından kaynaklanan bir hata yok; beklentiler değiştirilmedi.
+
+### 8.2 B2 öncesi / sonrası yetki farkları (ekran, aynı adımlar, aynı kopya)
+
+| Hesap (kaydetme modülleri) | İşlem | 186 yok | 186 kurulu |
+|---|---|---|---|
+| Satis (sipariş / üretim / stok) | Müşteri kartından bağımsız Alış (iade) | KABUL | **RET** |
+| Uretim (üretim / stok / sipariş) | Müşteri kartından bağımsız Alış (iade) | KABUL | **RET** |
+| Muhasebe (cari / muhasebe / fişler / sipariş) | Müşteri kartından bağımsız Alış (iade) | KABUL | KABUL |
+| Stokcu (stok) | Müşteri kartından bağımsız Satış | KABUL | **RET** |
+| YalnizUretim (üretim / stok) | Müşteri kartından bağımsız Satış | KABUL | **RET** |
+| YalnizUretim (üretim / stok) | Müşteri kartından bağımsız Alış (iade) | KABUL | **RET** |
+| Satis (sipariş) | Müşteri kartından bağımsız Satış | KABUL | KABUL |
+
+Sunucu düzeyi (beş profil × ürünsüz Alış / Satış / kasa ayaklı Tahsilat, sipariş bağı denemeleri) §6 ile aynı kararları verdi.
+
+### 8.3 Retlerde fiş, stok ve cari değişikliği
+
+186 kurulu koşuda reddedilen **beş** ekran işleminin her birinde, işlemden önce ve sonra veritabanından ölçüldü:
+yeni fiş **yok**; müşteri bakiyesi farkı **0**; tüm veritabanında stok satırı sayısı / stok miktar toplamı / cari satırı sayısı farkı **[0, 0, 0]**;
+bütünlük (fişsiz stok / cari / kasa, çift istek / stok / cari / kasa, eksi stok) **hepsi 0**. Ret iletisi gerekeni söylüyor ("yetkiniz yok:
+siparişe bağlı olmayan Alış / Satış fişi cari bakiyesi yazar (gereken: …)"). Sunucu düzeyinde ret kodu 42501 (hata kodu ölçüldü).
+
+### 8.4 Meşru akışlar (iki koşuda da aynı sonuç; hiçbirinde B2 ret iletisi yok)
+
+| Adım (hesap) | Ölçülen etki (186 yok = 186 kurulu) |
+|---|---|
+| İşi Ver 6 (Uretim) | atama +1, fiş yok |
+| **196 İşi Ver iptali** — teslimsiz 6 çift (YalnizUretim) | atama −1, fiş / işçilik / müşteri 0; "sunucuda tek işlemde yapıldı" |
+| İşi Ver 6 yeniden (YalnizUretim) | atama +1 |
+| **Üretim teslimi 4, işçilik 5 ₺/çift** (Uretim) | ÜRT fişi, işçilik 20 ₺ (personel carisi), müşteri 0 |
+| **Teslim geri alma** (Muhasebe, fiş silme yetkili) | ÜRT fişi iptal (+1), işçilik 20 ₺ geri, müşteri 0 |
+| **Üretim teslimi 2, dar yetki** (YalnizUretim) | ÜRT fişi, işçilik 10 ₺, müşteri 0 |
+| **Sevk 1, siparişe bağlı** (Satis; YalnizUretim) | her biri Satış fişi, müşteri +100, stok −1 |
+| Tahsilat 50, kasa ayaklı (Muhasebe) | Tahsilat fişi, müşteri −50 |
+| Tahsilat 50 (Satis — muhasebe / fişler / cari yok) | iki koşuda da `kas_yaz` reddi (B2 dışı, değişmedi) |
+
+### 8.5 Teslim geri alma — düğme ve doğrudan sunucu çağrısı (B2 dışı, mevcut kural)
+
+Teslim geri alma, üretim fişlerinin iptalidir (`fis_iptal_toplu`). Düğme fiş silme yetkisi olmayana çizilmez (`310-uretimkarti`, `094
+fisIptalYetkisi`, v1.744.44). Düğmenin gizlenmesi tek başına koruma sayılmadı; ayrıca ölçüldü (`claude-b2-dogrudan-iptal.js`, iki kopyada):
+
+- YalnizUretim (silme yok): kartta geri al düğmesi **0**. Gerçek JWT + `authenticated` rolüyle doğrudan `fis_iptal_toplu` → **42501**
+  "Bu işlem için yetkiniz yok: fiş iptali (Geri Al) (gereken: … silme)", **çağrı aşamasında** (`stk_yetki`). Ret hata koduyla
+  ölçüldü; ROLLBACK ile verinin değişmemesi ret sayılmadı. Fiş iptal değil.
+- Pozitif denetim: aynı çağrı Muhasebe (fişler silme) ile **KABUL**. Ardından `set constraints all immediate` ile ertelenmiş denetimler
+  çalıştırıldı ve geçti. İşlem içinde fiş `iptal = true` okundu, sonra ROLLBACK yapıldı. Yani çağrı çalışıyor; YalnizUretim reddi yetkiden.
+- 186 yok / kurulu: aynı sonuç. 186 bu yolu etkilemiyor; ekranda Muhasebe'nin geri alması iki koşuda da çalıştı (§8.4).
+
+### 8.6 AÇIK BULGU — sipariş tipi uyumsuz bağ muafiyet alıyor (186 bunu ENGELLEMİYOR)
+
+186'nın bağ muafiyeti (§4, 2. adım) siparişin **tipine** bakmıyor: var / İptal değil / aynı cari / o siparişin kalemi yetiyor. Ölçüm
+(sunucu, aynı carinin Alış siparişi ve Satış siparişi, `fis_kes` + ertelenmiş denetimler, ROLLBACK):
+
+| Eşleşme | Satis | Uretim | Muhasebe | Stokcu | YalnizUretim |
+|---|---|---|---|---|---|
+| Alış ↔ Alış siparişi + kalem (mal kabul) | KABUL | KABUL | KABUL | KABUL | KABUL |
+| Satış ↔ Satış siparişi + kalem (sevk) | KABUL | KABUL | KABUL | KABUL | KABUL |
+| **Alış ↔ SATIŞ siparişi + kalem** (siparişten iade) | KABUL | KABUL | KABUL | **KABUL** | **KABUL** |
+| **Satış ↔ ALIŞ siparişi + kalem** | KABUL | KABUL | KABUL | **KABUL** | **KABUL** |
+
+(186 yok ve 186 kurulu kopyada tablo aynı.)
+
+Ekranın "Siparişten seç" listesi yalnız fiş türüyle **aynı tipteki** açık siparişleri gösterir (`src/255-stokfisi.jsx` `s.tip === tip`).
+Kaynak okumasına göre tip uyumsuz bağ ekrandan kurulamaz; bu koşuda ekrandan denenmedi. Sunucuya doğrudan gönderilen yükle kurulabiliyor.
+
+Mevcut kuralla uyum değerlendirmesi:
+
+- **Alış ↔ Alış siparişi / Satış ↔ Satış siparişi:** kural "cari kartından **bağımsız** alış / iade"yi sınırlıyor, sevk ve teslimin kendi
+  cari yazmalarını korumayı istiyor. Siparişe bağlı mal kabul ve sevkin muaf olması kuralın lafzıyla **uyumlu**. Bilinmesi gereken:
+  yalnız stok yetkili hesap, Alış siparişine bağlı mal kabulde tedarikçi carisine yazabiliyor. Kural bunu açıkça yasaklamıyor; kabul edilip
+  edilmeyeceği kullanıcı kararıdır.
+- **Alış ↔ Satış siparişi:** fiilen müşteriden iade. K1'e göre ("Alış / iade fişini, ilgili fiş türüne açık yetkisi olan kullanıcı oluştursun")
+  muhasebe / fişler / cari ister. 186 bunu muaf sayıyor; **kuralla uyumsuz, açık.**
+- **Satış ↔ Alış siparişi:** sevk muafiyetinin amacı dışında; K2'ye göre sipariş / muhasebe / fişler / cari ister. Yalnız stok / üretim
+  yetkili hesapta **açık.**
+- 186'sız bugünkü durumda bu yolların hepsi herkese açık. 186 bağımsız Alış / Satış açığını daraltıyor ama bu iki tip uyumsuz yolu
+  **kapatmıyor**. Dar yetkili kullanıcılar açılmadan önce ele alınmalı.
+
+Olası düzeltme (**uygulanmadı; karar gerekir**): muafiyete "siparişin tipi = fişin türü" koşulu eklenir. Tip uyumsuz bağ muafiyet getirmez
+ve karar tür yetkisine düşer (§4, 3. adım). Bu, `186-…-uygula.sql` gövdesini değiştirir: yeni sha, sunucu + ekran sınamaları yeniden.
+
+### 8.7 Bu turda yapılmayanlar / sınırlar
+
+- Canlı kurulum, birleştirme, yayın yapılmadı. Canlıda SQL çalıştırılmadı.
+- Depo › Sevkiyat'ta siparişe bağlanamayan koli → bağımsız Satış (§4 davranış değişikliği) bu turda ekrandan yeniden denenmedi.
+- Yalnız stok yetkili hesabın Alış siparişine bağlı mal kabulü ekrandan denenmedi; yalnız sunucu düzeyinde ölçüldü (§8.6).
+- Yerel kopya canlı verinin kopyası değil; canlıdaki kullanıcı / yetki dağılımını kurulumdan önce `186-…-salt-okur.sql` gösterir.
+

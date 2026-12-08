@@ -1,0 +1,19 @@
+GEÇERSİZ KOŞU — YARIDA DURDURULDU (8 Aralık). Ret adımlarına stok / cari farkı = 0 ölçütü eklenmek üzere durduruldu (pkill); son FAIL / BLOCKED durdurmanın sonucu.
+──────── (aşağısı koşunun kendi çıktısı, değiştirilmedi) ────────
+PASS 186 tetiği yok: 0
+Planlama · plan 6: 2 beden kutusu dolduruldu (6/0), Onayla
+ÖLÇÜLDÜ istemci / kapı / 196: ["","1.744.293",true]
+Uretim · İşi Ver 6: İşi Ver tıklandı
+  ileti: 6 adet (40:6) ZC Usta'a verildi
+ÖLÇÜLDÜ Uretim · İşi Ver 6 · etkiler: {"yeniFis":[],"iptalArti":0,"atamaFark":1,"iscilikNet":0,"iscilikSatir":0,"musteriFark":0}
+PASS Uretim · İşi Ver 6: B2 ret iletisi YOK: false
+PASS Uretim · İşi Ver 6: yeni fiş: []
+PASS Uretim · İşi Ver 6: atama sayısı farkı: 1
+PASS Uretim · İşi Ver 6: işçilik |net fark|: 0
+PASS Uretim · İşi Ver 6: müşteri bakiyesi farkı: 0
+PASS Uretim · İşi Ver 6 · bütünlük: [0,0,0,0,0,0,0,0]
+BLOCKED page.waitForTimeout: Target page, context or browser has been closed
+    at isVermeIptal (<gecici>/b2m/test/inceleme/claude-b2-yetki-ekran.js:58:37)
+    at async korunan (<gecici>/b2m/test/inceleme/claude-b2-yetki-ekran.js:38:25)
+    at async <gecici>/b2m/test/inceleme/claude-b2-yetki-ekran.js:135:3
+TOTAL 7 PASS 1 FAIL

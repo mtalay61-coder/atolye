@@ -1,0 +1,18 @@
+    bolum    |  kullanici   |      kaydetme_moduller       | bugun_alis_satis | oneri_sonra_alis | oneri_sonra_satis |              etki              
+-------------+--------------+------------------------------+------------------+------------------+-------------------+--------------------------------
+ 1-kullanici | Muhasebe     | cari,fisler,muhasebe,siparis | t                | t                | t                 | 
+ 1-kullanici | Planlama     | siparis,stok,uretim          | t                | f                | t                 | Alış kaybeder
+ 1-kullanici | Satis        | siparis,stok,uretim          | t                | f                | t                 | Alış kaybeder
+ 1-kullanici | Stokcu       | stok                         | t                | f                | f                 | Alış kaybeder · Satış kaybeder
+ 1-kullanici | Uretim       | siparis,stok,uretim          | t                | f                | t                 | Alış kaybeder
+ 1-kullanici | YalnizUretim | stok,uretim                  | t                | f                | f                 | Alış kaybeder · Satış kaybeder
+(6 rows)
+
+    bolum     |  tur  | bag_sinifi  |  kullanici   | fis_sayisi |    ilk     |    son     |    oneri_sonra    
+--------------+-------+-------------+--------------+------------+------------+------------+-------------------
+ 2-son-90-gun | Alış  | bağsız      | Muhasebe     |          1 | 2026-12-08 | 2026-12-08 | yetkisi yetiyor
+ 2-son-90-gun | Satış | bağsız      | Satis        |          1 | 2026-12-08 | 2026-12-08 | yetkisi yetiyor
+ 2-son-90-gun | Satış | geçerli bağ | Satis        |          1 | 2026-12-08 | 2026-12-08 | muaf — etkilenmez
+ 2-son-90-gun | Satış | geçerli bağ | YalnizUretim |          1 | 2026-12-08 | 2026-12-08 | muaf — etkilenmez
+(4 rows)
+

@@ -9,6 +9,9 @@ const modules = ["stok", "siparis", "uretim", "cari", "muhasebe", "fisler", "pla
 const izin = (n) => ({ Muhasebe: ["cari", "muhasebe", "fisler", "siparis"], Uretim: ["uretim", "stok", "siparis"], Stokcu: ["stok"], YalnizUretim: ["uretim", "stok"] })[n] || ["siparis", "uretim", "stok"];
 const users = ["Satis", "Uretim", "Muhasebe", "Stokcu", "YalnizUretim"].map((n, i) => ({ id: "codex-u" + i, ad: n, kullaniciAdi: n, eposta: n.toLowerCase() + "@atolye.local", rol: "Kullanıcı",
   yetkiler: Object.fromEntries(modules.map((m) => [m, { goruntuleme: true, duzenleme: izin(n).includes(m), kaydetme: izin(n).includes(m), silme: false }])) }));
+// İstemci sürümü (başlık + yük): varsayılan ilk turun 1.744.265'i; canlıya hizalı koşuda (kapı 1.744.293) B2_SURUM=1.744.293 verilir —
+// kapının altındaki sürüm fis_kes'te yetkiden önce reddedilir ve sınama anlamını yitirir.
+const SURUM = process.env.B2_SURUM || "1.744.265";
 let pass = 0, fail = 0;
 const check = (ad, got, want) => { const ok = JSON.stringify(got) === JSON.stringify(want); ok ? pass++ : fail++; console.log(`${ok ? "PASS" : "FAIL"} ${ad}: ${JSON.stringify(got)}${ok ? "" : ` expected ${JSON.stringify(want)}`}`); };
 const yukler = {
@@ -28,9 +31,9 @@ async function dene(db, oneri) {
   for (const u of users) for (const [tur, yap] of Object.entries(yukler)) {
     await c.query("begin"); let sonuc;
     try {
-      await c.query("select set_config('request.jwt.claims',$1,true), set_config('request.headers',$2,true)", [JSON.stringify({ role: "authenticated", email: u.eposta, sub: "00000000-0000-0000-0000-00000000000" + users.indexOf(u) }), JSON.stringify({ "x-atolye-surum": "1.744.265" })]);
+      await c.query("select set_config('request.jwt.claims',$1,true), set_config('request.headers',$2,true)", [JSON.stringify({ role: "authenticated", email: u.eposta, sub: "00000000-0000-0000-0000-00000000000" + users.indexOf(u) }), JSON.stringify({ "x-atolye-surum": SURUM })]);
       await c.query("set local role authenticated");
-      await c.query("select public.fis_kes($1::jsonb)", [JSON.stringify({ ...yap(), istemci: { surum: "1.744.265" } })]);
+      await c.query("select public.fis_kes($1::jsonb)", [JSON.stringify({ ...yap(), istemci: { surum: SURUM } })]);
       await c.query("set constraints all immediate"); sonuc = "KABUL";
     } catch (e) { sonuc = `RET ${e.code} ${e.message.slice(0, 150)}`; }
     finally { await c.query("rollback"); }
@@ -68,15 +71,50 @@ const HAZIRLIK = `insert into public.siparisler (id, siparis_no, tip, cari_id, t
 insert into public.siparis_kalemleri (id, siparis_id, urun_id, urun_ad, renk, beden, miktar, karsilanan, sira) values
   ('kl-b2-diger', 'sp-b2-diger', 'inc-bot', 'İnceleme Bot', '1054 - Siyah/Vizon Yılan', '40', 5, 0, 1),
   ('kl-b2-iptal', 'sp-b2-iptal', 'inc-bot', 'İnceleme Bot', '1054 - Siyah/Vizon Yılan', '40', 5, 0, 1);`;
+// SİPARİŞ TİPİ × FİŞ TÜRÜ (8 Aralık, kullanıcı: "siparişe bağlı Alış'ın yalnız stok yetkili kullanıcıya açık olması mevcut kuralla uyumu
+// açıkça değerlendirilsin"). 186 bağ muafiyeti siparişin TİPİNE bakmaz. Ekran (255 "Siparişten seç") yalnız fiş türüyle AYNI tipteki açık
+// siparişleri listeler; tip uyumsuz bağ yalnız doğrudan API ile kurulabilir. Aynı carinin (inc-musteri) Alış siparişi sp-b2-alis açılır.
+// Beklenen yalnız meşru eşleşmeler için (Alış ↔ Alış siparişi = mal kabul, Satış ↔ Satış siparişi = sevk: 186'da herkes KABUL);
+// tip uyumsuz eşleşmeler ÖLÇÜLÜR, beklenti yazılmaz (kural kullanıcı kararı).
+const TIP_HAZIRLIK = `insert into public.siparisler (id, siparis_no, tip, cari_id, tarih, durum) values ('sp-b2-alis', 'B2-ALIS', 'Alış', 'inc-musteri', '2026-12-08', 'Bekliyor');
+insert into public.siparis_kalemleri (id, siparis_id, urun_id, urun_ad, renk, beden, miktar, karsilanan, sira) values
+  ('kl-b2-alis', 'sp-b2-alis', 'inc-bot', 'İnceleme Bot', '1054 - Siyah/Vizon Yılan', '40', 5, 0, 1);`;
+const TIP = [
+  // [ad, fiş türü, yük ayarı, meşru mu]
+  ["Alış ↔ Alış siparişi sp-b2-alis + kalem (mal kabul)", "Alış", { baslik: "sp-b2-alis", stok: ["sp-b2-alis", "kl-b2-alis"] }, true],
+  ["Satış ↔ Satış siparişi sp-inc-1 + kalem (sevk)", "Satış", { baslik: "sp-inc-1", stok: ["sp-inc-1", "kl-inc-40"] }, true],
+  ["Alış ↔ SATIŞ siparişi sp-inc-1 + kalem (tip uyumsuz: siparişten iade)", "Alış", { baslik: "sp-inc-1", stok: ["sp-inc-1", "kl-inc-40"] }, false],
+  ["Satış ↔ ALIŞ siparişi sp-b2-alis + kalem (tip uyumsuz)", "Satış", { baslik: "sp-b2-alis", stok: ["sp-b2-alis", "kl-b2-alis"] }, false],
+];
+const TIP_OZET = [];
+async function tipDene(db, oneri) {
+  const c = new Client({ host: "127.0.0.1", database: db, user: "postgres" }); await c.connect();
+  for (const u of users) for (const [ad, tur, ayar, mesru] of TIP) {
+    await c.query("begin"); let sonuc;
+    try {
+      await c.query(TIP_HAZIRLIK);
+      await c.query("select set_config('request.jwt.claims',$1,true), set_config('request.headers',$2,true)", [JSON.stringify({ role: "authenticated", email: u.eposta, sub: "00000000-0000-0000-0000-00000000000" + users.indexOf(u) }), JSON.stringify({ "x-atolye-surum": SURUM })]);
+      await c.query("set local role authenticated");
+      await c.query("select public.fis_kes($1::jsonb)", [JSON.stringify({ ...bagli(tur, ayar), istemci: { surum: SURUM } })]);
+      await c.query("set constraints all immediate"); sonuc = "KABUL";
+    } catch (e) { sonuc = `RET ${e.code} ${e.message.slice(0, 200)}`; }
+    finally { await c.query("rollback"); }
+    console.log(`  ${oneri ? "186 kurulu" : "bugün"} · ${u.ad} (${izin(u.ad).join("/")}) · ${ad} → ${sonuc}`);
+    TIP_OZET.push([oneri ? "186" : "bugün", u.ad, ad, sonuc.slice(0, 9)]);
+    if (mesru) check(`${oneri ? "186" : "bugün"} · ${u.ad} · ${ad}: meşru bağ KABUL`, sonuc, "KABUL");
+    else console.log(`ÖLÇÜLDÜ ${oneri ? "186" : "bugün"} · ${u.ad} · ${ad}: ${sonuc.slice(0, 9)}`);
+  }
+  await c.end();
+}
 async function bagDene(db, oneri) {
   const c = new Client({ host: "127.0.0.1", database: db, user: "postgres" }); await c.connect();
   for (const u of users) for (const [ad, tur, ayar, gercek] of BAG) {
     await c.query("begin"); let sonuc;
     try {
       await c.query(HAZIRLIK);
-      await c.query("select set_config('request.jwt.claims',$1,true), set_config('request.headers',$2,true)", [JSON.stringify({ role: "authenticated", email: u.eposta, sub: "00000000-0000-0000-0000-00000000000" + users.indexOf(u) }), JSON.stringify({ "x-atolye-surum": "1.744.265" })]);
+      await c.query("select set_config('request.jwt.claims',$1,true), set_config('request.headers',$2,true)", [JSON.stringify({ role: "authenticated", email: u.eposta, sub: "00000000-0000-0000-0000-00000000000" + users.indexOf(u) }), JSON.stringify({ "x-atolye-surum": SURUM })]);
       await c.query("set local role authenticated");
-      await c.query("select public.fis_kes($1::jsonb)", [JSON.stringify({ ...bagli(tur, ayar), istemci: { surum: "1.744.265" } })]);
+      await c.query("select public.fis_kes($1::jsonb)", [JSON.stringify({ ...bagli(tur, ayar), istemci: { surum: SURUM } })]);
       await c.query("set constraints all immediate"); sonuc = "KABUL";
     } catch (e) { sonuc = `RET ${e.code} ${e.message.slice(0, 220)}`; }
     finally { await c.query("rollback"); }
@@ -94,7 +132,7 @@ async function bagDene(db, oneri) {
   for (const u of users.filter((x) => ["Stokcu", "YalnizUretim"].includes(x.ad))) {
     await c.query("begin"); let sonuc;
     try {
-      await c.query("select set_config('request.jwt.claims',$1,true), set_config('request.headers',$2,true)", [JSON.stringify({ role: "authenticated", email: u.eposta, sub: "x" }), JSON.stringify({ "x-atolye-surum": "1.744.265" })]);
+      await c.query("select set_config('request.jwt.claims',$1,true), set_config('request.headers',$2,true)", [JSON.stringify({ role: "authenticated", email: u.eposta, sub: "x" }), JSON.stringify({ "x-atolye-surum": SURUM })]);
       await c.query("set local role authenticated");
       await c.query("select public.car_yaz($1::jsonb)", [JSON.stringify({ satirlar: [{ id: "b2-car-" + Math.random(), cari_id: "inc-musteri", tarih: "2026-12-07", yon: "Alacak", tutar: 10, para_birimi: "TRY", defter: "Genel", aciklama: "B2 doğrudan" }] })]);
       sonuc = "KABUL";
@@ -114,7 +152,7 @@ async function bagDene(db, oneri) {
       await c.query(HAZIRLIK);
       await c.query("select set_config('fis.kapi','acik',true)");
       await c.query("insert into public.stk_fis (id, tur, cari_id, siparis_id, istek, tarih) values ('b2-dogrudan', $1, 'inc-musteri', $2, 'b2-d-' || random(), now())", [tur, sid]);
-      await c.query("select set_config('request.jwt.claims',$1,true), set_config('request.headers',$2,true), set_config('fis.aktif','b2-dogrudan',true)", [JSON.stringify({ role: "authenticated", email: u.eposta }), JSON.stringify({ "x-atolye-surum": "1.744.265" })]);
+      await c.query("select set_config('request.jwt.claims',$1,true), set_config('request.headers',$2,true), set_config('fis.aktif','b2-dogrudan',true)", [JSON.stringify({ role: "authenticated", email: u.eposta }), JSON.stringify({ "x-atolye-surum": SURUM })]);
       await c.query("insert into public.car_hareket (id, cari_id, tarih, yon, tutar) values ('b2-d-car', 'inc-musteri', '2026-12-07', 'Borç', 10)");
       sonuc = "KABUL";
     } catch (e) { sonuc = `RET ${e.code} ${e.message.slice(0, 220)}`; }
@@ -127,5 +165,7 @@ async function bagDene(db, oneri) {
   }
   await c.end();
 }
-(async () => { await dene(process.env.B2_ONCE_DB, false); await dene(process.env.B2_DB, true); await bagDene(process.env.B2_ONCE_DB, false); await bagDene(process.env.B2_DB, true); })()
+(async () => { await dene(process.env.B2_ONCE_DB, false); await dene(process.env.B2_DB, true); await bagDene(process.env.B2_ONCE_DB, false); await bagDene(process.env.B2_DB, true);
+  await tipDene(process.env.B2_ONCE_DB, false); await tipDene(process.env.B2_DB, true);
+  console.log("ÖZET sipariş tipi × fiş türü (koşu · kullanıcı · eşleşme → sonuç):"); for (const r of TIP_OZET) console.log(`  ${r.join(" · ")}`); })()
   .catch((e) => { fail++; console.log(`BLOCKED ${e.stack}`); }).finally(() => { console.log(`TOTAL ${pass} PASS ${fail} FAIL`); process.exitCode = fail ? 1 : 0; });
