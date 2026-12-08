@@ -145,7 +145,17 @@ kanıtlamaz — güvence uygulamaların kapalı tutulmasıdır.
 
 | Cihaz (198c kimliği / tarif, maskeli) | Kullanıcı | 198c son sürüm | Ekran: Profil sürümü | Kayıt Durumu bekleyen / inceleme | Gerçek işlem yapılmadı | Karar |
 |---|---|---|---|---|---|---|
-| (doldurulacak) | | | | | | kullanılacak / devre dışı |
+| C1 · Chrome · tablet | K-A | 1.744.283 (son 2026-12-07 19:37) | (bekliyor) | (bekliyor) | (bekliyor) | (bekliyor) |
+| C2 · Chrome · bilgisayar | K-A | 1.744.186 (son 2026-12-07 15:18) | (bekliyor) | (bekliyor) | (bekliyor) | (bekliyor) |
+| C3 · Chrome · bilgisayar | K-B | 1.744.186 (son 2026-12-07 15:21) | (bekliyor) | (bekliyor) | (bekliyor) | (bekliyor) |
+| C4 · Edge · bilgisayar | K-A | 1.744.110 (son 2026-12-02 22:22) | (bekliyor) | (bekliyor) | (bekliyor) | (bekliyor) |
+| C5 · Safari · telefon | K-B | 1.744.118 (son 2026-12-04 09:43) | (bekliyor) | (bekliyor) | (bekliyor) | (bekliyor) |
+
+**198c canlı sonucu (8 Aralık; kullanıcı çalıştırdı; cihaz kimlikleri C1–C5, kullanıcılar K-A / K-B diye maskelendi):** pencere 30 gün,
+5 cihaz, 5'i EŞİK ALTI, uygun 0. Beklenen: 293'ü çalıştıran hiçbir cihaz henüz günlüğe yazmadı (en son kayıt C1'in 2026-12-07 19:37'si =
+198a satır 17; kontrol açılışlarının günlük izi YOK — ya henüz açılmadı ya kayıtlı oturumla açıldı). Kimliksiz 415 kayıt (son 2026-11-11,
+cihaz kimliği öncesi; sürüm yok) — 30 günlük pencerede, eski. Kapı 1.744.283; 38 tablo kapılı; `site_talepleri` kapısız (insert /
+update / delete) — kapı 293 bu tabloyu KAPSAMAZ. Başlıksız yazma 0. SAT-1013 bu projede yok (önceki sonuçlarla aynı).
 
 **Kapı 293 önkoşulu:** kullanılacak her cihaz satırında ekran sürümü 1.744.293 ve 0 / 0; kullanılmayacak her EŞİK ALTI cihaz için
 kullanıcının "devre dışı" kararı. Kimliksiz satırlar ayrıca konuşulur.
