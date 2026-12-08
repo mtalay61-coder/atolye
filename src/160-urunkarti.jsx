@@ -2925,10 +2925,12 @@ function ProductMatrixCard({
                 const sb = (receteSablonlari || []).find((x) => x.id === sablonSecim);
                 if (!sb) return;
                 const { eklenecekler, atlanan, ekAlanlar, iscilikSayisi, bedenEksikler, bosEslesmeler, gecmisSayisi, bedenGecmisSayisi } = sablonuUruneUygula(sb, product, { tumUrunler });
-                if (eklenecekler.length === 0 && !iscilikSayisi) { (showToast || (() => {}))(atlanan > 0 ? "Şablondaki malzemelerin hepsi zaten reçetede" : "Şablon boş"); return; }
+                // Yalnız hammaddesiz proses ya da bekleyen liste gelse de yazılır (v1.744.303): ikisi de `ekAlanlar`da.
+                if (eklenecekler.length === 0 && Object.keys(ekAlanlar).length === 0) { (showToast || (() => {}))(atlanan > 0 ? "Şablondaki malzemelerin hepsi zaten reçetede" : "Şablon boş"); return; }
+                const yeniBekleyen = ((ekAlanlar.receteEslesmeBekleyen || []).length) - ((product.receteEslesmeBekleyen || []).length);
                 // Reçete + işçilik TEK yazımda (iki ayrı yazım, ikincisi birincinin üstüne eski listeyle yazardı).
                 onReceteGrubuGuncelle(product.id, [], eklenecekler, ekAlanlar);
-                (showToast || (() => {}))(`"${sb.ad}" şablonundan ${eklenecekler.length} satır eklendi${atlanan > 0 ? ` · ${atlanan} zaten vardı` : ""}${iscilikSayisi ? ` · ${iscilikSayisi} işçilik/ara proses ücreti` : ""}${bedenEksikler.length ? ` · ${bedenEksikler.length} boy/beden karşılığı BOŞ (turuncu "eşleştir…"): ${bedenEksikler.join(", ")}` : ""}${bedenGecmisSayisi ? ` · ${bedenGecmisSayisi} boy geçmişten (kırmızı) — kontrol edin` : ""}${gecmisSayisi ? ` · ${gecmisSayisi} renk geçmişten (kırmızı) — kontrol edin` : ""}${bosEslesmeler.length ? ` · ${bosEslesmeler.length} renk eşleşmesi BOŞ (turuncu "eşleştir…")` : ""}`);
+                (showToast || (() => {}))(`"${sb.ad}" şablonundan ${eklenecekler.length} satır eklendi${atlanan > 0 ? ` · ${atlanan} zaten vardı` : ""}${iscilikSayisi ? ` · ${iscilikSayisi} işçilik/ara proses ücreti` : ""}${bedenEksikler.length ? ` · ${bedenEksikler.length} boy/beden karşılığı BOŞ (turuncu "eşleştir…"): ${bedenEksikler.join(", ")}` : ""}${bedenGecmisSayisi ? ` · ${bedenGecmisSayisi} boy geçmişten (kırmızı) — kontrol edin` : ""}${gecmisSayisi ? ` · ${gecmisSayisi} renk geçmişten (kırmızı) — kontrol edin` : ""}${bosEslesmeler.length ? ` · ${bosEslesmeler.length} renk eşleşmesi BOŞ (turuncu "eşleştir…")` : ""}${ekAlanlar.receteEkProsesler ? " · hammaddesiz proses eklendi" : ""}${yeniBekleyen > 0 ? ` · ${yeniBekleyen} malzeme HİÇBİR renkte eşleşmedi — reçetenin üstündeki turuncu listeye bakın` : ""}`);
               }}
               style={{ padding: "5px 12px", fontSize: 12 }}>
               {(product.recete || []).length === 0 ? "Şablondan reçete oluştur" : "Şablondan reçeteye ekle"}
@@ -2979,7 +2981,7 @@ function ProductMatrixCard({
                     const kaynak = kaynaklar.find((u) => u.id === kopyaKaynak);
                     if (!kaynak) return;
                     const k = stoktanReceteKopyala(kaynak, product, tumUrunler);
-                    if (k.eklenecekler.length === 0 && !k.iscilikSayisi) { (showToast || (() => {}))(k.atlanan ? "Kaynağın reçetesi zaten bu üründe" : "Kopyalanacak satır yok"); return; }
+                    if (k.eklenecekler.length === 0 && Object.keys(k.ekAlanlar).length === 0) { (showToast || (() => {}))(k.atlanan ? "Kaynağın reçetesi zaten bu üründe" : "Kopyalanacak satır yok"); return; }
                     onReceteGrubuGuncelle(product.id, [], k.eklenecekler, k.ekAlanlar);
                     (showToast || (() => {}))(`"${kaynak.ad}" reçetesinden ${k.eklenecekler.length} satır kopyalandı`
                       + (k.ayniRenkSayisi ? ` · ${k.ayniRenkSayisi} renk aynen` : "")
@@ -2988,7 +2990,9 @@ function ProductMatrixCard({
                       + (k.gecmisSayisi ? ` · ${k.gecmisSayisi} renk geçmişten (kırmızı) — kontrol edin` : "")
                       + (k.bosGruplar.length ? ` · ${k.bosGruplar.length} eşleşme BOŞ (turuncu "eşleştir…")` : "")
                       + (k.bedenGecmisSayisi ? ` · ${k.bedenGecmisSayisi} boy geçmişten (kırmızı) — kontrol edin` : "")
-                      + (k.bedenEksikler.length ? ` · ${k.bedenEksikler.length} boy/beden karşılığı BOŞ (turuncu "eşleştir…"): ${k.bedenEksikler.join(", ")}` : ""));
+                      + (k.bedenEksikler.length ? ` · ${k.bedenEksikler.length} boy/beden karşılığı BOŞ (turuncu "eşleştir…"): ${k.bedenEksikler.join(", ")}` : "")
+                      + (k.ekProsesSayisi ? ` · ${k.ekProsesSayisi} hammaddesiz proses` : "")
+                      + (k.eslesmeBekleyen.length ? ` · ${k.eslesmeBekleyen.length} malzeme HİÇBİR renkte eşleşmedi (${k.eslesmeBekleyen.map((b) => b.hammaddeAd).join(", ")}) — reçetenin üstündeki turuncu listeye bakın` : ""));
                     setKopyaKaynak("");
                   }}>
                   Reçeteyi çek
@@ -2998,6 +3002,37 @@ function ProductMatrixCard({
           })()}
           </div>
           )}
+          {(() => {
+            // HİÇBİR RENKTE EŞLEŞMEYEN MALZEME (v1.744.303 — 055 `receteEslesmeBekleyenleri`). Kopya / şablondan gelen ama bu ürünün hiçbir
+            // renginde rengi bulunamayan hammaddenin kartı yok; eskiden sessizce kayboluyordu. Burada turuncu listede durur ve onayı durdurur.
+            // "Reçeteye Ekle" ile o proseste eklenince kendiliğinden düşer; bilerek kullanılmayacaksa "Listeden çıkar".
+            const bekleyen = receteEslesmeBekleyenleri(product);
+            if (bekleyen.length === 0) return null;
+            const cikar = (b) => onUrunGuncelle && onUrunGuncelle(product.id, { receteEslesmeBekleyen: receteEslesmeBekleyenleri(product)
+              .filter((x) => !(x.hammaddeUrunId === b.hammaddeUrunId && (x.proses || "") === (b.proses || "") && (x.aciklama || "") === (b.aciklama || ""))) });
+            return (
+              <div data-recete-eslesme-bekleyen={bekleyen.length} style={{ margin: "8px 0", padding: "8px 12px", border: "1px solid #B85C2E", borderRadius: "var(--erp-r-md)",
+                background: "var(--erp-orange-bg)", fontSize: 12 }}>
+                <div style={{ fontWeight: 700, marginBottom: 4 }}>Hiçbir renkte eşleşmeyen malzeme ({bekleyen.length}) — reçete onaylanamaz</div>
+                <div style={{ color: "var(--erp-text-2)", marginBottom: 6 }}>
+                  Kopya / şablondan geldi ama bu ürünün renklerine uyan hammadde rengi bulunamadı, satır açılmadı. "Reçeteye Ekle" ile ekleyin
+                  (eklenince buradan kendiliğinden düşer); bu üründe kullanılmayacaksa listeden çıkarın.
+                </div>
+                {bekleyen.map((b) => (
+                  <div key={`${b.hammaddeUrunId}|${b.proses}|${b.aciklama}`} data-recete-eslesme-bekleyen-madde={b.hammaddeAd}
+                    style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", padding: "2px 0" }}>
+                    <span style={{ fontWeight: 600 }}>{b.hammaddeAd}</span>
+                    <span style={{ color: "var(--erp-text-2)" }}>{b.proses || "proses yok"}{b.aciklama ? ` · ${b.aciklama}` : ""}{b.miktar ? ` · kaynakta ${b.miktar}` : ""}{b.kaynak ? ` · ${b.kaynak}` : ""}</span>
+                    {onUrunGuncelle && (
+                      <SilOnayButonu boyut={12} baslikNormal={`${b.hammaddeAd}: listeden çıkar (bu üründe kullanılmayacak)`}
+                        baslikOnay={`${b.hammaddeAd} listeden çıkarılacak — reçeteye eklenmeyecek. Tekrar dokunun`}
+                        onConfirm={() => cikar(b)} />
+                    )}
+                  </div>
+                ))}
+              </div>
+            );
+          })()}
           {(() => {
             // OTOMATİK EŞLEŞTİR (v1.566.0): boş kalmış renk eşleşmelerinden ÇÖZÜLEBİLENLER (aynı ad, sabit/Standart,
             // geçmiş → kırmızı) tek dokunuşla doldurulur. Yeni renk eklenince bu zaten kendiliğinden oluyor (v1.564);

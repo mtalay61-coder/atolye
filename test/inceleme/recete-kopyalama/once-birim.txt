@@ -1,0 +1,63 @@
+# ÖNCE — test/birim-recete-kopyalama.js, düzeltmesiz origin/main 6567457 kodu ile (yeni işlev yoksa boş liste sayılır), 8 Aralık · 8 ✓ / 24 ✗
+1 · Yeni renk: aynı hammaddenin ayrı kullanımları
+  ✗ üç Toka kullanımı da yeni renge geçer (miktar 1, 2, 3)
+    beklenen: [1,2,3] · çıkan: [1]
+  ✗ üçü ayrı kart (kendi eklemeId'leri)
+    beklenen: ["e2","e3","e4"] · çıkan: ["e2"]
+  ✓ renk renk ayrı girilmiş tek kullanım → yeni renkte tek Toka
+  ✓ yeni renkte elle girilmiş Toka varsa ikincisi açılmaz
+  ✗ otomatik eşleştir şeridi: üç Toka kartı da Lacivert'e
+    beklenen: [1,2,3] · çıkan: [1]
+2 · Başka stoktan çek: hedefte zaten olan satır birebir sayılır
+  ✗ hedefte 1 Toka (1) varken yalnız o atlanır, 2 ve 3 gelir
+    beklenen: [2,3] · çıkan: []
+  ✗ atlanan sayısı 1
+    beklenen: 1 · çıkan: 3
+  ✓ aynı renkler: kaynak satırların hepsi gelir
+  ✓ aynı kaynaktan ikinci kez çekmek çift satır açmaz
+3 · Hammaddesiz prosesler
+  ✗ stoktan çekme: hedeftekiler kalır, kaynaktakiler eklenir
+    beklenen: ["Boya","Saya Hazırlık"] · çıkan: undefined
+  ✓ zaten olan proses tekrar eklenmez (alan hiç yazılmaz)
+  ✗ şablon işçiliği hammaddesiz prosesleri taşır
+    beklenen: ["Saya Hazırlık"] · çıkan: undefined
+  ✗ şablon uygulama: hammaddesiz proses eklenir
+    beklenen: ["Boya","Saya Hazırlık"] · çıkan: undefined
+4 · Hiçbir renkte eşleşmeyen hammadde sessizce kaybolmaz
+  ✗ eşleşen satırlar gelir (Deri ×2, Toka ×3, Jut)
+    beklenen: ["Deri|Astar|1","Deri|Yüz|2","Jut||0.2","Toka||1","Toka||2","Toka||3"] · çıkan: ["Deri|Astar|1","Deri|Yüz|2","Jut||0.2","Toka||1"]
+  ✗ eşleşmeyenler reçetede bekleyen olarak kalır
+    beklenen: ["Etiket|Saya","Taban|Montaj","İplik|Saya"] · çıkan: []
+  ✗ onay durur: her bekleyen hammadde eksik listesinde
+    beklenen: 3 · çıkan: 0
+  ✗ bekleyen listesi
+    beklenen: ["Etiket","Taban","İplik"] · çıkan: []
+  ✗ eklenen hammadde bekleyenden düşer
+    beklenen: ["Etiket","Taban"] · çıkan: []
+  ✗ yeniden çekmede aynı madde iki kez yazılmaz
+    beklenen: 3 · çıkan: 0
+  ✗ 2 → 5 renk: her renkte üç Toka
+    beklenen: [3,3,3,3,3] · çıkan: [3,3,1,1,1]
+  ✗ 2 → 5 renk: Toka için onay engeli yok
+    beklenen: [] · çıkan: ["Toka · 2. kart (Saya): Lacivert, Beyaz, Kırmızı rengi tanımsız","Toka · 3. kart (Saya): Lacivert, Beyaz, Kırmızı rengi tanımsız"]
+  ✓ 2 → 5 renk: bekleyen yok (kartlar var)
+  ✗ 3 → 2 renk: kaynakta olan renkler aynen
+    beklenen: [11,[1,2,3]] · çıkan: [11,[1]]
+5 · Şablon: farklı kullanımlar ayrı kalır
+  ✗ şablona girmeyen yok
+    beklenen: [] · çıkan: ["Deri","Toka"]
+  ✗ Deri Yüz ve Astar ayrı, üç Toka ayrı
+    beklenen: ["Deri|Astar|1","Deri|Yüz|2","Etiket||1","Jut||0.2","Taban||1","Toka||1","Toka||2","Toka||3","İplik||0.5"] · çıkan: ["Etiket||1","Jut||0.2","Taban||1","İplik||0.5"]
+  ✗ uygulama: Deri açıklaması korunur
+    beklenen: ["Astar|1","Yüz|2"] · çıkan: []
+  ✗ uygulama: üç Toka
+    beklenen: [1,2,3] · çıkan: []
+  ✗ uygulama: satır sayısı kaynağın bir rengi kadar
+    beklenen: 11 · çıkan: 6
+  ✓ şablonu ikinci kez uygulamak çift açmaz
+  ✗ hedefte 1 Toka varken 2 ve 3 eklenir
+    beklenen: [2,3] · çıkan: []
+  ✗ şablon: hiçbir renkte eşleşmeyen hammadde bekleyen olarak kalır
+    beklenen: ["Etiket","Taban","İplik"] · çıkan: []
+  ✓ eski şablon kaydı: açıklama 'şablon: ad'
+BAŞARISIZ
