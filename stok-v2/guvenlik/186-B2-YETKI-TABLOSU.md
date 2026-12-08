@@ -2,6 +2,8 @@
 
 7 Aralık 2026 (ikinci tur aynı gün). **İnceleme belgesi; kurulmadı.** Canlı Supabase'e, main'e, yayına dokunulmadı.
 
+> **Son inceleme özeti: §10** (güncel sha, yetki etkisi, geri dönüş). Yalnız stok yetkili hesabın Alış siparişinden mal kabulü kullanıcı kararıyla
+> kabul edildi ve ekrandan doğrulandı (§10.2).
 > **8 Aralık, üçüncü tur (§9) — muafiyet daraltıldı:** Alış fişi yalnız geçerli **Alış** siparişinde, Satış fişi yalnız geçerli **Satış**
 > siparişinde muaf. Tip uyumsuz bağ muafiyet getirmez; karar normal fiş türü yetkisine düşer (reddedilmez — bütünüyle ret B2-b'dir, bu pakette yok).
 > `uygula` ve `salt-okur` SQL değişti (§7 yeni sha); `geri-al` aynı. §8.6'daki açık bulgu bu kuralla kapandı; dört eşleşme ve meşru akışlar yeniden sınandı.
@@ -359,5 +361,92 @@ Kesme 400 karaktere çıkarıldı; beklenti değiştirilmedi. Yeniden koşu 201 
 - Canlı kurulum, birleştirme, yayın yapılmadı. Canlıda SQL çalıştırılmadı.
 - B2-b (geçersiz bağı bütünüyle reddetmek) yapılmadı. Geçersiz bağlı fiş (uydurma / iptal / başka carinin siparişi / tip uyumsuz), fiş türü
   yetkisi olan kullanıcıdan hâlâ kabul edilir; muafiyet almaz ama reddedilmez.
-- Yalnız stok yetkili hesabın **Alış siparişine bağlı** mal kabulü muaf kalıyor (uyumlu bağ). Kural bunu yasaklamıyor; değiştirilmedi.
+- Yalnız stok yetkili hesabın **Alış siparişine bağlı** mal kabulü muaf kalıyor (uyumlu bağ). Kullanıcı bunu ayrıca kabul etti ve ekrandan
+  doğrulandı (§10.2).
 - AÇIK-M1'e başlanmadı.
+
+## 10. Son inceleme özeti (8 Aralık)
+
+**Durum:** inceleme paketi; **kurulmadı**. Canlıda SQL çalıştırılmadı, main'e birleştirilmedi, yayın yok. İstemci değişikliği yok.
+
+### 10.1 Kurulacak dosyalar ve sha256
+
+| Dosya | sha256 | Ne yapar |
+|---|---|---|
+| `186-b2-fis-tur-yetkisi-salt-okur.sql` | `51ff2bb3b1bef4b93cc2bac46fb6de56b3b7f01c662fecef7a4fb6f2cd0c9f37` | Yalnız okur. Kim neyi kaybeder; son 90 günün bağımsız / bağlı / tip uyumsuz fişleri ve kurulumdan sonraki karar tahmini |
+| `186-b2-fis-tur-yetkisi-uygula.sql` | `006bc36fdef6170bdbe0749aba433cea4737360fd88bcfd5cc4b1c7f09fe0cb5` | `b2_fis_tur_yetki()` işlevi + `car_hareket` BEFORE INSERT tetiği. Yinelenebilir |
+| `186-b2-fis-tur-yetkisi-geri-al.sql` | `e712f49860fd036a6653bcebcb64a41338295d80d439f7f6bff397dacb8050c6` | Tetiği ve işlevi siler, veriye dokunmaz. Yinelenebilir |
+
+Sıra (ayrı onay): salt okur → sonucu değerlendir → uygula. Sorun olursa geri al. 185 canlı geçiş sırasından bağımsız; istemci sürümü gerektirmez.
+
+### 10.2 Kullanıcı kararı ve ekran doğrulaması — yalnız stok yetkili mal kabul
+
+**Karar (kullanıcı, 8 Aralık):** yalnız stok yetkili hesap, geçerli Alış siparişinden mal kabul yapabilsin; siparişe bağlı olmayan (bağımsız)
+Alış / iade kesemesin.
+
+`claude-b2-mal-kabul-ekran.js`. Aynı şablondan iki kopya oluşturuldu, ikisine de bir tedarikçi ve onun açık Alış siparişi B2-ALIS eklendi
+(5 çift × 100 TRY). Stokcu hesabı (yalnız stok kaydetmeli) iki kopyada aynı adımları ekrandan yaptı:
+
+| Adım (Stokcu, ekrandan) | 186 yok | 186 kurulu |
+|---|---|---|
+| Tedarikçi kartı › Alış › **Siparişten seç** B2-ALIS › Kaydet (mal kabul) | KABUL | **KABUL** |
+| Tedarikçi kartı › Alış, sipariş seçmeden (bağımsız Alış) | KABUL | **RET** |
+| Müşteri kartı › Alış (iade), siparişsiz | KABUL | **RET** |
+
+- **Mal kabul (186 kurulu):** bir Alış fişi yazıldı. Siparişe bağlı stok girişi +5, kalemin karşılananı +5, tedarikçi bakiyesi −500.
+  B2 ret iletisi yok.
+- **İki retin her birinde** ölçülenler:
+  - yeni fiş yok, ilgili cari bakiyesi farkı 0;
+  - tüm veritabanında stok satırı / stok miktarı / cari satırı farkı [0, 0, 0];
+  - sipariş kalemi değişmedi;
+  - bütünlük denetimleri 0.
+
+  Ekrandaki ileti: "Fiş kaydedilemedi — hiçbir değişiklik yapılmadı (Bu işlem için yetkiniz yok: siparişe bağlı olmayan Alış fişi cari
+  bakiyesi yazar (gereken: muhasebe, fişler, cari …))".
+- Sonuçlar:
+  - 186 yok: **13 / 0** (`claude-b2-mal-kabul-ekran-once-sonuc.txt`);
+  - 186 kurulu: **18 / 0** (`claude-b2-mal-kabul-ekran-sonra-sonuc.txt`).
+
+  Kurulu kopyada işlev gövdesinde tip koşulu okundu.
+- Etki sorgusu, 186'sız kopyada aynı fişler için iki sınıf verdi (`claude-b2-mal-kabul-salt-okur-sonuc.txt`). Bu, ekrandaki kararla aynı:
+  - Stokcu "geçerli bağ" Alış → muaf, etkilenmez;
+  - "bağsız" Alış × 2 → KURULUMDAN SONRA YAPAMAZ.
+
+### 10.3 Yetki etkisi (kurulumdan sonra)
+
+| İşlem | Gereken (186 kurulu) | Bugün (186 yok) |
+|---|---|---|
+| Bağımsız **Alış / iade** (cari kartından, siparişsiz) | muhasebe / fişler / cari kaydetme (K1) | `car_yaz` yedi modülünden biri |
+| Bağımsız **Satış** | muhasebe / fişler / cari / sipariş kaydetme (K2) | aynı |
+| Ürünsüz Alış / Satış (yalnız cari satırı) | türün kuralı (K3) | aynı |
+| **Mal kabul**: Alış ↔ geçerli Alış siparişi | muaf — stok yetkisi yeter (kullanıcı kararı §10.2) | aynı |
+| **Sevk**: Satış ↔ geçerli Satış siparişi | muaf | aynı |
+| Tip uyumsuz bağ (Alış ↔ Satış siparişi, Satış ↔ Alış siparişi) | muaf değil → türün kuralı | herkese açık |
+| Geçersiz bağ (uydurma / iptal / başka cari / başka siparişin kalemi) | muaf değil → türün kuralı (reddedilmez; B2-b ayrı) | herkese açık |
+| Üretim teslimi, işçilik, 196 İşi Ver iptali, teslim geri alma, tahsilat, fiş iptali | 186 dokunmaz | aynı |
+
+Hesap bazında, ekrandan ve sunucudan ölçülen değişim:
+- Satis, Uretim, YalnizUretim: bağımsız Alış / iade kaybeder.
+- Stokcu ve YalnizUretim: bağımsız Satış ve bağımsız Alış kaybeder.
+- Muhasebe: değişmez.
+- Siparişe bağlı sevk ve mal kabulü dar yetkili hesaplar da yapmaya devam eder.
+- Bilinen davranış değişikliği: Depo › Sevkiyat'ta siparişe bağlanamayan koli bağımsız Satış'a düşer, artık K2 ister (§4). Bu tur ekrandan
+  yeniden denenmedi.
+
+Canlıdaki gerçek etki (hangi kullanıcı neyi kaybeder, son 90 günde kim etkilenirdi) kurulumdan önce canlıda `salt-okur` ile görülür. Ben
+canlıda çalıştırmadım.
+
+### 10.4 Geri dönüş
+
+- `186-…-geri-al.sql` tetiği ve işlevi siler; `car_hareket` yazma kuralı kurulumdan önceki hâline (`car_yaz`) döner.
+- Veriye dokunmaz: 186 hiçbir satır yazmaz ya da değiştirmez, yalnız INSERT'i reddeder. Geri almada düzeltilecek veri yok.
+- Yerelde uygula ×2 / geri al ×2 / uygula hatasız çalıştı (tetik 1 → 1 → 0 → 0 → 1).
+- İstemci değişikliği olmadığı için istemci geri dönüşü gerekmez.
+- Ret, eski ve yeni istemcide sunucu iletisiyle görünür.
+
+### 10.5 Açık kalanlar (bu pakette yok)
+
+- **B2-b:** fiş türüne yetkili kullanıcının geçersiz ya da tip uyumsuz bağ yazması bütünüyle engellenmiyor. Bu bağlar muafiyet almıyor ama
+  reddedilmiyor.
+- Depo › Sevkiyat bağımsız koli yolunun ekrandan yeniden denenmesi.
+- AÇIK-M1 ve öteki açık işler.
