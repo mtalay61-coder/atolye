@@ -364,3 +364,89 @@ Seçeneklere göre değişenler:
 2. K2'den sonra TEST kartları, MNL fişi ve TEST müşteri carisi durur. Kartın ya da carinin silinmesi **sınanmadı** (hareketli kartın silinip silinemeyeceği ayrı konu).
 3. Canlıda personel gerçek bir kişi olacak. K1a "malzeme personelde" varsayımına dayanır; personelden teyit alınmalı.
 4. U5 (ücretli) ile kapanış ölçülmedi. K1a'da ikinci teslim 2 × 5 = 10 ₺ işçilik yazar (kuraldan beklenen; **ölçülmedi**).
+
+---
+
+## (h) Kullanıcı kararları ve canlı test taslağının son hâli (8 Aralık 2026)
+
+Bu bölüm (a)–(g)'yi değiştirmez; ilk koşu (362 / 44) ve netleştirme (89 / 0) olduğu gibi durur.
+
+### h-1. 44 farkın sonucu (daraltıldı)
+
+§e'deki "(B) uygulama kusuru 44'ün içinde yok" cümlesi şöyle **daraltılır** (kullanıcı):
+- **40 (G1):** kayıtlı tüketim kuralına (DEVAM-NOTU v1.744.71; elle / boş bırakılan verilen malzemenin tamamı ilk teslimde) aykırı
+  **test beklentisi**.
+- **2 (G2):** 197 sorgusunun **gösterim** farkı ("-" = anahtar yok).
+- **2 (G3):** **karar kaydı bulunamayan mevcut davranış** (aşama İşi Ver'de değil ilk teslimde "Üretim" olur). Kusur ya da doğru
+  davranış diye sınıflandırılmadı; kararı açık.
+
+### h-2. Ayrı açık iş — AÇIK-M1 personeldeki malzeme takibi (şimdi değiştirilmez)
+
+- **Kullanıcı kararı:** personelde kalan malzemenin miktarıyla izlenmemesi, daha önce belirlenen iş kuralına göre **eksikliktir**
+  ("kimde ne kadar malzeme var ve ne kadarı iade bekliyor?"). İptal panelindeki "stoğa geri DÖNMEZ" uyarısı bu eksikliği kapatmaz.
+- **Kanıt:** §f-2 — iptal edilen 2 çiftin 2 m'si depoda (tek −6 satırı), atamada (miktarsız , iptalde yalnız
+  arşivde) ve rezervasyonda (6 / 6) miktarıyla görünmüyor; ekran aynı 2 m'yi yeniden "kalan ihtiyaç" sayıyor.
+- **Kapsam (ileride, ayrı tasarım + onay):** personel başına verilen / tüketilen / elde kalan / iade bekleyen malzeme miktarı; iade
+  (depoya dönüş, fişli) ve yeniden işe verme (elde kalandan) yolları; iş iptali ve teslim geri almada bu miktarın korunması.
+- **Şimdi YAPILMAYAN:** tüketim kuralı (v1.744.71) değiştirilmez. 293 + 196 iptal düzeltmesinin kabulü bundan **ayrı** değerlendirilir.
+
+### h-3. Ayrı düzeltme maddesi — D-İ1 teslim geri alma iletisi
+
+- İleti her geri almada sabit: "… teslim alma işlemi geri alındı — hammadde ve işçilik geri alındı" (`src/100-app.jsx:2330`).
+- A1'de gerçekte yalnız mamul satırları iptal oldu (hammadde ilk teslimde düşülmüştü; işçilik U0'da yoktu) — ileti yanıltıcı. K2
+  adım 1'de ise hammadde gerçekten geri alındı (−6 iptal) — ileti doğru.
+- **Düzeltme yönü (ayrı değişiklik, ayrı onay):** ileti iptal edilen fişin gerçek satırlarından kurulsun (hammadde / işçilik /
+  rezervasyon payı yalnız gerçekten geri alındıysa yazılsın). Veri doğru; yalnız metin.
+
+### h-4. Canlı kabul testi taslağı — SON HÂL (ücretsiz işçilik, K2 kapanış)
+
+**Henüz onaylı DEĞİL.** Cihaz ve TEST tanımları kesinleşince kullanıcı tek, açık test onayı verir. Yer tutucular:
+`<CİHAZ>` (kullanıcının 293'teki üç cihazından biri), `<RENK>` (canlıda mevcut bir renk; yeni renk açılmaz), `<PROSES>` (canlıda
+mevcut bir proses), `<PERSONEL>` (o prosese bağlı mevcut personel). İşçilik **ücretsiz**: reçetede "İşçilik (₺/adet)" boş bırakılır.
+Test sırasında öteki cihazlarda gerçek işlem yapılmaz. Her aşamanın sonucu görülmeden sonrakine geçilmez.
+
+**Ölçüm araçları (salt okur):**
+- `197-kabul-testi-salt-okur.sql` (`main`, sha256 `8fe8cfd0275be9d7eb2cefcf22a6a17fa295b385813a7fe70eabdc06dccb4e62`) — emir no ve `<PROSES>` yerine konur.
+- `198f-test-kabul-293-bakiye-salt-okur.sql` (sha256 `445974ab2e5eebdd2c58b97d59ab802a92d3aad8e0d0e84d864fa20f078b8ba2`) — kart bazlı bakiye; emir silindikten sonra da çalışır. Yerelde A3
+  ve K2 kopyalarında sınandı (aşağıdaki değerleri verdi).
+
+| # | Adım (ekran; ayrıntı §a) | Sonra ölç | Beklenen (yerel U0 ölçümü; G1 için kayıtlı kurala göre) |
+|---|---|---|---|
+| Ö | Başlamadan | 198f | kart 0 (bu adla kart yok) |
+| 1 | Depo › Stok › Ürün Ekle: `TEST Kabul 293 Hammadde`, metre, Renksiz, beden yok › Matris Oluştur › Kaydet | — | "Ürün ve matris kaydedildi" |
+| 2 | Depo › Stok › Stok Girişi: o hammadde, Standart, **10** › Kaydet | 198f | MNL fişi; hammadde 10 |
+| 3 | Depo › Ürün Stok › Ürün Ekle: `TEST Kabul 293`, çift, `<RENK>`, beden 40 + 41 › Matris Oluştur › Kaydet | — | — |
+| 4 | Kart › Reçete: proses `<PROSES>`, hammadde `TEST Kabul 293 Hammadde`, **1**, Tüm Bedenler › Reçeteye Ekle; işçilik boş › Reçeteyi onayla | — | "reçete onaylandı" |
+| 5 | Finans › Cari › Cari Ekle: `TEST Kabul 293 Müşteri`, Müşteri | — | "Cari eklendi" |
+| 6 | Siparişler › Yeni Sipariş: o cari, `TEST Kabul 293`, `<RENK>`, 40: 3, 41: 3, fiyat **0** › Siparişi Kaydet | — | "Sipariş oluşturuldu" |
+| 7 | Sipariş › Tedarik Planlama: Tip **Üretilecek**, 40: 3, 41: 3 › Onayla | 197 + 198f | emir açılır; rezervasyon 6 / 0; kalan 6; aşama Planlandı; adım verildi "-" (G2) |
+| 8 | Emir kartı › `<PERSONEL>` › "Verilen hammadde" **boş** › İşi Ver | 197 | atama 6 verildi; aşama hâlâ Planlandı (G3); hammadde 10 |
+| 9 | Teslim Al: 40: **2**, 41: **2** | 197 + 198f | ÜRT-1: hammadde **−6**, mamul +2 / +2; hammadde **4**; rezervasyon **6 / 6**; ustada 2 |
+| 10 | Teslim Al: 40: 1, 41: 1 → **A0** | 197 + 198f | ÜRT-2: yalnız mamul +1 / +1; Tamamlandı; hammadde 4; mamul 3 / 3 |
+| 11 | **A1** · 2'lik işin "Teslimi geri al" | 197 + 198f | ÜRT-2 iptal; atama 2 korunur (verildi, teslimsiz); hammadde 4; rezervasyon 6 / 6; mamul 2 / 2. İleti "hammadde ve işçilik geri alındı" der (D-İ1) |
+| 12 | **A2** · "İş vermeyi iptal et" › **Vazgeç** | 197 + 198f | hiçbir şey değişmez (= A1) |
+| 13 | **A3** · aynı düğme › **Evet** | 197 + 198f | atama 2 silinir; adım verildi false; kalan **2** (Planlama da 2); defter 1, arşiv 1, günlük 1; hammadde 4, rezervasyon 6 / 6, mamul 2 / 2, fişler A1 ile **aynı** |
+| K2-1 | 4'lük işin "Teslimi geri al" | 197 + 198f | ÜRT-1 iptal (−6 iptal); hammadde **10**; rezervasyon 6 / **0**; mamul 0 / 0; açık iş 4 |
+| K2-2 | Emir şeridi sağ tık › Üretimi sil › Evet, Sil | 198f | emir 0; rezervasyon 0 satır; atama arşive |
+| K2-3 | Sipariş tam ekran › üst şerit sağ tık › Sil › Evet, Sil | 198f | sipariş kalemi 0; ÇÖP'te sipariş 1 |
+
+**Kabul ölçütü (197 §6, değişmedi):** A1 = A2 = A3 (hammadde, rezervasyon, mamul, ÜRT fişleri); A3'te yalnız atama, adım, kalan,
+defter, arşiv, günlük değişir; Planlama kalanı = sunucu. Fark çıkarsa olduğu gibi kaydedilir, beklenti değiştirilmez, veri düzeltilmez.
+
+**K2 sonrası beklenen son bakiyeler (yerel `k198e_k2`, 198f ile ölçüldü):** hammadde **10** (= açılış; stok = geçerli hareket Σ),
+mamul 40 / 41 **0 / 0**, rezervasyon **yok**, emir **yok**, sipariş kalemi **yok** (sipariş Çöp Kutusu'nda), fiş 3: MNL geçerli,
+ÜRT-1 ve ÜRT-2 **iptal**; personel cari satırı **yok**; fişsiz hareket / eksi stok / yetim rezervasyon / açık iş 0 (175 + gece denetimi
+temiz, yerel).
+
+**Testten sonra canlıda AÇIKÇA KALACAK kayıtlar (K2 bunları silmez; silinmeleri sınanmadı, ayrı karar):**
+- 2 ürün kartı (`Test Kabul 293 Hammadde`, `Test Kabul 293`) + 3 varyant + barkodları + onaylı reçete.
+- **Açılış (MNL) fişi** — geçerli, hammadde 10 m (hammadde stoğu 10 olarak durur).
+- İki **iptal** ÜRT fişi ve iptal hareketleri (6 hareket satırı, 5'i iptal).
+- `TEST Kabul 293 Müşteri` carisi (hareketsiz).
+- Çöp Kutusu'nda satış siparişi (geri alınabilir hâlde).
+- Silinen arşivinde 2 atama + emir silme kaydı; istek defterinde (196) 1 iptal kaydı; günlük satırları.
+- Not: canlıda hammadde fiziksel olarak kimseye verilmeyecek (kayıt düzeyinde test); K2'nin "personeldeki 6 m depoya döner"
+  varsayımı bu yüzden fiziksel bir işlem gerektirmez.
+
+**Bu taslağın dışında (her biri ayrı karar):** AÇIK-M1, D-İ1, G3 kararı, kalan kart / cari / fişlerin temizliği, üretime dönüş,
+AÇIK-İ1 kabulü.

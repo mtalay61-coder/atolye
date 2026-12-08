@@ -201,3 +201,6 @@ kullanıcının "devre dışı" kararı. Kimliksiz satırlar ayrıca konuşulur.
   kartlardan açılmış emir 0. Not: reçete satırında `hammaddeId` anahtarı yok (198d hammadde adını "kart bulunamadı" gösterdi; eşleşme
   md5 ile başka bir alandan geldi) — sonucu değiştirmez.
 - **Sonuç:** canlıda koşulları sağlayan TEST kartı YOK. Seçenekler kullanıcıya soruldu (yeni TEST kartı açmak da canlı yazmadır).
+- **Yerel doğrulama ve kararlar:** `198e-KABUL-TASLAK-YEREL.md` §a–g (ilk koşu 362 / 44; netleştirme 89 / 0) ve §h (kullanıcı kararları:
+  44'ün daraltılmış sınıflaması; AÇIK-M1 personeldeki malzeme takibi ayrı açık iş; D-İ1 teslim geri alma iletisi ayrı düzeltme; canlı
+  test taslağının son hâli — ücretsiz işçilik, K2 kapanış). Kart bazlı bakiye sorgusu `198f`. Canlıya yazma onayı YOK.
