@@ -2,9 +2,11 @@
 
 7 Aralık 2026 (ikinci tur aynı gün). **İnceleme belgesi; kurulmadı.** Canlı Supabase'e, main'e, yayına dokunulmadı.
 
-> **8 Aralık — güncel main üzerine taşındı ve 1.744.293 + 196 ile yerelde yeniden sınandı (§8).** SQL dosyaları değişmedi (§7 sha aynı).
+> **8 Aralık, üçüncü tur (§9) — muafiyet daraltıldı:** Alış fişi yalnız geçerli **Alış** siparişinde, Satış fişi yalnız geçerli **Satış**
+> siparişinde muaf. Tip uyumsuz bağ muafiyet getirmez; karar normal fiş türü yetkisine düşer (reddedilmez — bütünüyle ret B2-b'dir, bu pakette yok).
+> `uygula` ve `salt-okur` SQL değişti (§7 yeni sha); `geri-al` aynı. §8.6'daki açık bulgu bu kuralla kapandı; dört eşleşme ve meşru akışlar yeniden sınandı.
+> **8 Aralık, ikinci tur (§8) — güncel main üzerine taşındı ve 1.744.293 + 196 ile yerelde yeniden sınandı.**
 > Retlerde fiş / stok / cari değişikliği 0; meşru sevk, üretim teslimi (işçilikli), teslim geri alma ve 196 İşi Ver iptali çalışıyor.
-> **Açık bulgu (§8.6): sipariş tipi uyumsuz bağ (ör. Satış siparişine bağlı Alış) 186'da muaf sayılıyor — 186 bunu engellemiyor.**
 > Kurulum, birleştirme, yayın yapılmadı.
 Kurulum ayrı ve açık onay ister; 185 canlı geçiş sırasından bağımsızdır (§7).
 
@@ -93,6 +95,7 @@ ayarından varsayılan değerle dolar (varsayılanlar BEFORE tetiğinden önce u
    - sipariş veritabanında **var** (kalem verilip sipariş verilmemişse kalemin siparişi);
    - sipariş **İptal değil**;
    - siparişin carisi = fişin carisi = cari satırının carisi (başka müşterinin siparişi muafiyet getirmez);
+   - **siparişin tipi = fişin türü** (Alış fişi ↔ Alış siparişi, Satış fişi ↔ Satış siparişi; üçüncü tur, §9);
    - kalem verilmiş ve veritabanında varsa **o siparişin** kalemi.
    Aynı işlemde `alt` ile sonradan açılan kalem (fis_kes `alt_yaz`'ı cari satırından sonra çalıştırır) tetik anında yoktur; o satırda bağ
    siparişin kendisiyle (var / İptal değil / aynı cari) doğrulanır, kalemin varlığını ve ürün / renk uyumunu `fis_kes` (KR005 / KR003) denetler.
@@ -154,11 +157,11 @@ Sıra: önce `186-…-salt-okur.sql` (canlıda kim neyi kaybeder; son 90 günde 
 kullanıcılar ve "KURULUMDAN SONRA YAPAMAZ" işareti) → kararlarını ver (K1–K3) → `186-…-uygula.sql` →
 sorun olursa `186-…-geri-al.sql` (tetiği ve işlevi siler; veri değişmez).
 
-| Dosya | sha256 (7 Aralık, ikinci tur) |
-|---|---|
-| `186-b2-fis-tur-yetkisi-uygula.sql` | `946558fca8cf807b0a536935732874044986cf882f19d07f3e3dc96af081bc7d` |
-| `186-b2-fis-tur-yetkisi-geri-al.sql` | `e712f49860fd036a6653bcebcb64a41338295d80d439f7f6bff397dacb8050c6` |
-| `186-b2-fis-tur-yetkisi-salt-okur.sql` | `3e3a82c0634a3ac88d80f70e4dceeaf81765f805646442f47300134a27217b33` |
+| Dosya | sha256 (8 Aralık, üçüncü tur — güncel) | önceki (7 Aralık, ikinci tur; §8 bununla sınandı) |
+|---|---|---|
+| `186-b2-fis-tur-yetkisi-uygula.sql` | `006bc36fdef6170bdbe0749aba433cea4737360fd88bcfd5cc4b1c7f09fe0cb5` | `946558fca8cf807b0a536935732874044986cf882f19d07f3e3dc96af081bc7d` |
+| `186-b2-fis-tur-yetkisi-geri-al.sql` | `e712f49860fd036a6653bcebcb64a41338295d80d439f7f6bff397dacb8050c6` | aynı |
+| `186-b2-fis-tur-yetkisi-salt-okur.sql` | `51ff2bb3b1bef4b93cc2bac46fb6de56b3b7f01c662fecef7a4fb6f2cd0c9f37` | `3e3a82c0634a3ac88d80f70e4dceeaf81765f805646442f47300134a27217b33` |
 
 185 canlı geçiş sırasından bağımsızdır; istemci sürümü gerektirmez. Ben canlıda SQL çalıştırmıyorum.
 
@@ -232,7 +235,11 @@ fisIptalYetkisi`, v1.744.44). Düğmenin gizlenmesi tek başına koruma sayılma
   çalıştırıldı ve geçti. İşlem içinde fiş `iptal = true` okundu, sonra ROLLBACK yapıldı. Yani çağrı çalışıyor; YalnizUretim reddi yetkiden.
 - 186 yok / kurulu: aynı sonuç. 186 bu yolu etkilemiyor; ekranda Muhasebe'nin geri alması iki koşuda da çalıştı (§8.4).
 
-### 8.6 AÇIK BULGU — sipariş tipi uyumsuz bağ muafiyet alıyor (186 bunu ENGELLEMİYOR)
+### 8.6 (ikinci tur bulgusu — üçüncü turda KAPANDI, §9) Sipariş tipi uyumsuz bağ muafiyet alıyordu
+
+> Bu alt bölüm ikinci tur SQL'inin (`946558fc…`) ölçümüdür ve tarihçe olarak bırakıldı. Kullanıcı kararıyla muafiyet daraltıldı; güncel
+> SQL'de tip uyumsuz bağ muafiyet getirmez (§9).
+
 
 186'nın bağ muafiyeti (§4, 2. adım) siparişin **tipine** bakmıyor: var / İptal değil / aynı cari / o siparişin kalemi yetiyor. Ölçüm
 (sunucu, aynı carinin Alış siparişi ve Satış siparişi, `fis_kes` + ertelenmiş denetimler, ROLLBACK):
@@ -272,3 +279,85 @@ ve karar tür yetkisine düşer (§4, 3. adım). Bu, `186-…-uygula.sql` gövde
 - Yalnız stok yetkili hesabın Alış siparişine bağlı mal kabulü ekrandan denenmedi; yalnız sunucu düzeyinde ölçüldü (§8.6).
 - Yerel kopya canlı verinin kopyası değil; canlıdaki kullanıcı / yetki dağılımını kurulumdan önce `186-…-salt-okur.sql` gösterir.
 
+
+## 9. Üçüncü tur — muafiyet sipariş tipiyle daraltıldı (8 Aralık)
+
+**Karar (kullanıcı, 8 Aralık):** "Alış fişi yalnız geçerli Alış siparişinde, Satış fişi yalnız geçerli Satış siparişinde muaf olsun. Uyumsuz bağ,
+muafiyet sağlamasın; normal fiş yetkisi denetlensin. Bu, geçersiz bağları bütünüyle reddeden B2-b'den ayrı kalsın."
+
+**Değişiklik.** `186-…-uygula.sql`: bağ denetimine `siparişin tipi is distinct from fişin türü` koşulu eklendi (§4, 2. adım). Tip uyumsuz bağ
+geçersiz bağ sayılır. Reddedilmez, yalnız muafiyet getirmez; karar §4 3. adıma (K1 / K2 tür yetkisi) düşer. Ret iletisine neden eklenir:
+"Sipariş bağı geçersiz: sipariş X bir Alış siparişi (Satış fişi yalnız Satış siparişinde muaf)." `186-…-salt-okur.sql`: bağ sınıflamasına
+**"tip uyumsuz bağ (sipariş tipi ≠ fiş türü)"** eklendi; muaf sayılmaz, kullanıcının tür yetkisine göre "yetkisi yetiyor" ya da
+"KURULUMDAN SONRA YAPAMAZ" işaretlenir. `186-…-geri-al.sql` değişmedi. B2-b (geçersiz bağı bütünüyle reddetmek) bu pakette **yok**.
+
+**İstemci.** Kaynak okumasına göre ekran tip uyumsuz bağ kurmuyor: sipariş kartından fiş açılırken fiş türü siparişin tipinden gelir
+(`src/100-app.jsx` `satisFisiAcSiparisten`), fiş ekranının "Siparişten seç" listesi `s.tip === tip` ile süzer (`src/255-stokfisi.jsx`).
+Bu yüzden istemci değişikliği yok; tip uyumsuz bağ yalnız sunucuya doğrudan gönderilen yükle denendi.
+
+### 9.1 Dört eşleşme (sunucu; gerçek JWT, `fis_kes` + ertelenmiş denetimler, ROLLBACK)
+
+Aynı carinin Alış siparişi ve Satış siparişi, siparişin kalemiyle. Ret, hata kodu **42501** ve iletideki tip nedeniyle sayıldı.
+
+| Eşleşme | Satis | Uretim | Muhasebe | Stokcu | YalnizUretim |
+|---|---|---|---|---|---|
+| Alış ↔ Alış siparişi + kalem (mal kabul) | KABUL | KABUL | KABUL | KABUL | KABUL |
+| Satış ↔ Satış siparişi + kalem (sevk) | KABUL | KABUL | KABUL | KABUL | KABUL |
+| **Alış ↔ Satış siparişi** + kalem | **RET** | **RET** | KABUL (K1 yetkisi) | **RET** | **RET** |
+| **Satış ↔ Alış siparişi** + kalem | KABUL (K2: sipariş) | KABUL (K2: sipariş) | KABUL (K2 yetkisi) | **RET** | **RET** |
+
+186 yok kopyada dört eşleşme herkese KABUL (önce durumu, §8.6 ile aynı). Uyumlu bağlar 186 kurulu kopyada da beş hesabın hepsinde KABUL;
+yani mal kabul ve sevk muafiyeti korunuyor. Uyumsuz bağda kararı artık tür yetkisi veriyor. `claude-b2-yetki-sunucu.js` **201 / 0**
+(`claude-b2-tip-sunucu-sonuc.txt`). Diğer bütün sunucu denemeleri (§6) aynı kararları verdi.
+
+### 9.2 Etki sorgusu ile tetiğin tutarlılığı (`claude-b2-etki-tip.js`)
+
+186'sız kopyada her sınıftan bir fiş gerçekten kesildi (kalıcı, yalnız o kopyada): Stokcu Alış ↔ Satış siparişi, Muhasebe Satış ↔ Alış
+siparişi, Stokcu Alış ↔ Alış siparişi, Stokcu bağsız Satış. Güncel `salt-okur` şu sonuçları verdi:
+
+| Fiş | Bağ sınıfı | Tahmin | 186 kurulunca aynı yük |
+|---|---|---|---|
+| Stokcu · Alış ↔ Satış siparişi | tip uyumsuz bağ | KURULUMDAN SONRA YAPAMAZ | RET 42501 |
+| Muhasebe · Satış ↔ Alış siparişi | tip uyumsuz bağ | yetkisi yetiyor | KABUL |
+| Stokcu · Alış ↔ Alış siparişi | geçerli bağ | muaf — etkilenmez | KABUL |
+| Stokcu · bağsız Satış | bağsız | KURULUMDAN SONRA YAPAMAZ | RET 42501 |
+
+Tahmin ile tetiğin kararı dört satırda da aynı. İki retin her birinde, işlemden önce ve sonra ölçüldü: fiş, stok satırı, stok toplamı,
+cari satırı ve müşteri bakiyesi farkı **[0, 0, 0, 0, 0]**. Ret, sıfır farka göre değil 42501 koduna göre sayıldı. Sonuç **16 / 0**
+(`claude-b2-tip-etki-sonuc.txt`).
+
+### 9.3 Meşru işlemler — ekran, güncel SQL ile 186 kurulu (`claude-b2-tip-ekran-sonra-sonuc.txt`)
+
+Aynı şablondan yeni kopya, 186'nın **güncel** gövdesi kuruldu (kopyadaki işlev gövdesinde tip koşulu okundu). §8 ekran adımları aynen
+yeniden koşuldu: **70 / 0**. Denetim listesi ve sonuçlar ikinci turun 186 kurulu koşusuyla (`claude-b2-293-196-ekran-sonra-sonuc.txt`)
+maskelendikten sonra satır satır **aynı**:
+
+- Ekrandan kesilen beş bağımsız Alış / Satış reddi yine RET. Her birinde yeni fiş yok, müşteri bakiyesi farkı 0, stok satırı / stok toplamı /
+  cari satırı farkı [0, 0, 0], bütünlük denetimleri 0.
+- Meşru akışların hepsi aynı etkiyle çalıştı (§8.4): İşi Ver, **196 İşi Ver iptali**, **üretim teslimi** (işçilikli, Uretim ve YalnizUretim),
+  **teslim geri alma** (Muhasebe), **siparişe bağlı sevk** (Satis, YalnizUretim), Muhasebe tahsilatı.
+- YalnizUretim'de geri al düğmesi yok.
+
+Ekranın önce koşusu yeniden yapılmadı: şablon ve istemci değişmedi, 186 yok kopyada SQL değişikliğinin etkisi olamaz
+(`claude-b2-293-196-ekran-once-sonuc.txt`, 60 / 0 geçerli).
+
+Doğrudan `fis_iptal_toplu` sınaması yeni 186'lı kopya ile yeniden koşuldu: **12 / 0** (`claude-b2-tip-dogrudan-iptal-sonuc.txt`).
+YalnizUretim'in çağrısı 42501 ile reddedildi. Muhasebe'nin çağrısı kabul edildi ve ertelenmiş denetimlerden geçti; ardından ROLLBACK yapıldı.
+
+### 9.4 Kurulum betikleri
+
+Aynı şablonun kopyasında uygula ×2 / geri al ×2 / uygula: hepsi hatasız (tetik 1 → 1 → 0 → 0 → 1). Yinelenebilir.
+
+### 9.5 Geçersiz koşu (ayrı tutuldu, sonuç sayılmaz)
+
+`GECERSIZ-claude-b2-tip-sunucu-ileti-kesik.txt` (195 / 6). Ölçüm aracı ret iletisini 200 karaktere kesiyordu. Tip nedeni iletinin sonunda
+olduğu için "tip nedeni iletide" denetimi altı retin altısında da yanlış olumsuz verdi. Retlerin kendisi (42501) o koşuda da doğruydu.
+Kesme 400 karaktere çıkarıldı; beklenti değiştirilmedi. Yeniden koşu 201 / 0 verdi.
+
+### 9.6 Bu turda yapılmayanlar
+
+- Canlı kurulum, birleştirme, yayın yapılmadı. Canlıda SQL çalıştırılmadı.
+- B2-b (geçersiz bağı bütünüyle reddetmek) yapılmadı. Geçersiz bağlı fiş (uydurma / iptal / başka carinin siparişi / tip uyumsuz), fiş türü
+  yetkisi olan kullanıcıdan hâlâ kabul edilir; muafiyet almaz ama reddedilmez.
+- Yalnız stok yetkili hesabın **Alış siparişine bağlı** mal kabulü muaf kalıyor (uyumlu bağ). Kural bunu yasaklamıyor; değiştirilmedi.
+- AÇIK-M1'e başlanmadı.

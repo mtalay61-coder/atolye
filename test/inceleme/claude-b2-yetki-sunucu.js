@@ -74,8 +74,10 @@ insert into public.siparis_kalemleri (id, siparis_id, urun_id, urun_ad, renk, be
 // SİPARİŞ TİPİ × FİŞ TÜRÜ (8 Aralık, kullanıcı: "siparişe bağlı Alış'ın yalnız stok yetkili kullanıcıya açık olması mevcut kuralla uyumu
 // açıkça değerlendirilsin"). 186 bağ muafiyeti siparişin TİPİNE bakmaz. Ekran (255 "Siparişten seç") yalnız fiş türüyle AYNI tipteki açık
 // siparişleri listeler; tip uyumsuz bağ yalnız doğrudan API ile kurulabilir. Aynı carinin (inc-musteri) Alış siparişi sp-b2-alis açılır.
-// Beklenen yalnız meşru eşleşmeler için (Alış ↔ Alış siparişi = mal kabul, Satış ↔ Satış siparişi = sevk: 186'da herkes KABUL);
-// tip uyumsuz eşleşmeler ÖLÇÜLÜR, beklenti yazılmaz (kural kullanıcı kararı).
+// İkinci turda (8 Aralık) tip uyumsuz eşleşmeler yalnız ÖLÇÜLDÜ: 186'da herkes için KABUL (açık bulgu). Üçüncü tur kararı (kullanıcı, 8 Aralık):
+// "Alış fişi yalnız geçerli Alış siparişinde, Satış fişi yalnız geçerli Satış siparişinde muaf olsun; uyumsuz bağ muafiyet sağlamasın, normal
+// fiş yetkisi denetlensin" → beklenen: bugün herkes KABUL; 186'da uyumlu bağ herkes KABUL, uyumsuz bağ yalnız TÜR YETKİSİ olan KABUL
+// (Alış: muhasebe / fişler / cari; Satış: + sipariş), diğerleri 42501 ve iletide tip nedeni.
 const TIP_HAZIRLIK = `insert into public.siparisler (id, siparis_no, tip, cari_id, tarih, durum) values ('sp-b2-alis', 'B2-ALIS', 'Alış', 'inc-musteri', '2026-12-08', 'Bekliyor');
 insert into public.siparis_kalemleri (id, siparis_id, urun_id, urun_ad, renk, beden, miktar, karsilanan, sira) values
   ('kl-b2-alis', 'sp-b2-alis', 'inc-bot', 'İnceleme Bot', '1054 - Siyah/Vizon Yılan', '40', 5, 0, 1);`;
@@ -97,12 +99,14 @@ async function tipDene(db, oneri) {
       await c.query("set local role authenticated");
       await c.query("select public.fis_kes($1::jsonb)", [JSON.stringify({ ...bagli(tur, ayar), istemci: { surum: SURUM } })]);
       await c.query("set constraints all immediate"); sonuc = "KABUL";
-    } catch (e) { sonuc = `RET ${e.code} ${e.message.slice(0, 200)}`; }
+    } catch (e) { sonuc = `RET ${e.code} ${e.message.slice(0, 400)}`; }   // 400: tip nedeni iletinin sonunda (200'de kesiliyordu — ölçüm hatası)
     finally { await c.query("rollback"); }
     console.log(`  ${oneri ? "186 kurulu" : "bugün"} · ${u.ad} (${izin(u.ad).join("/")}) · ${ad} → ${sonuc}`);
     TIP_OZET.push([oneri ? "186" : "bugün", u.ad, ad, sonuc.slice(0, 9)]);
-    if (mesru) check(`${oneri ? "186" : "bugün"} · ${u.ad} · ${ad}: meşru bağ KABUL`, sonuc, "KABUL");
-    else console.log(`ÖLÇÜLDÜ ${oneri ? "186" : "bugün"} · ${u.ad} · ${ad}: ${sonuc.slice(0, 9)}`);
+    const turYetkisi = (tur === "Alış" ? ["muhasebe", "fisler", "cari"] : ["muhasebe", "fisler", "cari", "siparis"]).some((x) => izin(u.ad).includes(x));
+    const want = !oneri || mesru || turYetkisi;
+    check(`${oneri ? "186" : "bugün"} · ${u.ad} · ${ad}: ${mesru ? "uyumlu bağ" : "uyumsuz bağ"} → ${want ? "KABUL" : "RET"}`, sonuc === "KABUL", want);
+    if (!want) check(`${oneri ? "186" : "bugün"} · ${u.ad} · ${ad}: ret 42501 + tip nedeni iletide`, /^RET 42501 .*Sipariş bağı geçersiz: sipariş \S+ bir (Alış|Satış) siparişi \((Alış|Satış) fişi yalnız/.test(sonuc), true);
   }
   await c.end();
 }

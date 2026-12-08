@@ -13,7 +13,7 @@
 --   • Satış (siparişe bağlı değilse) → muhasebe / fisler / cari / siparis modüllerinden birinde kaydetme
 --   • diğer türler (Üretim teslimi + işçilik, Tahsilat, Ödeme, Maaş, Virman, …) → bu tetik BAKMAZ; bugünkü kurallar aynen.
 --   "Siparişe bağlı" = fiş başlığında ya da bir stok satırında sipariş / kalem bağı VAR ve her bağ SUNUCUDA geçerli: sipariş var, İptal değil,
---   carisi fişin carisi; kalem o siparişin (ayrıntı işlevin içinde). Sevk (sipariş kartından satış fişi), alış siparişinin teslim alınması ve
+--   carisi fişin carisi, TİPİ FİŞİN TÜRÜYLE AYNI (Alış fişi ↔ Alış siparişi, Satış fişi ↔ Satış siparişi); kalem o siparişin (ayrıntı işlevin içinde). Sevk (sipariş kartından satış fişi), alış siparişinin teslim alınması ve
 --   Depo › Sevkiyat'ın siparişe çözülen kolisi bu yüzden etkilenmez; uydurma / başka carinin / iptal siparişin kimliği muafiyet getirmez.
 --   `fis_tek_kes` stok satırlarını cari satırlarından ÖNCE yazar (stk_yaz → car_yaz), tetik çalıştığında bağ görünür.
 -- Neden tetik, neden `fis_kes` değil: `fis_kes` / `fis_tek_kes` başka paketlerin (174, 178, 180) da değiştirdiği gövdeler; yeniden yazmak o
@@ -25,6 +25,11 @@
 --   K2 Satış kümesi : muhasebe / fisler / cari / siparis. Yalnız üretim / stok kaydetmesi olan hesap siparişsiz Satış kesemez.
 --   K3 Ürünsüz kayıt (cari kartı, stoksuz Alış / Satış satırı) da aynı türde sayılır.
 --   Maaş / Mesai / Gider ve diğer cari türleri bu paketin DIŞINDA (ayrı inceleme).
+--   Tip eşleşmesi (kullanıcı, 8 Aralık — üçüncü tur): "Alış fişi yalnız geçerli Alış siparişinde, Satış fişi yalnız geçerli Satış siparişinde
+--   muaf olsun. Uyumsuz bağ muafiyet sağlamasın; normal fiş yetkisi denetlensin." Ölçülen açık: Satış siparişine bağlı Alış (fiilen iade) ve
+--   Alış siparişine bağlı Satış yalnız stok yetkili hesapta da muaf sayılıyordu (ekran bu bağı kurmaz; doğrudan API ile kuruluyordu).
+--   Geçersiz bağ — tip uyumsuz dahil — REDDEDİLMEZ, yalnız muafiyet vermez (tür yetkisi olan kesmeye devam eder). Geçersiz bağı bütünüyle
+--   reddetmek (B2-b) ayrı bir karardır; bu pakette YOK.
 -- Etkisi kurulmadan ölçülür: 186-b2-fis-tur-yetkisi-salt-okur.sql (hangi kullanıcı neyi kaybeder; son 90 günde bu yoldan kesilen fişler).
 -- Ret metni ekranda olduğu gibi görünür; işlem tek parça geri alınır (fiş, stok, cari — hiçbiri yazılmaz). Hata kodu 42501.
 -- Tekrar çalıştırılabilir. Geri al: 186-b2-fis-tur-yetkisi-geri-al.sql.
@@ -53,6 +58,7 @@ begin
   --   • sipariş veritabanında VAR (kalem verilip sipariş verilmemişse kalemin siparişi),
   --   • sipariş İptal DEĞİL,
   --   • siparişin carisi = fişin carisi = bu cari satırının carisi (başka müşterinin siparişi muafiyet getirmez),
+  --   • siparişin TİPİ = fişin TÜRÜ (8 Aralık: Satış siparişine bağlı Alış / Alış siparişine bağlı Satış muafiyet getirmez),
   --   • kalem verilmişse ve veritabanında varsa O siparişin kalemi.
   -- Aynı işlemde `alt` ile sonradan açılacak kalem (fis_kes `alt_yaz`ı cari satırından SONRA çalıştırır) henüz yoktur: o satırda kalem
   -- denetlenemez, bağ siparişin kendisiyle (var / İptal değil / aynı cari) doğrulanır; kalemin varlığını ve ürün / renk uyumunu `fis_kes`
@@ -63,7 +69,7 @@ begin
     select h.siparis_id, h.kalem_id from public.stk_hareket h
      where h.fis_id = f.id and (h.siparis_id is not null or h.kalem_id is not null)
   ), den as (
-    select b.sid, b.kid, k.id as k_id, k.siparis_id as k_sid, s.id as s_id, s.durum, s.cari_id as s_cari
+    select b.sid, b.kid, k.id as k_id, k.siparis_id as k_sid, s.id as s_id, s.durum, s.cari_id as s_cari, s.tip as s_tip
       from bag b
       left join public.siparis_kalemleri k on k.id = b.kid
       left join public.siparisler s on s.id = coalesce(b.sid, k.siparis_id)
@@ -74,13 +80,15 @@ begin
            when d.durum = 'İptal' then 'sipariş ' || d.s_id || ' iptal'
            when d.s_cari is distinct from coalesce(f.cari_id, new.cari_id) or d.s_cari is distinct from new.cari_id
              then 'sipariş ' || d.s_id || ' bu carinin değil'
+           when d.s_tip is distinct from f.tur
+             then 'sipariş ' || d.s_id || ' bir ' || coalesce(d.s_tip, '(tipsiz)') || ' siparişi (' || f.tur || ' fişi yalnız ' || f.tur || ' siparişinde muaf)'
            when d.kid is not null and d.k_id is not null and d.k_sid is distinct from d.s_id
              then 'kalem ' || d.kid || ' bu siparişin (' || d.s_id || ') kalemi değil'
            else null end, '; ')
     into v_bag, v_gecersiz
     from den d;
   if v_bag > 0 and v_gecersiz is null then
-    return new;   -- sevk / alış siparişi teslimi: doğrulanmış bağ, kendi işleminin cari yazması korunur
+    return new;   -- sevk (Satış ↔ Satış siparişi) / mal kabul (Alış ↔ Alış siparişi): doğrulanmış bağ, kendi işleminin cari yazması korunur
   end if;
   if public.yetki_var_mi(v_mod, 'kaydetme') then return new; end if;
   select string_agg(case m when 'muhasebe' then 'muhasebe' when 'fisler' then 'fişler' when 'cari' then 'cari' when 'siparis' then 'sipariş' else m end,
