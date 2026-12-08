@@ -77,9 +77,9 @@ kurulu değil" der). Tam dönüşte istemcinin de `290`'a (186 kodu) alınması 
 
 | Alan | Değer |
 |---|---|
-| Uygulamaların kapatıldığı saat (Türkiye) | — (kullanıcıdan bekleniyor) |
+| Uygulamaların kapatıldığı saat (Türkiye) | kesin saat YOK — kullanıcı beyanı (Türkiye saatiyle yaklaşık 11:11'te): "ortalama 20 dk'dır kapalı". Kesin kapanış saati kayıtlı olmadığından dökümün kapalılık içinde alındığı yalnız 198a'nın yeniden çalıştırılmasıyla (satır 17 / 20 / 21 değişmedi) desteklenir |
 | Dökümün bittiği saat (Türkiye; bilgisayarın saat dilimi `tzutil /g` ile) | 08.12.2026 11:04:28 — `Turkey Standard Time` (= 08:04:28 UTC). `pg_dump` 17.12, Session pooler; bilgisayar 7 Aralık dökümünü alan bilgisayar değil |
-| Dosya boyutu (bayt) | 3.353.801 (`atolye-2026-12-08-196-oncesi.dump`, Masaüstü; ikinci kopya kullanıcı tarafından alındı — yeri bekleniyor) |
+| Dosya boyutu (bayt) | 3.353.801 (`atolye-2026-12-08-196-oncesi.dump`, Masaüstü; ikinci kopya: kullanıcının OneDrive'ındaki yedek klasörü — `.dump`, `dump-liste-2026-12-08`, `dump-uyari-2026-12-08` üçü birlikte) |
 | `pg_dump` çıkış kodu (0 olmalı) | **0** (aynı satırda, dökümün hemen ardından okundu) |
 | Uyarı / hata dosyasının içeriği (boş olmalı) | **boş** (`type` hiçbir şey yazmadı) |
 | `pg_restore -l` çıkış kodu (0 olmalı) | **0** |
