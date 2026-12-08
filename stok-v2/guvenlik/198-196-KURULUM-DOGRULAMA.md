@@ -111,3 +111,18 @@ kanıtlamaz — güvence uygulamaların kapalı tutulmasıdır.
 2. `196-is-verme-iptal-uygula.sql` (`dcd62b44…`) SQL Editor'de tek seferde. Tek `begin … commit`: hata olursa hiçbir şey kurulmaz.
 3. Hemen `198b`: satır 1–12 ve 14 TAMAM; satır 20 / 21 = 198a.
 4. **DUR:** SQL hatası ya da 198b'de herhangi bir FARKLI → bildirilir. Geri dönüş `196-is-verme-iptal-geri-al.sql` (ayrı onay).
+
+## 7. Kurulum sonucu (8 Aralık 2026)
+
+- **Onay:** kullanıcı, "Güncel 196'yı, SHA-256 dcd62b441919098236161d2217567d60ea3760a9a74e25e3c5eb9d7905d31cf8, yalnız bu adım
+  için onaylıyorum" (surum.json, kapı, canlı test, üretime dönüş HARİÇ). SQL'i kullanıcı SQL Editor'de çalıştırdı; Claude canlıda
+  hiçbir şey çalıştırmadı. Dosya `main`'den birebir verildi (hash yeniden hesaplandı).
+- **198b (2026-12-08 08:22:01 UTC = 11:22:01 Türkiye):** satır 1–12 ve 14 **TAMAM** — kapı 1.744.283 değişmedi; `is_verme_iptal`
+  güncel hâl (KR157), üç işlev gövde md5'i yerel kurulumla aynı (`ccb09ce3…`, `95b55a8a…`, `08bd0958…`), security definer +
+  search_path 3/3, yetkiler f/t · f/f · f/f, `uis_istek` RLS açık / istemciye kapalı / 0 satır, sütun yapısı ve dizinler aynı, KR156
+  tetikleyicisi etkin; 174 / 178 / 180 değişmedi. Satır 13: önceki dört tetikleyici + `uis_iptal_atama_koru:O`. Satır 20 / 21
+  (`1 · d725f006…`, `3 · 56e86b58…`) 198a ile AYNI — üretim verisi değişmedi.
+- **Durum:** 196 canlıda KURULU (güncel hâl). Yayındaki istemci hâlâ 1.744.283 (bu işlevi çağırmaz); `surum.json`, kapı 293, canlı
+  kabul testi, uygulamaların yeniden açılması ve üretime dönüş ONAYLI DEĞİL. AÇIK-İ1 kabul kararı bekliyor.
+- **Bu noktadan geri dönüş:** `196-is-verme-iptal-geri-al.sql` (ayrı onay; yalnız işlevi kaldırır, KR156 + defter kalır). Tam dönüş
+  gerekirse 8 Aralık 11:04:28 dökümü (196'yı ve sonraki her yazmayı siler).
