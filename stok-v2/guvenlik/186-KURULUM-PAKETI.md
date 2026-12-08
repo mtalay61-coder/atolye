@@ -92,6 +92,19 @@ geçmez**; son çare 3. adımdaki döküm (dönüş, dökümden sonraki her yazm
 | `stk_fis`, `cariler`, `auth users` TABLE DATA satırları | |
 | Geri yükleme provası | YAPILMADI (yapılmadıysa böyle yazılır) |
 
+## 6a. Canlı kurulum kaydı (8 Aralık, sürüyor)
+
+- 18:30 uygulamalar kapatıldı; 190 başlangıç `zaman` 15:35:18 UTC (18:35:18 TR).
+- Döküm `atolye-2026-12-08-186-oncesi.dump`: bitiş 19:07 (`time /t` 19:08, Turkey Standard Time), 3.393.859 bayt, pg_dump 17.12
+  Session pooler, çıkış 0, uyarı dosyası 0 bayt, `pg_restore -l` 0; TABLE DATA 48 / 27 / 10 = canlı `pg_tables` 48 / 27 / 10;
+  `stk_fis`, `cariler`, `auth users` var; ikinci kopya OneDrive (üç dosya, eşitlendi); geri yükleme provası YAPILMADI.
+  Önce 4 başarısız deneme (biri örnek adresle, üçü parola reddi; hiçbiri bağlantı kurmadı); veritabanı parolası 19:02'de sıfırlandı.
+- Storage ölçülebilir: `true | true | 2`. Ön denetim `0 | 0`. Uygula: `b2_fis_tur_yetki | O`.
+- Kurulum doğrulaması: 10 sütun beklenen; **gövde CRLF ile yapıştırılmış** (`c5db3b7d…`, 4102, `govdede_cr` true) — §1'deki kural
+  gereği kendiliğinden geçmiş SAYILMADI. Yerel eşdeğerlik: aynı CRLF kurulum yerelde birebir aynı satırı verdi, CR çıkarılınca gövde
+  `45338431…`; değiştirilmemiş sunucu sınaması CRLF kurulumda 201 / 0, LF sonucuyla (rastgele kimlikler dışında) aynı —
+  `test/inceleme/claude-186-crlf-esdegerlik-sonuc.txt`. Kabul kararı kullanıcıda.
+
 ## 7. Açık kalanlar (186 kurulumu bunları kapatmaz)
 
 - **B2-b** ve denenmemiş **bağımsız koli sevkiyatı** açık; B2'nin tümü kapanmış yazılmaz.
