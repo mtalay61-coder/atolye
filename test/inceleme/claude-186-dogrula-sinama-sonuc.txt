@@ -1,0 +1,40 @@
+SHA 006bc36fdef6170bdbe0749aba433cea4737360fd88bcfd5cc4b1c7f09fe0cb5  stok-v2/guvenlik/186-b2-fis-tur-yetkisi-uygula.sql
+SHA e712f49860fd036a6653bcebcb64a41338295d80d439f7f6bff397dacb8050c6  stok-v2/guvenlik/186-b2-fis-tur-yetkisi-geri-al.sql
+SHA 9c84f231247b21e32e4eacbe4a5b8811ac24c4d166e2851411b17c290ba850d0  stok-v2/guvenlik/186-b2-dogrula-kurulum-salt-okur.sql
+SHA 8ecf129d1b064c4760ffaff0b993e5bbcac9b9ec3eeb587bccba376eec34df7e  stok-v2/guvenlik/186-b2-dogrula-yonetici-salt-okur.sql
+SHA a36e743b7d31d9a81764362700a8290b30c45bb8bd62018505a0d3cbecc82ed2  stok-v2/guvenlik/190-bakim-penceresi-yazma-denetimi-salt-okur.sql
+PASS A doğru kurulum: 1|45338431c58e5a5ee1a74daec66f0212|t|4042|f|t|t|1|t|t|t|1|t
+PASS B uygula ikinci kez (yinelenebilir, aynı parmak izi): 1|45338431c58e5a5ee1a74daec66f0212|t|4042|f|t|t|1|t|t|t|1|t
+PASS C tetik devre dışı → tetik_etkin false: f
+PASS D gövde değiştirilmiş → govde_ayni false, uzunluk 21: f|21
+PASS E tetik başka işleve bağlı → dogru_isleve_bagli false, isleve_bagli_tetik 0: f|0
+PASS F AFTER INSERT → before_insert_satir false: f
+PASS G işlev istemciye açık → istemciye_kapali false: f
+Yönetici sorgusu (u1 e-postalı Yönetici, yetki tanımı yok; u2 e-postasız Yönetici; u3 yalnız stok; u4 fişler):
+   sira |            rol            | alis_yetkisi | satis_yetkisi |         yetki_islevi_md5         
+  ------+---------------------------+--------------+---------------+----------------------------------
+      1 | Kullanıcı                 | f            | f             | 2fe30ec86711e74268ba452de490c3c1
+      1 | Kullanıcı                 | t            | t             | 2fe30ec86711e74268ba452de490c3c1
+      1 | Yönetici                  | t            | t             | 2fe30ec86711e74268ba452de490c3c1
+      1 | Yönetici                  | t            | t             | 2fe30ec86711e74268ba452de490c3c1
+      2 | (kayıtsız deneme kimliği) | f            | f             | 2fe30ec86711e74268ba452de490c3c1
+  (5 rows)
+  
+PASS Yönetici satırları (alış, satış): tt tt 
+PASS Kullanıcı satırları (stok: ff, fişler: tt): ff tt 
+PASS Kayıtsız deneme kimliği: ff
+PASS Sorgudan sonra oturumda kimlik kalmadı: iz:(yok)
+PASS H geri al sonrası → islev 0, tetik 0: 0|0
+PASS I hiç kurulmamış → islev 0, tetik 0: 0|0
+190 bitiş (186 kurulumu arada) — durum sayıları:
+        3 BİLGİ
+       51 TAMAM
+        2 ÖLÇÜLEMEDİ
+190 bitiş — FARK / ÖLÇÜLEMEDİ satırları:
+  53 | storage.objects — pencerede yeni + güncellenen dosya (görseller) | ÖLÇÜLEMEDİ | ölçülemedi: storage.objects tablosu yok — görsel yüklemenin durduğu bu sorguyla kanıtlanmış sayılmaz
+  61 | test siparişi bulundu | ÖLÇÜLEMEDİ | bulunamazsa test satırları ayrılamaz: tablo FARK'ları anlamsız
+PASS 190: bitiş çıktısı dolu (TAMAM satırı > 40) ve FARK satırı yok: 1|0
+PASS 190: uis_istek karşılaştırıldı: TAMAM
+PASS 190: ÖLÇÜLEMEDİ yalnız yerelde olmayan storage + bu pencerede beklenen test siparişi: 53 61 
+PASS 190 pozitif denetim: aradaki tek cari düzenlemesi → cariler FARK: cariler 
+TOTAL 17 PASS 0 FAIL

@@ -1,0 +1,84 @@
+# GEÇERSİZ KOŞU 1 (8 Aralık) — yerel PostgreSQL kapalıydı; bütün sorgular boş döndü. Tek PASS (190 'FARK yok') boş çıktıda yanlışlıkla geçti.
+# Ders: betiğe bağlantı/şablon ön denetimi ve 190 denetimine 'çıktı dolu' koşulu eklendi. Geçerli sonuç: claude-186-dogrula-sinama-sonuc.txt
+
+SHA 006bc36fdef6170bdbe0749aba433cea4737360fd88bcfd5cc4b1c7f09fe0cb5  stok-v2/guvenlik/186-b2-fis-tur-yetkisi-uygula.sql
+SHA e712f49860fd036a6653bcebcb64a41338295d80d439f7f6bff397dacb8050c6  stok-v2/guvenlik/186-b2-fis-tur-yetkisi-geri-al.sql
+SHA 9c84f231247b21e32e4eacbe4a5b8811ac24c4d166e2851411b17c290ba850d0  stok-v2/guvenlik/186-b2-dogrula-kurulum-salt-okur.sql
+SHA 8ecf129d1b064c4760ffaff0b993e5bbcac9b9ec3eeb587bccba376eec34df7e  stok-v2/guvenlik/186-b2-dogrula-yonetici-salt-okur.sql
+SHA a36e743b7d31d9a81764362700a8290b30c45bb8bd62018505a0d3cbecc82ed2  stok-v2/guvenlik/190-bakim-penceresi-yazma-denetimi-salt-okur.sql
+psql: error: connection to server at "localhost" (127.0.0.1), port 5432 failed: Connection refused
+	Is the server running on that host and accepting TCP/IP connections?
+FAIL A doğru kurulum:  (beklenen 1|45338431c58e5a5ee1a74daec66f0212|t|4042|f|t|t|1|t|t|t|1|t)
+psql: error: connection to server at "localhost" (127.0.0.1), port 5432 failed: Connection refused
+	Is the server running on that host and accepting TCP/IP connections?
+FAIL B uygula ikinci kez (yinelenebilir, aynı parmak izi):  (beklenen 1|45338431c58e5a5ee1a74daec66f0212|t|4042|f|t|t|1|t|t|t|1|t)
+psql: error: connection to server at "localhost" (127.0.0.1), port 5432 failed: Connection refused
+	Is the server running on that host and accepting TCP/IP connections?
+psql: error: connection to server at "localhost" (127.0.0.1), port 5432 failed: Connection refused
+	Is the server running on that host and accepting TCP/IP connections?
+FAIL C tetik devre dışı → tetik_etkin false:  (beklenen f)
+psql: error: connection to server at "localhost" (127.0.0.1), port 5432 failed: Connection refused
+	Is the server running on that host and accepting TCP/IP connections?
+psql: error: connection to server at "localhost" (127.0.0.1), port 5432 failed: Connection refused
+	Is the server running on that host and accepting TCP/IP connections?
+psql: error: connection to server at "localhost" (127.0.0.1), port 5432 failed: Connection refused
+	Is the server running on that host and accepting TCP/IP connections?
+FAIL D gövde değiştirilmiş → govde_ayni false, uzunluk 21:  (beklenen f|21)
+psql: error: connection to server at "localhost" (127.0.0.1), port 5432 failed: Connection refused
+	Is the server running on that host and accepting TCP/IP connections?
+psql: error: connection to server at "localhost" (127.0.0.1), port 5432 failed: Connection refused
+	Is the server running on that host and accepting TCP/IP connections?
+FAIL E tetik başka işleve bağlı → dogru_isleve_bagli false, isleve_bagli_tetik 0:  (beklenen f|0)
+psql: error: connection to server at "localhost" (127.0.0.1), port 5432 failed: Connection refused
+	Is the server running on that host and accepting TCP/IP connections?
+psql: error: connection to server at "localhost" (127.0.0.1), port 5432 failed: Connection refused
+	Is the server running on that host and accepting TCP/IP connections?
+FAIL F AFTER INSERT → before_insert_satir false:  (beklenen f)
+psql: error: connection to server at "localhost" (127.0.0.1), port 5432 failed: Connection refused
+	Is the server running on that host and accepting TCP/IP connections?
+psql: error: connection to server at "localhost" (127.0.0.1), port 5432 failed: Connection refused
+	Is the server running on that host and accepting TCP/IP connections?
+FAIL G işlev istemciye açık → istemciye_kapali false:  (beklenen f)
+psql: error: connection to server at "localhost" (127.0.0.1), port 5432 failed: Connection refused
+	Is the server running on that host and accepting TCP/IP connections?
+Yönetici sorgusu (u1 e-postalı Yönetici, yetki tanımı yok; u2 e-postasız Yönetici; u3 yalnız stok; u4 fişler):
+psql: error: connection to server at "localhost" (127.0.0.1), port 5432 failed: Connection refused
+	Is the server running on that host and accepting TCP/IP connections?
+psql: error: connection to server at "localhost" (127.0.0.1), port 5432 failed: Connection refused
+	Is the server running on that host and accepting TCP/IP connections?
+FAIL Yönetici satırları (alış, satış):  (beklenen tt tt )
+psql: error: connection to server at "localhost" (127.0.0.1), port 5432 failed: Connection refused
+	Is the server running on that host and accepting TCP/IP connections?
+FAIL Kullanıcı satırları (stok: ff, fişler: tt):  (beklenen ff tt )
+psql: error: connection to server at "localhost" (127.0.0.1), port 5432 failed: Connection refused
+	Is the server running on that host and accepting TCP/IP connections?
+FAIL Kayıtsız deneme kimliği:  (beklenen ff)
+psql: error: connection to server at "localhost" (127.0.0.1), port 5432 failed: Connection refused
+	Is the server running on that host and accepting TCP/IP connections?
+FAIL Sorgudan sonra oturumda kimlik kalmadı:  (beklenen (yok))
+psql: error: connection to server at "localhost" (127.0.0.1), port 5432 failed: Connection refused
+	Is the server running on that host and accepting TCP/IP connections?
+psql: error: connection to server at "localhost" (127.0.0.1), port 5432 failed: Connection refused
+	Is the server running on that host and accepting TCP/IP connections?
+FAIL H geri al sonrası → islev 0, tetik 0:  (beklenen 0|0)
+psql: error: connection to server at "localhost" (127.0.0.1), port 5432 failed: Connection refused
+	Is the server running on that host and accepting TCP/IP connections?
+FAIL I hiç kurulmamış → islev 0, tetik 0:  (beklenen 0|0)
+psql: error: connection to server at "localhost" (127.0.0.1), port 5432 failed: Connection refused
+	Is the server running on that host and accepting TCP/IP connections?
+Traceback (most recent call last):
+  File "<stdin>", line 2, in <module>
+IndexError: list index out of range
+psql: error: connection to server at "localhost" (127.0.0.1), port 5432 failed: Connection refused
+	Is the server running on that host and accepting TCP/IP connections?
+190 bitiş (186 kurulumu arada) — durum sayıları:
+190 bitiş — FARK / ÖLÇÜLEMEDİ satırları:
+PASS 190: FARK satırı yok: 0
+FAIL 190: uis_istek karşılaştırıldı:  (beklenen TAMAM)
+FAIL 190: ÖLÇÜLEMEDİ yalnız yerelde olmayan storage + bu pencerede beklenen test siparişi:  (beklenen 53 61 )
+psql: error: connection to server at "localhost" (127.0.0.1), port 5432 failed: Connection refused
+	Is the server running on that host and accepting TCP/IP connections?
+psql: error: connection to server at "localhost" (127.0.0.1), port 5432 failed: Connection refused
+	Is the server running on that host and accepting TCP/IP connections?
+FAIL 190 pozitif denetim: aradaki tek cari düzenlemesi → cariler FARK:  (beklenen cariler )
+TOTAL 1 PASS 16 FAIL
