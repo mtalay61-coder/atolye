@@ -204,3 +204,5 @@ kullanıcının "devre dışı" kararı. Kimliksiz satırlar ayrıca konuşulur.
 - **Yerel doğrulama ve kararlar:** `198e-KABUL-TASLAK-YEREL.md` §a–g (ilk koşu 362 / 44; netleştirme 89 / 0) ve §h (kullanıcı kararları:
   44'ün daraltılmış sınıflaması; AÇIK-M1 personeldeki malzeme takibi ayrı açık iş; D-İ1 teslim geri alma iletisi ayrı düzeltme; canlı
   test taslağının son hâli — ücretsiz işçilik, K2 kapanış). Kart bazlı bakiye sorgusu `198f`. Canlıya yazma onayı YOK.
+- **Günlük teyidi (kullanıcının yapıştırdığı satır, 08/12 14:18):** K-A, "Giriş yaptı", rol Yönetici, C2 (Chrome · bilgisayar), sürüm
+  **1.744.293**, kimlik bulut. Ekran teyidine ek olarak C2'nin 293'ü günlükte de görüldü (198c yeniden çalıştırılırsa C2 "uygun" çıkmalı).
