@@ -1,0 +1,79 @@
+# ÖNCE (1.744.305 kodu, 8ef5a56) — node senaryo-recete-kopya-sira-cari.js (gerçek ekran, Chromium, paketlenmiş uygulama)
+{
+ "A_hedefBos": {
+  "ekranOnce": {
+   "araCari": [],
+   "prosesSirasi": []
+  },
+  "ekranSonra": {
+   "araCari": [
+    "Jut Dikim=(genel):Personel C (genel)",
+    "Haka=(genel):Personel C (genel)"
+   ],
+   "prosesSirasi": [
+    "1.Kesim",
+    "2.Saya",
+    "3.Montaj"
+   ]
+  },
+  "hatalar": [],
+  "kayit": {
+   "araProsesCariOverride": null,
+   "araProsesEklentileri": {
+    "Montaj": [
+     "ap2"
+    ],
+    "Saya": [
+     "ap1"
+    ]
+   },
+   "receteProsesSirasiOverride": null,
+   "satir": [
+    "Kesim|1",
+    "Montaj|3",
+    "Saya|2"
+   ]
+  },
+  "toast": "\"Bot\" reçetesinden 3 satır kopyalandı · 2 işçilik/ara proses"
+ },
+ "B_hedefDolu": {
+  "ekranOnce": {
+   "araCari": [],
+   "prosesSirasi": []
+  },
+  "ekranSonra": {
+   "araCari": [
+    "Jut Dikim=c3:Personel C",
+    "Haka=(genel):Personel C (genel)"
+   ],
+   "prosesSirasi": [
+    "1.Saya",
+    "2.Kesim",
+    "3.Montaj"
+   ]
+  },
+  "hatalar": [],
+  "kayit": {
+   "araProsesCariOverride": {
+    "ap1": "c3"
+   },
+   "araProsesEklentileri": {
+    "Montaj": [
+     "ap2"
+    ],
+    "Saya": [
+     "ap1"
+    ]
+   },
+   "receteProsesSirasiOverride": {
+    "Saya": 0
+   },
+   "satir": [
+    "Kesim|1",
+    "Montaj|3",
+    "Saya|2"
+   ]
+  },
+  "toast": "\"Bot\" reçetesinden 3 satır kopyalandı · 2 işçilik/ara proses"
+ }
+}
