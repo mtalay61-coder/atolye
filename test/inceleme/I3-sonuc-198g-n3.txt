@@ -1,0 +1,34 @@
+# İlk koşu (12:00 UTC) Proses özeti okuyucusu kartı bulamadı (ölçüm aracı hatası; değerler undefined). Okuyucu düzeltildi, beklentiye dokunulmadı; aşağıdaki ikinci koşu.
+# Kalan 2 'form' farkı: beklenti metni parantezli yazılmıştı ('40 (kalan 1)'), ekran '40 kalan 1' — değer aynı, biçim farkı; beklenti DEĞİŞTİRİLMEDİ.
+198g N3 · 2026-12-08T12:02 UTC · kaynak k198e_n_a3
+
+  ── S0 A3 hâli: 7/8 ✗ form: İşi Ver formu var · 40 kalan 1 · 41 kalan 1 (beklenen İşi Ver formu var · 40 (kalan 1) · 41 (kalan 1))
+    197: adım verildiMi false / tamamlandiMi false · atamalar ["4vt"] · basit kalan 2 · açık iş 0 · teslim 4 · rez 6/6
+    Proses Planlama: emir 10001 kalan 2 · açık iş 0
+    Üretim › Proses özeti: Üretim 6 adet (1 sipariş) Verildi (rezerve): 0 sipariş Henüz verilmedi: 1 sipariş
+    İşi Ver formu: İşi Ver formu var · 40 kalan 1 · 41 kalan 1
+    ek: hammadde 4 · ayrılmış 0 · mamul 2/2 · atama bedenleri 4={"40": 2, "41": 2}
+
+  S1 adımı: 4 çiftin teslimini geri al: teslim satırındaki "Teslimi geri al" düğmesi [data-teslim-geri-al] → ""Üretim" için 4 adetlik teslim alma işlemi geri alındı — hammadde ve işçilik geri alındı · rezervasyon payları serbest bırakıldı"
+
+  ── S1 canlı K2-1 hâli (açık iş 4): 7/8 ✗ form: İşi Ver formu var · 40 kalan 1 · 41 kalan 1 (beklenen İşi Ver formu var · 40 (kalan 1) · 41 (kalan 1))
+    197: adım verildiMi false / tamamlandiMi false · atamalar ["4v-"] · basit kalan 2 · açık iş 4 · teslim 0 · rez 6/0
+    Proses Planlama: emir 10001 kalan 2 · açık iş 4
+    Üretim › Proses özeti: Üretim 6 adet (1 sipariş) Verildi (rezerve): 0 sipariş Henüz verilmedi: 1 sipariş
+    İşi Ver formu: İşi Ver formu var · 40 kalan 1 · 41 kalan 1
+    ek: hammadde 10 · ayrılmış 6 · mamul 0/0 · atama bedenleri 4={"40": 2, "41": 2}
+
+  S2 adımı: İşi Ver (kutular dokunulmadı = kalan; Verilen hammadde BOŞ) → "2 adet (40:1, 41:1) ZC Usta'a verildi"
+
+  ── S2 kalan 2 yeniden verildi: 8/8 ✓
+    197: adım verildiMi true / tamamlandiMi false · atamalar ["2v-","4v-"] · basit kalan 0 · açık iş 6 · teslim 0 · rez 6/0
+    Proses Planlama: emir 10001 listede YOK (kalan 0)
+    Üretim › Proses özeti: Üretim 6 adet (1 sipariş) Verildi (rezerve): 1 sipariş Henüz verilmedi: 0 sipariş
+    İşi Ver formu: İşi Ver formu YOK
+    ek: hammadde 10 · ayrılmış 6 · mamul 0/0 · atama bedenleri 4={"40": 2, "41": 2} ; 2={"40": 1, "41": 1}
+
+══ ÖZET
+  S0 A3 hâli · ✗ form
+  S1 canlı K2-1 hâli (açık iş 4) · ✗ form
+  S2 kalan 2 yeniden verildi · ✓ 8/8
+SONUÇ: 22 geçti · 2 kaldı

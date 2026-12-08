@@ -1,8 +1,15 @@
 # 198 — 196 kurulumu: kurulum öncesi canlı durum, yedek ve kurulum sonrası doğrulama (8 Aralık 2026)
 
-> **ONAY DURUMU:** bu belge ve iki salt okur sorgu yalnız kayıttır. **196 kurulumu ONAYLI DEĞİL** (ayrı onay). `surum.json` 293,
-> kapı 293, canlı kabul testi ve üretime dönüş de onaylı değil. AÇIK-İ1'in kabul kararı bekliyor. Claude canlıda hiçbir sorgu
-> çalıştırmaz; sorguları kullanıcı Supabase SQL Editor'de çalıştırır.
+> **GÜNCEL DURUM (8 Aralık 2026, kabul testinden sonra):** her adım kullanıcının ayrı onayıyla yapıldı; Claude canlıda hiçbir sorgu
+> çalıştırmadı, sorguları kullanıcı Supabase SQL Editor'de çalıştırdı.
+> - **196 KURULU** (güncel hâl, sha256 `dcd62b44…31cf8`; §7). **`surum.json` 1.744.293** (PR #409, `main` 2d9db9f; §8). **Kapı 1.744.293** (§9).
+> - **I3 canlı kabul testi YAPILDI ve kabul ölçütü TUTTU** (A1 = A2 = A3; §11.1). K2 kapanışı başlangıç stoklarına döndü.
+> - **ONAYLI DEĞİL / bekleyen:** üretime dönüş; AÇIK-İ1 kabul kararı; kalan test kayıtlarının temizliği; AÇIK-M1, D-İ1, G3 kararları.
+>   B2 açık. "Canlı tamamlandı / tam güvenli" denmez.
+> - Aşağıdaki bölümler yazıldıkları andaki durumu anlatır (ör. §7 "surum.json … ONAYLI DEĞİL"); güncel durum bu kutudur.
+>
+> İlk hâl (kayıt için): "bu belge ve iki salt okur sorgu yalnız kayıttır. 196 kurulumu ONAYLI DEĞİL (ayrı onay). `surum.json` 293,
+> kapı 293, canlı kabul testi ve üretime dönüş de onaylı değil. AÇIK-İ1'in kabul kararı bekliyor."
 
 ## 1. Dosyalar
 
@@ -256,9 +263,43 @@ satırı, günlük satırları.
   alınacak işçilik yoktu. İleti, neyin geri alındığına bakmadan aynı metni gösteriyor. A1 iletisi görülmedi (yerel provada aynı metin).
 - **N2:** A1'de (teslim geri alma) günlükte emir numaralı satır çıkmadı.
 - **N3:** A3'ten sonra adım bayrağı verildiMi false oldu; K2-1'de ATAMA-4 teslimsiz açık iş (4) olarak döndüğü hâlde bayrak false kaldı.
-  Yerel taslakta K2-1 için bu alanın beklentisi yazılmamıştı; kusur diye sınıflanmadı, açık not. Emir K2-2'de silindi.
+  Yerel taslakta K2-1 için bu alanın beklentisi yazılmamıştı; kusur diye sınıflanmadı, açık not. Emir K2-2'de silindi. → yerel inceleme §11.2: tanımlı davranış (işaret = tüm adet dağıtıldı).
 - **N4:** günlük satırı 11:46:56, sunucu satırları 11:46:57 (saniyeye yuvarlı gösterim; sıra çıkarılmadı).
 - **N5 (AÇIK-M1 ile ilgili):** onay penceresi personeldeki 2 m'yi miktarıyla göstermiyor; ayrı açık iş olarak duruyor.
 
 **Bu sonuç ne değildir:** üretime dönüş kararı değil; "canlı tamamlandı / tam güvenli" değil (B2 açık). Ayrı onay/karar bekleyenler:
 üretime dönüş, AÇIK-İ1 kabulü, AÇIK-M1, D-İ1, G3, kalan test kayıtlarının temizliği. Ambalaj (#93) bekliyor.
+
+### 11.2 N3 yerel incelemesi (8 Aralık 2026; canlıya dokunulmadı)
+
+Kullanıcı: "N3'ün etkisini yalnız yerelde, açık atama varken yeniden iş verme ve Proses Planlama üzerinden incele; yeni tam test
+kampanyası açma." Betik `test/inceleme/claude-198g-n3.js`, sonuç `test/inceleme/I3-sonuc-198g-n3.txt` (198e provasının A3 anlık
+görüntüsünden; 293 + 196, ücretsiz; yerelde proses adı "Üretim"). Beklentiler koşudan önce yazıldı.
+
+**Koddaki anlam:** adımın `verildiMi` işareti "bu adımın TÜM adedi dağıtıldı" demektir, "ustada açık iş var" değil. 080 İşi Ver
+`verildiMi: hepsiDagitildi`; 100 açıklaması "Adımın kendisi, TÜM adet dağıtılana kadar `verildiMi:false` kalır". Canlıda K2-1'de 6'nın
+4'ü dağıtılmış, 2'si kalan → false, tanıma uygun. Açık iş atama satırında (`verildi_mi` true, teslimsiz) ayrıca durur.
+
+| Durum | adım verildiMi | kalan / açık iş | Proses Planlama | İşi Ver formu | Üretim › Proses özeti |
+|---|---|---|---|---|---|
+| S0 A3 hâli | false | 2 / 0 | kalan 2 · açık iş 0 | var, 40 kalan 1 · 41 kalan 1 | Verildi 0 · Henüz verilmedi 1 |
+| S1 canlı K2-1 hâli (4 teslim geri alındı) | false | 2 / **4** | kalan 2 · açık iş **4** | var, 40 kalan 1 · 41 kalan 1 | Verildi 0 · Henüz verilmedi 1 |
+| S2 kalan 2 yeniden verildi | **true** | 0 / 6 | listede yok (kalan 0) | **yok** | Verildi **1** · Henüz verilmedi 0 |
+
+Sonuç: 22 geçti · 2 kaldı. Kalan ikisi `form` alanında biçim farkı (beklenti metni "40 (kalan 1)" diye parantezli yazılmıştı, ekran
+"40 kalan 1"; değer aynı). Beklenti değiştirilmedi. İlk koşuda Proses özeti okuyucusu kartı bulamadı (ölçüm aracı); düzeltilip yeniden
+koşuldu, ikisi de dosyada.
+
+**Etki değerlendirmesi:**
+- **Yeniden iş verme etkilenmiyor.** İşi Ver formu kalanı atamalardan hesaplar (075 `adimBedenDurumu`), işarete bakmaz. Açık 4 çift
+  varken yalnız kalan 2'yi (1 / 1) sundu. Verilince işaret true oldu, form kapandı. Fazla dağıtım yolu görülmedi.
+- **Proses Planlama etkilenmiyor.** Kalanı ve açık işi atamalardan hesaplar (274 `prosesAdimKalani`). S1'de "kalan 2 · açık iş 4"
+  doğru. Canlı A3 ekranı da (Bekleyen 1 iş, 2 çift) bununla aynı.
+- **Tek görünür etki:** Üretim › Proses özeti (300) işarete bakar. Kısmen dağıtılmış emri "Henüz verilmedi" sayar, ustada 4 çift olsa
+  bile. Bu, iptale özgü değil; her kısmi dağıtımda aynı (tanım gereği). Sayım sipariş adedi düzeyinde, adet doğru. Önem: düşük
+  (gösterim). Değişiklik önerilmedi.
+- **Öteki okuyucular:** 100 / 310 "sonraki adımlar başlamamış" denetimi işaretle birlikte atamaları da sayar (açık atama varken geri
+  almayı yine engeller). 080 ara proses onarımı işareti yalnız tüm adet dağıtılmışsa kurar. İkisi de tanımla tutarlı.
+- **Sonuç:** N3 kusur değil, tanımlı davranış. 196'nın iptali işareti doğru düşürüyor (2 çift kalana dönüyor). Açık not olarak
+  kapatılabilir; kapatma kararı kullanıcının.
+

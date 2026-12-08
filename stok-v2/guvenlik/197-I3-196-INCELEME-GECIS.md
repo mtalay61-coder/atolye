@@ -1,5 +1,12 @@
 # 197 — I3 / 196 inceleme paketi: aday, geri dönüş, kurulum sırası, yetki etkisi, canlı kabul testi (8 Aralık; inceleme turu 2)
 
+> **KAPANIŞ DURUMU (8 Aralık 2026, sonradan eklendi):** bu paket canlıya her adım ayrı onayla geçti — 196 kuruldu (güncel hâl
+> `dcd62b44…`), `surum.json` 1.744.293 (#409), kapı 1.744.293 — ve **§6 canlı kabul testi yapıldı: kabul ölçütü A1 = A2 = A3 TUTTU**
+> (cihaz C2, yeni TEST kartları, proses Kesim; K2 kapanışı başlangıç stoklarına döndü). Ayrıntı: `198-196-KURULUM-DOGRULAMA.md` §11.1,
+> N3 yerel incelemesi §11.2, aşağıda §9. Bu bir üretime dönüş kararı DEĞİL. Açık kalanlar: üretime dönüş, AÇIK-İ1 kabul kararı, test
+> kayıtlarının temizliği, AÇIK-M1, D-İ1, G3; B2 açık; I3 FARK (193, geçmiş canlı atama kaybı) beklenti değiştirilerek kapatılmadı, silinen
+> atamalar geri yazılmadı. Aşağıdaki metin yazıldığı andaki durumu anlatır.
+
 Kullanıcı (8 Aralık): "9561fbb için kod, 196 kurulum/geri alma dosyaları ve kanıtları incelemeye sun. Aday HTML'in tam hash'ini, mevcut
 canlı 283 kodundan üretilmiş ve 293'ten yüksek numaralı geri dönüşü, kurulum sırasını ve yetki etkisini tek raporda topla. 293, 196
 olmadan iptali durduruyor; bu davranışı geçiş planında belirt. Olağan geri dönüşte KR156 ve sunucu defteri korunsun. Canlı kabul testi
@@ -135,7 +142,7 @@ istemcide düzeltmek (kesin retten sonra sunucuyu okumak) yeni aday numarası is
   konmaz). Yetki kaybedenler için ya üretim kaydetme yetkisi verilir ya da kayıp kabul edilir — karar kullanıcınındır; burada
   varsayılmadı.
 
-## 6. Canlı kabul testi (hazır; ÇALIŞTIRILMADI — her adım ayrı onay)
+## 6. Canlı kabul testi (yazıldığında: hazır, ÇALIŞTIRILMADI — 8 Aralık'ta canlıda YAPILDI, sonuç §9)
 
 **Önkoşul:** §2 adım 1–4 (güncel 196 kurulu, cihazlar 293'te, kapı 293; sürüm menüde / hata ekranında görülür). Test, Yönetici ya da üretim kaydetmesi
 olan bir kullanıcıyla yapılır.
@@ -217,7 +224,8 @@ sunucuda değişiklik yok (`I3-sonuc-197-kapi-293-istemci-283.txt`).
 
 ## 8. Sınırlar (açık)
 
-- Canlıda hiçbir şey kurulmadı / ölçülmedi; kabul testi canlıda yapılmadı.
+- ~~Canlıda hiçbir şey kurulmadı / ölçülmedi; kabul testi canlıda yapılmadı.~~ 8 Aralık: kuruldu ve kabul testi yapıldı (§9). Aşağıdaki
+  sınırlar o testle kapanmadı (test onları sınamadı).
 - Kapı 293 (zorunlu adım 4) uygulanana dek 283 cihazları iki istekli yolu kullanır: YARIM riski ve I3 kusuru o cihazlarda sürer; onların
   iptalleri KR156 korumasının dışında. Kapı 293'ten önce cihazdaki bekleyen kayıtların boşaltıldığı yalnız cihaz ekranından (Kayıt
   Durumu) görülür; sunucudan ölçülemez.
@@ -225,3 +233,23 @@ sunucuda değişiklik yok (`I3-sonuc-197-kapi-293-istemci-283.txt`).
 - B4 (KR030) bayat teslimi canlıda reddediyor varsayımı bu iş için yeniden doğrulanmadı; B4'süz + 196 bileşimi ölçülmedi.
 - 196 §6'daki açık maddeler (N4, N8B, çevrimdışı kilit tam HTML'de, yetkisiz ret iletisi / günlük `kod`) geçerli.
 - B2 açık; K3 işe dönüş onaylı değil ve önerilmez; ambalaj (#93) bekliyor.
+
+## 9. Canlı kabul testi — kapanış kaydı (8 Aralık 2026)
+
+- **Önkoşullar canlıda:** 196 güncel hâl kurulu (198 §7), `surum.json` 1.744.293 (198 §8), kullanılacak üç cihaz 293'te ve bekleyen /
+  inceleme 0 (198 §8.1), kapı 1.744.293 (198 §9).
+- **Test:** §6'daki gibi, ama 198e §h'deki son taslakla. Yeni TEST kartları ("Test Kabul 293" mamul + hammadde), 10 m açılış, sıfır fiyatlı
+  TEST siparişi, yeni emir, tek proses (Kesim), ücretsiz işçilik, 4 + 2 iş. Eski test kayıtları kullanılmadı, değiştirilmedi.
+- **Sonuç (§6 ölçütü):** A1 teslim geri alma, A2 Vazgeç, A3 "İş vermeyi iptal et › Evet" arasında hammadde (4), rezervasyon (6 / 6),
+  mamul (2 / 2) ve ÜRT fişleri (001 geçerli, 002 iptal) AYNI. A2 sunucuya hiçbir şey yazmadı. A3'te yalnız atama (arşive alındı), adım
+  işareti, kalan (2; Proses Planlama ekranı da 2), istek defteri (1), arşiv (1) ve günlük ("sonuç tamam") değişti. Defter ve arşiv satırı
+  aynı saniyede yazıldı, tek işlemle uyumlu.
+- **Kapanış (K2):** 4 çiftin teslimi geri alındı → üretim silindi → sipariş çöpe. Son: hammadde 10, mamul 0 / 0, rezervasyon / emir /
+  sipariş kalemi 0.
+- **Notlar (ölçütü etkilemez):** N1 teslim geri alma iletisi "işçilik geri alındı" diyor, ücretsizde de (D-İ1 kanıtı). N2 A1'de günlükte
+  emir numaralı geri alma satırı çıkmadı. N3 iptal sonrası adım işareti false: tanımlı davranış (198 §11.2). N4 günlük / sunucu saniye
+  farkı. N5 personeldeki malzeme miktarı gösterilmiyor (AÇIK-M1).
+- **Kalan test kayıtları:** iki kart, MNL açılış fişi, iki iptal ÜRT fişi, TEST müşteri carisi, çöpteki sipariş. Temizlik ayrı onay.
+- **Bu kayıt ne değildir:** üretime dönüş kararı değil; "canlı tamamlandı / tam güvenli" değil. §8'deki sınırlar (yeniden gönderim + yetki
+  kaldırma penceresi = AÇIK-İ1, B4'süz bileşim, 196 §6 açık maddeleri) bu testle sınanmadı.
+
