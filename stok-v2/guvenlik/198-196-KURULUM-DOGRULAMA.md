@@ -145,11 +145,11 @@ kanıtlamaz — güvence uygulamaların kapalı tutulmasıdır.
 
 | Cihaz (198c kimliği / tarif, maskeli) | Kullanıcı | 198c son sürüm | Ekran: Profil sürümü | Kayıt Durumu bekleyen / inceleme | Gerçek işlem yapılmadı | Karar |
 |---|---|---|---|---|---|---|
-| C1 · Chrome · tablet | K-A | 1.744.283 (son 2026-12-07 19:37) | 1.744.293 · 2026-12-07 | (bekliyor) | (bekliyor) | (bekliyor) |
-| C2 · Chrome · bilgisayar | K-A | 1.744.186 (son 2026-12-07 15:18) | 1.744.293 · 2026-12-07 | (bekliyor) | (bekliyor) | (bekliyor) |
-| C3 · Chrome · bilgisayar | K-B | 1.744.186 (son 2026-12-07 15:21) | (bekliyor) | (bekliyor) | (bekliyor) | (bekliyor) |
-| C4 · Edge · bilgisayar | K-A | 1.744.110 (son 2026-12-02 22:22) | 1.744.293 · 2026-12-07 | (bekliyor) | (bekliyor) | (bekliyor) |
-| C5 · Safari · telefon | K-B | 1.744.118 (son 2026-12-04 09:43) | (bekliyor) | (bekliyor) | (bekliyor) | (bekliyor) |
+| C1 · Chrome · tablet | K-A | 1.744.283 (son 2026-12-07 19:37) | 1.744.293 · 2026-12-07 | bekleyen 0 / inceleme (beyan edilmedi) | evet (kullanıcı) | kullanılacak (kullanıcı) |
+| C2 · Chrome · bilgisayar | K-A | 1.744.186 (son 2026-12-07 15:18) | 1.744.293 · 2026-12-07 | bekleyen 0 / inceleme (beyan edilmedi) | evet (kullanıcı) | kullanılacak (kullanıcı) |
+| C3 · Chrome · bilgisayar | K-B | 1.744.186 (son 2026-12-07 15:21) | açılmadı | ekrandan görülmedi | — | kullanıcı: "kaydında sorun yok, kullanmadı zaten" |
+| C4 · Edge · bilgisayar | K-A | 1.744.110 (son 2026-12-02 22:22) | 1.744.293 · 2026-12-07 | bekleyen 0 / inceleme (beyan edilmedi) | evet (kullanıcı) | kullanılacak (kullanıcı) |
+| C5 · Safari · telefon | K-B | 1.744.118 (son 2026-12-04 09:43) | açılmadı | ekrandan görülmedi | — | kullanıcı: "kaydında sorun yok, kullanmadı zaten" |
 
 **198c canlı sonucu (8 Aralık; kullanıcı çalıştırdı; cihaz kimlikleri C1–C5, kullanıcılar K-A / K-B diye maskelendi):** pencere 30 gün,
 5 cihaz, 5'i EŞİK ALTI, uygun 0. Beklenen: 293'ü çalıştıran hiçbir cihaz henüz günlüğe yazmadı (en son kayıt C1'in 2026-12-07 19:37'si =
@@ -160,6 +160,10 @@ update / delete) — kapı 293 bu tabloyu KAPSAMAZ. Başlıksız yazma 0. SAT-10
 **Ekran teyidi 1 (8 Aralık, kullanıcı):** K-A'nın üç cihazı (C1, C2, C4) açıldı; Profil "v1.744.293 · 2026-12-07" — yayındaki 293
 dosyasının `SURUM` / `SURUM_TARIHI` değeriyle aynı. Aynı bilgisayarda ikinci uygulama penceresi açılmadı (tek sekme kilidi çalıştı).
 Kayıt Durumu (bekleyen / inceleme) ve "gerçek işlem yapılmadı" teyidi henüz yazılmadı. C3 ve C5 (K-B) için karar bekleniyor.
+
+**Ekran teyidi 2 (8 Aralık, kullanıcı):** K-A'nın üç cihazı: bekleyen 0, gerçek işlem yok, üçü de kullanılacak. K-B'nin iki cihazı
+(C3, C5) için kullanıcı beyanı: "kaydında sorun yok, kullanmadı zaten" — cihazlar açılmadı, Kayıt Durumu ekrandan görülmedi.
+C3'ün günlükteki son yazması 2026-12-07 15:21 (1.744.186).
 
 **Kapı 293 önkoşulu:** kullanılacak her cihaz satırında ekran sürümü 1.744.293 ve 0 / 0; kullanılmayacak her EŞİK ALTI cihaz için
 kullanıcının "devre dışı" kararı. Kimliksiz satırlar ayrıca konuşulur.
