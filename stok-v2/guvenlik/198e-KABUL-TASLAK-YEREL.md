@@ -384,7 +384,7 @@ Bu bölüm (a)–(g)'yi değiştirmez; ilk koşu (362 / 44) ve netleştirme (89 
 
 - **Kullanıcı kararı:** personelde kalan malzemenin miktarıyla izlenmemesi, daha önce belirlenen iş kuralına göre **eksikliktir**
   ("kimde ne kadar malzeme var ve ne kadarı iade bekliyor?"). İptal panelindeki "stoğa geri DÖNMEZ" uyarısı bu eksikliği kapatmaz.
-- **Kanıt:** §f-2 — iptal edilen 2 çiftin 2 m'si depoda (tek −6 satırı), atamada (miktarsız , iptalde yalnız
+- **Kanıt:** §f-2 — iptal edilen 2 çiftin 2 m'si depoda (tek −6 satırı), atamada (miktarsız `dusulenHammaddeler`, iptalde yalnız
   arşivde) ve rezervasyonda (6 / 6) miktarıyla görünmüyor; ekran aynı 2 m'yi yeniden "kalan ihtiyaç" sayıyor.
 - **Kapsam (ileride, ayrı tasarım + onay):** personel başına verilen / tüketilen / elde kalan / iade bekleyen malzeme miktarı; iade
   (depoya dönüş, fişli) ve yeniden işe verme (elde kalandan) yolları; iş iptali ve teslim geri almada bu miktarın korunması.
