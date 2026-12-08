@@ -92,6 +92,11 @@ kurulu değil" der). Tam dönüşte istemcinin de `290`'a (186 kodu) alınması 
 dahil) o yazmalar da kaybolur. Bu yüzden döküm uygulamalar KAPALIYKEN alınır ve 196 aynı kapalılık süresinde kurulur.
 Dökümden sonra, 196'dan önce 198a yeniden çalıştırılır: satır 17, 20, 21 aynı kalmalı.
 
+**198a yeniden (2026-12-08 08:12:25 UTC = 11:12:25 Türkiye, dökümden 8 dk sonra):** satır 1–12 TAMAM; satır 17
+`2026-12-07 19:37:29`, satır 20 `1 · d725f006…`, satır 21 `3 · 56e86b58…` — sabahki (06:46 UTC) değerlerle AYNI; satır 13–16, 22 de
+aynı. SINIR: 17 / 20 / 21 yalnız günlük ve üretim tablolarını özetler; dökümle 196 arasında başka bir tabloya yazma olmadığını
+kanıtlamaz — güvence uygulamaların kapalı tutulmasıdır.
+
 ## 5. Açık notlar (196'yı durdurmaz)
 
 - **Satır 16 — 283 altı 4 cihaz.** 7 Aralık kararında üç cihaz "devre dışı" sayıldı (kimlikleri depoya yazılmaz); dördüncüsü bu sayıdan
