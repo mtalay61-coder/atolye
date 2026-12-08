@@ -247,9 +247,13 @@ sunucuda değişiklik yok (`I3-sonuc-197-kapi-293-istemci-283.txt`).
 - **Kapanış (K2):** 4 çiftin teslimi geri alındı → üretim silindi → sipariş çöpe. Son: hammadde 10, mamul 0 / 0, rezervasyon / emir /
   sipariş kalemi 0.
 - **Notlar (ölçütü etkilemez):** N1 teslim geri alma iletisi "işçilik geri alındı" diyor, ücretsizde de (D-İ1 kanıtı). N2 A1'de günlükte
-  emir numaralı geri alma satırı çıkmadı. N3 iptal sonrası adım işareti false: tanımlı davranış (198 §11.2). N4 günlük / sunucu saniye
+  emir numaralı geri alma satırı çıkmadı. N3 iptal sonrası adım işareti false: tanımlı davranış, fazla dağıtım yok; Proses özeti "Henüz verilmedi" = D-N3 düşük gösterim eksikliği (198 §11.2). N4 günlük / sunucu saniye
   farkı. N5 personeldeki malzeme miktarı gösterilmiyor (AÇIK-M1).
 - **Kalan test kayıtları:** iki kart, MNL açılış fişi, iki iptal ÜRT fişi, TEST müşteri carisi, çöpteki sipariş. Temizlik ayrı onay.
 - **Bu kayıt ne değildir:** üretime dönüş kararı değil; "canlı tamamlandı / tam güvenli" değil. §8'deki sınırlar (yeniden gönderim + yetki
   kaldırma penceresi = AÇIK-İ1, B4'süz bileşim, 196 §6 açık maddeleri) bu testle sınanmadı.
+- **Kapanış (kullanıcı, 8 Aralık):** I3 düzeltmesinin canlı kabulü TAMAMLANDI. Bu, öteki eksiklerin kabulü değildir. Kullanım sınırları
+  (yalnız kontrol edilmiş 293 cihazları; AÇIK-M1 bitene dek personeldeki malzeme için ayrı miktar / iade defteri; B2 bitmeden dar yetkili
+  kullanıcı yok; ilk gerçek işlemlerde stok / cari kontrolü, yanıltıcı iletiye dayanıp yeniden kayıt yok): `198-196-KURULUM-DOGRULAMA.md` §12.
+  Üretime dönüş ayrı açık karar.
 

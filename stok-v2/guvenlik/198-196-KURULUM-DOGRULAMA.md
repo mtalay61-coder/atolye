@@ -3,8 +3,9 @@
 > **GÜNCEL DURUM (8 Aralık 2026, kabul testinden sonra):** her adım kullanıcının ayrı onayıyla yapıldı; Claude canlıda hiçbir sorgu
 > çalıştırmadı, sorguları kullanıcı Supabase SQL Editor'de çalıştırdı.
 > - **196 KURULU** (güncel hâl, sha256 `dcd62b44…31cf8`; §7). **`surum.json` 1.744.293** (PR #409, `main` 2d9db9f; §8). **Kapı 1.744.293** (§9).
-> - **I3 canlı kabul testi YAPILDI ve kabul ölçütü TUTTU** (A1 = A2 = A3; §11.1). K2 kapanışı başlangıç stoklarına döndü.
-> - **ONAYLI DEĞİL / bekleyen:** üretime dönüş; AÇIK-İ1 kabul kararı; kalan test kayıtlarının temizliği; AÇIK-M1, D-İ1, G3 kararları.
+> - **I3 düzeltmesinin canlı kabulü TAMAMLANDI:** kabul ölçütü tuttu (A1 = A2 = A3; §11.1), K2 kapanışı başlangıç stoklarına döndü.
+> - **I3'ün kapanması öteki eksiklerin kabulü DEĞİLDİR.** Üretime dönüş kullanıcının açık kararıdır; kullanım sınırları §12'de.
+> - **ONAYLI DEĞİL / bekleyen:** üretime dönüş; AÇIK-İ1 kabul kararı; kalan test kayıtlarının temizliği; AÇIK-M1, D-İ1, D-N3, G3.
 >   B2 açık. "Canlı tamamlandı / tam güvenli" denmez.
 > - Aşağıdaki bölümler yazıldıkları andaki durumu anlatır (ör. §7 "surum.json … ONAYLI DEĞİL"); güncel durum bu kutudur.
 >
@@ -263,7 +264,7 @@ satırı, günlük satırları.
   alınacak işçilik yoktu. İleti, neyin geri alındığına bakmadan aynı metni gösteriyor. A1 iletisi görülmedi (yerel provada aynı metin).
 - **N2:** A1'de (teslim geri alma) günlükte emir numaralı satır çıkmadı.
 - **N3:** A3'ten sonra adım bayrağı verildiMi false oldu; K2-1'de ATAMA-4 teslimsiz açık iş (4) olarak döndüğü hâlde bayrak false kaldı.
-  Yerel taslakta K2-1 için bu alanın beklentisi yazılmamıştı; kusur diye sınıflanmadı, açık not. Emir K2-2'de silindi. → yerel inceleme §11.2: tanımlı davranış (işaret = tüm adet dağıtıldı).
+  Yerel taslakta K2-1 için bu alanın beklentisi yazılmamıştı; kusur diye sınıflanmadı, açık not. Emir K2-2'de silindi. → yerel inceleme §11.2: işaret tanımlı davranış (tüm adet dağıtıldı); Proses özetindeki "Henüz verilmedi" gösterim eksikliği D-N3.
 - **N4:** günlük satırı 11:46:56, sunucu satırları 11:46:57 (saniyeye yuvarlı gösterim; sıra çıkarılmadı).
 - **N5 (AÇIK-M1 ile ilgili):** onay penceresi personeldeki 2 m'yi miktarıyla göstermiyor; ayrı açık iş olarak duruyor.
 
@@ -300,6 +301,31 @@ koşuldu, ikisi de dosyada.
   (gösterim). Değişiklik önerilmedi.
 - **Öteki okuyucular:** 100 / 310 "sonraki adımlar başlamamış" denetimi işaretle birlikte atamaları da sayar (açık atama varken geri
   almayı yine engeller). 080 ara proses onarımı işareti yalnız tüm adet dağıtılmışsa kurar. İkisi de tanımla tutarlı.
-- **Sonuç:** N3 kusur değil, tanımlı davranış. 196'nın iptali işareti doğru düşürüyor (2 çift kalana dönüyor). Açık not olarak
-  kapatılabilir; kapatma kararı kullanıcının.
+- **Sonuç:** işaretin false olması tanımlı davranış. 196'nın iptali işareti doğru düşürüyor: 2 çift kalana dönüyor, fazla iş dağıtımı
+  görülmedi.
+- **Kullanıcı sınıflaması (8 Aralık):** "Henüz verilmedi" özeti kısmen dağıtılmış işi yanlış anlatıyor. Bu **D-N3**: düşük önemde gösterim
+  eksikliği, açık madde. Düzeltilmedi; yeni geliştirme başlatılmadı.
+
+## 12. Kapanış raporu ve kullanım sınırları (8 Aralık 2026)
+
+**Kapanan:** I3 düzeltmesinin (293 + 196) canlı kabulü. İş verme iptali tek işlemde yapılıyor; hammaddeye, rezervasyona, mamule ve fişlere
+dokunmuyor; kalan ekranda doğru görünüyor (§11.1). N3'te fazla iş dağıtımı görülmedi (§11.2).
+
+**Kapanmayan (I3'ün kapanması bunları kabul etmek anlamına gelmez):**
+- **AÇIK-M1:** personeldeki malzeme miktarı, iadesi ve yeniden işe verilmesi uygulamada izlenemiyor.
+- **B2:** fiş türüne göre sunucu yetkisi açık. Güvenilir kullanıcılar olması yetki açığını ortadan kaldırmaz.
+- **D-İ1:** teslim geri alma iletisi, neyin geri alındığına bakmadan "hammadde ve işçilik geri alındı" diyor.
+- **D-N3:** Üretim › Proses özetinde kısmen dağıtılmış iş "Henüz verilmedi" sayılıyor (düşük, gösterim).
+- **AÇIK-İ1** (kabul kararı bekliyor), **G3**, **N2**, test kayıtlarının temizliği, §8 / 197 §8 sınırları, ambalaj (#93).
+
+**Kullanım sınırları (kullanıcı önerisi, 8 Aralık; üretime dönüş kararı DEĞİL):**
+1. **Cihazlar:** sınırlı kullanıma dönüş değerlendirilebilir, yalnız kontrol edilmiş 293 cihazlarıyla (§8.1: C1, C2, C4). C3 / C5
+   kullanılmadan önce sürüm ve Kayıt Durumu ayrıca bakılır.
+2. **Personeldeki malzeme:** AÇIK-M1 tamamlanana kadar ayrı bir miktar / iade defteri tutulur. Uygulama bu konuda tek kayıt kaynağı
+   sayılmaz.
+3. **Yetki:** dar yetkili kullanıcılar, B2 tamamlanmadan açılmaz.
+4. **İlk gerçek işlemler:** stok ve cari sonuçları kontrol edilir. Yanıltıcı iletilere (D-İ1) dayanarak kayıt yeniden girilmez; önce
+   stok / fiş / cari ekranından ne olduğu doğrulanır.
+
+**Karar:** üretime dönüş kullanıcının açık kararıdır; bu rapor onu vermez. Yeni geliştirme başlatılmadı (AÇIK-M1, B2, D-İ1, D-N3 ayrı iş).
 
