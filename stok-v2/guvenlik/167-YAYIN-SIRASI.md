@@ -1,6 +1,10 @@
 # 167 — Yayın sırası, aday ve geri dönüş numaraları (4 Aralık; yirmi altıncı düzen 9 Aralık)
 
-Durum (9 Aralık, son): Yayında istemci **1.744.317** (#416 sonrası main `22253a2`, `surum.json` hâlâ 317, 329 etkinleştirilmedi; 317'nin yayını main `1562adc`, `surum.json` 317, PR #415; sitedeki `surum.json` 317 ve 317 HTML
+Durum (9 Aralık, son — #417 sonrası): Yayında istemci **1.744.317**. #416 (baş `140e197` → main `22253a2`) ve #417 (baş `788f584f` → main
+`39bf294`) kullanıcı onayıyla birleşti; sitede 356 `2d52d166…b390` ve 357 `ce9c9406…4917` (tam değerler yirmi altıncı düzen tablosunda)
+Pages dağıtımından sonra salt okur doğrulandı, `surum.json` 317. 329 ayrıca etkinleştirilmedi. 356 etkinleştirmesi (`surum.json` → 356)
+dal `claude/etkinlestir-356`'da, onay bekliyor; sürüm kapısı değişmez (1.744.293).
+Durum (9 Aralık, kayıt için): Yayında istemci **1.744.317** (#416 sonrası main `22253a2`, `surum.json` hâlâ 317, 329 etkinleştirilmedi; 317'nin yayını main `1562adc`, `surum.json` 317, PR #415; sitedeki `surum.json` 317 ve 317 HTML
 sha256 `9a3e54d907ada613de3eb8bdbead1d57269f5686b39f061efd0ac71a74eebcbb` salt okur doğrulandı). Geri dönüşü 318 (306 kodu) main'de.
 Durum (9 Aralık, kayıt için): Yayında istemci **1.744.293** (`surum.json` 293, main ve canlı adreste doğrulandı; HTML sha256 `0b4f4f3f68808c498acebda0ba7b7fa1efe43ae3961f2f8ca13044aba38a091e`). 1.744.306 main'de (PR #411), etkinleştirilmedi.
 Durum (8 Aralık, kayıt için): Yayında istemci **1.744.283** (main `b7a992a`, `surum.json` PR #407; HTML sha256 `2f6017e59af6b2b277d38c9de67c84bd3ce462be105fba62d61413de536f95f3`). Aşağıdaki 6 Aralık satırı kayıt içindir.
@@ -28,6 +32,10 @@ Yirmi altıncı düzen (9 Aralık, birleşik aday): kullanıcı onayıyla **#416
 `22253a2`). Sitede 329 ve 330 HTML'leri var (sha256 329 `48e65f45…ff3f75`, 330 `bafca283…883d`), `surum.json` **317**: 329
 ETKİNLEŞTİRİLMEDİ. Bu dal (`claude/recete-arama-listeleri`, #417) main'le birleştirildi; birleşik kod = 329 kart birleştirme düzeltmesi +
 aramalı listeler. Yalnız istemci; sunucu paketi YOK.
+- **Birleşme kaydı (9 Aralık):** #417 kullanıcı onayıyla yalnız baş `788f584fd2a873d55936213777cfe61c664d1305` ile birleşti → main
+  `39bf294`. 342 HTML'i birleşmeden önce dağıtımdan çıkarıldı (geçmişte `f31f5a7`). Sitede tam sha256: 356
+  `2d52d166ed0c4a69df19a8d44c49ad99aec20c68dde2af6926ea463551e1b390`, 357 `ce9c9406570f448f2f21611e57defaf77dbaef46b5bf054051567e54e58d4917`;
+  `surum.json` 317. Etkinleştirme (9. sıra: `surum.json` → 356) ayrı onayla; geri dönüşü 357.
 - **Numara kuralı:** 342 bu dalda main'den (317) derlenip commit'lenmişti ve 329'u içermez. `yap.sh` commit'li bir HTML'in kaynağı
   değişmişse üstüne yazmayı reddeder; bu belgedeki yerleşik uygulama da "commit'li olduğundan üstüne yazılmaz, yeni numara alınır"
   (on ikinci, on beşinci… yirminci düzen). Bu yüzden 342 AYNI NUMARAYLA YENİDEN DERLENMEZ. 342'nin "yayınlanmadı, aynı numara kalır"
