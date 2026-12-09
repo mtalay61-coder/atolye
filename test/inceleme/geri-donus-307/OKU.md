@@ -38,5 +38,6 @@ Hazırlandı 8 Aralık 2026. **Yayın yok**: `surum.json`, `main` ve canlı SQL'
   kaydı 307'den yüksek olmamalı (197 §2 adım 0).
 - 307, 1.744.303–1.744.306 reçete düzeltmelerini geri alır (kopyada 2./3. aynı hammadde düşebilir, eşleşmeyen malzeme
   sessizce kaybolabilir, hammaddesiz proses / özel proses sırası / ara proses carisi taşınmaz, proses no Tanımlar sırası).
-- Sürüm sırası tablosu (`test/birim-surum-sirasi.js`, `167-YAYIN-SIRASI.md`) 303–307'yi içermiyor; ambalaj 295/296 ve
-  derin geri dönüş 297–302 artık 306/307'nin altında kalıyor — değiştirilmedi, onay bekliyor.
+- Sürüm sırası (9 Aralık, yirmi ikinci düzen — `167-YAYIN-SIRASI.md`, `test/birim-surum-sirasi.js` 0 kaldı): 303–305 terk
+  (derlenmiş ara adaylar), 306 aday / 307 kendi geri dönüşü; ambalaj 308/309, derin 310–316 (hiçbiri derlenmedi; kullanılmadan önce
+  derlenip sınanmalı); 295–302 terk.
