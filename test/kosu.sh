@@ -18,6 +18,7 @@ node birim-fis-parmak.js || HATA=1
 node birim-renk-ad-kombinasyon.js || HATA=1
 node birim-fiyat-yetki.js || HATA=1
 node birim-fis-iptal-yetki.js || HATA=1
+node birim-uretim-silme.js || HATA=1
 node birim-tanim-cakisma.js || HATA=1
 node birim-stok-v2-kopru.js || HATA=1
 node birim-yazma-zarfi.js || HATA=1

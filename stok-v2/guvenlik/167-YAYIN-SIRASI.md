@@ -1,5 +1,11 @@
 # 167 — Yayın sırası, aday ve geri dönüş numaraları (4 Aralık; yirmi yedinci düzen 9 Aralık)
 
+Ek (9 Aralık, dal `claude/uretim-silme-koruma` — üretim silme koruması, 199): bu dal için **1.744.433 = aday** (370 kodu + silme
+kuralı) ve **1.744.434 = geri dönüş** (370 kodu) AYRILDI; 432'ye kadar olan numaralar (bu dosyada ve renk açı dalının otuzuncu düzeninde)
+değişmedi. Dal main `3d63b45`'ten, renk açı dalından (417/418, PR #421) BAĞIMSIZ: hangisi ikinci birleşecekse öbürünün üzerine taşınıp
+yeni numarayla YENİDEN derlenmeli (433 renk kodunu içermez — 417'den sonra 433'ü yayınlamak açı fotoğraflarını geri alır). Sunucu
+paketi 199 (KR158 / KR159) ayrı onayla; kurulum sırası ve geri dönüş `199-URETIM-SILME-KORUMA.md`. Hiçbiri etkinleştirilmedi.
+
 Durum (9 Aralık, son — #419 main'de, 370 etkinleştirme onayı bekliyor): Yayında istemci **1.744.356** (`surum.json` 356). #419
 (stok kartında tedarikçi kodu; aday 1.744.370 / geri dönüş 1.744.371 = 356 kodu) kullanıcı onayıyla YALNIZ baş `d25958c` ile birleşme
 commit'iyle alındı → main `7b6cbc5`. Pages dağıtımı başarılı. Sitede SALT OKUR doğrulandı: 370 `cdfcf06244a90e6f494b8abbbb3390771075a9a4f872dd55ab50dfc2a78f7f37`, 371

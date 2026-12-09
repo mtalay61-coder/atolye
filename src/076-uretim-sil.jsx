@@ -10,6 +10,43 @@
 //
 // FİŞ AİLESİ BİRLİKTE SİLİNİR: `10015-Kesim`, `10015-Kesim-İşçilik`, `10015-Giriş`, `10015-İade`
 // aynı işin parçaları; birini bırakmak, yarım bir belge zinciri bırakmaktı.
+// ================= ÜRETİM SİLME KURALI (v1.744.433, 9 Aralık — kullanıcı kararı) =================
+//
+// Kullanıcı: "hareketi olan üretimin kolay silinmemesi lazım; yapılan üretim geri alınamaz, sadece deneme verisinde silmek doğru;
+// yanlışlıkla tıklama ya da yanlış personele verme durumunda başlamamış üretim adımı geri alınabilir." Kararlar (DEVAM-NOTU "ÜRETİM
+// SİLME KORUMASI — KARARLAR"): gerçek firmada üretim YALNIZ hiç iş verilmemişse ve fişi / hareketi yoksa silinir — Yönetici dahil;
+// verilmiş ama teslim alınmamış iş önce "İş vermeyi iptal et" ile geri alınır; teslimi olan üretim hiç silinmez (teslim yanlışsa
+// "Teslimi geri al", onaylı). Demo firma (deneme verisi, sunucusuz) serbest. Sunucu aynı kuralı 199 tetikleyicisiyle (KR158 / KR159)
+// uygular — bu işlev ekranın aynı cevabı ÖNCEDEN vermesi içindir: düğmeyi gösterip sunucunun reddini beklemek yerine nedeni yazar.
+//
+// SAF: üretim + stok + cariler → engel yok (null) ya da { tur: "teslim" | "isVerildi", metin, ayrinti }.
+// Teslim izi: tamamlanmış adım / atama, stoğa eklenmiş mamul, bu üretimin kimliğini taşıyan HERHANGİ bir stok / cari hareketi (iptal
+// işaretli olsa da — sunucu da iptal edilmiş fişi sayar). Ekranda görünmeyen iz (ör. teslimi önceden geri alınmış fiş) sunucuda yakalanır.
+function uretimSilmeEngeli(o, { stok, cariler, demo } = {}) {
+  if (!o || demo === true) return null;
+  const adimlar = Array.isArray(o.prosesIlerleme) ? o.prosesIlerleme : [];
+  const ayrinti = [];
+  const tamamAdim = adimlar.filter((p) => p && (p.tamamlandiMi || (p.atamalar || []).some((a) => a && a.tamamlandiMi))).map((p) => p.proses);
+  if (tamamAdim.length) ayrinti.push(`tamamlanmış adım: ${tamamAdim.join(", ")}`);
+  if (o.stogaEklendiMi) ayrinti.push("mamul stoğa eklendi");
+  const stokHrk = (stok || []).reduce((n, pr) => n + ((pr && pr.hareketler) || []).filter((h) => h && h.uretimId === o.id).length, 0);
+  const cariHrk = (cariler || []).reduce((n, c) => n + ((c && c.hareketler) || []).filter((h) => h && h.uretimId === o.id).length, 0);
+  if (stokHrk) ayrinti.push(`${stokHrk} stok hareketi`);
+  if (cariHrk) ayrinti.push(`${cariHrk} cari hareketi`);
+  if (ayrinti.length) {
+    return { tur: "teslim", ayrinti,
+      metin: `Bu üretim yapılmış (${ayrinti.join(" · ")}) — teslim / fiş geçmişi olan üretim silinemez. `
+        + "Teslim yanlışsa ilgili adımda \"Teslimi geri al\" ile düzeltin; üretim kaydı kalır." };
+  }
+  const verilen = adimlar.filter((p) => p && (p.verildiMi || ((p.atamalar || []).length > 0))).map((p) => p.proses);
+  if (verilen.length) {
+    return { tur: "isVerildi", ayrinti: verilen,
+      metin: `Bu üretimde personele verilmiş iş var (${verilen.join(", ")}). Önce o adımda "İş vermeyi iptal et" ile işi geri alın, sonra silin.` };
+  }
+  return null;
+}
+const uretimDemoFirmaMi = () => typeof AKTIF_FIRMA !== "undefined" && !!AKTIF_FIRMA && AKTIF_FIRMA.demo === true;
+
 function useUretimSil(d) {
   const {
     uretim, siparisler, stok, cariler, showToast, adimlariYurut,
@@ -20,6 +57,14 @@ function useUretimSil(d) {
 const uretimSil = useCallback(async (uretimId, cascade) => {
   const siparis = uretim.find((o) => o.id === uretimId);
   if (!siparis) return;
+  // SİLME KURALI KAPISI (v1.744.433): kart, onay yolu (075 onayUygula) ve ileride eklenecek her çağıran buradan geçer. Ekran kararı
+  // ("cascade") ne derse desin, teslimi / verilmiş işi olan üretim gerçek firmada silinmez; hiçbir şey yazılmaz.
+  const silmeEngeli = uretimSilmeEngeli(siparis, { stok, cariler, demo: uretimDemoFirmaMi() });
+  if (silmeEngeli) {
+    showToast(`⚠ Üretim SİLİNMEDİ — ${silmeEngeli.metin}`);
+    gunlukYaz(`Üretim silme engellendi (${silmeEngeli.tur}): ${siparis.siparisNo}`, "uretim", { uretimId, tur: silmeEngeli.tur });
+    return;
+  }
 
   let etkilendiMi = false;
   const nextSiparisler = siparisler.map((s) => {
