@@ -854,6 +854,7 @@ function ProductMatrixCard({
       satisParaBirimi: product.satisParaBirimi || "₺",
       satisFiyati: String(satisFiyati),
       tedarikciId: product.tedarikciId || "",
+      tedarikciKodu: product.tedarikciKodu || "",
       satinAlinan: !!product.satinAlinan,
       varsayilanProses: product.varsayilanProses || "",
       malzemeTipi: product.malzemeTipi || "",
@@ -895,6 +896,10 @@ function ProductMatrixCard({
       satisParaBirimi: editForm.satisParaBirimi,
       satisFiyati: Math.max(0, parseFloat(editForm.satisFiyati) || 0),
       tedarikciId: editForm.tedarikciId || "",
+      // TEDARİKÇİ KODU (v1.744.370): tedarikçisiz kartta kod anlamsız (kimin numarası?) — boş yazılır. Alan yalnız kod girildiyse ya
+      // da önceden varsa gönderilir: hiç kodu olmayan kartların kaydına (ve `ek`ine) yeni bir alan eklenmesin.
+      ...((editForm.tedarikciKodu || "").trim() || product.tedarikciKodu
+        ? { tedarikciKodu: editForm.tedarikciId ? (editForm.tedarikciKodu || "").trim() : "" } : {}),
       varsayilanProses: editForm.varsayilanProses,
       ozelKodlar: editForm.ozelKodlar,
     };
@@ -1714,10 +1719,13 @@ function ProductMatrixCard({
                           const ad = window.prompt("Yeni tedarikçi unvanı:");
                           if (!ad || !ad.trim()) return;
                           const yeniId = onHizliCariEkle && onHizliCariEkle(ad, "Tedarikçi");
-                          if (yeniId) setEditForm({ ...editForm, tedarikciId: yeniId });
+                          if (yeniId) setEditForm({ ...editForm, tedarikciId: yeniId, tedarikciKodu: "" });
                           return;
                         }
-                        setEditForm({ ...editForm, tedarikciId: e.target.value });
+                        // Tedarikçi DEĞİŞİNCE kod boşalır (v1.744.370): kod eski tedarikçinin kataloğundaki numaraydı;
+                        // yeni tedarikçiye taşınırsa alış siparişinde ona ait değilken onun koduymuş gibi görünürdü.
+                        setEditForm({ ...editForm, tedarikciId: e.target.value,
+                          tedarikciKodu: e.target.value === (editForm.tedarikciId || "") ? editForm.tedarikciKodu : "" });
                       }}
                       style={{ ...inputStyle, width: 170, padding: "4px 6px", fontWeight: 400 }}
                     >
@@ -1727,6 +1735,16 @@ function ProductMatrixCard({
                         .map((c) => <option key={c.id} value={c.id}>{secenekEtiketi(c, c.unvan)}</option>)}
                       {onHizliCariEkle && <option value="__yeni__">+ Yeni tedarikçi tanımla…</option>}
                     </select>
+                  </label>
+                  {/* TEDARİKÇİ KODU (v1.744.370 — kullanıcı: "tedarikçi seçildiğinde aktif olsun"). Tedarikçi yokken pasif: kod HANGİ
+                      tedarikçinin numarası olduğuyla anlamlı. Alış siparişinde / alış fişinde yalnız bu tedarikçiden alırken görünür. */}
+                  <label style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 12, color: editForm.tedarikciId ? "var(--erp-text-2)" : "var(--erp-text-3)", fontWeight: 600 }}
+                    title={editForm.tedarikciId ? "Bu tedarikçinin kendi kataloğundaki ürün kodu — alış siparişinde görünür, aramada bulunur" : "Önce tedarikçi seçin"}>
+                    Tedarikçi Kodu
+                    <input data-urun-tedarikci-kodu="1" value={editForm.tedarikciId ? (editForm.tedarikciKodu || "") : ""} disabled={!editForm.tedarikciId}
+                      onChange={(e) => setEditForm({ ...editForm, tedarikciKodu: e.target.value })}
+                      placeholder={editForm.tedarikciId ? "örn. TK-1610" : "tedarikçi seçin"}
+                      style={{ ...inputStyle, width: 120, padding: "4px 6px", fontWeight: 400, opacity: editForm.tedarikciId ? 1 : 0.55 }} />
                   </label>
                   <label style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 12, color: "var(--erp-text-2)", fontWeight: 600 }}
                     title="Tedarikçiden hazır alınıp satılan ürün: reçetesi yok, üretilmez, planlamada satın almaya gider">
@@ -1745,7 +1763,8 @@ function ProductMatrixCard({
                   </span>
                   {(() => {
                     const ted = product.tedarikciId ? (cariler || []).find((c) => c.id === product.tedarikciId) : null;
-                    return ted ? <span style={{ fontSize: 12, color: "var(--erp-text-2)" }}>Tedarikçi: <b>{ted.unvan}</b></span> : null;
+                    return ted ? <span style={{ fontSize: 12, color: "var(--erp-text-2)" }}>Tedarikçi: <b>{ted.unvan}</b>
+                      {tedarikciKoduMetni(product) && <> · Kod: <b className="mono" data-urun-tedarikci-kodu-goster="1">{tedarikciKoduMetni(product)}</b></>}</span> : null;
                   })()}
                   {satinAlinanMi(product) && (
                     <span data-urun-satin-alinan-rozet="1" style={{ fontSize: 11, fontWeight: 700, padding: "2px 8px", borderRadius: "var(--erp-r-pill)", background: "var(--erp-info-bg, #EAF1F6)", color: "var(--erp-info)", border: "1px solid var(--erp-info)" }}>
@@ -1835,6 +1854,7 @@ function ProductMatrixCard({
                   <label style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 12, color: "var(--erp-text-2)", fontWeight: 600 }}>
                     Tedarikçi
                     <select
+                      data-urun-tedarikci="1"
                       value={editForm.tedarikciId || ""}
                       onChange={(e) => {
                         // Yeni tedarikçi buradan da açılabilir — ürün düzenlerken listede yoksa
@@ -1843,10 +1863,13 @@ function ProductMatrixCard({
                           const ad = window.prompt("Yeni tedarikçi unvanı:");
                           if (!ad || !ad.trim()) return;
                           const yeniId = onHizliCariEkle && onHizliCariEkle(ad, "Tedarikçi");
-                          if (yeniId) setEditForm({ ...editForm, tedarikciId: yeniId });
+                          if (yeniId) setEditForm({ ...editForm, tedarikciId: yeniId, tedarikciKodu: "" });
                           return;
                         }
-                        setEditForm({ ...editForm, tedarikciId: e.target.value });
+                        // Tedarikçi DEĞİŞİNCE kod boşalır (v1.744.370): kod eski tedarikçinin kataloğundaki numaraydı;
+                        // yeni tedarikçiye taşınırsa alış siparişinde ona ait değilken onun koduymuş gibi görünürdü.
+                        setEditForm({ ...editForm, tedarikciId: e.target.value,
+                          tedarikciKodu: e.target.value === (editForm.tedarikciId || "") ? editForm.tedarikciKodu : "" });
                       }}
                       style={{ ...inputStyle, width: 150, padding: "4px 6px", fontWeight: 400 }}
                     >
@@ -1856,6 +1879,16 @@ function ProductMatrixCard({
                         .map((c) => <option key={c.id} value={c.id}>{secenekEtiketi(c, c.unvan)}</option>)}
                       {onHizliCariEkle && <option value="__yeni__">+ Yeni tedarikçi tanımla…</option>}
                     </select>
+                  </label>
+                  {/* TEDARİKÇİ KODU (v1.744.370 — kullanıcı: "tedarikçi seçildiğinde aktif olsun"). Tedarikçi yokken pasif: kod HANGİ
+                      tedarikçinin numarası olduğuyla anlamlı. Alış siparişinde / alış fişinde yalnız bu tedarikçiden alırken görünür. */}
+                  <label style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 12, color: editForm.tedarikciId ? "var(--erp-text-2)" : "var(--erp-text-3)", fontWeight: 600 }}
+                    title={editForm.tedarikciId ? "Bu tedarikçinin kendi kataloğundaki ürün kodu — alış siparişinde görünür, aramada bulunur" : "Önce tedarikçi seçin"}>
+                    Tedarikçi Kodu
+                    <input data-urun-tedarikci-kodu="1" value={editForm.tedarikciId ? (editForm.tedarikciKodu || "") : ""} disabled={!editForm.tedarikciId}
+                      onChange={(e) => setEditForm({ ...editForm, tedarikciKodu: e.target.value })}
+                      placeholder={editForm.tedarikciId ? "örn. TK-1610" : "tedarikçi seçin"}
+                      style={{ ...inputStyle, width: 120, padding: "4px 6px", fontWeight: 400, opacity: editForm.tedarikciId ? 1 : 0.55 }} />
                   </label>
                   {/* PAKETLEME NOTU KALDIRILDI (kullanıcı, 19 Eylül: "şu an mantıksız, kaldıralım,
                       ekran sadeleşsin"). Serbest metin bir nottu ve HİÇBİR YER okumuyordu: ne
@@ -1934,6 +1967,7 @@ function ProductMatrixCard({
                             {ted.unvan}
                           </button>
                         ) : <span style={{ fontWeight: 600 }}>—</span>}
+                        {ted && tedarikciKoduMetni(product) && <> · Kod: <b className="mono" data-urun-tedarikci-kodu-goster="1">{tedarikciKoduMetni(product)}</b></>}
                       </span>
                     );
                   })()}

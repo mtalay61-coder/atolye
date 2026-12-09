@@ -898,6 +898,8 @@ function HammaddeIhtiyacSekmesi({ koliler, kurlar, siparisler, stok, uretim, sto
                                 <option value="">Tedarikçi seçin…</option>
                                 {tedarikciler.filter((c) => !c.pasif).map((c) => <option key={c.id} value={c.id}>{c.unvan}</option>)}
                               </select>
+                              {/* Tedarikçi kodu (v1.744.370): seçilen tedarikçi hammaddenin kartındaki tedarikçiyse. */}
+                              <TedarikciKoduRozeti kod={tedarikciKoduAlis((stok || []).find((p) => p.id === g.hammaddeUrunId), satinAlmaCariId)} />
                             </>
                           ) : (
                             <span style={{ fontSize: 11, color: "var(--erp-warn)" }}>Kayıtlı tedarikçi yok — önce Cari ekranından ekleyin.</span>

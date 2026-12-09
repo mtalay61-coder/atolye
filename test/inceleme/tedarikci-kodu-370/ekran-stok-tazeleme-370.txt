@@ -1,0 +1,9 @@
+  hazırlık: sunucu {"Siyah/40":10,"Siyah/41":4} · ekran {"Siyah/40":10,"Siyah/41":4}
+  başka cihaz fis_kes: 200 {"fisNo":"MNL-261209008","kalemler":[],"zatenVar":false,"bagliFisNo":null,"karsi
+  yeniden okuma başladı mı: evet (8 sn)
+  +5 sn · sunucu {"Siyah/40":9,"Siyah/41":4} · ekran {"Siyah/40":9,"Siyah/41":4} AYNI
+  +10 sn · sunucu {"Siyah/40":9,"Siyah/41":4} · ekran {"Siyah/40":9,"Siyah/41":4} AYNI
+  +20 sn · sunucu {"Siyah/40":9,"Siyah/41":4} · ekran {"Siyah/40":9,"Siyah/41":4} AYNI
+  +40 sn · sunucu {"Siyah/40":9,"Siyah/41":4} · ekran {"Siyah/40":9,"Siyah/41":4} AYNI
+  bildirimler: 
+── ekran-stok-tazeleme: ekran sunucuya döndü (ilk fark yok) ──

@@ -969,10 +969,15 @@ function StokFisiFormu({ pencereId, tip, cari: gelenCari, cariler, stok, asortil
               style={{ ...inputStyle, width: 150 }}
             />
             <datalist id="fis-urun-listesi">
+              {/* Tedarikçi kodu seçeneğin ETİKETİNDE (v1.744.370 — kullanıcı: "tedarikçi kodundan da aratabileyim"): tarayıcı
+                  öneriyi değerde ve etikette arar; seçilince kutuya yine DEĞER (ürün adı) yazılır, eşleştirme bozulmaz. */}
               {secilebilirler(stok, kUrunId).map((p) => (
-                <option key={p.id} value={secenekEtiketi(p, p.ad)} />
+                <option key={p.id} value={secenekEtiketi(p, p.ad)} {...(tedarikciKoduMetni(p) ? { label: `Ted. kodu: ${tedarikciKoduMetni(p)}` } : {})} />
               ))}
             </datalist>
+            {alisMi && seciliUrun && tedarikciKoduAlis(seciliUrun, seciliCariId) && (
+              <div style={{ marginTop: 4 }}><TedarikciKoduRozeti kod={tedarikciKoduAlis(seciliUrun, seciliCariId)} veri="giris" /></div>
+            )}
           </Field>
           {seciliUrun && !renkSorulmaz && (
             <Field label={renkBasligi(seciliUrun)}>
@@ -1571,6 +1576,10 @@ function StokFisiFormu({ pencereId, tip, cari: gelenCari, cariler, stok, asortil
                       <tr key={alt.key} style={{ borderTop: "1px solid var(--erp-line-soft)" }}>
                         <td style={{ padding: "6px 8px", fontSize: 12, fontWeight: 600, whiteSpace: "nowrap" }}>
                           {g.urunAd}
+                          {/* Tedarikçi kodu (v1.744.370): alış fişinde, fişin carisi kartın tedarikçisiyse (060 tedarikciKoduAlis). */}
+                          {alisMi && tedarikciKoduAlis((stok || []).find((p) => p.id === g.kalemler[0].urunId), seciliCariId) && (
+                            <span style={{ marginLeft: 6 }}><TedarikciKoduRozeti kod={tedarikciKoduAlis((stok || []).find((p) => p.id === g.kalemler[0].urunId), seciliCariId)} veri="satir" /></span>
+                          )}
                           {/* Siparişe bağlı satır rozeti (9b): hangi alış siparişinin teslimi. */}
                           {[...new Set(alt.kalemler.map((k) => k.siparis && k.siparis.siparisNo).filter(Boolean))].map((no) => (
                             <span key={no} className="mono" data-fis-satir-siparis={no} title="Bu satır alış siparişine bağlı — kaydedilince teslim alınan artar"

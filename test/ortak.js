@@ -277,3 +277,14 @@ async function aramaliListeSec(sayfa, secici, deger, yazi) {
   await sayfa.waitForTimeout(150);
 }
 module.exports.aramaliListeSec = aramaliListeSec;
+// Bağımsız Stok Girişi / Çıkışı ürünü (v1.744.370): açılır liste yerine aramalı ürün seçici (005). Kimlikle seçer: kutuya
+// tıklanınca liste açılır (aramasız ilk 40 ürün), `ad` verilirse önce yazılır (40'tan fazla üründe).
+async function stokGirisUrunSec(sayfa, urunId, ad) {
+  const kutu = sayfa.locator("[data-stok-giris-urun]").first();
+  await kutu.click();
+  if (ad) await kutu.fill(ad);
+  await sayfa.waitForTimeout(150);
+  await sayfa.locator(`[data-urun-oneri-id="${String(urunId).replace(/"/g, '\\"')}"]`).first().click({ timeout: 4000 });
+  await sayfa.waitForTimeout(150);
+}
+module.exports.stokGirisUrunSec = stokGirisUrunSec;

@@ -1,0 +1,33 @@
+
+── A · 370 · istemci ERP test
+  ✓ [A1 370 kaydı → sunucu] {"tedarikciId":"ekr-satici","ekKod":"TK-9","ekteAnahtar":true,"alis":10,"surum":3}
+  ✓ [A1 370 kaydı → yerel] {"tedarikciId":"ekr-satici","tedarikciKodu":"TK-9","alis":10}
+  ✓ [A1 kartta görünen kod] ["TK-9"]
+  ✓ [A1 yazma isteğinde tedarikciKodu] true
+  ✓ [A2 düzenleme açılınca formdaki kod] "TK-9"
+  ✓ [A2 tedarikçi formda değişince formdaki kod] ""
+  ✓ [A2 aynı anda sunucu (kaydedilmedi)] {"t":"ekr-satici","kod":"TK-9"}
+  ✓ [A2 aynı anda yerel (kaydedilmedi)] {"tedarikciId":"ekr-satici","tedarikciKodu":"TK-9","alis":10}
+  ✓ [A3 Vazgeç sonrası sunucu] {"t":"ekr-satici","kod":"TK-9","surum":3}
+  ✓ [A3 Vazgeç sonrası yerel] {"tedarikciId":"ekr-satici","tedarikciKodu":"TK-9","alis":10}
+  ✓ [A3 Vazgeç sonrası kartta kod] ["TK-9"]
+  ✓ [A3 Vazgeç sonrası yeniden düzenlemede form] {"t":"ekr-satici","kod":"TK-9"}
+
+── B · 371 · istemci ERP test
+  ✗ [B0 371 açılışta yerel kayıtta alan (ek köke açılır)] {"tedarikciId":"","tedarikciKodu":"(anahtar yok)"} · beklenen {"tedarikciId":"ekr-satici","tedarikciKodu":"TK-9","alis":10}
+  ✓ [B0 371 kartında kod görünmez] {"rozet":[],"sayfadaKod":false}
+  ✓ [B0 371 formunda kod kutusu yok] 0
+  ✓ [B1 371 alış fiyatı kaydı → sunucu (kod korunur mu)] {"tedarikciId":"ekr-satici","ekKod":"TK-9","ekteAnahtar":true,"alis":12.5,"surum":4}
+  ✓ [B1 371 kaydı → yerel] {"tedarikciId":"ekr-satici","tedarikciKodu":"TK-9","alis":12.5}
+    B1 giden yazma istekleri: [
+  'PATCH {"id":"ekr-tk","ad":"Ekran Tedarikli Deri","kategori":"Hammadde","birim":"m","malzeme_tipi":null,"mamul_tipi":null,"olcu_tipi":"Beden","alis_fiyati":12.5,"alis_para_birimi":"₺","satis_fiyati":0,"satis_para_birimi":"₺","sezon_yili":null,"tedarikci_id":"ekr-satici","varsayilan_proses":null,"paketleme_notu":null,"kapak_resmi":null,"renk_resimleri":{},"recete":[],"recete_gerceklesme":{},"fiyat_kuralla',
+  'HEAD '
+]
+  ✓ [B2 371'de tedarikçi değişince → sunucu] {"tedarikciId":"ekr-satici-2","ekKod":"TK-9","ekteAnahtar":true,"alis":12.5,"surum":5}
+  ✓ [B2 371'de tedarikçi değişince → yerel] {"tedarikciId":"ekr-satici-2","tedarikciKodu":"TK-9","alis":12.5}
+
+── C · 370 (371'de tedarikçi değiştikten sonra) · istemci ERP test
+  ✓ [C1 370 kartında görünen kod (eski Satıcı'nın kodu, yeni tedarikçiyle)] ["TK-9"]
+  ✓ [C1 370 formu] {"t":"ekr-satici-2","kod":"TK-9"}
+
+SONUÇ: 20 geçti, 1 kaldı

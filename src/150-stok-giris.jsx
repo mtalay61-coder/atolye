@@ -86,13 +86,14 @@ function BagimsizStokGirisiFormu({ items, asortiler, onKaydet, onAsortiOlustur, 
       </p>
 
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 10 }}>
+        {/* ÜRÜN YAZARAK ARANIR (v1.744.370 — kullanıcı: "stok giriş çıkışında tedarikçi kodundan da aratabileyim"). Açılır
+            liste yalnız ada göre sıralıydı ve yazarak aranamıyordu; aramalı seçici (005) ad, stok kodu, özel kod ve TEDARİKÇİ
+            KODUyla süzer. Pasifler gizli, seçili olan korunur (seçicinin kendi kuralı — eski `secilebilirler` ile aynı). */}
         <Field label="Ürün">
-          <select data-stok-giris-urun="1" value={urunId} onChange={(e) => urunSec(e.target.value)} style={{ ...inputStyle, minWidth: 200 }}>
-            <option value="">Ürün seçin…</option>
-            {secilebilirler(items, urunId).map((p) => (
-              <option key={p.id} value={p.id}>{secenekEtiketi(p, p.ad)} ({p.kategori})</option>
-            ))}
-          </select>
+          <div style={{ minWidth: 240 }}>
+            <AramaliUrunSecici veriAdi="data-stok-giris-urun" urunler={items} seciliId={urunId} onSec={urunSec}
+              placeholder="Ürün adı, kod ya da tedarikçi kodu…" />
+          </div>
         </Field>
         {urun && (
           <Field label="Renk">

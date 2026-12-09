@@ -7,6 +7,7 @@
 //   4. eski okuma döner. Ölçülen: ekran ("mevcut:") sunucuya (stk_stok) dönüyor mu; 0 / 10 / 20 / 40 sn sonra.
 // Kahin: en geç birkaç yoklama turu sonra ekran = sunucu (eski okuma yeni kaydı kalıcı ezmemeli).
 const { ekranAc, toastlar, O } = require("./ortak-ekran.js");
+const { stokGirisUrunSec } = require("../ortak.js");  // v1.744.370: ürün aramalı seçiciyle
 const DB = process.env.EKRAN_DB || "atolye_ekran"; const URUN = "ekr-bot";
 (async () => {
   let bekletAktif = false, bekletilen = 0;
@@ -24,7 +25,7 @@ const DB = process.env.EKRAN_DB || "atolye_ekran"; const URUN = "ekr-bot";
   const sunucu = async () => Object.fromEntries((await k.sorgu(`select renk_ad || '/' || olcu_ad as a, miktar::float as m from public.stk_stok where urun_id = $1 and renk_ad = 'Siyah' order by 1`, [URUN])).map((x) => [x.a, x.m]));
   const formAc = async () => { await O.modulAc(sayfa, "Stok"); await sayfa.waitForTimeout(400);
     if (!(await sayfa.locator("[data-stok-giris-seridi]").count())) { await sayfa.locator('button[title^="Bağımsız stok girişi"]').first().click(); await sayfa.waitForTimeout(300); }
-    await sayfa.locator("[data-stok-giris-urun]").first().selectOption(URUN); await sayfa.waitForTimeout(200);
+    await stokGirisUrunSec(sayfa, URUN); await sayfa.waitForTimeout(200);
     await sayfa.locator("[data-stok-giris-renk]").first().selectOption("Siyah"); await sayfa.waitForTimeout(200); };
   const ekran = async () => { await formAc(); const r = {};
     for (const b of ["40", "41"]) r[`Siyah/${b}`] = Number(((await sayfa.locator(`[data-stok-giris-miktar="${b}"]`).first().evaluate((i) => i.closest("label").innerText)).match(/mevcut:\s*(-?[\d.,]+)/) || [])[1]);

@@ -1,6 +1,10 @@
-# 167 — Yayın sırası, aday ve geri dönüş numaraları (4 Aralık; yirmi altıncı düzen 9 Aralık)
+# 167 — Yayın sırası, aday ve geri dönüş numaraları (4 Aralık; yirmi yedinci düzen 9 Aralık)
 
-Durum (9 Aralık, son — #417 sonrası): Yayında istemci **1.744.317**. #416 (baş `140e197` → main `22253a2`) ve #417 (baş `788f584f` → main
+Durum (9 Aralık, son — 356 yayında): Yayında istemci **1.744.356**. Etkinleştirme PR #418 (baş `2afa445`) kullanıcı onayıyla
+birleşti → main `591a012`; sitedeki `surum.json` 356 (sha256 `e56bc708967ee47469f1b6c700636880e073f3429b4d96943b3014501d31774d`,
+commit'teki dosyayla aynı), 356 / 357 HTML hash'leri beklenenle aynı (salt okur doğrulandı). Sürüm kapısı değişmedi (1.744.293).
+Sıradaki aday 1.744.370 (tedarikçi kodu, dal `claude/tedarikci-kodu`) — yirmi yedinci düzen.
+Durum (9 Aralık, kayıt için — #417 sonrası): Yayında istemci **1.744.317**. #416 (baş `140e197` → main `22253a2`) ve #417 (baş `788f584f` → main
 `39bf294`) kullanıcı onayıyla birleşti; sitede 356 `2d52d166…b390` ve 357 `ce9c9406…4917` (tam değerler yirmi altıncı düzen tablosunda)
 Pages dağıtımından sonra salt okur doğrulandı, `surum.json` 317. 329 ayrıca etkinleştirilmedi. 356 etkinleştirmesi (`surum.json` → 356)
 dal `claude/etkinlestir-356`'da, onay bekliyor; sürüm kapısı değişmez (1.744.293).
@@ -26,7 +30,46 @@ Ek iki koşul (koddan):
   okunur (salt okur: `select veri from public.surum;`, alan `veri.surum`); kayıt geri dönüş numarasından yüksekse geri dönüş etkisiz kalır.
 - Döngü koruması: aynı sürüme bir sekmede bir kez geçilir (`sessionStorage`). Geri dönüş yeni numara olduğu için bu korumaya takılmaz.
 
-## Tablo — 9 Aralık, yirmi altıncı düzen (GEÇERLİ)
+## Tablo — 9 Aralık, yirmi yedinci düzen (GEÇERLİ)
+
+Yirmi yedinci düzen (9 Aralık, tedarikçi kodu): **356 yayında** (PR #418, main `591a012`). Yeni iş: stok kartında tedarikçi kodu
+(alışta görünür, aramada bulunur). Yalnız istemci; sunucu paketi YOK (kod ürünün `ek` alanında, SQL gerekmez).
+- **370**: aday (358–369 ayrılmış olduğundan ilk boş numara; 358–369 hiç derlenmedi). **371**: kendi geri dönüşü = **356 kodu** (main
+  `591a012` kaynağı + yalnız sürüm alanları; **derlendi** 9 Aralık, sha256 `0bf17771c9b22a193c93ce89eea12fa46dc884115ecd93b4f32890772bea7988`;
+  356 HTML'inden farkı yalnız `<title>`, `SURUM`, `SURUM_NOTU`, hata ekranındaki sürüm ve yeni `SURUM_GECMISI` kaydı — `test/inceleme/tedarikci-kodu-370/`).
+- 370, eski ambalaj (358 / 359) ve derin (360–369) numaralarından büyük → ambalaj **372 / 373** (geri dönüş kodu 370), derin
+  **374–384** (356 kodu için yeni 374: ambalaj yayınlandıktan sonra 371 küçük kalır). **358–369 terk** (hiç derlenmedi).
+- 370 yayınlandıktan sonra 329 koduna dönmek için 357 KULLANILAMAZ (357 < 370), derin **375**; 317 koduna derin **376**.
+- Eşikler değişmez: 0a 186, 4a 283, **5a 293 ZORUNLU**. Yeni numaraların hepsi 293'ten büyük.
+- Derin numaraların **hiçbiri derlenmedi**; derlenip SINANMADAN hazır sayılmaz.
+- 371'e dönüşte: 370'te girilen tedarikçi kodu kayıtta KALIR (ölçüldü); 371 açıkken tedarikçisi değiştirilen üründe eski kod kalır,
+  yeniden 370'e geçince yeni tedarikçinin yanında görünür (`test/inceleme/tedarikci-kodu-370/OKU.md` §5).
+
+| Sıra | İş | Aday | Kendi geri dönüşü | Geri dönüşün kodu | Sunucu | Geri dönüş sırası |
+|---|---|---|---|---|---|---|
+| 0–8 | (yirmi altıncı düzendeki gibi) | … | … | … | yok | yirmi altıncı düzen tablosu |
+| 9 | Birleşik aday: aramalı listeler + 329 (**YAYINDA**, PR #418) | 1.744.356 | 1.744.357 (329 kodu; main'de) | 1.744.329 | yok | `surum.json` → 357 |
+| **10** | **Stok kartında tedarikçi kodu** | **1.744.370** | **1.744.371** (356 kodu) | 1.744.356 | yok | `surum.json` → 371 (371 HTML'i önce main'de olmalı; bulut `public.surum` 371'den yüksek olmamalı) |
+| 11 | Ambalaj | 1.744.372 | 1.744.373 | 1.744.370 | belirlenecek | belirlenecek |
+
+| Derin numara | Kod | Ne zaman | Durum |
+|---|---|---|---|
+| 1.744.374 | 356 kodu | 372 (ambalaj) yayınlandıktan sonra 370'i de geri almak (371 artık küçük) | derlenmedi |
+| 1.744.375 | 329 kodu | 370 yayınlandıktan sonra 329 koduna (357 artık küçük) | derlenmedi |
+| 1.744.376 | 317 kodu | 356 / 370 yayınlandıktan sonra 317 koduna (330 artık küçük) | derlenmedi |
+| 1.744.377 | 306 kodu | 329 sonrası 306 koduna (318 küçük) | derlenmedi |
+| 1.744.378 | 293 kodu | reçete kopyalama düzeltmelerini geri almak (307 küçük) | derlenmedi |
+| 1.744.379 | 283 kodu | 196 istemcisini geri almak (294 küçük) | **AYRILMIŞ — henüz hazırlanmadığı için şu an KULLANILAMAZ** |
+| 1.744.380 | 221 kodu | dört bölüm kapanışını geri almak (178 kuruluysa ÖNCE 178 geri al) | derlenmedi |
+| 1.744.381 | 219 kodu | plan kaydını geri almak (174 geri al) | derlenmedi |
+| 1.744.382 | 217 kodu | Proses Planlamayı geri almak | derlenmedi |
+| 1.744.383 | 186 kodu | #401'i geri almak | derlenmedi |
+| 1.744.384 | 124 kodu | #400'ün TAM geri dönüşü | derlenmedi |
+
+`test/birim-surum-sirasi.js` bu düzeni denetler (90 denetim, 45057 zincir adımı, 0 kaldı). Aşağıdaki yirmi altıncı düzen metninde geçen
+358–369 numaraları artık KULLANILMAZ.
+
+## Tablo — 9 Aralık, yirmi altıncı düzen (GEÇERSİZ, yirmi yedinci düzenle değişti; kayıt için)
 
 Yirmi altıncı düzen (9 Aralık, birleşik aday): kullanıcı onayıyla **#416 main'e birleşti** (baş `140e197`, birleştirme commit'i
 `22253a2`). Sitede 329 ve 330 HTML'leri var (sha256 329 `48e65f45…ff3f75`, 330 `bafca283…883d`), `surum.json` **317**: 329
