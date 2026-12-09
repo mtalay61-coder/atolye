@@ -123,6 +123,34 @@ async function renkAciGorselYukle(idler) {
 // EKLE — sunucu satırı geri döndürünce (return=representation) belleğe girer. İstemci denetimi yalnız hızlı cevap için; asıl kural
 // sunucuda (5 sınırı, aynı ad, yetki).
 const renkAciIstemciHatasi = (m) => { const e = new Error(m); e.istemci = true; return e; };
+
+// YANIT KAYBI (9 Aralık, inceleme #421 — kullanıcı: "yanıt kaybında ekleme/silme sonucunu sunucudan doğrula; doğrulanamıyorsa 'sonuç
+// belirsiz' de, kesin başarısızlık bildirme; yeniden deneme çift kayıt üretmesin"). Ölçülen hata (385): sunucu ekleme / silmeyi yapıp
+// yanıt cihaza ulaşmayınca ekran "kaydedilmedi" diyordu; otomatik yeniden deneme (030) aynı satırı ikinci kez gönderince birincil anahtar
+// çakışması "aynı adlı açı var" diye gösteriliyordu.
+// SONUÇ BELİRSİZ = ağ hatası (`agHatasi`: istek gitmiş olabilir) ya da ağ geçidi 5xx (`agGecidi`, 030 B1: işlem veritabanında bitmiş
+// olabilir). Bu iki durumda satır KİMLİKLE sunucudan okunur: varsa işlem olmuştur, yoksa olmamıştır; okuma da düşerse "sonuç belirsiz".
+// ÇİFT KAYIT OLMAZ: satır kimliği istemcide bir kez üretilir, yeniden deneme aynı kimliği gönderir (birincil anahtar); kullanıcı yeni
+// dosyayla yeniden eklese bile aynı ürün + renk + açı adı sunucuda tekil (`urg_tek_aci`) — yolda kalan ilk istek sonradan ulaşsa da
+// ikinci satır yazılamaz.
+const renkAciBelirsizMi = (e) => !!(e && (e.agHatasi || e.agGecidi));
+const renkAciBelirsizHatasi = (m) => { const e = new Error(m); e.istemci = true; e.belirsiz = true; return e; };
+async function renkAciSatirOku(id) {
+  const r = await supabaseIstek(`${RENK_ACI_TABLO}?select=id,urun_id,renk_id,renk,aci,sira,olusturuldu&id=eq.${encodeURIComponent(id)}`);
+  return Array.isArray(r) && r[0] && r[0].id === id ? r[0] : null;
+}
+function renkAciBellegeEkle(urunId, liste, gorsel) {
+  const simdi = _renkAci.urun[urunId] || { durum: "hazir", satirlar: [] };
+  _renkAci.urun[urunId] = { ...simdi, satirlar: [...(simdi.satirlar || []).filter((s) => s.id !== liste.id), liste] };
+  if (gorsel) _renkAci.gorsel[liste.id] = gorsel;
+  renkAciBildir();
+}
+function renkAciBellektenSil(urunId, id) {
+  const d = _renkAci.urun[urunId];
+  if (d) _renkAci.urun[urunId] = { ...d, satirlar: (d.satirlar || []).filter((s) => s.id !== id) };
+  delete _renkAci.gorsel[id];
+  renkAciBildir();
+}
 async function renkAciEkle(urun, renk, aci, gorsel) {
   const ad = String(aci || "").trim();
   if (!ad) throw renkAciIstemciHatasi("Açı adı seçin ya da yazın.");
@@ -137,28 +165,62 @@ async function renkAciEkle(urun, renk, aci, gorsel) {
     urun_id: urun.id, renk_id: renkAciRenkId(urun, renk) || null, renk, aci: ad,
     sira: mevcut.reduce((m, s) => Math.max(m, Number(s.sira) || 0), -1) + 1, gorsel,
   };
-  const r = await supabaseIstek(RENK_ACI_TABLO, { method: "POST", headers: { Prefer: "return=representation" }, body: JSON.stringify(satir) });
+  let r;
+  try {
+    r = await supabaseIstek(RENK_ACI_TABLO, { method: "POST", headers: { Prefer: "return=representation" }, body: JSON.stringify(satir) });
+  } catch (e) {
+    const belirsiz = renkAciBelirsizMi(e);
+    // 23505: yeniden deneme aynı kimliği ikinci kez gönderdiyse birincil anahtar çakışır — satır BİZİMDİR (ilk deneme yazmış). Aynı ad
+    // başka bir satırdaysa gerçek "aynı adlı açı" reddidir. İkisini kimlikle okuyarak ayırırız.
+    const cakisma = /23505|duplicate key/i.test(String((e && e.message) || ""));
+    if (!belirsiz && !cakisma) throw e;
+    let bulunan;
+    try { bulunan = await renkAciSatirOku(satir.id); }
+    catch (e2) {
+      if (!belirsiz) throw e;
+      throw renkAciBelirsizHatasi(`Sonuç belirsiz: "${ad}" gönderildi ama sunucudan yanıt alınamadı ve kayıt doğrulanamadı — sunucuya kaydedilmiş olabilir. `
+        + "Bağlantı gelince bu pencereyi kapatıp yeniden açın (liste sunucudan okunur). Aynı açıyı yeniden eklemek çift kayıt oluşturmaz.");
+    }
+    if (bulunan) {
+      renkAciBellegeEkle(urun.id, bulunan, gorsel);
+      return { ...bulunan, dogrulandi: true };
+    }
+    if (cakisma) throw e;   // bizim satırımız yok: aynı ad başka satırda — 23505 metni gösterilir
+    throw renkAciIstemciHatasi(`"${ad}" sunucuya ulaşmadı — sunucuda bu kayıt yok (doğrulandı), kaydedilmedi. Bağlantıyı kontrol edip yeniden deneyin.`);
+  }
   const donen = Array.isArray(r) ? r[0] : null;
   if (!donen || donen.id !== satir.id) throw renkAciIstemciHatasi("Sunucu kaydı doğrulamadı — ekranda gösterilmiyor. Listeyi yenileyip kontrol edin.");
   const { gorsel: g, ...liste } = donen;
-  _renkAci.gorsel[donen.id] = g || gorsel;
-  const simdi = _renkAci.urun[urun.id] || durum;
-  _renkAci.urun[urun.id] = { ...simdi, satirlar: [...(simdi.satirlar || []).filter((s) => s.id !== donen.id), liste] };
-  renkAciBildir();
+  renkAciBellegeEkle(urun.id, liste, g || gorsel);
   return donen;
 }
 
-// SİL — sunucu tam olarak bu satırı sildiğini döndürürse ekrandan kalkar. Bulamazsa (başka cihaz silmiş) liste yeniden okunur.
+// SİL — sunucu tam olarak bu satırı sildiğini döndürürse ekrandan kalkar. Sonuç: { silindi: true } ya da { zatenYok: true } (sunucu
+// 0 satır sildi: ilk deneme yanıtı kaybolup yeniden deneme boş döndüyse ya da başka cihaz silmişse — fotoğraf sunucuda YOK, ekrandan
+// kalkar, liste yeniden okunur). Yanıt kaybında kimlikle okunur (yukarıdaki YANIT KAYBI notu); okuma da düşerse "sonuç belirsiz".
 async function renkAciSil(urunId, id) {
-  const r = await supabaseIstek(`${RENK_ACI_TABLO}?id=eq.${encodeURIComponent(id)}`, { method: "DELETE", headers: { Prefer: "return=representation" } });
-  if (!Array.isArray(r) || r.length !== 1) {
-    await renkAciListeYukle(urunId, true);
-    throw renkAciIstemciHatasi("Bu fotoğraf sunucuda bulunamadı (başka bir cihazda silinmiş olabilir) — liste yenilendi.");
+  let r;
+  try {
+    r = await supabaseIstek(`${RENK_ACI_TABLO}?id=eq.${encodeURIComponent(id)}`, { method: "DELETE", headers: { Prefer: "return=representation" } });
+  } catch (e) {
+    if (!renkAciBelirsizMi(e)) throw e;
+    let bulunan;
+    try { bulunan = await renkAciSatirOku(id); }
+    catch (e2) {
+      throw renkAciBelirsizHatasi("Sonuç belirsiz: silme gönderildi ama sunucudan yanıt alınamadı ve doğrulanamadı — fotoğraf silinmiş olabilir. "
+        + "Bağlantı gelince bu pencereyi kapatıp yeniden açın (liste sunucudan okunur).");
+    }
+    if (bulunan) throw renkAciIstemciHatasi("Silme sunucuya ulaşmadı — fotoğraf sunucuda duruyor (doğrulandı). Bağlantıyı kontrol edip yeniden deneyin.");
+    renkAciBellektenSil(urunId, id);
+    return { silindi: true, dogrulandi: true };
   }
-  const d = _renkAci.urun[urunId];
-  if (d) _renkAci.urun[urunId] = { ...d, satirlar: (d.satirlar || []).filter((s) => s.id !== id) };
-  delete _renkAci.gorsel[id];
-  renkAciBildir();
+  if (!Array.isArray(r) || r.length !== 1) {
+    renkAciBellektenSil(urunId, id);
+    await renkAciListeYukle(urunId, true);
+    return { zatenYok: true };
+  }
+  renkAciBellektenSil(urunId, id);
+  return { silindi: true };
 }
 
 function useRenkAciBellek() {
@@ -201,6 +263,9 @@ function RenkAciDugmesi({ urun, renk, durum, anaGorsel, damga }) {
 // ---- KART: açı penceresi -----------------------------------------------------------------------------------------------------
 function RenkAciPenceresi({ urun, renk, anaGorsel, damga, onKapat }) {
   useRenkAciBellek();
+  // Her açılışta liste sunucudan yeniden okunur: "sonuç belirsiz" sonrası kullanıcıya önerilen yol bu (385'te pencere bellekteki
+  // listeyi gösteriyordu; yalnız kartı yeniden açmak tazeliyordu).
+  useEffect(() => { renkAciListeYukle(urun.id, true); }, [urun.id]);
   const durum = _renkAci.urun[urun.id] || { durum: "yukleniyor", satirlar: [] };
   const satirlar = renkAciRenkSatirlari(durum, urun, renk);
   const idler = satirlar.map((s) => s.id).join(",");
@@ -249,14 +314,16 @@ function RenkAciPenceresi({ urun, renk, anaGorsel, damga, onKapat }) {
       let url = await fileToCompressedDataUrl(dosya);
       if (damga) url = await resmeDamgaVur(url, damga);
       setMesgul("Sunucuya gönderiliyor…");
-      await renkAciEkle(urun, renk, aciAdi, url);
-      setBilgi(`"${aciAdi}" sunucuya kaydedildi (${boyutMetni(dosya.size)} → ${boyutMetni(new Blob([url]).size)}).`);
+      const sonuc = await renkAciEkle(urun, renk, aciAdi, url);
+      setBilgi(sonuc && sonuc.dogrulandi
+        ? `"${aciAdi}" sunucuya kaydedildi (yanıt gecikti; kayıt sunucudan doğrulandı).`
+        : `"${aciAdi}" sunucuya kaydedildi (${boyutMetni(dosya.size)} → ${boyutMetni(new Blob([url]).size)}).`);
       setSecim(""); setSerbest("");
     } catch (err) {
       setHata(renkAciHataMetni(err));
       // Sunucu reddettiyse (ör. başka cihaz bu arada 5'i doldurdu) ekrandaki liste bayat olabilir: yeniden okunur, kullanıcı gerçek
       // durumu görür. Ağ hatasında okuma da düşer; eski liste kalır (`hata` durumu, sebep yazılı).
-      if (!(err && err.agHatasi)) renkAciListeYukle(urun.id, true);
+      if (!(err && (err.agHatasi || err.belirsiz))) renkAciListeYukle(urun.id, true);
     } finally {
       setMesgul("");
     }
@@ -265,7 +332,12 @@ function RenkAciPenceresi({ urun, renk, anaGorsel, damga, onKapat }) {
   async function sil(s) {
     if (silOnay !== s.id) { setSilOnay(s.id); return; }
     setSilOnay(""); setHata(""); setBilgi(""); setMesgul("Siliniyor…");
-    try { await renkAciSil(urun.id, s.id); setBilgi(`"${s.aci}" silindi.`); setBakilan(null); }
+    try {
+      const sonuc = await renkAciSil(urun.id, s.id);
+      setBilgi(sonuc && sonuc.zatenYok ? `"${s.aci}" sunucuda artık yok (silinmiş) — liste yenilendi.`
+        : sonuc && sonuc.dogrulandi ? `"${s.aci}" silindi (yanıt gecikti; sunucudan doğrulandı).` : `"${s.aci}" silindi.`);
+      setBakilan(null);
+    }
     catch (err) { setHata(renkAciHataMetni(err).replace(/^Kaydedilemedi/, "Silinemedi")); }
     finally { setMesgul(""); }
   }

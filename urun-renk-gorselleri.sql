@@ -19,7 +19,9 @@
 --    · ürün + renk başına en fazla 5 açı (eşzamanlı iki ekleme aynı anda 6. satırı yazamaz: renk anahtarına işlem kilidi);
 --    · görsel `data:image/` ile başlar ve en çok 2 000 000 karakter (istemci ~50–300 KB'a küçültüyor);
 --    · açı adı boş olamaz, en çok 40 karakter.
---  YETKİ: politika ERP'nin bugünkü modeliyle aynı (`giris_yapmis_hersey`, yalnız authenticated; anon'a hiçbir yetki yok). Ek olarak
+--  YETKİ: tablo yetkisi yalnız select / insert / update / delete (authenticated; TRUNCATE, REFERENCES, TRIGGER açıkça alınır); anon'a
+--  hiçbir yetki yok. AÇIK ERİŞİM KARARI (kabul edilmedi, kullanıcıda): OKUMA giriş yapmış BÜTÜN hesaplara açık (stok yetkisi aranmaz) —
+--  ERP'nin öteki tablolarıyla aynı model (`giris_yapmis_hersey`), ama bu tablo için ayrıca karar verilecek. Ek olarak
 --  satır düzeyinde: ekleme / değiştirme → stok modülünde "kaydetme" ya da "düzenleme"; silme → stok "silme" ya da "düzenleme"
 --  (`yetki_var_mi`, rls-yazma.sql — Yönetici her zaman, giriş sistemi kapalıysa herkes). B3a tetikleyicisi (`b3a_yazma_koru`) kuruluysa
 --  bu tabloya da takılır. Sunucu silme arşivi (`arsive_kopyala_silinen`, silinen-arsiv.sql) kuruluysa silinen açı fotoğrafı arşive düşer.
@@ -97,8 +99,16 @@ begin
 
   alter table public.urun_renk_gorselleri enable row level security;
   create policy "giris_yapmis_hersey" on public.urun_renk_gorselleri for all to authenticated using (true) with check (true);
-  revoke all on public.urun_renk_gorselleri from public, anon;
+  -- YETKİ YALNIZ GEREKEN İŞLEMLER (9 Aralık, inceleme #421). Supabase `public` şemasının varsayılan yetkileri yeni tabloya anon /
+  -- authenticated / service_role için HEPSİNİ verir (TRUNCATE, REFERENCES, TRIGGER dahil). TRUNCATE satır tetikleyicisini (yetki, 5
+  -- sınırı, arşiv) ve RLS'yi atlar. İlk sürüm yalnız anon'dan alıp authenticated'a 4 yetki "ekliyordu" — varsayılanlar authenticated'da
+  -- kalıyordu (yerel kopyada ölçüldü). Şimdi önce HEPSİ açıkça alınır, sonra yalnız uygulamanın kullandığı 4 işlem verilir.
+  revoke all on public.urun_renk_gorselleri from public, anon, authenticated;
   grant select, insert, update, delete on public.urun_renk_gorselleri to authenticated;
+  if exists (select 1 from pg_roles where rolname = 'service_role') then
+    revoke all on public.urun_renk_gorselleri from service_role;
+    grant select, insert, update, delete on public.urun_renk_gorselleri to service_role;
+  end if;
 
   if to_regprocedure('public.b3a_yazma_koru()') is not null then
     create trigger b3a_yazma_koru before insert or update or delete on public.urun_renk_gorselleri
@@ -118,6 +128,15 @@ union all
 select 'anon yetkisi', count(*)::text
   from information_schema.role_table_grants where table_schema = 'public' and table_name = 'urun_renk_gorselleri' and grantee = 'anon'
 union all
+select 'authenticated yetkisi (beklenen DELETE,INSERT,SELECT,UPDATE)',
+       coalesce(string_agg(privilege_type, ',' order by privilege_type), '')
+  from information_schema.role_table_grants where table_schema = 'public' and table_name = 'urun_renk_gorselleri' and grantee = 'authenticated'
+union all
+select 'TRUNCATE / REFERENCES / TRIGGER yetkisi olan rol (sahip hariç)', count(*)::text
+  from information_schema.role_table_grants
+ where table_schema = 'public' and table_name = 'urun_renk_gorselleri' and privilege_type in ('TRUNCATE', 'REFERENCES', 'TRIGGER')
+   and grantee <> (select tableowner from pg_tables where schemaname = 'public' and tablename = 'urun_renk_gorselleri')
+union all
 select 'tetikleyici — ' || coalesce(string_agg(g.tgname, ', ' order by g.tgname), ''), count(*)::text
   from pg_trigger g where g.tgrelid = to_regclass('public.urun_renk_gorselleri') and not g.tgisinternal
 union all
@@ -125,4 +144,11 @@ select 'GENEL', case when to_regclass('public.urun_renk_gorselleri') is not null
                       and exists (select 1 from pg_trigger where tgname = 'urg_satir_koru' and tgenabled = 'O')
                       and not exists (select 1 from information_schema.role_table_grants
                                        where table_schema = 'public' and table_name = 'urun_renk_gorselleri' and grantee = 'anon')
+                      and (select string_agg(privilege_type, ',' order by privilege_type) from information_schema.role_table_grants
+                            where table_schema = 'public' and table_name = 'urun_renk_gorselleri' and grantee = 'authenticated')
+                          = 'DELETE,INSERT,SELECT,UPDATE'
+                      and not exists (select 1 from information_schema.role_table_grants
+                                       where table_schema = 'public' and table_name = 'urun_renk_gorselleri'
+                                         and privilege_type in ('TRUNCATE', 'REFERENCES', 'TRIGGER')
+                                         and grantee <> (select tableowner from pg_tables where schemaname = 'public' and tablename = 'urun_renk_gorselleri'))
                  then 'KURULU' else 'KURULU DEĞİL' end;

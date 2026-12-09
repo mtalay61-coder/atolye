@@ -7,6 +7,9 @@
 //   B (tablo VAR): ekle (sabit sırayla + serbest), aynı ad istemcide durur, 5 sınırı, onaylı sil (+ sunucu arşivi), başka cihaz 5'i
 //     doldurmuşken eklemede sunucu reddi (liste yenilenir), ağ hatasında hiçbir şey eklenmez ve bekleyen deftere düşmez, katalogda
 //     açı şeridi ve seçilen açının büyük kutuda gösterilmesi; liste isteği görselsiz, görseller yalnız id ile.
+//   C (tablo var, 1.744.401 — inceleme #421): YANIT KAYBI. Sunucu işler, yanıt cihaza ulaşmaz; (a) otomatik yeniden deneme ulaşır,
+//     (b) bağlantı tamamen gider (doğrulama okuması da düşer), (c) istek sunucuya hiç ulaşmaz. Ekleme ve silme için: ekran iletisi
+//     sunucudaki gerçek durumla çelişmez ("kaydedilmedi" yalnız sunucuda kayıt YOKKEN), belirsizde "Sonuç belirsiz"; çift kayıt yok.
 // Kullanım: node test/ekran/ekran-renk-aci.js   (EKRAN_DB vars. atolye_ekran; kopyalar ekran_aci_yok / ekran_aci yeniden kurulur)
 const path = require("path");
 const fs = require("fs");
@@ -41,10 +44,14 @@ async function fikstur(db) {
   return String(renkId);
 }
 
-async function asama(etiket, db, govde) {
+// RENK_ACI_ASAMA=C gibi: yalnız o aşama(lar) koşar (hata ayıklama); boşsa hepsi.
+const ASAMALAR = process.env.RENK_ACI_ASAMA || "ABC";
+async function asama(etiket, db, govde, ekMudahale = null) {
+  if (!ASAMALAR.includes(etiket[0])) return;
   const istekler = [];
-  const e = await ekranAc(db, { mudahale: async (s) => {
+  const e = await ekranAc(db, { mudahale: async (s, k) => {
     s.on("request", (r) => { if (/\/rest\/v1\/urun_renk_gorselleri/.test(r.url())) istekler.push({ y: r.method(), u: decodeURIComponent(r.url().split("/rest/v1/")[1]) }); });
+    if (ekMudahale) await ekMudahale(s, k);
   } });
   const { sayfa, k } = e;
   console.log(`\n── ${etiket} · ${await sayfa.evaluate(() => document.title)}`);
@@ -93,7 +100,9 @@ async function asama(etiket, db, govde) {
   };
   const sunucu = async () => (await k.sorgu(`select aci, renk_id, renk, sira from public.urun_renk_gorselleri where urun_id = $1 order by sira, olusturuldu`, [URUN]));
   const ctx = { sayfa, k, kartAc, katalogAc, dugme, pencereAc, pencere, ekle, sunucu, istekler };
-  try { await govde(ctx); } finally { await e.tarayici.close(); await k.kapat(); }
+  try { await govde(ctx); }
+  catch (h) { await sayfa.screenshot({ path: path.join(require("os").tmpdir(), `ekran-renk-aci-${etiket[0]}-hata.png`) }).catch(() => {}); throw h; }
+  finally { await e.tarayici.close(); await k.kapat(); }
   if (e.hatalar.length) { console.log("  sayfa hataları:", e.hatalar); kalan += 1; }
 }
 
@@ -162,8 +171,9 @@ async function asama(etiket, db, govde) {
     await c.sayfa.route("**/rest/v1/urun_renk_gorselleri*", (r) => (r.request().method() === "POST" ? r.abort("failed") : r.fallback()));
     await c.ekle("__diger", "Detay");
     const p6 = await c.pencere();
-    k_("B6 ağ hatası → hata, ekranda yok, sunucuda yok", { hata: p6.hata, ekranda: p6.kareler.includes("Detay"), sunucu: (await c.sunucu()).map((x) => x.aci) },
-      { hata: "Sunucuya ulaşılamadı — kaydedilmedi. Bağlantıyı kontrol edip yeniden deneyin.", ekranda: false, sunucu: ["Önden", "Yandan", "Üstten", "Taban"] });
+    // 401: istek sunucuya ULAŞMADI, doğrulama okuması ulaştı → "kaydedilmedi" artık sunucudan doğrulanmış bir sonuç
+    k_("B6 ağ hatası → doğrulanmış 'kaydedilmedi', ekranda yok, sunucuda yok", { hata: p6.hata, ekranda: p6.kareler.includes("Detay"), sunucu: (await c.sunucu()).map((x) => x.aci) },
+      { hata: '"Detay" sunucuya ulaşmadı — sunucuda bu kayıt yok (doğrulandı), kaydedilmedi. Bağlantıyı kontrol edip yeniden deneyin.', ekranda: false, sunucu: ["Önden", "Yandan", "Üstten", "Taban"] });
     k_("B6 bekleyen yazma defterinde bu tablo yok", await c.sayfa.evaluate(() => { try { return JSON.stringify(JSON.parse(localStorage.getItem("bekleyen:yazma") || "{}")).includes("urun_renk_gorselleri"); } catch (e) { return "okunamadı"; } }), false);
     await c.sayfa.unroute("**/rest/v1/urun_renk_gorselleri*");
     await c.sayfa.locator("[data-renk-aci-kapat]").click(); await c.sayfa.waitForTimeout(300);
@@ -179,7 +189,68 @@ async function asama(etiket, db, govde) {
     const get = c.istekler.filter((x) => x.y === "GET");
     k_("B8 liste istekleri görsel sütunu içermez", get.filter((x) => /urun_id=eq\./.test(x.u)).every((x) => !/select=[^&]*\bgorsel\b/.test(x.u.split("?")[1] || "")), true);
     k_("B8 görsel istekleri yalnız id=in", get.filter((x) => /select=id,gorsel/.test(x.u)).every((x) => /&id=in\.\(/.test(x.u)), true);
-    console.log("    istek özeti:", JSON.stringify(c.istekler.reduce((m, x) => { const t = `${x.y} ${/select=id,gorsel/.test(x.u) ? "görsel" : /urun_id=eq/.test(x.u) ? "liste" : "yazma"}`; m[t] = (m[t] || 0) + 1; return m; }, {})));
+    console.log("    istek özeti:", JSON.stringify(c.istekler.reduce((m, x) => { const t = `${x.y} ${/select=id,gorsel/.test(x.u) ? "görsel" : /urun_id=eq/.test(x.u) ? "liste" : x.y === "GET" ? "doğrulama" : "yazma"}`; m[t] = (m[t] || 0) + 1; return m; }, {})));
+  });
+
+  // ── C: yanıt kaybı (401) ──
+  dbKur("ekran_aci_kayip", true);
+  await fikstur("ekran_aci_kayip");
+  // mod: { y: "POST" | "DELETE", tur: "kayip" (sunucu işler, yanıt düşer, sonrası serbest) | "kesinti" (sunucu işler, sonra bu tabloya
+  // giden HER istek düşer — doğrulama okuması dahil) | "ulasmadi" (yalnız bu yazma düşer, sunucu işlemez) }
+  let mod = null; const yol = [];
+  await asama("C · yanıt kaybı", "ekran_aci_kayip", async (c) => {
+    const yanitSure = async () => { for (let i = 0; i < 60; i++) { if (!(await c.sayfa.locator("[data-renk-aci-mesgul]").count())) break; await c.sayfa.waitForTimeout(200); } await c.sayfa.waitForTimeout(400); };
+    const sil = async (aci) => { await c.sayfa.locator(`[data-renk-aci-sil="${aci}"]`).click(); await c.sayfa.waitForTimeout(200);
+      await c.sayfa.locator('[data-renk-aci-sil="onay"]').click(); await yanitSure(); };
+    const yeniden = async () => { await c.sayfa.locator("[data-renk-aci-kapat]").click(); await c.sayfa.waitForTimeout(300); await c.pencereAc(); await c.sayfa.waitForTimeout(800); };
+    const sayisi = async (aci) => (await c.k.sorgu(`select count(*)::int n from public.urun_renk_gorselleri where urun_id = $1 and aci = $2`, [URUN, aci]))[0].n;
+    // gerçek uygulamadaki gibi otomatik yeniden deneme AÇIK (aralıklar kısa); "kesinti"de denemelerin hepsi düşer
+    await c.sayfa.evaluate(() => { window.__supabaseYenidenDenemeMs = [30, 30, 30]; });
+    await c.kartAc(); await c.pencereAc();
+    await c.ekle("Önden");
+    mod = { y: "POST", tur: "kayip" }; await c.ekle("Yandan"); mod = null;
+    let p = await c.pencere();
+    k_("C1 ekleme, yanıt kaybı + yeniden deneme ulaşır → kaydedildi (doğrulandı), tek satır", { bilgi: /doğrulandı/.test(p.bilgi), hata: p.hata, ekranda: p.kareler.includes("Yandan"), sunucu: await sayisi("Yandan") },
+      { bilgi: true, hata: "", ekranda: true, sunucu: 1 });
+    mod = { y: "POST", tur: "kesinti" }; await c.ekle("Arkadan"); p = await c.pencere(); mod = null;
+    if (process.env.GORUNTU_DIZIN) await c.sayfa.screenshot({ path: path.join(process.env.GORUNTU_DIZIN, "ekran-C2-sonuc-belirsiz.png") });
+    k_("C2 ekleme, yanıt kaybı + bağlantı yok → 'Sonuç belirsiz' (sunucuda kayıtlı), 'kaydedilmedi' DENMEZ", { belirsiz: /^Sonuç belirsiz/.test(p.hata), kaydedilmedi: /kaydedilmedi/.test(p.hata), sunucu: await sayisi("Arkadan") },
+      { belirsiz: true, kaydedilmedi: false, sunucu: 1 });
+    await yeniden();
+    k_("C2 pencere yeniden açılınca liste sunucudan: Arkadan görünür", (await c.pencere()).kareler.includes("Arkadan"), true);
+    // kullanıcı belirsizden sonra aynı açıyı yeniden eklerse çift kayıt olmaz (urg_tek_aci); burada ekran zaten gösteriyor → istemci durdurur
+    await c.ekle("__diger", "Arkadan");
+    k_("C3 aynı açı yeniden → ikinci satır yok", await sayisi("Arkadan"), 1);
+    mod = { y: "POST", tur: "ulasmadi" }; await c.ekle("Üstten"); p = await c.pencere(); mod = null;
+    k_("C4 ekleme sunucuya ulaşmadı, doğrulama ulaştı → 'kaydedilmedi (doğrulandı)'", { metin: /sunucuda bu kayıt yok \(doğrulandı\), kaydedilmedi/.test(p.hata), sunucu: await sayisi("Üstten"), ekranda: p.kareler.includes("Üstten") },
+      { metin: true, sunucu: 0, ekranda: false });
+    mod = { y: "DELETE", tur: "kayip" }; await sil("Yandan"); p = await c.pencere(); mod = null;
+    k_("C5 silme, yanıt kaybı + yeniden deneme ulaşır → bilgi (hata değil), ekrandan kalktı, sunucuda yok", { hata: p.hata, bilgi: /sunucuda artık yok|doğrulandı/.test(p.bilgi), ekranda: p.kareler.includes("Yandan"), sunucu: await sayisi("Yandan") },
+      { hata: "", bilgi: true, ekranda: false, sunucu: 0 });
+    mod = { y: "DELETE", tur: "kesinti" }; await sil("Arkadan"); p = await c.pencere(); mod = null;
+    k_("C6 silme, yanıt kaybı + bağlantı yok → 'Sonuç belirsiz' (sunucuda silinmiş), 'silinmedi / kaydedilmedi' DENMEZ", { belirsiz: /^Sonuç belirsiz/.test(p.hata), kesin: /kaydedilmedi|silinmedi|duruyor/.test(p.hata), sunucu: await sayisi("Arkadan") },
+      { belirsiz: true, kesin: false, sunucu: 0 });
+    await yeniden();
+    k_("C6 pencere yeniden açılınca: Arkadan yok", (await c.pencere()).kareler.includes("Arkadan"), false);
+    mod = { y: "DELETE", tur: "ulasmadi" }; await sil("Önden"); p = await c.pencere(); mod = null;
+    k_("C7 silme sunucuya ulaşmadı, doğrulama ulaştı → 'sunucuda duruyor (doğrulandı)', kare yerinde", { metin: /sunucuda duruyor \(doğrulandı\)/.test(p.hata), ekranda: p.kareler.includes("Önden"), sunucu: await sayisi("Önden") },
+      { metin: true, ekranda: true, sunucu: 1 });
+    k_("C8 bekleyen yazma defterinde bu tablo yok", await c.sayfa.evaluate(() => { try { return String(localStorage.getItem("bekleyen:yazma") || "").includes("urun_renk_gorselleri"); } catch (e) { return "okunamadı"; } }), false);
+    console.log("    yanıt kaybı yolu:", JSON.stringify(yol));
+  }, async (s, k) => {
+    await s.route("**/rest/v1/urun_renk_gorselleri*", async (r) => {
+      const q = r.request();
+      if (!mod) return r.fallback();
+      if (mod.islendi) { yol.push(`${q.method()} düştü`); return r.abort("failed"); }   // kesinti: sonraki her istek (okuma dahil) düşer
+      if (q.method() !== mod.y) return r.fallback();
+      // ulaşmadı: bu türdeki HER yazma (otomatik yeniden denemeler dahil) düşer, sunucu hiç işlemez; doğrulama okuması (GET) geçer
+      if (mod.tur === "ulasmadi") { yol.push(`${q.method()} ulaşmadı`); return r.abort("failed"); }
+      const sahte = { url: () => q.url(), method: () => q.method(), headers: () => q.headers(), postData: () => q.postData() };
+      const bir = await k.__yanitla(sahte);
+      yol.push(`${q.method()} sunucu ${bir.status}, yanıt düştü`);
+      if (mod.tur === "kesinti") mod.islendi = true; else mod = null;
+      return r.abort("connectionreset");
+    });
   });
 
   console.log(`\nSONUÇ: ${gecen} geçti, ${kalan} kaldı`);

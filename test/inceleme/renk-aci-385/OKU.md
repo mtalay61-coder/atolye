@@ -1,5 +1,8 @@
 # Renk açı fotoğrafları — aday 1.744.385 / geri dönüş 1.744.386 (9 Aralık)
 
+> **GEÇERSİZ — yerini 1.744.401 / 1.744.402 aldı** (`test/inceleme/renk-aci-401/OKU.md`). 385 / 386 derlendi ama yayınlanmadı; inceleme
+> (PR #421) üzerine istemci (yanıt kaybı doğrulaması) ve SQL (tablo yetkileri) değişti. Bu dosya kayıt içindir.
+
 Kullanıcı: "Stok kartında renklere 1'er tane foto ekleyebiliyor, bunu artıralım; örnek olarak 1 rengin 5 açısını yandan, üstten,
 önden v.s. şekilde fotolarını ekleyebilelim."
 

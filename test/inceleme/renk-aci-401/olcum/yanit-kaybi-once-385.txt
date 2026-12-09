@@ -1,0 +1,30 @@
+sayfa: ERP test
+başlangıç: sunucu ["Önden"] ekran ["ana","Önden"]
+
+== Y1 EKLEME, yanıt kaybı (sunucu yazar, cihaz yanıt alamaz)
+  sunucu durumu: {"y":"POST","sunucuDurum":201} | ekran hata: "Bu renkte aynı adlı bir açı zaten var — başka bir ad seçin." | ekran bilgi: "" | ekran kareler: ["ana","Önden","Yandan"] | sunucu: ["Önden","Yandan"]
+  bekleyen defterde tablo: false
+  supabaseIstek yeniden deneme ayarı (__supabaseYenidenDenemeMs): [20,20,20]
+  köprüye ulaşan istekler (bu tablo): [{"m":"POST","yol":"urun_renk_gorselleri","durum":201},{"m":"POST","yol":"urun_renk_gorselleri","durum":409,"kod":"23505","mesaj":"duplicate key value violates unique constraint \"urun_renk_gorselleri_pkey\""},{"m":"GET","yol":"urun_renk_gorselleri","durum":200},{"m":"GET","yol":"urun_renk_gorselleri","durum":200}]
+
+== Y1b EKLEME, sunucu yazar + yanıt kaybı + ardından bağlantı yok (yeniden denemeler de düşer)
+  istekler: [{"y":"POST","sunucuDurum":201},{"y":"POST","yenidenDeneme":"ağ yok (düştü)"},{"y":"POST","yenidenDeneme":"ağ yok (düştü)"},{"y":"POST","yenidenDeneme":"ağ yok (düştü)"}] | ekran hata: "Sunucuya ulaşılamadı — kaydedilmedi. Bağlantıyı kontrol edip yeniden deneyin." | ekran bilgi: "" | ekran kareler: ["ana","Önden","Yandan"] | sunucu: ["Önden","Yandan","Arkadan"]
+  kart kapatılıp yeniden açılınca kareler: ["ana","Önden","Yandan","Arkadan"]
+
+== Y2 SİLME, yanıt kaybı (sunucu siler, cihaz yanıt alamaz)
+  sunucu durumu: {"y":"DELETE","sunucuDurum":200} | ekran hata: "Bu fotoğraf sunucuda bulunamadı (başka bir cihazda silinmiş olabilir) — liste yenilendi." | ekran bilgi: "" | ekran kareler: ["ana","Önden","Arkadan"] | sunucu: ["Önden","Arkadan"]
+
+== Y2b SİLME, sunucu siler + yanıt kaybı + ardından bağlantı yok
+  istekler: [{"y":"DELETE","sunucuDurum":200},{"y":"DELETE","yenidenDeneme":"ağ yok (düştü)"},{"y":"DELETE","yenidenDeneme":"ağ yok (düştü)"},{"y":"DELETE","yenidenDeneme":"ağ yok (düştü)"}] | ekran hata: "Sunucuya ulaşılamadı — kaydedilmedi. Bağlantıyı kontrol edip yeniden deneyin." | ekran bilgi: "" | ekran kareler: ["ana","Önden","Arkadan"] | sunucu: ["Önden"]
+  pencere yeniden açılınca kareler: ["ana","Önden","Arkadan"]
+  (Y2) aynı kareyi yeniden sil:
+    kare zaten yok
+
+== Y3 silme arşivi (silinen satırın görseli arşivde mi?): [{"satir_id":"urg-mxgcso14-k1en1n","gorsel_var":true,"gorsel_uzunluk":1039},{"satir_id":"urg-mxgcsnep-m4j476","gorsel_var":true,"gorsel_uzunluk":1039}]
+
+== Y4 okuma yetkisi (köprü üzerinden REST GET, farklı hesaplar)
+  ali (Yönetici): 200 1 satır, görsel dolu
+  can (yalnız üretim): 200 1 satır, görsel dolu
+  listede olmayan hesap: 200 1 satır, görsel dolu
+  anon (jetonsuz): 403 permission denied for table urun_renk_gorselleri
+  (fikstürdeki roller) [{"hata":"relation \"public.stk_kullanicilar\" does not exist"}]
