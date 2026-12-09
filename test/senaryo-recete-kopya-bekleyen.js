@@ -6,6 +6,8 @@
 // ürüne yeni renk eklendiğindeki gibi KENDİ PROSESİNDE turuncu "eşleştir…" hücreleriyle görünür; renk seçilince satır açılır.
 // Ölçülen: kopyalanan Toka miktarları, kayıttaki bekleyen kartlar (örnek + kimlik), ekrandaki kartların prosesi ve hücreleri, eski
 // şeridin yokluğu, onay engeli; İplik'e Lacivert → Beyaz seçimi sonrası satır / kart / onay; Deri kartı silindikten sonra kayıt ve ekran.
+// v1.744.317 (kullanıcı, 9 Aralık: "sıralamada eşleşmeyeni en alt satıra atıyor, sıralamayı bozmaması gerekir"): kaynakta İplik Toka 1 ile
+// Toka 2 ARASINDA; ekrandaki Saya kart sırası (gerçek + bekleyen) ve renk seçildikten sonra hem ekran hem kayıttaki satır sırası ölçülür.
 const { uygulamaAc, depoOku } = require("./ortak.js");
 const { TOHUM } = require("./tohum.js");
 const { normalles } = require("./senaryo-fis.js");
@@ -20,7 +22,7 @@ async function calistir() {
   const sat = (eid, hid, had, renk, miktar, proses, birim) => ({ id: `r-${eid}`, eklemeId: eid, proses, hammaddeUrunId: hid, hammaddeAd: had, renk, beden: "",
     mamulRenk: "Siyah", mamulBeden: "Tüm Bedenler", miktar, birim });
   bot.recete = [sat("e1", "u1", "Deri", "Siyah", 2, "Kesim", "metre"), sat("e2", "u8", "Toka", "Nikel", 1, "Saya", "adet"),
-    sat("e3", "u8", "Toka", "Nikel", 2, "Saya", "adet"), sat("e4", "u8", "Toka", "Nikel", 3, "Saya", "adet"), sat("e5", "u9", "İplik", "Siyah", 0.5, "Saya", "metre")];
+    sat("e5", "u9", "İplik", "Siyah", 0.5, "Saya", "metre"), sat("e3", "u8", "Toka", "Nikel", 2, "Saya", "adet"), sat("e4", "u8", "Toka", "Nikel", 3, "Saya", "adet")];
   bot.receteEkProsesler = ["Saya Hazırlık"];
   st.push({ ...bot, id: "u7", ad: "Çizme", variants: ["40", "41"].map((beden) => ({ renk: "Lacivert", beden, miktar: 0 })), hareketler: [], recete: [], receteEkProsesler: [] });
   // Klonlar kaynağın hareket geçmişini almaz: uygulama stoğu hareketlerden yeniden kurar, Bot'un Siyah hareketi Çizme'ye
@@ -54,8 +56,19 @@ async function calistir() {
     return { ad: k.getAttribute("data-recete-bekleyen-kart"), proses: no ? no.getAttribute("data-recete-proses-no") : null,
       hucreler: [...k.querySelectorAll("[data-recete-bekleyen-hucre]")].map((h) => `${h.getAttribute("data-recete-bekleyen-hucre")}=${h.getAttribute("data-recete-renk-kutu")}`) };
   }));
+  // Saya grubundaki kartlar ekrandaki sırasıyla: gerçek kart "Ad", bekleyen kart "*Ad".
+  // Gerçek kart: başlıktaki "stok kartını aç" düğmesi (1.744.306'da da var — önce/sonra aynı ölçüm). Grup: Saya numarasından, üstü başka
+  // prosesin numarasını da içerene kadar yukarı.
+  const sayaSirasi = () => sayfa.evaluate(() => {
+    let g = document.querySelector('[data-recete-proses-no="Saya"]');
+    while (g && g.parentElement && g.parentElement.querySelectorAll("[data-recete-proses-no]").length === 1) g = g.parentElement;
+    if (!g) return null;
+    return [...g.querySelectorAll('[data-recete-bekleyen-kart], button[title="Bu hammaddenin stok kartını aç"]')]
+      .filter((k) => k.hasAttribute("data-recete-bekleyen-kart") || !k.closest("[data-recete-bekleyen-kart]"))
+      .map((k) => (k.hasAttribute("data-recete-bekleyen-kart") ? `*${k.getAttribute("data-recete-bekleyen-kart")}` : k.textContent.trim()));
+  });
   const onayEngeli = () => sayfa.evaluate(() => (document.body.innerText.match(/[^\n]*kopyadan geldi, hammadde rengi seçilmedi[^\n]*/g) || []).map((x) => x.trim().slice(0, 40)));
-  const ilk = { kartlar: await kartlar(), eskiSerit: await sayfa.locator("[data-recete-eslesme-bekleyen]").count(), onayEngeli: await onayEngeli() };
+  const ilk = { sayaSirasi: await sayaSirasi(), kartlar: await kartlar(), eskiSerit: await sayfa.locator("[data-recete-eslesme-bekleyen]").count(), onayEngeli: await onayEngeli() };
   // İplik kartında Lacivert için turuncu kutudan "Beyaz" seçilir (yeni renkteki gibi): satır kartın kimliğiyle açılır, kart gerçek karta döner.
   // Kutu yoksa tıklanmaz: sonuçta görünür (zaman aşımıyla düşmek ölçümü gizlerdi).
   if (await sayfa.locator('[data-recete-bekleyen-kart="İplik"] [data-recete-bekleyen-hucre="-|Lacivert"]').count()) {
@@ -68,7 +81,8 @@ async function calistir() {
   const ipKart = (kayit.receteEslesmeBekleyen || []).find((b) => b.hammaddeAd === "İplik") || {};
   const secimSonrasi = {
     iplikSatirlari: (secim.recete || []).filter((r) => r.hammaddeAd === "İplik").map((r) => `${r.mamulRenk}|${r.mamulBeden}|${r.renk}|${r.miktar}|${r.proses}|kartKimligi=${r.eklemeId === ipKart.kartId}`),
-    kartlar: await kartlar(), onayEngeli: await onayEngeli(),
+    kartlar: await kartlar(), onayEngeli: await onayEngeli(), sayaSirasi: await sayaSirasi(),
+    kayitSayaSirasi: (secim.recete || []).filter((r) => r.proses === "Saya").map((r) => `${r.hammaddeAd}${r.hammaddeAd === "Toka" ? " " + r.miktar : ""}`),
     bekleyenKayit: (secim.receteEslesmeBekleyen || []).filter((b) => !(secim.recete || []).some((r) => r.eklemeId === b.kartId)).map((b) => b.hammaddeAd),
   };
   // Deri kartı silinir (bu üründe kullanılmayacak).

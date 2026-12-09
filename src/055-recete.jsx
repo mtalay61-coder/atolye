@@ -736,7 +736,7 @@ function sablonuUruneUygula(sablon, product, ctx) {
         ? Object.entries(sa.bedenler).map(([mb, e]) => ({ ...ortak, mamulBeden: mb, beden: (e && e.beden) || "Standart", miktar: parseFloat(e && e.miktar) || 0 }))
         : [{ ...ortak, mamulBeden: "Tüm Bedenler", beden: sa.beden || "Standart", miktar: parseFloat(sa.miktar) || 0 }]);
     });
-    const bek = receteEslesmeBekleyenEkle(product, kartlar, temsilEdilen, `şablon: ${sablon.ad}`);
+    const bek = receteEslesmeBekleyenEkle(product, kartlar, temsilEdilen, `şablon: ${sablon.ad}`, (i) => ({ e: eklemeIdleri[i], g: i }));
     if (bek) ekAlanlar.receteEslesmeBekleyen = bek;
   }
   gecmisSayisi = eklenecekler.filter((r) => r.renkGecmisten).length;
@@ -1140,12 +1140,120 @@ function receteBekleyenRenkSatirlari(b, mr, renk, poz, hedef) {
   const eklemeTarihi = new Date().toISOString();
   return son.map((r) => ({ ...r, mamulRenk: mr, renk, eklemeId: b.kartId, eklemeTarihi }));
 }
-// Kopyada temsil edilmeyen kaynak kartlarından bekleyen kartları kurar ve hedefin listesine katar. `kartlar`: Map(kart anahtarı → satırlar).
+// BEKLEYEN KARTIN YERİ (v1.744.317 — kullanıcı, 9 Aralık: "sıralamada eşleşmeyeni en alt satıra atıyor, sıralamayı bozmaması gerekir").
+// Kart, proses grubunda kaynaktaki yerinde durur. Kayıt: `kaynakSira` (kaynağın o prosesindeki kartlar sırasıyla, { e: hedefteki karşılığının
+// eklemeId'si ya da null, h: hammadde kimliği }) ve `kaynakYer` (kartın o listedeki yeri). Hedefteki gerçek kartlar (`gruplar`, 145
+// `receteGrupla` sırası) listeye önce kimlikle (e), kimliği hedefte olmayan için hammaddeyle (h, sırayla, bire bir) bağlanır. Kart:
+// kaynakta kendinden önce gelen (kendi yarı açılmış kartı dahil) bağlı kartların EN SONUNCUSUNUN arkasına; öncesinde bağlı kart yoksa
+// sonrakilerin İLKİNİN önüne; hiçbiri bağlanmıyorsa grubun sonuna. Döner: 0..gruplar.length (o indisteki gerçek kartın önü). Saf.
+function receteBekleyenYeri(b, gruplar, sira) {
+  const n = (gruplar || []).length;
+  // Eski kayıt yolu (`receteBekleyenKaynakSirasi`) yeri kendisi doğrulayıp mutlak konum verir.
+  if (sira && Number.isInteger(sira.konum)) return Math.max(0, Math.min(sira.konum, n));
+  const liste = sira && sira.liste;
+  const yer = sira ? sira.yer : -1;
+  if (!Array.isArray(liste) || !(yer >= 0 && yer < liste.length)) return n;
+  const atanan = liste.map(() => -1);
+  const dolu = new Set();
+  const bagla = (i, j) => { if (j >= 0) { atanan[i] = j; dolu.add(j); } };
+  if (b && b.kartId) bagla(yer, gruplar.findIndex((g) => g.eklemeId === b.kartId));
+  liste.forEach((d, i) => {
+    if (atanan[i] >= 0 || !d || !d.e) return;
+    bagla(i, gruplar.findIndex((g, j) => !dolu.has(j) && g.eklemeId === d.e));
+  });
+  // Hammaddeyle bağ yalnız TEKSE: hammadde kaynak listesinde bir kez ve hedefin kimlikle bağlanmamış kartlarında bir kez geçiyorsa.
+  // Aynı hammadde tekrarlanıyorsa (ör. üç Toka) hangisinin hangisi olduğu bilinmez — bağlanmaz, yer öbür bağlardan çıkar.
+  const kalanHedef = (h) => gruplar.filter((g, j) => !dolu.has(j) && !(b && b.kartId && g.eklemeId === b.kartId) && g.hammaddeUrunId === h).length;
+  const listedeKac = (h) => liste.filter((d) => d && d.h === h).length;
+  liste.forEach((d, i) => {
+    if (i === yer || atanan[i] >= 0 || !d || listedeKac(d.h) !== 1 || kalanHedef(d.h) !== 1) return;
+    bagla(i, gruplar.findIndex((g, j) => !dolu.has(j) && !(b && b.kartId && g.eklemeId === b.kartId) && g.hammaddeUrunId === d.h));
+  });
+  const once = atanan.slice(0, yer + 1).filter((j) => j >= 0);
+  if (once.length) return Math.max(...once) + 1;
+  const sonra = atanan.slice(yer + 1).filter((j) => j >= 0);
+  if (sonra.length) return Math.min(...sonra);
+  return n;
+}
+// Kartın kaynak sırası: kayıtta varsa o (`{ liste, yer }`). Yoksa (v1.744.317'den önce yazılmış kart) kaynak ürün ADIYLA aranır ve yer YALNIZ
+// kesinse verilir (`{ konum }`, hedefin o prosesindeki `receteGrupla` sırasında indis); değilse null → kart grubun sonunda, 306'daki gibi.
+// Kaynak sonradan değişmiş olabilir ve kimlik bağı yoktur; kurallar bu yüzden sıkı (kullanıcı, 9 Aralık: "kaynak değişmişse, aynı hammadde
+// tekrarlanıyorsa veya eşleşme belirsizse yanlış yere yerleştirmesin; kaynak tekil bulunamadığında mevcut sırayı korusun"):
+//   · kaynak: adı tutan, hedef olmayan, reçeteli TEK ürün (şablondan gelen kartın kaynağı ürün değil → null);
+//   · kartın kaynaktaki karşılığı: o proseste aynı hammadde + aynı açıklamalı TEK kart;
+//   · kartlar İMZAYLA tanınır: hammadde + açıklamalar + "miktar birim"ler (renkten bağımsız). Aynı hammaddenin ayrı kullanımları (üç Toka
+//     1 / 2 / 3) imzayla ayrılır; imzası iki tarafta da TEK olan kart "çapa"dır;
+//   · komşu: kaynakta karttan önceki / sonraki ilk kart, hedefte hammaddesi HİÇ olmayanlar atlanarak (başka bekleyen kart ya da kaynağa
+//     sonradan eklenmiş kart). Komşu çapa değilse (imzası tekrarlı ya da hedefte değişmiş) yer belirsiz → null;
+//   · çapaların hedefteki sırası kaynaktakiyle aynı olmalı (kaynak yeniden sıralanmışsa → null);
+//   · iki komşu varsa hedefte YAN YANA olmalı; tek komşu varsa hedefin ucunda olmalı (arada / ötede hedefin kendi kartı varsa → null).
+//   Kartın kendi yarı açılmış kartı (eklemeId = kartId) hedefte varsa kart onun hemen arkasında durur.
+function receteKartImzasi(g) {
+  const l = (g.satirlar || []).filter((r) => !r.kullanilmaz);
+  const a = Array.from(new Set(l.map((r) => r.aciklama || ""))).sort();
+  const m = Array.from(new Set(l.map((r) => `${r.miktar}${r.birim ? " " + r.birim : ""}`))).sort();
+  return JSON.stringify([g.hammaddeUrunId, a, m]);
+}
+function receteBekleyenKaynakSirasi(b, hedef, tumUrunler) {
+  if (!b) return null;
+  if (Array.isArray(b.kaynakSira)) return { liste: b.kaynakSira, yer: b.kaynakYer };
+  if (!b.kaynak || /^şablon/.test(b.kaynak)) return null;
+  const proses = b.proses || "";
+  const hGruplar = receteGrupla(((hedef && hedef.recete) || []).filter((r) => (r.proses || "") === proses));
+  if (b.kartId) { const k = hGruplar.findIndex((g) => g.eklemeId === b.kartId); if (k >= 0) return { konum: k + 1 }; }
+  const adaylar = (tumUrunler || []).filter((u) => u && u.ad === b.kaynak && !(hedef && u.id === hedef.id) && (u.recete || []).length);
+  if (adaylar.length !== 1) return null;
+  const kGruplar = receteGrupla(adaylar[0].recete.filter((r) => (r.proses || "") === proses));
+  const kendi = kGruplar.map((g, i) => i).filter((i) => kGruplar[i].hammaddeUrunId === b.hammaddeUrunId
+    && kGruplar[i].satirlar.some((r) => (r.aciklama || "") === (b.aciklama || "")));
+  if (kendi.length !== 1) return null;
+  const yer = kendi[0];
+  const kImza = kGruplar.map(receteKartImzasi);
+  const hImza = hGruplar.map(receteKartImzasi);
+  const cokluk = (l, x) => l.filter((y) => y === x).length;
+  const capa = (i) => cokluk(kImza, kImza[i]) === 1 && cokluk(hImza, kImza[i]) === 1 ? hImza.indexOf(kImza[i]) : -1;
+  // Sıra denetimi: çapalar hedefte de kaynaktaki sırayla mı?
+  const capalar = kGruplar.map((g, i) => (i === yer ? -1 : capa(i))).filter((j) => j >= 0);
+  if (capalar.some((j, i) => i > 0 && j < capalar[i - 1])) return null;
+  const komsu = (adim) => {
+    for (let i = yer + adim; i >= 0 && i < kGruplar.length; i += adim) {
+      if (!hGruplar.some((x) => x.hammaddeUrunId === kGruplar[i].hammaddeUrunId)) continue;   // hedefte hiç yok → atla
+      const j = capa(i);
+      return j >= 0 ? j : -2;                                                                    // -2: belirsiz
+    }
+    return -1;                                                                                   // bu yönde karşılık yok
+  };
+  const once = komsu(-1);
+  const sonra = komsu(1);
+  if (once === -2 || sonra === -2) return null;
+  if (once >= 0 && sonra >= 0) return sonra === once + 1 ? { konum: sonra } : null;
+  if (once >= 0) return once === hGruplar.length - 1 ? { konum: hGruplar.length } : null;
+  if (sonra >= 0) return sonra === 0 ? { konum: 0 } : null;
+  return hGruplar.length === 0 ? { konum: 0 } : null;
+}
+// Kopyada temsil edilmeyen kaynak kartlarından bekleyen kartları kurar ve hedefin listesine katar. `kartlar`: Map(kart anahtarı → satırlar),
+// KAYNAK SIRASIYLA. `kartBilgisi(k, satirlar)` → { e: hedefte bu kaynak kartına verilen eklemeId (yoksa null), g: kaynakta aynı ekranda
+// tek kart sayılan anahtarlar için ortak grup anahtarı } — kartın kaynak sırasındaki yerini kaydetmek için (v1.744.317, `receteBekleyenYeri`).
 // Döner: yeni liste ya da (yeni kart yoksa) null.
-function receteEslesmeBekleyenEkle(hedef, kartlar, temsilEdilen, kaynakAd) {
+function receteEslesmeBekleyenEkle(hedef, kartlar, temsilEdilen, kaynakAd, kartBilgisi) {
   const liste = ((hedef && hedef.receteEslesmeBekleyen) || []).slice();
   const anahtar = (b) => `${b.hammaddeUrunId}|${b.proses || ""}|${b.aciklama || ""}`;
   const var_ = new Set(receteEslesmeBekleyenleri(hedef).map(anahtar));
+  // Proses başına kaynak kart sırası: [{ e, h }] (ekrandaki kart başına bir öğe) ve her anahtarın o listedeki yeri.
+  const siralar = new Map();
+  const yerler = new Map();
+  kartlar.forEach((satirlar, k) => {
+    const r = satirlar.find((x) => !x.kullanilmaz) || satirlar[0];
+    if (!r) return;
+    const p = r.proses || "";
+    if (!siralar.has(p)) siralar.set(p, { liste: [], gruplar: new Map() });
+    const s = siralar.get(p);
+    const bilgi = (kartBilgisi && kartBilgisi(k, satirlar)) || {};
+    const g = bilgi.g != null ? String(bilgi.g) : `k:${k}`;
+    if (!s.gruplar.has(g)) { s.gruplar.set(g, s.liste.length); s.liste.push({ e: bilgi.e || null, h: r.hammaddeUrunId }); }
+    else if (bilgi.e && !s.liste[s.gruplar.get(g)].e) s.liste[s.gruplar.get(g)].e = bilgi.e;
+    yerler.set(k, { p, yer: s.gruplar.get(g) });
+  });
   let eklendi = 0;
   kartlar.forEach((satirlar, k) => {
     if (temsilEdilen.has(k)) return;
@@ -1154,6 +1262,8 @@ function receteEslesmeBekleyenEkle(hedef, kartlar, temsilEdilen, kaynakAd) {
       proses: r.proses || "", aciklama: r.aciklama || "", kaynak: kaynakAd || "",
       miktar: Array.from(new Set(satirlar.filter((x) => !x.kullanilmaz).map((x) => `${x.miktar}${x.birim ? " " + x.birim : ""}`))).join(" / "),
       ornek: receteOrnekSatirlari(satirlar) };
+    const y = yerler.get(k);
+    if (y) { b.kaynakSira = siralar.get(y.p).liste; b.kaynakYer = y.yer; }
     if (var_.has(anahtar(b))) return;
     var_.add(anahtar(b));
     liste.push(b);
@@ -1282,7 +1392,11 @@ function stoktanReceteKopyala(kaynak, hedef, tumUrunler) {
   if (hRenkler.length) {
     const kartlar = new Map();
     kRecete.forEach((r) => { const k = receteKartAnahtari(r); if (!kartlar.has(k)) kartlar.set(k, []); kartlar.get(k).push(r); });
-    const bek = receteEslesmeBekleyenEkle(hedef, kartlar, temsilEdilen, kaynak && kaynak.ad);
+    // Kaynakta ekranda tek kart = eklemeId + hammadde (145 `receteGrupla`); hedefteki karşılığı aynı kaynak kimliğine verilen yeni kimlik.
+    const bek = receteEslesmeBekleyenEkle(hedef, kartlar, temsilEdilen, kaynak && kaynak.ad, (k, satirlar) => {
+      const eid = satirlar[0].eklemeId;
+      return { e: kimlikler.get(eid || "_") || null, g: eid ? `e:${eid}|${satirlar[0].hammaddeUrunId}` : `h:${satirlar[0].hammaddeUrunId}` };
+    });
     if (bek) { sonuc.ekAlanlar.receteEslesmeBekleyen = bek; sonuc.eslesmeBekleyen = bek.slice((hedef.receteEslesmeBekleyen || []).length); }
   }
   return sonuc;

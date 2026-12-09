@@ -994,7 +994,8 @@ function StokModule({ koliler, onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj
   // reçete eklemesini EZERDİ.
   // `hammaddeRengi` (v1.571.0): { hammaddeId, renk } — reçeteden "yeni renk" seçildiyse hammadde kartına o renk
   // AYNI yazımda eklenir (ayrı `onSave` eski listeyle yazıp reçete değişikliğini silerdi).
-  function receteGrubuGuncelle(productId, silinecekIdler, yeniSatirlar, ekAlanlar, hammaddeRengi) {
+  // `onceId` (v1.744.317): silme yokken yeni satırlar sona değil bu kimlikli satırın ÖNÜNE konur (bekleyen kart kaynaktaki yerinde açılsın).
+  function receteGrubuGuncelle(productId, silinecekIdler, yeniSatirlar, ekAlanlar, hammaddeRengi, onceId) {
     const next = items.map((p) => {
       if (hammaddeRengi && p.id === hammaddeRengi.hammaddeId && p.id !== productId) return urunRenkEkleHali(p, hammaddeRengi.renk).urun;
       if (p.id !== productId) return p;
@@ -1006,6 +1007,7 @@ function StokModule({ koliler, onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj
       const sonuc = [];
       let yerlesti = false;
       (p.recete || []).forEach((r) => {
+        if (!yerlesti && sil.size === 0 && onceId && r.id === onceId) { sonuc.push(...eklenenler); yerlesti = true; }
         if (!sil.has(r.id)) { sonuc.push(r); return; }
         if (!yerlesti) { sonuc.push(...eklenenler); yerlesti = true; }
       });

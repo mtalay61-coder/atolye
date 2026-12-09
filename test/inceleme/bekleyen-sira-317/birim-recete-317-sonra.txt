@@ -1,0 +1,79 @@
+1 · Yeni renk: aynı hammaddenin ayrı kullanımları
+  ✓ üç Toka kullanımı da yeni renge geçer (miktar 1, 2, 3)
+  ✓ üçü ayrı kart (kendi eklemeId'leri)
+  ✓ renk renk ayrı girilmiş tek kullanım → yeni renkte tek Toka
+  ✓ yeni renkte elle girilmiş Toka varsa ikincisi açılmaz
+  ✓ otomatik eşleştir şeridi: üç Toka kartı da Lacivert'e
+2 · Başka stoktan çek: hedefte zaten olan satır birebir sayılır
+  ✓ hedefte 1 Toka (1) varken yalnız o atlanır, 2 ve 3 gelir
+  ✓ atlanan sayısı 1
+  ✓ aynı renkler: kaynak satırların hepsi gelir
+  ✓ aynı kaynaktan ikinci kez çekmek çift satır açmaz
+3 · Hammaddesiz prosesler
+  ✓ stoktan çekme: hedeftekiler kalır, kaynaktakiler eklenir
+  ✓ zaten olan proses tekrar eklenmez (alan hiç yazılmaz)
+  ✓ şablon işçiliği hammaddesiz prosesleri taşır
+  ✓ şablon uygulama: hammaddesiz proses eklenir
+4 · Hiçbir renkte eşleşmeyen hammadde sessizce kaybolmaz
+  ✓ eşleşen satırlar gelir (Deri ×2, Toka ×3, Jut)
+  ✓ eşleşmeyenler reçetede bekleyen olarak kalır
+  ✓ onay durur: her bekleyen hammadde eksik listesinde
+  ✓ bekleyen listesi
+  ✓ her bekleyen kartın kendi kimliği ve örnek satırı var
+  ✓ örnek satırda renk / kimlik yok
+  ✓ İplik · Lacivert → Beyaz: tek satır, kaynak miktarı, kartın kimliği
+  ✓ renk seçilen kart bekleyenden düşer
+  ✓ onayda İplik artık 'rengi seçilmedi' değil
+  ✓ başka eklemeyle girilen İplik kartı düşürmez
+  ✓ Taban · Lacivert: 36 / 37 / 38
+  ✓ Taban · hedef 37–39: 36 alınmaz, 39 açılır
+  ✓ pozisyonlu: yalnız 1. Renk açıldı → bekliyor
+  ✓ pozisyonlu: iki pozisyon açıldı → düştü
+  ✓ yeniden çekmede aynı madde iki kez yazılmaz
+  ✓ 2 → 5 renk: her renkte üç Toka
+  ✓ 2 → 5 renk: Toka için onay engeli yok
+  ✓ 2 → 5 renk: bekleyen yok (kartlar var)
+  ✓ 3 → 2 renk: kaynakta olan renkler aynen
+5 · Şablon: farklı kullanımlar ayrı kalır
+  ✓ şablona girmeyen yok
+  ✓ Deri Yüz ve Astar ayrı, üç Toka ayrı
+  ✓ uygulama: Deri açıklaması korunur
+  ✓ uygulama: üç Toka
+  ✓ uygulama: satır sayısı kaynağın bir rengi kadar
+  ✓ şablonu ikinci kez uygulamak çift açmaz
+  ✓ hedefte 1 Toka varken 2 ve 3 eklenir
+  ✓ şablon: hiçbir renkte eşleşmeyen hammadde bekleyen olarak kalır
+  ✓ şablon: bedenli örnek mamul bedeni başına
+  ✓ şablon: kart kimliği 'sablon'
+  ✓ eski şablon kaydı: açıklama 'şablon: ad'
+6 · Ürüne özel proses sırası ve ara proses carisi kopyada taşınır (v1.744.306)
+  ✓ hedefte sıra yok → kaynağınki aynen
+  ✓ hedefte cari yok → kaynağınki (boş değer taşınmaz)
+  ✓ hedefin kendi sırası korunur, işaretlenir
+  ✓ hedefin seçili carisi ezilmez, eksik olan dolar
+  ✓ kaynakta ikisi de yoksa alan yazılmaz
+7 · Bekleyen kart kaynaktaki yerinde durur, grubun sonuna düşmez (v1.744.317)
+  ✓ kaynak Saya sırası
+  ✓ hedefte bekleyenler kaynaktaki yerinde (Jut'tan önce)
+  ✓ kayıtta kaynak sırası ve yeri var
+  ✓ kaynakta ilk kart bekleyense en üstte
+  ✓ renk seçilince İplik kartı aynı yerde (gerçek kart)
+  ✓ eski kayıt (kopyalama anındaki sıra yok): yer kaynağın GÜNCEL reçetesinden; kaynak değişmediği için aynı yer
+  ✓ eski kayıt: aynı adlı iki kaynak → yer bilinmez, grubun sonu (tahmin yok)
+  ✓ şablon: bekleyenler şablondaki yerinde
+8 · Eski bekleyen kart (kopyalama anındaki sıra kayıtlı değil): yer kaynağın GÜNCEL reçetesinden, YALNIZ kesinse; değilse grubun sonu (v1.744.317)
+  ✓ a. kaynak tekil, komşular kesin (Fort-Bombe ×2 miktarla ayrılır) → güncel kaynak reçetesindeki yerinde
+  ✓ b. kaynak bulunamadı (ad değişmiş / silinmiş) → grubun sonu
+  ✓ c. aynı adlı iki kaynak → grubun sonu
+  ✓ d. şablondan gelen eski kart (kaynak ürün değil) → grubun sonu
+  ✓ e. kaynak sonradan yeniden sıralanmış (Jut başa) → grubun sonu
+  ✓ f. kaynakta komşu kartın miktarı değişmiş (Takviye 1 → 1,2) → grubun sonu
+  ✓ g. hedefte komşu kart düzenlenmiş (Fort-Bombe 1 → 1,1) → grubun sonu
+  ✓ h. komşu aynı hammaddenin AYNI imzalı tekrarı (Fort-Bombe 1 ×2) → grubun sonu
+  ✓ i. kaynakta aynı hammadde + açıklamalı iki bekleyen karşılığı → grubun sonu
+  ✓ j. hedefte komşuların arasında hedefin kendi kartı var → grubun sonu
+  ✓ k. kaynağa sonradan hedefte hiç olmayan hammadde eklenmiş → atlanır, yer yine kesin
+  ✓ k2. kaynağa hedefte olan hammaddenin yeni kartı eklenmiş (Jut 0,4) → komşu belirsiz, grubun sonu
+  ✓ l. kaynakta ilk kart, hedefin ilki kesin → en üstte
+  ✓ m. kartın kendi yarı açılmış kartı varsa hemen arkasında (kaynaktan bağımsız)
+TAMAM
