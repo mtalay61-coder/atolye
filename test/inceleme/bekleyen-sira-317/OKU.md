@@ -13,7 +13,9 @@ Aday `atolye-erp-v1.744.317.html` sha256 `9a3e54d907ada613de3eb8bdbead1d57269f56
 
 ## Eski bekleyen kart (kayıtta sıra yok) — bölüm 8
 
-Bu sürümden önce kopyalanmış kartta `kaynakSira` yoktur. Yer, kaynak reçeteden **yalnız kesinse** çıkarılır
+**Bulunan sıra tarihsel sıra DEĞİLDİR.** 317'den önce kopyalanmış kartta kopyalama anındaki sıra hiçbir yerde kayıtlı değil ve geri getirilemez. Bu kartlarda gösterilen yer, kaynak ürünün **bugünkü (güncel) reçetesinden** çıkarılır. Kaynak kopyadan sonra değiştiyse çıkarılan yer kopyalama anındakinden farklı olabilir; sıkı kurallar yalnız değişikliğin görülebildiği durumlarda (komşu düzenlenmiş, yeniden sıralanmış, tekrar eklenmiş) kartı grubun sonunda bırakır. Yalnız 317 ve sonrasında kopyalanan kartlarda kopyalama anındaki sıra kayda (`kaynakSira`, `kaynakYer`) yazılır ve o kullanılır.
+
+Bu sürümden önce kopyalanmış kartta `kaynakSira` yoktur. Yer, kaynağın GÜNCEL reçetesinden **yalnız kesinse** çıkarılır
 (`receteBekleyenKaynakSirasi`); aksi her durumda `null` → grubun sonu (306 davranışı, tahmin yok):
 
 - kaynak ürün adıyla **tek** ürün bulunmalı (bulunamazsa / aynı adlı birden çok varsa / şablondan geldiyse → sonu: b, c, d);
@@ -24,4 +26,9 @@ Bu sürümden önce kopyalanmış kartta `kaynakSira` yoktur. Yer, kaynak reçet
 - hedefte hiç olmayan hammadde atlanır (k); kaynakta ilk kartsa en üst (l); kartın kendi yarı açılmış kartı varsa hemen arkası (m).
 
 Yalnız hammaddeyle eşlemek, ekran görüntüsündeki tekrarlı Fort-Bombe durumunu sona atıyordu; imza bu yüzden seçildi (vaka a).
-**Bilinen sınır:** kopyadan sonra kaynakta yalnız bu kartın kendi yeri değişmişse (komşular aynı kalmışsa) fark edilemez.
+**Bilinen sınır:** kopyadan sonra kaynakta yalnız bu kartın kendi yeri değişmişse (komşular aynı kalmışsa) fark edilemez; kart kaynağın
+GÜNCEL yerine konur, kopyalama anındaki yerine değil.
+
+**Uygulama içindeki metin:** 317 HTML'indeki `SURUM_NOTU` / `SURUM_GECMISI` ve kod yorumları eski kart için "kaynak reçeteden" der,
+"güncel" sözcüğü geçmez. Bunu HTML'de düzeltmek 317'nin yeniden derlenmesini, yani proje kuralı gereği yeni sürüm numarası ve yeni
+sürüm düzeni gerektirir; 9 Aralık kapsam kontrolünde (yeni geliştirme yok) yapılmadı. Doğru anlatım bu belge, DEVAM-NOTU ve PR'dadır.

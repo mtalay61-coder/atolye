@@ -215,7 +215,7 @@ console.log("7 · Bekleyen kart kaynaktaki yerinde durur, grubun sonuna düşmez
   bekle("renk seçilince İplik kartı aynı yerde (gerçek kart)", ekranSirasi(cozulmus, "Saya"), ["Toka", "Toka", "Toka", "İplik", "*Etiket", "Jut"]);
   // Kayıtta sıra yoksa (v1.744.317'den önce yazılmış kart): kaynak ürün adıyla TEK eşleşirse onun reçetesinden.
   const eskiKayit = { ...son, receteEslesmeBekleyen: son.receteEslesmeBekleyen.map(({ kaynakSira: _s, kaynakYer: _y, ...b }) => b) };
-  bekle("eski kayıt: kaynak adıyla bulunur, yine yerinde", ekranSirasi(eskiKayit, "Saya"), ["Toka", "Toka", "Toka", "*İplik", "*Etiket", "Jut"]);
+  bekle("eski kayıt (kopyalama anındaki sıra yok): yer kaynağın GÜNCEL reçetesinden; kaynak değişmediği için aynı yer", ekranSirasi(eskiKayit, "Saya"), ["Toka", "Toka", "Toka", "*İplik", "*Etiket", "Jut"]);
   const ikiKaynak = [...tum, { ...K, id: "KAYNAK-2" }];
   const sirasiIki = (b) => (E.receteBekleyenKaynakSirasi ? E.receteBekleyenKaynakSirasi(b, eskiKayit, ikiKaynak) : null);
   bekle("eski kayıt: aynı adlı iki kaynak → yer bilinmez, grubun sonu (tahmin yok)",
@@ -227,7 +227,7 @@ console.log("7 · Bekleyen kart kaynaktaki yerinde durur, grubun sonuna düşmez
   bekle("şablon: bekleyenler şablondaki yerinde", ekranSirasi(lacSon, "Saya"), ["Toka", "Toka", "Toka", "*İplik", "*Etiket", "Jut"]);
 }
 
-console.log("8 · Eski bekleyen kart (kayıtta sıra yok): kaynak adından yer YALNIZ kesinse; değilse grubun sonu (v1.744.317)");
+console.log("8 · Eski bekleyen kart (kopyalama anındaki sıra kayıtlı değil): yer kaynağın GÜNCEL reçetesinden, YALNIZ kesinse; değilse grubun sonu (v1.744.317)");
 {
   // Kullanıcı (9 Aralık): "kaynak değişmişse, aynı hammadde tekrarlanıyorsa veya eşleşme belirsizse yanlış yere yerleştirmesin. Kaynak
   // tekil bulunamadığında mevcut sırayı korusun." Mevcut sıra = 306'daki gibi grubun sonu. Ekran görüntüsündeki 27164 Kesim'e benzer kurgu:
@@ -257,7 +257,7 @@ console.log("8 · Eski bekleyen kart (kayıtta sıra yok): kaynak adından yer Y
   const SON = "Deri 2, Deri 1.5, Takviye Deri 1, Fort-Bombe 1, Fort-Bombe 2, Sünger 0.5, Sünger 0.8, Jut 0.2, *Astar Deri";
   const YERINDE = "Deri 2, Deri 1.5, Takviye Deri 1, *Astar Deri, Fort-Bombe 1, Fort-Bombe 2, Sünger 0.5, Sünger 0.8, Jut 0.2";
   const K0 = kaynakYap(DIZI);
-  bekle("a. kaynak tekil, komşular kesin (Fort-Bombe ×2 miktarla ayrılır) → kaynaktaki yerinde", ekran(hedefYap(DIZI), [K0, ...HK]), YERINDE);
+  bekle("a. kaynak tekil, komşular kesin (Fort-Bombe ×2 miktarla ayrılır) → güncel kaynak reçetesindeki yerinde", ekran(hedefYap(DIZI), [K0, ...HK]), YERINDE);
   bekle("b. kaynak bulunamadı (ad değişmiş / silinmiş) → grubun sonu", ekran(hedefYap(DIZI), [kaynakYap(DIZI, "27162 YENİ"), ...HK]), SON);
   bekle("c. aynı adlı iki kaynak → grubun sonu", ekran(hedefYap(DIZI), [K0, kaynakYap(DIZI, "27162 D", "KK2"), ...HK]), SON);
   const sb = hedefYap(DIZI); sb.receteEslesmeBekleyen[0].kaynak = "şablon: 27162";
