@@ -4077,19 +4077,22 @@ function ProductMatrixCard({
                         renkler orada turuncu kalır. Reçeteye satır YAZILMADAN durur (boş renkli yer tutucu sunucuda KR098'i "eşleşmiş" sayardı);
                         onay `receteEksikleri` ile durur. Bu üründe kullanılmayacaksa çöp kutusuyla silinir. */
                       const bekleyenKartCiz = (b, yer) => {
-                      const kartSatirlari = b.kartId ? (product.recete || []).filter((r) => r.eklemeId === b.kartId) : [];
+                      // Kart = eklemeId + hammadde + proses (v1.744.329): bekleyen pozisyon kaynaktaki kartın hedefte açılmış kısmına
+                      // (aynı eklemeId) yazılır; kimlik eşleşmesi hammadde ve prosesle birlikte denetlenir (055 `receteBekleyenKartSatiriMi`).
+                      // Sil / çözüldü / React anahtarı bekleyenin KENDİ kimliğiyle (055 `receteBekleyenKimligi`): kartId artık paylaşılabilir.
+                      const kartSatirlari = b.kartId ? (product.recete || []).filter((r) => receteBekleyenKartSatiriMi(b, r)) : [];
                       const pozlar = receteBekleyenPozisyonlari(b).filter((p) => !kartSatirlari.some((r) => (r.aciklama || "") === p));
                       const secenekler = hammaddeRenkSecenekleri(b.hammaddeUrunId, tumUrunler);
                       const anahtar = (x) => `${x.hammaddeUrunId}|${x.proses || ""}|${x.aciklama || ""}`;
                       const sil = () => onUrunGuncelle && onUrunGuncelle(product.id, { receteEslesmeBekleyen: (product.receteEslesmeBekleyen || [])
-                        .filter((x) => (b.kartId ? x.kartId !== b.kartId : anahtar(x) !== anahtar(b))) });
+                        .filter((x) => (b.kartId ? receteBekleyenKimligi(x) !== receteBekleyenKimligi(b) : anahtar(x) !== anahtar(b))) });
                       const pozMiktar = (p) => {
                         const l = (b.ornek || []).filter((r) => (r.aciklama || "") === p);
                         const m = Array.from(new Set(l.map((r) => `${r.miktar}${r.birim ? " " + r.birim : ""}`)));
                         return m.length === 1 ? m[0] : m.length ? "bedene göre" : "";
                       };
                       return (
-                        <div key={b.kartId || anahtar(b)} data-recete-bekleyen-kart={b.hammaddeAd}
+                        <div key={receteBekleyenKimligi(b)} data-recete-bekleyen-kart={b.hammaddeAd}
                           style={{ border: "1px dashed #B85C2E", borderRadius: "var(--erp-r-md)", background: "var(--erp-orange-bg)", padding: "8px 10px", minWidth: 0 }}>
                           <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginBottom: 6 }}>
                             <span style={{ fontWeight: 700, fontSize: 14 }}>{b.hammaddeAd}</span>
@@ -4133,7 +4136,7 @@ function ProductMatrixCard({
                                               // en altına inerdi. Yeri sonraki gerçek kartın ilk satırının önü; sonraki kart yoksa sona.
                                               const onceId = yer < kartGruplari.length ? kartGruplari[yer].satirlar[0].id : undefined;
                                               onReceteGrubuGuncelle(product.id, [], yeni, cozuldu
-                                                ? { receteEslesmeBekleyen: (product.receteEslesmeBekleyen || []).filter((x) => x.kartId !== b.kartId) } : undefined, onceId);
+                                                ? { receteEslesmeBekleyen: (product.receteEslesmeBekleyen || []).filter((x) => receteBekleyenKimligi(x) !== receteBekleyenKimligi(b)) } : undefined, onceId);
                                             }}
                                             className="mono"
                                             title={`"${mr}" için hammadde rengi seçin — bu rengin satırı açılır`}

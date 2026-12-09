@@ -2,6 +2,12 @@
 
 9 Aralık. Dal `claude/recete-arama-listeleri` (main `1562adc`'den). Yayın yok, `surum.json` değişmedi.
 
+> **DÜZELTME (yirmi altıncı düzen):** Bu belgenin ilk hâli birleşik aday için "342 yeniden derlenir (yayınlanmadığı için aynı
+> numara)" diyordu. Bu proje kuralıyla çelişir: `yap.sh` commit'li bir HTML'in kaynağı değişmişse üstüne yazmayı reddeder ve 167'deki
+> yerleşik uygulama "commit'li olduğundan üstüne yazılmaz, yeni numara alınır". 342 bu dalda commit'li olduğu için birleşik aday
+> **1.744.356**, geri dönüşü **1.744.357 (= 329 kodu)**; 342 ve 343–355 terk. Ayrıntı ve sonuçlar en altta ("Birleşik aday 356 / 357").
+> Aşağıdaki önce/sonra ölçümü 342 derlemesiyle yapıldı ve olduğu gibi kayıt için duruyor.
+
 ## Ne ölçüldü
 
 `test/senaryo-recete-aramali-liste.js` aynı veriyle iki derlemeyi sürer; hangi arayüz varsa onu kullanır:
@@ -43,16 +49,17 @@ Dal main'den (317, `1562adc`) açıldı; #416'nın (329) kodu yok. Derlenmiş do
 | 1.744.329 (#416) | 6 | 6 | 0 |
 | **1.744.342 (bu dal)** | **0** | **0** | 7 |
 
-342 HTML sha256 `ada9ab6579d5920e8c42003a8e8983001cd2a5622dd2f26e0ff2c304dd694258` — YAYINA HAZIR DEĞİL (aşağıdaki sıra).
+342 HTML sha256 `ada9ab6579d5920e8c42003a8e8983001cd2a5622dd2f26e0ff2c304dd694258` — TERK (yayınlanmaz; yirmi altıncı düzen).
+(Tablodaki sayılar satır sayısıdır; `receteBekleyenKimligi` 329'da 6 satırda 8 kez geçer.)
 
 ## İki PR'ın birleşme sırası ve sürüm tablosunun uzlaştırılması
 
-Sıra (167 yirmi beşinci düzen): **önce #416 (329 / 330), sonra bu PR (342 / 343)**. Tersi olmaz: 342 yayındayken 329 yayınlanırsa
+Sıra (167 yirmi beşinci düzen; numaralar yirmi altıncı düzende 356 / 357 oldu): **önce #416 (329 / 330), sonra bu PR**. Tersi olmaz: 342 yayındayken 329 yayınlanırsa
 329 < 342 olduğu için cihazlar 329'a kendiliğinden geçmez; 329 düzeltmesi yeni bir numarayla bu dalın üstüne alınmak zorunda kalır.
 
 1. #416 kullanıcı onayıyla main'e birleşir (329 / 330 HTML'leri main'de; etkinleştirme ayrı onay).
 2. Bu dal main'le birleştirilir (merge, geçmiş yeniden yazılmaz). Çakışmalar ve çözümü:
-   - `src/015-sabitler.jsx`: `SURUM` 342 kalır; `SURUM_NOTU` başında 342 paragrafı, ardından 329 paragrafı; `SURUM_GECMISI` başında
+   - `src/015-sabitler.jsx`: ~~`SURUM` 342 kalır~~ → `SURUM` **356** (yirmi altıncı düzen); `SURUM_NOTU` başında 342 paragrafı, ardından 329 paragrafı; `SURUM_GECMISI` başında
      342, altında 329 kaydı.
    - `test/birim-surum-sirasi.js`, `stok-v2/guvenlik/167-YAYIN-SIRASI.md`: BU DALIN hâli alınır — yirmi beşinci düzen 329 / 330'u
      zaten içeriyor (8. sıra) ve yirmi dördüncü düzeni GEÇERSİZ olarak saklıyor. `birim-surum-sirasi` 0 kaldı olmalı.
@@ -61,12 +68,13 @@ Sıra (167 yirmi beşinci düzen): **önce #416 (329 / 330), sonra bu PR (342 / 
    - `test/senaryo-recete-bekleyen-birlesme.js` (#416): "stok seçin" listesine <select> gibi değer yazıyor → `aramaliListeSec`'e
      çevrilir; altını DEĞİŞMEMELİ (değişirse neden not edilir).
    - `src/.satir-haritasi.json`: `yap.sh` yeniden üretir.
-3. 342 yeniden derlenir (yayınlanmadığı için aynı numara; sha değişir) ve **343 = 329 kodu** (main'deki 329 kaynağı + yalnız sürüm
-   alanları) derlenir; 343'ün 329 HTML'inden farkı yalnız sürüm satırları olmalı.
-4. **Kabul — bunlar olmadan 342 yayına hazır sayılmaz:**
-   - birleşik 342 HTML'inde üç işlev de var (`receteBekleyenKartSatiriMi`, `receteBekleyenKimligi`, `AramaliAcilirListe` > 0);
+3. ~~342 yeniden derlenir (yayınlanmadığı için aynı numara; sha değişir)~~ — YANLIŞTI (commit'li HTML aynı numarayla yeniden
+   derlenmez). Birleşik aday **356** derlenir ve **357 = 329 kodu** (main'deki 329 kaynağı + yalnız sürüm alanları) derlenir; 357'nin 329
+   HTML'inden farkı yalnız sürüm satırları olmalı.
+4. **Kabul — bunlar olmadan 356 yayına hazır sayılmaz:**
+   - birleşik 356 HTML'inde üç işlev de var (`receteBekleyenKartSatiriMi`, `receteBekleyenKimligi`, `AramaliAcilirListe` > 0);
    - `birim-recete-kopyalama` (bölüm 9 dahil) TAMAM, `birim-surum-sirasi` 0 kaldı;
    - `recete-bekleyen-birlesme` ve `recete-aramali-liste` senaryoları kendi altınlarıyla AYNI; tam koşu temiz;
-   - 343 için yerel PG yayın paketi kabulü (329 ile aynı sonuç) ve ters kapı denemesi.
+   - 357 için yerel PG yayın paketi kabulü (329 ile aynı sonuç) ve ters kapı denemesi.
 
-#416 hiç yayınlanmayacaksa sıra yeniden düzenlenir (329 / 330 terk, 343 = 317 kodu); bu ayrı karar, bu dalda yapılmadı.
+#416 main'e birleşti (9 Aralık, kullanıcı onayıyla); 329'u ayrıca etkinleştirmek zorunlu değil (167 yirmi altıncı düzen).
