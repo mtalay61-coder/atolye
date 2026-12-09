@@ -9,6 +9,7 @@
 //   aynı kaydetme isteği ağda iki kez · yanıt kaybı (sunucu yazdı, cihaz yanıtı alamadı) sonra kullanıcı yeniden Kaydet · yenileme.
 const assert = require("assert/strict");
 const { ekranAc, yenile, toastlar, O } = require("./ortak-ekran.js");
+const { stokGirisUrunSec } = require("../ortak.js");  // v1.744.370: ürün aramalı seçiciyle
 const DB = process.env.EKRAN_DB || "atolye_ekran";
 const URUN = "ekr-bot";
 let gecen = 0, kalan = 0; const tablo = [];
@@ -48,7 +49,7 @@ const k_ = (ad, g, b) => { const ok = JSON.stringify(g) === JSON.stringify(b); i
   };
   const formAc = async () => {
     if (!(await sayfa.locator("[data-stok-giris-seridi]").count())) { await sayfa.locator('button[title^="Bağımsız stok girişi"]').first().click(); await sayfa.waitForTimeout(400); }
-    await sayfa.locator("[data-stok-giris-urun]").first().selectOption(URUN); await sayfa.waitForTimeout(250);
+    await stokGirisUrunSec(sayfa, URUN); await sayfa.waitForTimeout(250);
   };
   const ekran = async () => {
     await stokAc(); await formAc();

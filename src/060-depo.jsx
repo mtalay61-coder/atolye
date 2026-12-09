@@ -48,6 +48,30 @@ function secenekEtiketi(kayit, ad) {
   return kayit && kayit.pasif ? `${ad} (pasif)` : ad;
 }
 
+// TEDARİKÇİ KODU (v1.744.370 — kullanıcı: "Stok içerisine tedarikçi kodu alanı ekleyelim, bu tedarikçi seçildiğinde aktif olsun. Bu
+// tedarikçi kodunu o tedarikçiden satın alım yaptığımızda satın almadan göreceğiz"). Kod, kartın VARSAYILAN tedarikçisinin bu malı
+// kendi kataloğunda andığı numaradır; bu yüzden YALNIZ alım o tedarikçiden yapılırken gösterilir. Başka cariden alırken göstermek,
+// o carinin hiç bilmediği bir numarayı onun koduymuş gibi sunardı. Sütunu yok: `ek` içinde saklanır (035 semaDisiAlanlar), SQL gerekmez.
+function tedarikciKoduAlis(urun, cariId) {
+  if (!urun || !cariId || !urun.tedarikciId || String(urun.tedarikciId) !== String(cariId)) return "";
+  return String(urun.tedarikciKodu || "").trim();
+}
+// Arama havuzu için: tedarikçi kodu kimden alındığından bağımsız aranır (kullanıcı: "stok giriş çıkışında tedarikçi kodundan da
+// aratabileyim") — tedarikçinin irsaliyesindeki numarayla ürünü bulmak, cariyi seçmeden de gerekir.
+function tedarikciKoduMetni(urun) {
+  return urun && urun.tedarikciId ? String(urun.tedarikciKodu || "").trim() : "";
+}
+function TedarikciKoduRozeti({ kod, veri = "1" }) {
+  if (!kod) return null;
+  return (
+    <span data-tedarikci-kodu={veri} className="mono" title="Ürün kartındaki tedarikçi kodu (bu tedarikçinin kataloğundaki numara)"
+      style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: 10, fontWeight: 700, color: "var(--erp-brown)",
+        background: "#8A5A3818", padding: "1px 7px", borderRadius: 10, whiteSpace: "nowrap" }}>
+      Ted. kodu: {kod}
+    </span>
+  );
+}
+
 // Açık pencere sekmelerinin şeridi ekranın en üstünde SABİT durur (position: fixed, zIndex: 500).
 // Tam ekran açılan pencereler inset:0 ile başladığında kendi başlık çubukları bu şeridin ALTINDA
 // kalıyor ve Kapat/küçült düğmeleri erişilemez oluyordu. Bu yüzden tam ekran pencereler şeridin

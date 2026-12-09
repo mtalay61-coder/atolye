@@ -1,0 +1,48 @@
+{
+ "alisSiparisi": {
+  "kodsuzUrun": [],
+  "tedarikciA": [
+   "Ted. kodu: TK-1610"
+  ],
+  "tedarikciB": []
+ },
+ "botKaydindaAlan": false,
+ "hatalar": [],
+ "kart": {
+  "gosterim": [
+   "TK-1610"
+  ],
+  "kayit": {
+   "tedarikciId": "c1",
+   "tedarikciKodu": "TK-1610"
+  },
+  "tedarikciASecili": {
+   "deger": "",
+   "pasif": false
+  },
+  "tedarikciDegisince": {
+   "deger": "",
+   "pasif": false
+  },
+  "tedarikcisiz": {
+   "deger": "",
+   "pasif": true
+  }
+ },
+ "siparisKarti": [
+  "Ted. kodu: TK-1610"
+ ],
+ "stokAramasi": [
+  "Deri"
+ ],
+ "stokGirisi": {
+  "oneriler": [
+   "Deri"
+  ],
+  "renkKutusu": 1,
+  "rozet": [
+   "Ted. kodu: TK-1610"
+  ],
+  "secilen": "Deri"
+ }
+}

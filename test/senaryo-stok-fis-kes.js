@@ -3,7 +3,7 @@
 // Ölçülen: (1) sunucu reddederse stok DEĞİŞMEZ, form açık ve dolu kalır (yeniden denenebilir), "kaydedilemedi" uyarısı;
 // (2) kabul edince tek istek: MNL fişi, yer tutuculu stok satırı; yerel harekette sunucu numarası; form kapanır;
 // (3) fiş defterinde sunucu kaydı; eski yoldan stok yazması (stk_yaz / fis_yaz) gitmez.
-const { uygulamaAc, depoOku, modulAc } = require("./ortak.js");
+const { uygulamaAc, depoOku, modulAc, stokGirisUrunSec } = require("./ortak.js");
 const { TOHUM } = require("./tohum.js");
 const { normalles } = require("./senaryo-fis.js");
 
@@ -38,7 +38,7 @@ async function calistir() {
   await sayfa.waitForTimeout(500);
   await sayfa.locator('button[title^="Bağımsız stok girişi"]').first().click();
   await sayfa.waitForTimeout(300);
-  await sayfa.locator("[data-stok-giris-urun]").first().selectOption("u2");
+  await stokGirisUrunSec(sayfa, "u2");  // v1.744.370: aramalı seçici (açılır liste değil)
   await sayfa.waitForTimeout(200);
   await sayfa.locator("[data-stok-giris-renk]").first().selectOption("Siyah");
   await sayfa.waitForTimeout(200);

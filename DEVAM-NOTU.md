@@ -4,7 +4,7 @@ Yeni sohbete **`src/` klasörünü ve bu dosyayı** ekle. Denetleyicileri, `birl
 `konum.js`, `paketle.js` ve `yap.sh`'ı da eklersen Claude yeniden yazmak zorunda kalmaz.
 `atolye-erp.jsx` ÜRETİLEN dosya; göndermeye gerek yok.
 
-**Son sürüm:** (9 Aralık) YAYINDA **1.744.317** (`surum.json` 317). Kullanıcı onayıyla **#416** (yalnız baş `140e197` → main `22253a2`) ve **#417** (yalnız baş `788f584f` → main `39bf294`) birleşme commit'iyle alındı; Pages dağıtımından sonra sitede sha256 SALT OKUR doğrulandı: 356 `2d52d166ed0c4a69df19a8d44c49ad99aec20c68dde2af6926ea463551e1b390`, 357 `ce9c9406570f448f2f21611e57defaf77dbaef46b5bf054051567e54e58d4917`, 329 `48e65f45…ff3f75`, 330 `bafca283…883d`, 317 `9a3e54d9…ebcbb`; `surum.json` 317. 329 ayrıca etkinleştirilmedi. Birleşik aday **1.744.356** (329 kart birleştirme + aramalı listeler) / geri dönüş **1.744.357** (= 329 kodu), yirmi altıncı düzen; 342 HTML'i dağıtımdan çıkarıldı (geçmişte `f31f5a7`). 356 etkinleştirmesi: dal `claude/etkinlestir-356` (yalnız `surum.json` + bu kayıtlar), kullanıcı onayı bekliyor.
+**Son sürüm:** (9 Aralık) YAYINDA **1.744.356** (`surum.json` 356; etkinleştirme PR #418, baş `2afa445` → main `591a012`, kullanıcı onayıyla; Pages sonrası sitede `surum.json` commit ile aynı, sha256 `e56bc708967ee47469f1b6c700636880e073f3429b4d96943b3014501d31774d`; 356 `2d52d166…b390`, 357 `ce9c9406…4917` beklenenle aynı — salt okur doğrulandı). Geri dönüşü **1.744.357** (329 kodu). Sürüm kapısı değişmedi (1.744.293); canlı SQL yok. Sıradaki aday **1.744.370** (tedarikçi kodu) / geri dönüş **1.744.371** (356 kodu), yirmi yedinci düzen (167). Önceki durum (kayıt için): (9 Aralık) YAYINDA **1.744.317** (`surum.json` 317). Kullanıcı onayıyla **#416** (yalnız baş `140e197` → main `22253a2`) ve **#417** (yalnız baş `788f584f` → main `39bf294`) birleşme commit'iyle alındı; Pages dağıtımından sonra sitede sha256 SALT OKUR doğrulandı: 356 `2d52d166ed0c4a69df19a8d44c49ad99aec20c68dde2af6926ea463551e1b390`, 357 `ce9c9406570f448f2f21611e57defaf77dbaef46b5bf054051567e54e58d4917`, 329 `48e65f45…ff3f75`, 330 `bafca283…883d`, 317 `9a3e54d9…ebcbb`; `surum.json` 317. 329 ayrıca etkinleştirilmedi. Birleşik aday **1.744.356** (329 kart birleştirme + aramalı listeler) / geri dönüş **1.744.357** (= 329 kodu), yirmi altıncı düzen; 342 HTML'i dağıtımdan çıkarıldı (geçmişte `f31f5a7`). 356 etkinleştirmesi: dal `claude/etkinlestir-356` (yalnız `surum.json` + bu kayıtlar), kullanıcı onayı bekliyor.
 
 ---
 
@@ -66,7 +66,7 @@ sorma.** Yeni bir SQL eklenirse yalnız onu ver; tablo ekleyen SQL'den sonra rls
 günlüğü yalnız Yönetici siler (tetikleyici; rls-kimlik.sql yeniden çalışsa da kalır). **Bir daha sorma.**
 
 **YAYIN KAYDI 1.744.36 (23 Kasım):** kullanıcı onayı "PR #368 üzerinden 1.744.36'nın yayınlanmasını onaylıyorum". Yayın öncesi: PR başı e94ec1cc51ee11b42809091111084ab1530c3cad (yerel = uzak dal = GitHub PR), main ea17b7b (PR'da olmayan commit 0). Yalnız surum.json değişen commit 67a2e53 (`git diff --name-status e94ec1c 67a2e53` → yalnız `M surum.json`; not = SURUM_NOTU). `atolye-erp-v1.744.36.html` SHA-256 583aec10fdc89c60e95ed3e5b8b177183173879de0b8c1fe1a6ad1908f552a20 (PR başından temiz ağaçta yeniden derlemeyle birebir; birleşmeden sonra main'de aynı). Birleştirme: PR #368 tek commit (squash, beklenen baş 67a2e53) → main **c4eab4cc06b031c0fa80ca01ed42bc1bd97155fb**; main ağacı 67a2e53 ile birebir. main'deki surum.json: {"surum": "1.744.36", "url": "atolye-erp-v1.744.36.html", "not": "Cari virmanı Ödeme & Tahsilat'ta (aynı para biriminde); kasa / banka arası aktarım Kasa & Banka'da; hesap formdaki + ile açılır"}. Depoda 1.744.34 / .35 / .36 HTML'leri (1.744.32 ve .33 yap.sh kuralıyla çıktı). GitHub Pages: "pages build and deployment" koşu **#425** (id 45257189945, c4eab4c) **completed / success**. DOĞRULANAMAYAN: bu çalışma ortamının ağı erp.newdiamond.com.tr ve mtalay61-coder.github.io'ya bağlantıyı reddetti (curl çıkış 56) → yayındaki surum.json / HTML dışarıdan OKUNMADI; dağıtımın başarısı yalnız GitHub kaydından. Cihazda yapılacak son kontrol (kullanıcı): erp.newdiamond.com.tr/surum.json → "1.744.36"; uygulama 1.744.36'ya geçer; Ödeme & Tahsilat'ta "Cari virmanı (cariden cariye)" ve Kasa satırındaki +; Kasa & Banka › hesap › "Hesaplar arası aktarım". Canlı SQL uygulanmadı (gerekmiyor). Geri dönüş: 1.744.34 kodu 1.744.37 numarasıyla (SQL geri alma yok; eski istemci CVR fişlerini okur / iptal eder — test/ekran/sonuc-ekran-geri-donus-cvr.txt). Faz 2 ve G-25 kapsam dışı, değişmedi.
-**Son iş:** 356 ETKİNLEŞTİRME HAZIRLIĞI (9 Aralık): dal `claude/etkinlestir-356` (main `39bf294`'ten) yalnız `surum.json` → `{"surum": "1.744.356", "url": "atolye-erp-v1.744.356.html", "not": <356 SURUM_NOTU, HTML'dekiyle birebir>}` + DEVAM-NOTU / 167 birleşme kayıtları; birleştirme / etkinleştirme kullanıcı onayı bekliyor; canlı SQL ve sürüm kapısı değişikliği YOK (kapı 1.744.293 kalır, 356 / 357 > 293). Etkinleşince açık cihazlar 317'den 356'ya kendiliğinden geçer (356 > 317). Geri dönüş: `surum.json` → 357 (329 kodu; kart birleştirme kalır, aramalı listeler geri alınır); 317 koduna dönüş 330 DEĞİL (330 < 356), derin 361 (derlenmedi). Önceki iş: birleşik aday 356 / 357 — "## REÇETEDE ARAMALI LİSTELER" ve `test/inceleme/birlesik-356/OKU.md`.
+**Son iş:** TEDARİKÇİ KODU (9 Aralık, v1.744.370; dal `claude/tedarikci-kodu`, main `591a012`'ten): stok kartında tedarikçi kodu alanı, alışta görünür, aramalarda bulunur; Bağımsız Stok Girişi ürünü aramalı. Bkz. "STOK KARTINDA TEDARİKÇİ KODU" bölümü ve `test/inceleme/tedarikci-kodu-370/OKU.md`. Tam koşu 285 AYNI; 3 PG ekran sınaması temiz; 371 (= 356 kodu) derlendi; 370→371→370 ölçümü: 371'de kayıt kodu KORUR, 371'de tedarikçi değişirse eski kod kalır (alanı tanıyan sürümde yeni tedarikçininmiş gibi görünür) → 371 kullanılırken tedarikçi DEĞİŞTİRİLMEMELİ, değiştirildiyse kod doğrulanmadan kullanılmamalı; 371'den sonra özellik ancak 371'den büyük yeni sürümle döner; derin 374 hazır değil (derlenmedi / sınanmadı). Çoklu tedarikçi / varyant başına kod DESTEKLENMEZ. YEREL; birleştirme / etkinleştirme onay bekliyor. Önceki iş (kayıt için): 356 ETKİNLEŞTİRME HAZIRLIĞI (9 Aralık): dal `claude/etkinlestir-356` (main `39bf294`'ten) yalnız `surum.json` → `{"surum": "1.744.356", "url": "atolye-erp-v1.744.356.html", "not": <356 SURUM_NOTU, HTML'dekiyle birebir>}` + DEVAM-NOTU / 167 birleşme kayıtları; birleştirme / etkinleştirme kullanıcı onayı bekliyor; canlı SQL ve sürüm kapısı değişikliği YOK (kapı 1.744.293 kalır, 356 / 357 > 293). Etkinleşince açık cihazlar 317'den 356'ya kendiliğinden geçer (356 > 317). Geri dönüş: `surum.json` → 357 (329 kodu; kart birleştirme kalır, aramalı listeler geri alınır); 317 koduna dönüş 330 DEĞİL (330 < 356), derin 361 (derlenmedi). Önceki iş: birleşik aday 356 / 357 — "## REÇETEDE ARAMALI LİSTELER" ve `test/inceleme/birlesik-356/OKU.md`.
 (`ekran-yanit-kaybi.js` K/KB/J/L eski yol, M/J/L fiş yolu; kanıtlar `test/inceleme/sonuc-inceleme-kesinti-*`): fiş yolunda (b) ve (c)
 karşılanıyor, (a)'da ana satır kayboluyor (M); eski yolda (a) K ve (b) J hareketsiz teslim bırakıyor, (c) L başarıyı gizliyor ama kısmi
 yazıyor ve barkoddan çözülemiyor. Bağımsız inceleme 5 bulgu (#3 J, #4 K, #5 L ile ölçüldü; #1, #2 kodla doğrulandı). Düzeltme tasarımı
@@ -330,7 +330,48 @@ AKTİF, `mahmut@atolye.local` bulut kimliğiyle giriyor (7z-45). Öncesi: 7z-44 
 - **Kalıcı barkod şeması** (6b): stok no / renk kodu / ölçü kodu / asorti kodu, hepsi atanır ve
   buluta yazılır. v1.135.0'ın türetilmiş kodları kaldırıldı.
 
-## REÇETEDE ARAMALI LİSTELER (9 Aralık; ilk derleme v1.744.342 — TERK; birleşik aday v1.744.356 / geri dönüş 357 = 329 kodu; yirmi altıncı düzen) — YAYINLANMADI
+## STOK KARTINDA TEDARİKÇİ KODU (9 Aralık, v1.744.370 / geri dönüş 371 = 356 kodu; yirmi yedinci düzen) — YEREL, YAYINLANMADI
+
+**Kullanıcı (9 Aralık, ekran görüntüsü: Nd Logo Aksesuar kartı, Tedarikçi "Tekin Toka"):** "Stok içerisine tedarikçi kodu alanı ekleyelim
+bu tedarikçi seçildiğinde aktif olsun. Bu tedarikçi kodunu o tedarikçiden satın alım yaptığımızda satın almadan göreceğiz" + "Aynı zamanda
+stok giriş çıkışında tedarikçi kodundan da aratabileyim".
+
+**Yapılan:**
+- Ürüne `tedarikciKodu` (metin). Sütunu YOK: `ek` içinde (035 `semaDisiAlanlar`, okumada 045 `ekiKokeAc`) — `stokKodu` ile aynı yol, SQL
+  gerekmez. Kodsuz kart alanı hiç taşımaz (kayıt yalnız kod girildiyse ya da önceden varsa gönderir); tedarikçisiz kartta boş yazılır.
+- Ürün kartı (mamul ve hammadde düzeni) + yeni ürün formu: "Tedarikçi Kodu" kutusu; tedarikçi seçilmeden PASİF. Tedarikçi DEĞİŞİNCE kod
+  boşalır (kod eski tedarikçinin numarası; yeni tedarikçiye ait değilken onunmuş gibi görünürdü). Okuma görünümünde "Tedarikçi: X · Kod: Y".
+- Gösterim kuralı (060 `tedarikciKoduAlis(urun, cariId)`): kod YALNIZ alımın carisi kartın tedarikçisiyse gösterilir. Yerler: alış siparişi
+  formu (ürün kutusunun altı + kalem satırı), cariden alış fişi (ürün kutusu + satır), alış sipariş kartı, Hammadde İhtiyaç satın alma
+  paneli. Satış tarafında gösterilmez.
+- Arama (060 `tedarikciKoduMetni`): 005 aramalı ürün seçici (sipariş, reçete, stok girişi; eşleşince "Ted. kodu" rozeti), 152 stok listesi,
+  255 fiş ürün datalist'i (seçeneğin `label`ında; seçilince kutuya yine ürün adı yazılır, eşleştirme değişmedi).
+- Bağımsız Stok Girişi / Çıkışı: ürün açılır listesi aramalı ürün seçiciye geçti (`data-stok-giris-urun` artık arama kutusu). Sınamalar:
+  ortak.js `stokGirisUrunSec(sayfa, urunId)` (öneri düğmesinde yeni `data-urun-oneri-id`); stok-fis-kes ve test/ekran/ekran-stok*.js bu
+  yardımcıya geçti (9 Aralık: üçü de gerçek PG'de 370 ile koşuldu — ekran-stok 24/0, tazeleme fark yok, yarış 8 denemede fark 0). test/inceleme altındaki eski kanıt betikleri DEĞİŞTİRİLMEDİ.
+- Yeni senaryo `tedarikci-kodu` (altın: pasif/aktif kutu, değişince boşalma, kayıt, stok araması, stok girişi araması, alışta A'dan görünür /
+  B'den görünmez, AS-1 kartı, kodsuz üründe alan yok).
+
+**Kararlar (benim, kullanıcı onayına açık):** kod ürün başına TEK (renk/ölçü başına değil); yalnız varsayılan tedarikçiden alırken
+gösterilir; tedarikçi değişince kod temizlenir.
+
+**Doğrulama (9 Aralık, `test/inceleme/tedarikci-kodu-370/OKU.md`):** etiket sonrası yeniden derlemenin ilk derlemeden farkı yalnız sınama
+etiketi `data-urun-tedarikci` (hammadde kartı tedarikçi kutusu) + 370 geçmiş kaydına `degisen` metni (surum-duyuru düzeltmesi). Tam koşu
+285 AYNI (önceki deneme disk dolunca 74 senaryoda tarayıcı açılamadı — geçersiz, tekrarlandı). 370 → 371 → 370 gerçek PG ölçümü
+(`test/ekran/ekran-tedarikci-kodu-surum.js`, 21/0): 370'te formda tedarikçi değişince yalnız FORMDAKİ kod boşalır, kayıt (sunucu + yerel)
+değişmez; Vazgeç yazmaz, eski kod kartta ve yeniden düzenlemede durur. 371'de alış fiyatı değişip kaydedilince `ek.tedarikciKodu` KORUNUR
+(356 kodu ek'i köke açıp bütün sütun dışı alanları geri yazar; giden PATCH'te görüldü). 371'de tedarikçi değiştirilirse kod TEMİZLENMEZ;
+alanı tanıyan bir sürümde eski tedarikçinin kodu yeni tedarikçinin yanında görünür. KOŞUL: 371 kullanılırken tedarikçi değiştirilmemeli;
+değiştirildiyse kod doğrulanmadan kullanılmamalı. Cihazlar küçük numaraya kendiliğinden dönmez: 371 sonrası özellik ancak 371'den BÜYÜK
+yeni bir sürümle geri gelir. Derin 374 derlenmedi / sınanmadı — hazır geri dönüş değil. Otomatik düzeltme eklenmedi.
+
+**Bu kapsamda DESTEKLENMEYEN:** bir ürünün birden fazla tedarikçisi (ürünün tek `tedarikciId` + tek `tedarikciKodu`; ikinci tedarikçinin
+kodu tutulamaz, ondan alışta kod görünmez) ve varyanta (renk / ölçü) göre farklı kod (kod ürün düzeyinde tek). Gerekirse ayrı tasarım.
+
+**Sürüm:** aday 1.744.370 (358–369 ayrılmış → ilk boş), geri dönüş 371 = 356 kodu (derlendi, sha256 `0bf17771…7988`; 356'dan farkı yalnız sürüm alanları). Ambalaj 372 / 373, derin 374–384, 358–369
+terk (167 yirmi yedinci düzen; `birim-surum-sirasi` 90 denetim, 45057 zincir adımı, 0 kaldı). Sunucu paketi yok.
+
+## REÇETEDE ARAMALI LİSTELER (9 Aralık; ilk derleme v1.744.342 — TERK; birleşik aday v1.744.356 / geri dönüş 357 = 329 kodu; yirmi altıncı düzen) — YAYINDA (PR #418, main 591a012)
 
 Kullanıcı (Yeni Reçete Satırı Ekle ekran görüntüsü, 27160 D): "reçetede buralarda aramadan filtreli olsun". Sorulunca seçtiği: arama
 listenin İÇİNDE, reçete kartlarındaki turuncu "Renk yazın…" kutusu gibi; ayrı "ara…" kutusu kalksın; iş ayrı dal, ayrı sürüm (329'dan

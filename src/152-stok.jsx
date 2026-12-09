@@ -131,7 +131,7 @@ function StokModule({ koliler, onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj
     if (!yeniId) return;
     // Oluşan cari DOĞRUDAN seçili hale gelir: kullanıcının bir de listeden bulup seçmesi
     // gereksiz bir adım olurdu.
-    setForm((onceki) => ({ ...onceki, tedarikciId: yeniId }));
+    setForm((onceki) => ({ ...onceki, tedarikciId: yeniId, tedarikciKodu: "" }));
     setYeniTedarikciAcik(false);
     setYeniTedarikciAd("");
   }
@@ -301,6 +301,8 @@ function StokModule({ koliler, onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj
       // hammaddede sıfıra çekiliyordu.
       satisFiyati: parseFloat(form.satisFiyati) || 0,
       tedarikciId: form.tedarikciId || "",
+      // Tedarikçi kodu (v1.744.370): yalnız tedarikçi seçili ve kod girilmişse yazılır (`ek` içinde; kodsuz kart alanı hiç taşımaz).
+      ...(form.tedarikciId && (form.tedarikciKodu || "").trim() ? { tedarikciKodu: form.tedarikciKodu.trim() } : {}),
       // Satın alınan ürün (v1.744.29): yalnız mamulde ve işaretliyse yazılır (`ek` alanında saklanır).
       ...(isMamul && form.satinAlinan ? { satinAlinan: true } : {}),
       kapakResmi: form.kapakResmi || "",
@@ -1152,6 +1154,8 @@ function StokModule({ koliler, onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj
       p.malzemeTipi, p.mamulTipi,
       p.sezon, p.sezonYili,
       ozelKodMetni(p, ozelKodAlanlari),
+      // Tedarikçi kodu (v1.744.370): tedarikçinin numarasıyla da bulunsun.
+      tedarikciKoduMetni(p),
       p.variants.map((v) => `${v.renk} ${v.beden}`).join(" "),
     ].filter(Boolean).join(" ").toLocaleLowerCase("tr-TR");
     // BOŞLUKLA AYRILAN HER KELİME AYRI ARANIYOR: "mamul yazlık" ikisini de taşıyanı bulur.
@@ -1837,7 +1841,8 @@ function StokModule({ koliler, onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj
                       // Listede olmayan tedarikçi buradan açılır; Cari modülüne gidip geri dönmek
                       // yarım kalan ürün formunun kaybolmasına yol açıyordu.
                       if (e.target.value === "__yeni__") { setYeniTedarikciAcik(true); return; }
-                      setForm({ ...form, tedarikciId: e.target.value });
+                      // Tedarikçi değişince kod boşalır (v1.744.370): kod önceki tedarikçinin numarasıydı.
+                      setForm({ ...form, tedarikciId: e.target.value, tedarikciKodu: e.target.value === (form.tedarikciId || "") ? form.tedarikciKodu : "" });
                     }}
                     style={inputStyle}
                     title="Bu ürünün varsayılan tedarikçisi — alış siparişi açarken hazır gelir"
@@ -1871,6 +1876,14 @@ function StokModule({ koliler, onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj
                       </button>
                     </span>
                   )}
+                </Field>
+                {/* TEDARİKÇİ KODU (v1.744.370): tedarikçi seçilmeden pasif — kod, o tedarikçinin kataloğundaki numara. */}
+                <Field label="Tedarikçi Kodu">
+                  <input data-yeni-urun-tedarikci-kodu="1" value={form.tedarikciId ? (form.tedarikciKodu || "") : ""} disabled={!form.tedarikciId}
+                    onChange={(e) => setForm({ ...form, tedarikciKodu: e.target.value })}
+                    placeholder={form.tedarikciId ? "örn. TK-1610" : "önce tedarikçi seçin"}
+                    title="Tedarikçinin kendi kataloğundaki ürün kodu — o tedarikçiden alış yaparken görünür, aramada bulunur"
+                    style={{ ...inputStyle, opacity: form.tedarikciId ? 1 : 0.55 }} />
                 </Field>
                 {isMamul && (
                   <Field label="Tedarik">

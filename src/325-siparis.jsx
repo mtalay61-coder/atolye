@@ -1837,6 +1837,11 @@ function SiparisModule({ cop, aktifSekme, onSiparisGitGlobal, mobilBolumAyari, o
                   placeholder={tip === "Alış" ? "Ürün ara…" : "Model ara…"}
                   ozelKodAlanlari={tanimlarOzelKodAlanlari}
                 />
+                {/* TEDARİKÇİ KODU (v1.744.370 — kullanıcı: "o tedarikçiden satın alım yaptığımızda satın almadan göreceğiz"):
+                    yalnız alışta ve seçili cari kartın tedarikçisiyse (060 tedarikciKoduAlis). */}
+                {tip === "Alış" && seciliUrun && tedarikciKoduAlis(seciliUrun, cariId) && (
+                  <div style={{ marginTop: 4 }}><TedarikciKoduRozeti kod={tedarikciKoduAlis(seciliUrun, cariId)} veri="giris" /></div>
+                )}
               </Field>
               </div>
               {!renkSorulmaz && (
@@ -2103,6 +2108,8 @@ function SiparisModule({ cop, aktifSekme, onSiparisGitGlobal, mobilBolumAyari, o
                                     onSec={(id) => { if (id && (!urun || id !== urun.id)) grupUrunDegistir(idler, id); }} />
                                 </div>
                               )}
+                              {/* Alış satırında tedarikçi kodu (v1.744.370): siparişin carisi kartın tedarikçisiyse. */}
+                              {tip === "Alış" && <TedarikciKoduRozeti kod={tedarikciKoduAlis(urun, cariId)} veri="satir" />}
                             </span>
                           </td>
                           <td className="mono" style={{ padding: "6px 8px", fontSize: 12, whiteSpace: "nowrap" }}>

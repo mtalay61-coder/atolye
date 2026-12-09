@@ -24,7 +24,8 @@ function AramaliUrunSecici({ urunler, seciliId, onSec, placeholder, oncelikliPro
       // ikisinin ayrı davranması, "taban 147'yi Stok'ta buluyorum ama siparişte bulamıyorum"
       // demekti. Etiketler `tanimlar`dan geliyor; verilmezse yalnız değerler aranır — seçici
       // etiketsiz de çalışmaya devam etsin.
-      const havuz = `${u.ad} ${u.stokKodu || ""} ${u.kod || ""} ${u.malzemeTipi || ""} ${u.mamulTipi || ""} ${ozelKodMetni(u, ozelKodAlanlari)}`.toLocaleLowerCase("tr-TR");
+      const havuz = `${u.ad} ${u.stokKodu || ""} ${u.kod || ""} ${u.malzemeTipi || ""} ${u.mamulTipi || ""} ${ozelKodMetni(u, ozelKodAlanlari)} ${tedarikciKoduMetni(u)}`.toLocaleLowerCase("tr-TR");
+      // TEDARİKÇİ KODU da havuzda (v1.744.370): tedarikçinin irsaliyesindeki numarayla ürün bulunur (060 tedarikciKoduMetni).
       return havuz.includes(q);
     };
     const liste = urunler.filter((u) => (!u.pasif || u.id === seciliId) && eslesir(u));
@@ -167,6 +168,7 @@ function AramaliUrunSecici({ urunler, seciliId, onSec, placeholder, oncelikliPro
                 key={u.id}
                 type="button"
                 data-urun-oneri={u.ad}
+                data-urun-oneri-id={u.id}
                 onMouseDown={(e) => { e.preventDefault(); sec(u); }}
                 onMouseEnter={() => setVurgulu(i)}
                 // Kategori rengi sol kenarda: arama sonuçlarında mamul ile hammaddeyi karıştırmak
@@ -227,6 +229,13 @@ function AramaliUrunSecici({ urunler, seciliId, onSec, placeholder, oncelikliPro
                     {x.etiket}: {x.deger}
                   </span>
                 ))) : null}
+                {/* Tedarikçi kodu da yalnız ARAMAYLA EŞLEŞİRSE gösterilir (v1.744.370) — satır neden geldi, görünsün. */}
+                {q && tedarikciKoduMetni(u) && tedarikciKoduMetni(u).toLocaleLowerCase("tr-TR").includes(q) && (
+                  <span className="mono" data-urun-oneri-tedarikci-kodu={tedarikciKoduMetni(u)}
+                    style={{ fontSize: 9, fontWeight: 700, padding: "1px 6px", borderRadius: "var(--erp-r-pill)", background: "#8A5A3818", color: "var(--erp-brown)", whiteSpace: "nowrap", flexShrink: 0 }}>
+                    Ted. kodu: {tedarikciKoduMetni(u)}
+                  </span>
+                )}
                 {u.malzemeTipi && (
                   <span className="mono" style={{ fontSize: 9, fontWeight: 700, padding: "1px 6px", borderRadius: "var(--erp-r-pill)", background: "var(--erp-panel-2)", color: "var(--erp-text-2)", whiteSpace: "nowrap", flexShrink: 0 }}>
                     {u.malzemeTipi}

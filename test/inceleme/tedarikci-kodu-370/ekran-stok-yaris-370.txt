@@ -1,0 +1,9 @@
+  1. Giriş · sunucu {"Siyah/40":10,"Siyah/41":4} · ekran {"Siyah/40":10,"Siyah/41":4} AYNI · bildirim: Stok girişi kaydedildi — fiş: MNL-261209010
+  2. Çıkış · sunucu {"Siyah/40":9,"Siyah/41":4} · ekran {"Siyah/40":9,"Siyah/41":4} AYNI · bildirim: Stok çıkışı kaydedildi — fiş: MNL-261209011
+  3. Giriş · sunucu {"Siyah/40":10,"Siyah/41":4} · ekran {"Siyah/40":10,"Siyah/41":4} AYNI · bildirim: Stok girişi kaydedildi — fiş: MNL-261209012
+  4. Çıkış · sunucu {"Siyah/40":9,"Siyah/41":4} · ekran {"Siyah/40":9,"Siyah/41":4} AYNI · bildirim: Stok çıkışı kaydedildi — fiş: MNL-261209013
+  5. Giriş · sunucu {"Siyah/40":10,"Siyah/41":4} · ekran {"Siyah/40":10,"Siyah/41":4} AYNI · bildirim: Stok girişi kaydedildi — fiş: MNL-261209014
+  6. Çıkış · sunucu {"Siyah/40":9,"Siyah/41":4} · ekran {"Siyah/40":9,"Siyah/41":4} AYNI · bildirim: Stok çıkışı kaydedildi — fiş: MNL-261209015
+  7. Giriş · sunucu {"Siyah/40":10,"Siyah/41":4} · ekran {"Siyah/40":10,"Siyah/41":4} AYNI · bildirim: Stok girişi kaydedildi — fiş: MNL-261209016
+  8. Çıkış · sunucu {"Siyah/40":9,"Siyah/41":4} · ekran {"Siyah/40":9,"Siyah/41":4} AYNI · bildirim: Stok çıkışı kaydedildi — fiş: MNL-261209017
+── ekran-stok-yaris: 8 denemede ekran ≠ sunucu: 0; 10 sn sonra hâlâ farklı: 0 ──

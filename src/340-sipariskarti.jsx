@@ -835,6 +835,10 @@ function SiparisCard({ mobilBolumAyari, showToast, siparis, cariler, stok, stokR
                           <div style={{ fontSize: 14, fontWeight: 700, color: "var(--erp-text)", marginTop: 6, lineHeight: 1.3, overflowWrap: "anywhere" }}>
                             {ug.urunAd}
                           </div>
+                          {/* Alış siparişinde tedarikçi kodu (v1.744.370): siparişin carisi kartın tedarikçisiyse. */}
+                          {siparis.tip === "Alış" && tedarikciKoduAlis(urun, siparis.cariId) && (
+                            <div style={{ marginTop: 4 }}><TedarikciKoduRozeti kod={tedarikciKoduAlis(urun, siparis.cariId)} veri="kart" /></div>
+                          )}
                         </div>
                       <table className="matris-tablo" data-siparis-kart-tablo="1" data-tip={siparis.tip === "Alış" ? "alis" : "satis"}
                         style={{ flex: 1, minWidth: 0, width: "100%", tableLayout: "fixed", borderCollapse: "collapse", alignSelf: "flex-start" }}>
