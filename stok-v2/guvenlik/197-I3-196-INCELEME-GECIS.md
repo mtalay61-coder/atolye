@@ -52,7 +52,8 @@ kaybedilen davranışı söyler (iptal yeniden iki ayrı yazma; düğme ayrımı
   299 = 219, 300 = 217, 301 = 186, 302 = 124). **285–292 terk.** 293 yayınlandıktan sonra eski derin numaralar (287–291) KULLANILAMAZ.
   **9 Aralık, yirmi ikinci düzen (`167`):** 306 (reçete kopyalama) main'de → ambalaj **308/309**, derin **310–316** (310 = 293, 311 = 283,
   312 = 221, 313 = 219, 314 = 217, 315 = 186, 316 = 124); **295–302 terk** (hiçbiri derlenmedi). 306'nın kendi geri dönüşü 307 (293 kodu).
-  294 yalnız 293 en yüksek görülen numarayken geçerli; 306 / 307 görüldükten sonra 283 koduna dönüş **311** ile.
+  294 yalnız 293 en yüksek görülen numarayken geçerli. 306 / 307 görüldükten sonra 283 koduna **hazır geri dönüş YOK**: 311 yalnız
+  ayrılmış bir numara — henüz hazırlanmadığı (derlenmediği, sınanmadığı) için şu an KULLANILAMAZ; ayrı onayla hazırlanıp sınanmadan geri dönüş sayılmaz.
 - Eşik 0a 186 / 4a 283 yerinde. **5a = 293 ZORUNLU** (§2 adım 4). 294 > 293 → kapı 293'te iken geri dönüş AT001'e takılmaz;
   kapı geri dönüşte İNDİRİLMEZ.
 

@@ -61,7 +61,7 @@ const ESIK = [{ adim: "0a (163 öncesi)", surum: "1.744.186", sonra: 0 }, { adim
 // commit'li olduğundan üstüne yazılmaz (yap.sh), yeni numara alınır. Yeni numaralar bugüne dek derlenen her numaradan (≤ 198) büyük.
 const DERIN = [
   { kod: "1.744.293", no: "1.744.310" },   // yirmi ikinci düzen: ambalaj (308) yayınlandıktan sonra 293 koduna (307 artık küçük)
-  { kod: "1.744.283", no: "1.744.311" },   // 306 / 308 yayınlandıktan sonra 283 koduna (294 artık küçük; 196 geri al ÖNCE değil SONRA)
+  { kod: "1.744.283", no: "1.744.311" },   // AYRILMIŞ, HAZIR DEĞİL: 306 / 308 sonrası 283 koduna (294 o zaman küçük). Derlenip sınanana dek KULLANILAMAZ.
   { kod: "1.744.221", no: "1.744.312" },
   { kod: "1.744.219", no: "1.744.313" },
   { kod: "1.744.217", no: "1.744.314" },
@@ -169,8 +169,8 @@ ok("293 yayında → 283 koduna: 294 (kendi geri dönüşü; 292'yi açmış sı
 ok("293 yayında → 221 koduna: 284 DEĞİL, derin 312", sec(5, "1.744.221", ["1.744.293"]) === "1.744.312" && !surumDahaYeniMi("1.744.284", "1.744.293"));
 ok("294'e dönüldükten sonra 186 koduna: derin 315 (294'ten yeni)", sec(-1, "1.744.186", ["1.744.293", "1.744.294"]) === "1.744.315");
 ok("306 yayında → 293 koduna: 307 (kendi geri dönüşü; 303–305'i açmış sınama cihazı da geçer)", sec(6, "1.744.293", ["1.744.293", "1.744.303", "1.744.304", "1.744.305", "1.744.306"]) === "1.744.307");
-ok("306 yayında → 283 koduna: 294 DEĞİL (294 < 306), derin 311", sec(6, "1.744.283", ["1.744.306"]) === "1.744.311" && !surumDahaYeniMi("1.744.294", "1.744.306"));
-ok("307'ye dönüldükten sonra 283 koduna: derin 311 (307'den yeni)", sec(-1, "1.744.283", ["1.744.306", "1.744.307"]) === "1.744.311");
+ok("306 yayında → 283 koduna: 294 DEĞİL (294 < 306), numara derin 311 (yalnız AYRILMIŞ; hazırlanmadı, şu an kullanılamaz)", sec(6, "1.744.283", ["1.744.306"]) === "1.744.311" && !surumDahaYeniMi("1.744.294", "1.744.306"));
+ok("307'ye dönüldükten sonra 283 koduna: numara derin 311 (307'den yeni; AYRILMIŞ, hazırlanmadı)", sec(-1, "1.744.283", ["1.744.306", "1.744.307"]) === "1.744.311");
 ok("221 yayında → 219 koduna: 222 (kendi geri dönüşü)", sec(3, "1.744.219", ["1.744.186", "1.744.217", "1.744.219", "1.744.221"]) === "1.744.222");
 ok("221 yayında → 217 koduna: 220 DEĞİL, derin 314", sec(3, "1.744.217", ["1.744.221"]) === "1.744.314" && !surumDahaYeniMi("1.744.220", "1.744.221"));
 ok("221 yayında → 186 koduna: 315; 124 koduna: 316", sec(3, "1.744.186", ["1.744.221"]) === "1.744.315" && sec(3, "1.744.124", ["1.744.221"]) === "1.744.316");

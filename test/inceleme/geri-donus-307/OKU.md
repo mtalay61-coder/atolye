@@ -41,3 +41,5 @@ Hazırlandı 8 Aralık 2026. **Yayın yok**: `surum.json`, `main` ve canlı SQL'
 - Sürüm sırası (9 Aralık, yirmi ikinci düzen — `167-YAYIN-SIRASI.md`, `test/birim-surum-sirasi.js` 0 kaldı): 303–305 terk
   (derlenmiş ara adaylar), 306 aday / 307 kendi geri dönüşü; ambalaj 308/309, derin 310–316 (hiçbiri derlenmedi; kullanılmadan önce
   derlenip sınanmalı); 295–302 terk.
+- **311 (283 kodu) yalnız ayrılmış bir numara; henüz hazırlanmadığı için şu an KULLANILAMAZ.** 306 / 307 cihazlara ulaştıktan sonra
+  283 koduna hazır geri dönüş yok (294 o zaman küçük kalır). Bugün hazır olan geri dönüşler: 294 (283 kodu, yalnız 293 en yüksekken) ve 307.

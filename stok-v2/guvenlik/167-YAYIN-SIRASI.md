@@ -47,14 +47,20 @@ değişmedi, etkinleştirilmedi). Yalnız istemci; sunucu paketi YOK.
 | Derin numara | Kod | Ne zaman | Durum |
 |---|---|---|---|
 | 1.744.310 | 293 kodu | 308 (ambalaj) yayınlandıktan sonra reçete düzeltmelerini geri almak (307 artık küçük) | derlenmedi |
-| 1.744.311 | 283 kodu | 306 / 308 yayınlandıktan sonra 196 istemcisini geri almak (294 artık küçük; `surum.json` → 311 → cihazlar 311'de → SONRA 196 geri al) | derlenmedi |
+| 1.744.311 | 283 kodu | 306 / 308 yayınlandıktan sonra 196 istemcisini geri almak için AYRILDI (294 o zaman küçük kalır) | **AYRILMIŞ — henüz hazırlanmadığı için şu an KULLANILAMAZ** (HTML yok, sınanmadı; hazır geri dönüş DEĞİL) |
 | 1.744.312 | 221 kodu | dört bölüm kapanışını geri almak (284 artık küçük; 178 kuruluysa ÖNCE 178 geri al) | derlenmedi |
 | 1.744.313 | 219 kodu | plan kaydını geri almak (174 geri al) | derlenmedi |
 | 1.744.314 | 217 kodu | Proses Planlamayı geri almak | derlenmedi |
 | 1.744.315 | 186 kodu | #401'i geri almak | derlenmedi |
 | 1.744.316 | 124 kodu | #400'ün TAM geri dönüşü | derlenmedi |
 
-Not (eşik): 283 koduna (311) ya da daha eskiye dönmek kapı 293'te iken AT001'e takılmaz (311 > 293); ama 283 kodu 196'nın iptal yolunu
+**311 hazır geri dönüş DEĞİLDİR.** Numara yalnız ayrıldı; 283 HTML'inden derlenmedi, sınanmadı, depoda dosyası yok — şu an kullanılamaz.
+Sonucu: 306 (ya da 307) cihazlara ulaştıktan sonra 283 koduna **HAZIR bir geri dönüş yok** (294 o anda 306'dan küçük, cihazlar geçmez).
+Bu yol, 311 ayrı onayla derlenip (eşdeğerlik + gerçek PG'de kapı 293 ile çalışma + 196 geri alma sırası) sınanana kadar kapalıdır.
+Bugün (306 / 307 etkin değilken, en yüksek görülen 293) 283 koduna olağan geri dönüş yine 294'tür. Öteki derin numaralar (310, 312–316) için de aynı:
+hepsi yalnız ayrılmış, hiçbiri hazır değil.
+
+Not (eşik): 311 hazırlandığında, 283 koduna (311) ya da daha eskiye dönmek kapı 293'te iken AT001'e takılmaz (311 > 293); ama 283 kodu 196'nın iptal yolunu
 kullanmaz — 197'deki olağan geri dönüş sırası (önce istemci, sonra 196 geri al) aynen geçerli. Kapı geri dönüşte indirilmez.
 
 `test/birim-surum-sirasi.js` bu düzeni denetler (55 denetim, 1793 zincir adımı, 0 kaldı). Aşağıdaki yirmi birinci düzen metninde geçen

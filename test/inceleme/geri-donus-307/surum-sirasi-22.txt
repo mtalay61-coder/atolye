@@ -44,8 +44,8 @@
   ✓ 293 yayında → 221 koduna: 284 DEĞİL, derin 312
   ✓ 294'e dönüldükten sonra 186 koduna: derin 315 (294'ten yeni)
   ✓ 306 yayında → 293 koduna: 307 (kendi geri dönüşü; 303–305'i açmış sınama cihazı da geçer)
-  ✓ 306 yayında → 283 koduna: 294 DEĞİL (294 < 306), derin 311
-  ✓ 307'ye dönüldükten sonra 283 koduna: derin 311 (307'den yeni)
+  ✓ 306 yayında → 283 koduna: 294 DEĞİL (294 < 306), numara derin 311 (yalnız AYRILMIŞ; hazırlanmadı, şu an kullanılamaz)
+  ✓ 307'ye dönüldükten sonra 283 koduna: numara derin 311 (307'den yeni; AYRILMIŞ, hazırlanmadı)
   ✓ 221 yayında → 219 koduna: 222 (kendi geri dönüşü)
   ✓ 221 yayında → 217 koduna: 220 DEĞİL, derin 314
   ✓ 221 yayında → 186 koduna: 315; 124 koduna: 316
