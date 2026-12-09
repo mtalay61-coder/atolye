@@ -64,10 +64,20 @@ Sonuç:
 - **Korunum: EVET.** 371'de ürün düzenlenip kaydedilince 370'te girilen kod kaybolmuyor. Neden: okuma `ek`i köke açar, kayıt ürünün
   bütün sütun dışı alanlarını yeniden `ek`e koyar; 356 kodu alanı bilmeden taşır.
 - **Tedarikçi değişince temizleme yalnız FORMDA.** Kaydedilmeden kayıt değişmez; Vazgeç'te eski kod korunur.
-- **Geri dönüş sırasında bilinen yan etki (B2 → C1):** 371 açıkken tedarikçi değiştirilirse eski tedarikçinin kodu kayıtta kalır. 370'e
-  dönülünce bu kod YENİ tedarikçinin kodu gibi görünür (kartta ve o tedarikçiden alışta). 370 kodu yalnız kendi formunda temizliyor;
-  371 bu kuralı uygulayamaz. Geri dönüşte tedarikçisi değiştirilen ürünlerin kodu 370'e dönünce elle denetlenmeli. Otomatik düzeltme
-  eklenmedi (karar kullanıcının).
+- **Geri dönüş sırasında bilinen yan etki — yanlış eşleşme (B2 → C1):** 371 açıkken tedarikçi değiştirilirse eski tedarikçinin kodu
+  kayıtta kalır. Alanı tanıyan bir sürümde (ölçümde: C aşamasında 370 HTML'i doğrudan açıldı) bu kod YENİ tedarikçinin kodu gibi görünür
+  (kartta ve o tedarikçiden alışta). 370 kodu yalnız kendi formunda temizliyor; 371 bu kuralı uygulayamaz. Otomatik düzeltme eklenmedi
+  (karar kullanıcının).
+
+## 5a. Geri dönüş koşulu ve sınırları
+
+- **371 kullanılırken ürünlerin tedarikçisi DEĞİŞTİRİLMEMELİ.** Değiştirildiyse, alanı yeniden gösteren bir sürüme geçildiğinde o ürünün
+  tedarikçi kodu DOĞRULANMADAN kullanılmamalı (yeni tedarikçiye ait değilse kartta düzeltilmeli / silinmeli).
+- **Cihazlar küçük numaraya kendiliğinden dönmez.** 371 yayına alındıktan sonra 370'e "yeniden geçilemez" (370 < 371). Özellik geri
+  getirilecekse 371'den BÜYÜK, uygun numaralı yeni bir sürüm derlenip sınanmalı. C aşaması bir yayın yolu değil, yalnız kaydın alanı
+  tanıyan istemcide nasıl göründüğünün ölçümü.
+- **Derin 374 (ve 375–384) hazır değil:** derlenmedi, sınanmadı. Ambalaj (372) yayınlandıktan sonra 370'i geri almak gerekirse önce 374
+  derlenip sınanmalı; o zamana kadar hazır geri dönüş sayılmaz.
 
 Ölçüm betiğinin önceki üç koşusu (`ekran-tedarikci-kodu-surum-onceki-*.txt`) — yalnız B0'daki yerel okuma düştü:
 1. yerel ayna kart açılmadan okundu; 2. kart açıkken de boş; 3. 15 sn beklemede de boş. Neden: ölçüm aracı `__depo` uygulamanın yerel

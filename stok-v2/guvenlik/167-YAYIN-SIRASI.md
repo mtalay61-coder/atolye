@@ -42,14 +42,21 @@ Yirmi yedinci düzen (9 Aralık, tedarikçi kodu): **356 yayında** (PR #418, ma
 - 370 yayınlandıktan sonra 329 koduna dönmek için 357 KULLANILAMAZ (357 < 370), derin **375**; 317 koduna derin **376**.
 - Eşikler değişmez: 0a 186, 4a 283, **5a 293 ZORUNLU**. Yeni numaraların hepsi 293'ten büyük.
 - Derin numaraların **hiçbiri derlenmedi**; derlenip SINANMADAN hazır sayılmaz.
-- 371'e dönüşte: 370'te girilen tedarikçi kodu kayıtta KALIR (ölçüldü); 371 açıkken tedarikçisi değiştirilen üründe eski kod kalır,
-  yeniden 370'e geçince yeni tedarikçinin yanında görünür (`test/inceleme/tedarikci-kodu-370/OKU.md` §5).
+- **371 geri dönüşünün KOŞULU — 371 kullanılırken ürünlerin tedarikçisi DEĞİŞTİRİLMEMELİ.** 371 kodu alanı tanımaz, göstermez ve
+  temizlemez: 370'te girilen kod kayıtta KALIR (ölçüldü), 371'de tedarikçisi değiştirilen üründe de ESKİ tedarikçinin kodu kalır. Alanı
+  yeniden gösteren bir sürüme geçildiğinde bu kod yeni tedarikçininmiş gibi görünür (kartta ve o tedarikçiden alışta). 371 sırasında
+  tedarikçisi değiştirilen ürün olduysa, o ürünün tedarikçi kodu DOĞRULANMADAN kullanılmamalı (yeni tedarikçiye ait değilse kartta
+  düzeltilmeli / silinmeli). Otomatik düzeltme yok (`test/inceleme/tedarikci-kodu-370/OKU.md` §5).
+- Cihazlar küçük numaraya kendiliğinden DÖNMEZ: 371 yayına alındıktan sonra 370 yeniden etkinleştirilemez (370 < 371). Özellik geri
+  getirilecekse 371'den BÜYÜK, uygun numaralı yeni bir sürüm derlenip sınanmalı (numara o gün 167'ye göre verilir). Ölçümdeki C aşaması
+  370 HTML'ini sınamada doğrudan açar; yayın yolu değildir.
+- Derin **374** (356 kodu) ve 375–384 **derlenmedi, sınanmadı — hazır geri dönüş DEĞİL**; gerekirse önce derlenip sınanır.
 
 | Sıra | İş | Aday | Kendi geri dönüşü | Geri dönüşün kodu | Sunucu | Geri dönüş sırası |
 |---|---|---|---|---|---|---|
 | 0–8 | (yirmi altıncı düzendeki gibi) | … | … | … | yok | yirmi altıncı düzen tablosu |
 | 9 | Birleşik aday: aramalı listeler + 329 (**YAYINDA**, PR #418) | 1.744.356 | 1.744.357 (329 kodu; main'de) | 1.744.329 | yok | `surum.json` → 357 |
-| **10** | **Stok kartında tedarikçi kodu** | **1.744.370** | **1.744.371** (356 kodu) | 1.744.356 | yok | `surum.json` → 371 (371 HTML'i önce main'de olmalı; bulut `public.surum` 371'den yüksek olmamalı) |
+| **10** | **Stok kartında tedarikçi kodu** | **1.744.370** | **1.744.371** (356 kodu) | 1.744.356 | yok | `surum.json` → 371 (371 HTML'i önce main'de olmalı; bulut `public.surum` 371'den yüksek olmamalı); **371 kullanılırken tedarikçi değiştirilmemeli, değiştirildiyse kod doğrulanmadan kullanılmamalı** |
 | 11 | Ambalaj | 1.744.372 | 1.744.373 | 1.744.370 | belirlenecek | belirlenecek |
 
 | Derin numara | Kod | Ne zaman | Durum |
