@@ -7,7 +7,7 @@ incelemesinde istenen şu üç işi ve kanıtlarını tutar:
    kilidiyle sınandı. 401 bu durumda yanlış olarak kesin sonuç bildiriyordu ("ulaşmadı / kaydedilmedi", silmede "fotoğraf duruyor").
    417'de kesin ret kanıtı yoksa ekran "**şu an görünmüyor / görünüyor — sonuç belirsiz**" der. Geciken işlem bitince ekran
    kendiliğinden doğru sonuca geçer. **İkinci kayıt oluşmaz.**
-2. **Okuma erişimi kararı AÇIK bırakıldı.** Katalogda açı fotoğrafı görmesi gereken kullanıcıları hesaba katan öneri ve listede
+2. **Okuma erişimi (9 Aralık KARAR: ana fotoğrafla aynı kural; yazma / silme genişlemez; bugünkü SQL okumada uyumlu, vitrinde fark var — `OKUMA-ERISIMI-ONERI.md`).** Önceki not: Katalogda açı fotoğrafı görmesi gereken kullanıcıları hesaba katan öneri ve listede
    olmayan hesabın ayrı değerlendirmesi `OKUMA-ERISIMI-ONERI.md`'de.
 3. Yeni ölçümler bu klasöre kaydedildi (§5).
 
@@ -115,7 +115,7 @@ olduğundan ekleme düğmesi doğru biçimde kapalıydı. Sınama ise olmayan do
 Dosya girişine 10 sn zaman aşımı kondu ki bir daha sessizce asılmasın. İkinci düzeltme: aynı satıra ikinci DELETE `tuple` kilidinde
 bekler, `transactionid`'de değil; sayaç ikisini de sayar.
 
-## 4. Okuma erişimi (karar AÇIK)
+## 4. Okuma erişimi (KARAR 9 Aralık: ana fotoğrafla aynı — öneri B uygulanmayacak; karşılaştırma `OKUMA-ERISIMI-ONERI.md` başında)
 
 `OKUMA-ERISIMI-ONERI.md`, taslak `okuma-oneri-taslak.sql` (UYGULANMADI), betik `okuma-oneri-sinama.sh`, çıktı
 `okuma-oneri-cikti.txt`.

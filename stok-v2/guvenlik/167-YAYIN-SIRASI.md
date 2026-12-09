@@ -63,7 +63,7 @@ kullanılmaz** (e5d794d'de derlenip commit'lendi, hiç yayınlanmadı; commit'li
   `test/inceleme/renk-aci-417/fark-370-418.diff`, 9 değişen satır).
 - **401–416 terk**: 401 (`f08b2a84…2aad`) ve 402 (`d53c307b…0362`) derlendi, yayınlanmaz; 403–416 hiç derlenmedi. 385–400 terk
   (yirmi dokuzuncu düzendeki gibi).
-- Sunucu dosyası `urun-renk-gorselleri.sql` 401 turundakiyle AYNI (sha256 `b320cce2…097b`); okuma erişimi açık karar
+- Sunucu dosyası `urun-renk-gorselleri.sql` 401 turundakiyle AYNI (sha256 `b320cce2…097b`); okuma erişimi 9 Aralık'ta karara bağlandı (ana fotoğrafla aynı; bugünkü SQL okumada uyumlu, vitrin farkı ayrı)
   (`test/inceleme/renk-aci-417/OKUMA-ERISIMI-ONERI.md`).
 - Ambalaj **419 / 420** (geri dönüş kodu 417); derin **421–432** (aşağıda). 417 yayınlandıktan sonra 356 koduna derin **422**.
 - 418'e dönülünce sunucudaki açı fotoğrafları SİLİNMEZ (görünmez). Cihazlar küçük numaraya kendiliğinden DÖNMEZ.

@@ -1,4 +1,23 @@
-# Açı fotoğrafları — OKUMA erişimi: öneri (KARAR AÇIK, kullanıcıda)
+# Açı fotoğrafları — OKUMA erişimi (KARAR VERİLDİ 9 Aralık: ana fotoğrafla aynı)
+
+**KARAR (9 Aralık, kullanıcı, aynen):** "Açı fotoğrafları: Normal ana fotoğrafla aynı okuma/görünürlük kuralını kullansın; bu karar
+yazma ve silme yetkilerini genişletmesin." Öneri B (yalnız listede ve pasif olmayan hesap) bu kararla UYGULANMAYACAK;
+`okuma-oneri-taslak.sql` yalnız kayıt olarak kalır.
+
+Bugünkü kodla karşılaştırma (baş `1054b0d`; kod DEĞİŞTİRİLMEDİ):
+
+| Konu | Ana fotoğraf (`urunler.renk_resimleri`) | Açı fotoğrafı (`urun_renk_gorselleri`) | Karara göre |
+|---|---|---|---|
+| Okuma (giriş yapmış hesap) | `rls-kimlik.sql` politikası `giris_yapmis_hersey` — `authenticated`, `using (true)` | `urun-renk-gorselleri.sql`: aynı politika, aynı rol, `using (true)` | **uyumlu** (yerel şema / dosya okuması; canlı politika ayrıca doğrulanmadı) |
+| Listede olmayan / pasif hesap | okur | okur (ölçüldü, seçenek A) | uyumlu (ikisi aynı) |
+| `anon` | tablo izni yok | tablo izni yok | uyumlu |
+| Herkese açık vitrin (`herkese_acik_vitrin`, anon işlevi) | "Sitede / Herkese açık" ürünün ana fotoğrafını verir | vermez | **FARK** — açı fotoğrafları vitrinde yok. Kod değiştirilmedi: vitrine eklemek yeni özellik + anon okuma genişlemesi olur; ayrı karar |
+| Ekranda görünen yer | Stok, Depo, Paketleme, Sipariş, fiş, ürün seçici… | yalnız ürün kartı + katalog (StokModule) | erişim kuralı değil, gösterim yeri; değiştirilmedi |
+| Yazma / silme | `urunler` yazması (herhangi modülde yazma yetkisi — `b3a_yazma_koru`) | `urg_satir_koru`: ekleme stok kaydetme/düzenleme, silme stok silme/düzenleme; renk başına 5 | karar gereği GENİŞLETİLMEDİ (açı tablosu daha dar kalır) |
+
+---
+
+Aşağısı kararın ÖNCESİNDE yazılan öneri metnidir (kayıt için, değiştirilmedi).
 
 Bu belge bir **öneri** sunar; bir şey uygulamaz. `urun-renk-gorselleri.sql` bugünkü hâliyle kalıyor: okuma, giriş yapmış **bütün**
 hesaplara açık. Bu durum kabul edilmiş sayılmaz. Aşağıdaki taslak (`okuma-oneri-taslak.sql`) yalnız yerel kopyada sınandı; canlıda
