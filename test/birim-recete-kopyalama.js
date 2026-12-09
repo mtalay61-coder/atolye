@@ -1,4 +1,4 @@
-// BİRİM TESTİ — REÇETE KOPYALAMA YOLLARI (v1.744.304; bekleyen kart v1.744.305; sıra / cari v1.744.306)
+// BİRİM TESTİ — REÇETE KOPYALAMA YOLLARI (v1.744.304; bekleyen kart v1.744.305; sıra / cari v1.744.306; bekleyen kartın yeri v1.744.317)
 // Kullanıcı (8 Aralık): "Reçete kopyalandığında aynı ham maddeden alt alta 2 veya 3 tane varsa sadece bir tanesini alıyor."
 // "Saya ham maddesinde bir şey ekledim ama o gelmedi." "Kopyaladığımız reçetede iki renk vardı, ana reçetemizde beş renk …
 // kurallara uygun şekilde yapsın veya tam tersi de olabilir … yaptığımız iş tam olsun."
@@ -177,6 +177,115 @@ console.log("6 · Ürüne özel proses sırası ve ara proses carisi kopyada ta�
   bekle("hedefin seçili carisi ezilmez, eksik olan dolar", kh.ekAlanlar.araProsesCariOverride, { "ap-jut": "cari-9", "ap-haka": "cari-2" });
   const ky = E.stoktanReceteKopyala(K, urun("H-S3", ["Siyah"], ["36"], []), tum);
   bekle("kaynakta ikisi de yoksa alan yazılmaz", ["receteProsesSirasiOverride" in ky.ekAlanlar, "araProsesCariOverride" in ky.ekAlanlar], [false, false]);
+}
+
+console.log("7 · Bekleyen kart kaynaktaki yerinde durur, grubun sonuna düşmez (v1.744.317)");
+{
+  // Kullanıcı (9 Aralık, 27162 → 27164 Kesim): "sıralamada eşleşmeyeni en alt satıra atıyor, sıralamayı bozmaması gerekir".
+  // Ekrandaki sıra: gerçek kartlar (145 `receteGrupla`) ve bekleyen kartlar `receteBekleyenYeri` ile araya konur (160 aynı kuralı çizer).
+  const yeri = E.receteBekleyenYeri || ((b, g) => g.length);
+  const sirasi = E.receteBekleyenKaynakSirasi || ((b) => (b && Array.isArray(b.kaynakSira) ? { liste: b.kaynakSira, yer: b.kaynakYer } : null));
+  const ekranSirasi = (u, proses) => {
+    const gruplar = E.receteGrupla((u.recete || []).filter((r) => (r.proses || "") === proses));
+    const bek = bekleyenleri(u).filter((b) => (b.proses || "") === proses).map((b) => ({ b, yer: yeri(b, gruplar, sirasi(b, u, tum)) }));
+    const burada = (i) => bek.filter((x) => x.yer === i).map((x) => `*${x.b.hammaddeAd}`);
+    return [...gruplar.flatMap((g, i) => [...burada(i), g.hammaddeAd]), ...burada(gruplar.length)];
+  };
+  const hedef = urun("H-SIRA", ["Lacivert"], ["36", "37", "38"], []);
+  const k = E.stoktanReceteKopyala(K, hedef, tum);
+  const son = { ...hedef, recete: kimlikle(k.eklenecekler), receteEslesmeBekleyen: k.ekAlanlar.receteEslesmeBekleyen };
+  bekle("kaynak Saya sırası", E.receteGrupla(K.recete.filter((r) => r.proses === "Saya")).map((g) => g.hammaddeAd), ["Toka", "Toka", "Toka", "İplik", "Etiket", "Jut"]);
+  bekle("hedefte bekleyenler kaynaktaki yerinde (Jut'tan önce)", ekranSirasi(son, "Saya"), ["Toka", "Toka", "Toka", "*İplik", "*Etiket", "Jut"]);
+  bekle("kayıtta kaynak sırası ve yeri var", (son.receteEslesmeBekleyen || []).map((b) => [b.hammaddeAd, b.kaynakYer, (b.kaynakSira || []).length]),
+    [["İplik", 3, 6], ["Etiket", 4, 6], ["Taban", 0, 1]]);
+  // Kaynakta ilk kart bekleyense en üstte durur (öncesinde kart yok → sonrakilerin ilkinin önü).
+  const ilkK = urun("KAYNAK-ILK", ["Siyah"], ["36"], [s("i1", "iplik", "Siyah", "Siyah", 1), s("i2", "toka", "Siyah", "Nikel", 1), s("i3", "jut", "Siyah", "Standart", 1)]);
+  const ilkH = urun("H-ILK", ["Lacivert"], ["36"], []);
+  const ki = E.stoktanReceteKopyala(ilkK, ilkH, [ilkK, ...Object.values(H)]);
+  const ilkSon = { ...ilkH, recete: kimlikle(ki.eklenecekler), receteEslesmeBekleyen: ki.ekAlanlar.receteEslesmeBekleyen };
+  bekle("kaynakta ilk kart bekleyense en üstte", ekranSirasi(ilkSon, "Saya"), ["*İplik", "Toka", "Jut"]);
+  // Bir renkte açılınca (satırlar kartın yerine yazılınca) gerçek kart aynı yerde; kalan pozisyonu olan bekleyen kendi kartının arkasında.
+  const ip = son.receteEslesmeBekleyen.find((b) => b.hammaddeAd === "İplik");
+  const gruplar = E.receteGrupla(son.recete.filter((r) => r.proses === "Saya"));
+  const yer = yeri(ip, gruplar, sirasi(ip, son, tum));
+  const acilan = kimlikle(renkSatirlari(ip, "Lacivert", "Siyah", "", son)).map((r, i) => ({ ...r, id: `ip${i}` }));
+  const onceId = yer < gruplar.length ? gruplar[yer].satirlar[0].id : null;
+  const i0 = onceId ? son.recete.findIndex((r) => r.id === onceId) : son.recete.length;
+  const cozulmus = { ...son, recete: [...son.recete.slice(0, i0), ...acilan, ...son.recete.slice(i0)] };
+  bekle("renk seçilince İplik kartı aynı yerde (gerçek kart)", ekranSirasi(cozulmus, "Saya"), ["Toka", "Toka", "Toka", "İplik", "*Etiket", "Jut"]);
+  // Kayıtta sıra yoksa (v1.744.317'den önce yazılmış kart): kaynak ürün adıyla TEK eşleşirse onun reçetesinden.
+  const eskiKayit = { ...son, receteEslesmeBekleyen: son.receteEslesmeBekleyen.map(({ kaynakSira: _s, kaynakYer: _y, ...b }) => b) };
+  bekle("eski kayıt: kaynak adıyla bulunur, yine yerinde", ekranSirasi(eskiKayit, "Saya"), ["Toka", "Toka", "Toka", "*İplik", "*Etiket", "Jut"]);
+  const ikiKaynak = [...tum, { ...K, id: "KAYNAK-2" }];
+  const sirasiIki = (b) => (E.receteBekleyenKaynakSirasi ? E.receteBekleyenKaynakSirasi(b, eskiKayit, ikiKaynak) : null);
+  bekle("eski kayıt: aynı adlı iki kaynak → yer bilinmez, grubun sonu (tahmin yok)",
+    eskiKayit.receteEslesmeBekleyen.filter((b) => b.proses === "Saya").map((b) => yeri(b, E.receteGrupla(eskiKayit.recete.filter((r) => r.proses === "Saya")), sirasiIki(b))), [4, 4]);
+  // Şablon: şablon satır sırası korunur.
+  const sb = { id: "sb7", ad: "Sıra", satirlar: E.recetedenSablonSatirlari(K.recete, K.variants).satirlar };
+  const lac = E.sablonuUruneUygula(sb, urun("H-SB7", ["Lacivert"], ["36", "37", "38"], []), { tumUrunler: tum });
+  const lacSon = { ...urun("H-SB7", ["Lacivert"], ["36", "37", "38"], []), recete: kimlikle(lac.eklenecekler), receteEslesmeBekleyen: lac.ekAlanlar.receteEslesmeBekleyen };
+  bekle("şablon: bekleyenler şablondaki yerinde", ekranSirasi(lacSon, "Saya"), ["Toka", "Toka", "Toka", "*İplik", "*Etiket", "Jut"]);
+}
+
+console.log("8 · Eski bekleyen kart (kayıtta sıra yok): kaynak adından yer YALNIZ kesinse; değilse grubun sonu (v1.744.317)");
+{
+  // Kullanıcı (9 Aralık): "kaynak değişmişse, aynı hammadde tekrarlanıyorsa veya eşleşme belirsizse yanlış yere yerleştirmesin. Kaynak
+  // tekil bulunamadığında mevcut sırayı korusun." Mevcut sıra = 306'daki gibi grubun sonu. Ekran görüntüsündeki 27164 Kesim'e benzer kurgu:
+  // Deri ×2 (Yüz / düz), Takviye Deri, [Astar Deri — bekleyen], Fort-Bombe ×2 (1 / 2), Sünger ×2 (0,5 / 0,8), Jut.
+  const yeri = E.receteBekleyenYeri || ((b, g) => g.length);
+  const sirasi = E.receteBekleyenKaynakSirasi || (() => null);
+  const hm = (id, ad) => ({ id, ad, variants: v(["Siyah"], ["Standart"]) });
+  const HK = [hm("k-deri", "Deri"), hm("k-tak", "Takviye Deri"), hm("k-ast", "Astar Deri"), hm("k-fort", "Fort-Bombe"), hm("k-sun", "Sünger"), hm("k-jut", "Jut"), hm("k-etk", "Etiket")];
+  let m = 0;
+  const kart = (on, h, miktar, mr, o = {}) => ({ id: `${on}${++m}`, eklemeId: `${on}-e${m}`,   // her kart ayrı ekleme (aynı hammadde + miktar iki kart birleşmesin)
+    hammaddeUrunId: `k-${h}`,
+    hammaddeAd: HK.find((x) => x.id === `k-${h}`).ad, mamulRenk: mr, mamulBeden: "Tüm Bedenler", renk: "Siyah", beden: "Standart", miktar, birim: "desi",
+    proses: "Kesim", aciklama: "", ...o });
+  const DIZI = [["deri", 2, { aciklama: "Yüz" }], ["deri", 1.5], ["tak", 1], ["ast", 21], ["fort", 1], ["fort", 2], ["sun", 0.5], ["sun", 0.8], ["jut", 0.2]];
+  const kaynakYap = (dizi, ad = "27162 D", id = "KK") => ({ id, ad, variants: v(["Siyah"], ["36"]), recete: dizi.map(([h, mk, o]) => kart("k", h, mk, "Siyah", o)) });
+  const hedefYap = (dizi, bekleyen) => ({ id: "HH", ad: "27164 D", variants: v(["Lacivert"], ["36"]),
+    recete: dizi.filter(([h]) => h !== "ast").map(([h, mk, o]) => kart("h", h, mk, "Lacivert", o)),
+    receteEslesmeBekleyen: bekleyen || [{ kartId: "kopya-eski", hammaddeUrunId: "k-ast", hammaddeAd: "Astar Deri", proses: "Kesim", aciklama: "", kaynak: "27162 D",
+      miktar: "21 desi", ornek: [{ hammaddeUrunId: "k-ast", hammaddeAd: "Astar Deri", mamulBeden: "Tüm Bedenler", beden: "Standart", miktar: 21, birim: "desi", proses: "Kesim", aciklama: "" }] }] });
+  const ekran = (u, tumL) => {
+    const gruplar = E.receteGrupla(u.recete.filter((r) => r.proses === "Kesim"));
+    const bek = bekleyenleri(u).filter((b) => b.proses === "Kesim").map((b) => ({ b, yer: yeri(b, gruplar, sirasi(b, u, tumL)) }));
+    const ad = (g) => `${g.hammaddeAd} ${g.satirlar[0].miktar}`;
+    const burada = (i) => bek.filter((x) => x.yer === i).map((x) => `*${x.b.hammaddeAd}`);
+    return [...gruplar.flatMap((g, i) => [...burada(i), ad(g)]), ...burada(gruplar.length)].join(", ");
+  };
+  const SON = "Deri 2, Deri 1.5, Takviye Deri 1, Fort-Bombe 1, Fort-Bombe 2, Sünger 0.5, Sünger 0.8, Jut 0.2, *Astar Deri";
+  const YERINDE = "Deri 2, Deri 1.5, Takviye Deri 1, *Astar Deri, Fort-Bombe 1, Fort-Bombe 2, Sünger 0.5, Sünger 0.8, Jut 0.2";
+  const K0 = kaynakYap(DIZI);
+  bekle("a. kaynak tekil, komşular kesin (Fort-Bombe ×2 miktarla ayrılır) → kaynaktaki yerinde", ekran(hedefYap(DIZI), [K0, ...HK]), YERINDE);
+  bekle("b. kaynak bulunamadı (ad değişmiş / silinmiş) → grubun sonu", ekran(hedefYap(DIZI), [kaynakYap(DIZI, "27162 YENİ"), ...HK]), SON);
+  bekle("c. aynı adlı iki kaynak → grubun sonu", ekran(hedefYap(DIZI), [K0, kaynakYap(DIZI, "27162 D", "KK2"), ...HK]), SON);
+  const sb = hedefYap(DIZI); sb.receteEslesmeBekleyen[0].kaynak = "şablon: 27162";
+  bekle("d. şablondan gelen eski kart (kaynak ürün değil) → grubun sonu", ekran(sb, [K0, ...HK]), SON);
+  const yeniden = [DIZI[8], ...DIZI.slice(0, 8)];
+  bekle("e. kaynak sonradan yeniden sıralanmış (Jut başa) → grubun sonu", ekran(hedefYap(DIZI), [kaynakYap(yeniden), ...HK]), SON);
+  const miktarli = DIZI.map((x) => (x[0] === "tak" ? ["tak", 1.2] : x));
+  bekle("f. kaynakta komşu kartın miktarı değişmiş (Takviye 1 → 1,2) → grubun sonu", ekran(hedefYap(DIZI), [kaynakYap(miktarli), ...HK]), SON);
+  const hedefMiktar = hedefYap(DIZI); hedefMiktar.recete.filter((r) => r.hammaddeUrunId === "k-fort" && r.miktar === 1).forEach((r) => { r.miktar = 1.1; });
+  bekle("g. hedefte komşu kart düzenlenmiş (Fort-Bombe 1 → 1,1) → grubun sonu", ekran(hedefMiktar, [K0, ...HK]), SON.replace("Fort-Bombe 1,", "Fort-Bombe 1.1,"));
+  const tekrar = DIZI.map((x) => (x[0] === "fort" ? ["fort", 1] : x));
+  bekle("h. komşu aynı hammaddenin AYNI imzalı tekrarı (Fort-Bombe 1 ×2) → grubun sonu", ekran(hedefYap(tekrar), [kaynakYap(tekrar), ...HK]),
+    "Deri 2, Deri 1.5, Takviye Deri 1, Fort-Bombe 1, Fort-Bombe 1, Sünger 0.5, Sünger 0.8, Jut 0.2, *Astar Deri");
+  const ikiAstar = [...DIZI.slice(0, 4), ["ast", 21], ...DIZI.slice(4)];
+  bekle("i. kaynakta aynı hammadde + açıklamalı iki bekleyen karşılığı → grubun sonu", ekran(hedefYap(DIZI), [kaynakYap(ikiAstar), ...HK]), SON);
+  const araya = hedefYap(DIZI); araya.recete.splice(3, 0, kart("h", "jut", 0.1, "Lacivert"));
+  bekle("j. hedefte komşuların arasında hedefin kendi kartı var → grubun sonu", ekran(araya, [K0, ...HK]),
+    "Deri 2, Deri 1.5, Takviye Deri 1, Jut 0.1, Fort-Bombe 1, Fort-Bombe 2, Sünger 0.5, Sünger 0.8, Jut 0.2, *Astar Deri");
+  const ekli = [...DIZI.slice(0, 4), ["jut", 0.4], ...DIZI.slice(4)];
+  bekle("k. kaynağa sonradan hedefte hiç olmayan hammadde eklenmiş → atlanır, yer yine kesin", ekran(hedefYap(DIZI), [kaynakYap([...DIZI.slice(0, 4), ["etk", 1], ...DIZI.slice(4)]), ...HK]), YERINDE);
+  bekle("k2. kaynağa hedefte olan hammaddenin yeni kartı eklenmiş (Jut 0,4) → komşu belirsiz, grubun sonu", ekran(hedefYap(DIZI), [kaynakYap(ekli), ...HK]), SON);
+  const ilk = [["ast", 21], ...DIZI.filter((x) => x[0] !== "ast")];
+  bekle("l. kaynakta ilk kart, hedefin ilki kesin → en üstte", ekran(hedefYap(ilk), [kaynakYap(ilk), ...HK]),
+    "*Astar Deri, Deri 2, Deri 1.5, Takviye Deri 1, Fort-Bombe 1, Fort-Bombe 2, Sünger 0.5, Sünger 0.8, Jut 0.2");
+  const yari = hedefYap(DIZI); yari.recete.splice(3, 0, { ...kart("h", "ast", 21, "Lacivert"), eklemeId: "kopya-eski", aciklama: "1. Renk" });
+  yari.receteEslesmeBekleyen[0].ornek = [{ ...yari.receteEslesmeBekleyen[0].ornek[0], aciklama: "1. Renk" }, { ...yari.receteEslesmeBekleyen[0].ornek[0], aciklama: "2. Renk" }];
+  bekle("m. kartın kendi yarı açılmış kartı varsa hemen arkasında (kaynaktan bağımsız)", ekran(yari, [...HK]),
+    "Deri 2, Deri 1.5, Takviye Deri 1, Astar Deri 21, *Astar Deri, Fort-Bombe 1, Fort-Bombe 2, Sünger 0.5, Sünger 0.8, Jut 0.2");
 }
 
 console.log(hata ? "BAŞARISIZ" : "TAMAM");

@@ -1,0 +1,64 @@
+  ✓ otomatik geçiş yalnız yukarı: 1.744.129, 1.744.130'dan yeni DEĞİL (eski hazırlığın sorunu)
+  ✓ sayı sayı karşılaştırma (1.744.131 > 1.744.130, 1.744.1000 > 1.744.999)
+  ✓ #401 planlama bütünlüğü: aday 1.744.217 yayındakinden / öncekinden yeni (1.744.186)
+  ✓ #401 planlama bütünlüğü: geri dönüş 1.744.218 adaydan YENİ → adayı açmış cihazlar kendiliğinden geçer
+  ✓ #401 planlama bütünlüğü: geri dönüş kodu 1.744.186 = bir önceki adım
+  ✓ proses planlama: aday 1.744.219 yayındakinden / öncekinden yeni (1.744.218)
+  ✓ proses planlama: geri dönüş 1.744.220 adaydan YENİ → adayı açmış cihazlar kendiliğinden geçer
+  ✓ proses planlama: geri dönüş kodu 1.744.217 = bir önceki adım
+  ✓ plan kaydı tek işlem + plan bağı koruması + sunucu doğrulamaları (174): aday 1.744.221 yayındakinden / öncekinden yeni (1.744.220)
+  ✓ plan kaydı tek işlem + plan bağı koruması + sunucu doğrulamaları (174): geri dönüş 1.744.222 adaydan YENİ → adayı açmış cihazlar kendiliğinden geçer
+  ✓ plan kaydı tek işlem + plan bağı koruması + sunucu doğrulamaları (174): geri dönüş kodu 1.744.219 = bir önceki adım
+  ✓ dört bölüm kapanışı (bölünmüş kalem, rezervasyon tüketimi fişle tek işlem — 178, peşin kur; 174 KR145): aday 1.744.283 yayındakinden / öncekinden yeni (1.744.222)
+  ✓ dört bölüm kapanışı (bölünmüş kalem, rezervasyon tüketimi fişle tek işlem — 178, peşin kur; 174 KR145): geri dönüş 1.744.284 adaydan YENİ → adayı açmış cihazlar kendiliğinden geçer
+  ✓ dört bölüm kapanışı (bölünmüş kalem, rezervasyon tüketimi fişle tek işlem — 178, peşin kur; 174 KR145): geri dönüş kodu 1.744.221 = bir önceki adım
+  ✓ iş verme iptali tek sunucu işlemi (196) + düğme ayrımı / açık onay (292 değişiklikleri): aday 1.744.293 yayındakinden / öncekinden yeni (1.744.284)
+  ✓ iş verme iptali tek sunucu işlemi (196) + düğme ayrımı / açık onay (292 değişiklikleri): geri dönüş 1.744.294 adaydan YENİ → adayı açmış cihazlar kendiliğinden geçer
+  ✓ iş verme iptali tek sunucu işlemi (196) + düğme ayrımı / açık onay (292 değişiklikleri): geri dönüş kodu 1.744.283 = bir önceki adım
+  ✓ reçete kopyalama düzeltmeleri + proses numarası + kopyada proses sırası / ara proses carisi (303–306 değişiklikleri): aday 1.744.306 yayındakinden / öncekinden yeni (1.744.294)
+  ✓ reçete kopyalama düzeltmeleri + proses numarası + kopyada proses sırası / ara proses carisi (303–306 değişiklikleri): geri dönüş 1.744.307 adaydan YENİ → adayı açmış cihazlar kendiliğinden geçer
+  ✓ reçete kopyalama düzeltmeleri + proses numarası + kopyada proses sırası / ara proses carisi (303–306 değişiklikleri): geri dönüş kodu 1.744.293 = bir önceki adım
+  ✓ eşleşme bekleyen kartın yeri (kaynak sırası): aday 1.744.317 yayındakinden / öncekinden yeni (1.744.307)
+  ✓ eşleşme bekleyen kartın yeri (kaynak sırası): geri dönüş 1.744.318 adaydan YENİ → adayı açmış cihazlar kendiliğinden geçer
+  ✓ eşleşme bekleyen kartın yeri (kaynak sırası): geri dönüş kodu 1.744.306 = bir önceki adım
+  ✓ ambalaj (ayrı dal): aday 1.744.319 yayındakinden / öncekinden yeni (1.744.318)
+  ✓ ambalaj (ayrı dal): geri dönüş 1.744.320 adaydan YENİ → adayı açmış cihazlar kendiliğinden geçer
+  ✓ ambalaj (ayrı dal): geri dönüş kodu 1.744.317 = bir önceki adım
+  ✓ numaralar tekil (tablo + derin)
+  ✓ her derin numara tablodaki BÜTÜN numaralardan yüksek
+  ✓ terk edilen numaralar tabloda / derinde yok
+  ✓ derlenmiş terk 303 / 304 / 305, 306'dan ve sonraki her adaydan küçük
+  ✓ 307 (306'nın geri dönüşü) 306'dan ve derlenmiş 303–305'ten yeni; 306'yı / ara adayları açmış cihaz 307'ye geçer
+  ✓ derlenmiş terk 290 / 292, 293'ten ve sonraki her adaydan küçük
+  ✓ derlenmiş terk numaraları (129–185, 188–198, 205–210, 229–230, 238–239, 247–248, 254, 256–257, 263, 265–266, 272, 274–275, 281) 283'ten ve sonraki her adaydan küçük
+  ✓ 210'a dek derlenmiş terk numaraları her adaydan küçük
+  ✓ eşik 1.744.186 (0a (163 öncesi)): sonra kullanılabilecek geri dönüşler (187, 218, 220, 222, 284, 294, 307, 318, 320, 321, 322, 323, 324, 325, 326, 327, 328) eşikten küçük değil
+  ✓ eşik 1.744.283 (4a (178 öncesi)): sonra kullanılabilecek geri dönüşler (284, 294, 307, 318, 320, 321, 322, 323, 324, 325, 326, 327, 328) eşikten küçük değil
+  ✓ eşik 1.744.293 (5a (ZORUNLU, normal kullanım öncesi: 283 cihazları iki istekli iptal yolunu kullanmasın — 197-kapi-293-uygula.sql)): sonra kullanılabilecek geri dönüşler (294, 307, 318, 320, 321, 322, 323, 324, 325, 326, 327, 328) eşikten küçük değil
+  ✓ eşik 283 öncesi geri dönüşler (187 / 218 / 220 / 222) 283'ten küçük → eşik 283'ten sonra zaten seçilmez
+  ✓ 178'in önkoşulu (min_istemci_surum en az 1.744.256) eşik 283 ile sağlanır
+  ✓ eşik 186: 187 / 218 / 220 / 222 eşiğin üstünde (0a'dan sonra da geri dönüş olarak çalışır)
+  ✓ bütün geriye dönüş zincirleri (4097 adım) cihazların gördüğü en yüksek numaradan YENİ numarayla
+  ✓ 283 yayında → 221 koduna: 284 (kendi geri dönüşü)
+  ✓ 283 yayında → 219 koduna: 222 DEĞİL, derin 325
+  ✓ 229 / 238 / 247 / 256 / 265 / 274'ü açmış sınama cihazı 283'e geçer; 283 yayında → 221 koduna 284 (229 / 230 / 238 / 239 / 247 / 248 / 254 / 256 / 257 / 263 / 265 / 266 / 272 / 274 / 275 / 281'den de yeni)
+  ✓ 283 yayında → 186 koduna (174 geri alınacaksa): derin 327 (290 / 301 / 315 terk)
+  ✓ 293 yayında → 283 koduna: 294 (kendi geri dönüşü; 292'yi açmış sınama cihazı da geçer)
+  ✓ 293 yayında → 221 koduna: 284 DEĞİL, derin 324
+  ✓ 294'e dönüldükten sonra 186 koduna: derin 327 (294'ten yeni)
+  ✓ 306 yayında → 293 koduna: 307 (kendi geri dönüşü; 303–305'i açmış sınama cihazı da geçer)
+  ✓ 306 yayında → 283 koduna: 294 DEĞİL (294 < 306), numara derin 323 (yalnız AYRILMIŞ; hazırlanmadı, şu an kullanılamaz)
+  ✓ 307'ye dönüldükten sonra 283 koduna: numara derin 323 (307'den yeni; AYRILMIŞ, hazırlanmadı)
+  ✓ 221 yayında → 219 koduna: 222 (kendi geri dönüşü)
+  ✓ 221 yayında → 217 koduna: 220 DEĞİL, derin 326
+  ✓ 221 yayında → 186 koduna: 327; 124 koduna: 328
+  ✓ 219 yayında → 186 koduna: 218 DEĞİL (218 < 219), derin 327
+  ✓ 217 yayında → 186 koduna: 218; 124 koduna 187 DEĞİL, derin 328
+  ✓ 317 yayında → 306 koduna: 318 (kendi geri dönüşü)
+  ✓ 317 yayında → 293 koduna: 307 DEĞİL (307 < 317), derin 322; 283 koduna derin 323 (AYRILMIŞ)
+  ✓ 318'e dönüldükten sonra 293 koduna: derin 322 (318'den yeni)
+  ✓ 307'ye dönülmüş (306 yayındayken) cihaz 317'ye kendiliğinden geçer
+  ✓ 319 (ambalaj) yayında → 317 koduna: 320; 306 koduna: 318 DEĞİL, derin 321; 293 koduna: derin 322; 283 koduna: derin 323
+  ✓ eski ayrılmış numaralar (ambalaj 295 / 296, derin 297–302) artık 306'dan küçük → kullanılamaz, terk
+  ✓ eski ayrılmış numaralar (ambalaj 308 / 309, derin 310–316) artık 317'den küçük → kullanılamaz, terk
+── surum-sirasi: 0 kaldı ──

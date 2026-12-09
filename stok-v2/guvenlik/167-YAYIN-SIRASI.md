@@ -20,7 +20,42 @@ Ek iki koşul (koddan):
   okunur (salt okur: `select veri from public.surum;`, alan `veri.surum`); kayıt geri dönüş numarasından yüksekse geri dönüş etkisiz kalır.
 - Döngü koruması: aynı sürüme bir sekmede bir kez geçilir (`sessionStorage`). Geri dönüş yeni numara olduğu için bu korumaya takılmaz.
 
-## Tablo — 9 Aralık, yirmi ikinci düzen (GEÇERLİ)
+## Tablo — 9 Aralık, yirmi üçüncü düzen (GEÇERLİ)
+
+Yirmi üçüncü düzen (9 Aralık, eşleşme bekleyen kartın yeri): **306 canlıda** (main `34aa383`, `surum.json` 306, PR #413). 307 (= 293 kodu)
+main'de. Yeni aday **1.744.317** — kopya / şablondan gelip hiçbir renkte eşleşmeyen kart, proses grubunun sonuna değil kaynaktaki yerine
+(dal `claude/recete-bekleyen-sira`; sha256 `9a3e54d907ada613de3eb8bdbead1d57269f5686b39f061efd0ac71a74eebcbb`). Yalnız istemci; sunucu paketi YOK.
+- **317**: aday (308–316 ayrılmış olduğundan ilk boş numara). **318**: 317'nin kendi geri dönüşü = **1.744.306 kodu** (306 HTML'inden; fark
+  yalnız sürüm satırları, 11 satır / 4 yer; 306 kaynağı (`34aa383`) + sürüm alanlarından `yap.sh` ile üretildi; sha256
+  `8440ef27a89cd4684cfeda256d920a2612028fa14345a7ad9e86506942e61522`; yerel sınama `test/inceleme/geri-donus-318/`).
+- 317, eski ambalaj (308 / 309) ve derin (310–316) numaralarından büyük → **ambalaj 319 / 320, derin 321–328** (306 kodu için yeni 321).
+  **308–316 terk** (hiçbiri derlenmedi; depoda HTML yok).
+- 307 (293 kodu) yalnız 306 en yüksek görülen sürümken çalışır; 317 cihazlara ulaştıktan sonra 293 koduna dönüş derin **322** (derlenmedi).
+- Eşikler değişmez: 0a 186, 4a 283, **5a 293 ZORUNLU**. Yeni numaraların hepsi 293'ten büyük.
+- Derin numaraların **hiçbiri derlenmedi**; derlenip SINANMADAN hazır sayılmaz.
+
+| Sıra | İş | Aday | Kendi geri dönüşü | Geri dönüşün kodu | Sunucu | Geri dönüş sırası |
+|---|---|---|---|---|---|---|
+| 0–6 | (yirmi ikinci düzendeki gibi; 6 = 306 yayında) | 306 | 307 (293 kodu) | 293 | yok | aşağıdaki yirmi ikinci düzen tablosu |
+| **7** | **Eşleşme bekleyen kartın yeri** | **1.744.317** | **1.744.318** (306 kodu; HAZIR, sınandı) | 1.744.306 | yok | `surum.json` → 318 (318 HTML'i önce main'de olmalı; bulut `public.surum` 318'den yüksek olmamalı) |
+| 8 | Ambalaj | 1.744.319 | 1.744.320 | 1.744.317 | belirlenecek | belirlenecek |
+
+| Derin numara | Kod | Ne zaman | Durum |
+|---|---|---|---|
+| 1.744.321 | 306 kodu | 319 (ambalaj) yayınlandıktan sonra 317'yi geri almak (318 artık küçük) | derlenmedi |
+| 1.744.322 | 293 kodu | 317 yayınlandıktan sonra reçete kopyalama düzeltmelerini geri almak (307 artık küçük) | derlenmedi |
+| 1.744.323 | 283 kodu | 196 istemcisini geri almak (294 küçük) | **AYRILMIŞ — henüz hazırlanmadığı için şu an KULLANILAMAZ** |
+| 1.744.324 | 221 kodu | dört bölüm kapanışını geri almak (178 kuruluysa ÖNCE 178 geri al) | derlenmedi |
+| 1.744.325 | 219 kodu | plan kaydını geri almak (174 geri al) | derlenmedi |
+| 1.744.326 | 217 kodu | Proses Planlamayı geri almak | derlenmedi |
+| 1.744.327 | 186 kodu | #401'i geri almak | derlenmedi |
+| 1.744.328 | 124 kodu | #400'ün TAM geri dönüşü | derlenmedi |
+
+Bugün hazır olan geri dönüşler: **307** (293 kodu; yalnız 306 en yüksekken) ve — 317 etkinleşirse — **318** (306 kodu). 323 (283 kodu) ve öteki derin
+numaralar yalnız ayrılmış. `test/birim-surum-sirasi.js` bu düzeni denetler (63 denetim, 4097 zincir adımı, 0 kaldı). Aşağıdaki yirmi ikinci
+düzen metninde geçen 308–316 numaraları artık KULLANILMAZ.
+
+## Tablo — 9 Aralık, yirmi ikinci düzen (GEÇERSİZ, yirmi üçüncü düzenle değişti; kayıt için)
 
 Yirmi ikinci düzen (9 Aralık, reçete kopyalama): 293 canlıda. Reçete kopyalama düzeltmeleri + proses numarası + kopyada proses sırası / ara
 proses carisi **1.744.306** olarak main'de (PR #411, `9957deaa3286100f0df7963bf0c7082cac27258520392259217ed02a133fb3fd`; `surum.json`

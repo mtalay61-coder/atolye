@@ -1,0 +1,16 @@
+yayın paketi atolye-erp-v1.744.306.html · sha 9957deaa3286100f0df7963bf0c7082cac27258520392259217ed02a133fb3fd · 196 kurulu · kapı 1.744.293
+  başlangıç: atama-mxdp06px-b1r2:m4:vtrue:ttrue atama-mxdp0rdz-n60z:m2:vtrue:ttrue | adım true/true | aşama Tamamlandı | ÜRT 2 geçerli/0 iptal | stok Σ 23 | işçilik Σ 30
+  ekranda görülen sürüm metinleri: [] · sayfa hatası: []
+  1 teslimi geri al: düğme var, basıldı
+    ileti: "Üretim" için 2 adetlik teslim alma işlemi geri alındı — hammadde ve işçilik geri alındı
+    yazma: POST rpc/fis_iptal_rez · x-atolye-surum=1.744.306
+    yazma: PATCH urunler · x-atolye-surum=1.744.306
+    yazma: PATCH cariler · x-atolye-surum=1.744.306
+    yazma: PATCH uretim · x-atolye-surum=1.744.306
+    sunucu: atama-mxdp06px-b1r2:m4:vtrue:ttrue atama-mxdp0rdz-n60z:m2:vtrue:tfalse | adım true/false | aşama Üretim | ÜRT 1 geçerli/1 iptal | stok Σ 21 | işçilik Σ 20
+  2 iş vermeyi iptal et: düğme var · onay paneli açıldı · Evet basıldı
+    ileti: "Üretim" için 2 adetlik teslim alma işlemi geri alındı — hammadde ve işçilik geri alındı ‖ "Üretim" için 2 adetlik iş verme iptal edildi (ZC Usta) — sunucuda tek işlemde yapıldı
+    yazma: POST rpc/is_verme_iptal · x-atolye-surum=1.744.306
+    sunucu: atama-mxdp06px-b1r2:m4:vtrue:ttrue | adım false/false | aşama Üretim | ÜRT 1 geçerli/1 iptal | stok Σ 21 | işçilik Σ 20
+    günlük: Ürün güncellendi — İnceleme Bot: stok miktarı değişti (1 renk/beden; toplam 6 → 4) · 1 stok hareketi silindi · {"cihaz": "cihaz-8wwhdv", "surum": "1.744.306", "eklenen": 0, "silinen": 0, "cihazTarifi": "Chrome · bilgisayar", "gunce ‖ Cari güncellendi — ZC Usta: 1 hareket silindi · {"cihaz": "cihaz-8
+  sayfa hataları: [] · canlı/deneme projesine istek: []

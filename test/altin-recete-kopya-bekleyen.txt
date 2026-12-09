@@ -28,6 +28,12 @@
   "onayEngeli": [
    "Deri (Kesim): kopyadan geldi, hammadde r",
    "İplik (Saya): kopyadan geldi, hammadde r"
+  ],
+  "sayaSirasi": [
+   "Toka",
+   "*İplik",
+   "Toka",
+   "Toka"
   ]
  },
  "kartSayisi": 3,
@@ -52,8 +58,20 @@
     "proses": "Kesim"
    }
   ],
+  "kayitSayaSirasi": [
+   "Toka 1",
+   "İplik",
+   "Toka 2",
+   "Toka 3"
+  ],
   "onayEngeli": [
    "Deri (Kesim): kopyadan geldi, hammadde r"
+  ],
+  "sayaSirasi": [
+   "Toka",
+   "İplik",
+   "Toka",
+   "Toka"
   ]
  },
  "silSonrasi": {
