@@ -1,0 +1,49 @@
+4,5c4,5
+<    "araKutusu": 4,
+<    "renkKutusu": "select,select,select"
+---
+>    "araKutusu": 0,
+>    "renkKutusu": "button,button,button"
+8c8
+<    "araKutusu": true,
+---
+>    "araKutusu": false,
+13c13
+<    "tur": "select"
+---
+>    "tur": "aramalı liste"
+26c26
+<    "araKutusu": true,
+---
+>    "araKutusu": false,
+29d28
+<     "Bej",
+33c32
+<    "tur": "select"
+---
+>    "tur": "aramalı liste"
+36c35
+<    "araKutusu": true,
+---
+>    "araKutusu": false,
+40c39
+<    "tur": "select"
+---
+>    "tur": "aramalı liste"
+56d54
+<    "Standart bot (1)",
+59c57
+<   "tur": "select",
+---
+>   "tur": "aramalı liste",
+67,70c65
+<    "Babet (1 kalem)",
+<    "Bot (2 kalem)",
+<    "Çizme (1 kalem)",
+<    "Terlik (1 kalem)"
+---
+>    "Bot (2 kalem)"
+72c67
+<   "tur": "select",
+---
+>   "tur": "aramalı liste",

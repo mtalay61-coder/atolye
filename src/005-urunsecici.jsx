@@ -553,7 +553,96 @@ function CariSecici({ cariler, deger, onDegis, disabled = false, placeholder = "
 // Sütun yok, `ek`e gider (semaDisiHam). Aramada (stok ekranı + aramalı ürün seçici) taranır.
 function stokKoduAnahtari(k) { return String(k || "").trim().toLocaleUpperCase("tr-TR").replace(/\s+/g, ""); }
 
-// SÜZÜLEN SEÇİCİ (v1.691, kullanıcı: "reçete renk eşleştirme filtreli arama olsun"). Hammadde rengi
+// ARAMALI AÇILIR LİSTE (v1.744.342 — kullanıcı: "reçetede buralarda aramadan filtreli olsun"; Yeni Reçete Satırı Ekle'deki renk
+// eşleştirme, "Hepsi →", "Reçete şablonu" ve "Başka stoktan reçete çek" listeleri). Reçete kartlarındaki turuncu renk kutusunun
+// (160 ReceteRenkSecimi) aynı biçimi: kapalıyken seçili değeri gösteren bir düğme, dokununca listenin İÇİNDE "… yazın" kutusu
+// ve yazdıkça daralan seçenekler. Eski SuzulenSelect'in yanındaki ayrı "ara…" kutusu yok (kullanıcı: arama listenin içinde).
+// Reçete kutusundan farkı: yalnız SEÇER — stoğa renk eklemez, "kullanılmaz" seçeneği yok; anlamı çağıranın onChange'inde kalır.
+//   · secenekler: dizgi ya da { deger, etiket } — etiket görünen ve aranan metin, deger onChange'e gider.
+//   · onChange({ target: { value } }) — <select> ile aynı biçim: çağıranlar değişmeden geçsin.
+//   · düğmenin `value`su seçili değer (DOM'da button.value okunur): ekranı okuyan testler eskisi gibi çalışır.
+//   · bosEtiket: hiçbir şey seçili değilken yazı; seçim varken arama boşsa listenin başında "seçimi kaldır" satırı olarak durur
+//     (<select>'in boş seçeneği gibi — renk eşleşmesi boşa çekilebilsin). `bosSecilmez` verilirse bu satır yok.
+// Konum: sayfa ölçeğine bölünmüş `fixed` (bkz. ReceteRenkSecimi, v1.636.0) — yatay kaydırmalı satırlarda ve yakınlaştırmada kaymaz.
+function AramaliAcilirListe({ value, onChange, secenekler, bosEtiket = "Seçin…", aramaYazisi = "Yazın…", bosSecilmez = false, genislik = 260, style, title, ...rest }) {
+  const [konum, setKonum] = useState(null);
+  const [q, setQ] = useState("");
+  const [vurgulu, setVurgulu] = useState(0);
+  const btnRef = React.useRef(null);
+  const liste = (secenekler || []).map((s) => (s && typeof s === "object" ? { deger: String(s.deger), etiket: String(s.etiket != null ? s.etiket : s.deger) } : { deger: String(s), etiket: String(s) }));
+  const deger = value == null ? "" : String(value);
+  const secili = liste.find((s) => s.deger === deger);
+  const nrm = (x) => String(x || "").trim().toLocaleLowerCase("tr-TR");
+  const t = nrm(q);
+  // Sıra AramaliSecici ile aynı: başı (ya da bir kelimesinin başı) eşleşen önce, içinde geçen sonra; arama yokken liste olduğu gibi.
+  const sonuc = (() => {
+    if (!t) return liste;
+    const bas = [], ic = [];
+    liste.forEach((s) => { const e = nrm(s.etiket); if (e.startsWith(t) || e.split(/\s+/).some((k) => k.startsWith(t))) bas.push(s); else if (e.includes(t)) ic.push(s); });
+    return [...bas, ...ic];
+  })();
+  const satirlar = [...(!t && deger && !bosSecilmez ? [{ deger: "", etiket: bosEtiket, bos: true }] : []), ...sonuc];
+  const kapat = () => { setKonum(null); setQ(""); setVurgulu(0); };
+  const sec = (s) => { if (s.deger !== deger) onChange({ target: { value: s.deger } }); kapat(); };
+  const ac = () => {
+    if (btnRef.current && btnRef.current.scrollIntoView) btnRef.current.scrollIntoView({ block: "nearest", inline: "nearest" });
+    const o = typeof sayfaOlcegi === "function" ? sayfaOlcegi() : 1;
+    const ham = btnRef.current ? btnRef.current.getBoundingClientRect() : { left: 8, bottom: 80, top: 60, width: 0 };
+    const r = { left: ham.left / o, bottom: ham.bottom / o, top: ham.top / o, width: ham.width / o };
+    const W = window.innerWidth / o, H = window.innerHeight / o;
+    const g = Math.min(Math.max(genislik, r.width), W - 16);
+    const left = Math.max(8, Math.min(r.left, W - g - 8));
+    const ustte = r.bottom + 340 > H && r.top > 340;
+    setVurgulu(0);
+    setKonum(ustte ? { left, bottom: H - r.top + 4, genislik: g } : { left, top: r.bottom + 4, genislik: g });
+  };
+  return (
+    <>
+      <button ref={btnRef} type="button" value={deger} data-aramali-liste-kutu={deger || "bos"} title={title || (secili ? secili.etiket : bosEtiket)} {...rest} onClick={ac}
+        style={{ ...style, display: "inline-flex", alignItems: "center", gap: 4, cursor: "pointer", textAlign: "left", background: (style && style.background) || "#fff" }}>
+        <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", flex: 1, minWidth: 0, color: secili || deger ? undefined : "var(--erp-text-3)" }}>
+          {secili ? secili.etiket : deger || bosEtiket}
+        </span>
+        <ChevronDown size={13} style={{ flexShrink: 0, opacity: 0.6 }} />
+      </button>
+      {konum && createPortal(
+        <div onMouseDown={(e) => { if (e.target === e.currentTarget) kapat(); }} style={{ position: "fixed", inset: 0, zIndex: 3000, background: "transparent" }}>
+          <div data-aramali-liste="1" style={{ position: "fixed", left: konum.left, ...(konum.top != null ? { top: konum.top } : { bottom: konum.bottom }), width: konum.genislik,
+            display: "flex", flexDirection: "column", gap: 3, boxSizing: "border-box", background: "#fff", border: "1px solid var(--erp-line)",
+            borderRadius: "var(--erp-r-md)", padding: 5, boxShadow: "0 6px 18px rgba(16,24,40,0.10)" }}>
+            <span style={{ display: "flex", alignItems: "center", gap: 4 }}>
+              <input autoFocus value={q} data-aramali-liste-ara="1" placeholder={aramaYazisi} autoComplete="off" autoCorrect="off" spellCheck={false}
+                style={{ fontSize: 13, padding: "4px 7px", border: "1px solid var(--erp-accent)", borderRadius: "var(--erp-r-sm)", minWidth: 0, flex: 1 }}
+                onChange={(e) => { setQ(e.target.value); setVurgulu(0); }}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") kapat();
+                  else if (e.key === "ArrowDown") { e.preventDefault(); setVurgulu((v) => Math.min(v + 1, satirlar.length - 1)); }
+                  else if (e.key === "ArrowUp") { e.preventDefault(); setVurgulu((v) => Math.max(v - 1, 0)); }
+                  else if (e.key === "Enter") { e.preventDefault(); if (satirlar[vurgulu]) sec(satirlar[vurgulu]); }
+                }} />
+              <button type="button" title="Vazgeç" onClick={kapat} style={{ border: "none", background: "none", cursor: "pointer", color: "var(--erp-text-3)", fontWeight: 700 }}>×</button>
+            </span>
+            <span style={{ display: "flex", flexDirection: "column", maxHeight: 260, overflowY: "auto" }}>
+              {satirlar.map((s, i) => (
+                <button key={s.bos ? "\u0000bos" : s.deger} type="button" data-aramali-liste-secenek={s.deger} onMouseDown={(e) => e.preventDefault()} onClick={() => sec(s)}
+                  onMouseEnter={() => setVurgulu(i)}
+                  style={{ textAlign: "left", border: "none", padding: "6px 8px", fontSize: 14, cursor: "pointer", borderRadius: "var(--erp-r-sm)",
+                    background: i === vurgulu ? "var(--erp-hover)" : "transparent", fontWeight: !s.bos && s.deger === deger ? 700 : 400,
+                    color: s.bos ? "var(--erp-text-3)" : "var(--erp-text)", fontStyle: s.bos ? "italic" : "normal" }}>
+                  {!s.bos && s.deger === deger ? "✓ " : ""}{s.etiket}
+                </button>
+              ))}
+              {t && sonuc.length === 0 && <span style={{ fontSize: 12, color: "var(--erp-text-3)", padding: "3px 6px" }}>"{q.trim()}" ile eşleşen yok</span>}
+            </span>
+          </div>
+        </div>,
+        document.body
+      )}
+    </>
+  );
+}
+
+// SÜZÜLEN SEÇİCİ (v1.691,kullanıcı: "reçete renk eşleştirme filtreli arama olsun"). Hammadde rengi
 // seçicileri uzun listelerde (yüzlerce renk) kaydırarak aranıyordu. Asıl <select> AYNEN kalır (değeri,
 // data-* işaretleri, testler ve klavye yolu bozulmasın); yanına küçük bir arama kutusu gelir: yazdıkça
 // seçeneklerin listesi daralır, tek seçenek kalırsa o seçilir. Seçili değer süzgeçte olmasa da listede kalır.

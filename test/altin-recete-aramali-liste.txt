@@ -1,0 +1,78 @@
+{
+ "a": {
+  "arayuz": {
+   "araKutusu": 0,
+   "renkKutusu": "button,button,button"
+  },
+  "hepsi": {
+   "araKutusu": false,
+   "kalan": [
+    "Bej",
+    "Beyaz"
+   ],
+   "tur": "aramalı liste"
+  },
+  "hepsidenSonra": [
+   "Kahve Süet|1 = Bej",
+   "Lacivert Süet|1 = Bej",
+   "Siyah|1 = Bej"
+  ],
+  "ilk": [
+   "Kahve Süet|1 = (boş)",
+   "Lacivert Süet|1 = (boş)",
+   "Siyah|1 = Siyah"
+  ],
+  "kahve": {
+   "araKutusu": false,
+   "kalan": [
+    "Kahve",
+    "Kırmızı",
+    "Krem"
+   ],
+   "tur": "aramalı liste"
+  },
+  "lacivert": {
+   "araKutusu": false,
+   "kalan": [
+    "Lacivert"
+   ],
+   "tur": "aramalı liste"
+  },
+  "son": [
+   "Kahve Süet|1 = Kahve",
+   "Lacivert Süet|1 = Lacivert",
+   "Siyah|1 = Bej"
+  ],
+  "yazilan": [
+   "Deri · - · Kahve Süet/Tüm Bedenler → Kahve/Standart · 1.5",
+   "Deri · - · Lacivert Süet/Tüm Bedenler → Lacivert/Standart · 1.5",
+   "Deri · - · Siyah/Tüm Bedenler → Bej/Standart · 1.5"
+  ]
+ },
+ "b": {
+  "araKutusu": false,
+  "kalan": [
+   "Yazlık astar (1)"
+  ],
+  "tur": "aramalı liste",
+  "yazilan": [
+   "Astar Dana · Kesim · Siyah/Tüm Bedenler → Bej/Standart · 0.8"
+  ]
+ },
+ "c": {
+  "araKutusu": false,
+  "kalan": [
+   "Bot (2 kalem)"
+  ],
+  "tur": "aramalı liste",
+  "yazilan": [
+   "Deri · Kesim · Siyah/Tüm Bedenler → Siyah/ · 2",
+   "Deri · Kesim · Taba/Tüm Bedenler → Taba/ · 2",
+   "Taban · Kesim · Siyah/40 → Siyah/40 · 1",
+   "Taban · Kesim · Siyah/41 → Siyah/41 · 1",
+   "Taban · Kesim · Taba/40 → Siyah/40 · 1",
+   "Taban · Kesim · Taba/41 → Siyah/41 · 1"
+  ]
+ },
+ "hatalar": []
+}

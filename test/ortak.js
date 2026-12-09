@@ -264,3 +264,16 @@ async function hammaddeYapiSec(sayfa, renk, olcusuz) {
   await sayfa.waitForTimeout(250);
 }
 module.exports.hammaddeYapiSec = hammaddeYapiSec;
+
+// ARAMALI AÇILIR LİSTE (v1.744.342, 005 `AramaliAcilirListe`): reçetedeki renk eşleştirme, "Hepsi →", şablon ve "Başka stoktan
+// reçete çek" listeleri artık <select> değil — kutuya dokunulur, (verilmişse) listenin içindeki arama kutusuna yazılır ve seçeneğe
+// dokunulur; gerçek kullanıcı yolu. `secici` kutunun CSS seçicisi (ör. `[data-recete-kopya-kaynak]`), `deger` seçeneğin değeri.
+// Seçenek yoksa (yazı süzdüyse ya da liste yanlışsa) 4 sn içinde hata verir: sessizce seçilmemiş geçmesin.
+async function aramaliListeSec(sayfa, secici, deger, yazi) {
+  await sayfa.locator(secici).first().click();
+  await sayfa.waitForTimeout(150);
+  if (yazi != null) { await sayfa.locator("[data-aramali-liste-ara]").fill(yazi); await sayfa.waitForTimeout(150); }
+  await sayfa.locator(`[data-aramali-liste] [data-aramali-liste-secenek="${String(deger).replace(/"/g, '\\"')}"]`).first().click({ timeout: 4000 });
+  await sayfa.waitForTimeout(150);
+}
+module.exports.aramaliListeSec = aramaliListeSec;

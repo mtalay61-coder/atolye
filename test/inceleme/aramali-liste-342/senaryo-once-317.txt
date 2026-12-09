@@ -1,0 +1,83 @@
+{
+ "a": {
+  "arayuz": {
+   "araKutusu": 4,
+   "renkKutusu": "select,select,select"
+  },
+  "hepsi": {
+   "araKutusu": true,
+   "kalan": [
+    "Bej",
+    "Beyaz"
+   ],
+   "tur": "select"
+  },
+  "hepsidenSonra": [
+   "Kahve Süet|1 = Bej",
+   "Lacivert Süet|1 = Bej",
+   "Siyah|1 = Bej"
+  ],
+  "ilk": [
+   "Kahve Süet|1 = (boş)",
+   "Lacivert Süet|1 = (boş)",
+   "Siyah|1 = Siyah"
+  ],
+  "kahve": {
+   "araKutusu": true,
+   "kalan": [
+    "Kahve",
+    "Bej",
+    "Kırmızı",
+    "Krem"
+   ],
+   "tur": "select"
+  },
+  "lacivert": {
+   "araKutusu": true,
+   "kalan": [
+    "Lacivert"
+   ],
+   "tur": "select"
+  },
+  "son": [
+   "Kahve Süet|1 = Kahve",
+   "Lacivert Süet|1 = Lacivert",
+   "Siyah|1 = Bej"
+  ],
+  "yazilan": [
+   "Deri · - · Kahve Süet/Tüm Bedenler → Kahve/Standart · 1.5",
+   "Deri · - · Lacivert Süet/Tüm Bedenler → Lacivert/Standart · 1.5",
+   "Deri · - · Siyah/Tüm Bedenler → Bej/Standart · 1.5"
+  ]
+ },
+ "b": {
+  "araKutusu": false,
+  "kalan": [
+   "Standart bot (1)",
+   "Yazlık astar (1)"
+  ],
+  "tur": "select",
+  "yazilan": [
+   "Astar Dana · Kesim · Siyah/Tüm Bedenler → Bej/Standart · 0.8"
+  ]
+ },
+ "c": {
+  "araKutusu": false,
+  "kalan": [
+   "Babet (1 kalem)",
+   "Bot (2 kalem)",
+   "Çizme (1 kalem)",
+   "Terlik (1 kalem)"
+  ],
+  "tur": "select",
+  "yazilan": [
+   "Deri · Kesim · Siyah/Tüm Bedenler → Siyah/ · 2",
+   "Deri · Kesim · Taba/Tüm Bedenler → Taba/ · 2",
+   "Taban · Kesim · Siyah/40 → Siyah/40 · 1",
+   "Taban · Kesim · Siyah/41 → Siyah/41 · 1",
+   "Taban · Kesim · Taba/40 → Siyah/40 · 1",
+   "Taban · Kesim · Taba/41 → Siyah/41 · 1"
+  ]
+ },
+ "hatalar": []
+}

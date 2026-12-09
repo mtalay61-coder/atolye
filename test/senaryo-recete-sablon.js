@@ -5,7 +5,7 @@
 // Ölçülen: (1) Tanımlar'da şablon: yapıştırıcı; (2) boş reçeteli ürüne "Şablondan reçete oluştur"
 // → her mamul rengine bir satır; (3) ikinci uygulama çift eklemiyor; (4) modelhane Katalog
 // görünümü açılıyor, kapak resmine dokununca büyüyor.
-const { uygulamaAc, depoOku, sagTikAc, sagTikSec } = require("./ortak.js");
+const { uygulamaAc, depoOku, sagTikAc, sagTikSec, aramaliListeSec } = require("./ortak.js");
 const { TOHUM } = require("./tohum.js");
 const { normalles } = require("./senaryo-fis.js");
 
@@ -41,7 +41,7 @@ async function calistir() {
   await sayfa.locator("[data-recete-araclar-ac]").click();
   await sayfa.waitForTimeout(300);
   const dugmeYazisi = await sayfa.evaluate(() => (document.querySelector("[data-recete-sablon-uygula]") || {}).textContent || null);
-  await sayfa.evaluate(() => { const s = document.querySelector("[data-recete-sablon-sec]"); s.value = "rs1"; s.dispatchEvent(new Event("change", { bubbles: true })); });
+  await aramaliListeSec(sayfa, "[data-recete-sablon-sec]", "rs1"); // v1.744.342: aramalı liste
   await sayfa.waitForTimeout(300);
   await sayfa.locator("[data-recete-sablon-uygula]").click();
   await sayfa.waitForTimeout(800);

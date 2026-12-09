@@ -8,7 +8,7 @@
 //       kaynağın carisi gelir; bildirim "KORUNDU" der.
 // Ölçülen ekrandan: reçetedeki proses sırası (numara kutuları), her ara prosesin cari kutusunun değeri, bildirim; kayıttan: alanlar.
 // Şablon kapsam dışı.
-const { uygulamaAc, depoOku } = require("./ortak.js");
+const { uygulamaAc, depoOku, aramaliListeSec } = require("./ortak.js");
 const { TOHUM } = require("./tohum.js");
 const { normalles } = require("./senaryo-fis.js");
 
@@ -57,7 +57,7 @@ async function kos(hedefEk) {
   const once = await ekran();
   await sayfa.locator("[data-recete-araclar-ac]").click();
   await sayfa.waitForTimeout(300);
-  await sayfa.evaluate(() => { const s = document.querySelector("[data-recete-kopya-kaynak]"); s.value = "u2"; s.dispatchEvent(new Event("change", { bubbles: true })); });
+  await aramaliListeSec(sayfa, "[data-recete-kopya-kaynak]", "u2", "bo"); // v1.744.342: aramalı liste — "bo" yazınca "Bot" süzülür
   await sayfa.waitForTimeout(300);
   await sayfa.locator("[data-recete-kopya-uygula]").click();
   await sayfa.waitForTimeout(1000);

@@ -10,7 +10,7 @@
 // Ölçülen (önce = 1.744.317 / 330 kodu, sonra = 1.744.329): kopyadan sonra ve her renk seçiminden sonra Kesim grubundaki kartlar ekran
 // sırasıyla (gerçek kart: hammadde + pozisyonları; bekleyen: "*" + açık pozisyonları), gerçek kart sayısı hammadde başına, kayıttaki
 // satırlar (hammadde|pozisyon|mamul rengi|hammadde rengi|miktar|kart) ve toplam miktar.
-const { uygulamaAc, depoOku } = require("./ortak.js");
+const { uygulamaAc, depoOku, aramaliListeSec } = require("./ortak.js");
 const { TOHUM } = require("./tohum.js");
 const { normalles } = require("./senaryo-fis.js");
 
@@ -48,7 +48,7 @@ async function calistir() {
   await sayfa.waitForTimeout(700);
   await sayfa.locator("[data-recete-araclar-ac]").click();
   await sayfa.waitForTimeout(300);
-  await sayfa.evaluate(() => { const s = document.querySelector("[data-recete-kopya-kaynak]"); s.value = "k9"; s.dispatchEvent(new Event("change", { bubbles: true })); });
+  await aramaliListeSec(sayfa, "[data-recete-kopya-kaynak]", "k9", "27162"); // v1.744.356: aramalı liste (eskiden <select>'e değer yazılıyordu) — "27162" yazınca "27162 D" süzülür
   await sayfa.waitForTimeout(300);
   await sayfa.locator("[data-recete-kopya-uygula]").click();
   await sayfa.waitForTimeout(900);

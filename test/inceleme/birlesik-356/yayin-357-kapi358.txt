@@ -1,0 +1,12 @@
+yayın paketi atolye-erp-v1.744.357.html · sha ce9c9406570f448f2f21611e57defaf77dbaef46b5bf054051567e54e58d4917 · 196 kurulu · kapı 1.744.358
+  başlangıç: atama-mxdp06px-b1r2:m4:vtrue:ttrue atama-mxdp0rdz-n60z:m2:vtrue:ttrue | adım true/true | aşama Tamamlandı | ÜRT 2 geçerli/0 iptal | stok Σ 23 | işçilik Σ 30
+  ekranda görülen sürüm metinleri: [] · sayfa hatası: []
+  1 teslimi geri al: düğme var, basıldı
+    ileti: Geri alınamadı — hiçbir değişiklik yapılmadı (AT001: Uygulama eski (1.744.357) — en az 1.744.358 gerekiyor; uygulamayı yenileyin [AT001])
+    yazma: POST rpc/fis_iptal_rez · x-atolye-surum=1.744.357
+    sunucu: atama-mxdp06px-b1r2:m4:vtrue:ttrue atama-mxdp0rdz-n60z:m2:vtrue:ttrue | adım true/true | aşama Tamamlandı | ÜRT 2 geçerli/0 iptal | stok Σ 23 | işçilik Σ 30
+  2 iş vermeyi iptal et: düğme YOK · onay paneli YOK · -
+    ileti: Geri alınamadı — hiçbir değişiklik yapılmadı (AT001: Uygulama eski (1.744.357) — en az 1.744.358 gerekiyor; uygulamayı yenileyin [AT001])
+    sunucu: atama-mxdp06px-b1r2:m4:vtrue:ttrue atama-mxdp0rdz-n60z:m2:vtrue:ttrue | adım true/true | aşama Tamamlandı | ÜRT 2 geçerli/0 iptal | stok Σ 23 | işçilik Σ 30
+    günlük: Giriş yaptı · {"rol": "Yönetici", "cihaz": "cihaz-6xgptw", "surum": "1.744.283", "kimlik": "bulut", "cihazTarifi": "Chrome · bilgisaya ‖ Üretim teslimi: 10001 → ÜRT-261207002 · {"cihaz": "cihaz-6xgptw", "fisNo": "ÜRT-261207002", "surum": "1.744.283", "atamaId": "atama-mxdp0rdz-n60z", "uretimId":  ‖ 
+  sayfa hataları: [] · canlı/deneme projesine istek: []
