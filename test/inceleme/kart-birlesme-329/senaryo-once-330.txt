@@ -1,0 +1,128 @@
+{
+ "hatalar": [],
+ "sonuc": [
+  {
+   "adim": "kopyadan sonra",
+   "ekran": [
+    "Deri Süet",
+    "*Deri Süet[2. Renk]",
+    "*Astar Dana[-]",
+    "*Astar Dana[2. Renk]",
+    "*Taban[-]"
+   ],
+   "kayit": {
+    "bekleyen": 4,
+    "kartSayisi": {
+     "Deri Süet": 1
+    },
+    "satirlar": [
+     "Deri Süet|-|1075|Beyaz Süet|16|K1",
+     "Deri Süet|-|1076|Kahve Süet|16|K1"
+    ],
+    "toplam": 32
+   }
+  },
+  {
+   "adim": "Deri 2. Renk · 1075 → Beyaz Süet",
+   "ekran": [
+    "Deri Süet",
+    "*Astar Dana[-]",
+    "*Astar Dana[2. Renk]",
+    "*Taban[-]",
+    "Deri Süet[2. Renk]"
+   ],
+   "kayit": {
+    "bekleyen": 3,
+    "kartSayisi": {
+     "Deri Süet": 2
+    },
+    "satirlar": [
+     "Deri Süet|-|1075|Beyaz Süet|16|K1",
+     "Deri Süet|-|1076|Kahve Süet|16|K1",
+     "Deri Süet|2. Renk|1075|Beyaz Süet|7|K2"
+    ],
+    "toplam": 39
+   },
+   "secim": "Deri Süet 2. Renk|1075 - BEYAZ SÜET/BEYAZ BASKI/BEYAZ NAPA → Beyaz Süet"
+  },
+  {
+   "adim": "Astar 1. pozisyon · 1075 → Bej",
+   "ekran": [
+    "Deri Süet",
+    "*Astar Dana[2. Renk]",
+    "Astar Dana",
+    "*Taban[-]",
+    "Deri Süet[2. Renk]"
+   ],
+   "kayit": {
+    "bekleyen": 2,
+    "kartSayisi": {
+     "Astar Dana": 1,
+     "Deri Süet": 2
+    },
+    "satirlar": [
+     "Deri Süet|-|1075|Beyaz Süet|16|K1",
+     "Deri Süet|-|1076|Kahve Süet|16|K1",
+     "Astar Dana|-|1075|Bej|21|K1",
+     "Deri Süet|2. Renk|1075|Beyaz Süet|7|K2"
+    ],
+    "toplam": 60
+   },
+   "secim": "Astar Dana -|1075 - BEYAZ SÜET/BEYAZ BASKI/BEYAZ NAPA → Bej"
+  },
+  {
+   "adim": "Astar 2. Renk · 1075 → Taba",
+   "ekran": [
+    "Deri Süet",
+    "*Taban[-]",
+    "Astar Dana[2. Renk]",
+    "Astar Dana",
+    "Deri Süet[2. Renk]"
+   ],
+   "kayit": {
+    "bekleyen": 1,
+    "kartSayisi": {
+     "Astar Dana": 2,
+     "Deri Süet": 2
+    },
+    "satirlar": [
+     "Deri Süet|-|1075|Beyaz Süet|16|K1",
+     "Deri Süet|-|1076|Kahve Süet|16|K1",
+     "Astar Dana|2. Renk|1075|Taba|5|K1",
+     "Astar Dana|-|1075|Bej|21|K2",
+     "Deri Süet|2. Renk|1075|Beyaz Süet|7|K2"
+    ],
+    "toplam": 65
+   },
+   "secim": "Astar Dana 2. Renk|1075 - BEYAZ SÜET/BEYAZ BASKI/BEYAZ NAPA → Taba"
+  },
+  {
+   "adim": "bir Taban · 1076 → Krem",
+   "ekran": [
+    "Deri Süet",
+    "Taban",
+    "Astar Dana[2. Renk]",
+    "Astar Dana",
+    "Deri Süet[2. Renk]"
+   ],
+   "kayit": {
+    "bekleyen": 0,
+    "kartSayisi": {
+     "Astar Dana": 2,
+     "Deri Süet": 2,
+     "Taban": 1
+    },
+    "satirlar": [
+     "Deri Süet|-|1075|Beyaz Süet|16|K1",
+     "Deri Süet|-|1076|Kahve Süet|16|K1",
+     "Taban|-|1076|Krem|3|K1",
+     "Astar Dana|2. Renk|1075|Taba|5|K1",
+     "Astar Dana|-|1075|Bej|21|K2",
+     "Deri Süet|2. Renk|1075|Beyaz Süet|7|K2"
+    ],
+    "toplam": 68
+   },
+   "secim": "Taban -|1076 - KAHVE SÜET/KAHVE BASKI/KAHVE NAPA → Krem"
+  }
+ ]
+}

@@ -1,4 +1,4 @@
-// BİRİM TESTİ — REÇETE KOPYALAMA YOLLARI (v1.744.304; bekleyen kart v1.744.305; sıra / cari v1.744.306; bekleyen kartın yeri v1.744.317)
+// BİRİM TESTİ — REÇETE KOPYALAMA YOLLARI (v1.744.304; bekleyen kart v1.744.305; sıra / cari v1.744.306; bekleyen kartın yeri v1.744.317; tek kartta birleşme v1.744.329)
 // Kullanıcı (8 Aralık): "Reçete kopyalandığında aynı ham maddeden alt alta 2 veya 3 tane varsa sadece bir tanesini alıyor."
 // "Saya ham maddesinde bir şey ekledim ama o gelmedi." "Kopyaladığımız reçetede iki renk vardı, ana reçetemizde beş renk …
 // kurallara uygun şekilde yapsın veya tam tersi de olabilir … yaptığımız iş tam olsun."
@@ -286,6 +286,110 @@ console.log("8 · Eski bekleyen kart (kopyalama anındaki sıra kayıtlı değil
   yari.receteEslesmeBekleyen[0].ornek = [{ ...yari.receteEslesmeBekleyen[0].ornek[0], aciklama: "1. Renk" }, { ...yari.receteEslesmeBekleyen[0].ornek[0], aciklama: "2. Renk" }];
   bekle("m. kartın kendi yarı açılmış kartı varsa hemen arkasında (kaynaktan bağımsız)", ekran(yari, [...HK]),
     "Deri 2, Deri 1.5, Takviye Deri 1, Astar Deri 21, *Astar Deri, Fort-Bombe 1, Fort-Bombe 2, Sünger 0.5, Sünger 0.8, Jut 0.2");
+}
+
+console.log("9 · Bekleyen pozisyon kaynaktaki kartına yazılır; farklı kullanım / proses / hammadde birleşmez (v1.744.329)");
+{
+  // Kullanıcı (9 Aralık): "renk seçilince satırlar kaynakta ait oldukları tek kartta birleşsin; farklı kullanım veya pozisyondaki
+  // bağımsız kartlar yanlışlıkla birleşmesin." Hedef renkleri 3 parçalı kombinasyon: "N. Renk" N. parçaya bakar (BASKI hiçbir deride yok).
+  const D = { id: "h-deri9", ad: "Deri", variants: ["Beyaz Süet", "Kahve Süet", "Siyah Süet"].map((renk) => ({ renk, beden: "" })) };
+  const A = { id: "h-astar9", ad: "Astar Dana", variants: ["Bej", "Taba"].map((renk) => ({ renk, beden: "" })) };
+  const KR = "1050 - SİYAH SÜET/SİYAH BASKI/SİYAH NAPA";
+  const HR = ["1075 - BEYAZ SÜET/BEYAZ BASKI/BEYAZ NAPA", "1076 - KAHVE SÜET/KAHVE BASKI/KAHVE NAPA", "1077 - K.BEJ SÜET/BEJ BASKI/K.BEJ NAPA"];
+  const st = (h, renk, miktar, aciklama, eid, proses = "Kesim") => ({ id: `${eid}-${h.id}-${proses}-${aciklama}`, hammaddeUrunId: h.id, hammaddeAd: h.ad, renk,
+    mamulRenk: KR, mamulBeden: "Tüm Bedenler", miktar, birim: "Desi", proses, aciklama, eklemeId: eid });
+  const kopya = (recete) => {
+    const kaynak = { id: "k9", ad: "27162 D", variants: [{ renk: KR, beden: "40" }], recete };
+    const hedef = { id: "t9", ad: "27160 D", variants: HR.map((renk) => ({ renk, beden: "40" })), recete: [] };
+    const tum = [D, A, kaynak, hedef];
+    const s = E.stoktanReceteKopyala(kaynak, hedef, tum);
+    return { kaynak, tum, urun: { ...hedef, recete: s.eklenecekler.map((r, i) => ({ ...r, id: `n${i}` })), ...s.ekAlanlar } };
+  };
+  // Ekrandaki kartlar (145 `receteGrupla`): hammadde · proses · pozisyon → { mamul rengi kodu → hammadde rengi miktar }.
+  const kartlar = (urun) => E.receteGrupla(urun.recete).map((g) => `${g.satirlar[0].hammaddeAd}/${g.satirlar[0].proses} ` + Array.from(new Set(g.satirlar.map((r) => r.aciklama || "-"))).sort()
+    .map((p) => `${p}[${g.satirlar.filter((r) => (r.aciklama || "-") === p).map((r) => `${r.mamulRenk.slice(0, 4)}:${r.renk}:${r.miktar}`).sort().join(",")}]`).join(" "));
+  const sec = (urun, b, mr, renk, poz) => {
+    const ac = renkSatirlari(b, mr, renk, poz, urun);
+    const recete = urun.recete.concat(ac.map((r, i) => ({ ...r, id: `c${urun.recete.length + i}` })));
+    const kalan = (urun.receteEslesmeBekleyen || []).filter((x) => !cozulduMu(x, recete));
+    return { ...urun, recete, receteEslesmeBekleyen: kalan };
+  };
+  const bekOzet = (urun) => bekleyenleri(urun).map((b) => `${b.hammaddeAd}/${b.proses} ${E.receteBekleyenPozisyonlari(b).map((p) => p || "-").join("+")} ${b.miktar}`).sort();
+
+  // a. Kullanıcının kartı: Deri "" eşleşir, "2. Renk" (BASKI) hiçbir renkte eşleşmez; Astar hiç eşleşmez.
+  const a = kopya([st(D, "Siyah Süet", 16, "", "e1"), st(D, "Siyah Süet", 7, "2. Renk", "e1"), st(A, "Taba", 21, "", "e2")]);
+  bekle("a1. kopyadan sonra: Deri kartı yalnız açılan pozisyonla", kartlar(a.urun), ["Deri/Kesim -[1075:Beyaz Süet:16,1076:Kahve Süet:16]"]);
+  bekle("a2. bekleyenler: Deri 2. Renk, Astar", bekOzet(a.urun), ["Astar Dana/Kesim - 21 Desi", "Deri/Kesim 2. Renk 7 Desi"]);
+  const bD = bekleyenleri(a.urun).find((b) => b.hammaddeUrunId === D.id);
+  const a2 = sec(a.urun, bD, HR[0], "Beyaz Süet", "2. Renk");
+  bekle("a3. 1075'te 2. Renk seçilince TEK Deri kartı; 2. Renk 1075'e Beyaz Süet 7, öbür satırlar aynen", kartlar(a2),
+    ["Deri/Kesim -[1075:Beyaz Süet:16,1076:Kahve Süet:16] 2. Renk[1075:Beyaz Süet:7]"]);
+  bekle("a4. Deri bekleyeni düşer, Astar kalır", bekOzet(a2), ["Astar Dana/Kesim - 21 Desi"]);
+  const a3 = sec(a2, bekleyenleri(a2)[0], HR[1], "Taba", "");
+  bekle("a5. Astar seçilince kendi kartı (Deri'ye karışmaz)", kartlar(a3),
+    ["Deri/Kesim -[1075:Beyaz Süet:16,1076:Kahve Süet:16] 2. Renk[1075:Beyaz Süet:7]", "Astar Dana/Kesim -[1076:Taba:21]"]);
+  bekle("a6. toplam miktar kaynak satırlarından (16 ×2 + 7 + 21)", a3.recete.reduce((t, r) => t + r.miktar, 0), 60);
+
+  // b. Hiç eşleşmeyen iki pozisyonlu kart: TEK bekleyen, iki pozisyon (sıra `receteBekleyenPozisyonlari`: numaralı önce); seçilenler aynı yeni kartta.
+  const b = kopya([st(A, "Taba", 21, "", "e2"), st(A, "Taba", 5, "2. Renk", "e2")]);
+  bekle("b1. tek bekleyen, iki pozisyon", bekOzet(b.urun), ["Astar Dana/Kesim 2. Renk+- 21 Desi / 5 Desi"]);
+  const b1 = sec(b.urun, bekleyenleri(b.urun)[0], HR[0], "Bej", "");
+  bekle("b2. ilk pozisyon açılınca bekleyen durur", bekOzet(b1).length, 1);
+  const b2 = sec(b1, bekleyenleri(b1)[0], HR[0], "Taba", "2. Renk");
+  bekle("b3. ikinci pozisyon aynı karta; bekleyen düşer", [kartlar(b2), bekOzet(b2)], [["Astar Dana/Kesim -[1075:Bej:21] 2. Renk[1075:Taba:5]"], []]);
+
+  // c. Aynı hammaddenin iki ayrı kullanımı (ayrı ekleme, ör. Toka 1 / 2): ayrı bekleyen, ayrı kart.
+  const c = kopya([st(A, "Taba", 21, "", "e2"), st(A, "Taba", 3, "", "e3")]);
+  bekle("c1. iki ayrı bekleyen", bekOzet(c.urun), ["Astar Dana/Kesim - 21 Desi", "Astar Dana/Kesim - 3 Desi"]);
+  let c1 = c.urun; bekleyenleri(c.urun).forEach((x) => { c1 = sec(c1, x, HR[0], "Bej", ""); });
+  bekle("c2. seçilince iki ayrı kart kalır", kartlar(c1).sort(), ["Astar Dana/Kesim -[1075:Bej:21]", "Astar Dana/Kesim -[1075:Bej:3]"]);
+
+  // d. Aynı ekleme, aynı hammadde, farklı proses: ayrı kart (145'te proses kartın parçası).
+  const d = kopya([st(A, "Taba", 21, "", "e2"), st(A, "Taba", 4, "2. Renk", "e2", "Saya")]);
+  bekle("d1. proses başına ayrı bekleyen", bekOzet(d.urun), ["Astar Dana/Kesim - 21 Desi", "Astar Dana/Saya 2. Renk 4 Desi"]);
+
+  // e. Kaynakta aynı ekleme iki hammaddeye (Deri eşleşir, Astar eşleşmez): Astar Deri'nin satırlarıyla "çözüldü" sayılmaz, Deri'ye yazılmaz.
+  const e = kopya([st(D, "Siyah Süet", 16, "", "e1"), st(A, "Taba", 21, "", "e1")]);
+  const bA = bekleyenleri(e.urun).find((x) => x.hammaddeUrunId === A.id);
+  bekle("e1. Astar bekliyor (Deri kartının satırları onu düşürmez)", [bekOzet(e.urun), cozulduMu(bA, e.urun.recete)], [["Astar Dana/Kesim - 21 Desi"], false]);
+  const e1 = sec(e.urun, bA, HR[2], "Bej", "");
+  bekle("e2. Astar seçilince iki kart (kaynaktaki gibi)", kartlar(e1),
+    ["Deri/Kesim -[1075:Beyaz Süet:16,1076:Kahve Süet:16]", "Astar Dana/Kesim -[1077:Bej:21]"]);
+
+  // f. Yeniden çekme aynı bekleyeni ikinci kez yazmaz (birleşik kartın her pozisyonu "açık" sayılır).
+  const f = E.stoktanReceteKopyala(b.kaynak, b.urun, b.tum);
+  bekle("f. yeniden çekmede bekleyen çoğalmaz", (f.ekAlanlar.receteEslesmeBekleyen || b.urun.receteEslesmeBekleyen).length, 1);
+  const f2 = E.stoktanReceteKopyala(c.kaynak, c.urun, c.tum);
+  bekle("f2. iki ayrı kullanımda da yeniden çekme çoğaltmaz", (f2.ekAlanlar.receteEslesmeBekleyen || c.urun.receteEslesmeBekleyen).length, 2);
+
+  // g. Bekleyen kart kendi yarı açılmış kartının hemen arkasında durur (yer), kartlar paylaşılan kimlikle karışmaz.
+  const gr = E.receteGrupla(a.urun.recete.filter((r) => r.proses === "Kesim"));
+  bekle("g. Deri bekleyeni Deri kartının arkasında", E.receteBekleyenYeri(bD, gr, { liste: bD.kaynakSira, yer: bD.kaynakYer }), 1);
+
+  // g2. Hiç eşleşmeyen kartın İLK pozisyonu açılınca (kart yeni kimlikle hedefte belirir) kalan bekleyen o kartın ARKASINDA durur.
+  // (145 `receteGrupla` grubunda proses alanı yok; kendi kartı yalnız eklemeId + hammaddeyle tanınır.)
+  const bA2 = bekleyenleri(a.urun).find((x) => x.hammaddeUrunId === A.id);
+  const g2u = sec(a2, bA2, HR[0], "Bej", "");
+  const g2b = { ...bA2, ornek: bA2.ornek.concat([{ ...bA2.ornek[0], aciklama: "2. Renk" }]) };
+  const gr2 = E.receteGrupla(g2u.recete.filter((r) => r.proses === "Kesim"));
+  bekle("g2. kendi yarı açılmış kartının arkasında (Deri, Astar, *Astar)", [gr2.map((g) => g.hammaddeAd), E.receteBekleyenYeri(g2b, gr2, { liste: g2b.kaynakSira, yer: g2b.kaynakYer })], [["Deri", "Astar Dana"], 2]);
+  // g3. Aynı hammaddenin iki ayrı kullanımı (Taban 3, Taban 2) hiç eşleşmez; ilki çözülünce ikincisi onun ARKASINDA (kaynak sırası).
+  const T = { id: "h-taban9", ad: "Taban", variants: ["Krem", "Füme"].map((renk) => ({ renk, beden: "" })) };
+  const g3 = (() => {
+    const kaynak = { id: "k9t", ad: "27162 T", variants: [{ renk: KR, beden: "40" }], recete: [st(D, "Siyah Süet", 16, "", "e1"), st(T, "Füme", 3, "", "t1"), st(T, "Füme", 2, "", "t2")] };
+    const hedef = { id: "t9t", ad: "27160 T", variants: HR.map((renk) => ({ renk, beden: "40" })), recete: [] };
+    const s = E.stoktanReceteKopyala(kaynak, hedef, [D, T, kaynak, hedef]);
+    return { ...hedef, recete: s.eklenecekler.map((r, i) => ({ ...r, id: `n${i}` })), ...s.ekAlanlar };
+  })();
+  // Önce koşusu (317) ikinci Taban bekleyenini hiç kurmaz: çökmeden ✗ görünsün diye boş nesne.
+  const [t1 = {}, t2 = {}] = bekleyenleri(g3);
+  const g3u = t1.hammaddeUrunId ? sec(g3, t1, HR[1], "Krem", "") : g3;
+  const gr3 = E.receteGrupla(g3u.recete.filter((r) => r.proses === "Kesim"));
+  bekle("g3. ikinci Taban bekleyeni ilk Taban kartının arkasında", [[t1.miktar, t2.miktar], gr3.map((g) => g.hammaddeAd), (t2.hammaddeUrunId ? E.receteBekleyenYeri(t2, gr3, { liste: t2.kaynakSira, yer: t2.kaynakYer }) : null)],
+    [["3 Desi", "2 Desi"], ["Deri", "Taban"], 2]);
+  // h. Eski kayıt (v1.744.329 öncesi): `id` yok, kartId benzersiz — kimlik kartId; silme yalnız o kartı düşürür.
+  const eski = [{ kartId: "kopya-x", hammaddeUrunId: A.id, proses: "Kesim", aciklama: "" }, { kartId: "kopya-y", hammaddeUrunId: A.id, proses: "Kesim", aciklama: "2. Renk" }];
+  bekle("h. eski kayıtta kimlik kartId", eski.map(E.receteBekleyenKimligi || (() => null)), ["kopya-x", "kopya-y"]);
 }
 
 console.log(hata ? "BAŞARISIZ" : "TAMAM");
