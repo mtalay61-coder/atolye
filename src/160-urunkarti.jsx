@@ -2915,11 +2915,11 @@ function ProductMatrixCard({
           <div data-recete-sablon-cubugu="1" style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center",
             background: "var(--erp-panel)", border: "1px dashed var(--erp-border)", borderRadius: "var(--erp-r-md)", padding: "8px 10px", marginBottom: 6 }}>
             <span style={{ fontSize: 12, fontWeight: 700, color: "var(--erp-text-2)" }}>Reçete şablonu:</span>
-            <select data-recete-sablon-sec="1" value={sablonSecim} onChange={(e) => setSablonSecim(e.target.value)}
-              style={{ padding: "5px 8px", fontSize: 13, border: "1px solid var(--erp-border)", borderRadius: "var(--erp-r-sm)", minWidth: 160 }}>
-              <option value="">— şablon seçin —</option>
-              {(receteSablonlari || []).map((sb) => <option key={sb.id} value={sb.id}>{sb.ad} ({(sb.satirlar || []).length})</option>)}
-            </select>
+            {/* Aramalı liste (v1.744.342 — kullanıcı: "buradada liste aynı şekilde olsun"): şablon adı yazılarak süzülür. */}
+            <AramaliAcilirListe data-recete-sablon-sec="1" value={sablonSecim} onChange={(e) => setSablonSecim(e.target.value)}
+              bosEtiket="— şablon seçin —" aramaYazisi="Şablon adı yazın…"
+              secenekler={(receteSablonlari || []).map((sb) => ({ deger: sb.id, etiket: `${sb.ad} (${(sb.satirlar || []).length})` }))}
+              style={{ padding: "5px 8px", fontSize: 13, border: "1px solid var(--erp-border)", borderRadius: "var(--erp-r-sm)", minWidth: 160, maxWidth: 320 }} />
             <button type="button" className="btn-primary" data-recete-sablon-uygula="1" disabled={!sablonSecim}
               onClick={() => {
                 const sb = (receteSablonlari || []).find((x) => x.id === sablonSecim);
@@ -2964,18 +2964,19 @@ function ProductMatrixCard({
             return (
               <div data-recete-kopya="1" style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginTop: 6 }}>
                 <span style={{ fontSize: 12, fontWeight: 700, color: "var(--erp-text-2)" }}>Başka stoktan reçete çek:</span>
-                <select data-recete-kopya-kaynak="1" value={kopyaKaynak} onChange={(e) => setKopyaKaynak(e.target.value)}
-                  style={{ padding: "5px 8px", fontSize: 13, border: "1px solid var(--erp-border)", borderRadius: "var(--erp-r-sm)", minWidth: 160 }}>
-                  <option value="">— stok seçin —</option>
-                  {/* Sayı = reçete kartındaki KALEM sayısı (v1.571.0 — kullanıcı: "27080'de 15 stok olmasına rağmen 13 gösteriyor").
-                      Eskiden FARKLI hammadde sayılıyordu; aynı hammadde iki kullanımda (Deri yüz + astar, iki proses) tek
-                      sayılıyordu. Farklı hammadde sayısı ayrıca yazılır. */}
-                  {kaynaklar.map((u) => {
+                {/* Aramalı liste (v1.744.342 — kullanıcı: "buradada liste aynı şekilde olsun"): stok adı/kodu yazılarak süzülür; etiketteki
+                    kalem sayısı kuralı aşağıda (v1.571.0) değişmedi. */}
+                <AramaliAcilirListe data-recete-kopya-kaynak="1" value={kopyaKaynak} onChange={(e) => setKopyaKaynak(e.target.value)}
+                  bosEtiket="— stok seçin —" aramaYazisi="Stok adı yazın…" genislik={320}
+                  style={{ padding: "5px 8px", fontSize: 13, border: "1px solid var(--erp-border)", borderRadius: "var(--erp-r-sm)", minWidth: 160, maxWidth: 360 }}
+                  /* Sayı = reçete kartındaki KALEM sayısı (v1.571.0 — kullanıcı: "27080'de 15 stok olmasına rağmen 13 gösteriyor").
+                     Eskiden FARKLI hammadde sayılıyordu; aynı hammadde iki kullanımda (Deri yüz + astar, iki proses) tek
+                     sayılıyordu. Farklı hammadde sayısı ayrıca yazılır. */
+                  secenekler={kaynaklar.map((u) => {
                     const kalem = receteGrupla(u.recete || []).length;
                     const hm = new Set((u.recete || []).map((r) => r.hammaddeUrunId)).size;
-                    return <option key={u.id} value={u.id}>{u.ad} ({kalem} kalem{hm !== kalem ? ` · ${hm} farklı hammadde` : ""})</option>;
-                  })}
-                </select>
+                    return { deger: u.id, etiket: `${u.ad} (${kalem} kalem${hm !== kalem ? ` · ${hm} farklı hammadde` : ""})` };
+                  })} />
                 <button type="button" className="btn-primary" data-recete-kopya-uygula="1" disabled={!kopyaKaynak} style={{ padding: "5px 12px", fontSize: 12 }}
                   onClick={() => {
                     const kaynak = kaynaklar.find((u) => u.id === kopyaKaynak);
@@ -3521,8 +3522,8 @@ function ProductMatrixCard({
                         {renkler.length > 0 && (
                           <>
                             <span style={{ fontSize: 13, color: "var(--erp-purple)", fontWeight: 700, whiteSpace: "nowrap" }}>Hepsi →</span>
-                            <SuzulenSelect secenekler={Array.from(new Set(seciliHammadde.variants.map((v) => v.renk)))} bosEtiket={`${renkBasligi(seciliHammadde)}…`}
-                              value={tumModellerRenk}
+                            <AramaliAcilirListe secenekler={Array.from(new Set(seciliHammadde.variants.map((v) => v.renk)))} bosEtiket={`${renkBasligi(seciliHammadde)}…`} aramaYazisi="Renk yazın…"
+                              data-recete-renk-hepsi="1" value={tumModellerRenk}
                               onChange={(e) => { setTumModellerRenk(e.target.value); setTopluUygulamaBilgi(""); }}
                               style={{ ...inputStyle, width: 132, padding: "5px 6px", fontSize: 12 }}
                             />
@@ -3677,7 +3678,7 @@ function ProductMatrixCard({
                                     {p}. Renk{pozisyonRengi ? ` (${pozisyonRengi})` : ""}
                                   </span>
                                   <ArrowRight size={12} color={otomatikBulundu ? "var(--erp-text-3)" : "var(--erp-text)"} style={{ flexShrink: 0 }} />
-                                  <SuzulenSelect secenekler={Array.from(new Set(seciliHammadde.variants.map((v) => v.renk)))} bosEtiket={`${renkBasligi(seciliHammadde)} seçin…`}
+                                  <AramaliAcilirListe secenekler={Array.from(new Set(seciliHammadde.variants.map((v) => v.renk)))} bosEtiket={`${renkBasligi(seciliHammadde)} seçin…`} aramaYazisi="Renk yazın…"
                                     value={(rMap[mr] || {})[p] || ""}
                                     onChange={(e) => renkEslesmesiDegistir(mr, p, e.target.value)}
                                     data-recete-renk-eslesme={`${mr}|${p}`}
@@ -3741,7 +3742,7 @@ function ProductMatrixCard({
                           return (
                           <>
                             <ArrowRight size={13} color={otomatikBulundu ? "var(--erp-text-3)" : "var(--erp-text)"} style={{ flexShrink: 0 }} />
-                            <SuzulenSelect secenekler={Array.from(new Set(seciliHammadde.variants.map((v) => v.renk)))} bosEtiket={`${renkBasligi(seciliHammadde)} seçin…`}
+                            <AramaliAcilirListe secenekler={Array.from(new Set(seciliHammadde.variants.map((v) => v.renk)))} bosEtiket={`${renkBasligi(seciliHammadde)} seçin…`} aramaYazisi="Renk yazın…"
                               value={(rMap[mr] || {})[1] || ""}
                               onChange={(e) => renkEslesmesiDegistir(mr, 1, e.target.value)}
                               data-recete-renk-eslesme={`${mr}|1`}

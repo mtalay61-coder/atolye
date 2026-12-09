@@ -1,6 +1,8 @@
-# 167 — Yayın sırası, aday ve geri dönüş numaraları (4 Aralık; yirmi ikinci düzen 9 Aralık)
+# 167 — Yayın sırası, aday ve geri dönüş numaraları (4 Aralık; yirmi beşinci düzen 9 Aralık)
 
-Durum (9 Aralık): Yayında istemci **1.744.293** (`surum.json` 293, main ve canlı adreste doğrulandı; HTML sha256 `0b4f4f3f68808c498acebda0ba7b7fa1efe43ae3961f2f8ca13044aba38a091e`). 1.744.306 main'de (PR #411), etkinleştirilmedi.
+Durum (9 Aralık, son): Yayında istemci **1.744.317** (main `1562adc`, `surum.json` 317, PR #415; sitedeki `surum.json` 317 ve 317 HTML
+sha256 `9a3e54d907ada613de3eb8bdbead1d57269f5686b39f061efd0ac71a74eebcbb` salt okur doğrulandı). Geri dönüşü 318 (306 kodu) main'de.
+Durum (9 Aralık, kayıt için): Yayında istemci **1.744.293** (`surum.json` 293, main ve canlı adreste doğrulandı; HTML sha256 `0b4f4f3f68808c498acebda0ba7b7fa1efe43ae3961f2f8ca13044aba38a091e`). 1.744.306 main'de (PR #411), etkinleştirilmedi.
 Durum (8 Aralık, kayıt için): Yayında istemci **1.744.283** (main `b7a992a`, `surum.json` PR #407; HTML sha256 `2f6017e59af6b2b277d38c9de67c84bd3ce462be105fba62d61413de536f95f3`). Aşağıdaki 6 Aralık satırı kayıt içindir.
 Durum (6 Aralık): Yayında istemci **1.744.186** (#400; main `6b59fc4`, `surum.json` PR #402), sunucu Paket R **17** (163, 174, 178, 179, 180
 KURULMADI; `min_istemci_surum` canlıda değiştirilmedi).
@@ -20,7 +22,85 @@ Ek iki koşul (koddan):
   okunur (salt okur: `select veri from public.surum;`, alan `veri.surum`); kayıt geri dönüş numarasından yüksekse geri dönüş etkisiz kalır.
 - Döngü koruması: aynı sürüme bir sekmede bir kez geçilir (`sessionStorage`). Geri dönüş yeni numara olduğu için bu korumaya takılmaz.
 
-## Tablo — 9 Aralık, yirmi üçüncü düzen (GEÇERLİ)
+## Tablo — 9 Aralık, yirmi beşinci düzen (GEÇERLİ)
+
+Yirmi beşinci düzen (9 Aralık, reçetede aramalı listeler): **317 canlıda** (main `1562adc`). 329 (bekleyen kart bölünmesi, PR #416) taslak,
+yayınlanmadı. Yeni aday **1.744.342** — Yeni Reçete Satırı Ekle'deki renk eşleştirme ve "Hepsi →", Reçete şablonu ve Başka stoktan reçete
+çek listeleri yazarak aranır (dal `claude/recete-arama-listeleri`). Yalnız istemci; sunucu paketi YOK.
+- **342**: aday. 329–341 ayrılmış (329 / 330 #416'da derlendi; 331–341 hiç derlenmedi) → ilk boş numara 342.
+- **Sıra 329'dan SONRA.** Bu dal main'den (317) açıldı ve 329'un kodunu İÇERMEZ. #416 önce birleşirse bu dal main'le güncellenir,
+  342 yeniden derlenir ve kendi geri dönüşü **343, 329 kodundan** derlenir. 343 bu dalda DERLENMEDİ (kodu yayın sırasına bağlı).
+  #416 hiç yayınlanmazsa sıranın yeniden düzenlenmesi gerekir (329 / 330 atlanır, 343 = 317 kodu); o karar ayrı.
+- **342 HTML'i (bu dalın derlemesi) 329 düzeltmesini İÇERMEZ** (`receteBekleyenKartSatiriMi` 0). İkisi birlikte kullanılacaksa
+  birleşik 342'de iki değişikliğin de bulunduğu, birim ve senaryolarla doğrulanmadan 342 YAYINA HAZIR SAYILMAZ. Birleşme sırası,
+  çakışma çözümü ve kabul listesi: `test/inceleme/aramali-liste-342/OKU.md`.
+- 342, eski ambalaj (331 / 332) ve derin (333–341) numaralarından büyük → **ambalaj 344 / 345, derin 346–355** (329 kodu için yeni 346).
+  **331–341 terk**.
+- 330 (317 kodu) yalnız 329 en yüksek görülen sürümken çalışır; 342 cihazlara ulaştıktan sonra 317 koduna dönüş derin **347** (derlenmedi).
+- Eşikler değişmez: 0a 186, 4a 283, **5a 293 ZORUNLU**. Yeni numaraların hepsi 293'ten büyük.
+- Derin numaraların **hiçbiri derlenmedi**; derlenip SINANMADAN hazır sayılmaz.
+
+| Sıra | İş | Aday | Kendi geri dönüşü | Geri dönüşün kodu | Sunucu | Geri dönüş sırası |
+|---|---|---|---|---|---|---|
+| 0–7 | (yirmi üçüncü düzendeki gibi; 7 = 317 yayında) | 317 | 318 (306 kodu) | 306 | yok | yirmi üçüncü düzen tablosu |
+| 8 | Bekleyen kart bölünmesi (#416) | 1.744.329 | 1.744.330 (317 kodu; #416'da hazır, sınandı) | 1.744.317 | yok | yirmi dördüncü düzen tablosu |
+| **9** | **Reçetede aramalı listeler** | **1.744.342** | **1.744.343** (329 kodu; DERLENMEDİ — #416 birleşince) | 1.744.329 | yok | `surum.json` → 343 (343 HTML'i önce main'de olmalı; bulut `public.surum` 343'ten yüksek olmamalı) |
+| 10 | Ambalaj | 1.744.344 | 1.744.345 | 1.744.342 | belirlenecek | belirlenecek |
+
+| Derin numara | Kod | Ne zaman | Durum |
+|---|---|---|---|
+| 1.744.346 | 329 kodu | 344 (ambalaj) yayınlandıktan sonra 342'yi geri almak (343 artık küçük) | derlenmedi |
+| 1.744.347 | 317 kodu | 342 yayınlandıktan sonra 329'u geri almak (330 artık küçük) | derlenmedi |
+| 1.744.348 | 306 kodu | 329 yayınlandıktan sonra 317'yi geri almak (318 artık küçük) | derlenmedi |
+| 1.744.349 | 293 kodu | reçete kopyalama düzeltmelerini geri almak (307 küçük) | derlenmedi |
+| 1.744.350 | 283 kodu | 196 istemcisini geri almak (294 küçük) | **AYRILMIŞ — henüz hazırlanmadığı için şu an KULLANILAMAZ** |
+| 1.744.351 | 221 kodu | dört bölüm kapanışını geri almak (178 kuruluysa ÖNCE 178 geri al) | derlenmedi |
+| 1.744.352 | 219 kodu | plan kaydını geri almak (174 geri al) | derlenmedi |
+| 1.744.353 | 217 kodu | Proses Planlamayı geri almak | derlenmedi |
+| 1.744.354 | 186 kodu | #401'i geri almak | derlenmedi |
+| 1.744.355 | 124 kodu | #400'ün TAM geri dönüşü | derlenmedi |
+
+`test/birim-surum-sirasi.js` bu düzeni denetler (78 denetim, 20481 zincir adımı, 0 kaldı). Aşağıdaki yirmi dördüncü düzen metninde geçen
+331–341 numaraları artık KULLANILMAZ.
+
+## Tablo — 9 Aralık, yirmi dördüncü düzen (GEÇERSİZ, yirmi beşinci düzenle değişti; kayıt için)
+
+Yirmi dördüncü düzen (9 Aralık, bekleyen kart bölünmesi): **317 canlıda** (main `1562adc`, `surum.json` 317, PR #415). 318 (= 306 kodu)
+main'de. Yeni aday **1.744.329** — kopyada pozisyonu açılamayan kartın satırları renk seçilince kaynaktaki kartına yazılır, ayrı kart
+oluşmaz (dal `claude/recete-kart-birlesme`). Yalnız istemci; sunucu paketi YOK.
+- **329**: aday. 319–328 ayrılmıştı (ambalaj 319 / 320, derin 321–328); hiçbiri derlenmedi (depoda ve hiçbir dalda HTML yok, hiçbir dalın
+  `SURUM`'u 317'den yüksek değil — 9 Aralık denetimi) → ilk boş numara 329.
+- **330**: 329'un kendi geri dönüşü = **1.744.317 kodu** (317 kaynağı `1562adc` + yalnız sürüm alanlarından `yap.sh` ile; 317 HTML'ine fark
+  9 satır / 5 yer, sürüm satırları çıkarılınca iki dosyanın özeti aynı; sha256 `bafca28392100ee19d7bfea20c7701f57e024cdae084b9eb98c6f64eaf41883d`;
+  kanıt `test/inceleme/kart-birlesme-329/`).
+- 329, eski ambalaj ve derin numaralarından büyük → **ambalaj 331 / 332, derin 333–341** (317 kodu için yeni 333). **319–328 terk**.
+- 318 (306 kodu) yalnız 317 en yüksek görülen sürümken çalışır; 329 cihazlara ulaştıktan sonra 306 koduna dönüş derin **334** (derlenmedi).
+- Eşikler değişmez: 0a 186, 4a 283, **5a 293 ZORUNLU**. Yeni numaraların hepsi 293'ten büyük.
+- Derin numaraların **hiçbiri derlenmedi**; derlenip SINANMADAN hazır sayılmaz.
+
+| Sıra | İş | Aday | Kendi geri dönüşü | Geri dönüşün kodu | Sunucu | Geri dönüş sırası |
+|---|---|---|---|---|---|---|
+| 0–7 | (yirmi üçüncü düzendeki gibi; 7 = 317 yayında) | 317 | 318 (306 kodu) | 306 | yok | aşağıdaki yirmi üçüncü düzen tablosu |
+| **8** | **Bekleyen kart bölünmesi** | **1.744.329** | **1.744.330** (317 kodu; HAZIR, sınandı) | 1.744.317 | yok | `surum.json` → 330 (330 HTML'i önce main'de olmalı; bulut `public.surum` 330'dan yüksek olmamalı) |
+| 9 | Ambalaj | 1.744.331 | 1.744.332 | 1.744.329 | belirlenecek | belirlenecek |
+
+| Derin numara | Kod | Ne zaman | Durum |
+|---|---|---|---|
+| 1.744.333 | 317 kodu | 331 (ambalaj) yayınlandıktan sonra 329'u geri almak (330 artık küçük) | derlenmedi |
+| 1.744.334 | 306 kodu | 329 yayınlandıktan sonra 317'yi geri almak (318 artık küçük) | derlenmedi |
+| 1.744.335 | 293 kodu | reçete kopyalama düzeltmelerini geri almak (307 küçük) | derlenmedi |
+| 1.744.336 | 283 kodu | 196 istemcisini geri almak (294 küçük) | **AYRILMIŞ — henüz hazırlanmadığı için şu an KULLANILAMAZ** |
+| 1.744.337 | 221 kodu | dört bölüm kapanışını geri almak (178 kuruluysa ÖNCE 178 geri al) | derlenmedi |
+| 1.744.338 | 219 kodu | plan kaydını geri almak (174 geri al) | derlenmedi |
+| 1.744.339 | 217 kodu | Proses Planlamayı geri almak | derlenmedi |
+| 1.744.340 | 186 kodu | #401'i geri almak | derlenmedi |
+| 1.744.341 | 124 kodu | #400'ün TAM geri dönüşü | derlenmedi |
+
+Bugün hazır olan geri dönüşler: **318** (306 kodu; yalnız 317 en yüksekken) ve — 329 etkinleşirse — **330** (317 kodu). 336 (283 kodu) ve
+öteki derin numaralar yalnız ayrılmış. `test/birim-surum-sirasi.js` bu düzeni denetler (71 denetim, 9217 zincir adımı, 0 kaldı). Aşağıdaki
+yirmi üçüncü düzen metninde geçen 319–328 numaraları artık KULLANILMAZ.
+
+## Tablo — 9 Aralık, yirmi üçüncü düzen (GEÇERSİZ, yirmi dördüncü düzenle değişti; kayıt için)
 
 Yirmi üçüncü düzen (9 Aralık, eşleşme bekleyen kartın yeri): **306 canlıda** (main `34aa383`, `surum.json` 306, PR #413). 307 (= 293 kodu)
 main'de. Yeni aday **1.744.317** — kopya / şablondan gelip hiçbir renkte eşleşmeyen kart, proses grubunun sonuna değil kaynaktaki yerine

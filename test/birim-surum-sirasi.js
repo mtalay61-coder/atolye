@@ -1,4 +1,4 @@
-// BİRİM — YAYIN SIRASI VE GERİ DÖNÜŞ NUMARALARI (4 Aralık; on birinci düzen 6 Aralık; on ikinci düzen 6 Aralık; on üçüncü düzen 6 Aralık; on dördüncü düzen 6 Aralık; on beşinci düzen 6 Aralık; on altıncı düzen 6 Aralık; on yedinci düzen 6 Aralık; on sekizinci düzen 7 Aralık; on dokuzuncu düzen 7 Aralık; yirminci düzen 7 Aralık; yirmi birinci düzen 8 Aralık; yirmi ikinci düzen 9 Aralık; yirmi üçüncü düzen 9 Aralık). Kullanıcı: "İki dalın aday / geri dönüş
+// BİRİM — YAYIN SIRASI VE GERİ DÖNÜŞ NUMARALARI (4 Aralık; on birinci düzen 6 Aralık; on ikinci düzen 6 Aralık; on üçüncü düzen 6 Aralık; on dördüncü düzen 6 Aralık; on beşinci düzen 6 Aralık; on altıncı düzen 6 Aralık; on yedinci düzen 6 Aralık; on sekizinci düzen 7 Aralık; on dokuzuncu düzen 7 Aralık; yirminci düzen 7 Aralık; yirmi birinci düzen 8 Aralık; yirmi ikinci düzen 9 Aralık; yirmi üçüncü düzen 9 Aralık; yirmi dördüncü düzen 9 Aralık; yirmi beşinci düzen 9 Aralık). Kullanıcı: "İki dalın aday / geri dönüş
 // numaralarını yayın sırasına göre tek tabloda düzenle; eski sürüme otomatik dönüş sorunu oluşmasın." + (6 Aralık): "Geri dönüş numarası,
 // cihazların gördüğü en yüksek sürümden büyük olmalı. Üst paketler yayınlandıktan sonra 189/194'e sırayla dönülebileceğini varsayma."
 // NEDEN: açık uygulama yalnız surum.json'daki sürüm KENDİSİNDEN YENİYSE kendiliğinden geçer (030 `surumeOtomatikGec` →
@@ -19,8 +19,20 @@ const SIRA = [
   { is: "iş verme iptali tek sunucu işlemi (196) + düğme ayrımı / açık onay (292 değişiklikleri)", aday: "1.744.293", geriDonus: "1.744.294", geriDonusKodu: "1.744.283" },
   { is: "reçete kopyalama düzeltmeleri + proses numarası + kopyada proses sırası / ara proses carisi (303–306 değişiklikleri)", aday: "1.744.306", geriDonus: "1.744.307", geriDonusKodu: "1.744.293" },
   { is: "eşleşme bekleyen kartın yeri (kaynak sırası)", aday: "1.744.317", geriDonus: "1.744.318", geriDonusKodu: "1.744.306" },
-  { is: "ambalaj (ayrı dal)", aday: "1.744.319", geriDonus: "1.744.320", geriDonusKodu: "1.744.317" },
+  { is: "bekleyen pozisyon kaynaktaki kartında (kart bölünmesi)", aday: "1.744.329", geriDonus: "1.744.330", geriDonusKodu: "1.744.317" },
+  { is: "reçetede aramalı listeler (renk eşleştirme, şablon, başka stoktan çek)", aday: "1.744.342", geriDonus: "1.744.343", geriDonusKodu: "1.744.329" },
+  { is: "ambalaj (ayrı dal)", aday: "1.744.344", geriDonus: "1.744.345", geriDonusKodu: "1.744.342" },
 ];
+// YİRMİ BEŞİNCİ DÜZEN (reçetede aramalı listeler, 9 Aralık): 317 canlıda; 329 (#416) taslak. Aday 1.744.342 (329–341 ayrılmış olduğundan
+// ilk boş numara), kendi geri dönüşü 1.744.343. Sıra 329'dan SONRA: dal main'den (317) açıldı, 329'un kodunu içermez — #416 önce
+// birleşirse bu dal main'le güncellenip 342 yeniden derlenir ve 343, 329 kodundan derlenir; 343 bu dalda DERLENMEDİ. 342, eski ambalaj
+// (331 / 332) ve derin (333–341) numaralarından büyük → ambalaj 344 / 345, derin 346–355 (329 kodu için yeni 346); 331–341 terk.
+// Eşikler değişmez (5a 293). 342'nin sunucu paketi yok (yalnız istemci).
+// YİRMİ DÖRDÜNCÜ DÜZEN (bekleyen kart bölünmesi, 9 Aralık): 317 canlıda (surum.json 317, PR #415, main 1562adc; site doğrulandı). Aday
+// 1.744.329 (319–328 ayrılmış olduğundan ilk boş numara; 319–328 hiç derlenmedi), kendi geri dönüşü 1.744.330 (317 kodu: 1562adc kaynağı +
+// yalnız sürüm alanları). 329, eski ambalaj (319 / 320) ve derin (321–328) numaralarından büyük → ambalaj 331 / 332, derin 333–341
+// (317 kodu için yeni 333); 319–328 terk. Eşikler değişmez (5a 293). 329'un sunucu paketi yok (yalnız istemci). 318 yalnız 317 en
+// yüksekken geçerli; 329 yayınlandıktan sonra 306 koduna derin 334.
 // YİRMİ ÜÇÜNCÜ DÜZEN (bekleyen kartın yeri, 9 Aralık): 306 canlıda (surum.json 306, PR #413; 307 = 293 kodu, main'de). Aday 1.744.317 (308–316
 // ayrılmış olduğundan ilk boş numara), kendi geri dönüşü 1.744.318 (306 HTML'inden, fark yalnız sürüm satırları). 317, eski ambalaj (308 / 309)
 // ve derin (310–316) numaralarından büyük → ambalaj 319 / 320, derin 321–328 (306 kodu için yeni 321); 308–316 terk (hiçbiri derlenmedi).
@@ -65,15 +77,17 @@ const ESIK = [{ adim: "0a (163 öncesi)", surum: "1.744.186", sonra: 0 }, { adim
 // ON İKİNCİ DÜZEN NEDENİ: bağımsız inceleme (6 Aralık) üç paketin kodunu değiştirdi; derlenmiş 188 / 193 / 197 (ve geri dönüşleri)
 // commit'li olduğundan üstüne yazılmaz (yap.sh), yeni numara alınır. Yeni numaralar bugüne dek derlenen her numaradan (≤ 198) büyük.
 const DERIN = [
-  { kod: "1.744.306", no: "1.744.321" },   // yirmi üçüncü düzen: ambalaj (319) yayınlandıktan sonra 306 koduna (318 artık küçük)
-  { kod: "1.744.293", no: "1.744.322" },   // 317 sonrası 293 koduna (307 artık küçük)
-  { kod: "1.744.283", no: "1.744.323" },   // AYRILMIŞ, HAZIR DEĞİL: 306 sonrası 283 koduna (294 küçük). Derlenip sınanana dek KULLANILAMAZ.
-  { kod: "1.744.221", no: "1.744.324" },
-  { kod: "1.744.219", no: "1.744.325" },
-  { kod: "1.744.217", no: "1.744.326" },
-  { kod: "1.744.186", no: "1.744.327" },   // gerektiğinde 186 HTML'inden derlenir
-  { kod: "1.744.124", no: "1.744.328" },   // G2: #400'ün TAM geri dönüşü
-  // Hiçbiri derlenmedi (9 Aralık: 295–302, 308–316 ve 321–328 için depoda HTML yok); kullanılmadan önce o kodun HTML'inden sürüm satırları
+  { kod: "1.744.329", no: "1.744.346" },   // yirmi beşinci düzen: ambalaj (344) yayınlandıktan sonra 329 koduna (343 artık küçük)
+  { kod: "1.744.317", no: "1.744.347" },   // 342 sonrası 317 koduna (330 artık küçük)
+  { kod: "1.744.306", no: "1.744.348" },   // 329 sonrası 306 koduna (318 artık küçük)
+  { kod: "1.744.293", no: "1.744.349" },   // 317 / 329 sonrası 293 koduna (307 artık küçük)
+  { kod: "1.744.283", no: "1.744.350" },   // AYRILMIŞ, HAZIR DEĞİL: 306 sonrası 283 koduna (294 küçük). Derlenip sınanana dek KULLANILAMAZ.
+  { kod: "1.744.221", no: "1.744.351" },
+  { kod: "1.744.219", no: "1.744.352" },
+  { kod: "1.744.217", no: "1.744.353" },
+  { kod: "1.744.186", no: "1.744.354" },   // gerektiğinde 186 HTML'inden derlenir
+  { kod: "1.744.124", no: "1.744.355" },   // G2: #400'ün TAM geri dönüşü
+  // Hiçbiri derlenmedi (9 Aralık: 295–302, 308–316, 319–328, 331–341 ve 344–355 için depoda HTML yok); kullanılmadan önce o kodun HTML'inden sürüm satırları
   // değiştirilerek derlenir ve SINANIR — derlenip sınanmadan hazır sayılmaz.
 ];
 let kaldi = 0;
@@ -169,26 +183,35 @@ ok(`bütün geriye dönüş zincirleri (${zincir} adım) cihazların gördüğü
 if (zincirHata.length) zincirHata.slice(0, 8).forEach((h) => console.log("     " + h));
 // Somut örnekler (167'deki tablo):
 ok("283 yayında → 221 koduna: 284 (kendi geri dönüşü)", sec(4, "1.744.221", ["1.744.186", "1.744.217", "1.744.219", "1.744.221", "1.744.283"]) === "1.744.284");
-ok("283 yayında → 219 koduna: 222 DEĞİL, derin 325", sec(4, "1.744.219", ["1.744.283"]) === "1.744.325" && !surumDahaYeniMi("1.744.222", "1.744.283"));
+ok("283 yayında → 219 koduna: 222 DEĞİL, derin 352", sec(4, "1.744.219", ["1.744.283"]) === "1.744.352" && !surumDahaYeniMi("1.744.222", "1.744.283"));
 ok("229 / 238 / 247 / 256 / 265 / 274'ü açmış sınama cihazı 283'e geçer; 283 yayında → 221 koduna 284 (229 / 230 / 238 / 239 / 247 / 248 / 254 / 256 / 257 / 263 / 265 / 266 / 272 / 274 / 275 / 281'den de yeni)", surumDahaYeniMi("1.744.283", "1.744.281") && sec(4, "1.744.221", ["1.744.229", "1.744.230", "1.744.238", "1.744.239", "1.744.247", "1.744.248", "1.744.254", "1.744.256", "1.744.257", "1.744.263", "1.744.265", "1.744.266", "1.744.272", "1.744.274", "1.744.275", "1.744.281", "1.744.283"]) === "1.744.284");
-ok("283 yayında → 186 koduna (174 geri alınacaksa): derin 327 (290 / 301 / 315 terk)", sec(4, "1.744.186", ["1.744.283"]) === "1.744.327");
+ok("283 yayında → 186 koduna (174 geri alınacaksa): derin 354 (290 / 301 / 315 terk)", sec(4, "1.744.186", ["1.744.283"]) === "1.744.354");
 ok("293 yayında → 283 koduna: 294 (kendi geri dönüşü; 292'yi açmış sınama cihazı da geçer)", sec(5, "1.744.283", ["1.744.283", "1.744.290", "1.744.292", "1.744.293"]) === "1.744.294");
-ok("293 yayında → 221 koduna: 284 DEĞİL, derin 324", sec(5, "1.744.221", ["1.744.293"]) === "1.744.324" && !surumDahaYeniMi("1.744.284", "1.744.293"));
-ok("294'e dönüldükten sonra 186 koduna: derin 327 (294'ten yeni)", sec(-1, "1.744.186", ["1.744.293", "1.744.294"]) === "1.744.327");
+ok("293 yayında → 221 koduna: 284 DEĞİL, derin 351", sec(5, "1.744.221", ["1.744.293"]) === "1.744.351" && !surumDahaYeniMi("1.744.284", "1.744.293"));
+ok("294'e dönüldükten sonra 186 koduna: derin 354 (294'ten yeni)", sec(-1, "1.744.186", ["1.744.293", "1.744.294"]) === "1.744.354");
 ok("306 yayında → 293 koduna: 307 (kendi geri dönüşü; 303–305'i açmış sınama cihazı da geçer)", sec(6, "1.744.293", ["1.744.293", "1.744.303", "1.744.304", "1.744.305", "1.744.306"]) === "1.744.307");
-ok("306 yayında → 283 koduna: 294 DEĞİL (294 < 306), numara derin 323 (yalnız AYRILMIŞ; hazırlanmadı, şu an kullanılamaz)", sec(6, "1.744.283", ["1.744.306"]) === "1.744.323" && !surumDahaYeniMi("1.744.294", "1.744.306"));
-ok("307'ye dönüldükten sonra 283 koduna: numara derin 323 (307'den yeni; AYRILMIŞ, hazırlanmadı)", sec(-1, "1.744.283", ["1.744.306", "1.744.307"]) === "1.744.323");
+ok("306 yayında → 283 koduna: 294 DEĞİL (294 < 306), numara derin 350 (yalnız AYRILMIŞ; hazırlanmadı, şu an kullanılamaz)", sec(6, "1.744.283", ["1.744.306"]) === "1.744.350" && !surumDahaYeniMi("1.744.294", "1.744.306"));
+ok("307'ye dönüldükten sonra 283 koduna: numara derin 350 (307'den yeni; AYRILMIŞ, hazırlanmadı)", sec(-1, "1.744.283", ["1.744.306", "1.744.307"]) === "1.744.350");
 ok("221 yayında → 219 koduna: 222 (kendi geri dönüşü)", sec(3, "1.744.219", ["1.744.186", "1.744.217", "1.744.219", "1.744.221"]) === "1.744.222");
-ok("221 yayında → 217 koduna: 220 DEĞİL, derin 326", sec(3, "1.744.217", ["1.744.221"]) === "1.744.326" && !surumDahaYeniMi("1.744.220", "1.744.221"));
-ok("221 yayında → 186 koduna: 327; 124 koduna: 328", sec(3, "1.744.186", ["1.744.221"]) === "1.744.327" && sec(3, "1.744.124", ["1.744.221"]) === "1.744.328");
-ok("219 yayında → 186 koduna: 218 DEĞİL (218 < 219), derin 327", sec(2, "1.744.186", ["1.744.219"]) === "1.744.327");
-ok("217 yayında → 186 koduna: 218; 124 koduna 187 DEĞİL, derin 328", sec(1, "1.744.186", ["1.744.217"]) === "1.744.218" && sec(1, "1.744.124", ["1.744.217"]) === "1.744.328");
+ok("221 yayında → 217 koduna: 220 DEĞİL, derin 353", sec(3, "1.744.217", ["1.744.221"]) === "1.744.353" && !surumDahaYeniMi("1.744.220", "1.744.221"));
+ok("221 yayında → 186 koduna: 354; 124 koduna: 355", sec(3, "1.744.186", ["1.744.221"]) === "1.744.354" && sec(3, "1.744.124", ["1.744.221"]) === "1.744.355");
+ok("219 yayında → 186 koduna: 218 DEĞİL (218 < 219), derin 354", sec(2, "1.744.186", ["1.744.219"]) === "1.744.354");
+ok("217 yayında → 186 koduna: 218; 124 koduna 187 DEĞİL, derin 355", sec(1, "1.744.186", ["1.744.217"]) === "1.744.218" && sec(1, "1.744.124", ["1.744.217"]) === "1.744.355");
 ok("317 yayında → 306 koduna: 318 (kendi geri dönüşü)", sec(7, "1.744.306", ["1.744.306", "1.744.307", "1.744.317"]) === "1.744.318");
-ok("317 yayında → 293 koduna: 307 DEĞİL (307 < 317), derin 322; 283 koduna derin 323 (AYRILMIŞ)", sec(7, "1.744.293", ["1.744.317"]) === "1.744.322" && !surumDahaYeniMi("1.744.307", "1.744.317") && sec(7, "1.744.283", ["1.744.317"]) === "1.744.323");
-ok("318'e dönüldükten sonra 293 koduna: derin 322 (318'den yeni)", sec(-1, "1.744.293", ["1.744.317", "1.744.318"]) === "1.744.322");
+ok("317 yayında → 293 koduna: 307 DEĞİL (307 < 317), derin 349; 283 koduna derin 350 (AYRILMIŞ)", sec(7, "1.744.293", ["1.744.317"]) === "1.744.349" && !surumDahaYeniMi("1.744.307", "1.744.317") && sec(7, "1.744.283", ["1.744.317"]) === "1.744.350");
+ok("318'e dönüldükten sonra 293 koduna: derin 349 (318'den yeni)", sec(-1, "1.744.293", ["1.744.317", "1.744.318"]) === "1.744.349");
 ok("307'ye dönülmüş (306 yayındayken) cihaz 317'ye kendiliğinden geçer", surumDahaYeniMi("1.744.317", "1.744.307"));
-ok("319 (ambalaj) yayında → 317 koduna: 320; 306 koduna: 318 DEĞİL, derin 321; 293 koduna: derin 322; 283 koduna: derin 323", sec(8, "1.744.317", ["1.744.319"]) === "1.744.320" && sec(8, "1.744.306", ["1.744.319"]) === "1.744.321" && !surumDahaYeniMi("1.744.318", "1.744.319") && sec(8, "1.744.293", ["1.744.319"]) === "1.744.322" && sec(8, "1.744.283", ["1.744.319"]) === "1.744.323");
+ok("329 yayında → 317 koduna: 330 (kendi geri dönüşü)", sec(8, "1.744.317", ["1.744.317", "1.744.318", "1.744.329"]) === "1.744.330");
+ok("329 yayında → 306 koduna: 318 DEĞİL (318 < 329), derin 348; 293 koduna derin 349; 283 koduna derin 350 (AYRILMIŞ)", sec(8, "1.744.306", ["1.744.329"]) === "1.744.348" && !surumDahaYeniMi("1.744.318", "1.744.329") && sec(8, "1.744.293", ["1.744.329"]) === "1.744.349" && sec(8, "1.744.283", ["1.744.329"]) === "1.744.350");
+ok("330'a dönüldükten sonra 306 koduna: derin 348 (330'dan yeni)", sec(-1, "1.744.306", ["1.744.329", "1.744.330"]) === "1.744.348");
+ok("318'e dönülmüş (317 yayındayken) cihaz 329'a kendiliğinden geçer", surumDahaYeniMi("1.744.329", "1.744.318"));
+ok("342 yayında → 329 koduna: 343 (kendi geri dönüşü; 330'a dönülmüş cihaz da geçer)", sec(9, "1.744.329", ["1.744.329", "1.744.330", "1.744.342"]) === "1.744.343");
+ok("342 yayında → 317 koduna: 330 DEĞİL (330 < 342), derin 347; 306 koduna derin 348", sec(9, "1.744.317", ["1.744.342"]) === "1.744.347" && !surumDahaYeniMi("1.744.330", "1.744.342") && sec(9, "1.744.306", ["1.744.342"]) === "1.744.348");
+ok("330'a dönülmüş (329 yayındayken) cihaz 342'ye kendiliğinden geçer", surumDahaYeniMi("1.744.342", "1.744.330"));
+ok("344 (ambalaj) yayında → 342 koduna: 345; 329 koduna: 343 DEĞİL, derin 346; 317 koduna: derin 347", sec(10, "1.744.342", ["1.744.344"]) === "1.744.345" && sec(10, "1.744.329", ["1.744.344"]) === "1.744.346" && !surumDahaYeniMi("1.744.343", "1.744.344") && sec(10, "1.744.317", ["1.744.344"]) === "1.744.347");
 ok("eski ayrılmış numaralar (ambalaj 295 / 296, derin 297–302) artık 306'dan küçük → kullanılamaz, terk", Array.from({ length: 8 }, (_, i) => `1.744.${295 + i}`).every((n) => surumDahaYeniMi("1.744.306", n)));
 ok("eski ayrılmış numaralar (ambalaj 308 / 309, derin 310–316) artık 317'den küçük → kullanılamaz, terk", Array.from({ length: 9 }, (_, i) => `1.744.${308 + i}`).every((n) => surumDahaYeniMi("1.744.317", n)));
+ok("eski ayrılmış numaralar (ambalaj 319 / 320, derin 321–328) artık 329'dan küçük → kullanılamaz, terk", Array.from({ length: 10 }, (_, i) => `1.744.${319 + i}`).every((n) => surumDahaYeniMi("1.744.329", n)));
+ok("eski ayrılmış numaralar (ambalaj 331 / 332, derin 333–341) artık 342'den küçük → kullanılamaz, terk", Array.from({ length: 11 }, (_, i) => `1.744.${331 + i}`).every((n) => surumDahaYeniMi("1.744.342", n)));
 console.log(`── surum-sirasi: ${kaldi} kaldı ──`);
 process.exit(kaldi ? 1 : 0);

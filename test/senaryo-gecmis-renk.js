@@ -11,7 +11,7 @@
 //   1. Kahve Süet → Taba (geçmişten) KIRMIZI uyarılı; Siyah → Siyah (isim) uyarısız.
 //   2. Seçiciye dokununca o satırın uyarısı kalkıyor.
 //   3. Dokunmadan "Reçeteye Ekle": satırlar geçmiş eşleşmeyle yazılıyor (engel yok).
-const { uygulamaAc, depoOku, modulAc, sagTikAc, sagTikSec } = require("./ortak.js");
+const { uygulamaAc, depoOku, modulAc, sagTikAc, sagTikSec, aramaliListeSec } = require("./ortak.js");
 const { TOHUM } = require("./tohum.js");
 const { normalles } = require("./senaryo-fis.js");
 
@@ -55,11 +55,8 @@ async function calistir() {
 
   // 2. Siyah satırına dokun (aynı değeri seç) — uyarısı zaten yok; Kahve Süet'e dokunulmuyor.
   //    Uyarının kalkmasını ölçmek için Kahve Süet'i Kahve yapıp geri Taba'ya çeviriyoruz.
-  const sec = (k, v) => sayfa.evaluate(([k, v]) => {
-    const s = document.querySelector(`[data-recete-renk-eslesme="${k}"]`);
-    const set = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value").set;
-    set.call(s, v); s.dispatchEvent(new Event("change", { bubbles: true }));
-  }, [k, v]);
+  // v1.744.342: eşleşme kutusu aramalı liste (düğme; `value`su seçili renk) — kutuya dokun, renk adını yaz, seçeneğe dokun.
+  const sec = (k, v) => aramaliListeSec(sayfa, `[data-recete-renk-eslesme="${k}"]`, v, v);
   await sec("Kahve Süet|1", "Kahve");
   await sayfa.waitForTimeout(150);
   await sec("Kahve Süet|1", "Taba");

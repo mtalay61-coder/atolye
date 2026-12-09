@@ -8,7 +8,7 @@
 // şeridin yokluğu, onay engeli; İplik'e Lacivert → Beyaz seçimi sonrası satır / kart / onay; Deri kartı silindikten sonra kayıt ve ekran.
 // v1.744.317 (kullanıcı, 9 Aralık: "sıralamada eşleşmeyeni en alt satıra atıyor, sıralamayı bozmaması gerekir"): kaynakta İplik Toka 1 ile
 // Toka 2 ARASINDA; ekrandaki Saya kart sırası (gerçek + bekleyen) ve renk seçildikten sonra hem ekran hem kayıttaki satır sırası ölçülür.
-const { uygulamaAc, depoOku } = require("./ortak.js");
+const { uygulamaAc, depoOku, aramaliListeSec } = require("./ortak.js");
 const { TOHUM } = require("./tohum.js");
 const { normalles } = require("./senaryo-fis.js");
 
@@ -43,7 +43,7 @@ async function calistir() {
   await sayfa.waitForTimeout(700);
   await sayfa.locator("[data-recete-araclar-ac]").click();
   await sayfa.waitForTimeout(300);
-  await sayfa.evaluate(() => { const s = document.querySelector("[data-recete-kopya-kaynak]"); s.value = "u2"; s.dispatchEvent(new Event("change", { bubbles: true })); });
+  await aramaliListeSec(sayfa, "[data-recete-kopya-kaynak]", "u2", "bo"); // v1.744.342: aramalı liste — "bo" yazınca "Bot" süzülür
   await sayfa.waitForTimeout(300);
   await sayfa.locator("[data-recete-kopya-uygula]").click();
   await sayfa.waitForTimeout(900);
