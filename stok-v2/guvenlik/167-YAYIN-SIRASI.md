@@ -1,6 +1,12 @@
-# 167 — Yayın sırası, aday ve geri dönüş numaraları (4 Aralık; yirmi yedinci düzen 9 Aralık)
+# 167 — Yayın sırası, aday ve geri dönüş numaraları (4 Aralık; yirmi sekizinci düzen 9 Aralık)
 
-Durum (9 Aralık, son — #419 main'de, 370 etkinleştirme onayı bekliyor): Yayında istemci **1.744.356** (`surum.json` 356). #419
+Durum (9 Aralık, son — 370 YAYINDA): Yayında istemci **1.744.370**. Etkinleştirme PR #420 (baş `8deaa0e`) kullanıcı onayıyla birleşti →
+main `3d63b45`; sitedeki `surum.json` 370 (sha256 `84eb2ba18c50de8603c21835c63f6f3f135a84cb082408c4b18df37b5a7f8924`, commit'teki dosyayla
+aynı), 370 / 371 HTML hash'leri beklenenle aynı (salt okur doğrulandı). Sürüm kapısı değişmedi (1.744.293); canlı SQL yok. Kendi geri
+dönüşü 371 (356 kodu; tedarikçi koşuluyla — aşağıda). Sıradaki aday **1.744.385** (renk açı fotoğrafları, dal `claude/renk-aci-foto`) /
+geri dönüş **1.744.386** (370 kodu) — yirmi sekizinci düzen. 385 yayına alınırsa 371 artık KULLANILAMAZ (371 < 385).
+
+Durum (9 Aralık, kayıt için — #419 main'de, 370 etkinleştirme onayı bekliyordu): Yayında istemci **1.744.356** (`surum.json` 356). #419
 (stok kartında tedarikçi kodu; aday 1.744.370 / geri dönüş 1.744.371 = 356 kodu) kullanıcı onayıyla YALNIZ baş `d25958c` ile birleşme
 commit'iyle alındı → main `7b6cbc5`. Pages dağıtımı başarılı. Sitede SALT OKUR doğrulandı: 370 `cdfcf06244a90e6f494b8abbbb3390771075a9a4f872dd55ab50dfc2a78f7f37`, 371
 `0bf17771c9b22a193c93ce89eea12fa46dc884115ecd93b4f32890772bea7988`, 356 `2d52d166…b390` beklenenle aynı; sitedeki `surum.json` hâlâ 356
@@ -39,7 +45,50 @@ Ek iki koşul (koddan):
   okunur (salt okur: `select veri from public.surum;`, alan `veri.surum`); kayıt geri dönüş numarasından yüksekse geri dönüş etkisiz kalır.
 - Döngü koruması: aynı sürüme bir sekmede bir kez geçilir (`sessionStorage`). Geri dönüş yeni numara olduğu için bu korumaya takılmaz.
 
-## Tablo — 9 Aralık, yirmi yedinci düzen (GEÇERLİ)
+## Tablo — 9 Aralık, yirmi sekizinci düzen (GEÇERLİ)
+
+Yirmi sekizinci düzen (9 Aralık, renk açı fotoğrafları): **370 yayında** (PR #420, main `3d63b45`). Yeni iş: stok kartında renk başına en
+fazla 5 açı fotoğrafı (kart + katalog). İstemci + **ayrı, isteğe bağlı sunucu dosyası** `urun-renk-gorselleri.sql` (yeni tablo; kurulmadan
+özellik kapalı ve sebebi yazılı; 386 ve eski istemciler tabloyu bilmez, etkilenmez). Ayrıntı `test/inceleme/renk-aci-385/OKU.md`.
+- **385**: aday (372–384 ayrılmış olduğundan ilk boş numara; 372–384 hiç derlenmedi). **386**: kendi geri dönüşü = **370 kodu** (main
+  `3d63b45` kaynağı + yalnız sürüm alanları; **derlendi** 9 Aralık, sha256 `06b9533d21520aac32a3d317f2d627080e0805e64eaeef0fc943a2cb8e7b2e6f`;
+  370 HTML'inden farkı yalnız `<title>`, `SURUM`, `SURUM_NOTU`, hata ekranındaki sürüm ve yeni `SURUM_GECMISI` kaydı).
+- 385, eski ambalaj (372 / 373) ve derin (374–384) numaralarından büyük → ambalaj **387 / 388** (geri dönüş kodu 385), derin
+  **389–400** (370 kodu için yeni 389: ambalaj yayınlandıktan sonra 386 küçük kalır; 356 kodu 390). **372–384 terk** (hiç derlenmedi).
+- 385 yayınlandıktan sonra 356 koduna dönmek için 371 KULLANILAMAZ (371 < 385), derin **390**; 329 koduna derin **391**.
+- 386'ya dönülünce sunucudaki açı fotoğrafları SİLİNMEZ (görünmez); tabloyu kapatmak ayrı karar (`urun-renk-gorselleri-geri-al.sql`,
+  tabloyu silmez). Cihazlar küçük numaraya kendiliğinden DÖNMEZ: 386'dan sonra özellik ancak 386'dan büyük yeni bir sürümle döner.
+- Sunucu dosyası istemciden bağımsız: önce istemci (385) yayınlanıp tablo sonra kurulabilir (o arada özellik "kapalı" yazar) ya da tersi
+  (tablo kurulu, 370 / 386 onu okumaz). Sürüm kapısı değişmez.
+- Eşikler değişmez: 0a 186, 4a 283, **5a 293 ZORUNLU**. Yeni numaraların hepsi 293'ten büyük.
+- Derin numaraların **hiçbiri derlenmedi**; derlenip SINANMADAN hazır sayılmaz.
+- 371'in tedarikçi koşulu (yirmi yedinci düzen) 370 en yüksekken geçerliydi; 385 yayınlanırsa 371 zaten seçilemez.
+
+| Sıra | İş | Aday | Kendi geri dönüşü | Geri dönüşün kodu | Sunucu | Geri dönüş sırası |
+|---|---|---|---|---|---|---|
+| 0–9 | (yirmi yedinci düzendeki gibi) | … | … | … | yok | yirmi yedinci düzen tablosu |
+| 10 | Stok kartında tedarikçi kodu (**YAYINDA**, PR #420) | 1.744.370 | 1.744.371 (356 kodu; main'de) | 1.744.356 | yok | `surum.json` → 371 (tedarikçi koşuluyla) |
+| **11** | **Stok kartında renk açı fotoğrafları** | **1.744.385** | **1.744.386** (370 kodu) | 1.744.370 | `urun-renk-gorselleri.sql` (ayrı, isteğe bağlı; geri alması tabloyu silmez) | `surum.json` → 386 (386 HTML'i önce main'de olmalı; bulut `public.surum` 386'dan yüksek olmamalı); açılar sunucuda kalır |
+| 12 | Ambalaj | 1.744.387 | 1.744.388 | 1.744.385 | belirlenecek | belirlenecek |
+
+| Derin numara | Kod | Ne zaman | Durum |
+|---|---|---|---|
+| 1.744.389 | 370 kodu | 387 (ambalaj) yayınlandıktan sonra 385'i de geri almak (386 artık küçük) | derlenmedi |
+| 1.744.390 | 356 kodu | 385 yayınlandıktan sonra 356 koduna (371 artık küçük) | derlenmedi |
+| 1.744.391 | 329 kodu | 329 koduna (357 küçük) | derlenmedi |
+| 1.744.392 | 317 kodu | 317 koduna (330 küçük) | derlenmedi |
+| 1.744.393 | 306 kodu | 306 koduna (318 küçük) | derlenmedi |
+| 1.744.394 | 293 kodu | reçete kopyalama düzeltmelerini geri almak (307 küçük) | derlenmedi |
+| 1.744.395 | 283 kodu | 196 istemcisini geri almak (294 küçük) | **AYRILMIŞ — henüz hazırlanmadığı için şu an KULLANILAMAZ** |
+| 1.744.396 | 221 kodu | dört bölüm kapanışını geri almak (178 kuruluysa ÖNCE 178 geri al) | derlenmedi |
+| 1.744.397 | 219 kodu | plan kaydını geri almak (174 geri al) | derlenmedi |
+| 1.744.398 | 217 kodu | Proses Planlamayı geri almak | derlenmedi |
+| 1.744.399 | 186 kodu | #401'i geri almak | derlenmedi |
+| 1.744.400 | 124 kodu | #400'ün TAM geri dönüşü | derlenmedi |
+
+`test/birim-surum-sirasi.js` bu düzeni denetler (0 kaldı). Aşağıdaki yirmi yedinci düzen metninde geçen 372–384 numaraları artık KULLANILMAZ.
+
+## Tablo — 9 Aralık, yirmi yedinci düzen (GEÇERSİZ, yirmi sekizinci düzenle değişti; kayıt için)
 
 Yirmi yedinci düzen (9 Aralık, tedarikçi kodu): **356 yayında** (PR #418, main `591a012`). Yeni iş: stok kartında tedarikçi kodu
 (alışta görünür, aramada bulunur). Yalnız istemci; sunucu paketi YOK (kod ürünün `ek` alanında, SQL gerekmez).
