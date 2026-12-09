@@ -1,5 +1,10 @@
 # Renk açı fotoğrafları — inceleme düzeltmesi: aday 1.744.401 / geri dönüş 1.744.402 (9 Aralık)
 
+> **GEÇERSİZ KILINDI (9 Aralık, 1.744.417):** §1'deki "satır yok → ulaşmadı (doğrulandı), kaydedilmedi" ve "satır var → silme
+> ulaşmadı, fotoğraf duruyor (doğrulandı)" satırları YANLIŞTI. İlk yazma sunucuda kilitte beklerken doğrulama okuması önce
+> dönebiliyor; okuma yalnız olumlu sonucu kanıtlar. 417'de bu durumlar "şu an görünmüyor / görünüyor — sonuç belirsiz" + arka planda
+> yeniden denetim oldu. 401 / 402 yayınlanmaz (terk). Güncel belge: `test/inceleme/renk-aci-417/OKU.md`. Bu belge kayıt için duruyor.
+
 Önceki hâl: `test/inceleme/renk-aci-385/OKU.md` (aday 385 / geri dönüş 386, commit `4a051f4`, PR #421 taslak). Bu klasör, PR #421
 incelemesinde istenen üç değişikliği ve kanıtlarını tutar:
 
