@@ -5,8 +5,9 @@ Durum: **taslak, uygulanmadı.** Canlı SQL çalıştırılmadı, `surum.json` d
 https://github.com/mtalay61-coder/atolye/pull/422 (kullanıcı isteğiyle açıldı; kurulum / yayın YOK).
 
 "Tamamlandı" bu belgede yalnız **uygulama ve yerel sınama turunun** bittiği anlamına gelir. İptal fiş kuralı 9 Aralık'ta karara
-bağlandı (aşağıda) ama sunucu kodu henüz ona uymuyor. Açık: kod farkının düzeltilmesi, birleşme sırası ve birleşik aday (en altta),
-kurulum ve etkinleştirme — her biri ayrı kullanıcı onayı bekler.
+bağlandı ve sunucu 199 aynı gün kullanıcı isteğiyle ("199'u onayladığım kurala göre düzelt") karara uyduruldu (aşağıda: işaretli
+ayrım, zaman damgası YOK). Açık: istemcideki iki ekran metni kararla çelişiyor (aşağıda, değiştirilmedi), birleşme sırası ve birleşik
+aday (en altta), kurulum ve etkinleştirme — her biri ayrı kullanıcı onayı bekler.
 
 ## İstek ve kararlar
 
@@ -37,7 +38,7 @@ Ekranda: "Üretimi sil" yetki denetimsiz çiziliyordu; ilerlemiş üretimde pane
 |---|---|---|
 | Hiç iş verilmemiş, fiş / hareket yok | silinir | geçer |
 | Adım personele verilmiş (atama ya da eski JSON'da `verildiMi`), teslim yok | panel nedeni yazar: "önce İş vermeyi iptal et" | **KR159** |
-| Teslim izi: tamamlanmış adım / atama, stoğa eklenmiş mamul, üretime bağlı GEÇERLİ stok fişi / stok hareketi / cari hareketi (karar; sunucu kodu bugün iptal edilmişi de sayıyor — FARK, aşağıda) | panel nedeni yazar: "teslim yanlışsa Teslimi geri al" | **KR158** |
+| Geçerli teslim: tamamlanmış adım / atama, stoğa eklenmiş mamul, üretime bağlı GEÇERLİ stok fişi / stok hareketi / cari hareketi — "geçerli" = iptal edilmemiş ya da BU işlemde iptal edilmiş (silmenin kendi iptali korumayı aşamaz). Önceden iptal edilmiş fiş / hareket sayılmaz | panel nedeni yazar: "teslim yanlışsa Teslimi geri al" | **KR158** |
 | Demo firma | serbest (eski davranış, ilerlemiş üretimde "deneme verisi" notu) — tarayıcıda doğrulandı (`ekran-demo.txt`) | — (demo sunucusuz) |
 | Üretim silme yetkisi yok | "Üretimi sil" hiç çizilmez | `stk_yetki` 42501 (değişmedi) |
 | SQL Editor / bakım (JWT yok) | — | muaf (12 korumalarıyla aynı; bilinçli elle temizlik). Uygulama isteğinden ulaşılamadığı ölçüldü (P12, aşağıda) |
@@ -52,40 +53,53 @@ tek başına silmeyi engellemesin. Ancak silme işlemi teslim fişlerini kendili
 
 Önceki öneri (iptal fiş de engellesin) bu kararla KAPANDI ve uygulanmayacak.
 
-**KOD BU KARARDAN FARKLI (değiştirilmedi — kullanıcı "yeni özellik başlatma" dedi; ayrı onayla düzeltilecek):**
+**UYGULAMA (9 Aralık, ikinci tur — kullanıcı: "199'u onayladığım kurala göre düzelt … Yalnız zaman damgası eşitliğine dayanan
+kırılgan bir ayrım kullanma"):**
 
-| Katman | Karar | Bugünkü kod (baş `ff81d8b`) | Durum |
+- "Bu işlemde iptal edildi" bilgisi bir **işarettir**, zaman değil: `stk_fis` / `stk_hareket` / `car_hareket` satırı üretime bağlıyken
+  `iptal` false → true olduğunda AFTER UPDATE tetikleyicisi `uretim_iptal_isaret` (işlev `uretim_iptal_isaretle`, çağıranın yetkisiyle,
+  `search_path = pg_catalog, pg_temp`) satırın kimliğini (`F` / `S` / `C` önekiyle) işleme yerel ayara (`uretim.bu_islemde_iptal`,
+  `set_config(…, true)`) ekler. Silme denetimi `not iptal OR işarette` olanları sayar.
+- Neden zaman damgası değil: `iptal_zamani = now()` eşitliği, aynı işlemde önceden yazılmış bir zamanla ya da saat / işlem başı
+  farkıyla yanlış sınıflandırabilir. İşaret yalnız bu işlemde gerçekten olan geçişi kaydeder; işlem bitince boşalır; SAVEPOINT geri
+  alınırsa o alt işlemde eklenen işaret de geri alınır (PostgreSQL ayar yığını; P13 d ölçüldü). İç içe güvenlik tanımlı işlevlerden
+  (`uretim_sil` → `fis_iptal_toplu` → `fis_iptal`) çıkışta işaret korunur (P13 b/c/e ölçüldü).
+- İşaret yalnız denetimi SIKILAŞTIRIR. Uygulama ayarı değiştiremez: PostgREST istemciye SET / `set_config` vermez; işareti yazan tek
+  işlev tetikleyici işlevidir ve uygulama rollerine kapalıdır (P12 ölçüldü).
+- Önceki xmin / işlem kimliği yaklaşımı denenmedi: plpgsql alt işlemlerinde (EXCEPTION blokları) satırın xmin'i üst işlem kimliğinden
+  farklı olur.
+
+| Katman | Karar | Kod (bu tur) | Ölçüm |
 |---|---|---|---|
-| Sunucu 199 `uretim_hareketli_silme_koru` | önceden iptal edilmiş fiş / hareket tek başına engellemez | iptal edilmiş fiş / stok / cari hareketini de sayar → **KR158** | **FARKLI** |
-| Sunucu 199 | silme işlemi teslim fişini kendisi iptal edip korumayı aşamaz | bu işlemde iptal edilen fişi sayar → `uretim_sil` KR158, fiş iptal edilmez (P3 / P4) | uyumlu |
-| Sunucu 199 | geçerli teslim izi engeller | geçerli fiş / hareket, tamamlanmış adım / atama, stoğa eklendi → KR158 | uyumlu |
-| İstemci `uretimSilmeEngeli` | aynı | yalnız iptal edilmemiş hareketleri okur (`stk_eski_hareketler_g` / `car_eski_hareketler_g` iptali dışlar); "Teslimi geri al" (079-fisgerial) tamamlandı / stoğa eklendi işaretini sıfırlar | koda bakılarak uyumlu; **uçtan uca ölçülmedi** |
+| Sunucu 199 | önceden iptal edilmiş fiş / hareket tek başına engellemez | yalnız geçerli + bu işlemde iptal edilen sayılır | P5 üç yolda siliyor; ekran adım 3 |
+| Sunucu 199 | silme işlemi teslim fişini kendisi iptal edip korumayı aşamaz | işaret | P3 / P4 (`uretim_sil` KR158, fiş iptal edilmez), P13 a–e KR158; işaretsiz kontrol kopyasında `uretim_sil` SİLİYOR (işaret gerekli) |
+| Sunucu 199 | açık iş varken silinmez | atama / JSON `verildiMi` → KR159 | P2, P5b, ekran adım 1b |
+| İstemci `uretimSilmeEngeli` | aynı | yalnız iptal edilmemiş hareketleri bilir; "Teslimi geri al" (079) hareketleri yerelden siler, tamamlandı / stoğa eklendi işaretini sıfırlar | ekran akışı 11/0: geri al → "verilmiş iş" paneli → iş iptali → "Evet, Sil" → sunucu siler |
 
-Sonuç: bugünkü kodla teslimi geri alınmış ve işi iptal edilmiş üretim ekranda "Evet, Sil" gösterir, 199 kuruluysa sunucu **KR158**
-ile reddeder. Karara uyması için 199'da yalnız önceden iptal edilmiş kayıtların sayılmaması gerekir; bu işlemde iptal edilen
-(`iptal_zamani = now()`) sayılmaya devam etmeli. Uygulanmadı.
-
-**Mevcut sınamalar yeni kuralın doğrulaması DEĞİLDİR:** P5 eski (katı) davranışı ölçüyor (beklenen KR158 — yeni kurala göre
-silinmeli; ayrıca atamalar orada elle silinmişti, gerçek "Teslimi geri al" + "İş vermeyi iptal et" akışı değil). P1–P4 ve P8–P11
-yalnız geçerli teslim / iş / yarış durumlarını ölçer; iki kuralda da aynı sonucu verirler. Birim testi (18/18) iptal edilmiş
-hareketi hiç içermez.
-
-Ekran–sunucu ayrımı (bugünkü kodda): teslimi geri alındıktan sonra iptal fişi ekranda görünmez; panel "Evet, Sil" gösterir, 199
-kuruluysa sunucu KR158 ile durdurur, ileti toast'ta görünür; hiçbir kayıt değişmez.
+**İSTEMCİDE KARARLA ÇELİŞEN METİN (değiştirilmedi — sürüm artırımı ister, ayrı onay):**
+- `src/310-uretimkarti.jsx:245` "Teslimi geri al" onay paneli: "Teslim geçmişi olduğu için bu üretim **bundan sonra da silinemez**;
+  yalnız düzeltilir." — karara göre yanlış: teslim geri alınıp işler iptal edilince silinebiliyor (ekran adım 3 ölçtü).
+- `src/310-uretimkarti.jsx:598` teslim engeli paneli: "Yapılmış üretim kaydı geri alınamaz; yalnız hiç iş verilmemiş üretim silinir"
+  — yanıltıcı (silme yolu "Teslimi geri al → İş vermeyi iptal et → Üretimi sil" olarak yazılmalı).
+- `src/076-uretim-sil.jsx:21-24` yorum: "iptal işaretli olsa da — sunucu da iptal edilmiş fişi sayar" — artık doğru değil (yalnız yorum).
+Davranış kurala uyuyor; yalnız metin. Düzeltme yeni aday sürüm (ve geri dönüş numarası) gerektirir.
 
 ## Dosyalar
 
 - `199-uretim-silme-koruma-uygula.sql` — `public.uretim_hareketli_silme_koru()` + BEFORE DELETE tetikleyicisi
-  `a_uretim_hareketli_silme_koru` (ad sırasıyla `uretim_silme_koru`'dan önce). Önkoşul: 12 kurulu. Veriye dokunmaz.
-- `199-uretim-silme-koruma-geri-al.sql` — tetikleyici + işlev kaldırılır; 12 korumaları kalır. Veriye dokunmaz.
+  `a_uretim_hareketli_silme_koru` (ad sırasıyla `uretim_silme_koru`'dan önce); `public.uretim_iptal_isaretle()` + üç AFTER UPDATE OF
+  iptal tetikleyicisi `uretim_iptal_isaret` (`stk_fis`, `stk_hareket`, `car_hareket`). Önkoşul: 12 kurulu. Veriye dokunmaz; iki kez
+  çalıştırılabilir (s1 / s3 / s4 kopyalarında denendi).
+- `199-uretim-silme-koruma-geri-al.sql` — dört tetikleyici + iki işlev kaldırılır; 12 korumaları kalır. Veriye dokunmaz.
 - İstemci: `src/076-uretim-sil.jsx` (`uretimSilmeEngeli`, `uretimSil` kapısı — 075 onay yolu da buradan geçer), `src/310-uretimkarti.jsx`
   (silme paneli, "Teslimi geri al" iki yerde + "Bu Ara Prosesi Geri Al" onay paneli), `src/100-app.jsx` (yetki: `uretim` › `silme`),
   `src/078-fis-kes.jsx` (`planKaydiHataMetni` KR158 / KR159'u kesmeden gösterir).
 
 ## Sınamalar
 
-Sunucu (`test/inceleme/claude-199-sunucu.js`, yerel PostgreSQL, zincir 3369 kopyaları, Yönetici JWT'si): **37 geçti, 0 kaldı**
-(`test/inceleme/uretim-silme-199/sunucu.txt`; ilk tur ONCE + P1–P8 = 19, ikinci tur P9–P12 = 18 ek denetim).
+Sunucu (`test/inceleme/claude-199-sunucu.js`, yerel PostgreSQL, zincir 3369 kopyaları, Yönetici JWT'si): **49 geçti, 0 kaldı**
+(`test/inceleme/uretim-silme-199/sunucu.txt`; işaretli 199 ile tam koşu. P5 beklentisi BİLİNÇLİ OLARAK TERSİNE ÇEVRİLDİ — eskiden
+KR158'i ölçüyordu; P5b, P13 ve P12'deki işaret denetimi yeni).
 
 | | Senaryo | Sonuç |
 |---|---|---|
@@ -94,7 +108,9 @@ Sunucu (`test/inceleme/claude-199-sunucu.js`, yerel PostgreSQL, zincir 3369 kopy
 | P2 | s2 verilmiş iş — üç yol | üçü de KR159, hiçbir kayıt değişmedi; 196 ile iş iptal → `uretim_plan_geri_al` siliyor |
 | P3 | s3 kısmi teslim — üç yol | KR158, fiş iptal EDİLMEDİ, hiçbir kayıt değişmedi |
 | P4 | s4 tamamlanmış — üç yol | KR158, hiçbir kayıt değişmedi |
-| P5 | s3 + teslim önceden geri alınmış + atamalar elle silinmiş | KR158 — ESKİ katı davranışın ölçümü; 9 Aralık kararına göre beklenen "silinir" (FARK) |
+| P5 | s3 + teslim ÖNCEDEN (ayrı işlemde `fis_iptal_toplu`) geri alınmış + atamalar / JSON temizlenmiş (sunucu düzeyi hazırlık) — üç yol | üçü de siliyor; iptal fiş iz olarak kalıyor (karar) |
+| P5b | s3 + teslim önceden geri alınmış, atamalar AÇIK | üç yol KR159, hiçbir kayıt değişmedi (iptal fiş KR158 vermiyor) |
+| P13 | korumayı aynı işlemde aşma: fiş geçerli, başka iz yok — a) iptalsiz REST DELETE, b) aynı işlemde `fis_iptal_toplu` → DELETE, c) SAVEPOINT içinde iptal + RELEASE → DELETE, d) SAVEPOINT içinde iptal + ROLLBACK TO → DELETE, e) iptal → `uretim_sil` | beşi de KR158, hiçbir kayıt değişmedi; işaret b/c'de 4 kimlik (1 fiş, 2 stok, 1 cari), d'de boş. Kontrol: işaret tetikleyicileri kaldırılmış kopyada `uretim_sil` geçerli teslimi SİLİYOR — ret işaretin eseri |
 | P6 | JWT yok (SQL Editor) | muaf, siliniyor |
 | P7 | uygula + geri al | tetikleyici yok, 199 öncesi davranış |
 | P8 | eşzamanlı, **iş verme önce**: A atama ekliyor (açık işlem), B `uretim_sil` | B bekliyor; A commit → B KR159, iş ve üretim yerinde |
@@ -102,6 +118,18 @@ Sunucu (`test/inceleme/claude-199-sunucu.js`, yerel PostgreSQL, zincir 3369 kopy
 | P10 | eşzamanlı, **silme önce**: B `uretim_sil` / REST DELETE (açık), A teslim fişi kesiyor (`fis_kes`, s3'teki gerçek teslim fişiyle aynı yük: tüketim + mamul girişi + işçilik) | A bekliyor; B commit → A KR010 ("Üretim silinmiş"); **sahipsiz fiş / stok / cari hareketi 0** |
 | P11 | eşzamanlı, **teslim önce**: A `fis_kes` (açık), B `uretim_sil` / REST DELETE / `uretim_plan_geri_al` | B bekliyor; A commit → `uretim_sil` ve `uretim_plan_geri_al` KR010 ("Silme sırasında üretime yeni fiş yazıldı"), REST DELETE KR158; teslim fişi (1), 2 stok + 1 cari hareketi ve üretim yerinde |
 | P12 | JWT muafiyeti uygulama isteğinden aşılabilir mi (s4, gerçek `authenticated` / `anon` rolleriyle, `SET LOCAL ROLE`) | aşağıda — 10 durumun hiçbirinde silinmedi; muafiyeti açabilen çağrılabilir işlev yok |
+
+### Gerçek ekran akışı (`test/inceleme/claude-199-ekran.js` → `uretim-silme-199/ekran.txt`): **11 geçti, 0 kaldı**
+
+Gerçek PostgreSQL (s3 kopyası + 196 + işaretli 199), istemci 1.744.433 kodu (test paketi), Ali (Yönetici), kartın gerçek düğmeleri:
+
+| Adım | Ekran | Sunucu (her adımdan sonra ölçüldü) |
+|---|---|---|
+| 0 Üretimi sil (geçerli teslim: 4 adet teslim, fiş ÜRT-261207001) | panel "teslim" nedeni, "Evet, Sil" yok | ekranı atlatan REST DELETE (Yönetici JWT) → **KR158**; hiçbir kayıt değişmedi |
+| 1 Teslimi geri al (onay paneli → Evet) | `rpc/fis_iptal_rez` | fiş iptal, geçerli stok / cari hareketi 0; atama 4 → teslimsiz, üretim yerinde |
+| 1b Üretimi sil | panel "verilmiş iş" nedeni | REST DELETE → **KR159** (önceden iptal edilmiş fiş KR158 VERMİYOR) |
+| 2 İş vermeyi iptal et × 2 atama (onay → Evet) | `rpc/is_verme_iptal` × 2 | atama 0 |
+| 3 Üretimi sil (sayfa yenilenmeden) | "Evet, Sil" → `rpc/uretim_plan_geri_al` | üretim silindi, `uretim_silinen` izi 1, iptal fiş ÜRT-261207001 kayıtta; yeniden yüklemede üretim geri gelmedi; sayfa hatası yok |
 
 ### JWT muafiyeti (P12) — neye dayanıyor, neye dayanmıyor
 

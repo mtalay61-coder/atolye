@@ -25,25 +25,53 @@
   ✓ iş geri alındıktan sonra üretim silindi
 == P3
   önce: üretim 1 · atama 2 · fiş geçerli/iptal 1/0 · stok hrk 2 · cari hrk 1 · yan etki df59a68c
-  uretim_sil: RET KR158: KR158: Bu üretim yapılmış (fiş ÜRT-261207001 · 2 stok hareketi · 1 cari hareketi · 1 teslim alınmış atama) — teslim / fiş geçmişi olan üretim silinemez; teslim yanlışsa "Teslimi geri al" ile düzeltin. Hiçbir kayıt değişmedi
+  uretim_sil: RET KR158: KR158: Bu üretimin geçerli teslimi var (fiş ÜRT-261207001 · 2 stok hareketi · 1 cari hareketi · 1 teslim alınmış atama) — geçerli teslimi olan üretim silinemez; silmek için önce "Teslimi geri al", sonra açık işleri "İş vermeyi iptal et". Hiçbir kayıt değişmedi
   ✓ uretim_sil → KR158, hiçbir kayıt değişmedi (fişler iptal EDİLMEDİ)
-  uretim_plan_geri_al: RET KR158: KR158: Bu üretim yapılmış (fiş ÜRT-261207001 · 2 stok hareketi · 1 cari hareketi · 1 teslim alınmış atama) — teslim / fiş geçmişi olan üretim silinemez; teslim yanlışsa "Teslimi geri al" ile düzeltin. Hiçbir kayıt değişmedi
+  uretim_plan_geri_al: RET KR158: KR158: Bu üretimin geçerli teslimi var (fiş ÜRT-261207001 · 2 stok hareketi · 1 cari hareketi · 1 teslim alınmış atama) — geçerli teslimi olan üretim silinemez; silmek için önce "Teslimi geri al", sonra açık işleri "İş vermeyi iptal et". Hiçbir kayıt değişmedi
   ✓ uretim_plan_geri_al → KR158, hiçbir kayıt değişmedi (fişler iptal EDİLMEDİ)
-  REST DELETE: RET KR158: KR158: Bu üretim yapılmış (fiş ÜRT-261207001 · 2 stok hareketi · 1 cari hareketi · 1 teslim alınmış atama) — teslim / fiş geçmişi olan üretim silinemez; teslim yanlışsa "Teslimi geri al" ile düzeltin. Hiçbir kayıt değişmedi
+  REST DELETE: RET KR158: KR158: Bu üretimin geçerli teslimi var (fiş ÜRT-261207001 · 2 stok hareketi · 1 cari hareketi · 1 teslim alınmış atama) — geçerli teslimi olan üretim silinemez; silmek için önce "Teslimi geri al", sonra açık işleri "İş vermeyi iptal et". Hiçbir kayıt değişmedi
   ✓ REST DELETE → KR158, hiçbir kayıt değişmedi (fişler iptal EDİLMEDİ)
 == P4
   önce: üretim 1 · atama 2 · fiş geçerli/iptal 2/0 · stok hrk 3 · cari hrk 2 · yan etki a3d4ef56
-  uretim_sil: RET KR158: KR158: Bu üretim yapılmış (fiş ÜRT-261207001, ÜRT-261207002 · 3 stok hareketi · 2 cari hareketi · 2 teslim alınmış atama · tamamlanmış adım: Üretim · mamul stoğa eklendi) — teslim / fiş geçmişi olan üretim silinemez; teslim yanlışsa "Teslimi geri al" ile düzeltin. Hiçbir kayıt değişmedi
+  uretim_sil: RET KR158: KR158: Bu üretimin geçerli teslimi var (fiş ÜRT-261207001, ÜRT-261207002 · 3 stok hareketi · 2 cari hareketi · 2 teslim alınmış atama · tamamlanmış adım: Üretim · mamul stoğa eklendi) — geçerli teslimi olan üretim silinemez; silmek için önce "Teslimi geri al", sonra açık işleri "İş vermeyi iptal et". Hiçbir kayıt değişmedi
   ✓ uretim_sil → KR158, hiçbir kayıt değişmedi (fişler iptal EDİLMEDİ)
-  uretim_plan_geri_al: RET KR158: KR158: Bu üretim yapılmış (fiş ÜRT-261207001, ÜRT-261207002 · 3 stok hareketi · 2 cari hareketi · 2 teslim alınmış atama · tamamlanmış adım: Üretim · mamul stoğa eklendi) — teslim / fiş geçmişi olan üretim silinemez; teslim yanlışsa "Teslimi geri al" ile düzeltin. Hiçbir kayıt değişmedi
+  uretim_plan_geri_al: RET KR158: KR158: Bu üretimin geçerli teslimi var (fiş ÜRT-261207001, ÜRT-261207002 · 3 stok hareketi · 2 cari hareketi · 2 teslim alınmış atama · tamamlanmış adım: Üretim · mamul stoğa eklendi) — geçerli teslimi olan üretim silinemez; silmek için önce "Teslimi geri al", sonra açık işleri "İş vermeyi iptal et". Hiçbir kayıt değişmedi
   ✓ uretim_plan_geri_al → KR158, hiçbir kayıt değişmedi (fişler iptal EDİLMEDİ)
-  REST DELETE: RET KR158: KR158: Bu üretim yapılmış (fiş ÜRT-261207001, ÜRT-261207002 · 3 stok hareketi · 2 cari hareketi · 2 teslim alınmış atama · tamamlanmış adım: Üretim · mamul stoğa eklendi) — teslim / fiş geçmişi olan üretim silinemez; teslim yanlışsa "Teslimi geri al" ile düzeltin. Hiçbir kayıt değişmedi
+  REST DELETE: RET KR158: KR158: Bu üretimin geçerli teslimi var (fiş ÜRT-261207001, ÜRT-261207002 · 3 stok hareketi · 2 cari hareketi · 2 teslim alınmış atama · tamamlanmış adım: Üretim · mamul stoğa eklendi) — geçerli teslimi olan üretim silinemez; silmek için önce "Teslimi geri al", sonra açık işleri "İş vermeyi iptal et". Hiçbir kayıt değişmedi
   ✓ REST DELETE → KR158, hiçbir kayıt değişmedi (fişler iptal EDİLMEDİ)
 == P5
-  teslimi geri al (fiş iptali, ayrı işlem): TAMAM {"fisler":[{"fisNo":"ÜRT-261207001","cekler":[],"kalemler":[],"bagliFisNo":null,"zatenIptal":false,"karsilananDuzeltme":[]}]}
-  önce: üretim 1 · atama 0 · fiş geçerli/iptal 0/1 · stok hrk 0 · cari hrk 0 · yan etki 10b70574
-  uretim_sil: RET KR158: KR158: Bu üretim yapılmış (fiş ÜRT-261207001 (iptal) · 2 stok hareketi · 1 cari hareketi) — teslim / fiş geçmişi olan üretim silinemez; teslim yanlışsa "Teslimi geri al" ile düzeltin. Hiçbir kayıt değişmedi
-  ✓ [ESKİ DAVRANIŞ — 9 Aralık kararı FARKLI: karara göre silinmeli] teslimi geri alınmış üretimde iptal fiş izi → bugünkü kod KR158, değişiklik yok
+  uretim_sil · teslim geri alındı (ayrı işlem): TAMAM {"fisler":[{"fisNo":"ÜRT-261207001","cekler":[],"kalemler":[],"bagliFisNo":null,"zatenIptal":false,"karsilananDuzeltme":[]}]} · önce: üretim 1 · atama 0 · fiş geçerli/iptal 0/1 · stok hrk 0 · cari hrk 0 · yan etki 10b70574
+  uretim_sil: TAMAM {"iptal":null,"fisler":[],"silindi":true} · sonra: üretim 0 · atama 0 · fiş geçerli/iptal 0/1 · stok hrk 0 · cari hrk 0 · yan etki 2fb0b94d
+  ✓ önceden iptal edilmiş fiş tek başına engellemedi → uretim_sil sildi; iptal fiş iz olarak kaldı
+  uretim_plan_geri_al · teslim geri alındı (ayrı işlem): TAMAM {"fisler":[{"fisNo":"ÜRT-261207001","cekler":[],"kalemler":[],"bagliFisNo":null,"zatenIptal":false,"karsilananDuzeltme":[]}]} · önce: üretim 1 · atama 0 · fiş geçerli/iptal 0/1 · stok hrk 0 · cari hrk 0 · yan etki 10b70574
+  uretim_plan_geri_al: TAMAM {"iptal":null,"fisler":[],"silindi":true,"kalemler":[{"id":"kl-inc-40","karsilanan":0}],"uretimNo":"10001","zatenVar":false,"rezSilinen":["srez-mxdozfcg-5unh"]} · sonra: üretim 0 · atama 0 · fiş geçerli/iptal 0/1 · stok hrk 0 · cari hrk 0 · yan etki feaf1a1d
+  ✓ önceden iptal edilmiş fiş tek başına engellemedi → uretim_plan_geri_al sildi; iptal fiş iz olarak kaldı
+  REST DELETE · teslim geri alındı (ayrı işlem): TAMAM {"fisler":[{"fisNo":"ÜRT-261207001","cekler":[],"kalemler":[],"bagliFisNo":null,"zatenIptal":false,"karsilananDuzeltme":[]}]} · önce: üretim 1 · atama 0 · fiş geçerli/iptal 0/1 · stok hrk 0 · cari hrk 0 · yan etki 10b70574
+  REST DELETE: TAMAM 1 · sonra: üretim 0 · atama 0 · fiş geçerli/iptal 0/1 · stok hrk 0 · cari hrk 0 · yan etki 2fb0b94d
+  ✓ önceden iptal edilmiş fiş tek başına engellemedi → REST DELETE sildi; iptal fiş iz olarak kaldı
+== P5b
+  teslim geri alındı (ayrı işlem): TAMAM {"fisler":[{"fisNo":"ÜRT-261207001","cekler":[],"kalemler":[],"bagliFisNo":null,"zatenIptal":false,"karsilananDuzeltme":[]}]}; atamalar açık kaldı
+  önce: üretim 1 · atama 2 · fiş geçerli/iptal 0/1 · stok hrk 0 · cari hrk 0 · yan etki 6ca2cad0
+  uretim_sil: RET KR159: KR159: Bu üretimde personele verilmiş iş var (Üretim) — önce "İş vermeyi iptal et" ile işi geri alın, sonra silin. Hiçbir kayıt değişmedi
+  ✓ uretim_sil → KR159, hiçbir kayıt değişmedi (fişler iptal EDİLMEDİ)
+  uretim_plan_geri_al: RET KR159: KR159: Bu üretimde personele verilmiş iş var (Üretim) — önce "İş vermeyi iptal et" ile işi geri alın, sonra silin. Hiçbir kayıt değişmedi
+  ✓ uretim_plan_geri_al → KR159, hiçbir kayıt değişmedi (fişler iptal EDİLMEDİ)
+  REST DELETE: RET KR159: KR159: Bu üretimde personele verilmiş iş var (Üretim) — önce "İş vermeyi iptal et" ile işi geri alın, sonra silin. Hiçbir kayıt değişmedi
+  ✓ REST DELETE → KR159, hiçbir kayıt değişmedi (fişler iptal EDİLMEDİ)
+== P13
+  hazırlık: üretim 1 · atama 0 · fiş geçerli/iptal 1/0 · stok hrk 2 · cari hrk 1 · yan etki cab4b8ed
+  a) iptal yok, REST DELETE: RET KR158: KR158: Bu üretimin geçerli teslimi var (fiş ÜRT-261207001 · 2 stok hareketi · 1 cari hareketi) — geçerli tesli
+  ✓ a) iptal yok, REST DELETE → KR158, hiçbir kayıt değişmedi
+  b) aynı işlemde fis_iptal_toplu → REST DELETE: RET KR158: KR158: Bu üretimin geçerli teslimi var (fiş ÜRT-261207001 · 2 stok hareketi · 1 cari hareketi) — geçerli tesli · işaret ["FÜRT-261207001", "Shrk-mxdp0rdy-jhhe", "Shrk-mxdp0rdz-jhoi", "Chrk-mxdp0rdy-nsiz"]
+  ✓ b) aynı işlemde fis_iptal_toplu → REST DELETE → KR158, hiçbir kayıt değişmedi
+  c) SAVEPOINT içinde iptal, RELEASE → REST DELETE: RET KR158: KR158: Bu üretimin geçerli teslimi var (fiş ÜRT-261207001 · 2 stok hareketi · 1 cari hareketi) — geçerli tesli · işaret ["FÜRT-261207001", "Shrk-mxdp0rdy-jhhe", "Shrk-mxdp0rdz-jhoi", "Chrk-mxdp0rdy-nsiz"]
+  ✓ c) SAVEPOINT içinde iptal, RELEASE → REST DELETE → KR158, hiçbir kayıt değişmedi
+  d) SAVEPOINT içinde iptal, ROLLBACK TO SAVEPOINT → REST DELETE: RET KR158: KR158: Bu üretimin geçerli teslimi var (fiş ÜRT-261207001 · 2 stok hareketi · 1 cari hareketi) — geçerli tesli · işaret []
+  ✓ d) SAVEPOINT içinde iptal, ROLLBACK TO SAVEPOINT → REST DELETE → KR158, hiçbir kayıt değişmedi
+  e) aynı işlemde iki ayrı ifade: iptal, sonra uretim_sil: RET KR158: KR158: Bu üretimin geçerli teslimi var (fiş ÜRT-261207001 · 2 stok hareketi · 1 cari hareketi) — geçerli tesli
+  ✓ e) aynı işlemde iki ayrı ifade: iptal, sonra uretim_sil → KR158, hiçbir kayıt değişmedi
+  kontrol — işaret tetikleyicileri YOK, uretim_sil: TAMAM {"iptal":{"fisler":[{"fisNo":"ÜRT-261207001","cekler":[],"kalemler":[],"bagliFisNo":null,"zatenIptal":false,"karsilananDuzeltme":[]}]},"fisler":["ÜRT-261207001" · sonra: üretim 0 · atama 0 · fiş geçerli/iptal 0/1 · stok hrk 0 · cari hrk 0 · yan etki 2fb0b94d
+  ✓ kontrol: işaret olmasaydı uretim_sil kendi iptaliyle geçerli teslimi silerdi (işaret gerekli)
 == P6
   JWT yok: TAMAM {"iptal":{"fisler":[{"fisNo":"ÜRT-261207001","cekler":[],"kalemler":[],"bagliFisNo":null,"zatenIptal":false,"karsilananDuzeltme":[]},{"fisNo":"ÜRT-261207002","c · sonra: üretim 0 · atama 0 · fiş geçerli/iptal 0/2 · stok hrk 0 · cari hrk 0 · yan etki 26ad0c3d
   ✓ JWT'siz bakım oturumu muaf (bilinçli elle temizlik)
@@ -72,16 +100,16 @@
   teslim (açık) → uretim_sil bekledi: true · teslim: TAMAM {"fisNo":"ÜRT-261209001","kalemler":[],"zatenVar":false,"bagliFisNo":null,"karsilananDuzeltme":[]} · silme: RET KR010: KR010: Silme sırasında üretime yeni fiş yazıldı (ÜRT-261209001) — sayfayı yenileyip yeniden deneyin; hiçbir kayıt değişmedi
   sonra: üretim 1 · atama 0 · fiş geçerli/iptal 1/0 · stok hrk 2 · cari hrk 1 · yan etki 44cdb9ea · sahipsiz {"atama":0,"fis":0,"stk":0,"car":0}
   ✓ teslim önce → uretim_sil bekledi ve reddedildi (KR010); teslim fişi ve üretim yerinde
-  teslim (açık) → REST DELETE bekledi: true · teslim: TAMAM {"fisNo":"ÜRT-261209001","kalemler":[],"zatenVar":false,"bagliFisNo":null,"karsilananDuzeltme":[]} · silme: RET KR158: KR158: Bu üretim yapılmış (fiş ÜRT-261209001 · 2 stok hareketi · 1 cari hareketi) — teslim / fiş geçmişi olan üretim silinemez; teslim yanlışsa "Teslimi geri al" ile düzeltin. Hiçbir kayıt değişmedi
+  teslim (açık) → REST DELETE bekledi: true · teslim: TAMAM {"fisNo":"ÜRT-261209001","kalemler":[],"zatenVar":false,"bagliFisNo":null,"karsilananDuzeltme":[]} · silme: RET KR158: KR158: Bu üretimin geçerli teslimi var (fiş ÜRT-261209001 · 2 stok hareketi · 1 cari hareketi) — geçerli teslimi olan üretim silinemez; silmek için önce "Teslimi geri al", sonra açık işleri "İş vermeyi iptal et". Hiçbir kayıt değişmedi
   sonra: üretim 1 · atama 0 · fiş geçerli/iptal 1/0 · stok hrk 2 · cari hrk 1 · yan etki 44cdb9ea · sahipsiz {"atama":0,"fis":0,"stk":0,"car":0}
   ✓ teslim önce → REST DELETE bekledi ve reddedildi (KR158); teslim fişi ve üretim yerinde
   teslim (açık) → uretim_plan_geri_al bekledi: true · silme: RET KR010: KR010: Silme sırasında üretime yeni fiş yazıldı (ÜRT-261209001) — sayfayı yenileyip yeniden deneyin; hiçbir kayıt değişmedi · sonra: üretim 1 · atama 0 · fiş geçerli/iptal 1/0 · stok hrk 2 · cari hrk 1 · yan etki dcd8295d
   ✓ teslim önce → uretim_plan_geri_al bekledi ve reddedildi (KR010); teslim fişi ve üretim yerinde
 == P12
   önce: üretim 1 · atama 2 · fiş geçerli/iptal 2/0 · stok hrk 3 · cari hrk 2 · yan etki a3d4ef56
-  authenticated rolü, Yönetici claims · uretim_sil: RET KR158: KR158: Bu üretim yapılmış (fiş ÜRT-261207001, ÜRT-261207002 · 3 stok hareketi · 2 cari hareketi · 2 teslim alınmış atama · tamamlanmış adım: Üretim · mamul stoğa eklendi) — teslim / fiş geçmişi olan üretim silinemez; teslim yanlışsa "Teslimi geri al" ile düzeltin. Hiçbir kayıt değişmedi
+  authenticated rolü, Yönetici claims · uretim_sil: RET KR158: KR158: Bu üretimin geçerli teslimi var (fiş ÜRT-261207001, ÜRT-261207002 · 3 stok hareketi · 2 cari hareketi · 2 teslim alınmış atama · tamamlanmış adım: Üretim · mamul stoğa eklendi) — geçerli teslimi olan üretim silinemez; silmek için önce "Teslimi geri al", sonra açık işleri "İş vermeyi iptal et". Hiçbir kayıt değişmedi
   ✓ authenticated rolü, Yönetici claims · uretim_sil → silinmedi (KR158)
-  authenticated rolü, Yönetici claims · REST DELETE: RET KR158: KR158: Bu üretim yapılmış (fiş ÜRT-261207001, ÜRT-261207002 · 3 stok hareketi · 2 cari hareketi · 2 teslim alınmış atama · tamamlanmış adım: Üretim · mamul stoğa eklendi) — teslim / fiş geçmişi olan üretim silinemez; teslim yanlışsa "Teslimi geri al" ile düzeltin. Hiçbir kayıt değişmedi
+  authenticated rolü, Yönetici claims · REST DELETE: RET KR158: KR158: Bu üretimin geçerli teslimi var (fiş ÜRT-261207001, ÜRT-261207002 · 3 stok hareketi · 2 cari hareketi · 2 teslim alınmış atama · tamamlanmış adım: Üretim · mamul stoğa eklendi) — geçerli teslimi olan üretim silinemez; silmek için önce "Teslimi geri al", sonra açık işleri "İş vermeyi iptal et". Hiçbir kayıt değişmedi
   ✓ authenticated rolü, Yönetici claims · REST DELETE → silinmedi (KR158)
   authenticated rolü, e-postasız claims {role} · uretim_sil: RET 42501: Bu işlem için yetkiniz yok: üretim kaydı silme (gereken: üretim modüllerinden birinde silme)
   ✓ authenticated rolü, e-postasız claims {role} · uretim_sil → silinmedi (42501)
@@ -89,7 +117,7 @@
   ✓ authenticated rolü, e-postasız claims {role} · REST DELETE → silinmedi (42501)
   authenticated rolü, boş nesne claims {} · uretim_sil: RET 42501: Bu işlem için yetkiniz yok: üretim kaydı silme (gereken: üretim modüllerinden birinde silme)
   ✓ authenticated rolü, boş nesne claims {} · uretim_sil → silinmedi (42501)
-  authenticated rolü, boş nesne claims {} · REST DELETE: RET KR158: KR158: Bu üretim yapılmış (fiş ÜRT-261207001, ÜRT-261207002 · 3 stok hareketi · 2 cari hareketi · 2 teslim alınmış atama · tamamlanmış adım: Üretim · mamul stoğa eklendi) — teslim / fiş geçmişi olan üretim silinemez; teslim yanlışsa "Teslimi geri al" ile düzeltin. Hiçbir kayıt değişmedi
+  authenticated rolü, boş nesne claims {} · REST DELETE: RET KR158: KR158: Bu üretimin geçerli teslimi var (fiş ÜRT-261207001, ÜRT-261207002 · 3 stok hareketi · 2 cari hareketi · 2 teslim alınmış atama · tamamlanmış adım: Üretim · mamul stoğa eklendi) — geçerli teslimi olan üretim silinemez; silmek için önce "Teslimi geri al", sonra açık işleri "İş vermeyi iptal et". Hiçbir kayıt değişmedi
   ✓ authenticated rolü, boş nesne claims {} · REST DELETE → silinmedi (KR158)
   anon rolü, anon claims · uretim_sil: RET 42501: permission denied for function uretim_sil
   ✓ anon rolü, anon claims · uretim_sil → silinmedi (42501)
@@ -101,5 +129,7 @@
   ✓ anon rolü, claims HİÇ YOK · REST DELETE → silinmedi (42501)
   request.* ayarını değiştiren, uygulamanın çağırabildiği işlev: yok
   ✓ uygulamanın çağırabildiği hiçbir işlev JWT ayarını boşaltamıyor
+  işareti yazan işlev: uretim_iptal_isaretle (authenticated false, anon false)
+  ✓ işareti yalnız tetikleyici işlevi yazar; uygulama rolleri çağıramaz
 
-SONUÇ: 37 geçti, 0 kaldı
+SONUÇ: 49 geçti, 0 kaldı

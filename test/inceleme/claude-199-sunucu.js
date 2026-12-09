@@ -2,12 +2,13 @@
 // Her senaryo zincir anlık görüntüsünün (ZINCIR_ONCEKI_g_s1..s4) taze kopyasında koşar:
 //   s1 — üretim planlandı, hiç iş verilmedi, fiş yok      → silinebilmeli
 //   s2 — bir adım personele verildi (6 adet), teslim yok   → KR159; "İş vermeyi iptal et" (196) sonrası silinebilmeli
-//   s3 — 4 adet teslim alındı (fiş ÜRT-…001), 2 adet verildi → KR158
+//   s3 — 4 adet teslim alındı (fiş ÜRT-…001), 2 adet verildi → KR158; teslim ÖNCEDEN geri alınıp işler kaldırılınca silinir (P5)
 //   s4 — üretim tamamlandı, mamul stoğa eklendi            → KR158
 // Üç silme yolu ölçülür: uretim_sil (12), uretim_plan_geri_al (174, istemcinin bugünkü yolu), doğrudan REST DELETE (eski istemci).
 // Oturum: Yönetici JWT'si (ali@atolye.local, rolü her yetkiyi geçer) — kural "Yönetici dahil" olduğu için en güçlü hesapla sınanır.
 // Eşzamanlılık dört sırada (P8–P11): iş verme önce / silme önce × iş verme (alt_yaz) / teslim (fis_kes); "sahipsiz" ölçümü bütün
 // veritabanında var olmayan üretime bağlı atama / fiş / stok / cari hareketi sayar. P12: JWT muafiyeti uygulamanın rolleriyle aşılamıyor.
+// P13: aynı işlemde iptal + silme (savepoint RELEASE / ROLLBACK TO dahil) korumayı aşamıyor; işaretsiz kontrol işaretin gerekliliğini gösterir.
 // Ret senaryolarında ölçümün TAMAMI (üretim, atamalar, fiş/hareket iptal durumu, öteki tablolar) değişmemeli.
 // Kullanım: KOPRU_PG=<pg modülü> node test/inceleme/claude-199-sunucu.js [SENARYO,...]   (ZINCIR_ONCEKI=zincir_3369 öntanımlı)
 "use strict";
@@ -75,6 +76,14 @@ async function planGeriAl(c, istek) {
     kalemOnce: k.map((x) => x.once), kalemSatirlari: k.map((x) => x.satir), kalemSil: [] })]);
 }
 const restSil = (c) => oturumla(c, "with d as (delete from public.uretim where id = $1 returning id) select count(*)::int n from d", [EMIR]);
+
+// "Teslimi geri al"ın sunucu karşılığı: fiş AYRI, commit edilmiş bir işlemde iptal edilir.
+const teslimOncedenGeriAl = (c) => oturumla(c, "select public.fis_iptal_toplu($1::jsonb) r", [JSON.stringify({ fisler: ["ÜRT-261207001"], sebep: "Teslimi geri al (sınama)" })]);
+// Açık işleri ve teslim bayraklarını kaldır (ekranda "Teslimi geri al" + "İş vermeyi iptal et"in bıraktığı hâl; sunucu sınamasında elle).
+async function isleriTemizle(c) {
+  await c.query("delete from public.uretim_atamalari where uretim_id = $1", [EMIR]);
+  await c.query("update public.uretim set proses_ilerleme = (select jsonb_agg(e - 'atamalar' || jsonb_build_object('verildiMi', false, 'tamamlandiMi', false)) from jsonb_array_elements(proses_ilerleme) e) where id = $1", [EMIR]);
+}
 
 // Üç yolun üçü de reddetmeli, her birinden sonra hiçbir şey değişmemiş olmalı.
 async function ucYolRet(ad, c, kod) {
@@ -168,19 +177,63 @@ const SENARYO = {
   P3: async () => { const db = kopya("p3", "s3"); const c = await baglan(db); await ucYolRet("P3", c, "KR158"); await c.end(); },
   // s4: tamamlanmış, stoğa eklenmiş → KR158 her yolda.
   P4: async () => { const db = kopya("p4", "s4"); const c = await baglan(db); await ucYolRet("P4", c, "KR158"); await c.end(); },
-  // s3 + teslim sonradan geri alınmış (fiş ayrı işlemde iptal, atamalar elle silinmiş): bugünkü kod iptal fiş izi için KR158 veriyor.
-  // 9 Aralık kullanıcı kararı FARKLI (önceden iptal edilmiş fiş tek başına engellemez → silinmeli). Bu senaryo eski davranışın ölçümüdür,
-  // yeni kuralın doğrulaması DEĞİL; kod düzeltilince beklenti bilinçli olarak tersine çevrilecek.
+  // P5 — 9 Aralık kararı: teslim ÖNCEDEN (ayrı işlemde) geri alınmış ve açık işler kaldırılmışsa üretim silinir; iptal edilmiş fiş iz
+  // olarak kalır. (BEKLENTİ BİLİNÇLİ OLARAK TERSİNE ÇEVRİLDİ: 0661304–a5ed96b'de bu senaryo eski davranışı — KR158 — ölçüyordu.)
+  // Hazırlık sunucu düzeyinde: fiş fis_iptal_toplu ile ayrı işlemde iptal, atamalar / JSON elle temizlenir. Gerçek ekran yolu
+  // ("Teslimi geri al → İş vermeyi iptal et → Üretimi sil") ayrıca claude-199-ekran.js'te.
   P5: async () => {
-    const db = kopya("p5", "s3"); const c = await baglan(db);
-    const g = await oturumla(c, "select public.fis_iptal_toplu($1::jsonb) r", [JSON.stringify({ fisler: ["ÜRT-261207001"], sebep: "Teslimi geri al (sınama)" })]);
-    yaz(`  teslimi geri al (fiş iptali, ayrı işlem): ${sonucMetni(g)}`);
-    await c.query("delete from public.uretim_atamalari where uretim_id = $1", [EMIR]);
-    await c.query("update public.uretim set proses_ilerleme = (select jsonb_agg(e - 'atamalar' || jsonb_build_object('verildiMi', false, 'tamamlandiMi', false)) from jsonb_array_elements(proses_ilerleme) e) where id = $1", [EMIR]);
-    const once = await olc(c); yaz(`  önce: ${kisa(once)}`);
-    const s = await uretimSil(c); yaz(`  uretim_sil: ${sonucMetni(s)}`);
-    denetle("P5", g.ok && !s.ok && s.kod === "KR158" && ayni(once, await olc(c)), "[ESKİ DAVRANIŞ — 9 Aralık kararı FARKLI: karara göre silinmeli] teslimi geri alınmış üretimde iptal fiş izi → bugünkü kod KR158, değişiklik yok");
-    await c.end(); },
+    for (const [yol, f] of [["uretim_sil", uretimSil], ["uretim_plan_geri_al", (c) => planGeriAl(c, "ist-p5")], ["REST DELETE", restSil]]) {
+      const db = kopya(`p5_${yol.split(" ")[0].replace(/[^a-z_]/gi, "")}`, "s3"); const c = await baglan(db);
+      const g = await teslimOncedenGeriAl(c); await isleriTemizle(c);
+      const once = await olc(c); yaz(`  ${yol} · teslim geri alındı (ayrı işlem): ${sonucMetni(g)} · önce: ${kisa(once)}`);
+      const s = await f(c); const son = await olc(c); yaz(`  ${yol}: ${sonucMetni(s)} · sonra: ${kisa(son)}`);
+      denetle("P5", g.ok && once.fis_gecerli === 0 && once.fis_iptal === 1 && s.ok && son.uretim === 0 && son.fis_iptal === 1,
+        `önceden iptal edilmiş fiş tek başına engellemedi → ${yol} sildi; iptal fiş iz olarak kaldı`);
+      await c.end();
+    }
+  },
+  // P5b — teslim önceden geri alınmış ama AÇIK İŞ duruyor (verilmiş, teslim alınmamış atama) → KR159 her yolda, hiçbir şey değişmez.
+  P5b: async () => {
+    const db = kopya("p5b", "s3"); const c = await baglan(db);
+    const g = await teslimOncedenGeriAl(c);
+    await c.query("update public.uretim_atamalari set tamamlandi_mi = false where uretim_id = $1", [EMIR]);
+    yaz(`  teslim geri alındı (ayrı işlem): ${sonucMetni(g)}; atamalar açık kaldı`);
+    await ucYolRet("P5b", c, "KR159"); await c.end(); },
+  // P13 — KORUMAYI AYNI İŞLEMDE AŞMA DENEMELERİ. Hazırlık: fiş GEÇERLİ, başka hiçbir teslim izi yok (atamalar / JSON temiz) — böylece
+  // reddi yalnız fiş / hareket denetimi verebilir; "tamamlanmış adım" gibi başka bir iz sonucu örtmez.
+  P13: async () => {
+    const db = kopya("p13", "s3"); const c = await baglan(db); await isleriTemizle(c);
+    const once = await olc(c); yaz(`  hazırlık: ${kisa(once)}`);
+    const IPTAL = ["select public.fis_iptal_toplu($1::jsonb) r", [JSON.stringify({ fisler: ["ÜRT-261207001"], sebep: "P13" })]];
+    const DEL = "delete from public.uretim where id = '" + EMIR + "'";
+    const ISARET = "select coalesce(nullif(current_setting('uretim.bu_islemde_iptal', true), ''), '[]') x";
+    const adimlar = [
+      ["a) iptal yok, REST DELETE", []],
+      ["b) aynı işlemde fis_iptal_toplu → REST DELETE", [IPTAL, [ISARET]]],
+      ["c) SAVEPOINT içinde iptal, RELEASE → REST DELETE", [["savepoint s"], IPTAL, ["release savepoint s"], [ISARET]]],
+      ["d) SAVEPOINT içinde iptal, ROLLBACK TO SAVEPOINT → REST DELETE", [["savepoint s"], IPTAL, ["rollback to savepoint s"], [ISARET]]],
+      ["e) aynı işlemde iki ayrı ifade: iptal, sonra uretim_sil", [IPTAL, ["select public.uretim_sil($1::jsonb) r", [JSON.stringify({ id: EMIR, sebep: "P13" })]]]],
+    ];
+    for (const [ad, on] of adimlar) {
+      await c.query("begin");
+      await c.query("select set_config('request.jwt.claims', $1, true), set_config('request.headers', $2, true)",
+        [JSON.stringify({ email: YONETICI, role: "authenticated" }), JSON.stringify({ "x-atolye-surum": "9.999.999" })]);
+      let isaret = "", hata = null;
+      try {
+        for (const [sql, deg] of on) { const r = await q(c, sql, deg); if (sql === ISARET) isaret = r[0].x; }
+        if (!ad.startsWith("e")) await c.query(DEL);
+      } catch (e) { hata = e; }
+      await c.query("rollback");
+      yaz(`  ${ad}: ${hata ? `RET ${hata.code}: ${hata.message.slice(0, 110)}` : "TAMAM (silindi — geri alındı)"}${isaret ? ` · işaret ${isaret}` : ""}`);
+      denetle("P13", hata && hata.code === "KR158" && ayni(once, await olc(c)), `${ad} → KR158, hiçbir kayıt değişmedi`);
+    }
+    // Ayrım işarete dayanıyor mu? İşaret tetikleyicileri kaldırılmış kopyada aynı (e) yolu silmeyi GEÇİRİYOR — yani ret işaretin eseri.
+    const db2 = kopya("p13_isaretsiz", "s3"); const c2 = await baglan(db2); await isleriTemizle(c2);
+    for (const t of ["stk_fis", "stk_hareket", "car_hareket"]) await c2.query(`drop trigger uretim_iptal_isaret on public.${t}`);
+    const s = await uretimSil(c2); const son = await olc(c2);
+    yaz(`  kontrol — işaret tetikleyicileri YOK, uretim_sil: ${sonucMetni(s)} · sonra: ${kisa(son)}`);
+    denetle("P13", s.ok && son.uretim === 0, "kontrol: işaret olmasaydı uretim_sil kendi iptaliyle geçerli teslimi silerdi (işaret gerekli)");
+    await c.end(); await c2.end(); },
   // SQL Editor / bakım oturumu (JWT yok) muaf — 12 korumalarıyla aynı.
   P6: async () => {
     const db = kopya("p6", "s4"); const c = await baglan(db);
@@ -191,7 +244,7 @@ const SENARYO = {
   // Geri al: tetikleyici kalkınca 199 öncesi davranış döner.
   P7: async () => {
     const db = kopya("p7", "s4", [UYGULA, GERI_AL]); const c = await baglan(db);
-    const t = await q(c, "select count(*)::int n from pg_trigger where tgname = 'a_uretim_hareketli_silme_koru'");
+    const t = await q(c, "select count(*)::int n from pg_trigger where tgname in ('a_uretim_hareketli_silme_koru', 'uretim_iptal_isaret')");
     const s = await uretimSil(c); const son = await olc(c); yaz(`  geri al sonrası tetikleyici ${t[0].n} · uretim_sil: ${sonucMetni(s)} · sonra: ${kisa(son)}`);
     denetle("P7", t[0].n === 0 && s.ok && son.uretim === 0, "geri al: tetikleyici yok, 199 öncesi davranış");
     await c.end(); },
@@ -281,6 +334,13 @@ const SENARYO = {
         and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))`);
     yaz(`  request.* ayarını değiştiren, uygulamanın çağırabildiği işlev: ${g.length ? g.map((x) => x.proname).join(", ") : "yok"}`);
     denetle("P12", g.length === 0, "uygulamanın çağırabildiği hiçbir işlev JWT ayarını boşaltamıyor");
+    // "Bu işlemde iptal" işaretini (uretim.bu_islemde_iptal) yazan ya da silen, uygulamanın çağırabildiği public işlev yok; tek yazan
+    // tetikleyici işlevi uygulama rollerine kapalı.
+    const g2 = await q(c, `select p.proname, has_function_privilege('authenticated', p.oid, 'execute') a, has_function_privilege('anon', p.oid, 'execute') n
+      from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.prosrc ~ 'uretim\\.bu_islemde_iptal'`);
+    const yazan = g2.filter((x) => x.proname !== "uretim_hareketli_silme_koru");
+    yaz(`  işareti yazan işlev: ${yazan.map((x) => `${x.proname} (authenticated ${x.a}, anon ${x.n})`).join(", ")}`);
+    denetle("P12", yazan.length === 1 && yazan[0].proname === "uretim_iptal_isaretle" && !yazan[0].a && !yazan[0].n, "işareti yalnız tetikleyici işlevi yazar; uygulama rolleri çağıramaz");
     await c.end(); },
 };
 

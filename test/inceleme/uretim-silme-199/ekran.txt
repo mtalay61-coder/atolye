@@ -1,0 +1,50 @@
+veritabanı e199_ekran (şablon zincir_3369_g_s3) + 196 + 199 · 199 sha256 126cf53087a3c5ae…
+
+0 başlangıç: üretim 1 · atamalar [{"m":4,"t":true,"v":true,"id":"atama-mxdp06px-b1r2"},{"m":2,"t":false,"v":true,"id":"atama-mxdp0rdz-n60z"}] · fiş geçerli/iptal 1/0 · stok hrk 2 · cari hrk 1
+  ekran sil: menü true · engel teslim · "Evet, Sil" false · "Bu üretim silinemez Bu üretim yapılmış (tamamlanmış adım: Üretim · 2 stok hareketi · 1 cari hareketi) — teslim / fiş geçmişi olan üretim silinemez. Teslim yanlışsa ilgili adımda "Teslimi geri al" ile düzeltin; üretim kaydı kalır. Yapılmış üretim kaydı geri alı"
+  doğrudan REST DELETE: RET KR158: KR158: Bu üretimin geçerli teslimi var (fiş ÜRT-261207001 · 2 stok hareketi · 1 cari hareketi · 1 teslim alınmış atama) — geçerli teslimi olan üretim silinemez; silmek için önce "Teslimi geri al", son
+  sonra: üretim 1 · atamalar [{"m":4,"t":true,"v":true,"id":"atama-mxdp06px-b1r2"},{"m":2,"t":false,"v":true,"id":"atama-mxdp0rdz-n60z"}] · fiş geçerli/iptal 1/0 · stok hrk 2 · cari hrk 1
+  ✓ 0: geçerli teslim → ekran silmeyi sunmuyor, nedeni yazıyor
+  ✓ 0: ekranı atlatan REST DELETE → KR158, hiçbir kayıt değişmedi
+
+1 Teslimi geri al: düğme 1 · onay "Teslimi geri almak istediğinize emin misiniz? Proses: Üretim · ZC Usta · 4 adet Bu teslimin üretim fişi iptal edilir: düşülen hammadde stoğa döner, işçilik cariden düşer. İptal edilen fiş kayıtta kalır. Teslim geçmişi olduğu için bu üretim " · Evet true
+    istek: POST rpc/site_kayit_listesi
+    istek: POST rpc/site_kayit_listesi
+    istek: POST rpc/fis_iptal_rez
+    istek: PATCH urunler
+    istek: PATCH urunler
+    istek: PATCH cariler
+    istek: PATCH uretim
+  sonra: üretim 1 · atamalar [{"m":4,"t":false,"v":true,"id":"atama-mxdp06px-b1r2"},{"m":2,"t":false,"v":true,"id":"atama-mxdp0rdz-n60z"}] · fiş geçerli/iptal 0/1 · stok hrk 0 · cari hrk 0
+  ✓ 1: teslim geri alındı: fiş iptal, geçerli stok / cari hareketi yok, üretim yerinde
+  1b ekran sil: engel isVerildi · "Evet, Sil" false · "Bu üretim silinemez Bu üretimde personele verilmiş iş var (Üretim). Önce o adımda "İş vermeyi iptal et" ile işi geri alın, sonra silin. İş geri alındıktan sonra, başka adımda iş ya da teslim yoksa üretim silinebilir. Tamam"
+  1b doğrudan REST DELETE: RET KR159: KR159: Bu üretimde personele verilmiş iş var (Üretim) — önce "İş vermeyi iptal et" ile işi geri alın, sonra silin. Hiçbir kayıt değişmedi
+  ✓ 1b: açık iş varken ekran silmeyi sunmuyor (verilmiş iş)
+  ✓ 1b: açık iş varken REST DELETE → KR159 (önceden iptal edilmiş fiş KR158 vermiyor)
+
+2 İş vermeyi iptal et atama-mxdp06px-b1r2 (4): düğme 1 · Evet true
+    istek: POST rpc/site_kayit_listesi
+    istek: POST rpc/site_kayit_listesi
+    istek: POST rpc/is_verme_iptal
+  sonra: üretim 1 · atamalar [{"m":2,"t":false,"v":true,"id":"atama-mxdp0rdz-n60z"}] · fiş geçerli/iptal 0/1 · stok hrk 0 · cari hrk 0
+  ✓ 2: atama-mxdp06px-b1r2 iş verme iptal edildi
+
+2 İş vermeyi iptal et atama-mxdp0rdz-n60z (2): düğme 1 · Evet true
+    istek: POST rpc/site_kayit_listesi
+    istek: POST rpc/site_kayit_listesi
+    istek: POST rpc/is_verme_iptal
+  sonra: üretim 1 · atamalar [] · fiş geçerli/iptal 0/1 · stok hrk 0 · cari hrk 0
+  ✓ 2: atama-mxdp0rdz-n60z iş verme iptal edildi
+  ✓ 2: açık iş kalmadı, üretim yerinde
+
+3 Üretimi sil (yenilemeden): engel null · "Evet, Sil" true
+    istek: POST rpc/uretim_plan_geri_al
+  sonra: üretim 0 · atamalar [] · fiş geçerli/iptal 0/1 · stok hrk 0 · cari hrk 0
+  ✓ 3: üretim silindi; iptal edilmiş teslim fişi iz olarak kaldı
+  fiş ÜRT-261207001: [{"id":"ÜRT-261207001","iptal":true}] · uretim_silinen izi: 1
+  yenilemeden sonra listede 10001: 0
+  ✓ 3: yeniden yüklemede üretim geri gelmedi
+  sayfa hataları: yok
+  ✓ —: sayfa hatası yok
+
+SONUÇ: 11 geçti, 0 kaldı
