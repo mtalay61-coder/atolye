@@ -1,6 +1,7 @@
-# 167 — Yayın sırası, aday ve geri dönüş numaraları (4 Aralık; yirmi birinci düzen 8 Aralık)
+# 167 — Yayın sırası, aday ve geri dönüş numaraları (4 Aralık; yirmi ikinci düzen 9 Aralık)
 
-Durum (8 Aralık): Yayında istemci **1.744.283** (main `b7a992a`, `surum.json` PR #407; HTML sha256 `2f6017e59af6b2b277d38c9de67c84bd3ce462be105fba62d61413de536f95f3`). Aşağıdaki 6 Aralık satırı kayıt içindir.
+Durum (9 Aralık): Yayında istemci **1.744.293** (`surum.json` 293, main ve canlı adreste doğrulandı; HTML sha256 `0b4f4f3f68808c498acebda0ba7b7fa1efe43ae3961f2f8ca13044aba38a091e`). 1.744.306 main'de (PR #411), etkinleştirilmedi.
+Durum (8 Aralık, kayıt için): Yayında istemci **1.744.283** (main `b7a992a`, `surum.json` PR #407; HTML sha256 `2f6017e59af6b2b277d38c9de67c84bd3ce462be105fba62d61413de536f95f3`). Aşağıdaki 6 Aralık satırı kayıt içindir.
 Durum (6 Aralık): Yayında istemci **1.744.186** (#400; main `6b59fc4`, `surum.json` PR #402), sunucu Paket R **17** (163, 174, 178, 179, 180
 KURULMADI; `min_istemci_surum` canlıda değiştirilmedi).
 Tablodaki öteki numaralar yayınlanmadı / kurulmadı.
@@ -19,7 +20,53 @@ Ek iki koşul (koddan):
   okunur (salt okur: `select veri from public.surum;`, alan `veri.surum`); kayıt geri dönüş numarasından yüksekse geri dönüş etkisiz kalır.
 - Döngü koruması: aynı sürüme bir sekmede bir kez geçilir (`sessionStorage`). Geri dönüş yeni numara olduğu için bu korumaya takılmaz.
 
-## Tablo — 8 Aralık, yirmi birinci düzen (GEÇERLİ)
+## Tablo — 9 Aralık, yirmi ikinci düzen (GEÇERLİ)
+
+Yirmi ikinci düzen (9 Aralık, reçete kopyalama): 293 canlıda. Reçete kopyalama düzeltmeleri + proses numarası + kopyada proses sırası / ara
+proses carisi **1.744.306** olarak main'de (PR #411, `9957deaa3286100f0df7963bf0c7082cac27258520392259217ed02a133fb3fd`; `surum.json`
+değişmedi, etkinleştirilmedi). Yalnız istemci; sunucu paketi YOK.
+- **303 / 304 / 305**: aynı işin ara adayları — derlendi, dallarda commit'li, hiç yayınlanmadı → **terk** (hepsi 306'dan ve sonraki her
+  adaydan küçük; açmış sınama cihazı 306'ya / 307'ye kendiliğinden geçer).
+- **306**: aday. **307**: 306'nın kendi geri dönüşü = **1.744.293 kodu** (293 HTML'inden; fark yalnız sürüm satırları, 11 satır / 4 yer;
+  293 kaynağı + sürüm alanlarından `yap.sh` ile bayt bayt aynı yeniden üretiliyor; sha256
+  `7af16a9c19942eec55ee6a9e6d06e0c435b5679af9031b42e218178c27bff239`; yerel sınama `test/inceleme/geri-donus-307/`).
+- 306, eski ambalaj (295 / 296) ve derin (297–302) numaralarından büyük → **ambalaj 308 / 309, derin 310–316** (293 kodu için yeni 310).
+  **295–302 terk** (hiçbiri derlenmedi; depoda HTML yok). 308–316 9 Aralık'ta hiçbir dalda / PR'da sürüm olarak kullanılmıyor
+  (308 yalnız 307 sınamasında yerel kapı DEĞERİ olarak geçti; derlenmedi).
+- Eşikler değişmez: 0a 186, 4a 283, **5a 293 ZORUNLU**. Yeni numaraların hepsi 293'ten büyük → kapı 293'te iken AT001 yok
+  (307 için ölçüldü: kapı 293 geçti, kapı 308 AT001).
+- Derin numaraların **hiçbiri derlenmedi**. Gerektiğinde o kodun HTML'inden yalnız sürüm satırları değiştirilerek derlenir ve
+  SINANIR (eşdeğerlik + gerçek PG'de kapı ile çalışma); derlenip sınanmadan hazır sayılmaz.
+
+| Sıra | İş | Aday | Kendi geri dönüşü | Geri dönüşün kodu | Sunucu | Geri dönüş sırası |
+|---|---|---|---|---|---|---|
+| 0–5 | (yirmi birinci düzendeki gibi; 5 = 293 yayında) | 293 | 294 | 283 | 196 | aşağıdaki yirmi birinci düzen tablosu |
+| **6** | **Reçete kopyalama düzeltmeleri (303–306)** | **1.744.306** | **1.744.307** (293 kodu; HAZIR, sınandı) | 1.744.293 | yok | `surum.json` → 307 (307 HTML'i önce main'de olmalı; bulut `public.surum` 307'den yüksek olmamalı) |
+| 7 | Ambalaj | 1.744.308 | 1.744.309 | 1.744.306 | belirlenecek | belirlenecek |
+
+| Derin numara | Kod | Ne zaman | Durum |
+|---|---|---|---|
+| 1.744.310 | 293 kodu | 308 (ambalaj) yayınlandıktan sonra reçete düzeltmelerini geri almak (307 artık küçük) | derlenmedi |
+| 1.744.311 | 283 kodu | 306 / 308 yayınlandıktan sonra 196 istemcisini geri almak için AYRILDI (294 o zaman küçük kalır) | **AYRILMIŞ — henüz hazırlanmadığı için şu an KULLANILAMAZ** (HTML yok, sınanmadı; hazır geri dönüş DEĞİL) |
+| 1.744.312 | 221 kodu | dört bölüm kapanışını geri almak (284 artık küçük; 178 kuruluysa ÖNCE 178 geri al) | derlenmedi |
+| 1.744.313 | 219 kodu | plan kaydını geri almak (174 geri al) | derlenmedi |
+| 1.744.314 | 217 kodu | Proses Planlamayı geri almak | derlenmedi |
+| 1.744.315 | 186 kodu | #401'i geri almak | derlenmedi |
+| 1.744.316 | 124 kodu | #400'ün TAM geri dönüşü | derlenmedi |
+
+**311 hazır geri dönüş DEĞİLDİR.** Numara yalnız ayrıldı; 283 HTML'inden derlenmedi, sınanmadı, depoda dosyası yok — şu an kullanılamaz.
+Sonucu: 306 (ya da 307) cihazlara ulaştıktan sonra 283 koduna **HAZIR bir geri dönüş yok** (294 o anda 306'dan küçük, cihazlar geçmez).
+Bu yol, 311 ayrı onayla derlenip (eşdeğerlik + gerçek PG'de kapı 293 ile çalışma + 196 geri alma sırası) sınanana kadar kapalıdır.
+Bugün (306 / 307 etkin değilken, en yüksek görülen 293) 283 koduna olağan geri dönüş yine 294'tür. Öteki derin numaralar (310, 312–316) için de aynı:
+hepsi yalnız ayrılmış, hiçbiri hazır değil.
+
+Not (eşik): 311 hazırlandığında, 283 koduna (311) ya da daha eskiye dönmek kapı 293'te iken AT001'e takılmaz (311 > 293); ama 283 kodu 196'nın iptal yolunu
+kullanmaz — 197'deki olağan geri dönüş sırası (önce istemci, sonra 196 geri al) aynen geçerli. Kapı geri dönüşte indirilmez.
+
+`test/birim-surum-sirasi.js` bu düzeni denetler (55 denetim, 1793 zincir adımı, 0 kaldı). Aşağıdaki yirmi birinci düzen metninde geçen
+295–302 numaraları artık KULLANILMAZ.
+
+## Tablo — 8 Aralık, yirmi birinci düzen (GEÇERSİZ, yirmi ikinci düzenle değişti; kayıt için)
 
 Yirmi birinci düzen (8 Aralık, I3 / 196 — `197-I3-196-INCELEME-GECIS.md`): 283 canlıda. İş verme iptali tek sunucu işlemine taşındı
 (SQL 196 + istemci). **Yeni aday 1.744.293** (sha256 `0b4f4f3f68808c498acebda0ba7b7fa1efe43ae3961f2f8ca13044aba38a091e`), kendi geri
