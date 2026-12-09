@@ -43,7 +43,7 @@
   teslimi geri al (fiş iptali, ayrı işlem): TAMAM {"fisler":[{"fisNo":"ÜRT-261207001","cekler":[],"kalemler":[],"bagliFisNo":null,"zatenIptal":false,"karsilananDuzeltme":[]}]}
   önce: üretim 1 · atama 0 · fiş geçerli/iptal 0/1 · stok hrk 0 · cari hrk 0 · yan etki 10b70574
   uretim_sil: RET KR158: KR158: Bu üretim yapılmış (fiş ÜRT-261207001 (iptal) · 2 stok hareketi · 1 cari hareketi) — teslim / fiş geçmişi olan üretim silinemez; teslim yanlışsa "Teslimi geri al" ile düzeltin. Hiçbir kayıt değişmedi
-  ✓ teslimi geri alınmış üretimde iptal fiş izi → KR158, değişiklik yok
+  ✓ [ESKİ DAVRANIŞ — 9 Aralık kararı FARKLI: karara göre silinmeli] teslimi geri alınmış üretimde iptal fiş izi → bugünkü kod KR158, değişiklik yok
 == P6
   JWT yok: TAMAM {"iptal":{"fisler":[{"fisNo":"ÜRT-261207001","cekler":[],"kalemler":[],"bagliFisNo":null,"zatenIptal":false,"karsilananDuzeltme":[]},{"fisNo":"ÜRT-261207002","c · sonra: üretim 0 · atama 0 · fiş geçerli/iptal 0/2 · stok hrk 0 · cari hrk 0 · yan etki 26ad0c3d
   ✓ JWT'siz bakım oturumu muaf (bilinçli elle temizlik)

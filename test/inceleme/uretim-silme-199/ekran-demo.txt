@@ -1,0 +1,54 @@
+{
+ "gercek": {
+  "firma": {
+   "secim": {
+    "kod": "nds",
+    "url": "https://mqdgucoomgqcvhvgixbl.supabase.co",
+    "anahtar": "sb_publishable_MKOjcTQ8Dod9Ofh-P-V-uA_3kKm_Ei2"
+   },
+   "serit": false
+  },
+  "once": [
+   "1001"
+  ],
+  "panel": {
+   "engel": "teslim",
+   "evetSil": null,
+   "demoNotu": false
+  },
+  "sonra": [
+   "1001"
+  ],
+  "bulutIstegi": 46,
+  "hatalar": []
+ },
+ "demo": {
+  "firma": {
+   "secim": {
+    "kod": "demo",
+    "demo": true
+   },
+   "serit": true
+  },
+  "once": [
+   "1001"
+  ],
+  "panel": {
+   "engel": null,
+   "evetSil": "Evet, Sil (cari/stok kayıtları dahil)",
+   "demoNotu": true
+  },
+  "sonra": [],
+  "bulutIstegi": 0,
+  "hatalar": []
+ }
+}
+✓ gerçek firma: seçim nds, DEMO şeridi yok
+✓ gerçek firma: panel engel=teslim, 'Evet, Sil' yok, demo notu yok
+✓ gerçek firma: 1001 kaldı
+✓ demo: seçim {demo:true} + DEMO şeridi
+✓ demo: engel yok, 'Evet, Sil' var, 'Deneme verisi' notu görünüyor
+✓ demo: 1001 silindi
+✓ demo: buluta hiç istek gitmedi
+✓ iki koşuda sayfa hatası yok
+SONUÇ: 8 geçti, 0 kaldı

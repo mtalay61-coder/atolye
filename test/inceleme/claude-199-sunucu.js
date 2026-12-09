@@ -168,7 +168,9 @@ const SENARYO = {
   P3: async () => { const db = kopya("p3", "s3"); const c = await baglan(db); await ucYolRet("P3", c, "KR158"); await c.end(); },
   // s4: tamamlanmış, stoğa eklenmiş → KR158 her yolda.
   P4: async () => { const db = kopya("p4", "s4"); const c = await baglan(db); await ucYolRet("P4", c, "KR158"); await c.end(); },
-  // s3 + teslim sonradan geri alınmış (fiş ayrı işlemde iptal, atamalar bakımda silinmiş): fiş izi kaldığı için yine KR158 (katı yorum).
+  // s3 + teslim sonradan geri alınmış (fiş ayrı işlemde iptal, atamalar elle silinmiş): bugünkü kod iptal fiş izi için KR158 veriyor.
+  // 9 Aralık kullanıcı kararı FARKLI (önceden iptal edilmiş fiş tek başına engellemez → silinmeli). Bu senaryo eski davranışın ölçümüdür,
+  // yeni kuralın doğrulaması DEĞİL; kod düzeltilince beklenti bilinçli olarak tersine çevrilecek.
   P5: async () => {
     const db = kopya("p5", "s3"); const c = await baglan(db);
     const g = await oturumla(c, "select public.fis_iptal_toplu($1::jsonb) r", [JSON.stringify({ fisler: ["ÜRT-261207001"], sebep: "Teslimi geri al (sınama)" })]);
@@ -177,7 +179,7 @@ const SENARYO = {
     await c.query("update public.uretim set proses_ilerleme = (select jsonb_agg(e - 'atamalar' || jsonb_build_object('verildiMi', false, 'tamamlandiMi', false)) from jsonb_array_elements(proses_ilerleme) e) where id = $1", [EMIR]);
     const once = await olc(c); yaz(`  önce: ${kisa(once)}`);
     const s = await uretimSil(c); yaz(`  uretim_sil: ${sonucMetni(s)}`);
-    denetle("P5", g.ok && !s.ok && s.kod === "KR158" && ayni(once, await olc(c)), "teslimi geri alınmış üretimde iptal fiş izi → KR158, değişiklik yok");
+    denetle("P5", g.ok && !s.ok && s.kod === "KR158" && ayni(once, await olc(c)), "[ESKİ DAVRANIŞ — 9 Aralık kararı FARKLI: karara göre silinmeli] teslimi geri alınmış üretimde iptal fiş izi → bugünkü kod KR158, değişiklik yok");
     await c.end(); },
   // SQL Editor / bakım oturumu (JWT yok) muaf — 12 korumalarıyla aynı.
   P6: async () => {

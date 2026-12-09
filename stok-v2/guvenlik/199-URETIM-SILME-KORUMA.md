@@ -4,8 +4,9 @@ Durum: **taslak, uygulanmadı.** Canlı SQL çalıştırılmadı, `surum.json` d
 `claude/uretim-silme-koruma` (main `3d63b45` üzerinden; renk açı dalından BAĞIMSIZ). Taslak PR:
 https://github.com/mtalay61-coder/atolye/pull/422 (kullanıcı isteğiyle açıldı; kurulum / yayın YOK).
 
-"Tamamlandı" bu belgede yalnız **uygulama ve yerel sınama turunun** bittiği anlamına gelir. Açık kararlar kapanmadı: iptal fiş
-kuralı (aşağıda, ÖNERİ), birleşme sırası ve birleşik aday (en altta), kurulum ve etkinleştirme — her biri ayrı kullanıcı onayı bekler.
+"Tamamlandı" bu belgede yalnız **uygulama ve yerel sınama turunun** bittiği anlamına gelir. İptal fiş kuralı 9 Aralık'ta karara
+bağlandı (aşağıda) ama sunucu kodu henüz ona uymuyor. Açık: kod farkının düzeltilmesi, birleşme sırası ve birleşik aday (en altta),
+kurulum ve etkinleştirme — her biri ayrı kullanıcı onayı bekler.
 
 ## İstek ve kararlar
 
@@ -36,32 +37,41 @@ Ekranda: "Üretimi sil" yetki denetimsiz çiziliyordu; ilerlemiş üretimde pane
 |---|---|---|
 | Hiç iş verilmemiş, fiş / hareket yok | silinir | geçer |
 | Adım personele verilmiş (atama ya da eski JSON'da `verildiMi`), teslim yok | panel nedeni yazar: "önce İş vermeyi iptal et" | **KR159** |
-| Teslim izi: tamamlanmış adım / atama, stoğa eklenmiş mamul, üretime bağlı stok fişi / stok hareketi / cari hareketi (iptal edilmiş dahil — ÖNERİ, aşağıda) | panel nedeni yazar: "teslim yanlışsa Teslimi geri al" | **KR158** |
-| Demo firma | serbest (eski davranış, ilerlemiş üretimde "deneme verisi" notu) | — (demo sunucusuz) |
+| Teslim izi: tamamlanmış adım / atama, stoğa eklenmiş mamul, üretime bağlı GEÇERLİ stok fişi / stok hareketi / cari hareketi (karar; sunucu kodu bugün iptal edilmişi de sayıyor — FARK, aşağıda) | panel nedeni yazar: "teslim yanlışsa Teslimi geri al" | **KR158** |
+| Demo firma | serbest (eski davranış, ilerlemiş üretimde "deneme verisi" notu) — tarayıcıda doğrulandı (`ekran-demo.txt`) | — (demo sunucusuz) |
 | Üretim silme yetkisi yok | "Üretimi sil" hiç çizilmez | `stk_yetki` 42501 (değişmedi) |
 | SQL Editor / bakım (JWT yok) | — | muaf (12 korumalarıyla aynı; bilinçli elle temizlik). Uygulama isteğinden ulaşılamadığı ölçüldü (P12, aşağıda) |
 
 Teslim izi verilmiş işten önce denetlenir (ikisi birlikteyse ileti "teslim"dir; iş iptal edilse de silinmeyeceği için).
 
-### ÖNERİ (kullanıcı kararı DEĞİL): iptal edilmiş fiş de "teslim geçmişi" sayılsın
+### KARAR (9 Aralık): iptal edilmiş fiş geçmişi tek başına silmeyi engellemez
 
-Durum: **öneri, onaya açık.** Kod bugün bu öneriye göre çalışıyor (katı yorum); kullanıcı kesinleştirene kadar karar olarak
-yazılmaz. Teslimi "Teslimi geri al" ile geri alınmış (fişi iptal edilmiş) ve işi de iptal edilmiş bir üretim: **silinemez** (KR158,
-ölçüm P5).
+Kullanıcı (9 Aralık, aynen): "Üretim kuralı: Geçerli teslimi olan üretim silinmesin. Teslimler “Teslimi geri al” ile geri
+alındıktan ve açık işler “İş vermeyi iptal et” ile kaldırıldıktan sonra üretim silinebilsin. İptal edilmiş fişin geçmişte bulunması
+tek başına silmeyi engellemesin. Ancak silme işlemi teslim fişlerini kendiliğinden iptal ederek bu korumayı aşamasın."
 
-Gerekçe: (1) teknik — `uretim_sil` fişleri silmeden hemen önce kendisi iptal ediyor; tetikleyici iptal edilmiş fişi saymazsa kural bu
-yolda hiç çalışmaz (bu işlemde iptal edilen fiş her iki seçenekte de sayılmalı); (2) önerilen ilke — bir kez teslim alınmış üretimin
-üretim ve denetim izi kalsın; yanlış teslim "Teslimi geri al" ile düzeltilir, üretim kaydı silinmez.
+Önceki öneri (iptal fiş de engellesin) bu kararla KAPANDI ve uygulanmayacak.
 
-Kullanıcının 9 Aralık mesajındaki görüşü (aynen): "Önerim: teslim geçmişi olan üretim, teslim sonradan geri alınmış olsa da
-silinmesin. Yanlış işlem geri alınabilsin, üretim ve denetim izi kalsın." — Bu görüş katı yorumla örtüşüyor; kullanıcı aynı mesajda
-öneriyi "koru, kullanıcı tarafından onaylanmış karar diye yazma" dediği için burada **öneri** olarak duruyor.
+**KOD BU KARARDAN FARKLI (değiştirilmedi — kullanıcı "yeni özellik başlatma" dedi; ayrı onayla düzeltilecek):**
 
-Gevşek seçenek (uygulanmadı): yalnız **bu işlemde** iptal edilenleri saymak (`iptal_zamani = now()`); o zaman teslimi önceden geri
-alınmış, işi iptal edilmiş üretim silinebilir.
+| Katman | Karar | Bugünkü kod (baş `ff81d8b`) | Durum |
+|---|---|---|---|
+| Sunucu 199 `uretim_hareketli_silme_koru` | önceden iptal edilmiş fiş / hareket tek başına engellemez | iptal edilmiş fiş / stok / cari hareketini de sayar → **KR158** | **FARKLI** |
+| Sunucu 199 | silme işlemi teslim fişini kendisi iptal edip korumayı aşamaz | bu işlemde iptal edilen fişi sayar → `uretim_sil` KR158, fiş iptal edilmez (P3 / P4) | uyumlu |
+| Sunucu 199 | geçerli teslim izi engeller | geçerli fiş / hareket, tamamlanmış adım / atama, stoğa eklendi → KR158 | uyumlu |
+| İstemci `uretimSilmeEngeli` | aynı | yalnız iptal edilmemiş hareketleri okur (`stk_eski_hareketler_g` / `car_eski_hareketler_g` iptali dışlar); "Teslimi geri al" (079-fisgerial) tamamlandı / stoğa eklendi işaretini sıfırlar | koda bakılarak uyumlu; **uçtan uca ölçülmedi** |
 
-Ekranın sınırı: teslimi geri alındıktan sonra iptal fişi ekranda görünmeyebilir; o durumda panel "Evet, Sil" gösterir, sunucu KR158
-ile durdurur ve ileti (fiş numarasıyla) toast'ta görünür. Hiçbir kayıt değişmez.
+Sonuç: bugünkü kodla teslimi geri alınmış ve işi iptal edilmiş üretim ekranda "Evet, Sil" gösterir, 199 kuruluysa sunucu **KR158**
+ile reddeder. Karara uyması için 199'da yalnız önceden iptal edilmiş kayıtların sayılmaması gerekir; bu işlemde iptal edilen
+(`iptal_zamani = now()`) sayılmaya devam etmeli. Uygulanmadı.
+
+**Mevcut sınamalar yeni kuralın doğrulaması DEĞİLDİR:** P5 eski (katı) davranışı ölçüyor (beklenen KR158 — yeni kurala göre
+silinmeli; ayrıca atamalar orada elle silinmişti, gerçek "Teslimi geri al" + "İş vermeyi iptal et" akışı değil). P1–P4 ve P8–P11
+yalnız geçerli teslim / iş / yarış durumlarını ölçer; iki kuralda da aynı sonucu verirler. Birim testi (18/18) iptal edilmiş
+hareketi hiç içermez.
+
+Ekran–sunucu ayrımı (bugünkü kodda): teslimi geri alındıktan sonra iptal fişi ekranda görünmez; panel "Evet, Sil" gösterir, 199
+kuruluysa sunucu KR158 ile durdurur, ileti toast'ta görünür; hiçbir kayıt değişmez.
 
 ## Dosyalar
 
@@ -84,7 +94,7 @@ Sunucu (`test/inceleme/claude-199-sunucu.js`, yerel PostgreSQL, zincir 3369 kopy
 | P2 | s2 verilmiş iş — üç yol | üçü de KR159, hiçbir kayıt değişmedi; 196 ile iş iptal → `uretim_plan_geri_al` siliyor |
 | P3 | s3 kısmi teslim — üç yol | KR158, fiş iptal EDİLMEDİ, hiçbir kayıt değişmedi |
 | P4 | s4 tamamlanmış — üç yol | KR158, hiçbir kayıt değişmedi |
-| P5 | s3 + teslim önceden geri alınmış + atamalar yok | KR158 (iptal fiş izi; yukarıdaki yorum) |
+| P5 | s3 + teslim önceden geri alınmış + atamalar elle silinmiş | KR158 — ESKİ katı davranışın ölçümü; 9 Aralık kararına göre beklenen "silinir" (FARK) |
 | P6 | JWT yok (SQL Editor) | muaf, siliniyor |
 | P7 | uygula + geri al | tetikleyici yok, 199 öncesi davranış |
 | P8 | eşzamanlı, **iş verme önce**: A atama ekliyor (açık işlem), B `uretim_sil` | B bekliyor; A commit → B KR159, iş ve üretim yerinde |
@@ -126,7 +136,10 @@ alınmış (Kesim tamamlandı, stoğa eklendi, 2 stok + 1 cari hareketi); artık
 
 Derlemeler: `atolye-erp-v1.744.433.html` sha256 `e62d3b3619b8dc71a989c84e840e55b189fdec54a639b175577f19606c70289e`;
 `atolye-erp-v1.744.434.html` (370 kodu) sha256 `3eb3a030957341623c4ca113002fdd7f305ab414b6f531ddc00eca2442c17146` — 370'ten farkı yalnız
-sürüm metinleri (`fark-370-434.diff`, 18 satır). Bu dalda tarayıcıyla demo firma yolu ayrıca sınanmadı (kural birim testinde).
+sürüm metinleri (`fark-370-434.diff`, 18 satır). Demo firma yolu tarayıcıda bir kez doğrulandı (`test/inceleme/ekran-uretim-silme-demo.js` → `ekran-demo.txt`, 8/0): aynı tohum
+(1001 teslimli) gerçek firma seçimiyle açılınca panel `teslim` engeli, "Evet, Sil" yok, 1001 kalıyor; `firma:secim = {demo:true}` ile
+açılınca DEMO şeridi, engel yok, "Evet, Sil" + "Deneme verisi" notu, 1001 siliniyor, buluta hiç istek yok. Sınama paketi `src/`'den
+derlenir (test/derle.js + paket-test.js), commit'li 433 HTML'inin kendisi açılmadı.
 
 ## Kurulum sırası (kullanıcı onayıyla; şimdi YAPILMADI)
 
@@ -140,10 +153,12 @@ sürüm metinleri (`fark-370-434.diff`, 18 satır). Bu dalda tarayıcıyla demo 
 
 ## Renk açı dalıyla ilişki ve birleşik aday (BAĞLAYICI)
 
-Renk açı fotoğrafları dalı `claude/renk-aci-foto`: güncel baş `1054b0d`, **aday 1.744.417 / geri dönüş 1.744.418**, taslak PR
-https://github.com/mtalay61-coder/atolye/pull/421. Uygulama ve yerel sınama turu bitti; **OKUMA ERİŞİMİ kararı AÇIK** (açı
-fotoğraflarını hangi hesapların okuyabileceği; renk dalındaki `test/inceleme/renk-aci-417/OKUMA-ERISIMI-ONERI.md` öneri B'yi
-anlatıyor — listede ve pasif olmayan hesap — kullanıcı henüz seçmedi). O dalda da kurulum / yayın yok.
+Renk açı fotoğrafları dalı `claude/renk-aci-foto`: güncel baş `46f8bd4` (kod `1054b0d`'dekiyle aynı; üstüne yalnız karar belgesi),
+**aday 1.744.417 / geri dönüş 1.744.418**, taslak PR https://github.com/mtalay61-coder/atolye/pull/421. Okuma erişimi 9 Aralık'ta
+karara bağlandı: "Normal ana fotoğrafla aynı okuma/görünürlük kuralını kullansın; bu karar yazma ve silme yetkilerini
+genişletmesin." O dalın SQL'i okumada zaten ana fotoğrafla aynı (`giris_yapmis_hersey`); fark: ana fotoğraf herkese açık vitrinde
+var, açı fotoğrafı yok (değiştirilmedi, ayrı karar). Karşılaştırma o dalda `test/inceleme/renk-aci-417/OKUMA-ERISIMI-ONERI.md`.
+O dalda da kurulum / yayın yok.
 
 İki dal da main `3d63b45`'ten (main'de `surum.json` → 1.744.370, #420 birleşmesi; sitedeki dosya bu turda ayrıca doğrulanmadı) ve
 birbirinden BAĞIMSIZ: 433 renk kodunu, 417 silme korumasını içermez. Bu yüzden:

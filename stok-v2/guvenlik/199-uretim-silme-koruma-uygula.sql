@@ -8,16 +8,16 @@
 --
 -- KURAL (kullanıcının seçtiği: "Hiç iş verilmemişse"): gerçek firmada bir üretim YALNIZ hiç iş verilmemişse ve hiç fişi/hareketi yoksa
 -- silinir — Yönetici dahil, hangi yoldan gelirse gelsin (uretim_sil, uretim_plan_geri_al, eski istemcinin REST DELETE'i).
---   KR158 — teslim / fiş geçmişi: bu üretime bağlı stok fişi, stok hareketi ya da cari hareketi VAR (iptal edilmiş olsa da — ÖNERİ, aşağıda), ya da
+--   KR158 — teslim / fiş geçmişi: bu üretime bağlı stok fişi, stok hareketi ya da cari hareketi VAR (bugün iptal edilmiş olsa da — KARARLA FARKLI, aşağıda), ya da
 --           bir adım / atama tamamlanmış, ya da mamul stoğa eklenmiş. Yapılmış üretim silinmez; teslim yanlışsa "Teslimi geri al"
 --           (onaylı, fiş iptal yetkisiyle) ile düzeltilir, üretim kaydı kalır.
 --   KR159 — verilmiş iş: teslim yok ama bir adım personele verilmiş (uretim_atamalari satırı, ya da eski JSON'da verildiMi / atama).
 --           Önce "İş vermeyi iptal et" (196 is_verme_iptal) ile iş geri alınır; sonra üretim silinebilir.
--- İPTAL EDİLMİŞ FİŞ NEDEN SAYILIYOR (ÖNERİ — kullanıcı kararı DEĞİL, onaya açık): `uretim_sil` silmeden hemen önce fişleri kendisi
--- iptal ediyor; tetikleyici o anda "bu işlemde iptal" ile "önceden geri alınmış" fişi ayıramazsa kural bu yolda hiç çalışmaz. Bu
--- yüzden bu işlemde iptal edilen fiş (`iptal_zamani = now()`) da, önceden iptal edilmiş fiş de sayılır: teslimi sonradan geri alınmış
--- üretim de silinmez (öneri: bir kez üretilmiş, üretim ve denetim izi kalsın). Gevşek seçenek — önceden iptal edilmişleri saymamak —
--- 199-URETIM-SILME-KORUMA.md'de yazılı; kullanıcı kesinleştirene kadar bu satırlar ÖNERİ olarak kalır.
+-- !! KURULMADAN ÖNCE DÜZELTİLMELİ — KULLANICI KARARIYLA FARK (9 Aralık): "İptal edilmiş fişin geçmişte bulunması tek başına silmeyi
+-- engellemesin. Ancak silme işlemi teslim fişlerini kendiliğinden iptal ederek bu korumayı aşamasın." Bu dosya bugün ÖNCEDEN iptal
+-- edilmiş fiş / stok / cari hareketini de sayıyor (KR158) — karar bunu istemiyor. Doğrusu: yalnız geçerli kayıtlar + BU işlemde iptal
+-- edilenler (`iptal_zamani = now()`; `uretim_sil` fişleri silmeden hemen önce kendisi iptal ettiği için bunlar sayılmalı).
+-- Ayrıntı ve fark tablosu: 199-URETIM-SILME-KORUMA.md "KARAR (9 Aralık)". Düzeltme ayrı onayla yapılacak.
 --
 -- DENEME VERİSİ: demo firma sunucusuzdur (yerel veritabanı); bu tetikleyici ona hiç dokunmaz. İstemci demo'da silmeye izin verir.
 -- SQL Editor / bakım oturumu (jwt yok) MUAFTIR — mevcut 12 korumalarıyla aynı; gerektiğinde bilerek, elle temizlik yapılabilsin.
