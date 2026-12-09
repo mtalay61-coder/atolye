@@ -5,6 +5,10 @@ kuralı) ve **1.744.434 = geri dönüş** (370 kodu) AYRILDI; 432'ye kadar olan 
 değişmedi. Dal main `3d63b45`'ten, renk açı dalından (417/418, PR #421) BAĞIMSIZ: hangisi ikinci birleşecekse öbürünün üzerine taşınıp
 yeni numarayla YENİDEN derlenmeli (433 renk kodunu içermez — 417'den sonra 433'ü yayınlamak açı fotoğraflarını geri alır). Sunucu
 paketi 199 (KR158 / KR159) ayrı onayla; kurulum sırası ve geri dönüş `199-URETIM-SILME-KORUMA.md`. Hiçbiri etkinleştirilmedi.
+BAĞLAYICI: iki daldan ikinci birleşen, ilkinin main'deki hâli üzerine taşınıp **iki özelliği içeren YENİ aday** ve **YENİ geri dönüş**
+ile yeniden derlenir ve sınanır; 417 / 418 / 433 / 434 o durumda yayınlanmaz, yeni numaralar o gün burada ayrılır. Renk dalı (baş
+`1054b0d`, PR #421 taslak) için OKUMA ERİŞİMİ kararı AÇIK. Not: main `3d63b45` = #420 birleşmesi, main'de `surum.json` → 1.744.370
+(aşağıdaki "370 etkinleştirme onayı bekliyor" satırı o birleşmeden önce yazılmıştı; sitedeki dosya bu turda ayrıca doğrulanmadı).
 
 Durum (9 Aralık, son — #419 main'de, 370 etkinleştirme onayı bekliyor): Yayında istemci **1.744.356** (`surum.json` 356). #419
 (stok kartında tedarikçi kodu; aday 1.744.370 / geri dönüş 1.744.371 = 356 kodu) kullanıcı onayıyla YALNIZ baş `d25958c` ile birleşme

@@ -8,23 +8,26 @@
 --
 -- KURAL (kullanıcının seçtiği: "Hiç iş verilmemişse"): gerçek firmada bir üretim YALNIZ hiç iş verilmemişse ve hiç fişi/hareketi yoksa
 -- silinir — Yönetici dahil, hangi yoldan gelirse gelsin (uretim_sil, uretim_plan_geri_al, eski istemcinin REST DELETE'i).
---   KR158 — teslim / fiş geçmişi: bu üretime bağlı stok fişi, stok hareketi ya da cari hareketi VAR (İPTAL EDİLMİŞ OLSA DA), ya da
+--   KR158 — teslim / fiş geçmişi: bu üretime bağlı stok fişi, stok hareketi ya da cari hareketi VAR (iptal edilmiş olsa da — ÖNERİ, aşağıda), ya da
 --           bir adım / atama tamamlanmış, ya da mamul stoğa eklenmiş. Yapılmış üretim silinmez; teslim yanlışsa "Teslimi geri al"
 --           (onaylı, fiş iptal yetkisiyle) ile düzeltilir, üretim kaydı kalır.
 --   KR159 — verilmiş iş: teslim yok ama bir adım personele verilmiş (uretim_atamalari satırı, ya da eski JSON'da verildiMi / atama).
 --           Önce "İş vermeyi iptal et" (196 is_verme_iptal) ile iş geri alınır; sonra üretim silinebilir.
--- İPTAL EDİLMİŞ FİŞ NEDEN SAYILIYOR: `uretim_sil` silmeden hemen önce fişleri kendisi iptal ediyor; tetikleyici o anda "iptal" ile
--- "önceden geri alınmış" fişi ayıramazsa kural bu yolda hiç çalışmaz. Ayrıca kullanıcı kuralı "teslimi olan üretim asla silinmez":
--- teslimi sonradan geri alınmış üretim de bir kez üretilmiştir, kaydı ve fiş izi kalır. (Daha gevşek seçenek — yalnız bu işlemde iptal
--- edilenleri saymak, `iptal_zamani = now()` — ayrı karar olarak 199-URETIM-SILME-KORUMA.md'de yazılı; uygulanmadı.)
+-- İPTAL EDİLMİŞ FİŞ NEDEN SAYILIYOR (ÖNERİ — kullanıcı kararı DEĞİL, onaya açık): `uretim_sil` silmeden hemen önce fişleri kendisi
+-- iptal ediyor; tetikleyici o anda "bu işlemde iptal" ile "önceden geri alınmış" fişi ayıramazsa kural bu yolda hiç çalışmaz. Bu
+-- yüzden bu işlemde iptal edilen fiş (`iptal_zamani = now()`) da, önceden iptal edilmiş fiş de sayılır: teslimi sonradan geri alınmış
+-- üretim de silinmez (öneri: bir kez üretilmiş, üretim ve denetim izi kalsın). Gevşek seçenek — önceden iptal edilmişleri saymamak —
+-- 199-URETIM-SILME-KORUMA.md'de yazılı; kullanıcı kesinleştirene kadar bu satırlar ÖNERİ olarak kalır.
 --
 -- DENEME VERİSİ: demo firma sunucusuzdur (yerel veritabanı); bu tetikleyici ona hiç dokunmaz. İstemci demo'da silmeye izin verir.
 -- SQL Editor / bakım oturumu (jwt yok) MUAFTIR — mevcut 12 korumalarıyla aynı; gerektiğinde bilerek, elle temizlik yapılabilsin.
 -- Çöpten geri yükleme, düzenleme, teslim, iş verme / iptal, fiş işlemleri ETKİLENMEZ (yalnız DELETE).
 --
--- EŞZAMANLILIK: silme ile başka cihazdan iş verme aynı anda gelirse — atama ekleme üretim satırına anahtar kilidi (FK) alır, silme
--- satır kilidi bekler; önce atama işlenirse silme onu görür (READ COMMITTED: tetikleyicinin her sorgusu yeni anlık görüntü) ve KR159;
--- önce silme işlenirse atama FK ile düşer. Fiş yazımı `uretim_silme_koru`'nun danışma kilidiyle zaten sıralı.
+-- EŞZAMANLILIK (claude-199-sunucu.js P8–P11, yerel PG ölçümü):
+--   iş verme önce (açık işlem) → silme bekler → KR159 (P8)
+--   silme önce (açık işlem) → iş verme (alt_yaz) bekler → FK 23503 ile düşer, sahipsiz atama kalmaz (P9)
+--   silme önce (açık işlem) → teslim (fis_kes) bekler → uretim_bag_koru KR010, fiş / stok / cari hareketi kalmaz (P10)
+--   teslim önce (açık işlem) → silme bekler → uretim_sil / uretim_plan_geri_al KR010, REST DELETE KR158; teslim yerinde (P11)
 --
 -- ÖNKOŞUL: 12 (uretim_silme_koru) kurulu. Yoksa hiçbir şey değiştirmeden durur.
 -- GERİ AL: 199-uretim-silme-koruma-geri-al.sql (yalnız bu tetikleyiciyi ve işlevi kaldırır).

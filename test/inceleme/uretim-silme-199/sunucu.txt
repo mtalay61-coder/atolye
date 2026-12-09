@@ -54,5 +54,52 @@
   B silme A'nın işlemi açıkken bekliyor: true
   B: RET KR159: KR159: Bu üretimde personele verilmiş iş var (Üretim) — önce "İş vermeyi iptal et" ile işi geri alın, sonra silin. Hiçbir kayıt değişmedi · sonra: üretim 1 · atama 1 · fiş geçerli/iptal 0/0 · stok hrk 0 · cari hrk 0 · yan etki 97fde37d
   ✓ eşzamanlı iş verme önce işlendi → silme KR159, iş ve üretim yerinde
+== P9
+  uretim_sil (açık) → iş verme bekledi: true · silme: TAMAM {"iptal":null,"fisler":[],"silindi":true} · iş verme: RET 23503: insert or update on table "uretim_atamalari" violates foreign key constraint "uretim_atamalari_uretim_id_fkey"
+  sonra: üretim 0 · atama 0 · fiş geçerli/iptal 0/0 · stok hrk 0 · cari hrk 0 · yan etki e0c2f19e · sahipsiz {"atama":0,"fis":0,"stk":0,"car":0}
+  ✓ uretim_sil önce → sonraki iş verme bekledi ve reddedildi (23503); sahipsiz atama yok
+  REST DELETE (açık) → iş verme bekledi: true · silme: TAMAM 1 · iş verme: RET 23503: insert or update on table "uretim_atamalari" violates foreign key constraint "uretim_atamalari_uretim_id_fkey"
+  sonra: üretim 0 · atama 0 · fiş geçerli/iptal 0/0 · stok hrk 0 · cari hrk 0 · yan etki e0c2f19e · sahipsiz {"atama":0,"fis":0,"stk":0,"car":0}
+  ✓ REST DELETE önce → sonraki iş verme bekledi ve reddedildi (23503); sahipsiz atama yok
+== P10
+  uretim_sil (açık) → teslim bekledi: true · silme: TAMAM {"iptal":null,"fisler":[],"silindi":true} · teslim: RET KR010: KR010: Üretim silinmiş (uretim-mxdozfcf-pxzk) — bu üretime hareket yazılamaz; sayfayı yenileyin
+  sonra: üretim 0 · atama 0 · fiş geçerli/iptal 0/0 · stok hrk 0 · cari hrk 0 · yan etki e0c2f19e · sahipsiz {"atama":0,"fis":0,"stk":0,"car":0}
+  ✓ uretim_sil önce → sonraki teslim bekledi ve reddedildi (KR010); sahipsiz fiş / stok / cari hareketi yok
+  REST DELETE (açık) → teslim bekledi: true · silme: TAMAM 1 · teslim: RET KR010: KR010: Üretim silinmiş (uretim-mxdozfcf-pxzk) — bu üretime hareket yazılamaz; sayfayı yenileyin
+  sonra: üretim 0 · atama 0 · fiş geçerli/iptal 0/0 · stok hrk 0 · cari hrk 0 · yan etki e0c2f19e · sahipsiz {"atama":0,"fis":0,"stk":0,"car":0}
+  ✓ REST DELETE önce → sonraki teslim bekledi ve reddedildi (KR010); sahipsiz fiş / stok / cari hareketi yok
+== P11
+  teslim (açık) → uretim_sil bekledi: true · teslim: TAMAM {"fisNo":"ÜRT-261209001","kalemler":[],"zatenVar":false,"bagliFisNo":null,"karsilananDuzeltme":[]} · silme: RET KR010: KR010: Silme sırasında üretime yeni fiş yazıldı (ÜRT-261209001) — sayfayı yenileyip yeniden deneyin; hiçbir kayıt değişmedi
+  sonra: üretim 1 · atama 0 · fiş geçerli/iptal 1/0 · stok hrk 2 · cari hrk 1 · yan etki 44cdb9ea · sahipsiz {"atama":0,"fis":0,"stk":0,"car":0}
+  ✓ teslim önce → uretim_sil bekledi ve reddedildi (KR010); teslim fişi ve üretim yerinde
+  teslim (açık) → REST DELETE bekledi: true · teslim: TAMAM {"fisNo":"ÜRT-261209001","kalemler":[],"zatenVar":false,"bagliFisNo":null,"karsilananDuzeltme":[]} · silme: RET KR158: KR158: Bu üretim yapılmış (fiş ÜRT-261209001 · 2 stok hareketi · 1 cari hareketi) — teslim / fiş geçmişi olan üretim silinemez; teslim yanlışsa "Teslimi geri al" ile düzeltin. Hiçbir kayıt değişmedi
+  sonra: üretim 1 · atama 0 · fiş geçerli/iptal 1/0 · stok hrk 2 · cari hrk 1 · yan etki 44cdb9ea · sahipsiz {"atama":0,"fis":0,"stk":0,"car":0}
+  ✓ teslim önce → REST DELETE bekledi ve reddedildi (KR158); teslim fişi ve üretim yerinde
+  teslim (açık) → uretim_plan_geri_al bekledi: true · silme: RET KR010: KR010: Silme sırasında üretime yeni fiş yazıldı (ÜRT-261209001) — sayfayı yenileyip yeniden deneyin; hiçbir kayıt değişmedi · sonra: üretim 1 · atama 0 · fiş geçerli/iptal 1/0 · stok hrk 2 · cari hrk 1 · yan etki dcd8295d
+  ✓ teslim önce → uretim_plan_geri_al bekledi ve reddedildi (KR010); teslim fişi ve üretim yerinde
+== P12
+  önce: üretim 1 · atama 2 · fiş geçerli/iptal 2/0 · stok hrk 3 · cari hrk 2 · yan etki a3d4ef56
+  authenticated rolü, Yönetici claims · uretim_sil: RET KR158: KR158: Bu üretim yapılmış (fiş ÜRT-261207001, ÜRT-261207002 · 3 stok hareketi · 2 cari hareketi · 2 teslim alınmış atama · tamamlanmış adım: Üretim · mamul stoğa eklendi) — teslim / fiş geçmişi olan üretim silinemez; teslim yanlışsa "Teslimi geri al" ile düzeltin. Hiçbir kayıt değişmedi
+  ✓ authenticated rolü, Yönetici claims · uretim_sil → silinmedi (KR158)
+  authenticated rolü, Yönetici claims · REST DELETE: RET KR158: KR158: Bu üretim yapılmış (fiş ÜRT-261207001, ÜRT-261207002 · 3 stok hareketi · 2 cari hareketi · 2 teslim alınmış atama · tamamlanmış adım: Üretim · mamul stoğa eklendi) — teslim / fiş geçmişi olan üretim silinemez; teslim yanlışsa "Teslimi geri al" ile düzeltin. Hiçbir kayıt değişmedi
+  ✓ authenticated rolü, Yönetici claims · REST DELETE → silinmedi (KR158)
+  authenticated rolü, e-postasız claims {role} · uretim_sil: RET 42501: Bu işlem için yetkiniz yok: üretim kaydı silme (gereken: üretim modüllerinden birinde silme)
+  ✓ authenticated rolü, e-postasız claims {role} · uretim_sil → silinmedi (42501)
+  authenticated rolü, e-postasız claims {role} · REST DELETE: RET 42501: Bu işlem için yetkiniz yok: hesap ERP kullanıcı listesinde değil ya da hiçbir modülde yazma yetkisi yok (tablo uretim, DELETE). Hiçbir şey değişmedi.
+  ✓ authenticated rolü, e-postasız claims {role} · REST DELETE → silinmedi (42501)
+  authenticated rolü, boş nesne claims {} · uretim_sil: RET 42501: Bu işlem için yetkiniz yok: üretim kaydı silme (gereken: üretim modüllerinden birinde silme)
+  ✓ authenticated rolü, boş nesne claims {} · uretim_sil → silinmedi (42501)
+  authenticated rolü, boş nesne claims {} · REST DELETE: RET KR158: KR158: Bu üretim yapılmış (fiş ÜRT-261207001, ÜRT-261207002 · 3 stok hareketi · 2 cari hareketi · 2 teslim alınmış atama · tamamlanmış adım: Üretim · mamul stoğa eklendi) — teslim / fiş geçmişi olan üretim silinemez; teslim yanlışsa "Teslimi geri al" ile düzeltin. Hiçbir kayıt değişmedi
+  ✓ authenticated rolü, boş nesne claims {} · REST DELETE → silinmedi (KR158)
+  anon rolü, anon claims · uretim_sil: RET 42501: permission denied for function uretim_sil
+  ✓ anon rolü, anon claims · uretim_sil → silinmedi (42501)
+  anon rolü, anon claims · REST DELETE: RET 42501: permission denied for table uretim
+  ✓ anon rolü, anon claims · REST DELETE → silinmedi (42501)
+  anon rolü, claims HİÇ YOK · uretim_sil: RET 42501: permission denied for function uretim_sil
+  ✓ anon rolü, claims HİÇ YOK · uretim_sil → silinmedi (42501)
+  anon rolü, claims HİÇ YOK · REST DELETE: RET 42501: permission denied for table uretim
+  ✓ anon rolü, claims HİÇ YOK · REST DELETE → silinmedi (42501)
+  request.* ayarını değiştiren, uygulamanın çağırabildiği işlev: yok
+  ✓ uygulamanın çağırabildiği hiçbir işlev JWT ayarını boşaltamıyor
 
-SONUÇ: 19 geçti, 0 kaldı
+SONUÇ: 37 geçti, 0 kaldı

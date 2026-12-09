@@ -6,6 +6,8 @@
 //   s4 — üretim tamamlandı, mamul stoğa eklendi            → KR158
 // Üç silme yolu ölçülür: uretim_sil (12), uretim_plan_geri_al (174, istemcinin bugünkü yolu), doğrudan REST DELETE (eski istemci).
 // Oturum: Yönetici JWT'si (ali@atolye.local, rolü her yetkiyi geçer) — kural "Yönetici dahil" olduğu için en güçlü hesapla sınanır.
+// Eşzamanlılık dört sırada (P8–P11): iş verme önce / silme önce × iş verme (alt_yaz) / teslim (fis_kes); "sahipsiz" ölçümü bütün
+// veritabanında var olmayan üretime bağlı atama / fiş / stok / cari hareketi sayar. P12: JWT muafiyeti uygulamanın rolleriyle aşılamıyor.
 // Ret senaryolarında ölçümün TAMAMI (üretim, atamalar, fiş/hareket iptal durumu, öteki tablolar) değişmemeli.
 // Kullanım: KOPRU_PG=<pg modülü> node test/inceleme/claude-199-sunucu.js [SENARYO,...]   (ZINCIR_ONCEKI=zincir_3369 öntanımlı)
 "use strict";
@@ -83,6 +85,55 @@ async function ucYolRet(ad, c, kod) {
   }
 }
 
+
+// AÇIK İŞLEM: oturum kurulur, SQL çalışır, COMMIT EDİLMEZ (yarış sınaması için). Hata olursa işlem geri alınır.
+async function acik(c, sql, deg, claims = { email: YONETICI, role: "authenticated" }, rol = null) {
+  await c.query("begin");
+  if (rol) await c.query(`set local role ${rol}`);
+  await c.query("select set_config('request.jwt.claims', $1, true), set_config('request.headers', $2, true)",
+    [claims === null ? "" : JSON.stringify(claims), JSON.stringify({ "x-atolye-surum": "9.999.999" })]);
+  try { const r = await q(c, sql, deg); return { ok: true, r: r[0] ? Object.values(r[0])[0] : null }; }
+  catch (e) { await c.query("rollback"); return { ok: false, kod: e.code, ileti: e.message }; }
+}
+const SIL_SQL = {
+  uretim_sil: ["select public.uretim_sil($1::jsonb) r", () => [JSON.stringify({ id: EMIR, sebep: "199 yarış" })]],
+  "REST DELETE": ["with d as (delete from public.uretim where id = $1 returning id) select count(*)::int n from d", () => [EMIR]],
+};
+// İş verme: istemcinin yolu alt_yaz (uretim_atamalari satırı; önce üretim satırına KEY SHARE alır).
+const IS_VER_SQL = "select public.alt_yaz($1::jsonb) r";
+const isVerYuk = (id) => [JSON.stringify({ uretim_atamalari: { satirlar: [{ id, uretim_id: EMIR, proses: "Üretim", personel_id: "zc-usta", miktar: 3, verildi_mi: true, tamamlandi_mi: false }] } })];
+// Teslim: istemcinin yolu fis_kes — s3'teki gerçek teslim fişinin (ÜRT-261207001) satırlarıyla aynı yük (tüketim, mamul girişi, işçilik).
+const teslimYuk = (ek) => [JSON.stringify({ istek: `ist-teslim-${ek}`, fis: { aile: "stok", onek: "ÜRT", tur: "Üretim", kaynak: "Üretim", uretimId: EMIR, cariId: "zc-usta", tutar: 20,
+    ek: { proses: "Üretim", uretimFisAdi: "10001-Üretim", receteTuketimi: true } },
+  stok: { satirlar: [
+    { id: `hrk-${ek}-t`, urunId: "zc-deri", renkId: "r-siyah", miktar: -3, kaynak: "Üretim", uretimId: EMIR,
+      ek: { receteMiktar: 0.5, receteProses: "Üretim", receteUrunId: "inc-bot", uretimFisAdi: "10001-Üretim", receteSatirId: "rs-zc-1" } },
+    { id: `hrk-${ek}-g`, urunId: "inc-bot", renkId: "k-1054", olcuId: "b-40", miktar: 4, kaynak: "Üretim", uretimId: EMIR, ek: { uretimFisAdi: "10001-Üretim-Giriş" } }] },
+  cari: { satirlar: [{ id: `hrk-${ek}-c`, cari_id: "zc-usta", yon: "Alacak", tutar: 20, tarih: "2026-12-07", defter: "Genel", uretim_id: EMIR,
+    aciklama: "işçilik", ek: { islemTipi: "İşçilik", uretimFisAdi: "10001-Üretim-İşçilik" } }] } })];
+const TESLIM_SQL = "select public.fis_kes($1::jsonb) r";
+// SAHİPSİZ KAYIT: var olmayan üretime bağlı atama / fiş / stok / cari hareketi (bütün veritabanında, yalnız bu emir değil).
+const SAHIPSIZ_SQL = `select
+  (select count(*)::int from public.uretim_atamalari a where not exists (select 1 from public.uretim u where u.id = a.uretim_id)) atama,
+  (select count(*)::int from public.stk_fis f where f.uretim_id is not null and not f.iptal and not exists (select 1 from public.uretim u where u.id = f.uretim_id)) fis,
+  (select count(*)::int from public.stk_hareket h where h.uretim_id is not null and not h.iptal and not exists (select 1 from public.uretim u where u.id = h.uretim_id)) stk,
+  (select count(*)::int from public.car_hareket h where h.uretim_id is not null and not h.iptal and not exists (select 1 from public.uretim u where u.id = h.uretim_id)) car`;
+const sahipsiz = async (c) => (await q(c, SAHIPSIZ_SQL))[0];
+// COMMIT ertelenmiş denetimleri de çalıştırır (ör. KR150, fis_satirsiz_denetle); commit'te düşen işlem de "ret" sayılır.
+async function kapat(c, s) { try { await c.query("commit"); return s; } catch (e) { await c.query("rollback").catch(() => {}); return { ok: false, kod: e.code, ileti: `commit: ${e.message}` }; } }
+const bekle = (ms) => new Promise((r) => setTimeout(r, ms));
+// İki bağlantılı yarış: ilk işlem açık (commit edilmemiş) tutulurken ikinci başlatılır; ikincinin beklediği ölçülür, sonra ilk commit edilir.
+async function yaris(db, ilk, ikinci) {
+  const a = await baglan(db); const b = await baglan(db);
+  const s1 = await acik(a, ilk[0], ilk[1]);
+  let bitti = false; const soz = acik(b, ikinci[0], ikinci[1]).then(async (s) => { bitti = true; return s.ok ? kapat(b, s) : s; });
+  await bekle(800); const bekliyor = !bitti;
+  const s1k = s1.ok ? await kapat(a, s1) : s1;
+  const s2 = await soz; const son = await olc(a); const yetim = await sahipsiz(a);
+  await a.end(); await b.end();
+  return { s1: s1k, s2, bekliyor, son, yetim };
+}
+
 const SENARYO = {
   // ÖNCE (199 kurulu değil) — bugünkü davranışın kanıtı: Yönetici tamamlanmış üretimi tek çağrıyla siler, fişler iptal edilir.
   ONCE: async () => {
@@ -154,6 +205,81 @@ const SENARYO = {
     const s = await bSoz; const son = await olc(a); yaz(`  B: ${sonucMetni(s)} · sonra: ${kisa(son)}`);
     denetle("P8", bekliyor && !s.ok && s.kod === "KR159" && son.uretim === 1 && son.atama === 1, "eşzamanlı iş verme önce işlendi → silme KR159, iş ve üretim yerinde");
     await a.end(); await b.end(); },
+  // TERS SIRA — SİLME ÖNCE, İŞ VERME SONRA: B silmeyi açık tutar, A iş verir (alt_yaz) → A bekler; B commit → A reddedilir, sahipsiz atama kalmaz.
+  P9: async () => {
+    for (const yol of Object.keys(SIL_SQL)) {
+      const db = kopya(`p9_${yol.split(" ")[0].toLowerCase()}`, "s1");
+      const [sql, deg] = SIL_SQL[yol];
+      const r = await yaris(db, [sql, deg()], [IS_VER_SQL, isVerYuk("atama-p9")]);
+      yaz(`  ${yol} (açık) → iş verme bekledi: ${r.bekliyor} · silme: ${sonucMetni(r.s1)} · iş verme: ${sonucMetni(r.s2)}`);
+      yaz(`  sonra: ${kisa(r.son)} · sahipsiz ${JSON.stringify(r.yetim)}`);
+      denetle("P9", r.s1.ok && r.bekliyor && !r.s2.ok && r.son.uretim === 0 && r.son.atama === 0 && ayni(r.yetim, { atama: 0, fis: 0, stk: 0, car: 0 }),
+        `${yol} önce → sonraki iş verme bekledi ve reddedildi (${r.s2.kod}); sahipsiz atama yok`);
+    }
+  },
+  // TESLİM–SİLME YARIŞI, SİLME ÖNCE: B silmeyi açık tutar, A teslim fişi keser (fis_kes) → A bekler; B commit → A reddedilir, fiş/hareket kalmaz.
+  P10: async () => {
+    for (const yol of Object.keys(SIL_SQL)) {
+      const db = kopya(`p10_${yol.split(" ")[0].toLowerCase()}`, "s1");
+      const [sql, deg] = SIL_SQL[yol];
+      const r = await yaris(db, [sql, deg()], [TESLIM_SQL, teslimYuk("p10")]);
+      yaz(`  ${yol} (açık) → teslim bekledi: ${r.bekliyor} · silme: ${sonucMetni(r.s1)} · teslim: ${sonucMetni(r.s2)}`);
+      yaz(`  sonra: ${kisa(r.son)} · sahipsiz ${JSON.stringify(r.yetim)}`);
+      denetle("P10", r.s1.ok && r.bekliyor && !r.s2.ok && r.son.uretim === 0 && r.son.fis_gecerli === 0 && r.son.stk_gecerli === 0 && r.son.car_gecerli === 0
+        && ayni(r.yetim, { atama: 0, fis: 0, stk: 0, car: 0 }), `${yol} önce → sonraki teslim bekledi ve reddedildi (${r.s2.kod}); sahipsiz fiş / stok / cari hareketi yok`);
+    }
+  },
+  // TESLİM–SİLME YARIŞI, TESLİM ÖNCE: A teslim fişini açık tutar, B siler → B bekler; A commit → B reddedilir, teslim ve üretim yerinde.
+  P11: async () => {
+    for (const yol of Object.keys(SIL_SQL)) {
+      const db = kopya(`p11_${yol.split(" ")[0].toLowerCase()}`, "s1");
+      const [sql, deg] = SIL_SQL[yol];
+      const r = await yaris(db, [TESLIM_SQL, teslimYuk("p11")], [sql, deg()]);
+      yaz(`  teslim (açık) → ${yol} bekledi: ${r.bekliyor} · teslim: ${sonucMetni(r.s1)} · silme: ${sonucMetni(r.s2)}`);
+      yaz(`  sonra: ${kisa(r.son)} · sahipsiz ${JSON.stringify(r.yetim)}`);
+      denetle("P11", r.s1.ok && r.bekliyor && !r.s2.ok && ["KR158", "KR010"].includes(r.s2.kod) && r.son.uretim === 1 && r.son.fis_gecerli === 1 && r.son.stk_gecerli === 2
+        && r.son.car_gecerli === 1, `teslim önce → ${yol} bekledi ve reddedildi (${r.s2.kod}); teslim fişi ve üretim yerinde`);
+    }
+    // uretim_plan_geri_al (istemcinin bugünkü silme yolu) da aynı sırayla
+    const db = kopya("p11_plan", "s1"); const a = await baglan(db); const b = await baglan(db);
+    const s1 = await acik(a, TESLIM_SQL, teslimYuk("p11p"));
+    let bitti = false; const soz = planGeriAl(b, "ist-p11-plan").then((s) => { bitti = true; return s; });
+    await bekle(800); const bekliyor = !bitti; const s1k = s1.ok ? await kapat(a, s1) : s1; const s2 = await soz; const son = await olc(a);
+    yaz(`  teslim (açık) → uretim_plan_geri_al bekledi: ${bekliyor} · silme: ${sonucMetni(s2)} · sonra: ${kisa(son)}`);
+    denetle("P11", s1k.ok && bekliyor && !s2.ok && ["KR158", "KR010"].includes(s2.kod) && son.uretim === 1 && son.fis_gecerli === 1,
+      `teslim önce → uretim_plan_geri_al bekledi ve reddedildi (${s2.kod}); teslim fişi ve üretim yerinde`);
+    await a.end(); await b.end();
+  },
+  // JWT MUAFİYETİ: muafiyet yalnız request.jwt.claims BOŞKEN geçerli. PostgREST her istekte bu değeri doğrulanmış belirteçten kurar
+  // (anon anahtarı da bir JWT'dir, rol taşır) — yani uygulama isteğinde claims boş olamaz. Burada uygulamanın ulaşabileceği durumlar
+  // gerçek veritabanı rolleriyle (SET LOCAL ROLE) ölçülür: e-postasız / rolsüz / anon claims muaf DEĞİL; anon rolü silemez.
+  P12: async () => {
+    const db = kopya("p12", "s4"); const c = await baglan(db);
+    const once = await olc(c); yaz(`  önce: ${kisa(once)}`);
+    const durumlar = [
+      ["authenticated rolü, Yönetici claims", { email: YONETICI, role: "authenticated" }, "authenticated"],
+      ["authenticated rolü, e-postasız claims {role}", { role: "authenticated" }, "authenticated"],
+      ["authenticated rolü, boş nesne claims {}", {}, "authenticated"],
+      ["anon rolü, anon claims", { role: "anon" }, "anon"],
+      ["anon rolü, claims HİÇ YOK", null, "anon"],
+    ];
+    for (const [ad, claims, rol] of durumlar) {
+      for (const yol of Object.keys(SIL_SQL)) {
+        const [sql, deg] = SIL_SQL[yol];
+        const s = await acik(c, sql, deg(), claims, rol); if (s.ok) await c.query("rollback");
+        const degismedi = ayni(once, await olc(c));
+        const reddedildi = !s.ok || (yol === "REST DELETE" && s.r === 0);
+        yaz(`  ${ad} · ${yol}: ${sonucMetni(s)}`);
+        denetle("P12", reddedildi && degismedi, `${ad} · ${yol} → silinmedi${s.ok ? " (0 satır)" : ` (${s.kod})`}`);
+      }
+    }
+    // Uygulamanın çağırabildiği işlevlerden hiçbiri request.* ayarlarını değiştirmiyor; dinamik SQL yalnız sabit tablo listesi + %I/%L ile.
+    const g = await q(c, `select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+      where n.nspname = 'public' and p.prosrc ~* 'set_config\\s*\\(\\s*''request\\.'
+        and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))`);
+    yaz(`  request.* ayarını değiştiren, uygulamanın çağırabildiği işlev: ${g.length ? g.map((x) => x.proname).join(", ") : "yok"}`);
+    denetle("P12", g.length === 0, "uygulamanın çağırabildiği hiçbir işlev JWT ayarını boşaltamıyor");
+    await c.end(); },
 };
 
 (async () => {
