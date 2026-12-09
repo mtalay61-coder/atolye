@@ -1,6 +1,15 @@
 # 167 — Yayın sırası, aday ve geri dönüş numaraları (4 Aralık; yirmi yedinci düzen 9 Aralık)
 
-Durum (9 Aralık, son — 356 yayında): Yayında istemci **1.744.356**. Etkinleştirme PR #418 (baş `2afa445`) kullanıcı onayıyla
+Durum (9 Aralık, son — #419 main'de, 370 etkinleştirme onayı bekliyor): Yayında istemci **1.744.356** (`surum.json` 356). #419
+(stok kartında tedarikçi kodu; aday 1.744.370 / geri dönüş 1.744.371 = 356 kodu) kullanıcı onayıyla YALNIZ baş `d25958c` ile birleşme
+commit'iyle alındı → main `7b6cbc5`. Pages dağıtımı başarılı. Sitede SALT OKUR doğrulandı: 370 `cdfcf06244a90e6f494b8abbbb3390771075a9a4f872dd55ab50dfc2a78f7f37`, 371
+`0bf17771c9b22a193c93ce89eea12fa46dc884115ecd93b4f32890772bea7988`, 356 `2d52d166…b390` beklenenle aynı; sitedeki `surum.json` hâlâ 356
+(`e56bc708…774d`). 370 etkinleştirmesi: dal `claude/etkinlestir-370` (yalnız `surum.json` → 370, "not" = 370 HTML'indeki `SURUM_NOTU`
+birebir + bu kayıtlar), kullanıcı onayı bekliyor. Sürüm kapısı değişmez (1.744.293); canlı SQL yok. Etkinleşince açık cihazlar 356'dan
+370'e kendiliğinden geçer (370 > 356). Geri dönüş: `surum.json` → 371 (356 kodu) — KOŞUL: 371 kullanılırken ürünlerin tedarikçisi
+değiştirilmemeli, değiştirildiyse kod doğrulanmadan kullanılmamalı; 371'den sonra özellik ancak 371'den büyük yeni sürümle döner.
+
+Durum (9 Aralık, kayıt için — 356 yayında): Yayında istemci **1.744.356**. Etkinleştirme PR #418 (baş `2afa445`) kullanıcı onayıyla
 birleşti → main `591a012`; sitedeki `surum.json` 356 (sha256 `e56bc708967ee47469f1b6c700636880e073f3429b4d96943b3014501d31774d`,
 commit'teki dosyayla aynı), 356 / 357 HTML hash'leri beklenenle aynı (salt okur doğrulandı). Sürüm kapısı değişmedi (1.744.293).
 Sıradaki aday 1.744.370 (tedarikçi kodu, dal `claude/tedarikci-kodu`) — yirmi yedinci düzen.
