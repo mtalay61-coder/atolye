@@ -32,6 +32,9 @@ function kopya(ad, kaynak, dosyalar = [UYGULA]) {
   const db = `s199_${ad.toLowerCase()}`;
   psql("postgres", ["-qc", `drop database if exists ${db} with (force)`]);
   psql("postgres", ["-qc", `create database ${db} template ${ONCEKI}_g_${kaynak}`]);
+  // EK_SQL (":" ile ayrılmış, depo köküne göre): birleşik adayda (1.744.435) renk açı tablosu (urun-renk-gorselleri.sql) da kuruluyken
+  // aynı sonuçları göstermek için; 199'dan ÖNCE kurulur (canlıdaki sıra bağımsız; ikisi ortak nesne paylaşmaz). Boşsa eskisi gibi.
+  for (const f of (process.env.EK_SQL || "").split(":").filter(Boolean)) psql(db, ["-v", "ON_ERROR_STOP=1", "-q", "-f", path.join(KOK, f)]);
   for (const f of dosyalar) psql(db, ["-v", "ON_ERROR_STOP=1", "-q", "-f", f]);
   return db;
 }

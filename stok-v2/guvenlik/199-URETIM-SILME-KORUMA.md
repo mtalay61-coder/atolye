@@ -207,3 +207,9 @@ birbirinden BAĞIMSIZ: 433 renk kodunu, 417 silme korumasını içermez. Bu yüz
   ölçümü yeniden yapılır. 417 / 418 / 433 / 434 bu durumda YAYINLANMAZ (ör. 417'den sonra 433'ü yayınlamak açı fotoğraflarını,
   433'ten sonra 417'yi yayınlamak silme korumasını geri alır).
 - Yeni numaralar o gün 167'de ayrılır (bugün ayrılmadı).
+
+## Birleşik aday (10 Aralık)
+İstemci tarafı birleşik aday **1.744.435** (renk açı ile birlikte; geri dönüş 436 = 370 kodu) içinde; 433 / 434 terk. SQL değişmedi
+(`126cf530…ad07`). 436 kuruluyken 199 sunucu koruması sürüyor (KR158 / KR159, veri değişmez); geri gelen eski arayüz davranışları
+`test/inceleme/birlesik-435/OKU.md`'de.
+

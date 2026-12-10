@@ -1,0 +1,27 @@
+NOTICE:  trigger "uretim_iptal_isaret" for relation "public.stk_fis" does not exist, skipping
+NOTICE:  trigger "uretim_iptal_isaret" for relation "public.stk_hareket" does not exist, skipping
+NOTICE:  trigger "uretim_iptal_isaret" for relation "public.car_hareket" does not exist, skipping
+NOTICE:  trigger "a_uretim_hareketli_silme_koru" for relation "public.uretim" does not exist, skipping
+veritabanı e435_geri_donus (şablon atolye_ekran) + urun-renk-gorselleri + 199
+
+── 435 · 1.744.435
+  ✓ [hazırlık: sunucuda iki açı] ["Önden","Yandan"]
+  435 pencere: {"kareler":["ana","Önden","Yandan"],"hata":"Sonuç belirsiz: \"Yandan\" şu an sunucuda görünüyor, ama kesin bir ret yanıtı da gelmedi — silme sunucuya ulaşmamış olabilir ya da hâlâ işleniyor olabilir. Sunucu arka planda yeniden denetleniyor; silme gerçekleşirse fotoğraf buradan kendiliğinden kalkar.","bilgi":"","bekleyen":["Arkadan:bekliyor"],"belirsizSil":["Yandan"]}
+  ✓ [E1/E2 435: ekleme ve silme 'sonuç belirsiz' (kaydedilmedi / ulaşmadı / silinmedi DENMEZ)] {"eklemeBelirsiz":true,"silmeBelirsiz":true,"kesin":false}
+  ✓ [E1/E2 bekleyen yazma defterinde bu tablo YOK] false
+  ✓ [E1/E2 ama sunucuda iki istek HÂLÂ bekliyor (defterde olmaması işlemin bittiğini kanıtlamaz)] {"ekleme":1,"silme":1,"sunucu":["Önden","Yandan"]}
+
+── 436 · 1.744.436
+  ✓ [G 436 açıldı; iki istek sunucuda hâlâ bekliyor] {"surum":true,"ekleme":1,"silme":1}
+  ✓ [G 436 stok kartı: renk satırı var, açı düğmesi / açı metni yok] {"aciDugmesi":0,"renkSatiri":true,"aciMetni":false}
+  ✓ [G 436 defterinde bu tablo yok] false
+  ✓ [B kilit bırakıldı → geciken ekleme ve silme sunucuda TAMAMLANDI (cihaz 436'dayken)] {"post":201,"delete":"2xx","sunucu":["Önden","Arkadan"],"yandanArsivde":1,"bekleyen":{"ekleme":0,"silme":0}}
+  ✓ [B 436 ekranı değişmedi: açı arayüzü yok, sonuç bildirilmedi (açı kodu yok)] {"aciDugmesi":0,"renkSatiri":true,"aciMetni":false}
+
+── 435 (yalnız yerel karşılaştırma) · 1.744.435
+  ✓ [Y aynı sekme 435 paketiyle açıldı (YALNIZ YEREL; yayında 436 → 435 otomatik geçiş yok)] "1.744.435"
+  ✓ [Y 435 koduyla sunucunun son hâli: Arkadan görünür, Yandan yok, eski belirsiz kart kalmadı (bellekteydi)] {"kareler":["Önden","Arkadan"],"bekleyen":[],"belirsizSil":[],"hata":""}
+
+  yol: POST (ilk) sunucuya ulaştı, kilitte bekliyor; yanıt cihaza düştü · POST yeniden deneme düştü · POST yeniden deneme düştü · POST yeniden deneme düştü · DELETE (ilk) sunucuya ulaştı, kilitte bekliyor; yanıt cihaza düştü · DELETE yeniden deneme düştü · DELETE yeniden deneme düştü · DELETE yeniden deneme düştü · POST (ilk) sunucuda tamamlandı 201 · DELETE (ilk) sunucuda tamamlandı 200
+
+SONUÇ: 11 geçti, 0 kaldı

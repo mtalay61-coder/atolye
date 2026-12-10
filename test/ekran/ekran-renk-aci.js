@@ -37,6 +37,10 @@ function dbKur(ad, tabloKur) {
   pg(["dropdb", "--if-exists", ad]);
   pg(["createdb", "-T", KAYNAK, ad]);
   if (tabloKur) pg(["psql", "-X", "-q", "-v", "ON_ERROR_STOP=1", "-d", ad], fs.readFileSync(path.join(KOK, "urun-renk-gorselleri.sql"), "utf8"));
+  // EK_SQL (":" ile ayrılmış, depo köküne göre): birleşik adayda (1.744.435) başka sunucu paketleri de kuruluyken (ör. 199 üretim
+  // silme koruması) açı akışının değişmediğini göstermek için. Boşsa eskisi gibi.
+  for (const f of (process.env.EK_SQL || "").split(":").filter(Boolean))
+    pg(["psql", "-X", "-q", "-v", "ON_ERROR_STOP=1", "-d", ad], fs.readFileSync(path.join(KOK, f), "utf8"));
 }
 
 async function fikstur(db) {

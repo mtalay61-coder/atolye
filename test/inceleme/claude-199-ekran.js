@@ -79,6 +79,8 @@ async function silDene(s, bas) {
 
 (async () => {
   psql("postgres", ["-qc", `drop database if exists ${DB} with (force)`]); psql("postgres", ["-qc", `create database ${DB} template ${SABLON}`]);
+  // EK_SQL (":" ile ayrılmış, depo köküne göre; 10 Aralık, birleşik aday 435): ör. urun-renk-gorselleri.sql de kuruluyken aynı akış.
+  for (const f of (process.env.EK_SQL || "").split(":").filter(Boolean)) { psql(DB, ["-v", "ON_ERROR_STOP=1", "-q", "-f", path.join(KOK, f)]); yaz(`ek SQL: ${f}`); }
   for (const f of ["196-is-verme-iptal-uygula.sql", "199-uretim-silme-koruma-uygula.sql"]) psql(DB, ["-v", "ON_ERROR_STOP=1", "-q", "-f", path.join(KOK, "stok-v2/guvenlik", f)]);
   yaz(`veritabanı ${DB} (şablon ${SABLON}) + 196 + 199 · 199 sha256 ${execFileSync("sha256sum", [path.join(KOK, "stok-v2/guvenlik/199-uretim-silme-koruma-uygula.sql")]).toString().slice(0, 16)}…`);
   const istekler = [];

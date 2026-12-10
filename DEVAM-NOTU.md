@@ -330,6 +330,22 @@ AKTİF, `mahmut@atolye.local` bulut kimliğiyle giriyor (7z-45). Öncesi: 7z-44 
 - **Kalıcı barkod şeması** (6b): stok no / renk kodu / ölçü kodu / asorti kodu, hepsi atanır ve
   buluta yazılır. v1.135.0'ın türetilmiş kodları kaldırıldı.
 
+## BİRLEŞİK ADAY 435 / 436 (10 Aralık; renk açı + üretim silme; otuz birinci düzen) — YEREL, ETKİNLEŞTİRİLMEDİ, TASLAK PR
+
+Kullanıcı: "435/436 birleşik adayını ayrı dalda plana göre hazırla, sınamaları tamamla ve taslak PR aç. Main'e birleştirme, etkinleştirme,
+canlı SQL veya sürüm kapısı değişikliği yapma." Dal `claude/birlesik-renk-silme` = main `3d63b45` + renk `46f8bd4` + silme `13ab89f`.
+- 435 = 370 + renk açı + üretim silme + 10 Aralık ekran metni düzeltmesi (`b28ea397…d201e`); 436 = 370 kodu, yalnız sürüm alanları (`0c340e94…3d4e`).
+- 385 / 386 / 401 / 402 / 417 / 418 / 433 / 434 HTML'leri `git rm` ile dağıtımdan çıkarıldı (kullanıcı: "Terk edilen ara HTML'leri
+  dağıtım kapsamına alma; kanıtları git geçmişinde koru").
+- Ambalaj 437 / 438 ve derin 439–450 yalnız ayrıldı. Gerçek yayında 436 → 435 otomatik dönüş YOK (kullanıcı vurguladı). Yerel
+  "435 → 436 → 435" yalnız paket karşılaştırmasıdır.
+- Sınamalar: tam koşu ilk denemede temiz; 199 sunucu (renk tablosu kurulu) 49 / 0; 199 ekran 13 / 0; renk açı ekranı (199 kurulu)
+  46 / 0; demo 8 / 0. 436 iki SQL kuruluyken: sunucu koruması 9 / 0, 5 eski arayüz davranışı geri geliyor (liste OKU'da).
+  Geri dönüşte belirsiz açı istekleri: defterde değil ama sunucuda bekliyor, cihaz 436'dayken tamamlanıyor, 436 göstermiyor (11 / 0).
+- Ayrıntı ve kanıtlar: `test/inceleme/birlesik-435/OKU.md`.
+- Bekleyen kullanıcı isteği (10 Aralık, bu işin dışında tutuldu): ilk açılışta menüler bir an görünüp sonra giriş ekranı geliyor →
+  önce karar verilsin; şifre gerekmiyorsa doğrudan açılsın, gerekiyorsa önce giriş ekranı gelsin. Ayrı iş, ayrı aday; başlanmadı.
+
 ## STOK KARTINDA RENK AÇI FOTOĞRAFLARI (9 Aralık, v1.744.417 aday / 1.744.418 geri dönüş; önceki 385 / 386 ve 401 / 402, terk)
 
 **Bekleyen yazma düzeltmesi (9 Aralık, PR #421 → 417 / 418).** Kullanıcı: "İlk yazma isteği sunucuda beklerken doğrulama okumasının önce döndüğü durumu sınayarak göster: hem ekleme hem silme için. Kesin ret kanıtı yoksa 'ulaşmadı/kaydedilmedi' deme; 'şu an görünmüyor, sonuç belirsiz' olarak bildir. Geciken işlem tamamlandığında sonuç doğru görünmeli ve ikinci kayıt oluşmamalı. Okuma erişimi kararını açık bırak. Katalogda görsel görmesi gereken kullanıcıları da hesaba katan öneriyi sun; kullanıcı listesinde olmayan hesabın okuyabilmesini ayrıca değerlendir. Yeni ölçümleri kaydet. Henüz birleştirme, canlı SQL veya etkinleştirme yapma."
