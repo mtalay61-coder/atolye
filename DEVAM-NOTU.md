@@ -1,5 +1,15 @@
 # Atölye ERP — Devam Notu
 
+## Geliştirme sırası: ortak temel, ardından ayrı mobilya uygulaması
+
+**Kullanıcı kararı — 4 Aralık 2026:** Önce mevcut Atölye ERP'nin tüm modülleri tamamlanacak ve ortak altyapının kritik akışları doğrulanacak. Mobilya uygulamasının geliştirilmesine bu çalışmalar bittikten sonra başlanacak; şu an mobilya geliştirmesi başlatılmayacak.
+
+- Mevcut ayakkabı uygulaması korunacak. Daha sonra aynı kararlı temelden **ayrı bir mobilya uygulaması** geliştirilecek; ayakkabıya özgü özellikler o uygulamada kapatılıp mobilyaya özgü mantık eklenecek. Bu karar mevcut uygulamayı aynı anda çok sektörlü hâle getirme talimatı değildir.
+- Ortak temelin kapsamı: stok ve varyant kimlikleri, birimler ve miktar hassasiyeti/yuvarlama, depo ve transfer, sipariş/satın alma/sevkiyat, reçete/üretim/MRP/rezervasyon, cari/kasa/banka/muhasebe/KDV, yetkiler, cihazlar arası eşitleme, eşzamanlılık, yeniden deneme, iptal/geri alma, yedek ve geri yükleme.
+- Hedef mutlak hatasızlık iddiası değil; modüllerin kabul ölçütlerinin, kritik testlerinin ve bilinen açıklarının kayıtlı olduğu doğrulanmış bir temel sürümdür. Açık işler tamamlanmadan mobilya aşamasına geçilmez.
+- Ayakkabıya özgü çift, numara/beden, kalıp, taban ve proses varsayımları ortak kurallardan ayrı değerlendirilecek. Bunları gelecekte kapatmak ortak stok ve para hareketi güvenliğini devre dışı bırakmamalı; yeni sektör mantığı ortak işlem ve sunucu korumalarından geçmeli.
+- Bu not yeni kod, veri dönüşümü, canlı kurulum, main'e birleştirme, surum.json değişikliği veya yayın onayı vermez. Mevcut açık işlerin kapsamı kendiliğinden genişlemez.
+
 Yeni sohbete **`src/` klasörünü ve bu dosyayı** ekle. Denetleyicileri, `birlestir.js`,
 `konum.js`, `paketle.js` ve `yap.sh`'ı da eklersen Claude yeniden yazmak zorunda kalmaz.
 `atolye-erp.jsx` ÜRETİLEN dosya; göndermeye gerek yok.
