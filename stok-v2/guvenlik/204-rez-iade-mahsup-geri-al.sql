@@ -1,3 +1,5 @@
+-- KURULMAYACAK (10 Aralık): 204 canlıya kurulmayacak; bu geri alma dosyası da kullanılmaz (205'in geri alması: 205-rez-iade-mahsup-geri-al.sql).
+-- Çalıştırılırsa gövde 204'ünki olmadığı için zaten hiçbir şey yapmadan durur.
 -- 204 GERİ ALMA — rez_tuketim_uygula 204 öncesi gövdesine (den467 / 178 af5bfc1; md5 4b1d80621b5982f4f9a4f5df90013271) döner. YEREL HAZIRLIK —
 -- canlıda AYRI ONAY. İz tablosu, tetikleyiciler ve rezervasyon değerleri DEĞİŞMEZ; min_istemci_surum'a dokunulmaz.
 -- Yalnız gövde 204'ünkiyse (4bd842f29913005faeaeb7a395cb16a9) değiştirir; başka gövdede hiçbir şey yapmadan durur.

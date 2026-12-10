@@ -1,3 +1,9 @@
+-- ╔══ KURULMAYACAK (10 Aralık, kullanıcı kararı) ══════════════════════════════════════════════════════════════════════════════════╗
+-- ║ Bu dosya BIRAKILDI ve canlıya KURULMAYACAK. Yerine 205-rez-iade-mahsup-uygula.sql (H3: önceki teslimin rezervasyonsuz kısmı da    ║
+-- ║ izlenir) istemci 1.744.485 ile kurulur. 483 / 484 HTML'leri de dağıtımdan çıkarıldı. Yanlışlıkla çalıştırılırsa aşağıdaki ilk      ║
+-- ║ blok HİÇBİR ŞEY değiştirmeden durur (işlem geri alınır). Dosya yalnız kayıt ve önceki sınamaların yeniden üretimi için duruyor.    ║
+-- ║ Yerel sınama betikleri bu dosyayı DÜZ psql ile koşmaz; koşmak gerekirse ilk bloğun "raise" satırı yalnız yerel kopyada kaldırılır. ║
+-- ╚════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╝
 -- 204 — İADE ÖNCE AYNI TÜKETİMİN REZERVASYONSUZ KISMINA MAHSUP (10 Aralık, denetim 467 H2). YEREL HAZIRLIK — canlıya kurulum AYRI ONAY.
 -- Kullanıcı: "H2'yi ayrı commit'te düzelt: iadeyi aynı tüketimin rezervasyonsuz kısmından başlayarak mahsup et. Kısmi/tam teslim, iade,
 -- teslim geri alma ve yeniden denemede stok ile rezervasyonun birlikte doğru kaldığını göster. İstemci ve sunucu hesabı aynı olsun."
@@ -31,6 +37,7 @@ do $$
 declare
   v_min text;
 begin
+  raise exception '204 KURULMAYACAK (10 Aralık kararı): yerine 205-rez-iade-mahsup-uygula.sql — hiçbir şey değiştirilmedi.';
   if to_regprocedure('public.rez_tuketim_uygula(text[],jsonb,text)') is null then
     raise exception '204: rez_tuketim_uygula yok (178 kurulu değil) — hiçbir şey değiştirilmedi.';
   end if;

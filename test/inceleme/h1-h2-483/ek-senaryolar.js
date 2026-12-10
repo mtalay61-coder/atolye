@@ -641,3 +641,188 @@ Object.assign(SENARYO, {
     await H3_DENET(db, "H3G", "2) kalan 4 + iade 1", h3Son(17, -3, { tamam: 6, ustada: 0 }), s);
     await sahipsizDenet(db, "H3G", "son"); await a.tarayici.close(); await a.k.kapat(); },
 });
+
+// ════════ İKİ CİHAZ (İC1 / İC2) + KARIŞIK STOK/ALIŞ REZERVASYONU (K) — 485 istemcisi, 10 Aralık ════════
+// Kullanıcı: "İki cihazdan biri rezervasyonu değiştirsin; eski ekranlı diğeri teslim/iade yapsın. Aynı ihtiyacın alış ve stok
+// rezervasyonlarıyla karşılandığı siparişte kısmi teslim, sonraki iade ve geri alma yapılsın. Her aşamada stok, tüketilen, ayrılmış ve
+// serbest miktarı bağımsız beklentiyle karşılaştır. Sunucunun yanlış yükü kabul ettiği ölçümleri ayrı açık bulgu olarak koru."
+// ESKİ EKRAN: B cihazının değişiklik yoklaması dondurulur (zincir-ek.js ac: d.degKayit / d.degDondur) ve B sayfa YENİLEMEDEN çalışır
+// (uretimKartiAc yeniler, burada kullanılmaz). Teslim kodu (079) hesaptan önce rezervasyonu sunucudan okumaz; B bellekteki hâli kullanır.
+// BEKLENTİLER ELLE (H3 kuralı, kullanıcı kararı): bu teslimin rezervasyona yazacağı = düş − iadeR; düş = min(çıkış, açık rezervasyon),
+// önceki rezervasyonsuz = max(0, önceki net çıkış − önceki tüketim), iade önce rezervasyonsuz çıkışa (bu teslim + önceki) mahsup edilir.
+const ACIK_BULGU = (globalThis.__ACIK_BULGU = []);   // sunucunun YANLIŞ yükü kabul ettiği ölçümler — geçti/kaldı sayımından ayrı da listelenir
+const ALIS_SQL = `select coalesce(sum((r ->> 'miktar')::numeric), 0)::float m, coalesce(sum((r ->> 'tuketilen')::numeric), 0)::float t
+  from public.siparis_kalemleri k join public.siparisler s on s.id = k.siparis_id, jsonb_array_elements(coalesce(k.rezervasyonlar, '[]'::jsonb)) r
+  where s.tip = 'Alış' and r ->> 'siparisId' = 'sp-inc-1'`;
+const sunucuRez = async (db) => { const st = (await q(db, "select coalesce(sum(miktar),0)::float m, coalesce(sum(tuketilen),0)::float t from public.stok_rezervasyonlari where siparis_id = 'sp-inc-1'"))[0];
+  const al = (await q(db, ALIS_SQL))[0]; return { stokM: st.m, stokT: st.t, alisM: al.m, alisT: al.t }; };
+// Ekranın React durumundaki stok rezervasyonu ve alış siparişlerindeki rezervasyon (sp-inc-1 için). Birden çok aday farklıysa çelişki.
+const istemciRez = async (sayfa) => sayfa.evaluate(() => {
+  try {
+    const fk = (el) => Object.keys(el).find((k) => k.startsWith("__reactFiber$") || k.startsWith("__reactContainer$"));
+    let f = null; for (const el of [document.getElementById("root"), ...document.querySelectorAll("body *")]) { const k = el && fk(el); if (k) { f = el[k]; break; } }
+    if (f && f.stateNode && f.stateNode.current) f = f.stateNode.current; while (f && f.return) f = f.return;
+    const rezA = new Set(), sipA = new Set(); const yig = [f]; let say = 0;
+    while (yig.length && say < 300000) { const x = yig.pop(); say++; if (!x) continue; let h = x.memoizedState, g = 0;
+      while (h && typeof h === "object" && "next" in h && g < 1000) { g++; const v = h.memoizedState;
+        if (h.queue && Array.isArray(v)) {
+          if (v.some((u) => u && u.siparisId === "sp-inc-1" && "tuketilen" in u && u.urunId === "zc-deri")) rezA.add(v);
+          if (v.some((u) => u && u.tip && Array.isArray(u.kalemler)) && v.some((u) => u && u.id === "sp-inc-1")) sipA.add(v);
+        }
+        h = h.next; }
+      if (x.child) yig.push(x.child); if (x.sibling) yig.push(x.sibling); }
+    const stok = [...rezA].map((v) => JSON.stringify(v.filter((u) => u.siparisId === "sp-inc-1" && u.urunId === "zc-deri").reduce((t, u) => [t[0] + (+u.miktar || 0), t[1] + (+u.tuketilen || 0)], [0, 0])));
+    const alis = [...sipA].map((v) => JSON.stringify(v.filter((s) => s.tip === "Alış" && s.durum !== "İptal").flatMap((s) => s.kalemler || []).flatMap((k) => k.rezervasyonlar || [])
+      .filter((r) => r.siparisId === "sp-inc-1").reduce((t, r) => [t[0] + (+r.miktar || 0), t[1] + (+r.tuketilen || 0)], [0, 0])));
+    const tek = (a) => { const u = [...new Set(a)]; return u.length === 1 ? JSON.parse(u[0]) : u.length ? `çelişki ${u.join("/")}` : (a === stok ? [0, 0] : "yok"); };
+    const st = tek(stok), al = tek(alis);
+    if (typeof st === "string" || typeof al === "string") return { hata: `stok ${JSON.stringify(st)} · alış ${JSON.stringify(al)}` };
+    return { stokM: st[0], stokT: st[1], alisM: al[0], alisT: al[1] };
+  } catch (e) { return { hata: String(e.message).slice(0, 80) }; } }).catch((e) => ({ hata: String(e.message).slice(0, 80) }));
+const ekranRezYaz = async (cihazlar) => { const p = []; for (const { ad, sayfa } of cihazlar) { const r = await istemciRez(sayfa); const st = await istemciStok(sayfa);
+  p.push(`${ad}: ${r.hata ? "rez OKUNAMADI " + r.hata : `stok rez ${r.stokM}/tük ${r.stokT} · alış rez ${r.alisM}/tük ${r.alisT}`} · deri ${st && !st.hata ? st.deri : "?"}`); } return p.join(" ‖ "); };
+// Ek ölçüm: alış rezervasyonu (olc yalnız stok rezervasyonunu ölçer) + ekran rezervasyonu = sunucu (dondurulmamış cihazlar).
+async function rezDenet(db, ad, etiket, bek, cihazlar = []) {
+  const r = await sunucuRez(db); const sonuc = [];
+  for (const [k, e] of Object.entries(bek)) sonuc.push([`beklenen ${k}`, Math.abs(r[k] - e) < 1e-6, r[k], e]);
+  for (const { ad: ca, sayfa, eski } of cihazlar) { if (eski) continue; const ir = await istemciRez(sayfa);
+    if (ir.hata) { olculemeyen += 1; yaz(`      ? ÖLÇÜLEMEDİ (geçti sayılmadı): ekran ${ca} rezervasyonu ${ir.hata}`); continue; }
+    sonuc.push([`ekran ${ca} rezervasyonu = sunucu (stok m/t, alış m/t)`, ["stokM", "stokT", "alisM", "alisT"].every((x) => Math.abs(ir[x] - r[x]) < 1e-6), [ir.stokM, ir.stokT, ir.alisM, ir.alisT], [r.stokM, r.stokT, r.alisM, r.alisT]]); }
+  const kotu = sonuc.filter((x) => !x[1]); gecen += sonuc.length - kotu.length; kalan += kotu.length;
+  yaz(`      REZ stok ${r.stokM}/tük ${r.stokT} · alış ${r.alisM}/tük ${r.alisT} → ${kotu.length ? "✗" : "✓"} ${sonuc.length - kotu.length}/${sonuc.length}${kotu.map((x) => ` ‖ ✗ ${x[0]}: görülen ${JSON.stringify(x[2])} · beklenen ${JSON.stringify(x[3])}`).join("")}`);
+  SONUC.push([ad, `${etiket} (rez)`, kotu.length ? `✗ ${kotu.map((x) => x[0].replace(/^beklenen /, "")).join("; ")}` : `✓ ${sonuc.length}/${sonuc.length}`]);
+  return r;
+}
+// Yenilemeden kart aç (eski ekran): başka modüle geçip Üretim'e dönülür, Tümü, emir numarası.
+async function kartAcYenilemeden(s, no) {
+  await O.modulAc(s, "Sipariş"); await s.waitForTimeout(500);
+  await O.modulAc(s, "Üretim"); await s.waitForTimeout(900);
+  await s.locator("button:visible", { hasText: /^Tümü \(/ }).first().click().catch(() => {}); await s.waitForTimeout(600);
+  await s.getByText(new RegExp("^\\s*" + no + "(\\s|$)")).last().click({ timeout: 6000 }).catch(() => {}); await s.waitForTimeout(1300);
+}
+// Teslim: `sira`. görünen teslim formu (atama sırası), artan kutusuna `artan` yazılır ("" = iade yok). yenile=false: eski ekran.
+async function teslimSira(s, no, bedenler, artan, { sira = 0, yenile = true, bekleMs = 7000 } = {}) {
+  if (yenile) await uretimKartiAc(s, no); else await kartAcYenilemeden(s, no);
+  const dugler = s.locator("[data-teslim-al]:visible"); const n0 = await dugler.count();
+  if (n0 <= sira) return `teslim formu yok (görünen ${n0})`;
+  const dug = dugler.nth(sira); const f = dug.locator("xpath=ancestor::div[.//table][1]");
+  const basliklar = (await f.locator("thead th").allInnerTexts()).map((x) => x.trim());
+  const bedenSira = basliklar.slice(1).filter((x) => x !== "Σ");
+  const kutular = f.locator("tr", { hasText: "SAĞLAM" }).locator("input"); const n = await kutular.count();
+  for (let i = 0; i < n && i < bedenSira.length; i++) { const m = bedenler[bedenSira[i]] ?? 0; await kutular.nth(i).fill(String(m)); await kutular.nth(i).blur().catch(() => {}); }
+  await s.waitForTimeout(300);
+  // Artan kutusu: formun kendi kutusu (aynı kapsayıcıda); yoksa görünen sıradaki.
+  let ik = f.locator("[data-iade-kutusu]"); if (!(await ik.count())) ik = s.locator("[data-iade-kutusu]:visible").nth(sira);
+  const ikVar = await ik.count(); const ilk = ikVar ? await ik.first().inputValue() : "kutu yok";
+  if (ikVar) { await ik.first().fill(String(artan)); await ik.first().blur().catch(() => {}); }
+  await s.waitForTimeout(300); await dug.click(); await s.waitForTimeout(bekleMs);
+  return `görünen teslim formu ${n0}, ${sira + 1}. form · SAĞLAM ${JSON.stringify(bedenler)} · artan kutusu ilk "${ilk}" → "${artan}" · Teslim Al tıklandı`;
+}
+const atamaOzet = async (db) => JSON.stringify((await q(db, "select a.id, a.miktar::float m, a.verildi_mi v, coalesce(a.tamamlandi_mi,false) t, a.ek -> 'verilenHammaddeler' ver from public.uretim_atamalari a order by a.verilme_tarihi nulls last, a.id"))
+  .map((a) => `${a.id}:${a.m}${a.t ? " teslim" : a.v ? " ustada" : ""} ver ${kisa(JSON.stringify(a.ver), 120)}`));
+// Bulgu ölçümü: doğru (bağımsız) beklenti ile sunucunun kabul ettiği hâl. Doğru beklentiyle olc yapılır (✗ sayılır) ve ayrıca kaydedilir.
+const bulguKaydet = (ad, etiket, kotu, aciklama) => { if (kotu && kotu.length) ACIK_BULGU.push(`${ad} · ${etiket}: ${aciklama} — ${kotu.map((x) => `${x[0].replace(/^beklenen /, "")} görülen ${JSON.stringify(x[2])} / doğru ${JSON.stringify(x[3])}`).join("; ")}`); };
+const IC_ATLA = { ...H2_ATLA };
+// İki atama: 40:3 elle 4 m (rezervasyonu 1 m aşar) + 40:3 elle 2 m. A tazedir; B ölçüm sırasında `eski: true` iken ekranı sunucuyla karşılaştırılmaz
+// (eskiliği senaryonun kendisi) — stoğu yine yazılır.
+async function icHazir(ad) {
+  const db = dbKur(ad.toLowerCase()); const dA = yeniDurum(); dA.yukIzle = true; const a = await ac(db, dA); const sA = a.sayfa;
+  yaz(`  A planla 40:6: ${await planla(sA, [6, 0])}`); const no = await emirNo(db);
+  yaz(`  A İşi Ver 40:3, elle 4 m: ${await isiVerBeden(sA, no, { 40: 3 }, 4)}`);
+  yaz(`  A İşi Ver 40:3, elle 2 m: ${await isiVerBeden(sA, no, { 40: 3 }, 2)}`);
+  yaz(`  atamalar: ${await atamaOzet(db)}`);
+  return { db, a, sA, no, dA };
+}
+async function bAc(db) { const dB = yeniDurum(); dB.degKayit = true; dB.yukIzle = true; const b = await ac(db, dB);
+  for (let i = 0; i < 20 && !dB.degSon; i++) await b.sayfa.waitForTimeout(1000);   // ilk yoklama görülsün (dondurulacak yanıt)
+  await b.sayfa.waitForTimeout(1500); return { b, dB }; }
+const kapat = async (...x) => { for (const a of x) { await a.tarayici.close().catch(() => {}); await a.k.kapat().catch(() => {}); } };
+Object.assign(SENARYO, {
+  // İC1: A teslim ile rezervasyonu TÜKETİR; eski ekranlı B diğer atamayı teslim eder + iade 1.
+  IC1: async () => { yaz("\n══ İC1 iki cihaz · A teslim (rez tüketir) · eski ekranlı B diğer atamayı teslim + iade 1 ══");
+    const { db, a, sA, no } = await icHazir("ic1"); const { b, dB } = await bAc(db); const sB = b.sayfa;
+    dB.degDondur = true; yaz(`  B açıldı, değişiklik yoklaması donduruldu · ekranlar: ${await ekranRezYaz([{ ad: "A", sayfa: sA }, { ad: "B", sayfa: sB }])}`);
+    const C = () => [{ ad: "A", sayfa: sA }, { ad: "B", sayfa: sB, eski: true }];
+    await iletiSifirla(sA); yaz(`  1) A teslim atama-1 (40:3), artan "": ${await teslimSira(sA, no, { 40: 3 }, "", { sira: 0 })} · ileti ${kisa(await iletiler(sA), 300)}`);
+    yaz(`     atamalar: ${await atamaOzet(db)} · ekranlar: ${await ekranRezYaz(C())}`);
+    await olc(db, "İC1", "1) A teslim atama-1", { deri: 16, rez: 3, rez_tuk: 3, deri_ayr: 0, deriSerbest: 16, tuketim: -4, tamam: 3, ustada: 3 }, [{ ad: "A", sayfa: sA }], [`iz ${await rezIz(db)}`], IC_ATLA);
+    await rezDenet(db, "İC1", "1) A teslim atama-1", { stokM: 3, stokT: 3, alisM: 0, alisT: 0 }, C());
+    await iletiSifirla(sB); yaz(`  2) B (eski ekran, yoklama donuk ${dB.degDonduSay || 0} kez) teslim atama-2 (40:3), artan 1: ${await teslimSira(sB, no, { 40: 3 }, "1", { sira: 1, yenile: false })} · ileti ${kisa(await iletiler(sB), 400)}`);
+    yaz(`     atamalar: ${await atamaOzet(db)} · ekranlar: ${await ekranRezYaz(C())}`);
+    yaz(`     B ağ yükü: ${dB.iz.filter((x) => x.startsWith("[YÜK]")).join(" | ") || "fis_kes isteği görülmedi"}`);
+    await olc(db, "İC1", "2) eski B teslim atama-2 + iade 1", { deri: 15, rez: 3, rez_tuk: 3, deri_ayr: 0, deriSerbest: 15, tuketim: -5, tamam: 6, ustada: 0 }, [{ ad: "A", sayfa: sA }], [`iz ${await rezIz(db)}`, `deri hareketleri ${await derihar(db)}`], IC_ATLA);
+    await rezDenet(db, "İC1", "2) eski B teslim", { stokM: 3, stokT: 3 }, C());
+    { const yk = (dB.yukler || []).filter((x) => x.rez && x.rez.length); const sunOnce = 3;   // B tesliminden hemen önce sunucuda tüketilen (adım 1 ölçümü)
+      const bayat = yk.flatMap((x) => x.rez).filter((r) => Math.abs((+r.once || 0) - sunOnce) > 1e-9);
+      if (bayat.length) ACIK_BULGU.push(`İC1 · 2) eski B teslim + iade: sunucu BAYAT rezervasyon yükünü (${bayat.map((r) => `önce ${r.once} → sonra ${r.sonra}`).join(", ")}; sunucudaki gerçek önce ${sunOnce}) hatasız KABUL etti — 205 'once' güncel olmadığı için denetimi atladı, 178 0..miktar sınırıyla +1'i kırptı; SONUÇ bu durumda doğru (tük 3 = miktar) ama yalnız kırpma sayesinde`); }
+    dB.degDondur = false; await sA.waitForTimeout(12000);
+    yaz(`  3) B yoklaması açıldı (12 sn) · ekranlar: ${await ekranRezYaz([{ ad: "A", sayfa: sA }, { ad: "B", sayfa: sB }])}`);
+    await olc(db, "İC1", "3) B yoklama açık — iki ekran = sunucu", { deri: 15, rez_tuk: 3, deri_ayr: 0 }, [{ ad: "A", sayfa: sA }, { ad: "B", sayfa: sB }], [], IC_ATLA);
+    await rezDenet(db, "İC1", "3) iki ekran", { stokT: 3 }, [{ ad: "A", sayfa: sA }, { ad: "B", sayfa: sB }]);
+    await sahipsizDenet(db, "İC1", "son"); await kapat(a, b); },
+  // İC2: A, atama-1 teslimini GERİ ALIR (rezervasyon 3 → 0 tüketim); eski ekranlı B atama-2'yi teslim eder + iade 1 (B tüketimi 3 sanıyor).
+  IC2: async () => { yaz("\n══ İC2 iki cihaz · A teslimi geri alır (rez serbest kalır) · eski ekranlı B diğer atamayı teslim + iade 1 ══");
+    const { db, a, sA, no } = await icHazir("ic2");
+    await iletiSifirla(sA); yaz(`  0) A teslim atama-1 (40:3), artan "": ${await teslimSira(sA, no, { 40: 3 }, "", { sira: 0 })} · ileti ${kisa(await iletiler(sA), 300)}`);
+    await olc(db, "İC2", "0) A teslim atama-1", { deri: 16, rez: 3, rez_tuk: 3, deri_ayr: 0, deriSerbest: 16, tuketim: -4, tamam: 3, ustada: 3 }, [{ ad: "A", sayfa: sA }], [], IC_ATLA);
+    const { b, dB } = await bAc(db); const sB = b.sayfa; dB.degDondur = true;
+    const C = () => [{ ad: "A", sayfa: sA }, { ad: "B", sayfa: sB, eski: true }];
+    yaz(`  B açıldı (atama-1 teslimini biliyor), yoklama donduruldu · ekranlar: ${await ekranRezYaz([{ ad: "A", sayfa: sA }, { ad: "B", sayfa: sB }])}`);
+    const at1 = ((await q(db, "select id from public.uretim_atamalari where tamamlandi_mi order by id limit 1"))[0] || {}).id;
+    await iletiSifirla(sA); yaz(`  1) A teslimi geri al (${at1}): ${await teslimGeriAl(sA, no, at1)} · ileti ${kisa(await iletiler(sA), 300)}`);
+    yaz(`     atamalar: ${await atamaOzet(db)} · ekranlar: ${await ekranRezYaz(C())}`);
+    await olc(db, "İC2", "1) A geri aldı", { deri: 20, rez: 3, rez_tuk: 0, deri_ayr: 3, deriSerbest: 17, tuketim: 0, tamam: 0, ustada: 6 }, [{ ad: "A", sayfa: sA }], [`iz ${await rezIz(db)}`], IC_ATLA);
+    await rezDenet(db, "İC2", "1) A geri aldı", { stokM: 3, stokT: 0 }, C());
+    await iletiSifirla(sB); yaz(`  2) B (eski ekran, yoklama donuk ${dB.degDonduSay || 0} kez) teslim atama-2 (40:3), artan 1: ${await teslimSira(sB, no, { 40: 3 }, "1", { sira: 0, yenile: false })} · ileti ${kisa(await iletiler(sB), 400)}`);
+    yaz(`     atamalar: ${await atamaOzet(db)} · ekranlar: ${await ekranRezYaz(C())}`);
+    yaz(`     B ağ yükü: ${dB.iz.filter((x) => x.startsWith("[YÜK]")).join(" | ") || "fis_kes isteği görülmedi"}`);
+    // DOĞRU (taze hesap): önceki net 0, tüketim 0 → düş min(2, 3) = 2, iade 1 bu teslimin rezervasyonlu çıkışına → rez +1: tük 1, ayrılmış 2, deri 19, serbest 17.
+    const r2_ = await olc(db, "İC2", "2) eski B teslim atama-2 + iade 1", { deri: 19, rez: 3, rez_tuk: 1, deri_ayr: 2, deriSerbest: 17, tuketim: -1, tamam: 3, ustada: 3 }, [{ ad: "A", sayfa: sA }], [`iz ${await rezIz(db)}`, `deri hareketleri ${await derihar(db)}`], IC_ATLA);
+    bulguKaydet("İC2", "2) eski B teslim + iade", r2_.kotu.filter((x) => /rez_tuk|deri_ayr|deriSerbest/.test(x[0])), `eski ekran rezervasyonu hâlâ tükenmiş (tük 3) sandığı için rezervasyon farkı 0 hesapladı ve fişi REZERVASYON YÜKÜ OLMADAN (${(dB.yukler || []).map((x) => x.yol + (x.rez ? " rez " + JSON.stringify(x.rez) : " rez yok")).join(", ") || "yük görülmedi"}) gönderdi; sunucu kabul etti — denetlenecek rezervasyon yükü olmadığından ne 205 ne 178 devreye girer; stok hareketi (−2 +1) doğru, rezervasyon tüketimi eksik`);
+    await rezDenet(db, "İC2", "2) eski B teslim", { stokM: 3, stokT: 1 }, C());
+    dB.degDondur = false; await sA.waitForTimeout(12000);
+    yaz(`  3) B yoklaması açıldı (12 sn) · ekranlar: ${await ekranRezYaz([{ ad: "A", sayfa: sA }, { ad: "B", sayfa: sB }])}`);
+    const r3_ = await olc(db, "İC2", "3) B yoklama açık — iki ekran = sunucu", { deri: 19, rez_tuk: 1, deri_ayr: 2 }, [{ ad: "A", sayfa: sA }, { ad: "B", sayfa: sB }], [], IC_ATLA);
+    bulguKaydet("İC2", "3) eşitleme sonrası", r3_.kotu.filter((x) => /rez_tuk|deri_ayr/.test(x[0])), "yanlış tüketim kalıcı (eşitleme düzeltmez)");
+    await rezDenet(db, "İC2", "3) iki ekran", { stokT: 1 }, [{ ad: "A", sayfa: sA }, { ad: "B", sayfa: sB }]);
+    await sahipsizDenet(db, "İC2", "son"); await kapat(a, b); },
+  // K: ihtiyaç 3 m = stok rezervasyonu 2 m + alış rezervasyonu 1 m (FİKSTÜR: plan sonrası SQL ile; alış siparişi teslim alınmamış).
+  K: async () => { yaz("\n══ K karışık rezervasyon (stok 2 + alış 1) · kısmi 2 → kalan 4 + iade 1 → geri al → yeniden ══");
+    const db = dbKur("kar"); const d = yeniDurum(); const a = await ac(db, d); const s = a.sayfa;
+    yaz(`  planla 40:6: ${await planla(s, [6, 0])}`); const no = await emirNo(db);
+    await q(db, `begin; select set_config('rez.kapi','acik',true);
+      update public.stok_rezervasyonlari set miktar = 2 where siparis_id = 'sp-inc-1' and urun_id = 'zc-deri';
+      insert into public.siparisler (id, siparis_no, tip, durum, tarih) values ('sp-alis-k', 'AL-K1', 'Alış', 'Bekliyor', current_date);
+      insert into public.siparis_kalemleri (id, siparis_id, urun_id, urun_ad, renk, beden, birim, miktar, rezervasyonlar)
+        select 'kl-alis-k', 'sp-alis-k', 'zc-deri', r.urun_ad, r.renk, r.beden, r.birim, 1,
+          jsonb_build_array(jsonb_build_object('siparisId', 'sp-inc-1', 'siparisNo', 'SAT-9001', 'miktar', 1, 'tuketilen', 0))
+        from public.stok_rezervasyonlari r where r.siparis_id = 'sp-inc-1' and r.urun_id = 'zc-deri' limit 1;
+      commit;`);
+    yaz(`  FİKSTÜR (SQL): stok rez 3 → 2, alış AL-K1 kalem zc-deri 1 m rez sp-inc-1 · ${JSON.stringify(await sunucuRez(db))} · ${JSON.stringify(await q(db, "select renk, beden, birim from public.siparis_kalemleri where id = 'kl-alis-k'"))}`);
+    yaz(`  İşi Ver 6, elle 4 m: ${await isiVerBeden(s, no, null, 4)}`);
+    const C = [{ ad: "A", sayfa: s }];
+    const K_ATLA = { ...H2_ATLA, "rezervasyon = planlanan": "ihtiyaç 3 m = stok 2 + alış 1 (alış ayrı ölçülür)" };
+    yaz(`     ekran: ${await ekranRezYaz(C)}`);
+    await olc(db, "K", "0) İşi Ver sonrası", { deri: 20, rez: 2, rez_tuk: 0, deri_ayr: 2, deriSerbest: 18, tuketim: 0, ustada: 6 }, s, [], K_ATLA);
+    await rezDenet(db, "K", "0) İşi Ver sonrası", { stokM: 2, stokT: 0, alisM: 1, alisT: 0 }, C);
+    // 1) kısmi 2, artan "": çıkış 4 → stok rez 2 (FIFO önce stok) + alış rez 1 + rezsiz 1. Deri 16, stok ayrılmış 0, serbest 16; alış kalan 0.
+    await iletiSifirla(s); yaz(`  1) kısmi 2, artan "": ${await teslimSira(s, no, { 40: 2 }, "")} · ileti ${kisa(await iletiler(s), 300)} · ekran ${await ekranRezYaz(C)}`);
+    await olc(db, "K", "1) kısmi 2, iade yok", { deri: 16, rez: 2, rez_tuk: 2, deri_ayr: 0, deriSerbest: 16, tuketim: -4, tamam: 2, ustada: 4 }, s, [`iz ${await rezIz(db)}`], K_ATLA);
+    await rezDenet(db, "K", "1) kısmi 2", { stokM: 2, stokT: 2, alisM: 1, alisT: 1 }, C);
+    // 2) kalan 4, artan 1: önceki rezsiz = 4 − 3 = 1 → iade 1 ona mahsup, rezervasyon değişmez. Deri 17.
+    await iletiSifirla(s); yaz(`  2) kalan 4, artan 1: ${await teslimSira(s, no, { 40: 4 }, "1")} · ileti ${kisa(await iletiler(s), 300)} · ekran ${await ekranRezYaz(C)}`);
+    await olc(db, "K", "2) kalan 4 + iade 1", { deri: 17, rez: 2, rez_tuk: 2, deri_ayr: 0, deriSerbest: 17, tuketim: -3, tamam: 6, ustada: 0 }, s, [`iz ${await rezIz(db)}`, `deri hareketleri ${await derihar(db)}`], K_ATLA);
+    await rezDenet(db, "K", "2) kalan 4 + iade 1", { stokM: 2, stokT: 2, alisM: 1, alisT: 1 }, C);
+    // 3) ikinci teslimi geri al: iade (+1) geri alınır → deri 16; o teslim rezervasyona yazmadığı için rezervasyon değişmez.
+    const atId = ((await q(db, "select id from public.uretim_atamalari where tamamlandi_mi order by tamamlanma_tarihi desc nulls last, id desc limit 1"))[0] || {}).id;
+    await iletiSifirla(s); yaz(`  3) ikinci teslimi geri al (${atId}): ${await teslimGeriAl(s, no, atId)} · ileti ${kisa(await iletiler(s), 300)} · ekran ${await ekranRezYaz(C)}`);
+    await olc(db, "K", "3) ikinci teslim geri alındı", { deri: 16, rez: 2, rez_tuk: 2, deri_ayr: 0, deriSerbest: 16, tuketim: -4, tamam: 2, ustada: 4 }, s, [`iz ${await rezIz(db)}`, `deri hareketleri ${await derihar(db)}`], K_ATLA);
+    await rezDenet(db, "K", "3) geri al", { stokM: 2, stokT: 2, alisM: 1, alisT: 1 }, C);
+    // 4) yeniden kalan 4, artan 1 → adım 2 ile aynı.
+    await iletiSifirla(s); yaz(`  4) yeniden kalan 4, artan 1: ${await teslimSira(s, no, { 40: 4 }, "1")} · ileti ${kisa(await iletiler(s), 300)} · ekran ${await ekranRezYaz(C)}`);
+    await olc(db, "K", "4) yeniden teslim + iade 1", { deri: 17, rez: 2, rez_tuk: 2, deri_ayr: 0, deriSerbest: 17, tuketim: -3, tamam: 6, ustada: 0 }, s, [`iz ${await rezIz(db)}`, `deri hareketleri ${await derihar(db)}`], K_ATLA);
+    await rezDenet(db, "K", "4) yeniden teslim", { stokM: 2, stokT: 2, alisM: 1, alisT: 1 }, C);
+    await yenileHazir(s); await s.waitForTimeout(2500);
+    await rezDenet(db, "K", "5) yenileme sonrası ekran = sunucu", { stokT: 2, alisT: 1 }, C);
+    await sahipsizDenet(db, "K", "son"); await kapat(a); },
+});

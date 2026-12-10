@@ -8,10 +8,14 @@ Commit'ler: (1) H1 · (2) H2 (istemci + sunucu paketi 204) · (3) sürüm 483 / 
 (4) H3: artan yalnız öneri + önceki teslimlerin rezervasyonsuzuna mahsup (istemci + sunucu paketi **205**) · (5) sürüm **485** /
 geri dönüş **486**, sınama çıktıları, belgeler.
 
-**483 / 484 BIRAKILDI.** Commit'li HTML'leri (`atolye-erp-v1.744.483.html`, `…484.html`) üzerine yazılmadı, olduğu gibi duruyor;
-yayınlanmadılar ve yayınlanmayacaklar (483'te artan kutusu hâlâ öneriyle dolu gelir — H3). Aday artık **1.744.485**, geri dönüşü
+**483 / 484 BIRAKILDI ve DAĞITIMDAN ÇIKARILDI** (kullanıcı, 10 Aralık: "Terk edilen 483/484 HTML'lerini dağıtımdan çıkar").
+`atolye-erp-v1.744.483.html` ve `…484.html` bu dalda `git rm` ile silindi (geçmişte, e4b145b'de duruyorlar); `surum.json`, başlatıcı ve
+betikler bunlara bağlı değildi (arandı). Yayınlanmadılar ve yayınlanmayacaklar (483'te artan kutusu hâlâ öneriyle dolu gelir — H3). Aday artık **1.744.485**, geri dönüşü
 **1.744.486** (= 467 kodu, yalnız sürüm metinleri farklı; HTML farkı 3 satır: başlık, `SURUM`/not/geçmiş kaydı, hata ekranı sürümü).
-**204 tek başına KURULMAZ**: 205 onun yerini alır (205 = 204 + önceki teslim mahsubu; 205 kurulum dosyası 204'ün üzerine de kurulur).
+**204 KURULMAYACAK** (açıkça işaretlendi): `204-rez-iade-mahsup-uygula.sql` başında çerçeveli "KURULMAYACAK" başlığı ve ilk bloğunda
+koşulsuz `raise` var — yanlışlıkla çalıştırılırsa hiçbir şey değiştirmeden durur (yerel den467 kopyasında denendi: hata iletisi
+"204 KURULMAYACAK …", `rez_tuketim_uygula` md5 önce/sonra `4b1d8062…`, `ham/k204.txt`). Geri alma dosyasına da not eklendi.
+205 onun yerini alır (205 = 204 + önceki teslim mahsubu).
 
 ## Ortam
 
@@ -214,11 +218,16 @@ istemcinin farkını doğrulamaz, **doğruluk istemciye bağlıdır**:
 | İadesiz teslim | Kural yalnız iade mahsubunu değiştirdi; iadesiz teslimin farkı 178'den beri aynı | 178 sınırı |
 | **Bayat istemci** (`once` ≠ sunucudaki güncel tüketilen) | Beklenen net GÜNCEL durumdan hesaplanır, istemcinin farkı ESKİ durumdan. Eşitlik denetimi, başka cihaz arada yazdığında doğru teslimleri de reddederdi (178 bayat farkı bilerek güncele ekler) | 178: fark güncele eklenir; artış ≤ bu çağrının çıkış kapasitesi, azalış ≤ bu çağrının iade kapasitesi (**KR148**); tüketilen 0..miktar arasına kırpılır |
 | **Alış rezervasyonu** var | Alış rezervasyonu `siparis_kalemleri.rezervasyonlar` JSON'unda, ada göre eşleşiyor; sunucu alış FIFO'sunu ve tüketilenini güvenle hesaplayamaz | Aynı 178 sınırı + KR148 |
+| **Rezervasyon yükü hiç yok** (istemci farkı 0 hesapladı → fiş `fis_kes` ile, `rez` olmadan) | Sunucu yalnız gönderilen farkı denetler; gönderilmeyen fark için 205 de 178 de çalışmaz | **Yok** — iki cihaz İC2'de ölçüldü (açık bulgu, aşağıda) |
 
 Atlanan durumlarda **yanlış mahsup geçer** (E3: 1,5; E5: 2 — doğrusu 3). 178 sınırı yalnız farkın BÜYÜKLÜĞÜNÜ bu fişin satırlarıyla
 sınırlar, yönünü/doğruluğunu değil; hayalet ayrılmış bu yoldan yeniden oluşabilir. Yani 205 **bütün teslimleri korumaz**: yalnız
 güncel, alışsız, iadeli teslimde istemci hatasını reddeder. Bayat ve alışlı durumlarda doğru sonucu 485 istemcisi üretir (birim
-testi: alış tüketileni T0'a girer; bayat durumda istemci hesabı kendi gördüğü duruma göre doğrudur, 178 bunu güncele taşır).
+testi: alış tüketileni T0'a girer). **Düzeltme (10 Aralık, iki cihaz ölçümü):** bayat durumda istemci hesabı kendi gördüğü ESKİ
+duruma göredir ve GÜNCEL durumda yanlış olabilir. 178 bunu güncele taşır, ama yalnız sınırlar içinde. İC1'de sonuç kırpma sayesinde
+doğru kaldı (bayat `0 → 1` kabul edildi, kırpıldı). İC2'de başka cihaz teslimi geri almıştı; eski istemci farkı 0 hesapladı, yük
+göndermedi, sunucu kabul etti ve tüketilen 1 m eksik kaldı. Yani bayat cihaz durumunda **485 de doğru sonucu GARANTİ ETMEZ**. Bu açık
+bulgu bu PR'da düzeltilmedi (kapsam: yeni özellik başlatılmadı), yalnız ölçüldü ve kaydedildi.
 
 ## Sınırlar (iki tarafta aynı, belgelendi)
 
@@ -245,6 +254,69 @@ testi: alış tüketileni T0'a girer; bayat durumda istemci hesabı kendi görd�
 (348a156, "DOLU KAPASİTE" bloğu) DEĞİL. Canlının hangisi olduğu doğrulanmadı — **203 salt okur sorgusu** (denetim dalında) bunu söyler.
 205'in (ve 204'ün) parmak izi koruması canlı gövde farklıysa kurulumu durdurur; o durumda 205 canlı gövdenin üzerine yeniden yazılmalı.
 
+## İki cihaz + karışık rezervasyon — 485 ekran doğrulaması (10 Aralık)
+
+Kullanıcı: "Son 485 istemcisiyle şu iki gerçek ekran akışını ayrıca doğrula: İki cihazdan biri rezervasyonu değiştirsin; eski
+ekranlı diğeri teslim/iade yapsın. Aynı ihtiyacın alış ve stok rezervasyonlarıyla karşılandığı siparişte kısmi teslim, sonraki iade ve
+geri alma yapılsın. Her aşamada stok, tüketilen, ayrılmış ve serbest miktarı bağımsız beklentiyle karşılaştır. Sunucunun yanlış yükü
+kabul ettiği ölçümleri ayrı açık bulgu olarak koru."
+
+**Ortam:** 485 istemcisi, `den485` (205 kurulu, min 1.744.485). Gerçek Chromium ekranı, iki ayrı tarayıcı (A, B) aynı veritabanında.
+**Eski ekran nasıl kuruldu:** B açılır, ilk değişiklik yoklaması görülür, sonra B'nin yoklaması (`degisiklik`, 8 sn) dondurulur:
+istek kesilmez (hata çevrimdışı kilidi tetikleyebilir), son yanıt aynen yinelenir; B sayfa yenilemeden modül değiştirip karta döner.
+Bu, yoklaması geciken / sekmesi uyuyan gerçek cihazın hâlidir. B'nin gönderdiği `fis_kes(_rez)` yükü ağda kaydedildi.
+**Ölçüm:** her adımda sunucudan stok (fiziksel), tüketilen, ayrılmış, serbest (= fiziksel − ayrılmış); ek olarak alış rezervasyonunun
+miktar / tüketileni (`siparis_kalemleri.rezervasyonlar`) ve her ekranın React durumundaki stok + rezervasyon (eski ekran B, dondurulmuşken
+sunucuyla karşılaştırılmaz — eskiliği senaryonun kendisidir; yoklama açılınca karşılaştırılır). Beklentiler elle (H3 kuralı), ekrandan
+kopyalanmadı. Başlangıç: deri 20 m, plan 40:6 → rezervasyon 3 m; iki atama 40:3 (elle 4 m ve 2 m).
+
+**İC1 — A rezervasyonu TÜKETİR, eski B teslim + iade 1** — 80/80 ✓ (iki koşu, ikisi de aynı):
+
+| Adım | Beklenen (stok / tük / ayr / serbest) | Görülen | Not |
+|---|---|---|---|
+| 1. A atama-1 teslim, artan "" (çıkış 4: 3 rez + 1 rezsiz) | 16 / 3 / 0 / 16 | aynı ✓ | B ekranı: tük 0, deri 20 (eski) |
+| 2. Eski B atama-2 teslim, iade 1 (çıkış 2 rezsiz, iade rezsize) | 15 / 3 / 0 / 15 | aynı ✓ | B yükü `önce 0 → sonra 1` (bayat) |
+| 3. B yoklaması açıldı | 15 / 3 / 0 / 15, iki ekran = sunucu | ✓ | |
+
+**AÇIK BULGU İC1:** Sunucu, B'nin BAYAT rezervasyon yükünü (`önce 0 → sonra 1`; sunucudaki gerçek `önce` 3) hatasız KABUL etti. 205
+"once" güncel olmadığı için denetimi atladı; 178 yalnız 0..miktar sınırıyla +1'i kırptı (iz satırı yok, tük 3 kaldı). Sonuç bu durumda
+doğru, ama yalnız tüketilen zaten miktara eşit olduğu için.
+
+**İC2 — A teslimi GERİ ALIR (rezervasyon serbest kalır), eski B teslim + iade 1** — 95 ✓ / 7 ✗, 7 ✗ hepsi açık bulgu:
+
+| Adım | Beklenen (stok / tük / ayr / serbest) | Görülen |
+|---|---|---|
+| 0. A atama-1 teslim, artan "" | 16 / 3 / 0 / 16 | ✓ |
+| 1. A atama-1 teslimini geri aldı (B hâlâ "tük 3" görüyor) | 20 / 0 / 3 / 17 | ✓ |
+| 2. Eski B atama-2 teslim, iade 1 | **19 / 1 / 2 / 17** | **19 / 0 / 3 / 16** ✗ |
+| 3. B yoklaması açıldı (iki ekran = sunucu) | 19 / 1 / 2 | **19 / 0 / 3** ✗ (iki ekran sunucuyla aynı: yanlış hâl kalıcı) |
+
+Doğru hesap (taze): önceki net 0, tüketim 0 → düş = min(2, 3) = 2, iade 1 bu teslimin rezervasyonlu çıkışına → tüketilen +1.
+**AÇIK BULGU İC2:** Eski B, rezervasyonu hâlâ tükenmiş (tük 3, önceki net 4 → önceki rezsiz 1) sandı; rezervasyon farkını 0 hesapladı ve
+fişi **rezervasyon yükü OLMADAN** (`rpc/fis_kes`, `rez` yok) gönderdi. Sunucu kabul etti: denetlenecek rezervasyon yükü olmadığından
+ne 205 ne 178 devreye girer. Fiziksel stok (−2 +1 = 19) doğru; **rezervasyon tüketimi 1 m eksik** → 1 m hayalet ayrılmış, serbest
+stok 1 m eksik. Eşitleme düzeltmez. (İki koşuda aynı; `ham/iki-cihaz-485.txt`, ilk koşu `ham/iki-cihaz-karisik-485-ilk.txt`.)
+Not: geri alınan atama-1 ustada 3 çift + elinde 4 m ile durur; o teslim yeniden alındığında tüketimin 3'e çıkması beklenir, ama
+"ayrılmış"taki 1 m fazlalık o ana kadar başka siparişe serbest görünmez. Bu ölçümde düzeltilmedi, yalnız kaydedildi.
+
+**K — aynı ihtiyaç: stok rezervasyonu 2 m + alış rezervasyonu 1 m** — 143/143 ✓.
+FİKSTÜR (SQL, planlamadan sonra; ekranla kurulmadı): stok rezervasyonu 3 → 2 (`rez.kapi`), teslim alınmamış alış siparişi AL-K1,
+kalemi ZC Deri 1 m (renk Siyah, beden Standart), `rezervasyonlar = [{siparisId: sp-inc-1, miktar 1, tuketilen 0}]`. Ekran açılışta
+bunu okudu (stok 2/0, alış 1/0). Tek cihaz; İşi Ver 6, elle 4 m.
+
+| Adım | Beklenen stok / stok-rez tük / alış-rez tük / ayr / serbest | Görülen |
+|---|---|---|
+| 0. İşi Ver | 20 / 0 / 0 / 2 / 18 | ✓ |
+| 1. Kısmi 2, artan "" (çıkış 4: FIFO önce stok 2, sonra alış 1, rezsiz 1) | 16 / 2 / 1 / 0 / 16 | ✓ (iz +2) |
+| 2. Kalan 4, iade 1 (önceki rezsiz 1'e mahsup, rezervasyon değişmez) | 17 / 2 / 1 / 0 / 17 | ✓ |
+| 3. İkinci teslim geri alındı (yalnız iade geri döner) | 16 / 2 / 1 / 0 / 16 | ✓ |
+| 4. Yeniden kalan 4, iade 1 | 17 / 2 / 1 / 0 / 17 | ✓ |
+| 5. Sayfa yenilendi: ekran rezervasyonu = sunucu | stok 2, alış 1 | ✓ |
+
+Burada sunucu 205'i atlar (alış rezervasyonu var); 178 sınırı geçerli. İstemci doğru farkı gönderdi; sunucunun yanlış bir yükü
+kabul ettiği ölçüm bu senaryoda OLMADI. Alış rezervasyonunun tüketileni istemcinin REST yazmasıyla sunucuya indi (sunucu ölçtü).
+Kapsam dışı: alış siparişinin teslim alınması, alış rezervasyonunun ekranda planlamayla kurulması (fikstürle kuruldu).
+
 ## Kurulum sırası (ONAY GEREKİR — hiçbiri yapılmadı)
 
 1. 203 salt okur: canlı `rez_tuketim_uygula` md5 = `4b1d8062…` mi?
@@ -252,9 +324,14 @@ testi: alış tüketileni T0'a girer; bayat durumda istemci hesabı kendi görd�
    (`205-rez-iade-mahsup-uygula.sql`). **204 kurulmaz.**
 3. Geri dönüş: **205 geri al** (`205-rez-iade-mahsup-geri-al.sql`, 178 gövdesine döner) → `surum.json` **486**.
    205 kuruluyken 486/467/483 kodu artan iadeli, rezervasyonu aşan teslimde KR160 alır. `min_istemci_surum` değişmez (486 ≥ 485).
+   **486'ya dönüş H1, H2 ve H3 hatalarını GERİ GETİRİR** (486 = 467 kodu): **H1** — İşi Ver beden adedi metin olarak birleşir
+   (beden miktarları yanlış toplanır); **H2** — iade, rezervasyonu aşan (rezervasyonsuz) çıkışa değil rezervasyona yazılır → emir
+   bitince hayalet "ayrılmış", serbest stok eksik; **H3** — artan kutusu öneriyle dolu gelir, dokunulmadan teslim edilirse ustada
+   kalan malzeme iade sayılır (stok artar). Geri dönüş süresince bu üç hata yeniden oluşur; o sırada girilen teslimler 205 olmadan
+   yalnız 178 sınırıyla korunur. Geri dönüşten sonra oluşan kayıtlar kendiliğinden düzelmez (otomatik veri düzeltmesi yok).
 4. 205 kurulmadan 485 yayında kalabilir: istemci doğru farkı gönderir, 178 sınırı kabul eder (`ham/sonra-h3-205suz.txt` 75/75).
    Bu durumda sunucu yanlış farkı reddetmez; doğruluk yalnız istemcidedir.
-5. 483 / 484 yayınlanmaz (bırakıldı).
+5. 483 / 484 yayınlanmaz (bırakıldı; HTML'leri dağıtımdan çıkarıldı). 204 kurulmaz (KURULMAYACAK işaretli).
 
 ## Dosyalar
 
@@ -275,4 +352,5 @@ testi: alış tüketileni T0'a girer; bayat durumda istemci hesabı kendi görd�
 - **Altın değişikliği `test/altin-verilen-hammadde.txt`:** teslim ekranındaki artan kutusunun ilk değeri `"2"` → `""`. Neden: H3
   kararı (artan yalnız öneri, kutu boş gelir). Kutunun başlığı ("Verilen 8 metre · reçete 6 metre → artan 2"), çıkış hareketleri ve
   öteki alanlar değişmedi. Tek başına iki kez koşuldu: eski altınla yalnız bu satır farklı, yeni altınla AYNI.
-- `stok-v2/guvenlik/205-rez-iade-mahsup-uygula.sql`, `205-rez-iade-mahsup-geri-al.sql`. 204 dosyaları geçmiş için duruyor (kurulmaz).
+- İki cihaz + karışık (10 Aralık, maskeli): `ham/iki-cihaz-485.txt` (İC1 + İC2, ikinci koşu, bulgu metni ağ yüküne göre), `ham/iki-cihaz-karisik-485-ilk.txt` (İC1 + İC2 + K, ilk koşu; İC2 bulgu satırının açıklaması o koşuda yükü görmeden yazılmıştı — yanlıştı, ikinci koşuda düzeltildi; ölçümler aynı), `ham/k204.txt` (204 KURULMAYACAK koruması).
+- `stok-v2/guvenlik/205-rez-iade-mahsup-uygula.sql`, `205-rez-iade-mahsup-geri-al.sql`. 204 dosyaları yalnız kayıt için duruyor: **KURULMAYACAK** işaretli, uygula dosyası ilk bloğunda durur.

@@ -250,6 +250,22 @@ async function ac(db, d, geriYukle = null) {
         const y = await k.__yanitla(istek); d.iz.push(`[REZ YAZMASI] ${istek.method()} ${yol} → ${y.status} ${kisa(y.body, 140)}`);
         return r.fulfill({ status: y.status, headers: y.headers, body: y.body });
       }
+      // ESKİ EKRAN (İC1 / İC2, 10 Aralık): değişiklik yoklaması (100, 8 sn) bu cihazda DONDURULUR — sayaç isteği kesilmez (hata çevrimdışı
+      // kilidi tetikleyebilir), son görülen yanıt aynen yinelenir; uygulama "başka cihaz değişmedi" sanır ve bellekteki stok / rezervasyon /
+      // sipariş hâliyle çalışır (gerçekte: yoklaması geciken ya da sekmesi uyuyan cihaz). d.degKayit açıkken her yanıt saklanır.
+      if (d.degKayit && /^degisiklik$/.test(yol) && istek.method() === "GET") {
+        if (d.degDondur && d.degSon) { d.degDonduSay = (d.degDonduSay || 0) + 1; return r.fulfill(d.degSon); }
+        const y = await k.__yanitla(istek); d.degSon = { status: y.status, headers: y.headers, body: y.body };
+        return r.fulfill({ status: y.status, headers: y.headers, body: y.body });
+      }
+      // YÜK İZİ (İC1 / İC2): fis_kes(_rez) isteğinin rezervasyon yükü (önce → sonra) ve sunucunun yanıtı kaydedilir; istek değiştirilmez.
+      if (d.yukIzle && /^rpc\/fis_kes(_rez)?$/.test(yol) && istek.method() === "POST") {
+        let p = {}; try { p = JSON.parse(istek.postData() || "{}").p || {}; } catch (e) { /* */ }
+        const y = await k.__yanitla(istek);
+        if (p.fis) (d.yukler = d.yukler || []).push({ yol, rez: p.rez || null, status: y.status });
+        if (p.fis) d.iz.push(`[YÜK] ${yol} ${p.fis.tur || ""} ${p.fis.id || ""} rez ${kisa(JSON.stringify(p.rez || p.rezFark || null), 300)} → ${y.status} ${kisa(y.body, 160)}`);
+        return r.fulfill({ status: y.status, headers: y.headers, body: y.body });
+      }
       // BAŞKA CİHAZ: yeni açılan tarayıcının sunucudan ALDIĞI rezervasyon satırları (yerel depoya yazılmadan önce de görülür)
       if (d.rezGet && /^stok_rezervasyonlari/.test(yol) && istek.method() === "GET") {
         const y = await k.__yanitla(istek); try { d.rezGet.push(JSON.parse(y.body)); } catch (e) { /* gövde json değil */ }
@@ -1008,6 +1024,8 @@ eval(fs.readFileSync(process.env.EK_DOSYA, "utf8"));
   }
   yaz("\n══ ÖZET ══");
   for (const [s1, s2, s3] of SONUC) yaz(`  ${s1.padEnd(4)} │ ${s2.padEnd(52)} │ ${s3}`);
+  // AÇIK BULGU (10 Aralık, İC2): sunucunun yanlış yükü KABUL ettiği ölçümler — kaldı sayımına girer, ayrıca burada listelenir.
+  for (const x of (globalThis.__ACIK_BULGU || [])) yaz(`  AÇIK BULGU │ ${x}`);
   yaz(`\nSONUÇ: ${gecen} denetim geçti · ${kalan} kaldı · ${olculemeyen} ölçülemedi (geçti sayılmadı)`);
   if (!process.env.ZINCIR_TUT) { const dbs = psql("postgres", ["-Atc", `select datname from pg_database where datname like '${ONEK}%'`]).split("\n").filter(Boolean);
     for (const x of dbs) { try { psql("postgres", ["-qc", `drop database if exists ${x} with (force)`]); } catch (e) { yaz(`  silinemedi: ${x}`); } } }
