@@ -1,0 +1,66 @@
+== 1) 196 + 199 kurulu
+kontrol | beklenen | bulunan | sonuc
+işlev uretim_hareketli_silme_koru | a46a39ff37eea37abf8a97d0fce022bb | a46a39ff37eea37abf8a97d0fce022bb | TAMAM
+işlev uretim_iptal_isaretle | a2fa55e77a01130b5fdc6a7ea5d0bef4 | a2fa55e77a01130b5fdc6a7ea5d0bef4 | TAMAM
+tetikleyici car_hareket.uretim_iptal_isaret | etkin, uretim_iptal_isaretle(C), AFTER UPDATE OF iptal | etkin, uretim_iptal_isaretle | TAMAM
+tetikleyici stk_fis.uretim_iptal_isaret | etkin, uretim_iptal_isaretle(F), AFTER UPDATE OF iptal | etkin, uretim_iptal_isaretle | TAMAM
+tetikleyici stk_hareket.uretim_iptal_isaret | etkin, uretim_iptal_isaretle(S), AFTER UPDATE OF iptal | etkin, uretim_iptal_isaretle | TAMAM
+tetikleyici uretim.uretim_silme_koru | etkin, uretim_silme_koru() | etkin, uretim_silme_koru | TAMAM
+tetikleyici uretim.a_uretim_hareketli_silme_koru | etkin, uretim_hareketli_silme_koru(), BEFORE DELETE | etkin, uretim_hareketli_silme_koru | TAMAM
+199 DOĞRULANDI | evet | evet | TAMAM
+(8 rows)
+== 2) 199 hiç kurulmamış (yalnız şablon)
+kontrol | beklenen | bulunan | sonuc
+işlev uretim_hareketli_silme_koru | a46a39ff37eea37abf8a97d0fce022bb | (yok) | EKSİK
+işlev uretim_iptal_isaretle | a2fa55e77a01130b5fdc6a7ea5d0bef4 | (yok) | EKSİK
+tetikleyici car_hareket.uretim_iptal_isaret | etkin, uretim_iptal_isaretle(C), AFTER UPDATE OF iptal | (yok) | EKSİK
+tetikleyici stk_fis.uretim_iptal_isaret | etkin, uretim_iptal_isaretle(F), AFTER UPDATE OF iptal | (yok) | EKSİK
+tetikleyici stk_hareket.uretim_iptal_isaret | etkin, uretim_iptal_isaretle(S), AFTER UPDATE OF iptal | (yok) | EKSİK
+tetikleyici uretim.uretim_silme_koru | etkin, uretim_silme_koru() | etkin, uretim_silme_koru | TAMAM
+tetikleyici uretim.a_uretim_hareketli_silme_koru | etkin, uretim_hareketli_silme_koru(), BEFORE DELETE | (yok) | EKSİK
+199 DOĞRULANDI | evet | hayır | EKSİK / FARKLI var — üretim silinmez
+(8 rows)
+== 3) 199 geri alındı
+kontrol | beklenen | bulunan | sonuc
+işlev uretim_hareketli_silme_koru | a46a39ff37eea37abf8a97d0fce022bb | (yok) | EKSİK
+işlev uretim_iptal_isaretle | a2fa55e77a01130b5fdc6a7ea5d0bef4 | (yok) | EKSİK
+tetikleyici car_hareket.uretim_iptal_isaret | etkin, uretim_iptal_isaretle(C), AFTER UPDATE OF iptal | (yok) | EKSİK
+tetikleyici stk_fis.uretim_iptal_isaret | etkin, uretim_iptal_isaretle(F), AFTER UPDATE OF iptal | (yok) | EKSİK
+tetikleyici stk_hareket.uretim_iptal_isaret | etkin, uretim_iptal_isaretle(S), AFTER UPDATE OF iptal | (yok) | EKSİK
+tetikleyici uretim.uretim_silme_koru | etkin, uretim_silme_koru() | etkin, uretim_silme_koru | TAMAM
+tetikleyici uretim.a_uretim_hareketli_silme_koru | etkin, uretim_hareketli_silme_koru(), BEFORE DELETE | (yok) | EKSİK
+199 DOĞRULANDI | evet | hayır | EKSİK / FARKLI var — üretim silinmez
+(8 rows)
+== 4) yeniden kuruldu, a_ tetikleyicisi KAPATILDI
+kontrol | beklenen | bulunan | sonuc
+işlev uretim_hareketli_silme_koru | a46a39ff37eea37abf8a97d0fce022bb | a46a39ff37eea37abf8a97d0fce022bb | TAMAM
+işlev uretim_iptal_isaretle | a2fa55e77a01130b5fdc6a7ea5d0bef4 | a2fa55e77a01130b5fdc6a7ea5d0bef4 | TAMAM
+tetikleyici car_hareket.uretim_iptal_isaret | etkin, uretim_iptal_isaretle(C), AFTER UPDATE OF iptal | etkin, uretim_iptal_isaretle | TAMAM
+tetikleyici stk_fis.uretim_iptal_isaret | etkin, uretim_iptal_isaretle(F), AFTER UPDATE OF iptal | etkin, uretim_iptal_isaretle | TAMAM
+tetikleyici stk_hareket.uretim_iptal_isaret | etkin, uretim_iptal_isaretle(S), AFTER UPDATE OF iptal | etkin, uretim_iptal_isaretle | TAMAM
+tetikleyici uretim.uretim_silme_koru | etkin, uretim_silme_koru() | etkin, uretim_silme_koru | TAMAM
+tetikleyici uretim.a_uretim_hareketli_silme_koru | etkin, uretim_hareketli_silme_koru(), BEFORE DELETE | KAPALI, uretim_hareketli_silme_koru | FARKLI
+199 DOĞRULANDI | evet | hayır | EKSİK / FARKLI var — üretim silinmez
+(8 rows)
+== 5) tetikleyici yeniden açıldı + 199 CRLF satır sonlarıyla kuruldu
+kontrol | beklenen | bulunan | sonuc
+işlev uretim_hareketli_silme_koru | a46a39ff37eea37abf8a97d0fce022bb | a46a39ff37eea37abf8a97d0fce022bb | TAMAM
+işlev uretim_iptal_isaretle | a2fa55e77a01130b5fdc6a7ea5d0bef4 | a2fa55e77a01130b5fdc6a7ea5d0bef4 | TAMAM
+tetikleyici car_hareket.uretim_iptal_isaret | etkin, uretim_iptal_isaretle(C), AFTER UPDATE OF iptal | etkin, uretim_iptal_isaretle | TAMAM
+tetikleyici stk_fis.uretim_iptal_isaret | etkin, uretim_iptal_isaretle(F), AFTER UPDATE OF iptal | etkin, uretim_iptal_isaretle | TAMAM
+tetikleyici stk_hareket.uretim_iptal_isaret | etkin, uretim_iptal_isaretle(S), AFTER UPDATE OF iptal | etkin, uretim_iptal_isaretle | TAMAM
+tetikleyici uretim.uretim_silme_koru | etkin, uretim_silme_koru() | etkin, uretim_silme_koru | TAMAM
+tetikleyici uretim.a_uretim_hareketli_silme_koru | etkin, uretim_hareketli_silme_koru(), BEFORE DELETE | etkin, uretim_hareketli_silme_koru | TAMAM
+199 DOĞRULANDI | evet | evet | TAMAM
+(8 rows)
+== 6) uretim_iptal_isaretle gövdesi elle değiştirildi
+kontrol | beklenen | bulunan | sonuc
+işlev uretim_hareketli_silme_koru | a46a39ff37eea37abf8a97d0fce022bb | a46a39ff37eea37abf8a97d0fce022bb | TAMAM
+işlev uretim_iptal_isaretle | a2fa55e77a01130b5fdc6a7ea5d0bef4 | 126c374d890615d24888417e90d09e8b | FARKLI
+tetikleyici car_hareket.uretim_iptal_isaret | etkin, uretim_iptal_isaretle(C), AFTER UPDATE OF iptal | etkin, uretim_iptal_isaretle | TAMAM
+tetikleyici stk_fis.uretim_iptal_isaret | etkin, uretim_iptal_isaretle(F), AFTER UPDATE OF iptal | etkin, uretim_iptal_isaretle | TAMAM
+tetikleyici stk_hareket.uretim_iptal_isaret | etkin, uretim_iptal_isaretle(S), AFTER UPDATE OF iptal | etkin, uretim_iptal_isaretle | TAMAM
+tetikleyici uretim.uretim_silme_koru | etkin, uretim_silme_koru() | etkin, uretim_silme_koru | TAMAM
+tetikleyici uretim.a_uretim_hareketli_silme_koru | etkin, uretim_hareketli_silme_koru(), BEFORE DELETE | etkin, uretim_hareketli_silme_koru | TAMAM
+199 DOĞRULANDI | evet | hayır | EKSİK / FARKLI var — üretim silinmez
+(8 rows)

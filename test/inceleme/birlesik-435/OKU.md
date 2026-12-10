@@ -76,7 +76,10 @@ Bunlar test paketleri; yayın HTML'leri kütüphaneleri esm.sh'tan aldığı iç
   - `renkAciBelirsizCoz` kareyi belleğe ekler ve duyuruyu aynı anda yazar. Böylece "kare var, bekleyen yok" ilk çizimde oluşur.
   - İleti ise pencerenin `useEffect`'inde (satır 394, `setHata("")` + `setBilgi(…)`) bir SONRAKİ çizimde değişir.
   - Test "kare var, bekleyen yok" koşulu doğar doğmaz okur. İki çizimin arasına düşerse eski iletiyi görür. Gözlenen değerler tam bu ara durum.
-- Kullanıcıya etkisi: en fazla bir karelik eski ileti. Veri ve sunucu tarafı doğruydu (201, tek kayıt).
+- Kullanıcıya etkisi (GÖZLEM, süre ölçülmedi): ara durumda ekranda kare görünürken eski "Sonuç belirsiz" iletisi bir an kalıyor;
+  sonraki çizimde "kaydedildi" bilgisine dönüyor. Kodda bu, ardışık iki React çizimi arasındaki süre. Bu sürenin ne kadar olduğu
+  ölçülmedi ve bir üst sınırı kanıtlanmadı (ör. yüklü bir cihazda `useEffect` daha geç çalışabilir); "en fazla bir kare" gibi bir süre
+  iddiası YOK. Veri ve sunucu tarafı doğruydu (201, tek kayıt).
 - Kanıt: D aşaması tek başına iki kez ve tam koşu ikinci kez temiz.
 - Önceki "yalnız 199 kurulu" koşusunda bu adım geçmişti. Yarış SQL kurulumuna bağlı değil.
 

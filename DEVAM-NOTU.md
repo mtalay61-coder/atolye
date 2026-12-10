@@ -334,7 +334,31 @@ AKTİF, `mahmut@atolye.local` bulut kimliğiyle giriyor (7z-45). Öncesi: 7z-44 
 - **Kalıcı barkod şeması** (6b): stok no / renk kodu / ölçü kodu / asorti kodu, hepsi atanır ve
   buluta yazılır. v1.135.0'ın türetilmiş kodları kaldırıldı.
 
-@@BIRLESIK467@@
+## BİRLEŞİK SON ADAY 467 / 468 (10 Aralık; açılış kapısı + renk açı + üretim silme; otuz üçüncü düzen) — YEREL, ETKİNLEŞTİRİLMEDİ, TASLAK PR
+
+Kullanıcı: "467/468'i ayrı dalda hazırlayıp belirtilen sınamaları tamamla ve taslak PR aç. Main'e birleştirme, etkinleştirme, canlı SQL veya
+kapı değişikliği yapma." Ayrıntı, hash'ler ve tablolar: `test/inceleme/birlesik-467/OKU.md`.
+
+- **Sabit baş main `3d63b45`** (yayında 370). Birleşen başlar: birleşik 435 `01ebd06` (#423) + açılış kapısı `2a533fb` (#424). Kodda çakışma yok.
+- **Paketler (sha256):** 467 `b940a77e…9585`, 468 `05c3b89f…7148` (= 370 kodu; fark yalnız sürüm alanları, `fark-370-468.diff`).
+  İlk derleme (467 `f88bad85…`, 468 `7243657a…`) GEÇERSİZ (aşağıdaki hata).
+- **İlk tam koşu BAŞARISIZ** (rc=1): `surum-duyuru` HATALI, `github-yayin` FARKLI. Tek başına tekrar da başarısız → gerçek hata: bu dalda yazılan
+  467 / 468 `SURUM_GECMISI` kayıtlarında `duzeltilen` dizisi yoktu, 137 Sürüm geçmişi ekranı `.length` okurken çöküyordu. Düzeltme: `duzeltilen: []`.
+  **Yeni denetim:** `surumdenetim.js` her geçmiş kaydında `eklenen` / `degisen` / `duzeltilen` dizilerini arar (yap.sh 10 sürüm koşulu). Altın
+  değişmedi. Düzeltme sonrası iki senaryo tek başına AYNI; ikinci tam koşu temiz (rc=0, 285 AYNI). İlk koşu ve tekrar dosyaları ayrı saklandı.
+- Öteki sınamalar ilk koşuda geçti: açılış 12 durum (467: karar öncesi menü 12 / 12'de 0; 468: 1 = 370), renk A–D 46 / 0 (renk + 196 + 199),
+  199 sunucu 49 / 0 (renkli ve yalnız), 199 ekran 13 / 0, deneme silme 8 / 0, geri dönüş 467 → 468 belirsiz yazma 11 / 0, 468 silme 9 / 0.
+- **YENİ `stok-v2/guvenlik/199-uretim-silme-koruma-dogrula-salt-okur.sql`** (yalnız SELECT; işlev gövdesi md5'leri `\r` atılarak + 5 tetikleyici;
+  son satır "199 DOĞRULANDI evet/hayır"). Yerelde 6 durumda doğru: kurulu / kurulmamış / geri alınmış / a_ tetikleyici kapalı / CRLF ile kurulu /
+  işlev gövdesi değişmiş.
+- **Okuma erişimi — düzeltme:** plan metnindeki "okuma kararı açık, öneri B" YANLIŞTI. Karar 9 Aralık'ta verildi: uygulama içinde ana
+  fotoğrafla aynı okuma kuralı (onaylı); yazma / silme stok yetkisinde (`urg_satir_koru`); herkese açık vitrin kapsam dışı.
+- **D1:** "en fazla bir kare" iddiası kaldırıldı; süre ölçülmediği için GÖZLEM olarak yazıldı (birleşik 435 OKU ve #423 gövdesi de).
+- **Geçiş planı** (her adım ayrı onay): main → `surum.json` 467 → `urun-renk-gorselleri.sql` → 199 uygula + doğrula sorgusu "evet".
+  **199 kurulup doğrulanana kadar gerçek firmada üretim silinmez** (467 istemcisi iş verilmemiş üretim için silmeyi yine önerir; bu bir işletme
+  kuralıdır). Geri dönüş `surum.json` → 468; SQL geri almaları ayrı karar; 468 → 467 kendiliğinden geçilmez.
+- Sınama araçları: `birlesik-435/ekran-geri-donus-belirsiz.js` (`HTML_ADAY` / `HTML_GERI`, sürümler paketten okunur) ve `ekran-436-uretim-silme.js`
+  (sürüm adları `ISTEMCI_DIZIN` paketinden) genelleştirildi; `acilis-giris-451/olcum-acilis.js` karar öncesi açı isteğini sayar (`aciKararOncesi`).
 
 ## BİRLEŞİK ADAY 435 / 436 (10 Aralık; renk açı + üretim silme; otuz birinci düzen) — YEREL, ETKİNLEŞTİRİLMEDİ, TASLAK PR
 

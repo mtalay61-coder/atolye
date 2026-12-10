@@ -1,0 +1,69 @@
+PAKET test-468.html
+
+## A  giriş gerekli · kayıtlı oturum yok (sonra giriş yapılır)
+ çizelge: 23ms bos → 484ms MENU+YUKLENIYOR → 3792ms GIRIS → 5053ms MENU
+ son: MENU | kararÖnceMenü: 1 | girişÖncesiUyg: 1 | girişGelipGitti: true | GET: 30 | yazma: 1 günlük: 0 | açıİsteği karar öncesi: 0 toplam: 0
+ kararÖncesiYazma: 486ms POST rest:rpc/site_kayit_listesi [MENU+YUKLENIYOR]
+ girişSonrasıYazma: POST rest:rpc/site_kayit_listesi [MENU]; POST rest:tanimlar [MENU]; POST rest:tanimlar [MENU]
+
+## B1 giriş gerekli · kayıtlı oturum geçerli (jetonlu)
+ çizelge: 28ms bos → 544ms MENU+YUKLENIYOR → 3859ms GIRIS → 3988ms MENU
+ son: MENU | kararÖnceMenü: 1 | girişÖncesiUyg: 1 | girişGelipGitti: true | GET: 33 | yazma: 4 günlük: 2 | açıİsteği karar öncesi: 0 toplam: 0
+ kararÖncesiYazma: 546ms POST rest:rpc/site_kayit_listesi [MENU+YUKLENIYOR]; 633ms POST rest:tanimlar [MENU+YUKLENIYOR]
+ kararSonrasıYazma: POST rest:rpc/site_kayit_listesi [MENU]; POST rest:tanimlar [MENU]
+
+## B2 giriş gerekli · kayıtlı oturum süresi dolmuş (13 sa)
+ çizelge: 23ms bos → 548ms MENU+YUKLENIYOR → 3881ms GIRIS
+ son: GIRIS | kararÖnceMenü: 1 | girişÖncesiUyg: 1 | girişGelipGitti: false | GET: 31 | yazma: 2 günlük: 1 | açıİsteği karar öncesi: 0 toplam: 0
+ kararÖncesiYazma: 550ms POST rest:rpc/site_kayit_listesi [MENU+YUKLENIYOR]; 655ms POST rest:tanimlar [MENU+YUKLENIYOR]
+
+## C  giriş gerekmez
+ çizelge: 28ms bos → 488ms MENU+YUKLENIYOR → 3879ms MENU
+ son: MENU | kararÖnceMenü: 1 | girişÖncesiUyg: 0 | girişGelipGitti: false | GET: 32 | yazma: 4 günlük: 2 | açıİsteği karar öncesi: 0 toplam: 0
+ kararÖncesiYazma: 490ms POST rest:rpc/site_kayit_listesi [MENU+YUKLENIYOR]; 563ms POST rest:tanimlar [MENU+YUKLENIYOR]
+ kararSonrasıYazma: POST rest:rpc/site_kayit_listesi [MENU]; POST rest:tanimlar [MENU]
+
+## D  demo firma
+ çizelge: 27ms bos → 381ms DIGER → 483ms MENU+YUKLENIYOR+DEMO → 660ms MENU+DEMO
+ son: MENU+DEMO | kararÖnceMenü: 1 | girişÖncesiUyg: 0 | girişGelipGitti: false | GET: 0 | yazma: 0 günlük: 0 | açıİsteği karar öncesi: 0 toplam: 0
+
+## E1 yavaş bağlantı (her GET +1,5 sn) · giriş gerekli · oturum yok
+ çizelge: 26ms bos → 495ms MENU+YUKLENIYOR → 18765ms GIRIS
+ son: GIRIS | kararÖnceMenü: 1 | girişÖncesiUyg: 1 | girişGelipGitti: false | GET: 30 | yazma: 1 günlük: 0 | açıİsteği karar öncesi: 0 toplam: 0
+ kararÖncesiYazma: 497ms POST rest:rpc/site_kayit_listesi [MENU+YUKLENIYOR]
+
+## E2 yavaş bağlantı (her GET +1,5 sn) · giriş gerekli · kayıtlı oturum
+ çizelge: 30ms bos → 526ms MENU+YUKLENIYOR → 18793ms GIRIS → 18942ms MENU
+ son: MENU | kararÖnceMenü: 1 | girişÖncesiUyg: 1 | girişGelipGitti: true | GET: 33 | yazma: 4 günlük: 2 | açıİsteği karar öncesi: 0 toplam: 0
+ kararÖncesiYazma: 528ms POST rest:rpc/site_kayit_listesi [MENU+YUKLENIYOR]; 5087ms POST rest:tanimlar [MENU+YUKLENIYOR]
+ kararSonrasıYazma: POST rest:rpc/site_kayit_listesi [MENU]; POST rest:tanimlar [MENU]
+
+## E3 yavaş bağlantı (her GET +1,5 sn) · giriş gerekmez
+ çizelge: 28ms bos → 500ms MENU+YUKLENIYOR → 18857ms MENU
+ son: MENU | kararÖnceMenü: 1 | girişÖncesiUyg: 0 | girişGelipGitti: false | GET: 32 | yazma: 4 günlük: 2 | açıİsteği karar öncesi: 0 toplam: 0
+ kararÖncesiYazma: 502ms POST rest:rpc/site_kayit_listesi [MENU+YUKLENIYOR]; 5052ms POST rest:tanimlar [MENU+YUKLENIYOR]
+ kararSonrasıYazma: POST rest:rpc/site_kayit_listesi [MENU]; POST rest:tanimlar [MENU]
+
+## F1 bağlantı hatası · giriş gerekli · oturum yok
+ çizelge: 26ms bos → 523ms MENU+YUKLENIYOR → 780ms KILIT+MENU → 808ms GIRIS
+ son: GIRIS | kararÖnceMenü: 1 | girişÖncesiUyg: 2 | girişGelipGitti: false | GET: 28 | yazma: 2 günlük: 1 | açıİsteği karar öncesi: 0 toplam: 0
+ kararÖncesiYazma: 526ms POST rest:rpc/site_kayit_listesi [MENU+YUKLENIYOR]
+ kararSonrasıYazma: POST rest:rpc/site_kayit_listesi [KILIT+MENU]
+
+## F2 bağlantı hatası · giriş gerekli · kayıtlı oturum
+ çizelge: 25ms bos → 470ms MENU+YUKLENIYOR → 723ms KILIT+MENU → 745ms GIRIS → 819ms KILIT+MENU
+ son: KILIT+MENU | kararÖnceMenü: 1 | girişÖncesiUyg: 2 | girişGelipGitti: true | GET: 39 | yazma: 6 günlük: 3 | açıİsteği karar öncesi: 0 toplam: 0
+ kararÖncesiYazma: 472ms POST rest:rpc/site_kayit_listesi [MENU+YUKLENIYOR]; 552ms POST rest:cariler [MENU+YUKLENIYOR]; 553ms POST rest:urunler [MENU+YUKLENIYOR]
+ giriştekiYazma: 745ms POST rest:rpc/site_kayit_listesi [GIRIS]
+ kararSonrasıYazma: POST rest:rpc/site_kayit_listesi [GIRIS]; POST rest:rpc/site_kayit_listesi [KILIT+MENU]; POST rest:stok_hareketleri [KILIT+MENU]
+
+## F3 bağlantı hatası · giriş gerekmez
+ çizelge: 25ms bos → 478ms MENU+YUKLENIYOR → 707ms KILIT+MENU
+ son: KILIT+MENU | kararÖnceMenü: 1 | girişÖncesiUyg: 0 | girişGelipGitti: false | GET: 36 | yazma: 5 günlük: 3 | açıİsteği karar öncesi: 0 toplam: 0
+ kararÖncesiYazma: 480ms POST rest:rpc/site_kayit_listesi [MENU+YUKLENIYOR]; 549ms POST rest:cariler [MENU+YUKLENIYOR]; 550ms POST rest:urunler [MENU+YUKLENIYOR]
+ kararSonrasıYazma: POST rest:rpc/site_kayit_listesi [KILIT+MENU]; POST rest:stok_hareketleri [KILIT+MENU]
+
+## G  yetki reddi (401) · oturum yok → bulut girişi
+ çizelge: 25ms bos → 476ms MENU+YUKLENIYOR → 530ms BULUT-GIRIS
+ son: BULUT-GIRIS | kararÖnceMenü: 1 | girişÖncesiUyg: 1 | girişGelipGitti: false | GET: 21 | yazma: 1 günlük: 0 | açıİsteği karar öncesi: 0 toplam: 0
+ kararÖncesiYazma: 478ms POST rest:rpc/site_kayit_listesi [MENU+YUKLENIYOR]

@@ -19,9 +19,14 @@ const path = require("path"), fs = require("fs"), { execFileSync } = require("ch
 const KOK = path.resolve(__dirname, "../../..");
 const { ekranAc, girisYap, O } = require(path.join(KOK, "test/ekran/ortak-ekran.js"));
 const { Client } = require(process.env.KOPRU_PG || "pg");
-const HTML_435 = path.join(KOK, "test/test.html");
-const HTML_436 = process.env.HTML_436;
-if (!HTML_436 || !fs.existsSync(HTML_436)) { console.error("HTML_436 (436 ağacının test/test.html'i) gerekli"); process.exit(2); }
+// 10 Aralık (birleşik son aday 467 / 468): betik genelleştirildi. HTML_ADAY (vars. bu ağacın test/test.html'i) ve HTML_GERI (eski adı
+// HTML_436) test paketleri; sürüm numaraları paketin içindeki SURUM'dan okunur, iletilerde ve denetimlerde onlar kullanılır.
+const HTML_435 = process.env.HTML_ADAY || path.join(KOK, "test/test.html");
+const HTML_436 = process.env.HTML_GERI || process.env.HTML_436;
+if (!HTML_436 || !fs.existsSync(HTML_436)) { console.error("HTML_GERI (geri dönüş ağacının test/test.html'i; eski adı HTML_436) gerekli"); process.exit(2); }
+const paketSurumu = (f) => (fs.readFileSync(f, "utf8").match(/const SURUM = "([0-9.]+)"/) || [])[1];
+const ADAY = paketSurumu(HTML_435), GERI = paketSurumu(HTML_436);
+const A = ADAY.split(".").pop(), G = GERI.split(".").pop();   // iletilerde kısa numara (ör. 467 / 468)
 const KAYNAK = process.env.EKRAN_DB || "atolye_ekran", DB = "e435_geri_donus";
 const URUN = "ekr-aci", AD = "Ekran Açı Model";
 let gecen = 0, kalan = 0;
@@ -121,7 +126,7 @@ const bekleyenler = async () => (await q(`select
     return surumOku(); };
   const surumOku = () => S.evaluate(() => { const m = document.documentElement.outerHTML.match(/const SURUM = "([0-9.]+)"/); return m ? m[1] : "okunamadı"; });
 
-  console.log(`\n── 435 · ${await surumOku()}`);
+  console.log(`\n── ${A} (aday) · ${await surumOku()}`);
   await S.evaluate(() => { window.__supabaseYenidenDenemeMs = [30, 30, 30]; window.__renkAciDogrulamaMs = [300, 600, 1000]; });
   await kartAc(); await pencereAc(); await ekle("Önden"); await ekle("Yandan");
   const anahtar = (await q(`select renk_anahtar from public.urun_renk_gorselleri where urun_id = $1 and aci = 'Önden'`, [URUN]))[0].renk_anahtar;
@@ -134,8 +139,8 @@ const bekleyenler = async () => (await q(`select
   mod.DELETE = {}; await sil("Yandan");
   await bekle(async () => { const p = await pencere(); return p && p.bekleyen.length >= 2 && !p.bekleyen.some((x) => /denetleniyor/.test(x)); }, 8000);
   const p1 = await pencere(); const b1 = await bekleyenler();
-  console.log(`  435 pencere: ${JSON.stringify(p1)}`);
-  k_("E1/E2 435: ekleme ve silme 'sonuç belirsiz' (kaydedilmedi / ulaşmadı / silinmedi DENMEZ)",
+  console.log(`  ${A} pencere: ${JSON.stringify(p1)}`);
+  k_(`E1/E2 ${A}: ekleme ve silme 'sonuç belirsiz' (kaydedilmedi / ulaşmadı / silinmedi DENMEZ)`,
     { eklemeBelirsiz: p1.bekleyen.some((x) => x.startsWith("Arkadan:")), silmeBelirsiz: p1.belirsizSil.includes("Yandan") || p1.bekleyen.some((x) => x.startsWith("Yandan")), kesin: /kaydedilmedi|ulaşmadı|silinmedi/.test(p1.hata + p1.bilgi) },
     { eklemeBelirsiz: true, silmeBelirsiz: true, kesin: false });
   k_("E1/E2 bekleyen yazma defterinde bu tablo YOK", await defterde(), false);
@@ -143,32 +148,32 @@ const bekleyenler = async () => (await q(`select
 
   // G — aynı sayfa 436 paketine geçer
   const t436 = await paketeGec(HTML_436);
-  console.log(`\n── 436 · ${t436}`);
+  console.log(`\n── ${G} (geri dönüş) · ${t436}`);
   const b2 = await bekleyenler();
-  k_("G 436 açıldı; iki istek sunucuda hâlâ bekliyor", { surum: /1\.744\.436/.test(t436), ...b2 }, { surum: true, ekleme: 1, silme: 1 });
+  k_(`G ${G} açıldı; iki istek sunucuda hâlâ bekliyor`, { surum: t436.includes(GERI), ...b2 }, { surum: true, ekleme: 1, silme: 1 });
   await kartAc(); const kb436 = await kartBilgi();
-  if (process.env.GORUNTU_DIZIN) await S.screenshot({ path: path.join(process.env.GORUNTU_DIZIN, "geri-donus-436-kart.png"), fullPage: true });
-  k_("G 436 stok kartı: renk satırı var, açı düğmesi / açı metni yok", kb436, { aciDugmesi: 0, renkSatiri: true, aciMetni: false });
-  k_("G 436 defterinde bu tablo yok", await defterde(), false);
+  if (process.env.GORUNTU_DIZIN) await S.screenshot({ path: path.join(process.env.GORUNTU_DIZIN, `geri-donus-${G}-kart.png`), fullPage: true });
+  k_(`G ${G} stok kartı: renk satırı var, açı düğmesi / açı metni yok`, kb436, { aciDugmesi: 0, renkSatiri: true, aciMetni: false });
+  k_(`G ${G} defterinde bu tablo yok`, await defterde(), false);
 
   // B — kilitler bırakılır, geciken istekler tamamlanır (cihaz 436'da)
   await kEkle.birak(); await kSil.birak();
   const yPost = await mod.POST.arka, yDel = await mod.DELETE.arka;
   await S.waitForTimeout(800);
   const son = await sunucu();
-  k_("B kilit bırakıldı → geciken ekleme ve silme sunucuda TAMAMLANDI (cihaz 436'dayken)",
+  k_(`B kilit bırakıldı → geciken ekleme ve silme sunucuda TAMAMLANDI (cihaz ${G}'deyken)`,
     { post: yPost.status, delete: yDel.status >= 200 && yDel.status < 300 ? "2xx" : yDel.status, sunucu: son, yandanArsivde: await arsiv("Yandan"), bekleyen: await bekleyenler() },
     { post: 201, delete: "2xx", sunucu: ["Önden", "Arkadan"], yandanArsivde: 1, bekleyen: { ekleme: 0, silme: 0 } });
   await kartAc(); const kb436b = await kartBilgi();
-  k_("B 436 ekranı değişmedi: açı arayüzü yok, sonuç bildirilmedi (açı kodu yok)", kb436b, { aciDugmesi: 0, renkSatiri: true, aciMetni: false });
+  k_(`B ${G} ekranı değişmedi: açı arayüzü yok, sonuç bildirilmedi (açı kodu yok)`, kb436b, { aciDugmesi: 0, renkSatiri: true, aciMetni: false });
 
   // Y — YALNIZ YEREL PAKET KARŞILAŞTIRMASI: aynı sayfa 435 paketiyle (gerçek yayında 436 → 435 otomatik geçiş YOK)
   const t435 = await paketeGec(HTML_435);
-  console.log(`\n── 435 (yalnız yerel karşılaştırma) · ${t435}`);
-  k_("Y aynı sekme 435 paketiyle açıldı (YALNIZ YEREL; yayında 436 → 435 otomatik geçiş yok)", t435, "1.744.435");
+  console.log(`\n── ${A} (yalnız yerel karşılaştırma) · ${t435}`);
+  k_(`Y aynı sekme ${A} paketiyle açıldı (YALNIZ YEREL; yayında ${G} → ${A} otomatik geçiş yok)`, t435.includes(ADAY), true);
   await kartAc(); await pencereAc(); await S.waitForTimeout(800);
   const p3 = await pencere();
-  k_("Y 435 koduyla sunucunun son hâli: Arkadan görünür, Yandan yok, eski belirsiz kart kalmadı (bellekteydi)",
+  k_(`Y ${A} koduyla sunucunun son hâli: Arkadan görünür, Yandan yok, eski belirsiz kart kalmadı (bellekteydi)`,
     { kareler: p3.kareler.filter((x) => x !== "ana"), bekleyen: p3.bekleyen, belirsizSil: p3.belirsizSil, hata: p3.hata },
     { kareler: ["Önden", "Arkadan"], bekleyen: [], belirsizSil: [], hata: "" });
 

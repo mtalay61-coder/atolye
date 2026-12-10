@@ -145,6 +145,10 @@ async function durum(ad, { girisAktif = true, oturum = null, gecikme = 0, hata =
     ...(girisSonrasiYazma ? { girisSonrasiYazma } : {}),
     // Kapı açıldıktan sonra (uygulama çizilince) giden yazmalar: kayıtlı oturum doğrulandıktan sonra gönderilenler.
     kararSonrasiYazma: gunlukDisi.filter((i) => ilkKarar && i.t >= ilkKarar.t).map((i) => `${i.m} ${i.yol} [${i.ekran}]`),
+    // 10 Aralık (birleşik son aday 467): açı fotoğrafı tablosuna (urun_renk_gorselleri) giden HER istek, giriş kararından önce /
+    // sonra ayrı. Beklenen: karardan önce 0 (açı listesi yalnız stok kartı ya da katalog açılınca okunur).
+    aciKararOncesi: v.istekler.filter((i) => /urun_renk_gorselleri/.test(i.yol) && (!ilkKarar || i.t < ilkKarar.t)).map((i) => `${i.t}ms ${i.m} ${i.yol} [${i.ekran}]`),
+    aciToplam: v.istekler.filter((i) => /urun_renk_gorselleri/.test(i.yol)).length,
     hatalar,
   };
 }

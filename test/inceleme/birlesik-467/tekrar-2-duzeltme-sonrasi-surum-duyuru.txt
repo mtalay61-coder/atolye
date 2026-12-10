@@ -1,0 +1,34 @@
+{
+ "baslatici": {
+  "adres": "<sunucu>/uygulama/atolye-erp-v1.280.0.html",
+  "icerik": true
+ },
+ "baslaticiHata": {
+  "durum": "Sürüm bilgisi alınamadı (HTTP 401).",
+  "ipucuVar": true
+ },
+ "baslaticiJson": {
+  "adres": "<sunucu>/u/app.html",
+  "icerik": true
+ },
+ "eskiSurum": null,
+ "formVar": false,
+ "gecmis": {
+  "acikMaddeler": true,
+  "buSurumIsareti": true,
+  "enAz17Kayit": true,
+  "ilkKayitBuSurum": true,
+  "sirali": true
+ },
+ "hatalar": [],
+ "kapatildi": true,
+ "kayitYok": null,
+ "yayinSonrasiSerit": null,
+ "yazilan": null,
+ "yeniSurum": {
+  "dugme": "indir",
+  "etiket": "İndir",
+  "surum": "9.9.9",
+  "url": "https://ornek.test/atolye-erp.html"
+ }
+}

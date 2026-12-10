@@ -14,6 +14,10 @@ process.env.TESLIM_KAPISI = "1";
 const { ekranAc, yenile, girisYap, O } = require(path.join(ISTEMCI, "test/ekran/ortak-ekran.js"));
 const { Client } = require(process.env.KOPRU_PG || "pg");
 const KOK = path.resolve(__dirname, "../../..");
+// 10 Aralık (birleşik son aday 467 / 468): iletilerdeki numaralar paketlerden okunur — G = ISTEMCI_DIZIN'deki test paketinin sürümü
+// (geri dönüş), A = bu ağacın test paketinin sürümü (aday). Bulunamazsa eski adlar (436 / 435).
+const _surum = (f) => { try { return require("fs").readFileSync(f, "utf8").match(/const SURUM = "[0-9]+\.[0-9]+\.([0-9]+)"/)[1]; } catch (e) { return null; } };
+const G = _surum(path.join(ISTEMCI, "test/test.html")) || "436", A = _surum(path.join(KOK, "test/test.html")) || "435";
 const SABLON = `${process.env.ZINCIR_ONCEKI || "zincir_3369"}_g_s3`;
 const DB = "e436_uretim";
 const EMIR = "uretim-mxdozfcf-pxzk", NO = "10001", TESLIMLI = "atama-mxdp06px-b1r2";
@@ -83,7 +87,7 @@ async function silDene(s, diyaloglar) {
   const p0 = await silDene(s, diyaloglar); const r0b = await olc();
   yaz(`  menü ${p0.menu} · engel paneli ${p0.engel} · düğme "${p0.evet}" · panel "${p0.panel}"`);
   istekler.forEach((x) => yaz(`    istek: ${x}`)); yaz(`  ekrana gelen: ${JSON.stringify(p0.ileti)}`); yaz(`  sonra: ${olcMetin(r0b)}`);
-  if (!p0.engel && p0.evet) eski("0", `teslimli üretimde engel paneli YOK; "${p0.evet}" sunuluyor ("cari/stok kayıtları dahil geri alınacak" uyarısıyla) — 435 bunu sunmaz, nedeni ve silme yolunu yazar`);
+  if (!p0.engel && p0.evet) eski("0", `teslimli üretimde engel paneli YOK; "${p0.evet}" sunuluyor ("cari/stok kayıtları dahil geri alınacak" uyarısıyla) — ${A} bunu sunmaz, nedeni ve silme yolunu yazar`);
   denetle("0", JSON.stringify(r0) === JSON.stringify(r0b), "sunucu 199 reddetti: fiş iptali + silme tek işlemde geri alındı, hiçbir kayıt değişmedi");
   denetle("0", istekler.some((x) => /KR158/.test(x)), "sunucu yanıtı KR158 (geçerli teslim)");
   const kr158Ekranda = p0.ileti.some((x) => /geçerli teslimi olan üretim silinemez/.test(x));
@@ -99,7 +103,7 @@ async function silDene(s, diyaloglar) {
   if (onayVar) { await s.locator(`[data-teslim-geri-al-evet="${TESLIMLI}"]`).click({ timeout: 5000 }).catch(() => {}); }
   await s.waitForTimeout(7000);
   const r1 = await olc(); yaz(`\n1 Teslimi geri al: düğme ${tgVar} · onay paneli ${onayVar}`); istekler.forEach((x) => yaz(`    istek: ${x}`)); yaz(`  sonra: ${olcMetin(r1)}`);
-  if (tgVar && !onayVar) eski("1", `"Teslimi geri al" TEK DOKUNUŞLA çalışıyor (onay paneli yok) — 435'te onay paneli + kısa bekleme`);
+  if (tgVar && !onayVar) eski("1", `"Teslimi geri al" TEK DOKUNUŞLA çalışıyor (onay paneli yok) — ${A}'te onay paneli + kısa bekleme`);
   denetle("1", r1.uretim === 1 && r1.fis_gecerli === 0 && r1.fis_iptal === 1 && r1.stk === 0 && r1.car === 0, "teslim geri alındı (meşru yol çalışıyor): fiş iptal, geçerli stok / cari hareketi yok");
 
   // 1b — açık iş varken sil
@@ -107,7 +111,7 @@ async function silDene(s, diyaloglar) {
   const p1 = await silDene(s, diyaloglar); const r1b = await olc();
   yaz(`  1b menü ${p1.menu} · engel paneli ${p1.engel} · düğme "${p1.evet}" · panel "${p1.panel}"`);
   istekler.forEach((x) => yaz(`    istek: ${x}`)); yaz(`  ekrana gelen: ${JSON.stringify(p1.ileti)}`); yaz(`  sonra: ${olcMetin(r1b)}`);
-  if (!p1.engel && p1.evet) eski("1b", `açık iş varken engel paneli YOK; "${p1.evet}" sunuluyor — 435 sunmaz, "verilmiş iş" nedenini yazar`);
+  if (!p1.engel && p1.evet) eski("1b", `açık iş varken engel paneli YOK; "${p1.evet}" sunuluyor — ${A} sunmaz, "verilmiş iş" nedenini yazar`);
   denetle("1b", JSON.stringify(r1) === JSON.stringify(r1b), "açık iş varken silme: hiçbir kayıt değişmedi");
   denetle("1b", !p1.evet || istekler.some((x) => /KR159/.test(x)), "basıldıysa sunucu yanıtı KR159 (verilmiş iş)");
 
@@ -128,7 +132,7 @@ async function silDene(s, diyaloglar) {
   await kartAc(s, false);
   const p3 = await silDene(s, diyaloglar); const r3 = await olc();
   yaz(`\n3 Üretimi sil: engel ${p3.engel} · düğme "${p3.evet}"`); istekler.forEach((x) => yaz(`    istek: ${x}`)); yaz(`  ekrana gelen: ${JSON.stringify(p3.ileti)}`); yaz(`  sonra: ${olcMetin(r3)}`);
-  denetle("3", p3.evet && r3.uretim === 0 && r3.fis_iptal === 1 && r3.fis_gecerli === 0, "meşru yol 436'da da çalışıyor: üretim silindi, iptal fişi iz olarak kaldı");
+  denetle("3", p3.evet && r3.uretim === 0 && r3.fis_iptal === 1 && r3.fis_gecerli === 0, `meşru yol ${G}'de de çalışıyor: üretim silindi, iptal fişi iz olarak kaldı`);
   yaz(`  sayfa hataları: ${hatalar.length ? hatalar.join(" ‖ ") : "yok"}`);
   denetle("—", hatalar.length === 0, "sayfa hatası yok");
 
