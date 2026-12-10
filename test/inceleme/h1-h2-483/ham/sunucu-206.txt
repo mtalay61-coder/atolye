@@ -1,0 +1,23 @@
+== başlangıç
+tuketilen=3 miktar=3
+gövde md5 ae9dfcb8e26ed669e050445135760d51
+== S1 yanlış yük (483 tarzı): once 3 → sonra 2 → beklenen: KR160 YOK, istemci farkı yok sayılır, tük 3 (T 3: K 0, önceki 1, rezsiz 3, iadeR 0)
+t
+tuketilen=3
+== S2 BAYAT yük: sunucuda tük 1 (başka cihaz), istemci once 3 → sonra 2 → beklenen tük 3 (T 1: K 2, önceki 3, düş 2, rezsiz 3, iadeR 0)
+acik
+
+t
+tuketilen=3 (205: 178 farkı güncele ekler → 0; 206 güncelden hesaplar)
+== S3 ALIŞ rezervasyonu var → beklenen KR161, hiçbir şey yazılmaz
+psql:sunucu-206-sinama.sql:29: ERROR:  KR161: İadeli teslimin rezervasyon etkisi güvenle hesaplanamıyor (ürün zc-deri): bu siparişte aynı ürün için hem stok hem alış rezervasyonu var; alış payları fişle aynı işlemde yazılmıyor. Teslim KAYDEDİLMEDİ, hiçbir kayıt değişmedi. İadesiz teslim kaydedilebilir; iade için yöneticiye bildirin.
+CONTEXT:  PL/pgSQL function rez_iade_sunucu_uygula(text[],text) line 39 at RAISE
+PL/pgSQL function rez_tuketim_uygula(text[],jsonb,text) line 77 at assignment
+== S4 önceki teslim (F1) iptal edilmiş gibi, tük 0: net 0 → beklenen tük 1 (K 3, düş 2, rezsiz 0, iadeR 1)
+t
+tuketilen=1
+== S5 yük YOK (boş dizi) → rez_tuketim_uygula hiçbir şey yapmaz (hesap ertelenmiş tetikleyicide; ekranda İC2 / İC2Y)
+[]
+== son durum değişmedi
+tuketilen=3
+2 iz satırı

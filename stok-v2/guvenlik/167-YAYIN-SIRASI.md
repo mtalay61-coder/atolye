@@ -74,6 +74,12 @@ alanları; 467 HTML'iyle farkı 3 satır çifti: başlık, sürüm/not/geçmiş 
   178 gövdesinin ya da 204'ün üzerine kurulur). Geri dönüş: ÖNCE 205 geri al (178 gövdesine döner), sonra `surum.json` 486 (205
   kuruluyken 467 / 483 / 486 kodu artan iadeli, rezervasyonu aşan teslimde KR160 alır; 483 istemcisi ikinci teslimde iade girildiğinde
   de — sınandı). `min_istemci_surum` değişmez (486 ≥ 485). 205 kurulmadan 485 tek başına yayında kalabilir (178 sınırı kabul eder).
+- **206 (önerilen, 205'in YERİNE — 10 Aralık, İC2):** iadeli teslimde rezervasyon etkisini sunucu hesaplar (yük eksik / bayat olsa da;
+  ertelenmiş tetikleyici `rez_iade_sunucu` + `rez_iade_sunucu_uygula`); stok + alış rezervasyonlu siparişte iadeli teslim **KR161** ile
+  reddedilir (BEDEL: o siparişlerde iadeli teslim durur, iadesiz sürer). Sıra 205 ile aynı (485 yayın → cihazlar 485+ →
+  `min_istemci_surum` 485 → `206-rez-iade-sunucu-hesap-uygula.sql`, 178 ya da 205 gövdesinin üstüne). İstemci değişmez. Geri dönüş:
+  ÖNCE `206-…-geri-al.sql` (→ 205 gövdesi; İC1 / İC2 yeniden açılır), 178'e inmek için ardından 205 geri al, sonra `surum.json` 486.
+  İadesiz bayat ekran (İCİ) 206'da da açık. Kanıt: `test/inceleme/h1-h2-483/OKU.md` "206".
 - **204 KURULMAYACAK.** 483 / 484 ile birlikte bırakıldı; `204-rez-iade-mahsup-uygula.sql` başında "KURULMAYACAK" çerçevesi ve ilk
   bloğunda koşulsuz `raise` (yanlışlıkla çalıştırılırsa hiçbir şey değiştirmeden durur; yerelde denendi). 483 / 484 HTML'leri
   dağıtımdan çıkarıldı (bu dalda `git rm`; `surum.json` / başlatıcı bunlara bağlı değildi).
@@ -88,7 +94,7 @@ alanları; 467 HTML'iyle farkı 3 satır çifti: başlık, sürüm/not/geçmiş 
 |---|---|---|---|---|---|---|
 | 11 | Birleşik son aday (yayında) | 1.744.467 | 1.744.468 | 1.744.370 | (otuz üçüncü düzen) | (otuz üçüncü düzen) |
 | ~~12~~ | ~~H1 + H2~~ BIRAKILDI (HTML'ler dağıtımdan çıkarıldı) | ~~1.744.483~~ | ~~1.744.484~~ | — | ~~204~~ **KURULMAYACAK** | — |
-| **12** | **H1 + H2 + H3 (artan yalnız öneri, önceki teslim mahsubu)** | **1.744.485** | **1.744.486** (467 kodu) | 1.744.467 | `205-rez-iade-mahsup-uygula.sql` (isteğe bağlı; min_istemci_surum 485'ten SONRA) | 205 geri al → surum.json 486 (**H1 / H2 / H3 geri gelir**) |
+| **12** | **H1 + H2 + H3 (artan yalnız öneri, önceki teslim mahsubu)** | **1.744.485** | **1.744.486** (467 kodu) | 1.744.467 | `206-rez-iade-sunucu-hesap-uygula.sql` (önerilen; ya da 205) — min_istemci_surum 485'ten SONRA; KR161 bedeli kabul edilerek | 206 geri al → (205 geri al) → surum.json 486 (**H1 / H2 / H3 geri gelir**) |
 | 13 | Ambalaj | 469 / 470 (485 yayınlanırsa kullanılamaz, yeni numara) | — | — | belirlenecek | belirlenecek |
 
 Otuz dördüncü düzen (10 Aralık, H1 + H2 — GEÇERSİZ, otuz beşinci düzenle değişti; kayıt için): **467 yayında**. Aday **483** (ilk boş numara: 469 / 470 ambalaja, 471–482 derin geri
