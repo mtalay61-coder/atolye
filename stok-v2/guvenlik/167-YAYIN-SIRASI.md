@@ -39,7 +39,46 @@ Ek iki koşul (koddan):
   okunur (salt okur: `select veri from public.surum;`, alan `veri.surum`); kayıt geri dönüş numarasından yüksekse geri dönüş etkisiz kalır.
 - Döngü koruması: aynı sürüme bir sekmede bir kez geçilir (`sessionStorage`). Geri dönüş yeni numara olduğu için bu korumaya takılmaz.
 
-## Tablo — 9 Aralık, yirmi yedinci düzen (GEÇERLİ)
+## Tablo — 10 Aralık, otuz ikinci düzen (bu dalda GEÇERLİ: `claude/acilis-giris-kapisi`, main `3d63b45` üstüne)
+
+Otuz ikinci düzen (10 Aralık, açılış giriş kapısı): **370 yayında** (main `3d63b45`). Yeni iş: açılışta giriş kararı verilene kadar yalnız
+"Yükleniyor" (menü, site yoklaması, giriş gereken firmada açılış yazması yok). Yalnız istemci; sunucu paketi YOK.
+- Öbür dallar (yayınlanmadı) 385–436'yı DERLEDİ (renk açı 385 / 386, 401 / 402, 417 / 418; üretim silme 433 / 434; birleşik aday 435 / 436 —
+  PR #423) ve 437–450'yi AYIRDI (birleşik dalın ambalaj 437 / 438 ve derin 439–450 numaraları). Bu dalda hiçbiri yok.
+- **451**: aday (ilk boş numara). **452**: kendi geri dönüşü = **370 kodu** (main `3d63b45` kaynağı + yalnız sürüm alanları).
+- Ambalaj **453 / 454** (geri dönüş kodu 451), derin **455–466** (370 kodu için yeni 455: ambalaj yayınlandıktan sonra 452 küçük kalır;
+  356 kodu 456 … 124 kodu 466). Bu dal açısından **372–450 terk** (372–384 hiç derlenmedi; 385–450 öbür dallarda).
+- 451 yayınlandıktan sonra 356 koduna 371 KULLANILAMAZ (371 < 451), derin **456**; 329 koduna derin **457**.
+- 452, 436'dan büyük: 436'ya dönülmüş (sınama) cihaz da 452'ye geçer — 452 435'i İÇERMEZ (370 kodu).
+- Eşikler değişmez: 0a 186, 4a 283, **5a 293 ZORUNLU**.
+- Derin numaraların **hiçbiri derlenmedi**; derlenip SINANMADAN hazır sayılmaz.
+- **BİRLEŞİK 435 ÖNCE YAYINLANIRSA BU TABLO GEÇERSİZ:** giriş kapısı 435'in kaynağı (PR #423 dalı) üstüne alınır ve o gün görülen en yüksek
+  numaradan büyük **yeni numarayla yeniden derlenir**; 451 / 452 HTML'leri kullanılamaz (451 435'i içermez — yayınlanırsa renk açı ve silme
+  korumasının arayüzünü geri alır; 452 = 370 kodu, 435'i açmış cihazı 370'e döndürür). Geri dönüş kodu o zaman 435 olur, numaralar o dalın
+  tablosunda yeniden düzenlenir. Tersine giriş kapısı önce yayınlanırsa birleşik aday 451'in üstüne alınıp yeniden numaralanır.
+
+| Sıra | İş | Aday | Kendi geri dönüşü | Geri dönüşün kodu | Sunucu | Geri dönüş sırası |
+|---|---|---|---|---|---|---|
+| 0–10 | (yirmi yedinci düzendeki gibi; 10 = 370 yayında) | 370 | 371 (356 kodu) | 356 | yok | yirmi yedinci düzen tablosu |
+| **11** | **Açılış giriş kapısı** | **1.744.451** | **1.744.452** (370 kodu) | 1.744.370 | yok | `surum.json` → 452 (452 HTML'i önce main'de olmalı; bulut `public.surum` 452'den yüksek olmamalı) |
+| 12 | Ambalaj | 1.744.453 | 1.744.454 | 1.744.451 | belirlenecek | belirlenecek |
+
+| Derin numara | Kod | Ne zaman | Durum |
+|---|---|---|---|
+| 1.744.455 | 370 kodu | 453 (ambalaj) yayınlandıktan sonra 451'i de geri almak (452 artık küçük) | derlenmedi |
+| 1.744.456 | 356 kodu | 451 yayınlandıktan sonra 356 koduna (371 artık küçük) | derlenmedi |
+| 1.744.457 | 329 kodu | 370 sonrası 329 koduna (357 küçük) | derlenmedi |
+| 1.744.458 | 317 kodu | 317 koduna (330 küçük) | derlenmedi |
+| 1.744.459 | 306 kodu | 306 koduna (318 küçük) | derlenmedi |
+| 1.744.460 | 293 kodu | reçete kopyalama düzeltmelerini geri almak (307 küçük) | derlenmedi |
+| 1.744.461 | 283 kodu | 196 istemcisini geri almak (294 küçük) | **AYRILMIŞ — henüz hazırlanmadığı için şu an KULLANILAMAZ** |
+| 1.744.462 | 221 kodu | dört bölüm kapanışını geri almak (178 kuruluysa ÖNCE 178 geri al) | derlenmedi |
+| 1.744.463 | 219 kodu | plan kaydını geri almak (174 geri al) | derlenmedi |
+| 1.744.464 | 217 kodu | Proses Planlamayı geri almak | derlenmedi |
+| 1.744.465 | 186 kodu | #401'i geri almak | derlenmedi |
+| 1.744.466 | 124 kodu | #400'ün TAM geri dönüşü | derlenmedi |
+
+## Tablo — 9 Aralık, yirmi yedinci düzen (GEÇERSİZ bu dalda, otuz ikinci düzenle değişti; kayıt için)
 
 Yirmi yedinci düzen (9 Aralık, tedarikçi kodu): **356 yayında** (PR #418, main `591a012`). Yeni iş: stok kartında tedarikçi kodu
 (alışta görünür, aramada bulunur). Yalnız istemci; sunucu paketi YOK (kod ürünün `ek` alanında, SQL gerekmez).

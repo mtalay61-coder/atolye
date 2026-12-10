@@ -4886,7 +4886,11 @@ function AtolyeUygulamasi() {
     try { window.localStorage.removeItem("oturum:sonEtkinlik"); } catch (e) { /* */ }
   };
   const [onayPaneliAcik, setOnayPaneliAcik] = useState(false);
-  const siteBildirim = useSiteBildirimleri(siparisler, showToast);
+  // SİTE YOKLAMASI GİRİŞ KARARINDAN SONRA (v1.744.451 — kullanıcı: "giriş gerekliliği ve oturum doğrulanana kadar … korumalı veriler
+  // başlamasın"). Yoklama (site talepleri + kayıt listesi) App açılır açılmaz başlıyordu: ölçümde giriş ekranından ÖNCE, yükleme sürerken
+  // `site_kayit_listesi` gidiyordu. Artık yükleme bitmiş, bulut giriş ekranı yok (tanımlar okunamadıysa "giriş gerekmez" sanılmasın —
+  // ölçüldü: 401 sonrası bulut giriş ekranındayken yoklama gidiyordu) ve giriş gerekmiyor ya da gerçek bir kullanıcı girmiş olmalı.
+  const siteBildirim = useSiteBildirimleri(siparisler, showToast, !loading && !bulutGirisGerekli && (!tanimlar.girisAktifMi || girisYapildi));
   const bekleyenOnaylar = onaylar.filter((o) => o.durum === "Bekliyor");
   const girisSistemiAktif = !!tanimlar.girisAktifMi;
   // HAREKETSİZLİKTE OTOMATİK ÇIKIŞ (v1.641.0, denetim — kullanıcı: güvenlik maddeleri). Sayfa yenilenince 12 saatlik
@@ -4917,13 +4921,18 @@ function AtolyeUygulamasi() {
   }, [girisSistemiAktif, !!aktifKullanici, otomatikCikisSaat]);   // bayat-muaf: kullaniciCikisYap/showToast her çizimde aynı işi yapar
 
   // Açılışta oturumu geri yükle: tanımlar (dolayısıyla kullanıcı listesi) hazır olduğunda bir kez.
+  // `oturumDenetlendi` (v1.744.451): denetim YAPILDI mı — giriş kapısı (aşağıda `girisKarariBekliyor`) bunu bekler. Ref yetmez: kayıt
+  // yoksa efekt hiçbir state değiştirmez, kapı "Yükleniyor"da asılı kalırdı. Kayıt geçerliyse kullanıcıyla AYNI çizimde (toplu güncelleme)
+  // true olur: giriş ekranı bir an bile görünmez (önce ölçüldü: kayıtlı oturumla açılışta giriş ekranı ~0,1 sn yanıp sönüyordu).
   const oturumGeriYuklendi = useRef(false);
+  const [oturumDenetlendi, setOturumDenetlendi] = useState(false);
   useEffect(() => {
     if (loading || oturumGeriYuklendi.current || aktifKullanici) return;
     if (!girisSistemiAktif) return;
     const liste = tanimlar.kullanicilar || [];
     if (liste.length === 0) return;
     oturumGeriYuklendi.current = true;
+    setOturumDenetlendi(true);
     const kayit = oturumOku();
     if (!kayit) return;
     const kullanici = liste.find((k) => k.id === kayit.kullaniciId && !k.pasif);
@@ -5030,6 +5039,37 @@ function AtolyeUygulamasi() {
           setYuklemeSayaci((n) => n + 1);
         }}
       />
+    );
+  }
+
+  // GİRİŞ KAPISI (v1.744.451 — kullanıcı, 10 Aralık: "uygulama ilk açılışta menüler gözüküyor sonra giriş ekranı çıkıyor … ilk giriş
+  // ekranı olsun, şifre istemeyecekse direk açılsın"; "giriş gerekliliği ve oturum doğrulanana kadar yalnız Yükleniyor göster").
+  // ÖNCE (ölçüldü, test/inceleme/acilis-giris-451): yükleme sürerken ana düzen (üst menü + "Yükleniyor…") çiziliyordu — giriş gerekip
+  // gerekmediği tanımlar okununca belli oluyor, ilk çizimde varsayılan tanımlar (girisAktifMi yok) ve girişsiz çalışmanın sahte
+  // "Test Kullanıcısı" (aşağıda `test-modu`) vardı. Kayıtlı oturumla açılışta da giriş ekranı bir an görünüp kayboluyordu (oturum geri
+  // yüklemesi efektte, bir çizim sonra).
+  // ŞİMDİ karar verilene kadar YALNIZ "Yükleniyor" (menü, modül, kullanıcı bilgisi yok):
+  //   · yükleme sürüyor;
+  //   · giriş açık firmada kullanıcı listesi var ve (a) sahte "Test Kullanıcısı" henüz kalkmadı, (b) kayıtlı oturum henüz denetlenmedi,
+  //     (c) bulut ön girişi yapılmış, eşleşme bekleniyor;
+  //   · giriş kapalı firmada sahte oturum henüz kurulmadı (ilk çizim).
+  // DOKUNULMAYANLAR: bulut giriş ekranı (yukarıda, önce gelir), ilk kurulum (liste boş), depolama hatası (storageOk), demo firma
+  // (bulutsuz; yükleme biter bitmez açılır), çevrimdışı kilit (aşağıda kapı ekranında da çizilir — kilit hiçbir ekranın arkasında kalmaz).
+  const girisKarariBekliyor = loading
+    || (storageOk && girisSistemiAktif && (tanimlar.kullanicilar || []).length > 0
+      && ((aktifKullanici && aktifKullanici.id === "test-modu") || (!aktifKullanici && (!!bulutOnGiris || !oturumDenetlendi))))
+    || (storageOk && !girisSistemiAktif && !aktifKullanici);
+  if (girisKarariBekliyor) {
+    return (
+      <div data-acilis-kapisi="1" style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", gap: 8,
+        background: "var(--erp-panel-2)", color: "var(--erp-text-2)", fontFamily: "'Inter', sans-serif" }}>
+        {kilitli && (
+          <CevrimdisiKilit yerelAcildi={yerelAcildi} bekleyenSayisi={Object.keys(bekleyenYazmalar).length}
+            sebep={veriKaynagi && veriKaynagi.hata} onDene={() => baglantiSina()} />
+        )}
+        <Loader2 size={18} style={{ animation: "spin 1s linear infinite" }} />
+        Yükleniyor…
+      </div>
     );
   }
 
