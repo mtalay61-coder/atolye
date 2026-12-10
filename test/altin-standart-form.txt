@@ -2,7 +2,7 @@
  "formMatrisi": "MİKTAR 0",
  "formdaStandartYok": true,
  "hatalar": [],
- "kartMatrisi": "MİKTAR Renksiz 0 min: 0",
+ "kartMatrisi": "MİKTAR —Renksiz 0 min: 0",
  "karttaStandartYok": true,
  "kayit": [
   "Standart/Standart"

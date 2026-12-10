@@ -1,0 +1,93 @@
+== 1. ali: R1 rengine 5 açı (beklenen: 5 satır)
+ ol 
+----
+ 
+
+ r1_adet 
+---------
+       5
+
+== 2. 6. açı (beklenen: HATA 23514 en fazla 5)
+ERROR:  Bu renge en fazla 5 açı fotoğrafı eklenebilir (şu an 5). Önce birini silin. Hiçbir şey değişmedi.
+CONTEXT:  PL/pgSQL function urg_satir_koru() line 25 at RAISE
+== 3. başka renk (R2) aynı açı adı (beklenen: eklenir)
+== 4. aynı renk, aynı açı farklı yazım " önden " (R2) (beklenen: HATA unique)
+ERROR:  duplicate key value violates unique constraint "urg_tek_aci"
+== 5. geçersiz görsel / boş açı (beklenen: iki HATA check)
+ERROR:  new row for relation "urun_renk_gorselleri" violates check constraint "urg_gorsel_gecerli"
+ERROR:  new row for relation "urun_renk_gorselleri" violates check constraint "urg_aci_gecerli"
+== 6. kimliksiz eski renk (ad anahtarı) (beklenen: eklenir, renk_anahtar ad:Bej)
+ id | renk_anahtar |  aci  |     ekleyen      
+----+--------------+-------+------------------
+ b1 | R2           | Önden | ali@atolye.local
+ c1 | ad:Bej       | Önden | ali@atolye.local
+
+== 7. veli (stok kaydetme): ekler (beklenen: eklenir), siler (beklenen: HATA 42501)
+ ol 
+----
+ 
+
+ERROR:  Bu işlem için yetkiniz yok: açı fotoğrafı silmek stok modülünde silme ya da düzenleme yetkisi ister. Hiçbir şey değişmedi.
+CONTEXT:  PL/pgSQL function urg_satir_koru() line 8 at RAISE
+== 8. can (yalnız üretim): ekleme (beklenen: HATA 42501)
+ ol 
+----
+ 
+
+ERROR:  Bu işlem için yetkiniz yok: açı fotoğrafı eklemek stok modülünde kaydetme ya da düzenleme yetkisi ister. Hiçbir şey değişmedi.
+CONTEXT:  PL/pgSQL function urg_satir_koru() line 14 at RAISE
+== 9. listede olmayan hesap: ekleme (beklenen: HATA 42501)
+ ol 
+----
+ 
+
+ERROR:  Bu işlem için yetkiniz yok: açı fotoğrafı eklemek stok modülünde kaydetme ya da düzenleme yetkisi ister. Hiçbir şey değişmedi.
+CONTEXT:  PL/pgSQL function urg_satir_koru() line 14 at RAISE
+== 10. anon okuma (beklenen: HATA permission denied)
+   set_config    
+-----------------
+ {"role":"anon"}
+
+ERROR:  permission denied for table urun_renk_gorselleri
+== 11. ali siler → silinen_arsiv kaydı (beklenen: silinen 1, arşiv 1)
+ ol 
+----
+ 
+
+ silinen 
+---------
+       1
+
+ arsiv 
+-------
+     1
+
+== 12. silinen yerine 5. açı yeniden (beklenen: eklenir, R1 = 5)
+ ol 
+----
+ 
+
+ r1_adet 
+---------
+       5
+
+== 13. update ile başka (dolu) renge taşıma (beklenen: HATA en fazla 5)
+ERROR:  Bu renge en fazla 5 açı fotoğrafı eklenebilir (şu an 5). Önce birini silin. Hiçbir şey değişmedi.
+CONTEXT:  PL/pgSQL function urg_satir_koru() line 25 at RAISE
+== 14. eşzamanlı iki ekleme (4 dolu renge; ilki 2 sn açık işlemde) — beklenen: biri eklenir, öteki bekler sonra 'en fazla 5'
+-- oturum 1:
+-- oturum 2:
+ERROR:  Bu renge en fazla 5 açı fotoğrafı eklenebilir (şu an 5). Önce birini silin. Hiçbir şey değişmedi.
+-- R3 satır sayısı:
+5
+== 15. geri al (beklenen: açık tablo yok, kapalı tabloda satırlar duruyor, authenticated yetkisi 0; authenticated okuma 42P01)
+               kontrol                |    durum    
+--------------------------------------+-------------
+ açık tablo                           | yok (doğru)
+ kapalı tablo satır sayısı            | 13
+ authenticated yetkisi (kapalı tablo) | 0
+(3 rows)
+
+ERROR:  relation "urun_renk_gorselleri" does not exist
+== 16. yeniden açma (dosyadaki iki satır) → satırlar geri
+13

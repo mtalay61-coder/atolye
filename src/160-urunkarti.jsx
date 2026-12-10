@@ -365,6 +365,8 @@ function ProductMatrixCard({
   onEkFiyatEkle, onEkFiyatSil, tumUrunler, onKullanilanUrunAc, onHizliCariEkle, onHizliHammaddeEkle, onReceteSilToplu, onReceteGrubuGuncelle: receteGrubuGuncelleHam, onProsesUcretGuncelle, tanimlarProsesler, tanimlarAraProsesler, tanimlarBirimler, tanimlarHammaddeTipleri, onUrunGuncelle,
   onMinStokGuncelle, baslangicAcik, siparisler, uretim, onGoToSiparis, onSiparisPenceresiAc, onGoToUretim, tanimlarOzelKodAlanlari, tanimlarKombinasyonlar, onYeniRenkKaydet, onBarkodTamamla, onRenkleriTipeBagla, firmaBilgileri, tanimlarFiyatGruplari, onPencereAc, onKombinasyonOlustur, onGoToUrun, showToast, koliler, asortiler, tanimlarCeviriler, onCevirilerKaydet, tanimlarSiteGruplari, onSiteGruplariKaydet }) {
   const [open, setOpen] = useState(!!baslangicAcik);
+  // RENK AÇI FOTOĞRAFLARI (1.744.385, 116): liste yalnız kart AÇIKKEN ve açıldıkça sunucudan okunur (kapalı kartlar istek atmaz).
+  const renkAciDurumu = useRenkAcilari(product.id, open);
   // Hammadde kartının "Stok durumu" sekmesi için ortak ihtiyaç (6 Aralık, inceleme 401-B4). Yalnız kart AÇIKKEN hesaplanır: liste her
   // ürün için bu bileşeni çizer, kapalı kartta bütün siparişleri taramak gereksiz yük olurdu.
   const kartOrtakIhtiyac = useMemo(() => (open && product.kategori !== "Mamul"
@@ -2457,6 +2459,8 @@ function ProductMatrixCard({
                         size={26}
                         damga={stokResmiDamgasi(firmaBilgileri, [product.ad, kodEsit(r, OLCUSUZ_AD) ? "" : r])}
                       />
+                      <RenkAciDugmesi urun={product} renk={r} durum={renkAciDurumu} anaGorsel={(product.renkResimleri || {})[r] || ""}
+                        damga={stokResmiDamgasi(firmaBilgileri, [product.ad, kodEsit(r, OLCUSUZ_AD) ? "" : r])} />
                       {kimligiBulunamayanSatir(r) && (
                         <span data-renk-kimligi-bulunamadi="1" title="Bu satırın renk kimliği Tanımlar'da bulunamadı (bozuk ya da okunamayan kimlik). Renksiz sayılmaz; barkodu basılmaz, renk atanmaz."
                           style={{ marginRight: 6, padding: "1px 7px", borderRadius: 10, fontSize: 10, fontWeight: 700, color: "#fff", background: "var(--erp-warn)" }}>Renk kaydı bulunamadı</span>
