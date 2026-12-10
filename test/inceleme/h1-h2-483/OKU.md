@@ -1,17 +1,26 @@
-# H1 + H2 düzeltmesi — aday 1.744.483 / geri dönüş 1.744.484 (10 Aralık)
+# H1 + H2 + H3 düzeltmesi — aday 1.744.485 / geri dönüş 1.744.486 (10 Aralık)
 
 Kaynak: stok–üretim zinciri denetimi (dal `claude/denetim-467-stok-zinciri`, `test/inceleme/denetim-467-zincir/OKU.md`).
 Bu dal (`claude/h1-h2-stok-duzeltme`) main `2a2661c`'ten (467 yayında). **YEREL**: canlı veri düzeltilmedi, SQL kurulmadı, main'e
 birleştirilmedi, `surum.json` değişmedi, sürüm kapısı değişmedi.
 
-Commit'ler: (1) H1 · (2) H2 (istemci + sunucu paketi 204) · (3) sürüm 483 / geri dönüş 484, sınama çıktıları, belgeler.
+Commit'ler: (1) H1 · (2) H2 (istemci + sunucu paketi 204) · (3) sürüm 483 / geri dönüş 484, sınama çıktıları, belgeler ·
+(4) H3: artan yalnız öneri + önceki teslimlerin rezervasyonsuzuna mahsup (istemci + sunucu paketi **205**) · (5) sürüm **485** /
+geri dönüş **486**, sınama çıktıları, belgeler.
+
+**483 / 484 BIRAKILDI.** Commit'li HTML'leri (`atolye-erp-v1.744.483.html`, `…484.html`) üzerine yazılmadı, olduğu gibi duruyor;
+yayınlanmadılar ve yayınlanmayacaklar (483'te artan kutusu hâlâ öneriyle dolu gelir — H3). Aday artık **1.744.485**, geri dönüşü
+**1.744.486** (= 467 kodu, yalnız sürüm metinleri farklı; HTML farkı 3 satır: başlık, `SURUM`/not/geçmiş kaydı, hata ekranı sürümü).
+**204 tek başına KURULMAZ**: 205 onun yerini alır (205 = 204 + önceki teslim mahsubu; 205 kurulum dosyası 204'ün üzerine de kurulur).
 
 ## Ortam
 
 - Yerel PostgreSQL 16; şablon `den467` = canlıya hizalı kopya (467 + renk + 196 + 199 + 186 B2 + zincir fikstürü; denetim raporundaki ortam).
 - `den483` = `den467` + **204** kurulu + `min_istemci_surum = 1.744.483`.
 - `den483e` = `den483` ama `min_istemci_surum` bilerek 1.744.293'e indirilmiş (hata enjeksiyonu: eski istemcinin 204'e çarpması).
-- "Önce" = yayındaki 1.744.467 istemcisi (`den467`). "Sonra" = bu dalın 1.744.483 istemcisi (`den483`).
+- `den485` = `den467` + **205** kurulu + `min_istemci_surum = 1.744.485` (gövde md5 `8f98a96f…`).
+- `den485e` = `den485` ama `min_istemci_surum` 1.744.483'e indirilmiş (hata enjeksiyonu: 483 istemcisinin 205'e çarpması).
+- "Önce" = yayındaki 1.744.467 istemcisi (`den467`) ve bırakılan 1.744.483 (`den483`). "Sonra" = bu dalın 1.744.485 istemcisi (`den485`).
 - Senaryo betiği `zincir-ek.js` + `ek-senaryolar.js` (denetim dalındakinin kopyası + H1/H2 senaryoları). Ham çıktılar `ham/` altında,
   `maskele.js` ile maskelendi.
 
@@ -113,42 +122,139 @@ AÇIKÇA yazıldı ("1" = 1 m fiziksel geri geldi, "" = gelmedi).
 
 Stok (fiziksel deri) her iki istemcide aynı: çıkış 4 + iade 1 → 17. Değişen yalnız rezervasyonun tüketileni / ayrılmış / serbest.
 
-## H3 — İlk kısmi teslimde önerilen "artan" (AYRI AÇIK BULGU, ÇÖZÜLMEDİ)
+## H3 — "Artan" kendiliğinden iade sayılıyordu (DÜZELDİ, 485 + 205)
 
-Teslim formu atamada `verilen > beklenen` ise artan kutusunu **önceden doldurur** (verilen − beklenen). Kullanıcı kutuya dokunmadan
-"Teslim Al" derse bu miktar "-İade" girişi olarak **stoğa eklenir** — fiziksel bir iade olmadan. Ölçüm:
+**Hata:** teslim formu atamada `verilen > beklenen` ise artan kutusunu **önceden dolduruyordu** (verilen − beklenen). Kullanıcı kutuya
+dokunmadan "Teslim Al" derse bu miktar "-İade" girişi olarak **stoğa ekleniyordu** — fiziksel bir iade olmadan. İlk kısmi teslimde
+de (usta işin kalanı için malzemeyi elinde tutarken) aynı şey oluyordu.
 
-- V4 (483, elle 5 m, beklenen 3): öneri "2" uygulanınca deri 17 (elle beklenen 15). V7'de kutu boşaltılınca 15 ✓.
-- EV2: öneri "1" uygulanır → deri 17; fiziksel iade yoksa doğrusu 16.
+**Kullanıcı kararı (10 Aralık):** "Artan miktar yalnız öneri olarak gösterilsin. Gerçekten iade alınan miktar kullanıcı tarafından
+açıkça girilmeden veya onaylanmadan stok artışı oluşmasın. İlk kısmi teslimde ustada kalan malzeme kendiliğinden iade sayılmasın."
+Kutu boş bırakılırsa ne ustada kalan ne iade sayılır; tüketim/fire olarak kalır.
 
-H2 düzeltmesi rezervasyonu doğru tutar ama bu otomatik stok artışını **çözmez** (iade gerçekmiş gibi işlenir). Bu yüzden H3 açık
-bulgu olarak kalır. Olası yönler (karar kullanıcıda, uygulanmadı): öneriyi kutuya yazmak yerine yanında göstermek / ilk kısmi
-teslimde öneriyi boş bırakmak / onay iletisi. Önce kullanıcının atölyedeki fiili akışı sorulmalı.
+**Düzeltme (commit 4):**
+1. **Form (305):** artan kutusu her zaman **boş** gelir. Öneri kutunun yanında düğme olarak görünür: `öneri 1 · uygula`
+   (kısmi teslimde `öneri 1 (kısmi) · uygula`); düğmeye basılırsa öneri kutuya yazılır, yine "Teslim Al" ile girer. Kutuya elle
+   yazmak da açık onaydır. Gösterge metni: "boş = gelmedi; öneri yalnız gösterilir, "uygula" ile girer".
+2. **Sonraki teslim mahsubu (020 / 079 + sunucu 205):** ilk kısmi teslimde iade girilmezse fazla metre (rezervasyonu aşan tüketim)
+   O teslimde rezervasyonsuz kalır. İade sonraki bir teslimde girildiğinde 483'ün H2 kuralı yalnız AYNI teslimin rezervasyonsuzuna
+   bakıyordu → iade rezervasyona dönüyor, hayalet "ayrılmış" yeniden doğuyordu (483'te H3D: tük 2 / ayr 1). Kural genişletildi:
+   - `net` = siparişin (aynı `rezervasyonSiparisId`) bütün emirlerinin, iptal edilmemiş üretim hareketlerinde o anahtar için
+     Σ çıkış ("-EkMalzeme" hariç) − Σ "-İade" (bu teslimden ÖNCEKİ durum);
+   - `T0` = o anahtarın rezervasyon tüketilenleri toplamı (istemci alış rezervasyonu tüketilenini de katar);
+   - `önceki = max(0, net − T0)` = önceki teslimlerin rezervasyonsuz kalan kısmı;
+   - iade önce `rezsiz = (bu teslimin rezsizi) + önceki`'ye mahsup edilir, kalanı rezervasyona döner:
+     `iadeR = min(T0 + düş, max(0, iade − rezsiz))`, `beklenen = düş − iadeR`.
+   - İstemci: 020 `oncekiRezervasyonsuzHesapla` (yeni) → `teslimRezervasyonHesapla(…, oncekiRezsiz)`; önceki girdiler havuza
+     `onceki: true` ile girer, "rezervasyon dışı tüketim" uyarısına katılmaz (o tüketim önceki teslimde zaten uyarıldı).
+   - Sunucu: `stok-v2/guvenlik/205-rez-iade-mahsup-uygula.sql` — 204 gövdesi + `v_net` sorgusu (`stk_hareket` ⋈ `stk_fis` ⋈
+     `uretim`, `u.rezervasyon_siparis_id = sipariş`, iptal fiş/hareket hariç, çağrının kendi fişleri hariç) ve
+     `v_onc = greatest(v_net − v_rtuk, 0)`. KR160 iletisinde "önceki teslimlerin rezervasyonsuzu" ve "(1.744.485+)".
+
+**Birim testi** `test/birim-teslim-rezervasyon.js` yeni bölüm "önceki teslimler (H3)" (12 kontrol, H2'nin 23 kontrolüne ek): H3B
+önceki = 1; sonraki teslimde iade tük 3'ü korur (483 hesabı 2); iade 2 → 2; önceki iade neti düşürür; teslim 3 iade 0,5 → 2,5;
+EkMalzeme ve başka sipariş hariç; aynı siparişin başka emri sayılır; başka renk hariç; alış tüketileni T0'a girer; iadesiz → `[]`;
+uyarı önceki'yi saymaz; **2000 rastgele durumda istemci = sunucu 205 formülü**; 483 istemcisinin gönderdiği −1, beklenen 0.
+
+**Ekran (gerçek PG + Chromium).** Başlangıç: deri 20 m, stok rezervasyonu 3 m, 6 çift, ustaya elle 4 m (beklenen 3 m, öneri 1 m).
+Değerler: rez tüketilen / ayrılmış / deri fiziksel / serbest. Elle beklenen = fiziksel iade ne girildiyse o kadar stoğa döner,
+rezervasyon 3/0 kalır.
+
+| Senaryo | Önce 467 (`den467`) | Önce 483 (`den483`) | **Sonra 485 (`den485`)** |
+|---|---|---|---|
+| H3A tam teslim, kutuya dokunulmadı (iade yok) | 2 / 1 / 17 / 16 ✗ (öneri uygulandı) | 3 / 0 / 17 / 17 ✗ (öneri uygulandı) | **3 / 0 / 16 / 16 ✓** |
+| H3B kısmi iade 0,5 yazıldı | 2,5 / 0,5 / 16,5 / 16 ✗ | 3 / 0 / 16,5 / 16,5 ✓ | **3 / 0 / 16,5 / 16,5 ✓** |
+| H3C tam iade: öneri "uygula" | 2 / 1 / 17 / 16 ✗ | 3 / 0 / 17 / 17 ✓ | **3 / 0 / 17 / 17 ✓** |
+| H3D 1) kısmi 2, dokunulmadı | 2 / 1 / 17 / 16 ✗ (iade sayıldı) | 3 / 0 / 17 / 17 ✗ (iade sayıldı) | **3 / 0 / 16 / 16 ✓** (usta 1 m'yi tutuyor) |
+| H3D 2) kalan 4 + iade 1 | 1 / 2 / 18 / 16 ✗ | 2 / 1 / 18 / 17 ✗ | **3 / 0 / 17 / 17 ✓** |
+| H3E = H3D → 2. teslim geri al | 2 / 1 / 17 / 16 ✗ | 3 / 0 / 17 / 17 ✗ | **3 / 0 / 16 / 16 ✓** |
+| H3E → yeniden teslim + iade 1 | 1 / 2 / 18 / 16 ✗ | 2 / 1 / 18 / 17 ✗ | **3 / 0 / 17 / 17 ✓** |
+| H3F = H3D, 2. teslimin yanıtı kayboldu → yenileme | 1 / 2 / 18 / 16 ✗, çift yok | 2 / 1 / 18 / 17 ✗, çift yok | **3 / 0 / 17 / 17 ✓, çift yok** |
+| H3G 1) kısmi 2, kutu AÇIKÇA boşaltıldı | 3 / 0 / 16 / 16 ✓ | 3 / 0 / 16 / 16 ✓ | **3 / 0 / 16 / 16 ✓** |
+| H3G 2) kalan 4 + iade 1 (önceki teslim mahsubu) | 2 / 1 / 17 / 16 ✗ | 2 / 1 / 17 / 16 ✗ | **3 / 0 / 17 / 17 ✓** |
+
+Adım kontrolleri: 467 H3A–F 237/300, 483 260/300, **485 300/300**; H3G 467 46/50, 483 46/50, **485 50/50**. 485 formunda kutu
+ilk açılışta "" ve düğme "öneri 1 · uygula" (kısmide "(kısmi)"). 485 istemcisi 205'siz `den467`'de (H3A, H3D) **75/75** — sunucu
+kurulmadan da istemci doğru farkı gönderir, 178 sınırı kabul eder. 485 + `den485` H2 regresyonu (H2A–E, V2–V7, EV2, GB1, GB2)
+**760/760**; V4 (öneri uygulanınca deri 17) artık ✓ çünkü öneri kendiliğinden uygulanmıyor.
+
+**Eski istemci + 205 (`den485e`, 483 istemcisi):**
+- H3D: 483 kutuyu doldurduğu için iade 1. teslimde girilir (net 3 = T0, önceki 0); 2. teslimdeki iade gerçekten rezervasyondan
+  döner, 483'ün farkı (−1) beklenenle aynı → kabul (tük 2 / ayr 1 — H3'ün ilk teslimdeki stok artışı 483'te sürer; 205 bunu
+  engelleyemez, kutuyu dolduran istemcidir). `ham/eski-istemci-205.txt`.
+- **H3G** (kutu 1. teslimde boşaltıldı, iade 2. teslimde): **KR160** "önceki teslimlerin rezervasyonsuzu 1 → beklenen net 0,
+  gönderilen −1"; ikinci teslim **hiç yazılmadı** (tamam 2, ustada 4, deri 16). `ham/eski-istemci-205-h3g.txt`. Bu yüzden 205,
+  bütün cihazlar 485+ olup `min_istemci_surum = 1.744.485` yapılmadan kurulmaz.
+
+**Sunucu sınaması 205** (`sql/sunucu-205-sinama.sql`, H3D son durumu `den485` üzerinde, her durum ROLLBACK; `ham/sunucu-205.txt`):
+
+| Durum | Sonuç |
+|---|---|
+| E1 483 hesabı: once 3 → 2 | **KR160** "önceki teslimlerin rezervasyonsuzu 1 → beklenen net 0, gönderilen −1" |
+| E2 485 hesabı: once 3 → 3 | kabul, tüketilen 3 |
+| E3 **bayat** istemci (sunucuda tük 2,5), once 3 → 2 | denetim **ATLANDI**, kabul → tüketilen **1,5** (yanlış mahsup GEÇTİ) |
+| E4 bayat, once 3 → 1 (düşüş 2 > fişin iadesi 1) | **KR148** (178 sınırı) |
+| E5 siparişin bu ürün için **alış** rezervasyonu var, once 3 → 2 | denetim **ATLANDI**, kabul → tüketilen 2 (yanlış mahsup GEÇTİ) |
+| E6 alış var, once 3 → 1 | **KR148** (178 sınırı) |
+| E7 önceki teslim fişi iptal (yerelde tetik atlanarak), once 3 → 3 | **KR160** "önceki 0 → beklenen −1": iptal fiş net'e girmiyor |
+| Son | tüketilen 3, iz değişmedi |
+
+**205 kurulum koruması** (`ham/sql-koruma.txt`): min 1.744.483 iken durdu; 485'te kuruldu (md5 `8f98a96f…`); tekrar kurulum aynı;
+geri al 178 gövdesine döndü (`4b1d8062…`); ikinci geri al durdu; 204 kuruluyken 205 üzerine kuruldu; 205 kuruluyken 204'ün geri
+alma dosyası durdu; 205 geri al → 178.
+
+## 204 / 205 denetim kapsamı — hangi teslimler KORUNMUYOR
+
+KR160 denetimi yalnız şu üç koşul birlikte varsa çalışır: çağrının fişlerinde o anahtar için "-İade" var, istemcinin `once` değeri
+sunucudaki güncel tüketilene eşit, siparişin o ürün için alış rezervasyonu yok. Aşağıdaki durumlarda **denetim atlanır**; sunucu
+istemcinin farkını doğrulamaz, **doğruluk istemciye bağlıdır**:
+
+| Durum | Neden atlanıyor | Kalan koruma |
+|---|---|---|
+| İadesiz teslim | Kural yalnız iade mahsubunu değiştirdi; iadesiz teslimin farkı 178'den beri aynı | 178 sınırı |
+| **Bayat istemci** (`once` ≠ sunucudaki güncel tüketilen) | Beklenen net GÜNCEL durumdan hesaplanır, istemcinin farkı ESKİ durumdan. Eşitlik denetimi, başka cihaz arada yazdığında doğru teslimleri de reddederdi (178 bayat farkı bilerek güncele ekler) | 178: fark güncele eklenir; artış ≤ bu çağrının çıkış kapasitesi, azalış ≤ bu çağrının iade kapasitesi (**KR148**); tüketilen 0..miktar arasına kırpılır |
+| **Alış rezervasyonu** var | Alış rezervasyonu `siparis_kalemleri.rezervasyonlar` JSON'unda, ada göre eşleşiyor; sunucu alış FIFO'sunu ve tüketilenini güvenle hesaplayamaz | Aynı 178 sınırı + KR148 |
+
+Atlanan durumlarda **yanlış mahsup geçer** (E3: 1,5; E5: 2 — doğrusu 3). 178 sınırı yalnız farkın BÜYÜKLÜĞÜNÜ bu fişin satırlarıyla
+sınırlar, yönünü/doğruluğunu değil; hayalet ayrılmış bu yoldan yeniden oluşabilir. Yani 205 **bütün teslimleri korumaz**: yalnız
+güncel, alışsız, iadeli teslimde istemci hatasını reddeder. Bayat ve alışlı durumlarda doğru sonucu 485 istemcisi üretir (birim
+testi: alış tüketileni T0'a girer; bayat durumda istemci hesabı kendi gördüğü duruma göre doğrudur, 178 bunu güncele taşır).
 
 ## Sınırlar (iki tarafta aynı, belgelendi)
 
-- Önceki bir teslimin rezervasyonsuz kısmı izlenmez: iade tüketimden AYRI bir teslimde girilirse doğrudan rezervasyona döner.
-- Sunucu, siparişin o ürün için alış rezervasyonu varsa ya da istemcinin "önce" değeri bayatsa KR160 denetimi yapmaz (sınır kuralı).
-- İade aynı teslimin çıkışından büyükse (form uyarıyla izin verir) teslimde iade tüketilenle sınırlanır; istemcinin geri alma hesabı
-  fazlayı yeniden tutar. 178 kuruluyken stok rezervasyonunu sunucu izden TAM tersine çevirir ve istemci hesabı yazılmaz; istemci hesabı
-  yalnız eski fiş yolunda ve alış rezervasyonunda yazılır (birim testinde "sınır" satırı).
-- Geçmiş rezervasyonlar DÜZELTİLMEZ (otomatik düzeltme yok). Canlıda H2 kalıntısı olan emirler 202 salt okur taramasıyla bulunabilir.
+- Mahsup **sipariş düzeyinde**: aynı `rezervasyonSiparisId`'ye bağlı bütün emirlerin hareketleri tek havuz. Aynı siparişin iki emri
+  aynı hammaddeyi kullanıyorsa birinin rezervasyonsuz fazlası öbürünün iadesine mahsup edilir (rezervasyon da sipariş düzeyinde
+  tutulduğu için tutarlı; emir başına ayrım yok).
+- Önceki teslimlerin rezervasyonsuzu `net − T0` ile bulunur: rezervasyonun tüketileni ELLE ya da eski bir hatayla (H2 kalıntısı)
+  bozulmuşsa önceki de o kadar yanlış olur. Geçmiş rezervasyonlar DÜZELTİLMEZ (otomatik düzeltme yok); kalıntılar 202 salt okur
+  taramasıyla bulunur.
+- Hareket emre kendi üretim kimliğiyle bağlanır (istemci `h.uretimId`, sunucu `h.uretim_id`); üretim kimliği olmayan hareket net'e
+  girmez. `uretimFisAdi` etiketi olmayan eski yol hareketinde iade TANINMAZ (çıkış ise sayılır) — iki tarafta aynı; böyle bir geçmişte
+  önceki rezervasyonsuz fazla görünebilir.
+- İade aynı teslimin çıkışından büyükse (form uyarıyla izin verir) teslimde iade tüketilenle sınırlanır. İstemcinin geri alma hesabı
+  (`geriAlRezervasyonHesapla`) yalnız-iade teslimde rezervasyonu yeniden tutar; 178 kuruluyken stok rezervasyonunu sunucu izden TAM
+  tersine çevirir ve istemci hesabı yazılmaz (H3E geri alma ✓). İstemci hesabı yalnız eski fiş yolunda ve alış rezervasyonunda yazılır.
+- 204/205 KR160 denetiminin atlandığı durumlar yukarıdaki tabloda.
+- **Ustada kalan malzeme izlenmiyor.** Kutu boş bırakılınca fazla metre tüketim/fire sayılır; ustanın elindeki malzeme listesi ve
+  sonraki işte "elindeki X m'den düşülsün mü" önerisi bu dalda YOK — kullanıcı kararıyla AYRI dal/PR (H1/H2/H3 üzerine, sunucu
+  değişikliği olmadan: verilen depodan çıkmış sayılır, usta elindekiler ayrı listede).
 
 ## Gözlem — canlıya hizalı kopyadaki 178 sürümü
 
 `den467`'deki `rez_tuketim_uygula` gövdesi (md5 `4b1d8062…`) depodaki 178 dosyasının 4cfacd0 / af5bfc1 hâline eşit; depodaki son hâl
 (348a156, "DOLU KAPASİTE" bloğu) DEĞİL. Canlının hangisi olduğu doğrulanmadı — **203 salt okur sorgusu** (denetim dalında) bunu söyler.
-204'ün parmak izi koruması canlı gövde farklıysa kurulumu durdurur; o durumda 204 canlı gövdenin üzerine yeniden yazılmalı.
+205'in (ve 204'ün) parmak izi koruması canlı gövde farklıysa kurulumu durdurur; o durumda 205 canlı gövdenin üzerine yeniden yazılmalı.
 
 ## Kurulum sırası (ONAY GEREKİR — hiçbiri yapılmadı)
 
 1. 203 salt okur: canlı `rez_tuketim_uygula` md5 = `4b1d8062…` mi?
-2. 483 yayın (`surum.json`) → bütün cihazlar 483+ (179 cihaz izi) → `min_istemci_surum = '1.744.483'` → **204 uygula**.
-3. Geri dönüş: **204 geri al** → `surum.json` 484. 204 kuruluyken 484/467 kodu artan iadeli, rezervasyonu aşan teslimde KR160 alır.
-   `min_istemci_surum` değişmez (484 ≥ 483).
-4. 204 kurulmadan 483 yayında kalabilir: istemci doğru farkı gönderir, 178 sınır kuralı kabul eder. Sınandı: 483 istemcisi +
-   204'süz `den467`, H2A ✓ 26/26 (rez tük 3, ayr 0, serbest 17) ve H2D teslim → geri al → yeniden teslim ✓ 24/26/24, çift kayıt
-   yok (`ham/sonra-h2-204suz.txt`). Bu durumda sunucu yalnız 178'in sınırını uygular (yanlış farkı reddetmez); doğruluk istemcidedir.
+2. **485** yayın (`surum.json`) → bütün cihazlar 485+ (179 cihaz izi) → `min_istemci_surum = '1.744.485'` → **205 uygula**
+   (`205-rez-iade-mahsup-uygula.sql`). **204 kurulmaz.**
+3. Geri dönüş: **205 geri al** (`205-rez-iade-mahsup-geri-al.sql`, 178 gövdesine döner) → `surum.json` **486**.
+   205 kuruluyken 486/467/483 kodu artan iadeli, rezervasyonu aşan teslimde KR160 alır. `min_istemci_surum` değişmez (486 ≥ 485).
+4. 205 kurulmadan 485 yayında kalabilir: istemci doğru farkı gönderir, 178 sınırı kabul eder (`ham/sonra-h3-205suz.txt` 75/75).
+   Bu durumda sunucu yanlış farkı reddetmez; doğruluk yalnız istemcidedir.
+5. 483 / 484 yayınlanmaz (bırakıldı).
 
 ## Dosyalar
 
@@ -159,3 +265,14 @@ teslimde öneriyi boş bırakmak / onay iletisi. Önce kullanıcının atölyede
   nettir; yalnız o alan ✗ — beklenti düzeltildi, koşu tekrarlandı), `ham/eski-istemci-204.txt`, `ham/sunucu-kr160.txt`,
   `ham/yap-483.txt`, `ham/yap-484.txt`, `ham/kosu-483.txt` (tam `kosu.sh`, KOSU_IS=4: birim testleri temiz, bütün senaryolar
   AYNI, 0 ✗), `ham/sonra-h2-204suz.txt`. Hepsi `maskele.js`'ten geçti (yalnız yerel yollar gizlendi).
+- `sql/sunucu-205-sinama.sql` — 205 sunucu sınaması (E1–E7).
+- H3 / 485 (hepsi `maskele.js`'ten geçti): `ham/once-h3-467.txt`, `ham/once-h3-483.txt`, `ham/sonra-h3.txt` (H3A–F),
+  `ham/once-h3g-467.txt`, `ham/once-h3g-483.txt`, `ham/sonra-h3g.txt` (H3G), `ham/eski-istemci-205.txt`,
+  `ham/eski-istemci-205-h3g.txt`, `ham/sonra-h3-205suz.txt`, `ham/sonra-h2-485.txt` (H2 regresyonu 485 + 205),
+  `ham/sunucu-205-kaynak.txt` (sınama veritabanını üreten H3D koşusu), `ham/sunucu-205.txt`, `ham/sql-koruma.txt` (205 kurulum
+  koruması), `ham/yap-485.txt`, `ham/yap-486.txt`, `ham/kosu-485.txt` (tam `kosu.sh`, KOSU_IS=4: birim testleri temiz, 284
+  AYNI, **1 FARKLI**: `verilen-hammadde` — bilerek değişen davranış, aşağıda), `ham/kosu-485-verilen-hammadde-tek.txt`.
+- **Altın değişikliği `test/altin-verilen-hammadde.txt`:** teslim ekranındaki artan kutusunun ilk değeri `"2"` → `""`. Neden: H3
+  kararı (artan yalnız öneri, kutu boş gelir). Kutunun başlığı ("Verilen 8 metre · reçete 6 metre → artan 2"), çıkış hareketleri ve
+  öteki alanlar değişmedi. Tek başına iki kez koşuldu: eski altınla yalnız bu satır farklı, yeni altınla AYNI.
+- `stok-v2/guvenlik/205-rez-iade-mahsup-uygula.sql`, `205-rez-iade-mahsup-geri-al.sql`. 204 dosyaları geçmiş için duruyor (kurulmaz).

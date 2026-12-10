@@ -1,0 +1,27 @@
+zincir-dort-bolum · istemci 1.744.483 · şablon den485e · R 18 · teslim kapısı açık değil (TESLIM_KAPISI=1: yalnız fiş defteri yolu)
+
+══ H3G kısmi 2 (artan kutusu boşaltıldı) → kalan 4 · artan 1 ══
+  planla 40:6: 2 beden kutusu dolduruldu (6/0), Onayla
+  İşi Ver 6, elle 4 m: beden kutuları önce [40=6/6] → girilen "hepsi" · verilen kutusu önerisi  → 4 · İşi Ver tıklandı
+  1) kısmi 2, artan "": SAĞLAM {"40":2} · artan kutusu ilk "1" · öneri düğmesi yok · yazıldı "" → gönderilen "" · ileti ÜRT-261210001 · 6 adetlik atama teslim alındı (ZC Deri -4 metre [elle verilen 4]) — bu kısım mamul stoğa eklendi — 4 çift ustada kaldı; aynı ustada açık iş olarak duruyor, sonra teslim alınabilir. — rezervasyon kapandı:
+  ▸ [H3G · 1) kısmi 2, iade yok] SİPARİŞ 16/plan 6/karş 0 (Bekliyor) │ EMİR 1×6 tamam 2 ustada 4 kalan 4 │ REZ 3 tük 3 kalanİht 0 │ DERİ fiz 16 ayr 0 serb 16 · MAMUL fiz 2 [40:2 41:0] ayr 0 serb 2 │ HAREKET tük -4 giriş 2 sevk 0 fişsiz 0 eksi 0 kırpma 0 │ CARİ işçilik 10 (1 satır) müşteri 0 (borç 0/alacak 0) fişsiz 0 │ KASA 0 (0 satır) fişsiz 0 │ ÇİFT istek 0 stok 0 cari 0 kasa 0 │ 175 0 sınıf · gece temiz │ İSTEMCİ deri 16 mamul 2 (ekran durumu)
+      kalemler: kl-inc-40:6/0→10001 kalem-mxhxz7aw-sqpf:4/0 kl-inc-41:6/0 · fişler: ÜRT-261210001(Üretim,10)
+      ✓ 25/25
+      — denetlenmedi: iç: rezervasyonun tüketileni = emrin hammadde tüketimi (hayalet ayrılmış yok) = 3 (beklenmez: elle 4 m > rezervasyon 3 m: fazlası rezervasyonsuz (beklenen rez_tuk ayrı denetlenir))
+      not: deri hareketleri [{"m":-4,"iptal":false,"ad":"10001-Üretim"}]
+      not: iz [{"fis_id":"ÜRT-261210001","yon":"kes","artis":3,"once":0,"sonra":3}]
+  2) kalan 4, artan 1: SAĞLAM {"40":4} · artan kutusu ilk "" · öneri düğmesi yok · yazıldı "1" → gönderilen "1" · ileti Teslim kaydedilemedi — hiçbir değişiklik yapılmadı (KR160: Rezervasyon tüketimi iade kuralıyla uyuşmuyor (ürün zc-deri): çıkış 0.000000, iade 1.000000, rezervasyon kalanı 0.000000, önceki teslimlerin rezervasyons)
+  ▸ [H3G · 2) kalan 4 + iade 1] SİPARİŞ 16/plan 6/karş 0 (Bekliyor) │ EMİR 1×6 tamam 2 ustada 4 kalan 4 │ REZ 3 tük 3 kalanİht 0 │ DERİ fiz 16 ayr 0 serb 16 · MAMUL fiz 2 [40:2 41:0] ayr 0 serb 2 │ HAREKET tük -4 giriş 2 sevk 0 fişsiz 0 eksi 0 kırpma 0 │ CARİ işçilik 10 (1 satır) müşteri 0 (borç 0/alacak 0) fişsiz 0 │ KASA 0 (0 satır) fişsiz 0 │ ÇİFT istek 0 stok 0 cari 0 kasa 0 │ 175 0 sınıf · gece temiz │ İSTEMCİ deri 16 mamul 2 (ekran durumu)
+      kalemler: kl-inc-40:6/0→10001 kalem-mxhxz7aw-sqpf:4/0 kl-inc-41:6/0 · fişler: ÜRT-261210001(Üretim,10)
+      ✗ 20/25 — ✗ beklenen deri: görülen 16 · beklenen 17 ‖ ✗ beklenen deriSerbest: görülen 16 · beklenen 17 ‖ ✗ beklenen tuketim: görülen -4 · beklenen -3 ‖ ✗ beklenen tamam: görülen 2 · beklenen 6 ‖ ✗ beklenen ustada: görülen 4 · beklenen 0
+      — denetlenmedi: iç: rezervasyonun tüketileni = emrin hammadde tüketimi (hayalet ayrılmış yok) = 3 (beklenmez: elle 4 m > rezervasyon 3 m: fazlası rezervasyonsuz (beklenen rez_tuk ayrı denetlenir))
+      not: deri hareketleri [{"m":-4,"iptal":false,"ad":"10001-Üretim"}]
+      not: iz [{"fis_id":"ÜRT-261210001","yon":"kes","artis":3,"once":0,"sonra":3}]
+      ✓ sahipsiz / çift kayıt yok: {"atama_emirsiz":0,"rez_emirsiz":0,"kalem_bagsiz":0,"rez_cift":0}
+
+══ ÖZET ══
+  H3G  │ 1) kısmi 2, iade yok                                 │ ✓ 25/25
+  H3G  │ 2) kalan 4 + iade 1                                  │ ✗ beklenen deri; beklenen deriSerbest; beklenen tuketim; beklenen tamam; beklenen ustada
+  H3G  │ son — sahipsiz/çift                                  │ ✓ 1/1
+
+SONUÇ: 46 denetim geçti · 5 kaldı · 0 ölçülemedi (geçti sayılmadı)

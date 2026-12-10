@@ -1,6 +1,8 @@
-# 167 — Yayın sırası, aday ve geri dönüş numaraları (4 Aralık; otuzuncu düzen 9 Aralık; otuz birinci düzen 10 Aralık; otuz üçüncü düzen 10 Aralık; otuz dördüncü düzen 10 Aralık)
+# 167 — Yayın sırası, aday ve geri dönüş numaraları (4 Aralık; otuzuncu düzen 9 Aralık; otuz birinci düzen 10 Aralık; otuz üçüncü düzen 10 Aralık; otuz dördüncü düzen 10 Aralık; otuz beşinci düzen 10 Aralık)
 
-Durum (10 Aralık — OTUZ DÖRDÜNCÜ DÜZEN, H1 + H2): **467 yayında** (PR #426, main `2a2661c`; geri dönüşü 468 = 370 kodu). Denetim 467'nin H1 / H2 düzeltmesi: aday **1.744.483** / geri dönüş **1.744.484** (467 kodu), sunucu paketi **204** (`rez_tuketim_uygula` iade mahsubu, KR160). Dal `claude/h1-h2-stok-duzeltme`. Ayrıntı aşağıda "otuz dördüncü düzen". YEREL; main, `surum.json`, canlı SQL ve kapı DEĞİŞMEDİ.
+Durum (10 Aralık — OTUZ BEŞİNCİ DÜZEN, H1 + H2 + H3): **467 yayında**. 483 / 484 BIRAKILDI (derlendi, commit'li, yayınlanmayacak; H3 — artan kutusu öneriyle dolu gelip fiziksel iade olmadan stoğa ekliyordu — 483'te sürüyor). Yeni aday **1.744.485** (H1 + H2 + H3: artan yalnız öneri, önceki teslimlerin rezervasyonsuzuna mahsup) / geri dönüş **1.744.486** (467 kodu), sunucu paketi **205** (204'ün yerini alır; 204 tek başına KURULMAZ). Dal `claude/h1-h2-stok-duzeltme`. Ayrıntı aşağıda "otuz beşinci düzen". YEREL; main, `surum.json`, canlı SQL ve kapı DEĞİŞMEDİ.
+
+Önceki durum — Durum (10 Aralık — OTUZ DÖRDÜNCÜ DÜZEN, H1 + H2): **467 yayında** (PR #426, main `2a2661c`; geri dönüşü 468 = 370 kodu). Denetim 467'nin H1 / H2 düzeltmesi: aday **1.744.483** / geri dönüş **1.744.484** (467 kodu), sunucu paketi **204** (`rez_tuketim_uygula` iade mahsubu, KR160). Dal `claude/h1-h2-stok-duzeltme`. Ayrıntı aşağıda "otuz dördüncü düzen". YEREL; main, `surum.json`, canlı SQL ve kapı DEĞİŞMEDİ.
 
 Önceki durum — Durum (10 Aralık — OTUZ ÜÇÜNCÜ DÜZEN, birleşik son aday): birleşik 435 dalı (PR #423, baş `01ebd06`) ile açılış giriş kapısı dalı (PR #424, baş `2a533fb`) main `3d63b45` üzerinde birleşti → aday **1.744.467** / geri dönüş **1.744.468** (370 kodu); 435 / 436 ve 451 / 452 terk. Ayrıntı aşağıda "otuz üçüncü düzen". YEREL; main, `surum.json`, canlı SQL ve kapı DEĞİŞMEDİ.
 
@@ -65,7 +67,26 @@ Ek iki koşul (koddan):
 
 ## Tablo — 10 Aralık, otuz üçüncü düzen (GEÇERLİ: birleşik son aday, `claude/birlesik-uc-ozellik`, main `3d63b45` üstüne)
 
-Otuz dördüncü düzen (10 Aralık, H1 + H2): **467 yayında**. Aday **483** (ilk boş numara: 469 / 470 ambalaja, 471–482 derin geri
+Otuz beşinci düzen (10 Aralık, H1 + H2 + H3 — GEÇERLİ): **467 yayında**. 483 / 484 BIRAKILDI (commit'li HTML'leri üzerine
+yazılmadı, yayınlanmaz). Aday **485** (ilk boş numara), kendi geri dönüşü **486** = **467 kodu** (main `2a2661c` + yalnız sürüm
+alanları; 467 HTML'iyle farkı 3 satır çifti: başlık, sürüm/not/geçmiş kaydı, hata ekranı sürümü). 468 (370 kodu) derin geri dönüş kalır.
+- **205 sırası:** 485 yayın → bütün cihazlar 485+ → `min_istemci_surum = '1.744.485'` → 205 uygula (`205-rez-iade-mahsup-uygula.sql`;
+  178 gövdesinin ya da 204'ün üzerine kurulur). Geri dönüş: ÖNCE 205 geri al (178 gövdesine döner), sonra `surum.json` 486 (205
+  kuruluyken 467 / 483 / 486 kodu artan iadeli, rezervasyonu aşan teslimde KR160 alır; 483 istemcisi ikinci teslimde iade girildiğinde
+  de — sınandı). `min_istemci_surum` değişmez (486 ≥ 485). 205 kurulmadan 485 tek başına yayında kalabilir (178 sınırı kabul eder).
+- **204 KURULMAZ.** 483 / 484 ile birlikte bırakıldı; dosyaları geçmiş için duruyor.
+- 485 yayınlanırsa 469 / 470 (ambalaj) ve 471–484 KULLANILAMAZ (hepsi 485'ten küçük); o gün yeni numaralar (487+) ayrılır. Bu düzende
+  yeni derin numara AYRILMADI.
+- Eşikler değişmez: 0a 186, 4a 283, 5a 293 (kapı değişikliği yok).
+
+| Sıra | İş | Aday | Kendi geri dönüşü | Geri dönüşün kodu | Sunucu | Geri dönüş sırası |
+|---|---|---|---|---|---|---|
+| 11 | Birleşik son aday (yayında) | 1.744.467 | 1.744.468 | 1.744.370 | (otuz üçüncü düzen) | (otuz üçüncü düzen) |
+| ~~12~~ | ~~H1 + H2~~ BIRAKILDI | ~~1.744.483~~ | ~~1.744.484~~ | — | ~~204~~ (kurulmaz) | — |
+| **12** | **H1 + H2 + H3 (artan yalnız öneri, önceki teslim mahsubu)** | **1.744.485** | **1.744.486** (467 kodu) | 1.744.467 | `205-rez-iade-mahsup-uygula.sql` (isteğe bağlı; min_istemci_surum 485'ten SONRA) | 205 geri al → surum.json 486 |
+| 13 | Ambalaj | 469 / 470 (485 yayınlanırsa kullanılamaz, yeni numara) | — | — | belirlenecek | belirlenecek |
+
+Otuz dördüncü düzen (10 Aralık, H1 + H2 — GEÇERSİZ, otuz beşinci düzenle değişti; kayıt için): **467 yayında**. Aday **483** (ilk boş numara: 469 / 470 ambalaja, 471–482 derin geri
 dönüşlere ayrılmıştı). **484**: kendi geri dönüşü = **467 kodu** (main `2a2661c` + yalnız sürüm alanları; 467 HTML'iyle farkı 9 satır,
 hepsi sürüm metni). 468 (370 kodu) yayının derin geri dönüşü olarak kalır.
 - **204 sırası:** 483 yayın → bütün cihazlar 483+ → `min_istemci_surum = '1.744.483'` → 204 uygula. Geri dönüş: ÖNCE 204 geri al,
