@@ -1226,35 +1226,18 @@ const uretimProsesAtamaTeslimAl = useCallback((uretimId, prosesAdi, atamaId, son
   // Tüketilen hammadde, bu üretimin bağlı olduğu satış siparişinin AÇIK rezervasyonlarından
   // FIFO ile düşülür. Rezervasyonu aşan kısım engellenmez, "rezervasyonsuz" sayılır ve uyarılır —
   // fire atölyede gerçek, işi durdurmak yanlış olurdu.
+  // İADE MAHSUBU (1.744.483, H2): tüketim ve AYNI teslimin artan iadesi birlikte hesaplanır — iade önce bu teslimin rezervasyonu aşan
+  // tüketimine mahsup edilir, kalanı rezervasyona döner (020 `teslimRezervasyonHesapla`; sunucu 204 KR160 aynı formülü denetler).
+  // Önceden iade ayrı blokta doğrudan rezervasyona +1 yazılıyordu: emir bitince rezervasyonda hayalet "ayrılmış" kalıyordu (EV1/EV2).
+  // Hesap saf; yazma aşağıda. SIRA (v1.537.0): yazmadan ÖNCE hesaplanır (alış rezervasyonundaki iade de kaydedilsin).
   let nextSiparislerRez = siparisler;
   let nextStokRez = stokRezervasyonlari;
-  const rezervasyonsuzlar = [];
-  const kapananRezervasyonlar = [];
-  if (siparis.rezervasyonSiparisId && rezervasyonDusulecek.length > 0) {
-    rezervasyonDusulecek.forEach((d) => {
-      // ÖNCE stok rezervasyonu (üretim kararında ayrılan mevcut mal), SONRA alış rezervasyonu.
-      // Sıra önemli: stoktan ayrılan mal fiilen elde, alış rezervasyonu ise satın alınmış maldır.
-      // Elde olanı önce tüketmek, hem gerçek akışa hem FIFO'ya uygun.
-      const stokSonuc = stokRezervasyonTuket(
-        nextStokRez, siparis.rezervasyonSiparisId,
-        d.hammaddeUrunId, d.renk, d.beden, d.miktar, -1
-      );
-      nextStokRez = stokSonuc.defter;
-      stokSonuc.kapananlar.forEach((no) => { if (no && !kapananRezervasyonlar.includes(no)) kapananRezervasyonlar.push(no); });
-
-      const kalan = stokSonuc.kalanIhtiyac;
-      if (kalan > 0.0001) {
-        const sonuc = rezervasyonTuket(
-          nextSiparislerRez, siparis.rezervasyonSiparisId,
-          d.hammaddeUrunId, d.renk, d.beden, kalan, -1
-        );
-        nextSiparislerRez = sonuc.yeniSiparisler;
-        if (sonuc.rezervasyonsuz > 0.0001) {
-          rezervasyonsuzlar.push(`${d.hammaddeAd} ${stokYuvarla(sonuc.rezervasyonsuz)} ${d.birim || ""}`.trim());
-        }
-        sonuc.kapananlar.forEach((no) => { if (no && !kapananRezervasyonlar.includes(no)) kapananRezervasyonlar.push(no); });
-      }
-    });
+  let rezervasyonsuzlar = [];
+  let kapananRezervasyonlar = [];
+  if (siparis.rezervasyonSiparisId && (rezervasyonDusulecek.length > 0 || iadeListesi.length > 0)) {
+    const h = teslimRezervasyonHesapla(stokRezervasyonlari, siparisler, siparis.rezervasyonSiparisId, rezervasyonDusulecek, iadeListesi);
+    nextStokRez = h.stokRez; nextSiparislerRez = h.siparisler;
+    rezervasyonsuzlar = h.rezervasyonsuzlar; kapananRezervasyonlar = h.kapananlar;
   }
 
   // KİMİN YAPTIĞI (v1.645.9, 048): yeni stok hareketleri (üretim çıkışı/girişi) ve cari hareketleri (işçilik) etkin
@@ -1262,27 +1245,6 @@ const uretimProsesAtamaTeslimAl = useCallback((uretimId, prosesAdi, atamaId, son
   { const ad = damgaKullaniciAdi(); const simdi = new Date().toISOString();
     nextStok = yeniHareketleriDamgala(stok, nextStok, ad, simdi);
     nextCariler = yeniHareketleriDamgala(cariler, nextCariler, ad, simdi); }
-  // SIRA (v1.537.0 — son denetim): bu blok sipariş listesi YAZILDIKTAN SONRA çalışıyordu; alış rezervasyonundaki
-  // iade (`tuketilen` düşüşü) bellekte kalıyor, hiç kaydedilmiyordu. Artık yazmadan önce (hesap saf; yazma aşağıda).
-  // Artan malzeme rezervasyonu da SERBEST bırakır: geri gelen mal aslında tüketilmemiştir.
-  // Bunu atlarsak rezervasyon "kullanıldı" görünür ve o sipariş için stokta duran malzeme
-  // ikinci kez talep edilmiş gibi hesaplanır.
-  if (siparis.rezervasyonSiparisId && iadeListesi.length > 0) {
-    iadeListesi.forEach((i) => {
-      const sSonuc = stokRezervasyonTuket(
-        nextStokRez, siparis.rezervasyonSiparisId, i.urunId, i.renk, i.beden, i.miktar, +1
-      );
-      nextStokRez = sSonuc.defter;
-      const kalanIade = i.miktar - sSonuc.dusulen;
-      if (kalanIade > 0.0001) {
-        const aSonuc = rezervasyonTuket(
-          nextSiparislerRez, siparis.rezervasyonSiparisId, i.urunId, i.renk, i.beden, kalanIade, +1
-        );
-        nextSiparislerRez = aSonuc.yeniSiparisler;
-      }
-    });
-  }
-
   // Bu üretim bir satış siparişi için rezerve edilmişti ama üretim bitene kadar o satış BAŞKA
   // şekilde (mevcut stoktan) zaten karşılanmış olabilir. Böyle bir çakışma varsa kullanıcıyı
   // açıkça bilgilendiriyoruz — üretilen mamul zaten genel stoğa eklendi (yukarıda), ekstra bir

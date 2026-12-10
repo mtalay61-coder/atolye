@@ -268,6 +268,102 @@ function stokRezervasyonTuket(defter, satisSiparisId, urunId, renk, beden, mikta
   return { defter: yeni, dusulen: stokYuvarla(miktar - kalanIhtiyac), kalanIhtiyac, kapananlar };
 }
 
+// TESLİMİN REZERVASYON HESABI (1.744.483 — denetim 467 H2; kullanıcı: "iadeyi aynı tüketimin rezervasyonsuz kısmından başlayarak mahsup
+// et … İstemci ve sunucu hesabı aynı olsun"). Önceden 079 tüketimi rezervasyondan düşüyor, rezervasyonu aşanı "rezervasyonsuz" sayıyor,
+// AYNI teslimin "-İade"sini ise doğrudan rezervasyona +1 yazıyordu. Örnek (EV1): 6 çift, rezervasyon 3 m, ustaya elle 4 m, artan 1 m:
+// tüketim 3 rez + 1 rezsiz; iade 1 → rezervasyon tüketileni 3 → 2. Gerçekte geri gelen metre rezervasyonu AŞAN metredir (rezervasyonlu
+// 3 m kesildi, fazladan verilen 1 m döndü); emir bitince 1 m "ayrılmış" görünüp serbest stoktan eksik kalıyordu.
+// Kural (sunucu 204 `rez_tuketim_uygula` KR160 aynı formülü denetler — değiştirirsen ikisini birlikte değiştir):
+//   1) Tüketim: önce stok rezervasyonu (FIFO), sonra alış rezervasyonu; aşan kısım anahtar (ürün+renk+beden) başına rezervasyonsuz havuza.
+//   2) İade: önce AYNI teslimin o anahtardaki rezervasyonsuz havuzundan mahsup (rezervasyona dokunmaz), kalan stok rezervasyonuna +1,
+//      o da yetmezse alış rezervasyonuna +1 (eski sıra).
+//   3) Uyarı ("rezervasyon dışı tüketim") mahsuptan SONRAKİ havuzdan — artan geri geldiyse rezervasyon dışı net tüketim kalmamıştır.
+// Kapsam dışı (iki tarafta da aynı): önceki bir teslimin rezervasyonsuz kısmı izlenmez; iade tüketimden AYRI bir teslimde girilirse
+// doğrudan rezervasyona döner. Saf; birim-teslim-rezervasyon.
+// tuketimler: [{ hammaddeUrunId, hammaddeAd, renk, beden, miktar, birim }], iadeler: [{ urunId, renk, beden, miktar }]
+function teslimRezervasyonHesapla(stokRez, siparisler, satisSiparisId, tuketimler, iadeler) {
+  let defter = stokRez;
+  let sip = siparisler;
+  const kapananlar = [];
+  const havuz = [];   // { urunId, renk, beden, miktar, ad, birim } — rezervasyonu aşan tüketim
+  const kapat = (no) => { if (no && !kapananlar.includes(no)) kapananlar.push(no); };
+  if (!satisSiparisId) return { stokRez: defter, siparisler: sip, rezervasyonsuzlar: [], kapananlar, mahsup: 0 };
+  (tuketimler || []).forEach((d) => {
+    if (!(d && d.miktar > 0)) return;
+    const s = stokRezervasyonTuket(defter, satisSiparisId, d.hammaddeUrunId, d.renk, d.beden, d.miktar, -1);
+    defter = s.defter; s.kapananlar.forEach(kapat);
+    let rezsiz = s.kalanIhtiyac;
+    if (rezsiz > 0.0001) {
+      const a = rezervasyonTuket(sip, satisSiparisId, d.hammaddeUrunId, d.renk, d.beden, rezsiz, -1);
+      sip = a.yeniSiparisler; a.kapananlar.forEach(kapat);
+      rezsiz = a.rezervasyonsuz;
+    }
+    if (rezsiz > 0.0001) havuz.push({ urunId: d.hammaddeUrunId, renk: d.renk, beden: d.beden, miktar: stokYuvarla(rezsiz), ad: d.hammaddeAd, birim: d.birim });
+  });
+  let mahsup = 0;
+  (iadeler || []).forEach((i) => {
+    if (!(i && i.miktar > 0)) return;
+    let kalan = i.miktar;
+    havuz.forEach((h) => {
+      if (kalan <= 0.0001 || h.miktar <= 0 || h.urunId !== i.urunId || !ayniVaryantMi(h.renk, h.beden, i.renk, i.beden)) return;
+      const m = Math.min(h.miktar, kalan);
+      h.miktar = stokYuvarla(h.miktar - m); kalan = stokYuvarla(kalan - m); mahsup = stokYuvarla(mahsup + m);
+    });
+    if (kalan <= 0.0001) return;
+    const s = stokRezervasyonTuket(defter, satisSiparisId, i.urunId, i.renk, i.beden, kalan, +1);
+    defter = s.defter;
+    const kalanIade = stokYuvarla(kalan - s.dusulen);
+    if (kalanIade > 0.0001) sip = rezervasyonTuket(sip, satisSiparisId, i.urunId, i.renk, i.beden, kalanIade, +1).yeniSiparisler;
+  });
+  const rezervasyonsuzlar = havuz.filter((h) => h.miktar > 0.0001).map((h) => `${h.ad} ${stokYuvarla(h.miktar)} ${h.birim || ""}`.trim());
+  return { stokRez: defter, siparisler: sip, rezervasyonsuzlar, kapananlar, mahsup };
+}
+
+// TESLİM GERİ ALMANIN REZERVASYON HESABI (1.744.483 — H2 ile birlikte). Geri alınan satırlar tek tek işleniyordu: çıkış rezervasyonu
+// serbest bırakıyor (önce alış, sonra stok), "-İade" girişi yeniden tutuyordu (önce stok, sonra alış). Sonuç SATIR SIRASINA bağlıydı:
+// çıkış önce gelirse tüketilen sıfıra iner, ardından iade onu yeniden 1 yapar — rezervasyon kalıcı olarak 1 eksik açılır. Artık
+// anahtar (ürün+renk+beden) başına NET alınır: net = Σ|reçete/elle çıkış| − Σ "-İade" ("-EkMalzeme" teslimde rezervasyona girmedi,
+// burada da girmez). Net > 0 serbest bırakılır (önce alış, sonra stok — tüketimin tersi), net < 0 yeniden tutulur (önce stok, sonra
+// alış). Serbest bırakma her satırda tüketilenle sınırlı: teslimde rezervasyonsuz kalan kısım (H2 mahsubu dahil) rezervasyona
+// "iade" edilmez. Sunucu fiş iptalinde izdeki uygulanmış farkı tersine çevirir; bu hesap onunla aynı sonuca varır. Saf.
+// satirlar: [{ urunId, renk, beden, miktar (işaretli), fisAdi }]
+function geriAlRezervasyonHesapla(stokRez, siparisler, satisSiparisId, satirlar) {
+  let defter = stokRez;
+  let sip = siparisler;
+  let iadeEdilen = 0;
+  if (!satisSiparisId) return { stokRez: defter, siparisler: sip, iadeEdilen };
+  const netler = [];   // sıra korunur: ilk görülen anahtar önce
+  (satirlar || []).forEach((h) => {
+    const fisAdi = String(h.fisAdi || "");
+    if (fisAdi.endsWith("-EkMalzeme")) return;
+    let katki = 0;
+    if (h.miktar < 0) katki = Math.abs(h.miktar);
+    else if (h.miktar > 0 && fisAdi.endsWith("-İade")) katki = -h.miktar;
+    else return;
+    let n = netler.find((x) => x.urunId === h.urunId && ayniVaryantMi(x.renk, x.beden, h.renk, h.beden));
+    if (!n) { n = { urunId: h.urunId, renk: h.renk, beden: h.beden, net: 0 }; netler.push(n); }
+    n.net = stokYuvarla(n.net + katki);
+  });
+  netler.forEach((n) => {
+    if (n.net > 0.0001) {
+      const a = rezervasyonTuket(sip, satisSiparisId, n.urunId, n.renk, n.beden, n.net, +1);
+      sip = a.yeniSiparisler; iadeEdilen = stokYuvarla(iadeEdilen + a.dusulen);
+      const kalan = stokYuvarla(n.net - a.dusulen);
+      if (kalan > 0.0001) {
+        const s = stokRezervasyonTuket(defter, satisSiparisId, n.urunId, n.renk, n.beden, kalan, +1);
+        defter = s.defter; iadeEdilen = stokYuvarla(iadeEdilen + s.dusulen);
+      }
+    } else if (n.net < -0.0001) {
+      const m = -n.net;
+      const s = stokRezervasyonTuket(defter, satisSiparisId, n.urunId, n.renk, n.beden, m, -1);
+      defter = s.defter;
+      const kalan = stokYuvarla(m - s.dusulen);
+      if (kalan > 0.0001) sip = rezervasyonTuket(sip, satisSiparisId, n.urunId, n.renk, n.beden, kalan, -1).yeniSiparisler;
+    }
+  });
+  return { stokRez: defter, siparisler: sip, iadeEdilen };
+}
+
 // REZERVASYON FARKINI GÜNCEL LİSTEYE UYGULA (v1.713.1 — kullanıcı: "üçünü de düzelt"). Teslim (079), iş verme (080) ve ad
 // değiştirme (082) rezervasyon defterini kapanıştaki (render anındaki) listeden hesaplayıp BÜTÜN listeyi yazıyordu. Bu arada
 // silinen bir üretimin satırları kapanışta hâlâ durduğu için yazma onları buluta geri getiriyordu (10033'ün 136'lık
