@@ -342,8 +342,8 @@ const uretimProsesVer = useCallback((uretimId, prosesAdi, personelId, bedenMikta
   const bedenMiktarlari = {};
   let toplamGirilen = 0;
   for (const [beden, degerHam] of Object.entries(bedenMiktarlariHam || {})) {
-    const deger = parseFloat(degerHam);
-    if (!deger || deger <= 0) continue;
+    const deger = bedenMiktariSayi(degerHam);   // 050: İşi Ver ekranının hammadde hesabıyla AYNI çevirme (H1)
+    if (!deger) continue;
     const bd = bedenDurumu.find((x) => x.beden === beden);
     if (!bd) {
       showToast(`"${beden}" bu siparişte tanımlı değil`);

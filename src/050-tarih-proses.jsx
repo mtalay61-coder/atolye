@@ -99,6 +99,27 @@ function stokTamsayidan(t) {
 }
 // Girilen / okunan bir stok miktarını kayıt hassasiyetine indirir (elle verilen, artan, ek alınan).
 function stokOndalik(x) { return stokTamsayidan(stokOndalikTamsayi(x)); }
+// BEDEN MİKTARI SAYIYA (v1.744.483, denetim 467 H1). İşi Ver ekranında beden kutusunun değeri `e.target.value`, yani METİN
+// ("4"); dokunulmamış kutu ise sayı (kalan). `t + (x || 0)` metinle karışınca TOPLAMA yerine BİRLEŞTİRME yapıyordu:
+// 0 + "4" + "2" = "042" → reçete 0,5 × 42 = 21 m "beklenen" ve "verilen" olarak işe yazılıp ilk teslimde stoktan düşüyordu
+// (elle hesap 3 m; deri −1). Kural, işin kaydını yazan 080 `uretimProsesVer` ile AYNI: parseFloat; boş, sıfır, eksi, NaN → 0.
+// Böylece ekrandaki hammadde hesabı ile kaydedilen atamanın beden miktarları hiçbir girdide ayrışmaz. Ondalık ("1.5") korunur.
+// Sayı hesaba GİRMEDEN önce çevrilir: hem tek değer hem beden → miktar nesnesi için (≤ 0 olan bedenler nesneden atılır).
+function bedenMiktariSayi(x) {
+  const n = typeof x === "number" ? x : parseFloat(x);
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}
+function bedenMiktarlariSayi(nesne) {
+  const sonuc = {};
+  for (const [beden, deger] of Object.entries(nesne || {})) {
+    const n = bedenMiktariSayi(deger);
+    if (n > 0) sonuc[beden] = n;
+  }
+  return sonuc;
+}
+function bedenMiktarlariToplami(nesne) {
+  return Object.values(nesne || {}).reduce((t, x) => t + bedenMiktariSayi(x), 0);
+}
 // Reçete satırının tüketimi: yuvarla6(katsayı) × adet (kural 1–2). Sunucu: round(round(birim, 6) * round(adet, 6), 6).
 function receteTuketimi(katsayi, adet) {
   const k = stokOndalikTamsayi(katsayi); const a = stokOndalikTamsayi(adet);

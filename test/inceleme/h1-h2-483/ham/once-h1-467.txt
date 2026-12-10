@@ -1,0 +1,68 @@
+zincir-dort-bolum · istemci 1.744.467 · şablon den467 · R 18 · teslim kapısı açık değil (TESLIM_KAPISI=1: yalnız fiş defteri yolu)
+
+══ V2 İşi Ver beden kutusu değişti, verilen kutusu boş ══
+  planla 40:6 41:4: 2 beden kutusu dolduruldu (6/4), Onayla
+  ekranda verilen kutusu (önce): zc-deri|Siyah|Standart placeholder=21 title="Reçeteye göre 21 metre gerekiyor" yan="/21"
+  İşi Ver {"40":4,"41":2} · ileti 6 adet (40:4, 41:2) ZC Usta'a verildi
+      ✗ işe yazılan ZC Deri: verilen 21 beklenen 21 · elle beklenen 3 (beden {"40":4,"41":2})
+  teslim {"40":3}: teslim formu bedenleri [40,41] SAĞLAM kutusu 2 → {"40":3} · Teslim Al tıklandı · ileti ÜRT-261210001 · 6 adetlik atama teslim alındı (ZC Deri -21 metre [elle verilen 21]) — bu kısım mamul stoğa eklendi — 3 çift ustada kaldı; aynı ustada açık iş olarak duruyor, sonra teslim alınabilir. — rezervasyon kapandı
+  ▸ [V2 · ilk teslim {"40":3}] SİPARİŞ 16/plan 10/karş 0 (Bekliyor) │ EMİR 1×10 tamam 3 ustada 3 kalan 7 │ REZ 5 tük 5 kalanİht 0 │ DERİ fiz -1 ayr 0 serb -1 · MAMUL fiz 3 [40:3 41:0] ayr 0 serb 3 │ HAREKET tük -21 giriş 3 sevk 0 fişsiz 0 eksi 1 kırpma 0 │ CARİ işçilik 15 (1 satır) müşteri 0 (borç 0/alacak 0) fişsiz 0 │ KASA 0 (0 satır) fişsiz 0 │ ÇİFT istek 0 stok 0 cari 0 kasa 0 │ 175 0 sınıf · gece temiz │ İSTEMCİ deri -1 mamul 3 (ekran durumu)
+      kalemler: kl-inc-40:6/0→10001 kalem-mxhsqctb-af16:4/0 kl-inc-41:4/0→10001 kalem-mxhsqctb-ep7o:2/0 · fişler: ÜRT-261210001(Üretim,15)
+      ✗ 15/19 — ✗ beklenen deri: görülen -1 · beklenen 17 ‖ ✗ beklenen tuketim: görülen -21 · beklenen -3 ‖ ✗ iç: rezervasyonun tüketileni = emrin hammadde tüketimi (hayalet ayrılmış yok): görülen 5 · beklenen 21 ‖ ✗ iç: ayrılmış ≤ fiziksel (serbest ≥ 0): görülen false · beklenen true
+
+══ V3 İşi Ver beden kutusu değişti, verilen kutusu boş ══
+  planla 40:6 41:4: 2 beden kutusu dolduruldu (6/4), Onayla
+  ekranda verilen kutusu (önce): zc-deri|Siyah|Standart placeholder=22 title="Reçeteye göre 22 metre gerekiyor" yan="/22"
+  İşi Ver {"40":4} · ileti 8 adet (40:4, 41:4) ZC Usta'a verildi
+      ✗ işe yazılan ZC Deri: verilen 22 beklenen 22 · elle beklenen 4 (beden {"40":4,"41":4})
+  teslim {"40":4}: teslim formu bedenleri [40,41] SAĞLAM kutusu 2 → {"40":4} · Teslim Al tıklandı · ileti ÜRT-261210001 · 8 adetlik atama teslim alındı (ZC Deri -22 metre [elle verilen 22]) — bu kısım mamul stoğa eklendi — 4 çift ustada kaldı; aynı ustada açık iş olarak duruyor, sonra teslim alınabilir. — rezervasyon kapandı
+  ▸ [V3 · ilk teslim {"40":4}] SİPARİŞ 16/plan 10/karş 0 (Bekliyor) │ EMİR 1×10 tamam 4 ustada 4 kalan 6 │ REZ 5 tük 5 kalanİht 0 │ DERİ fiz -2 ayr 0 serb -2 · MAMUL fiz 4 [40:4 41:0] ayr 0 serb 4 │ HAREKET tük -22 giriş 4 sevk 0 fişsiz 0 eksi 1 kırpma 0 │ CARİ işçilik 20 (1 satır) müşteri 0 (borç 0/alacak 0) fişsiz 0 │ KASA 0 (0 satır) fişsiz 0 │ ÇİFT istek 0 stok 0 cari 0 kasa 0 │ 175 0 sınıf · gece temiz │ İSTEMCİ deri -2 mamul 4 (ekran durumu)
+      kalemler: kl-inc-40:6/0→10001 kalem-mxhsrefb-4dts:4/0 kl-inc-41:4/0→10001 kalem-mxhsrefb-3rm9:2/0 · fişler: ÜRT-261210001(Üretim,20)
+      ✗ 15/19 — ✗ beklenen deri: görülen -2 · beklenen 16 ‖ ✗ beklenen tuketim: görülen -22 · beklenen -4 ‖ ✗ iç: rezervasyonun tüketileni = emrin hammadde tüketimi (hayalet ayrılmış yok): görülen 5 · beklenen 22 ‖ ✗ iç: ayrılmış ≤ fiziksel (serbest ≥ 0): görülen false · beklenen true
+
+══ V4 İşi Ver beden {"40":4,"41":2} · elle verilen 5 ══
+  planla 40:6 41:4: 2 beden kutusu dolduruldu (6/4), Onayla
+  ekranda verilen kutusu: zc-deri|Siyah|Standart placeholder=21
+  İşi Ver · ileti 6 adet (40:4, 41:2) ZC Usta'a verildi
+      ✗ beklenen 21 (elle 3) ‖ ✓ verilen 5 (elle 5) ‖ ✓ atama bedenleri {"40":4,"41":2} (elle {"40":4,"41":2})
+  teslim {"40":3}: teslim formu bedenleri [40,41] SAĞLAM kutusu 2 → {"40":3} · Teslim Al tıklandı · ileti ÜRT-261210001 · 6 adetlik atama teslim alındı (ZC Deri -5 metre [elle verilen 5]) — bu kısım mamul stoğa eklendi — 3 çift ustada kaldı; aynı ustada açık iş olarak duruyor, sonra teslim alınabilir. — rezervasyon kapandı:
+  ▸ [V4 · ilk teslim {"40":3}] SİPARİŞ 16/plan 10/karş 0 (Bekliyor) │ EMİR 1×10 tamam 3 ustada 3 kalan 7 │ REZ 5 tük 5 kalanİht 0 │ DERİ fiz 15 ayr 0 serb 15 · MAMUL fiz 3 [40:3 41:0] ayr 0 serb 3 │ HAREKET tük -5 giriş 3 sevk 0 fişsiz 0 eksi 0 kırpma 0 │ CARİ işçilik 15 (1 satır) müşteri 0 (borç 0/alacak 0) fişsiz 0 │ KASA 0 (0 satır) fişsiz 0 │ ÇİFT istek 0 stok 0 cari 0 kasa 0 │ 175 0 sınıf · gece temiz │ İSTEMCİ deri 15 mamul 3 (ekran durumu)
+      kalemler: kl-inc-40:6/0→10001 kalem-mxhssg36-7qrb:4/0 kl-inc-41:4/0→10001 kalem-mxhssg36-j5xc:2/0 · fişler: ÜRT-261210001(Üretim,15)
+      ✓ 18/18
+      — denetlenmedi: iç: rezervasyonun tüketileni = emrin hammadde tüketimi (hayalet ayrılmış yok) = 5 (beklenmez: elle fazla verilen: rezervasyonu aşan kısım serbest stoktan (H2 kapsamı ayrı))
+
+══ V5 İşi Ver beden {"40":4,"41":""} · elle verilen boş ══
+  planla 40:6 41:4: 2 beden kutusu dolduruldu (6/4), Onayla
+  ekranda verilen kutusu: zc-deri|Siyah|Standart placeholder=2
+  İşi Ver · ileti 4 adet (40:4) ZC Usta'a verildi
+      ✓ beklenen 2 (elle 2) ‖ ✓ verilen 2 (elle 2) ‖ ✓ atama bedenleri {"40":4} (elle {"40":4})
+  teslim {"40":4}: teslim formu bedenleri [40] SAĞLAM kutusu 1 → {"40":4} · Teslim Al tıklandı · ileti ÜRT-261210001 · 4 adetlik atama teslim alındı (ZC Deri -2 metre [elle verilen 2]) — bu kısım mamul stoğa eklendi
+  ▸ [V5 · ilk teslim {"40":4}] SİPARİŞ 16/plan 10/karş 0 (Bekliyor) │ EMİR 1×10 tamam 4 ustada 0 kalan 6 │ REZ 5 tük 2 kalanİht 3 │ DERİ fiz 18 ayr 3 serb 15 · MAMUL fiz 4 [40:4 41:0] ayr 0 serb 4 │ HAREKET tük -2 giriş 4 sevk 0 fişsiz 0 eksi 0 kırpma 0 │ CARİ işçilik 20 (1 satır) müşteri 0 (borç 0/alacak 0) fişsiz 0 │ KASA 0 (0 satır) fişsiz 0 │ ÇİFT istek 0 stok 0 cari 0 kasa 0 │ 175 0 sınıf · gece temiz │ İSTEMCİ deri 18 mamul 4 (ekran durumu)
+      kalemler: kl-inc-40:6/0→10001 kalem-mxhstkbb-xxzb:4/0 kl-inc-41:4/0→10001 kalem-mxhstkbb-cky3:2/0 · fişler: ÜRT-261210001(Üretim,20)
+      ✓ 18/18
+      — denetlenmedi: iç: rezervasyonun tüketileni = emrin hammadde tüketimi (hayalet ayrılmış yok) = 2 (beklenmez: elle fazla verilen: rezervasyonu aşan kısım serbest stoktan (H2 kapsamı ayrı))
+
+══ V6 İşi Ver beden {} · elle verilen boş ══
+  planla 40:6 41:4: 2 beden kutusu dolduruldu (6/4), Onayla
+  ekranda verilen kutusu: zc-deri|Siyah|Standart placeholder=5
+  İşi Ver · ileti 10 adet (40:6, 41:4) ZC Usta'a verildi
+      ✓ beklenen 5 (elle 5) ‖ ✓ verilen 5 (elle 5) ‖ ✓ atama bedenleri {"40":6,"41":4} (elle {"40":6,"41":4})
+  teslim {"40":3}: teslim formu bedenleri [40,41] SAĞLAM kutusu 2 → {"40":3} · Teslim Al tıklandı · ileti ÜRT-261210001 · 10 adetlik atama teslim alındı (ZC Deri -5 metre [elle verilen 5]) — bu kısım mamul stoğa eklendi — 7 çift ustada kaldı; aynı ustada açık iş olarak duruyor, sonra teslim alınabilir. — rezervasyon kapandı:
+  ▸ [V6 · ilk teslim {"40":3}] SİPARİŞ 16/plan 10/karş 0 (Bekliyor) │ EMİR 1×10 tamam 3 ustada 7 kalan 7 │ REZ 5 tük 5 kalanİht 0 │ DERİ fiz 15 ayr 0 serb 15 · MAMUL fiz 3 [40:3 41:0] ayr 0 serb 3 │ HAREKET tük -5 giriş 3 sevk 0 fişsiz 0 eksi 0 kırpma 0 │ CARİ işçilik 15 (1 satır) müşteri 0 (borç 0/alacak 0) fişsiz 0 │ KASA 0 (0 satır) fişsiz 0 │ ÇİFT istek 0 stok 0 cari 0 kasa 0 │ 175 0 sınıf · gece temiz │ İSTEMCİ deri 15 mamul 3 (ekran durumu)
+      kalemler: kl-inc-40:6/0→10001 kalem-mxhsum0q-islh:4/0 kl-inc-41:4/0→10001 kalem-mxhsum0q-musk:2/0 · fişler: ÜRT-261210001(Üretim,15)
+      ✓ 18/18
+      — denetlenmedi: iç: rezervasyonun tüketileni = emrin hammadde tüketimi (hayalet ayrılmış yok) = 5 (beklenmez: elle fazla verilen: rezervasyonu aşan kısım serbest stoktan (H2 kapsamı ayrı))
+
+══ ÖZET ══
+  V2   │ İşi Ver: verilen/beklenen = reçete                   │ ✗ verilen 21 / beklenen 21 (elle 3)
+  V2   │ ilk teslim {"40":3}                                  │ ✗ beklenen deri; beklenen tuketim; rezervasyonun tüketileni = emrin hammadde tüketimi (hayalet ayrılmış yok); ayrılmış ≤ fiziksel (serbest ≥ 0)
+  V3   │ İşi Ver: verilen/beklenen = reçete                   │ ✗ verilen 22 / beklenen 22 (elle 4)
+  V3   │ ilk teslim {"40":4}                                  │ ✗ beklenen deri; beklenen tuketim; rezervasyonun tüketileni = emrin hammadde tüketimi (hayalet ayrılmış yok); ayrılmış ≤ fiziksel (serbest ≥ 0)
+  V4   │ İşi Ver: beklenen / verilen / bedenler               │ ✗ beklenen 21/3 verilen 5/5 beden {"40":4,"41":2}
+  V4   │ ilk teslim {"40":3}                                  │ ✓ 18/18
+  V5   │ İşi Ver: beklenen / verilen / bedenler               │ ✓ 3/3
+  V5   │ ilk teslim {"40":4}                                  │ ✓ 18/18
+  V6   │ İşi Ver: beklenen / verilen / bedenler               │ ✓ 3/3
+  V6   │ ilk teslim {"40":3}                                  │ ✓ 18/18
+
+SONUÇ: 92 denetim geçti · 11 kaldı · 0 ölçülemedi (geçti sayılmadı)
