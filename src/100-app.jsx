@@ -6328,7 +6328,9 @@ function AtolyeUygulamasi() {
               onProsesVer={uretimProsesVer}
               onProsesVerGeriAl={uretimProsesVerGeriAl}
               onProsesTeslimGeriAl={uretimProsesAtamaTeslimGeriAl}
-              onRemoveOrder={uretimSil}
+              /* Üretim silme yetkisi yoksa "Üretimi sil" hiç çizilmez (v1.744.433; sunucu uretim_sil de stk_yetki uretim/silme ister —
+                 yetkisiz hesap düğmeyi görüp 403 alıyordu). Kural (teslim / verilmiş iş) ayrıca 076 uretimSilmeEngeli'nde. */
+              onRemoveOrder={kullaniciYetkisiVar("uretim", "silme") ? uretimSil : null}
               cariler={cariler}
               onGoToCari={cariyeGit}
               siparisler={siparisler}

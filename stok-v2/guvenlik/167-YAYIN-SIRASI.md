@@ -1,4 +1,6 @@
-# 167 — Yayın sırası, aday ve geri dönüş numaraları (4 Aralık; otuzuncu düzen 9 Aralık)
+# 167 — Yayın sırası, aday ve geri dönüş numaraları (4 Aralık; otuzuncu düzen 9 Aralık; otuz birinci düzen 10 Aralık)
+
+Durum (10 Aralık — OTUZ BİRİNCİ DÜZEN, birleşik aday): Renk açı dalı (`claude/renk-aci-foto`, baş `46f8bd4`, PR #421) ile üretim silme dalı (`claude/uretim-silme-koruma`, baş `13ab89f`, PR #422) main `3d63b45` üzerinde tek dalda birleşti: `claude/birlesik-renk-silme`. **1.744.435 = birleşik aday** (370 kodu + renk açı fotoğrafları + üretim silme koruması + 10 Aralık ekran metni düzeltmesi), **1.744.436 = geri dönüş** (main `3d63b45` kaynağı = 370 kodu; yalnız 015 sürüm alanları değişir). 417 / 418 / 433 / 434 derlendi, YAYINLANMADI, TERK: HTML'leri bu dalda dağıtımdan çıkarıldı (`git rm`; dosyalar git geçmişinde). Ayrılan ama DERLENMEYEN: ambalaj **1.744.437 / 438** (geri dönüş kodu 435), derin geri dönüş **1.744.439–450**. 435 yayına alınırsa 371 / 418 / 434 KULLANILAMAZ (hepsi < 435). Gerçek yayında 436'dan 435'e OTOMATİK DÖNÜLMEZ (cihaz yalnız daha büyük numaraya geçer): 436'dan sonra renk + silme yeniden istenirse 436'dan BÜYÜK yeni numarayla (derin aralık) yeniden derlenir. Sürüm kapısı değişmez (1.744.293); canlı SQL yok; etkinleştirme ayrı onay. Sınamalar `test/inceleme/birlesik-435/OKU.md`.
 
 Durum (9 Aralık, son — 370 YAYINDA): Yayında istemci **1.744.370**. Etkinleştirme PR #420 (baş `8deaa0e`) kullanıcı onayıyla birleşti →
 main `3d63b45`; sitedeki `surum.json` 370 (sha256 `84eb2ba18c50de8603c21835c63f6f3f135a84cb082408c4b18df37b5a7f8924`, commit'teki dosyayla
@@ -7,6 +9,16 @@ dönüşü 371 (356 kodu; tedarikçi koşuluyla — aşağıda). Sıradaki aday 
 olumlu sonucu kanıtlar, kesin ret yoksa "sonuç belirsiz" + arka planda yeniden denetim; dal `claude/renk-aci-foto`) / geri dönüş
 **1.744.418** (370 kodu) — otuzuncu düzen. 385 / 386 ve 401 / 402 derlendi ama YAYINLANMADI, terk (aşağıda). 417 yayına alınırsa 371
 artık KULLANILAMAZ (371 < 417).
+
+Ek (9 Aralık, dal `claude/uretim-silme-koruma` — üretim silme koruması, 199): bu dal için **1.744.433 = aday** (370 kodu + silme
+kuralı) ve **1.744.434 = geri dönüş** (370 kodu) AYRILDI; 432'ye kadar olan numaralar (bu dosyada ve renk açı dalının otuzuncu düzeninde)
+değişmedi. Dal main `3d63b45`'ten, renk açı dalından (417/418, PR #421) BAĞIMSIZ: hangisi ikinci birleşecekse öbürünün üzerine taşınıp
+yeni numarayla YENİDEN derlenmeli (433 renk kodunu içermez — 417'den sonra 433'ü yayınlamak açı fotoğraflarını geri alır). Sunucu
+paketi 199 (KR158 / KR159) ayrı onayla; kurulum sırası ve geri dönüş `199-URETIM-SILME-KORUMA.md`. Hiçbiri etkinleştirilmedi.
+BAĞLAYICI: iki daldan ikinci birleşen, ilkinin main'deki hâli üzerine taşınıp **iki özelliği içeren YENİ aday** ve **YENİ geri dönüş**
+ile yeniden derlenir ve sınanır; 417 / 418 / 433 / 434 o durumda yayınlanmaz, yeni numaralar o gün burada ayrılır. Renk dalı (PR #421 taslak): okuma
+erişimi 9 Aralık'ta karara bağlandı (ana fotoğrafla aynı). 199 sunucu kodu 9 Aralık üretim kararına aynı gün uyduruldu (işaretli ayrım). İstemci metin düzeltmesi (10 Aralık) yalnız `src/`'de: SURUM artırılmadı, 433 HTML'i yeniden derlenmedi (eski metni taşır); kullanıcı kararıyla sırf metin için ayrı aday / geri dönüş açılmaz, düzeltme renk dalıyla birleşik adayın derlemesine girer (bkz. 199 belgesi). Not: main `3d63b45` = #420 birleşmesi, main'de `surum.json` → 1.744.370
+(aşağıdaki "370 etkinleştirme onayı bekliyor" satırı o birleşmeden önce yazılmıştı; sitedeki dosya bu turda ayrıca doğrulanmadı).
 
 Durum (9 Aralık, kayıt için — #419 main'de, 370 etkinleştirme onayı bekliyordu): Yayında istemci **1.744.356** (`surum.json` 356). #419
 (stok kartında tedarikçi kodu; aday 1.744.370 / geri dönüş 1.744.371 = 356 kodu) kullanıcı onayıyla YALNIZ baş `d25958c` ile birleşme
