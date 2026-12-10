@@ -278,14 +278,20 @@ function stokRezervasyonTuket(defter, satisSiparisId, urunId, renk, beden, mikta
 //   2) İade: önce AYNI teslimin o anahtardaki rezervasyonsuz havuzundan mahsup (rezervasyona dokunmaz), kalan stok rezervasyonuna +1,
 //      o da yetmezse alış rezervasyonuna +1 (eski sıra).
 //   3) Uyarı ("rezervasyon dışı tüketim") mahsuptan SONRAKİ havuzdan — artan geri geldiyse rezervasyon dışı net tüketim kalmamıştır.
-// Kapsam dışı (iki tarafta da aynı): önceki bir teslimin rezervasyonsuz kısmı izlenmez; iade tüketimden AYRI bir teslimde girilirse
-// doğrudan rezervasyona döner. Saf; birim-teslim-rezervasyon.
-// tuketimler: [{ hammaddeUrunId, hammaddeAd, renk, beden, miktar, birim }], iadeler: [{ urunId, renk, beden, miktar }]
-function teslimRezervasyonHesapla(stokRez, siparisler, satisSiparisId, tuketimler, iadeler) {
+// ÖNCEKİ TESLİMLER (1.744.485 — H3, kullanıcı 10 Aralık: "ilk kısmi teslimde ustada kalan malzeme kendiliğinden iade sayılmasın").
+// Artan artık önceden doldurulmadığı için fazla verilen malzeme ilk (kısmi) teslimde rezervasyonsuz tüketilir ve fiziksel olarak SONRAKİ
+// teslimde geri gelir. 483'te bu iade "ayrı teslim" sayılıp doğrudan rezervasyona dönüyordu (H2'nin aynı hayaleti). Artık havuz,
+// siparişin önceki teslimlerinden kalan rezervasyonsuz kısmı da içerir: `oncekiRezsiz` (aşağıdaki `oncekiRezervasyonsuzHesapla`).
+// tuketimler: [{ hammaddeUrunId, hammaddeAd, renk, beden, miktar, birim }], iadeler: [{ urunId, renk, beden, miktar }],
+// oncekiRezsiz: [{ urunId, renk, beden, miktar }]. Saf; birim-teslim-rezervasyon.
+function teslimRezervasyonHesapla(stokRez, siparisler, satisSiparisId, tuketimler, iadeler, oncekiRezsiz) {
   let defter = stokRez;
   let sip = siparisler;
   const kapananlar = [];
   const havuz = [];   // { urunId, renk, beden, miktar, ad, birim } — rezervasyonu aşan tüketim
+  // Önceki teslimlerin rezervasyonsuz kısmı havuza ÖNCE girer; toplam mahsup sıradan bağımsızdır (havuz toplamı aynı), yalnız uyarı
+  // metni ("rezervasyon dışı tüketim") bu teslimin kendi aşımını gösterir — öncekiler o teslimde zaten bildirildi.
+  (oncekiRezsiz || []).forEach((o) => { if (o && o.miktar > 0.0001) havuz.push({ urunId: o.urunId, renk: o.renk, beden: o.beden, miktar: stokYuvarla(o.miktar), onceki: true }); });
   const kapat = (no) => { if (no && !kapananlar.includes(no)) kapananlar.push(no); };
   if (!satisSiparisId) return { stokRez: defter, siparisler: sip, rezervasyonsuzlar: [], kapananlar, mahsup: 0 };
   (tuketimler || []).forEach((d) => {
@@ -315,8 +321,53 @@ function teslimRezervasyonHesapla(stokRez, siparisler, satisSiparisId, tuketimle
     const kalanIade = stokYuvarla(kalan - s.dusulen);
     if (kalanIade > 0.0001) sip = rezervasyonTuket(sip, satisSiparisId, i.urunId, i.renk, i.beden, kalanIade, +1).yeniSiparisler;
   });
-  const rezervasyonsuzlar = havuz.filter((h) => h.miktar > 0.0001).map((h) => `${h.ad} ${stokYuvarla(h.miktar)} ${h.birim || ""}`.trim());
+  const rezervasyonsuzlar = havuz.filter((h) => !h.onceki && h.miktar > 0.0001).map((h) => `${h.ad} ${stokYuvarla(h.miktar)} ${h.birim || ""}`.trim());
   return { stokRez: defter, siparisler: sip, rezervasyonsuzlar, kapananlar, mahsup };
+}
+
+// SİPARİŞİN ÖNCEKİ TESLİMLERİNDEN KALAN REZERVASYONSUZ TÜKETİM (1.744.485 — H3). Sunucu 205 `rez_tuketim_uygula` AYNI hesabı yapar
+// (değiştirirsen ikisini birlikte değiştir). Yalnız bu teslimde "-İade" girilen anahtarlar için (sunucu da yalnız onları denetler):
+//   net = Σ çıkış (EkMalzeme hariç) − Σ "-İade" girişi — siparişe (rezervasyonSiparisId) bağlı BÜTÜN emirlerin üretim hareketlerinde,
+//         bu teslimin hareketleri hariç (çağrı ÖNCESİ stok; sunucu bu çağrının fişlerini dışlar). Geri alınan teslimin hareketleri
+//         istemciden silinir, sunucuda fiş iptaldir — ikisi de saymaz.
+//   T0  = Σ tüketilen — o siparişin o anahtardaki stok rezervasyonları (+ alış rezervasyonu payları; alış varken sunucu denetlemez).
+//   önceki rezervasyonsuz = max(0, net − T0).
+// Neden sipariş düzeyi (emir değil): rezervasyon siparişindir; rezervasyonun tüketileni ile siparişin net tüketimi arasındaki fark
+// tam olarak "rezervasyonu aşan" kısımdır. Hareket ayrımı `uretimFisAdi` ile (sunucuda hareket `ek.uretimFisAdi`); adı olmayan eski
+// yol hareketinde iade tanınmaz, çıkış sayılır — iki tarafta aynı. Saf.
+function oncekiRezervasyonsuzHesapla(stok, uretimler, stokRez, siparisler, satisSiparisId, iadeler) {
+  if (!satisSiparisId) return [];
+  const emirler = new Set((uretimler || []).filter((u) => u && u.rezervasyonSiparisId === satisSiparisId).map((u) => u.id));
+  const sonuc = [];
+  const gorulen = new Set();
+  (iadeler || []).forEach((i) => {
+    if (!(i && i.miktar > 0)) return;
+    const anahtar = `${i.urunId}|${stokAnahtarNrm(i.renk)}|${stokAnahtarNrm(i.beden)}`;
+    if (gorulen.has(anahtar)) return;
+    gorulen.add(anahtar);
+    const urun = (stok || []).find((p) => p.id === i.urunId);
+    let net = 0;
+    ((urun && urun.hareketler) || []).forEach((h) => {
+      if (!h || !emirler.has(h.uretimId) || !ayniVaryantMi(h.renk, h.beden, i.renk, i.beden)) return;
+      const ad = String(h.uretimFisAdi || "");
+      if (h.miktar < 0 && !ad.endsWith("-EkMalzeme")) net += -h.miktar;
+      else if (h.miktar > 0 && ad.endsWith("-İade")) net -= h.miktar;
+    });
+    let t0 = 0;
+    (stokRez || []).forEach((r) => {
+      if (r && r.siparisId === satisSiparisId && r.urunId === i.urunId && ayniVaryantMi(r.renk, r.beden, i.renk, i.beden)) t0 += r.tuketilen || 0;
+    });
+    (siparisler || []).forEach((s) => {
+      if (!s || s.tip !== "Alış") return;
+      (s.kalemler || []).forEach((k) => {
+        if (k.urunId !== i.urunId || !ayniVaryantMi(k.renk, k.beden, i.renk, i.beden) || !Array.isArray(k.rezervasyonlar)) return;
+        k.rezervasyonlar.forEach((r) => { if (r && r.siparisId === satisSiparisId) t0 += r.tuketilen || 0; });
+      });
+    });
+    const m = stokYuvarla(net - t0);
+    if (m > 0.0001) sonuc.push({ urunId: i.urunId, renk: i.renk, beden: i.beden, miktar: m });
+  });
+  return sonuc;
 }
 
 // TESLİM GERİ ALMANIN REZERVASYON HESABI (1.744.483 — H2 ile birlikte). Geri alınan satırlar tek tek işleniyordu: çıkış rezervasyonu

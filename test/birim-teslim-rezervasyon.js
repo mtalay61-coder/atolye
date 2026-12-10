@@ -5,7 +5,7 @@
 // Düzeltme (020 `teslimRezervasyonHesapla`): iade önce AYNI teslimin rezervasyonsuz kısmına mahsup. Sunucu 204 (KR160) aynı formülü
 // denetler; aşağıdaki "sunucu formülü" bloğu SQL'in birebir JS kopyasıdır ve 2000 rastgele durumda istemciyle karşılaştırılır.
 // Geri alma (020 `geriAlRezervasyonHesapla`): satır sırasından bağımsız net. Beklentiler elle yazıldı.
-const { teslimRezervasyonHesapla, geriAlRezervasyonHesapla, stokRezervasyonTuket, rezervasyonTuket } = require("./erp.cjs");
+const { teslimRezervasyonHesapla, oncekiRezervasyonsuzHesapla, geriAlRezervasyonHesapla, stokRezervasyonTuket, rezervasyonTuket } = require("./erp.cjs");
 
 let hata = 0;
 const bekle = (ad, a, b) => {
@@ -113,6 +113,61 @@ console.log(" sunucu formülü (204 KR160) = istemci");
   bekle("2000 rastgele durumda (çok satır, aşırı tüketilmiş satır dahil) istemci farkı = sunucu beklentisi", [uyusmayan, ornek], [0, null]);
   // Eski istemci EV1'de sunucuya +2 gönderir, sunucu +3 bekler → KR160 (bu yüzden 204 min_istemci_surum 1.744.483 ister)
   bekle("eski istemci EV1: gönderilen 2 ≠ beklenen 3", [tuketilenler(eski079([rez("r1", 3, 0)], [], [tuk(4)], [iad(1)]).defter)[0], sunucu([rez("r1", 3, 0)], 4, 1)], [2, 3]);
+}
+
+console.log(" önceki teslimler (H3, 1.744.485 / sunucu 205)");
+{ // Artan artık önceden dolmaz: fazla verilen malzeme ilk (kısmi) teslimde rezervasyonsuz tüketilir, SONRAKİ teslimde iade edilir.
+  const har = (miktar, fisAdi, uretimId = "E1", renk = "Siyah") => ({ id: `h${Math.random()}`, renk, beden: "Standart", miktar, uretimId, uretimFisAdi: fisAdi });
+  const stokH = (hareketler) => [{ id: "DERI", ad: "Deri", hareketler }];
+  const emirler = [{ id: "E1", rezervasyonSiparisId: SID }, { id: "E2", rezervasyonSiparisId: SID }, { id: "X9", rezervasyonSiparisId: "SAT-2" }];
+  const onc = (hareketler, defter, iade = 1, sip = []) => oncekiRezervasyonsuzHesapla(stokH(hareketler), emirler, defter, sip, SID, [iad(iade)]);
+  // H3B: 6 çift, rezervasyon 3, elle 4. Teslim 1 (kısmi 2): çıkış 4, iade yok → tüketilen 3, 1 m rezervasyonsuz. Teslim 2 (kalan 4): iade 1.
+  const t1 = teslimRezervasyonHesapla([rez("r1", 3, 0)], [], SID, [tuk(4)], []);
+  const o = onc([har(-4, "ÜRT-1")], t1.stokRez);
+  bekle("önceki rezervasyonsuz = net 4 − tüketilen 3 = 1", o.map((x) => x.miktar), [1]);
+  const t2 = teslimRezervasyonHesapla(t1.stokRez, [], SID, [], [iad(1)], o);
+  const t2eski = teslimRezervasyonHesapla(t1.stokRez, [], SID, [], [iad(1)]);
+  bekle("sonraki teslimde iade 1 → tüketilen 3 kalır (483 hesabı: 2, hayalet 1)", [tuketilenler(t2.stokRez), tuketilenler(t2eski.stokRez), t2.mahsup], [[3], [2], 1]);
+  const t2b = teslimRezervasyonHesapla(t1.stokRez, [], SID, [], [iad(2)], onc([har(-4, "ÜRT-1")], t1.stokRez, 2));
+  bekle("iade 2 (önceki 1): 1 mahsup, 1 rezervasyona → 2", tuketilenler(t2b.stokRez), [2]);
+  // Teslim 3: önceki iade de net'e girer (4 − 1 = 3 = tüketilen) → yeni iade doğrudan rezervasyona
+  const o3 = onc([har(-4, "ÜRT-1"), har(1, "ÜRT-2-İade")], t2.stokRez, 0.5);
+  bekle("önceki iade net'i düşürür: net 3 = tüketilen 3 → önceki 0", o3, []);
+  bekle("teslim 3 iade 0,5 → 2,5 (net tüketim 2,5)", tuketilenler(teslimRezervasyonHesapla(t2.stokRez, [], SID, [], [iad(0.5)], o3).stokRez), [2.5]);
+  bekle("EkMalzeme ve başka siparişin emri sayılmaz; aynı siparişin diğer emri sayılır",
+    onc([har(-3, "ÜRT-1"), har(-2, "ÜRT-1-EkMalzeme"), har(-5, "ÜRT-7", "X9"), har(-1, "ÜRT-4", "E2")], [rez("r1", 3, 3)]).map((x) => x.miktar), [1]);
+  bekle("başka renk sayılmaz", onc([har(-4, "ÜRT-1"), har(-2, "ÜRT-1", "E1", "Kahve")], [rez("r1", 3, 3)]).map((x) => x.miktar), [1]);
+  bekle("alış rezervasyonunun tüketileni T0'a girer", onc([har(-4, "ÜRT-1")], [rez("r1", 3, 3)], 1, alis(2, 1)), []);
+  bekle("iade yoksa hesap yapılmaz", oncekiRezervasyonsuzHesapla(stokH([har(-4, "ÜRT-1")]), emirler, [rez("r1", 3, 3)], [], SID, []), []);
+  bekle("uyarı yalnız bu teslimin aşımı (önceki teslimde bildirildi)", teslimRezervasyonHesapla([rez("r1", 3, 3)], [], SID, [], [iad(0.5)], [{ urunId: "DERI", renk: "Siyah", beden: "Standart", miktar: 1 }]).rezervasyonsuzlar, []);
+  // Sunucu 205 = istemci: önceki = max(0, net − T0), rz = çıkış − düş + önceki
+  const sunucu205 = (satirlar, cikis, iade, net) => {
+    const K = satirlar.reduce((t, r) => t + Math.max(0, r.miktar - r.tuketilen), 0);
+    const T0 = satirlar.reduce((t, r) => t + r.tuketilen, 0);
+    const oncesi = Math.max(0, net - T0);
+    const dus = Math.min(K, cikis), rz = cikis - dus + oncesi;
+    const iadeR = Math.min(T0 + dus, Math.max(0, iade - rz));
+    return Math.round((dus - iadeR) * 1e6) / 1e6;
+  };
+  let tohum = 485; const rnd = () => { tohum = (tohum * 1103515245 + 12345) % 2147483648; return tohum / 2147483648; };
+  const yuvarla = (x) => Math.round(x * 100) / 100;
+  let uyusmayan = 0, ornek = null;
+  for (let n = 0; n < 2000; n++) {
+    const satirlar = Array.from({ length: 1 + Math.floor(rnd() * 3) }, (_, i) => { const m = yuvarla(rnd() * 5); return rez(`r${i}`, m, yuvarla(rnd() * m), `2026-12-0${i + 1}`); });
+    const hareketler = Array.from({ length: Math.floor(rnd() * 4) }, (_, i) => rnd() < 0.7 ? har(-yuvarla(rnd() * 4), `ÜRT-${i}`, rnd() < 0.8 ? "E1" : "E2")
+      : har(yuvarla(rnd() * 2), `ÜRT-${i}-İade`));
+    const net = hareketler.reduce((t, h) => t + (h.miktar < 0 ? -h.miktar : -h.miktar), 0);
+    const cikis = rnd() < 0.4 ? 0 : yuvarla(rnd() * 4);
+    const iade = yuvarla(0.01 + rnd() * 3);
+    const oo = oncekiRezervasyonsuzHesapla(stokH(hareketler), emirler, satirlar, [], SID, [iad(iade)]);
+    const h = teslimRezervasyonHesapla(satirlar, [], SID, cikis > 0 ? [tuk(cikis)] : [], [iad(iade)], oo);
+    const istemci = Math.round(h.stokRez.reduce((t, r, i) => t + (r.tuketilen - satirlar[i].tuketilen), 0) * 1e6) / 1e6;
+    const bek = sunucu205(satirlar, cikis, iade, net);
+    if (Math.abs(istemci - bek) >= 1e-6) { uyusmayan++; if (!ornek) ornek = { satirlar, hareketler, cikis, iade, istemci, bek }; }
+  }
+  bekle("2000 rastgele durumda (önceki çıkış/iade, iki emir, çıkışsız teslim dahil) istemci = sunucu 205", [uyusmayan, ornek], [0, null]);
+  // 483 istemcisi sonraki teslimde −1 gönderir, 205 0 bekler → KR160 (bu yüzden 205 min_istemci_surum 1.744.485 ister)
+  bekle("483 istemcisi H3B teslim 2: gönderilen −1 ≠ beklenen 0", [tuketilenler(t2eski.stokRez)[0] - 3, sunucu205([rez("r1", 3, 3)], 0, 1, 4)], [-1, 0]);
 }
 
 console.log(" geri alma");

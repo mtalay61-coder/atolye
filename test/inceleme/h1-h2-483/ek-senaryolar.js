@@ -559,3 +559,85 @@ Object.assign(SENARYO, {
   // V7: V4 (beden 40:4 41:2, elle 5 m) artan kutusu boşaltıldı — H1 + meşru fazla verme, H3 dışı: deri 15
   V7: async () => bedenDize2("V7", { 40: 4, 41: 2 }, 5, 3, 5, { 40: 4, 41: 2 }, { 40: 3 }, 15, ""),
 });
+
+// ════════ H3 SENARYOLARI (v1.744.485) — artan yalnız öneri; iade yok / kısmi / tam / sonraki teslim / geri alma / yeniden deneme ════════
+// Kullanıcı (10 Aralık): "'Artan' miktar yalnız öneri olarak gösterilsin. Gerçekten iade alınan miktar kullanıcı tarafından açıkça girilmeden
+// veya onaylanmadan stok artışı oluşmasın. İlk kısmi teslimde ustada kalan malzeme kendiliğinden iade sayılmasın."
+// Başlangıç H2 ile aynı: deri 20, rezervasyon 3 m, ustaya elle 4 m (1 m fazla). mod: "dokunma" = artan kutusuna hiç dokunulmaz;
+// "oneri" = öneri düğmesi tıklanır (yoksa — 467/483 — kutu olduğu gibi kalır); sayı/"" = kutuya yazılır.
+async function teslimH3(s, no, bedenler, mod, bekleMs = 6000) {
+  await uretimKartiAc(s, no);
+  const dug = s.locator("[data-teslim-al]:visible").first(); if (!(await dug.count())) return "teslim formu yok";
+  const f = dug.locator("xpath=ancestor::div[.//table][1]");
+  const basliklar = (await f.locator("thead th").allInnerTexts()).map((x) => x.trim());
+  const bedenSira = basliklar.slice(1).filter((x) => x !== "Σ");
+  const kutular = f.locator("tr", { hasText: "SAĞLAM" }).locator("input");
+  const n = await kutular.count();
+  for (let i = 0; i < n && i < bedenSira.length; i++) { const m = bedenler[bedenSira[i]] ?? 0; await kutular.nth(i).fill(String(m)); await kutular.nth(i).blur().catch(() => {}); }
+  await s.waitForTimeout(300);
+  const ik = s.locator("[data-iade-kutusu]:visible"); const ikSay = await ik.count();
+  const ilk = ikSay ? await ik.first().inputValue() : "kutu yok";
+  const od = s.locator("[data-iade-oneri]:visible"); const odSay = await od.count();
+  const oneriMetni = odSay ? (await od.first().innerText()).trim() : "öneri düğmesi yok";
+  let islem = "dokunulmadı";
+  if (mod === "oneri") { if (odSay) { await od.first().click(); islem = "öneri uygulandı"; } else islem = "öneri düğmesi yok — kutu olduğu gibi"; }
+  else if (mod !== "dokunma" && ikSay) { await ik.first().fill(String(mod)); await ik.first().blur().catch(() => {}); islem = `yazıldı "${mod}"`; }
+  await s.waitForTimeout(300);
+  const son = ikSay ? await ik.first().inputValue() : "-";
+  await dug.click(); await s.waitForTimeout(bekleMs);
+  return `SAĞLAM ${JSON.stringify(bedenler)} · artan kutusu ilk "${ilk}" · ${oneriMetni} · ${islem} → gönderilen "${son}"`;
+}
+const H3_DENET = async (db, ad, etiket, bek, s, ek = []) => olc(db, ad, etiket, bek, s, [`deri hareketleri ${await derihar(db)}`, `iz ${await rezIz(db)}`, ...ek], H2_ATLA);
+const h3Son = (deri, tuketim, ek = {}) => ({ deri, rez: 3, rez_tuk: 3, kalanIht: 0, deri_ayr: 0, deriSerbest: deri, tuketim, ...ek });
+async function h3SonrakiTeslim(ad, d = yeniDurum(), bekleMs = 6000) {
+  const { db, a, s, no } = await h2Hazir(ad.toLowerCase(), d);
+  await iletiSifirla(s); yaz(`  1) kısmi 2, artana dokunulmadı: ${await teslimH3(s, no, { 40: 2 }, "dokunma")} · ileti ${kisa(await iletiler(s), 300)}`);
+  await H3_DENET(db, ad, "1) kısmi 2, iade yok (usta 1 m fazlayı tutuyor)", h3Son(16, -4, { tamam: 2, ustada: 4 }), s);
+  return { db, a, s, no };
+}
+Object.assign(SENARYO, {
+  H3A: async () => { yaz("\n══ H3A tam teslim 6 · artan kutusuna DOKUNULMADI (iade yok) ══"); const { db, a, s, no } = await h2Hazir("h3a");
+    await iletiSifirla(s); yaz(`  teslim: ${await teslimH3(s, no, { 40: 6 }, "dokunma")} · ileti ${kisa(await iletiler(s), 300)}`);
+    await H3_DENET(db, "H3A", "iade yok", h3Son(16, -4, { tamam: 6, ustada: 0 }), s);
+    await sahipsizDenet(db, "H3A", "son"); await a.tarayici.close(); await a.k.kapat(); },
+  H3B: async () => { yaz("\n══ H3B tam teslim 6 · kısmi iade 0,5 (elle) ══"); const { db, a, s, no } = await h2Hazir("h3b");
+    await iletiSifirla(s); yaz(`  teslim: ${await teslimH3(s, no, { 40: 6 }, "0.5")} · ileti ${kisa(await iletiler(s), 300)}`);
+    await H3_DENET(db, "H3B", "kısmi iade 0,5", h3Son(16.5, -3.5, { tamam: 6, ustada: 0 }), s);
+    await sahipsizDenet(db, "H3B", "son"); await a.tarayici.close(); await a.k.kapat(); },
+  H3C: async () => { yaz("\n══ H3C tam teslim 6 · tam iade (öneri uygulandı) ══"); const { db, a, s, no } = await h2Hazir("h3c");
+    await iletiSifirla(s); yaz(`  teslim: ${await teslimH3(s, no, { 40: 6 }, "oneri")} · ileti ${kisa(await iletiler(s), 300)}`);
+    await H3_DENET(db, "H3C", "tam iade 1 (öneri onaylı)", h3Son(17, -3, { tamam: 6, ustada: 0 }), s);
+    await sahipsizDenet(db, "H3C", "son"); await a.tarayici.close(); await a.k.kapat(); },
+  H3D: async () => { yaz("\n══ H3D kısmi 2 (iade yok) → kalan 4 · artan 1 SONRAKİ teslimde ══"); const { db, a, s, no } = await h3SonrakiTeslim("H3D");
+    await iletiSifirla(s); yaz(`  2) kalan 4, artan 1: ${await teslimH3(s, no, { 40: 4 }, "1")} · ileti ${kisa(await iletiler(s), 300)}`);
+    await H3_DENET(db, "H3D", "2) kalan 4 + iade 1", h3Son(17, -3, { tamam: 6, ustada: 0 }), s);
+    await sahipsizDenet(db, "H3D", "son"); await a.tarayici.close(); await a.k.kapat(); },
+  H3E: async () => { yaz("\n══ H3E H3D → ikinci teslimi geri al → yeniden teslim (artan 1) ══"); const { db, a, s, no } = await h3SonrakiTeslim("H3E");
+    await iletiSifirla(s); yaz(`  2) kalan 4, artan 1: ${await teslimH3(s, no, { 40: 4 }, "1")} · ileti ${kisa(await iletiler(s), 200)}`);
+    await H3_DENET(db, "H3E", "2) kalan 4 + iade 1", h3Son(17, -3, { tamam: 6, ustada: 0 }), s);
+    const atId = (await q(db, "select id from public.uretim_atamalari where tamamlandi_mi order by tamamlanma_tarihi desc nulls last, id desc limit 1").catch(() => [{}]))[0] || {};
+    await iletiSifirla(s); yaz(`  3) ikinci teslimi geri al: ${await teslimGeriAl(s, no, atId.id || null)} · ileti ${kisa(await iletiler(s), 300)}`);
+    await H3_DENET(db, "H3E", "3) ikinci teslim geri alındı", h3Son(16, -4, { tamam: 2, ustada: 4 }), s);
+    await yenileHazir(s); await s.waitForTimeout(2500);
+    await iletiSifirla(s); yaz(`  4) yeniden kalan 4, artan 1: ${await teslimH3(s, no, { 40: 4 }, "1")} · ileti ${kisa(await iletiler(s), 300)}`);
+    await H3_DENET(db, "H3E", "4) yeniden teslim + iade 1", h3Son(17, -3, { tamam: 6, ustada: 0 }), s);
+    await sahipsizDenet(db, "H3E", "son"); await a.tarayici.close(); await a.k.kapat(); },
+  H3F: async () => { yaz("\n══ H3F H3D'nin ikinci teslimi · fiş yanıtı kaybolur → yeniden deneme ══"); const d = yeniDurum(); const { db, a, s, no } = await h3SonrakiTeslim("H3F", d);
+    d.fisKes = "kayip"; d.kayipSay = 1;
+    await iletiSifirla(s); yaz(`  2) kalan 4, artan 1 (yanıt kaybı): ${await teslimH3(s, no, { 40: 4 }, "1", 20000)} · ileti ${kisa(await iletiler(s), 300)}`);
+    yaz(`  ağ izi: ${kisa(d.iz.join(" | "), 600)}`);
+    await H3_DENET(db, "H3F", "2) yanıt kaybı sonrası", h3Son(17, -3, { tamam: 6, ustada: 0 }), s);
+    await yenileHazir(s); await s.waitForTimeout(3000);
+    await H3_DENET(db, "H3F", "3) yenileme sonrası (çift yok)", h3Son(17, -3, { tamam: 6, ustada: 0 }), s);
+    await sahipsizDenet(db, "H3F", "son"); await a.tarayici.close(); await a.k.kapat(); },
+});
+// H3G: H3D ama ilk teslimde artan kutusu AÇIKÇA boşaltılır (467/483'te kutu önceden dolu — boşaltılmazsa iade ilk teslimde olur ve
+// sonraki teslimdeki iade gerçekten rezervasyona döner; 205'in reddedeceği durum bu değildir). Eski istemci + 205 sınamasının asıl durumu.
+Object.assign(SENARYO, {
+  H3G: async () => { yaz("\n══ H3G kısmi 2 (artan kutusu boşaltıldı) → kalan 4 · artan 1 ══"); const { db, a, s, no } = await h2Hazir("h3g");
+    await iletiSifirla(s); yaz(`  1) kısmi 2, artan "": ${await teslimH3(s, no, { 40: 2 }, "")} · ileti ${kisa(await iletiler(s), 300)}`);
+    await H3_DENET(db, "H3G", "1) kısmi 2, iade yok", h3Son(16, -4, { tamam: 2, ustada: 4 }), s);
+    await iletiSifirla(s); yaz(`  2) kalan 4, artan 1: ${await teslimH3(s, no, { 40: 4 }, "1")} · ileti ${kisa(await iletiler(s), 400)}`);
+    await H3_DENET(db, "H3G", "2) kalan 4 + iade 1", h3Son(17, -3, { tamam: 6, ustada: 0 }), s);
+    await sahipsizDenet(db, "H3G", "son"); await a.tarayici.close(); await a.k.kapat(); },
+});

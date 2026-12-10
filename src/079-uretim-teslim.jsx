@@ -1235,7 +1235,9 @@ const uretimProsesAtamaTeslimAl = useCallback((uretimId, prosesAdi, atamaId, son
   let rezervasyonsuzlar = [];
   let kapananRezervasyonlar = [];
   if (siparis.rezervasyonSiparisId && (rezervasyonDusulecek.length > 0 || iadeListesi.length > 0)) {
-    const h = teslimRezervasyonHesapla(stokRezervasyonlari, siparisler, siparis.rezervasyonSiparisId, rezervasyonDusulecek, iadeListesi);
+    // Önceki teslimlerin rezervasyonsuz kısmı (H3, 1.744.485): `stok` henüz bu teslimin hareketlerini içermiyor (çağrı öncesi).
+    const oncekiRezsiz = iadeListesi.length ? oncekiRezervasyonsuzHesapla(stok, uretim, stokRezervasyonlari, siparisler, siparis.rezervasyonSiparisId, iadeListesi) : [];
+    const h = teslimRezervasyonHesapla(stokRezervasyonlari, siparisler, siparis.rezervasyonSiparisId, rezervasyonDusulecek, iadeListesi, oncekiRezsiz);
     nextStokRez = h.stokRez; nextSiparislerRez = h.siparisler;
     rezervasyonsuzlar = h.rezervasyonsuzlar; kapananRezervasyonlar = h.kapananlar;
   }
