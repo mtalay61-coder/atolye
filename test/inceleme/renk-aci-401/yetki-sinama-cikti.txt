@@ -1,0 +1,161 @@
+######## ÖNCE — urun-renk-gorselleri.sql @ 4a051f4
+-- kurulum çıktısı (son select):
+                    kontrol                     | durum  
+------------------------------------------------+--------
+ tablo                                          | var
+ politika — giris_yapmis_hersey {authenticated} | 1
+ anon yetkisi                                   | 0
+ tetikleyici — arsiv_silinen, urg_satir_koru    | 2
+ GENEL                                          | KURULU
+(5 rows)
+
+== Y1. tablo yetkileri (information_schema, rol başına)
+    grantee    |                        yetkiler                         
+---------------+---------------------------------------------------------
+ authenticated | DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+ postgres      | DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+
+== Y2. has_table_privilege matrisi
+      rol      |   yetki    | var 
+---------------+------------+-----
+ anon          | DELETE     | f
+ anon          | INSERT     | f
+ anon          | REFERENCES | f
+ anon          | SELECT     | f
+ anon          | TRIGGER    | f
+ anon          | TRUNCATE   | f
+ anon          | UPDATE     | f
+ authenticated | DELETE     | t
+ authenticated | INSERT     | t
+ authenticated | REFERENCES | t
+ authenticated | SELECT     | t
+ authenticated | TRIGGER    | t
+ authenticated | TRUNCATE   | t
+ authenticated | UPDATE     | t
+ service_role  | DELETE     | f
+ service_role  | INSERT     | f
+ service_role  | REFERENCES | f
+ service_role  | SELECT     | f
+ service_role  | TRIGGER    | f
+ service_role  | TRUNCATE   | f
+ service_role  | UPDATE     | f
+
+== Y3. authenticated (ali, Yönetici): 2 satır ekle / oku / güncelle / sil (beklenen: hepsi olur)
+ ol 
+----
+ 
+
+      rol      
+---------------
+ authenticated
+
+ okunan 
+--------
+      3
+
+ kalan 
+-------
+     2
+
+== Y4. authenticated TRUNCATE (beklenen SONRA: HATA permission denied; ÖNCE: tetikleyicisiz, arşivsiz siler)
+ truncate_sonrasi_satir | arsiv_satiri 
+------------------------+--------------
+                      0 |            1
+
+== Y6. yetkisiz hesap (can, yalnız üretim) OKUMA — AÇIK ERİŞİM KARARI: bugün okuyabilir (beklenen: satır sayısı, hata yok)
+ ol 
+----
+ 
+
+ can_okunan 
+------------
+          0
+
+== Y7. yetkisiz hesap (can) yazma (beklenen: HATA 42501, satır kuralı)
+ERROR:  Bu işlem için yetkiniz yok: açı fotoğrafı eklemek stok modülünde kaydetme ya da düzenleme yetkisi ister. Hiçbir şey değişmedi.
+CONTEXT:  PL/pgSQL function urg_satir_koru() line 14 at RAISE
+== Y8. anon okuma (beklenen: HATA permission denied)
+ERROR:  permission denied for table urun_renk_gorselleri
+
+######## SONRA — urun-renk-gorselleri.sql (bu dal)
+-- kurulum çıktısı (son select):
+                            kontrol                             |            durum            
+----------------------------------------------------------------+-----------------------------
+ tablo                                                          | var
+ politika — giris_yapmis_hersey {authenticated}                 | 1
+ anon yetkisi                                                   | 0
+ authenticated yetkisi (beklenen DELETE,INSERT,SELECT,UPDATE)   | DELETE,INSERT,SELECT,UPDATE
+ TRUNCATE / REFERENCES / TRIGGER yetkisi olan rol (sahip hariç) | 0
+ tetikleyici — arsiv_silinen, urg_satir_koru                    | 2
+ GENEL                                                          | KURULU
+(7 rows)
+
+== Y1. tablo yetkileri (information_schema, rol başına)
+    grantee    |                        yetkiler                         
+---------------+---------------------------------------------------------
+ authenticated | DELETE,INSERT,SELECT,UPDATE
+ postgres      | DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+ service_role  | DELETE,INSERT,SELECT,UPDATE
+
+== Y2. has_table_privilege matrisi
+      rol      |   yetki    | var 
+---------------+------------+-----
+ anon          | DELETE     | f
+ anon          | INSERT     | f
+ anon          | REFERENCES | f
+ anon          | SELECT     | f
+ anon          | TRIGGER    | f
+ anon          | TRUNCATE   | f
+ anon          | UPDATE     | f
+ authenticated | DELETE     | t
+ authenticated | INSERT     | t
+ authenticated | REFERENCES | f
+ authenticated | SELECT     | t
+ authenticated | TRIGGER    | f
+ authenticated | TRUNCATE   | f
+ authenticated | UPDATE     | t
+ service_role  | DELETE     | t
+ service_role  | INSERT     | t
+ service_role  | REFERENCES | f
+ service_role  | SELECT     | t
+ service_role  | TRIGGER    | f
+ service_role  | TRUNCATE   | f
+ service_role  | UPDATE     | t
+
+== Y3. authenticated (ali, Yönetici): 2 satır ekle / oku / güncelle / sil (beklenen: hepsi olur)
+ ol 
+----
+ 
+
+      rol      
+---------------
+ authenticated
+
+ okunan 
+--------
+      3
+
+ kalan 
+-------
+     2
+
+== Y4. authenticated TRUNCATE (beklenen SONRA: HATA permission denied; ÖNCE: tetikleyicisiz, arşivsiz siler)
+ERROR:  permission denied for table urun_renk_gorselleri
+ truncate_sonrasi_satir | arsiv_satiri 
+------------------------+--------------
+                      2 |            1
+
+== Y6. yetkisiz hesap (can, yalnız üretim) OKUMA — AÇIK ERİŞİM KARARI: bugün okuyabilir (beklenen: satır sayısı, hata yok)
+ ol 
+----
+ 
+
+ can_okunan 
+------------
+          2
+
+== Y7. yetkisiz hesap (can) yazma (beklenen: HATA 42501, satır kuralı)
+ERROR:  Bu işlem için yetkiniz yok: açı fotoğrafı eklemek stok modülünde kaydetme ya da düzenleme yetkisi ister. Hiçbir şey değişmedi.
+CONTEXT:  PL/pgSQL function urg_satir_koru() line 14 at RAISE
+== Y8. anon okuma (beklenen: HATA permission denied)
+ERROR:  permission denied for table urun_renk_gorselleri

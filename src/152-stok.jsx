@@ -1259,26 +1259,11 @@ function StokModule({ koliler, onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj
             <div style={{ display: "flex", gap: 18, flexWrap: "wrap", alignItems: "flex-start" }}>
               {/* BÜYÜK GÖRSEL + ÇEVRESİNDEKİ VARYANTLAR */}
               <div style={{ display: "grid", gap: 8, flex: "0 0 auto" }}>
-                <div style={{
-                  width: 280, height: 280, borderRadius: "var(--erp-r-lg)", overflow: "hidden",
-                  border: "1px solid var(--erp-line-soft)", background: "var(--erp-panel)",
-                  display: "flex", alignItems: "center", justifyContent: "center",
-                }}>
-                  {/* RESME TIKLAYINCA TAM EKRAN (kullanıcı, 10 Eylül). 280 pikselik kutuda
-                      `objectFit: cover` görüntüyü KIRPIYOR; deri deseni, taban dişi gibi
-                      ayrıntılar için tam hâli gerekiyor. */}
-                  {katalogGorsel(p, seciliRenk)
-                    ? (
-                      <img
-                        src={katalogGorsel(p, seciliRenk)}
-                        alt={p.ad}
-                        onClick={() => setBuyukGorsel({ url: katalogGorsel(p, seciliRenk), ad: `${p.ad}${seciliRenk ? " · " + seciliRenk : ""}` })}
-                        title="Büyütmek için tıklayın"
-                        style={{ width: "100%", height: "100%", objectFit: "cover", cursor: "zoom-in" }}
-                      />
-                    )
-                    : <span style={{ fontSize: 12, color: "var(--erp-text-3)" }}>görsel yok</span>}
-                </div>
+                {/* RESME TIKLAYINCA TAM EKRAN (kullanıcı, 10 Eylül): 280 pikselik kutuda `objectFit: cover` görüntüyü KIRPIYOR; deri deseni,
+                    taban dişi gibi ayrıntılar için tam hâli gerekiyor. AÇI ŞERİDİ (1.744.385, 116 `KatalogAciGorseli`): rengin açı
+                    fotoğrafları varsa büyük kutunun altında; dokunulan açı büyük kutuda. Açı yoksa görünüm öncekiyle aynı. */}
+                <KatalogAciGorseli urun={p} renk={seciliRenk} anaGorsel={(seciliRenk ? (p.renkResimleri || {})[seciliRenk] : "") || p.kapakResmi || ""}
+                  onBuyut={setBuyukGorsel} />
                 <div style={{ display: "flex", gap: 6, flexWrap: "wrap", maxWidth: 280 }}>
                   {renkler.map((r) => (
                     <button

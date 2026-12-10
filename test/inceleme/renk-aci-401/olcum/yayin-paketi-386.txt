@@ -1,0 +1,9 @@
+başlık: Atölye ERP 1.744.386
+SURUM (sayfa metninde/global): 
+tablodaki açı satırları (önce): 1
+kart: {"siyahSatiri":true,"aciDugmesi":0,"kartAcik":true}
+katalog: {"seritVar":false,"yeniKutu":false,"detayda":true}
+açı tablosuna istek: 0 [] | toplam REST isteği: 1
+tablodaki satırlar değişmedi: true (1 satır)
+sayfa hataları: []
+canlı / deneme projesine dış istek: []

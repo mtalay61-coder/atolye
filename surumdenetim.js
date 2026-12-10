@@ -103,6 +103,21 @@ if (!/if \(s === "surum"\) return;/.test(kaynak)) {
   const ilkKayit = (kaynak.match(/const SURUM_GECMISI = \[\s*\{ surum: "([\d.]+)"/) || [])[1];
   if (!ilkKayit) bulgular.push("SURUM_GECMISI yok ya da ilk kaydı okunamıyor (015-sabitler)");
   else if (ilkKayit !== surum) bulgular.push(`SURUM ${surum} ama sürüm geçmişinin en üst kaydı ${ilkKayit} — bu sürümün kaydını SURUM_GECMISI'nin başına ekleyin`);
+  // (10 Aralık, 1.744.467) Her kayıtta `eklenen`, `degisen`, `duzeltilen` ÜÇÜ de dizi olarak bulunmalı: 137 SurumGecmisi her kaydın
+  // üçünün `.length`'ini okur; biri eksikse Tanımlar → Sürüm geçmişi açılınca ekran çöker. 467 ve 468 kayıtlarında `duzeltilen`
+  // unutulmuştu; yap.sh temiz geçti, ancak tam koşuda senaryo-surum-duyuru / github-yayin yakaladı. Artık derlemede durur.
+  const bas = kaynak.indexOf("const SURUM_GECMISI = [");
+  if (bas >= 0) {
+    const son = kaynak.indexOf("\n];", bas);
+    const govde = kaynak.slice(bas, son < 0 ? undefined : son);
+    // Kayıt başları ("{ surum: \"…\"") arasındaki parçalar; her parça bir kayıttır (kayıt içinde başka `{ surum:` yok).
+    const baslar = [...govde.matchAll(/\{ surum: "([\d.]+)"/g)];
+    baslar.forEach((m, i) => {
+      const parca = govde.slice(m.index, i + 1 < baslar.length ? baslar[i + 1].index : undefined);
+      const eksik = ["eklenen", "degisen", "duzeltilen"].filter((a) => !new RegExp(`\\b${a}: \\[`).test(parca));
+      if (eksik.length) bulgular.push(`SURUM_GECMISI ${m[1]} kaydında ${eksik.join(", ")} dizisi yok — Sürüm geçmişi ekranı çöker (boşsa \`${eksik[0]}: []\` yazın)`);
+    });
+  }
 }
 
 if (!bulgular.length) console.log("  10   sürüm koşulu ............ TEMİZ");

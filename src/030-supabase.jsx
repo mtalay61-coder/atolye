@@ -440,8 +440,14 @@ function yazmaOturumuDurumu() { return _yazmaOturumu; }
 let _girisAktifIpucu = null;
 function yazmaGirisDurumuBildir(girisAktif) { _girisAktifIpucu = !!girisAktif; }
 function yazmaGirisIpucu() { return _girisAktifIpucu; }
+// AÇILIŞTA GİRİŞ GEREKEN FİRMADA JETON YETMEZ (v1.744.451 — kullanıcı: "giriş gerekliliği ve oturum doğrulanana kadar … otomatik
+// yazmalar başlamasın"). Yükleme sürerken ("bilinmiyor") kayıtlı bulut jetonu yazmayı açıyordu; ölçüldü: 12 saati dolmuş oturumla
+// (uygulama birazdan şifre soracak) açılış göçü `tanimlar`ı, bağlantı hatasında `urunler`/`cariler`i giriş ekranından ÖNCE gönderiyordu.
+// Açılış giriş gerektiğini bildirdiyse (090 → `yazmaGirisDurumuBildir(true)`) karar App'in: oturum geri yüklenip "acik" diyene kadar
+// kapalı. Engellenen yazma her zamanki gibi bekleyen kayıt defterine düşer ve giriş doğrulanınca gönderilir (oturumsuz açılışta zaten
+// böyleydi). Girişsiz firma (ipucu false) ve tanımlar okunmadan önceki yazma (ipucu null: jeton varsa açık) DEĞİŞMEDİ.
 function yazmaOturumuAcikMi() {
-  return _yazmaOturumu === "acik" || (_yazmaOturumu === "bilinmiyor" && (oturumVarMi() || _girisAktifIpucu === false));
+  return _yazmaOturumu === "acik" || (_yazmaOturumu === "bilinmiyor" && (_girisAktifIpucu === false || (_girisAktifIpucu !== true && oturumVarMi())));
 }
 const YAZMA_KAPISI_MUAF_RPC = /^rpc\/(?:site_hesap_bilgi|site_kayit_listesi|site_raporu|kurulum_betigi)(?:\?|$)/;
 function yazmaKapisiMuafMi(yol, yontem) {

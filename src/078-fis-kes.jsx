@@ -933,6 +933,9 @@ function planKaydiHataMetni(e, islem) {
       + "işlemli yoldan kaydedilir; hiçbir şey yazılmadı. Yöneticinize bildirin.";
   }
   if (e && e.yazmaKapisi) return `${islem} yapılmadı — ${m.slice(0, 200)}. Hiçbir şey yazılmadı.`;
+  // Üretim silme kuralı (199, KR158 teslim geçmişi / KR159 verilmiş iş): sunucu iletisi kullanıcıya yazılmış, nedeni ve yapılacağı
+  // söylüyor — kesilmeden (fiş numaraları ile ipucu kuyrukta) ve kod öneki olmadan gösterilir.
+  if (/KR15[89]\b/.test(m)) return `${islem} yapılmadı — ${m.replace(/^.*?KR15[89]:\s*/, "").slice(0, 480)}`;
   // Ağ düşüşü ya da ağ geçidi hatası (502/503/504: istek sunucuya ulaşmış, işlem yapılmış olabilir) → sonuç BİLİNMİYOR (bağımsız inceleme 11).
   if ((e && e.agHatasi) || /Supabase 50[234]\b/.test(m)) {
     return `${islem}: sunucuya ulaşılamadı, sonuç BİLİNMİYOR (istek sunucuya ulaşmış olabilir). Sayfayı yenileyip siparişin Planlanmış `

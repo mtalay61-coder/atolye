@@ -1,0 +1,683 @@
+{
+ "paket": "test-468.html",
+ "sonuc": [
+  {
+   "ad": "A  giriş gerekli · kayıtlı oturum yok (sonra giriş yapılır)",
+   "son": "MENU",
+   "cizelge": [
+    "23ms bos",
+    "484ms MENU+YUKLENIYOR",
+    "3792ms GIRIS",
+    "5053ms MENU"
+   ],
+   "ilkKarar": "3792ms GIRIS",
+   "kararOncesiMenu": [
+    "484ms MENU+YUKLENIYOR"
+   ],
+   "girisOncesiUygulama": [
+    "484ms MENU+YUKLENIYOR"
+   ],
+   "girisGelipGitti": true,
+   "okumaSayisi": 30,
+   "okunanTablolar": [
+    "cari_hareketleri",
+    "cariler",
+    "cek_gorselleri",
+    "cop",
+    "faturalar",
+    "fis_defteri",
+    "gorevler",
+    "koliler",
+    "mesajlar",
+    "modeller",
+    "muhasebe",
+    "onaylar",
+    "siparis_kalemleri",
+    "siparisler",
+    "site_talepleri",
+    "stk_ayar",
+    "stk_olcu",
+    "stk_renk",
+    "stk_varyant",
+    "stok_hareketleri",
+    "stok_rezervasyonlari",
+    "surum",
+    "tanimlar",
+    "teklifler",
+    "uretim",
+    "uretim_atamalari",
+    "urunler",
+    "varyantlar"
+   ],
+   "yazmaSayisi": 1,
+   "kararOncesiYazma": [
+    "486ms POST rest:rpc/site_kayit_listesi [MENU+YUKLENIYOR]"
+   ],
+   "giristeYazma": [],
+   "gunlukYazmasi": 0,
+   "girisSonrasiYazma": [
+    "POST rest:rpc/site_kayit_listesi [MENU]",
+    "POST rest:tanimlar [MENU]",
+    "POST rest:tanimlar [MENU]"
+   ],
+   "kararSonrasiYazma": [],
+   "aciKararOncesi": [],
+   "aciToplam": 0,
+   "hatalar": []
+  },
+  {
+   "ad": "B1 giriş gerekli · kayıtlı oturum geçerli (jetonlu)",
+   "son": "MENU",
+   "cizelge": [
+    "28ms bos",
+    "544ms MENU+YUKLENIYOR",
+    "3859ms GIRIS",
+    "3988ms MENU"
+   ],
+   "ilkKarar": "3859ms GIRIS",
+   "kararOncesiMenu": [
+    "544ms MENU+YUKLENIYOR"
+   ],
+   "girisOncesiUygulama": [
+    "544ms MENU+YUKLENIYOR"
+   ],
+   "girisGelipGitti": true,
+   "okumaSayisi": 33,
+   "okunanTablolar": [
+    "cari_hareketleri",
+    "cariler",
+    "cek_gorselleri",
+    "cop",
+    "degisiklik",
+    "faturalar",
+    "fis_defteri",
+    "gorevler",
+    "koliler",
+    "mesajlar",
+    "modeller",
+    "muhasebe",
+    "onaylar",
+    "siparis_kalemleri",
+    "siparisler",
+    "site_talepleri",
+    "stk_ayar",
+    "stk_olcu",
+    "stk_renk",
+    "stk_varyant",
+    "stok_hareketleri",
+    "stok_rezervasyonlari",
+    "surum",
+    "tanimlar",
+    "teklifler",
+    "uretim",
+    "uretim_atamalari",
+    "urunler",
+    "varyantlar"
+   ],
+   "yazmaSayisi": 4,
+   "kararOncesiYazma": [
+    "546ms POST rest:rpc/site_kayit_listesi [MENU+YUKLENIYOR]",
+    "633ms POST rest:tanimlar [MENU+YUKLENIYOR]"
+   ],
+   "giristeYazma": [],
+   "gunlukYazmasi": 2,
+   "kararSonrasiYazma": [
+    "POST rest:rpc/site_kayit_listesi [MENU]",
+    "POST rest:tanimlar [MENU]"
+   ],
+   "aciKararOncesi": [],
+   "aciToplam": 0,
+   "hatalar": []
+  },
+  {
+   "ad": "B2 giriş gerekli · kayıtlı oturum süresi dolmuş (13 sa)",
+   "son": "GIRIS",
+   "cizelge": [
+    "23ms bos",
+    "548ms MENU+YUKLENIYOR",
+    "3881ms GIRIS"
+   ],
+   "ilkKarar": "3881ms GIRIS",
+   "kararOncesiMenu": [
+    "548ms MENU+YUKLENIYOR"
+   ],
+   "girisOncesiUygulama": [
+    "548ms MENU+YUKLENIYOR"
+   ],
+   "girisGelipGitti": false,
+   "okumaSayisi": 31,
+   "okunanTablolar": [
+    "cari_hareketleri",
+    "cariler",
+    "cek_gorselleri",
+    "cop",
+    "degisiklik",
+    "faturalar",
+    "fis_defteri",
+    "gorevler",
+    "koliler",
+    "mesajlar",
+    "modeller",
+    "muhasebe",
+    "onaylar",
+    "siparis_kalemleri",
+    "siparisler",
+    "site_talepleri",
+    "stk_ayar",
+    "stk_olcu",
+    "stk_renk",
+    "stk_varyant",
+    "stok_hareketleri",
+    "stok_rezervasyonlari",
+    "surum",
+    "tanimlar",
+    "teklifler",
+    "uretim",
+    "uretim_atamalari",
+    "urunler",
+    "varyantlar"
+   ],
+   "yazmaSayisi": 2,
+   "kararOncesiYazma": [
+    "550ms POST rest:rpc/site_kayit_listesi [MENU+YUKLENIYOR]",
+    "655ms POST rest:tanimlar [MENU+YUKLENIYOR]"
+   ],
+   "giristeYazma": [],
+   "gunlukYazmasi": 1,
+   "kararSonrasiYazma": [],
+   "aciKararOncesi": [],
+   "aciToplam": 0,
+   "hatalar": []
+  },
+  {
+   "ad": "C  giriş gerekmez",
+   "son": "MENU",
+   "cizelge": [
+    "28ms bos",
+    "488ms MENU+YUKLENIYOR",
+    "3879ms MENU"
+   ],
+   "ilkKarar": "3879ms MENU",
+   "kararOncesiMenu": [
+    "488ms MENU+YUKLENIYOR"
+   ],
+   "girisOncesiUygulama": [],
+   "girisGelipGitti": false,
+   "okumaSayisi": 32,
+   "okunanTablolar": [
+    "cari_hareketleri",
+    "cariler",
+    "cek_gorselleri",
+    "cop",
+    "faturalar",
+    "fis_defteri",
+    "gorevler",
+    "koliler",
+    "mesajlar",
+    "modeller",
+    "muhasebe",
+    "onaylar",
+    "siparis_kalemleri",
+    "siparisler",
+    "site_talepleri",
+    "stk_ayar",
+    "stk_olcu",
+    "stk_renk",
+    "stk_varyant",
+    "stok_hareketleri",
+    "stok_rezervasyonlari",
+    "surum",
+    "tanimlar",
+    "teklifler",
+    "uretim",
+    "uretim_atamalari",
+    "urunler",
+    "varyantlar"
+   ],
+   "yazmaSayisi": 4,
+   "kararOncesiYazma": [
+    "490ms POST rest:rpc/site_kayit_listesi [MENU+YUKLENIYOR]",
+    "563ms POST rest:tanimlar [MENU+YUKLENIYOR]"
+   ],
+   "giristeYazma": [],
+   "gunlukYazmasi": 2,
+   "kararSonrasiYazma": [
+    "POST rest:rpc/site_kayit_listesi [MENU]",
+    "POST rest:tanimlar [MENU]"
+   ],
+   "aciKararOncesi": [],
+   "aciToplam": 0,
+   "hatalar": []
+  },
+  {
+   "ad": "D  demo firma",
+   "son": "MENU+DEMO",
+   "cizelge": [
+    "27ms bos",
+    "381ms DIGER",
+    "483ms MENU+YUKLENIYOR+DEMO",
+    "660ms MENU+DEMO"
+   ],
+   "ilkKarar": "660ms MENU+DEMO",
+   "kararOncesiMenu": [
+    "483ms MENU+YUKLENIYOR+DEMO"
+   ],
+   "girisOncesiUygulama": [],
+   "girisGelipGitti": false,
+   "okumaSayisi": 0,
+   "okunanTablolar": [],
+   "yazmaSayisi": 0,
+   "kararOncesiYazma": [],
+   "giristeYazma": [],
+   "gunlukYazmasi": 0,
+   "kararSonrasiYazma": [],
+   "aciKararOncesi": [],
+   "aciToplam": 0,
+   "hatalar": []
+  },
+  {
+   "ad": "E1 yavaş bağlantı (her GET +1,5 sn) · giriş gerekli · oturum yok",
+   "son": "GIRIS",
+   "cizelge": [
+    "26ms bos",
+    "495ms MENU+YUKLENIYOR",
+    "18765ms GIRIS"
+   ],
+   "ilkKarar": "18765ms GIRIS",
+   "kararOncesiMenu": [
+    "495ms MENU+YUKLENIYOR"
+   ],
+   "girisOncesiUygulama": [
+    "495ms MENU+YUKLENIYOR"
+   ],
+   "girisGelipGitti": false,
+   "okumaSayisi": 30,
+   "okunanTablolar": [
+    "cari_hareketleri",
+    "cariler",
+    "cek_gorselleri",
+    "cop",
+    "faturalar",
+    "fis_defteri",
+    "gorevler",
+    "koliler",
+    "mesajlar",
+    "modeller",
+    "muhasebe",
+    "onaylar",
+    "siparis_kalemleri",
+    "siparisler",
+    "site_talepleri",
+    "stk_ayar",
+    "stk_olcu",
+    "stk_renk",
+    "stk_varyant",
+    "stok_hareketleri",
+    "stok_rezervasyonlari",
+    "surum",
+    "tanimlar",
+    "teklifler",
+    "uretim",
+    "uretim_atamalari",
+    "urunler",
+    "varyantlar"
+   ],
+   "yazmaSayisi": 1,
+   "kararOncesiYazma": [
+    "497ms POST rest:rpc/site_kayit_listesi [MENU+YUKLENIYOR]"
+   ],
+   "giristeYazma": [],
+   "gunlukYazmasi": 0,
+   "kararSonrasiYazma": [],
+   "aciKararOncesi": [],
+   "aciToplam": 0,
+   "hatalar": []
+  },
+  {
+   "ad": "E2 yavaş bağlantı (her GET +1,5 sn) · giriş gerekli · kayıtlı oturum",
+   "son": "MENU",
+   "cizelge": [
+    "30ms bos",
+    "526ms MENU+YUKLENIYOR",
+    "18793ms GIRIS",
+    "18942ms MENU"
+   ],
+   "ilkKarar": "18793ms GIRIS",
+   "kararOncesiMenu": [
+    "526ms MENU+YUKLENIYOR"
+   ],
+   "girisOncesiUygulama": [
+    "526ms MENU+YUKLENIYOR"
+   ],
+   "girisGelipGitti": true,
+   "okumaSayisi": 33,
+   "okunanTablolar": [
+    "cari_hareketleri",
+    "cariler",
+    "cek_gorselleri",
+    "cop",
+    "degisiklik",
+    "faturalar",
+    "fis_defteri",
+    "gorevler",
+    "koliler",
+    "mesajlar",
+    "modeller",
+    "muhasebe",
+    "onaylar",
+    "siparis_kalemleri",
+    "siparisler",
+    "site_talepleri",
+    "stk_ayar",
+    "stk_olcu",
+    "stk_renk",
+    "stk_varyant",
+    "stok_hareketleri",
+    "stok_rezervasyonlari",
+    "surum",
+    "tanimlar",
+    "teklifler",
+    "uretim",
+    "uretim_atamalari",
+    "urunler",
+    "varyantlar"
+   ],
+   "yazmaSayisi": 4,
+   "kararOncesiYazma": [
+    "528ms POST rest:rpc/site_kayit_listesi [MENU+YUKLENIYOR]",
+    "5087ms POST rest:tanimlar [MENU+YUKLENIYOR]"
+   ],
+   "giristeYazma": [],
+   "gunlukYazmasi": 2,
+   "kararSonrasiYazma": [
+    "POST rest:rpc/site_kayit_listesi [MENU]",
+    "POST rest:tanimlar [MENU]"
+   ],
+   "aciKararOncesi": [],
+   "aciToplam": 0,
+   "hatalar": []
+  },
+  {
+   "ad": "E3 yavaş bağlantı (her GET +1,5 sn) · giriş gerekmez",
+   "son": "MENU",
+   "cizelge": [
+    "28ms bos",
+    "500ms MENU+YUKLENIYOR",
+    "18857ms MENU"
+   ],
+   "ilkKarar": "18857ms MENU",
+   "kararOncesiMenu": [
+    "500ms MENU+YUKLENIYOR"
+   ],
+   "girisOncesiUygulama": [],
+   "girisGelipGitti": false,
+   "okumaSayisi": 32,
+   "okunanTablolar": [
+    "cari_hareketleri",
+    "cariler",
+    "cek_gorselleri",
+    "cop",
+    "faturalar",
+    "fis_defteri",
+    "gorevler",
+    "koliler",
+    "mesajlar",
+    "modeller",
+    "muhasebe",
+    "onaylar",
+    "siparis_kalemleri",
+    "siparisler",
+    "site_talepleri",
+    "stk_ayar",
+    "stk_olcu",
+    "stk_renk",
+    "stk_varyant",
+    "stok_hareketleri",
+    "stok_rezervasyonlari",
+    "surum",
+    "tanimlar",
+    "teklifler",
+    "uretim",
+    "uretim_atamalari",
+    "urunler",
+    "varyantlar"
+   ],
+   "yazmaSayisi": 4,
+   "kararOncesiYazma": [
+    "502ms POST rest:rpc/site_kayit_listesi [MENU+YUKLENIYOR]",
+    "5052ms POST rest:tanimlar [MENU+YUKLENIYOR]"
+   ],
+   "giristeYazma": [],
+   "gunlukYazmasi": 2,
+   "kararSonrasiYazma": [
+    "POST rest:rpc/site_kayit_listesi [MENU]",
+    "POST rest:tanimlar [MENU]"
+   ],
+   "aciKararOncesi": [],
+   "aciToplam": 0,
+   "hatalar": []
+  },
+  {
+   "ad": "F1 bağlantı hatası · giriş gerekli · oturum yok",
+   "son": "GIRIS",
+   "cizelge": [
+    "26ms bos",
+    "523ms MENU+YUKLENIYOR",
+    "780ms KILIT+MENU",
+    "808ms GIRIS"
+   ],
+   "ilkKarar": "780ms KILIT+MENU",
+   "kararOncesiMenu": [
+    "523ms MENU+YUKLENIYOR"
+   ],
+   "girisOncesiUygulama": [
+    "523ms MENU+YUKLENIYOR",
+    "780ms KILIT+MENU"
+   ],
+   "girisGelipGitti": false,
+   "okumaSayisi": 28,
+   "okunanTablolar": [
+    "cari_hareketleri",
+    "cariler",
+    "cek_gorselleri",
+    "cop",
+    "fis_defteri",
+    "onaylar",
+    "siparis_kalemleri",
+    "siparisler",
+    "site_talepleri",
+    "stk_ayar",
+    "stk_olcu",
+    "stk_renk",
+    "stk_varyant",
+    "stok_hareketleri",
+    "stok_rezervasyonlari",
+    "surum",
+    "tanimlar",
+    "uretim",
+    "uretim_atamalari",
+    "urunler",
+    "varyantlar"
+   ],
+   "yazmaSayisi": 2,
+   "kararOncesiYazma": [
+    "526ms POST rest:rpc/site_kayit_listesi [MENU+YUKLENIYOR]"
+   ],
+   "giristeYazma": [],
+   "gunlukYazmasi": 1,
+   "kararSonrasiYazma": [
+    "POST rest:rpc/site_kayit_listesi [KILIT+MENU]"
+   ],
+   "aciKararOncesi": [],
+   "aciToplam": 0,
+   "hatalar": []
+  },
+  {
+   "ad": "F2 bağlantı hatası · giriş gerekli · kayıtlı oturum",
+   "son": "KILIT+MENU",
+   "cizelge": [
+    "25ms bos",
+    "470ms MENU+YUKLENIYOR",
+    "723ms KILIT+MENU",
+    "745ms GIRIS",
+    "819ms KILIT+MENU"
+   ],
+   "ilkKarar": "723ms KILIT+MENU",
+   "kararOncesiMenu": [
+    "470ms MENU+YUKLENIYOR"
+   ],
+   "girisOncesiUygulama": [
+    "470ms MENU+YUKLENIYOR",
+    "723ms KILIT+MENU"
+   ],
+   "girisGelipGitti": true,
+   "okumaSayisi": 39,
+   "okunanTablolar": [
+    "cari_hareketleri",
+    "cariler",
+    "cek_gorselleri",
+    "cop",
+    "degisiklik",
+    "fis_defteri",
+    "onaylar",
+    "siparis_kalemleri",
+    "siparisler",
+    "site_talepleri",
+    "stk_ayar",
+    "stk_olcu",
+    "stk_renk",
+    "stk_varyant",
+    "stok_hareketleri",
+    "stok_rezervasyonlari",
+    "surum",
+    "tanimlar",
+    "uretim",
+    "uretim_atamalari",
+    "urunler",
+    "varyantlar"
+   ],
+   "yazmaSayisi": 6,
+   "kararOncesiYazma": [
+    "472ms POST rest:rpc/site_kayit_listesi [MENU+YUKLENIYOR]",
+    "552ms POST rest:cariler [MENU+YUKLENIYOR]",
+    "553ms POST rest:urunler [MENU+YUKLENIYOR]"
+   ],
+   "giristeYazma": [
+    "745ms POST rest:rpc/site_kayit_listesi [GIRIS]"
+   ],
+   "gunlukYazmasi": 3,
+   "kararSonrasiYazma": [
+    "POST rest:rpc/site_kayit_listesi [GIRIS]",
+    "POST rest:rpc/site_kayit_listesi [KILIT+MENU]",
+    "POST rest:stok_hareketleri [KILIT+MENU]"
+   ],
+   "aciKararOncesi": [],
+   "aciToplam": 0,
+   "hatalar": []
+  },
+  {
+   "ad": "F3 bağlantı hatası · giriş gerekmez",
+   "son": "KILIT+MENU",
+   "cizelge": [
+    "25ms bos",
+    "478ms MENU+YUKLENIYOR",
+    "707ms KILIT+MENU"
+   ],
+   "ilkKarar": "707ms KILIT+MENU",
+   "kararOncesiMenu": [
+    "478ms MENU+YUKLENIYOR"
+   ],
+   "girisOncesiUygulama": [],
+   "girisGelipGitti": false,
+   "okumaSayisi": 36,
+   "okunanTablolar": [
+    "cari_hareketleri",
+    "cariler",
+    "cek_gorselleri",
+    "cop",
+    "fis_defteri",
+    "onaylar",
+    "siparis_kalemleri",
+    "siparisler",
+    "site_talepleri",
+    "stk_ayar",
+    "stk_olcu",
+    "stk_renk",
+    "stk_varyant",
+    "stok_hareketleri",
+    "stok_rezervasyonlari",
+    "surum",
+    "tanimlar",
+    "uretim",
+    "uretim_atamalari",
+    "urunler",
+    "varyantlar"
+   ],
+   "yazmaSayisi": 5,
+   "kararOncesiYazma": [
+    "480ms POST rest:rpc/site_kayit_listesi [MENU+YUKLENIYOR]",
+    "549ms POST rest:cariler [MENU+YUKLENIYOR]",
+    "550ms POST rest:urunler [MENU+YUKLENIYOR]"
+   ],
+   "giristeYazma": [],
+   "gunlukYazmasi": 3,
+   "kararSonrasiYazma": [
+    "POST rest:rpc/site_kayit_listesi [KILIT+MENU]",
+    "POST rest:stok_hareketleri [KILIT+MENU]"
+   ],
+   "aciKararOncesi": [],
+   "aciToplam": 0,
+   "hatalar": []
+  },
+  {
+   "ad": "G  yetki reddi (401) · oturum yok → bulut girişi",
+   "son": "BULUT-GIRIS",
+   "cizelge": [
+    "25ms bos",
+    "476ms MENU+YUKLENIYOR",
+    "530ms BULUT-GIRIS"
+   ],
+   "ilkKarar": "530ms BULUT-GIRIS",
+   "kararOncesiMenu": [
+    "476ms MENU+YUKLENIYOR"
+   ],
+   "girisOncesiUygulama": [
+    "476ms MENU+YUKLENIYOR"
+   ],
+   "girisGelipGitti": false,
+   "okumaSayisi": 21,
+   "okunanTablolar": [
+    "cari_hareketleri",
+    "cariler",
+    "cek_gorselleri",
+    "cop",
+    "onaylar",
+    "siparis_kalemleri",
+    "siparisler",
+    "site_talepleri",
+    "stk_ayar",
+    "stk_olcu",
+    "stk_renk",
+    "stk_varyant",
+    "stok_hareketleri",
+    "stok_rezervasyonlari",
+    "surum",
+    "tanimlar",
+    "uretim",
+    "uretim_atamalari",
+    "urunler",
+    "varyantlar"
+   ],
+   "yazmaSayisi": 1,
+   "kararOncesiYazma": [
+    "478ms POST rest:rpc/site_kayit_listesi [MENU+YUKLENIYOR]"
+   ],
+   "giristeYazma": [],
+   "gunlukYazmasi": 0,
+   "kararSonrasiYazma": [],
+   "aciKararOncesi": [],
+   "aciToplam": 0,
+   "hatalar": []
+  }
+ ]
+}

@@ -1,0 +1,12 @@
+{
+  "anahtarSilindi": true,
+  "tanimlar": {
+    "yayinSekmesi": false,
+    "githubFormu": false,
+    "surumGecmisiSekmesi": true
+  },
+  "surumGecmisiAcildi": false,
+  "hatalar": [
+    "Cannot read properties of undefined (reading 'length')"
+  ]
+}

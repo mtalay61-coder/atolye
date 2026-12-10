@@ -43,6 +43,9 @@ async function calistir() {
   await sayfa.getByText("detay / geri al", { exact: false }).last().click();
   await sayfa.waitForTimeout(600);
   await sayfa.locator('button:has-text("Geri Al")').last().click();
+  // v1.744.433: teslimi geri almak onay ister (310 teslimOnayPaneli) — "Evet" kısa beklemeden sonra etkin (ONAY_HAZIR_MS 700).
+  await sayfa.waitForTimeout(900);
+  await sayfa.locator("[data-teslim-geri-al-evet]").last().click();
   await sayfa.waitForTimeout(1500);
 
   const stok = await depoOku(sayfa, "stok:items");
