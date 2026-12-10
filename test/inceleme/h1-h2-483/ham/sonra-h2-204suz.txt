@@ -1,0 +1,46 @@
+zincir-dort-bolum · istemci 1.744.483 · şablon den467 · R 18 · teslim kapısı açık değil (TESLIM_KAPISI=1: yalnız fiş defteri yolu)
+
+══ H2A tam teslim 6 · elle 4 m · artan 1 (fiziksel iade) ══
+  planla 40:6: 2 beden kutusu dolduruldu (6/0), Onayla
+  İşi Ver 6, elle 4 m: beden kutuları önce [40=6/6] → girilen "hepsi" · verilen kutusu önerisi  → 4 · İşi Ver tıklandı
+  teslim: SAĞLAM {"40":6} · artan kutusu önerilen "1" → yazılan "1" · Teslim Al tıklandı · ileti ÜRT-261210001 · 10001 tüm prosesler tamamlandı — mamul stoğa eklendi — artan stoğa döndü: ZC Deri 1 metre — rezervasyon kapandı: 10001
+  ▸ [H2A · tam teslim + iade 1] SİPARİŞ 16/plan 6/karş 0 (Bekliyor) │ EMİR 1×6 tamam 6 ustada 0 kalan 0 │ REZ 3 tük 3 kalanİht 0 │ DERİ fiz 17 ayr 0 serb 17 · MAMUL fiz 6 [40:6 41:0] ayr 0 serb 6 │ HAREKET tük -3 giriş 6 sevk 0 fişsiz 0 eksi 0 kırpma 0 │ CARİ işçilik 30 (1 satır) müşteri 0 (borç 0/alacak 0) fişsiz 0 │ KASA 0 (0 satır) fişsiz 0 │ ÇİFT istek 0 stok 0 cari 0 kasa 0 │ 175 0 sınıf · gece temiz │ İSTEMCİ deri 17 mamul 6 (ekran durumu)
+      kalemler: kl-inc-40:6/0→10001 kalem-mxhv458m-59zm:4/0 kl-inc-41:6/0 · fişler: ÜRT-261210001(Üretim,30)
+      ✓ 26/26
+      — denetlenmedi: iç: rezervasyonun tüketileni = emrin hammadde tüketimi (hayalet ayrılmış yok) = 3 (beklenmez: elle 4 m > rezervasyon 3 m: fazlası rezervasyonsuz (beklenen rez_tuk ayrı denetlenir))
+      not: deri hareketleri [{"m":-4,"iptal":false,"ad":"10001-Üretim"},{"m":1,"iptal":false,"ad":"10001-Üretim-İade"}]
+      not: iz [{"fis_id":"ÜRT-261210001","yon":"kes","artis":3,"once":0,"sonra":3}]
+      ✓ sahipsiz / çift kayıt yok: {"atama_emirsiz":0,"rez_emirsiz":0,"kalem_bagsiz":0,"rez_cift":0}
+
+══ H2D tam teslim (artan 1) → teslim geri al → yeniden teslim ══
+  planla 40:6: 2 beden kutusu dolduruldu (6/0), Onayla
+  İşi Ver 6, elle 4 m: beden kutuları önce [40=6/6] → girilen "hepsi" · verilen kutusu önerisi  → 4 · İşi Ver tıklandı
+  teslim: SAĞLAM {"40":6} · artan kutusu önerilen "1" → yazılan "1" · Teslim Al tıklandı · ileti ÜRT-261210001 · 10001 tüm prosesler tamamlandı — mamul stoğa eklendi — artan stoğa döndü: ZC Deri 1 metre — rezervasyon kapandı: 10001
+  ▸ [H2D · 1) teslim + iade 1] SİPARİŞ 16/plan 6/karş 0 (Bekliyor) │ EMİR 1×6 tamam 6 ustada 0 kalan 0 │ REZ 3 tük 3 kalanİht 0 │ DERİ fiz 17 ayr 0 serb 17 · MAMUL fiz 6 [40:6 41:0] ayr 0 serb 6 │ HAREKET tük -3 giriş 6 sevk 0 fişsiz 0 eksi 0 kırpma 0 │ CARİ işçilik 30 (1 satır) müşteri 0 (borç 0/alacak 0) fişsiz 0 │ KASA 0 (0 satır) fişsiz 0 │ ÇİFT istek 0 stok 0 cari 0 kasa 0 │ 175 0 sınıf · gece temiz │ İSTEMCİ deri 17 mamul 6 (ekran durumu)
+      kalemler: kl-inc-40:6/0→10001 kalem-mxhv597j-5wx6:4/0 kl-inc-41:6/0 · fişler: ÜRT-261210001(Üretim,30)
+      ✓ 24/24
+      — denetlenmedi: iç: rezervasyonun tüketileni = emrin hammadde tüketimi (hayalet ayrılmış yok) = 3 (beklenmez: elle 4 m > rezervasyon 3 m: fazlası rezervasyonsuz (beklenen rez_tuk ayrı denetlenir))
+      not: iz [{"fis_id":"ÜRT-261210001","yon":"kes","artis":3,"once":0,"sonra":3}]
+  geri al: atama atama-mxhv5khs-8e65 · onay "Teslimi geri almak istediğinize emin misiniz? Proses: Üretim · ZC Usta · 6 adet Bu teslimin üretim fişi iptal edilir: düşülen hammadde stoğa döner, işçilik cariden düşer. İptal edilen fiş kayıtta kalır. Teslim geri alınır. Üretimi silmek için kalan tüm teslimlerin geri alınması ve açık işlerin iptal" · Evet 1 · ileti "Üretim" için 6 adetlik teslim alma işlemi geri alındı — hammadde ve işçilik geri alındı · rezervasyon payları serbest bırakıldı
+  ▸ [H2D · 2) teslim geri alındı → iş verildi hâli] SİPARİŞ 16/plan 6/karş 0 (Bekliyor) │ EMİR 1×6 tamam 0 ustada 6 kalan 6 │ REZ 3 tük 0 kalanİht 3 │ DERİ fiz 20 ayr 3 serb 17 · MAMUL fiz 0 [40:0 41:0] ayr 0 serb 0 │ HAREKET tük 0 giriş 0 sevk 0 fişsiz 0 eksi 0 kırpma 0 │ CARİ işçilik 0 (0 satır) müşteri 0 (borç 0/alacak 0) fişsiz 0 │ KASA 0 (0 satır) fişsiz 0 │ ÇİFT istek 0 stok 0 cari 0 kasa 0 │ 175 0 sınıf · gece temiz │ İSTEMCİ deri 20 mamul 0 (ekran durumu)
+      kalemler: kl-inc-40:6/0→10001 kalem-mxhv597j-5wx6:4/0 kl-inc-41:6/0 · fişler: ÜRT-261210001(Üretim,30,iptal)
+      ✓ 26/26
+      not: iz [{"fis_id":"ÜRT-261210001","yon":"kes","artis":3,"once":0,"sonra":3},{"fis_id":"ÜRT-261210001","yon":"iptal","artis":-3,"once":3,"sonra":0}]
+      not: deri hareketleri [{"m":-4,"iptal":true,"ad":"10001-Üretim"},{"m":1,"iptal":true,"ad":"10001-Üretim-İade"}]
+  yeniden teslim: SAĞLAM {"40":6} · artan kutusu önerilen "1" → yazılan "1" · Teslim Al tıklandı · ileti ÜRT-261210002 · 10001 tüm prosesler tamamlandı — mamul stoğa eklendi — artan stoğa döndü: ZC Deri 1 metre — rezervasyon kapandı: 10001
+  ▸ [H2D · 3) yeniden teslim + iade 1] SİPARİŞ 16/plan 6/karş 0 (Bekliyor) │ EMİR 1×6 tamam 6 ustada 0 kalan 0 │ REZ 3 tük 3 kalanİht 0 │ DERİ fiz 17 ayr 0 serb 17 · MAMUL fiz 6 [40:6 41:0] ayr 0 serb 6 │ HAREKET tük -3 giriş 6 sevk 0 fişsiz 0 eksi 0 kırpma 0 │ CARİ işçilik 30 (1 satır) müşteri 0 (borç 0/alacak 0) fişsiz 0 │ KASA 0 (0 satır) fişsiz 0 │ ÇİFT istek 0 stok 0 cari 0 kasa 0 │ 175 0 sınıf · gece temiz │ İSTEMCİ deri 17 mamul 6 (ekran durumu)
+      kalemler: kl-inc-40:6/0→10001 kalem-mxhv597j-5wx6:4/0 kl-inc-41:6/0 · fişler: ÜRT-261210001(Üretim,30,iptal) ÜRT-261210002(Üretim,30)
+      ✓ 24/24
+      — denetlenmedi: iç: rezervasyonun tüketileni = emrin hammadde tüketimi (hayalet ayrılmış yok) = 3 (beklenmez: elle 4 m > rezervasyon 3 m: fazlası rezervasyonsuz (beklenen rez_tuk ayrı denetlenir))
+      not: iz [{"fis_id":"ÜRT-261210001","yon":"kes","artis":3,"once":0,"sonra":3},{"fis_id":"ÜRT-261210001","yon":"iptal","artis":-3,"once":3,"sonra":0},{"fis_id":"ÜRT-261210002","yon":"kes","artis":3,"once":0,"sonra":3}]
+      ✓ sahipsiz / çift kayıt yok: {"atama_emirsiz":0,"rez_emirsiz":0,"kalem_bagsiz":0,"rez_cift":0}
+
+══ ÖZET ══
+  H2A  │ tam teslim + iade 1                                  │ ✓ 26/26
+  H2A  │ son — sahipsiz/çift                                  │ ✓ 1/1
+  H2D  │ 1) teslim + iade 1                                   │ ✓ 24/24
+  H2D  │ 2) teslim geri alındı → iş verildi hâli              │ ✓ 26/26
+  H2D  │ 3) yeniden teslim + iade 1                           │ ✓ 24/24
+  H2D  │ son — sahipsiz/çift                                  │ ✓ 1/1
+
+SONUÇ: 102 denetim geçti · 0 kaldı · 0 ölçülemedi (geçti sayılmadı)

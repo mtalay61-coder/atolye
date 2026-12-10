@@ -1,6 +1,8 @@
-# 167 — Yayın sırası, aday ve geri dönüş numaraları (4 Aralık; otuzuncu düzen 9 Aralık; otuz birinci düzen 10 Aralık; otuz üçüncü düzen 10 Aralık)
+# 167 — Yayın sırası, aday ve geri dönüş numaraları (4 Aralık; otuzuncu düzen 9 Aralık; otuz birinci düzen 10 Aralık; otuz üçüncü düzen 10 Aralık; otuz dördüncü düzen 10 Aralık)
 
-Durum (10 Aralık — OTUZ ÜÇÜNCÜ DÜZEN, birleşik son aday): birleşik 435 dalı (PR #423, baş `01ebd06`) ile açılış giriş kapısı dalı (PR #424, baş `2a533fb`) main `3d63b45` üzerinde birleşti → aday **1.744.467** / geri dönüş **1.744.468** (370 kodu); 435 / 436 ve 451 / 452 terk. Ayrıntı aşağıda "otuz üçüncü düzen". YEREL; main, `surum.json`, canlı SQL ve kapı DEĞİŞMEDİ.
+Durum (10 Aralık — OTUZ DÖRDÜNCÜ DÜZEN, H1 + H2): **467 yayında** (PR #426, main `2a2661c`; geri dönüşü 468 = 370 kodu). Denetim 467'nin H1 / H2 düzeltmesi: aday **1.744.483** / geri dönüş **1.744.484** (467 kodu), sunucu paketi **204** (`rez_tuketim_uygula` iade mahsubu, KR160). Dal `claude/h1-h2-stok-duzeltme`. Ayrıntı aşağıda "otuz dördüncü düzen". YEREL; main, `surum.json`, canlı SQL ve kapı DEĞİŞMEDİ.
+
+Önceki durum — Durum (10 Aralık — OTUZ ÜÇÜNCÜ DÜZEN, birleşik son aday): birleşik 435 dalı (PR #423, baş `01ebd06`) ile açılış giriş kapısı dalı (PR #424, baş `2a533fb`) main `3d63b45` üzerinde birleşti → aday **1.744.467** / geri dönüş **1.744.468** (370 kodu); 435 / 436 ve 451 / 452 terk. Ayrıntı aşağıda "otuz üçüncü düzen". YEREL; main, `surum.json`, canlı SQL ve kapı DEĞİŞMEDİ.
 
 Önceki durum — Durum (10 Aralık — OTUZ BİRİNCİ DÜZEN, birleşik aday): Renk açı dalı (`claude/renk-aci-foto`, baş `46f8bd4`, PR #421) ile üretim silme dalı (`claude/uretim-silme-koruma`, baş `13ab89f`, PR #422) main `3d63b45` üzerinde tek dalda birleşti: `claude/birlesik-renk-silme`. **1.744.435 = birleşik aday** (370 kodu + renk açı fotoğrafları + üretim silme koruması + 10 Aralık ekran metni düzeltmesi), **1.744.436 = geri dönüş** (main `3d63b45` kaynağı = 370 kodu; yalnız 015 sürüm alanları değişir). 417 / 418 / 433 / 434 derlendi, YAYINLANMADI, TERK: HTML'leri bu dalda dağıtımdan çıkarıldı (`git rm`; dosyalar git geçmişinde). Ayrılan ama DERLENMEYEN: ambalaj **1.744.437 / 438** (geri dönüş kodu 435), derin geri dönüş **1.744.439–450**. 435 yayına alınırsa 371 / 418 / 434 KULLANILAMAZ (hepsi < 435). Gerçek yayında 436'dan 435'e OTOMATİK DÖNÜLMEZ (cihaz yalnız daha büyük numaraya geçer): 436'dan sonra renk + silme yeniden istenirse 436'dan BÜYÜK yeni numarayla (derin aralık) yeniden derlenir. Sürüm kapısı değişmez (1.744.293); canlı SQL yok; etkinleştirme ayrı onay. Sınamalar `test/inceleme/birlesik-435/OKU.md`.
 
@@ -62,6 +64,22 @@ Ek iki koşul (koddan):
 - Döngü koruması: aynı sürüme bir sekmede bir kez geçilir (`sessionStorage`). Geri dönüş yeni numara olduğu için bu korumaya takılmaz.
 
 ## Tablo — 10 Aralık, otuz üçüncü düzen (GEÇERLİ: birleşik son aday, `claude/birlesik-uc-ozellik`, main `3d63b45` üstüne)
+
+Otuz dördüncü düzen (10 Aralık, H1 + H2): **467 yayında**. Aday **483** (ilk boş numara: 469 / 470 ambalaja, 471–482 derin geri
+dönüşlere ayrılmıştı). **484**: kendi geri dönüşü = **467 kodu** (main `2a2661c` + yalnız sürüm alanları; 467 HTML'iyle farkı 9 satır,
+hepsi sürüm metni). 468 (370 kodu) yayının derin geri dönüşü olarak kalır.
+- **204 sırası:** 483 yayın → bütün cihazlar 483+ → `min_istemci_surum = '1.744.483'` → 204 uygula. Geri dönüş: ÖNCE 204 geri al,
+  sonra `surum.json` 484 (204 kuruluyken 467 / 484 kodu artan iadeli, rezervasyonu aşan teslimde KR160 alır). `min_istemci_surum`
+  değişmez (484 ≥ 483). 204 kurulmadan 483 tek başına yayında kalabilir (178 sınır kuralı yeni farkı kabul eder).
+- **483 yayınlanırsa** ambalaj için ayrılan 469 / 470 ve derin 471–482 KULLANILAMAZ (hepsi 483'ten küçük); o gün yeni numaralar
+  (485+) ayrılır. Bu düzende yeni derin numara AYRILMADI.
+- Eşikler değişmez: 0a 186, 4a 283, 5a 293 (kapı değişikliği yok).
+
+| Sıra | İş | Aday | Kendi geri dönüşü | Geri dönüşün kodu | Sunucu | Geri dönüş sırası |
+|---|---|---|---|---|---|---|
+| 11 | Birleşik son aday (yayında) | 1.744.467 | 1.744.468 | 1.744.370 | (otuz üçüncü düzen) | (otuz üçüncü düzen) |
+| **12** | **H1 İşi Ver beden adedi + H2 artan iadesi rezervasyon mahsubu** | **1.744.483** | **1.744.484** (467 kodu) | 1.744.467 | `204-rez-iade-mahsup-uygula.sql` (isteğe bağlı; min_istemci_surum 483'ten SONRA) | 204 geri al → surum.json 484 |
+| 13 | Ambalaj | 469 / 470 (483 yayınlanırsa kullanılamaz, yeni numara) | — | — | belirlenecek | belirlenecek |
 
 Otuz üçüncü düzen (10 Aralık, birleşik son aday): **370 yayında** (PR #420, main `3d63b45`). Birleşik 435 dalı (`claude/birlesik-renk-silme`,
 baş `01ebd06`, PR #423: renk açı fotoğrafları + üretim silme koruması) ile açılış giriş kapısı dalı (`claude/acilis-giris-kapisi`, baş

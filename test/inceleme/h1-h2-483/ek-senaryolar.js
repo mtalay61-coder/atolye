@@ -459,7 +459,7 @@ Object.assign(SENARYO, {
 //     Elle: 40:4 + 41:2 = 6 çift → beklenen 3 m; verilen 5 m; ilk teslim (40:3) elle verilenin tamamı → deri 20 − 5 = 15.
 // V5: 40 = 4, 41 kutusu SİLİNDİ (boş) → yalnız 40:4 verilir. Elle: beklenen 4 × 0,5 = 2 m; teslim 40:4 → deri 18; atama {40:4}.
 // V6: hiçbir kutuya dokunulmadı (regresyon) → 40:6 + 41:4 = 10 çift → 5 m; teslim 40:3 → deri 15.
-async function bedenDize2(ad, girilen, elle, bekBeklenen, bekVerilen, bekBeden, teslimB, bekDeri) {
+async function bedenDize2(ad, girilen, elle, bekBeklenen, bekVerilen, bekBeden, teslimB, bekDeri, artan) {
   yaz(`\n══ ${ad} İşi Ver beden ${JSON.stringify(girilen)} · elle verilen ${elle == null ? "boş" : elle} ══`); const db = dbKur(ad.toLowerCase());
   const d = yeniDurum(); const a = await ac(db, d); const s = a.sayfa;
   yaz(`  planla 40:6 41:4: ${await planla(s, [6, 4])}`); const no = await emirNo(db);
@@ -477,7 +477,7 @@ async function bedenDize2(ad, girilen, elle, bekBeklenen, bekVerilen, bekBeden, 
   for (const ok of [ok1, ok2, ok3]) { if (ok) gecen += 1; else kalan += 1; }
   yaz(`      ${ok1 ? "✓" : "✗"} beklenen ${vv.beklenen} (elle ${bekBeklenen}) ‖ ${ok2 ? "✓" : "✗"} verilen ${vv.verilen} (elle ${bekVerilen}) ‖ ${ok3 ? "✓" : "✗"} atama bedenleri ${JSON.stringify(v.b)} (elle ${JSON.stringify(bekBeden)})`);
   SONUC.push([ad, "İşi Ver: beklenen / verilen / bedenler", ok1 && ok2 && ok3 ? "✓ 3/3" : `✗ beklenen ${vv.beklenen}/${bekBeklenen} verilen ${vv.verilen}/${bekVerilen} beden ${JSON.stringify(v.b)}`]);
-  await iletiSifirla(s); yaz(`  teslim ${JSON.stringify(teslimB)}: ${await teslimBeden(s, no, teslimB)} · ileti ${kisa(await iletiler(s), 300)}`);
+  await iletiSifirla(s); yaz(`  teslim ${JSON.stringify(teslimB)}: ${artan === undefined ? await teslimBeden(s, no, teslimB) : await teslimArtan(s, no, teslimB, artan)} · ileti ${kisa(await iletiler(s), 300)}`);
   await olc(db, ad, `ilk teslim ${JSON.stringify(teslimB)}`, { deri: bekDeri, tuketim: r2(bekDeri - 20) }, s, [], { "rezervasyonun tüketileni = emrin hammadde tüketimi": "elle fazla verilen: rezervasyonu aşan kısım serbest stoktan (H2 kapsamı ayrı)" });
   await a.tarayici.close(); await a.k.kapat();
 }
@@ -485,4 +485,77 @@ Object.assign(SENARYO, {
   V4: async () => bedenDize2("V4", { 40: 4, 41: 2 }, 5, 3, 5, { 40: 4, 41: 2 }, { 40: 3 }, 15),
   V5: async () => bedenDize2("V5", { 40: 4, 41: "" }, null, 2, 2, { 40: 4 }, { 40: 4 }, 18),
   V6: async () => bedenDize2("V6", {}, null, 5, 5, { 40: 6, 41: 4 }, { 40: 3 }, 15),
+});
+
+// ════════ H2 SENARYOLARI (v1.744.483) — iade mahsubu, kısmi/tam teslim, geri alma, yeniden deneme ════════
+// Başlangıç (fikstür): deri 20 m, plan 40:6 → stok rezervasyonu 3 m (reçete 0,5 m/çift). Ustaya ELLE 4 m (1 m rezervasyonu aşar).
+// Teslim formunda artan kutusu AÇIKÇA yazılır: "1" = 1 m fiziksel olarak geri geldi; "" = geri gelen yok (H3: önerilen artan, fiziksel
+// iade değildir — kutu boşaltılır). Elle hesap (artan 1): çıkış 4 (3 rez + 1 rezsiz) − iade 1 (rezsize mahsup) → deri 17, rez tük 3,
+// kalan ihtiyaç 0, ayrılmış 0. 467'de iade rezervasyona yazılıyordu: rez tük 2, ayrılmış 1 (hayalet), serbest 16.
+// Ayrı denetim: olc'nin iç kontrolü "rezervasyonun tüketileni = emrin hammadde tüketimi" rezervasyonu aşan tüketimde (−4 ≠ 3) geçerli değil.
+const H2_ATLA = { "rezervasyonun tüketileni = emrin hammadde tüketimi": "elle 4 m > rezervasyon 3 m: fazlası rezervasyonsuz (beklenen rez_tuk ayrı denetlenir)" };
+async function teslimArtan(s, no, bedenler, artan, bekleMs = 6000) {
+  await uretimKartiAc(s, no);
+  const dug = s.locator("[data-teslim-al]:visible").first(); if (!(await dug.count())) return "teslim formu yok";
+  const f = dug.locator("xpath=ancestor::div[.//table][1]");
+  const basliklar = (await f.locator("thead th").allInnerTexts()).map((x) => x.trim());
+  const bedenSira = basliklar.slice(1).filter((x) => x !== "Σ");
+  const kutular = f.locator("tr", { hasText: "SAĞLAM" }).locator("input");
+  const n = await kutular.count();
+  for (let i = 0; i < n && i < bedenSira.length; i++) { const m = bedenler[bedenSira[i]] ?? 0; await kutular.nth(i).fill(String(m)); await kutular.nth(i).blur().catch(() => {}); }
+  const ik = s.locator("[data-iade-kutusu]:visible"); const ikSay = await ik.count();
+  const onerilen = ikSay ? await ik.first().inputValue() : "kutu yok";
+  if (ikSay) { await ik.first().fill(String(artan)); await ik.first().blur().catch(() => {}); }
+  await s.waitForTimeout(300); await dug.click(); await s.waitForTimeout(bekleMs);
+  return `SAĞLAM ${JSON.stringify(bedenler)} · artan kutusu önerilen "${onerilen}" → yazılan "${ikSay ? artan : "-"}" · Teslim Al tıklandı`;
+}
+// tuketim: ölçüm sorgusundaki NET üretim hareketi (çıkış −4 + "-İade" girişi +1 = −3); çıkış satırı ayrıca deri hareketleri dökümünde.
+const H2_SON = { deri: 17, rez: 3, rez_tuk: 3, kalanIht: 0, deri_ayr: 0, deriSerbest: 17, tuketim: -3 };
+async function h2Hazir(ad, d = yeniDurum()) {
+  const db = dbKur(ad.toLowerCase()); const a = await ac(db, d); const s = a.sayfa;
+  yaz(`  planla 40:6: ${await planla(s, [6, 0])}`); const no = await emirNo(db);
+  yaz(`  İşi Ver 6, elle 4 m: ${await isiVerBeden(s, no, null, 4)}`);
+  return { db, a, s, no };
+}
+const derihar = async (db) => JSON.stringify(await q(db, "select h.miktar::float m, f.iptal, h.ek ->> 'uretimFisAdi' ad from public.stk_hareket h join public.stk_fis f on f.id = h.fis_id where h.urun_id = 'zc-deri' and f.tur = 'Üretim' order by h.id"));
+const rezIz = async (db) => { try { return JSON.stringify(await q(db, "select fis_id, yon, artis::float, once::float, sonra::float from public.rez_tuketim_iz order by id")); } catch (e) { return "iz yok"; } };
+Object.assign(SENARYO, {
+  // Tam teslim 6, artan 1 fiziksel iade
+  H2A: async () => { yaz("\n══ H2A tam teslim 6 · elle 4 m · artan 1 (fiziksel iade) ══"); const { db, a, s, no } = await h2Hazir("h2a");
+    await iletiSifirla(s); yaz(`  teslim: ${await teslimArtan(s, no, { 40: 6 }, 1)} · ileti ${kisa(await iletiler(s), 300)}`);
+    await olc(db, "H2A", "tam teslim + iade 1", { ...H2_SON, tamam: 6, ustada: 0, giris: 6 }, s, [`deri hareketleri ${await derihar(db)}`, `iz ${await rezIz(db)}`], H2_ATLA);
+    await sahipsizDenet(db, "H2A", "son"); await a.tarayici.close(); await a.k.kapat(); },
+  // Kısmi 2 (artan 1) → kalan 4
+  H2B: async () => { yaz("\n══ H2B kısmi teslim 2 (artan 1) → kalan 4 ══"); const { db, a, s, no } = await h2Hazir("h2b");
+    await iletiSifirla(s); yaz(`  teslim 2: ${await teslimArtan(s, no, { 40: 2 }, 1)} · ileti ${kisa(await iletiler(s), 300)}`);
+    await olc(db, "H2B", "kısmi 2 + iade 1", { ...H2_SON, tamam: 2, ustada: 4 }, s, [`iz ${await rezIz(db)}`], H2_ATLA);
+    await iletiSifirla(s); yaz(`  kalan 4: ${await teslimArtan(s, no, { 40: 4 }, "")} · ileti ${kisa(await iletiler(s), 300)}`);
+    await olc(db, "H2B", "kalan 4 (deri düşmez)", { ...H2_SON, tamam: 6, ustada: 0 }, s, [`deri hareketleri ${await derihar(db)}`], H2_ATLA);
+    await sahipsizDenet(db, "H2B", "son"); await a.tarayici.close(); await a.k.kapat(); },
+  // Kısmi 2, artan kutusu BOŞALTILDI (geri gelen yok — H3'ten bağımsız) → deri 16, rez tük 3, ayrılmış 0
+  H2C: async () => { yaz("\n══ H2C kısmi teslim 2 · artan boşaltıldı (fiziksel iade yok) ══"); const { db, a, s, no } = await h2Hazir("h2c");
+    await iletiSifirla(s); yaz(`  teslim 2: ${await teslimArtan(s, no, { 40: 2 }, "")} · ileti ${kisa(await iletiler(s), 300)}`);
+    await olc(db, "H2C", "kısmi 2, iade yok", { deri: 16, rez: 3, rez_tuk: 3, kalanIht: 0, deri_ayr: 0, deriSerbest: 16, tuketim: -4, tamam: 2, ustada: 4 }, s, [`deri hareketleri ${await derihar(db)}`], H2_ATLA);
+    await sahipsizDenet(db, "H2C", "son"); await a.tarayici.close(); await a.k.kapat(); },
+  // Teslim geri al → yeniden teslim
+  H2D: async () => { yaz("\n══ H2D tam teslim (artan 1) → teslim geri al → yeniden teslim ══"); const { db, a, s, no } = await h2Hazir("h2d");
+    await iletiSifirla(s); yaz(`  teslim: ${await teslimArtan(s, no, { 40: 6 }, 1)} · ileti ${kisa(await iletiler(s), 200)}`);
+    await olc(db, "H2D", "1) teslim + iade 1", { ...H2_SON, tamam: 6 }, s, [`iz ${await rezIz(db)}`], H2_ATLA);
+    await iletiSifirla(s); yaz(`  geri al: ${await teslimGeriAl(s, no)} · ileti ${kisa(await iletiler(s), 300)}`);
+    await olc(db, "H2D", "2) teslim geri alındı → iş verildi hâli", { deri: 20, rez: 3, rez_tuk: 0, kalanIht: 3, deri_ayr: 3, deriSerbest: 17, tuketim: 0, tamam: 0, ustada: 6 }, s, [`iz ${await rezIz(db)}`, `deri hareketleri ${await derihar(db)}`]);
+    await yenileHazir(s); await s.waitForTimeout(2500);
+    await iletiSifirla(s); yaz(`  yeniden teslim: ${await teslimArtan(s, no, { 40: 6 }, 1)} · ileti ${kisa(await iletiler(s), 300)}`);
+    await olc(db, "H2D", "3) yeniden teslim + iade 1", { ...H2_SON, tamam: 6 }, s, [`iz ${await rezIz(db)}`], H2_ATLA);
+    await sahipsizDenet(db, "H2D", "son"); await a.tarayici.close(); await a.k.kapat(); },
+  // Fiş yanıtı kaybolur (sunucu işler) → istemcinin yeniden denemesi çift yazmamalı
+  H2E: async () => { yaz("\n══ H2E teslim (artan 1) · fiş yanıtı kaybolur → yeniden deneme ══"); const d = yeniDurum(); const { db, a, s, no } = await h2Hazir("h2e", d);
+    d.fisKes = "kayip"; d.kayipSay = 1;
+    await iletiSifirla(s); yaz(`  teslim: ${await teslimArtan(s, no, { 40: 6 }, 1, 20000)} · ileti ${kisa(await iletiler(s), 300)}`);
+    yaz(`  ağ izi: ${kisa(d.iz.join(" | "), 600)}`);
+    await olc(db, "H2E", "yanıt kaybı sonrası", { ...H2_SON, tamam: 6 }, s, [`iz ${await rezIz(db)}`, `deri hareketleri ${await derihar(db)}`], H2_ATLA);
+    await yenileHazir(s); await s.waitForTimeout(3000);
+    await olc(db, "H2E", "yenileme sonrası (bekleyen yok, çift yok)", { ...H2_SON, tamam: 6 }, s, [], H2_ATLA);
+    await sahipsizDenet(db, "H2E", "son"); await a.tarayici.close(); await a.k.kapat(); },
+  // V7: V4 (beden 40:4 41:2, elle 5 m) artan kutusu boşaltıldı — H1 + meşru fazla verme, H3 dışı: deri 15
+  V7: async () => bedenDize2("V7", { 40: 4, 41: 2 }, 5, 3, 5, { 40: 4, 41: 2 }, { 40: 3 }, 15, ""),
 });
