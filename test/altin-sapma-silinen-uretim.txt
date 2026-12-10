@@ -6,10 +6,14 @@
    "1001 | Deri · Siyah | +0,3 metre | +3 metre"
   ]
  },
+ "silmePaneli": {
+  "engel": "teslim",
+  "evetSilVar": false
+ },
  "silmeSonrasi": {
   "gerceklesme": {
    "u1|Siyah|": {
-    "olcum": 1,
+    "olcum": 2,
     "olcumler": [
      {
       "gerceklesen": 2.5,
@@ -17,6 +21,13 @@
       "tarih": "<tarih>",
       "toplamFark": 5,
       "uretimNo": "9999"
+     },
+     {
+      "gerceklesen": 2.3,
+      "planlanan": 2,
+      "tarih": "<tarih>",
+      "toplamFark": 3,
+      "uretimNo": "1001"
      }
     ],
     "planlanan": 2,
@@ -26,16 +37,26 @@
       "tarih": "<tarih>",
       "toplamFark": 5,
       "uretimNo": "9999"
+     },
+     {
+      "birimFark": 0.3,
+      "tarih": "<tarih>",
+      "toplamFark": 3,
+      "uretimNo": "1001"
      }
     ],
     "sonTarih": "<tarih>",
-    "toplam": 2.5
+    "toplam": 4.8
    }
   },
-  "uretimler": []
+  "uretimler": [
+   "1001"
+  ]
  },
  "sonra": {
-  "blokVar": false,
-  "satirlar": []
+  "blokVar": true,
+  "satirlar": [
+   "1001 | Deri · Siyah | +0,3 metre | +3 metre"
+  ]
  }
 }

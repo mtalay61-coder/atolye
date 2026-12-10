@@ -277,7 +277,7 @@ const ARSIV_TABLO_ADLARI = {
   urunler: "Ürün", varyantlar: "Ürün varyantı", stok_hareketleri: "Stok hareketi", stk_varyant: "Ürün varyantı", stk_hareket: "Stok hareketi", stk_fis: "Stok fişi", car_hareket: "Cari hareketi", cariler: "Cari",
   cari_hareketleri: "Cari hareketi", siparisler: "Sipariş", siparis_kalemleri: "Sipariş kalemi",
   uretim: "Üretim", uretim_atamalari: "İş ataması", stok_rezervasyonlari: "Rezervasyon", onaylar: "Onay",
-  cek_gorselleri: "Çek görseli", cop: "Çöp kaydı", tanimlar: "Tanımlar", modeller: "Modeller",
+  cek_gorselleri: "Çek görseli", urun_renk_gorselleri: "Renk açı fotoğrafı", cop: "Çöp kaydı", tanimlar: "Tanımlar", modeller: "Modeller",
   gorevler: "Görevler", koliler: "Koliler", faturalar: "Faturalar", muhasebe: "Kasa/Banka", teklifler: "Teklifler",
   kas_hesap: "Kasa/Banka hesabı", kas_hareket: "Kasa/Banka hareketi", kas_cek: "Çek",   // Kasa & Banka v2 (v1.729.0)
   lst_kayit: "Liste kaydı (teklif, fatura, koli, görev, model, fiş defteri, mesaj)",   // liste v2 (v1.730.0)

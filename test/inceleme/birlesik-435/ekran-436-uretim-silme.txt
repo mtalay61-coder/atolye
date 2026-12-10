@@ -1,0 +1,62 @@
+veritabanı e436_uretim (şablon zincir_3369_g_s3) + urun-renk-gorselleri + 196 + 199 · istemci /tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/g436
+sayfa: ERP test
+
+0 başlangıç: üretim 1 · atamalar [{"m":4,"t":true,"v":true,"id":"atama-mxdp06px-b1r2"},{"m":2,"t":false,"v":true,"id":"atama-mxdp0rdz-n60z"}] · fiş geçerli/iptal 1/0 · stok hrk 2 · cari hrk 1
+  menü true · engel paneli null · düğme "Evet, Sil (cari/stok kayıtları dahil)" · panel "⚠ Bu üretim siparişi ilerlemiş — bazı prosesler tamamlanmış, hammadde stoktan düşülmüş ve/veya personele işçilik cari hesabına işlenmiş. Silindiğinde bu etkiler de (cari ve stok kaydı dahil) geri alınacak. Evet, Sil (cari/stok kayıtları dahil) Vazgeç"
+    istek: POST rpc/uretim_plan_geri_al
+    istek:   ↳ 400 {"code":"KR158","message":"KR158: Bu üretimin geçerli teslimi var (fiş ÜRT-261207001 · 2 stok hareketi · 1 cari hareketi · 1 teslim alınmış atama) — geçerli teslimi olan üretim silinemez; silmek için önce \"Teslimi geri 
+  ekrana gelen: ["⚠ Üretim silme yapılmadı — KR158: Bu üretimin geçerli teslimi var (fiş ÜRT-261207001 · 2 stok hareketi · 1 cari hareketi · 1 teslim alınmış atama) — geçerli teslimi olan üretim silinemez; silmek için önce \"Teslimi geri al\", sonra açık işleri \"İş vermeyi iptal et\". Hi. Hiçbir kayıt değişmedi."]
+  sonra: üretim 1 · atamalar [{"m":4,"t":true,"v":true,"id":"atama-mxdp06px-b1r2"},{"m":2,"t":false,"v":true,"id":"atama-mxdp0rdz-n60z"}] · fiş geçerli/iptal 1/0 · stok hrk 2 · cari hrk 1
+  ESKİ 0: teslimli üretimde engel paneli YOK; "Evet, Sil (cari/stok kayıtları dahil)" sunuluyor ("cari/stok kayıtları dahil geri alınacak" uyarısıyla) — 435 bunu sunmaz, nedeni ve silme yolunu yazar
+  ✓ 0: sunucu 199 reddetti: fiş iptali + silme tek işlemde geri alındı, hiçbir kayıt değişmedi
+  ✓ 0: sunucu yanıtı KR158 (geçerli teslim)
+  ekranda 199 iletisi: görünüyor
+
+1 Teslimi geri al: düğme 1 · onay paneli 0
+    istek: POST rpc/site_kayit_listesi
+    istek: POST rpc/site_kayit_listesi
+    istek: POST rpc/fis_iptal_rez
+    istek: PATCH urunler
+    istek: PATCH urunler
+    istek: PATCH cariler
+    istek: PATCH uretim
+  sonra: üretim 1 · atamalar [{"m":4,"t":false,"v":true,"id":"atama-mxdp06px-b1r2"},{"m":2,"t":false,"v":true,"id":"atama-mxdp0rdz-n60z"}] · fiş geçerli/iptal 0/1 · stok hrk 0 · cari hrk 0
+  ESKİ 1: "Teslimi geri al" TEK DOKUNUŞLA çalışıyor (onay paneli yok) — 435'te onay paneli + kısa bekleme
+  ✓ 1: teslim geri alındı (meşru yol çalışıyor): fiş iptal, geçerli stok / cari hareketi yok
+  1b menü true · engel paneli null · düğme "Evet, Sil" · panel "Bu üretim siparişini silmek istediğinize emin misiniz? Evet, Sil Vazgeç"
+    istek: POST rpc/uretim_plan_geri_al
+    istek:   ↳ 400 {"code":"KR159","message":"KR159: Bu üretimde personele verilmiş iş var (Üretim) — önce \"İş vermeyi iptal et\" ile işi geri alın, sonra silin. Hiçbir kayıt değişmedi","details":null,"hint":null}
+  ekrana gelen: ["⚠ Üretim silme yapılmadı — KR159: Bu üretimde personele verilmiş iş var (Üretim) — önce \"İş vermeyi iptal et\" ile işi geri alın, sonra silin. Hiçbir kayıt değişmedi [KR159]. Hiçbir kayıt değişmedi."]
+  sonra: üretim 1 · atamalar [{"m":4,"t":false,"v":true,"id":"atama-mxdp06px-b1r2"},{"m":2,"t":false,"v":true,"id":"atama-mxdp0rdz-n60z"}] · fiş geçerli/iptal 0/1 · stok hrk 0 · cari hrk 0
+  ESKİ 1b: açık iş varken engel paneli YOK; "Evet, Sil" sunuluyor — 435 sunmaz, "verilmiş iş" nedenini yazar
+  ✓ 1b: açık iş varken silme: hiçbir kayıt değişmedi
+  ✓ 1b: basıldıysa sunucu yanıtı KR159 (verilmiş iş)
+
+2 İş vermeyi iptal et atama-mxdp06px-b1r2 (4): düğme 1 · Evet true
+    istek: POST rpc/site_kayit_listesi
+    istek: POST rpc/site_kayit_listesi
+    istek: POST rpc/is_verme_iptal
+  sonra: üretim 1 · atamalar [{"m":2,"t":false,"v":true,"id":"atama-mxdp0rdz-n60z"}] · fiş geçerli/iptal 0/1 · stok hrk 0 · cari hrk 0
+  ✓ 2: atama-mxdp06px-b1r2 iş verme iptal edildi
+
+2 İş vermeyi iptal et atama-mxdp0rdz-n60z (2): düğme 1 · Evet true
+    istek: POST rpc/site_kayit_listesi
+    istek: POST rpc/site_kayit_listesi
+    istek: POST rpc/is_verme_iptal
+  sonra: üretim 1 · atamalar [] · fiş geçerli/iptal 0/1 · stok hrk 0 · cari hrk 0
+  ✓ 2: atama-mxdp0rdz-n60z iş verme iptal edildi
+
+3 Üretimi sil: engel null · düğme "Evet, Sil"
+    istek: POST rpc/uretim_plan_geri_al
+  ekrana gelen: ["Henüz üretim siparişi yok. Yeni sipariş oluşturarak takibe başlayın.","Üretim siparişi silindi — bağlı satış kalemi yeniden planlanabilir"]
+  sonra: üretim 0 · atamalar [] · fiş geçerli/iptal 0/1 · stok hrk 0 · cari hrk 0
+  ✓ 3: meşru yol 436'da da çalışıyor: üretim silindi, iptal fişi iz olarak kaldı
+  sayfa hataları: yok
+  ✓ —: sayfa hatası yok
+
+GERİ GELEN ESKİ DAVRANIŞLAR (3):
+  - 0: teslimli üretimde engel paneli YOK; "Evet, Sil (cari/stok kayıtları dahil)" sunuluyor ("cari/stok kayıtları dahil geri alınacak" uyarısıyla) — 435 bunu sunmaz, nedeni ve silme yolunu yazar
+  - 1: "Teslimi geri al" TEK DOKUNUŞLA çalışıyor (onay paneli yok) — 435'te onay paneli + kısa bekleme
+  - 1b: açık iş varken engel paneli YOK; "Evet, Sil" sunuluyor — 435 sunmaz, "verilmiş iş" nedenini yazar
+
+SONUÇ (sunucu koruması / veri): 9 geçti, 0 kaldı

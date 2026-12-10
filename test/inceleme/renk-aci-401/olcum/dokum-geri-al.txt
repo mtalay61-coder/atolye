@@ -1,0 +1,48 @@
+== pg_dump (yalnız veri)
+  urun_renk_gorselleri satırları (data:image geçen): 1
+  silinen_arsiv'de silinmiş açı (görselli): 1
+
+== geri alma ÖNCESİ
+arşivdeki silinmiş açı | 1
+indeks urg_tek_aci | urun_renk_gorselleri
+indeks urg_urun | urun_renk_gorselleri
+indeks urun_renk_gorselleri_pkey | urun_renk_gorselleri
+işlev urg_satir_koru | 
+kısıt urg_aci_gecerli | urun_renk_gorselleri
+kısıt urg_gorsel_gecerli | urun_renk_gorselleri
+kısıt urg_renk_var | urun_renk_gorselleri
+kısıt urun_renk_gorselleri_pkey | urun_renk_gorselleri
+politika giris_yapmis_hersey | urun_renk_gorselleri authenticated
+satır sayısı | 1
+tablo urun_renk_gorselleri | RLS true
+tetikleyici arsiv_silinen | urun_renk_gorselleri
+tetikleyici urg_satir_koru | urun_renk_gorselleri
+yetki authenticated | urun_renk_gorselleri DELETE,INSERT,SELECT,UPDATE
+yetki postgres | urun_renk_gorselleri DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+yetki service_role | urun_renk_gorselleri DELETE,INSERT,SELECT,UPDATE
+
+== geri alma çıktısı
+               kontrol                |    durum    
+--------------------------------------+-------------
+ açık tablo                           | yok (doğru)
+ kapalı tablo satır sayısı            | 1
+ authenticated yetkisi (kapalı tablo) | 0
+(3 rows)
+
+== geri alma SONRASI
+arşivdeki silinmiş açı | 1
+indeks urg_tek_aci | urun_renk_gorselleri_kapali
+indeks urg_urun | urun_renk_gorselleri_kapali
+indeks urun_renk_gorselleri_pkey | urun_renk_gorselleri_kapali
+işlev urg_satir_koru | 
+kısıt urg_aci_gecerli | urun_renk_gorselleri_kapali
+kısıt urg_gorsel_gecerli | urun_renk_gorselleri_kapali
+kısıt urg_renk_var | urun_renk_gorselleri_kapali
+kısıt urun_renk_gorselleri_pkey | urun_renk_gorselleri_kapali
+politika giris_yapmis_hersey | urun_renk_gorselleri_kapali authenticated
+satır sayısı | 1
+tablo urun_renk_gorselleri_kapali | RLS true
+tetikleyici arsiv_silinen | urun_renk_gorselleri_kapali
+tetikleyici urg_satir_koru | urun_renk_gorselleri_kapali
+yetki postgres | urun_renk_gorselleri_kapali DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+yetki service_role | urun_renk_gorselleri_kapali DELETE,INSERT,SELECT,UPDATE

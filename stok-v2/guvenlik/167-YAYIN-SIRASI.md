@@ -1,6 +1,26 @@
-# 167 — Yayın sırası, aday ve geri dönüş numaraları (4 Aralık; yirmi yedinci düzen 9 Aralık)
+# 167 — Yayın sırası, aday ve geri dönüş numaraları (4 Aralık; otuzuncu düzen 9 Aralık; otuz birinci düzen 10 Aralık)
 
-Durum (9 Aralık, son — #419 main'de, 370 etkinleştirme onayı bekliyor): Yayında istemci **1.744.356** (`surum.json` 356). #419
+Durum (10 Aralık — OTUZ BİRİNCİ DÜZEN, birleşik aday): Renk açı dalı (`claude/renk-aci-foto`, baş `46f8bd4`, PR #421) ile üretim silme dalı (`claude/uretim-silme-koruma`, baş `13ab89f`, PR #422) main `3d63b45` üzerinde tek dalda birleşti: `claude/birlesik-renk-silme`. **1.744.435 = birleşik aday** (370 kodu + renk açı fotoğrafları + üretim silme koruması + 10 Aralık ekran metni düzeltmesi), **1.744.436 = geri dönüş** (main `3d63b45` kaynağı = 370 kodu; yalnız 015 sürüm alanları değişir). 417 / 418 / 433 / 434 derlendi, YAYINLANMADI, TERK: HTML'leri bu dalda dağıtımdan çıkarıldı (`git rm`; dosyalar git geçmişinde). Ayrılan ama DERLENMEYEN: ambalaj **1.744.437 / 438** (geri dönüş kodu 435), derin geri dönüş **1.744.439–450**. 435 yayına alınırsa 371 / 418 / 434 KULLANILAMAZ (hepsi < 435). Gerçek yayında 436'dan 435'e OTOMATİK DÖNÜLMEZ (cihaz yalnız daha büyük numaraya geçer): 436'dan sonra renk + silme yeniden istenirse 436'dan BÜYÜK yeni numarayla (derin aralık) yeniden derlenir. Sürüm kapısı değişmez (1.744.293); canlı SQL yok; etkinleştirme ayrı onay. Sınamalar `test/inceleme/birlesik-435/OKU.md`.
+
+Durum (9 Aralık, son — 370 YAYINDA): Yayında istemci **1.744.370**. Etkinleştirme PR #420 (baş `8deaa0e`) kullanıcı onayıyla birleşti →
+main `3d63b45`; sitedeki `surum.json` 370 (sha256 `84eb2ba18c50de8603c21835c63f6f3f135a84cb082408c4b18df37b5a7f8924`, commit'teki dosyayla
+aynı), 370 / 371 HTML hash'leri beklenenle aynı (salt okur doğrulandı). Sürüm kapısı değişmedi (1.744.293); canlı SQL yok. Kendi geri
+dönüşü 371 (356 kodu; tedarikçi koşuluyla — aşağıda). Sıradaki aday **1.744.417** (renk açı fotoğrafları; doğrulama okuması yalnız
+olumlu sonucu kanıtlar, kesin ret yoksa "sonuç belirsiz" + arka planda yeniden denetim; dal `claude/renk-aci-foto`) / geri dönüş
+**1.744.418** (370 kodu) — otuzuncu düzen. 385 / 386 ve 401 / 402 derlendi ama YAYINLANMADI, terk (aşağıda). 417 yayına alınırsa 371
+artık KULLANILAMAZ (371 < 417).
+
+Ek (9 Aralık, dal `claude/uretim-silme-koruma` — üretim silme koruması, 199): bu dal için **1.744.433 = aday** (370 kodu + silme
+kuralı) ve **1.744.434 = geri dönüş** (370 kodu) AYRILDI; 432'ye kadar olan numaralar (bu dosyada ve renk açı dalının otuzuncu düzeninde)
+değişmedi. Dal main `3d63b45`'ten, renk açı dalından (417/418, PR #421) BAĞIMSIZ: hangisi ikinci birleşecekse öbürünün üzerine taşınıp
+yeni numarayla YENİDEN derlenmeli (433 renk kodunu içermez — 417'den sonra 433'ü yayınlamak açı fotoğraflarını geri alır). Sunucu
+paketi 199 (KR158 / KR159) ayrı onayla; kurulum sırası ve geri dönüş `199-URETIM-SILME-KORUMA.md`. Hiçbiri etkinleştirilmedi.
+BAĞLAYICI: iki daldan ikinci birleşen, ilkinin main'deki hâli üzerine taşınıp **iki özelliği içeren YENİ aday** ve **YENİ geri dönüş**
+ile yeniden derlenir ve sınanır; 417 / 418 / 433 / 434 o durumda yayınlanmaz, yeni numaralar o gün burada ayrılır. Renk dalı (PR #421 taslak): okuma
+erişimi 9 Aralık'ta karara bağlandı (ana fotoğrafla aynı). 199 sunucu kodu 9 Aralık üretim kararına aynı gün uyduruldu (işaretli ayrım). İstemci metin düzeltmesi (10 Aralık) yalnız `src/`'de: SURUM artırılmadı, 433 HTML'i yeniden derlenmedi (eski metni taşır); kullanıcı kararıyla sırf metin için ayrı aday / geri dönüş açılmaz, düzeltme renk dalıyla birleşik adayın derlemesine girer (bkz. 199 belgesi). Not: main `3d63b45` = #420 birleşmesi, main'de `surum.json` → 1.744.370
+(aşağıdaki "370 etkinleştirme onayı bekliyor" satırı o birleşmeden önce yazılmıştı; sitedeki dosya bu turda ayrıca doğrulanmadı).
+
+Durum (9 Aralık, kayıt için — #419 main'de, 370 etkinleştirme onayı bekliyordu): Yayında istemci **1.744.356** (`surum.json` 356). #419
 (stok kartında tedarikçi kodu; aday 1.744.370 / geri dönüş 1.744.371 = 356 kodu) kullanıcı onayıyla YALNIZ baş `d25958c` ile birleşme
 commit'iyle alındı → main `7b6cbc5`. Pages dağıtımı başarılı. Sitede SALT OKUR doğrulandı: 370 `cdfcf06244a90e6f494b8abbbb3390771075a9a4f872dd55ab50dfc2a78f7f37`, 371
 `0bf17771c9b22a193c93ce89eea12fa46dc884115ecd93b4f32890772bea7988`, 356 `2d52d166…b390` beklenenle aynı; sitedeki `surum.json` hâlâ 356
@@ -39,7 +59,144 @@ Ek iki koşul (koddan):
   okunur (salt okur: `select veri from public.surum;`, alan `veri.surum`); kayıt geri dönüş numarasından yüksekse geri dönüş etkisiz kalır.
 - Döngü koruması: aynı sürüme bir sekmede bir kez geçilir (`sessionStorage`). Geri dönüş yeni numara olduğu için bu korumaya takılmaz.
 
-## Tablo — 9 Aralık, yirmi yedinci düzen (GEÇERLİ)
+## Tablo — 9 Aralık, otuzuncu düzen (GEÇERLİ)
+
+Otuzuncu düzen (9 Aralık, renk açı fotoğrafları — bekleyen yazma düzeltmesi): **370 yayında** (PR #420, main `3d63b45`). İnceleme
+(PR #421) üzerine istemci yine değişti: ilk yazma isteği sunucuda beklerken (ekleme: satır kuralının danışma kilidi; silme: satır
+kilidi) doğrulama okuması önce dönebiliyor; 401 bu durumda "ulaşmadı / kaydedilmedi" diyordu. 417'de doğrulama okuması YALNIZ olumlu
+sonucu kanıtlar (ekleme: satır göründü; silme: satır yok); kesin ret yalnız sunucunun kodlu yanıtıdır; kalan her durum "şu an
+görünmüyor / görünüyor — sonuç belirsiz", bekleyen kart ve arka planda yeniden denetim. Kod değiştiği için **401 / 402 AYNI NUMARAYLA
+kullanılmaz** (e5d794d'de derlenip commit'lendi, hiç yayınlanmadı; commit'li HTML'ler DEĞİŞTİRİLMEDİ). Ayrıntı
+`test/inceleme/renk-aci-417/OKU.md`.
+- **417**: aday (401–416 ayrılmış / derlenmiş olduğundan ilk boş numara), sha256
+  `ec98d09cc261cf4ae2d5e9e6c41753253b6494d77303a77249f9d801c399a04e`. **418**: kendi geri dönüşü = **370 kodu** (main `3d63b45` kaynağı
+  + yalnız sürüm alanları; **derlendi** 9 Aralık, sha256 `52e02b55a62a4af2e75bc75f3c86db582b92e9651ee1f12368d0fd1e8051bd10`; 370
+  HTML'inden farkı yalnız `<title>`, `SURUM`, `SURUM_NOTU`, hata ekranındaki sürüm ve yeni `SURUM_GECMISI` kaydı —
+  `test/inceleme/renk-aci-417/fark-370-418.diff`, 9 değişen satır).
+- **401–416 terk**: 401 (`f08b2a84…2aad`) ve 402 (`d53c307b…0362`) derlendi, yayınlanmaz; 403–416 hiç derlenmedi. 385–400 terk
+  (yirmi dokuzuncu düzendeki gibi).
+- Sunucu dosyası `urun-renk-gorselleri.sql` 401 turundakiyle AYNI (sha256 `b320cce2…097b`); okuma erişimi 9 Aralık'ta karara bağlandı (ana fotoğrafla aynı; bugünkü SQL okumada uyumlu, vitrin farkı ayrı)
+  (`test/inceleme/renk-aci-417/OKUMA-ERISIMI-ONERI.md`).
+- Ambalaj **419 / 420** (geri dönüş kodu 417); derin **421–432** (aşağıda). 417 yayınlandıktan sonra 356 koduna derin **422**.
+- 418'e dönülünce sunucudaki açı fotoğrafları SİLİNMEZ (görünmez). Cihazlar küçük numaraya kendiliğinden DÖNMEZ.
+- Sürüm kapısı değişmez. Eşikler değişmez: 0a 186, 4a 283, **5a 293 ZORUNLU**. Yeni numaraların hepsi 293'ten büyük.
+- Derin numaraların **hiçbiri derlenmedi**; derlenip SINANMADAN hazır sayılmaz.
+
+| Sıra | İş | Aday | Kendi geri dönüşü | Geri dönüşün kodu | Sunucu | Geri dönüş sırası |
+|---|---|---|---|---|---|---|
+| 0–9 | (yirmi yedinci düzendeki gibi) | … | … | … | yok | yirmi yedinci düzen tablosu |
+| 10 | Stok kartında tedarikçi kodu (**YAYINDA**, PR #420) | 1.744.370 | 1.744.371 (356 kodu; main'de) | 1.744.356 | yok | `surum.json` → 371 (tedarikçi koşuluyla) |
+| **11** | **Stok kartında renk açı fotoğrafları** | **1.744.417** | **1.744.418** (370 kodu) | 1.744.370 | `urun-renk-gorselleri.sql` (ayrı, isteğe bağlı; geri alması tabloyu silmez) | `surum.json` → 418 (418 HTML'i önce main'de olmalı; bulut `public.surum` 418'den yüksek olmamalı); açılar sunucuda kalır |
+| 12 | Ambalaj | 1.744.419 | 1.744.420 | 1.744.417 | belirlenecek | belirlenecek |
+
+| Derin numara | Kod | Ne zaman | Durum |
+|---|---|---|---|
+| 1.744.421 | 370 kodu | 419 (ambalaj) yayınlandıktan sonra 417'yi de geri almak (418 artık küçük) | derlenmedi |
+| 1.744.422 | 356 kodu | 417 yayınlandıktan sonra 356 koduna (371 artık küçük) | derlenmedi |
+| 1.744.423 | 329 kodu | 329 koduna (357 küçük) | derlenmedi |
+| 1.744.424 | 317 kodu | 317 koduna (330 küçük) | derlenmedi |
+| 1.744.425 | 306 kodu | 306 koduna (318 küçük) | derlenmedi |
+| 1.744.426 | 293 kodu | reçete kopyalama düzeltmelerini geri almak (307 küçük) | derlenmedi |
+| 1.744.427 | 283 kodu | 196 istemcisini geri almak (294 küçük) | **AYRILMIŞ — henüz hazırlanmadığı için şu an KULLANILAMAZ** |
+| 1.744.428 | 221 kodu | dört bölüm kapanışını geri almak (178 kuruluysa ÖNCE 178 geri al) | derlenmedi |
+| 1.744.429 | 219 kodu | plan kaydını geri almak (174 geri al) | derlenmedi |
+| 1.744.430 | 217 kodu | Proses Planlamayı geri almak | derlenmedi |
+| 1.744.431 | 186 kodu | #401'i geri almak | derlenmedi |
+| 1.744.432 | 124 kodu | #400'ün TAM geri dönüşü | derlenmedi |
+
+`test/birim-surum-sirasi.js` bu düzeni denetler (0 kaldı; 401–416'nın 417'den küçük olduğu ve 401 / 402'nin yerini 417 / 418'in aldığı
+ayrıca denetlenir). Aşağıdaki yirmi dokuzuncu düzen metninde geçen 401–416 numaraları artık KULLANILMAZ.
+
+## Tablo — 9 Aralık, yirmi dokuzuncu düzen (GEÇERSİZ, otuzuncu düzenle değişti; kayıt için)
+
+Yirmi dokuzuncu düzen (9 Aralık, renk açı fotoğrafları — inceleme düzeltmesi): **370 yayında** (PR #420, main `3d63b45`). İnceleme
+(PR #421) üzerine istemci değişti: yanıt kaybında ekleme / silme sonucu sunucudan okunarak doğrulanır, doğrulanamazsa "sonuç belirsiz"
+denir; `urun-renk-gorselleri.sql` tablo yetkilerini SELECT / INSERT / UPDATE / DELETE ile sınırlar (TRUNCATE, REFERENCES, TRIGGER açıkça
+kaldırılır). Kod değiştiği için **385 / 386 AYNI NUMARAYLA kullanılmaz**: ikisi de 4a051f4'te derlenip commit'lendi (hiç yayınlanmadı,
+`surum.json`'a girmedi) ama bir cihazın 385'i görmüş olma ihtimali sıfır kabul edilmez; yeni numara bütün eski numaralardan büyük
+seçilir. Ayrıntı `test/inceleme/renk-aci-401/OKU.md`.
+- **401**: aday (385–400 ayrılmış / derlenmiş olduğundan ilk boş numara). **402**: kendi geri dönüşü = **370 kodu** (main `3d63b45`
+  kaynağı + yalnız sürüm alanları; **derlendi** 9 Aralık, sha256 `d53c307b1d0fad0096b3f44cc28b3f81cf210a4f26ae8bc45055aaaa3a240362`;
+  370 HTML'inden farkı yalnız `<title>`, `SURUM`, `SURUM_NOTU`, hata ekranındaki sürüm ve yeni `SURUM_GECMISI` kaydı —
+  `test/inceleme/renk-aci-401/fark-370-402.diff`). 401 sha256 `f08b2a84c50ace132014ceafebec9e07726a1ab945c71a259e63c43171582aad`.
+- **385–400 terk**: 385 (`90ffe24c…67cc`) ve 386 (`06b9533d…2e6f`) derlendi, commit'li HTML'ler DEĞİŞTİRİLMEDİ, yayınlanmaz; 387–400 hiç
+  derlenmedi.
+- Ambalaj **403 / 404** (geri dönüş kodu 401); derin **405–416** (aşağıda). 401 yayınlandıktan sonra 356 koduna derin **406**.
+- 402'ye dönülünce sunucudaki açı fotoğrafları SİLİNMEZ (görünmez); tabloyu kapatmak ayrı karar (`urun-renk-gorselleri-geri-al.sql`,
+  tabloyu silmez). Cihazlar küçük numaraya kendiliğinden DÖNMEZ: 402'den sonra özellik ancak 402'den büyük yeni bir sürümle döner.
+- Sunucu dosyası istemciden bağımsız (yirmi sekizinci düzendeki gibi). Sürüm kapısı değişmez.
+- Eşikler değişmez: 0a 186, 4a 283, **5a 293 ZORUNLU**. Yeni numaraların hepsi 293'ten büyük.
+- Derin numaraların **hiçbiri derlenmedi**; derlenip SINANMADAN hazır sayılmaz.
+
+| Sıra | İş | Aday | Kendi geri dönüşü | Geri dönüşün kodu | Sunucu | Geri dönüş sırası |
+|---|---|---|---|---|---|---|
+| 0–9 | (yirmi yedinci düzendeki gibi) | … | … | … | yok | yirmi yedinci düzen tablosu |
+| 10 | Stok kartında tedarikçi kodu (**YAYINDA**, PR #420) | 1.744.370 | 1.744.371 (356 kodu; main'de) | 1.744.356 | yok | `surum.json` → 371 (tedarikçi koşuluyla) |
+| **11** | **Stok kartında renk açı fotoğrafları** | **1.744.401** | **1.744.402** (370 kodu) | 1.744.370 | `urun-renk-gorselleri.sql` (ayrı, isteğe bağlı; geri alması tabloyu silmez) | `surum.json` → 402 (402 HTML'i önce main'de olmalı; bulut `public.surum` 402'den yüksek olmamalı); açılar sunucuda kalır |
+| 12 | Ambalaj | 1.744.403 | 1.744.404 | 1.744.401 | belirlenecek | belirlenecek |
+
+| Derin numara | Kod | Ne zaman | Durum |
+|---|---|---|---|
+| 1.744.405 | 370 kodu | 403 (ambalaj) yayınlandıktan sonra 401'i de geri almak (402 artık küçük) | derlenmedi |
+| 1.744.406 | 356 kodu | 401 yayınlandıktan sonra 356 koduna (371 artık küçük) | derlenmedi |
+| 1.744.407 | 329 kodu | 329 koduna (357 küçük) | derlenmedi |
+| 1.744.408 | 317 kodu | 317 koduna (330 küçük) | derlenmedi |
+| 1.744.409 | 306 kodu | 306 koduna (318 küçük) | derlenmedi |
+| 1.744.410 | 293 kodu | reçete kopyalama düzeltmelerini geri almak (307 küçük) | derlenmedi |
+| 1.744.411 | 283 kodu | 196 istemcisini geri almak (294 küçük) | **AYRILMIŞ — henüz hazırlanmadığı için şu an KULLANILAMAZ** |
+| 1.744.412 | 221 kodu | dört bölüm kapanışını geri almak (178 kuruluysa ÖNCE 178 geri al) | derlenmedi |
+| 1.744.413 | 219 kodu | plan kaydını geri almak (174 geri al) | derlenmedi |
+| 1.744.414 | 217 kodu | Proses Planlamayı geri almak | derlenmedi |
+| 1.744.415 | 186 kodu | #401'i geri almak | derlenmedi |
+| 1.744.416 | 124 kodu | #400'ün TAM geri dönüşü | derlenmedi |
+
+`test/birim-surum-sirasi.js` bu düzeni denetler (0 kaldı; 385–400'ün 401'den küçük olduğu ve 385 / 386'nın yerini 401 / 402'nin aldığı
+ayrıca denetlenir). Aşağıdaki yirmi sekizinci düzen metninde geçen 385–400 numaraları artık KULLANILMAZ.
+
+## Tablo — 9 Aralık, yirmi sekizinci düzen (GEÇERSİZ, yirmi dokuzuncu düzenle değişti; kayıt için)
+
+Yirmi sekizinci düzen (9 Aralık, renk açı fotoğrafları): **370 yayında** (PR #420, main `3d63b45`). Yeni iş: stok kartında renk başına en
+fazla 5 açı fotoğrafı (kart + katalog). İstemci + **ayrı, isteğe bağlı sunucu dosyası** `urun-renk-gorselleri.sql` (yeni tablo; kurulmadan
+özellik kapalı ve sebebi yazılı; 386 ve eski istemciler tabloyu bilmez, etkilenmez). Ayrıntı `test/inceleme/renk-aci-385/OKU.md`.
+- **385**: aday (372–384 ayrılmış olduğundan ilk boş numara; 372–384 hiç derlenmedi). **386**: kendi geri dönüşü = **370 kodu** (main
+  `3d63b45` kaynağı + yalnız sürüm alanları; **derlendi** 9 Aralık, sha256 `06b9533d21520aac32a3d317f2d627080e0805e64eaeef0fc943a2cb8e7b2e6f`;
+  370 HTML'inden farkı yalnız `<title>`, `SURUM`, `SURUM_NOTU`, hata ekranındaki sürüm ve yeni `SURUM_GECMISI` kaydı).
+- 385, eski ambalaj (372 / 373) ve derin (374–384) numaralarından büyük → ambalaj **387 / 388** (geri dönüş kodu 385), derin
+  **389–400** (370 kodu için yeni 389: ambalaj yayınlandıktan sonra 386 küçük kalır; 356 kodu 390). **372–384 terk** (hiç derlenmedi).
+- 385 yayınlandıktan sonra 356 koduna dönmek için 371 KULLANILAMAZ (371 < 385), derin **390**; 329 koduna derin **391**.
+- 386'ya dönülünce sunucudaki açı fotoğrafları SİLİNMEZ (görünmez); tabloyu kapatmak ayrı karar (`urun-renk-gorselleri-geri-al.sql`,
+  tabloyu silmez). Cihazlar küçük numaraya kendiliğinden DÖNMEZ: 386'dan sonra özellik ancak 386'dan büyük yeni bir sürümle döner.
+- Sunucu dosyası istemciden bağımsız: önce istemci (385) yayınlanıp tablo sonra kurulabilir (o arada özellik "kapalı" yazar) ya da tersi
+  (tablo kurulu, 370 / 386 onu okumaz). Sürüm kapısı değişmez.
+- Eşikler değişmez: 0a 186, 4a 283, **5a 293 ZORUNLU**. Yeni numaraların hepsi 293'ten büyük.
+- Derin numaraların **hiçbiri derlenmedi**; derlenip SINANMADAN hazır sayılmaz.
+- 371'in tedarikçi koşulu (yirmi yedinci düzen) 370 en yüksekken geçerliydi; 385 yayınlanırsa 371 zaten seçilemez.
+
+| Sıra | İş | Aday | Kendi geri dönüşü | Geri dönüşün kodu | Sunucu | Geri dönüş sırası |
+|---|---|---|---|---|---|---|
+| 0–9 | (yirmi yedinci düzendeki gibi) | … | … | … | yok | yirmi yedinci düzen tablosu |
+| 10 | Stok kartında tedarikçi kodu (**YAYINDA**, PR #420) | 1.744.370 | 1.744.371 (356 kodu; main'de) | 1.744.356 | yok | `surum.json` → 371 (tedarikçi koşuluyla) |
+| **11** | **Stok kartında renk açı fotoğrafları** | **1.744.385** | **1.744.386** (370 kodu) | 1.744.370 | `urun-renk-gorselleri.sql` (ayrı, isteğe bağlı; geri alması tabloyu silmez) | `surum.json` → 386 (386 HTML'i önce main'de olmalı; bulut `public.surum` 386'dan yüksek olmamalı); açılar sunucuda kalır |
+| 12 | Ambalaj | 1.744.387 | 1.744.388 | 1.744.385 | belirlenecek | belirlenecek |
+
+| Derin numara | Kod | Ne zaman | Durum |
+|---|---|---|---|
+| 1.744.389 | 370 kodu | 387 (ambalaj) yayınlandıktan sonra 385'i de geri almak (386 artık küçük) | derlenmedi |
+| 1.744.390 | 356 kodu | 385 yayınlandıktan sonra 356 koduna (371 artık küçük) | derlenmedi |
+| 1.744.391 | 329 kodu | 329 koduna (357 küçük) | derlenmedi |
+| 1.744.392 | 317 kodu | 317 koduna (330 küçük) | derlenmedi |
+| 1.744.393 | 306 kodu | 306 koduna (318 küçük) | derlenmedi |
+| 1.744.394 | 293 kodu | reçete kopyalama düzeltmelerini geri almak (307 küçük) | derlenmedi |
+| 1.744.395 | 283 kodu | 196 istemcisini geri almak (294 küçük) | **AYRILMIŞ — henüz hazırlanmadığı için şu an KULLANILAMAZ** |
+| 1.744.396 | 221 kodu | dört bölüm kapanışını geri almak (178 kuruluysa ÖNCE 178 geri al) | derlenmedi |
+| 1.744.397 | 219 kodu | plan kaydını geri almak (174 geri al) | derlenmedi |
+| 1.744.398 | 217 kodu | Proses Planlamayı geri almak | derlenmedi |
+| 1.744.399 | 186 kodu | #401'i geri almak | derlenmedi |
+| 1.744.400 | 124 kodu | #400'ün TAM geri dönüşü | derlenmedi |
+
+`test/birim-surum-sirasi.js` bu düzeni denetler (0 kaldı). Aşağıdaki yirmi yedinci düzen metninde geçen 372–384 numaraları artık KULLANILMAZ.
+
+## Tablo — 9 Aralık, yirmi yedinci düzen (GEÇERSİZ, yirmi sekizinci düzenle değişti; kayıt için)
 
 Yirmi yedinci düzen (9 Aralık, tedarikçi kodu): **356 yayında** (PR #418, main `591a012`). Yeni iş: stok kartında tedarikçi kodu
 (alışta görünür, aramada bulunur). Yalnız istemci; sunucu paketi YOK (kod ürünün `ek` alanında, SQL gerekmez).

@@ -1,0 +1,44 @@
+
+── A · tablo yok · ERP test
+  ✓ [A1 kart düğmesi] {"metin":"—","sebepte":true}
+  ✓ [A2 pencere: kapalı kutusu + yalnız ana kare, ekleme yok] {"kapali":true,"kareler":["ana"],"ekle":false}
+  ✓ [A3 katalog: büyük kutu var + 'kapalı' notu, şerit yok] {"kutu":true,"not":true,"serit":false}
+  ✓ [A4 tabloya yazma isteği] 0
+
+── B · tablo var · ERP test
+  ✓ [B0 kart düğmesi] "0/5"
+  ✓ [B0 seçenekler (sabit 5 + Diğer), önerilen ilk boş] {"s":["Önden","Yandan","Arkadan","Üstten","Alttan","__diger"],"secim":"Önden"}
+  ✓ [B1 Önden → sunucu (renk_id ile)] [{"aci":"Önden","renk_id":"srenk-f5dd6e512829","renk":"Siyah","sira":0}]
+  ✓ [B1 ekran: kare + bilgi] {"kareler":["ana","Önden"],"bilgi":true,"secim":"Yandan"}
+  ✓ [B2 aynı ad (ÖNDEN) → istemci hatası, POST yok] {"hata":"Bu renkte aynı adlı bir açı zaten var — başka bir ad seçin.","post":0}
+  ✓ [B3 5 açı → sunucu] ["Önden","Yandan","Arkadan","Üstten","Taban"]
+  ✓ [B3 5 açı → ekran (ekleme kapalı, 'dolu' notu)] {"kareler":["ana","Önden","Yandan","Arkadan","Üstten","Taban"],"ekle":false,"dolu":true}
+  ✓ [B3 düğme] "5/5"
+  ✓ [B4 ilk dokunuş yalnız sorar (sunucu 5)] 5
+  ✓ [B4 ikinci dokunuş → sunucu] ["Önden","Yandan","Üstten","Taban"]
+  ✓ [B4 ekran] ["ana","Önden","Yandan","Üstten","Taban"]
+  ✓ [B4 sunucu silme arşivi] 1
+  ✓ [B5 sunucu reddi (5 dolu) → hata metni] true
+  ✓ [B5 'Detay' eklenmedi, liste yenilendi (başka cihazın açısı göründü)] {"sunucu":["Önden","Yandan","Üstten","Taban","Baska Cihaz"],"ekran":["ana","Önden","Yandan","Üstten","Taban","Baska Cihaz"]}
+  ✓ [B6 ağ hatası → doğrulanmış 'kaydedilmedi', ekranda yok, sunucuda yok] {"hata":"\"Detay\" sunucuya ulaşmadı — sunucuda bu kayıt yok (doğrulandı), kaydedilmedi. Bağlantıyı kontrol edip yeniden deneyin.","ekranda":false,"sunucu":["Önden","Yandan","Üstten","Taban"]}
+  ✓ [B6 bekleyen yazma defterinde bu tablo yok] false
+  ✓ [B7 katalog şeridi] ["Ana","Önden","Yandan","Üstten","Taban"]
+  ✓ [B7 Yandan seçilince büyük kutu o görsel] {"aci":"Yandan","ayni":true}
+  ✓ [B8 liste istekleri görsel sütunu içermez] true
+  ✓ [B8 görsel istekleri yalnız id=in] true
+    istek özeti: {"GET liste":6,"POST yazma":7,"DELETE yazma":2,"GET görsel":1,"GET doğrulama":1}
+
+── C · yanıt kaybı · ERP test
+  ✓ [C1 ekleme, yanıt kaybı + yeniden deneme ulaşır → kaydedildi (doğrulandı), tek satır] {"bilgi":true,"hata":"","ekranda":true,"sunucu":1}
+  ✓ [C2 ekleme, yanıt kaybı + bağlantı yok → 'Sonuç belirsiz' (sunucuda kayıtlı), 'kaydedilmedi' DENMEZ] {"belirsiz":true,"kaydedilmedi":false,"sunucu":1}
+  ✓ [C2 pencere yeniden açılınca liste sunucudan: Arkadan görünür] true
+  ✓ [C3 aynı açı yeniden → ikinci satır yok] 1
+  ✓ [C4 ekleme sunucuya ulaşmadı, doğrulama ulaştı → 'kaydedilmedi (doğrulandı)'] {"metin":true,"sunucu":0,"ekranda":false}
+  ✓ [C5 silme, yanıt kaybı + yeniden deneme ulaşır → bilgi (hata değil), ekrandan kalktı, sunucuda yok] {"hata":"","bilgi":true,"ekranda":false,"sunucu":0}
+  ✓ [C6 silme, yanıt kaybı + bağlantı yok → 'Sonuç belirsiz' (sunucuda silinmiş), 'silinmedi / kaydedilmedi' DENMEZ] {"belirsiz":true,"kesin":false,"sunucu":0}
+  ✓ [C6 pencere yeniden açılınca: Arkadan yok] false
+  ✓ [C7 silme sunucuya ulaşmadı, doğrulama ulaştı → 'sunucuda duruyor (doğrulandı)', kare yerinde] {"metin":true,"ekranda":true,"sunucu":1}
+  ✓ [C8 bekleyen yazma defterinde bu tablo yok] false
+    yanıt kaybı yolu: ["POST sunucu 201, yanıt düştü","POST sunucu 201, yanıt düştü","POST düştü","POST düştü","POST düştü","GET düştü","POST ulaşmadı","POST ulaşmadı","POST ulaşmadı","POST ulaşmadı","DELETE sunucu 200, yanıt düştü","DELETE sunucu 200, yanıt düştü","DELETE düştü","DELETE düştü","DELETE düştü","GET düştü","DELETE ulaşmadı","DELETE ulaşmadı","DELETE ulaşmadı","DELETE ulaşmadı"]
+
+SONUÇ: 34 geçti, 0 kaldı

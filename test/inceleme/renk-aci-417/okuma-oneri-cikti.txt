@@ -1,0 +1,79 @@
+######## A — BUGÜN (urun-renk-gorselleri.sql: giris_yapmis_hersey, okuma using(true))
+ GENEL                                                          | KURULU
+(7 rows)
+
+-- politikalar:
+giris_yapmis_hersey ALL {authenticated} using=true
+== hesap başına okuma (giriş sistemi AÇIK)
+               hesap                |  sonuc  
+------------------------------------+---------
+ Yönetici (ali)                     | 1 satır
+ stok görüntüleme+kaydetme (stokcu) | 1 satır
+ yalnız sipariş (satisci)           | 1 satır
+ yalnız üretim (can)                | 1 satır
+ listede ama PASİF (eski)           | 1 satır
+ Auth hesabı var, listede YOK       | 1 satır
+
+== jetonsuz anon
+ERROR:  permission denied for table urun_renk_gorselleri
+== giriş sistemi KAPALI (girisAktifMi=false) — listede olmayan hesap
+ listede_olmayan 
+-----------------
+ 1 satır
+
+== aynı hesaplar ANA RENK FOTOĞRAFINI (urunler.renk_resimleri) okuyabiliyor mu — tablo öneriden etkilenmez
+ aci_tablosu | urunler_okunabilir_superuser 
+-------------+------------------------------
+ 1 satır     | t
+
+       listede_olmayan_urunler        
+--------------------------------------
+ 6 ürün satırı (renk_resimleri dahil)
+
+== yazma hâlâ satır kuralında (B): yalnız üretim (can) ekleyemez, stokcu ekler
+                                               can                                               | stokcu  
+-------------------------------------------------------------------------------------------------+---------
+ HATA Bu işlem için yetkiniz yok: açı fotoğrafı eklemek stok modülünde kaydetme ya da düzenleme  | eklendi
+
+
+######## B — ÖNERİ (taslak: okuma = listede ve pasif değil)
+ GENEL                                                          | KURULU
+(7 rows)
+
+-- ek: okuma-oneri-taslak.sql
+-- politikalar:
+urg_ekleme INSERT {authenticated} using=-
+urg_guncelleme UPDATE {authenticated} using=true
+urg_okuma SELECT {authenticated} using=urg_okuyabilir()
+urg_silme DELETE {authenticated} using=true
+== hesap başına okuma (giriş sistemi AÇIK)
+               hesap                |  sonuc  
+------------------------------------+---------
+ Yönetici (ali)                     | 1 satır
+ stok görüntüleme+kaydetme (stokcu) | 1 satır
+ yalnız sipariş (satisci)           | 1 satır
+ yalnız üretim (can)                | 1 satır
+ listede ama PASİF (eski)           | 0 satır
+ Auth hesabı var, listede YOK       | 0 satır
+
+== jetonsuz anon
+ERROR:  permission denied for table urun_renk_gorselleri
+== giriş sistemi KAPALI (girisAktifMi=false) — listede olmayan hesap
+ listede_olmayan 
+-----------------
+ 1 satır
+
+== aynı hesaplar ANA RENK FOTOĞRAFINI (urunler.renk_resimleri) okuyabiliyor mu — tablo öneriden etkilenmez
+ aci_tablosu | urunler_okunabilir_superuser 
+-------------+------------------------------
+ 0 satır     | t
+
+       listede_olmayan_urunler        
+--------------------------------------
+ 6 ürün satırı (renk_resimleri dahil)
+
+== yazma hâlâ satır kuralında (B): yalnız üretim (can) ekleyemez, stokcu ekler
+                                               can                                               | stokcu  
+-------------------------------------------------------------------------------------------------+---------
+ HATA Bu işlem için yetkiniz yok: açı fotoğrafı eklemek stok modülünde kaydetme ya da düzenleme  | eklendi
+

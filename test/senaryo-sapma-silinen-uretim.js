@@ -55,6 +55,14 @@ async function calistir() {
   await sayfa.waitForTimeout(800);
   await sagTikSec(sayfa, "[data-uretim-kart-serit]", "sil");   // v1.636.0: sil sağ tık menüsünde
   await sayfa.waitForTimeout(400);
+  // v1.744.433 (kullanıcı kararı, üretim silme koruması): 1001 tohumda TESLİM ALINMIŞ (Kesim tamamlandı, stoğa eklendi, hareketli) —
+  // gerçek firmada silinmez; panel "Evet, Sil" yerine nedeni gösterir. Altın bilerek güncellendi: üretim ve 1001 ölçümü KALIR.
+  // (Silinen / var olmayan üretimin sapmadan dışlanması 9999 satırıyla "once" ölçümünde sınanmaya devam ediyor.)
+  const silmePaneli = await sayfa.evaluate(() => {
+    const p = document.querySelector("[data-uretim-sil-engel]");
+    return { engel: p ? p.getAttribute("data-uretim-sil-engel") : null,
+      evetSilVar: [...document.querySelectorAll("button")].some((x) => /^Evet, Sil/.test(x.textContent.trim()) && x.offsetParent) };
+  });
   await sayfa.evaluate(() => { const b = [...document.querySelectorAll("button")].find((x) => /^Evet, Sil/.test(x.textContent.trim()) && x.offsetParent); if (b) b.click(); });
   await sayfa.waitForTimeout(1200);
   const uretimler = ((await depoOku(sayfa, "uretim:siparisler")) || []).map((u) => u.siparisNo);
@@ -62,7 +70,7 @@ async function calistir() {
   await maliyetAc();
   const sonra = await sapma();
   await tarayici.close();
-  return { hatalar, once, silmeSonrasi: { uretimler, gerceklesme }, sonra };
+  return { hatalar, once, silmePaneli, silmeSonrasi: { uretimler, gerceklesme }, sonra };
 }
 
 if (require.main === module) {

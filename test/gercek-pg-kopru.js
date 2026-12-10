@@ -14,6 +14,8 @@
 // Sınır: gömülü seçim (select=a(b)), mantıksal or/and süzgeçleri, sayım başlığı dışında Prefer seçenekleri desteklenmez — uygulama
 // kullanmıyor; desteklenmeyen biçim 400 PGRST100 döner (sessizce yanlış sonuç vermez).
 const path = require("path");
+const epostaUuid = (e) => { const h = require("crypto").createHash("md5").update(String(e)).digest("hex");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-8${h.slice(17, 20)}-${h.slice(20, 32)}`; };
 const { Pool } = require(process.env.KOPRU_PG || "pg");
 
 // GERÇEK API KİPİ (27 Kasım, yerel Supabase): KOPRU_SUPABASE=<API kökü, ör. http://127.0.0.1:54321> verilirse köprü PostgREST'i TAKLİT
@@ -170,7 +172,10 @@ function kopruKur({ veritabani, port = Number(process.env.PGPORT || 5432), host 
     const jeton = String(h.authorization || "").replace(/^Bearer\s+/i, "");
     const eposta = (jeton.match(/^yerel-test:(.+)$/) || [])[1];
     const rol = eposta ? "authenticated" : "anon";
-    const iddialar = eposta ? { email: eposta, role: "authenticated", sub: eposta } : null;
+    // `sub` GERÇEK Supabase'de kullanıcının UUID'si (auth.uid() onu uuid'e çevirir; silinen_arsiv.silen varsayılanı bu). Eskiden e-posta
+    // konuyordu → arşiv tetikleyicili tablolarda (urunler, cariler, urun_renk_gorselleri…) köprüden SİLME "invalid input syntax for type
+    // uuid" ile düşüyordu (9 Aralık, renk açı sınaması). Artık e-postadan türetilen SABİT bir UUID (aynı hesap her istekte aynı).
+    const iddialar = eposta ? { email: eposta, role: "authenticated", sub: epostaUuid(eposta) } : null;
     const basliklar = {}; for (const k of ["x-atolye-surum", "x-istemci"]) if (h[k]) basliklar[k] = h[k];
     const prefer = String(h.prefer || "");
     const temsil = /return=representation/.test(prefer);
