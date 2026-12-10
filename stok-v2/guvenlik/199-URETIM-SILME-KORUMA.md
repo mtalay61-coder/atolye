@@ -76,13 +76,21 @@ kırılgan bir ayrım kullanma"):**
 | Sunucu 199 | açık iş varken silinmez | atama / JSON `verildiMi` → KR159 | P2, P5b, ekran adım 1b |
 | İstemci `uretimSilmeEngeli` | aynı | yalnız iptal edilmemiş hareketleri bilir; "Teslimi geri al" (079) hareketleri yerelden siler, tamamlandı / stoğa eklendi işaretini sıfırlar | ekran akışı 11/0: geri al → "verilmiş iş" paneli → iş iptali → "Evet, Sil" → sunucu siler |
 
-**İSTEMCİDE KARARLA ÇELİŞEN METİN (değiştirilmedi — sürüm artırımı ister, ayrı onay):**
-- `src/310-uretimkarti.jsx:245` "Teslimi geri al" onay paneli: "Teslim geçmişi olduğu için bu üretim **bundan sonra da silinemez**;
-  yalnız düzeltilir." — karara göre yanlış: teslim geri alınıp işler iptal edilince silinebiliyor (ekran adım 3 ölçtü).
-- `src/310-uretimkarti.jsx:598` teslim engeli paneli: "Yapılmış üretim kaydı geri alınamaz; yalnız hiç iş verilmemiş üretim silinir"
-  — yanıltıcı (silme yolu "Teslimi geri al → İş vermeyi iptal et → Üretimi sil" olarak yazılmalı).
-- `src/076-uretim-sil.jsx:21-24` yorum: "iptal işaretli olsa da — sunucu da iptal edilmiş fişi sayar" — artık doğru değil (yalnız yorum).
-Davranış kurala uyuyor; yalnız metin. Düzeltme yeni aday sürüm (ve geri dönüş numarası) gerektirir.
+**İSTEMCİ METNİ KARARA UYDURULDU (10 Aralık, kullanıcı: "İki ekran metnini ve eski yorumu mevcut iş kapsamında düzelt … sırf metin
+için ayrıca aday ve geri dönüş zinciri açma"):**
+- `src/310-uretimkarti.jsx` "Teslimi geri al" onay paneli: eski "Teslim geçmişi olduğu için bu üretim bundan sonra da silinemez" →
+  kullanıcının metni aynen: "Teslim geri alınır. Üretimi silmek için kalan tüm teslimlerin geri alınması ve açık işlerin iptal edilmesi gerekir."
+- Teslim engeli paneli (076 `metin` + 310 alt satır): eski "Bu üretim yapılmış … teslim / fiş geçmişi olan üretim silinemez" ve "Yapılmış
+  üretim kaydı geri alınamaz; yalnız hiç iş verilmemiş üretim silinir" → "Bu üretimin geçerli teslimi var (…) — geçerli teslimi olan üretim
+  silinemez. Silmek için önce kalan tüm teslimleri "Teslimi geri al" ile geri alın, sonra açık işleri "İş vermeyi iptal et" ile kaldırın."
+  + "Geri alınan teslimin iptal fişi kayıtta kalır; silmeyi engellemez." (Toast da aynı `metin`i kullanır.)
+- `src/076-uretim-sil.jsx` başlık ve "teslim izi" yorumları karara göre yeniden yazıldı; birim testinin "sunucu iptal fişi sayar"
+  etiketi düzeltildi (beklenti aynı: ekran durumundaki her hareket sayılır, ekran durumu yalnız geçerli hareketi tutar).
+- Davranış değişmedi; yeni özellik yok.
+- **SÜRÜM:** `SURUM` artırılmadı, 433 / 434 HTML'i YENİDEN DERLENMEDİ (kullanıcı: sırf metin için yeni aday zinciri açılmaz). Commit'li
+  `atolye-erp-v1.744.433.html` bu metin düzeltmesini İÇERMEZ (eski metinler). Düzeltme `src/`'de; renk dalıyla birleşik aday derlendiğinde
+  o derlemeye girer. `yap.sh` geçici kopyada koşuldu: bütün denetimler temiz, sonra kendi korumasıyla durdu ("433 commit'lenmiş, src/
+  değişmiş — SURUM'u artır") — commit'li HTML'e yazılmadı.
 
 ## Dosyalar
 
@@ -119,9 +127,10 @@ KR158'i ölçüyordu; P5b, P13 ve P12'deki işaret denetimi yeni).
 | P11 | eşzamanlı, **teslim önce**: A `fis_kes` (açık), B `uretim_sil` / REST DELETE / `uretim_plan_geri_al` | B bekliyor; A commit → `uretim_sil` ve `uretim_plan_geri_al` KR010 ("Silme sırasında üretime yeni fiş yazıldı"), REST DELETE KR158; teslim fişi (1), 2 stok + 1 cari hareketi ve üretim yerinde |
 | P12 | JWT muafiyeti uygulama isteğinden aşılabilir mi (s4, gerçek `authenticated` / `anon` rolleriyle, `SET LOCAL ROLE`) | aşağıda — 10 durumun hiçbirinde silinmedi; muafiyeti açabilen çağrılabilir işlev yok |
 
-### Gerçek ekran akışı (`test/inceleme/claude-199-ekran.js` → `uretim-silme-199/ekran.txt`): **11 geçti, 0 kaldı**
+### Gerçek ekran akışı (`test/inceleme/claude-199-ekran.js` → `uretim-silme-199/ekran.txt`): **13 geçti, 0 kaldı**
 
-Gerçek PostgreSQL (s3 kopyası + 196 + işaretli 199), istemci 1.744.433 kodu (test paketi), Ali (Yönetici), kartın gerçek düğmeleri:
+Gerçek PostgreSQL (s3 kopyası + 196 + işaretli 199), test paketi güncel `src/`'den (10 Aralık metin düzeltmesiyle), Ali (Yönetici), kartın
+gerçek düğmeleri. Ek denetim: onay panelinde kullanıcının metni AYNEN var; engel paneli silme yolunu yazıyor; eski çelişen metinlerin hiçbiri yok.
 
 | Adım | Ekran | Sunucu (her adımdan sonra ölçüldü) |
 |---|---|---|

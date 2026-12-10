@@ -7,7 +7,7 @@ yeni numarayla YENİDEN derlenmeli (433 renk kodunu içermez — 417'den sonra 4
 paketi 199 (KR158 / KR159) ayrı onayla; kurulum sırası ve geri dönüş `199-URETIM-SILME-KORUMA.md`. Hiçbiri etkinleştirilmedi.
 BAĞLAYICI: iki daldan ikinci birleşen, ilkinin main'deki hâli üzerine taşınıp **iki özelliği içeren YENİ aday** ve **YENİ geri dönüş**
 ile yeniden derlenir ve sınanır; 417 / 418 / 433 / 434 o durumda yayınlanmaz, yeni numaralar o gün burada ayrılır. Renk dalı (PR #421 taslak): okuma
-erişimi 9 Aralık'ta karara bağlandı (ana fotoğrafla aynı). 199 sunucu kodu 9 Aralık üretim kararına aynı gün uyduruldu (işaretli ayrım; istemci 433 kodu değişmedi, iki ekran metni kararla çelişiyor — bkz. 199 belgesi). Not: main `3d63b45` = #420 birleşmesi, main'de `surum.json` → 1.744.370
+erişimi 9 Aralık'ta karara bağlandı (ana fotoğrafla aynı). 199 sunucu kodu 9 Aralık üretim kararına aynı gün uyduruldu (işaretli ayrım). İstemci metin düzeltmesi (10 Aralık) yalnız `src/`'de: SURUM artırılmadı, 433 HTML'i yeniden derlenmedi (eski metni taşır); kullanıcı kararıyla sırf metin için ayrı aday / geri dönüş açılmaz, düzeltme renk dalıyla birleşik adayın derlemesine girer (bkz. 199 belgesi). Not: main `3d63b45` = #420 birleşmesi, main'de `surum.json` → 1.744.370
 (aşağıdaki "370 etkinleştirme onayı bekliyor" satırı o birleşmeden önce yazılmıştı; sitedeki dosya bu turda ayrıca doğrulanmadı).
 
 Durum (9 Aralık, son — #419 main'de, 370 etkinleştirme onayı bekliyor): Yayında istemci **1.744.356** (`surum.json` 356). #419

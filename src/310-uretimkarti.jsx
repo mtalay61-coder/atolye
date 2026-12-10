@@ -242,7 +242,7 @@ function UretimSiparisKarti({ order: o, onTamEkran, baslangicAcik, acikDisaridan
         <div style={{ fontWeight: 700, color: "var(--erp-warn)" }}>Teslimi geri almak istediğinize emin misiniz?</div>
         <div><b>Proses:</b> {proses}{ozet ? ` · ${ozet}` : ""}</div>
         <div>Bu teslimin üretim fişi iptal edilir: düşülen hammadde stoğa döner, işçilik cariden düşer. İptal edilen fiş kayıtta kalır.</div>
-        <div style={{ color: "var(--erp-text-2)" }}>Teslim geçmişi olduğu için bu üretim bundan sonra da silinemez; yalnız düzeltilir.</div>
+        <div style={{ color: "var(--erp-text-2)" }}>Teslim geri alınır. Üretimi silmek için kalan tüm teslimlerin geri alınması ve açık işlerin iptal edilmesi gerekir.</div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 4 }}>
           <button type="button" className="btn-ghost" data-teslim-geri-al-vazgec={atamaId || proses} style={{ padding: "6px 12px", fontSize: 12 }} onClick={() => setTeslimOnay(null)}>
             Vazgeç
@@ -595,7 +595,7 @@ function UretimSiparisKarti({ order: o, onTamEkran, baslangicAcik, acikDisaridan
               <div>{silmeEngeli.metin}</div>
               <div style={{ color: "var(--erp-text-2)" }}>
                 {silmeEngeli.tur === "teslim"
-                  ? "Yapılmış üretim kaydı geri alınamaz; yalnız hiç iş verilmemiş üretim silinir (deneme firması hariç)."
+                  ? "Geri alınan teslimin iptal fişi kayıtta kalır; silmeyi engellemez."
                   : "İş geri alındıktan sonra, başka adımda iş ya da teslim yoksa üretim silinebilir."}
               </div>
               <div>

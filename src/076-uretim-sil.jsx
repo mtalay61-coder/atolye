@@ -14,14 +14,17 @@
 //
 // Kullanıcı: "hareketi olan üretimin kolay silinmemesi lazım; yapılan üretim geri alınamaz, sadece deneme verisinde silmek doğru;
 // yanlışlıkla tıklama ya da yanlış personele verme durumunda başlamamış üretim adımı geri alınabilir." Kararlar (DEVAM-NOTU "ÜRETİM
-// SİLME KORUMASI — KARARLAR"): gerçek firmada üretim YALNIZ hiç iş verilmemişse ve fişi / hareketi yoksa silinir — Yönetici dahil;
-// verilmiş ama teslim alınmamış iş önce "İş vermeyi iptal et" ile geri alınır; teslimi olan üretim hiç silinmez (teslim yanlışsa
-// "Teslimi geri al", onaylı). Demo firma (deneme verisi, sunucusuz) serbest. Sunucu aynı kuralı 199 tetikleyicisiyle (KR158 / KR159)
+// SİLME KORUMASI — KARARLAR", 9 Aralık kararı dahil): gerçek firmada GEÇERLİ teslimi olan üretim silinmez — Yönetici dahil; teslimler
+// "Teslimi geri al" (onaylı) ile geri alınıp açık işler "İş vermeyi iptal et" ile kaldırılınca silinebilir. Önceden iptal edilmiş fiş
+// tek başına engellemez (iz olarak kalır); silme işlemi fişleri kendisi iptal ederek korumayı aşamaz (sunucu 199). Demo firma
+// (deneme verisi, sunucusuz) serbest. Sunucu aynı kuralı 199 tetikleyicisiyle (KR158 / KR159)
 // uygular — bu işlev ekranın aynı cevabı ÖNCEDEN vermesi içindir: düğmeyi gösterip sunucunun reddini beklemek yerine nedeni yazar.
 //
 // SAF: üretim + stok + cariler → engel yok (null) ya da { tur: "teslim" | "isVerildi", metin, ayrinti }.
-// Teslim izi: tamamlanmış adım / atama, stoğa eklenmiş mamul, bu üretimin kimliğini taşıyan HERHANGİ bir stok / cari hareketi (iptal
-// işaretli olsa da — sunucu da iptal edilmiş fişi sayar). Ekranda görünmeyen iz (ör. teslimi önceden geri alınmış fiş) sunucuda yakalanır.
+// Geçerli teslim: tamamlanmış adım / atama, stoğa eklenmiş mamul, ekran durumunda bu üretimin kimliğini taşıyan stok / cari hareketi.
+// Ekran durumu yalnız GEÇERLİ hareketleri tutar: buluttan iptal edilmemişler okunur (stk_eski_hareketler_g / car_eski_hareketler_g) ve
+// "Teslimi geri al" (079) geri aldığı hareketleri yerelden siler — yani önceden geri alınmış teslim burada engel olmaz (sunucu 199 ile
+// aynı). Ekranın bilmediği geçerli iz (ör. başka cihazın yeni teslimi) sunucuda yakalanır (KR158).
 function uretimSilmeEngeli(o, { stok, cariler, demo } = {}) {
   if (!o || demo === true) return null;
   const adimlar = Array.isArray(o.prosesIlerleme) ? o.prosesIlerleme : [];
@@ -35,8 +38,8 @@ function uretimSilmeEngeli(o, { stok, cariler, demo } = {}) {
   if (cariHrk) ayrinti.push(`${cariHrk} cari hareketi`);
   if (ayrinti.length) {
     return { tur: "teslim", ayrinti,
-      metin: `Bu üretim yapılmış (${ayrinti.join(" · ")}) — teslim / fiş geçmişi olan üretim silinemez. `
-        + "Teslim yanlışsa ilgili adımda \"Teslimi geri al\" ile düzeltin; üretim kaydı kalır." };
+      metin: `Bu üretimin geçerli teslimi var (${ayrinti.join(" · ")}) — geçerli teslimi olan üretim silinemez. `
+        + "Silmek için önce kalan tüm teslimleri \"Teslimi geri al\" ile geri alın, sonra açık işleri \"İş vermeyi iptal et\" ile kaldırın." };
   }
   const verilen = adimlar.filter((p) => p && (p.verildiMi || ((p.atamalar || []).length > 0))).map((p) => p.proses);
   if (verilen.length) {

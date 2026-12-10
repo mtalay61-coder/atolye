@@ -26,6 +26,11 @@ const psql = (db, args) => execFileSync("psql", ["-U", "postgres", "-h", "localh
 const kisa = (s, n = 300) => String(s == null ? "" : s).replace(/\s+/g, " ").trim().slice(0, n);
 const yaz = (...x) => console.log(...x);
 const SONUC = [];
+// EKRAN METİNLERİ (10 Aralık, kullanıcı: onay metni aynen bu olsun; eski "bundan sonra da silinemez" / "yalnız hiç iş verilmemiş
+// üretim silinir" metinleri kararla çelişiyordu, kaldırıldı).
+const ONAY_METNI = "Teslim geri alınır. Üretimi silmek için kalan tüm teslimlerin geri alınması ve açık işlerin iptal edilmesi gerekir.";
+const ENGEL_YOLU = "Silmek için önce kalan tüm teslimleri \"Teslimi geri al\" ile geri alın, sonra açık işleri \"İş vermeyi iptal et\" ile kaldırın.";
+const ESKI_METIN = /bundan sonra da silinemez|yalnız hiç iş verilmemiş üretim silinir|fiş geçmişi olan üretim silinemez|Yapılmış üretim kaydı geri alınamaz/;
 const denetle = (ad, kosul, metin) => { SONUC.push([ad, kosul]); yaz(`  ${kosul ? "✓" : "✗"} ${ad}: ${metin}`); };
 
 async function q(sql, deg) { const c = new Client({ host: "localhost", database: DB, user: "postgres" }); await c.connect();
@@ -66,9 +71,10 @@ async function silDene(s, bas) {
   const p = await s.evaluate(() => { const e = document.querySelector("[data-uretim-sil-engel]");
     const ev = [...document.querySelectorAll("button")].find((x) => /^Evet, Sil/.test(x.textContent.trim()) && x.offsetParent);
     return { engel: e ? e.getAttribute("data-uretim-sil-engel") : null, metin: e ? e.innerText : "", evet: !!ev }; });
+  const tam = p.metin;
   if (p.engel) await s.locator("[data-uretim-sil-engel-kapat]").click().catch(() => {});
   if (bas && p.evet) { await s.evaluate(() => [...document.querySelectorAll("button")].find((x) => /^Evet, Sil/.test(x.textContent.trim()) && x.offsetParent).click()); await s.waitForTimeout(6000); }
-  return { menu: m, ...p, metin: kisa(p.metin, 260) };
+  return { menu: m, ...p, tam, metin: kisa(p.metin, 400) };
 }
 
 (async () => {
@@ -90,6 +96,8 @@ async function silDene(s, bas) {
   yaz(`  doğrudan REST DELETE: ${rest0.ok ? `TAMAM ${rest0.n} satır (geri alındı)` : `RET ${rest0.kod}: ${rest0.ileti}`}`);
   yaz(`  sonra: ${olcMetin(r0b)}`);
   denetle("0", p0.engel === "teslim" && !p0.evet, "geçerli teslim → ekran silmeyi sunmuyor, nedeni yazıyor");
+  denetle("0", p0.tam.includes("geçerli teslimi olan üretim silinemez") && p0.tam.includes(ENGEL_YOLU) && !ESKI_METIN.test(p0.tam),
+    "engel paneli silme yolunu yazıyor (Teslimi geri al → İş vermeyi iptal et); eski çelişen metin yok");
   denetle("0", !rest0.ok && rest0.kod === "KR158" && JSON.stringify(r0) === JSON.stringify(r0b), "ekranı atlatan REST DELETE → KR158, hiçbir kayıt değişmedi");
 
   // 1 — Teslimi geri al
@@ -98,10 +106,12 @@ async function silDene(s, bas) {
   const tg = s.locator(`[data-teslim-geri-al="${TESLIMLI}"]:visible`);
   if (!(await tg.count())) { const det = s.getByText("detay / geri al"); if (await det.count()) { await det.last().click(); await s.waitForTimeout(900); } }
   const tgVar = await tg.count(); if (tgVar) await tg.first().click(); await s.waitForTimeout(1000);
-  const onay1 = kisa(await s.locator(`[data-teslim-geri-al-onay="${TESLIMLI}"]`).innerText().catch(() => ""), 240);
+  const onay1Tam = await s.locator(`[data-teslim-geri-al-onay="${TESLIMLI}"]`).innerText().catch(() => "");
+  const onay1 = kisa(onay1Tam, 400);
   const ev1 = await s.locator(`[data-teslim-geri-al-evet="${TESLIMLI}"]`).click({ timeout: 5000 }).then(() => true, () => false);
   await s.waitForTimeout(7000);
   const r1 = await olc(); yaz(`\n1 Teslimi geri al: düğme ${tgVar} · onay "${onay1}" · Evet ${ev1}`); istekler.forEach((x) => yaz(`    istek: ${x}`)); yaz(`  sonra: ${olcMetin(r1)}`);
+  denetle("1", onay1Tam.split("\n").map((x) => x.trim()).includes(ONAY_METNI) && !ESKI_METIN.test(onay1Tam), `onay paneli metni aynen: "${ONAY_METNI}"`);
   denetle("1", ev1 && r1.uretim === 1 && r1.fis_gecerli === 0 && r1.fis_iptal === 1 && r1.stk === 0 && r1.car === 0, "teslim geri alındı: fiş iptal, geçerli stok / cari hareketi yok, üretim yerinde");
 
   // 1b — açık iş varken sil

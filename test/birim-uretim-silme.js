@@ -27,7 +27,7 @@ bekle("tamamlanmış adım (ara proses)", tur(uretimSilmeEngeli(U({ prosesIlerle
 bekle("mamul stoğa eklenmiş", tur(uretimSilmeEngeli(U({ stogaEklendiMi: true }), {})), "teslim");
 bekle("bayraklar temiz ama stok hareketi var", tur(uretimSilmeEngeli(U(), { stok: [{ hareketler: [{ uretimId: "u1", kaynak: "Üretim" }] }] })), "teslim");
 bekle("bayraklar temiz ama cari (işçilik) hareketi var", tur(uretimSilmeEngeli(U(), { cariler: [{ hareketler: [{ uretimId: "u1" }] }] })), "teslim");
-bekle("iptal işaretli hareket de sayılır (sunucu iptal fişi sayar)", tur(uretimSilmeEngeli(U(), { stok: [{ hareketler: [{ uretimId: "u1", iptal: true }] }] })), "teslim");
+bekle("ekran durumundaki her hareket sayılır, iptal alanına bakılmaz (ekran durumu yalnız geçerli hareketi tutar: bulut iptali okumaz, Teslimi geri al yerelden siler)", tur(uretimSilmeEngeli(U(), { stok: [{ hareketler: [{ uretimId: "u1", iptal: true }] }] })), "teslim");
 const e2 = uretimSilmeEngeli(U({ stogaEklendiMi: true, prosesIlerleme: [adim("Kesim", { tamamlandiMi: true })] }), { stok: [{ hareketler: [{ uretimId: "u1" }, { uretimId: "u1" }] }], cariler: [{ hareketler: [{ uretimId: "u1" }] }] });
 bekle("ileti: adım, stoğa ekleme, sayılar; 'Teslimi geri al' ipucu", [e2.ayrinti, /Teslimi geri al/.test(e2.metin)],
   [["tamamlanmış adım: Kesim", "mamul stoğa eklendi", "2 stok hareketi", "1 cari hareketi"], true]);
