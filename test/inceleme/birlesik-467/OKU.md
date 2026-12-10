@@ -35,7 +35,8 @@ Paket hash'leri, aşağıdaki "İlk koşu hatası" düzeltmesinden SONRAKİ derl
 
 ## Numaralar (167 otuz üçüncü düzen)
 - 467 aday, 468 geri dönüş (370 kodu). Ambalaj 469 / 470 (geri dönüş kodu 467), derin 471–482 yalnız ayrıldı, derlenmedi.
-- 435 / 436 ve 451 / 452 derlendi ama yayınlanmadı. Bunlar terk; 467 / 468 ikisinden de büyük.
+- 435 / 436 ve 451 / 452 derlendi ama yayınlanmadı. Bunlar terk; 467 / 468 ikisinden de büyük. Son kapsam kontrolünde bu dört HTML'in
+  birleşmeyle dala girdiği görüldü; dağıtıma girmesinler diye `git rm` ile çıkarıldı (kanıt olarak #423 / #424 geçmişinde duruyorlar).
 - **468'den 467'ye otomatik dönüş YOK:** cihaz yalnız daha büyük numaraya geçer. Üç özellik yeniden istenirse 468'den büyük yeni bir numara gerekir.
 - `test/birim-surum-sirasi.js`: 0 kaldı.
 
