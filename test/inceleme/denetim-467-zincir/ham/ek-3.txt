@@ -1,0 +1,28 @@
+zincir-dort-bolum · istemci 1.744.467 · şablon den467 · R 18 · teslim kapısı açık değil (TESLIM_KAPISI=1: yalnız fiş defteri yolu)
+
+══ P1E planlama ekranı: elde / kalan ══
+  sevkten önce: tip seçmeden: - │ tip seçince: - │ satır "1054 - Siyah/Vizon Yılan Seçin… Üretilecek Alış Siparişi kalan: 10 kalan: 6" kutular [10/max 10 6/max 6] │ tablo "RENK TİP 40 41 1054 - Siyah/Vizon Yılan Seçin… Üretilecek Alış Siparişi kalan: 10 kalan: 6"
+  stoktan sevk 40:4: fiş eklenince kutular [40=10 41=6] toplam 16 çift → girildi 40=4, 41 çıkar (×): true → kutular [40=4] · ekranda toplam "4 çift" · sayaç "1 kalem"
+  sevkten sonra: tip seçmeden: - │ tip seçince: - │ satır "1054 - Siyah/Vizon Yılan Seçin… Üretilecek Alış Siparişi kalan: 6 kalan: 6" kutular [10/max 6 6/max 6] │ tablo "RENK TİP 40 41 1054 - Siyah/Vizon Yılan Seçin… Üretilecek Alış Siparişi kalan: 6 kalan: 6"
+  ▸ [P1E · sevk sonrası (ekran ölçümü için)] SİPARİŞ 16/plan 0/karş 4 (Kısmi Teslim) │ EMİR 0×0 tamam 0 ustada 0 kalan 0 │ REZ 0 tük 0 kalanİht 0 │ DERİ fiz 20 ayr 0 serb 20 · MAMUL fiz 0 [40:0 41:0] ayr 0 serb 0 │ HAREKET tük 0 giriş 0 sevk -4 fişsiz 0 eksi 0 kırpma 0 │ CARİ işçilik 0 (0 satır) müşteri 400 (borç 400/alacak 0) fişsiz 0 │ KASA 0 (0 satır) fişsiz 0 │ ÇİFT istek 0 stok 0 cari 0 kasa 0 │ 175 0 sınıf · gece temiz │ İSTEMCİ deri 20 mamul 0 (ekran durumu)
+      kalemler: kl-inc-40:10/4 kl-inc-41:6/0 · fişler: SF-261210001(Satış,400) f-z1-acilis(Sayım)
+      ✓ 21/21
+
+══ EV2 elle 4 m + artan iadesi → emir tamam: ekranın rezervasyonu ══
+  planla 40:6: 2 beden kutusu dolduruldu (6/0), Onayla
+  İşi Ver 6, elle 4 m: beden kutuları önce [40=6/6] → girilen "hepsi" · verilen kutusu önerisi  → 4 · İşi Ver tıklandı
+  teslim formunda ÖNERİLEN artan: zc-deri|Siyah|Standart=1 (Verilen 4 metre · reçete 3 metre → artan 1)
+  teslim 2 (öneri değiştirilmeden): teslim formu bedenleri [40] SAĞLAM kutusu 1 → {"40":2} · Teslim Al tıklandı · ileti ÜRT-261210001 · 6 adetlik atama teslim alındı (ZC Deri -4 metre [elle verilen 4]) — bu kısım mamul stoğa eklendi — 4 çift ustada kaldı; aynı ustada açık iş olarak duruyor, sonra teslim alınabilir. — artan stoğa döndü: ZC
+  teslim 4: teslim formu bedenleri [40] SAĞLAM kutusu 1 → {"40":4} · Teslim Al tıklandı
+  ekranın rezervasyon defteri (yerel): okunamadı bulunamadı: stokrez:data
+  Stok ekranı ZC Deri: Atölye ERP Anasayfa Depo Üretim Planlama Siparişler Finans ? Stok Yönetimi Stok değeri: 1.280,00 ₺ Stok Girişi Ürün Ekle Tümü 1 Hammadde 1 Yarı Mamul 0 Hizmet 0 Liste Katalog Hammadde 1 ZC Deri Kumaş 1 renk/beden 1 rezerve 17 Anasayfa Sipariş Üretim Stok Satış: SAT-9001 Kur girilmedi
+  ▸ [EV2 · emir tamam (hayalet ayrılmış var mı)] SİPARİŞ 16/plan 6/karş 0 (Bekliyor) │ EMİR 1×6 tamam 6 ustada 0 kalan 0 │ REZ 3 tük 2 kalanİht 1 │ DERİ fiz 17 ayr 1 serb 16 · MAMUL fiz 6 [40:6 41:0] ayr 0 serb 6 │ HAREKET tük -3 giriş 6 sevk 0 fişsiz 0 eksi 0 kırpma 0 │ CARİ işçilik 30 (2 satır) müşteri 0 (borç 0/alacak 0) fişsiz 0 │ KASA 0 (0 satır) fişsiz 0 │ ÇİFT istek 0 stok 0 cari 0 kasa 0 │ 175 0 sınıf · gece temiz │ İSTEMCİ deri 17 mamul 6 (ekran durumu)
+      kalemler: kl-inc-40:6/0→10001 kalem-mxhs2cnr-7wns:4/0 kl-inc-41:6/0 · fişler: ÜRT-261210001(Üretim,10) ÜRT-261210002(Üretim,20)
+      ✗ 18/20 — ✗ beklenen deri_ayr: görülen 1 · beklenen 0 ‖ ✗ beklenen kalanIht: görülen 1 · beklenen 0
+      — denetlenmedi: iç: rezervasyonun tüketileni = emrin hammadde tüketimi (hayalet ayrılmış yok) = 2 (beklenmez: ayrı denetlendi (beklenen deri_ayr 0))
+
+══ ÖZET ══
+  P1E  │ sevk sonrası (ekran ölçümü için)                     │ ✓ 21/21
+  EV2  │ emir tamam (hayalet ayrılmış var mı)                 │ ✗ beklenen deri_ayr; beklenen kalanIht
+
+SONUÇ: 39 denetim geçti · 2 kaldı · 0 ölçülemedi (geçti sayılmadı)
