@@ -370,13 +370,15 @@ function SiteKayitTalepleriPaneli({ cariler, showToast, yonetici = false, onCari
 // Kullanıcı (öneri 1): "Siteden sipariş ya da kayıt talebi düşünce ERP'de haber." Üst çubukta 🌐 düğmesi + sayaç
 // (bekleyen sipariş talebi + kayıt talebi); sayı ARTINCA bir kez bildirim. 2 dakikada bir yoklar — panellerle aynı
 // sıklık. Siparişe çevrilmiş talep (`siteTalepId`) sayılmaz. Tablo/fonksiyon yoksa (SQL çalışmadı) sessizce 0.
-function useSiteBildirimleri(siparisler, showToast) {
+// `etkin` (v1.744.451, 100 giriş kapısı): yoklama yalnız giriş kararından sonra — giriş gereken firmada gerçek kullanıcı girince.
+// Kapanınca (çıkış) aralık durur; yeniden açılınca hemen bir kez yoklar.
+function useSiteBildirimleri(siparisler, showToast, etkin = true) {
   const [sayi, setSayi] = useState({ siparis: 0, kayit: 0 });
   const onceki = useRef(null);
   const sipRef = useRef(siparisler);
   sipRef.current = siparisler;
   useEffect(() => {
-    if (!supabaseAcikMi()) return undefined;
+    if (!etkin || !supabaseAcikMi()) return undefined;
     let iptal = false;
     const yokla = () => Promise.all([
       siteTalepleriniOku().catch(() => []),
@@ -395,7 +397,7 @@ function useSiteBildirimleri(siparisler, showToast) {
     yokla();
     const z = setInterval(yokla, 120000);
     return () => { iptal = true; clearInterval(z); };
-  }, [showToast]);
+  }, [showToast, etkin]);
   return sayi;
 }
 

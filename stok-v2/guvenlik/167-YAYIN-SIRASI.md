@@ -1,6 +1,8 @@
-# 167 — Yayın sırası, aday ve geri dönüş numaraları (4 Aralık; otuzuncu düzen 9 Aralık; otuz birinci düzen 10 Aralık)
+# 167 — Yayın sırası, aday ve geri dönüş numaraları (4 Aralık; otuzuncu düzen 9 Aralık; otuz birinci düzen 10 Aralık; otuz üçüncü düzen 10 Aralık)
 
-Durum (10 Aralık — OTUZ BİRİNCİ DÜZEN, birleşik aday): Renk açı dalı (`claude/renk-aci-foto`, baş `46f8bd4`, PR #421) ile üretim silme dalı (`claude/uretim-silme-koruma`, baş `13ab89f`, PR #422) main `3d63b45` üzerinde tek dalda birleşti: `claude/birlesik-renk-silme`. **1.744.435 = birleşik aday** (370 kodu + renk açı fotoğrafları + üretim silme koruması + 10 Aralık ekran metni düzeltmesi), **1.744.436 = geri dönüş** (main `3d63b45` kaynağı = 370 kodu; yalnız 015 sürüm alanları değişir). 417 / 418 / 433 / 434 derlendi, YAYINLANMADI, TERK: HTML'leri bu dalda dağıtımdan çıkarıldı (`git rm`; dosyalar git geçmişinde). Ayrılan ama DERLENMEYEN: ambalaj **1.744.437 / 438** (geri dönüş kodu 435), derin geri dönüş **1.744.439–450**. 435 yayına alınırsa 371 / 418 / 434 KULLANILAMAZ (hepsi < 435). Gerçek yayında 436'dan 435'e OTOMATİK DÖNÜLMEZ (cihaz yalnız daha büyük numaraya geçer): 436'dan sonra renk + silme yeniden istenirse 436'dan BÜYÜK yeni numarayla (derin aralık) yeniden derlenir. Sürüm kapısı değişmez (1.744.293); canlı SQL yok; etkinleştirme ayrı onay. Sınamalar `test/inceleme/birlesik-435/OKU.md`.
+Durum (10 Aralık — OTUZ ÜÇÜNCÜ DÜZEN, birleşik son aday): birleşik 435 dalı (PR #423, baş `01ebd06`) ile açılış giriş kapısı dalı (PR #424, baş `2a533fb`) main `3d63b45` üzerinde birleşti → aday **1.744.467** / geri dönüş **1.744.468** (370 kodu); 435 / 436 ve 451 / 452 terk. Ayrıntı aşağıda "otuz üçüncü düzen". YEREL; main, `surum.json`, canlı SQL ve kapı DEĞİŞMEDİ.
+
+Önceki durum — Durum (10 Aralık — OTUZ BİRİNCİ DÜZEN, birleşik aday): Renk açı dalı (`claude/renk-aci-foto`, baş `46f8bd4`, PR #421) ile üretim silme dalı (`claude/uretim-silme-koruma`, baş `13ab89f`, PR #422) main `3d63b45` üzerinde tek dalda birleşti: `claude/birlesik-renk-silme`. **1.744.435 = birleşik aday** (370 kodu + renk açı fotoğrafları + üretim silme koruması + 10 Aralık ekran metni düzeltmesi), **1.744.436 = geri dönüş** (main `3d63b45` kaynağı = 370 kodu; yalnız 015 sürüm alanları değişir). 417 / 418 / 433 / 434 derlendi, YAYINLANMADI, TERK: HTML'leri bu dalda dağıtımdan çıkarıldı (`git rm`; dosyalar git geçmişinde). Ayrılan ama DERLENMEYEN: ambalaj **1.744.437 / 438** (geri dönüş kodu 435), derin geri dönüş **1.744.439–450**. 435 yayına alınırsa 371 / 418 / 434 KULLANILAMAZ (hepsi < 435). Gerçek yayında 436'dan 435'e OTOMATİK DÖNÜLMEZ (cihaz yalnız daha büyük numaraya geçer): 436'dan sonra renk + silme yeniden istenirse 436'dan BÜYÜK yeni numarayla (derin aralık) yeniden derlenir. Sürüm kapısı değişmez (1.744.293); canlı SQL yok; etkinleştirme ayrı onay. Sınamalar `test/inceleme/birlesik-435/OKU.md`.
 
 Durum (9 Aralık, son — 370 YAYINDA): Yayında istemci **1.744.370**. Etkinleştirme PR #420 (baş `8deaa0e`) kullanıcı onayıyla birleşti →
 main `3d63b45`; sitedeki `surum.json` 370 (sha256 `84eb2ba18c50de8603c21835c63f6f3f135a84cb082408c4b18df37b5a7f8924`, commit'teki dosyayla
@@ -59,7 +61,46 @@ Ek iki koşul (koddan):
   okunur (salt okur: `select veri from public.surum;`, alan `veri.surum`); kayıt geri dönüş numarasından yüksekse geri dönüş etkisiz kalır.
 - Döngü koruması: aynı sürüme bir sekmede bir kez geçilir (`sessionStorage`). Geri dönüş yeni numara olduğu için bu korumaya takılmaz.
 
-## Tablo — 9 Aralık, otuzuncu düzen (GEÇERLİ)
+## Tablo — 10 Aralık, otuz üçüncü düzen (GEÇERLİ: birleşik son aday, `claude/birlesik-uc-ozellik`, main `3d63b45` üstüne)
+
+Otuz üçüncü düzen (10 Aralık, birleşik son aday): **370 yayında** (PR #420, main `3d63b45`). Birleşik 435 dalı (`claude/birlesik-renk-silme`,
+baş `01ebd06`, PR #423: renk açı fotoğrafları + üretim silme koruması) ile açılış giriş kapısı dalı (`claude/acilis-giris-kapisi`, baş
+`2a533fb`, PR #424) tek dalda birleşti. İkisi de main `3d63b45`'ten bağımsızdı, hiçbiri yayınlanmadı. Kod dosyalarında çakışma çıkmadı;
+çakışma yalnız kayıt dosyalarındaydı.
+- **467**: birleşik son aday (ilk boş numara; 435–466 derlendi ya da ayrıldı). **468**: kendi geri dönüşü = **370 kodu** (main `3d63b45`
+  kaynağı + yalnız sürüm alanları).
+- Ambalaj **469 / 470** (geri dönüş kodu 467), derin **471–482** (32. düzenin her numarasının 16 fazlası: 370 kodu 471, 356 kodu 472 …
+  124 kodu 482). **372–466 terk**: 435 / 436 ve 451 / 452 derlenmiş terk (HTML'leri değiştirilmez); 437–450 ve 453–466 hiç derlenmedi.
+- 467 yayınlandıktan sonra 371 / 436 / 452 KULLANILAMAZ (hepsi 467'den küçük). 356 koduna derin **472**; 329 koduna derin **473**.
+- **GERÇEK YAYINDA 468'den 467'ye OTOMATİK dönüş YOK** (467 < 468). Üç özellik yeniden istenirse 468'den büyük yeni numarayla derlenir.
+- Yalnız TEK bir özelliği geri alan hazır aday YOK; gerekirse ayrıca derlenip sınanır (o günkü en yüksek numaradan büyük numarayla).
+- Eşikler değişmez: 0a 186, 4a 283, **5a 293 ZORUNLU** (kapı değişikliği yok).
+- Derin numaraların **hiçbiri derlenmedi**; derlenip SINANMADAN hazır sayılmaz.
+
+| Sıra | İş | Aday | Kendi geri dönüşü | Geri dönüşün kodu | Sunucu | Geri dönüş sırası |
+|---|---|---|---|---|---|---|
+| 0–10 | (yirmi yedinci düzendeki gibi; 10 = 370 yayında) | 370 | 371 (356 kodu) | 356 | yok | yirmi yedinci düzen tablosu |
+| **11** | **Birleşik son aday: açılış giriş kapısı + renk açı fotoğrafları + üretim silme koruması** | **1.744.467** | **1.744.468** (370 kodu) | 1.744.370 | `urun-renk-gorselleri.sql` (açı fotoğrafları; kurulmazsa özellik kapalı, sebebi yazılı) · `199-uretim-silme-koruma-uygula.sql` (silme koruması). İkisi ayrı onay; 196 zaten canlı (kapı 293). Geçiş koşulu: **199 kurulup doğrulanana kadar gerçek firmada üretim silinmez** (`test/inceleme/birlesik-467/OKU.md` "Geçiş planı") | `surum.json` → 468 (468 HTML'i önce main'de olmalı; bulut `public.surum` 468'den yüksek olmamalı). SQL geri almaları ayrı karar |
+| 12 | Ambalaj | 1.744.469 | 1.744.470 | 1.744.467 | belirlenecek | belirlenecek |
+
+| Derin numara | Kod | Ne zaman | Durum |
+|---|---|---|---|
+| 1.744.471 | 370 kodu | 469 (ambalaj) yayınlandıktan sonra 467'yi de geri almak (468 artık küçük) | derlenmedi |
+| 1.744.472 | 356 kodu | 467 yayınlandıktan sonra 356 koduna (371 artık küçük) | derlenmedi |
+| 1.744.473 | 329 kodu | 370 sonrası 329 koduna (357 küçük) | derlenmedi |
+| 1.744.474 | 317 kodu | 317 koduna (330 küçük) | derlenmedi |
+| 1.744.475 | 306 kodu | 306 koduna (318 küçük) | derlenmedi |
+| 1.744.476 | 293 kodu | reçete kopyalama düzeltmelerini geri almak (307 küçük) | derlenmedi |
+| 1.744.477 | 283 kodu | 196 istemcisini geri almak (294 küçük) | **AYRILMIŞ — henüz hazırlanmadığı için şu an KULLANILAMAZ** |
+| 1.744.478 | 221 kodu | dört bölüm kapanışını geri almak (178 kuruluysa ÖNCE 178 geri al) | derlenmedi |
+| 1.744.479 | 219 kodu | plan kaydını geri almak (174 geri al) | derlenmedi |
+| 1.744.480 | 217 kodu | Proses Planlamayı geri almak | derlenmedi |
+| 1.744.481 | 186 kodu | #401'i geri almak | derlenmedi |
+| 1.744.482 | 124 kodu | #400'ün TAM geri dönüşü | derlenmedi |
+
+`test/birim-surum-sirasi.js` bu düzeni denetler.
+
+## Tablo — 9 Aralık, otuzuncu düzen (GEÇERSİZ, otuz birinci ve otuz üçüncü düzenle değişti; kayıt için)
 
 Otuzuncu düzen (9 Aralık, renk açı fotoğrafları — bekleyen yazma düzeltmesi): **370 yayında** (PR #420, main `3d63b45`). İnceleme
 (PR #421) üzerine istemci yine değişti: ilk yazma isteği sunucuda beklerken (ekleme: satır kuralının danışma kilidi; silme: satır
@@ -195,6 +236,45 @@ fazla 5 açı fotoğrafı (kart + katalog). İstemci + **ayrı, isteğe bağlı 
 | 1.744.400 | 124 kodu | #400'ün TAM geri dönüşü | derlenmedi |
 
 `test/birim-surum-sirasi.js` bu düzeni denetler (0 kaldı). Aşağıdaki yirmi yedinci düzen metninde geçen 372–384 numaraları artık KULLANILMAZ.
+
+## Tablo — 10 Aralık, otuz ikinci düzen (GEÇERSİZ, otuz üçüncü düzenle değişti; açılış dalında geçerliydi; kayıt için)
+
+Otuz ikinci düzen (10 Aralık, açılış giriş kapısı): **370 yayında** (main `3d63b45`). Yeni iş: açılışta giriş kararı verilene kadar yalnız
+"Yükleniyor" (menü, site yoklaması, giriş gereken firmada açılış yazması yok). Yalnız istemci; sunucu paketi YOK.
+- Öbür dallar (yayınlanmadı) 385–436'yı DERLEDİ (renk açı 385 / 386, 401 / 402, 417 / 418; üretim silme 433 / 434; birleşik aday 435 / 436 —
+  PR #423) ve 437–450'yi AYIRDI (birleşik dalın ambalaj 437 / 438 ve derin 439–450 numaraları). Bu dalda hiçbiri yok.
+- **451**: aday (ilk boş numara). **452**: kendi geri dönüşü = **370 kodu** (main `3d63b45` kaynağı + yalnız sürüm alanları).
+- Ambalaj **453 / 454** (geri dönüş kodu 451), derin **455–466** (370 kodu için yeni 455: ambalaj yayınlandıktan sonra 452 küçük kalır;
+  356 kodu 456 … 124 kodu 466). Bu dal açısından **372–450 terk** (372–384 hiç derlenmedi; 385–450 öbür dallarda).
+- 451 yayınlandıktan sonra 356 koduna 371 KULLANILAMAZ (371 < 451), derin **456**; 329 koduna derin **457**.
+- 452, 436'dan büyük: 436'ya dönülmüş (sınama) cihaz da 452'ye geçer — 452 435'i İÇERMEZ (370 kodu).
+- Eşikler değişmez: 0a 186, 4a 283, **5a 293 ZORUNLU**.
+- Derin numaraların **hiçbiri derlenmedi**; derlenip SINANMADAN hazır sayılmaz.
+- **BİRLEŞİK 435 ÖNCE YAYINLANIRSA BU TABLO GEÇERSİZ:** giriş kapısı 435'in kaynağı (PR #423 dalı) üstüne alınır ve o gün görülen en yüksek
+  numaradan büyük **yeni numarayla yeniden derlenir**; 451 / 452 HTML'leri kullanılamaz (451 435'i içermez — yayınlanırsa renk açı ve silme
+  korumasının arayüzünü geri alır; 452 = 370 kodu, 435'i açmış cihazı 370'e döndürür). Geri dönüş kodu o zaman 435 olur, numaralar o dalın
+  tablosunda yeniden düzenlenir. Tersine giriş kapısı önce yayınlanırsa birleşik aday 451'in üstüne alınıp yeniden numaralanır.
+
+| Sıra | İş | Aday | Kendi geri dönüşü | Geri dönüşün kodu | Sunucu | Geri dönüş sırası |
+|---|---|---|---|---|---|---|
+| 0–10 | (yirmi yedinci düzendeki gibi; 10 = 370 yayında) | 370 | 371 (356 kodu) | 356 | yok | yirmi yedinci düzen tablosu |
+| **11** | **Açılış giriş kapısı** | **1.744.451** | **1.744.452** (370 kodu) | 1.744.370 | yok | `surum.json` → 452 (452 HTML'i önce main'de olmalı; bulut `public.surum` 452'den yüksek olmamalı) |
+| 12 | Ambalaj | 1.744.453 | 1.744.454 | 1.744.451 | belirlenecek | belirlenecek |
+
+| Derin numara | Kod | Ne zaman | Durum |
+|---|---|---|---|
+| 1.744.455 | 370 kodu | 453 (ambalaj) yayınlandıktan sonra 451'i de geri almak (452 artık küçük) | derlenmedi |
+| 1.744.456 | 356 kodu | 451 yayınlandıktan sonra 356 koduna (371 artık küçük) | derlenmedi |
+| 1.744.457 | 329 kodu | 370 sonrası 329 koduna (357 küçük) | derlenmedi |
+| 1.744.458 | 317 kodu | 317 koduna (330 küçük) | derlenmedi |
+| 1.744.459 | 306 kodu | 306 koduna (318 küçük) | derlenmedi |
+| 1.744.460 | 293 kodu | reçete kopyalama düzeltmelerini geri almak (307 küçük) | derlenmedi |
+| 1.744.461 | 283 kodu | 196 istemcisini geri almak (294 küçük) | **AYRILMIŞ — henüz hazırlanmadığı için şu an KULLANILAMAZ** |
+| 1.744.462 | 221 kodu | dört bölüm kapanışını geri almak (178 kuruluysa ÖNCE 178 geri al) | derlenmedi |
+| 1.744.463 | 219 kodu | plan kaydını geri almak (174 geri al) | derlenmedi |
+| 1.744.464 | 217 kodu | Proses Planlamayı geri almak | derlenmedi |
+| 1.744.465 | 186 kodu | #401'i geri almak | derlenmedi |
+| 1.744.466 | 124 kodu | #400'ün TAM geri dönüşü | derlenmedi |
 
 ## Tablo — 9 Aralık, yirmi yedinci düzen (GEÇERSİZ, yirmi sekizinci düzenle değişti; kayıt için)
 
