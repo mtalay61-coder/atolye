@@ -17,9 +17,11 @@ koşulsuz `raise` var — yanlışlıkla çalıştırılırsa hiçbir şey deği
 "204 KURULMAYACAK …", `rez_tuketim_uygula` md5 önce/sonra `4b1d8062…`, `ham/k204.txt`). Geri alma dosyasına da not eklendi.
 205 onun yerini alır (205 = 204 + önceki teslim mahsubu).
 
-**206 (10 Aralık, İC2'nin sunucu çözümü):** iadeli teslimde rezervasyon etkisini artık SUNUCU hesaplar — yük eksik ya da bayat olsa
-da; stok + alış rezervasyonlu siparişte iadeli teslim KR161 ile reddedilir. 205'in yerine önerilir. Ayrıntı ve önce/sonra kanıtı:
-aşağıda "206". **Stok–rezervasyon denetimi TAMAMLANMADI:** iadesiz bayat ekran (İCİ) açık.
+**206 (10 Aralık, İC1 / İC2 / İCİ'nin sunucu çözümü):** her üretim fişinin (iadeli ve iadesiz teslim, iş vermenin ara proses fişi)
+stok rezervasyonu etkisini SUNUCU güncel kayıtlardan, fişle aynı işlemde hesaplar — yük eksik ya da bayat olsa da. İptal yolu teslimle
+aynı kilit sırasına geçirildi (eşzamanlı teslim ↔ iptal kilitlenmesi 205'te 20/20, 206'da 0/20). KR161 / KR162 **geçici güvenli
+duruş** (kabul edilmiş kalıcı iş kuralı değil): işlem atomik olarak reddedilir, bu akış henüz desteklenmiyor. 205'in yerine önerilir.
+Ayrıntı ve kanıt: aşağıda "206". Denetimin durumu orada, "Denetim durumu" başlığında.
 
 ## Ortam
 
@@ -224,7 +226,9 @@ istemcinin farkını doğrulamaz, **doğruluk istemciye bağlıdır**:
 | **Alış rezervasyonu** var | Alış rezervasyonu `siparis_kalemleri.rezervasyonlar` JSON'unda, ada göre eşleşiyor; sunucu alış FIFO'sunu ve tüketilenini güvenle hesaplayamaz | Aynı 178 sınırı + KR148 |
 | **Rezervasyon yükü hiç yok** (istemci farkı 0 hesapladı → fiş `fis_kes` ile, `rez` olmadan) | Sunucu yalnız gönderilen farkı denetler; gönderilmeyen fark için 205 de 178 de çalışmaz | **Yok** — iki cihaz İC2'de ölçüldü (açık bulgu, aşağıda) |
 
-**206 ile (aşağıda):** bayat yük, yük yok ve alışlı durumlar İADELİ teslimde kapandı (sunucu hesaplar / KR161). İadesiz teslimde tablo aynen geçerli (İCİ ölçümü).
+**206 ile (aşağıda):** tablonun dört satırı da kapandı — sunucu iadeli VE iadesiz teslimin etkisini kendisi hesaplar, istemci farkını
+yok sayar (İC1, İC2, İC2Y, İCİ ekranda ✓). Alışlı siparişte iadeli teslim ve belirsiz renk / ölçü eşleşmesi: KR161 / KR162 ile atomik ret
+(geçici güvenli duruş; bu akış henüz desteklenmiyor).
 
 Atlanan durumlarda **yanlış mahsup geçer** (E3: 1,5; E5: 2 — doğrusu 3). 178 sınırı yalnız farkın BÜYÜKLÜĞÜNÜ bu fişin satırlarıyla
 sınırlar, yönünü/doğruluğunu değil; hayalet ayrılmış bu yoldan yeniden oluşabilir. Yani 205 **bütün teslimleri korumaz**: yalnız
@@ -323,57 +327,117 @@ Burada sunucu 205'i atlar (alış rezervasyonu var); 178 sınırı geçerli. İs
 kabul ettiği ölçüm bu senaryoda OLMADI. Alış rezervasyonunun tüketileni istemcinin REST yazmasıyla sunucuya indi (sunucu ölçtü).
 Kapsam dışı: alış siparişinin teslim alınması, alış rezervasyonunun ekranda planlamayla kurulması (fikstürle kuruldu).
 
-## 206 — iadeli teslimde rezervasyon etkisini SUNUCU hesaplar (10 Aralık, İC2'nin sunucu çözümü)
+## 206 — üretim fişinin rezervasyon etkisini SUNUCU hesaplar (10 Aralık; İC2, ardından İCİ ve yarışlar)
 
-Kullanıcı: "İC2 için sunucu çözümünü esas al. İadeli teslimde rezervasyon yükü eksik diye denetim atlanmasın. Güncel kayıtları aynı
+Kullanıcı (1): "İC2 için sunucu çözümünü esas al. İadeli teslimde rezervasyon yükü eksik diye denetim atlanmasın. Güncel kayıtları aynı
 işlem içinde okuyup gerekli kilitlerle doğru etkiyi hesapla; güvenle hesaplanamıyorsa hiçbir şey yazmadan açıkça reddet."
+Kullanıcı (2): "İCİ'yi de düzelt: iadeli ve iadesiz teslimin rezervasyon etkisini sunucu güncel kayıtlardan, fişle aynı işlemde
+hesaplasın. İş verme yolunun etkilenip etkilenmediğini sınayarak göster. Teslim ile önceki teslimi geri alma yarışını iki sırayla dene.
+İptal yolu da aynı kilit düzenine uysun; kilitlenme veya kayıp güncelleme olmasın. Fişten sonra ayrıca rezervasyon yazan yolun çift
+etki üretmediğini de doğrula. KR161 geçici güvenli duruş olarak kalsın, kabul edilmiş kalıcı iş kuralı sayılmasın."
 
-Paket: `stok-v2/guvenlik/206-rez-iade-sunucu-hesap-uygula.sql` / `-geri-al.sql` (205'in yerine; geri alma 205 gövdesine döner).
-İstemci DEĞİŞMEDİ (485 ile çalışır). Gövde md5 `ae9dfcb8e26ed669e050445135760d51`.
+Paket: `stok-v2/guvenlik/206-rez-sunucu-hesap-uygula.sql` / `206-rez-sunucu-hesap-geri-al.sql` (ilk taslağın adı
+`206-rez-iade-sunucu-hesap-*` idi; yalnız iadeli teslimi kapsıyordu — yerine geçti). 205'in yerine; geri alma 205 gövdesine döner.
+İstemci DEĞİŞMEDİ (485 ile çalışır). Parmak izleri (md5(prosrc)): `rez_tuketim_uygula` 071ddb55…, `fis_kes_rez` 9d71a7a9…,
+`rez_fis_iptal_tetik` fb39c643…, `fis_iptal_rez` 5decbaba… (koruma bloğu 178 / 205 gövdelerini ve bu dosyanınkileri kabul eder).
 
-- **Ne değişti:** bir üretim fişinde bir ürün için "-İade" varsa, siparişin o ürün / renk / ölçüdeki BÜTÜN stok rezervasyon satırları
-  kimlik sırasıyla kilitlenir; K, T0, önceki teslimlerin neti GÜNCEL kayıtlardan (kilitten sonra) okunur; H3 formülüyle sonuç bulunur
-  ve istemcinin satır dağılımı (önce düş FIFO, sonra iade FIFO) uygulanır. İstemcinin o satırlardaki farkı **yok sayılır**. Her satıra
-  iz yazılır (fark 0 da) — iptal tersine çevirir, `rez_tuketim_tamamla` izi görünce farkı yeniden uygulamaz.
-- **İki yol:** `fis_kes_rez` (yük var) → `rez_tuketim_uygula` içinde; **yük yoksa** (`fis_kes`, İC2) stk_fis üstündeki ERTELENMİŞ kısıt
-  tetikleyicisi `rez_iade_sunucu` işlem sonunda aynı hesabı yapar. Hata → bütün işlem (fiş dahil) geri alınır.
-- **KR161 — güvenle hesaplanamaz, red:** siparişte aynı ürün için stok rezervasyonu VE alış rezervasyonu varsa (alış payları
-  `siparis_kalemleri.rezervasyonlar` JSON'unda, istemci fişten sonra ayrı REST yazmasıyla güncelliyor; iade sırası ve önceki teslim
-  hesabı alış değerine bağlı). **Bedeli:** böyle siparişte iadeli teslim kaydedilemez (iadesiz teslim sürer). Kalıcı çözüm (alış
-  paylarını sunucu tablosuna taşımak) ayrı iş — başlatılmadı.
-- **Kapsam dışı (açık):** iadesiz teslim ve iş verme — 178 kuralı sürer. **İCİ ölçümü: iadesiz bayat ekran hâlâ yanlış** (aşağıda).
+- **Ne yapar:** her üretim fişi (teslim, iş vermenin ara proses fişi) BİR KEZ, kendi işleminde hesaplanır (`rez_sunucu_fis` işareti).
+  Fişte geçen ürünlerin siparişteki BÜTÜN stok rezervasyonları kimlik sırasıyla tek deyimde kilitlenir; değerler kilitten sonra okunur.
+  Anahtar (ürün, renk kimliği, ölçü kimliği) başına: düş = min(K, çıkış) — iadesiz teslim ve iş vermede etki budur; iade varsa H3
+  formülü (net, önceki, rezsiz, iadeRez). Dağılım istemci `teslimRezervasyonHesapla` ile aynı (FIFO). İstemcinin farkı o satırlarda
+  **yok sayılır**. Her satıra iz yazılır (fark 0 da).
+- **Giriş yolları:** `fis_kes_rez` → `rez_tuketim_uygula` içinde; sade `fis_kes` (yük yok — İC2, İCİ; iş vermenin önceki ara proses
+  fişleri) → stk_fis üstünde ERTELENMİŞ kısıt tetikleyicisi `rez_sunucu_hesap` işlem sonunda. `fis_kes_rez` önceki fişi (`rezFisler`)
+  sunucunun işlediği fişse kabul eder (178'de izi olan önceki fiş KR147 idi).
+- **İptal — tek kilit sırası:** kalem → **üretim** → (kasa) → fiş → rezervasyon. Teslim ve iş verme üretimi `b4_teslim_denetle`'de
+  yazmadan önce kilitler; `fis_iptal_rez` artık aynı sırayla yazmadan önce kilitler, iptal tetikleyicisi de üretimi rezervasyondan önce
+  ister. `fis_iptal_toplu`'ya dokunulmadı (yerel gövde canlınınkiyle yalnız satır sonu karakterlerinde farklı — `replace(prosrc, chr(13),
+  '')` ile `926db5f0…` = 41'deki B4 beklenen değeri; canlıda ölçülmedi — o işlevi yeniden yazmak gerekmedi). `uretim_sil` ve `is_verme_iptal` üretimi zaten ilk iş
+  kilitliyor.
+- **Geçici güvenli duruş (kabul edilmiş kalıcı iş kuralı DEĞİL):** işlem atomik olarak reddedilir, hiçbir kayıt değişmez; bu akış henüz
+  desteklenmiyor. **KR161** — siparişte aynı ürün için stok VE alış rezervasyonu varken iadeli teslim (alış payları JSON'da, istemci
+  fişten sonra ayrı yazıyor; iadenin havuz → stok → alış dağılımı ona bağlı — yanlış hesapla kabul edilmez). **KR162** — iadeli
+  teslimde bir üretim satırı (renk / ölçü kimliği boş) birden çok rezervasyon anahtarına uyuyorsa. İadesiz teslim ve iş verme sürer.
+  Kalıcı çözüm (alış paylarını sunucu tablosuna taşımak) ayrı iş — BAŞLATILMADI.
 
-### Önce (205, `ham/iki-cihaz-206-once-205.txt`) / sonra (206, `ham/iki-cihaz-206-sonra.txt`) — aynı senaryo dosyası, aynı beklentiler
+### Şablon kurulum damgası (bulgu — önceki 205 / 206 ölçümlerinin geçerliliği)
+
+Önceki koşuların şablonu `den485`'te `stk_ayar.rez_tuketim_kurulum` BOŞTU (şablon yapımının yan ürünü; canlıda 178 kurulumu bu damgayı
+yazar: 178 dosyası `coalesce(rez_tuketim_kurulum, now())`). Damga boşken iki şey farklı davranır: `rez_tuketilen_koru` REST tüketilen
+yazmasını durdurmaz; `fis_kes_rez` her `rezFisler`'i KR147 ile reddeder. Etkisi ölçüldü:
+- İC1 / İC2 / İC2Y / İCİ / K6: damgalı 205 şablonunda (`den485k`) sonuç önceki koşuyla AYNI — 355 ✓ / 15 ✗
+  (`ham/iki-cihaz-206b-once-205-damgali.txt`; damgasız eski koşu `ham/iki-cihaz-206-once-205.txt`).
+- İş verme (iki ara proses, IV): damgasız 205'te **41 ✓ / 6 ✗** — KR147, iş verilemedi (`ham/iv-205-damgasiz.txt`); damgalı 205'te
+  **47 ✓ / 0 ✗** (`ham/iv-205-damgali.txt`). Yani damgasız şablon iş vermeyi yanlış biçimde kırıyordu; artık bütün koşular damgalı.
+- Canlıda damganın dolu olduğunu doğrulamak için salt okur: `select rez_tuketim_kurulum from stk_ayar where id = 'tekil';` (yapılmadı;
+  canlı SQL kullanıcıda).
+
+### Ekran — önce (205, damgalı) / sonra (206 son paket); aynı senaryo dosyası, aynı beklentiler
 
 | Senaryo | 205 | 206 |
 |---|---|---|
-| İC1 bayat yükle iadeli teslim | ✓ (bayat yük kabul edildi, sonuç kırpmayla doğru) | ✓ — bayat yük yok sayıldı, sunucu hesapladı (iz fark 0) |
-| İC2 yük YOK, iadeli teslim | ✗ tük 0 / ayr 3 (doğrusu 1 / 2), eşitleme düzeltmiyor | ✓ ertelenmiş tetikleyici +1 yazdı; iki ekran = sunucu |
-| İC2 4) geri alma | ✓ (yazılmamış etki — tük zaten 0) | ✓ iz +1 iptalle −1, rezervasyon 3/0, deri 20 |
-| İC2Y aynı + fiş yanıtı kayıp (yeniden deneme) | ✗ (İC2 ile aynı) | ✓ tek fiş, tek iz +1 (`zatenVar` yolu ikinci kez hesaplamaz) |
-| İCİ yük yok, İADESİZ teslim | ✗ tük 0 / ayr 3 / serbest 15 (doğrusu 2 / 1 / 17) | ✗ **aynı — kapsam dışı, AÇIK** |
-| K6 stok 2 + alış 1, kalan 4 + iade 1 | ✓ kaydedilir (istemci doğru) | ✓ **KR161 ile reddedildi**, ileti ekranda, fiş / stok / atama / rezervasyon değişmedi; sonra iadesiz teslim ✓ |
+| İC1 bayat yükle iadeli teslim | ✓ (bayat yük kabul edildi, kırpmayla doğru) | ✓ bayat yük yok sayıldı, sunucu hesapladı |
+| İC2 yük YOK, iadeli teslim (+ 4. adım geri alma) | ✗ tük 0 / ayr 3 (doğrusu 1 / 2) | ✓ ertelenmiş tetikleyici yazdı; geri alma iz kadar geri aldı |
+| İC2Y aynı + fiş yanıtı kayıp | ✗ | ✓ tek fiş, tek iz |
+| **İCİ yük yok, İADESİZ teslim** | ✗ tük 0 / ayr 3 / serbest 15 (doğrusu 2 / 1 / 17) | **✓ 24/24 + rez 3/3** |
+| K6 stok 2 + alış 1, kalan 4 + iade 1 | ✓ kaydedilir (istemci hesabı) | ⊘ **işlem atomik olarak reddedildi; bu akış henüz desteklenmiyor (KR161)** — ileti ekranda; fiş / stok / atama / rezervasyon değişmedi (23/23 + 5/5); ardından iadesiz teslim ✓ |
+| IV iş verme: Kesim teslimi + iki ara proses (Boya, Temizleme) deri tüketir | ✓ 47/47 (damgalı) | ✓ aynı son durum (deri 17, rez 3 / tük 3, ayrılmış 0, serbest 17) |
 
-Toplam: 205 — 355 ✓ / 15 ✗ (İC2, İC2Y, İCİ); 206 — 395 ✓ / 4 ✗ (yalnız İCİ). İlk 206 koşusu (İC1, İC2, eski K):
-`ham/iki-cihaz-206-ilk-ic1-ic2-k.txt` — eski K'nın 25 ✗'si 205 beklentisiydi (iadeli adımlar KR161'e takıldı); K6 onun yerine yazıldı.
+206 toplamı: **445 ✓ / 0 ✗ / 0 ölçülemedi** (`ham/iki-cihaz-206b-sonra.txt`). K6'nın ⊘ satırı GEÇTİ SAYILMADI — "hiçbir kayıt değişmedi"
+denetimleri (✓) ayrı satırda. İş vermede fiş başına iz farkı: 205'te istemci ikisini de son fişe yazar (iz 0 → 3), 206'da ilk ara fiş
+kendi işleminde 0 → 1,5, son fiş 1,5 → 3 — rezervasyonun son değeri aynı. İlk 206 taslağının koşusu (yalnız iadeli; İCİ ✗):
+`ham/iki-cihaz-206-sonra.txt`, `ham/iki-cihaz-206-ilk-ic1-ic2-k.txt` — kayıt için.
 
-### Sunucu sınaması (`sql/sunucu-206-sinama.sql` → `ham/sunucu-206.txt`, tutulan İC1 veritabanı, her durum ROLLBACK)
+### Sunucu sınaması (`sql/sunucu-206-sinama.sql` → `ham/sunucu-206.txt`; tutulan İC1 veritabanı, her durum ROLLBACK)
 
-S1 yanlış yük (3→2): KR160 yok, tük 3 (doğru) · S2 bayat (sunucuda 1, yük 3→2): tük 3 (205'te 0 olurdu) · S3 alış var: KR161 ·
-S4 önceki fiş iptal: tük 1 · S5 boş yük: işlev hiçbir şey yapmaz (ertelenmiş tetikleyici yolu) · son durum değişmedi.
+S0 işlenmiş fişe bayat / yanlış istemci farkıyla yeniden `rez_tuketim_uygula`: hiçbir şey yazılmadı (tük 1 kaldı, iz farkı 0) ·
+S1 (T 3) → 3 · S2 başka cihaz arada tük 1 → 3 · S3 alış var + iadeli → KR161 (atomik ret) · S4 önceki teslim iptal (T 0) → 1 ·
+S5 aynı fişe aynı işlemde ikinci çağrı → 3, iz tek · son durum değişmedi. Her beklenti başlıkta bağımsız formülle yazılı.
 
-### Yarış (`sql/sunucu-206-yaris.sh` → `ham/yaris-206.txt`, iki ayrı veritabanı oturumu)
+### Yarış ve çift etki — gerçek RPC (`sql/sunucu-206-yaris-rpc.js` → `ham/yaris-206-rpc.txt`)
 
-Aynı siparişe iki iadeli fiş: X (çıkış 3, iade 0,5), Y (çıkış 1, iade 0,5). Bağımsız beklenti (sıralı): tük 3.
-(1) sıralı: 3 · (2) yarış — X kilidi tutup 4 sn bekledi, Y 1 sn sonra başladı ve X bitene dek BEKLEDİ: 3, iz Y 2,5→3 ·
-(3) karşı-olgu, kilitleri kaldırılmış kopya: Y beklemedi, X'i görmedi, **0,5** (kayıp güncelleme). Kilit + kilitten sonra okuma gerekli.
-Kalan pencere (belgelendi, ölçülmedi): izi olmayan eski bir fişin AYNI ANDA iptali net'e kilitsiz girer.
+Ortam `rez-tuketim-sina.js` ile aynı: LOGIN `inc_istemci` → `set local role authenticated` + JWT + `x-atolye-surum 1.744.485`. Taban:
+zincir S2 anlık görüntüsü (iş verildi, rezervasyon 3 m, tüketilen 0), kapı 485, damga dolu. Teslim1 = kaydedilmiş gerçek yük (kısmi
+teslim 4 çift, deri −3). **A** = aynı işin kalan 2 çiftinin ikinci kısmi teslimi, usta artan 0,5 m'yi İADE ediyor (P0'dan TÜRETİLDİ;
+kalan teslimde tüketim satırı sunucuda KR093 ile reddedilir — denendi — iade satırı ise aynı rezervasyona dokunur). **B** = teslim1'in
+iptali (`fis_iptal_rez`). Dört şablon: `r205_s2` (205), `r206_s2` (206), `r206_nolock` (206, `rez_sunucu_hesap`'ta FOR UPDATE yok),
+`r206_kilitsiz` (iki kilit de yok: o + `fis_iptal_rez` 178 gövdesi + tetikleyicide üretim kilidi yok).
 
-### Ölçülmeyen / sınır
+| | 205 | 206 | 206 rez kilidi yok | 206 iki kilit yok |
+|---|---|---|---|---|
+| A önce açık, B bekler (kilitte beklediği pg_stat_activity'den) | — (A, KR160)¹ | ✓ bekledi, iki commit, = sıralı | ✓ | ✓ |
+| B önce açık, A bekler | ✓ | ✓ bekledi, iki commit, = sıralı | ✓ | ✓ |
+| 20 deneme aynı anda (gönderim sırası dönüşümlü): kilitlenme (40P01) | **20** | **0** | 0 | **20** |
+| sıralı başvuru dışı son durum | 16² | 0 | 0 | 20² |
+| tüketilen ≠ iz toplamı | 0 | 0 | 0 | 0 |
 
-- `rez_tuketim_tamamla` (178'siz yoldan kesilmiş fişin sonradan farkı): 206'da değişmedi; fişin izi varsa "zaten uygulandı" — ayrıca ölçülmedi.
-- Satır dağılımı tarih eşitliğinde kimlik sırasıyla; istemci dizi sırasıyla — tek satırlı fikstürde fark görünmez.
-- **Stok–rezervasyon denetimi TAMAMLANMADI:** İCİ (iadesiz bayat ekran) açık; KR161'in iş bedeli kullanıcı kararı bekliyor.
+¹ A'nın yükündeki rezervasyon farkı 206'ya göre yazıldı; 205 istemci farkını doğruladığı için KR160 ile reddeder (atomik ret). 205
+sütunu yalnız KİLİTLENME karşılaştırması içindir. ² Kilitlenmede PostgreSQL işlemlerden birini geri alır: son durum yalnız ötekinin
+sonucudur (yarım kayıt yok), ama kullanıcının işlemi hata alır.
+
+- **Kilitlenmenin nedeni** (205'te ölçüldü, `pg_locks` ile görüldü): teslim üretimi + ortak `degisiklik` sayacını tutup rezervasyonu
+  bekliyor; iptal fişi güncellemiş, tetikleyicisi rezervasyonu tutmuş, sayacı bekliyor. Çözüm üretim kilidinin sırası — iki kilit
+  birden sökülünce 20/20 geri geliyor, yalnız rezervasyon kilidi sökülünce gelmiyor.
+- **Kayıp güncelleme:** bu iki akışta kilitsiz sürümde de OLUŞMADI — ortak `degisiklik` satırı her yazan işlemi sıraya sokuyor, ikinci
+  işlem birincinin commit'inden sonra okuyor. Rezervasyon satır kilidi bu yan etkiye dayanmayan ayrı güvencedir; ilk taslağın sınamasında
+  (iki ayrı iadeli fiş, `ham/yaris-206.txt`, taslak betik kaldırıldı) kilitsiz karşı-olgu 0,5 / doğrusu 3 kayıp güncelleme göstermişti.
+- **Fişten sonra ayrıca rezervasyon yazan yollar (çift etki yok):** Ç1 `fis_kes_rez` sonrası aynı isteğin geç `rez_tuketim_tamamla`'sı →
+  `zatenUygulandi`, tük 3 · Ç2 aynı fişe farklı istemci farkı (3 → 6) → 3 · Ç3 REST `tuketilen = 6` → etkisiz (178 `rez_tuketilen_koru`),
+  3 · Ç4 düz `fis_kes` (sunucu tetikleyicisi 3 yazdı) → `tamamla` → 3 (6 değil), yeniden → 3 · Ç5 iş vermenin iki fişi (ilk fiş düz, son
+  fiş `rezFisler`) → 3. 205'te de 3 (istemci yolu); 206'da hesap sunucuda, istemci farkı yok sayılıyor.
+
+### Denetim durumu
+
+Kapanan: İC1, İC2, İC2Y, İCİ (ekran ✓); iş verme etkilenmedi (✓, aynı son durum); teslim ↔ önceki teslimin iptali iki sırada ve aynı
+anda (kilitlenme 0, sıralı sonuçtan sapma 0); fişten sonra rezervasyon yazan yollarda çift etki yok.
+Açık kalan / sınır (bu iş kapsamında DEĞİL, kayıt):
+- KR161 / KR162 geçici güvenli duruş — alışlı siparişte iadeli teslim ve belirsiz eşleşmede iadeli teslim kaydedilemiyor; kalıcı çözüm
+  (alış paylarının sunucu tablosu) başlatılmadı. Alış tüketileni sunucu hesabında değil (istemci yazar).
+- Yarış ölçümü tek bir fikstürde (tek rezervasyon satırı, tek sipariş); çok satırlı / çok siparişli eşzamanlılık ölçülmedi.
+- Üretimsiz yollar (satış / alış fişi, plan kaydı, rezervasyon düzenleme) bu kilit sırasına bakılarak gözden geçirilmedi.
+- Geri alma (206 → 205) İC1 / İC2 / İCİ'yi ve eşzamanlı kilitlenmeyi geri getirir; sunucunun işlediği önceki ara fiş sonraki iş vermede
+  `rezFisler` olursa 178'in KR147'si döner.
+- Canlıda damga ve gövde parmak izleri salt okur doğrulanmadı.
 
 ## Kurulum sırası (ONAY GEREKİR — hiçbiri yapılmadı)
 
@@ -390,9 +454,11 @@ Kalan pencere (belgelendi, ölçülmedi): izi olmayan eski bir fişin AYNI ANDA 
 4. 205 kurulmadan 485 yayında kalabilir: istemci doğru farkı gönderir, 178 sınırı kabul eder (`ham/sonra-h3-205suz.txt` 75/75).
    Bu durumda sunucu yanlış farkı reddetmez; doğruluk yalnız istemcidedir.
 5. 483 / 484 yayınlanmaz (bırakıldı; HTML'leri dağıtımdan çıkarıldı). 204 kurulmaz (KURULMAYACAK işaretli).
-6. **206 (205'in yerine, önerilen):** 2. adımdaki koşullar aynı (485 yayında, `min_istemci_surum` ≥ 1.744.485) → `206-rez-iade-sunucu-
-   hesap-uygula.sql` (178 ya da 205 gövdesinin üstüne). KR161 bedeli (stok + alışlı siparişte iadeli teslim durur) önce kabul edilmeli.
-   Geri alma: `206-rez-iade-sunucu-hesap-geri-al.sql` → 205 gövdesi (İC1 / İC2 yeniden AÇILIR); 178'e inmek için ardından 205 geri al.
+6. **206 (205'in yerine, önerilen):** 2. adımdaki koşullar aynı (485 yayında, `min_istemci_surum` ≥ 1.744.485) → önce salt okur
+   `select rez_tuketim_kurulum from stk_ayar where id = 'tekil';` (dolu olmalı) → `206-rez-sunucu-hesap-uygula.sql` (178 ya da 205
+   gövdesinin üstüne). KR161 / KR162 geçici güvenli duruş: stok + alışlı siparişte iadeli teslim atomik olarak reddedilir (akış henüz
+   desteklenmiyor). Geri alma: `206-rez-sunucu-hesap-geri-al.sql` → 205 gövdesi (İC1 / İC2 / İCİ ve eşzamanlı kilitlenme yeniden
+   AÇILIR); 178'e inmek için ardından 205 geri al.
 
 ## Dosyalar
 
@@ -404,8 +470,10 @@ Kalan pencere (belgelendi, ölçülmedi): izi olmayan eski bir fişin AYNI ANDA 
   `ham/yap-483.txt`, `ham/yap-484.txt`, `ham/kosu-483.txt` (tam `kosu.sh`, KOSU_IS=4: birim testleri temiz, bütün senaryolar
   AYNI, 0 ✗), `ham/sonra-h2-204suz.txt`. Hepsi `maskele.js`'ten geçti (yalnız yerel yollar gizlendi).
 - `sql/sunucu-205-sinama.sql` — 205 sunucu sınaması (E1–E7).
-- `sql/sunucu-206-sinama.sql`, `sql/sunucu-206-yaris.sh` — 206 sunucu ve yarış sınaması; `ham/sunucu-206.txt`, `ham/yaris-206.txt`,
-  `ham/iki-cihaz-206-once-205.txt`, `ham/iki-cihaz-206-sonra.txt`, `ham/iki-cihaz-206-ilk-ic1-ic2-k.txt`.
+- 206: `sql/sunucu-206-sinama.sql` → `ham/sunucu-206.txt`; `sql/sunucu-206-yaris-rpc.js` → `ham/yaris-206-rpc.txt`; ekran
+  `ham/iki-cihaz-206b-once-205-damgali.txt`, `ham/iki-cihaz-206b-sonra.txt` (son paket, IV dahil), `ham/iv-205-damgali.txt`,
+  `ham/iv-205-damgasiz.txt`; ilk taslak (kayıt): `ham/iki-cihaz-206-once-205.txt`, `ham/iki-cihaz-206-sonra.txt`,
+  `ham/iki-cihaz-206-ilk-ic1-ic2-k.txt`, `ham/yaris-206.txt` (taslak betiği `sunucu-206-yaris.sh` kaldırıldı).
 - H3 / 485 (hepsi `maskele.js`'ten geçti): `ham/once-h3-467.txt`, `ham/once-h3-483.txt`, `ham/sonra-h3.txt` (H3A–F),
   `ham/once-h3g-467.txt`, `ham/once-h3g-483.txt`, `ham/sonra-h3g.txt` (H3G), `ham/eski-istemci-205.txt`,
   `ham/eski-istemci-205-h3g.txt`, `ham/sonra-h3-205suz.txt`, `ham/sonra-h2-485.txt` (H2 regresyonu 485 + 205),

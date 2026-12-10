@@ -1,23 +1,154 @@
 == başlangıç
-tuketilen=3 miktar=3
-gövde md5 ae9dfcb8e26ed669e050445135760d51
-== S1 yanlış yük (483 tarzı): once 3 → sonra 2 → beklenen: KR160 YOK, istemci farkı yok sayılır, tük 3 (T 3: K 0, önceki 1, rezsiz 3, iadeR 0)
-t
-tuketilen=3
-== S2 BAYAT yük: sunucuda tük 1 (başka cihaz), istemci once 3 → sonra 2 → beklenen tük 3 (T 1: K 2, önceki 3, düş 2, rezsiz 3, iadeR 0)
-acik
+       ?column?       
+----------------------
+ tuketilen=3 miktar=3
+(1 row)
 
-t
-tuketilen=3 (205: 178 farkı güncele ekler → 0; 206 güncelden hesaplar)
-== S3 ALIŞ rezervasyonu var → beklenen KR161, hiçbir şey yazılmaz
-psql:sunucu-206-sinama.sql:29: ERROR:  KR161: İadeli teslimin rezervasyon etkisi güvenle hesaplanamıyor (ürün zc-deri): bu siparişte aynı ürün için hem stok hem alış rezervasyonu var; alış payları fişle aynı işlemde yazılmıyor. Teslim KAYDEDİLMEDİ, hiçbir kayıt değişmedi. İadesiz teslim kaydedilebilir; iade için yöneticiye bildirin.
-CONTEXT:  PL/pgSQL function rez_iade_sunucu_uygula(text[],text) line 39 at RAISE
-PL/pgSQL function rez_tuketim_uygula(text[],jsonb,text) line 77 at assignment
-== S4 önceki teslim (F1) iptal edilmiş gibi, tük 0: net 0 → beklenen tük 1 (K 3, düş 2, rezsiz 0, iadeR 1)
-t
-tuketilen=1
-== S5 yük YOK (boş dizi) → rez_tuketim_uygula hiçbir şey yapmaz (hesap ertelenmiş tetikleyicide; ekranda İC2 / İC2Y)
-[]
+                         ?column?                         
+----------------------------------------------------------
+ fis_iptal_rez md5 5decbaba07943dde802494825e4d7ec7
+ rez_fis_iptal_tetik md5 fb39c643d8fc466f41580be551a22f2e
+ rez_sunucu_hesap md5 df753c3817c7f8dd8adf07a214fd4203
+ rez_tuketim_uygula md5 071ddb5543752a9026909d05ea24baa9
+(4 rows)
+
+     ?column?      
+-------------------
+ F2 işlenmiş: true
+(1 row)
+
+== S0 işlenmiş F2 + bayat/yanlış istemci farkı (once 3 → sonra 2) ve sunucuda tük 1 → beklenen: hiçbir şey yazılmaz, tük 1, iz sayısı aynı
+BEGIN
+ set_config 
+------------
+ acik
+(1 row)
+
+UPDATE 1
+ set_config 
+------------
+ 
+(1 row)
+
+ cagri 
+-------
+ t
+(1 row)
+
+        ?column?        
+------------------------
+ tuketilen=1 iz farkı=0
+(1 row)
+
+ROLLBACK
+== S1 F2 yeniden hesap, T 3 → beklenen tük 3 (K 0, önceki 1, düş 0, rezsiz 3, iadeR 0)
+BEGIN
+DELETE 1
+DELETE 1
+ cagri 
+-------
+ t
+(1 row)
+
+  ?column?   
+-------------
+ tuketilen=3
+(1 row)
+
+ROLLBACK
+== S2 başka cihaz arada tük 1 yaptı: T 1 → beklenen tük 3 (K 2, önceki 3, düş 2, rezsiz 3, iadeR 0)
+BEGIN
+DELETE 1
+DELETE 1
+ set_config 
+------------
+ acik
+(1 row)
+
+UPDATE 1
+ set_config 
+------------
+ 
+(1 row)
+
+ cagri 
+-------
+ t
+(1 row)
+
+  ?column?   
+-------------
+ tuketilen=3
+(1 row)
+
+ROLLBACK
+== S3 ALIŞ rezervasyonu var + iadeli → beklenen KR161 (işlem atomik olarak reddedilir; bu akış henüz desteklenmiyor)
+BEGIN
+DELETE 1
+DELETE 1
+INSERT 0 1
+INSERT 0 1
+psql:<YEREL-YOL> ERROR:  KR161: Bu akış henüz desteklenmiyor — işlem atomik olarak reddedildi, hiçbir kayıt değişmedi (teslim kaydedilmedi). Siparişte aynı ürün (zc-deri) için hem stok hem alış rezervasyonu varken iadeli teslimin rezervasyon etkisi sunucuda güvenle hesaplanamıyor. İadesiz teslim kaydedilebilir; iade için yöneticiye bildirin.
+CONTEXT:  PL/pgSQL function rez_sunucu_hesap(text[],text) line 61 at RAISE
+ROLLBACK
+== S4 önceki teslim (F1) iptal edilmiş gibi, T 0: net 0 → beklenen tük 1 (K 3, önceki 0, düş 2, rezsiz 0, iadeR 1)
+BEGIN
+DELETE 1
+DELETE 1
+SET
+UPDATE 1
+UPDATE 1
+SET
+ cagri 
+-------
+ t
+(1 row)
+
+  ?column?   
+-------------
+ tuketilen=1
+(1 row)
+
+ROLLBACK
+== S5 aynı fişe ikinci çağrı aynı işlemde → ikinci etki yok (beklenen S2 ile aynı: 3, iz F2 için tek satır)
+BEGIN
+DELETE 1
+DELETE 1
+ set_config 
+------------
+ acik
+(1 row)
+
+UPDATE 1
+ set_config 
+------------
+ 
+(1 row)
+
+ c1 
+----
+ t
+(1 row)
+
+ c2 
+----
+ t
+(1 row)
+
+      ?column?       
+---------------------
+ tuketilen=3 F2 iz=1
+(1 row)
+
+ROLLBACK
 == son durum değişmedi
-tuketilen=3
-2 iz satırı
+  ?column?   
+-------------
+ tuketilen=3
+(1 row)
+
+  ?column?   
+-------------
+ 2 iz satırı
+(1 row)
+

@@ -870,11 +870,12 @@ Object.assign(SENARYO, {
     await iletiSifirla(sB); yaz(`  2) B (eski ekran) teslim atama-2, artan "": ${await teslimSira(sB, no, { 40: 3 }, "", { sira: 0, yenile: false })} · ileti ${kisa(await iletiler(sB), 400)}`);
     yaz(`     B ağ yükü: ${dB.iz.filter((x) => x.startsWith("[YÜK]")).join(" | ") || "-"}`);
     const r2 = await olc(db, "İCİ", "2) eski B teslim, iade yok", { deri: 18, rez: 3, rez_tuk: 2, deri_ayr: 1, deriSerbest: 17, tuketim: -2, tamam: 3, ustada: 3 }, [{ ad: "A", sayfa: sA }], [`iz ${await rezIz(db)}`], IC_ATLA);
-    bulguKaydet("İCİ", "2) eski B teslim, iade yok", r2.kotu.filter((x) => /rez_tuk|deri_ayr|deriSerbest/.test(x[0])), `İADESİZ eski ekran: B rezervasyonu tükenmiş sandı, yük ${(dB.yukler || []).map((x) => x.yol + (x.rez ? " rez " + JSON.stringify(x.rez) : " rez yok")).join(", ") || "görülmedi"}; ${S206 ? "206 yalnız iadeli teslimi hesaplar — bu durum KAPSAM DIŞI, açık" : "205 denetlemez"}`);
+    bulguKaydet("İCİ", "2) eski B teslim, iade yok", r2.kotu.filter((x) => /rez_tuk|deri_ayr|deriSerbest/.test(x[0])), `İADESİZ eski ekran: B rezervasyonu tükenmiş sandı, yük ${(dB.yukler || []).map((x) => x.yol + (x.rez ? " rez " + JSON.stringify(x.rez) : " rez yok")).join(", ") || "görülmedi"}; ${S206 ? "206 sunucu hesabı bu durumu da kapsamalıydı" : "205 denetlemez"}`);
     await rezDenet(db, "İCİ", "2) iadesiz eski B", { stokM: 3, stokT: 2 }, C());
     await sahipsizDenet(db, "İCİ", "son"); await kapat(a, b); },
-  // K6: K'nın ilk iki adımı — stok 2 + alış 1 rezervasyonlu siparişte iadeli teslim. 205: kaydedilir (K adım 2). 206: KR161 ile REDDEDİLİR,
-  // HİÇBİR ŞEY yazılmaz (fiş, stok, atama, rezervasyon); ardından iadesiz teslim kaydedilir.
+  // K6: K'nın ilk iki adımı — stok 2 + alış 1 rezervasyonlu siparişte iadeli teslim. 205: kaydedilir (K adım 2; alış payı doğrulanmadan).
+  // 206: işlem atomik olarak reddedilir (KR161 — GEÇİCİ GÜVENLİ DURUŞ, kabul edilmiş iş kuralı değil; bu akış henüz desteklenmiyor),
+  // HİÇBİR ŞEY yazılmaz (fiş, stok, atama, rezervasyon); ardından iadesiz teslim kaydedilir. Bu adım "geçti" SAYILMAZ (kullanıcı 10 Aralık).
   K6: async () => { yaz("\n══ K6 karışık rezervasyon (stok 2 + alış 1) · kısmi 2 → kalan 4 + iade 1 (206: red) → kalan 4 iadesiz ══");
     const db = dbKur("kar6"); const d = yeniDurum(); d.yukIzle = true; const a = await ac(db, d); const s = a.sayfa;
     yaz(`  planla 40:6: ${await planla(s, [6, 0])}`); const no = await emirNo(db);
@@ -896,9 +897,11 @@ Object.assign(SENARYO, {
     await iletiSifirla(s); yaz(`  2) kalan 4, artan 1: ${await teslimSira(s, no, { 40: 4 }, "1")} · ileti ${kisa(await iletiler(s), 500)}`);
     yaz(`     ağ yükü: ${d.iz.filter((x) => x.startsWith("[YÜK]")).slice(-1).join(" | ") || "-"} · fiş sayısı ${fis0} → ${(await q(db, "select count(*)::int n from public.stk_fis"))[0].n}`);
     if (S206) {
-      const r2 = await olc(db, "K6", "2) kalan 4 + iade 1 → 206 KR161 red, hiçbir şey yazılmadı", { deri: 16, rez: 2, rez_tuk: 2, deri_ayr: 0, deriSerbest: 16, tuketim: -4, tamam: 2, ustada: 4 }, s, [`iz ${await rezIz(db)}`], K_ATLA);
-      const red = /KR161/.test(await iletiler(s)) || d.iz.some((x) => /KR161/.test(x)); gecen += red ? 1 : 0; kalan += red ? 0 : 1;
-      yaz(`      ${red ? "✓" : "✗"} KR161 kullanıcıya / yanıta ulaştı`); SONUC.push(["K6", "2) KR161 görünür", red ? "✓" : "✗"]);
+      await olc(db, "K6", "2) kalan 4 + iade 1 → kayıtlar değişmedi (atomik ret denetimi)", { deri: 16, rez: 2, rez_tuk: 2, deri_ayr: 0, deriSerbest: 16, tuketim: -4, tamam: 2, ustada: 4 }, s, [`iz ${await rezIz(db)}`], K_ATLA);
+      // Sonuç "geçti" değil: akış desteklenmiyor. Ret iletisi kullanıcıya ulaşmadıysa ayrıca HATA sayılır.
+      const red = /KR161/.test(await iletiler(s)) || d.iz.some((x) => /KR161/.test(x)); if (!red) kalan += 1;
+      yaz(`      ${red ? "⊘ işlem atomik olarak reddedildi; bu akış henüz desteklenmiyor (KR161, geçici güvenli duruş — ileti kullanıcıya ulaştı)" : "✗ KR161 iletisi kullanıcıya / yanıta ulaşmadı"}`);
+      SONUC.push(["K6", "2) stok + alış + iade", red ? "⊘ işlem atomik olarak reddedildi; bu akış henüz desteklenmiyor (KR161)" : "✗ ret iletisi görünmedi"]);
       await rezDenet(db, "K6", "2) red", { stokM: 2, stokT: 2, alisM: 1, alisT: 1 }, C);
       await iletiSifirla(s); yaz(`  3) kalan 4, artan "" (iadesiz): ${await teslimSira(s, no, { 40: 4 }, "")} · ileti ${kisa(await iletiler(s), 300)}`);
       await olc(db, "K6", "3) kalan 4 iadesiz kaydedildi", { deri: 16, rez: 2, rez_tuk: 2, deri_ayr: 0, deriSerbest: 16, tuketim: -4, tamam: 6, ustada: 0 }, s, [`iz ${await rezIz(db)}`], K_ATLA);
@@ -908,4 +911,42 @@ Object.assign(SENARYO, {
       await rezDenet(db, "K6", "2) kalan 4 + iade 1", { stokM: 2, stokT: 2, alisM: 1, alisT: 1 }, C);
     }
     await sahipsizDenet(db, "K6", "son"); await kapat(a); },
+  // IV: İŞ VERME YOLU (kullanıcı: "İş verme yolunun etkilenip etkilenmediğini sınayarak göster"). Reçetede deri Kesim'in altındaki İKİ ara
+  // proseste (Boya 0,25 + Temizleme 0,25 m/çift); Üretim işe verilince ikisi kendiliğinden tamamlanır: 080 Boya fişini SADE fis_kes ile,
+  // Temizleme fişini fis_kes_rez + rezFisler [Boya] ile keser. 206'da Boya fişi kendi işleminde (ertelenmiş tetikleyici) hesaplanır, son çağrı
+  // izli önceki fişi kabul etmeli (178'in KR147'si bu yolu kırardı). Doğru (205 ile aynı olmalı): deri 17, tük 3, ayrılmış 0, serbest 17.
+  IV: async () => { yaz("\n══ IV iş verme · iki ara proses (Boya + Temizleme) deriyi tüketir · rezFisler yolu ══");
+    const db = dbKur("iv"); const d = yeniDurum(); d.yukIzle = true;
+    await q(db, `begin;
+      update public.tanimlar set veri = veri || '{"prosesler":[{"id":"p-kesim","ad":"Kesim","sira":1},{"id":"p-uretim","ad":"Üretim","sira":2}],
+        "araProsesler":[{"id":"ap-boya","ad":"Boya","cariId":"zc-fason","ucret":1},{"id":"ap-tem","ad":"Temizleme","cariId":"zc-fason","ucret":1}]}'::jsonb where id = 'tekil';
+      insert into public.cariler (id, unvan, tip, ek) values ('zc-fason', 'ZC Fason', 'Personel', '{}'::jsonb);
+      update public.cariler set bagli_prosesler = '["Kesim", "Üretim"]'::jsonb where id = 'zc-usta';
+      update public.urunler set proses_ucretleri = '{"Kesim":5,"Üretim":5}'::jsonb,
+        recete = jsonb_build_array(
+          jsonb_build_object('id', 'rs-zc-b', 'eklemeId', 'e-zc-b', 'hammaddeUrunId', 'zc-deri', 'hammaddeAd', 'ZC Deri', 'renk', 'Siyah', 'renkId', 'r-siyah',
+            'beden', 'Standart', 'mamulRenk', '1054 - Siyah/Vizon Yılan', 'mamulRenkId', 'k-1054', 'mamulBeden', 'Tüm Bedenler', 'miktar', 0.25, 'birim', 'metre', 'proses', 'Boya'),
+          jsonb_build_object('id', 'rs-zc-t', 'eklemeId', 'e-zc-t', 'hammaddeUrunId', 'zc-deri', 'hammaddeAd', 'ZC Deri', 'renk', 'Siyah', 'renkId', 'r-siyah',
+            'beden', 'Standart', 'mamulRenk', '1054 - Siyah/Vizon Yılan', 'mamulRenkId', 'k-1054', 'mamulBeden', 'Tüm Bedenler', 'miktar', 0.25, 'birim', 'metre', 'proses', 'Temizleme')),
+        ek = coalesce(ek, '{}'::jsonb) || jsonb_build_object('receteEkProsesler', jsonb_build_array('Kesim', 'Üretim'), 'araProsesEklentileri', jsonb_build_object('Kesim', jsonb_build_array('ap-boya', 'ap-tem')),
+          'receteOnay', jsonb_build_object('imza', 'zincir-iv', 'onaylayan', 'Fikstür', 'tarih', '2026-12-10T09:00:00Z'))
+       where id = 'inc-bot';
+      commit;`);
+    const a = await ac(db, d); const s = a.sayfa;
+    yaz(`  planla 40:6: ${await planla(s, [6, 0])}`); const no = await emirNo(db);
+    const IV_ATLA = { "mamul girişi = tamamlanan teslim": "yalnız Kesim teslim edildi (mamul girişi son proseste)", "işçilik = tamamlanan × 5 TRY": "ara proses işçiliği fason carisinde (ayrı denetlenir)" };
+    yaz(`  1) İşi Ver Kesim: ${await isiVer(s, no)}`);
+    await iletiSifirla(s); yaz(`  2) Kesim teslim 6: ${await teslim(s, no, 6, 7000)} · ileti ${kisa(await iletiler(s), 300)}`);
+    await olc(db, "IV", "2) Kesim teslim (hammaddesiz)", { deri: 20, rez: 3, rez_tuk: 0, deri_ayr: 3, deriSerbest: 17, tuketim: 0 }, s, [`iz ${await rezIz(db)}`], IV_ATLA);
+    await iletiSifirla(s); yaz(`  3) İşi Ver Üretim (Boya + Temizleme kendiliğinden): ${await isiVer(s, no)} · ileti ${kisa(await iletiler(s), 400)}`);
+    await s.waitForTimeout(4000);
+    yaz(`     ağ yükü: ${d.iz.filter((x) => x.startsWith("[YÜK]")).join(" | ") || "-"}`);
+    const fis = await q(db, "select f.id, f.iptal, (select string_agg(h.miktar::float || ' ' || coalesce(h.ek ->> 'uretimFisAdi', ''), ', ') from public.stk_hareket h where h.fis_id = f.id and h.urun_id = 'zc-deri') deri from public.stk_fis f where f.tur = 'Üretim' order by f.olusturma, f.id");
+    yaz(`     üretim fişleri: ${fis.map((f) => `${f.id}${f.iptal ? "(iptal)" : ""} [${f.deri || "-"}]`).join(" · ")}`);
+    const fason = (await q(db, "select coalesce(sum(case when yon = 'Alacak' then tutar else -tutar end), 0)::float t, count(*)::int n from public.car_hareket where cari_id = 'zc-fason' and not coalesce(iptal, false)"))[0];
+    const r3 = await olc(db, "IV", "3) iş verme: iki ara proses fişi", { deri: 17, rez: 3, rez_tuk: 3, deri_ayr: 0, deriSerbest: 17, tuketim: -3 }, s, [`iz ${await rezIz(db)}`, `fason ${fason.t} TRY (${fason.n} satır)`], IV_ATLA);
+    const araFis = fis.filter((f) => /Boya|Temizleme/.test(f.deri || "")).length; const ok2 = araFis === 2; if (ok2) gecen += 1; else kalan += 1;
+    yaz(`      ${ok2 ? "✓" : "✗"} iki ara proses fişi kesildi (${araFis})`); SONUC.push(["IV", "3) iki ara proses fişi", ok2 ? "✓" : `✗ ${araFis}`]);
+    await rezDenet(db, "IV", "3) iş verme", { stokM: 3, stokT: 3 }, [{ ad: "A", sayfa: s }]);
+    await sahipsizDenet(db, "IV", "son"); await kapat(a); },
 });
