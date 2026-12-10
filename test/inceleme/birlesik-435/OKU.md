@@ -48,7 +48,59 @@ Not: koşunun başında yerel PostgreSQL kapalıydı ve koşu birim testlerindey
 sınamaları bundan sonra ayrı koşuldu. Koşu çıktısında bağlantı hatası ya da atlanmış sınama yok.
 
 Ekran sınamalarının 196 notu: `atolye_ekran` şablonunda 196 kurulamıyor (eski şema, 196'nın önkoşulu yok). Renk ekranı ve geri
-dönüş ölçümü bu şablonda yalnız 199 ile koşuldu. Üretim ekranları `zincir_3369_g_s3` şablonunda 196 + 199 ile koşuldu.
+dönüş ölçümü önce bu şablonda yalnız 199 ile koşuldu. Üretim ekranları `zincir_3369_g_s3` şablonunda renk + 196 + 199 ile koşuldu.
+**10 Aralık tamamlaması:** renk ekranı ve geri dönüş ölçümü de `zincir_3369_g_s3` şablonunda **renk tablosu + 196 + 199 birlikte
+kuruluyken** koşuldu. Ayrıntı aşağıda "Renk ve geri dönüş, üç SQL birlikte kuruluyken".
+
+## Renk ve geri dönüş, üç SQL birlikte kuruluyken (10 Aralık)
+
+Şablon `zincir_3369_g_s3`. Kurulum sırası: `urun-renk-gorselleri.sql` → `196-is-verme-iptal-uygula.sql` → `199-uretim-silme-koruma-uygula.sql`.
+Hepsi `ON_ERROR_STOP=1` ile kuruldu, hata yok. 199'un yeniden kurulumundaki `NOTICE … does not exist, skipping` satırları
+`drop trigger if exists` bildirimidir, hata değildir. Paketler: 435 = `test/test.html` (bu dal), 436 = 436 ağacının `test/test.html`'i.
+Bunlar test paketleri; yayın HTML'leri kütüphaneleri esm.sh'tan aldığı için kum havuzunda açılmıyor.
+
+| Ölçüm | Sonuç | Çıktı |
+|---|---|---|
+| Renk açı ekranı A–D, 1. tam koşu | 45 / **1** (D1) | `ekran-renk-aci-196-199-kurulu-1.txt` |
+| Yalnız D aşaması, iki tekrar | 12 / 0, 12 / 0 | `ekran-renk-aci-196-199-kurulu-D-tekrar-1.txt`, `…-2.txt` |
+| Renk açı ekranı A–D, 2. tam koşu | **46 / 0** | `ekran-renk-aci-196-199-kurulu-2.txt` |
+| Geri dönüş (435 belirsiz istekler → 436 → yerel 435), ölçüt düzeltmesinden önce | 9 / 2 (ölçüm hatası) | `ekran-geri-donus-belirsiz-196-199-olcut-oncesi.txt` |
+| Geri dönüş, ölçüt düzeltmesinden sonra | **11 / 0** | `ekran-geri-donus-belirsiz-196-199.txt` |
+| Geri dönüş, varsayılan şablon (`atolye_ekran`, renk + 199): ölçüt düzeltmesi eski şablonu bozmadı | 11 / 0 | (dosyaya yazılmadı; komut aşağıda) |
+| 436 üretim silme (zaten renk + 196 + 199 ile koşulmuştu) | 9 / 0 | `ekran-436-uretim-silme.txt` |
+
+**D1 (1. tam koşu): test okuma yarışı, beklenti değiştirilmedi.**
+- Gözlenen: geciken POST sunucuda 201 ile tamamlandı, sunucuda TEK kayıt var. Kare ekranda göründü, bekleyen kart kalktı. Ama ekranda
+  hâlâ eski "Sonuç belirsiz" iletisi vardı ve "geciken gönderim kaydedilmiş" bilgisi yoktu.
+- Neden (kod, `src/116-renk-aci-gorsel.jsx`):
+  - `renkAciBelirsizCoz` kareyi belleğe ekler ve duyuruyu aynı anda yazar. Böylece "kare var, bekleyen yok" ilk çizimde oluşur.
+  - İleti ise pencerenin `useEffect`'inde (satır 394, `setHata("")` + `setBilgi(…)`) bir SONRAKİ çizimde değişir.
+  - Test "kare var, bekleyen yok" koşulu doğar doğmaz okur. İki çizimin arasına düşerse eski iletiyi görür. Gözlenen değerler tam bu ara durum.
+- Kullanıcıya etkisi: en fazla bir karelik eski ileti. Veri ve sunucu tarafı doğruydu (201, tek kayıt).
+- Kanıt: D aşaması tek başına iki kez ve tam koşu ikinci kez temiz.
+- Önceki "yalnız 199 kurulu" koşusunda bu adım geçmişti. Yarış SQL kurulumuna bağlı değil.
+
+**Geri dönüş betiğinde ölçüt düzeltmesi (beklenti değişmedi; `ekran-geri-donus-belirsiz.js`).**
+- Bu şablonda renklerin kodu var. Kartta renk satırı `Siyah0011` olarak okunuyor: ad ve kod yan yana iki öğe, arada metin boşluğu yok.
+- Eski ölçüt satırın tam olarak "Siyah" olmasını istiyordu. 436 kartı doğru açıkken "renk satırı yok" dedi. Ekran görüntüsünde renk
+  satırı görünür, açı düğmesi yok.
+- Aynı nedenle "bölüm açık mı" denetimi, ikinci açılışta açık bölümü kapalı sanıp başlığa dokunuyor ve bölümü kapatıyordu.
+- İkisi de "Siyah, ardından isteğe bağlı renk kodu" ölçütüne bağlandı. Betiğe isteğe bağlı `EK_SQL` eklendi: renk tablosundan sonra,
+  199'dan önce kurulur. Boşsa eski davranış.
+
+**Sonuç: üç SQL birlikte kuruluyken renk ve geri dönüş davranışı, yalnız 199 kuruluykenkiyle AYNI.**
+- 435'te belirsiz ekleme/silme doğru iletiyi gösteriyor. Bekleyen yazma defterinde bu tablo yok, ama sunucuda iki istek hâlâ bekliyor.
+- 436 açıldığında istekler hâlâ bekliyor. Kilitler bırakılınca ikisi 436 açıkken sunucuda tamamlanıyor: ekleme 201; silme 2xx, silinen arşivde 1.
+- 436 açı arayüzü göstermiyor ve bildirim yapmıyor.
+- Yerel 435 karşılaştırmasında sunucunun son hâli doğru görünüyor.
+
+Komutlar (önce `service postgresql start`; iki tarayıcı koşusu aynı anda yok):
+```
+EKRAN_DB=zincir_3369_g_s3 EK_SQL="stok-v2/guvenlik/196-is-verme-iptal-uygula.sql:stok-v2/guvenlik/199-uretim-silme-koruma-uygula.sql" \
+  NODE_PATH=… PW_CHROMIUM=… KOPRU_PG=… node test/ekran/ekran-renk-aci.js
+EKRAN_DB=zincir_3369_g_s3 EK_SQL="stok-v2/guvenlik/196-is-verme-iptal-uygula.sql" HTML_436=<436 ağacı>/test/test.html \
+  NODE_PATH=… PW_CHROMIUM=… KOPRU_PG=… node test/inceleme/birlesik-435/ekran-geri-donus-belirsiz.js
+```
 
 ## 436 yayın paketi, iki SQL de kuruluyken (`ekran-436-uretim-silme.txt`, `ekran-geri-donus-belirsiz.txt`)
 

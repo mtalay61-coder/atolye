@@ -1,0 +1,38 @@
+NOTICE:  trigger "uis_iptal_atama_koru" for relation "public.uretim_atamalari" does not exist, skipping
+NOTICE:  trigger "uretim_iptal_isaret" for relation "public.stk_fis" does not exist, skipping
+NOTICE:  trigger "uretim_iptal_isaret" for relation "public.stk_hareket" does not exist, skipping
+NOTICE:  trigger "uretim_iptal_isaret" for relation "public.car_hareket" does not exist, skipping
+NOTICE:  trigger "a_uretim_hareketli_silme_koru" for relation "public.uretim" does not exist, skipping
+NOTICE:  trigger "uis_iptal_atama_koru" for relation "public.uretim_atamalari" does not exist, skipping
+NOTICE:  trigger "uretim_iptal_isaret" for relation "public.stk_fis" does not exist, skipping
+NOTICE:  trigger "uretim_iptal_isaret" for relation "public.stk_hareket" does not exist, skipping
+NOTICE:  trigger "uretim_iptal_isaret" for relation "public.car_hareket" does not exist, skipping
+NOTICE:  trigger "a_uretim_hareketli_silme_koru" for relation "public.uretim" does not exist, skipping
+NOTICE:  trigger "uis_iptal_atama_koru" for relation "public.uretim_atamalari" does not exist, skipping
+NOTICE:  trigger "uretim_iptal_isaret" for relation "public.stk_fis" does not exist, skipping
+NOTICE:  trigger "uretim_iptal_isaret" for relation "public.stk_hareket" does not exist, skipping
+NOTICE:  trigger "uretim_iptal_isaret" for relation "public.car_hareket" does not exist, skipping
+NOTICE:  trigger "a_uretim_hareketli_silme_koru" for relation "public.uretim" does not exist, skipping
+NOTICE:  trigger "uis_iptal_atama_koru" for relation "public.uretim_atamalari" does not exist, skipping
+NOTICE:  trigger "uretim_iptal_isaret" for relation "public.stk_fis" does not exist, skipping
+NOTICE:  trigger "uretim_iptal_isaret" for relation "public.stk_hareket" does not exist, skipping
+NOTICE:  trigger "uretim_iptal_isaret" for relation "public.car_hareket" does not exist, skipping
+NOTICE:  trigger "a_uretim_hareketli_silme_koru" for relation "public.uretim" does not exist, skipping
+
+── D · ilk yazma sunucuda bekler · ERP test
+  ✓ [D1 ilk POST sunucuda kilitte bekliyor, okuma önce döndü → 'şu an görünmüyor — sonuç belirsiz', kaydedilmedi / ulaşmadı DENMEZ] {"belirsiz":true,"kesin":false,"bekleyen":["Arkadan:denetleniyor"],"ekranda":false,"sunucu":0,"sunucudaBekleyenIstek":1}
+  ✓ [D1 kilit bırakıldı → geciken POST tamamlandı (201), ekran kendiliğinden düzeldi, tek kayıt] {"sunucuYaniti":201,"goründu":true,"bekleyen":[],"bilgi":true,"hata":"","sunucu":1}
+  ✓ [D2 takip bitti, hâlâ belirsiz → kart 'hâlâ görünmüyor — sonuç belirsiz', kaydedilmedi DENMEZ] {"durum":true,"kesin":false,"sunucu":0}
+  ✓ [D2 'Yeniden gönder' de sunucuda aynı kilidi bekliyor (iki istek, sıfır satır)] {"sunucudaBekleyenIstek":2,"mesgul":true,"sunucu":0}
+  ✓ [D2 kilit bırakıldı → ilk istek 201, yeniden gönderim 23505 (aynı kimlik) → kaydedildi (doğrulandı), TEK kayıt] {"ilk":201,"sunucudaBitenPostlar":["201","409 23505"],"bilgi":true,"hata":"","ekranda":true,"bekleyen":[],"sunucu":1}
+  ✓ [D3 ilk DELETE sunucuda satır kilidinde bekliyor, okuma önce döndü → 'şu an görünüyor — sonuç belirsiz', duruyor / silinmedi DENMEZ] {"belirsiz":true,"kesin":false,"isaret":["Yandan"],"ekranda":true,"sunucu":1,"sunucudaBekleyenIstek":1}
+  ✓ [D3 kilit bırakıldı → geciken DELETE tamamlandı (200), kare kendiliğinden kalktı, arşivde bir kez] {"sunucuYaniti":200,"kalkti":true,"isaret":[],"bilgi":true,"sunucu":0,"arsiv":1}
+  ✓ [D4 bekleyen açının adıyla ikinci ekleme istemcide durur ('Yeniden gönder' önerilir)] true
+    D4 atlatma yanıtı: 409 {"code":"23505","message":"duplicate key value violates unique constraint \"urg_tek_aci\""}
+  ✓ [D4 istemci atlatılıp yeni kimlikle gönderilse de sunucu tekil indeksle reddeder; ilk (bekleyen) kayıt tamamlanır, tek satır] {"sunucudaBekleyenIstek":2,"ilk":201,"atlatma":[409,"23505",true],"sunucu":1,"atlatmaSatiri":0,"ekranda":true}
+  ✓ [D5 silme takibi bitti → kart 'hâlâ görünüyor', sunucuda duruyor (silme bekliyor)] {"durum":true,"sunucu":1}
+  ✓ [D5 ikinci silme de bekledi; ilk silme 200, ikincisi 0 satır → 'artık yok', kare kalktı, arşivde bir kez] {"sunucudaBekleyenIstek":2,"ilk":200,"bilgi":true,"hata":"","ekranda":false,"sunucu":0,"arsiv":1}
+  ✓ [D6 her açıdan en fazla bir satır; bekleyen yazma defterinde bu tablo yok] {"cift":0,"sunucu":["Önden","Üstten","Alttan"],"defter":false}
+    bekleyen yazma yolu: ["POST (ilk) sunucuya ulaştı, kilitte bekliyor; yanıt cihaza düştü","POST yeniden deneme düştü","POST yeniden deneme düştü","POST yeniden deneme düştü","POST (ilk) sunucuda tamamlandı 201","POST (ilk) sunucuya ulaştı, kilitte bekliyor; yanıt cihaza düştü","POST yeniden deneme düştü","POST yeniden deneme düştü","POST yeniden deneme düştü","POST (ilk) sunucuda tamamlandı 201","DELETE (ilk) sunucuya ulaştı, kilitte bekliyor; yanıt cihaza düştü","DELETE yeniden deneme düştü","DELETE yeniden deneme düştü","DELETE yeniden deneme düştü","DELETE (ilk) sunucuda tamamlandı 200","POST (ilk) sunucuya ulaştı, kilitte bekliyor; yanıt cihaza düştü","POST yeniden deneme düştü","POST yeniden deneme düştü","POST yeniden deneme düştü","POST (ilk) sunucuda tamamlandı 201","DELETE (ilk) sunucuya ulaştı, kilitte bekliyor; yanıt cihaza düştü","DELETE yeniden deneme düştü","DELETE yeniden deneme düştü","DELETE yeniden deneme düştü","DELETE (ilk) sunucuda tamamlandı 200"]
+
+SONUÇ: 12 geçti, 0 kaldı

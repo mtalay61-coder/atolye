@@ -46,9 +46,12 @@ const bekleyenler = async () => (await q(`select
 (async () => {
   pg(["dropdb", "--if-exists", DB]); pg(["createdb", "-T", KAYNAK, DB]);
   // 196 bu şablonda kurulamaz (atolye_ekran eski şema: 196 önkoşulu yok); 199 tek başına kurulur ve açı akışıyla ortak nesnesi yoktur.
-  for (const f of ["urun-renk-gorselleri.sql", "stok-v2/guvenlik/199-uretim-silme-koruma-uygula.sql"])
+  // EK_SQL (":" ile ayrılmış, depo köküne göre; 10 Aralık): 196'nın kurulabildiği şablonda (EKRAN_DB=zincir_3369_g_s3) renk + 196 + 199
+  // BİRLİKTE kuruluyken aynı ölçüm. Renk tablosundan sonra, 199'dan önce kurulur (canlı sıra: 196 canlıda, 199 sonra). Boşsa eskisi gibi.
+  const ekSql = (process.env.EK_SQL || "").split(":").filter(Boolean);
+  for (const f of ["urun-renk-gorselleri.sql", ...ekSql, "stok-v2/guvenlik/199-uretim-silme-koruma-uygula.sql"])
     pg(["psql", "-X", "-q", "-v", "ON_ERROR_STOP=1", "-d", DB], fs.readFileSync(path.join(KOK, f), "utf8"));
-  console.log(`veritabanı ${DB} (şablon ${KAYNAK}) + urun-renk-gorselleri + 199`);
+  console.log(`veritabanı ${DB} (şablon ${KAYNAK}) + urun-renk-gorselleri${ekSql.map((f) => ` + ${path.basename(f)}`).join("")} + 199`);
   { const { kopruKur } = require(path.join(KOK, "test/gercek-pg-kopru.js")); const f = kopruKur({ veritabani: DB });
     await f.sorgu(`insert into public.urunler (id, ad, kategori, birim, olcu_tipi, pasif, surum) values ($1, $2, 'Mamul', 'çift', 'Beden', false, 1) on conflict (id) do nothing`, [URUN, AD]);
     await f.sorgu(`insert into public.stk_varyant (id, urun_id, renk_id, olcu_id, min_stok, aktif) values ('vry-ekr-aci', $1, public.stk_renk_coz(null, 'Siyah'), public.stk_olcu_coz(null, '40'), 0, true) on conflict (id) do nothing`, [URUN]);
@@ -84,13 +87,18 @@ const bekleyenler = async () => (await q(`select
     await S.waitForTimeout(1500);
     // "Renkler ve Bedenler" başlığı aç / kapa düğmesidir: yalnız bölüm KAPALIYKEN (renk satırı görünmüyorken) dokunulur — 436'da açı
     // düğmesi hiç olmadığından ölçüt renk satırının görünmesidir.
-    const acik = async () => (await S.locator("[data-renk-aci-dugme]").count()) > 0 || (await S.getByText("Siyah", { exact: true }).first().isVisible().catch(() => false));
+    // Açık mı ölçütü kartBilgi'deki renk satırı ölçütüyle AYNI (kodlu şablonda "Siyah0011"); tam eşit metin araması orada açık bölümü
+    // kapalı sanıp başlığa dokunuyor ve bölümü KAPATIYORDU (ikinci kart açılışı, bölüm durumu hatırlanıyor).
+    const acik = async () => (await S.locator("[data-renk-aci-dugme]").count()) > 0
+      || (await S.evaluate(() => document.body.innerText.split("\n").some((x) => /^Siyah\s*\d*$/.test(x.trim()))));
     if (!(await acik())) await S.locator('text="Renkler ve Bedenler"').first().click().catch(() => {});
     await S.waitForSelector('[data-renk-aci-dugme="Siyah"]', { timeout: 6000 }).catch(() => {});
     await S.waitForTimeout(800);
   };
+  // Renk satırı ölçütü: "Siyah", ardından isteğe bağlı renk kodu. Kodlu renk tanımı olan şablonda (zincir_3369_g_s3) satır "Siyah0011" okunur (ad ve kod yan yana iki öğe, arada metin boşluğu yok); eski "tam
+  // eşit" ölçütü orada kartı açık görmüyordu (10 Aralık, 196 + 199 + renk koşusu; ekran görüntüsüyle doğrulandı). Beklenti değişmedi.
   const kartBilgi = async () => S.evaluate(() => ({ aciDugmesi: document.querySelectorAll("[data-renk-aci-dugme]").length,
-    renkSatiri: document.body.innerText.split("\n").some((x) => x.trim() === "Siyah"), aciMetni: /açı fotoğraf/i.test(document.body.innerText) }));
+    renkSatiri: document.body.innerText.split("\n").some((x) => /^Siyah\s*\d*$/.test(x.trim())), aciMetni: /açı fotoğraf/i.test(document.body.innerText) }));
   const pencereAc = async () => { await S.locator('[data-renk-aci-dugme="Siyah"]').first().click(); await S.waitForSelector("[data-renk-aci-pencere]", { timeout: 5000 }); await S.waitForTimeout(400); };
   const pencere = async () => S.evaluate(() => { const p = document.querySelector("[data-renk-aci-pencere]"); if (!p) return null;
     const t = (s) => (p.querySelector(s) ? p.querySelector(s).textContent.trim() : "");
