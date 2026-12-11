@@ -1,4 +1,4 @@
-# 220 — Fiş esaslı stok–üretim malzeme modeli (TASARIM TASLAĞI, 8. sürüm, 11 Aralık 2026)
+# 220 — Fiş esaslı stok–üretim malzeme modeli (TASARIM TASLAĞI, 9. sürüm, 11 Aralık 2026)
 
 Durum: **yalnız inceleme ve tasarım.** Kod, SQL kurulumu, veri silme, main'e birleştirme, yayın ve canlı işlem YOK. Kararlar bölüm 10'da;
 kullanıcıyla kesinleşmeden uygulamaya başlanmaz. Kullanıcı ilkesi: "Önceliğimiz eski davranışı korumak değil, doğru ve anlaşılır bir yapı
@@ -146,6 +146,8 @@ tahsise **dönüşür** (ikisi birlikte açık kalmaz).
   `katsayi` (1 a = katsayı × b). `urun_birim` (ürün kartı) — `urun_id`, `birim_id`, `ana_katsayi` (1 birim = katsayı × ana birim), `kaynak`
   (genel kuraldan / ürüne özgü), kullanım alanları (alış, reçete, UST, TÜK, İAD, satış), aktif. Ürüne: `ana_birim_id`, `varsayilan_depo_id`,
   `ondalik` (ana birimde izinli ondalık), `adim` (bölünebilirlik; ör. 0.5 çift). Ayrıntı 3.5.
+- `urun_koli` (YENİ, ürün kartı; bedenli ürün için) — kimlik, `urun_id`, ad, aktif; `urun_koli_dagilim` — `koli_id`, `beden_id`, `adet`.
+  Toplam dağılımdan türetilir. Belge satırı kullanılan `koli_id`'yi ve dağılımın KOPYASINI (alt satırlar) saklar. Ayrıntı 3.5a.
 - `uretim_adim` (YENİ) — üretimin proses adımları kimlikle (sıra, proses tanım kimliği, ara proses tanım kimliği). `uretim_atamalari.adim_id`.
 - `uretim_ihtiyac` (YENİ) — sabit ihtiyaç satırı: `uretim_id`, `adim_id`, `kalem_id`, `varyant_id`, `birim`, `miktar`, `recete_satir_id`.
 - `stk_fis` (var) — yeni tür kodları (3.3); `islem_grubu` (bir kullanıcı işleminin bütün fişleri, = istek kimliği), `uretim_id`, `adim_id`,
@@ -213,6 +215,58 @@ gönderim ilk sonucu döner, ikinci fiş yazılmaz.
 | Yuvarlama / bölünebilirlik | Ürün bazında: ana birimde `ondalik` ve `adim`. Ana miktar bunlara tam oturmuyorsa sunucu REDDEDER ve en yakın iki geçerli değeri gösterir; sessiz yuvarlama yok. Girilen > 0 iken ana miktar 0 olamaz. Ana birim küçük tüketimi taşıyacak incelikte seçilir (ör. yapıştırıcı kg + 3 ondalık = 1 g). |
 | Kayıtlı katsayı ile iade / geri alma | Geri alma iptal işaretidir, yeniden hesap yok. Kaynağı belli bir girişe dönen iade (alıştan tedarikçiye iade, ustadan iade) o kaynak satırın birimiyle girilirse KAYITLI katsayıyı kullanır (kaynak bağıyla bulunur); mal kabulü de alış kaleminin kayıtlı katsayısıyla yolda bağını kapatır. |
 | Fiş türlerine göre | Alış / ALG: alış kaleminin birimi. Reçete: reçete satırının birimi (ihtiyaç ana birime çevrilip saklanır). UST / TÜK / İAD / AKT / TRF / satış: ürünün izinli birimlerinden biri (kullanım alanı izinliyse). |
+
+### 3.5a Satışta birim seçimi ve bedenli koli (kullanıcı kararı S5 = b)
+
+**Kullanıcı kararı:**
+- Satışta farklı birim seçilebilir. Ürünün ana stok birimi varsayılan gelir; yalnız o ürün için tanımlı dönüşümler seçilebilir.
+- Satış miktarı ve birim fiyat seçilen birime göre girilir; stok ana birime çevrilerek düşer.
+- Belgede girilen miktar, birim, dönüşüm katsayısı ve ana birim karşılığı saklanır.
+- İade, ilk satışın kayıtlı katsayısını kullanır.
+- Koli içindeki miktar ürüne göre tanımlanır. Bedenli üründe "1 koli = 12 çift" tek başına yetmez; hangi bedenden kaç çift olduğu da
+  belirtilir. Koli adedi ile beden dağılımı uyuşmazsa işlem kaydedilmez.
+
+**Bugün (koddan, karşılaştırma için).** Tanımlar'da genel `asortiler` listesi var: her asorti `oranlar` = [{beden, oran}] ve bir
+barkod kodu taşır. Sipariş / fiş formunda asorti seçilince bedenlere dağılım doldurulur; asortide olup üründe olmayan beden sessizce
+atlanmaz, "bu üründe yok" diye bildirilir (`077-barkod`, `325-siparis`). Asorti ürüne özgü değildir ve birim değildir; fişe yalnız
+bedenlere dağılmış çift miktarları yazılır, "kaç koli" bilgisi satırda saklanmaz. Ayrıca `092-koliler` fiziksel paket kaydıdır
+(K- kodlu, içindeki çiftlerle) — bu bir birim değildir, aşağıdaki koli biriminden ayrı kalır.
+
+**Yeni model:**
+
+| Konu | Kural |
+|---|---|
+| Ürünün satış birimleri | `urun_birim` satırları (3.5) "satış" kullanım alanıyla işaretlenir. Satış ekranının birim seçicisinde ana birim (varsayılan) + yalnız bu ürünün satışa izinli birimleri görünür. Tanımlı olmayan birim seçilemez; sunucu da reddeder. |
+| Bedensiz ürün | Doğrudan katsayı yeter (ör. 1 düzine = 12 adet, 1 top = 50 m). |
+| Bedenli ürün: koli tanımı | Ürüne özgü `urun_koli` kaydı: kimlik, ad (ör. "Koli A"), beden dağılımı [{beden kimliği, adet}], toplam (= katsayı, dağılımdan türetilir, elle girilmez). Dağılımdaki her beden o ürünün aktif bedeni olmalı; değilse kayıt reddedilir. Bir üründe birden çok koli tanımı olabilir (ör. "Koli A 36–41", "Koli B 39–44"). Renk koli tanımında değil satırda seçilir: aynı dağılım ürünün her rengine uygulanır. |
+| Tanımlar asortisiyle ilişki | Tanımlar asortisi koli tanımını doldurmak için **şablon** olarak seçilebilir; kopyalanır, bağ tutulmaz. Sonradan asorti değişirse ürünün koli tanımı ve geçmiş belgeler değişmez. |
+| Belge satırı | Girilen miktar (2), birim (koli · "Koli A"), katsayı (12), ana miktar (24) + **dağılım alt satırları**: her beden için varyant kimliği (ürün × renk × beden) ve ana birimde miktar (koli adedi × dağılımdaki adet). Stok bu alt satırlardan, varyant bazında düşer. |
+| Uyuşma denetimi (sunucu) | Sunucu dağılımı satırın koli tanımından kendisi hesaplar ve istemcinin gönderdiği alt satırlarla karşılaştırır. (a) Alt satırların toplamı ≠ koli adedi × katsayı, (b) herhangi bir bedenin miktarı ≠ koli adedi × dağılım adedi, (c) dağılımda olmayan beden, (d) koli adedi tam sayı değil → **işlem kaydedilmez**, fark bedenle birlikte gösterilir. Sessiz düzeltme yok. |
+| Stok yetmezliği | Her beden ayrı denetlenir (bugünkü eksi stok kuralı). Bir beden yetmezse bütün satır kaydedilmez; hangi bedenin kaç eksik olduğu gösterilir. Kısmi koli düşümü yok. |
+| Fiyat | Birim fiyat seçilen birim başına (koli fiyatı); tutar = koli adedi × koli fiyatı. Mali tarafta ana birim fiyatı = tutar / ana miktar (3.5 "Fiyat"); bedenler arasında eşit dağılır (koli fiyatı beden ayırmaz). Ücret / fiyat görme izinleri 3.9'daki gibi. |
+| Koli tanımı değişirse | Yalnız gelecekteki belgeleri etkiler. Belgede dağılım ve katsayı kopyalanmış olarak durur; geçmiş yeniden hesaplanmaz (karar B). Kullanılmış koli tanımı silinmez, pasif yapılır. |
+| İade | İlk satış satırına kaynak bağıyla bağlanır; kayıtlı katsayı ve **kayıtlı dağılım** kullanılır, ürün kartının güncel tanımı değil. İade iki biçimde girilebilir: (1) koli olarak — tam koli, kayıtlı dağılımla; (2) ana birimde beden beden — her beden için iade ≤ o satırda o bedenden satılan − önceden iade edilen. İki biçim aynı sınırı paylaşır; fazla iade reddedilir. |
+| Sipariş → sevk → fatura | Satış siparişi kalemi de aynı birim ve koli tanımıyla girilebilir. Sevk ve fatura, sipariş kaleminin kayıtlı katsayısını ve dağılımını taşır; aradaki belgeler yeniden hesaplamaz. Kısmi sevk koli olarak ya da beden beden yapılabilir; aynı miktar iki kez sevk / faturalanamaz (S2 kuralı). |
+| Barkod | Bugünkü asorti barkodu okutulduğunda ürünün koli tanımı bu asortiden kopyalanmışsa o tanım önerilir; eşleşme yoksa okutma koli olarak değil, bugünkü gibi beden dağılımıyla satıra yüklenir ve kullanıcıya bildirilir. |
+
+**Örnek.** Ürün Z, ana birim çift. "Koli A" dağılımı: 38 → 2, 39 → 3, 40 → 3, 41 → 2, 42 → 2 (toplam 12).
+Satış: 2 koli "Koli A", renk Siyah, koli fiyatı 1.800.
+
+| Alt satır (Z · Siyah) | Ana miktar |
+|---|---|
+| 38 | 4 |
+| 39 | 6 |
+| 40 | 6 |
+| 41 | 4 |
+| 42 | 4 |
+| **Toplam** | **24 = 2 × 12** |
+
+- Tutar 3.600; ana birim fiyatı 150 / çift (mali tarafta).
+- 40 numarada stok 5 ise satır kaydedilmez: "40: gereken 6, eldeki 5".
+- İstemci 40 için 5 gönderirse (toplam 23) sunucu reddeder: "dağılım uyuşmuyor, 40: beklenen 6, gelen 5".
+- Sonra ürün kartında "Koli A"nın 40'ı 4 yapılırsa bu satış değişmez; iadede 1 koli girilirse kayıtlı dağılım kullanılır
+  (38 → 2, 39 → 3, 40 → 3, 41 → 2, 42 → 2).
+- Müşteri yalnız 2 çift 40 iade ederse: ana birimde, 40 için sınır 6 − 0 = 6; kabul.
 
 ### 3.6 Stok fişi – mali fiş ayrımı (karar M)
 
@@ -906,6 +960,9 @@ A6b ayrıldı). Canlı sonuç bilinmiyor.
   hazırlayan / onaylayan / zamanlar kayıtlı; onay bekleyen kesin bakiyeye katılmaz, ayrı gösterilir; mal kabulü stoğu hemen yazar (3.6).
 - **S4:** üretim ve teslim ekranlarında birim ücret ve toplam tutar yok, sunucu bu ekranlara göndermez; ücret yalnız hakediş /
   muhasebe ekranlarında görme izni olana; üretim yetkisi ücret görme vermez; ortak cihazda yalnız iş, miktar, malzeme (3.10, 3.9).
+- **S5:** satışta farklı birim; ana birim varsayılan, yalnız ürüne tanımlı dönüşümler; miktar ve birim fiyat seçilen birimle, stok ana
+  birimde düşer; belgede girilen miktar / birim / katsayı / ana miktar; iade ilk satışın kayıtlı katsayısıyla; bedenli üründe koli
+  ürüne göre beden dağılımıyla tanımlı, koli adedi ile dağılım uyuşmazsa işlem kaydedilmez (3.5a).
 - **Fiyat / fatura durumu (S3 düzeltmesi):** fiyat = bekliyor / biliniyor (faturalanmamış miktar için); fatura = bekliyor / kısmi /
   tamamlandı; ayrım satır miktarlarıyla (3.7).
 - **C:** kaynak izi ile maliyet yöntemi ayrı; yöntem = son 3 ay ortalaması, hesap anında (3.8).
@@ -949,13 +1006,14 @@ A6b ayrıldı). Canlı sonuç bilinmiyor.
 | Mali tutar okuma | Ayrı tablolar + RLS; yetkisiz açılış indirmez. | M3. |
 | Muhasebe reddi | Talep "reddedildi" kalır, stok fişi geçerli; stok ekranında "mali kaydı reddedildi". Fiziksel fark varsa ileri fiş. | M2: fiziksel stok onaya bağlı değil. |
 | Ambalaj malzemesi | Ürün kartında "stok izlenir" işaretli her malzeme bu modelle izlenir; ayrı kural yok. | Örnekte kutu da öyle. |
+| Koli dağılımının kaynağı | Satırdaki dağılım ürünün koli tanımından gelir; satış ekranında elle değiştirilemez. Farklı dağılım gerekiyorsa ürüne ikinci koli tanımı eklenir ya da satır beden beden (ana birimde) girilir. | Sunucu dağılımı tanımdan kendisi hesaplayıp karşılaştırabilsin; elle değişen "koli" hem uyuşma denetimini hem iade sınırını belirsizleştirirdi. |
+| Koli birimi ↔ fiziksel koli kaydı (092) | Ayrı kavramlar; ilk sürümde birbirine bağlanmaz. | Birim bir sayma yoludur, fiziksel koli ise paketlenmiş maldır; bağlamak kapsamı büyütür, kimse istemedi. |
 | Depo bazında yetki | İlk sürümde yok (yetki fiş türü bazında). | İş değişmedikçe karmaşıklık. Gerekirse eklenebilir. |
 
 ### 10.3 Senden beklenen kararlar (işi değiştiren, henüz cevaplanmamış)
 
 | # | Soru | Seçenekler | Önerim |
 |---|---|---|---|
-| S5 | Satışta stok biriminden farklı birim (koli, düzine) gerekiyor mu? | (a) hayır, (b) evet | Evetse satış ekranı birim seçici alır. |
 | S7 | Fason dışındaki parça başı personel (bölüme bağlı olmayan) de dönem hakedişine geçsin mi, yoksa bugünkü gibi teslimde cariye mi? | (a) bugünkü gibi, (b) fasonla aynı hakediş | (b): tek kural, aynı çift hesap koruması; ama iş akışınızı değiştirir. |
 | S8 | Hakediş kesintileri sabit bir neden listesinden mi seçilsin? | (a) Tanımlar'da liste + açıklama, (b) serbest metin | (a): raporlanabilir. Yalnız kesinti kültürünüze göre. |
 | S6 | Geçiş: deneme kayıtları arşive alınıp dört depoda fiziksel sayımla açılış yapılsın mı? | (a) evet, (b) önce 217 sonucuna bakalım | (b), sonra (a). 217 canlıda henüz çalışmadı. |
