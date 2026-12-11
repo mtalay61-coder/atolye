@@ -245,3 +245,5 @@ Kullanıcı: "Yalnız SAT-1020 / üretim 10009'daki Kesim tesliminin 'Teslimi ge
 - Sonraki 216 (kullanıcı, açıklamasız): atama sayısı 0; diğer bütün bölümler A sonrası ile birebir aynı. B'nin beklenen son durumu oluştu.
   Önceki ölçümde atamanın neden durduğu (ölçüm işlemden önce mi alındı / iptal ikinci basışla mı oldu / ileti) BİLİNMİYOR — kullanıcıdan
   açıklama bekleniyor; açıklama gelmeden sıra kanıtlanmış sayılmaz. C / D uygulanmadı.
+- Kullanıcı açıklaması: "atama 1" gösteren ölçüm İŞLEMDEN ÖNCE alınmıştı (ölçüm sırası hatası). B tek basışta, beklenen gibi uygulandı:
+  atama 0, başka hiçbir bölüm değişmedi. B KAPANDI. C / D uygulanmadı, ayrı onay bekliyor.
