@@ -38,15 +38,22 @@ Bir cihaz 485'e geçip henüz günlüğe yazmadıysa son sürümü eski görün�
 | Cihaz (ilk 8) | Tarif | Son sürüm (günlük) | Son görülme | Kayıt | 211 izleri (inceleme / bekliyor / belirsiz / bırakıldı) | Kayıt Durumu (ekran) | Karar | Karar tarihi |
 |---|---|---|---|---|---|---|---|---|
 | cihaz-8p | Chrome · bilgisayar | 1.744.467 | 2026-12-11 09:38 | 1032 | 0 / 0 / 0 / 3 | — | KARAR BEKLİYOR | |
-| cihaz-xh | Chrome · telefon | 1.744.485 | 2026-12-11 13:29 | 491 | 0 / 0 / 0 / 3 | — | KARAR BEKLİYOR | |
-| cihaz-a7 | Chrome · bilgisayar | 1.744.467 | 2026-12-10 14:42 | 679 | 0 / 0 / 0 / 0 | — | KARAR BEKLİYOR | |
-| cihaz-33 | Safari · telefon | 1.744.118 | 2026-12-04 09:43 | 5 | 0 / 0 / 0 / 0 | — | KARAR BEKLİYOR | |
-| cihaz-dr | Edge · bilgisayar | 1.744.110 | 2026-12-02 22:22 | 97 | 0 / 0 / 0 / 0 | — | KARAR BEKLİYOR | |
+| cihaz-xh | Chrome · telefon | 1.744.485 | 2026-12-11 15:16 (2. okuma) | 492 | 0 / 0 / 0 / 3 | boş (kullanıcı ekranı, 1.744.485) | **KULLANILIYOR** | 2026-12-11 |
+| cihaz-a7 | Chrome · bilgisayar | 1.744.467 | 2026-12-10 14:42 | 679 | 0 / 0 / 0 / 0 | bakılmadı | **DEVRE DIŞI** (birkaç gün girilmeyecek) | 2026-12-11 |
+| cihaz-33 | Safari · telefon | 1.744.118 | 2026-12-04 09:43 | 5 | 0 / 0 / 0 / 0 | bakılmadı | **DEVRE DIŞI** (birkaç gün girilmeyecek) | 2026-12-11 |
+| cihaz-dr | Edge · bilgisayar | 1.744.110 | 2026-12-02 22:22 | 97 | 0 / 0 / 0 / 0 | bakılmadı | **DEVRE DIŞI** (birkaç gün girilmeyecek) | 2026-12-11 |
 | (kimliksiz) | — | — | — | 16 | — | — | BİLGİ (cihaz kimliği olmayan günlük kaydı) | |
 
 "bırakıldı" = son 30 günde o cihazda Yönetici'nin onaylayarak bıraktığı inceleme / bekleyen kaydı (bilinçli; kayıp değil). Bu okumada
 hiçbir cihazda inceleme, bekliyor ya da belirsiz izi yok. Kullanıcı 11 Aralık'ta bir cihazın ekranında 1.744.485 ve boş şerit gösterdi;
 hangi satır olduğu henüz eşlenmedi.
+
+**Kullanıcı kararı (11 Aralık, 2. okumadan sonra):** "chrome telefon giriş yaptı, devre dışı onlar girmezler bi kaç gün" —
+cihaz-xh = az önce giriş yapan Chrome telefon (2. okumadaki tek yeni kayıt, 15:16). cihaz-a7, cihaz-33, cihaz-dr DEVRE DIŞI: birkaç gün
+kullanılmayacaklar. Bu, kalıcı kapatma değil, "kapı adımında beklenmez" kararıdır. Bu cihazların Kayıt Durumu'na bakılmadı; 211'de üçünde de
+inceleme / bekliyor / belirsiz izi 0 (iz 0 ≠ bekleyen yok). Tarayıcı verileri TEMİZLENMEZ. Döndüklerinde: uygulama açılışta `surum.json`'u
+okuyup 485'e geçer; cihazda bekleyen kayıt varsa kapı reddi (AT001) güncellemeden sonra kendiliğinden yeniden gönderilir; o ilk açılışta
+Kayıt Durumu kontrol edilir ve sonucu buraya yazılır. cihaz-8p (Chrome · bilgisayar) için karar henüz verilmedi.
 
 Not: cihaz kimliği "cihaz-" önekiyle başladığı için ilk 8 hane yalnız 2 ayırt edici karakter taşıyor; bu okumada 5 cihaz ayrışıyor.
 
