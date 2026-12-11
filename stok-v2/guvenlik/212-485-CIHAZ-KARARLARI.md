@@ -234,3 +234,11 @@ Kullanıcı: "Yalnız SAT-1020 / üretim 10009'daki Kesim tesliminin 'Teslimi ge
   - Takviye yuvarlaması: rezervasyon 0.445 tutuyordu, iz 0.4448; geri almada 0.000'a indi (kalıntı yok).
 - Bu, canlı geri almanın (210 iz tersine) ilk ölçümüdür. 210 kapanışındaki "sınanmadı" maddesi kullanıcı kararı olmadan değiştirilmedi.
 - Durum: B / C / D uygulanmadı, her biri ayrı onay bekliyor.
+
+### Deneme kapanışı — B: DURDU (11 Aralık 2026, kullanıcı onayı yalnız B için)
+
+- Başlangıç: A sonrası 216 (arada başka işlem yok — kullanıcı).
+- B sonrası 216: atama sayısı 1 (atama-mxjds438-gj1o, verildi evet, teslim alındı hayır) — BEKLENEN 0. Diğer bütün bölümler A sonrası ile
+  birebir aynı (fiş, iz, rezervasyon, stok, cari, sipariş, bağ değişmedi).
+- 196 `is_verme_iptal` başarıda atama satırını siler; satır duruyor → iptal sunucuda gerçekleşmedi (reddedildi, ulaşmadı ya da uygulanmadı).
+  Veri bozulması yok. Kural gereği DURULDU: tekrar denenmedi, C / D'ye geçilmedi. Ekran iletisi bekleniyor.
