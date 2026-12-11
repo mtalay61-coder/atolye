@@ -77,3 +77,5 @@ bu onaya dahil değil." Dosya `213-kapi-485-uygula.sql` (sha256 `50d2844320cbc6e
   o cihazlar dönüp 485'e geçince düşer). DUR satırı yok.
 
 210 ve 208 KURULMADI; her biri ayrı onay. İkisi birlikte gerekli (208 kurulmadıkça teslim–silme kilitlenme riski kapanmış sayılmaz).
+
+**Kapı sonrası canlı deneme (kullanıcı):** 485'teki cihazdan sipariş girildi — "sorun yok" (hata yok). Kapı 485 istemcisini engellemedi.
