@@ -1,4 +1,4 @@
-# 220 — Fiş esaslı stok–üretim malzeme modeli (TASARIM TASLAĞI, 5. sürüm, 11 Aralık 2026)
+# 220 — Fiş esaslı stok–üretim malzeme modeli (TASARIM TASLAĞI, 6. sürüm, 11 Aralık 2026)
 
 Durum: **yalnız inceleme ve tasarım.** Kod, SQL kurulumu, veri silme, main'e birleştirme, yayın ve canlı işlem YOK. Kararlar bölüm 10'da;
 kullanıcıyla kesinleşmeden uygulamaya başlanmaz. Kullanıcı ilkesi: "Önceliğimiz eski davranışı korumak değil, doğru ve anlaşılır bir yapı
@@ -242,9 +242,21 @@ gönderim ilk sonucu döner, ikinci fiş yazılmaz.
 listelenecekler, tahminle yazılmadı.
 
 **Birlikte kesinleşme ve muhasebe onayı**
-- Her mali fiş türü için Tanımlar'da ayar: "muhasebe onayı gerekir" (evet / hayır; S1).
-- Onay gerekmiyorsa: stok fişi ve mali fiş aynı sunucu işleminde kesinleşir. Biri yazılamazsa ikisi de yazılmaz.
-- Onay gerekiyorsa: aynı sunucu işleminde stok fişi kesinleşir ve mali taraf **bekleyen talep** olarak yazılır (`mal_fis.durum = 'bekliyor'`;
+- **Kullanıcı kararı S1:** işçilik hakedişi ve alış faturası cariye **yalnız "muhasebe onayı" izniyle** kesin yazılır.
+  - Bu izne sahip kişi kendi hazırladığı belgeyi tek adımda kesinleştirebilir.
+  - İzni olmayanın hazırladığı belge (hakediş taslağı, mal kabulden doğan "fatura bekliyor" kaydı, izinsiz kişinin girdiği alış faturası)
+    onaya düşer.
+  - Diğer mali türlere (satış faturası, tahsilat / ödeme, virman) onay şartı eklenmedi; bugünkü yetki kurallarıyla çalışır.
+- **İz:** her mali belgede hazırlayan kullanıcı kimliği ve zamanı; onaylayan (ya da reddeden) kullanıcı kimliği, zamanı ve red nedeni
+  sunucuda yazılır. Tek adımda kesinleşmede ikisi aynı kişi ve aynı işlemdir; bu da kayıtta görünür.
+- **Onay bekleyen belge kesin cari bakiyesine KATILMAZ.**
+  - Cari kartında, cari listesinde ve raporlarda bakiye yalnız kesin kayıtlardandır.
+  - Onay bekleyenler ayrı bir "Onay bekleyen" satırı ve toplamında, belge belge gösterilir (görme izniyle).
+  - Yaşlandırma, nakit akışı ve ekstre kesin bakiyeyi kullanır.
+- **Stok onayı beklemez.** Mal kabulü stok hareketini hemen ve kesin olarak oluşturur (depo +, yolda → tahsis dönüşümü). Mali onay yalnız
+  cariyi bekletir. Hakediş taslağı da stokla ilgili değildir.
+- Onay gerekmeyen türde: stok fişi ve mali fiş aynı sunucu işleminde kesinleşir. Biri yazılamazsa ikisi de yazılmaz.
+- Onay gereken türde: aynı sunucu işleminde stok fişi kesinleşir ve mali taraf **bekleyen talep** olarak yazılır (`mal_fis.durum = 'bekliyor'`;
   `car_hareket` YOK). Muhasebe onaylayınca talep kesin mali fişe döner ve cari satırları o işlemde yazılır. Reddedilirse talep "reddedildi"
   kalır, stok fişi geçerli kalır ve stok ekranında "mali kaydı reddedildi — muhasebe ile çözülmeli" görünür. Sessiz yeniden deneme yok.
 - İşçilik: teslim cariye hiçbir şey yazmaz (F1). Teslim satırı ücreti sunucu kayıtlı ücretten dondurur (3.10). Teslim alan kişi ücreti
@@ -322,13 +334,14 @@ Bugünkü kurallar koddan okundu (dosya / sürüm parantez içinde). "Korunur" y
 
 Yeni bağ kuralları:
 - Bağ satır düzeyinde ve kimlikle: `mal_fis_satir.stok_satir_id`.
-- Bir stok satırının tutarı en çok bir **kesin** alış / satış mali satırına bağlanır. Böylece aynı mal iki kez faturalanamaz.
+- **Aynı miktar iki kez faturalanamaz.** Bir stok satırı birden çok fatura satırına bölünebilir (100 çiftlik irsaliye satırının 60'ı bir
+  faturaya, 40'ı başka bir faturaya). Σ faturalanan miktar (kesin + onay bekleyen) ≤ stok satırının miktarıdır. Sunucu, satırı
+  kilitleyerek denetler.
 - **İrsaliyeli sevk, sonra fatura (kullanıcı kararı S2).** Satış sevkiyatı (irsaliye) mali fiş olmadan kesinleşebilir: stok hemen düşer,
   satırlar "faturalanmayı bekliyor" olarak görünür. Fatura sonra düzenlenir. **Birden çok irsaliyenin satırları tek faturada
   birleşebilir**: fatura satırları farklı irsaliyelerin stok satırlarına bağlanır. Faturalanmış / bekleyen miktar irsaliye satırında
-  görünür; aynı satır iki faturaya giremez (hakedişteki kilit kuralının aynısı). Alışta da birden çok mal kabulünün tek alış
+  görünür; aynı miktar iki kez faturalanamaz (hakedişteki kilit kuralının aynısı). Alışta da birden çok mal kabulünün tek alış
   faturasıyla eşleşmesi teknik olarak aynı yapıdır; alışta faturasız kabul S3 ile karara bağlanır.
-- Kısmi faturalama: bir stok satırı birden çok mali satıra bölünebilir; mali miktarların toplamı stok miktarını aşamaz.
 - Faturası gelmemiş mal kabulü "fatura bekliyor" olarak görünür (3.8: tahmini maliyet).
 
 ### 3.8 Kaynak izi ve maliyet yöntemi — iki ayrı bilgi (M1, C)
@@ -834,7 +847,10 @@ A6b ayrıldı). Canlı sonuç bilinmiyor.
 - **D:** çoklu depo + transfer ilk sürümde (3.4).
 - **B:** birim dönüşümü ilk sürümde (3.5).
 - **F, F1:** fason sevk / iade / iş teslim irsaliyesi + dönem hakedişi; teslimde cari tahakkuk yok (3.10).
-- **S2:** irsaliyeli sevk, fatura sonra; birden çok irsaliye tek faturada (3.7).
+- **S2:** irsaliyeli sevk, fatura sonra; birden çok irsaliye tek faturada; bir satır kısmi faturalanabilir, aynı miktar iki kez
+  faturalanamaz (3.7).
+- **S1:** işçilik hakedişi ve alış faturası yalnız muhasebe onayı izniyle kesin; izinli kişi kendi belgesini tek adımda kesinleştirir;
+  hazırlayan / onaylayan / zamanlar kayıtlı; onay bekleyen kesin bakiyeye katılmaz, ayrı gösterilir; mal kabulü stoğu hemen yazar (3.6).
 - **C:** kaynak izi ile maliyet yöntemi ayrı; yöntem = son 3 ay ortalaması, hesap anında (3.8).
 - **M, M1–M5:** stok / mali fiş ayrımı, maliyet izi, fiziksel düzeltme ≠ iptal, sunucuda mali koruma ilk sürümde, tek işlem (3.6–3.9, 8).
 - **Kullanıcının daha önce koyduğu ilkeler:**
@@ -882,8 +898,7 @@ A6b ayrıldı). Canlı sonuç bilinmiyor.
 
 | # | Soru | Seçenekler | Önerim |
 |---|---|---|---|
-| S1 | İşçilik hakedişi ve alış faturası cariye kesin yazılmadan önce muhasebe onayından geçsin mi? | (a) hayır: hazırlayan kaydedince kesin, (b) evet: kesinleştirmeyi yalnız "muhasebe onayı" izni olan yapar | (b). Bu iznin sahibi belgeyi kendisi hazırladıysa tek adımda kesinleştirir (ikinci kişi zorunlu değil). İzni olmayanın hazırladığı (hakediş hazırlayan, mal kabulden doğan fatura bekleyen kayıt) onaya düşer. Satış faturası bu soruya dahil değil. |
-| S3 | Mal kabulü faturasız / siparişsiz yapılabilsin mi (fiyatı muhasebe sonra girer)? | (a) evet, "değer bekliyor" ile, (b) yalnız siparişli kabul | (a): depo personeli fiyat görmeden kabul eder; fiziksel stok hemen doğru. |
+| S3 | Faturasız kabul S1 kararıyla netleşti (stok hemen, fatura sonra). Kalan: **alış siparişi olmadan** mal kabulü yapılabilsin mi? | (a) evet: kabul "fiyat / fatura bekliyor" ile, muhasebe faturada eşleştirir; (b) hayır: yalnız alış siparişine bağlı kabul | (a), siparişsiz kabul işaretli ve ayrı listelenir. |
 | S4 | Fason ustaya kendi birim ücreti üretim ekranında görünsün mü? | (a) hiç, (b) yalnız kendi ücreti | (a). Ücret mali yetkide kalsın. |
 | S5 | Satışta stok biriminden farklı birim (koli, düzine) gerekiyor mu? | (a) hayır, (b) evet | Evetse satış ekranı birim seçici alır. |
 | S7 | Fason dışındaki parça başı personel (bölüme bağlı olmayan) de dönem hakedişine geçsin mi, yoksa bugünkü gibi teslimde cariye mi? | (a) bugünkü gibi, (b) fasonla aynı hakediş | (b): tek kural, aynı çift hesap koruması; ama iş akışınızı değiştirir. |
