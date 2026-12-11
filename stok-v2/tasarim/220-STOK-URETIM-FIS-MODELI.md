@@ -1,4 +1,4 @@
-# 220 — Fiş esaslı stok–üretim malzeme modeli (TASARIM TASLAĞI, 6. sürüm, 11 Aralık 2026)
+# 220 — Fiş esaslı stok–üretim malzeme modeli (TASARIM TASLAĞI, 7. sürüm, 11 Aralık 2026)
 
 Durum: **yalnız inceleme ve tasarım.** Kod, SQL kurulumu, veri silme, main'e birleştirme, yayın ve canlı işlem YOK. Kararlar bölüm 10'da;
 kullanıcıyla kesinleşmeden uygulamaya başlanmaz. Kullanıcı ilkesi: "Önceliğimiz eski davranışı korumak değil, doğru ve anlaşılır bir yapı
@@ -232,8 +232,8 @@ gönderim ilk sonucu döner, ikinci fiş yazılmaz.
 |---|---|---|
 | AYR / ÇÖZ / DEV / YOL / UST / AKT / TRF / TÜK / İAD | evet | **hayır** — cariye para yazmaz |
 | Üretim teslimi (Teslim Al) | TÜK (+ fire) ve son adımda mamul girişi; fasoncuda "iş teslim irsaliyesi" adıyla (3.10) | **Teslimde cari kaydı YOK.** Fasoncu: teslim satırı "hakediş bekliyor"; cari borç yalnız dönem hakedişi onayında (3.10). Maaşlı bölüm: cari etkisiz bölüm tahakkuk kaydı (bugünkü kural). Bölüme bağlı olmayan parça başı personel: S7'ye göre. |
-| Mal kabul (irsaliye) | ALG | alış faturası ya da fatura bekleyen kayıt — bağlı, ayrı |
-| Alış faturası (mal kabulsüz) | yok (yolda kalır) | alış fişi; kabulde ALG'ye bağlanır |
+| Mal kabul (irsaliye; siparişli ya da siparişsiz) | ALG | kabul anında **mali belge ve cari borç YOK**; fiyat biliniyorsa yalnız mali tarafta "kabul fiyatı"; fatura sonra eşleştirilir (3.7, S3) |
+| Alış faturası | yok — eşleştirme ikinci stok girişi oluşturmaz; malı henüz gelmemiş fatura satırı alış kalemi gibi yolda bekler | alış mali fişi; satırları kabul satırlarına bağlanır (kısmi olabilir) |
 | Satış sevkiyatı | satış çıkışı | satış faturası / cari borç — bağlı, ayrı |
 | Sayım farkı | sayım fişi | yalnız muhasebe isterse ayrı gelir / gider fişi (bugünkü MNL kalıbı) |
 | Tahsilat / ödeme / virman / ücret | yok | evet |
@@ -342,7 +342,36 @@ Yeni bağ kuralları:
   birleşebilir**: fatura satırları farklı irsaliyelerin stok satırlarına bağlanır. Faturalanmış / bekleyen miktar irsaliye satırında
   görünür; aynı miktar iki kez faturalanamaz (hakedişteki kilit kuralının aynısı). Alışta da birden çok mal kabulünün tek alış
   faturasıyla eşleşmesi teknik olarak aynı yapıdır; alışta faturasız kabul S3 ile karara bağlanır.
-- Faturası gelmemiş mal kabulü "fatura bekliyor" olarak görünür (3.8: tahmini maliyet).
+- Faturası gelmemiş mal kabulü "fatura bekliyor" olarak görünür. Maliyet ortalamasına girmez (3.8).
+
+**Mal kabulü: fiyat durumu ve fatura durumu ayrı (kullanıcı kararı S3)**
+
+Her mal kabul satırının birbirinden bağımsız iki durumu var. "Fiyatı bilinen ama faturası gelmemiş" kabul de olabilir.
+
+| Durum ekseni | Değerler | Kaynağı |
+|---|---|---|
+| **Fiyat** | *Fiyat bekliyor* · *Fiyat bilinen* (alış siparişi kalemi fiyatıyla ya da mali yetkili sonradan girdi) · *Faturalı* (fiyat faturadan) | Mali tarafta, satır kimliğine bağlı "kabul fiyatı" kaydı; yalnız alış fiyatı görme izniyle okunur |
+| **Fatura** | *Fatura bekliyor* · *Kısmi faturalandı* (faturalanan / bekleyen miktarla) · *Faturalandı* | Fatura satırlarının bu kabul satırına bağlı miktarları |
+
+**Siparişsiz mal kabulü (S3):**
+- Zorunlu alanlar: tedarikçi (cari kimliği), hedef depo, ürün / varyant, miktar ve birim. Fiyat zorunlu değil; depo personeli fiyat
+  girmez ve görmez.
+- Stok aynı işlemde hemen artar; yolda bağı yoktur. Cari borç ve mali belge oluşmaz.
+- Belge "Siparişsiz · fatura bekliyor" (fiyat da yoksa ayrıca "fiyat bekliyor") olarak ayrı listede görünür; siparişli kabullerden
+  süzülebilir.
+
+**Faturayla eşleştirme (muhasebe; siparişli ve siparişsiz kabul için aynı):**
+- Alış faturası girilirken fatura satırları bekleyen kabul satırlarına bağlanır: tedarikçi aynı olmalı, ürün / varyant aynı olmalı;
+  birim farklı olabilir, ana birime çevrilir (3.5).
+- **Eşleştirme ikinci stok girişi oluşturmaz.** Yalnız mali fiş satırı ile kabul satırı arasında bağ kurar; stok, bakiye ve kaynak bağı
+  değişmez.
+- **Kısmi eşleştirme olur, aynı kabul miktarı iki kez faturalanamaz:** Σ faturalanan (kesin + onay bekleyen) ≤ kabul miktarı. Sunucu
+  satırı kilitleyerek denetler. 100 kabulün 60'ı A faturasına, 40'ı B faturasına bağlanabilir.
+- Faturadaki fazla miktar (kabul edilenden çok) kabulle eşleşmez: "mal gelmedi" olarak ayrı kalır ve stoğa yazılmaz. Kabul fazlası
+  "fatura bekliyor" kalır. Fark iki tarafta da görünür; sessizce düzeltilmez.
+- Cari borç faturayla ve S1 kuralıyla doğar: yalnız muhasebe onayı izniyle kesin, onay bekleyen kesin bakiyeye katılmaz.
+- Maliyet: kabulün fiyatı biliniyor olsa da ortalamaya yalnız kesin fatura satırları girer (bugünkü kural, alış faturası esas; 3.8).
+  Bilinen fiyat yetkiliye bilgi olarak gösterilir.
 
 ### 3.8 Kaynak izi ve maliyet yöntemi — iki ayrı bilgi (M1, C)
 
@@ -849,6 +878,9 @@ A6b ayrıldı). Canlı sonuç bilinmiyor.
 - **F, F1:** fason sevk / iade / iş teslim irsaliyesi + dönem hakedişi; teslimde cari tahakkuk yok (3.10).
 - **S2:** irsaliyeli sevk, fatura sonra; birden çok irsaliye tek faturada; bir satır kısmi faturalanabilir, aynı miktar iki kez
   faturalanamaz (3.7).
+- **S3:** siparişsiz mal kabulü: tedarikçi / depo / ürün-varyant / miktar / birim zorunlu, fiyat zorunlu değil, stok hemen, cari
+  yok, "Siparişsiz · fatura bekliyor" ayrı liste; faturayla eşleştirme ikinci stok girişi oluşturmaz; kısmi eşleştirme, aynı miktar
+  iki kez faturalanamaz; fiyat durumu ile fatura durumu ayrı (3.7).
 - **S1:** işçilik hakedişi ve alış faturası yalnız muhasebe onayı izniyle kesin; izinli kişi kendi belgesini tek adımda kesinleştirir;
   hazırlayan / onaylayan / zamanlar kayıtlı; onay bekleyen kesin bakiyeye katılmaz, ayrı gösterilir; mal kabulü stoğu hemen yazar (3.6).
 - **C:** kaynak izi ile maliyet yöntemi ayrı; yöntem = son 3 ay ortalaması, hesap anında (3.8).
@@ -898,7 +930,6 @@ A6b ayrıldı). Canlı sonuç bilinmiyor.
 
 | # | Soru | Seçenekler | Önerim |
 |---|---|---|---|
-| S3 | Faturasız kabul S1 kararıyla netleşti (stok hemen, fatura sonra). Kalan: **alış siparişi olmadan** mal kabulü yapılabilsin mi? | (a) evet: kabul "fiyat / fatura bekliyor" ile, muhasebe faturada eşleştirir; (b) hayır: yalnız alış siparişine bağlı kabul | (a), siparişsiz kabul işaretli ve ayrı listelenir. |
 | S4 | Fason ustaya kendi birim ücreti üretim ekranında görünsün mü? | (a) hiç, (b) yalnız kendi ücreti | (a). Ücret mali yetkide kalsın. |
 | S5 | Satışta stok biriminden farklı birim (koli, düzine) gerekiyor mu? | (a) hayır, (b) evet | Evetse satış ekranı birim seçici alır. |
 | S7 | Fason dışındaki parça başı personel (bölüme bağlı olmayan) de dönem hakedişine geçsin mi, yoksa bugünkü gibi teslimde cariye mi? | (a) bugünkü gibi, (b) fasonla aynı hakediş | (b): tek kural, aynı çift hesap koruması; ama iş akışınızı değiştirir. |
