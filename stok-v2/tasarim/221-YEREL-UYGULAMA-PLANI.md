@@ -1,4 +1,12 @@
-# 221 — Yeni stok modelinin YEREL aşamalı uygulama planı (2. sürüm, 11 Aralık 2026)
+# 221 — Yeni stok modelinin YEREL aşamalı uygulama planı (3. sürüm, 12 Aralık 2026)
+
+3. sürüm (kullanıcı, 12 Aralık): "A1 temelini, rapordaki sınırlarla kabul ediyoruz." A1-E başlar — önce ekran kapsamı ve kullanıcı akışı
+(`222-A1E-EKRAN-KAPSAMI.md`). Kayda geçen dört karar: (1) S-3'ün tam mali bütünlüğü **A4'ün zorunlu kabul ölçütü** (A4-S3); A1'de
+"tamamlandı" gösterilmez. (2) Eski rezervasyonlu alış siparişinin D1'deki iptal engeli **geçiş önkoşulu** (§6, G-1). (3) Üretimdeki
+rezervasyon bağının (`uretim.rezervasyon_siparis_id`) korunması **A2 / A3'ün açık kabul ölçütü** (A2-R, A3-R). (4) A1'deki "yeni tablolar
+oturumlu kullanıcıya okunur" erişim kalıbı ücret ve maliyet tablolarına KENDİLİĞİNDEN uygulanmaz; onların okuma yetkisi A4'te ayrıca
+sınırlandırılır (A4-O). Yerel dönem açma işlevi hiçbir kullanıcı ekranına konmaz.
+
 
 2. sürüm (kullanıcı, A0 + A1 başlamadan dört netlik): istek kimliği aynı içerik → önceki sonuç / farklı içerik → ret (F-2); anahtar
 kapalıyken yeni yol, açıkken eski yol yazamaz, ikisinin birlikte yazdığı ara durum yok (Ö-1, Ö-2, Ö-2a); değişmezlik denetimi yalnız
@@ -40,7 +48,7 @@ Teknik kararlar (gerekçeli, kullanıcıya sorulmadı — işi değiştirmez):
 |---|---|---|---|
 | **A0** | Yerel taban, sınama iskeleti, "eski satırlar değişmedi" kanıt aracı | — | §9.2 anlık görüntü fikri |
 | **A1** | **Stok temeli:** depo · birim dönüşümü · dönem ayrımı · stok fişi (depo konumlu fiziksel fişler) · bakiye kuralları · kaynak bağı ve geri alma · durdurma anahtarı | A0 | §3.1–3.5, §3.3 (fiziksel depo fişleri), §4 kural 1, 8–10, §5, §9.3, §9.7 |
-| A1-E | A1'in ekranları: Tanımlar > Depolar / Birimler, ürün kartında ana birim + varsayılan depo + izinli birimler, depo depo stok görünümü, GİR / ÇIK / TRF / SAY fiş ekranı | A1 kabul | §3.4 Görünüm, §8 |
+| A1-E | A1'in ekranları: Tanımlar > Depolar / Birimler, ürün kartında ana birim + varsayılan depo + izinli birimler, depo depo stok görünümü, GİR / ÇIK / TRF fiş ekranı, fiş ayrıntısı + geri alma (SAY: 222 §10 açık karar) | A1 kabul | §3.4 Görünüm, §8 |
 | A2 | Ayırma ve yolda: `stk_tahsis`, `stk_yolda_bag`, AYR / ÇÖZ / DEV / YOL, mal kabul ALG (siparişli + siparişsiz S3), tartım (T, S9) | A1 | §3.3, §3.5b, §4 kural 2, 4–7 |
 | A3 | Üretim malzemesi: `uretim_adim`, `uretim_ihtiyac`, UST / TÜK / İAD / AKT, usta bakiyesi, model sürümü (üretim başına) | A2 | §3.3, §4 kural 3, §6 |
 | A4 | Mali ayrım: mali fiş ↔ stok fişi bağı, S1 muhasebe onayı, M3 sunucu koruması, fiyat / fatura durumu, maliyet (3.8), M4 belgeleri | A1 (A2–A3 ile paralel başlayabilir) | §3.6–3.9 |
@@ -193,6 +201,8 @@ grubun başında açık iletiyle reddeder.
 | V-1 | Yeni fişlerin oluşturduğu kayıtlar ayrıca, sınamanın elle yazılmış beklenen değerleriyle doğrulanır: fiş başlığı (tür, dönem, istek), her satır (varyant, depo, konum, girilen miktar / birim / katsayı / ana miktar, işaret), `stk_bakiye`, `stk_kaynak_bag`; beklenmeyen fazla satır da hata. |
 | Y3 | A1 SQL dosyaları: canlı tablolarına veri yazan deyim yok (yalnız CREATE / ALTER ADD COLUMN + yeni tablolara sınama verisi sınama betiğinde); denetleyici betik bunu tarar. |
 
+**A1 durumu (12 Aralık):** temel KABUL EDİLDİ (kullanıcı, rapordaki sınırlarla — `stok-v2/model2/A1-RAPOR.md`, dal `claude/model2-yerel`). S-3 açık: A4-S3'e taşındı, tamamlandı gösterilmez.
+
 **A1 bitti sayılır:** A0-1…3, D-1…6, B-1…8, Ö-1…7 + Ö-2a, F-1…6, K-1…7, S-1…2, Y1…3, V-1 geçti; S-3'ün A4'e kalan kısmı açıkça yazılı;
 başarısız ilk koşular ve düzeltmeleri kayıtta.
 
@@ -200,10 +210,10 @@ başarısız ilk koşular ve düzeltmeleri kayıtta.
 
 | Aşama | Ana kabul ölçütleri |
 |---|---|
-| A1-E | Ekranlar yalnız `stk2_` işlevleri ve ortak görünümleri kullanır (kendi bakiye hesabı yok); depo depo görünüm sunucu görünümüyle aynı sayıyı verir; fiş ekranında birim seçimi yalnız izinli birimler; ret iletileri sunucudan aynen; yeni senaryolar `altin-*` ile; mevcut senaryolar AYNI. |
-| A2 | §4 kural 2, 4–7 her işlemden sonra denetimle; aynı stok iki işe ayrılamaz; ALG bağlı payı aynı fişte yolda → tahsis; siparişsiz kabul cari yazmaz; sapmalı tartım onaysız stok yazmaz (S9); ayrılmış malın başka depodan karşılanmaması. |
-| A3 | §4 kural 3 (usta denkliği) ve kural 7 (eksik); UST yalnız seçilen depodan; İAD yalnız fiilen gelen; model sürümü 1 / 2 karışmaz; bölüm 6'daki eski ↔ yeni ters kilit çiftleri ölçülür. |
-| A4 | Stok satırı cariye yazmaz; kesin cari yalnız kesin mali fişten; bekleyen talep bakiyeye girmez; yetkisiz okuma tutar indirmez (M3, RLS sınaması); S-3 tamamlanır; maliyet hesap anında son 3 ay ortalaması. |
+| A1-E | Ekranlar yalnız `stk2_` işlevleri ve ortak görünümleri kullanır (kendi bakiye hesabı yok); depo depo görünüm sunucu görünümüyle aynı sayıyı verir; fiş ekranında birim seçimi yalnız izinli birimler; ret iletileri sunucudan aynen; yerel dönem açma işlevi hiçbir ekranda yok; yeni senaryolar `altin-*` ile; mevcut senaryolar AYNI. Ayrıntılı kapsam ve ölçütler: `222-A1E-EKRAN-KAPSAMI.md`. |
+| A2 | §4 kural 2, 4–7 her işlemden sonra denetimle; aynı stok iki işe ayrılamaz; ALG bağlı payı aynı fişte yolda → tahsis; siparişsiz kabul cari yazmaz; sapmalı tartım onaysız stok yazmaz (S9); ayrılmış malın başka depodan karşılanmaması. **A2-R (zorunlu):** yeni model açıkken eski yolun üretim rezervasyon bağını (`uretim.rezervasyon_siparis_id`) eklemesi / değiştirmesi / kaldırması reddedilir (A1'de bu bağ korumada DEĞİL — A1-RAPOR §0.2); yeni modelde aynı bilgi tahsis kaydından gelir ve eski bağ ile çift sayılmaz. |
+| A3 | §4 kural 3 (usta denkliği) ve kural 7 (eksik); UST yalnız seçilen depodan; İAD yalnız fiilen gelen; model sürümü 1 / 2 karışmaz; bölüm 6'daki eski ↔ yeni ters kilit çiftleri ölçülür. **A3-R (zorunlu):** üretimin rezervasyon bağı üretim işlemlerinde (İşi Ver, Teslim Al, iptal, silme) korunur: model sürümü 1 üretimde eski bağ değişmeden kalır ya da yalnız eski yolun kendi kuralıyla değişir; model sürümü 2 üretimde bağ yalnız tahsis fişleriyle kurulur / çözülür; iki sürümde de bağı sessizce düşüren yol yok (önce / sonra sınaması). |
+| A4 | Stok satırı cariye yazmaz; kesin cari yalnız kesin mali fişten; bekleyen talep bakiyeye girmez; yetkisiz okuma tutar indirmez (M3, RLS sınaması); maliyet hesap anında son 3 ay ortalaması. **A4-S3 (zorunlu; tamamlanmadan A4 bitti sayılmaz):** stok satırı içeren grubun mali yarısı ayrıca yazılamaz — (a) her mali yazıcı (cari / kasa / banka) stoklu grupta `stk2_mali_grup_kapi`'yı aynı işlemde çağırır, çağırmayan yazma yolu kalmaz (statik tarama + sınama); (b) "bağlı stok satırı zorunlu": mal / ürün taşıyan mali satır, aynı grubun geçerli stok satırına bağlı değilse reddedilir; (c) stok fişi reddedilince ya da geri alınınca grubun mali yarısı yazılmamış / birlikte geri alınmış olur; (d) bağımsız mali işlemler (tahsilat, ödeme, virman, ürünsüz alış / satış) sürer ve eski yoldaki ürünsüz satır belirsizliği (A1-RAPOR §0.1) yeni modelde kapanır. **A4-O (zorunlu):** ücret, maliyet ve tutar taşıyan yeni tablo / görünümlerde okuma `authenticated`'a toptan VERİLMEZ; A1'in okuma kalıbı bunlara uygulanmaz — okuma mali yetkiye göre RLS ya da yetkili işlevle; yetkisiz rol satır da sayı da alamaz (rol rol sınama). |
 | A5 | Koli dağılımı sunucuda yeniden hesaplanıp uyuşmazsa ret; çeki stok yazmaz; koli başına tek ilk AMB; söküm iadesi ≤ tüketilen. |
 | A6 | Teslimde cari yok; hakediş S1 onayıyla cariye; aynı iş miktarı iki hakedişe girmez; mahsup toplamı ≤ ödeme. |
 | A7 | Bölüm 7 örneğinin bütün ara ve son sayıları; bölüm 6 madde 4'teki bütün çiftler iki sırayla; yerel kesim provası (9.4 kapısı, 9.6 adımları) yalnız yerel kopyada; performans ölçümü raporlanır. |
@@ -216,3 +226,9 @@ başarısız ilk koşular ve düzeltmeleri kayıtta.
 
 Çıktılar: `stok-v2/model2/M1-temel.sql`, `M1-temel-geri-al.sql`, `test/model2/*.js`, ham çıktılar `test/model2/cikti/`, rapor.
 Hiçbiri canlıya, deneme projesine, `main`'e gitmez.
+
+## 6. Geçiş önkoşulları (kesimden ÖNCE sağlanmalı; kesim kapsam dışı, A7 yerel provada ölçülür)
+
+| # | Önkoşul | Dayanak |
+|---|---|---|
+| G-1 | **Eski rezervasyonlu alış siparişleri:** D1 açıkken eski yolun sipariş iptali / silmesi, rezervasyonu dolu alış kalemine dokunduğu için bütünüyle reddedilir (M2003). Kesimden önce rezervasyonu dolu açık alış siparişleri salt okur sorguyla listelenir ve her biri için yol belirlenir (D0'da kapatma ya da yeni modelde karşılığının açılışı); liste boşalmadan / her satırın yolu kayda geçmeden kesim yapılmaz. Yerel provada: rezervasyonlu alış siparişi olan kopyada D1 açılınca iptal reddi ölçülür, önkoşul denetimi bu kopyada "geçmez" der. | A1-RAPOR §0.2, REZ-1 |
