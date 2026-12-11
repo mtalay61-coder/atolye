@@ -1,4 +1,4 @@
-# 220 — Fiş esaslı stok–üretim malzeme modeli (TASARIM TASLAĞI, 3. sürüm, 11 Aralık 2026)
+# 220 — Fiş esaslı stok–üretim malzeme modeli (TASARIM TASLAĞI, 4. sürüm, 11 Aralık 2026)
 
 Durum: **yalnız inceleme ve tasarım.** Kod, SQL kurulumu, veri silme, main'e birleştirme, yayın ve canlı işlem YOK. Kararlar bölüm 10'da;
 kullanıcıyla kesinleşmeden uygulamaya başlanmaz. Kullanıcı ilkesi: "Önceliğimiz eski davranışı korumak değil, doğru ve anlaşılır bir yapı
@@ -46,6 +46,17 @@ yetkilendirilir; üretim ekranında gerekmeyen alış fiyatı, maliyet, personel
 tek işlem; muhasebe onayı gerekiyorsa stok işlemiyle birlikte muhasebeye bekleyen talep, onaysız cariye kesin kayıt yok. Geri almada bağlı
 fişler denetlenir; stok fişi iptali kesinleşmiş mali fişi yetkisiz ve sessizce iptal etmez, gereken onay ya da engel açıkça gösterilir.
 Ayrı stok ve muhasebe ekranları yanında yetkili kişi için iki tarafı birlikte gösteren işlem ayrıntısı. → 3.6, 5, 6, 8.
+
+### 4. sürümde işlenen kullanıcı düzeltmeleri ve kapsam kararı (11 Aralık)
+
+| # | Kullanıcı | Nerede |
+|---|---|---|
+| M1 | "Stok tarafında para hiç yok" yanlış: stok hareketi tek başına cariye borç / alacak yazmaz; fakat alış bedeli, tüketim maliyeti ve değerleme bağlantıları korunur. Üretim personeli görmeyebilir, muhasebe yetkiyle görür. Fiş ayrımı maliyet izini koparmaz. | 3.6, 3.8 |
+| M2 | Muhasebe onayı beklenirken fiziksel stok yanlış gösterilmez. Fiziksel iade / transfer ile geçmiş işlemin iptali ayrı yollar; mali düzeltme bekliyorsa açıkça görünür; bağlı mali kayıt sessizce değişmez. | 3.6 (geri alma), 5 |
+| M3 | **Kapsam:** mali bilgiler sunucuda korunur; açılışta yetkisiz tutarları indirmemek **ilk kullanılabilir sürümün** kapsamında. | 3.9 |
+| M4 | İrsaliye, fatura ve tahakkukun mevcut kuralları kodlamadan önce çıkarılır; mali fiş bağları bunlarla tamamlanır. | 3.7 |
+| F | **Fason belgeleri ve dönem hakedişi:** kullanıcıya belge adı olarak sevk, iade ve iş teslim irsaliyesi; arkada mevcut fiş esası. Fasoncu bazında haftalık / aylık hakediş: yetkili teslim irsaliyelerini seçer, proses ve ücrete göre işçilik hesaplanır, onayla bağlı mali tahakkuk. Kısmi teslim ayrı irsaliye; malzeme verme hakediş sayılmaz; aynı miktar iki kez hakedişe alınamaz (alınan / bekleyen görünür); ücret, para birimi, kesinti / ek bedel yetkiliye görünür; sonraki fiyat değişikliği geçmişi değiştirmez; hakedişli teslimin geri alınması mali düzeltmeyle; hakediş ≠ ödeme, ödeme ayrı kasa / banka belgesiyle. | 3.10 |
+| M5 | Hedef: üretim personeli TEK işlem yapar; sistem gerekli stok fişlerini ve gerekiyorsa muhasebeye bağlı talebi doğru yetkiyle oluşturur. Teknik kararları Claude gerekçelendirir; kullanıcıya yalnız işi değiştiren açık sorular. | 8, 10 |
 
 ---
 
@@ -137,8 +148,8 @@ tahsise **dönüşür** (ikisi birlikte açık kalmaz).
 - `stk_fis` (var) — yeni tür kodları (3.3); `islem_grubu` (bir kullanıcı işleminin bütün fişleri, = istek kimliği), `uretim_id`, `adim_id`,
   `atama_id`, `personel_id`, `depo_id`.
 - `stk_hareket` (var, FİZİKSEL defter) — `konum` (`depo` | `usta`), `depo_id`, `personel_id`, `atama_id`, `satir_turu` (`tuketim` | `fire`);
-  birim: `girilen_miktar`, `girilen_birim_id`, `katsayi` (kullanılan), `miktar` (= ana birim, bakiyeyi yalnız bu değiştirir). **Fiyat /
-  tutar / maliyet stok satırında YOK** (karar M) — bağlı mali fiş satırında (3.6).
+  birim: `girilen_miktar`, `girilen_birim_id`, `katsayi` (kullanılan), `miktar` (= ana birim, bakiyeyi yalnız bu değiştirir). Tutar
+  sütunu stok satırında yok; değer, satır kimliğine bağlı maliyet kaydında (3.8) ve bağlı mali fiş satırında (3.6) — görme izniyle.
 - `stk_tahsis` (YENİ, SANAL defter) — `fis_id`, `ihtiyac_id`, `varyant_id`, `depo_id` (ZORUNLU: ayırma hep bir deponun içinde), `miktar` (±), `iptal`.
 - `stk_yolda_bag` (YENİ, SANAL defter) — `fis_id`, `alis_kalem_id`, `ihtiyac_id`, `varyant_id`, `miktar` (±), `iptal`.
 - `stk_kaynak_bag` (YENİ) — her **azaltan** satırın hangi **artıran** satırdan beslendiği: `cikis_satir`, `giris_satir`, `defter`
@@ -172,16 +183,16 @@ gönderim ilk sonucu döner, ikinci fiş yazılmaz.
 | Konu | Kural |
 |---|---|
 | Kimlik | Bütün bağlar `depo_id`. Ad yalnız gösterim; ad değişince hiçbir satır, bakiye ya da fiş değişmez (fiş ekranı güncel adı gösterir). |
-| Ad tekilliği | Aktif depolar arasında ad tekil (büyük / küçük harf ve baş / son boşluk duyarsız) — iki aynı adlı depo seçicide karışmasın (öneri, K20). |
+| Ad tekilliği | Aktif depolar arasında ad tekil (büyük / küçük harf ve baş / son boşluk duyarsız) — iki aynı adlı depo seçicide karışmasın. |
 | Ekleme | Tanımlar > Depolar. Yeni depo aktif başlar, bakiyesi yok. |
 | Silme | Depoya ait tek bir hareket, tahsis, yolda hedefi, ürün varsayılanı ya da fiş başlığı varsa sunucu reddeder. Hareketsiz depo silinebilir (Çöp Kutusu kalıbıyla). |
-| Pasife alma | Sunucu aynı işlemde denetler; biri bile varsa ret ve liste: fiziksel bakiye ≠ 0 (her varyant), tahsis ≠ 0, bu depoya kabul edilecek açık alış kalemi, bu depoyu kullanan açık (yazılmamış) işlem / taslak, bu depoyu varsayılan gösteren ürün kartı (öneri: önce başka depoya alınır, K21). Çözüm kullanıcının: TRF, ÇÖZ, alış kaleminin hedef deposunu değiştirme, ürün kartı. Pasif depoya yeni satır yazılmaz; geçmiş görünür; yeniden aktif edilebilir. |
+| Pasife alma | Sunucu aynı işlemde denetler; biri bile varsa ret ve liste: fiziksel bakiye ≠ 0 (her varyant), tahsis ≠ 0, bu depoya kabul edilecek açık alış kalemi, bu depoyu kullanan açık (yazılmamış) işlem / taslak, bu depoyu varsayılan gösteren ürün kartı (önce başka depoya alınır; 10.2). Çözüm kullanıcının: TRF, ÇÖZ, alış kaleminin hedef deposunu değiştirme, ürün kartı. Pasif depoya yeni satır yazılmaz; geçmiş görünür; yeniden aktif edilebilir. |
 | Her harekette depo | Fiziksel depo satırı, tahsis ve kabul deposu ZORUNLU; sunucu boş ya da pasif depoyu reddeder. |
 | Varsayılan | Ürün kartında `varsayilan_depo_id`; her işlemde öneri olarak gelir, satırda değiştirilebilir. Mamul girişi için mamul kartının varsayılanı (ör. Mamul Deposu). |
 | Yetmezlik | Seçilen depoda yetmezse işlem reddedilir; ileti başka depolardaki serbest ve ayrılmış miktarları GÖSTERİR ("Ortak Depo'da 5 serbest — transfer edin ya da depoyu değiştirin"), kendiliğinden düşmez, bölmez. |
 | Transfer | TRF fişi (3.3): tek fiş, tek sunucu işlemi; her satırın kaynağı açık: "serbest" ya da "ihtiyaç X'in ayrılmışı". Ayrılmış mal taşınınca tahsis aynı ihtiyaçla hedef depoya geçer; serbeste dönmesi ancak ayrı ÇÖZ fişiyle. Toplam fiziksel ve toplam tahsis değişmez. |
 | Görünüm | Her varyant için: toplam · depo depo (fiziksel / ayrılmış / serbest) · ustada · yolda. |
-| Ustadaki malzeme | Depo DEĞİL: (personel, atama) konumu. UST'nin kaynak deposu ve İAD'in hedef deposu satırda kayıtlı; İAD hedefinin varsayılanı UST'nin kaynak deposu (öneri, K22). |
+| Ustadaki malzeme | Depo DEĞİL: (personel, atama) konumu. UST'nin kaynak deposu ve İAD'in hedef deposu satırda kayıtlı; İAD hedefinin varsayılanı UST'nin kaynak deposu. |
 | Yolda | Alış kaleminde hedef depo (varsayılan ürün kartından); kabulde değiştirilebilir. Yolda bağı depoda sayılmaz; ALG'de kabul deposunda tahsise döner. |
 | Sayım / açılış | Depo bazında. |
 
@@ -192,11 +203,11 @@ gönderim ilk sonucu döner, ikinci fiş yazılmaz.
 | Kimlik | `birim.id`; ürün, reçete satırı, alış kalemi, fiş satırı birime kimlikle bağlı. Ad değişikliği yeni birim ya da yeni bakiye açmaz. Bakiye yalnız (varyant) üzerinden — birim bakiyenin anahtarı DEĞİL; her bakiye ürünün ana biriminde. |
 | Ana stok birimi | Her ürünün tek `ana_birim_id`'si. Ürünün ilk hareketinden (fiş satırı, tahsis, yolda bağı, ihtiyaç satırı) sonra sıradan kart düzenlemesi değiştiremez; sunucu reddeder. Değiştirme yolu ilk sürümde yok (açık soru 7). |
 | İzinli birimler | `urun_birim` satırları: her biri ana birime DOĞRUDAN katsayı taşır. Kaynağı genel kural (Tanımlar: 1 m = 100 cm, 1 kg = 1.000 g, 1 çift = 2 adet) ya da ürüne özgü (kart: 1 top = 50 m, 1 koli = 6 çift). Ürüne özgü olan yalnız o üründe geçerli. |
-| İlişkisiz birimler | Genel kural yalnız açıkça tanımlı çift için. m–kg gibi ilişki ancak ürün kartında açıkça tanımlıysa. Zincir çıkarımı yok: sunucu yalnız ürünün `urun_birim` satırındaki katsayıyı kullanır (öneri, K23). |
+| İlişkisiz birimler | Genel kural yalnız açıkça tanımlı çift için. m–kg gibi ilişki ancak ürün kartında açıkça tanımlıysa. Zincir çıkarımı yok: sunucu yalnız ürünün `urun_birim` satırındaki katsayıyı kullanır. |
 | Çevirme | Sunucuda: ana miktar = girilen × katsayı. İstemcinin gönderdiği ana miktar kullanılmaz, yalnız karşılaştırılır (farklıysa ret, bayat katsayı). |
 | Saklama | Fiş satırında girilen miktar + girilen birim + kullanılan katsayı + ana miktar birlikte. Katsayı sonra değişirse geçmiş satırlar yeniden hesaplanmaz. İhtiyaç satırı da reçetedeki birimi + katsayıyı saklar. |
 | Fiyat | Mali fiş satırında (3.6), bağlı stok satırının işlem birimiyle: birim fiyat girilen birim başına; tutar = girilen miktar × birim fiyat. Maliyet için ana birim fiyatı = tutar / ana miktar (türetilir, mali tarafta saklanır; stok tarafı görmez). |
-| Yuvarlama / bölünebilirlik | Ürün bazında: ana birimde `ondalik` ve `adim`. Ana miktar bunlara tam oturmuyorsa sunucu REDDEDER ve en yakın iki geçerli değeri gösterir; sessiz yuvarlama yok (öneri, K24). Girilen > 0 iken ana miktar 0 olamaz. Ana birim küçük tüketimi taşıyacak incelikte seçilir (ör. yapıştırıcı kg + 3 ondalık = 1 g). |
+| Yuvarlama / bölünebilirlik | Ürün bazında: ana birimde `ondalik` ve `adim`. Ana miktar bunlara tam oturmuyorsa sunucu REDDEDER ve en yakın iki geçerli değeri gösterir; sessiz yuvarlama yok. Girilen > 0 iken ana miktar 0 olamaz. Ana birim küçük tüketimi taşıyacak incelikte seçilir (ör. yapıştırıcı kg + 3 ondalık = 1 g). |
 | Kayıtlı katsayı ile iade / geri alma | Geri alma iptal işaretidir, yeniden hesap yok. Kaynağı belli bir girişe dönen iade (alıştan tedarikçiye iade, ustadan iade) o kaynak satırın birimiyle girilirse KAYITLI katsayıyı kullanır (kaynak bağıyla bulunur); mal kabulü de alış kaleminin kayıtlı katsayısıyla yolda bağını kapatır. |
 | Fiş türlerine göre | Alış / ALG: alış kaleminin birimi. Reçete: reçete satırının birimi (ihtiyaç ana birime çevrilip saklanır). UST / TÜK / İAD / AKT / TRF / satış: ürünün izinli birimlerinden biri (kullanım alanı izinliyse). |
 
@@ -208,7 +219,7 @@ gönderim ilk sonucu döner, ikinci fiş yazılmaz.
 |---|---|---|
 | Kayıtlar | `stk_fis`, `stk_hareket`, `stk_tahsis`, `stk_yolda_bag`, `stk_kaynak_bag`, `stk_bakiye` | `mal_fis` (YENİ başlık: tür, cari, para birimi, kur, defter, durum), `mal_fis_satir` (tutar, birim fiyat, KDV, bağlı stok satırı kimliği), `car_hareket` (cari etkisi), kasa / banka / çek, fatura |
 | Listeler | Stok fişleri ekranı | Muhasebe fişleri ekranı (bugünkü Fişler ekranı ikiye ayrılır) |
-| Para | Hiç yok: miktar, depo, usta, ihtiyaç | Tutar, fiyat, maliyet, ücret |
+| Para | Stok satırı cariye borç / alacak YAZMAZ ve tutar sütunu taşımaz. Ama her değer taşıyan stok satırının **maliyet bağı** vardır (3.8): alış girişi → alış mali satırı; tüketim / transfer / UST → kaynak bağıyla beslendiği girişlerin maliyeti; mamul girişi → üretim maliyet kaydı. Bağ kimlikle stok tarafında, TUTAR mali tarafta. | Tutar, fiyat, maliyet, ücret; görme izniyle okunur |
 | Yazan | Yalnız stok RPC'leri (fiş türü başına yetki) | Yalnız mali RPC'ler (mali yetki) |
 | Bağ | `stk_fis.islem_grubu` + `mal_fis.stok_fis_id` (kimlik; metin fiş no ile değil). Bir stok fişine sıfır, bir ya da birkaç mali fiş bağlanabilir; mali fiş satırı bağlı stok satırını kimlikle gösterir. |
 
@@ -217,7 +228,7 @@ gönderim ilk sonucu döner, ikinci fiş yazılmaz.
 | İşlem | Stok fişi | Mali fiş |
 |---|---|---|
 | AYR / ÇÖZ / DEV / YOL / UST / AKT / TRF / TÜK / İAD | evet | **hayır** — cariye para yazmaz |
-| Üretim teslimi (Teslim Al) | TÜK (+ fire) ve son adımda mamul girişi | işçilik bedeli doğuyorsa **ayrı, bağlı işçilik tahakkuk fişi** (personel carisi) |
+| Üretim teslimi (Teslim Al) | TÜK (+ fire) ve son adımda mamul girişi; fasoncuda "iş teslim irsaliyesi" adıyla (3.10) | işçilik bedeli doğuyorsa **ayrı, bağlı işçilik tahakkuk fişi** (personel carisi) |
 | Mal kabul (irsaliye) | ALG | alış faturası ya da fatura bekleyen kayıt — bağlı, ayrı |
 | Alış faturası (mal kabulsüz) | yok (yolda kalır) | alış fişi; kabulde ALG'ye bağlanır |
 | Satış sevkiyatı | satış çıkışı | satış faturası / cari borç — bağlı, ayrı |
@@ -228,7 +239,7 @@ gönderim ilk sonucu döner, ikinci fiş yazılmaz.
 listelenecekler, tahminle yazılmadı.
 
 **Birlikte kesinleşme ve muhasebe onayı**
-- Her mali fiş türü için Tanımlar'da ayar: "muhasebe onayı gerekir" (evet / hayır; öneri K26).
+- Her mali fiş türü için Tanımlar'da ayar: "muhasebe onayı gerekir" (evet / hayır; S1).
 - Onay gerekmiyorsa: stok fişi ve mali fiş aynı sunucu işleminde kesinleşir. Biri yazılamazsa ikisi de yazılmaz.
 - Onay gerekiyorsa: aynı sunucu işleminde stok fişi kesinleşir ve mali taraf **bekleyen talep** olarak yazılır (`mal_fis.durum = 'bekliyor'`;
   `car_hareket` YOK). Muhasebe onaylayınca talep kesin mali fişe döner ve cari satırları o işlemde yazılır. Reddedilirse talep "reddedildi"
@@ -258,25 +269,191 @@ listelenecekler, tahminle yazılmadı.
   Bedeli: açılışta "bütün tabloları oku" düzeni mali tablolarda kullanıcıya göre değişir. İstemcinin yükleme katmanı buna göre ayrılmalı.
   Uygulama aşamasının ayrı maddesi.
 
-**Geri alma (bölüm 5'e ek)**
+**Fiziksel düzeltme ile kayıt iptali AYRI yollar (M2)**
 
-Stok fişinin iptalinde bağlı mali fişler AYNI işlemde denetlenir:
+| | Fiziksel düzeltme (İLERİ fiş) | Kayıt iptali (GERİ alma) |
+|---|---|---|
+| Ne zaman | Mal gerçekten yer değiştirdi: ustadan geri geldi, yanlış depoya kondu, müşteriden iade geldi, tedarikçiye geri gönderildi, sayım farkı | Kayıt hiç olmamalıydı (yanlış ürün / miktar / kişi girildi) ve o mal hiç hareket etmedi |
+| Fiş | İAD, TRF, satış iadesi girişi, alış iadesi çıkışı, sayım — YENİ fiş, ilk fişe kimlikle bağlı | İlk fişin iptal işareti (bölüm 5) |
+| Stok etkisi | **Hemen** (stok yetkisiyle); muhasebe onayını BEKLEMEZ. Fiziksel stok her an doğru. | Yalnız iptal kesinleşince |
+| Mali taraf | Bedeli değiştiren bir düzeltme gerekiyorsa (iade faturası, cari alacak / borç düzeltmesi) aynı işlemde **bekleyen mali düzeltme talebi**; kesin mali fiş DEĞİŞMEZ. | Aşağıdaki tablo |
+| Ekranda | Stok fişinde ve işlem ayrıntısında "mali düzeltme bekliyor — muhasebe" rozeti; muhasebe listesinde talep | "İptal talebi bekliyor" rozeti |
+
+Kural: fiziksel durum kayıttan farklıysa düzeltme HER ZAMAN ileri fiştir. Fiziksel stoğu düzeltmek için iptal beklenmez. İptal yalnız kayıt
+hatası içindir; iptal talebi beklerken stok, kayıtlı haliyle gösterilir. Bu doğrudur, çünkü tanım gereği mal hareket etmemiştir. Ayrıca
+fark varsa ileri fiş kullanılır. İleri fiş iptal edilmek istenen fişin malını kullanırsa kaynak bağı o iptali engeller (bölüm 5). İki yol
+birbirine karışmaz.
+
+Kayıt iptalinde bağlı mali fiş, AYNI işlemde denetlenir:
 
 | Bağlı mali fişin durumu | Sonuç |
 |---|---|
-| Bekleyen talep | Talep aynı işlemde "iptal" olur (cari etkisi zaten yok); muhasebe listesinde görünür. |
-| Kesin, iptal eden kişinin mali iptal izni VAR | Ekran iki fişi birlikte gösterir. Açık onayla ikisi tek işlemde iptal olur. |
-| Kesin, izin YOK | Stok iptali reddedilmez, durdurulur: muhasebeye "iptal talebi" yazılır, iki fiş de geçerli kalır. Muhasebe onaylayınca ikisi birlikte iptal olur (öneri K27). İleti bunu açıkça söyler. |
-| Kesin ve sonraki mali işlemde kullanılmış (ör. tahakkuk ödemeyle kapatılmış, fatura tahsil edilmiş) | Ret; kullanan mali fişler listelenir. Kaynak bağının mali karşılığı. |
+| Yok ya da bekleyen talep | İptal hemen; talep aynı işlemde "iptal" olur (cari etkisi zaten yoktu). Muhasebe listesinde görünür. |
+| Kesin, kişinin mali iptal izni VAR | Ekran iki fişi birlikte gösterir; açık onayla ikisi tek işlemde iptal olur. |
+| Kesin, izin YOK | Hiçbir şey değişmez; muhasebeye "iptal talebi" yazılır, ikisi de "iptal talebi bekliyor" gösterir. Muhasebe onaylarsa ikisi birlikte iptal olur, reddederse talep kapanır. Fiziksel fark varsa kullanıcı ileri fiş yazar; ileti bunu söyler. |
+| Kesin ve sonraki mali işlemde kullanılmış (tahakkuk ödemeyle kapanmış, fatura tahsil edilmiş, e-fatura gönderilmiş) | Ret; kullanan mali kayıtlar listelenir. Yol: ileri fiziksel düzeltme + muhasebenin mali düzeltmesi. |
 
-- Mali fiş tek başına iptal edilebilir (yalnız mali iptal izniyle; ör. fatura düzeltmesi). Stok fişi geçerli kalır.
-- Bu durumda stok ekranında "mali bağı iptal — yeniden düzenlenmeli" görünür.
-- Mali fiş iptali stok fişini hiçbir zaman iptal etmez.
+- Mali fiş tek başına iptal edilebilir: yalnız mali iptal izniyle (ör. fatura düzeltmesi). Stok fişi geçerli kalır ve stok ekranında
+  "mali bağı iptal — yeniden düzenlenmeli" görünür. Mali iptal stok fişini hiçbir zaman iptal etmez.
 
 **İşlem ayrıntısı.** İşlem grubu ekranı aynı gruptaki stok ve mali fişleri yan yana gösterir: kim, ne zaman, bağlar, onay durumu.
 - Stok tarafını herkes kendi stok izniyle görür.
 - Mali satırlar ve tutarlar yalnız görme izni olana gelir; sunucu göndermez, ekran gizlemez.
 - İzni olmayan kişi "bağlı mali fiş var · durum: bekliyor / kesin" satırını görür, tutarı görmez.
+
+### 3.7 İrsaliye, fatura ve tahakkuk — bugünkü kurallar (koddan) ve yeni bağlar (M4)
+
+Bugünkü kurallar koddan okundu (dosya / sürüm parantez içinde). "Korunur" yazanlar yeni modelde aynen geçerli.
+
+| Konu | Bugün | Yeni modelde |
+|---|---|---|
+| Tek fiş defteri | Kullanıcı kuralı: "Her işlem fiş defterinden geçer, para hareketi de fiş oluşturur." Tek kapı `fis_kes`: başlık + satırlar (+ bağlı makbuz, + sipariş / üretim güncellemesi) tek işlem. Numarayı sunucu verir; istek kimliğiyle ikinci yazma olmaz. Fiş silinmez; düzeltme = iptal + yeni fiş. Hareket tablolarına yalnız `fis_kes` / `fis_iptal` yazar. (`fis-defteri.sql`, 1.740) | **Korunur.** İki aile (stok fişi / mali fiş) aynı defterde, kimlikle bağlı, ayrı listelenir; tek kapı her işlem grubunu tek işlemde yazar. Bekleyen talep de deftere numarasız "talep" olarak girer; numara kesinleşince. |
+| Defter | Genel / Resmi / Muhasebe fişin özelliği; Muhasebe defterinde çift para birimi + kur, cari hareketine Resmi tutar (1.685). | **Korunur**, yalnız mali fişte. Stok fişinin defteri yok (miktar deftere göre değişmez). |
+| Alış / satış fişi | `AF` / `SF` tek fişte stok satırları + cari satırı (+ peşinse bağlı makbuz `bagli_fis`). `birimFiyat` ve matrah KDV hariç; cari `tutar` KDV dahil; KDV satır bazında, kuruşa yuvarlanır (1.496). | İki fiş, bir işlem: stok fişi (ALG / satış çıkışı) + mali fiş (AF / SF: satırlar, KDV, kur, defter) + varsa makbuz. KDV ve yuvarlama kuralları aynen mali fişte. Onay gerekmeyen türde üçü birlikte kesinleşir. |
+| İrsaliye | Ayrı belge ve numara YOK. Satış fişinin başlığında bilgi bloğu (plaka, şoför, sevk adresi, koli sayısı); Sevkiyat Merkezi'nden `fis_bilgi` ile yazılır, satır değişmez; yazdırılabilir (1.667, 1.739). | İrsaliye bilgisi **stok fişinin** (satış çıkışı / sevkiyat) başlığına taşınır: malın çıkışını belgeler, tutar taşımaz. Bugünkü alanlar ve "satır değişmez" kuralı korunur. |
+| Fatura | Yalnız taslak ve önizleme (e-fatura Aşama 2): satış fişine `fisNo` ile bağlı taslak; numara taslakta TÜKETİLMEZ (GİB boşluksuz sıra); ETTN ilk kayıtta üretilir, değişmez; bağlı fiş geri alınınca taslak "bağı yok" engeli alır; gönderim (Aşama 3) yapılmadı, dış servis için ayrı açık onay gerekiyor. (080, 277) | Taslak **mali fişe** kimlikle bağlanır (metin fiş no değil). Numara ve ETTN kuralları aynen. Gönderilmiş fatura (Aşama 3 gelince) "sonraki mali işlemde kullanılmış" sayılır: bağlı stok fişi iptal edilemez, yol ileri düzeltme + iade faturası. |
+| Parça başı işçilik (fasoncu dahil) | Teslimde personel carisine **alacak** (`islemTipi: İşçilik`, yön tek kaynaktan); ayrı fiş `…-İşçilik`; ücret: ürünün proses ücreti, tamirde atamaya özel elle girilen tamir ücreti (0 olabilir); hurda adedine ücret ödenmez, tamir edilen ödenir; defter Tanımlar ayarından. (079) | **Kurallar aynen**, yalnız kayıt: bağlı **işçilik tahakkuk mali fişi** (personel carisi). Ücreti sunucu ürün / atama kaydından okur; teslim alan kişi ücreti ne girer ne görür. Tamir ücretini girme bir mali yetki.  **Fasoncu için değişir:** teslimde cariye yazılmaz, hakediş bekleyen miktar olur; tahakkuk dönem hakedişiyle (3.10). |
+| Bölüm (maaşlı) tahakkuku | Proses bir atölye içi bölüme bağlıysa parça başı tutar **cariye YAZILMAZ**; üretim kaydına bölüm tahakkuku (atama kimliğiyle); ara proses için de; Kâr / Zarar'da verim = tahakkuk ÷ maaş. (079, 080, 247; 1.585) | **Korunur:** cari etkisi olmayan bağlı mali kayıt (maliyet / verim içindir); üretim kaydından ayrı mali tabloya, atama kimliğiyle. |
+| Maaş tahakkuku | Ay başı kendiliğinden yazılmaz; "Maaş tahakkuku bekliyor" şeridi, Onayla → personel başına `MAŞ-` fişi. (1.740) | **Korunur** (yalnız mali taraf; stokla bağı yok). Aynı "bekleyen → onay" kalıbı muhasebe onayının örneği. |
+| Sayım / elle stok fişi | `MNL-` giriş / çıkış gelir / gider kartlarına bağlanır (1.694). | Stok fişi (sayım) + ayrı bağlı gelir / gider mali fişi; değer kuralı 3.8. |
+
+Yeni bağ kuralları:
+- Bağ satır düzeyinde ve kimlikle: `mal_fis_satir.stok_satir_id`.
+- Bir stok satırının tutarı en çok bir **kesin** alış / satış mali satırına bağlanır. Böylece aynı mal iki kez faturalanamaz.
+- Kısmi faturalama: bir stok satırı birden çok mali satıra bölünebilir; mali miktarların toplamı stok miktarını aşamaz.
+- Faturası gelmemiş mal kabulü "fatura bekliyor" olarak görünür (3.8: tahmini maliyet).
+
+### 3.8 Maliyet izi (M1)
+
+Bugün maliyet, alış fişlerinin **cari hareketlerinden** okunuyor (077 `hammaddeBirimFiyati`). Kural kullanıcının (1.499): son 3 ayın miktar
+ağırlıklı alış ortalaması; 3 ayda alış yoksa son alış USD üzerinden bugüne çevrilir; hiç yoksa fiyat kuralı / kart fiyatı. Ürün kimliğiyle
+okunur (1.744.83). Fişler ayrılınca bu okuma cari hareketinden **alış mali fiş satırına** taşınır. Kural değişmez, iz kopmaz.
+
+| Stok satırı | Maliyet bağı | Kaynağı |
+|---|---|---|
+| ALG (mal kabul) | `stk_maliyet` (YENİ, mali taraf): satır kimliği → birim maliyet (ana birimde), durum | Kesin alış mali satırı ("kesin"). Fatura gelmeden: alış sipariş kaleminin fiyatı ("tahmini", rozetli); fatura kesinleşince aynı kayıt güncellenir ve iz tutulur. |
+| UST / TRF / AKT / İAD | Kendi tutarı yok; kaynak bağıyla beslendiği girişler | Taşıma değeri değiştirmez |
+| TÜK / fire | Kaynak bağının ucundaki girişlerin maliyeti | Tüketim maliyeti = Σ (miktar × kaynağın birim maliyeti) — kesin / tahmini ayrımı korunur |
+| Mamul girişi | Üretim maliyet kaydı: tüketim maliyeti + işçilik tahakkuku (parça başı ya da bölüm) | Mali tarafta, üretim kimliğiyle |
+| Açılış / sayım fazlası | Açıkça işaretli: "açılış değeri" ya da "değersiz — muhasebe belirleyecek" | Muhasebe |
+
+Teknik kararlar:
+- **Değerleme yöntemi bugünkü kural** (son 3 ay ortalaması) olarak kalır. Kaynak bağı parti maliyetini de mümkün kılar, ama yöntem
+  değişikliği yapılmaz.
+- **Maliyet her depoda aynı.** Depolar arası transfer değeri değiştirmez.
+- **Görünürlük:** maliyet kayıtları mali taraftadır ve yalnız "maliyet görme" izniyle okunur (3.9). Stok tarafı yalnız bağın VARLIĞINI
+  ve durumunu görür ("fatura bekliyor" gibi), tutarı görmez.
+
+### 3.9 Mali bilgilerin sunucuda korunması — İLK KULLANILABİLİR SÜRÜM KAPSAMI (M3)
+
+Bugün giriş yapmış her kullanıcı her tabloyu okuyor. Tutarlar birçok kaydın içine gömülü. Koddaki alanlar:
+
+| Kayıt | Gömülü mali alanlar |
+|---|---|
+| `urunler` | `alisFiyati`, `satisFiyati`, `prosesUcretleri`, `fiyatKurallari` |
+| `tanimlar` | `fiyatGruplari` |
+| `cariler` | `maas` |
+| `uretim` | atamada `tamirUcret`, `bolumTahakkuklari` |
+| `siparisler`, `teklifler` | kalem `birimFiyat` |
+| `stk_fis` | `tutar`, `kdv`, `kalemler` (fiyatlı) |
+| Mali tablolar | `car_hareket`, kasa / banka / çek, `faturalar` |
+
+Sunucuda kural:
+1. **Ayırma.** Bu alanlar ana kayıttan çıkarılıp ayrı mali tablolara alınır (ürün fiyatları, proses ücretleri, personel ücretleri,
+   sipariş kalem fiyatları, maliyet, fiş tutarları). Ana kayıtta tutar kalmaz.
+2. **Okuma kuralı (RLS).** Mali tablolar yalnız ilgili görme izni olan kullanıcıya okunur. İzinler: alış fiyatı / maliyet · satış fiyatı ·
+   personel ücreti · cari / kasa. Yetkisiz kullanıcının açılışı bu tabloları **hiç indirmez**: sunucu satır döndürmez, istemci istemez.
+3. **Yazma.** Yalnız izni denetleyen sunucu işlevleri yazar; doğrudan tablo yazması kapalı.
+4. **Karışık ekranlar.** Sunucu, izne göre süzülmüş görünüm ya da işlev döndürür (ör. sipariş kalemi fiyatsız). Ekran gizlemesi tek
+   başına güvenlik sayılmaz.
+5. **Sınama (uygulama aşamasında).** Her rol için gerçek jetonla REST'ten okuma denemesi: yetkisiz tutarın gelmediği ölçülür, varsayılmaz.
+
+İstemci etkisi: açılıştaki "bütün tabloları oku" düzeni role göre ayrılır. Yerel kopya (IndexedDB) da yalnız indirilen veriyi tutar;
+yetkisi kalkan kullanıcının yerel mali kopyası açılışta silinir. Bu bir yazma koruması değildir, çevrimdışı kilit ve yazma katmanı
+korumalarına dokunulmaz.
+
+### 3.10 Fason belgeleri ve dönem hakedişi (karar F)
+
+**Belge adları ve arkadaki fişler.** Fasoncu bugünkü gibi `altTip = Fasoncu` olan cari / personel. Fason işi, usta konumu
+(personel + atama) olarak izlenir; malzeme fasoncunun elindedir, depoda değildir. Belge adı kullanıcıya gösterilen addır; stok etkisini
+her zaman arkadaki fiş yapar.
+
+| Kullanıcının gördüğü belge | Arkadaki fiş(ler) | Hakedişe girer mi |
+|---|---|---|
+| **Fason sevk irsaliyesi** (malzeme / yarı iş gönderme) | İşi Ver: atama + UST (fasoncu · atama konumuna) | **Hayır** — malzeme verme hakediş değildir |
+| **Fason iade irsaliyesi** (artan malzeme geri gelişi) | İAD | Hayır |
+| **Fason iş teslim irsaliyesi** (biten işin teslimi) | Teslim Al: proses teslimi + TÜK / fire (+ son adımda mamul girişi) | **Evet**, teslim satırları |
+
+- Her belge sunucunun verdiği belge numarasını ve bugünkü irsaliye bilgilerini (plaka, şoför, adres, koli) taşır.
+- **Kısmi teslim:** her Teslim Al ayrı bir iş teslim irsaliyesidir. Aynı atamanın 600 + 400 çift teslimi iki ayrı belge, iki ayrı
+  hakediş satırı kaynağıdır.
+- Mali kayıt yazılmaz. Fasoncuya teslimde cariye alacak yazılmaz (bugünden farkı); teslim satırı "hakediş bekliyor" olur.
+
+**Teslim satırı (hakediş kaynağı).** Her iş teslim irsaliyesi satırı şunları tutar:
+- atama, adım / proses, ürün / varyant;
+- teslim adedi ve hurda adedi;
+- **hakedişe esas miktar** = sağlam adet. Bugünkü kural korunur: hurdaya ücret yok, tamir edilene ücret var; tamir atamasında atamaya
+  özel tamir ücreti.
+- Teslim anındaki ücret (birim ücret + para birimi; ürünün proses ücreti ya da tamir ücreti) **o anda dondurulur** ve mali tarafta, satır
+  kimliğine bağlı saklanır. Bu bugünkü davranıştır: ücret teslim anında okunur. Sonradan ürün kartında ücret değişirse bu satır değişmez.
+- Ücret tanımına para birimi eklenir (bugün yalnız TL). Görme izni olmayan bu bilgiyi hiç almaz (3.9).
+
+**Dönem hakedişi (mali belge "Fason hakediş").**
+1. Yetkili kişi fasoncuyu ve dönemi seçer (hafta / ay; yalnız süzgeç ve başlık bilgisi). Ekran o fasoncunun **bekleyen** teslim
+   satırlarını belge belge listeler: teslim, hesaba alınan, bekleyen miktar. Varsayılan seçim dönemdeki bütün bekleyenler; yetkili satır
+   ya da belge çıkarabilir, bir satırın bir kısmını alabilir.
+2. Satır tutarı = alınan miktar × dondurulmuş birim ücret. Proses başına ara toplam.
+3. Ek satırlar: **ek bedel** (+) ve **kesinti** (−), her biri açıklama + nedenle (ör. hatalı iş, gecikme, nakliye). Kendiliğinden kesinti
+   yok. Dondurulmuş ücret hakedişte değiştirilecekse eski değer, yeni değer ve neden satırda görünür; teslim satırındaki kayıt değişmez.
+4. Para birimi: hakediş tek para biriminde (fasoncu carisinin). Ücret başka para birimindeyse kur satırda girilir, bugünkü cari kur
+   kurallarıyla saklanır.
+5. **Taslak → onay.** Taslak kaydedilince seçilen miktarlar teslim satırında "hakedişte (bekliyor)" olarak ayrılır. Onayla (muhasebe onay
+   izni) bağlı **işçilik tahakkuk mali fişi** kesinleşir ve fasoncu carisine alacak yazılır; satırlar "hesaba alındı" olur. Red ya da
+   taslak silme ayrılan miktarları serbest bırakır.
+
+**Çift hakediş engeli (sunucuda).** `hakedis_satir (hakedis_id, teslim_satir_id, miktar)`. Her taslak / onay işlemi teslim satırlarını
+kilitler. Σ(taslak + kesin hakediş miktarı) ≤ hakedişe esas miktar; aşan ret. Sıra:
+stok fişi (teslim) → hakediş → mali fiş → cari (bölüm 6'daki mali sıra). Malzeme sevk / iade satırları hakedişe seçilemez; sunucu yalnız
+teslim satırı kabul eder. Teslim irsaliyesinde ve hakediş ekranında her satır için **teslim / hesaba alınan / taslakta / bekleyen**
+görünür.
+
+**Geri alma.**
+- **Hakedişe girmemiş teslim:** bölüm 5 ve 3.6 kuralları.
+- **Taslak hakedişteki teslim:** teslim iptali aynı işlemde taslak satırını düşürür. Hakediş "değişti — yeniden gözden geçirin"
+  işareti alır; onaylayan farkı görür.
+- **Kesin hakedişteki teslim:** kesin hakediş değişmez. Teslim iptali bağlı **hakediş düzeltmesiyle** yönetilir. Düzeltme, aynı teslim
+  satırına bağlı eksi satırlı bir düzeltme belgesidir ve cariyi aynı tutarda geri alır.
+  - Mali izni olan kişi iki işi tek işlemde onaylar.
+  - İzni olmayanın isteği muhasebeye iptal talebidir; o zamana kadar hiçbir şey değişmez (3.6).
+  - Mal gerçekten geri geldiyse (hatalı iş iadesi) bu bir ileri fiştir, beklemez (M2). Hakediş düzeltmesi ayrıca talep olur.
+- Fasoncuya ödeme yapılmış olması düzeltmeyi engellemez: ödeme cari düzeyindedir. Düzeltme fasoncunun bakiyesini azaltır, eksi bakiye
+  görünür, sessizce mahsup edilmez.
+
+**Hakediş ≠ ödeme.**
+- Hakediş yalnız alacak (tahakkuk) doğurur. Ödeme ayrı bir kasa / banka belgesidir (bugünkü ödeme fişi, makbuz), ayrı izinle yapılır.
+- Ödeme açıklamasında hakediş numarası anılabilir, ama hakedişi değiştirmez.
+- Hakediş listesi fasoncunun cari bakiyesini gösterir. Hakediş bazında "ödendi" eşleştirmesi ilk sürümde yok.
+
+**Görünürlük.**
+- Üretim personeli ve fasoncu ekranı belgeleri ve miktarları görür (teslim / hesaba alınan / bekleyen); ücret ve tutar görmez.
+- Hakediş hazırlama, ücret görme ve onay ayrı izinlerdir (3.9).
+
+**Sayısal örnek.** Fasoncu F1, Saya prosesi, ücret 12 ₺ / çift.
+
+| Olay | Belge | Teslim / esas | Hesaba alınan | Bekleyen | Cari (F1 alacak) |
+|---|---|---|---|---|---|
+| 1.000 çift işin malzemesi gönderildi | Sevk irs. S-1 (UST) | — | — | — | 0 (hakediş değil) |
+| İlk kısmi teslim: 600, 5 hurda | Teslim irs. T-1 | 600 / 595, ücret 12 donduruldu | 0 | 595 | 0 |
+| Ürün kartında Saya ücreti 13 yapıldı | — | T-1 değişmez (12) | | | |
+| İkinci teslim: 400 | Teslim irs. T-2 | 400 / 400, ücret 13 | 0 | 400 | 0 |
+| Haftalık hakediş H-1: T-1'in 595'i + T-2'nin 200'ü, kesinti −150 (hatalı iş) | taslak → onay | | 795 | T-2: 200 | 595×12 + 200×13 − 150 = 7.140 + 2.600 − 150 = 9.590 |
+| Aynı satırları ikinci kez hakedişe alma denemesi | — | | | | **ret** (T-1 bekleyen 0) |
+| Ödeme 8.000 ₺ | Ödeme makbuzu (kasa) | | | | 1.590; H-1 değişmez |
+| T-2 yanlış girilmişti, geri alınmak isteniyor (200'ü H-1'de kesin) | iptal + hakediş düzeltmesi D-1: −200×13 = −2.600 (mali izinle tek işlemde; yoksa iptal talebi) | | 595 | 0 | −1.010 (fasoncu fazla ödenmiş; eksi bakiye görünür, mahsup yok) |
+| Artan malzeme geldi | İade irs. İ-1 (İAD) | — | — | — | değişmez |
+
+**Maliyet (3.8).** Teslim satırının dondurulmuş ücreti, hakediş kesinleşene kadar "tahmini işçilik" olarak üretim maliyetine girer. Kesin
+hakediş tutarı (ek bedel ve kesinti dağıtılmış olarak) onu kesinleştirir.
 
 ---
 
@@ -304,7 +481,9 @@ Bütün miktarlar ana stok biriminde (3.5).
 9. **Birim:** her satırda ana miktar = girilen × kayıtlı katsayı; bakiye ve denklikler yalnız ana miktarla. Girilen > 0 ⇒ ana miktar > 0.
 10. **Depo:** pasif depoya satır yazılmaz; hareketi olan depo silinmez.
 11. **Stok ↔ mali:** AYR / ÇÖZ / DEV / YOL / UST / AKT / TRF / TÜK / İAD fişine mali fiş bağlanamaz. Kesin `car_hareket` yalnız kesin mali
-    fişten doğar; bekleyen talep cariye satır yazmaz. Stok satırında tutar yok.
+    fişten doğar; bekleyen talep cariye satır yazmaz. Stok satırında tutar sütunu yok; değer taşıyan her stok satırının maliyet bağı
+    vardır (3.8) — bağsız değerli giriş olmaz (açılış ve sayım fazlası dahil: maliyeti "açılış değeri" ya da "değersiz, muhasebe
+    belirleyecek" olarak AÇIKÇA işaretlenir).
 
 ---
 
@@ -322,7 +501,7 @@ satırı sonraki geçerli bir fişi beslemişse** o fiş geri alınamaz:
 Neden toplam yetmez: U1'in aynı işine sonradan ek UST-7 ile 12 desi Deri verildiyse U1·İ1 bakiyesi 12'dir; toplam kontrolü UST-1'in (12)
 iptaline izin verirdi, oysa UST-1'in malı TÜK-1 ile tüketilmişti. Kaynak bağı UST-1'in girişini TÜK-1'e bağladığı için ret doğru verilir.
 
-Depo düzeyinde de bağ tutulur (karar K17): ALG'nin girdiği mal sonra ustaya verildiyse ALG iptali UST'yi listeler.
+Depo düzeyinde de bağ tutulur (10.2): ALG'nin girdiği mal sonra ustaya verildiyse ALG iptali UST'yi listeler.
 
 ---
 
@@ -339,7 +518,7 @@ istek → üretim → atama → bakiye" yazımı sipariş ve kalemi atlıyordu �
 sırası) → usta (personel, atama, varyant) → tahsis (ihtiyaç, depo, varyant) → yolda (ihtiyaç, alış kalemi) → [eski] rezervasyon →
 değişiklik sayacı`.
 
-Mali taraf: "kasa / fiş" aşamasında sıra hep **stok fişi → bağlı mali fiş / talep → cari satırları → kasa**. Muhasebe onayı ve mali iptal
+Mali taraf: "kasa / fiş" aşamasında sıra hep **stok fişi → (fason) hakediş → bağlı mali fiş / talep → cari satırları → kasa**. Muhasebe onayı ve mali iptal
 de bu sırayı izler: onay işlevi önce bağlı stok fişini (paylaşımlı), sonra talebi kilitler. Böylece "stok fişini iptal et" (stok fişi →
 talep) ile "talebi onayla" aynı yönde sıraya girer; onay iptal edilmiş stok fişini görürse durur.
 
@@ -355,7 +534,7 @@ Yolda bağının sahibi alış kalemi zaten "kalem" aşamasında kilitlenir; bak
 SONRA kilitler. Aynı siparişin iki ayrı üretiminde biri teslim, öbürü teslim iptali yaparsa bu iki eski yol arasında **yeni** bir ters çift
 doğar (üretim kapısı ayrı olduğu için korumaz). Yalnız tabloya sıra yazmak bunu çözmez.
 
-**Öneri (karar K18):**
+**Öneri (10.2):**
 1. **Model sürümü üretim başına** (`uretim.malzeme_modeli` 1 = eski, 2 = yeni). Eski üretim işlevleri sürüm 2'yi, yeni işlevler sürüm 1'i
    açık iletiyle reddeder. Bir işlem iki modelin üretim tablolarına birlikte dokunmaz.
 2. **Eski üretim yolları kesim günü kapanır** (bütün sürüm 1 üretimler o gün kapalı — hepsi deneme; bölüm 9). Böylece rezervasyon ↔ bakiye
@@ -407,7 +586,7 @@ Eksik: İH2 5, İH5 10 (depoda olmayan ayrılmış gösterilmez).
 
 **3 — Mal kabul, KISMİ** (G3): Astar 5 tam; Taban 12'nin 6'sı.
 - ALG-1: D1 Astar +5; aynı fişte yolda bağı İH2 −5, tahsis İH2 +5.
-- ALG-2: **1 koli** girildi → kayıtlı katsayı 6 → Taban Deposu +6 çift; yolda bağı İH5 −6 (bağlı pay önce — K16), tahsis (İH5, Taban
+- ALG-2: **1 koli** girildi → kayıtlı katsayı 6 → Taban Deposu +6 çift; yolda bağı İH5 −6 (bağlı pay önce — 10.2), tahsis (İH5, Taban
   Deposu) +6.
 
 | | Depoda | Ayrıldı | Yolda bağlı | Yolda serbest | Eksik | Kontrol |
@@ -537,6 +716,9 @@ Son depo görünümü (örnek sonunda):
 | Alışa bağla | YOL (+); alış iptali / azaltma YOL (−) |
 | Mal kabul | ALG (bağlı payın yolda → tahsis dönüşümü aynı fişte) + bağlı alış mali fişi ya da bekleyen talebi (3.6) |
 | Satış sevkiyatı | satış çıkışı + bağlı satış mali fişi ya da bekleyen talebi |
+| Fason teslim / sevk / iade (üretim personeli) | iş teslim irsaliyesi / sevk irsaliyesi / iade irsaliyesi — arkada Teslim Al / UST / İAD stok fişleri; mali kayıt yok |
+| Fason hakedişi hazırla / onayla (mali yetki) | 3.10: seçilen teslim satırları → hakediş taslağı → onayda bağlı tahakkuk + cari alacak |
+| Fasoncuya ödeme (mali yetki) | ödeme makbuzu (kasa / banka); hakedişi değiştirmez |
 | Muhasebe onayı / reddi (mali yetki) | talep → kesin mali fiş + cari satırları; ya da "reddedildi" |
 | İşi Ver | atama + UST (fazla satırı kaynağıyla) — mali kayıt yok |
 | Teslim Al | STOK: üretim teslimi (proses ilerlemesi, son adımda mamul girişi) + TÜK (fire satırları) + yalnız kullanıcının "geldi" dediği İAD. MALİ (ayrı, bağlı): işçilik tahakkuk fişi ya da bekleyen talebi (3.6) |
@@ -549,6 +731,13 @@ Son depo görünümü (örnek sonunda):
 | Geri al | işlem grubunun stok fişleri birlikte; bölüm 5 denetimi + bağlı mali fişler için 3.6 tablosu |
 
 Biri yazılamazsa grubun hiçbir fişi yazılmaz (tek sunucu işlemi). "Artan" yalnız önerilir.
+
+**Tek işlem ilkesi (M5).** Üretim personeli tek ekranda tek düğmeye basar ("İşi Ver", "Teslim Al", "İade al"). Arka plandaki stok
+fişlerini, işçilik tahakkukunu ya da muhasebe talebini sistem yazar; personel bunları ayrı ayrı açmaz.
+- Yetki işlem düzeyinde denetlenir. "Teslim Al" yetkisi, sonucundaki tahakkukun sistemce yazılmasını kapsar; ama personele cari yazma,
+  ücret değiştirme ya da tutar görme yetkisi vermez.
+- Sunucu tahakkuku kendi yetkisiyle, kayıtlı ücretten yazar.
+- Personel ekranında sonuç tek satırdır: "Teslim alındı · 2 malzeme fişi · işçilik muhasebeye iletildi". Tutar yoktur.
 
 **İki ayrı durum:** üretim durumu (adet: verildi / kısmi / teslim alındı / tamamlandı) ve **malzeme hesabı** (açık / kapalı) atama, adım ve
 üretim düzeyinde ayrı tutulur. Malzeme hesabı ancak o düzeydeki bütün usta bakiyeleri 0 ve (üretim düzeyinde) tahsis / yolda bağları 0 iken
@@ -607,50 +796,64 @@ A6b ayrıldı). Canlı sonuç bilinmiyor.
 
 ---
 
-## 10. Kararlar (öneriyle)
+## 10. Kararlar
 
-| # | Karar | Öneri |
+### 10.1 Kesinleşmiş kullanıcı kararları (yeniden sorulmaz)
+
+- **D:** çoklu depo + transfer ilk sürümde (3.4).
+- **B:** birim dönüşümü ilk sürümde (3.5).
+- **F:** fason sevk / iade / iş teslim irsaliyesi + dönem hakedişi (3.10).
+- **M, M1–M5:** stok / mali fiş ayrımı, maliyet izi, fiziksel düzeltme ≠ iptal, sunucuda mali koruma ilk sürümde, tek işlem (3.6–3.9, 8).
+- **Kullanıcının daha önce koyduğu ilkeler:**
+  - rezervasyon ve ustaya verme tüketim değildir;
+  - "Üretime başlat" ihtiyaç ile ayırma fişini, "İşi Ver" ustaya teslim fişini, "Teslim Al" tüketim / fire / onaylı iadeyi tek işlemde yazar;
+  - proses tamamlanması ile malzeme hesabının kapanması ayrı durumlardır;
+  - artan yalnız önerilir;
+  - kimlik esaslı bağ;
+  - yolda ile ayrılmış ayrı;
+  - aktarım denkliği;
+  - geri alma kaynak bağıyla yapılır.
+
+### 10.2 Teknik kararlar (gerekçeli; uygulama bu haliyle yapılır)
+
+| Konu | Karar | Gerekçe |
 |---|---|---|
-| K1 | Başlatmada ayırma | Önerilen AYR gösterilir, tek onayla tek fiş. Sessiz otomatik ayırma yok. |
-| K2 | Stok yetmezse adımlar arası öncelik | Adım sırası (Kesim önce). |
-| K3 | Siparişler arası öncelik | İlk ayıran alır; başka işin ayrılmışı yalnız onaylı DEV. |
-| K4 | Usta hesabının anahtarı | Personel + atama (iş). |
-| K5 | Fazla vermenin kaynağı | Serbest; yetmezse ret; başka iş yalnız DEV. |
-| K6 | Tüketim kaydı | Öneri = reçete × teslim adedi; kullanıcı düzeltir; fire ayrı satır + neden; ustadakini aşamaz. |
-| K7 | Proses tamamlanması ↔ malzeme hesabı | Ayrı durumlar (bölüm 8). Üretimin malzeme hesabı kapanmadan "kapalı" sayılmaz. |
-| K8 | Geri alma biçimi | İptal işareti + kaynak bağı denetimi (bölüm 5). |
-| K9 | Bakiye ve kilit | `stk_bakiye` + satır kilidi + defterden denetim. |
-| K10 | Birim | **KARAR (kullanıcı): dönüşüm ilk sürümde** — 3.5. |
-| K11 | Yarı mamul stokta | İlk aşamada hayır. |
-| K12 | Kabulde bağlı ayırma | Evet, aynı fişte. |
-| K13 | Ayrılmış malın yeri | Sanal (aynı depo içinde). |
-| K14 | Geçiş | Temiz başlangıç + sayımla açılış. |
-| K15 | İhtiyaç yenileme | Yalnız açık işte, fark gösterilerek, onayla. |
-| K16 | Kısmi kabulde önce hangi pay | Bağlı pay önce (alış kalemindeki bağ sırasıyla), sonra bağsız. |
-| K17 | Kaynak bağı depo düzeyinde de | Evet (alış / iade iptalinin güvenliği için). Bedeli: her azaltan satır için bağ satırları. |
-| K18 | Eski / yeni birlikte | Üretim başına model sürümü; eski üretim yolları kesim günü kapanır; kalan eski yollar bölüm 6 / madde 3. |
-| K19 | Depo | **KARAR (kullanıcı): çoklu depo + transfer ilk sürümde**, dinamik liste, dört başlangıç deposu — 3.4. |
-| K20 | Depo adı | Aktif depolar arasında tekil (harf ve boşluk duyarsız). |
-| K21 | Pasife almada ürün varsayılanı | Varsayılanı bu depo olan kart varken ret (önce başka depo seçilir). Alternatif: varsayılan boşaltılır + uyarı. |
-| K22 | İade hedef deposu | Varsayılan UST'nin kaynak deposu; satırda değiştirilebilir. |
-| K23 | Dönüşüm zinciri | Yok; her izinli birim ana birime doğrudan katsayı taşır (genel kuraldan gelen de ürün satırına bağlanır). |
-| K24 | Hassasiyete oturmayan miktar | Ret + en yakın geçerli değerler; sessiz yuvarlama yok. |
-| K25 | Katsayıyı kartta değiştirme | Serbest (yalnız gelecek satırlar); açık alış kalemleri kendi kayıtlı katsayısıyla kalır; değişiklik izi tutulur. |
-| K26 | Muhasebe onayı | Mali fiş türü başına Tanımlar ayarı; başlangıçta işçilik tahakkuku ve alış faturası "onay gerekir", satış "gerekmez" — kullanıcı seçer. |
-| K27 | İzinsiz kişinin kesin mali fişe bağlı stok iptali | Ret değil, muhasebeye iptal talebi; ikisi birlikte onayla iptal. Alternatif: düz ret. |
-| K28 | Mali tutar okuma | Ayrı tablolar + RLS okuma kuralı (ekran gizlemesi yetmez); istemci yükleme katmanı ayrılır. |
-| K29 | Fişler ekranı | İkiye ayrılır (Stok fişleri / Muhasebe fişleri) + işlem ayrıntısı. |
+| Başlatmada ayırma | "Üretime başlat" eldeki stoğu adım sırasıyla tek AYR fişinde otomatik ayırır; eksik kalan "eksik" olarak görünür. Ayrı onay ekranı yok, sonuç ekranında ayrılan / eksik listesi var. | Kullanıcının tek işlem ilkesi; ayırma tüketim değildir, geri alınabilir (ÇÖZ). |
+| Adımlar arası öncelik | Reçete adım sırası (Kesim önce). | İlk ihtiyaç duyulan ilk karşılanır; sonraki adımların malı da zamanla gelir. |
+| Siparişler arası | İlk ayıran alır. Başka işin ayrılmışı yalnız yetkili DEV fişiyle (neden zorunlu) alınır. | Sessizce başka siparişten mal almak kullanıcının açık yasağı. |
+| Usta hesabı anahtarı | Personel + atama. | Kullanıcı: "kişi + iş bazında". |
+| Fazla verme | Seçilen deponun serbestinden; yetmezse ret + başka depoların durumu. | Kullanıcının sessiz düşüm yasağı. |
+| Tüketim | Öneri = reçete × teslim adedi; kullanıcı düzeltir; fire ayrı satır + Tanımlar'dan neden listesi (+ isteğe bağlı not); ustadakini aşamaz. | Kullanıcı: "reçete önerir, gerçek tüketim ve fire ayrı". Sabit liste raporlanabilir. |
+| Geri alma | İptal işareti + kaynak bağı + bağlı mali fiş denetimi (5, 3.6). | Kullanıcı düzeltmeleri 4 ve M2. |
+| Bakiye / kilit | `stk_bakiye` satır kilidi; sıra bölüm 6; yarış çiftleri ölçülmeden "güvenli" denmez. | 208 deneyimi. |
+| Yarı mamul stoğu | İlk sürümde yok (adım arası ürün stok kalemi olmaz). | Kapsamı büyütür; kimse istemedi. |
+| Kabulde dönüşüm | Bağlı pay önce, aynı fişte yolda → tahsis. | Kullanıcı düzeltmesi 2. |
+| Ayrılmış malın yeri | Gerçek deponun içinde sanal. | Kullanıcı kararı D. |
+| İhtiyaç yenileme | Reçete değişirse yalnız açık işte, farkı göstererek, yetkili onayıyla. | Geçmişi bugünkü reçeteyle yeniden yazmamak. |
+| Kaynak bağı depo düzeyinde | Evet. | Alış / iade iptalinin güvenliği; bedeli yalnız satır sayısı. |
+| Eski / yeni birlikte | Üretim başına model sürümü; eski üretim yolları kesim günü kapanır. | Bölüm 6'daki ters kilit çifti. |
+| Depo adı | Aktif depolar arasında tekil. | Seçicide karışmasın. |
+| Pasif depo / ürün varsayılanı | Varsayılanı o depo olan kart varken ret, kartlar listelenir. | Sessiz boşaltma bir sonraki işlemde yanlış depo önerirdi. |
+| İade hedef deposu | Varsayılan UST'nin kaynak deposu; değiştirilebilir. | Mal çoğunlukla geldiği yere döner. |
+| Dönüşüm | Zincir yok, ürün başına doğrudan katsayı; hassasiyete oturmayan miktar ret; kart katsayısı yalnız geleceği etkiler. | Kullanıcı kararı B'nin "sıfırlamasın / yeniden hesaplamasın" şartları. |
+| Ana birim değiştirme | İlk sürümde yol yok. | Kullanıcı: "sıradan düzenlemeyle değişmesin". Gerekirse ileride ayrı tasarım. |
+| Ustalar arası aktarım | AKT ek onay istemez; iki ustanın ekranında ve işlem ayrıntısında görünür. Yetki: stok yetkisi "aktarım". | Fiziksel gerçeği hemen yansıtmak (M2); kötüye kullanım iz ve yetkiyle sınırlı. |
+| DEV yetkisi | Ayrı izin ("ayrılmış malı başka işe devret"); başlangıçta yalnız Yönetici şablonunda. | Başka siparişin malını almak. |
+| Fişler ekranı | Stok fişleri / Muhasebe fişleri + işlem ayrıntısı. | Kararı M. |
+| Mali tutar okuma | Ayrı tablolar + RLS; yetkisiz açılış indirmez. | M3. |
+| Muhasebe reddi | Talep "reddedildi" kalır, stok fişi geçerli; stok ekranında "mali kaydı reddedildi". Fiziksel fark varsa ileri fiş. | M2: fiziksel stok onaya bağlı değil. |
+| Ambalaj malzemesi | Ürün kartında "stok izlenir" işaretli her malzeme bu modelle izlenir; ayrı kural yok. | Örnekte kutu da öyle. |
+| Depo bazında yetki | İlk sürümde yok (yetki fiş türü bazında). | İş değişmedikçe karmaşıklık. Gerekirse eklenebilir. |
 
-## 11. Açık sorular (kullanıcıya)
+### 10.3 Senden beklenen kararlar (işi değiştiren, henüz cevaplanmamış)
 
-1. Bölüm 10'daki öneriler (özellikle K1, K3, K4, K7, K14, K16, K17, K18, K20–K25).
-2. Ustalar arası aktarım (AKT) için onay gerekir mi, yoksa iki ustanın da görmesi yeterli mi?
-3. Fire nedenleri sabit liste mi, serbest metin mi?
-4. DEV (ayırma devri) yetkisi kimde olsun?
-5. Ambalaj malzemeleri (kutu, koli) bu modelle mi izlensin?
-6. Depo bazında yetki olsun mu (ör. Kesimhane'den yalnız kesim sorumlusu çıkış yapabilsin)? İlk sürümde önerim: yok.
-7. Ana stok birimi hareket başladıktan sonra hiç değiştirilemesin mi, yoksa ileride ayrı, onaylı bir "birim dönüştürme" işlemi mi
-   tasarlansın? (İlk sürümde yol yok.)
-8. Satışta da farklı birim (ör. koli) kullanılacak mı?
-9. Hangi mali fiş türleri muhasebe onayına bağlı olsun (K26)?
-10. Üretim ekranında hangi tutarlar gerekli kalıyor (ör. fason ustaya gösterilen birim ücret)? Gerekmeyen hiçbiri gösterilmeyecek.
+| # | Soru | Seçenekler | Önerim |
+|---|---|---|---|
+| S1 | Hangi mali işlemler muhasebe onayına bağlı olsun? | (a) hiçbiri, (b) işçilik tahakkuku + alış faturası, (c) bütün alış / satış / tahakkuk | (b): üretim ve depo personelinin tetiklediği mali kayıtlar onaylı; satış zaten muhasebe / yönetim elinde. |
+| S2 | Satışta sevkiyat ile fatura ayrı zamanda olabilsin mi (önce irsaliyeli sevk, fatura sonra)? Bugün tek fiş. | (a) hayır, bugünkü gibi birlikte, (b) evet, sevk stok fişi + fatura bekleyen talep | Bugünkü iş akışınıza bağlı; yalnız bu soruya göre satış ekranı değişir. |
+| S3 | Mal kabulü faturasız / siparişsiz yapılabilsin mi (fiyatı muhasebe sonra girer)? | (a) evet, "değer bekliyor" ile, (b) yalnız siparişli kabul | (a): depo personeli fiyat görmeden kabul eder; fiziksel stok hemen doğru. |
+| S4 | Fason ustaya kendi birim ücreti üretim ekranında görünsün mü? | (a) hiç, (b) yalnız kendi ücreti | (a). Ücret mali yetkide kalsın. |
+| S5 | Satışta stok biriminden farklı birim (koli, düzine) gerekiyor mu? | (a) hayır, (b) evet | Evetse satış ekranı birim seçici alır. |
+| S7 | Fason dışındaki parça başı personel (bölüme bağlı olmayan) de dönem hakedişine geçsin mi, yoksa bugünkü gibi teslimde cariye mi? | (a) bugünkü gibi, (b) fasonla aynı hakediş | (b): tek kural, aynı çift hesap koruması; ama iş akışınızı değiştirir. |
+| S8 | Hakediş kesintileri sabit bir neden listesinden mi seçilsin? | (a) Tanımlar'da liste + açıklama, (b) serbest metin | (a): raporlanabilir. Yalnız kesinti kültürünüze göre. |
+| S6 | Geçiş: deneme kayıtları arşive alınıp dört depoda fiziksel sayımla açılış yapılsın mı? | (a) evet, (b) önce 217 sonucuna bakalım | (b), sonra (a). 217 canlıda henüz çalışmadı. |
