@@ -84,10 +84,12 @@ alanları; 467 HTML'iyle farkı 3 satır çifti: başlık, sürüm/not/geçmiş 
   → `206-rez-sunucu-hesap-uygula.sql`, 178 ya da 205 gövdesinin üstüne). İstemci değişmez. Geri dönüş: ÖNCE
   `206-rez-sunucu-hesap-geri-al.sql` (→ 205 gövdesi; İC1 / İC2 / İCİ ve eşzamanlı kilitlenme yeniden açılır), 178'e inmek için ardından
   205 geri al, sonra `surum.json` 486. Kanıt: `test/inceleme/h1-h2-483/OKU.md` "206".
-  **11 Aralık:** 206 uygula G1 düzeltmesiyle yenilendi (sha256 `725aa7b3…`; eski `99cbae2` hâli GEÇERSİZ). Her adımdan önce ve sonra
-  salt okur `207-427-canli-on-kontrol-salt-okur.sql`. **Açık gerileme K1** (206'da açık sade `fis_kes` teslimi ↔ `uretim_plan_geri_al`
-  belirlenimci kilitlenme; veri güvenli, kullanıcı hata görür) — düzeltilmeden 206 kurulmaz önerisi; ayrıntı
-  `test/inceleme/h1-h2-483/INCELEME-PAKETI.md`.
+  **11 Aralık:** 206 uygula G1 düzeltmesi ve K1 erken kilidiyle yenilendi (sha256 `bfb1163f…`; `99cbae2` ve `725aa7b3…` hâlleri
+  GEÇERSİZ; geri al `6ea94d16…` yeni tetikleyiciyi de kaldırır). Her adımdan önce ve sonra salt okur
+  `207-427-canli-on-kontrol-salt-okur.sql` (`dbaa0619…`). **K1** (açık sade `fis_kes` teslimi ↔ `uretim_plan_geri_al`): belirlenimci
+  kilitlenme KAPANDI (`rez_sunucu_kilit`); dar pencere KALDI — plan geri alma teslimin üretim kilidi ile fiş satırı arasında başlarsa
+  40P01 (veri güvenli; 205'te `fis_kes_rez` için de aynı). Kökten çözüm `uretim_plan_geri_al` kilit sırası (174, ayrı onay). Ayrıntı
+  `test/inceleme/h1-h2-483/INCELEME-PAKETI.md` §4b.
 - **204 KURULMAYACAK.** 483 / 484 ile birlikte bırakıldı; `204-rez-iade-mahsup-uygula.sql` başında "KURULMAYACAK" çerçevesi ve ilk
   bloğunda koşulsuz `raise` (yanlışlıkla çalıştırılırsa hiçbir şey değiştirmeden durur; yerelde denendi). 483 / 484 HTML'leri
   dağıtımdan çıkarıldı (bu dalda `git rm`; `surum.json` / başlatıcı bunlara bağlı değildi).

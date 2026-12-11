@@ -443,8 +443,12 @@ Açık kalan / sınır (bu iş kapsamında DEĞİL, kayıt):
 
 Sabit baş, hash'ler, değişen işlevler, kurulum sırası ve canlı salt okur ön kontrol (`207-427-canli-on-kontrol-salt-okur.sql`) o
 belgede. Bu turun bulguları: **G1** (geçişteki çok fişli çağrıda iz son fişe yazılıyordu — DÜZELDİ, `rez_sunucu_hesap` `e26fc28d…`);
-**K1** (açık sade `fis_kes` teslimi ↔ `uretim_plan_geri_al`: 206'da belirlenimci kilitlenme, 205'te temiz KR010 — DÜZELTİLMEDİ, karar
-bekliyor); KR162 ilk kez gerçek ret yolunda ölçüldü; 207'nin KR162 aday sorgusu 206 koşuluna eşitlendi. İki kayıp güncelleme sonucunun
+**K1** (açık sade `fis_kes` teslimi ↔ `uretim_plan_geri_al`: 206'da belirlenimci kilitlenme, 205'te temiz KR010) — kullanıcı kararıyla
+seçenek (a) uygulandı: `rez_sunucu_kilit` (ertelenmemiş tetikleyici) rezervasyonu fiş satırında kilitler; belirlenimci kilitlenme
+kapandı (P11 KR158), teslim / iptal ↔ silme yarışları iki sırada temiz (`sql/sunucu-206-teslim-silme-yaris.js`). KALAN: teslimin üretim
+kilidi ile fiş satırı arasındaki dar pencere (plan geri alma o arada başlarsa 40P01; 205'te `fis_kes_rez` için de var) — 206 içinde
+kapatılamaz, kökten çözüm `uretim_plan_geri_al` sırası (174, ayrı onay; INCELEME-PAKETI §4b). 199 takımında 205'te de kalan ✗ ayrı
+(şablonda 199 kurulu, ön koşul tutmuyor — §4c); KR162 ilk kez gerçek ret yolunda ölçüldü; 207'nin KR162 aday sorgusu 206 koşuluna eşitlendi. İki kayıp güncelleme sonucunun
 farkı ve hangisinin gerçek yolu temsil ettiği §5'te.
 
 ## Kurulum sırası (ONAY GEREKİR — hiçbiri yapılmadı)
