@@ -10,7 +10,8 @@
 // veritabanında var olmayan üretime bağlı atama / fiş / stok / cari hareketi sayar. P12: JWT muafiyeti uygulamanın rolleriyle aşılamıyor.
 // P13: aynı işlemde iptal + silme (savepoint RELEASE / ROLLBACK TO dahil) korumayı aşamıyor; işaretsiz kontrol işaretin gerekliliğini gösterir.
 // Ret senaryolarında ölçümün TAMAMI (üretim, atamalar, fiş/hareket iptal durumu, öteki tablolar) değişmemeli.
-// Kullanım: KOPRU_PG=<pg modülü> node test/inceleme/claude-199-sunucu.js [SENARYO,...]   (ZINCIR_ONCEKI=zincir_3369 öntanımlı)
+// Kullanım: KOPRU_PG=<pg modülü> node test/inceleme/claude-199-sunucu.js [SENARYO,...]   (ZINCIR_ONCEKI=zincir_3369 öntanımlı; kimlikler
+//   görüntüden okunur, bkz. KİMLİKLER)
 "use strict";
 const path = require("path");
 const { execFileSync } = require("child_process");
@@ -21,9 +22,16 @@ const ONCEKI = process.env.ZINCIR_ONCEKI || "zincir_3369";
 const UYGULA = path.join(KOK, "stok-v2/guvenlik/199-uretim-silme-koruma-uygula.sql");
 const GERI_AL = path.join(KOK, "stok-v2/guvenlik/199-uretim-silme-koruma-geri-al.sql");
 const IS_IPTAL = path.join(KOK, "stok-v2/guvenlik/196-is-verme-iptal-uygula.sql");
-const EMIR = "uretim-mxdozfcf-pxzk";
 const YONETICI = "ali@atolye.local";
 const psql = (db, args) => execFileSync("psql", ["-U", "postgres", "-h", "localhost", "-d", db, ...args], { stdio: "pipe" }).toString();
+// KİMLİKLER (11 Aralık, 208 turu): sabit yazılıydı (zincir_3369 görüntüsü). Zincir her yeniden koşulduğunda kimlikler değişir; elle
+// uyarlanmış kopyalar tutmak yerine görüntüden okunur — s1'de tek üretim, s2'de tek atama, s3'te tek geçerli teslim fişi olmalı (değilse
+// sınama durur: hangi kaydın sınandığı belirsiz kalmasın). EMIR / ATAMA2 / FIS3 ortam değişkeniyle elle de verilebilir.
+const tek = (db, sql, ad) => { const v = psql(db, ["-XAtqc", sql]).trim().split("\n").filter(Boolean);
+  if (v.length !== 1) throw new Error(`${db}: ${ad} tek değil (${v.length}) — EMIR / ATAMA2 / FIS3 ile verin`); return v[0]; };
+const EMIR = process.env.EMIR || tek(`${ONCEKI}_g_s1`, "select id from public.uretim", "üretim");
+const ATAMA2 = process.env.ATAMA2 || tek(`${ONCEKI}_g_s2`, `select id from public.uretim_atamalari where uretim_id = '${EMIR}'`, "s2 ataması");
+const FIS3 = process.env.FIS3 || tek(`${ONCEKI}_g_s3`, `select id from public.stk_fis where uretim_id = '${EMIR}' and not iptal`, "s3 teslim fişi");
 const satirlar = [];
 const yaz = (s) => { satirlar.push(s); console.log(s); };
 const SONUC = [];
@@ -81,7 +89,7 @@ async function planGeriAl(c, istek) {
 const restSil = (c) => oturumla(c, "with d as (delete from public.uretim where id = $1 returning id) select count(*)::int n from d", [EMIR]);
 
 // "Teslimi geri al"ın sunucu karşılığı: fiş AYRI, commit edilmiş bir işlemde iptal edilir.
-const teslimOncedenGeriAl = (c) => oturumla(c, "select public.fis_iptal_toplu($1::jsonb) r", [JSON.stringify({ fisler: ["ÜRT-261207001"], sebep: "Teslimi geri al (sınama)" })]);
+const teslimOncedenGeriAl = (c) => oturumla(c, "select public.fis_iptal_toplu($1::jsonb) r", [JSON.stringify({ fisler: [FIS3], sebep: "Teslimi geri al (sınama)" })]);
 // Açık işleri ve teslim bayraklarını kaldır (ekranda "Teslimi geri al" + "İş vermeyi iptal et"in bıraktığı hâl; sunucu sınamasında elle).
 async function isleriTemizle(c) {
   await c.query("delete from public.uretim_atamalari where uretim_id = $1", [EMIR]);
@@ -114,8 +122,12 @@ const SIL_SQL = {
 // İş verme: istemcinin yolu alt_yaz (uretim_atamalari satırı; önce üretim satırına KEY SHARE alır).
 const IS_VER_SQL = "select public.alt_yaz($1::jsonb) r";
 const isVerYuk = (id) => [JSON.stringify({ uretim_atamalari: { satirlar: [{ id, uretim_id: EMIR, proses: "Üretim", personel_id: "zc-usta", miktar: 3, verildi_mi: true, tamamlandi_mi: false }] } })];
-// Teslim: istemcinin yolu fis_kes — s3'teki gerçek teslim fişinin (ÜRT-261207001) satırlarıyla aynı yük (tüketim, mamul girişi, işçilik).
-const teslimYuk = (ek) => [JSON.stringify({ istek: `ist-teslim-${ek}`, fis: { aile: "stok", onek: "ÜRT", tur: "Üretim", kaynak: "Üretim", uretimId: EMIR, cariId: "zc-usta", tutar: 20,
+// Teslim: istemcinin yolu fis_kes — s3'teki gerçek teslim fişinin (FIS3) satırlarıyla aynı yük (tüketim, mamul girişi, işçilik).
+// TESLIM_YOLU=rez (11 Aralık, 208 turu): teslim istemcinin rezervasyonlu yoluyla (fis_kes_rez, 178/206) — s1'deki tek rezervasyonun
+// 3 m tüketimi yükte. Öntanımlı sade fis_kes. (Önceden ayrı elle uyarlanmış kopya claude-199-rez.js ile ölçülüyordu; ham/s199-rez-206a.)
+const REZ_YOLU = process.env.TESLIM_YOLU === "rez";
+const REZ1 = REZ_YOLU ? (process.env.REZ || tek(`${ONCEKI}_g_s1`, "select id from public.stok_rezervasyonlari", "s1 rezervasyonu")) : null;
+const teslimYuk = (ek) => [JSON.stringify({ ...(REZ_YOLU ? { rez: [{ id: REZ1, once: 0, sonra: 3 }], rezFisler: [] } : {}), istek: `ist-teslim-${ek}`, fis: { aile: "stok", onek: "ÜRT", tur: "Üretim", kaynak: "Üretim", uretimId: EMIR, cariId: "zc-usta", tutar: 20,
     ek: { proses: "Üretim", uretimFisAdi: "10001-Üretim", receteTuketimi: true } },
   stok: { satirlar: [
     { id: `hrk-${ek}-t`, urunId: "zc-deri", renkId: "r-siyah", miktar: -3, kaynak: "Üretim", uretimId: EMIR,
@@ -123,7 +135,7 @@ const teslimYuk = (ek) => [JSON.stringify({ istek: `ist-teslim-${ek}`, fis: { ai
     { id: `hrk-${ek}-g`, urunId: "inc-bot", renkId: "k-1054", olcuId: "b-40", miktar: 4, kaynak: "Üretim", uretimId: EMIR, ek: { uretimFisAdi: "10001-Üretim-Giriş" } }] },
   cari: { satirlar: [{ id: `hrk-${ek}-c`, cari_id: "zc-usta", yon: "Alacak", tutar: 20, tarih: "2026-12-07", defter: "Genel", uretim_id: EMIR,
     aciklama: "işçilik", ek: { islemTipi: "İşçilik", uretimFisAdi: "10001-Üretim-İşçilik" } }] } })];
-const TESLIM_SQL = "select public.fis_kes($1::jsonb) r";
+const TESLIM_SQL = REZ_YOLU ? "select public.fis_kes_rez($1::jsonb) r" : "select public.fis_kes($1::jsonb) r";
 // SAHİPSİZ KAYIT: var olmayan üretime bağlı atama / fiş / stok / cari hareketi (bütün veritabanında, yalnız bu emir değil).
 const SAHIPSIZ_SQL = `select
   (select count(*)::int from public.uretim_atamalari a where not exists (select 1 from public.uretim u where u.id = a.uretim_id)) atama,
@@ -148,8 +160,14 @@ async function yaris(db, ilk, ikinci) {
 
 const SENARYO = {
   // ÖNCE (199 kurulu değil) — bugünkü davranışın kanıtı: Yönetici tamamlanmış üretimi tek çağrıyla siler, fişler iptal edilir.
+  // ÖNKOŞUL DÜZELTMESİ (11 Aralık, 208 turu): zincir görüntüleri 199 KURULU veritabanından alınır; eski hâli (kopya(…, [])) bu yüzden
+  // 199'lu kopyada koşuyor, KR158 alıp "kaldı" diyordu (ham/s199-205 · s199-206 · s199-206a — kayıtta duruyor). Artık kopyada önce 199
+  // geri alma dosyası çalışır ve ölçümden önce iki tetikleyicinin GERÇEKTEN yok olduğu doğrulanır; değilse senaryo önkoşuldan kalır.
   ONCE: async () => {
-    const db = kopya("once", "s4", []); const c = await baglan(db);
+    const db = kopya("once", "s4", [GERI_AL]); const c = await baglan(db);
+    const t = (await q(c, "select count(*)::int n from pg_trigger where tgname in ('a_uretim_hareketli_silme_koru', 'uretim_iptal_isaret')"))[0].n;
+    yaz(`  önkoşul: 199 tetikleyicisi ${t} (0 olmalı)`);
+    if (t !== 0) { denetle("ONCE", false, "önkoşul: kopyada 199 hâlâ kurulu — ÖNCE ölçümü yapılmadı"); await c.end(); return; }
     const once = await olc(c); yaz(`  önce: ${kisa(once)}`);
     const s = await uretimSil(c); yaz(`  uretim_sil (199 YOK): ${sonucMetni(s)}`);
     const son = await olc(c); yaz(`  sonra: ${kisa(son)}`);
@@ -169,7 +187,7 @@ const SENARYO = {
     const db = kopya("p2", "s2", [UYGULA, IS_IPTAL]); const c = await baglan(db);
     await ucYolRet("P2", c, "KR159");
     const iptal = await oturumla(c, "select public.is_verme_iptal($1::jsonb) r", [JSON.stringify({ istek: "ist-p2-iptal", uretimId: EMIR, proses: "Üretim",
-      atamaId: "atama-mxdp06px-b1r2", once: { miktar: 6, personelId: "zc-usta", tamirMi: false } })]);
+      atamaId: ATAMA2, once: { miktar: 6, personelId: "zc-usta", tamirMi: false } })]);
     yaz(`  İş vermeyi iptal et (196): ${sonucMetni(iptal)}`);
     const ara = await olc(c); yaz(`  iptal sonrası: ${kisa(ara)}`);
     denetle("P2", iptal.ok && ara.atama === 0, "iş verme iptal edildi (atama yok)");
@@ -207,7 +225,7 @@ const SENARYO = {
   P13: async () => {
     const db = kopya("p13", "s3"); const c = await baglan(db); await isleriTemizle(c);
     const once = await olc(c); yaz(`  hazırlık: ${kisa(once)}`);
-    const IPTAL = ["select public.fis_iptal_toplu($1::jsonb) r", [JSON.stringify({ fisler: ["ÜRT-261207001"], sebep: "P13" })]];
+    const IPTAL = ["select public.fis_iptal_toplu($1::jsonb) r", [JSON.stringify({ fisler: [FIS3], sebep: "P13" })]];
     const DEL = "delete from public.uretim where id = '" + EMIR + "'";
     const ISARET = "select coalesce(nullif(current_setting('uretim.bu_islemde_iptal', true), ''), '[]') x";
     const adimlar = [
@@ -349,6 +367,8 @@ const SENARYO = {
 
 (async () => {
   const sec = (process.argv[2] || Object.keys(SENARYO).join(",")).split(",");
+  const govde = psql(`${ONCEKI}_g_s1`, ["-XAtqc", "select string_agg(proname || ' ' || left(md5(replace(prosrc, chr(13), '')), 8), ' · ' order by proname) from pg_proc where proname in ('uretim_plan_geri_al', 'uretim_sil', 'fis_iptal', 'fis_iptal_toplu', 'fis_bag_coz')"]).trim();
+  yaz(`199 sunucu · taban ${ONCEKI} · emir ${EMIR} · s2 atama ${ATAMA2} · s3 fiş ${FIS3} · teslim ${REZ_YOLU ? `fis_kes_rez (rez ${REZ1})` : "fis_kes"} · ${govde}`);
   for (const ad of sec) { yaz(`== ${ad}`); await SENARYO[ad](); }
   const kaldi = SONUC.filter((s) => s[2] === "KALDI").length;
   yaz(`\nSONUÇ: ${SONUC.length - kaldi} geçti, ${kaldi} kaldı`);

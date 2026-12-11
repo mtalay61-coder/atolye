@@ -17,7 +17,7 @@
 // C1–C5; dosya salt okur çalıştırılır) + fis_gece_denetimi() · istemcinin yerel stoğu (ekrandaki uygulamanın bildiği) ↔ sunucu.
 //
 // SENARYOLAR (virgülle; boşsa hepsi): ANA zincir (anlık görüntüleri sonrakiler kullanır) · A1 planlama geri alma (emir sil, teslimsiz) ·
-// A2 kısmi teslimden sonra emir sil · B1 sevk iptali (fiş sil) · B2 sipariş iptali (sevkten sonra) · C müşteri iadesi · D teslimde yanıt kaybı ·
+// A2 kısmi teslimden sonra emir sil (onaylı 199 kuralı: durur, hiçbir şey değişmez) · B1 sevk iptali (fiş sil) · B2 sipariş iptali (sevkten sonra) · C müşteri iadesi · D teslimde yanıt kaybı ·
 // E1 teslim sunucuda işlendi, yanıt asılı, tarayıcı kapandı → yeniden açılış · E2 teslim isteği sunucuya ulaşmadı, tarayıcı kapandı → yeniden
 // açılış · F iki cihaz aynı atamayı aynı anda teslim alır.
 // Koşu: NODE_PATH=… PW_CHROMIUM=… KOPRU_PG=… node test/inceleme/zincir-dort-bolum.js [ANA,A1,…]   (TESLIM_KAPISI=1 kendisi kurar: teslim
@@ -767,12 +767,34 @@ const SENARYO = {
     await olc(db, "A1", "geri alma sonrası yeniden planlama", { ...BEK.S1, emir_say: 1, rez_say: 1 }, a.sayfa,
       [`emir numaraları (silinen dahil): ${JSON.stringify(await q(db, "select siparis_no, id from public.uretim union all select 'silinen', id from public.uretim_silinen"))}`]);
     await a.tarayici.close(); await a.k.kapat(); }),
-  // (a) PLAN GERİ ALMA kısmi teslimden sonra: üretim fişi iptal edilmeli (tüketim, mamul girişi, işçilik geri döner), bağ / rezervasyon temizlenir.
+  // (a) EMİR SİLME kısmi teslimden sonra — ONAYLI KURAL (199, kullanıcı 9 Aralık, aynen): "Geçerli teslimi olan üretim silinmesin. Teslimler
+  // “Teslimi geri al” ile geri alındıktan ve açık işler “İş vermeyi iptal et” ile kaldırıldıktan sonra üretim silinebilsin. […] Ancak silme
+  // işlemi teslim fişlerini kendiliğinden iptal ederek bu korumayı aşamasın."
+  // BEKLENTİ DÜZELTMESİ (11 Aralık, 208 turu): eski A2 199 ÖNCESİ davranışı bekliyordu (silme fişi kendiliğinden iptal eder, S0'a döner);
+  // 199 kurulu görüntüde bu kuralın tersi olduğundan 11 denetim "kaldı" görünüyordu (ham/zincir-205 · zincir-206 · zincir-206a — kayıtta
+  // duruyor). Artık: silme DURUR (ekranın teslim engeli ya da sunucunun KR158'i), S3 olduğu gibi kalır ve HİÇBİR satır değişmez (tüm
+  // ilgili tabloların parmak izi önce = sonra). Kuralın ikinci yarısı (geri al → iş iptali → sil) IPT zincirinde ve 199 takımı P5'te ölçülür.
   A2: () => bozulma("A2", "s3", async (db) => {
+    const IZ_SQL = `select md5(coalesce(string_agg(x, '|' order by x), '')) m, count(*)::int n from (
+        select 'h' || id || iptal::text || miktar::text x from public.stk_hareket
+        union all select 'c' || id || iptal::text || tutar::text from public.car_hareket
+        union all select 'f' || id || iptal::text from public.stk_fis
+        union all select 'u' || id || surum::text from public.uretim
+        union all select 'a' || id || coalesce(verildi_mi, false)::text || coalesce(tamamlandi_mi, false)::text || miktar::text from public.uretim_atamalari
+        union all select 'r' || id || miktar::text || coalesce(tuketilen, 0)::text from public.stok_rezervasyonlari
+        union all select 'z' || id::text || coalesce(geri_alindi, false)::text from public.rez_tuketim_iz
+        union all select 'k' || id || miktar::text || karsilanan::text || coalesce(planlama::text, '') from public.siparis_kalemleri) z`;
+    const once = (await q(db, IZ_SQL))[0];
     const d = yeniDurum(); const a = await ac(db, d); const no = await emirNo(db);
-    yaz(`  emir ${no} sil (4 çift teslim edilmişken): ${await emirSil(a.sayfa, no)} · ileti: ${kisa(await iletiler(a.sayfa), 400)}`);
-    const m = await olc(db, "A2", "kısmi teslimden sonra emir silme", { ...BEK.S0, kalem_say: 2, emir_say: 0, rez_say: 0 }, a.sayfa);
-    yaz(`  kalan kayıt sayımı: üretim fişi geçerli ${(await q(db, "select count(*)::int n from public.stk_fis where tur = 'Üretim' and not coalesce(iptal,false)"))[0].n} · iptal ${(await q(db, "select count(*)::int n from public.stk_fis where tur = 'Üretim' and coalesce(iptal,false)"))[0].n} · atama ${(await q(db, "select count(*)::int n from public.uretim_atamalari"))[0].n} · rezervasyon ${m.o.rez_say} · işçilik net ${m.o.iscilik}`);
+    await iletiSifirla(a.sayfa);
+    const sil = await emirSil(a.sayfa, no); const ileti = kisa(await iletiler(a.sayfa), 400);
+    yaz(`  emir ${no} sil (4 çift teslim edilmişken): ${sil} · ileti: ${ileti}`);
+    await olc(db, "A2", "kısmi teslimden sonra emir silme → durur (onaylı kural)", { ...BEK.S3, emir_say: 1 }, a.sayfa);
+    const sonra = (await q(db, IZ_SQL))[0];
+    const emirVar = (await q(db, "select count(*)::int n from public.uretim"))[0].n;
+    const ok = once.m === sonra.m && emirVar === 1; if (ok) gecen += 1; else kalan += 1;
+    yaz(`      ${ok ? "✓" : "✗"} hiçbir satır değişmedi: parmak izi önce ${once.m.slice(0, 8)} (${once.n} satır) · sonra ${sonra.m.slice(0, 8)} (${sonra.n} satır) · emir ${emirVar}`);
+    SONUC.push(["A2", "teslimli emir silinmedi, hiçbir satır değişmedi", ok ? "✓ 1/1" : "✗ silme sürdü ya da bir satır değişti"]);
     await a.tarayici.close(); await a.k.kapat(); }),
   // (b) SEVK İPTALİ: satış fişi Fişler'den silinir (fiş iptali): mamul geri girer, karşılanan ve müşteri borcu sıfırlanır.
   B1: () => bozulma("B1", "s5", async (db) => {

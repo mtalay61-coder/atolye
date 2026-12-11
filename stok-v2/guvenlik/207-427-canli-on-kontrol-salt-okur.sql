@@ -16,6 +16,9 @@
 -- SIRA (167-YAYIN-SIRASI.md satır 12 ve test/inceleme/h1-h2-483/OKU.md "Kurulum sırası"): bu dosya → 485 yayını → cihazlar 485+ (bu dosya
 -- yeniden, "5 CİHAZ") → min_istemci_surum = 1.744.485 → bu dosya yeniden ("3 AYAR" TAMAM olmalı) → 206 uygula → bu dosya yeniden ("1 GÖVDE"
 -- 206 değerleri, "2 206 NESNESİ" VAR). Her adım ayrı onay.
+-- 208 (11 Aralık, kilit sırası; 206'dan bağımsız, önce ya da sonra): 208 uygula → bu dosya yeniden ("1 GÖVDE" satırları fis_iptal_toplu,
+-- uretim_plan_geri_al, uretim_sil, fis_iptal, fis_bag_coz "sonra" değerinde). 208'in kendi denetimi CR'SİZ md5 kullanır — canlıdaki CR'li
+-- gövdeler kurulumu durdurmaz. 208 geri alındıysa aynı satırlar yine "önce" değerinde TAMAM (CR farkı).
 with ayar as (select '1.744.485'::text esik, interval '30 days' pencere),
 fn as (
   select p.proname ad, md5(p.prosrc) ham, md5(replace(p.prosrc, chr(13), '')) crsiz
@@ -26,16 +29,18 @@ bek(ad, beklenen_once, beklenen_sonra, guard, aciklama, sira) as (values
   ('fis_kes_rez',        'ef764b01263487d95e6e9bd494b8b2cd (178)', '9d71a7a9f9b7f7f2906f8e13ebc93ed8 (206)', true, '206 denetimi', 2),
   ('rez_fis_iptal_tetik','f7e2edd55b159602292fe6b91f8b410d (178)', 'fb39c643d8fc466f41580be551a22f2e (206)', true, '206 denetimi', 3),
   ('fis_iptal_rez',      'a35d2794c78c1b562b3840baf1ab6ce2 (178)', '5decbaba07943dde802494825e4d7ec7 (206)', true, '206 denetimi; 485 istemcisinin iptal yolu', 4),
-  ('fis_iptal_toplu',    '926db5f07e59a9cea6261e11eba02315 (CR''siz; yerel, B4 dosya 41)', 'değişmez', false, '206 dokunmaz; fis_iptal_rez bunu çağırır', 5),
+  ('fis_iptal_toplu',    '926db5f07e59a9cea6261e11eba02315 (CR''siz; yerel, B4 dosya 41)', '0f7262e707329d3e40552cb9c3db6f84 (208)', false, '206 dokunmaz; fis_iptal_rez bunu çağırır · 208: üretim kilidi fişten önce', 5),
   ('b4_teslim_denetle',  '651dda83e5328bba55672c2639bafa83 (CR''siz; yerel)', 'değişmez', false, 'teslimin kilit sırası (üretim → atama) buna dayanır', 6),
   ('fis_kes',            '7d5732a2d8cb50d28d1178c85df6533e (CR''siz; yerel)', 'değişmez', false, 'sade teslim yolu; 206 tetikleyicisi bunun fişini hesaplar', 7),
   ('rez_tuketim_tamamla','ad15d5995dc48967e625046819b5510f (yerel)', 'değişmez', false, 'fişten sonra rezervasyon yazan yol (çift etki ölçümü bu gövdeyle)', 8),
   ('rez_tuketilen_koru', '1e9655b716b698475c1453e47ca2757b (yerel)', 'değişmez', false, 'REST tuketilen yazmasını yok sayar (178)', 9),
   ('degisiklik_bump',    '7d12cec999c92329d906fd27fdfac031 (yerel)', 'değişmez', false, 'ortak sayaç satırı: yazıcıları sıralar (kayıp güncelleme ölçümü buna dayanır)', 10),
   ('rez_satirlari',      '91272285d542e20625ac406c4b80d137 (yerel)', 'değişmez', false, '178 yardımcı işlevi', 11),
-  ('uretim_plan_geri_al','fc6682ef4fc1f152359b50e6a22b1857 (yerel; 174 + 199)', 'değişmez', false, 'K1: rezervasyonu üretimden ÖNCE kilitler — 206 erken kilidiyle dar pencere kalır (INCELEME-PAKETI §4b)', 12),
-  ('uretim_sil',         'f4944ad29c228907ce9f4add44d07fea (yerel; 199)', 'değişmez', false, 'kalem → fiş → üretim; teslim–silme yarışı bu gövdeyle ölçüldü', 13),
-  ('rez_sunucu_kilit',   '(yok — 206 ile gelir)', 'a4a93f3cec79f0e0518ba0b30e75b479 (206)', false, '206 erken rezervasyon kilidi (K1); kurulumdan önce satır boş', 14)
+  ('uretim_plan_geri_al','fc6682ef4fc1f152359b50e6a22b1857 (yerel; 174 + 199)', 'ba347e5fc882b8c060446a56259113d9 (208)', false, 'önce: rezervasyonu üretimden ÖNCE kilitler (K1 dar pencere, INCELEME-PAKETI §4b) · 208: üretim → rezervasyon (§4d)', 12),
+  ('uretim_sil',         'f4944ad29c228907ce9f4add44d07fea (yerel; 199)', '28854064e69a08ec93f293250dbcbba7 (208)', false, 'önce: kalem → fiş → üretim · 208: kalem → üretim → fiş (§4d)', 13),
+  ('rez_sunucu_kilit',   '(yok — 206 ile gelir)', 'a4a93f3cec79f0e0518ba0b30e75b479 (206)', false, '206 erken rezervasyon kilidi (K1); kurulumdan önce satır boş', 14),
+  ('fis_iptal',          'eced3aba9d69309ad0712280744e4d13 (CR''siz; yerel, B4 dosya 41)', '2aa4db5726d2173a196d7118c7f55c01 (208)', false, 'istemci tek fiş geri alma · önce: fiş → üretim · 208: üretim → fiş (§4d)', 15),
+  ('fis_bag_coz',        '2dc15b16292bd157c1924279359c3027 (CR''siz; yerel)', 'e275a6565780201360dbeb5e5e449405 (208)', false, 'sipariş iptali · önce: fiş → üretim · 208: üretim → fiş (§4d)', 16)
 ),
 g as (
   select k.ayrinti ->> 'cihaz' cihaz, k.kullanici_ad, k.zaman, k.ayrinti ->> 'surum' surum, k.ayrinti ->> 'cihazTarifi' tarif
