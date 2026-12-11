@@ -1,4 +1,9 @@
-# 221 — Yeni stok modelinin YEREL aşamalı uygulama planı (1. sürüm, 11 Aralık 2026)
+# 221 — Yeni stok modelinin YEREL aşamalı uygulama planı (2. sürüm, 11 Aralık 2026)
+
+2. sürüm (kullanıcı, A0 + A1 başlamadan dört netlik): istek kimliği aynı içerik → önceki sonuç / farklı içerik → ret (F-2); anahtar
+kapalıyken yeni yol, açıkken eski yol yazamaz, ikisinin birlikte yazdığı ara durum yok (Ö-1, Ö-2, Ö-2a); değişmezlik denetimi yalnız
+dokunulmaması gereken tablolarda, yeni fişlerin beklenen kayıtları ayrıca (V-1); geri alma örnek hareketli kopyada da, veri
+kaybettirecekse onaysız çalışmaz (Y2). Teknik karar (aşağıda): yeni fiş ve satırlar ayrı tablolarda, mevcut tablolara sütun eklenmez.
 
 Dayanak: `220-STOK-URETIM-FIS-MODELI.md` (21. sürüm). Bu belge YALNIZ PLANDIR; kod yazma onayı değildir, her aşama ayrıca başlatılır.
 
@@ -24,8 +29,8 @@ Teknik kararlar (gerekçeli, kullanıcıya sorulmadı — işi değiştirmez):
 | Dal | `main`'den ayrı uygulama dalı (`claude/model2-yerel`); tasarım dalı `claude/485-gecis-plani` değişmez | Tasarım ile uygulama karışmasın; her aşama ayrı commit dizisi |
 | Dosya yeri / numara | `stok-v2/model2/` altında `M1-...sql` (uygula) + `M1-...-geri-al.sql`; sınamalar `test/model2/` | Mevcut 2xx güvenlik dizisiyle karışmasın |
 | Ad öneki | Yeni işlevler `stk2_` (ör. `stk2_fis_yaz`); tablolar 220 §3.2'deki adlar | Eski `stk_yaz` / `fis_kes` ile çakışma ve yanlış çağrı olmasın |
-| Eklemeli kurulum | A1 mevcut tabloya yalnız SÜTUN ekler (varsayılanlı); var olan işlev gövdelerini değiştirmez | Eski yol yerel kopyada aynen çalışmaya devam etmeli (kabul ölçütü Y1) |
-| Model anahtarı | `stk_ayar` benzeri tek satırlık `stk2_ayar.model2_acik` (varsayılan KAPALI). Kapalıyken yalnız D0 vardır ve açıktır; eski işlevler bugünkü gibi yazar. Açıkken D0 kapanır, D1 açılır | Dönem ayrımı eski yolu bozmadan kurulup sınanabilsin; gerçek açma kesim işidir (kapsam dışı) |
+| Eklemeli kurulum — yeni defter ayrı | A1 mevcut tablolara sütun EKLEMEZ, var olan işlev / görünüm gövdelerini değiştirmez. D1 stok fişleri ve satırları yeni tablolarda (`stk2_fis`, `stk2_hareket`, `donem_id` NOT NULL); D0 = mevcut stok tabloları BÜTÜNÜYLE. Mevcut tablolara eklenen tek şey yol koruma tetikleyicisi (Ö-2) | 220 §3.2 / §9.3 taslağı yeni satırları `stk_hareket`'e koyuyordu; yerel kopyada şu üç sorun görüldü: (1) eski `stk_stok` / `stok_hareketleri` / `varyantlar` görünümleri D1 satırlarını da toplardı — "iki dönemi toplayan bakiye yok" kuralı için bu görünümleri değiştirmek gerekirdi; (2) `stk_fis`'e her yazmada eski tetikleyiciler (rezervasyon, cari tutar, fiş kapısı) çalışırdı; (3) `stk_fis` para fişleri (bağımsız mali, §9.7) dönemsiz sürmeli. Ayrı defterle üçü de yapıdan gelir; Fişler ekranı iki kaynağı A1-E'de ortak görünümle okur |
+| Model anahtarı = açık dönem | Tek satırlık `stk2_ayar.acik_donem` (kurulumda D0). D0 açıkken eski yol yazar, YENİ YOL YAZAMAZ; D1 açılınca eski yol YAZAMAZ. İki yolun yazma kapısı aynı satırın kilidinden okunur (eski yol paylaşımlı, açma işlemi özel kilit) → birlikte yazabildikleri ara durum yok. Açma yalnız Yönetici, yalnız yerel sınamada çağrılır; gerçek açma kesim işidir (kapsam dışı) | Kullanıcı netliği 2; tek kilit noktası yarışı yapıdan kapatır |
 | Sunucu önce, ekran sonra | A1 sunucu + SQL sınamaları; ekranlar A1-E (ayrı alt aşama) | Kurallar sunucuda; ekran ancak sunucu kabul edildikten sonra ona bağlanır |
 | Sınama aracı | Node + `pg` (205–210 turundaki yerel sınamalarla aynı yöntem); her sınama kendi veritabanını şablondan açar, sonunda siler | Önceki tur (205–210) altyapısı; sınamalar birbirini kirletmez |
 
@@ -61,7 +66,7 @@ DEVAM-NOTU güncellenir, kullanıcıya sonuç ve bir sonraki aşama sorulur. Bir
 | # | Ölçüt |
 |---|---|
 | A0-1 | `m2_taban` şema md5'i kayıtlı; `den210` ile aynı. |
-| A0-2 | Değişmezlik aracı, bilerek bozulan bir satırı yakalar (negatif sınama), bozulmamışta "aynı" der. |
+| A0-2 | Değişmezlik aracı DOKUNULMAMASI GEREKEN tablolara uygulanır (kurulumdan önce var olan bütün `public` tabloları); bilerek bozulan bir satırı yakalar (negatif sınama), bozulmamışta "aynı" der. Yeni defterler bu araçla değil V-1 ile denetlenir. |
 | A0-3 | Boş bir uygula / geri al çiftiyle gidiş-dönüş şema dökümü aynı. |
 
 ## 3. A1 — Stok temeli (ilk aşama)
@@ -104,22 +109,23 @@ birime eşleme önerisi YEREL kopyada üretilir (eşleşmeyen listelenir, tahmin
 
 ### A1.3 Dönem ayrımı (220 §9.3)
 
-**Kapsam:** `stk_donem` (kimlik, kod D0 / D1…, başlangıç, durum açık / kapalı, kesim kaydı bağı); tek açık dönem kısıtı; `donem_id`
-NOT NULL sütunu `stk_fis`, `stk_hareket` ve yeni defterlerde (`stk_bakiye`, `stk_kaynak_bag`). Var olan satırlar sabit varsayılanla
-D0 — **satır içeriği değişmez**, değişmezlik aracı bu sütunu dışarıda bırakır. `stk2_ayar.model2_acik` (varsayılan kapalı).
+**Kapsam:** `stk2_donem` (kimlik D0 / D1…, sıra, başlangıç, durum açık / kapalı); tek açık dönem kısıtı; `donem_id` NOT NULL yeni
+defterlerde (`stk2_fis`, `stk2_hareket`, `stk_bakiye`, `stk_kaynak_bag`). D0 = mevcut stok tabloları bütünüyle (sütun eklenmez, teknik
+karar yukarıda). `stk2_ayar.acik_donem` (kurulumda D0) ve iki yolun yazma kapısı.
 Ortak okuma görünümleri: `stk2_bakiye_v` (açık dönem), `stk2_eski_bakiye_v` ("eski bakiye (arşiv)", yalnız D0).
 
 **Kabul ölçütleri**
 
 | # | Ölçüt |
 |---|---|
-| Ö-1 | Model kapalıyken: eski işlevler (`stk_yaz`, `fis_kes`, `fis_iptal`, `fis_iptal_toplu`, `fis_bag_coz`) bugünkü gibi yazar; yazdıkları satırlar D0 alır (Y1 ile birlikte). |
-| Ö-2 | Model açıkken: D0'a her yazma (eski işlev, doğrudan INSERT / UPDATE, eski satırın iptali) veritabanı kuralıyla reddedilir. |
+| Ö-1 | D0 açıkken (anahtar kapalı): eski yol bugünkü gibi yazar (Y1); YENİ YOL YAZAMAZ — her `stk2_` stok yazma işlevi ve yeni defterlere doğrudan INSERT / UPDATE / DELETE reddedilir. |
+| Ö-2 | D1 açıkken: eski yolun stok yazması — stok ailesi `stk_fis` ekleme / güncelleme / iptal, `stk_hareket`, `stok_rezervasyonlari`; eski işlevle ya da doğrudan — veritabanı kuralıyla reddedilir. Bağımsız mali fiş (`stk_fis` para ailesi) sürer (§9.7). |
+| Ö-2a | Ara durum yok: açma işlemi ile eşzamanlı eski yazma ve eşzamanlı yeni yazma (iki sıra, yapay genişletilmiş pencere) sınamasında her yazma ya açmadan önce eski yolla ya sonra yeni yolla kesinleşir; aynı anda ikisinin de kabul edildiği bir an yok. |
 | Ö-3 | Aynı anda iki açık dönem oluşturulamaz (tekil kısıt; iki eşzamanlı açma denemesinden biri reddedilir). |
 | Ö-4 | Yeni işlevler dönemi kilit altında kendisi okur; istemci `donem_id` gönderirse ret. |
 | Ö-5 | `stk2_bakiye_v` yalnız açık dönem satırlarını toplar; D0 + D1 karışık veride D0 miktarı D1 bakiyesine girmez (iki dönemde aynı varyant). |
-| Ö-6 | `konum` / `depo_id` boş D1 satırı reddedilir (ikinci denetim); dönem ayrımı bu sütunlara dayanmaz (D0 satırına depo yazılsa bile D1'e karışmaz). |
-| Ö-7 | Sütun ekleme öncesi / sonrası eski tabloların içerik md5'i (yeni sütun hariç) aynı. |
+| Ö-6 | `konum` / `depo_id` boş D1 satırı reddedilir (ikinci denetim); dönem ayrımı bu sütunlara dayanmaz (ayrı defter + `donem_id`). |
+| Ö-7 | Kurulum öncesi / sonrası mevcut tabloların sütunları aynı (yalnız yol koruma tetikleyicisi eklendi), içerik md5'i aynı. |
 
 ### A1.4 Stok fişi — depo konumlu fiziksel fişler (220 §3.3, §8)
 
@@ -141,7 +147,7 @@ Stok satırında tutar yok (220 §4 kural 11); değerli giriş maliyet bağı A4
 | # | Ölçüt |
 |---|---|
 | F-1 | Grup ya bütünüyle yazılır ya hiç: grubun herhangi bir satırı reddedilirse (eksi, pasif depo, birim) hiçbir fiş / satır / bakiye kalmaz. |
-| F-2 | Aynı istek kimliğiyle ikinci gönderim yeni fiş yazmaz, ilk sonucu döner; eşzamanlı iki aynı istekten yalnız biri yazar. |
+| F-2 | Aynı istek kimliği + AYNI içerik → yeni fiş yazılmaz, ilk sonuç aynen döner (eşzamanlı iki gönderimde de yalnız biri yazar). Aynı istek kimliği + FARKLI içerik → ret, hiçbir şey yazılmaz. Başarısız (geri alınmış) istek aynı kimlikle yeniden denenebilir. Geri alma isteği için de aynı kural. |
 | F-3 | TRF: A çıkışı = B girişi (aynı varyant, aynı ana miktar, aynı fiş); A = B ya da pasif depo reddedilir; toplam fiziksel değişmez. |
 | F-4 | ÇIK / SAY − / TRF: seçilen deponun bakiyesi yetmezse ret; ileti diğer depolardaki miktarı GÖSTERİR, başka depodan düşmez, bölmez. |
 | F-5 | Her satır `donem_id` (açık), `depo_id`, `konum = depo`, birim dörtlüsü (A1.2) ile yazılır; biri eksikse ret. |
@@ -183,10 +189,11 @@ grubun başında açık iletiyle reddeder.
 | # | Ölçüt |
 |---|---|
 | Y1 | A1 kurulu, model kapalı yerel kopyada mevcut sınamalar AYNI: `./yap.sh` temiz, `./test/kosu.sh` senaryoları AYNI (oynak olanlar tek başına yeniden), 205–210 turundaki yerel zincir sınamaları 210 tabanındaki sonuçla aynı. |
-| Y2 | A1 geri al dosyası sonrası şema dökümü A1 öncesiyle aynı; eski tabloların içerik md5'i aynı. |
+| Y2 | Geri alma iki kopyada: (a) boş kurulum → şema dökümü A1 öncesiyle aynı; (b) örnek hareketler yazılmış kopya → onaysız geri alma REDDEDİLİR, kaybolacak kayıtların sayısını söyler, hiçbir nesne / satır değişmez; açık onay ayarıyla çalışır, şema A1 öncesiyle aynı, eski tabloların içerik md5'i aynı. Veri kaybettiren geri alma sessizce çalışmaz. |
+| V-1 | Yeni fişlerin oluşturduğu kayıtlar ayrıca, sınamanın elle yazılmış beklenen değerleriyle doğrulanır: fiş başlığı (tür, dönem, istek), her satır (varyant, depo, konum, girilen miktar / birim / katsayı / ana miktar, işaret), `stk_bakiye`, `stk_kaynak_bag`; beklenmeyen fazla satır da hata. |
 | Y3 | A1 SQL dosyaları: canlı tablolarına veri yazan deyim yok (yalnız CREATE / ALTER ADD COLUMN + yeni tablolara sınama verisi sınama betiğinde); denetleyici betik bunu tarar. |
 
-**A1 bitti sayılır:** A0-1…3, D-1…6, B-1…8, Ö-1…7, F-1…6, K-1…7, S-1…2, Y1…3 geçti; S-3'ün A4'e kalan kısmı açıkça yazılı;
+**A1 bitti sayılır:** A0-1…3, D-1…6, B-1…8, Ö-1…7 + Ö-2a, F-1…6, K-1…7, S-1…2, Y1…3, V-1 geçti; S-3'ün A4'e kalan kısmı açıkça yazılı;
 başarısız ilk koşular ve düzeltmeleri kayıtta.
 
 ## 4. Sonraki aşamaların kabul ölçütleri (özet; her aşama başlarken ayrıntılandırılır)
