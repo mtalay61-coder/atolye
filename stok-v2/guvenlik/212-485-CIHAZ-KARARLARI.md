@@ -247,3 +247,12 @@ Kullanıcı: "Yalnız SAT-1020 / üretim 10009'daki Kesim tesliminin 'Teslimi ge
   açıklama bekleniyor; açıklama gelmeden sıra kanıtlanmış sayılmaz. C / D uygulanmadı.
 - Kullanıcı açıklaması: "atama 1" gösteren ölçüm İŞLEMDEN ÖNCE alınmıştı (ölçüm sırası hatası). B tek basışta, beklenen gibi uygulandı:
   atama 0, başka hiçbir bölüm değişmedi. B KAPANDI. C / D uygulanmadı, ayrı onay bekliyor.
+
+### Deneme kapanışı — C uygulandı (11 Aralık 2026, kullanıcı onayı yalnız C için)
+
+Kullanıcı: "Üretim 10009'u 'Üretimi sil' ile kaldırmayı; bağlı 28 rezervasyonun silinmesini ve SAT-1020'nin kalemlerindeki üretim bağlarının
+boşaltılmasını onaylıyorum. İptal fiş ve izler korunmalı; stok ve cari değişmemeli. … D adımı dahil değil."
+- 216 sonra — beklenenin TAMAMI tuttu: üretim YOK (silinmiş) · atama 0 · fiş İPTAL 12 / 12, sunucu kaydı VAR, 0 / 1 (korundu) · iz 0 / 9 · 9,
+  −352.9648 (korundu) · rezervasyon 0 · 0 · 0 · stok değişmedi (8 malzeme 0, Deri KS 131) · cari 0 / 0 · SAT-1020 Bekliyor, 5 kalem,
+  planlama bağı dolu 0, 8 · bağ 0 / 0 / 0.
+- Durum: A, B, C KAPANDI. D (SAT-1020) uygulanmadı, ayrı onay bekliyor.
