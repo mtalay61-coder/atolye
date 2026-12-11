@@ -6,6 +6,7 @@ kurmak." Henüz reel üretim yok; mevcut kayıtlar deneme kaydı.
 
 Ek: `217-mevcut-stok-siniflama-salt-okur.sql` (2. sürüm) — mevcut durumu İHLAL / ADAY / NORMAL olarak ayırır (salt okur, `$` yok).
 Ek: `219-sifir-disi-bakiye-v1-katkisi-salt-okur.sql` (1. sürüm) — sıfır dışı bakiyeli varyantlar ve eski v1 kayıtlarının bugünkü stoğa katkısı (§9.4).
+Uygulama planı: `221-YEREL-UYGULAMA-PLANI.md` (1. sürüm) — yalnız yerel, aşamalı; ilk aşama depo · birim · dönem · stok fişi · bakiye.
 Ek: `218-gecis-akibet-hacim-salt-okur.sql` (2. sürüm) — kesim öncesi akıbet listesi ve arşiv hacmi; açık kayıtları DOĞRUDAN sayar (§9.4).
 
 ### 2. sürümde işlenen kullanıcı düzeltmeleri (11 Aralık)
