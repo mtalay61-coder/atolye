@@ -1,4 +1,4 @@
-# 220 — Fiş esaslı stok–üretim malzeme modeli (TASARIM TASLAĞI, 16. sürüm, 11 Aralık 2026)
+# 220 — Fiş esaslı stok–üretim malzeme modeli (TASARIM TASLAĞI, 17. sürüm, 11 Aralık 2026)
 
 Durum: **yalnız inceleme ve tasarım.** Kod, SQL kurulumu, veri silme, main'e birleştirme, yayın ve canlı işlem YOK. Kararlar bölüm 10'da;
 kullanıcıyla kesinleşmeden uygulamaya başlanmaz. Kullanıcı ilkesi: "Önceliğimiz eski davranışı korumak değil, doğru ve anlaşılır bir yapı
@@ -1302,7 +1302,15 @@ kapanır. Ekran: "Üretim tamamlandı · malzeme hesabı açık — U1: Deri 0.2
 | NORMAL | N5 | elle verilen yalnız atamada | aynı |
 
 217 yerel sınaması: boş kopyada 16 sınıfın hepsi 0; her sınıfı tetikleyen örnek veride her biri yalnız beklenen satırı buldu (A6a ile
-A6b ayrıldı). Canlı sonuç bilinmiyor.
+A6b ayrıldı).
+
+**217 canlı sonucu (11 Aralık, kullanıcı SQL Editor'da salt okur çalıştırdı): 16 sınıfın HEPSİ `sayi` 0, `ornek` boş** (İ1–İ4, A1–A5,
+A6a, A6b, N1–N5). Okuma:
+- İHLAL ve ADAY bulunmadı: satır satır karar gerektiren eski kayıt yok (9.8 adım 1 boş geçer).
+- N4 / N5 = 0: sorgu anında açık iş (verilmiş, tamamlanmamış atama) yok. Bu bir anlık görüntüdür; kesim günü yeniden bakılır (9.4).
+- Sınırı: 217 yalnız **sorunlu sınıfları** sayar; kaç fiş / hareket / rezervasyon / açık sipariş / hazır koli olduğunu göstermez. "0" veri
+  olmadığını kanıtlamaz; arşiv hacmi ve akıbet listesi ayrı salt okur sorguyla görülür (9.4, öneri 218).
+- Bu sonuç genel stok denetiminin tamamlandığı anlamına gelmez; yalnız 217'nin 16 sınıfı için geçerlidir.
 
 **Geçiş planı (S6 — YALNIZ PLAN; uygulama onayı DEĞİLDİR).** 217'nin canlı salt okur sonucu görülüp değerlendirilmeden arşivleme,
 sıfırlama, sayım açılışı ya da herhangi bir yazma yapılmaz. Aşağıdaki her adım ayrı onaya bağlıdır.
@@ -1317,54 +1325,118 @@ sıfırlama, sayım açılışı ya da herhangi bir yazma yapılmaz. Aşağıdak
 | **Cariler** | `cariler` kartları + **bütün mali geçmiş**: `car_hareket`, kasa / banka / çek, faturalar, para fişleri (`stk_fis.aile = 'para'`) | Aynen. Stok arşivi mali kayıtlara dokunmaz; cari bakiyeleri değişmez. |
 | **Tanımlar** | Renkler, bedenler / ölçüler, asortiler, prosesler / ara prosesler, birim ad listesi, fiyat grupları, kullanıcılar ve roller, diğer listeler | Aynen; birim adları kimlikli `birim` kaydına dönüşür. Yeni listeler (depolar, kesinti nedenleri, fire nedenleri) eklenir, eskiler değişmez. |
 
-Ayrıca ele alınacaklar (kullanıcının listesinde yok; öneri, karar 217 sonrasında): **açık siparişler** korunur (ticari taahhüt); ihtiyaçları
-yeni modelde açılıştan sonra AYR / "Üretime başlat" ile yeniden kurulur. **Açık üretimler** (model sürümü 1) kesimden önce olağan yolla
-kapatılır (bölüm 6). **Hazır koliler** (092) korunur; içindeki çiftler mamul sayımında sayılır, koli "ambalaj tüketimi geçiş öncesi"
-işaretli (S10).
+Açık siparişler, açık üretimler ve hazır kolilerin akıbeti kesimden ÖNCE kayıt kayıt kararlaştırılır: 9.4.
 
 *9.2 Deneme hareketlerinin arşivi — silmeden, taşımadan:*
 - Eski stok hareketleri (`stk_hareket` bütün satırları), eski stok fişlerinin stok satırları, `stok_rezervasyonlari`, alış kalemi
   `rezervasyonlar`, 210 izleri **yerinde kalır, salt okur olur**. Hiçbir satır silinmez, güncellenmez, başka tabloya taşınmaz.
 - Kesim anında **arşiv anlık görüntüsü**: her eski tablo için satır sayısı, miktar toplamları ve içerik özeti (md5) bir kesim kaydına
   (`stk_gecis`) yazılır; ayrıca Supabase yedeği alınır. Sonra aynı sorgu yeniden çalışıp eşitliği gösterir (arşiv değişmedi kanıtı).
-- Eski fişler Fişler ekranında "eski model · arşiv" süzgeciyle görünür; açılır, yazdırılır; **iptal edilemez, düzeltilemez** (kesimden
-  sonra eski bir fişi iptal etmek yeni bakiyeyi değiştirmez ama kafa karıştırır; her düzeltme yeni modelde ileri fişle yapılır).
+- Eski fişler Fişler ekranında "D0 · eski model · arşiv" süzgeciyle görünür; açılır, yazdırılır. Stok tarafı **iptal edilemez,
+  düzeltilemez**; kesimden sonra gelen fatura, ödeme, iade ve iptalin nereye işleyeceği 9.5'te tek tek yazılı (yalnız "iptal edilemez"
+  denmez, her durumun yolu vardır).
 - Karma fişler (satış / alış: stok satırları + cari satırı): stok satırları arşivde kalır; **cari satırı geçerli mali kayıt olarak
   sürer**. Arşiv yalnız stok tarafını dondurur.
 
-*9.3 Eski bakiyelerin yeni stok hesabına karışmasının önlenmesi:*
-- Yeni bakiye (`stk_bakiye`) yalnız **yeni model satırlarından** hesaplanır: konumu (`depo` / `usta`) ve deposu dolu satırlar. Eski
-  satırlarda bu sütunlar boştur; eski satırlar güncellenmez, ayırıcı yeni sütunların dolu olmasıdır.
-- Sunucu kuralı: kesimden sonra konumsuz (eski biçim) stok satırı **yazılamaz**; eski stok yazma işlevleri ve eski istemci sürümleri
-  kapıda durur (sürüm kapısı, bölüm 6).
-- Bugünkü `stk_stok` görünümü (eski Σ) yeni ekranlarda kullanılmaz; adı "eski bakiye (arşiv)" olarak yalnız karşılaştırma raporunda
-  okunur.
-- Yeni modelde **tek giriş kapısı açılış fişidir**: hiçbir eski bakiye kendiliğinden devredilmez. Sayılmayan varyant 0 ile başlar.
-- Denetim (açılıştan sonra): Σ açılış satırları = yeni bakiye; eski tablolara kesimden sonra yazma sayısı = 0 (pencere denetimi, 190
-  benzeri); eski anlık görüntü değişmedi.
+*9.3 Eski / yeni ayrımı: açık dönem kimliği (boş sütuna dayanmaz):*
+- **`stk_donem`** kaydı: kimlik, kod (D0 = eski model, D1 = yeni model, ileride D2…), başlangıç zamanı, kesim kaydı (`stk_gecis`) bağı,
+  durum (`acik` / `kapali`). Aynı anda **yalnız bir dönem açıktır** (sunucuda tekil kısıt).
+- **`donem_id` zorunlu sütun** (NOT NULL): `stk_fis`, `stk_hareket` ve yeni stok defterleri (bakiye, ayrılmış, yolda, usta, tahsis).
+  Eski satırlar kesimde sütunun sabit varsayılanıyla **D0** olur — satır içeriği değişmez; arşiv anlık görüntüsünün md5'i bu sütunu
+  dışarıda bırakır (9.2 kanıtı bozulmaz). Eski rezervasyon tabloları (`stok_rezervasyonlari`, alış kalemi `rezervasyonlar`) bütünüyle D0
+  sayılır; D1'de yeni defter kullanılır, bu tablolara yazılmaz.
+- **Yazma:** her stok yazan sunucu işlevi açık dönemi kilit altında kendisi okur ve satıra o kimliği yazar; istemci `donem_id`
+  göndermez, gönderirse yok sayılmaz, **reddedilir**. Kapalı döneme (D0) yazma veritabanı kuralıyla reddedilir (eski işlev ya da eski
+  istemci sürümü de olsa; sürüm kapısı ikinci kat).
+- **Okuma — tek ortak tanım:** bakiye, serbest, ayrılmış, yolda, ustada her şey **sunucudaki ortak görünümlerden** okunur ve bu
+  görünümler açık dönemle süzer. Ekranlar (stok listesi, varyant kartı, sipariş ihtiyacı, üretim malzemesi, depo transferi, sayım),
+  raporlar (gün sonu raporu dahil) ve sunucu işlevleri (eksi stok engeli, ayırma, tüketim, denetimler) kendi süzgecini yazmaz, bu
+  görünümleri kullanır. D0 yalnız adı "eski bakiye (arşiv)" olan ayrı görünümden ve yalnız karşılaştırma raporunda okunur. **İki
+  dönemi toplayan bakiye yoktur.**
+- Yeni ekran açılışta açık dönem kodunu sunucudan alır ve başlıkta gösterir ("Stok dönemi: D1"); dönem değişince (9.7 D2) önbellek
+  temizlenip yeniden okunur.
+- `konum` / `depo` sütunlarının dolu olması ayırıcı DEĞİLDİR; yalnız ikinci denetimdir: D1 satırında boşsa kayıt reddedilir, D0 satırında
+  doluysa denetim raporu uyarır.
+- Denetim (açılıştan sonra, sürekli): Σ D1 açılış + D1 hareketleri = D1 bakiyesi; kesimden sonra D0'a yazma sayısı = 0; D0 anlık görüntüsü
+  değişmedi; D1 satırında boş konum / depo = 0.
 
-*9.4 Depo / varyant bazında sayım açılışı:*
+*9.4 Kesim öncesi akıbet listesi (her kayıt kararlı olmadan kesim yapılmaz):*
+
+Kesimden önce salt okur bir **akıbet listesi** (öneri: 218; 217'de doğrulanmış tablo ve koşullar üzerine, yalnız sayı / miktar / belge
+no / ürün-renk-ölçü adı, kişi adı yok) çalışır. Her kayıt için akıbet kesimden önce seçilir; kesim adımı listede **kararsız kayıt
+varsa reddedilir**. Akıbetler:
+
+| Kayıt | Kesimden önce | D1'de | İkinci kez sayılmaması için |
+|---|---|---|---|
+| **Açık satış siparişi** | Korunur (ticari taahhüt) ya da kullanıcı iptal eder — kayıt kayıt seçim | Sevk kalanı = sipariş − bütün gerçek sevkler (D0 + D1; sevk fiziksel olaydır, dönemle silinmez). İhtiyaç ve ayırma (AYR) **D1 açılış stoğundan yeniden** kurulur. | D0 `stok_rezervasyonlari` D1 hesabında hiç okunmaz; D1 ayrılmış yalnız D1 AYR satırlarından. Açılışta otomatik ayırma yok: kullanıcı "ihtiyaçları yeniden kur" ile, serbest yettiği kadar. |
+| **Açık alış siparişi / kalemi** | Korunur ya da iptal | Yolda bağı (YOL) D1'de yeniden: kalan = sipariş − bütün kabuller (D0 + D1). Kesimden sonra gelen mal normal D1 mal kabulü, kalemine bağlı. | D0 alış kalemi `rezervasyonlar` (jsonb) okunmaz; yolda yalnız D1 YOL'dan. |
+| **Açık üretim** (verilmiş, tamamlanmamış atama dahil) | D0'da olağan yolla **tamamlanır ya da geri alınır / kısmen iptal edilir**; ustadaki malzeme depoya iade edilip orada sayılır | Gerekiyorsa üretim D1'de yeniden açılır (model sürümü 2, bölüm 6) | Kesim koşulu: açık D0 üretimi = 0, D0 ustada malzeme = 0. Açılışta usta konumu açılmaz. |
+| **Hazır koli** (092, durum Hazır) | Korunur; içerik listesi kesim kaydına kopyalanır | İçindeki çiftler Mamul Deposu sayımında sayılır; koli siparişe bağlıysa D1'de o sipariş için AYR | "Ambalaj tüketimi geçiş öncesi" işaretli: geriye dönük AMB yazılmaz (S10). Sevk edilmiş koli zaten çıkmıştır, sayılmaz. |
+| **Teslim edilmiş ama faturalanmamış / ödenmemiş D0 belge** | Dokunulmaz | 9.5 kuralları | Stok tarafı D0'da kapalı; yalnız mali yol açık. |
+
+Bugünkü 217 anlık görüntüsü: N4 / N5 = 0 (açık iş yok). Açık sipariş / hazır koli sayısı 217'de yok; akıbet listesi bunu gösterecek.
+
+*9.5 D0 belgelerinin kesimden sonraki yolu (fatura, ödeme, iade, iptal):*
+
+İlke: **stok dönemlidir, mali defter dönemsizdir.** Cari, kasa / banka ve fatura kayıtları tek ve kesintisiz sürer; kesimden sonra
+oluşan her mali belge kendi tarihiyle normal mali deftere yazılır. Stok etkisi varsa yalnız açık döneme (D1) yazılır. D0 belgesine bağ
+yalnız **kaynak bilgisi ve çift işlem engeli** içindir; D0 satırı değişmez.
+
+| Olay (kesimden sonra) | Nereye işler | Kurallar |
+|---|---|---|
+| **D0 alış kabulüne fatura** | Mali (alış faturası, S1 muhasebe onayıyla) | Stok yazmaz. D0 kabul satırıyla eşleşir: faturalanan ≤ kabul miktarı − önceki faturalar. D0 karma fişi cariye tutar yazmışsa fatura **ikinci tutar yazmaz** (yalnız belge no + eşleştirme); fiyat farkı varsa yalnız fark, gerekçeli mali düzeltme belgesiyle. Maliyet: fatura 3.8 ortalamasına kendi tarihiyle girer. |
+| **D0 satış / sevke fatura** | Mali | Aynı ilke: sevk miktarını aşamaz; D0 karma fişi cariye yazdıysa ikinci tutar yok. |
+| **Ödeme / tahsilat** | Cari düzeyi, normal | Dönem kavramı yok; D0 belgesine bağlanması gerekmez. Hakediş mahsubu kuralları (S8) aynı. |
+| **Müşteriden iade (D0 satışı)** | D1: fiziksel iade giriş fişi (sayılan / kontrol edilen depoya) + mali iade, aynı işlem grubunda | Sınır: D0 satır miktarı − önceki bütün iadeler (D0 + D1). D0 satırında katsayı yok → ana birimle (katsayı 1). Ürün sayıma girmemişti (müşterideydi), çift sayım olmaz. |
+| **Tedarikçiye iade (D0 alışı)** | D1: depodan çıkış fişi + mali iade | D1 serbest bakiyesi yetmezse reddedilir (eksi yok). Sınır: D0 kabul − önceki iadeler. |
+| **D0 fişini iptal isteği** | `fis_iptal` D0 fişinde **reddedilir**, ekran yolu gösterir: | — |
+| ↳ mali hata (yanlış fiyat / cari / tutar) | D1 tarihli **mali düzeltme belgesi** (ters kayıt + doğru kayıt), D0 fişine bağlı, gerekçeli, S1 onayıyla | Cari bakiyesi doğru sonuca gelir; D0 satırı değişmez. |
+| ↳ fiziksel hata (yanlış miktar / varyant) | Sayım bunu zaten yakaladı; kesimden sonra fark çıkarsa D1 **sayım farkı fişi** (ileri düzeltme, gerekçeli) | D0 düzeltilmez; düzeltme yalnız D1 bakiyesine. |
+| ↳ ticari iptal (satış tümden bozuldu) | Mal döndüyse iade satırı; dönmediyse yalnız mali ters kayıt | İkisi aynı işlem grubunda; stok yalnız fiziksel dönüşte. |
+
+*9.6 Depo / varyant bazında sayım açılışı:*
 1. Kesimden önce: dört başlangıç deposu Tanımlar'da açılır (Kesimhane, Taban, Mamul, Ortak); her ürünün ana birimi ve varsayılan deposu
-   onaylanır; sayım listeleri (depo × varyant) hazırlanır.
-2. **Sayım penceresi**: stok yazmaları kapalıdır (satış / sevk / üretim / alış kabulü durur); süre planı ayrıca yapılır.
+   onaylanır; sayım listeleri (depo × varyant) hazırlanır; akıbet listesi (9.4) kararlı.
+2. **Sayım penceresi**: stok yazmaları kapalıdır (satış / sevk / üretim / alış kabulü durur); süre planı ayrıca yapılır. D0 bu anda
+   kapanır, D1 açılır ama içinde açılış fişinden başka yazma yoktur.
 3. Sayım **depo × varyant** girilir: sayılan miktar, girilen birim (koli / top da olabilir; katsayıyla ana birime çevrilir, 3.5), sayan
-   kullanıcı, zaman. Ustada kalan malzeme kesimden önce depoya iade edilip orada sayılır (açılışta usta konumu açılmaz; açık iş yok).
-   Kolilerdeki mamul Mamul Deposu'nda sayılır.
-4. **Karşılaştırma raporu** (yalnız bilgi): sayım ↔ eski bakiye (`stk_stok`), varyant bazında; 217'nin A1 / A2 adayları burada
-   açıklanır. Fark kendiliğinden düzeltilmez, eski kayda yazılmaz.
-5. **Açılış fişi** (AÇL): depo başına bir fiş, varyant başına satır; yetkili onayıyla kesinleşir. Sayılmamış varyantlar ayrı listede
+   kullanıcı, zaman. Ustada kalan malzeme kesimden önce depoya iade edilip orada sayılır. Hazır kolilerdeki mamul Mamul Deposu'nda sayılır.
+4. **Karşılaştırma raporu** (yalnız bilgi): sayım ↔ "eski bakiye (arşiv)", varyant bazında. Fark kendiliğinden düzeltilmez, D0'a yazılmaz.
+5. **Açılış fişi** (AÇL, D1): depo başına bir fiş, varyant başına satır; yetkili onayıyla kesinleşir. Sayılmamış varyantlar ayrı listede
    gösterilir; kullanıcı "0 ile başla" ya da "sayımı tamamla" der.
-6. Açılış değeri: 3.8 yöntemi (son 3 ay alış ortalaması, alış kayıtları cari geçmişinde korunduğu için hesaplanabilir); mali açılış
-   kaydı gerekiyorsa muhasebe ayrıca karar verir.
-7. Açık siparişlerin ihtiyaçları yeniden kurulur (AYR); yeni yol açılır.
+6. Açılış değeri: 3.8 yöntemi (son 3 ay alış ortalaması; alış kayıtları mali geçmişte korunduğu için hesaplanabilir); mali açılış kaydı
+   gerekiyorsa muhasebe ayrıca karar verir.
+7. 9.4'te "korunur" denen siparişlerin ihtiyaç / ayırması ve alışların yolda bağı D1'de yeniden kurulur; sonra yeni yol açılır.
 
-*9.5 Geri dönüş noktası:* açılış fişleri kesinleşip yeni yol açılana kadar eski model eksiksiz durur (eski satırlara dokunulmadı); kesim
-iptal edilirse yeni tablolar boş bırakılıp eski yol yeniden açılabilir. Yeni yolda hareket başladıktan sonra eski modele dönülmez;
-düzeltmeler yeni modelde ileri fişle yapılır.
+*9.7 Yeni hareket başladıktan sonra sorun çıkarsa — durdurma ve düzeltme yolu:*
 
-*9.6 Sıra:* 0) 217 canlıda salt okur → birlikte değerlendirme → 1) satır satır karar (kullanıcı) → 2) yeni tablolar / işlevler yerelde,
-sonra deneme projesinde (bölüm 7 ve 6 / madde 4'teki yarış çiftleri) → 3) kesim günü planı ve süre ölçümü → 4) her adım ayrı onayla
-kesim, arşiv anlık görüntüsü, sayım, açılış.
+**Geri dönüş noktası:** D1'de açılış fişlerinden başka hareket yokken kesim geri alınabilir: D1 kapatılır (açılış fişleri iptal), D0
+yeniden açılır; sayım penceresinde D0'a yazma olmadığı için eski model eksiksizdir. İlk D1 hareketinden (satış, kabul, üretim) sonra
+D0'ı yeniden açmak o hareketleri kaybettirir; bu yol kullanılmaz. Onun yerine aşağıdaki durdurma ve düzeltme yolu vardır.
+
+1. **Tetikleyiciler** (her biri durdurmayı önerir, kendiliğinden durdurmaz — Yönetici karar verir): sürekli denetimde sapma (9.3 son
+   madde), eksi stoğa düşme girişimlerinin beklenmedik artışı, D0'a yazma denemesi, açılış fişinde yanlış satır fark edilmesi, bir
+   sunucu işlevinin yanlış satır yazdığının görülmesi.
+2. **Durdurma anahtarı:** sunucuda "stok yazma durduruldu" bayrağı (yalnız Yönetici; neden ve zaman kaydedilir). Açıkken bütün stok
+   yazan işlevler **açık iletiyle reddeder** ("Stok kayıtları geçici olarak durduruldu: <neden>"); mali işlemler (tahsilat, ödeme,
+   fatura eşleştirme, hakediş) sürer. Ret sessiz sıraya alınmaz; çevrimdışı kilit ve yazma katmanı korumaları (bekleyen kayıt defteri)
+   değişmez — sunucu reddi ağ hatası gibi bekletilmez, kullanıcıya gösterilir. Fiziksel iş (sevk, kabul) kayıt açılana kadar bekletilir.
+3. **Teşhis:** salt okur D1 denetim sorgusu (bakiye ↔ hareket, D0 değişmedi, boş konum) + etkilenen işlem gruplarının listesi
+   (`islem_grubu` ile). Kapsam belli olmadan düzeltme yapılmaz.
+4. **Düzeltme — türüne göre, her biri ayrı onayla:**
+   - **Tek işlem hatası** (yanlış miktar / varyant / depo): o işlemin kaynak bağıyla geri alınması ya da ileri düzeltme fişi (M2).
+   - **Açılış hatası** (yanlış sayım satırı): **açılış düzeltme fişi** (AÇD) — yalnız fark (delta), gerekçe, yeniden sayım kanıtı,
+     yetkili onayı; açılış fişi değiştirilmez.
+   - **Sunucu işlevi hatası:** önce işlev düzeltilir (yerelde önce / sonra, deneme projesi), sonra etkilenen işlemler listelenir ve **tek tek**
+     onaylı ileri fişle düzeltilir. Toplu otomatik düzeltme yok.
+   - **Kurtarılamaz bozulma** (kapsam güvenilir biçimde belirlenemiyor): D1 kapatılır ve salt okur kalır (D0 gibi), yeni sayımla **D2**
+     açılır — 9.6 adımları yinelenir. D1'in mali kayıtları silinmez, 9.5 kuralları D1 belgeleri için de geçerli olur.
+5. **Yeniden açma:** düzeltmeden sonra aynı denetim temiz çıkmadan durdurma anahtarı kapatılmaz.
+
+*9.8 Sıra:* 0) 217 canlıda salt okur — YAPILDI, 16 sınıf 0 → 1) satır satır karar (217 boş; gerek kalmadı) → 2) salt okur akıbet /
+hacim sorgusu (218, ayrı onayla hazırlanır ve kullanıcı çalıştırır) → 3) akıbet kararları (kullanıcı) → 4) yeni tablolar / işlevler
+yerelde, sonra deneme projesinde (bölüm 7, 6 / madde 4'teki yarış çiftleri, 9.7 durdurma anahtarı ve D0 yazma reddi dahil) → 5) kesim
+günü planı ve süre ölçümü → 6) her adım ayrı onayla: kesim, arşiv anlık görüntüsü, sayım, açılış, yeni yolun açılması.
 
 ---
 
@@ -1484,4 +1556,4 @@ kesim, arşiv anlık görüntüsü, sayım, açılış.
 
 | # | Soru | Seçenekler | Önerim |
 |---|---|---|---|
-| S6 | Geçiş (plan bölüm 9.1–9.6): 217 canlı salt okur sonucuna göre arşiv + depo / varyant sayımıyla açılış. | Karar 217 sonucu değerlendirildikten sonra (kullanıcı: "önce 217") | Plan hazır; uygulama onayı yok. 217 canlıda henüz çalışmadı. |
+| S6 | Geçiş (plan bölüm 9.1–9.8): açık dönem kimliği (D0 / D1), kesim öncesi akıbet listesi, D0 belgelerinin kesim sonrası yolları, depo × varyant sayımıyla açılış, durdurma / düzeltme yolu. | 217 canlıda çalıştı: 16 sınıf 0 (bölüm 9 başı). Sıradaki karar kullanıcının: plan onayı ve akıbet / hacim sorgusu (218). | Plan hazır; UYGULAMA ONAYI YOK. Arşiv, sayım açılışı, kesim yapılmadı. |
