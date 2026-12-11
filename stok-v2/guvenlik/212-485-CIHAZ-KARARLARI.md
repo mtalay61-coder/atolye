@@ -63,3 +63,17 @@ saatiyle (+3) gösterir.
 Not: cihaz kimliği "cihaz-" önekiyle başladığı için ilk 8 hane yalnız 2 ayırt edici karakter taşıyor; bu okumada 5 cihaz ayrışıyor.
 
 Kapı değişmedi (`min_istemci_surum` 1.744.293).
+
+## Kapı adımı (11 Aralık 2026)
+
+Kullanıcı onayı: "207'de kapı dışında açıklanamayan DUR yoksa, yalnız kapıyı 293'ten 485'e yükseltme adımını onaylıyorum. 210 ve 208
+bu onaya dahil değil." Dosya `213-kapi-485-uygula.sql` (sha256 `50d2844320cbc6e8402826a4b7182624a4dbf396d4f0671f578315c49b6d8b4d`).
+
+- **207 önce:** tek DUR kapı satırı (1.744.293); 5 CİHAZ'da 3 KARAR = cihaz-33 / a7 / dr (yukarıda DEVRE DIŞI kararlı → açıklanmış);
+  1 GÖVDE satırları bugünkü önceki okumayla aynı (TAMAM / yalnız CR farkı; 210 satırları "210 öncesi"); 210 nesneleri yok; damga dolu;
+  tetikleyiciler açık; KR161 / KR162 adayı 0; satır 80–83 = 0.
+- **213 sonucu (kullanıcının çalıştırdığı):** `stk_ayar` tekil → `min_istemci_surum` = **1.744.485**.
+- **207 sonra:** tek fark kapı satırı → TAMAM (1.744.485). Diğer her satır "önce" ile aynı (3 cihaz KARAR'ı devre dışı kararıyla kalır —
+  o cihazlar dönüp 485'e geçince düşer). DUR satırı yok.
+
+210 ve 208 KURULMADI; her biri ayrı onay. İkisi birlikte gerekli (208 kurulmadıkça teslim–silme kilitlenme riski kapanmış sayılmaz).
