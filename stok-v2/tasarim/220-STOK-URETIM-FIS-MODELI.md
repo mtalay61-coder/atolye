@@ -1,4 +1,4 @@
-# 220 — Fiş esaslı stok–üretim malzeme modeli (TASARIM TASLAĞI, 20. sürüm, 11 Aralık 2026)
+# 220 — Fiş esaslı stok–üretim malzeme modeli (TASARIM TASLAĞI, 21. sürüm, 11 Aralık 2026)
 
 Durum: **yalnız inceleme ve tasarım.** Kod, SQL kurulumu, veri silme, main'e birleştirme, yayın ve canlı işlem YOK. Kararlar bölüm 10'da;
 kullanıcıyla kesinleşmeden uygulamaya başlanmaz. Kullanıcı ilkesi: "Önceliğimiz eski davranışı korumak değil, doğru ve anlaşılır bir yapı
@@ -1413,7 +1413,7 @@ Sınır: 218 de bir anlık görüntüdür; kesim günü yeniden çalışır. Bu 
 **Kullanıcı (11 Aralık):** "Beş açık siparişe dokunma." Beş satış siparişi (SAT-1005 / 1006 / 1007 / 1018 / 1021) değiştirilmez, iptal
 edilmez; akıbet kararı (korunur / iptal) HENÜZ VERİLMEDİ — kesim kapısı bu karar olmadan açılmaz (9.4). Mali kayıtlar korunur (9.1, 9.5).
 
-**Sıfır dışı bakiye ve eski v1 katkısı — 219 (salt okur, hazır; canlıda çalışmadı).** Bugünkü hesap koddan / görünüm tanımından:
+**Sıfır dışı bakiye ve eski v1 katkısı — 219 (salt okur; canlı sonucu aşağıda).** Bugünkü hesap koddan / görünüm tanımından:
 `stk_stok.miktar` = Σ `stk_hareket.miktar` (fişi iptal değil ve satırı iptal değil). `varyantlar` / `stok_hareketleri` bu ikisinin
 üzerinde görünümdür, ayrı veri tutmaz. v1 kayıtlar 28 Ekim geçişinde (`stk_gecis` → `stk_goc`, stok-v2/stok-v2-goc.sql) iki yoldan
 girdi: (1) eski hareket satırları `stk_hareket`'e taşındı, fişleri `stk_fis.goc = true` ("ESKI-<hareket>" ya da eski fiş no);
@@ -1427,6 +1427,25 @@ tabloları silinmedi, `eski_varyantlar` / `eski_stok_hareketleri` adını aldı.
 Yerel doğrulama: canlıya hizalı boş kopyada (eski tablolar yok) hatasız, "YOK"; örnek veride (göç + göç farkı + v2 + iptal fiş +
 iptal satır + fişsiz satır + eski tablolar) her varyant ve toplam elle hesapla aynı. 219'un sonucu açılışı DEĞİŞTİRMEZ: bu 4 bakiye
 sayımla karşılaştırılır (9.6 adım 4), kendiliğinden devredilmez; göç kaynaklı satırlar da D0 arşivinde kalır.
+
+**219 canlı sonucu (11 Aralık, kullanıcı SQL Editor'da salt okur çalıştırdı):**
+- Stok v2 etkin, geçiş 28 Ekim 21:58; geri dönüş yok.
+- **Eski v1 katkısı yok:** `eski_varyantlar` ve `eski_stok_hareketleri` canlıda YOK. Göç fişi (`goc`) 0, GOC-ACILIS fark fişi 0, göç
+  satırı 0. Bugünkü stokta v1'den gelen hiçbir miktar yok. Eski tabloların ve göç fişlerinin neden bulunmadığını bu sorgu
+  söylemez; bilinmiyor diye kaydedildi.
+- `stk_hareket` 281 satırın hepsi v2 kaydı; 4'ü sayılıyor, fişi bulunmayan satır 0.
+- Sıfır dışı 4 bakiyenin her biri TEK bir elle giriş fişinden (tür Giriş, kaynak Manuel, 9 Aralık 14:52–14:53):
+
+| Varyant | Fiş | Miktar |
+|---|---|---|
+| ND-10 Termo Lıght Taban · Bej · 37 | MNL-261209001 | 8 |
+| ND-10 Termo Lıght Taban · Bisküvi · 37 | MNL-261209002 | 7 |
+| ND-10 Termo Lıght Taban · Kahve · 37 | MNL-261209003 | 6 |
+| ND-10 Termo Lıght Taban · Siyah · 37 | MNL-261209004 | 6 |
+
+- Denetim: Σ sayılan v2 = 27 = Σ `stk_stok` (göç 0). Toplam tutarlı.
+- Plan etkisi: D0 arşivine yalnız v2 satırları girer; açılışta bu 27 adet kendiliğinden devredilmez, Taban deposunun sayımıyla
+  karşılaştırılır (9.6 adım 4). Elle girişlerin gerçek mal mı deneme mi olduğu sayımda ortaya çıkar; sorgu bunu belirlemez.
 
 *9.5 D0 belgelerinin kesimden sonraki yolu (fatura, ödeme, iade, iptal):*
 
@@ -1616,4 +1635,4 @@ günü planı ve süre ölçümü → 6) her adım ayrı onayla: kesim, arşiv a
 
 | # | Soru | Seçenekler | Önerim |
 |---|---|---|---|
-| S6 | Geçiş (plan bölüm 9.1–9.8): açık dönem kimliği (D0 / D1), kesim öncesi akıbet listesi, D0 belgelerinin kesim sonrası yolları, depo × varyant sayımıyla açılış, durdurma / düzeltme yolu. | 217: 16 sınıf 0. 218 canlı: açık satış 5 (hiç karşılanmamış; kullanıcı: dokunulmaz, akıbet kararı bekliyor), geri kalan açık kalemler 0; 4 geçerli stok hareketi. 219 (sıfır dışı bakiye + v1 katkısı) hazır, canlıda çalışmadı. | Plan hazır; UYGULAMA ONAYI YOK. Arşiv, sayım açılışı, kesim yapılmadı. |
+| S6 | Geçiş (plan bölüm 9.1–9.8): açık dönem kimliği (D0 / D1), kesim öncesi akıbet listesi, D0 belgelerinin kesim sonrası yolları, depo × varyant sayımıyla açılış, durdurma / düzeltme yolu. | 217: 16 sınıf 0. 218 canlı: açık satış 5 (hiç karşılanmamış; kullanıcı: dokunulmaz, akıbet kararı bekliyor), geri kalan açık kalemler 0; 4 geçerli stok hareketi. 219 canlı: v1 katkısı yok (eski tablo ve göç fişi yok), 4 bakiye = 4 elle giriş fişi (Σ 27). | Plan hazır; UYGULAMA ONAYI YOK. Arşiv, sayım açılışı, kesim yapılmadı. |
