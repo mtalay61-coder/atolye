@@ -19,8 +19,11 @@
 --                 rezsiz = çıkış − düş + önceki · iadeRez = min(T0 + düş, max(0, iade − rezsiz))
 --   Satır dağılımı istemci 1.744.485 `teslimRezervasyonHesapla` ile AYNI: düş FIFO (tarih, kimlik) kalanı olana, iadeRez FIFO tüketileni olana.
 --   Bir çıkış satırı (renk / ölçü kimliği boş) iki anahtara uyuyorsa ilk anahtarda tüketilen kısmı ikincide yeniden sayılmaz.
---   Her satıra iz yazılır (fark 0 olsa da); fiş `rez_sunucu_fis` tablosunda işaretlenir (aynı fiş ikinci kez hesaplanmaz — birincil anahtar
---   iki eşzamanlı işlemi de sıralar).
+--   Fişin çıkışı ya da iadesi olan her anahtarın satırlarına iz yazılır (fark 0 olsa da), iz O FİŞİN kimliğiyle; fiş `rez_sunucu_fis`
+--   tablosunda işaretlenir (aynı fiş ikinci kez hesaplanmaz — birincil anahtar iki eşzamanlı işlemi de sıralar). Bir çağrıda birden çok
+--   işlenmemiş fiş varsa (yalnız GEÇİŞTE: 206'dan önce kesilmiş izsiz ara proses fişi + sonraki fiş) fişler sırayla, her biri kendi hesabıyla
+--   işlenir — fiş iptali yalnız o fişin etkisini geri alsın (11 Aralık: tek hesap izi son fişe yazıyordu; ilk fişin iptali tüketileni
+--   bırakmıyordu, `sql/sunucu-206-178-takimi.js` G1).
 --   Giriş yolları, aynı hesap:
 --     · `fis_kes_rez` → `rez_tuketim_uygula('kes')`: sunucu hesabı; istemci farkı sunucunun satırlarında yok sayılır (bu satırlar fişte geçen
 --       ürünlerin siparişteki bütün stok rezervasyonları — başka satır kalmaz; 178 kuralı yalnız bunların dışındakilere, olağan akışta yok).
@@ -93,7 +96,8 @@ alter table public.rez_sunucu_fis enable row level security;
 revoke all on table public.rez_sunucu_fis from public, anon, authenticated;
 
 -- SUNUCU HESABI. p_fisler: bu çağrının fişleri (tetikleyicide tek fiş; `fis_kes_rez`te önceki fişler + yeni fiş; `rez_tuketim_tamamla`da
--- önceki fişler + kesilmiş fiş). Yalnız henüz işlenmemiş, iptal edilmemiş üretim fişleri hesaplanır; iz bunların SONUNCUSUNA yazılır.
+-- önceki fişler + kesilmiş fiş). Yalnız henüz işlenmemiş, iptal edilmemiş üretim fişleri hesaplanır; birden çoksa SIRAYLA, her fiş kendi
+-- hesabıyla ve kendi iziyle (sonraki fişin önceki teslimleri arasında öncekiler sayılır; öncekinin hesabında sonrakiler sayılmaz).
 -- Döner: siparişin, fişlerde geçen ürünlerdeki BÜTÜN stok rezervasyonlarının kimlikleri — istemcinin farkı bu satırlarda yok sayılır
 -- (önceki fişler zaten işlenmişse de: onların etkisi kendi işlemlerinde yazıldı).
 create or replace function public.rez_sunucu_hesap(p_fisler text[], p_sid text) returns text[]
@@ -108,6 +112,9 @@ declare
   v_tuk numeric; v_iad numeric; v_rmik numeric; v_rtuk numeric; v_net numeric; v_onc numeric;
   v_dus numeric; v_rz numeric; v_iadeR numeric; v_kalan numeric; v_m numeric; v_yeni_t numeric;
   v_hedef jsonb;
+  v_tum text[];    -- bu çağrıda işaretlenen fişler (sıralı)
+  v_haric text[];  -- önceki teslimlerin netinden çıkarılacaklar: hesaplanan fiş ve ondan SONRAKİLER
+  v_i int;
 begin
   if p_sid is null or coalesce(array_length(p_fisler, 1), 0) = 0 then return '{}'::text[]; end if;
   -- 1) KİLİT: fişlerde geçen ürünlerin bu siparişteki BÜTÜN stok rezervasyonları, kimlik sırasıyla (rez_tuketim_uygula ve
@@ -129,7 +136,11 @@ begin
     returning fis_id)
   select array_agg(fis_id order by array_position(p_fisler, fis_id)) into v_yeni from ekle;
   if coalesce(array_length(v_yeni, 1), 0) = 0 then return v_sahip; end if;
-  v_fis := v_yeni[array_upper(v_yeni, 1)];
+  v_tum := v_yeni;
+  for v_i in 1 .. array_length(v_tum, 1) loop
+  v_fis := v_tum[v_i];
+  v_yeni := array[v_fis];
+  v_haric := v_tum[v_i:array_length(v_tum, 1)];
   select coalesce(jsonb_object_agg(h.id, -h.miktar), '{}'::jsonb) into v_kal
     from public.stk_hareket h
    where h.fis_id = any(v_yeni) and not coalesce(h.iptal, false) and h.miktar < 0
@@ -190,7 +201,7 @@ begin
              left join public.stk_varyant v on v.id = h.varyant_id
        where u.rezervasyon_siparis_id::text = p_sid and h.urun_id = g.urun
          and not coalesce(f.iptal, false) and not coalesce(h.iptal, false) and f.uretim_id is not null
-         and h.fis_id <> all(v_yeni)
+         and h.fis_id <> all(v_haric)
          and (g.renk is null or v.renk_id is null or v.renk_id = g.renk)
          and (g.olcu is null or v.olcu_id is null or v.olcu_id = g.olcu);
       v_onc := greatest(v_net - v_rtuk, 0);
@@ -241,6 +252,7 @@ begin
     end loop;
     perform set_config('rez.kapi', '', true);
   end loop;
+  end loop;   -- fiş döngüsü
   return v_sahip;
 end $$;
 revoke all on function public.rez_sunucu_hesap(text[], text) from public, anon, authenticated;
