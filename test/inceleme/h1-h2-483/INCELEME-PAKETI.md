@@ -102,7 +102,7 @@ eklenmiş gövde DUR; `den206` (206 değerleri) ve `den467` (eski 178, boş damg
 | Parça | Dosya |
 |---|---|
 | İstemci aday / geri dönüş | `atolye-erp-v1.744.485.html` (H1 + H2 + H3) / `atolye-erp-v1.744.486.html` (467 kodu) |
-| Sunucu | **210** (uygula / geri al — 11 Aralık, kullanıcının açık isteğiyle 206'nın yerine, §0a), **208** (uygula / geri al — ayrı adım). 205 / 206 dosyaları KURULMAYACAK (ilk deyimde durur; tarihçe ve kanıt için duruyor) |
+| Sunucu | **210** (uygula / geri al — 11 Aralık, kullanıcının açık isteğiyle 206'nın yerine, §0a), **208** (uygula / geri al — ayrı onaylı ama GEREKLİ adım: 210 + 208 birlikte sınanan yarış çözümü; 208 kurulmazsa teslim–silme kilitlenme riski kapanmış sayılmaz — 11 Aralık kullanıcı kararı). 205 / 206 dosyaları KURULMAYACAK (ilk deyimde durur; tarihçe ve kanıt için duruyor) |
 | Yalnız okuyan | **207** (canlı ön kontrol: gövdeler CR'siz, 210 nesneleri, ayar + kurulum damgası, tetikleyiciler, cihaz, etki, geçiş), **209** (B4 / B3a / B3a-2 / yetki / önkoşul; 38 / 41'in yerine) |
 | Kanıt | sınama betikleri, maskeli ham çıktılar, bu belge, `OKU.md` |
 
@@ -229,7 +229,7 @@ ve çalışır (§0a kanıt tablosu, K4). İC2 / İC2Y / İCİ bayat ekran boşl
 işlediği önceki ara fiş geri dönüşten sonra `rezFisler` olursa izi olduğundan 178 satır başına kuralı onu kapsanmış sayar. İstemci geri dönüşü
 ayrı: `surum.json` 486 (H1 / H2 / H3 geri gelir; `min_istemci_surum` değişmez).
 
-8. **208 (ayrı adım, ayrı onay; 210'dan önce de sonra da kurulabilir — sırası kullanıcı kararı; 210 + 208 birlikte sınandı, §0a):** önce 207 — satır 5 / 12 / 13 / 15 / 16
+8. **208 (GEREKLİ — 11 Aralık kullanıcı kararı: "210 + 208 birlikte sınanan yarış çözümüdür. 208 kurulmazsa kalan teslim–silme kilitlenme riski kapanmış sayılmamalı"; ayrı onay; teknik olarak 210'dan önce de sonra da kurulabilir, önerilen sıra 210'dan sonra — sıra kullanıcı kararı; 210 tek başına teslim–silme 18 / 2, birlikte 20 / 0, §0a):** önce 207 — satır 5 / 12 / 13 / 15 / 16
    "önce" değerleri (ya da CR farkıyla TAMAM). Değilse DUR (208 de kendi önkoşulunda durur). → `208-uretim-silme-kilit-sirasi-uygula.sql`
    → 207 yeniden: aynı satırlar "sonra" değerleri. B4 / paket durumu için 38 / 41 DEĞİL **209** koşulur (§4f): 208'den önce
    "tutarlı — 208 kurulu değil", sonra "tutarlı — 208 kurulu" beklenir; YARIM ya da FARKLI satırı DUR. 174 / 199 / B4 kaynak dosyalarından biri yeniden çalıştırılırsa eski gövde (eski sıra)

@@ -79,7 +79,10 @@ alanları; 467 HTML'iyle farkı 3 satır çifti: başlık, sürüm/not/geçmiş 
   farkı kabul), damga dolu, kapı ≥ 485. Sıra: 485 yayın → cihazlar 485+ → `min_istemci_surum` 485 → 207 (0 DUR) →
   `210-rez-sunucu-hesap-uygula.sql` (`15724866…`) → 207 (210 değerleri). Geri dönüş: `210-rez-sunucu-hesap-geri-al.sql` (`80d963f5…`) → canlı
   178 gövdeleri birebir (DOLU KAPASİTE + satır başına korunur) → gerekirse `surum.json` 486. KR161 / KR162 / KR163 geçici güvenli duruş
-  (KR163 yalnız geçişte: kurulumdan önce kısmen tamamlanmış fiş + iade). 208 210'dan bağımsız (birlikte sınandı). 207 `261726c9…`. Kanıt:
+  (KR163 yalnız geçişte: kurulumdan önce kısmen tamamlanmış fiş + iade). **208 GEREKLİ (11 Aralık kullanıcı kararı):** 210 + 208 birlikte
+  sınanan yarış çözümüdür; önerilen sıra 210'dan sonra 207 → 208 → 207 + 209 (sıra kullanıcı kararı). 208 kurulmazsa teslim–silme kilitlenme riski (210 tek başına 18 / 2,
+  208 yarışı 14 / 14; birlikte 20 / 0 ve 28 / 0) KAPANMIŞ SAYILMAZ. 485 cihaz geçişi: salt okur `211-485-gecis-cihaz-salt-okur.sql` +
+  kullanılmayan cihaz için açık devre dışı kararı `212-485-CIHAZ-KARARLARI.md`. 207 `261726c9…`. Kanıt:
   `test/inceleme/h1-h2-483/INCELEME-PAKETI.md` §0a. Kurulum, kapı, yayın ayrı onay; hiçbiri yapılmadı.
 - **206 (TARİHÇE — 11 Aralık'tan beri KURULMAYACAK, yerine 210; önceki: önerilen, 205'in YERİNE — 10 Aralık, İC1 / İC2 / İCİ):** her üretim fişinin (iadeli ve iadesiz teslim, iş vermenin ara proses
   fişi) stok rezervasyonu etkisini sunucu, güncel kayıtlardan, fişle aynı işlemde hesaplar; istemcinin farkı o satırlarda yok sayılır

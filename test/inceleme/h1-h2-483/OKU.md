@@ -509,9 +509,20 @@ yarış RPC 15 / 0, koruma 47 / 0, 210 × 178 takımı 36 / 0, 199 49 / 0 ×2, 1
    güvenli duruş (akış henüz desteklenmiyor, işlem atomik reddedilir). Geri alma: `210-rez-sunucu-hesap-geri-al.sql` → canlı 178
    gövdeleri birebir (DOLU KAPASİTE + satır başına korunur; tamamla hiç değişmez); İC1 / İC2 / İCİ ve eşzamanlı kilitlenme yeniden
    AÇILIR. Ayrıntı "210" bölümü.
-7. **208 (ayrı adım, ayrı onay; 210'a bağlı değil, 210 + 208 birlikte sınandı):** 207 satır 5 / 12 / 13 / 15 / 16 "önce" → `208-uretim-silme-kilit-sirasi-uygula.sql`
-   → 207 "sonra". Geri alma `208-uretim-silme-kilit-sirasi-geri-al.sql`. Ayrıntı `INCELEME-PAKETI.md` §3 adım 8. B4 / paket durumu
-   için 38 / 41 değil 209 koşulur (§4f).
+7. **208 (GEREKLİ adım — 11 Aralık kullanıcı kararı: "210 + 208 birlikte sınanan yarış çözümüdür. 208 kurulmazsa kalan teslim–silme
+   kilitlenme riski kapanmış sayılmamalı"; ayrı onay):** 210 ile aynı geçişin parçası, isteğe bağlı DEĞİL. 210 tek başına teslim–silme
+   yarışında 18 / 2 (`uretim_plan_geri_al` dar pencere 40P01) ve 208 yarışında 14 / 14 verir; 210 + 208 birlikte 20 / 0 ve 28 / 0
+   (`ham/teslim-silme-yaris-210.txt`, `ham/teslim-silme-yaris-210-208.txt`, `ham/yaris-208-210.txt`). Önerilen sıra (210'dan önce de kurulabilir; sıra kullanıcı kararı): 210 → 207 → 207 satır
+   5 / 12 / 13 / 15 / 16 "önce" → `208-uretim-silme-kilit-sirasi-uygula.sql` → 207 "sonra" + 209. Geçiş ancak 210 VE 208 kurulu, 207
+   temiz olunca tamam sayılır; 208 kurulmadıkça teslim–silme kilitlenme riski AÇIK kaydedilir (veri güvenli, kullanıcı hata görür).
+   Geri alma `208-uretim-silme-kilit-sirasi-geri-al.sql` (210'dan bağımsız). Ayrıntı `INCELEME-PAKETI.md` §3 adım 8. B4 / paket
+   durumu için 38 / 41 değil 209 koşulur (§4f).
+8. **485 cihaz geçişi (11 Aralık kullanıcı isteği):** `surum.json` 485'e alınmadan önce ve sonra salt okur
+   `stok-v2/guvenlik/211-485-gecis-cihaz-salt-okur.sql` — son 30 günde yazan her cihazın son sürümü ve günlüğe düşen bekleyen /
+   inceleme izleri. Bekleyen defter ve inceleme listesi cihazın kendi tarayıcısındadır: kullanılan her cihazın ekranında turuncu
+   şerit (tablo çipi, "inceleme gerekiyor") görünmemeli. Kullanılmayan cihaz için açık "devre dışı" kararı
+   `stok-v2/guvenlik/212-485-CIHAZ-KARARLARI.md`'ye yazılır (kararı kullanıcı verir; sorgu vermez). Kapı (`min_istemci_surum` 485)
+   ancak her cihaz ya 485'te ya da kayıtlı devre dışı kararıyla yükseltilir.
 
 ## Dosyalar
 
