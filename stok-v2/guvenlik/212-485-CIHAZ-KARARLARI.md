@@ -242,3 +242,6 @@ Kullanıcı: "Yalnız SAT-1020 / üretim 10009'daki Kesim tesliminin 'Teslimi ge
   birebir aynı (fiş, iz, rezervasyon, stok, cari, sipariş, bağ değişmedi).
 - 196 `is_verme_iptal` başarıda atama satırını siler; satır duruyor → iptal sunucuda gerçekleşmedi (reddedildi, ulaşmadı ya da uygulanmadı).
   Veri bozulması yok. Kural gereği DURULDU: tekrar denenmedi, C / D'ye geçilmedi. Ekran iletisi bekleniyor.
+- Sonraki 216 (kullanıcı, açıklamasız): atama sayısı 0; diğer bütün bölümler A sonrası ile birebir aynı. B'nin beklenen son durumu oluştu.
+  Önceki ölçümde atamanın neden durduğu (ölçüm işlemden önce mi alındı / iptal ikinci basışla mı oldu / ileti) BİLİNMİYOR — kullanıcıdan
+  açıklama bekleniyor; açıklama gelmeden sıra kanıtlanmış sayılmaz. C / D uygulanmadı.
