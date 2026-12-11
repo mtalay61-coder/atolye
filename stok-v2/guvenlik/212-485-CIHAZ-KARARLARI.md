@@ -180,7 +180,7 @@ doğrulandı; canlı geri alma ve eşzamanlılık bu ölçümde sınanmadı. Gen
   - Rezervasyonu aşan tüketim: net tüketim rezervasyondan büyükken (Astar 170 / 168, Deri Vizon Yılan 60 / 56, Deri Kahve Süet 130 / 128)
     tüketilen rezervasyon miktarında kaldı; fazlası rezervasyona yazılmadı.
   - Sunucu kaydı (rez_sunucu_fis VAR) ve satır başı iz (9 rezervasyon → 9 "kes" izi).
-- **SINANMADI (bu ölçümde):** canlı geri alma (teslim geri alma / fiş iptalinde izin tersine dönmesi), eşzamanlılık (iki cihaz, yarış). Yerel
+- **SINANMADI (bu ölçümde; canlı geri alma kısmı deneme kapanışından sonra GÜNCELLENDİ — aşağıda "210 kapsamı — güncelleme"):** canlı geri alma (teslim geri alma / fiş iptalinde izin tersine dönmesi), eşzamanlılık (iki cihaz, yarış). Yerel
   sınamaları kayıtta; canlıda ölçülmedi.
 - **TAMAMLANMADI:** genel stok denetimi. Açık işler aynı: sunucuda eksi stok engeli, alış rezervasyonu hesabı, personelde (ustada) kalan
   malzeme takibi, R2b, üretimsiz kilit sırası. KR161 / KR162 / KR163 geçici güvenli duruş (kalıcı iş kuralı değil).
@@ -268,3 +268,13 @@ boşaltılmasını onaylıyorum. İptal fiş ve izler korunmalı; stok ve cari d
   hiçbir adımda veri sapması olmadı (B'deki "atama 1" ölçümü işlemden önce alınmıştı). A, 210'un canlı geri almasının (iz tersine,
   tek fişli iadeli teslim) ilk ölçümüdür. 210 kapanışındaki "sınanmadı" ifadesi kullanıcı kararı olmadan değiştirilmedi; eşzamanlılık
   sınanmadı; genel stok denetimi TAMAMLANMADI.
+
+## 210 kapsamı — güncelleme (11 Aralık 2026, kullanıcı kararı)
+
+Kullanıcı: "210'un siparişe bağlı, tek fişli ve iadeli teslim hesabı ile canlı geri alması doğrulandı. Canlı eşzamanlılık bu ölçümde sınanmadı."
+- **DOĞRULANDI (canlı):** siparişe bağlı, tek fişli, iadeli teslimde 210 hesabı (renk / ölçü ayrımı, iade düşümü, rezervasyon miktarında üst
+  sınır) VE aynı teslimin canlı geri alması (ÜRT-261211002: 9 kes izi tersine, 9 iptal izi, 28 rezervasyonda tüketilen 0, stok fiş öncesine).
+  Kanıt: 215 önce / sonra, 214, 216 deneme kapanışı A.
+- **SINANMADI:** canlı eşzamanlılık (iki cihaz, yarış). Çok fişli teslim ve siparişsiz teslim bu ölçümün kapsamı dışında kaldı (kullanıcının
+  ifadesi "tek fişli", "siparişe bağlı" ile sınırlı).
+- Genel stok denetimi TAMAMLANMADI; açık işler değişmedi (eksi stok engeli, alış rezervasyonu, ustada kalan malzeme, R2b, üretimsiz kilit sırası).
