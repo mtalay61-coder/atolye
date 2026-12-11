@@ -1,0 +1,63 @@
+A0 + A1 kabul sınaması · şablon den210 · M1 6333bc2dd37f · geri al bca78ae1319b · 2026-12-11T23:33:19.166Z
+
+── A0 — yerel taban ve araçlar
+✓ A0-1 taban şeması şablonla aynı — den210 052f5d1dcbb8 · taban 052f5d1dcbb8 · dokunulmaz tablo sayısı 50
+✓ A0-2a değişmezlik aracı bozulmamış kopyada aynı
+✓ A0-2b değişmezlik aracı bozulan satırı yakalar — fark: degisiklik,stk_varyant (degisiklik = eski tetikleyicinin sayacı)
+✓ A0-3 boş gidiş-dönüş sonrası şema aynı
+✓ Ö-7a mevcut tabloların sütunları kurulumdan sonra aynı
+✓ Ö-7b mevcut tablolara yalnız beş yol koruma tetikleyicisi eklendi (stk_fis, stk_hareket, stok_rezervasyonlari, car_hareket, siparis_kalemleri) — car_hareket.aa_stk2_eski_yol_koru, siparis_kalemleri.aa_stk2_eski_yol_koru, stk_fis.aa_stk2_eski_yol_koru, stk_hareket.aa_stk2_eski_yol_koru, stok_rezervasyonlari.aa_stk2_eski_yol_koru
+✓ Ö-7c kurulumdan sonra mevcut tabloların içeriği aynı
+
+── S-3 — stok işlemi reddedilince mali yarısı ayrıca yazılamaz (kural yeri + eski yol); tam mali akış A4'te
+✓ S-3/0 D0 açıkken gerçek 089 alış grubu (stok fişi + mal taşıyan cari + bağlı peşin Ödeme) yazılır —  · önce stk_fis 0 · car_hareket 0 · kas_hareket 0 · stk_hareket 0 · siparis_kalemleri 2 → sonra stk_fis 2 · car_hareket 2 · kas_hareket 1 · stk_hareket 1 · siparis_kalemleri 2
+✓ S-3/1 D0 açıkken yeni modelin mali yarı kapısı kapalı (M2001) — Yeni stok yolu kapalı: açık dönem D0 (eski model). Yeni stok fişi yazılamaz
+✓ S-3/2 D1 açıkken 089 grubu reddedilir (stok yarısı M2003) ve mali yarısı (cari + bağlı Ödeme + kasa) da YAZILMAZ — M2003 · stk_fis 2 · car_hareket 2 · kas_hareket 1 · stk_hareket 1 · siparis_kalemleri 2 → stk_fis 2 · car_hareket 2 · kas_hareket 1 · stk_hareket 1 · siparis_kalemleri 2
+✓ S-3/3 stoklu grubun mali yarısı (mal taşıyan cari satırı) para fişiyle AYRICA gönderilirse reddedilir (M2080), hiçbir şey yazılmaz — M2080 Eski yol kapalı: açık dönem D1 (yeni model). Mal taşıyan cari satırı (stoklu işlemin mali yarısı) stok yarısı olmadan yazılamaz — kayıt yapılmadı
+✓ S-3/4 doğrudan yazma da: mal taşıyan cari satırı eklenemez / değiştirilemez / silinemez; ürünsüz satır mal satırına çevrilemez (M2080) — M2080,M2080,M2080,M2080
+✗ S-3/5 D1 açıkken bağımsız mali işlemler sürer: ürünsüz para fişi, kasa çıkışlı bağımsız Ödeme makbuzu, ürünsüz cari satırı düzeltmesi — kabul · kabul · KR009 · stk_fis 4 · car_hareket 4 · kas_hareket 2 · stk_hareket 1 · siparis_kalemleri 2
+✓ S-3/6 aynı işlemde grubun stok fişi yazıldıysa mali yarı kapısı geçer (dönem D1 döner) — KABUL KABUL
+✓ S-3/7 stok fişi ÖNCEKİ bir işlemde yazılmışsa mali yarı ayrıca yazılamaz (M2080) — Stok satırı içeren işlem grubunun (g-1) mali yarısı ayrıca yazılamaz: bu işlemde grubun stok fişi yazılmadı ya da reddedildi — kayıt yapılmadı
+✓ S-3/8 stok fişi hiç yazılmamış grubun mali yarısı reddedilir (M2080)
+✓ S-3/9 stok fişi REDDEDİLİNCE (yetersiz stok) aynı işlemde mali yarı kapısı da reddeder (M2080) — M2060 M2080
+✓ S-3/10 aynı işlemde yazılıp geri alınan stok fişinin mali yarısı reddedilir (M2080) — KABUL KABUL M2080
+✓ S-3/11 işlem içi işaret elle verilse de fiş yoksa reddedilir (M2080)
+✓ S-3/12 durdurma anahtarı mali yarı kapısını da kapatır (M2002) — M2002
+✓ S-3/13 işlem grubu istek içeriğine girer (aynı istek + farklı grup → M2013); '|' içeren grup reddedilir (M2012) — KABUL M2013 M2012
+✓ S-3/14 grubu yazılan fiş defterde grup kimliğini taşır
+⚠ S-3 SINIR — ürünsüz para satırı, 'bağımsız ürünsüz alış / satış' ile eski yolda ayırt edilemez → D1'de geçer. 'Bağlı stok satırı zorunlu' kuralı ve mali yazıcıların kapıyı çağırması A4'te; S-3 TAMAMLANMADI
+✓ Denetim temiz (S-3 sonrası) — []
+
+── REZ — D1 açıkken eski alış kalemlerinin rezervasyon bilgisi değiştirilemez; bağımsız mali / diğer alanlar serbest
+✓ REZ-0 D0 açıkken alış kalemi rezervasyonlu eklenir, rezervasyonu eklenir / kaldırılır (bugünkü davranış) — KABUL,KABUL,KABUL,KABUL
+✓ REZ-1 D1: rezervasyon değiştirme / kaldırma / ekleme, rezervasyonlu kalem ekleme, rezervasyonlu kalemi ya da siparişini silme reddedilir (M2003) — M2003,M2003,M2003,M2003,M2003,M2003
+✓ REZ-2 reddedilen yazmalardan sonra mevcut tabloların hiçbiri değişmedi (rezervasyon aynen duruyor)
+✓ REZ-3 D1: kalemin diğer alanları (fiyat), rezervasyonu değişmeyen güncelleme, sipariş başlığı, rezervasyonsuz kalem ekle / sil ve bağımsız para fişi serbest — KABUL,KABUL,KABUL,KABUL,KABUL,KABUL
+⚠ REZ SINIR — uretim.rezervasyon_siparis_id bu korumada değil (stk_hareket.rezervasyon_siparis_id stk_hareket koruması altında); D1'de eski sipariş iptali (fis_bag_coz) rezervasyonlu alış kalemine dokunacağı için bütünüyle reddedilir
+
+── BİRİM — yetkili pasifleştirme yolu, kullanım denetimleri, geçmiş belgeler değişmez
+✓ BP-1 aktif ürün biriminde kullanılan birim (cm) ve ürünün ana birimi (mm) pasife alınamaz (M2056, nedenler iletide) — Birim pasife alınamaz (Santimetre): bu birimi aktif kullanan 1 ürün birimi | Birim pasife alınamaz (Milimetre): ana birimi bu birim olan 1 ürün
+✓ BP-2 doğrudan tablo güncellemesi de aynı kurala takılır (M2056)
+✓ BP-3 ürün birimi pasife alınınca birim pasife alınabilir
+✓ BP-4 pasif birimle yeni fiş reddedilir (M2053) — Birim pasif ya da yok: brm-89260435fec3476ab9d0da38efcbeff9
+✓ BP-5 pasif birim yeni ürün birimine / genel dönüşüme / ana birime bağlanamaz — işlevle de doğrudan yazmayla da (M2049) — M2049,M2049,M2049,M2049,M2049
+✓ BP-6 geçmiş belgeler değişmedi: stok satırı birimini (cm) ve katsayısını (10) taşıyor; hareket / bakiye / fiş içerikleri aynı — 1|S40|K|depo|25|cm|10|250|belirlenmedi|D1|false
+✓ BP-7 pasif birimle yazılmış eski fiş geri alınabilir (bakiye 0)
+✓ BP-8 birim yeniden aktif edilir ve yeniden ürüne bağlanır — KABUL KABUL
+✓ BP-9 pasif birimin adı yeniden kullanılabilir; aynı adlı aktif birim varken eski birim aktif edilemez (M2048); olmayan birim M2049 — KABUL M2048 M2049
+✓ BP-10 tanım yetkisi olmayan kullanıcı pasife alamaz (işlevle 42501, tabloya doğrudan 42501); Yönetici alabilir — 42501 42501 KABUL
+✓ BP-11a pasife alma sürerken ürün birimi tanımı BEKLER, sonra reddedilir (M2049) — bekledi true · KABUL M2049
+✓ BP-11b ürün birimi tanımı sürerken pasife alma BEKLER, sonra kullanımı görüp reddeder (M2056) — bekledi true · KABUL M2056
+✓ BP-11c sonda pasif birime bağlı aktif ürün birimi ya da ana birim yok
+✓ Denetim temiz (BİRİM sonrası) — []
+
+── ERİŞİM — dönem açma ve iç işlevler uygulama rollerine kapalı; görünüm / tablo / sıra yazılamaz
+✓ E-1 dönem açma (stk2_donem_ac) anon / authenticated / service_role tarafından çağrılamaz
+✓ E-2 authenticated yalnız kullanıcı işlevlerini çağırabilir (14); iç işlevler ve mali yarı kapısı kapalı — stk2_birim_aktif,stk2_birim_donusum_tanimla,stk2_birim_ekle,stk2_birim_guncelle,stk2_depo_aktif,stk2_depo_ekle,stk2_depo_guncelle,stk2_depo_sil,stk2_durdurma,stk2_fis_yaz,stk2_geri_al,stk2_neden_ekle,stk2_urun_birim_tanimla,stk2_urun_stok_ayar
+✓ E-3 anon ve service_role hiçbir stk2 işlevini çağıramaz — anon [] service_role []
+✓ E-4 yeni tablo ve görünümlerde hiçbir uygulama rolünün yazma hakkı yok; okuma yalnız authenticated — yazma [] okuma []
+✓ E-5 fiş numarası sırası uygulama rollerine kapalı
+✓ E-6 Yönetici oturumuyla bile (authenticated): dönem açma, görünüm / ayar / dönem tablosu yazma, sıra, iç kapılar reddedilir (42501); okuma çalışır — 42501,42501,42501,42501,42501,42501,42501,KABUL
+✓ E-7 yerel sınama sahibi (postgres) dönem açabilir — işlev yalnız yerel sınama içindir
+
+SONUÇ 47 ✓ / 1 ✗ / 2 ⚠ · 4 sn · kalan: S-3/5 D1 açıkken bağımsız mali işlemler sürer: ürünsüz para fişi, kasa çıkışlı bağımsız Ödeme makbuzu, ürünsüz cari satırı düzeltmesi

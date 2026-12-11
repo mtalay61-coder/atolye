@@ -6,9 +6,10 @@
 --   (stk2_donem, stk2_ayar.acik_donem) · yeni stok defteri (stk2_fis, stk2_hareket, stk_bakiye, stk_kaynak_bag, stk2_istek, stk2_neden)
 --   · yazma işlevleri stk2_* · ortak okuma görünümleri · denetim görünümü · durdurma anahtarı.
 -- NEYE DOKUNMAZ
---   Mevcut tabloların SÜTUNLARINA, satırlarına, işlev / görünüm gövdelerine dokunmaz. Mevcut üç tabloya (stk_fis, stk_hareket,
---   stok_rezervasyonlari) yalnız YOL KORUMA tetikleyicisi eklenir: D0 açıkken hiçbir şey yapmaz (yalnız ortak kilit satırını paylaşımlı
---   kilitler), D1 açılınca eski yolun stok yazmasını reddeder. Neden ayrı defter: 221 "Teknik kararlar".
+--   Mevcut tabloların SÜTUNLARINA, satırlarına, işlev / görünüm gövdelerine dokunmaz. Mevcut beş tabloya (stk_fis, stk_hareket,
+--   stok_rezervasyonlari, car_hareket, siparis_kalemleri) yalnız YOL KORUMA tetikleyicisi eklenir: D0 açıkken hiçbir şey yapmaz (yalnız
+--   ortak kilit satırını paylaşımlı kilitler), D1 açılınca eski yolun stok yazmasını, stoklu grubun mali yarısını ve alış
+--   rezervasyonu değişikliğini reddeder. Neden ayrı defter: 221 "Teknik kararlar".
 -- KURALLAR
 --   Dosya tek işlemdir (begin / commit); önkoşul tutmazsa hiçbir şey değişmez. Dolar işareti yalnız işlev gövdelerinin düz çift
 --   sınırlayıcısında. Hata kodları M2xxx (eski KRxxx dizisiyle karışmaz).
@@ -29,7 +30,8 @@ begin
   if exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname like 'stk2%') then
     raise exception 'M1 önkoşulu: stk2 adlı işlev zaten var — kurulum yapılmadı';
   end if;
-  foreach ad in array array['stk_fis','stk_hareket','stok_rezervasyonlari','stk_varyant','urunler','stk_stok'] loop
+  foreach ad in array array['stk_fis','stk_hareket','stok_rezervasyonlari','stk_varyant','urunler','stk_stok','car_hareket',
+                            'siparis_kalemleri'] loop
     if to_regclass('public.' || ad) is null then
       raise exception 'M1 önkoşulu: % yok — bu dosya canlıya hizalı stok v2 şeması bekler', ad;
     end if;
@@ -151,6 +153,9 @@ create table public.stk2_fis (
   aciklama text,
   olusturan uuid,
   olusturma timestamptz not null default now(),
+  -- S-3: stok + mali yarıları olan kullanıcı işleminin ortak kimliği. Mali yarı (A4) yazılırken stk2_mali_grup_kapi bu kimlikle aynı
+  -- veritabanı işleminde yazılmış, geri alınmamış stok fişi arar. '|' yasak: işlem içi işaret dizisinde ayraç.
+  islem_grubu text check (islem_grubu is null or (btrim(islem_grubu) <> '' and length(islem_grubu) <= 120 and position('|' in islem_grubu) = 0)),
   iptal boolean not null default false,
   iptal_zamani timestamptz,
   iptal_istek text unique references public.stk2_istek (istek),
@@ -160,6 +165,7 @@ create table public.stk2_fis (
   check (tur <> 'TRF' or (kaynak_depo_id is not null and hedef_depo_id is not null and kaynak_depo_id <> hedef_depo_id)),
   check (iptal = (iptal_zamani is not null))
 );
+create index stk2_fis_islem_grubu on public.stk2_fis (islem_grubu) where islem_grubu is not null;
 
 -- Fiziksel satır. konum A1'de yalnız 'depo' (usta konumu A3'te). miktar ANA birimde ve işaretli; |miktar| = girilen × katsayı
 -- veritabanı kuralı (B-4: dört değer birlikte saklanır, katsayı sonradan değişse de satır kendi katsayısını taşır).
@@ -253,18 +259,45 @@ begin
   return a.acik_donem;
 end $$;
 
--- ───────────────────────────── ESKİ YOL KORUMASI (mevcut üç tabloya tetikleyici) ─────────────────────────────
+-- ───────────────────────────── ESKİ YOL KORUMASI (mevcut beş tabloya tetikleyici) ─────────────────────────────
 -- D0 açıkken yalnız paylaşımlı kilit alır ve geçer (eski yol bugünkü gibi yazar). D1 açıkken eski yolun stok yazmasını reddeder:
 -- stk_fis'te para ailesi DIŞINDAKİ her ekleme / güncelleme / silme (iptal dahil), stk_hareket ve stok_rezervasyonlari'nda her yazma.
 -- Bağımsız mali fiş (aile = 'para') sürer (220 §9.7).
+-- car_hareket (S-3): mal taşıyan cari satırı (urun_ad, ek.urunId ya da ek.miktar dolu — eski alış / satış fişinin mal satırı) D1'de
+--   eklenemez / değiştirilemez / silinemez (M2080): stoklu grubun mali yarısı stok yarısı olmadan yazılmasın. Ürünsüz para satırı geçer.
+--   SINIR: ürünsüz bir para satırı, "bağımsız ürünsüz alış / satış" ile ayırt edilemez; "bağlı stok satırı zorunlu" kuralı A4'te.
+-- siparis_kalemleri (alış rezervasyonu): D1'de rezervasyonlar alanı dolu kalem eklenemez, alan değiştirilemez, dolu kalem silinemez
+--   (M2003). Kalemin diğer alanları (fiyat vb.) ve sipariş başlığı serbest. Sütun adları to_jsonb ile okunur (satır alanı çözümü
+--   tabloya göre değişmesin).
 create function public.stk2_eski_yol_koru() returns trigger
 language plpgsql security definer set search_path = public, pg_temp as $$
 declare
   v_donem text;
   v_aile text;
+  v_eski jsonb;
+  v_yeni jsonb;
 begin
   select acik_donem into v_donem from public.stk2_ayar where id = 'tekil' for share;
   if v_donem is null or v_donem = 'D0' then
+    return case when tg_op = 'DELETE' then old else new end;
+  end if;
+  if tg_op <> 'INSERT' then v_eski := to_jsonb(old); end if;
+  if tg_op <> 'DELETE' then v_yeni := to_jsonb(new); end if;
+  if tg_table_name = 'car_hareket' then
+    if (v_eski is not null and (v_eski ->> 'urun_ad' is not null or v_eski -> 'ek' ->> 'urunId' is not null or v_eski -> 'ek' ->> 'miktar' is not null))
+       or (v_yeni is not null and (v_yeni ->> 'urun_ad' is not null or v_yeni -> 'ek' ->> 'urunId' is not null or v_yeni -> 'ek' ->> 'miktar' is not null)) then
+      raise exception 'Eski yol kapalı: açık dönem % (yeni model). Mal taşıyan cari satırı (stoklu işlemin mali yarısı) stok yarısı olmadan yazılamaz — kayıt yapılmadı',
+        v_donem using errcode = 'M2080';
+    end if;
+    return case when tg_op = 'DELETE' then old else new end;
+  end if;
+  if tg_table_name = 'siparis_kalemleri' then
+    v_eski := coalesce(nullif(v_eski -> 'rezervasyonlar', 'null'::jsonb), '[]'::jsonb);
+    v_yeni := coalesce(nullif(v_yeni -> 'rezervasyonlar', 'null'::jsonb), '[]'::jsonb);
+    if (tg_op = 'INSERT' and v_yeni <> '[]'::jsonb) or (tg_op = 'UPDATE' and v_eski <> v_yeni) or (tg_op = 'DELETE' and v_eski <> '[]'::jsonb) then
+      raise exception 'Eski stok yolu kapalı: açık dönem % (yeni model). Alış kalemindeki rezervasyon eski yoldan değiştirilemez — kayıt yapılmadı',
+        v_donem using errcode = 'M2003';
+    end if;
     return case when tg_op = 'DELETE' then old else new end;
   end if;
   if tg_table_name = 'stk_fis' then
@@ -284,6 +317,10 @@ create trigger aa_stk2_eski_yol_koru before insert or update or delete on public
 create trigger aa_stk2_eski_yol_koru before insert or update or delete on public.stk_hareket
   for each row execute function public.stk2_eski_yol_koru();
 create trigger aa_stk2_eski_yol_koru before insert or update or delete on public.stok_rezervasyonlari
+  for each row execute function public.stk2_eski_yol_koru();
+create trigger aa_stk2_eski_yol_koru before insert or update or delete on public.car_hareket
+  for each row execute function public.stk2_eski_yol_koru();
+create trigger aa_stk2_eski_yol_koru before insert or update or delete on public.siparis_kalemleri
   for each row execute function public.stk2_eski_yol_koru();
 
 -- ───────────────────────────── YENİ DEFTER YAZMA KORUMASI ─────────────────────────────
@@ -395,6 +432,12 @@ create trigger stk2_depo_koru before update or delete on public.stk_depo
 create function public.stk2_urun_ayar_koru() returns trigger
 language plpgsql security definer set search_path = public, pg_temp as $$
 begin
+  -- Ana birim aktif olmalı. Birim satırı PAYLAŞIMLI kilitlenir: eşzamanlı pasife alma (özel satır kilidi) ile sıraya girer; kilitten
+  -- sonra aktiflik yeniden okunur (READ COMMITTED: kilitli satırın son hâli).
+  if tg_op = 'INSERT' or new.ana_birim_id is distinct from old.ana_birim_id then
+    perform 1 from public.birim where id = new.ana_birim_id and aktif for share;
+    if not found then raise exception 'Ana birim pasif ya da yok: %', new.ana_birim_id using errcode = 'M2049'; end if;
+  end if;
   if tg_op = 'UPDATE' and new.ana_birim_id is distinct from old.ana_birim_id then
     if exists (select 1 from public.stk2_hareket where urun_id = old.urun_id) then
       raise exception 'Ürünün stok hareketi var: ana birim değiştirilemez (%)', old.urun_id using errcode = 'M2044';
@@ -426,11 +469,55 @@ begin
   if new.birim_id = v_ana then
     raise exception 'Ana birim için ayrı dönüşüm tanımlanmaz (katsayısı her zaman 1)' using errcode = 'M2047';
   end if;
+  -- Aktif ürün birimi yalnız aktif birimle (kilit sırası: ürün ayarı → birim; pasife alma yalnız birimi kilitler, döngü yok).
+  if new.aktif then
+    perform 1 from public.birim where id = new.birim_id and aktif for share;
+    if not found then raise exception 'Birim pasif ya da yok: % — ürüne bağlanamaz', new.birim_id using errcode = 'M2049'; end if;
+  end if;
   new.guncelleme := now();
   return new;
 end $$;
 create trigger stk2_urun_birim_koru before insert or update on public.urun_birim
   for each row execute function public.stk2_urun_birim_koru();
+
+-- Genel dönüşüm yalnız aktif birimler arasında yazılır (iki birim de paylaşımlı kilitlenir, kimlik sırasıyla).
+create function public.stk2_birim_donusum_koru() returns trigger
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  v_sayi int;
+begin
+  select count(*) into v_sayi from (select 1 from public.birim where id in (new.kaynak_birim_id, new.hedef_birim_id) and aktif
+    order by id for share) x;
+  if v_sayi < 2 then
+    raise exception 'Genel dönüşümde birimlerden biri pasif ya da yok (% → %)', new.kaynak_birim_id, new.hedef_birim_id using errcode = 'M2049';
+  end if;
+  return new;
+end $$;
+create trigger stk2_birim_donusum_koru before insert or update on public.birim_donusum
+  for each row execute function public.stk2_birim_donusum_koru();
+
+-- Birim pasife alma (doğrudan yazma da uyar): ürünün ana birimiyse ya da aktif ürün biriminde kullanılıyorsa ret — bütün nedenler tek
+-- iletide. Geçmiş stok satırları (stk2_hareket.girilen_birim_id, katsayı) ENGEL değildir ve DEĞİŞMEZ: satır kendi katsayısını taşır.
+-- Satır kilidini UPDATE alır (tetikleyiciden önce, son hâl üzerinde) → eşzamanlı ürün birimi / ana birim tanımıyla sıraya girer.
+create function public.stk2_birim_koru() returns trigger
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  nedenler text[] := '{}';
+  v_sayi bigint;
+begin
+  if old.aktif and not new.aktif then
+    select count(*) into v_sayi from public.urun_stok_ayar where ana_birim_id = old.id;
+    if v_sayi > 0 then nedenler := nedenler || format('ana birimi bu birim olan %s ürün', v_sayi); end if;
+    select count(*) into v_sayi from public.urun_birim where birim_id = old.id and aktif;
+    if v_sayi > 0 then nedenler := nedenler || format('bu birimi aktif kullanan %s ürün birimi', v_sayi); end if;
+    if cardinality(nedenler) > 0 then
+      raise exception 'Birim pasife alınamaz (%): %', old.ad, array_to_string(nedenler, '; ') using errcode = 'M2056';
+    end if;
+  end if;
+  return new;
+end $$;
+create trigger stk2_birim_koru before update on public.birim
+  for each row execute function public.stk2_birim_koru();
 
 -- ───────────────────────────── TANIM İŞLEVLERİ ─────────────────────────────
 create function public.stk2_depo_ekle(p_ad text, p_aciklama text default null, p_sira int default 0) returns text
@@ -494,6 +581,20 @@ begin
   if not found then raise exception 'Birim yok: %', p_id using errcode = 'M2049'; end if;
 exception when unique_violation then
   raise exception 'Aynı adla aktif birim var: %', btrim(p_ad) using errcode = 'M2048';
+end $$;
+
+-- Yetkili pasife alma / yeniden aktif etme yolu. Kurallar tetikleyicide (stk2_birim_koru); burada yetki, satır kilidi ve iletiler.
+-- Yeniden aktif ederken aynı adla aktif birim varsa ad dizini reddeder (M2048).
+create function public.stk2_birim_aktif(p_id text, p_aktif boolean) returns void
+language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  perform public.stk2_yetki(array['tanimlar', 'stok'], 'duzenleme');
+  if p_aktif is null then raise exception 'Aktiflik değeri verilmeli' using errcode = 'M2012'; end if;
+  perform 1 from public.birim where id = p_id for update;
+  if not found then raise exception 'Birim yok: %', p_id using errcode = 'M2049'; end if;
+  update public.birim set aktif = p_aktif where id = p_id;
+exception when unique_violation then
+  raise exception 'Aynı adla aktif birim var: yeniden aktif edilemez' using errcode = 'M2048';
 end $$;
 
 create function public.stk2_birim_donusum_tanimla(p_kaynak text, p_hedef text, p_katsayi numeric) returns void
@@ -641,6 +742,30 @@ begin
   end if;
 end $$;
 
+-- ───────────────────────────── S-3: MALİ YARI KAPISI (A4 mali yazıcıları çağırır) ─────────────────────────────
+-- Stok satırı içeren bir kullanıcı işleminin mali yarısı (cari / kasa) ayrıca yazılamaz: mali yazıcı önce bu kapıyı çağırır; kapı,
+-- AYNI veritabanı işleminde bu grup kimliğiyle stok fişinin yazıldığını (işlem içi işaret) ve fişin defterde geri alınmamış durduğunu
+-- (olusturma = now() → aynı işlem) ister. Stok fişi reddedildiyse işlem / alt işlem geri döndüğünden işaret de fiş de yoktur → ret.
+-- Hiçbir role açılmaz (iç işlev). Tam mali akış A4'te; A1'de yalnız kural yeri ve sınaması var.
+create function public.stk2_mali_grup_kapi(p_islem_grubu text) returns text
+language plpgsql volatile security definer set search_path = public, pg_temp as $$
+declare
+  v_donem text;
+  v_grup text;
+begin
+  v_donem := public.stk2_kapi();
+  v_grup := btrim(coalesce(p_islem_grubu, ''));
+  if v_grup = '' then
+    raise exception 'Mali yarı için işlem grubu kimliği zorunlu — kayıt yapılmadı' using errcode = 'M2080';
+  end if;
+  if position('|' || v_grup || '|' in coalesce(current_setting('stk2.grup_yazildi', true), '')) = 0
+     or not exists (select 1 from public.stk2_fis where islem_grubu = v_grup and not iptal and olusturma = now()) then
+    raise exception 'Stok satırı içeren işlem grubunun (%) mali yarısı ayrıca yazılamaz: bu işlemde grubun stok fişi yazılmadı ya da reddedildi — kayıt yapılmadı',
+      v_grup using errcode = 'M2080';
+  end if;
+  return v_donem;
+end $$;
+
 -- ───────────────────────────── STOK FİŞİ YAZMA ─────────────────────────────
 -- Tek giriş noktası. Bir çağrı = bir kullanıcı işlemi = tek veritabanı işlemi = bir fiş: ya bütünüyle yazılır ya hiç.
 -- Kilit sırası (her yazma yolu aynı): istek (danışma kilidi) → ortak satır (paylaşımlı) → depolar (paylaşımlı, kimlik sırası) →
@@ -680,6 +805,7 @@ declare
   v_diger text;
   v_sonuc jsonb;
   v_anahtar text;
+  v_grup text;
 begin
   if p is null or jsonb_typeof(p) <> 'object' then
     raise exception 'Fiş yükü nesne olmalı' using errcode = 'M2012';
@@ -688,13 +814,17 @@ begin
     raise exception 'Dönem istemciden gönderilmez; sunucu açık dönemi yazar — istek reddedildi' using errcode = 'M2011';
   end if;
   select string_agg(k, ', ') into v_anahtar from jsonb_object_keys(p) k
-    where k not in ('istek', 'tur', 'satirlar', 'kaynak_depo_id', 'hedef_depo_id', 'neden_id', 'aciklama');
+    where k not in ('istek', 'tur', 'satirlar', 'kaynak_depo_id', 'hedef_depo_id', 'neden_id', 'aciklama', 'islem_grubu');
   if v_anahtar is not null then
     raise exception 'Tanınmayan alan: % — istek reddedildi (sessizce yok sayılmaz)', v_anahtar using errcode = 'M2012';
   end if;
   v_istek := btrim(coalesce(p ->> 'istek', ''));
   if v_istek = '' then raise exception 'İstek kimliği zorunlu' using errcode = 'M2012'; end if;
   v_ozet := md5((p - 'istek')::text);
+  v_grup := nullif(btrim(coalesce(p ->> 'islem_grubu', '')), '');
+  if v_grup is not null and (length(v_grup) > 120 or position('|' in v_grup) > 0) then
+    raise exception 'İşlem grubu kimliği en çok 120 karakter olur ve | içeremez' using errcode = 'M2012';
+  end if;
 
   -- İSTEK: aynı kimlik sırayla işlenir. Kayıt varsa: aynı içerik → kayıtlı sonuç aynen; farklı içerik → ret.
   perform pg_advisory_xact_lock(hashtextextended('stk2:' || v_istek, 0));
@@ -833,9 +963,13 @@ begin
   -- Fiş ve satırlar.
   v_no := v_tur || '-' || to_char(now(), 'YYMMDD') || lpad(nextval('public.stk2_fis_no_seq')::text, 6, '0');
   insert into public.stk2_istek (istek, islem, ozet, sonuc) values (v_istek, 'fis', v_ozet, '{}'::jsonb);
-  insert into public.stk2_fis (no, tur, donem_id, istek, kaynak_depo_id, hedef_depo_id, neden_id, aciklama, olusturan)
-    values (v_no, v_tur, v_donem, v_istek, v_kaynak, v_hedef, v_neden, nullif(p ->> 'aciklama', ''), auth.uid())
+  insert into public.stk2_fis (no, tur, donem_id, istek, kaynak_depo_id, hedef_depo_id, neden_id, aciklama, olusturan, islem_grubu)
+    values (v_no, v_tur, v_donem, v_istek, v_kaynak, v_hedef, v_neden, nullif(p ->> 'aciklama', ''), auth.uid(), v_grup)
     returning id into v_fis_id;
+  -- S-3 işareti: işlem içi (true = yerel). Fiş aşağıda reddedilirse işlem / alt işlem geri döner, işaret de onunla kalkar.
+  if v_grup is not null then
+    perform set_config('stk2.grup_yazildi', coalesce(current_setting('stk2.grup_yazildi', true), '') || '|' || v_grup || '|', true);
+  end if;
 
   for c in select * from pg_temp.stk2_tmp_satir order by sira, yon loop
     v_satir_no := v_satir_no + 1;
@@ -1034,41 +1168,49 @@ create view public.stk2_denetim_v as
   select 'D9', 'D0 açıkken yeni defter satırı', count(*) from public.stk2_hareket h, a where a.acik_donem = 'D0' or h.donem_id = 'D0';
 
 -- ───────────────────────────── ERİŞİM ─────────────────────────────
--- Yeni tablolara istemciden doğrudan yazma yok; okuma oturumlu kullanıcıya. Yazma yalnız işlevlerle.
+-- Yeni tablolara istemciden doğrudan yazma yok; okuma oturumlu kullanıcıya. Yazma yalnız aşağıda adı geçen kullanıcı işlevleriyle.
+-- Supabase'in varsayılan hakları (ALTER DEFAULT PRIVILEGES: yeni işlev / tablo / sıra anon, authenticated, service_role'e açılır) bu
+-- dosyanın nesnelerine de uygulanır; bu yüzden her nesnede ÖNCE üç uygulama rolünden de her hak geri alınır, SONRA yalnız gereken verilir.
+-- İç işlevler (stk2_kapi, stk2_cevir, stk2_yetki, stk2_yonetici, stk2_mali_grup_kapi, tetikleyici işlevleri) ve stk2_donem_ac
+-- (YALNIZ yerel sınama: sahibi çağırır) hiçbir uygulama rolüne açılmaz.
 do $$
 declare
   t text;
+  r text;
+  roller text[];
 begin
+  select coalesce(array_agg(rolname order by rolname), '{}') into roller from pg_roles
+    where rolname in ('anon', 'authenticated', 'service_role');
   foreach t in array array['stk2_ayar','stk2_donem','stk_depo','birim','birim_donusum','urun_stok_ayar','urun_birim','stk2_neden',
                            'stk2_istek','stk2_fis','stk2_hareket','stk_bakiye','stk_kaynak_bag'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('revoke all on public.%I from public', t);
-    if exists (select 1 from pg_roles where rolname = 'anon') then execute format('revoke all on public.%I from anon', t); end if;
-    if exists (select 1 from pg_roles where rolname = 'authenticated') then
-      execute format('revoke all on public.%I from authenticated', t);
+    foreach r in array roller loop execute format('revoke all on public.%I from %I', t, r); end loop;
+    if 'authenticated' = any (roller) then
       execute format('grant select on public.%I to authenticated', t);
       execute format('create policy m1_okuma on public.%I for select to authenticated using (true)', t);
     end if;
   end loop;
   foreach t in array array['stk2_bakiye_v','stk2_eski_bakiye_v','stk2_acik_donem_v','stk2_birim_eslesme_onerisi','stk2_denetim_v'] loop
     execute format('revoke all on public.%I from public', t);
-    if exists (select 1 from pg_roles where rolname = 'anon') then execute format('revoke all on public.%I from anon', t); end if;
-    if exists (select 1 from pg_roles where rolname = 'authenticated') then execute format('grant select on public.%I to authenticated', t); end if;
+    foreach r in array roller loop execute format('revoke all on public.%I from %I', t, r); end loop;
+    if 'authenticated' = any (roller) then execute format('grant select on public.%I to authenticated', t); end if;
   end loop;
   for t in select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
            where n.nspname = 'public' and p.proname like 'stk2%' loop
     execute format('revoke all on function %s from public', t);
-    if exists (select 1 from pg_roles where rolname = 'anon') then execute format('revoke all on function %s from anon', t); end if;
+    foreach r in array roller loop execute format('revoke all on function %s from %I', t, r); end loop;
   end loop;
-  if exists (select 1 from pg_roles where rolname = 'authenticated') then
+  if 'authenticated' = any (roller) then
     for t in select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
              where n.nspname = 'public' and p.proname in ('stk2_depo_ekle','stk2_depo_guncelle','stk2_depo_aktif','stk2_depo_sil',
-               'stk2_birim_ekle','stk2_birim_guncelle','stk2_birim_donusum_tanimla','stk2_urun_stok_ayar','stk2_urun_birim_tanimla',
-               'stk2_neden_ekle','stk2_durdurma','stk2_donem_ac','stk2_fis_yaz','stk2_geri_al') loop
+               'stk2_birim_ekle','stk2_birim_guncelle','stk2_birim_aktif','stk2_birim_donusum_tanimla','stk2_urun_stok_ayar',
+               'stk2_urun_birim_tanimla','stk2_neden_ekle','stk2_durdurma','stk2_fis_yaz','stk2_geri_al') loop
       execute format('grant execute on function %s to authenticated', t);
     end loop;
   end if;
   revoke all on sequence public.stk2_fis_no_seq from public;
+  foreach r in array roller loop execute format('revoke all on sequence public.stk2_fis_no_seq from %I', r); end loop;
 end $$;
 
 commit;

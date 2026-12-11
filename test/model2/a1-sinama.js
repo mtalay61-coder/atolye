@@ -3,21 +3,25 @@
 // şablonun (öntanımlı den210 = canlıya hizalı 485 + 210 şeması, canlı veri YOK) kendi kopyasında koşar, kopyalar sonda silinir.
 // Her satır bir kabul ölçütüne bağlıdır (221'deki kodlar: A0-*, D-*, B-*, Ö-*, F-*, K-*, S-*, Y*, V-1). Beklenen değerler ELLE yazıldı
 // (işlevin kendi hesabından türetilmedi); rastgele dizide (K-2) beklenen, sınamanın kendi FIFO benzetiminden gelir.
-// Koşu: KOPRU_PG=<pg modülü> node test/model2/a1-sinama.js [grup,grup…]   (gruplar: A0,F,D0,GECIS,K2,K6,Y2,Y3; boşsa hepsi)
+// Koşu: KOPRU_PG=<pg modülü> node test/model2/a1-sinama.js [grup,grup…]   (gruplar: A0,F,D0,GECIS,K2,K6,S3,REZ,BIRIM,ERISIM,Y2,Y3; boşsa hepsi)
+// M2_M1=<dosya>: başka bir M1 sürümüyle koş (ör. düzeltme öncesi erişim kanıtı).
 const fs = require("fs"), path = require("path");
 const O = require("./ortak.js");
 const { psql, psqlDene, dbAc, dbSil, semaOzet, tablolar, degismezlik, farklar, baglan, dene, deneTx, ikili } = O;
 const KOK = path.join(__dirname, "../..");
-const M1 = path.join(KOK, "stok-v2/model2/M1-temel.sql"), M1G = path.join(KOK, "stok-v2/model2/M1-temel-geri-al.sql");
+const M1 = process.env.M2_M1 || path.join(KOK, "stok-v2/model2/M1-temel.sql"), M1G = path.join(KOK, "stok-v2/model2/M1-temel-geri-al.sql");
 const SABLON = process.env.M2_SABLON || "den210";
 const ONEK = `m2t_${process.pid}`;
-const SECIM = (process.argv[2] || "A0,F,D0,GECIS,K2,K6,Y2,Y3").split(",");
+const SECIM = (process.argv[2] || "A0,F,D0,GECIS,K2,K6,S3,REZ,BIRIM,ERISIM,Y2,Y3").split(",");
 const YUK = JSON.parse(fs.readFileSync(path.join(__dirname, "eski-yol-yuk.json"), "utf8"));
 const eskiYuk = (tur, n, miktar) => {
   const y = JSON.parse(JSON.stringify(YUK[tur]).split("«N»").join(String(n)));
   if (miktar != null) { y.stok.satirlar[0].miktar = miktar; y.fis.kalemler[0].miktar = miktar; }
-  // İstemcinin üretilmiş cari satır kimliği sabit kaldı («N» yok): her çağrıda tekil olsun (gerçek istemci her fişte yeni kimlik üretir).
-  if (y.cari) y.cari.satirlar.forEach((s) => { s.id = `${s.id}-${n}`; });
+  // İstemcinin üretilmiş satır kimlikleri sabit kaldı («N» yok): her çağrıda tekil olsun (gerçek istemci her fişte yeni kimlik üretir).
+  const ekle = (x) => { if (x && !String(x.id).endsWith(`-${n}`)) x.id = `${x.id}-${n}`; if (x && x.veri && x.veri.id) x.veri.id = x.id; };
+  if (y.cari) y.cari.satirlar.forEach(ekle);
+  if (y.kasa) y.kasa.hareketler.forEach(ekle);
+  if (tur === "grup") { y.stok.satirlar.forEach(ekle); y.bagli.cari.satirlar.forEach(ekle); y.bagli.kasa.hareketler.forEach(ekle); }
   return y;
 };
 
@@ -107,7 +111,7 @@ async function grupA0() {
   const t0 = tet(TABAN), t1 = tet(KURULU);
   ok("Ö-7a mevcut tabloların sütunları kurulumdan sonra aynı", sut(TABAN) === sut(KURULU));
   const eklenen = t1.filter((x) => !t0.includes(x)), silinen = t0.filter((x) => !t1.includes(x));
-  ok("Ö-7b mevcut tablolara yalnız üç yol koruma tetikleyicisi eklendi", silinen.length === 0 && esit(eklenen.sort(), ["stk_fis.aa_stk2_eski_yol_koru", "stk_hareket.aa_stk2_eski_yol_koru", "stok_rezervasyonlari.aa_stk2_eski_yol_koru"]), eklenen.join(", "));
+  ok("Ö-7b mevcut tablolara yalnız beş yol koruma tetikleyicisi eklendi (stk_fis, stk_hareket, stok_rezervasyonlari, car_hareket, siparis_kalemleri)", silinen.length === 0 && esit(eklenen.sort(), ["car_hareket.aa_stk2_eski_yol_koru", "siparis_kalemleri.aa_stk2_eski_yol_koru", "stk_fis.aa_stk2_eski_yol_koru", "stk_hareket.aa_stk2_eski_yol_koru", "stok_rezervasyonlari.aa_stk2_eski_yol_koru"]), eklenen.join(", "));
   ok("Ö-7c kurulumdan sonra mevcut tabloların içeriği aynı", farklar(TABAN_DEG, degismezlik(KURULU, DOKUNULMAZ)).length === 0);
 }
 
@@ -349,13 +353,14 @@ async function grupF() {
 
 // ════════════════ D0 — anahtar kapalı / açık: iki yol (Ö-1, Ö-2, Ö-3, Ö-5) ════════════════
 async function eskiFis(c, tur, n, miktar) {
-  const yonetici = tur === "para";
+  const yuk = typeof tur === "object" ? tur : eskiYuk(tur, n, miktar);
+  const yonetici = typeof tur === "object" || tur !== "stok";
   await c.query("begin");
   if (yonetici) {
     await c.query(`update tanimlar set veri = jsonb_set(jsonb_set(coalesce(veri, '{}'::jsonb), '{kullanicilar}', '[{"id":"m2-y","kullaniciAdi":"m2yonetici","eposta":"m2yonetici@atolye.local","rol":"Yönetici"}]'), '{girisAktifMi}', 'true') where id = 'tekil'`);
     await c.query(`select set_config('request.jwt.claims', '{"role":"authenticated","email":"m2yonetici@atolye.local","sub":"00000000-0000-0000-0000-0000000000a1"}', true), set_config('request.headers', '{"x-atolye-surum":"1.744.485"}', true)`);
   }
-  const r = await dene(c, "select fis_kes($1::jsonb) r", [JSON.stringify(eskiYuk(tur, n, miktar))]);
+  const r = await dene(c, "select fis_kes($1::jsonb) r", [JSON.stringify(yuk)]);
   if (r.ok) r.rows = [{ r: r.rows[0].r }];
   await c.query(r.ok ? "commit" : "rollback");
   return r;
@@ -624,6 +629,244 @@ async function grupK6() {
   } finally { await c.end(); }
 }
 
+// ════════════════ A1 TAMAMLAMA — S-3 mali yarı, alış rezervasyonu, birim pasif, erişim / dönem açma ════════════════
+// Sayım: dokunulmaz tabloların tamamı (değişmezlik aracı) — reddedilen işlemden sonra HİÇBİR mevcut tablo değişmemeli.
+const sayac = (db) => psql(db, ["-c", `select 'stk_fis ' || (select count(*) from stk_fis) || ' · car_hareket ' || (select count(*) from car_hareket)
+  || ' · kas_hareket ' || (select count(*) from kas_hareket) || ' · stk_hareket ' || (select count(*) from stk_hareket)
+  || ' · siparis_kalemleri ' || (select count(*) from siparis_kalemleri)`]).trim();
+async function grupS3() {
+  yaz("\n── S-3 — stok işlemi reddedilince mali yarısı ayrıca yazılamaz (kural yeri + eski yol); tam mali akış A4'te");
+  const db = yeniDb("s3", KURULU), c = await baglan(db);
+  try {
+    const { D, N } = await fikstur(c, { donemAc: false });
+    // D0: gerçek 089 grubu bugünkü gibi yazılır (yükün eksiksiz olduğunun kanıtı: 2 fiş, 2 cari, 1 kasa, 1 stok satırı).
+    const s0 = sayac(db);
+    let r = await eskiFis(c, "grup", "s3a");
+    ok("S-3/0 D0 açıkken gerçek 089 alış grubu (stok fişi + mal taşıyan cari + bağlı peşin Ödeme) yazılır", r.ok, `${kisa(r.ileti)} · önce ${s0} → sonra ${sayac(db)}`);
+    r = await dene(c, "select stk2_mali_grup_kapi('g-d0')");
+    ok("S-3/1 D0 açıkken yeni modelin mali yarı kapısı kapalı (M2001)", kodu(r) === "M2001", kisa(r.ileti));
+    const malSatir = psql(db, ["-c", "select id from car_hareket where urun_ad is not null order by olusturma limit 1"]).trim();
+    const paraSatir = psql(db, ["-c", "select id from car_hareket where urun_ad is null and ek ->> 'urunId' is null and ek ->> 'miktar' is null order by olusturma limit 1"]).trim();
+    await c.query("select stk2_donem_ac('D1')");
+
+    // ── Eski yol, D1: grup bütünüyle reddedilir; mali yarı da yazılmaz.
+    const deg0 = degismezlik(db, DOKUNULMAZ), say0 = sayac(db);
+    r = await eskiFis(c, "grup", "s3b");
+    ok("S-3/2 D1 açıkken 089 grubu reddedilir (stok yarısı M2003) ve mali yarısı (cari + bağlı Ödeme + kasa) da YAZILMAZ",
+      kodu(r) === "M2003" && farklar(deg0, degismezlik(db, DOKUNULMAZ)).length === 0, `${kodu(r)} · ${say0} → ${sayac(db)}`);
+    // Mali yarıyı ayrıca göndermek: aynı mal taşıyan cari satırı, para ailesi fişle (eski istemci / elle istek).
+    const ayri = eskiYuk("para", "s3c"); ayri.cari = eskiYuk("grup", "s3c").cari;
+    r = await eskiFis(c, ayri, "s3c");
+    ok("S-3/3 stoklu grubun mali yarısı (mal taşıyan cari satırı) para fişiyle AYRICA gönderilirse reddedilir (M2080), hiçbir şey yazılmaz",
+      kodu(r) === "M2080" && farklar(deg0, degismezlik(db, DOKUNULMAZ)).length === 0, `${kodu(r)} ${kisa(r.ileti, 160)}`);
+    const d1 = await dene(c, `insert into car_hareket (id, cari_id, tutar, urun_ad, ek) values ('m-s3d', 'ekr-musteri', 5, null, '{"urunId":"ekr-bot","miktar":1}')`);
+    const d2 = await dene(c, "update car_hareket set tutar = tutar + 1 where id = $1", [malSatir]);
+    const d3 = await dene(c, "delete from car_hareket where id = $1", [malSatir]);
+    const d4 = await dene(c, "update car_hareket set urun_ad = 'x' where id = $1", [paraSatir]);
+    ok("S-3/4 doğrudan yazma da: mal taşıyan cari satırı eklenemez / değiştirilemez / silinemez; ürünsüz satır mal satırına çevrilemez (M2080)",
+      [d1, d2, d3, d4].every((x) => kodu(x) === "M2080") && farklar(deg0, degismezlik(db, DOKUNULMAZ)).length === 0, [d1, d2, d3, d4].map(kodu).join(","));
+    // ── Bağımsız mali işlemler sürer.
+    r = await eskiFis(c, "para", "s3e");
+    const r2 = await eskiFis(c, "odeme", "s3e");
+    // Bağımsız Ödeme makbuzunun (kasa + cari, ürünsüz) iptali de bağımsız mali işlemdir: gerçek fis_iptal yolu, Yönetici oturumuyla.
+    const odemeNo = psql(db, ["-c", "select id from stk_fis where aile = 'para' and tur = 'Ödeme' and bagli_fis is null and not iptal order by olusturma desc limit 1"]).trim();
+    await c.query("begin");
+    await c.query(`select set_config('request.jwt.claims', '{"role":"authenticated","email":"m2yonetici@atolye.local","sub":"00000000-0000-0000-0000-0000000000a1"}', true), set_config('request.headers', '{"x-atolye-surum":"1.744.485"}', true)`);
+    const d5 = await deneTx(c, "select fis_iptal($1::jsonb)", [JSON.stringify({ no: odemeNo, sebep: "M1 sınaması", istemci: { surum: "1.744.485" } })]);
+    await c.query(d5.ok ? "commit" : "rollback");
+    const iptalOk = psql(db, ["-c", `select (select bool_and(iptal) from stk_fis where id = '${odemeNo}') and (select bool_and(iptal) from car_hareket where fis_id = '${odemeNo}') and (select bool_and(iptal) from kas_hareket where fis_id = '${odemeNo}')`]).trim();
+    ok("S-3/5 D1 açıkken bağımsız mali işlemler sürer: ürünsüz para fişi, kasa çıkışlı bağımsız Ödeme makbuzu ve onun iptali (fiş + cari + kasa iptal)",
+      r.ok && r2.ok && d5.ok && iptalOk === "t", `${kodu(r)} · ${kodu(r2)} · iptal ${kodu(d5)} ${kisa(d5.ileti, 100)} ${iptalOk} · ${sayac(db)}`);
+
+    // ── Yeni modelin kural yeri: stk2_mali_grup_kapi (A4 mali yazıcıları çağıracak).
+    await c.query("begin");
+    const f1 = await deneTx(c, "select stk2_fis_yaz($1::jsonb) r", [JSON.stringify({ ...GIR([st(V.S40, D.K, 10)]), islem_grubu: "g-1" })]);
+    const k1 = await deneTx(c, "select stk2_mali_grup_kapi('g-1') d");
+    await c.query("commit");
+    ok("S-3/6 aynı işlemde grubun stok fişi yazıldıysa mali yarı kapısı geçer (dönem D1 döner)", f1.ok && k1.ok && k1.rows[0].d === "D1", `${kodu(f1)} ${kodu(k1)}`);
+    r = await dene(c, "select stk2_mali_grup_kapi('g-1')");
+    ok("S-3/7 stok fişi ÖNCEKİ bir işlemde yazılmışsa mali yarı ayrıca yazılamaz (M2080)", kodu(r) === "M2080", kisa(r.ileti));
+    r = await dene(c, "select stk2_mali_grup_kapi('g-yok')");
+    ok("S-3/8 stok fişi hiç yazılmamış grubun mali yarısı reddedilir (M2080)", kodu(r) === "M2080");
+    await c.query("begin");
+    const f2 = await deneTx(c, "select stk2_fis_yaz($1::jsonb) r", [JSON.stringify({ ...CIK([st(V.S40, D.K, 999)], N.fire), islem_grubu: "g-2" })]);
+    const k2 = await deneTx(c, "select stk2_mali_grup_kapi('g-2')");
+    await c.query("rollback");
+    ok("S-3/9 stok fişi REDDEDİLİNCE (yetersiz stok) aynı işlemde mali yarı kapısı da reddeder (M2080)", kodu(f2) === "M2060" && kodu(k2) === "M2080", `${kodu(f2)} ${kodu(k2)}`);
+    await c.query("begin");
+    const f3 = await deneTx(c, "select stk2_fis_yaz($1::jsonb) r", [JSON.stringify({ ...GIR([st(V.S40, D.K, 1)]), islem_grubu: "g-3" })]);
+    const g3 = f3.ok ? await deneTx(c, "select stk2_geri_al($1::jsonb)", [JSON.stringify({ istek: ist("g"), fis_id: f3.rows[0].r.fis_id })]) : f3;
+    const k3 = await deneTx(c, "select stk2_mali_grup_kapi('g-3')");
+    await c.query("rollback");
+    ok("S-3/10 aynı işlemde yazılıp geri alınan stok fişinin mali yarısı reddedilir (M2080)", f3.ok && g3.ok && kodu(k3) === "M2080", `${kodu(f3)} ${kodu(g3)} ${kodu(k3)}`);
+    await c.query("begin");
+    await c.query("select set_config('stk2.grup_yazildi', '|g-4|', true)");
+    const k4 = await deneTx(c, "select stk2_mali_grup_kapi('g-4')");
+    await c.query("rollback");
+    ok("S-3/11 işlem içi işaret elle verilse de fiş yoksa reddedilir (M2080)", kodu(k4) === "M2080");
+    await c.query("select stk2_durdurma(true, 'Sınama: S-3')");
+    await c.query("begin");
+    const k5 = await deneTx(c, "select stk2_mali_grup_kapi('g-1')");
+    await c.query("rollback");
+    await c.query("select stk2_durdurma(false)");
+    ok("S-3/12 durdurma anahtarı mali yarı kapısını da kapatır (M2002)", kodu(k5) === "M2002", kodu(k5));
+    const ay = ist();
+    const i1 = await fis(c, { ...GIR([st(V.S40, D.K, 1)], ay), islem_grubu: "g-5" });
+    const i2 = await fis(c, { ...GIR([st(V.S40, D.K, 1)], ay), islem_grubu: "g-6" });
+    const i3 = await fis(c, { ...GIR([st(V.S40, D.K, 1)]), islem_grubu: "a|b" });
+    ok("S-3/13 işlem grubu istek içeriğine girer (aynı istek + farklı grup → M2013); '|' içeren grup reddedilir (M2012)",
+      i1.ok && kodu(i2) === "M2013" && kodu(i3) === "M2012", `${kodu(i1)} ${kodu(i2)} ${kodu(i3)}`);
+    ok("S-3/14 grubu yazılan fiş defterde grup kimliğini taşır", psql(db, ["-c", "select count(*) from stk2_fis where islem_grubu = 'g-1'"]).trim() === "1");
+    RISK("S-3 SINIR", "ürünsüz para satırı, 'bağımsız ürünsüz alış / satış' ile eski yolda ayırt edilemez → D1'de geçer. 'Bağlı stok satırı zorunlu' kuralı ve mali yazıcıların kapıyı çağırması A4'te; S-3 TAMAMLANMADI");
+    ok("Denetim temiz (S-3 sonrası)", (await denetim(c)).length === 0, JSON.stringify(await denetim(c)));
+  } finally { await c.end(); }
+}
+
+async function grupREZ() {
+  yaz("\n── REZ — D1 açıkken eski alış kalemlerinin rezervasyon bilgisi değiştirilemez; bağımsız mali / diğer alanlar serbest");
+  const db = yeniDb("rez", KURULU), c = await baglan(db);
+  try {
+    const rez = JSON.stringify([{ siparisId: "sp-inc-1", siparisNo: "SAT-9001", miktar: 3 }]);
+    const t0 = async (sql, p) => dene(c, sql, p);
+    let r = await t0("insert into siparisler (id, tip, siparis_no, cari_id, durum) values ('as-m1', 'Alış', 'AS-M1', 'ekr-musteri', 'Onaylandı')");
+    const r1 = await t0(`insert into siparis_kalemleri (id, siparis_id, urun_id, urun_ad, renk, beden, miktar, fiyat, rezervasyonlar) values
+      ('ask-1', 'as-m1', 'ekr-bot', 'Ekran Bot', 'Siyah', '40', 10, 5, $1::jsonb), ('ask-2', 'as-m1', 'ekr-bot', 'Ekran Bot', 'Siyah', '41', 4, 5, '[]')`, [rez]);
+    const r2 = await t0("update siparis_kalemleri set rezervasyonlar = $1::jsonb where id = 'ask-2'", [rez]);
+    const r3 = await t0("update siparis_kalemleri set rezervasyonlar = '[]' where id = 'ask-2'");
+    ok("REZ-0 D0 açıkken alış kalemi rezervasyonlu eklenir, rezervasyonu eklenir / kaldırılır (bugünkü davranış)", r.ok && r1.ok && r2.ok && r3.ok, [r, r1, r2, r3].map(kodu).join(","));
+    await c.query("select stk2_donem_ac('D1')");
+    const deg0 = degismezlik(db, DOKUNULMAZ);
+    const u1 = await t0("update siparis_kalemleri set rezervasyonlar = $1::jsonb where id = 'ask-1'", [JSON.stringify([{ siparisId: "sp-inc-1", siparisNo: "SAT-9001", miktar: 5 }])]);
+    const u2 = await t0("update siparis_kalemleri set rezervasyonlar = '[]' where id = 'ask-1'");
+    const u3 = await t0("update siparis_kalemleri set rezervasyonlar = $1::jsonb where id = 'ask-2'", [rez]);
+    const u4 = await t0(`insert into siparis_kalemleri (id, siparis_id, urun_id, urun_ad, renk, beden, miktar, fiyat, rezervasyonlar) values
+      ('ask-3', 'as-m1', 'ekr-bot', 'Ekran Bot', 'Taba', '40', 2, 5, $1::jsonb)`, [rez]);
+    const u5 = await t0("delete from siparis_kalemleri where id = 'ask-1'");
+    const u6 = await t0("delete from siparisler where id = 'as-m1'");
+    ok("REZ-1 D1: rezervasyon değiştirme / kaldırma / ekleme, rezervasyonlu kalem ekleme, rezervasyonlu kalemi ya da siparişini silme reddedilir (M2003)",
+      [u1, u2, u3, u4, u5, u6].every((x) => kodu(x) === "M2003"), [u1, u2, u3, u4, u5, u6].map(kodu).join(","));
+    ok("REZ-2 reddedilen yazmalardan sonra mevcut tabloların hiçbiri değişmedi (rezervasyon aynen duruyor)",
+      farklar(deg0, degismezlik(db, DOKUNULMAZ)).length === 0 && psql(db, ["-c", `select (rezervasyonlar = '${rez}'::jsonb)::text from siparis_kalemleri where id = 'ask-1'`]).trim() === "true");
+    const a1 = await t0("update siparis_kalemleri set fiyat = 6 where id = 'ask-1'");
+    const a2 = await t0("update siparis_kalemleri set rezervasyonlar = rezervasyonlar where id = 'ask-1'");
+    const a3 = await t0("update siparisler set not_metni = 'M1 sınaması' where id = 'as-m1'");
+    const a4 = await t0(`insert into siparis_kalemleri (id, siparis_id, urun_id, urun_ad, renk, beden, miktar, fiyat) values ('ask-4', 'as-m1', 'ekr-bot', 'Ekran Bot', 'Taba', '41', 1, 5)`);
+    const a5 = await t0("delete from siparis_kalemleri where id = 'ask-4'");
+    const a6 = await eskiFis(c, "para", "rez");
+    ok("REZ-3 D1: kalemin diğer alanları (fiyat), rezervasyonu değişmeyen güncelleme, sipariş başlığı, rezervasyonsuz kalem ekle / sil ve bağımsız para fişi serbest",
+      [a1, a2, a3, a4, a5, a6].every((x) => x.ok), [a1, a2, a3, a4, a5, a6].map(kodu).join(","));
+    RISK("REZ SINIR", "uretim.rezervasyon_siparis_id bu korumada değil (stk_hareket.rezervasyon_siparis_id stk_hareket koruması altında); D1'de eski sipariş iptali (fis_bag_coz) rezervasyonlu alış kalemine dokunacağı için bütünüyle reddedilir");
+  } finally { await c.end(); }
+}
+
+async function grupBIRIM() {
+  yaz("\n── BİRİM — yetkili pasifleştirme yolu, kullanım denetimleri, geçmiş belgeler değişmez");
+  const db = yeniDb("birim", KURULU), c = await baglan(db);
+  try {
+    const { D, B, N } = await fikstur(c);
+    const g = await fis(c, GIR([st(V.S40, D.K, 25, { birim_id: B.cm })]));
+    const gecmis = async () => (await c.query(`select (select md5(string_agg(x::text, ',' order by x.id)) from stk2_hareket x) || (select md5(string_agg(x::text, ',' order by x.varyant_id, x.depo_id)) from stk_bakiye x) || (select md5(string_agg(x::text, ',' order by x.id)) from stk2_fis x) o`)).rows[0].o;
+    const h0 = await gecmis(), satir0 = await satirlariOku(c, g.s.fis_id, D, B);
+    let r = await dene(c, "select stk2_birim_aktif($1, false)", [B.cm]);
+    let r2 = await dene(c, "select stk2_birim_aktif($1, false)", [B.mm]);
+    ok("BP-1 aktif ürün biriminde kullanılan birim (cm) ve ürünün ana birimi (mm) pasife alınamaz (M2056, nedenler iletide)",
+      kodu(r) === "M2056" && /aktif kullanan 1 ürün birimi/.test(r.ileti) && kodu(r2) === "M2056" && /ana birimi bu birim olan 1 ürün/.test(r2.ileti), `${kisa(r.ileti, 120)} | ${kisa(r2.ileti, 120)}`);
+    r = await dene(c, "update birim set aktif = false where id = $1", [B.cm]);
+    ok("BP-2 doğrudan tablo güncellemesi de aynı kurala takılır (M2056)", kodu(r) === "M2056");
+    await c.query("select stk2_urun_birim_tanimla($1, $2, null, '{giris,cikis,transfer,sayim,acilis}', false)", [UE, B.cm]);
+    r = await dene(c, "select stk2_birim_aktif($1, false)", [B.cm]);
+    ok("BP-3 ürün birimi pasife alınınca birim pasife alınabilir", r.ok, kisa(r.ileti));
+    r = await fis(c, GIR([st(V.S40, D.K, 1, { birim_id: B.cm })]));
+    ok("BP-4 pasif birimle yeni fiş reddedilir (M2053)", kodu(r) === "M2053", kisa(r.ileti));
+    const n1 = await dene(c, "select stk2_urun_birim_tanimla($1, $2, null, '{giris}')", [UE, B.cm]);
+    const n2 = await dene(c, "insert into urun_birim (urun_id, birim_id, katsayi, kaynak, kullanim) values ($1, $2, 10, 'urun', '{giris}') on conflict (urun_id, birim_id) do update set aktif = true", [UE, B.cm]);
+    const n3 = await dene(c, "select stk2_birim_donusum_tanimla($1, $2, 10)", [B.cm, B.mm]);
+    const n4 = await dene(c, "select stk2_urun_stok_ayar($1, $2, $3, 0, null)", [UI, B.cm, D.T]);
+    const n5 = await dene(c, "update urun_stok_ayar set ana_birim_id = $2 where urun_id = $1", [UI, B.cm]);
+    ok("BP-5 pasif birim yeni ürün birimine / genel dönüşüme / ana birime bağlanamaz — işlevle de doğrudan yazmayla da (M2049)",
+      [n1, n2, n3, n4, n5].every((x) => kodu(x) === "M2049"), [n1, n2, n3, n4, n5].map(kodu).join(","));
+    ok("BP-6 geçmiş belgeler değişmedi: stok satırı birimini (cm) ve katsayısını (10) taşıyor; hareket / bakiye / fiş içerikleri aynı",
+      (await gecmis()) === h0 && esit(await satirlariOku(c, g.s.fis_id, D, B), satir0) && satir0[0] === "1|S40|K|depo|25|cm|10|250|belirlenmedi|D1|false", satir0.join(" ; "));
+    const ga = await geri(c, { istek: ist("g"), fis_id: g.s.fis_id, neden_id: N.geri });
+    ok("BP-7 pasif birimle yazılmış eski fiş geri alınabilir (bakiye 0)", ga.ok && psql(db, ["-c", `select trim_scale(miktar) from stk_bakiye where varyant_id = '${V.S40}' and depo_id = '${D.K}'`]).trim() === "0", kisa(ga.ileti));
+    r = await dene(c, "select stk2_birim_aktif($1, true)", [B.cm]);
+    r2 = await dene(c, "select stk2_urun_birim_tanimla($1, $2, null, '{giris}')", [UE, B.cm]);
+    ok("BP-8 birim yeniden aktif edilir ve yeniden ürüne bağlanır", r.ok && r2.ok, `${kodu(r)} ${kodu(r2)}`);
+    await c.query("select stk2_birim_aktif($1, false)", [B.dz]);
+    const yeniDz = await dene(c, "select stk2_birim_ekle('Düzine', 'dz') id");
+    r = await dene(c, "select stk2_birim_aktif($1, true)", [B.dz]);
+    r2 = await dene(c, "select stk2_birim_aktif('brm-yok', false)");
+    ok("BP-9 pasif birimin adı yeniden kullanılabilir; aynı adlı aktif birim varken eski birim aktif edilemez (M2048); olmayan birim M2049",
+      yeniDz.ok && kodu(r) === "M2048" && kodu(r2) === "M2049", `${kodu(yeniDz)} ${kodu(r)} ${kodu(r2)}`);
+    // Yetki (oturumlu, authenticated rolü; tanımlar değişikliği geri alınır).
+    await c.query("begin");
+    await c.query(`update tanimlar set veri = jsonb_set(jsonb_set(coalesce(veri, '{}'::jsonb), '{kullanicilar}', $1::jsonb), '{girisAktifMi}', 'true') where id = 'tekil'`,
+      [JSON.stringify([{ id: "m2-y", kullaniciAdi: "m2yonetici", eposta: "m2yonetici@atolye.local", rol: "Yönetici" },
+        { id: "m2-p", kullaniciAdi: "m2personel", eposta: "m2personel@atolye.local", rol: "Kullanıcı", yetkiler: { stok: { goruntuleme: true, kaydetme: true, duzenleme: false, silme: false } } }])]);
+    const oturum = async (e) => { await c.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ role: "authenticated", email: e, sub: "00000000-0000-0000-0000-0000000000b1" })]); await c.query("set local role authenticated"); };
+    await oturum("m2personel@atolye.local");
+    const y1 = await deneTx(c, "select stk2_birim_aktif($1, false)", [B.g]);
+    const y2 = await deneTx(c, "update birim set aktif = false where id = $1", [B.g]);
+    await c.query("reset role"); await oturum("m2yonetici@atolye.local");
+    const y3 = await deneTx(c, "select stk2_birim_aktif($1, false)", [B.g]);
+    await c.query("rollback");
+    ok("BP-10 tanım yetkisi olmayan kullanıcı pasife alamaz (işlevle 42501, tabloya doğrudan 42501); Yönetici alabilir", kodu(y1) === "42501" && kodu(y2) === "42501" && y3.ok, `${kodu(y1)} ${kodu(y2)} ${kodu(y3)}`);
+    // Eşzamanlılık: pasife alma ↔ ürün birimi tanımı, iki sıra (tut yöntemi). g → kg doğrudan genel dönüşüm var (kg→g değil; katsayı verilir).
+    let x = await ikili(db, "select stk2_birim_aktif($1, false)", [B.g], "select stk2_urun_birim_tanimla($1, $2, 0.001, '{giris}')", [UI, B.g]);
+    ok("BP-11a pasife alma sürerken ürün birimi tanımı BEKLER, sonra reddedilir (M2049)", x.a.ok && x.bekledi && kodu(x.b) === "M2049", `bekledi ${x.bekledi} · ${kodu(x.a)} ${kodu(x.b)}`);
+    await c.query("select stk2_birim_aktif($1, true)", [B.g]);
+    x = await ikili(db, "select stk2_urun_birim_tanimla($1, $2, 0.001, '{giris}')", [UI, B.g], "select stk2_birim_aktif($1, false)", [B.g]);
+    ok("BP-11b ürün birimi tanımı sürerken pasife alma BEKLER, sonra kullanımı görüp reddeder (M2056)", x.a.ok && x.bekledi && kodu(x.b) === "M2056", `bekledi ${x.bekledi} · ${kodu(x.a)} ${kodu(x.b)}`);
+    ok("BP-11c sonda pasif birime bağlı aktif ürün birimi ya da ana birim yok", psql(db, ["-c", "select count(*) from urun_birim ub join birim b on b.id = ub.birim_id where ub.aktif and not b.aktif"]).trim() === "0"
+      && psql(db, ["-c", "select count(*) from urun_stok_ayar u join birim b on b.id = u.ana_birim_id where not b.aktif"]).trim() === "0");
+    ok("Denetim temiz (BİRİM sonrası)", (await denetim(c)).length === 0, JSON.stringify(await denetim(c)));
+  } finally { await c.end(); }
+}
+
+async function grupERISIM() {
+  yaz("\n── ERİŞİM — dönem açma ve iç işlevler uygulama rollerine kapalı; görünüm / tablo / sıra yazılamaz");
+  const db = yeniDb("erisim", KURULU);
+  const KULLANICI = ["stk2_depo_ekle", "stk2_depo_guncelle", "stk2_depo_aktif", "stk2_depo_sil", "stk2_birim_ekle", "stk2_birim_guncelle", "stk2_birim_aktif",
+    "stk2_birim_donusum_tanimla", "stk2_urun_stok_ayar", "stk2_urun_birim_tanimla", "stk2_neden_ekle", "stk2_durdurma", "stk2_fis_yaz", "stk2_geri_al"].sort();
+  const yetkili = (rol) => psql(db, ["-c", `select coalesce(string_agg(p.proname, ',' order by p.proname), '') from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and p.proname like 'stk2%' and has_function_privilege('${rol}', p.oid, 'execute')`]).trim();
+  ok("E-1 dönem açma (stk2_donem_ac) anon / authenticated / service_role tarafından çağrılamaz", psql(db, ["-c",
+    "select has_function_privilege('anon', 'stk2_donem_ac(text)', 'execute') or has_function_privilege('authenticated', 'stk2_donem_ac(text)', 'execute') or has_function_privilege('service_role', 'stk2_donem_ac(text)', 'execute')"]).trim() === "f");
+  const au = yetkili("authenticated");
+  ok("E-2 authenticated yalnız kullanıcı işlevlerini çağırabilir (14); iç işlevler ve mali yarı kapısı kapalı", au === KULLANICI.join(","), au);
+  ok("E-3 anon ve service_role hiçbir stk2 işlevini çağıramaz", yetkili("anon") === "" && yetkili("service_role") === "", `anon [${yetkili("anon")}] service_role [${yetkili("service_role")}]`);
+  const yaz_ = psql(db, ["-c", `select coalesce(string_agg(r || ':' || c.relname || ':' || h, ',' order by r, c.relname, h), '') from pg_class c join pg_namespace n on n.oid = c.relnamespace
+    cross join unnest(array['anon','authenticated','service_role']) r cross join unnest(array['insert','update','delete','truncate','references','trigger']) h
+    where n.nspname = 'public' and c.relkind in ('r','v') and (c.relname like 'stk2%' or c.relname in ('stk_depo','birim','birim_donusum','urun_stok_ayar','urun_birim','stk_bakiye','stk_kaynak_bag'))
+      and has_table_privilege(r, c.oid, h)`]).trim();
+  const oku = psql(db, ["-c", `select coalesce(string_agg(r || ':' || c.relname, ','), '') from pg_class c join pg_namespace n on n.oid = c.relnamespace cross join unnest(array['anon','service_role']) r
+    where n.nspname = 'public' and c.relkind in ('r','v') and (c.relname like 'stk2%' or c.relname in ('stk_depo','birim','birim_donusum','urun_stok_ayar','urun_birim','stk_bakiye','stk_kaynak_bag'))
+      and has_table_privilege(r, c.oid, 'select')`]).trim();
+  ok("E-4 yeni tablo ve görünümlerde hiçbir uygulama rolünün yazma hakkı yok; okuma yalnız authenticated", yaz_ === "" && oku === "", `yazma [${kisa(yaz_, 200)}] okuma [${kisa(oku, 200)}]`);
+  const sira = psql(db, ["-c", "select coalesce(string_agg(r || ':' || h, ','), '') from unnest(array['anon','authenticated','service_role']) r cross join unnest(array['usage','select','update']) h where has_sequence_privilege(r, 'stk2_fis_no_seq', h)"]).trim();
+  ok("E-5 fiş numarası sırası uygulama rollerine kapalı", sira === "", sira);
+  const c = await baglan(db);
+  try {
+    await c.query("begin");
+    await c.query(`update tanimlar set veri = jsonb_set(jsonb_set(coalesce(veri, '{}'::jsonb), '{kullanicilar}', '[{"id":"m2-y","kullaniciAdi":"m2yonetici","eposta":"m2yonetici@atolye.local","rol":"Yönetici"}]'), '{girisAktifMi}', 'true') where id = 'tekil'`);
+    await c.query(`select set_config('request.jwt.claims', '{"role":"authenticated","email":"m2yonetici@atolye.local","sub":"00000000-0000-0000-0000-0000000000a1"}', true)`);
+    await c.query("set local role authenticated");
+    const e1 = await deneTx(c, "select stk2_donem_ac('D1')");
+    const e2 = await deneTx(c, "update stk2_acik_donem_v set stok_yazma_durduruldu = true, durdurma_nedeni = 'x'");
+    const e3 = await deneTx(c, "update stk2_ayar set acik_donem = 'D0'");
+    const e4 = await deneTx(c, "select nextval('stk2_fis_no_seq')");
+    const e5 = await deneTx(c, "select stk2_kapi()");
+    const e6 = await deneTx(c, "select stk2_mali_grup_kapi('x')");
+    const e7 = await deneTx(c, "insert into stk2_donem (id, sira, durum) values ('D5', 5, 'kapali')");
+    const e8 = await deneTx(c, "select acik_donem from stk2_acik_donem_v");
+    await c.query("rollback");
+    ok("E-6 Yönetici oturumuyla bile (authenticated): dönem açma, görünüm / ayar / dönem tablosu yazma, sıra, iç kapılar reddedilir (42501); okuma çalışır",
+      [e1, e2, e3, e4, e5, e6, e7].every((x) => kodu(x) === "42501") && e8.ok && e8.rows[0].acik_donem === "D0", [e1, e2, e3, e4, e5, e6, e7, e8].map(kodu).join(","));
+    const o1 = await dene(c, "select stk2_donem_ac('D1') d");
+    ok("E-7 yerel sınama sahibi (postgres) dönem açabilir — işlev yalnız yerel sınama içindir", o1.ok && o1.rows[0].d === "D1", kisa(o1.ileti));
+  } finally { await c.end(); }
+}
+
 // ════════════════ Y2 — geri alma: boş kurulum ve örnek hareketli kopya ════════════════
 async function grupY2() {
   yaz("\n── Y2 — geri alma gidiş-dönüşü (boş kurulum + örnek hareketli kopya)");
@@ -682,6 +925,10 @@ function grupY3() {
     if (SECIM.includes("GECIS")) await grupGecis();
     if (SECIM.includes("K2")) await grupK2();
     if (SECIM.includes("K6")) await grupK6();
+    if (SECIM.includes("S3")) await grupS3();
+    if (SECIM.includes("REZ")) await grupREZ();
+    if (SECIM.includes("BIRIM")) await grupBIRIM();
+    if (SECIM.includes("ERISIM")) await grupERISIM();
     if (SECIM.includes("Y2")) await grupY2();
     if (SECIM.includes("Y3")) grupY3();
   } catch (e) { kal++; kalanlar.push("ÇÖKME"); yaz(`✗ ÇÖKME ${e.stack}`); }

@@ -4,7 +4,8 @@
 --   Yeni tablolarda kurulumun kendi satırları (stk2_ayar tekil satırı, stk2_donem D0) DIŞINDA kayıt varsa ya da açık dönem D0 değilse
 --   dosya HİÇBİR ŞEY DEĞİŞTİRMEDEN durur ve kaybolacak kayıtları tablo tablo sayar. Bilerek silmek için aynı oturumda önce:
 --       set stk2.geri_al_onay = 'VERILER-SILINSIN';
---   Mevcut tablolara dokunmaz; yalnız M1'in eklediği yol koruma tetikleyicilerini kaldırır.
+--   Mevcut tablolara dokunmaz; yalnız M1'in eklediği yol koruma tetikleyicilerini (stk_fis, stk_hareket, stok_rezervasyonlari,
+--   car_hareket, siparis_kalemleri) kaldırır. Yeni tabloların kendi tetikleyicileri tablolarla birlikte düşer.
 
 begin;
 
@@ -41,6 +42,8 @@ end $$;
 drop trigger if exists aa_stk2_eski_yol_koru on public.stk_fis;
 drop trigger if exists aa_stk2_eski_yol_koru on public.stk_hareket;
 drop trigger if exists aa_stk2_eski_yol_koru on public.stok_rezervasyonlari;
+drop trigger if exists aa_stk2_eski_yol_koru on public.car_hareket;
+drop trigger if exists aa_stk2_eski_yol_koru on public.siparis_kalemleri;
 
 drop view if exists public.stk2_denetim_v;
 drop view if exists public.stk2_birim_eslesme_onerisi;

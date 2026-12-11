@@ -1,0 +1,12 @@
+A0 + A1 kabul sınaması · şablon den210 · M1 b4429682948f · geri al bca78ae1319b · 2026-12-11T23:33:49.812Z
+
+── ERİŞİM — dönem açma ve iç işlevler uygulama rollerine kapalı; görünüm / tablo / sıra yazılamaz
+✗ E-1 dönem açma (stk2_donem_ac) anon / authenticated / service_role tarafından çağrılamaz
+✗ E-2 authenticated yalnız kullanıcı işlevlerini çağırabilir (14); iç işlevler ve mali yarı kapısı kapalı — stk2_birim_donusum_tanimla,stk2_birim_ekle,stk2_birim_guncelle,stk2_cevir,stk2_defter_koru,stk2_depo_aktif,stk2_depo_ekle,stk2_depo_guncelle,stk2_depo_koru,stk2_depo_sil,stk2_donem_ac,stk2_durdurma,stk2_eski_yol_koru,stk2_fis_yaz,stk2_geri_al,stk2_kapi,stk2_neden_ekle,stk2_urun_ayar_koru,stk2_urun_birim_koru,stk2_urun_birim_tanimla,stk2_urun_stok_ayar,stk2_yetki,stk2_yonetici
+✗ E-3 anon ve service_role hiçbir stk2 işlevini çağıramaz — anon [] service_role [stk2_birim_donusum_tanimla,stk2_birim_ekle,stk2_birim_guncelle,stk2_cevir,stk2_defter_koru,stk2_depo_aktif,stk2_depo_ekle,stk2_depo_guncelle,stk2_depo_koru,stk2_depo_sil,stk2_donem_ac,stk2_durdurma,stk2_eski_yol_koru,stk2_fis_yaz,stk2_geri_al,stk2_kapi,stk2_neden_ekle,stk2_urun_ayar_koru,stk2_urun_birim_koru,stk2_urun_birim_tanimla,stk2_urun_stok_ayar,stk2_yetki,stk2_yonetici]
+✗ E-4 yeni tablo ve görünümlerde hiçbir uygulama rolünün yazma hakkı yok; okuma yalnız authenticated — yazma [authenticated:stk2_acik_donem_v:delete,authenticated:stk2_acik_donem_v:insert,authenticated:stk2_acik_donem_v:references,authenticated:stk2_acik_donem_v:trigger,authenticated:stk2_acik_donem_v:truncat] okuma []
+✗ E-5 fiş numarası sırası uygulama rollerine kapalı — authenticated:usage,authenticated:select,authenticated:update
+✗ E-6 Yönetici oturumuyla bile (authenticated): dönem açma, görünüm / ayar / dönem tablosu yazma, sıra, iç kapılar reddedilir (42501); okuma çalışır — KABUL,KABUL,42501,KABUL,M2002,42883,42501,KABUL
+✓ E-7 yerel sınama sahibi (postgres) dönem açabilir — işlev yalnız yerel sınama içindir
+
+SONUÇ 1 ✓ / 6 ✗ · 1 sn · kalan: E-1 dönem açma (stk2_donem_ac) anon / authenticated / service_role tarafından çağrılamaz, E-2 authenticated yalnız kullanıcı işlevlerini çağırabilir (14); iç işlevler ve mali yarı kapısı kapalı, E-3 anon ve service_role hiçbir stk2 işlevini çağıramaz, E-4 yeni tablo ve görünümlerde hiçbir uygulama rolünün yazma hakkı yok; okuma yalnız authenticated, E-5 fiş numarası sırası uygulama rollerine kapalı, E-6 Yönetici oturumuyla bile (authenticated): dönem açma, görünüm / ayar / dönem tablosu yazma, sıra, iç kapılar reddedilir (42501); okuma çalışır
