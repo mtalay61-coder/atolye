@@ -32,8 +32,22 @@ Son 30 günde eşik (1.744.485) altında **5 cihaz**: 3'ü 1.744.467'de, 2'si da
 
 ## Kararlar
 
-| Cihaz (ilk 8) | Tarif | Son sürüm | Son görülme | 211 izleri | Ekranda şerit | Karar | Karar tarihi |
-|---|---|---|---|---|---|---|---|
-| _(211 çıktısı bekleniyor)_ | | | | | | KARAR BEKLİYOR | |
+211 ilk okuma: 11 Aralık 2026, `surum.json` 485'e alındıktan (#428, `0d299f0`) birkaç saat sonra. Son 30 gün, günlükteki son kayda göre.
+Bir cihaz 485'e geçip henüz günlüğe yazmadıysa son sürümü eski görünür; "EŞİK ALTI" tek başına güncellenmedi demek değildir.
+
+| Cihaz (ilk 8) | Tarif | Son sürüm (günlük) | Son görülme | Kayıt | 211 izleri (inceleme / bekliyor / belirsiz / bırakıldı) | Kayıt Durumu (ekran) | Karar | Karar tarihi |
+|---|---|---|---|---|---|---|---|---|
+| cihaz-8p | Chrome · bilgisayar | 1.744.467 | 2026-12-11 09:38 | 1032 | 0 / 0 / 0 / 3 | — | KARAR BEKLİYOR | |
+| cihaz-xh | Chrome · telefon | 1.744.485 | 2026-12-11 13:29 | 491 | 0 / 0 / 0 / 3 | — | KARAR BEKLİYOR | |
+| cihaz-a7 | Chrome · bilgisayar | 1.744.467 | 2026-12-10 14:42 | 679 | 0 / 0 / 0 / 0 | — | KARAR BEKLİYOR | |
+| cihaz-33 | Safari · telefon | 1.744.118 | 2026-12-04 09:43 | 5 | 0 / 0 / 0 / 0 | — | KARAR BEKLİYOR | |
+| cihaz-dr | Edge · bilgisayar | 1.744.110 | 2026-12-02 22:22 | 97 | 0 / 0 / 0 / 0 | — | KARAR BEKLİYOR | |
+| (kimliksiz) | — | — | — | 16 | — | — | BİLGİ (cihaz kimliği olmayan günlük kaydı) | |
+
+"bırakıldı" = son 30 günde o cihazda Yönetici'nin onaylayarak bıraktığı inceleme / bekleyen kaydı (bilinçli; kayıp değil). Bu okumada
+hiçbir cihazda inceleme, bekliyor ya da belirsiz izi yok. Kullanıcı 11 Aralık'ta bir cihazın ekranında 1.744.485 ve boş şerit gösterdi;
+hangi satır olduğu henüz eşlenmedi.
+
+Not: cihaz kimliği "cihaz-" önekiyle başladığı için ilk 8 hane yalnız 2 ayırt edici karakter taşıyor; bu okumada 5 cihaz ayrışıyor.
 
 Hiçbir cihaz için karar verilmedi; kapı değişmedi (`min_istemci_surum` 1.744.293).
