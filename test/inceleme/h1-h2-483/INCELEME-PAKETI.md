@@ -141,6 +141,54 @@ Bugün (hiçbir adım yapılmamışken) beklenen — canlıya hizalı yerel kopy
 Canlı gövde farkı çıkarsa sonraki adım da salt okur olur (o işlevin `pg_get_functiondef` çıktısı istenir, yerel gövdeyle satır satır
 karşılaştırılır); kurulum, kapı, etkinleştirme bu karşılaştırma bitmeden önerilmez.
 
+### 3b. Canlı karşılaştırma SONUCU (11 Aralık) — FARK VAR, KURULUM ÖNERİLMEZ
+
+Kullanıcı 207 ve 209'u canlıda çalıştırdı ve iki farklı işlevin canlı tanımını gönderdi (kişi adları kayda alınmadı).
+
+**Fark — iki işlevin gövdesi sınanan gövde değil:**
+
+| İşlev | Canlı (CR'siz md5) | Sınama tabanı `den467` | Kaynak |
+|---|---|---|---|
+| `rez_tuketim_uygula` | `abd4ff158597c52ae16a8fec4612cc8e` (ham `d99c4996…`) | `4b1d80621b5982f4f9a4f5df90013271` | canlı = depodaki 178 dosyasının SON hâli `348a156` ("Yayın öncesi üç madde", "DOLU KAPASİTE" bloğu); yerel = önceki hâl `af5bfc1` / `4cfacd0` |
+| `rez_tuketim_tamamla` | `b8dd4c4dff6f4fbde4f93318609e0d02` (ham `d08cb5aa…`) | `ad15d5995dc48967e625046819b5510f` | canlı = `348a156` ("ZATEN UYGULANDI — SATIR BAŞINA"); yerel = `af5bfc1` |
+
+Eşleşme kesin: iki gövdenin md5'i 178 dosyasının `348a156` hâlinden hesaplananla birebir aynı. Bu olasılık önceden yazılmıştı
+(`OKU.md` "Gözlem — canlıya hizalı kopyadaki 178 sürümü"), ama doğrulanmamıştı.
+
+**Neden kurulum önerilmez:**
+
+1. **205 ve 206'nın `rez_tuketim_uygula` gövdeleri eski 178'in üstüne yazıldı; "DOLU KAPASİTE" bloğu YOK.** Canlıya yazılsalardı yayın
+   öncesi madde 3 düzeltmesi geri giderdi. Etkilenen yol: çok fişli iş verme; önceki fişte başka bir rezervasyonun izi varken aynı satır iki
+   rezervasyona sayılabilir (`uc-madde-sunucu.js` M3). 206'nın bunu başka bir yolla karşıladığı DOĞRULANMADI. 205 / 206 geri alma dosyaları
+   da eski 178 gövdesine (`4b1d8062…`) döner: aynı kayıp.
+2. **Canlı `rez_tuketim_tamamla` (madde 3) ile 205 / 206 gövdeleri birlikte hiç sınanmadı.** Bütün 205 / 206 / 208 sınamaları, yarışlar ve
+   dört bölüm zinciri eski 178 tabanında koşuldu. Rezervasyon tüketim yolları için canlıyı temsil etmiyorlar.
+3. 205 / 206 parmak izi koruması canlıda zaten DURUR: ham `d99c4996…` listede yok; ayrıca `fis_kes_rez`, `rez_fis_iptal_tetik` ve
+   `fis_iptal_rez` yalnız CR farkıyla geliyor, 206 ise ham md5 denetliyor. Hiçbir şey değişmezdi.
+4. 208'in beş gövdesi canlıyla aynı (CR farkı; 208 CR'siz denetler) ve 208 bu iki işleve dokunmaz. Yine de sınamaları aynı eski tabanda
+   koşuldu; kural gereği (fark varsa kurulum önerilmez) 208 de önerilmez.
+5. 207'nin beklenen listesi canlıyı kapsamıyor (178 = `4b1d8062…`), 207 doğru biçimde DUR dedi.
+
+**Uyuşanlar:**
+- 209'un tamamı ("tutarlı — 208 kurulu değil").
+- **Kurulum damgası DOLU** (7 Aralık): yerel kopyadaki boş damga endişesi canlıda yok.
+- Tetikleyiciler açık; 206 nesneleri yok.
+- 208'in beş işlevi 208 öncesi gövdede.
+- `degisiklik_bump`, `rez_satirlari`, `rez_tuketilen_koru`, `fis_kes`, `b4_teslim_denetle` aynı.
+- KR161 / KR162 adayı 0; izsiz geçiş fişi 0.
+
+**Beklenen DUR / KARAR:**
+- `min_istemci_surum` 1.744.293 (kapı adımı yapılmadı).
+- Son 30 günde eşik altı 5 cihaz: 485 yayında değil; üçü 467, ikisi daha eski.
+
+**BİLGİ:** "0 PROJE" satırında SAT-1013 YOK. Önceki proje doğrulamasında (171 / 181) kullanılan sipariş bu; proje kimliği bu satırla
+doğrulanamadı. SQL Editor adresindeki proje kimliğinin bilinen proje olduğu ayrıca teyit edilmeli.
+
+**Karar bekleyen (hiçbiri yapılmadı; #427 kapsamı sabit, bunlar kapsamı değiştirir):**
+- (a) Yerel sınama tabanını canlıya hizalamak: `den467` + 178'in `348a156` gövdeleri.
+- (b) 205 / 206'yı bu gövde üzerine yeniden kurmak, ya da 206'nın madde 3'ü karşılayıp karşılamadığını ölçmek.
+- (c) 207'nin beklenen değerlerini güncellemek.
+
 **Geri dönüş (206):** `206-rez-sunucu-hesap-geri-al.sql` (her durumda 205 gövdesine döner; İC1 / İC2 / İCİ ve eşzamanlı kilitlenme yeniden
 açılır) → isteğe bağlı `205-rez-iade-mahsup-geri-al.sql` (178 gövdesi `4b1d8062…`, `den467` ile aynı — sınandı) → `surum.json` 486
 (**H1 / H2 / H3 geri gelir**; `min_istemci_surum` değişmez). Sunucunun işlediği önceki ara fiş geri dönüşten sonra `rezFisler` olursa 178

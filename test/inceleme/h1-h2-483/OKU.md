@@ -260,6 +260,8 @@ bulgu bu PR'da düzeltilmedi (kapsam: yeni özellik başlatılmadı), yalnız ö
 
 ## Gözlem — canlıya hizalı kopyadaki 178 sürümü
 
+**11 Aralık — DOĞRULANDI (canlı 207):** canlı = 348a156 hâli (`rez_tuketim_uygula` CR'siz `abd4ff15…`, `rez_tuketim_tamamla` `b8dd4c4d…`); `den467` canlıyı bu iki işlevde TEMSİL ETMİYOR. `INCELEME-PAKETI.md` §3b.
+
 `den467`'deki `rez_tuketim_uygula` gövdesi (md5 `4b1d8062…`) depodaki 178 dosyasının 4cfacd0 / af5bfc1 hâline eşit; depodaki son hâl
 (348a156, "DOLU KAPASİTE" bloğu) DEĞİL. Canlının hangisi olduğu doğrulanmadı — **203 salt okur sorgusu** (denetim dalında) bunu söyler.
 205'in (ve 204'ün) parmak izi koruması canlı gövde farklıysa kurulumu durdurur; o durumda 205 canlı gövdenin üzerine yeniden yazılmalı.

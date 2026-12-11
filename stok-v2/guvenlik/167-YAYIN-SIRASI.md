@@ -99,7 +99,9 @@ alanları; 467 HTML'iyle farkı 3 satır çifti: başlık, sürüm/not/geçmiş 
   YARIM / FARKLI = DUR. Ayrıntı INCELEME-PAKETI §4f. `stk_yaz` × `stk_renk_tasi` kilitlenmesi (veri bozmaz, biri 40P01 ile düşer)
   kanıtlandı, düzeltilmedi — §4e; kurulum sırasını değiştirmez. **Ayrı açık iş** `test/inceleme/h1-h2-483/ACIK-R2B.md`; geçici koşul:
   renk değiştirme / taşıma sırasında aynı ürün başka cihazdan düzenlenmesin. **#427 kapsamı sabit** (INCELEME-PAKETI §0); her adımdan
-  önce canlıda yalnız 207 + 209 okunur, fark varsa kurulum önerilmez (§3a).
+  önce canlıda yalnız 207 + 209 okunur, fark varsa kurulum önerilmez (§3a). **11 Aralık canlı sonucu: FARK** — `rez_tuketim_uygula` /
+  `rez_tuketim_tamamla` canlıda 178'in son hâli (348a156); 205 / 206 eski 178 üstüne kurulmuş, madde 3 "DOLU KAPASİTE" yok → 205 / 206 / 208
+  kurulumu ÖNERİLMEZ (INCELEME-PAKETI §3b).
 - **204 KURULMAYACAK.** 483 / 484 ile birlikte bırakıldı; `204-rez-iade-mahsup-uygula.sql` başında "KURULMAYACAK" çerçevesi ve ilk
   bloğunda koşulsuz `raise` (yanlışlıkla çalıştırılırsa hiçbir şey değiştirmeden durur; yerelde denendi). 483 / 484 HTML'leri
   dağıtımdan çıkarıldı (bu dalda `git rm`; `surum.json` / başlatıcı bunlara bağlı değildi).
