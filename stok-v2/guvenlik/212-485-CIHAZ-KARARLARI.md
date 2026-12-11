@@ -37,8 +37,8 @@ Bir cihaz 485'e geçip henüz günlüğe yazmadıysa son sürümü eski görün�
 
 | Cihaz (ilk 8) | Tarif | Son sürüm (günlük) | Son görülme | Kayıt | 211 izleri (inceleme / bekliyor / belirsiz / bırakıldı) | Kayıt Durumu (ekran) | Karar | Karar tarihi |
 |---|---|---|---|---|---|---|---|---|
-| cihaz-8p | Chrome · bilgisayar | **1.744.485** (günlük, 2026-12-11 18:51 "Giriş yaptı"; 211 ilk okumada 467) | 2026-12-11 18:51 | 1032+ | 0 / 0 / 0 / 3 (ilk okuma) | bildirilmedi | 485'te — Kayıt Durumu bekleniyor | |
-| cihaz-xh | Chrome · telefon | 1.744.485 | 2026-12-11 15:16 (2. okuma) | 492 | 0 / 0 / 0 / 3 | boş (kullanıcı ekranı, 1.744.485) | **KULLANILIYOR** | 2026-12-11 |
+| cihaz-8p | Chrome · bilgisayar | **1.744.485** (3. okuma; ilk okumada 467) | 2026-12-11 15:51 UTC (ekranda 18:51) | 1034 | 0 / 0 / 0 / 3 | boş (kullanıcı ekran görüntüsü 18:51 sonrası: 1.744.485, turuncu şerit yok) | **KULLANILIYOR** | 2026-12-11 |
+| cihaz-xh | Chrome · telefon | 1.744.485 | 2026-12-11 15:32 UTC (3. okuma) | 494 | 0 / 0 / 0 / 3 | boş (kullanıcı ekranı, 1.744.485) | **KULLANILIYOR** | 2026-12-11 |
 | cihaz-a7 | Chrome · bilgisayar | 1.744.467 | 2026-12-10 14:42 | 679 | 0 / 0 / 0 / 0 | bakılmadı | **DEVRE DIŞI** (birkaç gün girilmeyecek) | 2026-12-11 |
 | cihaz-33 | Safari · telefon | 1.744.118 | 2026-12-04 09:43 | 5 | 0 / 0 / 0 / 0 | bakılmadı | **DEVRE DIŞI** (birkaç gün girilmeyecek) | 2026-12-11 |
 | cihaz-dr | Edge · bilgisayar | 1.744.110 | 2026-12-02 22:22 | 97 | 0 / 0 / 0 / 0 | bakılmadı | **DEVRE DIŞI** (birkaç gün girilmeyecek) | 2026-12-11 |
@@ -53,8 +53,13 @@ cihaz-xh = az önce giriş yapan Chrome telefon (2. okumadaki tek yeni kayıt, 1
 kullanılmayacaklar. Bu, kalıcı kapatma değil, "kapı adımında beklenmez" kararıdır. Bu cihazların Kayıt Durumu'na bakılmadı; 211'de üçünde de
 inceleme / bekliyor / belirsiz izi 0 (iz 0 ≠ bekleyen yok). Tarayıcı verileri TEMİZLENMEZ. Döndüklerinde: uygulama açılışta `surum.json`'u
 okuyup 485'e geçer; cihazda bekleyen kayıt varsa kapı reddi (AT001) güncellemeden sonra kendiliğinden yeniden gönderilir; o ilk açılışta
-Kayıt Durumu kontrol edilir ve sonucu buraya yazılır. cihaz-8p (Chrome · bilgisayar) için karar henüz verilmedi.
+Kayıt Durumu kontrol edilir ve sonucu buraya yazılır. cihaz-8p (Chrome · bilgisayar): 15:51 UTC'de (ekranda 18:51, Türkiye saati) 485'le giriş yaptı (günlük kaydı; 211 3. okumada TAMAM), ekranında şerit yok → KULLANILIYOR.
+Kapı önkoşulu (her cihaz 485'te ya da kayıtlı devre dışı kararıyla) bu kayıtla SAĞLANDI; 211 kapıdan hemen önce bir kez daha okunur.
+
+**211 3. okuma (11 Aralık, 15:51 UTC sonrası):** 8p ve xh TAMAM (485); a7 (467), 33 (118), dr (110) EŞİK ALTI — üçü de devre dışı kararlı,
+son görülmeleri değişmedi. Hiçbir cihazda inceleme / bekliyor / belirsiz izi yok. 211'deki saatler UTC; uygulamanın Günlük ekranı Türkiye
+saatiyle (+3) gösterir.
 
 Not: cihaz kimliği "cihaz-" önekiyle başladığı için ilk 8 hane yalnız 2 ayırt edici karakter taşıyor; bu okumada 5 cihaz ayrışıyor.
 
-Hiçbir cihaz için karar verilmedi; kapı değişmedi (`min_istemci_surum` 1.744.293).
+Kapı değişmedi (`min_istemci_surum` 1.744.293).
