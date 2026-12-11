@@ -218,3 +218,19 @@ stok–rezervasyon bakiyelerini hazırla; onay gelmeden uygulama."
 - DUR: bir adım hata verir ya da sonuç tablodan ayrılırsa sonraki adıma geçilmez; tekrar denenmez, ekran paylaşılır. A ile önce ölçümü
   arasında bu dokuz varyanta başka hareket olursa stok karşılaştırması o hareket kadar kayar (önce ölçümü A'dan hemen önce).
 - Bu kapanış, canlı geri almanın (iz tersine) İLK ölçümü olur; 210 kapanışının "sınanmadı" maddesi ancak kullanıcı kararıyla güncellenir.
+
+### Deneme kapanışı — A uygulandı (11 Aralık 2026, kullanıcı onayı yalnız A için)
+
+Kullanıcı: "Yalnız SAT-1020 / üretim 10009'daki Kesim tesliminin 'Teslimi geri al' işlemini onaylıyorum. … B, C ve D bu onaya dahil değil."
+- 216 önce: plandaki "Şimdi" sütunuyla aynı. Stok: Astar −170, Deri KS 1, Deri VY −60, Fort D −0.1, Fort E −0.08, Jut −0.2,
+  Sünger 4 −0.04, Sünger 8 −0.1, Takviye −0.4448 (Deri KS dışında fiş öncesi 0). Cari 0 / 0. Bağ 3 / 0.
+- Uygulama: kullanıcı ekrandan "Teslimi geri al" (fiş iptal 2026-12-11 19:45:23 UTC).
+- 216 sonra — beklenenin TAMAMI tuttu, sapma yok:
+  - FİŞ İPTAL · 12 / 12 iptal · sunucu kaydı VAR · üretim fişleri 0 / 1.
+  - İZ kes 0 / 9 · iptal izi 9 · iptal artış toplamı −352.9648.
+  - REZERVASYON 28 · tüketilen 0 · tüketimi olan 0; 9 satırda kalan = miktar.
+  - STOK her varyantta önce ölçümündeki "beklenen"e eşit (8'i 0, Deri KS 131); geçerli net etki 0.
+  - ATAMA Kesim verildi evet · teslim alındı hayır. CARİ 0 / 0. ÜRETİM / SİPARİŞ değişmedi. BAĞ 0 / 0.
+  - Takviye yuvarlaması: rezervasyon 0.445 tutuyordu, iz 0.4448; geri almada 0.000'a indi (kalıntı yok).
+- Bu, canlı geri almanın (210 iz tersine) ilk ölçümüdür. 210 kapanışındaki "sınanmadı" maddesi kullanıcı kararı olmadan değiştirilmedi.
+- Durum: B / C / D uygulanmadı, her biri ayrı onay bekliyor.
