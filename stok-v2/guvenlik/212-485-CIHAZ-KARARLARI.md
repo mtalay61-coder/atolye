@@ -256,3 +256,15 @@ boşaltılmasını onaylıyorum. İptal fiş ve izler korunmalı; stok ve cari d
   −352.9648 (korundu) · rezervasyon 0 · 0 · 0 · stok değişmedi (8 malzeme 0, Deri KS 131) · cari 0 / 0 · SAT-1020 Bekliyor, 5 kalem,
   planlama bağı dolu 0, 8 · bağ 0 / 0 / 0.
 - Durum: A, B, C KAPANDI. D (SAT-1020) uygulanmadı, ayrı onay bekliyor.
+
+### Deneme kapanışı — D uygulandı, DENEME KAPANDI (11 Aralık 2026, kullanıcı onayı: pencere SİLME önerirse)
+
+- Ekran iletisi: "SAT-1020 silindi — Tanımlar > Çöp Kutusu'ndan geri alınabilir" (088: fiş girişi yok → SİLME yolu).
+- 216 sonra — beklenenin TAMAMI tuttu: sipariş YOK (kalem 0) · üretim YOK · atama 0 · rezervasyon 0 · fiş ÜRT-261211002 İPTAL 12 / 12,
+  sunucu kaydı VAR (korundu) · iz 0 / 9 · 9, −352.9648 (korundu) · stok değişmedi (8 malzeme 0, Deri KS 131) · cari 0 / 0 · bağ 0 / 0 / 0.
+- KALAN İZ (bilerek): iptal fiş ÜRT-261211002 + 12 iptal satırı, rez_sunucu_fis kaydı, 18 rez_tuketim_iz satırı (9 kes geri alınmış + 9 iptal),
+  Çöp Kutusu'nda SAT-1020 kaydı. "Test Müşterisi" carisi bu kapanışın kapsamında değildi (dokunulmadı, ölçülmedi).
+- Sonuç: deneme siparişi olağan geri alma yoluyla A → B → C → D sırasıyla, her adım ayrı onayla ve 216 önce / sonra ölçümüyle kapandı;
+  hiçbir adımda veri sapması olmadı (B'deki "atama 1" ölçümü işlemden önce alınmıştı). A, 210'un canlı geri almasının (iz tersine,
+  tek fişli iadeli teslim) ilk ölçümüdür. 210 kapanışındaki "sınanmadı" ifadesi kullanıcı kararı olmadan değiştirilmedi; eşzamanlılık
+  sınanmadı; genel stok denetimi TAMAMLANMADI.
