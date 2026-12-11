@@ -1,0 +1,117 @@
+== den467
+sira | kontrol | durum
+1 | public.fis_kes(jsonb) kodu | AYNI (canlı)
+2 | public.fis_iptal(jsonb) kodu | AYNI (208 öncesi)
+3 | public.fis_iptal_toplu(jsonb) kodu | AYNI (208 öncesi)
+4 | public.b4_teslim_denetle(jsonb) kodu | AYNI (canlı)
+5 | public.b4_iptal_denetle(jsonb,text[]) kodu | AYNI (canlı)
+6 | public.uretim_sil(jsonb) kodu | AYNI (208 öncesi)
+7 | public.uretim_plan_geri_al(jsonb) kodu | AYNI (208 öncesi)
+8 | public.fis_bag_coz(jsonb) kodu | AYNI (208 öncesi)
+9 | public.b3a_yazma_koru() kodu | AYNI (canlı)
+10 | public.b3a2_bos(jsonb) kodu | AYNI (canlı)
+11 | public.b3a2_cariler() kodu | AYNI (canlı)
+12 | public.b3a2_kurallar(jsonb,boolean) kodu | AYNI (canlı)
+13 | public.b3a2_liste_fark(jsonb,jsonb) kodu | AYNI (canlı)
+14 | public.b3a2_red(text,text) kodu | AYNI (canlı)
+15 | public.b3a2_serbest() kodu | AYNI (canlı)
+16 | public.b3a2_tanimlar() kodu | AYNI (canlı)
+17 | public.b3a2_urunler() kodu | AYNI (canlı)
+18 | public.b3a2_y(text,text) kodu | AYNI (canlı)
+19 | public.b3a2_yazar() kodu | AYNI (canlı)
+20 | public.stk_yetki(text[],text) kodu | AYNI (canlı (yeni ileti))
+30 | 208 kilit sırası: beş işlev aynı durumda | 208 kurulu değil (beşi de 208 öncesi gövde)
+31 | B3a tetikleyicisi: 15 tabloda, hepsi etkin | evet
+32 | B3a-2 tetikleyicisi (cariler, tanimlar, urunler): 3, hepsi etkin | evet
+33 | fis_kes / fis_iptal / fis_iptal_toplu: authenticated çalıştırabilir, anon çalıştıramaz | evet
+34 | b4_* / b3a* iç işlevleri: authenticated ve anon doğrudan çağıramaz | evet
+35 | önkoşul: yetki_var_mi(text[], text) ve yonetici_mi() | var
+36 | G-25 nesnesi (canlıda 0 olmalı) | 0
+37 | giriş sistemi (true olmalı) | true
+40 | BİLGİ — kullanıcılar: Yönetici · Yönetici olmayan | 1 · 1
+41 | BİLGİ — public işlev sayısı (yerel: 197 = 206 öncesi, 200 = 206 sonrası; 208 sayıyı değiştirmez) | 197
+99 | GENEL | tutarlı — 208 kurulu değil
+(31 rows)
+== den206a
+sira | kontrol | durum
+1 | public.fis_kes(jsonb) kodu | AYNI (canlı)
+2 | public.fis_iptal(jsonb) kodu | AYNI (208 öncesi)
+3 | public.fis_iptal_toplu(jsonb) kodu | AYNI (208 öncesi)
+4 | public.b4_teslim_denetle(jsonb) kodu | AYNI (canlı)
+5 | public.b4_iptal_denetle(jsonb,text[]) kodu | AYNI (canlı)
+6 | public.uretim_sil(jsonb) kodu | AYNI (208 öncesi)
+7 | public.uretim_plan_geri_al(jsonb) kodu | AYNI (208 öncesi)
+8 | public.fis_bag_coz(jsonb) kodu | AYNI (208 öncesi)
+9 | public.b3a_yazma_koru() kodu | AYNI (canlı)
+10 | public.b3a2_bos(jsonb) kodu | AYNI (canlı)
+11 | public.b3a2_cariler() kodu | AYNI (canlı)
+12 | public.b3a2_kurallar(jsonb,boolean) kodu | AYNI (canlı)
+13 | public.b3a2_liste_fark(jsonb,jsonb) kodu | AYNI (canlı)
+14 | public.b3a2_red(text,text) kodu | AYNI (canlı)
+15 | public.b3a2_serbest() kodu | AYNI (canlı)
+16 | public.b3a2_tanimlar() kodu | AYNI (canlı)
+17 | public.b3a2_urunler() kodu | AYNI (canlı)
+18 | public.b3a2_y(text,text) kodu | AYNI (canlı)
+19 | public.b3a2_yazar() kodu | AYNI (canlı)
+20 | public.stk_yetki(text[],text) kodu | AYNI (canlı (yeni ileti))
+30 | 208 kilit sırası: beş işlev aynı durumda | 208 kurulu değil (beşi de 208 öncesi gövde)
+31 | B3a tetikleyicisi: 15 tabloda, hepsi etkin | evet
+32 | B3a-2 tetikleyicisi (cariler, tanimlar, urunler): 3, hepsi etkin | evet
+33 | fis_kes / fis_iptal / fis_iptal_toplu: authenticated çalıştırabilir, anon çalıştıramaz | evet
+34 | b4_* / b3a* iç işlevleri: authenticated ve anon doğrudan çağıramaz | evet
+35 | önkoşul: yetki_var_mi(text[], text) ve yonetici_mi() | var
+36 | G-25 nesnesi (canlıda 0 olmalı) | 0
+37 | giriş sistemi (true olmalı) | true
+40 | BİLGİ — kullanıcılar: Yönetici · Yönetici olmayan | 1 · 1
+41 | BİLGİ — public işlev sayısı (yerel: 197 = 206 öncesi, 200 = 206 sonrası; 208 sayıyı değiştirmez) | 200
+99 | GENEL | tutarlı — 208 kurulu değil
+(31 rows)
+== den209
+sira | kontrol | durum
+1 | public.fis_kes(jsonb) kodu | AYNI (canlı)
+2 | public.fis_iptal(jsonb) kodu | AYNI (208)
+3 | public.fis_iptal_toplu(jsonb) kodu | AYNI (208)
+4 | public.b4_teslim_denetle(jsonb) kodu | AYNI (canlı)
+5 | public.b4_iptal_denetle(jsonb,text[]) kodu | AYNI (canlı)
+6 | public.uretim_sil(jsonb) kodu | AYNI (208)
+7 | public.uretim_plan_geri_al(jsonb) kodu | AYNI (208)
+8 | public.fis_bag_coz(jsonb) kodu | AYNI (208)
+9 | public.b3a_yazma_koru() kodu | AYNI (canlı)
+10 | public.b3a2_bos(jsonb) kodu | AYNI (canlı)
+11 | public.b3a2_cariler() kodu | AYNI (canlı)
+12 | public.b3a2_kurallar(jsonb,boolean) kodu | AYNI (canlı)
+13 | public.b3a2_liste_fark(jsonb,jsonb) kodu | AYNI (canlı)
+14 | public.b3a2_red(text,text) kodu | AYNI (canlı)
+15 | public.b3a2_serbest() kodu | AYNI (canlı)
+16 | public.b3a2_tanimlar() kodu | AYNI (canlı)
+17 | public.b3a2_urunler() kodu | AYNI (canlı)
+18 | public.b3a2_y(text,text) kodu | AYNI (canlı)
+19 | public.b3a2_yazar() kodu | AYNI (canlı)
+20 | public.stk_yetki(text[],text) kodu | AYNI (canlı (yeni ileti))
+30 | 208 kilit sırası: beş işlev aynı durumda | 208 KURULU (beşi de 208 gövdesi)
+31 | B3a tetikleyicisi: 15 tabloda, hepsi etkin | evet
+32 | B3a-2 tetikleyicisi (cariler, tanimlar, urunler): 3, hepsi etkin | evet
+33 | fis_kes / fis_iptal / fis_iptal_toplu: authenticated çalıştırabilir, anon çalıştıramaz | evet
+34 | b4_* / b3a* iç işlevleri: authenticated ve anon doğrudan çağıramaz | evet
+35 | önkoşul: yetki_var_mi(text[], text) ve yonetici_mi() | var
+36 | G-25 nesnesi (canlıda 0 olmalı) | 0
+37 | giriş sistemi (true olmalı) | true
+40 | BİLGİ — kullanıcılar: Yönetici · Yönetici olmayan | 1 · 1
+41 | BİLGİ — public işlev sayısı (yerel: 197 = 206 öncesi, 200 = 206 sonrası; 208 sayıyı değiştirmez) | 200
+99 | GENEL | tutarlı — 208 kurulu
+(31 rows)
+
+# 209 sorgusu — bozulmuş kopya (q209_boz = den209 kopyası; CRLF fis_kes + fis_iptal 208 öncesi gövde + b4_teslim_denetle'ye bir
+# boşluk + cek_gorselleri b3a tetikleyicisi kapalı + b4_iptal_denetle anon'a açık). Konsol çıktısı; AYNI/evet/var/0/true satırları süzüldü.
+== CRLF (yalnız fis_kes CRLF'li yeniden kuruldu, gövdede CR var: t)
+1 | public.fis_kes(jsonb) kodu | AYNI (canlı)
+99 | GENEL | tutarlı — 208 kurulu
+== BOZUK
+4 | public.b4_teslim_denetle(jsonb) kodu | FARKLI — DUR: 8be2070beb3eac5c80eaa1597d40a34a
+30 | 208 kilit sırası: beş işlev aynı durumda | YARIM — DUR: 4 işlev 208, 1 işlev 208 öncesi, 0 işlev ikisi de değil
+31 | B3a tetikleyicisi: 15 tabloda, hepsi etkin | FARKLI — DUR: 14 etkin / 15 · cariler,cek_gorselleri,cekler,cop,hesap_hareketleri,hesaplar,onaylar,siparis_kalemleri,siparisler,stok_rezervasyonlari,tanimlar,uretim,uretim_atamalari,urun_renk_gorselleri,urunler
+34 | b4_* / b3a* iç işlevleri: authenticated ve anon doğrudan çağıramaz | HAYIR — DUR
+40 | BİLGİ — kullanıcılar: Yönetici · Yönetici olmayan | 1 · 1
+41 | BİLGİ — public işlev sayısı (yerel: 197 = 206 öncesi, 200 = 206 sonrası; 208 sayıyı değiştirmez) | 200
+99 | GENEL | DUR — yukarıdaki satırı incele
+== CRLF'li DOSYA (209 dosyası satır sonları CRLF'ye çevrilip den209'da koşuldu): den209 çıktısıyla birebir aynı

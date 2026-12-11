@@ -480,7 +480,8 @@ gönderim: 208 öncesi 14 / 14 (14 × 40P01), 208 **28 / 0** — kilitlenme, yar
    desteklenmiyor). Geri alma: `206-rez-sunucu-hesap-geri-al.sql` → 205 gövdesi (İC1 / İC2 / İCİ ve eşzamanlı kilitlenme yeniden
    AÇILIR); 178'e inmek için ardından 205 geri al.
 7. **208 (ayrı adım, ayrı onay; 206'ya bağlı değil):** 207 satır 5 / 12 / 13 / 15 / 16 "önce" → `208-uretim-silme-kilit-sirasi-uygula.sql`
-   → 207 "sonra". Geri alma `208-uretim-silme-kilit-sirasi-geri-al.sql`. Ayrıntı `INCELEME-PAKETI.md` §3 adım 8.
+   → 207 "sonra". Geri alma `208-uretim-silme-kilit-sirasi-geri-al.sql`. Ayrıntı `INCELEME-PAKETI.md` §3 adım 8. B4 / paket durumu
+   için 38 / 41 değil 209 koşulur (§4f).
 
 ## Dosyalar
 
@@ -511,4 +512,9 @@ gönderim: 208 öncesi 14 / 14 (14 × 40P01), 208 **28 / 0** — kilitlenme, yar
   `ham/teslim-silme-yaris-208.txt`, `ham/yaris-208-rpc.txt`, `ham/t178-208.txt`, `ham/s196-208.txt`, `ham/s199-208.txt`,
   `ham/s199-rez-208.txt`; düzeltilmiş 199 önkoşuluyla 206a tabanında `ham/s199-206a-onkosul.txt`, `ham/s199-rez-206a-onkosul.txt`;
   zincir `ham/zincir-208.txt`.
+- 209 (11 Aralık, maskeli; kod değişmedi, yalnız sınama ve salt okur sorgu): `sql/sunucu-209-stk-kilit-yaris.js` — `stk_yaz` /
+  `stk_renk_tasi` / `stk_fis_iptal` × ortak kilitler → `ham/stk-kilit-209-ilk.txt` (R1K kurulumunda durdu), `ham/stk-kilit-209.txt`
+  (tam koşu; R2a yükü KR076 ile kilide varmadı, R3 plan uyku noktası yanlış yerdeydi), `ham/stk-kilit-209-duzeltme.txt` (R2a + R3 plan),
+  `ham/stk-kilit-209-r2a.txt` (R2a tam yük). Sonuç: R2a ve R2b'de 40P01 (iki sıra, iki taban), R1 / R3 temiz, R1K karşı-olguda 40P01 —
+  `INCELEME-PAKETI.md` §4e. 38 / 41 yerine `stok-v2/guvenlik/209-canli-b4-paket-durum-salt-okur.sql` → `ham/sorgu-209.txt` (§4f).
 - `stok-v2/guvenlik/205-rez-iade-mahsup-uygula.sql`, `205-rez-iade-mahsup-geri-al.sql`. 204 dosyaları yalnız kayıt için duruyor: **KURULMAYACAK** işaretli, uygula dosyası ilk bloğunda durur.

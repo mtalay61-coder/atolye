@@ -94,6 +94,10 @@ alanları; 467 HTML'iyle farkı 3 satır çifti: başlık, sürüm/not/geçmiş 
   işlevde kilit sırası ortak düzene (kalem → üretim → fiş → rezervasyon); dar pencere yerelde kapandı (28 / 0). Önce ve sonra 207
   (`c5b090c2…`). Geri alma `208-uretim-silme-kilit-sirasi-geri-al.sql` (`56aeeace…`), 206 geri dönüşünden bağımsız. 174 dosyası
   değiştirilmedi. Ayrıntı INCELEME-PAKETI §3 adım 8, §4d.
+  **B4 / paket durumu:** 38 / 41 eskidi (canlıya hizalı kopyada 208'den önce de DUR); yerine salt okur
+  `209-canli-b4-paket-durum-salt-okur.sql` (`16592450…`) — 208 öncesi "tutarlı — 208 kurulu değil", sonrası "tutarlı — 208 kurulu",
+  YARIM / FARKLI = DUR. Ayrıntı INCELEME-PAKETI §4f. `stk_yaz` × `stk_renk_tasi` kilitlenmesi (veri bozmaz, biri 40P01 ile düşer)
+  kanıtlandı, düzeltilmedi — §4e; kurulum sırasını değiştirmez.
 - **204 KURULMAYACAK.** 483 / 484 ile birlikte bırakıldı; `204-rez-iade-mahsup-uygula.sql` başında "KURULMAYACAK" çerçevesi ve ilk
   bloğunda koşulsuz `raise` (yanlışlıkla çalıştırılırsa hiçbir şey değiştirmeden durur; yerelde denendi). 483 / 484 HTML'leri
   dağıtımdan çıkarıldı (bu dalda `git rm`; `surum.json` / başlatıcı bunlara bağlı değildi).

@@ -21,6 +21,7 @@ Bu belge #427'yi incelemeye hazır hâle getirmek için yazıldı; yeni kapsam A
 | `stok-v2/guvenlik/207-427-canli-on-kontrol-salt-okur.sql` (salt okur; 208 satırları: 5 / 12 / 13 "sonra" değerleri, 15 `fis_iptal` ve 16 `fis_bag_coz` yeni) | `c5b090c2920bef52be37ce5daed5b4cf179d808b945e382e3fd8a7063772347a` (önceki `dbaa0619…`) |
 | `stok-v2/guvenlik/208-uretim-silme-kilit-sirasi-uygula.sql` (11 Aralık, ortak kilit sırası, §4d) | `23108159a8678443135f29ccd377c37b199328e876b3f421019d14157ea55935` |
 | `stok-v2/guvenlik/208-uretim-silme-kilit-sirasi-geri-al.sql` | `56aeeace5342cf3d00deb4cf90f1c510583a923e0145c4fffd196dc82edb4ab6` |
+| `stok-v2/guvenlik/209-canli-b4-paket-durum-salt-okur.sql` (salt okur; 38 ve 41'in YERİNE, §4f) | `16592450c6b821a7173d813b149cc77b6c5477ffd4b475a58ecf1df37c6900c5` |
 
 Eski 206 uygula dosyaları GEÇERSİZ: `99cbae2` (G1 hatası, §4) ve `725aa7b3…` / `196c67b` (K1 kilitlenmesi, §4b). İşlev gövdeleri
 `196c67b` ile aynı; yeni olan yalnız `rez_sunucu_kilit` işlevi ve tetikleyicisi.
@@ -99,8 +100,8 @@ kilidi kalem kilidinden hemen sonraya alındı. Denetimler, ret kodları, yazmal
 
 8. **208 (ayrı adım, ayrı onay; 206'dan önce de sonra da kurulabilir — sırası kullanıcı kararı):** önce 207 — satır 5 / 12 / 13 / 15 / 16
    "önce" değerleri (ya da CR farkıyla TAMAM). Değilse DUR (208 de kendi önkoşulunda durur). → `208-uretim-silme-kilit-sirasi-uygula.sql`
-   → 207 yeniden: aynı satırlar "sonra" değerleri. 208'den sonra B4 durum sorguları (38 / 41) `fis_iptal` ve `fis_iptal_toplu` için
-   "beklenen değil" der — beklenen, bilgi amaçlı. 174 / 199 / B4 kaynak dosyalarından biri yeniden çalıştırılırsa eski gövde (eski sıra)
+   → 207 yeniden: aynı satırlar "sonra" değerleri. B4 / paket durumu için 38 / 41 DEĞİL **209** koşulur (§4f): 208'den önce
+   "tutarlı — 208 kurulu değil", sonra "tutarlı — 208 kurulu" beklenir; YARIM ya da FARKLI satırı DUR. 174 / 199 / B4 kaynak dosyalarından biri yeniden çalıştırılırsa eski gövde (eski sıra)
    geri gelir; 207 bunu gösterir. Geri dönüş: `208-uretim-silme-kilit-sirasi-geri-al.sql` (aynı önkoşul; eski gövdeler CR'siz döner;
    206'nın geri dönüşünden bağımsız).
 
@@ -245,10 +246,69 @@ bölüm zinciri — `ham/zincir-208.txt` (**750 / 0** — A2 dahil; önceki 206 
 md5'e döndü), yeniden geri al, uygula ✓; `fis_bag_coz` gövdesi bozulmuş kopyada hem uygula hem geri al durdu, hiçbir şey değişmedi ✓.
 
 **Sınırlar:** tek fikstür (tek sipariş, tek üretim, tek rezervasyon); pencere yapay genişletildi, gerçek pencere genişliği ölçülmedi.
-Fiş ve üretimi birlikte kilitleyen öteki işlevler — `stk_fis_iptal` (istemci çağrısı yok), `stk_yaz`, `stk_renk_tasi` — derin
-denetlenmedi (§8). 208 için yeniden KOŞULMAYANLAR: ekran İC / IV, `sunucu-206-sinama.sql`, `rez-tuketim-sina.js`,
+Fiş ve üretimi birlikte kilitleyen öteki işlevler — `stk_fis_iptal`, `stk_yaz`, `stk_renk_tasi` — ayrıca incelendi: §4e. 208 için yeniden KOŞULMAYANLAR: ekran İC / IV, `sunucu-206-sinama.sql`, `rez-tuketim-sina.js`,
 `uc-madde-sunucu.js`, istemci birim / `kosu.sh` (206 hesap gövdeleri ve istemci değişmedi; 208 yalnız beş işlevin kilit sırası —
 bu yolların hepsi yarış takımı, 199, 196 ve zincirde koşuldu).
+
+### 4e. `stk_yaz` / `stk_renk_tasi` / `stk_fis_iptal` — ortak kilitlerle ters sıra (11 Aralık; kullanıcı isteği, hedefli, DÜZELTME YOK)
+
+Kapsam yalnız bu üç işlev × ortak kilitler (fiş, üretim, rezervasyon, varyant ve her yazma ifadesinin sonunda güncellenen tek satır
+`degisiklik` 'tekil'). Kod değişmedi; yeni olan yalnız sınama betiği `sql/sunucu-209-stk-kilit-yaris.js` (genişletilmiş pencere: birinci
+işlem seçilen noktada 1,5 sn uyur, ikinci 300 ms sonra başlar). Taban `zincir_9206_g_s3` (208 yok) ve `zincir_9208_g_s3` (208 var); fiş
+kuralı canlıya hizalı (`min_istemci_surum` dolu → `fis_kural_aktif()` doğru). Üç işlev de `authenticated`'a açık; istemci `stk_yaz`'ı
+(038 köprüsü, hareketli yük yerelde KR009 ile durur) ve `stk_renk_tasi`'yı (Tanımlar'da renk adı değişince) çağırır, `stk_fis_iptal`'i
+hiç çağırmaz.
+
+| Bölüm | 9206 | 9208 | Kilit yolu (ölçülen) |
+|---|---|---|---|
+| R1 `stk_fis_iptal` × plan geri alma, iki sıra | ✓ ✓ | ✓ ✓ | `stk_fis_iptal` yalnız fişi tutup kapıda durur (KR009 "Fiş yalnız fis_kes ile kesilir"); plan KR158. Ters sıra YOK |
+| R1K karşı-olgu: kural kapalı + fişin `istek`'i boş (canlıda bu durum YOK) | 40P01 ×2 | 40P01 ×2 | fiş → `rez_fis_iptal_tetik` → üretim FOR UPDATE: 208 sırasının (üretim → fiş) TERSİ. Gizli; kural açık ve fişler istekli olduğu sürece kapalı. Ayrıca "plan önce" sırasında `stk_fis_iptal` fişi iptal etti, 2 hareket iptal edilmeden kaldı (yarım 2) — kural kapalı dünyada, kilitlenmeden bağımsız |
+| R2a elle REST yükü: `stk_yaz {varyantAc + satirlar(ÜRT fişi)}` × `stk_renk_tasi` (istemci GÖNDERMEZ) | **40P01 ×2** | **40P01 ×2** | `stk_yaz`: varyant güncelle → `degisiklik` → fiş FOR UPDATE bekler · renk: fiş → hareket → `degisiklik` bekler. Kurban tümüyle geri alındı (yarım 0); kalan `stk_yaz` zaten kapıda KR009 ile reddedilir |
+| R2b istemcinin gerçek ürün kartı yükü: `stk_yaz {varyantAc: renk taşımanın kaynak varyantı}` × `stk_renk_tasi` (hedef varyant VAR yolu) | **40P01 ×2** | **40P01 ×2** | `stk_yaz`: varyant satırı → `degisiklik` · renk: hareket → `degisiklik` … → kaynak varyantı SİL (satır kilidi) bekler. Kurban tümüyle geri alındı (yarım 0) |
+| R3 `stk_renk_tasi` × {`fis_iptal_rez`, `fis_iptal`, plan geri alma, `uretim_sil`, `fis_bag_coz`}, iki sıra | 10 / 0 | 10 / 0 | hepsi fişte bekledi, kilitlenme yok, renk taşıma tam ya da hiç |
+
+**Kanıtlanan risk — R2b (gerçek istemci yükü):** aynı üründe biri renk adı değiştirirken (yeni ad o üründe zaten varyantı olan bir renge
+denk geliyorsa) başka biri aynı ürünün stok kartını kaydederse ve kart kaynak varyantı `varyantAc` ile gönderirse, iki işlemden biri
+40P01 ile düşer. Veri bozulmaz: kurban tek işlem olarak geri alınır, öteki tamamlanır (ölçüldü, iki sırada da yarım 0). İstemcide sonuç:
+`stk_yaz` düşerse 030'daki atomik yeniden deneme listesinde olduğu için iki kez kendiliğinden yeniden gönderilir; `stk_renk_tasi` düşerse
+listede YOK — "Mamul renkleri stokta kodlanamadı — stok değişmedi" uyarısı ve günlük kaydı, Tanımlar'daki yeni kodlar kalır, kullanıcı
+yeniden dener. Ortak kilit `degisiklik` 'tekil' satırıdır: ifade düzeyi tetikleyici her yazma ifadesinden sonra onu günceller ve kilit
+işlem sonuna dek tutulur; bu satırı tutup başka bir satır kilidi bekleyen her işlem aynı döngüye girebilir. Bu genel özellik yalnız bu üç
+işlev için sınandı; öteki çiftler İNCELENMEDİ (kapsam).
+
+**Ölçülmeyen:** hedef varyant YOK yolu (renk taşıma varyantın rengini yerinde günceller: varyant → `degisiklik`, `stk_yaz` ile aynı sıra
+— statik olarak döngü görülmedi, koşulmadı); gerçek pencere genişliği; tek fikstür.
+
+**Seçenekler (UYGULANMADI, karar kullanıcının):** (1) istemci: `rpc/stk_renk_tasi`'yı 030 atomik yeniden deneme listesine eklemek
+(40P01'de işlem tümüyle geri alındığı için aynı yükü yeniden göndermek güvenli) — kilitlenmeyi önlemez, kullanıcıya düşmesini azaltır;
+(2) sunucu: `stk_renk_tasi` ilk yazmadan ÖNCE kaynak ve hedef varyant satırlarını kimlik sırasıyla FOR UPDATE alsın — iki işlev de
+"varyant → `degisiklik`" sırasına girer (R2b'nin iki sırası yeniden koşulmalı); (3) R2a için `stk_yaz` fiş kilidini varyant yazmasından
+önce alabilir — yük canlıda zaten kapıda reddedildiği için önceliği düşük. R1K için: kural açık kaldıkça gerek yok; kural kapatılacaksa
+`stk_fis_iptal` üretim kilidini fişten önce almalı.
+
+Koşular ve ilk hatalar (hepsi kayıtta): `ham/stk-kilit-209-ilk.txt` (R1K kurulumunda durdu — `istek` kolonu kesilmiş fişte
+değiştirilemez; kurulum yalnız o adımda `fis_baslik_koru`'yu kapatıp açacak biçimde düzeltildi); `ham/stk-kilit-209.txt` (tam koşu: R2a
+yükü varyant doğrulamasında KR076 ile kilide varmadan döndü → **R2a o koşuda SINANMADI**; R3 plan "karşı önce" uyku noktası
+`uretim_sil` çağrısından önceydi, orada fiş henüz kilitli değil → beklemeden geçti, "bekledi" ölçütü tutmadı); `ham/stk-kilit-209-duzeltme.txt`
+(yalnız R2a + R3 plan; R3 plan uyku noktası `uretim_sil` içindeki fiş kilidinin ardına alındı → 2 / 2 ✓; R2a yine KR076, bu kez ölçü
+kimliği eksik); `ham/stk-kilit-209-r2a.txt` (yalnız R2a, tam yük — ölçülen sonuç; betik artık KR07x erken dönüşünü "sınanmadı" diye
+kaldı sayar). Değişmeyen bölümler yeniden koşulmadı (`BOLUM=` süzgeci).
+
+### 4f. 38 / 41 yerine 209 (salt okur B4 / paket durumu)
+
+38 ve 41 canlıya hizalı `den467`'de 208'den ÖNCE de DUR veriyordu (ölçüldü): `fis_kes` gövdesi sonraki paketlerle değişmiş
+(`5e4f82cc…` → `7d5732a2…`, 207 de bunu bekler), B3a tetikleyicisi 14 değil 15 tabloda (`urun_renk_gorselleri`), 38'in 8. satırı "B3a /
+B3a-2 kurulu değil" bekler; 208'den sonra `fis_iptal` / `fis_iptal_toplu` da FARKLI. İkisi DEĞİŞTİRİLMEDİ; yerlerine
+`stok-v2/guvenlik/209-canli-b4-paket-durum-salt-okur.sql`:
+
+- 38 + 41'in her satırı (B4 beş işlev, B3a, B3a-2 on işlev + üç tetikleyici, `stk_yetki`, yetki satırları, önkoşul, G-25, giriş, kullanıcı
+  sayısı, işlev sayısı bilgi) + 208'in beş işlevi.
+- Gevşetme yok: her işlev için TAM md5 (CR atılarak), yalnız adı konmuş değer(ler). İki değer kabul eden tek yer 208'in beş işlevi
+  ("208 öncesi" / "208") ve beşi aynı durumda olmalı — karışık = "YARIM — DUR". B3a tam tablo listesiyle 15 / 15 etkin. `stk_yetki` yalnız
+  bugünkü gövde (41'in eski ileti değerleri artık kabul edilmez).
+- Sınandı (`ham/sorgu-209.txt`): `den467` ve `den206a` "tutarlı — 208 kurulu değil", `den209` (= `den206a` + 208) "tutarlı — 208
+  kurulu"; bozulmuş kopyada (bir işlev 208 öncesine döndü, bir gövdeye tek boşluk, bir B3a tetikleyicisi kapalı, bir iç işlev anon'a açık)
+  dört satır da DUR, GENEL DUR; CRLF'li gövde AYNI kaldı; dosya CRLF'ye çevrilip koşulunca çıktı birebir aynı. `$` yok.
 
 ## 5. İki "kayıp güncelleme" sonucu — neden farklı, hangisi gerçek yol
 
@@ -359,9 +419,10 @@ hash'leri aynı); `r206_nolock` / `r206_kilitsiz` karşı-olguları (değişikli
 - KR161 / KR162 geçici duruşu (§6).
 - Üretimsiz yollar (satış / alış fişi, plan kaydı, rezervasyon düzenleme) yeni kilit sırasına göre gözden geçirilmedi.
 - **K1 dar penceresi** (§4b): 208 ile yerelde kapandı (§4d). Canlıda 208 kurulana kadar sürer; kurulum ayrı onay.
-- 208'den sonra 38 / 41 B4 durum sorguları `fis_iptal` / `fis_iptal_toplu` için "beklenen değil" der (beklenen; sorgular değiştirilmedi).
-- Fiş ve üretimi birlikte kilitleyen `stk_fis_iptal` (istemci çağrısı yok), `stk_yaz`, `stk_renk_tasi` kilit sırası açısından derin
-  denetlenmedi.
+- 38 / 41 eskidi (208'den önce de DUR veriyorlar); yerine 209 (§4f). 38 / 41 değiştirilmedi.
+- **`stk_yaz` × `stk_renk_tasi` kilitlenmesi (R2b, gerçek istemci yükü) kanıtlandı, DÜZELTİLMEDİ** (§4e): veri bozulmaz, işlemlerden biri
+  40P01 ile düşer; `stk_renk_tasi` istemcide yeniden denenmez. R2a (elle yük) ve R1K (kural kapalıyken gizli ters sıra) da §4e'de.
+  `degisiklik` 'tekil' satırı üzerinden başka çiftler incelenmedi.
 - 199 ÖNCE önkoşulu ve zincir A2 beklentisi düzeltildi (§4c, §7a); eski başarısız çıktılar kayıtta.
 - Yarış tek fikstürde ölçüldü (tek rezervasyon satırı, tek sipariş).
 - Canlıda gövde parmak izleri ve kurulum damgası doğrulanmadı (207 bunun için); canlıya hizalı kopyada damga BOŞ.
