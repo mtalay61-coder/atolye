@@ -1,4 +1,4 @@
-# 220 — Fiş esaslı stok–üretim malzeme modeli (TASARIM TASLAĞI, 14. sürüm, 11 Aralık 2026)
+# 220 — Fiş esaslı stok–üretim malzeme modeli (TASARIM TASLAĞI, 15. sürüm, 11 Aralık 2026)
 
 Durum: **yalnız inceleme ve tasarım.** Kod, SQL kurulumu, veri silme, main'e birleştirme, yayın ve canlı işlem YOK. Kararlar bölüm 10'da;
 kullanıcıyla kesinleşmeden uygulamaya başlanmaz. Kullanıcı ilkesi: "Önceliğimiz eski davranışı korumak değil, doğru ve anlaşılır bir yapı
@@ -663,8 +663,8 @@ her zaman arkadaki fiş yapar.
    satırlarını belge belge listeler: teslim, hesaba alınan, bekleyen miktar. Varsayılan seçim dönemdeki bütün bekleyenler; yetkili satır
    ya da belge çıkarabilir, bir satırın bir kısmını alabilir.
 2. Satır tutarı = alınan miktar × dondurulmuş birim ücret. Proses başına ara toplam.
-3. Ek satırlar: **ek bedel** (+) ve **kesinti** (−), her biri açıklama + nedenle (ör. hatalı iş, gecikme, nakliye). Kendiliğinden kesinti
-   yok. Dondurulmuş ücret hakedişte değiştirilecekse eski değer, yeni değer ve neden satırda görünür; teslim satırındaki kayıt değişmez.
+3. Ek satırlar: **ek bedel** (+) ve **kesinti** (−). Her satırda **neden** (Tanımlar listesinden, kimlikle — S8), **açıklama** (serbest)
+   ve **tutar** kaydedilir. Kendiliğinden kesinti yok. Avans / önceki ödeme kesinti DEĞİLDİR (aşağıda "Ödeme ve avans mahsubu"). Dondurulmuş ücret hakedişte değiştirilecekse eski değer, yeni değer ve neden satırda görünür; teslim satırındaki kayıt değişmez.
 4. Para birimi: hakediş tek para biriminde (fasoncu carisinin). Ücret başka para birimindeyse kur satırda girilir, bugünkü cari kur
    kurallarıyla saklanır.
 5. **Taslak → onay.** Taslak kaydedilince seçilen miktarlar teslim satırında "hakedişte (bekliyor)" olarak ayrılır. Onayla (muhasebe onay
@@ -692,7 +692,39 @@ görünür.
 **Hakediş ≠ ödeme.**
 - Hakediş yalnız alacak (tahakkuk) doğurur. Ödeme ayrı bir kasa / banka belgesidir (bugünkü ödeme fişi, makbuz), ayrı izinle yapılır.
 - Ödeme açıklamasında hakediş numarası anılabilir, ama hakedişi değiştirmez.
-- Hakediş listesi fasoncunun cari bakiyesini gösterir. Hakediş bazında "ödendi" eşleştirmesi ilk sürümde yok.
+
+**Kesinti nedenleri (kullanıcı kararı S8 = a).**
+- Neden listesi Tanımlar'dan yönetilir: kimlikle tutulur; eklenebilir, adı değiştirilebilir, pasife alınabilir. Kullanılmış neden
+  silinmez (yalnız pasif). Pasif neden yeni hakedişte seçilemez, eski belgelerde görünür.
+- Hakediş satırı neden kimliğini, kesinleşme anındaki adının kopyasını, açıklamayı ve tutarı saklar; sonradan ad değişikliği raporlarda
+  kimlikle birleşir, belgede kesinleşme anındaki ad görünür.
+- Kesinti / ek bedel içeren hakediş de S1'e bağlıdır: yalnız muhasebe onayı izniyle kesinleşir.
+
+**Ödeme ve avans mahsubu (kullanıcı kararı S8 ekinde).** Avans kesintiyle karıştırılmaz:
+- **Kesinti** kazanılan işçilik tutarını azaltır (hatalı iş, gecikme …): net hakedişe girer, cariye yazılan alacak azalır.
+- **Avans / önceki ödeme mahsubu** kazanılan tutarı azaltmaz. Daha önce yapılmış bir ödemeyi (avans dahil; bugünkü ödeme fişi / makbuz)
+  bu hakedişle **eşleştirir** ve yalnız "kalan ödenecek"i azaltır. Cariye yeni satır yazmaz: avans ödendiği gün cariye zaten borç
+  olarak yazılmıştır; hakediş alacağı da net tutarla yazılır; bakiye ikisinin farkıdır.
+- Mahsup satırı mevcut bir ödeme belgesine (fiş kimliği + o carinin ödeme satırı) bağlanır; aynı carinin, kesin, iptal edilmemiş ödemesi
+  olmalıdır. Bir ödemenin Σ mahsubu ≤ ödeme tutarı; **aynı ödeme tutarı iki kez mahsup edilemez** (sunucuda, ödeme satırı kilitlenerek;
+  kısmi mahsup olabilir, kalan eşleşmemiş tutar görünür). Para birimi farklıysa bugünkü kur kurallarıyla.
+- Mahsup hakedişle birlikte S1 onayıyla kesinleşir. Kesin hakedişe sonradan yapılan ödemenin eşleştirilmesi ayrı bir mali işlemdir
+  (aynı kurallar, muhasebe izni).
+- Mahsubu olan ödeme belgesi, mahsup açıkça çözülmeden iptal edilemez (sunucu reddeder, bağlı hakedişleri gösterir) — kesin hakedişin
+  "kalan ödenecek"i sessizce değişmesin (M2).
+
+**Hakediş özeti (ekran ve belge):**
+
+| Satır | Anlamı | Cariye etkisi |
+|---|---|---|
+| Brüt hakediş | Σ (alınan miktar × dondurulmuş ücret) | — |
+| Ek bedeller | Σ ek bedel (neden + açıklama) | — |
+| Kesintiler | Σ kesinti (neden + açıklama) | — |
+| **Net hakediş** | brüt + ek bedel − kesinti | **Onayda cariye alacak** (tek satır) |
+| Önceki ödeme / avans mahsubu | Σ eşleştirilen ödeme (belge numarasıyla) | Yok (ödeme zaten cari'de) |
+| **Kalan ödenecek** | net hakediş − mahsup | Yok (ödeme yapılınca ayrı belge) |
+
+Ayrıca carinin genel bakiyesi bilgi olarak gösterilir; "kalan ödenecek" bu hakedişe özgüdür, cari bakiyesinin yerine geçmez.
 
 **Görünürlük (kullanıcı kararı S4 = a).**
 - Üretim ve teslim ekranlarında (İşi Ver, Teslim Al, atölye, barkod, fason sevk / iade / iş teslim irsaliyesi, ortak cihazlar) birim
@@ -751,18 +783,30 @@ düzende teslim yalnız stok ve üretimi ilerletir (TÜK / fire / mamul girişi,
 | Görünürlük | Üretim / teslim ekranlarında ücret yok, sunucu göndermez (S4). |
 | Dönem hakedişi | Personel bazında haftalık ya da aylık: taslak → (S1) muhasebe onayı izniyle kesin → bağlı tahakkuk + cari alacak. İzinli kişi kendi hazırladığını tek adımda kesinleştirir; onay bekleyen kesin bakiyeye katılmaz. |
 | Çift hakediş engeli | `hakedis_satir` ile; bir teslim miktarı en çok bir kesin (ya da bekleyen) hakedişte; kısmi alınabilir, kalan görünür; hakedişe alınan satır kilitli (3.10). |
-| Ek bedel / kesinti | 3.10'daki gibi hakediş satırı olarak (kesinti nedeni listesi S8'e bağlı). |
+| Ek bedel / kesinti | 3.10'daki gibi: Tanımlar neden listesinden (kimlikle), açıklama, tutar (S8). |
 | Teslim geri alma | Hakedişe alınmamışsa teslim iptaliyle satır da iptal; hakedişe alınmışsa 3.10'daki düzeltme belgesiyle. |
-| Ödeme | Ayrı kasa / banka belgesi (bugünkü ödeme fişi); hakedişi değiştirmez. |
+| Ödeme / avans | Ayrı kasa / banka belgesi (bugünkü ödeme fişi); hakedişi değiştirmez. Önceden verilen avans hakedişte **mahsup** olarak eşleştirilir; kesinti değildir (3.10). |
 | Maaşlı personel | Değişmez: bölüme bağlı proseste parça başı tutar cariye yazılmaz, bölüm tahakkuku (cari etkisiz) sürer; maaş tahakkuku "bekliyor → Onayla → `MAŞ-`" düzeni sürer (1.585, 1.740). |
 | Geçiş | Geçişten önce `…-İşçilik` fişiyle cariye yazılmış teslimler hakedişe ALINMAZ (zaten cari'de); geçiş sonrası teslimler yeni düzende. Geçiş günü personel başına "bekleyen işçilik" boş başlar; eski kayıtlar değiştirilmez. |
 
 **Örnek.** Parça başı personel P (bölüme bağlı değil), Montaj, ücret 8 ₺ / çift.
 - Pazartesi T-1: 120 çift teslim alındı → stok / üretim ilerler; "hakediş bekliyor" 120 × 8 = 960 (ücret sabit). Cari: 0.
 - Çarşamba proses ücreti 9 ₺ yapıldı; perşembe T-2: 80 çift → 80 × 9 = 720. T-1 hâlâ 8 ₺.
-- Cuma haftalık hakediş H-1 (T-1 + T-2) = 1.680; muhasebe onayıyla kesin → P carisine alacak 1.680.
+- Salı P'ye 500 ₺ avans verildi (ödeme makbuzu M-1) → cari: borç 500.
+- Cuma haftalık hakediş H-1 (T-1 + T-2):
+
+| Satır | Tutar |
+|---|---|
+| Brüt hakediş | 960 + 720 = 1.680 |
+| Kesinti — neden "Hatalı iş", açıklama "10 çift yeniden yapıldı" | −80 |
+| **Net hakediş** (onayda cariye alacak) | **1.600** |
+| Avans mahsubu — M-1 | −500 |
+| **Kalan ödenecek** | **1.100** |
+
+- Muhasebe onayıyla kesin → cari: alacak 1.600, önceki borç 500 → bakiye 1.100 (kalan ödenecekle aynı; mahsup cariye satır yazmadı).
+- M-1'i ikinci bir hakedişte yeniden mahsup etme denemesi → ret ("M-1: 500 / 500 eşleştirilmiş").
 - H-1 kesinken T-1 yeniden hakedişe eklenmek istenirse ret ("hakedişe alınmış: 120 / 120").
-- Ödeme 1.500 ayrı makbuz → bakiye 180.
+- Pazartesi 1.100 ödeme (M-2), H-1'e eşleştirilir → H-1 kalan ödenecek 0, cari bakiye 0.
 
 ### 3.11 Mamul ambalajı ve otomatik çeki listesi (kullanıcı talebi Ç)
 
@@ -1309,6 +1353,9 @@ A6b ayrıldı). Canlı sonuç bilinmiyor.
   alınamaz; maaşlı personelin maaş düzeni değişmez (3.10a).
 - **S10 düzeltmesi (14. sürüm):** ambalaj tüketimi çeki onayında değil koli hazırlama kesinleşince; ilk tüketim koli başına bir kez,
   sonradan gerçekten eklenen ambalaj ayrı, koliye bağlı ilave tüketim fişiyle (3.11).
+- **S8:** kesinti nedenleri Tanımlar'da kimlikli liste (ekle / ad değiştir / pasif; kullanılmış silinmez); hakedişte neden + açıklama +
+  tutar; kesinleştirme S1 onayına bağlı. Avans mahsubu kesinti DEĞİL: kazanılanı azaltmaz, mevcut ödeme belgesine bağlanıp ödenecek
+  bakiyeyi azaltır; aynı ödeme iki kez mahsup edilemez. Ekranda brüt / ek bedel / kesinti / mahsup / kalan ödenecek ayrı (3.10).
 - **Fiyat / fatura durumu (S3 düzeltmesi):** fiyat = bekliyor / biliniyor (faturalanmamış miktar için); fatura = bekliyor / kısmi /
   tamamlandı; ayrım satır miktarlarıyla (3.7).
 - **C:** kaynak izi ile maliyet yöntemi ayrı; yöntem = son 3 ay ortalaması, hesap anında (3.8).
@@ -1365,6 +1412,9 @@ A6b ayrıldı). Canlı sonuç bilinmiyor.
 | Koli birimi ↔ fiziksel koli kaydı (092) | *12. sürümde güncellendi:* koli **tanımı** tek (`urun_koli`: satış birimi, mal kabul darası, çeki listesi). Fiziksel koli (çeki kolisi) tanımın kimliğini ve değerlerinin kopyasını taşır; satış satırındaki koli birimi sevk önerisinde varsayılan olur. Stok yine yalnız fiş satırlarından. | Kullanıcının çeki listesi talebi fiziksel koliyi ölçü / ağırlıkla tanıma bağlamayı gerektirdi; tek tanım, aynı kolinin iki yerde farklı ağırlıkta görünmesini önler. |
 | Çeki listesi ↔ stok | Çeki stok hareketi yazmaz; sevk belgesine bağlı; varyant bazında denklik sunucuda. Ambalaj tüketimi (AMB) çekiye değil fiziksel koliye bağlı. | Kullanıcı: "ikinci stok çıkışı yaratmasın"; S10: hazır koli başka sevke geçince yeniden tüketim olmasın. |
 | AMB tekilliği | Fiziksel koli başına iptal edilmemiş tek *ilk* AMB (sunucuda tekillik + istek kimliği); *ilave* AMB serbest ama yalnız açık "İlave ambalaj" işlemiyle, neden zorunlu, her biri ayrı satır ve kendi istek kimliğiyle. | "Aynı ambalaj tekrar düşmesin" ekran denetimine bırakılmaz; gerçek ilaveler (ek bant) engellenmez ve ilk tüketimle karışmaz (kullanıcı düzeltmesi, 14. sürüm). |
+| Kesinti / ek bedel nedeni | Tek tablo, `tur` (kesinti / ek bedel); kimlikli, pasif; belge adın kopyasını saklar. | Kullanıcı S8; ek bedel için de aynı raporlanabilirlik, ikinci bir yapı açmadan. |
+| Mahsup ↔ cari | Mahsup cariye satır yazmaz; eşleştirme kaydıdır (`hakedis_mahsup`: hakediş, ödeme fişi + satırı, tutar). | Avans ödendiğinde cariye zaten yazıldı; yeniden yazmak bakiyeyi iki kez düşürürdü. |
+| Ödeme iptali ↔ mahsup | Mahsubu olan ödeme, mahsup çözülmeden iptal edilemez. | Kesin hakedişin "kalan ödenecek"i sessizce değişmesin (M2). |
 | Çeki onayı ↔ koli hazırlama | Ayrı işlemler; çeki onayı tüketim yazmaz; çeki ancak bütün kolileri *hazırlandı* iken onaylanır. | Kullanıcı düzeltmesi: "çeki onayı tüketim yaratmıyor"; çeki fiziksel olarak hazır kolileri listeler. |
 | Kutu tek yerde | Reçetesinde kutu olan modelin koli ambalaj bağına kutu eklenemez (kart kaydında ret). | "Üretimde tüketilmişse paketlemede düşmesin" kuralını çift başına izlemeden, tanım düzeyinde garanti eder. |
 | Ambalaj yetmezliği | Koli hazırlama kesinleşmez; eksik depo bazında; başka depodan sessiz düşüm yok. | 3.3'teki genel kural ve karar D; ambalaj için ayrı gevşeklik açmak eksi karton stoğunu gizlerdi. |
@@ -1380,5 +1430,4 @@ A6b ayrıldı). Canlı sonuç bilinmiyor.
 
 | # | Soru | Seçenekler | Önerim |
 |---|---|---|---|
-| S8 | Hakediş kesintileri sabit bir neden listesinden mi seçilsin? | (a) Tanımlar'da liste + açıklama, (b) serbest metin | (a): raporlanabilir. Yalnız kesinti kültürünüze göre. |
 | S6 | Geçiş: deneme kayıtları arşive alınıp dört depoda fiziksel sayımla açılış yapılsın mı? | (a) evet, (b) önce 217 sonucuna bakalım | (b), sonra (a). 217 canlıda henüz çalışmadı. |
