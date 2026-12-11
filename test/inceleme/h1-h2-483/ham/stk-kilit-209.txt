@@ -1,0 +1,135 @@
+sunucu-209-stk-kilit-yaris · uyku 1.5 sn · gecikme 300 ms · tabanlar zincir_9206, zincir_9208
+
+══ TABAN zincir_9206 · fis_iptal eced3aba · stk_fis_iptal ab0a1c3e · stk_renk_tasi 2e037e68 · stk_yaz ee8c7569 · uretim_plan_geri_al fc6682ef · uretim_sil f4944ad2
+■ R1 — stk_fis_iptal × uretim_plan_geri_al (fiş kuralı etkin: canlıya hizalı ayar)
+NOTICE:  database "yt9_935_1" does not exist, skipping
+  plan önce: birinci RET KR158 KR158: Bu üretimin geçerli teslimi var (fiş ÜRT-2612110 (1531 ms) · ikinci RET KR009 Fiş yalnız fis_kes ile kesilir (ÜRT-261211001) (8 ms) · üretim 1 · fiş 1 · rez tük 3/iz 3/açık kes 1 · kaynak varyant 1 (hareket 2) · hedef hareket 0 · yarım 0
+    ✓ R1 plan önce: kilitlenme yok; stk_fis_iptal kapıda durdu (yalnız fiş satırını tuttu), plan geri alma KR158; yarım kayıt yok
+NOTICE:  database "yt9_935_2" does not exist, skipping
+  stk_fis_iptal önce: birinci RET KR009 Fiş yalnız fis_kes ile kesilir (ÜRT-261211001) (1509 ms) · ikinci RET KR158 KR158: Bu üretimin geçerli teslimi var (fiş ÜRT-2612110 (1220 ms) · üretim 1 · fiş 1 · rez tük 3/iz 3/açık kes 1 · kaynak varyant 1 (hareket 2) · hedef hareket 0 · yarım 0
+    ✓ R1 stk_fis_iptal önce: kilitlenme yok; stk_fis_iptal kapıda durdu (yalnız fiş satırını tuttu), plan geri alma KR158; yarım kayıt yok
+■ R1K — KARŞI-OLGU: fiş kuralı kapalı (fis_aktif=false, min_istemci_surum boş) + fişin istek kimliği boş — canlıda bu durum yok
+NOTICE:  database "yt9_935_3" does not exist, skipping
+      [40P01] Process 969 waits for ShareLock on transaction 507455; blocked by process 970. ¦ Process 970 waits for ShareLock on transaction 507454; blocked by process 969. ¦ yer: while locking tuple (0,3) in relation "stk_fis" ← SQL statement "SELECT 1 from public.stk_fis where id = any(v_kilitli) order by id for update" ← PL/pgSQL function uretim_sil(jsonb) line 32 at PERFORM
+  R1K plan önce: birinci RET 40P01 deadlock detected (2515 ms) · ikinci TAMAM (2225 ms) · üretim 1 · fiş 0 · rez tük 0/iz 0/açık kes 0 · kaynak varyant 1 (hareket 2) · hedef hareket 0 · yarım 2
+    · karşı-olgu sonucu: 40P01 — gizli ters sıra gösterildi (fiş → üretim); tutarlı false
+NOTICE:  database "yt9_935_4" does not exist, skipping
+      [40P01] Process 977 waits for ShareLock on transaction 507463; blocked by process 978. ¦ Process 978 waits for ShareLock on transaction 507462; blocked by process 977. ¦ yer: while locking tuple (0,2) in relation "stok_rezervasyonlari" ← SQL statement "SELECT 1 from public.stok_rezervasyonlari s ←    where s.id in (select rez_id from public.rez_tuketim_iz where fis_id = new.id and yon = 'kes' and not geri_alindi)
+  R1K stk_fis_iptal önce: birinci RET 40P01 deadlock detected (2508 ms) · ikinci RET KR158 KR158: Bu üretimin geçerli teslimi var (fiş ÜRT-2612110 (2219 ms) · üretim 1 · fiş 1 · rez tük 3/iz 3/açık kes 1 · kaynak varyant 1 (hareket 2) · hedef hareket 0 · yarım 0
+    · karşı-olgu sonucu: 40P01 — gizli ters sıra gösterildi (fiş → üretim); tutarlı true
+■ R2a — stk_yaz {varyantAc + satirlar(ÜRT fişi)} × stk_renk_tasi (elle REST yükü; istemci göndermez)
+NOTICE:  database "yt9_935_5" does not exist, skipping
+  stk_yaz önce: birinci RET KR076 KR076: Seçilen varyantın rengi gönderilen renkle uyuşmu (6 ms) · ikinci TAMAM (13 ms) · üretim 1 · fiş 1 · rez tük 3/iz 3/açık kes 1 · kaynak varyant 0 (hareket 0) · hedef hareket 2 · yarım 0
+    ✓ R2a stk_yaz önce: kilitlenme yok, renk taşıma yarım değil, stk_yaz satırı yazılmadı
+NOTICE:  database "yt9_935_6" does not exist, skipping
+  renk taşıma önce: birinci TAMAM (1517 ms) · ikinci RET KR076 KR076: Seçilen varyantın rengi gönderilen renkle uyuşmu (8 ms) · üretim 1 · fiş 1 · rez tük 3/iz 3/açık kes 1 · kaynak varyant 0 (hareket 0) · hedef hareket 2 · yarım 0
+    ✓ R2a renk taşıma önce: kilitlenme yok, renk taşıma yarım değil, stk_yaz satırı yazılmadı
+■ R2b — stk_yaz {varyantAc: renk taşımanın kaynak varyantı} × stk_renk_tasi (istemcinin gerçek ürün kartı yükü)
+NOTICE:  database "yt9_935_7" does not exist, skipping
+      [40P01] Process 998 waits for ShareLock on transaction 507482; blocked by process 999. ¦ Process 999 waits for ShareLock on transaction 507481; blocked by process 998. ¦ yer: while locking tuple (0,4) in relation "degisiklik" ← SQL statement "update public.degisiklik ←                set sayaclar = jsonb_set(coalesce(sayaclar, '{}'::jsonb), string_to_array(TG_TABLE_NAME, ''),
+  stk_yaz önce: birinci RET 40P01 deadlock detected (2512 ms) · ikinci TAMAM (2214 ms) · üretim 1 · fiş 1 · rez tük 3/iz 3/açık kes 1 · kaynak varyant 0 (hareket 0) · hedef hareket 2 · yarım 0
+    ✗ RİSK R2b stk_yaz önce: kilitlenme yok, renk taşıma yarım değil
+NOTICE:  database "yt9_935_8" does not exist, skipping
+      [40P01] Process 1006 waits for ShareLock on transaction 507489; blocked by process 1007. ¦ Process 1007 waits for ShareLock on transaction 507488; blocked by process 1006. ¦ yer: while locking tuple (0,7) in relation "stk_varyant" ← SQL statement "delete from public.stk_varyant where id = v.id" ← PL/pgSQL function stk_renk_tasi(jsonb) line 44 at SQL statement
+  renk taşıma önce: birinci RET 40P01 deadlock detected (2513 ms) · ikinci TAMAM (2214 ms) · üretim 1 · fiş 1 · rez tük 3/iz 3/açık kes 1 · kaynak varyant 1 (hareket 2) · hedef hareket 0 · yarım 0
+    ✗ RİSK R2b renk taşıma önce: kilitlenme yok, renk taşıma yarım değil
+■ R3 — stk_renk_tasi × 208 yolları (aynı ÜRT fişi)
+NOTICE:  database "yt9_935_9" does not exist, skipping
+  fis_iptal_rez · renk önce: birinci TAMAM (1514 ms) · ikinci TAMAM (1225 ms) · üretim 1 · fiş 0 · rez tük 0/iz 0/açık kes 0 · kaynak varyant 0 (hareket 0) · hedef hareket 2 · yarım 0
+    ✓ R3 stk_renk_tasi × fis_iptal_rez · renk önce: kilitlenme yok, ikinci bekledi, renk taşıma işlendi, yarım kayıt yok
+NOTICE:  database "yt9_935_10" does not exist, skipping
+  fis_iptal_rez · karşı önce: birinci TAMAM (1524 ms) · ikinci TAMAM (1232 ms) · üretim 1 · fiş 0 · rez tük 0/iz 0/açık kes 0 · kaynak varyant 0 (hareket 0) · hedef hareket 2 · yarım 0
+    ✓ R3 stk_renk_tasi × fis_iptal_rez · karşı önce: kilitlenme yok, ikinci bekledi, renk taşıma işlendi, yarım kayıt yok
+NOTICE:  database "yt9_935_11" does not exist, skipping
+  fis_iptal · renk önce: birinci TAMAM (1515 ms) · ikinci TAMAM (1227 ms) · üretim 1 · fiş 0 · rez tük 0/iz 0/açık kes 0 · kaynak varyant 0 (hareket 0) · hedef hareket 2 · yarım 0
+    ✓ R3 stk_renk_tasi × fis_iptal · renk önce: kilitlenme yok, ikinci bekledi, renk taşıma işlendi, yarım kayıt yok
+NOTICE:  database "yt9_935_12" does not exist, skipping
+  fis_iptal · karşı önce: birinci TAMAM (1520 ms) · ikinci TAMAM (1227 ms) · üretim 1 · fiş 0 · rez tük 0/iz 0/açık kes 0 · kaynak varyant 0 (hareket 0) · hedef hareket 2 · yarım 0
+    ✓ R3 stk_renk_tasi × fis_iptal · karşı önce: kilitlenme yok, ikinci bekledi, renk taşıma işlendi, yarım kayıt yok
+NOTICE:  database "yt9_935_13" does not exist, skipping
+  plan · renk önce: birinci TAMAM (1515 ms) · ikinci RET KR158 KR158: Bu üretimin geçerli teslimi var (fiş ÜRT-2612110 (1228 ms) · üretim 1 · fiş 1 · rez tük 3/iz 3/açık kes 1 · kaynak varyant 0 (hareket 0) · hedef hareket 2 · yarım 0
+    ✓ R3 stk_renk_tasi × plan · renk önce: kilitlenme yok, ikinci bekledi, renk taşıma işlendi, yarım kayıt yok
+NOTICE:  database "yt9_935_14" does not exist, skipping
+  plan · karşı önce: birinci RET KR158 KR158: Bu üretimin geçerli teslimi var (fiş ÜRT-2612110 (1529 ms) · ikinci TAMAM (17 ms) · üretim 1 · fiş 1 · rez tük 3/iz 3/açık kes 1 · kaynak varyant 0 (hareket 0) · hedef hareket 2 · yarım 0
+    ✗ R3 stk_renk_tasi × plan · karşı önce: kilitlenme yok, ikinci bekledi, renk taşıma işlendi, yarım kayıt yok
+NOTICE:  database "yt9_935_15" does not exist, skipping
+  sil · renk önce: birinci TAMAM (1516 ms) · ikinci RET KR158 KR158: Bu üretimin geçerli teslimi var (fiş ÜRT-2612110 (1232 ms) · üretim 1 · fiş 1 · rez tük 3/iz 3/açık kes 1 · kaynak varyant 0 (hareket 0) · hedef hareket 2 · yarım 0
+    ✓ R3 stk_renk_tasi × sil · renk önce: kilitlenme yok, ikinci bekledi, renk taşıma işlendi, yarım kayıt yok
+NOTICE:  database "yt9_935_16" does not exist, skipping
+  sil · karşı önce: birinci RET KR158 KR158: Bu üretimin geçerli teslimi var (fiş ÜRT-2612110 (1528 ms) · ikinci TAMAM (1235 ms) · üretim 1 · fiş 1 · rez tük 3/iz 3/açık kes 1 · kaynak varyant 0 (hareket 0) · hedef hareket 2 · yarım 0
+    ✓ R3 stk_renk_tasi × sil · karşı önce: kilitlenme yok, ikinci bekledi, renk taşıma işlendi, yarım kayıt yok
+NOTICE:  database "yt9_935_17" does not exist, skipping
+  fis_bag_coz · renk önce: birinci TAMAM (1514 ms) · ikinci TAMAM (1231 ms) · üretim 1 · fiş 1 · rez yok · kaynak varyant 0 (hareket 0) · hedef hareket 2 · yarım 0
+    ✓ R3 stk_renk_tasi × fis_bag_coz · renk önce: kilitlenme yok, ikinci bekledi, renk taşıma işlendi, yarım kayıt yok
+NOTICE:  database "yt9_935_18" does not exist, skipping
+  fis_bag_coz · karşı önce: birinci TAMAM (1527 ms) · ikinci TAMAM (1232 ms) · üretim 1 · fiş 1 · rez yok · kaynak varyant 0 (hareket 0) · hedef hareket 2 · yarım 0
+    ✓ R3 stk_renk_tasi × fis_bag_coz · karşı önce: kilitlenme yok, ikinci bekledi, renk taşıma işlendi, yarım kayıt yok
+
+══ TABAN zincir_9208 · fis_iptal 2aa4db57 · stk_fis_iptal ab0a1c3e · stk_renk_tasi 2e037e68 · stk_yaz ee8c7569 · uretim_plan_geri_al ba347e5f · uretim_sil 28854064
+■ R1 — stk_fis_iptal × uretim_plan_geri_al (fiş kuralı etkin: canlıya hizalı ayar)
+NOTICE:  database "yt9_935_19" does not exist, skipping
+  plan önce: birinci RET KR158 KR158: Bu üretimin geçerli teslimi var (fiş ÜRT-2612110 (1528 ms) · ikinci RET KR009 Fiş yalnız fis_kes ile kesilir (ÜRT-261211001) (7 ms) · üretim 1 · fiş 1 · rez tük 3/iz 3/açık kes 1 · kaynak varyant 1 (hareket 2) · hedef hareket 0 · yarım 0
+    ✓ R1 plan önce: kilitlenme yok; stk_fis_iptal kapıda durdu (yalnız fiş satırını tuttu), plan geri alma KR158; yarım kayıt yok
+NOTICE:  database "yt9_935_20" does not exist, skipping
+  stk_fis_iptal önce: birinci RET KR009 Fiş yalnız fis_kes ile kesilir (ÜRT-261211001) (1506 ms) · ikinci RET KR158 KR158: Bu üretimin geçerli teslimi var (fiş ÜRT-2612110 (1220 ms) · üretim 1 · fiş 1 · rez tük 3/iz 3/açık kes 1 · kaynak varyant 1 (hareket 2) · hedef hareket 0 · yarım 0
+    ✓ R1 stk_fis_iptal önce: kilitlenme yok; stk_fis_iptal kapıda durdu (yalnız fiş satırını tuttu), plan geri alma KR158; yarım kayıt yok
+■ R1K — KARŞI-OLGU: fiş kuralı kapalı (fis_aktif=false, min_istemci_surum boş) + fişin istek kimliği boş — canlıda bu durum yok
+NOTICE:  database "yt9_935_21" does not exist, skipping
+      [40P01] Process 1104 waits for ShareLock on transaction 507581; blocked by process 1105. ¦ Process 1105 waits for ShareLock on transaction 507580; blocked by process 1104. ¦ yer: while locking tuple (0,3) in relation "stk_fis" ← SQL statement "SELECT 1 from public.stk_fis where id = any(v_kilitli) order by id for update" ← PL/pgSQL function uretim_sil(jsonb) line 38 at PERFORM
+  R1K plan önce: birinci RET 40P01 deadlock detected (2516 ms) · ikinci TAMAM (2221 ms) · üretim 1 · fiş 0 · rez tük 0/iz 0/açık kes 0 · kaynak varyant 1 (hareket 2) · hedef hareket 0 · yarım 2
+    · karşı-olgu sonucu: 40P01 — gizli ters sıra gösterildi (fiş → üretim); tutarlı false
+NOTICE:  database "yt9_935_22" does not exist, skipping
+      [40P01] Process 1111 waits for ShareLock on transaction 507589; blocked by process 1112. ¦ Process 1112 waits for ShareLock on transaction 507588; blocked by process 1111. ¦ yer: while locking tuple (0,4) in relation "uretim" ← SQL statement "select nullif(btrim(coalesce(u.rezervasyon_siparis_id::text, '')), '')            from public.uretim u where u.id::text = new.uretim_id for update" ← PL/pgSQL function rez_fis_iptal_tetik() line 9 at SQL statement
+  R1K stk_fis_iptal önce: birinci RET 40P01 deadlock detected (2508 ms) · ikinci RET KR158 KR158: Bu üretimin geçerli teslimi var (fiş ÜRT-2612110 (2221 ms) · üretim 1 · fiş 1 · rez tük 3/iz 3/açık kes 1 · kaynak varyant 1 (hareket 2) · hedef hareket 0 · yarım 0
+    · karşı-olgu sonucu: 40P01 — gizli ters sıra gösterildi (fiş → üretim); tutarlı true
+■ R2a — stk_yaz {varyantAc + satirlar(ÜRT fişi)} × stk_renk_tasi (elle REST yükü; istemci göndermez)
+NOTICE:  database "yt9_935_23" does not exist, skipping
+  stk_yaz önce: birinci RET KR076 KR076: Seçilen varyantın rengi gönderilen renkle uyuşmu (9 ms) · ikinci TAMAM (18 ms) · üretim 1 · fiş 1 · rez tük 3/iz 3/açık kes 1 · kaynak varyant 0 (hareket 0) · hedef hareket 2 · yarım 0
+    ✓ R2a stk_yaz önce: kilitlenme yok, renk taşıma yarım değil, stk_yaz satırı yazılmadı
+NOTICE:  database "yt9_935_24" does not exist, skipping
+  renk taşıma önce: birinci TAMAM (1513 ms) · ikinci RET KR076 KR076: Seçilen varyantın rengi gönderilen renkle uyuşmu (7 ms) · üretim 1 · fiş 1 · rez tük 3/iz 3/açık kes 1 · kaynak varyant 0 (hareket 0) · hedef hareket 2 · yarım 0
+    ✓ R2a renk taşıma önce: kilitlenme yok, renk taşıma yarım değil, stk_yaz satırı yazılmadı
+■ R2b — stk_yaz {varyantAc: renk taşımanın kaynak varyantı} × stk_renk_tasi (istemcinin gerçek ürün kartı yükü)
+NOTICE:  database "yt9_935_25" does not exist, skipping
+      [40P01] Process 1133 waits for ShareLock on transaction 507609; blocked by process 1134. ¦ Process 1134 waits for ShareLock on transaction 507608; blocked by process 1133. ¦ yer: while locking tuple (0,4) in relation "degisiklik" ← SQL statement "update public.degisiklik ←                set sayaclar = jsonb_set(coalesce(sayaclar, '{}'::jsonb), string_to_array(TG_TABLE_NAME, ''),
+  stk_yaz önce: birinci RET 40P01 deadlock detected (2511 ms) · ikinci TAMAM (2212 ms) · üretim 1 · fiş 1 · rez tük 3/iz 3/açık kes 1 · kaynak varyant 0 (hareket 0) · hedef hareket 2 · yarım 0
+    ✗ RİSK R2b stk_yaz önce: kilitlenme yok, renk taşıma yarım değil
+NOTICE:  database "yt9_935_26" does not exist, skipping
+      [40P01] Process 1140 waits for ShareLock on transaction 507616; blocked by process 1141. ¦ Process 1141 waits for ShareLock on transaction 507615; blocked by process 1140. ¦ yer: while locking tuple (0,7) in relation "stk_varyant" ← SQL statement "delete from public.stk_varyant where id = v.id" ← PL/pgSQL function stk_renk_tasi(jsonb) line 44 at SQL statement
+  renk taşıma önce: birinci RET 40P01 deadlock detected (2513 ms) · ikinci TAMAM (2216 ms) · üretim 1 · fiş 1 · rez tük 3/iz 3/açık kes 1 · kaynak varyant 1 (hareket 2) · hedef hareket 0 · yarım 0
+    ✗ RİSK R2b renk taşıma önce: kilitlenme yok, renk taşıma yarım değil
+■ R3 — stk_renk_tasi × 208 yolları (aynı ÜRT fişi)
+NOTICE:  database "yt9_935_27" does not exist, skipping
+  fis_iptal_rez · renk önce: birinci TAMAM (1518 ms) · ikinci TAMAM (1229 ms) · üretim 1 · fiş 0 · rez tük 0/iz 0/açık kes 0 · kaynak varyant 0 (hareket 0) · hedef hareket 2 · yarım 0
+    ✓ R3 stk_renk_tasi × fis_iptal_rez · renk önce: kilitlenme yok, ikinci bekledi, renk taşıma işlendi, yarım kayıt yok
+NOTICE:  database "yt9_935_28" does not exist, skipping
+  fis_iptal_rez · karşı önce: birinci TAMAM (1522 ms) · ikinci TAMAM (1230 ms) · üretim 1 · fiş 0 · rez tük 0/iz 0/açık kes 0 · kaynak varyant 0 (hareket 0) · hedef hareket 2 · yarım 0
+    ✓ R3 stk_renk_tasi × fis_iptal_rez · karşı önce: kilitlenme yok, ikinci bekledi, renk taşıma işlendi, yarım kayıt yok
+NOTICE:  database "yt9_935_29" does not exist, skipping
+  fis_iptal · renk önce: birinci TAMAM (1514 ms) · ikinci TAMAM (1224 ms) · üretim 1 · fiş 0 · rez tük 0/iz 0/açık kes 0 · kaynak varyant 0 (hareket 0) · hedef hareket 2 · yarım 0
+    ✓ R3 stk_renk_tasi × fis_iptal · renk önce: kilitlenme yok, ikinci bekledi, renk taşıma işlendi, yarım kayıt yok
+NOTICE:  database "yt9_935_30" does not exist, skipping
+  fis_iptal · karşı önce: birinci TAMAM (1520 ms) · ikinci TAMAM (1227 ms) · üretim 1 · fiş 0 · rez tük 0/iz 0/açık kes 0 · kaynak varyant 0 (hareket 0) · hedef hareket 2 · yarım 0
+    ✓ R3 stk_renk_tasi × fis_iptal · karşı önce: kilitlenme yok, ikinci bekledi, renk taşıma işlendi, yarım kayıt yok
+NOTICE:  database "yt9_935_31" does not exist, skipping
+  plan · renk önce: birinci TAMAM (1517 ms) · ikinci RET KR158 KR158: Bu üretimin geçerli teslimi var (fiş ÜRT-2612110 (1229 ms) · üretim 1 · fiş 1 · rez tük 3/iz 3/açık kes 1 · kaynak varyant 0 (hareket 0) · hedef hareket 2 · yarım 0
+    ✓ R3 stk_renk_tasi × plan · renk önce: kilitlenme yok, ikinci bekledi, renk taşıma işlendi, yarım kayıt yok
+NOTICE:  database "yt9_935_32" does not exist, skipping
+  plan · karşı önce: birinci RET KR158 KR158: Bu üretimin geçerli teslimi var (fiş ÜRT-2612110 (1528 ms) · ikinci TAMAM (13 ms) · üretim 1 · fiş 1 · rez tük 3/iz 3/açık kes 1 · kaynak varyant 0 (hareket 0) · hedef hareket 2 · yarım 0
+    ✗ R3 stk_renk_tasi × plan · karşı önce: kilitlenme yok, ikinci bekledi, renk taşıma işlendi, yarım kayıt yok
+NOTICE:  database "yt9_935_33" does not exist, skipping
+  sil · renk önce: birinci TAMAM (1520 ms) · ikinci RET KR158 KR158: Bu üretimin geçerli teslimi var (fiş ÜRT-2612110 (1238 ms) · üretim 1 · fiş 1 · rez tük 3/iz 3/açık kes 1 · kaynak varyant 0 (hareket 0) · hedef hareket 2 · yarım 0
+    ✓ R3 stk_renk_tasi × sil · renk önce: kilitlenme yok, ikinci bekledi, renk taşıma işlendi, yarım kayıt yok
+NOTICE:  database "yt9_935_34" does not exist, skipping
+  sil · karşı önce: birinci RET KR158 KR158: Bu üretimin geçerli teslimi var (fiş ÜRT-2612110 (1525 ms) · ikinci TAMAM (1231 ms) · üretim 1 · fiş 1 · rez tük 3/iz 3/açık kes 1 · kaynak varyant 0 (hareket 0) · hedef hareket 2 · yarım 0
+    ✓ R3 stk_renk_tasi × sil · karşı önce: kilitlenme yok, ikinci bekledi, renk taşıma işlendi, yarım kayıt yok
+NOTICE:  database "yt9_935_35" does not exist, skipping
+  fis_bag_coz · renk önce: birinci TAMAM (1514 ms) · ikinci TAMAM (1229 ms) · üretim 1 · fiş 1 · rez yok · kaynak varyant 0 (hareket 0) · hedef hareket 2 · yarım 0
+    ✓ R3 stk_renk_tasi × fis_bag_coz · renk önce: kilitlenme yok, ikinci bekledi, renk taşıma işlendi, yarım kayıt yok
+NOTICE:  database "yt9_935_36" does not exist, skipping
+  fis_bag_coz · karşı önce: birinci TAMAM (1527 ms) · ikinci TAMAM (1234 ms) · üretim 1 · fiş 1 · rez yok · kaynak varyant 0 (hareket 0) · hedef hareket 2 · yarım 0
+    ✓ R3 stk_renk_tasi × fis_bag_coz · karşı önce: kilitlenme yok, ikinci bekledi, renk taşıma işlendi, yarım kayıt yok
+
+SONUÇ
+  zincir_9206: 13 geçti · 1 kaldı — R3 stk_renk_tasi × plan · karşı önce: kilitlenme yok, ikinci bekledi, renk taşıma işlendi, yarım kayıt yok · 2 RİSK (kilitlenme ölçüldü) — R2b stk_yaz önce: kilitlenme yok, renk taşıma yarım değil | R2b renk taşıma önce: kilitlenme yok, renk taşıma yarım değil
+  zincir_9208: 13 geçti · 1 kaldı — R3 stk_renk_tasi × plan · karşı önce: kilitlenme yok, ikinci bekledi, renk taşıma işlendi, yarım kayıt yok · 2 RİSK (kilitlenme ölçüldü) — R2b stk_yaz önce: kilitlenme yok, renk taşıma yarım değil | R2b renk taşıma önce: kilitlenme yok, renk taşıma yarım değil

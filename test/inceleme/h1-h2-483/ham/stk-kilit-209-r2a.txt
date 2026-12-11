@@ -1,0 +1,30 @@
+sunucu-209-stk-kilit-yaris · uyku 1.5 sn · gecikme 300 ms · tabanlar zincir_9206, zincir_9208
+
+══ TABAN zincir_9206 · fis_iptal eced3aba · stk_fis_iptal ab0a1c3e · stk_renk_tasi 2e037e68 · stk_yaz ee8c7569 · uretim_plan_geri_al fc6682ef · uretim_sil f4944ad2
+■ R2a — stk_yaz {varyantAc + satirlar(ÜRT fişi)} × stk_renk_tasi (elle REST yükü; istemci göndermez)
+NOTICE:  database "yt9_1412_1" does not exist, skipping
+      [40P01] Process 1432 waits for ShareLock on transaction 507745; blocked by process 1433. ¦ Process 1433 waits for ShareLock on transaction 507744; blocked by process 1432. ¦ yer: while locking tuple (0,2) in relation "stk_fis" ← SQL statement "select *        from public.stk_fis where id = fid for update" ← PL/pgSQL function stk_yaz(jsonb) line 40 at SQL statement
+  stk_yaz önce: birinci RET 40P01 deadlock detected (2513 ms) · ikinci TAMAM (2213 ms) · üretim 1 · fiş 1 · rez tük 3/iz 3/açık kes 1 · kaynak varyant 0 (hareket 0) · hedef hareket 2 · yarım 0
+    ✗ RİSK — beklenti tutmadı: R2a stk_yaz önce: kilitlenme yok, renk taşıma yarım değil, stk_yaz satırı yazılmadı
+NOTICE:  database "yt9_1412_2" does not exist, skipping
+      [40P01] Process 1439 waits for ShareLock on transaction 507752; blocked by process 1440. ¦ Process 1440 waits for ShareLock on transaction 507751; blocked by process 1439. ¦ yer: while locking tuple (0,4) in relation "degisiklik" ← SQL statement "update public.degisiklik ←                set sayaclar = jsonb_set(coalesce(sayaclar, '{}'::jsonb), string_to_array(TG_TABLE_NAME, ''),
+  renk taşıma önce: birinci RET 40P01 deadlock detected (2513 ms) · ikinci RET KR009 Hareket yalnız fiş kesilerek yazılır (stk_hareket zz-hr (2214 ms) · üretim 1 · fiş 1 · rez tük 3/iz 3/açık kes 1 · kaynak varyant 1 (hareket 2) · hedef hareket 0 · yarım 0
+    ✗ RİSK — beklenti tutmadı: R2a renk taşıma önce: kilitlenme yok, renk taşıma yarım değil, stk_yaz satırı yazılmadı
+■ R3 — stk_renk_tasi × 208 yolları (aynı ÜRT fişi)
+
+══ TABAN zincir_9208 · fis_iptal 2aa4db57 · stk_fis_iptal ab0a1c3e · stk_renk_tasi 2e037e68 · stk_yaz ee8c7569 · uretim_plan_geri_al ba347e5f · uretim_sil 28854064
+■ R2a — stk_yaz {varyantAc + satirlar(ÜRT fişi)} × stk_renk_tasi (elle REST yükü; istemci göndermez)
+NOTICE:  database "yt9_1412_3" does not exist, skipping
+      [40P01] Process 1448 waits for ShareLock on transaction 507759; blocked by process 1449. ¦ Process 1449 waits for ShareLock on transaction 507758; blocked by process 1448. ¦ yer: while locking tuple (0,2) in relation "stk_fis" ← SQL statement "select *        from public.stk_fis where id = fid for update" ← PL/pgSQL function stk_yaz(jsonb) line 40 at SQL statement
+  stk_yaz önce: birinci RET 40P01 deadlock detected (2512 ms) · ikinci TAMAM (2217 ms) · üretim 1 · fiş 1 · rez tük 3/iz 3/açık kes 1 · kaynak varyant 0 (hareket 0) · hedef hareket 2 · yarım 0
+    ✗ RİSK — beklenti tutmadı: R2a stk_yaz önce: kilitlenme yok, renk taşıma yarım değil, stk_yaz satırı yazılmadı
+NOTICE:  database "yt9_1412_4" does not exist, skipping
+      [40P01] Process 1456 waits for ShareLock on transaction 507766; blocked by process 1457. ¦ Process 1457 waits for ShareLock on transaction 507765; blocked by process 1456. ¦ yer: while locking tuple (0,4) in relation "degisiklik" ← SQL statement "update public.degisiklik ←                set sayaclar = jsonb_set(coalesce(sayaclar, '{}'::jsonb), string_to_array(TG_TABLE_NAME, ''),
+  renk taşıma önce: birinci RET 40P01 deadlock detected (2514 ms) · ikinci RET KR009 Hareket yalnız fiş kesilerek yazılır (stk_hareket zz-hr (2214 ms) · üretim 1 · fiş 1 · rez tük 3/iz 3/açık kes 1 · kaynak varyant 1 (hareket 2) · hedef hareket 0 · yarım 0
+    ✗ RİSK — beklenti tutmadı: R2a renk taşıma önce: kilitlenme yok, renk taşıma yarım değil, stk_yaz satırı yazılmadı
+■ R3 — stk_renk_tasi × 208 yolları (aynı ÜRT fişi)
+
+SONUÇ
+  zincir_9206: 0 geçti · 0 kaldı · 2 RİSK (kilitlenme ölçüldü) — R2a stk_yaz önce: kilitlenme yok, renk taşıma yarım değil, stk_yaz satırı yazılmadı | R2a renk taşıma önce: kilitlenme yok, renk taşıma yarım değil, stk_yaz satırı yazılmadı
+  zincir_9208: 0 geçti · 0 kaldı · 2 RİSK (kilitlenme ölçüldü) — R2a stk_yaz önce: kilitlenme yok, renk taşıma yarım değil, stk_yaz satırı yazılmadı | R2a renk taşıma önce: kilitlenme yok, renk taşıma yarım değil, stk_yaz satırı yazılmadı
+  (yalnız bölümler: R2a)

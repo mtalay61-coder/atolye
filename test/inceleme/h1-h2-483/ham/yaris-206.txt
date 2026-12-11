@@ -1,0 +1,35 @@
+Kaynak zincir_3234_ic2 · başlangıç: 3 m / tük 0
+── (1) SIRALI
+oturum X başladı 21:14:57.342
+oturum X hesap satırları srez-mxi1s2d4-l6w3
+oturum X hesap bitti (kilit alındı) 21:14:57.347
+oturum X bitti 21:14:57.348
+oturum Y başladı 21:14:57.386
+oturum Y hesap satırları srez-mxi1s2d4-l6w3
+oturum Y hesap bitti (kilit alındı) 21:14:57.391
+oturum Y bitti 21:14:57.391
+(1) SONUÇ rezervasyon 3 m / tük 3
+(1) iz YARIS-X 2.5 (0→2.5) · YARIS-Y 0.5 (2.5→3)
+── (2) YARIŞ (206, kilitli)
+oturum X başladı 21:14:57.643
+oturum X hesap satırları srez-mxi1s2d4-l6w3
+oturum X hesap bitti (kilit alındı) 21:14:57.648
+oturum Y başladı 21:14:58.646
+oturum X bitti 21:15:01.655
+oturum Y hesap satırları srez-mxi1s2d4-l6w3
+oturum Y hesap bitti (kilit alındı) 21:15:01.660
+oturum Y bitti 21:15:01.660
+(2) SONUÇ rezervasyon 3 m / tük 3
+(2) iz YARIS-X 2.5 (0→2.5) · YARIS-Y 0.5 (2.5→3)
+── (3) KARŞI-OLGU (kilitsiz kopya)
+kilitsiz kopyada kalan for update: 0
+oturum X başladı 21:15:01.994
+oturum X hesap satırları srez-mxi1s2d4-l6w3
+oturum X hesap bitti (kilit alındı) 21:15:01.998
+oturum Y başladı 21:15:03.000
+oturum X bitti 21:15:06.004
+oturum Y hesap satırları srez-mxi1s2d4-l6w3
+oturum Y hesap bitti (kilit alındı) 21:15:06.007
+oturum Y bitti 21:15:06.009
+(3) SONUÇ rezervasyon 3 m / tük 0.5
+(3) iz YARIS-X 2.5 (0→2.5) · YARIS-Y 0.5 (0→0.5)

@@ -1,0 +1,72 @@
+sunucu-210-koruma · T178 rzc_178 (178 canlı, tamamla b8dd4c4d) · T210 rzc_210 (210)
+
+■ K1 [178 (karşılaştırma)] — geçiş: önceki fişte 178 izi (kısmi), sonraki fişin geç tamamlaması başka rezervasyon için
+  ✓ B deri 2: hazırlık — A ve B kesildi, A'nın isteği REZ 0→3 (iz yalnız A'da, B'de iz yok): [true,true,null,3,"A:REZ:kes:3"]
+  ✓ B'nin isteğiyle REZ2 0→2 (rezFisler [A]): UYGULANIR (zatenUygulandi DEĞİL), REZ değişmez: [null,false,2,3]
+  ✓ iz: REZ2'nin 2'si B'de (A'nın derisi REZ'de dolu — iki kez sayılmadı): "A:REZ:kes:3,B:REZ2:kes:2"
+  ✓ aynı çağrı yeniden (yanıt kaybı): zatenUygulandi, değerler aynı: [null,true,2,3]
+  ✓ karışık yeniden deneme [REZ, REZ2]: ikisi de kapsanmış → zatenUygulandi, çift tüketim yok: [null,true,3,2]
+  ✓ B iptal: REZ2 2 → 0, REZ 3 kalır (A'nın etkisi): [null,3,0]
+  ✓ A iptal: REZ 3 → 0 (178'de yazılmış iz, tersine çevrildi): [null,0,0]
+  ✓ B deri 0: hazırlık — A ve B kesildi, A'nın isteği REZ 0→3 (iz yalnız A'da, B'de iz yok): [true,true,null,3,"A:REZ:kes:3"]
+  ✓ B'de deri yok, A'nın derisi REZ'de dolu: REZ2 için kapasite yok → KR148, hiçbir şey yazılmadı (sessiz atlama yok): ["KR148",false,0,3,"A:REZ:kes:3"]
+
+■ K1 [210 sonradan kuruldu] — geçiş: önceki fişte 178 izi (kısmi), sonraki fişin geç tamamlaması başka rezervasyon için
+  ✓ B deri 2: hazırlık — A ve B kesildi, A'nın isteği REZ 0→3 (iz yalnız A'da, B'de iz yok): [true,true,null,3,"A:REZ:kes:3"]
+    · 210 kuruldu: uygula 210
+  ✓ B'nin isteğiyle REZ2 0→2 (rezFisler [A]): UYGULANIR (zatenUygulandi DEĞİL), REZ değişmez: [null,false,2,3]
+  ✓ iz: REZ2'nin 2'si B'de (A'nın derisi REZ'de dolu — iki kez sayılmadı): "A:REZ:kes:3,B:REZ:kes:0,B:REZ2:kes:2"
+  ✓ aynı çağrı yeniden (yanıt kaybı): zatenUygulandi, değerler aynı: [null,true,2,3]
+  ✓ karışık yeniden deneme [REZ, REZ2]: ikisi de kapsanmış → zatenUygulandi, çift tüketim yok: [null,true,3,2]
+  ✓ B iptal: REZ2 2 → 0, REZ 3 kalır (A'nın etkisi): [null,3,0]
+  ✓ A iptal: REZ 3 → 0 (178'de yazılmış iz, tersine çevrildi): [null,0,0]
+  ✓ B deri 0: hazırlık — A ve B kesildi, A'nın isteği REZ 0→3 (iz yalnız A'da, B'de iz yok): [true,true,null,3,"A:REZ:kes:3"]
+    · 210 kuruldu: uygula 210
+  ✓ 210: REZ2 sunucunun satırı → istemci farkı yok sayıldı, sunucu kalan kapasiteyi 0 hesapladı: REZ2 0 (fazla tüketim yok), yanıtta REZ2 0: [null,false,0,3,0,"A:REZ:kes:3"]
+
+■ K2 [210] — çok fiş, iki rezervasyon, geç tamamlamalar (doğru / bayat / fazla yük)
+  ✓ A kesildi: sunucu REZ 3 / REZ2 0 (düş = min(5, 3), FIFO): [true,3,0]
+  ✓ B kesildi: REZ2 2 (K = 2, çıkış 2): [true,3,2]
+  ✓ iz her satıra, fiş başına (fark 0 dahil): "A:REZ:kes:3,A:REZ2:kes:0,B:REZ:kes:0,B:REZ2:kes:2"
+  ✓ geç tamamlamalar (doğru yük): ikisi de zatenUygulandi, değerler aynı: [null,true,null,true,3,2]
+  ✓ fazla / bayat yük (REZ 3→5, REZ2 2→4): kapsanmış satırlar → zatenUygulandi, değer değişmez: [null,true,3,2]
+  ✓ üçüncü fiş C (deri 1, rezervasyonlar dolu) fis_kes_rez ile istemci farkı REZ 3→4: sunucu düş 0, REZ 3 kalır: [null,3,2]
+  ✓ toplam tüketim ≤ fişlerin rezervasyonlu derisi (3 + 2) — aynı deri iki kez sayılmadı: true
+  ✓ A iptal: REZ 3 → 0, REZ2 2 kalır (fiş başına iz): [null,0,2]
+
+■ K3 [178] — fis_kes_rez aynı istek iki kez (yanıt kaybı)
+  ✓ ilk çağrı fiş + REZ 3; ikinci çağrı zatenVar + rezZatenUygulandi, REZ 3 (6 değil), tek fiş: [null,true,true,3,"1"]
+
+■ K3 [210] — fis_kes_rez aynı istek iki kez (yanıt kaybı)
+  ✓ ilk çağrı fiş + REZ 3; ikinci çağrı zatenVar + rezZatenUygulandi, REZ 3 (6 değil), tek fiş: [null,true,true,3,"1"]
+
+■ K4 [210 → geri al] — geri alınmış gövdelerde DOLU KAPASİTE + satır başına kural
+  ✓ 210 kuruluyken A: REZ 3 (sunucu): [true,3]
+    · 210 geri alındı: uygula 178 canlı, sunucu tetikleyicisi 0
+  ✓ geri almadan sonra C, D kesildi (deri 1 + 1): sunucu hesabı YOK, iz yok: [true,true,"A:REZ:kes:3,A:REZ2:kes:0"]
+  ✓ C'nin isteği REZ3 0→1: uygulanır (iz C:REZ3:1): [null,1]
+  ✓ SATIR BAŞINA: D'nin isteği REZ4 0→1 (rezFisler [C], C'de başka rezervasyonun izi var) → UYGULANIR, zatenUygulandi değil: [null,false,1]
+  ✓ yeniden deneme: zatenUygulandi, REZ4 1 kalır: [null,true,1]
+  ✓ DOLU KAPASİTE: F'de deri yok, E'nin derisi REZ3'te dolu → REZ4 için KR148, hiçbir şey yazılmadı: ["KR148",false,2,1]
+  ✓ geri almadan önce sunucunun yazdığı A izi 178 tetikleyicisiyle de çevrilir: REZ 3 → 0: [null,0]
+
+■ K5 [178 (karşılaştırma)] — geçiş: önceki fişte kalan payı olan 178 izi
+  ✓ hazırlık: C (deri 4) kesildi, C'nin isteği REZ 0→3 (C'de 1 m boşta): [true,null,3,"C:REZ:kes:3"]
+  ✓ D'nin isteğiyle REZ2 0→1 (rezFisler [C]): C'nin boştaki 1 m'si REZ2'ye — UYGULANIR (sessizce kaybolmaz), REZ 3 kalır: [true,null,false,1,3]
+  ✓ iz: "C:REZ:kes:3,C:REZ2:kes:1"
+  ✓ yeniden deneme: zatenUygulandi, REZ2 1 (2 değil): [null,true,1]
+  ✓ C iptal: C'nin bütün izleri çevrilir → REZ 0, REZ2 0: [null,0,0]
+
+■ K5 [210 sonradan kuruldu] — geçiş: önceki fişte kalan payı olan 178 izi
+  ✓ hazırlık: C (deri 4) kesildi, C'nin isteği REZ 0→3 (C'de 1 m boşta): [true,null,3,"C:REZ:kes:3"]
+    · 210 kuruldu: uygula 210
+  ✓ D'nin isteğiyle REZ2 0→1 (rezFisler [C]): C'nin boştaki 1 m'si REZ2'ye — UYGULANIR (sessizce kaybolmaz), REZ 3 kalır: [true,null,false,1,3]
+  ✓ iz: "C:REZ:kes:3,C:REZ:kes:0,C:REZ2:kes:1"
+  ✓ yeniden deneme: zatenUygulandi, REZ2 1 (2 değil): [null,true,1]
+  ✓ C iptal: C'nin bütün izleri çevrilir → REZ 0, REZ2 0: [null,0,0]
+
+■ K5b [210 sonradan kuruldu] — kısmi izli önceki fişte iade → KR163
+  ✓ hazırlık: C (deri 4, iade 1) kesildi, C'nin isteği REZ 0→2: [null,null,2]
+  ✓ D'nin geç tamamlaması: KR163, rezervasyon / iz değişmedi, C sunucu işaretine yazılmadı: [true,"KR163",true,"0"]
+
+SONUÇ: 47 geçti, 0 kaldı

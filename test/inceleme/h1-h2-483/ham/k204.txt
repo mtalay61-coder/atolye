@@ -1,0 +1,5 @@
+204 KURULMAYACAK sınaması (den467 kopyası, 10 Aralık)
+önce md5 rez_tuketim_uygula: 4b1d80621b5982f4f9a4f5df90013271
+psql -v ON_ERROR_STOP=1 -f 204-rez-iade-mahsup-uygula.sql →
+ERROR:  204 KURULMAYACAK (10 Aralık kararı): yerine 205-rez-iade-mahsup-uygula.sql — hiçbir şey değiştirilmedi.
+sonra md5 rez_tuketim_uygula: 4b1d80621b5982f4f9a4f5df90013271 (değişmedi)

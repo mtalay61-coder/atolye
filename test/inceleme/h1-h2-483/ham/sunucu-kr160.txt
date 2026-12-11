@@ -1,0 +1,45 @@
+== D1 sonra=2 (eski istemci hesabı: iade rezervasyona) → KR160 bekleniyor
+BEGIN
+acik
+DELETE 1
+UPDATE 1
+psql:<YEREL-YOL> ERROR:  KR160: Rezervasyon tüketimi iade kuralıyla uyuşmuyor (ürün zc-deri): çıkış 4.000000, iade 1.000000, rezervasyon kalanı 3.000000 → beklenen net 3.000000, gönderilen 2.000000. İade önce rezervasyonu aşan tüketime mahsup edilir; uygulamayı yenileyin (1.744.483+). Hiçbir kayıt değişmedi
+CONTEXT:  PL/pgSQL function rez_tuketim_uygula(text[],jsonb,text) line 111 at RAISE
+ROLLBACK
+== D2 sonra=3 (yeni istemci: iade rezsize mahsup) → kabul, tüketilen 3
+BEGIN
+acik
+DELETE 1
+UPDATE 1
+t
+tuketilen=3
+ROLLBACK
+== D3 sonra=4 (rezervasyon miktarını aşan) → sınır / KR160 reddi bekleniyor
+BEGIN
+acik
+DELETE 1
+UPDATE 1
+psql:<YEREL-YOL> ERROR:  KR160: Rezervasyon tüketimi iade kuralıyla uyuşmuyor (ürün zc-deri): çıkış 4.000000, iade 1.000000, rezervasyon kalanı 3.000000 → beklenen net 3.000000, gönderilen 4.000000. İade önce rezervasyonu aşan tüketime mahsup edilir; uygulamayı yenileyin (1.744.483+). Hiçbir kayıt değişmedi
+CONTEXT:  PL/pgSQL function rez_tuketim_uygula(text[],jsonb,text) line 111 at RAISE
+ROLLBACK
+== D4 bayat istemci (once 0, sunucuda 0,5) sonra=2 → KR160 denetimi atlanır (bugünkü sınır kuralı)
+BEGIN
+acik
+DELETE 1
+UPDATE 1
+t
+tuketilen=2.5
+ROLLBACK
+== D5 siparişin bu ürün için ALIŞ rezervasyonu var, sonra=2 → KR160 denetimi atlanır
+BEGIN
+acik
+DELETE 1
+UPDATE 1
+INSERT 0 1
+alış kalemi eklendi kl-alis-t
+INSERT 0 1
+t
+ROLLBACK
+== D6 son durum değişmedi
+tuketilen=3
+1 iz satırı

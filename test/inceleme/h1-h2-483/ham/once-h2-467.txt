@@ -1,0 +1,218 @@
+zincir-dort-bolum · istemci 1.744.467 · şablon den467 · R 18 · teslim kapısı açık değil (TESLIM_KAPISI=1: yalnız fiş defteri yolu)
+
+══ H2A tam teslim 6 · elle 4 m · artan 1 (fiziksel iade) ══
+  planla 40:6: 2 beden kutusu dolduruldu (6/0), Onayla
+  İşi Ver 6, elle 4 m: beden kutuları önce [40=6/6] → girilen "hepsi" · verilen kutusu önerisi  → 4 · İşi Ver tıklandı
+  teslim: SAĞLAM {"40":6} · artan kutusu önerilen "1" → yazılan "1" · Teslim Al tıklandı · ileti ÜRT-261210001 · 10001 tüm prosesler tamamlandı — mamul stoğa eklendi — artan stoğa döndü: ZC Deri 1 metre — rezervasyon kapandı: 10001 — ⚠ rezervasyon dışı tüketim: ZC Deri 1 metre. Başka siparişlerin rezervesi etkilenmi
+  ▸ [H2A · tam teslim + iade 1] SİPARİŞ 16/plan 6/karş 0 (Bekliyor) │ EMİR 1×6 tamam 6 ustada 0 kalan 0 │ REZ 3 tük 2 kalanİht 1 │ DERİ fiz 17 ayr 1 serb 16 · MAMUL fiz 6 [40:6 41:0] ayr 0 serb 6 │ HAREKET tük -3 giriş 6 sevk 0 fişsiz 0 eksi 0 kırpma 0 │ CARİ işçilik 30 (1 satır) müşteri 0 (borç 0/alacak 0) fişsiz 0 │ KASA 0 (0 satır) fişsiz 0 │ ÇİFT istek 0 stok 0 cari 0 kasa 0 │ 175 0 sınıf · gece temiz │ İSTEMCİ deri 17 mamul 6 (ekran durumu)
+      kalemler: kl-inc-40:6/0→10001 kalem-mxhu0zmk-i0kg:4/0 kl-inc-41:6/0 · fişler: ÜRT-261210001(Üretim,30)
+      ✗ 22/26 — ✗ beklenen rez_tuk: görülen 2 · beklenen 3 ‖ ✗ beklenen kalanIht: görülen 1 · beklenen 0 ‖ ✗ beklenen deri_ayr: görülen 1 · beklenen 0 ‖ ✗ beklenen deriSerbest: görülen 16 · beklenen 17
+      — denetlenmedi: iç: rezervasyonun tüketileni = emrin hammadde tüketimi (hayalet ayrılmış yok) = 2 (beklenmez: elle 4 m > rezervasyon 3 m: fazlası rezervasyonsuz (beklenen rez_tuk ayrı denetlenir))
+      not: deri hareketleri [{"m":-4,"iptal":false,"ad":"10001-Üretim"},{"m":1,"iptal":false,"ad":"10001-Üretim-İade"}]
+      not: iz [{"fis_id":"ÜRT-261210001","yon":"kes","artis":2,"once":0,"sonra":2}]
+      ✓ sahipsiz / çift kayıt yok: {"atama_emirsiz":0,"rez_emirsiz":0,"kalem_bagsiz":0,"rez_cift":0}
+
+══ H2B kısmi teslim 2 (artan 1) → kalan 4 ══
+  planla 40:6: 2 beden kutusu dolduruldu (6/0), Onayla
+  İşi Ver 6, elle 4 m: beden kutuları önce [40=6/6] → girilen "hepsi" · verilen kutusu önerisi  → 4 · İşi Ver tıklandı
+  teslim 2: SAĞLAM {"40":2} · artan kutusu önerilen "1" → yazılan "1" · Teslim Al tıklandı · ileti ÜRT-261210001 · 6 adetlik atama teslim alındı (ZC Deri -4 metre [elle verilen 4]) — bu kısım mamul stoğa eklendi — 4 çift ustada kaldı; aynı ustada açık iş olarak duruyor, sonra teslim alınabilir. — artan stoğa döndü: ZC
+  ▸ [H2B · kısmi 2 + iade 1] SİPARİŞ 16/plan 6/karş 0 (Bekliyor) │ EMİR 1×6 tamam 2 ustada 4 kalan 4 │ REZ 3 tük 2 kalanİht 1 │ DERİ fiz 17 ayr 1 serb 16 · MAMUL fiz 2 [40:2 41:0] ayr 0 serb 2 │ HAREKET tük -3 giriş 2 sevk 0 fişsiz 0 eksi 0 kırpma 0 │ CARİ işçilik 10 (1 satır) müşteri 0 (borç 0/alacak 0) fişsiz 0 │ KASA 0 (0 satır) fişsiz 0 │ ÇİFT istek 0 stok 0 cari 0 kasa 0 │ 175 0 sınıf · gece temiz │ İSTEMCİ deri 17 mamul 2 (ekran durumu)
+      kalemler: kl-inc-40:6/0→10001 kalem-mxhu22zm-khgt:4/0 kl-inc-41:6/0 · fişler: ÜRT-261210001(Üretim,10)
+      ✗ 21/25 — ✗ beklenen rez_tuk: görülen 2 · beklenen 3 ‖ ✗ beklenen kalanIht: görülen 1 · beklenen 0 ‖ ✗ beklenen deri_ayr: görülen 1 · beklenen 0 ‖ ✗ beklenen deriSerbest: görülen 16 · beklenen 17
+      — denetlenmedi: iç: rezervasyonun tüketileni = emrin hammadde tüketimi (hayalet ayrılmış yok) = 2 (beklenmez: elle 4 m > rezervasyon 3 m: fazlası rezervasyonsuz (beklenen rez_tuk ayrı denetlenir))
+      not: iz [{"fis_id":"ÜRT-261210001","yon":"kes","artis":2,"once":0,"sonra":2}]
+  kalan 4: SAĞLAM {"40":4} · artan kutusu önerilen "" → yazılan "" · Teslim Al tıklandı · ileti ÜRT-261210002 · 10001 tüm prosesler tamamlandı — mamul stoğa eklendi
+  ▸ [H2B · kalan 4 (deri düşmez)] SİPARİŞ 16/plan 6/karş 0 (Bekliyor) │ EMİR 1×6 tamam 6 ustada 0 kalan 0 │ REZ 3 tük 2 kalanİht 1 │ DERİ fiz 17 ayr 1 serb 16 · MAMUL fiz 6 [40:6 41:0] ayr 0 serb 6 │ HAREKET tük -3 giriş 6 sevk 0 fişsiz 0 eksi 0 kırpma 0 │ CARİ işçilik 30 (2 satır) müşteri 0 (borç 0/alacak 0) fişsiz 0 │ KASA 0 (0 satır) fişsiz 0 │ ÇİFT istek 0 stok 0 cari 0 kasa 0 │ 175 0 sınıf · gece temiz │ İSTEMCİ deri 17 mamul 6 (ekran durumu)
+      kalemler: kl-inc-40:6/0→10001 kalem-mxhu22zm-khgt:4/0 kl-inc-41:6/0 · fişler: ÜRT-261210001(Üretim,10) ÜRT-261210002(Üretim,20)
+      ✗ 21/25 — ✗ beklenen rez_tuk: görülen 2 · beklenen 3 ‖ ✗ beklenen kalanIht: görülen 1 · beklenen 0 ‖ ✗ beklenen deri_ayr: görülen 1 · beklenen 0 ‖ ✗ beklenen deriSerbest: görülen 16 · beklenen 17
+      — denetlenmedi: iç: rezervasyonun tüketileni = emrin hammadde tüketimi (hayalet ayrılmış yok) = 2 (beklenmez: elle 4 m > rezervasyon 3 m: fazlası rezervasyonsuz (beklenen rez_tuk ayrı denetlenir))
+      not: deri hareketleri [{"m":-4,"iptal":false,"ad":"10001-Üretim"},{"m":1,"iptal":false,"ad":"10001-Üretim-İade"}]
+      ✓ sahipsiz / çift kayıt yok: {"atama_emirsiz":0,"rez_emirsiz":0,"kalem_bagsiz":0,"rez_cift":0}
+
+══ H2C kısmi teslim 2 · artan boşaltıldı (fiziksel iade yok) ══
+  planla 40:6: 2 beden kutusu dolduruldu (6/0), Onayla
+  İşi Ver 6, elle 4 m: beden kutuları önce [40=6/6] → girilen "hepsi" · verilen kutusu önerisi  → 4 · İşi Ver tıklandı
+  teslim 2: SAĞLAM {"40":2} · artan kutusu önerilen "1" → yazılan "" · Teslim Al tıklandı · ileti ÜRT-261210001 · 6 adetlik atama teslim alındı (ZC Deri -4 metre [elle verilen 4]) — bu kısım mamul stoğa eklendi — 4 çift ustada kaldı; aynı ustada açık iş olarak duruyor, sonra teslim alınabilir. — rezervasyon kapandı:
+  ▸ [H2C · kısmi 2, iade yok] SİPARİŞ 16/plan 6/karş 0 (Bekliyor) │ EMİR 1×6 tamam 2 ustada 4 kalan 4 │ REZ 3 tük 3 kalanİht 0 │ DERİ fiz 16 ayr 0 serb 16 · MAMUL fiz 2 [40:2 41:0] ayr 0 serb 2 │ HAREKET tük -4 giriş 2 sevk 0 fişsiz 0 eksi 0 kırpma 0 │ CARİ işçilik 10 (1 satır) müşteri 0 (borç 0/alacak 0) fişsiz 0 │ KASA 0 (0 satır) fişsiz 0 │ ÇİFT istek 0 stok 0 cari 0 kasa 0 │ 175 0 sınıf · gece temiz │ İSTEMCİ deri 16 mamul 2 (ekran durumu)
+      kalemler: kl-inc-40:6/0→10001 kalem-mxhu3ksm-g3ge:4/0 kl-inc-41:6/0 · fişler: ÜRT-261210001(Üretim,10)
+      ✓ 25/25
+      — denetlenmedi: iç: rezervasyonun tüketileni = emrin hammadde tüketimi (hayalet ayrılmış yok) = 3 (beklenmez: elle 4 m > rezervasyon 3 m: fazlası rezervasyonsuz (beklenen rez_tuk ayrı denetlenir))
+      not: deri hareketleri [{"m":-4,"iptal":false,"ad":"10001-Üretim"}]
+      ✓ sahipsiz / çift kayıt yok: {"atama_emirsiz":0,"rez_emirsiz":0,"kalem_bagsiz":0,"rez_cift":0}
+
+══ H2D tam teslim (artan 1) → teslim geri al → yeniden teslim ══
+  planla 40:6: 2 beden kutusu dolduruldu (6/0), Onayla
+  İşi Ver 6, elle 4 m: beden kutuları önce [40=6/6] → girilen "hepsi" · verilen kutusu önerisi  → 4 · İşi Ver tıklandı
+  teslim: SAĞLAM {"40":6} · artan kutusu önerilen "1" → yazılan "1" · Teslim Al tıklandı · ileti ÜRT-261210001 · 10001 tüm prosesler tamamlandı — mamul stoğa eklendi — artan stoğa döndü: ZC Deri 1 metre — rezervasyon kapandı: 10001 — ⚠ rezervasyon dışı tüketim: ZC Deri 1 metre. Başka siparişlerin
+  ▸ [H2D · 1) teslim + iade 1] SİPARİŞ 16/plan 6/karş 0 (Bekliyor) │ EMİR 1×6 tamam 6 ustada 0 kalan 0 │ REZ 3 tük 2 kalanİht 1 │ DERİ fiz 17 ayr 1 serb 16 · MAMUL fiz 6 [40:6 41:0] ayr 0 serb 6 │ HAREKET tük -3 giriş 6 sevk 0 fişsiz 0 eksi 0 kırpma 0 │ CARİ işçilik 30 (1 satır) müşteri 0 (borç 0/alacak 0) fişsiz 0 │ KASA 0 (0 satır) fişsiz 0 │ ÇİFT istek 0 stok 0 cari 0 kasa 0 │ 175 0 sınıf · gece temiz │ İSTEMCİ deri 17 mamul 6 (ekran durumu)
+      kalemler: kl-inc-40:6/0→10001 kalem-mxhu4mjs-6ehn:4/0 kl-inc-41:6/0 · fişler: ÜRT-261210001(Üretim,30)
+      ✗ 20/24 — ✗ beklenen rez_tuk: görülen 2 · beklenen 3 ‖ ✗ beklenen kalanIht: görülen 1 · beklenen 0 ‖ ✗ beklenen deri_ayr: görülen 1 · beklenen 0 ‖ ✗ beklenen deriSerbest: görülen 16 · beklenen 17
+      — denetlenmedi: iç: rezervasyonun tüketileni = emrin hammadde tüketimi (hayalet ayrılmış yok) = 2 (beklenmez: elle 4 m > rezervasyon 3 m: fazlası rezervasyonsuz (beklenen rez_tuk ayrı denetlenir))
+      not: iz [{"fis_id":"ÜRT-261210001","yon":"kes","artis":2,"once":0,"sonra":2}]
+  geri al: atama atama-mxhu504g-qmje · onay "Teslimi geri almak istediğinize emin misiniz? Proses: Üretim · ZC Usta · 6 adet Bu teslimin üretim fişi iptal edilir: düşülen hammadde stoğa döner, işçilik cariden düşer. İptal edilen fiş kayıtta kalır. Teslim geri alınır. Üretimi silmek için kalan tüm teslimlerin geri alınması ve açık işlerin iptal" · Evet 1 · ileti "Üretim" için 6 adetlik teslim alma işlemi geri alındı — hammadde ve işçilik geri alındı · rezervasyon payları serbest bırakıldı
+  ▸ [H2D · 2) teslim geri alındı → iş verildi hâli] SİPARİŞ 16/plan 6/karş 0 (Bekliyor) │ EMİR 1×6 tamam 0 ustada 6 kalan 6 │ REZ 3 tük 0 kalanİht 3 │ DERİ fiz 20 ayr 3 serb 17 · MAMUL fiz 0 [40:0 41:0] ayr 0 serb 0 │ HAREKET tük 0 giriş 0 sevk 0 fişsiz 0 eksi 0 kırpma 0 │ CARİ işçilik 0 (0 satır) müşteri 0 (borç 0/alacak 0) fişsiz 0 │ KASA 0 (0 satır) fişsiz 0 │ ÇİFT istek 0 stok 0 cari 0 kasa 0 │ 175 0 sınıf · gece temiz │ İSTEMCİ deri 20 mamul 0 (ekran durumu)
+      kalemler: kl-inc-40:6/0→10001 kalem-mxhu4mjs-6ehn:4/0 kl-inc-41:6/0 · fişler: ÜRT-261210001(Üretim,30,iptal)
+      ✓ 26/26
+      not: iz [{"fis_id":"ÜRT-261210001","yon":"kes","artis":2,"once":0,"sonra":2},{"fis_id":"ÜRT-261210001","yon":"iptal","artis":-2,"once":2,"sonra":0}]
+      not: deri hareketleri [{"m":-4,"iptal":true,"ad":"10001-Üretim"},{"m":1,"iptal":true,"ad":"10001-Üretim-İade"}]
+  yeniden teslim: SAĞLAM {"40":6} · artan kutusu önerilen "1" → yazılan "1" · Teslim Al tıklandı · ileti ÜRT-261210002 · 10001 tüm prosesler tamamlandı — mamul stoğa eklendi — artan stoğa döndü: ZC Deri 1 metre — rezervasyon kapandı: 10001 — ⚠ rezervasyon dışı tüketim: ZC Deri 1 metre. Başka siparişlerin rezervesi etkilenmi
+  ▸ [H2D · 3) yeniden teslim + iade 1] SİPARİŞ 16/plan 6/karş 0 (Bekliyor) │ EMİR 1×6 tamam 6 ustada 0 kalan 0 │ REZ 3 tük 2 kalanİht 1 │ DERİ fiz 17 ayr 1 serb 16 · MAMUL fiz 6 [40:6 41:0] ayr 0 serb 6 │ HAREKET tük -3 giriş 6 sevk 0 fişsiz 0 eksi 0 kırpma 0 │ CARİ işçilik 30 (1 satır) müşteri 0 (borç 0/alacak 0) fişsiz 0 │ KASA 0 (0 satır) fişsiz 0 │ ÇİFT istek 0 stok 0 cari 0 kasa 0 │ 175 0 sınıf · gece temiz │ İSTEMCİ deri 17 mamul 6 (ekran durumu)
+      kalemler: kl-inc-40:6/0→10001 kalem-mxhu4mjs-6ehn:4/0 kl-inc-41:6/0 · fişler: ÜRT-261210001(Üretim,30,iptal) ÜRT-261210002(Üretim,30)
+      ✗ 20/24 — ✗ beklenen rez_tuk: görülen 2 · beklenen 3 ‖ ✗ beklenen kalanIht: görülen 1 · beklenen 0 ‖ ✗ beklenen deri_ayr: görülen 1 · beklenen 0 ‖ ✗ beklenen deriSerbest: görülen 16 · beklenen 17
+      — denetlenmedi: iç: rezervasyonun tüketileni = emrin hammadde tüketimi (hayalet ayrılmış yok) = 2 (beklenmez: elle 4 m > rezervasyon 3 m: fazlası rezervasyonsuz (beklenen rez_tuk ayrı denetlenir))
+      not: iz [{"fis_id":"ÜRT-261210001","yon":"kes","artis":2,"once":0,"sonra":2},{"fis_id":"ÜRT-261210001","yon":"iptal","artis":-2,"once":2,"sonra":0},{"fis_id":"ÜRT-261210002","yon":"kes","artis":2,"once":0,"sonra":2}]
+      ✓ sahipsiz / çift kayıt yok: {"atama_emirsiz":0,"rez_emirsiz":0,"kalem_bagsiz":0,"rez_cift":0}
+
+══ H2E teslim (artan 1) · fiş yanıtı kaybolur → yeniden deneme ══
+  planla 40:6: 2 beden kutusu dolduruldu (6/0), Onayla
+  İşi Ver 6, elle 4 m: beden kutuları önce [40=6/6] → girilen "hepsi" · verilen kutusu önerisi  → 4 · İşi Ver tıklandı
+  teslim: SAĞLAM {"40":6} · artan kutusu önerilen "1" → yazılan "1" · Teslim Al tıklandı · ileti ÜRT-261210001 · 10001 tüm prosesler tamamlandı — mamul stoğa eklendi — artan stoğa döndü: ZC Deri 1 metre — rezervasyon kapandı: 10001 — ⚠ rezervasyon dışı tüketim: ZC Deri 1 metre. Başka siparişlerin rezervesi etkilenmi
+  ağ izi: [YANIT KAYBI] fis_kes Üretim sunucuda 200 {"rez":[{"id":"srez-mxhu6q2o-dxoj","renk":"Siyah","beden":"Standart","birim":"metre","suru | fis_kes Üretim → 200 {"rez":[{"id":"srez-mxhu6q2o-dxoj","renk":"Siyah","beden":"Standart","birim":"metre","surum":1,"tarih":"2026-12-10T17:34
+  ▸ [H2E · yanıt kaybı sonrası] SİPARİŞ 16/plan 6/karş 0 (Bekliyor) │ EMİR 1×6 tamam 6 ustada 0 kalan 0 │ REZ 3 tük 2 kalanİht 1 │ DERİ fiz 17 ayr 1 serb 16 · MAMUL fiz 6 [40:6 41:0] ayr 0 serb 6 │ HAREKET tük -3 giriş 6 sevk 0 fişsiz 0 eksi 0 kırpma 0 │ CARİ işçilik 30 (1 satır) müşteri 0 (borç 0/alacak 0) fişsiz 0 │ KASA 0 (0 satır) fişsiz 0 │ ÇİFT istek 0 stok 0 cari 0 kasa 0 │ 175 0 sınıf · gece temiz │ İSTEMCİ deri 17 mamul 6 (ekran durumu)
+      kalemler: kl-inc-40:6/0→10001 kalem-mxhu6q2o-oudx:4/0 kl-inc-41:6/0 · fişler: ÜRT-261210001(Üretim,30)
+      ✗ 20/24 — ✗ beklenen rez_tuk: görülen 2 · beklenen 3 ‖ ✗ beklenen kalanIht: görülen 1 · beklenen 0 ‖ ✗ beklenen deri_ayr: görülen 1 · beklenen 0 ‖ ✗ beklenen deriSerbest: görülen 16 · beklenen 17
+      — denetlenmedi: iç: rezervasyonun tüketileni = emrin hammadde tüketimi (hayalet ayrılmış yok) = 2 (beklenmez: elle 4 m > rezervasyon 3 m: fazlası rezervasyonsuz (beklenen rez_tuk ayrı denetlenir))
+      not: iz [{"fis_id":"ÜRT-261210001","yon":"kes","artis":2,"once":0,"sonra":2}]
+      not: deri hareketleri [{"m":-4,"iptal":false,"ad":"10001-Üretim"},{"m":1,"iptal":false,"ad":"10001-Üretim-İade"}]
+  ▸ [H2E · yenileme sonrası (bekleyen yok, çift yok)] SİPARİŞ 16/plan 6/karş 0 (Bekliyor) │ EMİR 1×6 tamam 6 ustada 0 kalan 0 │ REZ 3 tük 2 kalanİht 1 │ DERİ fiz 17 ayr 1 serb 16 · MAMUL fiz 6 [40:6 41:0] ayr 0 serb 6 │ HAREKET tük -3 giriş 6 sevk 0 fişsiz 0 eksi 0 kırpma 0 │ CARİ işçilik 30 (1 satır) müşteri 0 (borç 0/alacak 0) fişsiz 0 │ KASA 0 (0 satır) fişsiz 0 │ ÇİFT istek 0 stok 0 cari 0 kasa 0 │ 175 0 sınıf · gece temiz │ İSTEMCİ deri 17 mamul 6 (ekran durumu)
+      kalemler: kl-inc-40:6/0→10001 kalem-mxhu6q2o-oudx:4/0 kl-inc-41:6/0 · fişler: ÜRT-261210001(Üretim,30)
+      ✗ 20/24 — ✗ beklenen rez_tuk: görülen 2 · beklenen 3 ‖ ✗ beklenen kalanIht: görülen 1 · beklenen 0 ‖ ✗ beklenen deri_ayr: görülen 1 · beklenen 0 ‖ ✗ beklenen deriSerbest: görülen 16 · beklenen 17
+      — denetlenmedi: iç: rezervasyonun tüketileni = emrin hammadde tüketimi (hayalet ayrılmış yok) = 2 (beklenmez: elle 4 m > rezervasyon 3 m: fazlası rezervasyonsuz (beklenen rez_tuk ayrı denetlenir))
+      ✓ sahipsiz / çift kayıt yok: {"atama_emirsiz":0,"rez_emirsiz":0,"kalem_bagsiz":0,"rez_cift":0}
+
+══ V7 İşi Ver beden {"40":4,"41":2} · elle verilen 5 ══
+  planla 40:6 41:4: 2 beden kutusu dolduruldu (6/4), Onayla
+  ekranda verilen kutusu: zc-deri|Siyah|Standart placeholder=21
+  İşi Ver · ileti 6 adet (40:4, 41:2) ZC Usta'a verildi
+      ✗ beklenen 21 (elle 3) ‖ ✓ verilen 5 (elle 5) ‖ ✓ atama bedenleri {"40":4,"41":2} (elle {"40":4,"41":2})
+  teslim {"40":3}: SAĞLAM {"40":3} · artan kutusu önerilen "" → yazılan "" · Teslim Al tıklandı · ileti ÜRT-261210001 · 6 adetlik atama teslim alındı (ZC Deri -5 metre [elle verilen 5]) — bu kısım mamul stoğa eklendi — 3 çift ustada kaldı; aynı ustada açık iş olarak duruyor, sonra teslim alınabilir. — rezervasyon kapandı:
+  ▸ [V7 · ilk teslim {"40":3}] SİPARİŞ 16/plan 10/karş 0 (Bekliyor) │ EMİR 1×10 tamam 3 ustada 3 kalan 7 │ REZ 5 tük 5 kalanİht 0 │ DERİ fiz 15 ayr 0 serb 15 · MAMUL fiz 3 [40:3 41:0] ayr 0 serb 3 │ HAREKET tük -5 giriş 3 sevk 0 fişsiz 0 eksi 0 kırpma 0 │ CARİ işçilik 15 (1 satır) müşteri 0 (borç 0/alacak 0) fişsiz 0 │ KASA 0 (0 satır) fişsiz 0 │ ÇİFT istek 0 stok 0 cari 0 kasa 0 │ 175 0 sınıf · gece temiz │ İSTEMCİ deri 15 mamul 3 (ekran durumu)
+      kalemler: kl-inc-40:6/0→10001 kalem-mxhu8au4-a3mk:4/0 kl-inc-41:4/0→10001 kalem-mxhu8au4-7wfs:2/0 · fişler: ÜRT-261210001(Üretim,15)
+      ✓ 18/18
+      — denetlenmedi: iç: rezervasyonun tüketileni = emrin hammadde tüketimi (hayalet ayrılmış yok) = 5 (beklenmez: elle fazla verilen: rezervasyonu aşan kısım serbest stoktan (H2 kapsamı ayrı))
+
+══ EV2 elle 4 m + artan iadesi → emir tamam: ekranın rezervasyonu ══
+  planla 40:6: 2 beden kutusu dolduruldu (6/0), Onayla
+  İşi Ver 6, elle 4 m: beden kutuları önce [40=6/6] → girilen "hepsi" · verilen kutusu önerisi  → 4 · İşi Ver tıklandı
+  teslim formunda ÖNERİLEN artan: zc-deri|Siyah|Standart=1 (Verilen 4 metre · reçete 3 metre → artan 1)
+  teslim 2 (öneri değiştirilmeden): teslim formu bedenleri [40] SAĞLAM kutusu 1 → {"40":2} · Teslim Al tıklandı · ileti ÜRT-261210001 · 6 adetlik atama teslim alındı (ZC Deri -4 metre [elle verilen 4]) — bu kısım mamul stoğa eklendi — 4 çift ustada kaldı; aynı ustada açık iş olarak duruyor, sonra teslim alınabilir. — artan stoğa döndü: ZC
+  teslim 4: teslim formu bedenleri [40] SAĞLAM kutusu 1 → {"40":4} · Teslim Al tıklandı
+  ekranın rezervasyon defteri (yerel): okunamadı bulunamadı: stokrez:data
+  Stok ekranı ZC Deri: Atölye ERP Anasayfa Depo Üretim Planlama Siparişler Finans ? Stok Yönetimi Stok değeri: 1.280,00 ₺ Stok Girişi Ürün Ekle Tümü 1 Hammadde 1 Yarı Mamul 0 Hizmet 0 Liste Katalog Hammadde 1 ZC Deri Kumaş 1 renk/beden 1 rezerve 17 Anasayfa Sipariş Üretim Stok Satış: SAT-9001 Kur girilmedi
+  ▸ [EV2 · emir tamam (hayalet ayrılmış var mı)] SİPARİŞ 16/plan 6/karş 0 (Bekliyor) │ EMİR 1×6 tamam 6 ustada 0 kalan 0 │ REZ 3 tük 2 kalanİht 1 │ DERİ fiz 17 ayr 1 serb 16 · MAMUL fiz 6 [40:6 41:0] ayr 0 serb 6 │ HAREKET tük -3 giriş 6 sevk 0 fişsiz 0 eksi 0 kırpma 0 │ CARİ işçilik 30 (2 satır) müşteri 0 (borç 0/alacak 0) fişsiz 0 │ KASA 0 (0 satır) fişsiz 0 │ ÇİFT istek 0 stok 0 cari 0 kasa 0 │ 175 0 sınıf · gece temiz │ İSTEMCİ deri 17 mamul 6 (ekran durumu)
+      kalemler: kl-inc-40:6/0→10001 kalem-mxhu9evo-xs2y:4/0 kl-inc-41:6/0 · fişler: ÜRT-261210001(Üretim,10) ÜRT-261210002(Üretim,20)
+      ✗ 18/20 — ✗ beklenen deri_ayr: görülen 1 · beklenen 0 ‖ ✗ beklenen kalanIht: görülen 1 · beklenen 0
+      — denetlenmedi: iç: rezervasyonun tüketileni = emrin hammadde tüketimi (hayalet ayrılmış yok) = 2 (beklenmez: ayrı denetlendi (beklenen deri_ayr 0))
+
+══ GB1 tam geri alma (sıra A, onaylı) ══
+  planla 40:6: 2 beden kutusu dolduruldu (6/0), Onayla
+  İşi Ver 6, verilen 3 m: beden kutuları önce [40=6/6] → girilen "hepsi" · verilen kutusu önerisi  → 3 · İşi Ver tıklandı
+  teslim 4: teslim formu bedenleri [40] SAĞLAM kutusu 1 → {"40":4} · Teslim Al tıklandı · ileti ÜRT-261210001 · 6 adetlik atama teslim alındı (ZC Deri -3 metre [elle verilen 3]) — bu kısım mamul stoğa eklendi — 2 çift ustada kaldı; aynı ustada açık iş olarak duruyor, sonra teslim alınabilir. — r
+  ▸ [GB1 · kısmi teslim 4 (başlangıç noktası)] SİPARİŞ 16/plan 6/karş 0 (Bekliyor) │ EMİR 1×6 tamam 4 ustada 2 kalan 2 │ REZ 3 tük 3 kalanİht 0 │ DERİ fiz 17 ayr 0 serb 17 · MAMUL fiz 4 [40:4 41:0] ayr 0 serb 4 │ HAREKET tük -3 giriş 4 sevk 0 fişsiz 0 eksi 0 kırpma 0 │ CARİ işçilik 20 (1 satır) müşteri 0 (borç 0/alacak 0) fişsiz 0 │ KASA 0 (0 satır) fişsiz 0 │ ÇİFT istek 0 stok 0 cari 0 kasa 0 │ 175 0 sınıf · gece temiz │ İSTEMCİ deri 17 mamul 4 (ekran durumu)
+      kalemler: kl-inc-40:6/0→10001 kalem-mxhubcmp-u3rr:4/0 kl-inc-41:6/0 · fişler: ÜRT-261210001(Üretim,20)
+      ✓ 34/34
+  0) teslim varken silme denemesi: sağ tık sil: true · panel: "Bu üretim silinemez" · Evet, Sil: false
+  ▸ [GB1 · 0) teslim varken silme reddi (değişmez)] SİPARİŞ 16/plan 6/karş 0 (Bekliyor) │ EMİR 1×6 tamam 4 ustada 2 kalan 2 │ REZ 3 tük 3 kalanİht 0 │ DERİ fiz 17 ayr 0 serb 17 · MAMUL fiz 4 [40:4 41:0] ayr 0 serb 4 │ HAREKET tük -3 giriş 4 sevk 0 fişsiz 0 eksi 0 kırpma 0 │ CARİ işçilik 20 (1 satır) müşteri 0 (borç 0/alacak 0) fişsiz 0 │ KASA 0 (0 satır) fişsiz 0 │ ÇİFT istek 0 stok 0 cari 0 kasa 0 │ 175 0 sınıf · gece temiz │ İSTEMCİ deri 17 mamul 4 (ekran durumu)
+      kalemler: kl-inc-40:6/0→10001 kalem-mxhubcmp-u3rr:4/0 kl-inc-41:6/0 · fişler: ÜRT-261210001(Üretim,20)
+      ✓ 34/34
+  1) teslim geri al: atama atama-mxhubq6x-pshp · onay "Teslimi geri almak istediğinize emin misiniz? Proses: Üretim · ZC Usta · 4 adet Bu teslimin üretim fişi iptal edilir: düşülen hammadde stoğa döner, işçilik cariden düşer. İptal edilen fiş kayıtta kalır. Teslim geri alınır. Üretimi silmek için kalan tüm teslimlerin geri alınması ve açık işlerin iptal" · Evet 1 · ileti "Üretim" için 4 adetlik teslim alma işlemi geri alındı — hammadde ve işçilik geri alındı · rezervasyon payları serbest bırakıldı · üretim fişi 0 geçerli / 1 iptal
+  ▸ [GB1 · 1) teslim geri alındı] SİPARİŞ 16/plan 6/karş 0 (Bekliyor) │ EMİR 1×6 tamam 0 ustada 6 kalan 6 │ REZ 3 tük 0 kalanİht 3 │ DERİ fiz 20 ayr 3 serb 17 · MAMUL fiz 0 [40:0 41:0] ayr 0 serb 0 │ HAREKET tük 0 giriş 0 sevk 0 fişsiz 0 eksi 0 kırpma 0 │ CARİ işçilik 0 (0 satır) müşteri 0 (borç 0/alacak 0) fişsiz 0 │ KASA 0 (0 satır) fişsiz 0 │ ÇİFT istek 0 stok 0 cari 0 kasa 0 │ 175 0 sınıf · gece temiz │ İSTEMCİ deri 20 mamul 0 (ekran durumu)
+      kalemler: kl-inc-40:6/0→10001 kalem-mxhubcmp-u3rr:4/0 kl-inc-41:6/0 · fişler: ÜRT-261210001(Üretim,20,iptal)
+      ✓ 30/30
+  ▸ [GB1 · 1) teslim geri alındı · BEDEN] emir {"40":6} verilen {"40":6} tamam {} ustada {"40":6} dağıtılabilir {"40":0} · atama 2
+      atama atama-mxhubq6x-pshp: {"40":4} m4 verildi true tamam false · verilen {"zc-deri|Siyah|Standart":{"ad":"ZC Deri","renk":"Siyah","beden":"Standart","birim":"metre","urunId":"zc-deri","verilen":3,"beklenen":3}} · düşülen null · genel bayrak null · kaynak -
+      atama atama-mxhuc14a-zon7: {"40":2} m2 verildi true tamam false · verilen null · düşülen ["zc-deri|Siyah|Standart"] · genel bayrak true · kaynak atama-mxhubq6x-pshp
+      ✓ 3/3
+  2) iş verme iptal: atama atama-mxhuc14a-zon7 · onay: "İş vermeyi iptal etmek istediğinize emin misiniz? Personel: ZC Usta · Proses: Üretim Miktar: 2 adet (40: 2) Kaldırılacak malzeme kaydı: bu işe kayıtlı malzeme yok Önceki kısmi teslimde stoktan düşülmüş malzeme (ZC Deri · Siyah) bu iptalle stoğa geri DÖNMEZ. Stok ve cari değişmez. Atama silinir; 2 ad" · ileti "Üretim" için 2 adetlik iş verme iptal edildi (ZC Usta) — sunucuda tek işlemde yapıldı
+  ▸ [GB1 · 2) iş verme iptal (kalan)] SİPARİŞ 16/plan 6/karş 0 (Bekliyor) │ EMİR 1×6 tamam 0 ustada 4 kalan 6 │ REZ 3 tük 0 kalanİht 3 │ DERİ fiz 20 ayr 3 serb 17 · MAMUL fiz 0 [40:0 41:0] ayr 0 serb 0 │ HAREKET tük 0 giriş 0 sevk 0 fişsiz 0 eksi 0 kırpma 0 │ CARİ işçilik 0 (0 satır) müşteri 0 (borç 0/alacak 0) fişsiz 0 │ KASA 0 (0 satır) fişsiz 0 │ ÇİFT istek 0 stok 0 cari 0 kasa 0 │ 175 0 sınıf · gece temiz │ İSTEMCİ deri 20 mamul 0 (ekran durumu)
+      kalemler: kl-inc-40:6/0→10001 kalem-mxhubcmp-u3rr:4/0 kl-inc-41:6/0 · fişler: ÜRT-261210001(Üretim,20,iptal)
+      ✓ 29/29
+  2b) iş verme iptal: atama atama-mxhubq6x-pshp · onay: "İş vermeyi iptal etmek istediğinize emin misiniz? Personel: ZC Usta · Proses: Üretim Miktar: 4 adet (40: 4) Kaldırılacak malzeme kaydı: ZC Deri · Siyah: 3 metre Stoktan düşülmemişti; malzeme personeldeyse geri alın. Stok ve cari değişmez. Atama silinir; 4 adet yeniden dağıtılabilir. Vazgeç Evet, iş " · ileti "Üretim" için 4 adetlik iş verme iptal edildi (ZC Usta) — sunucuda tek işlemde yapıldı
+  ▸ [GB1 · 2) tüm işler iptal] SİPARİŞ 16/plan 6/karş 0 (Bekliyor) │ EMİR 1×6 tamam 0 ustada 0 kalan 6 │ REZ 3 tük 0 kalanİht 3 │ DERİ fiz 20 ayr 3 serb 17 · MAMUL fiz 0 [40:0 41:0] ayr 0 serb 0 │ HAREKET tük 0 giriş 0 sevk 0 fişsiz 0 eksi 0 kırpma 0 │ CARİ işçilik 0 (0 satır) müşteri 0 (borç 0/alacak 0) fişsiz 0 │ KASA 0 (0 satır) fişsiz 0 │ ÇİFT istek 0 stok 0 cari 0 kasa 0 │ 175 0 sınıf · gece temiz │ İSTEMCİ deri 20 mamul 0 (ekran durumu)
+      kalemler: kl-inc-40:6/0→10001 kalem-mxhubcmp-u3rr:4/0 kl-inc-41:6/0 · fişler: ÜRT-261210001(Üretim,20,iptal)
+      ✓ 30/30
+  ▸ [GB1 · 2) tüm işler iptal · BEDEN] emir {"40":6} verilen {} tamam {} ustada {} dağıtılabilir {"40":6} · atama 0
+      ✓ 3/3
+  son) plan geri al (emir sil): sağ tık sil: true · panel: "Evet, Sil Vazgeç" · Evet, Sil: true · ileti Üretim siparişi silindi — bağlı satış kalemi yeniden planlanabilir
+  ▸ [GB1 · son) plan geri alındı → başlangıç bakiyeleri] SİPARİŞ 16/plan 0/karş 0 (Bekliyor) │ EMİR 0×0 tamam 0 ustada 0 kalan 0 │ REZ 0 tük 0 kalanİht 0 │ DERİ fiz 20 ayr 0 serb 20 · MAMUL fiz 0 [40:0 41:0] ayr 0 serb 0 │ HAREKET tük 0 giriş 0 sevk 0 fişsiz 0 eksi 0 kırpma 0 │ CARİ işçilik 0 (0 satır) müşteri 0 (borç 0/alacak 0) fişsiz 0 │ KASA 0 (0 satır) fişsiz 0 │ ÇİFT istek 0 stok 0 cari 0 kasa 0 │ 175 0 sınıf · gece temiz │ İSTEMCİ deri 20 mamul 0 (ekran durumu)
+      kalemler: kl-inc-40:10/0 kl-inc-41:6/0 · fişler: ÜRT-261210001(Üretim,20,iptal)
+      ✓ 37/37
+      not: üretim fişleri 0 geçerli / 1 iptal · çöpte üretim kaydı 0
+  iptal izleri: [{"id":"ÜRT-261210001","iptal":true,"satir":2,"iptal_satir":2}]
+      ✓ sahipsiz / çift kayıt yok: {"atama_emirsiz":0,"rez_emirsiz":0,"kalem_bagsiz":0,"rez_cift":0}
+
+══ GB2 tam geri alma (sıra B, onaylı) ══
+  planla 40:6: 2 beden kutusu dolduruldu (6/0), Onayla
+  İşi Ver 6, verilen 3 m: beden kutuları önce [40=6/6] → girilen "hepsi" · verilen kutusu önerisi  → 3 · İşi Ver tıklandı
+  teslim 4: teslim formu bedenleri [40] SAĞLAM kutusu 1 → {"40":4} · Teslim Al tıklandı · ileti ÜRT-261210001 · 6 adetlik atama teslim alındı (ZC Deri -3 metre [elle verilen 3]) — bu kısım mamul stoğa eklendi — 2 çift ustada kaldı; aynı ustada açık iş olarak duruyor, sonra teslim alınabilir. — r
+  ▸ [GB2 · kısmi teslim 4 (başlangıç noktası)] SİPARİŞ 16/plan 6/karş 0 (Bekliyor) │ EMİR 1×6 tamam 4 ustada 2 kalan 2 │ REZ 3 tük 3 kalanİht 0 │ DERİ fiz 17 ayr 0 serb 17 · MAMUL fiz 4 [40:4 41:0] ayr 0 serb 4 │ HAREKET tük -3 giriş 4 sevk 0 fişsiz 0 eksi 0 kırpma 0 │ CARİ işçilik 20 (1 satır) müşteri 0 (borç 0/alacak 0) fişsiz 0 │ KASA 0 (0 satır) fişsiz 0 │ ÇİFT istek 0 stok 0 cari 0 kasa 0 │ 175 0 sınıf · gece temiz │ İSTEMCİ deri 17 mamul 4 (ekran durumu)
+      kalemler: kl-inc-40:6/0→10001 kalem-mxhueb8j-ywhp:4/0 kl-inc-41:6/0 · fişler: ÜRT-261210001(Üretim,20)
+      ✓ 34/34
+  0) teslim varken silme denemesi: sağ tık sil: true · panel: "Bu üretim silinemez" · Evet, Sil: false
+  ▸ [GB2 · 0) teslim varken silme reddi (değişmez)] SİPARİŞ 16/plan 6/karş 0 (Bekliyor) │ EMİR 1×6 tamam 4 ustada 2 kalan 2 │ REZ 3 tük 3 kalanİht 0 │ DERİ fiz 17 ayr 0 serb 17 · MAMUL fiz 4 [40:4 41:0] ayr 0 serb 4 │ HAREKET tük -3 giriş 4 sevk 0 fişsiz 0 eksi 0 kırpma 0 │ CARİ işçilik 20 (1 satır) müşteri 0 (borç 0/alacak 0) fişsiz 0 │ KASA 0 (0 satır) fişsiz 0 │ ÇİFT istek 0 stok 0 cari 0 kasa 0 │ 175 0 sınıf · gece temiz │ İSTEMCİ deri 17 mamul 4 (ekran durumu)
+      kalemler: kl-inc-40:6/0→10001 kalem-mxhueb8j-ywhp:4/0 kl-inc-41:6/0 · fişler: ÜRT-261210001(Üretim,20)
+      ✓ 34/34
+  1) iş verme iptal: atama atama-mxhuexf8-qko2 · onay: "İş vermeyi iptal etmek istediğinize emin misiniz? Personel: ZC Usta · Proses: Üretim Miktar: 2 adet (40: 2) Kaldırılacak malzeme kaydı: bu işe kayıtlı malzeme yok Önceki kısmi teslimde stoktan düşülmüş malzeme (ZC Deri · Siyah) bu iptalle stoğa geri DÖNMEZ. Stok ve cari değişmez. Atama silinir; 2 ad" · ileti "Üretim" için 2 adetlik iş verme iptal edildi (ZC Usta) — sunucuda tek işlemde yapıldı
+  ▸ [GB2 · 1) kalan iş (2) iptal — stok değişmez] SİPARİŞ 16/plan 6/karş 0 (Bekliyor) │ EMİR 1×6 tamam 4 ustada 0 kalan 2 │ REZ 3 tük 3 kalanİht 0 │ DERİ fiz 17 ayr 0 serb 17 · MAMUL fiz 4 [40:4 41:0] ayr 0 serb 4 │ HAREKET tük -3 giriş 4 sevk 0 fişsiz 0 eksi 0 kırpma 0 │ CARİ işçilik 20 (1 satır) müşteri 0 (borç 0/alacak 0) fişsiz 0 │ KASA 0 (0 satır) fişsiz 0 │ ÇİFT istek 0 stok 0 cari 0 kasa 0 │ 175 0 sınıf · gece temiz │ İSTEMCİ deri 17 mamul 4 (ekran durumu)
+      kalemler: kl-inc-40:6/0→10001 kalem-mxhueb8j-ywhp:4/0 kl-inc-41:6/0 · fişler: ÜRT-261210001(Üretim,20)
+      ✓ 34/34
+  ▸ [GB2 · 1) kalan iş iptal · BEDEN] emir {"40":6} verilen {"40":4} tamam {"40":4} ustada {} dağıtılabilir {"40":2} · atama 1
+      atama atama-mxhuemif-lzyg: {"40":4} m4 verildi true tamam true · verilen {"zc-deri|Siyah|Standart":{"ad":"ZC Deri","renk":"Siyah","beden":"Standart","birim":"metre","urunId":"zc-deri","verilen":3,"beklenen":3}} · düşülen null · genel bayrak null · kaynak -
+      ✓ 4/4
+  2) teslim geri al: atama atama-mxhuemif-lzyg · onay "Teslimi geri almak istediğinize emin misiniz? Proses: Üretim · ZC Usta · 4 adet Bu teslimin üretim fişi iptal edilir: düşülen hammadde stoğa döner, işçilik cariden düşer. İptal edilen fiş kayıtta kalır. Teslim geri alınır. Üretimi silmek için kalan tüm teslimlerin geri alınması ve açık işlerin iptal" · Evet 1 · ileti "Üretim" için 4 adetlik teslim alma işlemi geri alındı — hammadde ve işçilik geri alındı · rezervasyon payları serbest bırakıldı · üretim fişi 0 geçerli / 1 iptal
+  ▸ [GB2 · 2) teslim geri alındı (iş tekrar ustada 4)] SİPARİŞ 16/plan 6/karş 0 (Bekliyor) │ EMİR 1×6 tamam 0 ustada 4 kalan 6 │ REZ 3 tük 0 kalanİht 3 │ DERİ fiz 20 ayr 3 serb 17 · MAMUL fiz 0 [40:0 41:0] ayr 0 serb 0 │ HAREKET tük 0 giriş 0 sevk 0 fişsiz 0 eksi 0 kırpma 0 │ CARİ işçilik 0 (0 satır) müşteri 0 (borç 0/alacak 0) fişsiz 0 │ KASA 0 (0 satır) fişsiz 0 │ ÇİFT istek 0 stok 0 cari 0 kasa 0 │ 175 0 sınıf · gece temiz │ İSTEMCİ deri 20 mamul 0 (ekran durumu)
+      kalemler: kl-inc-40:6/0→10001 kalem-mxhueb8j-ywhp:4/0 kl-inc-41:6/0 · fişler: ÜRT-261210001(Üretim,20,iptal)
+      ✓ 30/30
+  ▸ [GB2 · 2) teslim geri alındı · BEDEN] emir {"40":6} verilen {"40":4} tamam {} ustada {"40":4} dağıtılabilir {"40":2} · atama 1
+      atama atama-mxhuemif-lzyg: {"40":4} m4 verildi true tamam false · verilen {"zc-deri|Siyah|Standart":{"ad":"ZC Deri","renk":"Siyah","beden":"Standart","birim":"metre","urunId":"zc-deri","verilen":3,"beklenen":3}} · düşülen null · genel bayrak null · kaynak -
+      ✓ 4/4
+  3) iş verme iptal: atama atama-mxhuemif-lzyg · onay: "İş vermeyi iptal etmek istediğinize emin misiniz? Personel: ZC Usta · Proses: Üretim Miktar: 4 adet (40: 4) Kaldırılacak malzeme kaydı: ZC Deri · Siyah: 3 metre Stoktan düşülmemişti; malzeme personeldeyse geri alın. Stok ve cari değişmez. Atama silinir; 4 adet yeniden dağıtılabilir. Vazgeç Evet, iş " · ileti "Üretim" için 4 adetlik iş verme iptal edildi (ZC Usta) — sunucuda tek işlemde yapıldı
+  ▸ [GB2 · 3) iş verme iptal (4)] SİPARİŞ 16/plan 6/karş 0 (Bekliyor) │ EMİR 1×6 tamam 0 ustada 0 kalan 6 │ REZ 3 tük 0 kalanİht 3 │ DERİ fiz 20 ayr 3 serb 17 · MAMUL fiz 0 [40:0 41:0] ayr 0 serb 0 │ HAREKET tük 0 giriş 0 sevk 0 fişsiz 0 eksi 0 kırpma 0 │ CARİ işçilik 0 (0 satır) müşteri 0 (borç 0/alacak 0) fişsiz 0 │ KASA 0 (0 satır) fişsiz 0 │ ÇİFT istek 0 stok 0 cari 0 kasa 0 │ 175 0 sınıf · gece temiz │ İSTEMCİ deri 20 mamul 0 (ekran durumu)
+      kalemler: kl-inc-40:6/0→10001 kalem-mxhueb8j-ywhp:4/0 kl-inc-41:6/0 · fişler: ÜRT-261210001(Üretim,20,iptal)
+      ✓ 30/30
+  son) plan geri al (emir sil): sağ tık sil: true · panel: "Evet, Sil Vazgeç" · Evet, Sil: true · ileti Üretim siparişi silindi — bağlı satış kalemi yeniden planlanabilir
+  ▸ [GB2 · son) plan geri alındı → başlangıç bakiyeleri] SİPARİŞ 16/plan 0/karş 0 (Bekliyor) │ EMİR 0×0 tamam 0 ustada 0 kalan 0 │ REZ 0 tük 0 kalanİht 0 │ DERİ fiz 20 ayr 0 serb 20 · MAMUL fiz 0 [40:0 41:0] ayr 0 serb 0 │ HAREKET tük 0 giriş 0 sevk 0 fişsiz 0 eksi 0 kırpma 0 │ CARİ işçilik 0 (0 satır) müşteri 0 (borç 0/alacak 0) fişsiz 0 │ KASA 0 (0 satır) fişsiz 0 │ ÇİFT istek 0 stok 0 cari 0 kasa 0 │ 175 0 sınıf · gece temiz │ İSTEMCİ deri 20 mamul 0 (ekran durumu)
+      kalemler: kl-inc-40:10/0 kl-inc-41:6/0 · fişler: ÜRT-261210001(Üretim,20,iptal)
+      ✓ 37/37
+      not: üretim fişleri 0 geçerli / 1 iptal · çöpte üretim kaydı 0
+  iptal izleri: [{"id":"ÜRT-261210001","iptal":true,"satir":2,"iptal_satir":2}]
+      ✓ sahipsiz / çift kayıt yok: {"atama_emirsiz":0,"rez_emirsiz":0,"kalem_bagsiz":0,"rez_cift":0}
+
+══ ÖZET ══
+  H2A  │ tam teslim + iade 1                                  │ ✗ beklenen rez_tuk; beklenen kalanIht; beklenen deri_ayr; beklenen deriSerbest
+  H2A  │ son — sahipsiz/çift                                  │ ✓ 1/1
+  H2B  │ kısmi 2 + iade 1                                     │ ✗ beklenen rez_tuk; beklenen kalanIht; beklenen deri_ayr; beklenen deriSerbest
+  H2B  │ kalan 4 (deri düşmez)                                │ ✗ beklenen rez_tuk; beklenen kalanIht; beklenen deri_ayr; beklenen deriSerbest
+  H2B  │ son — sahipsiz/çift                                  │ ✓ 1/1
+  H2C  │ kısmi 2, iade yok                                    │ ✓ 25/25
+  H2C  │ son — sahipsiz/çift                                  │ ✓ 1/1
+  H2D  │ 1) teslim + iade 1                                   │ ✗ beklenen rez_tuk; beklenen kalanIht; beklenen deri_ayr; beklenen deriSerbest
+  H2D  │ 2) teslim geri alındı → iş verildi hâli              │ ✓ 26/26
+  H2D  │ 3) yeniden teslim + iade 1                           │ ✗ beklenen rez_tuk; beklenen kalanIht; beklenen deri_ayr; beklenen deriSerbest
+  H2D  │ son — sahipsiz/çift                                  │ ✓ 1/1
+  H2E  │ yanıt kaybı sonrası                                  │ ✗ beklenen rez_tuk; beklenen kalanIht; beklenen deri_ayr; beklenen deriSerbest
+  H2E  │ yenileme sonrası (bekleyen yok, çift yok)            │ ✗ beklenen rez_tuk; beklenen kalanIht; beklenen deri_ayr; beklenen deriSerbest
+  H2E  │ son — sahipsiz/çift                                  │ ✓ 1/1
+  V7   │ İşi Ver: beklenen / verilen / bedenler               │ ✗ beklenen 21/3 verilen 5/5 beden {"40":4,"41":2}
+  V7   │ ilk teslim {"40":3}                                  │ ✓ 18/18
+  EV2  │ emir tamam (hayalet ayrılmış var mı)                 │ ✗ beklenen deri_ayr; beklenen kalanIht
+  GB1  │ kısmi teslim 4 (başlangıç noktası)                   │ ✓ 34/34
+  GB1  │ 0) teslim varken silme reddi (değişmez)              │ ✓ 34/34
+  GB1  │ 1) teslim geri alındı                                │ ✓ 30/30
+  GB1  │ 1) teslim geri alındı (beden)                        │ ✓ 3/3
+  GB1  │ 2) iş verme iptal (kalan)                            │ ✓ 29/29
+  GB1  │ 2) tüm işler iptal                                   │ ✓ 30/30
+  GB1  │ 2) tüm işler iptal (beden)                           │ ✓ 3/3
+  GB1  │ son) plan geri alındı → başlangıç bakiyeleri         │ ✓ 37/37
+  GB1  │ son — sahipsiz/çift                                  │ ✓ 1/1
+  GB2  │ kısmi teslim 4 (başlangıç noktası)                   │ ✓ 34/34
+  GB2  │ 0) teslim varken silme reddi (değişmez)              │ ✓ 34/34
+  GB2  │ 1) kalan iş (2) iptal — stok değişmez                │ ✓ 34/34
+  GB2  │ 1) kalan iş iptal (beden)                            │ ✓ 4/4
+  GB2  │ 2) teslim geri alındı (iş tekrar ustada 4)           │ ✓ 30/30
+  GB2  │ 2) teslim geri alındı (beden)                        │ ✓ 4/4
+  GB2  │ 3) iş verme iptal (4)                                │ ✓ 30/30
+  GB2  │ son) plan geri alındı → başlangıç bakiyeleri         │ ✓ 37/37
+  GB2  │ son — sahipsiz/çift                                  │ ✓ 1/1
+
+SONUÇ: 647 denetim geçti · 31 kaldı · 0 ölçülemedi (geçti sayılmadı)

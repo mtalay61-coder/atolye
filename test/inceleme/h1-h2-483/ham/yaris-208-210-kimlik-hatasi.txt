@@ -1,0 +1,183 @@
+sunucu-208-kilit-sirasi-yaris · uyku 1.5 sn · gecikme 300 ms · tabanlar zincir_9210, zincir_9218
+
+══ TABAN zincir_9210 · fis_iptal_rez 5decbaba · fis_iptal_toplu 51af09ed · uretim_plan_geri_al fc6682ef · uretim_sil f4944ad2
+■ T — teslim ↔ silme (s1)
+NOTICE:  database "yt8_25344_1" does not exist, skipping
+  sade fis_kes × uretim_plan_geri_al · teslim önce: teslim RET KR097 KR097: Üretim fişinin üretim bağı yok ya da üretim sunucuda  (1529 ms) · silme RET KR133 KR133: Üretim uretim-mxiirh8r-5483 artık yok; aynı numara (1 (9 ms) · üretim 0 · fiş 0 · rez yok · sahipsiz/yarım 0
+    ✗ sade fis_kes × uretim_plan_geri_al · teslim önce: kilitlenme yok, ikinci bekledi, yalnız birinci işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_25344_3" does not exist, skipping
+  sade fis_kes × uretim_plan_geri_al · silme önce: teslim RET KR097 KR097: Üretim fişinin üretim bağı yok ya da üretim sunucuda  (36 ms) · silme RET KR133 KR133: Üretim uretim-mxiirh8r-5483 artık yok; aynı numara (1 (5 ms) · üretim 0 · fiş 0 · rez yok · sahipsiz/yarım 0
+    ✗ sade fis_kes × uretim_plan_geri_al · silme önce: kilitlenme yok, ikinci bekledi, yalnız birinci işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_25344_5" does not exist, skipping
+  sade fis_kes × uretim_sil · teslim önce: teslim RET KR097 KR097: Üretim fişinin üretim bağı yok ya da üretim sunucuda  (1533 ms) · silme TAMAM (9 ms) · üretim 0 · fiş 0 · rez yok · sahipsiz/yarım 0
+    ✗ sade fis_kes × uretim_sil · teslim önce: kilitlenme yok, ikinci bekledi, yalnız birinci işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_25344_7" does not exist, skipping
+  sade fis_kes × uretim_sil · silme önce: teslim RET KR097 KR097: Üretim fişinin üretim bağı yok ya da üretim sunucuda  (27 ms) · silme TAMAM (1509 ms) · üretim 0 · fiş 0 · rez yok · sahipsiz/yarım 0
+    ✗ sade fis_kes × uretim_sil · silme önce: kilitlenme yok, ikinci bekledi, yalnız birinci işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_25344_9" does not exist, skipping
+  fis_kes_rez × uretim_plan_geri_al · teslim önce: teslim RET KR097 KR097: Üretim fişinin üretim bağı yok ya da üretim sunucuda  (1538 ms) · silme RET KR133 KR133: Üretim uretim-mxiirh8r-5483 artık yok; aynı numara (1 (5 ms) · üretim 0 · fiş 0 · rez yok · sahipsiz/yarım 0
+    ✗ fis_kes_rez × uretim_plan_geri_al · teslim önce: kilitlenme yok, ikinci bekledi, yalnız birinci işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_25344_11" does not exist, skipping
+  fis_kes_rez × uretim_plan_geri_al · silme önce: teslim RET KR097 KR097: Üretim fişinin üretim bağı yok ya da üretim sunucuda  (31 ms) · silme RET KR133 KR133: Üretim uretim-mxiirh8r-5483 artık yok; aynı numara (1 (5 ms) · üretim 0 · fiş 0 · rez yok · sahipsiz/yarım 0
+    ✗ fis_kes_rez × uretim_plan_geri_al · silme önce: kilitlenme yok, ikinci bekledi, yalnız birinci işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_25344_13" does not exist, skipping
+  fis_kes_rez × uretim_sil · teslim önce: teslim RET KR097 KR097: Üretim fişinin üretim bağı yok ya da üretim sunucuda  (1545 ms) · silme TAMAM (14 ms) · üretim 0 · fiş 0 · rez yok · sahipsiz/yarım 0
+    ✗ fis_kes_rez × uretim_sil · teslim önce: kilitlenme yok, ikinci bekledi, yalnız birinci işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_25344_15" does not exist, skipping
+  fis_kes_rez × uretim_sil · silme önce: teslim RET KR097 KR097: Üretim fişinin üretim bağı yok ya da üretim sunucuda  (55 ms) · silme TAMAM (1509 ms) · üretim 0 · fiş 0 · rez yok · sahipsiz/yarım 0
+    ✗ fis_kes_rez × uretim_sil · silme önce: kilitlenme yok, ikinci bekledi, yalnız birinci işlendi, yarım kayıt / çift etki yok
+■ İ — teslim iptali ↔ silme (s3, açık işler kaldırılmış)
+NOTICE:  database "yt8_25344_17" does not exist, skipping
+  fis_iptal_rez × uretim_plan_geri_al · iptal önce: iptal TAMAM (1526 ms) · silme RET KR133 KR133: Üretim uretim-mxiirh8r-5483 artık yok; aynı numara (1 (7 ms) · üretim 0 · fiş 0 · rez yok · sahipsiz/yarım 0
+    ✗ fis_iptal_rez × uretim_plan_geri_al · iptal önce: kilitlenme yok, ikinci bekledi, beklenen taraf işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_25344_19" does not exist, skipping
+  fis_iptal_rez × uretim_plan_geri_al · silme önce: iptal TAMAM (19 ms) · silme RET KR133 KR133: Üretim uretim-mxiirh8r-5483 artık yok; aynı numara (1 (5 ms) · üretim 0 · fiş 0 · rez yok · sahipsiz/yarım 0
+    ✗ fis_iptal_rez × uretim_plan_geri_al · silme önce: kilitlenme yok, ikinci bekledi, beklenen taraf işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_25344_21" does not exist, skipping
+  fis_iptal_rez × uretim_sil · iptal önce: iptal TAMAM (1522 ms) · silme TAMAM (12 ms) · üretim 0 · fiş 0 · rez yok · sahipsiz/yarım 0
+    ✗ fis_iptal_rez × uretim_sil · iptal önce: kilitlenme yok, ikinci bekledi, beklenen taraf işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_25344_23" does not exist, skipping
+  fis_iptal_rez × uretim_sil · silme önce: iptal TAMAM (20 ms) · silme TAMAM (1510 ms) · üretim 0 · fiş 0 · rez yok · sahipsiz/yarım 0
+    ✗ fis_iptal_rez × uretim_sil · silme önce: kilitlenme yok, ikinci bekledi, beklenen taraf işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_25344_25" does not exist, skipping
+  fis_iptal × uretim_plan_geri_al · iptal önce: iptal TAMAM (1522 ms) · silme RET KR133 KR133: Üretim uretim-mxiirh8r-5483 artık yok; aynı numara (1 (11 ms) · üretim 0 · fiş 0 · rez yok · sahipsiz/yarım 0
+    ✗ fis_iptal × uretim_plan_geri_al · iptal önce: kilitlenme yok, ikinci bekledi, beklenen taraf işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_25344_27" does not exist, skipping
+  fis_iptal × uretim_plan_geri_al · silme önce: iptal TAMAM (18 ms) · silme RET KR133 KR133: Üretim uretim-mxiirh8r-5483 artık yok; aynı numara (1 (4 ms) · üretim 0 · fiş 0 · rez yok · sahipsiz/yarım 0
+    ✗ fis_iptal × uretim_plan_geri_al · silme önce: kilitlenme yok, ikinci bekledi, beklenen taraf işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_25344_29" does not exist, skipping
+  fis_iptal × uretim_sil · iptal önce: iptal TAMAM (1521 ms) · silme TAMAM (9 ms) · üretim 0 · fiş 0 · rez yok · sahipsiz/yarım 0
+    ✗ fis_iptal × uretim_sil · iptal önce: kilitlenme yok, ikinci bekledi, beklenen taraf işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_25344_31" does not exist, skipping
+  fis_iptal × uretim_sil · silme önce: iptal TAMAM (17 ms) · silme TAMAM (1508 ms) · üretim 0 · fiş 0 · rez yok · sahipsiz/yarım 0
+    ✗ fis_iptal × uretim_sil · silme önce: kilitlenme yok, ikinci bekledi, beklenen taraf işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_25344_33" does not exist, skipping
+  fis_iptal_toplu × uretim_plan_geri_al · iptal önce: iptal TAMAM (1520 ms) · silme RET KR133 KR133: Üretim uretim-mxiirh8r-5483 artık yok; aynı numara (1 (5 ms) · üretim 0 · fiş 0 · rez yok · sahipsiz/yarım 0
+    ✗ fis_iptal_toplu × uretim_plan_geri_al · iptal önce: kilitlenme yok, ikinci bekledi, beklenen taraf işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_25344_35" does not exist, skipping
+  fis_iptal_toplu × uretim_plan_geri_al · silme önce: iptal TAMAM (18 ms) · silme RET KR133 KR133: Üretim uretim-mxiirh8r-5483 artık yok; aynı numara (1 (5 ms) · üretim 0 · fiş 0 · rez yok · sahipsiz/yarım 0
+    ✗ fis_iptal_toplu × uretim_plan_geri_al · silme önce: kilitlenme yok, ikinci bekledi, beklenen taraf işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_25344_37" does not exist, skipping
+  fis_iptal_toplu × uretim_sil · iptal önce: iptal TAMAM (1524 ms) · silme TAMAM (8 ms) · üretim 0 · fiş 0 · rez yok · sahipsiz/yarım 0
+    ✗ fis_iptal_toplu × uretim_sil · iptal önce: kilitlenme yok, ikinci bekledi, beklenen taraf işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_25344_39" does not exist, skipping
+  fis_iptal_toplu × uretim_sil · silme önce: iptal TAMAM (19 ms) · silme TAMAM (1507 ms) · üretim 0 · fiş 0 · rez yok · sahipsiz/yarım 0
+    ✗ fis_iptal_toplu × uretim_sil · silme önce: kilitlenme yok, ikinci bekledi, beklenen taraf işlendi, yarım kayıt / çift etki yok
+■ B — sipariş iptali (fis_bag_coz) ↔ teslim (s1) / teslim iptali (s3)
+NOTICE:  database "yt8_25344_41" does not exist, skipping
+  sade fis_kes × fis_bag_coz · karşı önce: sade fis_kes RET KR097 KR097: Üretim fişinin üretim bağı yok ya da üretim sunucuda  (1535 ms) · sipariş iptali TAMAM (22 ms) · üretim 0 · fiş 0 · rez yok · sahipsiz/yarım 0
+    ✗ sade fis_kes × fis_bag_coz · karşı önce: kilitlenme yok, sonuç sıralı çalıştırmanınkiyle aynı, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_25344_43" does not exist, skipping
+  sade fis_kes × fis_bag_coz · sipariş iptali önce: sade fis_kes RET KR097 KR097: Üretim fişinin üretim bağı yok ya da üretim sunucuda  (27 ms) · sipariş iptali TAMAM (1524 ms) · üretim 0 · fiş 0 · rez yok · sahipsiz/yarım 0
+    ✗ sade fis_kes × fis_bag_coz · sipariş iptali önce: kilitlenme yok, sonuç sıralı çalıştırmanınkiyle aynı, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_25344_45" does not exist, skipping
+  fis_kes_rez × fis_bag_coz · karşı önce: fis_kes_rez RET KR097 KR097: Üretim fişinin üretim bağı yok ya da üretim sunucuda  (1536 ms) · sipariş iptali TAMAM (22 ms) · üretim 0 · fiş 0 · rez yok · sahipsiz/yarım 0
+    ✗ fis_kes_rez × fis_bag_coz · karşı önce: kilitlenme yok, sonuç sıralı çalıştırmanınkiyle aynı, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_25344_47" does not exist, skipping
+  fis_kes_rez × fis_bag_coz · sipariş iptali önce: fis_kes_rez RET KR097 KR097: Üretim fişinin üretim bağı yok ya da üretim sunucuda  (33 ms) · sipariş iptali TAMAM (1528 ms) · üretim 0 · fiş 0 · rez yok · sahipsiz/yarım 0
+    ✗ fis_kes_rez × fis_bag_coz · sipariş iptali önce: kilitlenme yok, sonuç sıralı çalıştırmanınkiyle aynı, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_25344_49" does not exist, skipping
+  fis_iptal_rez × fis_bag_coz · karşı önce: fis_iptal_rez TAMAM (1534 ms) · sipariş iptali TAMAM (1247 ms) · üretim 0 · fiş 0 · rez yok · sahipsiz/yarım 0
+    ✓ fis_iptal_rez × fis_bag_coz · karşı önce: kilitlenme yok, sonuç sıralı çalıştırmanınkiyle aynı, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_25344_51" does not exist, skipping
+  fis_iptal_rez × fis_bag_coz · sipariş iptali önce: fis_iptal_rez TAMAM (2222 ms) · sipariş iptali RET 40P01 deadlock detected (2512 ms) · üretim 0 · fiş 0 · rez yok · sahipsiz/yarım 0
+    ✗ fis_iptal_rez × fis_bag_coz · sipariş iptali önce: kilitlenme yok, sonuç sıralı çalıştırmanınkiyle aynı, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_25344_53" does not exist, skipping
+  fis_iptal × fis_bag_coz · karşı önce: fis_iptal TAMAM (1519 ms) · sipariş iptali TAMAM (1235 ms) · üretim 0 · fiş 0 · rez yok · sahipsiz/yarım 0
+    ✓ fis_iptal × fis_bag_coz · karşı önce: kilitlenme yok, sonuç sıralı çalıştırmanınkiyle aynı, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_25344_55" does not exist, skipping
+  fis_iptal × fis_bag_coz · sipariş iptali önce: fis_iptal TAMAM (1236 ms) · sipariş iptali TAMAM (1527 ms) · üretim 0 · fiş 0 · rez yok · sahipsiz/yarım 0
+    ✓ fis_iptal × fis_bag_coz · sipariş iptali önce: kilitlenme yok, sonuç sıralı çalıştırmanınkiyle aynı, yarım kayıt / çift etki yok
+
+══ TABAN zincir_9218 · fis_iptal_rez 5decbaba · fis_iptal_toplu 0f7262e7 · uretim_plan_geri_al ba347e5f · uretim_sil 28854064
+■ T — teslim ↔ silme (s1)
+NOTICE:  database "yt8_25344_57" does not exist, skipping
+  sade fis_kes × uretim_plan_geri_al · teslim önce: teslim RET KR097 KR097: Üretim fişinin üretim bağı yok ya da üretim sunucuda  (1535 ms) · silme RET KR133 KR133: Üretim uretim-mxiirh8r-5483 artık yok; aynı numara (1 (5 ms) · üretim 0 · fiş 0 · rez yok · sahipsiz/yarım 0
+    ✗ sade fis_kes × uretim_plan_geri_al · teslim önce: kilitlenme yok, ikinci bekledi, yalnız birinci işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_25344_59" does not exist, skipping
+  sade fis_kes × uretim_plan_geri_al · silme önce: teslim RET KR097 KR097: Üretim fişinin üretim bağı yok ya da üretim sunucuda  (37 ms) · silme RET KR133 KR133: Üretim uretim-mxiirh8r-5483 artık yok; aynı numara (1 (5 ms) · üretim 0 · fiş 0 · rez yok · sahipsiz/yarım 0
+    ✗ sade fis_kes × uretim_plan_geri_al · silme önce: kilitlenme yok, ikinci bekledi, yalnız birinci işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_25344_61" does not exist, skipping
+  sade fis_kes × uretim_sil · teslim önce: teslim RET KR097 KR097: Üretim fişinin üretim bağı yok ya da üretim sunucuda  (1532 ms) · silme TAMAM (8 ms) · üretim 0 · fiş 0 · rez yok · sahipsiz/yarım 0
+    ✗ sade fis_kes × uretim_sil · teslim önce: kilitlenme yok, ikinci bekledi, yalnız birinci işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_25344_63" does not exist, skipping
+  sade fis_kes × uretim_sil · silme önce: teslim RET KR097 KR097: Üretim fişinin üretim bağı yok ya da üretim sunucuda  (28 ms) · silme TAMAM (6 ms) · üretim 0 · fiş 0 · rez yok · sahipsiz/yarım 0
+    ✗ sade fis_kes × uretim_sil · silme önce: kilitlenme yok, ikinci bekledi, yalnız birinci işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_25344_65" does not exist, skipping
+  fis_kes_rez × uretim_plan_geri_al · teslim önce: teslim RET KR097 KR097: Üretim fişinin üretim bağı yok ya da üretim sunucuda  (1540 ms) · silme RET KR133 KR133: Üretim uretim-mxiirh8r-5483 artık yok; aynı numara (1 (5 ms) · üretim 0 · fiş 0 · rez yok · sahipsiz/yarım 0
+    ✗ fis_kes_rez × uretim_plan_geri_al · teslim önce: kilitlenme yok, ikinci bekledi, yalnız birinci işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_25344_67" does not exist, skipping
+  fis_kes_rez × uretim_plan_geri_al · silme önce: teslim RET KR097 KR097: Üretim fişinin üretim bağı yok ya da üretim sunucuda  (29 ms) · silme RET KR133 KR133: Üretim uretim-mxiirh8r-5483 artık yok; aynı numara (1 (4 ms) · üretim 0 · fiş 0 · rez yok · sahipsiz/yarım 0
+    ✗ fis_kes_rez × uretim_plan_geri_al · silme önce: kilitlenme yok, ikinci bekledi, yalnız birinci işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_25344_69" does not exist, skipping
+  fis_kes_rez × uretim_sil · teslim önce: teslim RET KR097 KR097: Üretim fişinin üretim bağı yok ya da üretim sunucuda  (1536 ms) · silme TAMAM (6 ms) · üretim 0 · fiş 0 · rez yok · sahipsiz/yarım 0
+    ✗ fis_kes_rez × uretim_sil · teslim önce: kilitlenme yok, ikinci bekledi, yalnız birinci işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_25344_71" does not exist, skipping
+  fis_kes_rez × uretim_sil · silme önce: teslim RET KR097 KR097: Üretim fişinin üretim bağı yok ya da üretim sunucuda  (35 ms) · silme TAMAM (6 ms) · üretim 0 · fiş 0 · rez yok · sahipsiz/yarım 0
+    ✗ fis_kes_rez × uretim_sil · silme önce: kilitlenme yok, ikinci bekledi, yalnız birinci işlendi, yarım kayıt / çift etki yok
+■ İ — teslim iptali ↔ silme (s3, açık işler kaldırılmış)
+NOTICE:  database "yt8_25344_73" does not exist, skipping
+  fis_iptal_rez × uretim_plan_geri_al · iptal önce: iptal TAMAM (1525 ms) · silme RET KR133 KR133: Üretim uretim-mxiirh8r-5483 artık yok; aynı numara (1 (6 ms) · üretim 0 · fiş 0 · rez yok · sahipsiz/yarım 0
+    ✗ fis_iptal_rez × uretim_plan_geri_al · iptal önce: kilitlenme yok, ikinci bekledi, beklenen taraf işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_25344_75" does not exist, skipping
+  fis_iptal_rez × uretim_plan_geri_al · silme önce: iptal TAMAM (24 ms) · silme RET KR133 KR133: Üretim uretim-mxiirh8r-5483 artık yok; aynı numara (1 (5 ms) · üretim 0 · fiş 0 · rez yok · sahipsiz/yarım 0
+    ✗ fis_iptal_rez × uretim_plan_geri_al · silme önce: kilitlenme yok, ikinci bekledi, beklenen taraf işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_25344_77" does not exist, skipping
+  fis_iptal_rez × uretim_sil · iptal önce: iptal TAMAM (1526 ms) · silme TAMAM (7 ms) · üretim 0 · fiş 0 · rez yok · sahipsiz/yarım 0
+    ✗ fis_iptal_rez × uretim_sil · iptal önce: kilitlenme yok, ikinci bekledi, beklenen taraf işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_25344_79" does not exist, skipping
+  fis_iptal_rez × uretim_sil · silme önce: iptal TAMAM (24 ms) · silme TAMAM (6 ms) · üretim 0 · fiş 0 · rez yok · sahipsiz/yarım 0
+    ✗ fis_iptal_rez × uretim_sil · silme önce: kilitlenme yok, ikinci bekledi, beklenen taraf işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_25344_81" does not exist, skipping
+  fis_iptal × uretim_plan_geri_al · iptal önce: iptal TAMAM (1521 ms) · silme RET KR133 KR133: Üretim uretim-mxiirh8r-5483 artık yok; aynı numara (1 (6 ms) · üretim 0 · fiş 0 · rez yok · sahipsiz/yarım 0
+    ✗ fis_iptal × uretim_plan_geri_al · iptal önce: kilitlenme yok, ikinci bekledi, beklenen taraf işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_25344_83" does not exist, skipping
+  fis_iptal × uretim_plan_geri_al · silme önce: iptal TAMAM (21 ms) · silme RET KR133 KR133: Üretim uretim-mxiirh8r-5483 artık yok; aynı numara (1 (4 ms) · üretim 0 · fiş 0 · rez yok · sahipsiz/yarım 0
+    ✗ fis_iptal × uretim_plan_geri_al · silme önce: kilitlenme yok, ikinci bekledi, beklenen taraf işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_25344_85" does not exist, skipping
+  fis_iptal × uretim_sil · iptal önce: iptal TAMAM (1518 ms) · silme TAMAM (6 ms) · üretim 0 · fiş 0 · rez yok · sahipsiz/yarım 0
+    ✗ fis_iptal × uretim_sil · iptal önce: kilitlenme yok, ikinci bekledi, beklenen taraf işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_25344_87" does not exist, skipping
+  fis_iptal × uretim_sil · silme önce: iptal TAMAM (15 ms) · silme TAMAM (5 ms) · üretim 0 · fiş 0 · rez yok · sahipsiz/yarım 0
+    ✗ fis_iptal × uretim_sil · silme önce: kilitlenme yok, ikinci bekledi, beklenen taraf işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_25344_89" does not exist, skipping
+  fis_iptal_toplu × uretim_plan_geri_al · iptal önce: iptal TAMAM (1522 ms) · silme RET KR133 KR133: Üretim uretim-mxiirh8r-5483 artık yok; aynı numara (1 (4 ms) · üretim 0 · fiş 0 · rez yok · sahipsiz/yarım 0
+    ✗ fis_iptal_toplu × uretim_plan_geri_al · iptal önce: kilitlenme yok, ikinci bekledi, beklenen taraf işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_25344_91" does not exist, skipping
+  fis_iptal_toplu × uretim_plan_geri_al · silme önce: iptal TAMAM (22 ms) · silme RET KR133 KR133: Üretim uretim-mxiirh8r-5483 artık yok; aynı numara (1 (4 ms) · üretim 0 · fiş 0 · rez yok · sahipsiz/yarım 0
+    ✗ fis_iptal_toplu × uretim_plan_geri_al · silme önce: kilitlenme yok, ikinci bekledi, beklenen taraf işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_25344_93" does not exist, skipping
+  fis_iptal_toplu × uretim_sil · iptal önce: iptal TAMAM (1523 ms) · silme TAMAM (6 ms) · üretim 0 · fiş 0 · rez yok · sahipsiz/yarım 0
+    ✗ fis_iptal_toplu × uretim_sil · iptal önce: kilitlenme yok, ikinci bekledi, beklenen taraf işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_25344_95" does not exist, skipping
+  fis_iptal_toplu × uretim_sil · silme önce: iptal TAMAM (19 ms) · silme TAMAM (7 ms) · üretim 0 · fiş 0 · rez yok · sahipsiz/yarım 0
+    ✗ fis_iptal_toplu × uretim_sil · silme önce: kilitlenme yok, ikinci bekledi, beklenen taraf işlendi, yarım kayıt / çift etki yok
+■ B — sipariş iptali (fis_bag_coz) ↔ teslim (s1) / teslim iptali (s3)
+NOTICE:  database "yt8_25344_97" does not exist, skipping
+  sade fis_kes × fis_bag_coz · karşı önce: sade fis_kes RET KR097 KR097: Üretim fişinin üretim bağı yok ya da üretim sunucuda  (1532 ms) · sipariş iptali TAMAM (23 ms) · üretim 0 · fiş 0 · rez yok · sahipsiz/yarım 0
+    ✗ sade fis_kes × fis_bag_coz · karşı önce: kilitlenme yok, sonuç sıralı çalıştırmanınkiyle aynı, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_25344_99" does not exist, skipping
+  sade fis_kes × fis_bag_coz · sipariş iptali önce: sade fis_kes RET KR097 KR097: Üretim fişinin üretim bağı yok ya da üretim sunucuda  (30 ms) · sipariş iptali TAMAM (1527 ms) · üretim 0 · fiş 0 · rez yok · sahipsiz/yarım 0
+    ✗ sade fis_kes × fis_bag_coz · sipariş iptali önce: kilitlenme yok, sonuç sıralı çalıştırmanınkiyle aynı, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_25344_101" does not exist, skipping
+  fis_kes_rez × fis_bag_coz · karşı önce: fis_kes_rez RET KR097 KR097: Üretim fişinin üretim bağı yok ya da üretim sunucuda  (1538 ms) · sipariş iptali TAMAM (27 ms) · üretim 0 · fiş 0 · rez yok · sahipsiz/yarım 0
+    ✗ fis_kes_rez × fis_bag_coz · karşı önce: kilitlenme yok, sonuç sıralı çalıştırmanınkiyle aynı, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_25344_103" does not exist, skipping
+  fis_kes_rez × fis_bag_coz · sipariş iptali önce: fis_kes_rez RET KR097 KR097: Üretim fişinin üretim bağı yok ya da üretim sunucuda  (33 ms) · sipariş iptali TAMAM (1527 ms) · üretim 0 · fiş 0 · rez yok · sahipsiz/yarım 0
+    ✗ fis_kes_rez × fis_bag_coz · sipariş iptali önce: kilitlenme yok, sonuç sıralı çalıştırmanınkiyle aynı, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_25344_105" does not exist, skipping
+  fis_iptal_rez × fis_bag_coz · karşı önce: fis_iptal_rez TAMAM (1529 ms) · sipariş iptali TAMAM (1246 ms) · üretim 0 · fiş 0 · rez yok · sahipsiz/yarım 0
+    ✓ fis_iptal_rez × fis_bag_coz · karşı önce: kilitlenme yok, sonuç sıralı çalıştırmanınkiyle aynı, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_25344_107" does not exist, skipping
+  fis_iptal_rez × fis_bag_coz · sipariş iptali önce: fis_iptal_rez TAMAM (1242 ms) · sipariş iptali TAMAM (1528 ms) · üretim 0 · fiş 0 · rez yok · sahipsiz/yarım 0
+    ✓ fis_iptal_rez × fis_bag_coz · sipariş iptali önce: kilitlenme yok, sonuç sıralı çalıştırmanınkiyle aynı, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_25344_109" does not exist, skipping
+  fis_iptal × fis_bag_coz · karşı önce: fis_iptal TAMAM (1525 ms) · sipariş iptali TAMAM (1246 ms) · üretim 0 · fiş 0 · rez yok · sahipsiz/yarım 0
+    ✓ fis_iptal × fis_bag_coz · karşı önce: kilitlenme yok, sonuç sıralı çalıştırmanınkiyle aynı, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_25344_111" does not exist, skipping
+  fis_iptal × fis_bag_coz · sipariş iptali önce: fis_iptal TAMAM (1249 ms) · sipariş iptali TAMAM (1541 ms) · üretim 0 · fiş 0 · rez yok · sahipsiz/yarım 0
+    ✓ fis_iptal × fis_bag_coz · sipariş iptali önce: kilitlenme yok, sonuç sıralı çalıştırmanınkiyle aynı, yarım kayıt / çift etki yok
+
+SONUÇ
+  zincir_9210: 3 geçti, 25 kaldı — sade fis_kes × uretim_plan_geri_al · teslim önce | sade fis_kes × uretim_plan_geri_al · silme önce | sade fis_kes × uretim_sil · teslim önce | sade fis_kes × uretim_sil · silme önce | fis_kes_rez × uretim_plan_geri_al · teslim önce | fis_kes_rez × uretim_plan_geri_al · silme önce | fis_kes_rez × uretim_sil · teslim önce | fis_kes_rez × uretim_sil · silme önce | fis_iptal_rez × uretim_plan_geri_al · iptal önce | fis_iptal_rez × uretim_plan_geri_al · silme önce | fis_iptal_rez × uretim_sil · iptal önce | fis_iptal_rez × uretim_sil · silme önce | fis_iptal × uretim_plan_geri_al · iptal önce | fis_iptal × uretim_plan_geri_al · silme önce | fis_iptal × uretim_sil · iptal önce | fis_iptal × uretim_sil · silme önce | fis_iptal_toplu × uretim_plan_geri_al · iptal önce | fis_iptal_toplu × uretim_plan_geri_al · silme önce | fis_iptal_toplu × uretim_sil · iptal önce | fis_iptal_toplu × uretim_sil · silme önce | sade fis_kes × fis_bag_coz · karşı önce | sade fis_kes × fis_bag_coz · sipariş iptali önce | fis_kes_rez × fis_bag_coz · karşı önce | fis_kes_rez × fis_bag_coz · sipariş iptali önce | fis_iptal_rez × fis_bag_coz · sipariş iptali önce
+  zincir_9218: 4 geçti, 24 kaldı — sade fis_kes × uretim_plan_geri_al · teslim önce | sade fis_kes × uretim_plan_geri_al · silme önce | sade fis_kes × uretim_sil · teslim önce | sade fis_kes × uretim_sil · silme önce | fis_kes_rez × uretim_plan_geri_al · teslim önce | fis_kes_rez × uretim_plan_geri_al · silme önce | fis_kes_rez × uretim_sil · teslim önce | fis_kes_rez × uretim_sil · silme önce | fis_iptal_rez × uretim_plan_geri_al · iptal önce | fis_iptal_rez × uretim_plan_geri_al · silme önce | fis_iptal_rez × uretim_sil · iptal önce | fis_iptal_rez × uretim_sil · silme önce | fis_iptal × uretim_plan_geri_al · iptal önce | fis_iptal × uretim_plan_geri_al · silme önce | fis_iptal × uretim_sil · iptal önce | fis_iptal × uretim_sil · silme önce | fis_iptal_toplu × uretim_plan_geri_al · iptal önce | fis_iptal_toplu × uretim_plan_geri_al · silme önce | fis_iptal_toplu × uretim_sil · iptal önce | fis_iptal_toplu × uretim_sil · silme önce | sade fis_kes × fis_bag_coz · karşı önce | sade fis_kes × fis_bag_coz · sipariş iptali önce | fis_kes_rez × fis_bag_coz · karşı önce | fis_kes_rez × fis_bag_coz · sipariş iptali önce

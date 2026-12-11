@@ -8,7 +8,7 @@
   "artanBolumu": true,
   "kutular": [
    [
-    "2",
+    "",
     "Verilen 8 metre · reçete 6 metre → artan 2"
    ]
   ]

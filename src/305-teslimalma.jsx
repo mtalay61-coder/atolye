@@ -10,8 +10,8 @@ function TeslimAlmaFormu({ atama, prosesler, buProses, hammaddeler, iadeAdaylari
   // Tamir ayrıntıları beden bazında: hangi prosese döner, sebep, hangi hammaddeler yeniden çıkar, ücret.
   const [tamirDetay, setTamirDetay] = useState({});
   // Artan hammadde: { "urunId|renk|beden": miktarDizesi }. İşaretlenmemiş olan girilmemiş sayılır.
-  // ARTAN, VERİLEN − REÇETE FARKINDAN ÖN DOLUYOR (kullanıcı, 6 Eylül: "arkada otomatik 90
-  // getirsin, az veya fazla varsa kullanıcı girsin").
+  // ARTAN, VERİLEN − REÇETE FARKINDAN ÖN DOLUYORDU (kullanıcı, 6 Eylül: "arkada otomatik 90
+  // getirsin, az veya fazla varsa kullanıcı girsin") — 1.744.485'ten beri yalnız ÖNERİ (aşağıda, H3).
   //
   // `atama.verilenHammaddeler` verirken kaydedildi: 390 desi verilmiş, reçete 300 diyor → artan 90.
   // Fark yoksa (reçete kadar verildiyse) kutu boş kalıyor; sıfır yazmak "artan yok" demenin
@@ -24,13 +24,17 @@ function TeslimAlmaFormu({ atama, prosesler, buProses, hammaddeler, iadeAdaylari
   // hiçbir yerde yoktu: stok fiilen azalıyor, kayıt azalmıyordu. Artık teslimde iki yön de
   // girilebiliyor — artan geri döner, ek alınan stoktan çıkar.
   const [ekAlinanlar, setEkAlinanlar] = useState({});
-  const [iadeler, setIadeler] = useState(() => {
-    const bas = {};
-    Object.entries(atama.verilenHammaddeler || {}).forEach(([anahtar, v]) => {
-      const fark = stokYuvarla((v.verilen || 0) - (v.beklenen || 0));
-      if (fark > 0) bas[anahtar] = String(fark);
-    });
-    return bas;
+  // ARTAN YALNIZ ÖNERİ (1.744.485 — H3, kullanıcı 10 Aralık: "'Artan' miktar yalnız öneri olarak gösterilsin. Gerçekten iade alınan
+  // miktar kullanıcı tarafından açıkça girilmeden veya onaylanmadan stok artışı oluşmasın. İlk kısmi teslimde ustada kalan malzeme
+  // kendiliğinden iade sayılmasın"). 6 Eylül kararı (kutu verilen − reçete farkıyla ÖN DOLUYORDU) bununla değişti: dokunulmadan
+  // "Teslim Al" denince fark "-İade" girişi olarak stoğa ekleniyordu — fiziksel iade olmadan (denetim 467 H3: V4 deri 17, doğrusu 15).
+  // Kutu artık BOŞ başlar; fark kutunun yanında öneri olarak durur ve yalnız "uygula" düğmesiyle (açık onay) ya da elle yazılarak
+  // kutuya girer. Boş kutu = geri gelen yok.
+  const [iadeler, setIadeler] = useState({});
+  const artanOnerileri = {};
+  Object.entries(atama.verilenHammaddeler || {}).forEach(([anahtar, v]) => {
+    const fark = stokYuvarla((v.verilen || 0) - (v.beklenen || 0));
+    if (fark > 0) artanOnerileri[anahtar] = fark;
   });
   const [hurdaSebep, setHurdaSebep] = useState({});
 
@@ -275,7 +279,7 @@ function TeslimAlmaFormu({ atama, prosesler, buProses, hammaddeler, iadeAdaylari
           <div style={{ display: "flex", gap: 14, flexWrap: "wrap", alignItems: "center", marginBottom: 8 }}>
             <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 11, color: "var(--erp-primary)" }}>
               <span style={{ width: 10, height: 10, borderRadius: "var(--erp-r-sm)", border: "1px solid #8FA888", background: "#fff" }} />
-              <b>Artan</b> — işten geriye kalan, stoğa geri döner
+              <b>Artan</b> — gerçekten geri gelen, stoğa döner (boş = gelmedi; öneri yalnız gösterilir, "uygula" ile girer)
             </span>
             <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 11, color: "var(--erp-warn)" }}>
               <span style={{ width: 10, height: 10, borderRadius: "var(--erp-r-sm)", border: "1px solid #C97B3D", background: "#FFF8F2" }} />
@@ -346,6 +350,19 @@ function TeslimAlmaFormu({ atama, prosesler, buProses, hammaddeler, iadeAdaylari
                       </span>
                     );
                   })()}
+                  {/* ÖNERİ (H3, 1.744.485): verilen − reçete farkı yalnız gösterilir; "uygula" açık onaydır. Kısmi teslimde fazla malzeme
+                      ustada kalan iş için de kullanılabilir — not bunu hatırlatır. */}
+                  {artanOnerileri[anahtar] > 0 && String(deger) !== String(artanOnerileri[anahtar]) && (
+                    <button
+                      type="button"
+                      data-iade-oneri={anahtar}
+                      onClick={() => setIadeler({ ...iadeler, [anahtar]: String(artanOnerileri[anahtar]) })}
+                      title={`Verilen − reçete farkı ${artanOnerileri[anahtar]} ${h2.birim}. Yalnız bu miktar gerçekten geri geldiyse uygulayın — uygulanınca stoğa iade girişi olur.${kalanToplam > 0 ? " Kısmi teslim: fazla malzeme ustada kalan iş için kullanılabilir." : ""}`}
+                      style={{ fontSize: 10, padding: "2px 6px", border: "1px dashed #8FA888", borderRadius: "var(--erp-r-sm)", background: "#fff", color: "var(--erp-primary)", cursor: "pointer", whiteSpace: "nowrap" }}
+                    >
+                      öneri {artanOnerileri[anahtar]}{kalanToplam > 0 ? " (kısmi)" : ""} · uygula
+                    </button>
+                  )}
                   {/* EK ALINAN (20 Eylül): iş sırasında depodan fazladan alınan malzeme. Artan
                       kutusunun hemen altında, çünkü ikisi aynı sorunun iki yönü: "fazla mı kaldı,
                       eksik mi geldi". Ayrı bir bölüme koymak, teslim eden kişinin onu görmeden

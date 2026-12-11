@@ -29,7 +29,7 @@ async function istemci(db) {
   c.basla = async () => {
     await c.query("begin");
     await c.query(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ role: "authenticated", email: "ali@atolye.local", sub: "00000000-0000-0000-0000-000000000001" })]);
-    await c.query(`select set_config('request.headers', $1, true)`, [JSON.stringify({ "x-atolye-surum": "1.744.256" })]);
+    await c.query(`select set_config('request.headers', $1, true)`, [JSON.stringify({ "x-atolye-surum": process.env.ISTEMCI_SURUM || "1.744.256" })]);
     await c.query("set local role authenticated");
   };
   c.rpc = async (ad, p) => { await c.basla();
@@ -71,7 +71,7 @@ async function ikiFis(A, ek, bDeri) {
     const c = new Client({ host: "localhost", database: db, user: "postgres" }); await c.connect();
     await c.query("begin"); await c.query("drop function public.rez_satirlari(text[])");
     await c.query(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ role: "authenticated", email: "ali@atolye.local", sub: "00000000-0000-0000-0000-000000000001" })]);
-    await c.query(`select set_config('request.headers', $1, true)`, [JSON.stringify({ "x-atolye-surum": "1.744.256" })]);
+    await c.query(`select set_config('request.headers', $1, true)`, [JSON.stringify({ "x-atolye-surum": process.env.ISTEMCI_SURUM || "1.744.256" })]);
     let ic = null;
     try { await c.query(`select public.fis_iptal_rez($1::jsonb)`, [JSON.stringify({ fisler: [ra.fisNo], sebep: "kanıt", rez: [{ id: REZ, once: 3, sonra: 0 }] })]); }
     catch (e) { ic = { code: e.code, message: e.message }; }

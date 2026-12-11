@@ -1,0 +1,2 @@
+psql:<YEREL-YOL> NOTICE:  trigger "rez_sunucu_hesap" for relation "public.stk_fis" does not exist, skipping
+psql:<YEREL-YOL> NOTICE:  trigger "rez_sunucu_kilit" for relation "public.stk_fis" does not exist, skipping

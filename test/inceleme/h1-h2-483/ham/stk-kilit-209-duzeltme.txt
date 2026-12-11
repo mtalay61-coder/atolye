@@ -1,0 +1,38 @@
+sunucu-209-stk-kilit-yaris · uyku 1.5 sn · gecikme 300 ms · tabanlar zincir_9206, zincir_9208
+
+══ TABAN zincir_9206 · fis_iptal eced3aba · stk_fis_iptal ab0a1c3e · stk_renk_tasi 2e037e68 · stk_yaz ee8c7569 · uretim_plan_geri_al fc6682ef · uretim_sil f4944ad2
+■ R2a — stk_yaz {varyantAc + satirlar(ÜRT fişi)} × stk_renk_tasi (elle REST yükü; istemci göndermez)
+NOTICE:  database "yt9_1279_1" does not exist, skipping
+  stk_yaz önce: birinci RET KR076 KR076: Seçilen varyantın ölçüsü gönderilen ölçüyle uyuş (11 ms) · ikinci TAMAM (15 ms) · üretim 1 · fiş 1 · rez tük 3/iz 3/açık kes 1 · kaynak varyant 0 (hareket 0) · hedef hareket 2 · yarım 0
+    ✓ R2a stk_yaz önce: kilitlenme yok, renk taşıma yarım değil, stk_yaz satırı yazılmadı
+NOTICE:  database "yt9_1279_2" does not exist, skipping
+  renk taşıma önce: birinci TAMAM (1514 ms) · ikinci RET KR076 KR076: Seçilen varyantın ölçüsü gönderilen ölçüyle uyuş (8 ms) · üretim 1 · fiş 1 · rez tük 3/iz 3/açık kes 1 · kaynak varyant 0 (hareket 0) · hedef hareket 2 · yarım 0
+    ✓ R2a renk taşıma önce: kilitlenme yok, renk taşıma yarım değil, stk_yaz satırı yazılmadı
+■ R3 — stk_renk_tasi × 208 yolları (aynı ÜRT fişi)
+NOTICE:  database "yt9_1279_3" does not exist, skipping
+  plan · renk önce: birinci TAMAM (1517 ms) · ikinci RET KR158 KR158: Bu üretimin geçerli teslimi var (fiş ÜRT-2612110 (1229 ms) · üretim 1 · fiş 1 · rez tük 3/iz 3/açık kes 1 · kaynak varyant 0 (hareket 0) · hedef hareket 2 · yarım 0
+    ✓ R3 stk_renk_tasi × plan · renk önce: kilitlenme yok, ikinci bekledi, renk taşıma işlendi, yarım kayıt yok
+NOTICE:  database "yt9_1279_4" does not exist, skipping
+  plan · karşı önce: birinci RET KR158 KR158: Bu üretimin geçerli teslimi var (fiş ÜRT-2612110 (1531 ms) · ikinci TAMAM (1235 ms) · üretim 1 · fiş 1 · rez tük 3/iz 3/açık kes 1 · kaynak varyant 0 (hareket 0) · hedef hareket 2 · yarım 0
+    ✓ R3 stk_renk_tasi × plan · karşı önce: kilitlenme yok, ikinci bekledi, renk taşıma işlendi, yarım kayıt yok
+
+══ TABAN zincir_9208 · fis_iptal 2aa4db57 · stk_fis_iptal ab0a1c3e · stk_renk_tasi 2e037e68 · stk_yaz ee8c7569 · uretim_plan_geri_al ba347e5f · uretim_sil 28854064
+■ R2a — stk_yaz {varyantAc + satirlar(ÜRT fişi)} × stk_renk_tasi (elle REST yükü; istemci göndermez)
+NOTICE:  database "yt9_1279_5" does not exist, skipping
+  stk_yaz önce: birinci RET KR076 KR076: Seçilen varyantın ölçüsü gönderilen ölçüyle uyuş (8 ms) · ikinci TAMAM (14 ms) · üretim 1 · fiş 1 · rez tük 3/iz 3/açık kes 1 · kaynak varyant 0 (hareket 0) · hedef hareket 2 · yarım 0
+    ✓ R2a stk_yaz önce: kilitlenme yok, renk taşıma yarım değil, stk_yaz satırı yazılmadı
+NOTICE:  database "yt9_1279_6" does not exist, skipping
+  renk taşıma önce: birinci TAMAM (1517 ms) · ikinci RET KR076 KR076: Seçilen varyantın ölçüsü gönderilen ölçüyle uyuş (12 ms) · üretim 1 · fiş 1 · rez tük 3/iz 3/açık kes 1 · kaynak varyant 0 (hareket 0) · hedef hareket 2 · yarım 0
+    ✓ R2a renk taşıma önce: kilitlenme yok, renk taşıma yarım değil, stk_yaz satırı yazılmadı
+■ R3 — stk_renk_tasi × 208 yolları (aynı ÜRT fişi)
+NOTICE:  database "yt9_1279_7" does not exist, skipping
+  plan · renk önce: birinci TAMAM (1514 ms) · ikinci RET KR158 KR158: Bu üretimin geçerli teslimi var (fiş ÜRT-2612110 (1228 ms) · üretim 1 · fiş 1 · rez tük 3/iz 3/açık kes 1 · kaynak varyant 0 (hareket 0) · hedef hareket 2 · yarım 0
+    ✓ R3 stk_renk_tasi × plan · renk önce: kilitlenme yok, ikinci bekledi, renk taşıma işlendi, yarım kayıt yok
+NOTICE:  database "yt9_1279_8" does not exist, skipping
+  plan · karşı önce: birinci RET KR158 KR158: Bu üretimin geçerli teslimi var (fiş ÜRT-2612110 (1528 ms) · ikinci TAMAM (1234 ms) · üretim 1 · fiş 1 · rez tük 3/iz 3/açık kes 1 · kaynak varyant 0 (hareket 0) · hedef hareket 2 · yarım 0
+    ✓ R3 stk_renk_tasi × plan · karşı önce: kilitlenme yok, ikinci bekledi, renk taşıma işlendi, yarım kayıt yok
+
+SONUÇ
+  zincir_9206: 4 geçti · 0 kaldı · 0 RİSK (kilitlenme ölçüldü)
+  zincir_9208: 4 geçti · 0 kaldı · 0 RİSK (kilitlenme ölçüldü)
+  (yalnız bölümler: R2a, R3:plan)

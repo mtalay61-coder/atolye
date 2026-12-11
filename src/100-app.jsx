@@ -2182,41 +2182,13 @@ function AtolyeUygulamasi() {
     let nextSiparislerRez = siparisler;
     let nextStokRezGeri = stokRezervasyonlari;
     let iadeEdilenRez = 0;
+    // NET HESAP (1.744.483, H2): satır satır işlem sıraya bağlıydı (çıkış önce gelirse iade, serbest bırakılmış rezervasyonu yeniden
+    // tutuyordu); artık anahtar başına net — 020 `geriAlRezervasyonHesapla`. Satır türü (`-İade`, `-EkMalzeme`) eski adında (`uretimFisAdi`;
+    // sunucu fişinde v1.733.0'dan beri numara ÜRT-…). DENGE (v1.569.0) aynı: EkMalzeme rezervasyona girmez, "-İade" yeniden tutulur.
     if (siparis.rezervasyonSiparisId) {
-      sonuc.silinenStokKayitlari.forEach(({ urun, hareket: h }) => {
-        // Sunucu fişinde (v1.733.0) numara ÜRT-…; satırın türü (`-İade`, `-EkMalzeme`) eski adında (`uretimFisAdi`).
-        const fisNoH = String(h.uretimFisAdi || h.fisNo || "");
-        // DENGE (v1.569.0, denetim): "-EkMalzeme" çıkışı teslimde rezervasyondan DÜŞÜLMEDİ — geri almada iade edilirse
-        // rezervasyon fazladan açılır. "-İade" girişi teslimde rezervasyonu SERBEST bıraktı — geri almada yeniden
-        // tutulmalı (teslimdeki gibi önce stok rezervasyonu, sonra alış rezervasyonu).
-        if (fisNoH.endsWith("-EkMalzeme")) return;
-        if (h.miktar > 0) {
-          if (!fisNoH.endsWith("-İade")) return;
-          const sr = stokRezervasyonTuket(nextStokRezGeri, siparis.rezervasyonSiparisId, urun.id, h.renk, h.beden, h.miktar, -1);
-          nextStokRezGeri = sr.defter;
-          const kalan = h.miktar - (sr.dusulen || 0);
-          if (kalan > 0.0001) {
-            const r = rezervasyonTuket(nextSiparislerRez, siparis.rezervasyonSiparisId, urun.id, h.renk, h.beden, kalan, -1);
-            nextSiparislerRez = r.yeniSiparisler;
-          }
-          return;
-        }
-        if (h.miktar >= 0) return;
-        const miktar = Math.abs(h.miktar);
-        const r = rezervasyonTuket(
-          nextSiparislerRez, siparis.rezervasyonSiparisId, urun.id, h.renk, h.beden, miktar, +1
-        );
-        nextSiparislerRez = r.yeniSiparisler;
-        iadeEdilenRez += r.dusulen;
-        const kalanIade = miktar - r.dusulen;
-        if (kalanIade > 0.0001) {
-          const sr = stokRezervasyonTuket(
-            nextStokRezGeri, siparis.rezervasyonSiparisId, urun.id, h.renk, h.beden, kalanIade, +1
-          );
-          nextStokRezGeri = sr.defter;
-          iadeEdilenRez += sr.dusulen;
-        }
-      });
+      const g = geriAlRezervasyonHesapla(stokRezervasyonlari, siparisler, siparis.rezervasyonSiparisId,
+        sonuc.silinenStokKayitlari.map(({ urun, hareket: h }) => ({ urunId: urun.id, renk: h.renk, beden: h.beden, miktar: h.miktar, fisAdi: h.uretimFisAdi || h.fisNo || "" })));
+      nextStokRezGeri = g.stokRez; nextSiparislerRez = g.siparisler; iadeEdilenRez = g.iadeEdilen;
     }
 
     const siparisDegisti = nextSiparislerRez !== siparisler;

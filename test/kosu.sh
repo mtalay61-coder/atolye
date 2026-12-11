@@ -148,6 +148,8 @@ node birim-gun-sonu-kimlik.js || HATA=1
 node birim-transaction-tekrar.js || HATA=1
 node birim-urun-adi-kimlik.js || HATA=1
 node birim-hammadde-yapi.js || HATA=1
+node birim-beden-miktari-sayi.js || HATA=1
+node birim-teslim-rezervasyon.js || HATA=1
 for f in birim-*.js; do
   grep -q "^node $f " "$KOK/kosu.sh" || { echo "  birim $f ................. ATLANDI (kosu.sh listesinde yok)"; HATA=1; }
 done

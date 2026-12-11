@@ -1,0 +1,34 @@
+zincir-dort-bolum · istemci 1.744.485 · şablon den485 · R 18 · teslim kapısı açık değil (TESLIM_KAPISI=1: yalnız fiş defteri yolu)
+
+══ IV iş verme · iki ara proses (Boya + Temizleme) deriyi tüketir · rezFisler yolu ══
+  planla 40:6: 2 beden kutusu dolduruldu (6/0), Onayla
+  1) İşi Ver Kesim: İşi Ver tıklandı
+  2) Kesim teslim 6: Teslim Al tıklandı · ileti ÜRT-261211001 · Kesim adımı tamamen bitti
+  ▸ [IV · 2) Kesim teslim (hammaddesiz)] SİPARİŞ 16/plan 6/karş 0 (Bekliyor) │ EMİR 1×6 tamam 6 ustada 0 kalan 0 │ REZ 3 tük 0 kalanİht 3 │ DERİ fiz 20 ayr 3 serb 17 · MAMUL fiz 0 [40:0 41:0] ayr 0 serb 0 │ HAREKET tük 0 giriş 0 sevk 0 fişsiz 0 eksi 0 kırpma 0 │ CARİ işçilik 30 (1 satır) müşteri 0 (borç 0/alacak 0) fişsiz 0 │ KASA 0 (0 satır) fişsiz 0 │ ÇİFT istek 0 stok 0 cari 0 kasa 0 │ 175 0 sınıf · gece temiz │ İSTEMCİ deri 20 mamul 0 (ekran durumu)
+      kalemler: kl-inc-40:6/0→10001 kalem-mxi34fxi-n3do:4/0 kl-inc-41:6/0 · fişler: ÜRT-261211001(Üretim,30)
+      ✓ 21/21
+      — denetlenmedi: iç: mamul girişi = tamamlanan teslim = 0 (beklenmez: yalnız Kesim teslim edildi (mamul girişi son proseste))
+      — denetlenmedi: iç: işçilik = tamamlanan × 5 TRY = 30 (beklenmez: ara proses işçiliği fason carisinde (ayrı denetlenir))
+      not: iz []
+  3) İşi Ver Üretim (Boya + Temizleme kendiliğinden): İşi Ver tıklandı · ileti İş verilemedi — hiçbir değişiklik yapılmadı (KR147: Önceki fiş (ÜRT-261211002) bu iş vermenin fişi olarak kullanılamaz (başka emrin, iptal, eski ya da rezervasyonu zaten uygulanmış). Hiçbir kayıt değişmedi)
+     ağ yükü: [YÜK] rpc/fis_kes Üretim  rez null → 200 {"fisNo":"ÜRT-261211001","kalemler":[],"zatenVar":false,"bagliFisNo":null,"karsilananDuzeltme":[]} | [YÜK] rpc/fis_kes Üretim  rez null → 200 {"fisNo":"ÜRT-261211002","kalemler":[],"zatenVar":false,"bagliFisNo":null,"karsilananDuzeltme":[]} | [YÜK] rpc/fis_kes_rez Üretim  rez [{"id":"srez-mxi34fxi-v1ol","once":0,"sonra":3}] → 400 {"code":"KR147","message":"KR147: Önceki fiş (ÜRT-261211002) bu iş vermenin fişi olarak kullanılamaz (başka emrin, iptal, eski ya da rezervasyonu zaten uygulanm
+     üretim fişleri: ÜRT-261211001 [-] · ÜRT-261211002(iptal) [-1.5 10001-Boya]
+  ▸ [IV · 3) iş verme: iki ara proses fişi] SİPARİŞ 16/plan 6/karş 0 (Bekliyor) │ EMİR 1×6 tamam 6 ustada 0 kalan 0 │ REZ 3 tük 0 kalanİht 3 │ DERİ fiz 20 ayr 3 serb 17 · MAMUL fiz 0 [40:0 41:0] ayr 0 serb 0 │ HAREKET tük 0 giriş 0 sevk 0 fişsiz 0 eksi 0 kırpma 0 │ CARİ işçilik 30 (1 satır) müşteri 0 (borç 0/alacak 0) fişsiz 0 │ KASA 0 (0 satır) fişsiz 0 │ ÇİFT istek 0 stok 0 cari 0 kasa 0 │ 175 0 sınıf · gece temiz │ İSTEMCİ deri 20 mamul 0 (ekran durumu)
+      kalemler: kl-inc-40:6/0→10001 kalem-mxi34fxi-n3do:4/0 kl-inc-41:6/0 · fişler: ÜRT-261211001(Üretim,30) ÜRT-261211002(Üretim,6,iptal)
+      ✗ 17/21 — ✗ beklenen deri: görülen 20 · beklenen 17 ‖ ✗ beklenen rez_tuk: görülen 0 · beklenen 3 ‖ ✗ beklenen deri_ayr: görülen 3 · beklenen 0 ‖ ✗ beklenen tuketim: görülen 0 · beklenen -3
+      — denetlenmedi: iç: mamul girişi = tamamlanan teslim = 0 (beklenmez: yalnız Kesim teslim edildi (mamul girişi son proseste))
+      — denetlenmedi: iç: işçilik = tamamlanan × 5 TRY = 30 (beklenmez: ara proses işçiliği fason carisinde (ayrı denetlenir))
+      not: iz []
+      not: fason 0 TRY (0 satır)
+      ✗ iki ara proses fişi kesildi (1)
+      REZ stok 3/tük 0 · alış 0/tük 0 → ✗ 2/3 ‖ ✗ beklenen stokT: görülen 0 · beklenen 3
+      ✓ sahipsiz / çift kayıt yok: {"atama_emirsiz":0,"rez_emirsiz":0,"kalem_bagsiz":0,"rez_cift":0}
+
+══ ÖZET ══
+  IV   │ 2) Kesim teslim (hammaddesiz)                        │ ✓ 21/21
+  IV   │ 3) iş verme: iki ara proses fişi                     │ ✗ beklenen deri; beklenen rez_tuk; beklenen deri_ayr; beklenen tuketim
+  IV   │ 3) iki ara proses fişi                               │ ✗ 1
+  IV   │ 3) iş verme (rez)                                    │ ✗ stokT
+  IV   │ son — sahipsiz/çift                                  │ ✓ 1/1
+
+SONUÇ: 41 denetim geçti · 6 kaldı · 0 ölçülemedi (geçti sayılmadı)

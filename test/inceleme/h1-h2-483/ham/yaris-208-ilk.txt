@@ -1,0 +1,195 @@
+sunucu-208-kilit-sirasi-yaris · uyku 1.5 sn · gecikme 300 ms · tabanlar zincir_9206, zincir_9208
+
+══ TABAN zincir_9206 · fis_iptal_rez 5decbaba · fis_iptal_toplu 51af09ed · uretim_plan_geri_al fc6682ef · uretim_sil f4944ad2
+■ T — teslim ↔ silme (s1)
+NOTICE:  database "yt8_2122_1" does not exist, skipping
+      [40P01] Process 2146 waits for ShareLock on transaction 505075; blocked by process 2147. ¦ Process 2147 waits for ShareLock on transaction 505074; blocked by process 2146. ¦ yer: while locking tuple (0,1) in relation "stok_rezervasyonlari" ← SQL statement "SELECT 1 from public.stok_rezervasyonlari s where s.siparis_id = v_sid order by s.id for update" ← PL/pgSQL function rez_sunucu_kilit() line 8 at PERFORM ← SQL statement "insert into public.stk_fis (id, aile, onek, istek, tur, kaynak, tarih, cari_id, siparis_id, siparis_no, uretim_id, aciklama,
+  sade fis_kes × uretim_plan_geri_al · teslim önce: teslim RET 40P01 deadlock detected (2518 ms) · silme TAMAM (2237 ms) · üretim 0 · fiş 0 · rez yok · sahipsiz/yarım 0
+    ✗ sade fis_kes × uretim_plan_geri_al · teslim önce: kilitlenme yok, ikinci bekledi, yalnız birinci işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_2122_3" does not exist, skipping
+      [40P01] Process 2156 waits for ShareLock on transaction 505084; blocked by process 2157. ¦ Process 2157 waits for ShareLock on transaction 505083; blocked by process 2156. ¦ yer: while locking tuple (0,1) in relation "uretim" ← SQL statement "SELECT 1 from public.uretim where id = v_id for update" ← PL/pgSQL function uretim_sil(jsonb) line 34 at PERFORM ← PL/pgSQL function uretim_plan_geri_al(jsonb) line 166 at assignment
+  sade fis_kes × uretim_plan_geri_al · silme önce: teslim TAMAM (3744 ms) · silme RET 40P01 deadlock detected (4015 ms) · üretim 1 · fiş 1 · rez tük 3 / iz 3 / açık kes 1 · sahipsiz/yarım 0
+    ✗ sade fis_kes × uretim_plan_geri_al · silme önce: kilitlenme yok, ikinci bekledi, yalnız birinci işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_2122_5" does not exist, skipping
+  sade fis_kes × uretim_sil · teslim önce: teslim TAMAM (1542 ms) · silme RET KR010 KR010: Silme sırasında üretime yeni fiş yazıldı (ÜRT-2612110 (1242 ms) · üretim 1 · fiş 1 · rez tük 3 / iz 3 / açık kes 1 · sahipsiz/yarım 0
+    ✓ sade fis_kes × uretim_sil · teslim önce: kilitlenme yok, ikinci bekledi, yalnız birinci işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_2122_7" does not exist, skipping
+  sade fis_kes × uretim_sil · silme önce: teslim TAMAM (43 ms) · silme RET KR010 KR010: Silme sırasında üretime yeni fiş yazıldı (ÜRT-2612110 (1512 ms) · üretim 1 · fiş 1 · rez tük 3 / iz 3 / açık kes 1 · sahipsiz/yarım 0
+    ✗ sade fis_kes × uretim_sil · silme önce: kilitlenme yok, ikinci bekledi, yalnız birinci işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_2122_9" does not exist, skipping
+      [40P01] Process 2187 waits for ShareLock on transaction 505111; blocked by process 2188. ¦ Process 2188 waits for ShareLock on transaction 505110; blocked by process 2187. ¦ yer: while locking tuple (0,1) in relation "stok_rezervasyonlari" ← SQL statement "SELECT 1 from public.stok_rezervasyonlari s where s.siparis_id = v_sid order by s.id for update" ← PL/pgSQL function rez_sunucu_kilit() line 8 at PERFORM ← SQL statement "insert into public.stk_fis (id, aile, onek, istek, tur, kaynak, tarih, cari_id, siparis_id, siparis_no, uretim_id, aciklama,
+  fis_kes_rez × uretim_plan_geri_al · teslim önce: teslim RET 40P01 deadlock detected (2520 ms) · silme TAMAM (2242 ms) · üretim 0 · fiş 0 · rez yok · sahipsiz/yarım 0
+    ✗ fis_kes_rez × uretim_plan_geri_al · teslim önce: kilitlenme yok, ikinci bekledi, yalnız birinci işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_2122_11" does not exist, skipping
+      [40P01] Process 2196 waits for ShareLock on transaction 505120; blocked by process 2197. ¦ Process 2197 waits for ShareLock on transaction 505119; blocked by process 2196. ¦ yer: while locking tuple (0,1) in relation "uretim" ← SQL statement "SELECT 1 from public.uretim where id = v_id for update" ← PL/pgSQL function uretim_sil(jsonb) line 34 at PERFORM ← PL/pgSQL function uretim_plan_geri_al(jsonb) line 166 at assignment
+  fis_kes_rez × uretim_plan_geri_al · silme önce: teslim TAMAM (3746 ms) · silme RET 40P01 deadlock detected (4020 ms) · üretim 1 · fiş 1 · rez tük 3 / iz 3 / açık kes 1 · sahipsiz/yarım 0
+    ✗ fis_kes_rez × uretim_plan_geri_al · silme önce: kilitlenme yok, ikinci bekledi, yalnız birinci işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_2122_13" does not exist, skipping
+  fis_kes_rez × uretim_sil · teslim önce: teslim TAMAM (1543 ms) · silme RET KR010 KR010: Silme sırasında üretime yeni fiş yazıldı (ÜRT-2612110 (1244 ms) · üretim 1 · fiş 1 · rez tük 3 / iz 3 / açık kes 1 · sahipsiz/yarım 0
+    ✓ fis_kes_rez × uretim_sil · teslim önce: kilitlenme yok, ikinci bekledi, yalnız birinci işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_2122_15" does not exist, skipping
+  fis_kes_rez × uretim_sil · silme önce: teslim TAMAM (49 ms) · silme RET KR010 KR010: Silme sırasında üretime yeni fiş yazıldı (ÜRT-2612110 (1511 ms) · üretim 1 · fiş 1 · rez tük 3 / iz 3 / açık kes 1 · sahipsiz/yarım 0
+    ✗ fis_kes_rez × uretim_sil · silme önce: kilitlenme yok, ikinci bekledi, yalnız birinci işlendi, yarım kayıt / çift etki yok
+■ İ — teslim iptali ↔ silme (s3, açık işler kaldırılmış)
+NOTICE:  database "yt8_2122_17" does not exist, skipping
+      [40P01] Process 2225 waits for ShareLock on transaction 505148; blocked by process 2226. ¦ Process 2226 waits for ShareLock on transaction 505147; blocked by process 2225. ¦ yer: while locking tuple (0,2) in relation "stok_rezervasyonlari" ← SQL statement "SELECT 1 from public.stok_rezervasyonlari s ←    where s.id in (select rez_id from public.rez_tuketim_iz where fis_id = new.id and yon = 'kes' and not geri_alindi) ←       or (v_sid is not null and s.siparis_id = v_sid and s.urun_id in (select h.urun_id from public.stk_hareket h where h.fis_id = new.id))
+  fis_iptal_rez × uretim_plan_geri_al · iptal önce: iptal RET 40P01 deadlock detected (2516 ms) · silme RET KR158 KR158: Bu üretimin geçerli teslimi var (fiş ÜRT-261211001 ·  (2231 ms) · üretim 1 · fiş 1 · rez tük 3 / iz 3 / açık kes 1 · sahipsiz/yarım 0
+    ✗ fis_iptal_rez × uretim_plan_geri_al · iptal önce: kilitlenme yok, ikinci bekledi, beklenen taraf işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_2122_19" does not exist, skipping
+      [40P01] Process 2234 waits for ShareLock on transaction 505158; blocked by process 2235. ¦ Process 2235 waits for ShareLock on transaction 505157; blocked by process 2234. ¦ yer: while locking tuple (0,2) in relation "stk_fis" ← SQL statement "SELECT 1 from public.stk_fis where id = any(v_kilitli) order by id for update" ← PL/pgSQL function uretim_sil(jsonb) line 32 at PERFORM ← PL/pgSQL function uretim_plan_geri_al(jsonb) line 166 at assignment
+  fis_iptal_rez × uretim_plan_geri_al · silme önce: iptal TAMAM (2226 ms) · silme RET 40P01 deadlock detected (2517 ms) · üretim 1 · fiş 0 · rez tük 0 / iz 0 / açık kes 0 · sahipsiz/yarım 0
+    ✗ fis_iptal_rez × uretim_plan_geri_al · silme önce: kilitlenme yok, ikinci bekledi, beklenen taraf işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_2122_21" does not exist, skipping
+  fis_iptal_rez × uretim_sil · iptal önce: iptal TAMAM (1526 ms) · silme TAMAM (1233 ms) · üretim 0 · fiş 0 · rez tük 0 / iz 0 / açık kes 0 · sahipsiz/yarım 0
+    ✓ fis_iptal_rez × uretim_sil · iptal önce: kilitlenme yok, ikinci bekledi, beklenen taraf işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_2122_23" does not exist, skipping
+      [40P01] Process 2253 waits for ShareLock on transaction 505178; blocked by process 2254. ¦ Process 2254 waits for ShareLock on transaction 505177; blocked by process 2253. ¦ yer: while locking tuple (0,4) in relation "uretim" ← SQL statement "SELECT 1 from public.uretim where id = v_id for update" ← PL/pgSQL function uretim_sil(jsonb) line 34 at PERFORM
+  fis_iptal_rez × uretim_sil · silme önce: iptal TAMAM (2229 ms) · silme RET 40P01 deadlock detected (2513 ms) · üretim 1 · fiş 0 · rez tük 0 / iz 0 / açık kes 0 · sahipsiz/yarım 0
+    ✗ fis_iptal_rez × uretim_sil · silme önce: kilitlenme yok, ikinci bekledi, beklenen taraf işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_2122_25" does not exist, skipping
+      [40P01] Process 2263 waits for ShareLock on transaction 505188; blocked by process 2264. ¦ Process 2264 waits for ShareLock on transaction 505187; blocked by process 2263. ¦ yer: while locking tuple (0,2) in relation "stok_rezervasyonlari" ← SQL statement "SELECT 1 from public.stok_rezervasyonlari s ←    where s.id in (select rez_id from public.rez_tuketim_iz where fis_id = new.id and yon = 'kes' and not geri_alindi) ←       or (v_sid is not null and s.siparis_id = v_sid and s.urun_id in (select h.urun_id from public.stk_hareket h where h.fis_id = new.id))
+  fis_iptal × uretim_plan_geri_al · iptal önce: iptal RET 40P01 deadlock detected (2515 ms) · silme RET KR158 KR158: Bu üretimin geçerli teslimi var (fiş ÜRT-261211001 ·  (2229 ms) · üretim 1 · fiş 1 · rez tük 3 / iz 3 / açık kes 1 · sahipsiz/yarım 0
+    ✗ fis_iptal × uretim_plan_geri_al · iptal önce: kilitlenme yok, ikinci bekledi, beklenen taraf işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_2122_27" does not exist, skipping
+      [40P01] Process 2272 waits for ShareLock on transaction 505198; blocked by process 2273. ¦ Process 2273 waits for ShareLock on transaction 505197; blocked by process 2272. ¦ yer: while locking tuple (0,2) in relation "stk_fis" ← SQL statement "SELECT 1 from public.stk_fis where id = any(v_kilitli) order by id for update" ← PL/pgSQL function uretim_sil(jsonb) line 32 at PERFORM ← PL/pgSQL function uretim_plan_geri_al(jsonb) line 166 at assignment
+  fis_iptal × uretim_plan_geri_al · silme önce: iptal TAMAM (2229 ms) · silme RET 40P01 deadlock detected (2521 ms) · üretim 1 · fiş 0 · rez tük 0 / iz 0 / açık kes 0 · sahipsiz/yarım 0
+    ✗ fis_iptal × uretim_plan_geri_al · silme önce: kilitlenme yok, ikinci bekledi, beklenen taraf işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_2122_29" does not exist, skipping
+  fis_iptal × uretim_sil · iptal önce: iptal TAMAM (1522 ms) · silme TAMAM (1232 ms) · üretim 0 · fiş 0 · rez tük 0 / iz 0 / açık kes 0 · sahipsiz/yarım 0
+    ✓ fis_iptal × uretim_sil · iptal önce: kilitlenme yok, ikinci bekledi, beklenen taraf işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_2122_31" does not exist, skipping
+  fis_iptal × uretim_sil · silme önce: iptal TAMAM (2743 ms) · silme RET KR158 KR158: Bu üretimin geçerli teslimi var (fiş ÜRT-261211001 ·  (3031 ms) · üretim 1 · fiş 0 · rez tük 0 / iz 0 / açık kes 0 · sahipsiz/yarım 0
+    ✓ fis_iptal × uretim_sil · silme önce: kilitlenme yok, ikinci bekledi, beklenen taraf işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_2122_33" does not exist, skipping
+      [40P01] Process 2301 waits for ShareLock on transaction 505228; blocked by process 2302. ¦ Process 2302 waits for ShareLock on transaction 505227; blocked by process 2301. ¦ yer: while locking tuple (0,2) in relation "stok_rezervasyonlari" ← SQL statement "SELECT 1 from public.stok_rezervasyonlari s ←    where s.id in (select rez_id from public.rez_tuketim_iz where fis_id = new.id and yon = 'kes' and not geri_alindi) ←       or (v_sid is not null and s.siparis_id = v_sid and s.urun_id in (select h.urun_id from public.stk_hareket h where h.fis_id = new.id))
+  fis_iptal_toplu × uretim_plan_geri_al · iptal önce: iptal RET 40P01 deadlock detected (2520 ms) · silme RET KR158 KR158: Bu üretimin geçerli teslimi var (fiş ÜRT-261211001 ·  (2231 ms) · üretim 1 · fiş 1 · rez tük 3 / iz 3 / açık kes 1 · sahipsiz/yarım 0
+    ✗ fis_iptal_toplu × uretim_plan_geri_al · iptal önce: kilitlenme yok, ikinci bekledi, beklenen taraf işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_2122_35" does not exist, skipping
+      [40P01] Process 2311 waits for ShareLock on transaction 505238; blocked by process 2312. ¦ Process 2312 waits for ShareLock on transaction 505237; blocked by process 2311. ¦ yer: while locking tuple (0,2) in relation "stk_fis" ← SQL statement "SELECT 1 from public.stk_fis where id = any(v_kilitli) order by id for update" ← PL/pgSQL function uretim_sil(jsonb) line 32 at PERFORM ← PL/pgSQL function uretim_plan_geri_al(jsonb) line 166 at assignment
+  fis_iptal_toplu × uretim_plan_geri_al · silme önce: iptal TAMAM (2225 ms) · silme RET 40P01 deadlock detected (2514 ms) · üretim 1 · fiş 0 · rez tük 0 / iz 0 / açık kes 0 · sahipsiz/yarım 0
+    ✗ fis_iptal_toplu × uretim_plan_geri_al · silme önce: kilitlenme yok, ikinci bekledi, beklenen taraf işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_2122_37" does not exist, skipping
+  fis_iptal_toplu × uretim_sil · iptal önce: iptal TAMAM (1523 ms) · silme TAMAM (1231 ms) · üretim 0 · fiş 0 · rez tük 0 / iz 0 / açık kes 0 · sahipsiz/yarım 0
+    ✓ fis_iptal_toplu × uretim_sil · iptal önce: kilitlenme yok, ikinci bekledi, beklenen taraf işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_2122_39" does not exist, skipping
+  fis_iptal_toplu × uretim_sil · silme önce: iptal TAMAM (2743 ms) · silme RET KR158 KR158: Bu üretimin geçerli teslimi var (fiş ÜRT-261211001 ·  (3033 ms) · üretim 1 · fiş 0 · rez tük 0 / iz 0 / açık kes 0 · sahipsiz/yarım 0
+    ✓ fis_iptal_toplu × uretim_sil · silme önce: kilitlenme yok, ikinci bekledi, beklenen taraf işlendi, yarım kayıt / çift etki yok
+■ B — sipariş iptali (fis_bag_coz) ↔ teslim (s1) / teslim iptali (s3)
+NOTICE:  database "yt8_2122_41" does not exist, skipping
+  sade fis_kes × fis_bag_coz · karşı önce: sade fis_kes TAMAM (1544 ms) · sipariş iptali TAMAM (1260 ms) · üretim 1 · fiş 1 · rez yok · sahipsiz/yarım 0
+    ✓ sade fis_kes × fis_bag_coz · karşı önce: kilitlenme yok, ikisi de işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_2122_43" does not exist, skipping
+  sade fis_kes × fis_bag_coz · sipariş iptali önce: sade fis_kes TAMAM (40 ms) · sipariş iptali TAMAM (1530 ms) · üretim 1 · fiş 1 · rez yok · sahipsiz/yarım 0
+    ✓ sade fis_kes × fis_bag_coz · sipariş iptali önce: kilitlenme yok, ikisi de işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_2122_45" does not exist, skipping
+  fis_kes_rez × fis_bag_coz · karşı önce: fis_kes_rez TAMAM (1545 ms) · sipariş iptali TAMAM (1259 ms) · üretim 1 · fiş 1 · rez yok · sahipsiz/yarım 0
+    ✓ fis_kes_rez × fis_bag_coz · karşı önce: kilitlenme yok, ikisi de işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_2122_47" does not exist, skipping
+  fis_kes_rez × fis_bag_coz · sipariş iptali önce: fis_kes_rez TAMAM (40 ms) · sipariş iptali TAMAM (1539 ms) · üretim 1 · fiş 1 · rez yok · sahipsiz/yarım 0
+    ✓ fis_kes_rez × fis_bag_coz · sipariş iptali önce: kilitlenme yok, ikisi de işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_2122_49" does not exist, skipping
+  fis_iptal_rez × fis_bag_coz · karşı önce: fis_iptal_rez TAMAM (1525 ms) · sipariş iptali TAMAM (1238 ms) · üretim 1 · fiş 0 · rez yok · sahipsiz/yarım 0
+    ✓ fis_iptal_rez × fis_bag_coz · karşı önce: kilitlenme yok, ikisi de işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_2122_51" does not exist, skipping
+      [40P01] Process 2382 waits for ShareLock on transaction 505316; blocked by process 2383. ¦ Process 2383 waits for ShareLock on transaction 505315; blocked by process 2382. ¦ yer: while locking tuple (0,4) in relation "uretim" ← SQL statement "SELECT 1 from public.uretim u where to_jsonb(u)->>'rezervasyon_siparis_id'=sid or u.ek->>'rezervasyonSiparisId'=sid order by u.id for update" ← PL/pgSQL function fis_bag_coz(jsonb) line 41 at PERFORM
+  fis_iptal_rez × fis_bag_coz · sipariş iptali önce: fis_iptal_rez TAMAM (2223 ms) · sipariş iptali RET 40P01 deadlock detected (2512 ms) · üretim 1 · fiş 0 · rez tük 0 / iz 0 / açık kes 0 · sahipsiz/yarım 0
+    ✗ fis_iptal_rez × fis_bag_coz · sipariş iptali önce: kilitlenme yok, ikisi de işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_2122_53" does not exist, skipping
+  fis_iptal × fis_bag_coz · karşı önce: fis_iptal TAMAM (1521 ms) · sipariş iptali TAMAM (1234 ms) · üretim 1 · fiş 0 · rez yok · sahipsiz/yarım 0
+    ✓ fis_iptal × fis_bag_coz · karşı önce: kilitlenme yok, ikisi de işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_2122_55" does not exist, skipping
+  fis_iptal × fis_bag_coz · sipariş iptali önce: fis_iptal TAMAM (1235 ms) · sipariş iptali TAMAM (1527 ms) · üretim 1 · fiş 0 · rez yok · sahipsiz/yarım 0
+    ✓ fis_iptal × fis_bag_coz · sipariş iptali önce: kilitlenme yok, ikisi de işlendi, yarım kayıt / çift etki yok
+
+══ TABAN zincir_9208 · fis_iptal_rez 5decbaba · fis_iptal_toplu 0f7262e7 · uretim_plan_geri_al ba347e5f · uretim_sil 28854064
+■ T — teslim ↔ silme (s1)
+NOTICE:  database "yt8_2122_57" does not exist, skipping
+  sade fis_kes × uretim_plan_geri_al · teslim önce: teslim TAMAM (1540 ms) · silme RET KR158 KR158: Bu üretimin geçerli teslimi var (fiş ÜRT-261211001 ·  (1255 ms) · üretim 1 · fiş 1 · rez tük 3 / iz 3 / açık kes 1 · sahipsiz/yarım 0
+    ✓ sade fis_kes × uretim_plan_geri_al · teslim önce: kilitlenme yok, ikinci bekledi, yalnız birinci işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_2122_59" does not exist, skipping
+  sade fis_kes × uretim_plan_geri_al · silme önce: teslim RET KR010 KR010: Üretim silinmiş (uretim-mxiirh8r-5483) (2762 ms) · silme TAMAM (3044 ms) · üretim 0 · fiş 0 · rez yok · sahipsiz/yarım 0
+    ✓ sade fis_kes × uretim_plan_geri_al · silme önce: kilitlenme yok, ikinci bekledi, yalnız birinci işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_2122_61" does not exist, skipping
+  sade fis_kes × uretim_sil · teslim önce: teslim TAMAM (1544 ms) · silme RET KR010 KR010: Silme sırasında üretime yeni fiş yazıldı (ÜRT-2612110 (1246 ms) · üretim 1 · fiş 1 · rez tük 3 / iz 3 / açık kes 1 · sahipsiz/yarım 0
+    ✓ sade fis_kes × uretim_sil · teslim önce: kilitlenme yok, ikinci bekledi, yalnız birinci işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_2122_63" does not exist, skipping
+  sade fis_kes × uretim_sil · silme önce: teslim RET KR010 KR010: Üretim silinmiş (uretim-mxiirh8r-5483) (1234 ms) · silme TAMAM (1520 ms) · üretim 0 · fiş 0 · rez tük 0 / iz 0 / açık kes 0 · sahipsiz/yarım 0
+    ✓ sade fis_kes × uretim_sil · silme önce: kilitlenme yok, ikinci bekledi, yalnız birinci işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_2122_65" does not exist, skipping
+  fis_kes_rez × uretim_plan_geri_al · teslim önce: teslim TAMAM (1540 ms) · silme RET KR158 KR158: Bu üretimin geçerli teslimi var (fiş ÜRT-261211001 ·  (1259 ms) · üretim 1 · fiş 1 · rez tük 3 / iz 3 / açık kes 1 · sahipsiz/yarım 0
+    ✓ fis_kes_rez × uretim_plan_geri_al · teslim önce: kilitlenme yok, ikinci bekledi, yalnız birinci işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_2122_67" does not exist, skipping
+  fis_kes_rez × uretim_plan_geri_al · silme önce: teslim RET KR010 KR010: Üretim silinmiş (uretim-mxiirh8r-5483) (2759 ms) · silme TAMAM (3044 ms) · üretim 0 · fiş 0 · rez yok · sahipsiz/yarım 0
+    ✓ fis_kes_rez × uretim_plan_geri_al · silme önce: kilitlenme yok, ikinci bekledi, yalnız birinci işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_2122_69" does not exist, skipping
+  fis_kes_rez × uretim_sil · teslim önce: teslim TAMAM (1541 ms) · silme RET KR010 KR010: Silme sırasında üretime yeni fiş yazıldı (ÜRT-2612110 (1243 ms) · üretim 1 · fiş 1 · rez tük 3 / iz 3 / açık kes 1 · sahipsiz/yarım 0
+    ✓ fis_kes_rez × uretim_sil · teslim önce: kilitlenme yok, ikinci bekledi, yalnız birinci işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_2122_71" does not exist, skipping
+  fis_kes_rez × uretim_sil · silme önce: teslim RET KR010 KR010: Üretim silinmiş (uretim-mxiirh8r-5483) (1231 ms) · silme TAMAM (1516 ms) · üretim 0 · fiş 0 · rez tük 0 / iz 0 / açık kes 0 · sahipsiz/yarım 0
+    ✓ fis_kes_rez × uretim_sil · silme önce: kilitlenme yok, ikinci bekledi, yalnız birinci işlendi, yarım kayıt / çift etki yok
+■ İ — teslim iptali ↔ silme (s3, açık işler kaldırılmış)
+NOTICE:  database "yt8_2122_73" does not exist, skipping
+  fis_iptal_rez × uretim_plan_geri_al · iptal önce: iptal TAMAM (1522 ms) · silme TAMAM (1246 ms) · üretim 0 · fiş 0 · rez yok · sahipsiz/yarım 0
+    ✓ fis_iptal_rez × uretim_plan_geri_al · iptal önce: kilitlenme yok, ikinci bekledi, beklenen taraf işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_2122_75" does not exist, skipping
+  fis_iptal_rez × uretim_plan_geri_al · silme önce: iptal TAMAM (4258 ms) · silme RET KR158 KR158: Bu üretimin geçerli teslimi var (fiş ÜRT-261211001 ·  (4541 ms) · üretim 1 · fiş 0 · rez tük 0 / iz 0 / açık kes 0 · sahipsiz/yarım 0
+    ✓ fis_iptal_rez × uretim_plan_geri_al · silme önce: kilitlenme yok, ikinci bekledi, beklenen taraf işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_2122_77" does not exist, skipping
+  fis_iptal_rez × uretim_sil · iptal önce: iptal TAMAM (1524 ms) · silme TAMAM (1231 ms) · üretim 0 · fiş 0 · rez tük 0 / iz 0 / açık kes 0 · sahipsiz/yarım 0
+    ✓ fis_iptal_rez × uretim_sil · iptal önce: kilitlenme yok, ikinci bekledi, beklenen taraf işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_2122_79" does not exist, skipping
+  fis_iptal_rez × uretim_sil · silme önce: iptal TAMAM (2742 ms) · silme RET KR158 KR158: Bu üretimin geçerli teslimi var (fiş ÜRT-261211001 ·  (3027 ms) · üretim 1 · fiş 0 · rez tük 0 / iz 0 / açık kes 0 · sahipsiz/yarım 0
+    ✓ fis_iptal_rez × uretim_sil · silme önce: kilitlenme yok, ikinci bekledi, beklenen taraf işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_2122_81" does not exist, skipping
+  fis_iptal × uretim_plan_geri_al · iptal önce: iptal TAMAM (1519 ms) · silme TAMAM (1244 ms) · üretim 0 · fiş 0 · rez yok · sahipsiz/yarım 0
+    ✓ fis_iptal × uretim_plan_geri_al · iptal önce: kilitlenme yok, ikinci bekledi, beklenen taraf işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_2122_83" does not exist, skipping
+  fis_iptal × uretim_plan_geri_al · silme önce: iptal TAMAM (4242 ms) · silme RET KR158 KR158: Bu üretimin geçerli teslimi var (fiş ÜRT-261211001 ·  (4533 ms) · üretim 1 · fiş 0 · rez tük 0 / iz 0 / açık kes 0 · sahipsiz/yarım 0
+    ✓ fis_iptal × uretim_plan_geri_al · silme önce: kilitlenme yok, ikinci bekledi, beklenen taraf işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_2122_85" does not exist, skipping
+  fis_iptal × uretim_sil · iptal önce: iptal TAMAM (1520 ms) · silme TAMAM (1228 ms) · üretim 0 · fiş 0 · rez tük 0 / iz 0 / açık kes 0 · sahipsiz/yarım 0
+    ✓ fis_iptal × uretim_sil · iptal önce: kilitlenme yok, ikinci bekledi, beklenen taraf işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_2122_87" does not exist, skipping
+  fis_iptal × uretim_sil · silme önce: iptal TAMAM (2748 ms) · silme RET KR158 KR158: Bu üretimin geçerli teslimi var (fiş ÜRT-261211001 ·  (3033 ms) · üretim 1 · fiş 0 · rez tük 0 / iz 0 / açık kes 0 · sahipsiz/yarım 0
+    ✓ fis_iptal × uretim_sil · silme önce: kilitlenme yok, ikinci bekledi, beklenen taraf işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_2122_89" does not exist, skipping
+  fis_iptal_toplu × uretim_plan_geri_al · iptal önce: iptal TAMAM (1527 ms) · silme TAMAM (1253 ms) · üretim 0 · fiş 0 · rez yok · sahipsiz/yarım 0
+    ✓ fis_iptal_toplu × uretim_plan_geri_al · iptal önce: kilitlenme yok, ikinci bekledi, beklenen taraf işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_2122_91" does not exist, skipping
+  fis_iptal_toplu × uretim_plan_geri_al · silme önce: iptal TAMAM (4259 ms) · silme RET KR158 KR158: Bu üretimin geçerli teslimi var (fiş ÜRT-261211001 ·  (4544 ms) · üretim 1 · fiş 0 · rez tük 0 / iz 0 / açık kes 0 · sahipsiz/yarım 0
+    ✓ fis_iptal_toplu × uretim_plan_geri_al · silme önce: kilitlenme yok, ikinci bekledi, beklenen taraf işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_2122_93" does not exist, skipping
+  fis_iptal_toplu × uretim_sil · iptal önce: iptal TAMAM (1520 ms) · silme TAMAM (1227 ms) · üretim 0 · fiş 0 · rez tük 0 / iz 0 / açık kes 0 · sahipsiz/yarım 0
+    ✓ fis_iptal_toplu × uretim_sil · iptal önce: kilitlenme yok, ikinci bekledi, beklenen taraf işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_2122_95" does not exist, skipping
+  fis_iptal_toplu × uretim_sil · silme önce: iptal TAMAM (2738 ms) · silme RET KR158 KR158: Bu üretimin geçerli teslimi var (fiş ÜRT-261211001 ·  (3027 ms) · üretim 1 · fiş 0 · rez tük 0 / iz 0 / açık kes 0 · sahipsiz/yarım 0
+    ✓ fis_iptal_toplu × uretim_sil · silme önce: kilitlenme yok, ikinci bekledi, beklenen taraf işlendi, yarım kayıt / çift etki yok
+■ B — sipariş iptali (fis_bag_coz) ↔ teslim (s1) / teslim iptali (s3)
+NOTICE:  database "yt8_2122_97" does not exist, skipping
+  sade fis_kes × fis_bag_coz · karşı önce: sade fis_kes TAMAM (1542 ms) · sipariş iptali TAMAM (1263 ms) · üretim 1 · fiş 1 · rez yok · sahipsiz/yarım 0
+    ✓ sade fis_kes × fis_bag_coz · karşı önce: kilitlenme yok, ikisi de işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_2122_99" does not exist, skipping
+  sade fis_kes × fis_bag_coz · sipariş iptali önce: sade fis_kes TAMAM (1263 ms) · sipariş iptali TAMAM (1536 ms) · üretim 1 · fiş 1 · rez yok · sahipsiz/yarım 0
+    ✓ sade fis_kes × fis_bag_coz · sipariş iptali önce: kilitlenme yok, ikisi de işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_2122_101" does not exist, skipping
+  fis_kes_rez × fis_bag_coz · karşı önce: fis_kes_rez TAMAM (1555 ms) · sipariş iptali TAMAM (1278 ms) · üretim 1 · fiş 1 · rez yok · sahipsiz/yarım 0
+    ✓ fis_kes_rez × fis_bag_coz · karşı önce: kilitlenme yok, ikisi de işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_2122_103" does not exist, skipping
+  fis_kes_rez × fis_bag_coz · sipariş iptali önce: fis_kes_rez RET KR147 KR147: Emir (uretim-mxiirh8r-5483) sunucuda yok ya da bir sa (1273 ms) · sipariş iptali TAMAM (1536 ms) · üretim 1 · fiş 0 · rez yok · sahipsiz/yarım 0
+    ✗ fis_kes_rez × fis_bag_coz · sipariş iptali önce: kilitlenme yok, ikisi de işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_2122_105" does not exist, skipping
+  fis_iptal_rez × fis_bag_coz · karşı önce: fis_iptal_rez TAMAM (1520 ms) · sipariş iptali TAMAM (1236 ms) · üretim 1 · fiş 0 · rez yok · sahipsiz/yarım 0
+    ✓ fis_iptal_rez × fis_bag_coz · karşı önce: kilitlenme yok, ikisi de işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_2122_107" does not exist, skipping
+  fis_iptal_rez × fis_bag_coz · sipariş iptali önce: fis_iptal_rez TAMAM (1239 ms) · sipariş iptali TAMAM (1526 ms) · üretim 1 · fiş 0 · rez yok · sahipsiz/yarım 0
+    ✓ fis_iptal_rez × fis_bag_coz · sipariş iptali önce: kilitlenme yok, ikisi de işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_2122_109" does not exist, skipping
+  fis_iptal × fis_bag_coz · karşı önce: fis_iptal TAMAM (1520 ms) · sipariş iptali TAMAM (1233 ms) · üretim 1 · fiş 0 · rez yok · sahipsiz/yarım 0
+    ✓ fis_iptal × fis_bag_coz · karşı önce: kilitlenme yok, ikisi de işlendi, yarım kayıt / çift etki yok
+NOTICE:  database "yt8_2122_111" does not exist, skipping
+  fis_iptal × fis_bag_coz · sipariş iptali önce: fis_iptal TAMAM (1230 ms) · sipariş iptali TAMAM (1523 ms) · üretim 1 · fiş 0 · rez yok · sahipsiz/yarım 0
+    ✓ fis_iptal × fis_bag_coz · sipariş iptali önce: kilitlenme yok, ikisi de işlendi, yarım kayıt / çift etki yok
+
+SONUÇ
+  zincir_9206: 14 geçti, 14 kaldı — sade fis_kes × uretim_plan_geri_al · teslim önce | sade fis_kes × uretim_plan_geri_al · silme önce | sade fis_kes × uretim_sil · silme önce | fis_kes_rez × uretim_plan_geri_al · teslim önce | fis_kes_rez × uretim_plan_geri_al · silme önce | fis_kes_rez × uretim_sil · silme önce | fis_iptal_rez × uretim_plan_geri_al · iptal önce | fis_iptal_rez × uretim_plan_geri_al · silme önce | fis_iptal_rez × uretim_sil · silme önce | fis_iptal × uretim_plan_geri_al · iptal önce | fis_iptal × uretim_plan_geri_al · silme önce | fis_iptal_toplu × uretim_plan_geri_al · iptal önce | fis_iptal_toplu × uretim_plan_geri_al · silme önce | fis_iptal_rez × fis_bag_coz · sipariş iptali önce
+  zincir_9208: 27 geçti, 1 kaldı — fis_kes_rez × fis_bag_coz · sipariş iptali önce

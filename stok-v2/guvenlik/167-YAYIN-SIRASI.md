@@ -1,6 +1,10 @@
-# 167 — Yayın sırası, aday ve geri dönüş numaraları (4 Aralık; otuzuncu düzen 9 Aralık; otuz birinci düzen 10 Aralık; otuz üçüncü düzen 10 Aralık)
+# 167 — Yayın sırası, aday ve geri dönüş numaraları (4 Aralık; otuzuncu düzen 9 Aralık; otuz birinci düzen 10 Aralık; otuz üçüncü düzen 10 Aralık; otuz dördüncü düzen 10 Aralık; otuz beşinci düzen 10 Aralık)
 
-Durum (10 Aralık — OTUZ ÜÇÜNCÜ DÜZEN, birleşik son aday): birleşik 435 dalı (PR #423, baş `01ebd06`) ile açılış giriş kapısı dalı (PR #424, baş `2a533fb`) main `3d63b45` üzerinde birleşti → aday **1.744.467** / geri dönüş **1.744.468** (370 kodu); 435 / 436 ve 451 / 452 terk. Ayrıntı aşağıda "otuz üçüncü düzen". YEREL; main, `surum.json`, canlı SQL ve kapı DEĞİŞMEDİ.
+Durum (10 Aralık — OTUZ BEŞİNCİ DÜZEN, H1 + H2 + H3): **467 yayında**. 483 / 484 BIRAKILDI (derlendi, yayınlanmayacak; HTML'leri 10 Aralık'ta dağıtımdan çıkarıldı — `git rm`, geçmişte e4b145b'de; H3 — artan kutusu öneriyle dolu gelip fiziksel iade olmadan stoğa ekliyordu — 483'te sürüyor). Yeni aday **1.744.485** (H1 + H2 + H3: artan yalnız öneri, önceki teslimlerin rezervasyonsuzuna mahsup) / geri dönüş **1.744.486** (467 kodu), sunucu paketi **205** (204'ün yerini alır; **204 KURULMAYACAK** — dosyası işaretli, ilk bloğunda durur). Geri dönüş 486 = 467 kodu: **H1, H2 ve H3 hatalarını geri getirir**. Dal `claude/h1-h2-stok-duzeltme`. Ayrıntı aşağıda "otuz beşinci düzen". YEREL; main, `surum.json`, canlı SQL ve kapı DEĞİŞMEDİ.
+
+Önceki durum — Durum (10 Aralık — OTUZ DÖRDÜNCÜ DÜZEN, H1 + H2): **467 yayında** (PR #426, main `2a2661c`; geri dönüşü 468 = 370 kodu). Denetim 467'nin H1 / H2 düzeltmesi: aday **1.744.483** / geri dönüş **1.744.484** (467 kodu), sunucu paketi **204** (`rez_tuketim_uygula` iade mahsubu, KR160). Dal `claude/h1-h2-stok-duzeltme`. Ayrıntı aşağıda "otuz dördüncü düzen". YEREL; main, `surum.json`, canlı SQL ve kapı DEĞİŞMEDİ.
+
+Önceki durum — Durum (10 Aralık — OTUZ ÜÇÜNCÜ DÜZEN, birleşik son aday): birleşik 435 dalı (PR #423, baş `01ebd06`) ile açılış giriş kapısı dalı (PR #424, baş `2a533fb`) main `3d63b45` üzerinde birleşti → aday **1.744.467** / geri dönüş **1.744.468** (370 kodu); 435 / 436 ve 451 / 452 terk. Ayrıntı aşağıda "otuz üçüncü düzen". YEREL; main, `surum.json`, canlı SQL ve kapı DEĞİŞMEDİ.
 
 Önceki durum — Durum (10 Aralık — OTUZ BİRİNCİ DÜZEN, birleşik aday): Renk açı dalı (`claude/renk-aci-foto`, baş `46f8bd4`, PR #421) ile üretim silme dalı (`claude/uretim-silme-koruma`, baş `13ab89f`, PR #422) main `3d63b45` üzerinde tek dalda birleşti: `claude/birlesik-renk-silme`. **1.744.435 = birleşik aday** (370 kodu + renk açı fotoğrafları + üretim silme koruması + 10 Aralık ekran metni düzeltmesi), **1.744.436 = geri dönüş** (main `3d63b45` kaynağı = 370 kodu; yalnız 015 sürüm alanları değişir). 417 / 418 / 433 / 434 derlendi, YAYINLANMADI, TERK: HTML'leri bu dalda dağıtımdan çıkarıldı (`git rm`; dosyalar git geçmişinde). Ayrılan ama DERLENMEYEN: ambalaj **1.744.437 / 438** (geri dönüş kodu 435), derin geri dönüş **1.744.439–450**. 435 yayına alınırsa 371 / 418 / 434 KULLANILAMAZ (hepsi < 435). Gerçek yayında 436'dan 435'e OTOMATİK DÖNÜLMEZ (cihaz yalnız daha büyük numaraya geçer): 436'dan sonra renk + silme yeniden istenirse 436'dan BÜYÜK yeni numarayla (derin aralık) yeniden derlenir. Sürüm kapısı değişmez (1.744.293); canlı SQL yok; etkinleştirme ayrı onay. Sınamalar `test/inceleme/birlesik-435/OKU.md`.
 
@@ -62,6 +66,81 @@ Ek iki koşul (koddan):
 - Döngü koruması: aynı sürüme bir sekmede bir kez geçilir (`sessionStorage`). Geri dönüş yeni numara olduğu için bu korumaya takılmaz.
 
 ## Tablo — 10 Aralık, otuz üçüncü düzen (GEÇERLİ: birleşik son aday, `claude/birlesik-uc-ozellik`, main `3d63b45` üstüne)
+
+Otuz beşinci düzen (10 Aralık, H1 + H2 + H3 — GEÇERLİ): **467 yayında**. 483 / 484 BIRAKILDI (commit'li HTML'leri üzerine
+yazılmadı, yayınlanmaz). Aday **485** (ilk boş numara), kendi geri dönüşü **486** = **467 kodu** (main `2a2661c` + yalnız sürüm
+alanları; 467 HTML'iyle farkı 3 satır çifti: başlık, sürüm/not/geçmiş kaydı, hata ekranı sürümü). 468 (370 kodu) derin geri dönüş kalır.
+- **205 sırası:** 485 yayın → bütün cihazlar 485+ → `min_istemci_surum = '1.744.485'` → 205 uygula (`205-rez-iade-mahsup-uygula.sql`;
+  178 gövdesinin ya da 204'ün üzerine kurulur). Geri dönüş: ÖNCE 205 geri al (178 gövdesine döner), sonra `surum.json` 486 (205
+  kuruluyken 467 / 483 / 486 kodu artan iadeli, rezervasyonu aşan teslimde KR160 alır; 483 istemcisi ikinci teslimde iade girildiğinde
+  de — sınandı). `min_istemci_surum` değişmez (486 ≥ 485). 205 kurulmadan 485 tek başına yayında kalabilir (178 sınırı kabul eder).
+- **210 (11 Aralık — 206'nın YERİNE; 205 / 206 KURULMAYACAK, dosyaları ilk deyimde durur):** 206'nın sunucu hesabı CANLI 178 gövdesine
+  (`348a156`, DOLU KAPASİTE bayt bayt aynı; `rez_tuketim_tamamla` satır başına, dokunulmaz) eklendi. Önkoşul CR'siz md5 (yalnız satır sonu
+  farkı kabul), damga dolu, kapı ≥ 485. Sıra: 485 yayın → cihazlar 485+ → `min_istemci_surum` 485 → 207 (0 DUR) →
+  `210-rez-sunucu-hesap-uygula.sql` (`15724866…`) → 207 (210 değerleri). Geri dönüş: `210-rez-sunucu-hesap-geri-al.sql` (`80d963f5…`) → canlı
+  178 gövdeleri birebir (DOLU KAPASİTE + satır başına korunur) → gerekirse `surum.json` 486. KR161 / KR162 / KR163 geçici güvenli duruş
+  (KR163 yalnız geçişte: kurulumdan önce kısmen tamamlanmış fiş + iade). 208 210'dan bağımsız (birlikte sınandı). 207 `261726c9…`. Kanıt:
+  `test/inceleme/h1-h2-483/INCELEME-PAKETI.md` §0a. Kurulum, kapı, yayın ayrı onay; hiçbiri yapılmadı.
+- **206 (TARİHÇE — 11 Aralık'tan beri KURULMAYACAK, yerine 210; önceki: önerilen, 205'in YERİNE — 10 Aralık, İC1 / İC2 / İCİ):** her üretim fişinin (iadeli ve iadesiz teslim, iş vermenin ara proses
+  fişi) stok rezervasyonu etkisini sunucu, güncel kayıtlardan, fişle aynı işlemde hesaplar; istemcinin farkı o satırlarda yok sayılır
+  (yük eksik / bayat olsa da — ertelenmiş tetikleyici `rez_sunucu_hesap` + `rez_sunucu_hesap()`). İptal yolu (`fis_iptal_rez`,
+  tetikleyici) teslimle aynı kilit sırasına geçirildi (kalem → üretim → rezervasyon); 205'te ölçülen eşzamanlı teslim ↔ iptal
+  kilitlenmesi (20/20) 206'da 0/20. **Geçici güvenli duruş (kabul edilmiş kalıcı iş kuralı DEĞİL):** stok + alış rezervasyonlu
+  siparişte iadeli teslim **KR161**, belirsiz renk / ölçü eşleşmesinde iadeli teslim **KR162** — işlem atomik olarak reddedilir, bu
+  akış henüz desteklenmiyor (iadesiz teslim ve iş verme sürer). Sıra 205 ile aynı (485 yayın → cihazlar 485+ → `min_istemci_surum` 485
+  → `206-rez-sunucu-hesap-uygula.sql`, 178 ya da 205 gövdesinin üstüne). İstemci değişmez. Geri dönüş: ÖNCE
+  `206-rez-sunucu-hesap-geri-al.sql` (→ 205 gövdesi; İC1 / İC2 / İCİ ve eşzamanlı kilitlenme yeniden açılır), 178'e inmek için ardından
+  205 geri al, sonra `surum.json` 486. Kanıt: `test/inceleme/h1-h2-483/OKU.md` "206".
+  **11 Aralık:** 206 uygula G1 düzeltmesi ve K1 erken kilidiyle yenilendi (sha256 `bfb1163f…`; `99cbae2` ve `725aa7b3…` hâlleri
+  GEÇERSİZ; geri al `6ea94d16…` yeni tetikleyiciyi de kaldırır). Her adımdan önce ve sonra salt okur
+  `207-427-canli-on-kontrol-salt-okur.sql` (`dbaa0619…`). **K1** (açık sade `fis_kes` teslimi ↔ `uretim_plan_geri_al`): belirlenimci
+  kilitlenme KAPANDI (`rez_sunucu_kilit`); dar pencere KALDI — plan geri alma teslimin üretim kilidi ile fiş satırı arasında başlarsa
+  40P01 (veri güvenli; 205'te `fis_kes_rez` için de aynı). Kökten çözüm `uretim_plan_geri_al` kilit sırası (174, ayrı onay). Ayrıntı
+  `test/inceleme/h1-h2-483/INCELEME-PAKETI.md` §4b.
+  **208 (11 Aralık, ayrı adım, ayrı onay; 206'dan önce ya da sonra):** `208-uretim-silme-kilit-sirasi-uygula.sql` (`23108159…`) — beş
+  işlevde kilit sırası ortak düzene (kalem → üretim → fiş → rezervasyon); dar pencere yerelde kapandı (28 / 0). Önce ve sonra 207
+  (`c5b090c2…`). Geri alma `208-uretim-silme-kilit-sirasi-geri-al.sql` (`56aeeace…`), 206 geri dönüşünden bağımsız. 174 dosyası
+  değiştirilmedi. Ayrıntı INCELEME-PAKETI §3 adım 8, §4d.
+  **B4 / paket durumu:** 38 / 41 eskidi (canlıya hizalı kopyada 208'den önce de DUR); yerine salt okur
+  `209-canli-b4-paket-durum-salt-okur.sql` (`16592450…`) — 208 öncesi "tutarlı — 208 kurulu değil", sonrası "tutarlı — 208 kurulu",
+  YARIM / FARKLI = DUR. Ayrıntı INCELEME-PAKETI §4f. `stk_yaz` × `stk_renk_tasi` kilitlenmesi (veri bozmaz, biri 40P01 ile düşer)
+  kanıtlandı, düzeltilmedi — §4e; kurulum sırasını değiştirmez. **Ayrı açık iş** `test/inceleme/h1-h2-483/ACIK-R2B.md`; geçici koşul:
+  renk değiştirme / taşıma sırasında aynı ürün başka cihazdan düzenlenmesin. **#427 kapsamı sabit** (INCELEME-PAKETI §0); her adımdan
+  önce canlıda yalnız 207 + 209 okunur, fark varsa kurulum önerilmez (§3a). **11 Aralık canlı sonucu: FARK** — `rez_tuketim_uygula` /
+  `rez_tuketim_tamamla` canlıda 178'in son hâli (348a156); 205 / 206 eski 178 üstüne kurulmuş, madde 3 "DOLU KAPASİTE" yok → 205 / 206 / 208
+  kurulumu ÖNERİLMEZ (INCELEME-PAKETI §3b).
+- **204 KURULMAYACAK.** 483 / 484 ile birlikte bırakıldı; `204-rez-iade-mahsup-uygula.sql` başında "KURULMAYACAK" çerçevesi ve ilk
+  bloğunda koşulsuz `raise` (yanlışlıkla çalıştırılırsa hiçbir şey değiştirmeden durur; yerelde denendi). 483 / 484 HTML'leri
+  dağıtımdan çıkarıldı (bu dalda `git rm`; `surum.json` / başlatıcı bunlara bağlı değildi).
+- **486'ya dönüşün bedeli:** 486 = 467 kodu; dönüldüğünde **H1** (İşi Ver beden adedi metin birleşir), **H2** (iade rezervasyona
+  yazılır → hayalet ayrılmış, serbest stok eksik) ve **H3** (artan kutusu öneriyle dolu gelir, ustada kalan malzeme iade sayılır → stok
+  artar) yeniden oluşur. Dönüş süresince girilen kayıtlar kendiliğinden düzelmez (otomatik veri düzeltmesi yok).
+- 485 yayınlanırsa 469 / 470 (ambalaj) ve 471–484 KULLANILAMAZ (hepsi 485'ten küçük); o gün yeni numaralar (487+) ayrılır. Bu düzende
+  yeni derin numara AYRILMADI.
+- Eşikler değişmez: 0a 186, 4a 283, 5a 293 (kapı değişikliği yok).
+
+| Sıra | İş | Aday | Kendi geri dönüşü | Geri dönüşün kodu | Sunucu | Geri dönüş sırası |
+|---|---|---|---|---|---|---|
+| 11 | Birleşik son aday (yayında) | 1.744.467 | 1.744.468 | 1.744.370 | (otuz üçüncü düzen) | (otuz üçüncü düzen) |
+| ~~12~~ | ~~H1 + H2~~ BIRAKILDI (HTML'ler dağıtımdan çıkarıldı) | ~~1.744.483~~ | ~~1.744.484~~ | — | ~~204~~ **KURULMAYACAK** | — |
+| **12** | **H1 + H2 + H3 (artan yalnız öneri, önceki teslim mahsubu)** | **1.744.485** | **1.744.486** (467 kodu) | 1.744.467 | `210-rez-sunucu-hesap-uygula.sql` (11 Aralık; 205 / 206 KURULMAYACAK) — min_istemci_surum 485'ten SONRA, 207 temizken; KR161 / KR162 / KR163 geçici güvenli duruş (işlem atomik reddedilir, akış henüz desteklenmiyor) | 210 geri al (canlı 178 gövdeleri) → surum.json 486 (**H1 / H2 / H3 geri gelir**) |
+| 13 | Ambalaj | 469 / 470 (485 yayınlanırsa kullanılamaz, yeni numara) | — | — | belirlenecek | belirlenecek |
+
+Otuz dördüncü düzen (10 Aralık, H1 + H2 — GEÇERSİZ, otuz beşinci düzenle değişti; kayıt için): **467 yayında**. Aday **483** (ilk boş numara: 469 / 470 ambalaja, 471–482 derin geri
+dönüşlere ayrılmıştı). **484**: kendi geri dönüşü = **467 kodu** (main `2a2661c` + yalnız sürüm alanları; 467 HTML'iyle farkı 9 satır,
+hepsi sürüm metni). 468 (370 kodu) yayının derin geri dönüşü olarak kalır.
+- **204 sırası:** 483 yayın → bütün cihazlar 483+ → `min_istemci_surum = '1.744.483'` → 204 uygula. Geri dönüş: ÖNCE 204 geri al,
+  sonra `surum.json` 484 (204 kuruluyken 467 / 484 kodu artan iadeli, rezervasyonu aşan teslimde KR160 alır). `min_istemci_surum`
+  değişmez (484 ≥ 483). 204 kurulmadan 483 tek başına yayında kalabilir (178 sınır kuralı yeni farkı kabul eder).
+- **483 yayınlanırsa** ambalaj için ayrılan 469 / 470 ve derin 471–482 KULLANILAMAZ (hepsi 483'ten küçük); o gün yeni numaralar
+  (485+) ayrılır. Bu düzende yeni derin numara AYRILMADI.
+- Eşikler değişmez: 0a 186, 4a 283, 5a 293 (kapı değişikliği yok).
+
+| Sıra | İş | Aday | Kendi geri dönüşü | Geri dönüşün kodu | Sunucu | Geri dönüş sırası |
+|---|---|---|---|---|---|---|
+| 11 | Birleşik son aday (yayında) | 1.744.467 | 1.744.468 | 1.744.370 | (otuz üçüncü düzen) | (otuz üçüncü düzen) |
+| **12** | **H1 İşi Ver beden adedi + H2 artan iadesi rezervasyon mahsubu** | **1.744.483** | **1.744.484** (467 kodu) | 1.744.467 | `204-rez-iade-mahsup-uygula.sql` (isteğe bağlı; min_istemci_surum 483'ten SONRA) | 204 geri al → surum.json 484 |
+| 13 | Ambalaj | 469 / 470 (483 yayınlanırsa kullanılamaz, yeni numara) | — | — | belirlenecek | belirlenecek |
 
 Otuz üçüncü düzen (10 Aralık, birleşik son aday): **370 yayında** (PR #420, main `3d63b45`). Birleşik 435 dalı (`claude/birlesik-renk-silme`,
 baş `01ebd06`, PR #423: renk açı fotoğrafları + üretim silme koruması) ile açılış giriş kapısı dalı (`claude/acilis-giris-kapisi`, baş

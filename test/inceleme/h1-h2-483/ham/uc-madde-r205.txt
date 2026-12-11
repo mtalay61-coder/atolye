@@ -1,0 +1,19 @@
+uc-madde-sunucu · şablon r205_s2 · 178 kurulu(eski: çağrı başına iz)
+
+■ M2 — iç yardımcı işlevden 42883
+  ✓ gerçek ileti: kod 42883, ileti ÇAĞRILAN işlevi (fis_iptal_rez) değil iç yardımcıyı adlandırır: ["42883","function public.rez_satirlari(text[]) does not exist"]
+  ✓ üst işlev yokken ileti (PostgREST adlandırılmış argümanla çağırır): ["42883","function public.fis_iptal_rez(p => jsonb) does not exist"]
+  ✓ eski yola düşülürse: fiş iptal, REST iade 'tuttu' (1 satır) ama koruma yok saydı → tuketilen 3 kalır (sessiz eksik iade): [true,1,3,"t"]
+  ✓ karşılaştırma — doğru yol (fis_iptal_rez, iç hata yok): izsiz fişin iadesi uygulanır → 0: [true,true,0]
+
+■ M3 — çok fişli geç tamamlama: önceki fişte BAŞKA rezervasyonun izi
+  ✓ hazırlık: A deri −3, B deri −2 (iki fiş, aynı emir): [true,true]
+  ✓ A'nın isteğiyle REZ 0→3: uygulanır, iz A'da: [null,3,"A:REZ:kes:3"]
+  ✗ B'nin isteğiyle REZ2 0→2 (rezFisler [A]): REZ2 UYGULANMALI → 2 (zatenUygulandi DEĞİL): [null,true,0,3] · beklenen [null,false,2,3]
+  ✗ REZ2'nin izi B'de (A'nın deri kapasitesi REZ'e gitti — iki kez sayılmaz): "A:REZ:kes:3" · beklenen "A:REZ:kes:3,B:REZ2:kes:2"
+  ✗ aynı çağrı yeniden (yanıt kaybı): zatenUygulandi, değerler aynı (çift tüketim yok): [true,0,3] · beklenen [true,2,3]
+  ✗ karışık fark [REZ (izi var), REZ2 (yok)]: REZ ikinci kez eklenmez (3), REZ2 uygulanır (2): [null,3,0] · beklenen [null,3,2]
+  ✗ izler: REZ yalnız bir kez: "A:REZ:kes:3" · beklenen "A:REZ:kes:3,B:REZ2:kes:2"
+  ✗ B'de deri yok, A'nın kapasitesi REZ'de: REZ2 için kapasite kalmadı → KR148, hiçbir şey yazılmaz (sessiz atlama da yok): [null,true,0,3] · beklenen ["KR148",false,0,3]
+
+SONUÇ: 6 geçti, 6 kaldı

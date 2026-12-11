@@ -33,7 +33,7 @@ function parcaEtiketiYazdir(uretim, adim, atama, stok) {
   const urun = (stok || []).find((x) => x.id === uretim.urunId);
   const bedenler = Object.entries(atama.bedenMiktarlari || {})
     .map(([b, m]) => `${b}: ${m}`).join("   ");
-  const adet = Object.values(atama.bedenMiktarlari || {}).reduce((t, m) => t + (m || 0), 0);
+  const adet = bedenMiktarlariToplami(atama.bedenMiktarlari);
   etiketYazdir([`
     <div style="font-size:12px;font-weight:700;line-height:1.2">${(urun && urun.ad) || uretim.model || ""}</div>
     <div style="font-size:11px">${uretim.renk || ""} · ${adim.proses}</div>
@@ -331,7 +331,9 @@ function UretimSiparisKarti({ order: o, onTamEkran, baslangicAcik, acikDisaridan
   function atamaHammaddeleri(atama, prosesAdi) {
     const urun = uretimUrunu(o, stok);
     if (!urun || !Array.isArray(urun.recete)) return [];
-    const toplamAdet = Object.values(atama.bedenMiktarlari || {}).reduce((t, x) => t + (x || 0), 0);
+    // Beden miktarları hesaba girmeden SAYIYA çevrilir (050 `bedenMiktarlariSayi`, H1): ekrandan metin gelebilir.
+    const bedenSayilari = bedenMiktarlariSayi(atama.bedenMiktarlari);
+    const toplamAdet = bedenMiktarlariToplami(bedenSayilari);
     const index = {};
     const liste = [];
     urun.recete
@@ -341,7 +343,7 @@ function UretimSiparisKarti({ order: o, onTamEkran, baslangicAcik, acikDisaridan
       .forEach((r) => {
         const adet = r.mamulBeden === "Tüm Bedenler"
           ? toplamAdet
-          : ((atama.bedenMiktarlari || {})[receteSatiriBedenAdi(r, o.urunId, Object.keys(atama.bedenMiktarlari || {}), o.olcuIdleri)] || 0);
+          : (bedenSayilari[receteSatiriBedenAdi(r, o.urunId, Object.keys(bedenSayilari), o.olcuIdleri)] || 0);
         if (!adet) return;
         const etkinRenk = ambalajRengiUygula(r, o, stok);
         const anahtar = `${r.hammaddeUrunId}|${etkinRenk}|${r.beden}`;
@@ -1031,9 +1033,12 @@ function UretimSiparisKarti({ order: o, onTamEkran, baslangicAcik, acikDisaridan
                     // (`atamaHammaddeleri`), yalnız girdisi henüz oluşmamış atama yerine ekranda
                     // dağıtılmakta olan miktarlar. İki ekran aynı listeyi görsün diye aynı
                     // fonksiyondan geçiyor.
+                    // Kutu değeri METİN gelir (`e.target.value`); hesaba girmeden sayıya çevrilir (H1, 050 `bedenMiktariSayi`).
+                    // Boş kutu ("") 0 sayılır — kullanıcı kutuyu silmişse o beden verilmez (080 de "" bedeni atar); dokunulmamış
+                    // kutu `undefined` → kalan.
                     const dagitilanMiktarlar = {};
                     kalanBedenler.forEach((bd) => {
-                      const m = bedenGirisleri[bd.beden] ?? bd.kalan;
+                      const m = bedenMiktariSayi(bedenGirisleri[bd.beden] ?? bd.kalan);
                       if (m > 0) dagitilanMiktarlar[bd.beden] = m;
                     });
                     const verilecekHammaddeler = atamaHammaddeleri({ bedenMiktarlari: dagitilanMiktarlar }, p.proses);
@@ -1217,10 +1222,9 @@ function UretimSiparisKarti({ order: o, onTamEkran, baslangicAcik, acikDisaridan
                               // Kullanıcı hiç dokunmamış (state'te değeri olmayan) bedenler için, ekranda
                               // zaten varsayılan olarak GÖSTERİLEN "kalan" miktarı gönderilir — böylece
                               // "tümünü dağıt" için tek tek her kutuyu doldurmaya gerek kalmaz.
-                              const tamamlanmisMiktarlar = {};
-                              kalanBedenler.forEach((bd) => {
-                                tamamlanmisMiktarlar[bd.beden] = bedenGirisleri[bd.beden] ?? bd.kalan;
-                              });
+                              // Hammadde listesi (`verilecekHammaddeler`) ile AYNI sayılar gider: ikisi de `dagitilanMiktarlar`'dan
+                              // (H1 — önce burada ham metin, listede ayrı hesap vardı).
+                              const tamamlanmisMiktarlar = { ...dagitilanMiktarlar };
                               // GERÇEKTE VERİLEN HAMMADDE. Dokunulmayan hücrede reçete beklentisi
                               // gönderiliyor: en sık durum "reçete kadar verdim".
                               const verilen = {};

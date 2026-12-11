@@ -1,0 +1,36 @@
+## 210 kurulum gidiş-dönüşü · uygula 15724866cde92d5b · geri al 80d963f5f1c846fe
+### den_canli485
+önce: fis_iptal_rez=a35d2794/a35d2794 fis_kes_rez=ef764b01/ef764b01 rez_fis_iptal_tetik=f7e2edd5/f7e2edd5 rez_tuketim_tamamla=b8dd4c4d/b8dd4c4d rez_tuketim_uygula=abd4ff15/abd4ff15 rez_fis_iptal 
+1 uygula: 
+   sonra: fis_iptal_rez=5decbaba/5decbaba fis_kes_rez=9d71a7a9/9d71a7a9 rez_fis_iptal_tetik=fb39c643/fb39c643 rez_sunucu_hesap=0e06ac46/0e06ac46 rez_sunucu_kilit=a4a93f3c/a4a93f3c rez_sunucu_tetik=30b42b56/30b42b56 rez_tuketim_tamamla=b8dd4c4d/b8dd4c4d rez_tuketim_uygula=2d705c9b/2d705c9b rez_fis_iptal,rez_sunucu_hesap,rez_sunucu_kilit 
+2 uygula yeniden: 
+   sonra: fis_iptal_rez=5decbaba/5decbaba fis_kes_rez=9d71a7a9/9d71a7a9 rez_fis_iptal_tetik=fb39c643/fb39c643 rez_sunucu_hesap=0e06ac46/0e06ac46 rez_sunucu_kilit=a4a93f3c/a4a93f3c rez_sunucu_tetik=30b42b56/30b42b56 rez_tuketim_tamamla=b8dd4c4d/b8dd4c4d rez_tuketim_uygula=2d705c9b/2d705c9b rez_fis_iptal,rez_sunucu_hesap,rez_sunucu_kilit 
+3 geri al: 
+   sonra: fis_iptal_rez=a35d2794/a35d2794 fis_kes_rez=ef764b01/ef764b01 rez_fis_iptal_tetik=f7e2edd5/f7e2edd5 rez_tuketim_tamamla=b8dd4c4d/b8dd4c4d rez_tuketim_uygula=abd4ff15/abd4ff15 rez_fis_iptal 
+4 geri al yeniden (durmalı): 210 geri al: kurulu gövdeler 210 değil — hiçbir şey değiştirilmedi.
+5 uygula (geri almadan sonra): 
+   sonra: fis_iptal_rez=5decbaba/5decbaba fis_kes_rez=9d71a7a9/9d71a7a9 rez_fis_iptal_tetik=fb39c643/fb39c643 rez_sunucu_hesap=0e06ac46/0e06ac46 rez_sunucu_kilit=a4a93f3c/a4a93f3c rez_sunucu_tetik=30b42b56/30b42b56 rez_tuketim_tamamla=b8dd4c4d/b8dd4c4d rez_tuketim_uygula=2d705c9b/2d705c9b rez_fis_iptal,rez_sunucu_hesap,rez_sunucu_kilit 
+### den_canli485_cr
+önce: fis_iptal_rez=8dfa9fef/a35d2794 fis_kes_rez=0c7ea82e/ef764b01 rez_fis_iptal_tetik=b67faeae/f7e2edd5 rez_tuketim_tamamla=d08cb5aa/b8dd4c4d rez_tuketim_uygula=d99c4996/abd4ff15 rez_fis_iptal 
+1 uygula: 
+   sonra: fis_iptal_rez=5decbaba/5decbaba fis_kes_rez=9d71a7a9/9d71a7a9 rez_fis_iptal_tetik=fb39c643/fb39c643 rez_sunucu_hesap=0e06ac46/0e06ac46 rez_sunucu_kilit=a4a93f3c/a4a93f3c rez_sunucu_tetik=30b42b56/30b42b56 rez_tuketim_tamamla=d08cb5aa/b8dd4c4d rez_tuketim_uygula=2d705c9b/2d705c9b rez_fis_iptal,rez_sunucu_hesap,rez_sunucu_kilit 
+2 uygula yeniden: 
+   sonra: fis_iptal_rez=5decbaba/5decbaba fis_kes_rez=9d71a7a9/9d71a7a9 rez_fis_iptal_tetik=fb39c643/fb39c643 rez_sunucu_hesap=0e06ac46/0e06ac46 rez_sunucu_kilit=a4a93f3c/a4a93f3c rez_sunucu_tetik=30b42b56/30b42b56 rez_tuketim_tamamla=d08cb5aa/b8dd4c4d rez_tuketim_uygula=2d705c9b/2d705c9b rez_fis_iptal,rez_sunucu_hesap,rez_sunucu_kilit 
+3 geri al: 
+   sonra: fis_iptal_rez=a35d2794/a35d2794 fis_kes_rez=ef764b01/ef764b01 rez_fis_iptal_tetik=f7e2edd5/f7e2edd5 rez_tuketim_tamamla=d08cb5aa/b8dd4c4d rez_tuketim_uygula=abd4ff15/abd4ff15 rez_fis_iptal 
+4 geri al yeniden (durmalı): 210 geri al: kurulu gövdeler 210 değil — hiçbir şey değiştirilmedi.
+5 uygula (geri almadan sonra): 
+   sonra: fis_iptal_rez=5decbaba/5decbaba fis_kes_rez=9d71a7a9/9d71a7a9 rez_fis_iptal_tetik=fb39c643/fb39c643 rez_sunucu_hesap=0e06ac46/0e06ac46 rez_sunucu_kilit=a4a93f3c/a4a93f3c rez_sunucu_tetik=30b42b56/30b42b56 rez_tuketim_tamamla=d08cb5aa/b8dd4c4d rez_tuketim_uygula=2d705c9b/2d705c9b rez_fis_iptal,rez_sunucu_hesap,rez_sunucu_kilit 
+### Durması gerekenler (hiçbir işlev değişmemeli)
+B kapı 1.744.293 (canlı değer) → 210: stk_ayar.min_istemci_surum en az 1.744.485 olmalı (şu an: 1.744.293) — kurulum sırası: 485 yayında, cihazlar 485+, kapı 485, sonra bu dos · işlevler değişti mi: hayır
+C damga boş → 210: stk_ayar.rez_tuketim_kurulum boş — 178 kurulumu bu damgayı yazar; boşken iş verme KR147 alır. Hiçbir şey değiştirilmedi. · işlevler değişti mi: hayır
+D eski 178 gövdesi (den467: 4b1d8062 / ad15d599) → 210: rez_tuketim_uygula / rez_tuketim_tamamla / fis_kes_rez / rez_fis_iptal_tetik / fis_iptal_rez canlıda doğrulanan 178 gövdesi değil (satır son · işlevler değişti mi: hayır
+E eski 206 kurulu (den206a) → 210: rez_tuketim_uygula / rez_tuketim_tamamla / fis_kes_rez / rez_fis_iptal_tetik / fis_iptal_rez canlıda doğrulanan 178 gövdesi değil (satır son · işlevler değişti mi: hayır
+F fis_kes_rez elle değişmiş → 210: rez_tuketim_uygula / rez_tuketim_tamamla / fis_kes_rez / rez_fis_iptal_tetik / fis_iptal_rez canlıda doğrulanan 178 gövdesi değil (satır son · işlevler değişti mi: hayır
+G geri al, 210 kurulu değilken → 210 geri al: kurulu gövdeler 210 değil — hiçbir şey değiştirilmedi. · işlevler değişti mi: hayır
+H CR'li + rez_fis_iptal_tetik'te tek boşluk farkı → 210: rez_tuketim_uygula / rez_tuketim_tamamla / fis_kes_rez / rez_fis_iptal_tetik / fis_iptal_rez canlıda doğrulanan 178 gövdesi değil (satır son · işlevler değişti mi: hayır
+I eski 205 uygula (KURULMAYACAK) → 205 KURULMAYACAK (11 Aralık kararı): yerine 210-rez-sunucu-hesap-uygula.sql / 210-rez-sunucu-hesap-geri-al.sql — hiçbir şey değiştirilmedi. · işlevler değişti mi: hayır
+J eski 206 uygula (KURULMAYACAK) → 206 KURULMAYACAK (11 Aralık kararı): yerine 210-rez-sunucu-hesap-uygula.sql / 210-rez-sunucu-hesap-geri-al.sql — hiçbir şey değiştirilmedi. · işlevler değişti mi: hayır
+K eski 205 geri al (KURULMAYACAK) → 205 geri al KURULMAYACAK (11 Aralık kararı): yerine 210-rez-sunucu-hesap-uygula.sql / 210-rez-sunucu-hesap-geri-al.sql — hiçbir şey değiştiril · işlevler değişti mi: hayır
+L eski 206 geri al (KURULMAYACAK) → 206 geri al KURULMAYACAK (11 Aralık kararı): yerine 210-rez-sunucu-hesap-uygula.sql / 210-rez-sunucu-hesap-geri-al.sql — hiçbir şey değiştiril · işlevler değişti mi: hayır
+M SON DENETİM: rez_fis_iptal tetikleyicisi kapalı → uygula sonda geri alınmalı → 210 son denetim: kurulan gövdeler / tetikleyiciler beklenen değil — işlem geri alındı, hiçbir şey değişmedi. · işlevler değişti mi: hayır

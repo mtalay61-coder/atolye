@@ -1,0 +1,154 @@
+== başlangıç
+       ?column?       
+----------------------
+ tuketilen=3 miktar=3
+(1 row)
+
+                         ?column?                         
+----------------------------------------------------------
+ fis_iptal_rez md5 5decbaba07943dde802494825e4d7ec7
+ rez_fis_iptal_tetik md5 fb39c643d8fc466f41580be551a22f2e
+ rez_sunucu_hesap md5 0e06ac469825c97726224a3acc49af76
+ rez_tuketim_uygula md5 2d705c9b711fa7e9bd2a6f8046d393ab
+(4 rows)
+
+     ?column?      
+-------------------
+ F2 işlenmiş: true
+(1 row)
+
+== S0 işlenmiş F2 + bayat/yanlış istemci farkı (once 3 → sonra 2) ve sunucuda tük 1 → beklenen: hiçbir şey yazılmaz, tük 1, iz sayısı aynı
+BEGIN
+ set_config 
+------------
+ acik
+(1 row)
+
+UPDATE 1
+ set_config 
+------------
+ 
+(1 row)
+
+ cagri 
+-------
+ t
+(1 row)
+
+        ?column?        
+------------------------
+ tuketilen=1 iz farkı=0
+(1 row)
+
+ROLLBACK
+== S1 F2 yeniden hesap, T 3 → beklenen tük 3 (K 0, önceki 1, düş 0, rezsiz 3, iadeR 0)
+BEGIN
+DELETE 1
+DELETE 1
+ cagri 
+-------
+ t
+(1 row)
+
+  ?column?   
+-------------
+ tuketilen=3
+(1 row)
+
+ROLLBACK
+== S2 başka cihaz arada tük 1 yaptı: T 1 → beklenen tük 3 (K 2, önceki 3, düş 2, rezsiz 3, iadeR 0)
+BEGIN
+DELETE 1
+DELETE 1
+ set_config 
+------------
+ acik
+(1 row)
+
+UPDATE 1
+ set_config 
+------------
+ 
+(1 row)
+
+ cagri 
+-------
+ t
+(1 row)
+
+  ?column?   
+-------------
+ tuketilen=3
+(1 row)
+
+ROLLBACK
+== S3 ALIŞ rezervasyonu var + iadeli → beklenen KR161 (işlem atomik olarak reddedilir; bu akış henüz desteklenmiyor)
+BEGIN
+DELETE 1
+DELETE 1
+INSERT 0 1
+INSERT 0 1
+psql:<YEREL-YOL> ERROR:  KR161: Bu akış henüz desteklenmiyor — işlem atomik olarak reddedildi, hiçbir kayıt değişmedi (teslim kaydedilmedi). Siparişte aynı ürün (zc-deri) için hem stok hem alış rezervasyonu varken iadeli teslimin rezervasyon etkisi sunucuda güvenle hesaplanamıyor. İadesiz teslim kaydedilebilir; iade için yöneticiye bildirin.
+CONTEXT:  PL/pgSQL function rez_sunucu_hesap(text[],text) line 99 at RAISE
+ROLLBACK
+== S4 önceki teslim (F1) iptal edilmiş gibi, T 0: net 0 → beklenen tük 1 (K 3, önceki 0, düş 2, rezsiz 0, iadeR 1)
+BEGIN
+DELETE 1
+DELETE 1
+SET
+UPDATE 1
+UPDATE 1
+SET
+ cagri 
+-------
+ t
+(1 row)
+
+  ?column?   
+-------------
+ tuketilen=1
+(1 row)
+
+ROLLBACK
+== S5 aynı fişe ikinci çağrı aynı işlemde → ikinci etki yok (beklenen S2 ile aynı: 3, iz F2 için tek satır)
+BEGIN
+DELETE 1
+DELETE 1
+ set_config 
+------------
+ acik
+(1 row)
+
+UPDATE 1
+ set_config 
+------------
+ 
+(1 row)
+
+ c1 
+----
+ t
+(1 row)
+
+ c2 
+----
+ t
+(1 row)
+
+      ?column?       
+---------------------
+ tuketilen=3 F2 iz=1
+(1 row)
+
+ROLLBACK
+== son durum değişmedi
+  ?column?   
+-------------
+ tuketilen=3
+(1 row)
+
+  ?column?   
+-------------
+ 2 iz satırı
+(1 row)
+

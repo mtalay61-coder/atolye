@@ -1,0 +1,130 @@
+== başlangıç
+       ?column?       
+----------------------
+ tuketilen=3 miktar=3
+(1 row)
+
+        ?column?         
+-------------------------
+ iz: ÜRT-261210001 kes 3
+(1 row)
+
+                  ?column?                  
+--------------------------------------------
+ gövde md5 8f98a96fb8ee0539c263a2472d2efd51
+(1 row)
+
+== E1 483 istemcisi F2 için: once 3 → sonra 2 (iade rezervasyona) → KR160 bekleniyor (beklenen net 0: önceki teslimin rezervasyonsuzu 1)
+BEGIN
+ set_config 
+------------
+ acik
+(1 row)
+
+psql:sql/sunucu-205-sinama.sql:17: ERROR:  KR160: Rezervasyon tüketimi iade kuralıyla uyuşmuyor (ürün zc-deri): çıkış 0.000000, iade 1.000000, rezervasyon kalanı 0.000000, önceki teslimlerin rezervasyonsuzu 1.000000 → beklenen net 0.000000, gönderilen -1.000000. İade önce rezervasyonu aşan tüketime mahsup edilir; uygulamayı yenileyin (1.744.485+). Hiçbir kayıt değişmedi
+CONTEXT:  PL/pgSQL function rez_tuketim_uygula(text[],jsonb,text) line 128 at RAISE
+ROLLBACK
+== E2 485 istemcisi: once 3 → sonra 3 (mahsup, değişiklik yok) → kabul
+BEGIN
+ set_config 
+------------
+ acik
+(1 row)
+
+ cagri 
+-------
+ t
+(1 row)
+
+  ?column?   
+-------------
+ tuketilen=3
+(1 row)
+
+ROLLBACK
+== E3 BAYAT istemci: sunucuda tüketilen 2,5 (başka cihaz yazdı), istemci once 3 → sonra 2 → KR160 denetimi ATLANIR; 178 farkı (−1) güncele ekler
+BEGIN
+ set_config 
+------------
+ acik
+(1 row)
+
+UPDATE 1
+ cagri 
+-------
+ t
+(1 row)
+
+                                      ?column?                                      
+------------------------------------------------------------------------------------
+ tuketilen=1.5 (205 denetleseydi beklenen net 0 → 2,5 kalırdı; yanlış mahsup GEÇTİ)
+(1 row)
+
+ROLLBACK
+== E4 BAYAT istemci, sınırı aşan: once 3 → sonra 1 (düşüş 2 > bu fişin iadesi 1) → KR148 (178 sınırı)
+BEGIN
+ set_config 
+------------
+ acik
+(1 row)
+
+UPDATE 1
+psql:sql/sunucu-205-sinama.sql:31: ERROR:  KR148: Rezervasyon srez-mxhy21ti-lo17 (ZC Deri) için iade 2.000000 fişin satırlarını aşıyor (fiş: ÜRT-261210002, karşılanmayan 1.000000). Hiçbir kayıt değişmedi
+CONTEXT:  PL/pgSQL function rez_tuketim_uygula(text[],jsonb,text) line 156 at RAISE
+ROLLBACK
+== E5 ALIŞ rezervasyonu var (siparişin bu ürün için): once 3 → sonra 2 → KR160 denetimi ATLANIR, kabul
+BEGIN
+ set_config 
+------------
+ acik
+(1 row)
+
+INSERT 0 1
+INSERT 0 1
+ cagri 
+-------
+ t
+(1 row)
+
+             ?column?              
+-----------------------------------
+ tuketilen=2 (yanlış mahsup GEÇTİ)
+(1 row)
+
+ROLLBACK
+== E6 ALIŞ rezervasyonu var, sınırı aşan: once 3 → sonra 1 → KR148 (178 sınırı)
+BEGIN
+ set_config 
+------------
+ acik
+(1 row)
+
+INSERT 0 1
+INSERT 0 1
+psql:sql/sunucu-205-sinama.sql:48: ERROR:  KR148: Rezervasyon srez-mxhy21ti-lo17 (ZC Deri) için iade 2.000000 fişin satırlarını aşıyor (fiş: ÜRT-261210002, karşılanmayan 1.000000). Hiçbir kayıt değişmedi
+CONTEXT:  PL/pgSQL function rez_tuketim_uygula(text[],jsonb,text) line 156 at RAISE
+ROLLBACK
+== E7 önceki teslim (F1) iptal edilmiş gibi: F1 net'e girmez → önceki 0 → beklenen −1; once 3 → sonra 3 → KR160
+BEGIN
+ set_config 
+------------
+ acik
+(1 row)
+
+SET
+UPDATE 1
+SET
+psql:sql/sunucu-205-sinama.sql:58: ERROR:  KR160: Rezervasyon tüketimi iade kuralıyla uyuşmuyor (ürün zc-deri): çıkış 0.000000, iade 1.000000, rezervasyon kalanı 0.000000, önceki teslimlerin rezervasyonsuzu 0.000000 → beklenen net -1.000000, gönderilen 0.000000. İade önce rezervasyonu aşan tüketime mahsup edilir; uygulamayı yenileyin (1.744.485+). Hiçbir kayıt değişmedi
+CONTEXT:  PL/pgSQL function rez_tuketim_uygula(text[],jsonb,text) line 128 at RAISE
+ROLLBACK
+== son durum değişmedi
+  ?column?   
+-------------
+ tuketilen=3
+(1 row)
+
+  ?column?   
+-------------
+ 1 iz satırı
+(1 row)
+

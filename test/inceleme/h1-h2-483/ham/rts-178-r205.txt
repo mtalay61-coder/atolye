@@ -1,0 +1,75 @@
+NOTICE:  role "inc_istemci" has already been granted membership in role "authenticated" by role "postgres"
+rez-tuketim-sina · şablon r205_s2 · 178 kurulu EVET · kapı 1.744.485
+  yük: Üretim ÜRT · stok [["zc-deri",-3,"10001-Üretim"],["inc-bot",4,"10001-Üretim-Giriş"]] · rez [{"id":"srez-mxbwdlmy-c0xe","once":0,"sonra":3}]
+
+■ T1 normal teslim (elle verilen 3 m ilk teslimde) + T2 aynı istek ikinci kez (yanıt kaybı)
+  ✓ T1 önce: tüketilen 0, ÜRT fiş 0: [0,0]
+  ✓ T1 fiş + rezervasyon tek işlemde: rezSunucu, dönen satır tüketilen 3: [true,[3]]
+  ✓ T1 sunucu: tüketilen 3, 1 fiş, deri −3, iz kes:3: [3,1,17,"kes:3"]
+  ✓ T1 başka cihaz (fiş yanıtı hiç okunmasa da): kalan ihtiyaç 0, serbest 17: {"kalan_ihtiyac":0,"serbest":17}
+  ✓ T2 aynı istek: zatenVar + rezZatenUygulandi, aynı fiş: [true,true,true]
+  ✓ T2 ikinci tüketim YOK: tüketilen 3, 1 fiş, iz tek: [3,1,"kes:3"]
+  ✓ T2b aynı fişe geç tamamlama: zatenUygulandi, tüketilen 3: [true,3]
+  ✓ T3 iptal: rezSunucu, dönen satır tüketilen 0: [true,[0]]
+  ✓ T3 sunucu: tüketilen 0, ÜRT fiş 0, deri 20, iz kes↺ + iptal −3: [0,0,20,"kes:3↺,iptal:-3"]
+  ✓ T3 başka cihaz: kalan ihtiyaç 3, serbest 17: {"kalan_ihtiyac":3,"serbest":17}
+  ✓ T3b ikinci iptal (istemci farkıyla): ikinci geri alma yok, tüketilen 0, iz aynı: [false,0,"kes:3↺,iptal:-3"]
+  ✓ T3c iptal edilmiş fişe geç tamamlama: iptal, tüketilen 0: [true,0]
+
+■ T4 kısmi / aşan / başka cihaz arada düşmüş
+  ✓ T4a kısmi (fişte 3 m, rezervasyondan 2): kabul, tüketilen 2: [true,2]
+  ✓ T4b rezervasyonu aşan tüketim (3 m çıkış, rezervasyon 2): fiş kesildi, tüketilen 2 (aşan 1 m rezervasyonsuz), deri −3: [true,2,17]
+  ✓ T4c istemci rezervasyondan fazlasını sanıyor (sonra 3, miktar 2): kırpılır → 2, iz kes:2: [true,2,"kes:2"]
+  ✓ T4d arada başka cihaz 1 düştü (once 0 ≠ güncel 1): fark eklenir → 4, iz kes:3: [true,4,"kes:3"]
+  ✓ T4e iptal yalnız bu fişin uyguladığını geri alır → 1 (başka cihazın 1'i kalır): 1
+
+■ T5 doğrulama — her retten sonra HİÇBİR ŞEY yazılmamış olmalı (fiş dahil)
+  ✓ T5a fişin satırlarını aşan tüketim (sonra 4, fişte 3) → KR148, değişiklik yok: ["KR148",0,0,20,""]
+  ✓ T5b başka siparişin rezervasyonu → KR147, değişiklik yok: ["KR147",0,0,20,""]
+  ✓ T5c başka ürünün rezervasyonu (fişte satırı yok) → KR148, değişiklik yok: ["KR148",0,0,20,""]
+  ✓ T5d başka rengin rezervasyonu → KR148, değişiklik yok: ["KR148",0,0,20,""]
+  ✓ T5e sunucuda olmayan rezervasyon → KR149, değişiklik yok: ["KR149",0,0,20,""]
+  ✓ T5f eksi değer → KR146, değişiklik yok: ["KR146",0,0,20,""]
+  ✓ T5g 7 ondalık → KR146, değişiklik yok: ["KR146",0,0,20,""]
+  ✓ T5h aynı kimlik iki kez → KR146, değişiklik yok: ["KR146",0,0,20,""]
+  ✓ T5i sayı yerine metin → KR146, değişiklik yok: ["KR146",0,0,20,""]
+  ✓ T5j önceki fiş başka emrin (açılış sayımı) → KR147, değişiklik yok: ["KR147",0,0,20,""]
+  ✓ T5k emrin sipariş bağı yok (stok emri) → KR147, değişiklik yok: ["KR147",0,0,20,""]
+
+■ T6 koruma — uygulamanın (REST) tuketilen yazması: eski istemci kapıda, yeni istemcinin yeniden gönderdiği eski yazma etkisiz
+  ✓ T6a eski istemci (1.744.229) sonradan tüketim yazar → AT001, tüketilen 3: ["AT001",3]
+  ✓ T6b sürüm başlıksız yazma → AT001: "AT001"
+  ✓ T6c yeni istemcinin bekleyen eski yazması (güncel sürüm başlıklı REST): satır güncellenir ama tüketilen 3 kalır: [1,3]
+  ✓ T6d başka alan (miktar — planlama) serbest: 4: [1,4]
+  ✓ T6e 178 koruması yalnız UPDATE'te; yeni üretim rezervasyonu 174 kuralıyla (KR139) — değişmedi: ["UPDATE","KR139"]
+  ✓ T6f yönetici (SQL Editor, JWT yok) düzeltebilir: 0: 0
+
+■ T7 bu paketten ÖNCE kesilmiş fiş (1.744.229 yolu: fis_kes + ayrı yazma) — geç tamamlama ve iptal
+  ✓ T7a eski yol fişi: fiş var, tüketilen 0 (yazma kayıp): [true,0]
+  ✓ T7a başka cihaz (önce): kalan ihtiyaç 3 — sorunun kendisi: 3
+  ✓ T7b açılış defterinden geç tamamlama: uygulanır → 3, iz kes:3: [3,"kes:3"]
+  ✓ T7c ikinci geç tamamlama: zatenUygulandi, 3: [true,3]
+  ✓ T7d olmayan istek: fisYok: true
+  ✓ T7e geç tamamlamada da miktar denetimi (fişte 3) → zatenUygulandi önce gelir (iz var): true
+  ✓ T7f izi olmayan eski fişin iptali: istemci farkı fişin satırıyla doğrulanıp uygulanır → 0 (iptal_eski): [true,0,"iptal_eski:-3"]
+  ✓ T7g aynı iptal ikinci kez: zaten iptal, fark uygulanmaz: [false,0]
+  ✓ T7h eski fiş iptalinde bozuk fark → KR146, fiş iptal EDİLMEDİ, tüketilen 3: ["KR146",1,3]
+  ✓ T7i eski fiş iptalinde olmayan rezervasyon → KR149, fiş iptal EDİLMEDİ: ["KR149",1]
+
+■ T8 eşzamanlılık
+  ✓ T8a fiş işlemi açıkken başka cihazın REST tüketim yazması: bekler, sonra etkisiz → 3: [true,1,3]
+  ✓ T8b aynı istek eşzamanlı: ikincisi bekler → zatenVar; tek fiş, tüketilen 3, iz tek: [true,true,1,3,"kes:3"]
+  ✓ T8c iptal işlemi açıkken geç tamamlama: bekler, sonra iptal görür; tüketilen 0: [true,true,0]
+
+■ T9 1.744.247 geçiş yolu — fiş 178'siz kesildi (oturumdaki eski bilgi / paket arada kuruldu), tüketim tamamla ile
+  ✓ T9a güncel değer zaten 'sonra' (3): satır atlanır, tüketilen 3 kalır (6 olmaz — çift tüketim yok), iz yok: [1,3,""]
+  ✓ T9b aynı tamamla yeniden (yanıt kaybı): yine atlanır, 3: [1,3]
+  ✓ T9c güncel değer ne 'önce' ne 'sonra' (başka cihaz 1 tüketti): fark eklenir, miktarla (3) kırpılır → 3, iz kes:2 (atlanmaz): [0,3,"kes:2"]
+  ✓ T9d hazırlık: iki fiş (ilki deri 3 çıkarır, ikincisi deri satırsız): [true,true,2]
+  ✓ T9d yalnız son fişle: son fişte deri satırı yok → KR148, hiçbir şey yazılmaz: ["KR148",0]
+  ✓ T9e rezFisler ile (ilk fiş + son fiş): 3, iz ilk fişte: [3,3,"kes:3"]
+  ✓ T9f ilk fişin isteğiyle geç tamamlama: zatenUygulandi (izi var), 3: [true,3]
+  ✓ T9g aynı rezFisler'li tamamla yeniden (yanıt kaybı): zatenUygulandi, 3: [true,3]
+  ✓ T9h rezFisler'de olmayan fiş (izsiz durumda): KR147, hiçbir şey yazılmaz: "KR147"
+
+SONUÇ: 56 geçti, 0 kaldı
