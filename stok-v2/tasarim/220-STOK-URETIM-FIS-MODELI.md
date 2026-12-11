@@ -1,4 +1,4 @@
-# 220 — Fiş esaslı stok–üretim malzeme modeli (TASARIM TASLAĞI, 18. sürüm, 11 Aralık 2026)
+# 220 — Fiş esaslı stok–üretim malzeme modeli (TASARIM TASLAĞI, 19. sürüm, 11 Aralık 2026)
 
 Durum: **yalnız inceleme ve tasarım.** Kod, SQL kurulumu, veri silme, main'e birleştirme, yayın ve canlı işlem YOK. Kararlar bölüm 10'da;
 kullanıcıyla kesinleşmeden uygulamaya başlanmaz. Kullanıcı ilkesi: "Önceliğimiz eski davranışı korumak değil, doğru ve anlaşılır bir yapı
@@ -1381,7 +1381,33 @@ varsa reddedilir**. Akıbetler:
 | **Hazır koli** (092, durum Hazır) | Korunur; içerik listesi kesim kaydına kopyalanır | İçindeki çiftler Mamul Deposu sayımında sayılır; koli siparişe bağlıysa D1'de o sipariş için AYR | "Ambalaj tüketimi geçiş öncesi" işaretli: geriye dönük AMB yazılmaz (S10). Sevk edilmiş koli zaten çıkmıştır, sayılmaz. |
 | **Teslim edilmiş ama faturalanmamış / ödenmemiş D0 belge** | Dokunulmaz | 9.5 kuralları | Stok tarafı D0'da kapalı; yalnız mali yol açık. Bugünkü modelde **alış faturası kaydı yok** (alış fişi cariye fiş tutarıyla yazar; `faturalar` yalnız satış e-faturası): 218 "fatura bekleyen alış"ı okuyamaz, yerine tutarı 0 / boş alış fişlerini **aday** olarak listeler. |
 
-218 canlıda henüz çalışmadı; açık kayıtların sayısı bilinmiyor (217'nin 0'ları bunun yerine geçmez).
+**218 canlı sonucu (11 Aralık, kullanıcı SQL Editor'da salt okur çalıştırdı):**
+
+| Kalem | Canlı | Akıbet kararı gerekir mi |
+|---|---|---|
+| Açık satış siparişi (Ö01) | **5**, hepsi "Bekliyor"; hiçbir kalemde karşılanan yok, açık üretim / açık rezervasyon / hazır koli / geçerli sevk fişi 0 | **EVET — kayıt kayıt (aşağıda)** |
+| Açık alış, kabul bekleyen alış kalemi, tutarı 0 alış fişi (Ö02–Ö04) | 0 | hayır |
+| Açık üretim, açık iş (Ö05, Ö06); `uretim` / `uretim_atamalari` bütün | 0 / 0; tablolarda hiç satır yok (H11, H12) | hayır |
+| Hazır koli (Ö07); koli bütün durumlar (H14) | 0 / 0 | hayır |
+| Açık stok rezervasyonu, rezervasyonu dolu alış kalemi (Ö08, Ö09) | 0 / 0; `stok_rezervasyonlari` bütün 0 | hayır |
+| Faturasız satış fişi (Ö10), Satış / Alış dışı tipli açık sipariş (Ö11) | 0 / 0 | hayır |
+
+| Açık satış siparişi | Kalem | Kalanı olan kalem | Kalan miktar |
+|---|---|---|---|
+| SAT-1005 | 20 | 20 | 760 |
+| SAT-1006 | 70 | 70 | 224 |
+| SAT-1007 | 60 | 60 | 2.736 |
+| SAT-1018 | 13 | 13 | 13 |
+| SAT-1021 | 5 | 5 | 8 |
+
+Arşiv hacmi (D0 olacak): `stk_fis` 77 (geçerli 16; stok ailesi 56, para ailesi 21 — para fişleri mali kayıt olarak sürer) ·
+`stk_hareket` 281 (277 iptal işaretli → **4 geçerli satır**) · `stk_stok` sıfır dışı 4 varyant, eksi 0 · `rez_tuketim_iz` 58 ·
+`rez_sunucu_fis` 3 · `fis_karsilanan_iz` 0 · `stk_varyant` 1.120 (korunur). `stok_hareketleri` ve `stk_eski_hareketler_g` (4 / 4)
+ayrı arşiv DEĞİL: ikisi de `stk_hareket`'in geçerli satırlarını gösteren görünüm (yerel canlıya hizalı kopyada görünüm tanımından
+doğrulandı; 218 2. sürümde etiketleri düzeltildi, sayılar aynı). Okuma: eski stok verisi çok küçük; geçerli 4 hareket ve sıfır dışı
+4 bakiye sayımla karşılaştırılır (9.6 adım 4), kendiliğinden devredilmez.
+
+Sınır: 218 de bir anlık görüntüdür; kesim günü yeniden çalışır. Bu sonuç genel stok denetiminin tamamlandığı anlamına gelmez.
 
 *9.5 D0 belgelerinin kesimden sonraki yolu (fatura, ödeme, iade, iptal):*
 
@@ -1571,4 +1597,4 @@ günü planı ve süre ölçümü → 6) her adım ayrı onayla: kesim, arşiv a
 
 | # | Soru | Seçenekler | Önerim |
 |---|---|---|---|
-| S6 | Geçiş (plan bölüm 9.1–9.8): açık dönem kimliği (D0 / D1), kesim öncesi akıbet listesi, D0 belgelerinin kesim sonrası yolları, depo × varyant sayımıyla açılış, durdurma / düzeltme yolu. | 217 canlıda çalıştı: 16 sınıf 0 (açık iş yokluğunu tek başına kanıtlamaz). 218 hazır; sonucu görüldükten sonra kayıt kayıt akıbet kararı. | Plan hazır; UYGULAMA ONAYI YOK. Arşiv, sayım açılışı, kesim yapılmadı. |
+| S6 | Geçiş (plan bölüm 9.1–9.8): açık dönem kimliği (D0 / D1), kesim öncesi akıbet listesi, D0 belgelerinin kesim sonrası yolları, depo × varyant sayımıyla açılış, durdurma / düzeltme yolu. | 217: 16 sınıf 0. 218 canlı: açık satış 5 (hiç karşılanmamış), geri kalan bütün açık kalemler 0; 4 geçerli stok hareketi. Sıradaki: 5 siparişin akıbet kararı (kullanıcı). | Plan hazır; UYGULAMA ONAYI YOK. Arşiv, sayım açılışı, kesim yapılmadı. |

@@ -1,4 +1,4 @@
--- 218 — GEÇİŞ AKIBET LİSTESİ VE ARŞİV HACMİ (SALT OKUR), 1. sürüm. Fiş esaslı stok–üretim tasarımı (220 §9.4) için.
+-- 218 — GEÇİŞ AKIBET LİSTESİ VE ARŞİV HACMİ (SALT OKUR), 2. sürüm (11 Aralık: yalnız iki etiket düzeltildi; sayılar aynı). Fiş esaslı stok–üretim tasarımı (220 §9.4) için.
 -- Hiçbir şey yazmaz, düzeltmez, karar vermez. Supabase SQL Editor kuralı: dolar işareti yok. Kişi adı seçilmez (personel / kullanıcı /
 -- cari adı ve kimliği, oluşturan / iptal eden alanları seçilmez). Ürün adı yalnız sipariş kaleminin kendi alanından.
 --
@@ -84,7 +84,7 @@ satir as (
          (select count(*) from gfis f where f.tur = 'Alış' and coalesce(f.aile, 'stok') = 'stok' and coalesce(f.tutar, 0) = 0)
   union all select 1, 'ÖZET', 'Ö05', null, null, 'açık üretim', null, (select count(*) from acik_ur)
   union all select 1, 'ÖZET', 'Ö06', null, null, 'AÇIK İŞ (verilmiş, tamamlanmamış atama)', null, (select count(*) from acik_ata)
-  union all select 1, 'ÖZET', 'Ö07', null, null, 'hazır koli', (select string_agg(distinct kaynak, ', ') from koli),
+  union all select 1, 'ÖZET', 'Ö07', null, null, 'hazır koli', (select case when koli_v2 then 'kaynak lst_kayit' else 'kaynak koliler (eski tek satır)' end from ayar),
          (select count(*) from koli where coalesce(veri ->> 'durum', '') = 'Hazır')
   union all select 1, 'ÖZET', 'Ö08', null, null, 'açık stok rezervasyonu (miktar − tüketilen > 0)', null, (select count(*) from rez_acik)
   union all select 1, 'ÖZET', 'Ö09', null, null, 'rezervasyonu dolu alış kalemi (jsonb)', null,
@@ -184,8 +184,8 @@ satir as (
   union all select 9, 'ARŞİV', 'H06', null, null, 'rez_tuketim_iz', null, (select count(*) from public.rez_tuketim_iz)
   union all select 9, 'ARŞİV', 'H07', null, null, 'rez_sunucu_fis', null, (select count(*) from public.rez_sunucu_fis)
   union all select 9, 'ARŞİV', 'H08', null, null, 'fis_karsilanan_iz', null, (select count(*) from public.fis_karsilanan_iz)
-  union all select 9, 'ARŞİV', 'H09', null, null, 'stok_hareketleri (eski v1 tablo)', null, (select count(*) from public.stok_hareketleri)
-  union all select 9, 'ARŞİV', 'H10', null, null, 'stk_eski_hareketler_g', null, (select count(*) from public.stk_eski_hareketler_g)
+  union all select 9, 'ARŞİV', 'H09', null, null, 'stok_hareketleri — GÖRÜNÜM: stk_hareket geçerli satırları (ayrı arşiv DEĞİL, H04 içinde)', null, (select count(*) from public.stok_hareketleri)
+  union all select 9, 'ARŞİV', 'H10', null, null, 'stk_eski_hareketler_g — GÖRÜNÜM: aynı (ayrı arşiv DEĞİL)', null, (select count(*) from public.stk_eski_hareketler_g)
   union all select 9, 'ARŞİV', 'H11', null, null, 'uretim (bütün)', 'açık ' || (select count(*) from acik_ur), (select count(*) from public.uretim)
   union all select 9, 'ARŞİV', 'H12', null, null, 'uretim_atamalari (bütün)', 'açık ' || (select count(*) from acik_ata), (select count(*) from public.uretim_atamalari)
   union all select 9, 'ARŞİV', 'H13', null, null, 'siparisler (bütün)', 'açık ' || (select count(*) from acik_sip), (select count(*) from public.siparisler)
