@@ -30,6 +30,14 @@ Ayrıntı ve kanıt: aşağıda "206". Denetimin durumu orada, "Denetim durumu" 
 - `den483e` = `den483` ama `min_istemci_surum` bilerek 1.744.293'e indirilmiş (hata enjeksiyonu: eski istemcinin 204'e çarpması).
 - `den485` = `den467` + **205** kurulu + `min_istemci_surum = 1.744.485` (gövde md5 `8f98a96f…`).
 - `den485e` = `den485` ama `min_istemci_surum` 1.744.483'e indirilmiş (hata enjeksiyonu: 483 istemcisinin 205'e çarpması).
+- **11 Aralık — canlıya hizalı 178 tabanı (210 turu).** Canlı 207 çıktısı: `rez_tuketim_uygula` / `rez_tuketim_tamamla` canlıda
+  178 dosyasının **348a156** sürümü (DOLU KAPASİTE + satır başına geç tamamlama), kurulum damgası DOLU; `den467`'deki 178 ise eski
+  af5bfc1 gövdesiydi (4b1d8062 / ad15d599) ve damgası boştu. Yeni tabanlar:
+  `den_canli` = `den467` + 348a156 uygula / tamamla + damga `2026-12-07 18:43:28.583063+00` (CR'siz abd4ff15 / b8dd4c4d);
+  `den_canli485` = aynısı, `min_istemci_surum = 1.744.485`; `den_canli485_cr` = beş 178 gövdesi CRLF (canlının ham md5'leri
+  d99c4996 / d08cb5aa / 0c7ea82e / b67faeae / 8dfa9fef birebir üretildi → canlı farkı YALNIZ satır sonu); `den210` = `den_canli485`
+  + 210. Rezervasyon fikstürü (S2): `rzc_178` (rz256_s2, canlı gövdeler, min 485), `rzc_210` (+ 210), `rzc_geri` (+ 210 geri al),
+  `rzc_210ilk` (düzeltme öncesi 210 taslağı — karşı olgu).
 - "Önce" = yayındaki 1.744.467 istemcisi (`den467`) ve bırakılan 1.744.483 (`den483`). "Sonra" = bu dalın 1.744.485 istemcisi (`den485`).
 - Senaryo betiği `zincir-ek.js` + `ek-senaryolar.js` (denetim dalındakinin kopyası + H1/H2 senaryoları). Ham çıktılar `ham/` altında,
   `maskele.js` ile maskelendi.
@@ -461,7 +469,25 @@ gönderim: 208 öncesi 14 / 14 (14 × 40P01), 208 **28 / 0** — kilitlenme, yar
 Önceki §4b tablosunun "aynı yönde" yargısı yanlıştı (fiş ↔ üretim sırası atlanmıştı). Test önkoşulları düzeldi: 199 ÖNCE gerçekten
 199'suz kopyada (49 / 0), zincir A2 onaylı silme kuralını bekliyor (zincir 750 / 0, önce 737 / 11); eski başarısız çıktılar kayıtta. INCELEME-PAKETI §4d.
 
+## 210 — sunucu hesabı CANLI 178 gövdesinin üstüne (11 Aralık; 206'nın yerine)
+
+Kullanıcı: "Önce yerel test tabanını canlıdan doğrulanan 178 gövdeleri ve dolu kurulum damgasıyla hizala. Ardından yeni rezervasyon
+hesabını bu tabana uyarla. 'DOLU KAPASİTE' ve satır başına geç tamamlama korumalarını kaybetmediğini özellikle sına … Kurulum kadar geri
+alma dosyası da canlıdaki bu korumaları korusun. … CR farkını normalleştir; başka kod farklarını kabul etme. Eski 205/206 dosyalarını
+kurulabilir seçenek olarak sunma."
+
+Paket `stok-v2/guvenlik/210-rez-sunucu-hesap-uygula.sql` / `210-rez-sunucu-hesap-geri-al.sql`; 205 / 206 KURULMAYACAK. Taban, tasarım,
+iki tabanın ayrı sonuç tablosu, sonuç SAYILMAYAN çıktılar (eski betikle 737 / 11 dahil), 29 / 30'daki tek ✗'in nedeni, KR163 örneği ve
+kurulum / geri almanın canlı korumaları koruduğunun kanıtı: **`INCELEME-PAKETI.md` §0a** (tek yerde tutuluyor, burada tekrar edilmedi).
+
+Özet: canlıyla eşleşen 178 tabanında zincir 750 / 0, ekran İC 402 / 15 (15'i canlı 178'in İC2 bayat ekran boşluğu), yarış RPC 29 / 1
+(stres kilitlenmesi), rts 56 / 0, üç madde 12 / 0. 210 tabanında zincir 750 / 0, ekran İC 445 / 0, H1 339 / 0, H2 678 / 0, H3 357 / 0,
+yarış RPC 15 / 0, koruma 47 / 0, 210 × 178 takımı 36 / 0, 199 49 / 0 ×2, 196 40 / 0, sunucu sınaması 206 ile aynı; 208 eklenince yarış 208
+28 / 0 ve teslim-silme 20 / 0.
+
 ## Kurulum sırası (ONAY GEREKİR — hiçbiri yapılmadı)
+
+(1–4 tarihçe: 205 adımları. 11 Aralık'tan beri 205 / 206 KURULMAYACAK; güncel sıra 6. madde ve `INCELEME-PAKETI.md` §3.)
 
 1. 203 salt okur: canlı `rez_tuketim_uygula` md5 = `4b1d8062…` mi?
 2. **485** yayın (`surum.json`) → bütün cihazlar 485+ (179 cihaz izi) → `min_istemci_surum = '1.744.485'` → **205 uygula**
@@ -476,12 +502,14 @@ gönderim: 208 öncesi 14 / 14 (14 × 40P01), 208 **28 / 0** — kilitlenme, yar
 4. 205 kurulmadan 485 yayında kalabilir: istemci doğru farkı gönderir, 178 sınırı kabul eder (`ham/sonra-h3-205suz.txt` 75/75).
    Bu durumda sunucu yanlış farkı reddetmez; doğruluk yalnız istemcidedir.
 5. 483 / 484 yayınlanmaz (bırakıldı; HTML'leri dağıtımdan çıkarıldı). 204 kurulmaz (KURULMAYACAK işaretli).
-6. **206 (205'in yerine, önerilen):** 2. adımdaki koşullar aynı (485 yayında, `min_istemci_surum` ≥ 1.744.485) → önce salt okur
-   `207-427-canli-on-kontrol-salt-okur.sql` (DUR / KARAR satırı kalmamalı; damga dolu olmalı — sıra `INCELEME-PAKETI.md` §3) → `206-rez-sunucu-hesap-uygula.sql` (178 ya da 205
-   gövdesinin üstüne). KR161 / KR162 geçici güvenli duruş: stok + alışlı siparişte iadeli teslim atomik olarak reddedilir (akış henüz
-   desteklenmiyor). Geri alma: `206-rez-sunucu-hesap-geri-al.sql` → 205 gövdesi (İC1 / İC2 / İCİ ve eşzamanlı kilitlenme yeniden
-   AÇILIR); 178'e inmek için ardından 205 geri al.
-7. **208 (ayrı adım, ayrı onay; 206'ya bağlı değil):** 207 satır 5 / 12 / 13 / 15 / 16 "önce" → `208-uretim-silme-kilit-sirasi-uygula.sql`
+6. **210 (11 Aralık; 205 / 206 KURULMAYACAK — dosyaları ilk deyimde durur):** 485 yayında, `min_istemci_surum` ≥ 1.744.485 → önce
+   salt okur `207-427-canli-on-kontrol-salt-okur.sql` (DUR / KARAR satırı kalmamalı; "1 GÖVDE" satırları CR'siz canlı 178 değerinde —
+   "TAMAM (yalnız CR farkı)" kabul, başka her fark DUR; damga dolu) → `210-rez-sunucu-hesap-uygula.sql` (YALNIZ canlı 178 gövdelerinin
+   üstüne: CR'siz abd4ff15 / b8dd4c4d / ef764b01 / f7e2edd5 / a35d2794; 205 / 206 gövdesi görürse durur). KR161 / KR162 / KR163 geçici
+   güvenli duruş (akış henüz desteklenmiyor, işlem atomik reddedilir). Geri alma: `210-rez-sunucu-hesap-geri-al.sql` → canlı 178
+   gövdeleri birebir (DOLU KAPASİTE + satır başına korunur; tamamla hiç değişmez); İC1 / İC2 / İCİ ve eşzamanlı kilitlenme yeniden
+   AÇILIR. Ayrıntı "210" bölümü.
+7. **208 (ayrı adım, ayrı onay; 210'a bağlı değil, 210 + 208 birlikte sınandı):** 207 satır 5 / 12 / 13 / 15 / 16 "önce" → `208-uretim-silme-kilit-sirasi-uygula.sql`
    → 207 "sonra". Geri alma `208-uretim-silme-kilit-sirasi-geri-al.sql`. Ayrıntı `INCELEME-PAKETI.md` §3 adım 8. B4 / paket durumu
    için 38 / 41 değil 209 koşulur (§4f).
 
@@ -519,4 +547,14 @@ gönderim: 208 öncesi 14 / 14 (14 × 40P01), 208 **28 / 0** — kilitlenme, yar
   (tam koşu; R2a yükü KR076 ile kilide varmadı, R3 plan uyku noktası yanlış yerdeydi), `ham/stk-kilit-209-duzeltme.txt` (R2a + R3 plan),
   `ham/stk-kilit-209-r2a.txt` (R2a tam yük). Sonuç: R2a ve R2b'de 40P01 (iki sıra, iki taban), R1 / R3 temiz, R1K karşı-olguda 40P01 —
   `INCELEME-PAKETI.md` §4e; R2b ayrı açık iş `ACIK-R2B.md`. 38 / 41 yerine `stok-v2/guvenlik/209-canli-b4-paket-durum-salt-okur.sql` → `ham/sorgu-209.txt` (§4f). Canlı karşılaştırma için yerel beklenen 207: `ham/on-kontrol-207-den467.txt` (§3a).
-- `stok-v2/guvenlik/205-rez-iade-mahsup-uygula.sql`, `205-rez-iade-mahsup-geri-al.sql`. 204 dosyaları yalnız kayıt için duruyor: **KURULMAYACAK** işaretli, uygula dosyası ilk bloğunda durur.
+- 210 (11 Aralık, maskeli): betikler `sql/sunucu-210-koruma.js` (K1–K5b, 178 karşılaştırmalı), `sql/kurulum-210-gidis-donus.sh` (+
+  `sql/cr-boz-tetik.sql`, durma durumu M); `sql/sunucu-206-178-takimi.js` öntanımlı 210 dosyası. Ham: `ham/zincir-210.txt`,
+  `ham/zincir-178-canli.txt`, `ham/zincir-210-ekbetik-eski-a2.txt` (SAYILMADI — eski A2 beklentisi), `ham/iki-cihaz-210.txt`,
+  `ham/iki-cihaz-178-canli.txt`, `ham/iki-cihaz-210-ic1-tut.txt`, `ham/h1-210.txt`, `ham/h2-210.txt`, `ham/h3-210.txt`,
+  `ham/yaris-210-rpc.txt`, `ham/rts-210tur-*.txt` (`-surum-256` SAYILMADI), `ham/t178-210.txt` (`-ilk-md5-beklentisi` SAYILMADI),
+  `ham/koruma-210.txt`, `ham/koruma-210-ilk-taslak.txt`, `ham/gidis-donus-210.txt`, `ham/uc-madde-210tur-*.txt`,
+  `ham/yaris-208-210.txt`, `ham/teslim-silme-yaris-210.txt`, `ham/teslim-silme-yaris-210-208.txt`, `ham/stk-kilit-209-210.txt`
+  (`*-kimlik-hatasi.txt` SAYILMADI — sabit fikstür kimliği), `ham/s199-210-*.txt`, `ham/s199-rez-210-*.txt`, `ham/s196-210-*.txt`,
+  `ham/sunucu-210.txt`, `ham/sunucu-210-gecis-178-ic1.txt` + `ham/sunucu-210-gecis-kurulum.txt` (geçiş durumu, karşılaştırılmaz),
+  `ham/on-kontrol-207-210tur-*.txt`.
+- `stok-v2/guvenlik/205-rez-iade-mahsup-uygula.sql`, `205-rez-iade-mahsup-geri-al.sql` (11 Aralık: KURULMAYACAK, ilk deyimde durur). 204 dosyaları yalnız kayıt için duruyor: **KURULMAYACAK** işaretli, uygula dosyası ilk bloğunda durur.

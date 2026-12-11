@@ -1,9 +1,99 @@
 # #427 — son inceleme paketi (11 Aralık)
 
-Bu belge #427'yi incelemeye hazır hâle getirmek için yazıldı; yeni kapsam AÇMAZ. Ayrıntı ve kanıt: `OKU.md` (H1 / H2 / H3 / 206),
+Bu belge #427'yi incelemeye hazır hâle getirmek için yazıldı; yeni kapsam AÇMAZ. Ayrıntı ve kanıt: `OKU.md` (H1 / H2 / H3 / 206 / 210),
 `stok-v2/guvenlik/167-YAYIN-SIRASI.md` (on ikinci satır). **Hiçbiri yapılmadı ve her biri ayrı onay ister:** canlı SQL, `surum.json`,
 `main`'e birleştirme, `min_istemci_surum` (sürüm kapısı), etkinleştirme. PR taslak.
-**Denetim tamamlandı SAYILMAZ** — karar kullanıcının. Açık kalan işler: §8.
+**Denetim tamamlandı SAYILMAZ** — karar kullanıcının. Açık kalan işler: §8. **Sunucu paketi 210'dur — önce §0a.**
+
+## 0a. 210 turu (11 Aralık) — canlıya hizalı 178 tabanı; ÖNCE BUNU OKU
+
+Kullanıcı isteği (11 Aralık, §3b'den sonra): "Önce yerel test tabanını canlıdan doğrulanan 178 gövdeleri ve dolu kurulum damgasıyla hizala.
+Ardından yeni rezervasyon hesabını bu tabana uyarla. … Eski 205/206 dosyalarını kurulabilir seçenek olarak sunma." Bu bölüm §0–§7'deki
+**206 anlatımının yerine geçer**; aşağıdaki bölümler tarihçe ve 206 kanıtı olarak duruyor. **Sunucu paketi artık 210**; 205 ve 206 dosyaları
+KURULMAYACAK (ilk deyimleri `raise exception … KURULMAYACAK … hiçbir şey değiştirilmedi` — gidiş-dönüşte J / K / L ile sınandı).
+
+**Taban.** `den_canli` = `den467` + 178'in `348a156` gövdeleri (canlıyla aynı) + dolu kurulum damgası (`2026-12-07 18:43:28.583063+00`).
+`den_canli485` = aynısı, `min_istemci_surum` 1.744.485 (kapı adımı sonrası durum); `den_canli485_cr` = gövdeler CRLF — canlının ham md5'leri
+yerelde birebir üretildi (`d99c4996…`, `d08cb5aa…`, `0c7ea82e…`, `b67faeae…`, `8dfa9fef…`). `den210` = `den_canli485` + 210. Rezervasyon
+sunucu fikstürleri: `rzc_178` (canlı gövdeler, kapı 485, damga dolu) / `rzc_210` / `rzc_geri` (210 → geri al).
+
+**210 ne yapar.** 206'nın sunucu hesabını CANLI `rez_tuketim_uygula` gövdesine ekler; DOLU KAPASİTE bloğu bayt bayt aynı, sunucu çağrısı o
+bloktan SONRA. `rez_tuketim_tamamla` (satır başına) DEĞİŞMEZ. 206'dan tek içerik farkı `rez_sunucu_hesap`'ta: kurulumdan önce kesilip 178
+yolunda KISMEN tamamlanmış fiş sonradan `rezFisler` olarak gelirse 210 onu da hesaplar, kendi 178 izini kapasiteden düşer (DOLU KAPASİTE'nin
+sunucu karşılığı); o anahtarda iade varsa **KR163** (aşağıda). Önkoşul CR'siz md5 ile: yalnız satır sonu farkı kabul edilir.
+
+### Sonuçlar — iki taban AYRI
+
+| Kontrol | Canlıyla eşleşen 178 tabanı (`den_canli485` / `rzc_178`) | 210 tabanı (`den210` / `rzc_210`) | Ham |
+|---|---|---|---|
+| Dört bölüm zinciri (güncel betik `zincir-dort-bolum.js`, A2 onaylı silme kuralı) | **750 / 0** | **750 / 0** | `zincir-178-canli.txt`, `zincir-210.txt` |
+| Ekran İC1 / İC2 / İC2Y / İCİ / K6 / IV | 402 / 15 — 15'in hepsi İC2 / İC2Y / İCİ "eski B ekranı" satırları: 178 istemci farkı bayat yükle 0 tüketim yazar (rez_tuk 0, beklenen 1–2). Canlı 178'in açık boşluğu (206 / 210'un çözdüğü İC2) — 178 tabanının gerçek sonucu, sayım düzeltilmedi | **445 / 0** (K6'nın ⊘ KR161 satırı geçti SAYILMADI) | `iki-cihaz-178-canli.txt`, `iki-cihaz-210.txt` |
+| H1 (V1–V6, EV1) | — (istemci düzeltmesi; sunucuya bağlı değil) | **339 / 0** | `h1-210.txt` |
+| H2 (H2A–E, V7, EV2, GB1–2) | — | **678 / 0** | `h2-210.txt` |
+| H3 (H3A–G) | — | **357 / 0** | `h3-210.txt` |
+| Yarış RPC (teslim ↔ önceki teslimin iptali, iki sıra, aynı anda, stres 20) | **29 ✓ / 1 ✗** — tek ✗: stres 20/20 kilitlenme (aşağıda) | **15 / 0**, stres 0 / 20 | `yaris-210-rpc.txt` (iki taban tek dosyada) |
+| 178 takımı `rez-tuketim-sina.js` (sürüm başlığı 485) | **56 / 0**; geri alınmış (`rzc_geri`) **56 / 0** | 34 / 22 — 22'si 206'daki 22 ile BİREBİR aynı liste (§7 sınıfı: T4a tasarım, T5b–k / T7f–i / T9 betik yan ürünü, T7a iyileşme) | `rts-210tur-*.txt` |
+| 210 × 178 takımı (`sunucu-206-178-takimi.js`, kurulu md5 2d705c9b) | — | **36 / 0** | `t178-210.txt` |
+| Koruma takımı (`sunucu-210-koruma.js`, K1–K5b, 178 karşılaştırmalı) | (her senaryonun 178 kolu aynı dosyada) | **47 / 0** · 210 ilk taslağıyla 43 / 4 (karşı-olgu: K5 kısmi iz kayboluyordu) | `koruma-210.txt`, `koruma-210-ilk-taslak.txt` |
+| Üç madde (`uc-madde-sunucu.js`) | 12 / 0 · geri alınmış 12 / 0 | 5 / 7 — 7'si fikstür biçimi / bayrak farkı, son tüketilenler aynı | `uc-madde-210tur-*.txt` |
+| Kurulum gidiş-dönüşü + durma durumları (B–M) | geri al → canlı gövdeler `abd4ff15` / `b8dd4c4d` / `ef764b01` / `f7e2edd5` / `a35d2794` | uygula → 210 değerleri; iki kez çalıştırma güvenli | `gidis-donus-210.txt` |
+| Yarış 208 kilit sırası | — | 210: 14 / 14 (208 öncesi, ✗ listesi `yaris-208.txt` ile aynı) · **210 + 208: 28 / 0** | `yaris-208-210.txt` |
+| Teslim / teslim iptali ↔ silme | — | 210: 18 / 2 (iki ✗ = `uretim_plan_geri_al` dar penceresi 40P01, §4b — 206a'daki ile aynı) · **210 + 208: 20 / 0** | `teslim-silme-yaris-210*.txt` |
+| `stk_*` kilit (209) | — | 12 / 0 + 4 RİSK (R2a / R2b, bilinen açık iş §4e — 210 ile ilgisiz), 208'li de aynı | `stk-kilit-209-210.txt` |
+| 199 sunucu takımı (sade / `fis_kes_rez`) | — | **49 / 0 · 49 / 0** (208'li de aynı) | `s199-210-*.txt`, `s199-rez-210-*.txt` |
+| 196 sunucu takımı | — | **40 / 0** (208'li de aynı) | `s196-210-*.txt` |
+| `sql/sunucu-206-sinama.sql` (tutulan İC1) | — | `ham/sunucu-206.txt` ile aynı (yalnız md5 ve KR161'in satır numarası 68 → 99); İC1 210 tabanında koşulup tutuldu (80 / 0, `iki-cihaz-210-ic1-tut.txt`) | `sunucu-210.txt` |
+
+**Sonuç sayılmayanlar (çıktı gerekçesiyle kayıtta):**
+- `zincir-210-ekbetik-eski-a2.txt` — **737 / 11**. Eski `zincir-ek.js` kopyasıyla alındı; A2'si teslimli emrin silinmesini bekliyor. Onaylı 199
+  kuralı silmeyi reddediyor, veri değişmiyor (§7a). Güncel zincir sonucu DEĞİL; güncel sonuç yukarıdaki 750 / 0.
+- `rts-210tur-*-surum-256.txt` — betik sürüm başlığı 1.744.256 gönderdi, kapı 485 → 8 / 48 AT001; başlık 485 ile yeniden koşuldu.
+- `t178-210-ilk-md5-beklentisi.txt` — 35 / 1: betikte kurulu md5 beklentisi 206'nın `071ddb55`'iydi; 210'un `2d705c9b`'si yazılıp yeniden koşuldu.
+- `*-kimlik-hatasi.txt` (yarış 208, teslim-silme ×2, stk-kilit) — betikler eski anlık görüntünün sabit üretim / rezervasyon kimliğini
+  (`uretim-mxiirh8r-5483`) kullandı, yeni den210 zincirinde kimlik farklı → teslim KR097 ile reddedildi, hiçbir senaryo kurulamadı. Kimlikler
+  ortamla verilip (`EMIR`, `REZ`; 196 kopyasında atama kimlikleri) yeniden koşuldu.
+- `sunucu-210-gecis-178-ic1.txt` — sınama 178 tabanında tutulan İC1 üstüne 210 kurularak koşuldu (fişler 178 yolundan): S0'ın "F2 işlenmiş"
+  varsayımı tutmuyor (geçiş durumu), 206 çıktısıyla karşılaştırılamaz. Eşdeğer koşu 210 tabanında tutulan İC1 üstünde (`sunucu-210.txt`).
+
+**29 / 30'daki tek ✗ (canlı 178 tabanı).** Yarış RPC'nin stres bölümü: 20 kez aynı anda teslim (`fis_kes_rez`) ve önceki teslimin iptali
+(`fis_iptal_rez`). 178'de iki yol rezervasyon ve üretim satırlarını TERS sırada kilitler; 20 denemenin 20'sinde biri 40P01 (kilitlenme) ile
+düşer. Veri bozulmaz (düşen işlem tümüyle geri alınır, "sıralı başvuru dışı 0", "iz uyumsuz 0"), ama kullanıcının o işlemi hata alır ve yeniden
+girmesi gerekir. 205 tabanında da aynıydı (20 / 20). 210 (206'nın kilit düzeni: önce üretim satırı, sonra rezervasyonlar kimlik sırasıyla)
+0 / 20. Bu ✗ canlıdaki bugünkü durumu gösterir; sınama hatası değil.
+
+### KR163 — eklenen geçici güvenli duruş (başarılı akış SAYILMAZ)
+
+KR161 / KR162 gibi atomik ret: işlem hiçbir şey yazmadan döner. **Yalnız geçişte** oluşur (210 kuruluyken 178 yolu üretim fişine `kes` izi yazmaz).
+Koşul: `rezFisler` içindeki önceki fiş 210'dan ÖNCE kesilmiş ve kendi isteğiyle 178 yolunda kısmen tamamlanmış (izi var) VE o anahtarda iade var
+(fişte "-İade" hareketi ya da 178 izinde düşüş). Bu durumda o fişin kalan payı güvenle hesaplanamaz.
+
+Örnek — gerçek ret yolunda ölçüldü (`koruma-210.txt` K5b): sipariş SAT-9001 (inceleme fikstürü), ZC Deri iki rezervasyon. **Kurulumdan önce**
+usta işi teslim etti: fiş C (deri çıkışı 4, artan 1 m **iade**); kendi isteği 178 yolunda REZ1'i 0 → 2 yaptı (kısmi iz). **210 kuruldu.** Sonraki
+ara proses teslimi D'nin geç tamamlaması `rezFisler: [C]` ile geldi → **KR163**. Engellenen gerçek işlem: D'nin geç rezervasyon tamamlaması —
+C'nin kalan payı (REZ2) o işlemde yazılmadı; rezervasyonlar, iz ve `rez_sunucu_fis` (C işaretlenmedi) DEĞİŞMEDİ. Aynı istek yeniden gönderilse
+yine KR163 (koşul verinin kendisinde). Aynı fiş iadesizken (K5) 210 kalan 1 m'yi REZ2'ye yazıyor — reddin nedeni yalnız iade. Canlıda bu koşula
+giren fiş sayısını 207 satır 82 / 83 verir (aşağıda).
+
+### Kurulum ve geri almanın canlı korumaları KORUDUĞUNUN kanıtı
+
+| Kanıt | Ne gösterir | Ham |
+|---|---|---|
+| Gövde: 210 `rez_tuketim_uygula` = canlı `348a156` gövdesi + 4 ek; DOLU KAPASİTE bloğu bayt bayt aynı; `rez_tuketim_tamamla` hiç değişmez (önkoşul VE son denetim `b8dd4c4d` ister) | iki koruma kodu yerinde | 210 dosya başlığı, `gidis-donus-210.txt` |
+| K1 / K2 / K3 (210): çok fiş, iki rezervasyon, kısmi 178 izi, bayat / fazla yük, yanıt kaybı tekrarı → REZ2 bir kez uygulanır, toplam ≤ rezervasyonlu deri, tek fiş; DOLU KAPASİTE durumunda (`bDeri = 0`) sunucu değeri 0 → fazla tüketim yok | dolu kapasite + satır başına, 210 kuruluyken | `koruma-210.txt` |
+| K4: 210 kur → geri al → satır başına: D'nin REZ4'ü uygulanır (zatenUygulandi DEĞİL); DOLU KAPASİTE: KR148, hiçbir şey yazılmaz; sunucunun daha önce yazdığı iz 178 tetikleyicisiyle geri alınır | geri al sonrası iki koruma geri döner ve çalışır | `koruma-210.txt` |
+| K5: kısmi fişin kalan 1 m'si REZ2'ye gider — 178'de de 210'da da (kaybolmaz) | 210, 178'in satır başına sonucunu verir | `koruma-210.txt` |
+| Gidiş-dönüş `den_canli485` ve `den_canli485_cr`: uygula → geri al → canlı gövdeler (`abd4ff15` / `b8dd4c4d` / `ef764b01` / `f7e2edd5` / `a35d2794`), sunucu nesneleri yok; tekrar uygula ✓; durma durumları B–M (yanlış gövde, damga boş, kapı düşük, eski 205 / 206, son denetim) hiçbir şey değiştirmedi | geri al canlı 178'i birebir geri yükler | `gidis-donus-210.txt` |
+| `rts` / `uc-madde` geri alınmış şablonda (`rzc_geri`): 56 / 0, 12 / 0 = canlı 178 ile aynı | geri al sonrası 178 takımları tam | `rts-210tur-rzc_geri.txt`, `uc-madde-210tur-rzc_geri.txt` |
+| 207 `rzc_geri` / `den_canli485`: geri al sonrası gövdeler "TAMAM (yalnız CR farkı)", 210 nesneleri yok, 0 DUR | 207 geri dönüşü doğrular | `on-kontrol-207-210tur-*.txt` |
+
+### 207 ve kurulum önkoşulları (güncellendi)
+
+207 (`261726c9…`): "önce" = canlı 178 CR'siz değerleri, "sonra" = 210; `rez_tuketim_tamamla` korunan satır; yeni satırlar 17 `rez_sunucu_hesap`,
+18 `rez_sunucu_tetik`; karşılaştırma CR'siz (ham ≠ CR'siz ise "TAMAM (yalnız CR farkı)"). Yeni BİLGİ satırları 82 (açık üretimlerde geri
+alınmamış 178 `kes` izi taşıyan geçerli fiş sayısı = geçişte 210'un hesaplayacağı kısmi fişler) ve 83 (bunlardan iade içeren — üst sınır: o
+üründe KR163 adayı). Yerel doğrulama: `den_canli485`, `den_canli485_cr`, `rzc_178`, `rzc_geri` 0 DUR; `rzc_210` 210 değerleri, 0 DUR; bir boşluk
+eklenmiş gövde DUR; `den206` (206 değerleri) ve `den467` (eski 178, boş damga) DUR; satır 82 / 83 dolu veride sayım veriyor. Ham:
+`on-kontrol-207-210tur-*.txt`.
 
 ## 0. Kapsam — SABİT (11 Aralık, kullanıcı kararı "#427'nin kapsamını sabitle")
 
@@ -12,18 +102,18 @@ Bu belge #427'yi incelemeye hazır hâle getirmek için yazıldı; yeni kapsam A
 | Parça | Dosya |
 |---|---|
 | İstemci aday / geri dönüş | `atolye-erp-v1.744.485.html` (H1 + H2 + H3) / `atolye-erp-v1.744.486.html` (467 kodu) |
-| Sunucu | 205 (uygula / geri al), **206** (uygula / geri al — önerilen), **208** (uygula / geri al — ayrı adım) |
-| Yalnız okuyan | **207** (canlı ön kontrol: gövdeler, 206 nesneleri, ayar + kurulum damgası, tetikleyiciler, cihaz, etki, geçiş), **209** (B4 / B3a / B3a-2 / yetki / önkoşul; 38 / 41'in yerine) |
+| Sunucu | **210** (uygula / geri al — 11 Aralık, kullanıcının açık isteğiyle 206'nın yerine, §0a), **208** (uygula / geri al — ayrı adım). 205 / 206 dosyaları KURULMAYACAK (ilk deyimde durur; tarihçe ve kanıt için duruyor) |
+| Yalnız okuyan | **207** (canlı ön kontrol: gövdeler CR'siz, 210 nesneleri, ayar + kurulum damgası, tetikleyiciler, cihaz, etki, geçiş), **209** (B4 / B3a / B3a-2 / yetki / önkoşul; 38 / 41'in yerine) |
 | Kanıt | sınama betikleri, maskeli ham çıktılar, bu belge, `OKU.md` |
 
 KAPSAM DIŞI (ayrı iş, ayrı dal, ayrı onay): **R2b** (`ACIK-R2B.md`) ve aynı incelemedeki R2a / R1K (§4e); alış rezervasyonu hesabı; sunucu
-eksi stok koruması; KR161 / KR162'nin kalıcı çözümü; üretimsiz yolların kilit sırası; `degisiklik` 'tekil' üzerinden başka çiftler; ustada
+eksi stok koruması; KR161 / KR162 / KR163'ün kalıcı çözümü; üretimsiz yolların kilit sırası; `degisiklik` 'tekil' üzerinden başka çiftler; ustada
 kalan malzeme işi (başlatılmadı).
 
 ## 1. Sabit baş ve parmak izleri
 
 - Dal `claude/h1-h2-stok-duzeltme`, taban `main` `2a2661c` (PR #426 birleşmesi, `surum.json` 1.744.467).
-- **Kod başı** (SQL + sınama betikleri): `e095afa45bd8c5431f778581d986a450938f1946` (208 kilit sırası + test önkoşul düzeltmeleri; önceki `94339bd` K1 erken kilit, ondan önce `196c67b`). Belgenin kendisi bir sonraki commit'te;
+- **Kod başı** (SQL + sınama betikleri): `d5835784328d87741042c3561aa480ce26bd9304` (210 turu: 210 paketi, 205 / 206 KURULMAYACAK, 207 güncel, sınama betikleri, maskeli ham; önceki `e095afa` 208 kilit sırası, `94339bd` K1 erken kilit). Belgenin kendisi bir sonraki commit'te;
   **inceleme başı = PR gövdesindeki son SHA** (belge kendi SHA'sını içeremez).
 - `src/` `e4b145b`'den beri değişmedi. HTML'ler yeniden üretilmedi:
 
@@ -31,17 +121,35 @@ kalan malzeme işi (başlatılmadı).
 |---|---|
 | `atolye-erp-v1.744.485.html` (aday) | `d80548845cfb212691f2e1b4bbc58d28a5146111bf41b647c351628ca1df6d38` |
 | `atolye-erp-v1.744.486.html` (geri dönüş = 467 kodu) | `cd1db2df459d86510bcc73581ffd6ce8949bbc90cd4e85d7426fdc6012b83c89` |
-| `stok-v2/guvenlik/206-rez-sunucu-hesap-uygula.sql` (11 Aralık, G1 + K1 erken kilit) | `bfb1163f200354e7e674ae32cf482186219214a858c1183bc0fe0ae74b96fcdc` |
-| `stok-v2/guvenlik/206-rez-sunucu-hesap-geri-al.sql` (`rez_sunucu_kilit`'i de kaldırır) | `6ea94d1611384beb7e0c8d491ca2b7ef4dcc0aa052fd5b9818e6ede148b0435c` |
-| `stok-v2/guvenlik/207-427-canli-on-kontrol-salt-okur.sql` (salt okur; 208 satırları: 5 / 12 / 13 "sonra" değerleri, 15 `fis_iptal` ve 16 `fis_bag_coz` yeni) | `c5b090c2920bef52be37ce5daed5b4cf179d808b945e382e3fd8a7063772347a` (önceki `dbaa0619…`) |
+| `stok-v2/guvenlik/210-rez-sunucu-hesap-uygula.sql` (11 Aralık, canlı 178 gövdesi + sunucu hesabı, §0a) | `15724866cde92d5b331a38fb16d47aca86baf98239c625f2ba1b4defedb1869c` |
+| `stok-v2/guvenlik/210-rez-sunucu-hesap-geri-al.sql` (canlı 178 gövdelerini birebir geri yükler) | `80d963f5f1c846fe548709ffd4588f4c875dd8f1bb30481da0139710bc358397` |
+| `stok-v2/guvenlik/207-427-canli-on-kontrol-salt-okur.sql` (salt okur; CR'siz karşılaştırma, önce = canlı 178, sonra = 210, satır 17 / 18 / 82 / 83 yeni) | `261726c9969341f5558bdc8747d345f67bd3a338e4b94a54683f70fd4ba96ab2` (önceki `c5b090c2…`) |
+| `stok-v2/guvenlik/205-rez-iade-mahsup-uygula.sql` / `-geri-al.sql` (KURULMAYACAK — ilk deyimde durur) | `e97a0b566746025217d0a095addfc1bcc66db33ee4a0cc01460b04f53d79f9ea` / `e3e8ef070b76c2d349999feb2ac7de729b13d6356836665bb6f468d7e605a846` |
+| `stok-v2/guvenlik/206-rez-sunucu-hesap-uygula.sql` / `-geri-al.sql` (KURULMAYACAK — ilk deyimde durur; önceki `bfb1163f…` / `6ea94d16…`) | `6b891bc92a11dfe0d32bec7d82179c05955234589912983590826b5ce45cc31c` / `3a2ef531778c9a95ccd9fd00594ce6ec9419553d555f274920d0b9341918f5c3` |
 | `stok-v2/guvenlik/208-uretim-silme-kilit-sirasi-uygula.sql` (11 Aralık, ortak kilit sırası, §4d) | `23108159a8678443135f29ccd377c37b199328e876b3f421019d14157ea55935` |
 | `stok-v2/guvenlik/208-uretim-silme-kilit-sirasi-geri-al.sql` | `56aeeace5342cf3d00deb4cf90f1c510583a923e0145c4fffd196dc82edb4ab6` |
 | `stok-v2/guvenlik/209-canli-b4-paket-durum-salt-okur.sql` (salt okur; 38 ve 41'in YERİNE, §4f) | `16592450c6b821a7173d813b149cc77b6c5477ffd4b475a58ecf1df37c6900c5` |
 
-Eski 206 uygula dosyaları GEÇERSİZ: `99cbae2` (G1 hatası, §4) ve `725aa7b3…` / `196c67b` (K1 kilitlenmesi, §4b). İşlev gövdeleri
+205 / 206 dosyalarının hepsi KURULMAYACAK (11 Aralık, §0a). Daha önce de eski 206 uygula dosyaları GEÇERSİZDİ: `99cbae2` (G1 hatası, §4) ve `725aa7b3…` / `196c67b` (K1 kilitlenmesi, §4b). İşlev gövdeleri
 `196c67b` ile aynı; yeni olan yalnız `rez_sunucu_kilit` işlevi ve tetikleyicisi.
 
-### İşlev gövdeleri — md5(prosrc)
+### İşlev gövdeleri — 210 turu, CR'siz md5(replace(prosrc, chr(13), ''))
+
+| İşlev | Canlı 178 (`348a156`; canlıdan doğrulandı) | 210 |
+|---|---|---|
+| `rez_tuketim_uygula` | `abd4ff158597c52ae16a8fec4612cc8e` (canlı ham `d99c4996…`) | `2d705c9b711fa7e9bd2a6f8046d393ab` |
+| `rez_tuketim_tamamla` | `b8dd4c4dff6f4fbde4f93318609e0d02` (ham `d08cb5aa…`) | = canlı (210 dokunmaz) |
+| `fis_kes_rez` | `ef764b01263487d95e6e9bd494b8b2cd` (ham `0c7ea82e…`) | `9d71a7a9f9b7f7f2906f8e13ebc93ed8` |
+| `rez_fis_iptal_tetik` | `f7e2edd55b159602292fe6b91f8b410d` (ham `b67faeae…`) | `fb39c643d8fc466f41580be551a22f2e` |
+| `fis_iptal_rez` | `a35d2794c78c1b562b3840baf1ab6ce2` (ham `8dfa9fef…`) | `5decbaba07943dde802494825e4d7ec7` |
+| `rez_sunucu_hesap` (yeni) | — | `0e06ac469825c97726224a3acc49af76` (206'nın `e26fc28d…`'si DUR) |
+| `rez_sunucu_tetik` (yeni) | — | `30b42b56dd81243155fd51258baebe8a` |
+| `rez_sunucu_kilit` (yeni) | — | `a4a93f3cec79f0e0518ba0b30e75b479` |
+
+210'un önkoşulu ilk beş işlevi CR'siz denetler: yalnız canlı 178 ya da 210 değeri (yeniden çalıştırma) kabul; damga dolu ve kapı ≥ 1.744.485
+olmalı; değilse "hiçbir şey değiştirilmedi" ile durur. Geri al yalnız 210 değerlerinde çalışır ve son denetimde canlı 178 değerlerini ister.
+
+### İşlev gövdeleri — md5(prosrc) (206 turu, tarihçe)
 
 | İşlev | 178 (canlıya hizalı `den467`) | 205 | 206 (bu paket) |
 |---|---|---|---|
@@ -53,7 +161,7 @@ Eski 206 uygula dosyaları GEÇERSİZ: `99cbae2` (G1 hatası, §4) ve `725aa7b3�
 | `rez_sunucu_tetik` (yeni) | — | — | `30b42b56dd81243155fd51258baebe8a` |
 | `rez_sunucu_kilit` (yeni, K1) | — | — | `a4a93f3cec79f0e0518ba0b30e75b479` |
 
-206'nın koruma bloğu yalnız ilk dört işlevin 178 / 205 / 206 değerlerini kabul eder; değilse "hiçbir şey değiştirilmedi" ile durur.
+(Tarihçe) 206'nın koruma bloğu yalnız ilk dört işlevin 178 / 205 / 206 değerlerini kabul eder; değilse "hiçbir şey değiştirilmedi" ile durur.
 
 **208 gövdeleri — md5(replace(prosrc, chr(13), ''))** (CR'siz; canlıda `fis_iptal` / `fis_iptal_toplu` / `fis_bag_coz` gövdesinde CR var,
 ham md5'leri `470fb906…` / `51af09ed…` / `0cfd479a…`):
@@ -101,24 +209,32 @@ kilidi kalem kilidinden hemen sonraya alındı. Denetimler, ret kodları, yazmal
 
 ## 3. Kurulum sırası (her adım ayrı onay; hiçbiri yapılmadı)
 
-1. **207 salt okur** (canlı SQL Editor). Bugün beklenen: gövdeler 178 değerleri, 206 nesneleri yok, kapı ve cihaz satırları DUR
-   (485 henüz yayında değil). Kurulum damgası (`rez_tuketim_kurulum`) BOŞSA DUR: canlıya hizalı `den467` kopyasında boş; 206 dosyası
-   damgayı denetlemez, boşken `fis_kes_rez` her `rezFisler`'i KR147 ile reddeder (iş verme durur — `OKU.md` "Şablon kurulum damgası").
-   Boşsa nedeni araştırılmadan devam edilmez (otomatik düzeltme yok).
+1. **207 salt okur** (canlı SQL Editor). Beklenen (210 turu): gövdeler canlı 178 değerleri — CR'siz eşit, ham farklıysa "TAMAM (yalnız CR
+   farkı)"; 210 nesneleri yok ("TAMAM (210 öncesi)"); kurulum damgası DOLU (canlıda 7 Aralık — §3b); kapı ve cihaz satırları DUR (485 henüz
+   yayında değil). Gövde satırında DUR varsa kurulum önerilmez (§3a kuralı). Damga BOŞSA DUR; otomatik düzeltme yok.
 2. **485 yayın**: `surum.json` → `{"surum":"1.744.485","url":"atolye-erp-v1.744.485.html",…}`.
 3. Bütün cihazlar 485+ (207 bölüm 5, son 30 gün günlüğü).
-4. `min_istemci_surum = '1.744.485'` (206 dosyası bundan küçükse durur).
+4. `min_istemci_surum = '1.744.485'` (210 dosyası bundan küçükse durur).
 5. **207 yeniden**: DUR ve KARAR satırı kalmamalı (KARAR = eşik altı cihaz). BİLGİ satırları okunur: bölüm 6 KR161 / KR162 aday
-   siparişleri (bu siparişlerde iadeli teslim reddedilecek — kullanıcıya önceden söylenir), bölüm 7 geçişteki izsiz fişler (§4).
-6. **206 uygula** (178 ya da 205 gövdesinin üstüne; ikisi de sınandı).
-7. **207 yeniden**: gövde satırları 206 değerleri, 206 nesneleri VAR (`rez_sunucu_kilit` işlevi ve tetikleyicisi dahil).
+   siparişleri, bölüm 7 satır 82 / 83 — geçişte 210'un hesaplayacağı kısmi 178 izli fişler ve bunlardan iade içerenler (KR163 adayı; §0a).
+   Bunlar kullanıcıya önceden söylenir.
+6. **210 uygula** (`210-rez-sunucu-hesap-uygula.sql`; yalnız canlı 178 gövdesinin üstüne — CR farkı kabul, başka fark DUR). 205 / 206 dosyaları
+   KURULMAZ (çalıştırılırsa ilk deyimde durur).
+7. **207 yeniden**: gövde satırları 210 değerleri (tamamla canlı değerinde kalır), 210 nesneleri VAR (`rez_sunucu_hesap`, `rez_sunucu_tetik`,
+   `rez_sunucu_kilit` işlev + tetikleyicileri, `rez_sunucu_fis`).
 
-8. **208 (ayrı adım, ayrı onay; 206'dan önce de sonra da kurulabilir — sırası kullanıcı kararı):** önce 207 — satır 5 / 12 / 13 / 15 / 16
+**Geri dönüş (210):** `210-rez-sunucu-hesap-geri-al.sql` → canlı 178 gövdeleri birebir (`abd4ff15` / `b8dd4c4d` / `ef764b01` / `f7e2edd5` /
+`a35d2794`, CR'siz; dosyadan geldiği için CR'siz yazılır), sunucu nesneleri kaldırılır; DOLU KAPASİTE ve satır başına geç tamamlama geri gelir
+ve çalışır (§0a kanıt tablosu, K4). İC2 / İC2Y / İCİ bayat ekran boşluğu ve eşzamanlı kilitlenme (29 / 30'daki ✗) yeniden açılır. Sunucunun
+işlediği önceki ara fiş geri dönüşten sonra `rezFisler` olursa izi olduğundan 178 satır başına kuralı onu kapsanmış sayar. İstemci geri dönüşü
+ayrı: `surum.json` 486 (H1 / H2 / H3 geri gelir; `min_istemci_surum` değişmez).
+
+8. **208 (ayrı adım, ayrı onay; 210'dan önce de sonra da kurulabilir — sırası kullanıcı kararı; 210 + 208 birlikte sınandı, §0a):** önce 207 — satır 5 / 12 / 13 / 15 / 16
    "önce" değerleri (ya da CR farkıyla TAMAM). Değilse DUR (208 de kendi önkoşulunda durur). → `208-uretim-silme-kilit-sirasi-uygula.sql`
    → 207 yeniden: aynı satırlar "sonra" değerleri. B4 / paket durumu için 38 / 41 DEĞİL **209** koşulur (§4f): 208'den önce
    "tutarlı — 208 kurulu değil", sonra "tutarlı — 208 kurulu" beklenir; YARIM ya da FARKLI satırı DUR. 174 / 199 / B4 kaynak dosyalarından biri yeniden çalıştırılırsa eski gövde (eski sıra)
    geri gelir; 207 bunu gösterir. Geri dönüş: `208-uretim-silme-kilit-sirasi-geri-al.sql` (aynı önkoşul; eski gövdeler CR'siz döner;
-   206'nın geri dönüşünden bağımsız).
+   210'un geri dönüşünden bağımsız).
 
 ### 3a. Canlı karşılaştırma — HİÇBİR ADIMDAN ÖNCE (11 Aralık, kullanıcı kararı)
 
@@ -189,7 +305,7 @@ doğrulanamadı. SQL Editor adresindeki proje kimliğinin bilinen proje olduğu 
 - (b) 205 / 206'yı bu gövde üzerine yeniden kurmak, ya da 206'nın madde 3'ü karşılayıp karşılamadığını ölçmek.
 - (c) 207'nin beklenen değerlerini güncellemek.
 
-**Geri dönüş (206):** `206-rez-sunucu-hesap-geri-al.sql` (her durumda 205 gövdesine döner; İC1 / İC2 / İCİ ve eşzamanlı kilitlenme yeniden
+**(Tarihçe — 206 KURULMAYACAK; güncel geri dönüş §3 / §0a) Geri dönüş (206):** `206-rez-sunucu-hesap-geri-al.sql` (her durumda 205 gövdesine döner; İC1 / İC2 / İCİ ve eşzamanlı kilitlenme yeniden
 açılır) → isteğe bağlı `205-rez-iade-mahsup-geri-al.sql` (178 gövdesi `4b1d8062…`, `den467` ile aynı — sınandı) → `surum.json` 486
 (**H1 / H2 / H3 geri gelir**; `min_istemci_surum` değişmez). Sunucunun işlediği önceki ara fiş geri dönüşten sonra `rezFisler` olursa 178
 KR147 döner.
@@ -413,7 +529,9 @@ işin yan etkisidir ve kaldırılabilir. Bu yüzden kilit, kayıp güncelleme g�
 takımı yeniden koşuldu: 15 ✓ / 0 ✗, öncekiyle aynı (`ham/yaris-206-rpc.txt`); K1 erken kilidiyle yine 15 / 0, çıktı satır satır aynı
 (`ham/yaris-206a-rpc.txt`).
 
-## 6. KR161 / KR162 — kullanıcıya YAPTIRMADIĞI işlemler (başarılı iş akışı SAYILMAZ)
+## 6. KR161 / KR162 / KR163 — kullanıcıya YAPTIRMADIĞI işlemler (başarılı iş akışı SAYILMAZ)
+
+**KR163** (210 ile eklendi; yalnız geçişte — kurulumdan önce kısmen tamamlanmış fiş + o anahtarda iade): örnek ve engellenen gerçek işlem §0a'da. KR161 / KR162 210'da 206 ile aynı.
 
 Geçici güvenli duruş; kabul edilmiş kalıcı iş kuralı DEĞİL. Yalnız fişte "-İade" satırı olduğunda (iadeli teslim) çalışır. İadeli teslim
 üreten tek istemci yolu: üretim teslim penceresinde artan malzemenin iade girilmesi (`useUretimTeslim` → `uretimProsesAtamaTeslimAl`).
@@ -503,7 +621,8 @@ hash'leri aynı); `r206_nolock` / `r206_kilitsiz` karşı-olguları (değişikli
 
 - **Alış rezervasyonu hesabı** — alış tüketileni sunucu hesabında değil (istemci fişten sonra JSON'a yazar). Ayrı iş.
 - **Sunucuda eksi stok koruması** — yok (`OKU.md` "Fazla tüketim sunucudan neden geçti"). Ayrı iş.
-- KR161 / KR162 geçici duruşu (§6).
+- KR161 / KR162 / KR163 geçici duruşu (§6, §0a). Kalıcı çözüm başlatılmadı.
+- Canlı 178'de İC2 / İC2Y / İCİ bayat ekran boşluğu ve teslim ↔ önceki teslimin iptali kilitlenmesi (20 / 20) sürüyor; 210 kurulana kadar açık (§0a).
 - Üretimsiz yollar (satış / alış fişi, plan kaydı, rezervasyon düzenleme) yeni kilit sırasına göre gözden geçirilmedi.
 - **K1 dar penceresi** (§4b): 208 ile yerelde kapandı (§4d). Canlıda 208 kurulana kadar sürer; kurulum ayrı onay.
 - 38 / 41 eskidi (208'den önce de DUR veriyorlar); yerine 209 (§4f). 38 / 41 değiştirilmedi.
@@ -512,6 +631,6 @@ hash'leri aynı); `r206_nolock` / `r206_kilitsiz` karşı-olguları (değişikli
   `degisiklik` 'tekil' satırı üzerinden başka çiftler incelenmedi.
 - 199 ÖNCE önkoşulu ve zincir A2 beklentisi düzeltildi (§4c, §7a); eski başarısız çıktılar kayıtta.
 - Yarış tek fikstürde ölçüldü (tek rezervasyon satırı, tek sipariş).
-- Canlıda gövde parmak izleri ve kurulum damgası doğrulanmadı (207 bunun için); canlıya hizalı kopyada damga BOŞ.
+- (Güncel) Canlı gövde parmak izleri ve kurulum damgası 11 Aralık'ta 207 ile doğrulandı (§3b); yerel taban buna hizalandı (§0a). Kurulum öncesi 207 yeniden koşulur.
 - 207'nin gövde denetimi ham md5 ile; korunan bir işlev canlıda yalnız satır sonu (CR) farkıyla gelirse 206 dosyası onu tanımaz ve durur —
   207 bunu ayrı satırda DUR olarak gösterir (CR'siz md5 de yazılır).

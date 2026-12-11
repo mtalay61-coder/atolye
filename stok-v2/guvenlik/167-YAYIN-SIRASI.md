@@ -74,7 +74,14 @@ alanları; 467 HTML'iyle farkı 3 satır çifti: başlık, sürüm/not/geçmiş 
   178 gövdesinin ya da 204'ün üzerine kurulur). Geri dönüş: ÖNCE 205 geri al (178 gövdesine döner), sonra `surum.json` 486 (205
   kuruluyken 467 / 483 / 486 kodu artan iadeli, rezervasyonu aşan teslimde KR160 alır; 483 istemcisi ikinci teslimde iade girildiğinde
   de — sınandı). `min_istemci_surum` değişmez (486 ≥ 485). 205 kurulmadan 485 tek başına yayında kalabilir (178 sınırı kabul eder).
-- **206 (önerilen, 205'in YERİNE — 10 Aralık, İC1 / İC2 / İCİ):** her üretim fişinin (iadeli ve iadesiz teslim, iş vermenin ara proses
+- **210 (11 Aralık — 206'nın YERİNE; 205 / 206 KURULMAYACAK, dosyaları ilk deyimde durur):** 206'nın sunucu hesabı CANLI 178 gövdesine
+  (`348a156`, DOLU KAPASİTE bayt bayt aynı; `rez_tuketim_tamamla` satır başına, dokunulmaz) eklendi. Önkoşul CR'siz md5 (yalnız satır sonu
+  farkı kabul), damga dolu, kapı ≥ 485. Sıra: 485 yayın → cihazlar 485+ → `min_istemci_surum` 485 → 207 (0 DUR) →
+  `210-rez-sunucu-hesap-uygula.sql` (`15724866…`) → 207 (210 değerleri). Geri dönüş: `210-rez-sunucu-hesap-geri-al.sql` (`80d963f5…`) → canlı
+  178 gövdeleri birebir (DOLU KAPASİTE + satır başına korunur) → gerekirse `surum.json` 486. KR161 / KR162 / KR163 geçici güvenli duruş
+  (KR163 yalnız geçişte: kurulumdan önce kısmen tamamlanmış fiş + iade). 208 210'dan bağımsız (birlikte sınandı). 207 `261726c9…`. Kanıt:
+  `test/inceleme/h1-h2-483/INCELEME-PAKETI.md` §0a. Kurulum, kapı, yayın ayrı onay; hiçbiri yapılmadı.
+- **206 (TARİHÇE — 11 Aralık'tan beri KURULMAYACAK, yerine 210; önceki: önerilen, 205'in YERİNE — 10 Aralık, İC1 / İC2 / İCİ):** her üretim fişinin (iadeli ve iadesiz teslim, iş vermenin ara proses
   fişi) stok rezervasyonu etkisini sunucu, güncel kayıtlardan, fişle aynı işlemde hesaplar; istemcinin farkı o satırlarda yok sayılır
   (yük eksik / bayat olsa da — ertelenmiş tetikleyici `rez_sunucu_hesap` + `rez_sunucu_hesap()`). İptal yolu (`fis_iptal_rez`,
   tetikleyici) teslimle aynı kilit sırasına geçirildi (kalem → üretim → rezervasyon); 205'te ölçülen eşzamanlı teslim ↔ iptal
@@ -116,7 +123,7 @@ alanları; 467 HTML'iyle farkı 3 satır çifti: başlık, sürüm/not/geçmiş 
 |---|---|---|---|---|---|---|
 | 11 | Birleşik son aday (yayında) | 1.744.467 | 1.744.468 | 1.744.370 | (otuz üçüncü düzen) | (otuz üçüncü düzen) |
 | ~~12~~ | ~~H1 + H2~~ BIRAKILDI (HTML'ler dağıtımdan çıkarıldı) | ~~1.744.483~~ | ~~1.744.484~~ | — | ~~204~~ **KURULMAYACAK** | — |
-| **12** | **H1 + H2 + H3 (artan yalnız öneri, önceki teslim mahsubu)** | **1.744.485** | **1.744.486** (467 kodu) | 1.744.467 | `206-rez-sunucu-hesap-uygula.sql` (önerilen; ya da 205) — min_istemci_surum 485'ten SONRA; KR161 / KR162 geçici güvenli duruş (işlem atomik reddedilir, akış henüz desteklenmiyor) | 206 geri al → (205 geri al) → surum.json 486 (**H1 / H2 / H3 geri gelir**) |
+| **12** | **H1 + H2 + H3 (artan yalnız öneri, önceki teslim mahsubu)** | **1.744.485** | **1.744.486** (467 kodu) | 1.744.467 | `210-rez-sunucu-hesap-uygula.sql` (11 Aralık; 205 / 206 KURULMAYACAK) — min_istemci_surum 485'ten SONRA, 207 temizken; KR161 / KR162 / KR163 geçici güvenli duruş (işlem atomik reddedilir, akış henüz desteklenmiyor) | 210 geri al (canlı 178 gövdeleri) → surum.json 486 (**H1 / H2 / H3 geri gelir**) |
 | 13 | Ambalaj | 469 / 470 (485 yayınlanırsa kullanılamaz, yeni numara) | — | — | belirlenecek | belirlenecek |
 
 Otuz dördüncü düzen (10 Aralık, H1 + H2 — GEÇERSİZ, otuz beşinci düzenle değişti; kayıt için): **467 yayında**. Aday **483** (ilk boş numara: 469 / 470 ambalaja, 471–482 derin geri
