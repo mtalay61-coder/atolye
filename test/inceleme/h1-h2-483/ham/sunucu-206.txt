@@ -8,7 +8,7 @@
 ----------------------------------------------------------
  fis_iptal_rez md5 5decbaba07943dde802494825e4d7ec7
  rez_fis_iptal_tetik md5 fb39c643d8fc466f41580be551a22f2e
- rez_sunucu_hesap md5 df753c3817c7f8dd8adf07a214fd4203
+ rez_sunucu_hesap md5 e26fc28df0e9f2db42ebc5f3b4403c3a
  rez_tuketim_uygula md5 071ddb5543752a9026909d05ea24baa9
 (4 rows)
 
@@ -88,8 +88,8 @@ DELETE 1
 DELETE 1
 INSERT 0 1
 INSERT 0 1
-psql:<YEREL-YOL> ERROR:  KR161: Bu akış henüz desteklenmiyor — işlem atomik olarak reddedildi, hiçbir kayıt değişmedi (teslim kaydedilmedi). Siparişte aynı ürün (zc-deri) için hem stok hem alış rezervasyonu varken iadeli teslimin rezervasyon etkisi sunucuda güvenle hesaplanamıyor. İadesiz teslim kaydedilebilir; iade için yöneticiye bildirin.
-CONTEXT:  PL/pgSQL function rez_sunucu_hesap(text[],text) line 61 at RAISE
+psql:test/inceleme/h1-h2-483/sql/sunucu-206-sinama.sql:38: ERROR:  KR161: Bu akış henüz desteklenmiyor — işlem atomik olarak reddedildi, hiçbir kayıt değişmedi (teslim kaydedilmedi). Siparişte aynı ürün (zc-deri) için hem stok hem alış rezervasyonu varken iadeli teslimin rezervasyon etkisi sunucuda güvenle hesaplanamıyor. İadesiz teslim kaydedilebilir; iade için yöneticiye bildirin.
+CONTEXT:  PL/pgSQL function rez_sunucu_hesap(text[],text) line 68 at RAISE
 ROLLBACK
 == S4 önceki teslim (F1) iptal edilmiş gibi, T 0: net 0 → beklenen tük 1 (K 3, önceki 0, düş 2, rezsiz 0, iadeR 1)
 BEGIN

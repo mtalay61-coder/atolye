@@ -345,7 +345,7 @@ Paket: `stok-v2/guvenlik/206-rez-sunucu-hesap-uygula.sql` / `206-rez-sunucu-hesa
   Fişte geçen ürünlerin siparişteki BÜTÜN stok rezervasyonları kimlik sırasıyla tek deyimde kilitlenir; değerler kilitten sonra okunur.
   Anahtar (ürün, renk kimliği, ölçü kimliği) başına: düş = min(K, çıkış) — iadesiz teslim ve iş vermede etki budur; iade varsa H3
   formülü (net, önceki, rezsiz, iadeRez). Dağılım istemci `teslimRezervasyonHesapla` ile aynı (FIFO). İstemcinin farkı o satırlarda
-  **yok sayılır**. Her satıra iz yazılır (fark 0 da).
+  **yok sayılır**. Fişin çıkışı ya da iadesi olan her anahtarın satırlarına iz yazılır (fark 0 da), iz o fişin kimliğiyle (11 Aralık G1 düzeltmesi — `INCELEME-PAKETI.md` §4).
 - **Giriş yolları:** `fis_kes_rez` → `rez_tuketim_uygula` içinde; sade `fis_kes` (yük yok — İC2, İCİ; iş vermenin önceki ara proses
   fişleri) → stk_fis üstünde ERTELENMİŞ kısıt tetikleyicisi `rez_sunucu_hesap` işlem sonunda. `fis_kes_rez` önceki fişi (`rezFisler`)
   sunucunun işlediği fişse kabul eder (178'de izi olan önceki fiş KR147 idi).
@@ -439,6 +439,14 @@ Açık kalan / sınır (bu iş kapsamında DEĞİL, kayıt):
   `rezFisler` olursa 178'in KR147'si döner.
 - Canlıda damga ve gövde parmak izleri salt okur doğrulanmadı.
 
+### 11 Aralık — son inceleme turu (`INCELEME-PAKETI.md`)
+
+Sabit baş, hash'ler, değişen işlevler, kurulum sırası ve canlı salt okur ön kontrol (`207-427-canli-on-kontrol-salt-okur.sql`) o
+belgede. Bu turun bulguları: **G1** (geçişteki çok fişli çağrıda iz son fişe yazılıyordu — DÜZELDİ, `rez_sunucu_hesap` `e26fc28d…`);
+**K1** (açık sade `fis_kes` teslimi ↔ `uretim_plan_geri_al`: 206'da belirlenimci kilitlenme, 205'te temiz KR010 — DÜZELTİLMEDİ, karar
+bekliyor); KR162 ilk kez gerçek ret yolunda ölçüldü; 207'nin KR162 aday sorgusu 206 koşuluna eşitlendi. İki kayıp güncelleme sonucunun
+farkı ve hangisinin gerçek yolu temsil ettiği §5'te.
+
 ## Kurulum sırası (ONAY GEREKİR — hiçbiri yapılmadı)
 
 1. 203 salt okur: canlı `rez_tuketim_uygula` md5 = `4b1d8062…` mi?
@@ -455,7 +463,7 @@ Açık kalan / sınır (bu iş kapsamında DEĞİL, kayıt):
    Bu durumda sunucu yanlış farkı reddetmez; doğruluk yalnız istemcidedir.
 5. 483 / 484 yayınlanmaz (bırakıldı; HTML'leri dağıtımdan çıkarıldı). 204 kurulmaz (KURULMAYACAK işaretli).
 6. **206 (205'in yerine, önerilen):** 2. adımdaki koşullar aynı (485 yayında, `min_istemci_surum` ≥ 1.744.485) → önce salt okur
-   `select rez_tuketim_kurulum from stk_ayar where id = 'tekil';` (dolu olmalı) → `206-rez-sunucu-hesap-uygula.sql` (178 ya da 205
+   `207-427-canli-on-kontrol-salt-okur.sql` (DUR / KARAR satırı kalmamalı; damga dolu olmalı — sıra `INCELEME-PAKETI.md` §3) → `206-rez-sunucu-hesap-uygula.sql` (178 ya da 205
    gövdesinin üstüne). KR161 / KR162 geçici güvenli duruş: stok + alışlı siparişte iadeli teslim atomik olarak reddedilir (akış henüz
    desteklenmiyor). Geri alma: `206-rez-sunucu-hesap-geri-al.sql` → 205 gövdesi (İC1 / İC2 / İCİ ve eşzamanlı kilitlenme yeniden
    AÇILIR); 178'e inmek için ardından 205 geri al.
