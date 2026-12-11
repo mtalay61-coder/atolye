@@ -167,3 +167,54 @@ Sıra: 215 (önce) → Kesim teslimi → 215 (sonra) → 214 (ÜRT-261211002). S
 - **Sonuç:** 210 sunucu hesabı canlıda (deneme siparişiyle) beklendiği gibi çalıştı: bağlı üretim fişi → sunucu kaydı, satır başı iz, iade
   düşüldükten sonra net tüketim, rezervasyon miktarında üst sınır. Kullanıcının "ilk gerçek rezervasyonlu teslim" adımının bunun yerine geçip
   geçmediği KULLANICI KARARI (karar verilmedi; Claude saymadı). Kapsam dışı kalan: iptal / geri alma ile izin geri dönüşü bu ölçümde yok.
+
+## 210 canlı teslim hesabı doğrulaması — KAPANDI (11 Aralık 2026, kullanıcı kararı)
+
+Kullanıcı: "210'un canlı teslim hesabı doğrulamasını bu ölçümle kapat. Kapsamı açık yaz: renk/ölçü ayrımı, iade ve rezervasyonu aşan tüketim
+doğrulandı; canlı geri alma ve eşzamanlılık bu ölçümde sınanmadı. Genel stok denetimi tamamlandı deme."
+- **Kanıt:** deneme siparişi SAT-1020 / üretim 10009 / ÜRT-261211002 (yukarıdaki bölüm; 215 önce + sonra, 214).
+- **DOĞRULANDI (canlı):**
+  - Renk / ölçü ayrımı: aynı siparişte aynı malzemenin birden çok anahtarı. İki renk Deri, iki çeşit Fort-Bombe, iki ölçü Sünger; her çıkış
+    yalnız kendi rezervasyonuna düştü, KR162 durdurmadı.
+  - İade: artan iadesi tüketimden düşüldü (net = çıkış − iade).
+  - Rezervasyonu aşan tüketim: net tüketim rezervasyondan büyükken (Astar 170 / 168, Deri Vizon Yılan 60 / 56, Deri Kahve Süet 130 / 128)
+    tüketilen rezervasyon miktarında kaldı; fazlası rezervasyona yazılmadı.
+  - Sunucu kaydı (rez_sunucu_fis VAR) ve satır başı iz (9 rezervasyon → 9 "kes" izi).
+- **SINANMADI (bu ölçümde):** canlı geri alma (teslim geri alma / fiş iptalinde izin tersine dönmesi), eşzamanlılık (iki cihaz, yarış). Yerel
+  sınamaları kayıtta; canlıda ölçülmedi.
+- **TAMAMLANMADI:** genel stok denetimi. Açık işler aynı: sunucuda eksi stok engeli, alış rezervasyonu hesabı, personelde (ustada) kalan
+  malzeme takibi, R2b, üretimsiz kilit sırası. KR161 / KR162 / KR163 geçici güvenli duruş (kalıcı iş kuralı değil).
+- Durum: 210 CANLI TESLİM HESABI DOĞRULAMASI KAPANDI (yukarıdaki kapsamla). "İlk gerçek rezervasyonlu teslim" beklemesi bu kararla kalktı.
+
+## Deneme 10009 kapanış planı — HAZIR, ONAY BEKLİYOR (11 Aralık 2026)
+
+Kullanıcı: "Deneme siparişi ve 10009'a şimdilik dokunma. Olağan geri alma yoluyla kapatmak için önce/sonra kontrollerini ve beklenen
+stok–rezervasyon bakiyelerini hazırla; onay gelmeden uygulama."
+- Kontrol: `216-deneme-10009-kapanis-salt-okur.sql` (sha256 9b0d0b046897ad8e322942898f5e705d25fbc15f5f72f0192b8b895d35cc2fc3; tek SELECT,
+  kimlikler sabit — üretim silindikten sonra da ölçer; kişi adı yok). Her adımdan önce ve sonra aynı dosya. Yerelde (den210 kopyası, örnek veri)
+  beş durumda sınandı: başlangıç / A / B / C / D — bölümler beklenen gibi değişti; bu, sorgunun okumasını sınar, canlı işlevlerin davranışını değil.
+- Yol (kod: 100-app `teslimGeriAlGovde` → 078 `fisIptalTopluGonder` → `fis_iptal_rez`; 076 `uretimSilmeEngeli` / `uretim_plan_geri_al`; 088 / 087):
+  - **A** Kesim · "Teslimi geri al": ÜRT-261211002 ve 12 satırı iptal. 210 `rez_fis_iptal_tetik` her "kes" izini tersine çevirir
+    (tüketilen = max(şimdiki − artış, 0)), izi geri alınmış işaretler, "iptal" izi yazar. Fiş "kes" izi taşıdığı için istemcinin rezervasyon
+    farkı uygulanmaz (`fis_iptal_rez` v_eski boş).
+  - **B** Kesim · "İş vermeyi iptal et" (`is_verme_iptal`): atama kalkar; stok / rezervasyon değişmez (214: üretimin tek fişi teslim fişi).
+  - **C** "Üretimi sil" (`uretim_plan_geri_al`): ancak geçerli teslim ve verilmiş iş kalmayınca (076 / sunucu 199). Üretim ve 28 rezervasyon
+    silinir, SAT-1020 kalemlerinin planlama bağı boşalır; iptal fiş iz olarak kalır.
+  - **D** SAT-1020: onay penceresinin önerdiği yol (fiş girişi yoksa silme, varsa iptal — 088). Ayrı karar.
+- Beklenen (216 bölümleri):
+
+| Bölüm | Şimdi | A sonrası | B sonrası | C sonrası |
+|---|---|---|---|---|
+| 1 ÜRETİM | VAR · Kesim · bağ dolu | aynı | aynı | YOK |
+| 2 ATAMA | Kesim verildi evet · teslim alındı evet | teslim alındı hayır | Kesim ataması yok | 0 |
+| 3 FİŞ | GEÇERLİ · 12 satır · iptal 0 · sunucu VAR; 1 / 0 | İPTAL · 12 / 12 iptal; 0 / 1 | aynı | aynı |
+| 4 İZ | kes 9 / 0 · iptal 0; artış 352.9648 · 0 | kes 0 / 9 · iptal 9; 0 · −352.9648 | aynı | aynı |
+| 5 REZERVASYON | 28 · 352.9648 · 9 | 28 · 0 · 0 | aynı | 0 · 0 · 0 |
+| 6 STOK | net etki: Astar −170, Deri KS −130, Deri VY −60, Fort D −0.1, Fort E −0.08, Jut −0.2, Sünger 4 −0.04, Sünger 8 −0.1, Takviye −0.4448 | her varyant: stok = A öncesi "beklenen"; geçerli net 0 | aynı | aynı |
+| 7 CARİ | ölçülecek | geçerli olanlar iptal | aynı | aynı |
+| 8 SİPARİŞ | Bekliyor · planlama bağı dolu | aynı | aynı | bağ 0 |
+| 9 BAĞ | rezervasyon bağlı geçerli hareket > 0 | 0 | 0 | 0 |
+
+- DUR: bir adım hata verir ya da sonuç tablodan ayrılırsa sonraki adıma geçilmez; tekrar denenmez, ekran paylaşılır. A ile önce ölçümü
+  arasında bu dokuz varyanta başka hareket olursa stok karşılaştırması o hareket kadar kayar (önce ölçümü A'dan hemen önce).
+- Bu kapanış, canlı geri almanın (iz tersine) İLK ölçümü olur; 210 kapanışının "sınanmadı" maddesi ancak kullanıcı kararıyla güncellenir.
