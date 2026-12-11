@@ -1,4 +1,4 @@
-# 220 — Fiş esaslı stok–üretim malzeme modeli (TASARIM TASLAĞI, 11. sürüm, 11 Aralık 2026)
+# 220 — Fiş esaslı stok–üretim malzeme modeli (TASARIM TASLAĞI, 12. sürüm, 11 Aralık 2026)
 
 Durum: **yalnız inceleme ve tasarım.** Kod, SQL kurulumu, veri silme, main'e birleştirme, yayın ve canlı işlem YOK. Kararlar bölüm 10'da;
 kullanıcıyla kesinleşmeden uygulamaya başlanmaz. Kullanıcı ilkesi: "Önceliğimiz eski davranışı korumak değil, doğru ve anlaşılır bir yapı
@@ -152,6 +152,10 @@ tahsise **dönüşür** (ikisi birlikte açık kalmaz).
 - Tartım bilgileri (YENİ, 3.5b): ürüne `net_agirlik_g` (ana birim başına, varsayılan) ve `tartim_sapma_yuzde`; varyant kimliğine bağlı aynı
   iki alanın varyanta özgü değeri (boşsa ürününki). `urun_birim` / `urun_koli` satırına `dara_g` (bir ambalajın boş ağırlığı: koli,
   göbek + ambalaj). `stk_tartim` — kabul satırının tartım kayıtları (her tartım ayrı satır; değerler ve kullanılan katsayıların kopyası).
+- Mamul ambalajı ve çeki listesi (YENİ, 3.11): `mamul_kutu` (model kartı: ad, en / boy / yükseklik cm, boş kutu g, kutudaki çift,
+  varsayılan, aktif); `urun_koli`'ye ölçüler, boş dış koli g, ek ambalaj g, iç kutu kimliği / kutu sayısı ve *serbest* türü eklenir;
+  `ceki_liste` (sevk belgesine bağlı başlık, durum, sürüm), `ceki_koli` (fiziksel koli: numara, tanım kimliği + bütün ölçü / ağırlık
+  değerlerinin KOPYASI, tahmini / ölçülen brüt), `ceki_koli_satir` (varyant, çift). Stok hareketi yazmazlar.
 - `uretim_adim` (YENİ) — üretimin proses adımları kimlikle (sıra, proses tanım kimliği, ara proses tanım kimliği). `uretim_atamalari.adim_id`.
 - `uretim_ihtiyac` (YENİ) — sabit ihtiyaç satırı: `uretim_id`, `adim_id`, `kalem_id`, `varyant_id`, `birim`, `miktar`, `recete_satir_id`.
 - `stk_fis` (var) — yeni tür kodları (3.3); `islem_grubu` (bir kullanıcı işleminin bütün fişleri, = istek kimliği), `uretim_id`, `adim_id`,
@@ -718,6 +722,116 @@ hakediş tutarı (ek bedel ve kesinti dağıtılmış olarak) onu kesinleştirir
 
 ---
 
+### 3.11 Mamul ambalajı ve otomatik çeki listesi (kullanıcı talebi Ç)
+
+**Kullanıcı talebi (özet):**
+- Model kartında ambalaj tanımları: **ayakkabı kutusu** (en × boy × yükseklik cm, boş kutu ağırlığı, kutudaki çift); **asorti koli**
+  (ölçüler, boş koli ağırlığı, içindeki kutu / çift sayısı, beden dağılımı); **mamul net ağırlığı** (model varsayılanı, renk / bedene göre
+  farklıysa varyantta). Bir modelde birden çok kutu ve koli seçeneği; varsayılan seçilebilir.
+- Sevkiyat hazırlanırken seçilen model, renk, beden ve miktardan koli dağılımı önerilir. Tam asortiye uymayan miktar için eksik koli ya
+  da farklı paketleme açıkça gösterilir; sistem olmayan ürünü tamamlamaz.
+- Çeki listesinde her fiziksel koli ayrı numarayla: içerik (model, renk, beden dağılımı, toplam çift), ölçüler, net ağırlık, brüt ağırlık
+  (mamuller + iç kutular + dış koli + ek ambalaj), hacim (m³). Sonda toplam koli, çift, net / brüt ağırlık ve m³.
+- Hesaplanan ağırlık "tahmini", tartılan "ölçülen" — ayrı.
+- Kullanıcı koli içeriğini ve paketlemeyi doğrular; çeki listesi onaylanan dağılımdan oluşur. İkinci stok çıkışı yaratmaz, sevk belgesine
+  bağlıdır. Ambalaj ölçüleri sonradan değişse de eski çeki listesi değişmez.
+- Boş kutu ve boş koli ağırlıkları ayrı tutulur; iç kutuların ağırlığı brüte iki kez eklenmez.
+
+**Bugün (koddan).**
+- Fiziksel koli kaydı var (`092-koliler`): K- sıralı numara, içerik `kalemler` (ürün / renk / beden / adet), `siparisId`, durum
+  "Hazır" / "Sevk edildi", sevkte `sevkFisNo`. Koli kurmak **stok hareketi yazmaz**; sevkte satış fişi stoğu düşürür, koli "Sevk
+  edildi"ye geçer; fiş geri alınınca koli yeniden "Hazır" olur (`079-fisgerial`).
+- Kolide ölçü, ağırlık, hacim YOK; çeki listesi YOK. İrsaliyedeki koli sayısı elle ya da okutulan koli sayısından (`239`).
+- Ayakkabı kutusu bugün bir **ambalaj hammaddesi**: reçetede satır, siparişte kalem bazında seçilir, üretimde reçeteyle tüketilir
+  (R16 / KR099). Boyut yalnız ad olarak ("Büyük Boy"), ölçü ve ağırlık yok.
+
+**Model kartı — ambalaj tanımları** (3.5a / 3.5b ile tek yapı; ayrı ikinci "koli" kavramı açılmaz):
+
+| Tanım | Alanlar | Kural |
+|---|---|---|
+| Ayakkabı kutusu (`mamul_kutu`) | ad, en × boy × yükseklik (cm), **boş kutu ağırlığı** (g), kutudaki çift (çoğu 1), varsayılan, aktif; isteğe bağlı: hangi kutu hammaddesine karşılık geldiği | Birden çok kutu tanımı; biri varsayılan. Hammadde bağı yalnız bilgi: kutu tüketimi bugünkü gibi üretimde reçeteyle olur, çeki listesi kutu tüketmez. |
+| Koli (`urun_koli`, 3.5a'daki tanımın genişlemesi) | ad, tür (*asorti* sabit dağılım · *tek beden* iç miktar · *serbest* kapasite), en × boy × yükseklik, **boş dış koli ağırlığı** (yalnız karton), **ek ambalaj** (dolgu, poşet, bant; g, isteğe bağlı), iç kutu tanımı + kutu sayısı ya da kutusuz, beden dağılımı (asorti), varsayılan | Asorti: dağılım toplamı = koli çifti; kutulu ise koli çifti = kutu sayısı × kutudaki çift (tutmazsa kayıt reddedilir). Serbest: içerik sevkte elle, yalnız kapasite (kutu ya da çift) sınırı. Satış birimi kolisi (3.5a) ile aynı tanımdır. |
+| Mamul net ağırlığı | Model varsayılanı + varyant (renk / beden) üstüne yazar | 3.5b'deki `net_agirlik_g` ile **aynı alan** (mamul için de geçerli). Varyant → model → yok; yoksa o koli için ağırlık "hesaplanamadı" görünür, uydurulmaz. |
+
+**Ağırlık ve hacim — her bileşen bir kez:**
+
+| Değer | Formül |
+|---|---|
+| Net | Σ (koli içindeki her varyantın çifti × o varyantın net ağırlığı) |
+| İç kutular | kutu sayısı × boş kutu ağırlığı (kutusuz kolide 0) |
+| Dış koli | boş dış koli ağırlığı (yalnız karton) |
+| Ek ambalaj | koli tanımındaki ek ambalaj |
+| **Tahmini brüt** | net + iç kutular + dış koli + ek ambalaj |
+| Hacim | en × boy × yükseklik ÷ 1.000.000 (m³) — yalnız dış koli; iç kutu hacmi eklenmez |
+
+- Çift sayımı önleme: kartta "boş koli ağırlığı" yalnız dış kartondur, iç kutular DAHİL DEĞİLDİR (alanın yanında yazar). "Toplam dara"
+  diye tek bir alan girilmez; sunucu brütü yalnız bileşenlerden hesaplar.
+- Mal kabulündeki dara (3.5b) aynı bileşenlerden türer: mamul kolisi kabulünde dara = iç kutular + dış koli + ek ambalaj.
+
+**Sevkiyatta öneri:**
+1. Girdi: sevk belgesinin (satış fişi / irsaliye taslağı) model × renk × beden miktarları. Siparişe bağlı **hazır koliler** (092) olduğu gibi
+   öneriye girer; öneri yalnız kalan miktar için yapılır.
+2. Her model × renk için varsayılan koli (ya da satış satırında seçilen koli birimi, 3.5a):
+   - asorti: tam koli sayısı = en küçük ⌊bedendeki miktar ÷ dağılımdaki adet⌋;
+   - tek beden: ⌊miktar ÷ iç miktar⌋.
+3. Kalan (tam asortiye uymayan) miktar beden beden **açıkça** gösterilir ve kullanıcı seçer:
+   - *eksik koli* — aynı koli tanımı, içinde yalnız gerçekten olan çiftler; eksik bedenler "eksik" olarak listelenir;
+   - *farklı paketleme* — başka koli tanımı (tek beden, serbest);
+   - *bu sevkte gönderme* — miktar sevk belgesinden çıkarılır (sevk belgesi değişir, çeki değil).
+4. Sistem hiçbir koliyi olmayan ürünle tamamlamaz; stokta ya da sevk belgesinde olmayan çift koliye girmez.
+5. Öneri basit ve öngörülebilirdir (varsayılan koli önce, sonra kalan); ilk sürümde "en az koli" eniyilemesi yok.
+
+**Doğrulama ve onay:**
+- Kullanıcı öneriyi düzenler (koli ekle / çıkar, içerik taşı, tanım değiştir) ve onaylar.
+- **Denklik (sunucu):** çeki listesindeki bütün kolilerin varyant bazında toplamı = bağlı sevk belgesinin miktarı. Tutmazsa onay reddedilir,
+  fark varyant bazında gösterilir. Kutulu kolide çift, kutu kapasitesine tam oturmalı.
+- Onayla koli numaraları sunucuda verilir (bugünkü K- sırası); her koli fiziksel koli kaydıdır (092 kaydı bu yapıya geçer).
+- Onaylanan çeki listesi: ölçüler, boş ağırlıklar, net ağırlıklar, dağılım ve tanım adları **kopya** olarak saklanır; kart sonradan
+  değişse de eski liste değişmez.
+
+**Tahmini ve ölçülen ağırlık:**
+- Her kolide iki ayrı alan: *tahmini brüt* (hesaplanan) ve *ölçülen brüt* (tartılarak girilen; tartan kullanıcı, zaman). Biri ötekinin
+  yerine yazılmaz.
+- Ölçülen ağırlık onaydan sonra da girilebilir (içeriği değiştirmez; işlem ayrıntısında görünür).
+- Toplamlar ayrı: tahmini toplam (bütün koliler); ölçülen toplam yalnız ölçülen kolilerden, "ölçülen: 7 / 10 koli" diye. İkisi
+  karıştırılıp tek toplam yapılmaz.
+- Tahmini ile ölçülen arasındaki fark koli bazında gösterilir; ilk sürümde kapı yok, yalnız uyarı (sınır olarak 3.5b'deki ürün sapma
+  sınırı kullanılır).
+
+**Stok ve sevk belgesiyle bağ:**
+- Çeki listesi **stok hareketi yazmaz**; stok yalnız sevk belgesinin (satış fişi) kendi stok satırlarıyla düşer.
+- Her çeki listesi tek bir sevk belgesine bağlıdır. Sevk belgesi kesinleşmeden önce liste serbestçe düzeltilebilir; sevk kesinleştikten
+  sonra içerik değişikliği yalnız sevk düzeltmesiyle (iade / ek sevk) olur ve yeni çeki sürümü açılır. Eski sürüm silinmez.
+- Sevk belgesi iptal edilirse (M2) çeki listesi "iptal" işaretlenir; koliler bugünkü gibi yeniden "Hazır" olur.
+- İrsaliyedeki koli sayısı, onaylı çeki listesi varsa ondan gelir (elle değil).
+- Çeki listesinde fiyat ve tutar yoktur (3.9); depo personeli görür ve yazdırır.
+
+**Örnek.** Model ND06 · Kırmızı.
+- Kutu "K1": 32 × 20 × 12 cm, boş 250 g, 1 çift.
+- Koli "A" (asorti, 12 × K1): 60 × 40 × 36 cm, boş dış koli 900 g, ek ambalaj 100 g; dağılım 37: 2, 38: 2, 39: 3, 40: 3, 41: 2.
+- Koli "S" (serbest, en çok 4 × K1): 40 × 30 × 14 cm, boş 400 g.
+- Net ağırlık (varyant): 37: 190 g, 38: 195 g, 39: 200 g, 40: 205 g, 41: 210 g.
+
+Sevk: 37: 5, 38: 4, 39: 7, 40: 6, 41: 4 = 26 çift. Tam koli = min(⌊5/2⌋, ⌊4/2⌋, ⌊7/3⌋, ⌊6/3⌋, ⌊4/2⌋) = 2 → 24 çift.
+Kalan: 37: 1, 39: 1 (2 çift) — ekranda "tam asortiye uymayan 2 çift"; kullanıcı Koli S'yi seçer (eksik Koli A da seçilebilirdi:
+"eksik 38: 2, 39: 2, 40: 3, 41: 2 — 10 çift", içi doldurulmaz).
+
+| Koli | İçerik | Ölçü (cm) | Net | İç kutular | Dış koli + ek | Tahmini brüt | Hacim |
+|---|---|---|---|---|---|---|---|
+| K-1 | A: 37·2, 38·2, 39·3, 40·3, 41·2 = 12 | 60×40×36 | 2,405 kg | 12 × 0,250 = 3,000 | 0,900 + 0,100 | **6,405 kg** | 0,0864 m³ |
+| K-2 | aynı = 12 | 60×40×36 | 2,405 kg | 3,000 | 1,000 | **6,405 kg** | 0,0864 m³ |
+| K-3 | S: 37·1, 39·1 = 2 | 40×30×14 | 0,390 kg | 2 × 0,250 = 0,500 | 0,400 | **1,290 kg** | 0,0168 m³ |
+| **Toplam** | **3 koli · 26 çift** | | **5,200 kg** | | | **14,100 kg** | **0,1896 m³** |
+
+- Ölçülen: K-1 tartıldı 6,52 kg (tahmini 6,405, +%1,8 → uyarı); ölçülen toplam "6,52 kg · 1 / 3 koli".
+- Hatalı tanım örneği: boş koli ağırlığı 3,9 kg girilseydi (kutular dahil sanılarak) her koliye 3 kg fazla eklenirdi; alan açıklaması
+  ve "kutulu kolide boş koli ağırlığı kutu toplamından büyük" uyarısı bunu yakalamaya yöneliktir.
+- Denklik: koliler 37: 5, 38: 4, 39: 7, 40: 6, 41: 4 = sevk belgesi → onay kabul; stok yalnız satış fişinden −26.
+- Sonradan Koli A'nın ölçüsü 60 × 40 × 38 yapılırsa bu liste değişmez (kopya).
+
+**Bilerek kapsam dışı (ilk sürüm):** palet / konteyner yerleşimi, "en az koli" eniyilemesi, taşıyıcı sistemlerine veri gönderme (dışarıya
+veri gönderen entegrasyon yok), koli etiket tasarımının değişmesi (bugünkü etiket korunur).
+
 ## 4. Değişmez kurallar ve denklikler
 
 Her varyant için (sunucu her işlemde denetler; denetim sorgusu defterden yeniden ölçer):
@@ -1087,6 +1201,10 @@ A6b ayrıldı). Canlı sonuç bilinmiyor.
   girilmesi (kaynağı "sayım" yapmak yetmez); sapma sürerse "tartım sapmasını onaylama" izni olan kişi gerekçeyle kesinleştirir, kendi
   kabulünü de onaylayabilir; belgede beklenen, tartılan ağırlık, dara, tahmini, kesin kabul, sapma, onaylayan / zaman; işaret onaydan
   sonra da kalır; onay ya da sayım doğrulaması olmadan stok hareketi yok (3.5b).
+- **Ç (mamul ambalajı ve çeki listesi):** model kartında kutu ve koli tanımları (ölçü, boş ağırlıklar, iç kutu / çift, dağılım; birden
+  çok seçenek + varsayılan); mamul net ağırlığı model + varyant; sevkte koli önerisi, tam asortiye uymayan açıkça, olmayan ürün
+  tamamlanmaz; her fiziksel koli ayrı numara + içerik, ölçü, net, brüt, m³; toplamlar; tahmini ≠ ölçülen; onaylı dağılımdan, sevk
+  belgesine bağlı, ikinci stok çıkışı yok; değerler kopya; boş kutu / boş koli ayrı, iç kutular brüte bir kez (3.11).
 - **Fiyat / fatura durumu (S3 düzeltmesi):** fiyat = bekliyor / biliniyor (faturalanmamış miktar için); fatura = bekliyor / kısmi /
   tamamlandı; ayrım satır miktarlarıyla (3.7).
 - **C:** kaynak izi ile maliyet yöntemi ayrı; yöntem = son 3 ay ortalaması, hesap anında (3.8).
@@ -1140,7 +1258,12 @@ A6b ayrıldı). Canlı sonuç bilinmiyor.
 | Sapma onayı izni | Ayrı izin "tartım sapmasını onaylama"; başlangıçta yalnız Yönetici şablonunda, sonra kullanıcıya tek tek verilir. Üretim / depo yetkisi tek başına vermez. | Kullanıcının "depo sorumlusu yetkisi" kararı; şablonlarda bugün depo sorumlusu rolü yok (015 `ROL_SABLONLARI`). |
 | Hangi tartım geçerli | Kesinleştirmede son tartım esas; öncekiler silinmez, belgede görünür. Sunucu sapmayı belgedeki kopyalardan kendisi hesaplar; istemcinin "sınır içinde" bildirimine güvenmez. | Tekrar tekrar tartarak sınırı geçmek iz bırakır; kapı ekran gizlemesine dayanmaz. |
 | Onayda miktar düzeltme | Onaylayan önerilen kabul miktarını düzeltebilir; önerilen ve kesin ayrı saklanır. | Yetkili sayıp doğru değeri biliyorsa ikinci bir tur gerekmez; iz kaybolmaz. |
-| Koli birimi ↔ fiziksel koli kaydı (092) | Ayrı kavramlar; ilk sürümde birbirine bağlanmaz. | Birim bir sayma yoludur, fiziksel koli ise paketlenmiş maldır; bağlamak kapsamı büyütür, kimse istemedi. |
+| Koli birimi ↔ fiziksel koli kaydı (092) | *12. sürümde güncellendi:* koli **tanımı** tek (`urun_koli`: satış birimi, mal kabul darası, çeki listesi). Fiziksel koli (çeki kolisi) tanımın kimliğini ve değerlerinin kopyasını taşır; satış satırındaki koli birimi sevk önerisinde varsayılan olur. Stok yine yalnız fiş satırlarından. | Kullanıcının çeki listesi talebi fiziksel koliyi ölçü / ağırlıkla tanıma bağlamayı gerektirdi; tek tanım, aynı kolinin iki yerde farklı ağırlıkta görünmesini önler. |
+| Çeki listesi ↔ stok | Çeki stok hareketi yazmaz; sevk belgesine bağlı; varyant bazında denklik sunucuda. | Kullanıcı: "ikinci stok çıkışı yaratmasın". |
+| Kalan miktar seçenekleri | Eksik koli / farklı paketleme / bu sevkte gönderme; varsayılan yok, kullanıcı seçer. | "Sistem olmayan ürünü tamamlamasın" ve "açıkça gösterilsin". |
+| Ağırlık bileşenleri | Boş kutu, boş dış koli, ek ambalaj ayrı alan; toplam dara girilmez; brüt sunucuda bileşenlerden. | "İç kutular brüte iki kez eklenmesin". |
+| Tahmini / ölçülen toplam | Ayrı toplamlar; ölçülen kısmi ise "n / N koli" yazılır, karma toplam yok. | Ölçülen ile tahmini karışınca hangisinin beyan edildiği belirsizleşir. |
+| Ölçülen–tahmini farkı | Yalnız uyarı (ürün sapma sınırı); kapı yok. | Talep yalnız ayrı tutmayı istedi; sevki tıkamak istenmedi. |
 | Depo bazında yetki | İlk sürümde yok (yetki fiş türü bazında). | İş değişmedikçe karmaşıklık. Gerekirse eklenebilir. |
 
 ### 10.3 Senden beklenen kararlar (işi değiştiren, henüz cevaplanmamış)
@@ -1149,4 +1272,5 @@ A6b ayrıldı). Canlı sonuç bilinmiyor.
 |---|---|---|---|
 | S7 | Fason dışındaki parça başı personel (bölüme bağlı olmayan) de dönem hakedişine geçsin mi, yoksa bugünkü gibi teslimde cariye mi? | (a) bugünkü gibi, (b) fasonla aynı hakediş | (b): tek kural, aynı çift hesap koruması; ama iş akışınızı değiştirir. |
 | S8 | Hakediş kesintileri sabit bir neden listesinden mi seçilsin? | (a) Tanımlar'da liste + açıklama, (b) serbest metin | (a): raporlanabilir. Yalnız kesinti kültürünüze göre. |
+| S10 | Dış koli kartonu (ve ek ambalaj) stoktan düşülsün mü? Bugün ayakkabı kutusu üretimde reçeteyle düşüyor; dış koli hiç düşmüyor. | (a) Hayır, ilk sürümde çeki listesi malzeme tüketmez, (b) Evet, çeki onayında bağlı bir ambalaj tüketim fişi (koli kartonu stok kartıyla) | (a), karton stoğunu takip etmiyorsanız. Takip ediyorsanız (b); o zaman koli tanımına karton stok kartı bağlanır ve tüketim sevk belgesine bağlı ayrı satırla yazılır (yine ikinci MAMUL çıkışı olmaz). |
 | S6 | Geçiş: deneme kayıtları arşive alınıp dört depoda fiziksel sayımla açılış yapılsın mı? | (a) evet, (b) önce 217 sonucuna bakalım | (b), sonra (a). 217 canlıda henüz çalışmadı. |
