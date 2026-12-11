@@ -1,3 +1,10 @@
+-- ╔══ KURULMAYACAK (11 Aralık, kullanıcı: "Eski 205/206 dosyalarını kurulabilir seçenek olarak sunma.") ════════════════════════════╗
+-- ║ Bu dosya BIRAKILDI ve canlıya KURULMAYACAK. Gövdeleri ESKİ 178 rez_tuketim_uygula'nın (4b1d8062) üstüne yazılmıştı; canlıdaki 178    ║
+-- ║ (348a156: DOLU KAPASİTE + satır başına geç tamamlama, 11 Aralık 207 ile doğrulandı) üstüne kurulsaydı DOLU KAPASİTE'yi silerdi,     ║
+-- ║ geri alması da onu geri getirmezdi. Yerine 210-rez-sunucu-hesap-uygula.sql / 210-rez-sunucu-hesap-geri-al.sql. Yanlışlıkla          ║
+-- ║ çalıştırılırsa aşağıdaki ilk blok HİÇBİR ŞEY değiştirmeden durur (işlem geri alınır). Dosya yalnız kayıt ve önceki sınamaların       ║
+-- ║ yeniden üretimi için duruyor; yerel betik gerekirse ilk bloğun "raise" satırını yalnız yerel kopyada kaldırır.                       ║
+-- ╚════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╝
 -- 205 — İADE MAHSUBU, ÖNCEKİ TESLİMLER DAHİL (10 Aralık, denetim 467 H2 + H3). YEREL HAZIRLIK — canlıya kurulum AYRI ONAY.
 -- 204'ün YERİNE kurulur (204 hiç kurulmadıysa doğrudan 178 gövdesinin üstüne; kurulduysa 204'ün üstüne). 204 tek başına KURULMAZ:
 -- istemci 1.744.485 sonraki teslimde iadeyi önceki teslimin rezervasyonsuz kısmına mahsup eder, 204 bunu KR160 ile reddederdi.
@@ -33,6 +40,7 @@ do $$
 declare
   v_min text;
 begin
+  raise exception '205 KURULMAYACAK (11 Aralık kararı): yerine 210-rez-sunucu-hesap-uygula.sql / 210-rez-sunucu-hesap-geri-al.sql — hiçbir şey değiştirilmedi.';
   if to_regprocedure('public.rez_tuketim_uygula(text[],jsonb,text)') is null then
     raise exception '205: rez_tuketim_uygula yok (178 kurulu değil) — hiçbir şey değiştirilmedi.';
   end if;

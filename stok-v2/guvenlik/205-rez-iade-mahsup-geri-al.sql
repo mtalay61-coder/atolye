@@ -1,3 +1,10 @@
+-- ╔══ KURULMAYACAK (11 Aralık, kullanıcı: "Eski 205/206 dosyalarını kurulabilir seçenek olarak sunma.") ════════════════════════════╗
+-- ║ Bu dosya BIRAKILDI ve canlıya KURULMAYACAK. Gövdeleri ESKİ 178 rez_tuketim_uygula'nın (4b1d8062) üstüne yazılmıştı; canlıdaki 178    ║
+-- ║ (348a156: DOLU KAPASİTE + satır başına geç tamamlama, 11 Aralık 207 ile doğrulandı) üstüne kurulsaydı DOLU KAPASİTE'yi silerdi,     ║
+-- ║ geri alması da onu geri getirmezdi. Yerine 210-rez-sunucu-hesap-uygula.sql / 210-rez-sunucu-hesap-geri-al.sql. Yanlışlıkla          ║
+-- ║ çalıştırılırsa aşağıdaki ilk blok HİÇBİR ŞEY değiştirmeden durur (işlem geri alınır). Dosya yalnız kayıt ve önceki sınamaların       ║
+-- ║ yeniden üretimi için duruyor; yerel betik gerekirse ilk bloğun "raise" satırını yalnız yerel kopyada kaldırır.                       ║
+-- ╚════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╝
 -- 205 GERİ AL — rez_tuketim_uygula 178 gövdesine (md5 4b1d80621b5982f4f9a4f5df90013271) döner. YEREL HAZIRLIK — canlıda AYRI ONAY.
 -- Yalnız gövde bu paketinkiyse (8f98a96fb8ee0539c263a2472d2efd51) çalışır; başka gövdede hiçbir şey değiştirmeden durur. Veri değişmez.
 -- Geri dönüş istemcisi (1.744.486 = 467 kodu) bu dosyadan SONRA yayına alınır; min_istemci_surum değişmez (486 ≥ 485).
@@ -6,6 +13,7 @@ begin;
 
 do $$
 begin
+  raise exception '205 geri al KURULMAYACAK (11 Aralık kararı): yerine 210-rez-sunucu-hesap-uygula.sql / 210-rez-sunucu-hesap-geri-al.sql — hiçbir şey değiştirilmedi.';
   if to_regprocedure('public.rez_tuketim_uygula(text[],jsonb,text)') is null
      or (select md5(prosrc) from pg_proc where oid = 'public.rez_tuketim_uygula(text[],jsonb,text)'::regprocedure) <> '8f98a96fb8ee0539c263a2472d2efd51' then
     raise exception '205 geri al: rez_tuketim_uygula 205 gövdesi değil — hiçbir şey değiştirilmedi.';

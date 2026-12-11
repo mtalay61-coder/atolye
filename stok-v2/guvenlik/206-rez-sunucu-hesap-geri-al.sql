@@ -1,3 +1,10 @@
+-- ╔══ KURULMAYACAK (11 Aralık, kullanıcı: "Eski 205/206 dosyalarını kurulabilir seçenek olarak sunma.") ════════════════════════════╗
+-- ║ Bu dosya BIRAKILDI ve canlıya KURULMAYACAK. Gövdeleri ESKİ 178 rez_tuketim_uygula'nın (4b1d8062) üstüne yazılmıştı; canlıdaki 178    ║
+-- ║ (348a156: DOLU KAPASİTE + satır başına geç tamamlama, 11 Aralık 207 ile doğrulandı) üstüne kurulsaydı DOLU KAPASİTE'yi silerdi,     ║
+-- ║ geri alması da onu geri getirmezdi. Yerine 210-rez-sunucu-hesap-uygula.sql / 210-rez-sunucu-hesap-geri-al.sql. Yanlışlıkla          ║
+-- ║ çalıştırılırsa aşağıdaki ilk blok HİÇBİR ŞEY değiştirmeden durur (işlem geri alınır). Dosya yalnız kayıt ve önceki sınamaların       ║
+-- ║ yeniden üretimi için duruyor; yerel betik gerekirse ilk bloğun "raise" satırını yalnız yerel kopyada kaldırır.                       ║
+-- ╚════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╝
 -- 206 GERİ AL — sunucu hesabı kaldırılır: rez_tuketim_uygula 205 gövdesine (8f98a96fb8ee0539c263a2472d2efd51), fis_kes_rez ve
 -- rez_fis_iptal_tetik 178 gövdelerine (ef764b01263487d95e6e9bd494b8b2cd, f7e2edd55b159602292fe6b91f8b410d), fis_iptal_rez 178 gövdesine
 -- (a35d2794c78c1b562b3840baf1ab6ce2) döner; tetikleyici rez_sunucu_hesap,
@@ -14,6 +21,7 @@ begin;
 
 do $$
 begin
+  raise exception '206 geri al KURULMAYACAK (11 Aralık kararı): yerine 210-rez-sunucu-hesap-uygula.sql / 210-rez-sunucu-hesap-geri-al.sql — hiçbir şey değiştirilmedi.';
   if to_regprocedure('public.rez_sunucu_hesap(text[],text)') is null
      or (select md5(prosrc) from pg_proc where oid = 'public.rez_tuketim_uygula(text[],jsonb,text)'::regprocedure) <> '071ddb5543752a9026909d05ea24baa9'
      or (select md5(prosrc) from pg_proc where oid = 'public.fis_kes_rez(jsonb)'::regprocedure) <> '9d71a7a9f9b7f7f2906f8e13ebc93ed8'

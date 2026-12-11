@@ -1,0 +1,69 @@
+sunucu-206-teslim-silme-yaris · taban zincir_9210 · rez_sunucu_kilit 1 · rez_tuketim_uygula 2d705c9b
+
+■ T — teslim ↔ silme (s1: planlandı, rezervasyon 3 m, iş verilmedi)
+NOTICE:  database "yts_25847_1" does not exist, skipping
+  sade fis_kes × uretim_plan_geri_al · teslim önce: ikinci bekledi false · teslim RET KR097 KR097: Üretim fişinin üretim bağı yok ya da üretim sunucuda bulunamadı · silme RET KR133 KR133: Üretim uretim-mxiirh8r-5483 artık yok; aynı numara (10001) başk · üretim 0 · fiş 0 · rez yok · sahipsiz 0
+  ✗ sade fis_kes × uretim_plan_geri_al · teslim önce: kilitlenme yok, ikinci bekledi, tek taraf işlendi, yarım kayıt / çift rezervasyon etkisi yok
+NOTICE:  database "yts_25847_3" does not exist, skipping
+  sade fis_kes × uretim_plan_geri_al · silme önce: ikinci bekledi false · teslim RET KR097 KR097: Üretim fişinin üretim bağı yok ya da üretim sunucuda bulunamadı · silme RET KR133 KR133: Üretim uretim-mxiirh8r-5483 artık yok; aynı numara (10001) başk · üretim 0 · fiş 0 · rez yok · sahipsiz 0
+  ✗ sade fis_kes × uretim_plan_geri_al · silme önce: kilitlenme yok, ikinci bekledi, tek taraf işlendi, yarım kayıt / çift rezervasyon etkisi yok
+NOTICE:  database "yts_25847_5" does not exist, skipping
+  sade fis_kes × uretim_sil · teslim önce: ikinci bekledi false · teslim RET KR097 KR097: Üretim fişinin üretim bağı yok ya da üretim sunucuda bulunamadı · silme TAMAM · üretim 0 · fiş 0 · rez yok · sahipsiz 0
+  ✗ sade fis_kes × uretim_sil · teslim önce: kilitlenme yok, ikinci bekledi, tek taraf işlendi, yarım kayıt / çift rezervasyon etkisi yok
+NOTICE:  database "yts_25847_7" does not exist, skipping
+  sade fis_kes × uretim_sil · silme önce: ikinci bekledi false · teslim RET KR097 KR097: Üretim fişinin üretim bağı yok ya da üretim sunucuda bulunamadı · silme TAMAM · üretim 0 · fiş 0 · rez yok · sahipsiz 0
+  ✗ sade fis_kes × uretim_sil · silme önce: kilitlenme yok, ikinci bekledi, tek taraf işlendi, yarım kayıt / çift rezervasyon etkisi yok
+NOTICE:  database "yts_25847_9" does not exist, skipping
+  fis_kes_rez × uretim_plan_geri_al · teslim önce: ikinci bekledi false · teslim RET KR097 KR097: Üretim fişinin üretim bağı yok ya da üretim sunucuda bulunamadı · silme RET KR133 KR133: Üretim uretim-mxiirh8r-5483 artık yok; aynı numara (10001) başk · üretim 0 · fiş 0 · rez yok · sahipsiz 0
+  ✗ fis_kes_rez × uretim_plan_geri_al · teslim önce: kilitlenme yok, ikinci bekledi, tek taraf işlendi, yarım kayıt / çift rezervasyon etkisi yok
+NOTICE:  database "yts_25847_11" does not exist, skipping
+  fis_kes_rez × uretim_plan_geri_al · silme önce: ikinci bekledi false · teslim RET KR097 KR097: Üretim fişinin üretim bağı yok ya da üretim sunucuda bulunamadı · silme RET KR133 KR133: Üretim uretim-mxiirh8r-5483 artık yok; aynı numara (10001) başk · üretim 0 · fiş 0 · rez yok · sahipsiz 0
+  ✗ fis_kes_rez × uretim_plan_geri_al · silme önce: kilitlenme yok, ikinci bekledi, tek taraf işlendi, yarım kayıt / çift rezervasyon etkisi yok
+NOTICE:  database "yts_25847_13" does not exist, skipping
+  fis_kes_rez × uretim_sil · teslim önce: ikinci bekledi false · teslim RET KR097 KR097: Üretim fişinin üretim bağı yok ya da üretim sunucuda bulunamadı · silme TAMAM · üretim 0 · fiş 0 · rez yok · sahipsiz 0
+  ✗ fis_kes_rez × uretim_sil · teslim önce: kilitlenme yok, ikinci bekledi, tek taraf işlendi, yarım kayıt / çift rezervasyon etkisi yok
+NOTICE:  database "yts_25847_15" does not exist, skipping
+  fis_kes_rez × uretim_sil · silme önce: ikinci bekledi false · teslim RET KR097 KR097: Üretim fişinin üretim bağı yok ya da üretim sunucuda bulunamadı · silme TAMAM · üretim 0 · fiş 0 · rez yok · sahipsiz 0
+  ✗ fis_kes_rez × uretim_sil · silme önce: kilitlenme yok, ikinci bekledi, tek taraf işlendi, yarım kayıt / çift rezervasyon etkisi yok
+
+■ İ — teslim iptali ↔ silme (s3: 4 çift teslimli; açık işler ve adım işaretleri kaldırılmış — silmeyi yalnız geçerli fiş durdurur)
+NOTICE:  database "yts_25847_17" does not exist, skipping
+  fis_iptal_rez × uretim_plan_geri_al · iptal önce: ikinci bekledi false · iptal TAMAM · silme RET KR133 KR133: Üretim uretim-mxiirh8r-5483 artık yok; aynı numara (10001) başk · üretim 0 · fiş 0 · rez yok · sahipsiz 0
+  ✗ fis_iptal_rez × uretim_plan_geri_al · iptal önce: kilitlenme yok, beklenen taraf işlendi, yarım kayıt yok
+NOTICE:  database "yts_25847_19" does not exist, skipping
+  fis_iptal_rez × uretim_plan_geri_al · silme önce: ikinci bekledi false · iptal TAMAM · silme RET KR133 KR133: Üretim uretim-mxiirh8r-5483 artık yok; aynı numara (10001) başk · üretim 0 · fiş 0 · rez yok · sahipsiz 0
+  ✗ fis_iptal_rez × uretim_plan_geri_al · silme önce: kilitlenme yok, beklenen taraf işlendi, yarım kayıt yok
+NOTICE:  database "yts_25847_21" does not exist, skipping
+  fis_iptal_rez × uretim_sil · iptal önce: ikinci bekledi false · iptal TAMAM · silme TAMAM · üretim 0 · fiş 0 · rez yok · sahipsiz 0
+  ✗ fis_iptal_rez × uretim_sil · iptal önce: kilitlenme yok, beklenen taraf işlendi, yarım kayıt yok
+NOTICE:  database "yts_25847_23" does not exist, skipping
+  fis_iptal_rez × uretim_sil · silme önce: ikinci bekledi false · iptal TAMAM · silme TAMAM · üretim 0 · fiş 0 · rez yok · sahipsiz 0
+  ✗ fis_iptal_rez × uretim_sil · silme önce: kilitlenme yok, beklenen taraf işlendi, yarım kayıt yok
+NOTICE:  database "yts_25847_25" does not exist, skipping
+  fis_iptal_toplu × uretim_plan_geri_al · iptal önce: ikinci bekledi false · iptal TAMAM · silme RET KR133 KR133: Üretim uretim-mxiirh8r-5483 artık yok; aynı numara (10001) başk · üretim 0 · fiş 0 · rez yok · sahipsiz 0
+  ✗ fis_iptal_toplu × uretim_plan_geri_al · iptal önce: kilitlenme yok, beklenen taraf işlendi, yarım kayıt yok
+NOTICE:  database "yts_25847_27" does not exist, skipping
+  fis_iptal_toplu × uretim_plan_geri_al · silme önce: ikinci bekledi false · iptal TAMAM · silme RET KR133 KR133: Üretim uretim-mxiirh8r-5483 artık yok; aynı numara (10001) başk · üretim 0 · fiş 0 · rez yok · sahipsiz 0
+  ✗ fis_iptal_toplu × uretim_plan_geri_al · silme önce: kilitlenme yok, beklenen taraf işlendi, yarım kayıt yok
+NOTICE:  database "yts_25847_29" does not exist, skipping
+  fis_iptal_toplu × uretim_sil · iptal önce: ikinci bekledi false · iptal TAMAM · silme TAMAM · üretim 0 · fiş 0 · rez yok · sahipsiz 0
+  ✗ fis_iptal_toplu × uretim_sil · iptal önce: kilitlenme yok, beklenen taraf işlendi, yarım kayıt yok
+NOTICE:  database "yts_25847_31" does not exist, skipping
+  fis_iptal_toplu × uretim_sil · silme önce: ikinci bekledi false · iptal TAMAM · silme TAMAM · üretim 0 · fiş 0 · rez yok · sahipsiz 0
+  ✗ fis_iptal_toplu × uretim_sil · silme önce: kilitlenme yok, beklenen taraf işlendi, yarım kayıt yok
+
+■ G — pencere sondası: teslimin üretim kilidi ile fiş satırı arasındaki pencere 1,5 sn'ye genişletildi (yalnız sınama kopyası)
+NOTICE:  database "yts_25847_33" does not exist, skipping
+  [zincir_9210] sade fis_kes × uretim_plan_geri_al: teslim RET KR097 KR097: Üretim fişinin üretim bağı yok ya da üretim sunucuda bulunamadı · silme RET KR133 KR133: Üretim uretim-mxiirh8r-5483 artık yok; aynı numara (10001) başk · üretim 0 · fiş 0 · rez yok · sahipsiz 0
+  ✓ [zincir_9210] sade fis_kes × uretim_plan_geri_al: pencere içinde başlayan silme — kilitlenme yok, tutarlı
+NOTICE:  database "yts_25847_35" does not exist, skipping
+  [zincir_9210] sade fis_kes × uretim_sil: teslim RET KR097 KR097: Üretim fişinin üretim bağı yok ya da üretim sunucuda bulunamadı · silme TAMAM · üretim 0 · fiş 0 · rez yok · sahipsiz 0
+  ✓ [zincir_9210] sade fis_kes × uretim_sil: pencere içinde başlayan silme — kilitlenme yok, tutarlı
+NOTICE:  database "yts_25847_37" does not exist, skipping
+  [zincir_9210] fis_kes_rez × uretim_plan_geri_al: teslim RET KR097 KR097: Üretim fişinin üretim bağı yok ya da üretim sunucuda bulunamadı · silme RET KR133 KR133: Üretim uretim-mxiirh8r-5483 artık yok; aynı numara (10001) başk · üretim 0 · fiş 0 · rez yok · sahipsiz 0
+  ✓ [zincir_9210] fis_kes_rez × uretim_plan_geri_al: pencere içinde başlayan silme — kilitlenme yok, tutarlı
+NOTICE:  database "yts_25847_39" does not exist, skipping
+  [zincir_9210] fis_kes_rez × uretim_sil: teslim RET KR097 KR097: Üretim fişinin üretim bağı yok ya da üretim sunucuda bulunamadı · silme TAMAM · üretim 0 · fiş 0 · rez yok · sahipsiz 0
+  ✓ [zincir_9210] fis_kes_rez × uretim_sil: pencere içinde başlayan silme — kilitlenme yok, tutarlı
+
+SONUÇ: 4 geçti, 16 kaldı

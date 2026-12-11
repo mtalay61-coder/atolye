@@ -754,7 +754,7 @@ Object.assign(SENARYO, {
     await rezDenet(db, "İC1", "2) eski B teslim", { stokM: 3, stokT: 3 }, C());
     { const yk = (dB.yukler || []).filter((x) => x.rez && x.rez.length); const sunOnce = 3;   // B tesliminden hemen önce sunucuda tüketilen (adım 1 ölçümü)
       const bayat = yk.flatMap((x) => x.rez).filter((r) => Math.abs((+r.once || 0) - sunOnce) > 1e-9);
-      if (bayat.length && /206/.test(process.env.ZINCIR_SABLON || "")) yaz(`      bilgi: B bayat yük gönderdi (${bayat.map((r) => `önce ${r.once} → sonra ${r.sonra}`).join(", ")}; sunucuda önce ${sunOnce}) — 206 iadeli anahtarda istemci farkını YOK SAYAR, etkiyi kendisi hesaplar (iz satırı yukarıda)`);
+      if (bayat.length && /206|210/.test(process.env.ZINCIR_SABLON || "")) yaz(`      bilgi: B bayat yük gönderdi (${bayat.map((r) => `önce ${r.once} → sonra ${r.sonra}`).join(", ")}; sunucuda önce ${sunOnce}) — 206 iadeli anahtarda istemci farkını YOK SAYAR, etkiyi kendisi hesaplar (iz satırı yukarıda)`);
       else if (bayat.length) ACIK_BULGU.push(`İC1 · 2) eski B teslim + iade: sunucu BAYAT rezervasyon yükünü (${bayat.map((r) => `önce ${r.once} → sonra ${r.sonra}`).join(", ")}; sunucudaki gerçek önce ${sunOnce}) hatasız KABUL etti — 205 'once' güncel olmadığı için denetimi atladı, 178 0..miktar sınırıyla +1'i kırptı; SONUÇ bu durumda doğru (tük 3 = miktar) ama yalnız kırpma sayesinde`); }
     dB.degDondur = false; await sA.waitForTimeout(12000);
     yaz(`  3) B yoklaması açıldı (12 sn) · ekranlar: ${await ekranRezYaz([{ ad: "A", sayfa: sA }, { ad: "B", sayfa: sB }])}`);
@@ -838,7 +838,7 @@ Object.assign(SENARYO, {
 // ════════ 206 KANITI (10 Aralık): yanıt kaybı, alış + iade, iadesiz eski ekran ════════
 // Kullanıcı: "İki cihaz yarışı, eksik yük, alış rezervasyonu, yeniden deneme ve geri alma için önce/sonra kanıtı hazırla."
 // Aynı senaryo 205 (ZINCIR_SABLON=den485) ve 206 (den206) şablonunda koşar; beklentiler DOĞRU (bağımsız) değerlerdir.
-const S206 = /206/.test(process.env.ZINCIR_SABLON || "");
+const S206 = /206|210/.test(process.env.ZINCIR_SABLON || "");
 Object.assign(SENARYO, {
   // İC2Y: İC2'nin 0–2. adımı, eski ekranlı B'nin fiş yanıtı KAYBOLUR (sunucu işler, bağlantı sıfırlanır) — istemci aynı istek kimliğiyle doğrular /
   // yeniden gönderir. Doğru: tek etki (tük 1, ayrılmış 2, deri 19), iz bir kez.

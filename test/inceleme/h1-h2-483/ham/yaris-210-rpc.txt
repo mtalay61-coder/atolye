@@ -1,0 +1,97 @@
+NOTICE:  role "inc_istemci" has already been granted membership in role "authenticated" by role "postgres"
+
+════ rzc_178 · fis_kes_rez=79a3eafe rez_fis_iptal_tetik=d0c3a521 rez_tuketim_uygula=5f71527f · kapı 1.744.485 damga true
+
+■ YARIŞ · şablon rzc_178
+  · sıralı başvuru A(yeni teslim)→B(teslim1 iptal): {"tuk":0,"fis":1,"deri":20.5,"izt":0,"iz":"kes:3↺,iptal:-3"}
+  · sıralı başvuru B(teslim1 iptal)→A(yeni teslim): {"tuk":0,"fis":1,"deri":20.5,"izt":0,"iz":"kes:3↺,iptal:-3"}
+  · A-once ayrıntı: {"t1":true,"once":{"tuk":3,"fis":1,"deri":17,"izt":3,"iz":"kes:3"},"ra":{"fis":true},"rb":{"ok":true},"sonA":"commit","sonB":"commit"}
+  ✓ A-once: ikinci işlem kilitte BEKLEDİ: true
+  ✓ A-once: iki işlem de commit (kilitlenme / hata yok): ["commit","commit"]
+  ✓ A-once: son durum = sıralı başvuru (kayıp güncelleme yok) [tük, fiş, deri]: [0,1,20.5]
+  ✓ A-once: tüketilen = iz toplamı (her artış izli): 0
+  · A-once iz: "kes:3↺,iptal:-3"
+  · B-once ayrıntı: {"t1":true,"once":{"tuk":3,"fis":1,"deri":17,"izt":3,"iz":"kes:3"},"ra":{"fis":true},"rb":{"ok":true},"sonA":"commit","sonB":"commit"}
+  ✓ B-once: ikinci işlem kilitte BEKLEDİ: true
+  ✓ B-once: iki işlem de commit (kilitlenme / hata yok): ["commit","commit"]
+  ✓ B-once: son durum = sıralı başvuru (kayıp güncelleme yok) [tük, fiş, deri]: [0,1,20.5]
+  ✓ B-once: tüketilen = iz toplamı (her artış izli): 0
+  · B-once iz: "kes:3↺,iptal:-3"
+
+■ STRES · rzc_178 · 20 deneme, iki işlem aynı anda
+    · sıralı başvuru dışı: {"tuk":3,"fis":2,"deri":17.5,"izt":3,"iz":"kes:3"}
+    · sıralı başvuru dışı: {"tuk":3,"fis":2,"deri":17.5,"izt":3,"iz":"kes:3"}
+    · sıralı başvuru dışı: {"tuk":0,"fis":0,"deri":20,"izt":0,"iz":"kes:3↺,iptal:-3"}
+    · sıralı başvuru dışı: {"tuk":0,"fis":0,"deri":20,"izt":0,"iz":"kes:3↺,iptal:-3"}
+    · sıralı başvuru dışı: {"tuk":3,"fis":2,"deri":17.5,"izt":3,"iz":"kes:3"}
+    · sıralı başvuru dışı: {"tuk":3,"fis":2,"deri":17.5,"izt":3,"iz":"kes:3"}
+    · sıralı başvuru dışı: {"tuk":0,"fis":0,"deri":20,"izt":0,"iz":"kes:3↺,iptal:-3"}
+    · sıralı başvuru dışı: {"tuk":3,"fis":2,"deri":17.5,"izt":3,"iz":"kes:3"}
+    · sıralı başvuru dışı: {"tuk":3,"fis":2,"deri":17.5,"izt":3,"iz":"kes:3"}
+    · sıralı başvuru dışı: {"tuk":3,"fis":2,"deri":17.5,"izt":3,"iz":"kes:3"}
+    · sıralı başvuru dışı: {"tuk":3,"fis":2,"deri":17.5,"izt":3,"iz":"kes:3"}
+    · sıralı başvuru dışı: {"tuk":3,"fis":2,"deri":17.5,"izt":3,"iz":"kes:3"}
+    · sıralı başvuru dışı: {"tuk":0,"fis":0,"deri":20,"izt":0,"iz":"kes:3↺,iptal:-3"}
+    · sıralı başvuru dışı: {"tuk":3,"fis":2,"deri":17.5,"izt":3,"iz":"kes:3"}
+    · sıralı başvuru dışı: {"tuk":3,"fis":2,"deri":17.5,"izt":3,"iz":"kes:3"}
+    · sıralı başvuru dışı: {"tuk":3,"fis":2,"deri":17.5,"izt":3,"iz":"kes:3"}
+    · sıralı başvuru dışı: {"tuk":3,"fis":2,"deri":17.5,"izt":3,"iz":"kes:3"}
+    · sıralı başvuru dışı: {"tuk":3,"fis":2,"deri":17.5,"izt":3,"iz":"kes:3"}
+    · sıralı başvuru dışı: {"tuk":0,"fis":0,"deri":20,"izt":0,"iz":"kes:3↺,iptal:-3"}
+    · sıralı başvuru dışı: {"tuk":3,"fis":2,"deri":17.5,"izt":3,"iz":"kes:3"}
+  · sonuç sayımı: {"kilitlenme":20,"hata":0,"disinda":20,"izUyumsuz":0,"AB":0,"BA":0}
+  ✗ stres rzc_178: kilitlenme 0, başka hata 0, sıralı başvuru dışı 0, iz uyumsuz 0: [20,0,20,0] · beklenen [0,0,0,0]
+
+■ ÇİFT ETKİ · rzc_178 — fişten sonra ayrıca rezervasyon yazan yollar
+  · Ç1 tamamla yanıtı: {"rez":[{"id":"srez-mxbwdlmy-c0xe","renk":"Siyah","beden":"Standart","birim":"metre","surum":1,"tarih":"2026-12-06T13:48:57.418+00:00","miktar":3,"olcu_id":null,"renk_id":"r-siyah","urun_ad":"ZC Deri","urun_id":"zc-deri","tuketilen":3,"uretim_no":"10001","siparis_id":"sp-inc-1","siparis_no":"SAT-9001"}],"fisNo":"ÜRT-261211001","zatenUygulandi":true}
+  ✓ Ç1 fis_kes_rez sonrası geç tamamla: tüketilen değişmez, iz değişmez: [3,3,true]
+  · Ç2 tamamla yanıtı: {"rez":[{"id":"srez-mxbwdlmy-c0xe","renk":"Siyah","beden":"Standart","birim":"metre","surum":1,"tarih":"2026-12-06T13:48:57.418+00:00","miktar":3,"olcu_id":null,"renk_id":"r-siyah","urun_ad":"ZC Deri","urun_id":"zc-deri","tuketilen":3,"uretim_no":"10001","siparis_id":"sp-inc-1","siparis_no":"SAT-9001"}],"fisNo":"ÜRT-261211001","zatenUygulandi":true}
+  ✓ Ç2 aynı fişe farklı istemci farkı: tüketilen 3 kalır: [3,true]
+  ✓ Ç3 REST tuketilen=6 yazması: etkisiz, tüketilen 3: ["geçti",3]
+  · Ç4 düz fis_kes yanıtı: {"fis":true}
+  · Ç4 tamamla yanıtı: {"rez":[{"id":"srez-mxbwdlmy-c0xe","renk":"Siyah","beden":"Standart","birim":"metre","surum":1,"tarih":"2026-12-06T13:48:57.418+00:00","miktar":3,"olcu_id":null,"renk_id":"r-siyah","urun_ad":"ZC Deri","urun_id":"zc-deri","tuketilen":3,"uretim_no":"10001","siparis_id":"sp-inc-1","siparis_no":"SAT-9001"}],"fisNo":"ÜRT-261211001","atlanan":0}
+  · Ç4 durum fiş sonrası / tamamla sonrası: [{"tuk":0,"fis":1,"deri":17,"izt":0,"iz":""},{"tuk":3,"fis":1,"deri":17,"izt":3,"iz":"kes:3"}]
+  ✓ Ç4 düz fis_kes → tamamla: toplam tüketilen 3 (6 değil), iz toplamı = tüketilen: [3,3]
+  ✓ Ç4b aynı tamamla yeniden: 3: 3
+  · Ç5 son fiş yanıtı: {"fis":true,"rezSunucu":true}
+  · Ç5 durum ilk fiş sonrası / son fiş sonrası: [{"tuk":0,"fis":1,"deri":17,"izt":0,"iz":""},{"tuk":3,"fis":2,"deri":17,"izt":3,"iz":"kes:3"}]
+  ✓ Ç5 ilk fiş düz + son fiş rezFisler: tüketilen 3 (6 değil), iz toplamı = tüketilen: [3,3]
+
+════ rzc_210 · fis_kes_rez=0368d46f rez_fis_iptal_tetik=31847570 rez_sunucu_hesap=6d7edc3b rez_tuketim_uygula=d16cc480 · kapı 1.744.485 damga true
+
+■ YARIŞ · şablon rzc_210
+  · sıralı başvuru A(yeni teslim)→B(teslim1 iptal): {"tuk":0,"fis":1,"deri":20.5,"izt":0,"iz":"kes:3↺,kes:-0.5,iptal:-2.5"}
+  · sıralı başvuru B(teslim1 iptal)→A(yeni teslim): {"tuk":0,"fis":1,"deri":20.5,"izt":0,"iz":"kes:3↺,iptal:-3,kes:0"}
+  · A-once ayrıntı: {"t1":true,"once":{"tuk":3,"fis":1,"deri":17,"izt":3,"iz":"kes:3"},"ra":{"fis":true},"rb":{"ok":true},"sonA":"commit","sonB":"commit"}
+  ✓ A-once: ikinci işlem kilitte BEKLEDİ: true
+  ✓ A-once: iki işlem de commit (kilitlenme / hata yok): ["commit","commit"]
+  ✓ A-once: son durum = sıralı başvuru (kayıp güncelleme yok) [tük, fiş, deri]: [0,1,20.5]
+  ✓ A-once: tüketilen = iz toplamı (her artış izli): 0
+  · A-once iz: "kes:3↺,kes:-0.5,iptal:-2.5"
+  · B-once ayrıntı: {"t1":true,"once":{"tuk":3,"fis":1,"deri":17,"izt":3,"iz":"kes:3"},"ra":{"fis":true},"rb":{"ok":true},"sonA":"commit","sonB":"commit"}
+  ✓ B-once: ikinci işlem kilitte BEKLEDİ: true
+  ✓ B-once: iki işlem de commit (kilitlenme / hata yok): ["commit","commit"]
+  ✓ B-once: son durum = sıralı başvuru (kayıp güncelleme yok) [tük, fiş, deri]: [0,1,20.5]
+  ✓ B-once: tüketilen = iz toplamı (her artış izli): 0
+  · B-once iz: "kes:3↺,iptal:-3,kes:0"
+
+■ STRES · rzc_210 · 20 deneme, iki işlem aynı anda
+  · sonuç sayımı: {"kilitlenme":0,"hata":0,"disinda":0,"izUyumsuz":0,"AB":20,"BA":0}
+  ✓ stres rzc_210: kilitlenme 0, başka hata 0, sıralı başvuru dışı 0, iz uyumsuz 0: [0,0,0,0]
+
+■ ÇİFT ETKİ · rzc_210 — fişten sonra ayrıca rezervasyon yazan yollar
+  · Ç1 tamamla yanıtı: {"rez":[{"id":"srez-mxbwdlmy-c0xe","renk":"Siyah","beden":"Standart","birim":"metre","surum":1,"tarih":"2026-12-06T13:48:57.418+00:00","miktar":3,"olcu_id":null,"renk_id":"r-siyah","urun_ad":"ZC Deri","urun_id":"zc-deri","tuketilen":3,"uretim_no":"10001","siparis_id":"sp-inc-1","siparis_no":"SAT-9001"}],"fisNo":"ÜRT-261211001","zatenUygulandi":true}
+  ✓ Ç1 fis_kes_rez sonrası geç tamamla: tüketilen değişmez, iz değişmez: [3,3,true]
+  · Ç2 tamamla yanıtı: {"rez":[{"id":"srez-mxbwdlmy-c0xe","renk":"Siyah","beden":"Standart","birim":"metre","surum":1,"tarih":"2026-12-06T13:48:57.418+00:00","miktar":3,"olcu_id":null,"renk_id":"r-siyah","urun_ad":"ZC Deri","urun_id":"zc-deri","tuketilen":3,"uretim_no":"10001","siparis_id":"sp-inc-1","siparis_no":"SAT-9001"}],"fisNo":"ÜRT-261211001","zatenUygulandi":true}
+  ✓ Ç2 aynı fişe farklı istemci farkı: tüketilen 3 kalır: [3,true]
+  ✓ Ç3 REST tuketilen=6 yazması: etkisiz, tüketilen 3: ["geçti",3]
+  · Ç4 düz fis_kes yanıtı: {"fis":true}
+  · Ç4 tamamla yanıtı: {"rez":[{"id":"srez-mxbwdlmy-c0xe","renk":"Siyah","beden":"Standart","birim":"metre","surum":1,"tarih":"2026-12-06T13:48:57.418+00:00","miktar":3,"olcu_id":null,"renk_id":"r-siyah","urun_ad":"ZC Deri","urun_id":"zc-deri","tuketilen":3,"uretim_no":"10001","siparis_id":"sp-inc-1","siparis_no":"SAT-9001"}],"fisNo":"ÜRT-261211001","zatenUygulandi":true}
+  · Ç4 durum fiş sonrası / tamamla sonrası: [{"tuk":3,"fis":1,"deri":17,"izt":3,"iz":"kes:3"},{"tuk":3,"fis":1,"deri":17,"izt":3,"iz":"kes:3"}]
+  ✓ Ç4 düz fis_kes → tamamla: toplam tüketilen 3 (6 değil), iz toplamı = tüketilen: [3,3]
+  ✓ Ç4b aynı tamamla yeniden: 3: 3
+  · Ç5 son fiş yanıtı: {"fis":true,"rezSunucu":true}
+  · Ç5 durum ilk fiş sonrası / son fiş sonrası: [{"tuk":3,"fis":1,"deri":17,"izt":3,"iz":"kes:3"},{"tuk":3,"fis":2,"deri":17,"izt":3,"iz":"kes:3"}]
+  ✓ Ç5 ilk fiş düz + son fiş rezFisler: tüketilen 3 (6 değil), iz toplamı = tüketilen: [3,3]
+
+SONUÇ: 29 ✓ / 1 ✗

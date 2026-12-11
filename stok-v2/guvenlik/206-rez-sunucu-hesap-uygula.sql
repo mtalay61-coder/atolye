@@ -1,3 +1,10 @@
+-- ╔══ KURULMAYACAK (11 Aralık, kullanıcı: "Eski 205/206 dosyalarını kurulabilir seçenek olarak sunma.") ════════════════════════════╗
+-- ║ Bu dosya BIRAKILDI ve canlıya KURULMAYACAK. Gövdeleri ESKİ 178 rez_tuketim_uygula'nın (4b1d8062) üstüne yazılmıştı; canlıdaki 178    ║
+-- ║ (348a156: DOLU KAPASİTE + satır başına geç tamamlama, 11 Aralık 207 ile doğrulandı) üstüne kurulsaydı DOLU KAPASİTE'yi silerdi,     ║
+-- ║ geri alması da onu geri getirmezdi. Yerine 210-rez-sunucu-hesap-uygula.sql / 210-rez-sunucu-hesap-geri-al.sql. Yanlışlıkla          ║
+-- ║ çalıştırılırsa aşağıdaki ilk blok HİÇBİR ŞEY değiştirmeden durur (işlem geri alınır). Dosya yalnız kayıt ve önceki sınamaların       ║
+-- ║ yeniden üretimi için duruyor; yerel betik gerekirse ilk bloğun "raise" satırını yalnız yerel kopyada kaldırır.                       ║
+-- ╚════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╝
 -- 206 — ÜRETİM FİŞİNİN STOK REZERVASYON ETKİSİNİ SUNUCU HESAPLAR (10 Aralık, denetim 467 İC1 / İC2 / İCİ). YEREL HAZIRLIK — canlıya kurulum
 -- AYRI ONAY. 205'in YERİNE kurulur (205 kurulu değilse doğrudan 178'in üstüne). 204 KURULMAZ.
 -- Kullanıcı (10 Aralık): "Güncel kayıtları aynı işlem içinde okuyup gerekli kilitlerle doğru etkiyi hesapla; güvenle hesaplanamıyorsa hiçbir
@@ -71,6 +78,7 @@ do $$
 declare
   v_min text;
 begin
+  raise exception '206 KURULMAYACAK (11 Aralık kararı): yerine 210-rez-sunucu-hesap-uygula.sql / 210-rez-sunucu-hesap-geri-al.sql — hiçbir şey değiştirilmedi.';
   if to_regprocedure('public.rez_tuketim_uygula(text[],jsonb,text)') is null or to_regprocedure('public.fis_kes_rez(jsonb)') is null then
     raise exception '206: rez_tuketim_uygula / fis_kes_rez yok (178 kurulu değil) — hiçbir şey değiştirilmedi.';
   end if;

@@ -1,0 +1,66 @@
+sunucu-209-stk-kilit-yaris · uyku 1.5 sn · gecikme 300 ms · tabanlar zincir_9210, zincir_9218
+
+══ TABAN zincir_9210 · fis_iptal eced3aba · stk_fis_iptal ab0a1c3e · stk_renk_tasi 2e037e68 · stk_yaz ee8c7569 · uretim_plan_geri_al fc6682ef · uretim_sil f4944ad2
+■ R1 — stk_fis_iptal × uretim_plan_geri_al (fiş kuralı etkin: canlıya hizalı ayar)
+NOTICE:  database "yt9_26278_1" does not exist, skipping
+  plan önce: birinci RET KR133 KR133: Üretim uretim-mxiirh8r-5483 artık yok; aynı numa (5 ms) · ikinci RET KR009 Fiş yalnız fis_kes ile kesilir (ÜRT-261211001) (7 ms) · üretim 0 · fiş 0 · rez yok · kaynak varyant 1 (hareket 2) · hedef hareket 0 · yarım 0
+    ✗ beklenti tutmadı: R1 plan önce: kilitlenme yok; stk_fis_iptal kapıda durdu (yalnız fiş satırını tuttu), plan geri alma KR158; yarım kayıt yok
+NOTICE:  database "yt9_26278_2" does not exist, skipping
+  stk_fis_iptal önce: birinci RET KR009 Fiş yalnız fis_kes ile kesilir (ÜRT-261211001) (1509 ms) · ikinci RET KR133 KR133: Üretim uretim-mxiirh8r-5483 artık yok; aynı numa (5 ms) · üretim 0 · fiş 0 · rez yok · kaynak varyant 1 (hareket 2) · hedef hareket 0 · yarım 0
+    ✗ beklenti tutmadı: R1 stk_fis_iptal önce: kilitlenme yok; stk_fis_iptal kapıda durdu (yalnız fiş satırını tuttu), plan geri alma KR158; yarım kayıt yok
+■ R1K — KARŞI-OLGU: fiş kuralı kapalı (fis_aktif=false, min_istemci_surum boş) + fişin istek kimliği boş — canlıda bu durum yok
+NOTICE:  database "yt9_26278_3" does not exist, skipping
+  R1K plan önce: birinci RET KR133 KR133: Üretim uretim-mxiirh8r-5483 artık yok; aynı numa (8 ms) · ikinci TAMAM (14 ms) · üretim 0 · fiş 0 · rez yok · kaynak varyant 1 (hareket 2) · hedef hareket 0 · yarım 2
+    · karşı-olgu sonucu: kilitlenme YOK; tutarlı false
+NOTICE:  database "yt9_26278_4" does not exist, skipping
+  R1K stk_fis_iptal önce: birinci TAMAM (1516 ms) · ikinci RET KR133 KR133: Üretim uretim-mxiirh8r-5483 artık yok; aynı numa (9 ms) · üretim 0 · fiş 0 · rez yok · kaynak varyant 1 (hareket 2) · hedef hareket 0 · yarım 2
+    · karşı-olgu sonucu: kilitlenme YOK; tutarlı false
+■ R2a — stk_yaz {varyantAc + satirlar(ÜRT fişi)} × stk_renk_tasi (elle REST yükü; istemci göndermez)
+NOTICE:  database "yt9_26278_5" does not exist, skipping
+  stk_yaz önce: birinci RET 40P01 deadlock detected (2512 ms) · ikinci TAMAM (2213 ms) · üretim 0 · fiş 0 · rez yok · kaynak varyant 0 (hareket 0) · hedef hareket 2 · yarım 0
+    ✗ RİSK — beklenti tutmadı: R2a stk_yaz önce: kilitlenme yok, renk taşıma yarım değil, stk_yaz satırı yazılmadı
+NOTICE:  database "yt9_26278_6" does not exist, skipping
+  renk taşıma önce: birinci RET 40P01 deadlock detected (2516 ms) · ikinci RET KR009 Hareket yalnız fiş kesilerek yazılır (stk_hareket zz-hr (2217 ms) · üretim 0 · fiş 0 · rez yok · kaynak varyant 1 (hareket 2) · hedef hareket 0 · yarım 0
+    ✗ RİSK — beklenti tutmadı: R2a renk taşıma önce: kilitlenme yok, renk taşıma yarım değil, stk_yaz satırı yazılmadı
+■ R2b — stk_yaz {varyantAc: renk taşımanın kaynak varyantı} × stk_renk_tasi (istemcinin gerçek ürün kartı yükü)
+NOTICE:  database "yt9_26278_7" does not exist, skipping
+  stk_yaz önce: birinci RET 40P01 deadlock detected (2512 ms) · ikinci TAMAM (2216 ms) · üretim 0 · fiş 0 · rez yok · kaynak varyant 0 (hareket 0) · hedef hareket 2 · yarım 0
+    ✗ RİSK — beklenti tutmadı: R2b stk_yaz önce: kilitlenme yok, renk taşıma yarım değil
+NOTICE:  database "yt9_26278_8" does not exist, skipping
+  renk taşıma önce: birinci RET 40P01 deadlock detected (2515 ms) · ikinci TAMAM (2216 ms) · üretim 0 · fiş 0 · rez yok · kaynak varyant 1 (hareket 2) · hedef hareket 0 · yarım 0
+    ✗ RİSK — beklenti tutmadı: R2b renk taşıma önce: kilitlenme yok, renk taşıma yarım değil
+■ R3 — stk_renk_tasi × 208 yolları (aynı ÜRT fişi)
+NOTICE:  database "yt9_26278_9" does not exist, skipping
+  fis_iptal_rez · renk önce: birinci TAMAM (1517 ms) · ikinci TAMAM (1230 ms) · üretim 0 · fiş 0 · rez yok · kaynak varyant 0 (hareket 0) · hedef hareket 2 · yarım 0
+    ✓ R3 stk_renk_tasi × fis_iptal_rez · renk önce: kilitlenme yok, ikinci bekledi, renk taşıma işlendi, yarım kayıt yok
+NOTICE:  database "yt9_26278_10" does not exist, skipping
+  fis_iptal_rez · karşı önce: birinci TAMAM (1526 ms) · ikinci TAMAM (1231 ms) · üretim 0 · fiş 0 · rez yok · kaynak varyant 0 (hareket 0) · hedef hareket 2 · yarım 0
+    ✓ R3 stk_renk_tasi × fis_iptal_rez · karşı önce: kilitlenme yok, ikinci bekledi, renk taşıma işlendi, yarım kayıt yok
+NOTICE:  database "yt9_26278_11" does not exist, skipping
+  fis_iptal · renk önce: birinci TAMAM (1520 ms) · ikinci TAMAM (1229 ms) · üretim 0 · fiş 0 · rez yok · kaynak varyant 0 (hareket 0) · hedef hareket 2 · yarım 0
+    ✓ R3 stk_renk_tasi × fis_iptal · renk önce: kilitlenme yok, ikinci bekledi, renk taşıma işlendi, yarım kayıt yok
+NOTICE:  database "yt9_26278_12" does not exist, skipping
+  fis_iptal · karşı önce: birinci TAMAM (1519 ms) · ikinci TAMAM (1226 ms) · üretim 0 · fiş 0 · rez yok · kaynak varyant 0 (hareket 0) · hedef hareket 2 · yarım 0
+    ✓ R3 stk_renk_tasi × fis_iptal · karşı önce: kilitlenme yok, ikinci bekledi, renk taşıma işlendi, yarım kayıt yok
+NOTICE:  database "yt9_26278_13" does not exist, skipping
+  plan · renk önce: birinci TAMAM (1515 ms) · ikinci RET KR133 KR133: Üretim uretim-mxiirh8r-5483 artık yok; aynı numa (6 ms) · üretim 0 · fiş 0 · rez yok · kaynak varyant 0 (hareket 0) · hedef hareket 2 · yarım 0
+    ✗ beklenti tutmadı: R3 stk_renk_tasi × plan · renk önce: kilitlenme yok, ikinci bekledi, renk taşıma işlendi, yarım kayıt yok
+NOTICE:  database "yt9_26278_14" does not exist, skipping
+  plan · karşı önce: birinci RET KR133 KR133: Üretim uretim-mxiirh8r-5483 artık yok; aynı numa (5 ms) · ikinci TAMAM (14 ms) · üretim 0 · fiş 0 · rez yok · kaynak varyant 0 (hareket 0) · hedef hareket 2 · yarım 0
+    ✗ beklenti tutmadı: R3 stk_renk_tasi × plan · karşı önce: kilitlenme yok, ikinci bekledi, renk taşıma işlendi, yarım kayıt yok
+NOTICE:  database "yt9_26278_15" does not exist, skipping
+  sil · renk önce: birinci TAMAM (1517 ms) · ikinci TAMAM (9 ms) · üretim 0 · fiş 0 · rez yok · kaynak varyant 0 (hareket 0) · hedef hareket 2 · yarım 0
+    ✗ beklenti tutmadı: R3 stk_renk_tasi × sil · renk önce: kilitlenme yok, ikinci bekledi, renk taşıma işlendi, yarım kayıt yok
+NOTICE:  database "yt9_26278_16" does not exist, skipping
+  sil · karşı önce: birinci TAMAM (1510 ms) · ikinci TAMAM (18 ms) · üretim 0 · fiş 0 · rez yok · kaynak varyant 0 (hareket 0) · hedef hareket 2 · yarım 0
+    ✗ beklenti tutmadı: R3 stk_renk_tasi × sil · karşı önce: kilitlenme yok, ikinci bekledi, renk taşıma işlendi, yarım kayıt yok
+NOTICE:  database "yt9_26278_17" does not exist, skipping
+  fis_bag_coz · renk önce: birinci TAMAM (1515 ms) · ikinci TAMAM (1234 ms) · üretim 0 · fiş 0 · rez yok · kaynak varyant 0 (hareket 0) · hedef hareket 2 · yarım 0
+    ✓ R3 stk_renk_tasi × fis_bag_coz · renk önce: kilitlenme yok, ikinci bekledi, renk taşıma işlendi, yarım kayıt yok
+NOTICE:  database "yt9_26278_18" does not exist, skipping
+  fis_bag_coz · karşı önce: birinci TAMAM (1531 ms) · ikinci TAMAM (1239 ms) · üretim 0 · fiş 0 · rez yok · kaynak varyant 0 (hareket 0) · hedef hareket 2 · yarım 0
+    ✓ R3 stk_renk_tasi × fis_bag_coz · karşı önce: kilitlenme yok, ikinci bekledi, renk taşıma işlendi, yarım kayıt yok
+
+══ TABAN zincir_9218 · fis_iptal 2aa4db57 · stk_fis_iptal ab0a1c3e · stk_renk_tasi 2e037e68 · stk_yaz ee8c7569 · uretim_plan_geri_al ba347e5f · uretim_sil 28854064
+■ R1 — stk_fis_iptal × uretim_plan_geri_al (fiş kuralı etkin: canlıya hizalı ayar)
+NOTICE:  database "yt9_26278_19" does not exist, skipping

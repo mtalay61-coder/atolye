@@ -13,7 +13,9 @@ const path = require("path");
 const { Client } = require(process.env.KOPRU_PG || "pg");
 const T206 = process.env.T206 || "r206_s2", T205 = process.env.T205 || "r205_s2";
 const KOK = path.resolve(__dirname, "../../../..");
-const UYGULA206 = path.join(KOK, "stok-v2/guvenlik/206-rez-sunucu-hesap-uygula.sql");
+// 11 Aralık: 206 dosyası KURULMAYACAK (ilk deyimi durur) → öntanımlı kurulum 210; T206 / T205 adları geriye uyum için kaldı
+// (210 turunda T206=rzc_210, T205=rzc_178 — canlı 178 gövdeli şablonlar, OKU.md "210").
+const UYGULA206 = process.env.UYGULA_DOSYA || path.join(KOK, "stok-v2/guvenlik/210-rez-sunucu-hesap-uygula.sql");
 const P0 = require(path.join(KOK, "test/inceleme/yuk-rez-178.json"));
 const REZ = P0.rez[0].id;
 let gecen = 0, kalan = 0, sayac = 0;
@@ -93,7 +95,8 @@ const md5 = (db, imza) => psql(db, `select md5(prosrc) from pg_proc where oid = 
   };
   console.log("\n■ 206 kurulmadan ÖNCE kesilmiş izsiz fiş → 206 kurulur → geç tamamlama / iptal (T7, T9 karşılığı)");
   { const { db, A, ra, once, kur } = await oncedenKes();
-    k_("hazırlık: 205'te sade fis_kes → fiş var, tüketilen 0, iz yok; 206 kuruldu", [!!ra.fisNo, once.tuk, once.iz, kur], [true, 0, "", "071ddb5543752a9026909d05ea24baa9"]);
+    // Beklenen kurulu gövde: öntanımlı 210 (2d705c9b…, CR'siz = ham, yerel dosya LF); UYGULA_DOSYA ile başka paket sınanırsa KUR_MD5 verilir.
+    k_("hazırlık: önceki gövdede sade fis_kes → fiş var, tüketilen 0, iz yok; paket kuruldu", [!!ra.fisNo, once.tuk, once.iz, kur], [true, 0, "", process.env.KUR_MD5 || "2d705c9b711fa7e9bd2a6f8046d393ab"]);
     const t1 = await A.rpc("rez_tuketim_tamamla", { istek: P0.istek, rez: P0.rez });
     k_("T7b geç tamamlama: sunucu hesaplar → 3, iz kes:3", [Number(((t1.rez || [])[0] || {}).tuketilen), (await durum(db)).iz], [3, "kes:3"]);
     const t2 = await A.rpc("rez_tuketim_tamamla", { istek: P0.istek, rez: P0.rez });
