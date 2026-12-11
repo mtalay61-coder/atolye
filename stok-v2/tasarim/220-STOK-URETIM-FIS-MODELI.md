@@ -1,4 +1,4 @@
-# 220 — Fiş esaslı stok–üretim malzeme modeli (TASARIM TASLAĞI, 10. sürüm, 11 Aralık 2026)
+# 220 — Fiş esaslı stok–üretim malzeme modeli (TASARIM TASLAĞI, 11. sürüm, 11 Aralık 2026)
 
 Durum: **yalnız inceleme ve tasarım.** Kod, SQL kurulumu, veri silme, main'e birleştirme, yayın ve canlı işlem YOK. Kararlar bölüm 10'da;
 kullanıcıyla kesinleşmeden uygulamaya başlanmaz. Kullanıcı ilkesi: "Önceliğimiz eski davranışı korumak değil, doğru ve anlaşılır bir yapı
@@ -316,12 +316,30 @@ birim adı olarak var, katsayısız (3.5 öncesi durum, bölüm 1). Bu bölüm t
    - *Tartım* — kabul miktarını tartım sonucuna göre kullanıcı girer (ör. 247). Sistem tahmini değeri kendiliğinden kabul miktarına
      yazmaz, ana birimin hassasiyetine (3.5) oturmayan değer kabul edilmez;
    - *Sayım* — tek tek sayılan miktar.
-4. Sapma sınırı aşılırsa: "Yeniden tartın ya da sayın" uyarısı. Yeniden tartım yeni bir tartım satırı açar; öncekiler silinmez.
-   Aşımla kayıt davranışı → S9 (10.3).
-5. Stok fişi (ALG) yalnız **kabul miktarıyla** yazılır. Tartım, ambalaj ve fark bilgisi stok bakiyesine girmez.
+4. Sapma sınırı aşılırsa (kullanıcı kararı S9 = c) normal kullanıcı kabul satırını **kesinleştiremez**. Üç yol var:
+   - **Yeniden tartım.** Yeni bir tartım satırı açılır, öncekiler silinmez. Son tartım sınır içindeyse normal kullanıcı kesinleştirir;
+     belgede önceki aşan tartımlar görünür ("yeniden tartıldı").
+   - **Sayımla doğrulama.** Kaynağı "sayım" yapmak tek başına engeli KALDIRMAZ: gerçekten sayılan miktar ayrı bir alana girilir
+     (zorunlu, > 0, ana birimin hassasiyetine oturmalı), sayan kullanıcı ve zaman kaydedilir. Kabul miktarı = sayılan miktar; ikisi
+     farklı olamaz. Bundan sonra normal kullanıcı kesinleştirir.
+   - **Sapma onayı.** Sapma sürüyorsa "tartım sapmasını onaylama" izni olan kişi **gerekçe girerek** kesinleştirir; kendi hazırladığı
+     kabulü de onaylayabilir. Onaylayan önerilen kabul miktarını aynen ya da düzelterek onaylar; ikisi de saklanır. Onaylayan reddederse
+     satır "reddedildi" kalır, stok hareketi olmaz; yeniden tartım / sayım ya da yeni kabul satırı açılabilir.
+5. **Kesinleşmeden stok hareketi yok.** Sapma onayı ya da sayım doğrulaması tamamlanmadan bekleyen satır için ALG fişi yazılmaz: mal
+   depoda fiziksel olarak dursa da stokta görünmez, ayrılamaz, ustaya verilemez; alış siparişindeki yolda bağı açık kalır. Satır
+   "Kabul bekliyor · tartım sapması" listesinde (izinli kişiye bildirimle) görünür.
+6. Stok fişi (ALG) yalnız **kesin kabul miktarıyla** yazılır. Tartım, ambalaj ve fark bilgisi stok bakiyesine girmez.
+7. **Sapmalı kabul işareti kalıcıdır.** Onayla kesinleşen satır onaydan sonra da "sapmalı · onaylı" işaretini taşır; kabul listesinde
+   süzülebilir. Sayımla doğrulanan satır "tartım sapması · sayımla doğrulandı" olarak görünür.
+
+Sapma sınırı tanımlı değilse "aşıldı" durumu oluşmaz, bu kapı da çalışmaz; ekranda "sapma sınırı tanımsız" yazar (kart alanları tablosu).
 
 **Belgede saklananlar (kabul satırı + `stk_tartim`):**
 - Miktar kaynağı: sayım / ambalaj hesabı / tartım.
+- Beklenen miktar; önerilen kabul miktarı; **kesin kabul miktarı**; sapma (miktar ve yüzde) ve sınır aşıldı mı.
+- Sayımla doğrulandıysa: sayılan miktar, sayan kullanıcı kimliği, zaman.
+- Onayla kesinleştiyse: onaylayan kullanıcı kimliği, zaman, gerekçe; reddedildiyse reddeden, zaman, gerekçe.
+- Kalıcı işaret: sapmalı · onaylı / sayımla doğrulandı / yeniden tartıldı.
 - Ambalaj kimliği ve adedi, iç miktar (ya da dağılım kopyası), birim net ağırlık (hangi kaynaktan: varyant / ürün), dara, sapma sınırı
   — hepsi o anki değerlerin KOPYASI.
 - Her tartım: brüt, toplam dara, tahmini miktar (yuvarlanmamış), fark, sınır aşıldı mı, tartan kullanıcı kimliği, zaman; hangi tartımın
@@ -341,8 +359,14 @@ birim adı olarak var, katsayısız (3.5 öncesi durum, bölüm 1). Bu bölüm t
 | Tahmini miktar | (54,3 − 5) ÷ 0,200 = **246,5 çift** (yuvarlanmaz) |
 | Fark | −3,5 çift · net ağırlıkta −0,7 kg = −%1,4 → **sınır aşıldı**, yeniden tartım / sayım uyarısı |
 
-Kullanıcı sayar, 247 çift bulur → kabul miktarı 247, kaynak *sayım*; tartım kaydı belgede kalır. Stok +247; alış siparişinde 3 çift
-açık kalır (3.7, yolda bağı bugünkü kurallarla).
+Sınır aşıldığı için normal kullanıcı bu haliyle kesinleştiremez. Üç olası sonuç:
+- **Sayım:** kullanıcı sayar, "sayılan miktar" alanına 247 girer → kesin kabul 247, "tartım sapması · sayımla doğrulandı". Stok +247;
+  alış siparişinde 3 çift açık kalır (3.7, yolda bağı bugünkü kurallarla).
+- **Yeniden tartım:** 54,6 kg → (54,6 − 5) ÷ 0,2 = 248 çift, −%0,8 → sınır içinde; normal kullanıcı kesinleştirir. Kabul miktarını yine
+  kullanıcı girer; 54,3'lük ilk tartım belgede görünür.
+- **Sapma onayı:** yeniden tartım yine aşıyor; yetkili "bu partide malzeme daha hafif, iki koli açılıp tam sayıldı" gerekçesiyle 250'yi
+  onaylar → stok +250, satır kalıcı olarak "sapmalı · onaylı". Ağırlık farkı her zaman eksik miktar demek değildir; gerekçe bunu kayda geçirir.
+- Bu üç yoldan biri tamamlanana kadar satır için stok hareketi YOKTUR.
 
 **Örnek 2 — top astar (ürüne özgü):** 1 top = 50 m; 1 m = 200 g (50 m net 10 kg); göbek + ambalaj darası örneğin 0,6 kg (varsayımsal
 değer; gerçek değer ürün kartına girilir). Brüt 10 kg tartılırsa tahmini = (10 − 0,6) ÷ 0,200 = **47 m**, beklenen 50 m → −3 m (−%6).
@@ -399,6 +423,8 @@ listelenecekler, tahminle yazılmadı.
   - Yaşlandırma, nakit akışı ve ekstre kesin bakiyeyi kullanır.
 - **Stok onayı beklemez.** Mal kabulü stok hareketini hemen ve kesin olarak oluşturur (depo +, yolda → tahsis dönüşümü). Mali onay yalnız
   cariyi bekletir. Hakediş taslağı da stokla ilgili değildir.
+  - Tek istisna mali değil, fizikseldir: tartım sapma sınırını aşan kabul satırı, miktarı sayımla doğrulanana ya da sapma onaylanana
+    kadar stoğa girmez (S9, 3.5b). Bu muhasebe onayı değildir; aynı belgenin sapmasız satırları beklemez.
 - Onay gerekmeyen türde: stok fişi ve mali fiş aynı sunucu işleminde kesinleşir. Biri yazılamazsa ikisi de yazılmaz.
 - Onay gereken türde: aynı sunucu işleminde stok fişi kesinleşir ve mali taraf **bekleyen talep** olarak yazılır (`mal_fis.durum = 'bekliyor'`;
   `car_hareket` YOK). Muhasebe onaylayınca talep kesin mali fişe döner ve cari satırları o işlemde yazılır. Reddedilirse talep "reddedildi"
@@ -1057,6 +1083,10 @@ A6b ayrıldı). Canlı sonuç bilinmiyor.
   karşılaştırması; sessiz yuvarlama ve stok değişikliği yok, stok doğrulanan kabul miktarıyla; miktar kaynağı (sayım / ambalaj /
   tartım) belgede; ilişki ürüne özgü; değerler belgeye kopyalanır, geçmiş yeniden hesaplanmaz; karışık kolide bedenler ayrıca; tartım
   adet garantisi değil, sınır aşımında yeniden tartım / sayım uyarısı (3.5b).
+- **S9:** tartım sapma sınırı aşılırsa normal kullanıcı kesinleştiremez; yeniden tartım ya da gerçekten sayılan miktarın ayrı
+  girilmesi (kaynağı "sayım" yapmak yetmez); sapma sürerse "tartım sapmasını onaylama" izni olan kişi gerekçeyle kesinleştirir, kendi
+  kabulünü de onaylayabilir; belgede beklenen, tartılan ağırlık, dara, tahmini, kesin kabul, sapma, onaylayan / zaman; işaret onaydan
+  sonra da kalır; onay ya da sayım doğrulaması olmadan stok hareketi yok (3.5b).
 - **Fiyat / fatura durumu (S3 düzeltmesi):** fiyat = bekliyor / biliniyor (faturalanmamış miktar için); fatura = bekliyor / kısmi /
   tamamlandı; ayrım satır miktarlarıyla (3.7).
 - **C:** kaynak izi ile maliyet yöntemi ayrı; yöntem = son 3 ay ortalaması, hesap anında (3.8).
@@ -1106,6 +1136,10 @@ A6b ayrıldı). Canlı sonuç bilinmiyor.
 | Tahmini → kabul | Sistem tahmini değeri kabul miktarına yazmaz; kullanıcı girer, hassasiyet denetimi 3.5'teki gibi. | Kullanıcının "sessiz yuvarlama yok, doğrulanan miktar" şartı. |
 | Yeniden tartım | Her tartım ayrı satır, silinmez; kabulde hangisinin kullanıldığı işaretlenir. | Uyarının neden verildiği ve nasıl kapandığı sonradan görülebilsin. |
 | Tek beden koli | `urun_koli.tur = tek beden` (iç miktar, beden satırda). | Talepteki "10 koli · ND06 · Kırmızı · 37" örneği; her beden için ayrı koli tanımı açtırmamak. |
+| Sapmalı satır ve belgenin geri kalanı | Bekleyen yalnız sapmalı satırdır; aynı kabul belgesinin diğer satırları hemen kesinleşir. Bekleyen satır kesinleşince ayrı bir ALG fişiyle aynı kabul belgesine bağlanır. | Bir kolinin sapması bütün aracı bekletmesin; stok satır bazında doğru kalır. |
+| Sapma onayı izni | Ayrı izin "tartım sapmasını onaylama"; başlangıçta yalnız Yönetici şablonunda, sonra kullanıcıya tek tek verilir. Üretim / depo yetkisi tek başına vermez. | Kullanıcının "depo sorumlusu yetkisi" kararı; şablonlarda bugün depo sorumlusu rolü yok (015 `ROL_SABLONLARI`). |
+| Hangi tartım geçerli | Kesinleştirmede son tartım esas; öncekiler silinmez, belgede görünür. Sunucu sapmayı belgedeki kopyalardan kendisi hesaplar; istemcinin "sınır içinde" bildirimine güvenmez. | Tekrar tekrar tartarak sınırı geçmek iz bırakır; kapı ekran gizlemesine dayanmaz. |
+| Onayda miktar düzeltme | Onaylayan önerilen kabul miktarını düzeltebilir; önerilen ve kesin ayrı saklanır. | Yetkili sayıp doğru değeri biliyorsa ikinci bir tur gerekmez; iz kaybolmaz. |
 | Koli birimi ↔ fiziksel koli kaydı (092) | Ayrı kavramlar; ilk sürümde birbirine bağlanmaz. | Birim bir sayma yoludur, fiziksel koli ise paketlenmiş maldır; bağlamak kapsamı büyütür, kimse istemedi. |
 | Depo bazında yetki | İlk sürümde yok (yetki fiş türü bazında). | İş değişmedikçe karmaşıklık. Gerekirse eklenebilir. |
 
@@ -1115,5 +1149,4 @@ A6b ayrıldı). Canlı sonuç bilinmiyor.
 |---|---|---|---|
 | S7 | Fason dışındaki parça başı personel (bölüme bağlı olmayan) de dönem hakedişine geçsin mi, yoksa bugünkü gibi teslimde cariye mi? | (a) bugünkü gibi, (b) fasonla aynı hakediş | (b): tek kural, aynı çift hesap koruması; ama iş akışınızı değiştirir. |
 | S8 | Hakediş kesintileri sabit bir neden listesinden mi seçilsin? | (a) Tanımlar'da liste + açıklama, (b) serbest metin | (a): raporlanabilir. Yalnız kesinti kültürünüze göre. |
-| S9 | Tartım sapma sınırını aşan kabul kaydedilebilsin mi? | (a) Uyarıdan sonra kaydedilir; belge ve listede "sapma aşıldı" işaretli kalır, (b) yeniden tartım sınır içinde çıkana ya da kaynak *sayım* seçilene kadar kaydedilmez, (c) yalnız ayrı bir izinle (ör. depo sorumlusu) kaydedilir | (b): tartım sınırı aşıyorsa doğru miktar ancak sayımla bilinir; (a) uyarıyı kolayca geçilir kılar. Yoğun kabul günlerinde (c) daha esnek. |
 | S6 | Geçiş: deneme kayıtları arşive alınıp dört depoda fiziksel sayımla açılış yapılsın mı? | (a) evet, (b) önce 217 sonucuna bakalım | (b), sonra (a). 217 canlıda henüz çalışmadı. |
