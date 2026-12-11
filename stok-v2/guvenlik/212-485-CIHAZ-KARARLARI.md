@@ -104,3 +104,7 @@ rez_sunucu_fis YOK, iz 0, rezervasyon 0 — beklenen; bu teslim 210'un sunucu he
 3 ek malzeme çıkışı (Deri Baskı 4, Napa 6, Süet 1 Desi), 1 artan iadesi (Astar Dana 4 Desi). GÖZLEM (kod, düzeltilmedi): teslim iletisinin
 malzeme özeti (079 `hareketOzet`) yalnız reçete / elle verilen tüketimini listeler; ek malzeme satırları iletide görünmez (kayıtta var).
 Sıradaki deneme: rezervasyonlu üretim 10004 — 215 önce → teslim → 214 (yeni fiş) → 215 sonra.
+**215 (üretim 10004, teslimden önce) sonucu (kullanıcı):** 1 üretim eşleşti; rezervasyon bağı BOŞ, rezervasyon 0 → 10004 de 210'u sınamaz.
+Ekrandaki "Rezerve" etiketi (310 üretim kartı, atama satırı) atama düzeyindedir — "bu atama için gereken hammadde ve işçilik rezerve edildi";
+satış siparişi stok rezervasyonu (uretim.rezervasyon_siparis_id) DEĞİL. 210'u sınayan teslim, satış siparişinden planlanmış (rezervasyonlu) bir
+üretimde olur.
