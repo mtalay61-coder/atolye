@@ -1,4 +1,4 @@
-# 220 — Fiş esaslı stok–üretim malzeme modeli (TASARIM TASLAĞI, 9. sürüm, 11 Aralık 2026)
+# 220 — Fiş esaslı stok–üretim malzeme modeli (TASARIM TASLAĞI, 10. sürüm, 11 Aralık 2026)
 
 Durum: **yalnız inceleme ve tasarım.** Kod, SQL kurulumu, veri silme, main'e birleştirme, yayın ve canlı işlem YOK. Kararlar bölüm 10'da;
 kullanıcıyla kesinleşmeden uygulamaya başlanmaz. Kullanıcı ilkesi: "Önceliğimiz eski davranışı korumak değil, doğru ve anlaşılır bir yapı
@@ -148,6 +148,10 @@ tahsise **dönüşür** (ikisi birlikte açık kalmaz).
   `ondalik` (ana birimde izinli ondalık), `adim` (bölünebilirlik; ör. 0.5 çift). Ayrıntı 3.5.
 - `urun_koli` (YENİ, ürün kartı; bedenli ürün için) — kimlik, `urun_id`, ad, aktif; `urun_koli_dagilim` — `koli_id`, `beden_id`, `adet`.
   Toplam dağılımdan türetilir. Belge satırı kullanılan `koli_id`'yi ve dağılımın KOPYASINI (alt satırlar) saklar. Ayrıntı 3.5a.
+  `urun_koli.tur` = *tek beden* (iç miktar; beden satırda seçilir) ya da *karışık* (sabit dağılım) — 3.5b.
+- Tartım bilgileri (YENİ, 3.5b): ürüne `net_agirlik_g` (ana birim başına, varsayılan) ve `tartim_sapma_yuzde`; varyant kimliğine bağlı aynı
+  iki alanın varyanta özgü değeri (boşsa ürününki). `urun_birim` / `urun_koli` satırına `dara_g` (bir ambalajın boş ağırlığı: koli,
+  göbek + ambalaj). `stk_tartim` — kabul satırının tartım kayıtları (her tartım ayrı satır; değerler ve kullanılan katsayıların kopyası).
 - `uretim_adim` (YENİ) — üretimin proses adımları kimlikle (sıra, proses tanım kimliği, ara proses tanım kimliği). `uretim_atamalari.adim_id`.
 - `uretim_ihtiyac` (YENİ) — sabit ihtiyaç satırı: `uretim_id`, `adim_id`, `kalem_id`, `varyant_id`, `birim`, `miktar`, `recete_satir_id`.
 - `stk_fis` (var) — yeni tür kodları (3.3); `islem_grubu` (bir kullanıcı işleminin bütün fişleri, = istek kimliği), `uretim_id`, `adim_id`,
@@ -267,6 +271,92 @@ Satış: 2 koli "Koli A", renk Siyah, koli fiyatı 1.800.
 - Sonra ürün kartında "Koli A"nın 40'ı 4 yapılırsa bu satış değişmez; iadede 1 koli girilirse kayıtlı dağılım kullanılır
   (38 → 2, 39 → 3, 40 → 3, 41 → 2, 42 → 2).
 - Müşteri yalnız 2 çift 40 iade ederse: ana birimde, 40 için sınır 6 − 0 = 6; kabul.
+
+### 3.5b Stok kartında ağırlık ve mal kabulünde tartım (kullanıcı talebi T)
+
+**Kullanıcı talebi (özet):**
+- Ürün / varyant kartında tanımlanabilsin: ana stok birimi; ambalaj türü ve iç miktarı (1 koli = 25 çift); birim net ağırlık
+  (ND06 · Kırmızı · 37 → 1 çift = 200 g); boş ambalaj ağırlığı / dara (1 koli = 500 g); tartım için kabul edilen sapma sınırı.
+- Mal kabulünde sistem beklenen miktarı, net ağırlığı, toplam darayı ve beklenen brüt ağırlığı hesaplasın. Gerçek tartım girilince
+  tahmini miktar = (brüt − toplam dara) ÷ birim net ağırlık.
+- Fark açıkça gösterilsin; sistem sessizce yuvarlamasın, stok miktarını kendiliğinden değiştirmesin. Stok, kullanıcının doğruladığı
+  kabul miktarıyla yazılsın. Miktarın sayımla mı, ambalaj hesabıyla mı, tartımdan mı belirlendiği belgede saklansın.
+- Top astar: ilişki ürüne özgü (50 m net 10 kg → 1 m = 200 g); brüt tartımdan önce göbek + ambalaj darası düşülür. Bütün astarlara
+  uygulanmaz.
+- Ağırlık değerleri değişince eski belgeler yeniden hesaplanmaz; kullanılan katsayı ve dara belgede saklanır.
+- Karışık bedenli kolide tek ağırlıkla beden dağılımı bulunamaz; bedenler ayrıca belirtilir.
+- Tartım güçlü bir kontroldür, kesin adet garantisi değildir. Tanımlı sapmayı aşan kabulde yeniden tartım ya da sayım için uyarı.
+
+**Bugün (koddan).** Ürün ya da varyant kartında ağırlık, dara veya tartım alanı YOK; mal kabulünde de tartım yok. Ambalaj yalnız
+birim adı olarak var, katsayısız (3.5 öncesi durum, bölüm 1). Bu bölüm tamamen yeni.
+
+**Temel ayrım — ağırlık bir *özellik*, stok birimi değil.**
+- Tartım bilgisi stok miktarını hiçbir zaman kendisi belirlemez; yalnız beklenen / tahmini miktarı hesaplar ve karşılaştırır.
+- Ürün gerçekten kiloyla alınıp stokta kiloyla izleniyorsa bu bir birim dönüşümüdür (3.5, `urun_birim`: ör. 1 kg = 5 m) ve stoğu
+  değiştirir. Tartım özelliği bundan ayrıdır; ikisi aynı üründe birlikte olabilir ve birbirini değiştirmez.
+- Ağırlık bilgisi mali değildir; depo personeli görür (3.9 kapsamında değil).
+
+**Kart alanları:**
+
+| Alan | Nerede | Kural |
+|---|---|---|
+| Ana stok birimi | Ürün | 3.5 (çift, adet, metre …). |
+| Ambalaj ve iç miktar | Bedensiz: `urun_birim` (1 top = 50 m). Bedenli: `urun_koli` (3.5a) | Bedenli üründe iki tür koli: **tek beden** (iç miktar 25; beden kabul / satış satırında seçilir — "10 koli · ND06 · Kırmızı · 37") ve **karışık** (sabit beden dağılımı, 3.5a). |
+| Birim net ağırlık | Ürün (varsayılan) + varyant (varsa üstüne yazar) | Ana birim başına gram. Çözüm sırası: varyant → ürün → yok. Yoksa tartım hesabı yapılamaz; kabul sayım ya da ambalaj hesabıyla yapılır. Ürüne özgüdür: bir astarın 200 g/m'si başka astara uygulanmaz. |
+| Dara | Ambalaj satırında (`urun_birim` / `urun_koli`) | Bir boş ambalajın ağırlığı: koli 500 g; top için göbek + ambalaj. Ana birimde tartılan (ambalajsız) mal için dara 0. |
+| Sapma sınırı | Ürün (varsayılan) + varyant | Net ağırlığa göre yüzde (ör. %1). Tanımsızsa tartım yine yapılır, fark gösterilir, ama "sınır aşıldı" uyarısı üretilemez — bu durum ekranda ayrıca yazılır. |
+
+**Mal kabulünde akış (siparişli ve siparişsiz kabulde aynı; 3.7):**
+1. Kullanıcı ambalaj ve adet seçer: "10 koli · ND06 · Kırmızı · 37". Sistem ekranda ve sunucuda hesaplar: beklenen miktar, beklenen net
+   ağırlık, toplam dara, beklenen brüt.
+2. Kullanıcı gerçek brüt tartımı girer (kg). Sistem tahmini miktarı, farkı (miktar ve yüzde) ve sınır durumunu gösterir.
+   **Tahmini miktar yuvarlanmaz** (ör. 246,5 çift olarak görünür).
+3. Kullanıcı **kabul miktarını** doğrular ya da girer ve miktarın kaynağını seçer:
+   - *Ambalaj hesabı* — kabul = beklenen (10 × 25 = 250);
+   - *Tartım* — kabul miktarını tartım sonucuna göre kullanıcı girer (ör. 247). Sistem tahmini değeri kendiliğinden kabul miktarına
+     yazmaz, ana birimin hassasiyetine (3.5) oturmayan değer kabul edilmez;
+   - *Sayım* — tek tek sayılan miktar.
+4. Sapma sınırı aşılırsa: "Yeniden tartın ya da sayın" uyarısı. Yeniden tartım yeni bir tartım satırı açar; öncekiler silinmez.
+   Aşımla kayıt davranışı → S9 (10.3).
+5. Stok fişi (ALG) yalnız **kabul miktarıyla** yazılır. Tartım, ambalaj ve fark bilgisi stok bakiyesine girmez.
+
+**Belgede saklananlar (kabul satırı + `stk_tartim`):**
+- Miktar kaynağı: sayım / ambalaj hesabı / tartım.
+- Ambalaj kimliği ve adedi, iç miktar (ya da dağılım kopyası), birim net ağırlık (hangi kaynaktan: varyant / ürün), dara, sapma sınırı
+  — hepsi o anki değerlerin KOPYASI.
+- Her tartım: brüt, toplam dara, tahmini miktar (yuvarlanmamış), fark, sınır aşıldı mı, tartan kullanıcı kimliği, zaman; hangi tartımın
+  kabul kararında kullanıldığı.
+- Sunucu beklenen ve tahmini değerleri belgedeki kopyalardan kendisi hesaplar, istemcinin gönderdiğiyle karşılaştırır (farklıysa ret:
+  bayat kart). Karttaki değer sonradan değişirse eski belge yeniden hesaplanmaz.
+
+**Örnek 1 — tek beden koli** (ND06 · Kırmızı · 37; 1 koli = 25 çift; 200 g / çift; koli darası 500 g; sapma sınırı %1):
+
+| Hesap | Sonuç |
+|---|---|
+| Beklenen miktar | 10 × 25 = 250 çift |
+| Malzemenin net ağırlığı | 250 × 0,200 = 50 kg |
+| 10 kolinin toplam darası | 10 × 0,500 = 5 kg |
+| Beklenen brüt | 55 kg |
+| Tartım (brüt) | 54,3 kg |
+| Tahmini miktar | (54,3 − 5) ÷ 0,200 = **246,5 çift** (yuvarlanmaz) |
+| Fark | −3,5 çift · net ağırlıkta −0,7 kg = −%1,4 → **sınır aşıldı**, yeniden tartım / sayım uyarısı |
+
+Kullanıcı sayar, 247 çift bulur → kabul miktarı 247, kaynak *sayım*; tartım kaydı belgede kalır. Stok +247; alış siparişinde 3 çift
+açık kalır (3.7, yolda bağı bugünkü kurallarla).
+
+**Örnek 2 — top astar (ürüne özgü):** 1 top = 50 m; 1 m = 200 g (50 m net 10 kg); göbek + ambalaj darası örneğin 0,6 kg (varsayımsal
+değer; gerçek değer ürün kartına girilir). Brüt 10 kg tartılırsa tahmini = (10 − 0,6) ÷ 0,200 = **47 m**, beklenen 50 m → −3 m (−%6).
+Yani "brüt 10 kg = 50 m" denmez; dara düşülmeden hesap yapılmaz. Başka bir astarın 1 m'si farklı ağırlıktaysa o ürünün kendi değeri
+kullanılır.
+
+**Örnek 3 — karışık bedenli koli** ("Koli A", 3.5a; bedenlere göre net ağırlık 38: 190 g, 39: 195 g, 40: 200 g, 41: 205 g, 42: 210 g;
+dara 500 g):
+- Bir kolinin beklenen neti = 2×190 + 3×195 + 3×200 + 2×205 + 2×210 = 2.395 g; beklenen brüt 2,895 kg.
+- Tartım yalnız **koli toplamını** denetler. Beden dağılımı tek ağırlıktan bulunamaz; dağılım koli tanımından gelir ya da kullanıcı
+  beden beden girer (3.5a). Tahmini miktar ağırlıklı ortalamayla (2.395 / 12 ≈ 199,6 g) yalnız bilgi olarak gösterilir; bedene dağıtılmaz.
+
+**Bilerek kapsam dışı (ilk sürüm):** terazi / kantar cihazından otomatik okuma (değer elle girilir; dışarıya veri gönderen entegrasyon
+yok), satış / sevkte tartım, bir tartımda birden çok farklı ürün (karışık palet).
 
 ### 3.6 Stok fişi – mali fiş ayrımı (karar M)
 
@@ -963,6 +1053,10 @@ A6b ayrıldı). Canlı sonuç bilinmiyor.
 - **S5:** satışta farklı birim; ana birim varsayılan, yalnız ürüne tanımlı dönüşümler; miktar ve birim fiyat seçilen birimle, stok ana
   birimde düşer; belgede girilen miktar / birim / katsayı / ana miktar; iade ilk satışın kayıtlı katsayısıyla; bedenli üründe koli
   ürüne göre beden dağılımıyla tanımlı, koli adedi ile dağılım uyuşmazsa işlem kaydedilmez (3.5a).
+- **T (tartım):** kartta ambalaj + iç miktar, birim net ağırlık, dara, sapma sınırı; mal kabulünde beklenen / tahmini miktar
+  karşılaştırması; sessiz yuvarlama ve stok değişikliği yok, stok doğrulanan kabul miktarıyla; miktar kaynağı (sayım / ambalaj /
+  tartım) belgede; ilişki ürüne özgü; değerler belgeye kopyalanır, geçmiş yeniden hesaplanmaz; karışık kolide bedenler ayrıca; tartım
+  adet garantisi değil, sınır aşımında yeniden tartım / sayım uyarısı (3.5b).
 - **Fiyat / fatura durumu (S3 düzeltmesi):** fiyat = bekliyor / biliniyor (faturalanmamış miktar için); fatura = bekliyor / kısmi /
   tamamlandı; ayrım satır miktarlarıyla (3.7).
 - **C:** kaynak izi ile maliyet yöntemi ayrı; yöntem = son 3 ay ortalaması, hesap anında (3.8).
@@ -1007,6 +1101,11 @@ A6b ayrıldı). Canlı sonuç bilinmiyor.
 | Muhasebe reddi | Talep "reddedildi" kalır, stok fişi geçerli; stok ekranında "mali kaydı reddedildi". Fiziksel fark varsa ileri fiş. | M2: fiziksel stok onaya bağlı değil. |
 | Ambalaj malzemesi | Ürün kartında "stok izlenir" işaretli her malzeme bu modelle izlenir; ayrı kural yok. | Örnekte kutu da öyle. |
 | Koli dağılımının kaynağı | Satırdaki dağılım ürünün koli tanımından gelir; satış ekranında elle değiştirilemez. Farklı dağılım gerekiyorsa ürüne ikinci koli tanımı eklenir ya da satır beden beden (ana birimde) girilir. | Sunucu dağılımı tanımdan kendisi hesaplayıp karşılaştırabilsin; elle değişen "koli" hem uyuşma denetimini hem iade sınırını belirsizleştirirdi. |
+| Net ağırlık düzeyi | Ürün varsayılan + varyant üstüne yazar. | Varyant sayısı yüzlerce; bedene göre fark olan üründe yalnız farklı varyantlar girilir. |
+| Sapma sınırı birimi | Net ağırlığın yüzdesi. | Üretim kaynaklı ağırlık farkı miktarla orantılı; 10 koli ile 100 koliye aynı yüzde uygulanabilir. |
+| Tahmini → kabul | Sistem tahmini değeri kabul miktarına yazmaz; kullanıcı girer, hassasiyet denetimi 3.5'teki gibi. | Kullanıcının "sessiz yuvarlama yok, doğrulanan miktar" şartı. |
+| Yeniden tartım | Her tartım ayrı satır, silinmez; kabulde hangisinin kullanıldığı işaretlenir. | Uyarının neden verildiği ve nasıl kapandığı sonradan görülebilsin. |
+| Tek beden koli | `urun_koli.tur = tek beden` (iç miktar, beden satırda). | Talepteki "10 koli · ND06 · Kırmızı · 37" örneği; her beden için ayrı koli tanımı açtırmamak. |
 | Koli birimi ↔ fiziksel koli kaydı (092) | Ayrı kavramlar; ilk sürümde birbirine bağlanmaz. | Birim bir sayma yoludur, fiziksel koli ise paketlenmiş maldır; bağlamak kapsamı büyütür, kimse istemedi. |
 | Depo bazında yetki | İlk sürümde yok (yetki fiş türü bazında). | İş değişmedikçe karmaşıklık. Gerekirse eklenebilir. |
 
@@ -1016,4 +1115,5 @@ A6b ayrıldı). Canlı sonuç bilinmiyor.
 |---|---|---|---|
 | S7 | Fason dışındaki parça başı personel (bölüme bağlı olmayan) de dönem hakedişine geçsin mi, yoksa bugünkü gibi teslimde cariye mi? | (a) bugünkü gibi, (b) fasonla aynı hakediş | (b): tek kural, aynı çift hesap koruması; ama iş akışınızı değiştirir. |
 | S8 | Hakediş kesintileri sabit bir neden listesinden mi seçilsin? | (a) Tanımlar'da liste + açıklama, (b) serbest metin | (a): raporlanabilir. Yalnız kesinti kültürünüze göre. |
+| S9 | Tartım sapma sınırını aşan kabul kaydedilebilsin mi? | (a) Uyarıdan sonra kaydedilir; belge ve listede "sapma aşıldı" işaretli kalır, (b) yeniden tartım sınır içinde çıkana ya da kaynak *sayım* seçilene kadar kaydedilmez, (c) yalnız ayrı bir izinle (ör. depo sorumlusu) kaydedilir | (b): tartım sınırı aşıyorsa doğru miktar ancak sayımla bilinir; (a) uyarıyı kolayca geçilir kılar. Yoğun kabul günlerinde (c) daha esnek. |
 | S6 | Geçiş: deneme kayıtları arşive alınıp dört depoda fiziksel sayımla açılış yapılsın mı? | (a) evet, (b) önce 217 sonucuna bakalım | (b), sonra (a). 217 canlıda henüz çalışmadı. |
