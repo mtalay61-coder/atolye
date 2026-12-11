@@ -1,0 +1,119 @@
+{
+ "stok": {
+  "istek": "eski-istek-«N»",
+  "fis": {
+   "defter": "Genel",
+   "tarih": "2026-12-11T10:00:00.000Z",
+   "tur": "Giriş",
+   "onek": "MNL",
+   "kaynak": "Manuel",
+   "aile": "stok",
+   "kalemler": [
+    {
+     "urunId": "ekr-bot",
+     "urunAd": "ekr",
+     "renk": "Siyah",
+     "beden": "40",
+     "miktar": 7,
+     "hareketId": "eski-h-«N»"
+    }
+   ]
+  },
+  "stok": {
+   "satirlar": [
+    {
+     "id": "eski-h-«N»",
+     "fisId": "«FIS»",
+     "urunId": "ekr-bot",
+     "renkId": null,
+     "renk": "Siyah",
+     "olcuId": null,
+     "olcu": "40",
+     "miktar": 7,
+     "kaynak": "Manuel",
+     "tarih": "2026-12-11",
+     "siparisId": null,
+     "siparisNo": null,
+     "kalemId": null,
+     "cariId": null,
+     "uretimId": null,
+     "rezervasyonSiparisId": null,
+     "fazlaGonderim": false,
+     "aciklama": null,
+     "ek": {
+      "tip": "Giriş"
+     }
+    }
+   ]
+  },
+  "istemci": {
+   "surum": "1.744.485"
+  }
+ },
+ "para": {
+  "istek": "eski-para-«N»",
+  "fis": {
+   "aile": "para",
+   "tarih": "2026-12-11T10:00:00.000Z",
+   "defter": "Genel",
+   "cariId": "inc-musteri",
+   "kasaHesapId": null,
+   "paraBirimi": "TRY",
+   "tutar": 10,
+   "aciklama": "M1 sınaması",
+   "kullanici": "x",
+   "kalemler": [],
+   "tur": "Satış",
+   "onek": "SF",
+   "kaynak": "Cari"
+  },
+  "cari": {
+   "satirlar": [
+    {
+     "id": "hrk-mxjkrasn-p6y2",
+     "cari_id": "inc-musteri",
+     "tarih": "2026-12-11",
+     "zaman": "2026-12-11T10:00:00.000Z",
+     "yon": "Borç",
+     "tutar": 10,
+     "para_birimi": "TRY",
+     "odeme_sekli": null,
+     "vade": null,
+     "defter": "Genel",
+     "fis_no": "«FIS»",
+     "siparis_no": null,
+     "uretim_id": null,
+     "urun_ad": null,
+     "renk": null,
+     "aciklama": "M1 sınaması",
+     "ek": {
+      "kullanici": "x",
+      "beden": null,
+      "miktar": null,
+      "birim": null,
+      "birimFiyat": null,
+      "kalemParaBirimi": null,
+      "hamBirimFiyat": null,
+      "kur": null,
+      "kurHedef": null,
+      "matrah": null,
+      "kdvOrani": null,
+      "kdvTutari": null,
+      "esId": null,
+      "siparisId": null,
+      "kalemId": null,
+      "cariAd": null,
+      "cek": null,
+      "muhasebeBagId": null,
+      "hesapAd": null,
+      "hesapPB": null,
+      "hesapTutar": null
+     }
+    }
+   ]
+  },
+  "istemci": {
+   "surum": "1.744.485"
+  }
+ }
+}

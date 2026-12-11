@@ -1,0 +1,57 @@
+zincir-dort-bolum · istemci 1.744.485 · şablon m2y_den210 · R 18 · teslim kapısı açık değil (TESLIM_KAPISI=1: yalnız fiş defteri yolu)
+
+══ ANA ZİNCİR ══
+  ANA HATA: browserType.launch: Executable doesn't exist at /opt/pw-browsers/chromium_headless_shell-1194/chrome-linux/headless_shell
+
+══ A1 ══
+  ÖLÇÜLEMEDİ: s1 anlık görüntüsü yok (ANA koşulmadı ya da yarıda kaldı)
+
+══ A2 ══
+  ÖLÇÜLEMEDİ: s3 anlık görüntüsü yok (ANA koşulmadı ya da yarıda kaldı)
+
+══ B1 ══
+  ÖLÇÜLEMEDİ: s5 anlık görüntüsü yok (ANA koşulmadı ya da yarıda kaldı)
+
+══ B2 ══
+  ÖLÇÜLEMEDİ: s5 anlık görüntüsü yok (ANA koşulmadı ya da yarıda kaldı)
+
+══ C ══
+  ÖLÇÜLEMEDİ: s5 anlık görüntüsü yok (ANA koşulmadı ya da yarıda kaldı)
+
+══ D ══
+  ÖLÇÜLEMEDİ: s2 anlık görüntüsü yok (ANA koşulmadı ya da yarıda kaldı)
+
+══ E1 ══
+  ÖLÇÜLEMEDİ: s2 anlık görüntüsü yok (ANA koşulmadı ya da yarıda kaldı)
+
+══ E2 ══
+  ÖLÇÜLEMEDİ: s2 anlık görüntüsü yok (ANA koşulmadı ya da yarıda kaldı)
+
+══ F ══
+  ÖLÇÜLEMEDİ: s2 anlık görüntüsü yok (ANA koşulmadı ya da yarıda kaldı)
+
+══ Z1A ══
+  ÖLÇÜLEMEDİ: s4 anlık görüntüsü yok (ANA koşulmadı ya da yarıda kaldı)
+
+══ Z1B ══
+  ÖLÇÜLEMEDİ: s4 anlık görüntüsü yok (ANA koşulmadı ya da yarıda kaldı)
+
+══ Z1C ══
+  ÖLÇÜLEMEDİ: s4 anlık görüntüsü yok (ANA koşulmadı ya da yarıda kaldı)
+
+══ ÖZET ══
+  ANA  │ -                                                    │ HATA browserType.launch: Executable doesn't exist at /opt/pw-browsers/chromium_headless_shell-1194/chrome-linux/headless_shel
+  A1   │ -                                                    │ ölçülemedi: görüntü yok
+  A2   │ -                                                    │ ölçülemedi: görüntü yok
+  B1   │ -                                                    │ ölçülemedi: görüntü yok
+  B2   │ -                                                    │ ölçülemedi: görüntü yok
+  C    │ -                                                    │ ölçülemedi: görüntü yok
+  D    │ -                                                    │ ölçülemedi: görüntü yok
+  E1   │ -                                                    │ ölçülemedi: görüntü yok
+  E2   │ -                                                    │ ölçülemedi: görüntü yok
+  F    │ -                                                    │ ölçülemedi: görüntü yok
+  Z1A  │ -                                                    │ ölçülemedi: görüntü yok
+  Z1B  │ -                                                    │ ölçülemedi: görüntü yok
+  Z1C  │ -                                                    │ ölçülemedi: görüntü yok
+
+SONUÇ: 0 denetim geçti · 0 kaldı · 0 ölçülemedi (geçti sayılmadı)
