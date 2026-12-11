@@ -32,7 +32,10 @@ bek(ad, beklenen_once, beklenen_sonra, guard, aciklama, sira) as (values
   ('rez_tuketim_tamamla','ad15d5995dc48967e625046819b5510f (yerel)', 'değişmez', false, 'fişten sonra rezervasyon yazan yol (çift etki ölçümü bu gövdeyle)', 8),
   ('rez_tuketilen_koru', '1e9655b716b698475c1453e47ca2757b (yerel)', 'değişmez', false, 'REST tuketilen yazmasını yok sayar (178)', 9),
   ('degisiklik_bump',    '7d12cec999c92329d906fd27fdfac031 (yerel)', 'değişmez', false, 'ortak sayaç satırı: yazıcıları sıralar (kayıp güncelleme ölçümü buna dayanır)', 10),
-  ('rez_satirlari',      '91272285d542e20625ac406c4b80d137 (yerel)', 'değişmez', false, '178 yardımcı işlevi', 11)
+  ('rez_satirlari',      '91272285d542e20625ac406c4b80d137 (yerel)', 'değişmez', false, '178 yardımcı işlevi', 11),
+  ('uretim_plan_geri_al','fc6682ef4fc1f152359b50e6a22b1857 (yerel; 174 + 199)', 'değişmez', false, 'K1: rezervasyonu üretimden ÖNCE kilitler — 206 erken kilidiyle dar pencere kalır (INCELEME-PAKETI §4b)', 12),
+  ('uretim_sil',         'f4944ad29c228907ce9f4add44d07fea (yerel; 199)', 'değişmez', false, 'kalem → fiş → üretim; teslim–silme yarışı bu gövdeyle ölçüldü', 13),
+  ('rez_sunucu_kilit',   '(yok — 206 ile gelir)', 'a4a93f3cec79f0e0518ba0b30e75b479 (206)', false, '206 erken rezervasyon kilidi (K1); kurulumdan önce satır boş', 14)
 ),
 g as (
   select k.ayrinti ->> 'cihaz' cihaz, k.kullanici_ad, k.zaman, k.ayrinti ->> 'surum' surum, k.ayrinti ->> 'cihazTarifi' tarif
@@ -91,7 +94,8 @@ union all
 select '1 GÖVDE', b.ad || coalesce(' — ' || b.aciklama, ''),
        coalesce('ham ' || f.ham || ' · crsiz ' || f.crsiz, 'İŞLEV YOK'),
        'önce: ' || b.beklenen_once || ' · sonra: ' || b.beklenen_sonra,
-       case when f.ad is null then 'DUR'
+       case when f.ad is null and b.beklenen_once like '(yok%' then 'TAMAM (206 öncesi)'
+            when f.ad is null then 'DUR'
             when position(f.ham in b.beklenen_once) > 0 or position(f.ham in b.beklenen_sonra) > 0 then 'TAMAM'
             when position(f.crsiz in b.beklenen_once) > 0 or position(f.crsiz in b.beklenen_sonra) > 0 then case when b.guard then 'DUR (yalnız CR farkı)' else 'TAMAM (CR farkı)' end
             else 'DUR' end,
@@ -103,7 +107,9 @@ select '2 206 NESNESİ', x.ad, case when x.var then 'VAR' else 'yok' end, 'kurul
   from (values ('tablo rez_sunucu_fis', to_regclass('public.rez_sunucu_fis') is not null, 1),
                ('işlev rez_sunucu_hesap', to_regprocedure('public.rez_sunucu_hesap(text[],text)') is not null, 2),
                ('işlev rez_sunucu_tetik', to_regprocedure('public.rez_sunucu_tetik()') is not null, 3),
-               ('tetikleyici rez_sunucu_hesap (stk_fis)', exists (select 1 from pg_trigger t where t.tgname = 'rez_sunucu_hesap' and t.tgrelid = 'public.stk_fis'::regclass), 4)) x(ad, var, s)
+               ('tetikleyici rez_sunucu_hesap (stk_fis)', exists (select 1 from pg_trigger t where t.tgname = 'rez_sunucu_hesap' and t.tgrelid = 'public.stk_fis'::regclass), 4),
+               ('işlev rez_sunucu_kilit', to_regprocedure('public.rez_sunucu_kilit()') is not null, 5),
+               ('tetikleyici rez_sunucu_kilit (stk_fis)', exists (select 1 from pg_trigger t where t.tgname = 'rez_sunucu_kilit' and t.tgrelid = 'public.stk_fis'::regclass), 6)) x(ad, var, s)
 -- ── 3 AYAR ──
 union all
 select '3 AYAR', 'min_istemci_surum (206 kurulumu için ≥ ' || a.esik || ')', coalesce(s.min_istemci_surum, '(boş)'), '≥ ' || a.esik,

@@ -50,13 +50,18 @@
 --   sunucu-206-yaris-rpc.js): teslim ↔ önceki teslimin iptali iki sırada da = sıralı sonuç; aynı anda başlatılınca 205'te kilitlenme (40P01)
 --   çıkıyordu (ortak degisiklik sayacı üstünde: iptal rezervasyonu tutup sayacı, teslim sayacı tutup rezervasyonu bekliyordu) — bu dosyayla 0.
 --   Sınır: üretimsiz fiş yolları (satış / alış) bu sıraya girmez; onlar üretim rezervasyonuna dokunmaz.
+--   İSTİSNA (11 Aralık, K1 — çözülmedi, kayıt): uretim_plan_geri_al (174) rezervasyonu üretimden ÖNCE kilitler (rezervasyon → uretim_sil →
+--   üretim). Sade fis_kes'in rezervasyon kilidi bu dosyada commit'ten fiş satırına öne alındı (rez_sunucu_kilit, aşağıda): "teslim açık →
+--   plan geri alma" artık her seferinde KR158 (önceden her seferinde 40P01). Teslimin üretim kilidi ile fiş satırı arasındaki dar pencere
+--   KALIR: plan geri alma tam o arada başlarsa 40P01 — 205'te fis_kes_rez için de aynı (sql/sunucu-206-teslim-silme-yaris.js, G).
 --
 -- KURULUM SIRASI: 205 ile aynı (istemci 1.744.485 yayında, min_istemci_surum ≥ 1.744.485) → bu dosya. İstemci değişikliği GEREKMEZ.
 -- PARMAK İZİ (md5(prosrc)): rez_tuketim_uygula 4b1d80621b5982f4f9a4f5df90013271 (178) / 8f98a96fb8ee0539c263a2472d2efd51 (205) /
 --   071ddb5543752a9026909d05ea24baa9 (bu dosya — yeniden çalıştırma);
 --   fis_kes_rez ef764b01263487d95e6e9bd494b8b2cd (178) / 9d71a7a9f9b7f7f2906f8e13ebc93ed8 (bu dosya); rez_fis_iptal_tetik
 --   f7e2edd55b159602292fe6b91f8b410d (178) / fb39c643d8fc466f41580be551a22f2e (bu dosya); fis_iptal_rez
---   a35d2794c78c1b562b3840baf1ab6ce2 (178) / 5decbaba07943dde802494825e4d7ec7 (bu dosya).
+--   a35d2794c78c1b562b3840baf1ab6ce2 (178) / 5decbaba07943dde802494825e4d7ec7 (bu dosya); rez_sunucu_kilit
+--   a4a93f3cec79f0e0518ba0b30e75b479 (yeni, bu dosya; tetikleyici rez_sunucu_kilit AFTER INSERT stk_fis).
 --   Geri alma: 206-rez-sunucu-hesap-geri-al.sql (→ 205).
 -- Veri DEĞİŞMEZ: geçmiş rezervasyonlar düzeltilmez (kullanıcı kararı: otomatik düzeltme yok). Kurulumdan önce kesilmiş fişler hesaplanmaz.
 -- Supabase SQL Editor kuralı: yalnız düz çift-dolar gövde, iç içe yok, başka yerde dolar işareti yok.
@@ -280,6 +285,34 @@ revoke all on function public.rez_sunucu_tetik() from public, anon, authenticate
 drop trigger if exists rez_sunucu_hesap on public.stk_fis;
 create constraint trigger rez_sunucu_hesap after insert on public.stk_fis
   deferrable initially deferred for each row execute function public.rez_sunucu_tetik();
+
+-- ERKEN KİLİT (11 Aralık, K1): ertelenmiş hesap rezervasyon kilidini COMMIT anında istiyordu. Teslim üretimi `b4_teslim_denetle`'de
+-- tuttuğu hâlde rezervasyonu ancak commit'te isteyince, arada rezervasyonu ÖNCE kilitleyen bir işlem (uretim_plan_geri_al: rezervasyon →
+-- uretim_sil → üretim) girerse iki işlem birbirini bekliyordu (sade fis_kes ↔ plan geri alma: 206'da her seferinde 40P01; 205'te KR010).
+-- Burada kilit, üretim fişi satırı eklenir eklenmez (ertelenmemiş, aynı çağrı içinde) alınır: siparişin BÜTÜN stok rezervasyonları,
+-- kimlik sırasıyla — hesabın sonradan isteyeceği kümenin üst kümesi, aynı sırada (rez_tuketim_uygula, rez_fis_iptal_tetik de kimlik
+-- sırasıyla). Böylece sade fis_kes, fis_kes_rez ile aynı anda kilitler; hesap commit'te yeni kilit istemez. Hiçbir şey yazmaz.
+-- SINIR (kayıt, ölçüldü): uretim_plan_geri_al rezervasyonu üretimden önce kilitlediği için, teslimin üretim kilidi (b4, fis_kes
+-- gövdesinde) ile bu satır arasındaki dar pencere kapanmaz — sınama kopyasında pencere yapay olarak genişletilince 40P01 (sade ve
+-- fis_kes_rez); aynı pencere 205'te fis_kes_rez için de var. Kilitlenmede PostgreSQL işlemlerden birini bütünüyle geri alır (yarım
+-- kayıt yok, ölçüldü). Bu dosyadaki tetikleyicilerle kapatılamaz: b4 tetikleyici değil, fis_kes gövdesinden çağrılır; rezervasyonu
+-- üretimden önce almak da fis_iptal_rez / rez_fis_iptal_tetik'in üretim → rezervasyon sırasını ters çevirirdi. Kökten çözüm
+-- uretim_plan_geri_al'ın sırasıdır (174; bu dosyanın kapsamı değil, ayrı onay).
+create or replace function public.rez_sunucu_kilit() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare
+  v_sid text;
+begin
+  if new.uretim_id is null or coalesce(new.iptal, false) then return null; end if;
+  select nullif(btrim(coalesce(u.rezervasyon_siparis_id::text, '')), '') into v_sid from public.uretim u where u.id::text = new.uretim_id;
+  if v_sid is null then return null; end if;
+  perform 1 from public.stok_rezervasyonlari s where s.siparis_id = v_sid order by s.id for update;
+  return null;
+end $$;
+revoke all on function public.rez_sunucu_kilit() from public, anon, authenticated;
+
+drop trigger if exists rez_sunucu_kilit on public.stk_fis;
+create trigger rez_sunucu_kilit after insert on public.stk_fis for each row execute function public.rez_sunucu_kilit();
 
 create or replace function public.rez_tuketim_uygula(p_fisler text[], p_rez jsonb, p_yon text) returns jsonb
 language plpgsql security definer set search_path = public as $$
@@ -526,4 +559,4 @@ revoke all on function public.rez_fis_iptal_tetik() from public, anon, authentic
 
 commit;
 
--- Kurulumdan sonra (bilgi): select proname, md5(prosrc) from pg_proc where proname in ('rez_tuketim_uygula', 'fis_kes_rez', 'rez_fis_iptal_tetik');
+-- Kurulumdan sonra (bilgi): select proname, md5(prosrc) from pg_proc where proname in ('rez_tuketim_uygula', 'fis_kes_rez', 'rez_fis_iptal_tetik', 'fis_iptal_rez', 'rez_sunucu_kilit');

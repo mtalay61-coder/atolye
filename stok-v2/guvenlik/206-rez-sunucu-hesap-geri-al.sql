@@ -1,7 +1,7 @@
 -- 206 GERİ AL — sunucu hesabı kaldırılır: rez_tuketim_uygula 205 gövdesine (8f98a96fb8ee0539c263a2472d2efd51), fis_kes_rez ve
 -- rez_fis_iptal_tetik 178 gövdelerine (ef764b01263487d95e6e9bd494b8b2cd, f7e2edd55b159602292fe6b91f8b410d), fis_iptal_rez 178 gövdesine
 -- (a35d2794c78c1b562b3840baf1ab6ce2) döner; tetikleyici rez_sunucu_hesap,
--- işlevler rez_sunucu_hesap / rez_sunucu_tetik ve tablo rez_sunucu_fis silinir.
+-- tetikleyici rez_sunucu_kilit, işlevler rez_sunucu_hesap / rez_sunucu_tetik / rez_sunucu_kilit ve tablo rez_sunucu_fis silinir.
 -- YEREL HAZIRLIK — canlıda AYRI ONAY. Yalnız dört gövde de 206'nınkiyse çalışır; değilse hiçbir şey değiştirmeden durur. İstemci değişmez.
 -- Veri değişmez: 206'nın yazdığı izler (fark 0 olanlar dahil) kalır; fiş iptali onları 205'te de aynı biçimde tersine çevirir.
 -- BEDELİ: İC1, İC2, İCİ yeniden AÇILIR — rezervasyon doğruluğu yine istemcinin yüküne kalır; KR161 / KR162 kalkar (stok + alış rezervasyonlu
@@ -24,6 +24,8 @@ begin
 end $$;
 
 drop trigger if exists rez_sunucu_hesap on public.stk_fis;
+drop trigger if exists rez_sunucu_kilit on public.stk_fis;
+drop function if exists public.rez_sunucu_kilit();
 drop function if exists public.rez_sunucu_tetik();
 drop function if exists public.rez_sunucu_hesap(text[], text);
 drop table if exists public.rez_sunucu_fis;
