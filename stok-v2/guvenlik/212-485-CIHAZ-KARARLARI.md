@@ -150,3 +150,20 @@ Claude yeni geliştirme başlatmadan bu gerçek akışın ölçümünü beklesin
 malzeme takibi hâlâ açık; tüm stok yolları kusursuz ilan edilmiş değil."
 - Durum: KURULUM GEÇİŞİ TAMAM. 210 CANLI AKIŞ DOĞRULAMASI BEKLİYOR. YENİ GELİŞTİRME YOK (ölçüme kadar).
 - Açık: sunucuda eksi stok engeli, alış rezervasyonu hesabı, personelde (ustada) kalan malzeme takibi; ayrıca R2b, üretimsiz kilit sırası.
+
+## 210 sunucu hesabı — deneme siparişiyle canlı ölçüm (11 Aralık 2026)
+
+Kullanıcı: SAT-1020 "deneme için açıldı" (cari "Test Müşterisi"); bağlı üretim 10009 (27162 D · 1054 Kahve Süet/Vizon Yılan · 8 çift).
+Sıra: 215 (önce) → Kesim teslimi → 215 (sonra) → 214 (ÜRT-261211002). Sorgular: 215 / 214 dosyalarının yalnız hedef satırı değişmiş kopyaları
+(215-10009 sha256 f3de7679…35f4; 214-ÜRT-261211002 sha256 336bd747…1632). Yalnız SELECT.
+- **215 önce:** bağ dolu (SAT-1020), 28 rezervasyon satırı, hepsi tüketilen 0; KR161 yok (alış rezervasyonu yok); çok anahtarlılar Deri 2 (renk
+  kimlikleri dolu, farklı), Fort-Bombe 2 (renk dolu), Sünger 2 / Fuspet 5 / Taban 5 (ölçü dolu); fiş yok.
+- **215 sonra:** Kesim'in 9 rezervasyonu tüketilen = miktar, kalan 0 (Astar 168, Deri Kahve Süet 128, Deri Vizon Yılan 56, Fort-Bombe 0,1 /
+  0,08, Jut 0,2, Sünger 0,04 / 0,1, Takviye 0,4448); diğer 19 satır 0. Fiş ÜRT-261211002 · sunucu kaydı VAR · iz 9.
+- **214 (ÜRT-261211002):** 9 çıkış / 0 ek malzeme / 3 iade / 0 giriş. İz 9 / 0 geri alınmış; her iz tek rezervasyona ("kes", 0 → miktar).
+  Net tüketim reçeteden fazla: Astar −200 + 30 = 170 (rez 168), Deri Vizon −100 + 40 = 60 (rez 56), Deri Kahve Süet −150 + 20 = 130 (rez 128)
+  → rezervasyon miktarında kesildi (fazla 2 / 4 / 2 rezervasyona yazılmadı). Diğer altı malzeme net = reçete. KR162 durdurmadı; iki renkli Deri,
+  iki çeşit Fort-Bombe, iki ölçü Sünger doğru satırlara düştü.
+- **Sonuç:** 210 sunucu hesabı canlıda (deneme siparişiyle) beklendiği gibi çalıştı: bağlı üretim fişi → sunucu kaydı, satır başı iz, iade
+  düşüldükten sonra net tüketim, rezervasyon miktarında üst sınır. Kullanıcının "ilk gerçek rezervasyonlu teslim" adımının bunun yerine geçip
+  geçmediği KULLANICI KARARI (karar verilmedi; Claude saymadı). Kapsam dışı kalan: iptal / geri alma ile izin geri dönüşü bu ölçümde yok.
