@@ -108,3 +108,19 @@ Sıradaki deneme: rezervasyonlu üretim 10004 — 215 önce → teslim → 214 (
 Ekrandaki "Rezerve" etiketi (310 üretim kartı, atama satırı) atama düzeyindedir — "bu atama için gereken hammadde ve işçilik rezerve edildi";
 satış siparişi stok rezervasyonu (uretim.rezervasyon_siparis_id) DEĞİL. 210'u sınayan teslim, satış siparişinden planlanmış (rezervasyonlu) bir
 üretimde olur.
+
+## 210 canlı akış doğrulaması — BEKLİYOR (11 Aralık, kullanıcı kararı)
+
+Kullanıcı: "Yeni test siparişi açma. 10004 olağan iş kapsamında teslim alınırsa, oluşan fişi 214 ile kontrol edelim. Artan yalnız fiziksel
+olarak geri alınmışsa girilsin. 210'un canlı akış doğrulamasını 'bekliyor' olarak kaydet; ilk gerçek rezervasyonlu teslimde önce/sonra ölçelim."
+- 210 kurulumu doğrulandı (207); sunucu hesabının CANLI AKIŞTA çalıştığı HENÜZ ölçülmedi (10003 / 10004 rezervasyonsuz).
+- İlk gerçek rezervasyonlu teslimde: 215 (önce, o üretimin numarasıyla) → teslim → 214 (yeni fiş) → 215 (sonra). Deneme siparişi AÇILMAZ.
+- 10004 olağan işle teslim alınırsa fişi 214 ile kontrol edilir (H3 / artan; rezervasyon etkisi yok).
+
+## 208 ön hazırlık (11 Aralık)
+
+- Özet düzeltmesi: sohbet özetinde fis_bag_coz "sonra" parmak izi `e2753656…` diye YANLIŞ yazılmıştı. Dosyadaki değer (208 başlık satırı 40,
+  önkoşul satırı 54; 207 satır 45; 209 satır 26): `e275a6565780201360dbeb5e5e449405`. Yerelde den210 kopyasına (canlı 178 + 210 gövdeleri)
+  208 kurulup ölçüldü: fis_bag_coz e275a656…, uretim_sil 28854064…, uretim_plan_geri_al ba347e5f…, fis_iptal 2aa4db57…, fis_iptal_toplu
+  0f7262e7… (= dosya); 210 gövdeleri değişmedi; 209 "208 KURULU — tutarlı"; yeniden çalıştırma geçti; geri alma geçti, 209 "208 kurulu değil — tutarlı".
+- Kurulum ayrı onay; ön kontrol 207 + 209 (209 canlıda ilk kez koşulacak).
