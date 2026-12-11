@@ -38,6 +38,19 @@ Yeni sohbete **`src/` klasörünü ve bu dosyayı** ekle. Denetleyicileri, `birl
    → canlı SQL: ayrı paket, önkoşul salt okur sorgusu, yerel + canlı benzeri kopyada sınama (Veli / Deniz / Ayşe + yönetici),
    geri alma dosyası, ayrı uygulama onayı. Ret iletisindeki modül adı hep "stok" (stk_yetki metni) — aynı işte düzeltilebilir.
    Durum: KAYDEDİLDİ, başlanmadı.
+7. **İLERİDE — CİHAZ ADI + YENİ CİHAZA YÖNETİCİ ONAYI (11 Aralık; kullanıcı: "cihazlara isim verirsek karışmaz", "ilave yeni
+   bilgisayardan giriş için admin izni istensin veya mail doğrulama v.s", sonra "bunları not olarak ekle şuanın işi değil, uygulama
+   biraz daha oturması gerekir").** Neden: 485 geçişinde 211 cihazları yalnız `cihaz-8p` gibi kimlikle (ilk 8 hanenin 6'sı "cihaz-"
+   öneki) ve tarayıcı tarifiyle gösterdi; hangi satırın hangi cihaz olduğu tahminle eşlendi. Öneri (karar verilmedi): (a) cihaz adı —
+   Yönetici cihazı onaylarken ad verir ("Atölye tableti"; kişi adı değil), her günlük kaydına `cihazAdi`, 207 / 211 adı gösterir;
+   (b) yeni cihaz "onay bekliyor" ekranında kalır (veri açılmaz, kayıt girilmez), onaylı Yönetici cihazında "Bekleyen cihazlar"
+   listesinden onay / ret, onaylı cihaz sonradan kapatılabilir; koruma SUNUCUDA (sürüm kapısı gibi tetikleyici / RLS; yalnız ekranda
+   olursa eski sürüm ya da doğrudan istek atlar) → yeni SQL paketi + istemci sürümü. E-posta doğrulama uygun değil: hesapların çoğu
+   `…@atolye.local` (gerçek posta kutusu değil). Sınır: cihaz kimliği tarayıcıdaki rastgele değer — "tanınan cihaz" denetimi,
+   şifreleme düzeyinde kanıt değil; tarayıcı verisi silinirse cihaz yeniden onay ister. Açık sorular: başlangıçta onaylı cihazlar
+   (212 kararları), Yönetici'nin tüm cihazlarını kaybederse kurtarma (SQL Editor'de tek satır onay?), onaysız cihaz hiç okumasın mı
+   yalnız yazmasın mı, demo firma kapsam dışı mı. Sıra: 210 / 208 ve sürüm kapısı bittikten, uygulama oturduktan sonra; önce kod
+   yazmadan tasarım belgesi. Durum: KAYDEDİLDİ, başlanmadı (kullanıcı: şimdi değil).
 
 
 **Codex F3 satış sınırı (2 Kasım 2026):** codex/f3-satis-fazla-teslim, F8 2ddb6a1 üzerine. SQL-only, istemci sürümü değişmedi; canlı/main/deploy/surum.json yok. fis_kes ilk yazmadan önce, mevcut sipariş/kalem kilitleri altındayken fis_satis_teslim_koru çağırır. Alış dışındaki kalem bağlı çıkışların ana+bağlı fiş toplamı, DB miktarı ve büyük olan ham geçerli hareket toplamı/saklı karşılananla denetlenir; KR007 reddi. Miktar aynı yükte büyütülerek, pozitif satırla dengeleyerek veya sahte rol/onayla aşılamaz. İstisna: doğrulanmış yönetici + gerçek boolean onay + dolu gerekçe; gerçek kimlik/zaman/kalem değerleri ana fiş ek.fazlaTeslimOnayi alanına sunucudan yazılır, fazla işareti sunucudan verilir. Bu audit alanı kurallar kapalıyken bile değiştirilemez/silinemez; normal fiş notu serbest. Yeni helper doğrudan RPC'ye kapalı. 20 senaryo, 100 doğal yarış geçti; F0 54 yeşil/6 bilinen kırmızı, F2 70/3 beklenen; yeni temiz kurulum + R1/R1b geçti. Tarihsel fazla hesap testlerinin fixture'ları açık yönetici onaylı kurulur; eski onaysız fazla yük artık reddedilir. Alış davranışı değiştirilmedi, onay UI'si eklenmedi, eski stok yazma kapıları F8 kapsamında açık. Ayrıntı: stok-v2/CODEX-F3-SATIS-SINIRI.md.
