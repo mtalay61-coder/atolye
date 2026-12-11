@@ -1,0 +1,69 @@
+sunucu-206-teslim-silme-yaris · taban zincir_9208 · rez_sunucu_kilit 1 · rez_tuketim_uygula 071ddb55
+
+■ T — teslim ↔ silme (s1: planlandı, rezervasyon 3 m, iş verilmedi)
+NOTICE:  database "yts_3824_1" does not exist, skipping
+  sade fis_kes × uretim_plan_geri_al · teslim önce: ikinci bekledi true · teslim TAMAM · silme RET KR158 KR158: Bu üretimin geçerli teslimi var (fiş ÜRT-261211001 · 2 stok har · üretim 1 · fiş 1 · rez tük 3 / iz 3 / açık kes 1 · sahipsiz 0
+  ✓ sade fis_kes × uretim_plan_geri_al · teslim önce: kilitlenme yok, ikinci bekledi, tek taraf işlendi, yarım kayıt / çift rezervasyon etkisi yok
+NOTICE:  database "yts_3824_3" does not exist, skipping
+  sade fis_kes × uretim_plan_geri_al · silme önce: ikinci bekledi true · teslim RET KR010 KR010: Üretim silinmiş (uretim-mxiirh8r-5483) · silme TAMAM · üretim 0 · fiş 0 · rez yok · sahipsiz 0
+  ✓ sade fis_kes × uretim_plan_geri_al · silme önce: kilitlenme yok, ikinci bekledi, tek taraf işlendi, yarım kayıt / çift rezervasyon etkisi yok
+NOTICE:  database "yts_3824_5" does not exist, skipping
+  sade fis_kes × uretim_sil · teslim önce: ikinci bekledi true · teslim TAMAM · silme RET KR010 KR010: Silme sırasında üretime yeni fiş yazıldı (ÜRT-261211001) · üretim 1 · fiş 1 · rez tük 3 / iz 3 / açık kes 1 · sahipsiz 0
+  ✓ sade fis_kes × uretim_sil · teslim önce: kilitlenme yok, ikinci bekledi, tek taraf işlendi, yarım kayıt / çift rezervasyon etkisi yok
+NOTICE:  database "yts_3824_7" does not exist, skipping
+  sade fis_kes × uretim_sil · silme önce: ikinci bekledi true · teslim RET KR010 KR010: Üretim silinmiş (uretim-mxiirh8r-5483) · silme TAMAM · üretim 0 · fiş 0 · rez tük 0 / iz 0 / açık kes 0 · sahipsiz 0
+  ✓ sade fis_kes × uretim_sil · silme önce: kilitlenme yok, ikinci bekledi, tek taraf işlendi, yarım kayıt / çift rezervasyon etkisi yok
+NOTICE:  database "yts_3824_9" does not exist, skipping
+  fis_kes_rez × uretim_plan_geri_al · teslim önce: ikinci bekledi true · teslim TAMAM · silme RET KR158 KR158: Bu üretimin geçerli teslimi var (fiş ÜRT-261211001 · 2 stok har · üretim 1 · fiş 1 · rez tük 3 / iz 3 / açık kes 1 · sahipsiz 0
+  ✓ fis_kes_rez × uretim_plan_geri_al · teslim önce: kilitlenme yok, ikinci bekledi, tek taraf işlendi, yarım kayıt / çift rezervasyon etkisi yok
+NOTICE:  database "yts_3824_11" does not exist, skipping
+  fis_kes_rez × uretim_plan_geri_al · silme önce: ikinci bekledi true · teslim RET KR010 KR010: Üretim silinmiş (uretim-mxiirh8r-5483) · silme TAMAM · üretim 0 · fiş 0 · rez yok · sahipsiz 0
+  ✓ fis_kes_rez × uretim_plan_geri_al · silme önce: kilitlenme yok, ikinci bekledi, tek taraf işlendi, yarım kayıt / çift rezervasyon etkisi yok
+NOTICE:  database "yts_3824_13" does not exist, skipping
+  fis_kes_rez × uretim_sil · teslim önce: ikinci bekledi true · teslim TAMAM · silme RET KR010 KR010: Silme sırasında üretime yeni fiş yazıldı (ÜRT-261211001) · üretim 1 · fiş 1 · rez tük 3 / iz 3 / açık kes 1 · sahipsiz 0
+  ✓ fis_kes_rez × uretim_sil · teslim önce: kilitlenme yok, ikinci bekledi, tek taraf işlendi, yarım kayıt / çift rezervasyon etkisi yok
+NOTICE:  database "yts_3824_15" does not exist, skipping
+  fis_kes_rez × uretim_sil · silme önce: ikinci bekledi true · teslim RET KR010 KR010: Üretim silinmiş (uretim-mxiirh8r-5483) · silme TAMAM · üretim 0 · fiş 0 · rez tük 0 / iz 0 / açık kes 0 · sahipsiz 0
+  ✓ fis_kes_rez × uretim_sil · silme önce: kilitlenme yok, ikinci bekledi, tek taraf işlendi, yarım kayıt / çift rezervasyon etkisi yok
+
+■ İ — teslim iptali ↔ silme (s3: 4 çift teslimli; açık işler ve adım işaretleri kaldırılmış — silmeyi yalnız geçerli fiş durdurur)
+NOTICE:  database "yts_3824_17" does not exist, skipping
+  fis_iptal_rez × uretim_plan_geri_al · iptal önce: ikinci bekledi true · iptal TAMAM · silme TAMAM · üretim 0 · fiş 0 · rez yok · sahipsiz 0
+  ✓ fis_iptal_rez × uretim_plan_geri_al · iptal önce: kilitlenme yok, beklenen taraf işlendi, yarım kayıt yok
+NOTICE:  database "yts_3824_19" does not exist, skipping
+  fis_iptal_rez × uretim_plan_geri_al · silme önce: ikinci bekledi false · iptal TAMAM · silme RET KR158 KR158: Bu üretimin geçerli teslimi var (fiş ÜRT-261211001 · 2 stok har · üretim 1 · fiş 0 · rez tük 0 / iz 0 / açık kes 0 · sahipsiz 0
+  ✓ fis_iptal_rez × uretim_plan_geri_al · silme önce: kilitlenme yok, beklenen taraf işlendi, yarım kayıt yok
+NOTICE:  database "yts_3824_21" does not exist, skipping
+  fis_iptal_rez × uretim_sil · iptal önce: ikinci bekledi true · iptal TAMAM · silme TAMAM · üretim 0 · fiş 0 · rez tük 0 / iz 0 / açık kes 0 · sahipsiz 0
+  ✓ fis_iptal_rez × uretim_sil · iptal önce: kilitlenme yok, beklenen taraf işlendi, yarım kayıt yok
+NOTICE:  database "yts_3824_23" does not exist, skipping
+  fis_iptal_rez × uretim_sil · silme önce: ikinci bekledi false · iptal TAMAM · silme RET KR158 KR158: Bu üretimin geçerli teslimi var (fiş ÜRT-261211001 · 2 stok har · üretim 1 · fiş 0 · rez tük 0 / iz 0 / açık kes 0 · sahipsiz 0
+  ✓ fis_iptal_rez × uretim_sil · silme önce: kilitlenme yok, beklenen taraf işlendi, yarım kayıt yok
+NOTICE:  database "yts_3824_25" does not exist, skipping
+  fis_iptal_toplu × uretim_plan_geri_al · iptal önce: ikinci bekledi true · iptal TAMAM · silme TAMAM · üretim 0 · fiş 0 · rez yok · sahipsiz 0
+  ✓ fis_iptal_toplu × uretim_plan_geri_al · iptal önce: kilitlenme yok, beklenen taraf işlendi, yarım kayıt yok
+NOTICE:  database "yts_3824_27" does not exist, skipping
+  fis_iptal_toplu × uretim_plan_geri_al · silme önce: ikinci bekledi false · iptal TAMAM · silme RET KR158 KR158: Bu üretimin geçerli teslimi var (fiş ÜRT-261211001 · 2 stok har · üretim 1 · fiş 0 · rez tük 0 / iz 0 / açık kes 0 · sahipsiz 0
+  ✓ fis_iptal_toplu × uretim_plan_geri_al · silme önce: kilitlenme yok, beklenen taraf işlendi, yarım kayıt yok
+NOTICE:  database "yts_3824_29" does not exist, skipping
+  fis_iptal_toplu × uretim_sil · iptal önce: ikinci bekledi true · iptal TAMAM · silme TAMAM · üretim 0 · fiş 0 · rez tük 0 / iz 0 / açık kes 0 · sahipsiz 0
+  ✓ fis_iptal_toplu × uretim_sil · iptal önce: kilitlenme yok, beklenen taraf işlendi, yarım kayıt yok
+NOTICE:  database "yts_3824_31" does not exist, skipping
+  fis_iptal_toplu × uretim_sil · silme önce: ikinci bekledi false · iptal TAMAM · silme RET KR158 KR158: Bu üretimin geçerli teslimi var (fiş ÜRT-261211001 · 2 stok har · üretim 1 · fiş 0 · rez tük 0 / iz 0 / açık kes 0 · sahipsiz 0
+  ✓ fis_iptal_toplu × uretim_sil · silme önce: kilitlenme yok, beklenen taraf işlendi, yarım kayıt yok
+
+■ G — pencere sondası: teslimin üretim kilidi ile fiş satırı arasındaki pencere 1,5 sn'ye genişletildi (yalnız sınama kopyası)
+NOTICE:  database "yts_3824_33" does not exist, skipping
+  [zincir_9208] sade fis_kes × uretim_plan_geri_al: teslim TAMAM · silme RET KR158 KR158: Bu üretimin geçerli teslimi var (fiş ÜRT-261211001 · 2 stok har · üretim 1 · fiş 1 · rez tük 3 / iz 3 / açık kes 1 · sahipsiz 0
+  ✓ [zincir_9208] sade fis_kes × uretim_plan_geri_al: pencere içinde başlayan silme — kilitlenme yok, tutarlı
+NOTICE:  database "yts_3824_35" does not exist, skipping
+  [zincir_9208] sade fis_kes × uretim_sil: teslim TAMAM · silme RET KR010 KR010: Silme sırasında üretime yeni fiş yazıldı (ÜRT-261211001) · üretim 1 · fiş 1 · rez tük 3 / iz 3 / açık kes 1 · sahipsiz 0
+  ✓ [zincir_9208] sade fis_kes × uretim_sil: pencere içinde başlayan silme — kilitlenme yok, tutarlı
+NOTICE:  database "yts_3824_37" does not exist, skipping
+  [zincir_9208] fis_kes_rez × uretim_plan_geri_al: teslim TAMAM · silme RET KR158 KR158: Bu üretimin geçerli teslimi var (fiş ÜRT-261211001 · 2 stok har · üretim 1 · fiş 1 · rez tük 3 / iz 3 / açık kes 1 · sahipsiz 0
+  ✓ [zincir_9208] fis_kes_rez × uretim_plan_geri_al: pencere içinde başlayan silme — kilitlenme yok, tutarlı
+NOTICE:  database "yts_3824_39" does not exist, skipping
+  [zincir_9208] fis_kes_rez × uretim_sil: teslim TAMAM · silme RET KR010 KR010: Silme sırasında üretime yeni fiş yazıldı (ÜRT-261211001) · üretim 1 · fiş 1 · rez tük 3 / iz 3 / açık kes 1 · sahipsiz 0
+  ✓ [zincir_9208] fis_kes_rez × uretim_sil: pencere içinde başlayan silme — kilitlenme yok, tutarlı
+
+SONUÇ: 20 geçti, 0 kaldı

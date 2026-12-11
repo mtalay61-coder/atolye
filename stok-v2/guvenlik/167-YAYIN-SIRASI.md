@@ -90,6 +90,10 @@ alanları; 467 HTML'iyle farkı 3 satır çifti: başlık, sürüm/not/geçmiş 
   kilitlenme KAPANDI (`rez_sunucu_kilit`); dar pencere KALDI — plan geri alma teslimin üretim kilidi ile fiş satırı arasında başlarsa
   40P01 (veri güvenli; 205'te `fis_kes_rez` için de aynı). Kökten çözüm `uretim_plan_geri_al` kilit sırası (174, ayrı onay). Ayrıntı
   `test/inceleme/h1-h2-483/INCELEME-PAKETI.md` §4b.
+  **208 (11 Aralık, ayrı adım, ayrı onay; 206'dan önce ya da sonra):** `208-uretim-silme-kilit-sirasi-uygula.sql` (`23108159…`) — beş
+  işlevde kilit sırası ortak düzene (kalem → üretim → fiş → rezervasyon); dar pencere yerelde kapandı (28 / 0). Önce ve sonra 207
+  (`c5b090c2…`). Geri alma `208-uretim-silme-kilit-sirasi-geri-al.sql` (`56aeeace…`), 206 geri dönüşünden bağımsız. 174 dosyası
+  değiştirilmedi. Ayrıntı INCELEME-PAKETI §3 adım 8, §4d.
 - **204 KURULMAYACAK.** 483 / 484 ile birlikte bırakıldı; `204-rez-iade-mahsup-uygula.sql` başında "KURULMAYACAK" çerçevesi ve ilk
   bloğunda koşulsuz `raise` (yanlışlıkla çalıştırılırsa hiçbir şey değiştirmeden durur; yerelde denendi). 483 / 484 HTML'leri
   dağıtımdan çıkarıldı (bu dalda `git rm`; `surum.json` / başlatıcı bunlara bağlı değildi).

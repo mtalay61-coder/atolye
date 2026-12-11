@@ -8,7 +8,7 @@ Bu belge #427'yi incelemeye hazır hâle getirmek için yazıldı; yeni kapsam A
 ## 1. Sabit baş ve parmak izleri
 
 - Dal `claude/h1-h2-stok-duzeltme`, taban `main` `2a2661c` (PR #426 birleşmesi, `surum.json` 1.744.467).
-- **Kod başı** (SQL + sınama betikleri): `94339bd73d0f2db753c4fcf31a04682f382aa26a` (K1 erken kilit; önceki `196c67b`). Belgenin kendisi bir sonraki commit'te;
+- **Kod başı** (SQL + sınama betikleri): `e095afa45bd8c5431f778581d986a450938f1946` (208 kilit sırası + test önkoşul düzeltmeleri; önceki `94339bd` K1 erken kilit, ondan önce `196c67b`). Belgenin kendisi bir sonraki commit'te;
   **inceleme başı = PR gövdesindeki son SHA** (belge kendi SHA'sını içeremez).
 - `src/` `e4b145b`'den beri değişmedi. HTML'ler yeniden üretilmedi:
 
@@ -18,7 +18,9 @@ Bu belge #427'yi incelemeye hazır hâle getirmek için yazıldı; yeni kapsam A
 | `atolye-erp-v1.744.486.html` (geri dönüş = 467 kodu) | `cd1db2df459d86510bcc73581ffd6ce8949bbc90cd4e85d7426fdc6012b83c89` |
 | `stok-v2/guvenlik/206-rez-sunucu-hesap-uygula.sql` (11 Aralık, G1 + K1 erken kilit) | `bfb1163f200354e7e674ae32cf482186219214a858c1183bc0fe0ae74b96fcdc` |
 | `stok-v2/guvenlik/206-rez-sunucu-hesap-geri-al.sql` (`rez_sunucu_kilit`'i de kaldırır) | `6ea94d1611384beb7e0c8d491ca2b7ef4dcc0aa052fd5b9818e6ede148b0435c` |
-| `stok-v2/guvenlik/207-427-canli-on-kontrol-salt-okur.sql` (salt okur; `rez_sunucu_kilit`, `uretim_plan_geri_al`, `uretim_sil` satırları eklendi) | `dbaa06190aea280a8587c2e2ea13dd86f3e2976591ab8b64843af804ebaa5582` |
+| `stok-v2/guvenlik/207-427-canli-on-kontrol-salt-okur.sql` (salt okur; 208 satırları: 5 / 12 / 13 "sonra" değerleri, 15 `fis_iptal` ve 16 `fis_bag_coz` yeni) | `c5b090c2920bef52be37ce5daed5b4cf179d808b945e382e3fd8a7063772347a` (önceki `dbaa0619…`) |
+| `stok-v2/guvenlik/208-uretim-silme-kilit-sirasi-uygula.sql` (11 Aralık, ortak kilit sırası, §4d) | `23108159a8678443135f29ccd377c37b199328e876b3f421019d14157ea55935` |
+| `stok-v2/guvenlik/208-uretim-silme-kilit-sirasi-geri-al.sql` | `56aeeace5342cf3d00deb4cf90f1c510583a923e0145c4fffd196dc82edb4ab6` |
 
 Eski 206 uygula dosyaları GEÇERSİZ: `99cbae2` (G1 hatası, §4) ve `725aa7b3…` / `196c67b` (K1 kilitlenmesi, §4b). İşlev gövdeleri
 `196c67b` ile aynı; yeni olan yalnız `rez_sunucu_kilit` işlevi ve tetikleyicisi.
@@ -37,6 +39,19 @@ Eski 206 uygula dosyaları GEÇERSİZ: `99cbae2` (G1 hatası, §4) ve `725aa7b3�
 
 206'nın koruma bloğu yalnız ilk dört işlevin 178 / 205 / 206 değerlerini kabul eder; değilse "hiçbir şey değiştirilmedi" ile durur.
 
+**208 gövdeleri — md5(replace(prosrc, chr(13), ''))** (CR'siz; canlıda `fis_iptal` / `fis_iptal_toplu` / `fis_bag_coz` gövdesinde CR var,
+ham md5'leri `470fb906…` / `51af09ed…` / `0cfd479a…`):
+
+| İşlev | 208 öncesi (canlıya hizalı `den206a`) | 208 |
+|---|---|---|
+| `uretim_sil` | `f4944ad29c228907ce9f4add44d07fea` | `28854064e69a08ec93f293250dbcbba7` |
+| `uretim_plan_geri_al` | `fc6682ef4fc1f152359b50e6a22b1857` | `ba347e5fc882b8c060446a56259113d9` |
+| `fis_iptal` | `eced3aba9d69309ad0712280744e4d13` | `2aa4db5726d2173a196d7118c7f55c01` |
+| `fis_iptal_toplu` | `926db5f07e59a9cea6261e11eba02315` | `0f7262e707329d3e40552cb9c3db6f84` |
+| `fis_bag_coz` | `2dc15b16292bd157c1924279359c3027` | `e275a6565780201360dbeb5e5e449405` |
+
+208'in koruma bloğu her işlev için yalnız bu iki değeri kabul eder (CR farkı yok sayılır); biri bile değilse hiçbir şey değiştirmeden durur.
+
 ## 2. Değişen işlevler
 
 **İstemci 485 (`src/`, H1 / H2 / H3):** İşi Ver beden adedi sayıya çevrilir (H1); artan iadesi rezervasyonu aşan çıkışa mahsup edilir
@@ -54,7 +69,19 @@ Eski 206 uygula dosyaları GEÇERSİZ: `99cbae2` (G1 hatası, §4) ve `725aa7b3�
 | `rez_sunucu_hesap` (yeni) | fişin rezervasyon etkisi: güncel kayıtlar, kilitten sonra okunur; KR161 / KR162 |
 | `rez_sunucu_tetik` + ertelenmiş kısıt tetikleyicisi `rez_sunucu_hesap` (stk_fis) | sade `fis_kes` (yük yok) işlem sonunda aynı hesabı yapar |
 | `rez_sunucu_kilit` + ertelenmemiş AFTER INSERT tetikleyicisi (stk_fis) | üretim fişi satırı eklenir eklenmez siparişin bütün stok rezervasyonlarını kimlik sırasıyla kilitler; hiçbir şey yazmaz (K1, §4b) |
-| `fis_iptal_toplu`, `uretim_sil`, `is_verme_iptal`, `b4_teslim_denetle` | DOKUNULMADI (üretimi zaten önce kilitliyorlar) |
+| `fis_iptal_toplu`, `uretim_sil`, `is_verme_iptal`, `b4_teslim_denetle` | 206 DOKUNMADI. (İlk yazımdaki "üretimi zaten önce kilitliyorlar" `fis_iptal_toplu` ve `uretim_sil` için YANLIŞTI: ikisi de fişi üretimden önce kilitliyordu — §4d; 208 düzeltir.) |
+
+**Sunucu 208** (11 Aralık; 206'ya bağlı DEĞİL, ayrı dosya, 174 dosyası değiştirilmedi): yalnız kilit SIRASI. Beş işlevde üretim satırı
+kilidi kalem kilidinden hemen sonraya alındı. Denetimler, ret kodları, yazmalar, dönüş değerleri, yetkiler, `security definer` ve
+`search_path` aynı (kurulum sonrası karşılaştırıldı).
+
+| İşlev | Değişiklik |
+|---|---|
+| `uretim_plan_geri_al` | `fis_kalem_kilitle`'den hemen sonra üretim satırı `for update` (EKLENDİ; rezervasyon artık üretimden sonra) |
+| `uretim_sil` | üretim kilidi + "zaten yok" denetimi kasa / fiş kilitlerinin önüne TAŞINDI |
+| `fis_iptal` | fişin ve bağlı fişinin üretimleri kasa / fiş kilitlerinden önce (EKLENDİ; sonraki b4 / tetikleyici kilidi etkisiz) |
+| `fis_iptal_toplu` | hedef fişlerin üretimleri kasa / fiş kilitlerinden önce (EKLENDİ) |
+| `fis_bag_coz` | üretim kilidi fiş kilidinin önüne TAŞINDI |
 
 ## 3. Kurulum sırası (her adım ayrı onay; hiçbiri yapılmadı)
 
@@ -70,7 +97,14 @@ Eski 206 uygula dosyaları GEÇERSİZ: `99cbae2` (G1 hatası, §4) ve `725aa7b3�
 6. **206 uygula** (178 ya da 205 gövdesinin üstüne; ikisi de sınandı).
 7. **207 yeniden**: gövde satırları 206 değerleri, 206 nesneleri VAR (`rez_sunucu_kilit` işlevi ve tetikleyicisi dahil).
 
-**Geri dönüş:** `206-rez-sunucu-hesap-geri-al.sql` (her durumda 205 gövdesine döner; İC1 / İC2 / İCİ ve eşzamanlı kilitlenme yeniden
+8. **208 (ayrı adım, ayrı onay; 206'dan önce de sonra da kurulabilir — sırası kullanıcı kararı):** önce 207 — satır 5 / 12 / 13 / 15 / 16
+   "önce" değerleri (ya da CR farkıyla TAMAM). Değilse DUR (208 de kendi önkoşulunda durur). → `208-uretim-silme-kilit-sirasi-uygula.sql`
+   → 207 yeniden: aynı satırlar "sonra" değerleri. 208'den sonra B4 durum sorguları (38 / 41) `fis_iptal` ve `fis_iptal_toplu` için
+   "beklenen değil" der — beklenen, bilgi amaçlı. 174 / 199 / B4 kaynak dosyalarından biri yeniden çalıştırılırsa eski gövde (eski sıra)
+   geri gelir; 207 bunu gösterir. Geri dönüş: `208-uretim-silme-kilit-sirasi-geri-al.sql` (aynı önkoşul; eski gövdeler CR'siz döner;
+   206'nın geri dönüşünden bağımsız).
+
+**Geri dönüş (206):** `206-rez-sunucu-hesap-geri-al.sql` (her durumda 205 gövdesine döner; İC1 / İC2 / İCİ ve eşzamanlı kilitlenme yeniden
 açılır) → isteğe bağlı `205-rez-iade-mahsup-geri-al.sql` (178 gövdesi `4b1d8062…`, `den467` ile aynı — sınandı) → `surum.json` 486
 (**H1 / H2 / H3 geri gelir**; `min_istemci_surum` değişmez). Sunucunun işlediği önceki ara fiş geri dönüşten sonra `rezFisler` olursa 178
 KR147 döner.
@@ -85,6 +119,11 @@ iziyle işlenir; net hesabı o fişi ve sonrakileri dışlar. Önce 31 ✓ / 3 �
 (`sql/sunucu-206-178-takimi.js` → `ham/t178-206-sonra.txt`). Korunan dört işlevin gövdesi değişmedi.
 
 ### 4b. K1 — açık teslim ↔ plan geri alma kilitlenmesi: (a) uygulandı, belirlenimci kilitlenme kapandı, DAR PENCERE KALDI
+
+> **Sonraki durum (11 Aralık, 208):** dar pencere 208 ile yerelde kapandı — §4d. Bu bölüm kayıt için olduğu gibi duruyor; ancak
+> aşağıdaki "Kilit sırası — yollar" tablosu ve "aynı yönde" yargısı **YANLIŞTI**: yalnız üretim ↔ rezervasyon sırasına bakılmış,
+> fiş ↔ üretim sırası atlanmıştı. `uretim_sil`, `fis_iptal_toplu`, `fis_iptal` ve `fis_bag_coz` fişi üretimden ÖNCE kilitliyordu.
+> Düzeltilmiş tablo §4d'de.
 
 **Bulgu (196c67b):** 199 takımının P11'i — sade `fis_kes` teslimi açıkken başka oturum `uretim_plan_geri_al` (istemcinin "üretimi sil"
 yolu) çağırıyor. 206'da her seferinde 40P01 (5 / 5); 205'te KR010. Neden: `uretim_plan_geri_al` rezervasyonları üretimden ÖNCE kilitler
@@ -140,6 +179,76 @@ Teslim, teslim iptali, `uretim_sil`, `is_verme_iptal`, `fis_bag_coz` aynı yönd
 (`uretim_eski_silme_koru` tetikleyicisi var, `uretim_sil` KR158 veriyor). Sonuç: `uretim_sil` → KR158, hiçbir kayıt değişmedi —
 koruma çalışıyor, senaryonun "199 yok" ön koşulu tutmuyor. Ürün hatası değil, 205 / 206 / K1 ile ilgisi yok; senaryo düzeltilmedi
 (kapsam dışı, kayıt).
+
+**Düzeltildi (11 Aralık, 208 turu, kullanıcı isteği):** ÖNCE artık `199-uretim-silme-koruma-geri-al.sql`'i kopyaya uygulayıp alır ve
+önce `199 tetikleyicisi 0` önkoşulunu sınar; değilse senaryo "önkoşul tutmuyor" diye düşer (ürün sonucu sayılmaz). Fikstür kimlikleri
+(emir, s2 ataması, s3 fişi, rezervasyon) anlık görüntülerden okunur; `TESLIM_YOLU=rez` `fis_kes_rez` uyarlamasını aynı betikte koşar
+(eski geçici kopya `claude-199-rez.js` yerine). Sonuç: 206a ve 208 tabanlarında, sade ve `fis_kes_rez`: **49 / 0** (dört koşu,
+`ham/s199-206a-onkosul.txt`, `ham/s199-rez-206a-onkosul.txt`, `ham/s199-208.txt`, `ham/s199-rez-208.txt`). Eski 48 / 1 çıktıları
+(`ham/s199-205.txt`, `s199-206.txt`, `s199-206a.txt`, `s199-rez-206a.txt`) değiştirilmeden duruyor.
+
+### 4d. 208 — aynı üretime dokunan yolların ortak kilit sırası (11 Aralık; kullanıcı isteği, ayrı paket)
+
+Kullanıcı: "uretim_plan_geri_al kilit sırasını ortak düzene uydur … aynı üretim ve sipariş kalemine dokunan yolların kilit sırasını
+birlikte kontrol et." İş tek işlevle başladı, beş işleve genişledi — neden aşağıda; her genişleme ölçümle gerekçelendi.
+
+**Ortak düzen** (koddan): [istek danışma kilidi] → sipariş → kalem (`fis_kalem_kilitle`, kimlik sırası) → **ÜRETİM satırı** → atama /
+kasa / fiş → rezervasyon (kimlik sırası) → ilk yazma (`degisiklik` sayacı). Üretim satırı kapıdır: aynı üretime dokunan iki işlem orada
+sıraya girer, arkasındaki kilitlerin kendi aralarındaki sırası bu yüzden kilitlenme doğurmaz.
+
+**Yollar — 208 öncesi / sonrası** (statik okuma; 208 öncesi gövdeler `den206a`):
+
+| Yol (istemci çağrısı) | 208 öncesi | 208 sonrası |
+|---|---|---|
+| teslim `fis_kes` (sade) | kalem → üretim (b4) → atama → fiş → rezervasyon (`rez_sunucu_kilit`, 206) | aynı (uyuyordu) |
+| teslim `fis_kes_rez` | kalem → üretim (b4) → fiş → rezervasyon | aynı |
+| teslim iptali `fis_iptal_rez` (206) | kalem → üretim → fiş → rezervasyon | aynı |
+| `is_verme_iptal` (196) | advisory → üretim → atama | aynı |
+| teslim iptali / tek fiş geri alma `fis_iptal` (076 üretim silme, 080 iş verme geri alma, 100 fiş geri al) | kalem → kasa → **FİŞ → üretim** (yalnız `alt` yükünde b4, yoksa iptal tetikleyicisinde) | kalem → **üretim** → kasa → fiş → rezervasyon |
+| `fis_iptal_toplu` (doğrudan; 485'te yalnız `fis_iptal_rez` yokken) | kalem → kasa → **FİŞ → üretim** (tetikleyici) | kalem → **üretim** → kasa → fiş → rezervasyon |
+| üretim silme `uretim_sil` | kalem → kasa → **FİŞ → ÜRETİM** | kalem → **üretim** → kasa → fiş |
+| üretim silme `uretim_plan_geri_al` (174 + 199) | advisory → sipariş → kalem → **REZERVASYON** → `uretim_sil` (→ fiş → üretim) | advisory → sipariş → kalem → **üretim** → rezervasyon → `uretim_sil` |
+| sipariş iptali `fis_bag_coz` (087) | sipariş → kalem → **FİŞ → ÜRETİM** → rezervasyon (üretim fişi siparişin fiş kümesinde: `rezervasyon_siparis_id`) | sipariş → kalem → **üretim** → fiş → rezervasyon |
+
+**Neden beş işlev:** yalnız `uretim_plan_geri_al` + `uretim_sil` değiştirildiğinde (ilk taslak, `ham/yaris-208-iki-islev.txt`)
+`uretim_sil` üretim → fiş sırasına geçti, `fis_iptal` ve `fis_iptal_toplu` ise fiş → üretim kaldı → yeni ters çift. Ölçüldü:
+`fis_iptal_toplu` × silme 3 ✗ (40P01), `fis_iptal` × `uretim_sil` 1 ✗; kilitlenme ayrıntısı `fis_iptal`'in `rez_fis_iptal_tetik`'te üretimi
+beklediğini gösterdi. Aynı koşuda `fis_iptal_rez` × `fis_bag_coz` (sipariş iptali önce) iki tabanda da 40P01 — 206'dan beri var olan, bu
+işten önce bilinmeyen bir kilitlenme. Bu yüzden `fis_iptal`, `fis_iptal_toplu`, `fis_bag_coz` da ortak düzene alındı.
+
+**Ölçüm** — `sql/sunucu-208-kilit-sirasi-yaris.js` (`ham/yaris-208.txt`). Yalnız sınama kopyasında genişletilmiş pencere: birinci
+işlem kendi kilitlerini aldıktan sonra 1,5 sn uyur (stk_fis BEFORE INSERT; `uretim_plan_geri_al`'da `uretim_sil` çağrısından önce;
+`uretim_sil`'de fiş kilidinden sonra; `fis_iptal`'de iptal yazmasından önce; `fis_bag_coz`'da fiş kilidinden sonra — her çapa tam bir
+kez bulunmazsa koşu durur), ikinci işlem 300 ms sonra başlar. Tek gönderim, yeniden deneme YOK. Her durum yeni kopyada, iki sırada:
+
+| Bölüm | 208 öncesi (`zincir_9206`) | 208 (`zincir_9208`) |
+|---|---|---|
+| T: teslim {sade, `fis_kes_rez`} × {`uretim_plan_geri_al`, `uretim_sil`} × {teslim önce, silme önce} | 2 / 8 — 6 × 40P01 (plan geri alma her iki sırada; `uretim_sil` silme önce) | **8 / 8** |
+| İ: teslim iptali {`fis_iptal_rez`, `fis_iptal`, `fis_iptal_toplu`} × aynı silmeler × iki sıra | 5 / 12 — 7 × 40P01 | **12 / 12** |
+| B: sipariş iptali `fis_bag_coz` × {sade teslim, `fis_kes_rez`, `fis_iptal_rez`, `fis_iptal`} × iki sıra | 7 / 8 — `fis_iptal_rez` × sipariş iptali önce 40P01 | **8 / 8** |
+| Toplam | **14 / 14** | **28 / 0** |
+
+T ve İ'de geçme koşulu: 40P01 yok; ikinci işlem gerçekten bekledi; yalnız birinci (ya da sıralı çalıştırmada beklenen) taraf işlendi;
+"yarım" sayımı (iptal edilmiş fişin geçerli hareketi ya da tersi, sahipsiz atama / fiş / stok / cari) 0; rezervasyon tüketimi ile iz
+toplamı eşit, açık `kes` izi en çok 1 (çift etki yok). Sonuçlar (208): teslim önce → silme KR158 / KR010, fiş 1, tük 3 / iz 3; silme önce →
+teslim KR010 "üretim silinmiş", fiş 0; iptal önce → silme işlendi; silme önce → silme KR158 (geçerli teslim var), iptal sonra işlendi.
+
+B'de geçme koşulu **sıralı eşdeğerlik**: yarış sonucu iki sıralı çalıştırmadan birinin sonucuyla aynı olmalı (iki işlem de TAMAM, ya da
+sipariş iptali önce + `fis_kes_rez` → teslim KR147, fiş 0). İlk beklenti "iki taraf da TAMAM" idi; `fis_kes_rez` × sipariş iptali önce
+KR147 verdi (`ham/yaris-208-ilk.txt`, 27 / 1). Sıralı çalıştırıldı: sipariş iptali → `fis_kes_rez` = KR147 "hiçbir kayıt değişmedi"
+(sipariş iptal edilmiş, rezervasyon yok); ters sıra ikisi de TAMAM. Yani KR147 doğru, beklenti yanlıştı — düzeltildi, koşu tekrarlandı
+(28 / 0). Eski çıktı kayıtta.
+
+Etkilenen kontroller (208 tabanı `zincir_9208_g_*` / `r208_s2` / `den208`): eski teslim–silme yarışı (`sunucu-206-teslim-silme-yaris.js`)
+**20 / 0**; yarış RPC **15 / 0** (= 206); 206 × 178 **36 / 0** (= 206); 199 **49 / 0** (sade ve `fis_kes_rez`); 196 **40 / 0**; dört
+bölüm zinciri — `ham/zincir-208.txt` (**750 / 0** — A2 dahil; önceki 206 / 205 koşuları 737 / 11, 11'in hepsi eski A2 beklentisi). Kurulum gidiş-dönüşü `den206a` kopyasında: uygula, yeniden uygula, geri al (beş eski
+md5'e döndü), yeniden geri al, uygula ✓; `fis_bag_coz` gövdesi bozulmuş kopyada hem uygula hem geri al durdu, hiçbir şey değişmedi ✓.
+
+**Sınırlar:** tek fikstür (tek sipariş, tek üretim, tek rezervasyon); pencere yapay genişletildi, gerçek pencere genişliği ölçülmedi.
+Fiş ve üretimi birlikte kilitleyen öteki işlevler — `stk_fis_iptal` (istemci çağrısı yok), `stk_yaz`, `stk_renk_tasi` — derin
+denetlenmedi (§8). 208 için yeniden KOŞULMAYANLAR: ekran İC / IV, `sunucu-206-sinama.sql`, `rez-tuketim-sina.js`,
+`uc-madde-sunucu.js`, istemci birim / `kosu.sh` (206 hesap gövdeleri ve istemci değişmedi; 208 yalnız beş işlevin kilit sırası —
+bu yolların hepsi yarış takımı, 199, 196 ve zincirde koşuldu).
 
 ## 5. İki "kayıp güncelleme" sonucu — neden farklı, hangisi gerçek yol
 
@@ -230,6 +339,12 @@ silinmedi ("Evet, Sil" yok), senaryonun beklentisi ise eski davranış (silinir,
 teslimli üretim silinmez); 283 öncesi koşularda (`test/inceleme/sonuc-zincir-283-*.txt`) aynı adım siliniyordu. 206 ile ilgisi yok;
 senaryonun beklentisi güncellenmedi (bu işin kapsamı değil, kayıt).
 
+**Düzeltildi (11 Aralık, 208 turu, kullanıcı isteği "A2 beklentisi onaylanan silme kuralını sınasın"):** A2 artık onaylı 199 kuralını
+bekler — teslimli emir SİLİNMEZ: silme denemesi durur, emir sayısı 1, değerler S3 ile aynı; ayrıca stok / cari hareketleri, fişler,
+üretim sürümü, atamalar, rezervasyonlar, rezervasyon izi ve sipariş kalemleri üzerinden alınan parmak izi denemeden önce ve sonra
+AYNI olmalı ("hiçbir satır değişmedi"). Eski 737 / 11 çıktıları (`ham/zincir-205.txt`, `zincir-206.txt`, `zincir-206a.txt`)
+değiştirilmeden duruyor; yeni koşu `ham/zincir-208.txt` (§4d).
+
 178 takımındaki 22 fark: T4a — tasarım (istemcinin "kısmi 2"si yok sayılır, sunucu 3 yazar); T5b–k — betik yan ürünü (T5a kabul
 edildikten sonra aynı veritabanı → KR030), gerçek durum yeni takımda T5b–k olarak ayrı kopyalarda ölçüldü; T7a — iyileşme (eski yol
 artık 3 hesaplar); T7f / h / i, T9a–d / h — yan ürün (206 sonrası izsiz fiş doğmaz; gerçek geçiş durumu yeni takımın 2. bölümünde).
@@ -243,9 +358,11 @@ hash'leri aynı); `r206_nolock` / `r206_kilitsiz` karşı-olguları (değişikli
 - **Sunucuda eksi stok koruması** — yok (`OKU.md` "Fazla tüketim sunucudan neden geçti"). Ayrı iş.
 - KR161 / KR162 geçici duruşu (§6).
 - Üretimsiz yollar (satış / alış fişi, plan kaydı, rezervasyon düzenleme) yeni kilit sırasına göre gözden geçirilmedi.
-- **K1 dar penceresi** (§4b): `uretim_plan_geri_al` teslimin üretim kilidi ile fiş satırı arasında başlarsa 40P01 (veri güvenli,
-  teslim geri alınır). Kökten çözüm (b) `uretim_plan_geri_al` kilit sırası — 174 işlevi, ayrı onay, uygulanmadı.
-- 199 ÖNCE senaryosunun ön koşulu zincir şablonunda tutmuyor (§4c) — senaryo düzeltilmedi.
+- **K1 dar penceresi** (§4b): 208 ile yerelde kapandı (§4d). Canlıda 208 kurulana kadar sürer; kurulum ayrı onay.
+- 208'den sonra 38 / 41 B4 durum sorguları `fis_iptal` / `fis_iptal_toplu` için "beklenen değil" der (beklenen; sorgular değiştirilmedi).
+- Fiş ve üretimi birlikte kilitleyen `stk_fis_iptal` (istemci çağrısı yok), `stk_yaz`, `stk_renk_tasi` kilit sırası açısından derin
+  denetlenmedi.
+- 199 ÖNCE önkoşulu ve zincir A2 beklentisi düzeltildi (§4c, §7a); eski başarısız çıktılar kayıtta.
 - Yarış tek fikstürde ölçüldü (tek rezervasyon satırı, tek sipariş).
 - Canlıda gövde parmak izleri ve kurulum damgası doğrulanmadı (207 bunun için); canlıya hizalı kopyada damga BOŞ.
 - 207'nin gövde denetimi ham md5 ile; korunan bir işlev canlıda yalnız satır sonu (CR) farkıyla gelirse 206 dosyası onu tanımaz ve durur —

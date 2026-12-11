@@ -451,6 +451,14 @@ kapatılamaz, kökten çözüm `uretim_plan_geri_al` sırası (174, ayrı onay; 
 (şablonda 199 kurulu, ön koşul tutmuyor — §4c); KR162 ilk kez gerçek ret yolunda ölçüldü; 207'nin KR162 aday sorgusu 206 koşuluna eşitlendi. İki kayıp güncelleme sonucunun
 farkı ve hangisinin gerçek yolu temsil ettiği §5'te.
 
+**208 (11 Aralık, ayrı paket, kullanıcı isteği):** aynı üretime dokunan yolların kilit sırası ortak düzene alındı — kalem → ÜRETİM →
+fiş / kasa → rezervasyon. Beş işlev: `uretim_plan_geri_al`, `uretim_sil`, `fis_iptal`, `fis_iptal_toplu`, `fis_bag_coz` (yalnız kilit
+sırası; denetim, ret, yazma aynı). Tek işlev yetmedi: `uretim_sil` düzelince `fis_iptal` / `fis_iptal_toplu` ile yeni ters çift doğdu
+(ölçüldü); `fis_iptal_rez` × `fis_bag_coz` kilitlenmesi 206'dan beri vardı (ölçüldü). Genişletilmiş pencereyle, iki sırada, tek
+gönderim: 208 öncesi 14 / 14 (14 × 40P01), 208 **28 / 0** — kilitlenme, yarım kayıt, çift etki yok. 174 dosyası değiştirilmedi.
+Önceki §4b tablosunun "aynı yönde" yargısı yanlıştı (fiş ↔ üretim sırası atlanmıştı). Test önkoşulları düzeldi: 199 ÖNCE gerçekten
+199'suz kopyada (49 / 0), zincir A2 onaylı silme kuralını bekliyor (zincir 750 / 0, önce 737 / 11); eski başarısız çıktılar kayıtta. INCELEME-PAKETI §4d.
+
 ## Kurulum sırası (ONAY GEREKİR — hiçbiri yapılmadı)
 
 1. 203 salt okur: canlı `rez_tuketim_uygula` md5 = `4b1d8062…` mi?
@@ -471,6 +479,8 @@ farkı ve hangisinin gerçek yolu temsil ettiği §5'te.
    gövdesinin üstüne). KR161 / KR162 geçici güvenli duruş: stok + alışlı siparişte iadeli teslim atomik olarak reddedilir (akış henüz
    desteklenmiyor). Geri alma: `206-rez-sunucu-hesap-geri-al.sql` → 205 gövdesi (İC1 / İC2 / İCİ ve eşzamanlı kilitlenme yeniden
    AÇILIR); 178'e inmek için ardından 205 geri al.
+7. **208 (ayrı adım, ayrı onay; 206'ya bağlı değil):** 207 satır 5 / 12 / 13 / 15 / 16 "önce" → `208-uretim-silme-kilit-sirasi-uygula.sql`
+   → 207 "sonra". Geri alma `208-uretim-silme-kilit-sirasi-geri-al.sql`. Ayrıntı `INCELEME-PAKETI.md` §3 adım 8.
 
 ## Dosyalar
 
@@ -496,4 +506,9 @@ farkı ve hangisinin gerçek yolu temsil ettiği §5'te.
   kararı (artan yalnız öneri, kutu boş gelir). Kutunun başlığı ("Verilen 8 metre · reçete 6 metre → artan 2"), çıkış hareketleri ve
   öteki alanlar değişmedi. Tek başına iki kez koşuldu: eski altınla yalnız bu satır farklı, yeni altınla AYNI.
 - İki cihaz + karışık (10 Aralık, maskeli): `ham/iki-cihaz-485.txt` (İC1 + İC2, ikinci koşu, bulgu metni ağ yüküne göre), `ham/iki-cihaz-karisik-485-ilk.txt` (İC1 + İC2 + K, ilk koşu; İC2 bulgu satırının açıklaması o koşuda yükü görmeden yazılmıştı — yanlıştı, ikinci koşuda düzeltildi; ölçümler aynı), `ham/k204.txt` (204 KURULMAYACAK koruması).
+- 208 (11 Aralık, maskeli): `sql/sunucu-208-kilit-sirasi-yaris.js` → `ham/yaris-208.txt` (son), `ham/yaris-208-ilk.txt` (ilk B beklentisi
+  yanlıştı — KR147 sıralı eşdeğer), `ham/yaris-208-iki-islev.txt` (yalnız iki işlev değişmiş taslak: yeni ters çift); 208 tabanında
+  `ham/teslim-silme-yaris-208.txt`, `ham/yaris-208-rpc.txt`, `ham/t178-208.txt`, `ham/s196-208.txt`, `ham/s199-208.txt`,
+  `ham/s199-rez-208.txt`; düzeltilmiş 199 önkoşuluyla 206a tabanında `ham/s199-206a-onkosul.txt`, `ham/s199-rez-206a-onkosul.txt`;
+  zincir `ham/zincir-208.txt`.
 - `stok-v2/guvenlik/205-rez-iade-mahsup-uygula.sql`, `205-rez-iade-mahsup-geri-al.sql`. 204 dosyaları yalnız kayıt için duruyor: **KURULMAYACAK** işaretli, uygula dosyası ilk bloğunda durur.
