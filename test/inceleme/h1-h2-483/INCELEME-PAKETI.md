@@ -8,7 +8,7 @@ Bu belge #427'yi incelemeye hazır hâle getirmek için yazıldı; yeni kapsam A
 ## 1. Sabit baş ve parmak izleri
 
 - Dal `claude/h1-h2-stok-duzeltme`, taban `main` `2a2661c` (PR #426 birleşmesi, `surum.json` 1.744.467).
-- **Kod başı** (SQL + sınama betikleri, bu belgeden önceki commit): PR gövdesinde tam SHA ile. Belgenin kendisi bir sonraki commit'te;
+- **Kod başı** (SQL + sınama betikleri): `196c67bb7ef1fd1d2c481bfda4ed49675a73bd12`. Belgenin kendisi bir sonraki commit'te;
   **inceleme başı = PR gövdesindeki son SHA** (belge kendi SHA'sını içeremez).
 - `src/` `e4b145b`'den beri değişmedi. HTML'ler yeniden üretilmedi:
 
@@ -18,7 +18,7 @@ Bu belge #427'yi incelemeye hazır hâle getirmek için yazıldı; yeni kapsam A
 | `atolye-erp-v1.744.486.html` (geri dönüş = 467 kodu) | `cd1db2df459d86510bcc73581ffd6ce8949bbc90cd4e85d7426fdc6012b83c89` |
 | `stok-v2/guvenlik/206-rez-sunucu-hesap-uygula.sql` (11 Aralık, G1 düzeltmesi) | `725aa7b32d4797ccaed1727733e1a34a8ffaea64835152464b00cc3bd21d1a3f` |
 | `stok-v2/guvenlik/206-rez-sunucu-hesap-geri-al.sql` (değişmedi) | `c0000a16695911a042d3a8d77f0c94c4d3c3cab836b6bada63a9f3a868c45ac1` |
-| `stok-v2/guvenlik/207-427-canli-on-kontrol-salt-okur.sql` (yeni, salt okur) | `346e88439c8a2ad9d1ba8e8da9002b5e8d7ec75c8279c15f476f76620dd0db8c` |
+| `stok-v2/guvenlik/207-427-canli-on-kontrol-salt-okur.sql` (yeni, salt okur) | `fe810cde5f2a0901bac3b85ee2ea4ecf8a6a053f776a8efb74d343a5f21c789f` |
 
 Eski 206 uygula (`99cbae2`) bu belgeden sonra GEÇERSİZ — G1 hatasını içerir (§4).
 
