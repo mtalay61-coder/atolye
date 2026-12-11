@@ -94,3 +94,8 @@ Açıklanamayan DUR veya SQL hatasında duracağız. 208 bu onaya dahil değil."
   (31–36) VAR. Kapı, damga, tetikleyiciler TAMAM. KR161 / KR162 adayı 0, satır 80–83 = 0. KARAR yalnız devre dışı üç cihaz. DUR yok.
 
 208 KURULMADI (ayrı onay). 208 kurulmadıkça teslim–silme kilitlenme riski (uretim_plan_geri_al dar penceresi) kapanmış sayılmaz.
+
+**210 sonrası canlı deneme (kullanıcı, 11 Aralık):** ÜRT-261211001 Kesim adımı teslim edildi, hata / KR iletisi yok. İletide yalnız elle verilen
+tüketimler ve "artan stoğa döndü: Astar Dana 4 Desi" var (artan kutusu 485'te boş gelir — H3; 4 Desi teslimde girildi / öneri uygulandı).
+"rezervasyonsuz" ya da "rezervasyon kapandı" parçası yok. Sunucu hesabının bu fişi işleyip işlemediği (rez_sunucu_fis / rez_tuketim_iz)
+bu iletiden anlaşılmaz — ayrıca salt okur sorguyla bakılmadı.
