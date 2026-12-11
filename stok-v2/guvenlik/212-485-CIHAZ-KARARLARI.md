@@ -6,12 +6,19 @@ devre dışı kararı kaydet."
 **Kural.** `min_istemci_surum` 1.744.485'e ancak `211-485-gecis-cihaz-salt-okur.sql`'in listelediği HER cihaz için aşağıdakilerden biri
 yazılıysa yükseltilir:
 
-- **KULLANILIYOR:** cihaz 485'te (211 "485 durumu" = TAMAM) VE cihazın ekranında bekleyen / inceleme şeridi yok (tablo çipi,
-  "inceleme gerekiyor (kendiliğinden denenmez)", "Yeniden dene" görünmüyor). Şerit varsa önce gönderilir ya da Yönetici bilerek
-  bırakır; bu kayıt edilir.
-- **DEVRE DIŞI (açık karar):** cihaz artık kullanılmıyor. Kararı kullanıcı verir; sorgu ya da "gün önce" sütunu vermez. Kapı
-  yükselince bu cihazdan gelen yazma reddedilir; cihazda gönderilmemiş kayıt kaldıysa o kayıt KAYBOLUR sayılır (sunucuya hiç
-  ulaşmamıştır) — bu yüzden "bekleyen kaydı yok / varsa kabul edildi" ayrıca yazılır.
+- **KULLANILIYOR:** cihaz 485'te (211 "485 durumu" = TAMAM) VE cihazın **Kayıt Durumu** ekranında bekleyen / inceleme kaydı yok
+  (uygulamanın üstündeki turuncu şerit: tablo çipleri, "inceleme gerekiyor (kendiliğinden denenmez)", "Yeniden dene", "Hata"
+  ayrıntısı). Kayıt varsa önce gönderilir; Yönetici bırakırsa bu ayrıca kaydedilir.
+- **DEVRE DIŞI (açık karar):** cihaz artık kullanılmıyor. Kararı kullanıcı verir; sorgu ya da "gün önce" sütunu vermez. Cihazın
+  bekleyen / inceleme kayıtları Kayıt Durumu ekranından AYRICA kontrol edilir ve sonucu tabloya yazılır.
+
+**Kapı yükselince bekleyen kayda ne olur (düzeltme, 11 Aralık — önceki metin "kayıt kaybolur" diyordu, YANLIŞTI).** Eşik altı
+cihazın yazması sunucuda `AT001` ("uygulama eski") ile reddedilir; kayıt SİLİNMEZ: cihazın tarayıcısında bekleyen defterde kalır,
+"inceleme" işaretlenir ve Kayıt Durumu'nda görünür (030 `incelemeEkle`; reddedilen yerel hâlin yedeği tutulur). Cihaz 485'e
+güncellenince kayıt kendiliğinden yeniden gönderilir (030 `eskiSurumKapisiReddiMi`, v1.744.247; ölçüm DEVAM-NOTU 141). Yani kapı
+kaydı kaybettirmez, yalnız cihaz güncellenene kadar sunucuya ulaşmasını bekletir; o süre boyunca diğer cihazlar bu kaydı görmez.
+Kayıt yalnız şu iki durumda gider: (1) tarayıcı verileri temizlenirse — **YAPILMAYACAK (kullanıcı kararı 11 Aralık)**; (2) Yönetici
+Kayıt Durumu'nda "bırak" derse (onaylı, günlüğe "güvenlik" kaydı düşer).
 
 **Gizlilik.** Yalnız cihaz kimliğinin ilk 8 hanesi ve tarayıcı tarifi yazılır; kişi / kullanıcı adı yazılmaz.
 

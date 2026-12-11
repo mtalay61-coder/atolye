@@ -519,8 +519,9 @@ yarış RPC 15 / 0, koruma 47 / 0, 210 × 178 takımı 36 / 0, 199 49 / 0 ×2, 1
    durumu için 38 / 41 değil 209 koşulur (§4f).
 8. **485 cihaz geçişi (11 Aralık kullanıcı isteği):** `surum.json` 485'e alınmadan önce ve sonra salt okur
    `stok-v2/guvenlik/211-485-gecis-cihaz-salt-okur.sql` — son 30 günde yazan her cihazın son sürümü ve günlüğe düşen bekleyen /
-   inceleme izleri. Bekleyen defter ve inceleme listesi cihazın kendi tarayıcısındadır: kullanılan her cihazın ekranında turuncu
-   şerit (tablo çipi, "inceleme gerekiyor") görünmemeli. Kullanılmayan cihaz için açık "devre dışı" kararı
+   inceleme izleri. Bekleyen defter ve inceleme listesi cihazın kendi tarayıcısındadır: her cihazın **Kayıt Durumu** ekranı (üstteki
+   turuncu şerit: tablo çipi, "inceleme gerekiyor") AYRICA kontrol edilir. Tarayıcı verileri TEMİZLENMEZ (kullanıcı kararı 11 Aralık):
+   kapıya takılan kayıt silinmez, cihazda bekler ve cihaz 485'e güncellenince kendiliğinden gönderilir (212). Kullanılmayan cihaz için açık "devre dışı" kararı
    `stok-v2/guvenlik/212-485-CIHAZ-KARARLARI.md`'ye yazılır (kararı kullanıcı verir; sorgu vermez). Kapı (`min_istemci_surum` 485)
    ancak her cihaz ya 485'te ya da kayıtlı devre dışı kararıyla yükseltilir.
 
