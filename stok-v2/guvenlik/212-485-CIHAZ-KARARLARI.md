@@ -79,3 +79,18 @@ bu onaya dahil değil." Dosya `213-kapi-485-uygula.sql` (sha256 `50d2844320cbc6e
 210 ve 208 KURULMADI; her biri ayrı onay. İkisi birlikte gerekli (208 kurulmadıkça teslim–silme kilitlenme riski kapanmış sayılmaz).
 
 **Kapı sonrası canlı deneme (kullanıcı):** 485'teki cihazdan sipariş girildi — "sorun yok" (hata yok). Kapı 485 istemcisini engellemedi.
+
+## 210 kurulumu (11 Aralık 2026)
+
+Kullanıcı onayı: "SHA-256'sı 15724866cde92d5b331a38fb16d47aca86baf98239c625f2ba1b4defedb1869c olan 210 kurulumunu onaylıyorum. Sıra: 207 → 210 → 207.
+Açıklanamayan DUR veya SQL hatasında duracağız. 208 bu onaya dahil değil."
+
+- **207 önce:** kapı sonrası okumayla aynı; DUR yok; 210 ön koşulları tutuyor (beş gövde "önce", 210 nesnesi yok, kapı 1.744.485, damga dolu).
+- **210 sonucu (kullanıcının çalıştırdığı):** "Success. No rows returned" — ön ve son denetim geçti, işlem işlendi.
+- **207 sonra:** CR'siz md5'ler 210 değerinde — rez_tuketim_uygula 2d705c9b…, fis_kes_rez 9d71a7a9…, rez_fis_iptal_tetik fb39c643…, fis_iptal_rez
+  5decbaba…, rez_sunucu_kilit a4a93f3c…, rez_sunucu_hesap 0e06ac46…, rez_sunucu_tetik 30b42b56…. Ham md5'ler farklı = editör satır sonlarına CR
+  ekledi (önceki kurulumlardaki gibi; "yalnız CR farkı"). Değişmeyenler: rez_tuketim_tamamla b8dd4c4d…, 208'in işlevleri (fis_iptal_toplu,
+  uretim_plan_geri_al, uretim_sil, fis_iptal, fis_bag_coz) "önce" değerinde, b4 / fis_kes / koru / bump / rez_satirlari aynı. 210 nesneleri
+  (31–36) VAR. Kapı, damga, tetikleyiciler TAMAM. KR161 / KR162 adayı 0, satır 80–83 = 0. KARAR yalnız devre dışı üç cihaz. DUR yok.
+
+208 KURULMADI (ayrı onay). 208 kurulmadıkça teslim–silme kilitlenme riski (uretim_plan_geri_al dar penceresi) kapanmış sayılmaz.
