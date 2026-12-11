@@ -124,3 +124,7 @@ olarak geri alınmışsa girilsin. 210'un canlı akış doğrulamasını 'bekliy
   208 kurulup ölçüldü: fis_bag_coz e275a656…, uretim_sil 28854064…, uretim_plan_geri_al ba347e5f…, fis_iptal 2aa4db57…, fis_iptal_toplu
   0f7262e7… (= dosya); 210 gövdeleri değişmedi; 209 "208 KURULU — tutarlı"; yeniden çalıştırma geçti; geri alma geçti, 209 "208 kurulu değil — tutarlı".
 - Kurulum ayrı onay; ön kontrol 207 + 209 (209 canlıda ilk kez koşulacak).
+- **208 ön kontrol (canlı, kullanıcı):** 207 = 210 sonrası okumayla aynı (DUR yok; 208'in beş satırı "önce"; KARAR yalnız devre dışı üç cihaz).
+  209 (canlıda ilk koşu) = yerel 208 öncesi beklenenle aynı: 1–20 AYNI (2/3/6/7/8 "208 öncesi"), 30 "208 kurulu değil", 31–37 evet / var / 0 /
+  true, 99 "tutarlı — 208 kurulu değil". Bilgi: 40 = 3 Yönetici · 0 Yönetici olmayan (yerel 1 · 1), 41 = 200 işlev (yerelle aynı). DUR yok.
+  208 kurulum onayı bekleniyor.
