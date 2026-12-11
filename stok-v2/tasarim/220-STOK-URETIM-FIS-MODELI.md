@@ -1,4 +1,4 @@
-# 220 — Fiş esaslı stok–üretim malzeme modeli (TASARIM TASLAĞI, 4. sürüm, 11 Aralık 2026)
+# 220 — Fiş esaslı stok–üretim malzeme modeli (TASARIM TASLAĞI, 5. sürüm, 11 Aralık 2026)
 
 Durum: **yalnız inceleme ve tasarım.** Kod, SQL kurulumu, veri silme, main'e birleştirme, yayın ve canlı işlem YOK. Kararlar bölüm 10'da;
 kullanıcıyla kesinleşmeden uygulamaya başlanmaz. Kullanıcı ilkesi: "Önceliğimiz eski davranışı korumak değil, doğru ve anlaşılır bir yapı
@@ -39,7 +39,7 @@ ilk fişin kayıtlı katsayısını kullanır. Üründe hareket başladıktan so
 
 **M — Stok / malzeme fişleri ile cari / muhasebe fişleri ayrı.** Ayrı listeler, ayrı kayıtlar, ayrı sunucu yetkileri. Rezervasyon, ustaya
 verme, transfer, tüketim ve malzeme iadesi cariye para yazmaz. Üretim tesliminde mamul ve malzeme hareketleri stok tarafında; işçilik bedeli
-doğuyorsa ayrı ve bağlı işçilik tahakkuk fişi. Alış / satış gibi iki tarafı etkileyen işlemde stok fişi ve mali fiş birbirine bağlı, aynı
+doğuyorsa ayrı ve bağlı işçilik tahakkuk fişi (F1 ile netleşti: tahakkuk teslimde değil, dönem hakedişi onayında). Alış / satış gibi iki tarafı etkileyen işlemde stok fişi ve mali fiş birbirine bağlı, aynı
 kayıt gibi gösterilmez; irsaliye, fatura ve tahakkuk kuralları ayrıca korunur. Üretim personeli yalnız yetkili olduğu stok / üretim
 işlemlerini yapar; cari borç / alacak, ücret değiştirme, tahsilat, ödeme yetkisi kendiliğinden verilmez. Mali tutarlar ayrıca
 yetkilendirilir; üretim ekranında gerekmeyen alış fiyatı, maliyet, personel ücreti görünmez. Birlikte kesinleşmesi gereken iki fiş sunucuda
@@ -56,6 +56,9 @@ Ayrı stok ve muhasebe ekranları yanında yetkili kişi için iki tarafı birli
 | M3 | **Kapsam:** mali bilgiler sunucuda korunur; açılışta yetkisiz tutarları indirmemek **ilk kullanılabilir sürümün** kapsamında. | 3.9 |
 | M4 | İrsaliye, fatura ve tahakkukun mevcut kuralları kodlamadan önce çıkarılır; mali fiş bağları bunlarla tamamlanır. | 3.7 |
 | F | **Fason belgeleri ve dönem hakedişi:** kullanıcıya belge adı olarak sevk, iade ve iş teslim irsaliyesi; arkada mevcut fiş esası. Fasoncu bazında haftalık / aylık hakediş: yetkili teslim irsaliyelerini seçer, proses ve ücrete göre işçilik hesaplanır, onayla bağlı mali tahakkuk. Kısmi teslim ayrı irsaliye; malzeme verme hakediş sayılmaz; aynı miktar iki kez hakedişe alınamaz (alınan / bekleyen görünür); ücret, para birimi, kesinti / ek bedel yetkiliye görünür; sonraki fiyat değişikliği geçmişi değiştirmez; hakedişli teslimin geri alınması mali düzeltmeyle; hakediş ≠ ödeme, ödeme ayrı kasa / banka belgesiyle. | 3.10 |
+| F1 | **Teslim anında cari tahakkuk YOK.** İş teslim irsaliyesi hakediş bekler; cari borç yalnız dönem hakedişi onaylanınca yazılır. | 3.6, 3.10, 8 |
+| C | **Kaynak izi ≠ maliyet yöntemi.** Malın hangi alıştan geldiği (kaynak bağı) korunur; maliyet hesabında kullanılan yöntem açık yazılır. | 3.8 |
+| S2 | **Önceki karar:** irsaliyeli sevk yapılabilir, fatura sonra düzenlenebilir; birden fazla irsaliye tek faturada birleştirilebilir. | 3.7 |
 | M5 | Hedef: üretim personeli TEK işlem yapar; sistem gerekli stok fişlerini ve gerekiyorsa muhasebeye bağlı talebi doğru yetkiyle oluşturur. Teknik kararları Claude gerekçelendirir; kullanıcıya yalnız işi değiştiren açık sorular. | 8, 10 |
 
 ---
@@ -228,7 +231,7 @@ gönderim ilk sonucu döner, ikinci fiş yazılmaz.
 | İşlem | Stok fişi | Mali fiş |
 |---|---|---|
 | AYR / ÇÖZ / DEV / YOL / UST / AKT / TRF / TÜK / İAD | evet | **hayır** — cariye para yazmaz |
-| Üretim teslimi (Teslim Al) | TÜK (+ fire) ve son adımda mamul girişi; fasoncuda "iş teslim irsaliyesi" adıyla (3.10) | işçilik bedeli doğuyorsa **ayrı, bağlı işçilik tahakkuk fişi** (personel carisi) |
+| Üretim teslimi (Teslim Al) | TÜK (+ fire) ve son adımda mamul girişi; fasoncuda "iş teslim irsaliyesi" adıyla (3.10) | **Teslimde cari kaydı YOK.** Fasoncu: teslim satırı "hakediş bekliyor"; cari borç yalnız dönem hakedişi onayında (3.10). Maaşlı bölüm: cari etkisiz bölüm tahakkuk kaydı (bugünkü kural). Bölüme bağlı olmayan parça başı personel: S7'ye göre. |
 | Mal kabul (irsaliye) | ALG | alış faturası ya da fatura bekleyen kayıt — bağlı, ayrı |
 | Alış faturası (mal kabulsüz) | yok (yolda kalır) | alış fişi; kabulde ALG'ye bağlanır |
 | Satış sevkiyatı | satış çıkışı | satış faturası / cari borç — bağlı, ayrı |
@@ -244,8 +247,8 @@ listelenecekler, tahminle yazılmadı.
 - Onay gerekiyorsa: aynı sunucu işleminde stok fişi kesinleşir ve mali taraf **bekleyen talep** olarak yazılır (`mal_fis.durum = 'bekliyor'`;
   `car_hareket` YOK). Muhasebe onaylayınca talep kesin mali fişe döner ve cari satırları o işlemde yazılır. Reddedilirse talep "reddedildi"
   kalır, stok fişi geçerli kalır ve stok ekranında "mali kaydı reddedildi — muhasebe ile çözülmeli" görünür. Sessiz yeniden deneme yok.
-- İşçilik tahakkuku: teslim alan kişinin cari yetkisi olmaz. Tutarı sunucu tanımlı ücretten hesaplar; teslim alan kişi ücreti ne görür ne
-  değiştirir. Bugünkü ücret onay defteri kuralları korunur.
+- İşçilik: teslim cariye hiçbir şey yazmaz (F1). Teslim satırı ücreti sunucu kayıtlı ücretten dondurur (3.10). Teslim alan kişi ücreti
+  ne görür ne değiştirir. Cari borç yalnız yetkili kişinin hakediş onayıyla doğar.
 
 **Yetkiler (sunucuda; ekran yalnız yansıtır)**
 - Stok tarafı, fiş türü başına: AYR / ÇÖZ, DEV, UST, TÜK, İAD, AKT, TRF, ALG, sayım; depo tanımı; birim tanımı.
@@ -312,7 +315,7 @@ Bugünkü kurallar koddan okundu (dosya / sürüm parantez içinde). "Korunur" y
 | Alış / satış fişi | `AF` / `SF` tek fişte stok satırları + cari satırı (+ peşinse bağlı makbuz `bagli_fis`). `birimFiyat` ve matrah KDV hariç; cari `tutar` KDV dahil; KDV satır bazında, kuruşa yuvarlanır (1.496). | İki fiş, bir işlem: stok fişi (ALG / satış çıkışı) + mali fiş (AF / SF: satırlar, KDV, kur, defter) + varsa makbuz. KDV ve yuvarlama kuralları aynen mali fişte. Onay gerekmeyen türde üçü birlikte kesinleşir. |
 | İrsaliye | Ayrı belge ve numara YOK. Satış fişinin başlığında bilgi bloğu (plaka, şoför, sevk adresi, koli sayısı); Sevkiyat Merkezi'nden `fis_bilgi` ile yazılır, satır değişmez; yazdırılabilir (1.667, 1.739). | İrsaliye bilgisi **stok fişinin** (satış çıkışı / sevkiyat) başlığına taşınır: malın çıkışını belgeler, tutar taşımaz. Bugünkü alanlar ve "satır değişmez" kuralı korunur. |
 | Fatura | Yalnız taslak ve önizleme (e-fatura Aşama 2): satış fişine `fisNo` ile bağlı taslak; numara taslakta TÜKETİLMEZ (GİB boşluksuz sıra); ETTN ilk kayıtta üretilir, değişmez; bağlı fiş geri alınınca taslak "bağı yok" engeli alır; gönderim (Aşama 3) yapılmadı, dış servis için ayrı açık onay gerekiyor. (080, 277) | Taslak **mali fişe** kimlikle bağlanır (metin fiş no değil). Numara ve ETTN kuralları aynen. Gönderilmiş fatura (Aşama 3 gelince) "sonraki mali işlemde kullanılmış" sayılır: bağlı stok fişi iptal edilemez, yol ileri düzeltme + iade faturası. |
-| Parça başı işçilik (fasoncu dahil) | Teslimde personel carisine **alacak** (`islemTipi: İşçilik`, yön tek kaynaktan); ayrı fiş `…-İşçilik`; ücret: ürünün proses ücreti, tamirde atamaya özel elle girilen tamir ücreti (0 olabilir); hurda adedine ücret ödenmez, tamir edilen ödenir; defter Tanımlar ayarından. (079) | **Kurallar aynen**, yalnız kayıt: bağlı **işçilik tahakkuk mali fişi** (personel carisi). Ücreti sunucu ürün / atama kaydından okur; teslim alan kişi ücreti ne girer ne görür. Tamir ücretini girme bir mali yetki.  **Fasoncu için değişir:** teslimde cariye yazılmaz, hakediş bekleyen miktar olur; tahakkuk dönem hakedişiyle (3.10). |
+| Parça başı işçilik (fasoncu dahil) | Teslimde personel carisine **alacak** (`islemTipi: İşçilik`, yön tek kaynaktan); ayrı fiş `…-İşçilik`; ücret: ürünün proses ücreti, tamirde atamaya özel elle girilen tamir ücreti (0 olabilir); hurda adedine ücret ödenmez, tamir edilen ödenir; defter Tanımlar ayarından. (079) | Ücret kuralları aynen (proses ücreti, tamir ücreti, hurdaya ücret yok). Ücret teslim satırında sunucuca dondurulur; teslim alan kişi ücreti ne girer ne görür; tamir ücretini girme bir mali yetki. **Teslimde cari kaydı yok (F1):** fasoncuda cari borç yalnız dönem hakedişi onayında (3.10); fason dışı parça başı personel S7'ye göre. |
 | Bölüm (maaşlı) tahakkuku | Proses bir atölye içi bölüme bağlıysa parça başı tutar **cariye YAZILMAZ**; üretim kaydına bölüm tahakkuku (atama kimliğiyle); ara proses için de; Kâr / Zarar'da verim = tahakkuk ÷ maaş. (079, 080, 247; 1.585) | **Korunur:** cari etkisi olmayan bağlı mali kayıt (maliyet / verim içindir); üretim kaydından ayrı mali tabloya, atama kimliğiyle. |
 | Maaş tahakkuku | Ay başı kendiliğinden yazılmaz; "Maaş tahakkuku bekliyor" şeridi, Onayla → personel başına `MAŞ-` fişi. (1.740) | **Korunur** (yalnız mali taraf; stokla bağı yok). Aynı "bekleyen → onay" kalıbı muhasebe onayının örneği. |
 | Sayım / elle stok fişi | `MNL-` giriş / çıkış gelir / gider kartlarına bağlanır (1.694). | Stok fişi (sayım) + ayrı bağlı gelir / gider mali fişi; değer kuralı 3.8. |
@@ -320,29 +323,55 @@ Bugünkü kurallar koddan okundu (dosya / sürüm parantez içinde). "Korunur" y
 Yeni bağ kuralları:
 - Bağ satır düzeyinde ve kimlikle: `mal_fis_satir.stok_satir_id`.
 - Bir stok satırının tutarı en çok bir **kesin** alış / satış mali satırına bağlanır. Böylece aynı mal iki kez faturalanamaz.
+- **İrsaliyeli sevk, sonra fatura (kullanıcı kararı S2).** Satış sevkiyatı (irsaliye) mali fiş olmadan kesinleşebilir: stok hemen düşer,
+  satırlar "faturalanmayı bekliyor" olarak görünür. Fatura sonra düzenlenir. **Birden çok irsaliyenin satırları tek faturada
+  birleşebilir**: fatura satırları farklı irsaliyelerin stok satırlarına bağlanır. Faturalanmış / bekleyen miktar irsaliye satırında
+  görünür; aynı satır iki faturaya giremez (hakedişteki kilit kuralının aynısı). Alışta da birden çok mal kabulünün tek alış
+  faturasıyla eşleşmesi teknik olarak aynı yapıdır; alışta faturasız kabul S3 ile karara bağlanır.
 - Kısmi faturalama: bir stok satırı birden çok mali satıra bölünebilir; mali miktarların toplamı stok miktarını aşamaz.
 - Faturası gelmemiş mal kabulü "fatura bekliyor" olarak görünür (3.8: tahmini maliyet).
 
-### 3.8 Maliyet izi (M1)
+### 3.8 Kaynak izi ve maliyet yöntemi — iki ayrı bilgi (M1, C)
 
-Bugün maliyet, alış fişlerinin **cari hareketlerinden** okunuyor (077 `hammaddeBirimFiyati`). Kural kullanıcının (1.499): son 3 ayın miktar
-ağırlıklı alış ortalaması; 3 ayda alış yoksa son alış USD üzerinden bugüne çevrilir; hiç yoksa fiyat kuralı / kart fiyatı. Ürün kimliğiyle
-okunur (1.744.83). Fişler ayrılınca bu okuma cari hareketinden **alış mali fiş satırına** taşınır. Kural değişmez, iz kopmaz.
+**İki bilgi, iki ayrı soru:**
 
-| Stok satırı | Maliyet bağı | Kaynağı |
+| | Kaynak izi | Maliyet değeri |
 |---|---|---|
-| ALG (mal kabul) | `stk_maliyet` (YENİ, mali taraf): satır kimliği → birim maliyet (ana birimde), durum | Kesin alış mali satırı ("kesin"). Fatura gelmeden: alış sipariş kaleminin fiyatı ("tahmini", rozetli); fatura kesinleşince aynı kayıt güncellenir ve iz tutulur. |
-| UST / TRF / AKT / İAD | Kendi tutarı yok; kaynak bağıyla beslendiği girişler | Taşıma değeri değiştirmez |
-| TÜK / fire | Kaynak bağının ucundaki girişlerin maliyeti | Tüketim maliyeti = Σ (miktar × kaynağın birim maliyeti) — kesin / tahmini ayrımı korunur |
-| Mamul girişi | Üretim maliyet kaydı: tüketim maliyeti + işçilik tahakkuku (parça başı ya da bölüm) | Mali tarafta, üretim kimliğiyle |
-| Açılış / sayım fazlası | Açıkça işaretli: "açılış değeri" ya da "değersiz — muhasebe belirleyecek" | Muhasebe |
+| Soru | Bu malzeme hangi alıştan / girişten geldi, kimden geçti, nerede tüketildi? | Bu tüketimin / stoğun parası ne kadar? |
+| Kayıt | `stk_kaynak_bag` (stok tarafı, miktar) — bölüm 5 | Maliyet hesabı (mali taraf, tutar) |
+| Kim görür | Stok izni olan herkes (miktar, belge, tarih; **tutar yok**) | Yalnız "maliyet görme" izni (3.9) |
+| Ne için | Geri alma güvenliği, izlenebilirlik, "bu deri hangi partiden" | Ürün maliyeti, kâr / zarar, stok değeri |
 
-Teknik kararlar:
-- **Değerleme yöntemi bugünkü kural** (son 3 ay ortalaması) olarak kalır. Kaynak bağı parti maliyetini de mümkün kılar, ama yöntem
-  değişikliği yapılmaz.
-- **Maliyet her depoda aynı.** Depolar arası transfer değeri değiştirmez.
-- **Görünürlük:** maliyet kayıtları mali taraftadır ve yalnız "maliyet görme" izniyle okunur (3.9). Stok tarafı yalnız bağın VARLIĞINI
-  ve durumunu görür ("fatura bekliyor" gibi), tutarı görmez.
+Kaynak izi her koşulda korunur. Maliyet yöntemi değişse de iz değişmez; iz maliyet hesabı için kullanılmaz (aşağıda).
+
+**Maliyet yöntemi (ilk sürüm): bugünkü kural, değiştirilmeden.** Kaynak: 077 `hammaddeBirimFiyati`, kullanıcı kararı 1.499.
+1. Malzemenin (ürün kimliği + renk; boy verilmişse boy) **son 3 ayındaki alışlarının miktar ağırlıklı ortalama birim fiyatı**.
+2. Son 3 ayda alış yoksa **en son alış**: TL ise o günün USD kuruyla dolara, bugünün kuruyla TL'ye çevrilir; dövizli alış kendi
+   biriminde kalır.
+3. Hiç alış yoksa fiyat kuralı (renk / boy), o da yoksa kart alış fiyatı.
+4. Fiyatlar KDV hariç birim fiyattır. Yeni modelde ana stok birimine çevrilir (3.5).
+
+**Hesaplanma anı: bugünkü gibi, hesap anında.** Rapor ya da ekran açıldığında o günkü 3 aylık pencereyle hesaplanır, kayda dondurulmaz.
+Sonuç: geçmiş bir üretimin raporlanan malzeme maliyeti sonraki alışlarla değişebilir. Bugün de böyledir. Dondurma ayrı bir karardır;
+istenmedikçe yapılmaz.
+
+**Yeni modelde değişen tek şey okuma kaynağı.** Bugün alışlar cari hareketlerinden (`AF-` kalemleri) okunuyor. Yeni modelde kesin alış
+mali fiş satırlarından okunur. Her satır kimlikle bir mal kabul satırına bağlıdır; ürün, renk ve boy stok satırından gelir, adla eşleşme
+yoktur.
+
+| Hesap | Yöntem |
+|---|---|
+| Malzeme birim maliyeti | Yukarıdaki kural (son 3 ay ortalaması) |
+| Tüketim maliyeti (TÜK + fire) | Tüketilen miktar (ana birim) × o malzemenin yöntemle bulunan birim maliyeti. **Kaynak bağındaki alışın kendi fiyatı KULLANILMAZ.** |
+| Stok değeri (depo bazında da) | Bakiye × aynı birim maliyet. Depoya göre değişmez; transfer değeri değiştirmez. |
+| Mamul maliyeti | Tüketim maliyeti + işçilik: kesin hakediş tutarı; hakediş öncesi teslimde dondurulmuş ücret "tahmini" (3.10); bölüm tahakkuku |
+| Faturası gelmemiş alış | Ortalamaya girmez (tutarı kesin değil); kabul edilen miktar stokta ve izde vardır. |
+| Açılış / sayım fazlası | Ortalamaya girmez; o malzemenin yöntemle bulunan maliyetiyle değerlenir. Hiç alış yoksa "değer yok" olarak görünür. |
+
+**Parti maliyeti mümkün ama seçilmedi.** Kaynak bağı, bir tüketimin hangi alışlardan beslendiğini bildiği için "bu tüketim = o
+alışların fiyatı" (parti / FIFO maliyeti) de hesaplanabilir. İlk sürümde bu yalnız bilgi olarak, maliyet görme izni olana gösterilir
+("bu tüketimin kaynağı ALG-x, o alışın fiyatı y"). Raporlarda kullanılan yöntem son 3 ay ortalamasıdır; her maliyet rakamının yanında
+yöntem adı yazar. Yöntem değişikliği kullanıcı kararı gerektirir.
 
 ### 3.9 Mali bilgilerin sunucuda korunması — İLK KULLANILABİLİR SÜRÜM KAPSAMI (M3)
 
@@ -714,14 +743,15 @@ Son depo görünümü (örnek sonunda):
 |---|---|
 | Üretime başlat | adımlar (`uretim_adim`), ihtiyaç satırları, AYR (onay ekranında önerilen miktarlar) |
 | Alışa bağla | YOL (+); alış iptali / azaltma YOL (−) |
-| Mal kabul | ALG (bağlı payın yolda → tahsis dönüşümü aynı fişte) + bağlı alış mali fişi ya da bekleyen talebi (3.6) |
-| Satış sevkiyatı | satış çıkışı + bağlı satış mali fişi ya da bekleyen talebi |
+| Mal kabul | ALG (bağlı payın yolda → tahsis dönüşümü aynı fişte); fatura aynı anda girilirse bağlı alış mali fişi, girilmezse satırlar "fatura bekliyor" (3.7) |
+| Satış sevkiyatı (irsaliye) | satış çıkışı; fatura aynı anda ya da sonra, birden çok irsaliye tek faturada (S2, 3.7) |
+| Fatura düzenle (mali yetki) | seçilen irsaliye / mal kabul satırları → alış / satış mali fişi + cari (onay kuralı S1) |
 | Fason teslim / sevk / iade (üretim personeli) | iş teslim irsaliyesi / sevk irsaliyesi / iade irsaliyesi — arkada Teslim Al / UST / İAD stok fişleri; mali kayıt yok |
 | Fason hakedişi hazırla / onayla (mali yetki) | 3.10: seçilen teslim satırları → hakediş taslağı → onayda bağlı tahakkuk + cari alacak |
 | Fasoncuya ödeme (mali yetki) | ödeme makbuzu (kasa / banka); hakedişi değiştirmez |
 | Muhasebe onayı / reddi (mali yetki) | talep → kesin mali fiş + cari satırları; ya da "reddedildi" |
 | İşi Ver | atama + UST (fazla satırı kaynağıyla) — mali kayıt yok |
-| Teslim Al | STOK: üretim teslimi (proses ilerlemesi, son adımda mamul girişi) + TÜK (fire satırları) + yalnız kullanıcının "geldi" dediği İAD. MALİ (ayrı, bağlı): işçilik tahakkuk fişi ya da bekleyen talebi (3.6) |
+| Teslim Al | STOK: üretim teslimi (proses ilerlemesi, son adımda mamul girişi) + TÜK (fire satırları) + yalnız kullanıcının "geldi" dediği İAD. Fasoncuda belge adı "iş teslim irsaliyesi"; teslim satırları "hakediş bekliyor". **Cari kaydı yok** (F1). |
 | İade al (sonradan) | İAD (hedef: aynı ihtiyaç ya da serbest) |
 | Aktar (usta / iş arası) | AKT |
 | Depolar arası transfer | TRF (satır başına kaynak: serbest ya da ihtiyacın ayrılmışı) |
@@ -733,11 +763,12 @@ Son depo görünümü (örnek sonunda):
 Biri yazılamazsa grubun hiçbir fişi yazılmaz (tek sunucu işlemi). "Artan" yalnız önerilir.
 
 **Tek işlem ilkesi (M5).** Üretim personeli tek ekranda tek düğmeye basar ("İşi Ver", "Teslim Al", "İade al"). Arka plandaki stok
-fişlerini, işçilik tahakkukunu ya da muhasebe talebini sistem yazar; personel bunları ayrı ayrı açmaz.
-- Yetki işlem düzeyinde denetlenir. "Teslim Al" yetkisi, sonucundaki tahakkukun sistemce yazılmasını kapsar; ama personele cari yazma,
-  ücret değiştirme ya da tutar görme yetkisi vermez.
-- Sunucu tahakkuku kendi yetkisiyle, kayıtlı ücretten yazar.
-- Personel ekranında sonuç tek satırdır: "Teslim alındı · 2 malzeme fişi · işçilik muhasebeye iletildi". Tutar yoktur.
+fişlerini ve belgeyi (fasonda sevk / iade / iş teslim irsaliyesi) sistem yazar; personel bunları ayrı ayrı açmaz.
+- **Bu düğmeler cariye hiçbir şey yazmaz** (F1). Teslim Al, işçilik için yalnız "hakediş bekliyor" teslim satırını oluşturur ve ücreti
+  sunucuda dondurur.
+- Cari borç ancak yetkili kişinin dönem hakedişini onaylamasıyla doğar (3.10). Maaşlı bölümün cari etkisiz bölüm tahakkuku bugünkü gibi.
+- "Teslim Al" yetkisi personele cari yazma, ücret değiştirme, hakediş hazırlama ya da tutar görme yetkisi vermez.
+- Personel ekranında sonuç tek satırdır: "Teslim alındı · İT-… · 2 malzeme fişi · 595 çift hakediş bekliyor". Tutar yoktur.
 
 **İki ayrı durum:** üretim durumu (adet: verildi / kısmi / teslim alındı / tamamlandı) ve **malzeme hesabı** (açık / kapalı) atama, adım ve
 üretim düzeyinde ayrı tutulur. Malzeme hesabı ancak o düzeydeki bütün usta bakiyeleri 0 ve (üretim düzeyinde) tahsis / yolda bağları 0 iken
@@ -802,7 +833,9 @@ A6b ayrıldı). Canlı sonuç bilinmiyor.
 
 - **D:** çoklu depo + transfer ilk sürümde (3.4).
 - **B:** birim dönüşümü ilk sürümde (3.5).
-- **F:** fason sevk / iade / iş teslim irsaliyesi + dönem hakedişi (3.10).
+- **F, F1:** fason sevk / iade / iş teslim irsaliyesi + dönem hakedişi; teslimde cari tahakkuk yok (3.10).
+- **S2:** irsaliyeli sevk, fatura sonra; birden çok irsaliye tek faturada (3.7).
+- **C:** kaynak izi ile maliyet yöntemi ayrı; yöntem = son 3 ay ortalaması, hesap anında (3.8).
 - **M, M1–M5:** stok / mali fiş ayrımı, maliyet izi, fiziksel düzeltme ≠ iptal, sunucuda mali koruma ilk sürümde, tek işlem (3.6–3.9, 8).
 - **Kullanıcının daha önce koyduğu ilkeler:**
   - rezervasyon ve ustaya verme tüketim değildir;
@@ -849,8 +882,7 @@ A6b ayrıldı). Canlı sonuç bilinmiyor.
 
 | # | Soru | Seçenekler | Önerim |
 |---|---|---|---|
-| S1 | Hangi mali işlemler muhasebe onayına bağlı olsun? | (a) hiçbiri, (b) işçilik tahakkuku + alış faturası, (c) bütün alış / satış / tahakkuk | (b): üretim ve depo personelinin tetiklediği mali kayıtlar onaylı; satış zaten muhasebe / yönetim elinde. |
-| S2 | Satışta sevkiyat ile fatura ayrı zamanda olabilsin mi (önce irsaliyeli sevk, fatura sonra)? Bugün tek fiş. | (a) hayır, bugünkü gibi birlikte, (b) evet, sevk stok fişi + fatura bekleyen talep | Bugünkü iş akışınıza bağlı; yalnız bu soruya göre satış ekranı değişir. |
+| S1 | İşçilik hakedişi ve alış faturası cariye kesin yazılmadan önce muhasebe onayından geçsin mi? | (a) hayır: hazırlayan kaydedince kesin, (b) evet: kesinleştirmeyi yalnız "muhasebe onayı" izni olan yapar | (b). Bu iznin sahibi belgeyi kendisi hazırladıysa tek adımda kesinleştirir (ikinci kişi zorunlu değil). İzni olmayanın hazırladığı (hakediş hazırlayan, mal kabulden doğan fatura bekleyen kayıt) onaya düşer. Satış faturası bu soruya dahil değil. |
 | S3 | Mal kabulü faturasız / siparişsiz yapılabilsin mi (fiyatı muhasebe sonra girer)? | (a) evet, "değer bekliyor" ile, (b) yalnız siparişli kabul | (a): depo personeli fiyat görmeden kabul eder; fiziksel stok hemen doğru. |
 | S4 | Fason ustaya kendi birim ücreti üretim ekranında görünsün mü? | (a) hiç, (b) yalnız kendi ücreti | (a). Ücret mali yetkide kalsın. |
 | S5 | Satışta stok biriminden farklı birim (koli, düzine) gerekiyor mu? | (a) hayır, (b) evet | Evetse satış ekranı birim seçici alır. |
