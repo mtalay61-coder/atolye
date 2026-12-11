@@ -140,3 +140,13 @@ Kullanıcı onayı: "SHA-256'sı 23108159a8678443135f29ccd377c37b199328e876b3f42
 - **209 sonra:** 2 / 3 / 6 / 7 / 8 "AYNI (208)", 30 "208 KURULU (beşi de 208 gövdesi)", 31–37 aynı, 99 "tutarlı — 208 kurulu". Bilgi 40 = 3 · 0, 41 = 200.
 - Böylece 210 + 208 birlikte canlıda (yerel ölçüm: teslim–silme 20/0, 208 yarışı 28/0). 210'un CANLI AKIŞ doğrulaması hâlâ BEKLİYOR
   (ilk gerçek rezervasyonlu teslim). Geri alma dosyaları (210 / 208) ayrı onay.
+
+## Geçiş kapanışı ve bekleme kararı (11 Aralık 2026, kullanıcı)
+
+"Paylaşılan 207/209 sonuçlarına göre kurulum geçişi tamam: 485 yayında, kapı 485; 210 ve 208 kurulu ve gövdeleri doğrulanmış. Stok–üretim
+işlerini sürdürebilirsiniz. Kalan doğrulama, ilk gerçek rezervasyonlu teslimde sunucu hesabının doğru çalıştığını görmek: 215 → olağan teslim →
+oluşan fiş için 214 → yeniden 215. Bunun için ayrıca test siparişi açmayın. Bağsız 10004 teslimi, 210'un rezervasyon hesabını doğrulamaz.
+Claude yeni geliştirme başlatmadan bu gerçek akışın ölçümünü beklesin. Sunucuda eksi stok engeli, alış rezervasyonu hesabı ve personelde kalan
+malzeme takibi hâlâ açık; tüm stok yolları kusursuz ilan edilmiş değil."
+- Durum: KURULUM GEÇİŞİ TAMAM. 210 CANLI AKIŞ DOĞRULAMASI BEKLİYOR. YENİ GELİŞTİRME YOK (ölçüme kadar).
+- Açık: sunucuda eksi stok engeli, alış rezervasyonu hesabı, personelde (ustada) kalan malzeme takibi; ayrıca R2b, üretimsiz kilit sırası.
