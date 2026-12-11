@@ -99,3 +99,8 @@ Açıklanamayan DUR veya SQL hatasında duracağız. 208 bu onaya dahil değil."
 tüketimler ve "artan stoğa döndü: Astar Dana 4 Desi" var (artan kutusu 485'te boş gelir — H3; 4 Desi teslimde girildi / öneri uygulandı).
 "rezervasyonsuz" ya da "rezervasyon kapandı" parçası yok. Sunucu hesabının bu fişi işleyip işlemediği (rez_sunucu_fis / rez_tuketim_iz)
 bu iletiden anlaşılmaz — ayrıca salt okur sorguyla bakılmadı.
+**214 (ÜRT-261211001) sonucu (kullanıcı):** üretim 10003 bir satış siparişine REZERVASYONLA bağlı değil (rezervasyon_siparis_id boş) →
+rez_sunucu_fis YOK, iz 0, rezervasyon 0 — beklenen; bu teslim 210'un sunucu hesabını SINAMADI. Fiş: 10 malzeme çıkışı (reçete / elle verilen),
+3 ek malzeme çıkışı (Deri Baskı 4, Napa 6, Süet 1 Desi), 1 artan iadesi (Astar Dana 4 Desi). GÖZLEM (kod, düzeltilmedi): teslim iletisinin
+malzeme özeti (079 `hareketOzet`) yalnız reçete / elle verilen tüketimini listeler; ek malzeme satırları iletide görünmez (kayıtta var).
+Sıradaki deneme: rezervasyonlu üretim 10004 — 215 önce → teslim → 214 (yeni fiş) → 215 sonra.
