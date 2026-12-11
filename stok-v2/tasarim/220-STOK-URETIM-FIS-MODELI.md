@@ -1,4 +1,4 @@
-# 220 — Fiş esaslı stok–üretim malzeme modeli (TASARIM TASLAĞI, 12. sürüm, 11 Aralık 2026)
+# 220 — Fiş esaslı stok–üretim malzeme modeli (TASARIM TASLAĞI, 13. sürüm, 11 Aralık 2026)
 
 Durum: **yalnız inceleme ve tasarım.** Kod, SQL kurulumu, veri silme, main'e birleştirme, yayın ve canlı işlem YOK. Kararlar bölüm 10'da;
 kullanıcıyla kesinleşmeden uygulamaya başlanmaz. Kullanıcı ilkesi: "Önceliğimiz eski davranışı korumak değil, doğru ve anlaşılır bir yapı
@@ -156,6 +156,9 @@ tahsise **dönüşür** (ikisi birlikte açık kalmaz).
   varsayılan, aktif); `urun_koli`'ye ölçüler, boş dış koli g, ek ambalaj g, iç kutu kimliği / kutu sayısı ve *serbest* türü eklenir;
   `ceki_liste` (sevk belgesine bağlı başlık, durum, sürüm), `ceki_koli` (fiziksel koli: numara, tanım kimliği + bütün ölçü / ağırlık
   değerlerinin KOPYASI, tahmini / ölçülen brüt), `ceki_koli_satir` (varyant, çift). Stok hareketi yazmazlar.
+- `urun_koli_ambalaj` (YENİ, S10) — koli tanımına bağlı takip edilen ambalaj: `koli_id`, stok kartı (varyant) kimliği, koli başına miktar
+  + birim (3.5), kaynak depo. Fiziksel koliye (`ceki_koli` / koli kaydı) `durum` (taslak / hazırlandı / sevk edildi / söküldü) ve
+  `amb_fis_id` (tek geçerli ambalaj tüketim fişi) eklenir.
 - `uretim_adim` (YENİ) — üretimin proses adımları kimlikle (sıra, proses tanım kimliği, ara proses tanım kimliği). `uretim_atamalari.adim_id`.
 - `uretim_ihtiyac` (YENİ) — sabit ihtiyaç satırı: `uretim_id`, `adim_id`, `kalem_id`, `varyant_id`, `birim`, `miktar`, `recete_satir_id`.
 - `stk_fis` (var) — yeni tür kodları (3.3); `islem_grubu` (bir kullanıcı işleminin bütün fişleri, = istek kimliği), `uretim_id`, `adim_id`,
@@ -185,6 +188,8 @@ tahsise **dönüşür** (ikisi birlikte açık kalmaz).
 | **TÜK** | Tüketim (+ fire satırları) | usta(atama) − | — | — | ustada(atama) ≥ miktar |
 | **İAD** | Ustadan iade | usta − , hedef depo + | + (ihtiyaç, hedef depo) yalnız hedef = aynı ihtiyaçsa | — | ustada ≥ miktar; yalnız fiilen gelen; hedef depo aktif |
 | **AKT** | Usta / iş arası aktarım | usta(A) −, usta(B) + | — | — | ustada(A) ≥ miktar |
+| **AMB** | Ambalaj tüketimi (koli hazırlama kesinleşince; S10) | kaynak depo − (karton, takip edilen ek ambalaj) | — | — | o deponun serbesti ≥ miktar; satır bir fiziksel koliye bağlı; aynı koli için iptal edilmemiş ikinci AMB yok (sunucu tekilliği) |
+| **AMİ** | Ambalaj iadesi (koli sökülünce, yalnız kullanılabilir olan) | seçilen depo + | — | — | kaynak bağı o kolinin AMB satırına; Σ iade ≤ tüketilen; depo aktif |
 | (var) | Satış çıkışı, mamul girişi, açılış, sayım | seçilen depo ± | — | — | çıkışta o deponun serbesti ≥ miktar (siparişe ayrılmış satış ayrıca tahsisten) |
 
 Her satır bir depoya (ya da usta + işe) yazılır; depo alanı boş fiziksel ya da tahsis satırı olmaz. Her azaltan satır `stk_kaynak_bag` ile beslendiği artıran satırlara bağlanır (aynı defter + aynı konum / anahtar; sıra: en eski açık giriş).
@@ -798,11 +803,50 @@ hakediş tutarı (ek bedel ve kesinti dağıtılmış olarak) onu kesinleştirir
 - Tahmini ile ölçülen arasındaki fark koli bazında gösterilir; ilk sürümde kapı yok, yalnız uyarı (sınır olarak 3.5b'deki ürün sapma
   sınırı kullanılır).
 
+**Ambalaj malzemesinin stok hareketi (kullanıcı kararı S10 = b).**
+
+Kullanıcı kararı:
+- Koli tanımına dış karton ve takip edilen ek ambalajların stok kartları, miktarları ve kaynak deposu bağlanır.
+- Koli hazırlama kesinleşince ambalaj tüketim fişi oluşur.
+- Çeki listesi onayı ve sevkiyat aynı ambalajı tekrar düşmez.
+- Ayakkabı kutusu üretimde tüketilmişse paketlemede yeniden düşmez.
+- Hazır koli başka sevke bağlanınca yeni ambalaj tüketimi oluşmaz.
+- Sevk iptali kartonu kendiliğinden stoğa döndürmez: koli hâlâ paketliyse tüketim geçerlidir. Koli sökülürse kullanılabilir ambalaj iade
+  fişiyle döner; kullanılamayan ambalaj tüketilmiş kalır.
+- Sonuç: mamul, ayakkabı kutusu ve dış koli ayrı ayrı, yalnız bir kez stok hareketi görür.
+
+| Malzeme | Nerede ve ne zaman düşer | Bir kez kuralı (sunucuda) |
+|---|---|---|
+| Mamul | Yalnız sevk belgesinin (satış fişi) stok satırlarıyla. Koli kurmak, çeki onayı mamul stoğunu değiştirmez (bugünkü gibi). | Satış fişi kuralları (3.3 "var"). |
+| Ayakkabı kutusu | Üretimde, reçete satırıyla (bugünkü R16 / KR099 düzeni). | Koli tanımının ambalaj bağına, reçetesinde kutu satırı olan modelin kutu hammaddesi **eklenemez** (kayıtta ret). Reçetesinde kutu olmayan model için kutu paketleme bağına eklenebilir; ama aynı modelde kutu iki yerde birden tanımlanamaz. |
+| Dış karton, takip edilen ek ambalaj (bant, poşet, dolgu …) | **Koli hazırlama kesinleşince** AMB fişiyle, kolinin tanımındaki ambalaj bağından: miktar × 1 koli, tanımdaki kaynak depodan. | AMB fiziksel koli kimliğine bağlıdır; bir koli için iptal edilmemiş ikinci AMB yazılamaz. Çeki onayı, sevk, sevkin iptali ya da kolinin başka sevke bağlanması AMB yazmaz. |
+| Takip edilmeyen ek ambalaj | Hiç düşmez; yalnız ağırlığı brüte girer. | — |
+
+**Koli yaşam döngüsü:**
+
+| Durum | Nasıl girilir | Ambalaj etkisi |
+|---|---|---|
+| *Taslak* | Sevk önerisi ya da elle koli kurma; içerik düzenlenebilir | Yok |
+| *Hazırlandı* | Kullanıcı koli hazırlamayı kesinleştirir (önceden kurulan hazır koli için kendi ekranında; öneriyle kurulan koli için çeki onayıyla aynı işlemde) | **AMB bir kez** |
+| *Sevk edildi* | Koli bir sevk belgesine bağlanıp sevk kesinleşir | Yok |
+| *Hazırlandı* (yeniden) | Sevk iptal edilir (M2) ya da koli sevkten çıkarılır; koli paketli durur | Yok; AMB geçerli kalır |
+| *Başka sevke bağlı* | Hazır koli başka sevk belgesine bağlanır | Yok |
+| *Söküldü* | Kullanıcı koliyi söker; her ambalaj satırı için "kullanılabilir miktar" girer | Kullanılabilir kısım **AMİ** ile döner (varsayılan depo: AMB'nin kaynak deposu); kalanı tüketilmiş kalır, ayrıca fiş yazılmaz. Mamul stoğu değişmez (koli zaten stok yazmamıştı). |
+
+- Paketli koli içinde içerik düzeltmesi (aynı karton, sevk edilmeden) yeni tüketim yazmaz; içerik değişikliği koli kaydında izlenir.
+  Karton değişiyorsa söküm + yeni koli yoluyla gider (eski karton AMİ ya da tüketilmiş, yeni karton yeni AMB).
+- Kaynak depoda yeterli ambalaj yoksa koli hazırlama kesinleşmez ve eksik ambalaj depo bazında gösterilir (bütün tüketim fişleriyle aynı
+  kural, 3.3). Başka depodan sessizce düşülmez (karar D); depo hazırlamada açıkça değiştirilebilir.
+- Geçiş: yeni modelden önce kurulmuş hazır koliler için geriye dönük AMB yazılmaz; "ambalaj tüketimi geçiş öncesi" işaretiyle görünür.
+- Ambalaj maliyeti: AMB tüketimi 3.8'deki yöntemle değerlenir; koli → sevk belgesi bağıyla sevkin ambalaj maliyeti raporlanabilir.
+
 **Stok ve sevk belgesiyle bağ:**
-- Çeki listesi **stok hareketi yazmaz**; stok yalnız sevk belgesinin (satış fişi) kendi stok satırlarıyla düşer.
+- Çeki listesi **stok hareketi yazmaz**; mamul stoğu yalnız sevk belgesinin (satış fişi) kendi stok satırlarıyla düşer. Ambalaj tüketimi
+  çekiye değil fiziksel koliye bağlıdır (yukarıda).
 - Her çeki listesi tek bir sevk belgesine bağlıdır. Sevk belgesi kesinleşmeden önce liste serbestçe düzeltilebilir; sevk kesinleştikten
   sonra içerik değişikliği yalnız sevk düzeltmesiyle (iade / ek sevk) olur ve yeni çeki sürümü açılır. Eski sürüm silinmez.
-- Sevk belgesi iptal edilirse (M2) çeki listesi "iptal" işaretlenir; koliler bugünkü gibi yeniden "Hazır" olur.
+- Sevk belgesi iptal edilirse (M2) çeki listesi "iptal" işaretlenir; koliler bugünkü gibi yeniden "Hazır" olur; ambalaj tüketimi geri
+  alınmaz (koli paketli).
 - İrsaliyedeki koli sayısı, onaylı çeki listesi varsa ondan gelir (elle değil).
 - Çeki listesinde fiyat ve tutar yoktur (3.9); depo personeli görür ve yazdırır.
 
@@ -828,6 +872,18 @@ Kalan: 37: 1, 39: 1 (2 çift) — ekranda "tam asortiye uymayan 2 çift"; kullan
   ve "kutulu kolide boş koli ağırlığı kutu toplamından büyük" uyarısı bunu yakalamaya yöneliktir.
 - Denklik: koliler 37: 5, 38: 4, 39: 7, 40: 6, 41: 4 = sevk belgesi → onay kabul; stok yalnız satış fişinden −26.
 - Sonradan Koli A'nın ölçüsü 60 × 40 × 38 yapılırsa bu liste değişmez (kopya).
+
+Ambalaj (S10): Koli A'ya "Karton 60×40×36" 1 adet + "Koli bandı" 2 m, Koli S'ye "Karton 40×30×14" 1 adet + bant 1 m bağlı; kaynak
+Ortak Depo; dolgu kağıdı takip edilmiyor (yalnız 100 g ağırlık). Kutu K1 ND06'nın reçetesinde var → paketleme bağına eklenmedi.
+
+| Olay | Ambalaj fişi | Ortak Depo etkisi |
+|---|---|---|
+| Çeki onayı (K-1, K-2, K-3 aynı işlemde *hazırlandı*) | AMB-1 (K-1), AMB-2 (K-2), AMB-3 (K-3) | Karton A −2, Karton S −1, bant −5 m |
+| Sevk SF-… kesinleşir | yok | — |
+| Sevk iptal edilir; koliler paketli | yok | — (AMB'ler geçerli) |
+| K-1 ve K-2 başka müşterinin sevkine bağlanır | yok | — |
+| K-3 sökülür: karton sağlam, bant kullanılamaz | AMİ-1 (K-3'ün AMB-3'üne bağlı): Karton S +1 | Karton S +1; bant 1 m tüketilmiş kalır |
+| İkinci kez K-1 için AMB denenir (ör. yanıt kaybıyla yeniden gönderim) | sunucu reddeder / aynı istek kimliği ilk sonucu döner | — |
 
 **Bilerek kapsam dışı (ilk sürüm):** palet / konteyner yerleşimi, "en az koli" eniyilemesi, taşıyıcı sistemlerine veri gönderme (dışarıya
 veri gönderen entegrasyon yok), koli etiket tasarımının değişmesi (bugünkü etiket korunur).
@@ -1205,6 +1261,9 @@ A6b ayrıldı). Canlı sonuç bilinmiyor.
   çok seçenek + varsayılan); mamul net ağırlığı model + varyant; sevkte koli önerisi, tam asortiye uymayan açıkça, olmayan ürün
   tamamlanmaz; her fiziksel koli ayrı numara + içerik, ölçü, net, brüt, m³; toplamlar; tahmini ≠ ölçülen; onaylı dağılımdan, sevk
   belgesine bağlı, ikinci stok çıkışı yok; değerler kopya; boş kutu / boş koli ayrı, iç kutular brüte bir kez (3.11).
+- **S10:** koli tanımına karton ve takip edilen ek ambalajın stok kartı, miktarı, kaynak deposu bağlanır; koli hazırlama kesinleşince
+  ambalaj tüketim fişi; çeki onayı / sevk / başka sevke bağlama yeniden düşmez; kutu üretimde düştüyse paketlemede düşmez; sevk iptali
+  kartonu döndürmez, söküm yalnız kullanılabilir ambalajı iade fişiyle döndürür; mamul, kutu, dış koli birer kez (3.11, 3.3).
 - **Fiyat / fatura durumu (S3 düzeltmesi):** fiyat = bekliyor / biliniyor (faturalanmamış miktar için); fatura = bekliyor / kısmi /
   tamamlandı; ayrım satır miktarlarıyla (3.7).
 - **C:** kaynak izi ile maliyet yöntemi ayrı; yöntem = son 3 ay ortalaması, hesap anında (3.8).
@@ -1259,7 +1318,12 @@ A6b ayrıldı). Canlı sonuç bilinmiyor.
 | Hangi tartım geçerli | Kesinleştirmede son tartım esas; öncekiler silinmez, belgede görünür. Sunucu sapmayı belgedeki kopyalardan kendisi hesaplar; istemcinin "sınır içinde" bildirimine güvenmez. | Tekrar tekrar tartarak sınırı geçmek iz bırakır; kapı ekran gizlemesine dayanmaz. |
 | Onayda miktar düzeltme | Onaylayan önerilen kabul miktarını düzeltebilir; önerilen ve kesin ayrı saklanır. | Yetkili sayıp doğru değeri biliyorsa ikinci bir tur gerekmez; iz kaybolmaz. |
 | Koli birimi ↔ fiziksel koli kaydı (092) | *12. sürümde güncellendi:* koli **tanımı** tek (`urun_koli`: satış birimi, mal kabul darası, çeki listesi). Fiziksel koli (çeki kolisi) tanımın kimliğini ve değerlerinin kopyasını taşır; satış satırındaki koli birimi sevk önerisinde varsayılan olur. Stok yine yalnız fiş satırlarından. | Kullanıcının çeki listesi talebi fiziksel koliyi ölçü / ağırlıkla tanıma bağlamayı gerektirdi; tek tanım, aynı kolinin iki yerde farklı ağırlıkta görünmesini önler. |
-| Çeki listesi ↔ stok | Çeki stok hareketi yazmaz; sevk belgesine bağlı; varyant bazında denklik sunucuda. | Kullanıcı: "ikinci stok çıkışı yaratmasın". |
+| Çeki listesi ↔ stok | Çeki stok hareketi yazmaz; sevk belgesine bağlı; varyant bazında denklik sunucuda. Ambalaj tüketimi (AMB) çekiye değil fiziksel koliye bağlı. | Kullanıcı: "ikinci stok çıkışı yaratmasın"; S10: hazır koli başka sevke geçince yeniden tüketim olmasın. |
+| AMB tekilliği | Fiziksel koli başına iptal edilmemiş tek AMB; sunucuda tekillik + istek kimliği. | "Aynı ambalaj tekrar düşmesin" ekran denetimine bırakılmaz; yanıt kaybıyla yeniden gönderim de kapsanır. |
+| Kutu tek yerde | Reçetesinde kutu olan modelin koli ambalaj bağına kutu eklenemez (kart kaydında ret). | "Üretimde tüketilmişse paketlemede düşmesin" kuralını çift başına izlemeden, tanım düzeyinde garanti eder. |
+| Ambalaj yetmezliği | Koli hazırlama kesinleşmez; eksik depo bazında; başka depodan sessiz düşüm yok. | 3.3'teki genel kural ve karar D; ambalaj için ayrı gevşeklik açmak eksi karton stoğunu gizlerdi. |
+| Söküm | Satır başına kullanılabilir miktar; yalnız o kadar AMİ; kalanı tüketilmiş. | Kullanıcı kuralı; sökümde otomatik tam iade kullanılamaz ambalajı stokta gösterirdi. |
+| Geçiş öncesi hazır koliler | Geriye dönük AMB yok; işaretli. | O kartonların gerçek tüketim zamanı bilinmiyor; geçmiş stok uydurulmaz. |
 | Kalan miktar seçenekleri | Eksik koli / farklı paketleme / bu sevkte gönderme; varsayılan yok, kullanıcı seçer. | "Sistem olmayan ürünü tamamlamasın" ve "açıkça gösterilsin". |
 | Ağırlık bileşenleri | Boş kutu, boş dış koli, ek ambalaj ayrı alan; toplam dara girilmez; brüt sunucuda bileşenlerden. | "İç kutular brüte iki kez eklenmesin". |
 | Tahmini / ölçülen toplam | Ayrı toplamlar; ölçülen kısmi ise "n / N koli" yazılır, karma toplam yok. | Ölçülen ile tahmini karışınca hangisinin beyan edildiği belirsizleşir. |
@@ -1272,5 +1336,4 @@ A6b ayrıldı). Canlı sonuç bilinmiyor.
 |---|---|---|---|
 | S7 | Fason dışındaki parça başı personel (bölüme bağlı olmayan) de dönem hakedişine geçsin mi, yoksa bugünkü gibi teslimde cariye mi? | (a) bugünkü gibi, (b) fasonla aynı hakediş | (b): tek kural, aynı çift hesap koruması; ama iş akışınızı değiştirir. |
 | S8 | Hakediş kesintileri sabit bir neden listesinden mi seçilsin? | (a) Tanımlar'da liste + açıklama, (b) serbest metin | (a): raporlanabilir. Yalnız kesinti kültürünüze göre. |
-| S10 | Dış koli kartonu (ve ek ambalaj) stoktan düşülsün mü? Bugün ayakkabı kutusu üretimde reçeteyle düşüyor; dış koli hiç düşmüyor. | (a) Hayır, ilk sürümde çeki listesi malzeme tüketmez, (b) Evet, çeki onayında bağlı bir ambalaj tüketim fişi (koli kartonu stok kartıyla) | (a), karton stoğunu takip etmiyorsanız. Takip ediyorsanız (b); o zaman koli tanımına karton stok kartı bağlanır ve tüketim sevk belgesine bağlı ayrı satırla yazılır (yine ikinci MAMUL çıkışı olmaz). |
 | S6 | Geçiş: deneme kayıtları arşive alınıp dört depoda fiziksel sayımla açılış yapılsın mı? | (a) evet, (b) önce 217 sonucuna bakalım | (b), sonra (a). 217 canlıda henüz çalışmadı. |
