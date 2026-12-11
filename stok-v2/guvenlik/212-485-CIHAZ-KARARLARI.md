@@ -37,7 +37,7 @@ Bir cihaz 485'e geçip henüz günlüğe yazmadıysa son sürümü eski görün�
 
 | Cihaz (ilk 8) | Tarif | Son sürüm (günlük) | Son görülme | Kayıt | 211 izleri (inceleme / bekliyor / belirsiz / bırakıldı) | Kayıt Durumu (ekran) | Karar | Karar tarihi |
 |---|---|---|---|---|---|---|---|---|
-| cihaz-8p | Chrome · bilgisayar | 1.744.467 | 2026-12-11 09:38 | 1032 | 0 / 0 / 0 / 3 | — | KARAR BEKLİYOR | |
+| cihaz-8p | Chrome · bilgisayar | **1.744.485** (günlük, 2026-12-11 18:51 "Giriş yaptı"; 211 ilk okumada 467) | 2026-12-11 18:51 | 1032+ | 0 / 0 / 0 / 3 (ilk okuma) | bildirilmedi | 485'te — Kayıt Durumu bekleniyor | |
 | cihaz-xh | Chrome · telefon | 1.744.485 | 2026-12-11 15:16 (2. okuma) | 492 | 0 / 0 / 0 / 3 | boş (kullanıcı ekranı, 1.744.485) | **KULLANILIYOR** | 2026-12-11 |
 | cihaz-a7 | Chrome · bilgisayar | 1.744.467 | 2026-12-10 14:42 | 679 | 0 / 0 / 0 / 0 | bakılmadı | **DEVRE DIŞI** (birkaç gün girilmeyecek) | 2026-12-11 |
 | cihaz-33 | Safari · telefon | 1.744.118 | 2026-12-04 09:43 | 5 | 0 / 0 / 0 / 0 | bakılmadı | **DEVRE DIŞI** (birkaç gün girilmeyecek) | 2026-12-11 |
