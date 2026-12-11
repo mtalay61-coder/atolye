@@ -1,4 +1,4 @@
-# 220 — Fiş esaslı stok–üretim malzeme modeli (TASARIM TASLAĞI, 13. sürüm, 11 Aralık 2026)
+# 220 — Fiş esaslı stok–üretim malzeme modeli (TASARIM TASLAĞI, 14. sürüm, 11 Aralık 2026)
 
 Durum: **yalnız inceleme ve tasarım.** Kod, SQL kurulumu, veri silme, main'e birleştirme, yayın ve canlı işlem YOK. Kararlar bölüm 10'da;
 kullanıcıyla kesinleşmeden uygulamaya başlanmaz. Kullanıcı ilkesi: "Önceliğimiz eski davranışı korumak değil, doğru ve anlaşılır bir yapı
@@ -158,7 +158,7 @@ tahsise **dönüşür** (ikisi birlikte açık kalmaz).
   değerlerinin KOPYASI, tahmini / ölçülen brüt), `ceki_koli_satir` (varyant, çift). Stok hareketi yazmazlar.
 - `urun_koli_ambalaj` (YENİ, S10) — koli tanımına bağlı takip edilen ambalaj: `koli_id`, stok kartı (varyant) kimliği, koli başına miktar
   + birim (3.5), kaynak depo. Fiziksel koliye (`ceki_koli` / koli kaydı) `durum` (taslak / hazırlandı / sevk edildi / söküldü) ve
-  `amb_fis_id` (tek geçerli ambalaj tüketim fişi) eklenir.
+  ilk ambalaj tüketim fişi bağı (koli başına tek) eklenir; sonradan eklenen ilave ambalaj ayrı ek tüketim satırlarıyla koliye bağlanır.
 - `uretim_adim` (YENİ) — üretimin proses adımları kimlikle (sıra, proses tanım kimliği, ara proses tanım kimliği). `uretim_atamalari.adim_id`.
 - `uretim_ihtiyac` (YENİ) — sabit ihtiyaç satırı: `uretim_id`, `adim_id`, `kalem_id`, `varyant_id`, `birim`, `miktar`, `recete_satir_id`.
 - `stk_fis` (var) — yeni tür kodları (3.3); `islem_grubu` (bir kullanıcı işleminin bütün fişleri, = istek kimliği), `uretim_id`, `adim_id`,
@@ -188,7 +188,7 @@ tahsise **dönüşür** (ikisi birlikte açık kalmaz).
 | **TÜK** | Tüketim (+ fire satırları) | usta(atama) − | — | — | ustada(atama) ≥ miktar |
 | **İAD** | Ustadan iade | usta − , hedef depo + | + (ihtiyaç, hedef depo) yalnız hedef = aynı ihtiyaçsa | — | ustada ≥ miktar; yalnız fiilen gelen; hedef depo aktif |
 | **AKT** | Usta / iş arası aktarım | usta(A) −, usta(B) + | — | — | ustada(A) ≥ miktar |
-| **AMB** | Ambalaj tüketimi (koli hazırlama kesinleşince; S10) | kaynak depo − (karton, takip edilen ek ambalaj) | — | — | o deponun serbesti ≥ miktar; satır bir fiziksel koliye bağlı; aynı koli için iptal edilmemiş ikinci AMB yok (sunucu tekilliği) |
+| **AMB** | Ambalaj tüketimi (koli hazırlama kesinleşince; S10) | kaynak depo − (karton, takip edilen ek ambalaj) | — | — | o deponun serbesti ≥ miktar; satır bir fiziksel koliye bağlı; tür *ilk* (hazırlama) ya da *ilave*; aynı koli için iptal edilmemiş ikinci *ilk* AMB yok (sunucu tekilliği); *ilave* AMB yalnız kullanıcının açık ilave işlemiyle, malzeme + miktar + neden |
 | **AMİ** | Ambalaj iadesi (koli sökülünce, yalnız kullanılabilir olan) | seçilen depo + | — | — | kaynak bağı o kolinin AMB satırına; Σ iade ≤ tüketilen; depo aktif |
 | (var) | Satış çıkışı, mamul girişi, açılış, sayım | seçilen depo ± | — | — | çıkışta o deponun serbesti ≥ miktar (siparişe ayrılmış satış ayrıca tahsisten) |
 
@@ -408,7 +408,7 @@ yok), satış / sevkte tartım, bir tartımda birden çok farklı ürün (karı�
 | İşlem | Stok fişi | Mali fiş |
 |---|---|---|
 | AYR / ÇÖZ / DEV / YOL / UST / AKT / TRF / TÜK / İAD | evet | **hayır** — cariye para yazmaz |
-| Üretim teslimi (Teslim Al) | TÜK (+ fire) ve son adımda mamul girişi; fasoncuda "iş teslim irsaliyesi" adıyla (3.10) | **Teslimde cari kaydı YOK.** Fasoncu: teslim satırı "hakediş bekliyor"; cari borç yalnız dönem hakedişi onayında (3.10). Maaşlı bölüm: cari etkisiz bölüm tahakkuk kaydı (bugünkü kural). Bölüme bağlı olmayan parça başı personel: S7'ye göre. |
+| Üretim teslimi (Teslim Al) | TÜK (+ fire) ve son adımda mamul girişi; fasoncuda "iş teslim irsaliyesi" adıyla (3.10) | **Teslimde cari kaydı YOK.** Fasoncu: teslim satırı "hakediş bekliyor"; cari borç yalnız dönem hakedişi onayında (3.10). Maaşlı bölüm: cari etkisiz bölüm tahakkuk kaydı (bugünkü kural). Bölüme bağlı olmayan parça başı personel: fasoncuyla aynı, teslim satırı "hakediş bekliyor", cari yalnız dönem hakedişi onayında (S7, 3.10a). |
 | Mal kabul (irsaliye; siparişli ya da siparişsiz) | ALG | kabul anında **mali belge ve cari borç YOK**; fiyat biliniyorsa yalnız mali tarafta "kabul fiyatı"; fatura sonra eşleştirilir (3.7, S3) |
 | Alış faturası | yok — eşleştirme ikinci stok girişi oluşturmaz; malı henüz gelmemiş fatura satırı alış kalemi gibi yolda bekler | alış mali fişi; satırları kabul satırlarına bağlanır (kısmi olabilir) |
 | Satış sevkiyatı | satış çıkışı | satış faturası / cari borç — bağlı, ayrı |
@@ -506,7 +506,7 @@ Bugünkü kurallar koddan okundu (dosya / sürüm parantez içinde). "Korunur" y
 | Alış / satış fişi | `AF` / `SF` tek fişte stok satırları + cari satırı (+ peşinse bağlı makbuz `bagli_fis`). `birimFiyat` ve matrah KDV hariç; cari `tutar` KDV dahil; KDV satır bazında, kuruşa yuvarlanır (1.496). | İki fiş, bir işlem: stok fişi (ALG / satış çıkışı) + mali fiş (AF / SF: satırlar, KDV, kur, defter) + varsa makbuz. KDV ve yuvarlama kuralları aynen mali fişte. Onay gerekmeyen türde üçü birlikte kesinleşir. |
 | İrsaliye | Ayrı belge ve numara YOK. Satış fişinin başlığında bilgi bloğu (plaka, şoför, sevk adresi, koli sayısı); Sevkiyat Merkezi'nden `fis_bilgi` ile yazılır, satır değişmez; yazdırılabilir (1.667, 1.739). | İrsaliye bilgisi **stok fişinin** (satış çıkışı / sevkiyat) başlığına taşınır: malın çıkışını belgeler, tutar taşımaz. Bugünkü alanlar ve "satır değişmez" kuralı korunur. |
 | Fatura | Yalnız taslak ve önizleme (e-fatura Aşama 2): satış fişine `fisNo` ile bağlı taslak; numara taslakta TÜKETİLMEZ (GİB boşluksuz sıra); ETTN ilk kayıtta üretilir, değişmez; bağlı fiş geri alınınca taslak "bağı yok" engeli alır; gönderim (Aşama 3) yapılmadı, dış servis için ayrı açık onay gerekiyor. (080, 277) | Taslak **mali fişe** kimlikle bağlanır (metin fiş no değil). Numara ve ETTN kuralları aynen. Gönderilmiş fatura (Aşama 3 gelince) "sonraki mali işlemde kullanılmış" sayılır: bağlı stok fişi iptal edilemez, yol ileri düzeltme + iade faturası. |
-| Parça başı işçilik (fasoncu dahil) | Teslimde personel carisine **alacak** (`islemTipi: İşçilik`, yön tek kaynaktan); ayrı fiş `…-İşçilik`; ücret: ürünün proses ücreti, tamirde atamaya özel elle girilen tamir ücreti (0 olabilir); hurda adedine ücret ödenmez, tamir edilen ödenir; defter Tanımlar ayarından. (079) | Ücret kuralları aynen (proses ücreti, tamir ücreti, hurdaya ücret yok). Ücret teslim satırında sunucuca dondurulur; teslim alan kişi ücreti ne girer ne görür; tamir ücretini girme bir mali yetki. **Teslimde cari kaydı yok (F1):** fasoncuda cari borç yalnız dönem hakedişi onayında (3.10); fason dışı parça başı personel S7'ye göre. |
+| Parça başı işçilik (fasoncu dahil) | Teslimde personel carisine **alacak** (`islemTipi: İşçilik`, yön tek kaynaktan); ayrı fiş `…-İşçilik`; ücret: ürünün proses ücreti, tamirde atamaya özel elle girilen tamir ücreti (0 olabilir); hurda adedine ücret ödenmez, tamir edilen ödenir; defter Tanımlar ayarından. (079) | Ücret kuralları aynen (proses ücreti, tamir ücreti, hurdaya ücret yok). Ücret teslim satırında sunucuca dondurulur; teslim alan kişi ücreti ne girer ne görür; tamir ücretini girme bir mali yetki. **Teslimde cari kaydı yok (F1):** fasoncuda ve fason dışı parça başı personelde cari kayıt yalnız dönem hakedişi onayında (3.10, 3.10a — S7). |
 | Bölüm (maaşlı) tahakkuku | Proses bir atölye içi bölüme bağlıysa parça başı tutar **cariye YAZILMAZ**; üretim kaydına bölüm tahakkuku (atama kimliğiyle); ara proses için de; Kâr / Zarar'da verim = tahakkuk ÷ maaş. (079, 080, 247; 1.585) | **Korunur:** cari etkisi olmayan bağlı mali kayıt (maliyet / verim içindir); üretim kaydından ayrı mali tabloya, atama kimliğiyle. |
 | Maaş tahakkuku | Ay başı kendiliğinden yazılmaz; "Maaş tahakkuku bekliyor" şeridi, Onayla → personel başına `MAŞ-` fişi. (1.740) | **Korunur** (yalnız mali taraf; stokla bağı yok). Aynı "bekleyen → onay" kalıbı muhasebe onayının örneği. |
 | Sayım / elle stok fişi | `MNL-` giriş / çıkış gelir / gider kartlarına bağlanır (1.694). | Stok fişi (sayım) + ayrı bağlı gelir / gider mali fişi; değer kuralı 3.8. |
@@ -727,6 +727,43 @@ hakediş tutarı (ek bedel ve kesinti dağıtılmış olarak) onu kesinleştirir
 
 ---
 
+### 3.10a Parça başı personelin dönem hakedişi (kullanıcı kararı S7 = b)
+
+**Kullanıcı kararı:**
+- Parça başı personelin kabul edilen işleri teslimde "hakediş bekliyor" olarak birikir; cari kayıt oluşmaz.
+- Birim ücret teslim anında mali tarafta sabitlenir.
+- Haftalık ya da aylık hakediş, muhasebe onayı yetkisiyle kesinleşince cariye yazılır.
+- Ödeme ayrıca kaydedilir.
+- Aynı iş miktarı iki kez hakedişe alınamaz.
+- Maaşlı personelin maaş düzeni bu kararla değişmez.
+
+**Bugünden farkı (079).** Bugün bölüme bağlı olmayan parça başı personele teslim anında `…-İşçilik` fişiyle cari alacak yazılıyor. Yeni
+düzende teslim yalnız stok ve üretimi ilerletir (TÜK / fire / mamul girişi, proses teslimi); işçilik alacağı dönem hakedişine kadar
+"hakediş bekliyor" satırı olarak durur.
+
+**Kural — fasonla aynı hesap düzeni (3.10'daki bütün hakediş kuralları geçerli):**
+
+| Konu | Kural |
+|---|---|
+| Kimler | Proses bir maaşlı bölüme bağlı OLMAYAN her parça başı çalışan (bugünkü 079 ayrımı). Fasoncu (`altTip = Fasoncu`) 3.10 ile zaten aynı. |
+| Teslim satırı | Kabul edilen (teslim alınan) iş miktarı; proses, atama, adım kimliğiyle. Ücret kuralları bugünkü gibi: ürünün proses ücreti; tamirde atamaya özel tamir ücreti (0 olabilir, girmek mali yetki); hurdaya ücret yok, tamir edilen ödenir. |
+| Ücretin sabitlenmesi | Teslim anında sunucu birim ücreti ve para birimini mali tarafta, teslim satırına bağlı dondurur. Sonraki ürün / proses ücreti değişikliği bekleyen ve geçmiş satırları değiştirmez (3.10). |
+| Görünürlük | Üretim / teslim ekranlarında ücret yok, sunucu göndermez (S4). |
+| Dönem hakedişi | Personel bazında haftalık ya da aylık: taslak → (S1) muhasebe onayı izniyle kesin → bağlı tahakkuk + cari alacak. İzinli kişi kendi hazırladığını tek adımda kesinleştirir; onay bekleyen kesin bakiyeye katılmaz. |
+| Çift hakediş engeli | `hakedis_satir` ile; bir teslim miktarı en çok bir kesin (ya da bekleyen) hakedişte; kısmi alınabilir, kalan görünür; hakedişe alınan satır kilitli (3.10). |
+| Ek bedel / kesinti | 3.10'daki gibi hakediş satırı olarak (kesinti nedeni listesi S8'e bağlı). |
+| Teslim geri alma | Hakedişe alınmamışsa teslim iptaliyle satır da iptal; hakedişe alınmışsa 3.10'daki düzeltme belgesiyle. |
+| Ödeme | Ayrı kasa / banka belgesi (bugünkü ödeme fişi); hakedişi değiştirmez. |
+| Maaşlı personel | Değişmez: bölüme bağlı proseste parça başı tutar cariye yazılmaz, bölüm tahakkuku (cari etkisiz) sürer; maaş tahakkuku "bekliyor → Onayla → `MAŞ-`" düzeni sürer (1.585, 1.740). |
+| Geçiş | Geçişten önce `…-İşçilik` fişiyle cariye yazılmış teslimler hakedişe ALINMAZ (zaten cari'de); geçiş sonrası teslimler yeni düzende. Geçiş günü personel başına "bekleyen işçilik" boş başlar; eski kayıtlar değiştirilmez. |
+
+**Örnek.** Parça başı personel P (bölüme bağlı değil), Montaj, ücret 8 ₺ / çift.
+- Pazartesi T-1: 120 çift teslim alındı → stok / üretim ilerler; "hakediş bekliyor" 120 × 8 = 960 (ücret sabit). Cari: 0.
+- Çarşamba proses ücreti 9 ₺ yapıldı; perşembe T-2: 80 çift → 80 × 9 = 720. T-1 hâlâ 8 ₺.
+- Cuma haftalık hakediş H-1 (T-1 + T-2) = 1.680; muhasebe onayıyla kesin → P carisine alacak 1.680.
+- H-1 kesinken T-1 yeniden hakedişe eklenmek istenirse ret ("hakedişe alınmış: 120 / 120").
+- Ödeme 1.500 ayrı makbuz → bakiye 180.
+
 ### 3.11 Mamul ambalajı ve otomatik çeki listesi (kullanıcı talebi Ç)
 
 **Kullanıcı talebi (özet):**
@@ -819,7 +856,7 @@ Kullanıcı kararı:
 |---|---|---|
 | Mamul | Yalnız sevk belgesinin (satış fişi) stok satırlarıyla. Koli kurmak, çeki onayı mamul stoğunu değiştirmez (bugünkü gibi). | Satış fişi kuralları (3.3 "var"). |
 | Ayakkabı kutusu | Üretimde, reçete satırıyla (bugünkü R16 / KR099 düzeni). | Koli tanımının ambalaj bağına, reçetesinde kutu satırı olan modelin kutu hammaddesi **eklenemez** (kayıtta ret). Reçetesinde kutu olmayan model için kutu paketleme bağına eklenebilir; ama aynı modelde kutu iki yerde birden tanımlanamaz. |
-| Dış karton, takip edilen ek ambalaj (bant, poşet, dolgu …) | **Koli hazırlama kesinleşince** AMB fişiyle, kolinin tanımındaki ambalaj bağından: miktar × 1 koli, tanımdaki kaynak depodan. | AMB fiziksel koli kimliğine bağlıdır; bir koli için iptal edilmemiş ikinci AMB yazılamaz. Çeki onayı, sevk, sevkin iptali ya da kolinin başka sevke bağlanması AMB yazmaz. |
+| Dış karton, takip edilen ek ambalaj (bant, poşet, dolgu …) | **Koli hazırlama kesinleşince** AMB fişiyle, kolinin tanımındaki ambalaj bağından: miktar × 1 koli, tanımdaki kaynak depodan. | AMB fiziksel koli kimliğine bağlıdır. Hazırlamadaki **ilk** tüketim koli başına bir kez yazılır, tekrar yazılamaz. Sonradan gerçekten eklenen ambalaj (ör. ek bant) **ilave** AMB olarak, koliye bağlı ayrı satırla kaydedilebilir. Çeki onayı, sevk, sevkin iptali ya da kolinin başka sevke bağlanması hiçbir AMB yazmaz. |
 | Takip edilmeyen ek ambalaj | Hiç düşmez; yalnız ağırlığı brüte girer. | — |
 
 **Koli yaşam döngüsü:**
@@ -827,11 +864,12 @@ Kullanıcı kararı:
 | Durum | Nasıl girilir | Ambalaj etkisi |
 |---|---|---|
 | *Taslak* | Sevk önerisi ya da elle koli kurma; içerik düzenlenebilir | Yok |
-| *Hazırlandı* | Kullanıcı koli hazırlamayı kesinleştirir (önceden kurulan hazır koli için kendi ekranında; öneriyle kurulan koli için çeki onayıyla aynı işlemde) | **AMB bir kez** |
+| *Hazırlandı* | Kullanıcı koli hazırlamayı kesinleştirir (önceden kurulan hazır koli için de, sevk önerisiyle kurulan koli için de ayrı "Koliyi hazırla" işlemi). Çeki onayı bunu yapmaz; çeki ancak bütün kolileri *hazırlandı* olunca onaylanabilir. | **İlk AMB bir kez** |
+| *(herhangi, sökülmemiş)* — ilave | Kullanıcı koliye sonradan gerçekten ambalaj ekler ("İlave ambalaj": malzeme, miktar, kaynak depo, neden) | **İlave AMB**, koliye bağlı ayrı satır; ilk AMB'yi değiştirmez |
 | *Sevk edildi* | Koli bir sevk belgesine bağlanıp sevk kesinleşir | Yok |
 | *Hazırlandı* (yeniden) | Sevk iptal edilir (M2) ya da koli sevkten çıkarılır; koli paketli durur | Yok; AMB geçerli kalır |
 | *Başka sevke bağlı* | Hazır koli başka sevk belgesine bağlanır | Yok |
-| *Söküldü* | Kullanıcı koliyi söker; her ambalaj satırı için "kullanılabilir miktar" girer | Kullanılabilir kısım **AMİ** ile döner (varsayılan depo: AMB'nin kaynak deposu); kalanı tüketilmiş kalır, ayrıca fiş yazılmaz. Mamul stoğu değişmez (koli zaten stok yazmamıştı). |
+| *Söküldü* | Kullanıcı koliyi söker; her ambalaj satırı için "kullanılabilir miktar" girer | Kullanılabilir kısım **AMİ** ile döner (varsayılan depo: AMB'nin kaynak deposu); malzeme başına iade ≤ o koliye yazılan ilk + ilave tüketim; kalanı tüketilmiş kalır, ayrıca fiş yazılmaz. Mamul stoğu değişmez (koli zaten stok yazmamıştı). |
 
 - Paketli koli içinde içerik düzeltmesi (aynı karton, sevk edilmeden) yeni tüketim yazmaz; içerik değişikliği koli kaydında izlenir.
   Karton değişiyorsa söküm + yeni koli yoluyla gider (eski karton AMİ ya da tüketilmiş, yeni karton yeni AMB).
@@ -878,12 +916,14 @@ Ortak Depo; dolgu kağıdı takip edilmiyor (yalnız 100 g ağırlık). Kutu K1 
 
 | Olay | Ambalaj fişi | Ortak Depo etkisi |
 |---|---|---|
-| Çeki onayı (K-1, K-2, K-3 aynı işlemde *hazırlandı*) | AMB-1 (K-1), AMB-2 (K-2), AMB-3 (K-3) | Karton A −2, Karton S −1, bant −5 m |
+| Koli hazırlama kesinleştirildiğinde (K-1, K-2, K-3 *hazırlandı*) | AMB-1 (K-1), AMB-2 (K-2), AMB-3 (K-3) — ilk | Karton A −2, Karton S −1, bant −5 m |
+| Çeki onayı | yok | — |
 | Sevk SF-… kesinleşir | yok | — |
 | Sevk iptal edilir; koliler paketli | yok | — (AMB'ler geçerli) |
 | K-1 ve K-2 başka müşterinin sevkine bağlanır | yok | — |
+| K-1 yükleme öncesi yırtıldı, 1 m bant daha sarıldı ("İlave ambalaj") | AMB-4 (K-1) — ilave | bant −1 m |
 | K-3 sökülür: karton sağlam, bant kullanılamaz | AMİ-1 (K-3'ün AMB-3'üne bağlı): Karton S +1 | Karton S +1; bant 1 m tüketilmiş kalır |
-| İkinci kez K-1 için AMB denenir (ör. yanıt kaybıyla yeniden gönderim) | sunucu reddeder / aynı istek kimliği ilk sonucu döner | — |
+| K-1 hazırlama ikinci kez kesinleştirilmek istenir (ör. yanıt kaybıyla yeniden gönderim) | ilk AMB tekrar yazılmaz: aynı istek kimliği ilk sonucu döner, farklı istekte sunucu reddeder ("K-1 zaten hazırlandı") | — |
 
 **Bilerek kapsam dışı (ilk sürüm):** palet / konteyner yerleşimi, "en az koli" eniyilemesi, taşıyıcı sistemlerine veri gönderme (dışarıya
 veri gönderen entegrasyon yok), koli etiket tasarımının değişmesi (bugünkü etiket korunur).
@@ -1264,6 +1304,11 @@ A6b ayrıldı). Canlı sonuç bilinmiyor.
 - **S10:** koli tanımına karton ve takip edilen ek ambalajın stok kartı, miktarı, kaynak deposu bağlanır; koli hazırlama kesinleşince
   ambalaj tüketim fişi; çeki onayı / sevk / başka sevke bağlama yeniden düşmez; kutu üretimde düştüyse paketlemede düşmez; sevk iptali
   kartonu döndürmez, söküm yalnız kullanılabilir ambalajı iade fişiyle döndürür; mamul, kutu, dış koli birer kez (3.11, 3.3).
+- **S7:** parça başı personel de dönem hakedişiyle: kabul edilen işler teslimde "hakediş bekliyor", cari yok; birim ücret teslimde mali
+  tarafta sabit; haftalık / aylık hakediş muhasebe onayı izniyle kesinleşince cariye; ödeme ayrı; aynı miktar iki kez hakedişe
+  alınamaz; maaşlı personelin maaş düzeni değişmez (3.10a).
+- **S10 düzeltmesi (14. sürüm):** ambalaj tüketimi çeki onayında değil koli hazırlama kesinleşince; ilk tüketim koli başına bir kez,
+  sonradan gerçekten eklenen ambalaj ayrı, koliye bağlı ilave tüketim fişiyle (3.11).
 - **Fiyat / fatura durumu (S3 düzeltmesi):** fiyat = bekliyor / biliniyor (faturalanmamış miktar için); fatura = bekliyor / kısmi /
   tamamlandı; ayrım satır miktarlarıyla (3.7).
 - **C:** kaynak izi ile maliyet yöntemi ayrı; yöntem = son 3 ay ortalaması, hesap anında (3.8).
@@ -1319,7 +1364,8 @@ A6b ayrıldı). Canlı sonuç bilinmiyor.
 | Onayda miktar düzeltme | Onaylayan önerilen kabul miktarını düzeltebilir; önerilen ve kesin ayrı saklanır. | Yetkili sayıp doğru değeri biliyorsa ikinci bir tur gerekmez; iz kaybolmaz. |
 | Koli birimi ↔ fiziksel koli kaydı (092) | *12. sürümde güncellendi:* koli **tanımı** tek (`urun_koli`: satış birimi, mal kabul darası, çeki listesi). Fiziksel koli (çeki kolisi) tanımın kimliğini ve değerlerinin kopyasını taşır; satış satırındaki koli birimi sevk önerisinde varsayılan olur. Stok yine yalnız fiş satırlarından. | Kullanıcının çeki listesi talebi fiziksel koliyi ölçü / ağırlıkla tanıma bağlamayı gerektirdi; tek tanım, aynı kolinin iki yerde farklı ağırlıkta görünmesini önler. |
 | Çeki listesi ↔ stok | Çeki stok hareketi yazmaz; sevk belgesine bağlı; varyant bazında denklik sunucuda. Ambalaj tüketimi (AMB) çekiye değil fiziksel koliye bağlı. | Kullanıcı: "ikinci stok çıkışı yaratmasın"; S10: hazır koli başka sevke geçince yeniden tüketim olmasın. |
-| AMB tekilliği | Fiziksel koli başına iptal edilmemiş tek AMB; sunucuda tekillik + istek kimliği. | "Aynı ambalaj tekrar düşmesin" ekran denetimine bırakılmaz; yanıt kaybıyla yeniden gönderim de kapsanır. |
+| AMB tekilliği | Fiziksel koli başına iptal edilmemiş tek *ilk* AMB (sunucuda tekillik + istek kimliği); *ilave* AMB serbest ama yalnız açık "İlave ambalaj" işlemiyle, neden zorunlu, her biri ayrı satır ve kendi istek kimliğiyle. | "Aynı ambalaj tekrar düşmesin" ekran denetimine bırakılmaz; gerçek ilaveler (ek bant) engellenmez ve ilk tüketimle karışmaz (kullanıcı düzeltmesi, 14. sürüm). |
+| Çeki onayı ↔ koli hazırlama | Ayrı işlemler; çeki onayı tüketim yazmaz; çeki ancak bütün kolileri *hazırlandı* iken onaylanır. | Kullanıcı düzeltmesi: "çeki onayı tüketim yaratmıyor"; çeki fiziksel olarak hazır kolileri listeler. |
 | Kutu tek yerde | Reçetesinde kutu olan modelin koli ambalaj bağına kutu eklenemez (kart kaydında ret). | "Üretimde tüketilmişse paketlemede düşmesin" kuralını çift başına izlemeden, tanım düzeyinde garanti eder. |
 | Ambalaj yetmezliği | Koli hazırlama kesinleşmez; eksik depo bazında; başka depodan sessiz düşüm yok. | 3.3'teki genel kural ve karar D; ambalaj için ayrı gevşeklik açmak eksi karton stoğunu gizlerdi. |
 | Söküm | Satır başına kullanılabilir miktar; yalnız o kadar AMİ; kalanı tüketilmiş. | Kullanıcı kuralı; sökümde otomatik tam iade kullanılamaz ambalajı stokta gösterirdi. |
@@ -1334,6 +1380,5 @@ A6b ayrıldı). Canlı sonuç bilinmiyor.
 
 | # | Soru | Seçenekler | Önerim |
 |---|---|---|---|
-| S7 | Fason dışındaki parça başı personel (bölüme bağlı olmayan) de dönem hakedişine geçsin mi, yoksa bugünkü gibi teslimde cariye mi? | (a) bugünkü gibi, (b) fasonla aynı hakediş | (b): tek kural, aynı çift hesap koruması; ama iş akışınızı değiştirir. |
 | S8 | Hakediş kesintileri sabit bir neden listesinden mi seçilsin? | (a) Tanımlar'da liste + açıklama, (b) serbest metin | (a): raporlanabilir. Yalnız kesinti kültürünüze göre. |
 | S6 | Geçiş: deneme kayıtları arşive alınıp dört depoda fiziksel sayımla açılış yapılsın mı? | (a) evet, (b) önce 217 sonucuna bakalım | (b), sonra (a). 217 canlıda henüz çalışmadı. |
