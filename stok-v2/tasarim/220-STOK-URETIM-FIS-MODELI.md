@@ -1,4 +1,4 @@
-# 220 — Fiş esaslı stok–üretim malzeme modeli (TASARIM TASLAĞI, 7. sürüm, 11 Aralık 2026)
+# 220 — Fiş esaslı stok–üretim malzeme modeli (TASARIM TASLAĞI, 8. sürüm, 11 Aralık 2026)
 
 Durum: **yalnız inceleme ve tasarım.** Kod, SQL kurulumu, veri silme, main'e birleştirme, yayın ve canlı işlem YOK. Kararlar bölüm 10'da;
 kullanıcıyla kesinleşmeden uygulamaya başlanmaz. Kullanıcı ilkesi: "Önceliğimiz eski davranışı korumak değil, doğru ve anlaşılır bir yapı
@@ -346,18 +346,28 @@ Yeni bağ kuralları:
 
 **Mal kabulü: fiyat durumu ve fatura durumu ayrı (kullanıcı kararı S3)**
 
-Her mal kabul satırının birbirinden bağımsız iki durumu var. "Fiyatı bilinen ama faturası gelmemiş" kabul de olabilir.
+Her mal kabul satırının birbirinden bağımsız iki durumu var (8. sürümde düzeltildi: fiyat durumunda "faturalı" değeri YOK).
+"Fiyatı bilinen ama faturası gelmemiş" kabul de olabilir, "faturası kısmen gelmiş, kalanın fiyatı bekleyen" kabul de.
 
-| Durum ekseni | Değerler | Kaynağı |
-|---|---|---|
-| **Fiyat** | *Fiyat bekliyor* · *Fiyat bilinen* (alış siparişi kalemi fiyatıyla ya da mali yetkili sonradan girdi) · *Faturalı* (fiyat faturadan) | Mali tarafta, satır kimliğine bağlı "kabul fiyatı" kaydı; yalnız alış fiyatı görme izniyle okunur |
-| **Fatura** | *Fatura bekliyor* · *Kısmi faturalandı* (faturalanan / bekleyen miktarla) · *Faturalandı* | Fatura satırlarının bu kabul satırına bağlı miktarları |
+| Durum ekseni | Değerler | Neye bakar | Kaynağı |
+|---|---|---|---|
+| **Fiyat** | *bekliyor* · *biliniyor* | Satırın **faturalanmamış** miktarı | Mali tarafta, satır kimliğine bağlı "kabul fiyatı" kaydı (alış siparişi kalemi fiyatı ya da mali yetkilinin sonradan girdiği); yalnız alış fiyatı görme izniyle okunur |
+| **Fatura** | *bekliyor* · *kısmi* · *tamamlandı* | Satırın faturalanan / faturalanmamış miktarı | Fatura satırlarının bu kabul satırına bağlı miktarları |
+
+Ayrım satırın miktarları üzerinden tutulur, tek bir durum alanıyla değil:
+- Kabul miktarı = faturalanan miktar + faturalanmamış miktar. Faturalanan kısmın bedeli fatura satırından gelir; bu kısım için ayrıca
+  fiyat durumu tutulmaz.
+- Fiyat durumu yalnız faturalanmamış kısım için anlamlıdır. Fatura *tamamlandı* olunca faturalanmamış miktar 0'dır ve fiyat durumu
+  gösterilmez (ekranda "—").
+- Örnek: 100 m kabul, fiyatı yok. 60 m faturalandı → fatura *kısmi* (60 / 40); kalan 40 m için fiyat hâlâ *bekliyor*. Mali yetkili 40 m'ye
+  fiyat girerse fiyat *biliniyor*, fatura yine *kısmi*. Kalan 40 m faturalanınca fatura *tamamlandı*.
+- Fiyat ve fatura durumu stok miktarını değiştirmez; yalnız mali tarafın görünümüdür.
 
 **Siparişsiz mal kabulü (S3):**
 - Zorunlu alanlar: tedarikçi (cari kimliği), hedef depo, ürün / varyant, miktar ve birim. Fiyat zorunlu değil; depo personeli fiyat
   girmez ve görmez.
 - Stok aynı işlemde hemen artar; yolda bağı yoktur. Cari borç ve mali belge oluşmaz.
-- Belge "Siparişsiz · fatura bekliyor" (fiyat da yoksa ayrıca "fiyat bekliyor") olarak ayrı listede görünür; siparişli kabullerden
+- Belge "Siparişsiz · fatura bekliyor" (faturalanmamış kısmın fiyatı da yoksa ayrıca "fiyat bekliyor") olarak ayrı listede görünür; siparişli kabullerden
   süzülebilir.
 
 **Faturayla eşleştirme (muhasebe; siparişli ve siparişsiz kabul için aynı):**
@@ -436,7 +446,7 @@ Sunucuda kural:
    personel ücreti · cari / kasa. Yetkisiz kullanıcının açılışı bu tabloları **hiç indirmez**: sunucu satır döndürmez, istemci istemez.
 3. **Yazma.** Yalnız izni denetleyen sunucu işlevleri yazar; doğrudan tablo yazması kapalı.
 4. **Karışık ekranlar.** Sunucu, izne göre süzülmüş görünüm ya da işlev döndürür (ör. sipariş kalemi fiyatsız). Ekran gizlemesi tek
-   başına güvenlik sayılmaz.
+   başına güvenlik sayılmaz. Üretim ve teslim ekranları ücret / tutar sütunu olmayan görünümleri okur (S4, 3.10).
 5. **Sınama (uygulama aşamasında).** Her rol için gerçek jetonla REST'ten okuma denemesi: yetkisiz tutarın gelmediği ölçülür, varsayılmaz.
 
 İstemci etkisi: açılıştaki "bütün tabloları oku" düzeni role göre ayrılır. Yerel kopya (IndexedDB) da yalnız indirilen veriyi tutar;
@@ -505,9 +515,19 @@ görünür.
 - Ödeme açıklamasında hakediş numarası anılabilir, ama hakedişi değiştirmez.
 - Hakediş listesi fasoncunun cari bakiyesini gösterir. Hakediş bazında "ödendi" eşleştirmesi ilk sürümde yok.
 
-**Görünürlük.**
-- Üretim personeli ve fasoncu ekranı belgeleri ve miktarları görür (teslim / hesaba alınan / bekleyen); ücret ve tutar görmez.
-- Hakediş hazırlama, ücret görme ve onay ayrı izinlerdir (3.9).
+**Görünürlük (kullanıcı kararı S4 = a).**
+- Üretim ve teslim ekranlarında (İşi Ver, Teslim Al, atölye, barkod, fason sevk / iade / iş teslim irsaliyesi, ortak cihazlar) birim
+  ücret ve toplam tutar **gösterilmez**. Bu ekranlar yalnız iş, miktar ve malzeme bilgisini gösterir (teslim / hesaba alınan / bekleyen
+  miktarlar dahil).
+- Sunucu bu ekranlar için ücret alanı **göndermez**: bu ekranların okuduğu görünüm / işlevlerde ücret ve tutar sütunu yoktur. Teslim
+  satırının dondurulmuş ücreti mali tarafta (hakediş tablosunda) durur, okuma kuralı 3.9'daki "personel ücreti" iznidir. Ekran gizlemesi
+  tek başına güvenlik sayılmaz.
+- Ücretler yalnız hakediş / muhasebe ekranlarında, ilgili görme izni olan kullanıcıya açılır.
+- Üretim yetkisi (İşi Ver, Teslim Al, aktarım) tek başına ücret görme yetkisi vermez. Hakediş hazırlama, ücret görme ve onay ayrı
+  izinlerdir (3.9).
+- Fasoncu kendi birim ücretini de bu ekranlarda görmez.
+- Sınama (uygulama aşamasında): yalnız üretim yetkili gerçek jetonla bu ekranların görünüm / işlevlerinden okuma yapılır; yanıtta ücret
+  alanı olmadığı ölçülür.
 
 **Sayısal örnek.** Fasoncu F1, Saya prosesi, ücret 12 ₺ / çift.
 
@@ -809,7 +829,8 @@ fişlerini ve belgeyi (fasonda sevk / iade / iş teslim irsaliyesi) sistem yazar
 - **Bu düğmeler cariye hiçbir şey yazmaz** (F1). Teslim Al, işçilik için yalnız "hakediş bekliyor" teslim satırını oluşturur ve ücreti
   sunucuda dondurur.
 - Cari borç ancak yetkili kişinin dönem hakedişini onaylamasıyla doğar (3.10). Maaşlı bölümün cari etkisiz bölüm tahakkuku bugünkü gibi.
-- "Teslim Al" yetkisi personele cari yazma, ücret değiştirme, hakediş hazırlama ya da tutar görme yetkisi vermez.
+- "Teslim Al" yetkisi personele cari yazma, ücret değiştirme, hakediş hazırlama ya da tutar görme yetkisi vermez. Bu ekranlara ücret
+  sunucudan hiç gelmez (S4, 3.10).
 - Personel ekranında sonuç tek satırdır: "Teslim alındı · İT-… · 2 malzeme fişi · 595 çift hakediş bekliyor". Tutar yoktur.
 
 **İki ayrı durum:** üretim durumu (adet: verildi / kısmi / teslim alındı / tamamlandı) ve **malzeme hesabı** (açık / kapalı) atama, adım ve
@@ -883,6 +904,10 @@ A6b ayrıldı). Canlı sonuç bilinmiyor.
   iki kez faturalanamaz; fiyat durumu ile fatura durumu ayrı (3.7).
 - **S1:** işçilik hakedişi ve alış faturası yalnız muhasebe onayı izniyle kesin; izinli kişi kendi belgesini tek adımda kesinleştirir;
   hazırlayan / onaylayan / zamanlar kayıtlı; onay bekleyen kesin bakiyeye katılmaz, ayrı gösterilir; mal kabulü stoğu hemen yazar (3.6).
+- **S4:** üretim ve teslim ekranlarında birim ücret ve toplam tutar yok, sunucu bu ekranlara göndermez; ücret yalnız hakediş /
+  muhasebe ekranlarında görme izni olana; üretim yetkisi ücret görme vermez; ortak cihazda yalnız iş, miktar, malzeme (3.10, 3.9).
+- **Fiyat / fatura durumu (S3 düzeltmesi):** fiyat = bekliyor / biliniyor (faturalanmamış miktar için); fatura = bekliyor / kısmi /
+  tamamlandı; ayrım satır miktarlarıyla (3.7).
 - **C:** kaynak izi ile maliyet yöntemi ayrı; yöntem = son 3 ay ortalaması, hesap anında (3.8).
 - **M, M1–M5:** stok / mali fiş ayrımı, maliyet izi, fiziksel düzeltme ≠ iptal, sunucuda mali koruma ilk sürümde, tek işlem (3.6–3.9, 8).
 - **Kullanıcının daha önce koyduğu ilkeler:**
@@ -930,7 +955,6 @@ A6b ayrıldı). Canlı sonuç bilinmiyor.
 
 | # | Soru | Seçenekler | Önerim |
 |---|---|---|---|
-| S4 | Fason ustaya kendi birim ücreti üretim ekranında görünsün mü? | (a) hiç, (b) yalnız kendi ücreti | (a). Ücret mali yetkide kalsın. |
 | S5 | Satışta stok biriminden farklı birim (koli, düzine) gerekiyor mu? | (a) hayır, (b) evet | Evetse satış ekranı birim seçici alır. |
 | S7 | Fason dışındaki parça başı personel (bölüme bağlı olmayan) de dönem hakedişine geçsin mi, yoksa bugünkü gibi teslimde cariye mi? | (a) bugünkü gibi, (b) fasonla aynı hakediş | (b): tek kural, aynı çift hesap koruması; ama iş akışınızı değiştirir. |
 | S8 | Hakediş kesintileri sabit bir neden listesinden mi seçilsin? | (a) Tanımlar'da liste + açıklama, (b) serbest metin | (a): raporlanabilir. Yalnız kesinti kültürünüze göre. |
