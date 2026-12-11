@@ -1,4 +1,4 @@
-# 220 — Fiş esaslı stok–üretim malzeme modeli (TASARIM TASLAĞI, 15. sürüm, 11 Aralık 2026)
+# 220 — Fiş esaslı stok–üretim malzeme modeli (TASARIM TASLAĞI, 16. sürüm, 11 Aralık 2026)
 
 Durum: **yalnız inceleme ve tasarım.** Kod, SQL kurulumu, veri silme, main'e birleştirme, yayın ve canlı işlem YOK. Kararlar bölüm 10'da;
 kullanıcıyla kesinleşmeden uygulamaya başlanmaz. Kullanıcı ilkesi: "Önceliğimiz eski davranışı korumak değil, doğru ve anlaşılır bir yapı
@@ -706,8 +706,9 @@ görünür.
   bu hakedişle **eşleştirir** ve yalnız "kalan ödenecek"i azaltır. Cariye yeni satır yazmaz: avans ödendiği gün cariye zaten borç
   olarak yazılmıştır; hakediş alacağı da net tutarla yazılır; bakiye ikisinin farkıdır.
 - Mahsup satırı mevcut bir ödeme belgesine (fiş kimliği + o carinin ödeme satırı) bağlanır; aynı carinin, kesin, iptal edilmemiş ödemesi
-  olmalıdır. Bir ödemenin Σ mahsubu ≤ ödeme tutarı; **aynı ödeme tutarı iki kez mahsup edilemez** (sunucuda, ödeme satırı kilitlenerek;
-  kısmi mahsup olabilir, kalan eşleşmemiş tutar görünür). Para birimi farklıysa bugünkü kur kurallarıyla.
+  olmalıdır. Bir ödeme **birden çok hakedişe bölünerek** mahsup edilebilir
+  (ör. 500 ₺ avansın 300'ü H-1'e, 200'ü H-2'ye); ama bir ödemenin bütün hakedişlerdeki **toplam mahsubu ödeme tutarını aşamaz** (sunucuda,
+  ödeme satırı kilitlenerek; eşleşmemiş kalan tutar görünür). Para birimi farklıysa bugünkü kur kurallarıyla.
 - Mahsup hakedişle birlikte S1 onayıyla kesinleşir. Kesin hakedişe sonradan yapılan ödemenin eşleştirilmesi ayrı bir mali işlemdir
   (aynı kurallar, muhasebe izni).
 - Mahsubu olan ödeme belgesi, mahsup açıkça çözülmeden iptal edilemez (sunucu reddeder, bağlı hakedişleri gösterir) — kesin hakedişin
@@ -804,7 +805,8 @@ düzende teslim yalnız stok ve üretimi ilerletir (TÜK / fire / mamul girişi,
 | **Kalan ödenecek** | **1.100** |
 
 - Muhasebe onayıyla kesin → cari: alacak 1.600, önceki borç 500 → bakiye 1.100 (kalan ödenecekle aynı; mahsup cariye satır yazmadı).
-- M-1'i ikinci bir hakedişte yeniden mahsup etme denemesi → ret ("M-1: 500 / 500 eşleştirilmiş").
+- M-1'i ikinci bir hakedişte yeniden mahsup etme denemesi → ret ("M-1: 500 / 500 eşleştirilmiş"). Bölünmüş kullanım geçerlidir:
+  H-1'de 300 mahsup edilseydi, kalan 200 sonraki H-2'ye bağlanabilirdi; 300 + 200 = 500'ü aşan her mahsup reddedilir.
 - H-1 kesinken T-1 yeniden hakedişe eklenmek istenirse ret ("hakedişe alınmış: 120 / 120").
 - Pazartesi 1.100 ödeme (M-2), H-1'e eşleştirilir → H-1 kalan ödenecek 0, cari bakiye 0.
 
@@ -1302,15 +1304,67 @@ kapanır. Ekran: "Üretim tamamlandı · malzeme hesabı açık — U1: Deri 0.2
 217 yerel sınaması: boş kopyada 16 sınıfın hepsi 0; her sınıfı tetikleyen örnek veride her biri yalnız beklenen satırı buldu (A6a ile
 A6b ayrıldı). Canlı sonuç bilinmiyor.
 
-**Geçiş adımları:**
-0. 217'yi canlıda salt okur çalıştırın; İHLAL ve ADAY satırlarını birlikte okuyalım. Hiçbir şey değişmez.
-1. Her satır için karar (kullanıcı).
-2. Yeni tablolar / işlevler önce yerelde, sonra deneme projesinde; bölüm 7 ve bölüm 6 / madde 4'teki yarış çiftleri sınanır.
-3. Kesim günü (her adım ayrı onay): sürüm kapısıyla eski istemci yazmaları kapanır; açık sürüm 1 üretimler olağan yolla kapatılır (SAT-1020 /
-   10009 gibi, önce / sonra ölçümlü); eski deneme kayıtları **silinmez, arşive** alınır; fiziksel sayım → Tanımlar'da dört başlangıç deposu (Kesimhane, Taban, Mamul, Ortak) açılır, her depo ve varyant için ayrı
-   sayım → depo ve varyant başına AÇILIŞ fişi (onayla); bugünkü metin birim adları kimlikli `birim` kayıtlarına eşlenir ve her ürünün ana
-   birimi kullanıcı onayıyla belirlenir (eşleşmeyen ad tahminle bağlanmaz, listelenir); ustada malzeme varsa usta başına açılış (denklikteki "başlangıç"); yeni yol açılır.
-4. Eski tablolar (`stok_rezervasyonlari`, alış kalemi `rezervasyonlar`, 210 izleri) salt okur arşivde kalır.
+**Geçiş planı (S6 — YALNIZ PLAN; uygulama onayı DEĞİLDİR).** 217'nin canlı salt okur sonucu görülüp değerlendirilmeden arşivleme,
+sıfırlama, sayım açılışı ya da herhangi bir yazma yapılmaz. Aşağıdaki her adım ayrı onaya bağlıdır.
+
+*9.1 Korunacak bilgiler (hiçbiri silinmez, sıfırlanmaz, yeniden numaralanmaz; kimlikleri aynen kalır):*
+
+| Bilgi | Kapsam | Geçişte ne olur |
+|---|---|---|
+| **Ürünler** | `urunler` kartları: kimlik ve bütün kart alanları (birim adı, proses ücretleri ve fiyatlar dahil) | Kart ve kimlik aynen. Birim adı kimlikli birime eşlenir; ana birim kullanıcı onayıyla (eşleşmeyen ad tahminle bağlanmaz, listelenir). Fiyat / ücret alanları mali tablolara TAŞINIR (M3), değerleri değişmez. |
+| **Varyantlar** | `stk_varyant`, `stk_renk`, `stk_olcu`: kimlikler, renk / ölçü kodları, pasif işaretleri | Aynen. Stok BAKİYESİ taşınmaz (9.3); varyant kaydı ve kodları (barkod bunlardan türer) korunur. |
+| **Reçeteler** | Kimlikli reçete satırları, "bu renkte kullanılmaz", kutu kuralları (R16 / KR099), sipariş reçetesi | Aynen; satır birimi ürünün eşlenen birimine bağlanır. |
+| **Cariler** | `cariler` kartları + **bütün mali geçmiş**: `car_hareket`, kasa / banka / çek, faturalar, para fişleri (`stk_fis.aile = 'para'`) | Aynen. Stok arşivi mali kayıtlara dokunmaz; cari bakiyeleri değişmez. |
+| **Tanımlar** | Renkler, bedenler / ölçüler, asortiler, prosesler / ara prosesler, birim ad listesi, fiyat grupları, kullanıcılar ve roller, diğer listeler | Aynen; birim adları kimlikli `birim` kaydına dönüşür. Yeni listeler (depolar, kesinti nedenleri, fire nedenleri) eklenir, eskiler değişmez. |
+
+Ayrıca ele alınacaklar (kullanıcının listesinde yok; öneri, karar 217 sonrasında): **açık siparişler** korunur (ticari taahhüt); ihtiyaçları
+yeni modelde açılıştan sonra AYR / "Üretime başlat" ile yeniden kurulur. **Açık üretimler** (model sürümü 1) kesimden önce olağan yolla
+kapatılır (bölüm 6). **Hazır koliler** (092) korunur; içindeki çiftler mamul sayımında sayılır, koli "ambalaj tüketimi geçiş öncesi"
+işaretli (S10).
+
+*9.2 Deneme hareketlerinin arşivi — silmeden, taşımadan:*
+- Eski stok hareketleri (`stk_hareket` bütün satırları), eski stok fişlerinin stok satırları, `stok_rezervasyonlari`, alış kalemi
+  `rezervasyonlar`, 210 izleri **yerinde kalır, salt okur olur**. Hiçbir satır silinmez, güncellenmez, başka tabloya taşınmaz.
+- Kesim anında **arşiv anlık görüntüsü**: her eski tablo için satır sayısı, miktar toplamları ve içerik özeti (md5) bir kesim kaydına
+  (`stk_gecis`) yazılır; ayrıca Supabase yedeği alınır. Sonra aynı sorgu yeniden çalışıp eşitliği gösterir (arşiv değişmedi kanıtı).
+- Eski fişler Fişler ekranında "eski model · arşiv" süzgeciyle görünür; açılır, yazdırılır; **iptal edilemez, düzeltilemez** (kesimden
+  sonra eski bir fişi iptal etmek yeni bakiyeyi değiştirmez ama kafa karıştırır; her düzeltme yeni modelde ileri fişle yapılır).
+- Karma fişler (satış / alış: stok satırları + cari satırı): stok satırları arşivde kalır; **cari satırı geçerli mali kayıt olarak
+  sürer**. Arşiv yalnız stok tarafını dondurur.
+
+*9.3 Eski bakiyelerin yeni stok hesabına karışmasının önlenmesi:*
+- Yeni bakiye (`stk_bakiye`) yalnız **yeni model satırlarından** hesaplanır: konumu (`depo` / `usta`) ve deposu dolu satırlar. Eski
+  satırlarda bu sütunlar boştur; eski satırlar güncellenmez, ayırıcı yeni sütunların dolu olmasıdır.
+- Sunucu kuralı: kesimden sonra konumsuz (eski biçim) stok satırı **yazılamaz**; eski stok yazma işlevleri ve eski istemci sürümleri
+  kapıda durur (sürüm kapısı, bölüm 6).
+- Bugünkü `stk_stok` görünümü (eski Σ) yeni ekranlarda kullanılmaz; adı "eski bakiye (arşiv)" olarak yalnız karşılaştırma raporunda
+  okunur.
+- Yeni modelde **tek giriş kapısı açılış fişidir**: hiçbir eski bakiye kendiliğinden devredilmez. Sayılmayan varyant 0 ile başlar.
+- Denetim (açılıştan sonra): Σ açılış satırları = yeni bakiye; eski tablolara kesimden sonra yazma sayısı = 0 (pencere denetimi, 190
+  benzeri); eski anlık görüntü değişmedi.
+
+*9.4 Depo / varyant bazında sayım açılışı:*
+1. Kesimden önce: dört başlangıç deposu Tanımlar'da açılır (Kesimhane, Taban, Mamul, Ortak); her ürünün ana birimi ve varsayılan deposu
+   onaylanır; sayım listeleri (depo × varyant) hazırlanır.
+2. **Sayım penceresi**: stok yazmaları kapalıdır (satış / sevk / üretim / alış kabulü durur); süre planı ayrıca yapılır.
+3. Sayım **depo × varyant** girilir: sayılan miktar, girilen birim (koli / top da olabilir; katsayıyla ana birime çevrilir, 3.5), sayan
+   kullanıcı, zaman. Ustada kalan malzeme kesimden önce depoya iade edilip orada sayılır (açılışta usta konumu açılmaz; açık iş yok).
+   Kolilerdeki mamul Mamul Deposu'nda sayılır.
+4. **Karşılaştırma raporu** (yalnız bilgi): sayım ↔ eski bakiye (`stk_stok`), varyant bazında; 217'nin A1 / A2 adayları burada
+   açıklanır. Fark kendiliğinden düzeltilmez, eski kayda yazılmaz.
+5. **Açılış fişi** (AÇL): depo başına bir fiş, varyant başına satır; yetkili onayıyla kesinleşir. Sayılmamış varyantlar ayrı listede
+   gösterilir; kullanıcı "0 ile başla" ya da "sayımı tamamla" der.
+6. Açılış değeri: 3.8 yöntemi (son 3 ay alış ortalaması, alış kayıtları cari geçmişinde korunduğu için hesaplanabilir); mali açılış
+   kaydı gerekiyorsa muhasebe ayrıca karar verir.
+7. Açık siparişlerin ihtiyaçları yeniden kurulur (AYR); yeni yol açılır.
+
+*9.5 Geri dönüş noktası:* açılış fişleri kesinleşip yeni yol açılana kadar eski model eksiksiz durur (eski satırlara dokunulmadı); kesim
+iptal edilirse yeni tablolar boş bırakılıp eski yol yeniden açılabilir. Yeni yolda hareket başladıktan sonra eski modele dönülmez;
+düzeltmeler yeni modelde ileri fişle yapılır.
+
+*9.6 Sıra:* 0) 217 canlıda salt okur → birlikte değerlendirme → 1) satır satır karar (kullanıcı) → 2) yeni tablolar / işlevler yerelde,
+sonra deneme projesinde (bölüm 7 ve 6 / madde 4'teki yarış çiftleri) → 3) kesim günü planı ve süre ölçümü → 4) her adım ayrı onayla
+kesim, arşiv anlık görüntüsü, sayım, açılış.
 
 ---
 
@@ -1355,7 +1409,7 @@ A6b ayrıldı). Canlı sonuç bilinmiyor.
   sonradan gerçekten eklenen ambalaj ayrı, koliye bağlı ilave tüketim fişiyle (3.11).
 - **S8:** kesinti nedenleri Tanımlar'da kimlikli liste (ekle / ad değiştir / pasif; kullanılmış silinmez); hakedişte neden + açıklama +
   tutar; kesinleştirme S1 onayına bağlı. Avans mahsubu kesinti DEĞİL: kazanılanı azaltmaz, mevcut ödeme belgesine bağlanıp ödenecek
-  bakiyeyi azaltır; aynı ödeme iki kez mahsup edilemez. Ekranda brüt / ek bedel / kesinti / mahsup / kalan ödenecek ayrı (3.10).
+  bakiyeyi azaltır; bir ödeme birden çok hakedişe bölünebilir, toplam mahsup ödeme tutarını aşamaz. Ekranda brüt / ek bedel / kesinti / mahsup / kalan ödenecek ayrı (3.10).
 - **Fiyat / fatura durumu (S3 düzeltmesi):** fiyat = bekliyor / biliniyor (faturalanmamış miktar için); fatura = bekliyor / kısmi /
   tamamlandı; ayrım satır miktarlarıyla (3.7).
 - **C:** kaynak izi ile maliyet yöntemi ayrı; yöntem = son 3 ay ortalaması, hesap anında (3.8).
@@ -1430,4 +1484,4 @@ A6b ayrıldı). Canlı sonuç bilinmiyor.
 
 | # | Soru | Seçenekler | Önerim |
 |---|---|---|---|
-| S6 | Geçiş: deneme kayıtları arşive alınıp dört depoda fiziksel sayımla açılış yapılsın mı? | (a) evet, (b) önce 217 sonucuna bakalım | (b), sonra (a). 217 canlıda henüz çalışmadı. |
+| S6 | Geçiş (plan bölüm 9.1–9.6): 217 canlı salt okur sonucuna göre arşiv + depo / varyant sayımıyla açılış. | Karar 217 sonucu değerlendirildikten sonra (kullanıcı: "önce 217") | Plan hazır; uygulama onayı yok. 217 canlıda henüz çalışmadı. |
