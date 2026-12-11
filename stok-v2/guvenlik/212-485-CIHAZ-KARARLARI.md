@@ -128,3 +128,15 @@ olarak geri alınmışsa girilsin. 210'un canlı akış doğrulamasını 'bekliy
   209 (canlıda ilk koşu) = yerel 208 öncesi beklenenle aynı: 1–20 AYNI (2/3/6/7/8 "208 öncesi"), 30 "208 kurulu değil", 31–37 evet / var / 0 /
   true, 99 "tutarlı — 208 kurulu değil". Bilgi: 40 = 3 Yönetici · 0 Yönetici olmayan (yerel 1 · 1), 41 = 200 işlev (yerelle aynı). DUR yok.
   208 kurulum onayı bekleniyor.
+
+## 208 kurulumu (11 Aralık 2026)
+
+Kullanıcı onayı: "SHA-256'sı 23108159a8678443135f29ccd377c37b199328e876b3f421019d14157ea55935 olan yalnız 208 kurulumunu onaylıyorum. … Hata
+çıkarsa duracağız; geri alma bu onaya dahil değil."
+- **208 sonucu (kullanıcının çalıştırdığı):** "Success. No rows returned".
+- **207 sonra:** beş işlev 208 değerinde (CR'siz): fis_iptal_toplu 0f7262e7…, uretim_plan_geri_al ba347e5f…, uretim_sil 28854064…, fis_iptal
+  2aa4db57…, fis_bag_coz e275a656… (ham md5 farklı = editörün eklediği CR, "yalnız CR farkı"). 210 gövdeleri / nesneleri, tamamla, b4, fis_kes,
+  koru, bump, rez_satirlari DEĞİŞMEDİ. Kapı, damga, tetikleyiciler TAMAM. KR161 / KR162 / 80–83 = 0. KARAR yalnız devre dışı üç cihaz. DUR yok.
+- **209 sonra:** 2 / 3 / 6 / 7 / 8 "AYNI (208)", 30 "208 KURULU (beşi de 208 gövdesi)", 31–37 aynı, 99 "tutarlı — 208 kurulu". Bilgi 40 = 3 · 0, 41 = 200.
+- Böylece 210 + 208 birlikte canlıda (yerel ölçüm: teslim–silme 20/0, 208 yarışı 28/0). 210'un CANLI AKIŞ doğrulaması hâlâ BEKLİYOR
+  (ilk gerçek rezervasyonlu teslim). Geri alma dosyaları (210 / 208) ayrı onay.
