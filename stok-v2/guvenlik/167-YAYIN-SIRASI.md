@@ -97,7 +97,9 @@ alanları; 467 HTML'iyle farkı 3 satır çifti: başlık, sürüm/not/geçmiş 
   **B4 / paket durumu:** 38 / 41 eskidi (canlıya hizalı kopyada 208'den önce de DUR); yerine salt okur
   `209-canli-b4-paket-durum-salt-okur.sql` (`16592450…`) — 208 öncesi "tutarlı — 208 kurulu değil", sonrası "tutarlı — 208 kurulu",
   YARIM / FARKLI = DUR. Ayrıntı INCELEME-PAKETI §4f. `stk_yaz` × `stk_renk_tasi` kilitlenmesi (veri bozmaz, biri 40P01 ile düşer)
-  kanıtlandı, düzeltilmedi — §4e; kurulum sırasını değiştirmez.
+  kanıtlandı, düzeltilmedi — §4e; kurulum sırasını değiştirmez. **Ayrı açık iş** `test/inceleme/h1-h2-483/ACIK-R2B.md`; geçici koşul:
+  renk değiştirme / taşıma sırasında aynı ürün başka cihazdan düzenlenmesin. **#427 kapsamı sabit** (INCELEME-PAKETI §0); her adımdan
+  önce canlıda yalnız 207 + 209 okunur, fark varsa kurulum önerilmez (§3a).
 - **204 KURULMAYACAK.** 483 / 484 ile birlikte bırakıldı; `204-rez-iade-mahsup-uygula.sql` başında "KURULMAYACAK" çerçevesi ve ilk
   bloğunda koşulsuz `raise` (yanlışlıkla çalıştırılırsa hiçbir şey değiştirmeden durur; yerelde denendi). 483 / 484 HTML'leri
   dağıtımdan çıkarıldı (bu dalda `git rm`; `surum.json` / başlatıcı bunlara bağlı değildi).

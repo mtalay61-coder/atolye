@@ -5,6 +5,21 @@ Bu belge #427'yi incelemeye hazır hâle getirmek için yazıldı; yeni kapsam A
 `main`'e birleştirme, `min_istemci_surum` (sürüm kapısı), etkinleştirme. PR taslak.
 **Denetim tamamlandı SAYILMAZ** — karar kullanıcının. Açık kalan işler: §8.
 
+## 0. Kapsam — SABİT (11 Aralık, kullanıcı kararı "#427'nin kapsamını sabitle")
+
+#427 bundan sonra yalnız şunları taşır; yeni kod / yeni SQL paketi EKLENMEZ (kapsam ancak kullanıcı açıkça yeniden açarsa değişir):
+
+| Parça | Dosya |
+|---|---|
+| İstemci aday / geri dönüş | `atolye-erp-v1.744.485.html` (H1 + H2 + H3) / `atolye-erp-v1.744.486.html` (467 kodu) |
+| Sunucu | 205 (uygula / geri al), **206** (uygula / geri al — önerilen), **208** (uygula / geri al — ayrı adım) |
+| Yalnız okuyan | **207** (canlı ön kontrol: gövdeler, 206 nesneleri, ayar + kurulum damgası, tetikleyiciler, cihaz, etki, geçiş), **209** (B4 / B3a / B3a-2 / yetki / önkoşul; 38 / 41'in yerine) |
+| Kanıt | sınama betikleri, maskeli ham çıktılar, bu belge, `OKU.md` |
+
+KAPSAM DIŞI (ayrı iş, ayrı dal, ayrı onay): **R2b** (`ACIK-R2B.md`) ve aynı incelemedeki R2a / R1K (§4e); alış rezervasyonu hesabı; sunucu
+eksi stok koruması; KR161 / KR162'nin kalıcı çözümü; üretimsiz yolların kilit sırası; `degisiklik` 'tekil' üzerinden başka çiftler; ustada
+kalan malzeme işi (başlatılmadı).
+
 ## 1. Sabit baş ve parmak izleri
 
 - Dal `claude/h1-h2-stok-duzeltme`, taban `main` `2a2661c` (PR #426 birleşmesi, `surum.json` 1.744.467).
@@ -104,6 +119,27 @@ kilidi kalem kilidinden hemen sonraya alındı. Denetimler, ret kodları, yazmal
    "tutarlı — 208 kurulu değil", sonra "tutarlı — 208 kurulu" beklenir; YARIM ya da FARKLI satırı DUR. 174 / 199 / B4 kaynak dosyalarından biri yeniden çalıştırılırsa eski gövde (eski sıra)
    geri gelir; 207 bunu gösterir. Geri dönüş: `208-uretim-silme-kilit-sirasi-geri-al.sql` (aynı önkoşul; eski gövdeler CR'siz döner;
    206'nın geri dönüşünden bağımsız).
+
+### 3a. Canlı karşılaştırma — HİÇBİR ADIMDAN ÖNCE (11 Aralık, kullanıcı kararı)
+
+Önce yalnız **207** ve **209** canlı SQL Editor'de çalıştırılır (ikisi de tek SELECT; hiçbir şey yazmaz) ve çıktı gönderilir. **Bir fark
+varsa kurulum önerilmez**: farkın nedeni açıklanır (hangi gövde / ayar / önkoşul, sınamaların neyi temsil etmediği), karar kullanıcının.
+Bugün (hiçbir adım yapılmamışken) beklenen — canlıya hizalı yerel kopya `den467`'nin çıktısı `ham/on-kontrol-207-den467.txt`,
+`ham/sorgu-209.txt` (yerel `den467` ile koşuldu: 207 ve 209 dosyaları değişmedi, hash'ler §1):
+
+| Satır | Beklenen bugün | Fark çıkarsa anlamı (kurulum ÖNERİLMEZ) |
+|---|---|---|
+| 207 "1 GÖVDE" (16 satır) | hepsi TAMAM ya da "TAMAM (CR farkı)"; `rez_sunucu_kilit` "TAMAM (206 öncesi)" | canlı gövde sınanan gövde değil — 206 / 208 sınamaları canlıyı temsil etmez. "DUR" + yalnız `md5_crsiz` eşitse: gövde aynı, satır sonu farklı; 206 dosyası ham md5 denetler ve DURUR (206'nın ham denetlediği dört işlev: `rez_tuketim_uygula`, `fis_kes_rez`, `rez_fis_iptal_tetik`, `fis_iptal_rez`) |
+| 207 "2 206 NESNESİ" | hepsi `yok` | 206 (ya da bir parçası) daha önce kurulmuş — kurulum geçmişi araştırılır |
+| 207 "3 AYAR" `min_istemci_surum` | DUR (≥ 1.744.485 değil) — **beklenen**, kapı adımı henüz yapılmadı | 1.744.485 ya da üstüyse kapı daha önce yükseltilmiş: nedeni araştırılır |
+| 207 "3 AYAR" kurulum damgası | **dolu** (TAMAM) | BOŞ ise DUR: 206 / `fis_kes_rez` damga boşken her `rezFisler`'i KR147 ile reddeder (iş verme durur). Yerel kopyada BOŞ — canlıdaki değer bilinmiyor; canlıda boşsa neden araştırılmadan devam edilmez, damga elle yazılmaz |
+| 207 "4 TETİKLEYİCİ" | hepsi `O`, ortak satır 1 | tetikleyici kapalı / eksik: kilit ve sayaç güvencesi ölçüldüğü gibi değil |
+| 207 "5 CİHAZ" | bugün eşik altı cihaz olabilir (485 yayında değil) — beklenen | yalnız bilgi; kapı adımı öncesi yeniden okunur |
+| 207 "6 ETKİ" / "7 GEÇİŞ" | BİLGİ (sayılar canlıya özgü; yerel kopyada 0 — günlük ve sipariş verisi yok) | KR161 / KR162 adayı siparişler kullanıcıya önceden söylenir; izsiz fişler yeniden hesaplanmaz |
+| 209 GENEL | "tutarlı — 208 kurulu değil" | DUR satırı: B4 / B3a / B3a-2 / `stk_yetki` gövdesi, tetikleyici, yetki ya da önkoşul sınanandan farklı. "208 KURULU" ya da "YARIM": 208 daha önce (kısmen) kurulmuş. 209 satır 41 (işlev sayısı) yalnız bilgi — yerelde 197 |
+
+Canlı gövde farkı çıkarsa sonraki adım da salt okur olur (o işlevin `pg_get_functiondef` çıktısı istenir, yerel gövdeyle satır satır
+karşılaştırılır); kurulum, kapı, etkinleştirme bu karşılaştırma bitmeden önerilmez.
 
 **Geri dönüş (206):** `206-rez-sunucu-hesap-geri-al.sql` (her durumda 205 gövdesine döner; İC1 / İC2 / İCİ ve eşzamanlı kilitlenme yeniden
 açılır) → isteğe bağlı `205-rez-iade-mahsup-geri-al.sql` (178 gövdesi `4b1d8062…`, `den467` ile aynı — sınandı) → `surum.json` 486
@@ -279,10 +315,13 @@ işlev için sınandı; öteki çiftler İNCELENMEDİ (kapsam).
 **Ölçülmeyen:** hedef varyant YOK yolu (renk taşıma varyantın rengini yerinde günceller: varyant → `degisiklik`, `stk_yaz` ile aynı sıra
 — statik olarak döngü görülmedi, koşulmadı); gerçek pencere genişliği; tek fikstür.
 
-**Seçenekler (UYGULANMADI, karar kullanıcının):** (1) istemci: `rpc/stk_renk_tasi`'yı 030 atomik yeniden deneme listesine eklemek
-(40P01'de işlem tümüyle geri alındığı için aynı yükü yeniden göndermek güvenli) — kilitlenmeyi önlemez, kullanıcıya düşmesini azaltır;
-(2) sunucu: `stk_renk_tasi` ilk yazmadan ÖNCE kaynak ve hedef varyant satırlarını kimlik sırasıyla FOR UPDATE alsın — iki işlev de
-"varyant → `degisiklik`" sırasına girer (R2b'nin iki sırası yeniden koşulmalı); (3) R2a için `stk_yaz` fiş kilidini varyant yazmasından
+**R2b ayrı AÇIK İŞ olarak kaydedildi: `ACIK-R2B.md`** (kanıt, geçici kullanım koşulu — renk değiştirme / taşıma sırasında aynı ürün
+başka cihazdan düzenlenmesin —, kökten çözüm adayı). Kod değiştirilmedi; #427 kapsamı dışında (§0). **Otomatik yeniden deneme kökten
+çözüm DEĞİLDİR**: kilitlenmeyi önlemez, düşen işlemi yeniden gönderir (aynı çakışmaya yeniden girebilir); bugün `stk_yaz` için olan
+yeniden deneme de güvence sayılmaz.
+
+**Kökten çözüm adayı (UYGULANMADI):** sunucu: `stk_renk_tasi` ilk yazmadan ÖNCE kaynak ve hedef varyant satırlarını kimlik sırasıyla
+FOR UPDATE alsın — iki işlev de "varyant → `degisiklik`" sırasına girer (R2b'nin iki sırası yeniden koşulmalı). Öteki: R2a için `stk_yaz` fiş kilidini varyant yazmasından
 önce alabilir — yük canlıda zaten kapıda reddedildiği için önceliği düşük. R1K için: kural açık kaldıkça gerek yok; kural kapatılacaksa
 `stk_fis_iptal` üretim kilidini fişten önce almalı.
 
@@ -420,8 +459,8 @@ hash'leri aynı); `r206_nolock` / `r206_kilitsiz` karşı-olguları (değişikli
 - Üretimsiz yollar (satış / alış fişi, plan kaydı, rezervasyon düzenleme) yeni kilit sırasına göre gözden geçirilmedi.
 - **K1 dar penceresi** (§4b): 208 ile yerelde kapandı (§4d). Canlıda 208 kurulana kadar sürer; kurulum ayrı onay.
 - 38 / 41 eskidi (208'den önce de DUR veriyorlar); yerine 209 (§4f). 38 / 41 değiştirilmedi.
-- **`stk_yaz` × `stk_renk_tasi` kilitlenmesi (R2b, gerçek istemci yükü) kanıtlandı, DÜZELTİLMEDİ** (§4e): veri bozulmaz, işlemlerden biri
-  40P01 ile düşer; `stk_renk_tasi` istemcide yeniden denenmez. R2a (elle yük) ve R1K (kural kapalıyken gizli ters sıra) da §4e'de.
+- **R2b — AYRI AÇIK İŞ (`ACIK-R2B.md`), DÜZELTİLMEDİ:** `stk_yaz` × `stk_renk_tasi` kilitlenmesi kanıtlandı (§4e): veri bozulmaz, işlemlerden
+  biri 40P01 ile düşer. Geçici koşul: renk değiştirme / taşıma sırasında aynı ürün başka cihazdan düzenlenmesin. Yeniden deneme çözüm sayılmaz. R2a (elle yük) ve R1K (kural kapalıyken gizli ters sıra) da §4e'de.
   `degisiklik` 'tekil' satırı üzerinden başka çiftler incelenmedi.
 - 199 ÖNCE önkoşulu ve zincir A2 beklentisi düzeltildi (§4c, §7a); eski başarısız çıktılar kayıtta.
 - Yarış tek fikstürde ölçüldü (tek rezervasyon satırı, tek sipariş).

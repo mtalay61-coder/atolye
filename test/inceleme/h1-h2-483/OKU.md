@@ -516,5 +516,5 @@ gönderim: 208 öncesi 14 / 14 (14 × 40P01), 208 **28 / 0** — kilitlenme, yar
   `stk_renk_tasi` / `stk_fis_iptal` × ortak kilitler → `ham/stk-kilit-209-ilk.txt` (R1K kurulumunda durdu), `ham/stk-kilit-209.txt`
   (tam koşu; R2a yükü KR076 ile kilide varmadı, R3 plan uyku noktası yanlış yerdeydi), `ham/stk-kilit-209-duzeltme.txt` (R2a + R3 plan),
   `ham/stk-kilit-209-r2a.txt` (R2a tam yük). Sonuç: R2a ve R2b'de 40P01 (iki sıra, iki taban), R1 / R3 temiz, R1K karşı-olguda 40P01 —
-  `INCELEME-PAKETI.md` §4e. 38 / 41 yerine `stok-v2/guvenlik/209-canli-b4-paket-durum-salt-okur.sql` → `ham/sorgu-209.txt` (§4f).
+  `INCELEME-PAKETI.md` §4e; R2b ayrı açık iş `ACIK-R2B.md`. 38 / 41 yerine `stok-v2/guvenlik/209-canli-b4-paket-durum-salt-okur.sql` → `ham/sorgu-209.txt` (§4f). Canlı karşılaştırma için yerel beklenen 207: `ham/on-kontrol-207-den467.txt` (§3a).
 - `stok-v2/guvenlik/205-rez-iade-mahsup-uygula.sql`, `205-rez-iade-mahsup-geri-al.sql`. 204 dosyaları yalnız kayıt için duruyor: **KURULMAYACAK** işaretli, uygula dosyası ilk bloğunda durur.
