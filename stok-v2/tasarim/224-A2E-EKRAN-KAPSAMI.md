@@ -1,6 +1,10 @@
 # 224 — A2-E: ekran kapsamı ve kullanıcı akışı (ayırma, yolda bağı, mal kabulü, tartım; yalnız yerel)
 
-1. sürüm, 12 Aralık. YALNIZ BELGE: ekran kodu yazılmadı, A3'e başlanmadı. Canlı, deneme projesi, `main`, `surum.json` ve yayın
+1. sürüm, 12 Aralık. YALNIZ BELGE: ekran kodu yazılmadı, A3'e başlanmadı.
+
+**Durum (12 Aralık, sonraki tur):** E1–E4, E6–E8 yerel dalda UYGULANDI (`claude/model2-yerel`, A2-RAPOR §6; sınama 33 ✓ / 0 ✗).
+E5 (ihtiyaç / ayırma) ve ayrılmış transfer kullanıcı kararıyla **A3-E**'ye kaldı. §3'teki Alış Siparişi formunda kimlikli kalem,
+eşlemeler listesi ve "fazlası için siparişsiz kabul" bağı yapılmadı. E8 artık Yönetici olmayan kullanıcıya da verilebiliyor (Y2–Y5). Canlı, deneme projesi, `main`, `surum.json` ve yayın
 kapsam dışı.
 
 Dayanaklar:
