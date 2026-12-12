@@ -148,7 +148,7 @@ istemcinin kendi `stokFisiYuku` / `paraFisiYuku` işlevleriyle üretildi). Çık
 | Koruma takımı `sunucu-210-koruma.js` | `rzc_178` + M1, `rzc_210` + M1 | **47 / 0** | 47 / 0 | `cikti/y1-sunucu-210-koruma-m1.txt` |
 | Dört bölüm zinciri `zincir-dort-bolum.js` | `den210` + M1 | **750 / 0** | 750 / 0 | `cikti/y1-zincir-den210-m1.txt` |
 | `./yap.sh` | — | bütün denetimler TEMİZ; paketleme adımı "1.744.485 zaten yayında — SURUM'u artır" korumasıyla durdu (src değişmedi, sürüm artırmak src değişikliği olurdu → yapılmadı) | | `cikti/y1-yap.txt` |
-| `./test/kosu.sh` (KOSU_IS=6) | — | birim 2960 ✓ / 0 ✗, tarayıcı senaryoları 302 AYNI, FARKLI yok. Not: senaryolar PG kullanmaz — M1'den bağımsızdır, yalnız istemcinin değişmediğini gösterir | | `cikti/y1-kosu.txt` |
+| `./test/kosu.sh` (KOSU_IS=6) | — | birim 2960 ✓ / 0 ✗, tarayıcı senaryoları 285 AYNI, FARKLI yok (düzeltme, 12 Aralık: ilk yazımdaki "302", çıktıdaki bütün "AYNI" kelimelerini — 17 birim testi satırı dahil — saymıştı; bkz. A1E-RAPOR §7.3). Not: senaryolar PG kullanmaz — M1'den bağımsızdır, yalnız istemcinin değişmediğini gösterir | | `cikti/y1-kosu.txt` |
 
 ## 5. İlk başarısız koşular ve düzeltmeler (ölçüt gevşetilmedi)
 

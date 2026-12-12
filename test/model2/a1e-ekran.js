@@ -11,7 +11,7 @@ const M = require("./ortak.js");
 const KOK = path.join(__dirname, "../..");
 const SABLON = process.env.M2_SABLON || "den210";
 const DB = `m2e_${process.pid}`;
-const SECIM = (process.argv[2] || "E1,E2,E3,E4").split(",");
+const SECIM = (process.argv[2] || "E1,E2,E3,E4,E5").split(",");
 let gec = 0, kal = 0; const kalanlar = [];
 const ok = (kod, kosul, ayrinti = "") => { if (kosul) gec++; else { kal++; kalanlar.push(kod); } console.log(`${kosul ? "✓" : "✗"} ${kod}${ayrinti ? " — " + ayrinti : ""}`); };
 const kisa = (s, n = 200) => String(s == null ? "" : s).replace(/\s+/g, " ").slice(0, n);
@@ -321,6 +321,97 @@ async function e4() {
   } finally { await A.tarayici.close(); await B.tarayici.close(); await A.k.kapat(); await B.k.kapat(); }
 }
 
+// ════════ E5 — TANIM YAZMALARINDA BAĞLANTI KAYBI (A1-E kapanışı) ════════
+// Kullanıcı: "Sonucu belirsizken tekrar kaydetme engellensin; depo / birim / neden eklemenin çift kayıt üretmediği doğrulansın."
+// Kipler: "kayip" = her deneme sunucuda işlenir, yanıt düşer; "ilkKayip" = ilk deneme işlenir + yanıt düşer, uygulamanın otomatik
+// yeniden denemesi ulaşır (sunucudan "aynı adla kayıt var" / "depo yok" alır); "kes" = istek hiç ulaşmaz.
+async function e5() {
+  console.log("\n── E5 — tanım yazmalarında bağlantı kaybı");
+  let kip = null; const giden = []; let ilk = true;
+  const mudahale = async (s, k) => {
+    await s.route(/\/rest\/v1\/rpc\/stk2_(depo_ekle|birim_ekle|neden_ekle|depo_sil|depo_aktif)/, async (r) => {
+      giden.push(r.request().url().replace(/.*rpc\//, ""));
+      if (kip === "kayip") { await k.__yanitla(r.request()); return r.abort("connectionreset"); }
+      if (kip === "ilkKayip" && ilk) { ilk = false; await k.__yanitla(r.request()); return r.abort("connectionreset"); }
+      if (kip === "kes") return r.abort("connectionreset");
+      return r.fallback();
+    });
+  };
+  const say = async (tablo, ad) => Number((await q(`select count(*)::int n from ${tablo} where lower(btrim(ad)) = lower($1)`, [ad]))[0].n);
+  const e = await ekranAc(DB, { mudahale, adres: O.TEST_KOK + "test.html" }); const s = e.sayfa;
+  s.on("dialog", (d) => d.accept());
+  const tanimAc = async () => { await modulAc(s); await sekme(s, "tanim"); };
+  const panel = () => s.locator("[data-stk2-tanim-belirsiz]").count();
+  const tanimKaydi = () => s.evaluate(() => { try { return JSON.parse(localStorage.getItem("stk2:tanim-belirsiz") || "null"); } catch (x) { return "OKUNAMADI"; } });
+  try {
+    await tanimAc();
+    // (1) depo ekleme: bütün denemelerin yanıtı kayıp → belirsiz, kilit; yenileme → doğrulandı, TEK depo.
+    kip = "kayip"; giden.length = 0;
+    await s.locator('[data-stk2="yeni-depo"]').fill("Depo Kayıp"); await s.locator('[data-stk2="depo-ekle"]').click(); await bekle(s, 3000);
+    const kilit = await s.locator('[data-stk2="depo-ekle"]').isDisabled() && await s.locator('[data-stk2="neden-ekle"]').isDisabled() && await s.locator('[data-stk2="birim-ekle"]').isDisabled()
+      // Ekle düğmeleri boş alanda da pasif; kilidin asıl kanıtı ad alanından bağımsız 'Sil' düğmesi.
+      && await s.locator('[data-stk2="depo-sil"]').first().isDisabled();
+    ok("E5-1a depo ekleme yanıtı kayıp: 'sonuç belirsiz', kayıt saklı, bütün tanım düğmeleri kilitli",
+      (await iletiTur(s)) === "belirsiz" && (await panel()) === 1 && !!(await tanimKaydi()) && kilit, `deneme ${giden.length} · ${(await ileti(s)).slice(0, 90)}`);
+    ok("E5-1b sunucuda TEK 'Depo Kayıp' (otomatik denemeler aynı adı ikinci kez ekleyemedi)", (await say("stk_depo", "Depo Kayıp")) === 1, `deneme ${giden.length}`);
+    kip = null;
+    await yenile(s); await tanimAc(); await bekle(s, 1200);
+    ok("E5-1c yenileme sonrası kendiliğinden doğrulandı: TAMAMLANMIŞ, kilit kalktı, sayı 1", /TAMAMLANMIŞ/.test(await ileti(s)) && (await panel()) === 0 && !(await tanimKaydi())
+      && !(await s.locator('[data-stk2="depo-sil"]').first().isDisabled()) && (await say("stk_depo", "Depo Kayıp")) === 1, (await ileti(s)).slice(0, 90));
+
+    // (2) birim ekleme: istek hiç ulaşmadı → belirsiz; yenileme → "görünmüyor"; aynı işlemi yeniden gönder → TEK birim.
+    kip = "kes";
+    await s.locator('[data-stk2="yeni-birim"]').fill("Birim Kesik"); await s.locator('[data-stk2="birim-ekle"]').click(); await bekle(s, 3000);
+    ok("E5-2a birim ekleme ulaşmadı: belirsiz, sunucuda yok", (await panel()) === 1 && (await say("birim", "Birim Kesik")) === 0);
+    kip = null;
+    await yenile(s); await tanimAc(); await bekle(s, 1200);
+    const m2 = await ileti(s);
+    // Ad alanı DOLU iken de Ekle pasif olmalı (boş alan pasifliği kilidi kanıtlamaz).
+    await s.locator('[data-stk2="yeni-depo"]').fill("Kilit Denemesi");
+    const kilit2 = (await s.locator('[data-stk2="depo-ekle"]').isDisabled()) && (await s.locator('[data-stk2="depo-sil"]').first().isDisabled());
+    await s.locator('[data-stk2="yeni-depo"]').fill("");
+    ok("E5-2b yenileme sonrası 'şu an görünmüyor', kilit sürüyor (yeni kayıt girilemez)", /görünmüyor/.test(m2) && (await panel()) === 1 && kilit2, m2.slice(0, 90));
+    await s.locator('[data-stk2="tanim-yeniden-gonder"]').click(); await bekle(s, 2000);
+    ok("E5-2c 'Aynı işlemi yeniden gönder' → TEK 'Birim Kesik', kilit kalktı", (await say("birim", "Birim Kesik")) === 1 && (await panel()) === 0, (await ileti(s)).slice(0, 80));
+
+    // (3) neden ekleme: ilk deneme işlendi + yanıt kayıp, otomatik yeniden deneme M2018 aldı → "kaydedilmedi" DEĞİL, "tamamlanmış".
+    kip = "ilkKayip"; ilk = true;
+    await s.locator('[data-stk2="yeni-neden"]').fill("Neden İlk"); await s.locator('[data-stk2="neden-ekle"]').click(); await bekle(s, 3000);
+    const m3 = await ileti(s);
+    ok("E5-3 neden: yeniden deneme M2018 aldı → ekran 'TAMAMLANMIŞ' (yanlış 'kaydedilmedi' yok), sunucuda TEK kayıt",
+      /TAMAMLANMIŞ/.test(m3) && /\[M2018\]/.test(m3) && !/hiçbir değişiklik/.test(m3) && (await say("stk2_neden", "Neden İlk")) === 1 && (await panel()) === 0, m3.slice(0, 140));
+    // (4) depo ekleme aynı yol (M2035).
+    ilk = true;
+    await s.locator('[data-stk2="yeni-depo"]').fill("Depo İlk"); await s.locator('[data-stk2="depo-ekle"]').click(); await bekle(s, 3000);
+    const m4 = await ileti(s);
+    ok("E5-4 depo: yeniden deneme M2035 aldı → 'TAMAMLANMIŞ', TEK kayıt", /TAMAMLANMIŞ/.test(m4) && /\[M2035\]/.test(m4) && (await say("stk_depo", "Depo İlk")) === 1, m4.slice(0, 120));
+    // (5) depo silme: ilk deneme sildi, yeniden deneme M2031 "depo yok" → 'TAMAMLANMIŞ'.
+    ilk = true;
+    await s.locator('[data-stk2-depo="Depo İlk"] [data-stk2="depo-sil"]').click(); await bekle(s, 3000);
+    const m5 = await ileti(s);
+    ok("E5-5 depo silme: yeniden deneme M2031 aldı → 'TAMAMLANMIŞ', depo gerçekten silinmiş", /TAMAMLANMIŞ/.test(m5) && /\[M2031\]/.test(m5) && (await say("stk_depo", "Depo İlk")) === 0, m5.slice(0, 120));
+    // (6) ön denetim: var olan adı eklemek hiç gönderilmez.
+    kip = null; giden.length = 0;
+    await s.locator('[data-stk2="yeni-depo"]').fill("  mağaza "); await s.locator('[data-stk2="depo-ekle"]').click(); await bekle(s, 1500);
+    ok("E5-6 var olan ad ('  mağaza ') ön denetimde durdu: istek gitmedi, sayı 1", giden.length === 0 && /zaten var/.test(await ileti(s)) && (await say("stk_depo", "Mağaza")) === 1, (await ileti(s)).slice(0, 80));
+    // (7) idempotent işlem (pasife alma) yanıt kaybı → belirsiz; yenileme → doğrulandı.
+    kip = "kayip";
+    await s.locator('[data-stk2-depo="Depo Kayıp"] [data-stk2="depo-aktif"]').click(); await bekle(s, 3000);
+    const b7 = (await panel()) === 1;
+    kip = null;
+    await yenile(s); await tanimAc(); await bekle(s, 1200);
+    ok("E5-7 pasife alma yanıtı kayıp → belirsiz; yenileme → 'TAMAMLANMIŞ', depo pasif", b7 && /TAMAMLANMIŞ/.test(await ileti(s))
+      && (await q("select aktif from stk_depo where ad = 'Depo Kayıp'"))[0].aktif === false, (await ileti(s)).slice(0, 80));
+    // (8) sunucu: aynı adla ikinci neden doğrudan çağrıda M2018 (ham 23505 değil).
+    const r8 = await s.evaluate(async () => { const o = JSON.parse(localStorage.getItem("atolye:oturum"));
+      const y = await fetch("https://yerel.supabase.co/rest/v1/rpc/stk2_neden_ekle", { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${o.erisim}` },
+        body: JSON.stringify({ p_ad: "neden ilk", p_turler: ["CIK"] }) });
+      return y.text(); });
+    ok("E5-8 sunucu: aynı adla ikinci neden → M2018, adlı ileti; sayı 1", /M2018/.test(r8) && /Aynı adla aktif neden var/.test(r8) && (await say("stk2_neden", "Neden İlk")) === 1, kisa(r8, 120));
+    ok("E5-9 sayfa hatası yok", e.hatalar.length === 0, e.hatalar.join(" | "));
+  } finally { kip = null; await e.tarayici.close(); await e.k.kapat(); }
+}
+
 (async () => {
   try {
     await kur();
@@ -328,6 +419,7 @@ async function e4() {
     if (SECIM.includes("E2")) await e2();
     if (SECIM.includes("E3")) await e3();
     if (SECIM.includes("E4")) await e4();
+    if (SECIM.includes("E5")) await e5();
   } catch (x) { kal++; kalanlar.push("ÇÖKME"); console.log("✗ ÇÖKME —", x && x.stack ? x.stack.split("\n").slice(0, 4).join(" | ") : x); }
   finally { if (c) await c.end(); if (!process.env.A1E_TUT) M.dbSil(DB); }
   console.log(`\nSONUÇ: ${gec} ✓ / ${kal} ✗${kalanlar.length ? " — " + kalanlar.join(", ") : ""}`);

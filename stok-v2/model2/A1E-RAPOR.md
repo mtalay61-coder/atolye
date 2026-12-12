@@ -116,13 +116,145 @@ Kurulum ve çıktı:
 
 ## 5. Bilinen sınırlar / açık noktalar (karar istemiyor, bilgi)
 - **Fiş numarası boşlukları:** numaralar sıradan (sequence) alınıyor. Reddedilen yazma numara tüketebiliyor; sınamada 6 → 9 → 12 görüldü. Fiş numaraları boşluksuz değil, yalnız tekil. Muhasebe açısından boşluksuz numara gerekirse ayrı karar konusu.
-- **Tanım yazmaları:** depo, birim ve neden işlevleri istek kimliği taşımıyor. Ağ hatasında ekran "sonuç belirsiz — listeyi yenileyip bakın" diyor. Kimlikli tekrar güvenliği yalnız fiş ve geri almada var.
+- ~~**Tanım yazmaları:** ağ hatasında ekran "sonuç belirsiz — listeyi yenileyip bakın" diyordu.~~ **Kapandı (§7.1):** sonucu belirsiz tanım işlemi saklanıyor, bütün tanım düğmeleri kilitleniyor, yenilemeden sonra sunucudan doğrulanıyor; çift kayıt üretmediği sınandı (E5).
 - **Durdurma ekranı yok:** stok yazma durdurma (Yönetici) bu aşamada ekrana konmadı. Durdurulmuşsa şerit gösteriliyor ve sunucu M2002 veriyor.
 - **İki cihaz sınaması:** aynı süreçte iki tarayıcıyla yapıldı. Başka hiçbir tarayıcı koşusu aynı anda çalışmadı.
-- **Sürüm numarası:** 1.744.900, yalnız yerel daldır. `main`'deki sürüm sırasına girmez ve `surum.json` güncellenmedi.
+- **Sürüm numarası:** 1.744.900, yalnız yerel sınama numarasıdır. Kanıtı §7.2.
 
 ## 6. Doğrulama özeti
 - `./yap.sh`: tüm denetimler temiz, derleme OK.
 - `a1-sinama.js`: 180 ✓ / 0 ✗. SQL bu turda değişmedi; ölçüm önceki commit'ten.
 - `a1e-ekran.js`: 37 ✓ / 0 ✗.
 - `./test/kosu.sh` (KOSU_IS=6): birim testleri tamam, **285 tarayıcı senaryosunun tümü AYNI** (menü altınları dahil — model kurulu olmayan veritabanında uygulama değişmedi).
+
+(İlk sürümdeki özet. Kapanış ölçümleri §7.4'te.)
+
+## 7. Kapanış (12 Aralık, kullanıcının üç noktası)
+
+Kullanıcı: "Bu üç noktayı kontrol edip yalnız gereken düzeltmeleri ve ilgili sınamaları yap. Tek modülde toplama yerelde kabul edilebilir;
+nihai ekran yerleşimi henüz kesinleşmiş sayılmasın. … Fiş numarası boşlukları ise tek başına stok doğruluğu hatası değil; bu aşamayı onun
+için genişletmeyelim." — Bu bölüm yalnız bu üç noktayı kapatır. Fiş numarası boşluklarına dokunulmadı (§5'teki bilgi notu olarak kalır).
+Ekranların tek "Stok (yeni model)" modülünde toplanması **yalnız yerel sınama düzeni**dir; nihai yerleşim kesinleşmiş sayılmaz.
+
+### 7.1 Tanım kayıtlarında bağlantı kaybı — düzeltildi
+
+**Sorun:** depo / birim / neden ekleme gibi tanım yazmalarında yanıt kaybolunca ekran yalnız "listeyi yenileyip bakın" diyordu; kullanıcı
+aynı işlemi hemen yeniden yapabilirdi. Ayrıca istemcinin kendi otomatik yeniden denemesi (yazmalarda ağ hatasında tekrar gönderir), ilk
+denemesi işlenmiş ama yanıtı kaybolmuşsa, ikinci denemede sunucudan "aynı adla kayıt var" alıyor ve ekran bunu **"kaydedilmedi"** diye
+gösteriyordu — kayıt aslında yapılmıştı.
+
+**Neden istek kimliği tablosu eklenmedi (teknik karar):** tanım işlemlerinin her biri sunucuda zaten tekrar güvenli:
+- ekleme işlevleri (depo, birim, neden) aktif adlar arasında tekillik dizinine dayanır: aynı ad ikinci kez eklenemez, kodlu ret verir
+  (depo M2035, birim M2048, neden **M2018 — bu turda eklendi**; önceden neden eklemede bu durum kodsuz tekillik hatasıydı);
+- silme, olmayan kayıtta M2031 verir;
+- aktiflik, ad değişikliği, dönüşüm, ürün stok ayarı ve ürün birimi "değeri şuna ayarla" işlemleridir (aynı gövde iki kez = bir kez).
+Bu yüzden belirsizlik çözümü "aynı işlem sunucuda görünüyor mu?" sorusuyla, istek kimliksiz yapılabilir; fişlerdeki istek kimliği defteri
+burada gerekmiyor.
+
+**İstemcideki düzeltme (`src/158-stk2-ekran.jsx`):**
+- Her tanım yazması göndermeden ÖNCE tarayıcıya (`stk2:tanim-belirsiz`) yazılır: işlem, gövde, ekleme ise o andaki aynı adlı aktif kayıt
+  kimlikleri (`onceki`), zaman. Başarı ya da kesin ret bu kaydı siler.
+- Yanıt gelmezse (ağ hatası / ağ geçidi) kayıt kalır: "Sonuç belirsiz" paneli açılır ve **bütün tanım düğmeleri kilitlenir** (Ekle,
+  Sil, Pasife al, Kaydet, ürün ayarları). Yeni bir tanım kaydı bu sırada girilemez.
+- Sayfa yenilenince / modül açılınca kayıt okunur ve sunucudan kendiliğinden doğrulanır:
+  - ekleme: aynı adla, `onceki` listesinde OLMAYAN aktif kayıt var mı;
+  - silme: kayıt artık yok mu;
+  - diğerleri: alanlar gönderilen değere eşit mi.
+  Görünüyorsa "Doğrulandı: … sunucuda TAMAMLANMIŞ. Yeniden yapmayın." ve kilit kalkar. Görünmüyorsa "şu an görünmüyor" der, kilit sürer;
+  kullanıcı "Durumu doğrula" ya da **"Aynı işlemi yeniden gönder"** seçer (aynı gövde; ekleme tekillik dizini yüzünden çift kayıt
+  üretemez). Okuma da başarısızsa "hâlâ belirsiz" der, kilit sürer.
+- Otomatik yeniden denemede gelen beklenen kodlu ret (ekle: ad zaten var; sil: kayıt yok), ön denetimde durum farklı olduğu için,
+  sunucudan doğrulanır: işlem görünüyorsa "sunucuda TAMAMLANMIŞ (yanıtı kaybolan önceki deneme ya da başka cihaz) — ikinci kez yapılmadı"
+  der; yanlış "kaydedilmedi" iletisi artık çıkmaz.
+- Ekleme öncesi ön denetim: aynı adla aktif kayıt zaten varsa (boşluk / büyük-küçük harf farkı dahil, kimlik ad anahtarıyla) istek hiç
+  gönderilmez: "Bu adla aktif kayıt zaten var: «…» — kayıt yapılmadı."
+
+**Sunucu (`M1-temel.sql`):** yalnız `stk2_neden_ekle`'ye tekillik hatasını M2018 kodlu, adlı iletiye çeviren `exception` bloğu eklendi
+(md5 `3b3b5faf…` → `d6b28341…`). Başka işlev değişmedi.
+
+**Sınamalar — `test/model2/a1e-ekran.js` E5 (gerçek PostgreSQL + Chromium, ağ yanıtı sayfa düzeyinde kesilerek):**
+
+| # | Durum | Beklenen | Sonuç |
+|---|---|---|---|
+| E5-1a | Depo ekleme, bütün denemelerin yanıtı kayıp (istek sunucuya ulaşıyor) | "Sonuç belirsiz", kayıt saklı, Ekle **ve** Sil düğmeleri kilitli (ad alanından bağımsız kanıt) | ✓ (4 deneme gitti) |
+| E5-1b | aynı | Sunucuda TEK "Depo Kayıp" | ✓ |
+| E5-1c | Sayfa yenilendi | Kendiliğinden doğrulandı, TAMAMLANMIŞ, kilit kalktı, sayı 1 | ✓ |
+| E5-2a | Birim ekleme, istek hiç ulaşmadı | Belirsiz, sunucuda yok | ✓ |
+| E5-2b | Sayfa yenilendi | "Şu an görünmüyor"; ad alanı DOLU iken de Ekle ve Sil kilitli | ✓ |
+| E5-2c | "Aynı işlemi yeniden gönder" | TEK "Birim Kesik", kilit kalktı | ✓ |
+| E5-3 | Neden ekleme, ilk yanıt kayıp, otomatik deneme M2018 aldı | Ekran "TAMAMLANMIŞ", yanlış "kaydedilmedi" yok, TEK kayıt | ✓ |
+| E5-4 | Depo ekleme, ilk yanıt kayıp, deneme M2035 aldı | "TAMAMLANMIŞ", TEK kayıt | ✓ |
+| E5-5 | Depo silme, ilk yanıt kayıp, deneme M2031 aldı | "TAMAMLANMIŞ", depo gerçekten silinmiş | ✓ |
+| E5-6 | Var olan adı farklı yazımla ekleme ("  mağaza ") | Ön denetimde durdu, istek GİTMEDİ, sayı 1 | ✓ |
+| E5-7 | Depo pasife alma, yanıt kayıp → yenileme | TAMAMLANMIŞ, depo pasif | ✓ |
+| E5-8 | Sunucu: aynı adla ikinci neden | M2018, adlı ileti, sayı 1 | ✓ |
+| E5-9 | — | Sayfa hatası yok | ✓ |
+
+İlk koşu 12 ✓ / 1 ✗ verdi (E5-1c). Neden: sınama kilidin kalktığını boş ad alanlı "neden Ekle" düğmesiyle ölçüyordu; o düğme alan boşken
+zaten pasif — kilitle ilgisi yok (uygulama hatası değil, sınama hatası). Aynı zayıflık E5-1a ve E5-2b'nin kilit ölçümünde de vardı (orada
+yanlış olumlu verebilirdi). Üçü de düzeltildi: kilit, ad alanından bağımsız "Sil" düğmesiyle ve ad alanı doldurularak ölçülüyor.
+Düzeltilmiş koşu 13 ✓ / 0 ✗. Ham çıktı: `test/model2/cikti/a1e-ekran.txt` (E1–E5 birlikte).
+
+**Bilinen sınırlar (karar istemiyor):**
+- Belirsiz kayıt tarayıcıya bağlıdır; başka cihazda kilit yoktur. Çift kaydı orada da sunucunun tekillik dizini önler (E5-3/4: başka
+  cihazın aynı adı eklemesi "tamamlanmış" sayılır — sonuç yine tek kayıt).
+- "Görünmüyor" durumunda "Aynı işlemi yeniden gönder" kullanıcının açık seçimidir. Aktiflik / ad değişikliği gibi "değere ayarla"
+  işlemlerinde, araya başka cihazın farklı bir değişikliği girdiyse yeniden gönderim o değişikliğin üstüne yazar (son yazan kazanır —
+  tanımlarda A1'den beri böyle). Çift kayıt doğurmaz.
+- Panelde "vazgeç" yok: belirsiz işlem ya doğrulanır ya da aynen yeniden gönderilir. Tarayıcı verisi temizlenirse kayıt da gider; bu
+  durumda sunucu tekilliği yine çift kaydı önler.
+
+### 7.2 Yerel 1.744.900 sürümü yayına karışmadı — kanıt
+
+Komutlar uygulama dalında (`claude/model2-yerel`, baş `f0d98f5`, `origin/main` = `0d299f0`, dalın tabanı da `0d299f0`) çalıştırıldı:
+
+| Denetim | Sonuç |
+|---|---|
+| `git ls-files --error-unmatch atolye-erp-v1.744.900.html` | izlenmiyor ("did not match any file known to git") |
+| `git log --all -- atolye-erp-v1.744.900.html` | 0 commit — hiçbir dalda, hiçbir zaman commit'lenmedi |
+| `git diff --name-status <taban>..HEAD -- surum.json index.html sw.js manifest.json 'atolye-erp-v*.html'` | boş — dal bu dosyaların hiçbirini değiştirmedi |
+| `surum.json` (HEAD) ile `origin/main` | birebir aynı: `"surum": "1.744.485"`, `url: atolye-erp-v1.744.485.html` |
+| Dağıtım HTML'leri | HEAD'deki `atolye-erp-v*.html` kümesi `origin/main`'dekiyle aynı 49 dosya; `yap.sh`'ın her derlemede `git rm` ile işaretlediği 47 eski HTML silmesi her seferinde geri alındı, commit'e girmedi (son durum: `git status` yalnız kaynak / sınama değişikliklerini ve izlenmeyen 900 HTML'ini gösteriyor) |
+| Açık / kapalı PR | `claude/model2-yerel` ve `claude/485-gecis-plani` için 0 (GitHub REST) |
+| `SURUM = "1.744.900"` | yalnız bu dalın `src/015-sabitler.jsx`'inde; `main`'de `1.744.485` |
+
+Sonuç: 1.744.900 yalnız yerel sınama numarasıdır; yayın sırasına, `surum.json`'a ve commit'li dağıtım HTML'lerine girmedi. Yayın sırası
+yayında 485'te kalıyor. **Not:** 900, yayın sırasındaki bütün gelecek numaralardan büyük olduğundan bu HTML bir cihaza yayın yoluyla
+hiç verilmemeli (sürüm karşılaştırması sonraki gerçek sürümleri "daha eski" görürdü). Bu dalın yayına gitmesi söz konusu olursa numara
+o gün yayın sırasından yeniden verilir; 900 HTML'i hiçbir zaman commit'lenmez.
+
+### 7.3 Senaryo sayısı: 302 ↔ 285 — eksilen sınama yok, A1 raporundaki sayım hatalıydı
+
+| Koşu | Dosya | `grep -c "AYNI"` | `^  senaryo … AYNI$` satırı | senaryo adı kümesi |
+|---|---|---|---|---|
+| A1 raporu (`059e903`) | `test/model2/cikti/y1-kosu.txt` | 302 | **285** | — |
+| A1-E ilk rapor | (yerel `kosu-a1e.log`) | 302 | **285** | A1'inkiyle **aynı** (ad ad `diff` boş) |
+
+- A1-RAPOR'daki "302 AYNI", çıktıda `AYNI` kelimesi geçen bütün satırları saymıştı. Bunların 17'si birim testi satırıdır (ör. "yeniden
+  gönderim AYNI istek kimliğiyle", "değişiklik yoksa AYNI dizi döner"). 285 + 17 = 302. Senaryo sayısı iki koşuda da 285'tir.
+- Taban ve kapsam farkı yok: iki dal da `origin/main` `0d299f0` üzerinde; `test/kosu.sh` `main`'dekiyle aynı (diff boş); `SENARYOLAR`
+  listesi 285 ad.
+- `test/senaryo-*.js` 287 dosyadır; tam koşudaki 285'in dışında kalan iki dosya **bu dalla ilgisiz, `main`'de de aynı**:
+  - `senaryo-yedek-fis-kilidi.js`: `kosu.sh` bunu listede değil, birim bölümünde ayrıca çalıştırır (`node senaryo-yedek-fis-kilidi.js`);
+    çıktı biçimi "senaryo … AYNI" olmadığı için sayıma girmez. Hata verse koşu başarısız olur.
+  - `senaryo-recete-kopya-sira-cari.js`: altın dosyası yok, `kosu.sh` listesinde yok (`main`'de de); tam koşuda çalışmıyor. Bu turda
+    tek başına çalıştırıldı: çıkış 0 (betik kendi içindeki doğrulamalarla bitti). Bu dalın konusu dışında; ayrı bilgi notu.
+- Sonuç: eksilen sınama yok. A1-RAPOR'un ilgili satırı düzeltildi (aynı commit).
+
+### 7.4 Kapanış ölçümleri (son kodla)
+
+| Ölçüm | Sonuç | Ham çıktı |
+|---|---|---|
+| `./yap.sh` | rc 0, ✗ yok, derleme OK (`atolye-erp-v1.744.900.html`, izlenmiyor); eski HTML silmeleri geri alındı | — |
+| `a1-sinama.js` (M1 değişti: M2018) | **180 ✓ / 0 ✗ / 2 ⚠** (önceki ile aynı; ⚠'ler aynı iki bilgi notu) | `test/model2/cikti/a1-sinama-kapanis.txt` |
+| `a1e-ekran.js` E1–E5 | **50 ✓ / 0 ✗** (E1–E4 37 + E5 13) | `test/model2/cikti/a1e-ekran.txt` |
+| `./test/kosu.sh` (KOSU_IS=6) | birim **2960 ✓ / 0 ✗**; **285 senaryo AYNI** (sayım `^  senaryo .* AYNI$`), FARKLI / ATLANDI yok, rc 0 | `test/model2/cikti/a1e-kosu-kapanis.txt` |
+
+Hiçbir tarayıcı koşusu başka biriyle aynı anda çalışmadı.
+
+### 7.5 A1-E durumu
+
+A1-E kapsamı (222) bu dalda yerel olarak tamamlandı: ekranlar, okuma görünümleri, kimlik kuralları, dört istenen durum (E1–E4) ve tanım
+belirsizliği (E5) sınandı. **Canlıya geçiş anlamına gelmez**; canlı, deneme projesi, `main` ve yayın kapsam dışında kaldı. Nihai ekran
+yerleşimi kesinleşmedi (tek modül yalnız yerel düzen). Fiş numarası boşlukları bilgi notu olarak kalır (§5). Sonraki adım A2'nin
+ayrıntılı kapsamıdır (`stok-v2/tasarim/223-A2-KAPSAM.md`, tasarım dalı); A2 koduna başlanmadı.

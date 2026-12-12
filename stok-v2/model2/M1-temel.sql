@@ -677,6 +677,10 @@ begin
   perform public.stk2_yetki(array['tanimlar', 'stok'], 'duzenleme');
   insert into public.stk2_neden (ad, turler) values (btrim(p_ad), p_turler) returning id into v_id;
   return v_id;
+-- A1-E kapanışı (12 Aralık): aynı adla aktif neden (stk2_neden_ad_aktif) ham 23505 yerine adlı + kodlu ret. Depo (M2035) ve birim (M2048)
+-- eklemeyle aynı düzen: istemci bu kodu "önceki deneme yazmış olabilir" diye sunucudan doğrular (çift kayıt yok, yanlış "kaydedilmedi" yok).
+exception when unique_violation then
+  raise exception 'Aynı adla aktif neden var: «%»', btrim(p_ad) using errcode = 'M2018';
 end $$;
 
 -- ───────────────────────────── DÖNEM AÇMA VE DURDURMA ─────────────────────────────

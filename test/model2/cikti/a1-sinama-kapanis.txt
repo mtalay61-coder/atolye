@@ -1,0 +1,212 @@
+A0 + A1 kabul sınaması · şablon den210 · M1 d6b2834128e1 · geri al 5cf66eaa9a50 · 2026-12-12T06:52:53.343Z
+
+── A0 — yerel taban ve araçlar
+✓ A0-1 taban şeması şablonla aynı — den210 052f5d1dcbb8 · taban 052f5d1dcbb8 · dokunulmaz tablo sayısı 50
+✓ A0-2a değişmezlik aracı bozulmamış kopyada aynı
+✓ A0-2b değişmezlik aracı bozulan satırı yakalar — fark: degisiklik,stk_varyant (degisiklik = eski tetikleyicinin sayacı)
+✓ A0-3 boş gidiş-dönüş sonrası şema aynı
+✓ Ö-7a mevcut tabloların sütunları kurulumdan sonra aynı
+✓ Ö-7b mevcut tablolara yalnız beş yol koruma tetikleyicisi eklendi (stk_fis, stk_hareket, stok_rezervasyonlari, car_hareket, siparis_kalemleri) — car_hareket.aa_stk2_eski_yol_koru, siparis_kalemleri.aa_stk2_eski_yol_koru, stk_fis.aa_stk2_eski_yol_koru, stk_hareket.aa_stk2_eski_yol_koru, stok_rezervasyonlari.aa_stk2_eski_yol_koru
+✓ Ö-7c kurulumdan sonra mevcut tabloların içeriği aynı
+
+── F — işlevsel dizi (D / B / F / K / Ö-4 / S) + V-1 beklenen kayıtlar
+✓ B-5a hareketsiz üründe ana birim değişir (kg → g → kg)
+✓ B-1a m → mm doğrudan genel dönüşüm yok → ürüne bağlanmaz (m→cm, cm→mm tanımlı) — Bu birimden ana birime doğrudan genel dönüşüm yok (zincirleme hesaplanmaz) — katsayıyı ürüne özgü girin
+✓ B-1b cm doğrudan genel dönüşümden: katsayı 10, kaynak genel — {"kaynak":"genel","k":"10"}
+✓ B-1c fişte m birimi reddedilir (tanımsız dönüşüm) — Bu ürün için Metre biriminin ana birime dönüşümü tanımlı değil (zincirleme hesaplanmaz)
+✓ F GIR-1 kabul
+✓ V-1 GIR-1 başlık: tür, dönem, istek — GIR-261212000001
+✓ V-1 GIR-1 satırı — 1|S40|K|depo|25|cm|10|250|belirlenmedi|D1|false
+✓ V-1 GIR-2 satırı (birim verilmedi → ana birim mm, katsayı 1)
+✓ V-1 TRF-1 satırları (K −300, T +300, aynı fiş)
+✓ V-1 CIK-1 satırı
+✓ V-1 SAY-1 satırları (eksi + artı aynı fişte)
+✓ V-1 bakiye tablosu tam (beklenmeyen satır yok) — S40|K|0|D1 ; S40|T|200|D1 ; T40|K|40|D1
+✓ V-1 / K-3 kaynak bağı tablosu tam (en eski giriş önce, aynı depo) — 3<1:250:false ; 3<2:50:false ; 5<4:100:false ; 6<2:50:false
+✓ K-2 denetim temiz (Σ satır = bakiye, Σ bağ = çıkış, iki uç aynı anahtar) — []
+✓ K-4a tüketilmiş giriş geri alınamaz; bağlı çıkış fişini listeler — Fiş GIR-261212000001 geri alınamaz: girişi şu fişlerde kullanıldı: TRF-261212000003 — önce onları geri alın
+✓ K-4b bağsız giriş geri alınır; fiş + satır iptal, bakiye 0 — {"fi":true,"hi":true,"b":"0"}
+✓ K-5a çıkışın geri alınması bağını çözer (silmez), bakiye geri gelir — S40|K|0|D1 ; S40|T|300|D1 ; T40|K|40|D1 ; T41|M|0|D1
+✓ K-5b aynı fişin ikinci kez geri alınması (başka istek) reddedilir — Fiş zaten geri alınmış: CIK-261212000004
+✓ F-2 geri alma: aynı istek + aynı içerik → kayıtlı sonuç aynen, ikinci etki yok
+✓ F-2 geri alma: aynı istek + farklı içerik → ret — Aynı istek kimliği farklı içerikle geldi (g-2667-10) — kayıt yapılmadı
+✓ F-2a aynı istek + aynı içerik → ilk sonuç aynen, yeni kayıt yok
+✓ F-2b aynı istek + farklı içerik → ret, kayıt yok — Aynı istek kimliği farklı içerikle geldi (i-2667-12) — kayıt yapılmadı
+✓ F-2c başarısız (geri alınmış) istek aynı kimlikle yeniden denenebilir — M2060 → KABUL
+✓ F-4a yetmeyen depo reddedilir; diğer depo yoksa 'yok' — Satır 1: Kesimhane deposunda yeterli stok yok (var 10, gereken 50). Diğer depolarda: yok — başka depodan düşülmez
+✓ F-4b ileti diğer depodaki miktarı gösterir, o depo değişmez — Satır 1: Kesimhane deposunda yeterli stok yok (var 10, gereken 25). Diğer depolarda: Mamul 20 — başka depodan düşülmez
+✓ F-1 ikinci satır reddedilince birinci satır da yazılmaz (fiş / satır / bakiye / bağ / istek aynı) — Satır 2: Kesimhane deposunda yeterli stok yok (var 10, gereken 999). Diğer depolarda: Mamul 20 — başka depodan düşülmez
+✓ F-3a kaynak = hedef reddedilir — Transferde kaynak ve hedef depo aynı olamaz
+✓ F-3b transfer: çıkış = giriş, toplam fiziksel değişmez — 337 → 337
+✓ F-6a ÇIK nedensiz reddedilir — Bu fiş türünde neden zorunlu
+✓ F-6b başka türün nedeni ÇIK'ta reddedilir — Neden bu fiş türü için geçerli değil: «Sayım farkı»
+✓ Ö-4 istemci dönem gönderirse ret (yok sayılmaz) — Dönem istemciden gönderilmez; sunucu açık dönemi yazar — istek reddedildi
+✓ Ö-4b tanınmayan alan sessizce yok sayılmaz — Tanınmayan alan: miktar — istek reddedildi (sessizce yok sayılmaz)
+✓ D-6a depo verilmeyen satır reddedilir — Satır 1: depo zorunlu
+✓ B-2 istemcinin ana miktarı / katsayısı farklıysa ret, aynıysa kabul — M2055 M2055 KABUL
+✓ B-3a adıma oturmayan (0,03 kg; adım 0,05) reddedilir, en yakın değerler — Ana miktar 0.03 ürünün hassasiyetine oturmuyor; en yakın geçerli değerler: — / 0.05 (sessiz yuvarlama yapılmaz)
+✓ B-3b ondalığa oturmayan (0,075 kg; 2 hane) reddedilir: 0.05 / 0.1 — Ana miktar 0.075 ürünün hassasiyetine oturmuyor; en yakın geçerli değerler: 0.05 / 0.1 (sessiz yuvarlama yapılmaz)
+✓ B-3c girilen 0 reddedilir — Satır 1: girilen miktar sıfırdan büyük olmalı
+✓ B-3d oturan değer kabul: 100 g → 0,1 kg
+✓ B-4 katsayı değişince eski satırlar aynı; yeni fiş yeni katsayıyla; eski katsayıyı bilen istemci reddedilir — Satır 1: katsayı değişmiş (ekranda 10, sunucuda 12) — ekranı yenileyip yeniden deneyin
+✓ B-5b hareketli üründe ana birim değişmez (işlevle de doğrudan UPDATE'le de) — Ürünün stok hareketi var: ana birim değiştirilemez («Ekran Bot») · M2044
+✓ B-6 kullanım alanında izinsiz birim (g yalnız giriş) ve ürüne tanımsız birim reddedilir — M2052 M2051
+✓ B-7 birim adı değişince bakiye aynı; bakiye anahtarında birim yok
+✓ B-8 eşleme önerisi her ürün için bir satır; eşleşmeyen 'eşleşmedi', tanımlanınca 'eşleşti' (ürüne yazmaz) — [{"urun_id":"ekr-bot","urun_birim_adi":"çift","durum":"eşleşmedi"},{"urun_id":"inc-bot","urun_birim_adi":"çift","durum":"eşleşmedi"}] → [{"urun_id":"ekr-bot","durum":"eşleşti","b":true},{"urun_id":"inc-bot","durum":"eşleşti","b":true}]
+✓ D-1a aktif depolar arasında ad tekil (harf / boşluk duyarsız) — Aynı adla aktif depo var: kesimhane
+✓ D-1b pasif deponun adı yeniden kullanılabilir; aynı adlı aktif varken pasif depo aktif edilemez — Aynı adla aktif depo var: yeniden aktif edilemez
+✓ D-2 depo adı değişince fiş / satır / bakiye / ürün ayarı satırlarının hiçbiri değişmez
+✓ D-3 bakiyeli + varsayılan depo pasife alınamaz; iki neden birlikte — Depo pasife alınamaz (Kesimhane): fiziksel bakiyesi olan 2 varyant; varsayılan deposu bu depo olan 1 ürün
+✓ D-4a pasif depoya giriş ve transfer reddedilir — M2030 M2030
+✓ D-4b yeniden aktif edilen depoya yazılır
+✓ D-5 hareketli depo silinemez; hareketsiz depo silinir — Depo silinemez (Ortak): 1 stok satırı
+✓ D-6b / Ö-6 depo boş satır veritabanı kuralıyla reddedilir (işlev atlanıp doğrudan yazılsa da) — M2030 Pasif ya da bulunmayan depoya stok satırı yazılamaz: kayıt yok (boş)
+✓ Ö-6b konum 'depo' dışı (A1'de usta yok) reddedilir — 23514
+✓ B-4b |miktar| = girilen × katsayı veritabanı kuralı — 23514
+✓ F-5 her D1 satırında dönem, depo, konum ve birim dörtlüsü dolu
+✓ AÇL / AÇD mekanizması çalışır; AÇD nedensiz reddedilir
+✓ K-7 denetim bilerek bozulan bakiyeyi yakalar — [{"kod":"D1","sayi":"1"}]
+✓ Yeni deftere işlevsiz doğrudan yazma / silme reddedilir — M2010 M2010
+✓ S-1a nedensiz durdurma reddedilir
+✓ S-1b durdurulmuşken her fiş türü ve geri alma reddedilir, iletide neden, hiçbir şey yazılmaz — M2002,M2002,M2002,M2002,M2002,M2002,M2002
+✓ S-1c anahtar kapanınca yazma sürer
+✓ S-2a Yönetici olmayan durdurma / dönem açma / AÇL yapamaz — 42501,42501,42501
+✓ S-2b stok kaydetme yetkili kullanıcı GİR yazar; tanım yetkisi yoksa depo ekleyemez; tabloya doğrudan yazamaz — KABUL 42501 42501
+✓ S-2c Yönetici durdurabilir
+✓ K-2 / Ö-6 son denetim temiz — []
+✓ Değişmezlik: F dizisinden sonra dokunulmaz tabloların hiçbiri değişmedi
+
+── D0 — anahtar kapalıyken yeni yol, açıkken eski yol yazamaz (Ö-1 / Ö-2 / Ö-3 / Ö-5)
+✓ Ö-1a D0 açıkken eski yol (fis_kes, gerçek istemci yükü) bugünkü gibi yazar —  stk_stok 7
+✓ Ö-1b D0 açıkken eski yol para fişi yazar
+✓ Ö-1c D0 açıkken yeni yol (fiş ve geri alma) yazamaz — M2001 M2001
+✓ Ö-1d D0 açıkken yeni deftere doğrudan yazma da reddedilir (bayraksız M2010, bayraklı M2001) — M2010 M2001 M2001
+✓ Ö-2a D1 açıkken eski yolun stok fişi (fis_kes) reddedilir — Eski stok yolu kapalı: açık dönem D1 (yeni model). stk_fis tablosuna eski yoldan stok yazılamaz — kayıt yapılmadı
+✓ Ö-2b D1 açıkken bağımsız mali (para) fiş sürer
+✓ Ö-2c D1 açıkken D0 stok fişinin iptali, stk_hareket ve stok_rezervasyonlari yazması reddedilir — M2003,M2003,M2003,M2003
+✓ Ö-5 açık dönem bakiyesi yalnız D1 (5); arşiv görünümü yalnız D0 (7); eski stk_stok D1'i toplamaz (7) — D1 5 · D0 7 · stk_stok 7
+✓ Ö-3a ikinci açık dönem veritabanı kuralıyla reddedilir — 23505
+✓ Ö-4c açık dönem sunucudan okunur (D1)
+✓ Denetim temiz (D0 / D1 karışık veride) — []
+
+── GEÇİŞ — ara durum yok (Ö-2a) ve tek açık dönem (Ö-3)
+✓ Ö-2a-1 eski yazma sürerken açma BEKLER; eski yazma D0'da kesinleşir, açmadan sonra eski yol reddedilir — bekledi true · KABUL/KABUL · stk_stok 4 · sonra M2003
+✓ Ö-2a-2 açma sürerken eski yazma BEKLER, sonra reddedilir (hiçbir şey yazılmaz) — bekledi true · M2003
+✓ Ö-2a-3 açma sürerken yeni yazma BEKLER, sonra D1'e yazar — bekledi true · KABUL
+✓ Ö-2a-4 açma geri alınırsa bekleyen eski yazma D0'da kabul edilir — bekledi true · KABUL
+✓ Ö-2a-5 D1 yazması sürerken D2 açma bekler; D1 fişi D1'de kalır, sonraki fiş D2'de, açık dönem bakiyesi yalnız D2 (3) — bekledi true · bakiye 3
+✓ Ö-3b aynı dönemi eşzamanlı iki açma: biri bekler ve reddedilir; tek açık dönem — M2005
+
+── K-2 — 1000 rastgele işlem (her adımda denetim; beklenen sonuç sınamanın kendi FIFO benzetiminden)
+   dağılım: CIK:KABUL 136 · CIK:M2060 17 · GERI:KABUL 82 · GERI:M2072 23 · GERI:M2074 64 · GIR:KABUL 353 · SAY:KABUL 161 · SAY:M2060 5 · TRF:KABUL 154 · TRF:M2060 5
+✓ K-1 / K-2 1000 adımın her birinde denetim temiz (Σ satır = bakiye, eksi yok, bağlar tutarlı) — denetim hatalı adım 0
+✓ K-2b her adımın sonucu (kabul / M2060 / M2074 / M2072) bağımsız benzetimin beklediğiyle aynı — uyuşmayan 0
+✓ K-2c son bakiye tablosu ve kaynak bağı tablosu benzetimle satır satır aynı — bakiye farkı 0 · bağ 734/734
+✓ Değişmezlik: K-2 dizisinden sonra dokunulmaz tablolar aynı
+
+── K-6 — eşzamanlılık (A işlemini açık tutar, B bekler; iki sıra) + kilitlenme ölçümü
+✓ K-6.1 çift ÇIK: ikinci bekler, sonra yetersiz stokla reddedilir; eksi yok — A KABUL · B bekledi true → M2060 Satır 1: Taban deposunda yeterli stok yok (var 2, gereken 8). Diğer depolarda: yok — başka bakiye 2
+✓ K-6.2a ÇIK önce, TRF bekler → reddedilir — A KABUL · B bekledi true → M2060 Satır 1: Mamul deposunda yeterli stok yok (var 2, gereken 8). Diğer depolarda: Taban 2 — b 
+✓ K-6.2b TRF önce, ÇIK bekler → reddedilir — A KABUL · B bekledi true → M2060 Satır 1: Mamul deposunda yeterli stok yok (var 2, gereken 8). Diğer depolarda: Ortak 8, Ta M 2 O 8
+✓ K-6.3a TRF K→T önce, T→K bekler, ikisi de kesinleşir — A KABUL · B bekledi true → KABUL  K 10 T 10
+✓ K-6.3b TRF T→K önce, K→T bekler, ikisi de kesinleşir — A KABUL · B bekledi true → KABUL  K 10 T 10
+✓ K-6.4a giriş geri alınırken o girişten ÇIK bekler → yetersiz — A KABUL · B bekledi true → M2060 Satır 1: Ortak deposunda yeterli stok yok (var 0, gereken 5). Diğer depolarda: yok — başka 
+✓ K-6.4b ÇIK önce, girişin geri alınması bekler → tüketildiği için reddedilir — A KABUL · B bekledi true → M2074 Fiş GIR-261212000017 geri alınamaz: girişi şu fişlerde kullanıldı: CIK-261212000018 — önce 
+✓ K-6.5a depo pasife alınırken fiş bekler → pasif depo — A KABUL · B bekledi true → M2030 Pasif depoya stok fişi yazılamaz: Yarış 
+✓ K-6.5b fiş önce, pasife alma bekler → bakiye var, reddedilir — A KABUL · B bekledi true → M2033 Depo pasife alınamaz (Yarış): fiziksel bakiyesi olan 1 varyant 
+✓ K-6.6a ana birim değişirken ilk fiş bekler, YENİ ana birimle yazılır — A KABUL · B bekledi true → KABUL  satır birimi g: true
+✓ K-6.6a' ilk fiş yeni ana birimi kullandı
+✓ K-6.6b ilk fiş önce, ana birim değişikliği bekler → hareket var, reddedilir — A KABUL · B bekledi true → M2044 Ürünün stok hareketi var: ana birim değiştirilemez («İnceleme Bot») 
+✓ K-6.7a katsayı değişirken eski katsayıyı bilen fiş bekler → bayat katsayı reddi — A KABUL · B bekledi true → M2055 Satır 1: katsayı değişmiş (ekranda 10, sunucuda 11) — ekranı yenileyip yeniden deneyin 
+✓ K-6.7b fiş önce, katsayı değişikliği bekler; fiş satırı eski katsayıyı (11) korur — A KABUL · B bekledi true → KABUL  satır katsayısı 11
+✓ F-2d eşzamanlı aynı istek + aynı içerik: ikincisi bekler, aynı sonucu alır, tek fiş — fiş 1
+✓ F-2e eşzamanlı aynı istek + farklı içerik: ikincisi bekler, reddedilir — A KABUL · B bekledi true → M2013 Aynı istek kimliği farklı içerikle geldi (es-2667-1086) — kayıt yapılmadı 
+✓ K-5c aynı fişin eşzamanlı ikinci geri alınması bekler, reddedilir; tek etki — A KABUL · B bekledi true → M2072 Fiş zaten geri alınmış: GIR-261212000024 M 0
+✓ K-6 çiftlerden sonra denetim temiz — []
+✓ K-6.8 ters yön TRF çifti aynı anda 100 kez: hepsi kesinleşir, kilitlenme 0 — {"KABUL":200}
+✓ K-6.9 4 bağlantı × 150 karışık işlem (iki satırlı ters TRF dahil): yalnız beklenen sonuçlar, kilitlenme 0 — {"KABUL":513,"M2060":22,"M2074":55,"M2072":10}
+✓ K-6 yükten sonra denetim temiz, eksi yok — []
+✓ Değişmezlik: K-6'dan sonra dokunulmaz tablolar aynı
+
+── S-3 — stok işlemi reddedilince mali yarısı ayrıca yazılamaz (kural yeri + eski yol); tam mali akış A4'te
+✓ S-3/0 D0 açıkken gerçek 089 alış grubu (stok fişi + mal taşıyan cari + bağlı peşin Ödeme) yazılır —  · önce stk_fis 0 · car_hareket 0 · kas_hareket 0 · stk_hareket 0 · siparis_kalemleri 2 → sonra stk_fis 2 · car_hareket 2 · kas_hareket 1 · stk_hareket 1 · siparis_kalemleri 2
+✓ S-3/1 D0 açıkken yeni modelin mali yarı kapısı kapalı (M2001) — Yeni stok yolu kapalı: açık dönem D0 (eski model). Yeni stok fişi yazılamaz
+✓ S-3/2 D1 açıkken 089 grubu reddedilir (stok yarısı M2003) ve mali yarısı (cari + bağlı Ödeme + kasa) da YAZILMAZ — M2003 · stk_fis 2 · car_hareket 2 · kas_hareket 1 · stk_hareket 1 · siparis_kalemleri 2 → stk_fis 2 · car_hareket 2 · kas_hareket 1 · stk_hareket 1 · siparis_kalemleri 2
+✓ S-3/3 stoklu grubun mali yarısı (mal taşıyan cari satırı) para fişiyle AYRICA gönderilirse reddedilir (M2080), hiçbir şey yazılmaz — M2080 Eski yol kapalı: açık dönem D1 (yeni model). Mal taşıyan cari satırı (stoklu işlemin mali yarısı) stok yarısı olmadan yazılamaz — kayıt yapılmadı
+✓ S-3/4 doğrudan yazma da: mal taşıyan cari satırı eklenemez / değiştirilemez / silinemez; ürünsüz satır mal satırına çevrilemez (M2080) — M2080,M2080,M2080,M2080
+✓ S-3/5 D1 açıkken bağımsız mali işlemler sürer: ürünsüz para fişi, kasa çıkışlı bağımsız Ödeme makbuzu ve onun iptali (fiş + cari + kasa iptal) — KABUL · KABUL · iptal KABUL  t · stk_fis 4 · car_hareket 4 · kas_hareket 2 · stk_hareket 1 · siparis_kalemleri 2
+✓ S-3/6 aynı işlemde grubun stok fişi yazıldıysa mali yarı kapısı geçer (dönem D1 döner) — KABUL KABUL
+✓ S-3/7 stok fişi ÖNCEKİ bir işlemde yazılmışsa mali yarı ayrıca yazılamaz (M2080) — Stok satırı içeren işlem grubunun (g-1) mali yarısı ayrıca yazılamaz: bu işlemde grubun stok fişi yazılmadı ya da reddedildi — kayıt yapılmadı
+✓ S-3/8 stok fişi hiç yazılmamış grubun mali yarısı reddedilir (M2080)
+✓ S-3/9 stok fişi REDDEDİLİNCE (yetersiz stok) aynı işlemde mali yarı kapısı da reddeder (M2080) — M2060 M2080
+✓ S-3/10 aynı işlemde yazılıp geri alınan stok fişinin mali yarısı reddedilir (M2080) — KABUL KABUL M2080
+✓ S-3/11 işlem içi işaret elle verilse de fiş yoksa reddedilir (M2080)
+✓ S-3/12 durdurma anahtarı mali yarı kapısını da kapatır (M2002) — M2002
+✓ S-3/13 işlem grubu istek içeriğine girer (aynı istek + farklı grup → M2013); '|' içeren grup reddedilir (M2012) — KABUL M2013 M2012
+✓ S-3/14 grubu yazılan fiş defterde grup kimliğini taşır
+⚠ S-3 SINIR — ürünsüz para satırı, 'bağımsız ürünsüz alış / satış' ile eski yolda ayırt edilemez → D1'de geçer. 'Bağlı stok satırı zorunlu' kuralı ve mali yazıcıların kapıyı çağırması A4'te; S-3 TAMAMLANMADI
+✓ Denetim temiz (S-3 sonrası) — []
+
+── REZ — D1 açıkken eski alış kalemlerinin rezervasyon bilgisi değiştirilemez; bağımsız mali / diğer alanlar serbest
+✓ REZ-0 D0 açıkken alış kalemi rezervasyonlu eklenir, rezervasyonu eklenir / kaldırılır (bugünkü davranış) — KABUL,KABUL,KABUL,KABUL
+✓ REZ-1 D1: rezervasyon değiştirme / kaldırma / ekleme, rezervasyonlu kalem ekleme, rezervasyonlu kalemi ya da siparişini silme reddedilir (M2003) — M2003,M2003,M2003,M2003,M2003,M2003
+✓ REZ-2 reddedilen yazmalardan sonra mevcut tabloların hiçbiri değişmedi (rezervasyon aynen duruyor)
+✓ REZ-3 D1: kalemin diğer alanları (fiyat), rezervasyonu değişmeyen güncelleme, sipariş başlığı, rezervasyonsuz kalem ekle / sil ve bağımsız para fişi serbest — KABUL,KABUL,KABUL,KABUL,KABUL,KABUL
+⚠ REZ SINIR — uretim.rezervasyon_siparis_id bu korumada değil (stk_hareket.rezervasyon_siparis_id stk_hareket koruması altında); D1'de eski sipariş iptali (fis_bag_coz) rezervasyonlu alış kalemine dokunacağı için bütünüyle reddedilir
+
+── BİRİM — yetkili pasifleştirme yolu, kullanım denetimleri, geçmiş belgeler değişmez
+✓ BP-1 aktif ürün biriminde kullanılan birim (cm) ve ürünün ana birimi (mm) pasife alınamaz (M2056, nedenler iletide) — Birim pasife alınamaz (Santimetre): bu birimi aktif kullanan 1 ürün birimi | Birim pasife alınamaz (Milimetre): ana birimi bu birim olan 1 ürün
+✓ BP-2 doğrudan tablo güncellemesi de aynı kurala takılır (M2056)
+✓ BP-3 ürün birimi pasife alınınca birim pasife alınabilir
+✓ BP-4 pasif birimle yeni fiş reddedilir (M2053) — Birim pasif ya da yok: «Santimetre»
+✓ BP-5 pasif birim yeni ürün birimine / genel dönüşüme / ana birime bağlanamaz — işlevle de doğrudan yazmayla da (M2049) — M2049,M2049,M2049,M2049,M2049
+✓ BP-6 geçmiş belgeler değişmedi: stok satırı birimini (cm) ve katsayısını (10) taşıyor; hareket / bakiye / fiş içerikleri aynı — 1|S40|K|depo|25|cm|10|250|belirlenmedi|D1|false
+✓ BP-7 pasif birimle yazılmış eski fiş geri alınabilir (bakiye 0)
+✓ BP-8 birim yeniden aktif edilir ve yeniden ürüne bağlanır — KABUL KABUL
+✓ BP-9 pasif birimin adı yeniden kullanılabilir; aynı adlı aktif birim varken eski birim aktif edilemez (M2048); olmayan birim M2049 — KABUL M2048 M2049
+✓ BP-10 tanım yetkisi olmayan kullanıcı pasife alamaz (işlevle 42501, tabloya doğrudan 42501); Yönetici alabilir — 42501 42501 KABUL
+✓ BP-11a pasife alma sürerken ürün birimi tanımı BEKLER, sonra reddedilir (M2049) — bekledi true · KABUL M2049
+✓ BP-11b ürün birimi tanımı sürerken pasife alma BEKLER, sonra kullanımı görüp reddeder (M2056) — bekledi true · KABUL M2056
+✓ BP-11c sonda pasif birime bağlı aktif ürün birimi ya da ana birim yok
+✓ Denetim temiz (BİRİM sonrası) — []
+
+── ERİŞİM — dönem açma ve iç işlevler uygulama rollerine kapalı; görünüm / tablo / sıra yazılamaz
+✓ E-1 dönem açma (stk2_donem_ac) anon / authenticated / service_role tarafından çağrılamaz
+✓ E-2 authenticated yalnız kullanıcı işlevlerini çağırabilir (14); iç işlevler ve mali yarı kapısı kapalı — stk2_birim_aktif,stk2_birim_donusum_tanimla,stk2_birim_ekle,stk2_birim_guncelle,stk2_depo_aktif,stk2_depo_ekle,stk2_depo_guncelle,stk2_depo_sil,stk2_durdurma,stk2_fis_yaz,stk2_geri_al,stk2_neden_ekle,stk2_urun_birim_tanimla,stk2_urun_stok_ayar
+✓ E-3 anon ve service_role hiçbir stk2 işlevini çağıramaz — anon [] service_role []
+✓ E-4 yeni tablo ve görünümlerde hiçbir uygulama rolünün yazma hakkı yok; okuma yalnız authenticated — yazma [] okuma []
+✓ E-5 fiş numarası sırası uygulama rollerine kapalı
+✓ E-6 Yönetici oturumuyla bile (authenticated): dönem açma, görünüm / ayar / dönem tablosu yazma, sıra, iç kapılar reddedilir (42501); okuma çalışır — 42501,42501,42501,42501,42501,42501,42501,KABUL
+✓ E-7 yerel sınama sahibi (postgres) dönem açabilir — işlev yalnız yerel sınama içindir
+
+── EKRAN — A1-E okuma görünümleri, kimlik / ad ayrımı, adlı ret iletileri
+✓ EK-1 dört yeni görünümde tek hak: authenticated SELECT (anon / service_role hiç) — authenticated:stk2_fis_kullanim_v:select,authenticated:stk2_fis_v:select,authenticated:stk2_hareket_v:select,authenticated:stk2_varyant_v:select
+✓ EK-2 görünümler yapısal olarak da yazılamaz (PostgreSQL: insertable / updatable NO)
+✓ EK-3 görünümlerde mali / kişi sütunu yok (fiyat, maliyet, tutar, ücret, kur, oluşturan, geri alan, kullanıcı, personel, cari)
+✓ EK-4 iç ad işlevi stk2_ad uygulama rollerine kapalı
+✓ EK-5 Yönetici oturumuyla bile görünüme yazma reddedilir (42501 / 55000); okuma çalışır — 55000,55000,55000,55000 · 4
+✓ EK-6 renk adı değişti (Siyah → Kara): kimlik aynı, ikinci giriş aynı varyant / bakiye satırına (5+3=8 mm), satır görünümü yeni adı gösterir — KABUL/KABUL · Siyah → Kara (yeni ad) · [{"varyant_id":"vry-ekr-Siyah-40","m":"8"}] · [{"varyant_id":"vry-ekr-Siyah-40","renk_id":"r-siyah","renk_ad":"Kara (yeni ad)"}]
+✓ EK-7 aynı adlı iki renk: görünümde iki ayrı kimlik (+ kod); ikiz rengin girişi kendi varyantına, ilk renk bakiyesi değişmez — [{"varyant_id":"vry-ekr-Siyah-40","renk_id":"r-siyah","renk_kod":null},{"varyant_id":"vry-ekr-ikiz-40","renk_id":"r-ikiz","renk_kod":"IKZ"}] · [{"varyant_id":"vry-ekr-Siyah-40","m":"8"},{"varyant_id":"vry-ekr-ikiz-40","m":"2"}]
+✓ EK-8 satırdaki ürün kimliği varyantın ürünüyle uyuşmazsa M2040, hiçbir şey yazılmaz; ileti ürün / varyant adını söyler — Satır 1: varyant «İnceleme Bot / 1054 - Siyah/Vizon Yılan / 40» seçilen ürüne ait değil («Ekran Bot») — kayıt yapılmadı
+✓ EK-9 iletilerde ad, kod aynı: pasif birim M2053 «Koli», ana birim M2049 «Koli», neden M2016 «Hatalı kayıt»; kimlik görünmez — M2053 Birim pasif ya da yok: «Koli» | M2049 Ana birim pasif ya da yok: «Koli» | M2016 Neden bu fiş türü için geçerli değil: «Hatalı kayıt»
+✓ EK-9b taba varyantı da Kesimhane'ye girer (ürün ayarı aynı ürün) — ileti sınamasının yan etkisi değil — KABUL
+✓ EK-10 kullanım görünümü geri almanın M2074'te sayacağı fişleri önceden gösterir (aynı fiş no) — [{"kullanan_fis_no":"CIK-261212000005","m":"5"}] · Fiş GIR-261212000001 geri alınamaz: girişi şu fişlerde kullanıldı: CIK-261212000005 — önce onları geri alın
+✓ EK-11 görünüm satır sayıları tablolarla aynı (birleşim satır düşürmez) — {"a":true,"b":true,"c":true}
+✓ EK-12 denetim temiz — []
+
+── Y2 — geri alma gidiş-dönüşü (boş kurulum + örnek hareketli kopya)
+✓ Y2a boş kurulum: uygula + geri al → şema A1 öncesiyle aynı, içerik aynı
+✓ Y2a' geri alınmış kopyaya yeniden kurulum çalışır
+✓ Y2a'' ikinci kurulum önkoşulda durur, hiçbir şey değişmez — psql:/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/stok-v2/model2/M1-temel.sql:39: ERROR:
+✓ Y2b örnek hareketli kopyada onaysız geri alma REDDEDİLİR, kaybolacakları sayar, hiçbir nesne / satır değişmez — psql:/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/stok-v2/model2/M1-temel-geri-al.sql:40: ERROR: GERİ ALMA YAPILMADI — veri kaybettirir: stk_depo 4 satır; birim 6 satır; birim_donusum 3 satır; urun_stok_ayar 2 satır; urun_birim  · 3/4/2/4 → 3/4/2/4
+✓ Y2c yanlış onay metniyle de çalışmaz
+✓ Y2d açık onayla çalışır: şema A1 öncesiyle aynı, dokunulmaz tabloların içeriği aynı
+✓ Y2e yalnız dönem açılmış kopyada da onaysız geri alma reddedilir (açık dönem D1) — psql:/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/stok-v2/model2/M1-temel-geri-al.sql:40: ERROR: GERİ ALMA YAPILMADI — veri kayb
+
+── Y3 — kurulum dosyalarının statik denetimi
+✓ Y3 M1-temel.sql: mevcut tablolara INSERT / UPDATE / DELETE yok
+✓ Y3 M1-temel.sql: dolar işareti yalnız düz $$ çiftlerinde — 120 / 120
+✓ Y3 M1-temel-geri-al.sql: mevcut tablolara INSERT / UPDATE / DELETE yok
+✓ Y3 M1-temel-geri-al.sql: dolar işareti yalnız düz $$ çiftlerinde — 8 / 8
+
+SONUÇ 180 ✓ / 0 ✗ / 2 ⚠ · 23 sn
