@@ -95,14 +95,15 @@ end $$;
 
 -- ───────────────────────────── A1 DENETİMLERİNİN GENİŞLETİLMESİ ─────────────────────────────
 -- Fiş türleri: UST (ustaya teslim), TUK (Teslim Al: tüketim + fire + gelen iade), IAD (iade al), AKT (usta / iş arası aktarım),
--- KAP (malzeme hesabını kapat: kalan fire / iade + kalan tahsisin çözülmesi). "Üretime başlat"ın ayırması olağan AYR fişidir.
+-- KAP (malzeme hesabını kapat: kalan fire / iade + kalan tahsisin çözülmesi), YCZ (bayat alış kaleminde tek yolda bağının çözülmesi; bkz. 8). "Üretime başlat"ın ayırması olağan AYR fişidir.
 alter table public.stk2_fis drop constraint stk2_fis_tur_check;
 alter table public.stk2_fis add constraint stk2_fis_tur_check
-  check (tur in ('GIR', 'CIK', 'TRF', 'SAY', 'ACL', 'ACD', 'AYR', 'COZ', 'DEV', 'YOL', 'ALG', 'UST', 'TUK', 'IAD', 'AKT', 'KAP', 'MAM'));
+  check (tur in ('GIR', 'CIK', 'TRF', 'SAY', 'ACL', 'ACD', 'AYR', 'COZ', 'DEV', 'YOL', 'ALG', 'UST', 'TUK', 'IAD', 'AKT', 'KAP', 'MAM', 'YCZ'));
 alter table public.stk2_istek drop constraint stk2_istek_islem_check;
 alter table public.stk2_istek add constraint stk2_istek_islem_check
   check (islem in ('fis', 'geri_al', 'tahsis', 'tahsis_transfer', 'yolda', 'esleme', 'kabul', 'kabul_tartim', 'kabul_sayim', 'kabul_onay',
-                   'uretim_baslat', 'is_ver', 'teslim_al', 'iade_al', 'aktar', 'malzeme_kapat', 'is_iptal', 'uretim_geri_al', 'eksikle_kapat'));
+                   'uretim_baslat', 'is_ver', 'teslim_al', 'iade_al', 'aktar', 'malzeme_kapat', 'is_iptal', 'uretim_geri_al', 'eksikle_kapat',
+                   'yolda_bayat_coz'));
 -- Çok fişli işlem: A1'in istek başına (ve geri alma isteği başına) TEK fiş kısıtı, istek + TÜR başına tek fişe genişler. A1 / A2 yazıcıları
 -- işlem başına yine tek fiş yazar (davranış aynı); yalnız A3 işlemleri bir istekte farklı türden birden çok bağlı fiş yazar / geri alır.
 alter table public.stk2_fis drop constraint stk2_fis_istek_key;
@@ -323,6 +324,26 @@ create trigger stk2_a2_defter_koru before insert or update or delete on public.s
 create trigger stk2_a2_defter_koru before insert or update or delete on public.stk2_uretim_kapanis
   for each row execute function public.stk2_a2_defter_koru('');
 
+-- BAYAT KALEM ÇÖZME BELGESİ (YCZ fişinin ayrıntısı; bkz. 8): hangi bağ, hangi eşleme, eşlemenin izi ile kalemin o anki izi (bayatlık
+-- kanıtı), çözülen ana miktar ve gerekçe. Geçerliliği fişin geçerliliğidir (fiş geri alınınca belge geçersiz sayılır, satır değişmez).
+create table public.stk2_yolda_coz_belge (
+  fis_id text primary key references public.stk2_fis (id),
+  donem_id text not null references public.stk2_donem (id),
+  alis_kalem_id text not null,
+  ihtiyac_id text not null references public.stk2_ihtiyac (id),
+  esleme_id bigint not null references public.stk2_kalem_esleme (id),
+  esleme_iz text not null,
+  kalem_iz text not null,
+  miktar numeric not null check (miktar > 0),
+  gerekce text not null check (btrim(gerekce) <> ''),
+  olusturan uuid default auth.uid(),
+  olusturma timestamptz not null default now(),
+  check (esleme_iz <> kalem_iz)
+);
+create index stk2_yolda_coz_belge_kalem on public.stk2_yolda_coz_belge (alis_kalem_id);
+create trigger stk2_a2_defter_koru before insert or update or delete on public.stk2_yolda_coz_belge
+  for each row execute function public.stk2_a2_defter_koru('');
+
 -- ───────────────────────────── ESKİ YOL ↔ SÜRÜM 2 (mevcut iki tabloya tetikleyici) ─────────────────────────────
 -- Sürüm 2 üretimde eski yol: atama ekleyemez / değiştiremez / silemez; üretim satırının malzeme ve ilerleme alanlarını (ürün, adet,
 -- bedenler, aşama, proses ilerlemesi, stoğa ekleme, rezervasyon bağı, ambalaj) değiştiremez; satırı silemez. Not, termin, ad gibi
@@ -416,6 +437,16 @@ begin
      and coalesce(current_setting('stk2.a3_geri', true), '') <> '1' then
     raise exception 'Fiş % üretim malzeme fişi: yalnız "üretim işlemini geri al" ile geri alınır (usta defteri birlikte döner) — kayıt yapılmadı', old.no
       using errcode = 'M2230';
+  end if;
+  -- YCZ (bayat kalem bağ çözme) olağan geri alma ile geri alınır; ek koşullar: YOL / ALG gibi mal kabul yetkisi, ve çözülen bağın eşlemesi
+  -- HÂLÂ kalemin geçerli eşlemesi olmalı (arada yeniden eşlenmişse eski eşlemeye bağ geri açılmaz: başka varyanta / miktara dayanırdı).
+  if not old.iptal and new.iptal and old.tur = 'YCZ' then
+    perform public.stk2_yetki(array['stok'], 'mal_kabul');
+    if exists (select 1 from public.stk2_yolda_coz_belge b join public.stk2_kalem_esleme e on e.id = b.esleme_id
+               where b.fis_id = old.id and not e.gecerli) then
+      raise exception 'Fiş % geri alınamaz: kalem bu çözmeden sonra yeniden eşlendi — bağ eski eşlemeye geri açılmaz (gerekirse yeni bağ kurun)', old.no
+        using errcode = 'M2274';
+    end if;
   end if;
   return new;
 end $$;
@@ -2404,6 +2435,100 @@ begin
   return v_sonuc;
 end $$;
 
+-- ───────────────────────────── 8. BAYAT ALIŞ KALEMİNDE YOLDA BAĞINI ÇÖZ (YCZ) ─────────────────────────────
+-- Neden: eşlemesi bayat kalemde (eski yol kalemin miktar / birim / karşılanan / kimlik alanını değiştirdi) olağan "Bağı çöz" (YOL) M2114
+-- ile durur, yeniden eşleme açık bağ varken M2113 ile durur; tek çıkış bütün YOL fişini geri almaktı ve o fişin İLGİSİZ ihtiyaçlara bağladığı
+-- satırları da çözüyordu (kullanıcı kararı, 12 Aralık: yalnız seçilen bağ çözülsün, ayrı belgeyle izlensin).
+-- Yük: {istek, alis_kalem_id, ihtiyac_id, beklenen_miktar (ekranda görülen bağ kalanı, ana birim), gerekce}.
+-- YALNIZ: seçilen (kalem × ihtiyaç) yolda bakiyesinin TAMAMI çözülür (kısmi çözme yok — o olağan yolun işi). Yeni kabul, ayırma, fiziksel
+-- hareket YOK; kabul satırına, eşlemeye, başka ihtiyacın bağına dokunmaz. Belge: YCZ fişi (tek yolda azaltan satırı, en eski bağ önce kaynak
+-- bağıyla) + stk2_yolda_coz_belge (eşlemenin izi ve kalemin O ANKİ izi: neden bayat olduğu kanıtı + gerekçe).
+-- Yalnız eşleme GERÇEKTEN bayatken çalışır (taze kalemde olağan yol kullanılır: M2271). Ekran bayatsa (beklenen ≠ sunucu bakiyesi) ret
+-- (M2273); aynı istek yeniden gelirse kayıtlı sonuç döner (yanıt kaybı).
+-- Kilit: istek → kapı → kalem (danışma + satır PAYLAŞIMLI; ALG / YOL / kabul ile aynı kilit) → ihtiyaç → ürün → yolda bakiyesi
+-- (stk2_yolda_yaz ile aynı sıra: aynı kalemde kabul ya da başka çözme sıraya girer).
+-- Geri alma: olağan stk2_geri_al (fişin kendisi); ek koşullar stk2_a3_fis_koru'da (mal_kabul yetkisi; eşleme hâlâ geçerli olmalı — M2274).
+create function public.stk2_yolda_bayat_coz(p jsonb) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  v_onceki jsonb;
+  v_donem text;
+  v_istek text;
+  v_kalem text;
+  v_ihtiyac text;
+  v_beklenen numeric;
+  v_gerekce text;
+  k public.siparis_kalemleri;
+  e public.stk2_kalem_esleme;
+  i public.stk2_ihtiyac;
+  v_bak numeric;
+  v_ana_birim text;
+  f public.stk2_fis;
+  v_sonuc jsonb;
+begin
+  v_onceki := public.stk2_a2_istek(p, 'yolda_bayat_coz', array['alis_kalem_id', 'ihtiyac_id', 'beklenen_miktar', 'gerekce']);
+  if v_onceki is not null then return v_onceki; end if;
+  v_donem := public.stk2_kapi();
+  perform public.stk2_yetki(array['stok'], 'mal_kabul');
+  v_kalem := nullif(btrim(coalesce(p ->> 'alis_kalem_id', '')), '');
+  v_ihtiyac := nullif(btrim(coalesce(p ->> 'ihtiyac_id', '')), '');
+  v_gerekce := nullif(btrim(coalesce(p ->> 'gerekce', '')), '');
+  if v_kalem is null or v_ihtiyac is null then
+    raise exception 'Bağ çözmede alış kalemi ve ihtiyaç kimliği zorunlu' using errcode = 'M2270';
+  end if;
+  if v_gerekce is null then
+    raise exception 'Bayat kalemde bağ çözmede gerekçe zorunlu (neden çözülüyor) — kayıt yapılmadı' using errcode = 'M2270';
+  end if;
+  begin
+    v_beklenen := (p ->> 'beklenen_miktar')::numeric;
+  exception when others then
+    raise exception 'Beklenen miktar sayı değil: %', p ->> 'beklenen_miktar' using errcode = 'M2270';
+  end;
+  if v_beklenen is null or v_beklenen <= 0 then
+    raise exception 'Beklenen miktar (ekranda görülen bağ kalanı) sıfırdan büyük olmalı' using errcode = 'M2270';
+  end if;
+
+  perform public.stk2_a2_kalem_kilitle(array[v_kalem]);
+  perform public.stk2_a2_ihtiyac_kilitle(array[v_ihtiyac], v_donem);
+  select * into k from public.siparis_kalemleri where id = v_kalem;
+  if not found then raise exception 'Alış kalemi yok: %', v_kalem using errcode = 'M2110'; end if;
+  select * into e from public.stk2_kalem_esleme where kalem_id = v_kalem and gecerli;
+  if not found then
+    raise exception 'Kalem % için geçerli eşleme yok — yolda bağı da olamaz; bu yol yalnız bayat eşlemeli kalem içindir', public.stk2_a2_kalem_ad(v_kalem)
+      using errcode = 'M2271';
+  end if;
+  if e.kalem_iz = public.stk2_a2_kalem_iz(k) then
+    raise exception 'Kalem % eşlemesi güncel (bayat değil) — bağı olağan "Bağı çöz" ile çözün (bu yol yalnız bayat kalem içindir)',
+      public.stk2_a2_kalem_ad(v_kalem) using errcode = 'M2271';
+  end if;
+  select * into i from public.stk2_ihtiyac where id = v_ihtiyac;
+
+  perform public.stk2_a2_anahtar_hazirla();
+  insert into pg_temp.stk2_a2_anahtar values ('urun', i.urun_id, null, null), ('yol', i.id, v_kalem, i.varyant_id || '|' || i.urun_id);
+  perform public.stk2_a2_kilitler(v_donem, true);
+  select miktar into v_bak from public.stk2_yolda_bakiye where donem_id = v_donem and ihtiyac_id = v_ihtiyac and alis_kalem_id = v_kalem;
+  if coalesce(v_bak, 0) <= 0 then
+    raise exception 'Kalem % ile % arasında çözülecek açık yolda bağı yok (kabul edilmiş ya da zaten çözülmüş olabilir) — ekranı yenileyin',
+      public.stk2_a2_kalem_ad(v_kalem), public.stk2_a2_ihtiyac_ad(v_ihtiyac) using errcode = 'M2272';
+  end if;
+  if v_bak <> v_beklenen then
+    raise exception 'Kalem % ile % arasındaki bağ kalanı değişmiş (ekranda %, sunucuda %) — ekranı yenileyip yeniden deneyin',
+      public.stk2_a2_kalem_ad(v_kalem), public.stk2_a2_ihtiyac_ad(v_ihtiyac), trim_scale(v_beklenen), trim_scale(v_bak) using errcode = 'M2273';
+  end if;
+  select ana_birim_id into v_ana_birim from public.urun_stok_ayar where urun_id = i.urun_id;
+
+  v_istek := public.stk2_a2_istek_ac(p, 'yolda_bayat_coz');
+  f := public.stk2_a2_fis_ac('YCZ', v_donem, v_istek, null, null, null, v_gerekce);
+  perform public.stk2_a2_yolda(f.id, v_donem, 1, v_kalem, e.id, i.id, i.varyant_id, i.urun_id, v_bak, v_ana_birim, 1, -v_bak);
+  insert into public.stk2_yolda_coz_belge (fis_id, donem_id, alis_kalem_id, ihtiyac_id, esleme_id, esleme_iz, kalem_iz, miktar, gerekce)
+    values (f.id, v_donem, v_kalem, v_ihtiyac, e.id, e.kalem_iz, public.stk2_a2_kalem_iz(k), v_bak, v_gerekce);
+  perform public.stk2_a2_ihtiyac_denetle(array[v_ihtiyac], v_donem);
+  perform public.stk2_a2_kalem_denetle(array[v_kalem], v_donem);
+  v_sonuc := jsonb_build_object('fis_id', f.id, 'no', f.no, 'tur', 'YCZ', 'donem_id', v_donem, 'kalem_id', v_kalem, 'istek', v_istek);
+  update public.stk2_istek set sonuc = v_sonuc where istek = v_istek;
+  return v_sonuc;
+end $$;
+
 -- ───────────────────────────── BELİRSİZ SONUÇ (A2 işlevinin yerine; A2 sınırı AYNEN + A3 türleri) ─────────────────────────────
 -- Sahip + beyaz liste sınırı değişmez (yalnız isteği yazan oturum; dar alan listesi). A3 için: yetki listesine üretim malzeme anahtarları,
 -- beyaz listeye islem_id, uretim_id ve fisler (işlemin bağlı fişlerinin kimlik / no / tür listesi — belge kimlikleri). İş (atama) / usta / personel kimliği, miktar, satır dökümü EKLENMEZ.
@@ -2724,7 +2849,18 @@ create view public.stk2_a3_denetim_v as
     union all select k.islem_id from public.stk2_uretim_kapanis k join public.stk2_uretim_islem e on e.id = k.islem_id and not e.iptal
       join public.stk2_uretim_v v on v.uretim_id = k.uretim_id
       where v.son_adim_acik > 0 or v.saglam <> k.saglam or v.hurda <> k.hurda or v.uretilmeyen <> k.uretilmeyen or v.planlanan <> k.planlanan
-         or exists (select 1 from public.stk2_atama a where a.uretim_id = k.uretim_id and a.durum <> 'iptal' and a.adet - a.teslim_adet - a.iptal_adet - a.hurda_adet > 0)) z;
+         or exists (select 1 from public.stk2_atama a where a.uretim_id = k.uretim_id and a.durum <> 'iptal' and a.adet - a.teslim_adet - a.iptal_adet - a.hurda_adet > 0)) z
+  union all
+  select 'U16', 'bayat kalem çözme (YCZ): belgesiz fiş, fiziksel / tahsis / usta satırı, tek yolda azaltan satırı dışında satır ya da belge ile satır uyumsuz',
+    count(*) from (
+    select f.id from public.stk2_fis f where f.tur = 'YCZ' and not exists (select 1 from public.stk2_yolda_coz_belge b where b.fis_id = f.id)
+    union all select b.fis_id from public.stk2_yolda_coz_belge b join public.stk2_fis f on f.id = b.fis_id where f.tur <> 'YCZ'
+    union all select f.id from public.stk2_fis f where f.tur = 'YCZ' and (exists (select 1 from public.stk2_hareket h where h.fis_id = f.id)
+      or exists (select 1 from public.stk_tahsis t where t.fis_id = f.id) or exists (select 1 from public.stk2_usta_hareket u where u.fis_id = f.id))
+    union all select b.fis_id from public.stk2_yolda_coz_belge b
+      where (select count(*) from public.stk_yolda_bag y where y.fis_id = b.fis_id) <> 1
+         or not exists (select 1 from public.stk_yolda_bag y where y.fis_id = b.fis_id and y.miktar = -b.miktar and y.alis_kalem_id = b.alis_kalem_id
+                          and y.ihtiyac_id = b.ihtiyac_id and y.esleme_id = b.esleme_id)) z;
 
 -- ───────────────────────────── ERİŞİM ─────────────────────────────
 -- A1 / A2 kalıbı: her nesnede ÖNCE üç uygulama rolünden her hak geri alınır, SONRA yalnız gereken verilir. Tablolar oturumlu kullanıcıya
@@ -2739,7 +2875,7 @@ begin
   select coalesce(array_agg(rolname order by rolname), '{}') into roller from pg_roles
     where rolname in ('anon', 'authenticated', 'service_role');
   foreach t in array array['stk2_uretim','stk2_uretim_adim','stk2_atama','stk2_usta_hareket','stk2_usta_bakiye','stk2_usta_kaynak_bag',
-                           'stk2_uretim_islem','stk2_uretim_islem_fis','stk2_uretim_hurda','stk2_uretim_kapanis'] loop
+                           'stk2_uretim_islem','stk2_uretim_islem_fis','stk2_uretim_hurda','stk2_uretim_kapanis','stk2_yolda_coz_belge'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('revoke all on public.%I from public', t);
     foreach r in array roller loop execute format('revoke all on public.%I from %I', t, r); end loop;
@@ -2764,14 +2900,15 @@ begin
   end loop;
   for t in select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
            where n.nspname = 'public' and (p.proname like 'stk2_a3%' or p.proname in ('stk2_uretim_baslat','stk2_is_ver','stk2_teslim_al',
-             'stk2_iade_al','stk2_aktar','stk2_malzeme_kapat','stk2_is_iptal','stk2_uretim_geri_al','stk2_uretim_geri_engel','stk2_uretim_eksikle_kapat')) loop
+             'stk2_iade_al','stk2_aktar','stk2_malzeme_kapat','stk2_is_iptal','stk2_uretim_geri_al','stk2_uretim_geri_engel','stk2_uretim_eksikle_kapat',
+             'stk2_yolda_bayat_coz')) loop
     execute format('revoke all on function %s from public', t);
     foreach r in array roller loop execute format('revoke all on function %s from %I', t, r); end loop;
   end loop;
   if 'authenticated' = any (roller) then
     for t in select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
              where n.nspname = 'public' and p.proname in ('stk2_uretim_baslat','stk2_is_ver','stk2_teslim_al','stk2_iade_al','stk2_aktar',
-               'stk2_malzeme_kapat','stk2_is_iptal','stk2_uretim_geri_al','stk2_uretim_geri_engel','stk2_uretim_eksikle_kapat') loop
+               'stk2_malzeme_kapat','stk2_is_iptal','stk2_uretim_geri_al','stk2_uretim_geri_engel','stk2_uretim_eksikle_kapat','stk2_yolda_bayat_coz') loop
       -- stk2_uretim_geri_engel salt okur ve ÇAĞIRANIN haklarıyla çalışır (security invoker): açılması okuma hakkını genişletmez.
       execute format('grant execute on function %s to authenticated', t);
     end loop;

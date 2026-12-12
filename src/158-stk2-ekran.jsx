@@ -19,7 +19,7 @@
 
 const STK2_BELIRSIZ_ANAHTAR = "stk2:belirsiz";
 const STK2_TUR_AD = { GIR: "Giriş", CIK: "Çıkış", TRF: "Transfer", SAY: "Sayım", ACL: "Açılış", ACD: "Açılış düzeltme",
-  ALG: "Alış kabulü", AYR: "Ayırma", COZ: "Ayırma çözme", DEV: "Devir", YOL: "Yolda bağı" };
+  ALG: "Alış kabulü", AYR: "Ayırma", COZ: "Ayırma çözme", DEV: "Devir", YOL: "Yolda bağı", YCZ: "Bayat kalem bağ çözme" };
 // A2-E YAZMALARI (12 Aralık, yalnız yerel dal): hepsi istek kimlikli TEK RPC (sunucu kimlikle tekil: aynı istek ikinci kez gelirse saklı
 // sonucu döner). Belirsiz sonuç kalıbı fiş yazmasıyla AYNI kayıttan (`STK2_BELIRSIZ_ANAHTAR`) geçer; doğrulama `stk2_istek_sonuc` ile
 // (salt okur: bu istek kimliği sunucuda işlendi mi). Ayırma / devir / yolda bağı ekranları A3-E'de (kullanıcı, 12 Aralık).
@@ -33,10 +33,14 @@ const STK2_A2_ISLEM = {
   tahsis: { ad: "Ayırma / çözme / devir", rpc: "stk2_tahsis_yaz", noAd: "fiş" },
   tahsis_transfer: { ad: "Ayrılmış mal transferi", rpc: "stk2_tahsis_transfer", noAd: "fiş" },
   yolda: { ad: "Yolda bağı", rpc: "stk2_yolda_yaz", noAd: "fiş" },
+  // Bayat kalemde YALNIZ seçilen bağın tamamı (12 Aralık): ayrı işlev, ayrı belge (YCZ). Yük: alis_kalem_id, ihtiyac_id, beklenen_miktar, gerekce.
+  yolda_bayat_coz: { ad: "Bayat kalemde bağ çözme", rpc: "stk2_yolda_bayat_coz", noAd: "belge" },
+  // A3-E2 (159 üretim): adımlar + ihtiyaçlar + isteğe bağlı depo depo ayırma TEK işlem. Sonuç no = AYR fiş no (ayırma yoksa fiş yok).
+  uretim_baslat: { ad: "Üretime başlat", rpc: "stk2_uretim_baslat", noAd: "AYR fişi" },
 };
 // Fiş geri alma anahtarları (sunucu `stk2_geri_al` ile aynı): her türde stok·silme + türe özgü anahtar. Ayrılmış TRF'nin ek anahtarını
 // (ayirma) ekran fişten bilemez; sunucu reddi aynen gösterilir. Gizlemek güvenlik değildir — sunucu yine 42501 verir.
-const STK2_GERI_EK_YETKI = { ALG: "mal_kabul", YOL: "mal_kabul", AYR: "ayirma", COZ: "ayirma", DEV: "devir" };
+const STK2_GERI_EK_YETKI = { ALG: "mal_kabul", YOL: "mal_kabul", YCZ: "mal_kabul", AYR: "ayirma", COZ: "ayirma", DEV: "devir" };
 const STK2_TUR_ALAN = { GIR: "giris", CIK: "cikis", TRF: "transfer" };
 
 function stk2BelirsizOku() {
@@ -202,7 +206,7 @@ function Stk2Ileti({ ileti, onKapat }) {
   );
 }
 
-function Stk2Modulu({ urunler, kullaniciYetkisiVar, showToast }) {
+function Stk2Modulu({ urunler, tanimlar, kullaniciYetkisiVar, showToast }) {
   const yetki = (modul, islem) => (typeof kullaniciYetkisiVar === "function" ? kullaniciYetkisiVar(modul, islem) : true);
   const tanimYetki = yetki("tanimlar", "duzenleme") || yetki("stok", "duzenleme");
   const tanimSilYetki = yetki("tanimlar", "silme") || yetki("stok", "silme");
@@ -218,6 +222,8 @@ function Stk2Modulu({ urunler, kullaniciYetkisiVar, showToast }) {
   const setBelirsiz = (x) => { stk2BelirsizYaz(x); setBelirsizHam(x); };
   // A2 (ayırma / mal kabul) kurulu mu? Kurulu değilse A2 sekmeleri, sütunları ve anahtarları HİÇ görünmez (A1-E ekranı aynen kalır).
   const [a2, setA2] = useState(false);
+  // A3 (üretim malzeme modeli) kurulu mu? Kurulu değilse "Üretime başlat" sekmesi görünmez.
+  const [a3, setA3] = useState(false);
 
   const tanimlariOku = useCallback(async () => {
     try {
@@ -231,6 +237,8 @@ function Stk2Modulu({ urunler, kullaniciYetkisiVar, showToast }) {
       setDepolar(dp); setBirimler(br); setNedenler(nd);
       try { await stk2Oku("stk2_kabul_v?select=satir_id&limit=1"); setA2(true); }
       catch (e) { if (stk2KuruluDegilMi(e)) setA2(false); /* başka hata: önceki bilgi korunur */ }
+      try { await stk2Oku("stk2_uretim_v?select=uretim_id&limit=1"); setA3(true); }
+      catch (e) { if (stk2KuruluDegilMi(e)) setA3(false); }
     } catch (e) {
       setDurum(stk2KuruluDegilMi(e) ? { kurulu: false } : { hata: `Model durumu okunamadı: ${String(e.message || e).slice(0, 160)}` });
     }
@@ -406,7 +414,7 @@ function Stk2Modulu({ urunler, kullaniciYetkisiVar, showToast }) {
     return <div style={{ padding: 16 }} data-stk2-durum="kurulu-degil"><div style={stk2Kutu}>Yeni stok modeli bu veritabanında kurulu değil.</div></div>;
   }
   const sekmeler = a2
-    ? [["fis", "Yeni fiş"], ["kabul", "Mal kabul"], ["bekleyen", "Bekleyenler"], ["ihtiyac", "İhtiyaçlar (ayırma)"], ["fisler", "Fişler"], ["bakiye", "Depo durumu"], ["tanim", "Tanımlar"]]
+    ? [["fis", "Yeni fiş"], ["kabul", "Mal kabul"], ["bekleyen", "Bekleyenler"], ["ihtiyac", "İhtiyaçlar (ayırma)"], ...(a3 ? [["uretim", "Üretime başlat"]] : []), ["fisler", "Fişler"], ["bakiye", "Depo durumu"], ["tanim", "Tanımlar"]]
     : [["fis", "Yeni fiş"], ["fisler", "Fişler"], ["bakiye", "Depo bakiyesi"], ["tanim", "Tanımlar"]];
   const geriYetkili = (tur) => yetki("stok", "silme") && (!STK2_GERI_EK_YETKI[tur] || yetki("stok", STK2_GERI_EK_YETKI[tur]));
   // A3-E1 ihtiyaç bileşeninin ortak girdileri: sekmede ve eşleme adımının içinde (M2113 sonrası, aynı formun altında) aynı nesne.
@@ -458,6 +466,11 @@ function Stk2Modulu({ urunler, kullaniciYetkisiVar, showToast }) {
           yazilabilir={fisYazilabilir} formSifir={formSifir} gonder={gonder} setIleti={setIleti} yenile={yenile} setYenile={setYenile} />
       )}
       {sekme === "ihtiyac" && a2 && <Stk2Ihtiyaclar {...ihtiyacEki} />}
+      {sekme === "uretim" && a2 && a3 && (
+        <Stk2UretimBaslat urunler={urunler} tanimlar={tanimlar} depolar={depolar} birimler={birimler} acikDonem={durum && durum.acik_donem}
+          baslatYetkili={yetki("uretim", "uretim_baslat")} ayirmaYetkili={yetki("stok", "ayirma")} yazilabilir={fisYazilabilir}
+          formSifir={formSifir} gonder={gonder} setIleti={setIleti} yenile={yenile} setYenile={setYenile} />
+      )}
       {sekme === "fisler" && (
         <Stk2Fisler nedenler={nedenler} a2={a2} geriYetkili={geriYetkili} yazilabilir={fisYazilabilir} gonder={gonder} setIleti={setIleti} yenile={yenile} setYenile={setYenile} />
       )}
@@ -783,7 +796,7 @@ function Stk2Fisler({ nedenler, a2, geriYetkili, yazilabilir, gonder, setIleti, 
     <div data-stk2-fisler="1">
       <div style={{ marginBottom: 10 }}>
         <label>Tür <select data-stk2="tur-suz" style={stk2Girdi} value={turSuz} onChange={(e) => setTurSuz(e.target.value)}>
-          <option value="">Hepsi</option>{(a2 ? ["GIR", "CIK", "TRF", "ALG", "AYR", "COZ", "DEV", "YOL"] : ["GIR", "CIK", "TRF"]).map((t) => <option key={t} value={t}>{STK2_TUR_AD[t]}</option>)}</select></label>{" "}
+          <option value="">Hepsi</option>{(a2 ? ["GIR", "CIK", "TRF", "ALG", "AYR", "COZ", "DEV", "YOL", "YCZ"] : ["GIR", "CIK", "TRF"]).map((t) => <option key={t} value={t}>{STK2_TUR_AD[t]}</option>)}</select></label>{" "}
         <button type="button" style={stk2Dugme(false, false)} onClick={oku}>Yenile</button>
       </div>
       {liste && !liste.length && <div style={{ color: "var(--erp-idle)" }}>Fiş yok.</div>}

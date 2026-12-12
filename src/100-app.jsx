@@ -6514,7 +6514,7 @@ function AtolyeUygulamasi() {
             </div>
           </GizliModul>
           {/* YENİ STOK MODELİ (A1-E, yalnız yerel): GizliModul değil — yalnız açıkken kurulu; kapalıyken hiç istek atmaz. */}
-          {tab === "stk2" && <Stk2Modulu urunler={stok} kullaniciYetkisiVar={kullaniciYetkisiVar} showToast={showToast} />}
+          {tab === "stk2" && <Stk2Modulu urunler={stok} tanimlar={tanimlar} kullaniciYetkisiVar={kullaniciYetkisiVar} showToast={showToast} />}
           <GizliModul aktif={tab === "depo"}>
             <RezervasyonDeposu
               koliler={koliler}

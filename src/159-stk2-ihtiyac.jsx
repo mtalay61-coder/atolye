@@ -12,6 +12,10 @@
 //  * Ayrılmış mal transferi AYRI düğme ve AYRI başlık: depo değiştirir, ayırma korunur. Normal TRF ekranı ayrılmış malı taşımaz.
 //  * K-A3-5: yolda bağını çözme zorunlu ekran. Eşleme değişikliği M2113 ile reddedilince eşleme adımı bu bileşeni o kalemle süzülmüş
 //    olarak AYNI FORMUN altında açar; bağ çözülünce kullanıcı aynı formda "Eşlemeyi kaydet"e döner (form kaybolmaz).
+//  * BAYAT KALEM (kullanıcı, 12 Aralık): eşlemesi bayat kalemde olağan çözme (YOL) M2114 ile durur; bütün YOL fişini geri almak ilgisiz
+//    ihtiyaçların bağlarını da çözerdi. O satırda olağan "Çözülecek" kutusu KAPALI; yerine yalnız BU bağın kalanının TAMAMINI çözen ayrı
+//    işlem (`stk2_yolda_bayat_coz`, YCZ belgesi): gerekçe zorunlu, beklenen miktar = ekranda görülen bağ kalanı (sunucu farklıysa M2273
+//    ile durur — kabul arada düşmüş olabilir). Kısmi çözme yok; yeni kabul / ayırma yok; başka ihtiyacın bağına dokunmaz.
 //  * Her yazma TEK istek kimlikli RPC, Stk2Modulu'nün `gonder` yolundan (belirsiz sonuç kaydı gönderimden ÖNCE yazılır; doğrulama
 //    `stk2_istek_sonuc`, yeniden gönderim aynı kimlikle). Çevrimdışı kilit ve yazma kapısı aynen (`supabaseIstek`).
 //  * Kimlik: ihtiyaç, depo, alış kalemi, neden kimlikle seçilir; ad yalnız gösterim. Mali alan (fiyat, tutar, maliyet) okunmaz, gösterilmez.
@@ -20,8 +24,8 @@
 //    üretim işlemleri için olan görünümü `stk2_uretim_geri_v` A3-E2..E5'te).
 
 const STK2_IHTIYAC_FIS_AD = { AYR: "Ayırma", COZ: "Ayırma çözme", DEV: "Devir", TRF: "Ayrılmış transfer", YOL: "Yolda bağı", ALG: "Mal kabul",
-  UST: "Ustaya teslim", TUK: "Tüketim", IAD: "İade", AKT: "Aktarım", KAP: "Kapanış", MAM: "Mamul girişi" };
-const STK2_IHTIYAC_GERI_TUR = ["AYR", "COZ", "DEV", "TRF", "YOL"];   // A3 fişleri üretim işlemi olarak geri alınır (A3-E2..E5)
+  UST: "Ustaya teslim", TUK: "Tüketim", IAD: "İade", AKT: "Aktarım", KAP: "Kapanış", MAM: "Mamul girişi", YCZ: "Bayat kalem bağ çözme" };
+const STK2_IHTIYAC_GERI_TUR = ["AYR", "COZ", "DEV", "TRF", "YOL", "YCZ"];   // A3 fişleri üretim işlemi olarak geri alınır (A3-E2..E5)
 
 function Stk2Ihtiyaclar({ depolar, nedenler, ayirmaYetkili, devirYetkili, yoldaYetkili, geriYetkili, yazilabilir, gonder, setIleti, yenile, setYenile,
   odak, gomulu }) {
@@ -34,6 +38,7 @@ function Stk2Ihtiyaclar({ depolar, nedenler, ayirmaYetkili, devirYetkili, yoldaY
   const [dev, setDev] = useState({ hedef: "", depo: "", miktar: "", neden: "", aciklama: "" });
   const [trf, setTrf] = useState({ kaynak: "", hedef: "", miktar: "" });
   const [yolCoz, setYolCoz] = useState({});             // alis_kalem_id → girilen
+  const [bayatGerekce, setBayatGerekce] = useState({});   // alis_kalem_id → gerekçe (bayat kalemde bağın tamamını çözme)
   const [bag, setBag] = useState({ kalem: "", miktar: "" });
   const [calisiyor, setCalisiyor] = useState(false);
   const depoAd = (id) => (depolar.find((d) => d.id === id) || {}).ad || id;
@@ -87,7 +92,7 @@ function Stk2Ihtiyaclar({ depolar, nedenler, ayirmaYetkili, devirYetkili, yoldaY
     } catch (e) { setPanel(null); setIleti({ tur: "ret", metin: `İhtiyaç ayrıntısı okunamadı: ${String(e.message || e).slice(0, 160)}` }); }
   }, []); // eslint-disable-line
   useEffect(() => { panelOku(ih); }, [ih && ih.id, ih && ih.ayrilan, ih && ih.yolda, yenile]); // eslint-disable-line
-  const temizle = () => { setAyir({}); setCoz({}); setDev({ hedef: "", depo: "", miktar: "", neden: "", aciklama: "" }); setTrf({ kaynak: "", hedef: "", miktar: "" }); setYolCoz({}); setBag({ kalem: "", miktar: "" }); };
+  const temizle = () => { setAyir({}); setCoz({}); setDev({ hedef: "", depo: "", miktar: "", neden: "", aciklama: "" }); setTrf({ kaynak: "", hedef: "", miktar: "" }); setYolCoz({}); setBayatGerekce({}); setBag({ kalem: "", miktar: "" }); };
   useEffect(() => { temizle(); }, [secili]);
 
   // Tek yazma yolu: istek kimliği + gövde Stk2Modulu.gonder'e (belirsiz kaydı gönderimden önce yazılır).
@@ -121,7 +126,9 @@ function Stk2Ihtiyaclar({ depolar, nedenler, ayirmaYetkili, devirYetkili, yoldaY
   const tahsisDepo = (d) => ((panel && panel.tahsis.find((t) => t.depo_id === d)) || {}).ayrilan;
   const devHedefler = liste && ih ? liste.filter((x) => x.id !== ih.id && x.varyant_id === ih.varyant_id) : [];
   const devNedenler = (nedenler || []).filter((n) => n.aktif && (n.turler || []).includes("DEV"));
-  const yolSatir = Object.entries(yolCoz).filter(([, v]) => stk2Pozitif(v));
+  // Bayat satırın olağan kutusu kapalı; eski bir girdi kalmışsa da gönderilmez.
+  const kalemBayat = (k) => !!((panel && panel.kalemler.find((x) => x.kalem_id === k)) || {}).bayat;
+  const yolSatir = Object.entries(yolCoz).filter(([k, v]) => stk2Pozitif(v) && !kalemBayat(k));
 
   return (
     <div data-stk2-ihtiyaclar={gomulu ? "gomulu" : "1"} style={gomulu ? { ...stk2Kutu, borderColor: "var(--erp-wait)" } : undefined}>
@@ -222,8 +229,23 @@ function Stk2Ihtiyaclar({ depolar, nedenler, ayirmaYetkili, devirYetkili, yoldaY
               <tr key={y.alis_kalem_id} data-stk2-yolda={y.alis_kalem_id}>
                 <td style={stk2Hucre}>{y.sira}</td><td style={stk2Hucre}>{panel.sipNo[y.siparis_id] || y.siparis_id || "—"}</td><td style={stk2Hucre}>{y.alis_kalem_id}</td>
                 <td style={stk2Hucre}>{stk2Sayi(y.yolda)}</td>
-                <td style={stk2Hucre}><input data-stk2="yol-coz-miktar" style={{ ...stk2Girdi, width: 80 }} disabled={kapali || !yoldaYetkili} value={yolCoz[y.alis_kalem_id] || ""}
-                  onChange={(e) => setYolCoz({ ...yolCoz, [y.alis_kalem_id]: e.target.value })} /></td>
+                <td style={stk2Hucre}>{kalemBayat(y.alis_kalem_id) ? (
+                  <div data-stk2-yolda-bayat={y.alis_kalem_id}>
+                    <div style={{ color: "var(--erp-wait)" }}>Kalem eşlemeden sonra değişti (bayat): olağan çözme kapalı.</div>
+                    {yoldaYetkili && (
+                      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center", marginTop: 4 }}>
+                        <input data-stk2="yol-bayat-gerekce" placeholder="Gerekçe (zorunlu)" style={{ ...stk2Girdi, minWidth: 180 }} disabled={kapali}
+                          value={bayatGerekce[y.alis_kalem_id] || ""} onChange={(e) => setBayatGerekce({ ...bayatGerekce, [y.alis_kalem_id]: e.target.value })} />
+                        <button type="button" data-stk2="yol-bayat-coz" disabled={kapali || !(bayatGerekce[y.alis_kalem_id] || "").trim()}
+                          style={stk2Dugme(true, kapali || !(bayatGerekce[y.alis_kalem_id] || "").trim())}
+                          onClick={() => yaz("yolda_bayat_coz", { alis_kalem_id: y.alis_kalem_id, ihtiyac_id: ih.id, beklenen_miktar: String(y.yolda),
+                            gerekce: bayatGerekce[y.alis_kalem_id].trim() }, `Bayat kalemde bağ çözme · ${etiket(ih)}`,
+                            (r) => `Bağın tamamı (${stk2Sayi(y.yolda)}) çözüldü: belge ${r.no || ""}. Diğer bağlar, kabul ve stok değişmedi.`)}>
+                          Bu bağın tamamını çöz ({stk2Sayi(y.yolda)})</button>
+                      </div>)}
+                  </div>
+                ) : <input data-stk2="yol-coz-miktar" style={{ ...stk2Girdi, width: 80 }} disabled={kapali || !yoldaYetkili} value={yolCoz[y.alis_kalem_id] || ""}
+                  onChange={(e) => setYolCoz({ ...yolCoz, [y.alis_kalem_id]: e.target.value })} />}</td>
               </tr>))}
               {!panel.yolda.length && <tr><td colSpan={5} style={stk2Hucre}>Yolda bağı yok.</td></tr>}</tbody>
           </table>

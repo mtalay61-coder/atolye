@@ -22,13 +22,13 @@ begin
     raise exception 'M3 kurulu değil (stk2_uretim yok) — geri alınacak bir şey yok';
   end if;
   foreach t in array array['stk2_uretim','stk2_uretim_adim','stk2_atama','stk2_usta_hareket','stk2_usta_bakiye','stk2_usta_kaynak_bag',
-                           'stk2_uretim_islem','stk2_uretim_islem_fis','stk2_uretim_hurda','stk2_uretim_kapanis'] loop
+                           'stk2_uretim_islem','stk2_uretim_islem_fis','stk2_uretim_hurda','stk2_uretim_kapanis','stk2_yolda_coz_belge'] loop
     execute format('select count(*) from public.%I', t) into v_sayi;
     if v_sayi > 0 then v_liste := v_liste || format('%s %s satır', t, v_sayi); end if;
   end loop;
-  select count(*) into v_sayi from public.stk2_fis where tur in ('UST', 'TUK', 'IAD', 'AKT', 'KAP', 'MAM');
+  select count(*) into v_sayi from public.stk2_fis where tur in ('UST', 'TUK', 'IAD', 'AKT', 'KAP', 'MAM', 'YCZ');
   if v_sayi > 0 then v_liste := v_liste || format('stk2_fis A3 türünde %s fiş', v_sayi); end if;
-  select count(*) into v_sayi from public.stk2_istek where islem in ('uretim_baslat', 'is_ver', 'teslim_al', 'iade_al', 'aktar', 'malzeme_kapat', 'is_iptal', 'uretim_geri_al', 'eksikle_kapat');
+  select count(*) into v_sayi from public.stk2_istek where islem in ('uretim_baslat', 'is_ver', 'teslim_al', 'iade_al', 'aktar', 'malzeme_kapat', 'is_iptal', 'uretim_geri_al', 'eksikle_kapat', 'yolda_bayat_coz');
   if v_sayi > 0 then v_liste := v_liste || format('stk2_istek A3 işleminde %s kayıt', v_sayi); end if;
   if cardinality(v_liste) > 0 then
     raise exception 'GERİ ALMA YAPILMADI — A3 kayıtları var: %. A3 bu kayıtlarla geri alınamaz (A1 / A2 defterlerine işlendi); yerel kopyayı yeniden açın.',
@@ -92,12 +92,13 @@ declare
   f text;
 begin
   for f in select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-           where n.nspname = 'public' and (p.proname like 'stk2_a3%' or p.proname in ('stk2_uretim_baslat','stk2_is_ver','stk2_teslim_al','stk2_iade_al','stk2_aktar','stk2_malzeme_kapat','stk2_is_iptal','stk2_uretim_geri_al','stk2_uretim_geri_engel','stk2_uretim_eksikle_kapat'))
+           where n.nspname = 'public' and (p.proname like 'stk2_a3%' or p.proname in ('stk2_uretim_baslat','stk2_is_ver','stk2_teslim_al','stk2_iade_al','stk2_aktar','stk2_malzeme_kapat','stk2_is_iptal','stk2_uretim_geri_al','stk2_uretim_geri_engel','stk2_uretim_eksikle_kapat','stk2_yolda_bayat_coz'))
              and p.prorettype <> 'trigger'::regtype loop
     execute format('drop function %s', f);
   end loop;
 end $$;
 
+drop table if exists public.stk2_yolda_coz_belge;
 drop table if exists public.stk2_uretim_kapanis;
 drop table if exists public.stk2_uretim_hurda;
 drop table if exists public.stk2_uretim_islem_fis;

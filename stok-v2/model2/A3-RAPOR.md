@@ -448,3 +448,112 @@ Kalem eşlemeden sonra değişirse (bayat) ve kalemde açık yolda bağı varsa:
 (`stk2_yolda_yaz` eşlemeyi `stk2_a2_esleme_al` ile alır, bayatsa durur). **Tek çıkış YOL fişini geri almak** (sınama M1–M4: geri alma
 başarılı, ardından eşleme yenilendi, ana 12). Sınır: geri alma bütün fişi geri alır — aynı YOL fişinde başka ihtiyaçlara bağlar varsa
 onlar da çözülür; kısmi çözüm yolu yok. Sunucu değiştirilmedi; karar gerekirse (bayat eşlemede yalnız `coz` yönüne izin) ayrı iş.
+
+## 12. 7. tur — bayat kalemde bağ çözme (YCZ) ve A3-E2 "Üretime başlat" (12 Aralık; yalnız yerel)
+
+Kullanıcı yönergesi (12 Aralık): önce §11.6'daki M2114 ↔ M2113 çıkmazı kapansın ("bütün YOL fişini geri almak ilgisiz ihtiyaçların
+bağlarını da çözebiliyor"); ardından **yalnız A3-E2**. A3-E3 ve sonrasına geçilmedi. Canlı, `main`, `surum.json` ve yayın kapsam dışı.
+**A3 TAMAMLANMADI.**
+
+Kullanıcının A3-E1 değerlendirmesinden kayda geçen sınırlar:
+- REZ SINIR'da yalnız **D0'da eski istemciyle davranış eşitliği** doğrulandı; **D1 kullanım kısıtı açık** kalıyor.
+- İki koşuda aynı çıkan ✗ satırları (618/**76**, 931/**25**) başarılı akış **sayılmaz**; yalnız "iki koşuda aynı" olduğu ölçüldü.
+- Hurda telafisi (§11.1) ve hurda akıbet takibi sunucuda yok; **A3-E4 öncesi zorunlu açık** olarak kalıyor.
+
+### 12.1 Bayat alış kaleminde yolda bağını çöz — `stk2_yolda_bayat_coz` (YCZ)
+Sorun (§11.6): eşlemeden sonra kalem değişince (bayat) açık yolda bağı ne olağan yolla çözülebiliyordu (M2114) ne kalem yeniden
+eşlenebiliyordu (M2113); tek çıkış bütün YOL fişini geri almaktı — aynı fişteki başka ihtiyaçların bağları da çözülürdü.
+
+Yeni dar işlem (`M3-uretim.sql` §8; geri alma dosyası da güncellendi):
+- Yük: `{istek, alis_kalem_id, ihtiyac_id, beklenen_miktar, gerekce}`. Yetki `stok.mal_kabul` (olağan bağ çözmeyle aynı).
+- Yalnız **seçilen (kalem, ihtiyaç)** bağının **kalanının tamamını** çözer: kısmi çözme yok; beklenen miktar ekranda görülen kalan,
+  sunucudaki kalandan farklıysa **M2273** ile durur (arada kabul düşmüş olabilir). Yalnız eşlemesi gerçekten bayat kalemde (geçerli eşleme
+  var ve `kalem_iz` değişmiş); değilse **M2271** (olağan yol kullanılır). Kalan 0 ise **M2272**. Gerekçe / alanlar eksikse **M2270**.
+- Yazdığı: ayrı fiş türü **YCZ** + tek eksi yolda satırı (o bağ için) + ayrı belge tablosu `stk2_yolda_coz_belge` (fiş, kalem, ihtiyaç,
+  eşleme kimliği, eşleme izi, kalemin o anki izi, miktar, gerekçe, kullanıcı kimliği, zaman). **Kabul (ALG) yazmaz, ayırma (tahsis)
+  yazmaz, stok hareketi yazmaz, başka ihtiyacın bağına dokunmaz;** kabul edilmiş miktar ve fiziksel stok değişmez.
+- Kilitler: kalem → ihtiyaç → (ürün, yol) anahtarları; olağan kabul / YOL ile aynı sıra. İstek kimliğiyle tekil (yanıt kaybında aynı
+  istek saklı sonucu döner; farklı içerikle M2013).
+- Geri alma: genel `stk2_geri_al` (stok.silme + mal_kabul). Kalem çözmeden sonra yeniden eşlendiyse bağ eski eşlemeye geri açılmaz:
+  **M2274**. Belge ve fiş silinmez, iptal işaretlenir.
+- Denetim **U16** (`stk2_a3_denetim_v`): YCZ fişinde belge yok / belge YCZ dışı fişte / YCZ fişinde hareket, tahsis ya da usta satırı /
+  belge ile tam bir yolda satırı (aynı kalem, ihtiyaç, eşleme, miktar = −belge) eşleşmiyor.
+- Ekran (A3-E1 bileşeni, `src/159-stk2-ihtiyac.jsx`): bayat satırda olağan "Çözülecek" kutusu kapalı, yerine "Kalem eşlemeden sonra
+  değişti (bayat)" notu + gerekçe kutusu + "Bu bağın tamamını çöz (N)" düğmesi (gerekçesiz kapalı). Bağlı fişlerde "Bayat kalem bağ
+  çözme" olarak görünür ve geri alınabilir.
+
+Yeni kodlar: M2270 (eksik alan / gerekçe / miktar biçimi), M2271 (geçerli eşleme yok ya da eşleme bayat değil), M2272 (bağın kalanı 0),
+M2273 (beklenen ≠ sunucudaki kalan), M2274 (YCZ geri alınamaz: kalem sonradan yeniden eşlendi).
+
+**Açık bulgu (K5, düzeltilmedi):** kısmen kabul görmüş bayat kalem, bütün bağları YCZ ile çözülse de **yeniden eşlenemez** (M2113:
+eşleme ilk kesin kabulden sonra sabit). Kalan miktar için o kalem artık yeni yolda bağı alamaz; kabul edilmiş kısım doğru kalır. Çözüm
+(ör. kabul sonrası yalnız kalan için yeni kalem) kullanıcı kararı gerektirir.
+
+### 12.2 YCZ sınaması — `test/model2/ycz-sinama.js` (yeni, gerçek PG)
+| Grup | Ölçülen | Sonuç |
+|---|---|---|
+| C | çıkmazın önce hâli (M2114 / M2113) + retler (M2270 / M2271); retlerde hiçbir şey yazılmaz | ✓ |
+| Ç | çok ihtiyaçlı tek YOL fişi: yalnız seçilen bağ değişir; diğer bağ, ALG, tahsis, stok, kabul defterleri birebir aynı; belge + kaynak bağ | ✓ |
+| T | yanıt kaybı: aynı istek → aynı sonuç; farklı içerik → M2013; yeni istek → M2272; işlem sonlanmadan bağlantı düşerse geri alınır, aynı istek sonra başarılı | ✓ |
+| G | bütün YOL geri al → M2140 (YCZ'ye dayanıyor); yalnız silme yetkisi → 42501; mal_kabul + silme → geri alındı, bağ yeniden çözülebilir; bütün bağlar çözülünce yeniden eşleme başarılı, eski YCZ geri al → M2274, yeni YOL bağı çalışır | ✓ |
+| K | kısmi kabul: kabul sırası (yolda sırası) dinamik okunur; bayat kalemde kabul M2114; eski beklenen M2273; doğru kalan başarılı, kesin kabul / ALG tahsisi / stok değişmez; tamamı kabul edilmiş bağ M2272; K5 açık bulgu kaydı | ✓ |
+| E | eşzamanlılık (iki bağlantı): kabul ↔ YCZ (ikincisi bekler, M2271), YCZ ↔ kabul (bekler, M2114), çift YCZ (bekler, M2272), YCZ geri al ↔ YOL geri al (bekler, M2140); kilitlenme (40P01) yok | ✓ |
+| Y | görüntüleme / yalnız silme kullanıcısı 42501; mal_kabul kullanıcısı başarılı, `stk2_istek_sonuc` dar alanlar (miktar yok); belge tablosu authenticated insert ret, select açık; anon çalıştıramaz | ✓ |
+
+Toplam **45 ✓ / 0 ✗** (`cikti/ycz-sinama.txt`). A3 sunucu sınaması YCZ SQL'i ile: **180 ✓ / 0 ✗ / 0 ⚠** (kurulum / geri al gidiş-dönüş dahil).
+Sınamada düzeltilen: (1) kalemi `karsilanan` ile bayatlatmak canlı tetikleyici `fis_kalem_karsilanan_koru` yüzünden sessizce etkisizdi —
+`miktar` ile bayatlatıldı; (2) K0 kabul dağıtım sırasını varsayıyordu — `stk2_yolda_bakiye.sira`'dan okunuyor; (3) E grubunda bağlar ayrı
+YOL fişlerinde açıldı ki beklenen ihtiyaç önce sırada olsun.
+
+### 12.3 A3-E2 "Üretime başlat" (istemci 1.744.902, yalnız yerel)
+Yeni `src/159-stk2-uretim.jsx` (`Stk2UretimBaslat`): Stok (yeni model) › **Üretime başlat** sekmesi (yalnız A3 kuruluysa görünür).
+- **Üretim listesi + ön bilgi:** son 100 üretim; "Başlatılabilir" / "Başlatılamaz: <nedenler>" (açık dönemden önce açılmış, aşama,
+  proses ilerlemesi, stoğa eklenmiş, eski rezervasyon bağı, eski atama) / "Yeni modelde başlatıldı". Başlatılamaz üretimde form yok, neden
+  yazılı. Son kararı sunucu verir (M2204); ekran bayatsa ret aynen gösterilir ve liste yeniden okunur.
+- **Adımlar:** her adımın prosesi Tanımlar'daki proses **kimliğiyle** seçilir; sıra = listedeki yer.
+- **İhtiyaçlar (her adımın altında):** malzeme ürün kimliği + `stk2_varyant_v`'den varyant kimliği + miktar (ana birim). Aynı adımda aynı
+  varyant iki kez olursa düğme kapalı (sunucu da M2205).
+- **Depo bazında ayırma:** seçilen varyant için `stk2_ayirma_oneri_v` — depo, depoda, ayrılmış, serbest, varsayılan ★; her depo için ayrı
+  boş kutu (K-A3-1; hiçbir kutu kendiliğinden dolmaz). Ayırma yetkisi (`stok.ayirma`) yoksa kutular kapalı + not; ayırmasız başlatılabilir.
+- **Yolda ve eksik:** her ihtiyaçta "Ayrılacak / Yolda / Eksik" satırı. Yolda yeni ihtiyaçta 0 (bağ yok; alışa bağlama başlatmadan sonra
+  İhtiyaçlar sekmesinde) — sütun yine görünür. Eksik = ihtiyaç − ayrılacak − yolda, kırmızı, başlatmayı **engellemez**. Ayrılacak > ihtiyaç
+  ise düğme kapalı.
+- **Onay özeti:** "N adım, M ihtiyaç, K ayırma satırı (depo: satır sayısı)" + ihtiyaç ihtiyaç eksikler (farklı birimler toplanmaz); ayırma
+  yoksa "AYR fişi yazılmaz". İki adımlı onay ("Üretime başlat…" → "Onayla ve başlat").
+- **Tek işlem:** adımlar + ihtiyaçlar + ayırma tek `stk2_uretim_baslat` çağrısı (`STK2_A2_ISLEM.uretim_baslat`); belirsiz sonuç kaydı
+  gönderimden önce yazılır; doğrulama `stk2_istek_sonuc`, yeniden gönderim aynı kimlik + gövde.
+- **Sonuç:** başlatılmış üretim panelinde sayılar sunucu görünümünden (`stk2_uretim_ihtiyac_v`: ihtiyaç / ayrılan / yolda / eksik;
+  `stk2_tahsis_v`: depo depo ayrılan), başlatma işlemi + AYR fişi no (ya da "fiş yazılmadı"), bağlı fişler (`stk2_uretim_islem_fis_v`).
+- Mali alan (fiyat, tutar, maliyet, ücret) okunmaz; Tanımlar prosesinden yalnız kimlik / ad / sıra kullanılır (Tanımlar `Stk2Modulu`'ne
+  uygulamanın bellekteki kopyasından prop olarak gelir; ayrıca okunmaz).
+
+**Reçete ve kimlik — benim teknik kararım (kullanıcı belirtmedi; onaya açık):** bugünkü reçete prosesi ve rengi **ad** olarak tutar.
+Kimlik kuralı gereği reçeteden adım ya da varyant **kendiliğinden kurulmaz**. Reçete yalnız başvuru olarak görünür: proses adları sırası,
+her adımın altında Tanımlar proses adıyla aynı adlı ve üretim rengine uyan satırlar, hiçbir seçilen adıma düşmeyen satırlar ayrı listede,
+başka renge ait satır sayısı. Satırdaki `hammaddeUrunId` kimlik olduğu için "İhtiyaç olarak ekle" yalnız ürünü doldurur; varyant ve miktar
+kullanıcıdan. Miktar önerisi (reçete miktarı × üretim adedi; beden satırında yok) yalnız yazı olarak görünür. **Açık nokta:** reçeteden
+adla otomatik adım / varyant önerisi (ve beden satırlarının miktar önerisi) istenirse kullanıcı kararı.
+
+### 12.4 Sınama sonuçları (7. tur)
+| Sınama | Kurulum | Sonuç | Çıktı |
+|---|---|---|---|
+| **A3-E2 ekran** (yeni; E akış 13, B yanıt kaybı 8, Y yetki 4) | A1 + A2 + A3, D1 | **25 ✓ / 0 ✗** | `cikti/a3e2-ekran.txt` |
+| A3-E1 ekran (M grubu YCZ'ye göre yeniden yazıldı: bayat satırda olağan kutu yok, YCZ tek RPC, aynı formda yeniden eşleme, bağlı fişte YCZ + M2274) | A1 + A2 + A3, D1 | **33 ✓ / 0 ✗** | `cikti/a3e-ekran.txt` |
+| YCZ sunucu | A1 + A2 + A3, D1 | 45 ✓ / 0 ✗ | `cikti/ycz-sinama.txt` |
+| A3 sunucu | A1 + A2 + A3 | 180 ✓ / 0 ✗ / 0 ⚠ | — |
+| `yap.sh` | — | bütün denetimler TEMİZ, derleme OK | — |
+
+A3-E2 ölçülenler: iki proses (kimlikle), iki depodan açık ayırma (A 10 / B 5), eksik görünür (15 ve 4), yük tam olarak girilen satırlar,
+sunucu artışı 1 üretim / 2 adım / 2 ihtiyaç / 1 AYR / 1 işlem / 1 istek; ayırmasız başlatmada fiş yok; bayat ön bilgide M2204 ve hiçbir
+şey yazılmaz; seçilen depoda serbest yetmezse M2101 (başka depodan kendiliğinden ayrılmaz), girilen korunur; ön denetim (aşım, aynı varyant
+iki kez); yanıt kaybında tek başlatma + tek AYR, yenilemede kendiliğinden doğrulama, ulaşmayan istekte "Durumu doğrula" → "Aynı işlemi
+yeniden gönder" tek başlatma, aynı gövde saklı sonucu döner, aynı üretim yeni istekle M2204; Okur 42501, yalnız `uretim_baslat` yetkili
+kullanıcı ayırmasız başlatır, ayırmalı çağrısı 42501; mali alan / e-posta yok; denetimler temiz.
+İlk koşu: E9 — bayat ön bilgide ret sonrası liste yeniden okununca üretim "başlatılamaz" göründüğü için form yerine neden kutusu çıkıyor;
+bu doğru davranış, sınamanın beklentisi düzeltildi (ekran değişmedi).
+
+Koşulmayan (bilerek; kullanıcı: tam regresyon son akış kabulünde): `test/kosu.sh`, A1-E / A2-E ekran, A1 / A2 sunucu sınamaları.
+
+**Açık kalanlar (A3-E2 sonrası):** A3-E3..E5 yazılmadı; başlatmanın geri alınması ekranı (A3-E5 kapsamında `stk2_uretim_geri_al`) yok;
+hurda telafisi ve akıbet takibi (A3-E4 öncesi zorunlu); K5 (kısmen kabul görmüş bayat kalem yeniden eşlenemez); REZ SINIR D1 kullanım
+kısıtı; reçeteden otomatik öneri kararı. **A3-E1 ve A3-E2 kabul edilmedi** (K-A3-4: son kabul bütün akışla).

@@ -81,7 +81,7 @@ const iletiTur = async (s) => { const l = s.locator("[data-stk2-ileti]"); return
 const belirsizKayit = (s) => s.evaluate(() => { try { return JSON.parse(localStorage.getItem("stk2:belirsiz") || "null"); } catch (e) { return "OKUNAMADI"; } });
 const cagir = (s, ad, govde) => s.evaluate(async ({ ad, govde }) => {
   const o = JSON.parse(localStorage.getItem("atolye:oturum"));
-  const y = await fetch(`https://yerel.supabase.co/rest/v1/rpc/${ad}`, { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${o.erisim}`, "x-atolye-surum": "1.744.901" },
+  const y = await fetch(`https://yerel.supabase.co/rest/v1/rpc/${ad}`, { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${o.erisim}`, "x-atolye-surum": "1.744.902" },
     body: typeof govde === "string" ? govde : JSON.stringify(govde) });
   return { durum: y.status, govde: await y.text() };
 }, { ad, govde });
@@ -206,22 +206,38 @@ async function m() {
       dur === "bayat" && /M2113/.test(m1) && m1.includes(F.yolEski) && (await gomulu.count()) === 1 && gSatir === F.I2
       && (await s.locator('[data-stk2="esle-varyant"]').inputValue()) === V.S40 && (await s.locator('[data-stk2="esle-onay"]').isChecked()), `${dur} · ${m1} · ${gSatir}`);
     await gomulu.locator(`[data-stk2-ihtiyac-satir="${F.I2}"]`).click(); await bekle(s, 1200);
-    await gomulu.locator('[data-stk2-yolda="sk-eski"] [data-stk2="yol-coz-miktar"]').fill("4");
-    await gomulu.locator('[data-stk2="yol-coz-kaydet"]').click(); await bekle(s, 2200);
+    // Bayat kalem (kullanıcı, 12 Aralık): olağan "Çözülecek" kutusu YOK (M2114'e gidecek yol kapalı); yerine bağın TAMAMINI çözen ayrı
+    // işlem, gerekçe zorunlu. Bütün YOL fişini geri almak gerekmez.
+    const satir = gomulu.locator('[data-stk2-yolda="sk-eski"]');
+    const kutu = await satir.locator('[data-stk2="yol-coz-miktar"]').count();
+    const dugme = satir.locator('[data-stk2="yol-bayat-coz"]');
+    const kapaliIlk = await dugme.isDisabled();
+    ok("M2 bayat kalem satırında olağan 'Çözülecek' kutusu yok, bayatlık açıkça yazılı; 'Bu bağın tamamını çöz (4)' gerekçe girilmeden kapalı",
+      kutu === 0 && /bayat/.test(await satir.innerText()) && kapaliIlk && /tamamını çöz \(4\)/.test(await dugme.innerText()), `kutu ${kutu} · kapalı ${kapaliIlk} · ${kisa(await satir.innerText())}`);
+    await satir.locator('[data-stk2="yol-bayat-gerekce"]').fill("tedarikçi miktarı değiştirdi");
+    govdeler.length = 0;
+    const yczIstek = []; s.on("request", (r) => { if (/\/rpc\/stk2_yolda_bayat_coz/.test(r.url())) yczIstek.push(r.postData()); });
+    await dugme.click(); await bekle(s, 2500);
     const m2 = await ileti(s);
-    ok("M2 bayat eşlemede bağ ÇÖZME de reddediliyor (M2114 — eşleme bayat): ekran kodlu reddi aynen gösterir, bağ duruyor (yolda 4)",
-      /M2114/.test(m2) && (await ihSay(F.I2)) === "ay 0 yol 4 ek 36", `${m2} · ${await ihSay(F.I2)}`);
-    // Çıkış yolu: bağı kuran YOL fişini bağlı fişler panelinden geri al (M2113 iletisi de "ya da bu fişleri geri alın" diyor).
-    await gomulu.locator(`[data-stk2-bagli-fis="${F.yolEski}"] [data-stk2="bagli-geri"]`).click(); await bekle(s, 2200);
-    const m3 = await ileti(s);
-    ok("M3 bağlı fişler panelinden YOL fişi geri alındı: yolda 0; eşleme formu hâlâ açık ve seçimleri korunuyor",
-      new RegExp(`Fiş ${F.yolEski} geri alındı`).test(m3) && (await ihSay(F.I2)) === "ay 0 yol 0 ek 40" && (await s.locator('[data-stk2="esle-varyant"]').inputValue()) === V.S40,
-      `${m3} · ${await ihSay(F.I2)}`);
+    const p = yczIstek.length ? JSON.parse(yczIstek[0]).p : {};
+    const yolGecerli = await d1("select not iptal from stk2_fis where no = $1", [F.yolEski]);
+    ok("M3 tek RPC (stk2_yolda_bayat_coz): kalem + ihtiyaç kimliği, beklenen = ekrandaki 4, gerekçe; YCZ belgesi yazıldı; I2 yolda 0; YOL fişi GERİ ALINMADI (geçerli)",
+      yczIstek.length === 1 && p.alis_kalem_id === "sk-eski" && p.ihtiyac_id === F.I2 && p.beklenen_miktar === "4" && /tedarikçi/.test(p.gerekce)
+      && /belge YCZ-/.test(m2) && (await ihSay(F.I2)) === "ay 0 yol 0 ek 40" && yolGecerli === true, `${JSON.stringify(p)} · ${m2} · ${await ihSay(F.I2)} · YOL geçerli ${yolGecerli}`);
     await tikla(s, '[data-stk2="esle-kaydet"]', 2500);
     const es = await q("select trim_scale(ana_miktar)::text a, kaynak from stk2_kalem_esleme where kalem_id = 'sk-eski' and gecerli");
-    ok("M4 aynı formda 'Eşlemeyi kaydet' yeniden: eşleme yenilendi (ana 12, doğrulama); kalem artık 'eşlenmiş'",
+    ok("M4 aynı formda 'Eşlemeyi kaydet' yeniden: eşleme yenilendi (ana 12, doğrulama); kalem artık 'eşlenmiş' — çıkmaz YOL fişini geri almadan kapandı",
       /Kalem eşlendi/.test(await ileti(s)) && es.length === 1 && es[0].a === "12" && (await s.locator('[data-stk2-kalem="sk-eski"]').getAttribute("data-stk2-kalem-durum")) === "eslenmis",
       `${await ileti(s)} · ${JSON.stringify(es)}`);
+    // Yeniden eşlemeden sonra YCZ geri alınırsa bağ ESKİ eşlemeye açılırdı: sunucu M2274 ile durdurur; ekran kodlu reddi aynen gösterir.
+    await sekme(s, "ihtiyac"); await ihtiyacSec(s, F.I2);
+    const ycz = await d1("select no from stk2_fis where tur = 'YCZ' order by olusturma desc limit 1");
+    const fisSatir = s.locator(`[data-stk2-ihtiyaclar="1"] [data-stk2-bagli-fis="${ycz}"]`);
+    const tur = await fisSatir.innerText();
+    await fisSatir.locator('[data-stk2="bagli-geri"]').click(); await bekle(s, 2200);
+    const m5 = await ileti(s);
+    ok("M4b bağlı fişlerde 'Bayat kalem bağ çözme' belgesi görünür; yeniden eşlemeden sonra geri alma M2274 ile reddedildi (bağ eski eşlemeye açılmadı)",
+      /Bayat kalem bağ çözme/.test(tur) && /M2274/.test(m5) && (await ihSay(F.I2)) === "ay 0 yol 0 ek 40", `${kisa(tur)} · ${m5}`);
     ok("M5 denetim temiz; sayfa hatası yok", (await denetim()).length === 0 && x.hatalar.length === 0, `${(await denetim()).join(",")} ${x.hatalar.join(" | ")}`);
   } finally { await x.tarayici.close(); await x.k.kapat(); }
 }
