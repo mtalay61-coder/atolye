@@ -5,6 +5,22 @@ md5 6333bc2d…). Kullanıcının A1-E isteği: "önce ekran kapsamını ve kull
 birimleri/dönüşümleri, stok giriş–çıkış–transfer ve fiş ayrıntısı/geri alma. Miktar, birim, kaynak/hedef depo ve ret nedenleri
 açık görünsün. Yerel dönem açma işlevini kullanıcı ekranına koyma."
 
+**2. sürüm (12 Aralık, kullanıcı kararları sonrası — uygulandı, yalnız yerel):**
+- **SAY sonraya kaldı:** §10 karar (a). Sayım ekranı açılışla birlikte ayrı akış olarak hazırlanacak. A1-E = giriş, çıkış, transfer ve fiş takibi.
+- **Kimlik kuralları (kullanıcı):**
+  - Ürün, renk ve ölçü seçimleri kimlik taşır; kesin `varyant_id` sunucudan (`stk2_varyant_v`) alınır. Ad yalnız gösterim içindir.
+  - Eşleşme yoksa ya da belirsizse kayıt durur: aynı ad + kod "ayırt edilemiyor", kayıt öncesinde yeniden okunur, sunucu M2040 verir.
+  - Görünümler yazılamaz; okuma hakkı açıkça verilmiştir; mali alan yoktur.
+  - Ret iletisinde ad + hata kodu birlikte gösterilir.
+  - Belirsiz fişte form ve istek kimliği korunur; yenilemede doğrulanır; yeni kimlikle tekrar yoktur.
+  - "Şimdi → sonra" yalnız önizlemedir.
+- **Yerleşim sapması (gerekçeli):** §2'deki yerler yerine tek modül, Depo › "Stok (yeni model)", dört sekme: Yeni fiş / Fişler / Depo bakiyesi / Tanımlar.
+  - Tanımlar ekranına (130) ve ürün kartına (160) dokunulmadı; menü altınları değişmedi.
+  - Menü öğesi yalnız model kurulu veritabanında görünür.
+- **Uygulama ve sınama sonucu:** `claude/model2-yerel` dalında, ayrıntısı `stok-v2/model2/A1E-RAPOR.md`.
+  - `a1e-ekran.js`: 37 ✓ / 0 ✗.
+  - Kapsanan durumlar: ad değişikliği, yetkisiz erişim, kesinti / yenileme, iki cihaz.
+
 Bu belge YALNIZ kapsam ve akıştır; istemci kodu bu belge incelendikten sonra yazılır. Çalışma yerelde kalır (`claude/model2-yerel`
 dalı, yerel PG kopyaları); canlı, deneme projesi, main, `surum.json` ve yayın kapsam dışı.
 
