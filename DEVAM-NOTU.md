@@ -81,7 +81,20 @@ sorma.** Yeni bir SQL eklenirse yalnız onu ver; tablo ekleyen SQL'den sonra rls
 günlüğü yalnız Yönetici siler (tetikleyici; rls-kimlik.sql yeniden çalışsa da kalır). **Bir daha sorma.**
 
 **YAYIN KAYDI 1.744.36 (23 Kasım):** kullanıcı onayı "PR #368 üzerinden 1.744.36'nın yayınlanmasını onaylıyorum". Yayın öncesi: PR başı e94ec1cc51ee11b42809091111084ab1530c3cad (yerel = uzak dal = GitHub PR), main ea17b7b (PR'da olmayan commit 0). Yalnız surum.json değişen commit 67a2e53 (`git diff --name-status e94ec1c 67a2e53` → yalnız `M surum.json`; not = SURUM_NOTU). `atolye-erp-v1.744.36.html` SHA-256 583aec10fdc89c60e95ed3e5b8b177183173879de0b8c1fe1a6ad1908f552a20 (PR başından temiz ağaçta yeniden derlemeyle birebir; birleşmeden sonra main'de aynı). Birleştirme: PR #368 tek commit (squash, beklenen baş 67a2e53) → main **c4eab4cc06b031c0fa80ca01ed42bc1bd97155fb**; main ağacı 67a2e53 ile birebir. main'deki surum.json: {"surum": "1.744.36", "url": "atolye-erp-v1.744.36.html", "not": "Cari virmanı Ödeme & Tahsilat'ta (aynı para biriminde); kasa / banka arası aktarım Kasa & Banka'da; hesap formdaki + ile açılır"}. Depoda 1.744.34 / .35 / .36 HTML'leri (1.744.32 ve .33 yap.sh kuralıyla çıktı). GitHub Pages: "pages build and deployment" koşu **#425** (id 45257189945, c4eab4c) **completed / success**. DOĞRULANAMAYAN: bu çalışma ortamının ağı erp.newdiamond.com.tr ve mtalay61-coder.github.io'ya bağlantıyı reddetti (curl çıkış 56) → yayındaki surum.json / HTML dışarıdan OKUNMADI; dağıtımın başarısı yalnız GitHub kaydından. Cihazda yapılacak son kontrol (kullanıcı): erp.newdiamond.com.tr/surum.json → "1.744.36"; uygulama 1.744.36'ya geçer; Ödeme & Tahsilat'ta "Cari virmanı (cariden cariye)" ve Kasa satırındaki +; Kasa & Banka › hesap › "Hesaplar arası aktarım". Canlı SQL uygulanmadı (gerekmiyor). Geri dönüş: 1.744.34 kodu 1.744.37 numarasıyla (SQL geri alma yok; eski istemci CVR fişlerini okur / iptal eder — test/ekran/sonuc-ekran-geri-donus-cvr.txt). Faz 2 ve G-25 kapsam dışı, değişmedi.
-**Son iş:** A3 3. SUNUCU TURU — onaylı üretim akışının beş eksik parçası (12 Aralık, 9. tur; YALNIZ YEREL `claude/model2-yerel`
+**Son iş:** A3 4. SUNUCU TURU — A3-E'DEN ÖNCE DÖRT NOKTA (12 Aralık, 10. tur; YALNIZ YEREL `claude/model2-yerel`; A3-E kodu / canlı /
+main / yayın YOK). Kullanıcı yönergesi: tamir ve hurda açıkları varken A3 tamamlandı sayılmaz; öncelik yetki yolu ve tamirin ikinci
+mamul girişi yaratmaması. (1) Yetki: yeni `uretim.teslim_al` (Teslim Al + geri alması; `malzeme_ver` yetmez); eski aşama / ilerleme
+yazımı DAR İZİNLE — canlı `b3a_yazma_koru`'ya tek istisna (yalnız uretim + UPDATE + durum yazıcısının tek deyimlik izin satırı;
+uygulama rollerine kapalı tablo), izinle satır koruması yalnız o üretimin üç durum alanı; özgün b3a gövdesi yedeklenir, geri al aynen
+yazar (parmak izi e415abc3…); AT001 dokunulmadı; M2260 kaldırıldı. (2) Tamir: kaynak son adımda (teslimi stokta) ise M2221; ara adımda
+açık tamir ≤ T(k) − T(son); son adım teslimi tamirdeki adedi stoğa sokamaz (M2221); geri almada M2257 engeli; tamir dönüşü MAM yazmaz,
+Σ MAM ≤ üretim adedi. Stoktaki mamulün tamir yolu (bağlı çıkış / dönüş) YOK — öneri 226 §10.3. (3) Sağlam / iptal / açık / eksik
+görünümlerde ayrı; iptal eksiği kapatmaz. Hurda kaydı ve eksikle kapatma ÖNERİ (226 §10.1–10.2; Q-E4 eski listede görünüş, Q-E5 yetki
+kararı bekliyor). (4) Kaynak bağı: kod değişmedi; sonradan GİR gelse de MAM'ı tüketen ÇIK geri almayı durdurur (Z1–Z3). Sınama: a3
+159 ✓ / 0 ✗ / 0 ⚠ (yeni R, Z, H grupları, K15, U22b–d); a1 184/0/2⚠, a2 88/0/1⚠, a1e / a2e bkz. A3-RAPOR §9.6. Ayrıntı: A3-RAPOR §9;
+226 3. sürüm (§0.1, §10). A3 TAMAMLANMADI; son kabul VERİLMEDİ.
+
+**Önceki iş:** A3 3. SUNUCU TURU — onaylı üretim akışının beş eksik parçası (12 Aralık, 9. tur; YALNIZ YEREL `claude/model2-yerel`
 `e8a255e`; A3-E kodu / canlı / main / yayın YOK). Kullanıcı kararları: Q-E1 asıl durum yeni modelde, eski aşama / ilerleme aynı işlemde
 sunucuca yazılır ve geri almada döner; Q-E2 adımdaki normal iş toplamı ≤ üretim adedi, kısmi teslim kalanı serbest bırakmaz, yalnız iş
 verme iptali bırakır, tamir ayrı bağlı iş; Q-E3 Teslim Al içinde iade yalnız açık "Malzeme fiziksel olarak geri geldi" seçimi + açık
