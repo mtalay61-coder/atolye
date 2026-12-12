@@ -1,15 +1,15 @@
-A3 sınaması — şablon den210, gruplar S,A,B,F,E,G,T,U,I,Y,K
+A3 sınaması — şablon den210, gruplar S,A,B,F,E,G,T,U,R,Z,H,I,Y,K
 
 ── Ş — şema, kurulum önkoşulu, geri alma, istek defteri erişimi
-✓ A3-Ş1a A2 kurulu değilken M3 kurulmaz (hiçbir şey değişmez) — psql:/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/stok-v2/model2/M3-uretim.sql:74: ERROR
-✓ A3-Ş1b ikinci kurulum reddedilir (A3 nesnesi zaten var) — psql:/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/stok-v2/model2/M3-uretim.sql:74: ERROR
-✓ A3-Ş1c A1 + A2 işlevleri değişmişse (parmak izi) kurulmaz, şema aynı kalır — psql:/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/stok-v2/model2/M3-uretim.sql:74: ERROR
+✓ A3-Ş1a A2 kurulu değilken M3 kurulmaz (hiçbir şey değişmez) — psql:/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/stok-v2/model2/M3-uretim.sql:84: ERROR
+✓ A3-Ş1b ikinci kurulum reddedilir (A3 nesnesi zaten var) — psql:/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/stok-v2/model2/M3-uretim.sql:84: ERROR
+✓ A3-Ş1c A1 + A2 işlevleri değişmişse (parmak izi) kurulmaz, şema aynı kalır — psql:/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/stok-v2/model2/M3-uretim.sql:84: ERROR
 ✓ A3-Ş1d kurulumdan sonra A1 + A2 + A3 denetimi temiz (boş kopya)
 ✓ A3-Ş2a boş kopyada geri al: şema dökümü A3 öncesiyle (A2 kurulu) birebir aynı (sahiplik / yetki dahil) —  568795f201ac / 568795f201ac
 ✓ A3-Ş2b geri alma sonrası A1 + A2 işlev parmak izi M2 kurulumundakiyle aynı — 45454d8e00c4ac6aaea1ad75eb87d886
 ✓ A3-Ş2c istek defteri (stk2_istek) M3 kuruluyken ve geri alındıktan sonra uygulama rollerine kapalı (hak yok, ilke yok) — false|false|0 / false|false|0
 ✓ A3-Ş2d geri alınmış kopyaya yeniden kurulum yapılabilir
-✓ A3-Ş3 A3 kaydı varken geri al YAPILMAZ (kayıtları sayar, onay yolu yok), şema aynı — psql:/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/stok-v2/model2/M3-uretim-geri-al.sql:36: ERROR: GERİ ALMA YAPILMADI — A3 kayıt
+✓ A3-Ş3 A3 kaydı varken geri al YAPILMAZ (kayıtları sayar, onay yolu yok), şema aynı — psql:/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/stok-v2/model2/M3-uretim-geri-al.sql:37: ERROR: GERİ ALMA YAPILMADI — A3 kayıt
 ✓ A3-Ş4 istemci (src) A3 işlevlerini çağırmıyor — A3-E bu adımda yapılmadı
 
 ── A — Üretime başlat → İşi Ver → Teslim Al → İade → Aktar → Kapat (Yönetici; her adımda denetim)
@@ -21,12 +21,12 @@ A3 sınaması — şablon den210, gruplar S,A,B,F,E,G,T,U,I,Y,K
 ✓ A3-A5 ikinci iş (usta 2): tahsisteki 3 verilir, gerekçe gerekmez
 ✓ A3-A6 Aktar 5 (usta 1 → usta 2): AKT fişi, fiziksel toplam değişmez, usta 3 / 8
 ✓ A3-A7 ara denetim temiz (A1 + A2 + A3; kural 3, 4, 7, 8) — []
-✓ A3-A8 adım kapanışı ustada kalan varken ret (M2242), kalanlar adla sayılır, hiçbir şey yazılmaz — Malzeme hesabı kapanamaz: ustada kalan var — «Ekran Bot / Siyah / 40» ihtiyacı ihy-d3892af7deca4fb9bef7b09af2586c93 (üretim ur-1): 8; «Ekran Bot / Siyah / 40» i
+✓ A3-A8 adım kapanışı ustada kalan varken ret (M2242), kalanlar adla sayılır, hiçbir şey yazılmaz — Malzeme hesabı kapanamaz: ustada kalan var — «Ekran Bot / Siyah / 40» ihtiyacı ihy-d5256db4d4cb4b7eb1484abc3c06cdf4 (üretim ur-1): 3; «Ekran Bot / Siyah / 40» i
 ✓ A3-A9 iş 1 tamam (10/10 teslim alındı) + iş düzeyinde kapanış —  
-✓ A3-A10 kapalı hesaplı işe malzeme verilemez (M2240) — «SNM-1» (üretim ur-1) adım 1, iş atm-ad49d70bb465475f87cf4cb3b672b77d malzeme hesabı kapalı — malzeme işlemi yapılamaz (
-✓ A3-A11 adım kapanışı kalan tahsis varken ÇÖZ seçilmeden ret (M2243) — Malzeme hesabı kapanamaz: «Ekran Bot / Siyah / 40» ihtiyacı ihy-d3892af7deca4fb9bef7b09af2586c93 (üretim ur-1) ayrılmış 2. Ayrılmış için «ayırmayı çöz» seçin; y
+✓ A3-A10 kapalı hesaplı işe malzeme verilemez (M2240) — «SNM-1» (üretim ur-1) adım 1, iş atm-aebc6491bd314fd594daee8b8fb9b17e malzeme hesabı kapalı — malzeme işlemi yapılamaz (
+✓ A3-A11 adım kapanışı kalan tahsis varken ÇÖZ seçilmeden ret (M2243) — Malzeme hesabı kapanamaz: «Ekran Bot / Siyah / 40» ihtiyacı ihy-d5256db4d4cb4b7eb1484abc3c06cdf4 (üretim ur-1) ayrılmış 2. Ayrılmış için «ayırmayı çöz» seçin; y
 ✓ A3-A12 adım kapanışı: kalan fire 1 + iade 7 (serbest) + kalan tahsis 2 ÇÖZ, tek KAP fişi; adım ve işleri kapalı —  ih 40 ay 0 tv 33 fz 5 us 0 tk 23 fr 3 id 12 ek 14 · 72/0/72
-✓ A3-A13 kapalı adımın ihtiyacına artış yok (kural 7 geçişi, M2241) — «Ekran Bot / Siyah / 40» ihtiyacı ihy-d3892af7deca4fb9bef7b09af2586c93 (üretim ur-1) — üretimin / adımın malzeme hesabı 
+✓ A3-A13 kapalı adımın ihtiyacına artış yok (kural 7 geçişi, M2241) — «Ekran Bot / Siyah / 40» ihtiyacı ihy-d5256db4d4cb4b7eb1484abc3c06cdf4 (üretim ur-1) — üretimin / adımın malzeme hesabı 
 ✓ A3-A14 üretim kapanışı (adım 2'nin ihtiyacı açık, iş yok) → üretim malzeme hesabı kapalı
 ✓ A3-A15 kapalı üretimi ikinci kez kapatma M2244
 ✓ A3-A16 son denetim temiz; toplam fiziksel = Σ depo + Σ usta (kural 8): S40 = 150 + 0 giriş − 26 tüketim/fire = 124 — []
@@ -45,7 +45,7 @@ A3 sınaması — şablon den210, gruplar S,A,B,F,E,G,T,U,I,Y,K
 
 ── F — K-A3-2: ustaya teslim yetkisiyle aynı deponun serbestinden gerekçeli fazla; başka işin ayrılmışı yalnız DEV ile
 ✓ A3-F0 hazırlık: A'da 10, ur-1'e 4, ur-2'ye 6 ayrılmış, serbest 0
-✓ A3-F1 fazla (ayrılan 4, verilen 6) gerekçesiz ret (M2210); ileti ayrılan / verilen / fazlayı yazar — Satır 1: «Ekran Bot / Siyah / 40» ihtiyacı ihy-59197c4e8cf1427c852a9b2b90e77140 (üretim ur-1) için «Depo A» deposunda bu işe ayrılan 4 , verilen 6 — fazla 2 için gerekçe zorunlu (fazla aynı deponun se
+✓ A3-F1 fazla (ayrılan 4, verilen 6) gerekçesiz ret (M2210); ileti ayrılan / verilen / fazlayı yazar — Satır 1: «Ekran Bot / Siyah / 40» ihtiyacı ihy-beb8594690ed4808847133e28ecb023f (üretim ur-1) için «Depo A» deposunda bu işe ayrılan 4 , verilen 6 — fazla 2 için gerekçe zorunlu (fazla aynı deponun se
 ✓ A3-F2 serbest 0 iken gerekçeli fazla da ret (M2211): başka işin (ur-2) ayrılmışı UST içinde kullanılmaz; ileti DEV'i söyler, ur-2 tahsisi 6 kalır — Satır 1: «Depo A» deposunda «Ekran Bot / Siyah / 40» için fazla 2 verilemez: bu işe ayrılan 4, deponun serbesti 0 (başka işlere ayrılmış 6). Diğer depolar: Depo B: serbest 50 — başka depodan kendiliğinden düşülmez; başka
 ✓ A3-F3 serbest 2 olunca: ustaya teslim yetkisi (uretim.malzeme_ver) olan, ayrı onay olmadan fazla verir; reçete / ayrılan / fazla ayrı sütun — ih 10 ay 0 tv 4 fz 2 us 6 tk 0 fr 0 id 0 ek 4
 ✓ A3-F4 fazla satırı ayrı tür (ust_fazla), gerekçe ve kaynak depo kayıtlı
@@ -54,7 +54,7 @@ A3 sınaması — şablon den210, gruplar S,A,B,F,E,G,T,U,I,Y,K
 ✓ A3-F7 yetkili devirle ur-2'den 3 → ur-1; sonra bu işin tahsisinden gerekçesiz verilir —   ih 10 ay 0 tv 7 fz 2 us 9 tk 0 fr 0 id 0 ek 1
 ✓ A3-F8 başka depodan (B) fazla: yalnız SEÇİLEN deponun serbesti (B serbest 50) — kabul; satırsız işlem ret —  M2015
 ✓ A3-F9 fazla yokken gerekçe yazılmaz (M2012) — Gerekçe yalnız fazla verilen satır için yazılır; bu işlemde fazla yok
-✓ A3-F10 kural 7 usta terimi: ihtiyaç 10, ustada 10 → ek AYR ret (M2203) — «Ekran Bot / Siyah / 40» ihtiyacı ihy-59197c4e8cf1427c852a9b2b90e77140 (üretim ur-1) için karşılanan toplam (ayrılan + yolda + ustada + tüketilen + fire) 12 olu
+✓ A3-F10 kural 7 usta terimi: ihtiyaç 10, ustada 10 → ek AYR ret (M2203) — «Ekran Bot / Siyah / 40» ihtiyacı ihy-beb8594690ed4808847133e28ecb023f (üretim ur-1) için karşılanan toplam (ayrılan + yolda + ustada + tüketilen + fire) 12 olu
 ✓ A3-F11 denetim temiz (fazla satırı kural 4'e takılmaz, kural 8 tutar) — []
 
 ── E — K-A3-3: yalnız yeni üretim yeni modelde; eski yol sürüm 2'yi değiştiremez; eski üretim değişmez; A3-R
@@ -77,18 +77,18 @@ A3 sınaması — şablon den210, gruplar S,A,B,F,E,G,T,U,I,Y,K
 ✓ A3-E17 denetim temiz — []
 
 ── G — işlem birimiyle geri alma: bağ, sıra, başlatma geri = üretim iptali
-✓ A3-G1 başlatma, verilmiş iş varken geri alınamaz (M2253) — Üretim işlemi (baslat uis-e13ff43ed14d4908aa5cebd6c2d1d88d; fişler: AYR-261212000004) geri alınamaz — engelleyen belgele
-✓ A3-G2 İşi Ver, sonraki Teslim Al varken geri alınamaz (M2252 / M2250); engelleyen sayılır — Üretim işlemi (is_ver uis-b4ec3b32a0414c88b76535fcb5055b6c; fişler: UST-261212000005) geri alınamaz — engelleyen belgeler: aynı iş üzerinde sonraki işlem (tesli
+✓ A3-G1 başlatma, verilmiş iş varken geri alınamaz (M2253) — Üretim işlemi (baslat uis-8e95960b3fb148faa61a60acf41d8365; fişler: AYR-261212000004) geri alınamaz — engelleyen belgele
+✓ A3-G2 İşi Ver, sonraki Teslim Al varken geri alınamaz (M2252 / M2250); engelleyen sayılır — Üretim işlemi (is_ver uis-a163d0cf67c84f6b8f805e9ea9fad25a; fişler: UST-261212000005) geri alınamaz — engelleyen belgeler: aynı iş üzerinde sonraki işlem (tesli
 ✓ A3-G3 A3 fişi A2 / A1 geri almasıyla alınamaz (M2230) — fiş dışı durum (iş, adet) yarım kalmasın — Fiş UST-261212000005 üretim malzeme fişi: yalnız "üretim işlemini geri al" ile geri alınır (usta defteri birlikte döner)
 ✓ A3-G4 Teslim Al geri: tüketim usta bakiyesine döner, teslim adedi geri
 ✓ A3-G5 aynı işlem ikinci kez geri alınamaz (M2251)
 ✓ A3-G6 İşi Ver geri: malzeme bu işin tahsisine döner (A 20 ayrılmış), iş iptal — 100/20/80
 ✓ A3-G7 iptal işe teslim yazılamaz — M2207
-✓ A3-G8 başlatma geri: başlatma dışı ayırma (B 5) kalmışken ret (M2254), önce ÇÖZ — Üretim işlemi (baslat uis-e13ff43ed14d4908aa5cebd6c2d1d88d; fişler: AYR-261212000004) geri alınamaz — engelleyen belgeler: ihtiyaç ihy-d9346a06aa394ee6ab723ea0f
+✓ A3-G8 başlatma geri: başlatma dışı ayırma (B 5) kalmışken ret (M2254), önce ÇÖZ — Üretim işlemi (baslat uis-8e95960b3fb148faa61a60acf41d8365; fişler: AYR-261212000004) geri alınamaz — engelleyen belgeler: ihtiyaç ihy-6f1b64cf1a1c43dd85ee2d418
 ✓ A3-G9 başlatma geri = üretim iptali: AYR geri, ihtiyaçlar iptal, üretim iptal; A serbest 100
 ✓ A3-G10 iptal üretim yeniden başlatılamaz / iş verilemez — M2204 M2202
 ✓ A3-G11 kapanış geri alınınca adım açılır, iş verilebilir — KABUL M2240 KABUL KABUL
-✓ A3-G12 İşi Ver'in verdiği malzeme aktarılmışsa geri alınamaz (M2252 / M2250) — KABUL M2252 Üretim işlemi (is_ver uis-4ac920ba6a38454f91c0602cbd40458d; fişler: UST-261212000009) geri alınamaz — engelleyen belgele
+✓ A3-G12 İşi Ver'in verdiği malzeme aktarılmışsa geri alınamaz (M2252 / M2250) — KABUL M2252 Üretim işlemi (is_ver uis-81e8e1a90d90465fba086a26b7ba61a5; fişler: UST-261212000009) geri alınamaz — engelleyen belgele
 ✓ A3-G12b iade yalnız aktif depoya (pasif C → M2030) ve yalnız «geldi» işaretliyse (M2212) — M2030 M2212
 ✓ A3-G13 denetim temiz — []
 
@@ -101,30 +101,57 @@ A3 sınaması — şablon den210, gruplar S,A,B,F,E,G,T,U,I,Y,K
 ✓ A3-T6 ihtiyaç satırı: tüketim 24, fire 1, iade 5, ustada 0; denetim temiz — ih 40 ay 0 tv 30 fz 0 us 0 tk 24 fr 1 id 5 ek 15 []
 
 ── U — durum tek hesap; iş adedi ≤ üretim adedi; kısmi teslim kalanı serbest bırakmaz, yalnız iş verme iptali; tamir ayrı bağlı iş; Teslim Al içinde «fiziksel geri geldi» ile ayrı İAD; TUK + İAD + MAM tek işlem; geri alma hepsini birlikte; engel = sonuç
-✓ A3-U1 başlatma: eski liste alanları sunucuda aynı işlemde yazılır — Planlandı, iki adım (ad + kimlik) tamamlanmadı, stoğa eklenmedi — {"asama":"Planlandı","p":[{"sira":1,"proses":"Sınama kesim","personelId":null,"stk2AdimId":"adm-b4df7c583ac74704b7646b97bff4f464","tamamlandiMi":false,"tamamlanmaTarihi":null},{"sira":2,"proses":"Sınama dikim","personelId":null,"stk2AdimId":"adm-758cbab8158748098d50301870361827","tamamlandiMi":false,"tamamlanmaTarihi":null}],"s":false}
+✓ A3-U1 başlatma: eski liste alanları sunucuda aynı işlemde yazılır — Planlandı, iki adım (ad + kimlik) tamamlanmadı, stoğa eklenmedi — {"asama":"Planlandı","p":[{"sira":1,"proses":"Sınama kesim","personelId":null,"stk2AdimId":"adm-b1e0c658d8a645f691ea2315318b15f5","tamamlandiMi":false,"tamamlanmaTarihi":null},{"sira":2,"proses":"Sınama dikim","personelId":null,"stk2AdimId":"adm-b7c64827dc8e4c5291ce1701a21d86f3","tamamlandiMi":false,"tamamlanmaTarihi":null}],"s":false}
 ✓ A3-U2 normal iş toplamı üretim adedini (20) aşamaz: 15 verilmiş, 6 ret (M2217); ileti kalan 5'i ve tamir / iptal yolunu söyler — «SNM-1» (üretim ur-1) adım 1 için iş adedi üretim adedini aşar: üretim 20, verilmiş (iptal edilmemiş) 15, bu iş 6, verilebilecek kalan 5. Kısmi teslim kalan işi serbest bırakmaz; kalan yalnız iş verme
 ✓ A3-U3 kısmi teslim (5 / 15) kalan işi yeniden dağıtılabilir yapmaz: adımda verilmiş 20, verilebilir 0, yeni iş 1 ret (M2217) — M2217 {"v":"20","t":"5","k":"0","at":0,"tm":false}
 ✓ A3-U4 iş verme iptali kalanı (5) serbest bırakır: iş kapandı, iptal 5, verilebilir 5 → yeni iş 5 kabul —  {"ia":"5","durum":"kapandi"} {"v":"15","t":"5","k":"5","at":0,"tm":false} KABUL
 ✓ A3-U5 iptal edilecek kalan yoksa ret (M2219); yetkisiz iptal 42501 — M2219 42501
 ✓ A3-U6 iade yalnız «Malzeme fiziksel olarak geri geldi» açıkça seçilince: tüketim satırında iade M2212; seçim yok / hayır iken iade satırı M2212; seçili ama satır yok M2015; seçim evet/hayır dışı M2012; miktarsız iade ret — hiçbiri iz bırakmaz — M2212 M2212 M2212 M2015 M2012 M2015
-✓ A3-U7 iade seçilmeden teslim: malzeme ustada kalır (20 − 2 = 18), depo değişmez, yalnız TUK fişi — [{"no":"TUK-261212000007","tur":"TUK","fis_id":"f2-4cdfadd963f84433a3c7765baf289998"}]
+✓ A3-U7 iade seçilmeden teslim: malzeme ustada kalır (20 − 2 = 18), depo değişmez, yalnız TUK fişi — [{"no":"TUK-261212000007","tur":"TUK","fis_id":"f2-3e1c646f0a38424ea94cf5fd97255514"}]
 ✓ A3-U8 «geri geldi» + açık miktar 3: aynı işlemde TUK + ayrı İAD (bağlı, sıralı); ustada 18 − 4 − 3 = 11; depo A tam 3 artar — [{"tur":"TUK","iptal":false},{"tur":"IAD","iptal":false}] us 11
 ✓ A3-U9 son adımda mamul zorunlu (M2216); başka ürünün varyantı M2216; Σ mamul ≠ kabul adedi M2216 — tüketim + iade + mamul birlikte reddedilir, hiçbiri kalmaz; ara adımda mamul M2216; aynı varyant + depo iki satır M2012; depo yok M2036 — M2216 M2216 M2216 M2216 M2012 M2036
 ✓ A3-U10 son adım kısmi teslim 5: tek işlemde TUK + İAD + MAM (üç bağlı fiş); yalnız kabul edilen 5 mamul stoğa girer (A 3 + B 2); iade 1 depoya; ustada 30 − 5 − 1 = 24 — [{"tur":"TUK","iptal":false},{"tur":"IAD","iptal":false},{"tur":"MAM","iptal":false}]
-✓ A3-U11 kısmi son adım: aşama = son teslimin prosesi (Sınama dikim), stoğa eklenmedi, adım tamamlanmadı (5 / 20) — {"asama":"Sınama dikim","p":[{"sira":1,"proses":"Sınama kesim","personelId":null,"stk2AdimId":"adm-b4df7c583ac74704b7646b97bff4f464","tamamlandiMi":false,"tamamlanmaTarihi":null},{"sira":2,"proses":"Sınama dikim","personelId":null,"stk2AdimId":"adm-758cbab8158748098d50301870361827","tamamlandiMi":false,"tamamlanmaTarihi":null}],"s":false} {"v":"20","t":"5","k":"0","at":0,"tm":false}
+✓ A3-U11 kısmi son adım: aşama = son teslimin prosesi (Sınama dikim), stoğa eklenmedi, adım tamamlanmadı (5 / 20) — {"asama":"Sınama dikim","p":[{"sira":1,"proses":"Sınama kesim","personelId":null,"stk2AdimId":"adm-b1e0c658d8a645f691ea2315318b15f5","tamamlandiMi":false,"tamamlanmaTarihi":null},{"sira":2,"proses":"Sınama dikim","personelId":null,"stk2AdimId":"adm-b7c64827dc8e4c5291ce1701a21d86f3","tamamlandiMi":false,"tamamlanmaTarihi":null}],"s":false} {"v":"20","t":"5","k":"0","at":0,"tm":false}
 ✓ A3-U12 tamir ayrı ve bağlı iş: kaynak teslimini (5) aşamaz M2218; kaynaktan sonraki adımda M2218; kapanmış / iptal işe bağlanmaz M2218; tamir 4 kabul, normal sayıma girmez (verilen 20 aynı), açık tamir 1 — M2218 M2218 M2218 KABUL {"v":"20","t":"13","k":"0","at":0,"tm":false} → {"v":"20","t":"13","k":"0","at":1,"tm":false}
 ✓ A3-U13 normal teslim 20 / 20 olsa da açık tamir varken adım tamamlanmaz —  {"v":"20","t":"20","k":"0","at":1,"tm":false}
-✓ A3-U14 kaynak işin teslimi, bağlı tamirin altına düşecekse geri alınamaz (M2256); hiçbir şey değişmez — Üretim işlemi (teslim_al uis-a062a0cc6ed5473f9bbff02e4ec9d3c8; fişler: yok) geri alınamaz — engelleyen belgeler: bu teslime dayanan tamir işi var (uis-721a94f155844eb5bff78f1c12f1e886) — önce tamiri g
-✓ A3-U15 tamir teslim alınınca adım 1 tamamlanır (tarih yazılır); eski ilerlemede adım 1 tamam, üretim sürüyor; tamir teslimi mamul girişi yapmaz — [] {"sira":1,"proses":"Sınama kesim","personelId":null,"stk2AdimId":"adm-b4df7c583ac74704b7646b97bff4f464","tamamlandiMi":true,"tamamlanmaTarihi":"2026-12-12T12:30:21.347Z"}
-✓ A3-U15b son adımda tamir: mamul satırı ret (M2216), teslimi stoğa giriş yazmaz — KABUL M2216 KABUL
+✓ A3-U14 kaynak işin teslimi, bağlı tamirin altına düşecekse geri alınamaz (M2256); hiçbir şey değişmez — Üretim işlemi (teslim_al uis-b9cb93fbf49f4bfc805a866322f7ca31; fişler: yok) geri alınamaz — engelleyen belgeler: bu teslime dayanan tamir işi var (uis-c9447476822e4fc0b2772afdc87179ea) — önce tamiri g
+✓ A3-U15 tamir teslim alınınca adım 1 tamamlanır (tarih yazılır); eski ilerlemede adım 1 tamam, üretim sürüyor; tamir teslimi mamul girişi yapmaz — [] {"sira":1,"proses":"Sınama kesim","personelId":null,"stk2AdimId":"adm-b1e0c658d8a645f691ea2315318b15f5","tamamlandiMi":true,"tamamlanmaTarihi":"2026-12-12T13:03:51.029Z"}
+✓ A3-U15b kaynak iş son adımda (teslimi stoğa girmiş mamul): tamir hangi adıma verilirse verilsin açık ret M2221 — ileti stoktaki mamulü ve eksik bağlı çıkış yolunu söyler; hiçbir şey değişmez — M2221 M2221 Kaynak iş («SNM-1» (üretim ur-1) adım 2, iş atm-971ba2898a90477f810cb626157edbc6) son adımda: teslim alınan adet stoğa girmiş mamuldür (MAM fişi) ve stoktaki ma
 ✓ A3-U16 15 / 20'de üretim sürer (Sınama dikim, stoğa eklenmedi); son 5 ile tamamlanır: Tamamlandı, iki adım tamam, stoğa eklendi işareti, görünüm «tamamlandi»; Σ MAM = 20 — KABUL Sınama dikim KABUL Tamamlandı/true {"d":"tamamlandi","t":true}
 ✓ A3-U17 son teslimi geri al: TUK + MAM birlikte iptal, mamul depodan çıkar; durum da geri döner (aşama / ilerleme / stoğa eklendi birebir öncekiyle aynı), görünüm «suruyor» —  true 
-✓ A3-U18 mamul sonra ÇIK ile kullanılmışsa son teslim geri alınamaz (M2250): ileti ve görünüm engelleyen ÇIK fişini numarasıyla gösterir; hiçbir fiş / bakiye / durum değişmez — M2250 Üretim işlemi (teslim_al uis-16b371e1e0654650b67452b4abd052ca; fişler: TUK-261212000019, MAM-261212000020) geri alınamaz — engelleyen belgeler: bağlı fişlerle D · [{"kod":"M2250","belge":"CIK-261212000021","aciklama":"bağlı fişlerle Depo A deposuna giren vry-ekr-Siyah-40 sonra kullanıldı: geri almak için serbest 5 gerekir
-✓ A3-U19 iş verme iptalinin geri alınması adım kapasitesini aşacaksa ret (M2255) — kalan yeniden başka işe verilmiş — Üretim işlemi (is_iptal uis-1327456b31b6408f8569b8354a38b76b; fişler: yok) geri alınamaz — engelleyen belgeler: kalan yeniden açılırsa iş adedi sınırı aşılır (s
-✓ A3-U20 engel görünümü gerçek geri alma sonucuyla birebir (18 işlem; alınabilir ↔ kabul, ilk engel kodu ↔ ret kodu)
+✓ A3-U18 mamul sonra ÇIK ile kullanılmışsa son teslim geri alınamaz (M2250): ileti ve görünüm engelleyen ÇIK fişini numarasıyla gösterir; hiçbir fiş / bakiye / durum değişmez — M2250 Üretim işlemi (teslim_al uis-8c605b40f0c4485299ad1ab87004de67; fişler: TUK-261212000019, MAM-261212000020) geri alınamaz — engelleyen belgeler: bağlı fişlerle D · [{"kod":"M2250","belge":"CIK-261212000021","aciklama":"bağlı fişlerle Depo A deposuna giren vry-ekr-Siyah-40 sonra kullanıldı: geri almak için serbest 5 gerekir
+✓ A3-U19 iş verme iptalinin geri alınması adım kapasitesini aşacaksa ret (M2255) — kalan yeniden başka işe verilmiş — Üretim işlemi (is_iptal uis-8d8d4140184c4f5fa6d4be38cb812633; fişler: yok) geri alınamaz — engelleyen belgeler: kalan yeniden açılırsa iş adedi sınırı aşılır (s
+✓ A3-U20 engel görünümü gerçek geri alma sonucuyla birebir (16 işlem; alınabilir ↔ kabul, ilk engel kodu ↔ ret kodu)
 ✓ A3-U21 engel / bağlı fiş görünümleri okuyucunun haklarıyla: stok görüntüleyen okur (aynı engeller), anon okuyamaz (42501); engel işlevi security invoker + stable, istek defterine ve iç yazma yardımcılarına dokunmaz — KABUL 42501,42501,42501 false/s [{"relname":"stk2_ihtiyac_fis_v","o":"{security_invoker=true}"},{"relname":"stk2_uretim_geri_v","o":"{security_invoker=true}"},{"relname":"stk2_uretim_islem_fis_v","o":"{security_invoker=true}"}]
-✓ A3-U22 eski alanları değiştiren teslim: kaydetme / düzenleme / silme yetkisi olmayan (yalnız malzeme_ver) M2260 ile açık ret; sürüm başlığı yoksa canlı kapı AT001; yetkili + başlık kabul (aşama Sınama kesim) — M2260 AT001 KABUL «SNM-2» (üretim ur-2) üretim durumu (aşama / ilerleme) eski listelere yazılamaz: hesabın hiçbir modülde kaydetme / düzen
+✓ A3-U22 yetki ayrımı: yalnız malzeme_ver teslim alamaz (42501); yalnız teslim_al (başka hiçbir yazma yetkisi yok) teslim alır ve durum aynı sunucu işleminde yazılır (aşama Sınama kesim); sürüm başlığı yoksa canlı kapı AT001 — 42501 AT001 KABUL 
+✓ A3-U22b teslim_al genel düzenleme yetkisi VERMEZ: aynı hesap üretim satırını doğrudan değiştiremez (aşama / not, bu ve başka üretim: 42501), İşi Ver çalıştıramaz (42501), izin / yedek tablosunu okuyamaz ve izin yazamaz (42501); aynı işlemde meşru teslimden SONRA doğrudan yazma da 42501 — 42501 42501 42501 42501 42501 42501 42501 | KABUL 42501
+✓ A3-U22c dar izin yalnız izindeki üretimin aşama / ilerleme / stoğa ekleme alanlarını kapsar: başka alan, başka üretim, alan karışımı, silme M2201; yalnız durum alanı geçer; öteki tablolar izinden yararlanmaz (b3a istisnası yalnız uretim + UPDATE) — M2201 M2201 M2201 42501 KABUL 42501
+✓ A3-U22d b3a'da tek istisna: yetki denetimi ve 42501 iletisi aynen duruyor, istisna uretim + UPDATE + izin satırına bağlı; özgün gövdenin parmak izi yedekte (e415abc3…) — e415abc32780664b561bfd48a14d7f6c
 ✓ A3-U23 denetim temiz (U10 MAM tutarlılığı, U11 kapasite, U12 durum = tek hesap, U13 fiş ↔ işlem bağı dahil) — U10,U11,U12,U13 []
+
+── R — tamir yalnız stoğa girmemiş adetle; tamirdeki adet stoğa giremez; tamir dönüşü mamul girişi yazmaz; Σ MAM ≤ üretim adedi; engel M2257 = sonuç
+✓ A3-R1 kesim 10 teslim, dikim (son) 10 teslim = 10 mamul stokta: kesimden geçen her adet stokta → kesime tamir M2221 (stoğa girmemiş 0); son adım işine tamir M2221; hiçbir şey değişmez — M2221 M2221 «SNM-1» (üretim ur-1) adım 1: tamirdeki adet stoğa girmemiş adedi aşar — adımda teslim alınan 10, son adımda teslim alınıp stoğa giren 10, stoğa girmemiş 0, açı
+✓ A3-R2 kesim 16, stokta 10 → stoğa girmemiş 6: tamir 4 kabul; üstüne 3 daha (7 > 6) M2221 — KABUL M2221 «SNM-1» (üretim ur-1) adım 1: tamirdeki adet stoğa girmemiş adedi aşar — adımda teslim alınan 16, son adımda teslim alınıp stoğa giren 10, stoğa girmemiş 6, açı
+✓ A3-R3 tamirdeki adet stoğa giremez: açık tamir 4 iken son adım teslimi 3 (stoğa girmemiş 6 − 3 = 3 < 4) M2221 — mamul girişi dahil hiçbir şey kalmaz — M2221 «SNM-1» (üretim ur-1) adım 1: tamirdeki adet stoğa girmemiş adedi aşar — adımda teslim alınan 16, son adımda teslim alınıp stoğa giren 13, stoğa girmemiş 3, açı
+✓ A3-R4 sınırda son adım teslimi 2 kabul (stoğa girmemiş 4 = açık tamir 4); tamir dönüşü mamul satırıyla M2216, satırsız kabul: MAM fişi / Σ MAM değişmez, kesimin teslim alınanı değişmez (16) — dönüş ikinci üretim girişi değil — KABUL M2216 KABUL MAM 12 kesim 16
+✓ A3-R5 tamir dönüşünden sonra 4 adet daha stoğa girdi (16): tamir dönüşünün geri alınması tamiri yeniden açar, tamirde 4 > stoğa girmemiş 0 → M2257; görünüm aynı engeli ve stoğa sokan son teslimin MAM fişini gösterir; hiçbir şey değişmez — KABUL M2257 [{"kod":"M2257","belge":"MAM-261212000004","aciklama":"geri alınırsa tamirdeki adet (4) stoğa girmemiş adedi (0) aşar — stoğa giren son adım teslimi (uis-d9d2a78b28104f9fa824dbdf308d5742) önce geri al
+✓ A3-R6 kesim 16 = stokta 16: tamir 1 ret M2221; kesim +4 (20) → tamir 3 kabul (stoğa girmemiş 4); kesimin bu teslimi geri alınırsa tamirdeki 3 > stoğa girmemiş 0 → M2257 — M2221 KABUL KABUL M2257 Üretim işlemi (teslim_al uis-2809a7aa78b04e9fa18ab8946bf7891f; fişler: yok) geri alınamaz — engelleyen belgeler: geri alınırsa tamirdeki adet (3) stoğa girmemiş
+✓ A3-R7 tamirin kalanı (3) iş verme iptaliyle kapanınca yer açılır, son adım 2 adet daha stoğa alır (stoğa girmemiş 2); iptalin geri alınması tamiri yeniden açar, 3 > 2 → M2257 — KABUL KABUL M2257 Üretim işlemi (is_iptal uis-0343e053ab4447dda9191008becb5ed9; fişler: yok) geri alınamaz — engelleyen belgeler: geri alınırsa tamirdeki adet (3) stoğa girmemiş 
+✓ A3-R8 Σ MAM üretim adedini (20) aşamaz: son adımın 20'si teslim, fazlası ret; tüm adet stokta → kesime tamir M2221 — KABUL M2213 MAM 20 M2221
+✓ A3-R9 engel görünümü gerçek geri alma sonucuyla birebir (15 işlem; M2257 dahil); denetim temiz —  []
+
+── Z — kaynak bağı (kullanıcı kararı 12 Aralık): karar toplam bakiye yeterliliğiyle değil, girişi tüketen fişin bağıyla verilir
+✓ A3-Z1 MAM 5 → ÇIK 5 onu tüketir → sonra GİR 5 gelir: depoda 5 ve serbest 5 (toplam bakiye geri almaya YETERLİ) ama geri alma M2250 — engel ÇIK fişinin bağı, GİR fişi engel değil; hiçbir şey değişmez — depo 5 serbest 5 bağ [{"no":"CIK-261212000005","tur":"CIK","m":"5"}] · M2250 Üretim işlemi (teslim_al uis-8a87d863f24e441aa9e645288585f499; fişler: MAM-261212000004) geri alınamaz — engelleyen belgeler: bağlı fiş MAM-261212000004 ile gel · [{"kod":"M2250","belge":"CIK-261212000005","aciklama":"bağlı fiş MAM-261212000004 ile gelen / ayrılan malzeme sonra CIK-261212000005 fişinde kullanıldı — önce onu geri alın"}]
+✓ A3-Z2 kısmi: Depo B'de eski 3 + MAM 5; ÇIK 5 en eski girişten (3) başlar, MAM'dan 2 bağlar; sonra GİR 10 (depoda 13): MAM teslimi yine geri alınamaz (M2250, ÇIK fişi) — [{"no":"CIK-261212000010","tur":"CIK","m":"2"}] M2250 Üretim işlemi (teslim_al uis-d3e1f20aa53449efb94051383098cc83; fişler: MAM-261212000009) geri alınamaz — engelleyen belgeler: bağlı fiş MAM-261212000009 ile gel
+✓ A3-Z3 tüketen ÇIK geri alınınca bağ çözülür: görünüm «alınabilir», MAM teslimi geri alınır; Depo C'de yalnız sonradan gelen GİR 5 kalır — KABUL true KABUL depo 5
+✓ A3-Z4 denetim temiz (A1 kaynak bağı denetimleri D3–D6 dahil) — []
+
+── H — sağlam, iptal edilen, açık kalan ve eksik ayrı sayılar; iş verme iptali eksiği kapatmaz; tamamlanma yalnız sağlam ≥ üretim adedi
+✓ A3-H1 kesim iş 20, teslim 12: sağlam 12, açık 8, iptal 0, eksik 8 — ayrı sütunlar — {"v":"20","t":"12","i":"0","a":"8","e":"8","k":"0","tm":false}
+✓ A3-H2 kalan 8 iş verme iptaliyle kapanır: sağlam 12, iptal 8, açık 0, eksik 8 (iptal eksiği KAPATMAZ), verilebilir 8, adım TAMAMLANMADI — {"v":"12","t":"12","i":"8","a":"0","e":"8","k":"8","tm":false}
+✓ A3-H3 son adım 12'nin hepsi teslim: üretim sağlam 12, son adım açık 0, eksik 8 → «suruyor», eski aşama Tamamlandı DEĞİL, stoğa eklendi işareti yok — {"d":"suruyor","s":"12","a":"0","e":"8"} {"asama":"Sınama dikim","s":false}
+✓ A3-H4 eksik 8 yeni işle üretilince tamamlanır: sağlam 20, eksik 0, «tamamlandi», eski aşama Tamamlandı; kesimde iptal 8 ayrı sayı olarak kalır (sağlama karışmaz) — {"d":"tamamlandi","s":"20","a":"0","e":"0"} {"v":"20","t":"20","i":"8","a":"0","e":"0","k":"0","tm":true}
+✓ A3-H5 denetim temiz — []
 
 ── İ — aynı istek tek işlem; sonuç yalnız isteği yazana, dar alanla
 ✓ A3-İ1 aynı istek iki kez: aynı sonuç, tek AYR fişi, tek işlem
@@ -157,6 +184,7 @@ A3 sınaması — şablon den210, gruplar S,A,B,F,E,G,T,U,I,Y,K
 ✓ A3-K11 İşi Ver geri alma ↔ Teslim Al (aynı iş) → biri kabul; geri önce: teslim M2207; teslim önce: geri M2252 — AB: KABUL/M2207 bekledi=true  · BA: M2252/KABUL bekledi=true 
 ✓ A3-K12 iş adedi: aynı adıma 15 ↔ 15 (üretim 20) → biri kabul, diğeri M2217; adımda verilmiş 15 — AB: KABUL/M2217 bekledi=true verilen 15 · BA: M2217/KABUL bekledi=true verilen 15
 ✓ A3-K14 Teslim Al (kalan 5'in tamamı) ↔ iş verme iptali (aynı iş) → biri kabul, diğeri M2213 / M2219; teslim + iptal ≤ iş adedi — AB: KABUL/M2219 bekledi=true 5+0 teslim_alindi · BA: M2213/KABUL bekledi=true 0+5 kapandi
+✓ A3-K15 tamir verme (kesim kaynaklı 4) ↔ son adım teslimi (1, mamul) — stoğa girmemiş 4 → biri kabul, diğeri M2221; sonra tamirdeki ≤ stoğa girmemiş — AB: KABUL/M2221 bekledi=true kesim 10 stok 6 tamirde 4 · BA: M2221/KABUL bekledi=true kesim 10 stok 7 tamirde 0
 ✓ A3-K13 son adım Teslim Al geri alma ↔ mamulü kullanan ÇIK → biri kabul; ÇIK önce: geri M2250 (hiçbir fiş değişmez); geri önce: ÇIK ret — AB: KABUL/M2060 bekledi=true 10/0/10 · BA: M2250/KABUL bekledi=true 0/0/0
 
-SONUÇ: 137 ✓ / 0 ✗ / 0 ⚠ (28 sn)
+SONUÇ: 159 ✓ / 0 ✗ / 0 ⚠ (30 sn)

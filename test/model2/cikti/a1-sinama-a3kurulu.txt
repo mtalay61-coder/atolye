@@ -1,4 +1,4 @@
-A0 + A1 kabul sınaması · şablon den210 · M1 c14c16343dc7 · geri al 5cf66eaa9a50 · EK M2-ayirma.sql d823ce5cf62e · 2026-12-12T12:19:53.439Z
+A0 + A1 kabul sınaması · şablon den210 · M1 c14c16343dc7 · geri al 5cf66eaa9a50 · EK M2-ayirma.sql d823ce5cf62e · 2026-12-12T12:53:13.135Z
 
 ── A0 — yerel taban ve araçlar
 ✓ A0-1 taban şeması şablonla aynı — den210 052f5d1dcbb8 · taban 052f5d1dcbb8 · dokunulmaz tablo sayısı 50
@@ -30,9 +30,9 @@ A0 + A1 kabul sınaması · şablon den210 · M1 c14c16343dc7 · geri al 5cf66ea
 ✓ K-5a çıkışın geri alınması bağını çözer (silmez), bakiye geri gelir — S40|K|0|D1 ; S40|T|300|D1 ; T40|K|40|D1 ; T41|M|0|D1
 ✓ K-5b aynı fişin ikinci kez geri alınması (başka istek) reddedilir — Fiş zaten geri alınmış: CIK-261212000004
 ✓ F-2 geri alma: aynı istek + aynı içerik → kayıtlı sonuç aynen, ikinci etki yok
-✓ F-2 geri alma: aynı istek + farklı içerik → ret — Aynı istek kimliği farklı içerikle geldi (g-12646-10) — kayıt yapılmadı
+✓ F-2 geri alma: aynı istek + farklı içerik → ret — Aynı istek kimliği farklı içerikle geldi (g-3262-10) — kayıt yapılmadı
 ✓ F-2a aynı istek + aynı içerik → ilk sonuç aynen, yeni kayıt yok
-✓ F-2b aynı istek + farklı içerik → ret, kayıt yok — Aynı istek kimliği farklı içerikle geldi (i-12646-12) — kayıt yapılmadı
+✓ F-2b aynı istek + farklı içerik → ret, kayıt yok — Aynı istek kimliği farklı içerikle geldi (i-3262-12) — kayıt yapılmadı
 ✓ F-2c başarısız (geri alınmış) istek aynı kimlikle yeniden denenebilir — M2060 → KABUL
 ✓ F-4a yetmeyen depo reddedilir; diğer depo yoksa 'yok' — Satır 1: Kesimhane deposunda yeterli stok yok (var 10, gereken 50). Diğer depolarda: yok — başka depodan düşülmez
 ✓ F-4b ileti diğer depodaki miktarı gösterir, o depo değişmez — Satır 1: Kesimhane deposunda yeterli stok yok (var 10, gereken 25). Diğer depolarda: Mamul 20 — başka depodan düşülmez
@@ -121,11 +121,11 @@ A0 + A1 kabul sınaması · şablon den210 · M1 c14c16343dc7 · geri al 5cf66ea
 ✓ K-6.7a katsayı değişirken eski katsayıyı bilen fiş bekler → bayat katsayı reddi — A KABUL · B bekledi true → M2055 Satır 1: katsayı değişmiş (ekranda 10, sunucuda 11) — ekranı yenileyip yeniden deneyin 
 ✓ K-6.7b fiş önce, katsayı değişikliği bekler; fiş satırı eski katsayıyı (11) korur — A KABUL · B bekledi true → KABUL  satır katsayısı 11
 ✓ F-2d eşzamanlı aynı istek + aynı içerik: ikincisi bekler, aynı sonucu alır, tek fiş — fiş 1
-✓ F-2e eşzamanlı aynı istek + farklı içerik: ikincisi bekler, reddedilir — A KABUL · B bekledi true → M2013 Aynı istek kimliği farklı içerikle geldi (es-12646-1086) — kayıt yapılmadı 
+✓ F-2e eşzamanlı aynı istek + farklı içerik: ikincisi bekler, reddedilir — A KABUL · B bekledi true → M2013 Aynı istek kimliği farklı içerikle geldi (es-3262-1086) — kayıt yapılmadı 
 ✓ K-5c aynı fişin eşzamanlı ikinci geri alınması bekler, reddedilir; tek etki — A KABUL · B bekledi true → M2072 Fiş zaten geri alınmış: GIR-261212000024 M 0
 ✓ K-6 çiftlerden sonra denetim temiz — []
 ✓ K-6.8 ters yön TRF çifti aynı anda 100 kez: hepsi kesinleşir, kilitlenme 0 — {"KABUL":200}
-✓ K-6.9 4 bağlantı × 150 karışık işlem (iki satırlı ters TRF dahil): yalnız beklenen sonuçlar, kilitlenme 0 — {"KABUL":510,"M2060":21,"M2072":13,"M2074":56}
+✓ K-6.9 4 bağlantı × 150 karışık işlem (iki satırlı ters TRF dahil): yalnız beklenen sonuçlar, kilitlenme 0 — {"KABUL":516,"M2060":18,"M2074":44,"M2072":22}
 ✓ K-6 yükten sonra denetim temiz, eksi yok — []
 ✓ Değişmezlik: K-6'dan sonra dokunulmaz tablolar aynı
 
@@ -174,7 +174,7 @@ A0 + A1 kabul sınaması · şablon den210 · M1 c14c16343dc7 · geri al 5cf66ea
 ── ERİŞİM — dönem açma ve iç işlevler uygulama rollerine kapalı; görünüm / tablo / sıra yazılamaz
 ✓ E-1 dönem açma (stk2_donem_ac) anon / authenticated / service_role tarafından çağrılamaz
 ✓ E-2 [A2 + A3 kurulu] authenticated'ın çağırabildiği stk2 işlevleri TAM OLARAK A1'in 14 + A2'nin 12 + A3'ün 9 kullanıcı işlevi (35) — fazla [] eksik []
-✓ E-2b [A2 + A3 kurulu] iç işlevlerin hepsi kapalı: anon / authenticated / service_role / PUBLIC çağıramaz, varsayılan (PUBLIC'e açık) hak taşıyan yok — iç işlev 66 · açık 0 · varsayılan haklı 0
+✓ E-2b [A2 + A3 kurulu] iç işlevlerin hepsi kapalı: anon / authenticated / service_role / PUBLIC çağıramaz, varsayılan (PUBLIC'e açık) hak taşıyan yok — iç işlev 67 · açık 0 · varsayılan haklı 0
 ✓ E-3 anon ve service_role hiçbir stk2 işlevini çağıramaz — anon [] service_role []
 ✓ E-4 yeni tablo ve görünümlerde hiçbir uygulama rolünün yazma hakkı yok; okuma yalnız authenticated — yazma [] okuma []
 ✓ E-5 fiş numarası sırası uygulama rollerine kapalı
@@ -213,4 +213,4 @@ A0 + A1 kabul sınaması · şablon den210 · M1 c14c16343dc7 · geri al 5cf66ea
 ✓ Y3 M1-temel-geri-al.sql: mevcut tablolara INSERT / UPDATE / DELETE yok
 ✓ Y3 M1-temel-geri-al.sql: dolar işareti yalnız düz $$ çiftlerinde — 8 / 8
 
-SONUÇ 184 ✓ / 0 ✗ / 2 ⚠ · 25 sn
+SONUÇ 184 ✓ / 0 ✗ / 2 ⚠ · 32 sn

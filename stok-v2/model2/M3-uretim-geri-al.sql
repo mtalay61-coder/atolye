@@ -5,7 +5,8 @@
 --   dosya HİÇBİR ŞEY DEĞİŞTİRMEDEN durur ve kayıtları sayar. Onayla silme yolu YOKTUR: A3 kayıtları A1 / A2 defterlerine (fiş, hareket,
 --   tahsis, istek) de işlenir; bu defterler silinemez (defter koruması) ve A1 / A2 denetimleri bu satırlarla A2 hâline dönemez. Yol: yerel
 --   veritabanı kopyasını yeniden açmak.
--- Mevcut tablolara dokunmaz; yalnız M3'ün eklediği iki tetikleyiciyi (uretim, uretim_atamalari) kaldırır.
+-- Mevcut tablolara dokunmaz; yalnız M3'ün eklediği iki tetikleyiciyi (uretim, uretim_atamalari) kaldırır ve b3a_yazma_koru'yu özgün
+-- gövdesine (yedekten, parmak izi e415abc3…) döndürür.
 -- İstek defteri (stk2_istek) uygulama rollerine KAPALI kalır (A1 / A2 güvenli hâli; okuma hakkı geri verilmez).
 -- Sonunda A1 + A2 işlevlerinin parmak izi M2 kurulumundakiyle aynı olmalı (45454d8e…); değilse tüm dosya geri döner.
 
@@ -34,6 +35,24 @@ begin
       array_to_string(v_liste, '; ');
   end if;
 end $$;
+
+-- Canlı b3a_yazma_koru: özgün gövde yedekten AYNEN (satır sonları dahil) geri yazılır; parmak izi kurulum öncesiyle aynı olmalı.
+do $$
+declare
+  v_src text;
+  v_iz text;
+begin
+  select prosrc, iz into v_src, v_iz from public.stk2_a3_b3a_yedek where id = 'tekil';
+  if v_src is null then raise exception 'M3 geri alma: b3a yedeği yok — geri alma yapılmadı'; end if;
+  execute format('create or replace function public.b3a_yazma_koru() returns trigger language plpgsql security definer set search_path to %L as %s',
+    'public', '$b3a_ozgun$' || v_src || '$b3a_ozgun$');
+  if md5(pg_get_functiondef('public.b3a_yazma_koru()'::regprocedure)) is distinct from v_iz
+     or v_iz is distinct from 'e415abc32780664b561bfd48a14d7f6c' then
+    raise exception 'M3 geri alma: b3a_yazma_koru özgün hâline dönmedi — geri alma yapılmadı';
+  end if;
+end $$;
+drop table if exists public.stk2_a3_durum_izin;
+drop table if exists public.stk2_a3_b3a_yedek;
 
 drop trigger if exists a1_stk2_a3_eski_uretim_koru on public.uretim;
 drop trigger if exists a1_stk2_a3_eski_uretim_koru on public.uretim_atamalari;

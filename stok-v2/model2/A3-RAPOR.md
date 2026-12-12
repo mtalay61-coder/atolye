@@ -180,7 +180,7 @@ Bunlar yeni kapsam değil; onaylı akışın eksik sunucu parçaları. A3-E kodu
 | M2219 | İş verme iptali: açık kalan yok |
 | M2255 | İş verme iptalinin geri alınması iş adedi sınırını aşar |
 | M2256 | Teslimin geri alınması bağlı tamirin altına düşer |
-| M2260 | Eski alanları değiştiren işlem, hiçbir modülde kaydetme / düzenleme / silme yetkisi olmayan hesapla (§8.4) |
+| M2260 | ~~Eski alanları değiştiren işlem, hiçbir modülde kaydetme / düzenleme / silme yetkisi olmayan hesapla (§8.4)~~ — 4. turda KALDIRILDI (§9.1: dar izin) |
 
 ### 8.3 Sınamada bulunan ve düzeltilen iki açık
 1. **Bakiye yeterliliği engeli (U18 / U20):** mamul girişinden sonra aynı depodan genel bir ÇIK yapılınca, kaynak bağı kurulmamış
@@ -192,7 +192,7 @@ Bunlar yeni kapsam değil; onaylı akışın eksik sunucu parçaları. A3-E kodu
    açık engel yerine kısıt hatası (23514) alıyordu (yine hiçbir şey yazılmıyordu). Bakiye kilitleri engel denetiminden önceye alındı;
    iki sırada da sonuç: biri kabul, diğeri M2250 / M2060.
 
-### 8.4 Canlı korumalarla etkileşim (bulgu — gevşetilmedi)
+### 8.4 Canlı korumalarla etkileşim (bulgu — gevşetilmedi) — 4. turda çözüldü, bkz. §9.1
 Eski alanları sunucu yazınca canlıdaki iki `uretim` tetikleyicisi de devreye girer; **ikisi de atlanmadı**:
 - `stk_istemci_koru`: uygulama rolünden gelen yazımda `x-atolye-surum` başlığı ≥ `stk_ayar.min_istemci_surum` ister, yoksa **AT001**.
   A3-E istemcisi bu başlığı zaten gönderen yazma katmanını kullanmalı (U22: başlıksız AT001, başlıklı kabul).
@@ -201,7 +201,7 @@ Eski alanları sunucu yazınca canlıdaki iki `uretim` tetikleyicisi de devreye 
   düşmeden). Bu, yalnız "ustaya teslim" yetkisi olan kullanıcıların Teslim Al yapamaması demek — **kullanıcı kararı gerektirebilir**
   (yetki tanımı ya da b3a kuralı; ikisi de bu turda değiştirilmedi).
 
-### 8.5 Açık noktalar (karar değil, kayıt)
+### 8.5 Açık noktalar (karar değil, kayıt) — hurda / tamir / kaynak bağı 4. turda ele alındı, bkz. §9
 - **Hurda / eksik adet:** model birim kaybını bilmiyor; tamamlanma tam `uretim.adet` ister. Eksik çıkan adet için kalan iş verme
   iptaliyle kapatılsa da adım "tamam" olmaz (iptal tamamlanmaya sayılmaz). Hurda kuralı ayrıca kararlaştırılmalı.
 - **Tamirde fiziksel mamul çıkışı:** son adımda tamire giden mamulün stoktan çıkışı / dönüşü A3'te yazılmaz (tamir teslimi MAM yazmaz,
@@ -226,3 +226,71 @@ hepsi kapalı. Sınamalar sırayla koşuldu; ekran sınamaları tek tarayıcıyl
 
 **Bu turla A3 son kabulü verilmez**; son kabul A3-E ile bütün akış (REZ SINIR eski istemci önce / sonra ölçümü ve kısmi teslim ölçümü
 dahil) çalışınca.
+
+---
+
+## 9. 4. tur — A3-E'den önce dört nokta (12 Aralık; kullanıcı yönergesi)
+
+Yönerge özeti: tamir ve hurda açıkları varken A3 tamamlandı sayılmaz; stoktaki mamul tamire veriliyorsa fiziksel hareketi izlenmeli.
+Öncelik: yeni ekranlardan önce yetki yolu ve tamirin ikinci mamul girişi yaratmaması. Sonuçlar 226 §0.1'e işlendi (öneriler 226 §10).
+**A3 TAMAMLANMADI**: hurda kaydı, eksikle kapatma ve stoktaki mamulün tamir yolu öneri hâlinde; A3-E yazılmadı; REZ SINIR açık.
+
+### 9.1 Yetki ayrımı + dar durum izni (S-A3-6)
+- Yeni anahtar **`uretim.teslim_al`**: `stk2_teslim_al` ve teslim işleminin geri alınması bunu ister; `uretim.malzeme_ver` yetmez.
+  `stk2_istek_sonuc` yetki listesine eklendi (kullanıcı işlevi sayısı değişmedi: 9).
+- **Dar izin:** canlı `b3a_yazma_koru`'ya (deyim düzeyi, 15 tablo) TEK istisna: `tg_table_name = 'uretim' and tg_op = 'UPDATE'` ve bu
+  sunucu sürecinin + işlemin `stk2_a3_durum_izin` satırı. Satırı yalnız `stk2_a3_durum_yaz` tek UPDATE deyiminin önünde açar, hemen
+  sonra siler; tabloya hiçbir uygulama rolünün hakkı yok (okuma dahil). İzin varken `stk2_a3_eski_uretim_koru` daha dar: yalnız izindeki
+  üretim satırı, yalnız UPDATE, yalnız `asama` / `proses_ilerleme` / `stoga_eklendi_mi` (başka alan ya da satır M2201). b3a'nın öteki
+  bütün yolları (14 tablo, INSERT / DELETE, izinsiz UPDATE) ve 42501 iletisi aynen; `stk_istemci_koru` (AT001) dokunulmadı.
+- Önkoşul: b3a gövdesinin parmak izi `e415abc32780664b561bfd48a14d7f6c` (den210 = canlıya hizalı taban); değilse kurulum yapılmaz.
+  Özgün gövde (CRLF satır sonlarıyla) `stk2_a3_b3a_yedek`'e alınır; geri al dosyası onu aynen geri yazar, parmak izini ölçer ve iki özel
+  tabloyu kaldırır. Ş2a: geri alma sonrası şema dökümü (b3a gövdesi dahil) A3 öncesiyle birebir.
+- **Bu, canlıdaki bir işlevin değişmesidir** (dar da olsa): A3 canlıya taşınacaksa ayrıca onay ister; bu turda yalnız yerel.
+- Sınama: U22, U22b, U22c, U22d (hepsi ✓; ayrıntı 226 §0.1).
+
+### 9.2 Tamir ↔ stoktaki mamul (S-A3-7)
+- `stk2_a3_tamir_denetle(uretim)`: kaynağı son adımda olan açık tamir **M2221**; ara adım k için AÇIK(k) ≤ T(k) − T(son)
+  (T = normal işlerin teslim alınan toplamı; T(son) = MAM ile stoğa giren). İşi Ver (tamir), Teslim Al (her teslimde) ve geri alma (son
+  güvence) sonunda çağrılır; İşi Ver ayrıca son adım kaynağını baştan açık iletiyle reddeder.
+- Engel **M2257** (`stk2_uretim_geri_engel`, sıra 7): normal teslimin geri alınması T(k)'yı düşürür; tamir teslimi / tamir iş iptalinin
+  geri alınması tamiri yeniden açar — sonuç AÇIK(k) > T(k) − T(son) olacaksa engel; belge = stoğa sokan son adım teslimleri (MAM fiş no),
+  yoksa açık tamir işleri. Görünüm ile gerçek sonuç aynı (R9, U20).
+- Tamir dönüşü MAM yazmaz (M2216), normal teslime girmez: Σ MAM ≤ son adımın normal iş toplamı ≤ üretim adedi (R8: Σ MAM = 20 tavan).
+- Stoktaki mamulün tamir yolu (bağlı çıkış / dönüş belgesi) **yok** — öneri 226 §10.3; o zamana kadar M2221.
+- Sınama: R1–R9, U15b, K15 (tamir ↔ son adım teslimi, iki sırada biri kabul, diğeri M2221; tamirdeki ≤ stoğa girmemiş).
+
+### 9.3 Sağlam / iptal / açık / eksik ayrı (S-A3-8)
+- `stk2_uretim_adim_v` + `iptal_edilen`, `acik_kalan`, `eksik` (`teslim_alinan` = sağlam); `stk2_uretim_v` + `saglam`, `son_adim_acik`,
+  `eksik`. Mali alan / kişi adı yok (Y7).
+- Davranış değişmedi, ölçüldü: iş verme iptali eksiği kapatmaz; tamamlanma yalnız sağlam ≥ üretim adedi; eski aşama "Tamamlandı" olmaz.
+- **Hurda kaydı yok**; kayıt ve eksikle kapatma kuralı öneri (226 §10.1–10.2), uygulanmadı; iki karar sorusu (Q-E4 eski listede görünüş,
+  Q-E5 yetki).
+- Sınama: H1–H5.
+
+### 9.4 Kaynak bağı (S-A3-9)
+- Kod değişmedi. A1'in kaynak bağı (ÇIK / TRF / UST… azaltan satır en eski açık girişe bağlanır) MAM girişini tüketen fişi kaydeder;
+  geri alma engeli (M2250, sıra 8) bağdan okunur. §8.3'teki bakiye yeterliliği bunun YERİNE değil, ek denetimdir.
+- Sınama Z1–Z4: depoda sonradan gelen GİR ile toplam bakiye yeterli olsa da MAM geri alınamaz (belge = ÇIK, GİR engel değil); kısmi
+  FIFO'da da; ÇIK geri alınınca bağ çözülür ve MAM geri alınır.
+
+### 9.5 Yeni / değişen kodlar
+| Kod | Anlam |
+|---|---|
+| M2221 | Stoğa girmiş mamul tamire verilemez / tamirdeki adet stoğa giremez (bağlı çıkış / dönüş yolu yok) |
+| M2257 | Geri alınırsa tamirdeki adet stoğa girmemiş adedi aşar |
+| M2201 | (genişledi) dar durum izniyle başka alan / satır değiştirilemez |
+| M2260 | kaldırıldı |
+
+### 9.6 Sınama sonuçları (4. tur)
+| Sınama | Kurulum | Sonuç | Çıktı |
+|---|---|---|---|
+| A3 sunucu (Ş, A, B, F, E, G, T, U, R, Z, H, İ, Y, K) | A1 + A2 + A3 | **159 ✓ / 0 ✗ / 0 ⚠** | `cikti/a3-sinama.txt` |
+| A1 sunucu | A1 + A2 + A3 | 184 ✓ / 0 ✗ / 2 ⚠ (S-3, REZ SINIR) | `cikti/a1-sinama-a3kurulu.txt` |
+| A2 sunucu (Ş hariç) | A1 + A2 + A3 | 88 ✓ / 0 ✗ / 1 ⚠ (A2-R5 güvence sınırı) | `cikti/a2-sinama-a3kurulu.txt` |
+| A1-E ekran (Chromium) | A1 + A2 + A3 | 53 ✓ / 0 ✗ | `cikti/a1e-a3kurulu.txt` |
+| A2-E ekran (Chromium) | A1 + A2 + A3 | 41 ✓ / 0 ✗ | `cikti/a2e-a3kurulu.txt` |
+
+Mevcut sınamalarda yapılan uyarlamalar: KUL.urt'e `teslim_al` eklendi; yeni KUL.tes (yalnız `teslim_al`); U22 M2260 yerine yetki ayrımı;
+U15b son adım tamiri artık M2221 (önceki tur: kabul, mamulsüz).
+
