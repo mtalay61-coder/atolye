@@ -56,6 +56,7 @@ Kurulum önkoşulu: A1 kurulu ve A1 işlevlerinin parmak izi beklenen değer; A2
 | 3 | İ1: kalem ile ilgili 19 ret iletisi yalnız kalem kimliğini (`k1`) gösteriyordu (kimlik kuralı: ad + kod) | `stk2_a2_kalem_ad`: «sipariş no / ürün adı» (kalem kimliği); cari / kişi adı yok |
 | 4 | İ1: dara tanımsız iletisi yalnız birimi adlandırıyordu (dara ürün + birim başına) | ileti ürün adını da taşıyor |
 | 5 | Sipariş dışı kalem iletisi sipariş kimliği gösteriyordu | sipariş no |
+| 6 | **Ek tur (yetki):** tartım ayarı / dara yazma yalnız `stok.duzenleme` istiyordu. Net ağırlık, sapma sınırı ve dara tartım kapısının girdisi: sapma onayı yetkisi olmayan biri sınırı genişletip (ör. %90) sınırı aşan tartımı onaysız kesinleştirebilirdi. ÖNCE ölçümü (93cc145 SQL'i): yalnız düzenleme yetkili kullanıcı → KABUL / KABUL (`a2-ek-T-once-93cc145.txt`) | iki işlev `duzenleme` + `tartim_sapma_onay` ister (kesişim); SONRA → 42501 / 42501, kart değişmez (T10a) |
 
 Yazım sırasında (sınamalardan önce, tasarım gözden geçirmesiyle) yapılanlar: ALG'nin tek güncellemede kesin + ALG bağı yazması
 (tablo denetimi kesin ⇔ ALG), kabul satırının tek eklemede yazılması (kopya alanlar sonradan değişmez), `kalem_esle`'de bekleyen
@@ -66,7 +67,7 @@ kabul satırı varken eşleme değişikliği reddi (M2113), görünümlerde iç 
 Taban: `den210` (canlıya hizalı 485 şeması, canlı veri YOK) + M1 + M2. Her grup kendi taze kopyasında; eşzamanlılıkta her sıra
 ayrı kopyada. Çıktılar `test/model2/cikti/`.
 
-**Son koşu `a2-sinama.txt`: 89 ✓ / 0 ✗ / 1 ⚠.**
+**Son tam koşu `a2-sinama.txt` (ilk tur): 89 ✓ / 0 ✗ / 1 ⚠.** Ek turda yalnız SQL değişikliğinin dokunduğu gruplar (Ş, T, R) yeniden koşuldu: **40 ✓ / 0 ✗ / 1 ⚠** (`a2-ek-sinama-STR.txt`; yeni ölçümler A2-T10a–d, T7 yeniden geçti). Diğer gruplar tartım tanımını yalnız JWT'siz (tablo sahibi) bağlantıyla yazar; yetki değişikliği onları etkilemez.
 
 | Grup | Ölçütler | Sonuç | İlk koşu |
 |---|---|---|---|
@@ -106,22 +107,36 @@ yeniden → yine ret (yazılmamıştı); kazanan aynı istekle → aynı sonuç,
 
 | Koşu | Sonuç | Çıktı |
 |---|---|---|
-| A1 sınaması (`a1-sinama.js`), A2'siz | 180 ✓ / 0 ✗ / 2 ⚠ — A1 kapanışıyla aynı | `a2-reg-a1-yalin.txt` |
-| A1 sınaması, A2 kurulu (`M2_EK=M2-ayirma.sql`) | 177 ✓ / 3 ✗ / 2 ⚠ — 3 ✗ YAPISAL, aşağıda | `a2-reg-a1-a2li.txt` |
+| A1 sınaması (`a1-sinama.js`), yalnız A1 kurulu | **181 ✓ / 0 ✗ / 2 ⚠** (ek tur; ilk A2 turunda 180 — E-2b eklendi) | `a2-reg-a1-yalin.txt` |
+| A1 sınaması, A2 kurulu (`M2_EK=M2-ayirma.sql`) | **183 ✓ / 0 ✗ / 2 ⚠** (ek tur; ilk A2 turunda 177 ✓ / 3 ✗, aşağıda) | `a2-reg-a1-a2li.txt` |
+| A1 sınaması, bilerek BOZULMUŞ A2 kurulumu (A0, ERİŞİM) | 13 ✓ / 3 ✗ — beklenen: yeni ölçümler bozulmayı yakalıyor | `a2-reg-a1-bozuk-kurulum.txt` |
+| A2 sınaması, ek tur yalnız ilgili gruplar (Ş, T, R) | **40 ✓ / 0 ✗ / 1 ⚠** | `a2-ek-sinama-STR.txt` |
 | A1-E ekran sınaması E1–E5 (gerçek PG + Chromium), A2 kurulu | 53 ✓ / 0 ✗ | `a2-reg-a1e.txt` |
 | Zincir: den210 → M1 → M2 → M2 geri al (onay) → M1 geri al (onay) | hata yok; şema dökümü den210 ile aynı (fark yalnız `pg_dump`'ın rastgele `\restrict` belirteci) | — |
 | `./yap.sh` (istemci değişmedi) | tüm denetimler temiz, derleme OK | — |
 | `./test/kosu.sh` (KOSU_IS=6) | 285 senaryo AYNI, 0 FARKLI, birim testleri temiz — istemci A2 ile değişmedi | — |
 
-A2 kuruluyken A1 sınamasındaki 3 ✗ — A1'in "yalnız A1 kurulu" varsayımlı sayım ölçümleri; A2'nin bilerek eklediği nesneleri sayıyorlar:
-- **Ö-7b** (mevcut tablolardaki tetikleyici listesi): A2'nin iki tetikleyicisi fazladan — `siparis_kalemleri.ab_stk2_kalem_esleme_koru`
-  (eşlenmiş kalemin izini korur, M2119) ve `uretim.a0_stk2_uretim_rez_koru` (A2-R, M2130). İkisi de 223'te tanımlı.
-- **E-2** (`authenticated`'ın çağırabildiği işlevler): A2'nin 10 kullanıcı işlevi fazladan (`stk2_tahsis_yaz`, `_tahsis_transfer`,
-  `_yolda_yaz`, `_kalem_esle`, `_kabul_yaz`, `_kabul_tartim`, `_kabul_sayim`, `_kabul_onay`, `_tartim_ayar_yaz`, `_ambalaj_dara_yaz`).
-  İç işlevlerin kapalılığı A2 sınamasında ayrıca ölçüldü (Ş4).
-- **Y2d** (M1 geri al): A2 kuruluyken M1 geri al TEK işlemde düşer — `stk_bakiye`'ye bağlı A2 görünümü olduğu için `drop table`
-  reddedilir ve HİÇBİR şey silinmez. Bu bilinçli sıra kuralıdır: **önce A2 geri al, sonra A1 geri al** (zincir satırında ölçüldü).
-  Ters sırada yarım kaldırma oluşmaz.
+### A1 regresyonu iki kurulum durumuna ayrıldı (ek tur)
+İlk A2 turunda A1 sınaması A2 kuruluyken 3 ✗ veriyordu; üçü de A1'in "yalnız A1 kurulu" varsayımlı yapısal ölçümleriydi. Açıklanmış
+ama kırmızı bırakılmadı: `a1-sinama.js` artık kurulum durumunu bilir (`M2_EK` verildiyse A2 kurulu) ve her durumda KENDİ beklenen
+değerini ölçer. A2 beklentileri sınamada açık listedir (sayı değil, ad):
+- **Ö-7b — mevcut tablolardaki tetikleyiciler:** kimlik `tablo.ad:etkinlik:işlev`. Yalnız A1: beş `aa_stk2_eski_yol_koru`
+  (`stk2_eski_yol_koru`). A2 kurulu: bunlara ek olarak tam `siparis_kalemleri.ab_stk2_kalem_esleme_koru` (`stk2_a2_kalem_sil_koru`)
+  ve `uretim.a0_stk2_uretim_rez_koru` (`stk2_a2_uretim_rez_koru`). Hepsi etkin (`O`); mevcut tetikleyici silinmemiş.
+- **Ö-7d (yeni, A2 kurulu):** A1'in kendi tablolarında (13 tablo) A1'in 9 tetikleyicisi aynen yerinde; A2 tam olarak iki tane ekler:
+  `stk_bakiye.stk2_a2_serbest_koru`, `stk_depo.stk2_a2_depo_koru`. Karşılaştırma için A2'siz bir A1 kopyası ayrıca kurulur.
+- **E-2 — yetki tam listesi:** `authenticated`'ın çağırabildiği `stk2%` işlevleri TAM OLARAK A1'in 14 (+ A2'de 10) kullanıcı işlevi;
+  ileti fazla ve eksik adları ayrı gösterir.
+- **E-2b (yeni) — iç işlevler kapalı:** kullanıcı listesinde olmayan her `stk2%` işlevi (yalnız A1: 14, A2 kurulu: 45) anon /
+  authenticated / service_role / PUBLIC tarafından çağrılamaz; varsayılan (PUBLIC'e açık) hak taşıyan işlev yok. Sayı ölçülür ki
+  "kapalı" sonucu boş kümeden çıkmasın.
+- **Y2d — A1 geri alma:** yalnız A1: açık onayla çalışır (değişmedi). A2 kurulu: açık onayla bile **reddedilmesi BAŞARILI koruma
+  ölçütüdür** — ret iletisi bağımlılığı söyler (`cannot drop table stk_bakiye because other objects depend on it`), ve şema özeti,
+  A1 / A2 satır sayıları ve dokunulmaz tablolar aynı kalır. **Y2d'** doğru sırayı ayrıca korur: önce A2 geri al, sonra A1 geri al
+  (ikisi onaylı) → ikisi de çalışır, şema A1 öncesiyle aynı.
+
+Ayırt ediciliği ölçüldü: A2 dosyasının sonuna bilerek `uretim` tetikleyicisini devre dışı bırakan ve bir iç işlevi (`stk2_a2_kalem_ad`)
+`authenticated`'a açan iki satır eklenmiş kurulumla Ö-7b, E-2 ve E-2b ✗ verdi (`a2-reg-a1-bozuk-kurulum.txt`).
 
 A2 sınaması ayrıca A, Y, T, G, V gruplarının sonunda ve her K koşusunda A1 (`stk2_denetim_v`) + A2 (`stk2_a2_denetim_v`)
 denetim görünümlerinin temiz olduğunu ölçüyor (Ş, R, İ gruplarında bu ölçüm yok).
@@ -137,8 +152,17 @@ denetim görünümlerinin temiz olduğunu ölçüyor (Ş, R, İ gruplarında bu 
    ALG'leri sondan başa geri al → açık yolda bağlarını çöz → yeni eşleme. Otomatik zincirleme geri alma YOK (bilerek: her adım ayrı onaylı işlem).
 4. **Bayatlık kapsamı:** kalem izi ürün, miktar, karşılanan, birim, `ek.stk2`, `ek.renkId`, `ek.olcuId`. Fiyat gibi stoğu
    ilgilendirmeyen alanlar izde yok — değişmeleri eşlemeyi bayatlatmaz. Kalem adı / renk adı hiç okunmaz.
-5. **Tanım tabloları** (`stk2_tartim_ayar`, `stk2_ambalaj_dara`): defter tetikleyicisi yok; postgres sahibi doğrudan yazabilir,
-   `authenticated`'a tablo hakkı yok (R5 ⚠). Geçmiş kabulü etkilemez: değerler satıra ve tartıma kopyalanır (T7).
+5. **Tartım tanım tabloları** (`stk2_tartim_ayar`, `stk2_ambalaj_dara`) — ek turda netleştirildi; "defter tetikleyicisi yok" üç ayrı şeydi:
+   - **Uygulamadan yetkisiz doğrudan yazma: YOK.** anon, authenticated (Yönetici dahil) ve service_role için INSERT / UPDATE / DELETE
+     18 denemenin hepsi 42501 (T10c): tablo hakkı verilmemiş, RLS'de yazma politikası yok.
+   - **İşlev üzerinden yetki açığı: VARDI, KAPATILDI** (düzeltme 6). Yazma artık düzenleme + sapma onayı ister (T10a–b).
+   - **Doğrudan yazabilen tek taraf tablo sahibi** (veritabanı yöneticisi / SQL düzenleyicisi). Uygulamadan bu role ulaşılamaz.
+     Bu rol tetikleyiciyi de kapatabileceği için defter tetikleyicisi eklemek ona karşı koruma sağlamaz. R5 ⚠ bu durumu kayıtta tutar.
+   - **Kişi / zaman kaydı: EKSİK, açık sınır.** Satırda yalnız son değişiklik zamanı (`guncelleme`) var. Değiştiren kişi (`auth.uid`)
+     ve önceki değer saklanmıyor (T10d). Sınırın kim tarafından, ne zaman, neden gevşetildiği sonradan izlenemez. Eklenmedi: bir
+     değişiklik geçmişi tablosu (kimlik + zaman + eski / yeni değer, defter korumalı) ayrı bir karar konusu.
+   - **Geçmiş kabul korunur:** kart değerleri her kabul satırına ve tartıma KOPYA yazılır. Kart sonradan değişse de eski satırlar aynı
+     kalır (T7, ek turda yeniden geçti).
 6. **Mamul satış ayırma (S-A2-2):** altyapı ortak (sahip türü `satis_kalem`, A8'de üretimle aynı serbesti paylaştığı ölçüldü);
    satış ihtiyacını açan kullanıcı işlevi ve ekranı A5'te.
 7. **Ekran yok:** A2 işlevlerini çağıran istemci yok; A1-E ekranı A2 nesnelerini kullanmıyor. A2-E ayrı onayla.

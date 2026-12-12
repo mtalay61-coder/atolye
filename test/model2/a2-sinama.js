@@ -9,7 +9,8 @@ const { psql, psqlDene, dbAc, dbSil, semaOzet, tablolar, degismezlik, farklar, b
 
 const KOK = path.join(__dirname, "../..");
 const M1 = path.join(KOK, "stok-v2/model2/M1-temel.sql");
-const M2 = path.join(KOK, "stok-v2/model2/M2-ayirma.sql");
+// A2_SQL: başka bir M2 dosyasıyla koşmak için (ör. düzeltme ÖNCESİ sürümle "önce" ölçümü). Verilmezse depodaki dosya.
+const M2 = process.env.A2_SQL || path.join(KOK, "stok-v2/model2/M2-ayirma.sql");
 const M2G = path.join(KOK, "stok-v2/model2/M2-ayirma-geri-al.sql");
 const G1 = path.join(KOK, "stok-v2/model2/G1-onkosul.sql");
 const SABLON = process.env.M2_SABLON || "den210";
@@ -38,6 +39,8 @@ const KUL = {
   yon: "m2yonetici@atolye.local",
   per: "m2personel@atolye.local", // stok: ayirma, mal_kabul (devir / sapma onayı / silme YOK)
   ony: "m2onayci@atolye.local", // stok: ayirma, devir, mal_kabul, tartim_sapma_onay, silme
+  duz: "m2duzenleyici@atolye.local", // stok: duzenleme (sapma onayı YOK) — tartım tanımı yetki sınaması (T10)
+  trt: "m2tartimci@atolye.local", // stok: duzenleme + tartim_sapma_onay — tartım tanımını yazabilen
 };
 
 let istekNo = 0;
@@ -74,12 +77,23 @@ async function oturumla(c, eposta, fn, yuk, { kesinlestir = true } = {}) {
   await c.query(r.ok && kesinlestir ? "commit" : "rollback");
   return r;
 }
+// Düz SQL'i bir uygulama rolüyle (JWT benzetimi) çalıştırır; işlem her durumda geri alınır (yalnız ret / kabul ölçülür) ya da istenirse kesinleşir.
+async function rolle(c, rol, eposta, sql, p = [], { kesinlestir = false } = {}) {
+  await c.query("begin");
+  await c.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ role: rol, ...(eposta ? { email: eposta } : {}), sub: "00000000-0000-0000-0000-0000000000a2" })]);
+  await c.query(`set local role ${rol}`);
+  const r = await deneTx(c, sql, p);
+  await c.query(r.ok && kesinlestir ? "commit" : "rollback");
+  return r;
+}
 async function kullanicilar(c) {
   const k = [
     { id: "m2-y", kullaniciAdi: "m2yonetici", eposta: KUL.yon, rol: "Yönetici" },
     { id: "m2-p", kullaniciAdi: "m2personel", eposta: KUL.per, rol: "Personel", yetkiler: { stok: { ayirma: true, mal_kabul: true, kaydetme: true } } },
     { id: "m2-o", kullaniciAdi: "m2onayci", eposta: KUL.ony, rol: "Personel",
       yetkiler: { stok: { ayirma: true, devir: true, mal_kabul: true, tartim_sapma_onay: true, silme: true, kaydetme: true } } },
+    { id: "m2-d", kullaniciAdi: "m2duzenleyici", eposta: KUL.duz, rol: "Personel", yetkiler: { stok: { duzenleme: true, kaydetme: true } } },
+    { id: "m2-t", kullaniciAdi: "m2tartimci", eposta: KUL.trt, rol: "Personel", yetkiler: { stok: { duzenleme: true, tartim_sapma_onay: true, kaydetme: true } } },
   ];
   await c.query(`update tanimlar set veri = jsonb_set(jsonb_set(coalesce(veri, '{}'::jsonb), '{kullanicilar}', $1::jsonb), '{girisAktifMi}', 'true') where id = 'tekil'`, [JSON.stringify(k)]);
 }
@@ -606,6 +620,37 @@ async function grupT() {
     const h11 = await cagir(c, "stk2_kabul_yaz", KBL(null, D.A, [TRT(V.S40, 10, 50300, { girilen_miktar: 250 })]));
     ok("A2-T9 kabul 246,5 çift hassasiyete oturmaz → ret (M2054, sessiz yuvarlama yok); net ağırlık ya da dara tanımsızsa tartım ret (M2121)",
       kodu(h9) === "M2054" && kodu(h10) === "M2121" && kodu(h11) === "M2121", [h9, h10, h11].map(kodu).join(","));
+    // T10 — tartım tanımlarının yetkisi (A2 ek düzeltme). Kart değerleri tartım kapısının girdisi: sınırı genişletmek = onaysız kesinleştirmek.
+    const kart = async () => JSON.stringify((await c.query(`select coalesce(varyant_id, '-') v, trim_scale(net_agirlik_g)::text n, trim_scale(sapma_yuzde)::text s, guncelleme::text g
+      from stk2_tartim_ayar union all select birim_id, trim_scale(dara_g)::text, '', guncelleme::text from stk2_ambalaj_dara order by 1`)).rows);
+    const kart0 = await kart();
+    const AYAR = ["select stk2_tartim_ayar_yaz($1, null, 200, 90)", [UE]], DARA = ["select stk2_ambalaj_dara_yaz($1, $2, 0)", [UE, B.kl]];
+    const y = {};
+    for (const [ad, e] of [["per", KUL.per], ["ony", KUL.ony], ["duz", KUL.duz]]) {
+      y[ad] = [await rolle(c, "authenticated", e, ...AYAR), await rolle(c, "authenticated", e, ...DARA)].map(kodu).join("/");
+    }
+    const kart1 = await kart();
+    ok("A2-T10a tartım ayarı / dara yazma: yalnız düzenleme (sapma onayı yok), yalnız sapma onayı (düzenleme yok) ya da ikisi de yok → 42501; kart değişmez",
+      Object.values(y).every((x) => x === "42501/42501") && kart1 === kart0, JSON.stringify(y));
+    const yz = [await rolle(c, "authenticated", KUL.trt, ...AYAR), await rolle(c, "authenticated", KUL.trt, ...DARA),
+      await rolle(c, "authenticated", KUL.yon, ...AYAR), await rolle(c, "authenticated", KUL.yon, ...DARA)];
+    ok("A2-T10b düzenleme + sapma onayı birlikte olan kullanıcı ve Yönetici yazabilir (sınamada geri alındı)", yz.every((x) => x.ok), yz.map(kodu).join(","));
+    // Doğrudan tablo yazması: üç uygulama rolü, iki tablo, üç işlem → hepsi 42501 (GRANT yok; RLS'de yazma politikası yok).
+    const dog = [];
+    for (const rol of ["anon", "authenticated", "service_role"]) {
+      for (const q of [`update stk2_tartim_ayar set sapma_yuzde = 90`, `delete from stk2_tartim_ayar`,
+        `insert into stk2_tartim_ayar (urun_id, net_agirlik_g, sapma_yuzde) values ('${UI}', 1, 90)`,
+        `update stk2_ambalaj_dara set dara_g = 0`, `delete from stk2_ambalaj_dara`, `insert into stk2_ambalaj_dara (urun_id, birim_id, dara_g) values ('${UI}', '${B.kl}', 0)`]) {
+        dog.push(`${rol}:${kodu(await rolle(c, rol, rol === "authenticated" ? KUL.yon : null, q))}`);
+      }
+    }
+    ok("A2-T10c tanım tablolarına doğrudan yazma anon / authenticated (Yönetici dahil) / service_role için kapalı: 18 denemenin hepsi 42501; kart değişmez",
+      dog.length === 18 && dog.every((x) => /:42501$/.test(x)) && await kart() === kart0, dog.filter((x) => !/:42501$/.test(x)).join(" ") || "18 × 42501");
+    // Kalan erişim: tablo sahibi (veritabanı yöneticisi, SQL düzenleyicisi) — uygulamadan ulaşılamaz. Değişiklik izi: yalnız son zaman.
+    const iz = psql(db, ["-At", "-c", `select string_agg(table_name || '.' || column_name, ',' order by table_name, ordinal_position) from information_schema.columns
+      where table_schema = 'public' and table_name in ('stk2_tartim_ayar', 'stk2_ambalaj_dara')`]).trim();
+    ok("A2-T10d değişiklik izi ölçümü: tanım satırında yalnız son değişiklik zamanı (guncelleme) var; değiştiren kişi (auth.uid) ve önceki değer saklanmaz (SINIR, raporda)",
+      !/degistiren|olusturan/.test(iz) && /stk2_tartim_ayar\.guncelleme/.test(iz) && /stk2_ambalaj_dara\.guncelleme/.test(iz), iz);
     const tz = await temizMi(c);
     ok("T-son denetim temiz", tz.temiz, tz.d);
   } finally { await c.end(); }
@@ -736,7 +781,7 @@ async function grupR() {
     ok("A2-R5 D1: 11 A2 defter tablosu (hepsi dolu) işlev dışından silinemez, değiştirilemez, eklenemez (M2010; eklemede kimlik sütunu OVERRIDING ile atlatılır ki tetikleyiciye ulaşsın); içerik md5 aynı",
       hepsiDolu && yasak, `${doluluk.join(" ")} · ${w.join(" ")}`);
     const tn = [await dene(c, "update stk2_tartim_ayar set sapma_yuzde = 9"), await dene(c, "delete from stk2_ambalaj_dara")];
-    RISK("A2-R5 SINIR", `tanım tabloları (stk2_tartim_ayar, stk2_ambalaj_dara) defter tetikleyicisi taşımaz: postgres sahibi doğrudan yazabilir (${tn.map(kodu).join(",")}); authenticated'a tablo GRANT'ı yok (Ş4). Kabul satırı ve tartım kart değerlerini KOPYA olarak sakladığı için kart değişikliği geçmiş kabulü bozmaz (T7)`);
+    RISK("A2-R5 SINIR", `tanım tabloları (stk2_tartim_ayar, stk2_ambalaj_dara) defter tetikleyicisi taşımaz: yalnız TABLO SAHİBİ (veritabanı yöneticisi / SQL düzenleyicisi; uygulamadan ulaşılamaz) doğrudan yazabilir (${tn.map(kodu).join(",")}); üç uygulama rolü yazamaz (T10c); işlevle yazma düzenleme + sapma onayı ister (T10a-b); değiştiren kişi ve önceki değer saklanmaz (T10d). Kabul satırı ve tartım kart değerlerini KOPYA olarak sakladığı için kart değişikliği geçmiş kabulü bozmaz (T7)`);
   } finally { await c.end(); }
   // R5 (D0): A2 işlevleri D0'da yazamaz.
   const d0 = yeniDb("r5d0", KURULU), c0 = await baglan(d0);

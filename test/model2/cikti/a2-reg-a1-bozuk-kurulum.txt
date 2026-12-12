@@ -1,0 +1,23 @@
+A0 + A1 kabul sınaması · şablon den210 · M1 d6b2834128e1 · geri al 5cf66eaa9a50 · EK M2-ayirma.sql 833fb13bf0ff · 2026-12-12T08:48:54.932Z
+
+── A0 — yerel taban ve araçlar
+✓ A0-1 taban şeması şablonla aynı — den210 052f5d1dcbb8 · taban 052f5d1dcbb8 · dokunulmaz tablo sayısı 50
+✓ A0-2a değişmezlik aracı bozulmamış kopyada aynı
+✓ A0-2b değişmezlik aracı bozulan satırı yakalar — fark: degisiklik,stk_varyant (degisiklik = eski tetikleyicinin sayacı)
+✓ A0-3 boş gidiş-dönüş sonrası şema aynı
+✓ Ö-7a mevcut tabloların sütunları kurulumdan sonra aynı
+✗ Ö-7b [A2 kurulu] mevcut tablolara tam olarak beş A1 yol koruma + iki A2 tetikleyicisi eklendi (kalem eşleme silme koruması, üretim rezervasyon bağı); hepsi etkin (O), beklenen işleve bağlı; mevcut tetikleyici silinmedi — eklenen car_hareket.aa_stk2_eski_yol_koru:O:stk2_eski_yol_koru, siparis_kalemleri.aa_stk2_eski_yol_koru:O:stk2_eski_yol_koru, siparis_kalemleri.ab_stk2_kalem_esleme_koru:O:stk2_a2_kalem_sil_koru, stk_fis.aa_stk2_eski_yol_koru:O:stk2_eski_yol_koru, stk_hareket.aa_stk2_eski_yol_koru:O:stk2_eski_yol_koru, stok_rezervasyonlari.aa_stk2_eski_yol_koru:O:stk2_eski_yol_koru, uretim.a0_stk2_uretim_rez_koru:D:stk2_a2_uretim_rez_koru
+✓ Ö-7c kurulumdan sonra mevcut tabloların içeriği aynı
+✓ Ö-7d [A2 kurulu] A1 tablolarına tam olarak iki A2 tetikleyicisi eklendi (stk_bakiye serbest koruma, stk_depo pasif koruma), etkin (O); A1'in kendi tetikleyicileri aynı — A1 tablo 13, A1 tetikleyici 9 · eklenen stk_bakiye.stk2_a2_serbest_koru:O:stk2_a2_serbest_koru, stk_depo.stk2_a2_depo_koru:O:stk2_a2_depo_koru
+
+── ERİŞİM — dönem açma ve iç işlevler uygulama rollerine kapalı; görünüm / tablo / sıra yazılamaz
+✓ E-1 dönem açma (stk2_donem_ac) anon / authenticated / service_role tarafından çağrılamaz
+✗ E-2 [A2 kurulu] authenticated'ın çağırabildiği stk2 işlevleri TAM OLARAK A1'in 14 + A2'nin 10 kullanıcı işlevi (24) — fazla [stk2_a2_kalem_ad] eksik []
+✗ E-2b [A2 kurulu] iç işlevlerin hepsi kapalı: anon / authenticated / service_role / PUBLIC çağıramaz, varsayılan (PUBLIC'e açık) hak taşıyan yok — iç işlev 45 · açık 1 · varsayılan haklı 0
+✓ E-3 anon ve service_role hiçbir stk2 işlevini çağıramaz — anon [] service_role []
+✓ E-4 yeni tablo ve görünümlerde hiçbir uygulama rolünün yazma hakkı yok; okuma yalnız authenticated — yazma [] okuma []
+✓ E-5 fiş numarası sırası uygulama rollerine kapalı
+✓ E-6 Yönetici oturumuyla bile (authenticated): dönem açma, görünüm / ayar / dönem tablosu yazma, sıra, iç kapılar reddedilir (42501); okuma çalışır — 42501,42501,42501,42501,42501,42501,42501,KABUL
+✓ E-7 yerel sınama sahibi (postgres) dönem açabilir — işlev yalnız yerel sınama içindir
+
+SONUÇ 13 ✓ / 3 ✗ · 4 sn · kalan: Ö-7b [A2 kurulu] mevcut tablolara tam olarak beş A1 yol koruma + iki A2 tetikleyicisi eklendi (kalem eşleme silme koruması, üretim rezervasyon bağı); hepsi etkin (O), beklenen işleve bağlı; mevcut tetikleyici silinmedi, E-2 [A2 kurulu] authenticated'ın çağırabildiği stk2 işlevleri TAM OLARAK A1'in 14 + A2'nin 10 kullanıcı işlevi (24), E-2b [A2 kurulu] iç işlevlerin hepsi kapalı: anon / authenticated / service_role / PUBLIC çağıramaz, varsayılan (PUBLIC'e açık) hak taşıyan yok

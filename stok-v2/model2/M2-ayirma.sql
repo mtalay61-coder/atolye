@@ -1894,10 +1894,15 @@ begin
 end $$;
 
 -- ───────────────────────────── TARTIM TANIMLARI (kullanıcı işlevleri) ─────────────────────────────
+-- YETKİ (A2 ek düzeltme, 12 Aralık): net ağırlık, sapma sınırı ve dara, tartım kapısının girdileridir. Sınırı genişletmek ya da
+-- net / darayı oynatmak, sınırı aşan bir tartımı onaysız kesinleştirmekle aynı sonucu verir; bu yüzden yalnız "stok düzenleme" yetmez,
+-- sapma onayı yetkisi (tartim_sapma_onay) de gerekir. İkisi birlikte aranır (kesişim): onaycı tanım düzenleyemez, düzenleyici kapıyı
+-- gevşetemez. Tablolara doğrudan yazma uygulama rollerine (anon / authenticated / service_role) kapalı (ERİŞİM bloğu; sınama A2-T10).
 create function public.stk2_tartim_ayar_yaz(p_urun_id text, p_varyant_id text, p_net_agirlik_g numeric, p_sapma_yuzde numeric) returns void
 language plpgsql security definer set search_path = public, pg_temp as $$
 begin
   perform public.stk2_yetki(array['stok'], 'duzenleme');
+  perform public.stk2_yetki(array['stok'], 'tartim_sapma_onay');
   if not exists (select 1 from public.urunler where id = p_urun_id) then raise exception 'Ürün yok: %', p_urun_id using errcode = 'M2042'; end if;
   if p_varyant_id is not null and not exists (select 1 from public.stk_varyant where id = p_varyant_id and urun_id = p_urun_id) then
     raise exception 'Varyant bu ürüne ait değil: %', public.stk2_ad('varyant', p_varyant_id) using errcode = 'M2040';
@@ -1917,6 +1922,7 @@ create function public.stk2_ambalaj_dara_yaz(p_urun_id text, p_birim_id text, p_
 language plpgsql security definer set search_path = public, pg_temp as $$
 begin
   perform public.stk2_yetki(array['stok'], 'duzenleme');
+  perform public.stk2_yetki(array['stok'], 'tartim_sapma_onay');
   if not exists (select 1 from public.urun_birim where urun_id = p_urun_id and birim_id = p_birim_id and aktif) then
     raise exception 'Bu ürün için % birimi (ambalaj) tanımlı değil — dara yalnız ürüne özgü ambalaja yazılır', public.stk2_ad('birim', p_birim_id)
       using errcode = 'M2142';

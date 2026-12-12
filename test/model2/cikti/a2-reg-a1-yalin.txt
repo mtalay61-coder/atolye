@@ -1,4 +1,4 @@
-A0 + A1 kabul sınaması · şablon den210 · M1 d6b2834128e1 · geri al 5cf66eaa9a50 · 2026-12-12T08:03:38.417Z
+A0 + A1 kabul sınaması · şablon den210 · M1 d6b2834128e1 · geri al 5cf66eaa9a50 · 2026-12-12T08:47:56.148Z
 
 ── A0 — yerel taban ve araçlar
 ✓ A0-1 taban şeması şablonla aynı — den210 052f5d1dcbb8 · taban 052f5d1dcbb8 · dokunulmaz tablo sayısı 50
@@ -6,7 +6,7 @@ A0 + A1 kabul sınaması · şablon den210 · M1 d6b2834128e1 · geri al 5cf66ea
 ✓ A0-2b değişmezlik aracı bozulan satırı yakalar — fark: degisiklik,stk_varyant (degisiklik = eski tetikleyicinin sayacı)
 ✓ A0-3 boş gidiş-dönüş sonrası şema aynı
 ✓ Ö-7a mevcut tabloların sütunları kurulumdan sonra aynı
-✓ Ö-7b mevcut tablolara yalnız beş yol koruma tetikleyicisi eklendi (stk_fis, stk_hareket, stok_rezervasyonlari, car_hareket, siparis_kalemleri) — car_hareket.aa_stk2_eski_yol_koru, siparis_kalemleri.aa_stk2_eski_yol_koru, stk_fis.aa_stk2_eski_yol_koru, stk_hareket.aa_stk2_eski_yol_koru, stok_rezervasyonlari.aa_stk2_eski_yol_koru
+✓ Ö-7b [yalnız A1] mevcut tablolara tam olarak beş yol koruma tetikleyicisi eklendi (stk_fis, stk_hareket, stok_rezervasyonlari, car_hareket, siparis_kalemleri); hepsi etkin (O), stk2_eski_yol_koru'ya bağlı; mevcut tetikleyici silinmedi — eklenen car_hareket.aa_stk2_eski_yol_koru:O:stk2_eski_yol_koru, siparis_kalemleri.aa_stk2_eski_yol_koru:O:stk2_eski_yol_koru, stk_fis.aa_stk2_eski_yol_koru:O:stk2_eski_yol_koru, stk_hareket.aa_stk2_eski_yol_koru:O:stk2_eski_yol_koru, stok_rezervasyonlari.aa_stk2_eski_yol_koru:O:stk2_eski_yol_koru
 ✓ Ö-7c kurulumdan sonra mevcut tabloların içeriği aynı
 
 ── F — işlevsel dizi (D / B / F / K / Ö-4 / S) + V-1 beklenen kayıtlar
@@ -29,9 +29,9 @@ A0 + A1 kabul sınaması · şablon den210 · M1 d6b2834128e1 · geri al 5cf66ea
 ✓ K-5a çıkışın geri alınması bağını çözer (silmez), bakiye geri gelir — S40|K|0|D1 ; S40|T|300|D1 ; T40|K|40|D1 ; T41|M|0|D1
 ✓ K-5b aynı fişin ikinci kez geri alınması (başka istek) reddedilir — Fiş zaten geri alınmış: CIK-261212000004
 ✓ F-2 geri alma: aynı istek + aynı içerik → kayıtlı sonuç aynen, ikinci etki yok
-✓ F-2 geri alma: aynı istek + farklı içerik → ret — Aynı istek kimliği farklı içerikle geldi (g-7207-10) — kayıt yapılmadı
+✓ F-2 geri alma: aynı istek + farklı içerik → ret — Aynı istek kimliği farklı içerikle geldi (g-1020-10) — kayıt yapılmadı
 ✓ F-2a aynı istek + aynı içerik → ilk sonuç aynen, yeni kayıt yok
-✓ F-2b aynı istek + farklı içerik → ret, kayıt yok — Aynı istek kimliği farklı içerikle geldi (i-7207-12) — kayıt yapılmadı
+✓ F-2b aynı istek + farklı içerik → ret, kayıt yok — Aynı istek kimliği farklı içerikle geldi (i-1020-12) — kayıt yapılmadı
 ✓ F-2c başarısız (geri alınmış) istek aynı kimlikle yeniden denenebilir — M2060 → KABUL
 ✓ F-4a yetmeyen depo reddedilir; diğer depo yoksa 'yok' — Satır 1: Kesimhane deposunda yeterli stok yok (var 10, gereken 50). Diğer depolarda: yok — başka depodan düşülmez
 ✓ F-4b ileti diğer depodaki miktarı gösterir, o depo değişmez — Satır 1: Kesimhane deposunda yeterli stok yok (var 10, gereken 25). Diğer depolarda: Mamul 20 — başka depodan düşülmez
@@ -120,11 +120,11 @@ A0 + A1 kabul sınaması · şablon den210 · M1 d6b2834128e1 · geri al 5cf66ea
 ✓ K-6.7a katsayı değişirken eski katsayıyı bilen fiş bekler → bayat katsayı reddi — A KABUL · B bekledi true → M2055 Satır 1: katsayı değişmiş (ekranda 10, sunucuda 11) — ekranı yenileyip yeniden deneyin 
 ✓ K-6.7b fiş önce, katsayı değişikliği bekler; fiş satırı eski katsayıyı (11) korur — A KABUL · B bekledi true → KABUL  satır katsayısı 11
 ✓ F-2d eşzamanlı aynı istek + aynı içerik: ikincisi bekler, aynı sonucu alır, tek fiş — fiş 1
-✓ F-2e eşzamanlı aynı istek + farklı içerik: ikincisi bekler, reddedilir — A KABUL · B bekledi true → M2013 Aynı istek kimliği farklı içerikle geldi (es-7207-1086) — kayıt yapılmadı 
+✓ F-2e eşzamanlı aynı istek + farklı içerik: ikincisi bekler, reddedilir — A KABUL · B bekledi true → M2013 Aynı istek kimliği farklı içerikle geldi (es-1020-1086) — kayıt yapılmadı 
 ✓ K-5c aynı fişin eşzamanlı ikinci geri alınması bekler, reddedilir; tek etki — A KABUL · B bekledi true → M2072 Fiş zaten geri alınmış: GIR-261212000024 M 0
 ✓ K-6 çiftlerden sonra denetim temiz — []
 ✓ K-6.8 ters yön TRF çifti aynı anda 100 kez: hepsi kesinleşir, kilitlenme 0 — {"KABUL":200}
-✓ K-6.9 4 bağlantı × 150 karışık işlem (iki satırlı ters TRF dahil): yalnız beklenen sonuçlar, kilitlenme 0 — {"KABUL":520,"M2060":18,"M2072":12,"M2074":50}
+✓ K-6.9 4 bağlantı × 150 karışık işlem (iki satırlı ters TRF dahil): yalnız beklenen sonuçlar, kilitlenme 0 — {"KABUL":512,"M2060":20,"M2074":50,"M2072":18}
 ✓ K-6 yükten sonra denetim temiz, eksi yok — []
 ✓ Değişmezlik: K-6'dan sonra dokunulmaz tablolar aynı
 
@@ -172,7 +172,8 @@ A0 + A1 kabul sınaması · şablon den210 · M1 d6b2834128e1 · geri al 5cf66ea
 
 ── ERİŞİM — dönem açma ve iç işlevler uygulama rollerine kapalı; görünüm / tablo / sıra yazılamaz
 ✓ E-1 dönem açma (stk2_donem_ac) anon / authenticated / service_role tarafından çağrılamaz
-✓ E-2 authenticated yalnız kullanıcı işlevlerini çağırabilir (14); iç işlevler ve mali yarı kapısı kapalı — stk2_birim_aktif,stk2_birim_donusum_tanimla,stk2_birim_ekle,stk2_birim_guncelle,stk2_depo_aktif,stk2_depo_ekle,stk2_depo_guncelle,stk2_depo_sil,stk2_durdurma,stk2_fis_yaz,stk2_geri_al,stk2_neden_ekle,stk2_urun_birim_tanimla,stk2_urun_stok_ayar
+✓ E-2 [yalnız A1] authenticated'ın çağırabildiği stk2 işlevleri TAM OLARAK 14 A1 kullanıcı işlevi — fazla [] eksik []
+✓ E-2b [yalnız A1] iç işlevlerin hepsi kapalı: anon / authenticated / service_role / PUBLIC çağıramaz, varsayılan (PUBLIC'e açık) hak taşıyan yok — iç işlev 14 · açık 0 · varsayılan haklı 0
 ✓ E-3 anon ve service_role hiçbir stk2 işlevini çağıramaz — anon [] service_role []
 ✓ E-4 yeni tablo ve görünümlerde hiçbir uygulama rolünün yazma hakkı yok; okuma yalnız authenticated — yazma [] okuma []
 ✓ E-5 fiş numarası sırası uygulama rollerine kapalı
@@ -200,7 +201,7 @@ A0 + A1 kabul sınaması · şablon den210 · M1 d6b2834128e1 · geri al 5cf66ea
 ✓ Y2a'' ikinci kurulum önkoşulda durur, hiçbir şey değişmez — psql:/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/stok-v2/model2/M1-temel.sql:39: ERROR:
 ✓ Y2b örnek hareketli kopyada onaysız geri alma REDDEDİLİR, kaybolacakları sayar, hiçbir nesne / satır değişmez — psql:/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/stok-v2/model2/M1-temel-geri-al.sql:40: ERROR: GERİ ALMA YAPILMADI — veri kaybettirir: stk_depo 4 satır; birim 6 satır; birim_donusum 3 satır; urun_stok_ayar 2 satır; urun_birim  · 3/4/2/4 → 3/4/2/4
 ✓ Y2c yanlış onay metniyle de çalışmaz
-✓ Y2d açık onayla çalışır: şema A1 öncesiyle aynı, dokunulmaz tabloların içeriği aynı
+✓ Y2d [yalnız A1] açık onayla çalışır: şema A1 öncesiyle aynı, dokunulmaz tabloların içeriği aynı
 ✓ Y2e yalnız dönem açılmış kopyada da onaysız geri alma reddedilir (açık dönem D1) — psql:/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/stok-v2/model2/M1-temel-geri-al.sql:40: ERROR: GERİ ALMA YAPILMADI — veri kayb
 
 ── Y3 — kurulum dosyalarının statik denetimi
@@ -209,4 +210,4 @@ A0 + A1 kabul sınaması · şablon den210 · M1 d6b2834128e1 · geri al 5cf66ea
 ✓ Y3 M1-temel-geri-al.sql: mevcut tablolara INSERT / UPDATE / DELETE yok
 ✓ Y3 M1-temel-geri-al.sql: dolar işareti yalnız düz $$ çiftlerinde — 8 / 8
 
-SONUÇ 180 ✓ / 0 ✗ / 2 ⚠ · 21 sn
+SONUÇ 181 ✓ / 0 ✗ / 2 ⚠ · 25 sn
