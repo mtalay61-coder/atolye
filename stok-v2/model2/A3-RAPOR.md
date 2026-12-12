@@ -2,7 +2,7 @@
 
 12 Aralık. Dal `claude/model2-yerel`. Kapsam belgesi: `claude/485-gecis-plani` → `stok-v2/tasarim/225-A3-KAPSAM.md` (2. sürüm, K-A3-1..5).
 
-**Bu turda yapılmayanlar:** A3-E (ekran) kodu yazılmadı (`src/` değişmedi; A3-Ş4 sınaması istemcinin A3 işlevlerini çağırmadığını doğrular).
+**İlk turlarda yapılmayanlar:** A3-E (ekran) kodu yazılmadı. **6. turda (§11) yalnız A3-E1 ekranları** yazıldı (ayırma altyapısı; A3 üretim işlevlerini çağırmaz — A3-Ş4 hâlâ geçer); A3-E2..E5 yazılmadı.
 Canlıya, deneme projesine, `main`'e, `surum.json`'a ve yayına dokunulmadı. Canlıda SQL çalıştırılmadı.
 
 **A3 son kabulü bu raporla verilmez.** K-A3-4 gereği son kabul, A3-E ile "Üretime başlat → İşi Ver → Teslim Al" akışı ayırma ve
@@ -113,7 +113,7 @@ değişmedi (`git diff -- src` boş).
 - **B** K-A3-1. **F** K-A3-2. **E** K-A3-3 ve A3-R. **G** geri alma zinciri (G12b: pasif depoya iade M2030, "geldi"siz iade M2212).
 - **İ** aynı istek kimliği: tek fiş / tek işlem; farklı içerik M2013; `stk2_istek_sonuc` yalnız isteği yazan kullanıcıya, yalnız beyaz
   liste alanları.
-- **Y** yetki: yeni anahtarlar, ek yetkiler, tablolar salt okur, iç işlevler kapalı, görünümlerde mali alan / kişi adı yok.
+- **Y** yetki: yeni anahtarlar, ek yetkiler, tablolar salt okur, iç işlevler kapalı, görünümlerde mali alan / kişi adı yok (görünüm düzeyi; ekranda usta kimlikten çözülüp adıyla gösterilir — §11.4).
 - **K** eşzamanlılık, her çift iki sırada taze kopyada; hiçbirinde kilitlenme (40P01) yok, denetim temiz: K1 UST fazla↔AYR, K2 UST↔ÇIK,
   K3 Teslim↔Aktar, K4 TRF↔UST, K5 İade↔İşi Ver geri, K6 ÇÖZ↔UST, K7 başlatma geri↔İşi Ver, K8 eski yol↔başlat, K9 Teslim↔Teslim,
   K10 alış kabulü (yolda → tahsis)↔UST, K11 İşi Ver geri↔Teslim Al.
@@ -263,7 +263,7 @@ Yönerge özeti: tamir ve hurda açıkları varken A3 tamamlandı sayılmaz; sto
 
 ### 9.3 Sağlam / iptal / açık / eksik ayrı (S-A3-8)
 - `stk2_uretim_adim_v` + `iptal_edilen`, `acik_kalan`, `eksik` (`teslim_alinan` = sağlam); `stk2_uretim_v` + `saglam`, `son_adim_acik`,
-  `eksik`. Mali alan / kişi adı yok (Y7).
+  `eksik`. Mali alan / kişi adı yok (Y7; görünüm düzeyi — ekranda usta adıyla görünür, §11.4).
 - Davranış değişmedi, ölçüldü: iş verme iptali eksiği kapatmaz; tamamlanma yalnız sağlam ≥ üretim adedi; eski aşama "Tamamlandı" olmaz.
 - **Hurda kaydı yok**; kayıt ve eksikle kapatma kuralı öneri (226 §10.1–10.2), uygulanmadı; iki karar sorusu (Q-E4 eski listede görünüş,
   Q-E5 yetki).
@@ -356,3 +356,95 @@ dokunulmaz, malzeme hesabı açık; kapandıktan sonra M2262 ×5; iade / fire M2
 M2263; engel = sonuç, U12 / U14 / U15 temiz). Yeni sınama kullanıcıları: yalnız `eksikle_kapat`; `eksikle_kapat` + `stok.silme`.
 A1 sınamasında beklenen kullanıcı işlevi listesine `stk2_uretim_eksikle_kapat` eklendi (ilk koşuda E-2 / E-2b bu yüzden ✗ verdi; işlev
 doğru açılmıştı, beklenen liste eskiydi). Yerel PostgreSQL'de koşuldu; canlıda hiçbir şey çalıştırılmadı.
+
+## 11. 6. tur — kuralların netleşmesi, REZ SINIR, A3-E1 ekranları (12 Aralık; yalnız yerel)
+
+Kapsam (kullanıcı yönergesi): önce hiç koşulmamış REZ SINIR eski istemci önce / sonra sınaması, ardından **yalnız A3-E1** ekranları.
+Diğer üretim ekranlarına (A3-E2..E5) geçilmedi. Canlı, `main`, `surum.json` ve yayın kapsam dışı. **A3 TAMAMLANMADI.**
+
+### 11.1 Netleşen kurallar (kullanıcı kararı; ayrıntı 226 §10.4)
+- Hurda normal iş kapasitesini kendiliğinden açmaz; yerine yeniden üretim, kaynak hurda kaydına bağlı **açık telafi işlemi** ister —
+  sunucuda **yok** (yeni iş, A3-E4 hurda ekranından önce).
+- Tamirde hurda: sunucu desteklemiyor → M2222 ile açık ret sürer; normal teslim sayılmaz.
+- Hurda akıbeti serbest metin olamaz: Tanımlar'dan durum + açıklama + fiziksel konum / hareket izi — sunucuda **yok** (yeni iş).
+- Eksikle kapanıştan sonra üretim işlemleri kapalı (M2258 / M2262), malzemeyi sonuçlandıran iade / aktarım / tüketim açık; malzeme hesabı
+  ayrıca kapatılır (bugünkü sunucu böyle; C7–C9).
+- Kapanış miktarını değiştiren geri alma kapanış kaldırılmadan yapılamaz (M2258); kapanış geri alma yolu `stk2_uretim_geri_al`, yetki
+  `stok.silme` + `uretim.eksikle_kapat`, engeller M2071 / M2251 (C10, C11, C13). Ekranı A3-E5'te.
+- Stoktaki mamulün tamiri M2221 ile reddedilmeye devam (genişletilmedi).
+- Usta görünürlüğü düzeltmesi: iş verilen / teslim alınan **usta operasyon için adıyla görünür**; ücret, mali bilgi ve işlemi yapanın
+  oturum e-postası görünmez. Önceki "ekranda kişi adı yok" ifadesi yanlıştı; görünümlerde ad yoktur, ekran kimlikten çözer (§11.4).
+
+### 11.2 REZ SINIR — eski istemci (485) önce / sonra
+Aynı 485 istemcisi, aynı zincir düzeneği (`w485 test/inceleme/h1-h2-483/zincir-ek.js` + `ek-senaryolar.js`), yalnız şablon farklı:
+**önce** = `den210` + zincir fikstürü (model 2 yok); **sonra** = aynı + M1 + M2 + M3 (104 stk2 işlevi; dönem açılmadı = D0, eski yol
+çalışır durumda). Ölçüt: iki koşunun ekran denetimleri ve veritabanı özeti **birebir aynı** (düzeneğin kendi beklentileri değil).
+
+| Tur | Senaryolar | Önce | Sonra | Veritabanı karşılaştırması | Denetim görünümleri (sonra) |
+|---|---|---|---|---|---|
+| 1 | ANA (planlama + rezervasyon → İşi Ver → kısmi teslim → mamul → sevk → tahsilat), A1 (planlama geri al + yeniden), A2 (kısmi teslimden sonra emir silme), B2 (sevkten sonra sipariş iptali), IPT (tahsilat / sevk fişi iptali), GA1 / GA2 (eski tam geri alma) | 618 ✓ / 76 ✗ | 618 ✓ / 76 ✗ | **14 veritabanı · 0 fark** | 14 / 14 temiz |
+| 2 | GB1 / GB2 (onaylı tam geri alma, iki sıra: teslim geri al → iş iptal → plan geri al, üretim kaydı silinir), H2D / H3E (teslim geri al → yeniden teslim, artan iadesi), K (stok + alış karışık rezervasyon), İC2 / İCİ (iki cihaz, eski ekranlı ikinci cihaz), IV (iki ara proses, `rezFisler` yolu) | 931 ✓ / 25 ✗ | 931 ✓ / 25 ✗ | **8 veritabanı · 0 fark** | 8 / 8 temiz |
+
+Karşılaştırılan (kimlik / zaman dışında): üretim (aşama, adet, rezervasyon, stoğa eklendi, beden md5), atamalar, `stok_rezervasyonlari`,
+sıfırdan farklı stok, fiş türü × kaynak × varyant × rezervasyon × iptal gruplarının toplam / adet, sipariş kalemleri (miktar, karşılanan,
+planlama, rezervasyon sayısı), siparişler, silinen üretim, cari / kasa satır sayısı ve tutar toplamı. Kişi / cari adı seçilmedi.
+`stk2_uretim` her "sonra" veritabanında 0 (eski istemci model 2'ye yazmadı).
+
+**Dürüst sınırlar:**
+- ✗ sayıları düzeneğin **483 dönemi beklentileri**; iki koşuda aynı satırlarda, aynı nedenle: A2'de 199 kuralı kısmi teslimden sonra
+  emir silmeyi durdurur; K'de stok + alış karışık rezervasyonda iadeli teslim KR161 ile reddedilir (geçici güvenli duruş, 210). Bunlar
+  model 2'den kaynaklanmıyor ve bu turda incelenmedi.
+- **1. turda teslim geri alma hiç yapılmadı** (iki koşuda da): 485'te "Teslimi geri al" onay penceresi açıyor, eski GA1 / GA2 / IPT-I3
+  adımı onayı vermiyor; IPT'nin son adımı aynı nedenle zaman aşımına düştü. Bu yüzden 2. tur, onayı veren senaryolarla (GB1 / GB2 /
+  H2D / H3E / K / İC2 / İCİ / IV) ayrıca koşuldu; teslim geri alma ve üretim silme 2. turda ölçüldü.
+- Yalnız D0 (dönem açılmadan) ölçüldü; D1'de (yeni model devredeyken) eski istemcinin yolları kapı ile kapanır — o ayrı sınama
+  (A1 E-grupları), bu turda tekrarlanmadı.
+- Çıktılar: `test/model2/cikti/rez-sinir-{once,sonra,karsilastirma}.txt` (1. tur), `…-2.txt` (2. tur); betikler
+  `test/model2/rez-sinir-kos.sh`, `test/model2/rez-sinir-karsilastir.js`.
+
+Sonuç: 226 §5.12'nin ölçütü (**D0'da** model kurulu / değil iki koşuda eski istemci sonuçları aynı, fark 0) **sağlandı**. A1 / A2
+raporlarındaki REZ SINIR ⚠'nin **tamamı kapanmadı**: (a) A1 koruması `uretim.rezervasyon_siparis_id`'yi kapsamaz — A2 tetikleyicisi
+(M2130, A2-R1) kapatır; A1 sınaması bunu ölçmediği için ⚠ basmaya devam eder; (b) D1'de eski sipariş iptali (`fis_bag_coz`)
+rezervasyonlu alış kalemine dokunduğu için reddedilir — kullanım sınırı olarak durur, bu ölçüm onu değiştirmez (D1 ölçülmedi).
+
+### 11.3 A3-E1 ekranları (istemci 1.744.901, yalnız yerel)
+- Yeni `src/159-stk2-ihtiyac.jsx` (`Stk2Ihtiyaclar`): Stok (yeni model) › **İhtiyaçlar (ayırma)** sekmesi. İhtiyaç kimliğiyle açılan panel:
+  sayılar (ihtiyaç / ayrılan / yolda / ustada / tüketilen / fire / eksik, görünümden); depo depo ayır / çöz (varsayılan depo işaretli,
+  hiçbir kutu kendiliğinden dolmaz — K-A3-1); devir (hedef ihtiyaç kimlikle, neden tanım listesinden, DEV); **ayrılmış mal transferi**
+  ayrı başlıkla ("depo değiştirir, ayırma korunur"); yolda bağları tablosu + çöz; alışa bağla; bağlı fişler + yetkiliye geri al.
+- Tek yazma yolu `Stk2Modulu.gonder` (belirsiz kaydı önce yazılır, aynı istek kimliğiyle doğrulama); `STK2_A2_ISLEM`'e `tahsis`,
+  `tahsis_transfer`, `yolda` eklendi. Kesin retten sonra girdiler korunur, satırlar yeniden okunur.
+- **K-A3-5:** eşleme ekranında M2113 ("açık yolda bağı var") gelince aynı formun altında yalnız o kaleme bağlı ihtiyaçlar açılır;
+  bağ çözülür ya da YOL fişi geri alınır, form seçimleri korunur, kullanıcı aynı düğmeyle eşlemeye döner.
+- Alışa bağla listesi: geçerli eşlemesi olan kalemler + **kendi kimliğini (ek.stk2) taşıyan, henüz eşlenmemiş alış kalemleri** (sunucu
+  ilk bağlamada kimlikten eşler). İlk koşuda yalnız eşleme görünümü okunduğu için bu kalemler listede yoktu — düzeltildi. Test köprüsü
+  (`test/gercek-pg-kopru.js`) PostgREST'in JSON yolu süzgecini (`ek->stk2->>varyant_id`) desteklemiyordu; eklendi.
+- Yetki notları ekranda: ayırma / devir / mal kabul yoksa düğme yerine açıklama; geri al yalnız fiş türünün yetkisiyle.
+- Yazılmayan: M2243 (kapanışta yolda bağı) iletisinden bu ekrana bağlantı — A3-E5 ile; A2 fişleri için önceden hesaplanmış engel
+  görünümü yok, ret iletisi aynen gösterilir.
+
+### 11.4 Usta görünürlüğü
+A3-E1 ekranlarında usta alanı yok (ayırma işinde usta seçilmez). Kural A3-E3 / A3-E4 / A3-E5 için kayıtlı: usta kimlikle seçilir, adıyla
+görünür; ücret / mali alan / işlemi yapanın oturum e-postası DOM'da olmaz (226 §1.5, §5.16). A3-E1 sınaması E11 yalnız mali alan ve
+e-posta yokluğunu ölçer.
+
+### 11.5 Sınama sonuçları (6. tur)
+| Sınama | Kurulum | Sonuç | Çıktı |
+|---|---|---|---|
+| **A3-E1 ekran** (yeni; E akış 13, M bayat eşleme 5, Y yetki, B yanıt kaybı / kesinti, K iki cihaz) | A1 + A2 + A3, D1 | **32 ✓ / 0 ✗** | `cikti/a3e-ekran.txt` |
+| A1-E ekran | A1 + A2 + A3 | 53 ✓ / 0 ✗ | `cikti/a1e-a3e1.txt` |
+| A2-E ekran | A1 + A2 + A3 | 41 ✓ / 0 ✗ | `cikti/a2e-a3e1.txt` |
+| A3 sunucu (A3-Ş4 dahil: istemci A3 üretim işlevlerini çağırmıyor) | A1 + A2 + A3 | 180 ✓ / 0 ✗ / 0 ⚠ | `cikti/a3-sinama-a3e1.txt` |
+| REZ SINIR 1. / 2. tur | önce / sonra | 0 fark / 0 fark | §11.2 |
+| `yap.sh` | — | bütün denetimler TEMİZ, derleme OK | — |
+
+İlk koşu hataları (kayıtta): (1) E6 alışa bağla — kimlikli eşlenmemiş kalem listede yoktu (ekran düzeltildi); (2) K1 — sınama verisi
+yanlıştı: B'deki serbest iki ihtiyacın kalan eksiğinden büyüktü, ret yanlış nedenle (M2102) geldi; sınama önce B'nin serbestini normal
+TRF ile kalan eksiğe indirir, yarış artık serbest stokta ölçülür (ikinci ekran M2101). A1 / A2 sunucu sınamaları sunucu değişmediği için
+bu turda koşulmadı; `test/kosu.sh` A3-E1 istemcisiyle koşulmadı.
+
+### 11.6 Bulgu: bayat eşleme + açık yolda bağı (K-A3-5 yolu)
+Kalem eşlemeden sonra değişirse (bayat) ve kalemde açık yolda bağı varsa: yeniden eşleme M2113 ile, bağ **çözme** M2114 ile reddedilir
+(`stk2_yolda_yaz` eşlemeyi `stk2_a2_esleme_al` ile alır, bayatsa durur). **Tek çıkış YOL fişini geri almak** (sınama M1–M4: geri alma
+başarılı, ardından eşleme yenilendi, ana 12). Sınır: geri alma bütün fişi geri alır — aynı YOL fişinde başka ihtiyaçlara bağlar varsa
+onlar da çözülür; kısmi çözüm yolu yok. Sunucu değiştirilmedi; karar gerekirse (bayat eşlemede yalnız `coz` yönüne izin) ayrı iş.

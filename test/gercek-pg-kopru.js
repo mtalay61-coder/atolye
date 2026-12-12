@@ -4,6 +4,7 @@
 // fis_iptal, kas_yaz, stk_yaz, tetikleyiciler, RLS, yetkiler) karşı sınamak için Supabase'in REST katmanı (PostgREST) gerekiyor;
 // bu ortamda PostgREST çalıştırılamıyor. Bu dosya uygulamanın KULLANDIĞI alt kümeyi Playwright rotası olarak karşılar:
 //   GET  /rest/v1/<tablo>?select=…&<sütun>=eq|neq|gt|gte|lt|lte|like|ilike|in|is.<değer>&order=…&limit=&offset=  (+ Range başlığı)
+//   Süzgeç sütunu JSON yolu olabilir: <sütun>-><anahtar>->><anahtar> (A3-E1 kimlikli alış kalemi okuması).
 //   POST /rest/v1/<tablo>            (Prefer: resolution=merge-duplicates → birincil anahtarda upsert; return=representation)
 //   PATCH / DELETE /rest/v1/<tablo>?<süzgeç>   (return=representation)
 //   POST /rest/v1/rpc/<işlev>        (gövde anahtarları = adlı argümanlar, türleri pg_proc'tan)
@@ -108,7 +109,9 @@ function kopruKur({ veritabani, port = Number(process.env.PGPORT || 5432), host 
       const m = String(deger).match(/^(not\.)?(eq|neq|gt|gte|lt|lte|like|ilike|in|is)\.(.*)$/s);
       if (!m) { const e = new Error(`süzgeç anlaşılmadı: ${anahtar}=${deger}`); e.code = "PGRST100"; throw e; }
       const [, degil, op, ham] = m;
-      const s = kimlik(anahtar);
+      // JSON yolu (PostgREST `ek->stk2->>varyant_id=eq.…`): yalnız harf/rakam/alt çizgi parçalar; anahtarlar sabit metin olarak gömülür.
+      const jy = anahtar.match(/^(\w+)((?:->>?\w+)+)$/);
+      const s = jy ? kimlik(jy[1]) + jy[2].match(/->>?\w+/g).map((p) => { const [, ok, k] = p.match(/^(->>?)(\w+)$/); return ` ${ok} '${k}'`; }).join("") : kimlik(anahtar);
       let ifade;
       if (op === "is") ifade = `${s} is ${ham === "null" ? "null" : ham === "true" ? "true" : ham === "false" ? "false" : (() => { throw Object.assign(new Error("is değeri"), { code: "PGRST100" }); })()}`;
       else if (op === "in") {

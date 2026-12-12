@@ -1,0 +1,53 @@
+
+── Y — yeni yetkiler Yönetici olmayan kullanıcıya verilebiliyor
+✓ Y1 yetki öncesi: Kabulcu'da 'Mal kabul yetkiniz yok', sunucu doğrudan çağrıda 42501, kabul yok — {"code":"42501","message":"Bu işlem için yetkiniz yok (gereken: stok modüllerinden birinde mal_kabul)","details":null,"h
+✓ Y2 yetki düzenleyicisinde dört yeni stok anahtarı görünür; Yönetici 'Mal kabul'ü Kabulcu'ya verdi (tanimlar.kullanicilar[].yetkiler.stok.mal_kabul = true) — kutu 4 · {"y":{"mal_kabul":true,"goruntuleme":true}}
+✓ Y2b sayfa hatası yok
+✓ Y3 Kabulcu (Yönetici değil, mal_kabul verildi) ekrandan kabul yazdı: KBL + ALG, depoda 10; kayıtta Kabulcu'nun oturum kimliği — Kabul KBL-261212000001 yazıldı; ALG fişi ALG-261212000001. · [{"no":"KBL-261212000001","o":"1b23e69d-5984-43d0-8279-afc0edcec153"}]
+✓ Y4 sapma onayı yetkisi yok: tartım kartı salt okunur, geçmiş düğmesi yok; sunucu kart yazma / geçmiş okuma / onay → 42501, kart değişmedi — {"code":"42501","message":"Bu işlem için yetkiniz yok (gereken: stok m || {"code":"42501","message":"Bu işlem için yetkiniz yok (gereken: stok m || {"code":"42501","message":"Bu işlem için yetkiniz yok (gereken: stok m
+✓ Y5a Yönetici 'Tartım sapması onayı'nı Kabulcu'ya verdi
+✓ Y5b Kabulcu geçmişi okur (2 satır: kurulum), kart düğmesi yok; düzenleme yetkisi olmadan kart yazma yine 42501 — geçmiş 2 · {"code":"42501","message":"Bu işlem için yetkiniz yok (gereken: stok modüllerind
+✓ Y5c sayfa hatası yok
+
+── R — yetkisiz çağrılar sunucuda reddediliyor (Okur: yalnız stok görüntüleme)
+✓ R1 Okur: A2 sekmeleri görünür, mal kabul salt okunur (yetki iletisi, satır ekleme kapalı) — fis,kabul,bekleyen,ihtiyac,fisler,bakiye,tanim
+✓ R2 sunucu: 9 A2 yazma / okuma işlevi doğrudan çağrıda 42501; geçmiş tablosu doğrudan okunamaz; hiçbir tabloda değişiklik yok — hepsi 42501 · tablo GET 403 · 1/0/0/2/1 → 1/0/0/2/1
+✓ R3 sayfa hatası yok
+
+── A — mal kabul akışı (Yönetici)
+✓ A1 kalem durumları: eski kalem 'eşlenmemiş' (Satır ekle yok), kimlikli kalem 'kimlikli'; tedarikçi siparişten önerildi — eslenmemis / kimlikli / ekr-musteri
+✓ A2 eşleme adımı boş başlar (ön seçim yok), doğrulamasız kaydet kapalı; seçim + onay → eşleme (Siyah-40 × Koli, ana 24, kaynak doğrulama) — 24 · [{"varyant_id":"vry-ekr-Siyah-40","birim_id":"brm-1394e8440dbe40bfa1b469e24a465566","a":"24","kaynak":"dogrulama"}] · Kalem eşlendi: Ekran Bot → Siyah / 40 · 24 Adet (ana).
+✓ A3 tartım önizlemesi: tahmini 21.5 (kesin ondalık), 'SINIR AŞILDI' uyarısı; tahmini kabul alanına KENDİLİĞİNDEN yazılmadı — 21.5 · Beklenen 24 Adet · Kart: net 200 g (ürün) · dara 500 g · sınır %1 · Tahmini 21,5 Adet · sapma %-10,417 — SINIR AŞILDI: kaydedilirse satır BEKLER, stok girmez · 
+✓ A4 siparişli kabul: satır 1 BEKLİYOR (stok girmedi), satır 2 kesin (ALG); ileti bekleyeni söyler — Kabul KBL-261212000002 yazıldı; ALG fişi ALG-261212000002; 1 satır BEKLİYOR (tartım sapması — Bekleyenler). · [{"satir_no":1,"durum":"bekliyor","k":null},{"satir_no":2,"durum":"kesin","k":"24"}]
+✓ A5 bekleyenler: sayaç 1, önceki tartım listede; yeniden tartım 23.95 (sınır içi) + kabul 24 → kesin, iki tartım belgede, 'yeniden_tartildi' işareti — 23.95 · Yeniden tartım: KBL-261212000002 satır 1 → kesin · ALG fişi ALG-261212000003. · [{"durum":"kesin","k":"24","isaret":["yeniden_tartildi"],"n":2}]
+✓ A6 sapma onayı: gerekçesiz gönderim ekranda durdu; gerekçeyle onay → kesin (önerilen 12 = kesin 12, ayrı saklı), depoda 12 — [{"durum":"kesin","onay_karar":"onay","onay_gerekce":"Kantar ayarı bozuk; koli sayımla teyit edildi","o":"12","k":"12"}]
+✓ A7 depo durumu: depoda / ayrılmış / serbest = 24/5/19 (görünümden); ayrılmışa tıklayınca ihtiyaç sahibi görünür — 24/5/19 · Üretim ur-ekr · 5
+✓ A8 fişler: 'Alış kabulü' süzgeci 3 ALG fişi listeler (siparişli kesin satır, yeniden tartım, onay) + Y koşulduysa Y3'ün 1 fişi — 4
+✓ A9 tartım kartı değişikliği ekrandan: geçmiş 3 satır; en yeni satır eski %1 → yeni %2, oturum e-postası ve sunucu zamanı ile; sunucuda rol authenticated + kimlik — 12.12.2026 15:12:45 Ürün geneli net 200 g · sınır %1 net 200 g · sınır %2 ali@atolye.local · [{"rol":"authenticated","u":true,"eski":{"sapma_yuzde":1,"net_agirlik_g":200},"yeni":{"sapma_yuzde":2,"net_agirlik_g":200}}]
+✓ A10 denetim görünümleri temiz
+✓ A11 sayfa hatası yok
+
+── B — bağlantı kaybında çift kabul oluşmuyor (Kabulcu)
+✓ B1 yanıt kaybı: ekran 'sonuç belirsiz' (tür kabul), istek + gövde + form saklı; kaydet kapalı — Sonuç belirsiz: sunucu yanıtı gelmedi, işlem kaydedilmiş OLABİLİR. Yeniden girmeyin — "Durumu doğrula" ya da "Aynı işlem
+✓ B2 sunucuda TEK kabul + TEK ALG (yeniden denemeler aynı kimlik + aynı gövde) — deneme 4, farklı gövde 1
+✓ B3 doğrulama okuması da düşerse 'hâlâ belirsiz', kayıt silinmez — Sonuç hâlâ belirsiz: sunucu okunamadı (Failed to fetch — POST rpc/stk2_istek_sonuc · gövde 0 KB · ad
+✓ B4 yenileme sonrası kendiliğinden doğrulandı: 'İŞLENMİŞ' + kabul no; belirsiz kayıt temizlendi, form boşaldı; kabul sayısı aynı (+1) — Doğrulandı: Mal kabul sunucuda İŞLENMİŞ (işlem kimliği stk2k-mxkk0ux0-fgi8) · kabul KBL-261212000004 · ALG fişi ALG-261212000006. Yeniden gi
+✓ B5 istek ulaşmadı: 'sonuç belirsiz' (ulaşmadı DEMEZ), sunucuda kabul yok
+✓ B6 yenileme sonrası: 'şu an görünmüyor'; aynı kimlik ekranda, form geri geldi ve kilitli (yeni kimlikle kayıt yok) — Sunucuda bu işlem kimliğiyle (stk2k-mxkk19gl-rf6p) işlenmiş istek şu an görünmüyor: istek ulaşmamış ya da hâlâ işleniyor
+✓ B7 'Aynı işlemi yeniden gönder' aynı kimlik + gövdeyle: TEK kabul, belirsiz temizlendi, form boşaldı, Mağaza 7 — Mal kabul kesinleşti: kabul KBL-261212000005 · ALG fişi ALG-261212000007 (aynı işlem kimliği stk2k-m
+✓ B8 aynı gövde yeniden gönderilirse saklı sonuç (aynı kabul) döner; kabul ve fiş sayısı değişmez — {"no":"KBL-261212000005","tur":"siparissiz","istek":"stk2k-mxkk19gl-rf6p","alg_n
+✓ B9 bekleyen satırda sayım yanıtı kayboldu → belirsiz (tür kabul_sayim); yenilemede 'İŞLENMİŞ'; satır kesin 12, TEK ALG — Doğrulandı: Sayımla doğrulama sunucuda İŞLENMİŞ (işlem kimliği stk2b-mxkk1o5u-rss3) · ALG fişi ALG-2 · [{"durum":"kesin","k":"12"}]
+✓ B10 denetim görünümleri temiz
+✓ B11 sayfa hatası yok
+
+── K — alış siparişi formunda yeni kalem kimlikle (Yönetici)
+✓ K1 model kurulu: Alış formunda 'Stok birimi' seçimi çıkar (yalnız alış izinli birimler: Adet + Koli); birim seçilmeden Ekle kalemi EKLEMEZ — acik · 2 · Yeni stok modeli: alış birimini seçin (yalnız ürünün alışta izinli birimleri). Kalem eklenmedi.
+✓ K2 kaydedilen alış siparişinin her kalemi kimlikli: ek.stk2 = {varyant_id: seçilen renk+ölçünün varyantı, birim_id: Koli}, kalem birimi 'Koli' — {"sip":{"id":"sip-mxkk2eqb-lorn","siparis_no":"ALS-1001","tip":"Alış"},"kal":[{"id":"kalem-mxkk2chq-db0i","beden":"40","m":3,"birim":"Koli","s":{"birim_id":"brm-1394e8440dbe40bfa1b469e24a465566","varyant_id":"vry-ekr-Siyah-40"}},{"id":"kalem-mxkk2chq-cbq2","beden":"41","m":2,"birim":"Koli","s":{"bir
+✓ K3 barkodla alış kalemi eklenmez (model açıkken): açık ileti, kalem sayısı değişmez — Yeni stok modeli açık: alış kalemi barkodla eklenmez — ürün, renk, ölçü ve alış birimini formdan seçin
+✓ K4 mal kabulde yeni kalemler 'kimlikli' (eşleme adımı yok); model öncesi (kimliksiz) eski kalem 'eşlenmemiş' — doğrulama düğmesi var, Satır ekle yok — kimlikli,kimlikli / eslenmemis
+✓ K5 kimlikli yeni kalem eşleme adımı istenmeden kabul edilir: eşleme kaynağı 'kimlik' (Siyah-40 × Koli, ana 36), satır kesin, ALG +1 — [{"kaynak":"kimlik","varyant_id":"vry-ekr-Siyah-40","birim_id":"brm-1394e8440dbe40bfa1b469e24a465566","a":"36"}] · [{"durum":"kesin","k":"36"}] · Kabul KBL-261212000007 yazıldı; ALG fişi ALG-261212000009.
+✓ K6 model kapalı görünürse 'Stok birimi' alanı yok, kalem eskisi gibi eklenir; model durumu okunamazsa uyarı + Ekle kalem eklemez — yok / 1 kalem eklendi / hata · Yeni stok modeli durumu okunamadı — alış kalemi eklenmedi
+✓ K7 denetim görünümleri temiz
+✓ K8 sayfa hatası yok
+
+SONUÇ: 41 ✓ / 0 ✗

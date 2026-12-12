@@ -1,0 +1,10 @@
+✓ gb1: 10/10 özet aynı · uretim 0 satır, rezervasyon 0, hareket grubu 3 · sonra stk2: {"u":"0","d1":"9","d2":"10","d3":"15"}
+✓ gb2: 10/10 özet aynı · uretim 0 satır, rezervasyon 0, hareket grubu 3 · sonra stk2: {"u":"0","d1":"9","d2":"10","d3":"15"}
+✓ h2d: 10/10 özet aynı · uretim 1 satır, rezervasyon 1, hareket grubu 7 · sonra stk2: {"u":"0","d1":"9","d2":"10","d3":"15"}
+✓ h3e: 10/10 özet aynı · uretim 1 satır, rezervasyon 1, hareket grubu 6 · sonra stk2: {"u":"0","d1":"9","d2":"10","d3":"15"}
+✓ ic2: 10/10 özet aynı · uretim 1 satır, rezervasyon 1, hareket grubu 4 · sonra stk2: {"u":"0","d1":"9","d2":"10","d3":"15"}
+✓ ici: 10/10 özet aynı · uretim 1 satır, rezervasyon 1, hareket grubu 5 · sonra stk2: {"u":"0","d1":"9","d2":"10","d3":"15"}
+✓ iv: 10/10 özet aynı · uretim 1 satır, rezervasyon 1, hareket grubu 2 · sonra stk2: {"u":"0","d1":"9","d2":"10","d3":"15"}
+✓ kar: 10/10 özet aynı · uretim 1 satır, rezervasyon 1, hareket grubu 3 · sonra stk2: {"u":"0","d1":"9","d2":"10","d3":"15"}
+
+SONUÇ: 8 veritabanı · 0 fark

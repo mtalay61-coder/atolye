@@ -5,7 +5,7 @@
 //  * Bekleyenler (A2-E2): tartım sapmasıyla bekleyen satırda yeniden tartım, sayımla doğrulama, sapma onayı / reddi (gerekçeli).
 //  * Tartım kartı (A2-E7): ürün / varyant net ağırlığı ve sapma sınırı, ambalaj darası; değişiklik geçmişi (yalnız sapma onayı yetkisiyle).
 //  * Yetki düzenleyicisine yeni stok anahtarları (A2-E8) — yalnız A2 kurulu veritabanında görünür.
-// Depo durumu (A2-E4) ve fiş türleri (A2-E6) 158'de. Ayırma / çözme / devir / yolda bağı / ayrılmış transfer EKRANI YOK (A3-E).
+// Depo durumu (A2-E4) ve fiş türleri (A2-E6) 158'de. Ayırma / çözme / devir / yolda bağı / ayrılmış transfer ekranı 159-stk2-ihtiyac (A3-E1).
 // Alış Siparişi kalem formunda kimlik seçimi (224 §3 "A2-E1 / A1") bu turda YAPILMADI; kimliksiz kalem burada doğrulamayla eşlenir.
 //
 // KURALLAR (222 / 224 aynen):
@@ -93,7 +93,7 @@ function stk2TartimKart(u, varyantId, ambBirim) {
 
 // ─────────────── A2-E1 — Mal kabul ───────────────
 const STK2_ALIS_TIP = "Alış";   // siparisler.tip (sunucu da yalnız bu türün kalemini kabul eder, M2110)
-function Stk2MalKabul({ urunler, depolar, birimler, yetkili, yazilabilir, belirsiz, formSifir, gonder, setIleti, yenile, setYenile }) {
+function Stk2MalKabul({ urunler, depolar, birimler, yetkili, yazilabilir, belirsiz, formSifir, gonder, setIleti, yenile, setYenile, ihtiyacEki }) {
   const bos = { tur: "siparisli", cariId: "", siparisId: "", depoId: "", aciklama: "", satirlar: [] };
   const geriYuklu = () => (belirsiz && belirsiz.tur === "kabul" && belirsiz.form ? belirsiz.form : null);
   const [form, setForm] = useState(() => geriYuklu() || bos);
@@ -296,7 +296,7 @@ function Stk2MalKabul({ urunler, depolar, birimler, yetkili, yazilabilir, belirs
         </div>
       )}
       {eslemeKalem && (
-        <Stk2EslemeAdimi kalem={eslemeKalem} bilgi={bilgi[eslemeKalem.urun_id]} birimler={birimler} pasif={pasif} gonder={gonder} setIleti={setIleti}
+        <Stk2EslemeAdimi kalem={eslemeKalem} bilgi={bilgi[eslemeKalem.urun_id]} birimler={birimler} pasif={pasif} gonder={gonder} setIleti={setIleti} ihtiyacEki={ihtiyacEki}
           kapat={() => setEslemeKalem(null)} bitti={() => { setEslemeKalem(null); kalemOku(form.siparisId); }} />
       )}
 
@@ -368,11 +368,14 @@ function Stk2MalKabul({ urunler, depolar, birimler, yetkili, yazilabilir, belirs
 // ─────────────── A2-E3 — Alış kalemi eşlemesi (eski / bayat kalem; kullanıcı doğrulaması) ───────────────
 // Liste BOŞ başlar: varyant ve birim için öneri / ön seçim / addan seçim YOK (S-A2-1). Kalemin renk / ölçü kimliği varsa bilgi olarak
 // gösterilir; çelişen seçim kırmızıyla işaretlenir ama karar sunucunundur (M2112).
-function Stk2EslemeAdimi({ kalem, bilgi, birimler, pasif, gonder, setIleti, kapat, bitti }) {
+function Stk2EslemeAdimi({ kalem, bilgi, birimler, pasif, gonder, setIleti, kapat, bitti, ihtiyacEki }) {
   const [varyantId, setVaryantId] = useState("");
   const [birimId, setBirimId] = useState("");
   const [onay, setOnay] = useState(false);
   const [calisiyor, setCalisiyor] = useState(false);
+  // K-A3-5: eşleme değişikliği açık yolda bağı yüzünden reddedildiyse (M2113) bağ çözme bileşeni bu formun ALTINDA, bu kalemle süzülü
+  // açılır; çözümden sonra kullanıcı aynı formda yeniden "Eşlemeyi kaydet"e basar (seçimler korunur).
+  const [bagCoz, setBagCoz] = useState(false);
   const birimAd = (id) => (birimler.find((b) => b.id === id) || {}).ad || "?";
   if (!bilgi) return <div style={stk2Kutu}>Ürün bilgisi okunuyor…</div>;
   const izinli = stk2AlisBirimleri(bilgi, birimler);
@@ -393,6 +396,7 @@ function Stk2EslemeAdimi({ kalem, bilgi, birimler, pasif, gonder, setIleti, kapa
       const p = { istek, kalem_id: kalem.id, varyant_id: v.varyant_id, birim_id: birimId, kalem_miktar: stk2Metin(kalem.miktar), dogrulama: true };
       const s = await gonder({ tur: "esleme", istek, govde: JSON.stringify({ p }), etiket: `${kalem.urun_ad} / ${kalem.renk || "—"} / ${kalem.beden || "—"}`, zaman: new Date().toISOString() });
       if (s.ok) { setIleti({ tur: "ok", metin: `Kalem eşlendi: ${kalem.urun_ad} → ${v.etiket} · ${stk2Sayi((s.r || {}).ana_miktar)} ${ana0} (ana).` }); bitti(); }
+      else if (/M2113/.test(s.hata || "")) setBagCoz(true);
     } finally { setCalisiyor(false); }
   };
   const kapali = pasif || calisiyor;
@@ -424,8 +428,10 @@ function Stk2EslemeAdimi({ kalem, bilgi, birimler, pasif, gonder, setIleti, kapa
       )}
       <div style={{ marginTop: 8 }}>
         <button type="button" data-stk2="esle-kaydet" disabled={kapali || !v || !birimId || !onay} style={stk2Dugme(true, kapali || !v || !birimId || !onay)} onClick={gonderEsle}>Eşlemeyi kaydet</button>{" "}
-        <button type="button" style={stk2Dugme(false, false)} onClick={kapat}>Vazgeç</button>
+        <button type="button" style={stk2Dugme(false, false)} onClick={kapat}>Vazgeç</button>{" "}
+        {ihtiyacEki && <button type="button" data-stk2="esle-bag-coz" style={stk2Dugme(false, false)} onClick={() => setBagCoz(!bagCoz)}>{bagCoz ? "Yolda bağlarını gizle" : "Bu kalemin yolda bağları"}</button>}
       </div>
+      {bagCoz && ihtiyacEki && <div style={{ marginTop: 10 }}><Stk2Ihtiyaclar {...ihtiyacEki} odak={{ kalem_id: kalem.id }} gomulu /></div>}
     </div>
   );
 }
@@ -650,8 +656,8 @@ function Stk2TartimKarti({ urunId, ayar, ub, birimler, yetkili, gecmisYetkili, c
 const STK2_YETKI_ANAHTARLARI = [
   { key: "mal_kabul", ad: "Mal kabul", aciklama: "Alış kabulü, yeniden tartım, sayımla doğrulama, alış kalemi eşlemesi. Kabul (ALG) fişini geri almak için ayrıca Stok · Silme." },
   { key: "tartim_sapma_onay", ad: "Tartım sapması onayı", aciklama: "Sınırı aşan tartımı gerekçeyle onaylama / reddetme, tartım geçmişini okuma. Tartım kartını değiştirmek için ayrıca Stok · Düzenleme." },
-  { key: "ayirma", ad: "Ayırma", aciklama: "Ayırma / çözme / ayrılmış transfer (ekranı sonraki aşamada)." },
-  { key: "devir", ad: "Devir", aciklama: "Ayrılmış stoğun ihtiyaçlar arası devri (ekranı sonraki aşamada)." },
+  { key: "ayirma", ad: "Ayırma", aciklama: "Ayırma / çözme / ayrılmış mal transferi (İhtiyaçlar sekmesi). Bu fişleri geri almak için ayrıca Stok · Silme." },
+  { key: "devir", ad: "Devir", aciklama: "Ayrılmış stoğun ihtiyaçlar arası devri, neden zorunlu (İhtiyaçlar sekmesi). Geri almak için ayrıca Stok · Silme." },
 ];
 let stk2A2KuruluBellek = false;   // yalnız "kurulu" sonucu saklanır (geçici okuma hatası kalıcı "yok" sayılmasın)
 async function stk2A2KuruluMu() {

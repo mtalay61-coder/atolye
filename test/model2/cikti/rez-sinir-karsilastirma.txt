@@ -1,0 +1,16 @@
+✓ a1: 10/10 özet aynı · uretim 1 satır, rezervasyon 1, hareket grubu 1 · sonra stk2: {"u":"0","d1":"9","d2":"10","d3":"15"}
+✓ a2: 10/10 özet aynı · uretim 1 satır, rezervasyon 1, hareket grubu 3 · sonra stk2: {"u":"0","d1":"9","d2":"10","d3":"15"}
+✓ ana: 10/10 özet aynı · uretim 1 satır, rezervasyon 1, hareket grubu 4 · sonra stk2: {"u":"0","d1":"9","d2":"10","d3":"15"}
+✓ b2: 10/10 özet aynı · uretim 1 satır, rezervasyon 0, hareket grubu 4 · sonra stk2: {"u":"0","d1":"9","d2":"10","d3":"15"}
+✓ g_i1: 10/10 özet aynı · uretim 1 satır, rezervasyon 1, hareket grubu 4 · sonra stk2: {"u":"0","d1":"9","d2":"10","d3":"15"}
+✓ g_i2: 10/10 özet aynı · uretim 1 satır, rezervasyon 1, hareket grubu 4 · sonra stk2: {"u":"0","d1":"9","d2":"10","d3":"15"}
+✓ g_s1: 10/10 özet aynı · uretim 1 satır, rezervasyon 1, hareket grubu 1 · sonra stk2: {"u":"0","d1":"9","d2":"10","d3":"15"}
+✓ g_s2: 10/10 özet aynı · uretim 1 satır, rezervasyon 1, hareket grubu 1 · sonra stk2: {"u":"0","d1":"9","d2":"10","d3":"15"}
+✓ g_s3: 10/10 özet aynı · uretim 1 satır, rezervasyon 1, hareket grubu 3 · sonra stk2: {"u":"0","d1":"9","d2":"10","d3":"15"}
+✓ g_s4: 10/10 özet aynı · uretim 1 satır, rezervasyon 1, hareket grubu 3 · sonra stk2: {"u":"0","d1":"9","d2":"10","d3":"15"}
+✓ g_s5: 10/10 özet aynı · uretim 1 satır, rezervasyon 1, hareket grubu 4 · sonra stk2: {"u":"0","d1":"9","d2":"10","d3":"15"}
+✓ ga1: 10/10 özet aynı · uretim 1 satır, rezervasyon 1, hareket grubu 3 · sonra stk2: {"u":"0","d1":"9","d2":"10","d3":"15"}
+✓ ga2: 10/10 özet aynı · uretim 1 satır, rezervasyon 1, hareket grubu 3 · sonra stk2: {"u":"0","d1":"9","d2":"10","d3":"15"}
+✓ ipt: 10/10 özet aynı · uretim 1 satır, rezervasyon 1, hareket grubu 4 · sonra stk2: {"u":"0","d1":"9","d2":"10","d3":"15"}
+
+SONUÇ: 14 veritabanı · 0 fark
