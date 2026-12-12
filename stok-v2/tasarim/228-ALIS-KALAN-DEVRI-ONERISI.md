@@ -117,3 +117,21 @@ Kalan bugün şu yerlerde, `miktar − karsilanan` ya da eşlemenin `ana_miktar 
 4. Devir gerekçesi zorunlu mu (önerim evet), yetki ayrı anahtar mı (önerim `stok.alis_devri` ya da A2'nin eşleme yetkisi)?
 
 Onay olmadan kod yazılmaz. Bu iş A3-R'nin kabulüne bağlanmaz.
+
+## 7. Kullanıcı yanıtı (12 Aralık 2026) — belge olarak kalır, kod YOK
+Kullanıcı: "228 şimdilik belge olarak kalsın; önce reçete eksikleri kapansın." Kullanıcının önerdiği yön (kesin uygulama kararı değil; 228 açılınca yeniden onaylanır):
+1. **Yön C:** tek sipariş kalemi içinde, KABUL EDİLMİŞ kısım değiştirilmeden, kalan için **sürümlü eşleme**
+   (ikinci eşleme dilimi, sürüm numaralı) uygun.
+2. **Ürün yanlışsa devir REDDEDİLİR;** ayrı bir düzeltme yolu gerekir (bu belge o yolu tasarlamaz).
+3. **Devredilen kısmın eski istemciden kabulü sunucuda reddedilir** (§4.7'deki "yeni dilimden düşsün" seçeneği düştü; M2283 benzeri ret).
+4. **Gerekçe zorunlu**, yetki AYRI anahtar: "Alış kalanı eşlemesini düzelt" (anahtar adı uygulamada kesinleşir; mevcut eşleme yetkisine
+   bağlanmaz).
+
+**Ek koşul (kullanıcı):** "eski MRP ve rezervasyon değişmez" tek başına yeterli değil. Kalanı okuyan HER yer — eski istemcinin
+planlama / MRP / sipariş kartı / rezervasyonu ve model 2'nin bekleyen / yolda / ihtiyaç hesapları — kalan miktarı **doğru varyantta ve
+yalnız bir kez** görmelidir. §2 tablosundaki her ölçüm yeri için bu ayrı ayrı kanıtlanmadan devir açılmaz. Bir okuyucu bunu
+sağlayamıyorsa, o okuyucunun beslendiği **ilgili eski yazma yolu açık bırakılmaz** (devirli kalemde kapatılır / sunucuda reddedilir).
+§5 sınama planına bu ölçüt eklenir: her ölçüm yerinde devirden sonra kalan = önceki kalan, TEK satırda ve YENİ varyantta; eski varyantta
+sıfır.
+
+Durum: belge. Kod, SQL, sınama yazılmadı. Sıra: önce A3-R2 reçete eksikleri; 228 ayrıca açılır.

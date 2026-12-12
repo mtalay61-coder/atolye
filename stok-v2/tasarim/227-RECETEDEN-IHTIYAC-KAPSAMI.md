@@ -242,3 +242,14 @@ Teslim tüketim denetimi (`rct_teslim_fis_denetle`) ile **aynı çekirdek** kull
 | `yap.sh` | bütün denetimler TEMİZ |
 
 Koşulmayan (bilerek; son akış kabulünde): `test/kosu.sh`, A1-E / A2-E ekran, A1 / A2 sunucu sınamaları.
+
+## 8. A3-R2 (12 Aralık, 3. tur; istemci 1.744.904) — §7.2 sapmalarının kapanışı
+Kullanıcı: "R1–R6'yı tamamen kapanmış saymayalım. Yeni reçetelerde kimlikli kayıt hâlâ bütün giriş yollarında tamamlanmamış."
+§7.2'deki iki teknik tercih değişti:
+- "Proses kimliği kayıt sınırında tek eşleşen adla damgalanır" → KALDIRILDI. Kimlik yalnız seçiciden (Tanımlar kaydı) gelir; kayıt
+  sınırı yalnız bayat kimliği siler. Kimliksiz satır taslaktır.
+- "Eksik birim kimliği ret değil, satır doğrulanmamış kalır" → netleşti: eksik kimlikli reçete `taslak` durumundadır (kaydedilir,
+  doğrulanmış görünmez, başlatma kapısı reddeder).
+Diğer §7.2 maddeleri: 174 bayatlaması (çözüldü: yalnız kimlik eki onayı bayatlatmaz), tüketimsiz teslim (malzemesiz adım açık
+tanımı), ara proses (artık engellenmez, kimlikle bağlanır), ambalaj renk kimliği (sınandı), Modelhane yolu (kimlikli, aynı ön
+denetim). Uygulama ayrıntısı ve sınama sonuçları: `stok-v2/model2/A3-RAPOR.md` §14 (model 2 dalı). Bu bölüm R1–R6'yı KAPATMAZ.
