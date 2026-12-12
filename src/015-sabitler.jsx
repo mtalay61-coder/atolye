@@ -248,6 +248,7 @@ const MODUL_RENK = {
   stok: "var(--erp-brown)",       // saddle — deri
   fiyatlistesi: "#B8860B",   // fiyat etiketi sarısı
   mamulstok: "var(--erp-primary)", // mamul — atölye yeşili (stok kategorisi rengiyle aynı)
+  stk2: "var(--erp-brown)",   // yeni stok modeli (yalnız yerel) — Stok ile aynı aile
   uretim: "var(--erp-primary)",     // atölye yeşili
   cari: "var(--erp-info)",       // defter mavisi
   siparis: "#9C3D3D",    // mühür/fiş bordosu — SATIŞ tarafı
@@ -493,9 +494,9 @@ const VIRMAN_SEBEPLERI = [
   "Hesaplar arası aktarım",
   "Kasa devri",
 ];
-const SURUM = "1.744.485";
-const SURUM_TARIHI = "2026-12-10";
-const SURUM_NOTU = "Stok–üretim düzeltmeleri: İşi Ver'de beden adedi değiştirilince deri kat kat fazla düşüyordu (6 çiftlik işe 3 m yerine 21 m) — adetler artık sayı olarak toplanıyor. Teslimde \"artan\" kutusu artık boş gelir: ustaya fazla verilen miktar yalnız öneri olarak görünür, gerçekten geri geldiyse \"uygula\" ile ya da elle girilir — girilmeden stok artmaz. Geri gelen artan, rezervasyonu aşan tüketime sayılıyor (aynı ya da sonraki teslimde); emir bitince \"ayrılmış\" görünen hayalet miktar kalmıyor. Teslim geri almada rezervasyon satır sırasından bağımsız doğru açılıyor.";
+const SURUM = "1.744.900";
+const SURUM_TARIHI = "2026-12-12";
+const SURUM_NOTU = "YALNIZ YEREL (yeni stok modeli A1-E): Depo menüsünde \"Stok (yeni model)\" — giriş / çıkış / transfer fişi, fiş takibi ve geri alma, depo bakiyesi, stok tanımları. Yalnız yeni model kurulu veritabanında görünür; yayınlanmaz.";
 
 // ================= SÜRÜM GEÇMİŞİ (23 Eylül, v1.421.0) =================
 // Kullanıcı: "Bundan sonra sürümlerde yaptığımız değişiklikleri sürüm geçmişine not edelim;
@@ -526,6 +527,7 @@ function donemKilidiEngel(tarihler, showToast, islem = "Kayıt") {
 const SAYFA_SEKMESI_ALANI = { muhasebe: "odemetahsilat", cekler: "odemetahsilat", odemerapor: "odemetahsilat", bankaexcel: "odemetahsilat", teklif: "siparis" };   // teklif: v1.723.0, Sipariş'in alt sekmesi
 
 const SURUM_GECMISI = [
+  { surum: "1.744.900", tarih: "12.12.2026", eklenen: ["YALNIZ YEREL — yeni stok modeli A1-E ekranları (model 2 dalı; canlıya / main'e girmez): giriş / çıkış / transfer fişi (kimlikli renk × ölçü matrisi, izinli birim, şimdi → sonra bakiye önizlemesi), fişler + ayrıntı + geri alma, depo bakiyesi, tanımlar. Sonucu belirsiz işlem istek kimliği ve gövdesiyle saklanır; sayfa yenilense de doğrulanır, yeni kimlikle tekrar gönderilmez. Ret iletisi sunucu metni + kod."], duzeltilen: [], degisen: [] },
   { surum: "1.744.485", tarih: "10.12.2026", eklenen: [], duzeltilen: ["Teslim formu: \"artan\" kutusu verilen − reçete farkıyla önceden doluyordu; dokunulmadan \"Teslim Al\" denince fark fiziksel iade olmadan stoğa \"-İade\" girişi oluyordu (denetim 467 H3). Kutu artık boş başlar; fark yanında öneri olarak görünür (`data-iade-oneri`, kısmi teslimde \"(kısmi)\"), yalnız \"uygula\" ile ya da elle yazılınca girer. İlk kısmi teslimde ustada kalan malzeme kendiliğinden iade sayılmaz.", "Sonraki teslimde girilen artan iadesi doğrudan rezervasyona dönüyordu (483'te belgeli sınır — artan önceden dolmayınca olağan akış): iade artık siparişin önceki teslimlerinde rezervasyonu aşan tüketime de mahsup edilir (020 `oncekiRezervasyonsuzHesapla`: net çıkış − rezervasyonun tüketileni). Sunucu paketi 205 (204'ün yerine) aynı hesabı denetler."], degisen: ["Kullanıcı kararı (10 Aralık): artan yalnız öneri; 6 Eylül'deki \"otomatik getirsin\" ön doldurması kaldırıldı. 1.744.483 / 484 derlendi, yayınlanmadı (terk); geri dönüş 1.744.486 = 467 kodu. 204 tek başına kurulmaz (205 onun yerine)."] },
   { surum: "1.744.483", tarih: "10.12.2026", eklenen: [], duzeltilen: ["İşi Ver: beden kutusu değiştirilince adetler metin olarak birleşiyordu (\"4\" + \"2\" → \"042\"); reçeteye göre beklenen ve verilen deri 3 m yerine 21 m yazılıyor, ilk teslimde stok eksiye düşüyordu. Beden adetleri artık hesaba girmeden sayıya çevriliyor; boş / sıfır kutu o bedeni vermiyor, ondalık kabul ediliyor. Elle fazla malzeme verme (reçeteden fazla) aynen açık.", "Teslimde artan malzeme iadesi: rezervasyonu aşan tüketim aynı teslimde geri geldiyse iade önce o kısma sayılıyor (rezervasyona yazılmıyor). Önceden emir bitince rezervasyonda geri gelen miktar kadar hayalet \"ayrılmış\" kalıyor, serbest stok eksik görünüyordu. Sunucu paketi 204 aynı hesabı denetler.", "Teslim geri alma: rezervasyon iadesi satır sırasına bağlıydı (çıkış önce işlenirse iade rezervasyonu yeniden tutuyordu); artık ürün/renk/beden başına net hesap."], degisen: [] },
   { surum: "1.744.467", tarih: "10.12.2026", eklenen: [], duzeltilen: [], degisen: ["Birleşik son aday: açılış giriş kapısı (1.744.451 kodu, PR #424 baş 2a533fb) + renk açı fotoğrafları ve üretim silme koruması (birleşik 1.744.435 kodu, PR #423 baş 01ebd06) tek sürümde, main 3d63b45 üzerine. Kod değişikliği yok: iki dalın kaynak birleşmesi (kod dosyalarında çakışma çıkmadı). 435 / 436 / 451 / 452 derlendi, yayınlanmadı (terk); geri dönüş 1.744.468 = 370 kodu."] },

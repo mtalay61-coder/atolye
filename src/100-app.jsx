@@ -167,6 +167,9 @@ function AtolyeUygulamasi() {
   const [surumSeridiKapali, setSurumSeridiKapali] = useState(false);
   const [storageOk, setStorageOk] = useState(true);
   const [aktifKullanici, setAktifKullanici] = useState(null);
+  // YENİ STOK MODELİ VAR MI (A1-E, yalnız yerel dal): oturum açılınca bir kez sessiz yoklama (158 stk2KuruluMu — bağlantı durumuna
+  // dokunmaz). Yalnız model kurulu veritabanında menü öğesi çıkar.
+  const [stk2Kurulu, setStk2Kurulu] = useState(false);
   const aktifKullaniciRef = useRef(null);   // v1.744.42: kayıt yolları (saveStok / saveCariler) fiyat yetkisini render beklemeden okur
   aktifKullaniciRef.current = aktifKullanici;
   damgaKullanicisiAyarla(aktifKullanici && aktifKullanici.ad);   // kayıt damgası (048) — her çizimde güncel
@@ -1439,11 +1442,18 @@ function AtolyeUygulamasi() {
     return yetkiVarMi(tanimlar, aktifKullanici, modul, islemTipi);
   }
 
+  useEffect(() => {
+    if (!aktifKullanici) { setStk2Kurulu(false); return undefined; }
+    let iptal = false;
+    stk2KuruluMu().then((v) => { if (!iptal) setStk2Kurulu(v); });
+    return () => { iptal = true; };
+  }, [aktifKullanici && aktifKullanici.id]);   // eslint-disable-line react-hooks/exhaustive-deps
+
   // SEKME YETKİ KAPISI (v1.569.0, denetim): modüller hep kurulu, yalnız gizleniyor; görüntüleme yetkisi yalnız MENÜYÜ
   // süzüyordu. Ürün/sipariş kartındaki "cariye git" gibi bağlantılar yetkisiz kullanıcıya Cari'yi, Üretim'i açıyordu.
   // Menüde yetkiye bağlı her sekme burada da bağlı; yetkisiz sekmeye geçilirse Anasayfa'ya dönülür.
   const SEKME_MODULU = { cari: "cari", uretim: "uretim", modelhane: "stok", fiyatlistesi: "stok", muhasebe: "muhasebe",
-    cekler: "muhasebe", odemetahsilat: "muhasebe", odemerapor: "muhasebe", bankaexcel: "muhasebe", mutabakat: "cari", finansrapor: "muhasebe", gelirgider: "muhasebe", fisler: "fisler", tanimlar: "tanimlar" };
+    cekler: "muhasebe", odemetahsilat: "muhasebe", odemerapor: "muhasebe", bankaexcel: "muhasebe", mutabakat: "cari", finansrapor: "muhasebe", gelirgider: "muhasebe", fisler: "fisler", tanimlar: "tanimlar", stk2: "stok" };
   useEffect(() => {
     // FİNANS RAPORLARI GÖRÜNÜRLÜĞÜ (v1.689.0, 094): modül yetkisi olsa da görünürlük kutusu kapalıysa girilmez.
     if (FINANS_RAPOR_SEKMELERI.includes(tab) && aktifKullanici && !gorebilirMi(tanimlar, aktifKullanici, "finansRaporlari")) {
@@ -4801,6 +4811,7 @@ function AtolyeUygulamasi() {
     tanimlar: "Tanımlar",
     stok: "Stok Yönetimi",
     mamulstok: "Ürün Stok",
+    stk2: "Stok (yeni model)",
     sevkiyat: "Sevkiyat",
     alissatis: "Alış / Satış",
     fiyatlistesi: "Fiyat Listesi",
@@ -5557,7 +5568,10 @@ function AtolyeUygulamasi() {
                     yetki("stok") && ["fiyatlistesi", "Fiyat Listesi", <Tag size={16} />],
                     ["depo", "Depo", <Layers size={16} />], ["paketleme", "Paketleme", <PackageCheck size={16} />],
                     // SEVKİYAT + ALIŞ/SATIŞ (v1.667.0, 239): ürün satışı depodan; ikisi de aynı fiş penceresini açar.
-                    ["sevkiyat", "Sevkiyat", <Truck size={16} />], ["alissatis", "Alış / Satış", <ArrowLeftRight size={16} />]] },
+                    ["sevkiyat", "Sevkiyat", <Truck size={16} />], ["alissatis", "Alış / Satış", <ArrowLeftRight size={16} />],
+                    // YENİ STOK MODELİ (A1-E, yalnız yerel dal): yalnız model kurulu veritabanında (stk2Kurulu, sessiz yoklama) ve stok
+                    // görüntüleme yetkisiyle görünür. Kurulu olmayan her yerde menü bugünküyle aynı kalır.
+                    stk2Kurulu && yetki("stok") && ["stk2", "Stok (yeni model)", <Boxes size={16} />]] },
                   { ad: "Üretim", ikon: <Hammer size={15} />, ogeler: [
                     yetki("uretim") && ["uretim", "Üretim", <Hammer size={16} />],
                     // ÜRETİM RAPORU (v1.706.0, 276): anlık durum, proses hedef/gerçekleşen, personel günlük üretimi.
@@ -6499,6 +6513,8 @@ function AtolyeUygulamasi() {
             />
             </div>
           </GizliModul>
+          {/* YENİ STOK MODELİ (A1-E, yalnız yerel): GizliModul değil — yalnız açıkken kurulu; kapalıyken hiç istek atmaz. */}
+          {tab === "stk2" && <Stk2Modulu urunler={stok} kullaniciYetkisiVar={kullaniciYetkisiVar} showToast={showToast} />}
           <GizliModul aktif={tab === "depo"}>
             <RezervasyonDeposu
               koliler={koliler}

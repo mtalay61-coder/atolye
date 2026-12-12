@@ -1,0 +1,42 @@
+── E1 — kimlik değişmeden ad değişikliği
+✓ E1-0 menü öğesi ve modül açık (model kurulu, Yönetici)
+✓ E1-1 adlar form açıkken değişti; kayıt AYNI kimliklere yazıldı (varyant + depo) — [{"varyant_id":"vry-ekr-Siyah-40","depo_id":"dep-394c58a82b124e79b098aa2bfba8a444","m":"5"}] · formdaki satır: Ekran Bot / Siyah / 40 Ana depo 5 Adet 1 +5 Adet 0 → 5 Sil · ileti: Fiş GIR-261212000001 yazıldı (Giriş, 1 satır).
+✓ E1-2 bakiye ekranı yeni adları gösterir (sunucu görünümünden) — Depo Hepsi Mağaza Merkez depo DEPO ÜRÜN / RENK / ÖLÇÜ MİKTAR (ANA BİRİM) Merkez depo Ekran Bot / Kara (yeni ad) / 40 5
+✓ E1-3 fiş ayrıntısı yeni adı gösterir (geçmiş kayıt kimlikle bağlı) — # ÜRÜN / RENK / ÖLÇÜ DEPO YÖN GİRİLEN KATSAYI ANA MİKTAR 1 Ekran Bot / Kara (yeni ad) / 40 Merkez depo + 5 Adet 1 5 Adet Geri al
+✓ E1-4 aynı ad + aynı kodlu iki renk: ikisine de giriş KAPALI ('ayırt edilemiyor'), Taba açık — siyah 0 ikiz 0 uyarı 2
+✓ E1-5 kod ayrışınca iki satır ayrı etiketle açılır; ikize giriş ikiz varyantına yazılır (Siyah değişmez) — RENK \ ÖLÇÜ 40 41 Kara (yeni ad) (IKZ) — Kara (yeni ad) (kodsuz) Taba 
+✓ E1-6 seçilen varyant kayıttan önce pasifleşti → kayıt DURDU, fiş yok — Eşleşme doğrulanamadı — kayıt yapılmadı: Satır 1: varyant pasif Ürünü yeniden seçin.
+✓ E1-7 sunucu: varyant başka ürüne aitse M2040 (adlı ileti) — {"code":"M2040","message":"Satır 1: varyant «Ekran Bot / Kara (yeni ad) / 40» seçilen ürüne ait değil («İnceleme Bot») — kayıt yapılmadı","details":null,"hint":
+✓ E1-8 ondalık çarpım kesin: 350 g → 0,35 kg yazıldı (M2055 yok) — ekran ana: +0,35 Kilogram · ileti: Fiş GIR-261212000003 yazıldı (Giriş, 1 satır).
+✓ E1-9 sayfa hatası yok
+── E2 — yetkisiz erişim
+✓ E2-1 Okur (yalnız stok görüntüleme): modül açılır, 'Fişi kaydet' YOK, yetki iletisi var
+✓ E2-2 Okur: 'Geri al' YOK
+✓ E2-3 Okur: tanım ekleme / değiştirme düğmeleri YOK
+✓ E2-4 sunucu: fiş / depo / geri alma doğrudan çağrıda 42501; görünüme yazma reddedilir; fiş sayısı aynı — {"code":"42501","message":"Bu işlem için yetkiniz yok (gereken: stok modüllerinden birinde || {"code":"42501","message":"Bu işlem için yetkiniz yok (gereken: tanimlar, stok modüllerind || {"code":"42501","message":"Bu işlem için yetkiniz yok (gereken: stok modüllerinden birinde · görünüm POST 400
+✓ E2-5 sayfa hatası yok
+✓ E2-6 yetki sunucuda kalktı (ekran bayat): ret iletisi sunucu metni + [42501], fiş yok, form korunur — Kaydedilmedi — hiçbir değişiklik yapılmadı. Bu işlem için yetkiniz yok (gereken: stok modüllerinden birinde kaydetme) [42501]
+✓ E2-7 Ayşe (stok kaydetme var, silme yok): fiş yazabilir ama 'Geri al' YOK
+── E3 — bağlantı kesilmesi ve sayfa yenileme
+✓ E3-a1 yanıt kaybı: ekran 'sonuç belirsiz', istek kimliği + gövde saklı, form kilitli — Sonuç belirsiz: sunucu yanıtı gelmedi, işlem kaydedilmiş OLABİLİR. Yeniden girmeyin — "Durumu doğrula" ya da "Aynı işlemi yeniden gönder" (a
+✓ E3-a2 sunucuda TEK fiş (gönderim denemeleri aynı kimlik + aynı gövde) — deneme 4, farklı gövde 1
+✓ E3-a3 doğrulama okuması da düşerse 'hâlâ belirsiz', kayıt silinmez — Sonuç hâlâ belirsiz: sunucu okunamadı (Failed to fetch — GET stk2_fis_v · gövde 0 KB · adres 51 kara
+✓ E3-a4 yenileme sonrası kendiliğinden doğrulandı: 'YAZILMIŞ', belirsiz kayıt temizlendi, fiş sayısı aynı — Doğrulandı: fiş GIR-261212000004 sunucuda YAZILMIŞ (işlem kimliği stk2-mxjo5fi0-7sx3). Yeniden girmeyin.
+✓ E3-a5 doğrulanan fişin satırları formdan temizlendi (aynı fiş yeni kimlikle yeniden yazılamaz)
+✓ E3-b1 istek ulaşmadı: ekran 'sonuç belirsiz' (ulaşmadı DEMEZ), sunucuda fiş yok
+✓ E3-b2 yenileme sonrası: aynı kimlik ekranda, form geri geldi, 'şu an görünmüyor' + yeni kimlikle kaydet yolu kapalı — Sunucuda bu işlem kimliğiyle (stk2-mxjo5set-3dbv) kayıt şu an görünmüyor: istek ulaşmamış ya da hâlâ işleniyor olabilir.
+✓ E3-b3 'Aynı işlemi yeniden gönder' aynı kimlik + aynı gövdeyle gitti, TEK fiş; belirsiz temizlendi — Fiş kesinleşti: GIR-261212000005 (aynı işlem kimliği stk2-mxjo5set-3dbv).
+✓ E3-b4 aynı gövde tekrar gönderilirse saklı sonuç döner, fiş sayısı değişmez
+✓ E3-c1 geri alma yanıtı kayboldu: belirsiz (tür geri), sunucuda fiş geri alınmış
+✓ E3-c2 yenileme sonrası 'GERİ ALINMIŞ' doğrulandı; bakiye geri döndü — Doğrulandı: fiş GIR-261212000005 sunucuda GERİ ALINMIŞ (işlem kimliği stk2g-mxjo65rv-h5n4). Yeniden 
+✓ E3-d denetim temiz
+✓ E3-e sayfa hatası yok
+── E4 — iki cihaz aynı stoğu kullanıyor
+✓ E4-1 iki cihaz aynı stoğu sırayla çıkarır: biri yazar, öteki sunucudan M2060 (iletide [M2060]); bakiye 0, eksi yok — A: Fiş CIK-261212000006 yazıldı (Çıkış, 1 satır). · B: Kaydedilmedi — hiçbir değişiklik yapılmadı. Satır 1: Merkez depo deposunda yeterli stok yok (var 0, gereken 5). Diğer depolarda: yok — başka depodan d
+✓ E4-2 önizleme yalnız önizleme: ikisi de gönderim öncesi aynı görünüyordu; B'nin önizlemesi retten sonra sunucunun güncel bakiyesine döndü (eksi, kırmızı uyarı) — önce A "5 → 0" B "5 → 0" · B retten sonra "0 → -5 Bu depoda yeterli stok görünmüyor (önizleme) — sunucu karar verir"
+✓ E4-3 aynı anda: tam biri yazar, öteki M2060; fiş +1, bakiye 1 (sunucu sıraladı) — A: Fiş CIK-261212000009 yazıldı (Çıkış, 1 s · B: Kaydedilmedi — hiçbir değişiklik yapılmadı. Satır 1: Merkez 
+✓ E4-4 transfer 1 koli = 12 adet; kaynakta 1 var → M2060, hiçbir şey yazılmaz — −12 Adet · Kaydedilmedi — hiçbir değişiklik yapılmadı. Satır 1: Merkez depo deposunda yeterli stok yok (var 1, gereken 12). Diğer depolarda: yok — başk
+✓ E4-5 transfer 1 adet: kaynak 0, hedef 1 — Fiş TRF-261212000012 yazıldı (Transfer, 1 satır).
+✓ E4-6 hiçbir bakiye eksi değil; denetim temiz
+✓ E4-7 sayfa hatası yok (iki cihaz)
+SONUÇ: 37 ✓ / 0 ✗
