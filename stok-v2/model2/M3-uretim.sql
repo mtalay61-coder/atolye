@@ -4,11 +4,15 @@
 --
 -- NE KURAR
 --   Model sürümü kaydı (stk2_uretim) · üretim adımları (stk2_uretim_adim) · iş / atama (stk2_atama) · USTA DEFTERİ (stk2_usta_hareket
---   + bakiye + kaynak bağı) · kullanıcı işlemi kaydı (stk2_uretim_islem: geri almanın birimi) · yedi kullanıcı işlevi:
+--   + bakiye + kaynak bağı) · kullanıcı işlemi kaydı (stk2_uretim_islem: geri almanın birimi) + işlemin BAĞLI FİŞLERİ
+--   (stk2_uretim_islem_fis: bir işlem birden çok fiş yazabilir, hepsi tek sunucu işleminde) · sekiz kullanıcı işlevi:
 --   stk2_uretim_baslat ("Üretime başlat": adımlar + ihtiyaç + yalnız AÇIKÇA seçilen depo satırlarıyla AYR), stk2_is_ver ("İşi Ver": atama
---   + UST), stk2_teslim_al ("Teslim Al": teslim adedi + TÜK / fire + yalnız "geldi" denen İAD), stk2_iade_al (İAD), stk2_aktar (AKT),
---   stk2_malzeme_kapat (kalan fire / iade + kalan tahsis için ÇÖZ + hesap kapanışı), stk2_uretim_geri_al (işlem birimiyle geri alma) ·
---   okuma görünümleri · A3 denetimi.
+--   + UST; tamir / yeniden işleme kaynak işe bağlı AYRI iş), stk2_teslim_al ("Teslim Al": teslim adedi + TÜK (tüketim / fire) + yalnız
+--   "Malzeme fiziksel olarak geri geldi" açıkça seçilirse AYRI İAD fişi + son adımda kabul edilen adet kadar MAM (mamul girişi) fişi),
+--   stk2_iade_al (bağımsız İAD), stk2_aktar (AKT), stk2_malzeme_kapat (kalan fire / iade + kalan tahsis için ÇÖZ + hesap kapanışı),
+--   stk2_is_iptal (iş verme iptali: işin teslim alınmamış kalanı serbest kalır), stk2_uretim_geri_al (işlem birimiyle, bütün bağlı fişleriyle
+--   geri alma) · üretim durumu (yeni modelde asıl kayıt; eski aşama / ilerleme alanları aynı işlemde ondan yazılır) · okuma görünümleri
+--   (bağlı fişler, geri alma engelleri — çağıranın okuma haklarıyla) · A3 denetimi.
 --
 -- TEKNİK KARARLAR (225'te açık bırakılan uygulama ayrıntıları; gerekçeleri A3-RAPOR'da)
 --   * Model sürümü üretim başına, AYRI tabloda: stk2_uretim satırı olan üretim sürüm 2, olmayan sürüm 1 (stk2_malzeme_modeli). Mevcut
@@ -17,8 +21,18 @@
 --   * Usta konumu ayrı defterde (stk2_usta_hareket): A1'in fiziksel defteri (stk2_hareket, konum = 'depo') ve A1 denetimi DEĞİŞMEZ.
 --     Toplam fiziksel = Σ depo bakiyesi + Σ usta bakiyesi (kural 8). Usta bakiyesi (atama, ihtiyaç) başına: ihtiyaç varyantı belirler,
 --     kural 7'nin usta terimi doğrudan ihtiyaca bağlanır.
---   * Bir kullanıcı işlemi = bir istek = en çok bir fiş. Teslim Al'daki iade satırları TÜK fişinin içinde satır türü 'iade' olarak yazılır
---     (220'deki İAD satırı); kapanıştaki ÇÖZ satırları KAP fişinde tahsis azaltan satırlardır. Kurallar satır türünden ölçülür.
+--   * Bir kullanıcı işlemi = bir istek = BİR VEYA DAHA ÇOK BAĞLI FİŞ (her türden en çok bir: A1'in "istek başına tek fiş" kısıtı
+--     "istek + tür başına tek fiş"e genişler). Teslim Al: TÜK (tüketim + fire) + İAD (yalnız açıkça seçilen fiziksel dönüş) + MAM (son adımda
+--     mamul girişi) — hepsi aynı işlemde yazılır, biri reddedilirse hiçbiri kalmaz; geri alma hepsini birlikte alır, biri bile sonra
+--     kullanıldıysa hiçbirine dokunmaz. Kapanıştaki ÇÖZ satırları KAP fişinde tahsis azaltan satırlardır.
+--   * Üretim durumu (220 §8 "iki ayrı durum"un üretim tarafı): ASIL kayıt yeni modelde (stk2_uretim.tamamlanma, stk2_uretim_adim.tamamlanma).
+--     Tek hesap (stk2_a3_durum_hesap) hem bunları hem eski listelerin okuduğu uretim.asama / proses_ilerleme / stoga_eklendi_mi alanlarını
+--     üretir; durumu değiştirebilen her işlem (geri alma dahil) sonunda aynı işlevle yazar — iki ayrı hesap yok, geri alma durumu da geri
+--     getirir. Eski yol bu alanları yine değiştiremez (M2201); yalnız bu işlev, işlem içi bayrakla (stk2.a3_eski) yazar.
+--   * İş adedi: bir adımda iptal edilmemiş NORMAL işlerin (adet − iptal edilen kalan) toplamı üretim adedini aşamaz. Kısmi teslim kapasite
+--     açmaz; kalan yalnız iş verme iptaliyle (stk2_is_iptal ya da İşi Ver'in geri alınması) serbest kalır. Tamir / yeniden işleme normal
+--     toplama girmez: kaynak işe bağlı ayrı iş (tur 'tamir'), toplamı kaynak işin teslim alınan adedini aşamaz; teslimi mamul girişi yapmaz,
+--     açıkken adım / üretim tamamlanmaz (eski yolun G1 kuralı).
 --   * Kural 7 sınırı GEÇİŞ denetimi olarak: bir işlem bir ihtiyacın karşılanan toplamını (ayrılan + yolda + ustada + tüketilen + fire)
 --     ARTIRIYORSA ve sonuç ihtiyacı aşıyorsa ret (aşırı ayırma yok). Fazla verme (K-A3-2, gerekçeli) ve usta arası aktarım fiziksel
 --     gerçeği kaydeder, bu sınıra takılmaz; görünüm "fazla verilen"i ayrı sütunda gösterir. Bunun için A2'nin iki iç işlevi
@@ -64,11 +78,17 @@ end $$;
 -- KAP (malzeme hesabını kapat: kalan fire / iade + kalan tahsisin çözülmesi). "Üretime başlat"ın ayırması olağan AYR fişidir.
 alter table public.stk2_fis drop constraint stk2_fis_tur_check;
 alter table public.stk2_fis add constraint stk2_fis_tur_check
-  check (tur in ('GIR', 'CIK', 'TRF', 'SAY', 'ACL', 'ACD', 'AYR', 'COZ', 'DEV', 'YOL', 'ALG', 'UST', 'TUK', 'IAD', 'AKT', 'KAP'));
+  check (tur in ('GIR', 'CIK', 'TRF', 'SAY', 'ACL', 'ACD', 'AYR', 'COZ', 'DEV', 'YOL', 'ALG', 'UST', 'TUK', 'IAD', 'AKT', 'KAP', 'MAM'));
 alter table public.stk2_istek drop constraint stk2_istek_islem_check;
 alter table public.stk2_istek add constraint stk2_istek_islem_check
   check (islem in ('fis', 'geri_al', 'tahsis', 'tahsis_transfer', 'yolda', 'esleme', 'kabul', 'kabul_tartim', 'kabul_sayim', 'kabul_onay',
-                   'uretim_baslat', 'is_ver', 'teslim_al', 'iade_al', 'aktar', 'malzeme_kapat', 'uretim_geri_al'));
+                   'uretim_baslat', 'is_ver', 'teslim_al', 'iade_al', 'aktar', 'malzeme_kapat', 'is_iptal', 'uretim_geri_al'));
+-- Çok fişli işlem: A1'in istek başına (ve geri alma isteği başına) TEK fiş kısıtı, istek + TÜR başına tek fişe genişler. A1 / A2 yazıcıları
+-- işlem başına yine tek fiş yazar (davranış aynı); yalnız A3 işlemleri bir istekte farklı türden birden çok bağlı fiş yazar / geri alır.
+alter table public.stk2_fis drop constraint stk2_fis_istek_key;
+alter table public.stk2_fis add constraint stk2_fis_istek_tur_key unique (istek, tur);
+alter table public.stk2_fis drop constraint stk2_fis_iptal_istek_key;
+alter table public.stk2_fis add constraint stk2_fis_iptal_istek_tur_key unique (iptal_istek, tur);
 
 -- ───────────────────────────── MODEL SÜRÜMÜ, ADIM, ATAMA ─────────────────────────────
 -- Satırı olan üretim sürüm 2. Yalnız stk2_uretim_baslat yazar. Silinmez (üretim satırı da silinemez: yabancı anahtar + tetikleyici).
@@ -78,6 +98,8 @@ create table public.stk2_uretim (
   malzeme_modeli int not null default 2 check (malzeme_modeli = 2),
   durum text not null default 'acik' check (durum in ('acik', 'iptal')),
   malzeme_hesabi text not null default 'acik' check (malzeme_hesabi in ('acik', 'kapali')),
+  -- Üretim durumu (asıl kayıt): bütün adımlar tamamlanınca dolar (stk2_a3_durum_hesap); boş = sürüyor. Malzeme hesabından AYRI.
+  tamamlanma timestamptz,
   olusturma timestamptz not null default now(),
   guncelleme timestamptz not null default now()
 );
@@ -91,28 +113,38 @@ create table public.stk2_uretim_adim (
   proses_id text not null check (btrim(proses_id) <> ''),
   ara_proses_id text,
   malzeme_hesabi text not null default 'acik' check (malzeme_hesabi in ('acik', 'kapali')),
+  -- Adım üretim durumu: normal işlerin teslim alınan toplamı üretim adedine ulaştı ve açık tamir yok (stk2_a3_durum_hesap).
+  tamamlanma timestamptz,
   olusturma timestamptz not null default now(),
   unique (uretim_id, sira)
 );
 
 -- İş: adımın bir ustaya verilen parçası. personel_id = cari kimliği (ad yalnız gösterim; ücret / tutar BU TABLODA YOK).
 -- Üretim durumu (adet, teslim) ve malzeme hesabı AYRI alanlar (220 §8 "iki ayrı durum").
+-- tur: 'normal' (adımın üretim adedine sayılır) | 'tamir' (kaynak işe bağlı yeniden işleme; normal toplama girmez).
+-- iptal_adet: iş verme iptaliyle serbest bırakılan kalan (stk2_is_iptal). Açık kalan = adet − teslim_adet − iptal_adet.
+-- durum: verildi (açık kalan var) · teslim_alindi (tamamı teslim) · kapandi (kalanı iptal edildi) · iptal (İşi Ver geri alındı).
 create table public.stk2_atama (
   id text primary key default ('atm-' || replace(gen_random_uuid()::text, '-', '')),
   donem_id text not null references public.stk2_donem (id),
   uretim_id text not null references public.stk2_uretim (uretim_id),
   adim_id text not null references public.stk2_uretim_adim (id),
   personel_id text not null check (btrim(personel_id) <> ''),
+  tur text not null default 'normal' check (tur in ('normal', 'tamir')),
+  kaynak_atama_id text references public.stk2_atama (id),
   adet numeric not null check (adet > 0),
   teslim_adet numeric not null default 0 check (teslim_adet >= 0),
-  durum text not null default 'verildi' check (durum in ('verildi', 'teslim_alindi', 'iptal')),
+  iptal_adet numeric not null default 0 check (iptal_adet >= 0),
+  durum text not null default 'verildi' check (durum in ('verildi', 'teslim_alindi', 'kapandi', 'iptal')),
   malzeme_hesabi text not null default 'acik' check (malzeme_hesabi in ('acik', 'kapali')),
   olusturma timestamptz not null default now(),
   guncelleme timestamptz not null default now(),
-  check (teslim_adet <= adet)
+  check (teslim_adet + iptal_adet <= adet),
+  check ((tur = 'tamir') = (kaynak_atama_id is not null))
 );
 create index stk2_atama_adim on public.stk2_atama (adim_id);
 create index stk2_atama_uretim on public.stk2_atama (uretim_id);
+create index stk2_atama_kaynak on public.stk2_atama (kaynak_atama_id) where kaynak_atama_id is not null;
 
 -- ───────────────────────────── USTA DEFTERİ ─────────────────────────────
 -- Fiziksel satır, konum = usta (atama). miktar ana birimde, işaretli. satir_turu:
@@ -175,12 +207,13 @@ create table public.stk2_usta_kaynak_bag (
 create index stk2_usta_kaynak_bag_artiran on public.stk2_usta_kaynak_bag (artiran_id) where not cozuldu;
 create index stk2_usta_kaynak_bag_azaltan on public.stk2_usta_kaynak_bag (azaltan_id);
 
--- Kullanıcı işlemi: geri almanın birimi (bir istek = bir işlem = en çok bir fiş + fiş dışı durum değişiklikleri).
+-- Kullanıcı işlemi: geri almanın birimi (bir istek = bir işlem = sıfır, bir ya da daha çok BAĞLI fiş + fiş dışı durum değişiklikleri).
+-- fis_id = işlemin ilk (ana) fişi (eski okuyucular için); bütün fişler stk2_uretim_islem_fis'te.
 create table public.stk2_uretim_islem (
   id text primary key default ('uis-' || replace(gen_random_uuid()::text, '-', '')),
   donem_id text not null references public.stk2_donem (id),
   istek text not null unique references public.stk2_istek (istek),
-  tur text not null check (tur in ('baslat', 'is_ver', 'teslim_al', 'iade_al', 'aktar', 'kapat')),
+  tur text not null check (tur in ('baslat', 'is_ver', 'teslim_al', 'iade_al', 'aktar', 'kapat', 'is_iptal')),
   uretim_id text not null references public.stk2_uretim (uretim_id),
   atama_id text references public.stk2_atama (id),
   atama_yeni boolean not null default false,
@@ -199,13 +232,22 @@ create table public.stk2_uretim_islem (
 create index stk2_uretim_islem_uretim on public.stk2_uretim_islem (uretim_id);
 create index stk2_uretim_islem_atama on public.stk2_uretim_islem (atama_id);
 
+-- İşlemin bağlı fişleri: her fiş en çok bir işleme bağlı; sıra yazılış sırası. Geri alma bu listenin TAMAMINI birlikte alır.
+create table public.stk2_uretim_islem_fis (
+  islem_id text not null references public.stk2_uretim_islem (id),
+  fis_id text primary key references public.stk2_fis (id),
+  donem_id text not null references public.stk2_donem (id),
+  sira int not null check (sira > 0),
+  unique (islem_id, sira)
+);
+
 -- Defter yazma koruması (A2 tetikleyici işlevi; izinli güncelleme alanları argümanda).
 create trigger stk2_a2_defter_koru before insert or update or delete on public.stk2_uretim
-  for each row execute function public.stk2_a2_defter_koru('durum,malzeme_hesabi,guncelleme');
+  for each row execute function public.stk2_a2_defter_koru('durum,malzeme_hesabi,tamamlanma,guncelleme');
 create trigger stk2_a2_defter_koru before insert or update or delete on public.stk2_uretim_adim
-  for each row execute function public.stk2_a2_defter_koru('malzeme_hesabi');
+  for each row execute function public.stk2_a2_defter_koru('malzeme_hesabi,tamamlanma');
 create trigger stk2_a2_defter_koru before insert or update or delete on public.stk2_atama
-  for each row execute function public.stk2_a2_defter_koru('teslim_adet,durum,malzeme_hesabi,guncelleme');
+  for each row execute function public.stk2_a2_defter_koru('teslim_adet,iptal_adet,durum,malzeme_hesabi,guncelleme');
 create trigger stk2_a2_defter_koru before insert or update or delete on public.stk2_usta_hareket
   for each row execute function public.stk2_a2_defter_koru('iptal,iptal_zamani');
 create trigger stk2_a2_defter_koru before insert or update or delete on public.stk2_usta_bakiye
@@ -214,6 +256,8 @@ create trigger stk2_a2_defter_koru before insert or update or delete on public.s
   for each row execute function public.stk2_a2_defter_koru('cozuldu,cozulme_zamani');
 create trigger stk2_a2_defter_koru before insert or update or delete on public.stk2_uretim_islem
   for each row execute function public.stk2_a2_defter_koru('iptal,iptal_zamani,iptal_istek');
+create trigger stk2_a2_defter_koru before insert or update or delete on public.stk2_uretim_islem_fis
+  for each row execute function public.stk2_a2_defter_koru('');
 
 -- ───────────────────────────── ESKİ YOL ↔ SÜRÜM 2 (mevcut iki tabloya tetikleyici) ─────────────────────────────
 -- Sürüm 2 üretimde eski yol: atama ekleyemez / değiştiremez / silemez; üretim satırının malzeme ve ilerleme alanlarını (ürün, adet,
@@ -221,6 +265,8 @@ create trigger stk2_a2_defter_koru before insert or update or delete on public.s
 -- gösterim alanları serbest (Tanımlar'daki ad değişikliği eski tetikleyiciyle üretim satırına yazabilsin). D0'da ve sürüm 1 üretimde
 -- hiçbir şey yapmaz. Üretim satırı PAYLAŞIMLI kilitlenir (atama yolunda): "Üretime başlat" aynı satırı ÖZEL kilitleyip eski atama
 -- olmadığını doğrular → ikisi birlikte kabul edilemez.
+-- Tek istisna: aşama / proses ilerlemesi / stoğa ekleme alanlarını YALNIZ stk2_a3_durum_yaz (yeni modelin durumundan) yazar; işlem içi
+-- bayrak stk2.a3_eski = '1' iken bu üç alan serbest, öteki malzeme alanları yine korunur.
 create function public.stk2_a3_eski_uretim_koru() returns trigger
 language plpgsql security definer set search_path = public, pg_temp as $$
 declare
@@ -253,7 +299,8 @@ begin
       public.stk2_a3_uretim_ad(v_uretim) using errcode = 'M2201';
   end if;
   select string_agg(k, ', ' order by k) into v_alan from unnest(array['id', 'urun_id', 'adet', 'beden_miktarlari', 'asama', 'proses_ilerleme',
-    'stoga_eklendi_mi', 'rezervasyon_siparis_id', 'ambalaj']) k where (to_jsonb(new) -> k) is distinct from (to_jsonb(old) -> k);
+    'stoga_eklendi_mi', 'rezervasyon_siparis_id', 'ambalaj']) k where (to_jsonb(new) -> k) is distinct from (to_jsonb(old) -> k)
+    and not (coalesce(current_setting('stk2.a3_eski', true), '') = '1' and k in ('asama', 'proses_ilerleme', 'stoga_eklendi_mi'));
   if v_alan is not null then
     raise exception 'Üretim % yeni malzeme modelinde (sürüm 2): eski yoldan % değiştirilemez — kayıt yapılmadı', public.stk2_a3_uretim_ad(v_uretim), v_alan
       using errcode = 'M2201';
@@ -279,12 +326,12 @@ create trigger a1_stk2_a3_eski_uretim_koru before update or delete on public.ure
 create trigger a1_stk2_a3_eski_uretim_koru before insert or update or delete on public.uretim_atamalari
   for each row execute function public.stk2_a3_eski_uretim_koru();
 
--- A3 fişi (UST / TUK / IAD / AKT / KAP) yalnız stk2_uretim_geri_al ile geri alınır: A2'nin stk2_geri_al'ı usta defterini bilmez.
+-- A3 fişi (UST / TUK / IAD / AKT / KAP / MAM) yalnız stk2_uretim_geri_al ile geri alınır: A2'nin stk2_geri_al'ı usta defterini bilmez.
 -- İşlem içi bayrak stk2.a3_geri. Ret, başka yolun bütün yazmalarıyla birlikte geri döner (tek işlem).
 create function public.stk2_a3_fis_koru() returns trigger
 language plpgsql security definer set search_path = public, pg_temp as $$
 begin
-  if not old.iptal and new.iptal and old.tur in ('UST', 'TUK', 'IAD', 'AKT', 'KAP')
+  if not old.iptal and new.iptal and old.tur in ('UST', 'TUK', 'IAD', 'AKT', 'KAP', 'MAM')
      and coalesce(current_setting('stk2.a3_geri', true), '') <> '1' then
     raise exception 'Fiş % üretim malzeme fişi: yalnız "üretim işlemini geri al" ile geri alınır (usta defteri birlikte döner) — kayıt yapılmadı', old.no
       using errcode = 'M2230';
@@ -368,7 +415,8 @@ end $$;
 
 -- ───────────────────────────── ORTAK YARDIMCILAR (iç) ─────────────────────────────
 -- Anahtar tablosu: tur 'depo' (a), 'urun' (a), 'fiz' (a varyant, b depo, c ürün), 'ust' (a atama, b ihtiyaç, c varyant|ürün),
--- 'tah' (a ihtiyaç, b depo, c varyant|ürün). Satır tablosu: yazılacak her defter satırı (işaretli ana miktar).
+-- 'tah' (a ihtiyaç, b depo, c varyant|ürün). Satır tablosu: yazılacak her defter satırı (işaretli ana miktar); grup = hangi fişe yazılacağı
+-- (çok fişli işlemde fiş türü; tek fişli işlemde boş).
 create function public.stk2_a3_hazirla() returns void
 language plpgsql volatile security definer set search_path = public, pg_temp as $$
 begin
@@ -376,7 +424,7 @@ begin
   truncate pg_temp.stk2_a3_anahtar;
   create temp table if not exists stk2_a3_satir (sira int, defter text, ihtiyac_id text, atama_id text, varyant_id text, urun_id text,
     depo_id text, satir_turu text, kaynak_depo_id text, iade_depo_id text, iade_hedef text, gerekce text, girilen numeric, birim_id text,
-    katsayi numeric, ana numeric) on commit drop;
+    katsayi numeric, ana numeric, grup text) on commit drop;
   truncate pg_temp.stk2_a3_satir;
 end $$;
 
@@ -471,9 +519,10 @@ begin
   return v_id;
 end $$;
 
--- Fiş yazar: satır tablosundaki her satırı kendi defterine, kural 2'yi ara adımda da koruyan sırayla: tahsis azaltan → depo azaltan →
--- usta azaltan → usta artıran → depo artıran → tahsis artıran. Kilitler çağıranca alınmıştır.
-create function public.stk2_a3_fis_yaz(p_tur text, p_donem text, p_istek text, p_aciklama text) returns public.stk2_fis
+-- Fiş yazar: satır tablosundaki (p_grup verildiyse yalnız o grubun) her satırı kendi defterine, kural 2'yi ara adımda da koruyan
+-- sırayla: tahsis azaltan → depo azaltan → usta azaltan → usta artıran → depo artıran → tahsis artıran. Kilitler çağıranca alınmıştır.
+-- Çok fişli işlemde her fiş aynı istekle, farklı türle açılır (stk2_fis_istek_tur_key); hepsi aynı veritabanı işleminde.
+create function public.stk2_a3_fis_yaz(p_tur text, p_donem text, p_istek text, p_aciklama text, p_grup text default null) returns public.stk2_fis
 language plpgsql volatile security definer set search_path = public, pg_temp as $$
 declare
   f public.stk2_fis;
@@ -483,7 +532,7 @@ declare
   v_u int := 0;
 begin
   f := public.stk2_a2_fis_ac(p_tur, p_donem, p_istek, null, null, null, p_aciklama);
-  for s in select * from pg_temp.stk2_a3_satir
+  for s in select * from pg_temp.stk2_a3_satir where p_grup is null or grup = p_grup
            order by case when defter = 'tah' and ana < 0 then 1 when defter = 'fiz' and ana < 0 then 2 when defter = 'ust' and ana < 0 then 3
                          when defter = 'ust' then 4 when defter = 'fiz' then 5 else 6 end, sira loop
     if s.defter = 'tah' then
@@ -501,7 +550,117 @@ begin
   return f;
 end $$;
 
--- Üretim (sürüm 2) satırını kilitler ve doğrular. Sürüm 1 ise ret (yeni işlevler eski üretimi değiştirmez — K-A3-3).
+-- İşlemin bağlı fişlerini kaydeder (yazılış sırasıyla). fis_id dizisindeki boşlar atlanır.
+create function public.stk2_a3_islem_fis(p_islem text, p_donem text, p_fisler text[]) returns void
+language plpgsql volatile security definer set search_path = public, pg_temp as $$
+begin
+  perform set_config('stk2.yaz', '1', true);
+  insert into public.stk2_uretim_islem_fis (islem_id, fis_id, donem_id, sira)
+    select p_islem, x.f, p_donem, row_number() over (order by x.o) from unnest(p_fisler) with ordinality x(f, o) where x.f is not null;
+end $$;
+
+-- ÜRETİM DURUMU — TEK HESAP (asıl kayıt yeni modelde; eski alanlar bundan türetilir). Salt okur.
+--   hedef = üretim adedi (uretim.adet; sürüm 2'de eski yol değiştiremez).
+--   adım tamam = normal işlerin (iptal edilmemiş) teslim alınan toplamı ≥ hedef VE adımda açık tamir yok (eski yolun G1 kuralı).
+--     tamamlanma = adımın işlerindeki geçerli son teslim / iş iptali işleminin zamanı (durumdan türetilir: geri alma aynı sonucu verir).
+--   üretim tamam = üretim iptal değil, en az bir adım var ve bütün adımlar tamam; tamamlanma = adımların en geç tamamlanması.
+--   eski alanlar: asama = 'Tamamlandı' | son geçerli teslimin adımının proses adı | 'Planlandı'; proses_ilerleme = adım başına
+--     {proses, sira, tamamlandiMi, tamamlanmaTarihi, personelId: null, stk2AdimId} (eski okuyucunun beklediği adım nesnesi; iş ayrıntısı
+--     eski atama tablosuna YAZILMAZ — U7); stoga_eklendi_mi = üretim tamam (eski yolda "üretim kapandı" işareti; mamul girişi ayrıca
+--     her son adım tesliminde MAM fişiyle yapılır). İptal üretim: başlatma öncesi hâl (Planlandı, [], false).
+create function public.stk2_a3_durum_hesap(p_uretim text) returns jsonb
+language plpgsql stable security definer set search_path = public, pg_temp as $$
+declare
+  u public.stk2_uretim;
+  v_hedef numeric;
+  v_prosesler jsonb;
+  v_adimlar jsonb;
+  v_tamam boolean;
+  v_tamamlanma timestamptz;
+  v_asama text;
+begin
+  select * into u from public.stk2_uretim where uretim_id = p_uretim;
+  if not found then return null; end if;
+  if u.durum = 'iptal' then
+    return jsonb_build_object('tamamlandi', false, 'tamamlanma', null,
+      'adimlar', coalesce((select jsonb_agg(jsonb_build_object('id', d.id, 'tamamlanma', null) order by d.sira) from public.stk2_uretim_adim d
+                           where d.uretim_id = p_uretim), '[]'::jsonb),
+      'asama', 'Planlandı', 'proses_ilerleme', '[]'::jsonb, 'stoga_eklendi_mi', false);
+  end if;
+  select coalesce(adet, 0) into v_hedef from public.uretim where id = p_uretim;
+  select coalesce(veri -> 'prosesler', '[]'::jsonb) into v_prosesler from public.tanimlar where id = 'tekil';
+  with ad as (
+    select d.id, d.sira, d.proses_id,
+      coalesce((select x ->> 'ad' from jsonb_array_elements(coalesce(v_prosesler, '[]'::jsonb)) x where x ->> 'id' = d.proses_id limit 1), d.proses_id) as ad,
+      coalesce((select sum(a.teslim_adet) from public.stk2_atama a where a.adim_id = d.id and a.tur = 'normal' and a.durum <> 'iptal'), 0) as teslim,
+      exists (select 1 from public.stk2_atama a where a.adim_id = d.id and a.tur = 'tamir' and a.durum <> 'iptal'
+              and a.teslim_adet + a.iptal_adet < a.adet) as acik_tamir,
+      (select max(e.olusturma) from public.stk2_uretim_islem e join public.stk2_atama a on a.id = e.atama_id
+        where a.adim_id = d.id and not e.iptal and e.tur in ('teslim_al', 'is_iptal') and e.adet > 0) as son
+    from public.stk2_uretim_adim d where d.uretim_id = p_uretim
+  ), t as (
+    select ad.*, (v_hedef > 0 and ad.teslim >= v_hedef and not ad.acik_tamir) as tamam from ad
+  )
+  select jsonb_agg(jsonb_build_object('id', t.id, 'sira', t.sira, 'ad', t.ad, 'tamam', t.tamam,
+           'tamamlanma', case when t.tamam then t.son end) order by t.sira),
+         count(*) > 0 and bool_and(t.tamam), max(case when t.tamam then t.son end)
+    into v_adimlar, v_tamam, v_tamamlanma from t;
+  v_tamam := coalesce(v_tamam, false);
+  if not v_tamam then v_tamamlanma := null; end if;
+  select coalesce((select x ->> 'ad' from jsonb_array_elements(coalesce(v_adimlar, '[]'::jsonb)) x where x ->> 'id' = a.adim_id), a.adim_id)
+    into v_asama
+    from public.stk2_uretim_islem e join public.stk2_atama a on a.id = e.atama_id
+    where e.uretim_id = p_uretim and not e.iptal and e.tur = 'teslim_al' and e.adet > 0
+    order by e.olusturma desc, e.id desc limit 1;
+  return jsonb_build_object('tamamlandi', v_tamam, 'tamamlanma', v_tamamlanma, 'adimlar', coalesce(v_adimlar, '[]'::jsonb),
+    'asama', case when v_tamam then 'Tamamlandı' else coalesce(v_asama, 'Planlandı') end,
+    'proses_ilerleme', coalesce((select jsonb_agg(jsonb_build_object('proses', x ->> 'ad', 'sira', (x ->> 'sira')::int,
+        'tamamlandiMi', (x ->> 'tamam')::boolean,
+        'tamamlanmaTarihi', case when (x ->> 'tamam')::boolean
+          then to_char((x ->> 'tamamlanma')::timestamptz at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') end,
+        'personelId', null, 'stk2AdimId', x ->> 'id') order by (x ->> 'sira')::int)
+      from jsonb_array_elements(coalesce(v_adimlar, '[]'::jsonb)) x), '[]'::jsonb),
+    'stoga_eklendi_mi', v_tamam);
+end $$;
+
+-- Durumu yazar: yeni modelin alanları + eski listelerin üç alanı (yalnız değiştiyse). Eski satıra yazma canlıdaki eski korumalardan geçer:
+-- b3a (oturumlu hesabın en az bir modülde kaydetme / düzenleme / silme yetkisi) ve istemci sürüm kapısı. b3a reddedecekse önceden açık
+-- iletiyle durulur (M2260; işlemin hiçbir yazması kalmaz). Kilit: üretim satırı çağıranca alınmıştır (stk2_a3_uretim_kilitle).
+create function public.stk2_a3_durum_yaz(p_uretim text) returns void
+language plpgsql volatile security definer set search_path = public, pg_temp as $$
+declare
+  h jsonb;
+  x jsonb;
+  o record;
+begin
+  h := public.stk2_a3_durum_hesap(p_uretim);
+  if h is null then return; end if;
+  perform set_config('stk2.yaz', '1', true);
+  update public.stk2_uretim set tamamlanma = (h ->> 'tamamlanma')::timestamptz, guncelleme = now()
+    where uretim_id = p_uretim and tamamlanma is distinct from (h ->> 'tamamlanma')::timestamptz;
+  for x in select value from jsonb_array_elements(h -> 'adimlar') loop
+    update public.stk2_uretim_adim set tamamlanma = (x ->> 'tamamlanma')::timestamptz
+      where id = x ->> 'id' and tamamlanma is distinct from (x ->> 'tamamlanma')::timestamptz;
+  end loop;
+  select asama, proses_ilerleme, stoga_eklendi_mi into o from public.uretim where id = p_uretim;
+  if o.asama is distinct from h ->> 'asama' or o.proses_ilerleme is distinct from h -> 'proses_ilerleme'
+     or o.stoga_eklendi_mi is distinct from (h ->> 'stoga_eklendi_mi')::boolean then
+    if auth.jwt() is not null and coalesce(auth.jwt() ->> 'role', '') = 'authenticated'
+       and not (coalesce(public.yetki_var_mi(array['tanimlar', 'stok', 'uretim', 'siparis', 'cari', 'fisler', 'muhasebe'], 'kaydetme'), false)
+             or coalesce(public.yetki_var_mi(array['tanimlar', 'stok', 'uretim', 'siparis', 'cari', 'fisler', 'muhasebe'], 'duzenleme'), false)
+             or coalesce(public.yetki_var_mi(array['tanimlar', 'stok', 'uretim', 'siparis', 'cari', 'fisler', 'muhasebe'], 'silme'), false)) then
+      raise exception '% üretim durumu (aşama / ilerleme) eski listelere yazılamaz: hesabın hiçbir modülde kaydetme / düzenleme / silme yetkisi yok (eski yazma koruması) — işlem yapılmadı',
+        public.stk2_a3_uretim_ad(p_uretim) using errcode = 'M2260';
+    end if;
+    perform set_config('stk2.a3_eski', '1', true);
+    update public.uretim set asama = h ->> 'asama', proses_ilerleme = h -> 'proses_ilerleme', stoga_eklendi_mi = (h ->> 'stoga_eklendi_mi')::boolean
+      where id = p_uretim;
+    perform set_config('stk2.a3_eski', '', true);
+  end if;
+end $$;
+
+-- Üretim (sürüm 2) satırını kilitler ve doğrular. Sürüm 1 ise ret (yeni işlevler eski üretimi değiştirmez — K-A3-3). Ardından eski üretim
+-- satırı da kilitlenir (durum yazımı için; eski yol bu satırı kilitleyip stk2_uretim'i yalnız okur → döngü yok).
 create function public.stk2_a3_uretim_kilitle(p_uretim text) returns public.stk2_uretim
 language plpgsql volatile security definer set search_path = public, pg_temp as $$
 declare
@@ -518,6 +677,7 @@ begin
   if u.durum = 'iptal' then
     raise exception 'Üretim % iptal edilmiş (başlatma geri alındı) — işlem yapılamaz', public.stk2_a3_uretim_ad(p_uretim) using errcode = 'M2202';
   end if;
+  perform 1 from public.uretim where id = p_uretim for no key update;
   return u;
 end $$;
 
@@ -746,6 +906,9 @@ begin
 
   insert into public.stk2_uretim_islem (donem_id, istek, tur, uretim_id, fis_id) values (v_donem, v_istek, 'baslat', v_uretim, f.id)
     returning id into v_islem;
+  perform public.stk2_a3_islem_fis(v_islem, v_donem, array[f.id]);
+  -- Eski listeler adımları görsün (aşama Planlandı kalır; ilk teslimde değişir).
+  perform public.stk2_a3_durum_yaz(v_uretim);
   v_sonuc := jsonb_build_object('islem_id', v_islem, 'uretim_id', v_uretim, 'fis_id', f.id, 'no', f.no, 'tur', f.tur, 'istek', v_istek,
     'ihtiyaclar', v_ih_liste);
   update public.stk2_istek set sonuc = v_sonuc where istek = v_istek;
@@ -753,8 +916,12 @@ begin
 end $$;
 
 -- ───────────────────────────── 2. İŞİ VER (atama + UST) ─────────────────────────────
--- Yük: {istek, atama_id? | (adim_id, personel_id, adet), gerekce?, aciklama?,
+-- Yük: {istek, atama_id? | (adim_id, personel_id, adet, tamir_kaynak_atama_id?), gerekce?, aciklama?,
 --        satirlar?:[{ihtiyac_id, depo_id, girilen_miktar, birim_id?, ana_miktar?, katsayi?}]}
+-- İŞ ADEDİ (kullanıcı kararı, 12 Aralık): normal yeni işte adımın iptal edilmemiş normal işlerinin (adet − iptal edilen kalan) toplamı +
+-- bu iş ≤ üretim adedi (M2217). Teslim kapasite açmaz. Tamir / yeniden işleme: tamir_kaynak_atama_id ile AYRI iş (tur 'tamir'), kaynak
+-- aynı üretimin normal işi ve hedef adım kaynağın adımı ya da öncesi; kaynağın açık tamirlerinin toplamı + bu iş ≤ kaynağın teslim alınan
+-- adedi (M2218). Normal toplama sayılmaz.
 -- Satır başına (K-A3-2, 220 §3.3 UST): önce SEÇİLEN depodaki BU işin tahsisi; aşan kısım AYRI satır, kaynak AYNI deponun serbesti,
 -- gerekçe zorunlu. Başka depo, başka işin ayrılmışı UST içinde kullanılmaz (başka işin malı yalnız yetkili DEV ile bu işe geçer).
 create function public.stk2_is_ver(p jsonb) returns jsonb
@@ -770,6 +937,10 @@ declare
   v_uretim text;
   v_personel text;
   v_adet numeric;
+  v_kaynak text;
+  k public.stk2_atama;
+  v_hedef numeric;
+  v_verilen numeric;
   v_gerekce text;
   s jsonb;
   v_i int := 0;
@@ -788,7 +959,7 @@ declare
   v_islem text;
   v_sonuc jsonb;
 begin
-  v_onceki := public.stk2_a2_istek(p, 'is_ver', array['atama_id', 'adim_id', 'personel_id', 'adet', 'gerekce', 'aciklama', 'satirlar']);
+  v_onceki := public.stk2_a2_istek(p, 'is_ver', array['atama_id', 'adim_id', 'personel_id', 'adet', 'tamir_kaynak_atama_id', 'gerekce', 'aciklama', 'satirlar']);
   if v_onceki is not null then return v_onceki; end if;
   v_donem := public.stk2_kapi();
   perform public.stk2_yetki(array['uretim'], 'malzeme_ver');
@@ -796,8 +967,8 @@ begin
   v_gerekce := nullif(btrim(coalesce(p ->> 'gerekce', '')), '');
   v_atama := nullif(p ->> 'atama_id', '');
   if v_atama is not null then
-    if p ? 'adim_id' or p ? 'personel_id' or p ? 'adet' then
-      raise exception 'Var olan işe malzeme verirken adım / usta / adet gönderilmez (iş kimliği yeter)' using errcode = 'M2012';
+    if p ? 'adim_id' or p ? 'personel_id' or p ? 'adet' or p ? 'tamir_kaynak_atama_id' then
+      raise exception 'Var olan işe malzeme verirken adım / usta / adet / tamir kaynağı gönderilmez (iş kimliği yeter)' using errcode = 'M2012';
     end if;
     if jsonb_array_length(v_satirlar) = 0 then raise exception 'Var olan işe malzeme satırı olmadan İşi Ver yapılmaz' using errcode = 'M2015'; end if;
     select uretim_id into v_uretim from public.stk2_atama where id = v_atama;
@@ -825,6 +996,31 @@ begin
     exception when others then v_adet := null;
     end;
     if v_adet is null or v_adet <= 0 then raise exception 'İş adedi sıfırdan büyük olmalı' using errcode = 'M2213'; end if;
+    v_kaynak := nullif(p ->> 'tamir_kaynak_atama_id', '');
+    select coalesce(adet, 0) into v_hedef from public.uretim where id = v_uretim;
+    if v_kaynak is null then
+      -- Normal iş: adımın verilmiş (iptal edilmemiş) normal iş toplamı üretim adedini aşamaz. Üretim satırı kilitli (sıra garanti).
+      select coalesce(sum(adet - iptal_adet), 0) into v_verilen from public.stk2_atama
+        where adim_id = d.id and tur = 'normal' and durum <> 'iptal';
+      if v_verilen + v_adet > v_hedef then
+        raise exception '% adım % için iş adedi üretim adedini aşar: üretim %, verilmiş (iptal edilmemiş) %, bu iş %, verilebilecek kalan %. Kısmi teslim kalan işi serbest bırakmaz; kalan yalnız iş verme iptaliyle serbest kalır. Tamir / yeniden işleme ayrı işle verilir (tamir kaynağı seçilerek)',
+          public.stk2_a3_uretim_ad(v_uretim), d.sira, trim_scale(v_hedef), trim_scale(v_verilen), trim_scale(v_adet),
+          trim_scale(greatest(v_hedef - v_verilen, 0)) using errcode = 'M2217';
+      end if;
+    else
+      select * into k from public.stk2_atama where id = v_kaynak for update;
+      if not found or k.uretim_id <> v_uretim or k.durum = 'iptal' or k.tur <> 'normal' then
+        raise exception 'Tamir kaynağı bu üretimin geçerli (iptal edilmemiş) normal işi olmalı: %', public.stk2_a3_atama_ad(v_kaynak) using errcode = 'M2218';
+      end if;
+      if d.sira > (select sira from public.stk2_uretim_adim where id = k.adim_id) then
+        raise exception 'Tamir yalnız kaynak işin adımında ya da önceki bir adımda yapılır (kaynak %)', public.stk2_a3_atama_ad(k.id) using errcode = 'M2218';
+      end if;
+      select coalesce(sum(adet - iptal_adet), 0) into v_verilen from public.stk2_atama where kaynak_atama_id = k.id and durum <> 'iptal';
+      if v_verilen + v_adet > k.teslim_adet then
+        raise exception 'Tamir adedi kaynak işin teslim alınan adedini aşar: kaynak % teslim %, açık / verilmiş tamir %, bu tamir %',
+          public.stk2_a3_atama_ad(k.id), trim_scale(k.teslim_adet), trim_scale(v_verilen), trim_scale(v_adet) using errcode = 'M2218';
+      end if;
+    end if;
     v_atama := 'atm-' || replace(gen_random_uuid()::text, '-', '');
     v_yeni := true;
   end if;
@@ -840,7 +1036,7 @@ begin
     end if;
     if i.iptal then raise exception 'Satır %: ihtiyaç iptal: %', v_i, public.stk2_a2_ihtiyac_ad(i.id) using errcode = 'M2100'; end if;
     if nullif(s ->> 'depo_id', '') is null then raise exception 'Satır %: depo zorunlu (malzeme seçilen depodan verilir)', v_i using errcode = 'M2036'; end if;
-    if exists (select 1 from pg_temp.stk2_a3_anahtar k where k.tur = 'tah' and k.a = i.id and k.b = s ->> 'depo_id') then
+    if exists (select 1 from pg_temp.stk2_a3_anahtar q where q.tur = 'tah' and q.a = i.id and q.b = s ->> 'depo_id') then
       raise exception 'Satır %: aynı ihtiyaç ve depo iki kez — tek satırda toplayın', v_i using errcode = 'M2012';
     end if;
     v_ih_ids := v_ih_ids || i.id;
@@ -906,22 +1102,26 @@ begin
 
   v_istek := public.stk2_a2_istek_ac(p, 'is_ver');
   if v_yeni then
-    insert into public.stk2_atama (id, donem_id, uretim_id, adim_id, personel_id, adet) values (v_atama, v_donem, v_uretim, d.id, v_personel, v_adet);
+    insert into public.stk2_atama (id, donem_id, uretim_id, adim_id, personel_id, adet, tur, kaynak_atama_id)
+      values (v_atama, v_donem, v_uretim, d.id, v_personel, v_adet, case when v_kaynak is null then 'normal' else 'tamir' end, v_kaynak);
   end if;
   if jsonb_array_length(v_satirlar) > 0 then
     f := public.stk2_a3_fis_yaz('UST', v_donem, v_istek, p ->> 'aciklama');
   end if;
   insert into public.stk2_uretim_islem (donem_id, istek, tur, uretim_id, atama_id, atama_yeni, fis_id)
     values (v_donem, v_istek, 'is_ver', v_uretim, v_atama, v_yeni, f.id) returning id into v_islem;
+  perform public.stk2_a3_islem_fis(v_islem, v_donem, array[f.id]);
+  -- Açılan tamir, tamamlanmış adımı yeniden açar (eski yolun G1 kuralı); normal işte durum değişmez (yazma olmaz).
+  perform public.stk2_a3_durum_yaz(v_uretim);
   v_sonuc := jsonb_build_object('islem_id', v_islem, 'uretim_id', v_uretim, 'atama_id', v_atama, 'fis_id', f.id, 'no', f.no, 'tur', f.tur, 'istek', v_istek);
   update public.stk2_istek set sonuc = v_sonuc where istek = v_istek;
   return v_sonuc;
 end $$;
 
 -- ───────────────────────────── 3–4. TESLİM AL / İADE AL (usta çıkışı) ─────────────────────────────
--- Satır: {ihtiyac_id, tur: tuketim | fire | iade, girilen_miktar, birim_id?, ana_miktar?, katsayi?,
---         iade için: depo_id, hedef: ihtiyac | serbest, geldi: true}
--- İade yalnız fiilen gelen (220 §8): "geldi": true açıkça gönderilmeyen iade satırı ret. hedef 'ihtiyac' = aynı ihtiyaca, iade
+-- Usta satırı: {ihtiyac_id, tur: tuketim | fire | iade, girilen_miktar, birim_id?, ana_miktar?, katsayi?,
+--               iade için: depo_id, hedef: ihtiyac | serbest, geldi: true}
+-- İade yalnız fiilen gelen (220 §8): fiziksel dönüş açıkça doğrulanmadan iade satırı ret (M2212). hedef 'ihtiyac' = aynı ihtiyaca, iade
 -- deposunda yeniden ayrılır (kural 4 "iadeden dönen"); 'serbest' = depoda serbest.
 create function public.stk2_a3_usta_satirlari(p_satirlar jsonb, a public.stk2_atama, p_donem text, p_izinli_tur text[], p_hedef_ihtiyac boolean)
   returns text[]
@@ -968,7 +1168,7 @@ begin
   return v_ih_ids;
 end $$;
 
-create function public.stk2_a3_usta_satir_yaz(p_satirlar jsonb, p_atama text) returns void
+create function public.stk2_a3_usta_satir_yaz(p_satirlar jsonb, p_atama text, p_grup text default null) returns void
 language plpgsql volatile security definer set search_path = public, pg_temp as $$
 declare
   s jsonb;
@@ -977,103 +1177,282 @@ declare
   m record;
   v_tur text;
   v_atama text;
+  v_taban int;
 begin
+  -- Satır sırası grup içinde tekil kalsın diye tablo doluysa üstüne eklenir.
+  select coalesce(max(sira), 0) into v_taban from pg_temp.stk2_a3_satir;
   for s in select value from jsonb_array_elements(p_satirlar) loop
     v_i := v_i + 1;
     v_atama := coalesce(nullif(s ->> 'atama_id', ''), p_atama);
     select * into i from public.stk2_ihtiyac where id = s ->> 'ihtiyac_id';
     v_tur := coalesce(s ->> 'tur', 'iade');
     select * into m from public.stk2_a2_miktar(s - 'ihtiyac_id' - 'tur' - 'depo_id' - 'hedef' - 'geldi' - 'atama_id', i.urun_id, 'uretim', v_i);
-    insert into pg_temp.stk2_a3_satir (sira, defter, ihtiyac_id, atama_id, varyant_id, urun_id, satir_turu, iade_depo_id, iade_hedef, girilen, birim_id, katsayi, ana)
-      values (v_i, 'ust', i.id, v_atama, i.varyant_id, i.urun_id, v_tur, case when v_tur = 'iade' then s ->> 'depo_id' end,
-        case when v_tur = 'iade' then s ->> 'hedef' end, m.girilen, m.birim_id, m.katsayi, -m.ana);
+    insert into pg_temp.stk2_a3_satir (sira, defter, ihtiyac_id, atama_id, varyant_id, urun_id, satir_turu, iade_depo_id, iade_hedef, girilen, birim_id, katsayi, ana, grup)
+      values (v_taban + v_i, 'ust', i.id, v_atama, i.varyant_id, i.urun_id, v_tur, case when v_tur = 'iade' then s ->> 'depo_id' end,
+        case when v_tur = 'iade' then s ->> 'hedef' end, m.girilen, m.birim_id, m.katsayi, -m.ana, p_grup);
     if v_tur = 'iade' then
-      insert into pg_temp.stk2_a3_satir (sira, defter, ihtiyac_id, varyant_id, urun_id, depo_id, satir_turu, girilen, birim_id, katsayi, ana)
-        values (v_i, 'fiz', i.id, i.varyant_id, i.urun_id, s ->> 'depo_id', 'iade', m.girilen, m.birim_id, m.katsayi, m.ana);
+      insert into pg_temp.stk2_a3_satir (sira, defter, ihtiyac_id, varyant_id, urun_id, depo_id, satir_turu, girilen, birim_id, katsayi, ana, grup)
+        values (v_taban + v_i, 'fiz', i.id, i.varyant_id, i.urun_id, s ->> 'depo_id', 'iade', m.girilen, m.birim_id, m.katsayi, m.ana, p_grup);
       if s ->> 'hedef' = 'ihtiyac' then
-        insert into pg_temp.stk2_a3_satir (sira, defter, ihtiyac_id, varyant_id, urun_id, depo_id, satir_turu, girilen, birim_id, katsayi, ana)
-          values (v_i, 'tah', i.id, i.varyant_id, i.urun_id, s ->> 'depo_id', 'iade', m.girilen, m.birim_id, m.katsayi, m.ana);
+        insert into pg_temp.stk2_a3_satir (sira, defter, ihtiyac_id, varyant_id, urun_id, depo_id, satir_turu, girilen, birim_id, katsayi, ana, grup)
+          values (v_taban + v_i, 'tah', i.id, i.varyant_id, i.urun_id, s ->> 'depo_id', 'iade', m.girilen, m.birim_id, m.katsayi, m.ana, p_grup);
       end if;
     end if;
   end loop;
 end $$;
 
--- Yük: {istek, atama_id, adet (bu teslimde teslim alınan iş adedi, ≥ 0), aciklama?, satirlar?:[tuketim | fire | iade]}
+-- TESLİM AL — tek kullanıcı işlemi, birbirine bağlı fişler, tek veritabanı işlemi (biri reddedilirse hiçbiri kalmaz).
+-- Yük: {istek, atama_id, adet (bu teslimde KABUL edilen iş adedi, ≥ 0), aciklama?,
+--        satirlar?:[{ihtiyac_id, tur: tuketim | fire, girilen_miktar, birim_id?, ana_miktar?, katsayi?}]            → TÜK fişi
+--        iade_geldi?: true  ("Malzeme fiziksel olarak geri geldi" — varsayılan YOK; yalnız açıkça true),
+--        iade_satirlar?:[{ihtiyac_id, girilen_miktar, birim_id?, ana_miktar?, katsayi?, depo_id, hedef: ihtiyac | serbest}] → AYRI İAD fişi
+--        mamul?:[{varyant_id, depo_id, girilen_miktar, birim_id?, ana_miktar?, katsayi?}]}                          → MAM fişi
+-- Kurallar (kullanıcı kararı, 12 Aralık):
+--   * İade satırları `satirlar` içinde YAZILMAZ (M2212). iade_satirlar yalnız iade_geldi = true ile kabul edilir (M2212); seçildiyse en az
+--     bir satır ve açık miktar zorunlu (M2015). Seçilmezse malzeme ustada kalır. Bağımsız İade al (stk2_iade_al) ayrıca durur.
+--   * Son adımın (en büyük sıra) NORMAL işinde adet > 0 ise mamul girişi ZORUNLU ve Σ ana miktar = adet (yalnız kabul edilen adet stoğa
+--     girer); varyant kimlikle seçilir ve üretimin ürününe ait olmalı; depo açıkça seçilir (sunucu varsayılan depoyu kendiliğinden
+--     kullanmaz). Başka adımda, tamir işinde ya da adet 0 iken mamul satırı ret (M2216). Renk / beden eşlemesi adla yapılmaz: varyantı
+--     ekran kimlikle seçer, sunucu ürün + toplamı doğrular.
+--   * Tamamlanma (üretim durumu) gerekli toplam karşılanınca oluşur (stk2_a3_durum_hesap); eski aşama / ilerleme aynı işlemde yazılır.
 create function public.stk2_teslim_al(p jsonb) returns jsonb
 language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  v_onceki jsonb;
+  v_donem text;
+  v_satirlar jsonb;
+  v_iade_ham jsonb;
+  v_iade jsonb := '[]'::jsonb;
+  v_mamul jsonb;
+  v_geldi jsonb;
+  a public.stk2_atama;
+  d public.stk2_uretim_adim;
+  v_uretim text;
+  v_urun text;
+  v_son boolean;
+  v_adet numeric;
+  v_ih_ids text[];
+  s jsonb;
+  v_i int := 0;
+  v_var record;
+  m record;
+  v_toplam numeric := 0;
+  v_istek text;
+  f public.stk2_fis;
+  v_fisler text[] := '{}';
+  v_fis_liste jsonb := '[]'::jsonb;
+  v_islem text;
+  v_sonuc jsonb;
 begin
-  return public.stk2_a3_usta_cikis(p, 'teslim_al');
+  v_onceki := public.stk2_a2_istek(p, 'teslim_al', array['atama_id', 'adet', 'aciklama', 'satirlar', 'iade_geldi', 'iade_satirlar', 'mamul']);
+  if v_onceki is not null then return v_onceki; end if;
+  v_donem := public.stk2_kapi();
+  perform public.stk2_yetki(array['uretim'], 'malzeme_ver');
+  v_satirlar := public.stk2_a3_dizi(p, 'satirlar', false);
+  v_iade_ham := public.stk2_a3_dizi(p, 'iade_satirlar', false);
+  v_mamul := public.stk2_a3_dizi(p, 'mamul', false);
+  if exists (select 1 from jsonb_array_elements(v_satirlar) x where x ? 'atama_id') then
+    raise exception 'Satırda iş (atama) kimliği yalnız kapanış ekranında yazılır; Teslim Al işin kendi satırlarıdır' using errcode = 'M2012';
+  end if;
+  if exists (select 1 from jsonb_array_elements(v_satirlar) x where x ->> 'tur' = 'iade' or x ? 'geldi' or x ? 'depo_id' or x ? 'hedef') then
+    raise exception 'Teslim Al''da iade tüketim / fire satırlarının içinde yazılmaz: "Malzeme fiziksel olarak geri geldi" açıkça seçilip miktar iade satırlarına girilir (ayrı İAD fişi) — kayıt yapılmadı'
+      using errcode = 'M2212';
+  end if;
+  v_geldi := p -> 'iade_geldi';
+  if v_geldi is not null and v_geldi not in ('true'::jsonb, 'false'::jsonb, 'null'::jsonb) then
+    raise exception 'iade_geldi yalnız true / false olabilir' using errcode = 'M2012';
+  end if;
+  if jsonb_array_length(v_iade_ham) > 0 and v_geldi is distinct from 'true'::jsonb then
+    raise exception 'İade yalnız "Malzeme fiziksel olarak geri geldi" açıkça seçilince yazılır; seçilmeden iade kaydı yapılmaz, malzeme ustada kalır — kayıt yapılmadı'
+      using errcode = 'M2212';
+  end if;
+  if v_geldi = 'true'::jsonb and jsonb_array_length(v_iade_ham) = 0 then
+    raise exception '"Malzeme fiziksel olarak geri geldi" seçildi ama iade satırı yok — geri gelen miktar açıkça girilir' using errcode = 'M2015';
+  end if;
+  for s in select value from jsonb_array_elements(v_iade_ham) loop
+    v_i := v_i + 1;
+    perform public.stk2_a3_alanlar(s, v_i, array['ihtiyac_id', 'girilen_miktar', 'birim_id', 'ana_miktar', 'katsayi', 'depo_id', 'hedef']);
+    if not s ? 'girilen_miktar' then raise exception 'İade satırı %: geri gelen miktar açıkça girilir', v_i using errcode = 'M2015'; end if;
+    v_iade := v_iade || jsonb_build_array(s || '{"tur": "iade", "geldi": true}'::jsonb);
+  end loop;
+  begin
+    v_adet := coalesce((p ->> 'adet')::numeric, 0);
+  exception when others then v_adet := null;
+  end;
+  if v_adet is null or v_adet < 0 then raise exception 'Teslim adedi sıfır ya da pozitif sayı olmalı' using errcode = 'M2213'; end if;
+  if v_adet = 0 and jsonb_array_length(v_satirlar) = 0 and jsonb_array_length(v_iade) = 0 then
+    raise exception 'Teslim Al: teslim adedi, tüketim / fire ya da iade satırı olmalı' using errcode = 'M2015';
+  end if;
+
+  select uretim_id into v_uretim from public.stk2_atama where id = p ->> 'atama_id';
+  if not found then raise exception 'İş (atama) bulunamadı: % — eski üretimin işi yeni işlemle teslim alınamaz', coalesce(p ->> 'atama_id', '(boş)') using errcode = 'M2207'; end if;
+  perform public.stk2_a3_uretim_kilitle(v_uretim);
+  select * into d from public.stk2_uretim_adim where id = (select adim_id from public.stk2_atama where id = p ->> 'atama_id') for share;
+  a := public.stk2_a3_atama_al(p ->> 'atama_id', jsonb_array_length(v_satirlar) + jsonb_array_length(v_iade) > 0);
+  if a.teslim_adet + a.iptal_adet + v_adet > a.adet then
+    raise exception '% için teslim adedi işin açık kalanını aşıyor: iş %, önce teslim alınan %, iptal edilen kalan %, bu teslim %', public.stk2_a3_atama_ad(a.id),
+      trim_scale(a.adet), trim_scale(a.teslim_adet), trim_scale(a.iptal_adet), trim_scale(v_adet) using errcode = 'M2213';
+  end if;
+  v_son := d.sira = (select max(sira) from public.stk2_uretim_adim where uretim_id = v_uretim);
+  select urun_id into v_urun from public.uretim where id = v_uretim;
+  if v_adet > 0 and v_son and a.tur = 'normal' then
+    if jsonb_array_length(v_mamul) = 0 then
+      raise exception '% son adım teslimi: kabul edilen % adet için mamul girişi (varyant ve depo açıkça seçilerek) zorunlu — kayıt yapılmadı',
+        public.stk2_a3_atama_ad(a.id), trim_scale(v_adet) using errcode = 'M2216';
+    end if;
+  elsif jsonb_array_length(v_mamul) > 0 then
+    raise exception 'Mamul girişi yalnız son adımın normal işinin tesliminde (kabul edilen adet > 0) yazılır — %', public.stk2_a3_atama_ad(a.id)
+      using errcode = 'M2216';
+  end if;
+
+  perform public.stk2_a3_hazirla();
+  v_ih_ids := public.stk2_a3_usta_satirlari(v_satirlar, a, v_donem, array['tuketim', 'fire'], true)
+           || public.stk2_a3_usta_satirlari(v_iade, a, v_donem, array['iade'], true);
+  v_i := 0;
+  for s in select value from jsonb_array_elements(v_mamul) loop
+    v_i := v_i + 1;
+    perform public.stk2_a3_alanlar(s, v_i, array['varyant_id', 'depo_id', 'girilen_miktar', 'birim_id', 'ana_miktar', 'katsayi']);
+    select * into v_var from public.stk_varyant where id = s ->> 'varyant_id';
+    if not found then raise exception 'Mamul satırı %: varyant yok: %', v_i, coalesce(s ->> 'varyant_id', '(boş)') using errcode = 'M2040'; end if;
+    if v_var.urun_id is distinct from v_urun then
+      raise exception 'Mamul satırı %: varyant (%) bu üretimin ürününe ait değil (%) — mamul kimlikle seçilir', v_i,
+        public.stk2_ad('varyant', v_var.id), public.stk2_ad('urun', v_urun) using errcode = 'M2216';
+    end if;
+    if nullif(s ->> 'depo_id', '') is null then
+      raise exception 'Mamul satırı %: depo zorunlu — sunucu depo seçmez (ürünün varsayılan deposu yalnız ekranda önerilir)', v_i using errcode = 'M2036';
+    end if;
+    if exists (select 1 from pg_temp.stk2_a3_anahtar q where q.tur = 'mam' and q.a = v_var.id and q.b = s ->> 'depo_id') then
+      raise exception 'Mamul satırı %: aynı varyant ve depo iki kez — tek satırda toplayın', v_i using errcode = 'M2012';
+    end if;
+    insert into pg_temp.stk2_a3_anahtar values ('mam', v_var.id, s ->> 'depo_id', null), ('depo', s ->> 'depo_id', null, null),
+      ('urun', v_urun, null, null), ('fiz', v_var.id, s ->> 'depo_id', v_urun);
+  end loop;
+  perform public.stk2_a2_ihtiyac_kilitle(v_ih_ids, v_donem);
+  perform public.stk2_a3_kilitler(v_donem);
+  perform public.stk2_a3_usta_satir_yaz(v_satirlar, a.id, 'TUK');
+  perform public.stk2_a3_usta_satir_yaz(v_iade, a.id, 'IAD');
+  v_i := 0;
+  for s in select value from jsonb_array_elements(v_mamul) loop
+    v_i := v_i + 1;
+    select * into m from public.stk2_a2_miktar(s - 'varyant_id' - 'depo_id', v_urun, 'uretim', v_i);
+    insert into pg_temp.stk2_a3_satir (sira, defter, varyant_id, urun_id, depo_id, satir_turu, girilen, birim_id, katsayi, ana, grup)
+      values (v_i, 'fiz', s ->> 'varyant_id', v_urun, s ->> 'depo_id', 'mamul', m.girilen, m.birim_id, m.katsayi, m.ana, 'MAM');
+    v_toplam := v_toplam + m.ana;
+  end loop;
+  if jsonb_array_length(v_mamul) > 0 and v_toplam <> v_adet then
+    raise exception 'Mamul girişi toplamı (% ana birim) kabul edilen teslim adedine (%) eşit olmalı — yalnız kabul edilen mamul stoğa girer',
+      trim_scale(v_toplam), trim_scale(v_adet) using errcode = 'M2216';
+  end if;
+
+  v_istek := public.stk2_a2_istek_ac(p, 'teslim_al');
+  if exists (select 1 from pg_temp.stk2_a3_satir where grup = 'TUK') then
+    f := public.stk2_a3_fis_yaz('TUK', v_donem, v_istek, p ->> 'aciklama', 'TUK');
+    v_fisler := v_fisler || f.id; v_fis_liste := v_fis_liste || jsonb_build_object('fis_id', f.id, 'no', f.no, 'tur', f.tur);
+  end if;
+  if exists (select 1 from pg_temp.stk2_a3_satir where grup = 'IAD') then
+    f := public.stk2_a3_fis_yaz('IAD', v_donem, v_istek, p ->> 'aciklama', 'IAD');
+    v_fisler := v_fisler || f.id; v_fis_liste := v_fis_liste || jsonb_build_object('fis_id', f.id, 'no', f.no, 'tur', f.tur);
+  end if;
+  if exists (select 1 from pg_temp.stk2_a3_satir where grup = 'MAM') then
+    f := public.stk2_a3_fis_yaz('MAM', v_donem, v_istek, p ->> 'aciklama', 'MAM');
+    v_fisler := v_fisler || f.id; v_fis_liste := v_fis_liste || jsonb_build_object('fis_id', f.id, 'no', f.no, 'tur', f.tur);
+  end if;
+  if v_adet > 0 then
+    update public.stk2_atama set teslim_adet = teslim_adet + v_adet,
+      durum = case when teslim_adet + v_adet + iptal_adet < adet then 'verildi' when iptal_adet = 0 then 'teslim_alindi' else 'kapandi' end,
+      guncelleme = now() where id = a.id;
+  end if;
+  perform public.stk2_a2_ihtiyac_denetle(v_ih_ids, v_donem);
+  insert into public.stk2_uretim_islem (donem_id, istek, tur, uretim_id, atama_id, fis_id, adet)
+    values (v_donem, v_istek, 'teslim_al', v_uretim, a.id, v_fisler[1], v_adet) returning id into v_islem;
+  perform public.stk2_a3_islem_fis(v_islem, v_donem, v_fisler);
+  perform public.stk2_a3_durum_yaz(v_uretim);
+  v_sonuc := jsonb_build_object('islem_id', v_islem, 'uretim_id', v_uretim, 'fis_id', v_fisler[1], 'no', v_fis_liste -> 0 ->> 'no',
+    'tur', v_fis_liste -> 0 ->> 'tur', 'fisler', v_fis_liste, 'istek', v_istek);
+  update public.stk2_istek set sonuc = v_sonuc where istek = v_istek;
+  return v_sonuc;
 end $$;
 
--- Yük: {istek, atama_id, aciklama?, satirlar:[iade]}
+-- BAĞIMSIZ İADE AL (fiziksel dönüş, tek İAD fişi). Yük: {istek, atama_id, aciklama?, satirlar:[{ihtiyac_id, girilen_miktar, …, depo_id,
+-- hedef, geldi: true}]}
 create function public.stk2_iade_al(p jsonb) returns jsonb
 language plpgsql security definer set search_path = public, pg_temp as $$
-begin
-  return public.stk2_a3_usta_cikis(p, 'iade_al');
-end $$;
-
-create function public.stk2_a3_usta_cikis(p jsonb, p_islem text) returns jsonb
-language plpgsql volatile security definer set search_path = public, pg_temp as $$
 declare
   v_onceki jsonb;
   v_donem text;
   v_satirlar jsonb;
   a public.stk2_atama;
   v_uretim text;
-  v_adet numeric := 0;
   v_ih_ids text[];
   v_istek text;
   f public.stk2_fis;
   v_islem text;
   v_sonuc jsonb;
 begin
-  v_onceki := public.stk2_a2_istek(p, p_islem, case when p_islem = 'teslim_al' then array['atama_id', 'adet', 'aciklama', 'satirlar']
-    else array['atama_id', 'aciklama', 'satirlar'] end);
+  v_onceki := public.stk2_a2_istek(p, 'iade_al', array['atama_id', 'aciklama', 'satirlar']);
   if v_onceki is not null then return v_onceki; end if;
   v_donem := public.stk2_kapi();
   perform public.stk2_yetki(array['uretim'], 'malzeme_ver');
-  v_satirlar := public.stk2_a3_dizi(p, 'satirlar', p_islem = 'iade_al');
+  v_satirlar := public.stk2_a3_dizi(p, 'satirlar', true);
   if exists (select 1 from jsonb_array_elements(v_satirlar) x where x ? 'atama_id') then
-    raise exception 'Satırda iş (atama) kimliği yalnız kapanış ekranında yazılır; Teslim Al / İade al işin kendi satırlarıdır' using errcode = 'M2012';
-  end if;
-  if p_islem = 'teslim_al' then
-    begin
-      v_adet := coalesce((p ->> 'adet')::numeric, 0);
-    exception when others then v_adet := null;
-    end;
-    if v_adet is null or v_adet < 0 then raise exception 'Teslim adedi sıfır ya da pozitif sayı olmalı' using errcode = 'M2213'; end if;
-    if v_adet = 0 and jsonb_array_length(v_satirlar) = 0 then
-      raise exception 'Teslim Al: teslim adedi ya da malzeme satırı olmalı' using errcode = 'M2015';
-    end if;
+    raise exception 'Satırda iş (atama) kimliği yalnız kapanış ekranında yazılır; İade al işin kendi satırlarıdır' using errcode = 'M2012';
   end if;
   select uretim_id into v_uretim from public.stk2_atama where id = p ->> 'atama_id';
   if not found then raise exception 'İş (atama) bulunamadı: % — eski üretimin işi yeni işlemle teslim alınamaz', coalesce(p ->> 'atama_id', '(boş)') using errcode = 'M2207'; end if;
   perform public.stk2_a3_uretim_kilitle(v_uretim);
   perform 1 from public.stk2_uretim_adim where id = (select adim_id from public.stk2_atama where id = p ->> 'atama_id') for share;
-  a := public.stk2_a3_atama_al(p ->> 'atama_id', jsonb_array_length(v_satirlar) > 0);
-  if a.teslim_adet + v_adet > a.adet then
-    raise exception '% için teslim adedi işi aşıyor: iş %, önce teslim alınan %, bu teslim %', public.stk2_a3_atama_ad(a.id), trim_scale(a.adet),
-      trim_scale(a.teslim_adet), trim_scale(v_adet) using errcode = 'M2213';
-  end if;
+  a := public.stk2_a3_atama_al(p ->> 'atama_id', true);
   perform public.stk2_a3_hazirla();
-  v_ih_ids := public.stk2_a3_usta_satirlari(v_satirlar, a, v_donem,
-    case when p_islem = 'teslim_al' then array['tuketim', 'fire', 'iade'] else array['iade'] end, true);
+  v_ih_ids := public.stk2_a3_usta_satirlari(v_satirlar, a, v_donem, array['iade'], true);
   perform public.stk2_a2_ihtiyac_kilitle(v_ih_ids, v_donem);
   perform public.stk2_a3_kilitler(v_donem);
   perform public.stk2_a3_usta_satir_yaz(v_satirlar, a.id);
-
-  v_istek := public.stk2_a2_istek_ac(p, p_islem);
-  if jsonb_array_length(v_satirlar) > 0 then
-    f := public.stk2_a3_fis_yaz(case when p_islem = 'teslim_al' then 'TUK' else 'IAD' end, v_donem, v_istek, p ->> 'aciklama');
-  end if;
-  if v_adet > 0 then
-    update public.stk2_atama set teslim_adet = teslim_adet + v_adet, durum = case when teslim_adet + v_adet = adet then 'teslim_alindi' else durum end,
-      guncelleme = now() where id = a.id;
-  end if;
+  v_istek := public.stk2_a2_istek_ac(p, 'iade_al');
+  f := public.stk2_a3_fis_yaz('IAD', v_donem, v_istek, p ->> 'aciklama');
   perform public.stk2_a2_ihtiyac_denetle(v_ih_ids, v_donem);
   insert into public.stk2_uretim_islem (donem_id, istek, tur, uretim_id, atama_id, fis_id, adet)
-    values (v_donem, v_istek, p_islem, v_uretim, a.id, f.id, v_adet) returning id into v_islem;
+    values (v_donem, v_istek, 'iade_al', v_uretim, a.id, f.id, 0) returning id into v_islem;
+  perform public.stk2_a3_islem_fis(v_islem, v_donem, array[f.id]);
   v_sonuc := jsonb_build_object('islem_id', v_islem, 'uretim_id', v_uretim, 'fis_id', f.id, 'no', f.no, 'tur', f.tur, 'istek', v_istek);
+  update public.stk2_istek set sonuc = v_sonuc where istek = v_istek;
+  return v_sonuc;
+end $$;
+
+-- İŞ VERME İPTALİ (kalan): işin teslim alınmamış açık kalanı iptal edilir, adımın iş adedi sınırında serbest kalır. Teslim alınan kısım ve
+-- ustadaki malzeme DEĞİŞMEZ (malzeme Teslim Al / İade al / Aktar / Kapat ile kapanır). Yük: {istek, atama_id, aciklama?}
+create function public.stk2_is_iptal(p jsonb) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  v_onceki jsonb;
+  v_donem text;
+  a public.stk2_atama;
+  v_uretim text;
+  v_kalan numeric;
+  v_istek text;
+  v_islem text;
+  v_sonuc jsonb;
+begin
+  v_onceki := public.stk2_a2_istek(p, 'is_iptal', array['atama_id', 'aciklama']);
+  if v_onceki is not null then return v_onceki; end if;
+  v_donem := public.stk2_kapi();
+  perform public.stk2_yetki(array['uretim'], 'malzeme_ver');
+  select uretim_id into v_uretim from public.stk2_atama where id = p ->> 'atama_id';
+  if not found then raise exception 'İş (atama) bulunamadı: %', coalesce(p ->> 'atama_id', '(boş)') using errcode = 'M2207'; end if;
+  perform public.stk2_a3_uretim_kilitle(v_uretim);
+  perform 1 from public.stk2_uretim_adim where id = (select adim_id from public.stk2_atama where id = p ->> 'atama_id') for share;
+  a := public.stk2_a3_atama_al(p ->> 'atama_id', false);
+  v_kalan := a.adet - a.teslim_adet - a.iptal_adet;
+  if v_kalan <= 0 then
+    raise exception '% için iptal edilecek açık kalan yok (iş %, teslim %, iptal edilmiş %)', public.stk2_a3_atama_ad(a.id), trim_scale(a.adet),
+      trim_scale(a.teslim_adet), trim_scale(a.iptal_adet) using errcode = 'M2219';
+  end if;
+  v_istek := public.stk2_a2_istek_ac(p, 'is_iptal');
+  perform set_config('stk2.yaz', '1', true);
+  update public.stk2_atama set iptal_adet = iptal_adet + v_kalan, durum = 'kapandi', guncelleme = now() where id = a.id;
+  insert into public.stk2_uretim_islem (donem_id, istek, tur, uretim_id, atama_id, adet)
+    values (v_donem, v_istek, 'is_iptal', v_uretim, a.id, v_kalan) returning id into v_islem;
+  perform public.stk2_a3_durum_yaz(v_uretim);
+  v_sonuc := jsonb_build_object('islem_id', v_islem, 'uretim_id', v_uretim, 'istek', v_istek);
   update public.stk2_istek set sonuc = v_sonuc where istek = v_istek;
   return v_sonuc;
 end $$;
@@ -1151,6 +1530,7 @@ begin
   f := public.stk2_a3_fis_yaz('AKT', v_donem, v_istek, p ->> 'aciklama');
   insert into public.stk2_uretim_islem (donem_id, istek, tur, uretim_id, atama_id, fis_id)
     values (v_donem, v_istek, 'aktar', ak.uretim_id, ak.id, f.id) returning id into v_islem;
+  perform public.stk2_a3_islem_fis(v_islem, v_donem, array[f.id]);
   v_sonuc := jsonb_build_object('islem_id', v_islem, 'uretim_id', ak.uretim_id, 'fis_id', f.id, 'no', f.no, 'tur', f.tur, 'istek', v_istek);
   update public.stk2_istek set sonuc = v_sonuc where istek = v_istek;
   return v_sonuc;
@@ -1290,29 +1670,200 @@ begin
   insert into public.stk2_uretim_islem (donem_id, istek, tur, uretim_id, atama_id, fis_id, kapanan_atamalar, kapanan_adimlar, kapanan_uretim)
     values (v_donem, v_istek, 'kapat', v_uretim, case when v_duzey = 'atama' then v_id end, f.id, v_atamalar, v_adimlar, v_duzey = 'uretim')
     returning id into v_islem;
+  perform public.stk2_a3_islem_fis(v_islem, v_donem, array[f.id]);
   v_sonuc := jsonb_build_object('islem_id', v_islem, 'uretim_id', v_uretim, 'fis_id', f.id, 'no', f.no, 'tur', f.tur, 'istek', v_istek);
   update public.stk2_istek set sonuc = v_sonuc where istek = v_istek;
   return v_sonuc;
 end $$;
 
 -- ───────────────────────────── 7. ÜRETİM İŞLEMİNİ GERİ AL ─────────────────────────────
--- Yük: {istek, islem_id, neden_id?, aciklama?}. Birim: kullanıcı işlemi (fişi + fiş dışı durum). Kaynak bağıyla (220 §5): işlemin ARTIRAN
--- satırı (usta / depo / tahsis) sonraki geçerli bir fişi beslemişse ret, engelleyen fişler numarayla sayılır; zincirleme geri alma yok.
--- Başlatmanın geri alınması = üretim iptali: başka işlem (iş) yoksa ve ayırma / yolda bağı kalmadıysa ihtiyaçlar iptal, üretim iptal.
--- Kilit: istek → kapı → işlem → üretim(ler) → adım → atama(lar) → fiş → ihtiyaçlar → depo → ürün → depo bakiyesi → usta → tahsis.
+-- GERİ ALMA ENGELLERİ — TEK HESAP. Geri alma işlevi ve okuma görünümü (stk2_uretim_geri_v) AYNI işlevi çağırır; ikisi ayrışamaz.
+-- ÇAĞIRANIN HAKLARIYLA çalışır (security invoker, salt okur): görünümden çağrıldığında okuyucunun okuyamadığı tabloyu okuyamaz (yetki
+-- aşımı yok); geri alma işlevinin içinden çağrıldığında o işlevin haklarıyla. İstek defterini (kapalı) ve iç ad işlevlerini kullanmaz;
+-- kişi adı, mali alan döndürmez. Her satır bir engel: kod (geri almanın vereceği hata kodu), belge (engelleyen fiş no / işlem), açıklama.
+-- Sıra = önem: dönem → zaten geri alınmış → başlatma / İşi Ver sonrası işlemler → kapalı malzeme hesabı → iş adedi / tamir sınırı →
+-- bağlı fişlerin sonraki kullanımı (kaynak bağı; zincirleme yok) → başlatma dışı ayırma / yolda bağı → pasif depo.
+create function public.stk2_uretim_geri_engel(p_islem text)
+  returns table (sira int, kod text, belge text, aciklama text)
+language plpgsql stable security invoker set search_path = public, pg_temp as $$
+declare
+  e public.stk2_uretim_islem;
+  a public.stk2_atama;
+  v_fisler text[];
+  v_hedef numeric;
+  v_top numeric;
+begin
+  select * into e from public.stk2_uretim_islem x where x.id = p_islem;
+  if not found then return; end if;
+  select coalesce(array_agg(x.fis_id order by x.sira), '{}') into v_fisler from public.stk2_uretim_islem_fis x
+    join public.stk2_fis f on f.id = x.fis_id where x.islem_id = e.id and not f.iptal;
+  if e.atama_id is not null then select * into a from public.stk2_atama x where x.id = e.atama_id; end if;
+  if e.donem_id is distinct from (select acik_donem from public.stk2_ayar where id = 'tekil') then
+    return query select 1, 'M2071'::text, e.donem_id, 'kapalı dönemin işlemi geri alınamaz'::text;
+  end if;
+  if e.iptal then
+    return query select 2, 'M2251'::text, e.id, 'işlem zaten geri alınmış'::text;
+    return;
+  end if;
+  if e.tur = 'baslat' then
+    return query select 3, 'M2253'::text, coalesce(f.no, k.id), format('verilmiş iş var (İşi Ver %s) — önce onu geri alın', k.id)
+      from public.stk2_atama t join public.stk2_uretim_islem k on k.atama_id = t.id and k.tur = 'is_ver' and k.atama_yeni and not k.iptal
+      left join public.stk2_fis f on f.id = k.fis_id
+      where t.uretim_id = e.uretim_id and t.durum <> 'iptal' order by k.olusturma, k.id;
+  elsif e.tur = 'is_ver' and e.atama_yeni then
+    return query select 4, 'M2252'::text, coalesce(f.no, k.id), format('aynı iş üzerinde sonraki işlem (%s %s) — önce onu geri alın', k.tur, k.id)
+      from public.stk2_uretim_islem k left join public.stk2_fis f on f.id = k.fis_id
+      where not k.iptal and k.id <> e.id
+        and (k.atama_id = e.atama_id
+             or exists (select 1 from public.stk2_uretim_islem_fis kf join public.stk2_usta_hareket h on h.fis_id = kf.fis_id
+                        where kf.islem_id = k.id and h.atama_id = e.atama_id)
+             or (k.tur = 'is_ver' and k.atama_yeni and exists (select 1 from public.stk2_atama t where t.id = k.atama_id and t.kaynak_atama_id = e.atama_id
+                                                                and t.durum <> 'iptal')))
+      order by k.olusturma, k.id;
+  end if;
+  if e.tur <> 'kapat' then
+    return query select 5, 'M2245'::text, coalesce(f.no, k.id), format('malzeme hesabı kapalı (iş %s) — önce kapanışı (%s) geri alın', t.id, k.id)
+      from public.stk2_atama t
+      left join lateral (select k0.* from public.stk2_uretim_islem k0 where k0.tur = 'kapat' and not k0.iptal and t.id = any (k0.kapanan_atamalar)
+                         order by k0.olusturma desc limit 1) k on true
+      left join public.stk2_fis f on f.id = k.fis_id
+      where t.malzeme_hesabi = 'kapali' and t.id in (select h.atama_id from public.stk2_usta_hareket h where h.fis_id = any (v_fisler));
+  end if;
+  -- İş verme iptalinin geri alınması kalanı yeniden açar: sınır yine tutmalı (arada verilen işler engeldir).
+  if e.tur = 'is_iptal' then
+    if a.tur = 'normal' then
+      select coalesce(u.adet, 0) into v_hedef from public.uretim u where u.id = e.uretim_id;
+      select coalesce(sum(t.adet - t.iptal_adet), 0) into v_top from public.stk2_atama t where t.adim_id = a.adim_id and t.tur = 'normal' and t.durum <> 'iptal';
+    else
+      select t.teslim_adet into v_hedef from public.stk2_atama t where t.id = a.kaynak_atama_id;
+      select coalesce(sum(t.adet - t.iptal_adet), 0) into v_top from public.stk2_atama t where t.kaynak_atama_id = a.kaynak_atama_id and t.durum <> 'iptal';
+    end if;
+    if v_top + e.adet > v_hedef then
+      return query select 6, 'M2255'::text, coalesce(f.no, k.id),
+          format('kalan yeniden açılırsa iş adedi sınırı aşılır (sınır %s, açık %s, açılacak %s) — sonra verilen iş (%s) önce geri alınır / iptal edilir',
+            trim_scale(v_hedef), trim_scale(v_top), trim_scale(e.adet), k.id)
+        from public.stk2_uretim_islem k join public.stk2_atama t on t.id = k.atama_id left join public.stk2_fis f on f.id = k.fis_id
+        where k.tur = 'is_ver' and k.atama_yeni and not k.iptal and t.durum <> 'iptal' and k.olusturma >= e.olusturma and k.id <> e.id
+          and ((a.tur = 'normal' and t.adim_id = a.adim_id and t.tur = 'normal') or (a.tur = 'tamir' and t.kaynak_atama_id = a.kaynak_atama_id))
+        order by k.olusturma, k.id;
+    end if;
+  end if;
+  -- Teslimin geri alınması kaynak işin teslim adedini düşürür: o işe bağlı tamirler teslim alınandan fazla kalamaz.
+  if e.tur = 'teslim_al' and e.adet > 0 then
+    select coalesce(sum(t.adet - t.iptal_adet), 0) into v_top from public.stk2_atama t where t.kaynak_atama_id = e.atama_id and t.durum <> 'iptal';
+    if v_top > a.teslim_adet - e.adet then
+      return query select 7, 'M2256'::text, coalesce(f.no, k.id),
+          format('bu teslime dayanan tamir işi var (%s) — önce tamiri geri alın / kalanını iptal edin', k.id)
+        from public.stk2_uretim_islem k join public.stk2_atama t on t.id = k.atama_id left join public.stk2_fis f on f.id = k.fis_id
+        where k.tur = 'is_ver' and k.atama_yeni and not k.iptal and t.kaynak_atama_id = e.atama_id and t.durum <> 'iptal'
+        order by k.olusturma, k.id;
+    end if;
+  end if;
+  -- Bağlı fişlerin ARTIRAN satırları (depo / tahsis / usta) işlem DIŞINDAKİ geçerli bir fişi beslemişse engel (220 §5 kaynak bağı).
+  return query select distinct 8, 'M2250'::text, z.no, format('bağlı fiş %s ile gelen / ayrılan malzeme sonra %s fişinde kullanıldı — önce onu geri alın', z.kendi, z.no)
+    from (
+      select fx.no, fk.no as kendi from public.stk_kaynak_bag kb join public.stk2_hareket hg on hg.id = kb.giris_hareket_id
+        join public.stk2_hareket hc on hc.id = kb.cikis_hareket_id join public.stk2_fis fx on fx.id = hc.fis_id join public.stk2_fis fk on fk.id = hg.fis_id
+        where not kb.cozuldu and hg.fis_id = any (v_fisler) and hg.miktar > 0 and not (hc.fis_id = any (v_fisler))
+      union all
+      select fx.no, fk.no from public.stk2_tahsis_kaynak_bag kb join public.stk_tahsis tg on tg.id = kb.artiran_id
+        join public.stk_tahsis tc on tc.id = kb.azaltan_id join public.stk2_fis fx on fx.id = tc.fis_id join public.stk2_fis fk on fk.id = tg.fis_id
+        where not kb.cozuldu and tg.fis_id = any (v_fisler) and tg.miktar > 0 and not (tc.fis_id = any (v_fisler))
+      union all
+      select fx.no, fk.no from public.stk2_usta_kaynak_bag kb join public.stk2_usta_hareket ug on ug.id = kb.artiran_id
+        join public.stk2_usta_hareket uc on uc.id = kb.azaltan_id join public.stk2_fis fx on fx.id = uc.fis_id join public.stk2_fis fk on fk.id = ug.fis_id
+        where not kb.cozuldu and ug.fis_id = any (v_fisler) and ug.miktar > 0 and not (uc.fis_id = any (v_fisler))) z;
+  -- Bakiye yeterliliği (kaynak bağı kurulmamış tüketim: ör. mamul girişinden sonra aynı depodan genel ÇIK / TRF / AYR). Bütün bağlı
+  -- fişler BİRLİKTE geri alınınca (varyant, depo) serbesti, (ihtiyaç, depo) tahsisi ve (iş, ihtiyaç) usta bakiyesi eksiye düşecekse
+  -- engel; belge = o bakiyeyi işlemden SONRA azaltan, işlem dışındaki geçerli fişler. Geri alma aynı denetimi yazmadan önce yapar —
+  -- fiş geri alma çekirdeğinin genel bakiye hatasına (M2101 / M2060) düşmeden, engelleyen belgeyle durur. Adlandırma yardımcıları
+  -- (stk2_ad vb.) uygulama rolüne kapalı olduğundan kimlik + depo adı doğrudan okunur (invoker okuma hakkı).
+  return query select distinct 8, 'M2250'::text, coalesce(z.belgeler, z.yer), z.aciklama from (
+    select format('bağlı fişlerle %s deposuna giren %s sonra kullanıldı: geri almak için serbest %s gerekir, şu an %s — önce kullanan fişi geri alın',
+        coalesce((select d.ad from public.stk_depo d where d.id = n.depo_id), n.depo_id), n.varyant_id, trim_scale(n.d - n.t),
+        trim_scale(coalesce(b.miktar, 0) - coalesce(ay.miktar, 0))) as aciklama,
+      n.varyant_id || '/' || n.depo_id as yer,
+      (select string_agg(distinct f.no, ', ') from public.stk2_fis f
+        where not f.iptal and not (f.id = any (v_fisler)) and f.olusturma >= e.olusturma
+          and (exists (select 1 from public.stk2_hareket h where h.fis_id = f.id and h.varyant_id = n.varyant_id and h.depo_id = n.depo_id and h.miktar < 0)
+            or exists (select 1 from public.stk_tahsis t where t.fis_id = f.id and not t.iptal and t.varyant_id = n.varyant_id and t.depo_id = n.depo_id
+                       and t.miktar > 0))) as belgeler
+    from (select x.varyant_id, x.depo_id, sum(x.d) d, sum(x.t) t from (
+            select h.varyant_id, h.depo_id, h.miktar d, 0::numeric t from public.stk2_hareket h where h.fis_id = any (v_fisler)
+            union all
+            select t.varyant_id, t.depo_id, 0, t.miktar from public.stk_tahsis t where t.fis_id = any (v_fisler) and not t.iptal) x
+          group by 1, 2) n
+    left join public.stk_bakiye b on b.donem_id = e.donem_id and b.varyant_id = n.varyant_id and b.depo_id = n.depo_id
+    left join (select varyant_id, depo_id, sum(miktar) miktar from public.stk2_tahsis_bakiye where donem_id = e.donem_id group by 1, 2) ay
+      on ay.varyant_id = n.varyant_id and ay.depo_id = n.depo_id
+    where n.d - n.t > 0 and coalesce(b.miktar, 0) - n.d - (coalesce(ay.miktar, 0) - n.t) < 0
+    union all
+    select format('bağlı fişlerle %s ihtiyacına %s deposunda ayrılan sonra kullanıldı / çözüldü: geri almak için %s gerekir, şu an %s',
+        n.ihtiyac_id, coalesce((select d.ad from public.stk_depo d where d.id = n.depo_id), n.depo_id), trim_scale(n.t), trim_scale(coalesce(tb.miktar, 0))),
+      n.ihtiyac_id || '/' || n.depo_id,
+      (select string_agg(distinct f.no, ', ') from public.stk_tahsis t join public.stk2_fis f on f.id = t.fis_id
+        where not t.iptal and t.ihtiyac_id = n.ihtiyac_id and t.depo_id = n.depo_id and t.miktar < 0 and not (t.fis_id = any (v_fisler)) and t.olusturma >= e.olusturma)
+    from (select ihtiyac_id, depo_id, sum(miktar) t from public.stk_tahsis where fis_id = any (v_fisler) and not iptal group by 1, 2) n
+    left join public.stk2_tahsis_bakiye tb on tb.donem_id = e.donem_id and tb.ihtiyac_id = n.ihtiyac_id and tb.depo_id = n.depo_id
+    where n.t > 0 and coalesce(tb.miktar, 0) - n.t < 0
+    union all
+    select format('bağlı fişlerle ustaya (iş %s) verilen %s sonra kullanıldı: geri almak için %s gerekir, şu an %s',
+        n.atama_id, n.ihtiyac_id, trim_scale(n.u), trim_scale(coalesce(ub.miktar, 0))),
+      n.atama_id || '/' || n.ihtiyac_id,
+      (select string_agg(distinct f.no, ', ') from public.stk2_usta_hareket h join public.stk2_fis f on f.id = h.fis_id
+        where not f.iptal and h.atama_id = n.atama_id and h.ihtiyac_id = n.ihtiyac_id and h.miktar < 0 and not (h.fis_id = any (v_fisler))
+          and f.olusturma >= e.olusturma)
+    from (select atama_id, ihtiyac_id, sum(miktar) u from public.stk2_usta_hareket where fis_id = any (v_fisler) group by 1, 2) n
+    left join public.stk2_usta_bakiye ub on ub.donem_id = e.donem_id and ub.atama_id = n.atama_id and ub.ihtiyac_id = n.ihtiyac_id
+    where n.u > 0 and coalesce(ub.miktar, 0) - n.u < 0) z;
+  -- Başlatmanın geri alınması = üretim iptali: işlemin kendi fişleri dışında ayırma / yolda bağı kalmamalı.
+  if e.tur = 'baslat' then
+    return query select 9, 'M2254'::text, z.belge, z.aciklama from (
+      select coalesce((select string_agg(distinct f.no, ', ') from public.stk_tahsis t join public.stk2_fis f on f.id = t.fis_id
+                        where t.ihtiyac_id = i.id and not t.iptal and not (t.fis_id = any (v_fisler))), i.id) as belge,
+        format('ihtiyaç %s ayrılmış %s (başlatma dışı) — önce ÇÖZ', i.id,
+          trim_scale(coalesce((select sum(b.miktar) from public.stk2_tahsis_bakiye b where b.ihtiyac_id = i.id), 0)
+            - coalesce((select sum(t2.miktar) from public.stk_tahsis t2 where t2.ihtiyac_id = i.id and not t2.iptal and t2.fis_id = any (v_fisler)), 0))) as aciklama
+        from public.stk2_ihtiyac i
+        where i.sahip_tur = 'uretim' and i.sahip_id = e.uretim_id
+          and coalesce((select sum(b.miktar) from public.stk2_tahsis_bakiye b where b.ihtiyac_id = i.id), 0)
+            - coalesce((select sum(t2.miktar) from public.stk_tahsis t2 where t2.ihtiyac_id = i.id and not t2.iptal and t2.fis_id = any (v_fisler)), 0) <> 0
+      union all
+      select coalesce((select string_agg(distinct f.no, ', ') from public.stk_yolda_bag y join public.stk2_fis f on f.id = y.fis_id
+                        where y.ihtiyac_id = i.id and not y.iptal), i.id),
+        format('ihtiyaç %s yolda bağı %s — önce bağ çözme (alış ekranı, YOL)', i.id,
+          trim_scale((select sum(b.miktar) from public.stk2_yolda_bakiye b where b.ihtiyac_id = i.id)))
+        from public.stk2_ihtiyac i
+        where i.sahip_tur = 'uretim' and i.sahip_id = e.uretim_id
+          and coalesce((select sum(b.miktar) from public.stk2_yolda_bakiye b where b.ihtiyac_id = i.id), 0) <> 0) z
+      order by 3;
+  end if;
+  return query select distinct 10, 'M2030'::text, d.id, format('pasif depoyu etkileyen fiş geri alınmaz (depo %s)', d.ad)
+    from public.stk_depo d where not d.aktif and d.id in (
+      select h.depo_id from public.stk2_hareket h where h.fis_id = any (v_fisler)
+      union select t.depo_id from public.stk_tahsis t where t.fis_id = any (v_fisler));
+end $$;
+
+-- Yük: {istek, islem_id, neden_id?, aciklama?}. Birim: kullanıcı işlemi — BÜTÜN bağlı fişleri + fiş dışı durum (atama, adet, iş iptali,
+-- kapanış, üretim iptali, üretim durumu). Engel varsa (stk2_uretim_geri_engel) HİÇBİR ŞEY değişmez ve bütün engelleyen belgeler sayılır.
+-- Kilit: istek → kapı → işlem → üretim(ler) (+ eski üretim satırı) → adım → atama(lar) → fişler → ihtiyaçlar → depo → ürün → depo bakiyesi
+-- → usta → tahsis.
 create function public.stk2_uretim_geri_al(p jsonb) returns jsonb
 language plpgsql security definer set search_path = public, pg_temp as $$
 declare
   v_onceki jsonb;
   v_donem text;
   e public.stk2_uretim_islem;
-  f public.stk2_fis;
+  v_fisler text[];
+  v_no text[];
   v_neden text;
   x record;
   c record;
   v_atamalar text[];
   v_ih_ids text[];
-  v_bagli text;
+  v_engel record;
+  v_kod text;
+  v_ileti text;
   v_istek text;
   v_sonuc jsonb;
 begin
@@ -1329,148 +1880,129 @@ begin
   if v_neden is not null and not exists (select 1 from public.stk2_neden where id = v_neden and aktif and 'GERI' = any (turler)) then
     raise exception 'Neden geri alma için geçerli değil: %', public.stk2_ad('neden', v_neden) using errcode = 'M2016';
   end if;
-  if e.fis_id is not null then select * into f from public.stk2_fis where id = e.fis_id; end if;
-  -- Etkilenen atamalar: işlemin işi + fişin usta satırları + kapanışın listesi.
+  select coalesce(array_agg(x0.fis_id order by x0.sira), '{}'), coalesce(array_agg(f0.no order by x0.sira), '{}') into v_fisler, v_no
+    from public.stk2_uretim_islem_fis x0 join public.stk2_fis f0 on f0.id = x0.fis_id where x0.islem_id = e.id and not f0.iptal;
+  -- Etkilenen atamalar: işlemin işi + fişlerin usta satırları + kapanışın listesi (+ tamirin kaynağı).
   select coalesce(array_agg(distinct z order by z), '{}') into v_atamalar from (
     select e.atama_id z where e.atama_id is not null
-    union select atama_id from public.stk2_usta_hareket where fis_id = e.fis_id
-    union select unnest(e.kapanan_atamalar)) q where z is not null;
+    union select atama_id from public.stk2_usta_hareket where fis_id = any (v_fisler)
+    union select unnest(e.kapanan_atamalar)
+    union select kaynak_atama_id from public.stk2_atama where id = e.atama_id) q where z is not null;
   for x in select distinct uretim_id from (select e.uretim_id union select uretim_id from public.stk2_atama where id = any (v_atamalar)) q order by 1 loop
     perform 1 from public.stk2_uretim where uretim_id = x.uretim_id for update;
+    perform 1 from public.uretim where id = x.uretim_id for no key update;
   end loop;
   perform 1 from public.stk2_uretim_adim where uretim_id = e.uretim_id or id in (select adim_id from public.stk2_atama where id = any (v_atamalar))
     order by id for share;
   perform 1 from public.stk2_atama where id = any (v_atamalar) order by id for update;
+  perform 1 from public.stk2_fis where id = any (v_fisler) order by id for update;
   perform set_config('stk2.yaz', '1', true);
-  if e.tur = 'baslat' and f.id is not null and not f.iptal and exists (select 1 from public.stk_tahsis where fis_id = f.id) then
-    perform public.stk2_yetki(array['stok'], 'ayirma');
-  end if;
-  if e.tur = 'kapat' and f.id is not null and exists (select 1 from public.stk_tahsis where fis_id = f.id) then
+  if exists (select 1 from public.stk_tahsis where fis_id = any (v_fisler)) and e.tur in ('baslat', 'kapat') then
     perform public.stk2_yetki(array['stok'], 'ayirma');
   end if;
 
-  -- Fiş dışı ön koşullar.
-  if e.tur = 'baslat' then
-    if exists (select 1 from public.stk2_atama where uretim_id = e.uretim_id and durum <> 'iptal') then
-      raise exception 'Başlatma geri alınamaz: % üretiminde verilmiş iş var — önce İşi Ver işlemlerini geri alın', public.stk2_a3_uretim_ad(e.uretim_id)
-        using errcode = 'M2253';
-    end if;
-  elsif e.tur = 'is_ver' and e.atama_yeni then
-    select string_agg(k.tur || ' ' || k.id, ', ' order by k.olusturma) into v_bagli from public.stk2_uretim_islem k
-      where not k.iptal and k.id <> e.id and (k.atama_id = e.atama_id or k.fis_id in (select fis_id from public.stk2_usta_hareket where atama_id = e.atama_id));
-    if v_bagli is not null then
-      raise exception 'İşi Ver geri alınamaz: % üzerinde sonraki işlemler var (%) — önce onları geri alın', public.stk2_a3_atama_ad(e.atama_id), v_bagli
-        using errcode = 'M2252';
-    end if;
+  -- Bakiye kilitleri ENGEL DENETİMİNDEN ÖNCE (ihtiyaç → depo / varyant / usta / tahsis satırları, diğer yazma yollarıyla aynı sıra):
+  -- engel hesabı bu satırlar kilitliyken okunur; araya giren ÇIK / AYR / TRF önce kesinleşir ve görülür, ya da bekler (A3-K13).
+  if cardinality(v_fisler) > 0 then
+    select coalesce(array_agg(distinct z), '{}') into v_ih_ids from (select ihtiyac_id z from public.stk_tahsis where fis_id = any (v_fisler)
+      union select ihtiyac_id from public.stk2_usta_hareket where fis_id = any (v_fisler)) q;
+    perform public.stk2_a2_ihtiyac_kilitle(v_ih_ids, v_donem);
+    perform public.stk2_a3_hazirla();
+    insert into pg_temp.stk2_a3_anahtar
+      select 'depo', depo_id, null, null from public.stk2_hareket where fis_id = any (v_fisler)
+      union select 'depo', depo_id, null, null from public.stk_tahsis where fis_id = any (v_fisler)
+      union select 'urun', urun_id, null, null from public.stk2_hareket where fis_id = any (v_fisler)
+      union select 'urun', urun_id, null, null from public.stk_tahsis where fis_id = any (v_fisler)
+      union select 'urun', urun_id, null, null from public.stk2_usta_hareket where fis_id = any (v_fisler)
+      union select 'fiz', varyant_id, depo_id, urun_id from public.stk2_hareket where fis_id = any (v_fisler)
+      union select 'fiz', varyant_id, depo_id, urun_id from public.stk_tahsis where fis_id = any (v_fisler)
+      union select 'ust', atama_id, ihtiyac_id, varyant_id || '|' || urun_id from public.stk2_usta_hareket where fis_id = any (v_fisler)
+      union select 'tah', ihtiyac_id, depo_id, varyant_id || '|' || urun_id from public.stk_tahsis where fis_id = any (v_fisler);
+    perform public.stk2_a3_kilitler(v_donem);
   end if;
-  if e.tur <> 'kapat' then
-    select string_agg(distinct public.stk2_a3_atama_ad(a.id), '; ') into v_bagli from public.stk2_atama a
-      where a.id in (select atama_id from public.stk2_usta_hareket where fis_id = e.fis_id) and a.malzeme_hesabi = 'kapali';
-    if v_bagli is not null then
-      raise exception 'Geri alınamaz: malzeme hesabı kapalı (%) — önce kapanışı geri alın', v_bagli using errcode = 'M2245';
-    end if;
-  else
+
+  -- ENGELLER (kilit altında, yazmadan önce): varsa hiçbir şey değişmez, hepsi sayılır.
+  select string_agg(format('%s [%s]', g.aciklama, g.belge), '; ' order by g.sira, g.belge), (array_agg(g.kod order by g.sira, g.belge))[1]
+    into v_ileti, v_kod from public.stk2_uretim_geri_engel(e.id) g;
+  if v_kod is not null then
+    raise exception 'Üretim işlemi (% %; fişler: %) geri alınamaz — engelleyen belgeler: %', e.tur, e.id,
+      coalesce(nullif(array_to_string(v_no, ', '), ''), 'yok'), v_ileti using errcode = v_kod;
+  end if;
+
+  if e.tur = 'kapat' then
     -- Kapanışın geri alınması: önce hesaplar açılır (sonraki satırlar açık hesaba döner).
-    perform set_config('stk2.yaz', '1', true);
     update public.stk2_atama set malzeme_hesabi = 'acik', guncelleme = now() where id = any (e.kapanan_atamalar);
     update public.stk2_uretim_adim set malzeme_hesabi = 'acik' where id = any (e.kapanan_adimlar);
     if e.kapanan_uretim then update public.stk2_uretim set malzeme_hesabi = 'acik', guncelleme = now() where uretim_id = e.uretim_id; end if;
   end if;
 
-  -- Fişin geri alınması (fiş varsa ve başka yoldan — başlatmanın AYR'si A2 geri almayla — alınmamışsa).
-  if f.id is not null and not f.iptal then
-    perform 1 from public.stk2_fis where id = f.id for update;
-    select coalesce(array_agg(distinct z), '{}') into v_ih_ids from (select ihtiyac_id z from public.stk_tahsis where fis_id = f.id
-      union select ihtiyac_id from public.stk2_usta_hareket where fis_id = f.id) q;
-    perform public.stk2_a2_ihtiyac_kilitle(v_ih_ids, v_donem);
-    perform public.stk2_a3_hazirla();
-    insert into pg_temp.stk2_a3_anahtar
-      select 'depo', depo_id, null, null from public.stk2_hareket where fis_id = f.id
-      union select 'depo', depo_id, null, null from public.stk_tahsis where fis_id = f.id
-      union select 'urun', urun_id, null, null from public.stk2_hareket where fis_id = f.id
-      union select 'urun', urun_id, null, null from public.stk_tahsis where fis_id = f.id
-      union select 'urun', urun_id, null, null from public.stk2_usta_hareket where fis_id = f.id
-      union select 'fiz', varyant_id, depo_id, urun_id from public.stk2_hareket where fis_id = f.id
-      union select 'fiz', varyant_id, depo_id, urun_id from public.stk_tahsis where fis_id = f.id
-      union select 'ust', atama_id, ihtiyac_id, varyant_id || '|' || urun_id from public.stk2_usta_hareket where fis_id = f.id
-      union select 'tah', ihtiyac_id, depo_id, varyant_id || '|' || urun_id from public.stk_tahsis where fis_id = f.id;
-    -- Pasif depoyu etkileyen fiş geri alınmaz (A1 kuralı); kilitler bunu M2030 ile söyler.
-    perform public.stk2_a3_kilitler(v_donem);
-    -- Önce fişin kendi azaltanlarının bağları çözülür; sonra artıranlarda başka fişten açık bağ aranır.
+  -- Bütün bağlı fişlerin birlikte geri alınması.
+  if cardinality(v_fisler) > 0 then
+    -- Fişlerin kendi azaltanlarının bağları çözülür (engel denetimi işlem dışı kullanımı zaten reddetti).
     update public.stk_kaynak_bag set cozuldu = true, cozulme_zamani = now()
-      where not cozuldu and cikis_hareket_id in (select id from public.stk2_hareket where fis_id = f.id and miktar < 0);
+      where not cozuldu and cikis_hareket_id in (select id from public.stk2_hareket where fis_id = any (v_fisler) and miktar < 0);
     update public.stk2_tahsis_kaynak_bag set cozuldu = true, cozulme_zamani = now()
-      where not cozuldu and azaltan_id in (select id from public.stk_tahsis where fis_id = f.id and miktar < 0);
+      where not cozuldu and azaltan_id in (select id from public.stk_tahsis where fis_id = any (v_fisler) and miktar < 0);
     update public.stk2_usta_kaynak_bag set cozuldu = true, cozulme_zamani = now()
-      where not cozuldu and azaltan_id in (select id from public.stk2_usta_hareket where fis_id = f.id and miktar < 0);
-    select string_agg(distinct z, ', ') into v_bagli from (
-      select fx.no z from public.stk_kaynak_bag k join public.stk2_hareket hc on hc.id = k.cikis_hareket_id join public.stk2_fis fx on fx.id = hc.fis_id
-        where not k.cozuldu and k.giris_hareket_id in (select id from public.stk2_hareket where fis_id = f.id and miktar > 0)
-      union select fx.no from public.stk2_tahsis_kaynak_bag k join public.stk_tahsis tc on tc.id = k.azaltan_id join public.stk2_fis fx on fx.id = tc.fis_id
-        where not k.cozuldu and k.artiran_id in (select id from public.stk_tahsis where fis_id = f.id and miktar > 0)
-      union select fx.no from public.stk2_usta_kaynak_bag k join public.stk2_usta_hareket uc on uc.id = k.azaltan_id join public.stk2_fis fx on fx.id = uc.fis_id
-        where not k.cozuldu and k.artiran_id in (select id from public.stk2_usta_hareket where fis_id = f.id and miktar > 0)) q;
-    if v_bagli is not null then
-      raise exception 'Fiş % geri alınamaz: verdiği / ayırdığı malzeme şu fişlerde kullanıldı: % — önce onları geri alın (toplam yetse bile)', f.no, v_bagli
-        using errcode = 'M2250';
-    end if;
+      where not cozuldu and azaltan_id in (select id from public.stk2_usta_hareket where fis_id = any (v_fisler) and miktar < 0);
     -- Bakiye sırası (kural 2 ara adımda da tutsun): tahsis artışlarının geri alınması → depo (önce çıkışların geri dönüşü) → usta (önce
     -- çıkışların geri dönüşü) → tahsis azalışlarının geri alınması.
-    for c in select * from public.stk_tahsis where fis_id = f.id and miktar > 0 order by satir_no loop
+    for c in select * from public.stk_tahsis where fis_id = any (v_fisler) and miktar > 0 order by fis_id, satir_no loop
       update public.stk2_tahsis_bakiye set miktar = miktar - c.miktar where donem_id = v_donem and ihtiyac_id = c.ihtiyac_id and depo_id = c.depo_id;
     end loop;
-    for c in select * from public.stk2_hareket where fis_id = f.id order by (miktar > 0), satir_no loop
+    for c in select * from public.stk2_hareket where fis_id = any (v_fisler) order by (miktar > 0), fis_id, satir_no loop
       update public.stk_bakiye set miktar = miktar - c.miktar where donem_id = v_donem and varyant_id = c.varyant_id and depo_id = c.depo_id;
     end loop;
-    for c in select * from public.stk2_usta_hareket where fis_id = f.id order by (miktar > 0), satir_no loop
+    for c in select * from public.stk2_usta_hareket where fis_id = any (v_fisler) order by (miktar > 0), fis_id, satir_no loop
       update public.stk2_usta_bakiye set miktar = miktar - c.miktar where donem_id = v_donem and atama_id = c.atama_id and ihtiyac_id = c.ihtiyac_id;
     end loop;
-    for c in select * from public.stk_tahsis where fis_id = f.id and miktar < 0 order by satir_no loop
+    for c in select * from public.stk_tahsis where fis_id = any (v_fisler) and miktar < 0 order by fis_id, satir_no loop
       update public.stk2_tahsis_bakiye set miktar = miktar - c.miktar where donem_id = v_donem and ihtiyac_id = c.ihtiyac_id and depo_id = c.depo_id;
     end loop;
-    update public.stk2_hareket set iptal = true, iptal_zamani = now() where fis_id = f.id;
-    update public.stk_tahsis set iptal = true, iptal_zamani = now() where fis_id = f.id;
-    update public.stk2_usta_hareket set iptal = true, iptal_zamani = now() where fis_id = f.id;
+    update public.stk2_hareket set iptal = true, iptal_zamani = now() where fis_id = any (v_fisler);
+    update public.stk_tahsis set iptal = true, iptal_zamani = now() where fis_id = any (v_fisler);
+    update public.stk2_usta_hareket set iptal = true, iptal_zamani = now() where fis_id = any (v_fisler);
     perform public.stk2_a2_ihtiyac_denetle(v_ih_ids, v_donem);
   end if;
 
   -- Fiş dışı durumun geri alınması.
   if e.tur = 'baslat' then
-    select string_agg(km, '; ') into v_bagli from (
-      select format('%s ayrılmış %s', public.stk2_a2_ihtiyac_ad(t.ihtiyac_id), trim_scale(sum(t.miktar))) km from public.stk2_tahsis_bakiye t
-        join public.stk2_ihtiyac i on i.id = t.ihtiyac_id where i.sahip_tur = 'uretim' and i.sahip_id = e.uretim_id group by t.ihtiyac_id having sum(t.miktar) <> 0
-      union all
-      select format('%s yolda bağı %s', public.stk2_a2_ihtiyac_ad(y.ihtiyac_id), trim_scale(sum(y.miktar))) from public.stk2_yolda_bakiye y
-        join public.stk2_ihtiyac i on i.id = y.ihtiyac_id where i.sahip_tur = 'uretim' and i.sahip_id = e.uretim_id group by y.ihtiyac_id having sum(y.miktar) <> 0) z;
-    if v_bagli is not null then
-      raise exception 'Başlatma geri alınamaz (üretim iptali): ihtiyaçlarda sonradan yapılmış ayırma / bağ var — %. Önce ÇÖZ / bağ çözme', v_bagli
-        using errcode = 'M2254';
-    end if;
-    perform set_config('stk2.yaz', '1', true);
     update public.stk2_ihtiyac set iptal = true, iptal_zamani = now() where sahip_tur = 'uretim' and sahip_id = e.uretim_id and not iptal;
     update public.stk2_uretim set durum = 'iptal', guncelleme = now() where uretim_id = e.uretim_id;
   elsif e.tur = 'is_ver' and e.atama_yeni then
     update public.stk2_atama set durum = 'iptal', guncelleme = now() where id = e.atama_id;
   elsif e.tur = 'teslim_al' and e.adet > 0 then
-    update public.stk2_atama set teslim_adet = teslim_adet - e.adet, durum = 'verildi', guncelleme = now() where id = e.atama_id;
+    update public.stk2_atama set teslim_adet = teslim_adet - e.adet,
+      durum = case when teslim_adet - e.adet + iptal_adet < adet then 'verildi' when iptal_adet = 0 then 'teslim_alindi' else 'kapandi' end,
+      guncelleme = now() where id = e.atama_id;
+  elsif e.tur = 'is_iptal' then
+    update public.stk2_atama set iptal_adet = iptal_adet - e.adet,
+      durum = case when teslim_adet + iptal_adet - e.adet < adet then 'verildi' when iptal_adet - e.adet = 0 then 'teslim_alindi' else 'kapandi' end,
+      guncelleme = now() where id = e.atama_id;
   end if;
 
   v_istek := public.stk2_a2_istek_ac(p, 'uretim_geri_al');
-  if f.id is not null and not f.iptal then
+  if cardinality(v_fisler) > 0 then
     perform set_config('stk2.a3_geri', '1', true);
     update public.stk2_fis set iptal = true, iptal_zamani = now(), iptal_istek = v_istek, iptal_neden_id = v_neden,
-      iptal_aciklama = nullif(p ->> 'aciklama', ''), iptal_eden = auth.uid() where id = f.id;
+      iptal_aciklama = nullif(p ->> 'aciklama', ''), iptal_eden = auth.uid() where id = any (v_fisler);
     perform set_config('stk2.a3_geri', '', true);
   end if;
   update public.stk2_uretim_islem set iptal = true, iptal_zamani = now(), iptal_istek = v_istek where id = e.id;
-  v_sonuc := jsonb_build_object('islem_id', e.id, 'uretim_id', e.uretim_id, 'fis_id', f.id, 'no', f.no, 'geri_alindi', true, 'istek', v_istek);
+  -- Üretim durumu aynı hesapla yeniden yazılır (geri alınan teslim / iş iptali / başlatma durumu da geri getirir).
+  for x in select distinct uretim_id from (select e.uretim_id union select uretim_id from public.stk2_atama where id = any (v_atamalar)) q order by 1 loop
+    perform public.stk2_a3_durum_yaz(x.uretim_id);
+  end loop;
+  v_sonuc := jsonb_build_object('islem_id', e.id, 'uretim_id', e.uretim_id, 'fis_id', v_fisler[1], 'no', v_no[1],
+    'fisler', coalesce((select jsonb_agg(jsonb_build_object('fis_id', f1, 'no', n1) order by o) from unnest(v_fisler, v_no) with ordinality q(f1, n1, o)), '[]'::jsonb),
+    'geri_alindi', true, 'istek', v_istek);
   update public.stk2_istek set sonuc = v_sonuc where istek = v_istek;
   return v_sonuc;
 end $$;
 
 -- ───────────────────────────── BELİRSİZ SONUÇ (A2 işlevinin yerine; A2 sınırı AYNEN + A3 türleri) ─────────────────────────────
 -- Sahip + beyaz liste sınırı değişmez (yalnız isteği yazan oturum; dar alan listesi). A3 için: yetki listesine üretim malzeme anahtarları,
--- beyaz listeye islem_id ve uretim_id (belge kimlikleri). İş (atama) / usta / personel kimliği, miktar, satır dökümü EKLENMEZ.
+-- beyaz listeye islem_id, uretim_id ve fisler (işlemin bağlı fişlerinin kimlik / no / tür listesi — belge kimlikleri). İş (atama) / usta / personel kimliği, miktar, satır dökümü EKLENMEZ.
 create or replace function public.stk2_istek_sonuc(p_istek text) returns jsonb
 language plpgsql stable security definer set search_path = public, pg_temp as $$
 declare
@@ -1500,7 +2032,7 @@ begin
   select coalesce(jsonb_object_agg(e.key, e.value), '{}'::jsonb) into v_dar
     from jsonb_each(x.sonuc) e
     where e.key in ('kabul_id', 'no', 'tur', 'fis_id', 'alg_fis_id', 'alg_no', 'satir_id', 'durum', 'esleme_id', 'kalem_id', 'istek',
-                    'islem_id', 'uretim_id');
+                    'islem_id', 'uretim_id', 'fisler');
   return jsonb_build_object('islem', x.islem, 'sonuc', v_dar, 'zaman', x.zaman);
 end $$;
 
@@ -1567,20 +2099,60 @@ create view public.stk2_usta_v as
     from public.stk2_usta_hareket where not iptal group by 1, 2) h on h.atama_id = b.atama_id and h.ihtiyac_id = b.ihtiyac_id;
 
 create view public.stk2_atama_v as
-  select a.id as atama_id, a.uretim_id, a.adim_id, d.sira as adim_sira, d.proses_id, a.personel_id, a.adet, a.teslim_adet, a.durum,
-    a.malzeme_hesabi, a.olusturma
+  select a.id as atama_id, a.uretim_id, a.adim_id, d.sira as adim_sira, d.proses_id, a.personel_id, a.tur, a.kaynak_atama_id, a.adet,
+    a.teslim_adet, a.iptal_adet, a.adet - a.teslim_adet - a.iptal_adet as acik_kalan, a.durum, a.malzeme_hesabi, a.olusturma
   from public.stk2_atama a join public.stk2_uretim_adim d on d.id = a.adim_id;
 
+-- Üretim: ÜRETİM DURUMU (uretim_durumu / tamamlanma) ile MALZEME HESABI (malzeme_hesabi) ayrı sütunlar (220 §8 "iki ayrı durum").
 create view public.stk2_uretim_v as
-  select u.uretim_id, u.malzeme_modeli, u.durum, u.malzeme_hesabi, u.olusturma,
+  select u.uretim_id, u.malzeme_modeli, u.durum,
+    case when u.durum = 'iptal' then 'iptal' when u.tamamlanma is not null then 'tamamlandi' else 'suruyor' end as uretim_durumu,
+    u.tamamlanma, u.malzeme_hesabi, x.adet as uretim_adedi, u.olusturma,
     (select count(*) from public.stk2_uretim_adim d where d.uretim_id = u.uretim_id) as adim_sayisi,
     (select count(*) from public.stk2_atama a where a.uretim_id = u.uretim_id and a.durum <> 'iptal') as is_sayisi
-  from public.stk2_uretim u;
+  from public.stk2_uretim u join public.uretim x on x.id = u.uretim_id;
 
--- İşlem listesi (geri alma ekranı): fiş numarası ve türüyle. Kişi (olusturan) sütunu yok.
+-- Adım: verilen (normal, iptal edilmemiş, iptal edilen kalan düşülmüş) / teslim alınan / verilebilecek kalan / açık tamir + iki ayrı durum.
+create view public.stk2_uretim_adim_v as
+  select d.id as adim_id, d.uretim_id, d.sira, d.proses_id, x.adet as uretim_adedi,
+    coalesce(n.verilen, 0) as verilen, coalesce(n.teslim, 0) as teslim_alinan, greatest(coalesce(x.adet, 0) - coalesce(n.verilen, 0), 0) as verilebilir,
+    coalesce(t.acik, 0) as acik_tamir, d.tamamlanma, d.malzeme_hesabi
+  from public.stk2_uretim_adim d join public.uretim x on x.id = d.uretim_id
+  left join (select adim_id, sum(adet - iptal_adet) verilen, sum(teslim_adet) teslim from public.stk2_atama where tur = 'normal' and durum <> 'iptal'
+             group by 1) n on n.adim_id = d.id
+  left join (select adim_id, count(*) acik from public.stk2_atama where tur = 'tamir' and durum <> 'iptal' and teslim_adet + iptal_adet < adet group by 1) t
+    on t.adim_id = d.id;
+
+-- İşlem listesi (geri alma ekranı): ana fiş numarası ve türüyle + bağlı fiş sayısı. Kişi (olusturan) sütunu yok.
 create view public.stk2_uretim_islem_v as
-  select e.id as islem_id, e.tur, e.uretim_id, e.atama_id, e.fis_id, f.no as fis_no, f.tur as fis_tur, e.adet, e.olusturma, e.iptal, e.iptal_zamani
+  select e.id as islem_id, e.tur, e.uretim_id, e.atama_id, e.fis_id, f.no as fis_no, f.tur as fis_tur,
+    (select count(*) from public.stk2_uretim_islem_fis x where x.islem_id = e.id) as fis_sayisi, e.adet, e.olusturma, e.iptal, e.iptal_zamani
   from public.stk2_uretim_islem e left join public.stk2_fis f on f.id = e.fis_id;
+
+-- BAĞLI FİŞLER VE GERİ ALMA ENGELLERİ (S-A3-5). Üçü de ÇAĞIRANIN HAKLARIYLA (security_invoker): okuyucunun okuyamadığı tabloyu
+-- görünüm de okumaz; istek defteri (kapalı) kullanılmaz; kişi adı / mali alan yok.
+-- (a) İşlem → bağlı fişleri (yazılış sırasıyla).
+create view public.stk2_uretim_islem_fis_v with (security_invoker = true) as
+  select x.islem_id, e.uretim_id, e.tur as islem_tur, e.iptal as islem_iptal, x.sira, x.fis_id, f.no as fis_no, f.tur as fis_tur, f.iptal as fis_iptal
+  from public.stk2_uretim_islem_fis x join public.stk2_uretim_islem e on e.id = x.islem_id join public.stk2_fis f on f.id = x.fis_id;
+
+-- (b) İşlem → geri alınabilir mi + engeller. Engel hesabı geri alma işleviyle AYNI işlev (stk2_uretim_geri_engel). Görünüm bayat olabilir:
+-- geri alma düğmesinde sunucu yine aynı işlevle denetler.
+create view public.stk2_uretim_geri_v with (security_invoker = true) as
+  select e.id as islem_id, e.uretim_id, e.tur, e.atama_id, e.iptal, e.olusturma,
+    not exists (select 1 from public.stk2_uretim_geri_engel(e.id)) as geri_alinabilir,
+    coalesce((select jsonb_agg(jsonb_build_object('kod', g.kod, 'belge', g.belge, 'aciklama', g.aciklama) order by g.sira, g.belge)
+              from public.stk2_uretim_geri_engel(e.id) g), '[]'::jsonb) as engeller
+  from public.stk2_uretim_islem e;
+
+-- (c) İhtiyaç → bağlı fişler: tahsis (AYR / ÇÖZ / DEV / ayrılmış transfer / KAP'ın ÇÖZ'ü / ihtiyaca dönen iade), yolda bağı (YOL / ALG),
+-- usta defteri (UST / TÜK / İAD / AKT / KAP). Fiş başına defter başına işaretli ana miktar toplamı; geri alınmış fiş de görünür (fis_iptal).
+create view public.stk2_ihtiyac_fis_v with (security_invoker = true) as
+  select z.ihtiyac_id, i.sahip_tur, i.sahip_id, z.defter, z.fis_id, f.no as fis_no, f.tur as fis_tur, f.iptal as fis_iptal, z.miktar, f.olusturma
+  from (select ihtiyac_id, 'tahsis'::text as defter, fis_id, sum(miktar) as miktar from public.stk_tahsis group by 1, 2, 3
+        union all select ihtiyac_id, 'yolda', fis_id, sum(miktar) from public.stk_yolda_bag group by 1, 2, 3
+        union all select ihtiyac_id, 'usta', fis_id, sum(miktar) from public.stk2_usta_hareket group by 1, 2, 3) z
+  join public.stk2_ihtiyac i on i.id = z.ihtiyac_id join public.stk2_fis f on f.id = z.fis_id;
 
 -- Ayırma önerisi (K-A3-1): varyant × aktif depo: depoda / ayrılmış / serbest + bu depo ürünün varsayılan deposu mu. Ekran varsayılanı
 -- önerir; diğer depoların miktarını kullanıcı açıkça seçer. Sunucu bu görünümle kendiliğinden ayırma yapmaz.
@@ -1642,12 +2214,53 @@ create view public.stk2_a3_denetim_v as
     join public.stk2_atama t on t.id = h.atama_id join public.stk2_ihtiyac i on i.id = h.ihtiyac_id
     where i.sahip_tur <> 'uretim' or i.sahip_id <> t.uretim_id or i.adim_id is distinct from t.adim_id or i.varyant_id <> h.varyant_id
   union all
-  select 'U9', 'iptal işin (atama) açık usta bakiyesi ya da teslim adedi işi aşıyor', count(*) from public.stk2_atama t
-    where (t.durum = 'iptal' and exists (select 1 from public.stk2_usta_bakiye b where b.atama_id = t.id and b.miktar <> 0)) or t.teslim_adet > t.adet;
+  select 'U9', 'iptal işin (atama) açık usta bakiyesi ya da teslim + iptal edilen kalan işi aşıyor', count(*) from public.stk2_atama t
+    where (t.durum = 'iptal' and exists (select 1 from public.stk2_usta_bakiye b where b.atama_id = t.id and b.miktar <> 0)) or t.teslim_adet + t.iptal_adet > t.adet
+  union all
+  select 'U10', 'MAM fişi: depo girişi ≠ işlemin kabul edilen teslim adedi, üretimin ürünü dışında satır, depo dışı satır ya da son adım normal işi değil',
+    count(*) from (
+    select f.id from public.stk2_fis f
+      left join public.stk2_uretim_islem_fis x on x.fis_id = f.id left join public.stk2_uretim_islem e on e.id = x.islem_id
+      left join public.stk2_atama t on t.id = e.atama_id left join public.uretim u on u.id = e.uretim_id
+      where f.tur = 'MAM' and not f.iptal
+        and (e.id is null or e.tur <> 'teslim_al' or t.tur <> 'normal'
+          or (select d.sira from public.stk2_uretim_adim d where d.id = t.adim_id) <> (select max(d.sira) from public.stk2_uretim_adim d where d.uretim_id = e.uretim_id)
+          or coalesce((select sum(h.miktar) from public.stk2_hareket h where h.fis_id = f.id), 0) <> e.adet
+          or exists (select 1 from public.stk2_hareket h where h.fis_id = f.id and (h.urun_id is distinct from u.urun_id or h.miktar <= 0))
+          or exists (select 1 from public.stk2_usta_hareket h where h.fis_id = f.id) or exists (select 1 from public.stk_tahsis h where h.fis_id = f.id))) z
+  union all
+  select 'U11', 'iş adedi: adımın normal işleri (iptal edilmemiş, kalan iptali düşülmüş) üretim adedini ya da tamirler kaynak işin teslim adedini aşıyor',
+    count(*) from (
+    select d.id from public.stk2_uretim_adim d join public.uretim u on u.id = d.uretim_id
+      where (select coalesce(sum(a.adet - a.iptal_adet), 0) from public.stk2_atama a where a.adim_id = d.id and a.tur = 'normal' and a.durum <> 'iptal') > coalesce(u.adet, 0)
+    union all select k.id from public.stk2_atama k
+      where (select coalesce(sum(a.adet - a.iptal_adet), 0) from public.stk2_atama a where a.kaynak_atama_id = k.id and a.durum <> 'iptal') > k.teslim_adet) z
+  union all
+  select 'U12', 'üretim durumu: kayıtlı tamamlanma (üretim / adım) ya da eski aşama / ilerleme / stoğa ekleme alanı tek hesaptan (stk2_a3_durum_hesap) farklı',
+    count(*) from (
+    select s.uretim_id from public.stk2_uretim s join public.uretim u on u.id = s.uretim_id
+      cross join lateral (select public.stk2_a3_durum_hesap(s.uretim_id) h) q
+      where s.tamamlanma is distinct from (q.h ->> 'tamamlanma')::timestamptz
+         or u.stoga_eklendi_mi is distinct from (q.h ->> 'stoga_eklendi_mi')::boolean
+         or (u.asama = 'Tamamlandı') is distinct from (q.h ->> 'tamamlandi')::boolean
+         or u.proses_ilerleme is distinct from q.h -> 'proses_ilerleme' and jsonb_array_length(coalesce(u.proses_ilerleme, '[]'::jsonb)) <> jsonb_array_length(q.h -> 'proses_ilerleme')
+         or exists (select 1 from public.stk2_uretim_adim d cross join lateral jsonb_array_elements(q.h -> 'adimlar') x
+                    where d.uretim_id = s.uretim_id and x ->> 'id' = d.id and d.tamamlanma is distinct from (x ->> 'tamamlanma')::timestamptz)
+         or exists (select 1 from jsonb_array_elements(coalesce(u.proses_ilerleme, '[]'::jsonb)) y cross join lateral jsonb_array_elements(q.h -> 'adimlar') x
+                    where y ->> 'stk2AdimId' = x ->> 'id' and (y ->> 'tamamlandiMi')::boolean is distinct from (x ->> 'tamam')::boolean)) z
+  union all
+  select 'U13', 'işlem ↔ fiş: A3 türünde fiş tek işleme bağlı değil, işlemin ana fişi bağlı fişlerinde yok ya da fiş iptali işlem iptaliyle uyumsuz',
+    count(*) from (
+    select f.id from public.stk2_fis f where f.tur in ('UST', 'TUK', 'IAD', 'AKT', 'KAP', 'MAM')
+      and (select count(*) from public.stk2_uretim_islem_fis x where x.fis_id = f.id) <> 1
+    union all select e.id from public.stk2_uretim_islem e where e.fis_id is not null
+      and not exists (select 1 from public.stk2_uretim_islem_fis x where x.islem_id = e.id and x.fis_id = e.fis_id)
+    union all select x.fis_id from public.stk2_uretim_islem_fis x join public.stk2_uretim_islem e on e.id = x.islem_id join public.stk2_fis f on f.id = x.fis_id
+      where f.tur <> 'AYR' and f.iptal <> e.iptal) z;
 
 -- ───────────────────────────── ERİŞİM ─────────────────────────────
 -- A1 / A2 kalıbı: her nesnede ÖNCE üç uygulama rolünden her hak geri alınır, SONRA yalnız gereken verilir. Tablolar oturumlu kullanıcıya
--- yalnız okunur; yazma yalnız yedi kullanıcı işleviyle. İç işlevler (stk2_a3_*) hiçbir uygulama rolüne açılmaz. İstek defteri
+-- yalnız okunur; yazma yalnız sekiz kullanıcı işleviyle. İç işlevler (stk2_a3_*) hiçbir uygulama rolüne açılmaz. İstek defteri
 -- (stk2_istek) KAPALI kalır (sonuç yalnız stk2_istek_sonuc ile). create or replace edilen A2 işlevlerinin hakları korunur.
 do $$
 declare
@@ -1658,7 +2271,7 @@ begin
   select coalesce(array_agg(rolname order by rolname), '{}') into roller from pg_roles
     where rolname in ('anon', 'authenticated', 'service_role');
   foreach t in array array['stk2_uretim','stk2_uretim_adim','stk2_atama','stk2_usta_hareket','stk2_usta_bakiye','stk2_usta_kaynak_bag',
-                           'stk2_uretim_islem'] loop
+                           'stk2_uretim_islem','stk2_uretim_islem_fis'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('revoke all on public.%I from public', t);
     foreach r in array roller loop execute format('revoke all on public.%I from %I', t, r); end loop;
@@ -1668,22 +2281,23 @@ begin
     end if;
   end loop;
   foreach r in array roller loop execute format('revoke all on public.stk2_istek from %I', r); end loop;
-  foreach t in array array['stk2_uretim_ihtiyac_v','stk2_usta_v','stk2_atama_v','stk2_uretim_v','stk2_uretim_islem_v','stk2_ayirma_oneri_v',
-                           'stk2_a3_denetim_v'] loop
+  foreach t in array array['stk2_uretim_ihtiyac_v','stk2_usta_v','stk2_atama_v','stk2_uretim_v','stk2_uretim_adim_v','stk2_uretim_islem_v',
+                           'stk2_ayirma_oneri_v','stk2_a3_denetim_v','stk2_uretim_islem_fis_v','stk2_uretim_geri_v','stk2_ihtiyac_fis_v'] loop
     execute format('revoke all on public.%I from public', t);
     foreach r in array roller loop execute format('revoke all on public.%I from %I', t, r); end loop;
     if 'authenticated' = any (roller) then execute format('grant select on public.%I to authenticated', t); end if;
   end loop;
   for t in select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
            where n.nspname = 'public' and (p.proname like 'stk2_a3%' or p.proname in ('stk2_uretim_baslat','stk2_is_ver','stk2_teslim_al',
-             'stk2_iade_al','stk2_aktar','stk2_malzeme_kapat','stk2_uretim_geri_al')) loop
+             'stk2_iade_al','stk2_aktar','stk2_malzeme_kapat','stk2_is_iptal','stk2_uretim_geri_al','stk2_uretim_geri_engel')) loop
     execute format('revoke all on function %s from public', t);
     foreach r in array roller loop execute format('revoke all on function %s from %I', t, r); end loop;
   end loop;
   if 'authenticated' = any (roller) then
     for t in select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
              where n.nspname = 'public' and p.proname in ('stk2_uretim_baslat','stk2_is_ver','stk2_teslim_al','stk2_iade_al','stk2_aktar',
-               'stk2_malzeme_kapat','stk2_uretim_geri_al') loop
+               'stk2_malzeme_kapat','stk2_is_iptal','stk2_uretim_geri_al','stk2_uretim_geri_engel') loop
+      -- stk2_uretim_geri_engel salt okur ve ÇAĞIRANIN haklarıyla çalışır (security invoker): açılması okuma hakkını genişletmez.
       execute format('grant execute on function %s to authenticated', t);
     end loop;
   end if;

@@ -21,13 +21,13 @@ begin
     raise exception 'M3 kurulu değil (stk2_uretim yok) — geri alınacak bir şey yok';
   end if;
   foreach t in array array['stk2_uretim','stk2_uretim_adim','stk2_atama','stk2_usta_hareket','stk2_usta_bakiye','stk2_usta_kaynak_bag',
-                           'stk2_uretim_islem'] loop
+                           'stk2_uretim_islem','stk2_uretim_islem_fis'] loop
     execute format('select count(*) from public.%I', t) into v_sayi;
     if v_sayi > 0 then v_liste := v_liste || format('%s %s satır', t, v_sayi); end if;
   end loop;
-  select count(*) into v_sayi from public.stk2_fis where tur in ('UST', 'TUK', 'IAD', 'AKT', 'KAP');
+  select count(*) into v_sayi from public.stk2_fis where tur in ('UST', 'TUK', 'IAD', 'AKT', 'KAP', 'MAM');
   if v_sayi > 0 then v_liste := v_liste || format('stk2_fis A3 türünde %s fiş', v_sayi); end if;
-  select count(*) into v_sayi from public.stk2_istek where islem in ('uretim_baslat', 'is_ver', 'teslim_al', 'iade_al', 'aktar', 'malzeme_kapat', 'uretim_geri_al');
+  select count(*) into v_sayi from public.stk2_istek where islem in ('uretim_baslat', 'is_ver', 'teslim_al', 'iade_al', 'aktar', 'malzeme_kapat', 'is_iptal', 'uretim_geri_al');
   if v_sayi > 0 then v_liste := v_liste || format('stk2_istek A3 işleminde %s kayıt', v_sayi); end if;
   if cardinality(v_liste) > 0 then
     raise exception 'GERİ ALMA YAPILMADI — A3 kayıtları var: %. A3 bu kayıtlarla geri alınamaz (A1 / A2 defterlerine işlendi); yerel kopyayı yeniden açın.',
@@ -39,6 +39,10 @@ drop trigger if exists a1_stk2_a3_eski_uretim_koru on public.uretim;
 drop trigger if exists a1_stk2_a3_eski_uretim_koru on public.uretim_atamalari;
 drop trigger if exists stk2_a3_fis_koru on public.stk2_fis;
 
+drop view if exists public.stk2_ihtiyac_fis_v;
+drop view if exists public.stk2_uretim_geri_v;
+drop view if exists public.stk2_uretim_islem_fis_v;
+drop view if exists public.stk2_uretim_adim_v;
 drop view if exists public.stk2_a3_denetim_v;
 drop view if exists public.stk2_ayirma_oneri_v;
 drop view if exists public.stk2_uretim_islem_v;
@@ -68,12 +72,13 @@ declare
   f text;
 begin
   for f in select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-           where n.nspname = 'public' and (p.proname like 'stk2_a3%' or p.proname in ('stk2_uretim_baslat','stk2_is_ver','stk2_teslim_al','stk2_iade_al','stk2_aktar','stk2_malzeme_kapat','stk2_uretim_geri_al'))
+           where n.nspname = 'public' and (p.proname like 'stk2_a3%' or p.proname in ('stk2_uretim_baslat','stk2_is_ver','stk2_teslim_al','stk2_iade_al','stk2_aktar','stk2_malzeme_kapat','stk2_is_iptal','stk2_uretim_geri_al','stk2_uretim_geri_engel'))
              and p.prorettype <> 'trigger'::regtype loop
     execute format('drop function %s', f);
   end loop;
 end $$;
 
+drop table if exists public.stk2_uretim_islem_fis;
 drop table if exists public.stk2_uretim_islem;
 drop table if exists public.stk2_usta_kaynak_bag;
 drop table if exists public.stk2_usta_bakiye;
@@ -96,6 +101,11 @@ end $$;
 alter table public.stk2_fis drop constraint stk2_fis_tur_check;
 alter table public.stk2_fis add constraint stk2_fis_tur_check
   check (tur in ('GIR', 'CIK', 'TRF', 'SAY', 'ACL', 'ACD', 'AYR', 'COZ', 'DEV', 'YOL', 'ALG'));
+-- İstek (ve geri alma isteği) başına TEK fiş (A1 tanımı; çok fişli işlem yalnız A3'te).
+alter table public.stk2_fis drop constraint stk2_fis_istek_tur_key;
+alter table public.stk2_fis add constraint stk2_fis_istek_key unique (istek);
+alter table public.stk2_fis drop constraint stk2_fis_iptal_istek_tur_key;
+alter table public.stk2_fis add constraint stk2_fis_iptal_istek_key unique (iptal_istek);
 alter table public.stk2_istek drop constraint stk2_istek_islem_check;
 alter table public.stk2_istek add constraint stk2_istek_islem_check
   check (islem in ('fis', 'geri_al', 'tahsis', 'tahsis_transfer', 'yolda', 'esleme', 'kabul', 'kabul_tartim', 'kabul_sayim', 'kabul_onay'));

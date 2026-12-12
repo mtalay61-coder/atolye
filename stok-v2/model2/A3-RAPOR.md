@@ -15,8 +15,8 @@ bağ çözme altyapısıyla birlikte çalışınca yapılır. Bu rapor yalnız s
 | Dosya | Ne |
 |---|---|
 | `stok-v2/model2/M3-uretim.sql` | A3 kurulumu. Önkoşul: A2 kurulu ve A1 + A2 işlev parmak izi `45454d8e00c4ac6aaea1ad75eb87d886`; değilse hiçbir şey yazmadan durur. İkinci kurulum reddedilir. |
-| `stok-v2/model2/M3-uretim-geri-al.sql` | A3'ü kaldırır. A3 kaydı (7 A3 tablosu, UST / TUK / IAD / AKT / KAP fişi, A3 istek kaydı) varsa **hiçbir şey yapmadan durur; onay yolu yok.** Sonunda A2 parmak izini denetler. |
-| `test/model2/a3-sinama.js` | A3 sunucu sınaması (gerçek PostgreSQL 16; gruplar Ş, A, B, F, E, G, İ, Y, K). |
+| `stok-v2/model2/M3-uretim-geri-al.sql` | A3'ü kaldırır. A3 kaydı (8 A3 tablosu, UST / TUK / IAD / AKT / KAP / MAM fişi, A3 istek kaydı) varsa **hiçbir şey yapmadan durur; onay yolu yok.** Sonunda A2 parmak izini denetler. |
+| `test/model2/a3-sinama.js` | A3 sunucu sınaması (gerçek PostgreSQL 16; gruplar Ş, A, B, F, E, G, T, U, İ, Y, K). |
 | `test/model2/ortak.js` | `semaOzet` çıktı arabelleği büyütüldü (A3 kuruluyken şema dökümü varsayılan sınırı aşıyordu, ENOBUFS). |
 | `test/model2/a1-sinama.js`, `a2-sinama.js`, `a1e-ekran.js`, `a2e-ekran.js` | `M3_EK` ortam değişkeniyle A3 kurulu kopyada koşar (regresyon). |
 
@@ -90,7 +90,7 @@ M2101 (serbest yetmez), M2130 (A2 üretim rezervasyon koruması), M2012 / M2013 
 
 | Sınama | Kurulum | Sonuç | Çıktı |
 |---|---|---|---|
-| A3 sunucu (tümü) | A1 + A2 + A3 | **110 ✓ / 0 ✗ / 0 ⚠** (T grubu eklendi) | `cikti/a3-sinama.txt` |
+| A3 sunucu (tümü) | A1 + A2 + A3 | **137 ✓ / 0 ✗ / 0 ⚠** (3. tur: U grubu + K12–K14; §8) | `cikti/a3-sinama.txt` |
 | A2 sunucu | A1 + A2 (yalın) | 108 ✓ / 0 ✗ / 1 ⚠ | `cikti/a2-sinama.txt` |
 | A2 sunucu (Ş hariç, A3 kuruluyken anlamsız kurulum grubu) | A1 + A2 + A3 | 88 ✓ / 0 ✗ / 1 ⚠ | `cikti/a2-sinama-a3kurulu.txt` |
 | A1 sunucu | A1 (yalın) | 182 ✓ / 0 ✗ / 2 ⚠ | `cikti/a1-sinama.txt` |
@@ -140,7 +140,7 @@ Uygulama rolleri (anon / authenticated / service_role) A3 tablolarına yazamaz, 
    üretim ayrımı ekranda.
 5. Son kabul: bütün akış birlikte çalışınca (K-A3-4).
 
-## 7. Sonradan bulunan sapma (12 Aralık, A3-E kapsamı yazılırken)
+## 7. Sonradan bulunan sapma (12 Aralık, A3-E kapsamı yazılırken) — 3. turda KAPATILDI (§8)
 
 A3-E kapsamı (226, dal `claude/485-gecis-plani`) yazılırken 220 §8 ile karşılaştırınca §3'teki iki teknik tercihin tasarıma aykırı
 olduğu görüldü:
@@ -150,4 +150,79 @@ olduğu görüldü:
   sürüm 2 üretimde stoğa ekleme / aşama alanlarını değiştirmesini engellediği için sürüm 2 üretimin mamulü üretim teslimiyle stoğa
   giremiyor → 226 S-A3-2, S-A3-3.
 Ayrıca Teslim Al'ın iade satırı kabul etmesi kullanıcının "fiziksel iade ayrı ve açık işlem" yönergesiyle çelişiyor → 226 S-A3-4.
-Bu maddeler A3-E ekran kodundan önce ayrı sunucu turunda kapatılacak; o zamana kadar §2–§3 bu sınırlarla okunmalı.
+Bu maddeler A3-E ekran kodundan önce ayrı sunucu turunda kapatıldı (§8). §3 madde 3 ("en çok bir fiş") ve madde 6 ("mamul girişi yok")
+artık geçerli değil; Teslim Al'ın iade satırı §8'deki açık seçimle değişti.
+
+## 8. 3. tur — onaylanan üretim akışının beş eksik parçası (12 Aralık, yalnız yerel)
+
+Bunlar yeni kapsam değil; onaylı akışın eksik sunucu parçaları. A3-E koduna, canlıya, `main`'e, `surum.json`'a ve yayına geçilmedi.
+`src/` değişmedi. Dosya izleri: `M3-uretim.sql` md5 `6b53ab323cc45c0b6b54324aee90c9ac`, `M3-uretim-geri-al.sql` md5 `a6704765a736eb3e58daa94d7c365023`.
+
+### 8.1 Kullanıcı kararları (bu turda verilen) → uygulama
+
+| Karar | Uygulama | Sınama |
+|---|---|---|
+| **Durum:** asıl durum yeni modelde; eski listelerin aşama / ilerleme alanlarını sunucu AYNI işlemde uyumlu yazar; iki ayrı hesap olmaz; geri almada durum da geri döner | Tek hesap `stk2_a3_durum_hesap(uretim)`: adım tamam = normal iptal edilmemiş işlerin teslimi ≥ üretim adedi ve açık tamir yok; üretim tamam = bütün adımlar tamam. Buradan hem `stk2_uretim(_adim).tamamlanma` hem eski `uretim.asama` ("Planlandı" / son teslimin proses adı / "Tamamlandı"), `proses_ilerleme` (eski biçim: proses adı, sıra, tamamlandiMi, tamamlanmaTarihi + `stk2AdimId`) ve `stoga_eklendi_mi` (= tamam) yazılır (`stk2_a3_durum_yaz`). Başlat, İşi Ver, Teslim Al, iş verme iptali ve geri alma sonunda çağrılır. Eski yol bu alanları yine yazamaz (A3 tetikleyicisi yalnız bu sunucu yazımına izin verir). | U1, U11, U13, U15, U16, U17, U23 (denetim U12 = kayıtlı alanlar tek hesapla aynı) |
+| **İş adedi:** aynı adımda iptal edilmemiş normal işlerin toplamı üretim adedini aşmaz; kısmi teslim kalanı serbest bırakmaz; yalnız iş verme iptali bırakır; tamir normal sayıya gizlice eklenmez, ayrı ve bağlı işlem | `stk2_is_ver`: Σ(adet − iptal_adet) + yeni ≤ `uretim.adet`, değilse **M2217** (ileti kalan adedi, iptal ve tamir yolunu söyler). Yeni `stk2_is_iptal`: yalnız açık kalan (adet − teslim − iptal) iptal edilir, iş "kapandı" olur; kalan yoksa **M2219**. Tamir: `tamir_kaynak_atama_id` ile ayrı iş (`tur = 'tamir'`, kaynağa bağlı); kaynak bu üretimin geçerli normal işi, tamir adımı kaynak adımı ya da öncesi, toplam tamir ≤ kaynağın teslim alınanı (**M2218**); normal sayıma girmez; açık tamir adımın tamamlanmasını engeller. | U2–U5, U12–U15b, K12, K14 (denetim U11) |
+| **İade:** Teslim Al içinde de yapılabilir ama ayrı "Malzeme fiziksel olarak geri geldi" seçimi + açık miktar gerekir; varsayılan boş; seçilirse ayrı İAD fişi; seçilmezse malzeme ustada kalır; bağımsız "İade al" korunur | Teslim Al yükü: `iade_geldi` (true / false / yok; başka değer M2012) + `iade_satirlar` (her satırda `girilen_miktar` zorunlu). `satirlar` içinde iade **M2212**; seçim yokken / hayırken iade satırı **M2212**; seçili ama satır yok **M2015**. Seçilirse aynı işlemde AYRI İAD fişi. `stk2_iade_al` aynen duruyor ("geldi" işaretsiz M2212). | A3 (A3 grubu), U6–U8, T3–T4 |
+| **Tek işlem, bağlı belgeler:** teslim (TUK), varsa iade (İAD) ve son adımda mamul girişi (MAM) tek sunucu işleminde; biri başarısızsa hiçbiri kalmaz | `stk2_fis` tekillik kuralı `(istek, tur)` oldu; yeni `stk2_uretim_islem_fis` (işlem → fişler, sıralı); `stk2_uretim_islem.fis_id` = ilk fiş. Yeni fiş türü **MAM** (mamul girişi). Sonuç `fisler: [{fis_id, no, tur}]` döner (`stk2_istek_sonuc` beyaz listesine eklendi). | A3, U8–U10 (ret sonrası fiş / işlem / iş / bakiye / eski alan anlık görüntüsü birebir aynı) |
+| **Son adım mamul:** her kısmi teslimde yalnız kabul edilen mamul stoğa girer; tamamlanma gerekli toplam karşılanınca | Son adımın (en büyük sıra) normal işinde adet > 0 ise `mamul` zorunlu, varyant bu üretimin ürünü, depo açık seçilir, aynı varyant + depo iki satır olmaz, Σ ana miktar = kabul edilen adet; değilse **M2216** (depo yok M2036, çift satır M2012). Başka adımda / tamir işinde mamul M2216. Renk / beden adla eşlenmez (varyant kimlikle seçilir; sunucu ürün + toplamı doğrular). | U9, U10, U15b, U16 (Σ MAM = 20 = üretim adedi) |
+| **Geri alma bütün bağlı belgeleri kapsar; sonraki kullanım varsa hiçbirini değiştirmeden engelleyen belgeleri gösterir** | `stk2_uretim_geri_al` işlemin bütün geçerli fişlerini birlikte geri alır, fiş dışı durumu (iş, teslim / iptal adedi) ve üretim durumunu geri yazar. Engeller önce, kilit altında ve yazmadan hesaplanır (`stk2_uretim_geri_engel`); varsa ilk engelin koduyla durur, ileti işlemi, fişlerini ve her engelleyen belgeyi (fiş no / işlem kimliği) sayar. Yeni engeller: **M2255** (iş verme iptalinin geri alınması kapasiteyi aşar), **M2256** (teslim geri alınırsa bağlı tamir teslim alınanı aşar), bakiye yeterliliği (§8.3). | U14, U17–U20, K13, G grubu |
+| **Bağlı fiş ve engel sorguları okuma yetkisine uyar** | `stk2_uretim_geri_engel` STABLE + SECURITY INVOKER (okuyanın haklarıyla); `stk2_uretim_islem_fis_v`, `stk2_uretim_geri_v` (geri_alinabilir + engeller), `stk2_ihtiyac_fis_v` `security_invoker = true`. İstek defterine ve iç yazma / adlandırma yardımcılarına dokunmaz. | U21 (stok görüntüleyen aynı engelleri okur; anon 42501) |
+
+### 8.2 Yeni / değişen hata kodları
+| Kod | Anlam |
+|---|---|
+| M2212 | İade yalnız açık "fiziksel geri geldi" seçimiyle ve ayrı satırla (Teslim Al içinde ya da İade al'da "geldi") |
+| M2216 | Mamul girişi kuralı (son adımda zorunlu / başka yerde yasak / ürün / Σ = kabul adedi) |
+| M2217 | Adımdaki normal iş toplamı üretim adedini aşar |
+| M2218 | Tamir kaynağı / adımı / adedi geçersiz |
+| M2219 | İş verme iptali: açık kalan yok |
+| M2255 | İş verme iptalinin geri alınması iş adedi sınırını aşar |
+| M2256 | Teslimin geri alınması bağlı tamirin altına düşer |
+| M2260 | Eski alanları değiştiren işlem, hiçbir modülde kaydetme / düzenleme / silme yetkisi olmayan hesapla (§8.4) |
+
+### 8.3 Sınamada bulunan ve düzeltilen iki açık
+1. **Bakiye yeterliliği engeli (U18 / U20):** mamul girişinden sonra aynı depodan genel bir ÇIK yapılınca, kaynak bağı kurulmamış
+   tüketim engel görünümünde görünmüyordu; geri alma genel bakiye hatasıyla (M2101) duruyordu (veri bozulmuyordu ama engelleyen belge
+   gösterilmiyordu). Engel hesabına bakiye yeterliliği eklendi: bütün bağlı fişler birlikte geri alınınca (varyant, depo) serbesti,
+   (ihtiyaç, depo) tahsisi ya da (iş, ihtiyaç) usta bakiyesi eksiye düşecekse **M2250** ve belge = işlemden sonra o bakiyeyi azaltan fiş
+   numaraları. U20 her açık işlem için görünümü gerçek geri alma sonucuyla (işlem içinde deneyip geri sararak) karşılaştırır: 18 / 18 aynı.
+2. **Kilit sırası (K13):** geri alma engelleri bakiye satırlarını kilitlemeden önce hesaplıyordu; araya giren ÇIK kesinleşince geri alma
+   açık engel yerine kısıt hatası (23514) alıyordu (yine hiçbir şey yazılmıyordu). Bakiye kilitleri engel denetiminden önceye alındı;
+   iki sırada da sonuç: biri kabul, diğeri M2250 / M2060.
+
+### 8.4 Canlı korumalarla etkileşim (bulgu — gevşetilmedi)
+Eski alanları sunucu yazınca canlıdaki iki `uretim` tetikleyicisi de devreye girer; **ikisi de atlanmadı**:
+- `stk_istemci_koru`: uygulama rolünden gelen yazımda `x-atolye-surum` başlığı ≥ `stk_ayar.min_istemci_surum` ister, yoksa **AT001**.
+  A3-E istemcisi bu başlığı zaten gönderen yazma katmanını kullanmalı (U22: başlıksız AT001, başlıklı kabul).
+- `b3a_yazma_koru`: hesabın herhangi bir modülde kaydetme / düzenleme / silme yetkisi olmalı. Yalnız `uretim.malzeme_ver` taşıyan bir
+  hesap Teslim Al ile aşamayı değiştiremez; sunucu bunu önceden denetleyip **M2260** ile açık ret verir (tetikleyicinin genel iletisine
+  düşmeden). Bu, yalnız "ustaya teslim" yetkisi olan kullanıcıların Teslim Al yapamaması demek — **kullanıcı kararı gerektirebilir**
+  (yetki tanımı ya da b3a kuralı; ikisi de bu turda değiştirilmedi).
+
+### 8.5 Açık noktalar (karar değil, kayıt)
+- **Hurda / eksik adet:** model birim kaybını bilmiyor; tamamlanma tam `uretim.adet` ister. Eksik çıkan adet için kalan iş verme
+  iptaliyle kapatılsa da adım "tamam" olmaz (iptal tamamlanmaya sayılmaz). Hurda kuralı ayrıca kararlaştırılmalı.
+- **Tamirde fiziksel mamul çıkışı:** son adımda tamire giden mamulün stoktan çıkışı / dönüşü A3'te yazılmaz (tamir teslimi MAM yazmaz,
+  U15b). Gerekirse ayrı karar.
+- Renk / beden bölüşümü: sunucu mamulün ürününü ve toplamını doğrular; hangi varyanta kaç adet girdiğini kullanıcı kimlikle seçer.
+- **REZ SINIR ⚠** (A1) açık: eski istemci önce / sonra sınaması son akış kabulünde zorunlu (226).
+- `fis_satir_koru` (Y-1) ayrı bulgu olarak duruyor.
+
+### 8.6 Sınama sonuçları (3. tur)
+| Sınama | Kurulum | Sonuç | Çıktı |
+|---|---|---|---|
+| A3 sunucu (Ş, A, B, F, E, G, T, U, İ, Y, K) | A1 + A2 + A3 | **137 ✓ / 0 ✗ / 0 ⚠** | `cikti/a3-sinama.txt` |
+| A1 sunucu | A1 + A2 + A3 | 184 ✓ / 0 ✗ / 2 ⚠ (S-3, REZ SINIR) | `cikti/a1-sinama-a3kurulu.txt` |
+| A2 sunucu (Ş hariç) | A1 + A2 + A3 | 88 ✓ / 0 ✗ / 1 ⚠ (A2-R5 güvence sınırı) | `cikti/a2-sinama-a3kurulu.txt` |
+| A1-E ekran (Chromium) | A1 + A2 + A3 | 53 ✓ / 0 ✗ | `cikti/a1e-a3kurulu.txt` |
+| A2-E ekran (Chromium) | A1 + A2 + A3 | 41 ✓ / 0 ✗ | `cikti/a2e-a3kurulu.txt` |
+
+Ş grubu: geri alma sonrası şema dökümü A2-yalnız kopyayla birebir, A1 + A2 parmak izi `45454d8e…` (yeni tablo, fiş türü ve tekillik
+kuralları geri alınır). A1 sınamasındaki açık işlev listesi 7 → 9 (`stk2_is_iptal`, salt okur `stk2_uretim_geri_engel`); iç işlevlerin
+hepsi kapalı. Sınamalar sırayla koşuldu; ekran sınamaları tek tarayıcıyla. Mevcut sınamalarda yapılan uyarlamalar: fikstür üretim adedi
+(20), oturumlu çağrılarda istemci sürüm başlığı, A3-A3'te iade yeni biçimde (TUK + ayrı İAD).
+
+**Bu turla A3 son kabulü verilmez**; son kabul A3-E ile bütün akış (REZ SINIR eski istemci önce / sonra ölçümü ve kısmi teslim ölçümü
+dahil) çalışınca.
