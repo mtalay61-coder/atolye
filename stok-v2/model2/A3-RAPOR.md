@@ -224,8 +224,9 @@ kuralları geri alınır). A1 sınamasındaki açık işlev listesi 7 → 9 (`st
 hepsi kapalı. Sınamalar sırayla koşuldu; ekran sınamaları tek tarayıcıyla. Mevcut sınamalarda yapılan uyarlamalar: fikstür üretim adedi
 (20), oturumlu çağrılarda istemci sürüm başlığı, A3-A3'te iade yeni biçimde (TUK + ayrı İAD).
 
-**Bu turla A3 son kabulü verilmez**; son kabul A3-E ile bütün akış (REZ SINIR eski istemci önce / sonra ölçümü ve kısmi teslim ölçümü
-dahil) çalışınca.
+**Bu turla A3 son kabulü verilmez**; son kabul A3-E ile bütün akış (REZ SINIR eski istemci önce / sonra ölçümü ve kısmi teslimin
+**ekran / uçtan uca** ölçümü dahil) çalışınca. (Düzeltme, 5. tur: kısmi teslim sunucu düzeyinde bu turda ölçüldü — T grubu, A3-T1..T6;
+açık kalan yalnız ekran / uçtan uca ölçümdür. REZ SINIR eski istemci önce / sonra sınaması hiç koşulmadı ve son kabulde zorunlu.)
 
 ---
 
@@ -294,3 +295,64 @@ Yönerge özeti: tamir ve hurda açıkları varken A3 tamamlandı sayılmaz; sto
 Mevcut sınamalarda yapılan uyarlamalar: KUL.urt'e `teslim_al` eklendi; yeni KUL.tes (yalnız `teslim_al`); U22 M2260 yerine yetki ayrımı;
 U15b son adım tamiri artık M2221 (önceki tur: kabul, mamulsüz).
 
+---
+
+## 10. 5. tur — hurda ve eksikle kapatma (12 Aralık; Q-E4 / Q-E5 kullanıcı kararı)
+
+Kararlar ve uygulamanın tamamı 226 §10'da (karar metni, kurallar, eski filtre etki tablosu, uyumluluk görünümü); kalan ölçütler 226 §11.
+**A3 TAMAMLANMADI**: A3-E yazılmadı; REZ SINIR açık; stoktaki mamulün tamir yolu öneri (M2221 reddi değişmedi).
+
+### 10.1 Sunucu değişiklikleri (`M3-uretim.sql`; geri alma dosyası da güncellendi)
+- **Hurda (Teslim Al içinde):** `hurda_adet` + `hurda_gerekce` + `hurda_akibet`; yeni tablo `stk2_uretim_hurda`, iş sayacı
+  `stk2_atama.hurda_adet` (denetim kısıtı: sağlam + iptal + hurda ≤ iş; tamirde hurda 0). Hurda için stok / usta / tahsis satırı ve MAM
+  yazılmaz; açık kalan = iş − sağlam − iptal − hurda bütün görünüm ve denetimlerde.
+- **Eksikle kapatma:** yeni kullanıcı işlevi `stk2_uretim_eksikle_kapat` (yetki `uretim.eksikle_kapat`, kullanıcı işlevi sayısı 9 → 10);
+  yeni tablo `stk2_uretim_kapanis` (planlanan, sağlam, hurda, üretilmeyen, gerekçe, `olusturan` = auth.uid, `olusturma` = now());
+  `stk2_uretim.eksikle_kapanma`; işlem türü `eksikle_kapat`; iç işlev `stk2_a3_uretim_acik_mi` (İşi Ver / Teslim Al kapanmış üretimde M2262).
+  Durum hesabı `kapanis` = tamamlandi | eksikle; eski alanlar: aşama "Eksikle kapandı", `stoga_eklendi_mi` false, ilerleme değişmez.
+- **Malzeme kapanışı:** eksikle kapanmış üretimde Kapat'ın fire satırı açıklama ister (M2264). İade al / Aktar değişmedi.
+- **Geri alma:** Teslim Al geri alması hurdayı da geri alır; kapanışın geri alınması `stok.silme` + `uretim.eksikle_kapat`; kapanış
+  dururken sayı değiştiren geri alma M2258 (engel sırası 7; engel görünümü ile aynı iç işlev).
+- **Görünümler:** `stk2_atama_v`, `stk2_uretim_adim_v`, `stk2_uretim_islem_v` hurda sütunu; `stk2_uretim_v` planlanan / sağlam / hurda /
+  eksik / üretilmeyen / `eksikle_kapanma`, durum `eksikle_kapandi`; yeni uyumluluk görünümü **`stk2_uretim_liste_v`** (eski liste
+  süzgeçleri için `liste_asama`, `kapali`, `aktif`, `tamamlandi`).
+- **Denetim:** U9 hurda dahil; U12 eksikle kapanma ↔ eski aşama; yeni U14 (hurda kaydı = iş sayacı), U15 (kapanış sayıları = görünüm).
+
+### 10.2 Yeni hata kodları
+| Kod | Anlam |
+|---|---|
+| M2222 | Tamir işinde hurda kaydedilemez |
+| M2223 | Hurda gerekçesi ve fiziksel akıbeti zorunlu (hurda 0 iken gerekçe / akıbet gönderilemez) |
+| M2258 | Üretim eksikle kapandı — sayı değiştiren geri alma için önce kapanış geri alınır |
+| M2261 | Eksikle kapatılamaz: ustada açık iş var (adım + iş kimliği listesi) |
+| M2262 | Üretim eksikle kapanmış / tamamlanmış / eksiği yok — üretim işlemi yapılamaz |
+| M2263 | Ekrandaki sayılar sunucununkiyle uyuşmuyor (bayat ekran) — ileti iki tarafın sayılarını verir |
+| M2264 | Eksikle kapanmış üretimde fire satırı açıklama ister |
+
+### 10.3 Benim tercihlerim (kullanıcı belirtmedi — onay bekler; 226 §11 madde 1)
+Hurda kapasite açmaz (Q-E2'deki "yalnız iş verme iptali serbest bırakır" kuralına sadık); tamirde hurda reddi; akıbet serbest metin;
+`uretilmeyen` = eksik − hurda (en az 0); kapanıştan sonra malzeme işlemleri açık, üretim işlemleri kapalı; M2258 engeli;
+`stoga_eklendi_mi` false bırakıldı (true eski sipariş özetinde "Üretildi" sayardı).
+
+### 10.4 Eski istemci etkisi (kod okundu)
+"Eksikle kapandı" eski süzgeçlerde tanınmaz: üretim listesi, aktif üretim sayacı, Proses Planlama, Atölye, Barkod atölye bu üretimi açık
+sayar (yanlışlıkla "Tamamlandı" saymaz; sipariş özeti "Üretildi" saymaz — karşılanmayan miktar açık). Eski alan "Tamamlandı"ya
+çevrilmedi; çözüm uyumluluk görünümü — A3-E'de süzgeç yerleri sürüm 2 için bu görünümden okur (dosya:satır listesi 226 §10.2).
+Sınama C6 bu durumu ölçer: eski mantık aşama "Sınama kesim", aktif true; görünüm "Eksikle kapandı", aktif false.
+
+### 10.5 Sınama sonuçları (5. tur)
+| Sınama | Kurulum | Sonuç | Çıktı |
+|---|---|---|---|
+| A3 sunucu (Ş, A, B, F, E, G, T, U, R, Z, H, **D**, **C**, İ, Y, K) | A1 + A2 + A3 | **180 ✓ / 0 ✗ / 0 ⚠** | `cikti/a3-sinama.txt` |
+| A1 sunucu | A1 + A2 + A3 | 184 ✓ / 0 ✗ / 2 ⚠ (S-3, REZ SINIR) | `cikti/a1-sinama-a3kurulu.txt` |
+| A2 sunucu (Ş hariç) | A1 + A2 + A3 | 88 ✓ / 0 ✗ / 1 ⚠ (A2-R5 güvence sınırı) | `cikti/a2-sinama-a3kurulu.txt` |
+| A1-E ekran (Chromium) | A1 + A2 + A3 | 53 ✓ / 0 ✗ | `cikti/a1e-a3kurulu.txt` |
+| A2-E ekran (Chromium) | A1 + A2 + A3 | 41 ✓ / 0 ✗ | `cikti/a2e-a3kurulu.txt` |
+
+Yeni gruplar: **D** hurda (D1–D8: yalnız TÜK, fiziksel toplam bir kez düşer; yalnız hurda satırsız; M2223 / M2213; kapasite açmaz M2217;
+tamirde M2222; son adım MAM = sağlam; geri alma birlikte; engel = sonuç, denetim temiz) ve **C** eksikle kapat (C1–C13: açık iş M2261;
+sayılar; yetki 42501 ×2 + AT001; gerekçe / bayat ekran; kapanış kaydı kullanıcı kimliği + sunucu zamanı; uyumluluk; stok / sipariş
+dokunulmaz, malzeme hesabı açık; kapandıktan sonra M2262 ×5; iade / fire M2264; M2258; kapanış geri alma yetkisi; Teslim Al yarışı
+M2263; engel = sonuç, U12 / U14 / U15 temiz). Yeni sınama kullanıcıları: yalnız `eksikle_kapat`; `eksikle_kapat` + `stok.silme`.
+A1 sınamasında beklenen kullanıcı işlevi listesine `stk2_uretim_eksikle_kapat` eklendi (ilk koşuda E-2 / E-2b bu yüzden ✗ verdi; işlev
+doğru açılmıştı, beklenen liste eskiydi). Yerel PostgreSQL'de koşuldu; canlıda hiçbir şey çalıştırılmadı.

@@ -96,7 +96,8 @@ const A3_MEVCUT_TET = ["uretim.a1_stk2_a3_eski_uretim_koru:O:stk2_a3_eski_uretim
 const A3_A1_TET = ["stk2_fis.stk2_a3_fis_koru:O:stk2_a3_fis_koru"];
 // A3 3. tur (beş açık): + stk2_is_iptal (iş verme iptali) ve stk2_uretim_geri_engel (salt okur, security invoker — engel görünümüyle aynı).
 const A3_KULLANICI = ["stk2_aktar", "stk2_iade_al", "stk2_is_iptal", "stk2_is_ver", "stk2_malzeme_kapat", "stk2_teslim_al", "stk2_uretim_baslat",
-  "stk2_uretim_geri_al", "stk2_uretim_geri_engel"];
+  "stk2_uretim_eksikle_kapat", "stk2_uretim_geri_al", "stk2_uretim_geri_engel"];
+// A3 5. tur (hurda / eksikle kapat): + stk2_uretim_eksikle_kapat (ayrı yetki uretim.eksikle_kapat; teslim_al bunu sağlamaz).
 const EK = A3 ? " [A2 + A3 kurulu]" : " [A2 kurulu]";
 // A2'nin mevcut (A1 öncesi) tablolara eklediği tetikleyiciler: tablo.ad:etkinlik(O = her zaman):işlev.
 const A2_MEVCUT_TET = ["siparis_kalemleri.ab_stk2_kalem_esleme_koru:O:stk2_a2_kalem_sil_koru", "uretim.a0_stk2_uretim_rez_koru:O:stk2_a2_uretim_rez_koru"];
@@ -878,7 +879,7 @@ async function grupERISIM() {
     "select has_function_privilege('anon', 'stk2_donem_ac(text)', 'execute') or has_function_privilege('authenticated', 'stk2_donem_ac(text)', 'execute') or has_function_privilege('service_role', 'stk2_donem_ac(text)', 'execute')"]).trim() === "f");
   const au = yetkili("authenticated");
   const bekAu = [...KULLANICI, ...(A2 ? A2_KULLANICI : []), ...(A3 ? A3_KULLANICI : [])].sort();
-  ok(A2 ? `E-2${EK} authenticated'ın çağırabildiği stk2 işlevleri TAM OLARAK A1'in 14 + A2'nin 12${A3 ? " + A3'ün 9" : ""} kullanıcı işlevi (${bekAu.length})`
+  ok(A2 ? `E-2${EK} authenticated'ın çağırabildiği stk2 işlevleri TAM OLARAK A1'in 14 + A2'nin 12${A3 ? " + A3'ün 10" : ""} kullanıcı işlevi (${bekAu.length})`
       : "E-2 [yalnız A1] authenticated'ın çağırabildiği stk2 işlevleri TAM OLARAK 14 A1 kullanıcı işlevi",
     au === bekAu.join(","), `fazla [${au.split(",").filter((x) => x && !bekAu.includes(x)).join(",")}] eksik [${bekAu.filter((x) => !au.split(",").includes(x)).join(",")}]`);
   // E-2b: iç işlevler (kullanıcı listesinde olmayan her stk2 işlevi) üç uygulama rolüne ve PUBLIC'e kapalı. Sayı ölçülür ki "kapalı" boş kümeden çıkmasın.
