@@ -7,13 +7,17 @@
 // dönüşümü, hassasiyet), D (doğrulama: öneri, çok aday, üstüne yazma, bayat ekran, yeniden kullanım, değişince yeniden doğrulama), B (başlatma
 // kapıları M2275 / M2276 / M2277, eski yük), E (eski istemci M2283 / kimlik M2284), T (sabit kopya + teslim M2278 / M2279 + beden), G (geri
 // alma: kopya 'geri_alindi'), U (denetim U17 / U18), Y (yetki). Kişi adı yok. Kopyalar sonda silinir (RCT_TUT=1 tutar).
-// Kullanım: KOPRU_PG=... node model2/recete-sinama.js [P,H,D,B,E,T,G,U,Y]
+// A3-R2 (kullanıcı, 12 Aralık 2. tur): eksik kimlik = TASLAK (kaydedilir, doğrulanmış görünmez, üretimde kullanılamaz), çelişkili kimlik RET;
+// malzemesiz proses açık tanımla tüketimsiz teslim, malzemeli adımda eksik tüketim RET; ara proses asıl prosese kimlikle bağlı; kutu rengi
+// kimliği; model 1 planlama onayı yalnız kimlik eklenince bayatlamaz, gerçek değişiklikte bayatlar. Ek gruplar: A (ara proses), M (malzemesiz
+// / eksik tüketim), K (kutu rengi kimliği), O (model 1 onayı), N (Modelhane ön denetimi).
+// Kullanım: KOPRU_PG=... node model2/recete-sinama.js [P,H,D,B,E,T,G,U,Y,A,M,K,O,N]
 const path = require("path");
 const M = require("./ortak.js");
 const KOK = path.join(__dirname, "../..");
 const SABLON = process.env.M2_SABLON || "den210";
 const DB = `rct_${process.pid}`, DB0 = `rct0_${process.pid}`;
-const SECIM = (process.argv[2] || "P,H,D,B,E,T,G,U,Y").split(",");
+const SECIM = (process.argv[2] || "P,H,D,B,E,T,G,U,Y,A,M,K,O,N").split(",");
 let gec = 0, kal = 0; const kalanlar = [];
 const kisa = (s, n = 260) => String(s == null ? "" : s).replace(/\s+/g, " ").slice(0, n);
 const ok = (kod, kosul, ayrinti = "") => { if (kosul) gec++; else { kal++; kalanlar.push(kod.split(" ")[0]); } console.log(`${kosul ? "✓" : "✗"} ${kod}${ayrinti ? " — " + kisa(ayrinti, 500) : ""}`); };
@@ -27,10 +31,10 @@ const V = { mS40: "vry-rs-m-S40", mS41: "vry-rs-m-S41", mT40: "vry-rs-m-T40", mT
   deriS: "vry-rs-deri-S", deriT: "vry-rs-deri-T", t40: "vry-rs-taban-40", t41: "vry-rs-taban-41", kB: "vry-rs-kutu-B", kK: "vry-rs-kutu-K",
   ipL1: "vry-rs-ip-L1", ipL2: "vry-rs-ip-L2", ipT: "vry-rs-ip-T" };
 const PR = { kesim: "prs-rs-kesim", saya: "prs-rs-saya", paket: "prs-rs-paket", kontrol: "prs-rs-kontrol", boya1: "prs-rs-boya-1", boya2: "prs-rs-boya-2" };
-const ARA = { nakis: "ara-rs-nakis" };
+const ARA = { nakis: "ara-rs-nakis", baski: "ara-rs-baski" };
 const PER = "per-rs-1";
 const KUL = { yon: "ali@atolye.local", dog: "rsdogrula@atolye.local", gor: "rsgorur@atolye.local", urt: "rsuretim@atolye.local" };
-const YENI = "1.744.903", ESKI = "1.744.900";
+const YENI = "1.744.904", ESKI = "1.744.903";   // A3-R2: ad damgalayan 1.744.903 artık ESKİ
 
 let c; const F = {};
 const q = async (sql, p) => (await c.query(sql, p)).rows;
@@ -54,7 +58,7 @@ const rpcOt = async (eposta, fn, yuk, surum = YENI) => { const r = await oturuml
 const urunYazOt = (eposta, urun, recete, ek, surum, cc = c) => oturumla(eposta,
   "update urunler set recete = $2::jsonb, ek = coalesce(ek, '{}'::jsonb) || $3::jsonb where id = $1", [urun, JSON.stringify(recete), JSON.stringify(ek || {})], surum, cc);
 // Yönetim bağlantısıyla (oturumsuz) reçete yaz — fikstür.
-const receteYaz = (urun, recete, ek = {}) => q("update urunler set recete = $2::jsonb, ek = coalesce(ek, '{}'::jsonb) - 'receteEkProsesler' - 'receteEkProsesKimlik' - 'araProsesEklentileri' || $3::jsonb where id = $1",
+const receteYaz = (urun, recete, ek = {}) => q("update urunler set recete = $2::jsonb, ek = coalesce(ek, '{}'::jsonb) - 'receteEkProsesler' - 'receteEkProsesKimlik' - 'araProsesEklentileri' - 'araProsesAsilKimlik' || $3::jsonb where id = $1",
   [urun, JSON.stringify(recete), JSON.stringify(ek)]);
 const durum = async (urun) => d1("select stk2_recete_durum($1)", [urun]);
 const ihtiyac = async (uretim) => d1("select stk2_recete_ihtiyac($1)", [uretim]);
@@ -98,7 +102,7 @@ async function kur() {
     kul("rs-k-u", "rsuretim", KUL.urt, { uretim: { uretim_baslat: true, malzeme_ver: true, teslim_al: true } }),
   ]), JSON.stringify([{ id: PR.kesim, ad: "RS kesim", sira: 101 }, { id: PR.saya, ad: "RS saya", sira: 102 }, { id: PR.paket, ad: "RS paket", sira: 103 },
     { id: PR.kontrol, ad: "RS kontrol", sira: 104 }, { id: PR.boya1, ad: "RS boya", sira: 105 }, { id: PR.boya2, ad: "RS boya", sira: 106 }]),
-  JSON.stringify([{ id: ARA.nakis, ad: "RS nakış" }])]);
+  JSON.stringify([{ id: ARA.nakis, ad: "RS nakış" }, { id: ARA.baski, ad: "RS baskı" }])]);
   // Ürünler + renk / ölçü / varyant (yönetim bağlantısı).
   await q(`insert into stk_renk (id, ad, tur) values ('${R.beyaz}', 'Beyaz', 'serbest'), ('${R.kahve}', 'Kahve', 'serbest'), ('${R.lac1}', 'Lacivert', 'serbest'), ('${R.lac2}', 'Lacivert', 'serbest')`);
   await q(`insert into urunler (id, ad, kategori, malzeme_tipi, birim) values ('${U.mamul}', 'RS Bot', 'Mamul', null, 'çift'), ('${U.m2}', 'RS Terlik', 'Mamul', null, 'çift'),
@@ -168,7 +172,7 @@ async function grupP() {
   const r = [{ id: "p-1", proses: "RS kesim", hammaddeUrunId: U.deri, renk: "Siyah", birim: "metre", miktar: 0.25 }];
   const a = await d1("select pln_recete_ozet($1::jsonb, '{}'::jsonb)", [JSON.stringify(r)]);
   const b = await d1("select pln_recete_ozet($1::jsonb, '{}'::jsonb)", [JSON.stringify([{ ...r[0], prosesId: PR.kesim, birimId: "b-x" }])]);
-  ok("P4 [AÇIK NOKTA — belgelendi] prosesId / birimId eklenince pln_recete_ozet DEĞİŞİR → model 1 planlama reçete onayı bayat görünür (düzeltilmedi)", a !== b, `${a} → ${b}`);
+  ok("P4 prosesId / birimId eklenince pln_recete_ozet DEĞİŞİR (model 1 onay imzası bütün alanları özetler) — A3-R2'de onay taşıma bunun için var (grup O)", a !== b, `${a} → ${b}`);
 }
 
 // ════════ H — hesap ════════
@@ -298,7 +302,7 @@ async function grupB() {
     { araProsesEklentileri: { [ARA.nakis]: ["n-1"] } });
   const dn = await dogrula(U.m4);
   const b5 = await baslat("ur-n1");
-  ok("B5 ara prosesli ürün: doğrulanamaz (M2280) ve başlatılamaz (M2275 «ara proses»)", dn.kod === "M2280" && b5.kod === "M2275" && /ara proses/.test(b5.ileti), `${kodu(dn)} · ${kodu(b5)}`);
+  ok("B5 GEÇERSİZ ara bağı (ara proses kimliği Tanımlar'da yok, asıl kimliği yok): doğrulanamaz (M2280) ve başlatılamaz (M2275 «ara proses»)", dn.kod === "M2280" && b5.kod === "M2275" && /ara proses/.test(b5.ileti), `${kodu(dn)} · ${kodu(b5)}`);
   // Doğru başlatma: ayırma (proses, varyant) ile.
   const b6 = await cagir("stk2_uretim_baslat", { istek: ist("bas"), uretim_id: "ur-r1", hesap_iz: hEski.hesap_iz,
     ayirma: [{ proses_id: PR.kesim, varyant_id: V.deriS, depo_id: F.A, girilen_miktar: 0.75 }, { proses_id: PR.saya, varyant_id: V.t40, depo_id: F.A, girilen_miktar: 2 },
@@ -320,26 +324,31 @@ async function grupE() {
   const yeni = TAM().map((x) => (x.id === "rs-1" ? { ...x, miktar: 27 } : x));
   const e1 = await urunYazOt(KUL.yon, U.mamul, yeni, {}, ESKI);
   ok("E1 eski istemci (1.744.900) reçete değişikliği → M2283; ileti güncel Reçete ekranına yönlendirir, ürün adı ve gereken sürümü verir; kayıt yok",
-    e1.kod === "M2283" && /Stok › ürün kartı › Reçete/.test(e1.ileti) && /1\.744\.903/.test(e1.ileti) && /RS Bot/.test(e1.ileti) && (await urunIz(U.mamul)) === iz0, kisa(e1.ileti, 400));
+    e1.kod === "M2283" && /Stok › ürün kartı › Reçete/.test(e1.ileti) && /1\.744\.904/.test(e1.ileti) && /RS Bot/.test(e1.ileti) && (await urunIz(U.mamul)) === iz0, kisa(e1.ileti, 400));
   const e2 = await urunYazOt(KUL.yon, U.mamul, yeni, {}, null);
   ok("E2 sürüm başlığı yok → M2283", e2.kod === "M2283", kodu(e2));
   const e3 = await oturumla(KUL.yon, "update urunler set ad = ad where id = $1", [U.mamul], ESKI);
   ok("E3 eski istemcinin reçeteye dokunmayan yazması (ad) etkilenmez", e3.ok, kodu(e3) + " " + kisa(e3.ileti, 160));
   const e4 = await urunYazOt(KUL.yon, U.mamul, yeni, {}, YENI);
-  ok("E4 yeni istemci (1.744.903) kimlikli satırla → KABUL; sürüm doğrulanmamış hâle gelir", e4.ok && (await durum(U.mamul)).dogrulandi === false, kodu(e4) + " " + kisa(e4.ileti, 200));
+  ok("E4 yeni istemci (1.744.904) kimlikli satırla → KABUL; sürüm doğrulanmamış hâle gelir", e4.ok && (await durum(U.mamul)).dogrulandi === false, kodu(e4) + " " + kisa(e4.ileti, 200));
   const bozuk = (f) => TAM().map((x) => (x.id === "rs-1" ? f({ ...x, miktar: 28 }) : x));
-  const e5 = await urunYazOt(KUL.yon, U.mamul, bozuk((x) => { delete x.prosesId; return x; }), {}, YENI);
   const e6 = await urunYazOt(KUL.yon, U.mamul, bozuk((x) => ({ ...x, prosesId: PR.saya })), {}, YENI);
-  const e7 = await urunYazOt(KUL.yon, U.mamul, bozuk((x) => { delete x.birimId; return x; }), {}, YENI);
-  const e8 = await urunYazOt(KUL.yon, U.mamul, TAM(), { receteEkProsesler: ["RS kontrol", "RS paket"], receteEkProsesKimlik: { "RS kontrol": PR.kontrol } }, YENI);
+  const e8 = await urunYazOt(KUL.yon, U.mamul, TAM(), { receteEkProsesler: ["RS kontrol", "RS paket"], receteEkProsesKimlik: { "RS kontrol": PR.kontrol, "RS paket": PR.kontrol } }, YENI);
   const e9 = await urunYazOt(KUL.yon, U.mamul, bozuk((x) => ({ ...x, birimId: F.m })), {}, YENI);
-  ok("E5 yeni istemci: değişen satırda prosesId yok / adıyla çelişen / birimId adıyla çelişen (Santimetre ↔ Metre kimliği) / kimliksiz hammaddesiz proses → hepsi M2284 (ad + kayıt yapılmadı)",
-    [e5, e6, e9, e8].every((r) => r.kod === "M2284") && /RS kesim/.test(e5.ileti) && /RS paket/.test(e8.ileti) && /Santimetre/.test(e9.ileti),
-    [e5, e6, e9, e8].map((r) => `${kodu(r)} ${kisa(r.ileti, 90)}`).join(" | "));
-  const dE7 = e7.ok && await durum(U.mamul);
-  ok("E5b birimId YAZILMAMIŞ satır kaydı durdurmaz (editörde birim seçimi yok); satır doğrulanmamış kalır, doğrulama ekranı birimId ister (öneri + adaylar)",
-    e7.ok && dE7.dogrulandi === false && dE7.hatalar.some((h) => h.satir_id === "rs-1" && h.alan === "birimId" && h.adaylar.length > 0),
-    `${kodu(e7)} ${dE7 ? dE7.hatalar.map((h) => `${h.satir_id}:${h.alan}`).join(",") : ""}`);
+  ok("E5 yeni istemci: YAZILMIŞ ama çelişkili kimlik → M2284 (ad + kayıt yapılmadı): prosesId adıyla çelişen (RS saya ↔ «RS kesim»), birimId adıyla çelişen (Metre ↔ «Santimetre»), hammaddesiz proses kimliği adıyla çelişen",
+    [e6, e9, e8].every((r) => r.kod === "M2284") && /RS kesim/.test(e6.ileti) && /RS paket/.test(e8.ileti) && /Santimetre/.test(e9.ileti),
+    [e6, e9, e8].map((r) => `${kodu(r)} ${kisa(r.ileti, 90)}`).join(" | "));
+  // TASLAK: eksik kimlik kaydı durdurmaz; durum 'taslak', doğrulanmış görünmez, üretimde kullanılamaz.
+  const taslak = async (yaz, alan) => { const r = await yaz(); const d = r.ok && await durum(U.mamul); const h = d && await ihtiyac("ur-r3");
+    return { r, d, h, var: !!(d && d.hatalar.some((x) => x.alan === alan && (x.adaylar || []).length > 0)) }; };
+  const t5 = await taslak(() => urunYazOt(KUL.yon, U.mamul, bozuk((x) => { delete x.prosesId; return x; }), {}, YENI), "prosesId");
+  const t7 = await taslak(() => urunYazOt(KUL.yon, U.mamul, bozuk((x) => { delete x.birimId; return x; }), {}, YENI), "birimId");
+  const t8 = await taslak(() => urunYazOt(KUL.yon, U.mamul, TAM(), { receteEkProsesler: ["RS kontrol", "RS paket"], receteEkProsesKimlik: { "RS kontrol": PR.kontrol } }, YENI), "ekProses");
+  ok("E5b TASLAK: prosesId / birimId / hammaddesiz proses kimliği EKSİK kayıt durdurmaz; durum «taslak» (doğrulanmış değil), eksik alan adaylarıyla listelenir",
+    [t5, t7, t8].every((t) => t.r.ok && t.d.durum === "taslak" && t.d.dogrulandi === false && t.var),
+    [t5, t7, t8].map((t) => `${kodu(t.r)} ${t.d && t.d.durum}:${t.var}`).join(" | "));
+  ok("E5c taslak reçete üretimde kullanılamaz: ihtiyaç hesabı eksik kimliği hata olarak verir (başlatma M2275 / M2276 ile durur)",
+    [t5, t7, t8].every((t) => t.h && t.h.hatalar.length > 0 && t.h.dogrulandi === false), [t5, t7, t8].map((t) => t.h && hataSinif(t.h)).join(" | "));
   await receteYaz(U.mamul, TAM(), TAM_EK);
   ok("E6 eski sürüme dönünce önceki doğrulama yeniden geçerli (aynı özet)", (await durum(U.mamul)).dogrulama_id === F.dog1, "");
 }
@@ -366,7 +375,11 @@ async function grupT() {
   const t2 = await TES(at1, 2, [{ ihtiyac_id: I1, tur: "tuketim", girilen_miktar: 0.5 }, { ihtiyac_id: I1, tur: "fire", girilen_miktar: 0.05 }]);
   ok("T4 sabit reçeteyle 0,5 + ayrıca fire 0,05 → KABUL", t2.ok, kodu(t2) + " " + kisa(t2.ileti, 200));
   const t3 = await TES(at1, 1, []);
-  ok("T5 [AÇIK KARAR] tüketim satırı hiç yazılmayan teslim KABUL (malzeme ustada kalır)", t3.ok, kodu(t3) + " " + kisa(t3.ileti, 200));
+  ok("T5 A3-R2: MALZEMELİ adımda tüketim satırı hiç yazılmayan teslim → M2278 «tüketim satırı yok … tüketimsiz teslim yalnız malzemesiz adımda» (unutulmuş satır kabul edilmez)",
+    t3.kod === "M2278" && /tüketim satırı yok/.test(t3.ileti) && /malzemesiz adımda/.test(t3.ileti), kodu(t3) + " " + kisa(t3.ileti, 260));
+  const t3b = await TES(at1, 1, [{ ihtiyac_id: I1, tur: "tuketim", girilen_miktar: 0.25 }]);
+  ok("T5b aynı teslim sabit tüketimle (0,25) yazılınca ustada kalan 0,2 m yetmez → M2220 (eksi kırpılmaz; tüketimsiz geçiş yolu yok)",
+    t3b.kod === "M2220" && /yeterli malzeme yok/.test(t3b.ileti), kodu(t3b) + " " + kisa(t3b.ileti, 200));
   // Saya: bedene özel satırlar.
   const v2 = await cagir("stk2_is_ver", { istek: ist("ver"), adim_id: A2, personel_id: PER, adet: 3,
     satirlar: [{ ihtiyac_id: I40, depo_id: F.A, girilen_miktar: 2 }, { ihtiyac_id: I41, depo_id: F.A, girilen_miktar: 1 }] });
@@ -447,6 +460,162 @@ async function grupY() {
   ok("Y6 anonim rol çağıramaz", anon.ok && !anon.rows[0].a && !anon.rows[0].b, JSON.stringify(anon.rows));
 }
 
+// ════════ A — ara proses: asıl prosese KİMLİKLE bağ, adım sırası (A3-R2) ════════
+const ARA_R = () => [
+  sat("n-1", { pad: "RS kesim", pid: PR.kesim, h: U.deri, had: "RS Deri", renk: "Siyah", renkId: R.siyah, birim: "Metre", birimId: F.m, m: 0.5 }),
+  sat("n-2", { pad: "RS nakış", pid: ARA.nakis, h: U.ip, had: "RS İp", renk: "Taba", renkId: R.taba, birim: "Metre", birimId: F.m, m: 1 }),
+];
+const ARA_EK = (bag, asil) => ({ receteEkProsesler: ["RS kontrol"], receteEkProsesKimlik: { "RS kontrol": PR.kontrol }, araProsesEklentileri: bag,
+  ...(asil ? { araProsesAsilKimlik: asil } : {}) });
+async function grupA() {
+  bolum("A — ara proses: asıl prosese kimlikle bağlı; model 1 sırası (asıl → ara prosesleri → sonraki asıl)");
+  await receteYaz(U.m4, ARA_R(), ARA_EK({ "RS kesim": [ARA.nakis, ARA.baski] }));
+  const d0 = await durum(U.m4);
+  const ha = d0.hatalar.find((x) => x.alan === "araProsesAsil");
+  ok("A1 bağın asıl kimliği yok → taslak; hata «araProsesAsil», öneri «RS kesim» (reçetede adı aynı tek proses), adaylar yalnız reçetenin asıl adımları",
+    d0.durum === "taslak" && ha && ha.oneri_id === PR.kesim && ha.adaylar.map((x) => x.id).sort().join(",") === [PR.kesim, PR.kontrol].sort().join(","),
+    `${d0.durum} ${ha && ha.ileti} ${ha && JSON.stringify(ha.adaylar)}`);
+  ok("A2 ara prosese bağlı hammadde satırı (n-2, prosesId = ara proses kimliği) hata DEĞİL", !d0.hatalar.some((x) => x.satir_id === "n-2"),
+    d0.hatalar.map((x) => `${x.satir_id || x.ek_ad}:${x.alan}`).join(" "));
+  const dg = await dogrula(U.m4, { ara_baglar: [{ asil_ad: "RS kesim", proses_id: PR.kesim }] });
+  const ekA = await d1("select ek -> 'araProsesAsilKimlik' from urunler where id = $1", [U.m4]);
+  ok("A3 doğrulama ekranında asıl seçildi → yazıldı (ek.araProsesAsilKimlik), sürüm doğrulandı", dg.ok && ekA && ekA["RS kesim"] === PR.kesim, dg.ok ? JSON.stringify(ekA) : dg.ileti);
+  const h = await ihtiyac("ur-n1");
+  ok("A4 adımlar: RS kesim → RS nakış (ara) → RS baskı (ara) → RS kontrol; ara adımlar asılın hemen ardından, bağdaki sırayla",
+    h.adimlar.map((x) => `${x.proses_id}${x.ara ? "*" : ""}`).join(",") === [PR.kesim, ARA.nakis + "*", ARA.baski + "*", PR.kontrol].join(","),
+    h.adimlar.map((x) => `${x.sira}:${x.proses_ad}${x.ara ? "(ara)" : ""}`).join(" "));
+  ok("A5 ihtiyaçlar: kesim deri 0,5 × 2 = 1; nakış (ara) ip Taba 1 × 2 = 2; hata yok", ihOzet(h) === "1:deri-S=1 2:ip-T=2" && h.hatalar.length === 0, `${ihOzet(h)} ${hataSinif(h)}`);
+  ok("A6 malzemesiz adımlar AÇIKÇA işaretli: RS baskı «ara_proses», RS kontrol «hammaddesiz»; kesim ve nakış malzemeli",
+    h.adimlar.map((x) => (x.malzemesiz ? x.malzemesiz_neden : "-")).join(",") === "-,-,ara_proses,hammaddesiz", h.adimlar.map((x) => `${x.proses_ad}:${x.malzemesiz_neden || "-"}`).join(" "));
+  // Bozuk bağlar (yönetim bağlantısıyla yazılıp durum okunur).
+  const bak = async (bag, asil, recete = ARA_R()) => { await receteYaz(U.m4, recete, ARA_EK(bag, asil)); return (await durum(U.m4)).hatalar.map((x) => x.ileti).join(" | "); };
+  const b1 = await bak({ "RS kesim": [ARA.nakis], "RS kontrol": [ARA.nakis] }, { "RS kesim": PR.kesim, "RS kontrol": PR.kontrol });
+  const b2 = await bak({ "RS kesim": [ARA.baski] }, { "RS kesim": PR.kesim });
+  const b3 = await bak({ "RS saya": [ARA.nakis] }, { "RS saya": PR.saya });
+  ok("A7 belirsiz / eksik bağ durur: aynı ara proses iki asılın altında → «birden çok kez»; nakış satırı var ama nakış bağlı değil → «hiçbir asıl prosesine bağlı değil»; asıl reçetede adım değil → «adım değil»",
+    /birden çok kez/.test(b1) && /hiçbir asıl prosesine bağlı değil/.test(b2) && /adım değil/.test(b3), `${kisa(b1, 120)} ‖ ${kisa(b2, 120)} ‖ ${kisa(b3, 120)}`);
+  await receteYaz(U.m4, ARA_R(), ARA_EK({ "RS kesim": [ARA.nakis, ARA.baski] }, { "RS kesim": PR.kesim }));
+  const w1 = await urunYazOt(KUL.yon, U.m4, ARA_R(), { araProsesAsilKimlik: { "RS kesim": PR.saya } }, YENI);
+  ok("A8 yeni istemci asıl kimliği adıyla çelişen bağ yazarsa → M2284 (ad + kayıt yapılmadı)", w1.kod === "M2284" && /RS kesim/.test(w1.ileti), `${kodu(w1)} ${kisa(w1.ileti, 200)}`);
+  const w2 = await urunYazOt(KUL.yon, U.m4, ARA_R().map((x) => (x.id === "n-1" ? (({ prosesId, ...y }) => y)(x) : x)), {}, YENI);
+  const dg2 = await dogrula(U.m4, { atamalar: [{ satir_id: "n-1", alan: "prosesId", deger: PR.saya }] });
+  ok("A9 doğrulamada satır adıyla çelişen proses kimliği (RS saya ↔ «RS kesim») atanamaz → M2281", w2.ok && dg2.kod === "M2281", `${kodu(w2)} · ${kodu(dg2)} ${kisa(dg2.ileti, 160)}`);
+  await receteYaz(U.m4, ARA_R(), ARA_EK({ "RS kesim": [ARA.nakis, ARA.baski] }, { "RS kesim": PR.kesim }));
+  const h2 = await ihtiyac("ur-n1");
+  await cagir("stk2_fis_yaz", { istek: ist("gir"), tur: "GIR", satirlar: [{ varyant_id: V.ipT, depo_id: F.A, girilen_miktar: 10 }] });
+  // Ayırma (proses, varyant) — ara adımın ihtiyacı ara proses kimliğiyle ayrılır.
+  const bs = await cagir("stk2_uretim_baslat", { istek: ist("bas"), uretim_id: "ur-n1", hesap_iz: h2.hesap_iz,
+    ayirma: [{ proses_id: PR.kesim, varyant_id: V.deriS, depo_id: F.A, girilen_miktar: 1 }, { proses_id: ARA.nakis, varyant_id: V.ipT, depo_id: F.A, girilen_miktar: 2 }] });
+  const ad = await q("select a.sira, a.proses_id, a.ara_proses_id, v.ara_proses, v.malzemesiz from stk2_uretim_adim a join stk2_uretim_adim_v v on v.adim_id = a.id where a.uretim_id = 'ur-n1' order by 1");
+  ok("A10 başlatıldı (ara adımın ihtiyacı ara proses kimliğiyle ayrıldı): adım kayıtları sırayla, ara adımlar ara_proses_id ile işaretli, görünümde malzemesiz = baskı + kontrol",
+    bs.ok && ad.map((x) => `${x.sira}:${x.proses_id}:${x.ara_proses_id ? "ara" : "-"}:${x.malzemesiz ? "M" : "-"}`).join(" ")
+      === `1:${PR.kesim}:-:- 2:${ARA.nakis}:ara:- 3:${ARA.baski}:ara:M 4:${PR.kontrol}:-:M`, bs.ok ? JSON.stringify(ad) : bs.ileti);
+}
+
+// ════════ M — malzemesiz adım tüketimsiz; malzemeli adımda eksik tüketim RET (A3-R2) ════════
+async function grupM() {
+  bolum("M — malzemesiz proses tüketimsiz teslim edilir; malzemeli adımda unutulan tüketim reddedilir");
+  const adim = (p) => d1("select id from stk2_uretim_adim where uretim_id = 'ur-n1' and proses_id = $1", [p]);
+  const ih = (v) => d1("select id from stk2_ihtiyac where sahip_id = 'ur-n1' and varyant_id = $1", [v]);
+  const Ik = await ih(V.deriS), In = await ih(V.ipT);
+  const TES = (at, adet, satirlar, ek = {}) => cagir("stk2_teslim_al", { istek: ist("tes"), atama_id: at, adet, satirlar, ...ek });
+  const VER = async (p, satirlar) => { const r = await cagir("stk2_is_ver", { istek: ist("ver"), adim_id: await adim(p), personel_id: PER, adet: 2, satirlar }); return r; };
+  const k = await VER(PR.kesim, [{ ihtiyac_id: Ik, depo_id: F.A, girilen_miktar: 1 }]);
+  const k1 = await TES(k.s && k.s.atama_id, 2, []);
+  ok("M1 malzemeli adım (kesim) tüketimsiz teslim → M2278 «tüketim satırı yok»", k.ok && k1.kod === "M2278" && /tüketim satırı yok/.test(k1.ileti), `${kodu(k)} · ${kodu(k1)} ${kisa(k1.ileti, 200)}`);
+  const k2 = await TES(k.s.atama_id, 2, [{ ihtiyac_id: Ik, tur: "tuketim", girilen_miktar: 1 }]);
+  ok("M2 aynı teslim sabit tüketimle → KABUL", k2.ok, kodu(k2) + " " + kisa(k2.ileti, 200));
+  const n = await VER(ARA.nakis, [{ ihtiyac_id: In, depo_id: F.A, girilen_miktar: 2 }]);
+  const n1 = await TES(n.s && n.s.atama_id, 2, []);
+  const n2 = n.ok && await TES(n.s.atama_id, 2, [{ ihtiyac_id: In, tur: "tuketim", girilen_miktar: 2 }]);
+  ok("M3 hammaddeli ARA proses (nakış) normal proses gibi: tüketimsiz → M2278, tüketimle → KABUL", n.ok && n1.kod === "M2278" && n2.ok, `${kodu(n)} · ${kodu(n1)} · ${n2 && kodu(n2)}`);
+  const b = await VER(ARA.baski, []);
+  const b1 = b.ok && await TES(b.s.atama_id, 2, []);
+  ok("M4 malzemesiz ARA proses (baskı, satırı yok) tüketimsiz teslim → KABUL", b.ok && b1 && b1.ok, `${kodu(b)} · ${b1 && kodu(b1)} ${b1 && kisa(b1.ileti, 200)}`);
+  const c0 = await VER(PR.kontrol, []);
+  const MAM = (a) => ({ mamul: [{ varyant_id: V.m4, depo_id: F.A, girilen_miktar: a }] });   // kontrol son adım: mamul girişi zorunlu
+  const c1 = c0.ok && await TES(c0.s.atama_id, 1, [{ ihtiyac_id: Ik, tur: "tuketim", girilen_miktar: 0.5 }], MAM(1));
+  const c2 = c0.ok && await TES(c0.s.atama_id, 2, [], MAM(2));
+  ok("M5 hammaddesiz proses (kontrol, son adım): başka adımın ihtiyacından tüketim → M2278 «sabit reçetesinde yok»; tüketimsiz (mamul girişiyle) → KABUL",
+    c0.ok && c1.kod === "M2278" && /sabit reçetesinde yok/.test(c1.ileti) && c2.ok, `${kodu(c0)} · ${c1 && kodu(c1)} · ${c2 && kodu(c2)}`);
+  ok("M6 denetimler temiz", (await denetim()).length === 0, (await denetim()).join(" "));
+}
+
+// ════════ K — kutu rengi kimlikle (A3-R2) ════════
+async function grupK() {
+  bolum("K — değişken ambalajda kutu rengi emirdeki KİMLİKLE; ad yalnız gösterim, çelişkide durur");
+  await q("insert into stk_renk (id, ad, tur) values ('rs-beyaz2', 'Beyaz', 'serbest')");
+  await q(`insert into stk_varyant (id, urun_id, renk_id, olcu_id) values ('vry-rs-kutu-B2', '${U.kutu}', 'rs-beyaz2', null)`);
+  const ek = JSON.stringify({ renkId: R.siyah, olcuIdleri: { 40: O.b40, 41: O.b41 } }), bm = JSON.stringify([{ beden: "40", miktar: 1 }]);
+  await q(`insert into uretim (id, siparis_no, urun_id, adet, renk, ek, beden_miktarlari, ambalaj) values
+    ('ur-k1', 'SNM-K1', '${U.mamul}', 1, 'Siyah', $1::jsonb, $2::jsonb, '{"renk": "Beyaz"}'::jsonb),
+    ('ur-k2', 'SNM-K2', '${U.mamul}', 1, 'Siyah', $1::jsonb, $2::jsonb, '{"renk": "Beyaz", "renkId": "rs-beyaz2"}'::jsonb),
+    ('ur-k3', 'SNM-K3', '${U.mamul}', 1, 'Siyah', $1::jsonb, $2::jsonb, '{"renk": "Kahve", "renkId": "rs-beyaz2"}'::jsonb),
+    ('ur-k4', 'SNM-K4', '${U.mamul}', 1, 'Siyah', $1::jsonb, $2::jsonb, '{"renk": "Beyaz", "renkId": "${R.beyaz}"}'::jsonb)`, [ek, bm]);
+  const k1 = await ihtiyac("ur-k1"), k2 = await ihtiyac("ur-k2"), k3 = await ihtiyac("ur-k3"), k4 = await ihtiyac("ur-k4");
+  ok("K1 aynı adlı iki «Beyaz» kutu kaydı, emirde yalnız ad → «2 etkin kayda çıkıyor» (tahmin edilmez)", k1.hatalar.some((x) => x.sinif === "kutu" && /2 etkin kayda/.test(x.ileti)), hataSinif(k1));
+  ok("K2 emirde kutu rengi kimliği (2. Beyaz) → o kayıt: kutu-B2 = 1, hata yok", /kutu-B2=1/.test(ihOzet(k2)) && k2.hatalar.length === 0, `${ihOzet(k2)} ${hataSinif(k2)}`);
+  ok("K3 kimliğin adı emirdeki adla uyuşmuyor («Kahve» ↔ Beyaz kaydı) → durur, hiçbir kutu seçilmez", k3.hatalar.some((x) => x.sinif === "kutu" && /uyuşmuyor/.test(x.ileti)) && !/kutu/.test(ihOzet(k3)),
+    `${ihOzet(k3)} ${(k3.hatalar.find((x) => x.sinif === "kutu") || {}).ileti}`);
+  ok("K4 kimlik 1. Beyaz → kutu-B (aynı ad, farklı kayıt ayrı tutulur)", /kutu-B=1/.test(ihOzet(k4)) && !/kutu-B2/.test(ihOzet(k4)) && k4.hatalar.length === 0, `${ihOzet(k4)} ${hataSinif(k4)}`);
+}
+
+// ════════ O — model 1 planlama onayı: yalnız kimlik eki bayatlatmaz, gerçek değişiklik bayatlatır (A3-R2) ════════
+async function grupO() {
+  bolum("O — doğrulamanın kimlik ekleri model 1 onayını bayatlatmaz; onaydan sonra gerçek değişiklik bayatlatır");
+  const U5 = "rs-mamul5";
+  await q(`insert into urunler (id, ad, kategori, birim) values ('${U5}', 'RS Onay', 'Mamul', 'çift')`);
+  const satO = (o = {}) => [{ id: "o-1", proses: "RS kesim", hammaddeUrunId: o.h || U.deri, hammaddeAd: "RS Deri", renk: o.renk || "Siyah", beden: "", birim: "Metre",
+    miktar: o.m || 0.2, mamulRenk: "", mamulBeden: o.mb == null ? "Tüm Bedenler" : o.mb }];
+  const onayla = async (imza) => q(`update urunler set ek = coalesce(ek, '{}'::jsonb) || jsonb_build_object('receteOnay', jsonb_build_object('imza', $2::text)) where id = $1`, [U5, imza]);
+  const oku = async () => (await q("select ek -> 'receteOnay' o, (ek -> 'receteOnay' ->> 'sunucuOzet') = pln_recete_ozet(recete, ek) taze from urunler where id = $1", [U5]))[0];
+  const ata = (renk) => [{ satir_id: "o-1", alan: "prosesId", deger: PR.kesim }, { satir_id: "o-1", alan: "birimId", deger: F.m }, { satir_id: "o-1", alan: "renkId", deger: renk }];
+  // 1) Taze onay + yalnız kimlik ekleri.
+  await receteYaz(U5, satO()); await onayla("i-1");
+  const o0 = await oku();
+  const r1 = await dogrula(U5, { atamalar: ata(R.siyah) });
+  const o1 = await oku();
+  ok("O1 onay doğrulamadan önce taze (174 damgası = reçete özeti); doğrulama prosesId + birimId + renkId (tek «Siyah») ekledi → onay TAZE kalır, eklenenler receteOnay.kimlikEkleri'nde",
+    o0.taze === true && r1.ok && o1.taze === true && (o1.o.kimlikEkleri || []).map((x) => x.alan).sort().join(",") === "birimId,prosesId,renkId" && o1.o.imza === "i-1",
+    `${o0.taze} → ${r1.ok ? o1.taze : r1.ileti} ${JSON.stringify(o1.o && o1.o.kimlikEkleri)}`);
+  // 2) Onaydan sonra gerçek değişiklik → bayat; sonra doğrulama bunu aklamaz.
+  await receteYaz(U5, satO()); await onayla("i-2");
+  await receteYaz(U5, satO({ m: 0.3 }));
+  const o2a = await oku();
+  const r2 = await dogrula(U5, { atamalar: ata(R.siyah) });
+  const o2 = await oku();
+  ok("O2 onaydan sonra katsayı değişti (bayat) → doğrulama kimlik ekleri yazsa da onay BAYAT kalır (taşıma yok, damga aklanmaz)",
+    o2a.taze === false && r2.ok && o2.taze === false && !o2.o.kimlikEkleri, `${o2a.taze} → ${o2.taze} ${JSON.stringify(o2.o)}`);
+  // 3) Belirsiz ad (ip «Lacivert» iki kayıt) → seçilen kimlik model 1'in adla bulacağıyla aynı gösterilemez → taşınmaz.
+  await receteYaz(U5, satO({ h: U.ip, renk: "Lacivert" })); await onayla("i-3");
+  const r3 = await dogrula(U5, { atamalar: ata(R.lac2) });
+  const o3 = await oku();
+  ok("O3 aynı adlı iki renk kaydından biri seçildi → model 1 davranışı aynı kalacağı gösterilemez: hiçbir ek taşınmaz, onay yenilenmeli (bayat)",
+    r3.ok && o3.taze === false && !o3.o.kimlikEkleri, `${kodu(r3)} ${o3.taze} ${JSON.stringify(o3.o)}`);
+  // 4) Boş mamul bedeni → «Tüm Bedenler» içerik değişikliği → taşınmaz.
+  await receteYaz(U5, satO({ mb: "" })); await onayla("i-4");
+  const r4 = await dogrula(U5, { atamalar: [...ata(R.siyah), { satir_id: "o-1", alan: "mamulBeden", deger: "Tüm Bedenler" }] });
+  const o4 = await oku();
+  ok("O4 boş mamul bedenine «Tüm Bedenler» (kapsam değişikliği) → taşınmaz, onay bayat", r4.ok && o4.taze === false && !o4.o.kimlikEkleri, `${kodu(r4)} ${o4.taze}`);
+}
+
+// ════════ N — Modelhane ön denetimi (A3-R2) ════════
+async function grupN() {
+  bolum("N — Modelhane: henüz ürün olmayan modelin reçetesi aynı çekirdekten (salt okur) denetlenir");
+  const eksik = [{ id: "mr-1", proses: "RS kesim", hammaddeUrunId: U.deri, hammaddeAd: "RS Deri", renk: "Siyah", beden: "", birim: "Metre", miktar: 0.3, mamulRenk: "", mamulBeden: "" }];
+  const n1 = await d1("select stk2_recete_on_denetim($1::jsonb, '{}'::jsonb)", [JSON.stringify(eksik)]);
+  const al = n1.hatalar.map((x) => x.alan).sort().join(",");
+  ok("N1 kimliksiz model satırı → «taslak»: prosesId / birimId / renkId eksik (öneri + adaylar); mamul bedeni / rengi denetlenmez (mamulün kaydı yok)",
+    n1.durum === "taslak" && al === "birimId,prosesId,renkId" && n1.hatalar.every((x) => x.adaylar.length > 0) && n1.hatalar.find((x) => x.alan === "prosesId").oneri_id === PR.kesim,
+    `${n1.durum} ${n1.hatalar.map((x) => `${x.alan}:${x.oneri_id || "-"}`).join(" ")}`);
+  const tam = [{ ...eksik[0], prosesId: PR.kesim, birimId: F.m, renkId: R.siyah }];
+  const n2 = await d1("select stk2_recete_on_denetim($1::jsonb, '{}'::jsonb)", [JSON.stringify(tam)]);
+  ok("N2 kimlikli model satırı → «kimlikler_tam», hata yok (doğrulama DEĞİL: ürün kendi kartında doğrulanır)", n2.durum === "kimlikler_tam" && n2.hatalar.length === 0, JSON.stringify(n2.hatalar));
+  const n3 = await oturumla(KUL.gor, "select stk2_recete_on_denetim($1::jsonb, '{}'::jsonb) r", [JSON.stringify(tam)]);
+  const an = await d1("select has_function_privilege('anon', 'stk2_recete_on_denetim(jsonb,jsonb)', 'execute')");
+  ok("N3 oturumlu kullanıcı çağırır (salt okur), anonim çağıramaz", n3.ok && an === false, `${kodu(n3)} anon ${an}`);
+}
+
 (async () => {
   const bas = Date.now();
   let hata = null;
@@ -454,10 +623,10 @@ async function grupY() {
     await kur();
     if (SECIM.includes("P")) await grupP();
     await kurD1();
-    const G = { H: grupH, D: grupD, B: grupB, E: grupE, T: grupT, G: grupG, U: grupU, Y: grupY };
+    const G = { H: grupH, D: grupD, B: grupB, E: grupE, T: grupT, G: grupG, U: grupU, Y: grupY, A: grupA, M: grupM, K: grupK, O: grupO, N: grupN };
     // B, T, G, U sıralı bağımlı (H reçeteyi kurar). Seçimden bağımsız olarak H önce koşar.
     if (!SECIM.includes("H")) await grupH();
-    for (const g of ["H", "D", "B", "E", "T", "G", "U", "Y"]) if (SECIM.includes(g)) await G[g]();
+    for (const g of ["H", "D", "B", "E", "T", "G", "U", "Y", "A", "M", "K", "O", "N"]) if (SECIM.includes(g)) await G[g]();
   } catch (e) { hata = e; kal++; kalanlar.push("BEKLENMEYEN"); console.log(`✗ BEKLENMEYEN HATA — ${e.stack || e}`); }
   finally {
     if (c) await c.end().catch(() => {});

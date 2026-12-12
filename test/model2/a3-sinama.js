@@ -52,8 +52,8 @@ const KUL = {
 
 let istekNo = 0;
 const ist = (on = "i") => `${on}-${process.pid}-${++istekNo}`;
-const cagir = async (c, fn, yuk) => { if (yuk && yuk.__bas) yuk = await basCoz(c, yuk); const r = await dene(c, `select ${fn}($1::jsonb) r`, [JSON.stringify(yuk)]); if (r.ok) r.s = r.rows[0].r; return r; };
-const cagirTx = async (c, fn, yuk) => { const r = await deneTx(c, `select ${fn}($1::jsonb) r`, [JSON.stringify(yuk)]); if (r.ok) r.s = r.rows[0].r; return r; };
+const cagir = async (c, fn, yuk) => { if (yuk && yuk.__bas) yuk = await basCoz(c, yuk); if (fn === "stk2_teslim_al") yuk = await tukEkle(c, yuk); const r = await dene(c, `select ${fn}($1::jsonb) r`, [JSON.stringify(yuk)]); if (r.ok) r.s = r.rows[0].r; return r; };
+const cagirTx = async (c, fn, yuk) => { if (fn === "stk2_teslim_al") yuk = await tukEkle(c, yuk); const r = await deneTx(c, `select ${fn}($1::jsonb) r`, [JSON.stringify(yuk)]); if (r.ok) r.s = r.rows[0].r; return r; };
 const tek = async (c, sql, p) => (await c.query(sql, p)).rows[0];
 const deger = async (c, sql, p) => { const r = (await c.query(sql, p)).rows[0]; return r ? Object.values(r)[0] : null; };
 const subOf = (eposta) => `00000000-0000-4000-8000-${require("crypto").createHash("md5").update(eposta || "-").digest("hex").slice(0, 12)}`;
@@ -86,6 +86,39 @@ const VER = (adim, personel, adet, satirlar, ek = {}) => ({ istek: ist("ver"), a
 const VER_EK = (atama, satirlar, ek = {}) => ({ istek: ist("vek"), atama_id: atama, satirlar, ...ek });
 const TES = (atama, adet, satirlar, ek = {}) => ({ istek: ist("tes"), atama_id: atama, adet, ...(satirlar ? { satirlar } : {}), ...ek });
 const IAD = (atama, satirlar) => ({ istek: ist("iad"), atama_id: atama, satirlar });
+// A3-R2 ek malzeme: ayrılan varsa ondan (gerekçesiz), yoksa fazla serbest stoktan gerekçeyle (M2210 kuralı).
+async function ekMalzeme(c, at, ih, m, depo = FX.D.A) {
+  const sat = [{ ihtiyac_id: ih, depo_id: depo, girilen_miktar: m }];
+  let r = await F_.ver(c, VER_EK(at, sat));
+  if (kodu(r) === "M2210") r = await F_.ver(c, VER_EK(at, sat, { gerekce: "sınama: ek malzeme" }));
+  return r;
+}
+// A3-R (8. tur): malzemeli adımda tüketimsiz teslim yok (M2278). Bu dosyanın fikstürleri teslimi çoğunlukla satırsız yazar (sınadıkları konu
+// tüketim değil: tamir, hurda, kapanış, yetki…). Satırsız teslime sabit reçetenin beklediği tüketim (stk2_teslim_tuketim) eklenir; satır
+// veren teslim OLDUĞU GİBİ gider (tüketim / fire / iade kurallarını sınayanlar kendi satırlarını yazar). Malzemesiz adımda (beklenen 0)
+// satır eklenmez — tüketimsiz teslim orada geçerli. Tamir işine de eklenmez (denetim dışı).
+async function tukEkle(c, y) {
+  const isl = Number(y && y.adet || 0) + Number(y && y.hurda_adet || 0);
+  if (!y || y.satirlar || !y.atama_id || !(isl > 0)) return y;
+  // Tamir işi tüketim denetiminin dışında (M3: yalnız a.tur = 'normal') — ona satır eklenmez.
+  const r = await c.query("select case when a.tur = 'normal' then public.stk2_teslim_tuketim($1, $2, $3::jsonb) end j from public.stk2_atama a where a.id = $1",
+    [y.atama_id, isl, y.bedenler ? JSON.stringify(y.bedenler) : null]);
+  if (!r.rows.length) return y;
+  const sat = ((r && r.rows[0].j && r.rows[0].j.satirlar) || []).filter((x) => Number(x.beklenen) > 0)
+    .map((x) => ({ ihtiyac_id: x.ihtiyac_id, tur: "tuketim", girilen_miktar: Number(x.beklenen) }));
+  return sat.length ? { ...y, satirlar: sat } : y;
+}
+// Fikstür işine n adetlik sabit reçete tüketimi kadar malzeme ver (İşi Ver satırsız verildiğinde ustada malzeme yoktur; malzemeli adımın
+// teslimi artık tüketim ister). Sınadığı konu malzeme olmayan gruplar (tamir, yetki) bunu işi verdikten hemen sonra, anlık görüntüden önce çağırır.
+async function malzemeVer(c, at, n) {
+  const j = (await c.query("select public.stk2_teslim_tuketim($1, $2, null) j", [at, n])).rows[0].j;
+  for (const x of (j && j.satirlar) || []) {
+    if (!(Number(x.beklenen) > 0)) continue;
+    let r = await ekMalzeme(c, at, x.ihtiyac_id, Number(x.beklenen));
+    if (kodu(r) === "M2211") r = await ekMalzeme(c, at, x.ihtiyac_id, Number(x.beklenen), FX.D.B); // A'da serbest kalmadıysa B'den
+    if (!r.ok) throw new Error(`fikstür malzemesi verilemedi (${at}): ${r.kod} ${r.ileti}`);
+  }
+}
 const AKT = (k, h, satirlar) => ({ istek: ist("akt"), kaynak_atama_id: k, hedef_atama_id: h, satirlar });
 const KAP = (duzey, id, ek = {}) => ({ istek: ist("kap"), duzey, id, ...ek });
 const GERI = (islem) => ({ istek: ist("ugr"), islem_id: islem });
@@ -589,7 +622,12 @@ async function grupK() {
   yaz("\n── K — eşzamanlılık: her çift iki sırada, her koşu taze kopyada; kilitlenme (40P01) yok, denetim temiz");
   const { D, N } = FX;
   const F = (fn, yuk) => (yuk && yuk.__bas ? { fn, bas: yuk } : [`select ${fn}($1::jsonb)`, [JSON.stringify(yuk)]]);
-  const cozF = async (c, x) => (x && x.bas ? F(x.fn, await basCoz(c, x.bas)) : x);
+  // Satırsız teslim yükü yarıştan ÖNCE (hazırlık bağlantısında) sabit reçetenin tüketimiyle tamamlanır (tukEkle; A3-R2 8. tur).
+  const cozF = async (c, x) => {
+    if (x && x.bas) return F(x.fn, await basCoz(c, x.bas));
+    if (Array.isArray(x) && /stk2_teslim_al\(/.test(x[0])) return [x[0], [JSON.stringify(await tukEkle(c, JSON.parse(x[1][0])))]];
+    return x;
+  };
   let no = 0;
   async function cift(ad, { hazir, a, b, sina }) {
     const sonuc = [];
@@ -667,7 +705,8 @@ async function grupK() {
   await cift("A3-K9 Teslim Al ↔ Teslim Al aynı iş (ustada 6; 4 + 4) → biri kabul, biri M2220", {
     hazir: (c) => ortak(c, { ayr1: 6, ver: 6 }),
     a: (x) => F("stk2_teslim_al", TES(x.at1, 2, [{ ihtiyac_id: x.I1, tur: "tuketim", girilen_miktar: 4 }])),
-    b: (x) => F("stk2_teslim_al", TES(x.at1, 1, [{ ihtiyac_id: x.I1, tur: "fire", girilen_miktar: 4 }])),
+    // A3-R2: malzemeli adımda tüketimsiz teslim yok — ikinci teslim de tüketim satırı taşır (1 × 2) + fire 2 = ustadan 4.
+    b: (x) => F("stk2_teslim_al", TES(x.at1, 1, [{ ihtiyac_id: x.I1, tur: "tuketim", girilen_miktar: 2 }, { ihtiyac_id: x.I1, tur: "fire", girilen_miktar: 2 }])),
     sina: async (c, ra, rb, x) => [birKabul(ra, rb, "M2220"), `us ${await usta(c, x.at1)}`],
   });
   // ALG ↔ UST: alış kabulü yolda bağını bu işe tahsise çevirir ↔ aynı ihtiyaçtan UST (gerekçesiz).
@@ -696,7 +735,7 @@ async function grupK() {
     sina: async (c, ra, rb, x) => { const v = await deger(c, "select trim_scale(verilen)::text from stk2_uretim_adim_v where adim_id = $1", [x.A1]); return [birKabul(ra, rb, "M2217") && v === "15", `verilen ${v}`]; },
   });
   await cift("A3-K14 Teslim Al (kalan 5'in tamamı) ↔ iş verme iptali (aynı iş) → biri kabul, diğeri M2213 / M2219; teslim + iptal ≤ iş adedi", {
-    hazir: (c) => ortak(c, { ayr1: 6, ver: 6 }),
+    hazir: (c) => ortak(c, { ayr1: 10, ver: 10 }), // A3-R2: 5'in teslimi tüketim 10 ister (sabit reçete 2)
     a: (x) => F("stk2_teslim_al", TES(x.at1, 5)), b: (x) => F("stk2_is_iptal", { istek: ist("ipt"), atama_id: x.at1 }),
     sina: async (c, ra, rb, x) => {
       const t = await tek(c, "select trim_scale(teslim_adet)::text t, trim_scale(iptal_adet)::text i, durum from stk2_atama where id = $1", [x.at1]);
@@ -710,6 +749,7 @@ async function grupK() {
       const vk = await F_.ver(c, VER(x.A1, PER.u1, 10)), vd = await F_.ver(c, VER(A2, PER.u1, 10));
       x.atK = await deger(c, "select atama_id from stk2_uretim_islem where id = $1", [vk.s.islem_id]);
       x.atD = await deger(c, "select atama_id from stk2_uretim_islem where id = $1", [vd.s.islem_id]);
+      await malzemeVer(c, x.atK, 10); await malzemeVer(c, x.atD, 10);
       const tk = await F_.tes(c, TES(x.atK, 10)), td = await F_.tes(c, TES(x.atD, 6, null, { mamul: [{ varyant_id: V.S40, depo_id: D.A, girilen_miktar: 6 }] }));
       if (!tk.ok || !td.ok) throw new Error("K15 hazırlık: " + (tk.ileti || td.ileti));
       return x;
@@ -762,25 +802,25 @@ async function grupT() {
     const a1 = await tek(c, "select trim_scale(teslim_adet)::text t, durum from stk2_atama where id = $1", [at]);
     ok("A3-T1 kısmi teslim (4 / 10, tüketim 8 = sabit reçete 2 × 4, fire 4): ustada 30 − 12 = 18 kalır; depo bakiyesi ve depo hareketi değişmez; iş açık",
       t1.ok && (await usta(c, at)) === "18" && d1 === d0 && a1.t === "4" && a1.durum === "verildi", `${t1.ok ? "" : kisa(t1.ileti)} us ${await usta(c, at)} · ${d0} → ${d1} · ${a1.t} ${a1.durum}`);
-    const t2 = await F_.tes(c, TES(at, 3, [{ ihtiyac_id: I1, tur: "tuketim", girilen_miktar: 6 }, { ihtiyac_id: I1, tur: "fire", girilen_miktar: 4 }]));
+    const t2 = await F_.tes(c, TES(at, 3, [{ ihtiyac_id: I1, tur: "tuketim", girilen_miktar: 6 }, { ihtiyac_id: I1, tur: "fire", girilen_miktar: 1 }]));
     const d2 = await dz();
-    ok("A3-T2 ikinci kısmi teslim (3, tüketim 6 + fire 4): ustada 8; fire depoya dönmez, depo yine değişmez",
-      t2.ok && (await usta(c, at)) === "8" && d2 === d0, `${t2.ok ? "" : kisa(t2.ileti)} us ${await usta(c, at)} · ${d2}`);
+    ok("A3-T2 ikinci kısmi teslim (3, tüketim 6 + fire 1): ustada 11; fire depoya dönmez, depo yine değişmez",
+      t2.ok && (await usta(c, at)) === "11" && d2 === d0, `${t2.ok ? "" : kisa(t2.ileti)} us ${await usta(c, at)} · ${d2}`);
     const ig = await F_.iad(c, IAD(at, [{ ihtiyac_id: I1, girilen_miktar: 5, depo_id: D.A, hedef: "serbest" }]));
     const d3 = await dz();
-    ok("A3-T3 «geldi» işaretsiz iade ret (M2212): ustada 8, depo değişmez", kodu(ig) === "M2212" && (await usta(c, at)) === "8" && d3 === d0, `${kodu(ig)} ${d3}`);
+    ok("A3-T3 «geldi» işaretsiz iade ret (M2212): ustada 11, depo değişmez", kodu(ig) === "M2212" && (await usta(c, at)) === "11" && d3 === d0, `${kodu(ig)} ${d3}`);
     const ia = await F_.iad(c, IAD(at, [{ ihtiyac_id: I1, girilen_miktar: 5, depo_id: D.A, hedef: "serbest", geldi: true }]));
     const d4 = await dz();
-    ok("A3-T4 gerçek iade 5 (geldi): ustada 3; depo tam 5 artar (bir hareket), ayrılmaz", ia.ok && (await usta(c, at)) === "3" && d4 === "75/0/75 h" + (Number(d0.split(" h")[1]) + 1),
+    ok("A3-T4 gerçek iade 5 (geldi): ustada 6; depo tam 5 artar (bir hareket), ayrılmaz", ia.ok && (await usta(c, at)) === "6" && d4 === "75/0/75 h" + (Number(d0.split(" h")[1]) + 1),
       `${ia.ok ? "" : kisa(ia.ileti)} us ${await usta(c, at)} · ${d0} → ${d4}`);
-    // Ustada 3 kalmış; sabit reçete 3 adet için 6 ister → tüketim satırı yazılmaz (malzeme yetmez), kalan 3 fire.
-    const t3 = await F_.tes(c, TES(at, 3, [{ ihtiyac_id: I1, tur: "fire", girilen_miktar: 3 }]));
+    // A3-R2: malzemeli adımda tüketim satırı zorunlu (tüketimsiz teslim yalnız malzemesiz adımda). Ustada 6; sabit reçete 3 × 2 = 6.
+    const t3 = await F_.tes(c, TES(at, 3, [{ ihtiyac_id: I1, tur: "tuketim", girilen_miktar: 6 }]));
     const a3 = await tek(c, "select trim_scale(teslim_adet)::text t, durum, malzeme_hesabi m from stk2_atama where id = $1", [at]);
     ok("A3-T5 son teslim (3): ustada 0, iş teslim alındı; malzeme hesabı AYRI — kendiliğinden kapanmaz",
       t3.ok && (await usta(c, at)) === "0" && a3.t === "10" && a3.durum === "teslim_alindi" && a3.m === "acik" && (await dz()) === d4,
       `${t3.ok ? "" : kisa(t3.ileti)} ${a3.t} ${a3.durum} ${a3.m}`);
-    ok("A3-T6 ihtiyaç satırı: tüketim 14, fire 11, iade 5, ustada 0; denetim temiz",
-      (await ih(c, I1)) === "ih 40 ay 0 tv 30 fz 0 us 0 tk 14 fr 11 id 5 ek 15" && (await temizMi(c)).temiz, `${await ih(c, I1)} ${(await temizMi(c)).d}`);
+    ok("A3-T6 ihtiyaç satırı: tüketim 20, fire 5, iade 5, ustada 0; denetim temiz",
+      (await ih(c, I1)) === "ih 40 ay 0 tv 30 fz 0 us 0 tk 20 fr 5 id 5 ek 15" && (await temizMi(c)).temiz, `${await ih(c, I1)} ${(await temizMi(c)).d}`);
   } finally { await c.end(); }
 }
 
@@ -802,6 +842,7 @@ async function grupR() {
     const [A1, A2] = await adimlar(c, "ur-1");
     const atK = await atm(await F_.ver(c, VER(A1, PER.u1, 20)));
     const atD = await atm(await F_.ver(c, VER(A2, PER.u1, 20)));
+    await malzemeVer(c, atK, 20); await malzemeVer(c, atD, 20);
     const k1 = await F_.tes(c, TES(atK, 10));
     const d1 = await F_.tes(c, TESM(atD, 10));
     const s0 = await anlik();
@@ -887,8 +928,8 @@ async function grupZ() {
     // Hazırlık: Depo C'de S40 hiç yok. ur-1: kesim 5 → dikim (son) 5 teslim, mamul 5 Depo C'ye.
     await F_.bas(c, BAS("ur-1"));
     const [A1, A2] = await adimlar(c, "ur-1");
-    const atK = await atm(await F_.ver(c, VER(A1, PER.u1, 10)));
-    const atD = await atm(await F_.ver(c, VER(A2, PER.u1, 10)));
+    const atK = await atm(await F_.ver(c, VER(A1, PER.u1, 10))); await malzemeVer(c, atK, 10);
+    const atD = await atm(await F_.ver(c, VER(A2, PER.u1, 10))); await malzemeVer(c, atD, 10);
     await F_.tes(c, TES(atK, 10));
     const c0 = await dq(D.C);
     const t1 = await F_.tes(c, TES(atD, 5, null, { mamul: [{ varyant_id: V.S40, depo_id: D.C, girilen_miktar: 5 }] }));
@@ -944,7 +985,7 @@ async function grupH() {
   try {
     await F_.bas(c, BAS("ur-1"));
     const [A1, A2] = await adimlar(c, "ur-1");
-    const k1 = await atm(await F_.ver(c, VER(A1, PER.u1, 20)));
+    const k1 = await atm(await F_.ver(c, VER(A1, PER.u1, 20))); await malzemeVer(c, k1, 20);
     await F_.tes(c, TES(k1, 12));
     const a0 = await av(A1);
     ok("A3-H1 kesim iş 20, teslim 12: sağlam 12, açık 8, iptal 0, eksik 8 — ayrı sütunlar", a0.t === "12" && a0.a === "8" && a0.i === "0" && a0.e === "8" && !a0.tm, JSON.stringify(a0));
@@ -952,14 +993,14 @@ async function grupH() {
     const a1 = await av(A1);
     ok("A3-H2 kalan 8 iş verme iptaliyle kapanır: sağlam 12, iptal 8, açık 0, eksik 8 (iptal eksiği KAPATMAZ), verilebilir 8, adım TAMAMLANMADI",
       ip.ok && a1.t === "12" && a1.i === "8" && a1.a === "0" && a1.e === "8" && a1.k === "8" && !a1.tm, JSON.stringify(a1));
-    const d1 = await atm(await F_.ver(c, VER(A2, PER.u1, 12)));
+    const d1 = await atm(await F_.ver(c, VER(A2, PER.u1, 12))); await malzemeVer(c, d1, 12);
     const t1 = await F_.tes(c, TESM(d1, 12));
     const u1 = await uv(), e1 = await eski();
     ok("A3-H3 son adım 12'nin hepsi teslim: üretim sağlam 12, son adım açık 0, eksik 8 → «suruyor», eski aşama Tamamlandı DEĞİL, stoğa eklendi işareti yok",
       t1.ok && u1.s === "12" && u1.a === "0" && u1.e === "8" && u1.d === "suruyor" && e1.asama !== "Tamamlandı" && e1.s === false, `${JSON.stringify(u1)} ${JSON.stringify(e1)}`);
-    const k2 = await atm(await F_.ver(c, VER(A1, PER.u2, 8)));
+    const k2 = await atm(await F_.ver(c, VER(A1, PER.u2, 8))); await malzemeVer(c, k2, 8);
     await F_.tes(c, TES(k2, 8));
-    const d2 = await atm(await F_.ver(c, VER(A2, PER.u2, 8)));
+    const d2 = await atm(await F_.ver(c, VER(A2, PER.u2, 8))); await malzemeVer(c, d2, 8);
     const t2 = await F_.tes(c, TESM(d2, 8));
     const u2 = await uv(), a2 = await av(A1), e2 = await eski();
     ok("A3-H4 eksik 8 yeni işle üretilince tamamlanır: sağlam 20, eksik 0, «tamamlandi», eski aşama Tamamlandı; kesimde iptal 8 ayrı sayı olarak kalır (sağlama karışmaz)",
@@ -1005,8 +1046,11 @@ async function grupD() {
     const s0 = await satirSay(), f1 = await fiz();
     const t2 = await F_.tes(c, TES(k1, 0, null, HURDA(1)));
     const s1 = await satirSay(), a2 = await av(A1);
-    ok("A3-D2 yalnız hurda (sağlam 0, satırsız): fiş YOK, stok / usta / tahsis satırı YOK, fiziksel toplam aynı (hammadde ikinci kez düşmez); adım: sağlam 15, hurda 3, açık 2, eksik 5",
-      t2.ok && esit(t2.s.fisler, []) && esit(s0, s1) && (await fiz()) === f1 && a2.t === "15" && a2.h === "3" && a2.a === "2" && a2.e === "5",
+    // A3-R2 (8. tur): hurda adedi de işlenendir; malzemeli adımda yalnız-hurda teslimi de sabit reçetenin tüketimini ister (1 × 2 = 2).
+    // Eskiden bu teslim satırsız geçiyordu ("unutulmuş satır" açığı). Hurda için AYRICA stok satırı yazılmaz: tek fiş TÜK, düşen yalnız 2.
+    ok("A3-D2 yalnız hurda (sağlam 0, hurda 1): malzemeli adımda tüketim 2 (işlenen 1 × 2) — tek TÜK fişi, hurda için ayrıca stok / tahsis satırı YOK, fiziksel toplam yalnız 2 azalır; adım: sağlam 15, hurda 3, açık 2, eksik 5",
+      t2.ok && esit(t2.s.fisler.map((f) => f.tur), ["TUK"]) && Number(s1.f) === Number(s0.f) + 1 && Number(s1.t) === Number(s0.t) && f1 - (await fiz()) === 2
+      && a2.t === "15" && a2.h === "3" && a2.a === "2" && a2.e === "5",
       `${t2.ok ? "" : kisa(t2.ileti)} ${JSON.stringify(s0)} ${JSON.stringify(s1)} ${JSON.stringify(a2)}`);
     const x0 = await anlik();
     const e1 = await F_.tes(c, TES(k1, 1, null, { hurda_adet: 1 }));
@@ -1026,12 +1070,12 @@ async function grupD() {
     const t5 = await F_.tes(c, TES(tm, 1));
     ok("A3-D5 tamir işinde hurda kaydı M2222 (kaynak adımın sağlam sayısını bozar; yol tasarlanmadı); tamir normal teslimle kapanır",
       !!tm && kodu(e5) === "M2222" && t5.ok, `${kodu(e5)} ${kodu(t5)}`);
-    const d1 = await atm(await F_.ver(c, VER(A2, PER.u1, 15)));
+    const d1 = await atm(await F_.ver(c, VER(A2, PER.u1, 15))); await malzemeVer(c, d1, 15);
     const e6 = await F_.tes(c, TES(d1, 12, null, { mamul: [{ varyant_id: V.S40, depo_id: D.A, girilen_miktar: 13 }], ...HURDA(1) }));
     const t6 = await F_.tes(c, TES(d1, 12, null, { mamul: [{ varyant_id: V.S40, depo_id: D.A, girilen_miktar: 12 }], ...HURDA(1) }));
     const u6 = await uv(), es6 = await tek(c, "select asama, stoga_eklendi_mi s from uretim where id = 'ur-1'");
     ok("A3-D6 son adım: sağlam 12 + hurda 1 → mamul girişi yalnız sağlam kadar (13 girilirse M2216; 12 kabul, Σ MAM 12); üretim: planlanan 20, sağlam 12, hurda 4, eksik 8, üretilmeyen 4, son adım açık 2 — «suruyor», eski aşama Tamamlandı DEĞİL",
-      kodu(e6) === "M2216" && t6.ok && esit(t6.s.fisler.map((f) => f.tur), ["MAM"]) && (await mam()) === 12
+      kodu(e6) === "M2216" && t6.ok && esit(t6.s.fisler.map((f) => f.tur), ["TUK", "MAM"]) && (await mam()) === 12
       && u6.p === "20" && u6.s === "12" && u6.h === "4" && u6.e === "8" && u6.n === "4" && u6.a === "2" && u6.d === "suruyor" && es6.asama !== "Tamamlandı" && es6.s === false,
       `${kodu(e6)} ${kodu(t6)} ${JSON.stringify(u6)} ${JSON.stringify(es6)}`);
     const g6 = await F_.geri(c, GERI(t6.s.islem_id));
@@ -1077,9 +1121,12 @@ async function grupC() {
     const [I1] = await ihler(c, "ur-1");
     const [A1, A2] = await adimlar(c, "ur-1");
     const k1 = await atm(await F_.ver(c, VER(A1, PER.u1, 20, [{ ihtiyac_id: I1, depo_id: D.A, girilen_miktar: 40 }])));
-    // A3-R: sabit reçete işlenen 20 için 40 ister; bu senaryo ustada 4 bırakır → tüketim satırı yazılmaz, 36 fire.
-    await F_.tes(c, TES(k1, 18, [{ ihtiyac_id: I1, tur: "fire", girilen_miktar: 36 }], HURDA(2)));
-    const d1 = await atm(await F_.ver(c, VER(A2, PER.u1, 18)));
+    // A3-R2 (8. tur): sabit reçete işlenen 20 (18 + hurda 2) için tüketim TAM 40 ister (eskiden satırsız + fire 36 geçiyordu — malzemeli
+    // adımda tüketimsiz teslim artık yok). Senaryo ustada 4 kalmasını ister: işe 4 ek malzeme (fazla, gerekçeli) verilir, tüketim 40.
+    const ek4 = await ekMalzeme(c, k1, I1, 4);
+    if (!ek4.ok) throw new Error(`C fikstürü: ek malzeme ${ek4.kod} ${ek4.ileti}`);
+    await F_.tes(c, TES(k1, 18, [{ ihtiyac_id: I1, tur: "tuketim", girilen_miktar: 40 }], HURDA(2)));
+    const d1 = await atm(await F_.ver(c, VER(A2, PER.u1, 18))); await malzemeVer(c, d1, 18);
     const td = await F_.tes(c, TES(d1, 15, null, { mamul: [{ varyant_id: V.S40, depo_id: D.A, girilen_miktar: 15 }], ...HURDA(1) }));
     const x0 = await anlik();
     const c1 = await F_.ek(c, EK("ur-1", 15, 3, 2));
@@ -1146,8 +1193,8 @@ async function grupC() {
     ok("A3-C11 kapanışın geri alınması ayrı yetki ister: teslim al yetkili 42501, stok.silme + üretim yetkili ama eksikle kapat yetkisiz 42501, eksikle kapat + stok.silme kabul → «suruyor», eski aşama son teslimin prosesi, uyumluluk görünümü aktif",
       kodu(q1) === "42501" && kodu(q2) === "42501" && q3.ok && u11.d === "suruyor" && !u11.ek && e11.asama === "Sınama dikim" && l11.a === true && l11.k === false,
       `${kodu(q1)} ${kodu(q2)} ${kodu(q3)} ${JSON.stringify(u11)} ${e11.asama} ${JSON.stringify(l11)}`);
-    const d2 = await atm(await F_.ver(c, VER(A2, PER.u2, 2)));
-    const yar = await ikili(db, "select stk2_teslim_al($1::jsonb) r", [JSON.stringify(TES(d2, 2, null, { mamul: [{ varyant_id: V.S40, depo_id: D.A, girilen_miktar: 2 }] }))],
+    const d2 = await atm(await F_.ver(c, VER(A2, PER.u2, 2))); await malzemeVer(c, d2, 2);
+    const yar = await ikili(db, "select stk2_teslim_al($1::jsonb) r", [JSON.stringify(await tukEkle(c, TES(d2, 2, null, { mamul: [{ varyant_id: V.S40, depo_id: D.A, girilen_miktar: 2 }] })))],
       "select stk2_uretim_eksikle_kapat($1::jsonb) r", [JSON.stringify(EK("ur-1", 15, 3, 2))]);
     const u12 = await uv();
     const son = await F_.ek(c, EK("ur-1", 17, 3, 0));
@@ -1281,7 +1328,9 @@ async function grupU() {
       e1.asama === "Sınama dikim" && e1.s === false && e1.p.every((x) => !x.tamamlandiMi) && av3.t === "5" && !av3.tm, `${JSON.stringify(e1)} ${JSON.stringify(av3)}`);
 
     // ── tamir: ayrı, bağlı iş
-    const t3 = await F_.tes(c, TES(at3, 5));
+    // A3-R2: at3 malzemesiz verilmişti; malzemeli adımda tüketim zorunlu → önce ek malzeme (gerekçeli, serbest stoktan), sonra sabit tüketim 10.
+    const ek3 = await ekMalzeme(c, at3, I1, 10);
+    const t3 = ek3.ok ? await F_.tes(c, TES(at3, 5, [{ ihtiyac_id: I1, tur: "tuketim", girilen_miktar: 10 }])) : ek3;
     const tr0 = await F_.ver(c, VER(A1, PER.u2, 6, null, { tamir_kaynak_atama_id: at3 }));
     const tr1 = await F_.ver(c, VER(A2, PER.u2, 1, null, { tamir_kaynak_atama_id: at3 }));
     const tr2 = await F_.ver(c, VER(A1, PER.u2, 1, null, { tamir_kaynak_atama_id: at2 }));
@@ -1293,8 +1342,9 @@ async function grupU() {
       t3.ok && kodu(tr0) === "M2218" && kodu(tr1) === "M2218" && kodu(tr2) === "M2218" && tr.ok && avt1.v === avt0.v && avt1.at === 1
       && (await deger(c, "select tur || '/' || kaynak_atama_id from stk2_atama where id = $1", [atT])) === `tamir/${at3}`,
       `${kodu(tr0)} ${kodu(tr1)} ${kodu(tr2)} ${kodu(tr)} ${JSON.stringify(avt0)} → ${JSON.stringify(avt1)}`);
-    // A3-R: 7 adet için sabit reçete 14 ister, ustada 11 var → tüketim satırı yazılmaz; ustadaki 11 fire.
-    const t4 = await F_.tes(c, TES(at1, 7, [{ ihtiyac_id: I1, tur: "fire", girilen_miktar: 11 }]));
+    // A3-R2: 7 adet için sabit reçete 14 ister, ustada 11 → eksik 3 gerekçeli ek malzemeyle verilir, tüketim 14 (tüketimsiz teslim yok).
+    const ek1 = await ekMalzeme(c, at1, I1, 3);
+    const t4 = ek1.ok ? await F_.tes(c, TES(at1, 7, [{ ihtiyac_id: I1, tur: "tuketim", girilen_miktar: 14 }])) : ek1;
     const av4 = await adimv(A1);
     ok("A3-U13 normal teslim 20 / 20 olsa da açık tamir varken adım tamamlanmaz", t4.ok && av4.t === "20" && !av4.tm && !(await eski()).p[0].tamamlandiMi,
       `${t4.ok ? "" : kisa(t4.ileti)} ${JSON.stringify(av4)}`);
@@ -1319,9 +1369,10 @@ async function grupU() {
     // ── tamamlanma: yalnız gerekli toplam karşılanınca
     const m7 = await F_.tes(c, TES(at4, 10, [{ ihtiyac_id: I2, tur: "tuketim", girilen_miktar: 15 }], { mamul: [{ varyant_id: V.S40, depo_id: D.A, girilen_miktar: 10 }] }));
     const e3 = await eski();
+    // A3-R2: ustada 6,5 (sabit reçete 7,5 ister) → eksik 1 ek malzeme ÖNCE (geri alma ölçüsünün dışında), tüketim 7,5 (tüketimsiz teslim yok).
+    const ek4 = await ekMalzeme(c, at4, I2, 1);
     const once = await eski(), sOnce = await bakiyeler(), dA2 = await dq(V.S40, D.A);
-    // Ustada 6,5 kaldı (sabit reçete 7,5 ister) → tüketim satırı yazılmaz, malzeme ustada kalır.
-    const m8 = await F_.tes(c, TES(at4, 5, null, { mamul: [{ varyant_id: V.S40, depo_id: D.A, girilen_miktar: 5 }] }));
+    const m8 = ek4.ok ? await F_.tes(c, TES(at4, 5, [{ ihtiyac_id: I2, tur: "tuketim", girilen_miktar: 7.5 }], { mamul: [{ varyant_id: V.S40, depo_id: D.A, girilen_miktar: 5 }] })) : ek4;
     const e4 = await eski();
     const uv = await tek(c, "select uretim_durumu d, tamamlanma is not null t from stk2_uretim_v where uretim_id = 'ur-1'");
     ok("A3-U16 15 / 20'de üretim sürer (Sınama dikim, stoğa eklenmedi); son 5 ile tamamlanır: Tamamlandı, iki adım tamam, stoğa eklendi işareti, görünüm «tamamlandi»; Σ MAM = 20",
@@ -1337,7 +1388,7 @@ async function grupU() {
       `${g8.ok ? "" : kisa(g8.ileti)} ${esit(e5, once)} ${await (async () => { const o = JSON.parse(sOnce), n = JSON.parse(await bakiyeler()); return Object.keys(o).filter((k) => o[k] !== n[k]).join(","); })()}`);
 
     // ── engel: sonraki kullanım varsa hiçbiri değişmez, engelleyen belge gösterilir
-    const m9 = await F_.tes(c, TES(at4, 5, null, { mamul: [{ varyant_id: V.S40, depo_id: D.A, girilen_miktar: 5 }] }));
+    const m9 = await F_.tes(c, TES(at4, 5, [{ ihtiyac_id: I2, tur: "tuketim", girilen_miktar: 7.5 }], { mamul: [{ varyant_id: V.S40, depo_id: D.A, girilen_miktar: 5 }] }));
     const serbest = Number(await deger(c, "select serbest from stk2_ayirma_oneri_v where varyant_id = $1 and depo_id = $2", [V.S40, D.A]));
     const ck = await fis(c, CIK(V.S40, D.A, serbest, N.fire));
     const s3 = await anlik();
@@ -1380,6 +1431,7 @@ async function grupU() {
     await F_.bas(c, BAS("ur-2"));
     const [B1] = await adimlar(c, "ur-2");
     const atB = await atm(await F_.ver(c, VER(B1, PER.u1, 5)));
+    await malzemeVer(c, atB, 5);
     const k1 = await oturumla(c, KUL.ver, "stk2_teslim_al", TES(atB, 1));
     const k2 = await oturumla(c, KUL.tes, "stk2_teslim_al", TES(atB, 1), { surumBasligi: false });
     const k3 = await oturumla(c, KUL.tes, "stk2_teslim_al", TES(atB, 1));
