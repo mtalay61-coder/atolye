@@ -1,0 +1,689 @@
+// A3 SINAMALARI (225 2. sürüm, K-A3-1..5) — YALNIZ YEREL PostgreSQL. Canlıya / deneme projesine bağlanmaz; şablondan (den210) türetilen
+// ayrı veritabanları açılır, sonunda silinir. Gruplar: S (Ş), A (akış), B (K-A3-1 ayırma depo depo), F (K-A3-2 fazla verme),
+// E (K-A3-3 eski / yeni yol ayrımı + A3-R), G (geri alma), I (İ: belirsiz sonuç / tekrar), Y (yetki), K (eşzamanlılık).
+// Tek tek seçilir: node a3-sinama.js A,G
+// Ortam: KOPRU_PG (pg modülü), PGHOST/PGUSER. Kişi adı yok: kullanıcılar uydurma e-postalar, ustalar "Sınama usta N" cari kayıtları.
+const path = require("path");
+const fs = require("fs");
+const O = require("./ortak");
+const { psql, psqlDene, dbAc, dbSil, semaOzet, tablolar, degismezlik, farklar, baglan, dene, deneTx, ikili } = O;
+
+const KOK = path.join(__dirname, "../..");
+const M1 = path.join(KOK, "stok-v2/model2/M1-temel.sql");
+const M2 = path.join(KOK, "stok-v2/model2/M2-ayirma.sql");
+const M3 = path.join(KOK, "stok-v2/model2/M3-uretim.sql");
+const M3G = path.join(KOK, "stok-v2/model2/M3-uretim-geri-al.sql");
+const SABLON = process.env.M2_SABLON || "den210";
+const ONEK = `a3s${process.pid}`;
+const SECIM = (process.argv[2] || "S,A,B,F,E,G,I,Y,K").split(",");
+const A2_IZ = "45454d8e00c4ac6aaea1ad75eb87d886";
+
+let gec = 0, kal = 0, risk = 0;
+const kalanlar = [];
+const yaz = (s) => console.log(s);
+function ok(kod, kosul, ayrinti = "") {
+  if (kosul) gec++; else { kal++; kalanlar.push(kod.split(" ")[0]); }
+  yaz(`${kosul ? "✓" : "✗"} ${kod}${ayrinti ? " — " + ayrinti : ""}`);
+}
+const RISK = (kod, ayrinti) => { risk++; yaz(`⚠ ${kod} — ${ayrinti}`); };
+const kisa = (s, n = 220) => String(s == null ? "" : s).replace(/\s+/g, " ").slice(0, n);
+const kodu = (r) => (r.ok ? "KABUL" : r.kod);
+const olusan = [];
+const yeniDb = (ad, kaynak) => { const db = `${ONEK}_${ad}`; dbAc(db, kaynak); olusan.push(db); return db; };
+const esit = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+// ───── sabitler (den210) ─────
+const V = { S40: "vry-ekr-Siyah-40", S41: "vry-ekr-Siyah-41", I40: "vry-inc-40" };
+const UE = "ekr-bot", UI = "inc-bot";
+const PR = { kesim: "prs-a3-kesim", dikim: "prs-a3-dikim" };
+const PER = { u1: "per-a3-1", u2: "per-a3-2", pasif: "per-a3-p" };
+const KUL = {
+  yon: "m3yonetici@atolye.local",
+  urt: "m3uretim@atolye.local", // uretim: uretim_baslat + malzeme_ver; stok: ayirma + silme + devir
+  ver: "m3veren@atolye.local", // uretim: malzeme_ver (ustaya teslim yetkisi) — stok yetkisi YOK
+  gor: "m3gorur@atolye.local", // stok: goruntuleme — üretim yetkisi yok
+};
+
+let istekNo = 0;
+const ist = (on = "i") => `${on}-${process.pid}-${++istekNo}`;
+const cagir = async (c, fn, yuk) => { const r = await dene(c, `select ${fn}($1::jsonb) r`, [JSON.stringify(yuk)]); if (r.ok) r.s = r.rows[0].r; return r; };
+const cagirTx = async (c, fn, yuk) => { const r = await deneTx(c, `select ${fn}($1::jsonb) r`, [JSON.stringify(yuk)]); if (r.ok) r.s = r.rows[0].r; return r; };
+const tek = async (c, sql, p) => (await c.query(sql, p)).rows[0];
+const deger = async (c, sql, p) => { const r = (await c.query(sql, p)).rows[0]; return r ? Object.values(r)[0] : null; };
+const subOf = (eposta) => `00000000-0000-4000-8000-${require("crypto").createHash("md5").update(eposta || "-").digest("hex").slice(0, 12)}`;
+async function oturumla(c, eposta, fn, yuk, { kesinlestir = true } = {}) {
+  await c.query("begin");
+  await c.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ role: "authenticated", email: eposta, sub: subOf(eposta) })]);
+  await c.query("set local role authenticated");
+  const r = await cagirTx(c, fn, yuk);
+  await c.query(r.ok && kesinlestir ? "commit" : "rollback");
+  return r;
+}
+async function rolle(c, eposta, sql, p = []) {
+  await c.query("begin");
+  await c.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ role: "authenticated", email: eposta, sub: subOf(eposta) })]);
+  await c.query("set local role authenticated");
+  const r = await deneTx(c, sql, p);
+  await c.query("rollback");
+  return r;
+}
+
+// Yük yapıcılar
+const BAS = (uretim, { adimlar, ihtiyaclar, ayirma, ...ek } = {}) => ({ istek: ist("bas"), uretim_id: uretim,
+  adimlar: adimlar || [{ sira: 1, proses_id: PR.kesim }, { sira: 2, proses_id: PR.dikim }],
+  ihtiyaclar: ihtiyaclar || [{ adim_sira: 1, varyant_id: V.S40, girilen_miktar: 40 }, { adim_sira: 2, varyant_id: V.I40, girilen_miktar: 30 }],
+  ...(ayirma ? { ayirma } : {}), ...ek });
+const VER = (adim, personel, adet, satirlar, ek = {}) => ({ istek: ist("ver"), adim_id: adim, personel_id: personel, adet, ...(satirlar ? { satirlar } : {}), ...ek });
+const VER_EK = (atama, satirlar, ek = {}) => ({ istek: ist("vek"), atama_id: atama, satirlar, ...ek });
+const TES = (atama, adet, satirlar) => ({ istek: ist("tes"), atama_id: atama, adet, ...(satirlar ? { satirlar } : {}) });
+const IAD = (atama, satirlar) => ({ istek: ist("iad"), atama_id: atama, satirlar });
+const AKT = (k, h, satirlar) => ({ istek: ist("akt"), kaynak_atama_id: k, hedef_atama_id: h, satirlar });
+const KAP = (duzey, id, ek = {}) => ({ istek: ist("kap"), duzey, id, ...ek });
+const GERI = (islem) => ({ istek: ist("ugr"), islem_id: islem });
+const GIR = (varyant, depo, m) => ({ istek: ist("gir"), tur: "GIR", satirlar: [{ varyant_id: varyant, depo_id: depo, girilen_miktar: m }] });
+const CIK = (varyant, depo, m, neden) => ({ istek: ist("cik"), tur: "CIK", neden_id: neden, satirlar: [{ varyant_id: varyant, depo_id: depo, girilen_miktar: m }] });
+const TRF = (k, h, varyant, m) => ({ istek: ist("trf"), tur: "TRF", kaynak_depo_id: k, hedef_depo_id: h, satirlar: [{ varyant_id: varyant, girilen_miktar: m }] });
+const AYR = (ih, depo, m) => ({ istek: ist("ayr"), tur: "AYR", satirlar: [{ ihtiyac_id: ih, depo_id: depo, girilen_miktar: m }] });
+const COZ = (ih, depo, m) => ({ istek: ist("coz"), tur: "COZ", satirlar: [{ ihtiyac_id: ih, depo_id: depo, girilen_miktar: m }] });
+const DEV = (ih, hedef, depo, m, neden) => ({ istek: ist("dev"), tur: "DEV", neden_id: neden, satirlar: [{ ihtiyac_id: ih, hedef_ihtiyac_id: hedef, depo_id: depo, girilen_miktar: m }] });
+const fis = (c, yuk) => cagir(c, "stk2_fis_yaz", yuk);
+const tah = (c, yuk) => cagir(c, "stk2_tahsis_yaz", yuk);
+const F_ = {
+  bas: (c, y) => cagir(c, "stk2_uretim_baslat", y), ver: (c, y) => cagir(c, "stk2_is_ver", y), tes: (c, y) => cagir(c, "stk2_teslim_al", y),
+  iad: (c, y) => cagir(c, "stk2_iade_al", y), akt: (c, y) => cagir(c, "stk2_aktar", y), kap: (c, y) => cagir(c, "stk2_malzeme_kapat", y),
+  geri: (c, y) => cagir(c, "stk2_uretim_geri_al", y),
+};
+
+async function kullanicilar(c) {
+  const k = [
+    { id: "m3-y", kullaniciAdi: "m3yonetici", eposta: KUL.yon, rol: "Yönetici" },
+    { id: "m3-u", kullaniciAdi: "m3uretim", eposta: KUL.urt, rol: "Personel",
+      yetkiler: { uretim: { uretim_baslat: true, malzeme_ver: true }, stok: { ayirma: true, silme: true, devir: true } } },
+    { id: "m3-v", kullaniciAdi: "m3veren", eposta: KUL.ver, rol: "Personel", yetkiler: { uretim: { malzeme_ver: true } } },
+    { id: "m3-g", kullaniciAdi: "m3gorur", eposta: KUL.gor, rol: "Personel", yetkiler: { stok: { goruntuleme: true } } },
+  ];
+  await c.query(`update tanimlar set veri = jsonb_set(jsonb_set(jsonb_set(coalesce(veri, '{}'::jsonb), '{kullanicilar}', $1::jsonb), '{girisAktifMi}', 'true'),
+    '{prosesler}', $2::jsonb) where id = 'tekil'`,
+  [JSON.stringify(k), JSON.stringify([{ id: PR.kesim, ad: "Sınama kesim", sira: 1 }, { id: PR.dikim, ad: "Sınama dikim", sira: 2 }])]);
+}
+
+// ───── fikstür: D0'da eski (sürüm 1) üretimler; D1; depolar; ürün ayarları; ustalar; D1'de yeni üretimler; stok ─────
+async function fikstur(c) {
+  // D0 — eski yolun üretimleri (biri eski rezervasyon bağlı, biri eski atamalı).
+  await c.query(`insert into uretim (id, siparis_no, urun_id) values ('ur-eski', 'SNM-E1', '${UE}'), ('ur-eski-rez', 'SNM-E2', '${UE}')`);
+  await c.query("insert into siparisler (id, tip, siparis_no, cari_id, durum) values ('ss-a3', 'Satış', 'SS-A3-1', 'inc-musteri', 'Onaylandı') on conflict (id) do nothing");
+  await c.query("update uretim set rezervasyon_siparis_id = 'ss-a3' where id = 'ur-eski-rez'");
+  await c.query("insert into uretim_atamalari (id, uretim_id, proses, miktar) values ('ua-eski-1', 'ur-eski', 'Sınama kesim', 5)");
+  await c.query("select pg_sleep(0.01)");
+  await c.query("select stk2_donem_ac('D1')");
+  await c.query("select pg_sleep(0.01)");
+  const D = {}, B = {}, N = {};
+  for (const [k, ad] of [["A", "Depo A"], ["B", "Depo B"], ["C", "Depo C"]]) D[k] = await deger(c, "select stk2_depo_ekle($1)", [ad]);
+  for (const [k, ad, ks] of [["cf", "Çift", "cf"], ["kl", "Koli", "kl"], ["m", "Metre", "mt"]]) B[k] = await deger(c, "select stk2_birim_ekle($1, $2)", [ad, ks]);
+  await c.query("select stk2_urun_stok_ayar($1, $2, $3, 0, null)", [UE, B.cf, D.A]);
+  await c.query("select stk2_urun_birim_tanimla($1, $2, 25, '{giris,cikis,transfer,alis,uretim,satis}')", [UE, B.kl]);
+  await c.query("select stk2_urun_stok_ayar($1, $2, $3, 2, null)", [UI, B.m, D.A]);
+  N.fire = await deger(c, "select stk2_neden_ekle('Fire', '{CIK}')");
+  N.devir = await deger(c, "select stk2_neden_ekle('Öncelik değişti', '{DEV}')");
+  await c.query(`insert into cariler (id, unvan, tip) values ('${PER.u1}', 'Sınama usta 1', 'Personel'), ('${PER.u2}', 'Sınama usta 2', 'Personel'),
+    ('${PER.pasif}', 'Sınama usta P', 'Personel')`);
+  await c.query(`update cariler set pasif = true where id = '${PER.pasif}'`);
+  // D1 — yeni üretimler (yeni modelde başlatılabilir).
+  await c.query(`insert into uretim (id, siparis_no, urun_id) values ('ur-1', 'SNM-1', '${UE}'), ('ur-2', 'SNM-2', '${UE}'), ('ur-3', 'SNM-3', '${UE}'),
+    ('ur-4', 'SNM-4', '${UE}'), ('ur-yeni-ata', 'SNM-6', '${UE}'), ('ur-kesimde', 'SNM-7', '${UE}')`);
+  await c.query("insert into uretim_atamalari (id, uretim_id, proses, miktar) values ('ua-yeni-1', 'ur-yeni-ata', 'Sınama kesim', 5)");
+  await c.query("update uretim set asama = 'Kesimde' where id = 'ur-kesimde'");
+  await kullanicilar(c);
+  await fis(c, GIR(V.S40, D.A, 100));
+  await fis(c, GIR(V.S40, D.B, 50));
+  await fis(c, GIR(V.I40, D.A, 200));
+  return { D, B, N };
+}
+
+const ih = async (c, ihtiyac) => {
+  const r = await tek(c, `select trim_scale(ihtiyac)::text i, trim_scale(ayrilan)::text a, trim_scale(tahsisten_verilen)::text t, trim_scale(fazla_verilen)::text f,
+    trim_scale(ustada)::text u, trim_scale(tuketilen)::text k, trim_scale(fire)::text r, trim_scale(iade_edilen)::text d, trim_scale(eksik)::text e
+    from stk2_uretim_ihtiyac_v where ihtiyac_id = $1`, [ihtiyac]);
+  return r ? `ih ${r.i} ay ${r.a} tv ${r.t} fz ${r.f} us ${r.u} tk ${r.k} fr ${r.r} id ${r.d} ek ${r.e}` : "yok";
+};
+const depo = async (c, varyant, d) => {
+  const r = await tek(c, "select trim_scale(depoda)::text d, trim_scale(ayrilan)::text a, trim_scale(serbest)::text s from stk2_ayirma_oneri_v where varyant_id = $1 and depo_id = $2", [varyant, d]);
+  return r ? `${r.d}/${r.a}/${r.s}` : "yok";
+};
+const usta = async (c, atama) => (await deger(c, "select coalesce(trim_scale(sum(miktar))::text, '0') from stk2_usta_bakiye where atama_id = $1", [atama]));
+const ihler = async (c, uretim) => (await c.query("select i.id from stk2_ihtiyac i join stk2_uretim_adim d on d.id = i.adim_id where i.sahip_id = $1 order by d.sira, i.varyant_id", [uretim])).rows.map((x) => x.id);
+const adimlar = async (c, uretim) => (await c.query("select id from stk2_uretim_adim where uretim_id = $1 order by sira", [uretim])).rows.map((x) => x.id);
+const denetim = async (c) => (await c.query(`select 'A1:' || kod k, sayi from stk2_denetim_v where sayi <> 0 union all select 'A2:' || kod, sayi from stk2_a2_denetim_v
+  where sayi <> 0 union all select 'A3:' || kod, sayi from stk2_a3_denetim_v where sayi <> 0 order by 1`)).rows;
+const temizMi = async (c) => { const d = await denetim(c); return { temiz: d.length === 0, d: JSON.stringify(d) }; };
+const adliMi = (r, ...adlar) => !r.ok && adlar.every((a) => String(r.ileti).includes(a));
+const izA = (db) => psql(db, ["-At", "-c", "select md5(string_agg(pg_get_functiondef(p.oid), chr(10) order by p.oid::regprocedure::text)) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname like 'stk2%'"]).trim();
+const eskiIz = (db) => psql(db, ["-At", "-c", `select md5(coalesce(string_agg(x::text, chr(10) order by x::text), '')) from (
+  select u::text x from uretim u where id in ('ur-eski', 'ur-eski-rez', 'ur-yeni-rez', 'ur-yeni-ata', 'ur-kesimde')
+  union all select a::text from uretim_atamalari a where uretim_id in ('ur-eski', 'ur-eski-rez', 'ur-yeni-rez', 'ur-yeni-ata', 'ur-kesimde')) q`]).trim();
+
+// ════════════════ taban / kurulu ════════════════
+let TABAN, A2DB, KURULU, FIKS, FX;
+async function hazirla() {
+  TABAN = yeniDb("taban", SABLON);
+  const m1 = yeniDb("m1", TABAN);
+  psql(m1, ["-f", M1]);
+  A2DB = yeniDb("a2", m1);
+  psql(A2DB, ["-f", M2]);
+  KURULU = yeniDb("kurulu", A2DB);
+  psql(KURULU, ["-f", M3]);
+  FIKS = yeniDb("fiks", KURULU);
+  const c = await baglan(FIKS);
+  try { FX = await fikstur(c); } finally { await c.end(); }
+}
+async function kopya(ad) { const db = yeniDb(ad, FIKS); return { db, c: await baglan(db) }; }
+
+// ════════════════ Ş — şema, kurulum, geri alma, erişim ════════════════
+async function grupS() {
+  yaz("\n── Ş — şema, kurulum önkoşulu, geri alma, istek defteri erişimi");
+  const t1 = psqlDene(yeniDb("s1", TABAN), ["-f", M3]);
+  ok("A3-Ş1a A2 kurulu değilken M3 kurulmaz (hiçbir şey değişmez)", !t1.ok && /A2 \(M2-ayirma.sql\) kurulu değil/.test(t1.hata), kisa(t1.hata, 120));
+  const t2 = psqlDene(yeniDb("s2", KURULU), ["-f", M3]);
+  ok("A3-Ş1b ikinci kurulum reddedilir (A3 nesnesi zaten var)", !t2.ok && /zaten var/.test(t2.hata), kisa(t2.hata, 120));
+  const s3 = yeniDb("s3", A2DB);
+  psql(s3, ["-c", "create or replace function public.stk2_a2_ihtiyac_ad(p_id text) returns text language sql as $$ select p_id $$"]);
+  const sh3 = semaOzet(s3).ozet;
+  const t3 = psqlDene(s3, ["-f", M3]);
+  ok("A3-Ş1c A1 + A2 işlevleri değişmişse (parmak izi) kurulmaz, şema aynı kalır", !t3.ok && /parmak izi/.test(t3.hata) && semaOzet(s3).ozet === sh3, kisa(t3.hata, 120));
+  ok("A3-Ş1d kurulumdan sonra A1 + A2 + A3 denetimi temiz (boş kopya)", (await (async () => {
+    const c = await baglan(KURULU); try { return (await temizMi(c)).temiz; } finally { await c.end(); } })()));
+  // Ş2a: boş kurulumda geri al → A2 hâli birebir.
+  const s0 = semaOzet(A2DB);
+  const bos = yeniDb("s4", KURULU);
+  const g = psqlDene(bos, ["-f", M3G]);
+  ok("A3-Ş2a boş kopyada geri al: şema dökümü A3 öncesiyle (A2 kurulu) birebir aynı (sahiplik / yetki dahil)", g.ok && semaOzet(bos).ozet === s0.ozet,
+    `${g.ok ? "" : kisa(g.hata)} ${s0.ozet.slice(0, 12)} / ${semaOzet(bos).ozet.slice(0, 12)}`);
+  ok("A3-Ş2b geri alma sonrası A1 + A2 işlev parmak izi M2 kurulumundakiyle aynı", izA(bos) === A2_IZ, izA(bos));
+  const kapali = (db) => psql(db, ["-At", "-c", `select has_table_privilege('authenticated', 'public.stk2_istek', 'select')::text || '|' ||
+    has_table_privilege('anon', 'public.stk2_istek', 'select')::text || '|' || (select count(*) from pg_policies where tablename = 'stk2_istek')`]).trim();
+  ok("A3-Ş2c istek defteri (stk2_istek) M3 kuruluyken ve geri alındıktan sonra uygulama rollerine kapalı (hak yok, ilke yok)",
+    kapali(KURULU) === "false|false|0" && kapali(bos) === "false|false|0", `${kapali(KURULU)} / ${kapali(bos)}`);
+  const t5 = psqlDene(bos, ["-f", M3]);
+  ok("A3-Ş2d geri alınmış kopyaya yeniden kurulum yapılabilir", t5.ok, kisa(t5.hata, 120));
+  // Ş3: veri varken geri al durur, hiçbir şey değişmez.
+  const { db, c } = await kopya("s5");
+  try {
+    const r = await F_.bas(c, BAS("ur-1"));
+    const sh = semaOzet(db).ozet;
+    const t6 = psqlDene(db, ["-f", M3G]);
+    ok("A3-Ş3 A3 kaydı varken geri al YAPILMAZ (kayıtları sayar, onay yolu yok), şema aynı", r.ok && !t6.ok && /A3 kayıtları var/.test(t6.hata) &&
+      /stk2_uretim 1 satır/.test(t6.hata) && semaOzet(db).ozet === sh, kisa(t6.hata, 160));
+  } finally { await c.end(); }
+  // Ş4: istemci kaynağında yeni işlev yok (A3-E yapılmadı) — yalnız sunucu.
+  const src = fs.readdirSync(path.join(KOK, "src")).filter((f) => f.endsWith(".jsx")).map((f) => fs.readFileSync(path.join(KOK, "src", f), "utf8")).join("\n");
+  ok("A3-Ş4 istemci (src) A3 işlevlerini çağırmıyor — A3-E bu adımda yapılmadı", !/stk2_(uretim_baslat|is_ver|teslim_al|iade_al|aktar|malzeme_kapat|uretim_geri_al)/.test(src));
+}
+
+// ════════════════ A — uçtan uca akış ════════════════
+async function grupA() {
+  yaz("\n── A — Üretime başlat → İşi Ver → Teslim Al → İade → Aktar → Kapat (Yönetici; her adımda denetim)");
+  const { db, c } = await kopya("a");
+  const { D } = FX;
+  try {
+    const d0 = eskiIz(db);
+    const b = await F_.bas(c, BAS("ur-1", { ayirma: [{ ihtiyac_sira: 1, depo_id: D.A, girilen_miktar: 30 }] }));
+    const [I1, I2] = await ihler(c, "ur-1");
+    const [A1, A2] = await adimlar(c, "ur-1");
+    ok("A3-A1 başlat: iki adım (kimlikli proses), iki ihtiyaç, yalnız seçilen satırla AYR (A 30); kalan eksik görünür",
+      b.ok && b.s.tur === "AYR" && (await ih(c, I1)) === "ih 40 ay 30 tv 0 fz 0 us 0 tk 0 fr 0 id 0 ek 10" && (await ih(c, I2)) === "ih 30 ay 0 tv 0 fz 0 us 0 tk 0 fr 0 id 0 ek 30"
+      && (await depo(c, V.S40, D.A)) === "100/30/70", `${b.ok ? b.s.tur : kisa(b.ileti)} · ${await ih(c, I1)} · ${await ih(c, I2)}`);
+    ok("A3-A1b sürüm 2 kaydı + proses kimliği", (await deger(c, "select string_agg(proses_id, ',' order by sira) from stk2_uretim_adim where uretim_id = 'ur-1'")) === `${PR.kesim},${PR.dikim}`
+      && (await deger(c, "select malzeme_modeli from stk2_uretim where uretim_id = 'ur-1'")) === 2);
+    const v = await F_.ver(c, VER(A1, PER.u1, 10, [{ ihtiyac_id: I1, depo_id: D.A, girilen_miktar: 35 }], { gerekce: "kesim payı" }));
+    const at1 = v.ok && (await deger(c, "select atama_id from stk2_uretim_islem where id = $1", [v.s.islem_id]));
+    ok("A3-A2 İşi Ver: 35 = bu işin tahsisi 30 + aynı deponun serbestinden gerekçeli fazla 5; tahsis 0, depo 65, ustada 35",
+      v.ok && v.s.tur === "UST" && (await ih(c, I1)) === "ih 40 ay 0 tv 30 fz 5 us 35 tk 0 fr 0 id 0 ek 5" && (await depo(c, V.S40, D.A)) === "65/0/65",
+      `${v.ok ? "" : kisa(v.ileti)} ${await ih(c, I1)} · ${await depo(c, V.S40, D.A)}`);
+    const t = await F_.tes(c, TES(at1, 6, [{ ihtiyac_id: I1, tur: "tuketim", girilen_miktar: 20 }, { ihtiyac_id: I1, tur: "fire", girilen_miktar: 2 },
+      { ihtiyac_id: I1, tur: "iade", girilen_miktar: 3, depo_id: D.A, hedef: "ihtiyac", geldi: true }]));
+    ok("A3-A3 Teslim Al (6 adet): tüketim 20, fire 2, gelen iade 3 aynı ihtiyaca (A'da yeniden ayrılır) — tek TUK fişi",
+      t.ok && t.s.tur === "TUK" && (await ih(c, I1)) === "ih 40 ay 3 tv 30 fz 5 us 10 tk 20 fr 2 id 3 ek 5" && (await depo(c, V.S40, D.A)) === "68/3/65"
+      && (await deger(c, "select teslim_adet from stk2_atama where id = $1", [at1])) == 6, `${t.ok ? "" : kisa(t.ileti)} ${await ih(c, I1)} · ${await depo(c, V.S40, D.A)}`);
+    const i = await F_.iad(c, IAD(at1, [{ ihtiyac_id: I1, girilen_miktar: 2, depo_id: D.B, hedef: "serbest", geldi: true }]));
+    ok("A3-A4 İade al: 2 B deposuna serbest (ayrılmaz); ustada 8", i.ok && i.s.tur === "IAD" && (await usta(c, at1)) === "8" && (await depo(c, V.S40, D.B)) === "52/0/52",
+      `${i.ok ? "" : kisa(i.ileti)} us ${await usta(c, at1)} B ${await depo(c, V.S40, D.B)}`);
+    const v2 = await F_.ver(c, VER(A1, PER.u2, 4, [{ ihtiyac_id: I1, depo_id: D.A, girilen_miktar: 3 }]));
+    const at2 = v2.ok && (await deger(c, "select atama_id from stk2_uretim_islem where id = $1", [v2.s.islem_id]));
+    ok("A3-A5 ikinci iş (usta 2): tahsisteki 3 verilir, gerekçe gerekmez", v2.ok && (await usta(c, at2)) === "3" && (await depo(c, V.S40, D.A)) === "65/0/65",
+      v2.ok ? "" : kisa(v2.ileti));
+    const a = await F_.akt(c, AKT(at1, at2, [{ ihtiyac_id: I1, hedef_ihtiyac_id: I1, girilen_miktar: 5 }]));
+    ok("A3-A6 Aktar 5 (usta 1 → usta 2): AKT fişi, fiziksel toplam değişmez, usta 3 / 8", a.ok && a.s.tur === "AKT" && (await usta(c, at1)) === "3" && (await usta(c, at2)) === "8",
+      a.ok ? "" : kisa(a.ileti));
+    const tz1 = await temizMi(c);
+    ok("A3-A7 ara denetim temiz (A1 + A2 + A3; kural 3, 4, 7, 8)", tz1.temiz, tz1.d);
+    const k0 = await F_.kap(c, KAP("adim", A1));
+    ok("A3-A8 adım kapanışı ustada kalan varken ret (M2242), kalanlar adla sayılır, hiçbir şey yazılmaz", kodu(k0) === "M2242" && /ustada kalan/.test(k0.ileti), kisa(k0.ileti, 160));
+    const t2 = await F_.tes(c, TES(at1, 4, [{ ihtiyac_id: I1, tur: "tuketim", girilen_miktar: 3 }]));
+    const k1 = await F_.kap(c, KAP("atama", at1));
+    ok("A3-A9 iş 1 tamam (10/10 teslim alındı) + iş düzeyinde kapanış", t2.ok && k1.ok && (await deger(c, "select durum || '/' || malzeme_hesabi from stk2_atama where id = $1", [at1])) === "teslim_alindi/kapali",
+      `${t2.ok ? "" : kisa(t2.ileti)} ${k1.ok ? "" : kisa(k1.ileti)}`);
+    const v3 = await F_.ver(c, VER_EK(at1, [{ ihtiyac_id: I1, depo_id: D.A, girilen_miktar: 1 }], { gerekce: "x" }));
+    ok("A3-A10 kapalı hesaplı işe malzeme verilemez (M2240)", kodu(v3) === "M2240", kisa(v3.ileti, 120));
+    await tah(c, AYR(I1, D.A, 2));
+    const k2 = await F_.kap(c, KAP("adim", A1, { satirlar: [{ atama_id: at2, ihtiyac_id: I1, tur: "fire", girilen_miktar: 1 },
+      { atama_id: at2, ihtiyac_id: I1, tur: "iade", girilen_miktar: 7, depo_id: D.A, hedef: "serbest", geldi: true }] }));
+    ok("A3-A11 adım kapanışı kalan tahsis varken ÇÖZ seçilmeden ret (M2243)", kodu(k2) === "M2243" && /ayrılmış/.test(k2.ileti), kisa(k2.ileti, 160));
+    const k3 = await F_.kap(c, KAP("adim", A1, { coz: true, satirlar: [{ atama_id: at2, ihtiyac_id: I1, tur: "fire", girilen_miktar: 1 },
+      { atama_id: at2, ihtiyac_id: I1, tur: "iade", girilen_miktar: 7, depo_id: D.A, hedef: "serbest", geldi: true }] }));
+    ok("A3-A12 adım kapanışı: kalan fire 1 + iade 7 (serbest) + kalan tahsis 2 ÇÖZ, tek KAP fişi; adım ve işleri kapalı",
+      k3.ok && k3.s.tur === "KAP" && (await deger(c, "select malzeme_hesabi from stk2_uretim_adim where id = $1", [A1])) === "kapali"
+      && (await ih(c, I1)) === "ih 40 ay 0 tv 33 fz 5 us 0 tk 23 fr 3 id 12 ek 14" && (await depo(c, V.S40, D.A)) === "72/0/72",
+      `${k3.ok ? "" : kisa(k3.ileti)} ${await ih(c, I1)} · ${await depo(c, V.S40, D.A)}`);
+    const r7 = await tah(c, AYR(I1, D.A, 1));
+    ok("A3-A13 kapalı adımın ihtiyacına artış yok (kural 7 geçişi, M2241)", kodu(r7) === "M2241", kisa(r7.ileti, 120));
+    const k4 = await F_.kap(c, KAP("uretim", "ur-1", { coz: true }));
+    ok("A3-A14 üretim kapanışı (adım 2'nin ihtiyacı açık, iş yok) → üretim malzeme hesabı kapalı", k4.ok
+      && (await deger(c, "select malzeme_hesabi from stk2_uretim where uretim_id = 'ur-1'")) === "kapali", k4.ok ? "" : kisa(k4.ileti));
+    const k5 = await F_.kap(c, KAP("uretim", "ur-1"));
+    ok("A3-A15 kapalı üretimi ikinci kez kapatma M2244", kodu(k5) === "M2244");
+    const tz = await temizMi(c);
+    ok("A3-A16 son denetim temiz; toplam fiziksel = Σ depo + Σ usta (kural 8): S40 = 150 + 0 giriş − 26 tüketim/fire = 124",
+      tz.temiz && (await deger(c, "select trim_scale(sum(miktar))::text from stk_bakiye where varyant_id = $1", [V.S40])) === "124", tz.d);
+    ok("A3-A17 eski üretim satırları ve eski atamalar akış boyunca aynı (md5)", eskiIz(db) === d0);
+    const islem = (await c.query("select tur from stk2_uretim_islem_v where uretim_id = 'ur-1' order by olusturma")).rows.map((x) => x.tur).join(",");
+    ok("A3-A18 işlem listesi (geri alma birimi) sırayla", islem === "baslat,is_ver,teslim_al,iade_al,is_ver,aktar,teslim_al,kapat,kapat,kapat", islem);
+  } finally { await c.end(); }
+}
+
+// ════════════════ B — K-A3-1: ayırma depo depo, sessiz ayırma yok ════════════════
+async function grupB() {
+  yaz("\n── B — K-A3-1: ayırma depo depo; varsayılan depo önerilir; başka depodan sessiz ayırma yok");
+  const { c } = await kopya("b");
+  const { D } = FX;
+  try {
+    const o = (await c.query("select depo_ad, trim_scale(serbest)::text s, varsayilan from stk2_ayirma_oneri_v where varyant_id = $1 order by depo_ad", [V.S40])).rows;
+    ok("A3-B1 öneri görünümü depo depo serbest + varsayılan işareti (A varsayılan)", esit(o, [{ depo_ad: "Depo A", s: "100", varsayilan: true }, { depo_ad: "Depo B", s: "50", varsayilan: false }]), JSON.stringify(o));
+    const r1 = await F_.bas(c, BAS("ur-1", { ayirma: [{ ihtiyac_sira: 1, girilen_miktar: 10 }] }));
+    ok("A3-B2 depo seçilmeden ayırma satırı ret (M2036) — sunucu varsayılan depoyu kendisi seçmez", kodu(r1) === "M2036", kisa(r1.ileti, 120));
+    const r2 = await F_.bas(c, BAS("ur-1", { ihtiyaclar: [{ adim_sira: 1, varyant_id: V.S40, girilen_miktar: 140 }], ayirma: [{ ihtiyac_sira: 1, depo_id: D.A, girilen_miktar: 120 }] }));
+    ok("A3-B3 seçilen depoda serbest yetmezse ret (M2101); ileti diğer depoyu gösterir, oradan kendiliğinden almaz",
+      kodu(r2) === "M2101" && adliMi(r2, "Depo A", "Depo B", "kendiliğinden") && (await depo(c, V.S40, D.B)) === "50/0/50", kisa(r2.ileti, 200));
+    const r3 = await F_.bas(c, BAS("ur-1", { ihtiyaclar: [{ adim_sira: 1, varyant_id: V.S40, girilen_miktar: 140 }],
+      ayirma: [{ ihtiyac_sira: 1, depo_id: D.A, girilen_miktar: 100 }, { ihtiyac_sira: 1, depo_id: D.B, girilen_miktar: 30 }] }));
+    const [I1] = await ihler(c, "ur-1");
+    ok("A3-B4 diğer depodan alınacak miktar AÇIKÇA ayrı satırla: A 100 + B 30; eksik 10 görünür",
+      r3.ok && (await ih(c, I1)) === "ih 140 ay 130 tv 0 fz 0 us 0 tk 0 fr 0 id 0 ek 10" && (await depo(c, V.S40, D.B)) === "50/30/20", r3.ok ? await ih(c, I1) : kisa(r3.ileti));
+    const r4 = await F_.bas(c, BAS("ur-2"));
+    const [J1] = await ihler(c, "ur-2");
+    ok("A3-B5 ayırma satırı olmadan başlat: fiş yok, tahsis 0, stok aynı (ayırma kullanıcı seçmedikçe yapılmaz)",
+      r4.ok && r4.s.fis_id == null && (await ih(c, J1)) === "ih 40 ay 0 tv 0 fz 0 us 0 tk 0 fr 0 id 0 ek 40" && (await depo(c, V.S40, D.A)) === "100/100/0", r4.ok ? "" : kisa(r4.ileti));
+    // Aynı başlatmada iki ihtiyaç aynı depodan: önceki satırın ayırdığı da serbestten düşülür.
+    await fis(c, GIR(V.S41, D.A, 50));
+    const r5 = await F_.bas(c, BAS("ur-3", { ihtiyaclar: [{ adim_sira: 1, varyant_id: V.S41, girilen_miktar: 30 }, { adim_sira: 2, varyant_id: V.S41, girilen_miktar: 30 }],
+      ayirma: [{ ihtiyac_sira: 1, depo_id: D.A, girilen_miktar: 30 }, { ihtiyac_sira: 2, depo_id: D.A, girilen_miktar: 30 }] }));
+    ok("A3-B6 aynı başlatmada iki satır aynı depodan (30 + 30, serbest 50) → M2101; hiçbir şey yazılmaz", kodu(r5) === "M2101"
+      && Number(await deger(c, "select count(*) from stk2_uretim where uretim_id = 'ur-3'")) === 0 && (await depo(c, V.S41, D.A)) === "50/0/50", kisa(r5.ileti, 160));
+    const r6 = await F_.bas(c, BAS("ur-3", { adimlar: [{ sira: 1, proses_id: "prs-yok" }] }));
+    ok("A3-B7 Tanımlar'da olmayan proses kimliği ret (M2205) — adla eşleme yok", kodu(r6) === "M2205", kisa(r6.ileti, 120));
+    const tz = await temizMi(c);
+    ok("A3-B8 denetim temiz", tz.temiz, tz.d);
+  } finally { await c.end(); }
+}
+
+// ════════════════ F — K-A3-2: fazla verme ════════════════
+async function grupF() {
+  yaz("\n── F — K-A3-2: ustaya teslim yetkisiyle aynı deponun serbestinden gerekçeli fazla; başka işin ayrılmışı yalnız DEV ile");
+  const { c } = await kopya("f");
+  const { D, N } = FX;
+  try {
+    await fis(c, CIK(V.S40, D.A, 90, N.fire)); // A'da 10 kalsın
+    const b1 = await F_.bas(c, BAS("ur-1", { ihtiyaclar: [{ adim_sira: 1, varyant_id: V.S40, girilen_miktar: 10 }], adimlar: [{ sira: 1, proses_id: PR.kesim }],
+      ayirma: [{ ihtiyac_sira: 1, depo_id: D.A, girilen_miktar: 4 }] }));
+    const b2 = await F_.bas(c, BAS("ur-2", { ihtiyaclar: [{ adim_sira: 1, varyant_id: V.S40, girilen_miktar: 10 }], adimlar: [{ sira: 1, proses_id: PR.kesim }],
+      ayirma: [{ ihtiyac_sira: 1, depo_id: D.A, girilen_miktar: 6 }] }));
+    const [I1] = await ihler(c, "ur-1"), [J1] = await ihler(c, "ur-2");
+    const [A1] = await adimlar(c, "ur-1");
+    ok("A3-F0 hazırlık: A'da 10, ur-1'e 4, ur-2'ye 6 ayrılmış, serbest 0", b1.ok && b2.ok && (await depo(c, V.S40, D.A)) === "10/10/0");
+    const r1 = await oturumla(c, KUL.ver, "stk2_is_ver", VER(A1, PER.u1, 5, [{ ihtiyac_id: I1, depo_id: D.A, girilen_miktar: 6 }]));
+    ok("A3-F1 fazla (ayrılan 4, verilen 6) gerekçesiz ret (M2210); ileti ayrılan / verilen / fazlayı yazar", kodu(r1) === "M2210" && adliMi(r1, "ayrılan 4", "verilen 6", "fazla 2"), kisa(r1.ileti, 200));
+    const r2 = await oturumla(c, KUL.ver, "stk2_is_ver", VER(A1, PER.u1, 5, [{ ihtiyac_id: I1, depo_id: D.A, girilen_miktar: 6 }], { gerekce: "kesimde fire payı" }));
+    ok("A3-F2 serbest 0 iken gerekçeli fazla da ret (M2211): başka işin (ur-2) ayrılmışı UST içinde kullanılmaz; ileti DEV'i söyler, ur-2 tahsisi 6 kalır",
+      kodu(r2) === "M2211" && adliMi(r2, "DEV") && (await ih(c, J1)).startsWith("ih 10 ay 6"), kisa(r2.ileti, 220));
+    await fis(c, GIR(V.S40, D.A, 2));
+    const r3 = await oturumla(c, KUL.ver, "stk2_is_ver", VER(A1, PER.u1, 5, [{ ihtiyac_id: I1, depo_id: D.A, girilen_miktar: 6 }], { gerekce: "kesimde fire payı" }));
+    ok("A3-F3 serbest 2 olunca: ustaya teslim yetkisi (uretim.malzeme_ver) olan, ayrı onay olmadan fazla verir; reçete / ayrılan / fazla ayrı sütun",
+      r3.ok && (await ih(c, I1)) === "ih 10 ay 0 tv 4 fz 2 us 6 tk 0 fr 0 id 0 ek 4" && (await ih(c, J1)).startsWith("ih 10 ay 6"), r3.ok ? await ih(c, I1) : kisa(r3.ileti));
+    const g = await tek(c, "select fazla_gerekce, kaynak_depo_id from stk2_usta_hareket where satir_turu = 'ust_fazla'");
+    ok("A3-F4 fazla satırı ayrı tür (ust_fazla), gerekçe ve kaynak depo kayıtlı", g && g.fazla_gerekce === "kesimde fire payı" && g.kaynak_depo_id === D.A);
+    const at1 = r3.ok && (await deger(c, "select atama_id from stk2_uretim_islem where id = $1", [r3.s.islem_id]));
+    const r4 = await oturumla(c, KUL.ver, "stk2_is_ver", VER_EK(at1, [{ ihtiyac_id: I1, depo_id: D.A, girilen_miktar: 1 }], { gerekce: "x" }));
+    ok("A3-F5 serbest bitince başka işin ayrılmışına dokunulmaz (M2211)", kodu(r4) === "M2211");
+    const r5 = await oturumla(c, KUL.ver, "stk2_tahsis_yaz", DEV(J1, I1, D.A, 3, N.devir));
+    ok("A3-F6 devir (DEV) üretim yetkisiyle yapılamaz (stok.devir gerekir, 42501)", kodu(r5) === "42501", kisa(r5.ileti, 100));
+    const r6 = await oturumla(c, KUL.urt, "stk2_tahsis_yaz", DEV(J1, I1, D.A, 3, N.devir));
+    const r7 = await oturumla(c, KUL.ver, "stk2_is_ver", VER_EK(at1, [{ ihtiyac_id: I1, depo_id: D.A, girilen_miktar: 3 }]));
+    ok("A3-F7 yetkili devirle ur-2'den 3 → ur-1; sonra bu işin tahsisinden gerekçesiz verilir", r6.ok && r7.ok && (await ih(c, I1)) === "ih 10 ay 0 tv 7 fz 2 us 9 tk 0 fr 0 id 0 ek 1"
+      && (await ih(c, J1)).startsWith("ih 10 ay 3"), `${r6.ok ? "" : kisa(r6.ileti)} ${r7.ok ? "" : kisa(r7.ileti)} ${await ih(c, I1)}`);
+    const r8 = await oturumla(c, KUL.ver, "stk2_is_ver", VER_EK(at1, [{ ihtiyac_id: I1, depo_id: D.B, girilen_miktar: 1 }], { gerekce: "yanlış" }));
+    const r8b = await oturumla(c, KUL.ver, "stk2_is_ver", VER_EK(at1, [], { gerekce: "y" }));
+    ok("A3-F8 başka depodan (B) fazla: yalnız SEÇİLEN deponun serbesti (B serbest 50) — kabul; satırsız işlem ret", r8.ok && kodu(r8b) === "M2015", `${kisa(r8.ileti)} ${kodu(r8b)}`);
+    const r9 = await oturumla(c, KUL.ver, "stk2_is_ver", VER(A1, PER.u2, 1, [], { gerekce: "boş" }));
+    ok("A3-F9 fazla yokken gerekçe yazılmaz (M2012)", kodu(r9) === "M2012", kisa(r9.ileti, 100));
+    const r10 = await tah(c, AYR(I1, D.B, 2));
+    ok("A3-F10 kural 7 usta terimi: ihtiyaç 10, ustada 10 → ek AYR ret (M2203)", kodu(r10) === "M2203", kisa(r10.ileti, 160));
+    const tz = await temizMi(c);
+    ok("A3-F11 denetim temiz (fazla satırı kural 4'e takılmaz, kural 8 tutar)", tz.temiz, tz.d);
+  } finally { await c.end(); }
+}
+
+// ════════════════ E — K-A3-3: eski / yeni yol ayrımı + A3-R ════════════════
+async function grupE() {
+  yaz("\n── E — K-A3-3: yalnız yeni üretim yeni modelde; eski yol sürüm 2'yi değiştiremez; eski üretim değişmez; A3-R");
+  const { db, c } = await kopya("e");
+  const { D } = FX;
+  try {
+    const d0 = eskiIz(db);
+    for (const [u, neden, kod] of [["ur-eski", "açık dönemden", "E1"], ["ur-eski-rez", "rezervasyon", "E2"], ["ur-yeni-ata", "eski ataması", "E4"], ["ur-kesimde", "aşama", "E5"], ["ur-yok", "bulunamadı", "E6"]]) {
+      const r = await F_.bas(c, BAS(u));
+      ok(`A3-${kod} ${u}: yeni modelde başlatılamaz (${neden})`, ["M2204", "M2202"].includes(kodu(r)) && String(r.ileti).includes(neden === "rezervasyon" ? "açık dönemden" : neden), kisa(r.ileti, 160));
+    }
+    const e3 = await dene(c, `insert into uretim (id, siparis_no, urun_id, rezervasyon_siparis_id) values ('ur-yeni-rez', 'SNM-5', '${UE}', 'ss-a3')`);
+    ok("A3-E3 (A3-R) yeni dönemde eski rezervasyon bağıyla üretim açılamaz (A2 koruması) — yeni modelde bağ yalnız tahsisle", !e3.ok, kisa(e3.ileti, 120));
+    ok("A3-E7 reddedilen başlatmalar eski üretim / atama satırlarına dokunmadı (md5)", eskiIz(db) === d0);
+    const b = await F_.bas(c, BAS("ur-1", { ayirma: [{ ihtiyac_sira: 1, depo_id: D.A, girilen_miktar: 10 }] }));
+    const [A1] = await adimlar(c, "ur-1");
+    const v = await F_.ver(c, VER(A1, PER.u1, 4, [{ ihtiyac_id: (await ihler(c, "ur-1"))[0], depo_id: D.A, girilen_miktar: 10 }]));
+    const b2 = await F_.bas(c, BAS("ur-1"));
+    ok("A3-E8 aynı üretim ikinci kez başlatılamaz (M2204)", b.ok && v.ok && kodu(b2) === "M2204");
+    const eski = async (sql) => kodu(await dene(c, sql));
+    ok("A3-E9 eski yol sürüm 2 üretimin aşamasını / adedini / proses ilerlemesini / stoğa eklendi işaretini değiştiremez (M2201)",
+      (await eski("update uretim set asama = 'Kesimde' where id = 'ur-1'")) === "M2201" && (await eski("update uretim set adet = 99 where id = 'ur-1'")) === "M2201"
+      && (await eski("update uretim set proses_ilerleme = '[{\"x\":1}]' where id = 'ur-1'")) === "M2201" && (await eski("update uretim set stoga_eklendi_mi = true where id = 'ur-1'")) === "M2201");
+    ok("A3-E10 eski yol sürüm 2 üretime atama ekleyemez, satırı silemez (M2201)",
+      (await eski("insert into uretim_atamalari (id, uretim_id, proses, miktar) values ('ua-x', 'ur-1', 'Sınama kesim', 1)")) === "M2201"
+      && (await eski("delete from uretim where id = 'ur-1'")) === "M2201");
+    const rz = await eski("update uretim set rezervasyon_siparis_id = 'ss-a3' where id = 'ur-1'");
+    ok("A3-E11 (A3-R) sürüm 2 üretime eski rezervasyon bağı kurulamaz — bağ yalnız tahsisle", rz !== "KABUL"
+      && (await deger(c, "select rezervasyon_siparis_id from uretim where id = 'ur-1'")) == null, rz);
+    ok("A3-E12 eski yol sürüm 2 üretimde malzeme dışı alanı (not) değiştirebilir", (await eski("update uretim set not_metni = 'not' where id = 'ur-1'")) === "KABUL");
+    ok("A3-E13 sürüm 1 üretimde eski yol aynen çalışır: aşama, atama, rezervasyon bağı (A3 tetikleyicisi bir şey yapmaz)",
+      (await eski("update uretim set asama = 'Kesimde' where id = 'ur-eski'")) === "KABUL"
+      && (await eski("insert into uretim_atamalari (id, uretim_id, proses, miktar) values ('ua-eski-2', 'ur-eski', 'Sınama kesim', 1)")) === "KABUL"
+      && (await eski("update uretim_atamalari set miktar = 2 where id = 'ua-eski-2'")) === "KABUL");
+    const r1 = await F_.ver(c, VER("ua-eski-1", PER.u1, 1));
+    const r2 = await F_.tes(c, TES("ua-eski-1", 1));
+    const r3 = await F_.kap(c, KAP("uretim", "ur-eski"));
+    ok("A3-E14 yeni işlevler sürüm 1 kayıtlarını kabul etmez (adım / iş / üretim bulunamadı)", kodu(r1) === "M2205" && kodu(r2) === "M2207" && kodu(r3) !== "KABUL",
+      `${kodu(r1)} ${kodu(r2)} ${kodu(r3)}`);
+    const u7 = await deger(c, "select sayi from stk2_a3_denetim_v where kod = 'U7'");
+    ok("A3-E15 U7 (sürüm 2 üretimde eski yol izi) 0; v2 üretimin rezervasyon_siparis_id boş", Number(u7) === 0);
+    const v1sayi = await deger(c, "select count(*) from uretim u where not exists (select 1 from stk2_uretim s where s.uretim_id = u.id)");
+    ok("A3-E16 başlatılmamış bütün üretimler sürüm 1 kalır (stk2_uretim satırı yok)", Number(v1sayi) === 7, String(v1sayi));
+    const tz = await temizMi(c);
+    ok("A3-E17 denetim temiz", tz.temiz, tz.d);
+  } finally { await c.end(); }
+}
+
+// ════════════════ G — geri alma ════════════════
+async function grupG() {
+  yaz("\n── G — işlem birimiyle geri alma: bağ, sıra, başlatma geri = üretim iptali");
+  const { c } = await kopya("g");
+  const { D } = FX;
+  try {
+    const b = await F_.bas(c, BAS("ur-1", { ayirma: [{ ihtiyac_sira: 1, depo_id: D.A, girilen_miktar: 20 }] }));
+    const [I1] = await ihler(c, "ur-1");
+    const [A1] = await adimlar(c, "ur-1");
+    const v = await F_.ver(c, VER(A1, PER.u1, 5, [{ ihtiyac_id: I1, depo_id: D.A, girilen_miktar: 15 }]));
+    const at1 = await deger(c, "select atama_id from stk2_uretim_islem where id = $1", [v.s.islem_id]);
+    const t = await F_.tes(c, TES(at1, 2, [{ ihtiyac_id: I1, tur: "tuketim", girilen_miktar: 6 }]));
+    const g0 = await F_.bas(c, BAS("ur-2"));
+    const gb = await F_.geri(c, GERI(b.s.islem_id));
+    ok("A3-G1 başlatma, verilmiş iş varken geri alınamaz (M2253)", kodu(gb) === "M2253", kisa(gb.ileti, 120));
+    const gv = await F_.geri(c, GERI(v.s.islem_id));
+    ok("A3-G2 İşi Ver, sonraki Teslim Al varken geri alınamaz (M2252 / M2250); engelleyen sayılır", ["M2252", "M2250"].includes(kodu(gv)), kisa(gv.ileti, 160));
+    const ufis = await deger(c, "select fis_id from stk2_uretim_islem where id = $1", [v.s.islem_id]);
+    const a2 = await cagir(c, "stk2_geri_al", { istek: ist("a2g"), fis_id: ufis });
+    ok("A3-G3 A3 fişi A2 / A1 geri almasıyla alınamaz (M2230) — fiş dışı durum (iş, adet) yarım kalmasın", kodu(a2) === "M2230", kisa(a2.ileti, 120));
+    const gt = await F_.geri(c, GERI(t.s.islem_id));
+    ok("A3-G4 Teslim Al geri: tüketim usta bakiyesine döner, teslim adedi geri", gt.ok && (await usta(c, at1)) === "15" && (await deger(c, "select teslim_adet from stk2_atama where id = $1", [at1])) == 0,
+      gt.ok ? "" : kisa(gt.ileti));
+    const gt2 = await F_.geri(c, GERI(t.s.islem_id));
+    ok("A3-G5 aynı işlem ikinci kez geri alınamaz (M2251)", kodu(gt2) === "M2251");
+    const gv2 = await F_.geri(c, GERI(v.s.islem_id));
+    ok("A3-G6 İşi Ver geri: malzeme bu işin tahsisine döner (A 20 ayrılmış), iş iptal", gv2.ok && (await depo(c, V.S40, D.A)) === "100/20/80"
+      && (await deger(c, "select durum from stk2_atama where id = $1", [at1])) === "iptal", gv2.ok ? await depo(c, V.S40, D.A) : kisa(gv2.ileti));
+    const t3 = await F_.tes(c, TES(at1, 1));
+    ok("A3-G7 iptal işe teslim yazılamaz", kodu(t3) !== "KABUL", kodu(t3));
+    await tah(c, AYR(I1, D.B, 5));
+    const gb2 = await F_.geri(c, GERI(b.s.islem_id));
+    ok("A3-G8 başlatma geri: başlatma dışı ayırma (B 5) kalmışken ret (M2254), önce ÇÖZ", kodu(gb2) === "M2254" && adliMi(gb2, "ayrılmış 5"), kisa(gb2.ileti, 160));
+    await tah(c, COZ(I1, D.B, 5));
+    const gb3 = await F_.geri(c, GERI(b.s.islem_id));
+    ok("A3-G9 başlatma geri = üretim iptali: AYR geri, ihtiyaçlar iptal, üretim iptal; A serbest 100",
+      gb3.ok && (await depo(c, V.S40, D.A)) === "100/0/100" && (await deger(c, "select durum from stk2_uretim where uretim_id = 'ur-1'")) === "iptal"
+      && Number(await deger(c, "select count(*) from stk2_ihtiyac where sahip_id = 'ur-1' and not iptal")) === 0, gb3.ok ? "" : kisa(gb3.ileti));
+    const yb = await F_.bas(c, BAS("ur-1"));
+    const yv = await F_.ver(c, VER(A1, PER.u1, 1));
+    ok("A3-G10 iptal üretim yeniden başlatılamaz / iş verilemez", kodu(yb) === "M2204" && kodu(yv) !== "KABUL", `${kodu(yb)} ${kodu(yv)}`);
+    // Kapanış geri alma.
+    const [B1] = await adimlar(c, "ur-2");
+    const k = await F_.kap(c, KAP("adim", B1));
+    const kv = await F_.ver(c, VER(B1, PER.u1, 1));
+    const kg = await F_.geri(c, GERI(k.s.islem_id));
+    const kv2 = await F_.ver(c, VER(B1, PER.u1, 1));
+    ok("A3-G11 kapanış geri alınınca adım açılır, iş verilebilir", g0.ok && k.ok && kodu(kv) === "M2240" && kg.ok && kv2.ok, `${kodu(k)} ${kodu(kv)} ${kodu(kg)} ${kodu(kv2)}`);
+    // Aktarım bağı: alınan malzeme aktarılmışsa İşi Ver geri alınamaz.
+    const [J1] = await ihler(c, "ur-2");
+    const w1 = await F_.ver(c, VER(B1, PER.u2, 2, [{ ihtiyac_id: J1, depo_id: D.A, girilen_miktar: 4 }], { gerekce: "g" }));
+    const wa = await deger(c, "select atama_id from stk2_uretim_islem where id = $1", [w1.s.islem_id]);
+    const wb = await deger(c, "select atama_id from stk2_uretim_islem where id = $1", [kv2.s.islem_id]);
+    const ak = await F_.akt(c, AKT(wa, wb, [{ ihtiyac_id: J1, hedef_ihtiyac_id: J1, girilen_miktar: 4 }]));
+    const wg = await F_.geri(c, GERI(w1.s.islem_id));
+    ok("A3-G12 İşi Ver'in verdiği malzeme aktarılmışsa geri alınamaz (M2252 / M2250)", ak.ok && ["M2252", "M2250"].includes(kodu(wg)), `${kodu(ak)} ${kodu(wg)} ${kisa(wg.ileti, 120)}`);
+    await c.query("select stk2_depo_aktif($1, false)", [D.C]);
+    const ip = await F_.iad(c, IAD(wb, [{ ihtiyac_id: J1, girilen_miktar: 1, depo_id: D.C, hedef: "serbest", geldi: true }]));
+    const ig = await F_.iad(c, IAD(wb, [{ ihtiyac_id: J1, girilen_miktar: 1, depo_id: D.A, hedef: "serbest" }]));
+    ok("A3-G12b iade yalnız aktif depoya (pasif C → M2030) ve yalnız «geldi» işaretliyse (M2212)", kodu(ip) === "M2030" && kodu(ig) === "M2212", `${kodu(ip)} ${kodu(ig)}`);
+    const tz = await temizMi(c);
+    ok("A3-G13 denetim temiz", tz.temiz, tz.d);
+  } finally { await c.end(); }
+}
+
+// ════════════════ İ — belirsiz sonuç, tekrar ════════════════
+async function grupI() {
+  yaz("\n── İ — aynı istek tek işlem; sonuç yalnız isteği yazana, dar alanla");
+  const { c } = await kopya("i");
+  const { D } = FX;
+  try {
+    const y = BAS("ur-1", { ayirma: [{ ihtiyac_sira: 1, depo_id: D.A, girilen_miktar: 10 }] });
+    const r1 = await oturumla(c, KUL.urt, "stk2_uretim_baslat", y);
+    const r2 = await oturumla(c, KUL.urt, "stk2_uretim_baslat", y);
+    ok("A3-İ1 aynı istek iki kez: aynı sonuç, tek AYR fişi, tek işlem", r1.ok && r2.ok && esit(r1.s, r2.s)
+      && Number(await deger(c, "select count(*) from stk2_fis where tur = 'AYR'")) === 1 && Number(await deger(c, "select count(*) from stk2_uretim_islem")) === 1);
+    const r3 = await oturumla(c, KUL.urt, "stk2_uretim_baslat", { ...y, aciklama: "farklı" });
+    ok("A3-İ2 aynı istek farklı içerikle ret (M2013)", kodu(r3) === "M2013");
+    const [A1] = await adimlar(c, "ur-1");
+    const [I1] = await ihler(c, "ur-1");
+    const vy = VER(A1, PER.u1, 2, [{ ihtiyac_id: I1, depo_id: D.A, girilen_miktar: 5 }]);
+    const v1 = await oturumla(c, KUL.urt, "stk2_is_ver", vy);
+    const v2 = await oturumla(c, KUL.urt, "stk2_is_ver", vy);
+    ok("A3-İ3 İşi Ver tekrarında ikinci iş / fiş açılmaz", v1.ok && v2.ok && esit(v1.s, v2.s) && Number(await deger(c, "select count(*) from stk2_atama")) === 1
+      && Number(await deger(c, "select count(*) from stk2_fis where tur = 'UST'")) === 1);
+    const s1 = await oturumla(c, KUL.urt, "stk2_istek_sonuc", vy.istek).catch(() => null);
+    const son = await (async () => { await c.query("begin"); await c.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ role: "authenticated", email: KUL.urt, sub: subOf(KUL.urt) })]);
+      await c.query("set local role authenticated"); const r = await deneTx(c, "select stk2_istek_sonuc($1) r", [vy.istek]); await c.query("rollback"); return r; })();
+    const anah = son.ok && son.rows[0].r ? Object.keys(son.rows[0].r.sonuc).sort() : [];
+    ok("A3-İ4 belirsiz sonuç: isteği yazan (üretim yetkili) okur; yalnız beyaz liste (islem_id, uretim_id, fis_id, no, tur, istek) — iş / usta kimliği yok",
+      son.ok && esit(anah, ["fis_id", "islem_id", "istek", "no", "tur", "uretim_id"]), `${son.ok ? JSON.stringify(anah) : kisa(son.ileti)}`);
+    const baska = await (async () => { await c.query("begin"); await c.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ role: "authenticated", email: KUL.ver, sub: subOf(KUL.ver) })]);
+      await c.query("set local role authenticated"); const r = await deneTx(c, "select stk2_istek_sonuc($1) r", [vy.istek]); await c.query("rollback"); return r; })();
+    ok("A3-İ5 başka kullanıcı (yetkili de olsa) aynı isteğin sonucunu göremez (null)", baska.ok && baska.rows[0].r == null, baska.ok ? JSON.stringify(baska.rows[0].r) : kisa(baska.ileti));
+    void s1;
+  } finally { await c.end(); }
+}
+
+// ════════════════ Y — yetki ════════════════
+async function grupY() {
+  yaz("\n── Y — yetki: yeni anahtarlar, ayırma / geri alma ek yetkisi, tablolar salt okur, iç işlevler kapalı");
+  const { c } = await kopya("y");
+  const { D } = FX;
+  try {
+    const hazir = await F_.bas(c, BAS("ur-2"));
+    const [A2] = await adimlar(c, "ur-2");
+    const [J1] = await ihler(c, "ur-2");
+    const sonuc = [];
+    for (const [fn, y] of [["stk2_uretim_baslat", BAS("ur-1")], ["stk2_is_ver", VER(A2, PER.u1, 1)], ["stk2_teslim_al", TES("x", 1)], ["stk2_iade_al", IAD("x", [])],
+      ["stk2_aktar", AKT("x", "y", [])], ["stk2_malzeme_kapat", KAP("uretim", "ur-2")], ["stk2_uretim_geri_al", GERI("x")]]) {
+      sonuc.push(`${fn.replace("stk2_", "")}:${kodu(await oturumla(c, KUL.gor, fn, y))}`);
+    }
+    ok("A3-Y1 üretim yetkisi olmayan (yalnız stok görüntüleme) yedi işlevin hiçbirini çalıştıramaz (42501)", hazir.ok && sonuc.every((x) => x.endsWith(":42501")), sonuc.join(" "));
+    const r1 = await oturumla(c, KUL.ver, "stk2_uretim_baslat", BAS("ur-1"));
+    ok("A3-Y2 uretim.malzeme_ver yetkisi başlatmaya yetmez (uretim.uretim_baslat gerekir)", kodu(r1) === "42501");
+    const r2 = await oturumla(c, KUL.urt, "stk2_uretim_baslat", BAS("ur-1"));
+    const r3 = await oturumla(c, KUL.urt, "stk2_uretim_geri_al", GERI(r2.s && r2.s.islem_id));
+    ok("A3-Y3 Yönetici olmayan üretim yetkilisi başlatır ve (stok.silme ile) geri alır", r2.ok && r3.ok, `${kisa(r2.ileti)} ${kisa(r3.ileti)}`);
+    const r4 = await oturumla(c, KUL.ver, "stk2_malzeme_kapat", KAP("adim", A2, { coz: true }));
+    ok("A3-Y4 ayırma çözen kapanış stok.ayirma ister (malzeme_ver yetmez)", kodu(r4) === "42501");
+    const r5 = await oturumla(c, KUL.ver, "stk2_uretim_geri_al", GERI(hazir.s.islem_id));
+    ok("A3-Y5 geri alma stok.silme ister", kodu(r5) === "42501");
+    const w = await Promise.all([]);
+    void w;
+    const yaz1 = await rolle(c, KUL.urt, "insert into stk2_atama (donem_id, uretim_id, adim_id, personel_id, adet) values ('D1', 'ur-2', $1, $2, 1)", [A2, PER.u1]);
+    const yaz2 = await rolle(c, KUL.urt, "update stk2_usta_bakiye set miktar = 1");
+    const yaz3 = await rolle(c, KUL.urt, "select public.stk2_a3_fis_yaz('UST', 'D1', 'x', null)");
+    const oku = await rolle(c, KUL.urt, "select count(*) from stk2_uretim_ihtiyac_v union all select count(*) from stk2_ayirma_oneri_v union all select count(*) from stk2_usta_v");
+    const ist_ = await rolle(c, KUL.urt, "select count(*) from stk2_istek");
+    ok("A3-Y6 uygulama rolü A3 tablolarına yazamaz, iç işlevi çalıştıramaz, istek defterini okuyamaz; görünümleri okur",
+      kodu(yaz1) === "42501" && kodu(yaz2) === "42501" && kodu(yaz3) === "42501" && oku.ok && kodu(ist_) === "42501",
+      `${kodu(yaz1)} ${kodu(yaz2)} ${kodu(yaz3)} ${kodu(oku)} ${kodu(ist_)}`);
+    const sut = (await c.query(`select string_agg(table_name || '.' || column_name, ',') s from information_schema.columns where table_schema = 'public'
+      and table_name in ('stk2_uretim_ihtiyac_v','stk2_usta_v','stk2_atama_v','stk2_uretim_v','stk2_uretim_islem_v','stk2_ayirma_oneri_v','stk2_atama','stk2_usta_hareket')
+      and (column_name ~ '(ucret|tutar|fiyat|maliyet|bedel|kur)' or column_name in ('olusturan','kullanici','personel_ad','ad_soyad'))`)).rows[0].s;
+    ok("A3-Y7 A3 görünüm / tablolarında mali alan (ücret / tutar / fiyat / maliyet) ve kişi adı sütunu yok", sut == null, sut || "");
+    const per = await oturumla(c, KUL.urt, "stk2_is_ver", VER(A2, PER.pasif, 1));
+    ok("A3-Y8 pasif / olmayan usta kimliği ret (M2206) — usta adla seçilmez", kodu(per) === "M2206");
+    void D; void J1;
+  } finally { await c.end(); }
+}
+
+// ════════════════ K — eşzamanlılık ════════════════
+async function grupK() {
+  yaz("\n── K — eşzamanlılık: her çift iki sırada, her koşu taze kopyada; kilitlenme (40P01) yok, denetim temiz");
+  const { D, N } = FX;
+  const F = (fn, yuk) => [`select ${fn}($1::jsonb)`, [JSON.stringify(yuk)]];
+  let no = 0;
+  async function cift(ad, { hazir, a, b, sina }) {
+    const sonuc = [];
+    for (const sira of ["AB", "BA"]) {
+      const db = yeniDb(`k${++no}`, FIKS);
+      const c = await baglan(db);
+      try {
+        const ctx = hazir ? (await hazir(c)) || {} : {};
+        const [qa, pa] = (sira === "AB" ? a : b)(ctx), [qb, pb] = (sira === "AB" ? b : a)(ctx);
+        const r = await ikili(db, qa, pa, qb, pb);
+        const [ra, rb] = sira === "AB" ? [r.a, r.b] : [r.b, r.a];
+        const kilit = [ra, rb].some((x) => kodu(x) === "40P01");
+        const tz = await temizMi(c);
+        const [gecti, ayr] = await sina(c, ra, rb, ctx);
+        sonuc.push({ ok: !kilit && tz.temiz && gecti, d: `${sira}: ${kodu(ra)}/${kodu(rb)} bekledi=${r.bekledi} ${ayr}${tz.temiz ? "" : " denetim " + tz.d}` });
+      } finally { await c.end(); }
+    }
+    ok(ad, sonuc.every((x) => x.ok), sonuc.map((x) => x.d).join(" · "));
+  }
+  const birKabul = (ra, rb, ...kodlar) => [ra, rb].filter((x) => x.ok).length === 1 && [ra, rb].some((x) => kodlar.includes(kodu(x)));
+  // Ortak hazırlık: A'da S40 10 (serbest), ur-1 başlatılmış (ihtiyaç 40, ayrılmış 0), ur-2 başlatılmış.
+  const ortak = async (c, { ayr1 = 0, ver = 0 } = {}) => {
+    await fis(c, CIK(V.S40, D.A, 90, N.fire));
+    await F_.bas(c, BAS("ur-1", { ayirma: ayr1 ? [{ ihtiyac_sira: 1, depo_id: D.A, girilen_miktar: ayr1 }] : undefined }));
+    await F_.bas(c, BAS("ur-2"));
+    const [I1] = await ihler(c, "ur-1"), [J1] = await ihler(c, "ur-2");
+    const [A1] = await adimlar(c, "ur-1"), [B1] = await adimlar(c, "ur-2");
+    let at1 = null, at2 = null, v1 = null;
+    if (ver) {
+      v1 = await F_.ver(c, VER(A1, PER.u1, 5, [{ ihtiyac_id: I1, depo_id: D.A, girilen_miktar: ver }], ver > ayr1 ? { gerekce: "g" } : {}));
+      at1 = await deger(c, "select atama_id from stk2_uretim_islem where id = $1", [v1.s.islem_id]);
+      const v2 = await F_.ver(c, VER(A1, PER.u2, 5));
+      at2 = await deger(c, "select atama_id from stk2_uretim_islem where id = $1", [v2.s.islem_id]);
+    }
+    return { I1, J1, A1, B1, at1, at2, v1 };
+  };
+  await cift("A3-K1 UST fazla ↔ AYR (A serbest 10; fazla 8 ↔ başka işe AYR 8) → biri kabul, biri M2211 / M2101; serbest ≥ 0", {
+    hazir: (c) => ortak(c), a: (x) => F("stk2_is_ver", VER(x.A1, PER.u1, 1, [{ ihtiyac_id: x.I1, depo_id: D.A, girilen_miktar: 8 }], { gerekce: "g" })),
+    b: (x) => F("stk2_tahsis_yaz", AYR(x.J1, D.A, 8)), sina: async (c, ra, rb) => [birKabul(ra, rb, "M2211", "M2101"), await depo(c, V.S40, D.A)],
+  });
+  await cift("A3-K2 UST fazla ↔ ÇIK (aynı depo serbesti 10; 8 ↔ 8) → biri kabul, biri ret", {
+    hazir: (c) => ortak(c), a: (x) => F("stk2_is_ver", VER(x.A1, PER.u1, 1, [{ ihtiyac_id: x.I1, depo_id: D.A, girilen_miktar: 8 }], { gerekce: "g" })),
+    b: () => F("stk2_fis_yaz", CIK(V.S40, D.A, 8, N.fire)), sina: async (c, ra, rb) => [birKabul(ra, rb, "M2211", "M2101", "M2060"), await depo(c, V.S40, D.A)],
+  });
+  await cift("A3-K3 Teslim Al (tüketim 6) ↔ Aktar (6) aynı ustadan (ustada 6) → biri kabul, biri M2220", {
+    hazir: (c) => ortak(c, { ayr1: 6, ver: 6 }),
+    a: (x) => F("stk2_teslim_al", TES(x.at1, 1, [{ ihtiyac_id: x.I1, tur: "tuketim", girilen_miktar: 6 }])),
+    b: (x) => F("stk2_aktar", AKT(x.at1, x.at2, [{ ihtiyac_id: x.I1, hedef_ihtiyac_id: x.I1, girilen_miktar: 6 }])),
+    sina: async (c, ra, rb, x) => [birKabul(ra, rb, "M2220"), `us ${await usta(c, x.at1)}/${await usta(c, x.at2)}`],
+  });
+  await cift("A3-K4 TRF serbest (A→B 8) ↔ UST fazla (8) → biri kabul, biri ret", {
+    hazir: (c) => ortak(c), a: () => F("stk2_fis_yaz", TRF(D.A, D.B, V.S40, 8)),
+    b: (x) => F("stk2_is_ver", VER(x.A1, PER.u1, 1, [{ ihtiyac_id: x.I1, depo_id: D.A, girilen_miktar: 8 }], { gerekce: "g" })),
+    sina: async (c, ra, rb) => [birKabul(ra, rb, "M2211", "M2101", "M2060"), await depo(c, V.S40, D.A)],
+  });
+  await cift("A3-K5 İade al ↔ İşi Ver geri alma (aynı iş) → biri kabul; iade önce: geri M2252/M2250; geri önce: iade ret", {
+    hazir: (c) => ortak(c, { ayr1: 6, ver: 6 }),
+    a: (x) => F("stk2_iade_al", IAD(x.at1, [{ ihtiyac_id: x.I1, girilen_miktar: 2, depo_id: D.A, hedef: "serbest", geldi: true }])),
+    b: (x) => F("stk2_uretim_geri_al", GERI(x.v1.s.islem_id)), sina: async (c, ra, rb) => [[ra, rb].filter((y) => y.ok).length === 1, ""],
+  });
+  await cift("A3-K6 ÇÖZ (A2) ↔ UST (aynı işin tahsisi 6; ÇÖZ 4 ↔ ver 6 gerekçesiz) → biri kabul, diğeri ret; tahsis ≥ 0", {
+    hazir: (c) => ortak(c, { ayr1: 6 }), a: (x) => F("stk2_tahsis_yaz", COZ(x.I1, D.A, 4)),
+    b: (x) => F("stk2_is_ver", VER(x.A1, PER.u1, 1, [{ ihtiyac_id: x.I1, depo_id: D.A, girilen_miktar: 6 }])),
+    sina: async (c, ra, rb) => [birKabul(ra, rb, "M2103", "M2210"), await depo(c, V.S40, D.A)],
+  });
+  await cift("A3-K7 başlatma geri ↔ İşi Ver (aynı üretim) → biri kabul; geri önce: İşi Ver ret; iş önce: geri M2253", {
+    hazir: async (c) => { const x = await ortak(c, { ayr1: 4 }); x.bi = await deger(c, "select id from stk2_uretim_islem where uretim_id = 'ur-1' and tur = 'baslat'"); return x; },
+    a: (x) => F("stk2_uretim_geri_al", GERI(x.bi)), b: (x) => F("stk2_is_ver", VER(x.A1, PER.u1, 1)),
+    sina: async (c, ra, rb) => [[ra, rb].filter((y) => y.ok).length === 1, ""],
+  });
+  await cift("A3-K8 eski yol güncellemesi (aşama) ↔ başlat (aynı üretim) → biri kabul; güncelleme önce: başlat M2204; başlat önce: güncelleme M2201", {
+    a: () => ["update uretim set asama = 'Kesimde' where id = 'ur-3'", []], b: () => F("stk2_uretim_baslat", BAS("ur-3")),
+    sina: async (c, ra, rb) => [[ra, rb].filter((y) => y.ok).length === 1 && [ra, rb].some((y) => ["M2204", "M2201"].includes(kodu(y))), ""],
+  });
+  await cift("A3-K9 Teslim Al ↔ Teslim Al aynı iş (ustada 6; 4 + 4) → biri kabul, biri M2220", {
+    hazir: (c) => ortak(c, { ayr1: 6, ver: 6 }),
+    a: (x) => F("stk2_teslim_al", TES(x.at1, 1, [{ ihtiyac_id: x.I1, tur: "tuketim", girilen_miktar: 4 }])),
+    b: (x) => F("stk2_teslim_al", TES(x.at1, 1, [{ ihtiyac_id: x.I1, tur: "fire", girilen_miktar: 4 }])),
+    sina: async (c, ra, rb, x) => [birKabul(ra, rb, "M2220"), `us ${await usta(c, x.at1)}`],
+  });
+  // ALG ↔ UST: alış kabulü yolda bağını bu işe tahsise çevirir ↔ aynı ihtiyaçtan UST (gerekçesiz).
+  await cift("A3-K10 ALG (yolda 10 → bu işe tahsis) ↔ UST 10 gerekçesiz → ALG önce: ikisi kabul; UST önce: UST M2210, ALG kabul", {
+    hazir: async (c) => {
+      const x = await ortak(c);
+      await c.query(`insert into siparisler (id, tip, siparis_no, cari_id, durum) values ('as-a3', 'Alış', 'AS-A3-1', 'inc-musteri', 'Onaylandı') on conflict (id) do nothing`);
+      await c.query(`insert into siparis_kalemleri (id, siparis_id, urun_id, urun_ad, renk, beden, miktar, birim, ek) values ('kk-a3', 'as-a3', '${UE}', 'Ekran Bot', 'Siyah', '40', 10, 'Çift', $1::jsonb)`,
+        [JSON.stringify({ stk2: { varyant_id: V.S40, birim_id: FX.B.cf } })]);
+      const y = await cagir(c, "stk2_yolda_yaz", { istek: ist("yol"), satirlar: [{ alis_kalem_id: "kk-a3", ihtiyac_id: x.I1, yon: "bagla", girilen_miktar: 10 }] });
+      if (!y.ok) throw new Error("K10 hazırlık YOL: " + y.ileti);
+      return x;
+    },
+    a: () => F("stk2_kabul_yaz", { istek: ist("kbl"), tur: "siparisli", siparis_id: "as-a3", cari_id: "inc-musteri", depo_id: D.A,
+      satirlar: [{ alis_kalem_id: "kk-a3", varyant_id: V.S40, kaynak: "sayim", kabul: { girilen_miktar: 10 } }] }),
+    b: (x) => F("stk2_is_ver", VER(x.A1, PER.u1, 1, [{ ihtiyac_id: x.I1, depo_id: D.A, girilen_miktar: 10 }])),
+    sina: async (c, ra, rb, x) => [ra.ok && (rb.ok || kodu(rb) === "M2210"), `${await ih(c, x.I1)}`],
+  });
+  await cift("A3-K11 İşi Ver geri alma ↔ Teslim Al (aynı iş) → biri kabul; geri önce: teslim M2207; teslim önce: geri M2252", {
+    hazir: (c) => ortak(c, { ayr1: 6, ver: 6 }),
+    a: (x) => F("stk2_uretim_geri_al", GERI(x.v1.s.islem_id)), b: (x) => F("stk2_teslim_al", TES(x.at1, 1, [{ ihtiyac_id: x.I1, tur: "tuketim", girilen_miktar: 2 }])),
+    sina: async (c, ra, rb) => [[ra, rb].filter((y) => y.ok).length === 1 && [ra, rb].some((y) => ["M2207", "M2252", "M2250"].includes(kodu(y))), ""],
+  });
+}
+
+// ════════════════ ANA ════════════════
+(async () => {
+  const bas = Date.now();
+  yaz(`A3 sınaması — şablon ${SABLON}, gruplar ${SECIM.join(",")}`);
+  try {
+    await hazirla();
+    const G = { S: grupS, A: grupA, B: grupB, F: grupF, E: grupE, G: grupG, I: grupI, Y: grupY, K: grupK };
+    for (const g of SECIM) if (G[g]) await G[g]();
+  } catch (e) {
+    kal++; kalanlar.push("BEKLENMEYEN HATA");
+    yaz(`✗ BEKLENMEYEN HATA — ${e.stack || e}`);
+  } finally {
+    if (!process.env.A3_TUT) for (const db of olusan.reverse()) { try { dbSil(db); } catch (e) { yaz(`(silinemedi ${db}: ${kisa(e.message, 80)})`); } }
+  }
+  yaz(`\nSONUÇ: ${gec} ✓ / ${kal} ✗ / ${risk} ⚠ (${Math.round((Date.now() - bas) / 1000)} sn)`);
+  if (kalanlar.length) yaz(`Kalanlar: ${kalanlar.join(", ")}`);
+  process.exit(kal ? 1 : 0);
+})();

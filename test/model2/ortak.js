@@ -18,7 +18,7 @@ const dbSil = (ad) => psql("postgres", ["-c", `drop database if exists ${ad}`]);
 const md5 = (s) => crypto.createHash("md5").update(s).digest("hex");
 // Şema dökümü: sahiplik / yetki dahil (ikisi de geri almada geri gelmeli). Yorum satırları atılır (sürüm satırı vb.).
 const semaOzet = (db) => {
-  const d = execFileSync("pg_dump", ["-U", "postgres", "-h", "localhost", "--schema-only", db]).toString()
+  const d = execFileSync("pg_dump", ["-U", "postgres", "-h", "localhost", "--schema-only", db], { maxBuffer: 256 * 1024 * 1024 }).toString()
     .split("\n").filter((l) => !l.startsWith("--") && !/^\\(un)?restrict /.test(l)).join("\n"); // pg_dump her çalışmada rastgele \restrict anahtarı basar; şema değil
   return { ozet: md5(d), metin: d };
 };

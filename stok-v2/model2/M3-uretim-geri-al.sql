@@ -1,0 +1,186 @@
+-- M3 GERİ AL — M3-uretim.sql'in kurduğu her şeyi kaldırır ve A1 / A2 nesnelerini A2 (M2) hâline döndürür (YALNIZ YEREL).
+--
+-- VERİ KAYBI KORUMASI:
+--   A3 kaydı varsa (sürüm 2 üretim, iş, usta hareketi, üretim işlemi; A3 türünde fiş; A3 istek kaydı; adımı A3 tablosunda olan ihtiyaç)
+--   dosya HİÇBİR ŞEY DEĞİŞTİRMEDEN durur ve kayıtları sayar. Onayla silme yolu YOKTUR: A3 kayıtları A1 / A2 defterlerine (fiş, hareket,
+--   tahsis, istek) de işlenir; bu defterler silinemez (defter koruması) ve A1 / A2 denetimleri bu satırlarla A2 hâline dönemez. Yol: yerel
+--   veritabanı kopyasını yeniden açmak.
+-- Mevcut tablolara dokunmaz; yalnız M3'ün eklediği iki tetikleyiciyi (uretim, uretim_atamalari) kaldırır.
+-- İstek defteri (stk2_istek) uygulama rollerine KAPALI kalır (A1 / A2 güvenli hâli; okuma hakkı geri verilmez).
+-- Sonunda A1 + A2 işlevlerinin parmak izi M2 kurulumundakiyle aynı olmalı (45454d8e…); değilse tüm dosya geri döner.
+
+begin;
+
+do $$
+declare
+  t text;
+  v_sayi bigint;
+  v_liste text[] := '{}';
+begin
+  if to_regclass('public.stk2_uretim') is null then
+    raise exception 'M3 kurulu değil (stk2_uretim yok) — geri alınacak bir şey yok';
+  end if;
+  foreach t in array array['stk2_uretim','stk2_uretim_adim','stk2_atama','stk2_usta_hareket','stk2_usta_bakiye','stk2_usta_kaynak_bag',
+                           'stk2_uretim_islem'] loop
+    execute format('select count(*) from public.%I', t) into v_sayi;
+    if v_sayi > 0 then v_liste := v_liste || format('%s %s satır', t, v_sayi); end if;
+  end loop;
+  select count(*) into v_sayi from public.stk2_fis where tur in ('UST', 'TUK', 'IAD', 'AKT', 'KAP');
+  if v_sayi > 0 then v_liste := v_liste || format('stk2_fis A3 türünde %s fiş', v_sayi); end if;
+  select count(*) into v_sayi from public.stk2_istek where islem in ('uretim_baslat', 'is_ver', 'teslim_al', 'iade_al', 'aktar', 'malzeme_kapat', 'uretim_geri_al');
+  if v_sayi > 0 then v_liste := v_liste || format('stk2_istek A3 işleminde %s kayıt', v_sayi); end if;
+  if cardinality(v_liste) > 0 then
+    raise exception 'GERİ ALMA YAPILMADI — A3 kayıtları var: %. A3 bu kayıtlarla geri alınamaz (A1 / A2 defterlerine işlendi); yerel kopyayı yeniden açın.',
+      array_to_string(v_liste, '; ');
+  end if;
+end $$;
+
+drop trigger if exists a1_stk2_a3_eski_uretim_koru on public.uretim;
+drop trigger if exists a1_stk2_a3_eski_uretim_koru on public.uretim_atamalari;
+drop trigger if exists stk2_a3_fis_koru on public.stk2_fis;
+
+drop view if exists public.stk2_a3_denetim_v;
+drop view if exists public.stk2_ayirma_oneri_v;
+drop view if exists public.stk2_uretim_islem_v;
+drop view if exists public.stk2_uretim_v;
+drop view if exists public.stk2_atama_v;
+drop view if exists public.stk2_usta_v;
+drop view if exists public.stk2_uretim_ihtiyac_v;
+
+-- A2 ihtiyaç görünümü A2 gövdesiyle (usta tablolarına bağlılığı kalksın; M2-ayirma.sql'den AYNEN, create or replace).
+create or replace view public.stk2_ihtiyac_v as
+  select i.id, i.donem_id, i.sahip_tur, i.sahip_id, i.adim_id, i.varyant_id, i.urun_id, u.ad as urun_ad, r.ad as renk_ad, o.ad as olcu_ad,
+    i.miktar, coalesce(t.ayrilan, 0) as ayrilan, coalesce(y.yolda, 0) as yolda,
+    greatest(i.miktar - coalesce(t.ayrilan, 0) - coalesce(y.yolda, 0), 0) as eksik, i.iptal
+  from public.stk2_ihtiyac i
+  join public.stk2_ayar a on a.id = 'tekil' and i.donem_id = a.acik_donem
+  left join public.stk_varyant v on v.id = i.varyant_id
+  left join public.urunler u on u.id = i.urun_id
+  left join public.stk_renk r on r.id = v.renk_id
+  left join public.stk_olcu o on o.id = v.olcu_id
+  left join (select ihtiyac_id, sum(miktar) ayrilan from public.stk2_tahsis_bakiye group by 1) t on t.ihtiyac_id = i.id
+  left join (select ihtiyac_id, sum(miktar) yolda from public.stk2_yolda_bakiye group by 1) y on y.ihtiyac_id = i.id;
+
+
+-- Tetikleyici olmayan işlevler tablolardan ÖNCE (A3 satır türlerine bağlılar); tetikleyici işlevleri tablolardan SONRA.
+do $$
+declare
+  f text;
+begin
+  for f in select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+           where n.nspname = 'public' and (p.proname like 'stk2_a3%' or p.proname in ('stk2_uretim_baslat','stk2_is_ver','stk2_teslim_al','stk2_iade_al','stk2_aktar','stk2_malzeme_kapat','stk2_uretim_geri_al'))
+             and p.prorettype <> 'trigger'::regtype loop
+    execute format('drop function %s', f);
+  end loop;
+end $$;
+
+drop table if exists public.stk2_uretim_islem;
+drop table if exists public.stk2_usta_kaynak_bag;
+drop table if exists public.stk2_usta_bakiye;
+drop table if exists public.stk2_usta_hareket;
+drop table if exists public.stk2_atama;
+drop table if exists public.stk2_uretim_adim;
+drop table if exists public.stk2_uretim;
+
+do $$
+declare
+  f text;
+begin
+  for f in select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+           where n.nspname = 'public' and p.proname like 'stk2_a3%' and p.prorettype = 'trigger'::regtype loop
+    execute format('drop function %s', f);
+  end loop;
+end $$;
+
+-- A1 denetimleri A2 hâline (M2-ayirma.sql ile aynı tanım).
+alter table public.stk2_fis drop constraint stk2_fis_tur_check;
+alter table public.stk2_fis add constraint stk2_fis_tur_check
+  check (tur in ('GIR', 'CIK', 'TRF', 'SAY', 'ACL', 'ACD', 'AYR', 'COZ', 'DEV', 'YOL', 'ALG'));
+alter table public.stk2_istek drop constraint stk2_istek_islem_check;
+alter table public.stk2_istek add constraint stk2_istek_islem_check
+  check (islem in ('fis', 'geri_al', 'tahsis', 'tahsis_transfer', 'yolda', 'esleme', 'kabul', 'kabul_tartim', 'kabul_sayim', 'kabul_onay'));
+-- İstek defteri kapalı (M3 kurulumunda da kapalıydı; burada yeniden güvenceye alınır — okuma hakkı geri verilmez).
+do $$
+declare
+  r text;
+begin
+  for r in select rolname from pg_roles where rolname in ('anon', 'authenticated', 'service_role') loop
+    execute format('revoke all on public.stk2_istek from %I', r);
+  end loop;
+end $$;
+
+-- A2 gövdeleri AYNEN (M2-ayirma.sql'den; create or replace — haklar korunur).
+create or replace function public.stk2_a2_ihtiyac_kilitle(p_ids text[], p_donem text) returns void
+language plpgsql volatile security definer set search_path = public, pg_temp as $$
+declare
+  i record;
+begin
+  for i in select * from public.stk2_ihtiyac where id = any (p_ids) order by id for update loop
+    if i.donem_id <> p_donem then
+      raise exception 'İhtiyaç açık dönemde değil: %', public.stk2_a2_ihtiyac_ad(i.id) using errcode = 'M2100';
+    end if;
+  end loop;
+  if (select count(*) from public.stk2_ihtiyac where id = any (p_ids)) <> (select count(distinct x) from unnest(p_ids) x) then
+    raise exception 'İhtiyaç bulunamadı: %', (select string_agg(x, ', ') from unnest(p_ids) x where not exists (select 1 from public.stk2_ihtiyac where id = x))
+      using errcode = 'M2100';
+  end if;
+end $$;
+
+create or replace function public.stk2_a2_ihtiyac_denetle(p_ids text[], p_donem text) returns void
+language plpgsql stable security definer set search_path = public, pg_temp as $$
+declare
+  r record;
+begin
+  for r in
+    select i.id, i.miktar,
+      coalesce((select sum(t.miktar) from public.stk2_tahsis_bakiye t where t.donem_id = p_donem and t.ihtiyac_id = i.id), 0) as ayrilan,
+      coalesce((select sum(y.miktar) from public.stk2_yolda_bakiye y where y.donem_id = p_donem and y.ihtiyac_id = i.id), 0) as yolda
+    from public.stk2_ihtiyac i where i.id = any (p_ids) order by i.id
+  loop
+    if r.ayrilan + r.yolda > r.miktar then
+      raise exception '% için ayrılan (%) + yolda (%) ihtiyacı (%) aşıyor — aşırı ayırma / bağ yapılmaz', public.stk2_a2_ihtiyac_ad(r.id),
+        trim_scale(r.ayrilan), trim_scale(r.yolda), trim_scale(r.miktar) using errcode = 'M2102';
+    end if;
+  end loop;
+end $$;
+
+create or replace function public.stk2_istek_sonuc(p_istek text) returns jsonb
+language plpgsql stable security definer set search_path = public, pg_temp as $$
+declare
+  i text;
+  v_var boolean := false;
+  x public.stk2_istek;
+  v_dar jsonb;
+begin
+  if auth.jwt() is not null and coalesce(auth.jwt() ->> 'role', '') <> 'service_role' then
+    foreach i in array array['goruntuleme', 'mal_kabul', 'ayirma', 'devir', 'tartim_sapma_onay'] loop
+      if coalesce(public.yetki_var_mi(array['stok'], i), false) then v_var := true; exit; end if;
+    end loop;
+    if not v_var then
+      raise exception 'Bu işlem için yetkiniz yok (gereken: stok görüntüleme ya da bir stok yazma yetkisi)' using errcode = '42501';
+    end if;
+    select * into x from public.stk2_istek s
+      where s.istek = p_istek and s.islem not in ('fis', 'geri_al') and s.kullanici is not null and s.kullanici = auth.uid();
+  else
+    select * into x from public.stk2_istek s where s.istek = p_istek and s.islem not in ('fis', 'geri_al');
+  end if;
+  if not found then return null; end if;
+  select coalesce(jsonb_object_agg(e.key, e.value), '{}'::jsonb) into v_dar
+    from jsonb_each(x.sonuc) e
+    where e.key in ('kabul_id', 'no', 'tur', 'fis_id', 'alg_fis_id', 'alg_no', 'satir_id', 'durum', 'esleme_id', 'kalem_id', 'istek');
+  return jsonb_build_object('islem', x.islem, 'sonuc', v_dar, 'zaman', x.zaman);
+end $$;
+
+-- SON DENETİM: A1 + A2 işlevleri M2 kurulumundaki hâlinde mi (parmak izi)?
+do $$
+declare
+  v_iz text;
+begin
+  select md5(string_agg(pg_get_functiondef(p.oid), chr(10) order by p.oid::regprocedure::text)) into v_iz
+    from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname like 'stk2%';
+  if v_iz is distinct from '45454d8e00c4ac6aaea1ad75eb87d886' then
+    raise exception 'M3 geri alma: A1 + A2 işlevleri M2 hâline dönmedi (parmak izi %) — geri alma yapılmadı', v_iz;
+  end if;
+end $$;
+
+commit;

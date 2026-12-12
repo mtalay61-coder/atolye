@@ -157,6 +157,9 @@ function hazirla() {
   psql(M1DB, ["-f", M1]);
   KURULU = yeniDb("kurulu", M1DB);
   psql(KURULU, ["-f", M2]);
+  // Regresyon (A3 sonrası): M3_EK verilirse A3 paketi M2'nin üstüne kurulur; A2 davranış grupları (Ş dışında) aynı sonucu vermeli.
+  // Ş grubu M2'nin kendi kurulum / geri alma ölçümüdür (A3 kuruluyken M2 tek başına geri alınamaz) — M3_EK ile seçilmez.
+  if (process.env.M3_EK) psql(KURULU, ["-f", process.env.M3_EK]);
 }
 
 // ════════════════ Ş — şema ve kurulum ════════════════
@@ -1250,7 +1253,8 @@ async function grupV() {
 // ════════════════ ANA ════════════════
 (async () => {
   const bas = Date.now();
-  yaz(`A2 sınaması — şablon ${SABLON}, gruplar ${SECIM.join(",")}`);
+  yaz(`A2 sınaması — şablon ${SABLON}, gruplar ${SECIM.join(",")}${process.env.M3_EK ? " · A3 (M3) de kurulu" : ""}`);
+  if (process.env.M3_EK && SECIM.includes("S")) { yaz("✗ M3_EK ile Ş grubu seçilmez (M2 kurulum / geri alma ölçümü)"); process.exit(1); }
   try {
     hazirla();
     if (SECIM.includes("S")) await grupS();

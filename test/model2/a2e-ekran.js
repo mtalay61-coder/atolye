@@ -26,6 +26,7 @@ async function kur() {
   M.dbAc(DB, SABLON);
   M.psql(DB, ["-f", path.join(KOK, "stok-v2/model2/M1-temel.sql")]);
   M.psql(DB, ["-f", path.join(KOK, "stok-v2/model2/M2-ayirma.sql")]);
+  if (process.env.M3_EK) M.psql(DB, ["-f", process.env.M3_EK]); // A3 regresyonu: A2-E ekranları A3 kuruluyken aynı sonucu vermeli
   c = await M.baglan(DB);
   await q("select stk2_donem_ac('D1')");
   F.ana = (await q("select stk2_depo_ekle('Ana depo') id"))[0].id;

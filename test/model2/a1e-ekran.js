@@ -24,6 +24,7 @@ async function kur() {
   M.psql(DB, ["-f", path.join(KOK, "stok-v2/model2/M1-temel.sql")]);
   // Regresyon: M2_EK (ör. A2 paketi) verilirse M1'in üstüne kurulur; ekran A2 nesnelerini kullanmaz, sonuç aynı kalmalı.
   if (process.env.M2_EK) M.psql(DB, ["-f", process.env.M2_EK]);
+  if (process.env.M2_EK && process.env.M3_EK) M.psql(DB, ["-f", process.env.M3_EK]); // A3 regresyonu: ekran A3 nesnelerini kullanmaz
   c = await M.baglan(DB);
   await q("select stk2_donem_ac('D1')");
   F.ana = (await q("select stk2_depo_ekle('Ana depo') id"))[0].id;
