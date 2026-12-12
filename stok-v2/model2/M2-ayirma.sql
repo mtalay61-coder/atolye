@@ -2404,10 +2404,9 @@ begin
       execute format('create policy m2_okuma on public.%I for select to authenticated using (true)', t);
     end if;
   end loop;
-  -- A2-E kapanışı: istek defteri (stk2_istek) A1'de oturumlu kullanıcıya doğrudan okunurdu (m1_okuma). A2 ile defter kabul / eşleme /
-  -- tahsis sonuçlarını (satır dökümü, miktar, tahsis) da taşıdığından tablo DOĞRUDAN OKUMAYA KAPATILIR; sonuç yalnız stk2_istek_sonuc
-  -- ile — yetkiyle, yalnız isteği yazan oturuma, dar alan listesiyle — okunur. İstemci tabloyu hiç doğrudan okumaz. Geri alma A1 hakkını
-  -- (select + m1_okuma) aynen geri verir.
+  -- İstek defteri (stk2_istek) uygulama rollerine doğrudan okunmaz (M1-temel ERİŞİM de vermez; A2-E kapanışında bulunan eski m1_okuma
+  -- açığı A1'de kapatıldı). Eski bir M1 kurulumundan kalmış olabilecek ilke ve hak burada da kaldırılır. Sonuç yalnız stk2_istek_sonuc
+  -- ile — yetkiyle, yalnız isteği yazan oturuma, dar alan listesiyle — okunur. Geri alma okuma hakkını geri VERMEZ.
   drop policy if exists m1_okuma on public.stk2_istek;
   foreach r in array roller loop execute format('revoke all on public.stk2_istek from %I', r); end loop;
   foreach t in array array['stk2_ihtiyac_v','stk2_tahsis_v','stk2_yolda_v','stk2_depo_durum_v','stk2_kalem_esleme_v','stk2_kabul_v',

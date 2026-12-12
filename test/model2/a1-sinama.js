@@ -902,7 +902,15 @@ async function grupERISIM() {
     const e6 = await deneTx(c, "select stk2_mali_grup_kapi('x')");
     const e7 = await deneTx(c, "insert into stk2_donem (id, sira, durum) values ('D5', 5, 'kapali')");
     const e8 = await deneTx(c, "select acik_donem from stk2_acik_donem_v");
+    const e9 = await deneTx(c, "select count(*) from stk2_istek");
     await c.query("rollback");
+    // İstek defteri başka kullanıcının saklı sonucunu (belge no, satır dökümü) taşır: A1'de de doğrudan okunamaz (A2-E kapanışında bulunan
+    // açık; önceden m1_okuma using(true) vardı). Hak ve ilke yokluğu ayrıca ölçülür ki ret yalnız RLS'e bağlı kalmasın.
+    const ist = psql(db, ["-c", `select (select count(*) from pg_policies where schemaname = 'public' and tablename = 'stk2_istek') || '/' ||
+      (has_table_privilege('authenticated', 'public.stk2_istek', 'select') or has_table_privilege('anon', 'public.stk2_istek', 'select')
+       or has_table_privilege('service_role', 'public.stk2_istek', 'select'))::text`]).trim();
+    ok("E-6b istek defteri (stk2_istek) uygulama rollerine kapalı: Yönetici oturumuyla doğrudan okuma 42501; ilke yok, SELECT hakkı yok",
+      kodu(e9) === "42501" && ist === "0/false", `${kodu(e9)} · ilke/hak ${ist}`);
     ok("E-6 Yönetici oturumuyla bile (authenticated): dönem açma, görünüm / ayar / dönem tablosu yazma, sıra, iç kapılar reddedilir (42501); okuma çalışır",
       [e1, e2, e3, e4, e5, e6, e7].every((x) => kodu(x) === "42501") && e8.ok && e8.rows[0].acik_donem === "D0", [e1, e2, e3, e4, e5, e6, e7, e8].map(kodu).join(","));
     const o1 = await dene(c, "select stk2_donem_ac('D1') d");

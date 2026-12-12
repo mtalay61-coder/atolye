@@ -181,6 +181,12 @@ async function grupS() {
   const g = psqlDene(bos, ["-f", M2G]);
   ok("A2-Ş2a boş kopyada geri al: şema dökümü A2 öncesiyle (A1 kurulu) birebir aynı (sahiplik / yetki dahil)", g.ok && semaOzet(bos).ozet === s0.ozet,
     `${g.ok ? "" : kisa(g.hata)} ${s0.ozet.slice(0, 12)} / ${semaOzet(bos).ozet.slice(0, 12)}`);
+  // Geri alma güvenli A1 durumuna döner: istek defteri uygulama rollerine yine kapalı (okuma hakkı ve m1_okuma ilkesi geri AÇILMAZ).
+  const istHak = (db) => psql(db, ["-c", `select (select count(*) from pg_policies where schemaname = 'public' and tablename = 'stk2_istek') || '/' ||
+    (has_table_privilege('authenticated', 'public.stk2_istek', 'select') or has_table_privilege('anon', 'public.stk2_istek', 'select')
+     or has_table_privilege('service_role', 'public.stk2_istek', 'select'))::text`]).trim();
+  ok("A2-Ş2a' geri alma sonrası istek defteri (stk2_istek) uygulama rollerine kapalı: ilke yok, SELECT hakkı yok (A1 kurulumuyla aynı güvenli hâl)",
+    istHak(bos) === "0/false" && istHak(M1DB) === "0/false", `geri alınmış ${istHak(bos)} · A1 ${istHak(M1DB)}`);
   const yeniden = psqlDene(bos, ["-f", M2]);
   ok("A2-Ş2b geri alınmış kopyaya yeniden kurulur", yeniden.ok, kisa(yeniden.hata));
   // Yalnız A2 tablosunda veri (tartım ayarı): onaysız ret + sayım; onaylı geçer; eski tabloların içeriği aynı.
@@ -620,7 +626,7 @@ async function grupT() {
   yaz("\n── T — tartımlı kabul: kopya kart değerleri, sapma sınırı, bekleyen satır, yeniden tartım, sayım, ayrı izinli onay");
   const db = yeniDb("t", KURULU), c = await baglan(db);
   try {
-    const { D, B } = await fikstur(c);
+    const { D, B, I } = await fikstur(c);
     await kullanicilar(c);
     await c.query("select stk2_tartim_ayar_yaz($1, null, 200, 1)", [UE]);
     await c.query("select stk2_ambalaj_dara_yaz($1, $2, 500)", [UE, B.kl]);
@@ -783,6 +789,30 @@ async function grupT() {
         && yC.sonuc.kabul_id === krC.s.kabul_id && ham && ham.sonuc.satirlar && !("satirlar" in yC.sonuc) && !yasakIz(yC) && !yasakIz(yuk1)
         && krC.s && JSON.stringify(Object.keys(yC.sonuc).sort()) !== JSON.stringify(Object.keys(ham.sonuc).sort()) && sahip && sahip.k === subOf(KUL.per) && kodu(tbl) === "42501",
       `${JSON.stringify(dig)} · sahip ${yC ? Object.keys(yC.sonuc).join(",") : sC.kod} · ham ${ham ? Object.keys(ham.sonuc).join(",") : "-"} · sahip ${sahip && sahip.k === subOf(KUL.per) ? "yazan" : sahip && sahip.k} · tablo ${kodu(tbl)}`);
+    // T12d — eşleme, tahsis (AYR), ayrılmış transfer ve yolda istekleri de oturumlu kullanıcıyla üretilir: sahibi dışındaki herkes null
+    // alır, sahibi yalnız beyaz liste alır. (Kullanıcı: "Eşleme ve tahsis türleri de sonuç sorgusunun sahiplik / alan sınırları sınamasına eklenmeli".)
+    await fis(c, GIR(V.S40, D.A, 20));
+    await kalem(c, "k-t12", { miktar: 2 });
+    const tur12 = [
+      ["esleme", "stk2_kalem_esle", ESLE("k-t12", V.S40, B.kl, 2, true)],
+      ["tahsis", "stk2_tahsis_yaz", AYR(I.X, D.A, 4)],
+      ["tahsis_transfer", "stk2_tahsis_transfer", ATRF(D.A, D.B, I.X, 1)],
+      ["yolda", "stk2_yolda_yaz", YOL("k-t12", I.X, 10)],
+    ];
+    const t12d = [];
+    for (const [tur, fn, yuk] of tur12) {
+      const w = await oturumla(c, KUL.per, fn, yuk);
+      const sah = await rolle(c, "authenticated", KUL.per, ...SON(yuk.istek));
+      const sv = sah.ok && sah.rows[0].r;
+      const baska = [];
+      for (const ep of [KUL.yon, KUL.ony, KUL.trt]) { const x = await rolle(c, "authenticated", ep, ...SON(yuk.istek)); baska.push(x.ok ? JSON.stringify(x.rows[0].r) : x.kod); }
+      const yaz_ = await tek(c, "select islem, kullanici::text k from stk2_istek where istek = $1", [yuk.istek]);
+      const dogru = w.ok && sv && sv.islem === tur && Object.keys(sv.sonuc || {}).length > 0 && Object.keys(sv.sonuc).every((k) => BEYAZ.includes(k)) && !yasakIz(sv)
+        && baska.every((b) => b === "null") && yaz_ && yaz_.islem === tur && yaz_.k === subOf(KUL.per);
+      t12d.push(`${tur}:${dogru ? "ok" : `HATA(${kodu(w)} ${w.ok ? "" : kisa(w.ileti, 80)} sahip=${sv ? Object.keys(sv.sonuc || {}).join("+") : sah.kod} başka=${baska.join("/")})`}`);
+    }
+    ok("A2-T12d eşleme / tahsis (AYR) / ayrılmış transfer / yolda isteği: oturumlu yazanın kimliğini taşır; sahibi yalnız beyaz listedeki belge alanlarını alır; Yönetici, onaycı, tartımcı null alır; fiyat / cari / kişi izi yok",
+      t12d.every((x) => x.endsWith(":ok")), t12d.join(" · "));
     // T12c — defterdeki BÜTÜN A2 istek türleri (kabul, eşleme, tahsis, yolda, onay, tartım…) için dönüş dar listede kalır.
     const turler = {}; let tasan = [];
     for (const row of (await c.query("select istek, islem, sonuc from stk2_istek where islem not in ('fis','geri_al')")).rows) {
@@ -792,7 +822,7 @@ async function grupT() {
       if (!v || !Object.keys(v.sonuc || {}).every((k) => BEYAZ.includes(k)) || yasakIz(v)) tasan.push(`${row.islem}:${v ? Object.keys(v.sonuc || {}).join("+") : d.kod}`);
     }
     ok("A2-T12c defterdeki her A2 istek türünde (oturumsuz yerel okuma, sahip süzgeci yok) dönüş yalnız beyaz listedeki belge alanları; fiyat / cari / kişi izi yok",
-      tasan.length === 0 && Object.keys(turler).length >= 3, `${JSON.stringify(turler)}${tasan.length ? " · taşan " + tasan.slice(0, 5).join(",") : ""}`);
+      tasan.length === 0 && ["kabul", "esleme", "tahsis", "tahsis_transfer", "yolda"].every((t) => turler[t] > 0), `${JSON.stringify(turler)}${tasan.length ? " · taşan " + tasan.slice(0, 5).join(",") : ""}`);
     ok("A2-T12 belirsiz sonuç doğrulaması: işlenen kabul isteği → tür 'kabul' + saklı sonuç (aynı kabul); işlenmeyen istek ve A1 fiş isteği → boş; yetkisiz (yalnız düzenleme) ve anon 42501; yazma yok",
       kr.ok && yuk1 && yuk1.islem === "kabul" && yuk1.sonuc.kabul_id === kr.s.kabul_id && s2.ok && s2.rows[0].r === null && fA1.ok && s3.ok && s3.rows[0].r === null
         && kodu(s4) === "42501" && kodu(s5) === "42501",

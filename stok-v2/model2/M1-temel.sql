@@ -1269,7 +1269,10 @@ begin
     execute format('alter table public.%I enable row level security', t);
     execute format('revoke all on public.%I from public', t);
     foreach r in array roller loop execute format('revoke all on public.%I from %I', t, r); end loop;
-    if 'authenticated' = any (roller) then
+    -- İstek defteri (stk2_istek) uygulama rollerine OKUNMAZ: saklı sonuç başka kullanıcının belge numarasını / satır dökümünü taşır.
+    -- İstemci tabloyu okumaz; sonucu yalnız yazma işlevinin dönüşünden (A2'de ayrıca sahibine özel stk2_istek_sonuc) alır.
+    -- (A2-E kapanışında bulunan açık: önceden burada da m1_okuma using(true) veriliyordu.)
+    if 'authenticated' = any (roller) and t <> 'stk2_istek' then
       execute format('grant select on public.%I to authenticated', t);
       execute format('create policy m1_okuma on public.%I for select to authenticated using (true)', t);
     end if;
