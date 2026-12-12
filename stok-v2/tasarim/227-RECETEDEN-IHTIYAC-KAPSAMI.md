@@ -1,7 +1,9 @@
-# 227 — Reçeteden üretim ihtiyacı (A3-R) — PLAN
+# 227 — Reçeteden üretim ihtiyacı (A3-R) — 2. SÜRÜM
 
-Durum: **yalnız plan**. Kod yok. Canlı, main ve yayın kapsam dışında. A3-E3'e geçilmedi.
-A3 tamamlanmadı; A3-E1/A3-E2 kabul edilmedi (K-A3-4).
+Durum: **yalnız yerelde uygulandı ve sınandı** (`claude/model2-yerel`, istemci 1.744.903). Canlı, main ve yayın kapsam dışında.
+A3-E3'e geçilmedi. **A3 tamamlanmadı**; A3-E1/A3-E2 kabul edilmedi (K-A3-4). Tam regresyon son akış kabulünde.
+1. sürüm (plan) aşağıda büyük ölçüde korunur. Kullanıcı kararlarıyla değişenler §5'te, uygulama sapmaları ve sınama sonuçları §7'de.
+Alış kalanı önerisi (eski §6) bu belgeden ÇIKARILDI: ayrı iş, `228-ALIS-KALAN-DEVRI-ONERISI.md`.
 
 Bu plan A3-E2'deki kararımı (reçete yalnız referans, ihtiyaç elle) değiştirir. Kullanıcı kararı:
 her üretimde varyant ve miktarı elle girmek hedeflenen akış değil.
@@ -140,35 +142,103 @@ Teslim tüketim denetimi (`rct_teslim_fis_denetle`) ile **aynı çekirdek** kull
 - Ekran `a3e2-ekran.js` yeniden yazılır (elle giriş yok).
 - Tam regresyon yalnız son akış kabulünde.
 
-## 5. Kullanıcı kararı gereken noktalar
-1. Reçete onayı (`receteOnay`) başlatmada zorunlu mu (M2276)?
-2. Eski istemcinin model-2 ürünlerde reçete düzenlemesi: ret mi, salt okunur mu?
-3. Teslim tüketim denetimi başlamış üretimde sabit kaydı mı okusun (model 1 yoluna dokunur)?
-4. Canlı sayım SQL'i çalıştırılacak mı (salt okur, yalnız sayı)?
+## 5. Kullanıcı kararları (12 Aralık) ve uygulamaya yansıması
 
-## 6. Öneri (uygulanmayacak) — bayat kısmen kabul edilmiş alış kaleminin kalanını taşıma
+1. **Reçete doğrulaması zorunlu.** Model 2'de kullanılan reçete sürümünün kimlikleri, birimleri ve katsayıları doğrulanmış olmalı.
+   - Her üretimde yeniden onay istenmez; aynı doğrulanmış sürüm kullanılır.
+   - İlgili alan değişirse yeni sürüm yeniden doğrulanır.
+   - Uygulama:
+     - Sürüm = `stk2_recete_dogrulama` (ürün × özet). Özet şunları içerir: kimlikler, kapsam, birim + dönüşüm katsayısı, katsayı,
+       "kullanılmaz", ambalaj, hammaddesiz prosesler.
+     - Ad alanları özete girmez; ad değişikliği doğrulamayı bozmaz.
+     - Başlatmada güncel özetin doğrulaması yoksa **M2276**.
+     - Model 1'in `receteOnay` (174) damgası bu kapı için KULLANILMAZ. Plandaki 1. soru bu kararla kapandı.
+2. **Eski istemcide düzenleme sunucuda reddedilir.**
+   - Kapsam: yeni dönem açıkken `urunler.recete` ya da ek proses değişikliği.
+   - İstemci sürümü `x-atolye-surum` başlığından okunur. Sürüm `stk2_a3r_istemci_surumu()`'nden eskiyse **M2283** ile ret.
+   - İleti ürün adını ve gereken sürümü verir, güncel reçete ekranına yönlendirir.
+   - D0'da hiçbir şey yapmaz.
+   - Ekran gizleme ek bir koruma değildir, yalnız görünümdür.
+3. **Model 2 teslimi sabit üretim reçetesini okur.**
+   - Başlatmada `stk2_uretim_recete` ve `_satir` yazılır.
+   - Model 2 Teslim Al tüketim denetimi (M2278 / M2279) yalnız bunu okur. Sonradan değişen canlı reçete başlamış üretimi etkilemez.
+   - Model 1 (Paket R, `rct_*`) işlev ve tetikleyicileri DEĞİŞMEDİ. İki yol üretimin model sürümüne göre ayrı çalışır.
+4. **Alış kalanı (B) mevcut hâliyle kabul edilmedi.** Öneri ayrı belgede (228), reçete işinden ayrı.
+5. **Yuvarlama.** Altı basamak kuralı ana birim hassasiyetine aykırı miktarı sessizce yuvarlamaz. Dönüşüm sırası (M3 A3-R başlığı):
+   1. katsayı: reçete birimiyle, 1 mamul için, en çok 6 ondalık; fazlası RET;
+   2. adet: Tüm Bedenler → toplam; beden satırı → o beden; teslimde işlenen (sağlam + hurda);
+   3. katsayı × adet: tam çarpım;
+   4. × birim katsayısı (urun_birim): tam çarpım;
+   5. (adım, varyant) toplamı;
+   6. toplam ana birim hassasiyetine oturmalı. Oturmazsa HATA; en yakın iki geçerli değer gösterilir, yuvarlanmaz.
+   - R18'in 6 hane kuralı yalnız model 1 tüketimine aittir.
+6. **Geçmiş.** Başlatma geri alınınca reçete kopyası silinmez.
+   - `stk2_uretim_recete.durum = 'geri_alindi'` olur; zaman ve geri alma isteği yazılır.
+   - Satırlar durur.
+   - Koruma tetiği yalnız bu üç alanın bir kez değişmesine izin verir.
+7. Canlı sayım SQL'i (`227-recete-kimlik-sayim-salt-okur.sql`) çalıştırılmadı; isteğe bağlı kalır.
 
-Sorun: ilk kesin kabulden sonra `stk2_kalem_esle` M2113 verir. Kimliksiz/yanlış kimlikli kalemin kalanı doğru varyanta bağlanamaz.
-Kabul geçmişi değişmemeli.
+## 6. (Eski alış kalanı önerisi → 228'e taşındı)
 
-**Önerilen işlem `stk2_kalem_kalan_devri`** (yeni fiş türü, belge tablosu):
-- Ön koşul: kalemin yolda bağları YCZ ile çözülmüş ya da hiç yok.
-- Kabul satırlarına, eşlemeye, `karsilanan`a dokunmaz.
-- Kalan = miktar − karşılanan. Bu kalan için doğru kimlikli **yeni kalem** açılır (`ek.stk2` varyant).
-- Seçenek A:
-  - Eski kalemin `miktar`ı kabul edilen kadara iner; tek işlemde yeni kalem eklenir, iz yeniden damgalanır.
-  - Eski istemcide çift açık görünmez.
-  - Ama `miktar` değişir; fiyat/KDV/sipariş toplamı ve cari etkisi bölünmeli.
-- Seçenek B:
-  - Eski kalem aynen kalır; yalnız model 2'de "kalan devredildi" işareti ile kapalı sayılır.
-  - Mali kayıt değişmez.
-  - Ama eski istemci kalanı hâlâ açık görür (çift açık riski).
-- Önerim: **B + eski istemcide salt okunur uyarı**.
-  - Mali kayıtlar korunur; kural "mali kayıtları koru" ile uyumlu.
-  - A ancak tutar bölme kuralı kullanıcıca belirlenirse.
-- Açık sorular:
-  - yeni kalemin fiyatı (eski birim fiyat mı);
-  - siparişe bağ;
-  - cari bakiyeye etkisi (B'de yok);
-  - geri alma.
-- Bu bölüm yalnız öneridir; onay olmadan kod yazılmaz.
+## 7. Yerel uygulama (12 Aralık, `claude/model2-yerel`, istemci 1.744.903)
+
+### 7.1 Ne yapıldı
+- **R1 doğrulama.**
+  - `stk2_recete_durum(urun)` (salt okur): satırlar, ek prosesler, hatalar (sınıf, ad + kod, tek aday yalnız `oneri_id`, adaylar).
+  - `stk2_recete_dogrula`: yalnız BOŞ kimlik alanına yazar (M2281). Atamalardan sonra hata kalırsa hiçbir şey yazmaz (M2280). Ekran açıldıktan
+    sonra reçete değiştiyse M2282.
+  - Yetki `uretim.recete_dogrula`.
+  - Ekran "Reçete doğrulama" sekmesi: öneri seçili gelmez; düzeltilmesi gerekenler ayrı listelenir.
+- **R2 kimlikle kayıt.**
+  - Tetik `stk2_a3r_recete_koru`; eski istemci M2283.
+  - Yeni istemcide değişen / yeni satırın `prosesId`'si eksik ya da adla çelişkiliyse M2284.
+  - Yazılmış `birimId` adıyla çelişirse ya da etkin değilse M2284.
+  - Hammaddesiz prosesin kimliği yoksa M2284.
+  - İstemci kayıt sınırında `receteKimlikDamgasi`: Tanımlar'da tek eşleşen proses adının kimliği yazılır. Belirsiz ya da hiç olmayan ad →
+    kimlik yazılmaz, kayıt sunucuda durur.
+- **R3 hesap.** `stk2_recete_ihtiyac(uretim)` §5.5 sırasıyla hesaplar. Aynı çekirdek sabit kopyayı ve model 2 teslim denetimini besler.
+- **R4 kapı.**
+  - Başlatma yükü `{istek, uretim_id, hesap_iz, ayirma?}`. Adım ve ihtiyaç istemciden alınmaz.
+  - Hata kodları: M2275 hesap hatası, M2276 doğrulanmamış, M2277 ekranın gördüğü hesap değişti.
+  - Plandaki `recete_ozet` yerine `hesap_iz` kullanıldı. Bu iz, reçeteyle birlikte emir adedi / bedenleri / birim dönüşümü değişince de
+    bayatlar.
+- **R5 sabitleme.**
+  - `stk2_uretim_recete` + `_satir` değiştirilemez; geri almada `geri_alindi` (§5.6).
+  - Model 2 teslimi bunu okur. Beden dağılımı `stk2_uretim_teslim_beden`'e yazılır (M2279).
+- **R6 ekran.**
+  - "Üretime başlat" yalnız sunucu önizlemesini gösterir: sürüm, adımlar, ihtiyaçlar, "3 Çift / adet × 10 adet = 30 Çift" kırılımı.
+  - Kullanıcı yalnız depo ayırmasını girer.
+  - Hata varsa başlat kapalıdır ve "Reçete doğrulamaya git" görünür.
+  - M2277'de girilen ayırma sıfırlanır.
+- Yetki ekranına "Üretim (yeni model) işlemleri › Reçete doğrulama" eklendi.
+
+### 7.2 Plandan sapmalar ve açık noktalar (kullanıcı kararı DEĞİL; itiraz edilebilir)
+- **Birim kimliği eksikse ret yok** (plan R2 "yoksa ret" diyordu).
+  - Neden: reçete editöründe birim seçici yok.
+  - Satır doğrulanmamış kalır. Birim Reçete doğrulama ekranında seçilir; o zamana dek başlatma M2276 ile durur.
+  - Yazılmış ama çelişen birim kimliği reddedilir.
+- **Proses kimliği, editörde seçiciyle değil, kayıt sınırında tek eşleşen adla damgalanır** (benim teknik tercihim).
+  - Tanımlar'da aynı adlı iki proses varsa ve satırda kimlik yoksa kayıt M2284 ile durur.
+  - Çıkış yolu: Tanımlar'da adları ayırmak.
+- Model 1'in plan onayı (174 `pln_recete_ozet`) reçeteye `prosesId` / `birimId` eklenince bayatlayabilir. Düzeltilmedi; açık.
+- Tüketimsiz teslime izin var (adımda reçete satırı yoksa); açık karar. Tamir teslimi tüketim denetiminden muaf.
+- Ara proses (`araProsesEklentileri` ya da ara prosese bağlı satır) doğrulamayı ve başlatmayı DURDURUR; sessizce atlanmaz.
+- Ambalaj satırının renk kimliği bugünkü Paket R kuralıyla (`rct_varyant_coz`) çözülür; ayrıca sınanmadı.
+- Modelhane (390) reçete yolu damgalanmıyor.
+- `uretim.*` anahtarlarından yalnız `recete_dogrula` yetki ekranında; diğerlerinin arayüzü yok.
+- Ürün kartı uçtan uca sınaması yalnız mevcut satırda proses değişikliğini kapsar (K1). Editörden yeni satır ekleme yalnız birim sınamasında.
+- M2284'ün kesin anlamı (M3 başlığında da düzeltildi): proses için eksik ya da çelişkili; birim için yalnız çelişkili ya da etkin değil.
+
+### 7.3 Sınamalar (gerçek PostgreSQL 16, yerel)
+| Sınama | Sonuç |
+|---|---|
+| `recete-sinama` (yeni: doğrulama, hesap, M2275–M2284, sabit kopya, teslim, geri alma `geri_alindi`, D0 eşitliği, denetim, yetki) | 73 ✓ / 0 ✗ |
+| `a3-sinama` (A3-R'ye uyarlandı) | 180 ✓ / 0 ✗ / 0 ⚠ |
+| `ycz-sinama` | 45 ✓ / 0 ✗ |
+| `a3e2-ekran` (yeniden yazıldı: doğrulama akışı, önizleme, tek RPC, sabit kopya, M2204 / M2277 / M2101, ürün kartı K1, eski istemci K2 M2283, yanıt kaybı, yetki) | 35 ✓ / 0 ✗ |
+| `a3e-ekran` | 33 ✓ / 0 ✗ |
+| `birim-recete-damga` (yeni) | 15 ✓ |
+| Kurulum provası (den210 kopyası: kur → geri al → yeniden kur; Paket R tetikleri yerinde) | aynı |
+| `yap.sh` | bütün denetimler TEMİZ |
+
+Koşulmayan (bilerek; son akış kabulünde): `test/kosu.sh`, A1-E / A2-E ekran, A1 / A2 sunucu sınamaları.
