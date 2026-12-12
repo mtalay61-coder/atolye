@@ -57,9 +57,11 @@
 --   stk2_fis'e A3 fişi koruma tetikleyicisi.
 -- MEVCUT (CANLIDA OLAN) İŞLEVDE DEĞİŞEN: YALNIZ b3a_yazma_koru'ya TEK DAR İSTİSNA (uretim + UPDATE + bu işlemin durum izni; bkz. DURUM
 --   YAZIMI İÇİN DAR İZİN). Önkoşul: gövde bilinen sürümde (e415abc3…). Özgün gövde yedeklenir, geri al aynen geri yazar ve parmak izini ölçer.
--- MEVCUT (CANLIDA OLAN) TABLOLARA EKLENEN: YALNIZ İKİ TETİKLEYİCİ
+-- MEVCUT (CANLIDA OLAN) TABLOLARA EKLENEN: YALNIZ ÜÇ TETİKLEYİCİ
 --   uretim / uretim_atamalari: sürüm 2 üretimin malzeme / ilerleme alanlarını eski yol değiştiremez, atama ekleyemez, satırı silemez (M2201).
 --   Sürüm 1 üretimlerde hiçbir şey yapmaz. Satır, sütun, işlev gövdesi değişmez.
+--   urunler (A3-R): yeni dönem açıkken reçete düzenlemesi eski istemciden reddedilir, yeni istemcide değişen satırın prosesi / birimi kimlikle
+--   olmalı (M2283 / M2284). D0'da hiçbir şey yapmaz. Paket R (model 1) işlevleri ve tetikleyicileri DEĞİŞMEZ.
 -- KURALLAR
 --   Dosya tek işlemdir; önkoşul tutmazsa hiçbir şey değişmez. Hata kodları M22xx (A1 M20xx, A2 M21xx).
 
@@ -73,6 +75,11 @@ declare
 begin
   if to_regclass('public.stk_tahsis') is null then
     raise exception 'M3 önkoşulu: A2 (M2-ayirma.sql) kurulu değil — kurulum yapılmadı';
+  end if;
+  -- A3-R'nin dayandığı mevcut yardımcılar (canlıda var; burada yalnız varlıkları denetlenir, gövdeleri değişmez).
+  if to_regprocedure('public.stk_nrm(text)') is null or to_regprocedure('public.stk_yer_tutucu_mu(text)') is null
+     or to_regclass('public.tanimlar') is null or to_regclass('public.urun_birim') is null or to_regclass('public.urun_stok_ayar') is null then
+    raise exception 'M3 önkoşulu: A3-R için stk_nrm / stk_yer_tutucu_mu / tanimlar / urun_birim / urun_stok_ayar bulunamadı — kurulum yapılmadı';
   end if;
   foreach ad in array array['stk2_uretim','stk2_uretim_adim','stk2_atama','stk2_usta_hareket','stk2_usta_bakiye','stk2_usta_kaynak_bag',
                             'stk2_uretim_islem'] loop
@@ -103,7 +110,7 @@ alter table public.stk2_istek drop constraint stk2_istek_islem_check;
 alter table public.stk2_istek add constraint stk2_istek_islem_check
   check (islem in ('fis', 'geri_al', 'tahsis', 'tahsis_transfer', 'yolda', 'esleme', 'kabul', 'kabul_tartim', 'kabul_sayim', 'kabul_onay',
                    'uretim_baslat', 'is_ver', 'teslim_al', 'iade_al', 'aktar', 'malzeme_kapat', 'is_iptal', 'uretim_geri_al', 'eksikle_kapat',
-                   'yolda_bayat_coz'));
+                   'yolda_bayat_coz', 'recete_dogrula'));
 -- Çok fişli işlem: A1'in istek başına (ve geri alma isteği başına) TEK fiş kısıtı, istek + TÜR başına tek fişe genişler. A1 / A2 yazıcıları
 -- işlem başına yine tek fiş yazar (davranış aynı); yalnız A3 işlemleri bir istekte farklı türden birden çok bağlı fiş yazar / geri alır.
 alter table public.stk2_fis drop constraint stk2_fis_istek_key;
@@ -947,16 +954,1003 @@ begin
   return a;
 end $$;
 
+-- ───────────────────────────── A3-R: REÇETEDEN ÜRETİM İHTİYACI ─────────────────────────────
+-- Dayanak: 227-RECETEDEN-IHTIYAC-KAPSAMI.md (2. sürüm) ve kullanıcı kararları (12 Aralık):
+--   (1) Reçete doğrulaması ZORUNLU: model 2'de kullanılan reçete sürümünün kimlikleri, birimleri ve katsayıları doğrulanmış olmalı. Her
+--       üretimde yeniden onay istenmez; aynı doğrulanmış sürüm kullanılır. İlgili alan değişirse yeni sürüm yeniden doğrulanır.
+--   (2) Eski istemcide reçete düzenlemesi SUNUCUDA reddedilir (ekranı gizlemek koruma sayılmaz); ret iletisi güncel reçete ekranına yönlendirir.
+--   (3) Model 2 teslimi SABİTLENMİŞ üretim reçetesini okur; sonradan değişen canlı reçete başlamış üretimi etkilemez. Model 1 (Paket R)
+--       davranışı DEĞİŞMEZ: iki yol üretimin model sürümüne göre ayrı çalışır (Paket R yalnız eski fiş yolunda, bu bölüm yalnız stk2 yolunda).
+--   Yuvarlama: sessiz yuvarlama yok, dönüşüm sırası tanımlı. Geçmiş: başlatma geri alınınca reçete kopyası silinmez, işaretlenir.
+-- KİMLİK: mevcut alanlar kullanılır — hammaddeUrunId, renkId / olcuId (hammadde rengi / ölçüsü), mamulRenkId / mamulOlcuId; yeni iki alan:
+--   prosesId (Tanımlar'daki proses kaydı) ve birimId (birim tablosu). Hammaddesiz prosesler (ek.receteEkProsesler, adla) için
+--   ek.receteEkProsesKimlik = { ad: prosesId }. Adlar yalnız gösterimdir; karar kimlikle verilir. Eksik eski bağ yalnız kullanıcının
+--   doğrulamasıyla (stk2_recete_dogrula) yazılır; tek aday yalnız ÖNERİ olarak gösterilir, kendiliğinden yazılmaz; belirsizlikte kayıt durur.
+-- DÖNÜŞÜM SIRASI (sessiz yuvarlama yok):
+--   (1) katsayı = reçete satırının miktarı, REÇETE BİRİMİ cinsinden, 1 mamul için; en çok 6 ondalık (fazlası doğrulamada RET, yuvarlanmaz).
+--   (2) adet = emrin toplam adedi ("Tüm Bedenler") ya da satırın bedeninin adedi; teslimde bu teslimin İŞLENEN (sağlam + hurda) adedi.
+--   (3) reçete birimi miktarı = katsayı × adet (tam çarpım, ara yuvarlama yok).
+--   (4) ana miktar = (3) × birim katsayısı (ürüne özgü dönüşüm urun_birim; ana birimse 1; tam çarpım).
+--   (5) aynı (adım, varyant) satırları toplanır.
+--   (6) toplam, hammaddenin ana birim hassasiyetine (urun_stok_ayar.ondalik / adim) oturmalı; oturmuyorsa HATA (en yakın iki geçerli değer
+--       gösterilir; stk2_cevir ile aynı kural, M2054). Paket R'nin 6 hane kuralı (R18) model 1 tüketimine aittir; burada uygulanmaz:
+--       hassasiyet en çok 6 ondalık olduğundan 6'dan fazla ondalıklı sonuç (6)'da zaten reddedilir — yuvarlanmaz.
+-- KAPSAM DIŞI (açık; başlatmayı DURDURUR, sessizce atlanmaz): ara prosesler (ek.araProsesEklentileri ya da ara proses kaydına bağlı satır).
+-- Kodlar: M2275 eşleme / hesap hatası (başlatma durur) · M2276 reçetenin bu sürümü doğrulanmamış · M2277 ekranın gördüğü hesap değişti ·
+--   M2278 teslimde tüketim sabit reçeteyle uyuşmuyor · M2279 teslim beden dağılımı · M2280 doğrulamada kalan hata · M2281 doğrulama ataması
+--   (var olan kimliğin üstüne yazılmaz / geçersiz) · M2282 reçete doğrulama ekranından sonra değişti · M2283 eski istemciyle reçete
+--   düzenleme · M2284 yeni istemcide değişen / yeni satırın proses kimliği eksik ya da adıyla çelişkili, yazılmış birim kimliği adıyla
+--   çelişkili ya da etkin değil (eksik birim kimliği ret DEĞİL: satır doğrulanmamış kalır, M2276), hammaddesiz prosesin kimliği yok.
+
+-- Doğrulanmış reçete sürümü. ozet = reçetenin model 2'yi ilgilendiren alanlarının (kimlikler, kapsam, birim + dönüşüm katsayısı, katsayı,
+-- "bu renkte kullanılmaz", değişken ambalaj, hammaddesiz prosesler) özeti. Ad alanları özete GİRMEZ (ad değişikliği doğrulamayı bozmaz);
+-- birim dönüşüm katsayısı GİRER (katsayı değişirse sürüm yeniden doğrulanır). Aynı özet bir kez doğrulanır. Satır değişmez, silinmez.
+create table public.stk2_recete_dogrulama (
+  id text primary key default ('rdg-' || replace(gen_random_uuid()::text, '-', '')),
+  donem_id text not null references public.stk2_donem (id),
+  urun_id text not null references public.urunler (id),
+  ozet text not null check (ozet ~ '^[0-9a-f]{32}$'),
+  icerik jsonb not null,
+  istek text not null unique references public.stk2_istek (istek),
+  dogrulayan uuid default auth.uid(),
+  olusturma timestamptz not null default now(),
+  unique (urun_id, ozet)
+);
+create trigger stk2_a2_defter_koru before insert or update or delete on public.stk2_recete_dogrulama
+  for each row execute function public.stk2_a2_defter_koru('');
+
+-- Başlatılan üretimin SABİT reçetesi (R5). Başlatma anındaki doğrulanmış sürüm + hesap; teslim yalnız bunu okur. Başlatma geri alınınca
+-- SİLİNMEZ: durum 'geri_alindi' + zaman + geri alma isteği (izlenebilir). Üretim başına en çok bir kopya (sürüm 2 üretim yeniden
+-- başlatılamaz — M2204).
+create table public.stk2_uretim_recete (
+  uretim_id text primary key references public.stk2_uretim (uretim_id),
+  donem_id text not null references public.stk2_donem (id),
+  urun_id text not null,
+  dogrulama_id text not null references public.stk2_recete_dogrulama (id),
+  ozet text not null,
+  icerik jsonb not null,
+  hesap jsonb not null,
+  hesap_iz text not null,
+  bedenler jsonb not null,
+  hesap_surumu int not null default 1,
+  baslat_islem_id text not null unique references public.stk2_uretim_islem (id),
+  durum text not null default 'gecerli' check (durum in ('gecerli', 'geri_alindi')),
+  geri_alma_zamani timestamptz,
+  geri_istek text references public.stk2_istek (istek),
+  olusturma timestamptz not null default now(),
+  check ((durum = 'geri_alindi') = (geri_alma_zamani is not null and geri_istek is not null))
+);
+create trigger stk2_a2_defter_koru before insert or update or delete on public.stk2_uretim_recete
+  for each row execute function public.stk2_a2_defter_koru('durum,geri_alma_zamani,geri_istek');
+
+-- Sabit kopyanın satırları: hangi reçete satırı hangi adımın hangi ihtiyacına, hangi katsayı / birim / kapsamla. Teslim tüketimi bunlardan
+-- hesaplanır. kapsam 'tum' = Tüm Bedenler; 'beden' = yalnız mamul_olcu_id bedeni.
+create table public.stk2_uretim_recete_satir (
+  id bigint generated always as identity primary key,
+  uretim_id text not null references public.stk2_uretim_recete (uretim_id),
+  donem_id text not null references public.stk2_donem (id),
+  adim_id text not null references public.stk2_uretim_adim (id),
+  ihtiyac_id text not null references public.stk2_ihtiyac (id),
+  recete_satir_id text not null,
+  proses_id text not null,
+  varyant_id text not null,
+  hammadde_urun_id text not null,
+  kapsam text not null check (kapsam in ('tum', 'beden')),
+  mamul_olcu_id text,
+  katsayi numeric not null check (katsayi > 0),
+  birim_id text not null,
+  birim_katsayi numeric not null check (birim_katsayi > 0),
+  adet numeric not null check (adet > 0),
+  ana_miktar numeric not null check (ana_miktar > 0),
+  check ((kapsam = 'beden') = (mamul_olcu_id is not null))
+);
+create index stk2_uretim_recete_satir_adim on public.stk2_uretim_recete_satir (adim_id);
+create trigger stk2_a2_defter_koru before insert or update or delete on public.stk2_uretim_recete_satir
+  for each row execute function public.stk2_a2_defter_koru('');
+
+-- Teslimin beden dağılımı (işlenen = sağlam + hurda). Bedene özel reçete satırı olan adımda zorunlu; geçerliliği bağlı işlemin
+-- geçerliliğidir (işlem geri alınınca sayılmaz, satır değişmez). olcu_id null = bedensiz emir.
+create table public.stk2_uretim_teslim_beden (
+  id bigint generated always as identity primary key,
+  islem_id text not null references public.stk2_uretim_islem (id),
+  donem_id text not null references public.stk2_donem (id),
+  uretim_id text not null,
+  adim_id text not null references public.stk2_uretim_adim (id),
+  olcu_id text,
+  adet numeric not null check (adet > 0)
+);
+create index stk2_uretim_teslim_beden_adim on public.stk2_uretim_teslim_beden (adim_id);
+create trigger stk2_a2_defter_koru before insert or update or delete on public.stk2_uretim_teslim_beden
+  for each row execute function public.stk2_a2_defter_koru('');
+
+-- Reçete satırında prosesId / birimId yazan istemcinin en düşük sürümü (eski istemci reddi, karar 2).
+create function public.stk2_a3r_istemci_surumu() returns text
+language sql immutable set search_path = public, pg_temp as $$ select '1.744.903'::text $$;
+
+-- Sayı (jsonb sayı ya da sayı metni; başka her şey null). Paket R'ye bağımlı olmamak için ayrı.
+create function public.stk2_a3r_sayi(v jsonb) returns numeric
+language plpgsql immutable set search_path = public, pg_temp as $$
+begin
+  if jsonb_typeof(v) = 'number' then return (v #>> '{}')::numeric; end if;
+  if jsonb_typeof(v) = 'string' and btrim(v #>> '{}') ~ '^-?[0-9]+([.][0-9]+)?\Z' then return btrim(v #>> '{}')::numeric; end if;
+  return null;
+end $$;
+
+-- Ürünün varyantlarında adı tek kayda çıkan renk / ölçü (YALNIZ ÖNERİ; hiçbir yere kendiliğinden yazılmaz). Döner: (sayı, tek adayın kimliği).
+create function public.stk2_a3r_aday(p_tur text, p_urun text, p_ad text, out sayi int, out aday text)
+language plpgsql stable security definer set search_path = public, pg_temp as $$
+begin
+  if public.stk_yer_tutucu_mu(p_ad) then sayi := 0; return; end if;
+  if p_tur = 'renk' then
+    select count(distinct v.renk_id), min(v.renk_id) into sayi, aday from public.stk_varyant v join public.stk_renk r on r.id = v.renk_id
+      where v.urun_id = p_urun and public.stk_nrm(r.ad) = public.stk_nrm(p_ad);
+  else
+    select count(distinct v.olcu_id), min(v.olcu_id) into sayi, aday from public.stk_varyant v join public.stk_olcu o on o.id = v.olcu_id
+      where v.urun_id = p_urun and public.stk_nrm(o.ad) = public.stk_nrm(p_ad);
+  end if;
+  if sayi <> 1 then aday := null; end if;
+end $$;
+
+-- Hammaddenin reçete biriminden ana birime katsayısı (ana birimse 1; ürüne özgü dönüşüm, "uretim" kullanımı). Yoksa null + neden.
+create function public.stk2_a3r_birim_katsayi(p_urun text, p_birim text, out katsayi numeric, out neden text)
+language plpgsql stable security definer set search_path = public, pg_temp as $$
+declare
+  a public.urun_stok_ayar;
+  ub public.urun_birim;
+begin
+  select * into a from public.urun_stok_ayar where urun_id = p_urun;
+  if not found then neden := 'hammaddenin yeni stok ana birimi tanımlı değil'; return; end if;
+  if not exists (select 1 from public.birim where id = p_birim and aktif) then neden := 'birim pasif ya da yok'; return; end if;
+  if p_birim = a.ana_birim_id then katsayi := 1; return; end if;
+  select * into ub from public.urun_birim where urun_id = p_urun and birim_id = p_birim and aktif;
+  if not found then neden := 'bu hammadde için birimin ana birime dönüşümü tanımlı değil (zincirleme hesaplanmaz)'; return; end if;
+  if not ('uretim' = any (ub.kullanim)) then neden := 'birim bu hammaddede üretim işleminde izinli değil'; return; end if;
+  katsayi := ub.katsayi;
+end $$;
+
+-- Miktar hammaddenin ana birim hassasiyetine oturuyor mu; oturmuyorsa ileti (en yakın iki geçerli değer). Sessiz yuvarlama yok.
+create function public.stk2_a3r_hassasiyet(p_urun text, p_ana numeric) returns text
+language plpgsql stable security definer set search_path = public, pg_temp as $$
+declare
+  a public.urun_stok_ayar;
+  v_adim numeric;
+begin
+  select * into a from public.urun_stok_ayar where urun_id = p_urun;
+  if not found then return 'hammaddenin yeni stok ana birimi tanımlı değil'; end if;
+  v_adim := coalesce(a.adim, power(10::numeric, -a.ondalik));
+  if p_ana = round(p_ana, a.ondalik) and mod(p_ana, v_adim) = 0 then return null; end if;
+  return format('ana miktar %s ürünün hassasiyetine (%s ondalık%s) oturmuyor; en yakın geçerli değerler %s / %s — sessiz yuvarlama yapılmaz',
+    trim_scale(p_ana), a.ondalik, case when a.adim is not null then ', adım ' || trim_scale(a.adim) else '' end,
+    case when floor(p_ana / v_adim) * v_adim > 0 then trim_scale(floor(p_ana / v_adim) * v_adim)::text else '—' end,
+    trim_scale(ceil(p_ana / v_adim) * v_adim));
+end $$;
+
+-- REÇETENİN MODEL 2 İÇERİĞİ (R1 / R2 / R3'ün ortak çekirdeği; salt okur). Ürünün reçetesini kimliklerle denetler, her eksik / çelişkili bağı
+-- satır satır HATA olarak listeler (öneri yalnız tek aday varsa), hatasızsa özet üretir. Ad yalnız ileti / gösterim içindir.
+-- Döner: { urun_id, recete_iz (ham reçetenin izi — doğrulama ekranı bayatlık denetimi), ozet (hatasızsa), icerik, hatalar[], satirlar[],
+--          ek_prosesler[] }. Hata: { satir_id, sira, alan, sinif, ileti, oneri_id, adaylar[{id, ad}] }.
+create function public.stk2_a3r_icerik(p_urun text) returns jsonb
+language plpgsql stable security definer set search_path = public, pg_temp as $$
+declare
+  u record;
+  v_pros jsonb;
+  v_ara jsonb;
+  x jsonb;
+  v_i int := 0;
+  h jsonb;
+  v_hatalar jsonb := '[]'::jsonb;
+  v_satirlar jsonb := '[]'::jsonb;
+  v_icerik jsonb := '[]'::jsonb;
+  v_ekler jsonb := '[]'::jsonb;
+  v_ek_ids jsonb := '[]'::jsonb;
+  v_idler text[] := '{}';
+  sid text;
+  v_kul boolean;
+  pad text; pid text;
+  hid text; h_kat text; h_tip text; h_birim text; h_ad text;
+  v_amb boolean;
+  rid text; oid_ text; vid text;
+  mrid text; mb text; moid text; v_kapsam text;
+  bid text; bad text; bk record; v_bk numeric;
+  k numeric;
+  c record;
+  v_ad text;
+  v_map jsonb;
+  v_iz text;
+  v_ozet text;
+  sat jsonb;
+begin
+  select id, ad, recete, coalesce(case when jsonb_typeof(ek) = 'object' then ek end, '{}'::jsonb) as ek into u from public.urunler where id = p_urun;
+  if not found then
+    return jsonb_build_object('urun_id', p_urun, 'hatalar', jsonb_build_array(jsonb_build_object('alan', 'urun', 'sinif', 'urun',
+      'ileti', format('ürün kayıtlı değil (%s)', coalesce(p_urun, 'boş')))), 'satirlar', '[]'::jsonb, 'ek_prosesler', '[]'::jsonb);
+  end if;
+  select coalesce(case when jsonb_typeof(veri -> 'prosesler') = 'array' then veri -> 'prosesler' end, '[]'::jsonb),
+         coalesce(case when jsonb_typeof(veri -> 'araProsesler') = 'array' then veri -> 'araProsesler' end, '[]'::jsonb)
+    into v_pros, v_ara from public.tanimlar where id = 'tekil';
+  v_pros := coalesce(v_pros, '[]'::jsonb); v_ara := coalesce(v_ara, '[]'::jsonb);
+  v_iz := md5(coalesce(u.recete, 'null'::jsonb)::text || '|' || coalesce(u.ek -> 'receteEkProsesler', 'null'::jsonb)::text || '|'
+    || coalesce(u.ek -> 'receteEkProsesKimlik', 'null'::jsonb)::text || '|' || coalesce(u.ek -> 'araProsesEklentileri', 'null'::jsonb)::text);
+
+  for x in select value from jsonb_array_elements(case when jsonb_typeof(u.recete) = 'array' then u.recete else '[]'::jsonb end) loop
+    v_i := v_i + 1;
+    h := '[]'::jsonb;
+    sid := nullif(btrim(coalesce(x ->> 'id', '')), '');
+    hid := nullif(btrim(coalesce(x ->> 'hammaddeUrunId', '')), '');
+    h_ad := coalesce(nullif(btrim(coalesce(x ->> 'hammaddeAd', '')), ''), hid, '?');
+    if sid is null then
+      h := h || jsonb_build_object('alan', 'id', 'sinif', 'satir', 'ileti', format('%s. satır («%s»): satır kimliği yok — reçeteyi güncel sürümde bir kez kaydedin', v_i, h_ad));
+    elsif sid = any (v_idler) then
+      h := h || jsonb_build_object('alan', 'id', 'sinif', 'satir', 'ileti', format('%s. satır («%s»): satır kimliği (%s) iki kez geçiyor', v_i, h_ad, sid));
+    end if;
+    v_idler := v_idler || coalesce(sid, '');
+    v_kul := coalesce(x ->> 'kullanilmaz', '') = 'true';
+    -- PROSES (bütün satırlarda; "bu renkte kullanılmaz" satırı da adımı belirler — model 1 ile aynı adım kümesi).
+    pad := nullif(btrim(coalesce(x ->> 'proses', '')), '');
+    pid := nullif(btrim(coalesce(x ->> 'prosesId', '')), '');
+    if pid is null then
+      if pad is null then
+        h := h || jsonb_build_object('alan', 'prosesId', 'sinif', 'proses', 'ileti', format('%s. satır («%s»): prosesi yok', v_i, h_ad));
+      elsif exists (select 1 from jsonb_array_elements(v_ara) a where public.stk_nrm(a ->> 'ad') = public.stk_nrm(pad)) then
+        h := h || jsonb_build_object('alan', 'prosesId', 'sinif', 'ara_proses', 'ileti',
+          format('%s. satır («%s»): «%s» ara proses — ara prosesler yeni modelde henüz yok (başlatma durur)', v_i, h_ad, pad));
+      else
+        select count(*), min(p ->> 'id') into c from jsonb_array_elements(v_pros) p where public.stk_nrm(p ->> 'ad') = public.stk_nrm(pad);
+        h := h || jsonb_build_object('alan', 'prosesId', 'sinif', 'proses', 'ileti',
+          format('%s. satır («%s»): «%s» prosesinin kimliği yok — Tanımlar''daki prosesi seçin%s', v_i, h_ad, pad,
+            case when c.count = 1 then ' (öneri: adı aynı tek kayıt)' when c.count > 1 then format(' (adı aynı %s kayıt — belirsiz)', c.count) else ' (adı aynı kayıt yok)' end),
+          'oneri_id', case when c.count = 1 then c.min end);
+      end if;
+    elsif not exists (select 1 from jsonb_array_elements(v_pros) p where p ->> 'id' = pid) then
+      h := h || jsonb_build_object('alan', 'prosesId', 'sinif', case when exists (select 1 from jsonb_array_elements(v_ara) a where a ->> 'id' = pid) then 'ara_proses' else 'proses' end,
+        'ileti', format('%s. satır («%s»): proses kimliği (%s) Tanımlar''daki proseslerde yok%s', v_i, h_ad, pid,
+          case when exists (select 1 from jsonb_array_elements(v_ara) a where a ->> 'id' = pid) then ' — ara proses; yeni modelde henüz yok' else '' end));
+    end if;
+    -- MAMUL RENGİ (kimlikle; yer tutucu = renksiz mamul).
+    mrid := null;
+    if not public.stk_yer_tutucu_mu(x ->> 'mamulRenk') then
+      mrid := nullif(btrim(coalesce(x ->> 'mamulRenkId', '')), '');
+      if mrid is null then
+        select * into c from public.stk2_a3r_aday('renk', p_urun, x ->> 'mamulRenk');
+        h := h || jsonb_build_object('alan', 'mamulRenkId', 'sinif', 'mamul_renk', 'ileti',
+          format('%s. satır («%s»): mamul rengi «%s» kimliksiz — mamulün renk kaydını seçin%s', v_i, h_ad, btrim(x ->> 'mamulRenk'),
+            case when c.sayi = 1 then ' (öneri: tek kayıt)' when c.sayi > 1 then ' (belirsiz)' else '' end), 'oneri_id', c.aday);
+      elsif not exists (select 1 from public.stk_varyant v where v.urun_id = p_urun and v.renk_id = mrid) then
+        h := h || jsonb_build_object('alan', 'mamulRenkId', 'sinif', 'mamul_renk', 'ileti',
+          format('%s. satır («%s»): mamul rengi kimliği (%s) mamulün renklerinde yok', v_i, h_ad, mrid));
+      end if;
+    end if;
+    -- MAMUL BEDENİ: "Tüm Bedenler" kapsam; boş / yer tutucu belirsizdir (Tüm Bedenler mi, bir beden mi — kullanıcı seçer).
+    mb := btrim(coalesce(x ->> 'mamulBeden', ''));
+    moid := null; v_kapsam := null;
+    if mb = 'Tüm Bedenler' then
+      v_kapsam := 'tum';
+    elsif public.stk_yer_tutucu_mu(mb) then
+      h := h || jsonb_build_object('alan', 'mamulBeden', 'sinif', 'mamul_beden', 'ileti',
+        format('%s. satır («%s»): mamul bedeni boş — «Tüm Bedenler» ya da bir beden seçilmeli (tahmin edilmez)', v_i, h_ad));
+    else
+      v_kapsam := 'beden';
+      moid := nullif(btrim(coalesce(x ->> 'mamulOlcuId', '')), '');
+      if moid is null then
+        select * into c from public.stk2_a3r_aday('olcu', p_urun, mb);
+        h := h || jsonb_build_object('alan', 'mamulOlcuId', 'sinif', 'mamul_beden', 'ileti',
+          format('%s. satır («%s»): mamul bedeni «%s» kimliksiz — mamulün beden kaydını seçin%s', v_i, h_ad, mb,
+            case when c.sayi = 1 then ' (öneri: tek kayıt)' when c.sayi > 1 then ' (belirsiz)' else '' end), 'oneri_id', c.aday);
+      elsif not exists (select 1 from public.stk_varyant v where v.urun_id = p_urun and v.olcu_id = moid) then
+        h := h || jsonb_build_object('alan', 'mamulOlcuId', 'sinif', 'mamul_beden', 'ileti',
+          format('%s. satır («%s»): mamul bedeni kimliği (%s) mamulün bedenlerinde yok', v_i, h_ad, moid));
+      end if;
+    end if;
+    rid := null; oid_ := null; vid := null; bid := null; k := null; v_bk := null; v_amb := false;
+    if not v_kul then
+      -- HAMMADDE
+      select kategori, coalesce(malzeme_tipi, ''), birim into h_kat, h_tip, h_birim from public.urunler where id = hid;
+      if hid is null or not found then
+        h := h || jsonb_build_object('alan', 'hammaddeUrunId', 'sinif', 'hammadde', 'ileti', format('%s. satır («%s»): hammadde kaydı yok', v_i, h_ad));
+      else
+        v_amb := case when x ? 'ambalajDegisken' then coalesce(x ->> 'ambalajDegisken', '') = 'true'
+                      else coalesce(h_kat, '') <> 'Mamul' and h_tip = 'Ambalaj' end;
+        -- HAMMADDE RENGİ (değişken ambalajda renk emirdeki kutu tercihinden gelir).
+        if not v_amb and not public.stk_yer_tutucu_mu(x ->> 'renk') then
+          rid := nullif(btrim(coalesce(x ->> 'renkId', '')), '');
+          if rid is null then
+            select * into c from public.stk2_a3r_aday('renk', hid, x ->> 'renk');
+            h := h || jsonb_build_object('alan', 'renkId', 'sinif', 'renk', 'ileti',
+              format('%s. satır («%s»): renk «%s» kimliksiz — hammaddenin renk kaydını seçin%s', v_i, h_ad, btrim(x ->> 'renk'),
+                case when c.sayi = 1 then ' (öneri: tek kayıt)' when c.sayi > 1 then ' (belirsiz)' else '' end), 'oneri_id', c.aday);
+          elsif not exists (select 1 from public.stk_varyant v where v.urun_id = hid and v.renk_id = rid) then
+            h := h || jsonb_build_object('alan', 'renkId', 'sinif', 'renk', 'ileti', format('%s. satır («%s»): renk kimliği (%s) hammaddenin renklerinde yok', v_i, h_ad, rid));
+            rid := null;
+          end if;
+        end if;
+        -- HAMMADDE ÖLÇÜSÜ
+        if not public.stk_yer_tutucu_mu(x ->> 'beden') then
+          oid_ := nullif(btrim(coalesce(x ->> 'olcuId', '')), '');
+          if oid_ is null then
+            select * into c from public.stk2_a3r_aday('olcu', hid, x ->> 'beden');
+            h := h || jsonb_build_object('alan', 'olcuId', 'sinif', 'olcu', 'ileti',
+              format('%s. satır («%s»): ölçü «%s» kimliksiz — hammaddenin ölçü kaydını seçin%s', v_i, h_ad, btrim(x ->> 'beden'),
+                case when c.sayi = 1 then ' (öneri: tek kayıt)' when c.sayi > 1 then ' (belirsiz)' else '' end), 'oneri_id', c.aday);
+          elsif not exists (select 1 from public.stk_varyant v where v.urun_id = hid and v.olcu_id = oid_) then
+            h := h || jsonb_build_object('alan', 'olcuId', 'sinif', 'olcu', 'ileti', format('%s. satır («%s»): ölçü kimliği (%s) hammaddenin ölçülerinde yok', v_i, h_ad, oid_));
+            oid_ := null;
+          end if;
+        end if;
+        -- VARYANT (değişken ambalaj hariç): kimliklerle tek etkin kayıt.
+        if not v_amb and not (h @> '[{"alan": "renkId"}]' or h @> '[{"alan": "olcuId"}]') then
+          select v.id into vid from public.stk_varyant v where v.urun_id = hid and v.renk_id is not distinct from rid and v.olcu_id is not distinct from oid_ and v.aktif;
+          if vid is null then
+            h := h || jsonb_build_object('alan', 'varyant', 'sinif', 'varyant', 'ileti',
+              format('%s. satır («%s»): hammaddenin bu renk / ölçüde etkin stok kartı satırı yok (%s / %s)', v_i, h_ad,
+                coalesce(nullif(btrim(coalesce(x ->> 'renk', '')), ''), 'renksiz'), coalesce(nullif(btrim(coalesce(x ->> 'beden', '')), ''), 'ölçüsüz')));
+          end if;
+        end if;
+        -- BİRİM (kimlik + ürüne özgü dönüşüm).
+        bad := nullif(btrim(coalesce(x ->> 'birim', '')), '');
+        bid := nullif(btrim(coalesce(x ->> 'birimId', '')), '');
+        if bid is null then
+          select count(*), min(b.id) into c from public.birim b where b.aktif
+            and (public.stk_nrm(b.ad) = public.stk_nrm(coalesce(bad, h_birim)) or public.stk_nrm(b.kisa) = public.stk_nrm(coalesce(bad, h_birim)));
+          h := h || jsonb_build_object('alan', 'birimId', 'sinif', 'birim', 'ileti',
+            format('%s. satır («%s»): birim «%s» kimliksiz — birim kaydını seçin%s', v_i, h_ad, coalesce(bad, h_birim, 'boş'),
+              case when c.count = 1 then ' (öneri: adı aynı tek kayıt)' when c.count > 1 then ' (belirsiz)' else '' end),
+            'oneri_id', case when c.count = 1 then c.min end);
+        else
+          select * into bk from public.stk2_a3r_birim_katsayi(hid, bid);
+          v_bk := bk.katsayi;   -- skaler kopya: "kullanılmaz" satırında kayıt (bk) hiç atanmaz
+          if bk.katsayi is null then
+            h := h || jsonb_build_object('alan', 'birimId', 'sinif', 'birim', 'ileti',
+              format('%s. satır («%s»): birim %s — %s', v_i, h_ad, public.stk2_ad('birim', bid), bk.neden));
+          end if;
+        end if;
+        -- KATSAYI: > 0, en çok 6 ondalık (yuvarlanmaz).
+        k := public.stk2_a3r_sayi(x -> 'miktar');
+        if k is null or k <= 0 then
+          h := h || jsonb_build_object('alan', 'miktar', 'sinif', 'katsayi', 'ileti', format('%s. satır («%s»): miktar (katsayı) sıfırdan büyük sayı olmalı', v_i, h_ad));
+          k := null;
+        elsif k <> round(k, 6) then
+          h := h || jsonb_build_object('alan', 'miktar', 'sinif', 'katsayi', 'ileti',
+            format('%s. satır («%s»): katsayı %s en çok 6 ondalık olabilir — yuvarlanmaz, reçetede düzeltin', v_i, h_ad, trim_scale(k)));
+          k := null;
+        end if;
+      end if;
+    end if;
+    v_hatalar := v_hatalar || (select coalesce(jsonb_agg(e || jsonb_build_object('satir_id', sid, 'sira', v_i)), '[]'::jsonb) from jsonb_array_elements(h) e);
+    v_satirlar := v_satirlar || jsonb_build_object('satir_id', sid, 'sira', v_i, 'hammadde_ad', h_ad, 'hammadde_urun_id', hid,
+      'proses', pad, 'proses_id', pid, 'birim', bad, 'birim_id', bid, 'renk', x ->> 'renk', 'renk_id', x ->> 'renkId', 'beden', x ->> 'beden',
+      'olcu_id', x ->> 'olcuId', 'mamul_renk', x ->> 'mamulRenk', 'mamul_renk_id', x ->> 'mamulRenkId', 'mamul_beden', x ->> 'mamulBeden',
+      'mamul_olcu_id', x ->> 'mamulOlcuId', 'miktar', x -> 'miktar', 'kullanilmaz', v_kul, 'ambalaj', v_amb, 'hatalar', h);
+    v_icerik := v_icerik || jsonb_build_object('id', sid, 'proses_id', pid, 'kullanilmaz', v_kul, 'mamul_renk_id', mrid, 'kapsam', v_kapsam,
+      'mamul_olcu_id', moid, 'hammadde_urun_id', case when not v_kul then hid end, 'renk_id', rid, 'olcu_id', oid_, 'varyant_id', vid,
+      'ambalaj', v_amb, 'ambalaj_secenekleri', case when v_amb and jsonb_typeof(x -> 'ambalajSecenekleri') = 'array'
+        and jsonb_array_length(x -> 'ambalajSecenekleri') > 0 then (select jsonb_agg(public.stk_nrm(e) order by public.stk_nrm(e))
+        from jsonb_array_elements_text(x -> 'ambalajSecenekleri') e) end,
+      'birim_id', case when not v_kul then bid end, 'birim_katsayi', trim_scale(v_bk), 'katsayi', trim_scale(k));
+  end loop;
+
+  -- HAMMADDESİZ PROSESLER (ek.receteEkProsesler adla; kimlik ek.receteEkProsesKimlik).
+  v_map := case when jsonb_typeof(u.ek -> 'receteEkProsesKimlik') = 'object' then u.ek -> 'receteEkProsesKimlik' else '{}'::jsonb end;
+  for v_ad in select distinct btrim(e) from jsonb_array_elements_text(case when jsonb_typeof(u.ek -> 'receteEkProsesler') = 'array'
+              then u.ek -> 'receteEkProsesler' else '[]'::jsonb end) e where btrim(e) <> '' order by 1 loop
+    pid := nullif(btrim(coalesce(v_map ->> v_ad, '')), '');
+    h := '[]'::jsonb;
+    if pid is null then
+      if exists (select 1 from jsonb_array_elements(v_ara) a where public.stk_nrm(a ->> 'ad') = public.stk_nrm(v_ad)) then
+        h := h || jsonb_build_object('alan', 'ekProses', 'sinif', 'ara_proses', 'ileti', format('hammaddesiz proses «%s» ara proses — yeni modelde henüz yok', v_ad));
+      else
+        select count(*), min(p ->> 'id') into c from jsonb_array_elements(v_pros) p where public.stk_nrm(p ->> 'ad') = public.stk_nrm(v_ad);
+        h := h || jsonb_build_object('alan', 'ekProses', 'sinif', 'proses', 'ileti', format('hammaddesiz proses «%s» kimliksiz — Tanımlar''daki prosesi seçin%s', v_ad,
+          case when c.count = 1 then ' (öneri: adı aynı tek kayıt)' when c.count > 1 then ' (belirsiz)' else ' (adı aynı kayıt yok)' end),
+          'oneri_id', case when c.count = 1 then c.min end);
+      end if;
+    elsif not exists (select 1 from jsonb_array_elements(v_pros) p where p ->> 'id' = pid) then
+      h := h || jsonb_build_object('alan', 'ekProses', 'sinif', 'proses', 'ileti', format('hammaddesiz proses «%s»: kimlik (%s) Tanımlar''da yok', v_ad, pid));
+    else
+      v_ek_ids := v_ek_ids || to_jsonb(pid);
+    end if;
+    v_ekler := v_ekler || jsonb_build_object('ad', v_ad, 'proses_id', pid, 'hatalar', h);
+    v_hatalar := v_hatalar || (select coalesce(jsonb_agg(e || jsonb_build_object('ek_ad', v_ad)), '[]'::jsonb) from jsonb_array_elements(h) e);
+  end loop;
+  -- ARA PROSESLER: yeni modelde henüz yok → başlatma durur (sessizce atlanmaz).
+  if jsonb_typeof(u.ek -> 'araProsesEklentileri') = 'object' and exists (select 1 from jsonb_each(u.ek -> 'araProsesEklentileri') e
+     where (jsonb_typeof(e.value) = 'array' and jsonb_array_length(e.value) > 0) or (jsonb_typeof(e.value) = 'string' and btrim(e.value #>> '{}') <> '')) then
+    v_hatalar := v_hatalar || jsonb_build_object('alan', 'araProses', 'sinif', 'ara_proses',
+      'ileti', 'üründe ara proses tanımlı — ara prosesler yeni modelde henüz yok; bu ürün yeni modelde başlatılamaz');
+  end if;
+  if v_i = 0 and jsonb_array_length(v_ekler) = 0 then
+    v_hatalar := v_hatalar || jsonb_build_object('alan', 'recete', 'sinif', 'recete', 'ileti', 'ürünün reçetesi yok');
+  end if;
+  if jsonb_array_length(v_hatalar) = 0 then
+    v_ozet := md5(jsonb_build_object('satirlar', (select jsonb_agg(e order by e ->> 'id') from jsonb_array_elements(v_icerik) e),
+      'ek_prosesler', (select coalesce(jsonb_agg(distinct e), '[]'::jsonb) from jsonb_array_elements(v_ek_ids) e))::text);
+  end if;
+  return jsonb_build_object('urun_id', p_urun, 'urun_ad', u.ad, 'recete_iz', v_iz, 'ozet', v_ozet,
+    'icerik', jsonb_build_object('satirlar', (select coalesce(jsonb_agg(e order by e ->> 'id'), '[]'::jsonb) from jsonb_array_elements(v_icerik) e),
+      'ek_prosesler', (select coalesce(jsonb_agg(distinct e), '[]'::jsonb) from jsonb_array_elements(v_ek_ids) e)),
+    'hatalar', v_hatalar, 'satirlar', v_satirlar, 'ek_prosesler', v_ekler);
+end $$;
+
+-- DOĞRULAMA EKRANININ OKUMASI (salt okur, mali alansız, kişi adı yok): içerik + doğrulama durumu + her hatanın seçilebilir kayıtları.
+create function public.stk2_recete_durum(p_urun text) returns jsonb
+language plpgsql stable security definer set search_path = public, pg_temp as $$
+declare
+  r jsonb;
+  d public.stk2_recete_dogrulama;
+  e jsonb;
+  v_hatalar jsonb := '[]'::jsonb;
+  v_ad jsonb;
+  v_hid text;
+begin
+  r := public.stk2_a3r_icerik(p_urun);
+  if r ->> 'ozet' is not null then
+    select * into d from public.stk2_recete_dogrulama where urun_id = p_urun and ozet = r ->> 'ozet';
+  end if;
+  for e in select value from jsonb_array_elements(r -> 'hatalar') loop
+    v_hid := (select s ->> 'hammadde_urun_id' from jsonb_array_elements(r -> 'satirlar') s where s ->> 'satir_id' = e ->> 'satir_id' limit 1);
+    v_ad := case e ->> 'alan'
+      when 'prosesId' then (select coalesce(jsonb_agg(jsonb_build_object('id', p ->> 'id', 'ad', p ->> 'ad') order by (p ->> 'sira')::numeric nulls last, p ->> 'ad'), '[]'::jsonb)
+        from public.tanimlar t, jsonb_array_elements(case when jsonb_typeof(t.veri -> 'prosesler') = 'array' then t.veri -> 'prosesler' else '[]'::jsonb end) p where t.id = 'tekil')
+      when 'ekProses' then (select coalesce(jsonb_agg(jsonb_build_object('id', p ->> 'id', 'ad', p ->> 'ad') order by (p ->> 'sira')::numeric nulls last, p ->> 'ad'), '[]'::jsonb)
+        from public.tanimlar t, jsonb_array_elements(case when jsonb_typeof(t.veri -> 'prosesler') = 'array' then t.veri -> 'prosesler' else '[]'::jsonb end) p where t.id = 'tekil')
+      when 'birimId' then (select coalesce(jsonb_agg(jsonb_build_object('id', b.id, 'ad', b.ad) order by b.ad), '[]'::jsonb) from public.birim b
+        where b.aktif and (b.id = (select ana_birim_id from public.urun_stok_ayar where urun_id = v_hid)
+          or exists (select 1 from public.urun_birim ub where ub.urun_id = v_hid and ub.birim_id = b.id and ub.aktif and 'uretim' = any (ub.kullanim))))
+      when 'renkId' then (select coalesce(jsonb_agg(distinct jsonb_build_object('id', r0.id, 'ad', r0.ad)), '[]'::jsonb) from public.stk_varyant v
+        join public.stk_renk r0 on r0.id = v.renk_id where v.urun_id = v_hid)
+      when 'olcuId' then (select coalesce(jsonb_agg(distinct jsonb_build_object('id', o.id, 'ad', o.ad)), '[]'::jsonb) from public.stk_varyant v
+        join public.stk_olcu o on o.id = v.olcu_id where v.urun_id = v_hid)
+      when 'mamulRenkId' then (select coalesce(jsonb_agg(distinct jsonb_build_object('id', r0.id, 'ad', r0.ad)), '[]'::jsonb) from public.stk_varyant v
+        join public.stk_renk r0 on r0.id = v.renk_id where v.urun_id = p_urun)
+      when 'mamulOlcuId' then (select coalesce(jsonb_agg(distinct jsonb_build_object('id', o.id, 'ad', o.ad)), '[]'::jsonb) from public.stk_varyant v
+        join public.stk_olcu o on o.id = v.olcu_id where v.urun_id = p_urun)
+      when 'mamulBeden' then jsonb_build_array(jsonb_build_object('id', 'Tüm Bedenler', 'ad', 'Tüm Bedenler'))
+      else '[]'::jsonb end;
+    v_hatalar := v_hatalar || (e || jsonb_build_object('adaylar', v_ad));
+  end loop;
+  return (r - 'icerik') || jsonb_build_object('hatalar', v_hatalar, 'dogrulandi', d.id is not null, 'dogrulama_id', d.id,
+    'dogrulama_zamani', d.olusturma, 'istemci_surumu', public.stk2_a3r_istemci_surumu());
+end $$;
+
+-- R1 — BİR DEFALIK DOĞRULAMA (kullanıcı işlemi). Yük: {istek, urun_id, recete_iz (ekranın gördüğü ham reçete izi),
+--   atamalar?: [{satir_id, alan: prosesId | birimId | renkId | olcuId | mamulRenkId | mamulOlcuId | mamulBeden, deger}],
+--   ek_prosesler?: [{ad, proses_id}]}
+-- Kural: yalnız BOŞ kimlik alanına yazar (var olanın üstüne yazmaz — M2281); değer kaydı gerçekten o hammaddenin / mamulün / Tanımlar'ın
+-- kaydı olmalı. Atamalardan sonra reçetede hata kalırsa hiçbir şey yazılmaz (M2280, hepsi listelenir). Hatasızsa sürüm (özet) kaydedilir;
+-- aynı özet zaten doğrulanmışsa yeni kayıt açılmaz (aynı sonuç döner). Yetki: uretim.recete_dogrula.
+create function public.stk2_recete_dogrula(p jsonb) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  v_onceki jsonb;
+  v_donem text;
+  v_urun text;
+  u record;
+  r jsonb;
+  s jsonb;
+  v_i int := 0;
+  v_recete jsonb;
+  v_ek jsonb;
+  v_map jsonb;
+  v_idx int;
+  x jsonb;
+  v_alan text;
+  v_deger text;
+  v_eski text;
+  v_hid text;
+  v_ok boolean;
+  v_pros jsonb;
+  v_istek text;
+  d public.stk2_recete_dogrulama;
+  v_sonuc jsonb;
+  v_degisti boolean := false;
+begin
+  v_onceki := public.stk2_a2_istek(p, 'recete_dogrula', array['urun_id', 'recete_iz', 'atamalar', 'ek_prosesler']);
+  if v_onceki is not null then return v_onceki; end if;
+  v_donem := public.stk2_kapi();
+  perform public.stk2_yetki(array['uretim'], 'recete_dogrula');
+  v_urun := nullif(btrim(coalesce(p ->> 'urun_id', '')), '');
+  select id, ad, recete, coalesce(case when jsonb_typeof(ek) = 'object' then ek end, '{}'::jsonb) as ek into u
+    from public.urunler where id = v_urun for update;
+  if not found then raise exception 'Ürün bulunamadı: %', coalesce(v_urun, '(boş)') using errcode = 'M2281'; end if;
+  r := public.stk2_a3r_icerik(v_urun);
+  if (p ->> 'recete_iz') is distinct from (r ->> 'recete_iz') then
+    raise exception '«%» reçetesi doğrulama ekranı açıldıktan sonra değişti — ekranı yenileyip yeniden bakın; hiçbir şey yazılmadı', u.ad using errcode = 'M2282';
+  end if;
+  select coalesce(case when jsonb_typeof(veri -> 'prosesler') = 'array' then veri -> 'prosesler' end, '[]'::jsonb) into v_pros
+    from public.tanimlar where id = 'tekil';
+  v_recete := case when jsonb_typeof(u.recete) = 'array' then u.recete else '[]'::jsonb end;
+  for s in select value from jsonb_array_elements(public.stk2_a3_dizi(p, 'atamalar', false)) loop
+    v_i := v_i + 1;
+    perform public.stk2_a3_alanlar(s, v_i, array['satir_id', 'alan', 'deger']);
+    v_alan := s ->> 'alan';
+    v_deger := nullif(btrim(coalesce(s ->> 'deger', '')), '');
+    if v_alan is null or v_alan not in ('prosesId', 'birimId', 'renkId', 'olcuId', 'mamulRenkId', 'mamulOlcuId', 'mamulBeden') or v_deger is null then
+      raise exception 'Atama %: alan / değer geçersiz (%)', v_i, coalesce(v_alan, 'boş') using errcode = 'M2281';
+    end if;
+    select (o - 1)::int, e into v_idx, x from jsonb_array_elements(v_recete) with ordinality q(e, o) where e ->> 'id' = s ->> 'satir_id';
+    if x is null then raise exception 'Atama %: reçete satırı yok (%)', v_i, coalesce(s ->> 'satir_id', 'boş') using errcode = 'M2281'; end if;
+    v_hid := x ->> 'hammaddeUrunId';
+    if v_alan = 'mamulBeden' then
+      if v_deger <> 'Tüm Bedenler' then raise exception 'Atama %: mamul bedeni yalnız «Tüm Bedenler» olarak atanır; beden kimlikle (mamulOlcuId) seçilir', v_i using errcode = 'M2281'; end if;
+      v_eski := btrim(coalesce(x ->> 'mamulBeden', ''));
+      if v_eski = 'Tüm Bedenler' then continue; end if;
+      if not public.stk_yer_tutucu_mu(v_eski) then
+        raise exception 'Atama %: «%» satırının mamul bedeni «%» — dolu alanın üstüne yazılmaz', v_i, coalesce(x ->> 'hammaddeAd', '?'), v_eski using errcode = 'M2281';
+      end if;
+      x := (x - 'mamulOlcuId') || jsonb_build_object('mamulBeden', 'Tüm Bedenler');
+    else
+      v_eski := nullif(btrim(coalesce(x ->> v_alan, '')), '');
+      if v_eski = v_deger then continue; end if;
+      if v_eski is not null then
+        raise exception 'Atama %: «%» satırında % zaten yazılı (%) — var olan kimliğin üstüne yazılmaz (reçeteyi düzenleyin)', v_i,
+          coalesce(x ->> 'hammaddeAd', '?'), v_alan, v_eski using errcode = 'M2281';
+      end if;
+      v_ok := case v_alan
+        when 'prosesId' then exists (select 1 from jsonb_array_elements(v_pros) q where q ->> 'id' = v_deger)
+        when 'birimId' then exists (select 1 from public.birim b where b.id = v_deger and b.aktif)
+        when 'renkId' then not public.stk_yer_tutucu_mu(x ->> 'renk') and exists (select 1 from public.stk_varyant v where v.urun_id = v_hid and v.renk_id = v_deger)
+        when 'olcuId' then not public.stk_yer_tutucu_mu(x ->> 'beden') and exists (select 1 from public.stk_varyant v where v.urun_id = v_hid and v.olcu_id = v_deger)
+        when 'mamulRenkId' then not public.stk_yer_tutucu_mu(x ->> 'mamulRenk') and exists (select 1 from public.stk_varyant v where v.urun_id = v_urun and v.renk_id = v_deger)
+        when 'mamulOlcuId' then btrim(coalesce(x ->> 'mamulBeden', '')) <> 'Tüm Bedenler' and not public.stk_yer_tutucu_mu(x ->> 'mamulBeden')
+          and exists (select 1 from public.stk_varyant v where v.urun_id = v_urun and v.olcu_id = v_deger)
+      end;
+      if not v_ok then
+        raise exception 'Atama %: «%» satırı için % değeri (%) geçerli bir kayıt değil (Tanımlar / hammaddenin / mamulün kaydı olmalı; boş adlı alana kimlik yazılmaz)',
+          v_i, coalesce(x ->> 'hammaddeAd', '?'), v_alan, v_deger using errcode = 'M2281';
+      end if;
+      x := x || jsonb_build_object(v_alan, v_deger);
+    end if;
+    v_recete := jsonb_set(v_recete, array[v_idx::text], x);
+    v_degisti := true;
+  end loop;
+  -- Hammaddesiz prosesler.
+  v_ek := u.ek;
+  v_map := case when jsonb_typeof(v_ek -> 'receteEkProsesKimlik') = 'object' then v_ek -> 'receteEkProsesKimlik' else '{}'::jsonb end;
+  v_i := 0;
+  for s in select value from jsonb_array_elements(public.stk2_a3_dizi(p, 'ek_prosesler', false)) loop
+    v_i := v_i + 1;
+    perform public.stk2_a3_alanlar(s, v_i, array['ad', 'proses_id']);
+    if not exists (select 1 from jsonb_array_elements_text(case when jsonb_typeof(v_ek -> 'receteEkProsesler') = 'array' then v_ek -> 'receteEkProsesler'
+                   else '[]'::jsonb end) e where btrim(e) = btrim(coalesce(s ->> 'ad', ''))) then
+      raise exception 'Hammaddesiz proses %: «%» üründe yok', v_i, coalesce(s ->> 'ad', 'boş') using errcode = 'M2281';
+    end if;
+    if not exists (select 1 from jsonb_array_elements(v_pros) q where q ->> 'id' = s ->> 'proses_id') then
+      raise exception 'Hammaddesiz proses %: kimlik (%) Tanımlar''da yok', v_i, coalesce(s ->> 'proses_id', 'boş') using errcode = 'M2281';
+    end if;
+    v_eski := nullif(btrim(coalesce(v_map ->> btrim(s ->> 'ad'), '')), '');
+    if v_eski = s ->> 'proses_id' then continue; end if;
+    if v_eski is not null then
+      raise exception 'Hammaddesiz proses «%» için kimlik zaten yazılı (%) — üstüne yazılmaz', s ->> 'ad', v_eski using errcode = 'M2281';
+    end if;
+    v_map := v_map || jsonb_build_object(btrim(s ->> 'ad'), s ->> 'proses_id');
+    v_degisti := true;
+  end loop;
+  if v_degisti then
+    -- Yalnız bu işlem yazar (eski istemci koruması stk2.recete_yaz bayrağını tanır; Paket R koruması değişen satırları kendi kuralıyla denetler).
+    perform set_config('stk2.recete_yaz', '1', true);
+    update public.urunler set recete = v_recete, ek = case when v_map = '{}'::jsonb then v_ek else v_ek || jsonb_build_object('receteEkProsesKimlik', v_map) end
+      where id = v_urun;
+    perform set_config('stk2.recete_yaz', '', true);
+    r := public.stk2_a3r_icerik(v_urun);
+  end if;
+  if jsonb_array_length(r -> 'hatalar') > 0 then
+    raise exception '«%» reçetesi doğrulanamadı — % hata kaldı: % — hiçbir şey yazılmadı', u.ad, jsonb_array_length(r -> 'hatalar'),
+      (select string_agg(e ->> 'ileti', '; ') from (select e from jsonb_array_elements(r -> 'hatalar') e limit 12) q) using errcode = 'M2280';
+  end if;
+  v_istek := public.stk2_a2_istek_ac(p, 'recete_dogrula');
+  select * into d from public.stk2_recete_dogrulama where urun_id = v_urun and ozet = r ->> 'ozet';
+  if not found then
+    insert into public.stk2_recete_dogrulama (donem_id, urun_id, ozet, icerik, istek) values (v_donem, v_urun, r ->> 'ozet', r -> 'icerik', v_istek)
+      returning * into d;
+  end if;
+  v_sonuc := jsonb_build_object('urun_id', v_urun, 'dogrulama_id', d.id, 'ozet', d.ozet, 'istek', v_istek);
+  update public.stk2_istek set sonuc = v_sonuc where istek = v_istek;
+  return v_sonuc;
+end $$;
+
+-- R3 — REÇETEDEN İHTİYAÇ (salt okur; önizleme ve başlatma AYNI işlevi kullanır). Girdi: doğrulanmış reçete × emir adedi / beden dağılımı.
+-- Kurallar (model 1 ile aynı kapsam, kimlikle): mamul rengi kimlik eşitliği (renksiz = renksiz); "bu renkte kullanılmaz" düşer; "Tüm Bedenler"
+-- emrin toplam adedi, bedene özel satır yalnız o bedenin adedi; değişken ambalajda renk emirdeki kutu tercihinden (kutusuz → düşer; seçilmemiş →
+-- hata); adımlar = uygun satırların + hammaddesiz proseslerin prosesleri, Tanımlar sırasıyla. Dönüşüm sırası bölüm başında.
+-- Döner: { uretim_id, urun_id, adet, bedenler[], ozet, dogrulandi, dogrulama_id, adimlar[], ihtiyaclar[], hatalar[], hesap_iz }.
+create function public.stk2_recete_ihtiyac(p_uretim text) returns jsonb
+language plpgsql stable security definer set search_path = public, pg_temp as $$
+declare
+  u record;
+  r jsonb;
+  d public.stk2_recete_dogrulama;
+  v_hatalar jsonb := '[]'::jsonb;
+  e_rid text;
+  v_bed jsonb := '[]'::jsonb;
+  b jsonb;
+  v_bm numeric;
+  v_top numeric := 0;
+  v_oid text;
+  x jsonb;
+  v_adet numeric;
+  v_vid text;
+  v_amb_renk text;
+  v_n int;
+  v_satirlar jsonb := '[]'::jsonb;
+  v_pros jsonb;
+  v_adimlar jsonb;
+  v_ihtiyaclar jsonb;
+  v_ekler jsonb;
+  g record;
+  v_has text;
+begin
+  select id, urun_id, adet, renk, coalesce(case when jsonb_typeof(ek) = 'object' then ek end, '{}'::jsonb) ek,
+         case when jsonb_typeof(beden_miktarlari) = 'array' then beden_miktarlari else '[]'::jsonb end bm,
+         case when jsonb_typeof(ambalaj) = 'object' then ambalaj else '{}'::jsonb end amb, siparis_no
+    into u from public.uretim where id = p_uretim;
+  if not found then
+    return jsonb_build_object('uretim_id', p_uretim, 'hatalar', jsonb_build_array(jsonb_build_object('sinif', 'emir', 'ileti', 'üretim emri kayıtlı değil')));
+  end if;
+  r := public.stk2_a3r_icerik(u.urun_id);
+  v_hatalar := r -> 'hatalar';
+  if r ->> 'ozet' is not null then
+    select * into d from public.stk2_recete_dogrulama where urun_id = u.urun_id and ozet = r ->> 'ozet';
+  end if;
+  -- EMRİN KİMLİKLERİ (KR088 karşılığı): renk ve her beden kimlikle yazılmış olmalı; adla eşleme yapılmaz.
+  if public.stk_yer_tutucu_mu(u.renk) then e_rid := null;
+  else
+    e_rid := nullif(btrim(coalesce(u.ek ->> 'renkId', '')), '');
+    if e_rid is null then
+      v_hatalar := v_hatalar || jsonb_build_object('sinif', 'emir', 'alan', 'renkId', 'ileti', format('üretim emrinin rengi «%s» kimliksiz — emir yeniden kaydedilmeli', u.renk));
+    end if;
+  end if;
+  if jsonb_array_length(u.bm) > 0 then
+    for b in select value from jsonb_array_elements(u.bm) loop
+      v_bm := public.stk2_a3r_sayi(b -> 'miktar');
+      if v_bm is null or v_bm < 0 then
+        v_hatalar := v_hatalar || jsonb_build_object('sinif', 'emir', 'alan', 'beden', 'ileti', format('emrin «%s» beden adedi sayı değil', coalesce(b ->> 'beden', '?')));
+        continue;
+      end if;
+      if v_bm = 0 then continue; end if;
+      if public.stk_yer_tutucu_mu(b ->> 'beden') then v_oid := null;
+      else
+        v_oid := nullif(btrim(coalesce(case when jsonb_typeof(u.ek -> 'olcuIdleri') = 'object' then u.ek -> 'olcuIdleri' ->> (b ->> 'beden') end, '')), '');
+        if v_oid is null then
+          v_hatalar := v_hatalar || jsonb_build_object('sinif', 'emir', 'alan', 'olcuId', 'ileti', format('emrin «%s» bedeni kimliksiz — emir yeniden kaydedilmeli', b ->> 'beden'));
+          continue;
+        end if;
+      end if;
+      -- Aynı beden iki satırda: toplanır (056 kuralı).
+      if exists (select 1 from jsonb_array_elements(v_bed) q where q ->> 'olcu_id' is not distinct from v_oid) then
+        select jsonb_agg(case when q ->> 'olcu_id' is not distinct from v_oid then jsonb_set(q, '{adet}', to_jsonb(trim_scale((q ->> 'adet')::numeric + v_bm))) else q end)
+          into v_bed from jsonb_array_elements(v_bed) q;
+      else
+        v_bed := v_bed || jsonb_build_object('beden', b ->> 'beden', 'olcu_id', v_oid, 'adet', trim_scale(v_bm));
+      end if;
+      v_top := v_top + v_bm;
+    end loop;
+    if u.adet is null or v_top <> u.adet then
+      v_hatalar := v_hatalar || jsonb_build_object('sinif', 'emir', 'alan', 'adet', 'ileti',
+        format('emrin beden toplamı (%s) üretim adedine (%s) eşit değil', trim_scale(v_top), coalesce(trim_scale(u.adet)::text, 'boş')));
+    end if;
+  elsif u.adet is null or u.adet <= 0 then
+    v_hatalar := v_hatalar || jsonb_build_object('sinif', 'emir', 'alan', 'adet', 'ileti', 'üretim adedi yok');
+  else
+    v_bed := jsonb_build_array(jsonb_build_object('beden', null, 'olcu_id', null, 'adet', trim_scale(u.adet)));
+  end if;
+  v_top := coalesce((select sum((q ->> 'adet')::numeric) from jsonb_array_elements(v_bed) q), 0);
+
+  -- SATIRLAR (yalnız içerik hatasızsa anlamlı; hatalıysa yine hesaplanır ama başlatma durur).
+  for x in select value from jsonb_array_elements(coalesce(r -> 'icerik' -> 'satirlar', '[]'::jsonb)) loop
+    if (x ->> 'mamul_renk_id') is distinct from e_rid then continue; end if;
+    if (x ->> 'kullanilmaz')::boolean then continue; end if;
+    if x ->> 'proses_id' is null or x ->> 'katsayi' is null or x ->> 'birim_katsayi' is null then continue; end if;
+    v_adet := case x ->> 'kapsam' when 'tum' then v_top
+      when 'beden' then coalesce((select sum((q ->> 'adet')::numeric) from jsonb_array_elements(v_bed) q where q ->> 'olcu_id' = x ->> 'mamul_olcu_id'), 0)
+      else 0 end;
+    if v_adet <= 0 then continue; end if;
+    v_vid := x ->> 'varyant_id';
+    if (x ->> 'ambalaj')::boolean then
+      if coalesce(u.amb ->> 'kutusuz', '') = 'true' then continue; end if;
+      v_amb_renk := nullif(btrim(coalesce(u.amb ->> 'renk', '')), '');
+      if v_amb_renk is null then
+        v_hatalar := v_hatalar || jsonb_build_object('sinif', 'kutu', 'satir_id', x ->> 'id', 'ileti',
+          format('«%s» değişken ambalaj: emirde kutu seçilmemiş', public.stk2_ad('urun', x ->> 'hammadde_urun_id')));
+        continue;
+      end if;
+      if coalesce(u.amb ->> 'urunId', '') <> '' and u.amb ->> 'urunId' <> x ->> 'hammadde_urun_id' then continue; end if;
+      if jsonb_typeof(x -> 'ambalaj_secenekleri') = 'array' and not (x -> 'ambalaj_secenekleri') ? public.stk_nrm(v_amb_renk) then
+        v_hatalar := v_hatalar || jsonb_build_object('sinif', 'kutu', 'satir_id', x ->> 'id', 'ileti',
+          format('«%s»: emirdeki kutu rengi «%s» reçetenin izin verdiği seçeneklerde yok', public.stk2_ad('urun', x ->> 'hammadde_urun_id'), v_amb_renk));
+        continue;
+      end if;
+      select count(*), min(v.id) into v_n, v_vid from public.stk_varyant v join public.stk_renk rr on rr.id = v.renk_id
+        where v.urun_id = x ->> 'hammadde_urun_id' and v.aktif and rr.aktif and v.olcu_id is not distinct from (x ->> 'olcu_id')
+          and (case when nullif(u.amb ->> 'renkId', '') is not null then rr.id = u.amb ->> 'renkId' else public.stk_nrm(rr.ad) = public.stk_nrm(v_amb_renk) end);
+      if v_n <> 1 then
+        v_hatalar := v_hatalar || jsonb_build_object('sinif', 'kutu', 'satir_id', x ->> 'id', 'ileti',
+          format('«%s»: kutu rengi «%s» hammaddede %s etkin kayda çıkıyor — tek kayıt olmalı (tahmin edilmez)',
+            public.stk2_ad('urun', x ->> 'hammadde_urun_id'), v_amb_renk, v_n));
+        continue;
+      end if;
+    elsif v_vid is null or not exists (select 1 from public.stk_varyant v where v.id = v_vid and v.aktif) then
+      v_hatalar := v_hatalar || jsonb_build_object('sinif', 'varyant', 'satir_id', x ->> 'id', 'ileti',
+        format('«%s» satırının varyantı etkin değil', public.stk2_ad('urun', x ->> 'hammadde_urun_id')));
+      continue;
+    end if;
+    v_satirlar := v_satirlar || jsonb_build_object('satir_id', x ->> 'id', 'proses_id', x ->> 'proses_id', 'varyant_id', v_vid,
+      'hammadde_urun_id', x ->> 'hammadde_urun_id', 'kapsam', x ->> 'kapsam', 'mamul_olcu_id', x ->> 'mamul_olcu_id',
+      'katsayi', (x ->> 'katsayi')::numeric, 'birim_id', x ->> 'birim_id', 'birim_katsayi', (x ->> 'birim_katsayi')::numeric, 'adet', trim_scale(v_adet),
+      'recete_miktar', trim_scale((x ->> 'katsayi')::numeric * v_adet),
+      'ana_miktar', trim_scale((x ->> 'katsayi')::numeric * v_adet * (x ->> 'birim_katsayi')::numeric));
+  end loop;
+
+  -- ADIMLAR: uygun satırların (kullanılmaz / bedeni olmayan dahil — model 1 adım kümesi) + hammaddesiz proseslerin prosesleri, Tanımlar sırası.
+  select coalesce(case when jsonb_typeof(veri -> 'prosesler') = 'array' then veri -> 'prosesler' end, '[]'::jsonb) into v_pros from public.tanimlar where id = 'tekil';
+  select coalesce(jsonb_agg(jsonb_build_object('sira', q.sira, 'proses_id', q.pid, 'proses_ad', q.ad) order by q.sira), '[]'::jsonb) into v_adimlar from (
+    select row_number() over (order by coalesce(public.stk2_a3r_sayi(p -> 'sira'), 999), z.pid) as sira, z.pid, p ->> 'ad' as ad
+    from (select distinct y ->> 'proses_id' as pid from jsonb_array_elements(coalesce(r -> 'icerik' -> 'satirlar', '[]'::jsonb)) y
+            where (y ->> 'mamul_renk_id') is not distinct from e_rid and y ->> 'proses_id' is not null
+          union select e #>> '{}' from jsonb_array_elements(coalesce(r -> 'icerik' -> 'ek_prosesler', '[]'::jsonb)) e) z
+    left join lateral (select p from jsonb_array_elements(v_pros) p where p ->> 'id' = z.pid limit 1) pp on true) q;
+  if jsonb_array_length(v_adimlar) = 0 and jsonb_array_length(v_hatalar) = 0 then
+    v_hatalar := v_hatalar || jsonb_build_object('sinif', 'recete', 'ileti', 'bu emrin rengine uygun reçete satırı / proses yok');
+  end if;
+  -- İHTİYAÇLAR: (adım, varyant) toplamı; hassasiyet (sessiz yuvarlama yok).
+  v_ihtiyaclar := '[]'::jsonb;
+  for g in select a.value ->> 'sira' as adim_sira, s.value ->> 'proses_id' as proses_id, s.value ->> 'varyant_id' as varyant_id,
+                  min(s.value ->> 'hammadde_urun_id') as urun_id, sum((s.value ->> 'ana_miktar')::numeric) as ana,
+                  jsonb_agg(s.value order by s.value ->> 'satir_id') as satirlar
+             from jsonb_array_elements(v_satirlar) s join jsonb_array_elements(v_adimlar) a on a.value ->> 'proses_id' = s.value ->> 'proses_id'
+             group by 1, 2, 3 order by (a.value ->> 'sira')::int, 3 loop
+    v_has := public.stk2_a3r_hassasiyet(g.urun_id, g.ana);
+    if v_has is not null then
+      v_hatalar := v_hatalar || jsonb_build_object('sinif', 'hassasiyet', 'ileti', format('%s (%s): %s', public.stk2_ad('varyant', g.varyant_id),
+        coalesce((select q.value ->> 'proses_ad' from jsonb_array_elements(v_adimlar) q where q.value ->> 'proses_id' = g.proses_id), g.proses_id), v_has));
+    end if;
+    v_ihtiyaclar := v_ihtiyaclar || jsonb_build_object('sira', jsonb_array_length(v_ihtiyaclar) + 1, 'adim_sira', g.adim_sira::int, 'proses_id', g.proses_id,
+      'varyant_id', g.varyant_id, 'varyant_ad', public.stk2_ad('varyant', g.varyant_id), 'urun_id', g.urun_id, 'ana_miktar', trim_scale(g.ana),
+      'ana_birim', public.stk2_ad('birim', (select ana_birim_id from public.urun_stok_ayar where urun_id = g.urun_id)), 'satirlar', g.satirlar);
+  end loop;
+  if r ->> 'ozet' is not null and d.id is null then
+    v_hatalar := v_hatalar || jsonb_build_object('sinif', 'dogrulama', 'ileti',
+      format('«%s» reçetesinin bu sürümü doğrulanmamış — Reçete doğrulama ekranından bir kez doğrulayın', r ->> 'urun_ad'));
+  end if;
+  return jsonb_build_object('uretim_id', u.id, 'urun_id', u.urun_id, 'urun_ad', r ->> 'urun_ad', 'adet', trim_scale(u.adet), 'bedenler', v_bed,
+    'ozet', r ->> 'ozet', 'dogrulandi', d.id is not null, 'dogrulama_id', d.id, 'adimlar', v_adimlar, 'ihtiyaclar', v_ihtiyaclar, 'hatalar', v_hatalar,
+    'hesap_iz', md5(coalesce(r ->> 'ozet', '-') || '|' || v_bed::text || '|' || v_adimlar::text || '|'
+      || (select coalesce(jsonb_agg(jsonb_build_array(q ->> 'adim_sira', q ->> 'varyant_id', q ->> 'ana_miktar') order by (q ->> 'sira')::int), '[]'::jsonb)
+          from jsonb_array_elements(v_ihtiyaclar) q)::text));
+end $$;
+
+-- R2 — ESKİ İSTEMCİ VE KİMLİKSİZ SATIR KORUMASI (urunler tetikleyicisi). Yeni dönem açıkken (D0'da hiçbir şey yapmaz — eski istemciyle
+-- davranış eşitliği) reçeteyi ya da hammaddesiz / ara proses alanlarını değiştiren yazma:
+--   * uygulama sürümü stk2_a3r_istemci_surumu()'nden eskiyse REDDEDİLİR (M2283) — ekranı gizlemek koruma sayılmaz;
+--   * yeni istemcide değişen / yeni satırın prosesi kimlikle, adıyla tutarlı olmalı (M2284); birim kimliği yazılmışsa adıyla tutarlı ve
+--     etkin olmalı (M2284), yazılmamışsa satır doğrulanmamış kalır (birim Reçete doğrulama ekranında seçilir — editörde birim seçimi yok);
+--   * hammaddesiz prosesin kimliği ek.receteEkProsesKimlik'te olmalı (M2284).
+-- Yönetim bağlantısı (oturumsuz) ve doğrulama işlevinin kendi yazması (stk2.recete_yaz) muaf. Değişmeyen eski satır denetlenmez (doğrulama
+-- ekranının işi).
+create function public.stk2_a3r_recete_koru() returns trigger
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  v_donem text;
+  v_eski jsonb := 'null'::jsonb;
+  v_eek jsonb := '{}'::jsonb;
+  v_yek jsonb;
+  v_surum text;
+  v_baslik jsonb;
+  x jsonb;
+  o jsonb;
+  v_pros jsonb;
+  v_ara jsonb;
+  v_ad text;
+  v_map jsonb;
+  pid text;
+begin
+  if auth.jwt() is null or coalesce(auth.jwt() ->> 'role', '') = 'service_role' then return new; end if;
+  if coalesce(current_setting('stk2.recete_yaz', true), '') = '1' then return new; end if;
+  select acik_donem into v_donem from public.stk2_ayar where id = 'tekil';
+  if v_donem is null or v_donem = 'D0' then return new; end if;
+  v_yek := coalesce(case when jsonb_typeof(new.ek) = 'object' then new.ek end, '{}'::jsonb);
+  if tg_op = 'UPDATE' then
+    v_eski := coalesce(old.recete, 'null'::jsonb);
+    v_eek := coalesce(case when jsonb_typeof(old.ek) = 'object' then old.ek end, '{}'::jsonb);
+    if coalesce(new.recete, 'null'::jsonb) = v_eski
+       and (v_yek -> 'receteEkProsesler') is not distinct from (v_eek -> 'receteEkProsesler')
+       and (v_yek -> 'receteEkProsesKimlik') is not distinct from (v_eek -> 'receteEkProsesKimlik')
+       and (v_yek -> 'araProsesEklentileri') is not distinct from (v_eek -> 'araProsesEklentileri') then
+      return new;
+    end if;
+  elsif coalesce(jsonb_array_length(case when jsonb_typeof(new.recete) = 'array' then new.recete end), 0) = 0
+        and coalesce(jsonb_array_length(case when jsonb_typeof(v_yek -> 'receteEkProsesler') = 'array' then v_yek -> 'receteEkProsesler' end), 0) = 0
+        and coalesce(v_yek -> 'araProsesEklentileri', '{}'::jsonb) in ('{}'::jsonb, 'null'::jsonb) then
+    return new;
+  end if;
+  begin v_baslik := coalesce(nullif(current_setting('request.headers', true), ''), '{}')::jsonb;
+  exception when others then v_baslik := '{}'::jsonb; end;
+  v_surum := v_baslik ->> 'x-atolye-surum';
+  if coalesce(v_surum, '') !~ '\A[0-9]{1,5}\.[0-9]{1,5}\.[0-9]{1,5}\Z'
+     or string_to_array(v_surum, '.')::int[] < string_to_array(public.stk2_a3r_istemci_surumu(), '.')::int[] then
+    raise exception '«%» reçetesi bu uygulama sürümünde (%) düzenlenemez: yeni stok modeli açık, reçete proses ve birim kimlikleriyle kaydedilir. Uygulamayı yenileyip (en az %) reçeteyi güncel sürümün Reçete ekranından (Stok › ürün kartı › Reçete) düzenleyin — kayıt yapılmadı (ürün %)',
+      coalesce(new.ad, new.id), coalesce(v_surum, 'bilinmiyor'), public.stk2_a3r_istemci_surumu(), new.id using errcode = 'M2283';
+  end if;
+  select coalesce(case when jsonb_typeof(veri -> 'prosesler') = 'array' then veri -> 'prosesler' end, '[]'::jsonb),
+         coalesce(case when jsonb_typeof(veri -> 'araProsesler') = 'array' then veri -> 'araProsesler' end, '[]'::jsonb)
+    into v_pros, v_ara from public.tanimlar where id = 'tekil';
+  for x in select value from jsonb_array_elements(case when jsonb_typeof(new.recete) = 'array' then new.recete else '[]'::jsonb end) loop
+    o := null;
+    if jsonb_typeof(v_eski) = 'array' then select e into o from jsonb_array_elements(v_eski) e where e ->> 'id' = x ->> 'id' limit 1; end if;
+    if o is not null and o = x then continue; end if;   -- değişmeyen satır
+    if nullif(btrim(coalesce(x ->> 'proses', '')), '') is not null then
+      pid := nullif(btrim(coalesce(x ->> 'prosesId', '')), '');
+      if pid is null or not exists (select 1 from jsonb_array_elements(v_pros || v_ara) p where p ->> 'id' = pid
+                                    and public.stk_nrm(p ->> 'ad') = public.stk_nrm(x ->> 'proses')) then
+        raise exception '«%» reçetesinde «%» satırının prosesi «%» kimlikle seçilmemiş ya da kimliği (%) adıyla çelişiyor — kayıt yapılmadı. Prosesi Tanımlar listesinden yeniden seçin.',
+          coalesce(new.ad, new.id), coalesce(x ->> 'hammaddeAd', '?'), btrim(x ->> 'proses'), coalesce(pid, 'yok') using errcode = 'M2284';
+      end if;
+    end if;
+    -- BİRİM: reçete editöründe birim seçilmez (hammaddenin biriminden gelir); eksik birimId kaydı DURDURMAZ — satır doğrulanmamış kalır,
+    -- birim kimliğini kullanıcı Reçete doğrulama ekranında seçer (başlatma o zamana dek M2276 ile durur). Yazılmış ama adıyla çelişen ya da
+    -- pasif / olmayan birimId ise RET (bayat kimlik sessizce kalmasın).
+    if nullif(btrim(coalesce(x ->> 'birimId', '')), '') is not null
+       and not exists (select 1 from public.birim b where b.id = btrim(x ->> 'birimId') and b.aktif
+                       and (public.stk_nrm(b.ad) = public.stk_nrm(x ->> 'birim') or public.stk_nrm(b.kisa) = public.stk_nrm(x ->> 'birim'))) then
+      raise exception '«%» reçetesinde «%» satırının birimi «%» ile birim kimliği (%) çelişiyor ya da birim pasif — kayıt yapılmadı. Birimi Reçete doğrulama ekranında yeniden seçin.',
+        coalesce(new.ad, new.id), coalesce(x ->> 'hammaddeAd', '?'), btrim(x ->> 'birim'), coalesce(x ->> 'birimId', 'yok') using errcode = 'M2284';
+    end if;
+  end loop;
+  v_map := case when jsonb_typeof(v_yek -> 'receteEkProsesKimlik') = 'object' then v_yek -> 'receteEkProsesKimlik' else '{}'::jsonb end;
+  for v_ad in select distinct btrim(e) from jsonb_array_elements_text(case when jsonb_typeof(v_yek -> 'receteEkProsesler') = 'array'
+              then v_yek -> 'receteEkProsesler' else '[]'::jsonb end) e where btrim(e) <> ''
+              except select distinct btrim(e) from jsonb_array_elements_text(case when jsonb_typeof(v_eek -> 'receteEkProsesler') = 'array'
+              then v_eek -> 'receteEkProsesler' else '[]'::jsonb end) e loop
+    pid := nullif(btrim(coalesce(v_map ->> v_ad, '')), '');
+    if pid is null or not exists (select 1 from jsonb_array_elements(v_pros) p where p ->> 'id' = pid and public.stk_nrm(p ->> 'ad') = public.stk_nrm(v_ad)) then
+      raise exception '«%» ürününe eklenen hammaddesiz proses «%» kimlikle seçilmemiş — kayıt yapılmadı. Prosesi Tanımlar listesinden yeniden seçin.',
+        coalesce(new.ad, new.id), v_ad using errcode = 'M2284';
+    end if;
+  end loop;
+  return new;
+end $$;
+create trigger a1_stk2_a3r_recete_koru before insert or update on public.urunler
+  for each row execute function public.stk2_a3r_recete_koru();
+
+-- TESLİM ↔ SABİT REÇETE (karar 3). Normal işin tesliminde bir ihtiyacın TÜKETİM satırı yazıldıysa, toplamı sabit kopyadan bu teslimin işlenen
+-- (sağlam + hurda) adediyle hesaplanan miktara TAM eşit olmalı (ihtiyaç ihtiyaç; fire ayrıca ve serbest; tüketim satırı hiç yazılmayan ihtiyaçta
+-- malzeme ustada kalır; tamir işi bu denetimin dışında — açık noktalar). Bedene özel satırı
+-- olan adımda beden dağılımı zorunlu (emir tek bedense o bedendir). Canlı reçete OKUNMAZ.
+-- p_bedenler: [{olcu_id, adet}] ya da null. Döner: kaydedilecek beden dağılımı [{olcu_id, adet}].
+create function public.stk2_a3r_teslim_denetle(a public.stk2_atama, p_islenen numeric, p_bedenler jsonb) returns jsonb
+language plpgsql stable security definer set search_path = public, pg_temp as $$
+declare
+  k public.stk2_uretim_recete;
+  v_bed jsonb;
+  v_dag jsonb := '[]'::jsonb;
+  s jsonb;
+  v_i int := 0;
+  v_n numeric;
+  v_top numeric := 0;
+  v_plan numeric;
+  v_once numeric;
+  v_bedenli boolean;
+  g record;
+  v_has text;
+  v_fark text[] := '{}';
+begin
+  select * into k from public.stk2_uretim_recete where uretim_id = a.uretim_id and durum = 'gecerli';
+  if not found then
+    raise exception '% sabit reçete kopyası yok — teslim yapılmadı (yeni modelde başlatılan her üretimin kopyası olmalı; denetim çalıştırın)',
+      public.stk2_a3_uretim_ad(a.uretim_id) using errcode = 'M2278';
+  end if;
+  v_bed := k.bedenler;
+  v_bedenli := exists (select 1 from public.stk2_uretim_recete_satir t where t.adim_id = a.adim_id and t.kapsam = 'beden');
+  if p_bedenler is not null and jsonb_typeof(p_bedenler) <> 'null' then
+    if jsonb_typeof(p_bedenler) <> 'array' then raise exception 'bedenler dizi olmalı' using errcode = 'M2279'; end if;
+    for s in select value from jsonb_array_elements(p_bedenler) loop
+      v_i := v_i + 1;
+      perform public.stk2_a3_alanlar(s, v_i, array['olcu_id', 'adet']);
+      v_n := public.stk2_a3r_sayi(s -> 'adet');
+      if v_n is null or v_n < 0 then raise exception 'Beden %: adet sıfır ya da pozitif sayı olmalı', v_i using errcode = 'M2279'; end if;
+      if not exists (select 1 from jsonb_array_elements(v_bed) q where q ->> 'olcu_id' is not distinct from nullif(s ->> 'olcu_id', '')) then
+        raise exception 'Beden %: % bu üretim emrinin bedenlerinde yok', v_i, coalesce(public.stk2_ad('olcu', s ->> 'olcu_id'), s ->> 'olcu_id', 'bedensiz') using errcode = 'M2279';
+      end if;
+      if exists (select 1 from jsonb_array_elements(v_dag) q where q ->> 'olcu_id' is not distinct from nullif(s ->> 'olcu_id', '')) then
+        raise exception 'Beden %: aynı beden iki kez', v_i using errcode = 'M2279';
+      end if;
+      if v_n > 0 then v_dag := v_dag || jsonb_build_object('olcu_id', nullif(s ->> 'olcu_id', ''), 'adet', trim_scale(v_n)); end if;
+      v_top := v_top + v_n;
+    end loop;
+    if v_top <> p_islenen then
+      raise exception 'Beden dağılımının toplamı (%) bu teslimin işlenen adedine (sağlam + hurda = %) eşit olmalı', trim_scale(v_top), trim_scale(p_islenen)
+        using errcode = 'M2279';
+    end if;
+  elsif p_islenen > 0 then
+    if jsonb_array_length(v_bed) = 1 then
+      v_dag := jsonb_build_array(jsonb_build_object('olcu_id', v_bed -> 0 ->> 'olcu_id', 'adet', trim_scale(p_islenen)));
+    elsif v_bedenli then
+      raise exception '% teslimi: bu adımda bedene özel reçete satırı var — teslimin beden dağılımı (bedenler) zorunlu (tahmin edilmez)',
+        public.stk2_a3_atama_ad(a.id) using errcode = 'M2279';
+    end if;
+  end if;
+  -- Beden başına üst sınır: bu adımın geçerli teslimleri + bu teslim ≤ emrin o bedeni.
+  for s in select value from jsonb_array_elements(v_dag) loop
+    v_plan := coalesce((select sum((q ->> 'adet')::numeric) from jsonb_array_elements(v_bed) q where q ->> 'olcu_id' is not distinct from s ->> 'olcu_id'), 0);
+    select coalesce(sum(t.adet), 0) into v_once from public.stk2_uretim_teslim_beden t join public.stk2_uretim_islem i on i.id = t.islem_id
+      where t.adim_id = a.adim_id and not i.iptal and t.olcu_id is not distinct from s ->> 'olcu_id';
+    if v_once + (s ->> 'adet')::numeric > v_plan then
+      raise exception '% teslimi: % bedeninde işlenen toplam emri aşıyor (emir %, önce %, bu teslim %)', public.stk2_a3_atama_ad(a.id),
+        coalesce(public.stk2_ad('olcu', s ->> 'olcu_id'), 'bedensiz'), trim_scale(v_plan), trim_scale(v_once), s ->> 'adet' using errcode = 'M2279';
+    end if;
+  end loop;
+  -- Beklenen tüketim (ihtiyaç başına) ↔ girilen (pg_temp.stk2_a3_satir, TUK grubunun tüketim satırları).
+  for g in
+    with bek as (
+      select t.ihtiyac_id, sum(t.katsayi * (case when t.kapsam = 'tum' then p_islenen
+               else coalesce((select sum((q ->> 'adet')::numeric) from jsonb_array_elements(v_dag) q where q ->> 'olcu_id' = t.mamul_olcu_id), 0) end)
+             * t.birim_katsayi) as beklenen
+        from public.stk2_uretim_recete_satir t where t.adim_id = a.adim_id group by 1),
+    gir as (
+      select x.ihtiyac_id, sum(-x.ana) as girilen from pg_temp.stk2_a3_satir x
+        where x.defter = 'ust' and x.satir_turu = 'tuketim' and x.grup = 'TUK' group by 1)
+    select coalesce(b.ihtiyac_id, g0.ihtiyac_id) as ihtiyac_id, coalesce(b.beklenen, 0) as beklenen, coalesce(g0.girilen, 0) as girilen,
+           (b.ihtiyac_id is null) as baska, (g0.ihtiyac_id is null) as yok
+      from bek b full join gir g0 on g0.ihtiyac_id = b.ihtiyac_id
+  loop
+    -- Bu teslimde ihtiyacın tüketim satırı HİÇ yoksa: malzeme ustada kalır (sonra Teslim Al / İade / Aktar / Kapat ile sonuçlanır; A3
+    -- kuralı). Satır varsa sabit reçeteye TAM eşit olmalı. (Açık karar: tüketimsiz teslime izin — 227 2. sürüm §R5.)
+    if g.yok then continue; end if;
+    if g.baska then
+      v_fark := v_fark || format('%s bu adımın sabit reçetesinde yok (girilen %s)', public.stk2_a2_ihtiyac_ad(g.ihtiyac_id), trim_scale(g.girilen));
+      continue;
+    end if;
+    if g.beklenen > 0 then
+      v_has := public.stk2_a3r_hassasiyet((select urun_id from public.stk2_ihtiyac where id = g.ihtiyac_id), g.beklenen);
+      if v_has is not null then
+        v_fark := v_fark || format('%s: beklenen tüketim için %s — bu teslim adedi bu reçeteyle yazılamaz', public.stk2_a2_ihtiyac_ad(g.ihtiyac_id), v_has);
+        continue;
+      end if;
+    end if;
+    if g.beklenen <> g.girilen then
+      v_fark := v_fark || format('%s: sabit reçeteye göre %s, girilen %s', public.stk2_a2_ihtiyac_ad(g.ihtiyac_id), trim_scale(g.beklenen), trim_scale(g.girilen));
+    end if;
+  end loop;
+  if cardinality(v_fark) > 0 then
+    raise exception '% teslimi: tüketim, üretimin başlatıldığı (sabit) reçeteyle uyuşmuyor (işlenen % = sağlam + hurda): % — teslim yapılmadı (fazlası fire satırıyla, gerekçeli)',
+      public.stk2_a3_atama_ad(a.id), trim_scale(p_islenen), array_to_string(v_fark, '; ') using errcode = 'M2278';
+  end if;
+  return v_dag;
+end $$;
+
+-- Teslim önizlemesi (salt okur): bir işin verilen işlenen adedi + beden dağılımıyla sabit reçeteden beklenen tüketim. Ekran tüketim satırlarını
+-- bundan doldurur (kullanıcı miktar girmez); sunucu teslimde aynı hesabı yeniden yapar.
+create function public.stk2_teslim_tuketim(p_atama text, p_islenen numeric, p_bedenler jsonb default null) returns jsonb
+language plpgsql stable security definer set search_path = public, pg_temp as $$
+declare
+  a public.stk2_atama;
+  k public.stk2_uretim_recete;
+begin
+  select * into a from public.stk2_atama where id = p_atama;
+  if not found then return jsonb_build_object('hata', 'iş bulunamadı'); end if;
+  select * into k from public.stk2_uretim_recete where uretim_id = a.uretim_id and durum = 'gecerli';
+  if not found then return jsonb_build_object('hata', 'sabit reçete kopyası yok'); end if;
+  -- Satır başına beklenen önce hesaplanır, sonra ihtiyaç başına toplanır (toplama iç içe olmasın diye iki düzey).
+  return jsonb_build_object('atama_id', a.id, 'islenen', p_islenen, 'bedenler', k.bedenler, 'satirlar', (
+    select coalesce(jsonb_agg(jsonb_build_object('ihtiyac_id', g.ihtiyac_id, 'varyant_id', g.varyant_id, 'beklenen', trim_scale(g.beklenen),
+      'bedene_ozel', g.bedene_ozel) order by g.ihtiyac_id), '[]'::jsonb)
+    from (select t.ihtiyac_id, min(t.varyant_id) as varyant_id, bool_or(t.kapsam = 'beden') as bedene_ozel,
+            sum(t.katsayi * t.birim_katsayi * (case when t.kapsam = 'tum' then p_islenen
+              else coalesce((select sum(public.stk2_a3r_sayi(q -> 'adet')) from jsonb_array_elements(coalesce(p_bedenler, '[]'::jsonb)) q
+                             where q ->> 'olcu_id' = t.mamul_olcu_id), 0) end)) as beklenen
+          from public.stk2_uretim_recete_satir t where t.adim_id = a.adim_id group by t.ihtiyac_id) g));
+end $$;
+
 -- ───────────────────────────── 1. ÜRETİME BAŞLAT ─────────────────────────────
--- Yük: {istek, uretim_id, aciklama?,
---        adimlar:[{sira, proses_id, ara_proses_id?}],
---        ihtiyaclar:[{adim_sira, varyant_id, girilen_miktar, birim_id?, ana_miktar?, katsayi?}],
---        ayirma?:[{ihtiyac_sira (ihtiyaclar dizisinde 1'den başlayan yer), depo_id, girilen_miktar, birim_id?, ana_miktar?, katsayi?}]}
+-- Yük (A3-R): {istek, uretim_id, hesap_iz, aciklama?,
+--        ayirma?:[{proses_id, varyant_id (ihtiyacı belirler), depo_id, girilen_miktar, birim_id?, ana_miktar?, katsayi?}]}
+-- Adımlar ve ihtiyaçlar artık YÜKTE GELMEZ (eski adimlar / ihtiyaclar anahtarları tanınmayan alan olarak reddedilir): sunucu
+-- stk2_recete_ihtiyac ile doğrulanmış reçeteden ve emrin adet / beden dağılımından hesaplar. hesap_iz ekranın gösterdiği hesabın izidir;
+-- arada reçete, doğrulama ya da emir değiştiyse M2277 (ekran yenilenir). Hesapta hata varsa M2275 (hepsi listelenir), reçetenin bu sürümü
+-- doğrulanmamışsa M2276. Başlatma reçetenin o anki doğrulanmış sürümünü ve hesabı SABİTLER (stk2_uretim_recete + satırları); teslim
+-- yalnız bu kopyayı okur, sonradan değişen canlı reçete başlamış üretimi etkilemez.
 -- K-A3-1: AYR yalnız ayirma dizisinde AÇIKÇA adı geçen (depo, miktar) satırlarıyla yazılır; sunucu varsayılan depoyu ya da başka depoyu
--- KENDİLİĞİNDEN kullanmaz, eksik kalan eksik görünür. Öneri ekranı stk2_ayirma_oneri_v'yi okur. Seçilen deponun serbesti yetmezse ret
--- (A2 iletisi gibi diğer depoları yalnız gösterir).
+-- KENDİLİĞİNDEN kullanmaz, eksik kalan eksik görünür. Seçilen deponun serbesti yetmezse ret (diğer depoları yalnız gösterir).
 -- Yeni üretim koşulu (K-A3-3): üretim satırı açık dönemde açılmış, hiç işlem görmemiş (aşama Planlandı, proses ilerlemesi boş, stoğa
--- eklenmemiş, eski ataması yok) ve rezervasyon bağı BOŞ (A3-R: sürüm 2'de bağ yalnız tahsisle kurulur).
+-- eklenmemiş, eski ataması yok) ve rezervasyon bağı BOŞ (sürüm 2'de bağ yalnız tahsisle kurulur).
 create function public.stk2_uretim_baslat(p jsonb) returns jsonb
 language plpgsql security definer set search_path = public, pg_temp as $$
 declare
@@ -965,13 +1959,13 @@ declare
   v_uretim text;
   u record;
   v_neden text[] := '{}';
-  v_adimlar jsonb;
-  v_ihtiyaclar jsonb;
+  h jsonb;
   v_ayirma jsonb;
   s jsonb;
+  x jsonb;
+  t jsonb;
   v_i int := 0;
-  v_varyant record;
-  v_prosesler jsonb;
+  v_isira int;
   v_adim_id text;
   v_adim jsonb := '{}'::jsonb;
   m record;
@@ -980,6 +1974,7 @@ declare
   v_ih text;
   v_ih_urun text[] := '{}';
   v_ih_varyant text[] := '{}';
+  v_ih_anahtar text[] := '{}';
   v_depoda numeric;
   v_ayrilan numeric;
   v_diger text;
@@ -989,13 +1984,11 @@ declare
   v_islem text;
   v_sonuc jsonb;
 begin
-  v_onceki := public.stk2_a2_istek(p, 'uretim_baslat', array['uretim_id', 'adimlar', 'ihtiyaclar', 'ayirma', 'aciklama']);
+  v_onceki := public.stk2_a2_istek(p, 'uretim_baslat', array['uretim_id', 'hesap_iz', 'ayirma', 'aciklama']);
   if v_onceki is not null then return v_onceki; end if;
   v_donem := public.stk2_kapi();
   perform public.stk2_yetki(array['uretim'], 'uretim_baslat');
   v_uretim := nullif(btrim(coalesce(p ->> 'uretim_id', '')), '');
-  v_adimlar := public.stk2_a3_dizi(p, 'adimlar', true);
-  v_ihtiyaclar := public.stk2_a3_dizi(p, 'ihtiyaclar', true);
   v_ayirma := public.stk2_a3_dizi(p, 'ayirma', false);
   if jsonb_array_length(v_ayirma) > 0 then perform public.stk2_yetki(array['stok'], 'ayirma'); end if;
 
@@ -1020,103 +2013,89 @@ begin
       public.stk2_a3_uretim_ad(v_uretim), array_to_string(v_neden, '; ') using errcode = 'M2204';
   end if;
 
-  -- Adımlar: sıra tekil; proses Tanımlar'daki kimlik.
-  select coalesce(veri -> 'prosesler', '[]'::jsonb) into v_prosesler from public.tanimlar where id = 'tekil';
-  for s in select value from jsonb_array_elements(v_adimlar) loop
-    v_i := v_i + 1;
-    perform public.stk2_a3_alanlar(s, v_i, array['sira', 'proses_id', 'ara_proses_id']);
-    if jsonb_typeof(s -> 'sira') is distinct from 'number' or (s ->> 'sira')::numeric <= 0 or (s ->> 'sira')::numeric <> floor((s ->> 'sira')::numeric) then
-      raise exception 'Adım %: sıra pozitif tam sayı olmalı', v_i using errcode = 'M2205';
+  -- REÇETEDEN HESAP (R3). Ürün satırı paylaşımlı kilitlenir: hesap ile sabit kopya arasında reçete değişemez (doğrulama ve düzenleme özel
+  -- kilitle bekler).
+  perform 1 from public.urunler where id = u.urun_id for share;
+  h := public.stk2_recete_ihtiyac(v_uretim);
+  if jsonb_array_length(h -> 'hatalar') > 0 then
+    if (h ->> 'ozet') is not null and not (h ->> 'dogrulandi')::boolean
+       and not exists (select 1 from jsonb_array_elements(h -> 'hatalar') e where e ->> 'sinif' <> 'dogrulama') then
+      raise exception '% başlatılamadı: «%» reçetesinin bu sürümü doğrulanmamış — Reçete doğrulama ekranından bir kez doğrulayın (aynı sürüm sonraki üretimlerde yeniden onay istemez)',
+        public.stk2_a3_uretim_ad(v_uretim), h ->> 'urun_ad' using errcode = 'M2276';
     end if;
-    if v_adim ? (s ->> 'sira') then raise exception 'Adım sırası tekrar ediyor: %', s ->> 'sira' using errcode = 'M2205'; end if;
-    if not exists (select 1 from jsonb_array_elements(coalesce(v_prosesler, '[]'::jsonb)) x where x ->> 'id' = s ->> 'proses_id') then
-      raise exception 'Adım %: proses Tanımlar''da yok (kimlik %) — adla eşleme yapılmaz', s ->> 'sira', coalesce(s ->> 'proses_id', '(boş)')
-        using errcode = 'M2205';
-    end if;
-    if nullif(s ->> 'ara_proses_id', '') is not null
-       and not exists (select 1 from jsonb_array_elements(coalesce(v_prosesler, '[]'::jsonb)) x where x ->> 'id' = s ->> 'ara_proses_id') then
-      raise exception 'Adım %: ara proses Tanımlar''da yok (kimlik %)', s ->> 'sira', s ->> 'ara_proses_id' using errcode = 'M2205';
-    end if;
-    v_adim := v_adim || jsonb_build_object(s ->> 'sira', 'x');
+    raise exception '% başlatılamadı — reçeteden ihtiyaç hesabı tamamlanamadı (% sorun): % — hiçbir şey yazılmadı',
+      public.stk2_a3_uretim_ad(v_uretim), jsonb_array_length(h -> 'hatalar'),
+      (select string_agg(e ->> 'ileti', '; ') from (select e from jsonb_array_elements(h -> 'hatalar') e limit 12) q) using errcode = 'M2275';
+  end if;
+  if (p ->> 'hesap_iz') is distinct from (h ->> 'hesap_iz') then
+    raise exception '% başlatılamadı: ekranda gösterilen ihtiyaç hesabı artık geçerli değil (reçete, doğrulama ya da emir değişti) — ekranı yenileyip yeniden bakın; hiçbir şey yazılmadı',
+      public.stk2_a3_uretim_ad(v_uretim) using errcode = 'M2277';
+  end if;
+  for x in select value from jsonb_array_elements(h -> 'ihtiyaclar') order by (value ->> 'sira')::int loop
+    v_ih_urun := v_ih_urun || (x ->> 'urun_id');
+    v_ih_varyant := v_ih_varyant || ((x ->> 'adim_sira') || '|' || (x ->> 'varyant_id'));
+    v_ih_anahtar := v_ih_anahtar || ((x ->> 'proses_id') || '|' || (x ->> 'varyant_id'));
   end loop;
-  -- İhtiyaçlar: (adım, varyant) tekil.
-  v_i := 0;
-  for s in select value from jsonb_array_elements(v_ihtiyaclar) loop
-    v_i := v_i + 1;
-    perform public.stk2_a3_alanlar(s, v_i, array['adim_sira', 'varyant_id', 'girilen_miktar', 'birim_id', 'ana_miktar', 'katsayi']);
-    if not v_adim ? (s ->> 'adim_sira') then raise exception 'İhtiyaç %: adım sırası % yükte yok', v_i, coalesce(s ->> 'adim_sira', '(boş)') using errcode = 'M2205'; end if;
-    select * into v_varyant from public.stk_varyant where id = s ->> 'varyant_id';
-    if not found then raise exception 'İhtiyaç %: varyant yok: %', v_i, coalesce(s ->> 'varyant_id', '(boş)') using errcode = 'M2040'; end if;
-    if (s ->> 'adim_sira') || '|' || (s ->> 'varyant_id') = any (v_ih_varyant) then
-      raise exception 'İhtiyaç %: aynı adımda aynı varyant iki kez (%) — tek satırda toplayın', v_i, public.stk2_ad('varyant', s ->> 'varyant_id') using errcode = 'M2205';
-    end if;
-    v_ih_varyant := v_ih_varyant || ((s ->> 'adim_sira') || '|' || (s ->> 'varyant_id'));
-    v_ih_urun := v_ih_urun || v_varyant.urun_id;
-  end loop;
-  -- Ayırma satırları: ihtiyaç sırası + depo zorunlu; (ihtiyaç, depo) tekil.
+
+  -- Ayırma satırları: (proses, varyant) hesaptaki bir ihtiyacı belirlemeli; depo zorunlu; (ihtiyaç, depo) tekil.
   perform public.stk2_a3_hazirla();
-  v_i := 0;
+  create temp table if not exists stk2_a3_ayr (sira int, ihtiyac_sira int, depo_id text, s jsonb) on commit drop;
+  truncate pg_temp.stk2_a3_ayr;
   for s in select value from jsonb_array_elements(v_ayirma) loop
     v_i := v_i + 1;
-    perform public.stk2_a3_alanlar(s, v_i, array['ihtiyac_sira', 'depo_id', 'girilen_miktar', 'birim_id', 'ana_miktar', 'katsayi']);
-    if jsonb_typeof(s -> 'ihtiyac_sira') is distinct from 'number' or (s ->> 'ihtiyac_sira')::int not between 1 and jsonb_array_length(v_ihtiyaclar) then
-      raise exception 'Ayırma %: ihtiyaç sırası geçersiz', v_i using errcode = 'M2012';
+    perform public.stk2_a3_alanlar(s, v_i, array['proses_id', 'varyant_id', 'depo_id', 'girilen_miktar', 'birim_id', 'ana_miktar', 'katsayi']);
+    v_isira := array_position(v_ih_anahtar, coalesce(s ->> 'proses_id', '') || '|' || coalesce(s ->> 'varyant_id', ''));
+    if v_isira is null then
+      raise exception 'Ayırma %: bu proses ve varyant (%) reçeteden hesaplanan ihtiyaçlarda yok', v_i,
+        coalesce(public.stk2_ad('varyant', s ->> 'varyant_id'), s ->> 'varyant_id', 'boş') using errcode = 'M2012';
     end if;
     if nullif(s ->> 'depo_id', '') is null then
       raise exception 'Ayırma %: depo zorunlu — sunucu depo seçmez (varsayılan depo yalnız ekranda önerilir)', v_i using errcode = 'M2036';
     end if;
-    if exists (select 1 from pg_temp.stk2_a3_anahtar k where k.tur = 'tah' and k.a = s ->> 'ihtiyac_sira' and k.b = s ->> 'depo_id') then
+    v_diger := s ->> 'depo_id';
+    if exists (select 1 from pg_temp.stk2_a3_ayr k where k.ihtiyac_sira = v_isira and k.depo_id = v_diger) then
       raise exception 'Ayırma %: aynı ihtiyaç ve depo iki kez — tek satırda toplayın', v_i using errcode = 'M2012';
     end if;
-    insert into pg_temp.stk2_a3_anahtar values ('tah', s ->> 'ihtiyac_sira', s ->> 'depo_id', null), ('depo', s ->> 'depo_id', null, null),
-      ('fiz', v_ih_varyant[(s ->> 'ihtiyac_sira')::int], s ->> 'depo_id', v_ih_urun[(s ->> 'ihtiyac_sira')::int]);
+    insert into pg_temp.stk2_a3_ayr values (v_i, v_isira, s ->> 'depo_id', s);
+    insert into pg_temp.stk2_a3_anahtar values ('depo', s ->> 'depo_id', null, null),
+      ('fiz', split_part(v_ih_varyant[v_isira], '|', 2), s ->> 'depo_id', v_ih_urun[v_isira]);
   end loop;
-  update pg_temp.stk2_a3_anahtar set a = split_part(a, '|', 2) where tur = 'fiz';
-  insert into pg_temp.stk2_a3_anahtar select distinct 'urun', x, null, null from unnest(v_ih_urun) x;
-  -- Tahsis anahtarları ihtiyaç kimliği doğunca yeniden yazılır; kilit fazında yalnız depo / ürün / depo bakiyesi.
-  create temp table if not exists stk2_a3_ayr (sira int, ihtiyac_sira int, depo_id text, s jsonb) on commit drop;
-  truncate pg_temp.stk2_a3_ayr;
-  insert into pg_temp.stk2_a3_ayr select row_number() over (), (x ->> 'ihtiyac_sira')::int, x ->> 'depo_id', x from jsonb_array_elements(v_ayirma) x;
-  delete from pg_temp.stk2_a3_anahtar where tur = 'tah';
+  insert into pg_temp.stk2_a3_anahtar select distinct 'urun', x0, null, null from unnest(v_ih_urun) x0;
   perform public.stk2_a3_kilitler(v_donem);
 
   v_istek := public.stk2_a2_istek_ac(p, 'uretim_baslat');
   insert into public.stk2_uretim (uretim_id, donem_id) values (v_uretim, v_donem);
-  v_adim := '{}'::jsonb;
-  for s in select value from jsonb_array_elements(v_adimlar) order by (value ->> 'sira')::int loop
+  for x in select value from jsonb_array_elements(h -> 'adimlar') order by (value ->> 'sira')::int loop
     insert into public.stk2_uretim_adim (donem_id, uretim_id, sira, proses_id, ara_proses_id)
-      values (v_donem, v_uretim, (s ->> 'sira')::int, s ->> 'proses_id', nullif(s ->> 'ara_proses_id', '')) returning id into v_adim_id;
-    v_adim := v_adim || jsonb_build_object(s ->> 'sira', v_adim_id);
+      values (v_donem, v_uretim, (x ->> 'sira')::int, x ->> 'proses_id', null) returning id into v_adim_id;
+    v_adim := v_adim || jsonb_build_object(x ->> 'sira', v_adim_id);
   end loop;
-  v_i := 0;
-  for s in select value from jsonb_array_elements(v_ihtiyaclar) loop
-    v_i := v_i + 1;
-    select * into m from public.stk2_a2_miktar(s - 'adim_sira' - 'varyant_id', v_ih_urun[v_i], 'uretim', v_i);
-    v_ih := public.stk2_ihtiyac_ac(jsonb_build_object('sahip_tur', 'uretim', 'sahip_id', v_uretim, 'adim_id', v_adim ->> (s ->> 'adim_sira'),
-      'varyant_id', s ->> 'varyant_id', 'miktar', m.ana));
+  for x in select value from jsonb_array_elements(h -> 'ihtiyaclar') order by (value ->> 'sira')::int loop
+    v_ih := public.stk2_ihtiyac_ac(jsonb_build_object('sahip_tur', 'uretim', 'sahip_id', v_uretim, 'adim_id', v_adim ->> (x ->> 'adim_sira'),
+      'varyant_id', x ->> 'varyant_id', 'miktar', (x ->> 'ana_miktar')::numeric));
     v_ih_ids := v_ih_ids || v_ih;
-    v_ih_liste := v_ih_liste || jsonb_build_object('sira', v_i, 'ihtiyac_id', v_ih, 'adim_id', v_adim ->> (s ->> 'adim_sira'));
+    v_ih_liste := v_ih_liste || jsonb_build_object('sira', (x ->> 'sira')::int, 'ihtiyac_id', v_ih, 'adim_id', v_adim ->> (x ->> 'adim_sira'),
+      'proses_id', x ->> 'proses_id', 'varyant_id', x ->> 'varyant_id', 'miktar', x -> 'ana_miktar');
   end loop;
   perform public.stk2_a2_ihtiyac_kilitle(v_ih_ids, v_donem);
 
   if jsonb_array_length(v_ayirma) > 0 then
     for c in select a.*, i.id as ihtiyac_id, i.varyant_id, i.urun_id from pg_temp.stk2_a3_ayr a
              join public.stk2_ihtiyac i on i.id = v_ih_ids[a.ihtiyac_sira] order by a.sira loop
-      select * into m from public.stk2_a2_miktar(c.s - 'ihtiyac_sira' - 'depo_id', c.urun_id, 'uretim', c.sira::int);
+      select * into m from public.stk2_a2_miktar(c.s - 'proses_id' - 'varyant_id' - 'depo_id', c.urun_id, 'uretim', c.sira::int);
       insert into public.stk2_tahsis_bakiye (donem_id, ihtiyac_id, depo_id, varyant_id, urun_id) values (v_donem, c.ihtiyac_id, c.depo_id, c.varyant_id, c.urun_id)
         on conflict do nothing;
-      -- Seçilen deponun serbesti (kilit altında). Önceki satırların bu işlemde ayırdığı da düşülür (aynı tablo okunur).
+      -- Seçilen deponun serbesti (kilit altında); bu işlemin önceki ayırma satırları (henüz yazılmadı) da düşülür.
       select coalesce(miktar, 0) into v_depoda from public.stk_bakiye where donem_id = v_donem and varyant_id = c.varyant_id and depo_id = c.depo_id;
       select coalesce(sum(miktar), 0) into v_ayrilan from public.stk2_tahsis_bakiye where donem_id = v_donem and varyant_id = c.varyant_id and depo_id = c.depo_id;
-      -- Bu işlemin önceki ayırma satırları (henüz yazılmadı) da düşülür.
-      v_ayrilan := v_ayrilan + coalesce((select sum(x.ana) from pg_temp.stk2_a3_satir x where x.defter = 'tah' and x.varyant_id = c.varyant_id
-        and x.depo_id = c.depo_id), 0);
+      v_ayrilan := v_ayrilan + coalesce((select sum(x1.ana) from pg_temp.stk2_a3_satir x1 where x1.defter = 'tah' and x1.varyant_id = c.varyant_id
+        and x1.depo_id = c.depo_id), 0);
       if coalesce(v_depoda, 0) - v_ayrilan < m.ana then
-        select string_agg(format('%s: depoda %s, ayrılmış %s, serbest %s', d.ad, trim_scale(b.miktar), trim_scale(coalesce(t.ay, 0)),
-          trim_scale(b.miktar - coalesce(t.ay, 0))), '; ' order by d.ad) into v_diger
+        select string_agg(format('%s: depoda %s, ayrılmış %s, serbest %s', d.ad, trim_scale(b.miktar), trim_scale(coalesce(t0.ay, 0)),
+          trim_scale(b.miktar - coalesce(t0.ay, 0))), '; ' order by d.ad) into v_diger
           from public.stk_bakiye b join public.stk_depo d on d.id = b.depo_id
-          left join (select depo_id, sum(miktar) ay from public.stk2_tahsis_bakiye where donem_id = v_donem and varyant_id = c.varyant_id group by 1) t
-            on t.depo_id = b.depo_id
+          left join (select depo_id, sum(miktar) ay from public.stk2_tahsis_bakiye where donem_id = v_donem and varyant_id = c.varyant_id group by 1) t0
+            on t0.depo_id = b.depo_id
           where b.donem_id = v_donem and b.varyant_id = c.varyant_id and b.depo_id <> c.depo_id and b.miktar > 0;
         raise exception 'Ayırma %: % deposunda % için serbest yetmiyor (depoda %, ayrılmış %, serbest %, istenen %). Diğer depolar: % — başka depodan kendiliğinden ayrılmaz; o depoyu ayrı satırla seçin',
           c.sira, public.stk2_ad('depo', c.depo_id), public.stk2_ad('varyant', c.varyant_id), trim_scale(coalesce(v_depoda, 0)),
@@ -1133,10 +2112,23 @@ begin
   insert into public.stk2_uretim_islem (donem_id, istek, tur, uretim_id, fis_id) values (v_donem, v_istek, 'baslat', v_uretim, f.id)
     returning id into v_islem;
   perform public.stk2_a3_islem_fis(v_islem, v_donem, array[f.id]);
+  -- SABİT REÇETE KOPYASI (R5): doğrulanmış sürüm + hesap + satır bazında katsayı / birim / kapsam.
+  insert into public.stk2_uretim_recete (uretim_id, donem_id, urun_id, dogrulama_id, ozet, icerik, hesap, hesap_iz, bedenler, baslat_islem_id)
+    select v_uretim, v_donem, u.urun_id, d.id, d.ozet, d.icerik, h - 'hatalar', h ->> 'hesap_iz', h -> 'bedenler', v_islem
+      from public.stk2_recete_dogrulama d where d.id = h ->> 'dogrulama_id';
+  for x in select value from jsonb_array_elements(h -> 'ihtiyaclar') loop
+    for t in select value from jsonb_array_elements(x -> 'satirlar') loop
+      insert into public.stk2_uretim_recete_satir (uretim_id, donem_id, adim_id, ihtiyac_id, recete_satir_id, proses_id, varyant_id, hammadde_urun_id,
+        kapsam, mamul_olcu_id, katsayi, birim_id, birim_katsayi, adet, ana_miktar)
+      values (v_uretim, v_donem, v_adim ->> (x ->> 'adim_sira'), v_ih_ids[(x ->> 'sira')::int], t ->> 'satir_id', t ->> 'proses_id', t ->> 'varyant_id',
+        t ->> 'hammadde_urun_id', t ->> 'kapsam', t ->> 'mamul_olcu_id', (t ->> 'katsayi')::numeric, t ->> 'birim_id', (t ->> 'birim_katsayi')::numeric,
+        (t ->> 'adet')::numeric, (t ->> 'ana_miktar')::numeric);
+    end loop;
+  end loop;
   -- Eski listeler adımları görsün (aşama Planlandı kalır; ilk teslimde değişir).
   perform public.stk2_a3_durum_yaz(v_uretim);
   v_sonuc := jsonb_build_object('islem_id', v_islem, 'uretim_id', v_uretim, 'fis_id', f.id, 'no', f.no, 'tur', f.tur, 'istek', v_istek,
-    'ihtiyaclar', v_ih_liste);
+    'ihtiyaclar', v_ih_liste, 'dogrulama_id', h ->> 'dogrulama_id');
   update public.stk2_istek set sonuc = v_sonuc where istek = v_istek;
   return v_sonuc;
 end $$;
@@ -1441,7 +2433,11 @@ end $$;
 --        iade_geldi?: true  ("Malzeme fiziksel olarak geri geldi" — varsayılan YOK; yalnız açıkça true),
 --        iade_satirlar?:[{ihtiyac_id, girilen_miktar, birim_id?, ana_miktar?, katsayi?, depo_id, hedef: ihtiyac | serbest}] → AYRI İAD fişi
 --        mamul?:[{varyant_id, depo_id, girilen_miktar, birim_id?, ana_miktar?, katsayi?}],                         → MAM fişi
---        hurda_adet?, hurda_gerekce?, hurda_akibet?}                                                               → hurda kaydı
+--        hurda_adet?, hurda_gerekce?, hurda_akibet?,                                                               → hurda kaydı
+--        bedenler?:[{olcu_id, adet}]}  (A3-R: işlenen = sağlam + hurda adedinin beden dağılımı; bedene özel reçete satırı olan adımda zorunlu)
+--   * A3-R (karar 3): normal işte bir ihtiyacın TÜKETİM satırı yazıldıysa toplamı, sabit reçeteden (stk2_uretim_recete_satir) işlenen adetle
+--     hesaplanan miktara EŞİT olmalı (M2278); fazlası fire satırıyla yazılır; satır hiç yazılmazsa malzeme ustada kalır. Canlı reçete okunmaz.
+--     Tamir işi bu denetimin dışında.
 -- Kurallar (kullanıcı kararı, 12 Aralık):
 --   * HURDA sağlamdan ayrı: hurda_adet ≥ 0; > 0 ise gerekçe ve fiziksel akıbet zorunlu (M2223). Yalnız NORMAL işte (tamir işinin hurdası
 --     kaynak adımın sağlam sayısını bozar; o yol tasarlanmadı — M2222). teslim + hurda + önceki teslim / hurda / iptal ≤ iş adedi. Hurda
@@ -1486,9 +2482,10 @@ declare
   v_hurda numeric;
   v_h_gerekce text;
   v_h_akibet text;
+  v_bed_dag jsonb := '[]'::jsonb;
 begin
   v_onceki := public.stk2_a2_istek(p, 'teslim_al', array['atama_id', 'adet', 'aciklama', 'satirlar', 'iade_geldi', 'iade_satirlar', 'mamul',
-    'hurda_adet', 'hurda_gerekce', 'hurda_akibet']);
+    'hurda_adet', 'hurda_gerekce', 'hurda_akibet', 'bedenler']);
   if v_onceki is not null then return v_onceki; end if;
   v_donem := public.stk2_kapi();
   -- Yetki ayrımı: Teslim Al "Üretim teslim al" (uretim.teslim_al) ister; "Ustaya malzeme ver" (uretim.malzeme_ver) yetmez.
@@ -1594,6 +2591,12 @@ begin
   perform public.stk2_a2_ihtiyac_kilitle(v_ih_ids, v_donem);
   perform public.stk2_a3_kilitler(v_donem);
   perform public.stk2_a3_usta_satir_yaz(v_satirlar, a.id, 'TUK');
+  -- A3-R (karar 3): normal işin tüketimi sabit reçeteden beklenene EŞİT olmalı; beden dağılımı denetlenir. Tamir işi kapsam dışı (açık nokta).
+  if a.tur = 'normal' then
+    v_bed_dag := public.stk2_a3r_teslim_denetle(a, v_adet + v_hurda, p -> 'bedenler');
+  elsif p ? 'bedenler' and p -> 'bedenler' <> 'null'::jsonb then
+    raise exception 'Tamir işinin tesliminde beden dağılımı yazılmaz — %', public.stk2_a3_atama_ad(a.id) using errcode = 'M2279';
+  end if;
   perform public.stk2_a3_usta_satir_yaz(v_iade, a.id, 'IAD');
   v_i := 0;
   for s in select value from jsonb_array_elements(v_mamul) loop
@@ -1637,6 +2640,8 @@ begin
       values (v_islem, v_donem, v_uretim, a.id, a.adim_id, v_hurda, v_h_gerekce, v_h_akibet);
   end if;
   perform public.stk2_a3_islem_fis(v_islem, v_donem, v_fisler);
+  insert into public.stk2_uretim_teslim_beden (islem_id, donem_id, uretim_id, adim_id, olcu_id, adet)
+    select v_islem, v_donem, v_uretim, a.adim_id, nullif(x ->> 'olcu_id', ''), (x ->> 'adet')::numeric from jsonb_array_elements(v_bed_dag) x;
   perform public.stk2_a3_durum_yaz(v_uretim);
   v_sonuc := jsonb_build_object('islem_id', v_islem, 'uretim_id', v_uretim, 'fis_id', v_fisler[1], 'no', v_fis_liste -> 0 ->> 'no',
     'tur', v_fis_liste -> 0 ->> 'tur', 'fisler', v_fis_liste, 'istek', v_istek);
@@ -2415,6 +3420,11 @@ begin
   end if;
 
   v_istek := public.stk2_a2_istek_ac(p, 'uretim_geri_al');
+  -- A3-R: başlatma geri alınınca sabit reçete kopyası SİLİNMEZ; işaretlenir (izlenebilir geçmiş).
+  if e.tur = 'baslat' then
+    perform set_config('stk2.yaz', '1', true);
+    update public.stk2_uretim_recete set durum = 'geri_alindi', geri_alma_zamani = now(), geri_istek = v_istek where uretim_id = e.uretim_id and durum = 'gecerli';
+  end if;
   if cardinality(v_fisler) > 0 then
     perform set_config('stk2.a3_geri', '1', true);
     update public.stk2_fis set iptal = true, iptal_zamani = now(), iptal_istek = v_istek, iptal_neden_id = v_neden,
@@ -2545,7 +3555,7 @@ begin
       if coalesce(public.yetki_var_mi(array['stok'], i), false) then v_var := true; exit; end if;
     end loop;
     if not v_var then
-      foreach i in array array['uretim_baslat', 'malzeme_ver', 'teslim_al', 'eksikle_kapat'] loop
+      foreach i in array array['uretim_baslat', 'malzeme_ver', 'teslim_al', 'eksikle_kapat', 'recete_dogrula'] loop
         if coalesce(public.yetki_var_mi(array['uretim'], i), false) then v_var := true; exit; end if;
       end loop;
     end if;
@@ -2561,7 +3571,7 @@ begin
   select coalesce(jsonb_object_agg(e.key, e.value), '{}'::jsonb) into v_dar
     from jsonb_each(x.sonuc) e
     where e.key in ('kabul_id', 'no', 'tur', 'fis_id', 'alg_fis_id', 'alg_no', 'satir_id', 'durum', 'esleme_id', 'kalem_id', 'istek',
-                    'islem_id', 'uretim_id', 'fisler');
+                    'islem_id', 'uretim_id', 'fisler', 'urun_id', 'dogrulama_id');
   return jsonb_build_object('islem', x.islem, 'sonuc', v_dar, 'zaman', x.zaman);
 end $$;
 
@@ -2860,7 +3870,30 @@ create view public.stk2_a3_denetim_v as
     union all select b.fis_id from public.stk2_yolda_coz_belge b
       where (select count(*) from public.stk_yolda_bag y where y.fis_id = b.fis_id) <> 1
          or not exists (select 1 from public.stk_yolda_bag y where y.fis_id = b.fis_id and y.miktar = -b.miktar and y.alis_kalem_id = b.alis_kalem_id
-                          and y.ihtiyac_id = b.ihtiyac_id and y.esleme_id = b.esleme_id)) z;
+                          and y.ihtiyac_id = b.ihtiyac_id and y.esleme_id = b.esleme_id)) z
+  union all
+  select 'U17', 'A3-R: geçerli başlatılmış üretimin sabit reçete kopyası yok ya da iptal üretimin kopyası hâlâ geçerli / geri alma bilgisi eksik',
+    count(*) from public.stk2_uretim s
+    where (s.durum <> 'iptal' and not exists (select 1 from public.stk2_uretim_recete k where k.uretim_id = s.uretim_id and k.durum = 'gecerli'))
+       or (s.durum = 'iptal' and exists (select 1 from public.stk2_uretim_recete k where k.uretim_id = s.uretim_id and k.durum = 'gecerli'))
+  union all
+  select 'U18', 'A3-R: sabit reçete satırlarının toplamı ihtiyaç miktarına eşit değil (ya da ihtiyacın kopya satırı yok)',
+    count(*) from public.stk2_ihtiyac i join public.stk2_uretim_recete k on k.uretim_id = i.sahip_id and i.sahip_tur = 'uretim'
+    where i.miktar <> coalesce((select sum(t.ana_miktar) from public.stk2_uretim_recete_satir t where t.ihtiyac_id = i.id), 0);
+
+-- A3-R: üretimin sabit reçetesi (salt okur, mali alan yok, kişi adı yok; doğrulayan kimliği gösterilmez).
+create view public.stk2_uretim_recete_v as
+  select k.uretim_id, k.donem_id, k.urun_id, u.ad as urun_ad, k.dogrulama_id, d.olusturma as dogrulama_zamani, k.ozet, k.bedenler,
+    k.durum, k.geri_alma_zamani, k.olusturma, t.adim_id, a.sira as adim_sira, t.proses_id, t.ihtiyac_id, t.recete_satir_id, t.varyant_id,
+    public.stk2_ad('varyant', t.varyant_id) as varyant_ad, t.kapsam, t.mamul_olcu_id, o.ad as mamul_olcu_ad, t.katsayi, t.birim_id, b.ad as birim_ad,
+    t.birim_katsayi, t.adet, t.ana_miktar
+  from public.stk2_uretim_recete k
+  join public.stk2_recete_dogrulama d on d.id = k.dogrulama_id
+  left join public.urunler u on u.id = k.urun_id
+  left join public.stk2_uretim_recete_satir t on t.uretim_id = k.uretim_id
+  left join public.stk2_uretim_adim a on a.id = t.adim_id
+  left join public.stk_olcu o on o.id = t.mamul_olcu_id
+  left join public.birim b on b.id = t.birim_id;
 
 -- ───────────────────────────── ERİŞİM ─────────────────────────────
 -- A1 / A2 kalıbı: her nesnede ÖNCE üç uygulama rolünden her hak geri alınır, SONRA yalnız gereken verilir. Tablolar oturumlu kullanıcıya
@@ -2875,7 +3908,8 @@ begin
   select coalesce(array_agg(rolname order by rolname), '{}') into roller from pg_roles
     where rolname in ('anon', 'authenticated', 'service_role');
   foreach t in array array['stk2_uretim','stk2_uretim_adim','stk2_atama','stk2_usta_hareket','stk2_usta_bakiye','stk2_usta_kaynak_bag',
-                           'stk2_uretim_islem','stk2_uretim_islem_fis','stk2_uretim_hurda','stk2_uretim_kapanis','stk2_yolda_coz_belge'] loop
+                           'stk2_uretim_islem','stk2_uretim_islem_fis','stk2_uretim_hurda','stk2_uretim_kapanis','stk2_yolda_coz_belge',
+                           'stk2_recete_dogrulama','stk2_uretim_recete','stk2_uretim_recete_satir','stk2_uretim_teslim_beden'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('revoke all on public.%I from public', t);
     foreach r in array roller loop execute format('revoke all on public.%I from %I', t, r); end loop;
@@ -2893,7 +3927,7 @@ begin
   end loop;
   foreach t in array array['stk2_uretim_ihtiyac_v','stk2_usta_v','stk2_atama_v','stk2_uretim_v','stk2_uretim_adim_v','stk2_uretim_islem_v',
                            'stk2_ayirma_oneri_v','stk2_a3_denetim_v','stk2_uretim_islem_fis_v','stk2_uretim_geri_v','stk2_ihtiyac_fis_v',
-                           'stk2_uretim_liste_v'] loop
+                           'stk2_uretim_liste_v','stk2_uretim_recete_v'] loop
     execute format('revoke all on public.%I from public', t);
     foreach r in array roller loop execute format('revoke all on public.%I from %I', t, r); end loop;
     if 'authenticated' = any (roller) then execute format('grant select on public.%I to authenticated', t); end if;
@@ -2901,19 +3935,21 @@ begin
   for t in select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
            where n.nspname = 'public' and (p.proname like 'stk2_a3%' or p.proname in ('stk2_uretim_baslat','stk2_is_ver','stk2_teslim_al',
              'stk2_iade_al','stk2_aktar','stk2_malzeme_kapat','stk2_is_iptal','stk2_uretim_geri_al','stk2_uretim_geri_engel','stk2_uretim_eksikle_kapat',
-             'stk2_yolda_bayat_coz')) loop
+             'stk2_yolda_bayat_coz','stk2_recete_dogrula','stk2_recete_durum','stk2_recete_ihtiyac','stk2_teslim_tuketim')) loop
     execute format('revoke all on function %s from public', t);
     foreach r in array roller loop execute format('revoke all on function %s from %I', t, r); end loop;
   end loop;
   if 'authenticated' = any (roller) then
     for t in select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
              where n.nspname = 'public' and p.proname in ('stk2_uretim_baslat','stk2_is_ver','stk2_teslim_al','stk2_iade_al','stk2_aktar',
-               'stk2_malzeme_kapat','stk2_is_iptal','stk2_uretim_geri_al','stk2_uretim_geri_engel','stk2_uretim_eksikle_kapat','stk2_yolda_bayat_coz') loop
+               'stk2_malzeme_kapat','stk2_is_iptal','stk2_uretim_geri_al','stk2_uretim_geri_engel','stk2_uretim_eksikle_kapat','stk2_yolda_bayat_coz',
+               'stk2_recete_dogrula','stk2_recete_durum','stk2_recete_ihtiyac','stk2_teslim_tuketim') loop
       -- stk2_uretim_geri_engel salt okur ve ÇAĞIRANIN haklarıyla çalışır (security invoker): açılması okuma hakkını genişletmez.
       execute format('grant execute on function %s to authenticated', t);
     end loop;
   end if;
-  foreach t in array array['stk2_usta_hareket_id_seq', 'stk2_usta_kaynak_bag_id_seq'] loop
+  foreach t in array array['stk2_usta_hareket_id_seq', 'stk2_usta_kaynak_bag_id_seq', 'stk2_uretim_recete_satir_id_seq',
+                           'stk2_uretim_teslim_beden_id_seq'] loop
     execute format('revoke all on sequence public.%I from public', t);
     foreach r in array roller loop execute format('revoke all on sequence public.%I from %I', t, r); end loop;
   end loop;

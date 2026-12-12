@@ -557,3 +557,66 @@ Koşulmayan (bilerek; kullanıcı: tam regresyon son akış kabulünde): `test/k
 **Açık kalanlar (A3-E2 sonrası):** A3-E3..E5 yazılmadı; başlatmanın geri alınması ekranı (A3-E5 kapsamında `stk2_uretim_geri_al`) yok;
 hurda telafisi ve akıbet takibi (A3-E4 öncesi zorunlu); K5 (kısmen kabul görmüş bayat kalem yeniden eşlenemez); REZ SINIR D1 kullanım
 kısıtı; reçeteden otomatik öneri kararı. **A3-E1 ve A3-E2 kabul edilmedi** (K-A3-4: son kabul bütün akışla).
+
+## 13. 8. tur — reçeteden üretim ihtiyacı (A3-R, R1–R6) (12 Aralık; yalnız yerel, istemci 1.744.903)
+
+Dayanak: `claude/485-gecis-plani` → `stok-v2/tasarim/227-RECETEDEN-IHTIYAC-KAPSAMI.md` (2. sürüm). Ayrıntı, sapmalar ve açık noktalar
+227 §5 ve §7'de. Kullanıcı kararları (12 Aralık):
+1. Reçete doğrulaması zorunlu. Doğrulanmış sürüm yeniden kullanılır; ilgili alan değişince yeniden doğrulanır.
+2. Eski istemcide reçete düzenlemesi sunucuda reddedilir (M2283).
+3. Model 2 teslimi sabit üretim reçetesini okur; model 1 (Paket R) davranışı değişmez.
+4. Alış kalanı ayrı iş (228, yalnız öneri).
+5. Sessiz yuvarlama yok; dönüşüm sırası tanımlı.
+6. Geri almada reçete kopyası silinmez, `geri_alindi` işaretlenir.
+
+**Sunucu (M3 "A3-R" bölümü).**
+- Tablolar: `stk2_recete_dogrulama`, `stk2_uretim_recete`, `stk2_uretim_recete_satir`, `stk2_uretim_teslim_beden`.
+- İşlevler: `stk2_recete_durum`, `stk2_recete_dogrula`, `stk2_recete_ihtiyac`.
+- `stk2_uretim_baslat` yeni yük: `hesap_iz`. Adım ve ihtiyaç istemciden alınmaz.
+- Model 2 Teslim Al tüketim denetimi sabit kopyadan çalışır.
+- Tetik `stk2_a3r_recete_koru` (M2283 / M2284).
+- Kodlar M2275–M2284.
+- Geri al dosyası bunların hepsini kaldırır. Paket R tetikleri yerinde kalır (kurulum provasıyla ölçüldü).
+
+**İstemci.**
+- Yeni sekme Stok (yeni model) › Reçete doğrulama (`src/159-stk2-recete.jsx`).
+- "Üretime başlat" yalnız sunucu önizlemesi + depo ayırması (`src/159-stk2-uretim.jsx` yeniden yazıldı).
+- Ürün kartı kaydında proses kimliği damgası (`receteKimlikDamgasi`, `src/055`, `src/152`).
+- Yetki ekranında `uretim.recete_dogrula`.
+
+**Sınamalar (gerçek PostgreSQL 16, yerel).**
+
+| Sınama | Sonuç | Çıktı |
+|---|---|---|
+| `recete-sinama` (yeni) | 73 ✓ / 0 ✗ | `cikti/recete-sinama.txt` |
+| `a3-sinama` (A3-R'ye uyarlandı) | 180 ✓ / 0 ✗ / 0 ⚠ | `cikti/a3-sinama.txt` |
+| `ycz-sinama` | 45 ✓ / 0 ✗ | `cikti/ycz-sinama.txt` |
+| `a3e2-ekran` (yeniden yazıldı; E akış, K ürün kartı / eski istemci, B yanıt kaybı, Y yetki) | 35 ✓ / 0 ✗ | `cikti/a3e2-ekran.txt` |
+| `a3e-ekran` | 33 ✓ / 0 ✗ | `cikti/a3e-ekran.txt` |
+| `test/birim-recete-damga.js` (yeni) | 15 ✓ | — |
+| Kurulum provası (den210 kopyası: kur → geri al → yeniden kur) | aynı | — |
+| `yap.sh` | bütün denetimler TEMİZ | — |
+
+İlk koşu a3e2-ekran'da iki ✗ çıktı (E3, E6):
+- E3: içerik hatalıyken özet olmadığı için ayrı "doğrulanmamış" hatası çıkmaz. Sınama sürüm göstergesini ölçecek biçimde düzeltildi.
+- E6: birim kısa adla ("cf") görünüyordu. Ekran birimin adını gösterecek biçimde düzeltildi.
+
+**Koşulmayan (bilerek; son akış kabulünde):** `test/kosu.sh`, A1-E / A2-E ekran, A1 / A2 sunucu sınamaları.
+
+**Plandan sapmalar ve açık noktalar** (227 §7.2):
+- Eksik birim kimliği ret değil; satır doğrulanmamış kalır.
+- Proses kimliği kayıt sınırında tek eşleşen adla damgalanır. Belirsizlikte kayıt durur.
+- 174 plan onayının bayatlaması.
+- Tüketimsiz teslim.
+- Ara proses başlatmayı durdurur.
+- Ambalaj renk kimliği ayrıca sınanmadı.
+- Modelhane yolu damgalanmıyor.
+- Diğer `uretim.*` yetkilerinin arayüzü yok.
+
+**A3 TAMAMLANMADI.**
+- A3-E1 / A3-E2 kabul edilmedi.
+- A3-E3..E5 yazılmadı.
+- Hurda telafisi ve akıbeti A3-E4 öncesi zorunlu.
+- REZ SINIR D1 kullanım kısıtı açık.
+- K5 → 228 öneri.
+- Canlı, main, `surum.json` ve yayına dokunulmadı.

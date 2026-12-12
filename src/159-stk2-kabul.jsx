@@ -659,6 +659,13 @@ const STK2_YETKI_ANAHTARLARI = [
   { key: "ayirma", ad: "Ayırma", aciklama: "Ayırma / çözme / ayrılmış mal transferi (İhtiyaçlar sekmesi). Bu fişleri geri almak için ayrıca Stok · Silme." },
   { key: "devir", ad: "Devir", aciklama: "Ayrılmış stoğun ihtiyaçlar arası devri, neden zorunlu (İhtiyaçlar sekmesi). Geri almak için ayrıca Stok · Silme." },
 ];
+// A3-R (yalnız yerel dal): "Reçete doğrulama" anahtarı `kullanicilar[].yetkiler.uretim.recete_dogrula` (sunucu stk2_yetki aynı yerden
+// okur). Yalnız A3 kurulu veritabanında (stk2_uretim_v okunabiliyorsa) görünür. Not: A3'ün öbür üretim anahtarları (uretim_baslat,
+// malzeme_ver, teslim_al, eksikle_kapat) bu düzenleyicide henüz YOK — bugün yalnız Yönetici'de; bu açık nokta A3-R kapsamı dışında bırakıldı.
+const STK2_URETIM_YETKI_ANAHTARLARI = [
+  { key: "recete_dogrula", ad: "Reçete doğrulama", aciklama: "Yeni modelde reçete sürümünü doğrulama: boş proses / birim / renk / ölçü kimliklerini seçip yazma. Reçetenin kendisini düzenlemek için ürün kartı yetkisi ayrıca gerekir." },
+];
+let stk2A3KuruluBellek = false;
 let stk2A2KuruluBellek = false;   // yalnız "kurulu" sonucu saklanır (geçici okuma hatası kalıcı "yok" sayılmasın)
 async function stk2A2KuruluMu() {
   try {
@@ -675,8 +682,16 @@ function Stk2YetkiEki({ kullanici, degistir }) {
     stk2A2KuruluMu().then((v) => { if (v) stk2A2KuruluBellek = true; if (!iptal) setKurulu(v); });
     return () => { iptal = true; };
   }, []);
+  const [a3, setA3] = useState(stk2A3KuruluBellek);
+  useEffect(() => {
+    if (!kurulu || stk2A3KuruluBellek) return undefined;
+    let iptal = false;
+    stk2Oku("stk2_uretim_v?select=uretim_id&limit=1").then(() => { stk2A3KuruluBellek = true; if (!iptal) setA3(true); }, () => {});
+    return () => { iptal = true; };
+  }, [kurulu]);
   if (!kurulu) return null;
   const y = (kullanici.yetkiler || {}).stok || {};
+  const yu = (kullanici.yetkiler || {}).uretim || {};
   return (
     <div data-stk2-yetki-eki={kullanici.kullaniciAdi} style={{ marginTop: 8, background: "var(--erp-panel)", border: "1px solid var(--erp-line-soft)", borderRadius: "var(--erp-r-md)", padding: 8 }}>
       <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 6 }}>Stok (yeni model) işlemleri</div>
@@ -684,6 +699,14 @@ function Stk2YetkiEki({ kullanici, degistir }) {
         <div key={a.key} style={{ display: "flex", gap: 8, alignItems: "flex-start", fontSize: 12, marginBottom: 4 }}>
           <input type="checkbox" data-stk2-yetki={a.key} data-stk2-yetki-kullanici={kullanici.kullaniciAdi} checked={!!y[a.key]}
             onChange={(e) => degistir(kullanici.id, "stok", a.key, e.target.checked)} style={{ cursor: "pointer", marginTop: 2 }} />
+          <div><b>{a.ad}</b><div style={{ fontSize: 11, color: "var(--erp-text-2)" }}>{a.aciklama}</div></div>
+        </div>
+      ))}
+      {a3 && <div style={{ fontSize: 12, fontWeight: 700, margin: "8px 0 6px" }}>Üretim (yeni model) işlemleri</div>}
+      {a3 && STK2_URETIM_YETKI_ANAHTARLARI.map((a) => (
+        <div key={a.key} style={{ display: "flex", gap: 8, alignItems: "flex-start", fontSize: 12, marginBottom: 4 }}>
+          <input type="checkbox" data-stk2-yetki={`uretim.${a.key}`} data-stk2-yetki-kullanici={kullanici.kullaniciAdi} checked={!!yu[a.key]}
+            onChange={(e) => degistir(kullanici.id, "uretim", a.key, e.target.checked)} style={{ cursor: "pointer", marginTop: 2 }} />
           <div><b>{a.ad}</b><div style={{ fontSize: 11, color: "var(--erp-text-2)" }}>{a.aciklama}</div></div>
         </div>
       ))}

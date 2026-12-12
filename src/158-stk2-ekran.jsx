@@ -37,6 +37,8 @@ const STK2_A2_ISLEM = {
   yolda_bayat_coz: { ad: "Bayat kalemde bağ çözme", rpc: "stk2_yolda_bayat_coz", noAd: "belge" },
   // A3-E2 (159 üretim): adımlar + ihtiyaçlar + isteğe bağlı depo depo ayırma TEK işlem. Sonuç no = AYR fiş no (ayırma yoksa fiş yok).
   uretim_baslat: { ad: "Üretime başlat", rpc: "stk2_uretim_baslat", noAd: "AYR fişi" },
+  // A3-R (159 reçete): boş kimlik alanlarına atama + sürüm doğrulaması TEK işlem. Fiş yazmaz (sonuç no yok; doğrulama kimliği döner).
+  recete_dogrula: { ad: "Reçete doğrulama", rpc: "stk2_recete_dogrula" },
 };
 // Fiş geri alma anahtarları (sunucu `stk2_geri_al` ile aynı): her türde stok·silme + türe özgü anahtar. Ayrılmış TRF'nin ek anahtarını
 // (ayirma) ekran fişten bilemez; sunucu reddi aynen gösterilir. Gizlemek güvenlik değildir — sunucu yine 42501 verir.
@@ -211,6 +213,8 @@ function Stk2Modulu({ urunler, tanimlar, kullaniciYetkisiVar, showToast }) {
   const tanimYetki = yetki("tanimlar", "duzenleme") || yetki("stok", "duzenleme");
   const tanimSilYetki = yetki("tanimlar", "silme") || yetki("stok", "silme");
   const [sekme, setSekme] = useState("fis");
+  // "Üretime başlat" önizlemesinde doğrulama gerektiren sorun çıkınca o ürün seçili olarak Reçete doğrulama sekmesine geçilir.
+  const [receteUrun, setReceteUrun] = useState("");
   const [durum, setDurum] = useState(null);          // { acik_donem, stok_yazma_durduruldu, durdurma_nedeni } | { kurulu: false } | { hata }
   const [depolar, setDepolar] = useState([]);
   const [birimler, setBirimler] = useState([]);
@@ -414,7 +418,7 @@ function Stk2Modulu({ urunler, tanimlar, kullaniciYetkisiVar, showToast }) {
     return <div style={{ padding: 16 }} data-stk2-durum="kurulu-degil"><div style={stk2Kutu}>Yeni stok modeli bu veritabanında kurulu değil.</div></div>;
   }
   const sekmeler = a2
-    ? [["fis", "Yeni fiş"], ["kabul", "Mal kabul"], ["bekleyen", "Bekleyenler"], ["ihtiyac", "İhtiyaçlar (ayırma)"], ...(a3 ? [["uretim", "Üretime başlat"]] : []), ["fisler", "Fişler"], ["bakiye", "Depo durumu"], ["tanim", "Tanımlar"]]
+    ? [["fis", "Yeni fiş"], ["kabul", "Mal kabul"], ["bekleyen", "Bekleyenler"], ["ihtiyac", "İhtiyaçlar (ayırma)"], ...(a3 ? [["recete", "Reçete doğrulama"], ["uretim", "Üretime başlat"]] : []), ["fisler", "Fişler"], ["bakiye", "Depo durumu"], ["tanim", "Tanımlar"]]
     : [["fis", "Yeni fiş"], ["fisler", "Fişler"], ["bakiye", "Depo bakiyesi"], ["tanim", "Tanımlar"]];
   const geriYetkili = (tur) => yetki("stok", "silme") && (!STK2_GERI_EK_YETKI[tur] || yetki("stok", STK2_GERI_EK_YETKI[tur]));
   // A3-E1 ihtiyaç bileşeninin ortak girdileri: sekmede ve eşleme adımının içinde (M2113 sonrası, aynı formun altında) aynı nesne.
@@ -469,6 +473,11 @@ function Stk2Modulu({ urunler, tanimlar, kullaniciYetkisiVar, showToast }) {
       {sekme === "uretim" && a2 && a3 && (
         <Stk2UretimBaslat urunler={urunler} tanimlar={tanimlar} depolar={depolar} birimler={birimler} acikDonem={durum && durum.acik_donem}
           baslatYetkili={yetki("uretim", "uretim_baslat")} ayirmaYetkili={yetki("stok", "ayirma")} yazilabilir={fisYazilabilir}
+          formSifir={formSifir} gonder={gonder} setIleti={setIleti} yenile={yenile} setYenile={setYenile}
+          receteDogrulamaAc={(id) => { setReceteUrun(id); setSekme("recete"); }} />
+      )}
+      {sekme === "recete" && a2 && a3 && (
+        <Stk2ReceteDogrulama urunler={urunler} yetkili={yetki("uretim", "recete_dogrula")} yazilabilir={fisYazilabilir} baslangicUrun={receteUrun}
           formSifir={formSifir} gonder={gonder} setIleti={setIleti} yenile={yenile} setYenile={setYenile} />
       )}
       {sekme === "fisler" && (

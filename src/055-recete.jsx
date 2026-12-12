@@ -1562,3 +1562,56 @@ function uretimReceteKapisi(urun, stok) {
   if (d.durum === "degisti") return `${ad}: reçete onaydan sonra değişti — üretim için reçeteyi yeniden onaylayın`;
   return `${ad}: reçete onaylanmadan üretim açılamaz — ürün kartında Reçete sekmesinden onaylayın`;
 }
+
+// ═══ A3-R: REÇETE SATIRINA PROSES KİMLİĞİ (v1.744.903, yalnız yerel model-2 dalı) ═══
+// Kullanıcı kararı (12 Aralık): model 2'de kullanılan reçetenin kimlikleri doğrulanmış olmalı; eski istemcide düzenleme sunucuda reddedilir.
+// Sunucu (M3 A3-R tetikleyicisi, yeni dönem açıkken) değişen / yeni satırda `prosesId` ister ve adıyla tutarlı olmasını denetler (M2284).
+// Editör bugün prosesi Tanımlar listesinden ADIYLA seçip saklar (kart / şablon / kopya / renk ekleme yolları ada göre gruplar); editörün
+// tamamını kimliğe çevirmek bu adımın kapsamı dışında (açık nokta, 227 §R2). Bu yüzden kimlik KAYIT SINIRINDA damgalanır:
+//  * yalnız DEĞİŞEN / YENİ satırlara dokunulur (eski satır doğrulama ekranının işi; dokunulmayan ürün yeniden yazılmaz);
+//  * satırdaki proses adı Tanımlar'da (ana + ara prosesler) TEK kayda çıkıyorsa o kaydın kimliği yazılır — liste seçeneği o kayıttır;
+//    adı aynı iki kayıt varsa (belirsiz) ya da hiç yoksa kimlik YAZILMAZ ve eski kimlik silinir: kayıt sunucuda durur (M2284) — tahmin yok;
+//  * yazılı kimlik hâlâ aynı adlı kayda gidiyorsa korunur (ad değişmediyse kimlik değişmez);
+//  * birim: editörde birim seçimi yok (hammaddenin biriminden gelir). Birim adı değişen satırda `birimId` silinir (bayat kimlik kalmasın);
+//    yeni satıra birim kimliği YAZILMAZ — kullanıcı Reçete doğrulama ekranında seçer (sunucu eksik birimId'yi kayıtta durdurmaz, başlatmayı
+//    doğrulama kapısında durdurur);
+//  * hammaddesiz prosesler (`receteEkProsesler`, adla): `receteEkProsesKimlik` = { ad: kimlik } aynı kuralla (yalnız listede olan adlar).
+// Saf işlev; `eski` yoksa (yeni ürün) bütün satırlar yeni sayılır.
+function receteKimlikDamgasi(urun, eski, prosesler, araProsesler) {
+  if (!urun || !Array.isArray(urun.recete)) return urun;
+  const kayitlar = [...(prosesler || []), ...(araProsesler || [])].filter((p) => p && p.id);
+  const adla = (ad) => { const a = kimlikAdAnahtari(ad); return a ? kayitlar.filter((p) => kimlikAdAnahtari(p.ad) === a) : []; };
+  const idOk = (id, ad) => !!id && kayitlar.some((p) => p.id === id && kimlikAdAnahtari(p.ad) === kimlikAdAnahtari(ad));
+  const eskiSatir = new Map(((eski && Array.isArray(eski.recete)) ? eski.recete : []).filter((r) => r && r.id).map((r) => [r.id, r]));
+  const ayni = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  let degisti = false;
+  const recete = urun.recete.map((r) => {
+    if (!r) return r;
+    const o = r.id ? eskiSatir.get(r.id) : null;
+    if (o && ayni(o, r)) return r;                                      // değişmeyen satır
+    const y = { ...r };
+    if (!String(y.proses || "").trim()) delete y.prosesId;
+    else if (!idOk(y.prosesId, y.proses)) {
+      const a = adla(y.proses);
+      if (a.length === 1) y.prosesId = a[0].id; else delete y.prosesId;
+    }
+    if (y.birimId && o && String(o.birim || "") !== String(y.birim || "")) delete y.birimId;
+    if (!ayni(y, r)) degisti = true;
+    return y;
+  });
+  let ek = null;
+  if (Array.isArray(urun.receteEkProsesler) || urun.receteEkProsesKimlik) {
+    const eskiMap = (urun.receteEkProsesKimlik && typeof urun.receteEkProsesKimlik === "object") ? urun.receteEkProsesKimlik : {};
+    const yeni = {};
+    (urun.receteEkProsesler || []).forEach((ad) => {
+      const t = String(ad || "").trim();
+      if (!t) return;
+      if (idOk(eskiMap[t], t)) { yeni[t] = eskiMap[t]; return; }
+      const a = adla(t).filter((p) => (prosesler || []).some((q) => q.id === p.id));   // hammaddesiz proses yalnız ana proseslerden
+      if (a.length === 1) yeni[t] = a[0].id;
+    });
+    if (!ayni(yeni, eskiMap)) ek = yeni;
+  }
+  if (!degisti && !ek) return urun;
+  return { ...urun, recete, ...(ek ? { receteEkProsesKimlik: ek } : {}) };
+}

@@ -8,6 +8,7 @@
 // Kullanım: KOPRU_PG=... node model2/ycz-sinama.js [C,Ç,T,G,K,E,Y]
 const path = require("path");
 const M = require("./ortak.js");
+const { basCoz } = require("./recete-yardim");
 const KOK = path.join(__dirname, "../..");
 const SABLON = process.env.M2_SABLON || "den210";
 const DB = `ycz_${process.pid}`;
@@ -69,7 +70,10 @@ async function kur() {
   // Dört üretim, her biri Siyah-40 × 40 ihtiyaç (ayırmasız).
   await q(`insert into uretim (id, siparis_no, urun_id, adet) values ('ur-y1', 'SNM-Y1', '${UE}', 20), ('ur-y2', 'SNM-Y2', '${UE}', 20), ('ur-y3', 'SNM-Y3', '${UE}', 20), ('ur-y4', 'SNM-Y4', '${UE}', 20)`);
   for (const u of ["ur-y1", "ur-y2", "ur-y3", "ur-y4"])
-    await cagir("stk2_uretim_baslat", { istek: ist("bas"), uretim_id: u, adimlar: [{ sira: 1, proses_id: PR.kesim }], ihtiyaclar: [{ adim_sira: 1, varyant_id: V.S40, girilen_miktar: 40 }] });
+  { // A3-R: başlatma reçeteden; yardımcı reçeteyi yazar + doğrular (katsayı 40 / 20 = 2).
+    const r = await cagir("stk2_uretim_baslat", await basCoz(c, { istek: ist("bas"), uretim_id: u, adimlar: [{ sira: 1, proses_id: PR.kesim }], ihtiyaclar: [{ adim_sira: 1, varyant_id: V.S40, girilen_miktar: 40 }] }));
+    if (!r.ok) throw new Error("kurulum başlat: " + r.ileti);
+  }
   for (const [i, u] of [[1, "ur-y1"], [2, "ur-y2"], [3, "ur-y3"], [4, "ur-y4"]]) F[`I${i}`] = await d1("select id from stk2_ihtiyac where sahip_id = $1", [u]);
   // Alış siparişi: sk-a (eski kalem, doğrulamayla eşlenir), sk-b (kimlikli), sk-c (kısmi kabul için), sk-d (eşzamanlılık için).
   await q(`insert into siparisler (id, tip, siparis_no, cari_id, durum) values ('as-y', 'Alış', 'AS-Y-1', 'ekr-musteri', 'Onaylandı')`);

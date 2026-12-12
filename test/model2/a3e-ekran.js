@@ -8,6 +8,7 @@
 const path = require("path");
 const { ekranAc, yenile, O } = require("../ekran/ortak-ekran.js");
 const M = require("./ortak.js");
+const { basCoz } = require("./recete-yardim");
 const KOK = path.join(__dirname, "../..");
 const SABLON = process.env.M2_SABLON || "den210";
 const DB = `m3e_${process.pid}`;
@@ -48,7 +49,8 @@ async function kur() {
   // İki üretim, her biri Siyah-40 × 40 ihtiyaç (ayırmasız başlatma — miktarı ekranda kullanıcı girecek).
   await q(`insert into uretim (id, siparis_no, urun_id, adet) values ('ur-e1', 'SNM-E1A', '${UE}', 20), ('ur-e2', 'SNM-E1B', '${UE}', 20)`);
   for (const u of ["ur-e1", "ur-e2"])
-    await rpc("stk2_uretim_baslat", { uretim_id: u, adimlar: [{ sira: 1, proses_id: PR.kesim }], ihtiyaclar: [{ adim_sira: 1, varyant_id: V.S40, girilen_miktar: 40 }] });
+    // A3-R: başlatma doğrulanmış reçeteden (yardımcı reçeteyi yazar + doğrular; katsayı 40 / 20 = 2).
+    await rpc("stk2_uretim_baslat", await basCoz(c, { uretim_id: u, adimlar: [{ sira: 1, proses_id: PR.kesim }], ihtiyaclar: [{ adim_sira: 1, varyant_id: V.S40, girilen_miktar: 40 }] }));
   F.I1 = await d1("select id from stk2_ihtiyac where sahip_id = 'ur-e1'");
   F.I2 = await d1("select id from stk2_ihtiyac where sahip_id = 'ur-e2'");
   // Alış siparişi: kimlikli kalem (ekrandan alışa bağlanacak) + eski kalem (sahip rolüyle eşlenip bağlanır, sonra bayatlatılır → M bölümü).

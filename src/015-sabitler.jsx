@@ -494,9 +494,9 @@ const VIRMAN_SEBEPLERI = [
   "Hesaplar arası aktarım",
   "Kasa devri",
 ];
-const SURUM = "1.744.902";
+const SURUM = "1.744.903";
 const SURUM_TARIHI = "2026-12-12";
-const SURUM_NOTU = "YALNIZ YEREL (yeni stok modeli A3-E2): \"Stok (yeni model)\" içinde Üretime başlat sekmesi — adımlar Tanımlar prosesiyle, ihtiyaçlar varyant kimliğiyle, depo depo ayırma, yolda ve eksik açıkça; başlatma tek işlem. İhtiyaçlar sekmesinde bayat alış kaleminde yalnız seçilen bağı çözen ayrı işlem (YCZ). Yalnız yeni model kurulu veritabanında görünür; yayınlanmaz.";
+const SURUM_NOTU = "YALNIZ YEREL (yeni stok modeli A3-R): Üretime başlat reçeteden hesaplar (elle adım / ihtiyaç girişi kalktı), Reçete doğrulama sekmesi (bir defalık sürüm doğrulaması), reçete kaydında proses kimliği damgası. Canlıya / main'e girmez.";
 
 // ================= SÜRÜM GEÇMİŞİ (23 Eylül, v1.421.0) =================
 // Kullanıcı: "Bundan sonra sürümlerde yaptığımız değişiklikleri sürüm geçmişine not edelim;
@@ -527,6 +527,7 @@ function donemKilidiEngel(tarihler, showToast, islem = "Kayıt") {
 const SAYFA_SEKMESI_ALANI = { muhasebe: "odemetahsilat", cekler: "odemetahsilat", odemerapor: "odemetahsilat", bankaexcel: "odemetahsilat", teklif: "siparis" };   // teklif: v1.723.0, Sipariş'in alt sekmesi
 
 const SURUM_GECMISI = [
+  { surum: "1.744.903", tarih: "12.12.2026", eklenen: ["YALNIZ YEREL — yeni stok modeli A3-R (model 2 dalı; canlıya / main'e girmez): Reçete doğrulama sekmesi — reçetenin boş proses / birim / renk / ölçü kimlikleri sizin seçiminizle bir kez yazılır ve sürüm doğrulanır; aynı sürüm sonraki üretimlerde yeniden onay istemez.", "Üretime başlat: adımlar ve ihtiyaçlar doğrulanmış reçeteden ve emrin beden adetlerinden sunucuda hesaplanır (katsayı × adet × birim katsayısı); yalnız depo depo ayırma girilir. Hesap bayatlarsa başlatma durur, ekran yeniden okur."], duzeltilen: [], degisen: ["Ürün kartı reçete kaydı: değişen satırda proses kimliği adı aynı tek kayıttan damgalanır; birim adı değişince birim kimliği silinir (yeniden doğrulanır)."] },
   { surum: "1.744.902", tarih: "12.12.2026", eklenen: ["YALNIZ YEREL — yeni stok modeli A3-E2 (model 2 dalı; canlıya / main'e girmez): Üretime başlat sekmesi — başlatılabilirlik ön bilgisi (son kararı sunucu verir), adımlar Tanımlar proses kimliğiyle, ihtiyaçlar ürün + varyant kimliğiyle; reçete yalnız başvuru olarak görünür (adla kendiliğinden eşleme yok); her ihtiyaçta depo depo ayırma (varsayılan depo yalnız işaretli), yolda ve eksik önizlemesi, onay özeti; başlatma tek işlem, yanıt kaybında aynı istek doğrulanır / yeniden gönderilir.", "YALNIZ YEREL — İhtiyaçlar sekmesinde eşlemesi bayatlamış alış kaleminin yolda bağı için ayrı işlem: yalnız seçilen bağın kalanının tamamı çözülür (gerekçe zorunlu, ayrı YCZ belgesi); kabul, diğer bağlar ve stok değişmez."], duzeltilen: [], degisen: [] },
   { surum: "1.744.901", tarih: "12.12.2026", eklenen: ["YALNIZ YEREL — yeni stok modeli A3-E1 (model 2 dalı; canlıya / main'e girmez): İhtiyaçlar (ayırma) sekmesi — ihtiyaç kimliğiyle açılır; depo depo ayırma ve çözme (varsayılan depo yalnız işaretli, miktar kullanıcıdan), devir (ayrı yetki, neden zorunlu), ayrılmış mal transferi (ayrı düğme), yolda bağı çözme ve alışa bağlama, bağlı fişler ve geri alma. Alış kalemi eşlemesi açık yolda bağı yüzünden reddedilince (M2113) bağ çözme aynı formun altında açılır."], duzeltilen: [], degisen: [] },
   { surum: "1.744.900", tarih: "12.12.2026", eklenen: ["YALNIZ YEREL — yeni stok modeli A1-E ekranları (model 2 dalı; canlıya / main'e girmez): giriş / çıkış / transfer fişi (kimlikli renk × ölçü matrisi, izinli birim, şimdi → sonra bakiye önizlemesi), fişler + ayrıntı + geri alma, depo bakiyesi, tanımlar. Sonucu belirsiz işlem istek kimliği ve gövdesiyle saklanır; sayfa yenilense de doğrulanır, yeni kimlikle tekrar gönderilmez. Ret iletisi sunucu metni + kod."], duzeltilen: [], degisen: [] },

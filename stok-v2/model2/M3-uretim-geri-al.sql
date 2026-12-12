@@ -5,7 +5,7 @@
 --   dosya HİÇBİR ŞEY DEĞİŞTİRMEDEN durur ve kayıtları sayar. Onayla silme yolu YOKTUR: A3 kayıtları A1 / A2 defterlerine (fiş, hareket,
 --   tahsis, istek) de işlenir; bu defterler silinemez (defter koruması) ve A1 / A2 denetimleri bu satırlarla A2 hâline dönemez. Yol: yerel
 --   veritabanı kopyasını yeniden açmak.
--- Mevcut tablolara dokunmaz; yalnız M3'ün eklediği iki tetikleyiciyi (uretim, uretim_atamalari) kaldırır ve b3a_yazma_koru'yu özgün
+-- Mevcut tablolara dokunmaz; yalnız M3'ün eklediği üç tetikleyiciyi (uretim, uretim_atamalari, urunler — A3-R) kaldırır ve b3a_yazma_koru'yu özgün
 -- gövdesine (yedekten, parmak izi e415abc3…) döndürür.
 -- İstek defteri (stk2_istek) uygulama rollerine KAPALI kalır (A1 / A2 güvenli hâli; okuma hakkı geri verilmez).
 -- Sonunda A1 + A2 işlevlerinin parmak izi M2 kurulumundakiyle aynı olmalı (45454d8e…); değilse tüm dosya geri döner.
@@ -22,13 +22,14 @@ begin
     raise exception 'M3 kurulu değil (stk2_uretim yok) — geri alınacak bir şey yok';
   end if;
   foreach t in array array['stk2_uretim','stk2_uretim_adim','stk2_atama','stk2_usta_hareket','stk2_usta_bakiye','stk2_usta_kaynak_bag',
-                           'stk2_uretim_islem','stk2_uretim_islem_fis','stk2_uretim_hurda','stk2_uretim_kapanis','stk2_yolda_coz_belge'] loop
+                           'stk2_uretim_islem','stk2_uretim_islem_fis','stk2_uretim_hurda','stk2_uretim_kapanis','stk2_yolda_coz_belge',
+                           'stk2_recete_dogrulama','stk2_uretim_recete','stk2_uretim_recete_satir','stk2_uretim_teslim_beden'] loop
     execute format('select count(*) from public.%I', t) into v_sayi;
     if v_sayi > 0 then v_liste := v_liste || format('%s %s satır', t, v_sayi); end if;
   end loop;
   select count(*) into v_sayi from public.stk2_fis where tur in ('UST', 'TUK', 'IAD', 'AKT', 'KAP', 'MAM', 'YCZ');
   if v_sayi > 0 then v_liste := v_liste || format('stk2_fis A3 türünde %s fiş', v_sayi); end if;
-  select count(*) into v_sayi from public.stk2_istek where islem in ('uretim_baslat', 'is_ver', 'teslim_al', 'iade_al', 'aktar', 'malzeme_kapat', 'is_iptal', 'uretim_geri_al', 'eksikle_kapat', 'yolda_bayat_coz');
+  select count(*) into v_sayi from public.stk2_istek where islem in ('uretim_baslat', 'is_ver', 'teslim_al', 'iade_al', 'aktar', 'malzeme_kapat', 'is_iptal', 'uretim_geri_al', 'eksikle_kapat', 'yolda_bayat_coz', 'recete_dogrula');
   if v_sayi > 0 then v_liste := v_liste || format('stk2_istek A3 işleminde %s kayıt', v_sayi); end if;
   if cardinality(v_liste) > 0 then
     raise exception 'GERİ ALMA YAPILMADI — A3 kayıtları var: %. A3 bu kayıtlarla geri alınamaz (A1 / A2 defterlerine işlendi); yerel kopyayı yeniden açın.',
@@ -57,7 +58,11 @@ drop table if exists public.stk2_a3_b3a_yedek;
 drop trigger if exists a1_stk2_a3_eski_uretim_koru on public.uretim;
 drop trigger if exists a1_stk2_a3_eski_uretim_koru on public.uretim_atamalari;
 drop trigger if exists stk2_a3_fis_koru on public.stk2_fis;
+-- A3-R: urunler üzerindeki reçete koruması (eski istemci / kimliksiz satır). Doğrulamanın urunler'e yazdığı kimlik alanları kayıt sayılır:
+-- doğrulama kaydı varsa dosya yukarıda zaten durur.
+drop trigger if exists a1_stk2_a3r_recete_koru on public.urunler;
 
+drop view if exists public.stk2_uretim_recete_v;
 drop view if exists public.stk2_uretim_liste_v;
 drop view if exists public.stk2_ihtiyac_fis_v;
 drop view if exists public.stk2_uretim_geri_v;
@@ -92,12 +97,16 @@ declare
   f text;
 begin
   for f in select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-           where n.nspname = 'public' and (p.proname like 'stk2_a3%' or p.proname in ('stk2_uretim_baslat','stk2_is_ver','stk2_teslim_al','stk2_iade_al','stk2_aktar','stk2_malzeme_kapat','stk2_is_iptal','stk2_uretim_geri_al','stk2_uretim_geri_engel','stk2_uretim_eksikle_kapat','stk2_yolda_bayat_coz'))
+           where n.nspname = 'public' and (p.proname like 'stk2_a3%' or p.proname in ('stk2_uretim_baslat','stk2_is_ver','stk2_teslim_al','stk2_iade_al','stk2_aktar','stk2_malzeme_kapat','stk2_is_iptal','stk2_uretim_geri_al','stk2_uretim_geri_engel','stk2_uretim_eksikle_kapat','stk2_yolda_bayat_coz','stk2_recete_dogrula','stk2_recete_durum','stk2_recete_ihtiyac','stk2_teslim_tuketim'))
              and p.prorettype <> 'trigger'::regtype loop
     execute format('drop function %s', f);
   end loop;
 end $$;
 
+drop table if exists public.stk2_uretim_teslim_beden;
+drop table if exists public.stk2_uretim_recete_satir;
+drop table if exists public.stk2_uretim_recete;
+drop table if exists public.stk2_recete_dogrulama;
 drop table if exists public.stk2_yolda_coz_belge;
 drop table if exists public.stk2_uretim_kapanis;
 drop table if exists public.stk2_uretim_hurda;
