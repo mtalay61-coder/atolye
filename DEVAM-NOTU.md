@@ -81,7 +81,20 @@ sorma.** Yeni bir SQL eklenirse yalnız onu ver; tablo ekleyen SQL'den sonra rls
 günlüğü yalnız Yönetici siler (tetikleyici; rls-kimlik.sql yeniden çalışsa da kalır). **Bir daha sorma.**
 
 **YAYIN KAYDI 1.744.36 (23 Kasım):** kullanıcı onayı "PR #368 üzerinden 1.744.36'nın yayınlanmasını onaylıyorum". Yayın öncesi: PR başı e94ec1cc51ee11b42809091111084ab1530c3cad (yerel = uzak dal = GitHub PR), main ea17b7b (PR'da olmayan commit 0). Yalnız surum.json değişen commit 67a2e53 (`git diff --name-status e94ec1c 67a2e53` → yalnız `M surum.json`; not = SURUM_NOTU). `atolye-erp-v1.744.36.html` SHA-256 583aec10fdc89c60e95ed3e5b8b177183173879de0b8c1fe1a6ad1908f552a20 (PR başından temiz ağaçta yeniden derlemeyle birebir; birleşmeden sonra main'de aynı). Birleştirme: PR #368 tek commit (squash, beklenen baş 67a2e53) → main **c4eab4cc06b031c0fa80ca01ed42bc1bd97155fb**; main ağacı 67a2e53 ile birebir. main'deki surum.json: {"surum": "1.744.36", "url": "atolye-erp-v1.744.36.html", "not": "Cari virmanı Ödeme & Tahsilat'ta (aynı para biriminde); kasa / banka arası aktarım Kasa & Banka'da; hesap formdaki + ile açılır"}. Depoda 1.744.34 / .35 / .36 HTML'leri (1.744.32 ve .33 yap.sh kuralıyla çıktı). GitHub Pages: "pages build and deployment" koşu **#425** (id 45257189945, c4eab4c) **completed / success**. DOĞRULANAMAYAN: bu çalışma ortamının ağı erp.newdiamond.com.tr ve mtalay61-coder.github.io'ya bağlantıyı reddetti (curl çıkış 56) → yayındaki surum.json / HTML dışarıdan OKUNMADI; dağıtımın başarısı yalnız GitHub kaydından. Cihazda yapılacak son kontrol (kullanıcı): erp.newdiamond.com.tr/surum.json → "1.744.36"; uygulama 1.744.36'ya geçer; Ödeme & Tahsilat'ta "Cari virmanı (cariden cariye)" ve Kasa satırındaki +; Kasa & Banka › hesap › "Hesaplar arası aktarım". Canlı SQL uygulanmadı (gerekmiyor). Geri dönüş: 1.744.34 kodu 1.744.37 numarasıyla (SQL geri alma yok; eski istemci CVR fişlerini okur / iptal eder — test/ekran/sonuc-ekran-geri-donus-cvr.txt). Faz 2 ve G-25 kapsam dışı, değişmedi.
-**Son iş:** A2-E KAPANIŞI + A3 KAPSAM BELGESİ (12 Aralık, 6. tur; YALNIZ YEREL; A3 KODU YOK, canlı / main / yayın YOK).
+**Son iş:** A3 SUNUCU KATMANI + istek defteri güvenlik düzeltmesi (12 Aralık, 7. tur; YALNIZ YEREL; A3-E KODU YOK, canlı / main / yayın YOK).
+- 225 2. sürüm: kullanıcı kararları K-A3-1..5 (depo depo açık ayırma; fazla verme ayrı onaysız, aynı deponun serbestinden, gerekçeli;
+  yalnız yeni modelde açılan yeni üretimler; A3-E sırası ve son kabul bütün akışla; yolda bağ çözme ekranı A3-E'de ZORUNLU).
+- Güvenlik (dal `claude/model2-yerel`, `10df7fd`): `stk2_istek` A1'de de uygulama rollerine okunamaz; A2 geri alma okuma hakkını geri
+  açmaz (güvenli A1 durumuna döner). Eşleme ve tahsis türleri `stk2_istek_sonuc` sahiplik / alan sınırı sınamasına eklendi (T12c).
+- A3 sunucu (`claude/model2-yerel`): `stok-v2/model2/M3-uretim.sql` + `M3-uretim-geri-al.sql` (A3 kaydı varsa durur), rapor
+  `stok-v2/model2/A3-RAPOR.md`. Teknik tercih (kullanıcı kararı değil): model sürümü `uretim`'e sütun değil ayrı `stk2_uretim` tablosu
+  (225 A3-1 ifadesinden sapma, 225'e not düşüldü); ayrı usta defteri; bir istek = bir işlem = en çok bir fiş.
+- Sınamalar: a3-sinama 104 ✓ / 0 ✗ / 0 ⚠; a2-sinama yalın 108 ✓ / 1 ⚠, A3 kurulu 88 ✓ / 1 ⚠; a1-sinama yalın 182 ✓ / 2 ⚠, A2 kurulu
+  184 ✓ / 2 ⚠, A3 kurulu 184 ✓ / 2 ⚠; a1e-ekran (A2 + A3 kurulu) 53 ✓ / 0 ✗; a2e-ekran (A3 kurulu) 41 ✓ / 0 ✗. kosu.sh bu tur koşulmadı
+  (`src/` değişmedi). REZ SINIR ⚠ kapatılmadı (sürüm 1'de eski istemci yollarının önce / sonra ölçümü A3-E / akış kabulünde).
+- A3 son kabulü VERİLMEDİ (K-A3-4: A3-E ile bütün akış birlikte çalışınca).
+
+**Önceki iş:** A2-E KAPANIŞI + A3 KAPSAM BELGESİ (12 Aralık, 6. tur; YALNIZ YEREL; A3 KODU YOK, canlı / main / yayın YOK).
 - Rapor `stok-v2/model2/A2E-KAPANIS.md` (dal `claude/model2-yerel`): 224 §7 ölçüt eşleştirmesi. Hüküm: A2-E KISMEN tamam.
 - Yapılan: Alış Siparişi formunda yeni kalem kimlikle (`ek.stk2` = varyant + birim; model kurulu + açık dönemde; okuma hatasında
   kalem eklenmez, eski yola düşmez; barkodla alış kalemi eklenmez); eski kalemde açık doğrulama aynen. Sınamada bulunan hata: kip
@@ -96,7 +109,7 @@ günlüğü yalnız Yönetici siler (tetikleyici; rls-kimlik.sql yeniden çalı�
 - A3 kapsam belgesi `stok-v2/tasarim/225-A3-KAPSAM.md` (bu dal): A3 sunucu (model sürümü, adım, ihtiyaç açma, UST / TÜK / İAD / AKT,
   usta denkliği, A3-R), A3-E (üretim ekranları + bırakılan ayırma ekranları + A2-E'den taşınan üç akış), açık sorular Q-1..Q-4.
 
-**Önceki iş:** TARTIM DEĞİŞİKLİK GEÇMİŞİ + A2-E EKRANLARI (12 Aralık, 4.–5. tur; YALNIZ YEREL, dal `claude/model2-yerel`;
+**Daha önceki iş:** TARTIM DEĞİŞİKLİK GEÇMİŞİ + A2-E EKRANLARI (12 Aralık, 4.–5. tur; YALNIZ YEREL, dal `claude/model2-yerel`;
 rapor `stok-v2/model2/A2-RAPOR.md` §4.5, §5, §6). A3, canlı, main, yayın YOK.
 - Kullanıcı kararları: (1) ayırma ekranı (AYR / ÇÖZ / DEV / YOL / ayrılmış TRF) A3-E'de; A2-E = mal kabul, tartım, bekleyenler, depo
   durumu, yetki ekranları. (2) Tartım kartına değişiklik geçmişi: kullanıcı kimliği + sunucu zamanı + eski / yeni değer AYNI işlemde;

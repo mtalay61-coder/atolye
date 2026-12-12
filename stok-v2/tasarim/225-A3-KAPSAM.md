@@ -2,6 +2,8 @@
 
 2. sürüm, 12 Aralık (1. sürüm + kullanıcı kararları K-A3-1..K-A3-5, §4). **Belge; A3 SUNUCU uygulaması yerel dalda bu kararlarla yapılır, A3-E kodu yazılmaz.** Canlı, deneme projesi, `main`, `surum.json` ve yayın kapsam dışı.
 
+**Durum (12 Aralık, 7. tur):** A3 SUNUCU katmanı yerel dalda yazıldı ve sınandı (`claude/model2-yerel`: `stok-v2/model2/M3-uretim.sql`, geri al, `A3-RAPOR.md`; a3-sinama 104 ✓ / 0 ✗ / 0 ⚠, A1 / A2 / A1-E / A2-E regresyonları temiz). A3-E yazılmadı. **A3 son kabulü verilmedi** — K-A3-4 gereği bütün akış A3-E ile birlikte çalışınca.
+
 Dayanaklar (hepsi bu dalda ya da `claude/model2-yerel`'de):
 - 220 (model): §3.3 fiş türleri (UST / TÜK / İAD / AKT satırları), §4 kural 3 ve 7, §6 kilit sırası + model sürümü, §8 kullanıcı işlemleri;
 - 221 (plan): §1 A3 satırı ("Üretim malzemesi: `uretim_adim`, `uretim_ihtiyac`, UST / TÜK / İAD / AKT, usta bakiyesi, model sürümü"),
@@ -18,7 +20,7 @@ Bu belge kararları KAYDETMEZ, yalnız kapsamı ve açık soruları listeler. Ku
 
 | # | Konu | Ne | Dayanak |
 |---|---|---|---|
-| A3-1 | **Model sürümü (üretim başına)** | `uretim.malzeme_modeli` 1 = eski, 2 = yeni. Eski üretim işlevleri sürüm 2'yi, yeni işlevler sürüm 1'i açık iletiyle (ad + kod) reddeder. Bir işlem iki modelin üretim tablolarına birlikte dokunmaz. | 220 §6 öneri 1; 221 A3 |
+| A3-1 | **Model sürümü (üretim başına)** | `uretim.malzeme_modeli` 1 = eski, 2 = yeni. Eski üretim işlevleri sürüm 2'yi, yeni işlevler sürüm 1'i açık iletiyle (ad + kod) reddeder. Bir işlem iki modelin üretim tablolarına birlikte dokunmaz. **Uygulama notu (A3 sunucu, teknik tercih): sürüm ayrı `stk2_uretim` tablosunda tutuldu (satırı olan üretim sürüm 2, olmayan sürüm 1); `uretim`'e sütun eklenmedi — eski tabloya yalnız tetikleyici eklenir sınırı ve eski istemcinin tam satır yazmaları nedeniyle. Bkz. `A3-RAPOR.md` §3.** | 220 §6 öneri 1; 221 A3 |
 | A3-2 | **Üretim adımları** (`uretim_adim`) | Üretimin adımları kimlikle; ihtiyaç adım düzeyinde. | 220 §3.2, §8; 223 `stk2_ihtiyac.adim_id` |
 | A3-3 | **İhtiyaç açma — "Üretime başlat"** | Tek sunucu işleminde adımlar + ihtiyaç satırları (`stk2_ihtiyac`, `sahip_tur = uretim`) + onay ekranında önerilen miktarlarla AYR. A2'nin ihtiyaç tablosu sözleşmesi korunur; değişirse A2 sınamaları yeniden koşulur (223 §6). | 220 §8; 223 satır 36 |
 | A3-4 | **UST — ustaya teslim ("İşi Ver")** | Seçilen depodan; önce o depodaki bu işin tahsisinden, fazla kısım ayrı satırda kaynağıyla (o deponun serbesti ya da onaylı DEV). Başka depodan kendiliğinden düşülmez. | 220 §3.3, §8 |
