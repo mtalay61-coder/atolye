@@ -89,6 +89,8 @@ function hazirla() {
   TABAN_DEG = degismezlik(TABAN, DOKUNULMAZ);
   KURULU = yeniDb("kurulu", TABAN);
   psql(KURULU, ["-f", M1]);
+  // Regresyon: M2_EK verilirse (ör. A2 paketi) M1'in üstüne kurulur; A1 davranış sınamaları aynı kalmalı (yapısal farklar raporda ayrı).
+  if (process.env.M2_EK) psql(KURULU, ["-f", process.env.M2_EK]);
 }
 async function grupA0() {
   yaz("\n── A0 — yerel taban ve araçlar");
@@ -1008,7 +1010,7 @@ function grupY3() {
 
 (async () => {
   const bas = Date.now();
-  yaz(`A0 + A1 kabul sınaması · şablon ${SABLON} · M1 ${O.md5(fs.readFileSync(M1, "utf8")).slice(0, 12)} · geri al ${O.md5(fs.readFileSync(M1G, "utf8")).slice(0, 12)} · ${new Date().toISOString()}`);
+  yaz(`A0 + A1 kabul sınaması · şablon ${SABLON} · M1 ${O.md5(fs.readFileSync(M1, "utf8")).slice(0, 12)} · geri al ${O.md5(fs.readFileSync(M1G, "utf8")).slice(0, 12)}${process.env.M2_EK ? " · EK " + path.basename(process.env.M2_EK) + " " + O.md5(fs.readFileSync(process.env.M2_EK, "utf8")).slice(0, 12) : ""} · ${new Date().toISOString()}`);
   try {
     hazirla();
     if (SECIM.includes("A0")) await grupA0();

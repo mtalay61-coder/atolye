@@ -1,0 +1,15 @@
+A2 sınaması — şablon den210, gruplar R
+
+── R — eski üretim rezervasyon bağı (A2-R), eski alış rezervasyonu (REZ), eski yol ↔ A2 tabloları
+✓ A2-R1 D0: üretimin rezervasyon bağı eklenir / değişir / kaldırılır (bugünkü davranış, A2 kurulu) — KABUL,KABUL,KABUL,KABUL
+✓ A2-R1 D1: eski yol üretim rezervasyon bağını ekleyemez / değiştiremez / kaldıramaz, bağlı üretimi silemez (M2130, adlı ileti) — M2130,M2130,M2130,M2130,M2130 · Eski yol kapalı: açık dönem D1 (yeni model). Üretimin rezervasyon bağı eski yoldan değiştirilemez — kayıt yapılmadı (yeni modelde ayırma tah
+✓ A2-R2 retlerden sonra eski tabloların içerik md5'i aynı (bağ 'sp-inc-1' yerinde)
+✓ A2-R1 D1: bağa dokunmayan güncelleme (not / adet), bağı aynı bırakan güncelleme, bağsız üretim ekle / sil serbest — KABUL,KABUL,KABUL,KABUL
+✗ A2-R5 D1: A2 defter tabloları (ihtiyaç, tahsis bakiyesi, eşleme) işlev dışından yazılamaz / silinemez (M2010); tanım tablosu (tartım ayarı) tetikleyicisiz — yalnız erişimle kapalı — M2010,M2010,M2010,KABUL,42703,KABUL
+⚠ A2-R5 SINIR — tanım tabloları (stk2_tartim_ayar, stk2_ambalaj_dara) defter tetikleyicisi taşımaz; doğrudan yazma postgres sahibine açık (KABUL), authenticated'a GRANT yok (Ş4'te ölçüldü)
+✓ A2-R5 D0: A2 yazma işlevleri (AYR, YOL, eşleme, kabul, ayrılmış transfer, ihtiyaç açma) yazamaz (M2001) — M2001,M2001,M2001,M2001,M2001,M2001
+✓ A2-R3 çift sayılmama: eski bağı dolu üretim + yeni tahsis olan kopyada ihtiyaç (50/20/0/30) ve depo (30/20/10) sayıları eski bağı boş kopyadakiyle aynı; eski bağ A2 hesabına girmez — ["50/20/0/30","30/20/10","sp-inc-1"] ↔ ["50/20/0/30","30/20/10",null]
+✓ A2-R4 A2 kurulu kopyada A1 REZ-1 retleri aynı (M2003); G-1 önkoşulu boş kopyada GEÇER, rezervasyonlu karşılanmamış alış kalemli kopyada GEÇMEZ ve yalnız o kalemi (ask-1; tam karşılanan ask-2 ve rezervasyonsuz ask-3 değil) listeler — M2003,M2003,M2003,M2003 · D0 boş: GEÇER|0 · GEÇMEZ|1 / AS-M1|Onaylandı|ask-1|ekr-bot|10|4|1
+
+SONUÇ: 7 ✓ / 1 ✗ / 1 ⚠ (3 sn)
+Kalanlar: A2-R5 D1: A2 defter tabloları (ihtiyaç, tahsis bakiyesi, eşleme) işlev dışından yazılamaz / silinemez (M2010); tanım tablosu (tartım ayarı) tetikleyicisiz — yalnız erişimle kapalı

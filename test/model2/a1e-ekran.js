@@ -22,6 +22,8 @@ const q = async (sql, p) => (await c.query(sql, p)).rows;
 async function kur() {
   M.dbAc(DB, SABLON);
   M.psql(DB, ["-f", path.join(KOK, "stok-v2/model2/M1-temel.sql")]);
+  // Regresyon: M2_EK (ör. A2 paketi) verilirse M1'in üstüne kurulur; ekran A2 nesnelerini kullanmaz, sonuç aynı kalmalı.
+  if (process.env.M2_EK) M.psql(DB, ["-f", process.env.M2_EK]);
   c = await M.baglan(DB);
   await q("select stk2_donem_ac('D1')");
   F.ana = (await q("select stk2_depo_ekle('Ana depo') id"))[0].id;

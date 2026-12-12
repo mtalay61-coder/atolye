@@ -1,0 +1,17 @@
+A2 sınaması — şablon den210, gruplar I,V
+
+── İ — ret iletileri kodlu ve adlı (kişi adı yok); ad değişikliği kimlikleri değiştirmez
+✗ A2-İ1 13 ret yolu: her biri beklenen kodla; iletide nesne adı «…» (depo / varyant / ürün / sipariş no / fiş no) var; kişi adı, e-posta, cari kimliği yok — M2102: beklenmedik M2101; M2104: ad yok; M2140: ad yok; M2141: ad yok
+✓ A2-İ2 depo ve ürün adı değişince tahsis / yolda / kabul / eşleme kayıtları aynı kimliklerle kalır (iz md5 aynı); görünümler ve ret iletileri yeni adı gösterir — iz aynı · Ana Depo Yeni · Satır 1: «Ana Depo Yeni» deposunda «Ekran Bot Yeni / Siyah / 40» için serbest yetmiyor (depoda 80, ayrılmış 55 · Alış kalemi «AS-SNM-1 / Ekran Bot Yeni» (kalem i1): kabul edilen toplam siparişi aşıyor (sipariş 100 ana, D0 k
+
+── V — her işlemin yazdığı satırlar elle yazılmış beklenen değerlerle; eski tabloların içeriği bütün akışta aynı
+✓ A2-V1 AYR X ← A 8: fiş başlığı AYR (depo / neden başlıkta yok); fiziksel satır yok; tahsis +8; bağ yok; bakiye A 20, X/A 8
+✗ A2-V1 ayrılmış TRF X A → B 5: fiş TRF A → B; fiziksel −5 A / +5 B; tahsis −5 A / +5 B; kaynak bağları fiziksel 5 + tahsis 5; bakiye A 15, B 5; X/A 3, X/B 5 — GERÇEK {"fis":"TRF|A|B|-","h":["S40|A|5 cf|-5","S40|B|5 cf|5"],"t":["X|S40|A|5 cf|-5","X|S40|B|5 cf|5"],"y":[],"kb":["fiz 5","tah 5"]} {"fiz":["S40|B|5","S40|A|15"],"tah":["X|B|5","X|A|3"],"yol":[]} · BEKLENEN {"fis":"TRF|A|B|-","h":["S40|A|5 cf|-5","S40|B|5 cf|5"],"t":["X|S40|A|5 cf|-5","X|S40|B|5 cf|5"],"y":[],"kb":["fiz 5","tah 5"]} {"fiz":["S40|A|15","S40|B|5"],"tah":["X|A|3","X|B|5"],"yol":[]}
+✗ A2-V1 YOL v1 → X 60: fiş YOL; yalnız yolda +60 (stok / tahsis yok) — GERÇEK {"fis":"YOL|-|-|-","h":[],"t":[],"y":["v1|X|S40|60"],"kb":[]} {"fiz":["S40|B|5","S40|A|15"],"tah":["X|B|5","X|A|3"],"yol":["X|v1|60"]} · BEKLENEN {"fis":"YOL|-|-|-","h":[],"t":[],"y":["v1|X|S40|60"],"kb":[]} {"fiz":["S40|A|15","S40|B|5"],"tah":["X|A|3","X|B|5"],"yol":["X|v1|60"]}
+✗ A2-V1 ALG v1 70 → A: fiş ALG hedef A; fiziksel +70; tahsis X/A +60; yolda −60 (bağ 60); bakiye A 85, X/A 63, yolda 0 — GERÇEK {"fis":"ALG|-|A|-","h":["S40|A|70 cf|70"],"t":["X|S40|A|60 cf|60"],"y":["v1|X|S40|-60"],"kb":["yol 60"]} {"fiz":["S40|B|5","S40|A|85"],"tah":["X|B|5","X|A|63"],"yol":[]} · BEKLENEN {"fis":"ALG|-|A|-","h":["S40|A|70 cf|70"],"t":["X|S40|A|60 cf|60"],"y":["v1|X|S40|-60"],"kb":["yol 60"]} {"fiz":["S40|A|85","S40|B|5"],"tah":["X|A|63","X|B|5"],"yol":[]}
+✓ A2-V1 kabul satırı alanları (önerilen = sayılan = kesin 70 çift, katsayı 1, durum kesin, işaretsiz, ALG hareketine ve geçerli eşlemeye bağlı) — {"satir_no":1,"kaynak":"sayim","onerilen":"70","sayilan":"70","kesin":"70","kg":"70","kb":true,"kk":"1","durum":"kesin","isaret":[],"hb":true,"eb":true}
+✓ A2-V2 AYR → TRF → YOL → ALG → tartımlı kabul → onay → iki geri alma boyunca eski tabloların (sipariş, kalem, üretim, cari, kasa, eski stok …) içeriği aynı (md5)
+✓ V-son denetim temiz — []
+
+SONUÇ: 5 ✓ / 4 ✗ / 0 ⚠ (2 sn)
+Kalanlar: A2-İ1 13 ret yolu: her biri beklenen kodla; iletide nesne adı «…» (depo / varyant / ürün / sipariş no / fiş no) var; kişi adı, e-posta, cari kimliği yok, A2-V1 ayrılmış TRF X A → B 5: fiş TRF A → B; fiziksel −5 A / +5 B; tahsis −5 A / +5 B; kaynak bağları fiziksel 5 + tahsis 5; bakiye A 15, B 5; X/A 3, X/B 5, A2-V1 YOL v1 → X 60: fiş YOL; yalnız yolda +60 (stok / tahsis yok), A2-V1 ALG v1 70 → A: fiş ALG hedef A; fiziksel +70; tahsis X/A +60; yolda −60 (bağ 60); bakiye A 85, X/A 63, yolda 0

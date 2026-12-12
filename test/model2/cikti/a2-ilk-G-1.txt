@@ -1,0 +1,11 @@
+A2 sınaması — şablon den210, gruplar G
+
+── G — geri alma: ALG (depo + tahsis + yolda birlikte), sonradan kullanılan tahsis, AYR, istek kimliğiyle tekrar
+✗ A2-G1 ALG geri alma: depo, tahsis, yolda, ihtiyaç ve kalemin kabul edilmemiş miktarı birlikte önceki hâline döner (yolda bağı yeniden açık); iki kabul satırı 'geri_alindi'; tartım kaydı kalır — önce ["yok","0","60","100/0/60/40","500"] · kabul ["316/60/256","60","0","100/60/0/40","184"] · geri ["0/0/0","0","60","100/0/60/40","500"] · geri_alindi,geri_alindi · tartım 1/1
+✓ A2-G2 ALG'nin tahsise dönen payı ÇÖZ ile kullanıldıysa ALG geri alınamaz (M2140, ÇÖZ fiş no iletide) — X'in toplam tahsisi (60) ALG payını karşılasa bile; ÇÖZ geri alınınca ALG geri alınır — M2140 Fiş ALG-261212000003 geri alınamaz: ayırdığı (tahsis) miktar şu fişlerde kullanıldı: COZ-261212000004 — önce onları geri alın (toplam ayrılmış yetse bile) · ÇÖZ geri KABUL  · ALG geri KABUL 
+✓ A2-G3 AYR geri alma: tahsisi sonradan ÇÖZ ile kullanıldıysa ret (M2140, ÇÖZ no); kullanılmamış AYR geri alınınca ayrılmış −7, serbest +7, depoda aynı — M2140 Fiş AYR-261212000007 geri alınamaz: ayırdığı (tahsis) miktar şu fişlerde kullanıldı: COZ-261212000008 — önce onları geri · 500/32/468 → 500/25/475
+✓ A2-G4 geri alma istek kimliğiyle tekrar güvenli: aynı istek → aynı sonuç, bakiye bir kez değişir; aynı kimlik başka fişle M2013; yeni kimlikle ikinci geri alma M2072 — KABUL KABUL M2013 M2072
+✓ G-son denetim temiz — []
+
+SONUÇ: 4 ✓ / 1 ✗ / 0 ⚠ (1 sn)
+Kalanlar: A2-G1 ALG geri alma: depo, tahsis, yolda, ihtiyaç ve kalemin kabul edilmemiş miktarı birlikte önceki hâline döner (yolda bağı yeniden açık); iki kabul satırı 'geri_alindi'; tartım kaydı kalır

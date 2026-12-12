@@ -1,0 +1,22 @@
+A2 sınaması — şablon den210, gruplar Y
+
+── Y — yolda bağı, kalem eşlemesi (S-A2-1), mal kabulü (YOL / ALG), siparişsiz kabul (S3)
+✓ A2-Y10 kimlikli kalem (ek.stk2) ilk YOL'da eşlemeyi kendisi kurar (kaynak kimlik, 4 koli × 25 = 100); başka kimlikle eşleme ret (M2112); satış kalemi eşlenemez (M2110) — KABUL {"kaynak":"kimlik","ana":"100","k":"25"} M2112 M2110
+✓ A2-Y1 YOL: Σ bağ (60 + 41) kabul edilmemişi (100) aşarsa ret (M2115); eşlemesiz eski kalem ret (M2111) — M2115 Alış kalemi k1: yolda bağları (101) kabul edilmemiş miktarı (100) aşıyor — kayıt yapılmadı · M2111
+✓ A2-Y3 ALG bağlı payı aynı fişte: kalem 100, X'e 60 bağlı, 70 kabul → depo +70, tahsis(X, A) +60, yolda(X) −60, serbest +10 (tek ALG fişi) — yok → 70/60/10 {"h":"1","t":"60","y":"-60","tur":"ALG"} 
+✓ A2-Y6 siparişli kabul cari / kasa / eski fiş yazmaz (car_hareket / stk_fis / kas_hareket sayıları aynı) — 0/0/0 → 0/0/0
+✓ A2-Y4 çok ihtiyaçlı kalem: bağ X 40 (önce), Y 40; 50 kabul → X 40, Y 10 tahsis; Y'nin 30 yolda bağı açık; sıra görünümde aynı (X, Y) — KABUL X 40 Y 10 Y-yolda 30
+✓ A2-Y9 eksik (kural 7): ihtiyaç 100, tahsis 30, yolda 50 → eksik 20; kalem 50 tam geldi → tahsis 80, yolda 0, eksik 20 (aynı mal iki terimde sayılmaz) — 100/30/50/20 → 100/80/0/20
+✗ A2-Y11 eski kalem: doğrulama işaretsiz eşleme ret (M2117); ekrandaki miktar farklıysa ret (M2118); eşlemesiz kabul ret (M2111); kalemin renk ADI hiç okunmaz (Siyah adlı kaleme Taba varyantı doğrulamayla eşlenir; ad değişse de aynı); doğrulamalı eşleme kaynak 'dogrulama' — M2117,M2118,M2111,M2112,KABUL,KABUL {"kaynak":"dogrulama","ana":"250"}
+✓ A2-Y2 kalemin ek.renkId'si seçilen varyantla çelişirse ret (M2112), uyan kabul; kabul satırı eşlemenin varyantıyla çelişirse ret (M2112) — M2112,KABUL,M2112
+✗ A2-Y12 ALG sonrası farklı eşleme ret (M2113, ALG no listelenir); ALG geri alınınca açık YOL bağı varken yine ret (M2113); bağ çözülünce değişir; eski eşleme geçersiz olarak durur — M2112 Kalem k2 renk kimliği (r-siyah) seçilen varyantın rengiyle çelişiyor («Ekran Bot / Taba / 40») — eşleme yapılmadı · geri KABUL · M2112 · M2112 eski 0
+✗ A2-Y13 kalem 10 koli × 25 = 250; D0'da 2 koli karşılanmış → kabul edilmemiş 200; 201 kabul ret (M2115), 200 kabul; 2,5 koli = 62,5 çift hassasiyete oturmaz → eşleme ret (M2054) — undefined M2111 M2111 M2054
+✗ A2-Y7 kalem miktarı eşlemeden sonra değişti → YOL ve ALG ret (M2114 eşleme bayat), görünüm bayat=true; açık yeni eşlemeyle sürer — M2111,M2111,M2112,M2111 bayat null
+✓ A2-Y5 siparişsiz kabul: tedarikçi / depo / miktar zorunlu (M2120 / M2036 / M2123), fiyat alanı ret (M2012); stok aynı işlemde artar, yolda bağı yok, cari / kasa / eski fiş yazılmaz, 'siparissiz' süzgecinde — M2120,M2036,M2123,M2012,KABUL yok→7/0/7 süzgeç 1 yolda 0 mali 0/0/0
+✓ A2-Y8 eski kalemin rezervasyonlar jsonb'si (3 birim) tahsise çevrilmez, kabul edilmemiş miktarı (100) değiştirmez; A2 SQL'i bu alanı hiç okumaz — jsonb 1 · KABUL kalan 100
+✓ A2-Y14 D1: eşlemesi olan alış kalemi (ve siparişi) eski yoldan silinemez (M2119, kalem kimliğiyle); eşlemesiz kalem silinir — M2119 Eski yol kapalı: açık dönem D1. Bu alış kalemi yeni modele eşlenmiş (kalem k1) — silinemez (yolda ba · KABUL · sipariş M2003
+✓ Y-son denetim temiz — []
+✓ A2-Y14 D0: alış kalemi silme bugünkü gibi serbest — KABUL
+
+SONUÇ: 12 ✓ / 4 ✗ / 0 ⚠ (2 sn)
+Kalanlar: A2-Y11 eski kalem: doğrulama işaretsiz eşleme ret (M2117); ekrandaki miktar farklıysa ret (M2118); eşlemesiz kabul ret (M2111); kalemin renk ADI hiç okunmaz (Siyah adlı kaleme Taba varyantı doğrulamayla eşlenir; ad değişse de aynı); doğrulamalı eşleme kaynak 'dogrulama', A2-Y12 ALG sonrası farklı eşleme ret (M2113, ALG no listelenir); ALG geri alınınca açık YOL bağı varken yine ret (M2113); bağ çözülünce değişir; eski eşleme geçersiz olarak durur, A2-Y13 kalem 10 koli × 25 = 250; D0'da 2 koli karşılanmış → kabul edilmemiş 200; 201 kabul ret (M2115), 200 kabul; 2,5 koli = 62,5 çift hassasiyete oturmaz → eşleme ret (M2054), A2-Y7 kalem miktarı eşlemeden sonra değişti → YOL ve ALG ret (M2114 eşleme bayat), görünüm bayat=true; açık yeni eşlemeyle sürer

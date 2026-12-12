@@ -1,0 +1,17 @@
+A2 sınaması — şablon den210, gruplar K
+
+── K — eşzamanlılık: her çift iki sırada, her koşu taze kopyada; kilitlenme (40P01) yok, denetim temiz, sonuç tutarlı
+✓ A2-K1 AYR ↔ AYR (A'da serbest 10; X 8, Y 8) → biri kabul, biri M2101; serbest ≥ 0 — AB: KABUL/M2101 bekledi=true 10/8/2 · BA: M2101/KABUL bekledi=true 10/8/2
+✓ A2-K2 AYR ↔ ÇIK (aynı depo serbesti 10; AYR 8, ÇIK 8) → biri kabul, biri M2101 — AB: KABUL/M2101 bekledi=true 10/8/2 · BA: M2101/KABUL bekledi=true 2/0/2
+✓ A2-K3 ALG ↔ YOL çözme (aynı kalem; bağ X 60, kabul 70 ↔ bağdan 60 çöz) → ikisi de tutarlı: tahsis + yolda + serbest = 70 + kalan bağ — AB: KABUL/M2116 bekledi=true tahsis 60 yolda 0 C 70/60/10 · BA: KABUL/KABUL bekledi=true tahsis 0 yolda 0 C 70/0/70
+✓ A2-K4 ALG ↔ ALG (aynı kalem 100; iki kabul 60) → biri kabul, biri M2115 — AB: KABUL/M2115 bekledi=true  · BA: M2115/KABUL bekledi=true 
+✓ A2-K5 ayrılmış transfer A → B (X) ↔ B → A (Y) ters yön → ikisi de kabul, kilitlenme yok — AB: KABUL/KABUL bekledi=true 10/5/5 10/5/5 · BA: KABUL/KABUL bekledi=true 10/5/5 10/5/5
+✓ A2-K6 DEV ↔ ÇÖZ (X'in A'daki tahsisi 5; DEV 3, ÇÖZ 3) → biri kabul, biri M2103 — AB: KABUL/M2103 bekledi=true X 2 · BA: M2103/KABUL bekledi=true X 2
+✓ A2-K7 depo pasife alma ↔ boş depoya ALG → biri kabul; pasif önce: kabul ret (pasif depo); kabul önce: pasif ret (fiziksel bakiye, A1 M2033) — AB: KABUL/M2030 bekledi=true aktif false C yok · Pasif depoya kabul yazılamaz: «Depo C» · BA: M2033/KABUL bekledi=true aktif true C 5/0/5 · Depo pasife alınamaz (Depo C): fiziksel bakiyesi olan 1 varyant
+✓ A2-K7b fiziksel bakiyesi 0 ama bekleyen (tartım sapmalı) kabul satırı olan depo pasife alınamaz (M2141, nedeni adlı); satır reddedilince alınır — M2141 Depo pasife alınamaz (Depo C): bu depoya bekleyen (tartım sapmalı) 1 kabul satırı · KABUL
+✓ A2-K8 ALG geri alma ↔ ALG payından ÇÖZ → biri kabul; geri önce: ÇÖZ M2103; ÇÖZ önce: geri M2140 — AB: KABUL/M2103 bekledi=true 10/0/10 · BA: M2140/KABUL bekledi=true 80/0/80
+✓ A2-K9 sapma onayı ↔ aynı satırın yeniden tartımı → biri kabul, diğeri M2122; tek ALG — AB: KABUL/M2122 bekledi=true  · BA: M2122/KABUL bekledi=true 
+✓ A2-K10 eski yol ↔ yeni yol: D1'de eski üretim güncellemesi (not) ↔ aynı üretimin ihtiyacına AYR → ikisi de kabul, kilitlenme yok — AB: KABUL/KABUL bekledi=false  · BA: KABUL/KABUL bekledi=false 
+✓ A2-K istek tekrarı: kaybeden (M2101) aynı istekle yeniden → yine M2101 (yazılmamıştı); kazanan aynı istekle → önceki sonuç, ikinci tahsis yok — KABUL/M2101 → M2101 KABUL 10/8/2
+
+SONUÇ: 12 ✓ / 0 ✗ / 0 ⚠ (10 sn)
