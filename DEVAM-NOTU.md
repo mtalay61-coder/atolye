@@ -81,7 +81,20 @@ sorma.** Yeni bir SQL eklenirse yalnız onu ver; tablo ekleyen SQL'den sonra rls
 günlüğü yalnız Yönetici siler (tetikleyici; rls-kimlik.sql yeniden çalışsa da kalır). **Bir daha sorma.**
 
 **YAYIN KAYDI 1.744.36 (23 Kasım):** kullanıcı onayı "PR #368 üzerinden 1.744.36'nın yayınlanmasını onaylıyorum". Yayın öncesi: PR başı e94ec1cc51ee11b42809091111084ab1530c3cad (yerel = uzak dal = GitHub PR), main ea17b7b (PR'da olmayan commit 0). Yalnız surum.json değişen commit 67a2e53 (`git diff --name-status e94ec1c 67a2e53` → yalnız `M surum.json`; not = SURUM_NOTU). `atolye-erp-v1.744.36.html` SHA-256 583aec10fdc89c60e95ed3e5b8b177183173879de0b8c1fe1a6ad1908f552a20 (PR başından temiz ağaçta yeniden derlemeyle birebir; birleşmeden sonra main'de aynı). Birleştirme: PR #368 tek commit (squash, beklenen baş 67a2e53) → main **c4eab4cc06b031c0fa80ca01ed42bc1bd97155fb**; main ağacı 67a2e53 ile birebir. main'deki surum.json: {"surum": "1.744.36", "url": "atolye-erp-v1.744.36.html", "not": "Cari virmanı Ödeme & Tahsilat'ta (aynı para biriminde); kasa / banka arası aktarım Kasa & Banka'da; hesap formdaki + ile açılır"}. Depoda 1.744.34 / .35 / .36 HTML'leri (1.744.32 ve .33 yap.sh kuralıyla çıktı). GitHub Pages: "pages build and deployment" koşu **#425** (id 45257189945, c4eab4c) **completed / success**. DOĞRULANAMAYAN: bu çalışma ortamının ağı erp.newdiamond.com.tr ve mtalay61-coder.github.io'ya bağlantıyı reddetti (curl çıkış 56) → yayındaki surum.json / HTML dışarıdan OKUNMADI; dağıtımın başarısı yalnız GitHub kaydından. Cihazda yapılacak son kontrol (kullanıcı): erp.newdiamond.com.tr/surum.json → "1.744.36"; uygulama 1.744.36'ya geçer; Ödeme & Tahsilat'ta "Cari virmanı (cariden cariye)" ve Kasa satırındaki +; Kasa & Banka › hesap › "Hesaplar arası aktarım". Canlı SQL uygulanmadı (gerekmiyor). Geri dönüş: 1.744.34 kodu 1.744.37 numarasıyla (SQL geri alma yok; eski istemci CVR fişlerini okur / iptal eder — test/ekran/sonuc-ekran-geri-donus-cvr.txt). Faz 2 ve G-25 kapsam dışı, değişmedi.
-**Son iş:** A3-E EKRAN KAPSAMI + KABUL ÖLÇÜTLERİ (12 Aralık, 8. tur; BELGE, ekran kodu YOK; canlı / main / yayın YOK).
+**Son iş:** A3 3. SUNUCU TURU — onaylı üretim akışının beş eksik parçası (12 Aralık, 9. tur; YALNIZ YEREL `claude/model2-yerel`
+`e8a255e`; A3-E kodu / canlı / main / yayın YOK). Kullanıcı kararları: Q-E1 asıl durum yeni modelde, eski aşama / ilerleme aynı işlemde
+sunucuca yazılır ve geri almada döner; Q-E2 adımdaki normal iş toplamı ≤ üretim adedi, kısmi teslim kalanı serbest bırakmaz, yalnız iş
+verme iptali bırakır, tamir ayrı bağlı iş; Q-E3 Teslim Al içinde iade yalnız açık "Malzeme fiziksel olarak geri geldi" seçimi + açık
+miktarla, ayrı İAD fişi (varsayılan boş; bağımsız İade al korunur). Uygulama: TUK + İAD + MAM tek işlemde bağlı fişler
+(`stk2_uretim_islem_fis`), son adımda yalnız kabul edilen mamul girer, tamamlanma toplam karşılanınca; geri alma bütün bağlı fişleri
+birlikte alır, engeller kilit altında yazmadan önce (M2255 / M2256 / bakiye yeterliliği M2250); engel ve bağlı fiş görünümleri security
+invoker. Yeni kodlar M2216–M2219, M2255, M2256, M2260. Sınama: a3 137 ✓ / 0 ✗ / 0 ⚠; a1 184/0/2⚠, a2 88/0/1⚠, a1e 53/0, a2e 41/0.
+Bulgu: canlı `b3a_yazma_koru` yalnız `uretim.malzeme_ver` taşıyan hesabın eski aşamayı değiştirmesini engeller → sunucu M2260 ile açık
+ret verir (Teslim Al yetkisi kararı gerekebilir); istemci sürüm kapısı (AT001) gevşetilmedi. Açık: hurda / eksik adet kuralı, tamirde
+mamulün fiziksel çıkışı, REZ SINIR eski istemci ölçümü (son kabulde). Ayrıntı: A3-RAPOR §8; 226 2. sürüm (Q-E kararları, A3-E4 iade
+düzeltmesi). A3 son kabulü VERİLMEDİ.
+
+**Önceki iş:** A3-E EKRAN KAPSAMI + KABUL ÖLÇÜTLERİ (12 Aralık, 8. tur; BELGE, ekran kodu YOK; canlı / main / yayın YOK).
 - `stok-v2/tasarim/226-A3E-EKRAN-KAPSAMI.md`: kullanıcının sırası (ayırma / çözme / devir / ayrılmış transfer / yolda bağ çözme →
   başlat → İşi Ver → Teslim Al → iade / aktarım / kapanış); her ekranda bağlı fişler ve geri alma engeli; üretim durumu ile malzeme
   hesabı ayrı; 17 kabul ölçütü (REZ SINIR eski istemci önce / sonra ZORUNLU; kısmi teslim ölçümü).

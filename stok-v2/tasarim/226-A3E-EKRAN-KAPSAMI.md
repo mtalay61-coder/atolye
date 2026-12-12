@@ -1,6 +1,6 @@
 # 226 — A3-E: ekran kapsamı ve kabul ölçütleri (üretim malzemesi zinciri; yalnız yerel)
 
-1. sürüm, 12 Aralık. **Belge; ekran kodu yazılmadı.** Canlı, deneme projesi, `main`, `surum.json` ve yayın kapsam dışı.
+2. sürüm, 12 Aralık (1. sürüm aynı gün; 2. sürüm: Q-E1..3 kararları, S-A3-1..5 sunucuda kapandı, A3-E4 iade düzeltmesi). **Belge; ekran kodu yazılmadı.** Canlı, deneme projesi, `main`, `surum.json` ve yayın kapsam dışı.
 
 Dayanaklar: 220 §8 (tek ekran işlemi, arkada bağlı fişler), 225 (A3 kapsamı, K-A3-1..5), 224 (A2-E ilkeleri ve ayırma bileşeni),
 `stok-v2/model2/A3-RAPOR.md` (A3 sunucu durumu, dal `claude/model2-yerel`).
@@ -28,10 +28,17 @@ yönergesiyle çelişen noktalar. Ekran bunlar kapanmadan uçtan uca çalışama
 | **S-A3-1** | **Bir işlem = en çok bir fiş.** `stk2_uretim_islem.fis_id` tek sütun. 220 §8 "aynı işlem grubunda yazılanlar" çoğul, "geri al: işlem grubunun stok fişleri birlikte". | M3-uretim.sql `stk2_uretim_islem` | İşlem ↔ fiş bağı 1..n (ayrı bağ tablosu, sıra numarasıyla). Bir işlemin bütün fişleri aynı sunucu işleminde yazılır; biri yazılamazsa hiçbiri yazılmaz. Geri alma işlemin bütün fişlerini birlikte alır; tek fiş A1 / A2 geri almasıyla alınamaz (M2230 korunur). İstek kimliği işlem başına tek kalır. |
 | **S-A3-2** | **Teslim Al'da üretim teslimi eksik.** 220 §8: "üretim teslimi (proses ilerlemesi, son adımda mamul girişi)". A3'te mamul girişi yok (A3-RAPOR §3 madde 6 — teknik tercihimdi, 220'ye aykırı). Üstelik A3 tetikleyicisi eski yolun sürüm 2 üretimde `asama`, `proses_ilerleme`, `stoga_eklendi_mi` değiştirmesini engelliyor (M2201). Sonuç: **sürüm 2 üretimin mamulü bugün üretim teslimiyle stoğa giremez** (yalnız üretime bağsız elle GİR fişiyle — üretimle izi kopuk). | M3-uretim.sql eski yol tetikleyicisi; A3-E9 sınaması | Son adımın Teslim Al'ı, teslim alınan adet kadar mamul girişini aynı işlemde AYRI bir fişle yazar (S-A3-1). Mamul varyantı üretimin ürün / renk / beden kimliğinden; kimlik çözülemezse kayıt durur (adla eşleme yok). Depo: mamul kartının varsayılanı öneri, kullanıcı seçer (220 §3 varsayılan depo kuralı). Mamul girişinin geri alınması Teslim Al geri alınmasıyla birlikte; mamul sonra satıldıysa / kullanıldıysa M2250 deseniyle engellenir. |
 | **S-A3-3** | **Üretimin tamamlanma durumu tanımsız.** Sürüm 2'de eski alanlar (aşama, proses ilerlemesi) kilitli, A3 de yazmıyor; eski listeler sürüm 2 üretimi hep "Planlandı" gösterir. | Aynı | Karar gerekiyor → Q-E1 (§7). |
-| **S-A3-4** | **Teslim Al içinde iade satırı.** Sunucu bugün Teslim Al'ın TÜK fişine "geldi" işaretli iade satırı kabul ediyor (A3-A3 sınaması bunu kullanıyor). Kullanıcı yönergesi: fiziksel iade ayrı ve açık işlem. | `stk2_teslim_al` | Benim okumam: Teslim Al iade satırı almaz; iade yalnız "İade al" işlemiyle (IAD fişi). Ekran tek başına güvence değil, sunucu da daraltılır. Okumam yanlışsa → Q-E3. |
+| **S-A3-4** | **Teslim Al içinde iade satırı.** Sunucu bugün Teslim Al'ın TÜK fişine "geldi" işaretli iade satırı kabul ediyor (A3-A3 sınaması bunu kullanıyor). Kullanıcı yönergesi: fiziksel iade ayrı ve açık işlem. | `stk2_teslim_al` | Benim okumam: Teslim Al iade satırı almaz; iade yalnız "İade al" işlemiyle (IAD fişi). Ekran tek başına güvence değil, sunucu da daraltılır. Okumam yanlışsa → Q-E3. **→ Okuma yanlıştı; Q-E3 kararıyla düzeltildi (aşağıdaki Durum).** |
 | **S-A3-5** | **Bağlı fişler ve geri alma engelleri salt okur görünümde yok.** Engel bugün yalnız geri alma denendiğinde ret iletisinde görülüyor. | `stk2_uretim_islem_v` yalnız tek fiş + iptal | İki salt okur görünüm: (a) ihtiyaç → bağlı fişler (AYR / ÇÖZ / DEV / TRF-ayrılmış / YOL / ALG / UST / TÜK / İAD / AKT / KAP; fiş no, tür, miktar, iptal); (b) işlem → fişleri + "geri alınabilir mi" + engelleyen işlem / fiş listesi. Engel hesabı geri alma işleviyle **aynı iç işlevden** gelir (ikisi ayrışamaz; sınamada eşitlik ölçülür). Kişi adı, mali alan yok. |
 
 S-A3-1..5 sunucu işi, ekran turundan önce ayrı turda yapılır ve A3 sınamasına eklenir. Bu belge yalnız gereği yazar.
+
+**Durum (12 Aralık, 3. sunucu turu): S-A3-1..5 SUNUCUDA KAPANDI — yalnız yerel** (dal `claude/model2-yerel`, A3-RAPOR §8; a3-sinama
+137 ✓ / 0 ✗ / 0 ⚠, regresyonlar temiz). Ekran tarafı hâlâ yapılmadı. Uygulamada tablodaki öneriden ayrılan iki nokta:
+- S-A3-2 mamul varyantı: sunucu varyantı üretimin renk / beden bilgisinden kendisi çıkarmaz; kullanıcı mamul varyantını ve deposunu
+  **kimlikle seçer**, sunucu varyantın bu üretimin ürününe ait olduğunu ve Σ = kabul edilen adet olduğunu doğrular (M2216). Adla eşleme yok.
+- S-A3-4: aşağıdaki Q-E3 kararıyla "Teslim Al iade almaz" okuması düzeltildi — iade Teslim Al içinde de yapılır, ama yalnız açık
+  "Malzeme fiziksel olarak geri geldi" seçimi + açık miktarla ve AYRI İAD fişiyle.
 
 ---
 
@@ -110,10 +117,15 @@ Gösterilen: ihtiyaç / ayrılan / yolda / ustada / tüketilen / fire / eksik (g
 ### A3-E4 — Teslim Al
 - İş seçilir; gösterilen: iş adedi, önceki teslimler, kalan adet; ihtiyaç başına **ustada** miktar.
 - Girilen: **üretilen (teslim alınan) adet**, ihtiyaç başına **tüketim** ve **fire**. Tüketim + fire ≤ ustada (sunucu M2220).
-- **İade alanı yok** (S-A3-4). Ekranda ayrı "İade al" düğmesi A3-E5'e götürür; Teslim Al sonrası ustada kalan malzeme açıkça listelenir
-  ("ustada kalıyor — iade edilmedi"). Artan yalnız öneri: "ustada X kaldı; fiziksel olarak geldiyse İade al".
-- Son adımda: teslim alınan adet kadar **mamul girişi** aynı işlemde ayrı fişle (S-A3-2); mamul deposu seçimi (varsayılan öneri).
-- Sonuç: işlem no + TÜK fiş no (+ mamul girişi fiş no); üretim durumu ve malzeme hesabı ayrı rozetlerle güncellenir.
+- **İade (Q-E3 kararı, 2. sürüm düzeltmesi):** ayrı bir **"Malzeme fiziksel olarak geri geldi"** seçimi; **varsayılan boş**. Seçilmezse
+  iade alanı yoktur, malzeme ustada kalır ve Teslim Al sonrası ustada kalan açıkça listelenir ("ustada kalıyor — iade edilmedi").
+  Seçilirse ihtiyaç başına **açık miktar** ve depo / hedef (serbest ya da aynı ihtiyaca yeniden ayrılır) girilir; aynı işlemde **ayrı İAD
+  fişi** yazılır. Otomatik doldurma yok (artan yalnız öneri metni). Bağımsız "İade al" (A3-E5) de durur. Sunucu: `iade_geldi` +
+  `iade_satirlar`; seçimsiz iade satırı M2212, seçili ama satırsız M2015.
+- Son adımda: teslim alınan (kabul edilen) adet kadar **mamul girişi** aynı işlemde ayrı MAM fişiyle (S-A3-2); mamul varyantı ve deposu
+  kimlikle seçilir (varsayılan depo öneri); birden çok varyant / depoya bölünebilir, toplam = kabul adedi (M2216).
+- Kalan adet gösterimi: iş adedi − teslim − iptal; kısmi teslim kalanı başka işe verilebilir yapmaz (Q-E2).
+- Sonuç: işlem no + bağlı fişler (TÜK, varsa İAD, son adımda MAM — `fisler` listesi); üretim durumu ve malzeme hesabı ayrı rozetlerle.
 
 ### A3-E5 — Ustadan iade, aktarım, malzeme hesabını kapat
 - **İade al**: iş, ihtiyaç, miktar (≤ ustada), hedef: "aynı ihtiyaca (ayrılmış olarak)" ya da "serbest", hedef depo (aktif depolar;
@@ -151,9 +163,15 @@ Yetkisi olmayan kullanıcıda düğme gizli; sunucu yine 42501 verir. Yetki düz
 3. **Kısmi teslim:** her kısmi teslimden sonra ustada kalan = verilen + aktarım girişi − tüketim − fire − iade − aktarım çıkışı; depo
    bakiyesi ve depo hareket sayısı teslimle değişmez; depo yalnız "geldi" işaretli iadeyle ve tam iade miktarı kadar artar; fire depoya
    dönmez. (Sunucu düzeyi ölçüldü: a3-sinama A3-T1..T6; ekran düzeyinde aynı ölçüm zorunlu.)
-4. **Fiziksel iade ayrı:** Teslim Al ekranında iade girişi yok; sunucu Teslim Al'da iade satırını reddeder (S-A3-4).
-5. **Çok fişli işlem (S-A3-1):** son adım Teslim Al tek işlemde TÜK + mamul girişi fişlerini yazar; biri reddedilince hiçbiri yazılmaz;
-   geri alma ikisini birlikte alır; aynı istekle tekrarda ikinci fiş yok.
+4. **Fiziksel iade açık ve ayrı (Q-E3):** Teslim Al'da "Malzeme fiziksel olarak geri geldi" seçimi varsayılan boş; seçilmeden iade
+   alanı gönderilmez (istek gövdesi sınamada okunur) ve malzeme ustada kalır; seçilince açık miktarla ayrı İAD fişi. Sunucu seçimsiz iadeyi
+   reddeder (M2212; sunucu düzeyi ölçüldü: a3-sinama A3-U6..U8).
+5. **Çok fişli işlem (S-A3-1):** Teslim Al tek işlemde TÜK + varsa İAD + son adımda MAM fişlerini yazar; biri reddedilince hiçbiri
+   yazılmaz; geri alma hepsini birlikte alır; aynı istekle tekrarda ikinci fiş yok. (Sunucu düzeyi: A3-U9, U10, U17.)
+5b. **İş adedi ve tamir (Q-E2):** İşi Ver'de adımın verilebilir kalanı görünür; aşınca M2217 iletisi kalanı ve "iş verme iptali" /
+   "tamir" yolunu gösterir; tamir ayrı iş olarak kaynak iş seçilerek verilir, normal sayıya girmez; açık tamir varken adım tamamlanmaz.
+5c. **Üretim durumu (Q-E1):** eski listeler sürüm 2 üretimde aşama / ilerlemeyi sunucunun yazdığı hâliyle gösterir; yeni ekranla aynı
+   (iki ayrı hesap yok); geri almada ikisi birlikte döner.
 6. **Bağlı fişler ve engeller:** her ekranda bağlı fişler paneli doğru (fiş türü + no + miktar); geri alınamayan işlemde engel listesi
    görünür ve sunucunun ret iletisindeki engelle aynı.
 7. **İki ayrı durum:** iş teslim alındığında malzeme hesabı açık kalır; kapanış üretim durumunu değiştirmez; ikisi ayrı rozet.
@@ -174,12 +192,24 @@ Yetkisi olmayan kullanıcıda düğme gizli; sunucu yine 42501 verir. Yetki düz
 17. **Regresyon:** A1 / A2 / A3 sunucu sınamaları, A1-E / A2-E ekran sınamaları ve `test/kosu.sh` eski senaryoları temiz.
 
 ## 6. Sınama planı (özet)
-- Sunucu turu (S-A3-1..5): a3-sinama'ya çok fişli işlem, mamul girişi + geri alması, Teslim Al iade reddi, görünüm–geri alma engel eşitliği,
+- Sunucu turu (S-A3-1..5) — **yapıldı** (A3-RAPOR §8; U grubu + K12–K14): a3-sinama'ya çok fişli işlem, mamul girişi + geri alması, Teslim Al iade reddi, görünüm–geri alma engel eşitliği,
   yeni yarış çiftleri (son adım Teslim Al ↔ mamul çıkışı / satış; Teslim Al ↔ geri al).
 - Ekran turu: `test/model2/a3e-ekran.js` (yeni; a2e-ekran deseni): §5'in 2–16. maddeleri.
 - REZ SINIR: mevcut eski istemci senaryolarından rezervasyonlu üretim yolları seçilir, model kurulu / kurulu değil iki koşu, çıktı farkı 0.
 
 ## 7. Karar gereken sorular (yalnız işi değiştirenler)
+
+**Kararlar (12 Aralık, kullanıcı) — üçü de sunucuda uygulandı (A3-RAPOR §8):**
+- **Q-E1 → (a):** asıl durum yeni modelde; sunucu eski aşama / ilerleme alanlarını aynı işlemde uyumlu günceller, iki ayrı hesap yok,
+  geri almada durum da geri döner.
+- **Q-E2 → sınır var:** aynı adımda iptal edilmemiş normal işlerin toplamı üretim adedini aşmaz; kısmi teslim kalanı yeniden
+  dağıtılabilir yapmaz; yalnız iş verme iptali kalanı serbest bırakır; tamir / yeniden işleme normal miktara gizlice eklenmez, ayrı ve
+  bağlı işlem.
+- **Q-E3 → Teslim Al içinde de olur, açık doğrulamayla:** ayrı "Malzeme fiziksel olarak geri geldi" seçimi + açık miktar, varsayılan boş;
+  seçilirse ayrı İAD fişi, seçilmezse malzeme ustada kalır; bağımsız "İade al" korunur. Kullanıcının düzeltmesi: esas olan ayrı ekran
+  zorunluluğu değil, fiziksel dönüşün açıkça doğrulanması ve ayrı fişle izlenmesi. (1. sürümdeki "Teslim Al iade almaz" okumam yanlıştı.)
+
+Soruların ilk hâli (kayıt için):
 
 - **Q-E1 — Üretimin tamamlanması (S-A3-3).** Sürüm 2 üretimde "Tamamlandı" nereden okunur?
   (a) Son adımın Teslim Al'ı tamamlanınca sunucu eski `uretim.asama` / ilerleme alanlarını da yazar (eski listeler ve raporlar doğru görür);
