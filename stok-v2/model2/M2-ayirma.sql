@@ -52,6 +52,10 @@ alter table public.stk2_fis add constraint stk2_fis_tur_check
 alter table public.stk2_istek drop constraint stk2_istek_islem_check;
 alter table public.stk2_istek add constraint stk2_istek_islem_check
   check (islem in ('fis', 'geri_al', 'tahsis', 'tahsis_transfer', 'yolda', 'esleme', 'kabul', 'kabul_tartim', 'kabul_sayim', 'kabul_onay'));
+-- İsteği yazan oturum (A2-E kapanışı): `stk2_istek_sonuc` saklı sonucu YALNIZ isteği yazan oturuma döndürür. Varsayılan değer yazma
+-- işlevlerinin içinde (security definer) çağıranın JWT'sinden okunur; A1 işlevleri de aynı tabloya yazdığı için onlara dokunmadan dolar.
+-- Oturumsuz (SQL düzenleyicisi) yazma null bırakır. Kurulumdan önceki satırlar null (yalnız A1 'fis' / 'geri_al'; sonuç işlevi onları zaten vermez).
+alter table public.stk2_istek add column kullanici uuid default auth.uid();
 -- DEV nedeni zorunlu ve kimlikli (Tanımlar neden listesi).
 alter table public.stk2_neden drop constraint stk2_neden_turler_check;
 alter table public.stk2_neden add constraint stk2_neden_turler_check
@@ -2059,14 +2063,24 @@ end $$;
 
 -- ───────────────────────────── BELİRSİZ SONUÇ DOĞRULAMASI (A2-E, salt okur) ─────────────────────────────
 -- Yanıtı kaybolan bir A2 yazmasının (kabul, yeniden tartım, sayım, onay, eşleme, …) sunucuda işlenip işlenmediğini istek kimliğiyle
--- söyler: işlendiyse işlem türü + saklı sonuç (yalnız kimlikler / numaralar; kişi ve ad yok), işlenmediyse null. Yazmaz. İstek
--- kimliği istemcinin ürettiği rastgele dizedir. Fiş / geri alma (A1) A1 görünümlerinden doğrulanır, burada döndürülmez.
--- Yetki: stok görüntüleme ya da A2 yazma anahtarlarından biri (yazmayı yapan kullanıcı görüntüleme yetkisi taşımayabilir).
+-- söyler: işlendiyse işlem türü + saklı sonucun DAR bir özeti, işlenmediyse null. Yazmaz. Fiş / geri alma (A1) A1 görünümlerinden
+-- doğrulanır, burada döndürülmez.
+-- OKUMA SINIRI (A2-E kapanışı, kullanıcı: "mevcut okuma yetkilerini aşarak başka kullanıcıya kapalı belge veya mali bilgi döndürmesin"):
+--   1. Yalnız isteği YAZAN oturum (stk2_istek.kullanici = auth.uid()) sonucu görür. Başka kullanıcı — Yönetici dahil — aynı istek
+--      kimliğini bilse de null alır ("bu oturumda böyle bir istek yok"); varlığı da sızmaz. Belirsiz sonuç her zaman aynı cihazın,
+--      aynı oturumun sorusudur; başkasının sonucunu doğrulamaya gerek yok. Oturum kimliği okunamayan (uid boş) uygulama çağrısı da null alır.
+--   2. Yetki: stok görüntüleme ya da A2 yazma anahtarlarından biri (yazmayı yapan kullanıcı görüntüleme yetkisi taşımayabilir).
+--   3. Dönen alanlar BEYAZ LİSTE: belge kimliği / numarası, fiş türü, satır kimliği ve durumu. Miktar, satır dökümü, tahsis / kalem
+--      ayrıntısı döndürülmez (onlar kendi görünümlerinden, kendi yetkileriyle okunur). Saklı sonuçta zaten fiyat / tutar / cari / kişi yok
+--      (kabul fiyat alanını reddeder, Y5); liste bu güvenceyi sonuca bağlı olmaktan çıkarır.
+--   Oturumsuz (tablo sahibi / SQL) çağrı süzülmez: o rol zaten tablonun kendisini okur.
 create function public.stk2_istek_sonuc(p_istek text) returns jsonb
 language plpgsql stable security definer set search_path = public, pg_temp as $$
 declare
   i text;
   v_var boolean := false;
+  x public.stk2_istek;
+  v_dar jsonb;
 begin
   if auth.jwt() is not null and coalesce(auth.jwt() ->> 'role', '') <> 'service_role' then
     foreach i in array array['goruntuleme', 'mal_kabul', 'ayirma', 'devir', 'tartim_sapma_onay'] loop
@@ -2075,9 +2089,16 @@ begin
     if not v_var then
       raise exception 'Bu işlem için yetkiniz yok (gereken: stok görüntüleme ya da bir stok yazma yetkisi)' using errcode = '42501';
     end if;
+    select * into x from public.stk2_istek s
+      where s.istek = p_istek and s.islem not in ('fis', 'geri_al') and s.kullanici is not null and s.kullanici = auth.uid();
+  else
+    select * into x from public.stk2_istek s where s.istek = p_istek and s.islem not in ('fis', 'geri_al');
   end if;
-  return (select jsonb_build_object('islem', x.islem, 'sonuc', x.sonuc, 'zaman', x.zaman) from public.stk2_istek x
-    where x.istek = p_istek and x.islem not in ('fis', 'geri_al'));
+  if not found then return null; end if;
+  select coalesce(jsonb_object_agg(e.key, e.value), '{}'::jsonb) into v_dar
+    from jsonb_each(x.sonuc) e
+    where e.key in ('kabul_id', 'no', 'tur', 'fis_id', 'alg_fis_id', 'alg_no', 'satir_id', 'durum', 'esleme_id', 'kalem_id', 'istek');
+  return jsonb_build_object('islem', x.islem, 'sonuc', v_dar, 'zaman', x.zaman);
 end $$;
 
 -- ───────────────────────────── GERİ ALMA (A1 + A2) ─────────────────────────────
@@ -2383,6 +2404,12 @@ begin
       execute format('create policy m2_okuma on public.%I for select to authenticated using (true)', t);
     end if;
   end loop;
+  -- A2-E kapanışı: istek defteri (stk2_istek) A1'de oturumlu kullanıcıya doğrudan okunurdu (m1_okuma). A2 ile defter kabul / eşleme /
+  -- tahsis sonuçlarını (satır dökümü, miktar, tahsis) da taşıdığından tablo DOĞRUDAN OKUMAYA KAPATILIR; sonuç yalnız stk2_istek_sonuc
+  -- ile — yetkiyle, yalnız isteği yazan oturuma, dar alan listesiyle — okunur. İstemci tabloyu hiç doğrudan okumaz. Geri alma A1 hakkını
+  -- (select + m1_okuma) aynen geri verir.
+  drop policy if exists m1_okuma on public.stk2_istek;
+  foreach r in array roller loop execute format('revoke all on public.stk2_istek from %I', r); end loop;
   foreach t in array array['stk2_ihtiyac_v','stk2_tahsis_v','stk2_yolda_v','stk2_depo_durum_v','stk2_kalem_esleme_v','stk2_kabul_v',
                            'stk2_tartim_v','stk2_a2_denetim_v'] loop
     execute format('revoke all on public.%I from public', t);

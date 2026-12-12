@@ -250,6 +250,36 @@ function SiparisModule({ cop, aktifSekme, onSiparisGitGlobal, mobilBolumAyari, o
   const cariUygun = cariler.filter((c) => (c.tip === (tip === "Satış" ? "Müşteri" : "Tedarikçi") || c.tip === "Her İkisi") && (!c.pasif || c.id === cariId));
   const urunUygun = tip === "Satış" ? stok.filter((p) => p.kategori === "Mamul") : stok;
   const seciliUrun = urunUygun.find((p) => p.id === kUrunId);
+  // YENİ STOK MODELİ — ALIŞ KALEMİ KİMLİĞİ (A2-E, yalnız yerel dal; 159 `stk2AlisKalemKipiOku`). Yalnız Alış türünde, model kurulu ve
+  // D1 açıkken: kaleme `stk2 { varyant_id, birim_id }` yazılır, kabulde eski kalem doğrulamasına düşmez. Model yoksa kip "kapali" ve
+  // form bugünkü gibidir (hiçbir alan / çizim eklenmez).
+  const [stk2AlisKip, setStk2AlisKip] = useState(null);
+  const [stk2AlisBilgi, setStk2AlisBilgi] = useState(null);
+  const [stk2AlisOkuHata, setStk2AlisOkuHata] = useState("");
+  const [kStk2Birim, setKStk2Birim] = useState("");
+  // Model durumu formun HER açılışında yeniden okunur (modül açık kalırken dönem açılabilir / A2 kurulabilir; eski okuma kullanılmaz).
+  // Okuma bitene dek kip boş: alan görünmez ama Ekle de beklemez — stk2AlisAcik yanlışken kalem eski yolla eklenmesin diye kalemEkle
+  // kip yokken (Alış formunda) ekleme yapmaz.
+  useEffect(() => {
+    setStk2AlisKip(null);
+    if (tip !== "Alış" || !showForm) return undefined;
+    let iptal = false;
+    stk2AlisKalemKipiOku().then((k) => { if (!iptal) setStk2AlisKip(k); });
+    return () => { iptal = true; };
+  }, [tip, showForm]);
+  useEffect(() => {
+    setStk2AlisBilgi(null); setStk2AlisOkuHata(""); setKStk2Birim("");
+    if (!(stk2AlisKip && stk2AlisKip.durum === "acik") || !kUrunId) return undefined;
+    let iptal = false;
+    stk2AlisKalemUrunOku(kUrunId).then((b) => {
+      if (iptal) return;
+      setStk2AlisBilgi(b);
+      if (b.birimler.length === 1) setKStk2Birim(b.birimler[0].birim_id);   // tek seçenek: tahmin değil
+    }).catch((e) => { if (!iptal) setStk2AlisOkuHata(String((e && e.message) || e).slice(0, 160)); });
+    return () => { iptal = true; };
+  }, [stk2AlisKip, kUrunId]);
+  const stk2AlisAcik = tip === "Alış" && !!stk2AlisKip && stk2AlisKip.durum !== "kapali";
+  const stk2AlisDurumBekleniyor = tip === "Alış" && !stk2AlisKip && typeof supabaseAcikMi === "function" && supabaseAcikMi();
   // KDV ORANI SATIR EKLENİRKEN (v1.502.0 — kullanıcı: "siparişte de satır eklerken KDV girilsin"; fişle aynı
   // kural, v1.501.0). Boş = ürünün oranı; ürün değişince boşa döner. Oran kaleme yazılır ve teslimde kesilen
   // fişe (081) aynen geçer — siparişten kesilen satış da KDV'li olur, faturası çıkar.
@@ -385,6 +415,9 @@ function SiparisModule({ cop, aktifSekme, onSiparisGitGlobal, mobilBolumAyari, o
             )}
           </div>
         </label>
+      )}
+      {stk2AlisAcik && (
+        <Stk2AlisKalemBirimi kip={stk2AlisKip} bilgi={stk2AlisBilgi} okuHata={stk2AlisOkuHata} deger={kStk2Birim} onChange={setKStk2Birim} />
       )}
       <Field label={<span title="Bu kalemin bütün ölçüleri için">Birim Fiyat</span>}>
         <div style={{ display: "flex", gap: 4 }}>
@@ -562,6 +595,10 @@ function SiparisModule({ cop, aktifSekme, onSiparisGitGlobal, mobilBolumAyari, o
       // SES (v1.614.0 — kullanıcı: "Okuyunca ses çıkarsın daha belirgin"): başarıda iki yüksek ton, hatada alçak ton.
       okutmaSesi(!!tamam);
     };
+    // Yeni stok modeli (alış, D1): barkod yolu birim seçmez, kaleme kimlik yazamaz → kimliksiz kalem kabulde doğrulamaya düşerdi.
+    // Bu kipte barkodla alış kalemi EKLENMEZ (kod çözülmeden, her okutmada aynı açık ileti); form (ürün + renk + ölçü + birim) kullanılır.
+    if (stk2AlisDurumBekleniyor) { bildir("Yeni stok modeli durumu okunuyor — bir an sonra yeniden okutun", false); setBarkodGirisi(""); return; }
+    if (stk2AlisAcik) { bildir("Yeni stok modeli açık: alış kalemi barkodla eklenmez — ürün, renk, ölçü ve alış birimini formdan seçin", false); setBarkodGirisi(""); return; }
     const cozum = urunBarkoduCoz(temiz, stok || [], barkodTanimlari);
     if (!cozum) { bildir(`Tanınmayan barkod: ${temiz} — ${barkodTaninmamaSebebi(temiz)}`, false); setBarkodGirisi(""); return; }
 
@@ -625,14 +662,30 @@ function SiparisModule({ cop, aktifSekme, onSiparisGitGlobal, mobilBolumAyari, o
   // seçilen kimlik kaleme yazılır, vazgeçilirse kalem eklenmez. Bekleme içerdiği için ayrı adımda (değerler bekleme öncesi alınır).
   async function kalemEkle() {
     const u = seciliUrun, renk = kRenk, miktarlar = kMiktarlar;
+    // Yeni stok modeli değerleri de bekleme ÖNCESİ alınır (ikiz seçimi sırasında kip / birim değişirse eski fotoğraf kullanılmaz).
+    const s2Acik = stk2AlisAcik, s2Kip = stk2AlisKip, s2Bilgi = stk2AlisBilgi, s2Birim = kStk2Birim;
+    // Model durumu henüz okunmadıysa (form yeni açıldı) beklenir: okuma bitmeden kalem eski yolla (kimliksiz) yazılmasın.
+    if (stk2AlisDurumBekleniyor) return showToast("Yeni stok modeli durumu okunuyor — bir an sonra Ekle'ye yeniden basın");
     if (u && renk) {
       const s = await ikizVaryantSor(u.id, renk, Object.keys(miktarlar || {}).filter((b) => (parseFloat(miktarlar[b]) || 0) > 0));
       if (!s.tamam) { showToast(`Kalem eklenmedi — "${s.vazgecilen}" için kayıt seçilmedi`); return; }
     }
-    return kalemEkleGovde();
+    // Yeni stok modeli (alış): kimlikler ikiz seçimden SONRA çözülür (seçim `kimlikVaryantBul`'a orada yazılır). Çözülemezse kalem eklenmez.
+    let stk2 = null;
+    if (s2Acik) {
+      if (s2Kip.durum !== "acik") return showToast("Yeni stok modeli durumu okunamadı — alış kalemi eklenmedi");
+      if (u && renk !== undefined) {
+        const bedenler = bedenSecenekleri.filter((b) => (parseFloat((miktarlar || {})[b]) || 0) > 0);
+        const k = stk2AlisKalemKimlikleri(s2Bilgi, u.id, renk, bedenler, s2Birim);
+        if (!k.tamam) return showToast(k.hata);
+        stk2 = k;
+      }
+    }
+    return kalemEkleGovde(stk2);
   }
-  function kalemEkleGovde() {
+  function kalemEkleGovde(stk2 = null) {
     if (!seciliUrun || !kRenk) return showToast("Ürün ve renk seçin");
+    if (stk2 && bedenSecenekleri.some((b) => (parseFloat(kMiktarlar[b]) || 0) > 0 && !stk2.kimlikler[b])) return showToast("Ölçü miktarları değişti — Ekle'ye yeniden basın");
     const fiyat = parseFloat(kFiyat) || 0;
     // Beden başına fiyat (v1.482.0): elle yazıldıysa o, yazılmadıysa bedenin kuralı (yoksa kutudaki).
     const olcuFiyati = olcuBirimFiyati;
@@ -650,9 +703,13 @@ function SiparisModule({ cop, aktifSekme, onSiparisGitGlobal, mobilBolumAyari, o
     let birlestirilenSayisi = 0;
     let sonrakiKalemler = [...kalemler];
     eklenecekler.forEach((x) => {
+      const kimlik = stk2 ? stk2.kimlikler[x.beden] : null;
       const mevcutIndex = sonrakiKalemler.findIndex(
         // Düzenlemede kilitli (planlanmış/teslim alınmış) kalemin miktarı buradan ARTMAZ: yeni satır açılır.
+        // Yeni stok modelinde birleşme yalnız AYNI kimlikli (varyant + birim) kalemle: kimliksiz eski kaleme ya da başka birimli kaleme
+        // miktar eklemek, o kalemin eşlemesini bayatlatır / iki birimi tek miktarda karıştırırdı.
         (k) => k.urunId === seciliUrun.id && k.renk === kRenk && k.beden === x.beden && !kalemKilitSebebi(k)
+          && (!stk2 || (k.stk2 && k.stk2.varyant_id === kimlik.varyant_id && k.stk2.birim_id === kimlik.birim_id))
       );
       if (mevcutIndex >= 0) {
         birlestirilenSayisi++;
@@ -670,8 +727,10 @@ function SiparisModule({ cop, aktifSekme, onSiparisGitGlobal, mobilBolumAyari, o
         sonrakiKalemler = [
           ...sonrakiKalemler,
           {
-            id: uid("kalem"), urunId: seciliUrun.id, urunAd: seciliUrun.ad, birim: seciliUrun.birim,
+            id: uid("kalem"), urunId: seciliUrun.id, urunAd: seciliUrun.ad, birim: stk2 ? stk2.birimAd : seciliUrun.birim,
             renk: kRenk, beden: x.beden, miktar: x.miktar, birimFiyat: olcuFiyati(x.beden), paraBirimi: kParaBirimi,
+            // Yeni stok modeli (alış): varyant + birim KİMLİĞİ (ek.stk2). Yalnız kip açıkken; yoksa alan hiç oluşmaz.
+            ...(kimlik ? { stk2: kimlik } : {}),
             // YENİ SEÇİMDE KİMLİK ESAS (v1.744.51): seçilen renk + ölçünün varyantından, sunucunun verdiği kimlikler kaleme yazılır
             // (ek alanında gider; sunucu doğrular). Kimlik yoksa alan hiç oluşmaz, sunucu belirsizlik yoksa kendisi doldurur.
             ...(() => { const kb = kimlikVaryantBul(seciliUrun.id, kRenk, x.beden); const kim = kb && kb.aktif && kb.renkAktif !== false && kb.olcuAktif !== false ? { renkId: kb.renkId, olcuId: kb.olcuId } : fisKesVaryantKimligi(seciliUrun, { renk: kRenk, beden: x.beden }); return { ...(kim.renkId ? { renkId: kim.renkId } : {}), ...(kim.olcuId ? { olcuId: kim.olcuId } : {}) }; })(),
@@ -726,8 +785,16 @@ function SiparisModule({ cop, aktifSekme, onSiparisGitGlobal, mobilBolumAyari, o
     setKalemler((onceki) => {
       const i = onceki.findIndex((k) => k.urunId === ilk.urunId && k.renk === ilk.renk && k.beden === beden && !kalemKilitSebebi(k));
       if (i >= 0) return onceki.map((k, j) => (j === i ? { ...k, miktar: (k.miktar || 0) + miktar } : k));
-      const { id, beden: _b, miktar: _m, karsilanan, planlama, ...sablon } = ilk;
-      return [...onceki, { ...sablon, id: uid("kalem"), beden, miktar }];
+      const { id, beden: _b, miktar: _m, karsilanan, planlama, stk2: ilkStk2, ...sablon } = ilk;
+      // Yeni stok modeli kimliği ölçüye özgüdür: şablonun (başka ölçünün) varyant kimliği KOPYALANMAZ. Bu ölçünün varyantı kimlik deposundan
+      // çözülürse (045, açık seçim kuralıyla) birim aynı kalarak yeni kimlik yazılır, renk / ölçü kimliği de ona göre; çözülemezse kimliksiz.
+      let ek = {};
+      if (ilkStk2) {
+        const kb = kimlikVaryantBul(ilk.urunId, ilk.renk, beden);
+        if (kb && kb.varyantId) ek = { stk2: { varyant_id: kb.varyantId, birim_id: ilkStk2.birim_id }, renkId: kb.renkId || undefined, olcuId: kb.olcuId || undefined };
+        else ek = { renkId: undefined, olcuId: undefined };
+      }
+      return [...onceki, { ...sablon, ...ek, id: uid("kalem"), beden, miktar }];
     });
   }
 
@@ -852,7 +919,16 @@ function SiparisModule({ cop, aktifSekme, onSiparisGitGlobal, mobilBolumAyari, o
   // birleşiyor (miktarlar toplanıyor): aynı hücrede iki kalem dururken biri ekranda görünmezdi.
   function grupDegistir(grupKalemIdleri, degisiklik) {
     const idler = new Set(grupKalemIdleri);
-    const degismis = kalemler.map((k) => (idler.has(k.id) && !kalemKilitSebebi(k) ? { ...k, ...degisiklik } : k));
+    // Ürün / renk / ölçü değişince kalemin yeni model kimliği (stk2) ARTIK o seçimi anlatmaz: kaldırılır (kalem kabulde açık doğrulamaya
+    // düşer). Yanlış kimliği taşımaktansa kimliksiz kalmak güvenli: sunucu kimliksiz kalemi adla eşlemez.
+    const kimlikBozar = ["urunId", "renk", "beden"].some((a) => a in degisiklik);
+    let kimlikKalkti = 0;
+    const degismis = kalemler.map((k) => {
+      if (!idler.has(k.id) || kalemKilitSebebi(k)) return k;
+      if (kimlikBozar && k.stk2) { kimlikKalkti++; const { stk2: _s, ...kalan } = k; return { ...kalan, ...degisiklik }; }
+      return { ...k, ...degisiklik };
+    });
+    if (kimlikKalkti) showToast(`${kimlikKalkti} kalemin yeni stok modeli kimliği kaldırıldı (ürün/renk değişti) — kabulde doğrulama istenecek; kimlikli olsun isterseniz satırı silip yeniden ekleyin`);
     const sonuc = [];
     degismis.forEach((k) => {
       if (kalemKilitSebebi(k)) { sonuc.push(k); return; }

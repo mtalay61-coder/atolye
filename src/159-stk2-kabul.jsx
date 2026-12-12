@@ -684,3 +684,72 @@ function Stk2YetkiEki({ kullanici, degistir }) {
     </div>
   );
 }
+
+// ─────────────── A2-E1/A1 — Alış Siparişi formunda yeni kalemin KİMLİKLE yazılması (S-A2-1) ───────────────
+// Kullanıcı (S-A2-1): "Yeni kalemlerde varyant ve birim baştan kimlikle seçilsin." Bu yoksa model kurulu ortamda girilen HER yeni alış
+// kalemi kabulde eski kalem doğrulamasına (A2-E3) düşer: kullanıcı kendi az önce seçtiği rengi / ölçüyü / birimi ikinci kez onaylar.
+// Burada yalnız TEK şey eklenir: kalem kaydına `stk2: { varyant_id, birim_id }` (035 `semaDisiAlanlar` → `siparis_kalemleri.ek.stk2`).
+// İlk YOL / kabulde sunucu eşlemeyi buradan kendisi kurar (kaynak 'kimlik', `stk2_a2_esleme_al`), çelişkiyi yine kendisi denetler (M2112).
+//
+// NE ZAMAN: yalnız sipariş türü Alış + A2 kurulu + açık dönem D0 DEĞİL (D1). Model yoksa (404) ya da D0'da form bugünkü gibidir; bu ek
+// hiçbir şey çizmez, kaleme alan eklemez (mevcut senaryolar AYNI kalır). Durum okunamazsa (ağ / sunucu hatası) "bilinmiyor": kalem
+// EKLENMEZ — sessizce kimliksiz kaleme düşmek, kullanıcının fark etmeyeceği bir eşleme işi doğururdu.
+// KİMLİK KAYNAĞI: formun kendi seçimi. Renk / ölçü seçimi 045 `kimlikVaryantBul` ile varyant KİMLİĞİNE çözülür (aynı adlı iki varyantta
+// kullanıcı `ikizVaryantSor` ile seçer; seçim yoksa null). Burada ad karşılaştırması YAPILMAZ: çözülen `varyantId` sunucudan o an okunan
+// aktif varyant listesinde (`stk2_varyant_v`, aynı ürün) var mı diye bakılır. Yoksa kalem durur ("varyant tanımlı değil"); ekran varyant
+// ya da birim YARATMAZ.
+// BİRİM: ürünün `alis` izinli aktif birimleri (ana birim dahil, 159 `stk2AlisBirimleri`). Tek seçenek varsa o (tahmin değil: başka seçenek
+// yok); birden çoksa kullanıcı seçer, seçmeden kalem eklenmez. Kalemin `birim` metni seçilen birimin ADI olur: metin "çift", kimlik "Koli"
+// olsaydı aynı kalem iki ayrı miktar anlatırdı.
+async function stk2AlisKalemKipiOku() {
+  // { durum: "kapali" } | { durum: "acik" } | { durum: "hata", metin }
+  // Bulut bağlantısı kullanılmıyorsa (yerel çalışma) yeni model yoktur — menü kapısıyla (stk2KuruluMu) aynı ölçüt.
+  if (typeof supabaseAcikMi === "function" && !supabaseAcikMi()) return { durum: "kapali" };
+  try {
+    const d = await stk2Oku("stk2_acik_donem_v?select=acik_donem");
+    if (!d.length || !d[0].acik_donem || d[0].acik_donem === "D0") return { durum: "kapali" };
+    await stk2Oku("stk2_kabul_v?select=satir_id&limit=1");   // A2 kurulu mu (yalnız A1 kuruluysa kalem eşlemesi yok)
+    return { durum: "acik" };
+  } catch (e) {
+    if (stk2KuruluDegilMi(e)) return { durum: "kapali" };
+    return { durum: "hata", metin: String((e && e.message) || e).slice(0, 160) };
+  }
+}
+// Ürünün kalemde kullanılacak bilgisi: aktif varyant kimlikleri + izinli alış birimleri (adlarıyla). Hata fırlatır (çağıran gösterir).
+async function stk2AlisKalemUrunOku(urunId) {
+  const [u, br] = await Promise.all([stk2UrunBilgiOku(urunId), stk2Oku("birim?select=id,ad,aktif&order=ad")]);
+  const birimler = stk2AlisBirimleri(u, br).map((x) => ({ ...x, ad: (br.find((b) => b.id === x.birim_id) || {}).ad || x.birim_id }));
+  return { urunId, ayarVar: !!u.ayar, varyantIdler: new Set(u.varyantlar.map((v) => v.varyant_id)), birimler };
+}
+// Bir ekleme için kimlikler. bedenler: miktarı girilmiş ölçüler. Döner: { tamam, kimlikler: { [beden]: { varyant_id, birim_id } }, birimAd, hata }.
+function stk2AlisKalemKimlikleri(bilgi, urunId, renk, bedenler, birimId) {
+  if (!bilgi || bilgi.urunId !== urunId) return { tamam: false, hata: "Yeni stok modeli: ürün bilgisi henüz okunmadı — bir an sonra yeniden deneyin." };
+  if (!bilgi.ayarVar) return { tamam: false, hata: "Yeni stok modeli: bu ürünün ana birimi tanımlı değil (Stok (yeni model) › Tanımlar). Kalem eklenmedi." };
+  const b = bilgi.birimler.find((x) => x.birim_id === birimId);
+  if (!b) return { tamam: false, hata: "Yeni stok modeli: alış birimini seçin (yalnız ürünün alışta izinli birimleri). Kalem eklenmedi." };
+  const kimlikler = {};
+  for (const beden of bedenler) {
+    const kb = kimlikVaryantBul(urunId, renk, beden);
+    const etiket = `${renk || "Renksiz"}${beden ? ` / ${beden}` : ""}`;
+    if (!kb || !kb.varyantId) return { tamam: false, hata: `Yeni stok modeli: «${etiket}» için varyant kimliği belirlenemedi (tanımlı değil ya da aynı adlı birden çok kayıt seçilmedi). Kalem eklenmedi.` };
+    if (!bilgi.varyantIdler.has(kb.varyantId)) return { tamam: false, hata: `Yeni stok modeli: «${etiket}» varyantı bu üründe aktif değil. Kalem eklenmedi.` };
+    kimlikler[beden] = { varyant_id: kb.varyantId, birim_id: b.birim_id };
+  }
+  return { tamam: true, kimlikler, birimAd: b.ad };
+}
+// Formdaki birim seçicisi. Yalnız kip açıkken çizilir; kip "hata"da kalıcı uyarı.
+function Stk2AlisKalemBirimi({ kip, bilgi, okuHata, deger, onChange }) {
+  if (!kip || kip.durum === "kapali") return null;
+  if (kip.durum === "hata") return <div data-stk2-alis-kip="hata" style={{ fontSize: 12, color: "var(--erp-danger)" }}>Yeni stok modeli durumu okunamadı — alış kalemi eklenemez ({kip.metin}). Bağlantıyı denetleyip formu yeniden açın.</div>;
+  if (okuHata) return <div data-stk2-alis-kip="urun-hata" style={{ fontSize: 12, color: "var(--erp-danger)" }}>Ürünün stok bilgisi okunamadı: {okuHata}</div>;
+  if (!bilgi) return null;
+  return (
+    <label data-stk2-alis-kip="acik" style={{ fontSize: 12, display: "flex", flexDirection: "column", gap: 2 }}>
+      <span title="Yeni stok modeli: kalem bu birimle ve renk/ölçünün kimliğiyle kaydedilir; kabulde ikinci kez doğrulanmaz.">Alış birimi (stok)</span>
+      <select data-stk2-alis-birim="1" value={deger} onChange={(e) => onChange(e.target.value)} style={{ padding: "8px 4px", fontSize: 12 }}>
+        {bilgi.birimler.length !== 1 && <option value="">Seçin…</option>}
+        {bilgi.birimler.map((b) => <option key={b.birim_id} value={b.birim_id}>{b.ad}{String(b.katsayi) !== "1" ? ` (= ${b.katsayi} ana)` : ""}</option>)}
+      </select>
+    </label>
+  );
+}

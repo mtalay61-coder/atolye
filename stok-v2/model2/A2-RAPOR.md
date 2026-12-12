@@ -251,11 +251,17 @@ satır görünür). A8 beklenen sayısı yalnız A bölümü koşulduğunda Y3'�
 
 ### A2-E'de yapılmayanlar (açık)
 - Ayırma / ÇÖZ / DEV / YOL / ayrılmış transfer ekranları → **A3-E** (kullanıcı kararı).
-- Alış Siparişi formunda yeni kalemin kimlikle (`ek.stk2`) yazılması (224 §3): yapılmadı. Bugün kimlikli kalem yalnız sınamada
-  doğrudan yazıldı; eski Alış Siparişi ekranı kimliksiz kalem yazar → ilk kabulde eşleme adımı gerekir.
-- "Eşlemeler listesi" görünümü ve "Fazlası için siparişsiz kabul aç" bağlantısı: yapılmadı.
-- Kabulde yolda bağlarının tahsise dönüş önizlemesi: yapılmadı (sunucu dağıtır; sonuç fiş ayrıntısında görünür).
+- ~~Alış Siparişi formunda yeni kalemin kimlikle (`ek.stk2`) yazılması~~ — **kapanış turunda yapıldı** (`A2E-KAPANIS.md` §1.1, K1–K8).
+- "Eşlemeler listesi" görünümü ve "Fazlası için siparişsiz kabul aç" bağlantısı: yapılmadı → A3-E (`A2E-KAPANIS.md` §4.1–4.2:
+  akış durmuyor, güvenli elle alternatif var; tamamlandı sayılmaz).
+- Kabulde yolda bağlarının tahsise dönüş önizlemesi: yapılmadı → A3-E (`A2E-KAPANIS.md` §4.3: güvenli alternatif yok; tamamlandı
+  sayılmaz).
 - Sürüm numarası artırılmadı, yayın yok: istemci yalnız yerel dalda (`SURUM` 1.744.900 yerel ayırıcı).
+
+### Kapanış turu (A2-E kapanışı)
+Ayrıntı ve 224 §7 ölçüt eşleştirmesi: **`A2E-KAPANIS.md`**. Bu turda ayrıca `stk2_istek` tablosunun doğrudan okunabildiği bulundu
+(A1 `m1_okuma using(true)`); A2 ilkeyi kaldırır ve uygulama rollerinden okumayı geri alır, `stk2_istek_sonuc` yalnız isteğin sahibine
+ve yalnız beyaz listedeki belge alanlarını döndürür (T12b / T12c). A2 sunucu sınaması 106 ✓ / 0 ✗ / 1 ⚠, A2-E ekran 41 ✓ / 0 ✗.
 
 ## 7. Yapılmayanlar (kapsam dışı, onay bekler)
 Canlı SQL, deneme projesi, `main`, `surum.json`, yayın, A3 (ve A3-E ayırma ekranları), SAY / açılış, geçiş (G-1 sorgusunun canlıda çalıştırılması dahil).

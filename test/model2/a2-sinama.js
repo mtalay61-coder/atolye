@@ -69,9 +69,12 @@ const CIK = (varyant, depo, m, neden) => ({ istek: ist("cik"), tur: "CIK", neden
 const TRF = (k, h, varyant, m) => ({ istek: ist("trf"), tur: "TRF", kaynak_depo_id: k, hedef_depo_id: h, satirlar: [{ varyant_id: varyant, girilen_miktar: m }] });
 
 // Oturum (JWT benzetimi): işlem içinde authenticated rolüyle çağrı; sonuç döner, işlem kesinleşir ya da geri alınır.
+// Oturum kimliği (JWT sub) KULLANICIYA ÖZGÜ (A2-E kapanışı): `stk2_istek_sonuc` sonucu yalnız isteği yazan oturuma verir; tek ortak sub
+// bu sınırı ölçülemez kılardı. Kimlik e-postadan türetilir (aynı kullanıcı her çağrıda aynı); e-postasız çağrı eski ortak değeri taşır.
+const subOf = (eposta) => (eposta ? `00000000-0000-4000-8000-${require("crypto").createHash("md5").update(eposta).digest("hex").slice(0, 12)}` : "00000000-0000-0000-0000-0000000000a2");
 async function oturumla(c, eposta, fn, yuk, { kesinlestir = true } = {}) {
   await c.query("begin");
-  await c.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ role: "authenticated", email: eposta, sub: "00000000-0000-0000-0000-0000000000a2" })]);
+  await c.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ role: "authenticated", email: eposta, sub: subOf(eposta) })]);
   await c.query("set local role authenticated");
   const r = await cagirTx(c, fn, yuk);
   await c.query(r.ok && kesinlestir ? "commit" : "rollback");
@@ -80,7 +83,7 @@ async function oturumla(c, eposta, fn, yuk, { kesinlestir = true } = {}) {
 // Düz SQL'i bir uygulama rolüyle (JWT benzetimi) çalıştırır; işlem her durumda geri alınır (yalnız ret / kabul ölçülür) ya da istenirse kesinleşir.
 async function rolle(c, rol, eposta, sql, p = [], { kesinlestir = false } = {}) {
   await c.query("begin");
-  await c.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ role: rol, ...(eposta ? { email: eposta } : {}), sub: "00000000-0000-0000-0000-0000000000a2" })]);
+  await c.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ role: rol, ...(eposta ? { email: eposta } : {}), sub: subOf(eposta) })]);
   await c.query(`set local role ${rol}`);
   const r = await deneTx(c, sql, p);
   await c.query(r.ok && kesinlestir ? "commit" : "rollback");
@@ -264,7 +267,7 @@ async function grupS() {
   try {
     const { D, I } = await fikstur(c);
     await c.query("begin");
-    await c.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ role: "authenticated", email: KUL.yon, sub: "00000000-0000-0000-0000-0000000000a2" })]);
+    await c.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ role: "authenticated", email: KUL.yon, sub: subOf(KUL.yon) })]);
     await c.query("set local role authenticated");
     const e1 = await deneTx(c, `insert into stk_tahsis (fis_id, donem_id, satir_no, ihtiyac_id, varyant_id, urun_id, depo_id, girilen_miktar, girilen_birim_id, katsayi, miktar)
       values ('x', 'D1', 1, '${I.X}', '${V.S40}', '${UE}', '${D.A}', 1, 'x', 1, 1)`);
@@ -524,7 +527,7 @@ async function grupY() {
 // T11 — tartım tanımı DEĞİŞİKLİK GEÇMİŞİ (kullanıcı kararı 12 Aralık): kim (uid + e-posta) / sunucu zamanı / eski / yeni aynı işlemde;
 // geçmiş yazılamazsa tanım değişmez; geçmiş uygulama rollerince değiştirilemez / silinemez / okunamaz; okuma yalnız sapma onayı yetkisiyle.
 async function t11(c, db, B) {
-  const SUB = "00000000-0000-0000-0000-0000000000a2"; // rolle()'nin JWT'deki kimliği
+  const SUB = subOf(KUL.trt); // rolle()'nin tartımcı için JWT'deki kimliği
   const gec = async () => (await c.query(`select id, tanim, coalesce(varyant_id, '') v, coalesce(birim_id, '') b, eski::text eski, yeni::text yeni,
     degistiren::text kim, degistiren_eposta ep, rol, zaman from stk2_tartim_gecmis order by id`)).rows;
   const kartAyar = async () => (await tek(c, "select trim_scale(net_agirlik_g)::text n, trim_scale(sapma_yuzde)::text s, guncelleme from stk2_tartim_ayar where urun_id = $1 and varyant_id is null", [UE]));
@@ -758,6 +761,38 @@ async function grupT() {
     const s4 = await rolle(c, "authenticated", KUL.duz, ...SON(kb.istek));
     const s5 = await rolle(c, "anon", null, ...SON(kb.istek));
     const yuk1 = s1.ok && s1.rows[0].r;
+    // T12b — okuma sınırı: başka kullanıcı (Yönetici, onaycı, yalnız görüntüleyen dahil) aynı istek kimliğiyle null alır; sahibi yalnız
+    // beyaz listedeki alanları alır (miktar / satır dökümü / tahsis yok); hiçbir dönüşte fiyat, tutar, cari, e-posta, kişi izi yok.
+    const BEYAZ = ["kabul_id", "no", "tur", "fis_id", "alg_fis_id", "alg_no", "satir_id", "durum", "esleme_id", "kalem_id", "istek"];
+    const yasakIz = (o) => /fiyat|tutar|para|cari|unvan|eposta|@|kullanici|olusturan|esleyen|onaylayan|kdv|maliyet/i.test(JSON.stringify(o));
+    const kbC = KBL(null, D.B, [say(V.S41, 2)]);
+    const krC = await oturumla(c, KUL.per, "stk2_kabul_yaz", kbC);
+    const dig = {};
+    for (const [ad, ep] of [["yon", KUL.yon], ["ony", KUL.ony], ["trt", KUL.trt]]) {
+      const x = await rolle(c, "authenticated", ep, ...SON(kb.istek)); const y = await rolle(c, "authenticated", ep, ...SON(kbC.istek));
+      dig[ad] = `${x.ok ? JSON.stringify(x.rows[0].r) : x.kod}/${y.ok ? JSON.stringify(y.rows[0].r) : y.kod}`;
+    }
+    const sC = await rolle(c, "authenticated", KUL.per, ...SON(kbC.istek));
+    const yC = sC.ok && sC.rows[0].r;
+    const ham = (await c.query("select sonuc from stk2_istek where istek = $1", [kbC.istek])).rows[0];
+    const sahip = (await c.query("select kullanici::text k from stk2_istek where istek = $1", [kbC.istek])).rows[0];
+    // Tablonun kendisi uygulama rollerine kapalı (sonuç yalnız işlevden): doğrudan SELECT 42501.
+    const tbl = await rolle(c, "authenticated", KUL.yon, "select count(*) from stk2_istek");
+    ok("A2-T12b okuma sınırı: istek kimliğini bilen BAŞKA kullanıcı (Yönetici, onaycı, tartımcı) null alır; sahibi yalnız beyaz listedeki belge alanlarını alır (ham sonuçtaki satır dökümü dönmez); dönüşte fiyat / cari / kişi izi yok; tablo doğrudan okunamaz; istek satırı yazan oturumun kimliğini taşır",
+      Object.values(dig).every((v) => v === "null/null") && krC.ok && yC && yC.islem === "kabul" && Object.keys(yC.sonuc).every((k) => BEYAZ.includes(k))
+        && yC.sonuc.kabul_id === krC.s.kabul_id && ham && ham.sonuc.satirlar && !("satirlar" in yC.sonuc) && !yasakIz(yC) && !yasakIz(yuk1)
+        && krC.s && JSON.stringify(Object.keys(yC.sonuc).sort()) !== JSON.stringify(Object.keys(ham.sonuc).sort()) && sahip && sahip.k === subOf(KUL.per) && kodu(tbl) === "42501",
+      `${JSON.stringify(dig)} · sahip ${yC ? Object.keys(yC.sonuc).join(",") : sC.kod} · ham ${ham ? Object.keys(ham.sonuc).join(",") : "-"} · sahip ${sahip && sahip.k === subOf(KUL.per) ? "yazan" : sahip && sahip.k} · tablo ${kodu(tbl)}`);
+    // T12c — defterdeki BÜTÜN A2 istek türleri (kabul, eşleme, tahsis, yolda, onay, tartım…) için dönüş dar listede kalır.
+    const turler = {}; let tasan = [];
+    for (const row of (await c.query("select istek, islem, sonuc from stk2_istek where islem not in ('fis','geri_al')")).rows) {
+      const d = await dene(c, "select stk2_istek_sonuc($1) r", [row.istek]);
+      const v = d.ok && d.rows[0].r;
+      turler[row.islem] = (turler[row.islem] || 0) + 1;
+      if (!v || !Object.keys(v.sonuc || {}).every((k) => BEYAZ.includes(k)) || yasakIz(v)) tasan.push(`${row.islem}:${v ? Object.keys(v.sonuc || {}).join("+") : d.kod}`);
+    }
+    ok("A2-T12c defterdeki her A2 istek türünde (oturumsuz yerel okuma, sahip süzgeci yok) dönüş yalnız beyaz listedeki belge alanları; fiyat / cari / kişi izi yok",
+      tasan.length === 0 && Object.keys(turler).length >= 3, `${JSON.stringify(turler)}${tasan.length ? " · taşan " + tasan.slice(0, 5).join(",") : ""}`);
     ok("A2-T12 belirsiz sonuç doğrulaması: işlenen kabul isteği → tür 'kabul' + saklı sonuç (aynı kabul); işlenmeyen istek ve A1 fiş isteği → boş; yetkisiz (yalnız düzenleme) ve anon 42501; yazma yok",
       kr.ok && yuk1 && yuk1.islem === "kabul" && yuk1.sonuc.kabul_id === kr.s.kabul_id && s2.ok && s2.rows[0].r === null && fA1.ok && s3.ok && s3.rows[0].r === null
         && kodu(s4) === "42501" && kodu(s5) === "42501",

@@ -11,7 +11,7 @@ const M = require("./ortak.js");
 const KOK = path.join(__dirname, "../..");
 const SABLON = process.env.M2_SABLON || "den210";
 const DB = `m2k_${process.pid}`;
-const SECIM = (process.argv[2] || "Y,R,A,B").split(",");
+const SECIM = (process.argv[2] || "Y,R,A,B,K").split(",");
 let gec = 0, kal = 0; const kalanlar = [];
 const ok = (kod, kosul, ayrinti = "") => { if (kosul) gec++; else { kal++; kalanlar.push(kod); } console.log(`${kosul ? "✓" : "✗"} ${kod}${ayrinti ? " — " + ayrinti : ""}`); };
 const kisa = (s, n = 200) => String(s == null ? "" : s).replace(/\s+/g, " ").slice(0, n);
@@ -42,6 +42,8 @@ async function kur() {
   await q(`insert into siparis_kalemleri (id, siparis_id, urun_id, urun_ad, renk, beden, miktar, karsilanan, birim, ek) values
     ('sk-eski', 'as-e', 'ekr-bot', 'Ekran Bot', 'Siyah', '40', 2, 0, 'Koli', '{}'::jsonb),
     ('sk-kim', 'as-e', 'ekr-bot', 'Ekran Bot', 'Siyah', '41', 24, 0, 'Adet', $1::jsonb)`, [JSON.stringify({ stk2: { varyant_id: V.S41, birim_id: F.adet } })]);
+  // K bölümü: alış formu yalnız tedarikçi carileri listeler.
+  await q("insert into cariler (id, unvan, tip) values ('ekr-ted', 'Ekran Tedarikçi', 'Tedarikçi') on conflict (id) do nothing");
   await q("insert into uretim (id, siparis_no, urun_id) values ('ur-ekr', 'SNM-EKR', 'ekr-bot') on conflict (id) do nothing");
   // Sınama kullanıcıları (Yönetici DEĞİL): Kabulcu ve Okur yalnız stok görüntüleme ile başlar.
   await kullaniciEkle({ id: "u-kabul", ad: "Kabulcu", rol: "Kullanıcı", kullaniciAdi: "Kabulcu", eposta: "kabulcu@atolye.local", yetkiler: { stok: { goruntuleme: true } } });
@@ -318,6 +320,119 @@ async function a() {
   } finally { await e.tarayici.close(); await e.k.kapat(); }
 }
 
+// ════════ K — ALIŞ SİPARİŞİ FORMUNDA YENİ KALEM KİMLİKLE YAZILIR (S-A2-1) ════════
+// Model kurulu: formda "Stok birimi" seçimi çıkar; Ekle → her ölçü kalemine ek.stk2 {varyant_id, birim_id} yazılır; mal kabulde kalem
+// 'kimlikli' görünür, eşleme adımı istenmeden kabul edilir (eşleme kaynağı 'kimlik'). Eski kalem (sk-eski) açık doğrulama ister.
+// Model kapalı görünüyorsa alan çıkmaz, kalem eskisi gibi yazılır; model durumu okunamıyorsa kalem EKLENMEZ. Barkodla alış kalemi eklenmez.
+const toastlar = (s) => s.evaluate(() => [...document.querySelectorAll("[data-toast]")].map((x) => x.innerText.replace(/\s+/g, " ").trim()).join(" | "));
+async function alisFormuAc(s) {
+  await O.modulAc(s, "Alış Siparişi"); await bekle(s, 1200);
+  await s.locator("[data-yeni-siparis]:visible").first().click(); await bekle(s, 1200);
+  const kutu = s.locator("input[data-siparis-cari]:visible").first();
+  await kutu.click(); await kutu.fill("Ekran Ted"); await bekle(s, 400); await kutu.press("Enter"); await bekle(s, 500);
+  const u = s.locator("input[data-siparis-urun]:visible").first();
+  await u.click(); await u.fill("Ekran"); await bekle(s, 600); await u.press("Enter"); await bekle(s, 1500);
+  const rk = s.locator("input[data-siparis-renk-arama]:visible").first();
+  await rk.click(); await rk.fill("Siy"); await bekle(s, 500);
+  await s.locator('[data-aramali-oneri="Siyah"]:visible').first().dispatchEvent("mousedown"); await bekle(s, 900);
+}
+const kipAlani = async (s) => { const l = s.locator("[data-stk2-alis-kip]"); return (await l.count()) ? l.first().getAttribute("data-stk2-alis-kip") : "yok"; };
+async function kAlis() {
+  console.log("\n── K — alış siparişi formunda yeni kalem kimlikle (Yönetici)");
+  await q(`insert into siparisler (id, tip, siparis_no, cari_id, durum) values ('as-k', 'Alış', 'AS-EKR-K', 'ekr-ted', 'Onaylandı')`);
+  await q(`insert into siparis_kalemleri (id, siparis_id, urun_id, urun_ad, renk, beden, miktar, karsilanan, birim, ek) values
+    ('sk-eski-k', 'as-k', 'ekr-bot', 'Ekran Bot', 'Siyah', '40', 1, 0, 'Koli', '{}'::jsonb)`);
+  const e = await ekranAc(DB, { adres: O.TEST_KOK + "test.html" }); const s = e.sayfa;
+  let kesinti = null;
+  await s.route(/\/rest\/v1\/stk2_(acik_donem_v|kabul_v)/, async (rq) => {
+    if (kesinti === "kapali" && /stk2_acik_donem_v/.test(rq.request().url())) return rq.fulfill({ status: 200, contentType: "application/json", body: "[]" });
+    if (kesinti === "hata" && /stk2_kabul_v/.test(rq.request().url())) return rq.abort("connectionreset");
+    return rq.fallback();
+  });
+  try {
+    const n0 = (await q("select (select coalesce(array_agg(id), '{}') from siparisler) idler"))[0].idler;
+    await alisFormuAc(s);
+    const kip = await kipAlani(s);
+    const secenek = await s.locator("[data-stk2-alis-birim] option").evaluateAll((o) => o.map((x) => x.value).filter(Boolean));
+    // Birim seçilmeden Ekle → eklenmez (adla / varsayılanla tahmin yok).
+    await s.locator('[data-olcu-miktar="40"]:visible').first().fill("3");
+    await s.locator('[data-olcu-miktar="41"]:visible').first().fill("2");
+    await s.locator("[data-siparis-birim-fiyat]:visible").first().fill("10");
+    const birimBos = (await s.locator("[data-stk2-alis-birim]").inputValue()) === "";
+    await s.locator("[data-kalemlere-ekle]:visible").first().click(); await bekle(s, 700);
+    const t0 = await toastlar(s);
+    const kalemYok = (await s.locator("[data-siparis-kaydet]:visible").count()) && !(await s.evaluate(() => /Ekran Bot/.test([...document.querySelectorAll("table")].map((x) => x.innerText).join(" "))));
+    ok("K1 model kurulu: Alış formunda 'Stok birimi' seçimi çıkar (yalnız alış izinli birimler: Adet + Koli); birim seçilmeden Ekle kalemi EKLEMEZ",
+      kip === "acik" && secenek.length === 2 && secenek.includes(F.adet) && secenek.includes(F.koli) && birimBos && /birim/i.test(t0), `${kip} · ${secenek.length} · ${kisa(t0, 160)}`);
+    await s.locator("[data-stk2-alis-birim]").selectOption(F.koli); await bekle(s, 200);
+    await s.locator("[data-kalemlere-ekle]:visible").first().click(); await bekle(s, 900);
+    // Barkodla ekleme alış formunda kapalı (asorti barkodu kimlik taşımaz).
+    if (await s.locator("[data-barkod-paneli-ac]:visible").count()) { await s.locator("[data-barkod-paneli-ac]:visible").first().click(); await bekle(s, 300); }
+    const bk = s.locator('input[title="Barkod"]:visible');
+    let barkod = "panel yok";
+    if (await bk.count()) { await bk.first().fill("0000000000000"); await bk.first().press("Enter"); await bekle(s, 700); barkod = await toastlar(s); }
+    await s.locator("[data-siparis-kaydet]:visible").first().click();
+    for (let i = 0; i < 40; i++) { if ((await q("select count(*)::int n from siparisler where not (id = any($1::text[]))", [n0]))[0].n) break; await bekle(s, 300); }
+    await bekle(s, 1500);
+    const sip = (await q("select id, siparis_no, tip from siparisler where not (id = any($1::text[]))", [n0]))[0];
+    const kal = sip ? await q("select id, beden, miktar::float m, birim, ek -> 'stk2' s from siparis_kalemleri where siparis_id = $1 order by beden", [sip.id]) : [];
+    F.kSip = sip; F.kKal = kal;
+    ok("K2 kaydedilen alış siparişinin her kalemi kimlikli: ek.stk2 = {varyant_id: seçilen renk+ölçünün varyantı, birim_id: Koli}, kalem birimi 'Koli'",
+      sip && sip.tip === "Alış" && kal.length === 2 && kal[0].s && kal[0].s.varyant_id === V.S40 && kal[1].s && kal[1].s.varyant_id === V.S41
+      && kal.every((k) => k.s.birim_id === F.koli && k.birim === "Koli") && kal[0].m === 3 && kal[1].m === 2, kisa(JSON.stringify({ sip, kal }), 300));
+    ok("K3 barkodla alış kalemi eklenmez (model açıkken): açık ileti, kalem sayısı değişmez",
+      barkod !== "panel yok" && /barkodla eklenmez/.test(barkod) && kal.length === 2, kisa(barkod, 200));
+    // Mal kabul: yeni kalemler 'kimlikli', eski kalem 'eşlenmemiş' (açık doğrulama korunur). Eski kalem = ek.stk2 taşımayan kalem
+    // (model öncesi / eski istemciyle yazılmış); sayfa açılmadan ayrı bir alış siparişine (AS-EKR-K) yazıldı.
+    await modulAc(s); await sekme(s, "kabul");
+    await s.locator('[data-stk2-kabul-tur="siparisli"]').click(); await bekle(s, 300);
+    const etiket = await s.locator('[data-stk2="kabul-siparis"] option').evaluateAll((o, no) => (o.find((x) => x.textContent.startsWith(no)) || {}).textContent, sip ? sip.siparis_no : "-");
+    await s.locator('[data-stk2="kabul-siparis"]').selectOption({ label: etiket }); await bekle(s, 1800);
+    const dYeni = await Promise.all(kal.map((k) => s.locator(`[data-stk2-kalem="${k.id}"]`).getAttribute("data-stk2-kalem-durum")));
+    await s.locator('[data-stk2="kabul-siparis"]').selectOption({ label: "AS-EKR-K · Onaylandı" }); await bekle(s, 1800);
+    const dEski = await s.locator('[data-stk2-kalem="sk-eski-k"]').getAttribute("data-stk2-kalem-durum");
+    const esleDugme = await s.locator('[data-stk2-kalem="sk-eski-k"] [data-stk2="kalem-esle"]').count();
+    const eskiSatirEkle = await s.locator('[data-stk2-kalem="sk-eski-k"] [data-stk2="kalem-satir-ekle"]').count();
+    ok("K4 mal kabulde yeni kalemler 'kimlikli' (eşleme adımı yok); model öncesi (kimliksiz) eski kalem 'eşlenmemiş' — doğrulama düğmesi var, Satır ekle yok",
+      dYeni.every((d) => d === "kimlikli") && dEski === "eslenmemis" && esleDugme === 1
+      && eskiSatirEkle === 0, `${dYeni.join(",")} / ${dEski}`);
+    // Yeni kalem (Siyah-40, 3 Koli) eşleme adımı olmadan kabul edilir → eşleme kaynağı 'kimlik', ALG fişi.
+    const alg0 = await say("stk2_fis", "tur = 'ALG'");
+    await s.locator('[data-stk2="kabul-siparis"]').selectOption({ label: etiket }); await bekle(s, 1800);
+    await s.locator(`[data-stk2-kalem="${kal[0].id}"] [data-stk2="kalem-satir-ekle"]`).click(); await bekle(s, 500);
+    await s.locator('[data-stk2="kabul-depo"]').selectOption({ label: "Mağaza" });
+    await satirDoldur(s, 1, { miktar: 36 });
+    await kabulKaydet(s);
+    const es = await q("select kaynak, varyant_id, birim_id, trim_scale(ana_miktar)::text a from stk2_kalem_esleme where kalem_id = $1 and gecerli", [kal[0].id]);
+    const ks = await q("select durum, trim_scale(kesin)::text k from stk2_kabul_satir where alis_kalem_id = $1", [kal[0].id]);
+    ok("K5 kimlikli yeni kalem eşleme adımı istenmeden kabul edilir: eşleme kaynağı 'kimlik' (Siyah-40 × Koli, ana 36), satır kesin, ALG +1",
+      es.length === 1 && es[0].kaynak === "kimlik" && es[0].varyant_id === V.S40 && es[0].birim_id === F.koli && es[0].a === "36"
+      && ks.length === 1 && ks[0].durum === "kesin" && (await say("stk2_fis", "tur = 'ALG'")) === alg0 + 1, `${JSON.stringify(es)} · ${JSON.stringify(ks)} · ${await ileti(s)}`.slice(0, 260));
+    // Model kapalı görünürse (açık dönem yok): alan çıkmaz, kalem eskisi gibi (ek.stk2 YOK) eklenir.
+    kesinti = "kapali";
+    await alisFormuAc(s);
+    const kipK = await kipAlani(s);
+    await s.locator('[data-olcu-miktar="40"]:visible').first().fill("1");
+    await s.locator("[data-kalemlere-ekle]:visible").first().click(); await bekle(s, 700);
+    const tK = await toastlar(s);
+    const kalK = /kalem eklendi/.test(tK);
+    // Model durumu okunamıyorsa: Ekle kalem EKLEMEZ (sessizce eski yola düşmez).
+    await s.locator('button:has-text("Vazgeç"):visible').first().click().catch(() => {}); await bekle(s, 500);
+    kesinti = "hata";
+    await alisFormuAc(s);
+    const kipH = await kipAlani(s);
+    await s.locator('[data-olcu-miktar="40"]:visible').first().fill("1");
+    await s.locator("[data-kalemlere-ekle]:visible").first().click(); await bekle(s, 700);
+    const tH = await toastlar(s);
+    ok("K6 model kapalı görünürse 'Stok birimi' alanı yok, kalem eskisi gibi eklenir; model durumu okunamazsa uyarı + Ekle kalem eklemez",
+      kipK === "yok" && kalK && kipH === "hata" && /okunamadı/.test(tH), `${kipK} / ${kisa(tK, 60)} / ${kipH} · ${kisa(tH, 160)}`);
+    await s.locator('button:has-text("Vazgeç"):visible').first().click().catch(() => {});
+    kesinti = null;
+    ok("K7 denetim görünümleri temiz", (await denetim()).length === 0, (await denetim()).join(","));
+    ok("K8 sayfa hatası yok", e.hatalar.length === 0, e.hatalar.join(" | "));
+  } finally { await e.tarayici.close(); await e.k.kapat(); }
+}
+
 // ════════ B — BAĞLANTI KAYBI: ÇİFT KABUL YOK ════════
 async function b() {
   console.log("\n── B — bağlantı kaybında çift kabul oluşmuyor (Kabulcu)");
@@ -408,6 +523,7 @@ async function b() {
     if (SECIM.includes("R")) await r();
     if (SECIM.includes("A")) await a();
     if (SECIM.includes("B")) await b();
+    if (SECIM.includes("K")) await kAlis();   // son: diğer bölümlerin sayımlarını değiştirmesin (kabul Mağaza'ya, Siyah-40)
   } catch (x) { kal++; kalanlar.push("ÇÖKME"); console.log("✗ ÇÖKME —", x && x.stack ? x.stack.split("\n").slice(0, 4).join(" | ") : x); }
   finally { if (c) await c.end(); if (!process.env.A2E_TUT) M.dbSil(DB); }
   console.log(`\nSONUÇ: ${gec} ✓ / ${kal} ✗${kalanlar.length ? " — " + kalanlar.join(", ") : ""}`);

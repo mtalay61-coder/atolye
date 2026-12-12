@@ -114,6 +114,17 @@ alter table public.stk2_fis drop constraint stk2_fis_tur_check;
 alter table public.stk2_fis add constraint stk2_fis_tur_check check (tur in ('GIR', 'CIK', 'TRF', 'SAY', 'ACL', 'ACD'));
 alter table public.stk2_istek drop constraint stk2_istek_islem_check;
 alter table public.stk2_istek add constraint stk2_istek_islem_check check (islem in ('fis', 'geri_al'));
+alter table public.stk2_istek drop column kullanici;   -- A2-E kapanışı: istek sahibi sütunu (M2'de eklenir)
+-- A2-E kapanışı: M2 istek defterinin doğrudan okumasını kapatmıştı; A1 hakkı (M1-temel ERİŞİM kalıbı) aynen geri verilir.
+do $$
+begin
+  if exists (select 1 from pg_roles where rolname = 'authenticated') then
+    execute 'grant select on public.stk2_istek to authenticated';
+    if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'stk2_istek' and policyname = 'm1_okuma') then
+      execute 'create policy m1_okuma on public.stk2_istek for select to authenticated using (true)';
+    end if;
+  end if;
+end $$;
 alter table public.stk2_neden drop constraint stk2_neden_turler_check;
 alter table public.stk2_neden add constraint stk2_neden_turler_check check (cardinality(turler) > 0 and turler <@ array['CIK', 'SAY', 'ACD', 'GERI']);
 
