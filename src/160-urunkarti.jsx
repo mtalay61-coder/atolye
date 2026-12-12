@@ -1566,7 +1566,7 @@ function ProductMatrixCard({
         { k: "ac", etiket: open ? "Kartı kapat" : "Kartı aç", ikon: open ? ChevronUp : ChevronDown, onClick: () => setOpen((v) => !v) },
         { k: "duzenle", etiket: "Düzenle", ikon: Pencil, onClick: () => { setOpen(true); editAc(); } },
         { ayrac: true },
-        ...[["stok", "Stok bilgileri"], ...(product.kategori === "Mamul" ? [["recete", "Reçete"], ["maliyet", "Maliyet"]] : []), ["fiyat", "Fiyatlandırma"], ["barkodlar", "Barkodlar"], ["hareketler", "Stok hareketleri"]]
+        ...[["stok", "Stok bilgileri"], ...(product.kategori === "Mamul" ? [["recete", "Reçete"], ["maliyet", "Maliyet"], ["kalip", "Kalıp / Sarfiyat"]] : []), ["fiyat", "Fiyatlandırma"], ["barkodlar", "Barkodlar"], ["hareketler", "Stok hareketleri"]]
           .map(([k, et]) => ({ k: `sekme-${k}`, etiket: et, ikon: ChevronRight, onClick: () => { setOpen(true); setCardTab(k); } })),
         { ayrac: true },
         // WEB SİTESİNDE GÖSTER (v1.645.15 — kullanıcı: "Ürün kataloğu sitede ERP'den canlı gelsin"). Yalnız mamulde. İşaretli
@@ -2254,6 +2254,8 @@ function ProductMatrixCard({
                   return `Reçete (${gruplar.length})${prosessiz > 0 ? ` ⚠ ${prosessiz} prosessiz` : ""}`;
                 })(),
               }, { key: "maliyet", label: "Maliyet" },
+              // KALIP / SARFİYAT (v1.744.487, 158): kalıp parçalarının alanından beden beden sarfiyat önerisi → reçeteye uygula.
+              { key: "kalip", label: `Kalıp / Sarfiyat${product.kalipSarfiyat && (product.kalipSarfiyat.parcalar || []).length ? ` (${product.kalipSarfiyat.parcalar.length})` : ""}` },
               // KAPASİTE (v1.703.0): proses başına makine + kalıp/bıçak bağı; planlama gün hesabını buradan yapar.
               ...(onKapasiteKaydet && tanimlarTum ? [{ key: "kapasite", label: `Kapasite${Object.values(product.kapasite || {}).filter((b) => b && b.makineId).length ? ` (${Object.values(product.kapasite).filter((b) => b && b.makineId).length})` : ""}` }] : [])]
             : []),
@@ -5357,6 +5359,11 @@ function ProductMatrixCard({
           )}
 
         </div>
+      )}
+
+      {/* KALIP / SARFİYAT (v1.744.487, 158). */}
+      {isMamul && cardTab === "kalip" && (
+        <KalipSarfiyatPaneli product={product} tumUrunler={tumUrunler} onUrunGuncelle={onUrunGuncelle} showToast={showToast} />
       )}
 
       {/* MALİYET SEKMESİ (21 Eylül): reçete maliyet dökümü + fiyat gruplarına satış fiyatı. */}

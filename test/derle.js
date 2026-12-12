@@ -17,6 +17,8 @@ const cikti = process.argv[3] || path.join(__dirname, "erp.cjs");
 
 // Dışa aktarılacak üst düzey adlar. Test neye bakacaksa buraya eklenir.
 const DISA_AKTAR = [
+  // v1.744.487 kalıp sarfiyatı (birim-kalip-sarfiyat)
+  "kalipProjesiOku", "kalipHedefleri", "kalipOtomatikEsle", "kalipBedenCarpani", "kalipBirimBilgisi", "kalipVerimi", "kalipSarfiyatHesapla", "kalipReceteUygula", "receteGrupAnahtari",
   "PLAN_YER", "planYerTutucuDoldur", "planKalemFarki", "planKalemleriUygula", "planKaydiHataMetni", "uretimPlaniKur", "uretimPlanlaGonder", "uretimPlanGeriAlGonder",
   // v1.744.165 yazım kimliği / işlem kimlikleri (birim-yazim-kimligi)
   "satirIcerikAyni", "yazimOzu", "bekleyenDefterTablosu", "yazimKayitlariniTemizle", "teslimAnaSatiriniUygula", "fisKesYoklamaSonucu", "farktanCikar", "ucustakiTablolar", "farkDoluMu", "islemKimlikleri", "islemDurumu", "yazimKayitlariOku", "yazimKaydiYaz", "bekleyenSurumleriUygula", "surumHaritasi", "defterBekletmeBaslat", "defterBekletmeBitir", "defterBekletilenMi", "defterBekletmeDinleyicisiAyarla", "islemHareketKimlikleri", "anaSatirOnarimlariOku", "anaSatirOnarimEkle", "anaSatirOnarimSil", "anaSatirOnarimDenemeArtir", "araProsesAnaSatiriniUygula", "_yazmaDustu",
