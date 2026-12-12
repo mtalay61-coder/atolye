@@ -3,7 +3,7 @@
 // şablonun (öntanımlı den210 = canlıya hizalı 485 + 210 şeması, canlı veri YOK) kendi kopyasında koşar, kopyalar sonda silinir.
 // Her satır bir kabul ölçütüne bağlıdır (221'deki kodlar: A0-*, D-*, B-*, Ö-*, F-*, K-*, S-*, Y*, V-1). Beklenen değerler ELLE yazıldı
 // (işlevin kendi hesabından türetilmedi); rastgele dizide (K-2) beklenen, sınamanın kendi FIFO benzetiminden gelir.
-// Koşu: KOPRU_PG=<pg modülü> node test/model2/a1-sinama.js [grup,grup…]   (gruplar: A0,F,D0,GECIS,K2,K6,S3,REZ,BIRIM,ERISIM,Y2,Y3; boşsa hepsi)
+// Koşu: KOPRU_PG=<pg modülü> node test/model2/a1-sinama.js [grup,grup…]   (gruplar: A0,F,D0,GECIS,K2,K6,S3,REZ,BIRIM,ERISIM,EKRAN,Y2,Y3; boşsa hepsi)
 // M2_M1=<dosya>: başka bir M1 sürümüyle koş (ör. düzeltme öncesi erişim kanıtı).
 const fs = require("fs"), path = require("path");
 const O = require("./ortak.js");
@@ -12,7 +12,7 @@ const KOK = path.join(__dirname, "../..");
 const M1 = process.env.M2_M1 || path.join(KOK, "stok-v2/model2/M1-temel.sql"), M1G = path.join(KOK, "stok-v2/model2/M1-temel-geri-al.sql");
 const SABLON = process.env.M2_SABLON || "den210";
 const ONEK = `m2t_${process.pid}`;
-const SECIM = (process.argv[2] || "A0,F,D0,GECIS,K2,K6,S3,REZ,BIRIM,ERISIM,Y2,Y3").split(",");
+const SECIM = (process.argv[2] || "A0,F,D0,GECIS,K2,K6,S3,REZ,BIRIM,ERISIM,EKRAN,Y2,Y3").split(",");
 const YUK = JSON.parse(fs.readFileSync(path.join(__dirname, "eski-yol-yuk.json"), "utf8"));
 const eskiYuk = (tur, n, miktar) => {
   const y = JSON.parse(JSON.stringify(YUK[tur]).split("«N»").join(String(n)));
@@ -867,6 +867,98 @@ async function grupERISIM() {
   } finally { await c.end(); }
 }
 
+// ════════════════ EKRAN — A1-E sunucu eki: kimlikli okuma görünümleri, adlı iletiler (12 Aralık) ════════════════
+// Kullanıcı: seçimler kimlik taşısın, ad yalnız gösterim; görünümler yazılamaz, yetkileri açık, mali alan yok; iletilerde ad + kod korunur,
+// ad değişikliği işlem mantığını etkilemez.
+async function grupEKRAN() {
+  yaz("\n── EKRAN — A1-E okuma görünümleri, kimlik / ad ayrımı, adlı ret iletileri");
+  const db = yeniDb("ekran", KURULU);
+  const GOR = ["stk2_varyant_v", "stk2_fis_v", "stk2_hareket_v", "stk2_fis_kullanim_v"];
+  const hak = psql(db, ["-c", `select coalesce(string_agg(r || ':' || v || ':' || h, ',' order by r, v, h), '') from unnest(array['${GOR.join("','")}']) v
+    cross join unnest(array['anon','authenticated','service_role']) r cross join unnest(array['select','insert','update','delete','truncate','references','trigger']) h
+    where has_table_privilege(r, ('public.' || v)::regclass, h)`]).trim();
+  ok("EK-1 dört yeni görünümde tek hak: authenticated SELECT (anon / service_role hiç)", hak === GOR.map((v) => `authenticated:${v}:select`).sort().join(","), hak);
+  const yazilabilir = psql(db, ["-c", `select coalesce(string_agg(table_name || ':' || is_insertable_into || is_updatable, ','), '') from information_schema.views
+    where table_schema = 'public' and table_name in ('${GOR.join("','")}') and (is_insertable_into = 'YES' or is_updatable = 'YES')`]).trim();
+  ok("EK-2 görünümler yapısal olarak da yazılamaz (PostgreSQL: insertable / updatable NO)", yazilabilir === "", yazilabilir);
+  const sutun = psql(db, ["-c", `select coalesce(string_agg(table_name || '.' || column_name, ','), '') from information_schema.columns
+    where table_schema = 'public' and table_name in ('${GOR.join("','")}') and column_name ~ '(fiyat|maliyet|tutar|ucret|ücret|kur|olusturan|iptal_eden|kullanici|personel|cari)'`]).trim();
+  ok("EK-3 görünümlerde mali / kişi sütunu yok (fiyat, maliyet, tutar, ücret, kur, oluşturan, geri alan, kullanıcı, personel, cari)", sutun === "", sutun);
+  ok("EK-4 iç ad işlevi stk2_ad uygulama rollerine kapalı", psql(db, ["-c",
+    "select has_function_privilege('anon', 'stk2_ad(text,text)', 'execute') or has_function_privilege('authenticated', 'stk2_ad(text,text)', 'execute') or has_function_privilege('service_role', 'stk2_ad(text,text)', 'execute')"]).trim() === "f");
+
+  const c = await baglan(db);
+  try {
+    const { D, B, N } = await fikstur(c);
+    // Yönetici oturumuyla (authenticated) görünüm yazma girişimleri — hepsi 42501
+    await c.query("begin");
+    await c.query(`update tanimlar set veri = jsonb_set(jsonb_set(coalesce(veri, '{}'::jsonb), '{kullanicilar}', '[{"id":"m2-y","kullaniciAdi":"m2yonetici","eposta":"m2yonetici@atolye.local","rol":"Yönetici"}]'), '{girisAktifMi}', 'true') where id = 'tekil'`);
+    await c.query(`select set_config('request.jwt.claims', '{"role":"authenticated","email":"m2yonetici@atolye.local","sub":"00000000-0000-0000-0000-0000000000a1"}', true)`);
+    await c.query("set local role authenticated");
+    const w = [];
+    w.push(await deneTx(c, "update stk2_varyant_v set urun_id = 'x'"));
+    w.push(await deneTx(c, "insert into stk2_fis_v (id) values ('x')"));
+    w.push(await deneTx(c, "delete from stk2_hareket_v"));
+    w.push(await deneTx(c, "update stk2_fis_kullanim_v set miktar = 0"));
+    const o = await deneTx(c, "select count(*) n from stk2_varyant_v where urun_id = 'ekr-bot'");
+    await c.query("rollback");
+    // 55000: PostgreSQL birleşimli görünümde yazmayı yetki denetiminden ÖNCE yapısal olarak reddeder ("not automatically updatable"); hak
+    // olmadığı EK-1'de ayrıca görülür. İkisi de gerçek ret; ölçüt: hiçbiri KABUL değil ve hiçbir şey değişmez (işlem geri alındı).
+    ok("EK-5 Yönetici oturumuyla bile görünüme yazma reddedilir (42501 / 55000); okuma çalışır", w.every((x) => ["42501", "55000"].includes(kodu(x))) && o.ok && Number(o.rows[0].n) === 4, w.map(kodu).join(",") + " · " + (o.ok ? o.rows[0].n : o.kod));
+
+    // Ad değişikliği: kimlik aynı kalır, yazma ve bakiye aynı satıra gider, ekranda yeni ad görünür.
+    const g1 = await fis(c, GIR([st(V.S40, D.K, 5, { urun_id: UE })]));
+    const ad0 = (await c.query("select renk_ad, renk_id from stk2_varyant_v where varyant_id = $1", [V.S40])).rows[0];
+    await c.query("update stk_renk set ad = 'Kara (yeni ad)' where id = 'r-siyah'");
+    const g2 = await fis(c, GIR([st(V.S40, D.K, 3, { urun_id: UE })]));
+    const ad1 = (await c.query("select renk_ad, renk_id from stk2_varyant_v where varyant_id = $1", [V.S40])).rows[0];
+    const bak = (await c.query("select varyant_id, trim_scale(miktar)::text m from stk_bakiye where depo_id = $1", [D.K])).rows;
+    const hv = (await c.query("select distinct varyant_id, renk_id, renk_ad from stk2_hareket_v where fis_id in ($1, $2)", [g1.s && g1.s.fis_id, g2.s && g2.s.fis_id])).rows;
+    ok("EK-6 renk adı değişti (Siyah → Kara): kimlik aynı, ikinci giriş aynı varyant / bakiye satırına (5+3=8 mm), satır görünümü yeni adı gösterir",
+      g1.ok && g2.ok && ad0.renk_id === "r-siyah" && ad1.renk_id === "r-siyah" && ad0.renk_ad === "Siyah" && ad1.renk_ad === "Kara (yeni ad)"
+        && esit(bak, [{ varyant_id: V.S40, m: "8" }]) && hv.length === 1 && hv[0].renk_ad === "Kara (yeni ad)",
+      `${kodu(g1)}/${kodu(g2)} · ${ad0.renk_ad} → ${ad1.renk_ad} · ${JSON.stringify(bak)} · ${JSON.stringify(hv)}`);
+    // Aynı adlı iki renk: ayrı kimlik, ayrı satır; ekran ayırt etmek için renk kodunu da alır.
+    await c.query("insert into stk_renk (id, ad, tur, kod, aktif) select 'r-ikiz', 'Kara (yeni ad)', tur, 'IKZ', true from stk_renk where id = 'r-siyah'");
+    await c.query("insert into stk_varyant (id, urun_id, renk_id, olcu_id, min_stok, aktif) values ('vry-ekr-ikiz-40', $1, 'r-ikiz', 'b-40', 0, true)", [UE]);
+    const ikiz = (await c.query("select varyant_id, renk_id, renk_kod from stk2_varyant_v where urun_id = $1 and renk_ad = 'Kara (yeni ad)' and olcu_id = 'b-40' order by varyant_id", [UE])).rows;
+    const g3 = await fis(c, GIR([st("vry-ekr-ikiz-40", D.K, 2, { urun_id: UE })]));
+    const bak2 = (await c.query("select varyant_id, trim_scale(miktar)::text m from stk_bakiye where depo_id = $1 order by 1", [D.K])).rows;
+    ok("EK-7 aynı adlı iki renk: görünümde iki ayrı kimlik (+ kod); ikiz rengin girişi kendi varyantına, ilk renk bakiyesi değişmez",
+      ikiz.length === 2 && ikiz[0].renk_id !== ikiz[1].renk_id && g3.ok && esit(bak2, [{ varyant_id: V.S40, m: "8" }, { varyant_id: "vry-ekr-ikiz-40", m: "2" }]),
+      `${JSON.stringify(ikiz)} · ${JSON.stringify(bak2)}`);
+    // Ürün / varyant uyuşmazlığı: bayat ekran başka ürünün varyantını bu ürün sanarsa yazma yok.
+    const once = await yeniTabloOzeti(c);
+    const u1 = await fis(c, GIR([st(V.I40, D.K, 1, { urun_id: UE })]));
+    ok("EK-8 satırdaki ürün kimliği varyantın ürünüyle uyuşmazsa M2040, hiçbir şey yazılmaz; ileti ürün / varyant adını söyler",
+      kodu(u1) === "M2040" && /seçilen ürüne ait değil/.test(u1.ileti) && /«/.test(u1.ileti) && (await yeniTabloOzeti(c)) === once, kisa(u1.ileti));
+    // Adlı iletiler (kod aynı)
+    await c.query("select stk2_birim_ekle('Koli', 'kl')");
+    const kl = (await c.query("select id from birim where ad = 'Koli'")).rows[0].id;
+    await c.query("update birim set aktif = false where id = $1", [kl]);
+    const i1 = await fis(c, GIR([st(V.S40, D.K, 1, { birim_id: kl })]));
+    const i2 = await fis(c, GIR([st(V.T40, D.K, 1)]));
+    await c.query("delete from urun_birim where urun_id = $1", [UE]);
+    const i3 = await dene(c, "select stk2_urun_stok_ayar($1, $2, $3, 0, null)", [UE, kl, D.K]);
+    const i4 = await fis(c, CIK([st(V.S40, D.K, 1)], N.geri));
+    ok("EK-9 iletilerde ad, kod aynı: pasif birim M2053 «Koli», ana birim M2049 «Koli», neden M2016 «Hatalı kayıt»; kimlik görünmez",
+      kodu(i1) === "M2053" && /«Koli»/.test(i1.ileti) && kodu(i3) === "M2049" && /«Koli»/.test(i3.ileti) && kodu(i4) === "M2016" && /«Hatalı kayıt»/.test(i4.ileti)
+        && ![i1, i3, i4].some((x) => /brm-|ndn-/.test(x.ileti)),
+      [i1, i3, i4].map((x) => `${kodu(x)} ${kisa(x.ileti, 90)}`).join(" | "));
+    ok("EK-9b taba varyantı da Kesimhane'ye girer (ürün ayarı aynı ürün) — ileti sınamasının yan etkisi değil", i2.ok, kodu(i2));
+    // Kullanım görünümü = M2074'ün önceden görünmesi
+    const c1 = await fis(c, CIK([st(V.S40, D.K, 6)], N.fire));
+    const kul = (await c.query("select kullanan_fis_no, trim_scale(miktar)::text m from stk2_fis_kullanim_v where giris_fis_id = $1 order by 1", [g1.s.fis_id])).rows;
+    const r1 = await geri(c, { istek: ist(), fis_id: g1.s.fis_id });
+    ok("EK-10 kullanım görünümü geri almanın M2074'te sayacağı fişleri önceden gösterir (aynı fiş no)",
+      c1.ok && kul.length === 1 && kul[0].kullanan_fis_no === c1.s.no && kodu(r1) === "M2074" && r1.ileti.includes(c1.s.no), `${JSON.stringify(kul)} · ${kisa(r1.ileti)}`);
+    const say = (await c.query(`select (select count(*) from stk2_fis) = (select count(*) from stk2_fis_v) a, (select count(*) from stk2_hareket) = (select count(*) from stk2_hareket_v) b,
+      (select count(*) from stk_varyant) = (select count(*) from stk2_varyant_v where urun_id in (select id from urunler)) + (select count(*) from stk_varyant where urun_id not in (select id from urunler)) c`)).rows[0];
+    ok("EK-11 görünüm satır sayıları tablolarla aynı (birleşim satır düşürmez)", say.a && say.b && say.c, JSON.stringify(say));
+    ok("EK-12 denetim temiz", (await denetim(c)).length === 0, JSON.stringify(await denetim(c)));
+  } finally { await c.end(); }
+}
+
 // ════════════════ Y2 — geri alma: boş kurulum ve örnek hareketli kopya ════════════════
 async function grupY2() {
   yaz("\n── Y2 — geri alma gidiş-dönüşü (boş kurulum + örnek hareketli kopya)");
@@ -929,6 +1021,7 @@ function grupY3() {
     if (SECIM.includes("REZ")) await grupREZ();
     if (SECIM.includes("BIRIM")) await grupBIRIM();
     if (SECIM.includes("ERISIM")) await grupERISIM();
+    if (SECIM.includes("EKRAN")) await grupEKRAN();
     if (SECIM.includes("Y2")) await grupY2();
     if (SECIM.includes("Y3")) grupY3();
   } catch (e) { kal++; kalanlar.push("ÇÖKME"); yaz(`✗ ÇÖKME ${e.stack}`); }

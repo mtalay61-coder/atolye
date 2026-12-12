@@ -45,6 +45,10 @@ drop trigger if exists aa_stk2_eski_yol_koru on public.stok_rezervasyonlari;
 drop trigger if exists aa_stk2_eski_yol_koru on public.car_hareket;
 drop trigger if exists aa_stk2_eski_yol_koru on public.siparis_kalemleri;
 
+drop view if exists public.stk2_fis_kullanim_v;
+drop view if exists public.stk2_hareket_v;
+drop view if exists public.stk2_fis_v;
+drop view if exists public.stk2_varyant_v;
 drop view if exists public.stk2_denetim_v;
 drop view if exists public.stk2_birim_eslesme_onerisi;
 drop view if exists public.stk2_acik_donem_v;

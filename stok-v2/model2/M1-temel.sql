@@ -243,6 +243,23 @@ end $$;
 
 -- Yeni yolun yazma kapısı: ortak satırı PAYLAŞIMLI kilitler, açık dönemi döndürür. D0 açıksa (anahtar kapalı) ya da stok yazma
 -- durdurulmuşsa reddeder. Kilit işlem sonuna kadar tutulur → dönem açma / durdurma bu yazma bitene kadar bekler.
+-- A1-E ileti eki (12 Aralık): ret iletileri kimlik yerine ad göstersin. YALNIZ ileti metni içindir — hiçbir karar adla verilmez, ad
+-- değişse de işlem mantığı değişmez. Kayıt yoksa kimlik yazılır. İç işlev: uygulama rollerine açılmaz (ERİŞİM bloğu stk2% hepsini kapatır).
+create function public.stk2_ad(p_tur text, p_id text) returns text
+language sql stable security definer set search_path = public, pg_temp as $$
+  select coalesce(
+    case p_tur
+      when 'birim' then (select '«' || ad || '»' from public.birim where id = p_id)
+      when 'depo' then (select '«' || ad || '»' from public.stk_depo where id = p_id)
+      when 'urun' then (select '«' || ad || '»' from public.urunler where id = p_id)
+      when 'neden' then (select '«' || ad || '»' from public.stk2_neden where id = p_id)
+      when 'varyant' then (select '«' || coalesce(u.ad, v.urun_id) || ' / ' || coalesce(r.ad, 'renksiz') || ' / ' || coalesce(o.ad, 'ölçüsüz') || '»'
+                           from public.stk_varyant v left join public.urunler u on u.id = v.urun_id
+                           left join public.stk_renk r on r.id = v.renk_id left join public.stk_olcu o on o.id = v.olcu_id where v.id = p_id)
+    end,
+    'kayıt yok (' || coalesce(p_id, 'boş') || ')')
+$$;
+
 create function public.stk2_kapi() returns text
 language plpgsql volatile security definer set search_path = public, pg_temp as $$
 declare
@@ -375,7 +392,7 @@ begin
   if tg_table_name = 'stk2_hareket' and tg_op = 'INSERT' then
     -- Ö-6 ikinci denetim + D-4: depo boş olamaz (NOT NULL), depo aktif olmalı.
     if not exists (select 1 from public.stk_depo where id = new.depo_id and aktif) then
-      raise exception 'Pasif ya da bulunmayan depoya stok satırı yazılamaz (%)', new.depo_id using errcode = 'M2030';
+      raise exception 'Pasif ya da bulunmayan depoya stok satırı yazılamaz: %', public.stk2_ad('depo', new.depo_id) using errcode = 'M2030';
     end if;
     if new.donem_id is distinct from (select donem_id from public.stk2_fis where id = new.fis_id) then
       raise exception 'Satırın dönemi fişin dönemiyle aynı olmalı' using errcode = 'M2004';
@@ -436,20 +453,20 @@ begin
   -- sonra aktiflik yeniden okunur (READ COMMITTED: kilitli satırın son hâli).
   if tg_op = 'INSERT' or new.ana_birim_id is distinct from old.ana_birim_id then
     perform 1 from public.birim where id = new.ana_birim_id and aktif for share;
-    if not found then raise exception 'Ana birim pasif ya da yok: %', new.ana_birim_id using errcode = 'M2049'; end if;
+    if not found then raise exception 'Ana birim pasif ya da yok: %', public.stk2_ad('birim', new.ana_birim_id) using errcode = 'M2049'; end if;
   end if;
   if tg_op = 'UPDATE' and new.ana_birim_id is distinct from old.ana_birim_id then
     if exists (select 1 from public.stk2_hareket where urun_id = old.urun_id) then
-      raise exception 'Ürünün stok hareketi var: ana birim değiştirilemez (%)', old.urun_id using errcode = 'M2044';
+      raise exception 'Ürünün stok hareketi var: ana birim değiştirilemez (%)', public.stk2_ad('urun', old.urun_id) using errcode = 'M2044';
     end if;
     if exists (select 1 from public.urun_birim where urun_id = old.urun_id and aktif) then
-      raise exception 'Ürüne özgü dönüşümler eski ana birime göre tanımlı: önce onları pasife alın (%)', old.urun_id using errcode = 'M2045';
+      raise exception 'Ürüne özgü dönüşümler eski ana birime göre tanımlı: önce onları pasife alın (%)', public.stk2_ad('urun', old.urun_id) using errcode = 'M2045';
     end if;
   end if;
   if new.varsayilan_depo_id is not null and (tg_op = 'INSERT' or new.varsayilan_depo_id is distinct from old.varsayilan_depo_id) then
     perform 1 from public.stk_depo where id = new.varsayilan_depo_id and aktif for share;
     if not found then
-      raise exception 'Varsayılan depo pasif ya da yok (%)', new.varsayilan_depo_id using errcode = 'M2030';
+      raise exception 'Varsayılan depo pasif ya da yok: %', public.stk2_ad('depo', new.varsayilan_depo_id) using errcode = 'M2030';
     end if;
   end if;
   new.guncelleme := now();
@@ -472,7 +489,7 @@ begin
   -- Aktif ürün birimi yalnız aktif birimle (kilit sırası: ürün ayarı → birim; pasife alma yalnız birimi kilitler, döngü yok).
   if new.aktif then
     perform 1 from public.birim where id = new.birim_id and aktif for share;
-    if not found then raise exception 'Birim pasif ya da yok: % — ürüne bağlanamaz', new.birim_id using errcode = 'M2049'; end if;
+    if not found then raise exception 'Birim pasif ya da yok: % — ürüne bağlanamaz', public.stk2_ad('birim', new.birim_id) using errcode = 'M2049'; end if;
   end if;
   new.guncelleme := now();
   return new;
@@ -489,7 +506,8 @@ begin
   select count(*) into v_sayi from (select 1 from public.birim where id in (new.kaynak_birim_id, new.hedef_birim_id) and aktif
     order by id for share) x;
   if v_sayi < 2 then
-    raise exception 'Genel dönüşümde birimlerden biri pasif ya da yok (% → %)', new.kaynak_birim_id, new.hedef_birim_id using errcode = 'M2049';
+    raise exception 'Genel dönüşümde birimlerden biri pasif ya da yok (% → %)', public.stk2_ad('birim', new.kaynak_birim_id),
+      public.stk2_ad('birim', new.hedef_birim_id) using errcode = 'M2049';
   end if;
   return new;
 end $$;
@@ -615,7 +633,7 @@ begin
     raise exception 'Ürün yok: %', p_urun_id using errcode = 'M2042';
   end if;
   if not exists (select 1 from public.birim where id = p_ana_birim_id and aktif) then
-    raise exception 'Ana birim pasif ya da yok: %', p_ana_birim_id using errcode = 'M2049';
+    raise exception 'Ana birim pasif ya da yok: %', public.stk2_ad('birim', p_ana_birim_id) using errcode = 'M2049';
   end if;
   insert into public.urun_stok_ayar (urun_id, ana_birim_id, varsayilan_depo_id, ondalik, adim)
   values (p_urun_id, p_ana_birim_id, p_varsayilan_depo_id, coalesce(p_ondalik, 0), p_adim)
@@ -634,7 +652,7 @@ declare
 begin
   perform public.stk2_yetki(array['stok'], 'duzenleme');
   select ana_birim_id into v_ana from public.urun_stok_ayar where urun_id = p_urun_id for update;
-  if not found then raise exception 'Ürünün ana birimi tanımlı değil: %', p_urun_id using errcode = 'M2041'; end if;
+  if not found then raise exception 'Ürünün ana birimi tanımlı değil: %', public.stk2_ad('urun', p_urun_id) using errcode = 'M2041'; end if;
   v_k := p_katsayi;
   if v_k is null then
     select katsayi into v_k from public.birim_donusum where kaynak_birim_id = p_birim_id and hedef_birim_id = v_ana;
@@ -708,12 +726,12 @@ declare
   v_birim_ad text;
 begin
   select * into u from public.urun_stok_ayar where urun_id = p_urun_id;
-  if not found then raise exception 'Ürünün ana birimi tanımlı değil: %', p_urun_id using errcode = 'M2041'; end if;
+  if not found then raise exception 'Ürünün ana birimi tanımlı değil: %', public.stk2_ad('urun', p_urun_id) using errcode = 'M2041'; end if;
   if p_girilen is null or p_girilen <= 0 then
     raise exception 'Girilen miktar sıfırdan büyük olmalı' using errcode = 'M2050';
   end if;
   if not exists (select 1 from public.birim where id = coalesce(p_birim_id, u.ana_birim_id) and aktif) then
-    raise exception 'Birim pasif ya da yok: %', p_birim_id using errcode = 'M2053';
+    raise exception 'Birim pasif ya da yok: %', public.stk2_ad('birim', p_birim_id) using errcode = 'M2053';
   end if;
   if p_birim_id is null or p_birim_id = u.ana_birim_id then
     katsayi := 1;
@@ -855,7 +873,7 @@ begin
     raise exception 'Bu fiş türünde neden zorunlu' using errcode = 'M2016';
   end if;
   if v_neden is not null and not exists (select 1 from public.stk2_neden where id = v_neden and aktif and v_tur = any (turler)) then
-    raise exception 'Neden bu fiş türü için geçerli değil: %', v_neden using errcode = 'M2016';
+    raise exception 'Neden bu fiş türü için geçerli değil: %', public.stk2_ad('neden', v_neden) using errcode = 'M2016';
   end if;
 
   if v_tur = 'TRF' then
@@ -880,13 +898,18 @@ begin
     v_i := v_i + 1;
     if jsonb_typeof(s) <> 'object' then raise exception 'Satır % nesne değil', v_i using errcode = 'M2012'; end if;
     select string_agg(k, ', ') into v_anahtar from jsonb_object_keys(s) k
-      where k not in ('varyant_id', 'depo_id', 'girilen_miktar', 'birim_id', 'yon', 'ana_miktar', 'katsayi');
+      where k not in ('varyant_id', 'urun_id', 'depo_id', 'girilen_miktar', 'birim_id', 'yon', 'ana_miktar', 'katsayi');
     if v_anahtar is not null then
       raise exception 'Satır %: tanınmayan alan % — istek reddedildi', v_i, v_anahtar using errcode = 'M2012';
     end if;
     v_varyant := s ->> 'varyant_id';
     select urun_id into v_urun from public.stk_varyant where id = v_varyant;
     if not found then raise exception 'Satır %: varyant yok (%)', v_i, v_varyant using errcode = 'M2040'; end if;
+    -- A1-E: ekran ürünü kimlikle seçer ve satıra yazar; varyant başka ürüne aitse (bayat liste, yanlış eşleme) satır yazılmaz.
+    if s ? 'urun_id' and (s ->> 'urun_id') is distinct from v_urun then
+      raise exception 'Satır %: varyant % seçilen ürüne ait değil (%) — kayıt yapılmadı', v_i, public.stk2_ad('varyant', v_varyant),
+        public.stk2_ad('urun', s ->> 'urun_id') using errcode = 'M2040';
+    end if;
     begin
       v_girilen := (s ->> 'girilen_miktar')::numeric;
     exception when others then
@@ -932,7 +955,7 @@ begin
   -- Ürün ayarları: paylaşımlı kilit, kimlik sırası (ana birim / katsayı değişikliği özel kilitle sıraya girer).
   for c in select distinct urun_id from pg_temp.stk2_tmp_satir order by urun_id loop
     perform 1 from public.urun_stok_ayar where urun_id = c.urun_id for share;
-    if not found then raise exception 'Ürünün ana birimi tanımlı değil: %', c.urun_id using errcode = 'M2041'; end if;
+    if not found then raise exception 'Ürünün ana birimi tanımlı değil: %', public.stk2_ad('urun', c.urun_id) using errcode = 'M2041'; end if;
   end loop;
 
   -- Birim çevirme (kilit altında okunan katsayıyla). İstemcinin beklediği ana miktar / katsayı farklıysa ret (bayat katsayı).
@@ -1064,7 +1087,7 @@ begin
   if f.tur in ('ACL', 'ACD') then perform public.stk2_yonetici(); end if;
   v_neden := nullif(p ->> 'neden_id', '');
   if v_neden is not null and not exists (select 1 from public.stk2_neden where id = v_neden and aktif and 'GERI' = any (turler)) then
-    raise exception 'Neden geri alma için geçerli değil: %', v_neden using errcode = 'M2016';
+    raise exception 'Neden geri alma için geçerli değil: %', public.stk2_ad('neden', v_neden) using errcode = 'M2016';
   end if;
 
   for c in select distinct depo_id from public.stk2_hareket where fis_id = f.id order by depo_id loop
@@ -1167,6 +1190,62 @@ create view public.stk2_denetim_v as
   union all
   select 'D9', 'D0 açıkken yeni defter satırı', count(*) from public.stk2_hareket h, a where a.acik_donem = 'D0' or h.donem_id = 'D0';
 
+-- ───────────────────────────── A1-E OKUMA GÖRÜNÜMLERİ (12 Aralık) ─────────────────────────────
+-- Ekranların ad gösterebilmesi için. Kurallar:
+--  * Kimlik esas, ad yalnız gösterim: her görünüm kimlik sütunlarını taşır; ekran seçimi ve yazmayı kimlikle yapar. Aynı adlı iki renk / ölçü
+--    ayrı satır olarak görünür (renk kodu ayırt etmeye yardım eder); ad değişikliği hiçbir kimliği değiştirmez.
+--  * Salt okur: birden çok tabloyu birleştirdikleri için PostgreSQL'de kendiliğinden yazılabilir değiller; ayrıca ERİŞİM bloğunda yalnız
+--    SELECT verilir (anon / service_role hiç).
+--  * Mali alan YOK: ürün fiyatı, maliyet, tutar, maliyet_durumu, kişi (olusturan / iptal_eden) sütunu seçilmez.
+
+-- Fiş ekranının ürün → renk × ölçü → varyant seçimi. Varyant YARATMAZ; olmayan birleşim ekranda seçilemez.
+create view public.stk2_varyant_v as
+  select v.id as varyant_id, v.urun_id, u.ad as urun_ad, v.renk_id, r.ad as renk_ad, r.kod as renk_kod, v.olcu_id, o.ad as olcu_ad,
+    v.aktif
+  from public.stk_varyant v
+  join public.urunler u on u.id = v.urun_id
+  left join public.stk_renk r on r.id = v.renk_id
+  left join public.stk_olcu o on o.id = v.olcu_id;
+
+-- Fiş başlığı (adlarla). depolar: GİR / ÇIK satırlarının depo adları (TRF'de kaynak / hedef ayrı sütunda).
+create view public.stk2_fis_v as
+  select f.id, f.no, f.tur, f.donem_id, f.istek, f.olusturma, f.kaynak_depo_id, dk.ad as kaynak_depo_ad, f.hedef_depo_id,
+    dh.ad as hedef_depo_ad, f.neden_id, n.ad as neden_ad, f.aciklama, f.islem_grubu, f.iptal, f.iptal_zamani, f.iptal_istek,
+    f.iptal_neden_id, ni.ad as iptal_neden_ad, f.iptal_aciklama,
+    (select count(*) from public.stk2_hareket h where h.fis_id = f.id) as satir_sayisi,
+    (select string_agg(distinct d.ad, ', ') from public.stk2_hareket h join public.stk_depo d on d.id = h.depo_id
+      where h.fis_id = f.id) as depolar
+  from public.stk2_fis f
+  left join public.stk_depo dk on dk.id = f.kaynak_depo_id
+  left join public.stk_depo dh on dh.id = f.hedef_depo_id
+  left join public.stk2_neden n on n.id = f.neden_id
+  left join public.stk2_neden ni on ni.id = f.iptal_neden_id;
+
+-- Fiş satırı (adlarla): girilen miktar + birim, katsayı, ana miktar (işaretli) + ana birim.
+create view public.stk2_hareket_v as
+  select h.id, h.fis_id, h.donem_id, h.satir_no, h.varyant_id, h.urun_id, u.ad as urun_ad, v.renk_id, r.ad as renk_ad, r.kod as renk_kod,
+    v.olcu_id, o.ad as olcu_ad, h.depo_id, d.ad as depo_ad, h.girilen_miktar, h.girilen_birim_id, bg.ad as girilen_birim_ad,
+    h.katsayi, h.miktar, a.ana_birim_id, ba.ad as ana_birim_ad, h.iptal
+  from public.stk2_hareket h
+  left join public.stk_varyant v on v.id = h.varyant_id
+  left join public.urunler u on u.id = h.urun_id
+  left join public.stk_renk r on r.id = v.renk_id
+  left join public.stk_olcu o on o.id = v.olcu_id
+  join public.stk_depo d on d.id = h.depo_id
+  join public.birim bg on bg.id = h.girilen_birim_id
+  left join public.urun_stok_ayar a on a.urun_id = h.urun_id
+  left join public.birim ba on ba.id = a.ana_birim_id;
+
+-- Kullanım: giriş fişinin girişlerinden AÇIK bağla çıkış yapmış geçerli fişler (geri almada M2074'ün önceden görünmesi).
+create view public.stk2_fis_kullanim_v as
+  select g.fis_id as giris_fis_id, c.fis_id as kullanan_fis_id, fc.no as kullanan_fis_no, sum(k.miktar) as miktar
+  from public.stk_kaynak_bag k
+  join public.stk2_hareket g on g.id = k.giris_hareket_id
+  join public.stk2_hareket c on c.id = k.cikis_hareket_id
+  join public.stk2_fis fc on fc.id = c.fis_id
+  where not k.cozuldu and g.fis_id <> c.fis_id
+  group by g.fis_id, c.fis_id, fc.no;
+
 -- ───────────────────────────── ERİŞİM ─────────────────────────────
 -- Yeni tablolara istemciden doğrudan yazma yok; okuma oturumlu kullanıcıya. Yazma yalnız aşağıda adı geçen kullanıcı işlevleriyle.
 -- Supabase'in varsayılan hakları (ALTER DEFAULT PRIVILEGES: yeni işlev / tablo / sıra anon, authenticated, service_role'e açılır) bu
@@ -1191,7 +1270,8 @@ begin
       execute format('create policy m1_okuma on public.%I for select to authenticated using (true)', t);
     end if;
   end loop;
-  foreach t in array array['stk2_bakiye_v','stk2_eski_bakiye_v','stk2_acik_donem_v','stk2_birim_eslesme_onerisi','stk2_denetim_v'] loop
+  foreach t in array array['stk2_bakiye_v','stk2_eski_bakiye_v','stk2_acik_donem_v','stk2_birim_eslesme_onerisi','stk2_denetim_v',
+                           'stk2_varyant_v','stk2_fis_v','stk2_hareket_v','stk2_fis_kullanim_v'] loop
     execute format('revoke all on public.%I from public', t);
     foreach r in array roller loop execute format('revoke all on public.%I from %I', t, r); end loop;
     if 'authenticated' = any (roller) then execute format('grant select on public.%I to authenticated', t); end if;
