@@ -94,7 +94,7 @@ const A2_MEVCUT_TET = ["siparis_kalemleri.ab_stk2_kalem_esleme_koru:O:stk2_a2_ka
 const A2_A1_TET = ["stk_bakiye.stk2_a2_serbest_koru:O:stk2_a2_serbest_koru", "stk_depo.stk2_a2_depo_koru:O:stk2_a2_depo_koru"];
 // A2'nin authenticated'a açtığı kullanıcı işlevleri (tam liste; E-2).
 const A2_KULLANICI = ["stk2_ambalaj_dara_yaz", "stk2_kabul_onay", "stk2_kabul_sayim", "stk2_kabul_tartim", "stk2_kabul_yaz", "stk2_kalem_esle",
-  "stk2_tahsis_transfer", "stk2_tahsis_yaz", "stk2_tartim_ayar_yaz", "stk2_yolda_yaz"];
+  "stk2_tahsis_transfer", "stk2_tahsis_yaz", "stk2_tartim_ayar_yaz", "stk2_tartim_gecmis_oku", "stk2_yolda_yaz"];
 function hazirla() {
   TABAN = yeniDb("taban", SABLON);
   DOKUNULMAZ = tablolar(TABAN);
@@ -866,7 +866,7 @@ async function grupERISIM() {
     "select has_function_privilege('anon', 'stk2_donem_ac(text)', 'execute') or has_function_privilege('authenticated', 'stk2_donem_ac(text)', 'execute') or has_function_privilege('service_role', 'stk2_donem_ac(text)', 'execute')"]).trim() === "f");
   const au = yetkili("authenticated");
   const bekAu = [...KULLANICI, ...(A2 ? A2_KULLANICI : [])].sort();
-  ok(A2 ? `E-2 [A2 kurulu] authenticated'ın çağırabildiği stk2 işlevleri TAM OLARAK A1'in 14 + A2'nin 10 kullanıcı işlevi (${bekAu.length})`
+  ok(A2 ? `E-2 [A2 kurulu] authenticated'ın çağırabildiği stk2 işlevleri TAM OLARAK A1'in 14 + A2'nin 11 kullanıcı işlevi (${bekAu.length})`
       : "E-2 [yalnız A1] authenticated'ın çağırabildiği stk2 işlevleri TAM OLARAK 14 A1 kullanıcı işlevi",
     au === bekAu.join(","), `fazla [${au.split(",").filter((x) => x && !bekAu.includes(x)).join(",")}] eksik [${bekAu.filter((x) => !au.split(",").includes(x)).join(",")}]`);
   // E-2b: iç işlevler (kullanıcı listesinde olmayan her stk2 işlevi) üç uygulama rolüne ve PUBLIC'e kapalı. Sayı ölçülür ki "kapalı" boş kümeden çıkmasın.

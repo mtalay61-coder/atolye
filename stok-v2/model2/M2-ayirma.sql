@@ -31,7 +31,7 @@ begin
   end if;
   foreach ad in array array['stk2_ihtiyac','stk_tahsis','stk2_tahsis_bakiye','stk2_tahsis_kaynak_bag','stk_yolda_bag','stk2_yolda_bakiye',
                             'stk2_yolda_kaynak_bag','stk2_kalem_esleme','stk2_kabul','stk2_kabul_satir','stk_tartim','stk2_tartim_ayar',
-                            'stk2_ambalaj_dara'] loop
+                            'stk2_ambalaj_dara','stk2_tartim_gecmis'] loop
     if to_regclass('public.' || ad) is not null then
       raise exception 'M2 önkoşulu: % zaten var — kurulum yapılmadı (önce geri al dosyasını çalıştırın ya da durumu inceleyin)', ad;
     end if;
@@ -230,6 +230,32 @@ create table public.stk2_ambalaj_dara (
   primary key (urun_id, birim_id)
 );
 
+-- Tartım tanımı DEĞİŞİKLİK GEÇMİŞİ (kullanıcı kararı, 12 Aralık: "Sapma sınırı ve dara kabul sonucunu etkilediği için kimin, neyi
+-- değiştirdiği izlenmeli"). Her gerçek değişiklik (aynı değerle yazma değişiklik sayılmaz) tanım satırıyla AYNI İŞLEMDE buraya düşer;
+-- geçmiş yazılamazsa tanım da değişmez (tek işlem). Kim: oturum kimliği (auth.uid) + oturum e-postası (uygulamanın yetki anahtarı;
+-- ekran kullanıcı adını buradan eşler). Oturumsuz çağrı (yerel / servis) rolüyle kaydedilir, kimliksiz değil "yerel" / "service_role" olarak.
+-- Zaman SUNUCUNUN işlem zamanı (tetikleyici yazar; istemci gönderemez). Satır eklenir, değiştirilmez, silinmez (tetikleyici); uygulama
+-- rolleri doğrudan okuyamaz ve yazamaz (ERİŞİM); okuma yalnız stk2_tartim_gecmis_oku ile, sapma onayı yetkisiyle.
+-- GÜVENCE SINIRI: uygulama rolleri (anon / authenticated / service_role) engelleniyor; veritabanı yönetici erişimi (tablo sahibi, SQL
+-- düzenleyicisi) bu korumanın dışında — tetikleyiciyi kapatabilir ya da tabloyu kaldırabilir.
+create table public.stk2_tartim_gecmis (
+  id bigint generated always as identity primary key,
+  tanim text not null check (tanim in ('ayar', 'dara')),
+  urun_id text not null,
+  varyant_id text,
+  birim_id text,
+  eski jsonb,
+  yeni jsonb not null,
+  degistiren uuid,
+  degistiren_eposta text,
+  rol text not null check (rol in ('authenticated', 'service_role', 'yerel')),
+  zaman timestamptz not null default now(),
+  check (rol <> 'authenticated' or degistiren is not null),
+  check ((tanim = 'dara') = (birim_id is not null)),
+  check (tanim = 'ayar' or varyant_id is null)
+);
+create index stk2_tartim_gecmis_urun on public.stk2_tartim_gecmis (urun_id, id);
+
 -- ───────────────────────────── MAL KABULÜ ─────────────────────────────
 create sequence public.stk2_kabul_no_seq;
 create table public.stk2_kabul (
@@ -380,6 +406,50 @@ create trigger stk2_a2_defter_koru before insert or update or delete on public.s
   for each row execute function public.stk2_a2_defter_koru('durum,isaret,sayilan,sayan,sayim_zamani,kesin_girilen,kesin_birim_id,kesin_katsayi,kesin,onay_karar,onaylayan,onay_zamani,onay_gerekce,alg_fis_id,alg_hareket_id,guncelleme,onerilen_girilen,onerilen_birim_id,onerilen_katsayi,onerilen');
 create trigger stk2_a2_defter_koru before insert or update or delete on public.stk_tartim
   for each row execute function public.stk2_a2_defter_koru('kullanildi');
+
+-- Tartım tanımları ve geçmişi: yalnız iki tanım işlevi yazar (işlem içi bayrak stk2.tartim_tanim). Böylece geçmişe düşmeyen bir tanım
+-- değişikliği de, tanımsız bir geçmiş satırı da olmaz. Tanım satırı silinmez (değer boşaltmak işlevle: net / sınır null). Geçmiş satırı
+-- değişmez / silinmez / boşaltılmaz; zamanı sunucu yazar. Dönem kapısına bağlı DEĞİL (tanımlar D0'da da yazılır).
+-- Tetikleyici tablo sahibini de durdurur; ama tablo sahibi tetikleyiciyi kapatabilir → güvence sınırı: uygulama rolleri engelleniyor,
+-- veritabanı yönetici erişimi bu korumanın dışında.
+create function public.stk2_a2_tartim_tanim_koru() returns trigger
+language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  if coalesce(current_setting('stk2.tartim_tanim', true), '') <> '1' then
+    raise exception 'Tartım tanımlarına (%) yalnız stk2_tartim_ayar_yaz / stk2_ambalaj_dara_yaz yazar (değişiklik geçmişiyle) — kayıt yapılmadı',
+      tg_table_name using errcode = 'M2010';
+  end if;
+  if tg_op = 'DELETE' then
+    raise exception 'Tartım tanımı satırı silinmez (%)', tg_table_name using errcode = 'M2010';
+  end if;
+  new.guncelleme := now();
+  return new;
+end $$;
+create trigger stk2_a2_tartim_tanim_koru before insert or update or delete on public.stk2_tartim_ayar
+  for each row execute function public.stk2_a2_tartim_tanim_koru();
+create trigger stk2_a2_tartim_tanim_koru before insert or update or delete on public.stk2_ambalaj_dara
+  for each row execute function public.stk2_a2_tartim_tanim_koru();
+create trigger stk2_a2_tartim_tanim_bosaltma before truncate on public.stk2_tartim_ayar
+  for each statement execute function public.stk2_a2_tartim_tanim_koru();
+create trigger stk2_a2_tartim_tanim_bosaltma before truncate on public.stk2_ambalaj_dara
+  for each statement execute function public.stk2_a2_tartim_tanim_koru();
+
+create function public.stk2_a2_tartim_gecmis_koru() returns trigger
+language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  if tg_op <> 'INSERT' then
+    raise exception 'Tartım tanımı geçmişi değiştirilemez, silinemez (%)', tg_op using errcode = 'M2010';
+  end if;
+  if coalesce(current_setting('stk2.tartim_tanim', true), '') <> '1' then
+    raise exception 'Tartım tanımı geçmişine yalnız tanım işlevleri yazar — kayıt yapılmadı' using errcode = 'M2010';
+  end if;
+  new.zaman := now();
+  return new;
+end $$;
+create trigger stk2_a2_tartim_gecmis_koru before insert or update or delete on public.stk2_tartim_gecmis
+  for each row execute function public.stk2_a2_tartim_gecmis_koru();
+create trigger stk2_a2_tartim_gecmis_bosaltma before truncate on public.stk2_tartim_gecmis
+  for each statement execute function public.stk2_a2_tartim_gecmis_koru();
 
 -- ───────────────────────────── ADLAR (yalnız ileti metni) ─────────────────────────────
 -- Ret iletileri kod + ad taşır (A1-E kuralı). Hiçbir karar adla verilmez. Kişi adı yok.
@@ -1898,8 +1968,29 @@ end $$;
 -- net / darayı oynatmak, sınırı aşan bir tartımı onaysız kesinleştirmekle aynı sonucu verir; bu yüzden yalnız "stok düzenleme" yetmez,
 -- sapma onayı yetkisi (tartim_sapma_onay) de gerekir. İkisi birlikte aranır (kesişim): onaycı tanım düzenleyemez, düzenleyici kapıyı
 -- gevşetemez. Tablolara doğrudan yazma uygulama rollerine (anon / authenticated / service_role) kapalı (ERİŞİM bloğu; sınama A2-T10).
+-- Her gerçek değişiklik stk2_tartim_gecmis'e aynı işlemde düşer (kim / sunucu zamanı / eski / yeni; sınama A2-T11).
+-- Geçmiş satırı (iç işlev): kim + eski / yeni. Oturumlu çağrıda kimlik okunamıyorsa tanım değişikliği de yapılmaz.
+create function public.stk2_a2_tartim_gecmis_yaz(p_tanim text, p_urun_id text, p_varyant_id text, p_birim_id text, p_eski jsonb, p_yeni jsonb)
+returns void
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  v_rol text := case when auth.jwt() is null then 'yerel' else coalesce(auth.jwt() ->> 'role', '') end;
+begin
+  if v_rol not in ('authenticated', 'service_role', 'yerel') then
+    raise exception 'Tartım tanımı bu rolle değiştirilemez (%)', v_rol using errcode = '42501';
+  end if;
+  if v_rol = 'authenticated' and auth.uid() is null then
+    raise exception 'Oturum kimliği okunamadı — tartım tanımı değişikliği kaydedilmedi' using errcode = '42501';
+  end if;
+  insert into public.stk2_tartim_gecmis (tanim, urun_id, varyant_id, birim_id, eski, yeni, degistiren, degistiren_eposta, rol)
+    values (p_tanim, p_urun_id, p_varyant_id, p_birim_id, p_eski, p_yeni, auth.uid(), nullif(lower(auth.jwt() ->> 'email'), ''), v_rol);
+end $$;
+
 create function public.stk2_tartim_ayar_yaz(p_urun_id text, p_varyant_id text, p_net_agirlik_g numeric, p_sapma_yuzde numeric) returns void
 language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  v_eski public.stk2_tartim_ayar;
+  v_vardi boolean;
 begin
   perform public.stk2_yetki(array['stok'], 'duzenleme');
   perform public.stk2_yetki(array['stok'], 'tartim_sapma_onay');
@@ -1907,6 +1998,14 @@ begin
   if p_varyant_id is not null and not exists (select 1 from public.stk_varyant where id = p_varyant_id and urun_id = p_urun_id) then
     raise exception 'Varyant bu ürüne ait değil: %', public.stk2_ad('varyant', p_varyant_id) using errcode = 'M2040';
   end if;
+  -- Aynı tanıma eşzamanlı iki yazma sıraya girer: ikincisi birincinin yazdığını "eski" olarak görür (geçmişte boşluk / çift ilk kayıt yok).
+  perform pg_advisory_xact_lock(hashtextextended('stk2:tartim:ayar:' || p_urun_id || ':' || coalesce(p_varyant_id, ''), 0));
+  select * into v_eski from public.stk2_tartim_ayar where urun_id = p_urun_id and varyant_id is not distinct from p_varyant_id;
+  v_vardi := found;
+  if v_vardi and v_eski.net_agirlik_g is not distinct from p_net_agirlik_g and v_eski.sapma_yuzde is not distinct from p_sapma_yuzde then
+    return; -- değişiklik yok: tanım da geçmiş de yazılmaz
+  end if;
+  perform set_config('stk2.tartim_tanim', '1', true);
   if p_varyant_id is null then
     insert into public.stk2_tartim_ayar (urun_id, net_agirlik_g, sapma_yuzde) values (p_urun_id, p_net_agirlik_g, p_sapma_yuzde)
       on conflict (urun_id) where varyant_id is null do update set net_agirlik_g = excluded.net_agirlik_g, sapma_yuzde = excluded.sapma_yuzde,
@@ -1916,10 +2015,17 @@ begin
       on conflict (varyant_id) where varyant_id is not null do update set net_agirlik_g = excluded.net_agirlik_g,
         sapma_yuzde = excluded.sapma_yuzde, guncelleme = now();
   end if;
+  perform public.stk2_a2_tartim_gecmis_yaz('ayar', p_urun_id, p_varyant_id, null,
+    case when v_vardi then jsonb_build_object('net_agirlik_g', v_eski.net_agirlik_g, 'sapma_yuzde', v_eski.sapma_yuzde) end,
+    jsonb_build_object('net_agirlik_g', p_net_agirlik_g, 'sapma_yuzde', p_sapma_yuzde));
+  perform set_config('stk2.tartim_tanim', '', true);
 end $$;
 
 create function public.stk2_ambalaj_dara_yaz(p_urun_id text, p_birim_id text, p_dara_g numeric) returns void
 language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  v_eski numeric;
+  v_vardi boolean;
 begin
   perform public.stk2_yetki(array['stok'], 'duzenleme');
   perform public.stk2_yetki(array['stok'], 'tartim_sapma_onay');
@@ -1927,8 +2033,28 @@ begin
     raise exception 'Bu ürün için % birimi (ambalaj) tanımlı değil — dara yalnız ürüne özgü ambalaja yazılır', public.stk2_ad('birim', p_birim_id)
       using errcode = 'M2142';
   end if;
+  perform pg_advisory_xact_lock(hashtextextended('stk2:tartim:dara:' || p_urun_id || ':' || p_birim_id, 0));
+  select dara_g into v_eski from public.stk2_ambalaj_dara where urun_id = p_urun_id and birim_id = p_birim_id;
+  v_vardi := found;
+  if v_vardi and v_eski is not distinct from p_dara_g then return; end if;
+  perform set_config('stk2.tartim_tanim', '1', true);
   insert into public.stk2_ambalaj_dara (urun_id, birim_id, dara_g) values (p_urun_id, p_birim_id, p_dara_g)
     on conflict (urun_id, birim_id) do update set dara_g = excluded.dara_g, guncelleme = now();
+  perform public.stk2_a2_tartim_gecmis_yaz('dara', p_urun_id, null, p_birim_id,
+    case when v_vardi then jsonb_build_object('dara_g', v_eski) end, jsonb_build_object('dara_g', p_dara_g));
+  perform set_config('stk2.tartim_tanim', '', true);
+end $$;
+
+-- Geçmişi okuma: yalnız sapma onayı yetkisiyle (tartım kapısının denetçisi; Yönetici dahil). Kişi kimliği + e-posta döner; ekran
+-- yalnız bu yetkiye sahip kullanıcıya gösterir.
+create function public.stk2_tartim_gecmis_oku(p_urun_id text)
+returns table (id bigint, tanim text, urun_id text, varyant_id text, birim_id text, eski jsonb, yeni jsonb, degistiren uuid,
+               degistiren_eposta text, rol text, zaman timestamptz)
+language plpgsql stable security definer set search_path = public, pg_temp as $$
+begin
+  perform public.stk2_yetki(array['stok'], 'tartim_sapma_onay');
+  return query select g.id, g.tanim, g.urun_id, g.varyant_id, g.birim_id, g.eski, g.yeni, g.degistiren, g.degistiren_eposta, g.rol, g.zaman
+    from public.stk2_tartim_gecmis g where g.urun_id = p_urun_id order by g.id desc;
 end $$;
 
 -- ───────────────────────────── GERİ ALMA (A1 + A2) ─────────────────────────────
@@ -2224,11 +2350,12 @@ begin
     where rolname in ('anon', 'authenticated', 'service_role');
   foreach t in array array['stk2_ihtiyac','stk_tahsis','stk2_tahsis_bakiye','stk2_tahsis_kaynak_bag','stk_yolda_bag','stk2_yolda_bakiye',
                            'stk2_yolda_kaynak_bag','stk2_kalem_esleme','stk2_kabul','stk2_kabul_satir','stk_tartim','stk2_tartim_ayar',
-                           'stk2_ambalaj_dara'] loop
+                           'stk2_ambalaj_dara','stk2_tartim_gecmis'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('revoke all on public.%I from public', t);
     foreach r in array roller loop execute format('revoke all on public.%I from %I', t, r); end loop;
-    if 'authenticated' = any (roller) then
+    -- Tartım geçmişi oturumlu kullanıcıya da doğrudan AÇILMAZ (okuma stk2_tartim_gecmis_oku ile, yetkiyle).
+    if 'authenticated' = any (roller) and t <> 'stk2_tartim_gecmis' then
       execute format('grant select on public.%I to authenticated', t);
       execute format('create policy m2_okuma on public.%I for select to authenticated using (true)', t);
     end if;
@@ -2242,18 +2369,19 @@ begin
   for t in select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
            where n.nspname = 'public' and (p.proname like 'stk2_a2%' or p.proname in ('stk2_ihtiyac_ac','stk2_tahsis_yaz',
              'stk2_tahsis_transfer','stk2_kalem_esle','stk2_yolda_yaz','stk2_kabul_yaz','stk2_kabul_tartim','stk2_kabul_sayim','stk2_kabul_onay',
-             'stk2_tartim_ayar_yaz','stk2_ambalaj_dara_yaz')) loop
+             'stk2_tartim_ayar_yaz','stk2_ambalaj_dara_yaz','stk2_tartim_gecmis_oku')) loop
     execute format('revoke all on function %s from public', t);
     foreach r in array roller loop execute format('revoke all on function %s from %I', t, r); end loop;
   end loop;
   if 'authenticated' = any (roller) then
     for t in select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
              where n.nspname = 'public' and p.proname in ('stk2_tahsis_yaz','stk2_tahsis_transfer','stk2_kalem_esle','stk2_yolda_yaz',
-               'stk2_kabul_yaz','stk2_kabul_tartim','stk2_kabul_sayim','stk2_kabul_onay','stk2_tartim_ayar_yaz','stk2_ambalaj_dara_yaz') loop
+               'stk2_kabul_yaz','stk2_kabul_tartim','stk2_kabul_sayim','stk2_kabul_onay','stk2_tartim_ayar_yaz','stk2_ambalaj_dara_yaz',
+               'stk2_tartim_gecmis_oku') loop
       execute format('grant execute on function %s to authenticated', t);
     end loop;
   end if;
-  foreach t in array array['stk2_kabul_no_seq', 'stk2_yolda_sira_seq'] loop
+  foreach t in array array['stk2_kabul_no_seq', 'stk2_yolda_sira_seq', 'stk2_tartim_gecmis_id_seq'] loop
     execute format('revoke all on sequence public.%I from public', t);
     foreach r in array roller loop execute format('revoke all on sequence public.%I from %I', t, r); end loop;
   end loop;

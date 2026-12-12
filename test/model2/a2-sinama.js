@@ -240,16 +240,22 @@ async function grupS() {
   const authOku = psql(KURULU, ["-c", `select count(*) from pg_class c join pg_namespace s on s.oid = c.relnamespace where s.nspname = 'public' and c.relname in (${liste}) and has_table_privilege('authenticated', c.oid, 'select')`]).trim();
   ok("A2-Ş4a A2 tablo / görünümlerinde hiçbir uygulama rolünün yazma hakkı yok; anon / service_role okuyamaz; authenticated okur",
     yazma === "" && okuma === "" && authOku === String(A2T.length), `yazma [${kisa(yazma)}] okuma [${kisa(okuma)}] auth okur ${authOku}/${A2T.length}`);
+  const gHak = psql(KURULU, ["-c", `select coalesce(string_agg(r || ':' || h, ','), '') from unnest(array['anon','authenticated','service_role','public']) r
+    cross join unnest(array['select','insert','update','delete','truncate','references','trigger']) h
+    where case when r = 'public' then exists (select 1 from aclexplode(coalesce((select relacl from pg_class where oid = 'public.stk2_tartim_gecmis'::regclass), '{}')) a where a.grantee = 0)
+          else has_table_privilege(r, 'public.stk2_tartim_gecmis', h) end`]).trim();
+  ok("A2-Ş4a' tartım tanımı geçmişi (stk2_tartim_gecmis): hiçbir uygulama rolü okuyamaz / yazamaz (authenticated dahil; okuma yalnız yetkili işlevle)",
+    gHak === "", gHak || "hak yok");
   const yetkili = (rol) => psql(KURULU, ["-c", `select coalesce(string_agg(p.proname, ',' order by p.proname), '') from pg_proc p join pg_namespace s on s.oid = p.pronamespace
     where s.nspname = 'public' and p.proname like 'stk2%' and has_function_privilege('${rol}', p.oid, 'execute')`]).trim();
   const A1K = ["stk2_depo_ekle", "stk2_depo_guncelle", "stk2_depo_aktif", "stk2_depo_sil", "stk2_birim_ekle", "stk2_birim_guncelle", "stk2_birim_aktif",
     "stk2_birim_donusum_tanimla", "stk2_urun_stok_ayar", "stk2_urun_birim_tanimla", "stk2_neden_ekle", "stk2_durdurma", "stk2_fis_yaz", "stk2_geri_al"];
   const A2K = ["stk2_tahsis_yaz", "stk2_tahsis_transfer", "stk2_kalem_esle", "stk2_yolda_yaz", "stk2_kabul_yaz", "stk2_kabul_tartim", "stk2_kabul_sayim",
-    "stk2_kabul_onay", "stk2_tartim_ayar_yaz", "stk2_ambalaj_dara_yaz"];
+    "stk2_kabul_onay", "stk2_tartim_ayar_yaz", "stk2_ambalaj_dara_yaz", "stk2_tartim_gecmis_oku"];
   const beklenen = [...A1K, ...A2K].sort().join(",");
-  ok("A2-Ş4b authenticated yalnız 14 A1 + 10 A2 kullanıcı işlevini çağırır; iç işlevler (stk2_a2_*, stk2_ihtiyac_ac) kapalı; anon / service_role hiçbirini",
+  ok("A2-Ş4b authenticated yalnız 14 A1 + 11 A2 kullanıcı işlevini çağırır; iç işlevler (stk2_a2_*, stk2_ihtiyac_ac) kapalı; anon / service_role hiçbirini",
     yetkili("authenticated") === beklenen && yetkili("anon") === "" && yetkili("service_role") === "", kisa(yetkili("authenticated"), 300));
-  const sira = psql(KURULU, ["-c", "select coalesce(string_agg(r || ':' || q || ':' || h, ','), '') from unnest(array['anon','authenticated','service_role']) r cross join unnest(array['stk2_kabul_no_seq','stk2_yolda_sira_seq']) q cross join unnest(array['usage','select','update']) h where has_sequence_privilege(r, q, h)"]).trim();
+  const sira = psql(KURULU, ["-c", "select coalesce(string_agg(r || ':' || q || ':' || h, ','), '') from unnest(array['anon','authenticated','service_role']) r cross join unnest(array['stk2_kabul_no_seq','stk2_yolda_sira_seq','stk2_tartim_gecmis_id_seq']) q cross join unnest(array['usage','select','update']) h where has_sequence_privilege(r, q, h)"]).trim();
   ok("A2-Ş4c A2 sıraları uygulama rollerine kapalı", sira === "", sira);
   const mali = psql(KURULU, ["-c", `select coalesce(string_agg(table_name || '.' || column_name, ','), '') from information_schema.columns where table_schema = 'public' and table_name in (${liste})
     and column_name ~ '(fiyat|tutar|maliyet|ucret|ücret|kur|para|kdv|iskonto|bedel)'`]).trim();
@@ -515,6 +521,98 @@ async function grupY() {
 }
 
 // ════════════════ T — tartım, sapma, sayım, onay (220 §3.5) ════════════════
+// T11 — tartım tanımı DEĞİŞİKLİK GEÇMİŞİ (kullanıcı kararı 12 Aralık): kim (uid + e-posta) / sunucu zamanı / eski / yeni aynı işlemde;
+// geçmiş yazılamazsa tanım değişmez; geçmiş uygulama rollerince değiştirilemez / silinemez / okunamaz; okuma yalnız sapma onayı yetkisiyle.
+async function t11(c, db, B) {
+  const SUB = "00000000-0000-0000-0000-0000000000a2"; // rolle()'nin JWT'deki kimliği
+  const gec = async () => (await c.query(`select id, tanim, coalesce(varyant_id, '') v, coalesce(birim_id, '') b, eski::text eski, yeni::text yeni,
+    degistiren::text kim, degistiren_eposta ep, rol, zaman from stk2_tartim_gecmis order by id`)).rows;
+  const kartAyar = async () => (await tek(c, "select trim_scale(net_agirlik_g)::text n, trim_scale(sapma_yuzde)::text s, guncelleme from stk2_tartim_ayar where urun_id = $1 and varyant_id is null", [UE]));
+  const kartDara = async () => (await tek(c, "select trim_scale(dara_g)::text d, guncelleme from stk2_ambalaj_dara where urun_id = $1 and birim_id = $2", [UE, B.kl]));
+  // a) yetkili kullanıcı değiştirir (kesinleşir): ayar 200/1 → 210/1,5; dara 500 → 520.
+  const g0 = await gec();
+  const once = await tek(c, "select now() t");
+  const a1 = await rolle(c, "authenticated", KUL.trt, "select stk2_tartim_ayar_yaz($1, null, 210, 1.5)", [UE], { kesinlestir: true });
+  const a2 = await rolle(c, "authenticated", KUL.trt, "select stk2_ambalaj_dara_yaz($1, $2, 520)", [UE, B.kl], { kesinlestir: true });
+  const sonra = await tek(c, "select now() t");
+  const g1 = await gec();
+  const yeni = g1.slice(g0.length);
+  const [ga, gd] = yeni;
+  const zamanOk = yeni.every((r) => r.zaman >= once.t && r.zaman <= sonra.t);
+  ok("A2-T11a değişiklik geçmişi: yetkili kullanıcının ayar ve dara değişikliği aynı işlemde birer geçmiş satırı yazar — oturum kimliği (uid) + oturum e-postası, rol, SUNUCU zamanı, eski ve yeni değer",
+    a1.ok && a2.ok && yeni.length === 2 && ga.tanim === "ayar" && ga.v === "" && JSON.parse(ga.eski).net_agirlik_g === 200 && JSON.parse(ga.eski).sapma_yuzde === 1
+      && JSON.parse(ga.yeni).net_agirlik_g === 210 && JSON.parse(ga.yeni).sapma_yuzde === 1.5 && gd.tanim === "dara" && gd.b === B.kl
+      && JSON.parse(gd.eski).dara_g === 500 && JSON.parse(gd.yeni).dara_g === 520 && yeni.every((r) => r.kim === SUB && r.ep === KUL.trt && r.rol === "authenticated") && zamanOk,
+    `${kodu(a1)}/${kodu(a2)} ${yeni.map((r) => `${r.tanim} ${r.eski}→${r.yeni} ${r.rol} kim=${r.kim === SUB ? "uid" : r.kim} ep=${r.ep === KUL.trt ? "trt" : r.ep}`).join(" · ")} zaman işlem içinde: ${zamanOk}`);
+  // b) aynı değerle yazma: değişiklik sayılmaz — tanım (guncelleme dahil) ve geçmiş aynı.
+  const k0 = await kartAyar(), d0 = await kartDara();
+  const b1 = await rolle(c, "authenticated", KUL.trt, "select stk2_tartim_ayar_yaz($1, null, 210, 1.5)", [UE], { kesinlestir: true });
+  const b2 = await rolle(c, "authenticated", KUL.trt, "select stk2_ambalaj_dara_yaz($1, $2, 520)", [UE, B.kl], { kesinlestir: true });
+  ok("A2-T11b aynı değerle yazma değişiklik sayılmaz: geçmiş satırı yazılmaz, tanımın son değişiklik zamanı da değişmez",
+    b1.ok && b2.ok && (await gec()).length === g1.length && esit(await kartAyar(), k0) && esit(await kartDara(), d0), `${kodu(b1)}/${kodu(b2)} geçmiş ${(await gec()).length}`);
+  // c) yetkisiz deneme geçmişe de tanıma da iz bırakmaz.
+  const c1 = await rolle(c, "authenticated", KUL.duz, "select stk2_tartim_ayar_yaz($1, null, 200, 90)", [UE], { kesinlestir: true });
+  ok("A2-T11c yetkisiz değiştirme (42501) ne tanımı ne geçmişi değiştirir", kodu(c1) === "42501" && (await gec()).length === g1.length && esit(await kartAyar(), k0), kodu(c1));
+  // d) geçmiş yazılamazsa tanım değişmez: (1) geçmişe eklemeyi bozan sınama tetikleyicisi; (2) oturumlu ama kimliksiz (sub yok) çağrı.
+  psql(db, ["-c", `create function public.zz_sinama_gecmis_boz() returns trigger language plpgsql as $$ begin raise exception 'sınama: geçmiş yazılamıyor' using errcode = 'P0001'; end $$;
+    create trigger zz_sinama_boz before insert on public.stk2_tartim_gecmis for each row execute function public.zz_sinama_gecmis_boz();`]);
+  const d1 = await rolle(c, "authenticated", KUL.trt, "select stk2_tartim_ayar_yaz($1, null, 230, 5)", [UE], { kesinlestir: true });
+  const d2 = await rolle(c, "authenticated", KUL.trt, "select stk2_ambalaj_dara_yaz($1, $2, 1)", [UE, B.kl], { kesinlestir: true });
+  psql(db, ["-c", "drop trigger zz_sinama_boz on public.stk2_tartim_gecmis; drop function public.zz_sinama_gecmis_boz();"]);
+  await c.query("begin");
+  await c.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ role: "authenticated", email: KUL.trt })]);
+  await c.query("set local role authenticated");
+  const d3 = await deneTx(c, "select stk2_tartim_ayar_yaz($1, null, 230, 5)", [UE]);
+  await c.query(d3.ok ? "commit" : "rollback");
+  ok("A2-T11d geçmiş satırı yazılamazsa tanım değişikliği de olmaz (tek işlem): bozulmuş geçmiş → ayar ve dara aynı; oturum kimliği okunamayan çağrı 42501, tanım aynı",
+    kodu(d1) === "P0001" && kodu(d2) === "P0001" && kodu(d3) === "42501" && esit(await kartAyar(), k0) && esit(await kartDara(), d0) && (await gec()).length === g1.length,
+    `${kodu(d1)}/${kodu(d2)} kimliksiz ${kodu(d3)} ${kisa(d3.ileti, 80)}`);
+  // e) uygulama rolleri geçmişi okuyamaz, değiştiremez, silemez, ekleyemez, boşaltamaz.
+  const e = [];
+  for (const rol of ["anon", "authenticated", "service_role"]) {
+    for (const q of ["select count(*) from stk2_tartim_gecmis", "update stk2_tartim_gecmis set yeni = '{}'", "delete from stk2_tartim_gecmis",
+      `insert into stk2_tartim_gecmis (tanim, urun_id, yeni, rol) values ('ayar', '${UE}', '{}', 'yerel')`, "truncate stk2_tartim_gecmis"]) {
+      e.push(`${rol}:${kodu(await rolle(c, rol, rol === "authenticated" ? KUL.yon : null, q))}`);
+    }
+  }
+  ok("A2-T11e geçmiş tablosu üç uygulama rolüne (Yönetici oturumu dahil) kapalı: okuma / değiştirme / silme / ekleme / boşaltma 15 denemenin hepsi 42501; geçmiş aynı",
+    e.length === 15 && e.every((x) => /:42501$/.test(x)) && (await gec()).length === g1.length, e.filter((x) => !/:42501$/.test(x)).join(" ") || "15 × 42501");
+  // f) tablo sahibi de (tetikleyici açıkken) işlev dışından tanımı ya da geçmişi değiştiremez; tetikleyiciyi kapatabilmesi güvence sınırı.
+  const f = [];
+  for (const q of ["update stk2_tartim_ayar set sapma_yuzde = 90", "delete from stk2_tartim_ayar", `insert into stk2_tartim_ayar (urun_id, varyant_id, net_agirlik_g, sapma_yuzde) values ('${UE}', '${V.S41}', 1, 90)`,
+    "truncate stk2_tartim_ayar", "update stk2_ambalaj_dara set dara_g = 0", "delete from stk2_ambalaj_dara", "truncate stk2_ambalaj_dara",
+    "update stk2_tartim_gecmis set yeni = '{}'", "delete from stk2_tartim_gecmis", `insert into stk2_tartim_gecmis (tanim, urun_id, yeni, rol) values ('ayar', '${UE}', '{}', 'yerel')`,
+    "truncate stk2_tartim_gecmis"]) {
+    await c.query("begin"); const r = await deneTx(c, q); await c.query("rollback"); f.push(kodu(r));
+  }
+  ok("A2-T11f tablo sahibi bağlantısında da (tetikleyici açık) tanım ve geçmiş işlev dışından yazılamaz / silinemez / boşaltılamaz: 11 deneme M2010",
+    f.every((x) => x === "M2010") && esit(await kartAyar(), k0) && (await gec()).length === g1.length, f.join(","));
+  // g) okuma yetkisi: yalnız sapma onayı yetkisi (onaycı, tartımcı, Yönetici); düzenleyici ve personel 42501.
+  const OKU = ["select count(*)::int n, bool_and(degistiren is not null or rol <> 'authenticated') kimli from stk2_tartim_gecmis_oku($1)", [UE]];
+  const g = {};
+  for (const [ad, ep] of [["per", KUL.per], ["duz", KUL.duz], ["ony", KUL.ony], ["trt", KUL.trt], ["yon", KUL.yon]]) {
+    const r = await rolle(c, "authenticated", ep, ...OKU); g[ad] = r.ok ? `${r.rows[0].n}` : r.kod;
+  }
+  const anon = kodu(await rolle(c, "anon", null, ...OKU));
+  const tum = String(await deger(c, "select count(*) from stk2_tartim_gecmis where urun_id = $1", [UE])); // işlev ürüne göre süzer
+  ok("A2-T11g geçmişi okuma yalnız sapma onayı yetkisiyle: onaycı / tartımcı / Yönetici bütün satırları okur; düzenleyici, personel ve anon 42501",
+    g.per === "42501" && g.duz === "42501" && anon === "42501" && g.ony === tum && g.trt === tum && g.yon === tum, `${JSON.stringify(g)} anon ${anon} toplam ${tum}`);
+  // h) eşzamanlı iki değişiklik: ikincisi birincinin değerini "eski" görür (geçmiş zinciri kesintisiz).
+  const AYR_ = (v) => [`select stk2_tartim_ayar_yaz('${UE}', null, ${v}, 1.5)`, []];
+  const x = await ikili(db, ...AYR_(240), ...AYR_(250));
+  const son2 = (await gec()).slice(-2);
+  ok("A2-T11h eşzamanlı iki değişiklik sıraya girer: ikincisinin eskisi birincinin yenisi (zincir kesintisiz: 210 → 240 → 250)",
+    x.a.ok && x.b.ok && x.bekledi && JSON.parse(son2[0].eski).net_agirlik_g === 210 && JSON.parse(son2[0].yeni).net_agirlik_g === 240
+      && JSON.parse(son2[1].eski).net_agirlik_g === 240 && JSON.parse(son2[1].yeni).net_agirlik_g === 250,
+    `bekledi ${x.bekledi} ${son2.map((r) => `${r.eski}→${r.yeni}`).join(" · ")}`);
+  // Sonraki sınamalar (T-son, R5) için kart değerleri başa (200 / 1, dara 500) — bunlar da geçmişe düşer.
+  await c.query("select stk2_tartim_ayar_yaz($1, null, 200, 1)", [UE]);
+  await c.query("select stk2_ambalaj_dara_yaz($1, $2, 500)", [UE, B.kl]);
+  const sonSatirlar = (await gec()).slice(-2);
+  ok("A2-T11i oturumsuz (yerel / SQL) yazma da geçmişe düşer: rol 'yerel', kimlik boş (uygulamadan ulaşılamaz)",
+    sonSatirlar.every((r) => r.rol === "yerel" && r.kim === null && r.ep === null), sonSatirlar.map((r) => `${r.tanim}:${r.rol}`).join(","));
+}
+
 async function grupT() {
   yaz("\n── T — tartımlı kabul: kopya kart değerleri, sapma sınırı, bekleyen satır, yeniden tartım, sayım, ayrı izinli onay");
   const db = yeniDb("t", KURULU), c = await baglan(db);
@@ -613,11 +711,13 @@ async function grupT() {
       `${kodu(k8)} ${kisa(k8.ileti)} hareket ${h8} ${s8}→${s8a}→${await durum(c, V.S41, D.B)} fiş ${fisler8}`);
     // T9 — hassasiyet; tanımsız kart
     const h9 = await cagir(c, "stk2_kabul_yaz", KBL(null, D.A, [TRT(V.S40, 10, 50300, { girilen_miktar: 246.5 })]));
-    await c.query("delete from stk2_tartim_ayar where urun_id = $1", [UE]);
+    // Tanım satırı silinmez (A2-T11); "tanımsız" net ağırlık işlevle boşaltılır, "tanımsız" dara için darası hiç yazılmamış ikinci ambalaj.
+    await c.query("select stk2_tartim_ayar_yaz($1, null, null, 1)", [UE]);
     const h10 = await cagir(c, "stk2_kabul_yaz", KBL(null, D.A, [TRT(V.S40, 10, 50300, { girilen_miktar: 250 })]));
     await c.query("select stk2_tartim_ayar_yaz($1, null, 200, 1)", [UE]);
-    await c.query("delete from stk2_ambalaj_dara where urun_id = $1", [UE]);
-    const h11 = await cagir(c, "stk2_kabul_yaz", KBL(null, D.A, [TRT(V.S40, 10, 50300, { girilen_miktar: 250 })]));
+    const kl2 = await deger(c, "select stk2_birim_ekle('Kasa', 'ks')");
+    await c.query("select stk2_urun_birim_tanimla($1, $2, 25, '{giris,alis}')", [UE, kl2]);
+    const h11 = await cagir(c, "stk2_kabul_yaz", KBL(null, D.A, [{ ...TRT(V.S40, 10, 50300, { girilen_miktar: 250 }), ambalaj: { birim_id: kl2, adet: 10 } }]));
     ok("A2-T9 kabul 246,5 çift hassasiyete oturmaz → ret (M2054, sessiz yuvarlama yok); net ağırlık ya da dara tanımsızsa tartım ret (M2121)",
       kodu(h9) === "M2054" && kodu(h10) === "M2121" && kodu(h11) === "M2121", [h9, h10, h11].map(kodu).join(","));
     // T10 — tartım tanımlarının yetkisi (A2 ek düzeltme). Kart değerleri tartım kapısının girdisi: sınırı genişletmek = onaysız kesinleştirmek.
@@ -646,11 +746,7 @@ async function grupT() {
     }
     ok("A2-T10c tanım tablolarına doğrudan yazma anon / authenticated (Yönetici dahil) / service_role için kapalı: 18 denemenin hepsi 42501; kart değişmez",
       dog.length === 18 && dog.every((x) => /:42501$/.test(x)) && await kart() === kart0, dog.filter((x) => !/:42501$/.test(x)).join(" ") || "18 × 42501");
-    // Kalan erişim: tablo sahibi (veritabanı yöneticisi, SQL düzenleyicisi) — uygulamadan ulaşılamaz. Değişiklik izi: yalnız son zaman.
-    const iz = psql(db, ["-At", "-c", `select string_agg(table_name || '.' || column_name, ',' order by table_name, ordinal_position) from information_schema.columns
-      where table_schema = 'public' and table_name in ('stk2_tartim_ayar', 'stk2_ambalaj_dara')`]).trim();
-    ok("A2-T10d değişiklik izi ölçümü: tanım satırında yalnız son değişiklik zamanı (guncelleme) var; değiştiren kişi (auth.uid) ve önceki değer saklanmaz (SINIR, raporda)",
-      !/degistiren|olusturan/.test(iz) && /stk2_tartim_ayar\.guncelleme/.test(iz) && /stk2_ambalaj_dara\.guncelleme/.test(iz), iz);
+    await t11(c, db, B);
     const tz = await temizMi(c);
     ok("T-son denetim temiz", tz.temiz, tz.d);
   } finally { await c.end(); }
@@ -781,7 +877,9 @@ async function grupR() {
     ok("A2-R5 D1: 11 A2 defter tablosu (hepsi dolu) işlev dışından silinemez, değiştirilemez, eklenemez (M2010; eklemede kimlik sütunu OVERRIDING ile atlatılır ki tetikleyiciye ulaşsın); içerik md5 aynı",
       hepsiDolu && yasak, `${doluluk.join(" ")} · ${w.join(" ")}`);
     const tn = [await dene(c, "update stk2_tartim_ayar set sapma_yuzde = 9"), await dene(c, "delete from stk2_ambalaj_dara")];
-    RISK("A2-R5 SINIR", `tanım tabloları (stk2_tartim_ayar, stk2_ambalaj_dara) defter tetikleyicisi taşımaz: yalnız TABLO SAHİBİ (veritabanı yöneticisi / SQL düzenleyicisi; uygulamadan ulaşılamaz) doğrudan yazabilir (${tn.map(kodu).join(",")}); üç uygulama rolü yazamaz (T10c); işlevle yazma düzenleme + sapma onayı ister (T10a-b); değiştiren kişi ve önceki değer saklanmaz (T10d). Kabul satırı ve tartım kart değerlerini KOPYA olarak sakladığı için kart değişikliği geçmiş kabulü bozmaz (T7)`);
+    ok("A2-R5 tanım: tartım tanımı tabloları işlev dışından (tablo sahibi bağlantısı dahil, tetikleyici açıkken) değiştirilemez / silinemez (M2010)",
+      tn.every((x) => kodu(x) === "M2010"), tn.map(kodu).join(","));
+    RISK("A2-R5 SINIR", `GÜVENCE SINIRI — uygulama rolleri (anon / authenticated / service_role) engelleniyor (T10c, T11e); veritabanı yönetici erişimi (tablo sahibi, SQL düzenleyicisi) bu korumanın dışında: tetikleyiciyi kapatıp tanımı ya da geçmişi doğrudan değiştirebilir. Bu bir sınamayla kapatılamaz; geçilmiş ölçüt değildir. Kabul satırı ve tartım kart değerlerini KOPYA olarak sakladığı için kart değişikliği geçmiş kabulü bozmaz (T7)`);
   } finally { await c.end(); }
   // R5 (D0): A2 işlevleri D0'da yazamaz.
   const d0 = yeniDb("r5d0", KURULU), c0 = await baglan(d0);

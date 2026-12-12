@@ -35,7 +35,7 @@ begin
   end if;
   foreach t in array array['stk2_ihtiyac','stk_tahsis','stk2_tahsis_bakiye','stk2_tahsis_kaynak_bag','stk2_kalem_esleme','stk_yolda_bag',
                            'stk2_yolda_bakiye','stk2_yolda_kaynak_bag','stk2_tartim_ayar','stk2_ambalaj_dara','stk2_kabul','stk2_kabul_satir',
-                           'stk_tartim'] loop
+                           'stk_tartim','stk2_tartim_gecmis'] loop
     execute format('select count(*) from public.%I', t) into v_sayi;
     if v_sayi > 0 then v_liste := v_liste || format('%s %s satır', t, v_sayi); end if;
   end loop;
@@ -71,12 +71,13 @@ begin
   for f in select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
            where n.nspname = 'public' and (p.proname like 'stk2_a2%' or p.proname in ('stk2_ihtiyac_ac','stk2_tahsis_yaz','stk2_tahsis_transfer',
              'stk2_kalem_esle','stk2_yolda_yaz','stk2_kabul_yaz','stk2_kabul_tartim','stk2_kabul_sayim','stk2_kabul_onay','stk2_tartim_ayar_yaz',
-             'stk2_ambalaj_dara_yaz'))
+             'stk2_ambalaj_dara_yaz','stk2_tartim_gecmis_oku'))
              and p.prorettype <> 'trigger'::regtype loop
     execute format('drop function %s', f);
   end loop;
 end $$;
 
+drop table if exists public.stk2_tartim_gecmis;
 drop table if exists public.stk_tartim;
 drop table if exists public.stk2_kabul_satir;
 drop table if exists public.stk2_kabul;
@@ -101,7 +102,7 @@ begin
   for f in select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
            where n.nspname = 'public' and (p.proname like 'stk2_a2%' or p.proname in ('stk2_ihtiyac_ac','stk2_tahsis_yaz','stk2_tahsis_transfer',
              'stk2_kalem_esle','stk2_yolda_yaz','stk2_kabul_yaz','stk2_kabul_tartim','stk2_kabul_sayim','stk2_kabul_onay','stk2_tartim_ayar_yaz',
-             'stk2_ambalaj_dara_yaz'))
+             'stk2_ambalaj_dara_yaz','stk2_tartim_gecmis_oku'))
              and p.prorettype = 'trigger'::regtype loop
     execute format('drop function %s', f);
   end loop;
