@@ -1,11 +1,12 @@
 # 226 — A3-E: ekran kapsamı ve kabul ölçütleri (üretim malzemesi zinciri; yalnız yerel)
 
-6. sürüm, 12 Aralık (1. sürüm aynı gün; 2. sürüm: Q-E1..3 kararları, S-A3-1..5 sunucuda kapandı, A3-E4 iade düzeltmesi; 3. sürüm: A3-E'den
+7. sürüm, 12 Aralık (1. sürüm aynı gün; 2. sürüm: Q-E1..3 kararları, S-A3-1..5 sunucuda kapandı, A3-E4 iade düzeltmesi; 3. sürüm: A3-E'den
 önce netleştirilen dört nokta S-A3-6..9 — yetki ayrımı, tamir ↔ stoktaki mamul, sağlam / eksik ayrımı, kaynak bağı — sunucuda; 4. sürüm:
 **Q-E4 / Q-E5 kararları** — hurda kaydı ve eksikle kapatma sunucuda uygulandı (§10.1–10.2, 5. sunucu turu); stoktaki mamulün tamir yolu
 hâlâ ÖNERİ (§10.3, M2221 reddi sürüyor); **A3-E'ye geçiş için kalan ölçütler tek listede §11**; 5. sürüm: **§10.4 kullanıcının
 netleştirdiği hurda / kapanış kuralları** — ikisi yeni sunucu işi ister (hurda telafi işlemi, Tanımlar'dan akıbet durumu + konum / hareket);
-usta görünürlüğü ifadesi düzeltildi, §1.5 / §5.16; 6. sürüm: REZ SINIR koşuldu (§11 madde 9), **yalnız A3-E1 ekranları** yerelde yazılıp sınandı — §12). **A3-E2..E5 ekran kodu yazılmadı. A3 TAMAMLANMADI.** Canlı, deneme projesi, `main`, `surum.json` ve yayın kapsam dışı.
+usta görünürlüğü ifadesi düzeltildi, §1.5 / §5.16; 6. sürüm: REZ SINIR koşuldu (§11 madde 9), **yalnız A3-E1 ekranları** yerelde yazılıp sınandı — §12; 7. sürüm: §12 madde 4'teki bayat kalem çıkmazı ayrı sunucu işlemiyle (YCZ) kapandı ve **yalnız A3-E2 "Üretime
+başlat"** yerelde yazılıp sınandı — §13). **A3-E3..E5 ekran kodu yazılmadı. A3 TAMAMLANMADI.** Canlı, deneme projesi, `main`, `surum.json` ve yayın kapsam dışı.
 
 Dayanaklar: 220 §8 (tek ekran işlemi, arkada bağlı fişler), 225 (A3 kapsamı, K-A3-1..5), 224 (A2-E ilkeleri ve ayırma bileşeni),
 `stok-v2/model2/A3-RAPOR.md` (A3 sunucu durumu, dal `claude/model2-yerel`).
@@ -469,3 +470,35 @@ kaleme bağlı ihtiyaçlar (K-A3-5), kullanıcı aynı forma döner. Sayılar g�
 
 **Sınama:** `test/model2/a3e-ekran.js` 32 ✓ / 0 ✗ (akış, bayat eşleme, yetki, yanıt kaybı / kesinti, iki cihaz); A1-E 53 / 0, A2-E 41 / 0,
 A3 sunucu 180 / 0. Ayrıntı A3-RAPOR §11.3–11.6. **A3-E1 kabul edilmedi**: K-A3-4 son kabulü bütün akışla; A3-E2..E5 yazılmadı.
+
+## 13. YCZ ve A3-E2 uygulaması (12 Aralık, istemci 1.744.902; yalnız yerel, dal `claude/model2-yerel`)
+
+Kullanıcı yönergesi: §12 madde 4'teki çıkmaz sonraki ekranlardan önce kapansın; ardından **yalnız A3-E2**. A3-E3 ve sonrası yok.
+Canlı, `main`, yayın kapsam dışı. Kullanıcının A3-E1 değerlendirmesinden: REZ SINIR'da yalnız **D0'da** eski istemciyle davranış eşitliği
+doğrulandı, **D1 kullanım kısıtı açık**; iki koşuda aynı çıkan ✗ satırları başarılı akış **sayılmaz**. Hurda telafisi ve akıbet takibi
+**A3-E4 öncesi zorunlu açık**.
+
+**§12 madde 4 kapandı — `stk2_yolda_bayat_coz` (fiş türü YCZ):** bayat kalemde yalnız **seçilen** (kalem, ihtiyaç) bağının kalanının
+**tamamını** çözer; gerekçe zorunlu; ekranda görülen kalan sunucudakinden farklıysa M2273. Kabul, ayırma, stok hareketi yazmaz; diğer
+ihtiyaçların bağlarına dokunmaz; ayrı belge (`stk2_yolda_coz_belge`) ile izlenir; denetim U16. Kodlar M2270–M2274. Geri alma genel yoldan;
+kalem arada yeniden eşlendiyse M2274. Ekranda bayat satırın olağan kutusu kapalı, yerine gerekçe + "Bu bağın tamamını çöz". Sınama: kısmi
+kabul, çok ihtiyaçlı YOL fişi, yanıt kaybı, eşzamanlı kabul / ikinci çözme / geri alma — 45 ✓ / 0 ✗ (A3-RAPOR §12.1–12.2).
+Açık bulgu K5: kısmen kabul görmüş bayat kalem bağları çözülse de yeniden eşlenemez (M2113, eşleme ilk kabulden sonra sabit) — karar gerekir.
+
+**A3-E2 yapılan (§3 A3-E2'ye göre):** Stok (yeni model) › "Üretime başlat" sekmesi (`src/159-stk2-uretim.jsx`). Ön bilgi (nedenler yazılı,
+karar sunucuda — M2204); adımlar Tanımlar proses kimliğiyle; ihtiyaçlar ürün + varyant kimliğiyle; her ihtiyaçta depo depo serbest +
+varsayılan ★ + boş ayrılacak kutusu; ayrılacak / yolda / eksik satırı (eksik kırmızı, engellemez); onay özeti (N adım, M ihtiyaç, K
+ayırma satırı — depo depo, ihtiyaç ihtiyaç eksik; ayırma yoksa "AYR fişi yazılmaz"); tek `stk2_uretim_baslat` çağrısı, belirsiz sonuç
+doğrulaması; sonuçta işlem + AYR no, sunucu sayıları, bağlı fişler.
+
+**Tablodan farklı / dikkat:**
+1. "Eksik toplam" farklı birimleri toplamaz; ihtiyaç ihtiyaç listelenir.
+2. Yolda yeni ihtiyaçta her zaman 0 (bağ başlatmadan sonra kurulur); sütun bilgi notuyla görünür.
+3. Reçete (ad tabanlı) yalnız başvuru: adımın altında aynı adlı ve üretim rengine uyan satırlar, eşleşmeyenler ayrı liste, başka renk
+   sayısı. Reçeteden adım / varyant kendiliğinden kurulmaz; "İhtiyaç olarak ekle" yalnız hammadde ürün kimliğini doldurur. Bu **benim
+   teknik kararım** (kimlik kuralından); adla otomatik öneri istenirse kullanıcı kararı (açık nokta).
+4. Başlatmanın geri alınması ekranı yok (A3-E5).
+
+**Sınama:** `test/model2/a3e2-ekran.js` 25 ✓ / 0 ✗ (akış, ayırmasız, M2204, M2101, ön denetim, yanıt kaybı / ulaşmayan istek / aynı gövde /
+yeni istek, yetki); A3-E1 ekran 33 / 0 (M grubu YCZ'ye göre), A3 sunucu 180 / 0. Tam regresyon (`kosu.sh`, A1-E / A2-E, A1 / A2 sunucu)
+son akış kabulüne bırakıldı. **A3-E1 / A3-E2 kabul edilmedi**; A3-E3..E5 yazılmadı.
