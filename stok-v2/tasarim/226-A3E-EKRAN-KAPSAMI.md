@@ -1,8 +1,9 @@
 # 226 — A3-E: ekran kapsamı ve kabul ölçütleri (üretim malzemesi zinciri; yalnız yerel)
 
-3. sürüm, 12 Aralık (1. sürüm aynı gün; 2. sürüm: Q-E1..3 kararları, S-A3-1..5 sunucuda kapandı, A3-E4 iade düzeltmesi; 3. sürüm: A3-E'den
-önce netleştirilen dört nokta S-A3-6..9 — yetki ayrımı, tamir ↔ stoktaki mamul, sağlam / eksik ayrımı, kaynak bağı — sunucuda; hurda
-kaydı, eksikle kapatma ve stoktaki mamulün tamir yolu ÖNERİ olarak §10'da). **Belge; ekran kodu yazılmadı. A3 TAMAMLANMADI.** Canlı, deneme projesi, `main`, `surum.json` ve yayın kapsam dışı.
+4. sürüm, 12 Aralık (1. sürüm aynı gün; 2. sürüm: Q-E1..3 kararları, S-A3-1..5 sunucuda kapandı, A3-E4 iade düzeltmesi; 3. sürüm: A3-E'den
+önce netleştirilen dört nokta S-A3-6..9 — yetki ayrımı, tamir ↔ stoktaki mamul, sağlam / eksik ayrımı, kaynak bağı — sunucuda; 4. sürüm:
+**Q-E4 / Q-E5 kararları** — hurda kaydı ve eksikle kapatma sunucuda uygulandı (§10.1–10.2, 5. sunucu turu); stoktaki mamulün tamir yolu
+hâlâ ÖNERİ (§10.3, M2221 reddi sürüyor); **A3-E'ye geçiş için kalan ölçütler tek listede §11**). **Belge; ekran kodu yazılmadı. A3 TAMAMLANMADI.** Canlı, deneme projesi, `main`, `surum.json` ve yayın kapsam dışı.
 
 Dayanaklar: 220 §8 (tek ekran işlemi, arkada bağlı fişler), 225 (A3 kapsamı, K-A3-1..5), 224 (A2-E ilkeleri ve ayırma bileşeni),
 `stok-v2/model2/A3-RAPOR.md` (A3 sunucu durumu, dal `claude/model2-yerel`).
@@ -15,7 +16,8 @@ Kullanıcı yönergesi (12 Aralık; bu belgenin çerçevesi):
 - "Her işlem en çok bir fiş" teknik sınırı tasarımdaki bütün hareketlerin belgelenmesini engellememeli; bir işlem gerektiğinde
   birbirine bağlı birden fazla belgeyi atomik yazabilmeli.
 - REZ SINIR için eksik eski istemci önce / sonra sınaması son akış kabulüne zorunlu. Kısmi teslimde ustada kalanın korunduğu ve yalnız
-  gerçek iadenin depoya döndüğü ölçülür.
+  gerçek iadenin depoya döndüğü ölçülür. (Durum: kısmi teslim **sunucu düzeyinde ölçüldü** — a3-sinama A3-T1..T6; açık kalan yalnız
+  **ekran ve uçtan uca** ölçümü, §5 madde 2–3. REZ SINIR eski istemci önce / sonra sınaması hiç koşulmadı; son kabulde ZORUNLU, §5 madde 12.)
 - Yeni kapsam açılmaz; amaç tasarlanmış malzeme zincirinin anlaşılır ve uçtan uca kullanılabilir olması.
 
 ---
@@ -87,7 +89,8 @@ olabilir); ret iletisi görünümle aynı engeli adlandırır.
 
 ### 2.3 İki ayrı durum
 Üretim başlığında yan yana, ayrı rozetlerle:
-- **Üretim durumu**: adım adım teslim alınan / verilen / üretim adedi; "Tamamlandı" (tanımı Q-E1).
+- **Üretim durumu**: adım adım teslim alınan / verilen / üretim adedi; "Tamamlandı" (tanımı Q-E1) ya da **"Eksikle kapandı"** (Q-E4;
+  "Tamamlandı" DEĞİL). Planlanan · sağlam teslim · hurda · üretilmeyen eksik dört ayrı sayı (`stk2_uretim_v`).
 - **Malzeme hesabı**: üretim / adım / iş düzeyinde "Açık" / "Kapalı".
 Biri ötekini kendiliğinden değiştirmez (A3-T5 sunucu ölçümü: iş teslim alındı, malzeme hesabı açık kaldı).
 
@@ -170,14 +173,15 @@ Gösterilen: ihtiyaç / ayrılan / yolda / ustada / tüketilen / fire / eksik (g
 |---|---|
 | Üretime başlat | `uretim.uretim_baslat` (+ ayırma satırı varsa `stok.ayirma`) |
 | İşi Ver / İade al / Aktar / Kapat / iş verme iptali | `uretim.malzeme_ver` (+ kapanışta ÇÖZ varsa `stok.ayirma`) |
-| Teslim Al (TÜK + İAD + MAM ve durum yazımı) | `uretim.teslim_al` (S-A3-6; `malzeme_ver` yetmez; genel düzenleme yetkisi gerekmez ve vermez) |
+| Teslim Al (TÜK + İAD + MAM ve durum yazımı; hurda dahil) | `uretim.teslim_al` (S-A3-6; `malzeme_ver` yetmez; genel düzenleme yetkisi gerekmez ve vermez) |
+| Üretimi eksikle kapat | `uretim.eksikle_kapat` (Q-E5; ayrı anahtar — `teslim_al`, `malzeme_ver`, `uretim_baslat` bunu SAĞLAMAZ) |
 | AYR / ÇÖZ / ayrılmış transfer | `stok.ayirma` |
 | DEV | `stok.devir` |
 | Alışa bağla / yolda bağını çöz | `stok.mal_kabul` |
-| Geri al | `stok.silme` + işlemin kendi yetkisi (Teslim Al için `uretim.teslim_al`; + ayırma etkisi varsa `stok.ayirma`) |
+| Geri al | `stok.silme` + işlemin kendi yetkisi (Teslim Al için `uretim.teslim_al`; eksikle kapanış için `uretim.eksikle_kapat`; + ayırma etkisi varsa `stok.ayirma`) |
 
-Yetkisi olmayan kullanıcıda düğme gizli; sunucu yine 42501 verir. Yetki düzenleyicisinde üç yeni üretim anahtarı (`uretim_baslat`,
-`malzeme_ver`, `teslim_al`) verilebilir olmalı.
+Yetkisi olmayan kullanıcıda düğme gizli; sunucu yine 42501 verir. Yetki düzenleyicisinde dört yeni üretim anahtarı (`uretim_baslat`,
+`malzeme_ver`, `teslim_al`, `eksikle_kapat` — "Üretimi eksikle kapat") verilebilir olmalı.
 
 ## 5. Kabul ölçütleri (A3-E)
 
@@ -221,6 +225,17 @@ Yetkisi olmayan kullanıcıda düğme gizli; sunucu yine 42501 verir. Yetki düz
 15c. **Tamir ↔ stok (S-A3-7):** son adım işi tamir kaynağı olarak seçilemez; stoğa girmemiş adedi aşan tamir ve tamirdeki adedi stoğa
    sokacak son adım teslimi ekranda M2221 iletisiyle reddedilir; M2257 engeli geri alma panelinde görünür.
 15d. **Sağlam / eksik (S-A3-8):** iş verme iptalinden sonra ekran eksik adedi gösterir ve "Tamamlandı" göstermez.
+15e. **Hurda (§10.1):** Teslim Al'da hurda adedi sağlamdan ayrı alan; hurda > 0 iken gerekçe ve fiziksel akıbet zorunlu (sunucu M2223);
+   hurda için stok / usta satırı ve mamul girişi yazılmaz (istek gövdesi + fiş listesi sınamada okunur); son adımda mamul girişi alanı
+   toplamı yalnız sağlam adet; tamir işinde hurda alanı yok (M2222); hurda kapasite açmaz — İşi Ver kalanı hurdadan sonra değişmez.
+15f. **Eksikle kapat (§10.2):** ayrı düğme, yalnız `uretim.eksikle_kapat` taşıyan kullanıcıda; onay ekranında planlanan · sağlam ·
+   hurda · üretilmeyen sunucu görünümünden; gerekçe zorunlu; açık iş varken düğme pasif + açık iş listesi (sunucu M2261); bayat ekran
+   M2263 iletisiyle yeniden okur, kendiliğinden yeniden göndermez; kapandıktan sonra İşi Ver / Teslim Al / tamir düğmeleri yok (M2262),
+   malzeme rozeti "Açık" kalır ve ustadaki malzeme için İade al / Aktar / Kapat (fire açıklamalı, M2264) görünür; sipariş kalemi
+   değişmez (karşılanmayan miktar açık).
+15g. **Eski listeler (§10.2 uyumluluk):** eksikle kapanan sürüm 2 üretim eski üretim listesi, aktif üretim sayacı, Proses Planlama,
+   Atölye, Barkod atölye, üretim raporu ve finans raporunda **aktif / devam ediyor görünmez ve "Tamamlandı" da görünmez** — bu yerler
+   durumu `stk2_uretim_liste_v`'den okur (§10.2 etki listesi); sürüm 1 üretimde hiçbir sonuç değişmez (önce / sonra çıktı eşitliği).
 16. **Mali alan / kişi adı yok:** A3 ekranlarının DOM'unda tutar, ücret, maliyet, cari bakiye, e-posta, işlemi yapan kişi adı yok.
 17. **Regresyon:** A1 / A2 / A3 sunucu sınamaları, A1-E / A2-E ekran sınamaları ve `test/kosu.sh` eski senaryoları temiz.
 
@@ -264,28 +279,77 @@ Kullanıcının beş adımlık sırasında yer almadıkları için bu A3-E kabul
 A4 (ücret, hakediş bekliyor satırı, maliyet, mali fiş), A5 (satış), A6 (fason belgeleri), SAY / açılış, geçiş, eski üretimlerin kapanışı;
 canlı SQL, deneme projesi, `main`, `surum.json`, yayın.
 
-## 10. Öneriler — uygulanmadı (kullanıcı onayı bekliyor)
+## 10. Hurda, eksikle kapatma (KARARLAŞTI — sunucuda uygulandı, yalnız yerel) ve stoktaki mamulün tamir yolu (öneri)
 
-### 10.1 Hurda kaydı (öneri)
-- **Ne:** Teslim Al'da sağlamdan AYRI "hurda adedi" (≥ 0) + hurda nedeni (yeni neden türü, kimlikle). Sağlam + hurda ≤ işin açık kalanı.
-- **Sayım:** hurda sağlam sayılmaz (eksik = üretim adedi − sağlam aynen kalır); işin açık kalanını kapatır (iptal gibi iş adedi
-  kapasitesini serbest bırakır — yerine yeni iş verilebilsin) ama görünümde iptalden ayrı sütun (`hurda`). Bugünkü "iptal + fire" ile
-  karışmaz: iptal = hiç yapılmadı, hurda = yapıldı ve bozuldu.
-- **Malzeme:** hurdanın tükettiği malzeme aynı Teslim Al'ın TÜK fişinde "fire" satırı olarak ayrı girilir (adetten miktar türetilmez,
-  otomatik doldurma yok). Hurda mamul değildir: MAM yazmaz.
-- **Son adımdan sonra** (mamul stokta) bozuk çıkan ürün üretim hurdası değildir: stoktan ÇIK (fire nedeni) ile, üretim sayısına dokunmaz.
-- **Geri alma:** Teslim Al ile birlikte; hurdanın açtığı kapasiteye sonradan iş verildiyse M2255 benzeri engel.
+**Kullanıcı kararları (12 Aralık):**
+- **Q-E4:** "Tamamlandı" yerine **"Eksikle kapandı"** görünsün. Planlanan, sağlam teslim, hurda ve üretilmeyen eksik ayrı gösterilsin.
+  Siparişin karşılanmayan miktarı açık kalsın. Eski listeye "Eksikle kapandı" yansıtılması mevcut durum filtrelerini bozacaksa
+  **uyumluluk görünümüyle** çözülsün; sessizce "Tamamlandı"ya dönüştürülmesin.
+- **Q-E5:** ayrı **"Üretimi eksikle kapat"** yetkisi; gerekçe zorunlu; kullanıcı, sunucu zamanı ve miktarlar kaydedilsin; genel teslim
+  alma yetkisi bunu sağlamasın.
+- Hurda ile üretilmeyen eksik ayrı: hurda mamulün fiziksel akıbetini belgelesin, tüketilmiş hammaddeyi ikinci kez stoktan düşmesin.
+  Eksikle kapatma malzeme hesabını kendiliğinden kapatmasın; ustadaki malzeme ayrıca iade, aktarım ya da gerekçeli tüketimle sonuçlansın.
+- Stoktaki mamulün tamir yolu şimdilik açıkça reddedilmeye devam etsin (§10.3).
 
-### 10.2 Eksikle kapatma kuralı (öneri)
-- Üretim, eksik > 0 iken **kendiliğinden kapanmaz** (bugünkü davranış, H2–H3). Kapatmak için ayrı, açık işlem: **"Eksikle kapat"**.
-- Koşullar: hiçbir adımda ustada açık iş yok (açık kalan 0), açık tamir yok; kullanıcı eksik adedi ve nedeni açıkça girer, sunucu eksik
-  adedi kendi hesabıyla karşılaştırır (uyuşmazsa ret — bayat ekran).
-- Sonuç: üretim durumu **ayrı değer** `eksikle_kapandi` ("tamamlandi" değil); sağlam / eksik / hurda sayıları kalıcı kalır. Malzeme
-  hesabının kapanmasından ayrıdır (iki ayrı rozet).
-- Geri alınabilir (işlem birimiyle); kapattıktan sonra yeni iş / teslim verilemez.
-- **Karar gereken:** (Q-E4) eski listelerde eksikle kapanan üretim nasıl görünsün — aşama "Tamamlandı" yazılsın mı, yoksa son prosesin
-  adı kalıp yalnız yeni ekranda "eksikle kapandı" mı görünsün? (Q-E5) "Eksikle kapat" hangi yetkiyle — `uretim.teslim_al` mı, ayrı anahtar
-  mı? Siparişe bağlı üretimde eksik adedin siparişteki karşılığı A5 (satış) kapsamında; bu öneri sipariş kalemine dokunmaz.
+Uygulama: `stok-v2/model2/M3-uretim.sql` (dal `claude/model2-yerel`), A3-RAPOR §10; a3-sinama D (hurda, 8) ve C (eksikle kapat, 13)
+grupları — **180 ✓ / 0 ✗ / 0 ⚠**.
+
+### 10.1 Hurda kaydı (uygulandı)
+- **Nerede:** Teslim Al içinde, sağlamdan AYRI `hurda_adet` + `hurda_gerekce` + `hurda_akibet` (fiziksel akıbet; ikisi de zorunlu,
+  M2223). Kayıt `stk2_uretim_hurda` (işlem, iş, adım, adet, gerekçe, akıbet); iş sayacı `stk2_atama.hurda_adet`. Sağlam + hurda ≤ işin
+  açık kalanı (M2213). Yalnız hurda (sağlam 0, satırsız) da geçerli Teslim Al'dır.
+- **Stok:** hurda için **hiçbir stok / usta / tahsis satırı ve mamul girişi yazılmaz.** Hurdaya giden ürünün hammaddesi zaten tüketilmiştir
+  ya da aynı Teslim Al'ın TÜK fişinde tüketim / fire olarak bir kez girilir (adetten miktar türetilmez). Ölçüldü: D1 (fiziksel toplam
+  yalnız TÜK kadar azalır), D2 (yalnız hurda: fiş yok, hiçbir defter satırı yok), D6 (son adımda MAM = yalnız sağlam).
+- **Sayım:** açık kalan = iş − sağlam − iptal − hurda (her görünümde). Üretimde `planlanan` · `saglam` (= MAM) · `hurda` · `eksik`
+  (= planlanan − sağlam) · `uretilmeyen` (= eksik − hurda, en az 0) ayrı sütun. Hurda eksiği kapatmaz, üretimi tamamlamaz.
+- **Geri alma:** Teslim Al geri alınınca sağlam ve hurda birlikte geri döner; hurda satırı silinmez, işlemin iptaliyle geçersizleşir (D7).
+- **Benim tercihlerim (kullanıcı belirtmedi; onay bekler):** (a) hurda iş adedi **kapasitesini açmaz** — adımda verilmiş adet aynı kalır,
+  yerine yeni iş için önce kalan iptal edilmeli ya da eksikle kapatılmalı (Q-E2'deki "yalnız iş verme iptali kalanı serbest bırakır"
+  kuralına sadık kalmak için; D4). Bu yüzden 1. sürüm önerisindeki "M2255 benzeri engel" gerekmedi. (b) **Tamir işinde hurda reddedilir**
+  (M2222): tamir adedi kaynak adımın sağlam sayısının içinde; tamirde hurda kaynak sağlamı düşürmeyi gerektirir, o yol tasarlanmadı (D5).
+  (c) Akıbet serbest metin (tanım listesi yok). (d) Son adımdan sonra, stoktaki mamulün bozulması üretim hurdası değildir — stoktan
+  ÇIK (fire nedeni) ile; değişmedi.
+
+### 10.2 Eksikle kapatma (uygulandı)
+- **İşlev:** `stk2_uretim_eksikle_kapat` — yetki **`uretim.eksikle_kapat`** (ayrı; `teslim_al` / `malzeme_ver` / `uretim_baslat` taşıyan
+  42501, C3); sürüm başlığı (AT001); gerekçe zorunlu (M2015).
+- **Koşullar:** hiçbir adımda açık iş yok — normal ya da tamir (M2261, açık işler adım + iş kimliğiyle sayılır); üretim tamamlanmamış,
+  daha önce kapanmamış ve eksik > 0 (M2262). Ekran sağlam / hurda / üretilmeyen sayılarını gönderir; sunucu kendi hesabıyla karşılaştırır,
+  farkta **M2263** (ileti ekran ve sunucu sayılarını birlikte verir — bayat ekran / arada teslim). Kilit: üretim → adımlar → işler;
+  eşzamanlı Teslim Al bekletilir, sonra eski sayılarla gelen kapanış M2263 (C12).
+- **Kayıt:** `stk2_uretim_kapanis` — planlanan, sağlam, hurda, üretilmeyen, gerekçe, **`olusturan` = oturumdaki kullanıcı kimliği
+  (auth.uid)**, **`olusturma` = sunucu zamanı (now())**; kişi adı yazılmaz. İşlem defterinde tür `eksikle_kapat` (adet = üretilmeyen).
+- **Durum:** `stk2_uretim_v.uretim_durumu = 'eksikle_kapandi'` (tamamlanma BOŞ kalır; ayrı sütun `eksikle_kapanma`). Eski alanlar:
+  `asama = 'Eksikle kapandı'`, `stoga_eklendi_mi = false` (true yazılsaydı eski sipariş özeti / planlama üretimi "Üretildi" sayardı),
+  `proses_ilerleme` tamamlanmamış adımlarda `tamamlandiMi = false` (sessizce tamamlandı yapılmaz) — C5.
+- **Sipariş ve stok:** kapanış hiçbir fiş, stok / usta / tahsis satırı yazmaz; `siparisler` tablosu değişmez — karşılanmayan miktar açık
+  kalır (C7). **Malzeme hesabı açık kalır**; kapanıştan sonra İade al, Aktar ve Kapat çalışır, Kapat'taki **fire satırı (gerekçeli
+  tüketim) açıklama ister** (M2264, yalnız eksikle kapanmış üretimde) — C9.
+- **Kapandıktan sonra:** yeni iş, Teslim Al, tamir, var olan işe ek malzeme ve ikinci kapanış **M2262** (C8). Sayıyı değiştirecek geri alma
+  (adet ya da hurda taşıyan Teslim Al, iş verme iptali, yeni iş açan İşi Ver, başlatma) kapanış dururken **M2258** — belge kapanış işlemi; engel görünümü aynı (C10, C13).
+- **Kapanışın geri alınması:** `stok.silme` + `uretim.eksikle_kapat` (C11: yalnız teslim al ya da stok.silme + üretim yetkileri 42501);
+  durum yeniden hesaplanır ("suruyor"), üretime devam edilebilir, yeniden kapatılabilir (C12).
+- **Denetim:** U12 (durum ↔ eski aşama, `eksikle_kapanma`), U14 (hurda kaydı = iş sayacı), U15 (kapanış sayıları = görünüm) temiz.
+- **Benim tercihlerim (kullanıcı belirtmedi; onay bekler):** M2258 engeli (kapanış dururken sayı değiştiren geri alma önce kapanışın geri
+  alınmasını ister); kapanıştan sonra malzeme işlemleri açık, üretim işlemleri kapalı; `uretilmeyen` = eksik − hurda (en az 0).
+
+**Eski istemci filtreleri — etki (kod okundu, `src/`):** eski liste "Eksikle kapandı"yı TANIMAZ; bu yerler sürüm 2 eksikle kapanmış
+üretimi **açık / devam ediyor** sayar (yanlışlıkla "Tamamlandı" saymaz — sessiz dönüşüm yok, ama filtre bozulur):
+
+| Yer | Okuduğu | Eksikle kapanmışta sonuç |
+|---|---|---|
+| `src/300-uretim.jsx:347-352` `mevcutAsama` (sekme / sayaç / tamamlanan adedi :358, :398, :441-442) | `proses_ilerleme` ilk tamamlanmamış adım | sekmesi o prosesin adı, "devam eden" sayılır (C6: "Sınama kesim") |
+| `src/110-navigasyon.jsx:833` aktif üretimler | `asama !== "Tamamlandı" && !stogaEklendiMi` | aktif |
+| `src/274-proses-planlama.jsx:103` | `asama !== "Tamamlandı"` | planlamada görünür |
+| `src/280-atolye.jsx:92`, `src/285-barkod-atolye.jsx:221` | `asama === "Tamamlandı"` | atölye / barkod listesinde görünür |
+| `src/276-uretim-raporu.jsx:65`, `src/248-finans-rapor.jsx:206, 645` | `asama === "Tamamlandı"` | tamamlanan raporuna girmez (doğru), açık sayılır |
+| `src/330-siparis-ozet.jsx:31, 67`, `src/240-planlama-sekme.jsx:34`, `src/335-planlama-bolum.jsx:285`, `315-paketleme`, `233-mamul-depo:96` | `stogaEklendiMi` | "Üretildi" sayılmaz (doğru: karşılanmayan miktar açık) |
+
+**Çözüm — uyumluluk görünümü `stk2_uretim_liste_v`** (salt okur, mali alan / kişi adı yok): `liste_asama` ("Tamamlandı" / "Eksikle
+kapandı" / iptalde "Planlandı" / ilk tamamlanmamış adımın proses adı — Tanımlar kimliğinden), `kapali`, `aktif`, `tamamlandi`,
+planlanan / sağlam / hurda / eksik / üretilmeyen, `malzeme_hesabi`. A3-E'de yukarıdaki süzgeç yerleri sürüm 2 üretim için durumu bu
+görünümden okur (§5 madde 15g); sürüm 1 üretimde eski hesap aynen. Bu yapılmadan eksikle kapatma düğmesi ekrana konmaz.
 
 ### 10.3 Stoktaki mamulün tamir yolu (öneri; bu yol yokken M2221 ile reddediliyor)
 - **Çıkış:** "Stoktaki mamulü tamire ver" — depodan mamul varyantının çıkışı (ayrı fiş türü, ör. TÇK) + aynı işlemde tamir işi; işin
@@ -296,4 +360,32 @@ canlı SQL, deneme projesi, `main`, `surum.json`, yayın.
   dönüş eksik kalır, fark ayrı çıkış (fire) olarak kapanır.
 - **Geri alma / engel:** çıkış ↔ dönüş zinciri işlem birimiyle; dönüşü sonra kullanılmışsa M2250; açık tamir varken MAM teslimi geri
   alınamaz (bugünkü M2257 mantığı stoktaki mamule genişler).
-- Bu yol uygulanana kadar M2221 reddi kalır.
+- Bu yol uygulanana kadar M2221 reddi kalır. **Durum (5. tur): değişmedi — M2221 reddi sürüyor** (a3-sinama R1–R9 aynı sonuç).
+
+## 11. A3-E ekranlarına geçiş için kalan ölçütler (tek liste)
+
+"Sunucu" = yerelde ölçüldü, ekranda tekrar ölçülecek. "Ekran" = yalnız A3-E ile ölçülebilir. "Karar" = kullanıcı onayı.
+**A3 TAMAMLANMADI**; bu listenin tamamı kapanmadan A3 son kabulü (K-A3-4) verilmez.
+
+| # | Ölçüt | Tür | Durum |
+|---|---|---|---|
+| 1 | 5. turdaki benim tercihlerim: hurda kapasite açmaz, tamirde hurda reddi, akıbet serbest metin, kapanıştan sonra malzeme işlemleri açık / üretim işlemleri kapalı, M2258 engeli, üretilmeyen = eksik − hurda (§10.1–10.2) | Karar | **Bekliyor** — A3-E4 / eksikle kapat ekranı bunlara göre çizilecek |
+| 2 | A3-E1 (ayırma, çözme, devir, ayrılmış transfer, yolda bağ çözme) önce; E2..E5 ondan sonra kabul edilir | Ekran | Yapılmadı |
+| 3 | Uçtan uca akış: başlat → İşi Ver → kısmi Teslim Al ×2 → iade → aktar → son adım Teslim Al (MAM) → kapanış; her adımdan sonra denetim temiz, ekran = görünüm (§5.2) | Ekran | Yapılmadı |
+| 4 | **Kısmi teslim:** ustada kalan korunur, depo yalnız "geldi" işaretli iadeyle artar (§5.3) | Sunucu ✓ (A3-T1..T6) · **Ekran / uçtan uca açık** | Ekran ölçümü yapılmadı |
+| 5 | Teslim Al içinde fiziksel iade açık seçim, varsayılan boş; istek gövdesi okunur (§5.4) | Sunucu ✓ (U6..U8) · Ekran | Ekran yapılmadı |
+| 6 | Çok fişli işlem, iş adedi / tamir, üretim durumu, bağlı fişler + engel paneli, iki ayrı durum (§5.5–5.7) | Sunucu ✓ · Ekran | Ekran yapılmadı |
+| 7 | K-A3-1 / K-A3-2 / K-A3-5 ekran kuralları (§5.8–5.10) | Ekran | Yapılmadı |
+| 8 | Sürüm 1 / sürüm 2 ayrımı: sürüm 2'de eski düğmeler yok, sürüm 1 satırları md5 aynı (§5.11) | Ekran | Yapılmadı |
+| 9 | **REZ SINIR — eski istemci önce / sonra** (model kurulu değil ↔ A1 + A2 + A3 kurulu, rezervasyonlu sürüm 1 üretim; İşi Ver, Teslim Al, iptal, silme; fark 0) (§5.12) | Uçtan uca | **Hiç koşulmadı — ZORUNLU**; A1 / A2 REZ SINIR ⚠ buna bağlı |
+| 10 | Belirsiz sonuç (aynı istekle doğrulama) ve iki cihaz her A3 düğmesinde (§5.13–5.14) | Sunucu ✓ (istek tekrarı, yarışlar K1..K15, C12) · Ekran | Ekran yapılmadı |
+| 11 | Yetki: Yönetici olmayan, yalnız gereken anahtarlı kullanıcılar; `teslim_al` ayrımı; **`eksikle_kapat` ayrımı** (§5.15–15b) | Sunucu ✓ (U22.., C3, C11) · Ekran | Ekran yapılmadı; yetki düzenleyicisine dört anahtar |
+| 12 | Tamir ↔ stok: M2221 / M2257 ekranda aynen (§5.15c) | Sunucu ✓ · Ekran | Ekran yapılmadı |
+| 13 | **Hurda ekranı** (§5.15e) | Sunucu ✓ (D1..D8) · Ekran | Ekran yapılmadı |
+| 14 | **Eksikle kapat ekranı** (§5.15f) | Sunucu ✓ (C1..C13) · Ekran | Ekran yapılmadı |
+| 15 | **Eski liste uyumluluğu:** §10.2 tablosundaki süzgeç yerleri sürüm 2 için `stk2_uretim_liste_v`'den okur; sürüm 1 önce / sonra aynı (§5.15g) | Sunucu ✓ (görünüm, C6) · Ekran | **İstemci değişikliği yapılmadı** — eksikle kapat düğmesinden ÖNCE |
+| 16 | Mali alan / kişi adı DOM'da yok (§5.16) | Ekran | Yapılmadı |
+| 17 | Regresyon: A1 / A2 / A3 sunucu, A1-E / A2-E ekran, `test/kosu.sh` (§5.17) | Sunucu + ekran | Sunucu ve A1-E / A2-E bu turda temiz; `kosu.sh` A3-E istemcisiyle koşulacak |
+
+A3-E dışında kalan, geçiş için ayrı önkoşullar (bu listeye girmez, unutulmasın): b3a dar istisnası canlı işlevi değiştirir — **ayrı onay**;
+G-1 geçiş önkoşulu; A3-R zorunlu; S-3 A4 ölçütü (tamamlanmadı); stoktaki mamulün tamir yolu (§10.3) karar bekliyor.

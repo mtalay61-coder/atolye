@@ -81,7 +81,23 @@ sorma.** Yeni bir SQL eklenirse yalnız onu ver; tablo ekleyen SQL'den sonra rls
 günlüğü yalnız Yönetici siler (tetikleyici; rls-kimlik.sql yeniden çalışsa da kalır). **Bir daha sorma.**
 
 **YAYIN KAYDI 1.744.36 (23 Kasım):** kullanıcı onayı "PR #368 üzerinden 1.744.36'nın yayınlanmasını onaylıyorum". Yayın öncesi: PR başı e94ec1cc51ee11b42809091111084ab1530c3cad (yerel = uzak dal = GitHub PR), main ea17b7b (PR'da olmayan commit 0). Yalnız surum.json değişen commit 67a2e53 (`git diff --name-status e94ec1c 67a2e53` → yalnız `M surum.json`; not = SURUM_NOTU). `atolye-erp-v1.744.36.html` SHA-256 583aec10fdc89c60e95ed3e5b8b177183173879de0b8c1fe1a6ad1908f552a20 (PR başından temiz ağaçta yeniden derlemeyle birebir; birleşmeden sonra main'de aynı). Birleştirme: PR #368 tek commit (squash, beklenen baş 67a2e53) → main **c4eab4cc06b031c0fa80ca01ed42bc1bd97155fb**; main ağacı 67a2e53 ile birebir. main'deki surum.json: {"surum": "1.744.36", "url": "atolye-erp-v1.744.36.html", "not": "Cari virmanı Ödeme & Tahsilat'ta (aynı para biriminde); kasa / banka arası aktarım Kasa & Banka'da; hesap formdaki + ile açılır"}. Depoda 1.744.34 / .35 / .36 HTML'leri (1.744.32 ve .33 yap.sh kuralıyla çıktı). GitHub Pages: "pages build and deployment" koşu **#425** (id 45257189945, c4eab4c) **completed / success**. DOĞRULANAMAYAN: bu çalışma ortamının ağı erp.newdiamond.com.tr ve mtalay61-coder.github.io'ya bağlantıyı reddetti (curl çıkış 56) → yayındaki surum.json / HTML dışarıdan OKUNMADI; dağıtımın başarısı yalnız GitHub kaydından. Cihazda yapılacak son kontrol (kullanıcı): erp.newdiamond.com.tr/surum.json → "1.744.36"; uygulama 1.744.36'ya geçer; Ödeme & Tahsilat'ta "Cari virmanı (cariden cariye)" ve Kasa satırındaki +; Kasa & Banka › hesap › "Hesaplar arası aktarım". Canlı SQL uygulanmadı (gerekmiyor). Geri dönüş: 1.744.34 kodu 1.744.37 numarasıyla (SQL geri alma yok; eski istemci CVR fişlerini okur / iptal eder — test/ekran/sonuc-ekran-geri-donus-cvr.txt). Faz 2 ve G-25 kapsam dışı, değişmedi.
-**Son iş:** A3 4. SUNUCU TURU — A3-E'DEN ÖNCE DÖRT NOKTA (12 Aralık, 10. tur; YALNIZ YEREL `claude/model2-yerel`; A3-E kodu / canlı /
+**Son iş:** A3 5. SUNUCU TURU — HURDA VE EKSİKLE KAPATMA (12 Aralık, 11. tur; YALNIZ YEREL `claude/model2-yerel`; A3-E kodu / canlı /
+main / yayın YOK). Kullanıcı kararları: Q-E4 "Tamamlandı" yerine "Eksikle kapandı"; planlanan / sağlam / hurda / üretilmeyen ayrı;
+siparişin karşılanmayan miktarı açık; eski filtreler bozulursa uyumluluk görünümü, sessizce "Tamamlandı"ya çevirme yok. Q-E5 ayrı
+"Üretimi eksikle kapat" yetkisi (`uretim.eksikle_kapat`), gerekçe zorunlu, kullanıcı kimliği + sunucu zamanı + miktarlar kaydedilir,
+Teslim Al yetkisi sağlamaz. Hurda fiziksel akıbeti belgeler, hammaddeyi ikinci kez düşmez; eksikle kapatma malzeme hesabını kapatmaz
+(iade / aktarım / gerekçeli tüketim ayrı). Stoktaki mamulün tamir yolu M2221 ile reddedilmeye devam. Uygulama: Teslim Al'da hurda
+(gerekçe + akıbet, M2223; tamirde M2222; stok satırı / MAM yok; `stk2_uretim_hurda`), `stk2_uretim_eksikle_kapat` + `stk2_uretim_kapanis`
+(M2261 açık iş, M2262 kapanmış, M2263 bayat ekran, M2264 fire açıklaması, M2258 geri alma engeli), eski alanlar aşama "Eksikle kapandı" /
+stoğa eklendi false / ilerleme değişmez, uyumluluk görünümü `stk2_uretim_liste_v`. Eski istemci süzgeçleri (300 mevcutAsama, 110:833,
+274:103, 280:92, 285:221, 276:65, 248:206/645) eksikle kapanmışı AÇIK sayar → A3-E'de bu yerler görünümden okuyacak (226 §10.2, §5.15g).
+Benim tercihlerim (onay bekler): hurda kapasite açmaz, tamirde hurda reddi, akıbet serbest metin, kapanıştan sonra malzeme işlemleri
+açık, M2258. Sınama: a3 180 ✓ / 0 ✗ / 0 ⚠ (yeni D 8, C 13); a1 184/0/2⚠ (beklenen işlev listesine eksikle_kapat eklendi), a2 88/0/1⚠,
+a1e 53/0, a2e 41/0. İfade düzeltmesi: kısmi teslim sunucuda ölçüldü (A3-T1..T6); açık olan ekran / uçtan uca ölçüm. REZ SINIR eski
+istemci önce / sonra son kabulde ZORUNLU, hiç koşulmadı. Kalan ölçütler tek liste: 226 §11. Ayrıntı: A3-RAPOR §10; 226 4. sürüm.
+A3 TAMAMLANMADI; son kabul VERİLMEDİ.
+
+**Önceki iş:** A3 4. SUNUCU TURU — A3-E'DEN ÖNCE DÖRT NOKTA (12 Aralık, 10. tur; YALNIZ YEREL `claude/model2-yerel`; A3-E kodu / canlı /
 main / yayın YOK). Kullanıcı yönergesi: tamir ve hurda açıkları varken A3 tamamlandı sayılmaz; öncelik yetki yolu ve tamirin ikinci
 mamul girişi yaratmaması. (1) Yetki: yeni `uretim.teslim_al` (Teslim Al + geri alması; `malzeme_ver` yetmez); eski aşama / ilerleme
 yazımı DAR İZİNLE — canlı `b3a_yazma_koru`'ya tek istisna (yalnız uretim + UPDATE + durum yazıcısının tek deyimlik izin satırı;
