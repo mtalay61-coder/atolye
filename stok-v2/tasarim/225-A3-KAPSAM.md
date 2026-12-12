@@ -1,6 +1,6 @@
 # 225 — A3: kapsam belgesi (üretim malzemesi; yalnız yerel)
 
-1. sürüm, 12 Aralık. **YALNIZ BELGE: A3 kodu yazılmadı.** Canlı, deneme projesi, `main`, `surum.json` ve yayın kapsam dışı.
+2. sürüm, 12 Aralık (1. sürüm + kullanıcı kararları K-A3-1..K-A3-5, §4). **Belge; A3 SUNUCU uygulaması yerel dalda bu kararlarla yapılır, A3-E kodu yazılmaz.** Canlı, deneme projesi, `main`, `surum.json` ve yayın kapsam dışı.
 
 Dayanaklar (hepsi bu dalda ya da `claude/model2-yerel`'de):
 - 220 (model): §3.3 fiş türleri (UST / TÜK / İAD / AKT satırları), §4 kural 3 ve 7, §6 kilit sırası + model sürümü, §8 kullanıcı işlemleri;
@@ -64,7 +64,7 @@ A1 ve A2 sınamalarındaki "REZ SINIR" ⚠ işareti bu ölçüt ölçülene kada
 ### 2.3 A2-E kapanışında açık kalan, A3-E'ye taşınan akışlar (A2E-KAPANIS §4)
 | Akış | Bugün nerede duruyor | A3-E'de ölçüt |
 |---|---|---|
-| **Kabulde yolda dağılım önizlemesi** | Kaydetmeden önce yalnız "Yolda (ana)" toplamı; dağılım kayıttan sonra. Yolda bağlı kalemin eşlemesi düzeltilecekse M2113 "önce bağları çözün" — bağ çözme ekranı yok, ekranda devam yolu yok. | YOL ekranıyla birlikte: kabulden önce ihtiyaç başına dağılım (bağ sırası) sunucunun dağıtacağıyla aynı; M2113 iletisinden bağ çözme ekranına geçiş. |
+| **Kabulde yolda dağılım önizlemesi + bağ çözme (ZORUNLU, K-A3-5)** | Kaydetmeden önce yalnız "Yolda (ana)" toplamı; dağılım kayıttan sonra. Yolda bağlı kalemin eşlemesi düzeltilecekse M2113 "önce bağları çözün" — bağ çözme ekranı yok, ekranda devam yolu yok. | YOL ekranıyla birlikte: kabulden önce ihtiyaç başına dağılım (bağ sırası) sunucunun dağıtacağıyla aynı; M2113 iletisinden bağ çözme ekranına geçiş. |
 | **Eşlemeler listesi** (siparişler arası) | Tek sipariş içinde var; toplu görünüm yok. Güvenli alternatif: siparişleri tek tek açmak. | Bütün alış siparişlerinde eşleme durumu (eşlenmiş / bayat / kimlikli / eşlenmemiş) tek listede; mali alan yok. |
 | **Fazla için siparişsiz kabul bağlantısı** | M2115 kaydı durdurur; güvenli alternatif: miktarı düşürüp kaydet, sonra Siparişsiz'i elle aç. | M2115 yanında bağlantı; aynı tedarikçi / depo / ürünle siparişsiz kabul formu; fazla kendiliğinden bölünmez, iki kayıt ayrı. |
 
@@ -83,15 +83,17 @@ A1 ve A2 sınamalarındaki "REZ SINIR" ⚠ işareti bu ölçüt ölçülene kada
 - SAY / açılış, geçiş, eski üretimlerin kapanışı (220 §6 öneri 2 — geçiş planı konusu).
 - Canlı SQL, deneme projesi, `main`, `surum.json`, yayın.
 
-## 4. Açık sorular (A3 koduna başlamadan kullanıcı kararı gerekenler)
-Yalnız işi değiştirenler; cevap yoksa varsayım yazılmaz.
+## 4. Kullanıcı kararları (12 Aralık; 1. sürümdeki Q-1..Q-4'ün cevabı — öneri değil, kesin)
 
-| # | Soru | Neden önemli |
+| # | Karar | A3 sunucusuna etkisi |
 |---|---|---|
-| Q-1 | "Üretime başlat"ta önerilen AYR miktarı hangi depolardan önerilsin (tek seçilen depo mu, depo depo serbest listesi mi)? | 220 kural 2: bir deponun ayrılmışı başka deponun malıyla karşılanmaz; öneri depo bazlı olmalı. |
-| Q-2 | Fazla UST'nin (tahsisi aşan) kaynağı "o deponun serbesti" iken ek onay gerekir mi, yoksa yalnız ayrı satır yeterli mi? | 220 §3.3 UST ön koşulu; yetki tasarımı. |
-| Q-3 | Model sürümü 2 üretimler A3 yerel sınamasında yalnız yeni üretimlerle mi açılır (eski sürüm 1 üretimlere dokunulmaz)? | A3-R önce / sonra sınamasının kurgusu. |
-| Q-4 | A3-E sırası: önce üretim akışı (Üretime başlat → İşi Ver → Teslim Al) mı, önce ayırma bileşeni (AYR / ÇÖZ / DEV / YOL / ayrılmış TRF) mı? | İkisi birbirine bağlı; sınama sırası ve parça büyüklüğü. |
+| **K-A3-1** (Q-1) | Ayırma **depo depo** gösterilir. Malzemenin **varsayılan deposu** önerilir; diğer depolardan alınacak miktarı kullanıcı **açıkça seçer**. Başka depodan sessiz ayırma yok. | "Üretime başlat" öneri okuması depo depo serbesti ve varsayılan depoyu ayrı döndürür; AYR yalnız istekte adı geçen (depo, miktar) satırları yazar. Varsayılan depo yetmiyorsa sunucu başka depodan tamamlamaz; eksik kalır ya da kullanıcının seçtiği depo satırı gelir. |
+| **K-A3-2** (Q-2) | Fazla malzeme verme için ayrı muhasebe / yönetici onayı **yok**. Ustaya teslim yetkisi olan kişi **aynı deponun serbest stoğundan** fazla verebilir. Reçete ihtiyacı, ayrılan ve fazla verilen **ayrı** gösterilir; fazla miktara **gerekçe** girilir. Başka işin ayrılmış malı yalnız **yetkili devir (DEV)** işlemiyle kullanılabilir. | UST: önce o depodaki bu işin tahsisi; aşan kısım ayrı satır, kaynak = aynı deponun serbesti, gerekçe zorunlu (yoksa ret). Başka depo, başka işin tahsisi UST içinde kendiliğinden kullanılmaz. İhtiyaç görünümünde ihtiyaç / ayrılan / fazla verilen ayrı sütun. |
+| **K-A3-3** (Q-3) | Yerel A3 yalnız **yeni modelde açılan yeni üretimleri** kullanır. Eski üretimler değiştirilmez; eski / yeni yolların birbirine karışmadığı **ayrıca sınanır**. | `malzeme_modeli` yalnız yeni üretimde 2; eski satırlar için yazma yok. Sınama: eski işlevler sürüm 2'yi, yeni işlevler sürüm 1'i reddeder; eski üretimlerin satırları önce / sonra aynı. |
+| **K-A3-4** (Q-4) | A3-E **önce ayırma ve bağ çözme altyapısını** tamamlar, ardından "Üretime başlat → İşi Ver → Teslim Al" akışını buna bağlar. **Son kabul bütün akış birlikte çalışınca** yapılır. | Sunucuda bu turda ikisi birlikte yazılır; A3-E kabulü tek parça. |
+| **K-A3-5** | **Yolda bağını çözme ekranı A3-E'nin zorunlu kapsamıdır** (kullanıcı M2113 "önce bağları çözün" iletisinde çıkmazda kalmasın). | A3-E kabul ölçütü: M2113'ten bağ çözme ekranına geçiş ve çözüm sonrası eşleme düzeltmesi ekrandan uçtan uca. |
+
+A2-E'nin kısmi tamamlanmış bırakılması kabul edildi (A2E-KAPANIS).
 
 ## 5. Sınama planı (özet; ayrıntı uygulama turunda)
 - Sunucu: kural 3 / 4 / 7 denklikleri her işlemden sonra denetim görünümünde sıfır; model sürümü ret iletileri; A3-R önce / sonra;
