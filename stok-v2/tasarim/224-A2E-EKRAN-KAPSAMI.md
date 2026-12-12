@@ -2,6 +2,10 @@
 
 1. sürüm, 12 Aralık. YALNIZ BELGE: ekran kodu yazılmadı, A3'e başlanmadı.
 
+**Kapanış (12 Aralık, 6. tur):** `stok-v2/model2/A2E-KAPANIS.md` (dal `claude/model2-yerel`) — §7 ölçüt eşleştirmesi. §3.A1
+Alış Siparişi formunda kimlikli kalem YAPILDI. Eşlemeler listesi, fazla için siparişsiz kabul bağlantısı ve kabulde yolda dağılım
+önizlemesi yapılmadı, tamamlandı sayılmadı → A3-E (`225-A3-KAPSAM.md` §2.3).
+
 **Durum (12 Aralık, sonraki tur):** E1–E4, E6–E8 yerel dalda UYGULANDI (`claude/model2-yerel`, A2-RAPOR §6; sınama 33 ✓ / 0 ✗).
 E5 (ihtiyaç / ayırma) ve ayrılmış transfer kullanıcı kararıyla **A3-E**'ye kaldı. §3'teki Alış Siparişi formunda kimlikli kalem,
 eşlemeler listesi ve "fazlası için siparişsiz kabul" bağı yapılmadı. E8 artık Yönetici olmayan kullanıcıya da verilebiliyor (Y2–Y5). Canlı, deneme projesi, `main`, `surum.json` ve yayın
