@@ -1,3 +1,6 @@
+// A3-R2 (v1.744.904): malzemesiz adımın nedeni sunucudan açıkça gelir (stk2_recete_ihtiyac adimlar[].malzemesiz_neden). Malzemesiz adım
+// tüketimsiz teslim edilebilir; malzemeli adımda tüketim satırı zorunlu (unutulmuş reçete satırı malzemesiz sayılmaz).
+const STK2_MALZEMESIZ_NEDEN = { hammaddesiz: "hammaddesiz proses", ara_proses: "ara proses", bu_renkte_kullanilmaz: "bu renkte kullanılmaz", kapsam: "satırları bu emrin bedenlerine / kutu tercihine düşmüyor" };
 // ═══════════════ 159 (üretim) — A3-E2 / A3-R: ÜRETİME BAŞLAT (YALNIZ YEREL DAL) ═══════════════
 // Kapsam: 226 §A3-E2 + 227 (A3-R, kullanıcı 12 Aralık: "Her üretimde varyant ve ihtiyaç miktarlarını yeniden elle girmek, hedeflediğimiz
 // kullanılabilir planlama akışı değil." → reçeteden ihtiyaç; "Reçete doğrulaması zorunlu olsun ... Her üretimde yeniden reçete onayı
@@ -223,7 +226,7 @@ function Stk2UretimBaslat({ urunler, tanimlar, depolar, birimler, acikDonem, bas
             {onizleme && onizleme.okunamadi && <div style={{ color: "var(--erp-danger)" }} data-stk2-onizleme-hata="1">İhtiyaç hesabı okunamadı: {onizleme.okunamadi}</div>}
             {onizleme && !onizleme.okunamadi && (
               <div style={{ fontSize: 12, marginBottom: 6 }} data-stk2-recete-surum={onizleme.dogrulandi ? onizleme.dogrulama_id : "dogrulanmamis"}>
-                Reçete sürümü: {onizleme.dogrulandi ? `doğrulanmış (${onizleme.dogrulama_id})` : "doğrulanmamış"} · adımlar: {(onizleme.adimlar || []).map((a) => `${a.sira}. ${a.proses_ad || prosesAd(a.proses_id)}`).join(" → ") || "yok"}
+                Reçete sürümü: {onizleme.dogrulandi ? `doğrulanmış (${onizleme.dogrulama_id})` : "doğrulanmamış"} · adımlar: <span data-stk2-adimlar="1">{(onizleme.adimlar || []).map((a) => `${a.sira}. ${a.proses_ad || prosesAd(a.proses_id)}${a.ara ? " (ara)" : ""}${a.malzemesiz ? ` [malzemesiz: ${STK2_MALZEMESIZ_NEDEN[a.malzemesiz_neden] || a.malzemesiz_neden || "—"}]` : ""}`).join(" → ") || "yok"}</span>
               </div>
             )}
             {hatalar.length > 0 && (

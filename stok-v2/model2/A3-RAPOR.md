@@ -620,3 +620,51 @@ Dayanak: `claude/485-gecis-plani` → `stok-v2/tasarim/227-RECETEDEN-IHTIYAC-KAP
 - REZ SINIR D1 kullanım kısıtı açık.
 - K5 → 228 öneri.
 - Canlı, main, `surum.json` ve yayına dokunulmadı.
+
+## 14. 9. tur — reçete girişini kimlikle tamamlama (A3-R2) (12 Aralık; yalnız yerel, istemci 1.744.904)
+
+Kullanıcı (12 Aralık, 3. tur): "Reçeteden ihtiyaç hesabı doğru yönde; ancak R1–R6'yı tamamen kapanmış saymayalım. Yeni reçetelerde
+kimlikli kayıt hâlâ bütün giriş yollarında tamamlanmamış." İstenenler ve karşılıkları:
+
+| İstek | Yapılan | Kanıt |
+|---|---|---|
+| Yeni satırda proses ve birim kimlikle seçilsin; addan proses kimliği bulma kalıcı yöntem olmasın | Ürün kartı yeni satır: proses seçici değeri Tanımlar kaydının kimliği; birim seçici stok modelinin birim tablosundan (`public.birim`, sunucunun denetlediği kimlik alanı — Tanımlar birimleri ayrı kimlik alanı olduğu için seçici oraya taşındı), tek aday ön seçili, değiştirilebilir. Kart grubunun proses seçicisi kimlikle yazar. 1.744.903'teki kayıt sınırında ad → kimlik damgası KALDIRILDI; yalnız bayat kimlik silinir. 1.744.903 artık "eski istemci" (M2283). | a3r2-ekran U1–U3; a3e2-ekran K1–K4; birim-recete-damga 21 |
+| Ürün kartı ve Modelhane aynı doğrulamayı kullansın | Modelhane satırı: proses + birim + (yeni) hammadde rengi kimlikle seçilir; "Reçete kimliklerini sunucuda denetle" ürün kartıyla aynı sunucu işlevini (`stk2_recete_on_denetim`) çağırır; koleksiyona alınca kimlikler ürün reçetesine aynen taşınır. | a3r2-ekran M1–M5 |
+| Eksik kimlikli kayıt taslak; doğrulanmış gibi gösterilmesin, üretimde kullanılamasın | Sunucu eksik kimliği kabul eder, durum `taslak` (eksik sayısı); başlatma kapısı reddeder. Doğrulama ekranı `taslak` + `dogrulanmadi` gösterir; ürün kartında stok modeli açıkken "Stok modeli: reçete TASLAK — N kimlik eksik" kutusu (model 1 onayı "onaylı" olsa da). | recete-sinama; a3r2-ekran U4, U5, D1 |
+| Malzemesiz proses tüketimsiz teslim edilsin; açıkça tanımlansın, unutulmuş satırla aynı sayılmasın | Malzemesiz adım iki açık tanımla: `hammaddesiz` (reçetede "hammaddesiz proses" olarak kimlikle eklenmiş) ve `ara_proses` (satırı olmayan ara proses). Tüketimsiz teslim YALNIZ bu adımlarda; malzemeli adımda tüketim satırı yoksa M2278. Hammaddesiz proses seçicisi kimlik değerli; adımlarda "[malzemesiz: …]" nedeniyle görünür. | recete-sinama M1–M6, A6; a3r2-ekran U7–U9, S1 |
+| Ara prosesler modelin proses sırasına kimlikle bağlansın | Ara bağ asıl prosesin kimliğiyle (`ek.araProsesAsilKimlik`); asıl kimliksiz eski bağ doğrulama ekranında adaylardan seçilir; ara adım asılın hemen ardından. Belirsiz / çelişkili bağ durur (M2284 / M2281). Ara prosesler artık engellenmez. | recete-sinama A1–A10; a3r2-ekran U6, S1 |
+| Ambalaj renk kimliği | Kutu seçicisi (sipariş kalemi + üretim kartı) değeri renk kaydının kimliği; emre `{renk, renkId}` yazılır; aynı adlı iki kayıt ayrı seçenek; kimliksiz varyant "(kimliksiz)". Sunucu adla iki kayda çıkan seçimde durur. Üretim kartı seçicisi artık satırın kutu seçenek kısıtına (`ambalajSecenekleri`) da uyar (daralma). | recete-sinama K1–K4; a3r2-kutu-ekran K1–K4; birim-a3r2 A |
+| Yalnız kimlik eklenmesi model 1 planlama onayını neden bayatlatıyordu | Neden: model 1 onay imzası (174 damgası = reçete özeti) satırın bütün alanlarını içeriyordu; doğrulama prosesId / birimId / renkId ekleyince özet değişti, onay "değişti"ye düştü. Çözüm: sunucu YALNIZ kimlik eki yaptığında eklenenleri `receteOnay.kimlikEkleri`ne yazar; onay taze kalır. Onay zaten bayatsa ya da içerik değiştiyse (katsayı, kapsam, aynı adlı iki kayıttan seçim) hiçbir ek taşınmaz, onay yine istenir. | recete-sinama O1–O4; birim-a3r2 O |
+
+**Sınamalar (gerçek PostgreSQL 16 + Chromium, sırayla).** Sonuçlar §14.1'de.
+
+**Sınırlar / açık noktalar.**
+- Modelhane reçetesi mamul renk / beden kapsamı taşımaz; koleksiyona alınan ürün varyantları ve kapsamı ürün kartında tamamlanana dek
+  TASLAK kalır (M5: `mamulBeden` eksik). Bu bilinçli: ürün kartı tek tamamlama yeri.
+- Hammaddenin varsayılan prosesi / tek birim adayı ekranda ÖNERİ olarak ön seçilir; kayıt anında addan türetme yoktur.
+- Malzemesiz verilen iş, malzemeli adımda malzeme verilene kadar teslim edilemez (M2278).
+- Eski kimliksiz ara bağ / hammaddesiz proses doğrulama ekranında kimlikle tamamlanır.
+- Ürün kartının "ürünün kendi birimi" seçimi Tanımlar birimlerinde kaldı (model 1 alanı; bu turda dokunulmadı).
+
+**A3 TAMAMLANMADI; R1–R6 kapanmış sayılmaz.** A3-E1/E2 kabul edilmedi; A3-E3..E5 yazılmadı; hurda telafisi ve akıbeti A3-E4 öncesi
+zorunlu; REZ SINIR D1 kullanım kısıtı açık; 228 yalnız belge. Canlı, main, `surum.json`, yayın: dokunulmadı.
+
+### 14.1 Sınama sonuçları (12 Aralık, son kodla, sırayla)
+
+| Sınama | Sonuç | Çıktı |
+|---|---|---|
+| `recete-sinama` (A3-R2 grupları A / M / K / O / N dahil) | 102 ✓ / 0 ✗ | `cikti/recete-sinama.txt` |
+| `a3-sinama` | 180 ✓ / 0 ✗ / 0 ⚠ | `cikti/a3-sinama.txt` |
+| `ycz-sinama` | 45 ✓ / 0 ✗ | `cikti/ycz-sinama.txt` |
+| `a3r2-ekran` (YENİ: ürün kartı yeni satır, taslak, ara bağ, malzemesiz, doğrulama ekranı, adımlar, Modelhane) | 22 ✓ / 0 ✗ | `cikti/a3r2-ekran.txt` |
+| `a3r2-kutu-ekran` (YENİ: üretim kartı kutu rengi kimliği; yerel depolu) | 4 ✓ / 0 ✗ | `cikti/a3r2-kutu-ekran.txt` |
+| `a3e2-ekran` (K grubu yeni kurala uyarlandı: damga yok → taslak; grup seçicisi kimlik verir; 1.744.903 eski) | 37 ✓ / 0 ✗ | `cikti/a3e2-ekran.txt` |
+| `a3e-ekran` | 33 ✓ / 0 ✗ | `cikti/a3e-ekran.txt` |
+| Birim: `birim-a3r2` (yeni), `birim-recete-damga` (yeniden yazıldı), `birim-ambalaj`, `birim-recete-onay`, `birim-recete-kimlik`, `birim-recete-renk-kimlik`, `birim-recete-kullanilmaz` | hepsi 0 ✗ | — |
+| `yap.sh` | bütün denetimler TEMİZ | — |
+
+İlk koşularda çıkan ve düzeltilen: a3r2-ekran U5 (ürün kartında taslak kimlik uyarısı yoktu → kutu eklendi), M3 (Modelhane hammadde
+rengi serbest metindi, sunucu "renk kimliksiz" diyordu → kimlikli renk seçici eklendi), S1 (sınamanın beklediği metin; ara adımın
+"[malzemesiz: ara proses]" nedeni doğru).
+
+**Koşulmayan (bilerek; son akış kabulünde):** `test/kosu.sh`, A1-E / A2-E ekran, A1 / A2 sunucu sınamaları.

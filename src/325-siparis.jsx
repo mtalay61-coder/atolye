@@ -294,6 +294,8 @@ function SiparisModule({ cop, aktifSekme, onSiparisGitGlobal, mobilBolumAyari, o
   // işaretlemediyse o hammaddenin tüm renkleri. Reçetede değişken ambalaj yoksa liste boş kalır
   // ve alan hiç gösterilmez — seçilecek bir şey olmadığında soru sormanın anlamı yok.
   const kAmbalajRenkleri = ambalajRenkSecenekleri(seciliUrun, stok);
+  // A3-R2 (v1.744.904): seçici KİMLİKLE — değer = kutu renk kaydının kimliği; kalem tercihine { renk: ad, renkId } yazılır (055).
+  const kAmbalajSecenekleri = ambalajRenkKimlikSecenekleri(seciliUrun, stok);
   const renkSecenekleri = seciliUrun ? Array.from(new Set(seciliUrun.variants.map((v) => v.renk))) : [];
   // TEK SEÇENEK SORULMAZ (23 Eylül, v1.432.0) — fiş ekranındaki (255) kuralın aynısı: tek renk
   // varsa kendiliğinden seçilir; o renk "Standart" (renksiz yer tutucu) ise alan hiç çizilmez.
@@ -717,7 +719,7 @@ function SiparisModule({ cop, aktifSekme, onSiparisGitGlobal, mobilBolumAyari, o
           i === mevcutIndex
             // Notlar EKLENİR (eskiler korunur): ikinci "Ekle" miktar artırmak içindir, önce yazılan
             // notu sessizce silmesin.
-            ? { ...k, miktar: k.miktar + x.miktar, birimFiyat: olcuFiyati(x.beden), paraBirimi: kParaBirimi, ambalaj: kAmbalajRenk === AMBALAJ_KUTUSUZ ? { kutusuz: true } : kAmbalajRenk ? { renk: kAmbalajRenk } : k.ambalaj,
+            ? { ...k, miktar: k.miktar + x.miktar, birimFiyat: olcuFiyati(x.beden), paraBirimi: kParaBirimi, ambalaj: ambalajSecimdenTercih(kAmbalajRenk, kAmbalajSecenekleri) || k.ambalaj,
                 ...(kdvAktif ? { kdvOrani: kKdvDeger } : {}),
                 ...(notlar.length ? { notlar: notlariTekille([...kalemNotlari(k), ...notlar]), aciklama: undefined } : {}) }
             : k
@@ -739,7 +741,7 @@ function SiparisModule({ cop, aktifSekme, onSiparisGitGlobal, mobilBolumAyari, o
             // Kutu tercihi kaleme yazılır. Boşsa alan hiç oluşmaz; "seçildi ama rengi yok" gibi
             // yanıltıcı bir durum kalmasın.
             // urunId tutulmaz: hangi ambalaj ürünü olduğu reçeteden gelir, burada yalnızca renk sapması saklanır.
-            ambalaj: kAmbalajRenk === AMBALAJ_KUTUSUZ ? { kutusuz: true } : kAmbalajRenk ? { renk: kAmbalajRenk } : null,
+            ambalaj: ambalajSecimdenTercih(kAmbalajRenk, kAmbalajSecenekleri),
             // Boşsa alan hiç yazılmıyor (eski kayıtlarla aynı biçim).
             ...(notlar.length ? { notlar } : {}),
           },
@@ -1980,7 +1982,7 @@ function SiparisModule({ cop, aktifSekme, onSiparisGitGlobal, mobilBolumAyari, o
               {/* Yalnızca RENK seçilir; hangi ambalaj ÜRÜNÜ olduğu reçeteden gelir ve değişmez.
                   Kutu ürünü seçtirmek gereksiz bir adımdı: reçete zaten hangi kutunun kullanıldığını
                   biliyor, değişen tek şey rengi. */}
-              {tip === "Satış" && kAmbalajRenkleri.length > 0 && (
+              {tip === "Satış" && (kAmbalajRenkleri.length > 0 || kAmbalajSecenekleri.length > 0) && (
                 <div style={{ flex: "1 1 160px", minWidth: 0 }}>
                 <Field label="Kutu rengi (bu kalem için)">
                   <select
@@ -1994,7 +1996,7 @@ function SiparisModule({ cop, aktifSekme, onSiparisGitGlobal, mobilBolumAyari, o
                         BİLİNÇLİ seçimdir — kutu düşmez, ihtiyaçta sayılmaz. */}
                     <option value="">Ambalajlamada seçilecek</option>
                     <option value={AMBALAJ_KUTUSUZ}>Kutusuz</option>
-                    {kAmbalajRenkleri.map((r) => <option key={r} value={r}>{r}</option>)}
+                    {kAmbalajSecenekleri.map((r) => <option key={r.deger} value={r.deger} data-kutu-renk-kimlik={r.renkId || ""}>{r.etiket}</option>)}
                   </select>
                 </Field>
                 </div>

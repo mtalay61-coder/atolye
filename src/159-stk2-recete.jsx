@@ -23,7 +23,7 @@
 const STK2_RECETE_ALAN = { prosesId: "proses_id", birimId: "birim_id", renkId: "renk_id", olcuId: "olcu_id", mamulRenkId: "mamul_renk_id",
   mamulOlcuId: "mamul_olcu_id", mamulBeden: null };
 const STK2_RECETE_ALAN_AD = { prosesId: "Proses", birimId: "Birim", renkId: "Renk", olcuId: "Ölçü", mamulRenkId: "Mamul rengi",
-  mamulOlcuId: "Mamul bedeni", mamulBeden: "Mamul bedeni", ekProses: "Hammaddesiz proses" };
+  mamulOlcuId: "Mamul bedeni", mamulBeden: "Mamul bedeni", ekProses: "Hammaddesiz proses", araProsesAsil: "Ara bağının asıl prosesi" };
 
 function Stk2ReceteDogrulama({ urunler, yetkili, yazilabilir, formSifir, gonder, setIleti, yenile, setYenile, baslangicUrun }) {
   const [urunId, setUrunId] = useState(baslangicUrun || "");
@@ -46,14 +46,19 @@ function Stk2ReceteDogrulama({ urunler, yetkili, yazilabilir, formSifir, gonder,
   const satirlar = (durum && durum.satirlar) || [];
   const satirBul = (id) => satirlar.find((s) => s.satir_id === id) || {};
   // Atanabilir sorun: satır (ya da hammaddesiz proses) belli, alan boş, aday var, ara proses değil.
+  // A3-R2 (v1.744.904): ara proses bağının ASIL proses kimliği de burada seçilebilir (eski kayıt: bağ adla kurulmuş, kimlik yok) — sunucu
+  // `ara_baglar` atamasını kabul eder, dolu kimliğin üstüne yazmaz. Bağın kendisindeki diğer sorunlar (Tanımlar'da olmayan ara proses,
+  // iki kez bağlı) ürün kartında düzeltilir.
   const atanabilir = (e) => {
-    if (!e.adaylar || !e.adaylar.length || e.sinif === "ara_proses") return false;
+    if (!e.adaylar || !e.adaylar.length) return false;
+    if (e.alan === "araProsesAsil") return !!e.ek_ad && !((durum.ara_baglar || []).find((x) => x.asil_ad === e.ek_ad) || {}).asil_proses_id;
+    if (e.sinif === "ara_proses") return false;
     if (e.alan === "ekProses") return !!e.ek_ad && !((durum.ek_prosesler || []).find((x) => x.ad === e.ek_ad) || {}).proses_id;
     if (!e.satir_id || !(e.alan in STK2_RECETE_ALAN)) return false;
     const f = STK2_RECETE_ALAN[e.alan];
     return f ? !satirBul(e.satir_id)[f] : true;
   };
-  const anahtar = (e) => (e.alan === "ekProses" ? `ek|${e.ek_ad}` : `${e.satir_id}|${e.alan}`);
+  const anahtar = (e) => (e.alan === "ekProses" ? `ek|${e.ek_ad}` : e.alan === "araProsesAsil" ? `ara|${e.ek_ad}` : `${e.satir_id}|${e.alan}`);
   const atanacak = []; const duzeltilecek = []; const gorulen = new Set();
   hatalar.forEach((e) => {
     if (atanabilir(e)) { if (!gorulen.has(anahtar(e))) { gorulen.add(anahtar(e)); atanacak.push(e); } }
@@ -71,8 +76,9 @@ function Stk2ReceteDogrulama({ urunler, yetkili, yazilabilir, formSifir, gonder,
       const istek = uid("stk2r");
       const p = {
         istek, urun_id: d0.urun_id, recete_iz: d0.recete_iz,
-        atamalar: atanacak.filter((e) => e.alan !== "ekProses").map((e) => ({ satir_id: e.satir_id, alan: e.alan, deger: secim[anahtar(e)] })),
+        atamalar: atanacak.filter((e) => e.alan !== "ekProses" && e.alan !== "araProsesAsil").map((e) => ({ satir_id: e.satir_id, alan: e.alan, deger: secim[anahtar(e)] })),
         ek_prosesler: atanacak.filter((e) => e.alan === "ekProses").map((e) => ({ ad: e.ek_ad, proses_id: secim[anahtar(e)] })),
+        ara_baglar: atanacak.filter((e) => e.alan === "araProsesAsil").map((e) => ({ asil_ad: e.ek_ad, proses_id: secim[anahtar(e)] })),
       };
       const s = await gonder({ tur: "recete_dogrula", istek, govde: JSON.stringify({ p }), etiket: `reçete ${d0.urun_ad || d0.urun_id}`, zaman: new Date().toISOString() });
       if (s.ok) {
@@ -102,10 +108,15 @@ function Stk2ReceteDogrulama({ urunler, yetkili, yazilabilir, formSifir, gonder,
       {durum && durum.okunamadi && <div style={{ ...stk2Kutu, borderColor: "var(--erp-danger)" }} data-stk2-recete-hata="1">Reçete durumu okunamadı: {durum.okunamadi}</div>}
       {durum && !durum.okunamadi && (
         <>
-          <div style={{ ...stk2Kutu, borderColor: durum.dogrulandi ? "var(--erp-ok)" : "var(--erp-wait)" }} data-stk2-recete-durum={durum.dogrulandi ? "dogrulandi" : "dogrulanmadi"}>
+          {/* A3-R2 (v1.744.904): sunucunun `durum` alanı üç değer: dogrulandi | dogrulanmadi | taslak (eksik kimlik). Taslak reçete
+              doğrulanmış gibi GÖSTERİLMEZ ve üretimde kullanılamaz (başlatma ihtiyaç hesabında durur) — kullanıcı kararı, 12 Aralık. */}
+          <div style={{ ...stk2Kutu, borderColor: durum.dogrulandi ? "var(--erp-ok)" : "var(--erp-wait)" }} data-stk2-recete-durum={durum.dogrulandi ? "dogrulandi" : "dogrulanmadi"}
+            data-stk2-recete-taslak={durum.durum === "taslak" ? String(durum.eksik_sayisi || 0) : undefined}>
             <b>{durum.urun_ad || durum.urun_id}</b> — {durum.dogrulandi
               ? `bu sürüm doğrulanmış (${durum.dogrulama_id}); üretimler yeniden onay istemeden başlatılabilir.`
-              : hatalar.length ? `doğrulanmamış — ${hatalar.length} sorun.` : "doğrulanmamış — sorun yok, doğrulanabilir."}
+              : durum.durum === "taslak"
+                ? `TASLAK — ${durum.eksik_sayisi || hatalar.length} eksik kimlik; doğrulanmış reçete değildir, üretimde kullanılamaz. Eksikleri aşağıdan seçin.`
+                : hatalar.length ? `doğrulanmamış — ${hatalar.length} sorun.` : "doğrulanmamış — sorun yok, doğrulanabilir."}
           </div>
           <div style={stk2Kutu}>
             <div style={{ fontWeight: 700, marginBottom: 6 }}>Reçete satırları</div>

@@ -1,0 +1,6 @@
+✓ K1 kutunun düştüğü adımda (Paket) kutu seçici var; seçenek DEĞERİ renk kaydının kimliği (Beyaz → r-beyaz-2, Kraft → r-kraft); kimliksiz varyant adla ve «(kimliksiz)» işaretli; Kutusuz ayrı — [["",null,"seçin…"],["__kutusuz__",null,"Kutusuz"],["r-beyaz-2","r-beyaz-2","Beyaz"],["r-kraft","r-kraft","Kraft"],["__ad__Eski","","Eski (kimliksiz)"]]
+✓ K2 «Beyaz» seçildi → emre { renk: "Beyaz", renkId: "r-beyaz-2" } yazıldı (ad yalnız gösterim; model 1 adla okumaya devam eder) — {"renk":"Beyaz","renkId":"r-beyaz-2"}
+✓ K3 kutu seçildikten sonra seçici kalkar (teslim kilidi açılır) — seçici 0
+✓ K4 sayfa hatası yok
+
+SONUÇ: 4 ✓ / 0 ✗

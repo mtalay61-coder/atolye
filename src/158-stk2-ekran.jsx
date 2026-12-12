@@ -84,6 +84,28 @@ function stk2Topla(a, b) {   // önizleme için yeterli kesinlik: iki ondalık d
 const stk2Sayi = (x) => { const s = String(x == null ? "" : x); if (!/^-?\d+(\.\d+)?$/.test(s)) return s; const [i, f] = s.split("."); return Number(i).toLocaleString("tr-TR") + (f ? `,${f}` : ""); };
 const stk2Q = (x) => encodeURIComponent(String(x));
 async function stk2Oku(yol) { const r = await supabaseIstek(yol); return Array.isArray(r) ? r : []; }
+// REÇETE BİRİM KAYITLARI (A3-R2, v1.744.904). Reçete satırının `birimId`'si sunucunun BİRİM TABLOSUNDAKİ (`public.birim`) kaydı gösterir —
+// doğrulama ve ihtiyaç hesabı (M3 `stk2_recete_on_denetim` / `stk2_recete_dogrula`) orada arar. Ürün kartı ve Modelhane'nin birim seçicisi bu
+// yüzden Tanımlar'daki ayrı birim listesinden DEĞİL buradan beslenir (aynı ad iki listede ayrı kimlik taşır). Bir kez okunur, bileşenler
+// paylaşır. `null` = okunuyor; `{ okundu: false }` = okunamadı (stok modeli kurulu değil / bağlantı yok) — seçici boş kalır, satır taslak olur.
+let stk2BirimOnbellek = null; let stk2BirimSoz = null; const stk2BirimDinleyiciler = new Set();
+function stk2BirimleriYukle(zorla) {
+  if (stk2BirimSoz && !zorla) return stk2BirimSoz;
+  const bildir = () => stk2BirimDinleyiciler.forEach((f) => { try { f(stk2BirimOnbellek); } catch (e) { /* bileşen kapanmış */ } });
+  stk2BirimSoz = supabaseIstek("birim?select=id,ad,kisa,aktif&order=ad")
+    .then((r) => { stk2BirimOnbellek = { okundu: Array.isArray(r), liste: (Array.isArray(r) ? r : []).filter((b) => b && b.id && b.aktif !== false) }; bildir(); return stk2BirimOnbellek; })
+    .catch(() => { stk2BirimOnbellek = { okundu: false, liste: [] }; stk2BirimSoz = null; bildir(); return stk2BirimOnbellek; });
+  return stk2BirimSoz;
+}
+function useStk2Birimler() {
+  const [d, setD] = useState(stk2BirimOnbellek);
+  useEffect(() => {
+    stk2BirimDinleyiciler.add(setD);
+    if (!stk2BirimOnbellek) stk2BirimleriYukle(); else setD(stk2BirimOnbellek);
+    return () => { stk2BirimDinleyiciler.delete(setD); };
+  }, []);
+  return d;
+}
 const stk2Rpc = (ad, govde) => supabaseIstek(`rpc/${ad}`, { method: "POST", body: typeof govde === "string" ? govde : JSON.stringify(govde) });
 // Kurulu değil: tablo / görünüm / işlev yok (404, PGRST205 / PGRST202, 42P01).
 const stk2KuruluDegilMi = (e) => /Supabase 404|PGRST20[25]|42P01|does not exist|Could not find/i.test(String((e && e.message) || e));

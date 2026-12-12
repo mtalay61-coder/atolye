@@ -993,11 +993,11 @@ function UretimSiparisKarti({ order: o, onTamEkran, baslangicAcik, acikDisaridan
                               <b style={{ color: "var(--erp-warn)" }}>Kutu seçilmedi</b>
                               <span>— {kutuGerek.hammaddeler.map((h) => h.ad).join(", ")} bu adımda düşer; teslimden önce seçin:</span>
                               <select data-uretim-kutu-sec="1" defaultValue="" disabled={!onKutuSec}
-                                onChange={(e) => { const v = e.target.value; if (!v || !onKutuSec) return; onKutuSec(o.id, v === AMBALAJ_KUTUSUZ ? { kutusuz: true } : { renk: v }); }}
+                                onChange={(e) => { const t = ambalajSecimdenTercih(e.target.value, kutuGerek.secenekler); if (!t || !onKutuSec) return; onKutuSec(o.id, t); }}
                                 style={{ fontSize: 12, padding: "2px 4px" }}>
                                 <option value="">seçin…</option>
                                 <option value={AMBALAJ_KUTUSUZ}>Kutusuz</option>
-                                {Array.from(new Set(kutuGerek.hammaddeler.flatMap((h) => h.renkler))).map((r) => <option key={r} value={r}>{r}</option>)}
+                                {kutuGerek.secenekler.map((r) => <option key={r.deger} value={r.deger} data-kutu-renk-kimlik={r.renkId || ""}>{r.etiket}</option>)}
                               </select>
                             </div>
                           );

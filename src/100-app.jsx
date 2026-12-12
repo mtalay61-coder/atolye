@@ -6260,6 +6260,8 @@ function AtolyeUygulamasi() {
           {tab === "modelhane" && (
             <ModelhaneModule
               receteSablonlari={tanimlar.receteSablonlari || []}
+              tanimlarProsesler={tanimlar.prosesler || []}
+              tanimlarAraProsesler={tanimlar.araProsesler || []}
               onReceteSablonuKaydet={receteSablonuKaydet}
               stok={stok}
               kurlar={muhasebe.kurlar || {}}

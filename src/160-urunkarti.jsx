@@ -486,14 +486,22 @@ function ProductMatrixCard({
     return <span style={{ display: "flex", flexDirection: "column" }}>{ok(-1, ChevronUp, "Kartı yukarı taşı")}{ok(1, ChevronDown, "Kartı aşağı taşı")}</span>;
   };
   // Hammaddesiz proses: ürünün `receteEkProsesler` listesi.
-  const bosProsesEkle = (ad) => {
-    if (!ad) return;
+  // A3-R2 (v1.744.904 — kullanıcı: "Malzeme kullanmayan proses tüketimsiz teslim edilebilsin. Ancak bu durum açıkça tanımlansın; unutulmuş
+  // reçete satırıyla aynı sayılmasın."): seçici Tanımlar kaydının KİMLİĞİNİ verir; ad listeye (gösterim + model 1), kimlik
+  // `receteEkProsesKimlik[ad]`e yazılır. Sunucu bu adımı "hammaddesiz (açık tanım)" sayar; kimliksiz ad taslaktır. Kaldırınca ikisi de gider.
+  const bosProsesEkle = (id) => {
+    const k = (tanimlarProsesler || []).find((p) => p && p.id === id);
+    if (!k) return;
+    const ad = k.ad;
     const l = product.receteEkProsesler || [];
     if (l.includes(ad)) return;
-    onUrunGuncelle(product.id, { receteEkProsesler: [...l, ad] });
+    onUrunGuncelle(product.id, { receteEkProsesler: [...l, ad], receteEkProsesKimlik: { ...(product.receteEkProsesKimlik || {}), [ad]: k.id } });
     if (showToast) showToast(`"${ad}" prosesi reçeteye eklendi — hammaddesi yok, yalnız işçilik girilir`);
   };
-  const bosProsesKaldir = (ad) => onUrunGuncelle(product.id, { receteEkProsesler: (product.receteEkProsesler || []).filter((x) => x !== ad) });
+  const bosProsesKaldir = (ad) => {
+    const kimlik = { ...(product.receteEkProsesKimlik || {}) }; delete kimlik[ad];
+    onUrunGuncelle(product.id, { receteEkProsesler: (product.receteEkProsesler || []).filter((x) => x !== ad), receteEkProsesKimlik: kimlik });
+  };
   // Kırmızı (geçmişten hatırlanan) renk hücresine ✓: işaret düşer, satır "onaylı" (yeşil ✓) olur.
   const renkOnayDugmesi = (satirlar) => {
     const l = (satirlar || []).filter(Boolean);
@@ -655,7 +663,16 @@ function ProductMatrixCard({
     return yeni;
   });
   const [urunSilOnay, setUrunSilOnay] = useState(false);
-  const [seciliProses, setSeciliProses] = useState("");
+  // A3-R2 (v1.744.904): yeni satırın prosesi KİMLİKLE seçilir (seçenek değeri = Tanımlar kaydının kimliği; ad yalnız gösterim ve
+  // satırdaki `proses` alanı için kaydın adından okunur). Birim de hammaddenin birimine uyan Tanımlar birimlerinden kimlikle seçilir.
+  const [seciliProsesId, setSeciliProsesId] = useState("");
+  const [rBirimId, setRBirimId] = useState("");
+  // Birim kayıtları sunucunun birim tablosundan (158 useStk2Birimler) — Tanımlar'daki birim listesi ayrı kimlik uzayıdır, reçetede kullanılmaz.
+  const stk2BirimDurumu = useStk2Birimler();
+  const receteBirimKayitlari = (stk2BirimDurumu && stk2BirimDurumu.liste) || [];
+  const prosesKayitlariKart = receteProsesKayitlari(tanimlarProsesler, tanimlarAraProsesler);
+  const seciliProsesKayit = prosesKayitlariKart.find((p) => p.id === seciliProsesId) || null;
+  const seciliProses = seciliProsesKayit ? seciliProsesKayit.ad : "";
   const [rAciklama, setRAciklama] = useState("");
   const [rPozisyonFiltre, setRPozisyonFiltre] = useState("Tümü"); // "Tümü" | 1 | 2 | 3 ...
   const [yeniHammaddeRenkGiris, setYeniHammaddeRenkGiris] = useState(null); // hangi eşleşme kutusunun yanında açık: "tumu" | "1" | "2" ... | null
@@ -985,7 +1002,15 @@ function ProductMatrixCard({
     //
     // Artık varsayılan yalnızca kullanıcı HENÜZ SEÇİM YAPMAMIŞSA uygulanır; yapılmışsa
     // dokunulmaz. Hammaddenin varsayılanı bir öneridir, kullanıcının kararının üstüne yazamaz.
-    if (h.varsayilanProses) setSeciliProses((onceki) => onceki || h.varsayilanProses);
+    // A3-R2: hammaddenin varsayılan prosesi (adla saklı) yalnız ÖNERİ — Tanımlar'da tek kayda çıkıyorsa seçici o kayda konur ve kullanıcı
+    // ekranda görür; kayda yazılan, seçicinin kimliğidir. Belirsiz / yoksa seçici boş kalır (tahmin yok).
+    if (h.varsayilanProses) setSeciliProsesId((onceki) => {
+      if (onceki) return onceki;
+      const a = prosesKayitlariKart.filter((p) => kimlikAdAnahtari(p.ad) === kimlikAdAnahtari(h.varsayilanProses));
+      return a.length === 1 ? a[0].id : "";
+    });
+    // Birim: hammaddenin birimine uyan Tanımlar birimleri; tek aday seçili gelir (görünür), birden çoksa boş — kullanıcı seçer.
+    { const ba = receteBirimAdaylari(receteBirimKayitlari, h.birim); setRBirimId(ba.length === 1 ? ba[0].id : ""); }
     setRMiktar("");
 
     const normalize = (s) => (s || "").trim().toLocaleLowerCase("tr-TR");
@@ -1510,8 +1535,13 @@ function ProductMatrixCard({
     // `false` da açıkça yazılır — yokluğu "değişken" demek olduğu için sabit satırın işareti şart.
     // İşaret HER satıra AÇIKÇA yazılır (true ya da false). Yokluğu "ürünün malzeme tipine bak"
     // demek; bu da kuralı yeniden serbest metne bağlardı. Açık yazınca satır kendi kendini anlatıyor.
+    // A3-R2: kimlikler seçicilerden (prosesId = seçilen Tanımlar kaydı, birimId = seçilen birim). Seçilmemişse YAZILMAZ: satır taslak
+    // kalır, doğrulama ekranı eksik kimliği adaylarıyla gösterir (sunucu kaydı kabul eder, üretimde kullanılamaz).
+    const birimKayit = rBirimId && receteBirimKayitlari.find((b) => b.id === rBirimId);
     const eklenecekler = yeniSatirlar.map((x) => ({
       ...x,
+      ...(seciliProsesKayit ? { prosesId: seciliProsesKayit.id } : {}),
+      ...(birimKayit ? { birimId: birimKayit.id } : {}),
       ambalajDegisken: rAmbalajDegisken,
       // Yalnızca değişken satırda anlamlı. Hepsi seçiliyken liste YAZILMAZ: sonradan eklenen bir
       // renk listenin dışında kalırdı. Boş = "o hammaddenin güncel tüm renkleri".
@@ -3131,6 +3161,31 @@ function ProductMatrixCard({
               başlamasın". Kural ve imza 055 `receteOnayDurumu`nda. Yalnız Mamul: üretim kapısı mamulde. Eksik
               reçetede "Onayla" pasif ve neyin eksik olduğu yazıyor; onaydan sonra reçete değişirse onay kendiliğinden
               düşüyor (imza tutmuyor) ve burada "değişti" görünüyor. */}
+          {/* ---- STOK MODELİ TASLAK UYARISI (A3-R2, v1.744.904) ----------------------------------------------
+              Kullanıcı (12 Aralık): "Eksik kimlikli kayıt taslak olarak tutulabilir; fakat doğrulanmış reçete gibi gösterilmesin ve üretimde
+              kullanılamasın." Kimliği eksik satır (proses / birim), kimliksiz hammaddesiz proses ve asıl prosesi kimliksiz ara bağ burada
+              sayılır; yukarıdaki model 1 onayı "onaylı" olsa bile stok modelinde reçete TASLAKTIR. Yalnız stok modelinin birim tablosu
+              okunabildiğinde (yeni model açık) gösterilir: model 1'de bu alanlar yok, uyarı orada anlamsız olurdu. Kesin karar sunucunun
+              (stk2_recete_durum); bu kutu yalnız anlık yerel ön bilgi. */}
+          {product.kategori === "Mamul" && stk2BirimDurumu && stk2BirimDurumu.okundu && (() => {
+            const satirEksik = (product.recete || []).filter((r) => r && !r.kullanilmaz && r.hammaddeUrunId)
+              .map((r) => ({ r, e: receteKimlikEksikleri(r, { prosesler: tanimlarProsesler, araProsesler: tanimlarAraProsesler, birimler: receteBirimKayitlari }) }))
+              .filter((x) => x.e.length);
+            const ekKimliksiz = (product.receteEkProsesler || []).filter((ad) => !(product.receteEkProsesKimlik || {})[ad]);
+            const araKimliksiz = Object.entries(product.araProsesEklentileri || {}).filter(([asil, l]) => (l || []).length && !(product.araProsesAsilKimlik || {})[asil]).map(([asil]) => asil);
+            const n = satirEksik.length + ekKimliksiz.length + araKimliksiz.length;
+            if (!n) return null;
+            const ozet = [...satirEksik.slice(0, 6).map(({ r, e }) => `«${r.hammaddeAd || r.hammaddeUrunId}» ${r.mamulRenk || ""} ${r.mamulBeden || ""} — ${e.map((x) => x.neden).join(", ")}`),
+              ...ekKimliksiz.map((ad) => `hammaddesiz proses «${ad}» — proses kimliği yok`), ...araKimliksiz.map((ad) => `ara proses bağı «${ad}» — asıl proses kimliği yok`)];
+            return (
+              <div data-recete-kimlik-taslak={n} style={{ border: "1px solid var(--erp-warn)", background: "#FBEAEA", color: "#7A2222", borderRadius: "var(--erp-r-sm)", padding: "8px 12px", fontSize: 12, marginBottom: 10 }}>
+                <div style={{ fontWeight: 700 }}>Stok modeli: reçete TASLAK — {n} kimlik eksik. Doğrulanmış reçete sayılmaz, üretimde kullanılamaz.</div>
+                <ul style={{ margin: "4px 0 0", paddingLeft: 18, lineHeight: 1.5 }}>{ozet.map((t, i) => <li key={i}>{t}</li>)}{satirEksik.length > 6 && <li>… {satirEksik.length - 6} satır daha</li>}</ul>
+                <div style={{ marginTop: 4 }}>Satırda proses / birim kaydını listeden seçin ya da Stok (yeni model) › Reçete doğrulama ekranında tamamlayın.</div>
+              </div>
+            );
+          })()}
+
           {product.kategori === "Mamul" && (() => {
             const od = receteOnayDurumu(product, tumUrunler);
             const renkler4 = {
@@ -3251,12 +3306,16 @@ function ProductMatrixCard({
                 <div style={{ flex: "1 1 150px", minWidth: 140 }}>
                 <Field label="Proses">
                   {(tanimlarProsesler || []).length > 0 || (tanimlarAraProsesler || []).length > 0 ? (
-                    <select value={seciliProses} onChange={(e) => { setSeciliProses(e.target.value); if (rHammaddeId) hammaddeSec(rHammaddeId, e.target.value); }} style={inputStyle}>
+                    <select value={seciliProsesId} data-recete-proses-sec="" onChange={(e) => {
+                      const k = prosesKayitlariKart.find((p) => p.id === e.target.value);
+                      setSeciliProsesId(e.target.value);
+                      if (rHammaddeId) hammaddeSec(rHammaddeId, k ? k.ad : "");
+                    }} style={inputStyle}>
                       <option value="">Belirtilmedi</option>
-                      {[...tanimlarProsesler].sort((a, b) => (a.sira ?? 0) - (b.sira ?? 0)).map((p) => <option key={p.id} value={p.ad}>{p.ad}</option>)}
+                      {[...(tanimlarProsesler || [])].sort((a, b) => (a.sira ?? 0) - (b.sira ?? 0)).map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}
                       {(tanimlarAraProsesler || []).length > 0 && (
                         <optgroup label="Ara Prosesler">
-                          {tanimlarAraProsesler.map((ap) => <option key={ap.id} value={ap.ad}>{ap.ad} (ara proses)</option>)}
+                          {tanimlarAraProsesler.map((ap) => <option key={ap.id} value={ap.id}>{ap.ad} (ara proses)</option>)}
                         </optgroup>
                       )}
                     </select>
@@ -3281,6 +3340,25 @@ function ProductMatrixCard({
                   />
                 </Field>
                 </div>
+
+                {/* BİRİM KİMLİĞİ (A3-R2, v1.744.904): satırın birimi hammaddenin birimidir; burada o ada uyan Tanımlar birim kaydı KİMLİKLE
+                    seçilir (değer = kimlik, ekranda ad + kısa ad). Tek aday seçili gelir; aday yoksa / birden çoksa ve seçilmezse satır kimliksiz
+                    birimle TASLAK eklenir (doğrulamada adaylarıyla tamamlanır). */}
+                {seciliHammadde && (() => {
+                  const ba = receteBirimAdaylari(receteBirimKayitlari, seciliHammadde.birim);
+                  return (
+                    <div style={{ flex: "0 0 auto" }}>
+                      <Field label="Birim kaydı">
+                        <select value={rBirimId} data-recete-birim-sec="" onChange={(e) => setRBirimId(e.target.value)}
+                          style={{ ...inputStyle, width: 150, borderColor: rBirimId ? undefined : "var(--erp-orange)" }}
+                          title={ba.length ? "Stok modelindeki birim kaydı (kimlik)" : stk2BirimDurumu && !stk2BirimDurumu.okundu ? "Birim kayıtları okunamadı — satır taslak kalır" : `«${seciliHammadde.birim || "birim"}» birim kayıtlarında yok — satır taslak kalır`}>
+                          <option value="">{ba.length ? "Seçin (taslak)" : stk2BirimDurumu && !stk2BirimDurumu.okundu ? "Okunamadı (taslak)" : "Kayıt yok (taslak)"}</option>
+                          {ba.map((b) => <option key={b.id} value={b.id}>{b.ad}{b.kisa && b.kisa !== b.ad ? ` (${b.kisa})` : ""}</option>)}
+                        </select>
+                      </Field>
+                    </div>
+                  );
+                })()}
 
                 {/* MİKTAR — hammaddeyle aynı satırda. Her ekleme için mutlaka girilmesi gereken alan
                     olduğu halde aşağıdaki beden kutusunun sağ ucunda, kolayca gözden kaçan bir yerdeydi. */}
@@ -3876,7 +3954,7 @@ function ProductMatrixCard({
               (ör. yalnız işçilikli Dikim) ekleyemiyordu. Artık hammadde satırı olmasa da her mamul reçetesinde durur. */}
           {(() => {
             const mevcut = new Set(receteProsesGrupla(product.recete || [], tanimlarProsesler, product.receteProsesSirasiOverride, product.receteEkProsesler).map((pg) => pg.proses));
-            const adaylar = (tanimlarProsesler || []).map((p) => p.ad).filter((ad) => !mevcut.has(ad));
+            const adaylar = (tanimlarProsesler || []).filter((p) => p && p.id && !mevcut.has(p.ad));   // A3-R2: kayıt (kimlik + ad)
             // v1.605.0 (kullanıcı: "hammaddesiz proses de eklenecekti"): aday kalmayınca satır büsbütün kayboluyor,
             // kullanıcı özelliği bulamıyordu. Satır hep durur; aday yoksa nedeni ve çözümü yazar.
             return (
@@ -3887,7 +3965,7 @@ function ProductMatrixCard({
                     <select data-recete-bos-proses-sec="1" value="" onChange={(e) => bosProsesEkle(e.target.value)}
                       style={{ fontSize: 12, padding: "3px 6px", border: "1px solid var(--erp-line)", borderRadius: "var(--erp-r-sm)" }}>
                       <option value="">Seçin…</option>
-                      {adaylar.map((ad) => <option key={ad} value={ad}>{ad}</option>)}
+                      {adaylar.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}
                     </select>
                     <span style={{ color: "var(--erp-text-3)" }}>— yalnız işçilik girilir, üretimde adım olur</span>
                   </>
@@ -4024,6 +4102,8 @@ function ProductMatrixCard({
                       <span data-recete-bos-proses-rozet={pg.proses} style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 11, fontWeight: 700,
                         color: "var(--erp-text-2)", background: "var(--erp-panel-2)", border: "1px dashed var(--erp-line)", borderRadius: "var(--erp-r-pill)", padding: "2px 8px" }}>
                         hammadde yok · yalnız işçilik
+                        {/* A3-R2: kimliği yoksa (eski kayıt) açıkça yazılır — doğrulama ekranında Tanımlar kaydı seçilene kadar reçete taslak. */}
+                        {!((product.receteEkProsesKimlik || {})[pg.proses]) && <span data-recete-bos-proses-kimliksiz={pg.proses} style={{ color: "var(--erp-warn)" }}>· kimliksiz (taslak)</span>}
                         <button type="button" data-recete-bos-proses-kaldir={pg.proses} title="Prosesi reçeteden kaldır" onClick={() => bosProsesKaldir(pg.proses)}
                           style={{ border: "none", background: "none", cursor: "pointer", color: "var(--erp-danger)", fontSize: 13, padding: "0 2px", lineHeight: 1 }}>×</button>
                       </span>
@@ -4035,8 +4115,13 @@ function ProductMatrixCard({
                         prosesi seçin — o grup yukarıdaki "Ara proses" rozetiyle görünür. */}
                     {pg.proses !== "Belirtilmemiş" && (tanimlarAraProsesler || []).length > 0 && !(tanimlarAraProsesler || []).some((ap) => ap.ad === pg.proses) && (() => {
                       const idler = araProsesIdleri(product, pg.proses);
+                      // A3-R2 (v1.744.904): bağ, asıl prosesin KİMLİĞİYLE de yazılır (`araProsesAsilKimlik[asıl ad] = asıl kimlik`) — sunucu adımları
+                      // bu kimlikle sıralar (asıl → ardından bağlı ara prosesler). Kimlik grubun satırlarından okunur (055 receteGrupProsesKimligi);
+                      // satırlar kimliksizse yazılmaz: bağ taslak kalır, doğrulama ekranı asıl prosesi adaylarıyla seçtirir. Bağ kalkınca girdi silinir.
+                      const asilId = receteGrupProsesKimligi(product, pg.proses);
                       const yaz = (yeniIdler) => onUrunGuncelle(product.id, {
                         araProsesEklentileri: { ...(product.araProsesEklentileri || {}), [pg.proses]: yeniIdler.length ? yeniIdler : undefined },
+                        araProsesAsilKimlik: { ...(product.araProsesAsilKimlik || {}), [pg.proses]: yeniIdler.length && asilId ? asilId : undefined },
                       });
                       // Aynı ara proses üründe tek yerde: üretimde adım adıyla bulunuyor, iki kez olamaz.
                       const baskaYerdeKullanilan = new Set(Object.entries(product.araProsesEklentileri || {})
@@ -4312,17 +4397,20 @@ function ProductMatrixCard({
                                   Önceden yalnızca ATANMIŞ prosesler görünüyordu; atanmamış olanı düzeltmenin
                                   yolu yoktu, oysa asıl düzeltilmesi gereken oydu. */}
                               {(() => {
-                                const mevcut = (g.satirlar[0] && g.satirlar[0].proses) || "";
+                                const mevcut = (g.satirlar[0] && g.satirlar[0].proses) || ""; const mevcutIdler = Array.from(new Set(g.satirlar.map((x) => x.prosesId || ""))); const mevcutId = mevcutIdler.length === 1 ? mevcutIdler[0] : ""; // A3-R2: seçim kimlikle
                                 const pRenk = mevcut ? prosesRengi(mevcut, pg.sira) : "var(--erp-warn)";
                                 return (
                                   <select
-                                    value={mevcut}
+                                    value={mevcutId || (mevcut ? "__kimliksiz__" : "")} data-recete-grup-proses={mevcut}
                                     onClick={(e) => e.stopPropagation()}
                                     onChange={(e) => {
                                       // Grubun TÜM satırları aynı prosese taşınır — grup zaten tek bir
                                       // eklemeyi temsil ediyor, satırları ayrı proseslere bölmek anlamsız.
-                                      const yeni = e.target.value;
-                                      const guncel = g.satirlar.map(({ id, ...rest }) => ({ ...rest, proses: yeni }));
+                                      // A3-R2 (v1.744.904): seçenek değeri Tanımlar kaydının KİMLİĞİ; satıra kaydın adı + kimliği birlikte yazılır.
+                                      // "Belirtilmedi" seçilirse ikisi de boşalır. Kimliksiz eski ad seçeneği (değişmeden) yazmaz.
+                                      if (e.target.value === "__kimliksiz__") return;
+                                      const k = receteProsesKayitlari(tanimlarProsesler, tanimlarAraProsesler).find((p2) => p2.id === e.target.value);
+                                      const guncel = g.satirlar.map(({ id, prosesId: _eskiId, ...rest }) => (k ? { ...rest, proses: k.ad, prosesId: k.id } : { ...rest, proses: "" }));
                                       onReceteGrubuGuncelle(product.id, g.satirlar.map((s) => s.id), guncel);
                                     }}
                                     title={mevcut ? `Bu reçete ${mevcut} prosesinde tüketilir` : "Proses atanmamış — üretimde bu malzeme HİÇ düşülmez"}
@@ -4334,14 +4422,14 @@ function ProductMatrixCard({
                                       cursor: "pointer", maxWidth: 190,
                                     }}
                                   >
-                                    <option value="">⚠ proses seçin</option>
+                                    <option value="">⚠ proses seçin</option>{mevcut && !mevcutId && <option value="__kimliksiz__">{mevcut} (kimliksiz — listeden seçin)</option>}
                                     {(tanimlarProsesler || []).map((p2) => (
-                                      <option key={p2.id} value={p2.ad}>{p2.ad}</option>
+                                      <option key={p2.id} value={p2.id}>{p2.ad}</option>
                                     ))}
                                     {(tanimlarAraProsesler || []).length > 0 && (
                                       <optgroup label="Ara prosesler">
                                         {(tanimlarAraProsesler || []).map((p2) => (
-                                          <option key={p2.id} value={p2.ad}>{p2.ad}</option>
+                                          <option key={p2.id} value={p2.id}>{p2.ad}</option>
                                         ))}
                                       </optgroup>
                                     )}
@@ -4850,17 +4938,20 @@ function ProductMatrixCard({
                                   Önceden yalnızca ATANMIŞ prosesler görünüyordu; atanmamış olanı düzeltmenin
                                   yolu yoktu, oysa asıl düzeltilmesi gereken oydu. */}
                               {(() => {
-                                const mevcut = (g.satirlar[0] && g.satirlar[0].proses) || "";
+                                const mevcut = (g.satirlar[0] && g.satirlar[0].proses) || ""; const mevcutIdler = Array.from(new Set(g.satirlar.map((x) => x.prosesId || ""))); const mevcutId = mevcutIdler.length === 1 ? mevcutIdler[0] : ""; // A3-R2: seçim kimlikle
                                 const pRenk = mevcut ? prosesRengi(mevcut, pg.sira) : "var(--erp-warn)";
                                 return (
                                   <select
-                                    value={mevcut}
+                                    value={mevcutId || (mevcut ? "__kimliksiz__" : "")} data-recete-grup-proses={mevcut}
                                     onClick={(e) => e.stopPropagation()}
                                     onChange={(e) => {
                                       // Grubun TÜM satırları aynı prosese taşınır — grup zaten tek bir
                                       // eklemeyi temsil ediyor, satırları ayrı proseslere bölmek anlamsız.
-                                      const yeni = e.target.value;
-                                      const guncel = g.satirlar.map(({ id, ...rest }) => ({ ...rest, proses: yeni }));
+                                      // A3-R2 (v1.744.904): seçenek değeri Tanımlar kaydının KİMLİĞİ; satıra kaydın adı + kimliği birlikte yazılır.
+                                      // "Belirtilmedi" seçilirse ikisi de boşalır. Kimliksiz eski ad seçeneği (değişmeden) yazmaz.
+                                      if (e.target.value === "__kimliksiz__") return;
+                                      const k = receteProsesKayitlari(tanimlarProsesler, tanimlarAraProsesler).find((p2) => p2.id === e.target.value);
+                                      const guncel = g.satirlar.map(({ id, prosesId: _eskiId, ...rest }) => (k ? { ...rest, proses: k.ad, prosesId: k.id } : { ...rest, proses: "" }));
                                       onReceteGrubuGuncelle(product.id, g.satirlar.map((s) => s.id), guncel);
                                     }}
                                     title={mevcut ? `Bu reçete ${mevcut} prosesinde tüketilir` : "Proses atanmamış — üretimde bu malzeme HİÇ düşülmez"}
@@ -4872,14 +4963,14 @@ function ProductMatrixCard({
                                       cursor: "pointer", maxWidth: 190,
                                     }}
                                   >
-                                    <option value="">⚠ proses seçin</option>
+                                    <option value="">⚠ proses seçin</option>{mevcut && !mevcutId && <option value="__kimliksiz__">{mevcut} (kimliksiz — listeden seçin)</option>}
                                     {(tanimlarProsesler || []).map((p2) => (
-                                      <option key={p2.id} value={p2.ad}>{p2.ad}</option>
+                                      <option key={p2.id} value={p2.id}>{p2.ad}</option>
                                     ))}
                                     {(tanimlarAraProsesler || []).length > 0 && (
                                       <optgroup label="Ara prosesler">
                                         {(tanimlarAraProsesler || []).map((p2) => (
-                                          <option key={p2.id} value={p2.ad}>{p2.ad}</option>
+                                          <option key={p2.id} value={p2.id}>{p2.ad}</option>
                                         ))}
                                       </optgroup>
                                     )}

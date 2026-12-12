@@ -38,7 +38,7 @@ function sonrakiModelKodu(modeller) {
   return `M-${String(enBuyuk + 1).padStart(3, "0")}`;
 }
 
-function ModelhaneModule({ receteSablonlari, onReceteSablonuKaydet, kurlar, cariler, kurGecmisi, stok, onNumuneUret, onNumuneUretimi, modeller, onSave, onKoleksiyonaAl, showToast, kullaniciYetkisiVar }) {
+function ModelhaneModule({ tanimlarProsesler, tanimlarAraProsesler, receteSablonlari, onReceteSablonuKaydet, kurlar, cariler, kurGecmisi, stok, onNumuneUret, onNumuneUretimi, modeller, onSave, onKoleksiyonaAl, showToast, kullaniciYetkisiVar }) {
   // Liste / katalog ve resim büyütme (21 Eylül).
   const [katalogMod, setKatalogMod] = useState(false);
   const [buyukResim, setBuyukResim] = useState(null);
@@ -328,6 +328,8 @@ function ModelhaneModule({ receteSablonlari, onReceteSablonuKaydet, kurlar, cari
                 </button>
 
                 {acik && <ModelKarti
+                  tanimlarProsesler={tanimlarProsesler}
+                  tanimlarAraProsesler={tanimlarAraProsesler}
                   receteSablonlari={receteSablonlari}
                   onReceteSablonuKaydet={onReceteSablonuKaydet}
                   stok={stok}
@@ -355,10 +357,13 @@ function ModelhaneModule({ receteSablonlari, onReceteSablonuKaydet, kurlar, cari
 }
 
 // Model kartı: künye, tasarım, teknik. Reçete ve numune turları sonraki turda.
-function ModelKarti({ model, onGuncelle, onAsamaDegistir, onKoleksiyonaAl, showToast, stok, kurlar, cariler, kurGecmisi, onNumuneUret, onNumuneUretimi, receteSablonlari, onReceteSablonuKaydet }) {
+function ModelKarti({ tanimlarProsesler, tanimlarAraProsesler, model, onGuncelle, onAsamaDegistir, onKoleksiyonaAl, showToast, stok, kurlar, cariler, kurGecmisi, onNumuneUret, onNumuneUretimi, receteSablonlari, onReceteSablonuKaydet }) {
   // Karttaki resimleri büyütme (21 Eylül).
   const [buyukResimKart, setBuyukResimKart] = useState(null);
   const [sekme, setSekme] = useState("kunye");
+  // A3-R2: reçete satırı birim kaydı stok modelinin birim tablosundan (158 useStk2Birimler; Tanımlar birimleri ayrı kimlik uzayı).
+  const stk2BirimDurumu = useStk2Birimler();
+  const receteBirimKayitlari = (stk2BirimDurumu && stk2BirimDurumu.liste) || [];
   const inputStil = { padding: "8px 10px", fontSize: 13, borderRadius: "var(--erp-r-md)", border: "1px solid var(--erp-line)", background: "#fff" };
 
   const gorselEkle = (alan, url) => {
@@ -523,8 +528,11 @@ function ModelKarti({ model, onGuncelle, onAsamaDegistir, onKoleksiyonaAl, showT
                   onChange={(e) => {
                     const h = hammaddeler.find((u) => u.id === e.target.value);
                     if (!h) return;
+                    // A3-R2: birim kaydı hammaddenin birimine uyan TEK birim kaydıysa (stok modelinin birim tablosu, 158 useStk2Birimler) seçili gelir (satırda görünür, değiştirilebilir);
+                    // değilse boş — satır taslak kalır. Proses satırda kimlikle seçilir (aşağıdaki seçici).
+                    const ba = receteBirimAdaylari(receteBirimKayitlari, h.birim);
                     guncelle([...satirlar, { id: uid("mr"), hammaddeUrunId: h.id, hammaddeAd: h.ad, mamulRenk: "", renk: "",
-                      beden: "", miktar: 1, birim: h.birim || "", proses: "" }]);
+                      beden: "", miktar: 1, birim: h.birim || "", proses: "", ...(ba.length === 1 ? { birimId: ba[0].id } : {}) }]);
                     e.target.value = "";
                   }}>
                   <option value="">— ekle —</option>
@@ -577,13 +585,71 @@ function ModelKarti({ model, onGuncelle, onAsamaDegistir, onKoleksiyonaAl, showT
                     <div key={r.id} style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 10px",
                       borderBottom: "1px solid var(--erp-border-2)", flexWrap: "wrap" }}>
                       <span style={{ flex: "1 1 160px", fontWeight: 700, fontSize: 13 }}>{r.hammaddeAd}</span>
-                      <input value={r.renk || ""} placeholder="renk"
-                        onChange={(e) => guncelle(satirlar.map((x) => (x.id === r.id ? { ...x, renk: e.target.value } : x)))}
-                        style={{ ...inputStil, width: 100, padding: "4px 8px", fontSize: 12 }} />
+                      {/* HAMMADDE RENGİ KİMLİKLE (A3-R2, v1.744.904): serbest metin renk sunucuda "renk kimliksiz" sayılıyor, satır taslak
+                          kalıyordu (ürün kartında renk zaten kayıttan seçiliyor). Seçenekler hammaddenin stok kartı renk kayıtları (055
+                          `hammaddeRenkKimlikSecenekleri`; aynı adlı iki kayıt kimliğiyle ayrılır); satıra ad + renkId birlikte yazılır.
+                          Renk kaydı olmayan (renksiz) hammaddede seçici yok. Eski serbest metin renk "kimliksiz" diye görünür, seçilene dek taslak. */}
+                      {(() => {
+                        const rs = hammaddeRenkKimlikSecenekleri(r.hammaddeUrunId, stok);
+                        if (!rs.length) return <span data-model-recete-renk={r.id} data-renksiz="1" style={{ fontSize: 12, color: "var(--erp-text-3)", width: 100 }}>{r.renk ? `${r.renk} (kayıt yok)` : "renksiz"}</span>;
+                        const deger = r.renkId ? r.renkId : "";
+                        return (
+                          <select data-model-recete-renk={r.id} value={deger}
+                            onChange={(e) => {
+                              const sec = rs.find((o) => o.deger === e.target.value);
+                              guncelle(satirlar.map((x) => {
+                                if (x.id !== r.id) return x;
+                                const { renkId: _e, ...y } = x;
+                                if (!sec) return { ...y, renk: "" };
+                                return sec.renkId ? { ...y, renk: sec.ad, renkId: sec.renkId } : { ...y, renk: sec.ad };
+                              }));
+                            }}
+                            style={{ ...inputStil, width: 120, padding: "4px 6px", fontSize: 12, borderColor: r.renkId ? undefined : "var(--erp-orange)" }}>
+                            <option value="">{r.renk && !r.renkId ? `${r.renk} (kimliksiz)` : "renk seçin"}</option>
+                            {rs.filter((o) => o.renkId).map((o) => <option key={o.deger} value={o.deger}>{o.etiket}</option>)}
+                          </select>
+                        );
+                      })()}
                       <input type="number" min="0" step="any" value={r.miktar}
                         onChange={(e) => guncelle(satirlar.map((x) => (x.id === r.id ? { ...x, miktar: e.target.value } : x)))}
                         style={{ ...inputStil, width: 80, padding: "4px 8px", fontSize: 12, textAlign: "right", fontWeight: 700 }} />
                       <span className="mono" style={{ fontSize: 11, color: "var(--erp-text-2)", minWidth: 40 }}>{r.birim || birim(r.hammaddeUrunId)}</span>
+                      {/* A3-R2 (v1.744.904): proses ve birim KİMLİKLE seçilir — ürün kartıyla aynı kural (055 receteProsesKayitlari /
+                          receteBirimAdaylari); seçenek değeri Tanımlar kaydının kimliği, satıra ad + kimlik birlikte yazılır. Boş kalan
+                          kimlik satırı taslak yapar (koleksiyona alınınca da taslak kalır, üretimde kullanılamaz). */}
+                      <select data-model-recete-proses={r.id} value={r.prosesId || ""}
+                        onChange={(e) => {
+                          const k = receteProsesKayitlari(tanimlarProsesler, tanimlarAraProsesler).find((p) => p.id === e.target.value);
+                          guncelle(satirlar.map((x) => {
+                            if (x.id !== r.id) return x;
+                            const { prosesId: _e, ...y } = x;
+                            return k ? { ...y, proses: k.ad, prosesId: k.id } : { ...y, proses: "" };
+                          }));
+                        }}
+                        style={{ ...inputStil, width: 130, padding: "4px 6px", fontSize: 12, borderColor: r.prosesId ? undefined : "var(--erp-orange)" }}>
+                        <option value="">{r.proses ? `${r.proses} (kimliksiz)` : "proses seçin"}</option>
+                        {(tanimlarProsesler || []).map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}
+                        {(tanimlarAraProsesler || []).length > 0 && (
+                          <optgroup label="Ara prosesler">
+                            {(tanimlarAraProsesler || []).map((p) => <option key={p.id} value={p.id}>{p.ad} (ara)</option>)}
+                          </optgroup>
+                        )}
+                      </select>
+                      {(() => {
+                        const ba = receteBirimAdaylari(receteBirimKayitlari, r.birim || birim(r.hammaddeUrunId));
+                        return (
+                          <select data-model-recete-birim={r.id} value={r.birimId || ""}
+                            onChange={(e) => guncelle(satirlar.map((x) => {
+                              if (x.id !== r.id) return x;
+                              const { birimId: _e, ...y } = x;
+                              return e.target.value ? { ...y, birimId: e.target.value } : y;
+                            }))}
+                            style={{ ...inputStil, width: 110, padding: "4px 6px", fontSize: 12, borderColor: r.birimId ? undefined : "var(--erp-orange)" }}>
+                            <option value="">{ba.length ? "birim seçin" : "kayıt yok"}</option>
+                            {ba.map((b) => <option key={b.id} value={b.id}>{b.ad}{b.kisa && b.kisa !== b.ad ? ` (${b.kisa})` : ""}</option>)}
+                          </select>
+                        );
+                      })()}
                       <span className="mono" style={{ fontSize: 12, minWidth: 110, textAlign: "right", color: "var(--erp-text-2)" }}>
                         {f > 0 ? `${(f * (parseFloat(r.miktar) || 0)).toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ₺` : "fiyat yok"}
                       </span>
@@ -612,6 +678,7 @@ function ModelKarti({ model, onGuncelle, onAsamaDegistir, onKoleksiyonaAl, showT
                 {kuruEksikler.join(", ")} kuru girilmemiş — bu birimdeki fiyatlar çevrilmeden sayıldı, maliyet eksik.
               </div>
             )}
+            {satirlar.length > 0 && <ModelReceteOnDenetim satirlar={satirlar} />}
             <div style={{ fontSize: 11, color: "var(--erp-text-3)" }}>
               İşçilik ve genel gider burada yok; onlar koleksiyona alındıktan sonra ürün kartında hesaplanır.
             </div>
@@ -729,6 +796,43 @@ function ModelKarti({ model, onGuncelle, onAsamaDegistir, onKoleksiyonaAl, showT
             </div>
           ))}
         </div>
+      )}
+    </div>
+  );
+}
+
+// A3-R2 (v1.744.904): MODELHANE REÇETESİNİN SUNUCU ÖN DENETİMİ. Ürün kartının doğrulama ekranıyla AYNI sunucu kuralı: kayıtlı olmayan
+// reçete `stk2_recete_on_denetim(p_recete)` ile salt okunur denetlenir (proses / birim / renk / ölçü kimlikleri, ara proses; model
+// modunda mamul renk / beden denetlenmez — model henüz ürün değil). Sonuç "kimlikler tam" ya da "taslak" + eksiklerin listesi (ad + kod
+// ile). Hiçbir şey yazmaz; yeni stok modeli kurulu değilse / bağlantı yoksa okunamadığı açıkça söylenir (tahmin yok).
+function ModelReceteOnDenetim({ satirlar }) {
+  const [sonuc, setSonuc] = useState(null);
+  const [calisiyor, setCalisiyor] = useState(false);
+  const imza = JSON.stringify(satirlar);
+  useEffect(() => { setSonuc(null); }, [imza]);
+  const denetle = async () => {
+    setCalisiyor(true);
+    try { setSonuc(await stk2Rpc("stk2_recete_on_denetim", { p_recete: satirlar, p_ek: {} })); }
+    catch (e) { setSonuc({ okunamadi: String(e.message || e).slice(0, 200) }); }
+    setCalisiyor(false);
+  };
+  const hatalar = (sonuc && sonuc.hatalar) || [];
+  return (
+    <div data-model-on-denetim={sonuc ? (sonuc.okunamadi ? "okunamadi" : sonuc.durum || "") : ""}
+      style={{ border: "1px solid var(--erp-border)", borderRadius: "var(--erp-r-sm)", padding: "8px 10px", display: "grid", gap: 6 }}>
+      <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+        <button type="button" className="btn-ghost" data-model-on-denetle="1" disabled={calisiyor} onClick={denetle}
+          style={{ fontSize: 12, padding: "5px 10px" }}>{calisiyor ? "Denetleniyor…" : "Reçete kimliklerini sunucuda denetle"}</button>
+        {sonuc && !sonuc.okunamadi && (sonuc.durum === "kimlikler_tam"
+          ? <span style={{ fontSize: 12, fontWeight: 700, color: "var(--erp-primary)" }}>Kimlikler tam — koleksiyona alındıktan sonra ürün kartında doğrulanır</span>
+          : <span style={{ fontSize: 12, fontWeight: 700, color: "var(--erp-warn)" }}>Taslak — {hatalar.length} eksik kimlik; doğrulanmış reçete değildir, üretimde kullanılamaz</span>)}
+        {sonuc && sonuc.okunamadi && <span style={{ fontSize: 12, color: "var(--erp-danger)" }}>Denetim okunamadı: {sonuc.okunamadi}</span>}
+      </div>
+      {hatalar.length > 0 && (
+        <ul data-model-on-denetim-liste="1" style={{ margin: 0, paddingLeft: 18, fontSize: 12, color: "var(--erp-text-2)" }}>
+          {hatalar.slice(0, 20).map((h, i) => <li key={i}>{h.ileti || h.mesaj || JSON.stringify(h)}</li>)}
+          {hatalar.length > 20 && <li>… {hatalar.length - 20} eksik daha</li>}
+        </ul>
       )}
     </div>
   );

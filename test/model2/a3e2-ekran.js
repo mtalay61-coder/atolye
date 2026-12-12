@@ -82,7 +82,7 @@ const sekme = async (s, k) => { await s.locator(`[data-stk2-sekme="${k}"]`).clic
 const ileti = async (s) => { const l = s.locator("[data-stk2-ileti-metin]"); return (await l.count()) ? kisa(await l.first().innerText(), 500) : ""; };
 const iletiTur = async (s) => { const l = s.locator("[data-stk2-ileti]"); return (await l.count()) ? l.first().getAttribute("data-stk2-ileti") : ""; };
 const belirsizKayit = (s) => s.evaluate(() => { try { return JSON.parse(localStorage.getItem("stk2:belirsiz") || "null"); } catch (e) { return "OKUNAMADI"; } });
-const cagir = (s, ad, govde, surum = "1.744.903") => s.evaluate(async ({ ad, govde, surum }) => {
+const cagir = (s, ad, govde, surum = "1.744.904") => s.evaluate(async ({ ad, govde, surum }) => {
   const o = JSON.parse(localStorage.getItem("atolye:oturum"));
   const y = await fetch(`https://yerel.supabase.co/rest/v1/rpc/${ad}`, { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${o.erisim}`, "x-atolye-surum": surum },
     body: typeof govde === "string" ? govde : JSON.stringify(govde) });
@@ -249,11 +249,14 @@ async function e() {
   } finally { await x.tarayici.close(); await x.k.kapat(); }
 }
 
-// ════════ K — ÜRÜN KARTI: reçete kaydı yeni istemcide geçer, değişen satıra proses kimliği damgalanır; eski istemci sunucuda reddedilir ════════
+// ════════ K — ÜRÜN KARTI: kimliksiz satır ADDAN damgalanmaz (taslak kalır); kimlik grup seçicisinden KAYITLA verilir; eski istemci sunucuda reddedilir ════════
+// A3-R2 (1.744.904): 1.744.903 değişen satıra adı tutan tek prosesin kimliğini kayıt sınırında damgalıyordu; kullanıcı kararıyla ("addan proses
+// kimliği bulma kalıcı yöntem olmasın") kaldırıldı. Artık kimliksiz satır kaydedilir ama reçete TASLAK sayılır; kimlik listeden seçilir.
 async function k() {
-  console.log("\n── K — ürün kartında reçete kaydı (kimlik damgası) + eski istemci reddi");
-  // rc-1'in prosesId'si silinir (yönetim bağlantısı); kartta yalnız pozisyonu değiştirilecek → kayıt sınırında ad → kimlik damgası.
+  console.log("\n── K — ürün kartında reçete kaydı (ad damgası yok → taslak; grup seçicisi kimlik verir) + eski istemci reddi");
+  // rc-1'in prosesId'si silinir (yönetim bağlantısı): eski/kimliksiz kayıt benzetimi.
   await q(`update urunler set recete = (select jsonb_agg(case when e ->> 'id' = 'rc-1' then e - 'prosesId' else e end) from jsonb_array_elements(recete) e) where id = $1`, [UE]);
+  const durum = async () => d1("select stk2_recete_durum($1)", [UE]);
   const x = await ekranAc(DB, { adres: O.TEST_KOK + "test.html" }); const s = x.sayfa;
   try {
     for (let i = 0; i < 20 && !(await s.locator('[data-nav="Ürün Stok"]').count()); i++) await bekle(s, 300);
@@ -271,18 +274,28 @@ async function k() {
       await s.locator('[data-recete-pozisyon="2. Renk"]').first().click(); await bekle(s, 200);
       await s.locator('[data-recete-pozisyon-sec="2. Renk"]').first().selectOption("1. Renk"); await bekle(s, 3500);
     }
-    const rc1 = await receteSatir("rc-1"), rc2 = await receteSatir("rc-2");
-    ok("K1 yeni istemci (1.744.903) ürün kartında reçete satırının pozisyonunu değiştirdi → kayıt SUNUCUDA geçti (M2283 yok); değişen satıra adı aynı tek prosesin kimliği damgalandı; değişmeyen satır aynen",
-      pozVar > 0 && rc1 && rc1.aciklama === "1. Renk" && rc1.prosesId === PR.kesim && rc2 && rc2.prosesId === PR.saya, `poz ${pozVar} · ${JSON.stringify(rc1)}`);
+    const rc1 = await receteSatir("rc-1"), rc2 = await receteSatir("rc-2"); const d1k = await durum();
+    ok("K1 yeni istemci (1.744.904) kimliksiz satırın pozisyonunu değiştirdi → kayıt SUNUCUDA geçti (M2283 yok); satıra addan kimlik DAMGALANMADI; diğer satır aynen; reçete durumu 'taslak' (üretimde kullanılamaz)",
+      pozVar > 0 && rc1 && rc1.aciklama === "1. Renk" && !rc1.prosesId && rc2 && rc2.prosesId === PR.saya && d1k && d1k.durum === "taslak",
+      `poz ${pozVar} · ${JSON.stringify(rc1)} · durum ${d1k && d1k.durum}/${d1k && d1k.eksik_sayisi}`);
+    const gs = s.locator('[data-recete-grup-proses="E2 kesim"]').first();
+    const gsDeger = (await gs.count()) ? await gs.inputValue() : null;
+    const gsSec = (await gs.count()) ? await gs.locator("option").evaluateAll((l) => l.map((o) => [o.value, o.textContent.trim()])) : [];
+    ok("K2 grup seçicisi kimliksiz satırı 'E2 kesim (kimliksiz — listeden seçin)' olarak gösterir; seçenek değerleri Tanımlar kayıt KİMLİKLERİ",
+      gsDeger === "__kimliksiz__" && gsSec.some(([v]) => v === PR.kesim) && gsSec.some(([v]) => v === PR.saya), `${gsDeger} · ${JSON.stringify(gsSec)}`);
     const eski = await s.evaluate(async ({ UE }) => {
       const o = JSON.parse(localStorage.getItem("atolye:oturum"));
-      const y = await fetch(`https://yerel.supabase.co/rest/v1/urunler?id=eq.${UE}`, { method: "PATCH", headers: { "content-type": "application/json", authorization: `Bearer ${o.erisim}`, "x-atolye-surum": "1.744.902", prefer: "return=minimal" },
+      const y = await fetch(`https://yerel.supabase.co/rest/v1/urunler?id=eq.${UE}`, { method: "PATCH", headers: { "content-type": "application/json", authorization: `Bearer ${o.erisim}`, "x-atolye-surum": "1.744.903", prefer: "return=minimal" },
         body: JSON.stringify({ recete: [] }) });
       return { durum: y.status, govde: await y.text() };
     }, { UE });
-    ok("K2 eski istemci (1.744.902) aynı ürünün reçetesini değiştiremez: sunucu M2283 + güncel reçete ekranına yönlendiren ileti; reçete aynen kaldı",
+    ok("K3 eski istemci (1.744.903 — ad damgalayan sürüm) aynı ürünün reçetesini değiştiremez: sunucu M2283; reçete aynen kaldı",
       eski.durum >= 400 && /M2283/.test(eski.govde) && (await receteSatir("rc-1")) !== null, kisa(eski.govde, 300));
-    ok("K3 sayfa hatası yok", x.hatalar.length === 0, x.hatalar.join(" | "));
+    if (await gs.count()) { await gs.selectOption(PR.kesim); await bekle(s, 3500); }
+    const rc1b = await receteSatir("rc-1"); const d2k = await durum();
+    ok("K4 grup seçicisinden 'E2 kesim' KAYDI seçildi → satıra ad + kimlik birlikte yazıldı; reçete taslaktan çıktı (yalnız kimlik eki: önceki doğrulama geçerli)",
+      rc1b && rc1b.prosesId === PR.kesim && rc1b.proses === "E2 kesim" && d2k && d2k.durum === "dogrulandi", `${JSON.stringify(rc1b)} · durum ${d2k && d2k.durum}`);
+    ok("K5 sayfa hatası yok", x.hatalar.length === 0, x.hatalar.join(" | "));
   } finally { await x.tarayici.close(); await x.k.kapat(); }
 }
 
