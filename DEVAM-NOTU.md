@@ -81,7 +81,20 @@ sorma.** Yeni bir SQL eklenirse yalnız onu ver; tablo ekleyen SQL'den sonra rls
 günlüğü yalnız Yönetici siler (tetikleyici; rls-kimlik.sql yeniden çalışsa da kalır). **Bir daha sorma.**
 
 **YAYIN KAYDI 1.744.36 (23 Kasım):** kullanıcı onayı "PR #368 üzerinden 1.744.36'nın yayınlanmasını onaylıyorum". Yayın öncesi: PR başı e94ec1cc51ee11b42809091111084ab1530c3cad (yerel = uzak dal = GitHub PR), main ea17b7b (PR'da olmayan commit 0). Yalnız surum.json değişen commit 67a2e53 (`git diff --name-status e94ec1c 67a2e53` → yalnız `M surum.json`; not = SURUM_NOTU). `atolye-erp-v1.744.36.html` SHA-256 583aec10fdc89c60e95ed3e5b8b177183173879de0b8c1fe1a6ad1908f552a20 (PR başından temiz ağaçta yeniden derlemeyle birebir; birleşmeden sonra main'de aynı). Birleştirme: PR #368 tek commit (squash, beklenen baş 67a2e53) → main **c4eab4cc06b031c0fa80ca01ed42bc1bd97155fb**; main ağacı 67a2e53 ile birebir. main'deki surum.json: {"surum": "1.744.36", "url": "atolye-erp-v1.744.36.html", "not": "Cari virmanı Ödeme & Tahsilat'ta (aynı para biriminde); kasa / banka arası aktarım Kasa & Banka'da; hesap formdaki + ile açılır"}. Depoda 1.744.34 / .35 / .36 HTML'leri (1.744.32 ve .33 yap.sh kuralıyla çıktı). GitHub Pages: "pages build and deployment" koşu **#425** (id 45257189945, c4eab4c) **completed / success**. DOĞRULANAMAYAN: bu çalışma ortamının ağı erp.newdiamond.com.tr ve mtalay61-coder.github.io'ya bağlantıyı reddetti (curl çıkış 56) → yayındaki surum.json / HTML dışarıdan OKUNMADI; dağıtımın başarısı yalnız GitHub kaydından. Cihazda yapılacak son kontrol (kullanıcı): erp.newdiamond.com.tr/surum.json → "1.744.36"; uygulama 1.744.36'ya geçer; Ödeme & Tahsilat'ta "Cari virmanı (cariden cariye)" ve Kasa satırındaki +; Kasa & Banka › hesap › "Hesaplar arası aktarım". Canlı SQL uygulanmadı (gerekmiyor). Geri dönüş: 1.744.34 kodu 1.744.37 numarasıyla (SQL geri alma yok; eski istemci CVR fişlerini okur / iptal eder — test/ekran/sonuc-ekran-geri-donus-cvr.txt). Faz 2 ve G-25 kapsam dışı, değişmedi.
-**Son iş:** A1-E EKRANLARI UYGULANDI (12 Aralık; YALNIZ YEREL, `claude/model2-yerel`).
+**Son iş:** A1-E KAPANDI + A2 KAPSAMI YAZILDI (12 Aralık; YALNIZ YEREL / PLAN). A2 koduna BAŞLANMADI.
+- Kullanıcının üç kapanış noktası (`stok-v2/model2/A1E-RAPOR.md` §7, dal `claude/model2-yerel`):
+  1. Tanım yazmalarında bağlantı kaybı: belirsiz tanım işlemi tarayıcıda saklanır (`stk2:tanim-belirsiz`), bütün tanım düğmeleri
+     kilitlenir, yenilemede sunucudan doğrulanır; otomatik yeniden denemenin "ad zaten var / kayıt yok" retleri doğrulanıp
+     "TAMAMLANMIŞ" gösterilir (eskiden yanlış "kaydedilmedi"). `stk2_neden_ekle` tekillik hatası M2018. Sınama E5 13/13 (ilk koşu 12/1:
+     sınamanın kilit ölçümü boş ad alanlı düğmeye bakıyordu — düzeltildi).
+  2. 1.744.900 yalnız yerel sınama numarası: HTML hiç commit'lenmedi, `surum.json` / `index.html` / dağıtım HTML'leri main ile aynı, PR yok.
+  3. "302 senaryo" A1-RAPOR'da sayım hatasıydı (`grep -c AYNI` 17 birim satırını da saydı); iki koşuda da 285 senaryo, ad kümesi aynı,
+     eksilen yok. A1-RAPOR satırı düzeltildi.
+  - Tek modül yalnız yerel düzen; nihai ekran yerleşimi kesinleşmedi. Fiş numarası boşlukları kapsam dışı (kullanıcı).
+- A2 kapsamı: `stok-v2/tasarim/223-A2-KAPSAM.md` (bu dal). İki açık karar: S-A2-1 alış kalemi bağı (öneri: kalem eşleme kaydı),
+  S-A2-2 satış kalemi ayırması (öneri: A5).
+
+**Önceki iş:** A1-E EKRANLARI UYGULANDI (12 Aralık; YALNIZ YEREL, `claude/model2-yerel`).
 - SAY sonraya kaldı (kullanıcı: açılışla birlikte ayrı akış).
 - Yeni modül `src/158-stk2-ekran.jsx`: Depo › "Stok (yeni model)". Menüde yalnız model kurulu veritabanında görünür.
   - Fiş: Giriş / Çıkış / Transfer, kimlikli renk × ölçü matrisi, izinli birim, kesin ondalık, "şimdi → sonra" önizleme.
