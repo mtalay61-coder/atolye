@@ -91,6 +91,13 @@ günlüğü yalnız Yönetici siler (tetikleyici; rls-kimlik.sql yeniden çalı�
 - A1-E iddiası daraltıldı (kullanıcı): "aynı ad açılamıyor → tekrar güvenli" her işlem için yeterli değil. Eklemede içerik doğrulanır;
   düzenleme / silme / aktiflikte ekran "AYIRT EDİLEMEZ" der (başka cihazın değişikliği kendi sonucu sayılmaz). Sınır A1E-RAPOR §7.1'de açık.
 - 223 2. sürüm (bu dal): §2.0 karar tablosu, §2.4 eşleme kuralları, A2-A8/A9, A2-Y10–Y14, §7 kararlar.
+- A2 SUNUCU UYGULANDI (dal `claude/model2-yerel`, rapor `stok-v2/model2/A2-RAPOR.md`): `M2-ayirma.sql` (13 tablo, 42 işlev,
+  8 görünüm, 16 tetikleyici), `M2-ayirma-geri-al.sql`, `G1-onkosul.sql` (salt okur, canlıda ÇALIŞTIRILMADI). Sınama
+  `test/model2/a2-sinama.js`: 89 ✓ / 0 ✗ / 1 ⚠ (⚠ = tanım tablolarında defter tetikleyicisi yok, bilinçli sınır). İlk koşu
+  bulguları: İ1 GERÇEK (kalem iletileri yalnız kalem kimliği gösteriyordu → `stk2_a2_kalem_ad` «sipariş no / ürün»; dara iletisi
+  ürün adı; sipariş no), diğerleri sınama hatası. Regresyon: A1 A2'siz 180 ✓; A2'li 177 ✓ / 3 ✗ yapısal (Ö-7b, E-2 fazla nesne
+  sayımı; Y2d sıra kuralı: ÖNCE A2 geri al, SONRA A1 — ters sırada tek işlemde düşer, hiçbir şey silinmez); A1-E ekran A2'li 53 ✓;
+  zincir den210→M1→M2→geri→geri şema aynı; yap.sh temiz; kosu.sh 285 AYNI. A2 ekranları, A3, canlı / main / yayın YOK.
 
 **Önceki iş (1):** A1-E KAPANDI + A2 KAPSAMI YAZILDI (12 Aralık; YALNIZ YEREL / PLAN). A2 koduna BAŞLANMADI.
 - Kullanıcının üç kapanış noktası (`stok-v2/model2/A1E-RAPOR.md` §7, dal `claude/model2-yerel`):
