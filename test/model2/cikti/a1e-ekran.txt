@@ -1,6 +1,6 @@
 ── E1 — kimlik değişmeden ad değişikliği
 ✓ E1-0 menü öğesi ve modül açık (model kurulu, Yönetici)
-✓ E1-1 adlar form açıkken değişti; kayıt AYNI kimliklere yazıldı (varyant + depo) — [{"varyant_id":"vry-ekr-Siyah-40","depo_id":"dep-5e02c2adc6eb42d7b4dda91ff9e9136f","m":"5"}] · formdaki satır: Ekran Bot / Siyah / 40 Ana depo 5 Adet 1 +5 Adet 0 → 5 Sil · ileti: Fiş GIR-261212000001 yazıldı (Giriş, 1 satır).
+✓ E1-1 adlar form açıkken değişti; kayıt AYNI kimliklere yazıldı (varyant + depo) — [{"varyant_id":"vry-ekr-Siyah-40","depo_id":"dep-5b54d5b5af08448ea496a0458fc2ab08","m":"5"}] · formdaki satır: Ekran Bot / Siyah / 40 Ana depo 5 Adet 1 +5 Adet 0 → 5 Sil · ileti: Fiş GIR-261212000001 yazıldı (Giriş, 1 satır).
 ✓ E1-2 bakiye ekranı yeni adları gösterir (sunucu görünümünden) — Depo Hepsi Mağaza Merkez depo DEPO ÜRÜN / RENK / ÖLÇÜ MİKTAR (ANA BİRİM) Merkez depo Ekran Bot / Kara (yeni ad) / 40 5
 ✓ E1-3 fiş ayrıntısı yeni adı gösterir (geçmiş kayıt kimlikle bağlı) — # ÜRÜN / RENK / ÖLÇÜ DEPO YÖN GİRİLEN KATSAYI ANA MİKTAR 1 Ekran Bot / Kara (yeni ad) / 40 Merkez depo + 5 Adet 1 5 Adet Geri al
 ✓ E1-4 aynı ad + aynı kodlu iki renk: ikisine de giriş KAPALI ('ayırt edilemiyor'), Taba açık — siyah 0 ikiz 0 uyarı 2
@@ -21,14 +21,14 @@
 ✓ E3-a1 yanıt kaybı: ekran 'sonuç belirsiz', istek kimliği + gövde saklı, form kilitli — Sonuç belirsiz: sunucu yanıtı gelmedi, işlem kaydedilmiş OLABİLİR. Yeniden girmeyin — "Durumu doğrula" ya da "Aynı işlemi yeniden gönder" (a
 ✓ E3-a2 sunucuda TEK fiş (gönderim denemeleri aynı kimlik + aynı gövde) — deneme 4, farklı gövde 1
 ✓ E3-a3 doğrulama okuması da düşerse 'hâlâ belirsiz', kayıt silinmez — Sonuç hâlâ belirsiz: sunucu okunamadı (Failed to fetch — GET stk2_fis_v · gövde 0 KB · adres 51 kara
-✓ E3-a4 yenileme sonrası kendiliğinden doğrulandı: 'YAZILMIŞ', belirsiz kayıt temizlendi, fiş sayısı aynı — Doğrulandı: fiş GIR-261212000004 sunucuda YAZILMIŞ (işlem kimliği stk2-mxk21w9d-az1w). Yeniden girmeyin.
+✓ E3-a4 yenileme sonrası kendiliğinden doğrulandı: 'YAZILMIŞ', belirsiz kayıt temizlendi, fiş sayısı aynı — Doğrulandı: fiş GIR-261212000004 sunucuda YAZILMIŞ (işlem kimliği stk2-mxk33jbo-s2wx). Yeniden girmeyin.
 ✓ E3-a5 doğrulanan fişin satırları formdan temizlendi (aynı fiş yeni kimlikle yeniden yazılamaz)
 ✓ E3-b1 istek ulaşmadı: ekran 'sonuç belirsiz' (ulaşmadı DEMEZ), sunucuda fiş yok
-✓ E3-b2 yenileme sonrası: aynı kimlik ekranda, form geri geldi, 'şu an görünmüyor' + yeni kimlikle kaydet yolu kapalı — Sunucuda bu işlem kimliğiyle (stk2-mxk2299u-x5le) kayıt şu an görünmüyor: istek ulaşmamış ya da hâlâ işleniyor olabilir.
-✓ E3-b3 'Aynı işlemi yeniden gönder' aynı kimlik + aynı gövdeyle gitti, TEK fiş; belirsiz temizlendi — Fiş kesinleşti: GIR-261212000005 (aynı işlem kimliği stk2-mxk2299u-x5le).
+✓ E3-b2 yenileme sonrası: aynı kimlik ekranda, form geri geldi, 'şu an görünmüyor' + yeni kimlikle kaydet yolu kapalı — Sunucuda bu işlem kimliğiyle (stk2-mxk33wab-y57l) kayıt şu an görünmüyor: istek ulaşmamış ya da hâlâ işleniyor olabilir.
+✓ E3-b3 'Aynı işlemi yeniden gönder' aynı kimlik + aynı gövdeyle gitti, TEK fiş; belirsiz temizlendi — Fiş kesinleşti: GIR-261212000005 (aynı işlem kimliği stk2-mxk33wab-y57l).
 ✓ E3-b4 aynı gövde tekrar gönderilirse saklı sonuç döner, fiş sayısı değişmez
 ✓ E3-c1 geri alma yanıtı kayboldu: belirsiz (tür geri), sunucuda fiş geri alınmış
-✓ E3-c2 yenileme sonrası 'GERİ ALINMIŞ' doğrulandı; bakiye geri döndü — Doğrulandı: fiş GIR-261212000005 sunucuda GERİ ALINMIŞ (işlem kimliği stk2g-mxk22mos-baxy). Yeniden 
+✓ E3-c2 yenileme sonrası 'GERİ ALINMIŞ' doğrulandı; bakiye geri döndü — Doğrulandı: fiş GIR-261212000005 sunucuda GERİ ALINMIŞ (işlem kimliği stk2g-mxk349nt-fwl3). Yeniden 
 ✓ E3-d denetim temiz
 ✓ E3-e sayfa hatası yok
 ── E4 — iki cihaz aynı stoğu kullanıyor
@@ -42,15 +42,18 @@
 ── E5 — tanım yazmalarında bağlantı kaybı
 ✓ E5-1a depo ekleme yanıtı kayıp: 'sonuç belirsiz', kayıt saklı, bütün tanım düğmeleri kilitli — deneme 4 · Sonuç belirsiz: Depo ekleme için sunucu yanıtı gelmedi, işlem yapılmış OLABİLİR. Tanım düğ
 ✓ E5-1b sunucuda TEK 'Depo Kayıp' (otomatik denemeler aynı adı ikinci kez ekleyemedi) — deneme 4
-✓ E5-1c yenileme sonrası kendiliğinden doğrulandı: TAMAMLANMIŞ, kilit kalktı, sayı 1 — Doğrulandı: Depo ekleme sunucuda TAMAMLANMIŞ. Yeniden yapmayın.
+✓ E5-1c yenileme sonrası kendiliğinden doğrulandı: TAMAMLANMIŞ, kilit kalktı, sayı 1 — Depo ekleme «Depo Kayıp» sunucuda TAMAMLANMIŞ: aynı ad ve aynı içerikle, işlemden önce olm
 ✓ E5-2a birim ekleme ulaşmadı: belirsiz, sunucuda yok
-✓ E5-2b yenileme sonrası 'şu an görünmüyor', kilit sürüyor (yeni kayıt girilemez) — Birim ekleme: sunucuda bu işlemin sonucu şu an görünmüyor — istek ulaşmamış ya da hâlâ işl
+✓ E5-2b yenileme sonrası 'şu an görünmüyor', kilit sürüyor (yeni kayıt girilemez) — Birim ekleme: istenen sonuç sunucuda şu an görünmüyor — istek ulaşmamış, hâlâ işleniyor ya
 ✓ E5-2c 'Aynı işlemi yeniden gönder' → TEK 'Birim Kesik', kilit kalktı — Birim ekleme kaydedildi.
-✓ E5-3 neden: yeniden deneme M2018 aldı → ekran 'TAMAMLANMIŞ' (yanlış 'kaydedilmedi' yok), sunucuda TEK kayıt — Neden ekleme sunucuda TAMAMLANMIŞ (yanıtı kaybolan önceki deneme ya da başka cihaz) — ikinci kez yapılmadı. Sunucu: Aynı adla aktif neden va
-✓ E5-4 depo: yeniden deneme M2035 aldı → 'TAMAMLANMIŞ', TEK kayıt — Depo ekleme sunucuda TAMAMLANMIŞ (yanıtı kaybolan önceki deneme ya da başka cihaz) — ikinci kez yapılmadı. Sunucu: Aynı 
-✓ E5-5 depo silme: yeniden deneme M2031 aldı → 'TAMAMLANMIŞ', depo gerçekten silinmiş — Depo silme sunucuda TAMAMLANMIŞ (yanıtı kaybolan önceki deneme ya da başka cihaz) — ikinci kez yapılmadı. Sunucu: Depo y
+✓ E5-3 neden: yeniden deneme M2018 aldı → ekran 'TAMAMLANMIŞ' (yanlış 'kaydedilmedi' yok), sunucuda TEK kayıt — Neden ekleme «Neden İlk» sunucuda TAMAMLANMIŞ: aynı ad ve aynı içerikle, işlemden önce olmayan bir kayıt var — ikinci kez eklenmedi. (Aynı i
+✓ E5-4 depo: yeniden deneme M2035 aldı → 'TAMAMLANMIŞ', TEK kayıt — Depo ekleme «Depo İlk» sunucuda TAMAMLANMIŞ: aynı ad ve aynı içerikle, işlemden önce olmayan bir kayıt var — ikinci kez 
+✓ E5-5 depo silme: yeniden deneme M2031 aldı → 'istenen durum, ayırt edilemez' (TAMAMLANMIŞ değil), depo gerçekten silinmiş — Depo silme: sunucudaki durum istenen değerle aynı. Bunun bu işlemle mi, başka bir cihazın değişikliğiyle mi olduğu AYIRT
 ✓ E5-6 var olan ad ('  mağaza ') ön denetimde durdu: istek gitmedi, sayı 1 — Bu adla aktif kayıt zaten var: «mağaza» — kayıt yapılmadı.
-✓ E5-7 pasife alma yanıtı kayıp → belirsiz; yenileme → 'TAMAMLANMIŞ', depo pasif — Doğrulandı: Depo aktiflik sunucuda TAMAMLANMIŞ. Yeniden yapmayın.
+✓ E5-7 pasife alma yanıtı kayıp → belirsiz; yenileme → 'istenen durum, ayırt edilemez', kilit kalktı, depo pasif — Depo aktiflik: sunucudaki durum istenen değerle aynı. Bunun bu işlemle mi, başka
+✓ E5-10 ekleme: aynı ad + FARKLI içerik (başka cihaz) → 'bu işlemin sonucu DEĞİL', TAMAMLANMIŞ yok; tek kayıt, kısa = BAŞKA — Kaydedilmedi: «Birim Çakışma» adıyla sunucuda FARKLI içerikte bir kayıt var — bu işlemin sonucu DEĞİL (başka bir cihaz e
+✓ E5-11 ekleme: aynı ad + aynı içerik → TAMAMLANMIŞ (içerik doğrulandı) + 'başka cihaz ayırt edilemez' notu; tek kayıt — Birim ekleme «Birim Eş» sunucuda TAMAMLANMIŞ: aynı ad ve aynı içerikle, işlemden önce olmayan bir kayıt var — ikinci kez
+✓ E5-12 pasife alma ulaşmadı + başka cihaz pasife aldı → 'AYIRT EDİLEMEZ' (TAMAMLANMIŞ değil), kilit kalktı — Depo aktiflik: sunucudaki durum istenen değerle aynı. Bunun bu işlemle mi, başka bir cihazın değişikliğiyle mi olduğu AY
 ✓ E5-8 sunucu: aynı adla ikinci neden → M2018, adlı ileti; sayı 1 — {"code":"M2018","message":"Aynı adla aktif neden var: «neden ilk»","details":null,"hint":null}
 ✓ E5-9 sayfa hatası yok
-SONUÇ: 50 ✓ / 0 ✗
+SONUÇ: 53 ✓ / 0 ✗

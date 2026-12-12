@@ -1,4 +1,4 @@
-Derlendi: test/erp.cjs  (7016 KB)
+Derlendi: test/erp.cjs  (7019 KB)
 Paketlendi: test.html  (7.9 MB)
   ✓ eşik 20
   ✓ 19 silme (hepsi) geçer — küçük tablo
@@ -659,7 +659,7 @@ birim-on-kayit: tamam
   ✓ 500 (işlev hatası, işlem geri alındı) ret sayılır
   ✓ emir numarası yer tutucu (numarayı sunucu verir)
   ✓ emir yalnız planlanan 3 çift — 3
-  ✓ kısmi planlama kalemi böler: 3 planlı + 5 kuyrukta — [["k1",3,"«URT1»"],["kalem-mxk29dbx-sxu5",5,null]]
+  ✓ kısmi planlama kalemi böler: 3 planlı + 5 kuyrukta — [["k1",3,"«URT1»"],["kalem-mxk394n8-mpw7",5,null]]
   ✓ referanslar yer tutucuyu gösterir
   ✓ bölünen kalemin kaynağı bildirilir (sunucu plan dışı alanları oradan kurar)
 ── plan kaydı birim: temiz ──
@@ -2419,13 +2419,13 @@ Supabase yazma hatası: tanimlar Error: Oturum kapalı — sunucuya yazılmadı 
     konu: Site talebi: Magaza A +1 - Talay Ayakkabi
     | Web sitesinden 1 yeni sipariş talebi, 1 yeni müşteri kaydı.
     | 
-    | SİPARİŞ TALEBİ — Mağaza A · 12.12.2026 09:53
+    | SİPARİŞ TALEBİ — Mağaza A · 12.12.2026 10:21
     |   Toplam 34 çift · 3 satır · Ödeme: Çek, 90 gün vade
     |   - Bot · Siyah: 40×12, 41×10 (22 çift)
     |   - Çizme · Taba: 38×12 (12 çift)
     |   Not: Acil
     | 
-    | MÜŞTERİ KAYDI — Mağaza B · 12.12.2026 09:55
+    | MÜŞTERİ KAYDI — Mağaza B · 12.12.2026 10:23
     |   Yetkili: Ali · Tel: 0555 · İzmir
     | 
     | ERP'de: sipariş talepleri Siparişler › Satış ekranının üstünde; müşteri kayıtları Cari ekranında onay bekler.

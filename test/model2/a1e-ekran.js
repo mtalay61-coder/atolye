@@ -389,7 +389,9 @@ async function e5() {
     ilk = true;
     await s.locator('[data-stk2-depo="Depo İlk"] [data-stk2="depo-sil"]').click(); await bekle(s, 3000);
     const m5 = await ileti(s);
-    ok("E5-5 depo silme: yeniden deneme M2031 aldı → 'TAMAMLANMIŞ', depo gerçekten silinmiş", /TAMAMLANMIŞ/.test(m5) && /\[M2031\]/.test(m5) && (await say("stk_depo", "Depo İlk")) === 0, m5.slice(0, 120));
+    // Silmede sunucudaki "depo yok" durumunu başka cihaz da getirmiş olabilir: ekran "tamamlandı" DEMEZ, "ayırt edilemez" der.
+    ok("E5-5 depo silme: yeniden deneme M2031 aldı → 'istenen durum, ayırt edilemez' (TAMAMLANMIŞ değil), depo gerçekten silinmiş",
+      /AYIRT EDİLEMEZ/.test(m5) && !/TAMAMLANMIŞ/.test(m5) && /\[M2031\]/.test(m5) && (await iletiTur(s)) === "bilgi" && (await say("stk_depo", "Depo İlk")) === 0, m5.slice(0, 120));
     // (6) ön denetim: var olan adı eklemek hiç gönderilmez.
     kip = null; giden.length = 0;
     await s.locator('[data-stk2="yeni-depo"]').fill("  mağaza "); await s.locator('[data-stk2="depo-ekle"]').click(); await bekle(s, 1500);
@@ -400,8 +402,45 @@ async function e5() {
     const b7 = (await panel()) === 1;
     kip = null;
     await yenile(s); await tanimAc(); await bekle(s, 1200);
-    ok("E5-7 pasife alma yanıtı kayıp → belirsiz; yenileme → 'TAMAMLANMIŞ', depo pasif", b7 && /TAMAMLANMIŞ/.test(await ileti(s))
+    ok("E5-7 pasife alma yanıtı kayıp → belirsiz; yenileme → 'istenen durum, ayırt edilemez', kilit kalktı, depo pasif", b7 && /AYIRT EDİLEMEZ/.test(await ileti(s))
+      && !/TAMAMLANMIŞ/.test(await ileti(s)) && (await panel()) === 0
       && (await q("select aktif from stk_depo where ad = 'Depo Kayıp'"))[0].aktif === false, (await ileti(s)).slice(0, 80));
+    // (10) eklemede İÇERİK: istek ulaşmadı; bu arada başka cihaz AYNI adla FARKLI kısa adlı birim ekledi → yenileme "bu işlemin sonucu
+    //      değil" der (TAMAMLANMIŞ demez), kilit kalkar; sunucuda tek kayıt, o da öbür cihazınki.
+    kip = "kes";
+    await s.locator('[data-stk2="yeni-birim"]').fill("Birim Çakışma"); await s.locator('[data-stk2="yeni-birim-kisa"]').fill("bc");
+    await s.locator('[data-stk2="birim-ekle"]').click(); await bekle(s, 3000);
+    const b10 = (await panel()) === 1;
+    await q("insert into birim (ad, kisa) values ('Birim Çakışma', 'BAŞKA')");
+    kip = null;
+    await yenile(s); await tanimAc(); await bekle(s, 1200);
+    const m10 = await ileti(s);
+    ok("E5-10 ekleme: aynı ad + FARKLI içerik (başka cihaz) → 'bu işlemin sonucu DEĞİL', TAMAMLANMIŞ yok; tek kayıt, kısa = BAŞKA",
+      b10 && /FARKLI içerikte/.test(m10) && !/TAMAMLANMIŞ/.test(m10) && (await iletiTur(s)) === "ret" && (await panel()) === 0
+      && (await say("birim", "Birim Çakışma")) === 1 && (await q("select kisa from birim where ad = 'Birim Çakışma'"))[0].kisa === "BAŞKA", m10.slice(0, 120));
+    // (11) aynı ad + AYNI içerik (birim kısa adı aynı): içerik doğrulandı → TAMAMLANMIŞ, ama ileti başka cihaz ihtimalini söyler.
+    kip = "kes";
+    await s.locator('[data-stk2="yeni-birim"]').fill("Birim Eş"); await s.locator('[data-stk2="yeni-birim-kisa"]').fill("be");
+    await s.locator('[data-stk2="birim-ekle"]').click(); await bekle(s, 3000);
+    await q("insert into birim (ad, kisa) values ('Birim Eş', 'be')");
+    kip = null;
+    await yenile(s); await tanimAc(); await bekle(s, 1200);
+    const m11 = await ileti(s);
+    ok("E5-11 ekleme: aynı ad + aynı içerik → TAMAMLANMIŞ (içerik doğrulandı) + 'başka cihaz ayırt edilemez' notu; tek kayıt",
+      /TAMAMLANMIŞ/.test(m11) && /ayırt edilemez/.test(m11) && (await panel()) === 0 && (await say("birim", "Birim Eş")) === 1, m11.slice(0, 120));
+    // (12) pasife alma ULAŞMADI; bu arada başka cihaz aynı depoyu pasife aldı → yenileme "istenen durum, ayırt edilemez" (kendi sonucu sanılmaz).
+    await q("insert into stk_depo (ad) values ('Depo Öteki')");
+    await yenile(s); await tanimAc(); await bekle(s, 800);
+    kip = "kes";
+    await s.locator('[data-stk2-depo="Depo Öteki"] [data-stk2="depo-aktif"]').click(); await bekle(s, 3000);
+    const b12 = (await panel()) === 1;
+    await q("update stk_depo set aktif = false where ad = 'Depo Öteki'");
+    kip = null;
+    await yenile(s); await tanimAc(); await bekle(s, 1200);
+    const m12 = await ileti(s);
+    ok("E5-12 pasife alma ulaşmadı + başka cihaz pasife aldı → 'AYIRT EDİLEMEZ' (TAMAMLANMIŞ değil), kilit kalktı",
+      b12 && /AYIRT EDİLEMEZ/.test(m12) && !/TAMAMLANMIŞ/.test(m12) && (await panel()) === 0, m12.slice(0, 120));
+
     // (8) sunucu: aynı adla ikinci neden doğrudan çağrıda M2018 (ham 23505 değil).
     const r8 = await s.evaluate(async () => { const o = JSON.parse(localStorage.getItem("atolye:oturum"));
       const y = await fetch("https://yerel.supabase.co/rest/v1/rpc/stk2_neden_ekle", { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${o.erisim}` },

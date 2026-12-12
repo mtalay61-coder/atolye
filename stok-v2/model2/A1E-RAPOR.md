@@ -151,6 +151,17 @@ gösteriyordu — kayıt aslında yapılmıştı.
 Bu yüzden belirsizlik çözümü "aynı işlem sunucuda görünüyor mu?" sorusuyla, istek kimliksiz yapılabilir; fişlerdeki istek kimliği defteri
 burada gerekmiyor.
 
+> **Daraltma (12 Aralık, kullanıcı):** "Aynı ad açılamıyor, dolayısıyla tekrar güvenli" her işlem için yeterli değil. Tekillik yalnız
+> eklemede **çift kaydı** önler; sunucudaki bir durumun **bu işlemin sonucu** olduğunu kanıtlamaz. Bu yüzden:
+> - **Ekleme:** aynı adlı yeni kaydın **içeriği** de karşılaştırılır (depo: açıklama; birim: kısa ad; neden: türler). İçerik aynıysa
+>   "TAMAMLANMIŞ" der ama aynı içeriği aynı anda başka bir cihaz eklemişse bunun ayırt edilemeyeceğini iletide açıkça yazar. İçerik
+>   farklıysa "Kaydedilmedi — bu işlemin sonucu DEĞİL" der (tekillik yüzünden bu işlem kayıt açmış olamaz).
+> - **Düzenleme, silme, aktiflik, dönüşüm, ürün ayarları:** sunucudaki değer istenen değere eşitse ekran **"tamamlandı" DEMEZ**: "istenen
+>   durum var; bu işlemle mi başka cihazın değişikliğiyle mi olduğu AYIRT EDİLEMEZ; işlem yeniden gönderilmedi, güncel değeri kontrol
+>   edin" der. Eşit değilse "görünmüyor — ulaşmamış, işleniyor ya da başka cihaz sonradan değiştirmiş olabilir" der.
+> - Bu bir **sınırdır, kapatılmış değildir:** tanım işlevleri istek kimliği taşımadığı sürece "kimin yaptığı" sunucudan okunamaz. Tam
+>   ayrım gerekirse tanım yazmalarına da fişlerdeki gibi istek kimliği defteri eklenmesi gerekir (bu turda yapılmadı, kapsam dışı).
+
 **İstemcideki düzeltme (`src/158-stk2-ekran.jsx`):**
 - Her tanım yazması göndermeden ÖNCE tarayıcıya (`stk2:tanim-belirsiz`) yazılır: işlem, gövde, ekleme ise o andaki aynı adlı aktif kayıt
   kimlikleri (`onceki`), zaman. Başarı ya da kesin ret bu kaydı siler.
@@ -189,6 +200,13 @@ burada gerekmiyor.
 | E5-7 | Depo pasife alma, yanıt kayıp → yenileme | TAMAMLANMIŞ, depo pasif | ✓ |
 | E5-8 | Sunucu: aynı adla ikinci neden | M2018, adlı ileti, sayı 1 | ✓ |
 | E5-9 | — | Sayfa hatası yok | ✓ |
+| E5-5 (daraltma sonrası) | Depo silme, deneme M2031 aldı | "istenen durum, AYIRT EDİLEMEZ" (bilgi), TAMAMLANMIŞ YOK; depo silinmiş | ✓ |
+| E5-7 (daraltma sonrası) | Pasife alma yanıtı kayıp → yenileme | "AYIRT EDİLEMEZ", TAMAMLANMIŞ yok, kilit kalktı | ✓ |
+| E5-10 | Birim ekleme ulaşmadı; başka cihaz aynı adı FARKLI kısa adla ekledi | "Kaydedilmedi — bu işlemin sonucu DEĞİL", tek kayıt (öbür cihazınki) | ✓ |
+| E5-11 | Birim ekleme ulaşmadı; başka cihaz aynı adı AYNI içerikle ekledi | TAMAMLANMIŞ + "başka cihaz ayırt edilemez" notu, tek kayıt | ✓ |
+| E5-12 | Pasife alma ulaşmadı; başka cihaz aynı depoyu pasife aldı | "AYIRT EDİLEMEZ", kendi sonucu sanılmadı, kilit kalktı | ✓ |
+
+Daraltma sonrası E5: 16 ✓ / 0 ✗ (E5-5 / E5-7 beklentileri "TAMAMLANMIŞ"tan "AYIRT EDİLEMEZ"e çevrildi; E5-10 / 11 / 12 yeni).
 
 İlk koşu 12 ✓ / 1 ✗ verdi (E5-1c). Neden: sınama kilidin kalktığını boş ad alanlı "neden Ekle" düğmesiyle ölçüyordu; o düğme alan boşken
 zaten pasif — kilitle ilgisi yok (uygulama hatası değil, sınama hatası). Aynı zayıflık E5-1a ve E5-2b'nin kilit ölçümünde de vardı (orada
@@ -196,11 +214,14 @@ yanlış olumlu verebilirdi). Üçü de düzeltildi: kilit, ad alanından bağı
 Düzeltilmiş koşu 13 ✓ / 0 ✗. Ham çıktı: `test/model2/cikti/a1e-ekran.txt` (E1–E5 birlikte).
 
 **Bilinen sınırlar (karar istemiyor):**
-- Belirsiz kayıt tarayıcıya bağlıdır; başka cihazda kilit yoktur. Çift kaydı orada da sunucunun tekillik dizini önler (E5-3/4: başka
-  cihazın aynı adı eklemesi "tamamlanmış" sayılır — sonuç yine tek kayıt).
+- Belirsiz kayıt tarayıcıya bağlıdır; başka cihazda kilit yoktur. Çift kaydı orada da sunucunun tekillik dizini önler. Başka cihazın
+  aynı adı **aynı içerikle** eklemesi bu işlemden ayırt edilemez (ileti bunu söyler, E5-11); **farklı içerikle** eklemesi bu işlemin
+  sonucu sayılmaz (E5-10).
+- Düzenleme / silme / aktiflikte sunucudaki değerin kimden geldiği bilinemez; ekran bunu "AYIRT EDİLEMEZ" diye söyler, "tamamlandı"
+  demez (E5-5, E5-7, E5-12).
 - "Görünmüyor" durumunda "Aynı işlemi yeniden gönder" kullanıcının açık seçimidir. Aktiflik / ad değişikliği gibi "değere ayarla"
   işlemlerinde, araya başka cihazın farklı bir değişikliği girdiyse yeniden gönderim o değişikliğin üstüne yazar (son yazan kazanır —
-  tanımlarda A1'den beri böyle). Çift kayıt doğurmaz.
+  tanımlarda A1'den beri böyle). İleti bunu yeniden göndermeden önce söyler. Çift kayıt doğurmaz.
 - Panelde "vazgeç" yok: belirsiz işlem ya doğrulanır ya da aynen yeniden gönderilir. Tarayıcı verisi temizlenirse kayıt da gider; bu
   durumda sunucu tekilliği yine çift kaydı önler.
 
@@ -245,10 +266,10 @@ o gün yayın sırasından yeniden verilir; 900 HTML'i hiçbir zaman commit'lenm
 
 | Ölçüm | Sonuç | Ham çıktı |
 |---|---|---|
-| `./yap.sh` | rc 0, ✗ yok, derleme OK (`atolye-erp-v1.744.900.html`, izlenmiyor); eski HTML silmeleri geri alındı | — |
+| `./yap.sh` | rc 0, ✗ yok, derleme OK (`atolye-erp-v1.744.900.html`, izlenmiyor); eski HTML silmeleri geri alındı (daraltma sonrası yeniden: aynı) | — |
 | `a1-sinama.js` (M1 değişti: M2018) | **180 ✓ / 0 ✗ / 2 ⚠** (önceki ile aynı; ⚠'ler aynı iki bilgi notu) | `test/model2/cikti/a1-sinama-kapanis.txt` |
-| `a1e-ekran.js` E1–E5 | **50 ✓ / 0 ✗** (E1–E4 37 + E5 13) | `test/model2/cikti/a1e-ekran.txt` |
-| `./test/kosu.sh` (KOSU_IS=6) | birim **2960 ✓ / 0 ✗**; **285 senaryo AYNI** (sayım `^  senaryo .* AYNI$`), FARKLI / ATLANDI yok, rc 0 | `test/model2/cikti/a1e-kosu-kapanis.txt` |
+| `a1e-ekran.js` E1–E5 | **53 ✓ / 0 ✗** (E1–E4 37 + E5 16; daraltma sonrası yeniden koşuldu: E5-5/E5-7 revize, E5-10/11/12 yeni) | `test/model2/cikti/a1e-ekran.txt` |
+| `./test/kosu.sh` (KOSU_IS=6) | birim **2960 ✓ / 0 ✗**; **285 senaryo AYNI** (sayım `^  senaryo .* AYNI$`), FARKLI / ATLANDI yok, rc 0 (daraltma sonrası yeniden koşuldu, sonuç aynı) | `test/model2/cikti/a1e-kosu-kapanis.txt` |
 
 Hiçbir tarayıcı koşusu başka biriyle aynı anda çalışmadı.
 

@@ -72,13 +72,20 @@ const stk2KuruluDegilMi = (e) => /Supabase 404|PGRST20[25]|42P01|does not exist|
 //     kilitlenir, kayıt yenilemede geri gelir ve kendiliğinden doğrulanır. Çözüm yalnız "Durumu doğrula" (sunucudaki durumu işlemin
 //     beklenen sonucuyla karşılaştırır) ya da "Aynı işlemi yeniden gönder" (aynı gövde).
 //  3. Yazmanın kendi otomatik yeniden denemesi: ilk deneme işlenip yanıtı kaybolur, ikinci deneme "aynı adla kayıt var" / "depo yok"
-//     reddini alırsa bu ret "hiçbir değişiklik yapılmadı" DEĞİLDİR — ekran sunucudan doğrular ve "tamamlanmış" der (ön denetimde
-//     o ad yoktu / depo vardı).
+//     reddini alırsa bu ret "hiçbir değişiklik yapılmadı" DEĞİLDİR — ekran sunucudan doğrular (ön denetimde o ad yoktu / depo vardı).
+// SINIR (kullanıcı, 12 Aralık): "aynı ad açılamıyor" yalnız eklemede çifti önler. Eklemede bulunan kaydın İÇERİĞİ de karşılaştırılır
+// (farklıysa bu işlemin sonucu sayılmaz). Düzenleme / silme / aktiflikte sunucudaki değerin kimden geldiği bilinemez: ekran "istenen
+// durum var, kimin yaptığı ayırt edilemez" der, "tamamlandı" demez (`stk2TanimDurumu`).
 const STK2_TANIM_BELIRSIZ_ANAHTAR = "stk2:tanim-belirsiz";
 const STK2_TANIM_ISLEM = {
-  stk2_depo_ekle: { ad: "Depo ekleme", tablo: "stk_depo", adAlani: "p_ad", yeni: true, sonrakiKod: "M2035" },
-  stk2_birim_ekle: { ad: "Birim ekleme", tablo: "birim", adAlani: "p_ad", yeni: true, sonrakiKod: "M2048" },
-  stk2_neden_ekle: { ad: "Neden ekleme", tablo: "stk2_neden", adAlani: "p_ad", yeni: true, sonrakiKod: "M2018" },
+  // `icerik`: eklenen kaydın adın dışındaki alanları — aynı adlı yeni kayıt bulunduğunda bu işlemin sonucu mu, başka cihazın FARKLI
+  // içerikli kaydı mı diye bakılır (kullanıcı, 12 Aralık: "Eklemede mevcut kaydın içeriği doğrulanmalı").
+  stk2_depo_ekle: { ad: "Depo ekleme", tablo: "stk_depo", adAlani: "p_ad", yeni: true, sonrakiKod: "M2035", secim: "id,ad,aciklama",
+    icerik: (x, g) => (x.aciklama || null) === (String(g.p_aciklama || "").trim() || null) },
+  stk2_birim_ekle: { ad: "Birim ekleme", tablo: "birim", adAlani: "p_ad", yeni: true, sonrakiKod: "M2048", secim: "id,ad,kisa",
+    icerik: (x, g) => (x.kisa || null) === (String(g.p_kisa || "").trim() || null) },
+  stk2_neden_ekle: { ad: "Neden ekleme", tablo: "stk2_neden", adAlani: "p_ad", yeni: true, sonrakiKod: "M2018", secim: "id,ad,turler",
+    icerik: (x, g) => [...(x.turler || [])].sort().join(",") === [...(g.p_turler || [])].sort().join(",") },
   stk2_depo_sil: { ad: "Depo silme", sonrakiKod: "M2031" },
   stk2_depo_guncelle: { ad: "Depo adı değiştirme" },
   stk2_depo_aktif: { ad: "Depo aktiflik" },
@@ -97,30 +104,39 @@ function stk2TanimBelirsizYaz(x) {
 }
 const stk2AyniAd = (a, b) => kimlikAdAnahtari(a) === kimlikAdAnahtari(b);
 const stk2EsitSayi = (a, b) => (a == null || a === "" ? null : Number(a)) === (b == null || b === "" ? null : Number(b));
-// İşlem sunucuda gerçekleşmiş mi? "oldu" | "olmadi". Okuma düşerse fırlatır (çağıran "hâlâ belirsiz" der). Karar KİMLİKLE verilir; adla
-// karar yalnız ekleme işlemlerinde ve yalnız "ön denetimde bu adla aktif kayıt YOKTU" bilgisiyle birlikte (önceki kimlikler dışlanır).
+// Sunucudaki durum ne diyor? Okuma düşerse fırlatır (çağıran "hâlâ belirsiz" der). Dönüş:
+//  "oldu"    — YALNIZ ekleme: ön denetimde olmayan, aynı adlı VE aynı içerikli yeni kayıt var (aynı içeriği aynı anda başka cihaz
+//              eklediyse ayırt edilemez; sonuç yine tek kayıt);
+//  "farkli"  — YALNIZ ekleme: aynı adlı yeni kayıt var ama içeriği bu işleminkinden FARKLI → bu işlemin sonucu DEĞİL (sunucu tekilliği
+//              yüzünden bu işlem kayıt açmış olamaz); "kaydedilmedi" sayılır;
+//  "istenen" — düzenleme / silme / aktiflik / ayarlar: sunucudaki değer istenen değere eşit. Bunun BU işlemle mi, başka bir cihazın
+//              değişikliğiyle mi olduğu ayırt EDİLEMEZ — ekran "tamamlandı" demez, bunu açıkça söyler (kullanıcı, 12 Aralık:
+//              "başka cihazın değişikliği kendi işleminin sonucu sanılmamalı");
+//  "olmadi"  — istenen durum yok.
+// Karar kimlikle verilir; adla karar yalnız eklemede ve yalnız "ön denetimde bu adla aktif kayıt YOKTU" bilgisiyle (önceki kimlikler dışlanır).
 async function stk2TanimDurumu(k) {
   const g = k.govde, t = STK2_TANIM_ISLEM[k.islem] || {};
   const bir = async (yol) => (await stk2Oku(yol))[0] || null;
   if (t.yeni) {
-    const l = await stk2Oku(`${t.tablo}?aktif=is.true&select=id,ad`);
-    return l.some((x) => stk2AyniAd(x.ad, g[t.adAlani]) && !(k.onceki || []).includes(x.id)) ? "oldu" : "olmadi";
+    const l = (await stk2Oku(`${t.tablo}?aktif=is.true&select=${t.secim}`)).filter((x) => stk2AyniAd(x.ad, g[t.adAlani]) && !(k.onceki || []).includes(x.id));
+    if (!l.length) return "olmadi";
+    return l.some((x) => t.icerik(x, g)) ? "oldu" : "farkli";
   }
   switch (k.islem) {
-    case "stk2_depo_sil": return (await bir(`stk_depo?id=eq.${stk2Q(g.p_id)}&select=id`)) ? "olmadi" : "oldu";
-    case "stk2_depo_guncelle": { const x = await bir(`stk_depo?id=eq.${stk2Q(g.p_id)}&select=ad`); return x && String(x.ad) === String(g.p_ad).trim() ? "oldu" : "olmadi"; }
-    case "stk2_depo_aktif": { const x = await bir(`stk_depo?id=eq.${stk2Q(g.p_id)}&select=aktif`); return x && x.aktif === g.p_aktif ? "oldu" : "olmadi"; }
-    case "stk2_birim_aktif": { const x = await bir(`birim?id=eq.${stk2Q(g.p_id)}&select=aktif`); return x && x.aktif === g.p_aktif ? "oldu" : "olmadi"; }
-    case "stk2_birim_donusum_tanimla": { const x = await bir(`birim_donusum?kaynak_birim_id=eq.${stk2Q(g.p_kaynak)}&hedef_birim_id=eq.${stk2Q(g.p_hedef)}&select=katsayi`); return x && stk2EsitSayi(x.katsayi, g.p_katsayi) ? "oldu" : "olmadi"; }
+    case "stk2_depo_sil": return (await bir(`stk_depo?id=eq.${stk2Q(g.p_id)}&select=id`)) ? "olmadi" : "istenen";
+    case "stk2_depo_guncelle": { const x = await bir(`stk_depo?id=eq.${stk2Q(g.p_id)}&select=ad`); return x && String(x.ad) === String(g.p_ad).trim() ? "istenen" : "olmadi"; }
+    case "stk2_depo_aktif": { const x = await bir(`stk_depo?id=eq.${stk2Q(g.p_id)}&select=aktif`); return x && x.aktif === g.p_aktif ? "istenen" : "olmadi"; }
+    case "stk2_birim_aktif": { const x = await bir(`birim?id=eq.${stk2Q(g.p_id)}&select=aktif`); return x && x.aktif === g.p_aktif ? "istenen" : "olmadi"; }
+    case "stk2_birim_donusum_tanimla": { const x = await bir(`birim_donusum?kaynak_birim_id=eq.${stk2Q(g.p_kaynak)}&hedef_birim_id=eq.${stk2Q(g.p_hedef)}&select=katsayi`); return x && stk2EsitSayi(x.katsayi, g.p_katsayi) ? "istenen" : "olmadi"; }
     case "stk2_urun_stok_ayar": {
       const x = await bir(`urun_stok_ayar?urun_id=eq.${stk2Q(g.p_urun_id)}&select=ana_birim_id,varsayilan_depo_id,ondalik,adim`);
       return x && x.ana_birim_id === g.p_ana_birim_id && (x.varsayilan_depo_id || null) === (g.p_varsayilan_depo_id || null)
-        && stk2EsitSayi(x.ondalik, g.p_ondalik) && stk2EsitSayi(x.adim, g.p_adim) ? "oldu" : "olmadi";
+        && stk2EsitSayi(x.ondalik, g.p_ondalik) && stk2EsitSayi(x.adim, g.p_adim) ? "istenen" : "olmadi";
     }
     case "stk2_urun_birim_tanimla": {
       const x = await bir(`urun_birim?urun_id=eq.${stk2Q(g.p_urun_id)}&birim_id=eq.${stk2Q(g.p_birim_id)}&select=katsayi,kullanim,aktif`);
       const ayni = (a, b) => [...(a || [])].sort().join(",") === [...(b || [])].sort().join(",");
-      return x && x.aktif === (g.p_aktif !== false) && ayni(x.kullanim, g.p_kullanim) && (g.p_katsayi == null || stk2EsitSayi(x.katsayi, g.p_katsayi)) ? "oldu" : "olmadi";
+      return x && x.aktif === (g.p_aktif !== false) && ayni(x.kullanim, g.p_kullanim) && (g.p_katsayi == null || stk2EsitSayi(x.katsayi, g.p_katsayi)) ? "istenen" : "olmadi";
     }
     default: return "olmadi";
   }
@@ -260,6 +276,18 @@ function Stk2Modulu({ urunler, kullaniciYetkisiVar, showToast }) {
   const [tanimCozuluyor, setTanimCozuluyor] = useState(false);
   const tanimBelirsizIleti = (k) => ({ tur: "belirsiz", metin: `Sonuç belirsiz: ${(STK2_TANIM_ISLEM[k.islem] || {}).ad || k.islem} için sunucu yanıtı gelmedi, `
     + `işlem yapılmış OLABİLİR. Tanım düğmeleri kilitli — "Durumu doğrula" ya da "Aynı işlemi yeniden gönder" (aynı ad ikinci kez eklenemez).` });
+  // Doğrulama sonucunun iletisi. "istenen" bilerek "tamamlandı" DEMEZ: değeri başka cihaz da getirmiş olabilir.
+  const tanimDurumIletisi = (d, k, sunucu) => {
+    const t = STK2_TANIM_ISLEM[k.islem] || {}, ad = t.ad || k.islem, adi = k.govde && k.govde.p_ad ? ` «${String(k.govde.p_ad).trim()}»` : "";
+    const ek = sunucu ? `\nSunucu: ${sunucu}` : "";
+    if (d === "oldu") return { tur: "ok", metin: `${ad}${adi} sunucuda TAMAMLANMIŞ: aynı ad ve aynı içerikle, işlemden önce olmayan bir kayıt var — ikinci kez eklenmedi. `
+      + `(Aynı içeriği aynı anda başka bir cihaz eklediyse bu ayırt edilemez; sonuç yine tek kayıt.)${ek}` };
+    if (d === "farkli") return { tur: "ret", metin: `Kaydedilmedi:${adi} adıyla sunucuda FARKLI içerikte bir kayıt var — bu işlemin sonucu DEĞİL (başka bir cihaz eklemiş olmalı). `
+      + `Tanımı kontrol edin; gerekiyorsa başka adla ekleyin.${ek}` };
+    if (d === "istenen") return { tur: "bilgi", metin: `${ad}${adi}: sunucudaki durum istenen değerle aynı. Bunun bu işlemle mi, başka bir cihazın değişikliğiyle mi `
+      + `olduğu AYIRT EDİLEMEZ — işlem yeniden gönderilmedi. Güncel değeri kontrol edin.${ek}` };
+    return null;
+  };
   // Tek gönderim: kayıt ÖNCE tarayıcıya yazılır. Döner: "ok" | "belirsiz" | "ret".
   const tanimGonder = async (k, basari) => {
     stk2TanimBelirsizYaz(k);
@@ -275,10 +303,10 @@ function Stk2Modulu({ urunler, kullaniciYetkisiVar, showToast }) {
         // Ön denetimde ad yoktu (ekleme) / depo vardı (silme): bu ret, yanıtı kaybolan önceki denemenin ya da başka cihazın sonucudur.
         let d = null;
         try { d = await stk2TanimDurumu(k); } catch (x) { d = null; }
-        if (d === "oldu") {
+        if (d === "oldu" || d === "istenen" || d === "farkli") {
           setTanimBelirsiz(null);
-          setIleti({ tur: "ok", metin: `${t.ad} sunucuda TAMAMLANMIŞ (yanıtı kaybolan önceki deneme ya da başka cihaz) — ikinci kez yapılmadı.\nSunucu: ${String(e.message || e)}` });
-          return "ok";
+          setIleti(tanimDurumIletisi(d, k, String(e.message || e)));
+          return d === "farkli" ? "ret" : "ok";
         }
         if (d === null) { setTanimBelirsiz(k); setIleti(tanimBelirsizIleti(k)); return "belirsiz"; }
       }
@@ -306,8 +334,10 @@ function Stk2Modulu({ urunler, kullaniciYetkisiVar, showToast }) {
     try {
       const d = await stk2TanimDurumu(k);
       const ad = (STK2_TANIM_ISLEM[k.islem] || {}).ad || k.islem;
-      if (d === "oldu") { setTanimBelirsiz(null); setIleti({ tur: "ok", metin: `Doğrulandı: ${ad} sunucuda TAMAMLANMIŞ. Yeniden yapmayın.` }); setYenile((n) => n + 1); }
-      else setIleti({ tur: "belirsiz", metin: `${ad}: sunucuda bu işlemin sonucu şu an görünmüyor — istek ulaşmamış ya da hâlâ işleniyor olabilir. "Aynı işlemi yeniden gönder" güvenlidir (aynı ad ikinci kez eklenemez).` });
+      if (d !== "olmadi") { setTanimBelirsiz(null); setIleti(tanimDurumIletisi(d, k)); setYenile((n) => n + 1); }
+      else setIleti({ tur: "belirsiz", metin: `${ad}: istenen sonuç sunucuda şu an görünmüyor — istek ulaşmamış, hâlâ işleniyor ya da başka bir cihaz sonradan değiştirmiş `
+        + `olabilir. Yeniden göndermeden önce güncel değeri kontrol edin. "Aynı işlemi yeniden gönder" eklemede çift kayıt üretmez; düzenleme, silme ve `
+        + `aktiflikte ise o anki değerin üstüne yazar.` });
     } catch (e) {
       setIleti({ tur: "belirsiz", metin: `Sonuç hâlâ belirsiz: sunucu okunamadı (${String(e.message || e).slice(0, 120)}). Bağlantı gelince yeniden doğrulayın.` });
     } finally { setTanimCozuluyor(false); }
@@ -848,7 +878,7 @@ function Stk2Tanimlar({ urunler, depolar, birimler, nedenler, yetkili, silYetkil
         {yetkili && (
           <div style={{ marginTop: 6 }}>
             <input data-stk2="yeni-birim" style={stk2Girdi} placeholder="Birim adı" value={yeniBirim.ad} onChange={(e) => setYeniBirim({ ...yeniBirim, ad: e.target.value })} />{" "}
-            <input style={{ ...stk2Girdi, width: 70 }} placeholder="Kısa" value={yeniBirim.kisa} onChange={(e) => setYeniBirim({ ...yeniBirim, kisa: e.target.value })} />{" "}
+            <input data-stk2="yeni-birim-kisa" style={{ ...stk2Girdi, width: 70 }} placeholder="Kısa" value={yeniBirim.kisa} onChange={(e) => setYeniBirim({ ...yeniBirim, kisa: e.target.value })} />{" "}
             <button type="button" data-stk2="birim-ekle" style={stk2Dugme(true, pasif || !yeniBirim.ad.trim())} disabled={pasif || !yeniBirim.ad.trim()} onClick={async () => { if (await calistir("stk2_birim_ekle", { p_ad: yeniBirim.ad.trim(), p_kisa: yeniBirim.kisa.trim() || null }, "Birim eklendi.")) setYeniBirim({ ad: "", kisa: "" }); }}>Ekle</button>
           </div>
         )}
