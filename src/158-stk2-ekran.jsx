@@ -18,7 +18,21 @@
 //  * Çevrimdışı kilit ve yazma kapısı değişmedi: yazmalar `supabaseIstek` üzerinden (bulutYazmaEngeli), bekleyen kayıt defterine düşmez.
 
 const STK2_BELIRSIZ_ANAHTAR = "stk2:belirsiz";
-const STK2_TUR_AD = { GIR: "Giriş", CIK: "Çıkış", TRF: "Transfer", SAY: "Sayım", ACL: "Açılış", ACD: "Açılış düzeltme" };
+const STK2_TUR_AD = { GIR: "Giriş", CIK: "Çıkış", TRF: "Transfer", SAY: "Sayım", ACL: "Açılış", ACD: "Açılış düzeltme",
+  ALG: "Alış kabulü", AYR: "Ayırma", COZ: "Ayırma çözme", DEV: "Devir", YOL: "Yolda bağı" };
+// A2-E YAZMALARI (12 Aralık, yalnız yerel dal): hepsi istek kimlikli TEK RPC (sunucu kimlikle tekil: aynı istek ikinci kez gelirse saklı
+// sonucu döner). Belirsiz sonuç kalıbı fiş yazmasıyla AYNI kayıttan (`STK2_BELIRSIZ_ANAHTAR`) geçer; doğrulama `stk2_istek_sonuc` ile
+// (salt okur: bu istek kimliği sunucuda işlendi mi). Ayırma / devir / yolda bağı ekranları A3-E'de (kullanıcı, 12 Aralık).
+const STK2_A2_ISLEM = {
+  kabul: { ad: "Mal kabul", rpc: "stk2_kabul_yaz" },
+  kabul_tartim: { ad: "Yeniden tartım", rpc: "stk2_kabul_tartim" },
+  kabul_sayim: { ad: "Sayımla doğrulama", rpc: "stk2_kabul_sayim" },
+  kabul_onay: { ad: "Sapma kararı", rpc: "stk2_kabul_onay" },
+  esleme: { ad: "Alış kalemi eşlemesi", rpc: "stk2_kalem_esle" },
+};
+// Fiş geri alma anahtarları (sunucu `stk2_geri_al` ile aynı): her türde stok·silme + türe özgü anahtar. Ayrılmış TRF'nin ek anahtarını
+// (ayirma) ekran fişten bilemez; sunucu reddi aynen gösterilir. Gizlemek güvenlik değildir — sunucu yine 42501 verir.
+const STK2_GERI_EK_YETKI = { ALG: "mal_kabul", YOL: "mal_kabul", AYR: "ayirma", COZ: "ayirma", DEV: "devir" };
 const STK2_TUR_ALAN = { GIR: "giris", CIK: "cikis", TRF: "transfer" };
 
 function stk2BelirsizOku() {
@@ -93,6 +107,9 @@ const STK2_TANIM_ISLEM = {
   stk2_birim_donusum_tanimla: { ad: "Genel dönüşüm" },
   stk2_urun_stok_ayar: { ad: "Ürün stok ayarı" },
   stk2_urun_birim_tanimla: { ad: "İzinli birim" },
+  // A2-E7 tartım kartı: istek kimliği yok; aynı değerle yeniden yazma sunucuda değişiklik sayılmaz (ne tanım ne geçmiş yazılır).
+  stk2_tartim_ayar_yaz: { ad: "Tartım kartı (net ağırlık / sapma sınırı)" },
+  stk2_ambalaj_dara_yaz: { ad: "Ambalaj darası" },
 };
 function stk2TanimBelirsizOku() {
   try { const x = JSON.parse(window.localStorage.getItem(STK2_TANIM_BELIRSIZ_ANAHTAR) || "null"); return x && x.islem && x.govde ? x : null; }
@@ -137,6 +154,14 @@ async function stk2TanimDurumu(k) {
       const x = await bir(`urun_birim?urun_id=eq.${stk2Q(g.p_urun_id)}&birim_id=eq.${stk2Q(g.p_birim_id)}&select=katsayi,kullanim,aktif`);
       const ayni = (a, b) => [...(a || [])].sort().join(",") === [...(b || [])].sort().join(",");
       return x && x.aktif === (g.p_aktif !== false) && ayni(x.kullanim, g.p_kullanim) && (g.p_katsayi == null || stk2EsitSayi(x.katsayi, g.p_katsayi)) ? "istenen" : "olmadi";
+    }
+    case "stk2_tartim_ayar_yaz": {
+      const x = await bir(`stk2_tartim_ayar?urun_id=eq.${stk2Q(g.p_urun_id)}&varyant_id=${g.p_varyant_id ? `eq.${stk2Q(g.p_varyant_id)}` : "is.null"}&select=net_agirlik_g,sapma_yuzde`);
+      return x && stk2EsitSayi(x.net_agirlik_g, g.p_net_agirlik_g) && stk2EsitSayi(x.sapma_yuzde, g.p_sapma_yuzde) ? "istenen" : "olmadi";
+    }
+    case "stk2_ambalaj_dara_yaz": {
+      const x = await bir(`stk2_ambalaj_dara?urun_id=eq.${stk2Q(g.p_urun_id)}&birim_id=eq.${stk2Q(g.p_birim_id)}&select=dara_g`);
+      return x && stk2EsitSayi(x.dara_g, g.p_dara_g) ? "istenen" : "olmadi";
     }
     default: return "olmadi";
   }
@@ -187,6 +212,8 @@ function Stk2Modulu({ urunler, kullaniciYetkisiVar, showToast }) {
   const setTanimBelirsiz = (x) => { stk2TanimBelirsizYaz(x); setTanimBelirsizHam(x); };
   const [ileti, setIleti] = useState(null);
   const setBelirsiz = (x) => { stk2BelirsizYaz(x); setBelirsizHam(x); };
+  // A2 (ayırma / mal kabul) kurulu mu? Kurulu değilse A2 sekmeleri, sütunları ve anahtarları HİÇ görünmez (A1-E ekranı aynen kalır).
+  const [a2, setA2] = useState(false);
 
   const tanimlariOku = useCallback(async () => {
     try {
@@ -198,6 +225,8 @@ function Stk2Modulu({ urunler, kullaniciYetkisiVar, showToast }) {
         stk2Oku("stk2_neden?select=id,ad,turler,aktif&order=ad"),
       ]);
       setDepolar(dp); setBirimler(br); setNedenler(nd);
+      try { await stk2Oku("stk2_kabul_v?select=satir_id&limit=1"); setA2(true); }
+      catch (e) { if (stk2KuruluDegilMi(e)) setA2(false); /* başka hata: önceki bilgi korunur */ }
     } catch (e) {
       setDurum(stk2KuruluDegilMi(e) ? { kurulu: false } : { hata: `Model durumu okunamadı: ${String(e.message || e).slice(0, 160)}` });
     }
@@ -222,6 +251,22 @@ function Stk2Modulu({ urunler, kullaniciYetkisiVar, showToast }) {
     if (!x) return;
     setCozuluyor(true);
     try {
+      const a2i = STK2_A2_ISLEM[x.tur];
+      if (a2i) {
+        // A2: istek kimliğiyle saklı sonuç (salt okur). Null = bu kimlikle işlenmiş istek YOK (ulaşmadı ya da hâlâ işleniyor).
+        const r = await stk2Rpc("stk2_istek_sonuc", { p_istek: x.istek });
+        if (r && r.islem) {
+          setBelirsiz(null);
+          setFormSifir((n) => n + 1);
+          const so = r.sonuc || {};
+          setIleti({ tur: "ok", metin: `Doğrulandı: ${a2i.ad} sunucuda İŞLENMİŞ (işlem kimliği ${x.istek})${so.no ? ` · kabul ${so.no}` : ""}${so.alg_no ? ` · ALG fişi ${so.alg_no}` : ""}${so.durum ? ` · durum ${so.durum}` : ""}. Yeniden girmeyin.` });
+          setYenile((n) => n + 1);
+        } else {
+          setIleti({ tur: "belirsiz", metin: `Sunucuda bu işlem kimliğiyle (${x.istek}) işlenmiş istek şu an görünmüyor: istek ulaşmamış ya da hâlâ işleniyor olabilir. `
+            + `"Aynı işlemi yeniden gönder" güvenlidir — aynı kimlikle gider, ikinci kayıt açılmaz.` });
+        }
+        return;
+      }
       const alan = x.tur === "geri" ? "iptal_istek" : "istek";
       const r = await stk2Oku(`stk2_fis_v?${alan}=eq.${stk2Q(x.istek)}&select=id,no`);
       if (r[0]) {
@@ -245,7 +290,7 @@ function Stk2Modulu({ urunler, kullaniciYetkisiVar, showToast }) {
   const gonder = useCallback(async (kayit) => {
     setBelirsiz(kayit);
     try {
-      const r = await stk2Rpc(kayit.tur === "geri" ? "stk2_geri_al" : "stk2_fis_yaz", kayit.govde);
+      const r = await stk2Rpc(STK2_A2_ISLEM[kayit.tur] ? STK2_A2_ISLEM[kayit.tur].rpc : kayit.tur === "geri" ? "stk2_geri_al" : "stk2_fis_yaz", kayit.govde);
       setBelirsiz(null);
       return { ok: true, r };
     } catch (e) {
@@ -266,8 +311,11 @@ function Stk2Modulu({ urunler, kullaniciYetkisiVar, showToast }) {
     const s = await gonder(x);
     setCozuluyor(false);
     if (s.ok) {
-      if (x.tur === "fis") setFormSifir((n) => n + 1);
-      setIleti({ tur: "ok", metin: `${x.tur === "geri" ? "Geri alma" : "Fiş"} kesinleşti: ${(s.r && s.r.no) || ""} (aynı işlem kimliği ${x.istek}).` });
+      if (x.tur === "fis" || STK2_A2_ISLEM[x.tur]) setFormSifir((n) => n + 1);
+      const r = s.r || {};
+      setIleti({ tur: "ok", metin: STK2_A2_ISLEM[x.tur]
+        ? `${STK2_A2_ISLEM[x.tur].ad} kesinleşti${r.no ? `: kabul ${r.no}` : ""}${r.alg_no ? ` · ALG fişi ${r.alg_no}` : ""}${r.durum ? ` · durum ${r.durum}` : ""} (aynı işlem kimliği ${x.istek}).`
+        : `${x.tur === "geri" ? "Geri alma" : "Fiş"} kesinleşti: ${r.no || ""} (aynı işlem kimliği ${x.istek}).` });
       setYenile((n) => n + 1);
     }
   };
@@ -353,7 +401,10 @@ function Stk2Modulu({ urunler, kullaniciYetkisiVar, showToast }) {
   if (durum && durum.kurulu === false) {
     return <div style={{ padding: 16 }} data-stk2-durum="kurulu-degil"><div style={stk2Kutu}>Yeni stok modeli bu veritabanında kurulu değil.</div></div>;
   }
-  const sekmeler = [["fis", "Yeni fiş"], ["fisler", "Fişler"], ["bakiye", "Depo bakiyesi"], ["tanim", "Tanımlar"]];
+  const sekmeler = a2
+    ? [["fis", "Yeni fiş"], ["kabul", "Mal kabul"], ["bekleyen", "Bekleyenler"], ["fisler", "Fişler"], ["bakiye", "Depo durumu"], ["tanim", "Tanımlar"]]
+    : [["fis", "Yeni fiş"], ["fisler", "Fişler"], ["bakiye", "Depo bakiyesi"], ["tanim", "Tanımlar"]];
+  const geriYetkili = (tur) => yetki("stok", "silme") && (!STK2_GERI_EK_YETKI[tur] || yetki("stok", STK2_GERI_EK_YETKI[tur]));
   return (
     <div style={{ padding: 16, color: "var(--erp-text)" }} data-stk2-modul="1">
       <h2 style={{ margin: "0 0 12px", fontSize: 18 }}>Stok (yeni model)</h2>
@@ -366,7 +417,7 @@ function Stk2Modulu({ urunler, kullaniciYetkisiVar, showToast }) {
       )}
       {belirsiz && (
         <div data-stk2-belirsiz={belirsiz.istek} style={{ ...stk2Kutu, borderColor: "var(--erp-wait)", background: "var(--erp-wait-tint)" }}>
-          <div style={{ fontWeight: 700, marginBottom: 6 }}>Sonucu belirsiz işlem: {belirsiz.tur === "geri" ? `fiş geri alma (${belirsiz.fisNo || belirsiz.fisId})` : `${STK2_TUR_AD[belirsiz.form && belirsiz.form.tur] || ""} fişi`} · işlem kimliği {belirsiz.istek}</div>
+          <div style={{ fontWeight: 700, marginBottom: 6 }}>Sonucu belirsiz işlem: {STK2_A2_ISLEM[belirsiz.tur] ? `${STK2_A2_ISLEM[belirsiz.tur].ad}${belirsiz.etiket ? ` (${belirsiz.etiket})` : ""}` : belirsiz.tur === "geri" ? `fiş geri alma (${belirsiz.fisNo || belirsiz.fisId})` : `${STK2_TUR_AD[belirsiz.form && belirsiz.form.tur] || ""} fişi`} · işlem kimliği {belirsiz.istek}</div>
           <div style={{ marginBottom: 8 }}>Bu işlem çözülene kadar yeni stok işlemi yapılamaz. Form ve işlem kimliği korunuyor.</div>
           <button type="button" data-stk2="dogrula" disabled={cozuluyor} style={stk2Dugme(false, cozuluyor)} onClick={() => belirsizDogrula()}>Durumu doğrula</button>{" "}
           <button type="button" data-stk2="yeniden-gonder" disabled={cozuluyor} style={stk2Dugme(true, cozuluyor)} onClick={yenidenGonder}>Aynı işlemi yeniden gönder</button>
@@ -391,13 +442,22 @@ function Stk2Modulu({ urunler, kullaniciYetkisiVar, showToast }) {
         <Stk2FisFormu urunler={urunler} depolar={depolar} birimler={birimler} nedenler={nedenler} yetkili={yetki("stok", "kaydetme")}
           yazilabilir={fisYazilabilir} belirsiz={belirsiz} formSifir={formSifir} gonder={gonder} setIleti={setIleti} yenile={yenile} setYenile={setYenile} />
       )}
-      {sekme === "fisler" && (
-        <Stk2Fisler nedenler={nedenler} geriYetkili={yetki("stok", "silme")} yazilabilir={fisYazilabilir} gonder={gonder} setIleti={setIleti} yenile={yenile} setYenile={setYenile} />
+      {sekme === "kabul" && a2 && (
+        <Stk2MalKabul urunler={urunler} depolar={depolar} birimler={birimler} yetkili={yetki("stok", "mal_kabul")} yazilabilir={fisYazilabilir}
+          belirsiz={belirsiz} formSifir={formSifir} gonder={gonder} setIleti={setIleti} yenile={yenile} setYenile={setYenile} />
       )}
-      {sekme === "bakiye" && <Stk2Bakiye depolar={depolar} yenile={yenile} />}
+      {sekme === "bekleyen" && a2 && (
+        <Stk2Bekleyenler birimler={birimler} kabulYetkili={yetki("stok", "mal_kabul")} onayYetkili={yetki("stok", "tartim_sapma_onay")}
+          yazilabilir={fisYazilabilir} formSifir={formSifir} gonder={gonder} setIleti={setIleti} yenile={yenile} setYenile={setYenile} />
+      )}
+      {sekme === "fisler" && (
+        <Stk2Fisler nedenler={nedenler} a2={a2} geriYetkili={geriYetkili} yazilabilir={fisYazilabilir} gonder={gonder} setIleti={setIleti} yenile={yenile} setYenile={setYenile} />
+      )}
+      {sekme === "bakiye" && <Stk2Bakiye depolar={depolar} a2={a2} yenile={yenile} />}
       {sekme === "tanim" && (
         <Stk2Tanimlar urunler={urunler} depolar={depolar} birimler={birimler} nedenler={nedenler} yetkili={tanimYetki} silYetkili={tanimSilYetki}
-          urunYetkili={yetki("stok", "duzenleme")} tanimCalistir={tanimCalistir} tanimKilitli={!!tanimBelirsiz} yenile={yenile} setIleti={setIleti} />
+          urunYetkili={yetki("stok", "duzenleme")} tanimCalistir={tanimCalistir} tanimKilitli={!!tanimBelirsiz} yenile={yenile} setIleti={setIleti}
+          a2={a2} tartimYetkili={yetki("stok", "duzenleme") && yetki("stok", "tartim_sapma_onay")} gecmisYetkili={yetki("stok", "tartim_sapma_onay")} />
       )}
     </div>
   );
@@ -674,7 +734,7 @@ function Stk2FisFormu({ urunler, depolar, birimler, nedenler, yetkili, yazilabil
 }
 
 // ─────────────── Fişler: liste, ayrıntı, geri alma ───────────────
-function Stk2Fisler({ nedenler, geriYetkili, yazilabilir, gonder, setIleti, yenile, setYenile }) {
+function Stk2Fisler({ nedenler, a2, geriYetkili, yazilabilir, gonder, setIleti, yenile, setYenile }) {
   const [liste, setListe] = useState(null);
   const [turSuz, setTurSuz] = useState("");
   const [acik, setAcik] = useState(null);       // fiş id
@@ -715,7 +775,7 @@ function Stk2Fisler({ nedenler, geriYetkili, yazilabilir, gonder, setIleti, yeni
     <div data-stk2-fisler="1">
       <div style={{ marginBottom: 10 }}>
         <label>Tür <select data-stk2="tur-suz" style={stk2Girdi} value={turSuz} onChange={(e) => setTurSuz(e.target.value)}>
-          <option value="">Hepsi</option>{["GIR", "CIK", "TRF"].map((t) => <option key={t} value={t}>{STK2_TUR_AD[t]}</option>)}</select></label>{" "}
+          <option value="">Hepsi</option>{(a2 ? ["GIR", "CIK", "TRF", "ALG", "AYR", "COZ", "DEV", "YOL"] : ["GIR", "CIK", "TRF"]).map((t) => <option key={t} value={t}>{STK2_TUR_AD[t]}</option>)}</select></label>{" "}
         <button type="button" style={stk2Dugme(false, false)} onClick={oku}>Yenile</button>
       </div>
       {liste && !liste.length && <div style={{ color: "var(--erp-idle)" }}>Fiş yok.</div>}
@@ -754,11 +814,11 @@ function Stk2Fisler({ nedenler, geriYetkili, yazilabilir, gonder, setIleti, yeni
                       Bu fişin girişi şu fişlerde kullanıldı: {ayrinti.kullanim.map((k) => `${k.kullanan_fis_no} (${stk2Sayi(k.miktar)})`).join(", ")} — geri almak için önce onlar geri alınmalı.
                     </div>
                   )}
-                  {!f.iptal && geriYetkili && !geriForm && (
+                  {!f.iptal && geriYetkili(f.tur) && !geriForm && (
                     <button type="button" data-stk2="geri-al" disabled={!yazilabilir} style={{ ...stk2Dugme(false, !yazilabilir), marginTop: 8 }}
                       onClick={() => setGeriForm({ nedenId: "", aciklama: "" })}>Geri al</button>
                   )}
-                  {!f.iptal && !geriYetkili && <div data-stk2="geri-yetki-yok" style={{ marginTop: 8, color: "var(--erp-idle)" }}>Geri alma yetkiniz yok.</div>}
+                  {!f.iptal && !geriYetkili(f.tur) && <div data-stk2="geri-yetki-yok" style={{ marginTop: 8, color: "var(--erp-idle)" }}>Geri alma yetkiniz yok.</div>}
                   {geriForm && (
                     <div data-stk2-geri-onay="1" style={{ ...stk2Kutu, marginTop: 8, borderColor: "var(--erp-wait)" }}>
                       <div style={{ marginBottom: 6 }}>Fiş {f.no} bütünüyle geri alınsın mı? Geri dönecek: {ayrinti.satirlar.map((s) => `${s.depo_ad} ${Number(s.miktar) < 0 ? "+" : "−"}${stk2Sayi(String(s.miktar).replace("-", ""))} ${s.ana_birim_ad}`).join(" · ")}.
@@ -781,16 +841,24 @@ function Stk2Fisler({ nedenler, geriYetkili, yazilabilir, gonder, setIleti, yeni
 }
 
 // ─────────────── Depo bakiyesi (yalnız sunucu görünümü; ekran toplamaz) ───────────────
-function Stk2Bakiye({ depolar, yenile }) {
+// A2-E4 (a2): depoda / ayrılmış / serbest — `stk2_depo_durum_v` (açık dönem). Ayrılmış hücresi hangi ihtiyaca ayrıldığını açar
+// (`stk2_tahsis_v`: sahip türü + sahip kimliği + miktar). Ekran toplamaz, çıkarmaz: üç sayı da görünümden gelir.
+function Stk2Bakiye({ depolar, a2, yenile }) {
   const [depoId, setDepoId] = useState("");
   const [satirlar, setSatirlar] = useState(null);
   const [adlar, setAdlar] = useState({});
   const [hata, setHata] = useState("");
+  const [tahsis, setTahsis] = useState(null);   // { anahtar, satirlar }
   useEffect(() => {
     let iptal = false;
     (async () => {
       try {
-        const r = await stk2Oku(`stk2_bakiye_v?select=varyant_id,urun_id,depo_id,depo_ad,miktar&miktar=neq.0&order=depo_ad,varyant_id${depoId ? `&depo_id=eq.${stk2Q(depoId)}` : ""}`);
+        // or=(…) süzgeci kullanılmaz (uygulamanın hiçbir okuması kullanmıyor; sınama köprüsü de bilerek reddeder). Sıfır satırlar
+        // istemcide ayıklanır ve ayıklama İKİ sütuna bakar: "depoda 0 ise ayrılmış da 0" değişmezine güvenilmez — bozulmuşsa ekranda görünsün.
+        const r = a2
+          ? (await stk2Oku(`stk2_depo_durum_v?select=varyant_id,urun_id,depo_id,depo_ad,depoda,ayrilan,serbest&order=depo_ad,varyant_id${depoId ? `&depo_id=eq.${stk2Q(depoId)}` : ""}`))
+            .filter((x) => Number(x.depoda) !== 0 || Number(x.ayrilan) !== 0)
+          : await stk2Oku(`stk2_bakiye_v?select=varyant_id,urun_id,depo_id,depo_ad,miktar&miktar=neq.0&order=depo_ad,varyant_id${depoId ? `&depo_id=eq.${stk2Q(depoId)}` : ""}`);
         const ids = Array.from(new Set(r.map((x) => x.varyant_id)));
         const ad = {};
         for (let i = 0; i < ids.length; i += 100) {
@@ -801,7 +869,39 @@ function Stk2Bakiye({ depolar, yenile }) {
       } catch (e) { if (!iptal) setHata(String(e.message || e).slice(0, 160)); }
     })();
     return () => { iptal = true; };
-  }, [depoId, yenile]);
+  }, [depoId, yenile, a2]);
+  const tahsisAc = async (s) => {
+    const anahtar = `${s.varyant_id}|${s.depo_id}`;
+    if (tahsis && tahsis.anahtar === anahtar) { setTahsis(null); return; }
+    try { setTahsis({ anahtar, satirlar: await stk2Oku(`stk2_tahsis_v?varyant_id=eq.${stk2Q(s.varyant_id)}&depo_id=eq.${stk2Q(s.depo_id)}&select=ihtiyac_id,sahip_tur,sahip_id,ayrilan`) }); }
+    catch (e) { setHata(String(e.message || e).slice(0, 160)); }
+  };
+  if (a2) return (
+    <div data-stk2-bakiye="1" data-stk2-depo-durum="1">
+      <label>Depo <select data-stk2="bakiye-depo" style={stk2Girdi} value={depoId} onChange={(e) => setDepoId(e.target.value)}>
+        <option value="">Hepsi</option>{depolar.map((d) => <option key={d.id} value={d.id}>{d.ad}{d.aktif ? "" : " (pasif)"}</option>)}</select></label>
+      {hata && <Stk2Ileti ileti={{ tur: "ret", metin: `Depo durumu okunamadı: ${hata}` }} />}
+      <div style={{ fontSize: 12, color: "var(--erp-idle)", margin: "6px 0" }}>Serbest = depoda − ayrılmış. Çıkış ve normal transfer yalnız serbestten yapılır; kararı sunucu verir.</div>
+      <table style={{ borderCollapse: "collapse", width: "100%", marginTop: 4 }}>
+        <thead><tr><th style={stk2Hucre}>Depo</th><th style={stk2Hucre}>Ürün / renk / ölçü</th><th style={stk2Hucre}>Depoda</th><th style={stk2Hucre}>Ayrılmış</th><th style={stk2Hucre}>Serbest</th></tr></thead>
+        <tbody>{(satirlar || []).map((s) => (
+          <React.Fragment key={`${s.varyant_id}|${s.depo_id}`}>
+            <tr data-stk2-bakiye-satir={`${s.varyant_id}|${s.depo_id}`}>
+              <td style={stk2Hucre}>{s.depo_ad}</td><td style={stk2Hucre}>{adlar[s.varyant_id] || s.varyant_id}</td>
+              <td style={stk2Hucre} data-stk2-miktar="1">{stk2Sayi(s.depoda)}</td>
+              <td style={stk2Hucre} data-stk2-ayrilan="1">{Number(s.ayrilan) ? <button type="button" style={{ ...stk2Dugme(false, false), padding: "1px 6px" }} onClick={() => tahsisAc(s)}>{stk2Sayi(s.ayrilan)}</button> : "0"}</td>
+              <td style={stk2Hucre} data-stk2-serbest="1">{stk2Sayi(s.serbest)}</td>
+            </tr>
+            {tahsis && tahsis.anahtar === `${s.varyant_id}|${s.depo_id}` && (
+              <tr><td colSpan={5} style={stk2Hucre} data-stk2-tahsis="1">
+                {tahsis.satirlar.length ? tahsis.satirlar.map((t) => <div key={t.ihtiyac_id}>{t.sahip_tur === "uretim" ? "Üretim" : t.sahip_tur === "satis" ? "Satış kalemi" : t.sahip_tur} {t.sahip_id} · {stk2Sayi(t.ayrilan)}</div>) : "Ayrılmış satırı yok."}
+              </td></tr>
+            )}
+          </React.Fragment>
+        ))}</tbody>
+      </table>
+    </div>
+  );
   return (
     <div data-stk2-bakiye="1">
       <label>Depo <select data-stk2="bakiye-depo" style={stk2Girdi} value={depoId} onChange={(e) => setDepoId(e.target.value)}>
@@ -821,7 +921,7 @@ function Stk2Bakiye({ depolar, yenile }) {
 
 // ─────────────── Tanımlar (depo, birim, dönüşüm, neden, ürün stok ayarı) ───────────────
 // Yazmalar modülün `tanimCalistir`ından geçer (belirsiz sonuç kaydı + doğrulama + kilit, bkz. STK2_TANIM_BELIRSIZ_ANAHTAR).
-function Stk2Tanimlar({ urunler, depolar, birimler, nedenler, yetkili, silYetkili, urunYetkili, tanimCalistir, tanimKilitli, yenile, setIleti }) {
+function Stk2Tanimlar({ urunler, depolar, birimler, nedenler, yetkili, silYetkili, urunYetkili, tanimCalistir, tanimKilitli, yenile, setIleti, a2, tartimYetkili, gecmisYetkili }) {
   const [yeniDepo, setYeniDepo] = useState("");
   const [yeniBirim, setYeniBirim] = useState({ ad: "", kisa: "" });
   const [donusum, setDonusum] = useState({ kaynak: "", hedef: "", katsayi: "" });
@@ -909,17 +1009,21 @@ function Stk2Tanimlar({ urunler, depolar, birimler, nedenler, yetkili, silYetkil
         )}
       </div>
 
-      <Stk2UrunAyari urunler={urunler} depolar={depolar} birimler={birimler} yetkili={urunYetkili} calistir={calistir} calisiyor={mesgul} />
+      <Stk2UrunAyari urunler={urunler} depolar={depolar} birimler={birimler} yetkili={urunYetkili} calistir={calistir} calisiyor={mesgul}
+        a2={a2} tartimYetkili={tartimYetkili} gecmisYetkili={gecmisYetkili} yenile={yenile} setIleti={setIleti} />
     </div>
   );
 }
 
-function Stk2UrunAyari({ urunler, depolar, birimler, yetkili, calistir, calisiyor }) {
+const STK2_KULLANIM_AD = { giris: "Giriş", cikis: "Çıkış", transfer: "Transfer", alis: "Alış (mal kabul)", sayim: "Sayım", acilis: "Açılış", satis: "Satış", uretim: "Üretim" };
+function Stk2UrunAyari({ urunler, depolar, birimler, yetkili, calistir, calisiyor, a2, tartimYetkili, gecmisYetkili, yenile, setIleti }) {
   const [urunId, setUrunId] = useState("");
   const [ayar, setAyar] = useState(null);
   const [ub, setUb] = useState([]);
   const [form, setForm] = useState({ ana: "", depo: "", ondalik: "0", adim: "" });
-  const [yeniUb, setYeniUb] = useState({ birim: "", katsayi: "", giris: true, cikis: true, transfer: true });
+  const ubBos = { birim: "", katsayi: "", giris: true, cikis: true, transfer: true, alis: false };
+  const [yeniUb, setYeniUb] = useState(ubBos);
+  const ubAlanlar = a2 ? ["giris", "cikis", "transfer", "alis"] : ["giris", "cikis", "transfer"];
   const birimAd = (id) => (birimler.find((b) => b.id === id) || {}).ad || "?";
   const oku = useCallback(async (id) => {
     if (!id) { setAyar(null); setUb([]); return; }
@@ -955,17 +1059,21 @@ function Stk2UrunAyari({ urunler, depolar, birimler, yetkili, calistir, calisiyo
             <div style={{ marginTop: 8 }}>
               <div style={{ fontWeight: 600 }}>İzinli birimler</div>
               <div>{birimAd(ayar.ana_birim_id)} — ana birim (katsayı 1)</div>
-              {ub.map((u) => <div key={u.birim_id}>1 {birimAd(u.birim_id)} = {stk2Sayi(u.katsayi)} {birimAd(ayar.ana_birim_id)} · {u.kaynak === "genel" ? "genel dönüşümden" : "ürüne özgü"} · {(u.kullanim || []).join(", ")}{u.aktif ? "" : " (pasif)"}</div>)}
+              {ub.map((u) => <div key={u.birim_id}>1 {birimAd(u.birim_id)} = {stk2Sayi(u.katsayi)} {birimAd(ayar.ana_birim_id)} · {u.kaynak === "genel" ? "genel dönüşümden" : "ürüne özgü"} · {(u.kullanim || []).map((k) => STK2_KULLANIM_AD[k] || k).join(", ")}{u.aktif ? "" : " (pasif)"}</div>)}
               {yetkili && (
                 <div style={{ marginTop: 6 }}>
                   <select style={stk2Girdi} value={yeniUb.birim} onChange={(e) => setYeniUb({ ...yeniUb, birim: e.target.value })}><option value="">birim</option>{birimler.filter((b) => b.aktif && b.id !== ayar.ana_birim_id).map((b) => <option key={b.id} value={b.id}>{b.ad}</option>)}</select>{" "}
                   <input style={{ ...stk2Girdi, width: 90 }} placeholder="katsayı (boş = genel)" value={yeniUb.katsayi} onChange={(e) => setYeniUb({ ...yeniUb, katsayi: e.target.value })} />{" "}
-                  {["giris", "cikis", "transfer"].map((k) => <label key={k}><input type="checkbox" checked={yeniUb[k]} onChange={(e) => setYeniUb({ ...yeniUb, [k]: e.target.checked })} /> {k === "giris" ? "Giriş" : k === "cikis" ? "Çıkış" : "Transfer"} </label>)}
-                  <button type="button" style={stk2Dugme(true, pasif || !yeniUb.birim)} disabled={pasif || !yeniUb.birim || !(yeniUb.giris || yeniUb.cikis || yeniUb.transfer)}
-                    onClick={async () => { const u = urunId; if (await calistir("stk2_urun_birim_tanimla", { p_urun_id: u, p_birim_id: yeniUb.birim, p_katsayi: yeniUb.katsayi ? Number(String(yeniUb.katsayi).replace(",", ".")) : null, p_kullanim: ["giris", "cikis", "transfer"].filter((k) => yeniUb[k]), p_aktif: true }, "İzinli birim kaydedildi.")) { setYeniUb({ birim: "", katsayi: "", giris: true, cikis: true, transfer: true }); await oku(u); } }}>Ekle</button>
+                  {ubAlanlar.map((k) => <label key={k}><input type="checkbox" data-stk2-kullanim-sec={k} checked={!!yeniUb[k]} onChange={(e) => setYeniUb({ ...yeniUb, [k]: e.target.checked })} /> {k === "alis" ? "Alış" : STK2_KULLANIM_AD[k]} </label>)}
+                  <button type="button" data-stk2="ub-ekle" style={stk2Dugme(true, pasif || !yeniUb.birim)} disabled={pasif || !yeniUb.birim || !ubAlanlar.some((k) => yeniUb[k])}
+                    onClick={async () => { const u = urunId; if (await calistir("stk2_urun_birim_tanimla", { p_urun_id: u, p_birim_id: yeniUb.birim, p_katsayi: yeniUb.katsayi ? Number(String(yeniUb.katsayi).replace(",", ".")) : null, p_kullanim: ubAlanlar.filter((k) => yeniUb[k]), p_aktif: true }, "İzinli birim kaydedildi.")) { setYeniUb(ubBos); await oku(u); } }}>Ekle</button>
                 </div>
               )}
             </div>
+          )}
+          {a2 && ayar && (
+            <Stk2TartimKarti urunId={urunId} ayar={ayar} ub={ub} birimler={birimler} yetkili={tartimYetkili} gecmisYetkili={gecmisYetkili}
+              calistir={calistir} calisiyor={calisiyor} yenile={yenile} setIleti={setIleti} />
           )}
         </div>
       )}

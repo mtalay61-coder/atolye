@@ -562,7 +562,7 @@ async function supabaseIstek(yol, secenekler = {}, tekrarMi = false, islemDeneme
     let islemKodu = null;
     try { islemKodu = JSON.parse(metin).code; } catch (e) { /* geçersiz yanıt: normal hata */ }
     // Bu SQLSTATE'lerde transaction tamamen geri alınmıştır. Aynı istek kimliğiyle sınırlı tekrar güvenlidir.
-    const atomikRpc = /^rpc\/(?:fis_(?:kes|iptal|iptal_toplu|bag_coz)|kas_yaz|alt_yaz|stk_yaz|tanim_renk_ad_degistir|uretim_planla|uretim_plan_geri_al|is_verme_iptal|stk2_fis_yaz|stk2_geri_al)(?:\?|$)/.test(yol);
+    const atomikRpc = /^rpc\/(?:fis_(?:kes|iptal|iptal_toplu|bag_coz)|kas_yaz|alt_yaz|stk_yaz|tanim_renk_ad_degistir|uretim_planla|uretim_plan_geri_al|is_verme_iptal|stk2_fis_yaz|stk2_geri_al|stk2_kabul_(?:yaz|tartim|sayim|onay)|stk2_kalem_esle)(?:\?|$)/.test(yol);
     if (atomikRpc && (islemKodu === "40P01" || islemKodu === "40001") && islemDenemesi < 2) {
       await new Promise((r) => setTimeout(r, 40 * (islemDenemesi + 1)));
       return supabaseIstek(yol, secenekler, tekrarMi, islemDenemesi + 1);
@@ -586,13 +586,15 @@ async function supabaseIstek(yol, secenekler = {}, tekrarMi = false, islemDeneme
       throw e;
     }
     // YENİ STOK MODELİ REDDİ (A1-E, 12 Aralık — yalnız yerel dal): stk2 işlevleri `M20nn` koduyla, yetki denetimi 42501 ile reddeder.
+    // A2-E (12 Aralık): A2 işlevleri (mal kabul, tartım, eşleme, ayırma) `M21nn` kodlarını kullanır; kalıp `M2nnn`e genişledi — aksi hâlde
+    // M21xx reddi "Supabase 400: {…}" ham metniyle görünür, kod kesilirdi (224 §6 S-E3).
     // Kullanıcı kararı: ret iletisi anlaşılır adlarla birlikte HATA KODUNU korur. Sunucunun Türkçe metni aynen + "[kod]"; kalıcı rettir
     // (aynı yazma aynı cevabı alır). Yalnız stk2 çağrılarında ve M20nn kodunda çalışır: mevcut KR / 42501 yolları değişmez.
     const stk2Ret = (() => {
       let j = null;
       try { j = JSON.parse(metin); } catch (e) { return null; }
       if (!j || typeof j.code !== "string" || typeof j.message !== "string") return null;
-      if (/^M20\d\d$/.test(j.code) || (/^rpc\/stk2_/.test(yol) && j.code === "42501")) return j;
+      if (/^M2\d\d\d$/.test(j.code) || (/^rpc\/stk2_/.test(yol) && j.code === "42501")) return j;
       return null;
     })();
     if (stk2Ret) {

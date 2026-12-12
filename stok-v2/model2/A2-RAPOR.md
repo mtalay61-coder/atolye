@@ -1,7 +1,8 @@
 # A2 — Ayırma, yolda bağı, mal kabulü, tartım: sunucu uygulaması ve sınama raporu (12 Aralık)
 
 **Kapsam:** yalnız yerel uygulama dalı `claude/model2-yerel`. Canlı, deneme projesi, `main`, `surum.json` ve yayın kapsam
-dışında; hiçbirine dokunulmadı. A2 ekranları (A2-E) ve A3 bu turda YOK (kullanıcı talimatı). Tasarım: `223-A2-KAPSAM.md`
+dışında; hiçbirine dokunulmadı. A3 YOK. **A2-E (ekranlar) üçüncü turda eklendi** (§6); ayırma ekranları (AYR / ÇÖZ / DEV / YOL /
+ayrılmış TRF) kullanıcı kararıyla A3-E'de. Tasarım: `223-A2-KAPSAM.md`
 2. sürüm (`claude/485-gecis-plani`, 97aacb2).
 
 **Kullanıcı netlikleri (bu turun girdisi, 223 §2.0'a işli):**
@@ -17,10 +18,11 @@ dışında; hiçbirine dokunulmadı. A2 ekranları (A2-E) ve A3 bu turda YOK (ku
 ### Dosyalar (hepsi yeni, `stok-v2/model2/`)
 | Dosya | Satır | İçerik |
 |---|---|---|
-| `M2-ayirma.sql` | 2256 | 13 tablo, 2 sıra, 42 işlev, 8 görünüm, 16 tetikleyici; A1 `stk2_geri_al` A2 farkındalığıyla yeniden tanımlanır |
-| `M2-ayirma-geri-al.sql` | 211 | A2'yi kaldırır, A1 hâlini (işlev parmak izi `319b4e66…`) geri kurar |
+| `M2-ayirma.sql` | 2413 | ilk turda 13 tablo, 2 sıra, 42 işlev, 8 görünüm, 16 tetikleyici; üçüncü turda + tartım değişiklik geçmişi (tablo, tetikleyici, okuma işlevi) ve `stk2_istek_sonuc` (§6). A1 `stk2_geri_al` A2 farkındalığıyla yeniden tanımlanır |
+| `M2-ayirma-geri-al.sql` | 212 | A2'yi kaldırır, A1 hâlini (işlev parmak izi `319b4e66…`) geri kurar |
 | `G1-onkosul.sql` | 20 | G-1 geçiş önkoşulu, SALT OKUR (rezervasyonlu, karşılanmamış eski alış kalemi var mı) |
-| `test/model2/a2-sinama.js` | — | Ş, A, Y, T, G, R, K, İ, V grupları (89 ölçüm) |
+| `test/model2/a2-sinama.js` | — | Ş, A, Y, T, G, R, K, İ, V grupları (ilk tur 89, şimdi 105 ölçüm) |
+| `test/model2/a2e-ekran.js` | 415 | A2-E ekran sınaması, gerçek PG + Chromium: Y / R / A / B (33 ölçüm) |
 
 Kurulum önkoşulu: A1 kurulu ve A1 işlevlerinin parmak izi beklenen değer; A2 ikinci kez kurulmaz (Ş1a–c).
 
@@ -46,7 +48,8 @@ Kurulum önkoşulu: A1 kurulu ve A1 işlevlerinin parmak izi beklenen değer; A2
 - **Geri alma**: A1 `stk2_geri_al` A2 fişlerini de alır; ALG geri alınınca depo + tahsis + yolda birlikte döner, satırlar
   `geri_alindi`, tartımlar kalır. Sonradan kullanılmış tahsis / yolda varsa ret ve engelleyen fişler numarayla (M2140) — toplam yetse bile.
 - **A2-R**: D1'de eski yol `uretim.rezervasyon_siparis_id`'yi ekleyemez / değiştiremez / kaldıramaz (M2130); D0'da bugünkü davranış.
-- **Erişim**: tablolar yalnız görünümle okunur (mali alan yok); 10 kullanıcı işlevi `authenticated`'a, iç işlevler kapalı (Ş4).
+- **Erişim**: tablolar yalnız görünümle okunur (mali alan yok); 12 kullanıcı işlevi `authenticated`'a (ilk tur 10; + `stk2_tartim_gecmis_oku`,
+  `stk2_istek_sonuc`), iç işlevler kapalı (Ş4).
 
 ### Sınama sırasında SQL'de yapılan düzeltmeler
 | # | Bulgu (ilk koşu / duman) | Düzeltme |
@@ -67,16 +70,17 @@ kabul satırı varken eşleme değişikliği reddi (M2113), görünümlerde iç 
 Taban: `den210` (canlıya hizalı 485 şeması, canlı veri YOK) + M1 + M2. Her grup kendi taze kopyasında; eşzamanlılıkta her sıra
 ayrı kopyada. Çıktılar `test/model2/cikti/`.
 
-**Son tam koşu `a2-sinama.txt` (ilk tur): 89 ✓ / 0 ✗ / 1 ⚠.** Ek turda yalnız SQL değişikliğinin dokunduğu gruplar (Ş, T, R) yeniden koşuldu: **40 ✓ / 0 ✗ / 1 ⚠** (`a2-ek-sinama-STR.txt`; yeni ölçümler A2-T10a–d, T7 yeniden geçti). Diğer gruplar tartım tanımını yalnız JWT'siz (tablo sahibi) bağlantıyla yazar; yetki değişikliği onları etkilemez.
+**Son tam koşu `a2-sinama.txt` (üçüncü tur, tartım geçmişi + `stk2_istek_sonuc` dahil): 104 ✓ / 0 ✗ / 1 ⚠** — ⚠ geçilmiş ölçüt
+DEĞİL, §5'te açıklanan güvence sınırı. (İlk tur: 89 ✓ / 0 ✗ / 1 ⚠.) Ek turda yalnız SQL değişikliğinin dokunduğu gruplar (Ş, T, R) yeniden koşuldu: **40 ✓ / 0 ✗ / 1 ⚠** (`a2-ek-sinama-STR.txt`; yeni ölçümler A2-T10a–d, T7 yeniden geçti). Diğer gruplar tartım tanımını yalnız JWT'siz (tablo sahibi) bağlantıyla yazar; yetki değişikliği onları etkilemez.
 
 | Grup | Ölçütler | Sonuç | İlk koşu |
 |---|---|---|---|
 | Ş şema / kurulum / geri al / erişim | Ş1–Ş4 (17 ölçüm) | ✓ | ilk koşuda geçti |
 | A ayırma | A1–A9 + denetim + V2(A) | ✓ | ilk koşuda geçti |
 | Y yolda / eşleme / kabul | Y1–Y14 | ✓ | 4 ✗ — SINAMA hatası (aşağıda) |
-| T tartım | T1–T9 | ✓ | ilk koşuda geçti |
+| T tartım | T1–T9, T10a–c (yetki), T11a–i (değişiklik geçmişi), T12 (belirsiz sonuç doğrulaması) | ✓ | T1–T9 ilk koşuda geçti; T10–T12 sonraki turlarda eklendi |
 | G geri alma | G1–G4 | ✓ | 1 ✗ — SINAMA gösterimi |
-| R A2-R / eski yol | R1–R5 | ✓ (1 ⚠ sınır) | 1 ✗ — SINAMA hatası; ölçüm sonra sıkılaştırıldı |
+| R A2-R / eski yol | R1–R5 | ✓ + 1 ⚠ (geçilmiş sayılmaz, §5) | 1 ✗ — SINAMA hatası; ölçüm sonra sıkılaştırıldı |
 | K eşzamanlılık | K1–K10 + K7b + istek tekrarı | ✓ | K7 ✗ — senaryo yapısal olarak olanaksız; yeniden kuruldu |
 | İ iletiler / ad değişikliği | İ1–İ2 | ✓ | İ1 ✗ — GERÇEK bulgu (düzeltme 3–5) |
 | V beklenen satırlar / dokunulmazlar | V1 (×5), V2 | ✓ | 3 ✗ — SINAMA sıralaması |
@@ -107,14 +111,15 @@ yeniden → yine ret (yazılmamıştı); kazanan aynı istekle → aynı sonuç,
 
 | Koşu | Sonuç | Çıktı |
 |---|---|---|
-| A1 sınaması (`a1-sinama.js`), yalnız A1 kurulu | **181 ✓ / 0 ✗ / 2 ⚠** (ek tur; ilk A2 turunda 180 — E-2b eklendi) | `a2-reg-a1-yalin.txt` |
-| A1 sınaması, A2 kurulu (`M2_EK=M2-ayirma.sql`) | **183 ✓ / 0 ✗ / 2 ⚠** (ek tur; ilk A2 turunda 177 ✓ / 3 ✗, aşağıda) | `a2-reg-a1-a2li.txt` |
+| A1 sınaması (`a1-sinama.js`), yalnız A1 kurulu | **181 ✓ / 0 ✗ / 2 ⚠** (üçüncü turda yeniden; 2 ⚠ geçilmiş sayılmaz, §5) | `a2-reg-a1-yalin.txt` |
+| A1 sınaması, A2 kurulu (`M2_EK=M2-ayirma.sql`) | **183 ✓ / 0 ✗ / 2 ⚠** (üçüncü turda yeniden; ilk A2 turunda 177 ✓ / 3 ✗, aşağıda) | `a2-reg-a1-a2li.txt` |
 | A1 sınaması, bilerek BOZULMUŞ A2 kurulumu (A0, ERİŞİM) | 13 ✓ / 3 ✗ — beklenen: yeni ölçümler bozulmayı yakalıyor | `a2-reg-a1-bozuk-kurulum.txt` |
 | A2 sınaması, ek tur yalnız ilgili gruplar (Ş, T, R) | **40 ✓ / 0 ✗ / 1 ⚠** | `a2-ek-sinama-STR.txt` |
-| A1-E ekran sınaması E1–E5 (gerçek PG + Chromium), A2 kurulu | 53 ✓ / 0 ✗ | `a2-reg-a1e.txt` |
+| A1-E ekran sınaması E1–E5 (gerçek PG + Chromium), A2 kurulu, A2-E istemcisiyle | 53 ✓ / 0 ✗ | `a2-reg-a1e.txt` |
+| **A2-E ekran sınaması** Y / R / A / B (gerçek PG + Chromium) | **33 ✓ / 0 ✗** | `a2e-ekran.txt` |
 | Zincir: den210 → M1 → M2 → M2 geri al (onay) → M1 geri al (onay) | hata yok; şema dökümü den210 ile aynı (fark yalnız `pg_dump`'ın rastgele `\restrict` belirteci) | — |
-| `./yap.sh` (istemci değişmedi) | tüm denetimler temiz, derleme OK | — |
-| `./test/kosu.sh` (KOSU_IS=6) | 285 senaryo AYNI, 0 FARKLI, birim testleri temiz — istemci A2 ile değişmedi | — |
+| `./yap.sh` (A2-E istemcisiyle) | tüm denetimler temiz, derleme OK | — |
+| `./test/kosu.sh` (KOSU_IS=6, A2-E istemcisiyle) | 285 senaryo AYNI, 0 FARKLI, birim testleri temiz | — |
 
 ### A1 regresyonu iki kurulum durumuna ayrıldı (ek tur)
 İlk A2 turunda A1 sınaması A2 kuruluyken 3 ✗ veriyordu; üçü de A1'in "yalnız A1 kurulu" varsayımlı yapısal ölçümleriydi. Açıklanmış
@@ -152,23 +157,105 @@ denetim görünümlerinin temiz olduğunu ölçüyor (Ş, R, İ gruplarında bu 
    ALG'leri sondan başa geri al → açık yolda bağlarını çöz → yeni eşleme. Otomatik zincirleme geri alma YOK (bilerek: her adım ayrı onaylı işlem).
 4. **Bayatlık kapsamı:** kalem izi ürün, miktar, karşılanan, birim, `ek.stk2`, `ek.renkId`, `ek.olcuId`. Fiyat gibi stoğu
    ilgilendirmeyen alanlar izde yok — değişmeleri eşlemeyi bayatlatmaz. Kalem adı / renk adı hiç okunmaz.
-5. **Tartım tanım tabloları** (`stk2_tartim_ayar`, `stk2_ambalaj_dara`) — ek turda netleştirildi; "defter tetikleyicisi yok" üç ayrı şeydi:
+5. **Tartım tanım tabloları** (`stk2_tartim_ayar`, `stk2_ambalaj_dara`) ve **değişiklik geçmişi** (`stk2_tartim_gecmis`, üçüncü tur):
    - **Uygulamadan yetkisiz doğrudan yazma: YOK.** anon, authenticated (Yönetici dahil) ve service_role için INSERT / UPDATE / DELETE
      18 denemenin hepsi 42501 (T10c): tablo hakkı verilmemiş, RLS'de yazma politikası yok.
-   - **İşlev üzerinden yetki açığı: VARDI, KAPATILDI** (düzeltme 6). Yazma artık düzenleme + sapma onayı ister (T10a–b).
-   - **Doğrudan yazabilen tek taraf tablo sahibi** (veritabanı yöneticisi / SQL düzenleyicisi). Uygulamadan bu role ulaşılamaz.
-     Bu rol tetikleyiciyi de kapatabileceği için defter tetikleyicisi eklemek ona karşı koruma sağlamaz. R5 ⚠ bu durumu kayıtta tutar.
-   - **Kişi / zaman kaydı: EKSİK, açık sınır.** Satırda yalnız son değişiklik zamanı (`guncelleme`) var. Değiştiren kişi (`auth.uid`)
-     ve önceki değer saklanmıyor (T10d). Sınırın kim tarafından, ne zaman, neden gevşetildiği sonradan izlenemez. Eklenmedi: bir
-     değişiklik geçmişi tablosu (kimlik + zaman + eski / yeni değer, defter korumalı) ayrı bir karar konusu.
+   - **İşlev üzerinden yetki açığı: VARDI, KAPATILDI** (düzeltme 6). Yazma düzenleme + sapma onayı ister (T10a–b).
+   - **Değişiklik geçmişi: EKLENDİ** (kullanıcı kararı). Her tanım değişikliği AYNI işlemde bir geçmiş satırı yazar: oturum kimliği
+     (`auth.uid`) + oturum e-postası, rol, SUNUCU zamanı, eski ve yeni değer (T11a). Aynı değerle yazma değişiklik sayılmaz (T11b).
+     Yetkisiz deneme ne tanımı ne geçmişi değiştirir (T11c). Geçmiş satırı yazılamazsa tanım değişikliği de olmaz; oturum kimliği
+     okunamayan çağrı reddedilir (T11d). Eşzamanlı iki değişiklik sıraya girer, zincir kesintisiz (T11h). Oturumsuz (SQL) yazma
+     da geçmişe düşer, rolü `yerel` (T11i).
+   - **Geçmişin korunması:** üç uygulama rolü (Yönetici oturumu dahil) geçmiş tablosunu okuyamaz / değiştiremez / silemez / ekleyemez /
+     boşaltamaz — 15 deneme 42501 (T11e). Tablo sahibi bağlantısında da, tetikleyici açıkken, tanım ve geçmiş işlev dışından
+     yazılamaz / silinemez / boşaltılamaz — 11 deneme M2010 (T11f). Okuma yalnız `stk2_tartim_gecmis_oku` ile ve yalnız sapma onayı
+     yetkisiyle (T11g; ekranda A9, Y4, Y5).
+   - **Güvence sınırı (R5 ⚠, §5):** uygulama rolleri engelleniyor; veritabanı yönetici erişimi bu korumanın dışında. Tablo sahibi
+     (SQL düzenleyicisi) tetikleyiciyi kapatıp tanımı ya da geçmişi doğrudan değiştirebilir. Bu, tetikleyicinin koruma sağlamadığı
+     anlamına gelmez: uygulama yoluyla gelen her yazmayı ve tetikleyici açıkken sahibin işlev dışı yazmasını durdurur (T11e–f);
+     kapsamadığı tek şey bilerek kapatılmasıdır.
    - **Geçmiş kabul korunur:** kart değerleri her kabul satırına ve tartıma KOPYA yazılır. Kart sonradan değişse de eski satırlar aynı
-     kalır (T7, ek turda yeniden geçti).
+     kalır (T7).
 6. **Mamul satış ayırma (S-A2-2):** altyapı ortak (sahip türü `satis_kalem`, A8'de üretimle aynı serbesti paylaştığı ölçüldü);
    satış ihtiyacını açan kullanıcı işlevi ve ekranı A5'te.
-7. **Ekran yok:** A2 işlevlerini çağıran istemci yok; A1-E ekranı A2 nesnelerini kullanmıyor. A2-E ayrı onayla.
+7. **Ekran kapsamı:** A2-E mal kabul / bekleyenler / depo durumu / tartım kartı + geçmiş / yetki anahtarlarını kapsar (§6).
+   Ayırma işlemleri (AYR / ÇÖZ / DEV / YOL / ayrılmış TRF) için ekran YOK — A3-E. Bunlar yalnız sunucu sınamasında ölçülü.
 8. **Mali yarı yok (S3 / A4):** siparişsiz kabul cari yazmaz; fiyat alanı reddedilir (Y5). S-3 tam mali bütünlük A4'ün zorunlu ölçütü, burada "tamamlandı" sayılmaz.
 9. Genel stok denetimi tamamlandı denmez: A2 denetim görünümü yalnız A2 değişmezlerini (tahsis ≤ fiziksel, serbest ≥ 0,
    yolda ≤ kabul edilmemiş, kesin ⇔ ALG …) sınadığı kopyalarda ölçer.
 
-## 5. Yapılmayanlar (kapsam dışı, onay bekler)
-Canlı SQL, deneme projesi, `main`, `surum.json`, yayın, A2 ekranları, A3, SAY / açılış, geçiş (G-1 sorgusunun canlıda çalıştırılması dahil).
+## 5. ⚠ işaretlerinin anlamı (hiçbiri geçilmiş ölçüt değildir)
+
+Sınama çıktılarındaki ⚠, ölçülen ama KAPANMAMIŞ bir sınırı kayıtta tutar. ✓ sayısına girmez; "0 ✗" sonucunu "tamamlandı" yapmaz.
+
+### A1 sınamasındaki 2 ⚠ (`a1-sinama.js`, iki kurulum durumunda da)
+1. **S-3 SINIR — mali bütünlük A1'de tamamlanmadı.** Eski yolda ürünsüz para satırı (ör. hizmet / masraf) ile "bağımsız ürünsüz
+   alış / satış" ayırt edilemiyor; D1'de bu satır geçer. "Mali satırın bağlı bir stok satırı olmalı" kuralı ve mali yazıcıların
+   kapıyı çağırması **A4'ün zorunlu ölçütü**. A2 bunu değiştirmez: siparişsiz kabul cari / kasa yazmaz (Y5). **S-3 TAMAMLANMADI.**
+2. **REZ SINIR — A1 katmanında üretimin rezervasyon bağı korunmuyor.** A1 koruması `stk_hareket.rezervasyon_siparis_id`'yi kapsar,
+   `uretim.rezervasyon_siparis_id`'yi kapsamaz. Ayrıca D1'de eski sipariş iptali (`fis_bag_coz`) rezervasyonlu alış kalemine dokunduğu
+   için **bütünüyle reddedilir** (kullanıcı eski ekrandan iptal edemez; bu bir kullanım kısıtı). A2 kuruluyken üretim bağını A2'nin ayrı
+   tetikleyicisi kapatır (`a0_stk2_uretim_rez_koru`, M2130) — bu, A2 sınamasında **A2-R1** olarak ölçülü (✓). A1 sınaması o tetikleyiciyi
+   ölçmediği için ⚠ A2 kuruluyken de basılır; ileti artık iki durumu ayrı yazar. "Üretim rezervasyon bağının korunması" A2/A3 ölçütü:
+   A2 kurulu hâlde sunucu tarafı ölçülü, eski sipariş iptalinin D1'deki reddi ise açık kullanım sınırı olarak kalır.
+
+### A2 tartım sınamasındaki 1 ⚠ (`a2-sinama.js`, A2-R5 SINIR)
+3. **GÜVENCE SINIRI — uygulama rolleri engelleniyor; veritabanı yönetici erişimi bu korumanın dışında.** anon / authenticated /
+   service_role tanım ve geçmiş tablolarına işlev dışından erişemez (T10c, T11e); tetikleyici açıkken tablo sahibi de işlev dışından
+   yazamaz (T11f, R5 tanım ✓). Ama tablo sahibi (SQL düzenleyicisi, veritabanı yöneticisi) tetikleyiciyi kapatıp tanımı ya da geçmişi
+   değiştirebilir. Bu sınır bir uygulama hatası değil, korumanın kapsamıdır; kapatmak veritabanı dışı bir denetim (ör. yönetici
+   erişiminin ayrı kaydı) gerektirir — bu turda kapsam dışı ve karar konusu.
+
+## 6. A2-E ekranları (üçüncü tur, yalnız yerel dal)
+
+### Kapsam
+| Ekran | İçerik | Ayrıntı |
+|---|---|---|
+| **Mal kabul** (`src/159-stk2-kabul.jsx`) | Siparişli / siparişsiz. Tedarikçi seçimi kimlikli (`cariler` id); alış siparişi kalemleri fiyatsız okunur. Kalem durumu: eşlenmiş / bayat / kimlikli / eşlenmemiş. Satır kaynağı: sayım, ambalaj (adet × katsayı), tartım (brüt → tahmini, kesin ondalık). | Tahmini miktar kabul alanına KENDİLİĞİNDEN yazılmaz (A3). Gönderimden önce varyantlar yeniden okunur (kimlik kapısı). |
+| **Eşleme adımı** | Eski (kimliksiz) kalem için varyant + birim + ana miktar seçimi ve açık doğrulama kutusu. | Boş başlar, ön seçim yok; doğrulamasız kaydet kapalı (A2). Ad eşleme YOK (S-A2-1). |
+| **Bekleyenler** | Tartım sapmasıyla bekleyen satırlar; önceki tartımlar. Yeniden tart / sayımla doğrula / onay / red. | Onay ve red yalnız `tartim_sapma_onay` ile; gerekçe zorunlu, ekran gerekçesiz gönderimi durdurur (A6). |
+| **Depo durumu** | Depoda / ayrılmış / serbest (üçü de `stk2_depo_durum_v`'den; ekran hesaplamaz). Ayrılmışa tıklayınca ihtiyaç sahibi (`stk2_tahsis_v`). | Yalnız okuma; ayırma işlemi ekranı A3-E'de (A7). |
+| **Fişler** | Tür süzgecinde ALG (ve sunucuda yazılmışsa AYR / ÇÖZ / DEV / YOL) görünür; geri alma türe özgü yetkiyle. | A8. |
+| **Tartım kartı + değişiklik geçmişi** (Tanımlar) | Ürün / varyant net ağırlığı, sapma sınırı, ambalaj darası. Geçmiş tablosu: zaman (sunucu), tanım, eski, yeni, değiştiren (oturum e-postası; oturumsuz yazma "veritabanı yönetimi"). | Yazma düzenleme + sapma onayı; geçmiş okuma sapma onayı (A9, Y4, Y5). |
+| **Yetki anahtarları** (Tanımlar → Kullanıcılar) | Stok modülüne dört anahtar: Mal kabul, Tartım sapması onayı, Ayırma, Devir. | Yalnız A2 kuruluyken görünür (`stk2_kabul_v` okunabiliyorsa). Ayırma / Devir anahtarları A3-E ekranları için şimdiden verilebilir; ekranları yok. |
+
+**Belirsiz sonuç (A1-E deseniyle aynı):** kabul, yeniden tartım, sayım, onay / red ve eşleme isteği gönderilmeden önce yerel belleğe
+yazılır. Yanıt gelmezse ekran "sonuç belirsiz" der, aynı işlemi yeniden girmeyi engeller. "Durumu doğrula" yeni salt okur
+`stk2_istek_sonuc(istek)` işleviyle sunucuya sorar (T12): işlenmişse kabul no + ALG fişini gösterir ve formu boşaltır; işlenmemişse
+"şu an görünmüyor" der ve **aynı kimlik + aynı gövdeyle** yeniden göndermeye izin verir. Sunucu aynı istek kimliğine saklı sonucu
+döndürür — ikinci kabul yazılmaz. İstemcide ayrıca: ret kodu ayrıştırması `M2\d\d\d` (M21xx dahil), kabul işlevleri kilitlenme /
+serileştirme hatasında `atomikRpc` yeniden denemesine alındı.
+
+### A2-E sınaması (`a2e-ekran.js`, gerçek PG + Chromium): 33 ✓ / 0 ✗
+- **Y — yeni yetkiler Yönetici olmayan kullanıcıya verilebiliyor.** Yetki öncesi Kabulcu'da ekran "yetkiniz yok", sunucu 42501 (Y1).
+  Yönetici, Tanımlar → Kullanıcılar → Yetkiler'de dört yeni anahtarı görür ve Mal kabul'ü verir; kayıt `kullanicilar[].yetkiler.stok.mal_kabul`
+  (Y2). Kabulcu (Personel) ekrandan kabul yazar, kayıtta kendi oturum kimliği (Y3). Sapma onayı olmadan kart salt okur ve sunucu
+  kart yazma / geçmiş okuma / onay için 42501 (Y4). Sapma onayı verilince geçmişi okur; düzenleme yetkisi olmadığı için kart yazma
+  yine 42501 (Y5, kesişim kuralı).
+- **R — yetkisiz çağrılar sunucuda reddediliyor.** Yalnız stok görüntüleme yetkili Okur: ekran salt okur (R1); 9 A2 işlevi
+  (kabul yaz, kalem eşle, yeniden tart, sayım, onay, tartım ayarı, dara, geçmiş oku, tahsis yaz) doğrudan çağrıda 42501, geçmiş
+  tablosu doğrudan GET 403, hiçbir tabloda değişiklik yok (R2).
+- **A — akış (Yönetici).** Kalem durumları (A1), eşleme (A2), tartım önizlemesi (A3), bekleyen + kesin satır (A4), yeniden tartım
+  (A5), gerekçeli sapma onayı (A6), depo durumu 24 / 5 / 19 + ayrılmış ayrıntısı (A7), ALG süzgeci (A8), kart değişikliği ekrandan
+  ve geçmişte oturum e-postası + sunucu zamanı + eski / yeni (A9), denetim temiz (A10).
+- **B — bağlantı kaybında çift kabul oluşmuyor.** Yanıt kaybı → belirsiz; sunucuda TEK kabul + TEK ALG, yeniden denemeler aynı kimlik
+  ve gövdeyle (B1–B2). Doğrulama okuması da düşerse "hâlâ belirsiz", kayıt silinmez (B3). Yenilemede kendiliğinden doğrulanır:
+  İŞLENMİŞ + kabul no, form boşalır (B4). İstek hiç ulaşmazsa: "ulaşmadı" DENMEZ, "belirsiz" (B5); doğrulama "şu an görünmüyor",
+  form geri gelir ve kilitli (B6); "Aynı işlemi yeniden gönder" → TEK kabul (B7). Aynı gövde doğrudan yeniden gönderilse saklı sonuç
+  döner, sayılar değişmez (B8). Bekleyen satırda sayım yanıtı kayboldu → yenilemede İŞLENMİŞ, TEK ALG (B9).
+
+İlk koşu bulguları (düzeltildi): Tanımlar menüsü simgeli düğme (sınama seçicisi); Kullanıcılar sekmesine geçilmeden yetki kutusu
+bulunamadı (sınama); **depo durumu okuması `or=(…)` süzgeci kullanıyordu** — uygulamanın başka hiçbir okuması kullanmıyor ve sınama
+köprüsü bilerek reddediyor; istemcide iki sütuna bakan ayıklamaya çevrildi (değişmeze güvenilmez: depoda 0 iken ayrılmış > 0 olursa
+satır görünür). A8 beklenen sayısı yalnız A bölümü koşulduğunda Y3'ün fişini saymayacak şekilde seçime bağlandı.
+
+### A2-E'de yapılmayanlar (açık)
+- Ayırma / ÇÖZ / DEV / YOL / ayrılmış transfer ekranları → **A3-E** (kullanıcı kararı).
+- Alış Siparişi formunda yeni kalemin kimlikle (`ek.stk2`) yazılması (224 §3): yapılmadı. Bugün kimlikli kalem yalnız sınamada
+  doğrudan yazıldı; eski Alış Siparişi ekranı kimliksiz kalem yazar → ilk kabulde eşleme adımı gerekir.
+- "Eşlemeler listesi" görünümü ve "Fazlası için siparişsiz kabul aç" bağlantısı: yapılmadı.
+- Kabulde yolda bağlarının tahsise dönüş önizlemesi: yapılmadı (sunucu dağıtır; sonuç fiş ayrıntısında görünür).
+- Sürüm numarası artırılmadı, yayın yok: istemci yalnız yerel dalda (`SURUM` 1.744.900 yerel ayırıcı).
+
+## 7. Yapılmayanlar (kapsam dışı, onay bekler)
+Canlı SQL, deneme projesi, `main`, `surum.json`, yayın, A3 (ve A3-E ayırma ekranları), SAY / açılış, geçiş (G-1 sorgusunun canlıda çalıştırılması dahil).

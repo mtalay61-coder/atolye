@@ -251,9 +251,9 @@ async function grupS() {
   const A1K = ["stk2_depo_ekle", "stk2_depo_guncelle", "stk2_depo_aktif", "stk2_depo_sil", "stk2_birim_ekle", "stk2_birim_guncelle", "stk2_birim_aktif",
     "stk2_birim_donusum_tanimla", "stk2_urun_stok_ayar", "stk2_urun_birim_tanimla", "stk2_neden_ekle", "stk2_durdurma", "stk2_fis_yaz", "stk2_geri_al"];
   const A2K = ["stk2_tahsis_yaz", "stk2_tahsis_transfer", "stk2_kalem_esle", "stk2_yolda_yaz", "stk2_kabul_yaz", "stk2_kabul_tartim", "stk2_kabul_sayim",
-    "stk2_kabul_onay", "stk2_tartim_ayar_yaz", "stk2_ambalaj_dara_yaz", "stk2_tartim_gecmis_oku"];
+    "stk2_kabul_onay", "stk2_tartim_ayar_yaz", "stk2_ambalaj_dara_yaz", "stk2_tartim_gecmis_oku", "stk2_istek_sonuc"];
   const beklenen = [...A1K, ...A2K].sort().join(",");
-  ok("A2-Ş4b authenticated yalnız 14 A1 + 11 A2 kullanıcı işlevini çağırır; iç işlevler (stk2_a2_*, stk2_ihtiyac_ac) kapalı; anon / service_role hiçbirini",
+  ok("A2-Ş4b authenticated yalnız 14 A1 + 12 A2 kullanıcı işlevini çağırır; iç işlevler (stk2_a2_*, stk2_ihtiyac_ac) kapalı; anon / service_role hiçbirini",
     yetkili("authenticated") === beklenen && yetkili("anon") === "" && yetkili("service_role") === "", kisa(yetkili("authenticated"), 300));
   const sira = psql(KURULU, ["-c", "select coalesce(string_agg(r || ':' || q || ':' || h, ','), '') from unnest(array['anon','authenticated','service_role']) r cross join unnest(array['stk2_kabul_no_seq','stk2_yolda_sira_seq','stk2_tartim_gecmis_id_seq']) q cross join unnest(array['usage','select','update']) h where has_sequence_privilege(r, q, h)"]).trim();
   ok("A2-Ş4c A2 sıraları uygulama rollerine kapalı", sira === "", sira);
@@ -747,6 +747,21 @@ async function grupT() {
     ok("A2-T10c tanım tablolarına doğrudan yazma anon / authenticated (Yönetici dahil) / service_role için kapalı: 18 denemenin hepsi 42501; kart değişmez",
       dog.length === 18 && dog.every((x) => /:42501$/.test(x)) && await kart() === kart0, dog.filter((x) => !/:42501$/.test(x)).join(" ") || "18 × 42501");
     await t11(c, db, B);
+    // T12 — belirsiz sonuç doğrulaması (A2-E): stk2_istek_sonuc salt okur; işlenen A2 isteğinin türü + saklı sonucu, işlenmeyende null.
+    const kb = KBL(null, D.B, [say(V.S41, 3)]);
+    const kr = await oturumla(c, KUL.per, "stk2_kabul_yaz", kb);
+    const SON = (ist_) => ["select stk2_istek_sonuc($1) r", [ist_]];
+    const s1 = await rolle(c, "authenticated", KUL.per, ...SON(kb.istek));
+    const s2 = await rolle(c, "authenticated", KUL.per, ...SON("yok-" + kb.istek));
+    const gA1 = GIR(V.S41, D.B, 1); const fA1 = await fis(c, gA1);
+    const s3 = await rolle(c, "authenticated", KUL.yon, ...SON(gA1.istek));
+    const s4 = await rolle(c, "authenticated", KUL.duz, ...SON(kb.istek));
+    const s5 = await rolle(c, "anon", null, ...SON(kb.istek));
+    const yuk1 = s1.ok && s1.rows[0].r;
+    ok("A2-T12 belirsiz sonuç doğrulaması: işlenen kabul isteği → tür 'kabul' + saklı sonuç (aynı kabul); işlenmeyen istek ve A1 fiş isteği → boş; yetkisiz (yalnız düzenleme) ve anon 42501; yazma yok",
+      kr.ok && yuk1 && yuk1.islem === "kabul" && yuk1.sonuc.kabul_id === kr.s.kabul_id && s2.ok && s2.rows[0].r === null && fA1.ok && s3.ok && s3.rows[0].r === null
+        && kodu(s4) === "42501" && kodu(s5) === "42501",
+      `${kodu(kr)} ${yuk1 ? yuk1.islem : "-"} · yok ${s2.ok ? JSON.stringify(s2.rows[0].r) : s2.kod} · A1 ${s3.ok ? JSON.stringify(s3.rows[0].r) : s3.kod} · duz ${kodu(s4)} anon ${kodu(s5)}`);
     const tz = await temizMi(c);
     ok("T-son denetim temiz", tz.temiz, tz.d);
   } finally { await c.end(); }

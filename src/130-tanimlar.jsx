@@ -2483,6 +2483,8 @@ function TanimlarModule({ onaylar, onYetimRezervasyonSil, onDefterFisIptal, onCa
                             })}
                           </tbody>
                         </table>
+                        {/* YENİ STOK MODELİ ANAHTARLARI (A2-E8, yalnız yerel dal): A2 kurulu değilse hiçbir şey çizmez (159 Stk2YetkiEki). */}
+                        <Stk2YetkiEki kullanici={k} degistir={kullaniciYetkiDegistir} />
                         {/* GÖRÜNÜRLÜK (v1.689): yetki tablosu "ne YAPABİLİR"i söyler; bu kutular "ne GÖREBİLİR"i.
                             Liste GORUNURLUK_ALANLARI'ndan (094) gelir — yeni gizli bilgi türü oraya bir satırla eklenir.
                             Varsayılan KAPALI: patronun görmesini istemediği bilgi, açıkça izin verilmedikçe gizli. */}

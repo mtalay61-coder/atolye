@@ -94,7 +94,7 @@ const A2_MEVCUT_TET = ["siparis_kalemleri.ab_stk2_kalem_esleme_koru:O:stk2_a2_ka
 const A2_A1_TET = ["stk_bakiye.stk2_a2_serbest_koru:O:stk2_a2_serbest_koru", "stk_depo.stk2_a2_depo_koru:O:stk2_a2_depo_koru"];
 // A2'nin authenticated'a açtığı kullanıcı işlevleri (tam liste; E-2).
 const A2_KULLANICI = ["stk2_ambalaj_dara_yaz", "stk2_kabul_onay", "stk2_kabul_sayim", "stk2_kabul_tartim", "stk2_kabul_yaz", "stk2_kalem_esle",
-  "stk2_tahsis_transfer", "stk2_tahsis_yaz", "stk2_tartim_ayar_yaz", "stk2_tartim_gecmis_oku", "stk2_yolda_yaz"];
+  "stk2_tahsis_transfer", "stk2_tahsis_yaz", "stk2_tartim_ayar_yaz", "stk2_tartim_gecmis_oku", "stk2_istek_sonuc", "stk2_yolda_yaz"];
 function hazirla() {
   TABAN = yeniDb("taban", SABLON);
   DOKUNULMAZ = tablolar(TABAN);
@@ -787,7 +787,8 @@ async function grupREZ() {
     const a6 = await eskiFis(c, "para", "rez");
     ok("REZ-3 D1: kalemin diğer alanları (fiyat), rezervasyonu değişmeyen güncelleme, sipariş başlığı, rezervasyonsuz kalem ekle / sil ve bağımsız para fişi serbest",
       [a1, a2, a3, a4, a5, a6].every((x) => x.ok), [a1, a2, a3, a4, a5, a6].map(kodu).join(","));
-    RISK("REZ SINIR", "uretim.rezervasyon_siparis_id bu korumada değil (stk_hareket.rezervasyon_siparis_id stk_hareket koruması altında); D1'de eski sipariş iptali (fis_bag_coz) rezervasyonlu alış kalemine dokunacağı için bütünüyle reddedilir");
+    RISK("REZ SINIR", "A1 katmanı: uretim.rezervasyon_siparis_id A1 korumasında değil (stk_hareket.rezervasyon_siparis_id stk_hareket koruması altında); D1'de eski sipariş iptali (fis_bag_coz) rezervasyonlu alış kalemine dokunacağı için bütünüyle reddedilir"
+      + (A2 ? " · A2 kurulu: üretim bağını A2'nin ayrı tetikleyicisi kapatır — ölçümü a2-sinama A2-R1 (M2130); BU sınama o tetikleyiciyi ölçmez" : " · yalnız A1 kurulu: üretim bağı açık"));
   } finally { await c.end(); }
 }
 
@@ -866,7 +867,7 @@ async function grupERISIM() {
     "select has_function_privilege('anon', 'stk2_donem_ac(text)', 'execute') or has_function_privilege('authenticated', 'stk2_donem_ac(text)', 'execute') or has_function_privilege('service_role', 'stk2_donem_ac(text)', 'execute')"]).trim() === "f");
   const au = yetkili("authenticated");
   const bekAu = [...KULLANICI, ...(A2 ? A2_KULLANICI : [])].sort();
-  ok(A2 ? `E-2 [A2 kurulu] authenticated'ın çağırabildiği stk2 işlevleri TAM OLARAK A1'in 14 + A2'nin 11 kullanıcı işlevi (${bekAu.length})`
+  ok(A2 ? `E-2 [A2 kurulu] authenticated'ın çağırabildiği stk2 işlevleri TAM OLARAK A1'in 14 + A2'nin 12 kullanıcı işlevi (${bekAu.length})`
       : "E-2 [yalnız A1] authenticated'ın çağırabildiği stk2 işlevleri TAM OLARAK 14 A1 kullanıcı işlevi",
     au === bekAu.join(","), `fazla [${au.split(",").filter((x) => x && !bekAu.includes(x)).join(",")}] eksik [${bekAu.filter((x) => !au.split(",").includes(x)).join(",")}]`);
   // E-2b: iç işlevler (kullanıcı listesinde olmayan her stk2 işlevi) üç uygulama rolüne ve PUBLIC'e kapalı. Sayı ölçülür ki "kapalı" boş kümeden çıkmasın.

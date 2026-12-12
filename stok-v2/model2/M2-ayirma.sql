@@ -2057,6 +2057,29 @@ begin
     from public.stk2_tartim_gecmis g where g.urun_id = p_urun_id order by g.id desc;
 end $$;
 
+-- ───────────────────────────── BELİRSİZ SONUÇ DOĞRULAMASI (A2-E, salt okur) ─────────────────────────────
+-- Yanıtı kaybolan bir A2 yazmasının (kabul, yeniden tartım, sayım, onay, eşleme, …) sunucuda işlenip işlenmediğini istek kimliğiyle
+-- söyler: işlendiyse işlem türü + saklı sonuç (yalnız kimlikler / numaralar; kişi ve ad yok), işlenmediyse null. Yazmaz. İstek
+-- kimliği istemcinin ürettiği rastgele dizedir. Fiş / geri alma (A1) A1 görünümlerinden doğrulanır, burada döndürülmez.
+-- Yetki: stok görüntüleme ya da A2 yazma anahtarlarından biri (yazmayı yapan kullanıcı görüntüleme yetkisi taşımayabilir).
+create function public.stk2_istek_sonuc(p_istek text) returns jsonb
+language plpgsql stable security definer set search_path = public, pg_temp as $$
+declare
+  i text;
+  v_var boolean := false;
+begin
+  if auth.jwt() is not null and coalesce(auth.jwt() ->> 'role', '') <> 'service_role' then
+    foreach i in array array['goruntuleme', 'mal_kabul', 'ayirma', 'devir', 'tartim_sapma_onay'] loop
+      if coalesce(public.yetki_var_mi(array['stok'], i), false) then v_var := true; exit; end if;
+    end loop;
+    if not v_var then
+      raise exception 'Bu işlem için yetkiniz yok (gereken: stok görüntüleme ya da bir stok yazma yetkisi)' using errcode = '42501';
+    end if;
+  end if;
+  return (select jsonb_build_object('islem', x.islem, 'sonuc', x.sonuc, 'zaman', x.zaman) from public.stk2_istek x
+    where x.istek = p_istek and x.islem not in ('fis', 'geri_al'));
+end $$;
+
 -- ───────────────────────────── GERİ ALMA (A1 + A2) ─────────────────────────────
 -- A1 stk2_geri_al'ın yerine geçer (geri al dosyası A1 gövdesini aynen geri yazar). A1 fişlerinde davranış aynı; ek olarak tahsis ve
 -- yolda satırları, kaynak bağları ve kabul satırı durumu birlikte geri döner. Bir fişin ARTIRAN satırı (fiziksel / tahsis / yolda) sonraki
@@ -2369,7 +2392,7 @@ begin
   for t in select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
            where n.nspname = 'public' and (p.proname like 'stk2_a2%' or p.proname in ('stk2_ihtiyac_ac','stk2_tahsis_yaz',
              'stk2_tahsis_transfer','stk2_kalem_esle','stk2_yolda_yaz','stk2_kabul_yaz','stk2_kabul_tartim','stk2_kabul_sayim','stk2_kabul_onay',
-             'stk2_tartim_ayar_yaz','stk2_ambalaj_dara_yaz','stk2_tartim_gecmis_oku')) loop
+             'stk2_tartim_ayar_yaz','stk2_ambalaj_dara_yaz','stk2_tartim_gecmis_oku','stk2_istek_sonuc')) loop
     execute format('revoke all on function %s from public', t);
     foreach r in array roller loop execute format('revoke all on function %s from %I', t, r); end loop;
   end loop;
@@ -2377,7 +2400,7 @@ begin
     for t in select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
              where n.nspname = 'public' and p.proname in ('stk2_tahsis_yaz','stk2_tahsis_transfer','stk2_kalem_esle','stk2_yolda_yaz',
                'stk2_kabul_yaz','stk2_kabul_tartim','stk2_kabul_sayim','stk2_kabul_onay','stk2_tartim_ayar_yaz','stk2_ambalaj_dara_yaz',
-               'stk2_tartim_gecmis_oku') loop
+               'stk2_tartim_gecmis_oku','stk2_istek_sonuc') loop
       execute format('grant execute on function %s to authenticated', t);
     end loop;
   end if;

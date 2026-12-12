@@ -71,7 +71,7 @@ begin
   for f in select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
            where n.nspname = 'public' and (p.proname like 'stk2_a2%' or p.proname in ('stk2_ihtiyac_ac','stk2_tahsis_yaz','stk2_tahsis_transfer',
              'stk2_kalem_esle','stk2_yolda_yaz','stk2_kabul_yaz','stk2_kabul_tartim','stk2_kabul_sayim','stk2_kabul_onay','stk2_tartim_ayar_yaz',
-             'stk2_ambalaj_dara_yaz','stk2_tartim_gecmis_oku'))
+             'stk2_ambalaj_dara_yaz','stk2_tartim_gecmis_oku','stk2_istek_sonuc'))
              and p.prorettype <> 'trigger'::regtype loop
     execute format('drop function %s', f);
   end loop;
@@ -102,7 +102,7 @@ begin
   for f in select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
            where n.nspname = 'public' and (p.proname like 'stk2_a2%' or p.proname in ('stk2_ihtiyac_ac','stk2_tahsis_yaz','stk2_tahsis_transfer',
              'stk2_kalem_esle','stk2_yolda_yaz','stk2_kabul_yaz','stk2_kabul_tartim','stk2_kabul_sayim','stk2_kabul_onay','stk2_tartim_ayar_yaz',
-             'stk2_ambalaj_dara_yaz','stk2_tartim_gecmis_oku'))
+             'stk2_ambalaj_dara_yaz','stk2_tartim_gecmis_oku','stk2_istek_sonuc'))
              and p.prorettype = 'trigger'::regtype loop
     execute format('drop function %s', f);
   end loop;
