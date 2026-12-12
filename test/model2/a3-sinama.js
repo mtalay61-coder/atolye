@@ -15,7 +15,7 @@ const M3 = path.join(KOK, "stok-v2/model2/M3-uretim.sql");
 const M3G = path.join(KOK, "stok-v2/model2/M3-uretim-geri-al.sql");
 const SABLON = process.env.M2_SABLON || "den210";
 const ONEK = `a3s${process.pid}`;
-const SECIM = (process.argv[2] || "S,A,B,F,E,G,I,Y,K").split(",");
+const SECIM = (process.argv[2] || "S,A,B,F,E,G,T,I,Y,K").split(",");
 const A2_IZ = "45454d8e00c4ac6aaea1ad75eb87d886";
 
 let gec = 0, kal = 0, risk = 0;
@@ -669,13 +669,53 @@ async function grupK() {
   });
 }
 
+// ════════════════ T — kısmi teslim: ustada kalan korunur, depoya yalnız gerçek iade döner ════════════════
+async function grupT() {
+  yaz("\n── T — kısmi teslim: her teslimden sonra ustada kalan = verilen − tüketim − fire; depo yalnız «geldi» işaretli iadeyle artar");
+  const { c } = await kopya("t");
+  const { D } = FX;
+  // Depo hareketi sayısı + bakiye birlikte: teslimlerde depo satırı yazılmadığını ayrıca kanıtlar.
+  const dz = async () => `${await depo(c, V.S40, D.A)} h${await deger(c, "select count(*)::int from stk2_hareket h join stk2_fis f on f.id = h.fis_id where h.varyant_id = $1 and h.depo_id = $2 and not f.iptal", [V.S40, D.A])}`;
+  try {
+    await F_.bas(c, BAS("ur-1", { ayirma: [{ ihtiyac_sira: 1, depo_id: D.A, girilen_miktar: 30 }] }));
+    const [I1] = await ihler(c, "ur-1");
+    const [A1] = await adimlar(c, "ur-1");
+    const v = await F_.ver(c, VER(A1, PER.u1, 10, [{ ihtiyac_id: I1, depo_id: D.A, girilen_miktar: 30 }]));
+    const at = await deger(c, "select atama_id from stk2_uretim_islem where id = $1", [v.s.islem_id]);
+    const d0 = await dz();
+    const t1 = await F_.tes(c, TES(at, 4, [{ ihtiyac_id: I1, tur: "tuketim", girilen_miktar: 12 }]));
+    const d1 = await dz();
+    const a1 = await tek(c, "select trim_scale(teslim_adet)::text t, durum from stk2_atama where id = $1", [at]);
+    ok("A3-T1 kısmi teslim (4 / 10, tüketim 12): ustada 30 − 12 = 18 kalır; depo bakiyesi ve depo hareketi değişmez; iş açık",
+      t1.ok && (await usta(c, at)) === "18" && d1 === d0 && a1.t === "4" && a1.durum === "verildi", `${t1.ok ? "" : kisa(t1.ileti)} us ${await usta(c, at)} · ${d0} → ${d1} · ${a1.t} ${a1.durum}`);
+    const t2 = await F_.tes(c, TES(at, 3, [{ ihtiyac_id: I1, tur: "tuketim", girilen_miktar: 9 }, { ihtiyac_id: I1, tur: "fire", girilen_miktar: 1 }]));
+    const d2 = await dz();
+    ok("A3-T2 ikinci kısmi teslim (3, tüketim 9 + fire 1): ustada 8; fire depoya dönmez, depo yine değişmez",
+      t2.ok && (await usta(c, at)) === "8" && d2 === d0, `${t2.ok ? "" : kisa(t2.ileti)} us ${await usta(c, at)} · ${d2}`);
+    const ig = await F_.iad(c, IAD(at, [{ ihtiyac_id: I1, girilen_miktar: 5, depo_id: D.A, hedef: "serbest" }]));
+    const d3 = await dz();
+    ok("A3-T3 «geldi» işaretsiz iade ret (M2212): ustada 8, depo değişmez", kodu(ig) === "M2212" && (await usta(c, at)) === "8" && d3 === d0, `${kodu(ig)} ${d3}`);
+    const ia = await F_.iad(c, IAD(at, [{ ihtiyac_id: I1, girilen_miktar: 5, depo_id: D.A, hedef: "serbest", geldi: true }]));
+    const d4 = await dz();
+    ok("A3-T4 gerçek iade 5 (geldi): ustada 3; depo tam 5 artar (bir hareket), ayrılmaz", ia.ok && (await usta(c, at)) === "3" && d4 === "75/0/75 h" + (Number(d0.split(" h")[1]) + 1),
+      `${ia.ok ? "" : kisa(ia.ileti)} us ${await usta(c, at)} · ${d0} → ${d4}`);
+    const t3 = await F_.tes(c, TES(at, 3, [{ ihtiyac_id: I1, tur: "tuketim", girilen_miktar: 3 }]));
+    const a3 = await tek(c, "select trim_scale(teslim_adet)::text t, durum, malzeme_hesabi m from stk2_atama where id = $1", [at]);
+    ok("A3-T5 son teslim (3): ustada 0, iş teslim alındı; malzeme hesabı AYRI — kendiliğinden kapanmaz",
+      t3.ok && (await usta(c, at)) === "0" && a3.t === "10" && a3.durum === "teslim_alindi" && a3.m === "acik" && (await dz()) === d4,
+      `${t3.ok ? "" : kisa(t3.ileti)} ${a3.t} ${a3.durum} ${a3.m}`);
+    ok("A3-T6 ihtiyaç satırı: tüketim 24, fire 1, iade 5, ustada 0; denetim temiz",
+      (await ih(c, I1)) === "ih 40 ay 0 tv 30 fz 0 us 0 tk 24 fr 1 id 5 ek 15" && (await temizMi(c)).temiz, `${await ih(c, I1)} ${(await temizMi(c)).d}`);
+  } finally { await c.end(); }
+}
+
 // ════════════════ ANA ════════════════
 (async () => {
   const bas = Date.now();
   yaz(`A3 sınaması — şablon ${SABLON}, gruplar ${SECIM.join(",")}`);
   try {
     await hazirla();
-    const G = { S: grupS, A: grupA, B: grupB, F: grupF, E: grupE, G: grupG, I: grupI, Y: grupY, K: grupK };
+    const G = { S: grupS, A: grupA, B: grupB, F: grupF, E: grupE, G: grupG, I: grupI, Y: grupY, K: grupK, T: grupT };
     for (const g of SECIM) if (G[g]) await G[g]();
   } catch (e) {
     kal++; kalanlar.push("BEKLENMEYEN HATA");

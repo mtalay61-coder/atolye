@@ -1,4 +1,4 @@
-A3 sınaması — şablon den210, gruplar S,A,B,F,E,G,I,Y,K
+A3 sınaması — şablon den210, gruplar S,A,B,F,E,G,T,I,Y,K
 
 ── Ş — şema, kurulum önkoşulu, geri alma, istek defteri erişimi
 ✓ A3-Ş1a A2 kurulu değilken M3 kurulmaz (hiçbir şey değişmez) — psql:/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/stok-v2/model2/M3-uretim.sql:60: ERROR
@@ -21,12 +21,12 @@ A3 sınaması — şablon den210, gruplar S,A,B,F,E,G,I,Y,K
 ✓ A3-A5 ikinci iş (usta 2): tahsisteki 3 verilir, gerekçe gerekmez
 ✓ A3-A6 Aktar 5 (usta 1 → usta 2): AKT fişi, fiziksel toplam değişmez, usta 3 / 8
 ✓ A3-A7 ara denetim temiz (A1 + A2 + A3; kural 3, 4, 7, 8) — []
-✓ A3-A8 adım kapanışı ustada kalan varken ret (M2242), kalanlar adla sayılır, hiçbir şey yazılmaz — Malzeme hesabı kapanamaz: ustada kalan var — «Ekran Bot / Siyah / 40» ihtiyacı ihy-66379dbaafef4522bb529dfc3ac39dac (üretim ur-1): 3; «Ekran Bot / Siyah / 40» i
+✓ A3-A8 adım kapanışı ustada kalan varken ret (M2242), kalanlar adla sayılır, hiçbir şey yazılmaz — Malzeme hesabı kapanamaz: ustada kalan var — «Ekran Bot / Siyah / 40» ihtiyacı ihy-ff851e3e0cb64089b1b2caffbbf33c9f (üretim ur-1): 8; «Ekran Bot / Siyah / 40» i
 ✓ A3-A9 iş 1 tamam (10/10 teslim alındı) + iş düzeyinde kapanış —  
-✓ A3-A10 kapalı hesaplı işe malzeme verilemez (M2240) — «SNM-1» (üretim ur-1) adım 1, iş atm-9a0605f03bfc4b6580a074c03520a89e malzeme hesabı kapalı — malzeme işlemi yapılamaz (
-✓ A3-A11 adım kapanışı kalan tahsis varken ÇÖZ seçilmeden ret (M2243) — Malzeme hesabı kapanamaz: «Ekran Bot / Siyah / 40» ihtiyacı ihy-66379dbaafef4522bb529dfc3ac39dac (üretim ur-1) ayrılmış 2. Ayrılmış için «ayırmayı çöz» seçin; y
+✓ A3-A10 kapalı hesaplı işe malzeme verilemez (M2240) — «SNM-1» (üretim ur-1) adım 1, iş atm-fac9a89b7d3c4c21b02e34b3cb36c12b malzeme hesabı kapalı — malzeme işlemi yapılamaz (
+✓ A3-A11 adım kapanışı kalan tahsis varken ÇÖZ seçilmeden ret (M2243) — Malzeme hesabı kapanamaz: «Ekran Bot / Siyah / 40» ihtiyacı ihy-ff851e3e0cb64089b1b2caffbbf33c9f (üretim ur-1) ayrılmış 2. Ayrılmış için «ayırmayı çöz» seçin; y
 ✓ A3-A12 adım kapanışı: kalan fire 1 + iade 7 (serbest) + kalan tahsis 2 ÇÖZ, tek KAP fişi; adım ve işleri kapalı —  ih 40 ay 0 tv 33 fz 5 us 0 tk 23 fr 3 id 12 ek 14 · 72/0/72
-✓ A3-A13 kapalı adımın ihtiyacına artış yok (kural 7 geçişi, M2241) — «Ekran Bot / Siyah / 40» ihtiyacı ihy-66379dbaafef4522bb529dfc3ac39dac (üretim ur-1) — üretimin / adımın malzeme hesabı 
+✓ A3-A13 kapalı adımın ihtiyacına artış yok (kural 7 geçişi, M2241) — «Ekran Bot / Siyah / 40» ihtiyacı ihy-ff851e3e0cb64089b1b2caffbbf33c9f (üretim ur-1) — üretimin / adımın malzeme hesabı 
 ✓ A3-A14 üretim kapanışı (adım 2'nin ihtiyacı açık, iş yok) → üretim malzeme hesabı kapalı
 ✓ A3-A15 kapalı üretimi ikinci kez kapatma M2244
 ✓ A3-A16 son denetim temiz; toplam fiziksel = Σ depo + Σ usta (kural 8): S40 = 150 + 0 giriş − 26 tüketim/fire = 124 — []
@@ -45,7 +45,7 @@ A3 sınaması — şablon den210, gruplar S,A,B,F,E,G,I,Y,K
 
 ── F — K-A3-2: ustaya teslim yetkisiyle aynı deponun serbestinden gerekçeli fazla; başka işin ayrılmışı yalnız DEV ile
 ✓ A3-F0 hazırlık: A'da 10, ur-1'e 4, ur-2'ye 6 ayrılmış, serbest 0
-✓ A3-F1 fazla (ayrılan 4, verilen 6) gerekçesiz ret (M2210); ileti ayrılan / verilen / fazlayı yazar — Satır 1: «Ekran Bot / Siyah / 40» ihtiyacı ihy-3e1bdad447a646a287d19460667e181e (üretim ur-1) için «Depo A» deposunda bu işe ayrılan 4 , verilen 6 — fazla 2 için gerekçe zorunlu (fazla aynı deponun se
+✓ A3-F1 fazla (ayrılan 4, verilen 6) gerekçesiz ret (M2210); ileti ayrılan / verilen / fazlayı yazar — Satır 1: «Ekran Bot / Siyah / 40» ihtiyacı ihy-bc09069998b748baa0bf23550148ee7a (üretim ur-1) için «Depo A» deposunda bu işe ayrılan 4 , verilen 6 — fazla 2 için gerekçe zorunlu (fazla aynı deponun se
 ✓ A3-F2 serbest 0 iken gerekçeli fazla da ret (M2211): başka işin (ur-2) ayrılmışı UST içinde kullanılmaz; ileti DEV'i söyler, ur-2 tahsisi 6 kalır — Satır 1: «Depo A» deposunda «Ekran Bot / Siyah / 40» için fazla 2 verilemez: bu işe ayrılan 4, deponun serbesti 0 (başka işlere ayrılmış 6). Diğer depolar: Depo B: serbest 50 — başka depodan kendiliğinden düşülmez; başka
 ✓ A3-F3 serbest 2 olunca: ustaya teslim yetkisi (uretim.malzeme_ver) olan, ayrı onay olmadan fazla verir; reçete / ayrılan / fazla ayrı sütun — ih 10 ay 0 tv 4 fz 2 us 6 tk 0 fr 0 id 0 ek 4
 ✓ A3-F4 fazla satırı ayrı tür (ust_fazla), gerekçe ve kaynak depo kayıtlı
@@ -54,7 +54,7 @@ A3 sınaması — şablon den210, gruplar S,A,B,F,E,G,I,Y,K
 ✓ A3-F7 yetkili devirle ur-2'den 3 → ur-1; sonra bu işin tahsisinden gerekçesiz verilir —   ih 10 ay 0 tv 7 fz 2 us 9 tk 0 fr 0 id 0 ek 1
 ✓ A3-F8 başka depodan (B) fazla: yalnız SEÇİLEN deponun serbesti (B serbest 50) — kabul; satırsız işlem ret —  M2015
 ✓ A3-F9 fazla yokken gerekçe yazılmaz (M2012) — Gerekçe yalnız fazla verilen satır için yazılır; bu işlemde fazla yok
-✓ A3-F10 kural 7 usta terimi: ihtiyaç 10, ustada 10 → ek AYR ret (M2203) — «Ekran Bot / Siyah / 40» ihtiyacı ihy-3e1bdad447a646a287d19460667e181e (üretim ur-1) için karşılanan toplam (ayrılan + yolda + ustada + tüketilen + fire) 12 olu
+✓ A3-F10 kural 7 usta terimi: ihtiyaç 10, ustada 10 → ek AYR ret (M2203) — «Ekran Bot / Siyah / 40» ihtiyacı ihy-bc09069998b748baa0bf23550148ee7a (üretim ur-1) için karşılanan toplam (ayrılan + yolda + ustada + tüketilen + fire) 12 olu
 ✓ A3-F11 denetim temiz (fazla satırı kural 4'e takılmaz, kural 8 tutar) — []
 
 ── E — K-A3-3: yalnız yeni üretim yeni modelde; eski yol sürüm 2'yi değiştiremez; eski üretim değişmez; A3-R
@@ -78,19 +78,27 @@ A3 sınaması — şablon den210, gruplar S,A,B,F,E,G,I,Y,K
 
 ── G — işlem birimiyle geri alma: bağ, sıra, başlatma geri = üretim iptali
 ✓ A3-G1 başlatma, verilmiş iş varken geri alınamaz (M2253) — Başlatma geri alınamaz: «SNM-1» (üretim ur-1) üretiminde verilmiş iş var — önce İşi Ver işlemlerini geri alın
-✓ A3-G2 İşi Ver, sonraki Teslim Al varken geri alınamaz (M2252 / M2250); engelleyen sayılır — İşi Ver geri alınamaz: «SNM-1» (üretim ur-1) adım 1, iş atm-836155db6977463c839bf3a444616e79 üzerinde sonraki işlemler var (teslim_al uis-a1d1abb696e3442984576f
+✓ A3-G2 İşi Ver, sonraki Teslim Al varken geri alınamaz (M2252 / M2250); engelleyen sayılır — İşi Ver geri alınamaz: «SNM-1» (üretim ur-1) adım 1, iş atm-cc023108efc84d7d9cb0a4222a9ca28b üzerinde sonraki işlemler var (teslim_al uis-944d00b3bbd5461098295d
 ✓ A3-G3 A3 fişi A2 / A1 geri almasıyla alınamaz (M2230) — fiş dışı durum (iş, adet) yarım kalmasın — Fiş UST-261212000005 üretim malzeme fişi: yalnız "üretim işlemini geri al" ile geri alınır (usta defteri birlikte döner)
 ✓ A3-G4 Teslim Al geri: tüketim usta bakiyesine döner, teslim adedi geri
 ✓ A3-G5 aynı işlem ikinci kez geri alınamaz (M2251)
 ✓ A3-G6 İşi Ver geri: malzeme bu işin tahsisine döner (A 20 ayrılmış), iş iptal — 100/20/80
 ✓ A3-G7 iptal işe teslim yazılamaz — M2207
-✓ A3-G8 başlatma geri: başlatma dışı ayırma (B 5) kalmışken ret (M2254), önce ÇÖZ — Başlatma geri alınamaz (üretim iptali): ihtiyaçlarda sonradan yapılmış ayırma / bağ var — «Ekran Bot / Siyah / 40» ihtiyacı ihy-7e36cfb20a89443681c80efd19ab9085
+✓ A3-G8 başlatma geri: başlatma dışı ayırma (B 5) kalmışken ret (M2254), önce ÇÖZ — Başlatma geri alınamaz (üretim iptali): ihtiyaçlarda sonradan yapılmış ayırma / bağ var — «Ekran Bot / Siyah / 40» ihtiyacı ihy-e68e75fd107c4ea4b80402ec0df342ce
 ✓ A3-G9 başlatma geri = üretim iptali: AYR geri, ihtiyaçlar iptal, üretim iptal; A serbest 100
 ✓ A3-G10 iptal üretim yeniden başlatılamaz / iş verilemez — M2204 M2202
 ✓ A3-G11 kapanış geri alınınca adım açılır, iş verilebilir — KABUL M2240 KABUL KABUL
-✓ A3-G12 İşi Ver'in verdiği malzeme aktarılmışsa geri alınamaz (M2252 / M2250) — KABUL M2252 İşi Ver geri alınamaz: «SNM-2» (üretim ur-2) adım 1, iş atm-5fb9d92822d0498084e1aaef9bb3dfc1 üzerinde sonraki işlemler v
+✓ A3-G12 İşi Ver'in verdiği malzeme aktarılmışsa geri alınamaz (M2252 / M2250) — KABUL M2252 İşi Ver geri alınamaz: «SNM-2» (üretim ur-2) adım 1, iş atm-b98363d662d04af0995ba2f10ea61cf5 üzerinde sonraki işlemler v
 ✓ A3-G12b iade yalnız aktif depoya (pasif C → M2030) ve yalnız «geldi» işaretliyse (M2212) — M2030 M2212
 ✓ A3-G13 denetim temiz — []
+
+── T — kısmi teslim: her teslimden sonra ustada kalan = verilen − tüketim − fire; depo yalnız «geldi» işaretli iadeyle artar
+✓ A3-T1 kısmi teslim (4 / 10, tüketim 12): ustada 30 − 12 = 18 kalır; depo bakiyesi ve depo hareketi değişmez; iş açık —  us 18 · 70/0/70 h2 → 70/0/70 h2 · 4 verildi
+✓ A3-T2 ikinci kısmi teslim (3, tüketim 9 + fire 1): ustada 8; fire depoya dönmez, depo yine değişmez —  us 8 · 70/0/70 h2
+✓ A3-T3 «geldi» işaretsiz iade ret (M2212): ustada 8, depo değişmez — M2212 70/0/70 h2
+✓ A3-T4 gerçek iade 5 (geldi): ustada 3; depo tam 5 artar (bir hareket), ayrılmaz —  us 3 · 70/0/70 h2 → 75/0/75 h3
+✓ A3-T5 son teslim (3): ustada 0, iş teslim alındı; malzeme hesabı AYRI — kendiliğinden kapanmaz —  10 teslim_alindi acik
+✓ A3-T6 ihtiyaç satırı: tüketim 24, fire 1, iade 5, ustada 0; denetim temiz — ih 40 ay 0 tv 30 fz 0 us 0 tk 24 fr 1 id 5 ek 15 []
 
 ── İ — aynı istek tek işlem; sonuç yalnız isteği yazana, dar alanla
 ✓ A3-İ1 aynı istek iki kez: aynı sonuç, tek AYR fişi, tek işlem
@@ -122,4 +130,4 @@ A3 sınaması — şablon den210, gruplar S,A,B,F,E,G,I,Y,K
 ✓ A3-K10 ALG (yolda 10 → bu işe tahsis) ↔ UST 10 gerekçesiz → ALG önce: ikisi kabul; UST önce: UST M2210, ALG kabul — AB: KABUL/KABUL bekledi=true ih 40 ay 0 tv 10 fz 0 us 10 tk 0 fr 0 id 0 ek 30 · BA: KABUL/M2210 bekledi=false ih 40 ay 10 tv 0 fz 0 us 0 tk 0 fr 0 id 0 ek 30
 ✓ A3-K11 İşi Ver geri alma ↔ Teslim Al (aynı iş) → biri kabul; geri önce: teslim M2207; teslim önce: geri M2252 — AB: KABUL/M2207 bekledi=true  · BA: M2252/KABUL bekledi=true 
 
-SONUÇ: 104 ✓ / 0 ✗ / 0 ⚠ (20 sn)
+SONUÇ: 110 ✓ / 0 ✗ / 0 ⚠ (20 sn)

@@ -90,7 +90,7 @@ M2101 (serbest yetmez), M2130 (A2 üretim rezervasyon koruması), M2012 / M2013 
 
 | Sınama | Kurulum | Sonuç | Çıktı |
 |---|---|---|---|
-| A3 sunucu (tümü) | A1 + A2 + A3 | **104 ✓ / 0 ✗ / 0 ⚠** | `cikti/a3-sinama.txt` |
+| A3 sunucu (tümü) | A1 + A2 + A3 | **110 ✓ / 0 ✗ / 0 ⚠** (T grubu eklendi) | `cikti/a3-sinama.txt` |
 | A2 sunucu | A1 + A2 (yalın) | 108 ✓ / 0 ✗ / 1 ⚠ | `cikti/a2-sinama.txt` |
 | A2 sunucu (Ş hariç, A3 kuruluyken anlamsız kurulum grubu) | A1 + A2 + A3 | 88 ✓ / 0 ✗ / 1 ⚠ | `cikti/a2-sinama-a3kurulu.txt` |
 | A1 sunucu | A1 (yalın) | 182 ✓ / 0 ✗ / 2 ⚠ | `cikti/a1-sinama.txt` |
@@ -108,6 +108,8 @@ değişmedi (`git diff -- src` boş).
   geri alma ret.
 - **A** tam akış: başlat → İşi Ver (tahsis + gerekçeli fazla) → Teslim Al (tüketim + fire + iade) → İade → ikinci iş → Aktar → kapanış
   (iş / adım / üretim) ; her adımda denetim (kural 3, 4, 7, 8) temiz; eski satırlar md5 ile aynı.
+- **T** kısmi teslim (12 Aralık ek): iki kısmi teslimde ustada kalan korunur, depo bakiyesi ve depo hareket sayısı değişmez, fire depoya
+  dönmez; "geldi"siz iade M2212; gerçek iade depoyu tam miktar kadar artırır (tek hareket); iş teslim alınınca malzeme hesabı açık kalır.
 - **B** K-A3-1. **F** K-A3-2. **E** K-A3-3 ve A3-R. **G** geri alma zinciri (G12b: pasif depoya iade M2030, "geldi"siz iade M2212).
 - **İ** aynı istek kimliği: tek fiş / tek işlem; farklı içerik M2013; `stk2_istek_sonuc` yalnız isteği yazan kullanıcıya, yalnız beyaz
   liste alanları.
@@ -137,3 +139,15 @@ Uygulama rolleri (anon / authenticated / service_role) A3 tablolarına yazamaz, 
 4. Ekran sınamaları: personel ekranında tutar / ücret / cari / e-posta yok; yetkisiz ret; bağlantı kaybında çift fiş yok; eski / yeni
    üretim ayrımı ekranda.
 5. Son kabul: bütün akış birlikte çalışınca (K-A3-4).
+
+## 7. Sonradan bulunan sapma (12 Aralık, A3-E kapsamı yazılırken)
+
+A3-E kapsamı (226, dal `claude/485-gecis-plani`) yazılırken 220 §8 ile karşılaştırınca §3'teki iki teknik tercihin tasarıma aykırı
+olduğu görüldü:
+- **"Bir istek = bir işlem = en çok bir fiş"** (§3 madde 3): 220 §8 bir işlemin birden çok bağlı fişi atomik yazmasını ve geri almanın
+  grubu birlikte almasını öngörür. Kullanıcı da bu sınırın hareketlerin belgelenmesini engellememesini istedi → 226 S-A3-1.
+- **"Mamul girişi A3'te yok"** (§3 madde 6): 220 §8'de son adımın Teslim Al'ı mamul girişini içerir; üstelik A3 tetikleyicisi eski yolun
+  sürüm 2 üretimde stoğa ekleme / aşama alanlarını değiştirmesini engellediği için sürüm 2 üretimin mamulü üretim teslimiyle stoğa
+  giremiyor → 226 S-A3-2, S-A3-3.
+Ayrıca Teslim Al'ın iade satırı kabul etmesi kullanıcının "fiziksel iade ayrı ve açık işlem" yönergesiyle çelişiyor → 226 S-A3-4.
+Bu maddeler A3-E ekran kodundan önce ayrı sunucu turunda kapatılacak; o zamana kadar §2–§3 bu sınırlarla okunmalı.
