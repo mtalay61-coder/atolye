@@ -213,6 +213,8 @@ A1'deki sırayla: önce A2 sunucusu ve SQL sınamaları kabul edilir, sonra A2-E
 ihtiyaç satırları A3'te doğduğu için AYR / ÇÖZ / DEV / YOL ekranlarının doğal yeri A3-E'deki üretim akışıdır; A2-E'nin ilk adayı
 mal kabul + tartım + sapma onayı + depo durumu (ayrılmış / serbest) görünümüdür. Nihai ekran yerleşimi kesinleşmiş sayılmaz.
 
+→ Yazıldı: `224-A2E-EKRAN-KAPSAMI.md` (12 Aralık).
+
 ---
 
 ## 3. Kabul ölçütleri

@@ -98,6 +98,21 @@ günlüğü yalnız Yönetici siler (tetikleyici; rls-kimlik.sql yeniden çalı�
   ürün adı; sipariş no), diğerleri sınama hatası. Regresyon: A1 A2'siz 180 ✓; A2'li 177 ✓ / 3 ✗ yapısal (Ö-7b, E-2 fazla nesne
   sayımı; Y2d sıra kuralı: ÖNCE A2 geri al, SONRA A1 — ters sırada tek işlemde düşer, hiçbir şey silinmez); A1-E ekran A2'li 53 ✓;
   zincir den210→M1→M2→geri→geri şema aynı; yap.sh temiz; kosu.sh 285 AYNI. A2 ekranları, A3, canlı / main / yayın YOK.
+- A2 EK TUR (12 Aralık, 3. tur; dal `claude/model2-yerel` 59247ff; rapor A2-RAPOR §3–§4.5). Kullanıcı: "A1'deki üç beklenen farkı
+  başarısız test olarak bırakmayalım" + tartım tanımlarındaki sınırı netleştir.
+  - A1 regresyonu iki kurulum durumuna ayrıldı (`M2_EK` var / yok): Ö-7b ve Ö-7d tetikleyicileri AD + ETKİNLİK + İŞLEVLE tam liste;
+    E-2 izinli kullanıcı işlevlerinin TAM listesi (14 / 24), E-2b iç işlevlerin hiçbir uygulama rolüne açık olmadığı; Y2d (A2'li):
+    A1 geri al REDDEDİLİR ve şema / satır sayıları / dokunulmazlar DEĞİŞMEZ = başarılı koruma; Y2d' doğru sıra (A2 → A1) şemayı
+    taban haline döndürür. Sonuç: yalın 181 ✓ / 0 ✗, A2'li 183 ✓ / 0 ✗. Ayırt edicilik: bilerek bozulmuş kurulum (tetikleyici kapalı +
+    iç işleve grant) 3 ✗ ile yakalandı.
+  - Tartım ayarı / dara: uygulama rolleri (anon / authenticated / service_role) tablolara doğrudan YAZAMIYOR (18 deneme 42501). AMA
+    işlev yetki AÇIĞI vardı: `stk2_tartim_ayar_yaz` / `stk2_ambalaj_dara_yaz` yalnız `duzenleme` istiyordu → yalnız düzenleme yetkili
+    kullanıcı sapma sınırını genişletip onay kapısını aşabilirdi (önce ölçümü: duz KABUL). KAPATILDI: düzenleme VE tartim_sapma_onay.
+    Sonra: 40 ✓ / 0 ✗ (S,T,R). Kalan sınır: kişi / önceki değer kaydı yok (yalnız `guncelleme`), tablo sahibi doğrudan yazabilir;
+    geçmiş tablosu ayrı karar (224 K-2). T7 (geçmiş kabul değişmez) korundu. Etki: Üretim şablonu artık tartım kartını değiştiremez.
+- A2-E KAPSAMI YAZILDI (`stok-v2/tasarim/224-A2E-EKRAN-KAPSAMI.md`; YALNIZ BELGE, ekran kodu yok, A3 yok). E1 mal kabul,
+  E2 bekleyen / sapma onayı, E3 eski kalem doğrulaması (öneri yok), E4 depo durumu, E5 ihtiyaç / ayırma (K-1: öneri A3-E'ye),
+  E6 fiş türleri + M2140, E7 tartım kartı, E8 yetki düzenleyicisine dört anahtar (bugün yalnız Yönetici). Açık: K-1, K-2.
 
 **Önceki iş (1):** A1-E KAPANDI + A2 KAPSAMI YAZILDI (12 Aralık; YALNIZ YEREL / PLAN). A2 koduna BAŞLANMADI.
 - Kullanıcının üç kapanış noktası (`stok-v2/model2/A1E-RAPOR.md` §7, dal `claude/model2-yerel`):
