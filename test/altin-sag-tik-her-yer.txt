@@ -20,6 +20,7 @@
       "sekme-stok",
       "sekme-recete",
       "sekme-maliyet",
+      "sekme-kalip",
       "sekme-fiyat",
       "sekme-barkodlar",
       "sekme-hareketler",

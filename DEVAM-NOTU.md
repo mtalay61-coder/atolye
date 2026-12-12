@@ -357,6 +357,8 @@ ayarlanacak) · kalıpta **tek beden + büyüme oranı** · sonuç **öneri + Uy
 - Testler: `test/birim-kalip-sarfiyat.js` (27 ✓), `senaryo-kalip-sarfiyat` (yükleme, otomatik eşleme, matris 40/41/42, top eni girilince astar
   önerisi, uygula sonrası kayıt). Gerçek dosyada (Bot Deneme, 37, varsayılan verim) çift başı brüt: DERİ 15,77 desi (36–40: 15,01–18,29),
   RENK 2 0,89, ASTAR 9,84, FORT 1,35, BOMBE 1,33, iki sünger toplam 1,28 desi.
+- Tam koşu (KOSU_IS=6, PW_CHROMIUM=/opt/pw-browsers/chromium): 286 senaryodan 284 AYNI + 2 bilerek değişti — `urun-karti-duzeni` ve
+  `sag-tik-her-yer` altınlarına yeni "kalip" sekmesi girdi (öteki sekmelerin göreli sırası aynı); altınlar güncellendi. Birim testleri temiz.
 - AÇIK / SIRADAKİ: (1) DXF'i doğrudan okuma (LWPOLYLINE / SPLINE / blok); (2) verimi plan–gerçek tüketimden (`receteGerceklesme`) önerme;
   (3) Deri Studio uyarıları: açık konturlar ("99") ve 20 POINT ölçülmüyor — dikiş / delik bilgisi gerekirse DXF adımında.
 
