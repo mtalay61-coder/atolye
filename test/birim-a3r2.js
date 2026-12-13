@@ -1,4 +1,4 @@
-// BİRİM TESTİ — A3-R2 istemci yardımcıları (yalnız yerel dal, 1.744.904)
+// BİRİM TESTİ — A3-R2 istemci yardımcıları (yalnız yerel dal, 1.744.904; K / M grupları A3-E3, 1.744.905)
 //
 // Kullanıcı (12 Aralık, A3-R2): "Yalnız kimlik eklenmesinin model 1 planlama onayını neden bayatlattığını incele; gerçek içerik
 // değişikliğinde gereken onayı kaldırmadan çöz." + "Ambalaj renk kimliğini ... hedefli sınamalarla doğrula." + "Ara prosesler, modelin proses
@@ -70,4 +70,31 @@ bekle("kimliksiz proses + birim → iki eksik", E.receteKimlikEksikleri({ proses
 bekle("kimlik adla tutmuyor → ayrı neden", E.receteKimlikEksikleri({ proses: "Saya", prosesId: "p-kesim", birim: "Metre", birimId: "b-m" }, T).map((x) => x.neden), ["proses kimliği adıyla tutmuyor"]);
 bekle("birim adayları ad VE kısa adla (seçici listesi; kayıt seçimden)", E.receteBirimAdaylari(T.birimler, "M").map((x) => x.id), ["b-m"]);
 bekle("proses kayıtları ara işaretiyle", E.receteProsesKayitlari(T.prosesler, T.araProsesler).map((x) => `${x.id}:${!!x.ara}`), ["p-kesim:false", "a-nakis:true"]);
+
+console.log("K — A3-E3: kimlik eki yalnız ANLAMI DEĞİŞTİRMEYEN eşlemede onayı korur");
+// Lacivert iki kayıt (ip), Taba tek kayıt. Satırın adı model 1'in bulacağı varyantı belirler; ek başka varyanta yönlendirirse onay korunmaz.
+const ip = { id: "ip", ad: "İp", kategori: "Hammadde", variants: [{ renk: "Lacivert", renkId: "lac1", beden: "Standart" }, { renk: "Lacivert", renkId: "lac2", beden: "Standart" }, { renk: "Taba", renkId: "taba", beden: "Standart" }] };
+const st2 = [...stok, ip];
+const sIp = { id: "s9", proses: "Nakış", hammaddeUrunId: "ip", hammaddeAd: "İp", renk: "Taba", beden: "Standart", miktar: 1, birim: "Metre", mamulRenk: "Siyah", mamulBeden: "Tüm Bedenler" };
+const uIp = { id: "u2", ad: "Bot2", kategori: "Mamul", variants: [{ renk: "Siyah", beden: "40" }], recete: [sIp] };
+const onIp = { ...uIp, receteOnay: { imza: E.receteImzasi(uIp) } };
+const ekTaba = { ...onIp, recete: [{ ...sIp, renkId: "taba" }], receteOnay: { ...onIp.receteOnay, kimlikEkleri: [{ satir_id: "s9", alan: "renkId", deger: "taba" }] } };
+bekle("K1 «Taba» adı → tek Taba kaydı eklendi → onayli", E.receteOnayDurumu(ekTaba, st2).durum, "onayli");
+const ekYonlendir = { ...onIp, recete: [{ ...sIp, renkId: "lac1" }], receteOnay: { ...onIp.receteOnay, kimlikEkleri: [{ satir_id: "s9", alan: "renkId", deger: "lac1" }] } };
+bekle("K2 «Taba» adı ama ek Lacivert kaydına yönlendiriyor (başka varyant) → degisti", E.receteOnayDurumu(ekYonlendir, st2).durum, "degisti");
+const sLac = { ...sIp, renk: "Lacivert" };
+const onLac = { ...uIp, recete: [sLac], receteOnay: { imza: E.receteImzasi({ ...uIp, recete: [sLac] }) } };
+const ekBelirsiz = { ...onLac, recete: [{ ...sLac, renkId: "lac2" }], receteOnay: { ...onLac.receteOnay, kimlikEkleri: [{ satir_id: "s9", alan: "renkId", deger: "lac2" }] } };
+bekle("K3 «Lacivert» iki kayıt (ad belirsiz), biri eklendi → degisti (aynı varyant gösterilemez)", E.receteOnayDurumu(ekBelirsiz, st2).durum, "degisti");
+bekle("K4 anlam denetimi: Taba→taba doğru, Taba→lac1 yanlış", [E.receteKimlikEkiAnlamKorur(uIp, { ...sIp, renkId: "taba" }, { alan: "renkId", deger: "taba" }, st2),
+  E.receteKimlikEkiAnlamKorur(uIp, { ...sIp, renkId: "lac1" }, { alan: "renkId", deger: "lac1" }, st2)], [true, false]);
+
+console.log("M — A3-E3: ara proses «malzeme gerektirmez» açık tanımı");
+const AP = [{ id: "a-nakis", ad: "Nakış" }, { id: "a-baski", ad: "Baskı" }];
+const uAra = { id: "u3", recete: [{ id: "n1", proses: "Nakış", prosesId: "a-nakis", hammaddeUrunId: "ip", miktar: 1 }], araProsesEklentileri: { Kesim: ["a-nakis", "a-baski"] } };
+bekle("M1 satırsız + işaretsiz ara proses (Baskı) tanımsız; satırlı (Nakış) değil", E.araProsesMalzemeTanimsizlari(uAra, AP).map((x) => x.ad), ["Baskı"]);
+bekle("M2 Baskı işaretlenince tanımsız kalmaz", E.araProsesMalzemeTanimsizlari({ ...uAra, araProsesMalzemesiz: ["a-baski"] }, AP), []);
+bekle("M3 satır prosesId'siz model 1 satırında ADLA bağlı sayılır", E.araProsesSatiriVar({ recete: [{ proses: "Baskı", hammaddeUrunId: "ip" }] }, "a-baski", "Baskı"), true);
+const dm = E.receteKimlikDamgasi({ ...uAra, araProsesEklentileri: { Kesim: ["a-nakis"] }, araProsesMalzemesiz: ["a-baski"] }, null, [], AP);
+bekle("M4 bağı kalkan ara prosesin işareti kayıtta silinir", dm.araProsesMalzemesiz, []);
 process.exit(hata);

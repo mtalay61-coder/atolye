@@ -1,6 +1,6 @@
 // A3-R2 (v1.744.904): malzemesiz adımın nedeni sunucudan açıkça gelir (stk2_recete_ihtiyac adimlar[].malzemesiz_neden). Malzemesiz adım
 // tüketimsiz teslim edilebilir; malzemeli adımda tüketim satırı zorunlu (unutulmuş reçete satırı malzemesiz sayılmaz).
-const STK2_MALZEMESIZ_NEDEN = { hammaddesiz: "hammaddesiz proses", ara_proses: "ara proses", bu_renkte_kullanilmaz: "bu renkte kullanılmaz", kapsam: "satırları bu emrin bedenlerine / kutu tercihine düşmüyor" };
+const STK2_MALZEMESIZ_NEDEN = { hammaddesiz: "hammaddesiz proses", ara_proses: "ara proses — malzeme gerektirmez (açık işaret)", tanimsiz: "ara proses — malzeme tanımı YOK (satır ya da işaret gerekir)", bu_renkte_kullanilmaz: "bu renkte kullanılmaz", kapsam: "satırları bu emrin bedenlerine / kutu tercihine düşmüyor" };
 // ═══════════════ 159 (üretim) — A3-E2 / A3-R: ÜRETİME BAŞLAT (YALNIZ YEREL DAL) ═══════════════
 // Kapsam: 226 §A3-E2 + 227 (A3-R, kullanıcı 12 Aralık: "Her üretimde varyant ve ihtiyaç miktarlarını yeniden elle girmek, hedeflediğimiz
 // kullanılabilir planlama akışı değil." → reçeteden ihtiyaç; "Reçete doğrulaması zorunlu olsun ... Her üretimde yeniden reçete onayı

@@ -668,3 +668,74 @@ rengi serbest metindi, sunucu "renk kimliksiz" diyordu → kimlikli renk seçici
 "[malzemesiz: ara proses]" nedeni doğru).
 
 **Koşulmayan (bilerek; son akış kabulünde):** `test/kosu.sh`, A1-E / A2-E ekran, A1 / A2 sunucu sınamaları.
+
+## 15. 10. tur — A3-E3 "İşi Ver" ekranı + iki netleştirme (13 Aralık; yalnız yerel, istemci 1.744.905)
+
+Kullanıcı: "Yalnız A3-E3'ü yerelde uygula … A3-E4'e, canlıya, main'e ve yayına geçme." + iki netleştirme (aşağıda) + "228 alış kalanı işi
+belge olarak beklemeye devam edebilir." A3'ün son kabulü uçtan uca akıştan sonra verilecek.
+
+### 15.1 Netleştirme (a): satırsız ara proses kendiliğinden malzemesiz değil
+
+- Ürün kartında bağlı her ara proses için açık **«malzeme gerektirmez»** kutusu; kimlik `ek.araProsesMalzemesiz` dizisine yazılır
+  (Tanımlar ara proses kimliği; bağ kalkınca kayıtta temizlenir).
+- Sunucu (`stk2_a3r_icerik_cekirdek`): işaretli ama reçete satırı olan ara proses → çelişki hatası; satırı da işareti de olmayan ara proses →
+  "malzeme tanımı yok — satır ekleyin ya da «malzeme gerektirmez» işaretleyin". İkisi de reçeteyi TASLAK yapar (üretimde ret).
+- İhtiyaç hesabı (`stk2_recete_ihtiyac`): bu emrin renginde satırı olmayan ara adım yalnız işaretliyse `malzemesiz_neden = ara_proses`;
+  değilse `tanimsiz` + hata (başlatma durur). `stk2_uretim_adim_v.malzemesiz` artık sabitlenmiş reçete hesabından okunur; yeni sütun
+  `malzemesiz_neden`.
+- Tetik (`stk2_a3r_recete_koru`): işaret listesindeki kimlik Tanımlar ara prosesi değilse M2284; işaret değişikliği reçete değişikliği sayılır.
+
+### 15.2 Netleştirme (b): kimlik eki istisnası yalnız anlamı değiştirmeyen eşlemede
+
+- İstemci (`receteKimlikEkiAnlamKorur`): `renkId` / `olcuId` eki ancak satırın adıyla bulunan hammadde varyantları TEK bir (renk, ölçü)
+  çiftine iniyorsa ve ek o çiftin içindeyse onayı korur; `mamulRenkId` / `mamulOlcuId` ancak ad mamul varyantlarında tek kimliğe iniyorsa
+  ve ek o kimlikse. Aksi hâlde (farklı varyanta yönlendirme ya da adın belirsiz olması) model 1 onayı "değişti"ye düşer.
+- Sunucu: `stk2_a3r_varyant_esdeger` — ad çözümü ve kimlik çözümü ikisi de tam 1 ve aynı varyant olmalı. `stk2_recete_dogrula` kimlik
+  ekini (`receteOnay.kimlikEkleri`) yalnız bu eşdeğerlikte, proses adı prosesler ∪ ara prosesler içinde tek kayda iniyorsa ve birim adı tek
+  etkin birime iniyorsa taşır. Uygulama `kimlikEkleri`'ne YENİ giriş yazamaz (tetik M2284; yalnız doğrulama işlemi yazar; silmek serbest).
+
+### 15.3 A3-E3 "İşi Ver" ekranı (`src/159-stk2-isver.jsx`, sekme `isver`)
+
+- Tek yazma yolu `stk2_is_ver(p)`; ortak `gonder` (istek kimliği + gövde önce tarayıcıya; yanıt kaybında doğrula / aynı kimlikle yeniden gönder).
+- Seçimler KİMLİKLE: adım (`adim_id`, proses adı gösterim), usta (`personel_id`; yalnız etkin Personel / Her İkisi carisi; aynı adlı iki
+  kayıt "(kayıt …)" ile ayrılır), iş adedi. Dağıtılabilir adet hem adım tablosunda hem formda açık (üretim adedi − verilen).
+- Malzeme tablosu ayrı sütunlar: reçete ihtiyacı · işe ayrılan (depo depo) · ustaya verilen (ayrılandan / fazla ayrı) · ustada kalan ·
+  tüketilen / fire / iade. Depo başına: bu işe ayrılan / depoda / başka işlere ayrılmış / serbest + verilecek.
+- Fazla: ekran girileni "ayrılandan + FAZLA (serbestten)" diye böler; fazla aynı deponun serbestini aşarsa gönderim kapalı ("başka işin
+  ayrılmışı kullanılmaz — yetkili devir gerekir"); fazla varsa gerekçe zorunlu, fazla yoksa gerekçe yazılamaz. Son karar sunucuda
+  (M2210 / M2211 / M2012); başka depodan kendiliğinden düşülmez.
+- Verilen işler tablosu: usta adı, adet / teslim / hurda / iptal / açık, ustada kalan malzeme, UST belge düğmeleri → depodan çıkış
+  satırları (`stk2_hareket_v`) + usta defteri (`stk2_usta_hareket`: ayrılandan / FAZLA, kaynak depo, fazla gerekçesi). Açık işe "Ek malzeme"
+  (`atama_id` kipi: usta / adet sorulmaz, ikinci iş açılmaz).
+- Kesin rette girilenler korunur, sayılar yenilenir (başka cihazın değiştirdiği kapasite / serbest görünür).
+- Ücret, tutar, maliyet okunmaz ve gösterilmez; usta yalnız adıyla (cari unvanı).
+- Yetki: `uretim.malzeme_ver`; yetki düzenleyicisine "İşi Ver (yeni model)" anahtarı eklendi. Sunucuya ek kural: usta Personel / Her İkisi
+  carisi olmalı (M2206, ad + kimlik).
+
+### 15.4 Sınama sonuçları (13 Aralık, son kodla, sırayla)
+
+| Sınama | Sonuç | Çıktı |
+|---|---|---|
+| `a3e3-ekran` (YENİ: Y yetki — Okur / anahtarsız Verici 42501, anahtar ekrandan verilir; E akış YALNIZ `malzeme_ver` + görüntüleme taşıyan kullanıcıyla; B yanıt kaybı + yenileme + ulaşmayan istek; İ iki cihaz — kapasite M2217 ve serbest yarışı M2211) | 29 ✓ / 0 ✗ | `test/model2/cikti/a3e3-ekran.txt` |
+| `a3-sinama` (Y8b: Personel olmayan usta ret; Ş4 kapsam denetimi A3-E3'ü kapsayacak biçimde) | 181 ✓ / 0 ✗ / 0 ⚠ | `cikti/a3-sinama.txt` |
+| `recete-sinama` (A11–A15 işaret, O5–O8 kimlik eki anlam denetimi) | 111 ✓ / 0 ✗ | `cikti/recete-sinama.txt` |
+| `ycz-sinama` | 45 ✓ / 0 ✗ | `cikti/ycz-sinama.txt` |
+| `a3r2-ekran` (U8b: kartta işaretsiz satırsız ara proses "malzeme tanımı yok", kutu işaretlenince kimlik yazılır; S1 yeni neden metni) | 23 ✓ / 0 ✗ | `cikti/a3r2-ekran.txt` |
+| `a3r2-kutu-ekran` | 4 ✓ / 0 ✗ | `cikti/a3r2-kutu-ekran.txt` |
+| `a3e2-ekran` (istemci sürümü 1.744.905) | 37 ✓ / 0 ✗ | `cikti/a3e2-ekran.txt` |
+| `a3e-ekran` | 33 ✓ / 0 ✗ | `cikti/a3e-ekran.txt` |
+| Birim: `birim-a3r2` (K1–K4 anlam, M1–M4 işaret), `birim-recete-damga`, `-onay`, `-kimlik`, `birim-ambalaj`, `-renk-kimlik`, `-kullanilmaz` | hepsi 0 ✗ | — |
+| `yap.sh` | bütün denetimler TEMİZ (ilk koşuda 18 bayat okuma: `gonderIs` await sonrası durum okuyordu → gönderim öncesi değerler) | — |
+
+İlk koşularda çıkan ve düzeltilen: sınama verisi ur-2'ye ihtiyacından fazla ayırıyordu (sunucu doğru reddetti → 30); birim kısa adı yerine
+adı (öbür ekranlarla aynı); UST fişi depo çıkışını ayrılan / fazla diye iki satır yazar (sınama beklentisi düzeltildi); Okur'da A2/A3
+algılaması gecikiyordu (sınama sekmeyi bekler).
+
+**Sınırlar / açık noktalar.**
+- Ekranda tamir işi (`tamir_kaynak_atama_id`) ve iş verme iptali YOK (iptal / geri alma A3-E5 kapsamında; tamir A3-E4 sonrası).
+- Ekran depo satırlarını ihtiyacın tahsisi + o varyantın stoklu depolarından kurar; stoksuz depo satırı görünmez (zaten verilemez).
+- Serbest / dağıtılabilir sayılar ön bilgi; yarış sunucuda reddedilir, ekran yenilenir — bayat ekranda kullanıcı bir kez ret görür.
+
+**A3 TAMAMLANMADI.** A3-E1/E2/E3 kabul edilmedi; A3-E4 (Teslim Al) ve A3-E5 yazılmadı; hurda telafisi ve akıbeti A3-E4 öncesi zorunlu;
+REZ SINIR D1 açık; R1–R6 kapanmış sayılmaz; 228 yalnız belge (bekliyor). Son kabul uçtan uca akıştan sonra. Canlı, main, `surum.json`,
+yayın: dokunulmadı. **Koşulmayan (bilerek; son akış kabulünde):** `test/kosu.sh`, A1-E / A2-E ekran, A1 / A2 sunucu sınamaları.

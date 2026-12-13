@@ -1557,7 +1557,7 @@ function receteOnayDurumu(urun, stok) {
   const onay = (urun && urun.receteOnay) || null;
   if (eksikler.length > 0) return { durum: "eksik", eksikler, onay };
   if (!onay || !onay.imza) return { durum: "onaysiz", eksikler, onay };
-  if (onay.imza !== receteImzasi(urun) && onay.imza !== receteImzasi(receteKimlikEkleriCikar(urun, onay.kimlikEkleri))) return { durum: "degisti", eksikler, onay };
+  if (onay.imza !== receteImzasi(urun) && onay.imza !== receteImzasi(receteKimlikEkleriCikar(urun, onay.kimlikEkleri, stok || []))) return { durum: "degisti", eksikler, onay };
   return { durum: "onayli", eksikler, onay };
 }
 // A3-R2 (v1.744.904) — MODEL 1 ONAYI KİMLİK EKİYLE BAYATLAMAZ. Neden bayatlıyordu: onay imzası (receteImzasi; sunucuda 174 pln_recete_ozet)
@@ -1567,8 +1567,38 @@ function receteOnayDurumu(urun, stok) {
 // `receteOnay.kimlikEkleri = [{satir_id, alan, deger}]` olarak kaydeder. Burada imza, o alanlar AYNI DEĞERLE duruyorsa çıkarılarak yeniden
 // hesaplanır: aynıysa onay geçerli. Ekten sonra gerçek içerik değişirse (miktar, renk, proses adı, satır ekleme / silme) ya da kimlik başka
 // bir değere çevrilirse imza yine tutmaz → "değişti" (onay gerekir). Saf işlev.
-function receteKimlikEkleriCikar(urun, ekler) {
+// A3-E3 netleştirmesi (kullanıcı: "Model 1 onayını koruyan yalnız kimlik ekleme istisnası, anlamı değiştirmeyen eşlemeyle sınırlı olsun;
+// farklı varyanta yönlendirme eski onayı korumasın"): renk / ölçü eki ancak satırın ADIYLA bulunan TEK varyantı gösteriyorsa çıkarılır
+// (`receteKimlikEkiAnlamKorur`). Bir ek bile tutmazsa HİÇBİRİ çıkarılmaz → imza tutmaz → "değişti" (onay yenilenmeli). Sunucu da aynı
+// kuralla yazar (stk2_recete_dogrula + stk2_a3r_varyant_esdeger) ve uygulamanın bu listeye kendisi ek yazmasını reddeder (M2284).
+function receteKimlikEkiAnlamKorur(urun, satir, ek, stok) {
+  if (!ek || !satir) return false;
+  if (ek.alan === "prosesId" || ek.alan === "birimId") return true;   // model 1 okumaz; ad tutarlılığı ve tek kayıt sunucuda denetlenir
+  const nrm = (s) => kimlikAdAnahtari(s || "");
+  const yer = (s) => stokV2YerTutucuMu(s);
+  const varyantlar = (id) => (((stok || []).find((x) => x && x.id === id) || {}).variants || []).filter(Boolean);
+  if (ek.alan === "renkId" || ek.alan === "olcuId") {
+    const vs = varyantlar(satir.hammaddeUrunId).map((v) => ({ ...v, renkId: v.renkId || v.renkKimlik || null }));
+    const adla = vs.filter((v) => (yer(satir.renk) || nrm(v.renk) === nrm(satir.renk)) && (yer(satir.beden) || nrm(v.beden) === nrm(satir.beden)));
+    const kimlikle = vs.filter((v) => (!satir.renkId || v.renkId === satir.renkId) && (!satir.olcuId || v.olcuId === satir.olcuId));
+    const adlaIdler = new Set(adla.map((v) => `${v.renkId || ""}|${v.olcuId || ""}`));
+    return adlaIdler.size === 1 && kimlikle.length >= 1 && kimlikle.every((v) => adlaIdler.has(`${v.renkId || ""}|${v.olcuId || ""}`));
+  }
+  if (ek.alan === "mamulRenkId" || ek.alan === "mamulOlcuId") {
+    const renk = ek.alan === "mamulRenkId";
+    const ad = renk ? satir.mamulRenk : satir.mamulBeden;
+    const ids = new Set(((urun && urun.variants) || []).filter((v) => v && !yer(ad) && nrm(renk ? v.renk : v.beden) === nrm(ad))
+      .map((v) => (renk ? v.renkId : v.olcuId)).filter(Boolean));
+    return ids.size === 1 && ids.has(ek.deger);
+  }
+  return false;
+}
+function receteKimlikEkleriCikar(urun, ekler, stok) {
   if (!urun || !Array.isArray(ekler) || ekler.length === 0) return urun;
+  if (stok !== undefined) {
+    const satirlar = new Map(((urun && urun.recete) || []).filter((r) => r && r.id).map((r) => [r.id, r]));
+    if (!ekler.every((e) => e && receteKimlikEkiAnlamKorur(urun, satirlar.get(e.satir_id), e, stok))) return urun;
+  }
   const bySatir = new Map();
   ekler.forEach((e) => { if (e && e.satir_id && e.alan) { if (!bySatir.has(e.satir_id)) bySatir.set(e.satir_id, []); bySatir.get(e.satir_id).push(e); } });
   return { ...urun, recete: (urun.recete || []).map((r) => {
@@ -1705,9 +1735,30 @@ function receteKimlikDamgasi(urun, eski, prosesler, araProsesler) {
     });
     if (!ayni(yeni, urun.araProsesAsilKimlik)) ekler.araProsesAsilKimlik = yeni;
   }
+  // A3-E3 netleştirmesi: «malzeme gerektirmez» işareti yalnız bağlı ara proses için anlamlı; bağı kalkanın işareti silinir.
+  if (Array.isArray(urun.araProsesMalzemesiz)) {
+    const bagliIdler = new Set(Object.keys(urun.araProsesEklentileri || {}).flatMap((ad) => araProsesIdleri(urun, ad)));
+    const yeni = urun.araProsesMalzemesiz.filter((id) => bagliIdler.has(id));
+    if (yeni.length !== urun.araProsesMalzemesiz.length) ekler.araProsesMalzemesiz = yeni;
+  }
   if (!degisti && !Object.keys(ekler).length) return urun;
   return { ...urun, ...(degisti ? { recete } : {}), ...ekler };
 }
+// A3-E3 netleştirmesi — ARA PROSES «MALZEME GEREKTİRMEZ» AÇIK TANIMI (kullanıcı: "Satırı olmayan ara proses, sırf satırı yok diye
+// malzemesiz sayılmasın; açık 'malzeme gerektirmez' tanımı bulunsun"). Ürünün `araProsesMalzemesiz` listesi (ara proses KİMLİKLERİ). Sunucu
+// (stk2_a3r_icerik_cekirdek) aynı kuralı uygular: bağlı ara prosesin ya reçete satırı olur ya da bu listede işaretlenir; ikisi birden olamaz.
+// Satır ara prosese prosesId'siyle (yoksa adıyla — model 1) bağlıdır.
+function araProsesSatiriVar(urun, araId, araAd) {
+  return ((urun && urun.recete) || []).some((r) => r && r.hammaddeUrunId && (r.prosesId ? r.prosesId === araId : (araAd && r.proses === araAd)));
+}
+// Bağlı olup satırı da işareti de olmayan ara prosesler (taslak gösterimi için) → [{ id, ad }].
+function araProsesMalzemeTanimsizlari(urun, araProsesler) {
+  const isaret = new Set((urun && Array.isArray(urun.araProsesMalzemesiz)) ? urun.araProsesMalzemesiz : []);
+  const ids = Object.keys((urun && urun.araProsesEklentileri) || {}).flatMap((ad) => araProsesIdleri(urun, ad));
+  return ids.filter((id) => !isaret.has(id)).map((id) => ({ id, ad: ((araProsesler || []).find((a) => a.id === id) || {}).ad || id }))
+    .filter((x) => !araProsesSatiriVar(urun, x.id, x.ad));
+}
+
 // Bir proses grubunun (kart / proses başlığı) asıl proses kimliği: grubun satırlarında yazılı TEK kimlik ya da hammaddesiz prosesin
 // kimliği. Satırlarda kimlik yoksa / birden çoksa null — ara proses bağı o zaman kimliksiz yazılır (taslak), sunucu adayı gösterir.
 function receteGrupProsesKimligi(urun, prosesAd) {

@@ -82,7 +82,7 @@ const sekme = async (s, k) => { await s.locator(`[data-stk2-sekme="${k}"]`).clic
 const ileti = async (s) => { const l = s.locator("[data-stk2-ileti-metin]"); return (await l.count()) ? kisa(await l.first().innerText(), 500) : ""; };
 const iletiTur = async (s) => { const l = s.locator("[data-stk2-ileti]"); return (await l.count()) ? l.first().getAttribute("data-stk2-ileti") : ""; };
 const belirsizKayit = (s) => s.evaluate(() => { try { return JSON.parse(localStorage.getItem("stk2:belirsiz") || "null"); } catch (e) { return "OKUNAMADI"; } });
-const cagir = (s, ad, govde, surum = "1.744.904") => s.evaluate(async ({ ad, govde, surum }) => {
+const cagir = (s, ad, govde, surum = "1.744.905") => s.evaluate(async ({ ad, govde, surum }) => {
   const o = JSON.parse(localStorage.getItem("atolye:oturum"));
   const y = await fetch(`https://yerel.supabase.co/rest/v1/rpc/${ad}`, { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${o.erisim}`, "x-atolye-surum": surum },
     body: typeof govde === "string" ? govde : JSON.stringify(govde) });
@@ -275,7 +275,7 @@ async function k() {
       await s.locator('[data-recete-pozisyon-sec="2. Renk"]').first().selectOption("1. Renk"); await bekle(s, 3500);
     }
     const rc1 = await receteSatir("rc-1"), rc2 = await receteSatir("rc-2"); const d1k = await durum();
-    ok("K1 yeni istemci (1.744.904) kimliksiz satırın pozisyonunu değiştirdi → kayıt SUNUCUDA geçti (M2283 yok); satıra addan kimlik DAMGALANMADI; diğer satır aynen; reçete durumu 'taslak' (üretimde kullanılamaz)",
+    ok("K1 yeni istemci (1.744.905) kimliksiz satırın pozisyonunu değiştirdi → kayıt SUNUCUDA geçti (M2283 yok); satıra addan kimlik DAMGALANMADI; diğer satır aynen; reçete durumu 'taslak' (üretimde kullanılamaz)",
       pozVar > 0 && rc1 && rc1.aciklama === "1. Renk" && !rc1.prosesId && rc2 && rc2.prosesId === PR.saya && d1k && d1k.durum === "taslak",
       `poz ${pozVar} · ${JSON.stringify(rc1)} · durum ${d1k && d1k.durum}/${d1k && d1k.eksik_sayisi}`);
     const gs = s.locator('[data-recete-grup-proses="E2 kesim"]').first();
@@ -289,7 +289,7 @@ async function k() {
         body: JSON.stringify({ recete: [] }) });
       return { durum: y.status, govde: await y.text() };
     }, { UE });
-    ok("K3 eski istemci (1.744.903 — ad damgalayan sürüm) aynı ürünün reçetesini değiştiremez: sunucu M2283; reçete aynen kaldı",
+    ok("K3 eski istemci (1.744.903 — ad damgalayan sürüm; sunucu 1.744.905 altını reddeder) aynı ürünün reçetesini değiştiremez: sunucu M2283; reçete aynen kaldı",
       eski.durum >= 400 && /M2283/.test(eski.govde) && (await receteSatir("rc-1")) !== null, kisa(eski.govde, 300));
     if (await gs.count()) { await gs.selectOption(PR.kesim); await bekle(s, 3500); }
     const rc1b = await receteSatir("rc-1"); const d2k = await durum();

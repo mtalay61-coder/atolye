@@ -39,7 +39,7 @@ const esit = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const V = { S40: "vry-ekr-Siyah-40", S41: "vry-ekr-Siyah-41", I40: "vry-inc-40" };
 const UE = "ekr-bot", UI = "inc-bot";
 const PR = { kesim: "prs-a3-kesim", dikim: "prs-a3-dikim" };
-const PER = { u1: "per-a3-1", u2: "per-a3-2", pasif: "per-a3-p" };
+const PER = { u1: "per-a3-1", u2: "per-a3-2", pasif: "per-a3-p", tedarikci: "per-a3-t" };
 const KUL = {
   yon: "m3yonetici@atolye.local",
   urt: "m3uretim@atolye.local", // uretim: uretim_baslat + malzeme_ver + teslim_al; stok: ayirma + silme + devir
@@ -175,7 +175,7 @@ async function fikstur(c) {
   N.fire = await deger(c, "select stk2_neden_ekle('Fire', '{CIK}')");
   N.devir = await deger(c, "select stk2_neden_ekle('Öncelik değişti', '{DEV}')");
   await c.query(`insert into cariler (id, unvan, tip) values ('${PER.u1}', 'Sınama usta 1', 'Personel'), ('${PER.u2}', 'Sınama usta 2', 'Personel'),
-    ('${PER.pasif}', 'Sınama usta P', 'Personel')`);
+    ('${PER.pasif}', 'Sınama usta P', 'Personel'), ('${PER.tedarikci}', 'Sınama tedarikçi', 'Tedarikçi')`);
   await c.query(`update cariler set pasif = true where id = '${PER.pasif}'`);
   // D1 — yeni üretimler (yeni modelde başlatılabilir).
   await c.query(`insert into uretim (id, siparis_no, urun_id) values ('ur-1', 'SNM-1', '${UE}'), ('ur-2', 'SNM-2', '${UE}'), ('ur-3', 'SNM-3', '${UE}'),
@@ -267,10 +267,10 @@ async function grupS() {
   } finally { await c.end(); }
   // Ş4: istemci kaynağında yeni işlev yok (A3-E yapılmadı) — yalnız sunucu.
   const src = fs.readdirSync(path.join(KOK, "src")).filter((f) => f.endsWith(".jsx")).map((f) => fs.readFileSync(path.join(KOK, "src", f), "utf8")).join("\n");
-  // A3-E2 "Üretime başlat" (stk2_uretim_baslat) ve A3-R reçete doğrulama ekranları yazıldı; İşi Ver / Teslim Al / İade / Aktar / Kapat / geri
-  // alma ekranları (A3-E3..E5) yazılmadı — istemci bu işlevleri çağırmamalı.
-  ok("A3-Ş4 istemci (src) yalnız A3-E2 / A3-R işlevlerini çağırır; İşi Ver, Teslim Al, İade, Aktar, Kapat, geri alma (A3-E3..E5) yok",
-    !/stk2_(is_ver|teslim_al|iade_al|aktar|malzeme_kapat|uretim_geri_al|is_iptal|uretim_geri_engel)\b/.test(src));
+  // A3-E2 "Üretime başlat", A3-R reçete doğrulama ve A3-E3 "İşi Ver" (stk2_is_ver, 13 Aralık) ekranları yazıldı; Teslim Al / İade / Aktar /
+  // Kapat / geri alma ekranları (A3-E4..E5) yazılmadı — istemci bu işlevleri çağırmamalı.
+  ok("A3-Ş4 istemci (src) yalnız A3-E2 / A3-R / A3-E3 işlevlerini çağırır; Teslim Al, İade, Aktar, Kapat, geri alma (A3-E4..E5) yok",
+    !/stk2_(teslim_al|iade_al|aktar|malzeme_kapat|uretim_geri_al|is_iptal|uretim_geri_engel)\b/.test(src) && /"stk2_is_ver"/.test(src));
 }
 
 // ════════════════ A — uçtan uca akış ════════════════
@@ -613,6 +613,9 @@ async function grupY() {
     ok("A3-Y7 A3 görünüm / tablolarında mali alan (ücret / tutar / fiyat / maliyet) ve kişi adı sütunu yok", sut == null, sut || "");
     const per = await oturumla(c, KUL.urt, "stk2_is_ver", VER(A2, PER.pasif, 1));
     ok("A3-Y8 pasif / olmayan usta kimliği ret (M2206) — usta adla seçilmez", kodu(per) === "M2206");
+    // A3-E3: usta Personel (ya da Her İkisi) carisidir; etkin ama tedarikçi carisine iş verilmez (adla + kimlikle ret).
+    const ted = await oturumla(c, KUL.urt, "stk2_is_ver", VER(A2, PER.tedarikci, 1));
+    ok("A3-Y8b Personel olmayan cari usta seçilemez (M2206, ad + kimlik)", kodu(ted) === "M2206" && /Sınama tedarikçi/.test(ted.mesaj || ted.message || JSON.stringify(ted)) && /per-a3-t/.test(JSON.stringify(ted)), JSON.stringify(ted).slice(0, 200));
     void D; void J1;
   } finally { await c.end(); }
 }

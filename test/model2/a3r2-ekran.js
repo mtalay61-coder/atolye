@@ -152,6 +152,18 @@ async function u() {
       JSON.stringify({ sec: bosSec, ekp: e2.receteEkProsesler, kim: e2.receteEkProsesKimlik }));
     const rozetKimliksiz = await s.locator('[data-recete-bos-proses-kimliksiz="R2 Paket"]').count();
     ok("U8 kimlikli malzemesiz proses rozetinde 'kimliksiz (taslak)' işareti YOK", rozetKimliksiz === 0, `işaret ${rozetKimliksiz}`);
+    // U8b (A3-E3 netleştirmesi, 13 Aralık): satırı olmayan ara proses kendiliğinden malzemesiz SAYILMAZ. Kart "malzeme tanımı yok" der;
+    // kullanıcı açıkça "malzeme gerektirmez" işaretler → ek.araProsesMalzemesiz kimlikle yazılır.
+    const tkOnce = (await s.locator("[data-recete-kimlik-taslak]").count()) ? await s.locator("[data-recete-kimlik-taslak]").first().innerText() : "";
+    const kutuMz = s.locator(`[data-ara-malzemesiz="${ARA.nakis}"]`).first();
+    const kutuVar = await kutuMz.count();
+    const isaretOnce = kutuVar ? await kutuMz.isChecked() : null;
+    const etiketOnce = kutuVar ? await s.locator("[data-ara-malzemesiz-etiket]").first().innerText() : "";
+    if (kutuVar) { await kutuMz.check(); await bekle(s, 3500); }
+    const e3 = await ek(U.bot);
+    ok("U8b satırsız ara proses R2 Nakış: kartta 'malzeme tanımı yok (taslak)' + işaretsiz 'malzeme gerektirmez' kutusu; işaretlenince ek.araProsesMalzemesiz = [R2 Nakış kimliği]",
+      kutuVar === 1 && isaretOnce === false && /işaretli değil: malzeme tanımı yok/.test(etiketOnce) && /ara proses «R2 Nakış» — malzeme tanımı yok/.test(tkOnce)
+      && JSON.stringify(e3.araProsesMalzemesiz || []) === JSON.stringify([ARA.nakis]), `${kisa(etiketOnce, 120)} · ${kisa(tkOnce, 200)} · ${JSON.stringify(e3.araProsesMalzemesiz)}`);
     const d2d = await durum(U.bot);
     ok("U9 sunucu durumu: ek proses R2 Paket kimlikli; ara bağ R2 Kesim → R2 Nakış kimlikli (hatasız); reçete hâlâ taslak (Astar birimi eksik)",
       d2d && d2d.durum === "taslak" && (d2d.ek_prosesler || []).some((p) => p.ad === "R2 Paket" && p.proses_id === PR.paket)
@@ -195,8 +207,8 @@ async function sOnizleme() {
     await stk2Ac(s, "uretim");
     await s.locator('[data-stk2-uretim="ur-r2"] [data-stk2="uretim-sec"]').click(); await bekle(s, 2500);
     const adim = (await s.locator("[data-stk2-adimlar]").count()) ? await s.locator("[data-stk2-adimlar]").first().innerText() : "";
-    ok("S1 adımlar: R2 Kesim → R2 Nakış (ara) → R2 Saya → R2 Paket [malzemesiz: …] (sıra Tanımlar kimliklerinden; ara adım asıl prosesin ARDINDA)",
-      /R2 Kesim → \d+\. R2 Nakış \(ara\) \[malzemesiz: ara proses\] → \d+\. R2 Saya → \d+\. R2 Paket \[malzemesiz: hammaddesiz proses\]/.test(adim), adim);
+    ok("S1 adımlar: R2 Kesim → R2 Nakış (ara, AÇIK 'malzeme gerektirmez' işaretiyle malzemesiz) → R2 Saya → R2 Paket [malzemesiz: …] (sıra Tanımlar kimliklerinden; ara adım asıl prosesin ARDINDA)",
+      /R2 Kesim → \d+\. R2 Nakış \(ara\) \[malzemesiz: ara proses — malzeme gerektirmez \(açık işaret\)\] → \d+\. R2 Saya → \d+\. R2 Paket \[malzemesiz: hammaddesiz proses\]/.test(adim), adim);
     ok("S2 sayfa hatası yok", x.hatalar.length === 0, x.hatalar.join(" | "));
   } finally { await x.tarayici.close(); await x.k.kapat(); }
 }

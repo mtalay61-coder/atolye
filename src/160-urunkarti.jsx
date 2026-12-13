@@ -3173,13 +3173,16 @@ function ProductMatrixCard({
               .filter((x) => x.e.length);
             const ekKimliksiz = (product.receteEkProsesler || []).filter((ad) => !(product.receteEkProsesKimlik || {})[ad]);
             const araKimliksiz = Object.entries(product.araProsesEklentileri || {}).filter(([asil, l]) => (l || []).length && !(product.araProsesAsilKimlik || {})[asil]).map(([asil]) => asil);
-            const n = satirEksik.length + ekKimliksiz.length + araKimliksiz.length;
+            // A3-E3 netleştirmesi: satırı da «malzeme gerektirmez» işareti de olmayan bağlı ara proses → taslak (sunucu aynı kuralla durur).
+            const araTanimsiz = araProsesMalzemeTanimsizlari(product, tanimlarAraProsesler);
+            const n = satirEksik.length + ekKimliksiz.length + araKimliksiz.length + araTanimsiz.length;
             if (!n) return null;
             const ozet = [...satirEksik.slice(0, 6).map(({ r, e }) => `«${r.hammaddeAd || r.hammaddeUrunId}» ${r.mamulRenk || ""} ${r.mamulBeden || ""} — ${e.map((x) => x.neden).join(", ")}`),
-              ...ekKimliksiz.map((ad) => `hammaddesiz proses «${ad}» — proses kimliği yok`), ...araKimliksiz.map((ad) => `ara proses bağı «${ad}» — asıl proses kimliği yok`)];
+              ...ekKimliksiz.map((ad) => `hammaddesiz proses «${ad}» — proses kimliği yok`), ...araKimliksiz.map((ad) => `ara proses bağı «${ad}» — asıl proses kimliği yok`),
+              ...araTanimsiz.map((x) => `ara proses «${x.ad}» — malzeme tanımı yok (reçete satırı ekleyin ya da «malzeme gerektirmez» işaretleyin)`)];
             return (
               <div data-recete-kimlik-taslak={n} style={{ border: "1px solid var(--erp-warn)", background: "#FBEAEA", color: "#7A2222", borderRadius: "var(--erp-r-sm)", padding: "8px 12px", fontSize: 12, marginBottom: 10 }}>
-                <div style={{ fontWeight: 700 }}>Stok modeli: reçete TASLAK — {n} kimlik eksik. Doğrulanmış reçete sayılmaz, üretimde kullanılamaz.</div>
+                <div style={{ fontWeight: 700 }}>Stok modeli: reçete TASLAK — {n} kimlik / tanım eksik. Doğrulanmış reçete sayılmaz, üretimde kullanılamaz.</div>
                 <ul style={{ margin: "4px 0 0", paddingLeft: 18, lineHeight: 1.5 }}>{ozet.map((t, i) => <li key={i}>{t}</li>)}{satirEksik.length > 6 && <li>… {satirEksik.length - 6} satır daha</li>}</ul>
                 <div style={{ marginTop: 4 }}>Satırda proses / birim kaydını listeden seçin ya da Stok (yeni model) › Reçete doğrulama ekranında tamamlayın.</div>
               </div>
@@ -4119,10 +4122,18 @@ function ProductMatrixCard({
                       // bu kimlikle sıralar (asıl → ardından bağlı ara prosesler). Kimlik grubun satırlarından okunur (055 receteGrupProsesKimligi);
                       // satırlar kimliksizse yazılmaz: bağ taslak kalır, doğrulama ekranı asıl prosesi adaylarıyla seçtirir. Bağ kalkınca girdi silinir.
                       const asilId = receteGrupProsesKimligi(product, pg.proses);
+                      // Kaldırılan ara prosesin «malzeme gerektirmez» işareti de silinir (işaret yalnız bağlı ara proseste anlamlı).
                       const yaz = (yeniIdler) => onUrunGuncelle(product.id, {
                         araProsesEklentileri: { ...(product.araProsesEklentileri || {}), [pg.proses]: yeniIdler.length ? yeniIdler : undefined },
                         araProsesAsilKimlik: { ...(product.araProsesAsilKimlik || {}), [pg.proses]: yeniIdler.length && asilId ? asilId : undefined },
+                        ...(Array.isArray(product.araProsesMalzemesiz) ? { araProsesMalzemesiz: product.araProsesMalzemesiz.filter((x) => !idler.includes(x) || yeniIdler.includes(x)) } : {}),
                       });
+                      // A3-E3 netleştirmesi — «MALZEME GEREKTİRMEZ» AÇIK İŞARETİ (yalnız yeni stok modeli açıkken gösterilir; model 1 okumaz). Satırı olan ara
+                      // proses işaretlenemez (sunucu çelişki sayar); satırı ve işareti olmayan ara proses taslaktır, üretimde kullanılamaz.
+                      const malzemesizYaz = (id, acik) => {
+                        const l = Array.isArray(product.araProsesMalzemesiz) ? product.araProsesMalzemesiz.filter((x) => x !== id) : [];
+                        onUrunGuncelle(product.id, { araProsesMalzemesiz: acik ? [...l, id] : l });
+                      };
                       // Aynı ara proses üründe tek yerde: üretimde adım adıyla bulunuyor, iki kez olamaz.
                       const baskaYerdeKullanilan = new Set(Object.entries(product.araProsesEklentileri || {})
                         .filter(([asil]) => asil !== pg.proses).flatMap(([asil]) => araProsesIdleri(product, asil)));
@@ -4140,6 +4151,19 @@ function ProductMatrixCard({
                             return (
                               <div key={id} data-ara-proses={secili.ad} style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", paddingLeft: 8, borderLeft: "2px solid #B79ACB" }}>
                                 <span style={{ fontSize: 13, fontWeight: 700, color: "var(--erp-purple)" }}>↳ {sira + 1}. ara: {secili.ad}</span>
+                                {stk2BirimDurumu && stk2BirimDurumu.okundu && (() => {
+                                  const satirVar = araProsesSatiriVar(product, secili.id, secili.ad);
+                                  const isaretli = Array.isArray(product.araProsesMalzemesiz) && product.araProsesMalzemesiz.includes(secili.id);
+                                  return satirVar && !isaretli
+                                    ? <span data-ara-malzemeli={secili.id} style={{ fontSize: 11, color: "var(--erp-text-3)" }}>malzemeli (reçete satırı var)</span>
+                                    : (
+                                      <label data-ara-malzemesiz-etiket={secili.id} style={{ display: "flex", alignItems: "center", gap: 3, fontSize: 11, color: isaretli ? "var(--erp-text-2)" : "var(--erp-warn)" }}
+                                        title="Bu ara proses hiç malzeme kullanmıyorsa işaretleyin. İşaretsiz ve satırsız ara proses tanımsız sayılır (reçete taslak).">
+                                        <input type="checkbox" data-ara-malzemesiz={secili.id} checked={isaretli} onChange={(e) => malzemesizYaz(secili.id, e.target.checked)} />
+                                        malzeme gerektirmez{!isaretli && " — işaretli değil: malzeme tanımı yok (taslak)"}{isaretli && satirVar && " — ÇELİŞKİ: satırı var"}
+                                      </label>
+                                    );
+                                })()}
                                 <span style={{ display: "flex", alignItems: "center", gap: 3 }} title="Bu ürüne özel ücret — boş bırakırsanız Tanımlar'daki genel ücret kullanılır">
                                   <input
                                     type="number" step="any" min="0"
