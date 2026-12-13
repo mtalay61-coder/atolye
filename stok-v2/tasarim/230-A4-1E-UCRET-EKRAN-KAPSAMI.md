@@ -1,7 +1,12 @@
 # 230 — A4-1E: güvenli ücret önerisi doğrulama ve ücret yönetimi — ekran kapsamı ve kabul ölçütleri
 
-1. sürüm, 13 Aralık 2026. **YALNIZ BELGE.** Ekran kodu yazılmadı; ücret taşıma yapılmadı; dilim 2'ye başlanmadı. Canlı, `main`,
-`surum.json`, yayın kapsam dışı.
+2. sürüm, 13 Aralık 2026 (1. sürüm aynı gün: yalnız belge). **2. sürümde:** Q1–Q4 kullanıcı kararları işlendi (§7); sunucu açıkları
+S-1E-1..4 YERELDE kapatıldı (§4); **yalnız E1** yerelde uygulandı ve sınandı (§2 E1 "Uygulama notu", §6). E2–E4 YAZILMADI; ücret taşıma
+yapılmadı (51 aday onaylanmadı); dilim 2'ye başlanmadı. Canlı, `main`, `surum.json`, yayın kapsam dışı.
+
+> **Temel ilke (kullanıcı, 2. sürüm):** "Üç doğrulama kutusu tek başına güvence değil; esas güvence görülen kaydın sunucuda aynı içerikle
+> doğrulanması olsun." Kutular ekran düzeyi dikkat aracıdır; asıl güvence, ekranın kullanıcıya gösterdiği öneri İÇERİĞİNİN onayda aynen
+> sunucuya dönmesi ve sunucunun öneriyi kilit altında yeniden hesaplayıp bire bir karşılaştırmasıdır (tek alan farkı → M2422, yazma yok).
 
 Dayanaklar: 229 (A4 kapsamı; 6. sürüm), `stok-v2/model2/A4-1-RAPOR.md` (dilim 1 sunucusu — **yerelde kabul edildi**, kullanıcı kararı
 13 Aralık; kabul yalnız 1. dilimin sunucu işini kapsar, A4'ün tamamını değil), `M4-mali.sql` (işlev adları ve yükler buradan okundu),
@@ -44,8 +49,12 @@ Kullanıcı yönergesi (13 Aralık; bu belgenin çerçevesi):
 ## 2. Ekranlar (sıra: önce E1)
 
 ### E1 — Ücret önerisi doğrulama (güvenli; ÖNCE bu)
-Sunucu: `stk2_ucret_tasima_onerileri()` (okuma, `ucret.gor`), `stk2_ucret_oneri_onayla({istek, oneri_anahtari, kapsam, urun_id?, adim_turu,
-proses_id, birim_ucret, gerekce})` (yazma, `ucret.tanimla`).
+Sunucu: `stk2_ucret_tasima_onerileri()` (okuma, `ucret.gor`; her satır sunucunun hazırladığı `icerik` nesnesini taşır: kaynak, ürün kimliği +
+adı + birimi, kaynak anahtarı, eski değer, hedef adım türü + proses kimliği + adı, eşleşme, birim ücret, para birimi, kapsam, kişiden
+bağımsızlık, sınıf, mevcut tanım), `stk2_ucret_oneri_onayla({istek, oneri_anahtari, gorulen, bicim_farki_onay?, gerekce})` (yazma,
+`ucret.tanimla` **+ `ucret.gor`**, Q1). 1. sürümdeki alan alan yankı (`kapsam, urun_id, adim_turu, proses_id, birim_ucret`) yerine
+`gorulen` = listeden alınan `icerik`, DEĞİŞTİRİLMEDEN. Sunucu öneriyi danışma kilidi altında yeniden hesaplar; `gorulen` güncel içerikten
+tek alanda bile farklıysa (ad, birim, ücret, kapsam, hedef, sınıf, mevcut tanım) M2422 — onay anında bayatlık yeniden denetlenir.
 
 **Liste**
 - Satırlar sınıfa göre gruplu ve sayılı: `tek_aday` (onaylanabilir), `tek_aday_bicim`, `belirsiz`, `adaysiz`, `gecersiz_deger`,
@@ -66,10 +75,13 @@ proses_id, birim_ucret, gerekce})` (yazma, `ucret.tanimla`).
 - Gerekçe zorunlu (boş / yalnız boşluk → düğme kapalı; sunucu da M2424).
 - Onay metni: "Bu ücret, bu ürün için bu prosese, kişiden bağımsız, bundan SONRAKİ teslimlerde geçerli tanım olarak kaydedilecek. Geçmiş
   teslimler değişmez. Eski kaynak alan yerinde kalır."
-- Yazma: ekranın gördüğü kapsam / ürün / adım türü / proses / birim ücret aynen yankı. Başarı → liste SUNUCUDAN yeniden okunur (yerel
+- Yazma: ekranın gördüğü `icerik` aynen `gorulen` olarak gider (yukarı bkz.). Başarı → liste SUNUCUDAN yeniden okunur (yerel
   değişiklik yok); kullanıcı başka satırı kendisi seçer.
-- Onaylanamaz sınıflar: düğme yok, neden ve yol gösterilir — `tek_aday_bicim` (biçim farkı; bu dilimde onaylanamaz, karar ayrı),
-  `belirsiz` / `adaysiz` / `gecersiz_deger` (E2'de elle kimlikli tanım), `tanim_var_ayni` (bilgi: zaten aynı), `tanim_var_farkli` (fark
+- `tek_aday_bicim` (Q3, kontrollü): onaylanabilir, ama panelde biçim farkı açıkça gösterilir (eski ad ↔ hedef proses adı) ve dördüncü
+  ayrı işaret ("eski ad ile hedef proses yalnız boşluk / harf büyüklüğü farkıyla eşleşti; aynı proses olduğunu doğruluyorum") istenir; yükte
+  `bicim_farki_onay: true` zorunlu (yoksa sunucu reddeder; tam eşlemede bu alan gönderilirse M2420). Birden çok aday varsa sınıf `belirsiz`
+  — DURUR. Sessiz eşleme yok.
+- Onaylanamaz sınıflar: düğme yok, neden ve yol gösterilir — `belirsiz` / `adaysiz` / `gecersiz_deger` (E2'de elle kimlikli tanım), `tanim_var_ayni` (bilgi: zaten aynı), `tanim_var_farkli` (fark
   gösterilir; değişiklik yalnız E2'de, gerekçeyle).
 
 ### E2 — Ücret tanımları
@@ -111,17 +123,32 @@ Sunucu: `stk2_iscilik_kayitlari(p_durum, p_uretim, p_iptal)`, `stk2_iscilik_tama
 - Her satırda "hakedişe uygun" göstergesi (`hakedise_uygun`): yalnız iptalsiz `sabit` evet. Dilim 2'nin hakediş taslağı aynı kuralı
   kullanacak (zorunlu ölçüt) — ekran bunu kural olarak açıklar.
 - Kayıt ayrıntısı: kaynak (tanım / tamamlama / ücretsiz tanım / ücretsiz doğrulama / çakışma çözümü), değişiklik geçmişi (eski → yeni,
-  gerekçe, zaman). **Geçmişi okuyan sunucu işlevi yok** (§4 S-1E-1).
+  gerekçe, zaman) — `stk2_ucret_gecmisi('iscilik', kayit_id)` ile (S-1E-1, 2. sürümde yerelde eklendi).
+
+### E1 — Uygulama notu (2. sürüm, YEREL; `claude/model2-yerel`, istemci 1.744.911 — yerel, yayın DEĞİL)
+- Kod: `src/159-stk2-ucret.jsx` (`Stk2UcretOnerileri`, `Stk2UcretPanel`); sekme `src/158-stk2-ekran.jsx`'te "Ücret önerileri" — yalnız A3
+  kurulu, M4 kurulu (algılama: `stk2_ucret_gecmisi` geçersiz türle çağrılır, kodlu ret = kurulu, veri dönmez) ve `ucret.gor` varsa görünür.
+  "Doğrula" düğmesi yalnız onaylanabilir satırda ve `tanimla` + `gor` olan kullanıcıda.
+- Panel alanları: kaynak, kaynak anahtarı, eski değer, ürün (ad · kimlik · birim), hedef (adım türü, proses adı · kimlik), eşleşme, birim
+  ücret, para birimi, kapsam, geçerlilik ("sonraki teslimler"), öncelik; aynı ürünün diğer önerileri. Adlar YALNIZ öneri listesinden gelir;
+  ekran ad için ürün / Tanımlar / cari tablolarını indirmez (S-1E-4).
+- İşaretler (tutar / hedef / kişi; biçim eşlemesinde + biçim) ve gerekçe tamam olmadan düğme kapalı. İşaretler sunucuya gitmez.
+- Belirsiz sonuç: istek kimliği (`uid("stk2u")`) ve gövde gönderimden ÖNCE yerel kayda yazılır; yanıt gelmezse şerit "Sonucu doğrula" ile
+  AYNI gövdeyi yeniden gönderir; belirsiz kayıt dururken yeni onay düğmesi kapalı. Kodlu ret ya da başarı kaydı temizler. Yeni istek
+  kimliği yalnız kullanıcı yeni onay başlatınca üretilir — sonuç kesinleşmeden yeniden onay çift tanım oluşturamaz.
+- M2422 / M2421: panel kapanır, ret iletisi gösterilir, liste sunucudan yeniden okunur; otomatik yeniden gönderim yok.
+- Sınama `test/model2/a4e1-ekran.js` (yerel PG + Chromium, dar yetkili gerçek oturumlar): **30 ✓ / 0 ✗** — §6'daki E1 ölçütleri.
 
 ## 3. Yetki özeti (sunucudan okundu)
 
 | İşlem | Sunucu yetkisi | Ekranın ek şartı |
 |---|---|---|
 | Öneri listesi | `ucret.gor` | — |
-| Öneri onayı | `ucret.tanimla` | `gor` (listeyi görmeden onay olmaz) — sunucuda da şart olsun mu: Q1 |
-| Tanım listesi / geçmiş | `ucret.gor` | — |
-| Ücretli tanım yaz / değiştir / kaldır | `ucret.tanimla` | `gor` (değiştirmek için mevcut tanımı görmek gerekir) — sunucuda: Q2 |
-| Ücretsiz tanım yaz / kaldır | `ucret.ucretsiz_dogrula` | `gor` (aynı) — Q2 |
+| Öneri onayı | `ucret.tanimla` **+ `ucret.gor`** (Q1, 2. sürümde sunucuda) | — |
+| Tanım listesi | `ucret.gor` | — |
+| Geçmiş (`stk2_ucret_gecmisi`) | belge yetkisi + `ucret.gor`: tanım → `gor`; işçilik → (`gor` / `tamamla` / `ucretsiz_dogrula`) + `gor` | — |
+| Ücretli tanım yaz / değiştir / kaldır | `ucret.tanimla` **+ `ucret.gor`** (Q2, sunucuda) | — |
+| Ücretsiz tanım yaz / kaldır | `ucret.ucretsiz_dogrula` **+ `ucret.gor`** (Q2, sunucuda) | — |
 | Tanımsız teslime ücret yaz | `ucret.tamamla` | — (ücreti kendisi girer) |
 | Tanımsız teslimi ücretsiz doğrula | `ucret.ucretsiz_dogrula` | — |
 | Çakışma çözümü | `gor` + (ücretli aday `tamamla` / ücretsiz aday `ucretsiz_dogrula`) | — (sunucuda uygulandı, A4-S8) |
@@ -129,7 +156,16 @@ Sunucu: `stk2_iscilik_kayitlari(p_durum, p_uretim, p_iptal)`, `stk2_iscilik_tama
 
 Teslim alan (`uretim.teslim_al`) ve üretim yetkilisi bu ekranların hiçbirini açamaz (A4-Y5, S8).
 
-## 4. Ekrandan ÖNCE kapanması gereken sunucu açıkları (kod yok; karar / onay sonrası)
+## 4. Ekrandan ÖNCE kapanması gereken sunucu açıkları — 2. sürümde YERELDE KAPATILDI (`M4-mali.sql`, canlıya kurulmadı)
+
+| # | 2. sürümde ne yapıldı |
+|---|---|
+| S-1E-1 | `stk2_ucret_gecmisi(p_tur, p_kimlik)` eklendi (tanım zinciri olayları ya da işçilik izi; eski / yeni değer, gerekçe, zaman; yapan kişi kimliği DÖNMEZ, yalnız `yapan_ben`). Tablolar uygulama rollerine KAPALI kalır (doğrudan okuma açılmadı). Yetki: tür denetimi (M2420), sonra belge yetkisi, sonra `ucret.gor`, sonra varlık (yetkisiz kişi kimliğin varlığını öğrenmez). **"Belge yetkisi" yorumu BENİM SEÇİMİM:** tanım belgesi = `gor`; işçilik kaydı = `stk2_iscilik_kayitlari` ile aynı kural (`gor` / `tamamla` / `ucretsiz_dogrula`); geçmiş ücret taşıdığı için her iki türde `gor` ayrıca şart. Sınama: a4 Y10, N grubu. |
+| S-1E-2 | Öneri onayı `tanimla` + `gor` (Q1). Sınama: a4 Y, a4e1 Y (Tanımcı: sekme yok, onay 42501). |
+| S-1E-3 | `stk2_ucret_tanimla` ve `stk2_ucret_tanim_kaldir` ilgili yazma yetkisine EK olarak `gor` ister (Q2). Sınama: a4 Y1 / Y3 / Y4. |
+| S-1E-4 | Adlar sunucunun öneri listesinden: `urun_ad`, `urun_birim`, `proses_ad` yalnız öneride geçen kimlikler için, `ucret.gor` ile. İstemciye geniş mali tablo indirilmez (kullanıcı). 1. sürümdeki "ad istemci verisinden çözülür" önerisi bu yüzden BIRAKILDI. |
+
+1. sürümdeki tablo (kayıt için):
 
 | # | Açık | Neden | Öneri |
 |---|---|---|---|
@@ -172,18 +208,38 @@ Teslim alan (`uretim.teslim_al`) ve üretim yetkilisi bu ekranların hiçbirini 
 11. Çevrimdışı: ekranlar yazma düğmelerini kilitler (v1.557); bekleyen yazma defterine ücret yazması düşmez.
 12. A1–A4 sunucu takımları ve mevcut tarayıcı senaryoları AYNI.
 
-## 7. Karar gereken sorular
+**E1 durumu (2. sürüm, yerel, `test/model2/a4e1-ekran.js` 30 ✓ / 0 ✗; den210_208 tabanı):**
+- Ölçüt 1 — G1 (açılışta onay çağrısı yok, toplu / çoklu öğe yok), G4 (tek tıklama = tek çağrı), G5 (sıradaki kendiliğinden açılmaz).
+- Ölçüt 2 — G3 (üç işaret + gerekçe; yalnız boşluk gerekçe sayılmaz), G6 (biçim eşlemesinde dördüncü işaret + `bicim_farki_onay`).
+  2. sürümde değişti: düğme `tek_aday` VE `tek_aday_bicim` satırında (Q3).
+- Ölçüt 3 (değişmiş öneri) — D1 eski değer, D2 hedef adı, D3 ürün birimi değişti → her biri M2422, yazma yok, liste yenilendi, otomatik
+  yeniden gönderim yok; D4 güncel içerik görülüp onaylandı.
+- Ölçüt 4 (yanıt kaybı) — B1–B3 sunucu işledi / yanıt kayboldu → sayfa yenilense de belirsiz kayıt durur, onaylar kilitli, "Sonucu doğrula"
+  aynı gövdeyle tek tanım; B4–B5 istek ulaşmadı → doğrulama bir kez yazar; B6 belirsizken başka kullanıcı onayladı → doğrulama M2422, tek
+  tanım; B7 aynı gövde saklı sonucu döndürür. Not: istemcinin yazma katmanı ağ hatasında aynı gövdeyi birkaç kez yeniden gönderir (ölçümde
+  4 gönderim); hepsi aynı istek kimliğiyle olduğu için tek tanım (sınama "her gönderim aynı gövde" ve "tek tanım" ölçer).
+- Ölçüt 5 (iki kullanıcı) — İ1 sırayla, İ2 aynı anda: biri yazar, diğeri M2422 açık ret, tek tanım, iki ekran da yenilenir.
+- Ölçüt 6 (yetki, yalnız E1) — Y: `ucret` yetkisi olmayan ve yalnız `tanimla` olan kullanıcı sekmeyi görmez, liste ve onay 42501; yalnız
+  `gor` olan liste görür, "Doğrula" yok, onay 42501.
+- Ölçüt 10 — SON: eski kaynak alanlar yerinde, işçilik kaydı yazılmadı.
+- Ölçüt 12 — regresyon sonucu A4-1-RAPOR §3'te. Ölçüt 7–9, 11'in E2–E4 kısmı AÇIK (ekranlar yok). Ölçüt 11 (çevrimdışı) E1 için
+  ÖLÇÜLMEDİ — açık. (Çevrimdışı kilit ve yazma katmanı değiştirilmedi; E1'in onay çağrısının bekleyen yazma defterine düşmediği ayrıca
+  sınanmalı.)
 
-- **Q1** Öneri onayı sunucuda da `ucret.gor` istesin mi (S-1E-2)? Önerim: evet — "görmediğini onaylamasın" ilkesiyle aynı; tek satır.
-- **Q2** Tanım yazma / değiştirme / kaldırma sunucuda `gor` istesin mi, yoksa yalnız ekran şartı mı (S-1E-3)? Önerim: sunucuda da.
-- **Q3** `tek_aday_bicim` (yalnız boşluk / büyük-küçük harf farkı) E1'de onaylanabilir mi? Bugün onaylanamaz (benim seçimim, A4-1-RAPOR
-  seçim 8). Karar verilene kadar E1 bunları "elle E2'de tanımla" yoluna gösterir.
-- **Q4** E1'deki üç doğrulama işareti yeterli mi, yoksa ikinci kişi onayı (dört göz) istensin mi? Önerim: bu dilimde tek kişi + gerekçe;
-  tanım yalnız sonraki teslimleri etkiler ve hakediş taslağı → onay dilim 2'de ayrı adımdır (229 A4-4).
+## 7. Kararlar (kullanıcı, 13 Aralık 2026 — 2. sürüm; 1. sürümde soruydu)
+
+- **Q1 — EVET.** "Öneri onayı ve ücret tanımlama, kendi yazma yetkilerine ek olarak sunucuda ücret görme yetkisi istesin." → S-1E-2 uygulandı.
+- **Q2 — EVET.** (aynı karar) → S-1E-3 uygulandı (ücretli ve ücretsiz tanım yazma / kaldırma).
+- **Q3 — EVET, kontrollü.** "Yalnız boşluk/büyük-küçük harf farkıyla tek aday çıkan kayıt, açık kullanıcı doğrulamasıyla onaylanabilsin.
+  Sessiz eşleme yapılmasın; birden çok aday varsa dursun." → `bicim_farki_onay: true` zorunlu + ekranda ayrı işaret; çok aday `belirsiz`.
+  Not: `lower()` Türkçe I / ı ayrımını bilmez; yalnız I↔ı farkı olan ad eşleşmez (adaysız kalır — güvenli yön).
+- **Q4 — Tek yetkili kişi yeterli.** "Gerekçe ve işlem geçmişi zorunlu; ikinci kişi şart değil." → gerekçe zorunlu (M2424), geçmiş
+  `stk2_ucret_gecmisi('tanim', …)` ile okunur.
 
 ## 8. Kapsam dışı
 
-- Ekran kodu, istemci sürümü, ücret taşıma / öneri onaylarının fiilen yapılması (51 aday — kullanıcı onaylayacak, ekran hazır olduktan sonra).
+- E2–E4 ekran kodu (2. sürümde yalnız E1 yazıldı); yetki düzenleyicisine `ucret` anahtarlarının eklenmesi (ayrı karar; sınamada yetkiler
+  doğrudan veriyle kuruldu); ücret taşıma / öneri onaylarının fiilen yapılması (51 aday — kullanıcı onaylayacak, ekran hazır olduktan sonra).
 - Hakediş, cari, mali fiş (dilim 2–3); yeni ücret gerektiren çakışmalı / sabit kaydın düzeltme yolu (dilim 4); `olusturan` / iz adlarının
   gösterimi kuralı (dilim 6); eski ücret alanlarının gizlenmesi ve 485 ekranlarının ücret alanları (dilim 7a–7c); G2 açık eski üretim listesi
   ekranı.
