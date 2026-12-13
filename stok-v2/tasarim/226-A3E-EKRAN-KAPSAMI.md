@@ -442,8 +442,8 @@ yolu ve engelleri açık tanımlı.
 | 1 | 5. turdaki tercihler (§10.1–10.2) | Karar | **Verildi (12 Aralık, §10.4)** — hurda kapasite açmaz ✓, tamirde hurda reddi ✓, kapanış sonrası malzeme açık / üretim kapalı ✓, M2258 ✓; akıbet serbest metin **reddedildi** (madde 18); `uretilmeyen` = eksik − hurda onay bekler |
 | 2 | A3-E1 (ayırma, çözme, devir, ayrılmış transfer, yolda bağ çözme) önce; E2..E5 ondan sonra kabul edilir | Ekran | **A3-E1 yerelde uygulandı ve sınandı** (12 Aralık, 1.744.901, `a3e-ekran` 32 ✓ / 0 ✗; §12). **Kabul edilmedi** — son kabul K-A3-4 ile bütün akışta; M2243 → bu ekran bağlantısı A3-E5 ile |
 | 3 | Uçtan uca akış: başlat → İşi Ver → kısmi Teslim Al ×2 → iade → aktar → son adım Teslim Al (MAM) → kapanış; her adımdan sonra denetim temiz, ekran = görünüm (§5.2) | Ekran | Yapılmadı |
-| 4 | **Kısmi teslim:** ustada kalan korunur, depo yalnız "geldi" işaretli iadeyle artar (§5.3) | Sunucu ✓ (A3-T1..T6) · **Ekran / uçtan uca açık** | Ekran ölçümü yapılmadı |
-| 5 | Teslim Al içinde fiziksel iade açık seçim, varsayılan boş; istek gövdesi okunur (§5.4) | Sunucu ✓ (U6..U8) · Ekran | Ekran yapılmadı |
+| 4 | **Kısmi teslim:** ustada kalan korunur, depo yalnız "geldi" işaretli iadeyle artar (§5.3) | Sunucu ✓ (A3-T1..T6) · Ekran ✓ (A3-E4) · uçtan uca açık | **Ekranda ölçüldü** (13. tur, `a3e4-ekran` E1–E2: usta 30 → 18, depo / ayrılan aynı); uçtan uca akış (madde 3) yapılmadı |
+| 5 | Teslim Al içinde fiziksel iade açık seçim, varsayılan boş; istek gövdesi okunur (§5.4) | Sunucu ✓ (U6..U8) · Ekran ✓ | **Ekranda ölçüldü** (13. tur, `a3e4-ekran` E1 / E3–E5: işaretsiz iade alanı yok, gövdede iade yok; onaysız doğrudan çağrı M2212) |
 | 6 | Çok fişli işlem, iş adedi / tamir, üretim durumu, bağlı fişler + engel paneli, iki ayrı durum (§5.5–5.7) | Sunucu ✓ · Ekran | Ekran yapılmadı |
 | 7 | K-A3-1 / K-A3-2 / K-A3-5 ekran kuralları (§5.8–5.10) | Ekran | A3-E1 kısmı ölçüldü (K-A3-1 boş girdi, K-A3-5 M2113 → bağ çözme aynı formda; bayat eşlemede tek çıkış YOL fişini geri almak, §12.3); K-A3-2 (İşi Ver) A3-E3 ile |
 | 8 | Sürüm 1 / sürüm 2 ayrımı: sürüm 2'de eski düğmeler yok, sürüm 1 satırları md5 aynı (§5.11) | Ekran | Yapılmadı |
@@ -478,6 +478,10 @@ istediği işi güvenli biçimde sonuçlandırabilmeli:
 6. Belirsiz sonuç (aynı istekle doğrulama), iki cihaz (ikisi aynı işi iptal / biri teslim biri iptal), yenileme sonrası ekran = görünüm;
    iptal edilen işin geri alınması (iptal işleminin geri alınması) ve kapanış dururken M2258 ekranda aynen.
 
+| 23 | **A3-E4 Teslim Al ekranı** (13. tur): sağlam / hurda beden beden, tüketim sunucu önizlemesinden, fire, açık onaylı fiziksel iade, son adımda mamul (varyant kimlikli tek adaydan, depo açıkça) — TEK işlem, bağlı TÜK / İAD / MAM | Sunucu ✓ · Ekran ✓ (yerel) | **Yerelde yapıldı ve sınandı** (`a3e4-ekran` 27 / 0: dar yetki, kısmi teslim, yanıt kaybı, yenileme, iki cihaz; A3-RAPOR §18). **Kabul edilmedi.** Açık: tamir işinin teslimi, telafi açma ve hurda akıbet hareketi ekranları; `stk2_uretim_telafi_v` / `stk2_hurda_beden_v` / `stk2_uretim_recete_v` `varyant_ad` sütunu uygulama rolüyle seçilirse 42501 (ayrı bulgu, o ekranlardan önce) |
+
+**Zorunlu liste notu (kullanıcı, 13. tur):** madde 21-a **"İşi Ver'i geri al" ekranı** son akış kabulünden ÖNCE zorunlu olarak listede
+kalır (A3-E4 ile yapılmadı).
 
 A3-E dışında kalan, geçiş için ayrı önkoşullar (bu listeye girmez, unutulmasın): b3a dar istisnası canlı işlevi değiştirir — **ayrı onay**;
 G-1 geçiş önkoşulu; A3-R zorunlu; S-3 A4 ölçütü (tamamlanmadı); stoktaki mamulün tamir yolu (§10.3) karar bekliyor.
