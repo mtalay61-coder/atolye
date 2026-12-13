@@ -18,7 +18,7 @@ const KOK = path.join(__dirname, "../..");
 const M4 = path.join(KOK, "stok-v2/model2/M4-mali.sql");
 const M4G = path.join(KOK, "stok-v2/model2/M4-mali-geri-al.sql");
 const G2 = path.join(KOK, "stok-v2/model2/G2-eski-uretim-onkosul.sql");
-const SECIM = (process.argv[2] || "K,G,E,T,Y,O,D").split(",");
+const SECIM = (process.argv[2] || "K,G,E,B,T,A,S,Y,O,N,D").split(",");
 const M3_IZ = "0e67d43b6730eeedcaf36f4b3140d31d";
 
 let gec = 0, kal = 0;
@@ -503,6 +503,268 @@ async function grupO() {
   } finally { await c.end(); }
 }
 
+// ════════════════ B — D1'de eski (sürüm 1) mali kayıtların iptali topluca kilitli DEĞİL; yeni kayıt / tutar değişikliği kilitli ════════════════
+// Kullanıcı (4. tur): "Eski mali kayıtların D1'de iptalini topluca kilitleme. Yeni kayıt ve tutar değiştirme engelini koru; geçmiş kayıtların
+// iptal/düzeltme yolunu 4. dilimde açıkça çöz." Fikstür GERÇEK yoldan: D0'da 485 ÜRT yükleri (ürünsüz işçilik + mal taşıyan) fis_kes ile
+// yazılır, bölüm tahakkuku eski istemci gibi uretim.ek'e yazılır, üretim D0'da kapatılır (G-A4-2), sonra D1 açılır.
+async function grupB() {
+  yaz("\n── B — D1: eski kaydın iptali (fis_iptal) açık; yeni satır, tutar / bağ değişikliği, iptali geri çevirme kapalı; tahakkukta yalnız çıkarma; S-3 aynen");
+  const db = A3.yeniDb("b", A3.KURULU);
+  psql(db, ["-f", M4]);
+  const c = await baglan(db);
+  try {
+    await c.query(`insert into cariler (id, unvan, tip) values ('${PER.fasonP}', 'Sınama fason', 'Personel') on conflict (id) do nothing`);
+    await c.query(`insert into uretim (id, siparis_no, urun_id, asama) values ('ur-b1', 'SNM-B1', '${UE}', 'Kesimde')`);
+    await c.query(`update tanimlar set veri = jsonb_set(coalesce(veri, '{}'::jsonb), '{kullanicilar}', coalesce(veri -> 'kullanicilar', '[]'::jsonb)
+      || '[{"id":"m3-y","kullaniciAdi":"m3yonetici","eposta":"${KUL.yon}","rol":"Yönetici"}]'::jsonb) where id = 'tekil'`);
+    const r1 = await dene(c, "select fis_kes($1::jsonb) r", [JSON.stringify(urtYuku("ur-b1", "SNM-B1", PER.fasonP, { urunsuz: true }))]);
+    // Mal taşıyan geçmiş satır: aynı üretime ikinci ÜRT yükü KR032 ile durur (485 kuralı); mal taşıyan para satırı (ürün adı + miktar) D0'da yazılır.
+    const r2 = await dene(c, "select fis_kes($1::jsonb) r", [JSON.stringify(paraYuku(PER.fasonP, { islemTipi: "İşçilik", uretimId: "ur-b1", urunAd: "ekr", miktar: 4 }))]);
+    await c.query(`update uretim set ek = coalesce(ek, '{}'::jsonb) || '{"bolumTahakkuklari":[{"atamaId":"b1","adet":4,"tutar":60},{"atamaId":"b2","adet":2,"tutar":30}],"prosesUcretleri":{"Sınama kesim":15,"Sınama dikim":10}}'::jsonb where id = 'ur-b1'`);
+    await c.query("update uretim set asama = 'Tamamlandı', stoga_eklendi_mi = true where id = 'ur-b1'");
+    await c.query("update uretim_atamalari set tamamlandi_mi = true where uretim_id = 'ur-b1'");
+    const d1 = await dene(c, "select stk2_donem_ac('D1')");
+    const satir = (await c.query(`select id, fis_id, (urun_ad is not null or ek ->> 'miktar' is not null) mal from car_hareket where uretim_id = 'ur-b1' order by mal, id`)).rows;
+    const isc = satir.find((x) => !x.mal), mal = satir.find((x) => x.mal);
+    ok("A4-B0 fikstür: D0'da ürünsüz işçilik ÜRT fişi + mal taşıyan işçilik fişi yazıldı, tahakkuk yazıldı, üretim D0'da kapatıldı, D1 açıldı",
+      r1.ok && r2.ok && d1.ok && isc && mal && isc.fis_id && mal.fis_id, `${kodu(r1)} ${kodu(r2)} ${kodu(d1)} ${JSON.stringify(satir)}`);
+    // B1: eski istemcinin fiş iptali (Yönetici oturumu, fis_iptal) — ürünsüz işçilik fişi.
+    const ip = await oturumSql(c, KUL.yon, "select fis_iptal($1::jsonb) r", [JSON.stringify({ no: isc.fis_id, sebep: "A4 sınaması: geçmiş işçilik iptali" })]);
+    const sonra = await tek(c, "select iptal, iptal_eden is not null eden, trim_scale(tutar)::text t from car_hareket where id = $1", [isc.id]);
+    ok("A4-B1 D1'de eski üretimin geçmiş işçilik fişi eski iptal yoluyla (fis_iptal, Yönetici) İPTAL EDİLEBİLİR — satır silinmez, tutarı değişmez, iptal işaretlenir",
+      ip.ok && sonra.iptal === true && sonra.eden === true && sonra.t === "60", `${kodu(ip)} ${kisa(ip.ileti, 160)} ${JSON.stringify(sonra)}`);
+    // B2–B4: tutar / bağ değişikliği, iptali geri çevirme (sahibi, oturumsuz — kural her rol için).
+    const b2 = await dene(c, "update car_hareket set tutar = tutar + 1 where id = $1", [isc.id]);
+    const b2c = await dene(c, "update car_hareket set cari_id = cari_id, ek = ek || '{\"birimFiyat\": 16}'::jsonb where id = $1", [isc.id]);
+    const b3 = await dene(c, "update car_hareket set uretim_id = null where id = $1", [isc.id]);
+    const b4 = await dene(c, "update car_hareket set iptal = false, iptal_zamani = null, iptal_eden = null where id = $1", [isc.id]);
+    ok("A4-B2 D1'de eski işçilik satırında tutar değişikliği, ek (birim fiyat) değişikliği, üretim bağını düşürme, iptali geri çevirme → M2402 (açık ileti: yalnız iptal; düzeltme 4. dilim)",
+      [b2, b2c, b3, b4].every((x) => kodu(x) === "M2402") && /yalnız iptal edilebilir/.test(b2.ileti), [b2, b2c, b3, b4].map(kodu).join(" ") + " " + kisa(b2.ileti, 140));
+    const b5 = await fisKes(c, KUL.yon, paraYuku(PER.fasonP, { islemTipi: "İşçilik", uretimId: "ur-b1" }));
+    const b5b = await fisKes(c, KUL.yon, urtYuku("ur-b1", "SNM-B1", PER.fasonP, { urunsuz: true }));
+    ok("A4-B3 D1'de eski üretime YENİ işçilik (elle İşçilik fişi ve ürünsüz ÜRT yükü) → M2402 — yeni kayıt engeli korunur", kodu(b5) === "M2402" && kodu(b5b) === "M2402",
+      `${kodu(b5)} ${kodu(b5b)}`);
+    // B4: mal taşıyan eski satır — S-3 GEVŞEMEDİ: iptal de M2080 (S-3'ün kendi iletisi); dilim 4'ün açık işi.
+    const ipm = await oturumSql(c, KUL.yon, "select fis_iptal($1::jsonb) r", [JSON.stringify({ no: mal.fis_id, sebep: "A4 sınaması: mal taşıyan" })]);
+    const malSon = await deger(c, "select iptal from car_hareket where id = $1", [mal.id]);
+    ok("A4-B4 mal taşıyan eski satırın iptali D1'de S-3 ile M2080 (S-3 gevşetilmedi; bu tetikleyici istisna eklemedi) — dilim 4'te açık yol gerekir",
+      kodu(ipm) === "M2080" && malSon === false, `${kodu(ipm)} ${kisa(ipm.ileti, 160)}`);
+    // B5: geçmiş (fişsiz) işçilik satırının kaldırılması bu tetikleyicide engellenmez.
+    await c.query("set session_replication_role = replica");
+    await c.query(`insert into car_hareket (id, cari_id, tutar, uretim_id, ek) values ('hrk-b-eski', '${PER.fasonP}', 45, 'ur-b1', '{"islemTipi":"İşçilik"}')`);
+    await c.query("set session_replication_role = origin");
+    const b6 = await dene(c, "delete from car_hareket where id = 'hrk-b-eski'");
+    // A4 silmeyi engellemez; ama mevcut fiş kuralı (fis_satir_koru, KR009 "Hareket silinmez — fişi iptal edin") silmeyi zaten kapatır ve
+    // iptal yoluna yönlendirir — bu kural A4'ten önce vardır, gevşetilmedi. Ret A4 kodlarından (M2401 / M2402) değil.
+    ok("A4-B5 geçmiş işçilik satırının silinmesi: A4 kodu YOK; mevcut KR009 kuralı silmeyi kapatır ve fiş iptaline yönlendirir (kural aynen, gevşetilmedi)",
+      kodu(b6) === "KR009" && /fişi iptal edin/.test(b6.ileti), `${kodu(b6)} ${kisa(b6.ileti, 140)}`);
+    // B6: üretim satırının mali alanları — yalnız çıkarma.
+    const ek = (j) => oturumSql(c, KUL.yon, `update uretim set ek = ${j} where id = 'ur-b1' returning id`);
+    const c1 = await ek(`jsonb_set(ek, '{bolumTahakkuklari}', '[{"atamaId":"b1","adet":4,"tutar":60}]')`);
+    const c2 = await ek(`jsonb_set(ek, '{bolumTahakkuklari}', '[{"atamaId":"b1","adet":4,"tutar":61}]')`);
+    const c3 = await ek(`jsonb_set(ek, '{bolumTahakkuklari}', '[{"atamaId":"b1","adet":4,"tutar":60},{"atamaId":"b3","adet":1,"tutar":15}]')`);
+    const c4 = await ek(`jsonb_set(ek, '{bolumTahakkuklari}', '[{"atamaId":"b1","adet":4}]')`);
+    const c5 = await ek(`jsonb_set(ek, '{prosesUcretleri}', '{"Sınama kesim":15}')`);
+    const c6 = await ek(`jsonb_set(ek, '{prosesUcretleri}', '{"Sınama kesim":16}')`);
+    const c7 = await ek(`ek - 'prosesUcretleri'`);
+    const c8 = await ek(`jsonb_set(ek, '{bolumTahakkuklari}', '[{"atamaId":"b1","adet":4,"tutar":60},{"atamaId":"b1","adet":4,"tutar":60}]')`);
+    const kalan = await deger(c, "select ek -> 'bolumTahakkuklari' from uretim where id = 'ur-b1'");
+    ok("A4-B6 D1'de eski üretimin tahakkuk / ücret kopyasında yalnız ÇIKARMA: öğe çıkarma ✓, anahtarı tamamen kaldırma ✓; öğe değeri değişikliği, öğe ekleme, öğe içinden alan düşürme, ücret değişikliği, aynı öğeyi çoğaltma M2403",
+      c1.ok && kodu(c2) === "M2403" && kodu(c3) === "M2403" && kodu(c4) === "M2403" && c5.ok && kodu(c6) === "M2403" && c7.ok && kodu(c8) === "M2403"
+      && Array.isArray(kalan) && kalan.length === 1 && kalan[0].atamaId === "b1" && kalan[0].tutar === 60 && kalan[0].adet === 4, [c1, c2, c3, c4, c5, c6, c7, c8].map(kodu).join(" ") + " " + JSON.stringify(kalan));
+  } finally { await c.end(); }
+}
+
+// ════════════════ A — ara proses uçtan uca: kişiye bağlı ücret, teslimde sabitleme, tanım değişince eski teslim korunur, geri alma ════════════════
+async function grupA() {
+  yaz("\n── A — ara proses (reçetede kimlikle bağlı, malzemesiz) uçtan uca: İşi Ver → Teslim Al → sabit ücret (kişiye özel / genel) → tanım değişikliği → geri alma");
+  const { c } = await kopya4("a");
+  try {
+    const ARA = "ara-a4-1";
+    await c.query(`update tanimlar set veri = jsonb_set(veri, '{araProsesler}', '[{"id":"${ARA}","ad":"Sınama baskı","cariId":"${PER.fasonT}"}]') where id = 'tekil'`);
+    // Reçete: A3 fikstürünün kesim + dikim reçetesi; kesimin ARDINDAN ara proses (kimlikle bağ + açık "malzeme gerektirmez").
+    const RY = require("./recete-yardim");
+    const yap = await RY.receteYap(c, { urun: UE, adet: 20, adimlar: RY.BAS_ON, ihtiyaclar: RY.IH_ON });
+    yap.ek = { ...yap.ek, araProsesEklentileri: { "Sınama kesim": [ARA] }, araProsesAsilKimlik: { "Sınama kesim": "prs-a3-kesim" }, araProsesMalzemesiz: [ARA] };
+    await c.query(`update urunler set recete = $2::jsonb, ek = coalesce(ek, '{}'::jsonb) - 'receteEkProsesler' - 'receteEkProsesKimlik' - 'araProsesEklentileri'
+      - 'araProsesAsilKimlik' - 'araProsesMalzemesiz' || $3::jsonb where id = $1`, [UE, JSON.stringify(yap.recete), JSON.stringify(yap.ek)]);
+    const dg = await RY.dogrula(c, UE);
+    const h = await deger(c, "select stk2_recete_ihtiyac('ur-2')");
+    const b = await cagir(c, "stk2_uretim_baslat", { istek: ist("bas"), uretim_id: "ur-2", hesap_iz: h.hesap_iz });
+    const ad = (await c.query("select id, sira, proses_id, ara_proses_id from stk2_uretim_adim where uretim_id = 'ur-2' order by sira")).rows;
+    ok("A4-A0 reçetede kesime kimlikle bağlı ara proses: doğrulandı, üretim başladı, adımlar kesim → ara (ara_proses_id dolu) → dikim",
+      dg.ok && b.ok && ad.length === 3 && ad[1].ara_proses_id === ARA && ad[1].proses_id === ARA && ad[0].proses_id === "prs-a3-kesim",
+      `${kodu(dg)} ${kodu(b)} ${kisa(b.ileti, 160)} ${JSON.stringify(ad.map((x) => [x.sira, x.proses_id, x.ara_proses_id]))}`);
+    const [K, AR] = [ad[0].id, ad[1].id];
+    // Ücretler: ara proses genel 3 (4. basamak), ara proses genel + usta 2 için 5 (3. basamak); ANA proses (kesim) için ara tanımı YOK.
+    const tn = async (ek) => { const r = await fn(c, K4.tan, "stk2_ucret_tanimla", UT(ek)); if (!r.ok) throw new Error(`tanım: ${r.kod} ${r.ileti}`); return r.s.id; };
+    const gA = await tn({ adim_turu: "ara_proses", proses_id: ARA, birim_ucret: 3 });
+    const kA = await tn({ adim_turu: "ara_proses", proses_id: ARA, cari_id: PER.u2, birim_ucret: 5 });
+    const ver = async (adim, kisi, n) => { const r = await F_.ver(c, VER(adim, kisi, n)); if (!r.ok) throw new Error(`İşi Ver: ${r.kod} ${r.ileti}`); return atm(c, r); };
+    const atK = await ver(K, PER.u1, 8); await malzemeVer(c, atK, 8);
+    const tK = await F_.tes(c, TES(atK, 8));
+    const kK = await kayit(c, tK.s.islem_id);
+    ok("A4-A1 kesim (ana proses) teslimi: kayıt 'proses' türünde, ara proses tanımı ana adıma SIZMAZ (kesimde tanım yok → tanımsız)",
+      tK.ok && kK.adim_turu === "proses" && kK.durum === "tanimsiz", `${kodu(tK)} ${JSON.stringify(kK)}`);
+    // Ara adım: iki usta. Malzemesiz adım — malzeme verilmeden teslim.
+    const at1 = await ver(AR, PER.u1, 3), at2 = await ver(AR, PER.u2, 3);
+    const t1 = await A3.oturumla(c, KUL.tes, "stk2_teslim_al", TES(at1, 2));
+    const t2 = await A3.oturumla(c, KUL.tes, "stk2_teslim_al", TES(at2, 2));
+    const [k1, k2] = [t1.ok ? await kayit(c, t1.s.islem_id) : null, t2.ok ? await kayit(c, t2.s.islem_id) : null];
+    const per = t2.ok ? await deger(c, "select personel_id from stk2_iscilik_kayit where islem_id = $1", [t2.s.islem_id]) : null;
+    ok("A4-A2 ara adım teslimi (yalnız teslim yetkili gerçek oturum, malzemesiz): usta 1 → genel ara ücreti 3 (4. basamak), usta 2 → kişiye özel 5 (3. basamak); tür 'ara_proses', kişi kayıtta; tutar sunucuda; dönüş tutarsız",
+      k1 && k1.adim_turu === "ara_proses" && k1.durum === "sabit" && k1.b === "3" && k1.t === "6" && k1.oncelik === 4 && k1.tanim_id === gA
+      && k2 && k2.b === "5" && k2.t === "10" && k2.oncelik === 3 && k2.tanim_id === kA && per === PER.u2 && tutarYok(t1.s) && tutarYok(t2.s),
+      `${kodu(t1)} ${kodu(t2)} ${JSON.stringify([k1, k2])}`);
+    // Tanım sonradan değişir: usta 2'nin ara ücreti 5 → 7 (gerekçeli, onceki_id ile).
+    const dg2 = await fn(c, K4.tan, "stk2_ucret_tanimla", UT({ adim_turu: "ara_proses", proses_id: ARA, cari_id: PER.u2, birim_ucret: 7, onceki_id: kA, gerekce: "ara proses zammı" }));
+    const k2b = await kayit(c, t2.s.islem_id);
+    const t3 = await F_.tes(c, TES(at2, 1));
+    const k3 = await kayit(c, t3.s.islem_id);
+    const t4 = await F_.tes(c, TES(at1, 1));
+    const k4 = await kayit(c, t4.s.islem_id);
+    ok("A4-A3 tanım değişti (usta 2: 5 → 7): ÖNCEKİ teslim aynen 5 / 10 (aynı tanım kimliği); sonraki teslim yeni tanımla 7; usta 1 etkilenmez (3)",
+      dg2.ok && k2b.b === "5" && k2b.t === "10" && k2b.tanim_id === kA && k3.b === "7" && k3.tanim_id === dg2.s.id && k3.oncelik === 3 && k4.b === "3",
+      `${kodu(dg2)} önceki ${JSON.stringify(k2b)} sonraki ${JSON.stringify(k3)} usta1 ${JSON.stringify(k4)}`);
+    // Kişiye özel tanım kaldırılınca usta 2 genele düşer (ara), eski kayıtlar yine değişmez.
+    const kl = await fn(c, K4.tan, "stk2_ucret_tanim_kaldir", { istek: ist("kld"), tanim_id: dg2.s.id, gerekce: "kişiye özel ücret kalktı" });
+    const at2b = await ver(AR, PER.u2, 1);
+    const t6 = await F_.tes(c, TES(at2b, 1));
+    const k6 = await kayit(c, t6.s.islem_id);
+    ok("A4-A4 kişiye özel tanım kaldırılınca usta 2'nin SONRAKİ ara teslimi genel ara ücretine (3, 4. basamak) düşer; önceki iki kaydı (5 ve 7) değişmez",
+      kl.ok && k6.b === "3" && k6.oncelik === 4 && (await kayit(c, t2.s.islem_id)).b === "5" && (await kayit(c, t3.s.islem_id)).b === "7", `${kodu(kl)} ${JSON.stringify(k6)}`);
+    // Geri alma: ara adımın usta 2 teslimi (5 / 10) geri alınır → kayıt iptal, ücret alanları değişmez, iz.
+    const g = await F_.geri(c, GERI(t2.s.islem_id));
+    const kg = await kayit(c, t2.s.islem_id);
+    const iz = await deger(c, "select count(*)::int from stk2_iscilik_iz i join stk2_iscilik_kayit k on k.id = i.kayit_id where k.islem_id = $1 and i.olay = 'iptal'", [t2.s.islem_id]);
+    const tekrar = await F_.tes(c, TES(at2, 2));
+    const kt = tekrar.ok ? await kayit(c, tekrar.s.islem_id) : null;
+    ok("A4-A5 ara teslimi geri alındı: kayıt aynı işlemde iptal (5 / 10 korunur, silinmez), iz 1; aynı işin yeniden teslimi GÜNCEL tanımla (genel 3) yeni kayıt — eski iptal kaydı dirilmez",
+      g.ok && kg.iptal === true && kg.b === "5" && kg.t === "10" && iz === 1 && kt && kt.b === "3" && kt.iptal === false,
+      `${kodu(g)} ${JSON.stringify(kg)} iz ${iz} yeniden ${kodu(tekrar)} ${JSON.stringify(kt)}`);
+    const mb = (await c.query(`select count(*) filter (where k.id is null)::int eksik, count(*) filter (where k.iptal is distinct from i.iptal)::int uyumsuz,
+      count(*) filter (where k.adim_turu = 'ara_proses')::int ara from stk2_uretim_islem i left join stk2_iscilik_kayit k on k.islem_id = i.id
+      where i.tur = 'teslim_al' and i.adet > 0 and i.uretim_id = 'ur-2'`)).rows[0];
+    const tz = await A3.temizMi(c);
+    ok("A4-A6 ur-2'nin her geçerli teslimine bir kayıt, iptal durumu teslimle aynı; ara kayıt sayısı 6; A1–A3 denetimleri temiz",
+      mb.eksik === 0 && mb.uyumsuz === 0 && mb.ara === 6 && tz.temiz, `${JSON.stringify(mb)} ${tz.d || ""}`);
+  } finally { await c.end(); }
+}
+
+// ════════════════ S — aynı öncelikte birden fazla geçerli tanım: sessiz seçim YOK ════════════════
+async function grupS() {
+  yaz("\n── S — aynı öncelik basamağında birden fazla geçerli tanım: seçilmez, M2427; tekil dizin NULL ürün / kişi dahil çifti engeller");
+  const { c } = await kopya4("s");
+  try {
+    const b = await F_.bas(c, BAS("ur-1"));
+    if (!b.ok) throw new Error("ur-1 başlatılamadı: " + b.ileti);
+    const [A1] = await adimlar(c, "ur-1");
+    const g1 = await fn(c, KUL.yon, "stk2_ucret_tanimla", UT({ proses_id: "prs-a3-kesim", birim_ucret: 10 }));
+    // Dizin: genel (ürün NULL) + kişisiz (cari NULL) ikinci geçerli tanım doğrudan (bayrakla, sahibi) bile yazılamaz.
+    await c.query("begin"); await c.query("select set_config('stk2.a4', '1', true)");
+    const dz = await deneTx(c, "insert into stk2_ucret_tanim (istek, kapsam, adim_turu, proses_id, durum, birim_ucret) values ('s-cift', 'genel', 'proses', 'prs-a3-kesim', 'ucretli', 11)");
+    await c.query("rollback");
+    ok("A4-S1 tekil dizin NULL ürün / NULL kişiyi aynı anahtar sayar: genel kişisiz ikinci geçerli tanım (sahibi, bayrakla) 23505", g1.ok && kodu(dz) === "23505", `${kodu(g1)} ${kodu(dz)}`);
+    // Bozulmuş veri: dizin kaldırılır, aynı basamağa ikinci tanım girer → arama SEÇMEZ.
+    await c.query("drop index stk2_ucret_tanim_tek");
+    await c.query("begin"); await c.query("select set_config('stk2.a4', '1', true)");
+    await c.query("insert into stk2_ucret_tanim (istek, kapsam, adim_turu, proses_id, durum, birim_ucret) values ('s-cift', 'genel', 'proses', 'prs-a3-kesim', 'ucretli', 11)");
+    await c.query("commit");
+    const bul = await dene(c, "select * from stk2_a4_ucret_bul($1, 'proses', 'prs-a3-kesim', null)", [UE]);
+    const at = await atm(c, await F_.ver(c, VER(A1, PER.u1, 4))); await malzemeVer(c, at, 4);
+    const isl0 = await deger(c, "select count(*)::int from stk2_uretim_islem");
+    const t = await F_.tes(c, TES(at, 2));
+    const isl1 = await deger(c, "select count(*)::int from stk2_uretim_islem");
+    ok("A4-S2 aynı basamakta iki geçerli tanım (bozulmuş veri): arama M2427 (iki tanım kimliği iletide, ücret yok); Teslim Al da M2427 ile durur, işlem yazılmaz",
+      kodu(bul) === "M2427" && /birden fazla geçerli ücret tanımı/.test(bul.ileti) && !/1[01]\b/.test(bul.ileti.replace(/uct-[0-9a-f]+/g, "")) && kodu(t) === "M2427" && isl0 === isl1,
+      `${kodu(bul)} ${kisa(bul.ileti, 200)} teslim ${kodu(t)} işlem ${isl0}→${isl1}`);
+    // Üst basamakta tek tanım varsa alt basamaktaki çift karar vermez (ilk dolu basamak karar verir).
+    const u1 = await fn(c, KUL.yon, "stk2_ucret_tanimla", UT({ kapsam: "urun", urun_id: UE, proses_id: "prs-a3-kesim", birim_ucret: 15 }));
+    const t2 = await F_.tes(c, TES(at, 2));
+    const k2 = t2.ok ? await kayit(c, t2.s.islem_id) : null;
+    ok("A4-S3 üst basamakta (ürün + adım) tek tanım varsa karar odur (15, 2. basamak); alttaki çift kullanılmaz", u1.ok && k2 && k2.b === "15" && k2.oncelik === 2,
+      `${kodu(u1)} ${kodu(t2)} ${JSON.stringify(k2)}`);
+  } finally { await c.end(); }
+}
+
+// ════════════════ N — eski ücretlerden kimlikli öneri + tek tek kullanıcı doğrulaması (taşıma YOK) ════════════════
+async function grupN() {
+  yaz("\n── N — öneri listesi salt okur; yalnız tek adaylı öneri, ekranda görülen değer geri gönderilerek, gerekçeyle, tek tek onaylanır; toplu / otomatik taşıma yok");
+  const { c } = await kopya4("n");
+  try {
+    // Eski ücret verisi (485 biçimi; sınama değerleri): ürün proses ücretleri (ADLA), ürüne özel ara ücretleri (kimlikle), ara tanım ücretleri.
+    await c.query(`update tanimlar set veri = jsonb_set(veri, '{araProsesler}', '[{"id":"ara-n1","ad":"Sınama baskı","ucret":3},{"id":"ara-n2","ad":"Sınama nakış","ucret":4},
+      {"id":"ara-n2","ad":"Sınama nakış (eski kopya)","ucret":5},{"id":"ara-n3","ad":"Sınama kesim","ucret":0}]') where id = 'tekil'`);
+    await c.query(`update urunler set proses_ucretleri = '{"Sınama kesim": 12, "Sınama dikim": 0, "Silinmiş proses": 5}'::jsonb,
+      ek = coalesce(ek, '{}'::jsonb) || '{"araProsesUcretleri": {"ara-n1": 2.5, "ara-yok": 1}}'::jsonb where id = '${UE}'`);
+    await c.query(`update urunler set proses_ucretleri = '{" Sınama Dikim ": 7}'::jsonb where id = 'inc-bot'`);
+    const tanim0 = await deger(c, "select count(*)::int from stk2_ucret_tanim");
+    const liste = async (e = K4.gor) => oturumSql(c, e, "select * from stk2_ucret_tasima_onerileri()", [], { kesinlestir: false });
+    const L = await liste();
+    const by = (kaynak, anahtar, urun) => L.rows.find((x) => x.kaynak === kaynak && x.kaynak_anahtar === anahtar && (urun === undefined || x.urun_id === urun));
+    const sn = (o) => (o ? `${o.sinif}${o.onaylanabilir ? "+" : ""}` : "yok");
+    const bek = [
+      [by("urun.proses_ucretleri", "Sınama kesim", UE), "belirsiz"],   // ara proses "Sınama kesim" (ara-n3) aynı adda → proses + ara
+      [by("urun.proses_ucretleri", "Sınama dikim", UE), "gecersiz_deger"],
+      [by("urun.proses_ucretleri", "Silinmiş proses", UE), "adaysiz"],
+      [by("urun.proses_ucretleri", " Sınama Dikim ", "inc-bot"), "tek_aday_bicim"],
+      [by("urun.ek.araProsesUcretleri", "ara-n1", UE), "tek_aday+"],
+      [by("urun.ek.araProsesUcretleri", "ara-yok", UE), "adaysiz"],
+      [by("tanimlar.araProsesler.ucret", "ara-n1"), "tek_aday+"],
+      [by("tanimlar.araProsesler.ucret", "ara-n2"), "belirsiz"],
+      [by("tanimlar.araProsesler.ucret", "ara-n3"), "gecersiz_deger"],
+    ];
+    ok("A4-N1 öneri sınıfları: aynı adda proses + ara proses → belirsiz; 0 değer → gecersiz_deger (0 ≠ ücretsiz); silinmiş ad → adaysiz; yalnız biçim farkı → tek_aday_bicim (onaylanamaz); kimlikle tek ara → tek_aday (onaylanabilir); aynı kimlikte iki ara kaydı → belirsiz",
+      L.ok && bek.every(([o, s]) => sn(o) === s), L.ok ? bek.map(([o, s]) => `${sn(o)}${sn(o) === s ? "" : "≠" + s}`).join(" ") : kodu(L));
+    const okuma = [await liste(K4.tan), await liste(K4.tam), await liste(KUL.urt)];
+    ok("A4-N2 öneri listesi yalnız ucret.gor (liste ücret taşır): tanımlayıcı / tamamlayıcı / üretim yetkilisi 42501; liste hiçbir tanım YAZMAZ (taşıma yok)",
+      okuma.every((x) => kodu(x) === "42501") && (await deger(c, "select count(*)::int from stk2_ucret_tanim")) === tanim0, okuma.map(kodu).join(" "));
+    // Onay: ürüne özel ara ücreti 2,5. Ekranda görülen değerler geri gönderilir.
+    const o1 = by("urun.ek.araProsesUcretleri", "ara-n1", UE);
+    const ON = (o, ek = {}) => ({ istek: ist("onr"), oneri_anahtari: o.oneri_anahtari, kapsam: o.kapsam, urun_id: o.urun_id, adim_turu: o.adim_turu, proses_id: o.proses_id,
+      birim_ucret: Number(o.birim_ucret), gerekce: "eski ürün kartındaki ara proses ücreti doğrulandı", ...ek });
+    const yy = [await fn(c, K4.gor, "stk2_ucret_oneri_onayla", ON(o1)), await fn(c, K4.tam, "stk2_ucret_oneri_onayla", ON(o1)), await fn(c, KUL.urt, "stk2_ucret_oneri_onayla", ON(o1))];
+    const e1 = await fn(c, K4.tan, "stk2_ucret_oneri_onayla", ON(o1, { birim_ucret: 2.6 }));
+    const e2 = await fn(c, K4.tan, "stk2_ucret_oneri_onayla", ON(o1, { kapsam: "genel", urun_id: null }));
+    const e3 = await fn(c, K4.tan, "stk2_ucret_oneri_onayla", ON(o1, { gerekce: " " }));
+    const e4 = await fn(c, K4.tan, "stk2_ucret_oneri_onayla", { ...ON(o1), oneriler: [o1.oneri_anahtari] });
+    ok("A4-N3 onay yalnız ucret.tanimla (görücü / tamamlayıcı / üretim 42501); ekranda görülenden farklı ücret ya da kapsam M2422; gerekçesiz M2424; liste / toplu alan M2420 — hiçbiri yazmaz",
+      yy.every((x) => kodu(x) === "42501") && kodu(e1) === "M2422" && kodu(e2) === "M2422" && kodu(e3) === "M2424" && kodu(e4) === "M2420"
+      && (await deger(c, "select count(*)::int from stk2_ucret_tanim")) === tanim0, [...yy, e1, e2, e3, e4].map(kodu).join(" "));
+    const ok1 = await fn(c, K4.tan, "stk2_ucret_oneri_onayla", ON(o1));
+    const t1 = ok1.ok ? await tek(c, "select kapsam, urun_id, adim_turu, proses_id, trim_scale(birim_ucret)::text b, cari_id, oneri_anahtari, oneri_kaynak from stk2_ucret_tanim where id = $1", [ok1.s.id]) : null;
+    const L2 = await liste();
+    const o1b = L2.rows.find((x) => x.oneri_anahtari === o1.oneri_anahtari);
+    const tekrar = await fn(c, K4.tan, "stk2_ucret_oneri_onayla", ON(o1));
+    ok("A4-N4 onaylanan öneri → ürüne özel, kişisiz ara proses tanımı 2,5 (kaynağı öneri anahtarıyla izli); dönüş tutarsız; listede artık tanim_var_ayni (yeniden onaylanamaz: M2422)",
+      ok1.ok && tutarYok(ok1.s) && t1 && t1.kapsam === "urun" && t1.urun_id === UE && t1.adim_turu === "ara_proses" && t1.proses_id === "ara-n1" && t1.b === "2.5"
+      && t1.cari_id === null && t1.oneri_anahtari === o1.oneri_anahtari && /araProsesUcretleri:ara-n1/.test(t1.oneri_kaynak)
+      && o1b && o1b.sinif === "tanim_var_ayni" && kodu(tekrar) === "M2422", `${kodu(ok1)} ${JSON.stringify(t1)} ${sn(o1b)} ${kodu(tekrar)}`);
+    // Bayat: genel ara ücreti listeden sonra değişir (3 → 3,5) — eski öneri anahtarıyla onay M2422.
+    const o2 = by("tanimlar.araProsesler.ucret", "ara-n1");
+    await c.query(`update tanimlar set veri = jsonb_set(veri, '{araProsesler,0,ucret}', '3.5') where id = 'tekil'`);
+    const bayat = await fn(c, K4.tan, "stk2_ucret_oneri_onayla", ON(o2));
+    const n2 = await deger(c, "select count(*)::int from stk2_ucret_tanim");
+    // Onaylanamaz sınıflar: belirsiz / adaysız / geçersiz değer / biçim → M2420.
+    const yasak = await Promise.all([["urun.proses_ucretleri", "Sınama kesim", UE], ["urun.proses_ucretleri", "Silinmiş proses", UE], ["urun.proses_ucretleri", "Sınama dikim", UE],
+      ["urun.proses_ucretleri", " Sınama Dikim ", "inc-bot"]].map(([k, a, u]) => by(k, a, u)));
+    const ry = [];
+    for (const o of yasak) ry.push(await fn(c, K4.tan, "stk2_ucret_oneri_onayla", ON(o, { birim_ucret: Number(o.birim_ucret || 1), proses_id: o.proses_id || "prs-a3-kesim" })));
+    ok("A4-N5 kaynak değer listeden sonra değişti → eski öneri anahtarı BAYAT, M2422, yazılmaz; belirsiz / adaysız / geçersiz değer / biçim eşlemesi M2420 (sınıf iletide) — hiçbiri yazmaz",
+      kodu(bayat) === "M2422" && n2 === tanim0 + 1 && ry.every((x) => kodu(x) === "M2420") && /sınıf: belirsiz/.test(ry[0].ileti),
+      `${kodu(bayat)} ${ry.map(kodu).join(" ")} ${kisa(ry[0].ileti, 120)}`);
+    // Onaylanan tanım teslimde kullanılır; üretim kaydındaki eski ücret anahtarı (proses_ucretleri) teslime HİÇ girmez.
+    const L3 = await liste();
+    const o3 = L3.rows.find((x) => x.kaynak === "tanimlar.araProsesler.ucret" && x.kaynak_anahtar === "ara-n1");
+    const ok3 = await fn(c, K4.tan, "stk2_ucret_oneri_onayla", ON(o3));
+    const t3 = ok3.ok ? await tek(c, "select kapsam, trim_scale(birim_ucret)::text b from stk2_ucret_tanim where id = $1", [ok3.s.id]) : null;
+    ok("A4-N6 yenilenen listede güncel değerle (3,5) aynı kaynak yeniden önerilir ve onaylanır → genel ara tanımı 3,5; iki tanım ayrı kapsamda (ürüne özel 2,5 önce gelir)",
+      ok3.ok && t3 && t3.kapsam === "genel" && t3.b === "3.5", `${kodu(ok3)} ${JSON.stringify(t3)}`);
+    const tutarSiz = (await oturumSql(c, K4.tan, "select stk2_ucret_oneri_onayla($1::jsonb) r", [JSON.stringify(ON(o1, { istek: "x" }))], { kesinlestir: false }));
+    ok("A4-N7 ret iletileri ücret taşımaz (tanim_var iletisinde yalnız tanım kimliği)", !/2[.,]5|3[.,]5/.test(tutarSiz.ileti || ""), kisa(tutarSiz.ileti, 140));
+  } finally { await c.end(); }
+}
+
 // ════════════════ D — iletiler: tutar sızdırmaz ════════════════
 async function grupD() {
   yaz("\n── D — A4 hata iletileri ücret / tutar taşımaz (kaynak taraması)");
@@ -518,7 +780,7 @@ async function grupD() {
   yaz(`A4 dilim 1 sınaması — gruplar ${SECIM.join(",")} (A3 fikstürü + M4)`);
   try {
     await A3.hazirla();
-    const G = { K: grupK, G: grupG, E: grupE, T: grupT, Y: grupY, O: grupO, D: grupD };
+    const G = { K: grupK, G: grupG, E: grupE, B: grupB, T: grupT, A: grupA, S: grupS, Y: grupY, O: grupO, N: grupN, D: grupD };
     for (const g of SECIM) if (G[g]) await G[g]();
   } catch (e) {
     kal++; kalanlar.push("BEKLENMEYEN HATA");

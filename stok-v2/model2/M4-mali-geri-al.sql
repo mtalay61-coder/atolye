@@ -33,6 +33,9 @@ begin
   drop trigger stk2_a4_teslim_sabitle on public.stk2_uretim_islem;
   drop trigger stk2_a4_teslim_iptal on public.stk2_uretim_islem;
 
+  drop function public.stk2_ucret_oneri_onayla(jsonb);
+  drop function public.stk2_ucret_tasima_onerileri();
+  drop function public.stk2_a4_ucret_onerileri();
   drop function public.stk2_iscilik_kayitlari(text, text, boolean);
   drop function public.stk2_ucret_tanimlari(boolean);
   drop function public.stk2_iscilik_ucretsiz_dogrula(jsonb);
@@ -56,6 +59,7 @@ begin
   drop function public.stk2_a4_yazma_koru();
   drop function public.stk2_a4_gecis_onkosul();
   drop function public.stk2_a4_uretim_mali_koru();
+  drop function public.stk2_a4_yalniz_cikarma(jsonb, jsonb);
   drop function public.stk2_a4_iscilik_koru();
   drop function public.stk2_a4_uretim_ad(text);
   drop function public.stk2_a4_mal_tasir_mi(jsonb);
