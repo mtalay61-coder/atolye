@@ -827,3 +827,118 @@ durum kurulmaması; üretilmeyen formülü; hurdalı Teslim Al'ın sonraki akıb
 iptali ekranı son akış kabulünden önce zorunlu (226 §11 madde 21); REZ SINIR D1 açık; R1–R6 kapanmış sayılmaz; 228 yalnız belge.
 Canlı, main, `surum.json`, yayın: dokunulmadı. **Koşulmayan (bilerek; son akış kabulünde):** `test/kosu.sh`, A1-E / A2-E ekran, A1 / A2
 sunucu sınamaları (A1 beklenen işlev listesine dört yeni işlev eklendi — koşulmadı).
+
+## 17. 12. tur — telafi beden / varyant bağı, fason kimlikle, iş verme iptali ve üretim tanımları ekranları (13 Aralık; yalnız yerel, istemci 1.744.907)
+
+Kullanıcı (11. turun "onay bekleyen seçimler"ine yanıt, dokuz seçimi yeniden sormadan): telafi ayrı yetkide; kaynak hurdaya, mamul
+varyantına ve bedenine bağlı; bir bedendeki hurda başka bedenin tavanını artırmaz; telafi önceki adımlardan başlayabilir, aynı hurda için
+her adımda ayrı hak doğmaz, sonraki proseslere geçiş normal sırayla; "üretilmeyen"de açılmış ile tamamlanmış telafi karışmaz (örnekle
+doğrula); akıbet Teslim Al yetkisinde kalabilir, sonraki akıbet hareketi olan teslim bağımlılıklar geri alınmadan iptal edilemez; depo
+kimliği konum olabilir ama hurda satılabilir / serbest stoka karışmaz; durum tanımlama ekranı ve yetkisi olmadan kullanıcı çıkmazda
+kalmaz; fason rolü kimlikle, etiket yalnız kontrollü ilk eşleme; iptalde kalan sunucuda kilit altında doğrulanır (bayatsa ret), gerekçe
+zorunlu, malzeme kendiliğinden depoya dönmez. "A3-E4'e henüz geçme; canlı, main ve yayın kapsam dışında."
+
+### 17.1 Telafi: beden + varyant bağı, tek akış
+
+- **Hurdanın beden / varyant dağılımı** (`stk2_uretim_hurda_beden`): Teslim Al'da hurda hangi bedendense o beden. Çok bedenli emirde
+  `hurda_bedenler:[{olcu_id, varyant_id?, adet}]` AÇIKÇA girilir (tahmin yok, M2279); tek bedenli emirde o beden. Varyant = mamul ürünün
+  o bedendeki (ve emrin rengi yazılıysa o renkteki) varyant kaydı; tek aday varsa o, birden çoksa kimlikle seçilir. Hurda anında
+  SABİTLENİR.
+- **Telafi** yükü `{istek, hurda_islem_id, baslangic_adim_id, olcu_id?, adet, gerekce}`; yetki ayrı `uretim.hurda_telafi` (değişmedi).
+  Σ (bu hurdanın O BEDENDEKİ geçerli telafileri) ≤ hurdanın o bedendeki adedi (M2225); başka bedenin hurdasıyla telafi M2224 ("«41»
+  bedeninde değil"); başlangıç adımı aynı üretimin, hurda adımından sonra olmayan bir adımı (M2224).
+- **Tek akış** (`stk2_a3_telafi_kapasite`): başlangıç adımında telafi adedi kadar iş; sonraki her adımda (hurda adımına kadar) yalnız
+  önceki adımda BU telafiyle SAĞLAM teslim alınan kadar. Aynı hurda için her adımda bağımsız hak doğmaz (W4: ikinci telafi her adımdan
+  M2225; W5: kesim teslimi olmadan dikim telafi işi M2217). Hurda adımından sonrası normal plan kovası.
+- **Beden tavanı:** normal işlerin beden sınırı emrin bedenidir — telafi EKLENMEZ (11. turdaki genişletme kaldırıldı; W3: 40 bedeni emir
+  tavanını aşınca M2279). Telafi işi yalnız telafinin bedeninde, telafi kapasitesi kadar teslim alınır.
+- Telafinin sonraki adıma kapasite vermiş teslimi, o kapasiteyi kullanan iş dururken geri alınamaz (M2259, W5).
+
+### 17.2 Sayım — açılan / tamamlanan / bekleyen telafi ve üretilmeyen (tek tanım: `stk2_a3_uretim_sayim`)
+
+`stk2_uretim_v` ve eksikle kapatma aynı işlevi okur. telafi = açılan; telafi_tamamlanan = telafi işleriyle HURDA ADIMINDA sağlam teslim;
+telafi_bekleyen = açılan − tamamlanan − telafi işinde çıkan hurda; eksik = planlanan − sağlam;
+**eksik = (plan hurdası − tamamlanan telafi) + üretilmeyen** — üretilmeyen yalnız hiç işlenmemiş planlanan birimdir; açılmış ama
+tamamlanmamış telafi üretilmeyene ikinci kez yazılmaz, bekleyende ayrı görünür. Örnekler (gerçek PG, `a3-sinama` W6 / W8):
+
+| Örnek | Planlanan | Sağlam | Hurda | Telafi açılan / tamamlanan / bekleyen | Eksik | Üretilmeyen |
+|---|---|---|---|---|---|---|
+| W6: 40×12 + 41×8; dikimde 3 hurda (40); telafi 3 kesimden, 2'si dikimde sağlam | 20 | 19 | 3 | 3 / 2 / 1 | 1 | 0 |
+| W7: aynı, son telafi birimi de tamamlanınca | 20 | 20 | 3 | 3 / 3 / 0 | 0 | 0 → Tamamlandı |
+| W8: dikimde 5 hurda (40:3, 41:2); telafi 40 için 2 (kesimden) + 41 için 1 (dikimden); 1 tamamlandı | 20 | 16 | 5 | 3 / 1 / 2 | 4 | 0 |
+
+W8'de eksik 4 = (hurda 5 − tamamlanan 1); bunun 2'si telafi bekliyor, 2'sinin (40'ta 1, 41'de 1) telafisi açılmadı. Açık telafi işinin
+kalanı iptal edilince sayılar aynı kalır; eksikle kapanışta üretilmeyen 1 gönderen M2263, 0 kabul; kapanış kaydı 3 / 1 / 2 / 0 tutar.
+
+### 17.3 Akıbet ve hurda konumu
+
+- Akıbet hareketi `uretim.teslim_al` yetkisinde kaldı (kullanıcı onayı). Sonraki akıbet hareketi dururken hurdalı Teslim Al geri alınamaz
+  (M2252, 11. turdan; N8 geçiyor).
+- Konum = depo kimliği yalnız YER bilgisidir: `stk2_hareket` / `stk_bakiye` yazılmaz; hurda o deponun satılabilir ya da serbest mamul
+  stoğuna karışmaz (W2: konum Depo C'nin bakiyesi değişmez; mamul stoğuna yalnız sağlam girer).
+- **Çıkmaz yok:** etkin durum yokken Teslim Al hurdası M2227 artık nereden ve hangi yetkiyle tanımlanacağını söyler ("Stok (yeni model) ›
+  Üretim tanımları › Hurda durumları", tanımlar ya da stok düzenleme yetkisi). Ekran §17.6.
+
+### 17.4 Fason rolü kimlikle
+
+- `stk2_usta_fason` (cari kimliğine bağlı; aktif = fason, aktif false = "fason değil" kararı; satır yok = karar yok) + `stk2_usta_fason_gecmis`
+  (yalnız ekleme). Silinmez; doğrudan yazma 42501 / M2010.
+- `stk2_usta_rol` artık etiketten OKUMAZ: fason = aktif kayıt; personel = temel tip Personel ve aktif fason kaydı yok. Etiket «Dış atölye»
+  olarak yeniden adlandırılınca kayıtlı fason yine iş alır (Q1; ekranda U6).
+- **Kontrollü ilk eşleme** `stk2_usta_fason_ilk_esleme {istek, cari_ids}`: kullanıcı tek tek seçer; her biri BUGÜN etiketi taşımalı ve kararı
+  olmamalı, biri uymazsa hiçbiri yazılmaz (M2268); etiketin o anki değeri geçmişe kanıt olarak yazılır. Etiketli ama eşlenmemiş cari iş
+  ALAMAZ (M2206, ileti eşleme yolunu söyler) — belirsizlikte kayıt durur, personel sayılmaz.
+- `stk2_usta_fason_kaydet {istek, cari_id, fason, onceki}`: `onceki` ekranın gördüğü durumdur, kilit altındakiyle farklıysa M2267 (bayat);
+  eşzamanlı ikinci kayıt bekler ve M2267 alır. Pasif / Müşteri temel tipli cari fason yapılamaz (M2268). Yetki: cari düzenleme.
+- Görünümler `stk2_usta_fason_v` (+ `esleme_bekliyor`), `stk2_usta_fason_gecmis_v` — mali alan / oluşturan yok.
+
+### 17.5 İş verme iptali (sunucu + ekran)
+
+- `stk2_is_iptal {istek, atama_id, kalan_adet, gerekce}`: `kalan_adet` ekranın gördüğü kalandır (zorunlu, sayı); üretim + adım + iş satırı
+  kilitliyken yeniden hesaplanır, farklıysa M2266 (bayat), hiçbir şey yazılmaz. Gerekçe zorunlu (boş / boşluk M2266), işlem satırında
+  saklanır. Kısmi iptal yok (kalanın tamamı).
+- İptal ustadaki malzemeye DOKUNMAZ (usta bakiyesi, usta defteri, stok hareketi, depo bakiyesi, tahsis aynı — X2); dönüş ayrı İade ile.
+- Eşzamanlılık (X4): teslim ↔ iptal iki sırada da ikincisi bekler; iptal bayat kalanla reddedilir, teslim iptal edilmiş kalanı aşamaz.
+- **Ekran** (İşi Ver › işler tablosu, `Kalanı iptal et`): yalnız verilmiş, kalanı olan işte ve yetkiliye görünür; form gördüğü kalanı ve
+  "Ustadaki malzeme ustada KALIR" notunu gösterir; gerekçe yazılmadan gönder kapalı; bayat ret formu kapatır ve listeyi yeniler.
+
+### 17.6 Üretim tanımları ekranı (yeni sekme, `src/159-stk2-utanim.jsx`)
+
+- **Hurda durumları:** liste, ekle (ad, "konum gerekir mi" seçimi ZORUNLU, sıra), düzenle, pasif yap / etkinleştir (silme yok), geçmiş
+  (kişi / oturum kimliği gösterilmez). Etkin durum yoksa uyarı. Yetki: tanımlar ya da stok düzenleme; yetkisiz kullanıcı salt okur + not.
+- **Fason ustalar:** eşleme bekleyen etiketli cariler (seçerek eşle), kayıtlı fasonlar (kaldır — ekranın gördüğü durumla), kaldırılmışlar,
+  elle ekle (etkin, Müşteri olmayan cariler), geçmiş. Yetki: cari düzenleme; yetkisiz salt okur + not.
+
+### 17.7 Sınama sonuçları (13 Aralık, son kodla, sırayla)
+
+| Sınama | Sonuç | Çıktı |
+|---|---|---|
+| `a3-sinama` (YENİ Q fason, W bedenli telafi + iki örnek, X iptal; U21 telafi kapasite okuma yardımcısına izin; Ş4 iptal + tanım işlevleri) | 232 ✓ / 0 ✗ / 0 ⚠ | `test/model2/cikti/a3-sinama.txt` |
+| `a3e3-ekran` (YENİ P iptal ekranı 4, U üretim tanımları 7) | 41 ✓ / 0 ✗ | `cikti/a3e3-ekran.txt` |
+| `a3e2-ekran` / `a3e-ekran` / `a3r2-ekran` / `a3r2-kutu-ekran` | 37 / 33 / 23 / 4 ✓, 0 ✗ | `cikti/` |
+| `recete-sinama` / `ycz-sinama` | 111 / 45 ✓, 0 ✗ | `cikti/` |
+| M3 geri al → yeniden kur → geri al (boş kopya) | temiz, A3 nesnesi kalmadı | — |
+| `yap.sh` | bütün denetimler TEMİZ | — |
+
+İlk koşularda bulunan ve düzeltilen: `cariler.kod` tamsayı — coalesce metinle 42804 (`::text`); A1'in `stk2_ad`'ı 'olcu' türünü bilmiyor,
+iletiler "kayıt yok (b-41)" diyordu → A3'e özel `stk2_a3_olcu_ad` (A1 parmak izi değişmesin diye A1'e dokunulmadı); ileti eki "emriı"
+(recete T10); sürüm geçmişi kaydında boş `degisen` / `duzeltilen` dizileri; a3e3 sınamasında tanımsız yardımcı.
+
+### 17.8 Açık kayıtlar
+
+- **`birim-kart-kutu` B2 — ÖNCEDEN DE BOZUK, AÇIK.** Neden: `fdb59ac` (A3-R2 istemci, 12 Aralık, yalnız `claude/model2-yerel`)
+  `uretimKutuSecimiGerekli`'nin dönüşüne kimlikli kutu rengi seçeneklerini (`secenekler`) ekledi; sınamanın beklenen değeri
+  güncellenmedi (çıkan fazladan `secenekler` taşıyor; sınama verisinde renk kimliği olmadığından "(kimliksiz)" etiketli). Etki: "seçim
+  gerekir mi" kararı değişmedi (B1, B3–B11 geçiyor; Kesim'de null, Paket'te gerekli); fark yalnız dönüşteki ek alan. main / canlı bu
+  commit'i taşımıyor. Düzeltilmedi; son akış kabulünden önce kullanıcıya açıklanıp karar alınacak. "Tüm birim testleri temiz" DENMEZ.
+- `stk2_a3_denetim_v` uygulama rolüyle okununca `stk2_a3_durum_hesap` için yetki hatası veriyor (önceden var; denetim yönetici
+  bağlantısıyla koşuyor). Düzeltilmedi, ayrı bulgu.
+- **Onay bekleyen seçimlerim (kullanıcı kararı değil):** fason kaydı yetkisi = cari düzenleme; Müşteri temel tipli cari fason yapılamaz;
+  "fason değil" kararının da kayıtla tutulması; iptalde kısmi iptal yok; çok bedenli hurdada varyantın tek adaydan kendiliğinden seçilmesi;
+  telafi kapasitesinin "önceki adımın sağlam teslimi" olarak akması; Üretim tanımları sekmesinin yeri ve durum yetkisinin (tanımlar ya da
+  stok düzenleme) oluşu.
+
+**A3 TAMAMLANMADI.** A3-E1/E2/E3 kabul edilmedi; A3-E4 (Teslim Al, hurda / telafi / akıbet ekranları) ve A3-E5 yazılmadı; REZ SINIR D1
+açık; R1–R6 kapanmış sayılmaz; 228 yalnız belge. Canlı, main, `surum.json`, yayın: dokunulmadı. **Koşulmayan (bilerek; son akış
+kabulünde):** `test/kosu.sh`, A1-E / A2-E ekran, A1 / A2 sunucu sınamaları (`a1-sinama`'nın A3 işlev listesi 19'a çıktı — koşulmadı;
+m3dene'de uygulama rolünün çalıştırabildiği A3 işlevlerinin bu listeyle birebir aynı olduğu doğrudan sorguyla görüldü).

@@ -119,7 +119,7 @@ alter table public.stk2_istek drop constraint stk2_istek_islem_check;
 alter table public.stk2_istek add constraint stk2_istek_islem_check
   check (islem in ('fis', 'geri_al', 'tahsis', 'tahsis_transfer', 'yolda', 'esleme', 'kabul', 'kabul_tartim', 'kabul_sayim', 'kabul_onay',
                    'uretim_baslat', 'is_ver', 'teslim_al', 'iade_al', 'aktar', 'malzeme_kapat', 'is_iptal', 'uretim_geri_al', 'eksikle_kapat',
-                   'yolda_bayat_coz', 'recete_dogrula', 'hurda_telafi', 'hurda_akibet', 'hurda_durum'));
+                   'yolda_bayat_coz', 'recete_dogrula', 'hurda_telafi', 'hurda_akibet', 'hurda_durum', 'usta_fason'));
 -- Çok fişli işlem: A1'in istek başına (ve geri alma isteği başına) TEK fiş kısıtı, istek + TÜR başına tek fişe genişler. A1 / A2 yazıcıları
 -- işlem başına yine tek fiş yazar (davranış aynı); yalnız A3 işlemleri bir istekte farklı türden birden çok bağlı fiş yazar / geri alır.
 alter table public.stk2_fis drop constraint stk2_fis_istek_key;
@@ -277,7 +277,10 @@ create table public.stk2_uretim_islem (
   iptal boolean not null default false,
   iptal_zamani timestamptz,
   iptal_istek text unique references public.stk2_istek (istek),
-  check (iptal = (iptal_zamani is not null))
+  -- A3 12. tur (kullanıcı kuralı): iş verme iptalinin gerekçesi zorunlu; öbür işlemlerde boş.
+  gerekce text,
+  check (iptal = (iptal_zamani is not null)),
+  check ((tur = 'is_iptal') = (gerekce is not null and btrim(gerekce) <> ''))
 );
 create index stk2_uretim_islem_uretim on public.stk2_uretim_islem (uretim_id);
 create index stk2_uretim_islem_atama on public.stk2_uretim_islem (atama_id);
@@ -356,18 +359,68 @@ create unique index stk2_hurda_hareket_islem on public.stk2_hurda_hareket (islem
 -- telafi, sırası bu adıma kadar (dahil) olan adımlarda o kadar adet ek iş kapasitesi açar (bozulan parça baştan o adıma kadar yeniden
 -- yapılır; sonraki adımlar zaten o parçayı almamıştır — planlanan kapasiteleri yeter). Σ geçerli telafi (hurda başına) ≤ hurda adedi.
 -- Geçerlilik = işlemin geçerliliği. Stok / usta satırı yazmaz; malzeme, telafi işine olağan İşi Ver (UST) ile verilir.
+-- A3 12. tur (kullanıcı kuralı): telafi kaynak hurdaya, MAMUL VARYANTINA ve BEDENİNE bağlıdır (olcu_id + varyant_id = hurdanın o bedeni,
+-- stk2_uretim_hurda_beden); bir bedendeki hurda başka bedenin tavanını artırmaz. baslangic_adim_id = telafinin başladığı adım (hurda
+-- adımı ya da öncesi; kimlikle seçilir). Telafi TEK BİR AKIŞTIR: başlangıç adımında telafi adedi kadar iş verilebilir; sonraki her adımda
+-- (hurda adımına kadar) yalnız bir önceki adımda bu telafiyle SAĞLAM teslim alınan kadar (stk2_a3_telafi_kapasite) — aynı hurda için
+-- her adımda ayrı bir telafi hakkı doğmaz. Hurda adımından sonraki adımlara geçiş normal üretim sırasıdır (planlanan kova: hurdalı
+-- birim oraya hiç ulaşmamıştı).
 create table public.stk2_uretim_telafi (
   islem_id text primary key references public.stk2_uretim_islem (id),
   donem_id text not null references public.stk2_donem (id),
   uretim_id text not null references public.stk2_uretim (uretim_id),
   hurda_islem_id text not null references public.stk2_uretim_hurda (islem_id),
   adim_id text not null references public.stk2_uretim_adim (id),
+  baslangic_adim_id text not null references public.stk2_uretim_adim (id),
+  olcu_id text,
+  varyant_id text not null,
   adet numeric not null check (adet > 0),
   gerekce text not null check (btrim(gerekce) <> ''),
   olusturan uuid default auth.uid(),
   olusturma timestamptz not null default now()
 );
 create index stk2_uretim_telafi_hurda on public.stk2_uretim_telafi (hurda_islem_id);
+
+-- HURDANIN BEDEN / VARYANT DAĞILIMI (A3 12. tur): Teslim Al'da hurda adedinin hangi bedenden olduğu (çok bedenli emirde açıkça girilir,
+-- tahmin edilmez; tek bedenli emirde o beden). varyant_id = mamulün (ürün + emrin rengi + beden) varyant kaydı — hurda anında kimlikle
+-- çözülür ve SABİTLENİR (emrin rengi sonradan değişse de telafinin bağı değişmez). Geçerliliği hurdanın geçerliliğidir.
+create table public.stk2_uretim_hurda_beden (
+  id bigint generated always as identity primary key,
+  islem_id text not null references public.stk2_uretim_hurda (islem_id),
+  donem_id text not null references public.stk2_donem (id),
+  olcu_id text,
+  varyant_id text not null,
+  adet numeric not null check (adet > 0)
+);
+create unique index stk2_uretim_hurda_beden_tekil on public.stk2_uretim_hurda_beden (islem_id, coalesce(olcu_id, ''));
+
+-- FASON ROLÜ KİMLİKLE (A3 12. tur, kullanıcı kuralı): "Fason rolü kimlikle tutulsun; «Fasoncu» adının değişmesi iş alma hakkını
+-- değiştirmesin; mevcut etiket yalnız kontrollü ilk eşleme için kullanılsın." Model 1'de cari tipi etiketi (ek->>'altTip') kimliksiz bir
+-- addır ve Tanımlar'da yeniden adlandırılınca bütün carilerde değişir. Bu tablo cari KİMLİĞİNE bağlı rol kaydıdır: aktif = fason ustadır;
+-- aktif false = açıkça fason DEĞİL (karar verilmiş). Satır yoksa karar verilmemiştir. Silinmez; her değişiklik geçmişe eklenir.
+-- Yazanlar: stk2_usta_fason_ilk_esleme (etiketi bugün «Fasoncu» olan carileri, kullanıcı tek tek onaylayarak — kaynak 'ilk_esleme', o
+-- anki etiket geçmişe kanıt olarak yazılır) ve stk2_usta_fason_kaydet (elle ekle / çıkar — kaynak 'elle'). İş verme kuralı bu tablodan
+-- okur, etiketten OKUMAZ (stk2_usta_rol). cari_id yabancı anahtar DEĞİL (stk2_atama.personel_id gibi; model 1 cari silme yolunu
+-- değiştirmemek için) — yazılırken cari varlığı denetlenir.
+create table public.stk2_usta_fason (
+  cari_id text primary key check (btrim(cari_id) <> ''),
+  aktif boolean not null,
+  kaynak text not null check (kaynak in ('ilk_esleme', 'elle')),
+  olusturma timestamptz not null default now(),
+  guncelleme timestamptz not null default now()
+);
+create table public.stk2_usta_fason_gecmis (
+  id bigint generated always as identity primary key,
+  cari_id text not null references public.stk2_usta_fason (cari_id),
+  istek text not null references public.stk2_istek (istek),
+  eski boolean,
+  yeni boolean not null,
+  kaynak text not null check (kaynak in ('ilk_esleme', 'elle')),
+  etiket text,
+  olusturan uuid default auth.uid(),
+  olusturma timestamptz not null default now()
+);
+create index stk2_usta_fason_gecmis_cari on public.stk2_usta_fason_gecmis (cari_id);
 alter table public.stk2_atama add constraint stk2_atama_telafi_fk foreign key (telafi_islem_id) references public.stk2_uretim_telafi (islem_id);
 create index stk2_atama_telafi on public.stk2_atama (telafi_islem_id) where telafi_islem_id is not null;
 
@@ -381,6 +434,10 @@ create table public.stk2_uretim_kapanis (
   saglam numeric not null check (saglam >= 0),
   hurda numeric not null check (hurda >= 0),
   telafi numeric not null default 0 check (telafi >= 0),
+  -- A3 12. tur: açılan telafi (telafi) ile TAMAMLANAN telafi (hurda adımında telafi işiyle sağlam teslim) ve BEKLEYEN telafi (açılmış,
+  -- ne tamamlanmış ne telafi işinde hurdaya çıkmış) ayrı; üretilmeyen hesabı açılan telafiyi DEĞİL üretime GİREN telafiyi kullanır.
+  telafi_tamamlanan numeric not null default 0 check (telafi_tamamlanan >= 0),
+  telafi_bekleyen numeric not null default 0 check (telafi_bekleyen >= 0),
   uretilmeyen numeric not null check (uretilmeyen >= 0),
   gerekce text not null check (btrim(gerekce) <> ''),
   olusturan uuid default auth.uid(),
@@ -414,6 +471,8 @@ create trigger stk2_a2_defter_koru before insert or update or delete on public.s
   for each row execute function public.stk2_a2_defter_koru('');
 create trigger stk2_a2_defter_koru before insert or update or delete on public.stk2_uretim_telafi
   for each row execute function public.stk2_a2_defter_koru('');
+create trigger stk2_a2_defter_koru before insert or update or delete on public.stk2_uretim_hurda_beden
+  for each row execute function public.stk2_a2_defter_koru('');
 -- Tanım tablosu dönemsizdir (defter koruması dönem ister): ayrı koruma — yalnız işlev bayrağıyla yazılır, silinmez; geçmiş satırı değişmez.
 create function public.stk2_a3_tanim_koru() returns trigger
 language plpgsql security definer set search_path = public, pg_temp as $$
@@ -433,6 +492,24 @@ create trigger stk2_a3_tanim_koru before insert or update or delete on public.st
   for each row execute function public.stk2_a3_tanim_koru();
 create trigger stk2_a3_tanim_koru before insert or update or delete on public.stk2_hurda_durum_gecmis
   for each row execute function public.stk2_a3_tanim_koru();
+-- Fason rol kaydı (dönemsiz tanım): yalnız iki işlevin bayrağıyla yazılır; silinmez; yalnız aktif / kaynak / guncelleme değişir; geçmiş
+-- satırı hiç değişmez.
+create function public.stk2_a3_fason_koru() returns trigger
+language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  if coalesce(current_setting('stk2.yaz', true), '') <> '1' then
+    raise exception '% yalnız stk2_usta_fason_ilk_esleme / stk2_usta_fason_kaydet ile yazılır — kayıt yapılmadı', tg_table_name using errcode = 'M2010';
+  end if;
+  if tg_op = 'DELETE' then raise exception '% satırı silinmez — fason rolü pasif yapılır', tg_table_name using errcode = 'M2010'; end if;
+  if tg_op = 'UPDATE' and (tg_table_name <> 'stk2_usta_fason' or new.cari_id <> old.cari_id or new.olusturma <> old.olusturma) then
+    raise exception '% satırında değiştirilemeyen alan', tg_table_name using errcode = 'M2010';
+  end if;
+  return new;
+end $$;
+create trigger stk2_a3_fason_koru before insert or update or delete on public.stk2_usta_fason
+  for each row execute function public.stk2_a3_fason_koru();
+create trigger stk2_a3_fason_koru before insert or update or delete on public.stk2_usta_fason_gecmis
+  for each row execute function public.stk2_a3_fason_koru();
 
 -- BAYAT KALEM ÇÖZME BELGESİ (YCZ fişinin ayrıntısı; bkz. 8): hangi bağ, hangi eşleme, eşlemenin izi ile kalemin o anki izi (bayatlık
 -- kanıtı), çözülen ana miktar ve gerekçe. Geçerliliği fişin geçerliliğidir (fiş geri alınınca belge geçersiz sayılır, satır değişmez).
@@ -531,6 +608,14 @@ create function public.stk2_a3_atama_ad(p_id text) returns text
 language sql stable security definer set search_path = public, pg_temp as $$
   select coalesce((select format('%s adım %s, iş %s', public.stk2_a3_uretim_ad(a.uretim_id), d.sira, a.id)
     from public.stk2_atama a join public.stk2_uretim_adim d on d.id = a.adim_id where a.id = p_id), 'iş kayıt yok (' || coalesce(p_id, 'boş') || ')')
+$$;
+
+-- Beden (ölçü) adı: A1'in stk2_ad'ı 'olcu' türünü bilmez ("kayıt yok (b-41)" döner) ve A1 işlev parmak izi değişmesin diye ona
+-- dokunulmaz; A3 iletileri bedeni bu yardımcıyla yazar. Boş kimlik = bedensiz emir; bilinmeyen kimlik açıkça "kayıt yok" der (tahmin yok).
+create function public.stk2_a3_olcu_ad(p_id text) returns text
+language sql stable security definer set search_path = public, pg_temp as $$
+  select case when nullif(btrim(coalesce(p_id, '')), '') is null then 'bedensiz'
+    else coalesce((select '«' || o.ad || '»' from public.stk_olcu o where o.id = p_id), 'ölçü kayıt yok (' || p_id || ')') end
 $$;
 
 create trigger a1_stk2_a3_eski_uretim_koru before update or delete on public.uretim
@@ -2292,7 +2377,7 @@ begin
       v_n := public.stk2_a3r_sayi(s -> 'adet');
       if v_n is null or v_n < 0 then raise exception 'Beden %: adet sıfır ya da pozitif sayı olmalı', v_i using errcode = 'M2279'; end if;
       if not exists (select 1 from jsonb_array_elements(v_bed) q where q ->> 'olcu_id' is not distinct from nullif(s ->> 'olcu_id', '')) then
-        raise exception 'Beden %: % bu üretim emrinin bedenlerinde yok', v_i, coalesce(public.stk2_ad('olcu', s ->> 'olcu_id'), s ->> 'olcu_id', 'bedensiz') using errcode = 'M2279';
+        raise exception 'Beden %: % bu üretim emrinin bedenlerinde yok', v_i, public.stk2_a3_olcu_ad(s ->> 'olcu_id') using errcode = 'M2279';
       end if;
       if exists (select 1 from jsonb_array_elements(v_dag) q where q ->> 'olcu_id' is not distinct from nullif(s ->> 'olcu_id', '')) then
         raise exception 'Beden %: aynı beden iki kez', v_i using errcode = 'M2279';
@@ -2305,29 +2390,49 @@ begin
         using errcode = 'M2279';
     end if;
   elsif p_islenen > 0 then
-    if jsonb_array_length(v_bed) = 1 then
+    if a.telafi_islem_id is not null then
+      -- Telafi işi telafinin bedenindedir (kaynak hurdanın bedeni): dağılım ondan gelir, tahmin değildir.
+      v_dag := jsonb_build_array(jsonb_build_object('olcu_id', (select t.olcu_id from public.stk2_uretim_telafi t where t.islem_id = a.telafi_islem_id),
+        'adet', trim_scale(p_islenen)));
+    elsif jsonb_array_length(v_bed) = 1 then
       v_dag := jsonb_build_array(jsonb_build_object('olcu_id', v_bed -> 0 ->> 'olcu_id', 'adet', trim_scale(p_islenen)));
     elsif v_bedenli then
       raise exception '% teslimi: bu adımda bedene özel reçete satırı var — teslimin beden dağılımı (bedenler) zorunlu (tahmin edilmez)',
         public.stk2_a3_atama_ad(a.id) using errcode = 'M2279';
     end if;
   end if;
-  -- Beden başına üst sınır: bu adımın geçerli teslimleri + bu teslim ≤ emrin o bedeni + bu adıma ulaşan geçerli hurda telafisi (A3 11. tur).
-  -- Telafi BEDENSİZDİR: hurdalı teslimin beden dağılımı sağlam + hurda toplamını verir, hangi birimin hurda olduğunu ayırmaz; bu yüzden
-  -- telafi kapasitesi her bedenin tavanına eklenir (beden bazında daha gevşek — SINIR, raporda). Toplam yine iş kapasitesiyle sınırlı:
-  -- teslim ≤ verilen iş, verilen ≤ planlanan + telafi (İşi Ver kovaları).
-  select coalesce(sum(t.adet), 0) into v_tk from public.stk2_uretim_telafi t join public.stk2_uretim_islem e on e.id = t.islem_id
-    join public.stk2_uretim_adim hd on hd.id = t.adim_id join public.stk2_uretim_adim d on d.id = a.adim_id
-    where t.uretim_id = a.uretim_id and not e.iptal and hd.sira >= d.sira;
+  -- Beden başına üst sınır (A3 12. tur — telafi beden / varyant bağlı): NORMAL (telafisiz) işlerde bu adımın telafisiz işlerinin geçerli
+  -- teslimleri + bu teslim ≤ emrin o bedeni (telafi kapasitesi EKLENMEZ: bir bedendeki hurda hiçbir bedenin emir tavanını artırmaz).
+  -- TELAFİ işinde dağılım yalnız telafinin bedeni olabilir; o bedende bu telafinin bu adımdaki teslimleri ≤ bu adımın telafi kapasitesi
+  -- (stk2_a3_telafi_kapasite). Telafi kendi kovasıyla sınırlı, emir tavanına karışmaz.
+  if a.telafi_islem_id is not null then
+    select t.olcu_id into v_has from public.stk2_uretim_telafi t where t.islem_id = a.telafi_islem_id;
+    v_tk := public.stk2_a3_telafi_kapasite(a.telafi_islem_id, a.adim_id);
+  end if;
   for s in select value from jsonb_array_elements(v_dag) loop
-    v_plan := coalesce((select sum((q ->> 'adet')::numeric) from jsonb_array_elements(v_bed) q where q ->> 'olcu_id' is not distinct from s ->> 'olcu_id'), 0) + v_tk;
-    select coalesce(sum(t.adet), 0) into v_once from public.stk2_uretim_teslim_beden t join public.stk2_uretim_islem i on i.id = t.islem_id
-      where t.adim_id = a.adim_id and not i.iptal and t.olcu_id is not distinct from s ->> 'olcu_id';
+    if a.telafi_islem_id is not null then
+      if (s ->> 'olcu_id') is distinct from v_has then
+        raise exception '% telafi işi: teslim yalnız telafinin bedeninde (%) olur — % bedeni bu telafiye ait değil (bir bedenin hurdası başka bedenin tavanını artırmaz)',
+          public.stk2_a3_atama_ad(a.id), public.stk2_a3_olcu_ad(v_has), public.stk2_a3_olcu_ad(s ->> 'olcu_id')
+          using errcode = 'M2279';
+      end if;
+      v_plan := coalesce(v_tk, 0);
+      select coalesce(sum(t.adet), 0) into v_once from public.stk2_uretim_teslim_beden t join public.stk2_uretim_islem i on i.id = t.islem_id
+        join public.stk2_atama x on x.id = i.atama_id
+        where t.adim_id = a.adim_id and not i.iptal and x.telafi_islem_id = a.telafi_islem_id;
+    else
+      v_plan := coalesce((select sum((q ->> 'adet')::numeric) from jsonb_array_elements(v_bed) q where q ->> 'olcu_id' is not distinct from s ->> 'olcu_id'), 0);
+      select coalesce(sum(t.adet), 0) into v_once from public.stk2_uretim_teslim_beden t join public.stk2_uretim_islem i on i.id = t.islem_id
+        join public.stk2_atama x on x.id = i.atama_id
+        where t.adim_id = a.adim_id and not i.iptal and x.telafi_islem_id is null and t.olcu_id is not distinct from s ->> 'olcu_id';
+    end if;
     if v_once + (s ->> 'adet')::numeric > v_plan then
-      raise exception '% teslimi: % bedeninde işlenen toplam emri aşıyor (emir + telafi %, önce %, bu teslim %)', public.stk2_a3_atama_ad(a.id),
-        coalesce(public.stk2_ad('olcu', s ->> 'olcu_id'), 'bedensiz'), trim_scale(v_plan), trim_scale(v_once), s ->> 'adet' using errcode = 'M2279';
+      raise exception '% teslimi: % bedeninde işlenen toplam % aşıyor (sınır %, önce %, bu teslim %)', public.stk2_a3_atama_ad(a.id),
+        public.stk2_a3_olcu_ad(s ->> 'olcu_id'), case when a.telafi_islem_id is null then 'emri' else 'telafi kapasitesini' end,
+        trim_scale(v_plan), trim_scale(v_once), s ->> 'adet' using errcode = 'M2279';
     end if;
   end loop;
+  v_has := null;
   -- Beklenen tüketim (ihtiyaç başına) ↔ girilen (pg_temp.stk2_a3_satir, TUK grubunun tüketim satırları).
   for g in
     with bek as (
@@ -2600,25 +2705,58 @@ end $$;
 -- Satır başına (K-A3-2, 220 §3.3 UST): önce SEÇİLEN depodaki BU işin tahsisi; aşan kısım AYRI satır, kaynak AYNI deponun serbesti,
 -- gerekçe zorunlu. Başka depo, başka işin ayrılmışı UST içinde kullanılmaz (başka işin malı yalnız yetkili DEV ile bu işe geçer).
 -- USTA ROLÜ — TEK KURAL (sunucu İşi Ver denetimi ve ekran listesi stk2_usta_aday_v aynı işlevi çağırır; ayrışamaz).
--- Model 1 cari yapısı: cariler.tip temel rol (Müşteri / Tedarikçi / Personel / Her İkisi = müşteri + tedarikçi); özel tip etiketi
--- ek->>'altTip' (Tanımlar › Cari tipleri, kimliksiz ad; varsayılan "Fasoncu", Personel ya da Tedarikçi gibi tanımlanabilir).
---   fason    : altTip = 'Fasoncu' (temel tipi ne olursa olsun — fason usta tedarikçi gibi tanımlanmış olabilir)
---   personel : tip = 'Personel' (altTip başka bir etiket olsa da)
---   null     : Müşteri / Tedarikçi / Her İkisi (fason etiketi yoksa) — iş verilemez.
--- SINIR: fason rolünün model 1'de kayıt kimliği YOK; etiket adıyla tanınır (model 1'in işçilik yolu da böyle: 015-sabitler altTip ===
--- "Fasoncu"). Etiket yeniden adlandırılırsa fason tanınmaz (model 1 ile aynı sınır; 220 §3.10). Etkinlik (pasif) çağıranca ayrıca denetlenir.
-create function public.stk2_usta_rol(p_tip text, p_ek jsonb) returns text
+-- A3 12. tur (kullanıcı kuralı): fason rolü KİMLİKLE tutulur (stk2_usta_fason, cari kimliğine bağlı); cari tipi etiketinin adı (model 1
+-- ek->>'altTip', ör. «Fasoncu») KARAR VERMEZ — etiket yeniden adlandırılsa ya da kaldırılsa da kayıtlı fason iş almaya devam eder.
+--   fason    : stk2_usta_fason.aktif = true (temel tipi ne olursa olsun — fason usta tedarikçi gibi tanımlanmış olabilir)
+--   personel : cariler.tip = 'Personel' (model 1'in SABİT temel tipi; yeniden adlandırılamaz) ve fason kaydı aktif değil
+--   null     : Müşteri / Tedarikçi / Her İkisi (aktif fason kaydı yoksa) — iş verilemez.
+-- Saf işlev: veri okumaz; çağıran fason bilgisini (p_fason) kendi okur.
+create function public.stk2_usta_rol(p_tip text, p_fason boolean) returns text
 language sql immutable set search_path = public, pg_temp as $$
-  select case when coalesce(p_ek ->> 'altTip', '') = 'Fasoncu' then 'fason'
-              when p_tip = 'Personel' then 'personel' end
+  select case when coalesce(p_fason, false) then 'fason' when p_tip = 'Personel' then 'personel' end
 $$;
+
+-- Etiket yalnız KORUMA için okunur (karar vermez): cari kartında bugün «Fasoncu» etiketi var ama fason kaydı hiç yoksa (ne fason ne
+-- "fason değil" kararı verilmiş) iş VERİLMEZ — eşleme yapılmadan personel sayılıp yanlış rolle iş açılmasın (belirsizlikte kayıt durur).
+-- İlk eşleme / elle karar verildikten sonra etiket bir daha okunmaz.
+create function public.stk2_a3_fason_esleme_bekliyor(p_ek jsonb, p_kayit_var boolean) returns boolean
+language sql immutable set search_path = public, pg_temp as $$
+  select not coalesce(p_kayit_var, false) and coalesce(p_ek ->> 'altTip', '') = 'Fasoncu'
+$$;
+
+-- TELAFİ AKIŞI (A3 12. tur): bir telafinin bir adımdaki iş kapasitesi. Adım telafinin başlangıç adımı ile hurda adımı (dahil) arasında
+-- değilse null (bu adım telafiden iş alamaz). Başlangıç adımında telafi adedi; sonraki adımda bir önceki adımda BU telafinin geçerli
+-- işlerinden SAĞLAM teslim alınan toplam (telafi işinde çıkan hurda akıştan düşer — o birim yeni hurdadır, ayrı telafi ister). Böylece
+-- aynı hurda için her adımda bağımsız bir telafi hakkı doğmaz; birimler normal üretim sırasıyla adım adım ilerler.
+create function public.stk2_a3_telafi_kapasite(p_telafi text, p_adim text) returns numeric
+language plpgsql stable security invoker set search_path = public, pg_temp as $$
+declare
+  t public.stk2_uretim_telafi;
+  v_s int;
+  v_bs int;
+  v_hs int;
+  v_onceki text;
+begin
+  select * into t from public.stk2_uretim_telafi where islem_id = p_telafi;
+  if not found then return null; end if;
+  select sira into v_s from public.stk2_uretim_adim where id = p_adim and uretim_id = t.uretim_id;
+  select sira into v_bs from public.stk2_uretim_adim where id = t.baslangic_adim_id;
+  select sira into v_hs from public.stk2_uretim_adim where id = t.adim_id;
+  if v_s is null or v_s < v_bs or v_s > v_hs then return null; end if;
+  if v_s = v_bs then return t.adet; end if;
+  select id into v_onceki from public.stk2_uretim_adim where uretim_id = t.uretim_id and sira < v_s order by sira desc limit 1;
+  return coalesce((select sum(a.teslim_adet) from public.stk2_atama a
+                   where a.telafi_islem_id = p_telafi and a.adim_id = v_onceki and a.tur = 'normal' and a.durum <> 'iptal'), 0);
+end $$;
 
 create function public.stk2_is_ver(p jsonb) returns jsonb
 language plpgsql security definer set search_path = public, pg_temp as $$
 declare
   v_rol text;
   v_cari record;
+  v_fason public.stk2_usta_fason;
   v_telafi text;
+  v_tkap numeric;
   tf public.stk2_uretim_telafi;
   v_onceki jsonb;
   v_donem text;
@@ -2684,18 +2822,24 @@ begin
       raise exception '% adım % malzeme hesabı kapalı — yeni iş verilemez', public.stk2_a3_uretim_ad(v_uretim), d.sira using errcode = 'M2240';
     end if;
     v_personel := nullif(btrim(coalesce(p ->> 'personel_id', '')), '');
-    -- Cari satırı PAYLAŞIMLI kilitlenir: rol / etkinlik denetimi ile işin yazılması arasında cari tipi değişemez (rol belgeye doğru yazılsın).
+    -- Cari satırı ve fason rol kaydı PAYLAŞIMLI kilitlenir: rol / etkinlik denetimi ile işin yazılması arasında cari tipi ya da fason
+    -- kaydı değişemez (rol belgeye doğru yazılsın). Kilit sırası: üretim → adım → cari → fason kaydı.
     select id, unvan, tip, ek, coalesce(pasif, false) as pasif into v_cari from public.cariler where id = v_personel for share;
     if v_personel is null or not found or v_cari.pasif then
       raise exception 'Usta kaydı yok ya da pasif: % — kimlikle seçilir', coalesce(nullif(v_cari.unvan, '') || ' (' || v_personel || ')', v_personel, '(boş)')
         using errcode = 'M2206';
     end if;
-    -- A3 11. tur (kullanıcı kararı): usta etkin PERSONEL ya da FASON caridir; rol kimlikle okunur (stk2_usta_rol). Müşteri / tedarikçi /
-    -- "Her İkisi" (müşteri + tedarikçi) tek başına iş alma yetkisi vermez. Normal iş, tamir ve telafi işi aynı kuraldan geçer.
-    v_rol := public.stk2_usta_rol(v_cari.tip, v_cari.ek);
+    select * into v_fason from public.stk2_usta_fason where cari_id = v_personel for share;
+    -- A3 11-12. tur (kullanıcı kuralları): usta etkin PERSONEL ya da FASON caridir; fason rolü kimlikle (stk2_usta_fason) okunur, etiket
+    -- adından değil. Müşteri / tedarikçi / "Her İkisi" tek başına iş alma yetkisi vermez. Normal iş, tamir ve telafi işi aynı kuraldan geçer.
+    if public.stk2_a3_fason_esleme_bekliyor(v_cari.ek, v_fason.cari_id is not null) then
+      raise exception 'Usta «%» (%) cari kartında «Fasoncu» etiketi taşıyor ama kimlikli fason kaydı yok — önce Stok (yeni model) › Üretim tanımları › Fason ustalar''dan eşleyin (rol tahmin edilmez). İş verilmedi',
+        v_cari.unvan, v_personel using errcode = 'M2206';
+    end if;
+    v_rol := public.stk2_usta_rol(v_cari.tip, coalesce(v_fason.aktif, false));
     if v_rol is null then
-      raise exception 'Usta olarak seçilen cari personel ya da fason değil: «%» (%), cari tipi «%» — iş yalnız Personel ya da Fasoncu cariye verilir (müşteri / tedarikçi rolü yetmez)',
-        v_cari.unvan, v_personel, coalesce(v_cari.ek ->> 'altTip', v_cari.tip, 'boş') using errcode = 'M2206';
+      raise exception 'Usta olarak seçilen cari personel ya da fason değil: «%» (%), cari tipi «%», fason kaydı % — iş yalnız Personel ya da kayıtlı fason cariye verilir (müşteri / tedarikçi rolü yetmez)',
+        v_cari.unvan, v_personel, v_cari.tip, case when v_fason.cari_id is null then 'yok' else 'pasif' end using errcode = 'M2206';
     end if;
     begin
       v_adet := (p ->> 'adet')::numeric;
@@ -2719,24 +2863,29 @@ begin
           trim_scale(greatest(v_hedef - v_verilen, 0)) using errcode = 'M2217';
       end if;
     elsif v_telafi is not null then
-      -- TELAFİ KOVASI: geçerli telafi, bu üretimin, adımı telafinin (hurdanın) adımına kadar; Σ bu telafiyle bu adımda verilen ≤ telafi adedi.
-      -- Telafi satırı kilitlenir (aynı telafiye iki eşzamanlı iş sıraya girer; telafinin geri alınması da bu satırı kilitler).
+      -- TELAFİ KOVASI (A3 12. tur — tek akış): geçerli telafi, bu üretimin; adım telafinin başlangıç adımı ile hurda adımı arasında; bu
+      -- adımda bu telafiyle verilmiş (iptal edilmemiş) + bu iş ≤ adımın telafi kapasitesi (stk2_a3_telafi_kapasite: başlangıç adımında
+      -- telafi adedi, sonraki adımda önceki adımın bu telafiyle sağlam teslimi). Telafi satırı kilitlenir (aynı telafiye iki eşzamanlı iş
+      -- sıraya girer; telafinin geri alınması da bu satırı kilitler). Üretim satırı özel kilitli: önceki adımın teslimi arada değişemez.
       select t.* into tf from public.stk2_uretim_telafi t join public.stk2_uretim_islem e on e.id = t.islem_id
         where t.islem_id = v_telafi and not e.iptal for share of t;
       if not found or tf.uretim_id <> v_uretim then
         raise exception 'Telafi bulunamadı, geri alınmış ya da bu üretimin değil: % — telafi işi yalnız geçerli telafi kimliğiyle verilir', v_telafi
           using errcode = 'M2224';
       end if;
-      if d.sira > (select sira from public.stk2_uretim_adim where id = tf.adim_id) then
-        raise exception 'Telafi (%) adım % hurdasının yerine üretim içindir; sonraki adım (%) telafiden iş alamaz (planlanan kapasitesi yeter)',
-          v_telafi, (select sira from public.stk2_uretim_adim where id = tf.adim_id), d.sira using errcode = 'M2224';
+      v_tkap := public.stk2_a3_telafi_kapasite(v_telafi, d.id);
+      if v_tkap is null then
+        raise exception 'Telafi (%) adım % ile adım % arasındadır (başlangıç → hurda adımı); adım % telafiden iş alamaz — hurda adımından sonraki adımlar normal üretim sırasıyla (planlanan kapasiteden) verilir',
+          v_telafi, (select sira from public.stk2_uretim_adim where id = tf.baslangic_adim_id), (select sira from public.stk2_uretim_adim where id = tf.adim_id),
+          d.sira using errcode = 'M2224';
       end if;
       select coalesce(sum(adet - iptal_adet), 0) into v_verilen from public.stk2_atama
         where adim_id = d.id and tur = 'normal' and durum <> 'iptal' and telafi_islem_id = v_telafi;
-      if v_verilen + v_adet > tf.adet then
-        raise exception '% adım % için telafi işi telafi adedini aşar: telafi % (hurda %), bu adımda bu telafiyle verilmiş %, bu iş %, kalan %',
-          public.stk2_a3_uretim_ad(v_uretim), d.sira, trim_scale(tf.adet), tf.hurda_islem_id, trim_scale(v_verilen), trim_scale(v_adet),
-          trim_scale(greatest(tf.adet - v_verilen, 0)) using errcode = 'M2217';
+      if v_verilen + v_adet > v_tkap then
+        raise exception '% adım % için telafi işi telafi akışını aşar: telafi % adet (hurda %), bu adımın telafi kapasitesi % (%), bu adımda bu telafiyle verilmiş %, bu iş %, kalan % — aynı hurda için her adımda ayrı telafi hakkı doğmaz',
+          public.stk2_a3_uretim_ad(v_uretim), d.sira, trim_scale(tf.adet), tf.hurda_islem_id, trim_scale(v_tkap),
+          case when d.id = tf.baslangic_adim_id then 'başlangıç adımı: telafi adedi' else 'önceki adımda bu telafiyle sağlam teslim alınan' end,
+          trim_scale(v_verilen), trim_scale(v_adet), trim_scale(greatest(v_tkap - v_verilen, 0)) using errcode = 'M2217';
       end if;
     else
       select * into k from public.stk2_atama where id = v_kaynak for update;
@@ -2946,6 +3095,8 @@ end $$;
 --        mamul?:[{varyant_id, depo_id, girilen_miktar, birim_id?, ana_miktar?, katsayi?}],                         → MAM fişi
 --        hurda_adet?, hurda_gerekce?, hurda_durum_id?, hurda_konum_depo_id?, hurda_aciklama?,                      → hurda kaydı + ilk
 --                                                                                                                  akıbet hareketi
+--        hurda_bedenler?:[{olcu_id, varyant_id?, adet}]  (A3 12. tur: hurdanın beden + MAMUL VARYANTI dağılımı → stk2_uretim_hurda_beden;
+--                         telafi bu dağılıma bağlanır — stk2_a3_hurda_bedenleri),
 --        bedenler?:[{olcu_id, adet}]}  (A3-R: işlenen = sağlam + hurda adedinin beden dağılımı; bedene özel reçete satırı olan adımda zorunlu)
 --   * A3-R (karar 3): normal işte bir ihtiyacın TÜKETİM satırı yazıldıysa toplamı, sabit reçeteden (stk2_uretim_recete_satir) işlenen adetle
 --     hesaplanan miktara EŞİT olmalı (M2278); fazlası fire satırıyla yazılır; satır hiç yazılmazsa malzeme ustada kalır. Canlı reçete okunmaz.
@@ -2956,7 +3107,8 @@ end $$;
 --   * HURDA sağlamdan ayrı: hurda_adet ≥ 0; > 0 ise gerekçe ve akıbet durumu zorunlu (M2223). Yalnız NORMAL işte (tamir işinin hurdası
 --     kaynak adımın sağlam sayısını bozar; o yol tasarlanmadı — M2222). teslim + hurda + önceki teslim / hurda / iptal ≤ iş adedi. Hurda
 --     mamul girişi YAZMAZ, stok / usta satırı YAZMAZ: hurdanın tükettiği hammadde ustada ya TÜK satırlarıyla (tüketim / fire) bu teslimde
---     ya da sonra İade / Aktar / Kapat ile sonuçlanır — iki kez düşmez. Hurda işin açık kalanını kapatır, adımın iş adedi kapasitesini
+--     ya da sonra İade / Aktar / Kapat ile sonuçlanır — iki kez düşmez. Hurdanın akıbet KONUMU bir depo kimliği olabilir, ama bu yalnız
+--     yer bilgisidir: stk2_hareket / stk_bakiye yazılmaz, hurda o deponun satılabilir ya da serbest mamul stoğuna KARIŞMAZ. Hurda işin açık kalanını kapatır, adımın iş adedi kapasitesini
 --     AÇMAZ (yerine üretim yalnız kaynak hurdaya bağlı telafiyle: stk2_uretim_telafi).
 --   * İade satırları `satirlar` içinde YAZILMAZ (M2212). iade_satirlar yalnız iade_geldi = true ile kabul edilir (M2212); seçildiyse en az
 --     bir satır ve açık miktar zorunlu (M2015). Seçilmezse malzeme ustada kalır. Bağımsız İade al (stk2_iade_al) ayrıca durur.
@@ -2974,11 +3126,14 @@ declare
   v_depo public.stk_depo;
 begin
   if p_durum is null then
-    raise exception 'Hurda akıbeti: durum (Tanımlar › Hurda durumları) kimlikle seçilir — kayıt yapılmadı' using errcode = 'M2223';
+    raise exception 'Hurda akıbeti: durum (Stok (yeni model) › Üretim tanımları › Hurda durumları) kimlikle seçilir — kayıt yapılmadı' using errcode = 'M2223';
   end if;
   select * into r from public.stk2_hurda_durum where id = p_durum for share;
   if not found or not r.aktif then
-    raise exception 'Hurda durumu yok ya da pasif: % — yalnız etkin durum seçilir (etkin durum: %)', coalesce(r.ad || ' (' || p_durum || ')', p_durum),
+    -- A3 12. tur (kullanıcı kuralı: durum tanımlama ekranı ve yetkisi olmadan kullanıcı çıkmazda bırakılmaz): ileti nereden ve hangi
+    -- yetkiyle tanımlanacağını söyler.
+    raise exception 'Hurda durumu yok ya da pasif: % — yalnız etkin durum seçilir (etkin durum: %). Durumlar Stok (yeni model) › Üretim tanımları › Hurda durumları''ndan tanımlanır / etkinleştirilir (yetki: Tanımlar ya da Stok düzenleme)',
+      coalesce(r.ad || ' (' || p_durum || ')', p_durum),
       coalesce((select string_agg(format('«%s» (%s)', ad, id), ', ' order by sira, ad) from public.stk2_hurda_durum where aktif), 'tanımlı değil')
       using errcode = 'M2227';
   end if;
@@ -2993,6 +3148,100 @@ begin
   elsif p_konum is not null then
     raise exception 'Hurda durumu «%» konum almaz (tesis dışı / yok edildi): konum yazılmaz', r.ad using errcode = 'M2228';
   end if;
+end $$;
+
+-- HURDANIN BEDEN / VARYANT DAĞILIMI (A3 12. tur). p_hb: yükteki hurda_bedenler [{olcu_id, varyant_id?, adet}] ya da null. p_dag: bu
+-- teslimin işlenen (sağlam + hurda) beden dağılımı (stk2_a3r_teslim_denetle sonucu). Döner: [{olcu_id, varyant_id, adet}].
+--   * telafi işinde hurda telafinin bedeni / varyantıdır (yük verilirse onunla aynı olmalı);
+--   * tek bedenli emirde hurda_bedenler verilmezse o beden; çok bedenli emirde hurdanın bedeni AÇIKÇA girilir (tahmin edilmez) ve
+--     işlenen dağılımı da (bedenler) bulunmalıdır; her bedenin hurdası o bedenin işleneninden büyük olamaz;
+--   * varyant = mamul ürünün varyantı, beden (ölçü) kimliği aynı, emrin renk kimliği yazılıysa rengi aynı. Tek aday varsa o; birden çok
+--     aday varsa varyant kimlikle seçilir (mamul girişindeki gibi). Toplam = hurda adedi.
+create function public.stk2_a3_hurda_bedenleri(a public.stk2_atama, p_hurda numeric, p_hb jsonb, p_dag jsonb) returns jsonb
+language plpgsql stable security definer set search_path = public, pg_temp as $$
+declare
+  t public.stk2_uretim_telafi;
+  k public.stk2_uretim_recete;
+  u record;
+  v_rid text;
+  v_liste jsonb := '[]'::jsonb;
+  v_son jsonb := '[]'::jsonb;
+  e jsonb;
+  v_i int := 0;
+  v_n numeric;
+  v_top numeric := 0;
+  v_oid text;
+  v_vid text;
+  v_aday int;
+  v_tek text;
+  v_isl numeric;
+begin
+  if a.telafi_islem_id is not null then
+    select * into t from public.stk2_uretim_telafi where islem_id = a.telafi_islem_id;
+    if p_hb is not null and jsonb_typeof(p_hb) <> 'null' and (jsonb_typeof(p_hb) <> 'array' or jsonb_array_length(p_hb) <> 1
+        or (p_hb -> 0 ->> 'olcu_id') is distinct from t.olcu_id or coalesce(p_hb -> 0 ->> 'varyant_id', t.varyant_id) <> t.varyant_id) then
+      raise exception '% telafi işi: hurda yalnız telafinin bedeni / varyantıdır (%)', public.stk2_a3_atama_ad(a.id), public.stk2_ad('varyant', t.varyant_id)
+        using errcode = 'M2279';
+    end if;
+    return jsonb_build_array(jsonb_build_object('olcu_id', t.olcu_id, 'varyant_id', t.varyant_id, 'adet', trim_scale(p_hurda)));
+  end if;
+  select * into k from public.stk2_uretim_recete where uretim_id = a.uretim_id and durum = 'gecerli';
+  select x.urun_id, x.renk, coalesce(case when jsonb_typeof(x.ek) = 'object' then x.ek end, '{}'::jsonb) ek into u from public.uretim x where x.id = a.uretim_id;
+  v_rid := nullif(btrim(coalesce(u.ek ->> 'renkId', '')), '');
+  if p_hb is null or jsonb_typeof(p_hb) = 'null' then
+    if jsonb_array_length(k.bedenler) <> 1 then
+      raise exception '% hurda kaydı: emir çok bedenli — hurdanın bedeni (hurda_bedenler) açıkça girilir, tahmin edilmez. Kayıt yapılmadı',
+        public.stk2_a3_atama_ad(a.id) using errcode = 'M2279';
+    end if;
+    v_liste := jsonb_build_array(jsonb_build_object('olcu_id', k.bedenler -> 0 ->> 'olcu_id', 'adet', p_hurda));
+  elsif jsonb_typeof(p_hb) <> 'array' then
+    raise exception 'hurda_bedenler dizi olmalı' using errcode = 'M2279';
+  else
+    v_liste := p_hb;
+  end if;
+  if jsonb_array_length(k.bedenler) <> 1 and jsonb_array_length(coalesce(p_dag, '[]'::jsonb)) = 0 then
+    raise exception '% hurda kaydı: çok bedenli emirde teslimin işlenen beden dağılımı (bedenler) da zorunlu — hurdanın bedeni ona göre denetlenir',
+      public.stk2_a3_atama_ad(a.id) using errcode = 'M2279';
+  end if;
+  for e in select value from jsonb_array_elements(v_liste) loop
+    v_i := v_i + 1;
+    perform public.stk2_a3_alanlar(e, v_i, array['olcu_id', 'varyant_id', 'adet']);
+    v_n := public.stk2_a3r_sayi(e -> 'adet');
+    v_oid := nullif(e ->> 'olcu_id', '');
+    if v_n is null or v_n <= 0 then raise exception 'Hurda bedeni %: adet sıfırdan büyük olmalı', v_i using errcode = 'M2279'; end if;
+    if not exists (select 1 from jsonb_array_elements(k.bedenler) q where q ->> 'olcu_id' is not distinct from v_oid) then
+      raise exception 'Hurda bedeni %: % bu üretim emrinin bedenlerinde yok', v_i, public.stk2_a3_olcu_ad(v_oid) using errcode = 'M2279';
+    end if;
+    if exists (select 1 from jsonb_array_elements(v_son) q where q ->> 'olcu_id' is not distinct from v_oid) then
+      raise exception 'Hurda bedeni %: aynı beden iki kez', v_i using errcode = 'M2279';
+    end if;
+    if jsonb_array_length(coalesce(p_dag, '[]'::jsonb)) > 0 then
+      v_isl := coalesce((select sum((q ->> 'adet')::numeric) from jsonb_array_elements(p_dag) q where q ->> 'olcu_id' is not distinct from v_oid), 0);
+      if v_n > v_isl then
+        raise exception 'Hurda bedeni %: % bedeninde hurda (%) bu teslimin o bedendeki işleneninden (sağlam + hurda = %) büyük', v_i,
+          public.stk2_a3_olcu_ad(v_oid), trim_scale(v_n), trim_scale(v_isl) using errcode = 'M2279';
+      end if;
+    end if;
+    select count(*), min(v.id) into v_aday, v_tek from public.stk_varyant v
+      where v.urun_id = u.urun_id and (v_oid is null or v.olcu_id = v_oid) and (v_rid is null or v.renk_id = v_rid);
+    v_vid := nullif(e ->> 'varyant_id', '');
+    if v_vid is null then
+      if v_aday <> 1 then
+        raise exception 'Hurda bedeni %: % için mamul varyantı kimlikle seçilir (% aday) — hurda mamul varyantına bağlanır, tahmin edilmez',
+          v_i, public.stk2_a3_olcu_ad(v_oid), v_aday using errcode = 'M2279';
+      end if;
+      v_vid := v_tek;
+    elsif not exists (select 1 from public.stk_varyant v where v.id = v_vid and v.urun_id = u.urun_id and (v_oid is null or v.olcu_id = v_oid)
+                      and (v_rid is null or v.renk_id = v_rid)) then
+      raise exception 'Hurda bedeni %: varyant % bu üretimin mamulü / bedeni / rengi değil', v_i, public.stk2_ad('varyant', v_vid) using errcode = 'M2279';
+    end if;
+    v_son := v_son || jsonb_build_object('olcu_id', v_oid, 'varyant_id', v_vid, 'adet', trim_scale(v_n));
+    v_top := v_top + v_n;
+  end loop;
+  if v_top <> p_hurda then
+    raise exception 'Hurda beden dağılımının toplamı (%) hurda adedine (%) eşit olmalı', trim_scale(v_top), trim_scale(p_hurda) using errcode = 'M2279';
+  end if;
+  return v_son;
 end $$;
 
 create function public.stk2_teslim_al(p jsonb) returns jsonb
@@ -3029,9 +3278,10 @@ declare
   v_hurda numeric;
   v_h_gerekce text;
   v_bed_dag jsonb := '[]'::jsonb;
+  v_hb jsonb := '[]'::jsonb;
 begin
   v_onceki := public.stk2_a2_istek(p, 'teslim_al', array['atama_id', 'adet', 'aciklama', 'satirlar', 'iade_geldi', 'iade_satirlar', 'mamul',
-    'hurda_adet', 'hurda_gerekce', 'hurda_durum_id', 'hurda_konum_depo_id', 'hurda_aciklama', 'bedenler']);
+    'hurda_adet', 'hurda_gerekce', 'hurda_durum_id', 'hurda_konum_depo_id', 'hurda_aciklama', 'bedenler', 'hurda_bedenler']);
   if v_onceki is not null then return v_onceki; end if;
   v_donem := public.stk2_kapi();
   -- Yetki ayrımı: Teslim Al "Üretim teslim al" (uretim.teslim_al) ister; "Ustaya malzeme ver" (uretim.malzeme_ver) yetmez.
@@ -3080,7 +3330,8 @@ begin
   if v_hurda > 0 and (v_h_gerekce is null or v_h_durum is null) then
     raise exception 'Hurda kaydında gerekçe (neden bozuldu) ve akıbet durumu (Tanımlar''dan, kimlikle) zorunlu — kayıt yapılmadı' using errcode = 'M2223';
   end if;
-  if v_hurda = 0 and (v_h_gerekce is not null or v_h_durum is not null or v_h_konum is not null or v_h_aciklama is not null) then
+  if v_hurda = 0 and (v_h_gerekce is not null or v_h_durum is not null or v_h_konum is not null or v_h_aciklama is not null
+      or (p ? 'hurda_bedenler' and p -> 'hurda_bedenler' <> 'null'::jsonb)) then
     raise exception 'Hurda gerekçesi / akıbeti yalnız hurda adedi > 0 iken yazılır' using errcode = 'M2223';
   end if;
   if v_adet = 0 and v_hurda = 0 and jsonb_array_length(v_satirlar) = 0 and jsonb_array_length(v_iade) = 0 then
@@ -3144,6 +3395,7 @@ begin
   -- A3-R (karar 3): normal işin tüketimi sabit reçeteden beklenene EŞİT olmalı; beden dağılımı denetlenir. Tamir işi kapsam dışı (açık nokta).
   if a.tur = 'normal' then
     v_bed_dag := public.stk2_a3r_teslim_denetle(a, v_adet + v_hurda, p -> 'bedenler');
+    if v_hurda > 0 then v_hb := public.stk2_a3_hurda_bedenleri(a, v_hurda, p -> 'hurda_bedenler', v_bed_dag); end if;
   elsif p ? 'bedenler' and p -> 'bedenler' <> 'null'::jsonb then
     raise exception 'Tamir işinin tesliminde beden dağılımı yazılmaz — %', public.stk2_a3_atama_ad(a.id) using errcode = 'M2279';
   end if;
@@ -3190,6 +3442,8 @@ begin
       values (v_islem, v_donem, v_uretim, a.id, a.adim_id, v_hurda, v_h_gerekce);
     insert into public.stk2_hurda_hareket (donem_id, hurda_islem_id, islem_id, onceki_hareket_id, durum_id, konum_depo_id, aciklama)
       values (v_donem, v_islem, v_islem, null, v_h_durum, v_h_konum, v_h_aciklama);
+    insert into public.stk2_uretim_hurda_beden (islem_id, donem_id, olcu_id, varyant_id, adet)
+      select v_islem, v_donem, x ->> 'olcu_id', x ->> 'varyant_id', (x ->> 'adet')::numeric from jsonb_array_elements(v_hb) x;
   end if;
   perform public.stk2_a3_islem_fis(v_islem, v_donem, v_fisler);
   insert into public.stk2_uretim_teslim_beden (islem_id, donem_id, uretim_id, adim_id, olcu_id, adet)
@@ -3246,8 +3500,15 @@ begin
   return v_sonuc;
 end $$;
 
--- İŞ VERME İPTALİ (kalan): işin teslim alınmamış açık kalanı iptal edilir, adımın iş adedi sınırında serbest kalır. Teslim alınan kısım ve
--- ustadaki malzeme DEĞİŞMEZ (malzeme Teslim Al / İade al / Aktar / Kapat ile kapanır). Yük: {istek, atama_id, aciklama?}
+-- İŞ VERME İPTALİ (kalanı iptal et): işin teslim alınmamış açık kalanı iptal edilir, adımın iş adedi sınırında serbest kalır. Teslim
+-- alınan kısım ve ustadaki malzeme DEĞİŞMEZ (malzeme Teslim Al / İade al / Aktar / Kapat ile kapanır). Yük: {istek, atama_id, kalan_adet, gerekce, aciklama?}
+-- A3 12. tur (kullanıcı kuralları):
+--   * kalan_adet = ekranın GÖRDÜĞÜ kalan (iş − teslim − hurda − önceki iptal) ve ZORUNLUDUR. Üretim + adım + iş satırı kilit altındayken
+--     sunucu kalanı yeniden hesaplar; farklıysa (arada teslim / hurda / başka iptal olmuş) istek BAYAT sayılır, reddedilir (M2266) — kullanıcı
+--     görmediği bir miktarı iptal etmiş olmaz. Kısmi iptal yok: kalanın tamamı iptal edilir.
+--   * gerekce zorunlu (boş / yalnız boşluk ret, M2266); işlem satırında saklanır (stk2_uretim_islem.gerekce).
+--   * İptal ustadaki malzemeye DOKUNMAZ: usta bakiyesi, usta defteri ve kaynak bağları değişmez; malzeme ustada kalır ve ayrıca İade Al /
+--     Aktar / Malzeme kapat ile çözülür (iptal kendiliğinden depoya döndürmez).
 create function public.stk2_is_iptal(p jsonb) returns jsonb
 language plpgsql security definer set search_path = public, pg_temp as $$
 declare
@@ -3256,14 +3517,24 @@ declare
   a public.stk2_atama;
   v_uretim text;
   v_kalan numeric;
+  v_gorulen numeric;
+  v_gerekce text;
   v_istek text;
   v_islem text;
   v_sonuc jsonb;
 begin
-  v_onceki := public.stk2_a2_istek(p, 'is_iptal', array['atama_id', 'aciklama']);
+  v_onceki := public.stk2_a2_istek(p, 'is_iptal', array['atama_id', 'kalan_adet', 'gerekce', 'aciklama']);
   if v_onceki is not null then return v_onceki; end if;
   v_donem := public.stk2_kapi();
   perform public.stk2_yetki(array['uretim'], 'malzeme_ver');
+  v_gerekce := nullif(btrim(coalesce(p ->> 'gerekce', '')), '');
+  if v_gerekce is null then
+    raise exception 'İş verme iptali: gerekçe zorunlu — iptal yapılmadı' using errcode = 'M2266';
+  end if;
+  if jsonb_typeof(p -> 'kalan_adet') is distinct from 'number' then
+    raise exception 'İş verme iptali: ekranda görülen kalan adet (kalan_adet) sayı olarak zorunlu — iptal yapılmadı' using errcode = 'M2266';
+  end if;
+  v_gorulen := (p ->> 'kalan_adet')::numeric;
   select uretim_id into v_uretim from public.stk2_atama where id = p ->> 'atama_id';
   if not found then raise exception 'İş (atama) bulunamadı: %', coalesce(p ->> 'atama_id', '(boş)') using errcode = 'M2207'; end if;
   perform public.stk2_a3_uretim_kilitle(v_uretim);
@@ -3274,15 +3545,68 @@ begin
     raise exception '% için iptal edilecek açık kalan yok (iş %, teslim %, hurda %, iptal edilmiş %)', public.stk2_a3_atama_ad(a.id), trim_scale(a.adet),
       trim_scale(a.teslim_adet), trim_scale(a.hurda_adet), trim_scale(a.iptal_adet) using errcode = 'M2219';
   end if;
+  if v_gorulen <> v_kalan then
+    raise exception 'İş verme iptali bayat: % için ekranda görülen kalan %, güncel kalan % (iş %, teslim %, hurda %, iptal edilmiş %) — liste yenilenmeli, iptal yapılmadı',
+      public.stk2_a3_atama_ad(a.id), trim_scale(v_gorulen), trim_scale(v_kalan), trim_scale(a.adet), trim_scale(a.teslim_adet),
+      trim_scale(a.hurda_adet), trim_scale(a.iptal_adet) using errcode = 'M2266';
+  end if;
   v_istek := public.stk2_a2_istek_ac(p, 'is_iptal');
   perform set_config('stk2.yaz', '1', true);
   update public.stk2_atama set iptal_adet = iptal_adet + v_kalan, durum = 'kapandi', guncelleme = now() where id = a.id;
-  insert into public.stk2_uretim_islem (donem_id, istek, tur, uretim_id, atama_id, adet)
-    values (v_donem, v_istek, 'is_iptal', v_uretim, a.id, v_kalan) returning id into v_islem;
+  insert into public.stk2_uretim_islem (donem_id, istek, tur, uretim_id, atama_id, adet, gerekce)
+    values (v_donem, v_istek, 'is_iptal', v_uretim, a.id, v_kalan, v_gerekce) returning id into v_islem;
   perform public.stk2_a3_durum_yaz(v_uretim);
-  v_sonuc := jsonb_build_object('islem_id', v_islem, 'uretim_id', v_uretim, 'istek', v_istek);
+  v_sonuc := jsonb_build_object('islem_id', v_islem, 'uretim_id', v_uretim, 'iptal_adet', v_kalan, 'istek', v_istek);
   update public.stk2_istek set sonuc = v_sonuc where istek = v_istek;
   return v_sonuc;
+end $$;
+
+-- ÜRETİM SAYIMI — TEK TANIM (A3 12. tur; stk2_uretim_v ve stk2_uretim_eksikle_kapat aynı işlevi okur, ayrışamaz):
+--   planlanan          = üretim adedi;
+--   saglam             = son adımın normal (telafi işleri dahil) teslimi (= MAM ile stoğa giren);
+--   hurda              = bütün adımların normal işlerinde kayıtlı hurda (telafi işinde çıkan hurda dahil — o da yeni bir hurdadır);
+--   telafi             = geçerli telafilerin AÇILAN toplamı (kapasite kararı; üretim değil);
+--   telafi_giren       = telafi işleriyle başlangıç adımında İŞLENEN (sağlam + hurda) — telafi birimlerinin üretime fiilen girdiği an;
+--   telafi_tamamlanan  = telafi işleriyle telafinin HURDA ADIMINDA sağlam teslim alınan (hurdanın yerini almış birim);
+--   telafi_bekleyen    = telafi − telafi_tamamlanan − telafi işlerinde çıkan hurda (açılmış ama henüz tamamlanmamış, bozulmamış);
+--   eksik              = greatest(planlanan − sağlam, 0);
+--   uretilmeyen        = greatest(eksik − greatest(plan_hurdası − telafi_tamamlanan, 0), 0). plan_hurdası = telafi İŞİ OLMAYAN normal
+--                        işlerin hurdası (planlanan birimlerin bozulan kısmı; telafi işinde çıkan hurda aynı plan yuvasının ikinci kaybıdır,
+--                        iki kez sayılmaz). Eksik tek bir AYRIŞTIRMA ile açıklanır:
+--                            eksik = (plan hurdası − tamamlanan telafi) + üretilmeyen,
+--                        ilk parça "yeri henüz doldurulmamış hurda"dır (bunun açılmış ama tamamlanmamış kısmı telafi_bekleyen'de AYRI
+--                        görünür), ikinci parça hiç yapılmamış ya da normal akışta yolda kalan planlanan birimdir. Kullanıcı kuralı: açılmış
+--                        telafi işi tamamlanmış telafiyle karıştırılmaz — yalnız TAMAMLANAN telafi hurdanın yerini almış sayılır; önceki
+--                        adımdan başlamış ve henüz hurda adımına varmamış telafi birimi telafi_bekleyen'dedir, üretilmeyen'e İKİNCİ KEZ
+--                        yazılmaz. Telafi yoksa önceki tanımla aynı (eksik − hurda).
+create function public.stk2_a3_uretim_sayim(p_uretim text,
+  out planlanan numeric, out saglam numeric, out hurda numeric, out telafi numeric, out telafi_giren numeric, out telafi_tamamlanan numeric,
+  out telafi_bekleyen numeric, out son_adim_acik numeric, out eksik numeric, out uretilmeyen numeric)
+language plpgsql stable security invoker set search_path = public, pg_temp as $$
+declare
+  v_son int;
+  v_thurda numeric;
+  v_hplan numeric;
+begin
+  select coalesce(x.adet, 0) into planlanan from public.uretim x where x.id = p_uretim;
+  select max(d.sira) into v_son from public.stk2_uretim_adim d where d.uretim_id = p_uretim;
+  select coalesce(sum(a.teslim_adet), 0), coalesce(sum(a.adet - a.teslim_adet - a.iptal_adet - a.hurda_adet), 0) into saglam, son_adim_acik
+    from public.stk2_atama a join public.stk2_uretim_adim d on d.id = a.adim_id
+    where d.uretim_id = p_uretim and a.tur = 'normal' and a.durum <> 'iptal' and d.sira = v_son;
+  select coalesce(sum(a.hurda_adet), 0), coalesce(sum(a.hurda_adet) filter (where a.telafi_islem_id is null), 0) into hurda, v_hplan
+    from public.stk2_atama a where a.uretim_id = p_uretim and a.tur = 'normal' and a.durum <> 'iptal';
+  select coalesce(sum(t.adet), 0),
+         coalesce(sum((select coalesce(sum(a.teslim_adet + a.hurda_adet), 0) from public.stk2_atama a
+                        where a.telafi_islem_id = t.islem_id and a.adim_id = t.baslangic_adim_id and a.durum <> 'iptal')), 0),
+         coalesce(sum((select coalesce(sum(a.teslim_adet), 0) from public.stk2_atama a
+                        where a.telafi_islem_id = t.islem_id and a.adim_id = t.adim_id and a.durum <> 'iptal')), 0),
+         coalesce(sum((select coalesce(sum(a.hurda_adet), 0) from public.stk2_atama a where a.telafi_islem_id = t.islem_id and a.durum <> 'iptal')), 0)
+    into telafi, telafi_giren, telafi_tamamlanan, v_thurda
+    from public.stk2_uretim_telafi t join public.stk2_uretim_islem e on e.id = t.islem_id
+    where t.uretim_id = p_uretim and not e.iptal;
+  telafi_bekleyen := greatest(telafi - telafi_tamamlanan - v_thurda, 0);
+  eksik := greatest(planlanan - saglam, 0);
+  uretilmeyen := greatest(eksik - greatest(v_hplan - telafi_tamamlanan, 0), 0);
 end $$;
 
 -- ───────────────────────────── 4b. ÜRETİMİ EKSİKLE KAPAT ─────────────────────────────
@@ -3296,9 +3620,8 @@ end $$;
 -- teslim / hurda / iptal edilmemiş kalan) yok; eksik (= üretim adedi − sağlam) > 0. Ekranın gönderdiği sağlam / hurda / üretilmeyen
 -- sunucunun aynı kilit altındaki hesabından farklıysa ret (bayat ekran: arada teslim / geri alma oldu) — kullanıcı güncel sayıyla onaylar.
 -- Sayılar: sağlam = son adımın normal teslim toplamı (= MAM ile stoğa giren); hurda = bütün adımların normal işlerindeki hurda toplamı;
--- telafi = geçerli hurda telafilerinin toplamı (yerine üretim için açılmış kapasite); üretilmeyen = greatest(eksik − (hurda − telafi), 0)
--- (telafisi açılmış hurda eksiği AÇIKLAMAZ: yerine üretim beklenmişti; telafisiz hurda açıklar). Telafi yoksa önceki tanımla aynı
--- (eksik − hurda). Ekran eksik_adet olarak bu üretilmeyen sayısını gönderir. Geri alma: stk2_uretim_geri_al (işlem birimi; aynı yetki).
+-- telafi / telafi_tamamlanan / telafi_bekleyen ve üretilmeyen: stk2_a3_uretim_sayim (A3 12. tur — açılan telafi ile tamamlanan telafi
+-- ayrı; eksik = (plan hurdası − tamamlanan telafi) + üretilmeyen). Ekran eksik_adet olarak bu üretilmeyen sayısını gönderir. Geri alma: stk2_uretim_geri_al (işlem birimi; aynı yetki).
 create function public.stk2_uretim_eksikle_kapat(p jsonb) returns jsonb
 language plpgsql security definer set search_path = public, pg_temp as $$
 declare
@@ -3311,6 +3634,7 @@ declare
   v_hurda numeric;
   v_telafi numeric;
   v_uretilmeyen numeric;
+  v_say record;
   v_ek jsonb;
   v_acik text;
   v_istek text;
@@ -3344,18 +3668,12 @@ begin
     raise exception '% eksikle kapatılamaz: ustada açık iş var — % (önce teslim alın / hurda yazın / kalanı iptal edin)', public.stk2_a3_uretim_ad(v_uretim), v_acik
       using errcode = 'M2261';
   end if;
-  select coalesce(u.adet, 0) into v_hedef from public.uretim u where u.id = v_uretim;
-  select coalesce(sum(a.teslim_adet), 0) into v_saglam from public.stk2_atama a join public.stk2_uretim_adim d on d.id = a.adim_id
-    where d.uretim_id = v_uretim and a.tur = 'normal' and a.durum <> 'iptal'
-      and d.sira = (select max(d2.sira) from public.stk2_uretim_adim d2 where d2.uretim_id = v_uretim);
-  select coalesce(sum(a.hurda_adet), 0) into v_hurda from public.stk2_atama a where a.uretim_id = v_uretim and a.tur = 'normal' and a.durum <> 'iptal';
+  select * into v_say from public.stk2_a3_uretim_sayim(v_uretim);
+  v_hedef := v_say.planlanan; v_saglam := v_say.saglam; v_hurda := v_say.hurda; v_telafi := v_say.telafi; v_uretilmeyen := v_say.uretilmeyen;
   if v_hedef <= 0 or v_saglam >= v_hedef then
     raise exception '% için eksik yok (üretim %, sağlam %) — eksikle kapatılmaz', public.stk2_a3_uretim_ad(v_uretim), trim_scale(v_hedef), trim_scale(v_saglam)
       using errcode = 'M2262';
   end if;
-  select coalesce(sum(t.adet), 0) into v_telafi from public.stk2_uretim_telafi t join public.stk2_uretim_islem e on e.id = t.islem_id
-    where t.uretim_id = v_uretim and not e.iptal;
-  v_uretilmeyen := greatest(v_hedef - v_saglam - (v_hurda - v_telafi), 0);
   begin
     v_ek := jsonb_build_array((p ->> 'saglam_adet')::numeric, (p ->> 'hurda_adet')::numeric, (p ->> 'eksik_adet')::numeric);
   exception when others then
@@ -3369,8 +3687,8 @@ begin
   perform set_config('stk2.yaz', '1', true);
   insert into public.stk2_uretim_islem (donem_id, istek, tur, uretim_id, adet)
     values (v_donem, v_istek, 'eksikle_kapat', v_uretim, v_uretilmeyen) returning id into v_islem;
-  insert into public.stk2_uretim_kapanis (islem_id, donem_id, uretim_id, planlanan, saglam, hurda, telafi, uretilmeyen, gerekce)
-    values (v_islem, v_donem, v_uretim, v_hedef, v_saglam, v_hurda, v_telafi, v_uretilmeyen, v_gerekce);
+  insert into public.stk2_uretim_kapanis (islem_id, donem_id, uretim_id, planlanan, saglam, hurda, telafi, telafi_tamamlanan, telafi_bekleyen, uretilmeyen, gerekce)
+    values (v_islem, v_donem, v_uretim, v_hedef, v_saglam, v_hurda, v_telafi, v_say.telafi_tamamlanan, v_say.telafi_bekleyen, v_uretilmeyen, v_gerekce);
   perform public.stk2_a3_durum_yaz(v_uretim);
   v_sonuc := jsonb_build_object('islem_id', v_islem, 'uretim_id', v_uretim, 'istek', v_istek);
   update public.stk2_istek set sonuc = v_sonuc where istek = v_istek;
@@ -3381,9 +3699,11 @@ end $$;
 -- 226 §10.4-a (kullanıcı kuralı): hurda normal iş kapasitesini kendiliğinden açmaz; hurdanın yerine yeniden üretilecek miktar, KAYNAK HURDA
 -- KAYDINA bağlı açık bir telafi işlemi ister. Bu işlev telafiyi açar; iş ayrıca İşi Ver'de `telafi_islem_id` ile verilir (o telafinin
 -- kovasından düşer; planlanan kovasına dokunmaz).
--- Yük: {istek, hurda_islem_id (hurda kaydının kimliği = hurdayı yazan Teslim Al işlemi), adet, gerekce, aciklama?}
--- Kurallar: hurda geçerli (M2226); Σ bu hurdanın geçerli telafileri + adet ≤ hurda adedi (M2225) — aynı hurda tekrar tekrar kapasite
--- AÇMAZ; üretim eksikle kapanmış ya da tamamlanmışsa ret (M2262). Yetki: ayrı anahtar `uretim.hurda_telafi` (kapasite açan karar;
+-- Yük: {istek, hurda_islem_id (hurda kaydının kimliği = hurdayı yazan Teslim Al işlemi), baslangic_adim_id (telafinin başladığı adım:
+--        hurda adımı ya da öncesi, kimlikle), olcu_id (hurdanın bedeni; hurda tek bedendeyse verilmeyebilir), adet, gerekce, aciklama?}
+-- Kurallar (A3 12. tur): telafi kaynak hurdaya, mamul varyantına ve bedenine bağlıdır (stk2_uretim_hurda_beden); Σ bu hurdanın O
+-- BEDENDEKİ geçerli telafileri + adet ≤ hurdanın o bedendeki adedi (M2225) — aynı hurda tekrar tekrar kapasite AÇMAZ; başlangıç adımı
+-- aynı üretimin, sırası hurda adımından büyük olmayan bir adım (M2224); üretim eksikle kapanmış ya da tamamlanmışsa ret (M2262). Yetki: ayrı anahtar `uretim.hurda_telafi` (kapasite açan karar;
 -- eksikle_kapat kalıbı — malzeme_ver / teslim_al bunu sağlamaz). Stok / tahsis / usta satırı YAZMAZ (malzeme telafi işine olağan İşi Ver
 -- ile verilir; hurdanın tükettiği malzeme ikinci kez düşmez).
 -- Kilit: istek → kapı → hurdanın işlemi (PAYLAŞIMLI; Teslim Al geri alması bu satırı özel kilitler) → üretim. Aynı hurdaya iki eşzamanlı
@@ -3396,6 +3716,8 @@ declare
   v_onceki jsonb;
   v_donem text;
   h public.stk2_uretim_hurda;
+  hb public.stk2_uretim_hurda_beden;
+  v_bas public.stk2_uretim_adim;
   v_adet numeric;
   v_gerekce text;
   v_onceki_top numeric;
@@ -3403,7 +3725,7 @@ declare
   v_islem text;
   v_sonuc jsonb;
 begin
-  v_onceki := public.stk2_a2_istek(p, 'hurda_telafi', array['hurda_islem_id', 'adet', 'gerekce', 'aciklama']);
+  v_onceki := public.stk2_a2_istek(p, 'hurda_telafi', array['hurda_islem_id', 'baslangic_adim_id', 'olcu_id', 'adet', 'gerekce', 'aciklama']);
   if v_onceki is not null then return v_onceki; end if;
   v_donem := public.stk2_kapi();
   perform public.stk2_yetki(array['uretim'], 'hurda_telafi');
@@ -3414,6 +3736,9 @@ begin
   exception when others then v_adet := null;
   end;
   if v_adet is null or v_adet <= 0 then raise exception 'Telafi adedi sıfırdan büyük olmalı' using errcode = 'M2213'; end if;
+  if nullif(p ->> 'baslangic_adim_id', '') is null then
+    raise exception 'Telafinin başlayacağı adım kimlikle seçilir (baslangic_adim_id; hurda adımı ya da öncesi) — tahmin edilmez' using errcode = 'M2224';
+  end if;
   perform 1 from public.stk2_uretim_islem where id = p ->> 'hurda_islem_id' for share;
   select * into h from public.stk2_uretim_hurda where islem_id = p ->> 'hurda_islem_id';
   if not found then
@@ -3428,20 +3753,41 @@ begin
   if (select tamamlanma from public.stk2_uretim where uretim_id = h.uretim_id) is not null then
     raise exception '% tamamlanmış — telafi açılmaz', public.stk2_a3_uretim_ad(h.uretim_id) using errcode = 'M2262';
   end if;
+  select * into v_bas from public.stk2_uretim_adim where id = p ->> 'baslangic_adim_id';
+  if not found or v_bas.uretim_id <> h.uretim_id or v_bas.sira > (select sira from public.stk2_uretim_adim where id = h.adim_id) then
+    raise exception 'Telafinin başlangıç adımı bu üretimin, hurda adımı (%) ya da önceki bir adımı olmalı: %', (select sira from public.stk2_uretim_adim where id = h.adim_id),
+      coalesce(p ->> 'baslangic_adim_id', '(boş)') using errcode = 'M2224';
+  end if;
+  -- Beden: hurdanın beden satırlarından biri (tek satırsa verilmeyebilir); çok bedenli hurdada açıkça (tahmin edilmez).
+  if p ? 'olcu_id' then
+    select * into hb from public.stk2_uretim_hurda_beden where islem_id = h.islem_id and olcu_id is not distinct from nullif(p ->> 'olcu_id', '');
+    if not found then
+      raise exception '% hurdası (%) % bedeninde değil — telafi hurdanın bedenine bağlanır (başka bedenin hurdası bu bedene telafi açmaz)',
+        public.stk2_a3_atama_ad(h.atama_id), h.islem_id,
+        public.stk2_a3_olcu_ad(p ->> 'olcu_id')
+        using errcode = 'M2224';
+    end if;
+  else
+    if (select count(*) from public.stk2_uretim_hurda_beden where islem_id = h.islem_id) <> 1 then
+      raise exception '% hurdası (%) birden çok bedende — telafinin bedeni (olcu_id) açıkça seçilir', public.stk2_a3_atama_ad(h.atama_id), h.islem_id
+        using errcode = 'M2224';
+    end if;
+    select * into hb from public.stk2_uretim_hurda_beden where islem_id = h.islem_id;
+  end if;
   select coalesce(sum(t.adet), 0) into v_onceki_top from public.stk2_uretim_telafi t join public.stk2_uretim_islem e on e.id = t.islem_id
-    where t.hurda_islem_id = h.islem_id and not e.iptal;
-  if v_onceki_top + v_adet > h.adet then
-    raise exception 'Telafi hurda adedini aşar: hurda % (%), önce açılmış geçerli telafi %, bu telafi %, açılabilecek kalan % — aynı hurda ikinci kez kapasite açmaz',
-      h.islem_id, trim_scale(h.adet), trim_scale(v_onceki_top), trim_scale(v_adet), trim_scale(greatest(h.adet - v_onceki_top, 0))
-      using errcode = 'M2225';
+    where t.hurda_islem_id = h.islem_id and t.olcu_id is not distinct from hb.olcu_id and not e.iptal;
+  if v_onceki_top + v_adet > hb.adet then
+    raise exception 'Telafi hurda adedini aşar: % hurdası % (% bedeni %), önce açılmış geçerli telafi %, bu telafi %, açılabilecek kalan % — aynı hurda ikinci kez kapasite açmaz',
+      public.stk2_a3_atama_ad(h.atama_id), h.islem_id, public.stk2_a3_olcu_ad(hb.olcu_id), trim_scale(hb.adet), trim_scale(v_onceki_top), trim_scale(v_adet),
+      trim_scale(greatest(hb.adet - v_onceki_top, 0)) using errcode = 'M2225';
   end if;
   v_istek := public.stk2_a2_istek_ac(p, 'hurda_telafi');
   insert into public.stk2_uretim_islem (donem_id, istek, tur, uretim_id, atama_id, adet)
     values (v_donem, v_istek, 'telafi', h.uretim_id, h.atama_id, v_adet) returning id into v_islem;
-  insert into public.stk2_uretim_telafi (islem_id, donem_id, uretim_id, hurda_islem_id, adim_id, adet, gerekce)
-    values (v_islem, v_donem, h.uretim_id, h.islem_id, h.adim_id, v_adet, v_gerekce);
+  insert into public.stk2_uretim_telafi (islem_id, donem_id, uretim_id, hurda_islem_id, adim_id, baslangic_adim_id, olcu_id, varyant_id, adet, gerekce)
+    values (v_islem, v_donem, h.uretim_id, h.islem_id, h.adim_id, v_bas.id, hb.olcu_id, hb.varyant_id, v_adet, v_gerekce);
   v_sonuc := jsonb_build_object('islem_id', v_islem, 'telafi_islem_id', v_islem, 'hurda_islem_id', h.islem_id, 'uretim_id', h.uretim_id,
-    'adet', v_adet, 'istek', v_istek);
+    'baslangic_adim_id', v_bas.id, 'olcu_id', hb.olcu_id, 'varyant_id', hb.varyant_id, 'adet', v_adet, 'istek', v_istek);
   update public.stk2_istek set sonuc = v_sonuc where istek = v_istek;
   return v_sonuc;
 end $$;
@@ -3563,6 +3909,120 @@ begin
     update public.stk2_hurda_durum set ad = v_ad, konum_gerekli = v_konum, aktif = v_aktif, sira = v_sira, guncelleme = now() where id = v_id;
   end if;
   v_sonuc := jsonb_build_object('id', v_id, 'degisen', v_n, 'istek', v_istek);
+  update public.stk2_istek set sonuc = v_sonuc where istek = v_istek;
+  return v_sonuc;
+end $$;
+
+-- FASON USTA KAYDI (A3 12. tur; kullanıcı kuralı: fason rolü kimlikle tutulur, «Fasoncu» adının değişmesi iş alma hakkını değiştirmez,
+-- mevcut etiket yalnız KONTROLLÜ İLK EŞLEME için kullanılır). Yetki: cari düzenleme (fason rolü carinin niteliğidir; üretim yetkisi
+-- rol vermez). İki yol, ikisi de istek kimlikli (tekrar = aynı sonuç), satır kilidi altında, her değişiklik geçmişe yazılır:
+--
+-- stk2_usta_fason_ilk_esleme — Yük: {istek, cari_ids:[...]}
+--   Kullanıcının TEK TEK seçtiği cariler; her biri BUGÜN «Fasoncu» etiketini taşımalı ve henüz fason kararı (satır) olmamalı. Biri bile
+--   uymazsa hiçbiri yazılmaz (adlı ret). Etiket o anki değeriyle geçmişe kanıt olarak yazılır. Etiketin sonradan değişmesi kaydı
+--   etkilemez; ilk eşleme bir daha aynı cari için çalışmaz (satır var). Seçilmeyen etiketli cari eşleme bekler: iş verilemez
+--   (stk2_a3_fason_esleme_bekliyor), "fason değil" kararı stk2_usta_fason_kaydet ile verilir.
+create function public.stk2_usta_fason_ilk_esleme(p jsonb) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  v_onceki jsonb;
+  v_ids text[];
+  v_id text;
+  c record;
+  v_istek text;
+  v_sonuc jsonb;
+begin
+  v_onceki := public.stk2_a2_istek(p, 'usta_fason', array['cari_ids']);
+  if v_onceki is not null then return v_onceki; end if;
+  perform public.stk2_yetki(array['cari'], 'duzenleme');
+  if jsonb_typeof(p -> 'cari_ids') is distinct from 'array' or jsonb_array_length(p -> 'cari_ids') = 0 then
+    raise exception 'İlk eşleme: en az bir cari açıkça seçilir (cari_ids)' using errcode = 'M2268';
+  end if;
+  select array_agg(x order by x) into v_ids from (select distinct btrim(e) x from jsonb_array_elements_text(p -> 'cari_ids') e) q;
+  if (select count(*) from jsonb_array_elements_text(p -> 'cari_ids')) <> cardinality(v_ids) or '' = any (v_ids) then
+    raise exception 'İlk eşleme: cari listesi tekrar ya da boş kimlik içeriyor' using errcode = 'M2268';
+  end if;
+  -- Kilit sırası: cari kimliği sırasıyla (iki eşzamanlı eşleme kilitlenmez); fason satırı yoksa yarışan ikinci eşleme birincil anahtarda
+  -- durur (aynı cariye iki satır yazılamaz).
+  foreach v_id in array v_ids loop
+    select id, unvan, kod, ek into c from public.cariler where id = v_id for share;
+    if not found then raise exception 'İlk eşleme: cari bulunamadı (%)', v_id using errcode = 'M2268'; end if;
+    if exists (select 1 from public.stk2_usta_fason where cari_id = v_id) then
+      raise exception 'İlk eşleme: % (%) için fason kararı zaten verilmiş — değişiklik Fason ustalar listesinden elle yapılır', c.unvan,
+        coalesce(c.kod::text, v_id) using errcode = 'M2268';
+    end if;
+    if coalesce(c.ek ->> 'altTip', '') <> 'Fasoncu' then
+      raise exception 'İlk eşleme: % (%) bugün «Fasoncu» etiketini taşımıyor (etiket: %) — ilk eşleme yalnız bu etiketli carilere uygulanır',
+        c.unvan, coalesce(c.kod::text, v_id), coalesce(c.ek ->> 'altTip', 'yok') using errcode = 'M2268';
+    end if;
+  end loop;
+  v_istek := public.stk2_a2_istek_ac(p, 'usta_fason');
+  perform set_config('stk2.yaz', '1', true);
+  insert into public.stk2_usta_fason (cari_id, aktif, kaynak) select x, true, 'ilk_esleme' from unnest(v_ids) x;
+  insert into public.stk2_usta_fason_gecmis (cari_id, istek, eski, yeni, kaynak, etiket)
+    select c2.id, v_istek, null, true, 'ilk_esleme', c2.ek ->> 'altTip' from public.cariler c2 where c2.id = any (v_ids);
+  v_sonuc := jsonb_build_object('eslenen', cardinality(v_ids), 'cari_ids', to_jsonb(v_ids), 'istek', v_istek);
+  update public.stk2_istek set sonuc = v_sonuc where istek = v_istek;
+  return v_sonuc;
+end $$;
+
+-- stk2_usta_fason_kaydet — Yük: {istek, cari_id, fason: true|false, onceki: null|true|false}
+--   Elle ekle / çıkar / "fason değil" kararı. onceki = ekranın GÖRDÜĞÜ durum (null: kayıt yok) ve zorunludur: kilit altındaki gerçek
+--   durumla aynı değilse BAYAT — reddedilir (M2267), ekran yenilenir. fason=true için cari etkin olmalı (pasif cariye iş hakkı açılmaz);
+--   Müşteri temel tipli cari fason yapılmaz. Rol değişikliği açık işleri etkilemez (iş verme anındaki rolle açıldılar); yeni iş verme yeni
+--   rolü okur.
+create function public.stk2_usta_fason_kaydet(p jsonb) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  v_onceki jsonb;
+  v_id text;
+  v_yeni boolean;
+  v_gorulen boolean;
+  c record;
+  f public.stk2_usta_fason;
+  v_istek text;
+  v_sonuc jsonb;
+begin
+  v_onceki := public.stk2_a2_istek(p, 'usta_fason', array['cari_id', 'fason', 'onceki']);
+  if v_onceki is not null then return v_onceki; end if;
+  perform public.stk2_yetki(array['cari'], 'duzenleme');
+  v_id := nullif(btrim(coalesce(p ->> 'cari_id', '')), '');
+  if v_id is null then raise exception 'Fason kaydı: cari seçilmedi' using errcode = 'M2268'; end if;
+  if jsonb_typeof(p -> 'fason') is distinct from 'boolean' then
+    raise exception 'Fason kaydı: "fason mu" açıkça seçilir (true / false)' using errcode = 'M2268';
+  end if;
+  if not (p ? 'onceki') or jsonb_typeof(p -> 'onceki') not in ('boolean', 'null') then
+    raise exception 'Fason kaydı: ekranın gördüğü önceki durum (onceki: null / true / false) zorunlu' using errcode = 'M2268';
+  end if;
+  v_yeni := (p ->> 'fason')::boolean;
+  v_gorulen := case when jsonb_typeof(p -> 'onceki') = 'boolean' then (p ->> 'onceki')::boolean end;
+  select id, unvan, kod, tip, ek, coalesce(pasif, false) as pasif into c from public.cariler where id = v_id for share;
+  if not found then raise exception 'Fason kaydı: cari bulunamadı (%)', v_id using errcode = 'M2268'; end if;
+  select * into f from public.stk2_usta_fason where cari_id = v_id for update;
+  if (case when found then f.aktif end) is distinct from v_gorulen then
+    raise exception 'Fason kaydı bayat: % (%) için ekranın gördüğü durum «%», güncel durum «%» — liste yenilenmeli, kayıt yapılmadı',
+      c.unvan, coalesce(c.kod::text, v_id), coalesce(v_gorulen::text, 'kayıt yok'),
+      coalesce(case when f.cari_id is not null then f.aktif::text end, 'kayıt yok') using errcode = 'M2267';
+  end if;
+  if f.cari_id is not null and f.aktif = v_yeni then
+    raise exception 'Fason kaydında değişiklik yok: % (%)', c.unvan, coalesce(c.kod::text, v_id) using errcode = 'M2268';
+  end if;
+  if v_yeni and c.pasif then
+    raise exception 'Fason kaydı: % (%) pasif cari — fason yapılmaz', c.unvan, coalesce(c.kod::text, v_id) using errcode = 'M2268';
+  end if;
+  if v_yeni and c.tip = 'Müşteri' then
+    raise exception 'Fason kaydı: % (%) Müşteri temel tipli — fason usta yapılmaz', c.unvan, coalesce(c.kod::text, v_id) using errcode = 'M2268';
+  end if;
+  v_istek := public.stk2_a2_istek_ac(p, 'usta_fason');
+  perform set_config('stk2.yaz', '1', true);
+  if f.cari_id is null then
+    insert into public.stk2_usta_fason (cari_id, aktif, kaynak) values (v_id, v_yeni, 'elle');
+  else
+    update public.stk2_usta_fason set aktif = v_yeni, kaynak = 'elle', guncelleme = now() where cari_id = v_id;
+  end if;
+  insert into public.stk2_usta_fason_gecmis (cari_id, istek, eski, yeni, kaynak, etiket)
+    values (v_id, v_istek, case when f.cari_id is not null then f.aktif end, v_yeni, 'elle', c.ek ->> 'altTip');
+  v_sonuc := jsonb_build_object('cari_id', v_id, 'fason', v_yeni, 'istek', v_istek);
   update public.stk2_istek set sonuc = v_sonuc where istek = v_istek;
   return v_sonuc;
 end $$;
@@ -3855,7 +4315,9 @@ begin
       select coalesce(sum(t.adet - t.iptal_adet), 0) into v_top from public.stk2_atama t where t.adim_id = a.adim_id and t.tur = 'normal' and t.durum <> 'iptal'
         and t.telafi_islem_id is null;
     elsif a.tur = 'normal' then
-      select tf.adet into v_hedef from public.stk2_uretim_telafi tf where tf.islem_id = a.telafi_islem_id;
+      -- A3 12. tur: telafi işinin sınırı telafinin BU ADIMDAKİ akış kapasitesidir (başlangıç adımında telafi adedi, sonrakilerde önceki
+      -- adımda bu telafiyle sağlam teslim alınan) — iş verme ile aynı ölçü.
+      v_hedef := coalesce(public.stk2_a3_telafi_kapasite(a.telafi_islem_id, a.adim_id), 0);
       select coalesce(sum(t.adet - t.iptal_adet), 0) into v_top from public.stk2_atama t where t.adim_id = a.adim_id and t.tur = 'normal' and t.durum <> 'iptal'
         and t.telafi_islem_id = a.telafi_islem_id;
     else
@@ -3948,6 +4410,31 @@ begin
       from public.stk2_atama t join public.stk2_uretim_islem k on k.atama_id = t.id and k.tur = 'is_ver' and k.atama_yeni and not k.iptal
       left join public.stk2_fis f on f.id = k.fis_id
       where t.telafi_islem_id = e.id and t.durum <> 'iptal' order by k.olusturma, k.id;
+  end if;
+  -- Telafi akışı (A3 12. tur): telafi işinin sağlam teslimi, aynı telafinin SONRAKİ adımdaki kapasitesidir. Geri alınırsa sonraki adımda
+  -- bu telafiyle verilmiş açık iş kapasiteyi aşacaksa engel — önce sonraki adımın telafi işi geri alınır / kalanı iptal edilir.
+  if e.tur = 'teslim_al' and e.adet > 0 and a.tur = 'normal' and a.telafi_islem_id is not null then
+    declare
+      v_sonraki text;
+      v_kap numeric;
+      v_acik numeric;
+    begin
+      select d2.id into v_sonraki from public.stk2_uretim_adim d1 join public.stk2_uretim_adim d2 on d2.uretim_id = d1.uretim_id and d2.sira > d1.sira
+        where d1.id = a.adim_id order by d2.sira limit 1;
+      v_kap := public.stk2_a3_telafi_kapasite(a.telafi_islem_id, v_sonraki);
+      if v_sonraki is not null and v_kap is not null then
+        select coalesce(sum(t.adet - t.iptal_adet), 0) into v_acik from public.stk2_atama t
+          where t.adim_id = v_sonraki and t.tur = 'normal' and t.durum <> 'iptal' and t.telafi_islem_id = a.telafi_islem_id;
+        if v_acik > v_kap - e.adet then
+          return query select 7, 'M2259'::text, coalesce(f.no, k.id),
+              format('bu telafi teslimi sonraki adımdaki telafi işinin dayanağı (sonraki adım kapasitesi %s → %s, verilmiş %s; iş %s) — önce o iş geri alınır / kalanı iptal edilir',
+                trim_scale(v_kap), trim_scale(v_kap - e.adet), trim_scale(v_acik), t.id)
+            from public.stk2_atama t join public.stk2_uretim_islem k on k.atama_id = t.id and k.tur = 'is_ver' and k.atama_yeni and not k.iptal
+            left join public.stk2_fis f on f.id = k.fis_id
+            where t.adim_id = v_sonraki and t.telafi_islem_id = a.telafi_islem_id and t.durum <> 'iptal' order by k.olusturma desc, k.id;
+        end if;
+      end if;
+    end;
   end if;
   if e.tur = 'teslim_al' and exists (select 1 from public.stk2_uretim_hurda h where h.islem_id = e.id) then
     return query select 7, 'M2259'::text, k.id, format('bu teslimin hurdasına bağlı geçerli telafi var (%s, %s adet) — önce telafi geri alınır', k.id, trim_scale(tf.adet))
@@ -4442,20 +4929,11 @@ create view public.stk2_uretim_v as
     -- son_adim_acik = son adımda verilmiş, teslim / hurda / iptal edilmemiş; eksik = planlanan − sağlam (iş verme iptali eksiği KAPATMAZ:
     -- tamamlanma yalnız sağlam ≥ adet ile); uretilmeyen = eksik − hurda (hiç yapılmamış). Eksikle kapanışta bu sayılar kapanış kaydında da
     -- (stk2_uretim_kapanis) o anki hâliyle durur.
-    -- telafi = geçerli hurda telafilerinin toplamı; üretilmeyen = eksik − (hurda − telafi) (telafisi açılmış hurda eksiği açıklamaz;
-    -- stk2_uretim_eksikle_kapat ile aynı tanım).
-    x.adet as planlanan, coalesce(s.saglam, 0) as saglam, coalesce(hh.hurda, 0) as hurda, coalesce(tt.telafi, 0) as telafi,
-    coalesce(s.acik, 0) as son_adim_acik,
-    greatest(coalesce(x.adet, 0) - coalesce(s.saglam, 0), 0) as eksik,
-    greatest(coalesce(x.adet, 0) - coalesce(s.saglam, 0) - (coalesce(hh.hurda, 0) - coalesce(tt.telafi, 0)), 0) as uretilmeyen
+    -- A3 12. tur: sayılar TEK TANIMDAN (stk2_a3_uretim_sayim; eksikle kapatma da onu okur). telafi = açılan; telafi_tamamlanan /
+    -- telafi_bekleyen ayrı; üretilmeyen = eksik − max(plan hurdası − tamamlanan telafi, 0) (açılmış telafi tamamlanmış sayılmaz).
+    z.planlanan, z.saglam, z.hurda, z.telafi, z.telafi_giren, z.telafi_tamamlanan, z.telafi_bekleyen, z.son_adim_acik, z.eksik, z.uretilmeyen
   from public.stk2_uretim u join public.uretim x on x.id = u.uretim_id
-  left join lateral (select sum(a.hurda_adet) hurda from public.stk2_atama a where a.uretim_id = u.uretim_id and a.tur = 'normal' and a.durum <> 'iptal') hh on true
-  left join lateral (select sum(t.adet) telafi from public.stk2_uretim_telafi t join public.stk2_uretim_islem e on e.id = t.islem_id
-                     where t.uretim_id = u.uretim_id and not e.iptal) tt on true
-  left join lateral (select sum(a.teslim_adet) saglam, sum(a.adet - a.teslim_adet - a.iptal_adet - a.hurda_adet) acik
-                     from public.stk2_atama a join public.stk2_uretim_adim d on d.id = a.adim_id
-                     where d.uretim_id = u.uretim_id and a.tur = 'normal' and a.durum <> 'iptal'
-                       and d.sira = (select max(d2.sira) from public.stk2_uretim_adim d2 where d2.uretim_id = u.uretim_id)) s on true;
+  cross join lateral public.stk2_a3_uretim_sayim(u.uretim_id) z;
 
 -- Adım: verilen (normal, iptal edilmemiş, iptal edilen kalan düşülmüş) / teslim alınan / verilebilecek kalan / açık tamir + iki ayrı durum.
 create view public.stk2_uretim_adim_v as
@@ -4468,7 +4946,8 @@ create view public.stk2_uretim_adim_v as
       not exists (select 1 from public.stk2_uretim_recete_satir t where t.adim_id = d.id)) as malzemesiz,
     (select a ->> 'malzemesiz_neden' from jsonb_array_elements(rr.hesap -> 'adimlar') a where (a ->> 'sira')::int = d.sira limit 1) as malzemesiz_neden,
     -- verilen = bütün normal işler (planlanan + telafi kovası); verilebilir = PLANLANAN kovasının kalanı (telafisiz işler); telafi_kapasite =
-    -- bu adıma ulaşan geçerli telafiler (hurdası bu ya da sonraki adımda); telafi_verilebilir = o kovaların kalanı (İşi Ver telafiyle).
+    -- bu adımdaki telafi akışı (A3 12. tur: her geçerli telafi için stk2_a3_telafi_kapasite — başlangıç adımında telafi adedi, sonraki
+    -- adımda önceki adımın bu telafiyle sağlam teslimi); telafi_verilebilir = kapasite − bu adımda telafiyle verilen.
     coalesce(n.verilen, 0) as verilen, coalesce(n.teslim, 0) as teslim_alinan, greatest(coalesce(x.adet, 0) - coalesce(n.plan_verilen, 0), 0) as verilebilir,
     coalesce(tk.kapasite, 0) as telafi_kapasite, coalesce(tk.kapasite, 0) - coalesce(n.telafi_verilen, 0) as telafi_verilebilir,
     coalesce(t.acik, 0) as acik_tamir, d.tamamlanma, d.malzeme_hesabi,
@@ -4484,9 +4963,9 @@ create view public.stk2_uretim_adim_v as
                sum(adet - iptal_adet) filter (where telafi_islem_id is not null) telafi_verilen
              from public.stk2_atama where tur = 'normal' and durum <> 'iptal'
              group by 1) n on n.adim_id = d.id
-  left join lateral (select sum(t.adet) kapasite from public.stk2_uretim_telafi t join public.stk2_uretim_islem e on e.id = t.islem_id
-                     join public.stk2_uretim_adim hd on hd.id = t.adim_id
-                     where t.uretim_id = d.uretim_id and not e.iptal and hd.sira >= d.sira) tk on true
+  left join lateral (select sum(public.stk2_a3_telafi_kapasite(t.islem_id, d.id)) kapasite from public.stk2_uretim_telafi t
+                     join public.stk2_uretim_islem e on e.id = t.islem_id
+                     where t.uretim_id = d.uretim_id and not e.iptal) tk on true
   left join (select adim_id, count(*) acik from public.stk2_atama where tur = 'tamir' and durum <> 'iptal' and teslim_adet + iptal_adet + hurda_adet < adet group by 1) t
     on t.adim_id = d.id;
 
@@ -4508,12 +4987,27 @@ create view public.stk2_uretim_liste_v as
     v.planlanan, v.saglam, v.hurda, v.eksik, v.uretilmeyen, v.malzeme_hesabi
   from public.stk2_uretim_v v;
 
--- USTA ADAYLARI (A3 11. tur): İşi Ver ekranının usta listesi sunucu kuralının AYNISI (stk2_usta_rol); yalnız etkin cari. Kimlik + ünvan
--- + rol; cari tipi dışında cari kartının başka alanı (iletişim, bakiye, ücret) YOK.
+-- USTA ADAYLARI (A3 11-12. tur): İşi Ver ekranının usta listesi sunucu kuralının AYNISI (stk2_usta_rol + eşleme bekleyen koruması);
+-- yalnız etkin cari. Fason rolü kimlikli kayıttan (stk2_usta_fason). Kimlik + ünvan + rol; cari kartının başka alanı (iletişim, bakiye,
+-- ücret) YOK.
 create view public.stk2_usta_aday_v as
-  select c.id, c.unvan, public.stk2_usta_rol(c.tip, c.ek) as rol
-  from public.cariler c
-  where not coalesce(c.pasif, false) and public.stk2_usta_rol(c.tip, c.ek) is not null;
+  select c.id, c.unvan, public.stk2_usta_rol(c.tip, coalesce(f.aktif, false)) as rol
+  from public.cariler c left join public.stk2_usta_fason f on f.cari_id = c.id
+  where not coalesce(c.pasif, false) and public.stk2_usta_rol(c.tip, coalesce(f.aktif, false)) is not null
+    and not public.stk2_a3_fason_esleme_bekliyor(c.ek, f.cari_id is not null);
+
+-- FASON USTALAR (Üretim tanımları ekranı): Müşteri dışındaki bütün cariler (pasifler dahil, gösterim için) + kimlikli fason kaydı +
+-- eşleme bekleyen işareti (kartında bugün «Fasoncu» etiketi olan, kaydı hiç olmayan — kontrollü ilk eşlemenin adayı). etiket = cari tipi
+-- etiketi (yalnız GÖSTERİM ve ilk eşleme adayı; karar vermez). Kişisel / mali alan YOK.
+create view public.stk2_usta_fason_v as
+  select c.id as cari_id, c.unvan, c.tip, nullif(c.ek ->> 'altTip', '') as etiket, coalesce(c.pasif, false) as cari_pasif,
+    f.aktif as fason, f.kaynak, f.guncelleme,
+    public.stk2_a3_fason_esleme_bekliyor(c.ek, f.cari_id is not null) as esleme_bekliyor,
+    public.stk2_usta_rol(c.tip, coalesce(f.aktif, false)) as rol
+  from public.cariler c left join public.stk2_usta_fason f on f.cari_id = c.id
+  where c.tip is distinct from 'Müşteri' or f.cari_id is not null;
+create view public.stk2_usta_fason_gecmis_v as
+  select g.id, g.cari_id, g.eski, g.yeni, g.kaynak, g.etiket, g.olusturma from public.stk2_usta_fason_gecmis g;
 
 -- HURDA (A3 11. tur): hurda kaydı + güncel akıbet (son geçerli hareket) + telafi edilen / kalan. Kişi kimliği / adı YOK.
 create view public.stk2_hurda_v as
@@ -4548,10 +5042,24 @@ create view public.stk2_hurda_hareket_v as
 
 -- TELAFİLER: kaynak hurda, adet, bu telafiyle verilen (adım adım değil toplam), geçerlilik. Kişi kimliği YOK.
 create view public.stk2_uretim_telafi_v as
-  select t.islem_id as telafi_islem_id, t.uretim_id, t.hurda_islem_id, t.adim_id as hurda_adim_id, d.sira as hurda_adim_sira, t.adet, t.gerekce,
-    t.olusturma, not k.iptal as gecerli,
-    coalesce((select sum(a.adet - a.iptal_adet) from public.stk2_atama a where a.telafi_islem_id = t.islem_id and a.durum <> 'iptal'), 0) as verilen
-  from public.stk2_uretim_telafi t join public.stk2_uretim_islem k on k.id = t.islem_id join public.stk2_uretim_adim d on d.id = t.adim_id;
+  select t.islem_id as telafi_islem_id, t.uretim_id, t.hurda_islem_id, t.adim_id as hurda_adim_id, d.sira as hurda_adim_sira,
+    t.baslangic_adim_id, b.sira as baslangic_adim_sira, t.olcu_id, o.ad as olcu_ad, t.varyant_id, public.stk2_ad('varyant', t.varyant_id) as varyant_ad,
+    t.adet, t.gerekce, t.olusturma, not k.iptal as gecerli,
+    coalesce((select sum(a.adet - a.iptal_adet) from public.stk2_atama a where a.telafi_islem_id = t.islem_id and a.durum <> 'iptal'), 0) as verilen,
+    coalesce((select sum(a.teslim_adet) from public.stk2_atama a where a.telafi_islem_id = t.islem_id and a.adim_id = t.adim_id and a.durum <> 'iptal'), 0)
+      as tamamlanan,
+    coalesce((select sum(a.hurda_adet) from public.stk2_atama a where a.telafi_islem_id = t.islem_id and a.durum <> 'iptal'), 0) as telafide_hurda
+  from public.stk2_uretim_telafi t join public.stk2_uretim_islem k on k.id = t.islem_id join public.stk2_uretim_adim d on d.id = t.adim_id
+  join public.stk2_uretim_adim b on b.id = t.baslangic_adim_id left join public.stk_olcu o on o.id = t.olcu_id;
+
+-- HURDANIN BEDEN / VARYANT DAĞILIMI + beden başına telafi edilen / kalan (A3 12. tur).
+create view public.stk2_hurda_beden_v as
+  select hb.islem_id as hurda_islem_id, h.uretim_id, hb.olcu_id, o.ad as olcu_ad, hb.varyant_id, public.stk2_ad('varyant', hb.varyant_id) as varyant_ad,
+    hb.adet, not e.iptal as gecerli,
+    coalesce((select sum(t.adet) from public.stk2_uretim_telafi t join public.stk2_uretim_islem k on k.id = t.islem_id
+              where t.hurda_islem_id = hb.islem_id and t.olcu_id is not distinct from hb.olcu_id and not k.iptal), 0) as telafi_edilen
+  from public.stk2_uretim_hurda_beden hb join public.stk2_uretim_hurda h on h.islem_id = hb.islem_id
+  join public.stk2_uretim_islem e on e.id = hb.islem_id left join public.stk_olcu o on o.id = hb.olcu_id;
 
 -- İşlem listesi (geri alma ekranı): ana fiş numarası ve türüyle + bağlı fiş sayısı. Kişi (olusturan) sütunu yok.
 create view public.stk2_uretim_islem_v as
@@ -4714,7 +5222,7 @@ create view public.stk2_a3_denetim_v as
     union all select k.islem_id from public.stk2_uretim_kapanis k join public.stk2_uretim_islem e on e.id = k.islem_id and not e.iptal
       join public.stk2_uretim_v v on v.uretim_id = k.uretim_id
       where v.son_adim_acik > 0 or v.saglam <> k.saglam or v.hurda <> k.hurda or v.telafi <> k.telafi or v.uretilmeyen <> k.uretilmeyen
-         or v.planlanan <> k.planlanan
+         or v.planlanan <> k.planlanan or v.telafi_tamamlanan <> k.telafi_tamamlanan or v.telafi_bekleyen <> k.telafi_bekleyen
          or exists (select 1 from public.stk2_atama a where a.uretim_id = k.uretim_id and a.durum <> 'iptal' and a.adet - a.teslim_adet - a.iptal_adet - a.hurda_adet > 0)) z
   union all
   select 'U16', 'bayat kalem çözme (YCZ): belgesiz fiş, fiziksel / tahsis / usta satırı, tek yolda azaltan satırı dışında satır ya da belge ile satır uyumsuz',
@@ -4737,7 +5245,7 @@ create view public.stk2_a3_denetim_v as
     count(*) from public.stk2_ihtiyac i join public.stk2_uretim_recete k on k.uretim_id = i.sahip_id and i.sahip_tur = 'uretim'
     where i.miktar <> coalesce((select sum(t.ana_miktar) from public.stk2_uretim_recete_satir t where t.ihtiyac_id = i.id), 0)
   union all
-  select 'U19', 'hurda telafisi: geçerli telafiler hurda adedini aşıyor, geçersiz hurdaya geçerli telafi, telafi kaydı / işlemi / hurdası uyumsuz, telafi işi geçersiz telafiye ya da hurda adımından sonraki adıma bağlı, telafi işleminde fiş',
+  select 'U19', 'hurda telafisi: geçerli telafiler hurda adedini ya da hurdanın o bedendeki adedini aşıyor, telafi bedeni / varyantı hurdada yok, hurda beden dağılımı hurda adedine eşit değil, geçersiz hurdaya geçerli telafi, telafi kaydı / işlemi / hurdası uyumsuz, başlangıç adımı üretim dışı ya da hurda adımından sonra, telafi işi geçersiz telafiye ya da başlangıç..hurda aralığı dışına bağlı, adımdaki telafi işi akış kapasitesini aşıyor, telafi işleminde fiş',
     count(*) from (
     select h.islem_id from public.stk2_uretim_hurda h
       where (select coalesce(sum(t.adet), 0) from public.stk2_uretim_telafi t join public.stk2_uretim_islem e on e.id = t.islem_id
@@ -4749,7 +5257,26 @@ create view public.stk2_a3_denetim_v as
     union all select e.id from public.stk2_uretim_islem e where e.tur = 'telafi' and not exists (select 1 from public.stk2_uretim_telafi t where t.islem_id = e.id)
     union all select a.id from public.stk2_atama a join public.stk2_uretim_telafi t on t.islem_id = a.telafi_islem_id
       join public.stk2_uretim_islem e on e.id = t.islem_id join public.stk2_uretim_adim d on d.id = a.adim_id join public.stk2_uretim_adim hd on hd.id = t.adim_id
-      where a.durum <> 'iptal' and (e.iptal or a.uretim_id <> t.uretim_id or d.sira > hd.sira)) z
+      join public.stk2_uretim_adim bd on bd.id = t.baslangic_adim_id
+      where a.durum <> 'iptal' and (e.iptal or a.uretim_id <> t.uretim_id or d.sira > hd.sira or d.sira < bd.sira)
+    -- A3 12. tur: başlangıç adımı aynı üretimde ve hurda adımından önce / aynı; telafinin bedeni + varyantı hurdanın beden kaydında olmalı.
+    union all select t.islem_id from public.stk2_uretim_telafi t join public.stk2_uretim_adim bd on bd.id = t.baslangic_adim_id
+      join public.stk2_uretim_adim hd on hd.id = t.adim_id
+      where bd.uretim_id <> t.uretim_id or bd.sira > hd.sira
+         or not exists (select 1 from public.stk2_uretim_hurda_beden hb where hb.islem_id = t.hurda_islem_id
+                          and hb.olcu_id is not distinct from t.olcu_id and hb.varyant_id = t.varyant_id)
+    -- Beden tavanı: bir bedenin geçerli telafileri o bedenin hurdasını aşamaz (başka bedenin hurdası tavanı büyütmez).
+    union all select hb.islem_id from public.stk2_uretim_hurda_beden hb
+      where (select coalesce(sum(t.adet), 0) from public.stk2_uretim_telafi t join public.stk2_uretim_islem e on e.id = t.islem_id
+             where t.hurda_islem_id = hb.islem_id and t.olcu_id is not distinct from hb.olcu_id and not e.iptal) > hb.adet
+    -- Hurdanın beden dağılımı: toplam = hurda adedi, dönem / işlem uyumlu.
+    union all select h.islem_id from public.stk2_uretim_hurda h
+      where h.adet <> coalesce((select sum(hb.adet) from public.stk2_uretim_hurda_beden hb where hb.islem_id = h.islem_id), 0)
+    -- Akış: bir adımdaki geçerli telafi işleri (iş − iptal) o adımın telafi kapasitesini aşamaz (aynı hurda her adımda ayrı hak doğurmaz).
+    union all select t.islem_id from public.stk2_uretim_telafi t join public.stk2_uretim_islem e on e.id = t.islem_id and not e.iptal
+      join public.stk2_uretim_adim d on d.uretim_id = t.uretim_id
+      where (select coalesce(sum(a.adet - a.iptal_adet), 0) from public.stk2_atama a where a.telafi_islem_id = t.islem_id and a.adim_id = d.id
+               and a.durum <> 'iptal') > coalesce(public.stk2_a3_telafi_kapasite(t.islem_id, d.id), 0)) z
   union all
   select 'U20', 'hurda akıbeti: geçerli hurdanın geçerli hareketi yok, ilk hareket hurdayı yazan Teslim Al''da değil, hareket zinciri bozuk (önceki geçerli son hareket değil), hareket işlemi türü / işi uyumsuz ya da akıbet işleminde fiş / stok / usta satırı',
     count(*) from (
@@ -4800,7 +5327,8 @@ begin
   foreach t in array array['stk2_uretim','stk2_uretim_adim','stk2_atama','stk2_usta_hareket','stk2_usta_bakiye','stk2_usta_kaynak_bag',
                            'stk2_uretim_islem','stk2_uretim_islem_fis','stk2_uretim_hurda','stk2_uretim_kapanis','stk2_yolda_coz_belge',
                            'stk2_recete_dogrulama','stk2_uretim_recete','stk2_uretim_recete_satir','stk2_uretim_teslim_beden',
-                           'stk2_hurda_durum','stk2_hurda_durum_gecmis','stk2_hurda_hareket','stk2_uretim_telafi'] loop
+                           'stk2_hurda_durum','stk2_hurda_durum_gecmis','stk2_hurda_hareket','stk2_uretim_telafi',
+                           'stk2_uretim_hurda_beden','stk2_usta_fason','stk2_usta_fason_gecmis'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('revoke all on public.%I from public', t);
     foreach r in array roller loop execute format('revoke all on public.%I from %I', t, r); end loop;
@@ -4818,7 +5346,8 @@ begin
   end loop;
   foreach t in array array['stk2_uretim_ihtiyac_v','stk2_usta_v','stk2_atama_v','stk2_uretim_v','stk2_uretim_adim_v','stk2_uretim_islem_v',
                            'stk2_ayirma_oneri_v','stk2_a3_denetim_v','stk2_uretim_islem_fis_v','stk2_uretim_geri_v','stk2_ihtiyac_fis_v',
-                           'stk2_uretim_liste_v','stk2_uretim_recete_v','stk2_usta_aday_v','stk2_hurda_v','stk2_hurda_hareket_v','stk2_uretim_telafi_v'] loop
+                           'stk2_uretim_liste_v','stk2_uretim_recete_v','stk2_usta_aday_v','stk2_hurda_v','stk2_hurda_hareket_v','stk2_uretim_telafi_v',
+                           'stk2_usta_fason_v','stk2_usta_fason_gecmis_v','stk2_hurda_beden_v'] loop
     execute format('revoke all on public.%I from public', t);
     foreach r in array roller loop execute format('revoke all on public.%I from %I', t, r); end loop;
     if 'authenticated' = any (roller) then execute format('grant select on public.%I to authenticated', t); end if;
@@ -4827,7 +5356,7 @@ begin
            where n.nspname = 'public' and (p.proname like 'stk2_a3%' or p.proname in ('stk2_uretim_baslat','stk2_is_ver','stk2_teslim_al',
              'stk2_iade_al','stk2_aktar','stk2_malzeme_kapat','stk2_is_iptal','stk2_uretim_geri_al','stk2_uretim_geri_engel','stk2_uretim_eksikle_kapat',
              'stk2_yolda_bayat_coz','stk2_recete_dogrula','stk2_recete_durum','stk2_recete_on_denetim','stk2_recete_ihtiyac','stk2_teslim_tuketim',
-             'stk2_uretim_telafi','stk2_hurda_akibet','stk2_hurda_durum_kaydet','stk2_usta_rol')) loop
+             'stk2_uretim_telafi','stk2_hurda_akibet','stk2_hurda_durum_kaydet','stk2_usta_rol','stk2_usta_fason_ilk_esleme','stk2_usta_fason_kaydet')) loop
     execute format('revoke all on function %s from public', t);
     foreach r in array roller loop execute format('revoke all on function %s from %I', t, r); end loop;
   end loop;
@@ -4836,14 +5365,24 @@ begin
              where n.nspname = 'public' and p.proname in ('stk2_uretim_baslat','stk2_is_ver','stk2_teslim_al','stk2_iade_al','stk2_aktar',
                'stk2_malzeme_kapat','stk2_is_iptal','stk2_uretim_geri_al','stk2_uretim_geri_engel','stk2_uretim_eksikle_kapat','stk2_yolda_bayat_coz',
                'stk2_recete_dogrula','stk2_recete_durum','stk2_recete_on_denetim','stk2_recete_ihtiyac','stk2_teslim_tuketim',
-               'stk2_uretim_telafi','stk2_hurda_akibet','stk2_hurda_durum_kaydet','stk2_usta_rol') loop
+               'stk2_uretim_telafi','stk2_hurda_akibet','stk2_hurda_durum_kaydet','stk2_usta_rol','stk2_usta_fason_ilk_esleme',
+               'stk2_usta_fason_kaydet') loop
       -- stk2_usta_rol saf (immutable) kural işlevi: stk2_usta_aday_v okuyucusu çağırabilsin diye açık; veri okumaz, yazmaz.
       -- stk2_uretim_geri_engel salt okur ve ÇAĞIRANIN haklarıyla çalışır (security invoker): açılması okuma hakkını genişletmez.
       execute format('grant execute on function %s to authenticated', t);
     end loop;
+    -- A3 12. tur: görünümlerin (stk2_uretim_v, stk2_uretim_adim_v, stk2_usta_aday_v, stk2_usta_fason_v) çağırdığı üç SALT OKUR iç işlev.
+    -- Görünümde çağrılan işlevin yürütme hakkı OKUYUCUDA aranır. Üçü de ÇAĞIRANIN haklarıyla çalışır (security invoker / saf sql): okuyucu
+    -- zaten okuyabildiği tablolardan sayım yapar — açılmaları okuma hakkını genişletmez, yazmaz, mali alan döndürmez.
+    for t in select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+             where n.nspname = 'public' and p.proname in ('stk2_a3_uretim_sayim', 'stk2_a3_telafi_kapasite', 'stk2_a3_fason_esleme_bekliyor')
+               and not p.prosecdef loop
+      execute format('grant execute on function %s to authenticated', t);
+    end loop;
   end if;
   foreach t in array array['stk2_usta_hareket_id_seq', 'stk2_usta_kaynak_bag_id_seq', 'stk2_uretim_recete_satir_id_seq',
-                           'stk2_uretim_teslim_beden_id_seq', 'stk2_hurda_durum_gecmis_id_seq'] loop
+                           'stk2_uretim_teslim_beden_id_seq', 'stk2_hurda_durum_gecmis_id_seq', 'stk2_uretim_hurda_beden_id_seq',
+                           'stk2_usta_fason_gecmis_id_seq'] loop
     execute format('revoke all on sequence public.%I from public', t);
     foreach r in array roller loop execute format('revoke all on sequence public.%I from %I', t, r); end loop;
   end loop;

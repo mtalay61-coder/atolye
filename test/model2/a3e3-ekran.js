@@ -15,15 +15,16 @@ const { basCoz } = require("./recete-yardim");
 const KOK = path.join(__dirname, "../..");
 const SABLON = process.env.M2_SABLON || "den210";
 const DB = `m3e3_${process.pid}`;
-const SECIM = (process.argv[2] || "Y,E,B,I").split(",");
-const SURUM = "1.744.905";
+const SECIM = (process.argv[2] || "Y,E,B,I,P,U").split(",");
+const SURUM = "1.744.907";
 let gec = 0, kal = 0; const kalanlar = [];
 const ok = (kod, kosul, ayrinti = "") => { if (kosul) gec++; else { kal++; kalanlar.push(kod); } console.log(`${kosul ? "✓" : "✗"} ${kod}${ayrinti ? " — " + kisa(ayrinti, 400) : ""}`); };
+const esit = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const kisa = (s, n = 200) => String(s == null ? "" : s).replace(/\s+/g, " ").slice(0, n);
 const V = { S40: "vry-ekr-Siyah-40", T41: "vry-ekr-Taba-41" };
 const UE = "ekr-bot";
 const PR = { kesim: "prs-e3-kesim", saya: "prs-e3-saya" };
-const PER = { bir: "per-e3-1", iki: "per-e3-2", ikiB: "per-e3-3", pasif: "per-e3-p", ted: "per-e3-t", hi: "per-e3-h", mu: "per-e3-m" };
+const PER = { bir: "per-e3-1", iki: "per-e3-2", ikiB: "per-e3-3", pasif: "per-e3-p", ted: "per-e3-t", hi: "per-e3-h", mu: "per-e3-m", fy: "per-e3-fy" };
 
 let c; const F = {};
 const q = async (sql, p) => (await c.query(sql, p)).rows;
@@ -55,6 +56,10 @@ async function kur() {
     ('${PER.ikiB}', 'E3 usta İki', 'Tedarikçi', '{"altTip": "Fasoncu"}'), ('${PER.pasif}', 'E3 usta Pasif', 'Personel', null), ('${PER.ted}', 'E3 tedarikçi', 'Tedarikçi', null),
     ('${PER.hi}', 'E3 her ikisi', 'Her İkisi', null), ('${PER.mu}', 'E3 müşteri', 'Müşteri', null)`);
   await q(`update cariler set pasif = true where id = '${PER.pasif}'`);
+  // A3 12. tur: fason rolü KİMLİKLE — etiketli fason (per-e3-3) kontrollü ilk eşlemeyle kayda alınır; per-e3-fy etiketli ama EŞLENMEMİŞ
+  // (U bölümünde ekrandan eşlenir).
+  await q(`insert into cariler (id, unvan, tip, ek) values ('${PER.fy}', 'E3 fason yeni', 'Tedarikçi', '{"altTip": "Fasoncu"}')`);
+  await rpc("stk2_usta_fason_ilk_esleme", { cari_ids: [PER.ikiB] });
   // Stok: Siyah-40 A 100 / B 50; Taba-41 A 3.
   for (const [v, d, m] of [[V.S40, F.A, 100], [V.S40, F.B, 50], [V.T41, F.A, 3]]) await rpc("stk2_fis_yaz", { tur: "GIR", satirlar: [{ varyant_id: v, depo_id: d, girilen_miktar: m }] });
   // Üretimler (10 adet; kesim Siyah-40 3/adet = 30, saya Taba-41 0.4/adet = 4). ur-1: A 20 ayrılmış; ur-2: A 30 ayrılmış (BAŞKA İŞ);
@@ -375,6 +380,118 @@ async function i() {
   } finally { await x1.tarayici.close(); await x1.k.kapat(); await x2.tarayici.close(); await x2.k.kapat(); }
 }
 
+// ════════ P — KALANI İPTAL ET (A3 12. tur): ekranın gördüğü kalan sunucuda doğrulanır, gerekçe zorunlu, malzeme ustada kalır ════════
+async function p() {
+  console.log("\n── P — iş verme iptali (kalan) ekranı");
+  // ur-5 (ayırmasız): kesimde 4 adetlik iş, A'nın serbestinden 12 malzeme (fazla, gerekçeli) — ekran dışı hazırlık.
+  const v = await rpc("stk2_is_ver", { adim_id: F["ur-5"].a1, personel_id: PER.bir, adet: 4, satirlar: [{ ihtiyac_id: F["ur-5"].i1, depo_id: F.A, girilen_miktar: 12 }], gerekce: "ekran sınaması" });
+  const at = await d1("select atama_id from stk2_uretim_islem where id = $1", [v.islem_id]);
+  const x = await ekranAc(DB, { adres: O.TEST_KOK + "test.html" }); const s = x.sayfa; izle(s);
+  const xo = await ekranAc(DB, { kullanici: "Okur", adres: O.TEST_KOK + "test.html" });
+  try {
+    await modulAc(xo.sayfa); await sekme(xo.sayfa, "isver"); await uretimAc(xo.sayfa, "ur-5");
+    const okurDugme = await xo.sayfa.locator(`[data-stk2-isver-is="${at}"] [data-stk2="isver-iptal-ac"]`).count();
+    await modulAc(s); await sekme(s, "isver"); await uretimAc(s, "ur-5");
+    await tikla(s, `[data-stk2-isver-is="${at}"] [data-stk2="isver-iptal-ac"]`, 800);
+    const kalan0 = await s.locator(`[data-stk2-isver-iptal="${at}"] [data-stk2-isver-iptal-kalan]`).getAttribute("data-stk2-isver-iptal-kalan");
+    const not = await s.locator("[data-stk2-isver-iptal-malzeme]").innerText();
+    const kapali0 = await s.locator('[data-stk2="isver-iptal-gonder"]').isDisabled();
+    const sorun0 = await s.locator("[data-stk2-isver-iptal-sorun]").innerText();
+    ok("P1 açık işte «Kalanı iptal et»: form ekranın gördüğü kalanı (4) gösterir, «malzeme ustada kalır» notu var; gerekçe yazılmadan gönder kapalı (neden yazılı); okur kullanıcıda düğme YOK",
+      kalan0 === "4" && /ustada KALIR/.test(not) && kapali0 && /gerekçesi yazılmalı/.test(sorun0) && okurDugme === 0, `kalan ${kalan0} · ${sorun0} · okur ${okurDugme}`);
+    // Bayat: form açıkken başka cihazda 1 teslim (tüketimle) — ekran hâlâ 4 görüyor.
+    const tk = await d1("select public.stk2_teslim_tuketim($1, 1, null) j", [at]);
+    await rpc("stk2_teslim_al", { atama_id: at, adet: 1, satirlar: tk.satirlar.filter((y) => Number(y.beklenen) > 0).map((y) => ({ ihtiyac_id: y.ihtiyac_id, tur: "tuketim", girilen_miktar: Number(y.beklenen) })) });
+    const uk0 = await ustaKalan(at);
+    await s.locator("[data-stk2-isver-iptal-gerekce]").fill("müşteri adedi düşürdü");
+    const o = await yazilanlar(); govdeler.length = 0;
+    await tikla(s, '[data-stk2="isver-iptal-gonder"]', 3000);
+    const m1 = await ileti(s), g1 = govdeler.find((g) => g.url === "stk2_is_iptal");
+    const ip1 = await d1("select trim_scale(iptal_adet)::text from stk2_atama where id = $1", [at]);
+    ok("P2 bayat: ekran 4 gördü, arada 1 teslim alındı → sunucu M2266 (ekranın gördüğü 4, güncel 3), hiçbir şey yazılmadı, belirsiz değil; form kapandı",
+      (await iletiTur(s)) === "ret" && /M2266/.test(m1) && ip1 === "0" && (await yazilanlar()) === o && !(await belirsizKayit(s)) && !(await s.locator("[data-stk2-isver-iptal]").count())
+      && g1 && JSON.parse(g1.govde).p.kalan_adet === 4, kisa(m1, 220));
+    await tikla(s, `[data-stk2-isver-is="${at}"] [data-stk2="isver-iptal-ac"]`, 800);
+    const kalan1 = await s.locator("[data-stk2-isver-iptal-kalan]").getAttribute("data-stk2-isver-iptal-kalan");
+    await s.locator("[data-stk2-isver-iptal-gerekce]").fill("müşteri adedi düşürdü");
+    govdeler.length = 0;
+    await tikla(s, '[data-stk2="isver-iptal-gonder"]', 3000);
+    const m2 = await ileti(s), g2 = govdeler.find((g) => g.url === "stk2_is_iptal");
+    const yk = g2 ? JSON.parse(g2.govde).p : {};
+    const isl = (await q("select gerekce, fis_id from stk2_uretim_islem where atama_id = $1 and tur = 'is_iptal' and not iptal", [at]))[0] || {};
+    const ip2 = await d1("select trim_scale(iptal_adet)::text from stk2_atama where id = $1", [at]);
+    ok("P3 güncel kalanla (3) yeniden: TEK RPC stk2_is_iptal {istek, atama_id, kalan_adet 3 (sayı), gerekce}; sunucu iptal 3, işlem gerekçeyi taşır, fiş YOK; ustadaki malzeme değişmedi; ileti «ustada kaldı»",
+      kalan1 === "3" && (await iletiTur(s)) === "ok" && /kalanı iptal edildi/.test(m2) && /ustada kaldı/.test(m2) && esit(Object.keys(yk).sort(), ["atama_id", "gerekce", "istek", "kalan_adet"])
+      && yk.kalan_adet === 3 && ip2 === "3" && isl.gerekce === "müşteri adedi düşürdü" && !isl.fis_id && (await ustaKalan(at)) === uk0 && Number(uk0) > 0,
+      `${kisa(m2, 200)} · yük ${JSON.stringify(yk)} · usta ${uk0}→${await ustaKalan(at)}`);
+    ok("P4 kalan kalmayınca düğme yok; denetim temiz; sayfa hatası yok", !(await s.locator(`[data-stk2-isver-is="${at}"] [data-stk2="isver-iptal-ac"]`).count())
+      && (await denetim()).length === 0 && x.hatalar.length === 0 && xo.hatalar.length === 0, `${(await denetim()).join(",")} ${x.hatalar.join(" | ")} ${xo.hatalar.join(" | ")}`);
+  } finally { await x.tarayici.close(); await x.k.kapat(); await xo.tarayici.close(); await xo.k.kapat(); }
+}
+
+// ════════ U — ÜRETİM TANIMLARI (A3 12. tur): hurda durumları + fason ustalar (kimlikle), yetkiye göre ════════
+async function u() {
+  console.log("\n── U — üretim tanımları: hurda durumları ve fason ustalar");
+  const x = await ekranAc(DB, { adres: O.TEST_KOK + "test.html" }); const s = x.sayfa; izle(s);
+  const xo = await ekranAc(DB, { kullanici: "Okur", adres: O.TEST_KOK + "test.html" });
+  try {
+    await modulAc(xo.sayfa); await sekme(xo.sayfa, "utanim");
+    const okur = { durumYetki: await xo.sayfa.locator('[data-stk2-hurda-durum-yetki="yok"]').count(), fasonYetki: await xo.sayfa.locator('[data-stk2-fason-yetki="yok"]').count(),
+      yeni: await xo.sayfa.locator('[data-stk2="hurda-durum-yeni"]').count(), esle: await xo.sayfa.locator('[data-stk2="fason-esle"], [data-stk2="fason-elle-ekle"]').count() };
+    ok("U1 okur: «Üretim tanımları» sekmesi görünür; iki bölümde de yetki notu, yazma düğmesi yok", okur.durumYetki === 1 && okur.fasonYetki === 1 && okur.yeni === 0 && okur.esle === 0, JSON.stringify(okur));
+    await modulAc(s); await sekme(s, "utanim");
+    const bos = await s.locator("[data-stk2-hurda-durum-bos]").count();
+    await tikla(s, '[data-stk2="hurda-durum-yeni"]', 500);
+    await s.locator("[data-stk2-hurda-durum-ad]").fill("Depoda bekliyor");
+    const k0 = await s.locator('[data-stk2="hurda-durum-kaydet"]').isDisabled();
+    const sr0 = await s.locator("[data-stk2-hurda-durum-sorun]").innerText();
+    await s.locator("[data-stk2-hurda-durum-konum]").selectOption("evet");
+    govdeler.length = 0;
+    await tikla(s, '[data-stk2="hurda-durum-kaydet"]', 2500);
+    const hd = (await q("select id, konum_gerekli k, aktif a from stk2_hurda_durum where ad = 'Depoda bekliyor'"))[0] || {};
+    const gh = govdeler.find((g) => g.url === "stk2_hurda_durum_kaydet");
+    ok("U2 etkin durum yokken uyarı (Teslim Al hurdası M2227 verir); «konum gerekir mi» seçilmeden kaydet kapalı; seçilince TEK RPC stk2_hurda_durum_kaydet {ad, konum_gerekli true}; sunucuda etkin durum, uyarı kalktı",
+      bos === 1 && k0 && /konum gerekir mi/.test(sr0) && gh && JSON.parse(gh.govde).p.konum_gerekli === true && hd.k === true && hd.a === true && (await iletiTur(s)) === "ok"
+      && !(await s.locator("[data-stk2-hurda-durum-bos]").count()), `${sr0} · ${JSON.stringify(hd)} · ${await ileti(s)}`);
+    await tikla(s, `[data-stk2-hurda-durum="${hd.id}"] [data-stk2="hurda-durum-aktif"]`, 2500);
+    const a1 = await d1("select aktif from stk2_hurda_durum where id = $1", [hd.id]);
+    await tikla(s, `[data-stk2-hurda-durum="${hd.id}"] [data-stk2="hurda-durum-gecmis"]`, 1200);
+    const gc = await s.locator(`[data-stk2-hurda-durum-gecmisi="${hd.id}"]`).innerText();
+    await tikla(s, `[data-stk2-hurda-durum="${hd.id}"] [data-stk2="hurda-durum-aktif"]`, 2500);
+    ok("U3 pasif yap (silme yok) → aktif false; geçmiş ekranda (oluşturma + aktif true → false); yeniden etkinleştirilir; geçmişte kişi / oturum kimliği yok",
+      a1 === false && /olusturma/.test(gc) && /aktif: true → false/.test(gc) && (await d1("select aktif from stk2_hurda_durum where id = $1", [hd.id])) === true && !/[0-9a-f]{8}-[0-9a-f]{4}-/.test(gc), kisa(gc, 200));
+    // Fason: eşlenmemiş etiketli cari bekleyenlerde; İşi Ver ona iş vermez (sunucu M2206, eşleme yolunu söyler).
+    const bekl = await s.locator(`[data-stk2-fason-aday="${PER.fy}"]`).count();
+    const r0 = await cagir(s, "stk2_is_ver", VER_YUK("ur-5", 1, null, { personel_id: PER.fy }));
+    await s.locator(`[data-stk2-fason-sec="${PER.fy}"]`).check(); await bekle(s, 200);
+    govdeler.length = 0;
+    await tikla(s, '[data-stk2="fason-esle"]', 2500);
+    const ge = govdeler.find((g) => g.url === "stk2_usta_fason_ilk_esleme");
+    const f1 = (await q("select aktif, kaynak from stk2_usta_fason where cari_id = $1", [PER.fy]))[0] || {};
+    ok("U4 eşlenmemiş «Fasoncu» cari bekleyenlerde; o hâliyle İşi Ver M2206 («Üretim tanımları › Fason ustalar» yolu); ekrandan seçilip eşlenir: TEK RPC {cari_ids:[kimlik]}, kayıt aktif / ilk_esleme, kayıtlı listede",
+      bekl === 1 && r0.durum >= 400 && /M2206/.test(r0.govde) && /Fason ustalar/.test(r0.govde) && ge && esit(JSON.parse(ge.govde).p.cari_ids, [PER.fy]) && f1.aktif === true && f1.kaynak === "ilk_esleme"
+      && (await s.locator(`[data-stk2-fason-kayit="${PER.fy}"]`).count()) === 1, `${kisa(r0.govde, 160)} · ${JSON.stringify(f1)}`);
+    // Bayat: ekran «fason» görüyor; başka cihaz fason kaydını kaldırdı. Ekrandan kaldırma sunucuda M2267 → yazma yok, liste yenilenir.
+    await rpc("stk2_usta_fason_kaydet", { cari_id: PER.fy, fason: false, onceki: true });
+    const gs0 = await say("stk2_usta_fason_gecmis", `cari_id = '${PER.fy}'`);
+    await tikla(s, `[data-stk2-fason-kayit="${PER.fy}"] [data-stk2="fason-kaldir"]`, 2500);
+    const m5 = await ileti(s);
+    ok("U5 bayat ekran (gördüğü fason, güncel kaldırılmış): «Fason kaydını kaldır» sunucuda M2267 — geçmişe yazılmadı; liste yenilendi (kayıtlılarda yok)",
+      (await iletiTur(s)) === "ret" && /M2267/.test(m5) && (await say("stk2_usta_fason_gecmis", `cari_id = '${PER.fy}'`)) === gs0 && !(await s.locator(`[data-stk2-fason-kayit="${PER.fy}"]`).count()), kisa(m5, 200));
+    await s.locator("[data-stk2-fason-elle-cari]").selectOption(PER.fy); await bekle(s, 200);
+    govdeler.length = 0;
+    await tikla(s, '[data-stk2="fason-elle-ekle"]', 2500);
+    const gk = govdeler.find((g) => g.url === "stk2_usta_fason_kaydet");
+    const f2 = (await q("select aktif, kaynak from stk2_usta_fason where cari_id = $1", [PER.fy]))[0] || {};
+    // Kart etiketinin ADI değişir: kimlikli fason kaydı iş almaya devam eder.
+    await q(`update cariler set ek = jsonb_set(ek, '{altTip}', '"Dış atölye"') where id = $1`, [PER.fy]);
+    const r6 = await cagir(s, "stk2_is_ver", VER_YUK("ur-5", 1, null, { personel_id: PER.fy }));
+    ok("U6 elle yeniden ekleme: yük {cari_id, fason true, onceki false} (ekranın gördüğü); kayıt aktif / elle; kart etiketinin adı «Dış atölye» olunca da İşi Ver kabul (rol kimlikle)",
+      gk && JSON.parse(gk.govde).p.onceki === false && JSON.parse(gk.govde).p.fason === true && f2.aktif === true && f2.kaynak === "elle" && r6.durum === 200, `${JSON.stringify(f2)} · ${kisa(r6.govde, 120)}`);
+    ok("U7 denetim temiz; sayfa hatası yok", (await denetim()).length === 0 && x.hatalar.length === 0 && xo.hatalar.length === 0, `${(await denetim()).join(",")} ${x.hatalar.join(" | ")} ${xo.hatalar.join(" | ")}`);
+  } finally { await x.tarayici.close(); await x.k.kapat(); await xo.tarayici.close(); await xo.k.kapat(); }
+}
+
 (async () => {
   try {
     await kur();
@@ -382,6 +499,8 @@ async function i() {
     if (SECIM.includes("E")) await e();
     if (SECIM.includes("B")) await b();
     if (SECIM.includes("I")) await i();
+    if (SECIM.includes("P")) await p();
+    if (SECIM.includes("U")) await u();
   } catch (z) { kal++; kalanlar.push("ÇÖKME"); console.log("✗ ÇÖKME —", z && z.stack ? z.stack.split("\n").slice(0, 4).join(" | ") : z); }
   finally { if (c) await c.end(); if (!process.env.A3E_TUT) M.dbSil(DB); }
   console.log(`\nSONUÇ: ${gec} ✓ / ${kal} ✗${kalanlar.length ? " — " + kalanlar.join(", ") : ""}`);

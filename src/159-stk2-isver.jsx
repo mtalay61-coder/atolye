@@ -22,6 +22,10 @@
 // başına yetmez. Liste sunucu görünümü `stk2_usta_aday_v`den okunur — sunucunun İşi Ver denetimiyle AYNI kural (stk2_usta_rol); ekranda
 // ayrı bir tip süzgeci YOK (ayrışamasın). Fason, cari tipi Tedarikçi olsa da listededir ve "fason" etiketiyle görünür. Var olan işlerin
 // ustası işe yazılmış rolle (stk2_atama_v.usta_rol) gösterilir; ad için yalnız kimlik + ünvan okunur (sonradan pasif olan usta da adıyla).
+//
+// KALANI İPTAL ET (A3 12. tur, kullanıcı kuralı): açık işin teslim alınmamış kalanı iptal edilir. Ekran GÖRDÜĞÜ kalanı gönderir
+// (kalan_adet); sunucu iş satırını kilitleyip güncel kalanla karşılaştırır — arada teslim / iptal olduysa bayat ret (M2266), ekran
+// yenilenir. Gerekçe zorunlu. İptal fiş yazmaz ve ustadaki malzemeyi depoya DÖNDÜRMEZ: malzeme ustada kalır, dönüş ayrı İade işlemidir.
 
 const STK2_ISVER_SATIR_TUR = { ust: "ayrılandan verildi", ust_fazla: "FAZLA (serbestten)", akt_giris: "aktarımla geldi", tuketim: "tüketim", fire: "fire", iade: "iade", akt_cikis: "aktarımla gitti" };
 
@@ -47,6 +51,8 @@ function Stk2IsVer({ urunler, tanimlar, depolar, birimler, yetkili, yazilabilir,
   const [calisiyor, setCalisiyor] = useState(false);
   const [acikBelge, setAcikBelge] = useState("");       // hareketleri açık fiş kimliği
   const [belgeDetay, setBelgeDetay] = useState(null);   // {fis_id, depo: [...], usta: [...]}
+  const [iptalIs, setIptalIs] = useState(null);         // {atama_id, kalan} — ekranın iptal formunu açtığı andaki kalan (sunucuya bu gider)
+  const [iptalGerekce, setIptalGerekce] = useState("");
 
   const tumProsesler = [...(((tanimlar && tanimlar.prosesler) || [])), ...(((tanimlar && tanimlar.araProsesler) || []))];
   const prosesAd = (id) => (tumProsesler.find((p) => p && p.id === id) || {}).ad || id;
@@ -116,7 +122,7 @@ function Stk2IsVer({ urunler, tanimlar, depolar, birimler, yetkili, yazilabilir,
   useEffect(() => { adimOku(etkinAdim); }, [etkinAdim, yenile]); // eslint-disable-line
 
   const formuSifirla = () => { setMiktar({}); setGerekce(""); setAdet(""); setUsta(""); setMevcutAtama(""); };
-  useEffect(() => { setAdimId(""); formuSifirla(); setAcikBelge(""); setBelgeDetay(null); }, [secili]);
+  useEffect(() => { setAdimId(""); formuSifirla(); setAcikBelge(""); setBelgeDetay(null); setIptalIs(null); setIptalGerekce(""); }, [secili]);
   useEffect(() => { setMiktar({}); setGerekce(""); }, [adimId, mevcutAtama]);
   useEffect(() => { if (formSifir) formuSifirla(); }, [formSifir]);
 
@@ -182,6 +188,34 @@ function Stk2IsVer({ urunler, tanimlar, depolar, birimler, yetkili, yazilabilir,
         setYenile((n) => n + 1);
       } else if (!s.belirsiz) {
         // Kesin ret: girilenler korunur (kullanıcı düzeltir); sayılar yenilenir (başka cihaz aynı serbesti kullanmış olabilir).
+        setYenile((n) => n + 1);
+      }
+    } finally { setCalisiyor(false); }
+  };
+
+  // ── Kalanı iptal et: ekranın gördüğü kalan + zorunlu gerekçe (sunucu kilit altında doğrular) ──
+  const iptalAc = (a) => { if (iptalIs && iptalIs.atama_id === a.atama_id) { setIptalIs(null); setIptalGerekce(""); return; } setIptalIs({ atama_id: a.atama_id, kalan: a.acik_kalan }); setIptalGerekce(""); };
+  const iptalAtama = iptalIs ? atamalar.find((x) => x.atama_id === iptalIs.atama_id) : null;
+  // Form açıkken liste yenilendi ve kalan değiştiyse: kullanıcı GÜNCEL kalanı görmeden gönderemez (eski sayı sunucuda zaten reddedilir).
+  const iptalDegisti = !!(iptalIs && iptalAtama && sayi(iptalAtama.acik_kalan) !== sayi(iptalIs.kalan));
+  const iptalSorun = !iptalIs ? "" : !iptalAtama ? "iş listede yok" : iptalAtama.durum !== "verildi" || !(sayi(iptalIs.kalan) > 0) ? "işin açık kalanı yok"
+    : iptalDegisti ? `kalan değişti (${stk2Sayi(iptalIs.kalan)} → ${stk2Sayi(iptalAtama.acik_kalan)}) — formu kapatıp yeniden açın` : !iptalGerekce.trim() ? "iptal gerekçesi yazılmalı" : "";
+  const gonderIptal = async () => {
+    if (!iptalIs || iptalSorun || calisiyor || !yazilabilir || !yetkili) return;
+    setCalisiyor(true);
+    try {
+      const istek = uid("stk2i");
+      const p = { istek, atama_id: iptalIs.atama_id, kalan_adet: sayi(iptalIs.kalan), gerekce: iptalGerekce.trim() };
+      const kim = ustaEtiket(iptalAtama.personel_id), adimEt = `${iptalAtama.adim_sira}. ${prosesAd(iptalAtama.proses_id)}`;
+      const s = await gonder({ tur: "is_iptal", istek, govde: JSON.stringify({ p }), etiket: `${u.siparis_no || u.uretim_id} · ${adimEt} · ${kim} · kalan ${stk2Sayi(p.kalan_adet)}`, zaman: new Date().toISOString() });
+      if (s.ok) {
+        const r = s.r || {};
+        setIleti({ tur: "ok", metin: `İşin kalanı iptal edildi: ${kim} · ${adimEt} · ${stk2Sayi(r.iptal_adet != null ? r.iptal_adet : p.kalan_adet)} adet · işlem ${r.islem_id || "—"}. Ustadaki malzeme ustada kaldı (depoya dönüş ayrı İade işlemiyle).` });
+        setIptalIs(null); setIptalGerekce("");
+        setYenile((n) => n + 1);
+      } else if (!s.belirsiz) {
+        // Kesin ret (bayat kalan dahil): form kapanır, liste yenilenir — kullanıcı güncel kalanla yeniden açar.
+        setIptalIs(null);
         setYenile((n) => n + 1);
       }
     } finally { setCalisiyor(false); }
@@ -368,12 +402,31 @@ function Stk2IsVer({ urunler, tanimlar, depolar, birimler, yetkili, yazilabilir,
                       ) : <span key={e.islem_id} data-stk2-isver-belgesiz={e.islem_id}>fişsiz iş ({e.islem_id}) </span>)}</td>
                       <td style={H}>{a.durum === "verildi" && yetkili && (
                         <button type="button" data-stk2="isver-ek-malzeme" style={stk2Dugme(mevcutAtama === a.atama_id, false)} onClick={() => setMevcutAtama(mevcutAtama === a.atama_id ? "" : a.atama_id)}>Ek malzeme</button>
+                      )}{a.durum === "verildi" && yetkili && sayi(a.acik_kalan) > 0 && (
+                        <button type="button" data-stk2="isver-iptal-ac" style={{ ...stk2Dugme(!!(iptalIs && iptalIs.atama_id === a.atama_id), false), marginLeft: 4 }} onClick={() => iptalAc(a)}>Kalanı iptal et</button>
                       )}</td>
                     </tr>
                   );
                 })}
               </tbody>
             </table>
+          )}
+          {iptalIs && iptalAtama && (
+            <div data-stk2-isver-iptal={iptalIs.atama_id} style={{ marginTop: 8, padding: 8, border: "1px solid var(--erp-wait)", borderRadius: "var(--erp-r-md)" }}>
+              <div style={{ fontWeight: 700 }}>Kalanı iptal et — {ustaEtiket(iptalAtama.personel_id)} · {iptalAtama.adim_sira}. {prosesAd(iptalAtama.proses_id)}</div>
+              <div style={{ fontSize: 12, margin: "4px 0" }} data-stk2-isver-iptal-kalan={String(iptalIs.kalan)}>
+                İş {stk2Sayi(iptalAtama.adet)} adet · teslim {stk2Sayi(iptalAtama.teslim_adet)} · hurda {stk2Sayi(iptalAtama.hurda_adet)} · önceki iptal {stk2Sayi(iptalAtama.iptal_adet)} →
+                <b> iptal edilecek kalan {stk2Sayi(iptalIs.kalan)}</b> (sunucu bu sayıyı güncel kalanla karşılaştırır; arada teslim olduysa reddeder).
+              </div>
+              <div style={{ fontSize: 12, marginBottom: 4 }} data-stk2-isver-iptal-malzeme="1">Ustadaki malzeme ustada KALIR — iptal depoya iade yazmaz; dönüş ayrı İade işlemiyle yapılır.</div>
+              <label style={{ display: "grid", gap: 2, marginBottom: 4 }}>İptal gerekçesi (zorunlu)
+                <textarea data-stk2-isver-iptal-gerekce="1" rows={2} value={iptalGerekce} onChange={(e) => setIptalGerekce(e.target.value)} style={{ padding: 4 }} />
+              </label>
+              {iptalSorun && <div data-stk2-isver-iptal-sorun="1" style={{ color: "var(--erp-danger)", fontSize: 12 }}>{iptalSorun}</div>}
+              <button type="button" data-stk2="isver-iptal-gonder" disabled={!!iptalSorun || calisiyor || !yazilabilir} style={stk2Dugme(true, !!iptalSorun || calisiyor || !yazilabilir)} onClick={gonderIptal}>
+                {calisiyor ? "Gönderiliyor…" : `Kalan ${stk2Sayi(iptalIs.kalan)} adedi iptal et`}</button>{" "}
+              <button type="button" data-stk2="isver-iptal-kapat" style={stk2Dugme(false, false)} onClick={() => { setIptalIs(null); setIptalGerekce(""); }}>Vazgeç</button>
+            </div>
           )}
           {belgeDetay && acikBelge === belgeDetay.fis_id && (
             <div data-stk2-isver-belge-detay={belgeDetay.fis_id} style={{ marginTop: 8, fontSize: 12 }}>
