@@ -23,7 +23,7 @@ const kisa = (s, n = 200) => String(s == null ? "" : s).replace(/\s+/g, " ").sli
 const V = { S40: "vry-ekr-Siyah-40", T41: "vry-ekr-Taba-41" };
 const UE = "ekr-bot";
 const PR = { kesim: "prs-e3-kesim", saya: "prs-e3-saya" };
-const PER = { bir: "per-e3-1", iki: "per-e3-2", ikiB: "per-e3-3", pasif: "per-e3-p", ted: "per-e3-t" };
+const PER = { bir: "per-e3-1", iki: "per-e3-2", ikiB: "per-e3-3", pasif: "per-e3-p", ted: "per-e3-t", hi: "per-e3-h", mu: "per-e3-m" };
 
 let c; const F = {};
 const q = async (sql, p) => (await c.query(sql, p)).rows;
@@ -49,9 +49,11 @@ async function kur() {
     // Verici: yalnız görüntüleme; malzeme_ver'i Y bölümünde Yönetici ekrandan verir.
     kul("u-verici", "Verici", { stok: { goruntuleme: true }, uretim: { goruntuleme: true } }),
   ]), JSON.stringify([{ id: PR.kesim, ad: "E3 kesim", sira: 1 }, { id: PR.saya, ad: "E3 saya", sira: 2 }])]);
-  // Ustalar: iki usta AYNI adla (kimlikle ayrılmalı); pasif usta ve tedarikçi listede olmamalı.
-  await q(`insert into cariler (id, unvan, tip) values ('${PER.bir}', 'E3 usta Bir', 'Personel'), ('${PER.iki}', 'E3 usta İki', 'Personel'),
-    ('${PER.ikiB}', 'E3 usta İki', 'Her İkisi'), ('${PER.pasif}', 'E3 usta Pasif', 'Personel'), ('${PER.ted}', 'E3 tedarikçi', 'Tedarikçi')`);
+  // Ustalar: iki usta AYNI adla (kimlikle ayrılmalı) — biri Personel, öbürü Tedarikçi-temelli FASON (A3 11. tur: fason iş alır); pasif usta,
+  // fason etiketsiz tedarikçi, Her İkisi ve Müşteri listede olmamalı.
+  await q(`insert into cariler (id, unvan, tip, ek) values ('${PER.bir}', 'E3 usta Bir', 'Personel', null), ('${PER.iki}', 'E3 usta İki', 'Personel', null),
+    ('${PER.ikiB}', 'E3 usta İki', 'Tedarikçi', '{"altTip": "Fasoncu"}'), ('${PER.pasif}', 'E3 usta Pasif', 'Personel', null), ('${PER.ted}', 'E3 tedarikçi', 'Tedarikçi', null),
+    ('${PER.hi}', 'E3 her ikisi', 'Her İkisi', null), ('${PER.mu}', 'E3 müşteri', 'Müşteri', null)`);
   await q(`update cariler set pasif = true where id = '${PER.pasif}'`);
   // Stok: Siyah-40 A 100 / B 50; Taba-41 A 3.
   for (const [v, d, m] of [[V.S40, F.A, 100], [V.S40, F.B, 50], [V.T41, F.A, 3]]) await rpc("stk2_fis_yaz", { tur: "GIR", satirlar: [{ varyant_id: v, depo_id: d, girilen_miktar: m }] });
@@ -174,10 +176,11 @@ async function e() {
     const adimSec_ = await s.locator("[data-stk2-isver-adim] option").evaluateAll((l) => l.map((o) => [o.value, o.textContent.trim()]));
     const ustaSec = await s.locator("[data-stk2-isver-usta] option").evaluateAll((l) => l.map((o) => [o.value, o.textContent.trim()]));
     const ustaDeger = ustaSec.map(([v]) => v).filter(Boolean).sort();
-    ok("E1 üretim açıldı: adımlar ve DAĞITILABİLİR adet açık (kesim 10, saya 10); proses seçenekleri adım KİMLİĞİ değerli; usta seçenekleri cari KİMLİĞİ değerli, yalnız etkin Personel / Her İkisi (pasif ve tedarikçi yok); aynı adlı iki usta kimlikle ayrılır",
+    ok("E1 üretim açıldı: adımlar ve DAĞITILABİLİR adet açık (kesim 10, saya 10); proses seçenekleri adım KİMLİĞİ değerli; usta seçenekleri cari KİMLİĞİ değerli, yalnız etkin Personel + Fason (Tedarikçi-temelli fason «fason» etiketiyle; pasif, etiketsiz tedarikçi, Her İkisi, Müşteri yok); aynı adlı iki usta kimlikle ayrılır",
       dag.join(",") === `${PR.kesim}:10,${PR.saya}:10` && adimSec_.some(([v, t]) => v === F["ur-1"].a1 && /1\. E3 kesim — dağıtılabilir 10/.test(t))
       && JSON.stringify(ustaDeger) === JSON.stringify([PER.bir, PER.iki, PER.ikiB].sort())
-      && ustaSec.some(([v, t]) => v === PER.iki && t === `E3 usta İki (kayıt ${PER.iki})`) && ustaSec.some(([v, t]) => v === PER.bir && t === "E3 usta Bir"),
+      && ustaSec.some(([v, t]) => v === PER.iki && t === `E3 usta İki (kayıt ${PER.iki})`) && ustaSec.some(([v, t]) => v === PER.bir && t === "E3 usta Bir")
+      && ustaSec.some(([v, t]) => v === PER.ikiB && t === `E3 usta İki (kayıt ${PER.ikiB}) — fason`),
       `${dag.join(",")} · ${JSON.stringify(ustaSec)}`);
     await adimSec(s, F["ur-1"].a1);
     const h2 = await ihHucre(s, V.S40);
@@ -319,9 +322,14 @@ async function b() {
     await tikla(s, '[data-stk2="dogrula"]', 1800);
     const m5a = await ileti(s);
     await tikla(s, '[data-stk2="yeniden-gonder"]', 3000);
-    ok("B5 'Durumu doğrula' göremez; 'Aynı işlemi yeniden gönder' aynı kimlik + gövdeyle TEK iş (usta per-e3-3, malzemesiz → fiş yok), belirsiz temizlendi",
+    ok("B5 'Durumu doğrula' göremez; 'Aynı işlemi yeniden gönder' aynı kimlik + gövdeyle TEK iş (FASON usta per-e3-3, dar yetkili Verici; malzemesiz → fiş yok), belirsiz temizlendi",
       /görünmüyor/.test(m5a) && giden.length >= 1 && giden.every((z) => z === b4.govde) && !(await belirsizKayit(s)) && fark(o4, await yazilanlar()) === "1/0/0/1/1"
       && (await say("stk2_atama", `uretim_id = 'ur-3' and personel_id = '${PER.ikiB}'`)) === 1 && /İşi Ver kesinleşti/.test(await ileti(s)), `${m5a} → ${await ileti(s)}`);
+    await bekle(s, 800);
+    const roller = (await q("select personel_id p, usta_rol r from stk2_atama where uretim_id = 'ur-3' order by olusturma")).map((z) => `${z.p}:${z.r}`);
+    const fasonSat = await s.locator("[data-stk2-isver-is-fason]").count();
+    ok("B5b dar yetkili Verici aynı üretimde personel (per-e3-1) ve fason (per-e3-3) ustaya iş verdi: rol işe yazıldı (personel / fason); işler tablosunda fason işi «fason» etiketli (1 satır)",
+      JSON.stringify(roller) === JSON.stringify([`${PER.bir}:personel`, `${PER.ikiB}:fason`]) && fasonSat === 1, `${roller.join(",")} · etiket ${fasonSat}`);
     const n = await yazilanlar(); const tekrar = await cagir(s, "stk2_is_ver", b4.govde);
     ok("B6 aynı gövde yeniden gelirse saklı sonuç döner (200); hiçbir sayı değişmez", tekrar.durum === 200 && (await yazilanlar()) === n, kisa(tekrar.govde, 120));
     ok("B7 denetim temiz; sayfa hatası yok", (await denetim()).length === 0 && x.hatalar.length === 0, `${(await denetim()).join(",")} ${x.hatalar.join(" | ")}`);

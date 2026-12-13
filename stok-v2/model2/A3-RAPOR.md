@@ -739,3 +739,91 @@ algılaması gecikiyordu (sınama sekmeyi bekler).
 **A3 TAMAMLANMADI.** A3-E1/E2/E3 kabul edilmedi; A3-E4 (Teslim Al) ve A3-E5 yazılmadı; hurda telafisi ve akıbeti A3-E4 öncesi zorunlu;
 REZ SINIR D1 açık; R1–R6 kapanmış sayılmaz; 228 yalnız belge (bekliyor). Son kabul uçtan uca akıştan sonra. Canlı, main, `surum.json`,
 yayın: dokunulmadı. **Koşulmayan (bilerek; son akış kabulünde):** `test/kosu.sh`, A1-E / A2-E ekran, A1 / A2 sunucu sınamaları.
+
+## 16. 11. tur — usta uygunluğu (Personel + Fason), hurda telafisi, hurda akıbeti (13 Aralık; yalnız yerel, istemci 1.744.906)
+
+Kullanıcı: "usta seçimine eklenen «yalnız Personel» kuralı fason kullanımını dışarıda bırakmamalı … etkin Personel ve Fason Personel iş
+alabilsin; müşteri/tedarikçi olması tek başına yeterli olmasın … Her iki türü de dar yetkili kullanıcıyla sına. Ardından A3-E4 öncesindeki
+zorunlu hurda telafisi ve hurda akıbeti sunucu eksiklerini tamamla … henüz A3-E4 ekranına geçme." + iş verme iptali ekranı son akış
+kabulünden önce gerekli (kapsam kaydı: 226 §11 madde 21). A3-E3'ün normal iş verme akışı korunmuştur (a3e3-ekran E1–E14 aynen geçer).
+
+### 16.1 Usta rolü (sunucu + İşi Ver ekranı)
+
+- **Kural tek yerde:** `stk2_usta_rol(tip, ek)` (saf işlev). Model 1 cari yapısı: `cariler.tip` temel rol (Müşteri / Tedarikçi / Personel /
+  Her İkisi = müşteri + tedarikçi), özel etiket `ek.altTip`. **fason** = `altTip = 'Fasoncu'` (temel tip Personel ya da Tedarikçi olabilir);
+  **personel** = `tip = 'Personel'`; öbürleri (Müşteri, fason etiketsiz Tedarikçi, Her İkisi) → rol yok → M2206 (ileti: ünvan + kimlik +
+  cari tipi). Pasif / olmayan cari M2206.
+- `stk2_is_ver` cari satırını PAYLAŞIMLI kilitler (rol denetimi ile işin yazılması arasında tip / pasiflik değişemez) ve rolü işe yazar
+  (`stk2_atama.usta_rol`, görünümde de). Normal iş, tamir ve telafi işi aynı kuraldan geçer.
+- Ekran listesi `stk2_usta_aday_v` (kimlik, ünvan, rol) — sunucu kuralının AYNISI; istemcide ayrı tip süzgeci yok. Fason seçenek ve işler
+  tablosunda "fason" etiketiyle görünür. Ustanın adı yalnız gösterim (`cariler?select=id,unvan`), seçim kimlikle.
+- **Değişiklik (1.744.905'e göre):** "Her İkisi" artık tek başına iş almaz (kullanıcı kuralı: müşteri / tedarikçi rolü yetmez).
+- **SINIR (model 1 ile aynı):** fason rolünün kayıt kimliği yok; etiket ADIYLA tanınır (model 1 işçilik yolu da `altTip === "Fasoncu"`).
+  Etiket Tanımlar'da yeniden adlandırılırsa fason tanınmaz. Cari sonradan rolünü kaybederse verilmiş iş rolünü korur, yeni iş verilmez (P5).
+
+### 16.2 Hurda telafisi (226 §10.4-a)
+
+- `stk2_uretim_telafi(p)` — yük `{istek, hurda_islem_id, adet, gerekce, aciklama?}`; yetki **yeni anahtar `uretim.hurda_telafi`** (Teslim
+  Al / İşi Ver / eksikle kapat bunu sağlamaz). Telafinin kimliği kendi işlem kimliği; kaynak hurda = hurdayı yazan Teslim Al işlemi.
+- **Bağ ve tek kez kapasite:** Σ geçerli telafi (o hurda) ≤ hurda adedi (M2225); hurda işlemi paylaşımlı + üretim kilidi altında —
+  eşzamanlı iki telafiden ikincisi bekler ve reddedilir (L4). Geri alınan telafi kapasiteyi bırakır; aynı hurdaya yeniden açılabilir,
+  iki kez sayılmaz (L10). Geçersiz / olmayan hurda M2226; gerekçesiz M2015; tamamlanmış ya da eksikle kapanmış üretimde M2262.
+- **Kova:** adımın iş sınırı iki ayrı kova — plan kovası (telafisiz işler) ≤ planlanan; telafi kovası (işte `telafi_islem_id`) ≤ telafi
+  adedi, adım adım. Telafi yalnız hurdanın adımı ve ÖNCEKİ adımlarda kapasite açar (sonraki adım plan kovasıyla akar; sonraki adıma telafi
+  M2224). Tamir + telafi ve var olan işe telafi bağı M2012. `stk2_uretim_adim_v`: `verilebilir` (plan kovası), `telafi_kapasite`,
+  `telafi_verilebilir`.
+- **Beden tavanı:** Teslim Al'ın beden başına sınırı (emir bedeni) telafi kapasitesi kadar genişler. SINIR: telafi bedensizdir (hurdalı
+  teslimin beden dağılımı sağlam + hurda toplamını verir, hangi birimin hurda olduğunu ayırmaz) — beden bazında daha gevşek; toplam yine
+  iş kapasitesiyle sınırlı. (İlk sınamada bulundu: telafi işinin teslimi M2279 ile duruyordu.)
+- Stok satırı YOK (fiş, stok, usta, tahsis değişmez — L4).
+- **Üretilmeyen:** `greatest(eksik − (hurda − geçerli telafi), 0)` — telafisi açılmış ama yapılmamış birim eksiği açıklamaz (L9: eski
+  tanım 0 derdi, yeni 1; eski sayıyla kapanış M2263). Kapanış kaydı `telafi` sütununu taşır.
+- **Geri alma engelleri:** telafiyle verilmiş geçerli iş varken telafi M2259; geçerli telafisi olan hurdayı taşıyan Teslim Al M2259;
+  kapanış dururken telafi M2258. Engel görünümü gerçek sonuçla birebir (L7, L9).
+- Görünümler: `stk2_hurda_v` (telafi edilen / kalan), `stk2_uretim_telafi_v` (kaynak hurda, adım, adet, verilen, geçerlilik); kişi kimliği yok.
+- Denetim U11 (iki kova), U15 (kapanış telafi dahil), yeni U19 (telafi ≤ hurda, telafi işi ≤ telafi).
+
+### 16.3 Hurda akıbeti (226 §10.4-c)
+
+- **Tanım:** `stk2_hurda_durum` (kimlik, ad, konum_gerekli, aktif, sıra) — yalnız `stk2_hurda_durum_kaydet` yazar (yetki tanımlar / stok
+  düzenleme); etkin durumlar arasında ad tekil (büyük-küçük / boşluk farkı dahil); silinmez (pasif); her alan değişikliği
+  `stk2_hurda_durum_gecmis`'e eski / yeni + oturum kimliği + sunucu zamanıyla eklenir; doğrudan yazma / silme / geçmiş değiştirme ret (N1).
+  **Öntanımlı durum kurulmadı** — durumları kullanıcı Tanımlar'dan açar (Tanımlar ekranı yazılmadı; A3-E4 ile).
+- **Konum** = depo kimliği (`stk_depo`): durum "konum gerekir" ise zorunlu, değilse yasak (M2228); pasif / olmayan durum M2227.
+- **Teslim Al:** serbest metin `hurda_akibet` KALDIRILDI; yerine `hurda_durum_id` + `hurda_konum_depo_id` + `hurda_aciklama`; hurda > 0 iken
+  gerekçe ve durum zorunlu, hurda 0 iken hurda alanı M2223. İlk hareket aynı işlemde yazılır (yazan işlem = hurda işlemi).
+- **Hareketler:** `stk2_hurda_akibet(p)` — `{istek, hurda_islem_id, onceki_hareket_id (ekranın gördüğü son hareket), durum_id,
+  konum_depo_id?, aciklama?}`; yetki `uretim.teslim_al`. `stk2_hurda_hareket` satırları EKLENİR (önceki → yeni bağ, oturum kimliği,
+  sunucu zamanı; önceki satır değişmez). Bayat ekran / eşzamanlı ikinci hareket M2229 (N5, N6); değişiklik yoksa M2229. Eksikle kapanmış
+  üretimde de çalışır (N9).
+- **Tüketilmiş malzeme ikinci kez düşmez:** akıbet hareketi fiş, stok, usta, tahsis, iş satırı yazmaz; ihtiyacın tüketimi aynı (N4).
+- **Geri alma:** yalnız SON geçerli hareket; aradaki hareket ve hurdalı Teslim Al (sonraki hareket dururken) M2252 (N8).
+- Görünümler: `stk2_hurda_v` (güncel durum / konum / hareket sayısı), `stk2_hurda_hareket_v` (zincir; oturum kimliği yok). Denetim U20.
+- **Tamirde hurda:** değişmedi — M2222 açık ret (D5).
+
+### 16.4 Sınama sonuçları (13 Aralık, son kodla, sırayla)
+
+| Sınama | Sonuç | Çıktı |
+|---|---|---|
+| `a3-sinama` (YENİ P usta rolü 7, L telafi 11, N akıbet 10; D hurda yeni yükle; ilk koşuda bulunan iki sunucu hatası düzeltildi — aşağıda) | 209 ✓ / 0 ✗ / 0 ⚠ | `test/model2/cikti/a3-sinama.txt` |
+| `a3e3-ekran` (fason usta listede "fason" etiketiyle; Her İkisi / Müşteri / etiketsiz Tedarikçi yok; B5b dar yetkili Verici personel + fason) | 30 ✓ / 0 ✗ | `cikti/a3e3-ekran.txt` |
+| `a3e2-ekran` / `a3e-ekran` / `a3r2-ekran` / `a3r2-kutu-ekran` | 37 / 33 / 23 / 4 ✓, 0 ✗ | `cikti/` |
+| `recete-sinama` / `ycz-sinama` | 111 / 45 ✓, 0 ✗ | `cikti/` |
+| Birim (`test/birim-*.js`, 141 dosya) | 140 geçti; `birim-kart-kutu` B2 ✗ — **bu turdan önce de** (önceki commit c6d8029 koduyla da çıkış 1); A3 dışı, dokunulmadı | — |
+| `yap.sh` | bütün denetimler TEMİZ (ilk koşuda sürüm geçmişi kaydında `degisen` / `duzeltilen` eksikti) | — |
+
+Dar yetkili kullanıcılarla: yalnız `malzeme_ver` (personel + iki tür fason iş verir, P1; ekranda B5b), yalnız `teslim_al` (personel +
+fason işini teslim alır P4; akıbet yazar N4; tanım yazamaz N1), yalnız `hurda_telafi` (telafi açar, İşi Ver çalıştıramaz L3).
+
+İlk koşuda bulunan ve düzeltilen: (1) `stk2_uretim_geri_al` / `_engel` içindeki hurda hareket sorgusunda tablo takma adı `x` döngü
+değişkeniyle çakışıyordu (42703 — her geri alma düşüyordu); takma adlar değiştirildi. (2) Telafi işinin teslimi beden tavanında (M2279)
+duruyordu; tavana telafi kapasitesi eklendi (§16.2).
+
+**Onay bekleyen seçimlerim (kullanıcı kararı değil):** ayrı `uretim.hurda_telafi` anahtarı; akıbet hareketinin `teslim_al` yetkisiyle
+yazılması; telafinin hurda adımı ve önceki adımlarda kapasite açması; konum = depo kimliği (konum gerekmeyen durumda yasak); öntanımlı
+durum kurulmaması; üretilmeyen formülü; hurdalı Teslim Al'ın sonraki akıbet hareketi dururken geri alınamaması; telafinin bedensiz olması.
+
+**A3 TAMAMLANMADI.** A3-E1/E2/E3 kabul edilmedi; A3-E4 (Teslim Al, hurda ekranı, durum Tanımlar ekranı) ve A3-E5 yazılmadı; iş verme
+iptali ekranı son akış kabulünden önce zorunlu (226 §11 madde 21); REZ SINIR D1 açık; R1–R6 kapanmış sayılmaz; 228 yalnız belge.
+Canlı, main, `surum.json`, yayın: dokunulmadı. **Koşulmayan (bilerek; son akış kabulünde):** `test/kosu.sh`, A1-E / A2-E ekran, A1 / A2
+sunucu sınamaları (A1 beklenen işlev listesine dört yeni işlev eklendi — koşulmadı).

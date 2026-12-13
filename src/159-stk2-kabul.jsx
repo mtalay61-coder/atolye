@@ -666,6 +666,8 @@ const STK2_YETKI_ANAHTARLARI = [
 const STK2_URETIM_YETKI_ANAHTARLARI = [
   { key: "recete_dogrula", ad: "Reçete doğrulama", aciklama: "Yeni modelde reçete sürümünü doğrulama: boş proses / birim / renk / ölçü kimliklerini seçip yazma. Reçetenin kendisini düzenlemek için ürün kartı yetkisi ayrıca gerekir." },
   { key: "malzeme_ver", ad: "İşi Ver (yeni model)", aciklama: "Yeni modelde ustaya iş verme ve ayrılmış malzemeyi UST fişiyle verme; fazla malzeme yalnız aynı deponun serbest stoğundan, gerekçeyle. Başka işin ayrılmışını kullanamaz." },
+  // A3 11. tur: hurda telafisi kapasite açan bir karar — ayrı anahtar (Teslim Al / İşi Ver bunu SAĞLAMAZ). Telafiyle iş vermek için ayrıca malzeme_ver.
+  { key: "hurda_telafi", ad: "Hurda telafisi (yeni model)", aciklama: "Kaydedilmiş bir hurdanın yerine yeniden üretim için kapasite açma (gerekçeyle; hurda adedini aşamaz, aynı hurda ikinci kez açılmaz). Telafi işini vermek için ayrıca İşi Ver, telafiyi geri almak için ayrıca Stok · Silme." },
 ];
 let stk2A3KuruluBellek = false;
 let stk2A2KuruluBellek = false;   // yalnız "kurulu" sonucu saklanır (geçici okuma hatası kalıcı "yok" sayılmasın)

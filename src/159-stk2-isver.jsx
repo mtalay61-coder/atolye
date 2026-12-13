@@ -4,7 +4,7 @@
 // sessizce kullanılmasın. UST belgesi ve bağlı hareketler görülsün." A3-E4 (Teslim Al), iade / aktarım / kapanış BURADA YOK.
 //
 // TEK YAZMA YOLU: sunucu `stk2_is_ver(p)` (M3). Ekran yalnız yük kurar ve sonucu gösterir; kurallar sunucudadır:
-//   * iş: adım (kimlik) + usta (Personel carisi, kimlik — ad yalnız gösterim) + adet; normal işlerin Σ(adet − iptal) ≤ üretim adedi (M2217);
+//   * iş: adım (kimlik) + usta (etkin Personel ya da Fason cari, kimlik — ad yalnız gösterim; A3 11. tur) + adet; normal işlerin Σ(adet − iptal) ≤ üretim adedi (M2217);
 //   * malzeme satırı: (ihtiyaç, depo, girilen). Önce BU İHTİYACIN o depodaki ayrılmışından düşülür; kalan "fazla"dır: AYNI deponun
 //     SERBEST stoğundan (depoda − bütün ayrılmışlar) ve GEREKÇEYLE verilir (M2210). Serbest yetmezse ret (M2211): başka işin ayrılmışı
 //     yalnız yetkili devirle (DEV) kullanılır; başka depodan kendiliğinden düşülmez;
@@ -17,12 +17,18 @@
 // Belirsiz işlem çözülene kadar yeni işlem yapılamaz (yazilabilir = false).
 //
 // GİZLİLİK: ücret / tutar / maliyet okunmaz ve gösterilmez (bu görünümlerde yok); usta yalnız adıyla (cari unvanı) görünür.
+//
+// USTA LİSTESİ (A3 11. tur, kullanıcı kararı): iş etkin PERSONEL ya da FASON cariye verilir; müşteri / tedarikçi / "Her İkisi" rolü tek
+// başına yetmez. Liste sunucu görünümü `stk2_usta_aday_v`den okunur — sunucunun İşi Ver denetimiyle AYNI kural (stk2_usta_rol); ekranda
+// ayrı bir tip süzgeci YOK (ayrışamasın). Fason, cari tipi Tedarikçi olsa da listededir ve "fason" etiketiyle görünür. Var olan işlerin
+// ustası işe yazılmış rolle (stk2_atama_v.usta_rol) gösterilir; ad için yalnız kimlik + ünvan okunur (sonradan pasif olan usta da adıyla).
 
 const STK2_ISVER_SATIR_TUR = { ust: "ayrılandan verildi", ust_fazla: "FAZLA (serbestten)", akt_giris: "aktarımla geldi", tuketim: "tüketim", fire: "fire", iade: "iade", akt_cikis: "aktarımla gitti" };
 
 function Stk2IsVer({ urunler, tanimlar, depolar, birimler, yetkili, yazilabilir, formSifir, gonder, setIleti, yenile, setYenile }) {
   const [liste, setListe] = useState(null);       // başlatılmış üretimler [{uretim_id, ...uretim}]
-  const [ustalar, setUstalar] = useState([]);     // Personel carileri (pasif olmayan) [{id, unvan}]
+  const [ustalar, setUstalar] = useState([]);     // usta adayları (stk2_usta_aday_v: etkin personel + fason) [{id, unvan, rol}]
+  const [cariAd, setCariAd] = useState({});       // kimlik → ünvan (yalnız gösterim: var olan işin ustası listeden çıkmış olabilir)
   const [secili, setSecili] = useState("");       // üretim kimliği
   const [adimlar, setAdimlar] = useState([]);     // stk2_uretim_adim_v
   const [atamalar, setAtamalar] = useState([]);   // stk2_atama_v (bu üretim)
@@ -49,23 +55,26 @@ function Stk2IsVer({ urunler, tanimlar, depolar, birimler, yetkili, yazilabilir,
   const depoAd = (id) => ((depolar || []).find((d) => d.id === id) || {}).ad || id;
   // Usta etiketi: ad yalnız gösterim; aynı adlı iki cari kaydı kimliğiyle ayrılır (seçim kimlikle).
   const ustaEtiket = (id) => {
-    const c = ustalar.find((x) => x.id === id);
-    if (!c) return id ? `kayıt ${id}` : "—";
-    return ustalar.filter((x) => x.unvan === c.unvan).length > 1 ? `${c.unvan} (kayıt ${c.id})` : c.unvan;
+    const ad = cariAd[id];
+    if (!ad) return id ? `kayıt ${id}` : "—";
+    return Object.keys(cariAd).filter((k) => cariAd[k] === ad).length > 1 ? `${ad} (kayıt ${id})` : ad;
   };
+  const rolEtiket = (r) => (r === "fason" ? "fason" : r === "personel" ? "personel" : "");
   const sayi = (v) => Number(String(v == null ? "" : v).replace(",", "."));
 
   // ── Başlatılmış üretimler + ustalar ──
   const oku = useCallback(async () => {
     try {
-      const [v, c] = await Promise.all([
+      const [v, c, ad] = await Promise.all([
         stk2Oku("stk2_uretim_v?select=uretim_id,uretim_durumu,malzeme_hesabi,adim_sayisi,uretim_adedi,olusturma&order=olusturma.desc"),
-        stk2Oku("cariler?select=id,unvan,tip,pasif&order=unvan"),
+        stk2Oku("stk2_usta_aday_v?select=id,unvan,rol&order=unvan"),
+        stk2Oku("cariler?select=id,unvan&order=unvan"),
       ]);
       const ids = v.map((x) => x.uretim_id);
       const u = ids.length ? await stk2Oku(`uretim?id=in.(${ids.map(stk2Q).join(",")})&select=id,siparis_no,urun_id,renk,adet`) : [];
       setListe(v.map((x) => ({ ...x, ...(u.find((y) => y.id === x.uretim_id) || {}) })));
-      setUstalar(c.filter((x) => !x.pasif && (x.tip === "Personel" || x.tip === "Her İkisi")));
+      setUstalar(c);
+      setCariAd(Object.fromEntries(ad.map((x) => [x.id, x.unvan])));
     } catch (e) { setListe([]); setIleti({ tur: "ret", metin: `Üretimler okunamadı: ${String(e.message || e).slice(0, 160)}` }); }
   }, []); // eslint-disable-line
   useEffect(() => { oku(); }, [oku, yenile]);
@@ -77,7 +86,7 @@ function Stk2IsVer({ urunler, tanimlar, depolar, birimler, yetkili, yazilabilir,
     try {
       const [a, t, e] = await Promise.all([
         stk2Oku(`stk2_uretim_adim_v?uretim_id=eq.${stk2Q(id)}&select=adim_id,sira,proses_id,ara_proses,malzemesiz,malzemesiz_neden,uretim_adedi,verilen,verilebilir,teslim_alinan,acik_kalan,malzeme_hesabi&order=sira`),
-        stk2Oku(`stk2_atama_v?uretim_id=eq.${stk2Q(id)}&select=atama_id,adim_id,adim_sira,proses_id,personel_id,tur,adet,teslim_adet,iptal_adet,hurda_adet,acik_kalan,durum,malzeme_hesabi,olusturma&order=olusturma`),
+        stk2Oku(`stk2_atama_v?uretim_id=eq.${stk2Q(id)}&select=atama_id,adim_id,adim_sira,proses_id,personel_id,usta_rol,tur,adet,teslim_adet,iptal_adet,hurda_adet,acik_kalan,durum,malzeme_hesabi,olusturma&order=olusturma`),
         stk2Oku(`stk2_uretim_islem_v?uretim_id=eq.${stk2Q(id)}&tur=eq.is_ver&select=islem_id,atama_id,fis_id,fis_no,fis_tur,iptal,olusturma&order=olusturma`),
       ]);
       setAdimlar(a); setAtamalar(t); setIslemler(e);
@@ -259,7 +268,7 @@ function Stk2IsVer({ urunler, tanimlar, depolar, birimler, yetkili, yazilabilir,
               <label style={{ display: "grid", gap: 2 }}>Usta
                 <select data-stk2-isver-usta="1" value={usta} onChange={(e) => setUsta(e.target.value)} style={{ padding: 4 }}>
                   <option value="">Seçin…</option>
-                  {ustalar.map((c) => <option key={c.id} value={c.id}>{ustaEtiket(c.id)}</option>)}
+                  {ustalar.map((c) => <option key={c.id} value={c.id} data-stk2-isver-usta-rol={c.rol}>{ustaEtiket(c.id)}{c.rol === "fason" ? " — fason" : ""}</option>)}
                 </select>
               </label>
               <label style={{ display: "grid", gap: 2 }}>İş adedi
@@ -346,7 +355,7 @@ function Stk2IsVer({ urunler, tanimlar, depolar, birimler, yetkili, yazilabilir,
                   return (
                     <tr key={a.atama_id} data-stk2-isver-is={a.atama_id} style={{ background: mevcutAtama === a.atama_id ? "var(--erp-info-tint)" : undefined }}>
                       <td style={H}>{a.adim_sira}. {prosesAd(a.proses_id)}{a.tur === "tamir" ? " (tamir)" : ""}</td>
-                      <td style={H} data-stk2-isver-is-usta="1">{ustaEtiket(a.personel_id)}</td>
+                      <td style={H} data-stk2-isver-is-usta="1">{ustaEtiket(a.personel_id)}{a.usta_rol === "fason" ? <span data-stk2-isver-is-fason="1" style={{ marginLeft: 4, fontSize: 11, padding: "0 4px", border: "1px solid var(--border, #ccc)", borderRadius: 4 }}>{rolEtiket(a.usta_rol)}</span> : null}</td>
                       <td style={H}>{stk2Sayi(a.adet)}</td>
                       <td style={H}>{stk2Sayi(a.teslim_adet)} / {stk2Sayi(a.hurda_adet)} / {stk2Sayi(a.iptal_adet)}</td>
                       <td style={H}>{stk2Sayi(a.acik_kalan)} · {a.durum}</td>
