@@ -26,7 +26,8 @@
 -- YETKİLER (K-A4-10; Tanımlar → kullanıcı → yetkiler.ucret.*; Yönetici rolü hepsine sahip — yetki_var_mi kuralı):
 --   ucret.tanimla           ücretli tanım ekleme / değiştirme / kaldırma
 --   ucret.ucretsiz_dogrula  "ücretsiz" tanımı ve tanımsız teslimin ücretsiz doğrulanması
---   ucret.tamamla           tanımsız teslime ücret yazılması
+--   ucret.tamamla           tanımsız teslime ücret yazılması; çakışmalı teslimde ücretli adayın seçilmesi
+--                           (çakışmada ücretsiz adayın seçilmesi ucret.ucretsiz_dogrula ister)
 --   ucret.gor               ücret / tutar görme (tanım listesi, kayıtlardaki birim ücret ve tutar)
 -- Yazma işlevlerinin dönüşü ve ret iletileri TUTAR TAŞIMAZ (görme yetkisini aşıp sızdırmasın).
 --
@@ -36,9 +37,11 @@
 --   3. genel + adım + kişi
 --   4. genel + adım
 --   hiçbiri → tanimsiz.
---   Aynı basamakta birden fazla geçerli tanım SESSİZCE SEÇİLMEZ: M2427 (teslim de durur). Tekil dizin bunu normalde engeller (NULL ürün /
---   kişi coalesce ile aynı anahtar); M2427 bozulmuş veri için ikinci savunmadır. Kullanılan tanım ve basamak teslim kaydında izlenir
---   (stk2_iscilik_kayit.tanim_id / oncelik).
+--   Aynı basamakta birden fazla geçerli tanım SESSİZCE SEÇİLMEZ ve FİZİKSEL TESLİMİ DURDURMAZ (kullanıcı, 5. tur): Teslim Al ve stok işlemleri
+--   kaydedilir; işçilik kaydı 'cakismali' doğar — tutar seçilmez, aday tanımlar ve basamak kayıtta durur, hakedişe ALINAMAZ
+--   (stk2_a4_hakedise_uygun). Yetkili çözüm stk2_iscilik_cakisma_coz ile: adaylardan biri, gerekçe, ekranda görülen ücret ve eski / yeni
+--   değer izi (stk2_iscilik_iz.eski / yeni). Tekil dizin çifti normalde engeller (NULL ürün / kişi coalesce ile aynı anahtar); bu yol bozulmuş
+--   veri içindir. Kullanılan tanım ve basamak teslim kaydında izlenir (stk2_iscilik_kayit.tanim_id / oncelik).
 --   Ürüne özel tanım genelden, aynı kapsamda kişiye özel tanım kişisizden önce gelir. NOT: A4-0 salt okur sorgusu (S5) canlıda ücretin
 --   kişiye göre ayrıştığını gösteren işçilik satırı bulmadı (0 satır); kişiye özel tanım YENİ bir olanaktır, mevcut veriden taşınmaz.
 --
@@ -332,7 +335,7 @@ create unique index stk2_ucret_tanim_tek on public.stk2_ucret_tanim (kapsam, coa
 -- (D0'da da hazırlanabilir) ve stk2_istek'in işlem türleri stok defterine aittir. Sonuç TUTAR TAŞIMAZ.
 create table public.stk2_ucret_istek (
   istek text primary key,
-  islem text not null check (islem in ('ucret_tanimla', 'ucret_kaldir', 'iscilik_tamamla', 'iscilik_ucretsiz', 'ucret_oneri_onay')),
+  islem text not null check (islem in ('ucret_tanimla', 'ucret_kaldir', 'iscilik_tamamla', 'iscilik_ucretsiz', 'ucret_oneri_onay', 'iscilik_cakisma_coz')),
   ozet text not null,
   sonuc jsonb not null,
   kullanici uuid default auth.uid(),
@@ -345,6 +348,9 @@ create table public.stk2_ucret_istek (
 --   durum 'sabit'    : birim ücret + tutar sabit (kaynak 'tanim' ya da sonradan 'tamamlama').
 --   durum 'ucretsiz' : doğrulanmış ücretsiz (kaynak 'ucretsiz_tanim' ya da sonradan 'ucretsiz_dogrulama'); tutar YOK — 0 tutarlı satır değil.
 --   durum 'tanimsiz' : ücret bulunamadı (ya da tamir işi); 0 SAYILMAZ, hakedişe giremez (K-A4-4).
+--   durum 'cakismali': ilk dolu öncelik basamağında birden fazla geçerli tanım vardı — tutar SEÇİLMEDİ; adaylar cakisma_tanimlar'da, basamak
+--                      oncelik'te. Hakedişe giremez; yetkili çözümle (stk2_iscilik_cakisma_coz) 'sabit' / 'ucretsiz' olur (kaynak
+--                      'cakisma_cozum'); aday listesi kalıcı iz olarak kalır.
 -- Telafi işi (atama.telafi_islem_id dolu) normal proses ücretini alır (K-A4-7); tamir işi (atama.tur 'tamir') her zaman tanımsız başlar
 -- (485'te elle girilen tamirUcret; model 2'de sonradan tamamlama ya da ücretsiz doğrulama).
 -- Teslim geri alınırsa (işlem iptal) satır iptal olur (bu dilimde hakediş yok; sonraki dilimde kesin hakedişe girmiş satır sessizce
@@ -364,10 +370,11 @@ create table public.stk2_iscilik_kayit (
   personel_id text not null,
   usta_rol text,
   adet numeric not null check (adet > 0),
-  durum text not null check (durum in ('sabit', 'ucretsiz', 'tanimsiz')),
-  kaynak text check (kaynak in ('tanim', 'tamamlama', 'ucretsiz_tanim', 'ucretsiz_dogrulama')),
+  durum text not null check (durum in ('sabit', 'ucretsiz', 'tanimsiz', 'cakismali')),
+  kaynak text check (kaynak in ('tanim', 'tamamlama', 'ucretsiz_tanim', 'ucretsiz_dogrulama', 'cakisma_cozum')),
   tanim_id text references public.stk2_ucret_tanim (id),
   oncelik smallint check (oncelik between 1 and 4),
+  cakisma_tanimlar text[],
   birim_ucret numeric,
   tutar numeric,
   olusturma timestamptz not null default now(),
@@ -375,11 +382,14 @@ create table public.stk2_iscilik_kayit (
   iptal boolean not null default false,
   iptal_zamani timestamptz,
   check (iptal = (iptal_zamani is not null)),
-  check ((durum = 'tanimsiz' and kaynak is null and tanim_id is null and birim_ucret is null and tutar is null)
-      or (durum = 'ucretsiz' and kaynak in ('ucretsiz_tanim', 'ucretsiz_dogrulama') and birim_ucret is null and tutar is null)
-      or (durum = 'sabit' and kaynak in ('tanim', 'tamamlama') and birim_ucret > 0 and tutar = round(adet * birim_ucret, 2))),
-  check ((kaynak in ('tanim', 'ucretsiz_tanim')) = (tanim_id is not null)),
-  check ((tanim_id is null) = (oncelik is null))
+  check ((durum in ('tanimsiz', 'cakismali') and kaynak is null and tanim_id is null and birim_ucret is null and tutar is null)
+      or (durum = 'ucretsiz' and kaynak in ('ucretsiz_tanim', 'ucretsiz_dogrulama', 'cakisma_cozum') and birim_ucret is null and tutar is null)
+      or (durum = 'sabit' and kaynak in ('tanim', 'tamamlama', 'cakisma_cozum') and birim_ucret > 0 and tutar = round(adet * birim_ucret, 2))),
+  check ((coalesce(kaynak, '') in ('tanim', 'ucretsiz_tanim', 'cakisma_cozum')) = (tanim_id is not null)),
+  check ((oncelik is null) = (tanim_id is null and cakisma_tanimlar is null)),
+  check (cakisma_tanimlar is null or cardinality(cakisma_tanimlar) >= 2),
+  check ((durum = 'cakismali' or coalesce(kaynak, '') = 'cakisma_cozum') = (cakisma_tanimlar is not null)),
+  check (coalesce(kaynak, '') <> 'cakisma_cozum' or tanim_id = any (cakisma_tanimlar))
 );
 create index stk2_iscilik_kayit_durum on public.stk2_iscilik_kayit (durum) where not iptal;
 
@@ -388,14 +398,17 @@ create table public.stk2_iscilik_iz (
   id bigserial primary key,
   kayit_id text not null references public.stk2_iscilik_kayit (id),
   istek text unique,
-  olay text not null check (olay in ('tamamla', 'ucretsiz_dogrula', 'iptal')),
+  olay text not null check (olay in ('tamamla', 'ucretsiz_dogrula', 'iptal', 'cakisma_coz')),
   eski_durum text not null,
   yeni_durum text not null,
   birim_ucret numeric,
   gerekce text,
+  eski jsonb,   -- çakışma çözümünde ZORUNLU: kaydın çözüm öncesi değerleri (durum, kaynak, tanım, basamak, birim ücret, tutar, adaylar)
+  yeni jsonb,   -- ve çözüm sonrası değerleri. İz silinmez, değişmez.
   yapan uuid default auth.uid(),
   zaman timestamptz not null default now(),
-  check (olay = 'iptal' or (gerekce is not null and btrim(gerekce) <> ''))
+  check (olay = 'iptal' or (gerekce is not null and btrim(gerekce) <> '')),
+  check (olay <> 'cakisma_coz' or (eski is not null and yeni is not null))
 );
 
 -- Yazma koruması: tablolara yalnız A4 işlevleri yazar (işlem içi bayrak stk2.a4). Doğrudan yazma — sahibi bile olsa — reddedilir.
@@ -416,12 +429,14 @@ begin
         raise exception 'Ücret tanımı değişmez (yalnız bir kez geçersiz kılınır; değişiklik yeni tanımdır) — kayıt yapılmadı' using errcode = 'M2425';
       end if;
     elsif tg_table_name = 'stk2_iscilik_kayit' then
-      if (to_jsonb(new) - array['durum', 'kaynak', 'birim_ucret', 'tutar', 'guncelleme', 'iptal', 'iptal_zamani'])
-         is distinct from (to_jsonb(old) - array['durum', 'kaynak', 'birim_ucret', 'tutar', 'guncelleme', 'iptal', 'iptal_zamani'])
+      if (to_jsonb(new) - array['durum', 'kaynak', 'tanim_id', 'birim_ucret', 'tutar', 'guncelleme', 'iptal', 'iptal_zamani'])
+         is distinct from (to_jsonb(old) - array['durum', 'kaynak', 'tanim_id', 'birim_ucret', 'tutar', 'guncelleme', 'iptal', 'iptal_zamani'])
          or old.iptal
-         or (new.durum is distinct from old.durum and (old.durum <> 'tanimsiz' or new.iptal))
-         or (new.durum is not distinct from old.durum and (new.kaynak, new.birim_ucret, new.tutar) is distinct from (old.kaynak, old.birim_ucret, old.tutar)) then
-        raise exception 'İşçilik kaydı bu şekilde değiştirilemez (yalnız tanımsız → sabit / ücretsiz ya da iptal) — kayıt yapılmadı' using errcode = 'M2425';
+         or (new.durum is distinct from old.durum and (old.durum not in ('tanimsiz', 'cakismali') or new.iptal))
+         or (new.durum is not distinct from old.durum
+             and (new.kaynak, new.tanim_id, new.birim_ucret, new.tutar) is distinct from (old.kaynak, old.tanim_id, old.birim_ucret, old.tutar))
+         or (new.tanim_id is distinct from old.tanim_id and old.durum <> 'cakismali') then
+        raise exception 'İşçilik kaydı bu şekilde değiştirilemez (yalnız tanımsız / çakışmalı → sabit / ücretsiz ya da iptal) — kayıt yapılmadı' using errcode = 'M2425';
       end if;
     else
       raise exception '% satırı değiştirilemez — kayıt yapılmadı', tg_table_name using errcode = 'M2425';
@@ -448,28 +463,28 @@ begin
 end $$;
 
 -- Ücret arama (öncelik yukarıda). Döner: tanım kimliği, durum, birim ücret, öncelik basamağı (1..4); bulunamazsa tek satır, tanım boş.
--- SESSİZ SEÇİM YOK (kullanıcı, 4. tur): ilk dolu basamakta birden fazla geçerli tanım varsa — tekil dizin (stk2_ucret_tanim_tek) bunu
--- normalde engeller; dizin bozulmuş / kaldırılmış ya da veri elle bozulmuşsa — hangisinin alınacağı SEÇİLMEZ: M2427 ile durur. Teslimde
--- bu, Teslim Al'ı da durdurur (işlem yazılmaz): ücreti belirsiz teslim sabitlenmez; düzeltme tanımlardan birinin kaldırılmasıdır.
--- İç işlev: uygulama rollerine AÇILMAZ (sonuç tutar taşır). İleti tutar taşımaz, yalnız tanım kimlikleri.
+-- SESSİZ SEÇİM YOK (kullanıcı, 4. ve 5. tur): ilk dolu basamakta birden fazla geçerli tanım varsa — tekil dizin (stk2_ucret_tanim_tek) bunu
+-- normalde engeller; dizin bozulmuş / kaldırılmış ya da veri elle bozulmuşsa — hangisinin alınacağı SEÇİLMEZ: durum 'cakisma', tanım ve
+-- ücret BOŞ, basamak ve aday kimlikleri (adaylar) dolu döner. Hata FIRLATMAZ: fiziksel teslim durmaz (teslim kaydı 'cakismali' doğar).
+-- İç işlev: uygulama rollerine AÇILMAZ (sonuç tutar taşır).
 create function public.stk2_a4_ucret_bul(p_urun text, p_adim_turu text, p_proses text, p_cari text,
-  out tanim_id text, out durum text, out birim_ucret numeric, out oncelik smallint)
+  out tanim_id text, out durum text, out birim_ucret numeric, out oncelik smallint, out adaylar text[])
 language plpgsql stable security definer set search_path = public, pg_temp as $$
 declare
   s record;
   v_n int;
-  v_idler text;
+  v_idler text[];
 begin
   for s in select * from (values (1::smallint, 'urun', true), (2::smallint, 'urun', false), (3::smallint, 'genel', true), (4::smallint, 'genel', false))
              x (o, kapsam, kisili) order by o loop
-    select count(*), string_agg(t.id, ', ' order by t.id) into v_n, v_idler
+    select count(*), array_agg(t.id order by t.id) into v_n, v_idler
       from public.stk2_ucret_tanim t
       where t.gecersiz_zamani is null and t.kapsam = s.kapsam and t.adim_turu = p_adim_turu and t.proses_id = p_proses
         and (s.kapsam = 'genel' or t.urun_id = p_urun)
         and (case when s.kisili then t.cari_id = p_cari else t.cari_id is null end);
     if v_n > 1 then
-      raise exception 'Aynı öncelikte (basamak %) birden fazla geçerli ücret tanımı var (%): hangisinin geçerli olduğu seçilmez — tanımlardan biri kaldırılmalı; kayıt yapılmadı',
-        s.o, v_idler using errcode = 'M2427';
+      durum := 'cakisma'; oncelik := s.o; adaylar := v_idler;
+      return;
     elsif v_n = 1 then
       select t.id, t.durum, t.birim_ucret, s.o into tanim_id, durum, birim_ucret, oncelik
         from public.stk2_ucret_tanim t
@@ -496,6 +511,7 @@ declare
   v_oncelik smallint;
   v_durum text;
   v_kaynak text;
+  v_adaylar text[];
 begin
   if new.tur <> 'teslim_al' or new.atama_id is null or new.adet <= 0 then return null; end if;
   select * into a from public.stk2_atama where id = new.atama_id;
@@ -505,19 +521,21 @@ begin
   if a.tur = 'tamir' then
     v_durum := 'tanimsiz';
   else
-    select u.tanim_id, u.durum, u.birim_ucret, u.oncelik into v_tanim, v_tdurum, v_birim, v_oncelik
+    select u.tanim_id, u.durum, u.birim_ucret, u.oncelik, u.adaylar into v_tanim, v_tdurum, v_birim, v_oncelik, v_adaylar
       from public.stk2_a4_ucret_bul(v_urun, v_turu, d.proses_id, a.personel_id) u;
-    if v_tanim is null then v_durum := 'tanimsiz';
+    if v_tdurum = 'cakisma' then v_durum := 'cakismali';   -- teslim durmaz; tutar seçilmez (kullanıcı, 5. tur)
+    elsif v_tanim is null then v_durum := 'tanimsiz';
     elsif v_tdurum = 'ucretsiz' then v_durum := 'ucretsiz'; v_kaynak := 'ucretsiz_tanim';
     else v_durum := 'sabit'; v_kaynak := 'tanim';
     end if;
   end if;
   perform set_config('stk2.a4', '1', true);
   insert into public.stk2_iscilik_kayit (islem_id, donem_id, uretim_id, urun_id, adim_id, adim_turu, proses_id, atama_id, atama_tur, telafi,
-    personel_id, usta_rol, adet, durum, kaynak, tanim_id, oncelik, birim_ucret, tutar)
+    personel_id, usta_rol, adet, durum, kaynak, tanim_id, oncelik, cakisma_tanimlar, birim_ucret, tutar)
   values (new.id, new.donem_id, new.uretim_id, v_urun, d.id, v_turu, d.proses_id, a.id, a.tur, a.telafi_islem_id is not null,
     a.personel_id, a.usta_rol, new.adet, v_durum, v_kaynak,
-    case when v_durum <> 'tanimsiz' then v_tanim end, case when v_durum <> 'tanimsiz' then v_oncelik end,
+    case when v_durum in ('sabit', 'ucretsiz') then v_tanim end, case when v_durum <> 'tanimsiz' then v_oncelik end,
+    case when v_durum = 'cakismali' then v_adaylar end,
     case when v_durum = 'sabit' then v_birim end, case when v_durum = 'sabit' then round(new.adet * v_birim, 2) end);
   return null;
 end $$;
@@ -727,7 +745,8 @@ begin
   if not found then raise exception 'İşçilik kaydı bulunamadı: %', coalesce(p ->> 'kayit_id', '(boş)') using errcode = 'M2423'; end if;
   if k.iptal then raise exception 'İşçilik kaydı iptal (teslim geri alınmış): %', k.id using errcode = 'M2423'; end if;
   if k.durum <> 'tanimsiz' then
-    raise exception 'Yalnız ücreti tanımsız teslim tamamlanır (bu kayıt: %) — kayıt yapılmadı', case k.durum when 'sabit' then 'ücret sabit' else 'ücretsiz' end
+    raise exception 'Yalnız ücreti tanımsız teslim tamamlanır (bu kayıt: %) — kayıt yapılmadı',
+      case k.durum when 'sabit' then 'ücret sabit' when 'cakismali' then 'ücret çakışmalı; çakışma çözümüyle kapanır' else 'ücretsiz' end
       using errcode = 'M2423';
   end if;
   perform set_config('stk2.a4', '1', true);
@@ -755,7 +774,8 @@ begin
   if not found then raise exception 'İşçilik kaydı bulunamadı: %', coalesce(p ->> 'kayit_id', '(boş)') using errcode = 'M2423'; end if;
   if k.iptal then raise exception 'İşçilik kaydı iptal (teslim geri alınmış): %', k.id using errcode = 'M2423'; end if;
   if k.durum <> 'tanimsiz' then
-    raise exception 'Yalnız ücreti tanımsız teslim ücretsiz doğrulanır (bu kayıt: %) — kayıt yapılmadı', case k.durum when 'sabit' then 'ücret sabit' else 'zaten ücretsiz' end
+    raise exception 'Yalnız ücreti tanımsız teslim ücretsiz doğrulanır (bu kayıt: %) — kayıt yapılmadı',
+      case k.durum when 'sabit' then 'ücret sabit' when 'cakismali' then 'ücret çakışmalı; çakışma çözümüyle kapanır' else 'zaten ücretsiz' end
       using errcode = 'M2423';
   end if;
   perform set_config('stk2.a4', '1', true);
@@ -764,6 +784,82 @@ begin
     values (k.id, btrim(p ->> 'istek'), 'ucretsiz_dogrula', 'tanimsiz', 'ucretsiz', v_gerekce);
   return public.stk2_a4_istek_kapat(p, 'iscilik_ucretsiz', jsonb_build_object('kayit_id', k.id, 'durum', 'ucretsiz', 'istek', btrim(p ->> 'istek')));
 end $$;
+
+-- ÇAKIŞMALI TESLİMİN YETKİLİ ÇÖZÜMÜ (kullanıcı, 5. tur). Yük: {istek, kayit_id, tanim_id, birim_ucret, gerekce}.
+--   tanim_id    : kaydın aday tanımlarından (cakisma_tanimlar) BİRİ — başka tanım ya da elle ücret kabul edilmez (seçim: çakışma, teslim anında
+--                 geçerli olan adaylar arasında çözülür; adaylardan hiçbiri doğru değilse ayrı bir yol gerekir, bu dilimde yok).
+--   birim_ucret : ekranda görülen ücret aynen geri gönderilir (ücretli adayda zorunlu, ücretsiz adayda verilmez); seçilen tanımınkiyle aynı
+--                 değilse M2422 (bayat ekran yazmasın).
+--   gerekce     : zorunlu (M2424).
+-- Yetki: ücretli aday → ucret.tamamla; ücretsiz aday → ucret.ucretsiz_dogrula (seçim: tanımsız teslimdeki yetki ayrımıyla aynı).
+-- Sonuç 'sabit' (tutar sunucuda) ya da 'ucretsiz', kaynak 'cakisma_cozum'; basamak ve aday listesi korunur. İz: olay 'cakisma_coz', eski ve
+-- yeni değerler. Yanıt kaybında aynı istek aynı sonucu döndürür; farklı içerik M2426. Dönüş ve iletiler tutar taşımaz.
+create function public.stk2_iscilik_cakisma_coz(p jsonb) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  v_onceki jsonb;
+  k public.stk2_iscilik_kayit;
+  t public.stk2_ucret_tanim;
+  v_gerekce text;
+  v_ucret numeric;
+  v_durum text;
+  v_eski jsonb;
+  v_yeni jsonb;
+begin
+  v_onceki := public.stk2_a4_istek(p, 'iscilik_cakisma_coz', array['kayit_id', 'tanim_id', 'birim_ucret', 'gerekce']);
+  if v_onceki is not null then return v_onceki; end if;
+  if not (public.stk2_a4_izin('tamamla') or public.stk2_a4_izin('ucretsiz_dogrula')) then
+    perform public.stk2_yetki(array['ucret'], 'tamamla');
+  end if;
+  v_gerekce := public.stk2_a4_gerekce(p);
+  select * into k from public.stk2_iscilik_kayit where id = p ->> 'kayit_id' for update;
+  if not found then raise exception 'İşçilik kaydı bulunamadı: %', coalesce(p ->> 'kayit_id', '(boş)') using errcode = 'M2423'; end if;
+  if k.iptal then raise exception 'İşçilik kaydı iptal (teslim geri alınmış): %', k.id using errcode = 'M2423'; end if;
+  if k.durum <> 'cakismali' then
+    raise exception 'Yalnız ücreti çakışmalı teslim bu yolla çözülür (bu kayıt: %) — kayıt yapılmadı', k.durum using errcode = 'M2423';
+  end if;
+  if coalesce(p ->> 'tanim_id', '') = '' or not ((p ->> 'tanim_id') = any (k.cakisma_tanimlar)) then
+    raise exception 'Seçilen tanım bu teslimin çakışan adaylarından değil (adaylar: %) — kayıt yapılmadı', array_to_string(k.cakisma_tanimlar, ', ')
+      using errcode = 'M2420';
+  end if;
+  select * into t from public.stk2_ucret_tanim where id = p ->> 'tanim_id';
+  if t.durum = 'ucretli' then
+    perform public.stk2_yetki(array['ucret'], 'tamamla');
+    begin
+      v_ucret := (p ->> 'birim_ucret')::numeric;
+    exception when others then
+      raise exception 'Birim ücret sayı olmalı' using errcode = 'M2420';
+    end;
+    if v_ucret is distinct from t.birim_ucret then
+      raise exception 'Ekranda görülen ücret seçilen tanımınkiyle aynı değil — ekranı yenileyin; kayıt yapılmadı' using errcode = 'M2422';
+    end if;
+    v_durum := 'sabit';
+  else
+    perform public.stk2_yetki(array['ucret'], 'ucretsiz_dogrula');
+    if p ? 'birim_ucret' and p -> 'birim_ucret' <> 'null'::jsonb then
+      raise exception 'Seçilen tanım ücretsiz; birim ücret verilmez — ekranı yenileyin; kayıt yapılmadı' using errcode = 'M2422';
+    end if;
+    v_durum := 'ucretsiz';
+  end if;
+  v_eski := jsonb_build_object('durum', k.durum, 'kaynak', k.kaynak, 'tanim_id', k.tanim_id, 'oncelik', k.oncelik, 'birim_ucret', k.birim_ucret,
+    'tutar', k.tutar, 'adaylar', to_jsonb(k.cakisma_tanimlar));
+  perform set_config('stk2.a4', '1', true);
+  update public.stk2_iscilik_kayit set durum = v_durum, kaynak = 'cakisma_cozum', tanim_id = t.id,
+    birim_ucret = case when v_durum = 'sabit' then t.birim_ucret end,
+    tutar = case when v_durum = 'sabit' then round(k.adet * t.birim_ucret, 2) end, guncelleme = now()
+    where id = k.id returning jsonb_build_object('durum', durum, 'kaynak', kaynak, 'tanim_id', tanim_id, 'oncelik', oncelik, 'birim_ucret', birim_ucret,
+      'tutar', tutar, 'adaylar', to_jsonb(cakisma_tanimlar)) into v_yeni;
+  insert into public.stk2_iscilik_iz (kayit_id, istek, olay, eski_durum, yeni_durum, birim_ucret, gerekce, eski, yeni)
+    values (k.id, btrim(p ->> 'istek'), 'cakisma_coz', 'cakismali', v_durum, case when v_durum = 'sabit' then t.birim_ucret end, v_gerekce, v_eski, v_yeni);
+  return public.stk2_a4_istek_kapat(p, 'iscilik_cakisma_coz', jsonb_build_object('kayit_id', k.id, 'durum', v_durum, 'istek', btrim(p ->> 'istek')));
+end $$;
+
+-- HAKEDİŞE UYGUNLUK (dilim 2'nin hakediş taslağı YALNIZ bunu geçen kaydı alır): iptal olmamış ve 'sabit'. Tanımsız, çakışmalı ve ücretsiz
+-- kayıt hakedişe GİREMEZ (K-A4-4, K-A4-8, kullanıcı 5. tur). İç işlev (açılmaz).
+create function public.stk2_a4_hakedise_uygun(p_kayit text) returns boolean
+language sql stable security definer set search_path = public, pg_temp as $$
+  select coalesce((select not k.iptal and k.durum = 'sabit' from public.stk2_iscilik_kayit k where k.id = p_kayit), false);
+$$;
 
 -- ───────────────────────────── 5b. ESKİ ÜCRETLERDEN ÖNERİ + KULLANICI DOĞRULAMASI (taşıma YOK) ─────────────────────────────
 -- Kullanıcı (4. tur): "51 eşleme adayını henüz taşıma; kimlikli öneri ve kullanıcı doğrulaması yoluyla ele al." ve "'51 tek aday' eşlemeyi
@@ -917,11 +1013,12 @@ end $$;
 
 -- İşçilik kayıtları: ucret.gor, ucret.tamamla ya da ucret.ucretsiz_dogrula yetkisiyle okunur. Birim ücret, tutar ve hangi tanımdan geldiği
 -- YALNIZ ucret.gor ile dolu döner (tamamlayan / doğrulayan iş listesini görür, başkasının ücretini görmez).
--- p_durum: 'sabit' | 'ucretsiz' | 'tanimsiz' | null (hepsi). İptal kayıtlar p_iptal = true ile.
+-- p_durum: 'sabit' | 'ucretsiz' | 'tanimsiz' | 'cakismali' | null (hepsi). İptal kayıtlar p_iptal = true ile. Aday tanımlar (cakisma_tanimlar)
+-- ücrete götürdüğü için yalnız ucret.gor ile dolu; hakedise_uygun herkese (stk2_a4_hakedise_uygun ile aynı kural).
 create function public.stk2_iscilik_kayitlari(p_durum text default null, p_uretim text default null, p_iptal boolean default false)
   returns table (id text, islem_id text, uretim_id text, urun_id text, adim_id text, adim_turu text, proses_id text, atama_id text,
     atama_tur text, telafi boolean, personel_id text, usta_rol text, adet numeric, durum text, kaynak text, tanim_id text, oncelik smallint,
-    birim_ucret numeric, tutar numeric, olusturma timestamptz, guncelleme timestamptz, iptal boolean)
+    birim_ucret numeric, tutar numeric, olusturma timestamptz, guncelleme timestamptz, iptal boolean, cakisma_tanimlar text[], hakedise_uygun boolean)
 language plpgsql stable security definer set search_path = public, pg_temp as $$
 declare
   v_gor boolean := public.stk2_a4_izin('gor');
@@ -932,7 +1029,8 @@ begin
   return query select k.id, k.islem_id, k.uretim_id, k.urun_id, k.adim_id, k.adim_turu, k.proses_id, k.atama_id, k.atama_tur, k.telafi,
       k.personel_id, k.usta_rol, k.adet, k.durum, k.kaynak,
       case when v_gor then k.tanim_id end, case when v_gor then k.oncelik end,
-      case when v_gor then k.birim_ucret end, case when v_gor then k.tutar end, k.olusturma, k.guncelleme, k.iptal
+      case when v_gor then k.birim_ucret end, case when v_gor then k.tutar end, k.olusturma, k.guncelleme, k.iptal,
+      case when v_gor then k.cakisma_tanimlar end, (not k.iptal and k.durum = 'sabit')
     from public.stk2_iscilik_kayit k
     where (p_durum is null or k.durum = p_durum) and (p_uretim is null or k.uretim_id = p_uretim) and (coalesce(p_iptal, false) or not k.iptal)
     order by k.olusturma, k.id;
@@ -940,7 +1038,7 @@ end $$;
 
 -- ───────────────────────────── 7. ERİŞİM ─────────────────────────────
 -- Yeni tablolar ve görünüm uygulama rollerine KAPALI (RLS açık, politika yok, hak yok): ücret yalnız yukarıdaki işlevlerle, yetkiye göre.
--- İç işlevler (stk2_a4_*) açılmaz; yalnız 8 uç işlev authenticated'a açılır.
+-- İç işlevler (stk2_a4_*) açılmaz; yalnız 9 uç işlev authenticated'a açılır.
 do $$
 declare
   t text;
@@ -960,14 +1058,15 @@ begin
   for t in select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
            where n.nspname = 'public' and (p.proname like 'stk2_a4%' or p.proname in ('stk2_ucret_tanimla', 'stk2_ucret_tanim_kaldir',
              'stk2_iscilik_tamamla', 'stk2_iscilik_ucretsiz_dogrula', 'stk2_ucret_tanimlari', 'stk2_iscilik_kayitlari', 'stk2_ucret_tasima_onerileri',
-             'stk2_ucret_oneri_onayla')) loop
+             'stk2_ucret_oneri_onayla', 'stk2_iscilik_cakisma_coz')) loop
     execute format('revoke all on function %s from public', t);
     foreach r in array roller loop execute format('revoke all on function %s from %I', t, r); end loop;
   end loop;
   if 'authenticated' = any (roller) then
     for t in select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
              where n.nspname = 'public' and p.proname in ('stk2_ucret_tanimla', 'stk2_ucret_tanim_kaldir', 'stk2_iscilik_tamamla',
-               'stk2_iscilik_ucretsiz_dogrula', 'stk2_ucret_tanimlari', 'stk2_iscilik_kayitlari', 'stk2_ucret_tasima_onerileri', 'stk2_ucret_oneri_onayla') loop
+               'stk2_iscilik_ucretsiz_dogrula', 'stk2_ucret_tanimlari', 'stk2_iscilik_kayitlari', 'stk2_ucret_tasima_onerileri', 'stk2_ucret_oneri_onayla',
+               'stk2_iscilik_cakisma_coz') loop
       execute format('grant execute on function %s to authenticated', t);
     end loop;
   end if;

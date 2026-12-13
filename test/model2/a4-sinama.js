@@ -29,6 +29,7 @@ function ok(kod, kosul, ayrinti = "") {
   yaz(`${kosul ? "✓" : "✗"} ${kod}${ayrinti ? " — " + ayrinti : ""}`);
 }
 const kisa = (s, n = 200) => String(s == null ? "" : s).replace(/psql:[^ ]*: /g, "").replace(/\s+/g, " ").slice(0, n);
+const esit = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 // A4 kullanıcıları (A3 kullanıcılarına eklenir). Her biri ucret modülünde TEK anahtar; Yönetici rolü hepsine sahip (yetki_var_mi).
 const K4 = { tan: "m4tanim@atolye.local", ucz: "m4ucretsiz@atolye.local", tam: "m4tamamla@atolye.local", gor: "m4gor@atolye.local", car: "m4cari@atolye.local" };
@@ -122,10 +123,11 @@ async function grupK() {
   try {
     const r = [];
     for (const sql of ["select * from stk2_ucret_tanim", "select * from stk2_iscilik_kayit", "select * from stk2_iscilik_iz", "select * from stk2_ucret_istek",
-      "select * from stk2_a4_acik_eski_uretim_v", "select * from stk2_a4_ucret_bul('ekr-bot','proses','prs-a3-kesim',null)"]) {
+      "select * from stk2_a4_acik_eski_uretim_v", "select * from stk2_a4_ucret_bul('ekr-bot','proses','prs-a3-kesim',null)",
+      "select stk2_a4_hakedise_uygun('isk-yok')"]) {
       r.push(await oturumSql(c, KUL.yon, sql, [], { kesinlestir: false }));
     }
-    ok("A4-K5 Yönetici oturumu bile ücret tablolarını, açık eski üretim görünümünü ve iç ücret arama işlevini doğrudan okuyamaz (42501) — yalnız yetkili okuma işlevleri",
+    ok("A4-K5 Yönetici oturumu bile ücret tablolarını, açık eski üretim görünümünü ve iç ücret arama işlevini doğrudan okuyamaz; iç arama ve hakedişe uygunluk işlevleri kapalı (42501) — yalnız yetkili okuma işlevleri",
       r.every((x) => kodu(x) === "42501"), r.map(kodu).join(" "));
   } finally { await c.end(); }
 }
@@ -651,39 +653,140 @@ async function grupA() {
   } finally { await c.end(); }
 }
 
-// ════════════════ S — aynı öncelikte birden fazla geçerli tanım: sessiz seçim YOK ════════════════
+// ════════════════ S — aynı öncelikte birden fazla geçerli tanım: teslim DURMAZ, ücret 'çakışmalı', seçim yetkiliye ════════════════
+// Kullanıcı (A4/1 3. tur): "Aynı öncelikte iki ücret tanımı varsa fiziksel teslimi durdurma. Teslim ve stok işlemleri kaydedilsin; ücret
+// 'çakışmalı' olarak işaretlensin, tutar seçilmesin ve hakedişe alınamasın. Yetkili çözüm, gerekçe ve eski/yeni değer geçmişiyle yapılsın."
+// "Bu durumu dar yetkili teslim kullanıcısıyla, yanıt kaybı ve yeniden denemeyle sına."
 async function grupS() {
-  yaz("\n── S — aynı öncelik basamağında birden fazla geçerli tanım: seçilmez, M2427; tekil dizin NULL ürün / kişi dahil çifti engeller");
+  yaz("\n── S — aynı basamakta iki geçerli tanım: teslim ve stok yazılır, ücret 'cakismali' (tutar yok, hakedişe giremez); çözüm yetkiyle, gerekçeyle, eski / yeni iziyle");
   const { c } = await kopya4("s");
   try {
     const b = await F_.bas(c, BAS("ur-1"));
     if (!b.ok) throw new Error("ur-1 başlatılamadı: " + b.ileti);
     const [A1] = await adimlar(c, "ur-1");
     const g1 = await fn(c, KUL.yon, "stk2_ucret_tanimla", UT({ proses_id: "prs-a3-kesim", birim_ucret: 10 }));
+    const baska = await fn(c, KUL.yon, "stk2_ucret_tanimla", UT({ proses_id: "prs-a3-dikim", birim_ucret: 4 }));
     // Dizin: genel (ürün NULL) + kişisiz (cari NULL) ikinci geçerli tanım doğrudan (bayrakla, sahibi) bile yazılamaz.
     await c.query("begin"); await c.query("select set_config('stk2.a4', '1', true)");
     const dz = await deneTx(c, "insert into stk2_ucret_tanim (istek, kapsam, adim_turu, proses_id, durum, birim_ucret) values ('s-cift', 'genel', 'proses', 'prs-a3-kesim', 'ucretli', 11)");
     await c.query("rollback");
     ok("A4-S1 tekil dizin NULL ürün / NULL kişiyi aynı anahtar sayar: genel kişisiz ikinci geçerli tanım (sahibi, bayrakla) 23505", g1.ok && kodu(dz) === "23505", `${kodu(g1)} ${kodu(dz)}`);
-    // Bozulmuş veri: dizin kaldırılır, aynı basamağa ikinci tanım girer → arama SEÇMEZ.
+    // Bozulmuş veri: dizin kaldırılır, aynı basamağa ikinci (ÜCRETSİZ) tanım girer → iki aday: ücretli 10 + ücretsiz.
     await c.query("drop index stk2_ucret_tanim_tek");
     await c.query("begin"); await c.query("select set_config('stk2.a4', '1', true)");
-    await c.query("insert into stk2_ucret_tanim (istek, kapsam, adim_turu, proses_id, durum, birim_ucret) values ('s-cift', 'genel', 'proses', 'prs-a3-kesim', 'ucretli', 11)");
+    const z = (await c.query("insert into stk2_ucret_tanim (istek, kapsam, adim_turu, proses_id, durum, gerekce) values ('s-cift', 'genel', 'proses', 'prs-a3-kesim', 'ucretsiz', 'bozuk veri sınaması') returning id")).rows[0].id;
     await c.query("commit");
-    const bul = await dene(c, "select * from stk2_a4_ucret_bul($1, 'proses', 'prs-a3-kesim', null)", [UE]);
-    const at = await atm(c, await F_.ver(c, VER(A1, PER.u1, 4))); await malzemeVer(c, at, 4);
-    const isl0 = await deger(c, "select count(*)::int from stk2_uretim_islem");
-    const t = await F_.tes(c, TES(at, 2));
-    const isl1 = await deger(c, "select count(*)::int from stk2_uretim_islem");
-    ok("A4-S2 aynı basamakta iki geçerli tanım (bozulmuş veri): arama M2427 (iki tanım kimliği iletide, ücret yok); Teslim Al da M2427 ile durur, işlem yazılmaz",
-      kodu(bul) === "M2427" && /birden fazla geçerli ücret tanımı/.test(bul.ileti) && !/1[01]\b/.test(bul.ileti.replace(/uct-[0-9a-f]+/g, "")) && kodu(t) === "M2427" && isl0 === isl1,
-      `${kodu(bul)} ${kisa(bul.ileti, 200)} teslim ${kodu(t)} işlem ${isl0}→${isl1}`);
+    const adaylar = [g1.s.id, z].sort();
+    const bul = await dene(c, "select durum, oncelik, adaylar, tanim_id, birim_ucret from stk2_a4_ucret_bul($1, 'proses', 'prs-a3-kesim', null)", [UE]);
+    const br = bul.ok ? bul.rows[0] : {};
+    ok("A4-S2 arama aynı basamakta iki geçerli tanımda SEÇMEZ ve durmaz: durum 'cakisma', basamak dolu, iki aday kimliği; tanım / ücret boş",
+      bul.ok && br.durum === "cakisma" && br.oncelik != null && esit(br.adaylar, adaylar) && br.tanim_id == null && br.birim_ucret == null, bul.ok ? JSON.stringify(br) : kisa(bul.ileti));
+    const at = await atm(c, await F_.ver(c, VER(A1, PER.u1, 8))); await malzemeVer(c, at, 8);
+    const say = async () => (await c.query(`select (select count(*) from stk2_uretim_islem)::int isl, (select count(*) from stk2_iscilik_kayit)::int kay,
+      (select count(*) from stk2_fis where tur = 'TUK')::int tuk, (select coalesce(trim_scale(sum(miktar))::text, '0') from stk2_usta_bakiye where atama_id = $1) usta,
+      (select teslim_adet from stk2_atama where id = $1)::int tes`, [at])).rows[0];
+    // Teslim 1 — yalnız «teslim al» yetkili oturum. Yanıt kaybı (a): işlem kesinleşmeden bağlantı düşer → hiçbir şey yazılmaz; aynı yük yeniden.
+    const s0 = await say();
+    const y1 = TES(at, 2);
+    const kayip = await A3.oturumla(c, KUL.tes, "stk2_teslim_al", y1, { kesinlestir: false });
+    const s0b = await say();
+    const t1 = await A3.oturumla(c, KUL.tes, "stk2_teslim_al", y1);
+    const s1 = await say();
+    // Yanıt kaybı (b): işlem kesinleşti, yanıt istemciye ulaşmadı → aynı yük yeniden: aynı sonuç, ikinci işlem / fiş / kayıt yok.
+    const t1b = await A3.oturumla(c, KUL.tes, "stk2_teslim_al", y1);
+    const s1b = await say();
+    const t1c = await A3.oturumla(c, KUL.tes, "stk2_teslim_al", { ...y1, adet: 1 });
+    ok("A4-S3 dar yetkili teslim kullanıcısı (yalnız «teslim al»), çakışmalı ücret: TESLİM DURMAZ — işlem +1, tüketim fişi +1, ustadaki malzeme düşer, teslim adedi 2",
+      kayip.ok && t1.ok && s1.isl === s0.isl + 1 && s1.kay === s0.kay + 1 && s1.tuk === s0.tuk + 1 && Number(s1.usta) < Number(s0.usta) && s1.tes === 2 && tutarYok(t1.s),
+      `${kodu(t1)} ${kisa(t1.ileti)} ${JSON.stringify(s0)} → ${JSON.stringify(s1)}`);
+    ok("A4-S4 yanıt kaybı: kesinleşmeden düşen deneme hiçbir şey bırakmaz; kesinleşmiş isteğin tekrarı aynı sonucu döndürür, ikinci işlem / fiş / kayıt yok; aynı istek farklı içerikle A3 kodu (M2013)",
+      esit(s0b, s0) && t1b.ok && esit(t1b.s, t1.s) && esit(s1b, s1) && kodu(t1c) === "M2013", `${JSON.stringify(s0b)} ${kodu(t1b)} ${JSON.stringify(s1b)} ${kodu(t1c)}`);
+    const k1 = await kayit(c, t1.s.islem_id);
+    const kid1 = await deger(c, "select id from stk2_iscilik_kayit where islem_id = $1", [t1.s.islem_id]);
+    const ct1 = await deger(c, "select cakisma_tanimlar from stk2_iscilik_kayit where id = $1", [kid1]);
+    const hu = async (k) => deger(c, "select stk2_a4_hakedise_uygun($1)", [k]);
+    const hu1 = await hu(kid1);
+    ok("A4-S5 kayıt 'cakismali': kaynak / tanım / birim ücret / tutar BOŞ, basamak dolu, iki aday kimliği kayıtta; hakedişe uygun DEĞİL",
+      k1.durum === "cakismali" && k1.kaynak == null && k1.tanim_id == null && k1.b == null && k1.t == null && k1.oncelik != null && k1.n === "2" && esit(ct1, adaylar) && hu1 === false,
+      `${JSON.stringify(k1)} ${JSON.stringify(ct1)} hakediş ${hu1}`);
+    const lg = await oturumSql(c, K4.gor, "select id, durum, cakisma_tanimlar, hakedise_uygun, tutar from stk2_iscilik_kayitlari() where id = $1", [kid1], { kesinlestir: false });
+    const lt = await oturumSql(c, K4.tam, "select id, durum, cakisma_tanimlar, hakedise_uygun from stk2_iscilik_kayitlari() where id = $1", [kid1], { kesinlestir: false });
+    const lgr = lg.ok && lg.rows[0], ltr = lt.ok && lt.rows[0];
+    ok("A4-S6 liste: görücü kaydı 'cakismali', adaylarıyla, hakedişe uygun değil (tutar boş) görür; tamamlayıcı (görme yetkisiz) durum + uygunluk görür, adayları görmez",
+      lgr && lgr.durum === "cakismali" && esit(lgr.cakisma_tanimlar, adaylar) && lgr.hakedise_uygun === false && lgr.tutar == null
+      && ltr && ltr.durum === "cakismali" && ltr.cakisma_tanimlar == null && ltr.hakedise_uygun === false,
+      `${lg.ok ? JSON.stringify(lgr) : kisa(lg.ileti)} | ${lt.ok ? JSON.stringify(ltr) : kisa(lt.ileti)}`);
+    const tm = await fn(c, K4.tam, "stk2_iscilik_tamamla", { istek: ist("tam"), kayit_id: kid1, birim_ucret: 10, gerekce: "elle ücret" });
+    const dg = await fn(c, K4.ucz, "stk2_iscilik_ucretsiz_dogrula", { istek: ist("dog"), kayit_id: kid1, gerekce: "ücretsiz say" });
+    ok("A4-S7 çakışmalı kayıt elle ücretle tamamlanamaz, ücretsiz doğrulanamaz (M2423 — yalnız çakışma çözümü, adaylardan seçimle)",
+      kodu(tm) === "M2423" && kodu(dg) === "M2423" && /çakışma/.test(tm.ileti), `${kodu(tm)} ${kodu(dg)} ${kisa(tm.ileti, 120)}`);
+    // Teslim 2 (ücretsiz aday çözümü için) ve teslim 3 (çakışmalıyken geri alınacak) — yine dar yetkili teslim oturumu.
+    const t2 = await A3.oturumla(c, KUL.tes, "stk2_teslim_al", TES(at, 2));
+    const t3 = await A3.oturumla(c, KUL.tes, "stk2_teslim_al", TES(at, 1));
+    const kid2 = await deger(c, "select id from stk2_iscilik_kayit where islem_id = $1", [t2.s.islem_id]);
+    const kid3 = await deger(c, "select id from stk2_iscilik_kayit where islem_id = $1", [t3.s.islem_id]);
+    const C = (k, tid, ek = {}) => ({ istek: ist("coz"), kayit_id: k, tanim_id: tid, birim_ucret: 10, gerekce: "usta ile konuşuldu, ücretli tanım geçerli", ...ek });
+    const yk = [await fn(c, K4.tan, "stk2_iscilik_cakisma_coz", C(kid1, g1.s.id)), await fn(c, K4.gor, "stk2_iscilik_cakisma_coz", C(kid1, g1.s.id)),
+      await fn(c, KUL.tes, "stk2_iscilik_cakisma_coz", C(kid1, g1.s.id)), await fn(c, KUL.urt, "stk2_iscilik_cakisma_coz", C(kid1, g1.s.id)),
+      await fn(c, K4.ucz, "stk2_iscilik_cakisma_coz", C(kid1, g1.s.id)), await fn(c, K4.tam, "stk2_iscilik_cakisma_coz", C(kid2, z, { birim_ucret: null }))];
+    ok("A4-S8 çözüm yetkisi: tanımlayıcı, görücü, teslim ve üretim yetkilisi 42501; ücretli adayı ücretsiz doğrulayıcı (42501), ücretsiz adayı tamamlayıcı (42501) seçemez",
+      yk.every((x) => kodu(x) === "42501"), yk.map(kodu).join(" "));
+    const e1 = await fn(c, K4.tam, "stk2_iscilik_cakisma_coz", C(kid1, g1.s.id, { gerekce: "  " }));
+    const e2 = await fn(c, K4.tam, "stk2_iscilik_cakisma_coz", C(kid1, baska.s.id, { birim_ucret: 4 }));
+    const e3 = await fn(c, K4.tam, "stk2_iscilik_cakisma_coz", C(kid1, g1.s.id, { birim_ucret: 11 }));
+    const e4 = await fn(c, K4.tam, "stk2_iscilik_cakisma_coz", C(kid1, g1.s.id, { tutar: 20 }));
+    const izYok = await deger(c, "select count(*)::int from stk2_iscilik_iz where olay = 'cakisma_coz'");
+    ok("A4-S9 çözüm retleri: gerekçesiz M2424, aday olmayan tanım M2420, ekrandakinden farklı ücret M2422, istemci tutarı (tanınmayan alan) M2420; iletiler ücret taşımaz; iz yazılmadı",
+      kodu(e1) === "M2424" && kodu(e2) === "M2420" && kodu(e3) === "M2422" && kodu(e4) === "M2420" && izYok === 0
+      && [e2, e3].every((x) => !/\b1[01]\b|\b4\b/.test(String(x.ileti).replace(/uct-[0-9a-f]+/g, ""))), [e1, e2, e3, e4].map(kodu).join(" ") + ` iz ${izYok} · ${kisa(e3.ileti, 100)}`);
+    // Başarılı çözüm (ücretli aday) — yanıt kaybıyla: aynı yük yeniden.
+    const cy = C(kid1, g1.s.id);
+    const cz = await fn(c, K4.tam, "stk2_iscilik_cakisma_coz", cy);
+    const cz2 = await fn(c, K4.tam, "stk2_iscilik_cakisma_coz", cy);
+    const cz3 = await fn(c, K4.tam, "stk2_iscilik_cakisma_coz", { ...cy, gerekce: "başka gerekçe" });
+    const cz4 = await fn(c, K4.tam, "stk2_iscilik_cakisma_coz", C(kid1, g1.s.id));
+    const kc = await kayit(c, t1.s.islem_id);
+    const izc = (await c.query("select eski, yeni, gerekce, yapan, eski_durum, yeni_durum from stk2_iscilik_iz where kayit_id = $1 and olay = 'cakisma_coz'", [kid1])).rows;
+    const iz0 = izc[0] || {};
+    ok("A4-S10 ücretli aday seçimi (tamamlayıcı): 'sabit', kaynak cakisma_cozum, seçilen tanım, birim 10, tutar sunucuda 2 × 10 = 20, basamak korunur; dönüş tutarsız",
+      cz.ok && kc.durum === "sabit" && kc.kaynak === "cakisma_cozum" && kc.tanim_id === g1.s.id && kc.b === "10" && kc.t === "20" && kc.oncelik === k1.oncelik && tutarYok(cz.s),
+      `${kodu(cz)} ${kisa(cz.ileti)} ${JSON.stringify(kc)} ${JSON.stringify(cz.s)}`);
+    ok("A4-S11 iz: tek satır, gerekçe + yapan; ESKİ (cakismali, tanım / ücret / tutar boş, iki aday) ve YENİ (sabit, tanım, 10, 20, aynı adaylar) değerler",
+      izc.length === 1 && iz0.gerekce && iz0.yapan && iz0.eski_durum === "cakismali" && iz0.yeni_durum === "sabit"
+      && iz0.eski.durum === "cakismali" && iz0.eski.tanim_id == null && iz0.eski.tutar == null && esit(iz0.eski.adaylar, adaylar)
+      && iz0.yeni.durum === "sabit" && iz0.yeni.tanim_id === g1.s.id && Number(iz0.yeni.birim_ucret) === 10 && Number(iz0.yeni.tutar) === 20 && esit(iz0.yeni.adaylar, adaylar),
+      JSON.stringify(izc));
+    ok("A4-S12 çözümde yanıt kaybı: aynı istek aynı içerikle → ilk sonuç, ikinci iz yok; aynı istek farklı içerikle M2426; çözülmüş kayda yeni çözüm M2423; artık hakedişe uygun",
+      cz2.ok && esit(cz2.s, cz.s) && izc.length === 1 && kodu(cz3) === "M2426" && kodu(cz4) === "M2423" && (await hu(kid1)) === true,
+      `${kodu(cz2)} ${kodu(cz3)} ${kodu(cz4)} hakediş ${await hu(kid1)}`);
+    // Ücretsiz aday seçimi (ücretsiz doğrulayıcı).
+    const u1 = await fn(c, K4.ucz, "stk2_iscilik_cakisma_coz", C(kid2, z, { birim_ucret: 10, gerekce: "ücretsiz tanım geçerli" }));
+    const u2 = await fn(c, K4.ucz, "stk2_iscilik_cakisma_coz", C(kid2, z, { birim_ucret: null, gerekce: "ücretsiz tanım geçerli" }));
+    const ku = await kayit(c, t2.s.islem_id);
+    ok("A4-S13 ücretsiz aday seçimi (ücretsiz doğrulayıcı): ücret gönderilirse M2422; geçerli → 'ucretsiz', kaynak cakisma_cozum, ücret / tutar boş; hakedişe uygun DEĞİL",
+      kodu(u1) === "M2422" && u2.ok && ku.durum === "ucretsiz" && ku.kaynak === "cakisma_cozum" && ku.tanim_id === z && ku.b == null && ku.t == null && (await hu(kid2)) === false,
+      `${kodu(u1)} ${kodu(u2)} ${JSON.stringify(ku)}`);
+    // Çakışmalıyken geri alınan teslim: kayıt iptal (durum korunur), iz; sonra çözülemez.
+    const g = await F_.geri(c, GERI(t3.s.islem_id));
+    const k3 = await kayit(c, t3.s.islem_id);
+    const iz3 = await deger(c, "select count(*)::int from stk2_iscilik_iz where kayit_id = $1 and olay = 'iptal'", [kid3]);
+    const c3 = await fn(c, K4.tam, "stk2_iscilik_cakisma_coz", C(kid3, g1.s.id));
+    ok("A4-S14 çakışmalı teslim geri alındı: kayıt aynı işlemde iptal (durum 'cakismali' kalır, silinmez), iptal izi 1; iptal kayıt çözülemez (M2423), hakedişe uygun değil",
+      g.ok && k3.iptal === true && k3.durum === "cakismali" && iz3 === 1 && kodu(c3) === "M2423" && (await hu(kid3)) === false, `${kodu(g)} ${JSON.stringify(k3)} iz ${iz3} ${kodu(c3)}`);
+    // Doğrudan yazma koruması: sahibi bile bayraksız çözemez; bayrakla bile çözülmüş (sabit) kaydın tanımı değiştirilemez.
+    const dy1 = await dene(c, "update stk2_iscilik_kayit set durum = 'ucretsiz', kaynak = 'cakisma_cozum', tanim_id = $2 where id = $1", [kid3, z]);
+    await c.query("begin"); await c.query("select set_config('stk2.a4', '1', true)");
+    const dy2 = await deneTx(c, "update stk2_iscilik_kayit set tanim_id = $2, birim_ucret = null, tutar = null, durum = 'ucretsiz' where id = $1", [kid1, z]);
+    await c.query("rollback");
+    ok("A4-S15 yazma koruması: bayraksız doğrudan çözüm reddedilir; bayrakla bile çözülmüş kaydın tanımı / durumu değiştirilemez", !dy1.ok && !dy2.ok, `${kodu(dy1)} ${kisa(dy1.ileti, 90)} | ${kodu(dy2)} ${kisa(dy2.ileti, 90)}`);
     // Üst basamakta tek tanım varsa alt basamaktaki çift karar vermez (ilk dolu basamak karar verir).
-    const u1 = await fn(c, KUL.yon, "stk2_ucret_tanimla", UT({ kapsam: "urun", urun_id: UE, proses_id: "prs-a3-kesim", birim_ucret: 15 }));
-    const t2 = await F_.tes(c, TES(at, 2));
-    const k2 = t2.ok ? await kayit(c, t2.s.islem_id) : null;
-    ok("A4-S3 üst basamakta (ürün + adım) tek tanım varsa karar odur (15, 2. basamak); alttaki çift kullanılmaz", u1.ok && k2 && k2.b === "15" && k2.oncelik === 2,
-      `${kodu(u1)} ${kodu(t2)} ${JSON.stringify(k2)}`);
+    const u = await fn(c, KUL.yon, "stk2_ucret_tanimla", UT({ kapsam: "urun", urun_id: UE, proses_id: "prs-a3-kesim", birim_ucret: 15 }));
+    const t4 = await A3.oturumla(c, KUL.tes, "stk2_teslim_al", TES(at, 2));
+    const k4 = t4.ok ? await kayit(c, t4.s.islem_id) : null;
+    ok("A4-S16 üst basamakta (ürün + adım) tek tanım varsa karar odur (15, 2. basamak, 'sabit'); alttaki çift kullanılmaz", u.ok && k4 && k4.durum === "sabit" && k4.b === "15" && k4.oncelik === 2,
+      `${kodu(u)} ${kodu(t4)} ${JSON.stringify(k4)}`);
+    const tz = await A3.temizMi(c);
+    ok("A4-S17 A1–A3 denetimleri temiz (çakışmalı teslimler, geri alma ve çözümler sonrası)", tz.temiz, tz.d);
   } finally { await c.end(); }
 }
 

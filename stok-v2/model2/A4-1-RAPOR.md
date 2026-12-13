@@ -1,4 +1,4 @@
-# A4 dilim 1 — yerel uygulama raporu (2. tur)
+# A4 dilim 1 — yerel uygulama raporu (3. tur: ücret çakışması + sunucu kapsamı kabul kaydına)
 
 13 Aralık 2026. Kapsam: `stok-v2/tasarim/229-A4-MALI-AYRIM-KAPSAMI.md` §8 dilim 1, kullanıcının 1. tur talimatı ve 2. tur koşulları.
 
@@ -8,6 +8,13 @@ teslim akışı ve canlıdaki iki farklı işlev gövdesi." Bu turda:
 - canlı gövde konusu: kullanıcı salt okur sorguyu çalıştırdı; sonuç karşılaştırıldı — **kod farkı 0** (§5.1). Aday taban `den210_208`
   sorgunun kapsadığı 18 öğede canlıyla birebir; A1–A4 bu tabanda yeniden koşuldu (§3).
 Tam kabul kararı kullanıcınındır; bu rapor tam kabul iddia etmez.
+
+**3. tur (13 Aralık).** Kullanıcı: "Taban hizalaması artık kanıtlı: ölçülen 15 işlev ve 3 tetikleyici canlıyla aynı. Bu, bütün veritabanının
+doğrulandığı anlamına gelmiyor" ve "A4/1'i kapatmadan önce önceki talimattaki ücret çakışması davranışı tamamlanmalı": "Aynı öncelikte iki
+ücret tanımı varsa fiziksel teslimi durdurma. Teslim ve stok işlemleri kaydedilsin; ücret 'çakışmalı' olarak işaretlensin, tutar seçilmesin
+ve hakedişe alınamasın. Yetkili çözüm, gerekçe ve eski/yeni değer geçmişiyle yapılsın." 2. turdaki M2427 (teslimi durduran) seçimim bu
+talimata AYKIRIYDI; kaldırıldı, yerine §2.6 geldi. Sınama: dar yetkili teslim kullanıcısı, yanıt kaybı ve yeniden deneme (grup S, 17 madde).
+Sunucu kapsamı **kabul kaydına sunuluyor (§8)**; ekranlar ve ücret taşıma ayrı ve AÇIK.
 
 **Sınırlar.**
 - Yalnız yerel: `claude/model2-yerel`, yerel PostgreSQL 16 kopyaları. **Canlıya bağlanılmadı, canlı SQL çalıştırılmadı.**
@@ -22,8 +29,8 @@ Tam kabul kararı kullanıcınındır; bu rapor tam kabul iddia etmez.
 
 | Dosya | Ne | SHA-256 |
 |---|---|---|
-| `stok-v2/model2/M4-mali.sql` | Tek işlem. Önkoşul: M1–M3 kurulu ve değişmemiş (stk2 işlev parmak izi `0e67d43b…`), A4 nesnesi yok. 2. turda değişti (§2.6–2.9). | `ed68aa88966ba00f7aea98e943ea0de04830814a4ec48d01fde212efb964a50a` |
-| `stok-v2/model2/M4-mali-geri-al.sql` | A4 tablolarında satır varsa reddeder; yoksa her şeyi kaldırır, parmak izinin M3 hâline döndüğünü denetler. 2. turda yeni işlevler eklendi. | `f7b8e14268f7619948c6ea17f7cb11110680b28dcaff615af0294f2eb07515d6` |
+| `stok-v2/model2/M4-mali.sql` | Tek işlem. Önkoşul: M1–M3 kurulu ve değişmemiş (stk2 işlev parmak izi `0e67d43b…`), A4 nesnesi yok. 2. turda (§2.7–2.9), 3. turda (§2.6 çakışma) değişti. | `e08187bb7245315172bc0859a03f5bba5c6768fddefdd880b882742708f88d77` |
+| `stok-v2/model2/M4-mali-geri-al.sql` | A4 tablolarında satır varsa reddeder; yoksa her şeyi kaldırır, parmak izinin M3 hâline döndüğünü denetler. 3. turda iki işlev eklendi. | `d597afc5e4faff4782a79dacdff9cb17a7328b790244be20ad36537ad14204c7` |
 | `stok-v2/model2/G2-eski-uretim-onkosul.sql` | Canlı için **salt okur**: açık eski üretim listesi (değişmedi). | `5dd6ef4bfa7d1ba1c4cba1c00b762aad0780387f165e1077ed68a49ae77f40d8` |
 | `stok-v2/model2/A4-1-canli-govde-salt-okur.sql` | **YENİ — canlı için salt okur** (yalnız `pg_catalog`): 15 işlevin satır sonu / kod özeti, `rez%` tetikleyicileri, iki işlevin satır özetleri (§5). | `5614eb50c8e396764516bff3b1a6d92488d5d87feefdf0d4b0a8b246c8b55fc9` |
 | `stok-v2/model2/A4-1-canli-govde-metin-salt-okur.sql` | **YENİ — canlı için salt okur, YALNIZ GEREKİRSE** (kod farkı çıkarsa): `fis_iptal` ve `fis_kes_rez`'in CR'siz tam metni. | `79210e044d725ee77142c3f1c88138f0ecb87c8614a7b862f00c3fa6437f2373` |
@@ -34,8 +41,8 @@ Tam kabul kararı kullanıcınındır; bu rapor tam kabul iddia etmez.
 Hata kodları M24xx: M2401 sürüm 2 üretime eski yoldan mali satır · M2402 D1'de eski üretime yeni işçilik ya da işçilik satırında iptal
 dışı değişiklik · M2403 üretim kaydına mali alan ekleme / değiştirme · M2410 D1 geçiş önkoşulu · M2420 geçersiz alan / değer /
 onaylanamaz öneri sınıfı · M2421 tanım yok / geçersiz · M2422 bayat / çakışan tanım ya da öneri · M2423 kayıt durumu uygun değil ·
-M2424 gerekçe zorunlu · M2425 doğrudan yazma / değişmezlik · M2426 aynı istek farklı içerik · **M2427 (yeni) aynı öncelik basamağında
-birden fazla geçerli tanım.**
+M2424 gerekçe zorunlu · M2425 doğrudan yazma / değişmezlik · M2426 aynı istek farklı içerik. (2. turdaki M2427 — "aynı basamakta iki
+tanım, teslim durur" — 3. turda KALDIRILDI; çakışma artık teslimi durdurmaz, §2.6.)
 
 ## 2. Ne yapıldı
 
@@ -59,15 +66,38 @@ de açık sayılır). Canlıda aynı liste `G2-eski-uretim-onkosul.sql` ile (A4-
 - Yetkiler `ucret.tanimla` / `ucretsiz_dogrula` / `tamamla` / `gor` ayrı; RLS açık, politika / hak yok; dönüşler ve ret iletileri tutar
   taşımaz.
 
-### 2.6 Aynı öncelikte birden fazla geçerli tanım — sessiz seçim YOK (2. tur, yeni; grup S)
-Kullanıcı: "kullanılan tanım teslim kaydında izlensin. Aynı öncelikte birden fazla geçerli tanım varsa sessiz seçim yapılmasın."
-- **İz:** teslim kaydında `tanim_id` ve `oncelik` (1..4) var; 2. turda kişi + ara proses yolunda da sınandı (A4-A2 / A3).
-- **Birinci savunma:** tekil dizin `stk2_ucret_tanim_tek` (kapsam, `coalesce(urun_id,'')`, adım türü, proses, `coalesce(cari_id,'')`;
-  yalnız geçerli tanımlar). NULL ürün / kişi aynı anahtar sayılır; ikinci geçerli genel kişisiz tanım sahibi tarafından bayrakla bile
-  yazılamaz (A4-S1: 23505).
-- **İkinci savunma:** `stk2_a4_ucret_bul` artık her basamakta SAYAR. İlk dolu basamakta 1'den fazla geçerli tanım varsa **M2427** ile
-  durur (iletide tanım kimlikleri, ücret yok). Teslim Al da aynı kodla durur, işlem yazılmaz (A4-S2; dizin kaldırılıp çift tanım konan bozuk
-  kopyada). Üst basamakta tek tanım varsa karar odur; alttaki çift kullanılmaz (A4-S3).
+### 2.6 Aynı öncelikte birden fazla geçerli tanım — teslim DURMAZ, ücret 'çakışmalı' (3. tur, yeniden yazıldı; grup S)
+Kullanıcı (2. tur): "Aynı öncelikte birden fazla geçerli tanım varsa sessiz seçim yapılmasın." Kullanıcı (3. tur): "fiziksel teslimi durdurma.
+Teslim ve stok işlemleri kaydedilsin; ücret 'çakışmalı' olarak işaretlensin, tutar seçilmesin ve hakedişe alınamasın. Yetkili çözüm, gerekçe
+ve eski/yeni değer geçmişiyle yapılsın."
+- **Birinci savunma (değişmedi):** tekil dizin `stk2_ucret_tanim_tek` — NULL ürün / kişi aynı anahtar; ikinci geçerli genel kişisiz tanım
+  sahibi tarafından bayrakla bile yazılamaz (A4-S1: 23505). Çakışma bu yüzden yalnız bozulmuş veride (dizin kaldırılmış / atlanmış) doğar.
+- **Arama:** `stk2_a4_ucret_bul` her basamakta sayar; ilk dolu basamakta 1'den fazla geçerli tanım varsa hata VERMEZ, `durum = 'cakisma'`,
+  basamak ve aday kimlikleri (`adaylar`, sıralı) döner; tanım / ücret boş (A4-S2). Üst basamakta tek tanım varsa karar odur; alttaki çift
+  kullanılmaz (A4-S16).
+- **Teslim:** `stk2_a4_teslim_sabitle` kaydı `durum = 'cakismali'` yazar: kaynak, tanım, birim ücret, tutar BOŞ; basamak (`oncelik`) ve
+  `cakisma_tanimlar` (≥ 2 aday) dolu. Teslim işlemi, tüketim fişi, ustadaki malzeme ve teslim adedi normal yazılır (A4-S3, dar yetkili
+  «teslim al» oturumu). Tablo kısıtları: `cakismali` ⇔ aday listesi; `cakismali`'da tutar alanları boş.
+- **Hakediş:** `stk2_a4_hakedise_uygun(kayıt)` (iç işlev, açılmaz) yalnız iptal olmamış `sabit` kayda true döner; `cakismali`, `tanimsiz`,
+  `ucretsiz` ve iptal kayıt hakedişe giremez. `stk2_iscilik_kayitlari` her satırda `hakedise_uygun` ve (yalnız ücret görme yetkisine)
+  `cakisma_tanimlar` döner (A4-S5, S6). Dilim 2'nin hakediş taslağı bu işlevi kullanacak (bu dilimde hakediş yazılmaz).
+- **Elle yollar kapalı:** çakışmalı kayıt `stk2_iscilik_tamamla` (elle ücret) ve `stk2_iscilik_ucretsiz_dogrula` ile kapanmaz — M2423,
+  ileti çözüm yolunu söyler (A4-S7).
+- **Çözüm — `stk2_iscilik_cakisma_coz({istek, kayit_id, tanim_id, birim_ucret, gerekce})`:** yalnız adaylardan biri seçilir (aday dışı
+  M2420); ücretli aday için ekranda görülen birim ücret aynen geri gönderilir (farklıysa M2422 — bayat ekran), ücretsiz aday için ücret
+  gönderilmez (gönderilirse M2422). Tutar sunucuda hesaplanır (adet × tanım ücreti); istemci tutarı tanınmayan alan (M2420). Gerekçe zorunlu
+  (M2424). Ücretli adayı yalnız `ucret.tamamla`, ücretsiz adayı yalnız `ucret.ucretsiz_dogrula` seçer; tanımlayıcı, görücü, teslim ve üretim
+  yetkilisi 42501 (A4-S8, S9). Sonuç: `sabit` / `ucretsiz`, kaynak `cakisma_cozum`, seçilen tanım; basamak ve aday listesi korunur (A4-S10,
+  S13). Dönüş tutar taşımaz.
+- **Geçmiş:** her çözüm `stk2_iscilik_iz`'e bir satır: olay `cakisma_coz`, gerekçe, yapan, zaman ve **eski / yeni** değerler (durum, kaynak,
+  tanım, basamak, birim ücret, tutar, adaylar) — kısıt: çözüm izinde ikisi de zorunlu. İz silinmez, değişmez (A4-S11).
+- **Yanıt kaybı / yeniden deneme:** teslimde (a) kesinleşmeden düşen deneme hiçbir şey bırakmaz, aynı yük yeniden gönderilince bir kez yazılır;
+  (b) kesinleşmiş isteğin tekrarı aynı sonucu döndürür, ikinci işlem / fiş / kayıt yok; aynı istek farklı içerikle A3 kodu M2013 (A4-S4).
+  Çözümde aynı istek aynı içerikle ilk sonucu döndürür (ikinci iz yok), farklı içerikle M2426; çözülmüş kayda yeni çözüm M2423 (A4-S12).
+- **Geri alma:** çakışmalıyken geri alınan teslimin kaydı aynı işlemde iptal olur (durum `cakismali` kalır, silinmez, iptal izi); iptal kayıt
+  çözülemez, hakedişe uygun değildir (A4-S14).
+- **Yazma koruması:** bayraksız doğrudan çözüm M2425; bayrakla bile çözülmüş kaydın tanımı / durumu değiştirilemez (geçiş yalnız
+  `tanimsiz` / `cakismali` → `sabit` / `ucretsiz` ya da iptal; tanım yalnız `cakismali`'dan değişir) (A4-S15).
 
 ### 2.7 Ara proses — uçtan uca sunucu sınaması (2. tur, yeni; grup A)
 Kullanıcı: "kişiye bağlı ücret seçimi, teslimde sabitleme, tanım sonradan değişince eski teslimin korunması ve teslim geri alma."
@@ -139,16 +169,16 @@ mi, kişiye bağlı mı) gördükten sonra tek tek onaylanır. "Tek aday" ne tut
 
 | Koşu | Taban | Sonuç | Çıktı |
 |---|---|---|---|
-| `a4-sinama` (11 grup) | den210 (model 2 şablonu) | **77 ✓ / 0 ✗** | `cikti/a4-sinama.txt` |
-| `a4-sinama` | **den210_208** (canlıya hizalı aday, §5) | **77 ✓ / 0 ✗** | `cikti/a4-sinama-hiza208.txt` |
-| `A3_M4=1 a3-sinama` | den210 | 260 ✓ / 0 ✗ / 0 ⚠ | `cikti/a3-sinama-m4kurulu.txt` |
+| `a4-sinama` (11 grup) | **den210_208** (doğrulanmış taban, §5.1) | **91 ✓ / 0 ✗** | `cikti/a4-sinama-hiza208.txt` |
 | `A3_M4=1 a3-sinama` | den210_208 | 260 ✓ / 0 ✗ / 0 ⚠ | `cikti/a3-sinama-m4-hiza208.txt` |
 | `a3-sinama` (M4'süz) | den210_208 | 260 ✓ / 0 ✗ / 0 ⚠ | `cikti/a3-sinama-hiza208.txt` |
 | `a2-sinama` | den210_208 | 108 ✓ / 0 ✗ / 1 ⚠ (önceki ⚠ ile aynı: A2-R5 güvence sınırı) | `cikti/a2-sinama-hiza208.txt` |
 | `a1-sinama` | den210_208 | 182 ✓ / 0 ✗ / 2 ⚠ (önceki ⚠ ile aynı: S-3 SINIR, REZ SINIR) | `cikti/a1-sinama-hiza208.txt` |
 | `govde-karsilastir` | canlı sonucu ↔ den210 / den210_208 | §5.1 | `cikti/govde-karsilastir-canli.txt` |
 
-den210_208 satırları, `rez_tuketim_tamamla` CRLF'ye çevrildikten sonra (son hâl) yeniden koşuldu; sayılar aynı (a4 77/0, a1 182/0/2⚠, a2 108/0/1⚠, a3 260/0/0, a3+M4 260/0/0).
+3. tur: tüm satırlar çakışma değişikliğinden SONRA, doğrulanmış den210_208 tabanında (rez_tuketim_tamamla CRLF düzeltmesiyle 18/18 canlıyla aynı)
+sırayla yeniden koşuldu. a4: 2. turun 77 maddesinden S grubunun 3'ü kaldırıldı, 17 eklendi. den210 (eski şablon) satırları artık
+tutulmuyor; önceki çıktılar (`cikti/a4-sinama.txt`, `a3-sinama-m4kurulu.txt`) 2. tur SQL'ine aittir.
 
 `a4-sinama` grupları dar yetkili **gerçek oturumlarla** (`authenticated` rolü + jwt + sürüm başlığı) koşuldu; 1. tur grupları (K, G, E, T,
 Y, O, D) önceki raporla aynı kapsamda, B / A / S / N yeni (§2.6–2.9). D grubu M4'teki 57 ileti argümanını tarar: ücret / tutar sızan yok.
@@ -167,8 +197,14 @@ gösterir. Temsil iddiası §5'teki canlı sorgu sonucuna bağlı.
    `ucret_oneri_onay` eklendi). 7. `Planlandı` eski üretim açık sayılır (değişmedi).
 8. **(yeni)** Öneri: `tek_aday_bicim` bu dilimde onaylanamaz; 0 değer önerilmez ("ücretsiz" kararı ayrı yetkiyle `stk2_ucret_tanimla`
    üzerinden); onay yalnız ücretli + kişisiz tanım yazar — kişiye özel ya da ücretsiz tanım öneriden doğmaz.
-9. **(yeni)** M2427 bozulmuş veri için ikinci savunma; düzeltme yolu tanımlardan birinin `stk2_ucret_tanim_kaldir` ile kaldırılması (ileti
-   bunu söyler). Teslim durur — ücreti sessizce `tanimsiz` saymak yerine (seçim).
+9. ~~M2427 teslimi durdurur~~ → **kullanıcı talimatına aykırıydı (3. tur); kaldırıldı.** Çakışma davranışı kullanıcı kararı (§2.6). Bu
+   davranışın içindeki benim seçimlerim:
+   a. Çözüm yetkisi bölündü: ücretli aday `ucret.tamamla`, ücretsiz aday `ucret.ucretsiz_dogrula` (mevcut iki yetkinin anlamıyla aynı).
+   b. Çözüm yalnız aday SEÇER; elle yeni ücret girilmez (yeni ücret gerekiyorsa önce tanım düzeltilir, sonra seçilir).
+   c. Teslimden sonra geçersiz kılınmış aday da seçilebilir (teslim anındaki adaylar kayıtta sabit; seçim teslim anını çözer).
+   d. Hakedişe uygunluk yalnız iptal olmamış `sabit` (`ucretsiz` kayıt da hakediş satırı üretmez).
+   e. Ücret görme yetkisi olmayan çözücü (tamamlayıcı) listede adayları görmez; aday kimliklerini ve ücretlerini gösterecek ekran görme
+      yetkisi ister — ekran tasarımında karar gerekir (§8 açık).
 
 ## 5. Canlıdaki iki işlev gövdesi (`fis_iptal`, `fis_kes_rez`) — 1. tur bulgusu DÜZELTİLDİ
 
@@ -243,6 +279,9 @@ CSV olarak indirmek. Yerelde: `node test/model2/govde-karsilastir.js <csv> den21
 
 ## 7. Yapılmayanlar / sınananlar dışı
 
+- **Ücret çakışması (3. tur):** iki çözücünün aynı kayda EŞZAMANLI çözümü ölçülmedi (kod `for update` ile kilitler; sınama yok). Çakışmalı
+  kaydın hakediş dışında kalması yalnız `stk2_a4_hakedise_uygun` düzeyinde; hakediş taslağı dilim 2'de yazılınca orada da sınanmalı.
+
 - Canlı gövde: sorgu kapsamında kapandı (§5.1); kapsam dışı nesneler ölçülmedi.
 - Ücret taşıma — yapılmadı; öneri + doğrulama var, canlıda hiçbir öneri onaylanmadı. Biçim eşlemesi (seçim 8) için karar gerekirse ayrıca.
 - Geçmiş mali kayıtların düzeltme yolu ve mal taşıyan geçmiş satırın iptali — dilim 4 (kullanıcı kararı); S-3 gevşetilmedi.
@@ -250,3 +289,28 @@ CSV olarak indirmek. Yerelde: `node test/model2/govde-karsilastir.js <csv> den21
   iletilerini nasıl gösterdiği (ekran sınaması yok).
 - Cari, hakediş, mali fiş (dilim 2–3); `olusturan` kuralı (dilim 6); ücret kopyalarının gizlenmesi (A4-8 / 7a–7c).
 - Sınama düzeni notu: A3 fikstüründe M4, D1 açıldıktan SONRA kurulur; canlı sırası tersi (önce M4, sonra D1) G ve B gruplarında sınandı.
+
+## 8. A4/1 sunucu kapsamı — kabul kaydına sunulan özet (3. tur)
+
+Bu bölüm kabul İDDİASI değildir; kullanıcının kabul kaydına sunulur. Kapsam yalnız SUNUCU (M4-mali.sql + geri al); yerel, den210_208.
+
+| # | Ölçüt (229 dilim 1 + kullanıcı turları) | Kanıt | Sonuç |
+|---|---|---|---|
+| 1 | Eski yoldan model 2'ye işçilik sunucuda kapalı | a4 E | 10 ✓ / 0 ✗ |
+| 2 | G-A4-2 önkoşulu (açık eski üretim varken D1 yok) | a4 G | 6 ✓ / 0 ✗ |
+| 3 | Ücret tanımı: kimlikli, öncelik sırası, geçmiş, kaldırma, ara proses | a4 T, A | 26 ✓ / 0 ✗ |
+| 4 | Teslimde aynı işlemde sabitleme; kaydedilen tanım + basamak izlenir; önceki kayıt tanım değişince değişmez | a4 T, A | (3 ile) |
+| 5 | Üç ayrı yazma yetkisi + görme yetkisi; dönüş ve iletiler tutar taşımaz; yanıt kaybı | a4 Y, D | 10 ✓ / 0 ✗ |
+| 6 | Aynı basamakta iki tanım: teslim durmaz, `cakismali`, tutar yok, hakedişe giremez, yetkili gerekçeli çözüm + eski/yeni iz; dar yetkili teslim, yanıt kaybı, yeniden deneme | a4 S (17) | 17 ✓ / 0 ✗ |
+| 7 | D1'de eski mali kayıt iptali topluca kilitli değil, dar | a4 B | 7 ✓ / 0 ✗ |
+| 8 | Eski ücretlerden öneri salt okur, tek tek onay; toplu / sessiz taşıma yok | a4 N | 7 ✓ / 0 ✗ |
+| 9 | Kurulum önkoşulu, geri alma gidiş-dönüşü (parmak izi M3'e döner), veri varken geri alma yok, iç işlevler kapalı | a4 K | 5 ✓ / 0 ✗ |
+| 10 | Okuma yolları | a4 O | 1 ✓ + MB 2 ✓ / 0 ✗ |
+| 11 | A1–A3 bozulmadı (M4 kurulu ve kurulu değil) | a1, a2, a3, a3+M4 | A1 182/0/2⚠, A2 108/0/1⚠, A3 260/0/0, A3+M4 260/0/0 (⚠'ler önceki turlarla aynı sınır kayıtları) |
+| 12 | Taban canlıyla hizalı (ölçülen 15 işlev + 3 tetikleyici) | §5.1 | 18/18 AYNI — bütün veritabanı DEĞİL |
+
+**Ayrı ve AÇIK kalanlar (bu kayda dahil değil):**
+- Ekranlar (1-E): ücret tanımı, **güvenli öneri doğrulama ekranı** (51 aday onaylanmadan önce hazırlanmalı — kullanıcı, 3. tur), ücretsiz
+  doğrulama, "ücreti tamamlanacak / çakışmalı teslimler" ve çözüm ekranı, G2 listesi; 485 istemcisinin D1 iletileri.
+- Ücret taşıma: 51 aday ONAYLANMADI, taşınmadı; toplu / sessiz taşıma yolu yok.
+- Canlı kurulum, main, yayın, D1 geçişi: kapsam dışı (kapı U / C).
