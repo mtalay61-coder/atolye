@@ -1251,6 +1251,32 @@ create index stk2_uretim_teslim_beden_adim on public.stk2_uretim_teslim_beden (a
 create trigger stk2_a2_defter_koru before insert or update or delete on public.stk2_uretim_teslim_beden
   for each row execute function public.stk2_a2_defter_koru('');
 
+-- TESLİM TÜKETİMİ (A3 14. tur — 220 §1588 "reçete önerir, gerçek tüketim ve fire ayrı"): normal işin her tesliminde ihtiyaç başına
+-- sabit reçetenin ÖNERİSİ (oneri = katsayı × işlenen adet × birim katsayısı), FİİLÎ tüketim (TÜK fişinin tüketim satırları) ve fire (TÜK
+-- fişinin fire satırları) AYRI saklanır. Öneriden farklı tüketim yalnız kullanıcının yazdığı gerekçeyle kabul edilir (gerekçe ancak fark
+-- varken yazılır — check). Az kullanılan malzeme ustada kalır; fazla kullanım fire SAYILMAZ (fire ayrı satır, ayrı karardır). Miktarlar
+-- fişin kendisinde de vardır; bu tablo yalnız öneri ↔ fiilî karşılaştırmasını ve gerekçeyi taşır (denetim tutarlılığı sınar). Geçerliliği
+-- bağlı işlemin geçerliliğidir (işlem geri alınınca sayılmaz, satır değişmez). Mali alan yok. Tamir işinde yazılmaz (sabit reçete denetimi
+-- tamire uygulanmaz — açık nokta).
+create table public.stk2_uretim_tuketim (
+  id bigint generated always as identity primary key,
+  islem_id text not null references public.stk2_uretim_islem (id),
+  donem_id text not null references public.stk2_donem (id),
+  uretim_id text not null,
+  atama_id text not null references public.stk2_atama (id),
+  adim_id text not null references public.stk2_uretim_adim (id),
+  ihtiyac_id text not null references public.stk2_ihtiyac (id),
+  oneri numeric not null check (oneri >= 0),
+  tuketim numeric not null check (tuketim >= 0),
+  fire numeric not null check (fire >= 0),
+  gerekce text check (gerekce is null or btrim(gerekce) <> ''),
+  unique (islem_id, ihtiyac_id),
+  check ((oneri = tuketim) = (gerekce is null))
+);
+create index stk2_uretim_tuketim_atama on public.stk2_uretim_tuketim (atama_id);
+create trigger stk2_a2_defter_koru before insert or update or delete on public.stk2_uretim_tuketim
+  for each row execute function public.stk2_a2_defter_koru('');
+
 -- Reçete satırında prosesId / birimId yazan istemcinin en düşük sürümü (eski istemci reddi, karar 2).
 create function public.stk2_a3r_istemci_surumu() returns text
 language sql immutable set search_path = public, pg_temp as $$ select '1.744.905'::text $$;
@@ -2337,14 +2363,26 @@ end $$;
 create trigger a1_stk2_a3r_recete_koru before insert or update on public.urunler
   for each row execute function public.stk2_a3r_recete_koru();
 
--- TESLİM ↔ SABİT REÇETE (karar 3). Normal işin tesliminde her ihtiyacın TÜKETİM toplamı sabit kopyadan bu teslimin işlenen (sağlam + hurda)
--- adediyle hesaplanan miktara TAM eşit olmalı (ihtiyaç ihtiyaç; fire ayrıca ve serbest; tamir işi bu denetimin dışında — açık nokta).
--- A3-R2: beklenen tüketimi > 0 olan ihtiyacın tüketim satırı EKSİKSE teslim REDDEDİLİR (eskiden "malzeme ustada kalır" diye geçiyordu —
--- unutulmuş satır ile malzeme kullanmayan proses aynı görünüyordu). Tüketimsiz teslim yalnız MALZEMESİZ adımda (sabit kopyada ihtiyacı
--- yok; nedeni hesapta açıkça yazılı: hammaddesiz / ara_proses / bu_renkte_kullanilmaz / kapsam). Bedene özel satırı
--- olan adımda beden dağılımı zorunlu (emir tek bedense o bedendir). Canlı reçete OKUNMAZ.
--- p_bedenler: [{olcu_id, adet}] ya da null. Döner: kaydedilecek beden dağılımı [{olcu_id, adet}].
-create function public.stk2_a3r_teslim_denetle(a public.stk2_atama, p_islenen numeric, p_bedenler jsonb) returns jsonb
+-- TESLİM ↔ SABİT REÇETE (karar 3: Model 2 teslimi sabit üretim reçetesini OKUR). Sabit kopya, bu teslimin işlenen (sağlam + hurda) adediyle
+-- ihtiyaç başına tüketim ÖNERİSİ verir; FİİLÎ tüketim kullanıcının yazdığıdır (220 §1588: "reçete önerir, kullanıcı düzeltir; fire ayrı
+-- satır; ustadakini aşamaz").
+--   * A3 14. tur DÜZELTMESİ: 8. turdan beri burada "tüketim öneriye TAM eşit olmalı" kuralı vardı — bu kullanıcının kararı DEĞİLDİ, uygulamanın
+--     yorumuydu ve 220'den sapıyordu (daha az kullanılan malzemede kullanıcıyı yanlış tüketim yazmaya, fazla kullanımda her fazlayı fire
+--     saymaya zorluyordu). Şimdi: tüketim öneriden FARKLI olabilir, ancak o ihtiyaç için kullanıcının yazdığı GEREKÇEYLE
+--     (p_farklar = [{ihtiyac_id, gerekce}]). Az tüketimde kalan ustada kalır (sonra İade / Aktar / Malzeme hesabını kapat); fazla tüketim
+--     fire SAYILMAZ (fire ayrı satır, ayrı karar). Gerekçesiz fark yine RET (M2278) — yanlışlıkla değişen miktar sessiz geçmez.
+--   * Tüketim satırı hiç yoksa (A3-R2): önerisi > 0 olan ihtiyaçta yine RET — unutulmuş satır ile "bu teslimde kullanılmadı" ayrılır;
+--     "kullanılmadı" yalnız o ihtiyaç için açık fark gerekçesiyle (fiilî 0) yazılır. Malzemesiz adımda (sabit kopyada ihtiyacı yok; nedeni
+--     hesapta açık: hammaddesiz / ara_proses / bu_renkte_kullanilmaz / kapsam) tüketimsiz teslim gerekçesiz geçer.
+--   * Bu adımın sabit reçetesinde OLMAYAN ihtiyaçtan tüketim ret (kimlik kapsamı; gerekçe bunu açmaz). Fark gerekçesi yalnız bu adımın
+--     reçetesindeki ihtiyaç için ve yalnız fark VARKEN yazılır (fark yokken gerekçe ret: eski önizlemeyle kalmış gerekçe sessiz kaydedilmez).
+--   * Üst sınır (tüketim + fire + iade ≤ ustadaki) BURADA değil, usta defterinin her azaltan satırında (stk2_a3_usta, M2220): satırlar aynı
+--     veritabanı işleminde sırayla düşüldüğü için toplam ustadakini aşan ilk satır reddedilir, hiçbiri kalmaz.
+--   Tamir işi bu denetimin dışında (açık nokta). Bedene özel satırı olan adımda beden dağılımı zorunlu (emir tek bedense o bedendir).
+--   Canlı reçete OKUNMAZ.
+-- p_bedenler: [{olcu_id, adet}] ya da null. p_farklar: [{ihtiyac_id, gerekce}] ya da null.
+-- Döner: {dag: kaydedilecek beden dağılımı [{olcu_id, adet}], tuketim: [{ihtiyac_id, oneri, tuketim, fire, gerekce}]} (stk2_uretim_tuketim).
+create function public.stk2_a3r_teslim_denetle(a public.stk2_atama, p_islenen numeric, p_bedenler jsonb, p_farklar jsonb) returns jsonb
 language plpgsql stable security definer set search_path = public, pg_temp as $$
 declare
   k public.stk2_uretim_recete;
@@ -2361,6 +2399,8 @@ declare
   v_has text;
   v_fark text[] := '{}';
   v_tk numeric;
+  v_frk jsonb := '[]'::jsonb;
+  v_tuk jsonb := '[]'::jsonb;
 begin
   select * into k from public.stk2_uretim_recete where uretim_id = a.uretim_id and durum = 'gecerli';
   if not found then
@@ -2433,7 +2473,27 @@ begin
     end if;
   end loop;
   v_has := null;
-  -- Beklenen tüketim (ihtiyaç başına) ↔ girilen (pg_temp.stk2_a3_satir, TUK grubunun tüketim satırları).
+  -- Fark gerekçeleri: kimlikle, ihtiyaç başına bir kez, boş olmayan metin.
+  if p_farklar is not null and jsonb_typeof(p_farklar) <> 'null' then
+    if jsonb_typeof(p_farklar) <> 'array' then raise exception 'tuketim_farklari dizi olmalı' using errcode = 'M2012'; end if;
+    v_i := 0;
+    for s in select value from jsonb_array_elements(p_farklar) loop
+      v_i := v_i + 1;
+      perform public.stk2_a3_alanlar(s, v_i, array['ihtiyac_id', 'gerekce']);
+      if nullif(btrim(coalesce(s ->> 'ihtiyac_id', '')), '') is null then
+        raise exception 'Tüketim farkı %: ihtiyaç kimliği zorunlu', v_i using errcode = 'M2012';
+      end if;
+      if nullif(btrim(coalesce(s ->> 'gerekce', '')), '') is null then
+        raise exception 'Tüketim farkı % (%): gerekçe zorunlu — öneriden farklı tüketim yalnız gerekçeyle yazılır', v_i,
+          public.stk2_a2_ihtiyac_ad(s ->> 'ihtiyac_id') using errcode = 'M2278';
+      end if;
+      if exists (select 1 from jsonb_array_elements(v_frk) q where q ->> 'ihtiyac_id' = s ->> 'ihtiyac_id') then
+        raise exception 'Tüketim farkı %: aynı ihtiyaç (%) iki kez', v_i, public.stk2_a2_ihtiyac_ad(s ->> 'ihtiyac_id') using errcode = 'M2012';
+      end if;
+      v_frk := v_frk || jsonb_build_object('ihtiyac_id', s ->> 'ihtiyac_id', 'gerekce', btrim(s ->> 'gerekce'));
+    end loop;
+  end if;
+  -- Öneri (ihtiyaç başına, sabit kopyadan) ↔ fiilî tüketim ve fire (pg_temp.stk2_a3_satir, TUK grubu) ↔ fark gerekçesi.
   for g in
     with bek as (
       select t.ihtiyac_id, sum(t.katsayi * (case when t.kapsam = 'tum' then p_islenen
@@ -2441,44 +2501,71 @@ begin
              * t.birim_katsayi) as beklenen
         from public.stk2_uretim_recete_satir t where t.adim_id = a.adim_id group by 1),
     gir as (
-      select x.ihtiyac_id, sum(-x.ana) as girilen from pg_temp.stk2_a3_satir x
-        where x.defter = 'ust' and x.satir_turu = 'tuketim' and x.grup = 'TUK' group by 1)
-    select coalesce(b.ihtiyac_id, g0.ihtiyac_id) as ihtiyac_id, coalesce(b.beklenen, 0) as beklenen, coalesce(g0.girilen, 0) as girilen,
-           (b.ihtiyac_id is null) as baska, (g0.ihtiyac_id is null) as yok
+      select x.ihtiyac_id, coalesce(sum(-x.ana) filter (where x.satir_turu = 'tuketim'), 0) as girilen,
+             bool_or(x.satir_turu = 'tuketim') as tuk_var, coalesce(sum(-x.ana) filter (where x.satir_turu = 'fire'), 0) as fire
+        from pg_temp.stk2_a3_satir x where x.defter = 'ust' and x.grup = 'TUK' group by 1),
+    frk as (select q ->> 'ihtiyac_id' as ihtiyac_id, q ->> 'gerekce' as gerekce from jsonb_array_elements(v_frk) q)
+    select coalesce(b.ihtiyac_id, g0.ihtiyac_id, f.ihtiyac_id) as ihtiyac_id, coalesce(b.beklenen, 0) as beklenen,
+           coalesce(g0.girilen, 0) as girilen, coalesce(g0.fire, 0) as fire, (b.ihtiyac_id is null) as baska,
+           not coalesce(g0.tuk_var, false) as yok, f.gerekce, (f.ihtiyac_id is not null) as farkli
       from bek b full join gir g0 on g0.ihtiyac_id = b.ihtiyac_id
+        full join frk f on f.ihtiyac_id = coalesce(b.ihtiyac_id, g0.ihtiyac_id)
+      order by 1
   loop
-    -- Tüketim satırı yok: beklenen 0 ise (bu teslimin bedenlerine düşmeyen bedene özel satır) sorun yok; > 0 ise malzemeli adımda eksik
-    -- tüketim — ret (A3-R2; tüketimsiz teslim yalnız malzemesiz adımda).
-    if g.yok and g.beklenen = 0 then continue; end if;
-    if g.yok then
-      v_fark := v_fark || format('%s: tüketim satırı yok (sabit reçeteye göre %s) — bu adım malzemeli; tüketimsiz teslim yalnız malzemesiz adımda',
-        public.stk2_a2_ihtiyac_ad(g.ihtiyac_id), trim_scale(g.beklenen));
-      continue;
-    end if;
     if g.baska then
-      v_fark := v_fark || format('%s bu adımın sabit reçetesinde yok (girilen %s)', public.stk2_a2_ihtiyac_ad(g.ihtiyac_id), trim_scale(g.girilen));
-      continue;
-    end if;
-    if g.beklenen > 0 then
-      v_has := public.stk2_a3r_hassasiyet((select urun_id from public.stk2_ihtiyac where id = g.ihtiyac_id), g.beklenen);
-      if v_has is not null then
-        v_fark := v_fark || format('%s: beklenen tüketim için %s — bu teslim adedi bu reçeteyle yazılamaz', public.stk2_a2_ihtiyac_ad(g.ihtiyac_id), v_has);
+      -- Bu adımın sabit reçetesinde olmayan ihtiyaç: tüketimi ve fark gerekçesi ret; yalnız fire satırı (eski kural) geçer.
+      if not g.yok then
+        v_fark := v_fark || format('%s bu adımın sabit reçetesinde yok (girilen %s)', public.stk2_a2_ihtiyac_ad(g.ihtiyac_id), trim_scale(g.girilen));
+        continue;
+      end if;
+      if g.farkli then
+        v_fark := v_fark || format('%s bu adımın sabit reçetesinde yok — tüketim farkı gerekçesi yalnız bu adımın reçetesindeki ihtiyaç için yazılır',
+          public.stk2_a2_ihtiyac_ad(g.ihtiyac_id));
+        continue;
+      end if;
+    elsif g.farkli then
+      if g.girilen = g.beklenen then
+        v_fark := v_fark || format('%s: tüketim öneriyle aynı (%s) — fark yokken gerekçe yazılmaz', public.stk2_a2_ihtiyac_ad(g.ihtiyac_id),
+          trim_scale(g.beklenen));
+        continue;
+      end if;
+    else
+      -- Tüketim satırı yok: öneri 0 ise (bu teslimin bedenlerine düşmeyen bedene özel satır) sorun yok; > 0 ise malzemeli adımda unutulmuş
+      -- satır — ret (A3-R2); "bu teslimde kullanılmadı" yalnız açık fark gerekçesiyle.
+      if g.yok and g.beklenen > 0 then
+        v_fark := v_fark || format('%s: tüketim satırı yok (sabit reçetenin önerisi %s) — bu adım malzemeli; tüketimsiz teslim yalnız malzemesiz adımda ya da bu ihtiyaç için yazılan fark gerekçesiyle',
+          public.stk2_a2_ihtiyac_ad(g.ihtiyac_id), trim_scale(g.beklenen));
+        continue;
+      end if;
+      if g.beklenen > 0 then
+        v_has := public.stk2_a3r_hassasiyet((select urun_id from public.stk2_ihtiyac where id = g.ihtiyac_id), g.beklenen);
+        if v_has is not null then
+          v_fark := v_fark || format('%s: önerilen tüketim için %s — öneri bu birimle yazılamaz; fiilî tüketim fark gerekçesiyle yazılır',
+            public.stk2_a2_ihtiyac_ad(g.ihtiyac_id), v_has);
+          continue;
+        end if;
+      end if;
+      if g.beklenen <> g.girilen then
+        v_fark := v_fark || format('%s: sabit reçeteye göre %s, girilen %s (gerekçe yok)', public.stk2_a2_ihtiyac_ad(g.ihtiyac_id),
+          trim_scale(g.beklenen), trim_scale(g.girilen));
         continue;
       end if;
     end if;
-    if g.beklenen <> g.girilen then
-      v_fark := v_fark || format('%s: sabit reçeteye göre %s, girilen %s', public.stk2_a2_ihtiyac_ad(g.ihtiyac_id), trim_scale(g.beklenen), trim_scale(g.girilen));
+    if g.beklenen > 0 or g.girilen > 0 or g.fire > 0 then
+      v_tuk := v_tuk || jsonb_build_object('ihtiyac_id', g.ihtiyac_id, 'oneri', g.beklenen, 'tuketim', g.girilen, 'fire', g.fire,
+        'gerekce', case when g.farkli then g.gerekce end);
     end if;
   end loop;
   if cardinality(v_fark) > 0 then
-    raise exception '% teslimi: tüketim, üretimin başlatıldığı (sabit) reçeteyle uyuşmuyor (işlenen % = sağlam + hurda): % — teslim yapılmadı (fazlası fire satırıyla, gerekçeli)',
+    raise exception '% teslimi: tüketim denetimi geçmedi — üretimin başlatıldığı (sabit) reçetenin önerisi ↔ fiilî tüketim (işlenen % = sağlam + hurda): % — teslim yapılmadı (fiilî tüketim öneriden farklıysa ihtiyaç başına gerekçe yazılır; fire ayrı satırdır)',
       public.stk2_a3_atama_ad(a.id), trim_scale(p_islenen), array_to_string(v_fark, '; ') using errcode = 'M2278';
   end if;
-  return v_dag;
+  return jsonb_build_object('dag', v_dag, 'tuketim', v_tuk);
 end $$;
 
--- Teslim önizlemesi (salt okur): bir işin verilen işlenen adedi + beden dağılımıyla sabit reçeteden beklenen tüketim. Ekran tüketim satırlarını
--- bundan doldurur (kullanıcı miktar girmez); sunucu teslimde aynı hesabı yeniden yapar.
+-- Teslim önizlemesi (salt okur): bir işin verilen işlenen adedi + beden dağılımıyla sabit reçetenin tüketim ÖNERİSİ. Ekran tüketim
+-- alanlarını bununla DOLDURUR; kullanıcı fiilî tüketimi düzeltebilir (öneriden farklıysa ihtiyaç başına gerekçe — A3 14. tur). Sunucu
+-- teslimde aynı öneriyi yeniden hesaplar ve fiilîyle birlikte saklar.
 create function public.stk2_teslim_tuketim(p_atama text, p_islenen numeric, p_bedenler jsonb default null) returns jsonb
 language plpgsql stable security definer set search_path = public, pg_temp as $$
 declare
@@ -3098,9 +3185,12 @@ end $$;
 --        hurda_bedenler?:[{olcu_id, varyant_id?, adet}]  (A3 12. tur: hurdanın beden + MAMUL VARYANTI dağılımı → stk2_uretim_hurda_beden;
 --                         telafi bu dağılıma bağlanır — stk2_a3_hurda_bedenleri),
 --        bedenler?:[{olcu_id, adet}]}  (A3-R: işlenen = sağlam + hurda adedinin beden dağılımı; bedene özel reçete satırı olan adımda zorunlu)
---   * A3-R (karar 3): normal işte bir ihtiyacın TÜKETİM satırı yazıldıysa toplamı, sabit reçeteden (stk2_uretim_recete_satir) işlenen adetle
---     hesaplanan miktara EŞİT olmalı (M2278); fazlası fire satırıyla yazılır; satır hiç yazılmazsa malzeme ustada kalır. Canlı reçete okunmaz.
---     Tamir işi bu denetimin dışında.
+--        tuketim_farklari?:[{ihtiyac_id, gerekce}]  (A3 14. tur: fiilî tüketimi sabit reçete önerisinden farklı olan ihtiyacın gerekçesi)
+--   * A3-R (karar 3) + A3 14. tur: normal işte sabit reçete (stk2_uretim_recete_satir) işlenen adetle ihtiyaç başına tüketim ÖNERİR; fiilî
+--     tüketim öneriden farklı olabilir, ancak o ihtiyaç için gerekçeyle (tuketim_farklari; gerekçesiz fark M2278). Az tüketimde kalan
+--     ustada kalır; fazla tüketim fire sayılmaz; fire ayrı satır. Önerisi > 0 olan ihtiyaçta tüketim satırı hiç yoksa ret (unutulmuş satır),
+--     "kullanılmadı" yalnız gerekçeyle. Öneri / fiilî / fire / gerekçe stk2_uretim_tuketim'e yazılır. Tüketim + fire + iade ustadakini
+--     aşamaz (her azaltan usta satırında M2220). Canlı reçete okunmaz. Tamir işi bu denetimin dışında.
 -- Kurallar (kullanıcı kararı, 12 Aralık):
 --   * HURDA AKIBETİ (A3 11. tur): serbest metin YOK — Tanımlar'dan etkin durum kimliği (M2227), durum konum istiyorsa etkin depo kimliği,
 --     istemiyorsa konum yazılmaz (M2228), açıklama isteğe bağlı. Bu teslimde ilk hurda hareketi olarak yazılır (stk2_hurda_hareket).
@@ -3286,9 +3376,11 @@ declare
   v_h_gerekce text;
   v_bed_dag jsonb := '[]'::jsonb;
   v_hb jsonb := '[]'::jsonb;
+  v_den jsonb;
+  v_tuk jsonb := '[]'::jsonb;
 begin
   v_onceki := public.stk2_a2_istek(p, 'teslim_al', array['atama_id', 'adet', 'aciklama', 'satirlar', 'iade_geldi', 'iade_satirlar', 'mamul',
-    'hurda_adet', 'hurda_gerekce', 'hurda_durum_id', 'hurda_konum_depo_id', 'hurda_aciklama', 'bedenler', 'hurda_bedenler']);
+    'hurda_adet', 'hurda_gerekce', 'hurda_durum_id', 'hurda_konum_depo_id', 'hurda_aciklama', 'bedenler', 'hurda_bedenler', 'tuketim_farklari']);
   if v_onceki is not null then return v_onceki; end if;
   v_donem := public.stk2_kapi();
   -- Yetki ayrımı: Teslim Al "Üretim teslim al" (uretim.teslim_al) ister; "Ustaya malzeme ver" (uretim.malzeme_ver) yetmez.
@@ -3399,12 +3491,21 @@ begin
   perform public.stk2_a2_ihtiyac_kilitle(v_ih_ids, v_donem);
   perform public.stk2_a3_kilitler(v_donem);
   perform public.stk2_a3_usta_satir_yaz(v_satirlar, a.id, 'TUK');
-  -- A3-R (karar 3): normal işin tüketimi sabit reçeteden beklenene EŞİT olmalı; beden dağılımı denetlenir. Tamir işi kapsam dışı (açık nokta).
+  -- A3-R (karar 3) + 14. tur: normal işte sabit reçete tüketimi ÖNERİR; fiilî tüketim öneriden farklıysa ihtiyaç başına gerekçe zorunlu
+  -- (tuketim_farklari); fire ayrı satır. Beden dağılımı denetlenir. Tamir işi kapsam dışı (açık nokta).
   if a.tur = 'normal' then
-    v_bed_dag := public.stk2_a3r_teslim_denetle(a, v_adet + v_hurda, p -> 'bedenler');
+    v_den := public.stk2_a3r_teslim_denetle(a, v_adet + v_hurda, p -> 'bedenler', p -> 'tuketim_farklari');
+    v_bed_dag := v_den -> 'dag';
+    v_tuk := v_den -> 'tuketim';
     if v_hurda > 0 then v_hb := public.stk2_a3_hurda_bedenleri(a, v_hurda, p -> 'hurda_bedenler', v_bed_dag); end if;
-  elsif p ? 'bedenler' and p -> 'bedenler' <> 'null'::jsonb then
-    raise exception 'Tamir işinin tesliminde beden dağılımı yazılmaz — %', public.stk2_a3_atama_ad(a.id) using errcode = 'M2279';
+  else
+    if p ? 'bedenler' and p -> 'bedenler' <> 'null'::jsonb then
+      raise exception 'Tamir işinin tesliminde beden dağılımı yazılmaz — %', public.stk2_a3_atama_ad(a.id) using errcode = 'M2279';
+    end if;
+    if p ? 'tuketim_farklari' and p -> 'tuketim_farklari' <> 'null'::jsonb then
+      raise exception 'Tamir işinin tesliminde tüketim farkı gerekçesi yazılmaz (sabit reçete önerisi tamire uygulanmaz) — %',
+        public.stk2_a3_atama_ad(a.id) using errcode = 'M2278';
+    end if;
   end if;
   perform public.stk2_a3_usta_satir_yaz(v_iade, a.id, 'IAD');
   v_i := 0;
@@ -3455,6 +3556,9 @@ begin
   perform public.stk2_a3_islem_fis(v_islem, v_donem, v_fisler);
   insert into public.stk2_uretim_teslim_beden (islem_id, donem_id, uretim_id, adim_id, olcu_id, adet)
     select v_islem, v_donem, v_uretim, a.adim_id, nullif(x ->> 'olcu_id', ''), (x ->> 'adet')::numeric from jsonb_array_elements(v_bed_dag) x;
+  insert into public.stk2_uretim_tuketim (islem_id, donem_id, uretim_id, atama_id, adim_id, ihtiyac_id, oneri, tuketim, fire, gerekce)
+    select v_islem, v_donem, v_uretim, a.id, a.adim_id, x ->> 'ihtiyac_id', (x ->> 'oneri')::numeric, (x ->> 'tuketim')::numeric,
+      (x ->> 'fire')::numeric, x ->> 'gerekce' from jsonb_array_elements(v_tuk) x;
   perform public.stk2_a3_durum_yaz(v_uretim);
   v_sonuc := jsonb_build_object('islem_id', v_islem, 'uretim_id', v_uretim, 'fis_id', v_fisler[1], 'no', v_fis_liste -> 0 ->> 'no',
     'tur', v_fis_liste -> 0 ->> 'tur', 'fisler', v_fis_liste, 'istek', v_istek);
@@ -5048,25 +5152,36 @@ create view public.stk2_hurda_hareket_v as
   left join public.stk_depo dp on dp.id = x.konum_depo_id;
 
 -- TELAFİLER: kaynak hurda, adet, bu telafiyle verilen (adım adım değil toplam), geçerlilik. Kişi kimliği YOK.
+-- A3 14. tur: varyant_ad stk2_ad('varyant') ile AYNI metin ama BİRLEŞTİRMEYLE (kayıt yoksa aynı «kayıt yok (kimlik)»): görünümdeki işlev
+-- çağrısının EXECUTE hakkı ÇAĞIRANDA aranır ve uygulama rollerinin iç işlev stk2_ad'a hakkı yok (bilerek) — görünüm 42501 ile hiç
+-- okunamıyordu (sütun seçilmese de, boş tabloda da). İç işleve toplu hak verilmez; görünüm görünüm düzeltilir.
 create view public.stk2_uretim_telafi_v as
   select t.islem_id as telafi_islem_id, t.uretim_id, t.hurda_islem_id, t.adim_id as hurda_adim_id, d.sira as hurda_adim_sira,
-    t.baslangic_adim_id, b.sira as baslangic_adim_sira, t.olcu_id, o.ad as olcu_ad, t.varyant_id, public.stk2_ad('varyant', t.varyant_id) as varyant_ad,
+    t.baslangic_adim_id, b.sira as baslangic_adim_sira, t.olcu_id, o.ad as olcu_ad, t.varyant_id,
+    coalesce(case when xv.id is not null then '«' || coalesce(xu.ad, xv.urun_id) || ' / ' || coalesce(xr.ad, 'renksiz') || ' / ' || coalesce(xo.ad, 'ölçüsüz') || '»' end,
+      'kayıt yok (' || coalesce(t.varyant_id, 'boş') || ')') as varyant_ad,
     t.adet, t.gerekce, t.olusturma, not k.iptal as gecerli,
     coalesce((select sum(a.adet - a.iptal_adet) from public.stk2_atama a where a.telafi_islem_id = t.islem_id and a.durum <> 'iptal'), 0) as verilen,
     coalesce((select sum(a.teslim_adet) from public.stk2_atama a where a.telafi_islem_id = t.islem_id and a.adim_id = t.adim_id and a.durum <> 'iptal'), 0)
       as tamamlanan,
     coalesce((select sum(a.hurda_adet) from public.stk2_atama a where a.telafi_islem_id = t.islem_id and a.durum <> 'iptal'), 0) as telafide_hurda
   from public.stk2_uretim_telafi t join public.stk2_uretim_islem k on k.id = t.islem_id join public.stk2_uretim_adim d on d.id = t.adim_id
-  join public.stk2_uretim_adim b on b.id = t.baslangic_adim_id left join public.stk_olcu o on o.id = t.olcu_id;
+  join public.stk2_uretim_adim b on b.id = t.baslangic_adim_id left join public.stk_olcu o on o.id = t.olcu_id
+  left join public.stk_varyant xv on xv.id = t.varyant_id left join public.urunler xu on xu.id = xv.urun_id
+  left join public.stk_renk xr on xr.id = xv.renk_id left join public.stk_olcu xo on xo.id = xv.olcu_id;
 
--- HURDANIN BEDEN / VARYANT DAĞILIMI + beden başına telafi edilen / kalan (A3 12. tur).
+-- HURDANIN BEDEN / VARYANT DAĞILIMI + beden başına telafi edilen / kalan (A3 12. tur). varyant_ad birleştirmeyle (A3 14. tur, yukarıdaki not).
 create view public.stk2_hurda_beden_v as
-  select hb.islem_id as hurda_islem_id, h.uretim_id, hb.olcu_id, o.ad as olcu_ad, hb.varyant_id, public.stk2_ad('varyant', hb.varyant_id) as varyant_ad,
+  select hb.islem_id as hurda_islem_id, h.uretim_id, hb.olcu_id, o.ad as olcu_ad, hb.varyant_id,
+    coalesce(case when xv.id is not null then '«' || coalesce(xu.ad, xv.urun_id) || ' / ' || coalesce(xr.ad, 'renksiz') || ' / ' || coalesce(xo.ad, 'ölçüsüz') || '»' end,
+      'kayıt yok (' || coalesce(hb.varyant_id, 'boş') || ')') as varyant_ad,
     hb.adet, not e.iptal as gecerli,
     coalesce((select sum(t.adet) from public.stk2_uretim_telafi t join public.stk2_uretim_islem k on k.id = t.islem_id
               where t.hurda_islem_id = hb.islem_id and t.olcu_id is not distinct from hb.olcu_id and not k.iptal), 0) as telafi_edilen
   from public.stk2_uretim_hurda_beden hb join public.stk2_uretim_hurda h on h.islem_id = hb.islem_id
-  join public.stk2_uretim_islem e on e.id = hb.islem_id left join public.stk_olcu o on o.id = hb.olcu_id;
+  join public.stk2_uretim_islem e on e.id = hb.islem_id left join public.stk_olcu o on o.id = hb.olcu_id
+  left join public.stk_varyant xv on xv.id = hb.varyant_id left join public.urunler xu on xu.id = xv.urun_id
+  left join public.stk_renk xr on xr.id = xv.renk_id left join public.stk_olcu xo on xo.id = xv.olcu_id;
 
 -- MAMUL VARYANT ADAYLARI (A3-E4 Teslim Al ekranı, A3 13. tur): üretimin sabit kopyasındaki her beden için ürünün varyantları. KURAL
 -- stk2_a3_hurda_bedenleri ile AYNI: aday = ürün + bedenin ölçü kimliği + emrin renk KİMLİĞİ (emir renksizse renk süzülmez). kimlikli =
@@ -5328,13 +5443,46 @@ create view public.stk2_a3_denetim_v as
         or exists (select 1 from public.stk2_hurda_hareket y join public.stk2_uretim_islem ky on ky.id = y.islem_id
                    where y.hurda_islem_id = x.hurda_islem_id and not ky.iptal and y.id not in (x.id, o.id)
                      and (y.olusturma, y.id) > (o.olusturma, o.id) and (y.olusturma, y.id) < (x.olusturma, x.id)))
-    union all select e.id from public.stk2_uretim_islem e where e.tur = 'hurda_akibet' and not exists (select 1 from public.stk2_hurda_hareket x where x.islem_id = e.id)) z;
+    union all select e.id from public.stk2_uretim_islem e where e.tur = 'hurda_akibet' and not exists (select 1 from public.stk2_hurda_hareket x where x.islem_id = e.id)) z
+  union all
+  -- A3 14. tur: öneri / fiilî / fire kaydı fişle tutarlı — fiilî tüketim ve fire, işlemin TÜK fişindeki satırların toplamı; normal işin
+  -- TÜK satırı olan her ihtiyacın kaydı var; kayıt yalnız normal işin Teslim Al işleminde.
+  select 'U21', 'teslim tüketimi: öneri / fiilî / fire kaydı TÜK fişiyle uyuşmuyor, normal işin TÜK satırının kaydı yok ya da kayıt Teslim Al dışı / tamir işinde',
+    count(*) from (
+    select t.id::text from public.stk2_uretim_tuketim t join public.stk2_uretim_islem e on e.id = t.islem_id
+      join public.stk2_atama a on a.id = t.atama_id
+      where e.tur <> 'teslim_al' or e.atama_id is distinct from t.atama_id or e.uretim_id <> t.uretim_id or a.tur <> 'normal' or a.adim_id <> t.adim_id
+         or t.tuketim <> coalesce((select sum(-x.miktar) from public.stk2_usta_hareket x join public.stk2_uretim_islem_fis f on f.fis_id = x.fis_id
+              join public.stk2_fis ff on ff.id = x.fis_id where f.islem_id = t.islem_id and ff.tur = 'TUK' and x.ihtiyac_id = t.ihtiyac_id
+              and x.satir_turu = 'tuketim'), 0)
+         or t.fire <> coalesce((select sum(-x.miktar) from public.stk2_usta_hareket x join public.stk2_uretim_islem_fis f on f.fis_id = x.fis_id
+              join public.stk2_fis ff on ff.id = x.fis_id where f.islem_id = t.islem_id and ff.tur = 'TUK' and x.ihtiyac_id = t.ihtiyac_id
+              and x.satir_turu = 'fire'), 0)
+    union all select x.id::text from public.stk2_usta_hareket x join public.stk2_uretim_islem_fis f on f.fis_id = x.fis_id
+      join public.stk2_fis ff on ff.id = x.fis_id and ff.tur = 'TUK' join public.stk2_uretim_islem e on e.id = f.islem_id and e.tur = 'teslim_al'
+      join public.stk2_atama a on a.id = e.atama_id and a.tur = 'normal'
+      where x.satir_turu in ('tuketim', 'fire') and not exists (select 1 from public.stk2_uretim_tuketim t where t.islem_id = e.id and t.ihtiyac_id = x.ihtiyac_id)) z;
 
--- A3-R: üretimin sabit reçetesi (salt okur, mali alan yok, kişi adı yok; doğrulayan kimliği gösterilmez).
+-- A3 14. tur: teslim tüketimi (öneri / fiilî / fire / gerekçe) — salt okur, mali alan yok, kişi adı yok. Ad alanları kimlikten JOIN ile
+-- kurulur (stk2_ad iç işlevine okuyucu hakkı açılmaz). Geçerlilik bağlı işlemin geçerliliğidir (gecerli = işlem geri alınmamış).
+create view public.stk2_uretim_tuketim_v as
+  select t.islem_id, t.uretim_id, t.atama_id, t.adim_id, t.ihtiyac_id, i.varyant_id, u.ad as urun_ad, coalesce(vr.ad, 'renksiz') as renk_ad,
+    coalesce(vo.ad, 'ölçüsüz') as olcu_ad, t.oneri, t.tuketim, t.fire, t.tuketim - t.oneri as fark, t.gerekce, not e.iptal as gecerli, e.olusturma
+  from public.stk2_uretim_tuketim t
+  join public.stk2_uretim_islem e on e.id = t.islem_id
+  join public.stk2_ihtiyac i on i.id = t.ihtiyac_id
+  left join public.stk_varyant v on v.id = i.varyant_id
+  left join public.urunler u on u.id = i.urun_id
+  left join public.stk_renk vr on vr.id = v.renk_id
+  left join public.stk_olcu vo on vo.id = v.olcu_id;
+
+-- A3-R: üretimin sabit reçetesi (salt okur, mali alan yok, kişi adı yok; doğrulayan kimliği gösterilmez). varyant_ad birleştirmeyle
+-- (A3 14. tur — stk2_uretim_telafi_v üstündeki not).
 create view public.stk2_uretim_recete_v as
   select k.uretim_id, k.donem_id, k.urun_id, u.ad as urun_ad, k.dogrulama_id, d.olusturma as dogrulama_zamani, k.ozet, k.bedenler,
     k.durum, k.geri_alma_zamani, k.olusturma, t.adim_id, a.sira as adim_sira, t.proses_id, t.ihtiyac_id, t.recete_satir_id, t.varyant_id,
-    public.stk2_ad('varyant', t.varyant_id) as varyant_ad, t.kapsam, t.mamul_olcu_id, o.ad as mamul_olcu_ad, t.katsayi, t.birim_id, b.ad as birim_ad,
+    coalesce(case when xv.id is not null then '«' || coalesce(xu.ad, xv.urun_id) || ' / ' || coalesce(xr.ad, 'renksiz') || ' / ' || coalesce(xo.ad, 'ölçüsüz') || '»' end,
+      'kayıt yok (' || coalesce(t.varyant_id, 'boş') || ')') as varyant_ad, t.kapsam, t.mamul_olcu_id, o.ad as mamul_olcu_ad, t.katsayi, t.birim_id, b.ad as birim_ad,
     t.birim_katsayi, t.adet, t.ana_miktar
   from public.stk2_uretim_recete k
   join public.stk2_recete_dogrulama d on d.id = k.dogrulama_id
@@ -5342,7 +5490,9 @@ create view public.stk2_uretim_recete_v as
   left join public.stk2_uretim_recete_satir t on t.uretim_id = k.uretim_id
   left join public.stk2_uretim_adim a on a.id = t.adim_id
   left join public.stk_olcu o on o.id = t.mamul_olcu_id
-  left join public.birim b on b.id = t.birim_id;
+  left join public.birim b on b.id = t.birim_id
+  left join public.stk_varyant xv on xv.id = t.varyant_id left join public.urunler xu on xu.id = xv.urun_id
+  left join public.stk_renk xr on xr.id = xv.renk_id left join public.stk_olcu xo on xo.id = xv.olcu_id;
 
 -- ───────────────────────────── ERİŞİM ─────────────────────────────
 -- A1 / A2 kalıbı: her nesnede ÖNCE üç uygulama rolünden her hak geri alınır, SONRA yalnız gereken verilir. Tablolar oturumlu kullanıcıya
@@ -5360,7 +5510,7 @@ begin
                            'stk2_uretim_islem','stk2_uretim_islem_fis','stk2_uretim_hurda','stk2_uretim_kapanis','stk2_yolda_coz_belge',
                            'stk2_recete_dogrulama','stk2_uretim_recete','stk2_uretim_recete_satir','stk2_uretim_teslim_beden',
                            'stk2_hurda_durum','stk2_hurda_durum_gecmis','stk2_hurda_hareket','stk2_uretim_telafi',
-                           'stk2_uretim_hurda_beden','stk2_usta_fason','stk2_usta_fason_gecmis'] loop
+                           'stk2_uretim_hurda_beden','stk2_usta_fason','stk2_usta_fason_gecmis','stk2_uretim_tuketim'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('revoke all on public.%I from public', t);
     foreach r in array roller loop execute format('revoke all on public.%I from %I', t, r); end loop;
@@ -5379,7 +5529,7 @@ begin
   foreach t in array array['stk2_uretim_ihtiyac_v','stk2_usta_v','stk2_atama_v','stk2_uretim_v','stk2_uretim_adim_v','stk2_uretim_islem_v',
                            'stk2_ayirma_oneri_v','stk2_uretim_islem_fis_v','stk2_uretim_geri_v','stk2_ihtiyac_fis_v',
                            'stk2_uretim_liste_v','stk2_uretim_recete_v','stk2_usta_aday_v','stk2_hurda_v','stk2_hurda_hareket_v','stk2_uretim_telafi_v',
-                           'stk2_usta_fason_v','stk2_usta_fason_gecmis_v','stk2_hurda_beden_v','stk2_uretim_mamul_aday_v'] loop
+                           'stk2_usta_fason_v','stk2_usta_fason_gecmis_v','stk2_hurda_beden_v','stk2_uretim_mamul_aday_v','stk2_uretim_tuketim_v'] loop
     execute format('revoke all on public.%I from public', t);
     foreach r in array roller loop execute format('revoke all on public.%I from %I', t, r); end loop;
     if 'authenticated' = any (roller) then execute format('grant select on public.%I to authenticated', t); end if;
@@ -5419,7 +5569,7 @@ begin
   end if;
   foreach t in array array['stk2_usta_hareket_id_seq', 'stk2_usta_kaynak_bag_id_seq', 'stk2_uretim_recete_satir_id_seq',
                            'stk2_uretim_teslim_beden_id_seq', 'stk2_hurda_durum_gecmis_id_seq', 'stk2_uretim_hurda_beden_id_seq',
-                           'stk2_usta_fason_gecmis_id_seq'] loop
+                           'stk2_usta_fason_gecmis_id_seq', 'stk2_uretim_tuketim_id_seq'] loop
     execute format('revoke all on sequence public.%I from public', t);
     foreach r in array roller loop execute format('revoke all on sequence public.%I from %I', t, r); end loop;
   end loop;

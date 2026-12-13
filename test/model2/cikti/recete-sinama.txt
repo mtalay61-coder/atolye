@@ -6,10 +6,10 @@
 ✓ P4 prosesId / birimId eklenince pln_recete_ozet DEĞİŞİR (model 1 onay imzası bütün alanları özetler) — A3-R2'de onay taşıma bunun için var (grup O) — 5af8bbe14b99d9ce62c59b4ac5ac6162 → 83dc6e36886197c8cabcf2f654ca0ed7
 
 ── H — reçeteden ihtiyaç hesabı (dönüşüm sırası, sessiz yuvarlama yok)
-✓ H0 tam kimlikli reçete doğrulandı (yönetim bağlantısı) — rdg-5cfdbceaf39a4e05bc17362b61a07698
+✓ H0 tam kimlikli reçete doğrulandı (yönetim bağlantısı) — rdg-afc95ee76c0a4e5b8fba0a429164b401
 ✓ H1 Siyah, 40×2 + 41×1, kutu Beyaz: kesim deri 25 cm × 3 = 0,75 m (cm → m katsayı 0,01); saya taban 40 = 2, 41 = 1 (bedene özel); paket kutu Beyaz 3; hata yok — 1:deri-S=0.75 2:taban-40=2 2:taban-41=1 3:kutu-B=3 
 ✓ H2 adımlar Tanımlar sırasıyla: kesim, saya, paket + hammaddesiz «RS kontrol» — RS kesim,RS saya,RS paket,RS kontrol
-✓ H3 dönüşüm sırası satırda görünür: katsayı 25 (reçete birimi) × adet 3 = 75 cm × birim katsayısı 0,01 = 0,75 m — {"adet":3,"kapsam":"tum","katsayi":25,"birim_id":"brm-fb8827cdbf744a90a2b3d5b11afbfd63","satir_id":"rs-1","proses_id":"prs-rs-kesim","ana_miktar":0.75,"varyant_id":"vry-rs-deri-S","birim_katsayi":0.01,"mamul_olcu_id":null,"recete_miktar":75,"hammadde_urun_id":"rs-deri"} «Metre»
+✓ H3 dönüşüm sırası satırda görünür: katsayı 25 (reçete birimi) × adet 3 = 75 cm × birim katsayısı 0,01 = 0,75 m — {"adet":3,"kapsam":"tum","katsayi":25,"birim_id":"brm-4cead280e68d4a52a7044806d4e08809","satir_id":"rs-1","proses_id":"prs-rs-kesim","ana_miktar":0.75,"varyant_id":"vry-rs-deri-S","birim_katsayi":0.01,"mamul_olcu_id":null,"recete_miktar":75,"hammadde_urun_id":"rs-deri"} «Metre»
 ✓ H4 Taba, bedensiz 2 adet, kutusuz: yalnız kesim deri Taba 0,6 m; «bu renkte kullanılmaz» ip düşer; Siyah satırları (bedene özel taban) girmez; kutu düşer — 1:deri-T=0.6 
 ✓ H5 Taba adım kümesi: kesim (kullanılmaz satırı dahil — model 1 ile aynı), paket (kutusuz), kontrol; saya YOK (Taba'da saya satırı yok) — RS kesim,RS paket,RS kontrol
 ✓ H6 değişken ambalaj, emirde kutu seçilmemiş → «kutu» hatası (tahmin edilmez) — kutu
@@ -20,20 +20,20 @@
 ✓ H11 katsayı 0,1234567 (7 ondalık) → doğrulama M2280 «en çok 6 ondalık — yuvarlanmaz»; üretimde izinsiz birim (Desimetre yalnız alış) → aynı iletide — «RS Terlik» reçetesi doğrulanamadı — 2 hata kaldı: 1. satır («RS Taban»): katsayı 0.1234567 en çok 6 ondalık olabilir — yuvarlanmaz, reçetede düzeltin; 2. satır («RS Deri»): birim «Desimetre» — birim bu hammaddede üretim işleminde izinli değil — hiçbir şey yazılmadı
 
 ── D — bir defalık doğrulama (öneri yalnız öneri, belirsizlikte durur, üstüne yazmaz)
-✓ D1 durum: e-1 prosesId önerisi (adı aynı tek kayıt), birimId önerisi, renkId önerisi (hammaddenin tek Siyah'ı), mamulRenkId önerisi; doğrulanmadı — e-1:prosesId:prs-rs-kesim e-1:mamulRenkId:r-siyah e-1:renkId:r-siyah e-1:birimId:brm-e1d2729997354520ad5050632f200521 e-2:prosesId:- e-2:mamulBeden:- e-2:renkId:- RS kontrol:ekProses:prs-rs-kontrol
+✓ D1 durum: e-1 prosesId önerisi (adı aynı tek kayıt), birimId önerisi, renkId önerisi (hammaddenin tek Siyah'ı), mamulRenkId önerisi; doğrulanmadı — e-1:prosesId:prs-rs-kesim e-1:mamulRenkId:r-siyah e-1:renkId:r-siyah e-1:birimId:brm-4c7e68f376964248872b56d738ed0e62 e-2:prosesId:- e-2:mamulBeden:- e-2:renkId:- RS kontrol:ekProses:prs-rs-kontrol
 ✓ D2 belirsizlik: «RS boya» iki proses ve «Lacivert» iki renk → öneri YOK (belirsiz), adaylar (hammaddenin bütün renk kayıtları, iki Lacivert dahil) listelenir; mamul bedeni boş → Tüm Bedenler adayı — 2. satır («RS İp»): «RS boya» prosesinin kimliği yok — Tanımlar'daki prosesi seçin (adı aynı 2 kayıt — belirsiz) · [{"ad":"Lacivert","id":"rs-lac-1"},{"ad":"Lacivert","id":"rs-lac-2"},{"ad":"Taba","id":"srenk-b0f70f1be079"}]
 ✓ D3 atamasız doğrulama → M2280 (hatalar listelenir), öneriler KENDİLİĞİNDEN yazılmadı (ürün aynı) — «RS Eski Bot» reçetesi doğrulanamadı — 8 hata kaldı: 1. satır («RS Deri»): «RS kesim» prosesinin kimliği yok — Tanımlar'daki prosesi seçin (öneri: adı aynı tek kayıt); 1. satır («RS Deri»): mamul reng
-✓ D4 dolu kimliğin üstüne yazma → M2281 (birimId zaten yazılı), hiçbir şey yazılmadı — Atama 1: «RS İp» satırında birimId zaten yazılı (brm-e1d2729997354520ad5050632f200521) — var olan kimliğin üstüne yazılmaz (reçeteyi düzenleyin)
+✓ D4 dolu kimliğin üstüne yazma → M2281 (birimId zaten yazılı), hiçbir şey yazılmadı — Atama 1: «RS İp» satırında birimId zaten yazılı (brm-4c7e68f376964248872b56d738ed0e62) — var olan kimliğin üstüne yazılmaz (reçeteyi düzenleyin)
 ✓ D5 başka ürünün rengi (deride Beyaz yok) → M2281 — Atama 1: «RS Deri» satırı için renkId değeri (rs-beyaz) geçerli bir kayıt değil (Tanımlar / hammaddenin / mamulün kaydı olmalı; boş adlı alana kimlik yazılmaz)
 ✓ D6 ekran açıldıktan sonra reçete değişti (recete_iz farklı) → M2282, hiçbir şey yazılmadı — «RS Eski Bot» reçetesi doğrulama ekranı açıldıktan sonra değişti — ekranı yenileyip yeniden bakın; hiçbir şey yazılmadı
 ✓ D7 kısmi atama (e-2 açık kaldı) → M2280, ilk atamalar da YAZILMADI (ya hep ya hiç) — «RS Eski Bot» reçetesi doğrulanamadı — 4 hata kaldı: 2. satır («RS İp»): «RS boya» prosesinin kimliği yok — Tanımlar'daki prosesi seçin (adı aynı 2 kayıt — belirsiz); 2. satır («RS İp»): mamul bedeni 
-✓ D8 kullanıcının seçtiği kimliklerle doğrulandı: yalnız boş alanlar yazıldı (e-2 belirsiz renk → seçilen Lacivert-2, proses → RS boya 2. kayıt) — [["prs-rs-kesim","brm-e1d2729997354520ad5050632f200521","r-siyah"],["prs-rs-boya-2","brm-e1d2729997354520ad5050632f200521","rs-lac-2"]]
-✓ D9 aynı sürümü yeniden doğrulamak yeni kayıt açmaz (aynı dogrulama_id; tabloda 1 kayıt) — rdg-1c67e63f397846b088be118465004d98
-✓ D10 yalnız ad değişti → özet aynı, doğrulama geçerli (yeniden onay istenmez) — 50feb27a2e6fb21e2e24b507a204f4bf → 50feb27a2e6fb21e2e24b507a204f4bf
-✓ D11 katsayı değişti → yeni özet, DOĞRULANMAMIŞ — 49c34fe57dae1f5dcdc5e11c3a8f31aa
-✓ D12 yeni sürüm doğrulandı → ikinci kayıt (eski kayıt değişmedi, silinmedi) — rdg-9a619619f80e47e49bdaacdddf88e422
-✓ D13 ürüne özgü birim dönüşüm katsayısı değişti (cm 0,01 → 0,0101) → o birimi kullanan reçetenin sürümü DOĞRULANMAMIŞ olur — d893470c2d17ca09467b08b21d5030a1
-✓ D14 katsayı geri 0,01 → aynı özet, önceki doğrulama yeniden geçerli (yeni kayıt yok) — rdg-5cfdbceaf39a4e05bc17362b61a07698
+✓ D8 kullanıcının seçtiği kimliklerle doğrulandı: yalnız boş alanlar yazıldı (e-2 belirsiz renk → seçilen Lacivert-2, proses → RS boya 2. kayıt) — [["prs-rs-kesim","brm-4c7e68f376964248872b56d738ed0e62","r-siyah"],["prs-rs-boya-2","brm-4c7e68f376964248872b56d738ed0e62","rs-lac-2"]]
+✓ D9 aynı sürümü yeniden doğrulamak yeni kayıt açmaz (aynı dogrulama_id; tabloda 1 kayıt) — rdg-5aa961e804a5472b91a1a97e0581b305
+✓ D10 yalnız ad değişti → özet aynı, doğrulama geçerli (yeniden onay istenmez) — 0f055c9601be5ef3cd1dbf6c9de1ce14 → 0f055c9601be5ef3cd1dbf6c9de1ce14
+✓ D11 katsayı değişti → yeni özet, DOĞRULANMAMIŞ — 34516ac3d761b0bf467aca23a2aedb53
+✓ D12 yeni sürüm doğrulandı → ikinci kayıt (eski kayıt değişmedi, silinmedi) — rdg-3e300813ce3f4487824ea1fb8012a6c5
+✓ D13 ürüne özgü birim dönüşüm katsayısı değişti (cm 0,01 → 0,0101) → o birimi kullanan reçetenin sürümü DOĞRULANMAMIŞ olur — dbe0b61aaaa22de8458eec0828acf79f
+✓ D14 katsayı geri 0,01 → aynı özet, önceki doğrulama yeniden geçerli (yeni kayıt yok) — rdg-afc95ee76c0a4e5b8fba0a429164b401
 
 ── B — başlatma: doğrulanmış sürüm, ekranın gördüğü hesap, eski yük
 ✓ B1 reçetenin bu sürümü doğrulanmamış → M2276 (Reçete doğrulama ekranına yönlendirir), hiçbir şey yazılmadı — M2276 «SNM-R1» (üretim ur-r1) başlatılamadı: «RS Bot» reçetesinin bu sürümü doğrulanmamış — Reçete doğrulama ekranından bir kez doğrulayın (aynı sürüm sonraki üretiml
@@ -42,7 +42,7 @@
 ✓ B4 hesapta hata (kutu seçilmemiş) → M2275, hata listelenir — M2275 «SNM-R3» (üretim ur-r3) başlatılamadı — reçeteden ihtiyaç hesabı tamamlanamadı (1 sorun): ««RS Kutu»» değişken ambalaj: emirde kutu seçilmemiş — hiçbir şey yazı
 ✓ B5 GEÇERSİZ ara bağı (ara proses kimliği Tanımlar'da yok, asıl kimliği yok): doğrulanamaz (M2280) ve başlatılamaz (M2275 «ara proses») — M2280 · M2275
 ✓ B6 başlatma: adımlar + ihtiyaçlar reçeteden (0,75 / 2 / 1 / 3), ayırma yalnız girilen üç satır — [{"sira":1,"varyant_id":"vry-rs-deri-S","m":"0.75"},{"sira":2,"varyant_id":"vry-rs-taban-40","m":"2"},{"sira":2,"varyant_id":"vry-rs-taban-41","m":"1"},{"sira":3,"varyant_id":"vry-rs-kutu-B","m":"3"}]
-✓ B7 sabit kopya yazıldı: durum geçerli, doğrulama kaydı, 2 beden, 4 satır (kullanılmaz / Taba satırları yok) — [{"durum":"gecerli","dogrulama_id":"rdg-5cfdbceaf39a4e05bc17362b61a07698","nb":2}] satır 4
+✓ B7 sabit kopya yazıldı: durum geçerli, doğrulama kaydı, 2 beden, 4 satır (kullanılmaz / Taba satırları yok) — [{"durum":"gecerli","dogrulama_id":"rdg-afc95ee76c0a4e5b8fba0a429164b401","nb":2}] satır 4
 ✓ B8 denetimler temiz
 
 ── E — eski istemcide reçete düzenlemesi sunucuda reddedilir (M2283), yeni istemcide kimlik zorunlu (M2284)
@@ -50,31 +50,31 @@
 ✓ E2 sürüm başlığı yok → M2283 — M2283
 ✓ E3 eski istemcinin reçeteye dokunmayan yazması (ad) etkilenmez — KABUL 
 ✓ E4 yeni istemci (1.744.905) kimlikli satırla → KABUL; sürüm doğrulanmamış hâle gelir — KABUL 
-✓ E5 yeni istemci: YAZILMIŞ ama çelişkili kimlik → M2284 (ad + kayıt yapılmadı): prosesId adıyla çelişen (RS saya ↔ «RS kesim»), birimId adıyla çelişen (Metre ↔ «Santimetre»), hammaddesiz proses kimliği adıyla çelişen — M2284 «RS Bot» reçetesinde «RS Deri» satırının proses kimliği (prs-rs-saya) prosesin adıyla («RS | M2284 «RS Bot» reçetesinde «RS Deri» satırının birimi «Santimetre» ile birim kimliği (brm-e1d272 | M2284 «RS Bot» ürününe eklenen hammaddesiz proses «RS paket» kimliği (prs-rs-kontrol) adıyla çel
+✓ E5 yeni istemci: YAZILMIŞ ama çelişkili kimlik → M2284 (ad + kayıt yapılmadı): prosesId adıyla çelişen (RS saya ↔ «RS kesim»), birimId adıyla çelişen (Metre ↔ «Santimetre»), hammaddesiz proses kimliği adıyla çelişen — M2284 «RS Bot» reçetesinde «RS Deri» satırının proses kimliği (prs-rs-saya) prosesin adıyla («RS | M2284 «RS Bot» reçetesinde «RS Deri» satırının birimi «Santimetre» ile birim kimliği (brm-4c7e68 | M2284 «RS Bot» ürününe eklenen hammaddesiz proses «RS paket» kimliği (prs-rs-kontrol) adıyla çel
 ✓ E5b TASLAK: prosesId / birimId / hammaddesiz proses kimliği EKSİK kayıt durdurmaz; durum «taslak» (doğrulanmış değil), eksik alan adaylarıyla listelenir — KABUL taslak:true | KABUL taslak:true | KABUL taslak:true
 ✓ E5c taslak reçete üretimde kullanılamaz: ihtiyaç hesabı eksik kimliği hata olarak verir (başlatma M2275 / M2276 ile durur) — proses,kutu | birim,kutu | proses,kutu
 ✓ E6 eski sürüme dönünce önceki doğrulama yeniden geçerli (aynı özet)
 
 ── T — teslim sabit reçeteyi okur; canlı reçete değişikliği başlamış üretimi etkilemez
-✓ T0 canlı reçete değişti (25 → 40 cm) ve yeni sürüm doğrulandı — rdg-eb5e98c0212940b48ee9ca712d0c4ada
+✓ T0 canlı reçete değişti (25 → 40 cm) ve yeni sürüm doğrulandı — rdg-fbfcd8f3fd8943089ae8fa7876caad11
 ✓ T1 kesim işi verildi (3 adet, 0,75 m) — KABUL 
-✓ T2 teslim önizlemesi 2 adet için SABİT reçeteden 0,5 m (canlı 40 cm DEĞİL) — [{"beklenen":0.5,"ihtiyac_id":"ihy-34a8abd598224ea9955176dc30530e5f","varyant_id":"vry-rs-deri-S","bedene_ozel":false}]
-✓ T3 canlı reçeteye göre tüketim (40 cm × 2 = 0,8) → M2278 (sabit 0,5); teslim yapılmadı — «SNM-R1» (üretim ur-r1) adım 1, iş atm-ac1487cfce75499b8062b6edd2d9a4f4 teslimi: tüketim, üretimin başlatıldığı (sabit) reçeteyle uyuşmuyor (işlenen 2 = sağlam + hurda): «RS Deri / Siyah / ölçüsüz» ihtiyacı ihy-34a8abd598224ea9955176dc30530e5f (üretim ur-r1): sabit reçeteye göre 0.5, girilen 0.8 — t
+✓ T2 teslim önizlemesi 2 adet için SABİT reçeteden 0,5 m (canlı 40 cm DEĞİL) — [{"beklenen":0.5,"ihtiyac_id":"ihy-d7bb2dca01c54a3498d39013230b5be3","varyant_id":"vry-rs-deri-S","bedene_ozel":false}]
+✓ T3 canlı reçeteye göre tüketim (40 cm × 2 = 0,8) → M2278 (sabit 0,5); teslim yapılmadı — «SNM-R1» (üretim ur-r1) adım 1, iş atm-e79b422264b34a2ab63fdcd9ede49647 teslimi: tüketim denetimi geçmedi — üretimin başlatıldığı (sabit) reçetenin önerisi ↔ fiilî tüketim (işlenen 2 = sağlam + hurda): «RS Deri / Siyah / ölçüsüz» ihtiyacı ihy-d7bb2dca01c54a3498d39013230b5be3 (üretim ur-r1): sabit re
 ✓ T4 sabit reçeteyle 0,5 + ayrıca fire 0,05 → KABUL — KABUL 
-✓ T5 A3-R2: MALZEMELİ adımda tüketim satırı hiç yazılmayan teslim → M2278 «tüketim satırı yok … tüketimsiz teslim yalnız malzemesiz adımda» (unutulmuş satır kabul edilmez) — M2278 «SNM-R1» (üretim ur-r1) adım 1, iş atm-ac1487cfce75499b8062b6edd2d9a4f4 teslimi: tüketim, üretimin başlatıldığı (sabit) reçeteyle uyuşmuyor (işlenen 1 = sağlam + hurda): «RS Deri / Siyah / ölçüsüz» ihtiyacı ihy-34a8abd598224ea9955176dc30530e5f (üretim ur-r1): 
-✓ T5b aynı teslim sabit tüketimle (0,25) yazılınca ustada kalan 0,2 m yetmez → M2220 (eksi kırpılmaz; tüketimsiz geçiş yolu yok) — M2220 «SNM-R1» (üretim ur-r1) adım 1, iş atm-ac1487cfce75499b8062b6edd2d9a4f4 ustasında «RS Deri / Siyah / ölçüsüz» ihtiyacı ihy-34a8abd598224ea9955176dc30530e5f (üretim ur-r1) için yeterli malzeme yok (ust
-✓ T6 bedene özel adımda beden dağılımı verilmedi (emir iki bedenli) → M2279 (tahmin edilmez) — «SNM-R1» (üretim ur-r1) adım 2, iş atm-c3a3dd0cdf7a4c36af83fceba15a8269 teslimi: bu adımda bedene özel reçete satırı var — teslimin beden dağılımı (bedenler) zorunlu (tahmin edilmez)
+✓ T5 A3-R2: MALZEMELİ adımda tüketim satırı hiç yazılmayan teslim → M2278 «tüketim satırı yok … tüketimsiz teslim yalnız malzemesiz adımda» (unutulmuş satır kabul edilmez) — M2278 «SNM-R1» (üretim ur-r1) adım 1, iş atm-e79b422264b34a2ab63fdcd9ede49647 teslimi: tüketim denetimi geçmedi — üretimin başlatıldığı (sabit) reçetenin önerisi ↔ fiilî tüketim (işlenen 1 = sağlam + hurda): «RS Deri / Siyah / ölçüsüz» ihtiyacı ihy-d7bb2dca01c54a349
+✓ T5b aynı teslim sabit tüketimle (0,25) yazılınca ustada kalan 0,2 m yetmez → M2220 (eksi kırpılmaz; tüketimsiz geçiş yolu yok) — M2220 «SNM-R1» (üretim ur-r1) adım 1, iş atm-e79b422264b34a2ab63fdcd9ede49647 ustasında «RS Deri / Siyah / ölçüsüz» ihtiyacı ihy-d7bb2dca01c54a3498d39013230b5be3 (üretim ur-r1) için yeterli malzeme yok (ust
+✓ T6 bedene özel adımda beden dağılımı verilmedi (emir iki bedenli) → M2279 (tahmin edilmez) — «SNM-R1» (üretim ur-r1) adım 2, iş atm-8494992202844ee7bf4c276360511f7e teslimi: bu adımda bedene özel reçete satırı var — teslimin beden dağılımı (bedenler) zorunlu (tahmin edilmez)
 ✓ T7 beden toplamı işlenen adede eşit değil → M2279 — Beden dağılımının toplamı (1) bu teslimin işlenen adedine (sağlam + hurda = 2) eşit olmalı
-✓ T8 40 bedeni teslimde 41 tabanı tüketmek → M2278 (beklenen 41: 0, 40: 1) — «SNM-R1» (üretim ur-r1) adım 2, iş atm-c3a3dd0cdf7a4c36af83fceba15a8269 teslimi: tüketim, üretimin başlatıldığı (sabit) reçeteyle uyuşmuyor (işlenen 1 = sağlam + hurda): «RS Taban / renksiz / 41» ihtiyacı ihy-4492c6f013eb48ab898c1fa6b2c216e3 (üretim ur-r1): sabit reçeteye göre 0, girilen 1; «RS Taba
+✓ T8 40 bedeni teslimde 41 tabanı tüketmek → M2278 (beklenen 41: 0, 40: 1) — «SNM-R1» (üretim ur-r1) adım 2, iş atm-8494992202844ee7bf4c276360511f7e teslimi: tüketim denetimi geçmedi — üretimin başlatıldığı (sabit) reçetenin önerisi ↔ fiilî tüketim (işlenen 1 = sağlam + hurda): «RS Taban / renksiz / 41» ihtiyacı ihy-3a8df494b35d48ac8baa180e6a753589 (üretim ur-r1): sabit reçe
 ✓ T9 40 × 2, taban 40 × 2 → KABUL; beden dağılımı kaydedildi — KABUL 
-✓ T10 40 bedeninde emir aşılıyor (emir 2, önce 2, bu 1) → M2279 — «SNM-R1» (üretim ur-r1) adım 2, iş atm-c3a3dd0cdf7a4c36af83fceba15a8269 teslimi: «40» bedeninde işlenen toplam emri aşıyor (sınır 2, önce 2, bu teslim 1)
+✓ T10 40 bedeninde emir aşılıyor (emir 2, önce 2, bu 1) → M2279 — «SNM-R1» (üretim ur-r1) adım 2, iş atm-8494992202844ee7bf4c276360511f7e teslimi: «40» bedeninde işlenen toplam emri aşıyor (sınır 2, önce 2, bu teslim 1)
 ✓ T11a emirde olmayan beden → M2279 — Beden 1: ölçü kayıt yok (b-99) bu üretim emrinin bedenlerinde yok
 ✓ T11 41 × 1 → KABUL — KABUL 
 ✓ T13 denetimler temiz
 
 ── G — başlatma geri alınınca reçete kopyası silinmez, 'geri_alindi' işaretlenir
 ✓ G1 Taba emri başlatıldı (kopya geçerli) — KABUL 
-✓ G2 geri alındı: kopya ve satırları DURUYOR, durum 'geri_alindi' + zaman + geri alma isteği — KABUL {"durum":"geri_alindi","z":true,"geri_istek":"ugr-9680-41","dogrulama_id":"rdg-eb5e98c0212940b48ee9ca712d0c4ada"} satır 1→1
+✓ G2 geri alındı: kopya ve satırları DURUYOR, durum 'geri_alindi' + zaman + geri alma isteği — KABUL {"durum":"geri_alindi","z":true,"geri_istek":"ugr-11598-41","dogrulama_id":"rdg-fbfcd8f3fd8943089ae8fa7876caad11"} satır 1→1
 ✓ G3 görünümde izlenebilir (stk2_uretim_recete_v) — 1
 ✓ G4 kopya doğrudan silinemez (defter koruması) — M2010
 ✓ G5 denetimler temiz (U17: geri alınan üretimin kopyası geçerli değil)
@@ -110,7 +110,7 @@
 ✓ A10 başlatıldı (ara adımın ihtiyacı ara proses kimliğiyle ayrıldı): adım kayıtları sırayla, ara adımlar ara_proses_id ile işaretli, görünümde malzemesiz = baskı + kontrol — [{"sira":1,"proses_id":"prs-rs-kesim","ara_proses_id":null,"ara_proses":false,"malzemesiz":false},{"sira":2,"proses_id":"ara-rs-nakis","ara_proses_id":"ara-rs-nakis","ara_proses":true,"malzemesiz":false},{"sira":3,"proses_id":"ara-rs-baski","ara_proses_id":"ara-rs-baski","ara_proses":true,"malzemesiz":true},{"sira":4,"proses_id":"prs-rs-kontrol","ara_proses_id":null,"ara_proses":false,"malzemesiz":true}]
 
 ── M — malzemesiz proses tüketimsiz teslim edilir; malzemeli adımda unutulan tüketim reddedilir
-✓ M1 malzemeli adım (kesim) tüketimsiz teslim → M2278 «tüketim satırı yok» — KABUL · M2278 «SNM-N1» (üretim ur-n1) adım 1, iş atm-ce6a4825c1dd49c4ab3a07a7c2bfe21b teslimi: tüketim, üretimin başlatıldığı (sabit) reçeteyle uyuşmuyor (işlenen 2 = sağlam + hurda): «RS Deri / Siyah / ölçüsüz» ih
+✓ M1 malzemeli adım (kesim) tüketimsiz teslim → M2278 «tüketim satırı yok» — KABUL · M2278 «SNM-N1» (üretim ur-n1) adım 1, iş atm-c05402bf9f2c4cdab91d35781f29a516 teslimi: tüketim denetimi geçmedi — üretimin başlatıldığı (sabit) reçetenin önerisi ↔ fiilî tüketim (işlenen 2 = sağlam + hurda)
 ✓ M2 aynı teslim sabit tüketimle → KABUL — KABUL 
 ✓ M3 hammaddeli ARA proses (nakış) normal proses gibi: tüketimsiz → M2278, tüketimle → KABUL — KABUL · M2278 · KABUL
 ✓ M4 malzemesiz ARA proses (baskı, satırı yok) tüketimsiz teslim → KABUL — KABUL · KABUL 
@@ -124,7 +124,7 @@
 ✓ K4 kimlik 1. Beyaz → kutu-B (aynı ad, farklı kayıt ayrı tutulur) — 1:deri-S=0.4 2:taban-40=1 3:kutu-B=1 
 
 ── O — doğrulamanın kimlik ekleri model 1 onayını bayatlatmaz; onaydan sonra gerçek değişiklik bayatlatır
-✓ O1 onay doğrulamadan önce taze (174 damgası = reçete özeti); doğrulama prosesId + birimId + renkId (tek «Siyah») ekledi → onay TAZE kalır, eklenenler receteOnay.kimlikEkleri'nde — true → true [{"alan":"prosesId","deger":"prs-rs-kesim","satir_id":"o-1"},{"alan":"birimId","deger":"brm-e1d2729997354520ad5050632f200521","satir_id":"o-1"},{"alan":"renkId","deger":"r-siyah","satir_id":"o-1"}]
+✓ O1 onay doğrulamadan önce taze (174 damgası = reçete özeti); doğrulama prosesId + birimId + renkId (tek «Siyah») ekledi → onay TAZE kalır, eklenenler receteOnay.kimlikEkleri'nde — true → true [{"alan":"prosesId","deger":"prs-rs-kesim","satir_id":"o-1"},{"alan":"birimId","deger":"brm-4c7e68f376964248872b56d738ed0e62","satir_id":"o-1"},{"alan":"renkId","deger":"r-siyah","satir_id":"o-1"}]
 ✓ O2 onaydan sonra katsayı değişti (bayat) → doğrulama kimlik ekleri yazsa da onay BAYAT kalır (taşıma yok, damga aklanmaz) — false → false {"imza":"i-2","sunucuOzet":"773858a7311983e4a4199eb21245b12f"}
 ✓ O3 aynı adlı iki renk kaydından biri seçildi → model 1 davranışı aynı kalacağı gösterilemez: hiçbir ek taşınmaz, onay yenilenmeli (bayat) — KABUL false {"imza":"i-3","sunucuOzet":"9725f54bacb110ab19496441cc339422"}
 ✓ O4 boş mamul bedenine «Tüm Bedenler» (kapsam değişikliği) → taşınmaz, onay bayat — KABUL false
@@ -134,8 +134,8 @@
 ✓ O8 varyant eşdeğerliği: deri Siyah→siyah DOĞRU; ip «Lacivert» (iki kayıt) YANLIŞ; ip «Taba» adı + Lacivert kimliği (başka varyanta yönlendirme) YANLIŞ; ip Taba→taba DOĞRU — true,false,false,true
 
 ── N — Modelhane: henüz ürün olmayan modelin reçetesi aynı çekirdekten (salt okur) denetlenir
-✓ N1 kimliksiz model satırı → «taslak»: prosesId / birimId / renkId eksik (öneri + adaylar); mamul bedeni / rengi denetlenmez (mamulün kaydı yok) — taslak prosesId:prs-rs-kesim renkId:r-siyah birimId:brm-e1d2729997354520ad5050632f200521
+✓ N1 kimliksiz model satırı → «taslak»: prosesId / birimId / renkId eksik (öneri + adaylar); mamul bedeni / rengi denetlenmez (mamulün kaydı yok) — taslak prosesId:prs-rs-kesim renkId:r-siyah birimId:brm-4c7e68f376964248872b56d738ed0e62
 ✓ N2 kimlikli model satırı → «kimlikler_tam», hata yok (doğrulama DEĞİL: ürün kendi kartında doğrulanır) — []
 ✓ N3 oturumlu kullanıcı çağırır (salt okur), anonim çağıramaz — KABUL anon false
 
-ÖZET: 111 ✓ / 0 ✗ (3 sn)
+ÖZET: 111 ✓ / 0 ✗ (2 sn)

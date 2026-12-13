@@ -6,9 +6,12 @@
 // TEK YAZMA YOLU: sunucu `stk2_teslim_al(p)` (M3) — tek veritabanı işlemi; biri reddedilirse hiçbir fiş / sayı kalmaz. Ekran yük kurar:
 //   * adet = Σ beden sağlamı (KABUL edilen), hurda_adet = Σ beden hurdası; bedenler = beden başına işlenen (sağlam + hurda) — sunucu emrin
 //     bedenleriyle ve beden tavanıyla denetler (M2279). Telafi işinde yalnız telafinin bedeni gösterilir.
-//   * satirlar: TÜKETİM miktarını kullanıcı GİRMEZ — sunucunun salt okur önizlemesi `stk2_teslim_tuketim` (teslimin sabit reçete hesabıyla
-//     AYNI formül) işlenen dağılımından hesaplar; ekran dönen sayıyı AYNEN (dize) gönderir, sunucu teslimde yeniden hesaplayıp eşitliği
-//     ister (M2278). Fazlası FİRE satırıyla, kullanıcının girdiği miktarla.
+//   * satirlar: TÜKETİM ÖNERİSİ sunucunun salt okur önizlemesinden (`stk2_teslim_tuketim`, teslimin sabit reçete hesabıyla AYNI formül)
+//     gelir ve tüketim alanını DOLDURUR; kullanıcı FİİLÎ tüketimi düzeltebilir (A3 14. tur — 220 §1588 "reçete önerir, kullanıcı düzeltir").
+//     Fiilî öneriden farklıysa o malzeme için GEREKÇE zorunlu → tuketim_farklari:[{ihtiyac_id, gerekce}] (sunucu gerekçesiz farkı M2278
+//     ile reddeder; fark yokken gerekçe göndermez). Az tüketimde kalan USTADA KALIR; fazla tüketim fire SAYILMAZ — fire ayrı alan, ayrı
+//     karar. Öneri değişince (sağlam / hurda / beden) girilmiş fiilî tüketim ve gerekçesi sıfırlanır: eski öneriye göre yazılmış sayı yeni
+//     adetle sessizce gitmesin. Öneri, fiilî ve fark tabloda ayrı sütunlarda görünür.
 //   * iade: varsayılan YOK. "Malzeme fiziksel olarak geri geldi" kutusu AÇIKÇA işaretlenince iade satırları (miktar + depo + hedef, hepsi
 //     açık seçim) girilir → iade_geldi: true + iade_satirlar → ayrı İAD fişi (M2212 / M2015 sunucuda da).
 //   * mamul: yalnız SON adımın NORMAL işinde, sağlam > 0 iken: beden başına mamul varyantı KİMLİKLE ve depo AÇIKÇA seçilir (depo önerilmez,
@@ -51,6 +54,8 @@ function Stk2TeslimAl({ urunler, tanimlar, depolar, birimler, yetkili, yazilabil
   const [varyant, setVaryant] = useState({});         // beden anahtarı → mamul varyant kimliği
   const [mDepo, setMDepo] = useState({});             // beden anahtarı → mamul deposu
   const [fire, setFire] = useState({});               // ihtiyac_id → fire
+  const [tuk, setTuk] = useState({});                 // ihtiyac_id → kullanıcının yazdığı FİİLÎ tüketim (yoksa öneri)
+  const [tukGerekce, setTukGerekce] = useState({});   // ihtiyac_id → öneriden farkın gerekçesi
   const [iadeGeldi, setIadeGeldi] = useState(false);
   const [iade, setIade] = useState({});               // ihtiyac_id → {m, depo, hedef}
   const [hGerekce, setHGerekce] = useState("");
@@ -142,7 +147,7 @@ function Stk2TeslimAl({ urunler, tanimlar, depolar, birimler, yetkili, yazilabil
   useEffect(() => { atamaOku(atamaId, atama && atama.adim_id); }, [atamaId, atama && atama.adim_id, yenile]); // eslint-disable-line
 
   const formuSifirla = () => {
-    setSaglam({}); setHurda({}); setVaryant({}); setMDepo({}); setFire({}); setIadeGeldi(false); setIade({});
+    setSaglam({}); setHurda({}); setVaryant({}); setMDepo({}); setFire({}); setTuk({}); setTukGerekce({}); setIadeGeldi(false); setIade({});
     setHGerekce(""); setHDurum(""); setHKonum(""); setHAciklama(""); setAciklama(""); setOnizleme(null);
   };
   useEffect(() => { setAtamaId(""); formuSifirla(); setAcikBelge(""); setBelgeDetay(null); setSonBelgeler(null); }, [secili]);
@@ -190,18 +195,27 @@ function Stk2TeslimAl({ urunler, tanimlar, depolar, birimler, yetkili, yazilabil
     return () => { iptal = true; };
   }, [onizIs, islenen, dagJson]);
   const onizGuncel = !!(onizleme && onizleme.anahtar === onizAnahtar && !onizleme.hata);
+  // Öneri anahtarı (iş + işlenen + dağılım) değişince elle yazılmış fiilî tüketim ve gerekçe sıfırlanır (eski adede göre yazılmış sayı kalmasın).
+  useEffect(() => { setTuk({}); setTukGerekce({}); }, [onizAnahtar]);
   const beklenen = (ihId) => { if (!onizGuncel) return "0"; const s = onizleme.satirlar.find((x) => x.ihtiyac_id === ihId); return s ? String(s.beklenen) : "0"; };
   const ustada = (ihId) => { const b = ustaBak.find((x) => x.ihtiyac_id === ihId); return b ? String(b.kalan) : "0"; };
 
   // ── Satır hesabı (ön bilgi) ──
   const satirlar = ihtiyaclar.map((x) => {
-    const tk = normalIs ? beklenen(x.ihtiyac_id) : "0";
+    const oneri = normalIs ? beklenen(x.ihtiyac_id) : "0";
+    const elle = normalIs && Object.prototype.hasOwnProperty.call(tuk, x.ihtiyac_id);
+    const tkHam = elle ? nrm(tuk[x.ihtiyac_id]) : oneri;
+    const tkGecerli = /^\d+(\.\d+)?$/.test(tkHam);
+    const tk = tkGecerli ? tkHam : "0";
+    const tkFark = tkGecerli ? fark(tk, oneri) : null;
+    const farkli = !!(tkFark && Number(tkFark) !== 0);
+    const gerekce = (tukGerekce[x.ihtiyac_id] || "").trim();
     const fr = nrm(fire[x.ihtiyac_id] || "");
     const io = iade[x.ihtiyac_id] || {};
     const im = iadeGeldi ? nrm(io.m || "") : "";
     const dusen = stk2Topla(stk2Topla(tk, fr && sifirdanBuyuk(fr) ? fr : "0") || "0", im && sifirdanBuyuk(im) ? im : "0") || "0";
     const kalacak = fark(ustada(x.ihtiyac_id), dusen);
-    return { x, tk, fr, im, io, dusen, kalacak, yetmez: kalacak == null || negatif(kalacak) };
+    return { x, oneri, tk, tkHam, tkGecerli, tkFark, farkli, gerekce, fr, im, io, dusen, kalacak, yetmez: kalacak == null || negatif(kalacak) };
   });
 
   const sorunlar = [];
@@ -222,6 +236,8 @@ function Stk2TeslimAl({ urunler, tanimlar, depolar, birimler, yetkili, yazilabil
       else if (onizleme.hata) sorunlar.push(`tüketim hesaplanamadı: ${onizleme.hata}`);
     }
     satirlar.forEach((s) => {
+      if (normalIs && !s.tkGecerli) sorunlar.push(`${s.x.urun_ad}: fiilî tüketim sıfır ya da pozitif sayı olmalı`);
+      if (normalIs && s.farkli && !s.gerekce) sorunlar.push(`${s.x.urun_ad}: fiilî tüketim öneriden farklı (öneri ${stk2Sayi(s.oneri)}, fiilî ${stk2Sayi(s.tk)}) — farkın gerekçesi yazılmalı`);
       if (s.fr && !sifirdanBuyuk(s.fr)) sorunlar.push(`${s.x.urun_ad}: fire > 0 olmalı`);
       if (s.im && !sifirdanBuyuk(s.im)) sorunlar.push(`${s.x.urun_ad}: iade > 0 olmalı`);
       if (iadeGeldi && s.im && sifirdanBuyuk(s.im)) {
@@ -259,6 +275,8 @@ function Stk2TeslimAl({ urunler, tanimlar, depolar, birimler, yetkili, yazilabil
         if (s.fr && sifirdanBuyuk(s.fr)) ts.push({ ihtiyac_id: s.x.ihtiyac_id, tur: "fire", girilen_miktar: s.fr });
       });
       if (ts.length) p.satirlar = ts;
+      const fk = normalIs ? satirlar.filter((s) => s.farkli).map((s) => ({ ihtiyac_id: s.x.ihtiyac_id, gerekce: s.gerekce })) : [];
+      if (fk.length) p.tuketim_farklari = fk;
       if (iadeGeldi) {
         p.iade_geldi = true;
         p.iade_satirlar = satirlar.filter((s) => s.im && sifirdanBuyuk(s.im)).map((s) => ({ ihtiyac_id: s.x.ihtiyac_id, girilen_miktar: s.im, depo_id: s.io.depo, hedef: s.io.hedef }));
@@ -499,15 +517,26 @@ function Stk2TeslimAl({ urunler, tanimlar, depolar, birimler, yetkili, yazilabil
           {adim && adim.malzemesiz && <div data-stk2-teslim-malzemesiz="1" style={{ fontSize: 12, marginBottom: 6 }}>Bu adım malzemesiz: tüketim satırı yok.</div>}
           {ihtiyaclar.length > 0 && (
             <div>
-              <div style={{ fontWeight: 700, margin: "4px 0" }}>Malzeme (ana birimde) — tüketim sabit reçeteden hesaplanır</div>
+              <div style={{ fontWeight: 700, margin: "4px 0" }}>Malzeme (ana birimde) — reçete tüketimi ÖNERİR; fiilî tüketimi düzeltebilirsiniz (farkta gerekçe), fire ayrı</div>
               <table style={{ borderCollapse: "collapse", width: "100%", marginBottom: 6 }}>
-                <thead><tr><th style={H}>Malzeme</th><th style={H}>Ustada (şimdi)</th><th style={H}>Tüketim (bu teslim)</th><th style={H}>Fire</th>{iadeGeldi && <th style={H}>İade (geri gelen)</th>}<th style={H}>Teslimden sonra ustada kalacak</th></tr></thead>
+                <thead><tr><th style={H}>Malzeme</th><th style={H}>Ustada (şimdi)</th><th style={H}>Öneri (sabit reçete)</th><th style={H}>Fiilî tüketim</th><th style={H}>Fire (ayrı)</th>{iadeGeldi && <th style={H}>İade (geri gelen)</th>}<th style={H}>Teslimden sonra ustada kalacak</th></tr></thead>
                 <tbody>
                   {satirlar.map((s) => (
                     <tr key={s.x.ihtiyac_id} data-stk2-teslim-ihtiyac={s.x.varyant_id}>
                       <td style={H}>{ihAd(s.x)}{s.x.iptal ? " (ihtiyaç iptal)" : ""}</td>
                       <td style={H} data-stk2-teslim-ustada="1">{stk2Sayi(ustada(s.x.ihtiyac_id))} {bAd(s.x)}</td>
-                      <td style={H} data-stk2-teslim-tuketim={s.tk}>{stk2Sayi(s.tk)} {bAd(s.x)}</td>
+                      <td style={H} data-stk2-teslim-oneri={s.oneri}>{stk2Sayi(s.oneri)} {bAd(s.x)}</td>
+                      <td style={H} data-stk2-teslim-tuketim={s.tk}>
+                        <input data-stk2-teslim-tuketim-gir={s.x.ihtiyac_id} inputMode="decimal" disabled={!normalIs || !onizGuncel} value={s.tkHam} style={{ width: 70, padding: 3 }}
+                          onChange={(e) => setTuk((m) => ({ ...m, [s.x.ihtiyac_id]: e.target.value }))} /> {bAd(s.x)}
+                        {s.farkli && (
+                          <div data-stk2-teslim-fark={s.x.ihtiyac_id} style={{ fontSize: 11, marginTop: 2 }}>
+                            fark {negatif(s.tkFark) ? "" : "+"}{stk2Sayi(s.tkFark)} ({negatif(s.tkFark) ? "az kalan ustada kalır" : "fazla tüketim — fire sayılmaz"})<br />
+                            <input data-stk2-teslim-fark-gerekce={s.x.ihtiyac_id} placeholder="Farkın gerekçesi (zorunlu)" value={tukGerekce[s.x.ihtiyac_id] || ""} style={{ width: 200, padding: 3, marginTop: 2 }}
+                              onChange={(e) => setTukGerekce((m) => ({ ...m, [s.x.ihtiyac_id]: e.target.value }))} />
+                          </div>
+                        )}
+                      </td>
                       <td style={H}><input data-stk2-teslim-fire={s.x.ihtiyac_id} inputMode="decimal" value={fire[s.x.ihtiyac_id] || ""} style={{ width: 70, padding: 3 }}
                         onChange={(e) => setFire((m) => ({ ...m, [s.x.ihtiyac_id]: e.target.value }))} /></td>
                       {iadeGeldi && (

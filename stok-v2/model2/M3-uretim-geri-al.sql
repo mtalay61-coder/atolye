@@ -25,7 +25,7 @@ begin
                            'stk2_uretim_islem','stk2_uretim_islem_fis','stk2_uretim_hurda','stk2_uretim_kapanis','stk2_yolda_coz_belge',
                            'stk2_recete_dogrulama','stk2_uretim_recete','stk2_uretim_recete_satir','stk2_uretim_teslim_beden',
                            'stk2_hurda_hareket','stk2_uretim_telafi','stk2_hurda_durum','stk2_hurda_durum_gecmis',
-                           'stk2_uretim_hurda_beden','stk2_usta_fason','stk2_usta_fason_gecmis'] loop
+                           'stk2_uretim_hurda_beden','stk2_usta_fason','stk2_usta_fason_gecmis','stk2_uretim_tuketim'] loop
     execute format('select count(*) from public.%I', t) into v_sayi;
     if v_sayi > 0 then v_liste := v_liste || format('%s %s satır', t, v_sayi); end if;
   end loop;
@@ -64,6 +64,7 @@ drop trigger if exists stk2_a3_fis_koru on public.stk2_fis;
 -- doğrulama kaydı varsa dosya yukarıda zaten durur.
 drop trigger if exists a1_stk2_a3r_recete_koru on public.urunler;
 
+drop view if exists public.stk2_uretim_tuketim_v;
 drop view if exists public.stk2_uretim_mamul_aday_v;
 drop view if exists public.stk2_hurda_beden_v;
 drop view if exists public.stk2_usta_fason_gecmis_v;
@@ -113,6 +114,7 @@ begin
   end loop;
 end $$;
 
+drop table if exists public.stk2_uretim_tuketim;
 drop table if exists public.stk2_uretim_teslim_beden;
 drop table if exists public.stk2_uretim_recete_satir;
 drop table if exists public.stk2_uretim_recete;

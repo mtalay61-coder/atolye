@@ -6,7 +6,8 @@
 // Taban: den210 kopyası + M1 + M2 + M3 + dönem D1. Üretimler ve işler YÖNETİM bağlantısıyla kurulur (başlatma + İşi Ver); Teslim Al akışı
 // yalnız stok/üretim görüntüleme + uretim.teslim_al taşıyan "Teslimci" ile koşar (anahtarı Yönetici ekrandaki yetki düzenleyicisinden
 // verir, Y). Kopya sonda silinir (A3E_TUT=1 tutar). Sırayla koşar; aynı anda ikinci tarayıcı koşusu yok.
-// Kullanım: cd test && node derle.js && node paket-test.js && KOPRU_PG=... node model2/a3e4-ekran.js [Y,E,B,I]
+// A3 14. tur (T): tüketim ÖNERİSİ ↔ FİİLÎ tüketim ↔ fire ayrı; öneriden farkta gerekçe zorunlu (220 §1588).
+// Kullanım: cd test && node derle.js && node paket-test.js && KOPRU_PG=... node model2/a3e4-ekran.js [Y,E,T,B,I]
 const path = require("path");
 const { ekranAc, yenile, O } = require("../ekran/ortak-ekran.js");
 const M = require("./ortak.js");
@@ -14,8 +15,8 @@ const { receteYap, receteYaz, dogrula } = require("./recete-yardim");
 const KOK = path.join(__dirname, "../..");
 const SABLON = process.env.M2_SABLON || "den210";
 const DB = `m3e4_${process.pid}`;
-const SECIM = (process.argv[2] || "Y,E,B,I").split(",");
-const SURUM = "1.744.908";
+const SECIM = (process.argv[2] || "Y,E,T,B,I").split(",");
+const SURUM = "1.744.909";
 let gec = 0, kal = 0; const kalanlar = [];
 const kisa = (s, n = 200) => String(s == null ? "" : s).replace(/\s+/g, " ").slice(0, n);
 const ok = (kod, kosul, ayrinti = "") => { if (kosul) gec++; else { kal++; kalanlar.push(kod); } console.log(`${kosul ? "✓" : "✗"} ${kod}${ayrinti ? " — " + kisa(ayrinti, 400) : ""}`); };
@@ -61,14 +62,14 @@ async function kur() {
   // Stok: Siyah-40 A 200; Taba-41 A 50.
   for (const [v, d, m] of [[V.S40, F.A, 200], [V.T41, F.A, 50]]) await rpc("stk2_fis_yaz", { tur: "GIR", satirlar: [{ varyant_id: v, depo_id: d, girilen_miktar: m }] });
   // Üretimler: 10 adet, Siyah (renk KİMLİKLİ), 40 × 6 + 41 × 4. ur-1 akış (E), ur-3 yanıt kaybı (B), ur-4 iki cihaz (İ), ur-5 yetki (Y).
-  await q(`insert into uretim (id, siparis_no, urun_id, adet, renk, ek, beden_miktarlari, asama) values ${[1, 3, 4, 5].map((i) => `('ur-${i}', 'SNM-E4-${i}', '${UE}', 10, 'Siyah',
+  await q(`insert into uretim (id, siparis_no, urun_id, adet, renk, ek, beden_miktarlari, asama) values ${[1, 3, 4, 5, 6].map((i) => `('ur-${i}', 'SNM-E4-${i}', '${UE}', 10, 'Siyah',
     '{"renkId": "r-siyah", "olcuIdleri": {"40": "${B40}", "41": "${B41}"}}'::jsonb, '[{"beden": "40", "miktar": 6}, {"beden": "41", "miktar": 4}]'::jsonb, 'Planlandı')`).join(", ")}`);
   // Reçete: satırlar emrin renk KİMLİĞİNE (mamulRenkId r-siyah) bağlı — bedenli + kimlikli emir (uygun satır kuralı kimlikle).
   const yap = await receteYap(c, { urun: UE, adet: 10, adimlar: ADIMLAR, ihtiyaclar: IHT });
   yap.recete = yap.recete.map((r) => ({ ...r, mamulRenk: "Siyah", mamulRenkId: "r-siyah" }));
   await receteYaz(c, UE, yap);
   const dg = await dogrula(c, UE); if (!dg.ok) throw new Error("reçete doğrulanamadı: " + JSON.stringify(dg).slice(0, 300));
-  for (const u of ["ur-1", "ur-3", "ur-4", "ur-5"]) {
+  for (const u of ["ur-1", "ur-3", "ur-4", "ur-5", "ur-6"]) {
     const hesap_iz = (await q("select stk2_recete_ihtiyac($1) h", [u]))[0].h.hesap_iz;
     await rpc("stk2_uretim_baslat", { uretim_id: u, hesap_iz, ayirma: [{ proses_id: PR.kesim, varyant_id: V.S40, depo_id: F.A, girilen_miktar: 30 },
       { proses_id: PR.saya, varyant_id: V.T41, depo_id: F.A, girilen_miktar: 4 }] });
@@ -324,6 +325,76 @@ async function e() {
   } finally { await x.tarayici.close(); await x.k.kapat(); }
 }
 
+// ════════ T — A3 14. tur: öneri ≠ fiilî tüketim (gerekçeli), fire ayrı ════════
+async function t() {
+  console.log("\n── T — tüketim önerisi / fiilî tüketim / fire ayrı (Teslimci)");
+  const x = await ekranAc(DB, { kullanici: "Teslimci", adres: O.TEST_KOK + "test.html" }); const s = x.sayfa; izle(s);
+  const u = "ur-6";
+  const giris = (ih) => `[data-stk2-teslim-tuketim-gir="${ih}"]`;
+  const kayit = async (isl) => (await q("select trim_scale(oneri)::text o, trim_scale(tuketim)::text t, trim_scale(fire)::text f, gerekce g from stk2_uretim_tuketim where islem_id = $1", [isl]));
+  const sonIslem = () => d1("select id from stk2_uretim_islem where atama_id = $1 and tur = 'teslim_al' order by olusturma desc limit 1", [F[u].k1]);
+  try {
+    await modulAc(s); await sekme(s, "teslim"); await uretimAc(s, u); await isSec(s, F[u].k1);
+    // T1 — AZ tüketim: 40 × 2 sağlam → öneri 6 (2 × 3); fiilî 5 yazılır → fark −1, gerekçe zorunlu, gönder kapalı.
+    await doldur(s, `[data-stk2-teslim-saglam="${B40}"]`, 2); await bekle(s, 1500);
+    const on1 = await s.locator(`[data-stk2-teslim-ihtiyac="${V.S40}"] [data-stk2-teslim-oneri]`).getAttribute("data-stk2-teslim-oneri");
+    const dolu1 = await s.locator(giris(F[u].i1)).inputValue();
+    const farkYok = await s.locator(`[data-stk2-teslim-fark="${F[u].i1}"]`).count();
+    await doldur(s, giris(F[u].i1), 5);
+    const fk1 = kisa(await s.locator(`[data-stk2-teslim-fark="${F[u].i1}"]`).innerText(), 120);
+    const srn1 = await sorunlar(s); const kapali1 = await gonderKapali(s); const kl1 = await kalacakHucre(s, V.S40);
+    ok("T1 öneri (sabit reçete) 6 ayrı sütunda; fiilî tüketim alanı öneriyle DOLU ve düzenlenebilir; 5 yazılınca fark −1 «az kalan ustada kalır», gerekçe alanı açılır, gerekçesiz gönder kapalı; ustada kalacak 25",
+      on1 === "6" && dolu1 === "6" && farkYok === 0 && /-1/.test(fk1) && /ustada kalır/.test(fk1) && /gerekçesi yazılmalı/.test(srn1) && kapali1 && kl1 === "25",
+      `${on1} ${dolu1} ${farkYok} · ${fk1} · ${srn1} · ${kl1}`);
+    await doldur(s, `[data-stk2-teslim-fark-gerekce="${F[u].i1}"]`, "pastal sıkı serildi");
+    const o1 = await yazilanlar();
+    govdeler.length = 0;
+    await tikla(s, '[data-stk2="teslim-gonder"]', 3500);
+    const p1 = sonTeslimGovde(); const isl1 = await sonIslem();
+    ok("T2 gönder: yük satirlar [tüketim «5»] + tuketim_farklari [{ihtiyac, gerekçe}]; sunucuda öneri 6 / fiilî 5 / fire 0 / gerekçe ayrı kayıt; usta 30 − 5 = 25 (fark ustada KALDI), fire yazılmadı",
+      p1 && esit(p1.satirlar, [{ ihtiyac_id: F[u].i1, tur: "tuketim", girilen_miktar: "5" }]) && esit(p1.tuketim_farklari, [{ ihtiyac_id: F[u].i1, gerekce: "pastal sıkı serildi" }])
+      && esit(await kayit(isl1), [{ o: "6", t: "5", f: "0", g: "pastal sıkı serildi" }]) && (await ustaKalan(F[u].k1, F[u].i1)) === "25" && fark(o1, await yazilanlar()) === "0/1/1/1/1/0",
+      `${JSON.stringify(p1).slice(0, 260)} · ${JSON.stringify(await kayit(isl1))} · ${fark(o1, await yazilanlar())}`);
+    // T3 — öneri değişince elle yazılan sıfırlanır.
+    await bekle(s, 800); await isSec(s, F[u].k1);
+    await doldur(s, `[data-stk2-teslim-saglam="${B40}"]`, 1); await bekle(s, 1500);
+    await doldur(s, giris(F[u].i1), 7);
+    await doldur(s, `[data-stk2-teslim-saglam="${B40}"]`, 2); await bekle(s, 1800);
+    const dolu3 = await s.locator(giris(F[u].i1)).inputValue(); const fk3 = await s.locator(`[data-stk2-teslim-fark="${F[u].i1}"]`).count();
+    ok("T3 sağlam adedi değişince (öneri 3 → 6) elle yazılmış fiilî (7) ve gerekçe SIFIRLANIR, alan yeni öneriyle dolar (eski adede göre yazılmış sayı sessizce gitmez)",
+      dolu3 === "6" && fk3 === 0, `${dolu3} ${fk3}`);
+    // T4 — FAZLA tüketim + ayrı fire: 40 × 1 → öneri 3; fiilî 4 (gerekçeli) + fire 1 → fazla fire SAYILMAZ, fire yalnız girilen 1.
+    await doldur(s, `[data-stk2-teslim-saglam="${B40}"]`, 1); await bekle(s, 1500);
+    await doldur(s, giris(F[u].i1), 4);
+    const fk4 = kisa(await s.locator(`[data-stk2-teslim-fark="${F[u].i1}"]`).innerText(), 120);
+    await doldur(s, `[data-stk2-teslim-fark-gerekce="${F[u].i1}"]`, "desen eşleştirme");
+    await doldur(s, `[data-stk2-teslim-fire="${F[u].i1}"]`, 1);
+    const kl4 = await kalacakHucre(s, V.S40);
+    govdeler.length = 0;
+    await tikla(s, '[data-stk2="teslim-gonder"]', 3500);
+    const p4 = sonTeslimGovde(); const isl4 = await sonIslem();
+    ok("T4 öneriden FAZLA (3 → 4, «fazla tüketim — fire sayılmaz») gerekçeli + AYRI fire 1: yük tüketim «4» + fire «1» + gerekçe; kayıt öneri 3 / fiilî 4 / fire 1; usta 25 − 5 = 20",
+      /\+1/.test(fk4) && /fire sayılmaz/.test(fk4) && kl4 === "20" && p4 && esit(p4.satirlar, [{ ihtiyac_id: F[u].i1, tur: "tuketim", girilen_miktar: "4" }, { ihtiyac_id: F[u].i1, tur: "fire", girilen_miktar: "1" }])
+      && esit(await kayit(isl4), [{ o: "3", t: "4", f: "1", g: "desen eşleştirme" }]) && (await ustaKalan(F[u].k1, F[u].i1)) === "20",
+      `${fk4} · ${kl4} · ${JSON.stringify(p4).slice(0, 260)} · ${JSON.stringify(await kayit(isl4))}`);
+    // T5 — fiilî = öneri: tuketim_farklari GÖNDERİLMEZ.
+    await bekle(s, 800); await isSec(s, F[u].k1);
+    await doldur(s, `[data-stk2-teslim-saglam="${B40}"]`, 1); await bekle(s, 1500);
+    await doldur(s, giris(F[u].i1), 2); await doldur(s, giris(F[u].i1), 3);
+    govdeler.length = 0;
+    await tikla(s, '[data-stk2="teslim-gonder"]', 3500);
+    const p5 = sonTeslimGovde(); const isl5 = await sonIslem();
+    ok("T5 fiilî öneriye geri yazılınca (2 → 3) fark kalmaz: yükte tuketim_farklari YOK; kayıt öneri 3 / fiilî 3 / gerekçe yok",
+      p5 && !("tuketim_farklari" in p5) && esit(await kayit(isl5), [{ o: "3", t: "3", f: "0", g: null }]), `${JSON.stringify(p5).slice(0, 200)} · ${JSON.stringify(await kayit(isl5))}`);
+    // T6 — ekranı atlayan gerekçesiz fark (doğrudan çağrı, aynı kullanıcı) → M2278, yazma yok.
+    const o6 = await yazilanlar();
+    const r6 = await cagir(s, "stk2_teslim_al", { p: { istek: `dog-tk-${process.pid}`, atama_id: F[u].k1, adet: 1, bedenler: [{ olcu_id: B40, adet: 1 }],
+      satirlar: [{ ihtiyac_id: F[u].i1, tur: "tuketim", girilen_miktar: "1" }] } });
+    ok("T6 ekranı atlayan gerekçesiz fark (öneri 3, fiilî 1): sunucu M2278 «gerekçe yok», hiçbir şey yazılmadı", r6.durum >= 400 && /M2278/.test(r6.govde) && /gerekçe yok/.test(r6.govde) && (await yazilanlar()) === o6, kisa(r6.govde, 200));
+    ok("T7 denetim temiz (U21 öneri / fiilî / fire kaydı fişle tutarlı); sayfa hatası yok", (await denetim()).length === 0 && x.hatalar.length === 0, `${(await denetim()).join(",")} ${x.hatalar.join(" | ")}`);
+  } finally { await x.tarayici.close(); await x.k.kapat(); }
+}
+
 // ════════ B — YANIT KAYBI (Teslimci): aynı istek doğrulanır / yeniden gönderilir; ikinci teslim yok ════════
 async function b() {
   console.log("\n── B — yanıt kaybı ve yenileme (Teslimci)");
@@ -427,6 +498,7 @@ async function i() {
     else await q(`update tanimlar set veri = jsonb_set(veri, '{kullanicilar}', (select jsonb_agg(case when k ->> 'id' = 'u-teslimci'
       then jsonb_set(k, '{yetkiler,uretim,teslim_al}', 'true'::jsonb) else k end) from jsonb_array_elements(veri -> 'kullanicilar') k)) where id = 'tekil'`);
     if (SECIM.includes("E")) await e();
+    if (SECIM.includes("T")) await t();
     if (SECIM.includes("B")) await b();
     if (SECIM.includes("I")) await i();
   } catch (z) { kal++; kalanlar.push("ÇÖKME"); console.log("✗ ÇÖKME —", z && z.stack ? z.stack.split("\n").slice(0, 4).join(" | ") : z); }

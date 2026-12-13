@@ -1,7 +1,7 @@
 
 ── E — A3-E1 akışı (Yönetici)
-✓ E1 sekme 'İhtiyaçlar (ayırma)': iki üretim ihtiyacı listede; ihtiyaç kimliğiyle açılan panel sayıları görünümden (ihtiyaç 40, ayrılan 0, yolda 0, ustada 0, eksik 40); depo A 'varsayılan' işaretli ama HİÇBİR ayır kutusu dolu değil (K-A3-1) — ihy-00c0862d041849369c65c7597981bb83,ihy-99ee94fc9677435b9a607f60f0e53e47 · {"ihtiyac":"40","ayrilan":"0","yolda":"0","ustada":"0","tuketilen":"0","fire":"0","eksik":"40"} · ["",""]
-✓ E2 Ayır: tek RPC, tür AYR, yalnız girilen iki satır (A 10, B 5); fiş yazıldı; tahsis A 10 / B 5, depo fiziksel değişmedi (100 / 50) — [{"ihtiyac_id":"ihy-00c0862d041849369c65c7597981bb83","depo_id":"dep-fa47770089a34bc09fa69a58296d145d","girilen_miktar":"10"},{"ihtiyac_id":"ihy-00c0862d041849369c65c7597981bb83","depo_id":"dep-29a12149729647e5ae5d02efb4dfa9a1","girilen_miktar":"5"}] · Ayrıldı: fiş AYR-261213000004 (Depo A 10, Depo B 5). · Depo A:10,Depo B:5
+✓ E1 sekme 'İhtiyaçlar (ayırma)': iki üretim ihtiyacı listede; ihtiyaç kimliğiyle açılan panel sayıları görünümden (ihtiyaç 40, ayrılan 0, yolda 0, ustada 0, eksik 40); depo A 'varsayılan' işaretli ama HİÇBİR ayır kutusu dolu değil (K-A3-1) — ihy-745b16aecd1042ab98e6c77850ea1df3,ihy-9843e13d7aa040a5b250f7707c958b13 · {"ihtiyac":"40","ayrilan":"0","yolda":"0","ustada":"0","tuketilen":"0","fire":"0","eksik":"40"} · ["",""]
+✓ E2 Ayır: tek RPC, tür AYR, yalnız girilen iki satır (A 10, B 5); fiş yazıldı; tahsis A 10 / B 5, depo fiziksel değişmedi (100 / 50) — [{"ihtiyac_id":"ihy-9843e13d7aa040a5b250f7707c958b13","depo_id":"dep-717b7cd2ed36424490ba0717ef94038a","girilen_miktar":"10"},{"ihtiyac_id":"ihy-9843e13d7aa040a5b250f7707c958b13","depo_id":"dep-be8b1f30c98840cd8a75e05921273b0e","girilen_miktar":"5"}] · Ayrıldı: fiş AYR-261213000004 (Depo A 10, Depo B 5). · Depo A:10,Depo B:5
 ✓ E2b panel sayıları sunucuyla aynı (ayrılan 15, eksik 25); girdiler temizlendi — {"ihtiyac":"40","ayrilan":"15","yolda":"0","ustada":"0","tuketilen":"0","fire":"0","eksik":"25"}
 ✓ E3 Ayırmayı çöz (B 5): COZ fişi; tahsis yalnız A 10 — Ayırma çözüldü: fiş COZ-261213000005. · Depo A:10
 ✓ E4 Ayrılmış mal transferi (ayrı başlık 'depo değiştirir, ayırma korunur'): TRF; A 96 (ayrılan 6), B 54 (ayrılan 4); ihtiyacın ayrılanı 10 aynı — Ayrılmış mal taşındı: fiş TRF-261213000006 (Depo A → Depo B). · 96/6 · 54/4
@@ -16,9 +16,9 @@
 ✓ E13 sayfa hatası yok
 
 ── M — M2113: eşleme reddi → aynı formda yolda bağı (bayat kalem)
-✓ M1 bayat kalemde eşleme kaydı M2113 ile reddedildi (bağ fişi adıyla); bağ çözme bileşeni AYNI formun altında açıldı, yalnız bu kaleme bağlı ihtiyaç (I2) listede; eşleme formu seçimleriyle duruyor — bayat · Kaydedilmedi — hiçbir değişiklik yapılmadı. Kalem «AS-E1-1 / Ekran Bot» (kalem sk-eski) eşlemesi değiştirilemez: açık yolda bağı var (bağ fişleri: YOL-261213000003) — önce bağları çözün ya da bu fişleri geri alın [M2113] · ihy-99ee94fc9677435b9a607f60f0e53e47
+✓ M1 bayat kalemde eşleme kaydı M2113 ile reddedildi (bağ fişi adıyla); bağ çözme bileşeni AYNI formun altında açıldı, yalnız bu kaleme bağlı ihtiyaç (I2) listede; eşleme formu seçimleriyle duruyor — bayat · Kaydedilmedi — hiçbir değişiklik yapılmadı. Kalem «AS-E1-1 / Ekran Bot» (kalem sk-eski) eşlemesi değiştirilemez: açık yolda bağı var (bağ fişleri: YOL-261213000003) — önce bağları çözün ya da bu fişleri geri alın [M2113] · ihy-745b16aecd1042ab98e6c77850ea1df3
 ✓ M2 bayat kalem satırında olağan 'Çözülecek' kutusu yok, bayatlık açıkça yazılı; 'Bu bağın tamamını çöz (4)' gerekçe girilmeden kapalı — kutu 0 · kapalı true · 1 AS-E1-1 sk-eski 4 Kalem eşlemeden sonra değişti (bayat): olağan çözme kapalı. Bu bağın tamamını çöz (4)
-✓ M3 tek RPC (stk2_yolda_bayat_coz): kalem + ihtiyaç kimliği, beklenen = ekrandaki 4, gerekçe; YCZ belgesi yazıldı; I2 yolda 0; YOL fişi GERİ ALINMADI (geçerli) — {"istek":"stk2t-mxlxmz2c-h2jz","alis_kalem_id":"sk-eski","ihtiyac_id":"ihy-99ee94fc9677435b9a607f60f0e53e47","beklenen_miktar":"4","gerekce":"tedarikçi miktarı değiştirdi"} · Bağın tamamı (4) çözüldü: belge YCZ-261213000011. Diğer bağlar, kabul ve stok değişmedi. · ay 0 yol 0 ek 40 · YOL geçerli true
+✓ M3 tek RPC (stk2_yolda_bayat_coz): kalem + ihtiyaç kimliği, beklenen = ekrandaki 4, gerekçe; YCZ belgesi yazıldı; I2 yolda 0; YOL fişi GERİ ALINMADI (geçerli) — {"istek":"stk2t-mxm0enju-0hd1","alis_kalem_id":"sk-eski","ihtiyac_id":"ihy-745b16aecd1042ab98e6c77850ea1df3","beklenen_miktar":"4","gerekce":"tedarikçi miktarı değiştirdi"} · Bağın tamamı (4) çözüldü: belge YCZ-261213000011. Diğer bağlar, kabul ve stok değişmedi. · ay 0 yol 0 ek 40 · YOL geçerli true
 ✓ M4 aynı formda 'Eşlemeyi kaydet' yeniden: eşleme yenilendi (ana 12, doğrulama); kalem artık 'eşlenmiş' — çıkmaz YOL fişini geri almadan kapandı — Kalem eşlendi: Ekran Bot → Siyah / 40 · 12 Çift (ana). · [{"a":"12","kaynak":"dogrulama"}]
 ✓ M4b bağlı fişlerde 'Bayat kalem bağ çözme' belgesi görünür; yeniden eşlemeden sonra geri alma M2274 ile reddedildi (bağ eski eşlemeye açılmadı) — YCZ-261213000011 Bayat kalem bağ çözme -4 Geçerli Geri al · Kaydedilmedi — hiçbir değişiklik yapılmadı. Fiş YCZ-261213000011 geri alınamaz: kalem bu çözmeden sonra yeniden eşlendi — bağ eski eşlemeye geri açılmaz (gerekirse yeni bağ kurun) [M2274]
 ✓ M5 denetim temiz; sayfa hatası yok —  
@@ -31,11 +31,11 @@
 ✓ Y4 denetim temiz; sayfa hatası yok —  
 
 ── B — bağlantı kaybında çift ayırma oluşmuyor (Yönetici)
-✓ B1 yanıt kaybı: ekran 'sonuç belirsiz' (tür tahsis), istek + gövde saklı; sunucuda TEK AYR (yeniden denemeler aynı gövde); ayır düğmesi kapalı — Sonuç belirsiz: sunucu yanıtı gelmedi, işlem kaydedilmiş OLABİLİR. Yeniden girmeyin — "Durumu doğrula" ya da "Aynı işlemi yeniden gönder" (aynı kimlik stk2t-mxlxofgs-r850, ikinci kayıt açılmaz). · deneme 4
-✓ B2 yenileme sonrası kendiliğinden doğrulandı: 'İŞLENMİŞ' + fiş no; belirsiz kaydı temiz; ayırma bir kez (A +2) — Doğrulandı: Ayırma / çözme / devir sunucuda İŞLENMİŞ (işlem kimliği stk2t-mxlxofgs-r850) · fiş AYR-261213000014. Yeniden girmeyin. · Depo A:6,Depo B:2 → Depo A:8,Depo B:2
+✓ B1 yanıt kaybı: ekran 'sonuç belirsiz' (tür tahsis), istek + gövde saklı; sunucuda TEK AYR (yeniden denemeler aynı gövde); ayır düğmesi kapalı — Sonuç belirsiz: sunucu yanıtı gelmedi, işlem kaydedilmiş OLABİLİR. Yeniden girmeyin — "Durumu doğrula" ya da "Aynı işlemi yeniden gönder" (aynı kimlik stk2t-mxm0g2o7-uom4, ikinci kayıt açılmaz). · deneme 4
+✓ B2 yenileme sonrası kendiliğinden doğrulandı: 'İŞLENMİŞ' + fiş no; belirsiz kaydı temiz; ayırma bir kez (A +2) — Doğrulandı: Ayırma / çözme / devir sunucuda İŞLENMİŞ (işlem kimliği stk2t-mxm0g2o7-uom4) · fiş AYR-261213000014. Yeniden girmeyin. · Depo A:6,Depo B:2 → Depo A:8,Depo B:2
 ✓ B3 istek ulaşmadı: 'sonuç belirsiz', sunucuda fiş yok
-✓ B4 'Aynı işlemi yeniden gönder' aynı kimlik + gövdeyle: TEK AYR, belirsiz temizlendi; ileti fiş no'lu — Ayırma / çözme / devir kesinleşti: fiş AYR-261213000015 (aynı işlem kimliği stk2t-mxlxor39-3iqb).
-✓ B5 aynı gövde yeniden gelirse saklı sonuç döner, fiş sayısı değişmez — {"no":"AYR-261213000015","tur":"AYR","istek":"stk2t-mxlxor39-3iqb","fis_id":"f2-
+✓ B4 'Aynı işlemi yeniden gönder' aynı kimlik + gövdeyle: TEK AYR, belirsiz temizlendi; ileti fiş no'lu — Ayırma / çözme / devir kesinleşti: fiş AYR-261213000015 (aynı işlem kimliği stk2t-mxm0gea4-k24b).
+✓ B5 aynı gövde yeniden gelirse saklı sonuç döner, fiş sayısı değişmez — {"no":"AYR-261213000015","tur":"AYR","istek":"stk2t-mxm0gea4-k24b","fis_id":"f2-
 ✓ B6 denetim temiz; sayfa hatası yok —  
 
 ── K — iki cihaz aynı serbest stoğu ayırmaya çalışır

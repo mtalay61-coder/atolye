@@ -1,7 +1,7 @@
 
 ── U — ürün kartında yeni reçete satırı (proses + birim kimlikle), ara proses bağı, malzemesiz proses
-✓ U1 hammadde seçilince 'Birim kaydı' seçicisi stok modelinin birim tablosundan (public.birim) gelir: tek aday Metre seçili; değer = birim KİMLİĞİ — brm-56129a74eab84e05b5c4b49a856f6549 · [["","Seçin (taslak)"],["brm-56129a74eab84e05b5c4b49a856f6549","Metre (m)"]]
-✓ U2 'Reçeteye Ekle' → satır(lar) SUNUCUDA: proses adı + KİMLİĞİ (prs-r2-kesim), birim KİMLİĞİ (Metre) birlikte; addan türetme yok — [{"id":"recete-mxlxpxmi-8q8p","renk":"Siyah","beden":"Standart","birim":"metre","miktar":1.5,"proses":"R2 Kesim","renkId":"r-siyah","birimId":"brm-56129a74eab84e05b5c4b49a856f6549","aciklama":"","eklemeId":"recekle-mxlxpxmi-di2s","prosesId":"prs-r2-kesim","mamulRenk":"Siyah","hammaddeAd":"R2 Deri","mamulBeden":"Tüm Bedenler","mamulRenkId":"r-siyah","eklemeTarihi":"2026-12-13T14:24:14.202Z","hammaddeUrunId":"r2-deri","ambalajDegisken":false}]
+✓ U1 hammadde seçilince 'Birim kaydı' seçicisi stok modelinin birim tablosundan (public.birim) gelir: tek aday Metre seçili; değer = birim KİMLİĞİ — brm-260e92b1c9fc4bdf8e0d4262d9eabe66 · [["","Seçin (taslak)"],["brm-260e92b1c9fc4bdf8e0d4262d9eabe66","Metre (m)"]]
+✓ U2 'Reçeteye Ekle' → satır(lar) SUNUCUDA: proses adı + KİMLİĞİ (prs-r2-kesim), birim KİMLİĞİ (Metre) birlikte; addan türetme yok — [{"id":"recete-mxm0hkp0-8qau","renk":"Siyah","beden":"Standart","birim":"metre","miktar":1.5,"proses":"R2 Kesim","renkId":"r-siyah","birimId":"brm-260e92b1c9fc4bdf8e0d4262d9eabe66","aciklama":"","eklemeId":"recekle-mxm0hkoz-ls58","prosesId":"prs-r2-kesim","mamulRenk":"Siyah","hammaddeAd":"R2 Deri","mamulBeden":"Tüm Bedenler","mamulRenkId":"r-siyah","eklemeTarihi":"2026-12-13T15:41:43.043Z","hammaddeUrunId":"r2-deri","ambalajDegisken":false}]
 ✓ U3 kimlikleri tam reçete taslak DEĞİL: durum 'dogrulanmadi' (doğrulama bekler; üretimde henüz kullanılamaz) — {"durum":"dogrulanmadi","eksik":0}
 ✓ U4 birim kaydı seçilmeden eklenen satır KAYDEDİLİR (prosesId var, birimId YOK); reçete 'taslak' (eksik kimlik sayılı) — doğrulanmış görünmez — [["prs-r2-saya",null]] · taslak/1
 ✓ U5 ürün kartında 'Stok modeli: reçete TASLAK' kutusu: eksik sayısı + adlı satır (R2 Astar — birim kimliği yok); doğrulanmış gibi gösterilmez — 1 · Stok modeli: reçete TASLAK — 1 kimlik / tanım eksik. Doğrulanmış reçete sayılmaz, üretimde kullanılamaz. «R2 Astar» Siyah Tüm Bedenler — birim kimliği yok Satırda proses / birim kaydını listeden seçin ya da Stok (yeni model) › Reçete doğrulama ekranında tamamlayın.
@@ -14,8 +14,8 @@
 
 ── D — 'Reçete doğrulama': taslak gösterimi, eksik birim kimliğinin seçilmesi, doğrulama
 ✓ D1 taslak reçete ekranda 'taslak' (eksik sayısı) + 'dogrulanmadi' gösterilir — doğrulanmış gibi DEĞİL; eksik birim için aday seçicisi var — taslak=1 durum=dogrulanmadi seçici=1
-✓ D2 aday listesi hammaddenin ana birimi (Metre kimliği); seçim BOŞ başlar — ["","brm-56129a74eab84e05b5c4b49a856f6549"]
-✓ D3 'kimliği yaz ve sürümü doğrula' → Astar satır(lar)ına birim KİMLİĞİ sunucuda yazıldı; reçete 'dogrulandi'; ekran 'dogrulandi' — ["brm-56129a74eab84e05b5c4b49a856f6549"] · dogrulandi
+✓ D2 aday listesi hammaddenin ana birimi (Metre kimliği); seçim BOŞ başlar — ["","brm-260e92b1c9fc4bdf8e0d4262d9eabe66"]
+✓ D3 'kimliği yaz ve sürümü doğrula' → Astar satır(lar)ına birim KİMLİĞİ sunucuda yazıldı; reçete 'dogrulandi'; ekran 'dogrulandi' — ["brm-260e92b1c9fc4bdf8e0d4262d9eabe66"] · dogrulandi
 ✓ D4 sayfa hatası yok
 
 ── S — 'Üretime başlat' önizlemesi: adımlar (ara proses kimlikle sırada, malzemesiz proses açık nedenle)
@@ -23,10 +23,10 @@
 ✓ S2 sayfa hatası yok
 
 ── M — Modelhane yolu: kimlikli reçete satırı, ön denetim, koleksiyona alınca ürün reçetesi kimlikli
-✓ M1 Modelhane satırı: proses seçicisinin değerleri Tanımlar KİMLİKLERİ (asıl + ara); birim seçici birim tablosundan, tek aday Metre seçili — ["","prs-r2-kesim","prs-r2-saya","prs-r2-paket","ara-r2-nakis"] · birim brm-56129a74eab84e05b5c4b49a856f6549
+✓ M1 Modelhane satırı: proses seçicisinin değerleri Tanımlar KİMLİKLERİ (asıl + ara); birim seçici birim tablosundan, tek aday Metre seçili — ["","prs-r2-kesim","prs-r2-saya","prs-r2-paket","ara-r2-nakis"] · birim brm-260e92b1c9fc4bdf8e0d4262d9eabe66
 ✓ M2 proses seçilmemiş satırla sunucu ön denetimi 'taslak' + eksik listesi (ürün kartıyla AYNI sunucu doğrulaması) — taslak · 1. satır («R2 Deri»): prosesi yok 1. satır («R2 Deri»): hammaddenin bu renk / ölçüde etkin stok kartı satırı yok (renksiz / ölçüsüz)
 ✓ M3 renk seçicisi hammaddenin renk KAYITLARINI verir (r-siyah); proses + renk kimlikle seçilince ön denetim 'kimlikler_tam' — ["","r-siyah"] · kimlikler_tam · 
-✓ M4 koleksiyona al → ürün kartı SUNUCUDA; reçete satırı proses + birim + renk KİMLİKLERİYLE taşındı (ad damgası yok, kimlik kayıttan) — [{"id":"mr-mxlxreip-yd46","renk":"Siyah","beden":"","birim":"metre","miktar":1,"proses":"R2 Kesim","renkId":"r-siyah","birimId":"brm-56129a74eab84e05b5c4b49a856f6549","prosesId":"prs-r2-kesim","mamulRenk":"","hammaddeAd":"R2 Deri","hammaddeUrunId":"r2-deri"}]
+✓ M4 koleksiyona al → ürün kartı SUNUCUDA; reçete satırı proses + birim + renk KİMLİKLERİYLE taşındı (ad damgası yok, kimlik kayıttan) — [{"id":"mr-mxm0j1hp-ut1t","renk":"Siyah","beden":"","birim":"metre","miktar":1,"proses":"R2 Kesim","renkId":"r-siyah","birimId":"brm-260e92b1c9fc4bdf8e0d4262d9eabe66","prosesId":"prs-r2-kesim","mamulRenk":"","hammaddeAd":"R2 Deri","hammaddeUrunId":"r2-deri"}]
 ✓ M5 yeni ürünün reçetesi doğrulanmış SAYILMAZ (durum 'dogrulanmadi' ya da eksikli 'taslak'): ürün kartı / doğrulama ekranında ayrıca doğrulanır — {"durum":"taslak","eksik":1,"hatalar":["mamulBeden"]}
 ✓ M6 sayfa hatası yok
 

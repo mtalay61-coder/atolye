@@ -47,6 +47,13 @@ const STK2_A2_ISLEM = {
   // A3-E4 (159 teslim): sağlam / hurda + tüketim / fire + açık onaylı iade + son adımda mamul TEK işlem; bağlı fişler (TÜK / İAD / MAM)
   // sonuçta `fisler` dizisinde (no = ilk fiş). Yük: bkz. 159-stk2-teslim.jsx.
   teslim_al: { ad: "Teslim Al", rpc: "stk2_teslim_al", noAd: "fiş" },
+  // A3-E5 (159 malzeme): bağımsız iade (İAD), aktarım (AKT), malzeme hesabı kapanışı (KAP; fiş yalnız fire / iade / çöz satırı varsa),
+  // eksikle kapatma (fiş yok) ve üretim işlemi geri alma (bütün bağlı fişler birlikte). Yükler: bkz. 159-stk2-malzeme.jsx.
+  iade_al: { ad: "İade al", rpc: "stk2_iade_al", noAd: "İAD fişi" },
+  aktar: { ad: "Aktar", rpc: "stk2_aktar", noAd: "AKT fişi" },
+  malzeme_kapat: { ad: "Malzeme hesabını kapat", rpc: "stk2_malzeme_kapat", noAd: "KAP fişi" },
+  eksikle_kapat: { ad: "Eksikle kapat", rpc: "stk2_uretim_eksikle_kapat" },
+  uretim_geri_al: { ad: "Üretim işlemi geri alma", rpc: "stk2_uretim_geri_al" },
   // A3 12. tur (159 üretim tanımları): hurda durum tanımı (tanımlar düzenleme; 13. tur) ve fason usta kaydı (cari düzenleme). Fiş yazmaz.
   hurda_durum: { ad: "Hurda durumu tanımı", rpc: "stk2_hurda_durum_kaydet" },
   fason_esleme: { ad: "Fason ilk eşleme", rpc: "stk2_usta_fason_ilk_esleme" },
@@ -452,7 +459,7 @@ function Stk2Modulu({ urunler, tanimlar, kullaniciYetkisiVar, showToast }) {
     return <div style={{ padding: 16 }} data-stk2-durum="kurulu-degil"><div style={stk2Kutu}>Yeni stok modeli bu veritabanında kurulu değil.</div></div>;
   }
   const sekmeler = a2
-    ? [["fis", "Yeni fiş"], ["kabul", "Mal kabul"], ["bekleyen", "Bekleyenler"], ["ihtiyac", "İhtiyaçlar (ayırma)"], ...(a3 ? [["recete", "Reçete doğrulama"], ["uretim", "Üretime başlat"], ["isver", "İşi Ver"], ["teslim", "Teslim Al"], ["utanim", "Üretim tanımları"]] : []), ["fisler", "Fişler"], ["bakiye", "Depo durumu"], ["tanim", "Tanımlar"]]
+    ? [["fis", "Yeni fiş"], ["kabul", "Mal kabul"], ["bekleyen", "Bekleyenler"], ["ihtiyac", "İhtiyaçlar (ayırma)"], ...(a3 ? [["recete", "Reçete doğrulama"], ["uretim", "Üretime başlat"], ["isver", "İşi Ver"], ["teslim", "Teslim Al"], ["malzeme", "Malzeme hesabı"], ["utanim", "Üretim tanımları"]] : []), ["fisler", "Fişler"], ["bakiye", "Depo durumu"], ["tanim", "Tanımlar"]]
     : [["fis", "Yeni fiş"], ["fisler", "Fişler"], ["bakiye", "Depo bakiyesi"], ["tanim", "Tanımlar"]];
   const geriYetkili = (tur) => yetki("stok", "silme") && (!STK2_GERI_EK_YETKI[tur] || yetki("stok", STK2_GERI_EK_YETKI[tur]));
   // A3-E1 ihtiyaç bileşeninin ortak girdileri: sekmede ve eşleme adımının içinde (M2113 sonrası, aynı formun altında) aynı nesne.
@@ -517,6 +524,12 @@ function Stk2Modulu({ urunler, tanimlar, kullaniciYetkisiVar, showToast }) {
       {/* A3-E4: Teslim Al yalnız uretim.teslim_al ile (İşi Ver yetkisi yetmez, gerekmez — sunucu da aynı). */}
       {sekme === "teslim" && a2 && a3 && (
         <Stk2TeslimAl urunler={urunler} tanimlar={tanimlar} depolar={depolar} birimler={birimler} yetkili={yetki("uretim", "teslim_al")} yazilabilir={fisYazilabilir}
+          formSifir={formSifir} gonder={gonder} setIleti={setIleti} yenile={yenile} setYenile={setYenile} />
+      )}
+      {/* A3-E5: iade / aktar / kapat malzeme_ver; çöz ayrıca stok.ayirma; eksikle kapat ayrı anahtar; geri alma stok.silme + işlemin anahtarı. */}
+      {sekme === "malzeme" && a2 && a3 && (
+        <Stk2MalzemeHesabi depolar={depolar} tanimlar={tanimlar} nedenler={nedenler} yetkiMalzeme={yetki("uretim", "malzeme_ver")} yetkiAyirma={yetki("stok", "ayirma")}
+          yetkiEksikle={yetki("uretim", "eksikle_kapat")} yetkiSilme={yetki("stok", "silme")} yazilabilir={fisYazilabilir}
           formSifir={formSifir} gonder={gonder} setIleti={setIleti} yenile={yenile} setYenile={setYenile} />
       )}
       {/* A3 13. tur: hurda durumları yalnız Tanımlar düzenleme yetkisiyle (stok düzenleme yetmez — sunucu da aynı). */}

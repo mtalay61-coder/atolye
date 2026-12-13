@@ -1031,3 +1031,121 @@ sunucu kalan ve ustadaki malzemeyi kilit altında yeniden doğrular; yalnız aş
 ZORUNLU; telafi / hurda akıbet ekranları ve tamir teslimi açık; REZ SINIR D1 açık; R1–R6 kapanmış sayılmaz; 228 yalnız belge. Canlı,
 main, `surum.json`, yayın: dokunulmadı. **Koşulmayan (bilerek; son akış kabulünde):** `test/kosu.sh`, A1-E / A2-E ekran, A1 / A2
 sunucu sınamaları (`a1-sinama` dahil).
+
+## 19. 14. tur — fiilî tüketim (220 ile karşılaştırma), A3-E5 malzeme hesabı ekranı, İşi Ver'i geri al ekranı (13 Aralık, istemci 1.744.909; YALNIZ YEREL)
+
+Kullanıcı yönergesi: önce tüketim davranışını 220'deki fiilî tüketim kuralıyla karşılaştır; reçete önerisi, gerçek tüketim ve fire ayrı;
+düşük tüketim gerekçeyle kaydedilebilsin; sunucu tüketim + fire + iadenin ustadakini aşmasını engellesin. Ardından yalnız A3-E5 (bağımsız
+iade, aktarım, malzeme hesabını kapatma, yetkili eksikle kapatma) + İşi Ver'i geri alma ekranı; üretim kapanışı ile malzeme hesabı kapanışı
+ayrı görünsün; ekranların okuduğu görünümler gerçek uygulama rolüyle sınansın, `stk2_ad` kaynaklı okuma hataları görünümlerde düzeltilsin
+(iç işleve topluca yetki YOK). Canlı, main, yayın kapsam dışı. **A3 TAMAMLANMADI.**
+
+### 19.1 Tüketim: 220 ile karşılaştırma (dürüst sapma kaydı) ve düzeltme
+
+- **220 kuralı (§1588):** öneri = reçete × adet; kullanıcı düzeltir; fire ayrı satır; toplam ustadakini aşamaz.
+- **13. tura kadar uygulama:** `stk2_teslim_al` tüketimi sabit reçeteden TAM EŞİT istiyordu; fazlası yalnız fire olabiliyor, eksiği hiç
+  yazılamıyordu. Bu 220'de yazan bir kural DEĞİLDİ — uygulamanın kendi yorumuydu. Sonuç: daha az malzeme kullanan usta için kullanıcı ya
+  yanlış (fazla) tüketim yazmak ya da teslimi yapamamak zorundaydı; fazla kullanım da tamamen fire sayılıyordu. 220'den sapma olarak kayda
+  geçer ve bu turda düzeltildi.
+- **Yeni kural (sunucu, M3 §teslim):**
+  - Öneri ile fiilî tüketim ayrı tutulur: yeni tablo `stk2_uretim_tuketim` (işlem, ihtiyaç, `oneri`, `tuketim`, `fire`, `gerekce`).
+    Yalnız `stk2_teslim_al` yazar (uygulama rolüne yazma yok, V13); salt okur görünüm `stk2_uretim_tuketim_v` (mali / kişi alanı yok, V12).
+  - Fiilî ≠ öneri ise **gerekçe zorunlu** (`p_farklar` / yük `tuketim_farklari`), yoksa **M2278** "sabit reçeteye göre X, girilen Y
+    (gerekçe yok)" (V1, V6). Fark yokken gerekçe de reddedilir (eski önizlemede kalmış gerekçe sessiz kaydedilmesin, V4); malzemeli adımda
+    tüketim satırı hiç yoksa ret (unutulmuş satır, V5); gerekçe başka adımın ihtiyacına yazılamaz (V7); aynı ihtiyaca iki gerekçe M2012 (V8).
+  - **Az tüketim:** gerekçeyle kabul, fark USTADA kalır (öneri 12, fiilî 10 → usta 35 − 10 = 25, fire yok — V2). Tüketimsiz teslim de
+    yalnız açık gerekçeyle (V11).
+  - **Fazla tüketim:** gerekçeyle kabul; fazlası otomatik fire SAYILMAZ (V3). Fire kullanıcı isterse ayrı satır (gerekçesiz, V10).
+  - **Üst sınır:** tüketim + fire + iade ≤ ustadaki, aynı işlemdeki bütün satırlar TOPLANARAK kilit altında (`stk2_a3_usta`, **M2220**;
+    her satır tek başına sığsa da toplam aşarsa TÜK / İAD hiçbiri yazılmaz — V9).
+  - Teslim geri alınınca kayıt silinmez, `gecerli = false` (V15); denetim **U21** kaydın fişle tutarlılığını izler (V14).
+- **Ekran (`src/159-stk2-teslim.jsx`):** satırda öneri (salt okur, sunucu önizlemesinden), fiilî tüketim (düzeltilebilir), fark ve fark
+  varsa zorunlu gerekçe; fire ayrı kutu. `a3e4-ekran` T grubu (az / fazla tüketim, gerekçesiz ret, fire ayrı).
+
+### 19.2 `stk2_ad` okuma hataları — görünümlerde düzeltildi (toplu hak YOK)
+
+§18.3'teki ayrı bulgu kapandı: `stk2_uretim_telafi_v`, `stk2_hurda_beden_v`, `stk2_uretim_recete_v` `varyant_ad`'ı artık birleştirmeyle
+kuruyor (stk2_ad çağrısı yok). İç ad işlevlerine uygulama rolü hakkı VERİLMEDİ. Ölçüm iki katmanlı:
+- **V16 (sunucu):** uygulama rolüne açık BÜTÜN stk2 görünümleri uygulama rolüyle tam satır (`md5(z::text)` — `count(*)` sütun budayıp
+  hatayı gizlediği için kullanılmadı) okunur; ad sütunları `stk2_ad` çıktısıyla birebir; iç ad işlevlerinde uygulama rolü hakkı yok.
+- **a3e5 Y2 (ekran, REST):** yeni ekranların okuduğu 11 görünüm / tablo Okur ile `select=*` 200 ve dolu.
+- `stk2_uretim_kapanis` tablosu uygulama rolüne açık (önceden verilmiş hak) ve `olusturan` (kullanıcı kimliği) sütunu var; ekran bu
+  sütunu SEÇMİYOR. Hak daraltma / görünüme taşıma bu turda yapılmadı — açık madde.
+
+### 19.3 A3-E5 «Malzeme hesabı» ekranı (`src/159-stk2-malzeme.jsx`, Stok (yeni model) › Malzeme hesabı)
+
+- **Üst:** üretim seçimi (kimlikle), Yenile; özet iki AYRI satır: «Üretim durumu» (Sürüyor / Tamamlandı / Eksikle kapandı) ve «Malzeme
+  hesabı» (Açık / Kapalı). Üretim eksikle kapandı ya da tamamlandı ama malzeme hesabı açıksa ekran bunu açıkça yazar.
+- **Durum:** adımlar ve işler (usta adıyla; ücret / mali / e-posta yok), işin ve ihtiyacın ustadaki kalanı, hesap durumu; kapanış kaydı
+  (planlanan / sağlam / hurda / telafi bekleyen / üretilmeyen / gerekçe); tüketim geçmişi (öneri / fiilî / fark / gerekçe).
+- **İade al (`stk2_iade_al`):** iş + ihtiyaç kimlikle; «fiziksel olarak geri geldi» işaretlenmeden gönder kapalı (sunucu M2212); depo ve
+  hedef (serbest stok / aynı ihtiyaca yeniden ayrılır) açıkça; kapalı hesaba M2240.
+- **Aktar (`stk2_aktar`):** kaynak iş → hedef üretim → hedef iş; hedef ihtiyaç aynı varyantta TEK aday varsa kimlikle kendiliğinden, çok
+  adayda kullanıcı seçer, hiç yoksa satır engellenir (sunucu M2214).
+- **Malzeme hesabını kapat (`stk2_malzeme_kapat`):** düzey iş / adım / üretim; her ustadaki kalan için fire + iade = kalan (ekran ve sunucu
+  M2242); iade «geldi» ister; ayrılmış miktar varsa «ayırmayı çöz» (`stok.ayirma` gerekir); yolda bağı varsa kapanış durur (M2243 —
+  İhtiyaçlar ekranına bağlantı YAZILMADI); eksikle kapanmış üretimde fire açıklama ister (M2264); zaten kapalıya M2244.
+- **Eksikle kapat (`stk2_uretim_eksikle_kapat`, yetki `uretim.eksikle_kapat`):** sağlam / hurda / üretilmeyen sunucunun sayısı (ekran
+  aynısını gönderir; bayatsa M2263), gerekçe zorunlu; açık iş varsa işler adlarıyla listelenir ve düğme kapalı (M2261); eksik yoksa M2262.
+  Başarı iletisi: «Malzeme hesabı AÇIK kalır» — üretim kapanışı malzeme hesabını KAPATMAZ (K3–K7: önce eksikle kapandı + hesap açık,
+  sonra ayrı KAP ile hesap kapalı, durum yine «Eksikle kapandı»).
+- **Yetki düzenleyicisi:** «Eksikle kapat (yeni model)» anahtarı eklendi (`uretim.eksikle_kapat`). `uretim_baslat` hâlâ düzenleyicide yok.
+- Gönderim ortak yoldan (`STK2_A2_ISLEM`: iade_al / aktar / malzeme_kapat / eksikle_kapat / uretim_geri_al) — belirsiz sonuç, doğrula,
+  aynı istekle yeniden gönder; form yalnız başarıda sıfırlanır; başarı ya da kesin retten sonra ekran yenilenir.
+
+### 19.4 İşi Ver'i geri al (madde 21-a) — aynı ekranın «Geri al» bölümü
+
+- Üretimin işlemleri (İşi Ver, İade al, Aktar, Kapat, Eksikle kapat) satır satır; engeller `stk2_uretim_geri_v`'den ÖNCEDEN, önem
+  sırasıyla «kod · belge: açıklama» (ör. M2252 sonraki işlem, M2250 kaynak bağı); engel varsa düğme kapalı.
+- Yetki: `stok.silme` + işlemin kendi anahtarı (İşi Ver / iade / aktar / kapat → `malzeme_ver`; eksikle kapat → `eksikle_kapat`); eksikse
+  «yetki yok: …» yazar, düğme kapalı; sunucu 42501 aynen. Neden Tanımlar'daki geri alma nedenlerinden.
+- Sırayla geri alma: önce iade geri alınır, ardından İşi Ver engelsiz kalır ve geri alınınca UST iptal, iş iptal, malzeme ayrılmışa döner
+  (G1–G3).
+- **Bu ekranda OLMAYAN geri almalar:** üretime başlat, Teslim Al, iş verme iptali, telafi, hurda akıbeti (satırlar listelenmez).
+
+### 19.5 Ekran sınaması `a3e5-ekran` (gerçek PG + Chromium; Okur, Malzemeci, Kapatici, Gerici — Yönetici değil)
+
+| Bölüm | Ölçülen |
+|---|---|
+| Y dar yetki + okuma | Okur: sekme görünür, düğmeler kapalı + neden, beş işlevin doğrudan çağrısı 42501; 11 görünüm / tablo `select=*` ile okunur (stk2_ad hatası yok, mali / kişi sütunu seçilmez); mali alan / e-posta yok, usta adıyla; Malzemeci eksikle kapatamaz (42501), geri alma «yetki yok: stok · silme»; Yönetici «Eksikle kapat (yeni model)» anahtarını düzenleyiciden verir |
+| E iade / aktar / iş kapat | durum ve hesap ayrı satır, tüketim geçmişi öneri 3 / fiilî 2 / fark −1; «geldi»siz iade kapalı, TEK İAD; aynı ihtiyaca yeniden ayırma; aktarımda aynı varyant ihtiyacı olmayan hedef engelli, tek aday kimlikle kendiliğinden, TEK AKT; iş düzeyinde fire + iade = kalan → TEK KAP, iş hesabı kapalı, üretim ve üretim hesabı açık; kapalı hesaba iade M2240 |
+| K eksikle kapat + üretim düzeyi | açık iş varken kapalı (işler adlarıyla); bayat sayı M2263; eksikle kapat → «Eksikle kapandı» + «Malzeme hesabı: Açık»; ayrılmış için çöz `stok.ayirma` ister, fire açıklama ister; Yönetici fire + çöz + açıklama ile TEK KAP → hesap kapalı, durum yine «Eksikle kapandı» |
+| G geri al | İşi Ver satırında engeller önceden kod + belgeyle, düğme kapalı; iade geri alındı → İşi Ver engelsiz → geri alındı (UST iptal, malzeme ayrılmışa); eksikle kapatmanın geri alınması ayrı anahtar ister |
+| B yanıt kaybı | iade: sunucu işledi / yanıt kayboldu → belirsiz, yenilemede kendiliğinden doğrulandı, TEK İAD; istek ulaşmadı → doğrula göremez, aynı kimlik + gövdeyle yeniden gönder TEK İAD; aynı gövde tekrarında saklı sonuç |
+| İ iki cihaz | ikisi ustada 30 gördü; biri 20 iade etti → diğerinin bayat 15'lik aktarımı ret (ad + kod), hiçbir şey yazılmadı, yenilemede «ustada 10 var» ve düğme kapalı; kapanış yarışı: iadeden sonra bayat kapanış (fire 10 > ustada 6) ret, iş hesabı açık |
+
+Her bölüm sonunda A1 / A2 / A3 denetimleri temiz, sayfa hatası yok.
+
+**Sınamada yakalanan:** (1) dış bir iptalden sonra ekran yeniden okumuyordu → «Yenile» düğmesi eklendi. (2) G1 beklentisi yalnız M2252
+sanıyordu; sunucu doğru olarak M2250 kaynak bağlarını da listeliyor — beklenti düzeltildi (ürün değişmedi).
+
+### 19.6 Tamir, telafi ve hurda akıbeti — KALAN ekran kapsamı (açık liste)
+
+1. **Tamir işi verme:** İşi Ver ekranı tamir işi açmıyor (`tamir_kaynak_atama_id`). Sunucu yolu var.
+2. **Tamir teslimi:** Teslim Al ekranı tamir işinin teslimini kabul etmiyor (not gösteriyor).
+3. **Telafi açma ekranı yok** (`stk2_uretim_telafi`; hurda kaydı + beden + varyant bağı, tavan). Telafi işini İşi Ver'den verme
+   (`telafi_islem_id`) de ekranda yok.
+4. **Hurda akıbet hareketi ekranı yok** (`stk2_hurda_akibet`): yalnız Teslim Al içindeki ilk akıbet (durum + konum) var.
+5. **Bu ekranlarda geri alma yok:** üretime başlat, Teslim Al, iş verme iptali, telafi, hurda akıbeti işlemlerinin geri alınması.
+6. **Fire neden listesi** Tanımlar'dan (220 §1588) uygulanmadı — fire bugün serbest gerekçe / açıklama ile.
+7. `uretim_baslat` yetki düzenleyicisinde yok.
+8. M2243 (yolda bağı) → İhtiyaçlar ekranına bağlantı yazılmadı.
+9. `stk2_uretim_kapanis.olusturan` uygulama rolünce okunabilir (önceden verilmiş hak; ekranda gösterilmiyor).
+10. Stoktaki mamulün tamiri (§10.3) — karar bekliyor, M2221 sürer.
+
+### 19.7 Sınama sonuçları (13 Aralık, son kodla, sırayla)
+
+| Sınama | Sonuç | Çıktı |
+|---|---|---|
+| `a3e5-ekran` (YENİ: Y dar yetki + 11 görünüm okuma, E iade / aktar / iş kapat, K eksikle kapat + üretim düzeyi, G geri al, B yanıt kaybı, İ iki cihaz) | 38 ✓ / 0 ✗ | `test/model2/cikti/a3e5-ekran.txt` |
+| `a3e4-ekran` (T grubu: öneri / fiilî / fire / gerekçe) | 34 ✓ / 0 ✗ | `cikti/a3e4-ekran.txt` |
+| `a3-sinama` (YENİ V1–V16; Ş4 beklentisi A3-E5 işlevlerine göre güncellendi — ilk koşuda tek ✗ buydu: eski durağan beklenti "istemci İade / Aktar / Kapat / geri alma çağırmaz" diyordu; ürün hatası değil) | 250 ✓ / 0 ✗ / 0 ⚠ | `cikti/a3-sinama.txt` |
+| `a3e3-ekran` / `a3e2-ekran` / `a3e-ekran` / `a3r2-ekran` / `a3r2-kutu-ekran` | 43 / 37 / 33 / 23 / 4 ✓, 0 ✗ | `cikti/` |
+| `recete-sinama` / `ycz-sinama` | 111 / 45 ✓, 0 ✗ | `cikti/` |
+| `birim-kart-kutu` | 0 ✗ | — |
+| M3 kur → geri al → kur → geri al (A2 kurulu kopya) | her geri almada stk2 nesneleri kurulum öncesiyle aynı (87 ilişki / 74 işlev); tüketim tablosu ve görünümü kalmadı | — |
+| `yap.sh` | bütün denetimler TEMİZ, 1.744.909 (ilk koşuda «sürüm koşulu»: yeni kayıtta boş `degisen` / `duzeltilen` eksikti — eklendi) | — |
+
+**A3 TAMAMLANMADI.** A3-E1..E5 kabul edilmedi; R1–R6 kapanmış sayılmaz; REZ SINIR D1 açık; 228 yalnız belge; S-3 A4 ölçütü; G-1 geçiş
+önkoşulu. Sırada: uçtan uca akış kabulü ve tam regresyon. **Koşulmayan (bilerek; son akış kabulünde):** `test/kosu.sh`, A1-E / A2-E
+ekran, A1 / A2 sunucu sınamaları (`a1-sinama` dahil). Canlı, main, `surum.json`, yayın: dokunulmadı.

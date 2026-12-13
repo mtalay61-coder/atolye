@@ -18,7 +18,7 @@ const M3 = path.join(KOK, "stok-v2/model2/M3-uretim.sql");
 const M3G = path.join(KOK, "stok-v2/model2/M3-uretim-geri-al.sql");
 const SABLON = process.env.M2_SABLON || "den210";
 const ONEK = `a3s${process.pid}`;
-const SECIM = (process.argv[2] || "S,A,B,F,E,G,T,U,R,Z,H,D,C,P,Q,L,W,X,N,I,Y,K").split(",");
+const SECIM = (process.argv[2] || "S,A,B,F,E,G,T,U,R,Z,H,D,C,P,Q,L,W,X,N,V,I,Y,K").split(",");
 const A2_IZ = "45454d8e00c4ac6aaea1ad75eb87d886";
 
 let gec = 0, kal = 0, risk = 0;
@@ -322,11 +322,14 @@ async function grupS() {
   // Kapat / geri alma ekranları (A3-E4..E5) yazılmadı — istemci bu işlevleri çağırmamalı. 11. tur (13 Aralık): kullanıcı kararıyla iş verme
   // iptali (stk2_is_iptal, A3-E3'ün parçası) ile "Üretim tanımları" (hurda durumu + fason kimlik eşlemesi) ekranları eklendi — bunlar artık
   // istemcide BULUNMALI. 13. tur (13 Aralık): A3-E4 Teslim Al ekranı (stk2_teslim_al + salt okur önizleme stk2_teslim_tuketim + mamul
-  // aday görünümü) yazıldı — bunlar da BULUNMALI; bağımsız İade al / Aktar / Kapat / geri alma (İşi Ver'i geri al dahil) hâlâ YOK.
-  ok("A3-Ş4 istemci (src) A3-E2 / A3-R / A3-E3 (+ iş verme iptali, üretim tanımları) ve A3-E4 Teslim Al işlevlerini çağırır; bağımsız İade al, Aktar, Kapat, geri alma (A3-E5 / İşi Ver'i geri al) yok",
-    !/stk2_(iade_al|aktar|malzeme_kapat|uretim_geri_al|uretim_geri_engel)\b/.test(src) &&
-    ["stk2_is_ver", "stk2_is_iptal", "stk2_hurda_durum_kaydet", "stk2_usta_fason_ilk_esleme", "stk2_usta_fason_kaydet", "stk2_teslim_al", "stk2_teslim_tuketim"].every((f) => src.includes(`"${f}"`))
-    && src.includes("stk2_uretim_mamul_aday_v?"));
+  // aday görünümü) yazıldı — bunlar da BULUNMALI. 14. tur (13 Aralık): A3-E5 «Malzeme hesabı» ekranı (bağımsız İade al, Aktar, malzeme
+  // hesabını Kapat, Eksikle kapat) ve İşi Ver'i geri al (stk2_uretim_geri_al; engeller stk2_uretim_geri_v görünümünden) yazıldı — bunlar
+  // da BULUNMALI. Ekranı HÂLÂ yazılmamış olanlar çağrılmamalı: telafi açma (stk2_uretim_telafi) ve hurda akıbet hareketi (stk2_hurda_akibet).
+  ok("A3-Ş4 istemci (src) A3-E2 / A3-R / A3-E3 (+ iş verme iptali, üretim tanımları), A3-E4 Teslim Al ve A3-E5 (İade al, Aktar, Kapat, Eksikle kapat, İşi Ver'i geri al) işlevlerini çağırır; telafi açma ve hurda akıbet hareketi çağrılmaz",
+    !/"stk2_(uretim_telafi|hurda_akibet)"/.test(src) &&
+    ["stk2_is_ver", "stk2_is_iptal", "stk2_hurda_durum_kaydet", "stk2_usta_fason_ilk_esleme", "stk2_usta_fason_kaydet", "stk2_teslim_al", "stk2_teslim_tuketim",
+      "stk2_iade_al", "stk2_aktar", "stk2_malzeme_kapat", "stk2_uretim_eksikle_kapat", "stk2_uretim_geri_al"].every((f) => src.includes(`"${f}"`))
+    && src.includes("stk2_uretim_mamul_aday_v?") && src.includes("stk2_uretim_geri_v?"));
 }
 
 // ════════════════ A — uçtan uca akış ════════════════
@@ -2208,13 +2211,105 @@ async function grupN() {
   } finally { await c.end(); }
 }
 
+// ════════════════ V — A3 14. tur: tüketim ÖNERİSİ ↔ FİİLÎ tüketim ↔ fire ayrı; fark gerekçeyle; üst sınır ustadaki ════════════════
+// 220 §1588: "reçete önerir, kullanıcı düzeltir; fire ayrı satır; ustadakini aşamaz". 8. turdan 13. tura kadar sunucu tüketimin öneriye TAM
+// eşit olmasını istiyordu (kullanıcı kararı değildi). Bu grup yeni kuralı ve korunan kuralları sınar.
+async function grupV() {
+  yaz("\n── V — tüketim önerisi ≠ fiilî tüketim (gerekçeli), fire ayrı, tüketim + fire + iade ≤ ustadaki");
+  const { c } = await kopya("v");
+  const { D } = FX;
+  const TK = (at, adet, satirlar, farklar, ek = {}) => TES(at, adet, satirlar, { ...(farklar ? { tuketim_farklari: farklar } : {}), ...ek });
+  const kayit = async (isl) => (await c.query("select trim_scale(oneri)::text o, trim_scale(tuketim)::text t, trim_scale(fire)::text f, gerekce g from stk2_uretim_tuketim where islem_id = $1 order by ihtiyac_id", [isl])).rows;
+  try {
+    await F_.bas(c, BAS("ur-1", { ayirma: [{ ihtiyac_sira: 1, depo_id: D.A, girilen_miktar: 30 }] }));
+    const [I1, I2] = await ihler(c, "ur-1");
+    const [A1] = await adimlar(c, "ur-1");
+    const v = await F_.ver(c, VER(A1, PER.u1, 10, [{ ihtiyac_id: I1, depo_id: D.A, girilen_miktar: 35 }], { gerekce: "kesim payı" }));
+    const at = await deger(c, "select atama_id from stk2_uretim_islem where id = $1", [v.s.islem_id]);
+    const ih0 = await ih(c, I1);
+    // Öneri: S40 katsayı 2 × işlenen.
+    const r1 = await F_.tes(c, TK(at, 6, [{ ihtiyac_id: I1, tur: "tuketim", girilen_miktar: 10 }]));
+    ok("A3-V1 öneriden AZ tüketim (öneri 12, fiilî 10) gerekçesiz → M2278 «sabit reçeteye göre 12, girilen 10 (gerekçe yok)»; hiçbir şey yazılmaz",
+      kodu(r1) === "M2278" && /sabit reçeteye göre 12, girilen 10 \(gerekçe yok\)/.test(r1.ileti) && (await ih(c, I1)) === ih0, kisa(r1.ileti, 260));
+    const r2 = await F_.tes(c, TK(at, 6, [{ ihtiyac_id: I1, tur: "tuketim", girilen_miktar: 10 }], [{ ihtiyac_id: I1, gerekce: "kalıp sıkı yerleşti, 2 m arttı" }]));
+    ok("A3-V2 aynı teslim gerekçeyle KABUL: fiilî 10 tüketildi, fark 2 USTADA kalır (35 − 10 = 25), fire YOK; öneri / fiilî / gerekçe ayrı kayıt",
+      r2.ok && (await usta(c, at)) === "25" && (await ih(c, I1)) === "ih 40 ay 0 tv 30 fz 5 us 25 tk 10 fr 0 id 0 ek 5"
+      && esit(await kayit(r2.s.islem_id), [{ o: "12", t: "10", f: "0", g: "kalıp sıkı yerleşti, 2 m arttı" }]),
+      `${r2.ok ? "" : kisa(r2.ileti)} ${await ih(c, I1)} ${JSON.stringify(r2.ok && await kayit(r2.s.islem_id))}`);
+    const r3 = await F_.tes(c, TK(at, 2, [{ ihtiyac_id: I1, tur: "tuketim", girilen_miktar: 6 }], [{ ihtiyac_id: I1, gerekce: "desen eşleştirme" }]));
+    ok("A3-V3 öneriden FAZLA tüketim (öneri 4, fiilî 6) gerekçeyle KABUL; fazla fire SAYILMAZ (fire 0), ustada 19",
+      r3.ok && (await usta(c, at)) === "19" && /tk 16 fr 0/.test(await ih(c, I1)) && esit(await kayit(r3.s.islem_id), [{ o: "4", t: "6", f: "0", g: "desen eşleştirme" }]),
+      `${r3.ok ? "" : kisa(r3.ileti)} ${await ih(c, I1)}`);
+    const ih1 = await ih(c, I1);
+    const r5 = await F_.tes(c, TK(at, 1, [{ ihtiyac_id: I1, tur: "tuketim", girilen_miktar: 2 }], [{ ihtiyac_id: I1, gerekce: "eski gerekçe" }]));
+    ok("A3-V4 fark YOKKEN gerekçe → M2278 «fark yokken gerekçe yazılmaz» (eski önizlemede kalmış gerekçe sessiz kaydedilmez)",
+      kodu(r5) === "M2278" && /fark yokken gerekçe yazılmaz/.test(r5.ileti) && (await ih(c, I1)) === ih1, kisa(r5.ileti, 200));
+    const r7 = await F_.tes(c, TK(at, 1, []));
+    ok("A3-V5 malzemeli adımda tüketim satırı hiç yok, gerekçe yok → M2278 «tüketim satırı yok» (unutulmuş satır kabul edilmez)",
+      kodu(r7) === "M2278" && /tüketim satırı yok/.test(r7.ileti) && (await ih(c, I1)) === ih1, kisa(r7.ileti, 200));
+    const r8 = await F_.tes(c, TK(at, 1, [{ ihtiyac_id: I1, tur: "tuketim", girilen_miktar: 1 }], [{ ihtiyac_id: I1, gerekce: "  " }]));
+    ok("A3-V6 boş gerekçe → M2278 «gerekçe zorunlu»", kodu(r8) === "M2278" && /gerekçe zorunlu/.test(r8.ileti), kisa(r8.ileti, 160));
+    const r9 = await F_.tes(c, TK(at, 1, [{ ihtiyac_id: I1, tur: "tuketim", girilen_miktar: 2 }], [{ ihtiyac_id: I2, gerekce: "başka adım" }]));
+    ok("A3-V7 başka adımın ihtiyacına fark gerekçesi → M2278 «sabit reçetesinde yok» (gerekçe kimlik kapsamını açmaz)",
+      kodu(r9) === "M2278" && /sabit reçetesinde yok/.test(r9.ileti), kisa(r9.ileti, 200));
+    const r11 = await F_.tes(c, TK(at, 1, [{ ihtiyac_id: I1, tur: "tuketim", girilen_miktar: 1 }], [{ ihtiyac_id: I1, gerekce: "a" }, { ihtiyac_id: I1, gerekce: "b" }]));
+    ok("A3-V8 aynı ihtiyaca iki fark gerekçesi → M2012", kodu(r11) === "M2012", kisa(r11.ileti, 120));
+    // Üst sınır: her satır tek başına ≤ ustadaki (19), toplamı aşar (2 + 10 + 8 = 20).
+    const r10 = await F_.tes(c, TK(at, 1, [{ ihtiyac_id: I1, tur: "tuketim", girilen_miktar: 2 }, { ihtiyac_id: I1, tur: "fire", girilen_miktar: 10 }],
+      null, { iade_geldi: true, iade_satirlar: [{ ihtiyac_id: I1, girilen_miktar: 8, depo_id: D.A, hedef: "serbest" }] }));
+    ok("A3-V9 tüketim 2 + fire 10 + iade 8 = 20 > ustadaki 19 (her satır tek başına sığar) → M2220; TÜK + İAD hiçbiri yazılmaz (ihtiyaç, usta aynı)",
+      kodu(r10) === "M2220" && (await ih(c, I1)) === ih1 && (await usta(c, at)) === "19", `${kodu(r10)} ${kisa(r10.ileti, 160)} ${await ih(c, I1)}`);
+    const r4 = await F_.tes(c, TK(at, 1, [{ ihtiyac_id: I1, tur: "tuketim", girilen_miktar: 2 }, { ihtiyac_id: I1, tur: "fire", girilen_miktar: 1 }]));
+    ok("A3-V10 tüketim = öneri (2) + ayrı fire 1 gerekçesiz KABUL; kayıtta fire ayrı, gerekçe yok",
+      r4.ok && esit(await kayit(r4.s.islem_id), [{ o: "2", t: "2", f: "1", g: null }]) && (await usta(c, at)) === "16", `${r4.ok ? "" : kisa(r4.ileti)}`);
+    const y6 = TK(at, 1, [], [{ ihtiyac_id: I1, gerekce: "bu adet için kalan kesimden çıktı, yeni malzeme kullanılmadı" }]);
+    const r6 = await F_.tes(c, y6);
+    const r6b = await F_.tes(c, y6);
+    ok("A3-V11 tüketimsiz teslim YALNIZ açık fark gerekçesiyle KABUL (fiilî 0, öneri 2 kayıtlı); aynı istek ikinci kez (yanıt kaybı) aynı sonucu döner, ikinci kayıt yok",
+      r6.ok && r6b.ok && r6b.s.islem_id === r6.s.islem_id && esit(await kayit(r6.s.islem_id), [{ o: "2", t: "0", f: "0", g: "bu adet için kalan kesimden çıktı, yeni malzeme kullanılmadı" }])
+      && (await deger(c, "select count(*)::int from stk2_uretim_tuketim where islem_id = $1", [r6.s.islem_id])) === 1 && (await usta(c, at)) === "16",
+      `${r6.ok ? "" : kisa(r6.ileti)} ${r6b.ok ? r6b.s.islem_id : kisa(r6b.ileti)}`);
+    // Uygulama rolü (yalnız stok görüntüleme) görünümü okur: ad alanları JOIN'le (stk2_ad iç işlevine hak yok — 42501 olmamalı).
+    const gr = await rolle(c, KUL.gor, "select count(*)::int n, bool_and(urun_ad is not null and renk_ad is not null and olcu_ad is not null) a, sum(fark)::text f from stk2_uretim_tuketim_v where atama_id = $1", [at]);
+    const alan = (await c.query("select string_agg(column_name, ',' order by ordinal_position) s from information_schema.columns where table_name = 'stk2_uretim_tuketim_v'")).rows[0].s;
+    ok("A3-V12 stk2_uretim_tuketim_v uygulama rolüyle (stok görüntüleme) okunur: 4 kayıt, adlar dolu, toplam fark (−2 + 2 + 0 − 2 = −2); mali / kişi alanı yok",
+      gr.ok && gr.rows[0].n === 4 && gr.rows[0].a && gr.rows[0].f === "-2" && !/ucret|maliyet|tutar|fiyat|eposta|olusturan|kullanici/.test(alan), `${gr.ok ? JSON.stringify(gr.rows[0]) : gr.kod + " " + kisa(gr.ileti)} ${alan}`);
+    const yz = await rolle(c, KUL.urt, "update stk2_uretim_tuketim set gerekce = 'x' where atama_id = $1", [at]);
+    ok("A3-V13 tablo uygulama rolüne yazılamaz (yalnız stk2_teslim_al yazar)", !yz.ok, `${yz.ok ? "YAZDI" : yz.kod}`);
+    const tz = await temizMi(c);
+    await c.query("begin");
+    await c.query("set local session_replication_role = replica"); // defter koruma tetikleyicisi yalnız bu deneme işleminde devre dışı
+    const boz = await deneTx(c, "update stk2_uretim_tuketim set tuketim = tuketim + 1, gerekce = coalesce(gerekce, 'boz') where islem_id = $1", [r4.s.islem_id]);
+    const u21 = boz.ok ? await deger(c, "select sayi::int from stk2_a3_denetim_v where kod = 'U21'") : null;
+    await c.query("rollback");
+    ok("A3-V14 denetim temiz; kaydı fişten ayrıştıran bozma (defter koruması bunu zaten reddeder — M2010; tetikleyici yalnız deneme işleminde kapatılıp geri alınır) U21'e düşer",
+      tz.temiz && u21 === 1, `${tz.d} boz ${boz.ok ? "" : boz.kod + " " + kisa(boz.ileti)} U21 ${u21}`);
+    const g = await F_.geri(c, GERI(r6.s.islem_id));
+    const gv = (await c.query("select gecerli from stk2_uretim_tuketim_v where islem_id = $1", [r6.s.islem_id])).rows;
+    ok("A3-V15 teslim geri alınınca kayıt silinmez, geçersiz görünür (gecerli = false); denetim temiz",
+      g.ok && gv.length === 1 && gv[0].gecerli === false && (await temizMi(c)).temiz, `${g.ok ? "" : g.kod + " " + kisa(g.ileti)} ${JSON.stringify(gv)}`);
+    // A3 14. tur: uygulama rolüne açık TÜM stk2 görünümleri gerçek uygulama rolüyle (stok görüntüleme) SATIR ÜRETEREK okunur — iç işlev
+    // (stk2_ad vb.) çağıran görünüm, sütun seçilmese / tablo boş olsa da 42501 ile düşer (planlamada hak denetimi). count(*) bunu
+    // GÖRMEZ (sütunlar budanır); md5(satır) bütün sütunları hesaplatır.
+    const gor = (await c.query("select c.relname r from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relkind = 'v' and c.relname like 'stk2%' and has_table_privilege('authenticated', c.oid, 'select') order by 1")).rows.map((x) => x.r);
+    const dusen = [];
+    for (const g0 of gor) { const r = await rolle(c, KUL.gor, `select count(*)::int n from (select md5(z::text) m from public.${g0} z) y where m is not null`); if (!r.ok) dusen.push(`${g0}:${r.kod}`); }
+    const adUyar = await deger(c, `select count(*)::int from (select varyant_ad, varyant_id from stk2_uretim_recete_v union all select varyant_ad, varyant_id from stk2_hurda_beden_v
+      union all select varyant_ad, varyant_id from stk2_uretim_telafi_v union all select varyant_ad, varyant_id from stk2_uretim_mamul_aday_v) z where varyant_ad is distinct from stk2_ad('varyant', varyant_id)`);
+    const satir = await deger(c, "select count(*)::int from stk2_uretim_recete_v");
+    const ic = await deger(c, "select count(*)::int from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname in ('stk2_ad', 'stk2_a3_atama_ad', 'stk2_a2_ihtiyac_ad', 'stk2_a3_uretim_ad') and has_function_privilege('authenticated', p.oid, 'execute')");
+    ok(`A3-V16 uygulama rolüne açık ${gor.length} stk2 görünümünün HEPSİ uygulama rolüyle satır üreterek okunur (stk2_uretim_telafi_v, stk2_hurda_beden_v, stk2_uretim_recete_v artık 42501 vermez); ad sütunları stk2_ad ile birebir (${satir} reçete satırı); iç ad işlevlerine uygulama rolü hakkı YOK (toplu hak verilmedi)`,
+      gor.length >= 30 && dusen.length === 0 && adUyar === 0 && satir > 0 && ic === 0, `${dusen.join(" ")} uyumsuz ${adUyar} iç hak ${ic}`);
+  } finally { await c.end(); }
+}
+
 // ════════════════ ANA ════════════════
 (async () => {
   const bas = Date.now();
   yaz(`A3 sınaması — şablon ${SABLON}, gruplar ${SECIM.join(",")}`);
   try {
     await hazirla();
-    const G = { S: grupS, A: grupA, B: grupB, F: grupF, E: grupE, G: grupG, I: grupI, Y: grupY, K: grupK, T: grupT, U: grupU, R: grupR, Z: grupZ, H: grupH, D: grupD, C: grupC, P: grupP, Q: grupQ, L: grupL, W: grupW, X: grupX, N: grupN };
+    const G = { S: grupS, A: grupA, B: grupB, F: grupF, E: grupE, G: grupG, I: grupI, Y: grupY, K: grupK, T: grupT, U: grupU, R: grupR, Z: grupZ, H: grupH, D: grupD, C: grupC, P: grupP, Q: grupQ, L: grupL, W: grupW, X: grupX, N: grupN, V: grupV };
     for (const g of SECIM) if (G[g]) await G[g]();
   } catch (e) {
     kal++; kalanlar.push("BEKLENMEYEN HATA");
