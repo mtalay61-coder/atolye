@@ -497,6 +497,12 @@ ekranı bağlantısı yok; 9. `stk2_uretim_kapanis.olusturan` uygulama rolünce 
 (UUID; `silinen_arsiv` üzerinden e-postaya eşlenebilir — ekranda gösterilmez; daraltma kararı kullanıcının, A3-RAPOR §20.4); 10 bu turda
 genişletilmedi — **açık ret** (M2221), tamamlandı sayılmaz. Hiçbiri «kabul edildi» değildir.
 
+**YEREL KABUL (13 Aralık, kullanıcı):** "A3-E1–E5'i raporlanan kapsam ve sınırlarla yerelde kabul ediyoruz." Bu kabul canlıya geçiş
+onayı DEĞİLDİR. Kayıt: A3-RAPOR §21 — R1–R6 madde madde (R1, R3–R6 kapandı; R2 açık, kalan eksikler adıyla); «Eksikle kapandı» §10.2'nin
+yerine gerekçeli tasarım değişikliği TD-A3-1 (sunucunun yazdığı durum alanı; uyumluluk görünümü yapılmaz; ayrıntılı adetlerin eski
+listelerde görünmemesi açık arayüz sınırı); regresyon «ilk tam koşu + düzeltilen sınamaların tekil tekrarları». Açık kalan: stoktaki
+mamul tamiri (desteklenmiyor), REZ SINIR D1, 228, A4-S3, geçiş önkoşulları. Sonraki: A4 kapsamı `229-A4-MALI-AYRIM-KAPSAMI.md`.
+
 A3-E dışında kalan, geçiş için ayrı önkoşullar (bu listeye girmez, unutulmasın): b3a dar istisnası canlı işlevi değiştirir — **ayrı onay**;
 G-1 geçiş önkoşulu; A3-R zorunlu; S-3 A4 ölçütü (tamamlanmadı); stoktaki mamulün tamir yolu (§10.3) karar bekliyor.
 

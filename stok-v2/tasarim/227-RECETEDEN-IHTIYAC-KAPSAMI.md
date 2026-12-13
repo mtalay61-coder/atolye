@@ -253,3 +253,16 @@ Kullanıcı: "R1–R6'yı tamamen kapanmış saymayalım. Yeni reçetelerde kiml
 Diğer §7.2 maddeleri: 174 bayatlaması (çözüldü: yalnız kimlik eki onayı bayatlatmaz), tüketimsiz teslim (malzemesiz adım açık
 tanımı), ara proses (artık engellenmez, kimlikle bağlanır), ambalaj renk kimliği (sınandı), Modelhane yolu (kimlikli, aynı ön
 denetim). Uygulama ayrıntısı ve sınama sonuçları: `stok-v2/model2/A3-RAPOR.md` §14 (model 2 dalı). Bu bölüm R1–R6'yı KAPATMAZ.
+
+## 9. R1–R6 madde madde (13 Aralık; A3-E1–E5 yerel kabulüyle birlikte)
+Kullanıcı: "R1–R6'yı artık topluca açık bırakma: her maddeyi kanıtıyla kapat veya kalan somut eksiğini yaz." Kanıt tablosu
+`stok-v2/model2/A3-RAPOR.md` §21.1'de (model 2 dalı). Özet:
+- **R1 kapandı (yerel).** Kalan yalnız geçiş kalemi: canlı kimlik sayımı (`227-recete-kimlik-sayim-salt-okur.sql`) çalıştırılmadı.
+- **R2 AÇIK.** Ürün kartı / Modelhane elle girişi ve hammaddesiz proses ekleme kimlikle kaydediyor; ama (a) reçete şablonları proses /
+  birim kimliği tutmuyor ve şablondan açılan satırlar (ürün kartı «Şablondan reçete», Modelhane şablon seçimi → koleksiyona alma,
+  şablondan gelen bekleyen kartlar) kimliksiz; (b) şablon uygulamada ve stoktan kopyada hammaddesiz proses kimliği
+  (`receteEkProsesKimlik`) taşınmıyor; (c) hammadde değişiminde eski birim kimliği kalabilir (sunucu çelişkide M2284 ile reddeder,
+  ekranla sınanmadı). Bu satırlar `taslak` sayılır, başlatma durur — veri bozulmaz ama "yeni reçeteler kimlikle" tamamlanmadı.
+- **R3, R4, R6 kapandı (yerel).**
+- **R5 kapandı (model 2, yerel).** Model 1 teslimi sabit kopyayı okumaz — §5 karar 3 ile bilinçli.
+
