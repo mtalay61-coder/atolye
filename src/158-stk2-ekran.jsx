@@ -54,6 +54,10 @@ const STK2_A2_ISLEM = {
   malzeme_kapat: { ad: "Malzeme hesabını kapat", rpc: "stk2_malzeme_kapat", noAd: "KAP fişi" },
   eksikle_kapat: { ad: "Eksikle kapat", rpc: "stk2_uretim_eksikle_kapat" },
   uretim_geri_al: { ad: "Üretim işlemi geri alma", rpc: "stk2_uretim_geri_al" },
+  // A3 15. tur (159 malzeme › Hurda / telafi): telafi açma (fiş yok; kapasite kararı) ve hurda akıbet hareketi (fiş yok; ekranın gördüğü
+  // son hareketin kimliği gider, bayatsa M2229).
+  uretim_telafi: { ad: "Hurda telafisi aç", rpc: "stk2_uretim_telafi" },
+  hurda_akibet: { ad: "Hurda akıbet hareketi", rpc: "stk2_hurda_akibet" },
   // A3 12. tur (159 üretim tanımları): hurda durum tanımı (tanımlar düzenleme; 13. tur) ve fason usta kaydı (cari düzenleme). Fiş yazmaz.
   hurda_durum: { ad: "Hurda durumu tanımı", rpc: "stk2_hurda_durum_kaydet" },
   fason_esleme: { ad: "Fason ilk eşleme", rpc: "stk2_usta_fason_ilk_esleme" },
@@ -254,6 +258,9 @@ function Stk2Modulu({ urunler, tanimlar, kullaniciYetkisiVar, showToast }) {
   const tanimYetki = yetki("tanimlar", "duzenleme") || yetki("stok", "duzenleme");
   const tanimSilYetki = yetki("tanimlar", "silme") || yetki("stok", "silme");
   const [sekme, setSekme] = useState("fis");
+  // A3 15. tur (M2243): malzeme kapanışını durduran yolda bağından İhtiyaçlar sekmesine o üretim + ihtiyaçla süzülmüş geçiş. Sekme düğmesiyle
+  // geçişte süzgeç kalkar.
+  const [ihtiyacOdak, setIhtiyacOdak] = useState(null);
   // "Üretime başlat" önizlemesinde doğrulama gerektiren sorun çıkınca o ürün seçili olarak Reçete doğrulama sekmesine geçilir.
   const [receteUrun, setReceteUrun] = useState("");
   const [durum, setDurum] = useState(null);          // { acik_donem, stok_yazma_durduruldu, durdurma_nedeni } | { kurulu: false } | { hata }
@@ -495,7 +502,7 @@ function Stk2Modulu({ urunler, tanimlar, kullaniciYetkisiVar, showToast }) {
       <Stk2Ileti ileti={ileti} onKapat={() => setIleti(null)} />
       <div style={{ display: "flex", gap: 6, marginBottom: 12 }}>
         {sekmeler.map(([k, ad]) => (
-          <button key={k} type="button" data-stk2-sekme={k} onClick={() => setSekme(k)} style={stk2Dugme(sekme === k, false)}>{ad}</button>
+          <button key={k} type="button" data-stk2-sekme={k} onClick={() => { setSekme(k); setIhtiyacOdak(null); }} style={stk2Dugme(sekme === k, false)}>{ad}</button>
         ))}
       </div>
       {sekme === "fis" && (
@@ -510,7 +517,7 @@ function Stk2Modulu({ urunler, tanimlar, kullaniciYetkisiVar, showToast }) {
         <Stk2Bekleyenler birimler={birimler} kabulYetkili={yetki("stok", "mal_kabul")} onayYetkili={yetki("stok", "tartim_sapma_onay")}
           yazilabilir={fisYazilabilir} formSifir={formSifir} gonder={gonder} setIleti={setIleti} yenile={yenile} setYenile={setYenile} />
       )}
-      {sekme === "ihtiyac" && a2 && <Stk2Ihtiyaclar {...ihtiyacEki} />}
+      {sekme === "ihtiyac" && a2 && <Stk2Ihtiyaclar {...ihtiyacEki} odak={ihtiyacOdak || undefined} />}
       {sekme === "uretim" && a2 && a3 && (
         <Stk2UretimBaslat urunler={urunler} tanimlar={tanimlar} depolar={depolar} birimler={birimler} acikDonem={durum && durum.acik_donem}
           baslatYetkili={yetki("uretim", "uretim_baslat")} ayirmaYetkili={yetki("stok", "ayirma")} yazilabilir={fisYazilabilir}
@@ -530,6 +537,8 @@ function Stk2Modulu({ urunler, tanimlar, kullaniciYetkisiVar, showToast }) {
       {sekme === "malzeme" && a2 && a3 && (
         <Stk2MalzemeHesabi depolar={depolar} tanimlar={tanimlar} nedenler={nedenler} yetkiMalzeme={yetki("uretim", "malzeme_ver")} yetkiAyirma={yetki("stok", "ayirma")}
           yetkiEksikle={yetki("uretim", "eksikle_kapat")} yetkiSilme={yetki("stok", "silme")} yazilabilir={fisYazilabilir}
+          yetkiBaslat={yetki("uretim", "uretim_baslat")} yetkiTeslim={yetki("uretim", "teslim_al")} yetkiTelafi={yetki("uretim", "hurda_telafi")}
+          ihtiyacAc={(uretimId, ihtiyacId) => { setIhtiyacOdak({ uretim_id: uretimId, ihtiyac_id: ihtiyacId }); setSekme("ihtiyac"); }}
           formSifir={formSifir} gonder={gonder} setIleti={setIleti} yenile={yenile} setYenile={setYenile} />
       )}
       {/* A3 13. tur: hurda durumları yalnız Tanımlar düzenleme yetkisiyle (stok düzenleme yetmez — sunucu da aynı). */}
@@ -548,7 +557,7 @@ function Stk2Modulu({ urunler, tanimlar, kullaniciYetkisiVar, showToast }) {
       {sekme === "tanim" && (
         <Stk2Tanimlar urunler={urunler} depolar={depolar} birimler={birimler} nedenler={nedenler} yetkili={tanimYetki} silYetkili={tanimSilYetki}
           urunYetkili={yetki("stok", "duzenleme")} tanimCalistir={tanimCalistir} tanimKilitli={!!tanimBelirsiz} yenile={yenile} setIleti={setIleti}
-          a2={a2} tartimYetkili={yetki("stok", "duzenleme") && yetki("stok", "tartim_sapma_onay")} gecmisYetkili={yetki("stok", "tartim_sapma_onay")} />
+          a2={a2} a3={a3} tartimYetkili={yetki("stok", "duzenleme") && yetki("stok", "tartim_sapma_onay")} gecmisYetkili={yetki("stok", "tartim_sapma_onay")} />
       )}
     </div>
   );
@@ -1012,12 +1021,16 @@ function Stk2Bakiye({ depolar, a2, yenile }) {
 
 // ─────────────── Tanımlar (depo, birim, dönüşüm, neden, ürün stok ayarı) ───────────────
 // Yazmalar modülün `tanimCalistir`ından geçer (belirsiz sonuç kaydı + doğrulama + kilit, bkz. STK2_TANIM_BELIRSIZ_ANAHTAR).
-function Stk2Tanimlar({ urunler, depolar, birimler, nedenler, yetkili, silYetkili, urunYetkili, tanimCalistir, tanimKilitli, yenile, setIleti, a2, tartimYetkili, gecmisYetkili }) {
+function Stk2Tanimlar({ urunler, depolar, birimler, nedenler, yetkili, silYetkili, urunYetkili, tanimCalistir, tanimKilitli, yenile, setIleti, a2, a3, tartimYetkili, gecmisYetkili }) {
   const [yeniDepo, setYeniDepo] = useState("");
   const [yeniBirim, setYeniBirim] = useState({ ad: "", kisa: "" });
   const [donusum, setDonusum] = useState({ kaynak: "", hedef: "", katsayi: "" });
   const [donusumler, setDonusumler] = useState([]);
-  const [yeniNeden, setYeniNeden] = useState({ ad: "", CIK: true, GERI: false });
+  // A3 15. tur: neden türleri — CIK / GERI (A1), DEV (A2 devir; eskiden ekranda yoktu, yalnız elle eklenebiliyordu), FIRE (A3: Teslim Al /
+  // Kapat'taki fire satırı nedeni KİMLİKLE buradan seçer — kullanıcı: "Fire nedenlerini Tanımlar'dan kimlikle seçtir"). Sunucu kısıtı
+  // stk2_neden_turler_check kurulu modele göre türü zaten reddeder; ekran yalnız kurulu modelin türünü gösterir.
+  const NEDEN_BOS = { ad: "", CIK: true, GERI: false, DEV: false, FIRE: false };
+  const [yeniNeden, setYeniNeden] = useState(NEDEN_BOS);
   const [duzenle, setDuzenle] = useState(null);   // { id, ad }
   const [calisiyor, setCalisiyor] = useState(false);
   const birimAd = (id) => (birimler.find((b) => b.id === id) || {}).ad || "?";
@@ -1088,14 +1101,16 @@ function Stk2Tanimlar({ urunler, depolar, birimler, nedenler, yetkili, silYetkil
 
       <div style={stk2Kutu} data-stk2-nedenler="1">
         <div style={{ fontWeight: 700, marginBottom: 6 }}>Stok fişi nedenleri</div>
-        {nedenler.map((n) => <div key={n.id}>{n.ad} · {(n.turler || []).map((t) => (t === "GERI" ? "Geri alma" : STK2_TUR_AD[t] || t)).join(", ")}{n.aktif ? "" : " (pasif)"}</div>)}
+        {nedenler.map((n) => <div key={n.id} data-stk2-neden={n.id}>{n.ad} · {(n.turler || []).map((t) => (t === "GERI" ? "Geri alma" : t === "FIRE" ? "Üretim firesi" : STK2_TUR_AD[t] || t)).join(", ")}{n.aktif ? "" : " (pasif)"}</div>)}
         {yetkili && (
           <div style={{ marginTop: 6 }}>
             <input data-stk2="yeni-neden" style={stk2Girdi} placeholder="Neden adı" value={yeniNeden.ad} onChange={(e) => setYeniNeden({ ...yeniNeden, ad: e.target.value })} />{" "}
             <label><input type="checkbox" checked={yeniNeden.CIK} onChange={(e) => setYeniNeden({ ...yeniNeden, CIK: e.target.checked })} /> Çıkış</label>{" "}
             <label><input type="checkbox" checked={yeniNeden.GERI} onChange={(e) => setYeniNeden({ ...yeniNeden, GERI: e.target.checked })} /> Geri alma</label>{" "}
-            <button type="button" data-stk2="neden-ekle" style={stk2Dugme(true, pasif)} disabled={pasif || !yeniNeden.ad.trim() || (!yeniNeden.CIK && !yeniNeden.GERI)}
-              onClick={async () => { if (await calistir("stk2_neden_ekle", { p_ad: yeniNeden.ad.trim(), p_turler: [yeniNeden.CIK && "CIK", yeniNeden.GERI && "GERI"].filter(Boolean) }, "Neden eklendi.")) setYeniNeden({ ad: "", CIK: true, GERI: false }); }}>Ekle</button>
+            {a2 && <><label><input type="checkbox" data-stk2="yeni-neden-dev" checked={yeniNeden.DEV} onChange={(e) => setYeniNeden({ ...yeniNeden, DEV: e.target.checked })} /> Devir</label>{" "}</>}
+            {a3 && <><label><input type="checkbox" data-stk2="yeni-neden-fire" checked={yeniNeden.FIRE} onChange={(e) => setYeniNeden({ ...yeniNeden, FIRE: e.target.checked })} /> Üretim firesi</label>{" "}</>}
+            <button type="button" data-stk2="neden-ekle" style={stk2Dugme(true, pasif)} disabled={pasif || !yeniNeden.ad.trim() || !["CIK", "GERI", "DEV", "FIRE"].some((t) => yeniNeden[t])}
+              onClick={async () => { if (await calistir("stk2_neden_ekle", { p_ad: yeniNeden.ad.trim(), p_turler: ["CIK", "GERI", ...(a2 ? ["DEV"] : []), ...(a3 ? ["FIRE"] : [])].filter((t) => yeniNeden[t]) }, "Neden eklendi.")) setYeniNeden(NEDEN_BOS); }}>Ekle</button>
           </div>
         )}
       </div>

@@ -45,6 +45,8 @@ async function kur() {
   await q("select stk2_donem_ac('D1')");
   F.A = await d1("select stk2_depo_ekle('Depo A')");
   F.cf = await d1("select stk2_birim_ekle('Çift', 'cf')");
+  // 15. tur: fire satırı Tanımlar'daki FIRE türlü nedenle (kimlikle) seçilir — M2285.
+  F.ff = await d1("select stk2_neden_ekle('Kesim firesi', '{FIRE}')");
   await q("select stk2_urun_stok_ayar($1, $2, $3, 0, null)", [UE, F.cf, F.A]);
   const kul = (id, ad, yetkiler) => ({ id, ad, kullaniciAdi: ad, rol: "Kullanıcı", eposta: `${ad.toLowerCase()}@atolye.local`, yetkiler });
   await q(`update tanimlar set veri = jsonb_set(jsonb_set(veri, '{kullanicilar}', (veri -> 'kullanicilar') || $1::jsonb), '{prosesler}',
@@ -263,7 +265,7 @@ async function e() {
     // E4 — iş düzeyinde kapat: fire + iade kalana eşit olmalı; sonra KAP fişi, iş hesabı kapalı, üretim durumu / hesabı DEĞİŞMEZ.
     await bolumAc(s, "kapat"); await sec(s, "[data-stk2-mh-kapat-duzey]", "atama"); await sec(s, "[data-stk2-mh-kapat-id]", k1);
     const kk = `${k1}|${i1}`;
-    await doldur(s, `[data-stk2-mh-kapat-fire="${kk}"]`, 3);
+    await doldur(s, `[data-stk2-mh-kapat-fire="${kk}"]`, 3); await sec(s, `[data-stk2-fire-neden="${kk}"]`, F.ff);
     const s4a = await sorun(s, "kapat"); const kapali4a = await kapali(s, "kapat-gonder");
     await doldur(s, `[data-stk2-mh-kapat-iade="${kk}"]`, 15); await sec(s, `[data-stk2-mh-kapat-depo="${kk}"]`, F.A);
     const s4b = await sorun(s, "kapat");
@@ -324,7 +326,7 @@ async function k() {
   try {
     await modulAc(s); await sekme(s, "malzeme"); await uretimSec(s, u, "kapat"); await sec(s, "[data-stk2-mh-kapat-duzey]", "uretim"); await bekle(s, 600);
     const kk = `${F[u].k2}|${F[u].i2}`;
-    await doldur(s, `[data-stk2-mh-kapat-fire="${kk}"]`, 4);
+    await doldur(s, `[data-stk2-mh-kapat-fire="${kk}"]`, 4); await sec(s, `[data-stk2-fire-neden="${kk}"]`, F.ff);
     await isaret(s, "[data-stk2-mh-kapat-coz]");
     const s5 = await sorun(s, "kapat");
     ok("K5 Malzemeci üretim düzeyi: ayrılmış (2) için «ayırmayı çöz» stok · ayirma ister; eksikle kapanmış üretimde fire açıklama ister; düğme kapalı",
@@ -334,7 +336,7 @@ async function k() {
   try {
     await modulAc(s); await sekme(s, "malzeme"); await uretimSec(s, u, "kapat"); await sec(s, "[data-stk2-mh-kapat-duzey]", "uretim"); await bekle(s, 600);
     const kk = `${F[u].k2}|${F[u].i2}`;
-    await doldur(s, `[data-stk2-mh-kapat-fire="${kk}"]`, 4); await isaret(s, "[data-stk2-mh-kapat-coz]");
+    await doldur(s, `[data-stk2-mh-kapat-fire="${kk}"]`, 4); await sec(s, `[data-stk2-fire-neden="${kk}"]`, F.ff); await isaret(s, "[data-stk2-mh-kapat-coz]");
     await doldur(s, '[data-stk2-mh-aciklama="kapat"]', "eksikle kapanış: saya malzemesi kullanılamaz");
     const o6 = await yazilanlar(); const ay0 = await ayrilan(F[u].i1);
     await tikla(s, '[data-stk2-mh="kapat-gonder"]', 3500);
@@ -475,7 +477,7 @@ async function i() {
     ok("İ2 ret sonrası cihaz 2 yenilendi: girilen 15 korunur, ekran «ustada 10 var … fazla» der, düğme kapalı", /ustada 10 var/.test(s2s) && (await kapali(s2, "aktar-gonder")), s2s);
     // İ3 — kapanış yarışı: cihaz 2 iş düzeyinde kapat (fire 10) formu; cihaz 1 önce 4 iade eder → cihaz 2'nin bayat kapanışı M2242/M2220 ret.
     await bolumAc(s2, "kapat"); await sec(s2, "[data-stk2-mh-kapat-duzey]", "atama"); await sec(s2, "[data-stk2-mh-kapat-id]", k1);
-    await doldur(s2, `[data-stk2-mh-kapat-fire="${k1}|${i1}"]`, 10);
+    await doldur(s2, `[data-stk2-mh-kapat-fire="${k1}|${i1}"]`, 10); await sec(s2, `[data-stk2-fire-neden="${k1}|${i1}"]`, F.ff);
     await sec(s1, "[data-stk2-mh-iade-is]", k1);
     await doldur(s1, `[data-stk2-mh-iade-m="${i1}"]`, 4); await sec(s1, `[data-stk2-mh-iade-depo="${i1}"]`, F.A); await sec(s1, `[data-stk2-mh-iade-hedef="${i1}"]`, "serbest");
     await isaret(s1, `[data-stk2-mh-iade-geldi="${i1}"]`);

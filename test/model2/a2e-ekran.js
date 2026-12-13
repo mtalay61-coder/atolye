@@ -135,7 +135,9 @@ async function y() {
   e = await ekranAc(DB, { adres: O.TEST_KOK + "test.html" }); s = e.sayfa;
   try {
     await tanimlarKullanici(s, "Kabulcu");
-    const kutular = await s.locator('[data-stk2-yetki-kullanici="Kabulcu"]').count();
+    // A3 kuruluyken aynı düzenleyicide ayrıca "Üretim (yeni model)" kutuları (uretim.*) çıkar; bu sınama yalnız dört STOK anahtarını sayar.
+    // (Eski sayım tüm kutuları sayıyordu; A3 kurulu regresyonda 4 + 6 = 10 görüp düşüyordu — ürün hatası değil, 15. tur.)
+    const kutular = await s.locator('input[data-stk2-yetki-kullanici="Kabulcu"]:not([data-stk2-yetki^="uretim."])').count();
     const verildi = await yetkiVer(s, "Kabulcu", "u-kabul", "mal_kabul");
     ok("Y2 yetki düzenleyicisinde dört yeni stok anahtarı görünür; Yönetici 'Mal kabul'ü Kabulcu'ya verdi (tanimlar.kullanicilar[].yetkiler.stok.mal_kabul = true)",
       kutular === 4 && verildi, `kutu ${kutular} · ${JSON.stringify(await yetkiOku("u-kabul"))}`);

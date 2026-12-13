@@ -89,7 +89,7 @@ function AtolyeEkrani({ cariler, orders, stok, siparisler, onProsesTamamla, onPr
   const bagliProsesler = personel && Array.isArray(personel.bagliProsesler) ? personel.bagliProsesler : [];
   const alinabilirIsler = [];
   (orders || []).forEach((o) => {
-    if (o.asama === "Tamamlandı") return;
+    if (uretimKapaliMi(o)) return;   // Tamamlandı ya da «Eksikle kapandı»: alınabilecek iş yok
     const ilerleme = o.prosesIlerleme || [];
     ilerleme.forEach((p, i) => {
       if (p.tamamlandiMi || p.araProsesMi) return;

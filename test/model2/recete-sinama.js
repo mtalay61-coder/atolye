@@ -372,7 +372,9 @@ async function grupT() {
   const TES = (at, adet, satirlar, ek = {}) => cagir("stk2_teslim_al", { istek: ist("tes"), atama_id: at, adet, satirlar, ...ek });
   const t1 = await TES(at1, 2, [{ ihtiyac_id: I1, tur: "tuketim", girilen_miktar: 0.8 }]);
   ok("T3 canlı reçeteye göre tüketim (40 cm × 2 = 0,8) → M2278 (sabit 0,5); teslim yapılmadı", t1.kod === "M2278" && /sabit reçeteye göre 0.5, girilen 0.8/.test(t1.ileti), kisa(t1.ileti, 300));
-  const t2 = await TES(at1, 2, [{ ihtiyac_id: I1, tur: "tuketim", girilen_miktar: 0.5 }, { ihtiyac_id: I1, tur: "fire", girilen_miktar: 0.05 }]);
+  // A3 15. tur: fire satırı Tanımlar'dan kimlikli FIRE nedeni ister (M2280); konu burada neden değil, ortak bir neden açılır.
+  const ffN = await d1("select stk2_neden_ekle('Kesim firesi', '{FIRE}')");
+  const t2 = await TES(at1, 2, [{ ihtiyac_id: I1, tur: "tuketim", girilen_miktar: 0.5 }, { ihtiyac_id: I1, tur: "fire", girilen_miktar: 0.05, neden_id: ffN }]);
   ok("T4 sabit reçeteyle 0,5 + ayrıca fire 0,05 → KABUL", t2.ok, kodu(t2) + " " + kisa(t2.ileti, 200));
   const t3 = await TES(at1, 1, []);
   ok("T5 A3-R2: MALZEMELİ adımda tüketim satırı hiç yazılmayan teslim → M2278 «tüketim satırı yok … tüketimsiz teslim yalnız malzemesiz adımda» (unutulmuş satır kabul edilmez)",

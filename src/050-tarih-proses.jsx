@@ -352,3 +352,15 @@ function uretimParcaKodlari(u) {
   });
   return kodlar.sort((a, b) => String(a).localeCompare(String(b), "tr", { numeric: true }));
 }
+
+// ── «EKSİKLE KAPANDI» (yeni stok modeli A3, 15. tur) ──
+// Sunucu (stk2_uretim_eksikle_kapat) eksik adetle kapatılan üretime `asama = "Eksikle kapandı"` ve `stoga_eklendi_mi = false` yazar
+// (denetim U12 ikisini tutarlı tutar). Bu durum KAPALIDIR — aktif üretim değildir, iş verilmez / planlanmaz, sayaçta «devam eden» değildir —
+// ama TAMAMLANDI DEĞİLDİR: sağlam adet planlanandan azdır; «tamamlanan» sayısına, «stokta» etiketine, yalnız tamamlananları alan
+// maliyet raporuna girmez. Eski (sürüm 1) kayıtlarda bu değer hiç yazılmaz → yardımcılar orada eski davranışı aynen verir.
+// 226 «eski ekranlar stk2_uretim_liste_v'den okur» diyordu; eski ekranlar `uretim` tablosunu okumayı sürdürüyor — bu sapma bilinçli:
+// sunucu aynı işlemde `uretim.asama`'yı yazdığı için iki kaynak ayrışmaz (U12), ve eski ekranlara yeni görünüm okuması bu turun dışında.
+const URETIM_EKSIKLE_KAPANDI = "Eksikle kapandı";
+function uretimEksikleKapandiMi(o) { return !!o && o.asama === URETIM_EKSIKLE_KAPANDI; }
+// Kapalı = tamamlandı YA DA eksikle kapandı (iptal ayrı alan: o.iptal).
+function uretimKapaliMi(o) { return !!o && (o.asama === "Tamamlandı" || o.asama === URETIM_EKSIKLE_KAPANDI); }

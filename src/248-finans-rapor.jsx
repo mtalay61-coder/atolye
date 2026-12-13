@@ -203,7 +203,8 @@ function finansUretimDegerleri({ uretim, stok, cariler, kurlar, kurGecmisi, tari
   const sonuc = [];
   (uretim || []).forEach((u) => {
     if (!u) return;
-    if (bugunMu && u.asama === "Tamamlandı") return;
+    // «Eksikle kapandı» da süren iş (yarı mamul) değildir: kapanmış üretimde kalan değer fire / hurda ve ustadaki malzemedir.
+    if (bugunMu && uretimKapaliMi(u)) return;
     const urun = (stok || []).find((p) => p.id === u.urunId) || null;
     let hammadde = 0; let kurYok = null; let girenCift = 0; let aktarilan = 0; let sonHareket = "";
     (stok || []).forEach((p) => (p.hareketler || []).forEach((h) => {

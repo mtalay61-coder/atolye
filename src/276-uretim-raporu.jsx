@@ -62,7 +62,8 @@ function uretimRaporuHesapla(uretim, cariler, tanimlar, donem) {
     const asillar = (o.prosesIlerleme || []).filter((a) => !a.araProsesMi);
     const son = asillar[asillar.length - 1];
     if (son) (son.atamalar || []).forEach((a) => { if (a.tamamlandiMi && icinde(a.tamamlanmaTarihi)) biten += atamaSaglam(a); });
-    const bitti = o.asama === "Tamamlandı";
+    // «Eksikle kapandı» açık işler tablosuna girmez (kapalı); biten / gerçekleşen sayıları teslimden gelir, değişmez.
+    const bitti = uretimKapaliMi(o);
     const satir = bitti ? null : { id: o.id, siparisNo: o.siparisNo, model: o.model, renk: o.renk, adet: Number(o.adet) || 0, prosesler: {} };
     (o.prosesIlerleme || []).forEach((adim) => {
       if (adim.araProsesMi) return;

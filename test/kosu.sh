@@ -58,6 +58,7 @@ node birim-satir-esitle.js || HATA=1
 node birim-kimlik-tasima.js || HATA=1
 node birim-recete-kimlik.js || HATA=1
 node birim-recete-renk-kimlik.js || HATA=1
+node birim-eksikle-kapandi.js || HATA=1
 node birim-recete-kullanilmaz.js || HATA=1
 node birim-kart-kutu.js || HATA=1
 node birim-uretim-adim-kimlik.js || HATA=1

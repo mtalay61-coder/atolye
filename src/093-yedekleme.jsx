@@ -361,7 +361,7 @@ const verileriExcelAktar = useCallback(() => {
   const uretimSatirlari = uretim.map((o) => ({
     "Sipariş No": o.siparisNo, Model: o.model, Renk: o.renk, Adet: o.adet,
     Termin: o.termin || "", "Stoğa Eklendi": o.stogaEklendiMi ? "Evet" : "Hayır",
-    Aşama: (o.prosesIlerleme || []).find((p) => !p.tamamlandiMi)?.proses || "Tamamlandı",
+    Aşama: uretimEksikleKapandiMi(o) ? URETIM_EKSIKLE_KAPANDI : ((o.prosesIlerleme || []).find((p) => !p.tamamlandiMi)?.proses || "Tamamlandı"),
   }));
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(uretimSatirlari), "Üretim");
 

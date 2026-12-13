@@ -1,4 +1,4 @@
-A0 + A1 kabul sınaması · şablon den210 · M1 c14c16343dc7 · geri al 5cf66eaa9a50 · EK M2-ayirma.sql d823ce5cf62e · 2026-12-12T13:22:46.546Z
+A0 + A1 kabul sınaması · şablon den210 · M1 c14c16343dc7 · geri al 5cf66eaa9a50 · EK M2-ayirma.sql d823ce5cf62e · 2026-12-13T17:59:21.743Z
 
 ── A0 — yerel taban ve araçlar
 ✓ A0-1 taban şeması şablonla aynı — den210 052f5d1dcbb8 · taban 052f5d1dcbb8 · dokunulmaz tablo sayısı 50
@@ -6,7 +6,7 @@ A0 + A1 kabul sınaması · şablon den210 · M1 c14c16343dc7 · geri al 5cf66ea
 ✓ A0-2b değişmezlik aracı bozulan satırı yakalar — fark: degisiklik,stk_varyant (degisiklik = eski tetikleyicinin sayacı)
 ✓ A0-3 boş gidiş-dönüş sonrası şema aynı
 ✓ Ö-7a mevcut tabloların sütunları kurulumdan sonra aynı
-✓ Ö-7b [A2 + A3 kurulu] mevcut tablolara tam olarak beş A1 yol koruma + iki A2 + iki A3 tetikleyicisi (uretim / uretim_atamalari eski yol koruması); hepsi etkin (O), beklenen işleve bağlı; mevcut tetikleyici silinmedi — eklenen car_hareket.aa_stk2_eski_yol_koru:O:stk2_eski_yol_koru, siparis_kalemleri.aa_stk2_eski_yol_koru:O:stk2_eski_yol_koru, siparis_kalemleri.ab_stk2_kalem_esleme_koru:O:stk2_a2_kalem_sil_koru, stk_fis.aa_stk2_eski_yol_koru:O:stk2_eski_yol_koru, stk_hareket.aa_stk2_eski_yol_koru:O:stk2_eski_yol_koru, stok_rezervasyonlari.aa_stk2_eski_yol_koru:O:stk2_eski_yol_koru, uretim.a0_stk2_uretim_rez_koru:O:stk2_a2_uretim_rez_koru, uretim.a1_stk2_a3_eski_uretim_koru:O:stk2_a3_eski_uretim_koru, uretim_atamalari.a1_stk2_a3_eski_uretim_koru:O:stk2_a3_eski_uretim_koru
+✓ Ö-7b [A2 + A3 kurulu] mevcut tablolara tam olarak beş A1 yol koruma + iki A2 + üç A3 tetikleyicisi (uretim / uretim_atamalari eski yol koruması, urunler reçete kimlik koruması); hepsi etkin (O), beklenen işleve bağlı; mevcut tetikleyici silinmedi — eklenen car_hareket.aa_stk2_eski_yol_koru:O:stk2_eski_yol_koru, siparis_kalemleri.aa_stk2_eski_yol_koru:O:stk2_eski_yol_koru, siparis_kalemleri.ab_stk2_kalem_esleme_koru:O:stk2_a2_kalem_sil_koru, stk_fis.aa_stk2_eski_yol_koru:O:stk2_eski_yol_koru, stk_hareket.aa_stk2_eski_yol_koru:O:stk2_eski_yol_koru, stok_rezervasyonlari.aa_stk2_eski_yol_koru:O:stk2_eski_yol_koru, uretim.a0_stk2_uretim_rez_koru:O:stk2_a2_uretim_rez_koru, uretim.a1_stk2_a3_eski_uretim_koru:O:stk2_a3_eski_uretim_koru, uretim_atamalari.a1_stk2_a3_eski_uretim_koru:O:stk2_a3_eski_uretim_koru, urunler.a1_stk2_a3r_recete_koru:O:stk2_a3r_recete_koru
 ✓ Ö-7c kurulumdan sonra mevcut tabloların içeriği aynı
 ✓ Ö-7d [A2 + A3 kurulu] A1 tablolarına tam olarak iki A2 tetikleyicisi (stk_bakiye serbest koruma, stk_depo pasif koruma) + bir A3 tetikleyicisi (stk2_fis A3 fişi koruması) eklendi, etkin (O); A1'in kendi tetikleyicileri aynı — A1 tablo 13, A1 tetikleyici 9 · eklenen stk2_fis.stk2_a3_fis_koru:O:stk2_a3_fis_koru, stk_bakiye.stk2_a2_serbest_koru:O:stk2_a2_serbest_koru, stk_depo.stk2_a2_depo_koru:O:stk2_a2_depo_koru
 
@@ -16,7 +16,7 @@ A0 + A1 kabul sınaması · şablon den210 · M1 c14c16343dc7 · geri al 5cf66ea
 ✓ B-1b cm doğrudan genel dönüşümden: katsayı 10, kaynak genel — {"kaynak":"genel","k":"10"}
 ✓ B-1c fişte m birimi reddedilir (tanımsız dönüşüm) — Bu ürün için Metre biriminin ana birime dönüşümü tanımlı değil (zincirleme hesaplanmaz)
 ✓ F GIR-1 kabul
-✓ V-1 GIR-1 başlık: tür, dönem, istek — GIR-261212000001
+✓ V-1 GIR-1 başlık: tür, dönem, istek — GIR-261213000001
 ✓ V-1 GIR-1 satırı — 1|S40|K|depo|25|cm|10|250|belirlenmedi|D1|false
 ✓ V-1 GIR-2 satırı (birim verilmedi → ana birim mm, katsayı 1)
 ✓ V-1 TRF-1 satırları (K −300, T +300, aynı fiş)
@@ -25,14 +25,14 @@ A0 + A1 kabul sınaması · şablon den210 · M1 c14c16343dc7 · geri al 5cf66ea
 ✓ V-1 bakiye tablosu tam (beklenmeyen satır yok) — S40|K|0|D1 ; S40|T|200|D1 ; T40|K|40|D1
 ✓ V-1 / K-3 kaynak bağı tablosu tam (en eski giriş önce, aynı depo) — 3<1:250:false ; 3<2:50:false ; 5<4:100:false ; 6<2:50:false
 ✓ K-2 denetim temiz (Σ satır = bakiye, Σ bağ = çıkış, iki uç aynı anahtar) — []
-✓ K-4a tüketilmiş giriş geri alınamaz; bağlı çıkış fişini listeler — Fiş GIR-261212000001 geri alınamaz: girişi şu fişlerde kullanıldı: TRF-261212000003 — önce onları geri alın
+✓ K-4a tüketilmiş giriş geri alınamaz; bağlı çıkış fişini listeler — Fiş GIR-261213000001 geri alınamaz: girişi şu fişlerde kullanıldı: TRF-261213000003 — önce onları geri alın
 ✓ K-4b bağsız giriş geri alınır; fiş + satır iptal, bakiye 0 — {"fi":true,"hi":true,"b":"0"}
 ✓ K-5a çıkışın geri alınması bağını çözer (silmez), bakiye geri gelir — S40|K|0|D1 ; S40|T|300|D1 ; T40|K|40|D1 ; T41|M|0|D1
-✓ K-5b aynı fişin ikinci kez geri alınması (başka istek) reddedilir — Fiş zaten geri alınmış: CIK-261212000004
+✓ K-5b aynı fişin ikinci kez geri alınması (başka istek) reddedilir — Fiş zaten geri alınmış: CIK-261213000004
 ✓ F-2 geri alma: aynı istek + aynı içerik → kayıtlı sonuç aynen, ikinci etki yok
-✓ F-2 geri alma: aynı istek + farklı içerik → ret — Aynı istek kimliği farklı içerikle geldi (g-9573-10) — kayıt yapılmadı
+✓ F-2 geri alma: aynı istek + farklı içerik → ret — Aynı istek kimliği farklı içerikle geldi (g-5666-10) — kayıt yapılmadı
 ✓ F-2a aynı istek + aynı içerik → ilk sonuç aynen, yeni kayıt yok
-✓ F-2b aynı istek + farklı içerik → ret, kayıt yok — Aynı istek kimliği farklı içerikle geldi (i-9573-12) — kayıt yapılmadı
+✓ F-2b aynı istek + farklı içerik → ret, kayıt yok — Aynı istek kimliği farklı içerikle geldi (i-5666-12) — kayıt yapılmadı
 ✓ F-2c başarısız (geri alınmış) istek aynı kimlikle yeniden denenebilir — M2060 → KABUL
 ✓ F-4a yetmeyen depo reddedilir; diğer depo yoksa 'yok' — Satır 1: Kesimhane deposunda yeterli stok yok (var 10, gereken 50). Diğer depolarda: yok — başka depodan düşülmez
 ✓ F-4b ileti diğer depodaki miktarı gösterir, o depo değişmez — Satır 1: Kesimhane deposunda yeterli stok yok (var 10, gereken 25). Diğer depolarda: Mamul 20 — başka depodan düşülmez
@@ -112,7 +112,7 @@ A0 + A1 kabul sınaması · şablon den210 · M1 c14c16343dc7 · geri al 5cf66ea
 ✓ K-6.3a TRF K→T önce, T→K bekler, ikisi de kesinleşir — A KABUL · B bekledi true → KABUL  K 10 T 10
 ✓ K-6.3b TRF T→K önce, K→T bekler, ikisi de kesinleşir — A KABUL · B bekledi true → KABUL  K 10 T 10
 ✓ K-6.4a giriş geri alınırken o girişten ÇIK bekler → yetersiz — A KABUL · B bekledi true → M2060 Satır 1: Ortak deposunda yeterli stok yok (var 0, gereken 5). Diğer depolarda: yok — başka 
-✓ K-6.4b ÇIK önce, girişin geri alınması bekler → tüketildiği için reddedilir — A KABUL · B bekledi true → M2074 Fiş GIR-261212000017 geri alınamaz: girişi şu fişlerde kullanıldı: CIK-261212000018 — önce 
+✓ K-6.4b ÇIK önce, girişin geri alınması bekler → tüketildiği için reddedilir — A KABUL · B bekledi true → M2074 Fiş GIR-261213000017 geri alınamaz: girişi şu fişlerde kullanıldı: CIK-261213000018 — önce 
 ✓ K-6.5a depo pasife alınırken fiş bekler → pasif depo — A KABUL · B bekledi true → M2030 Pasif depoya stok fişi yazılamaz: Yarış 
 ✓ K-6.5b fiş önce, pasife alma bekler → bakiye var, reddedilir — A KABUL · B bekledi true → M2033 Depo pasife alınamaz (Yarış): fiziksel bakiyesi olan 1 varyant 
 ✓ K-6.6a ana birim değişirken ilk fiş bekler, YENİ ana birimle yazılır — A KABUL · B bekledi true → KABUL  satır birimi g: true
@@ -121,11 +121,11 @@ A0 + A1 kabul sınaması · şablon den210 · M1 c14c16343dc7 · geri al 5cf66ea
 ✓ K-6.7a katsayı değişirken eski katsayıyı bilen fiş bekler → bayat katsayı reddi — A KABUL · B bekledi true → M2055 Satır 1: katsayı değişmiş (ekranda 10, sunucuda 11) — ekranı yenileyip yeniden deneyin 
 ✓ K-6.7b fiş önce, katsayı değişikliği bekler; fiş satırı eski katsayıyı (11) korur — A KABUL · B bekledi true → KABUL  satır katsayısı 11
 ✓ F-2d eşzamanlı aynı istek + aynı içerik: ikincisi bekler, aynı sonucu alır, tek fiş — fiş 1
-✓ F-2e eşzamanlı aynı istek + farklı içerik: ikincisi bekler, reddedilir — A KABUL · B bekledi true → M2013 Aynı istek kimliği farklı içerikle geldi (es-9573-1086) — kayıt yapılmadı 
-✓ K-5c aynı fişin eşzamanlı ikinci geri alınması bekler, reddedilir; tek etki — A KABUL · B bekledi true → M2072 Fiş zaten geri alınmış: GIR-261212000024 M 0
+✓ F-2e eşzamanlı aynı istek + farklı içerik: ikincisi bekler, reddedilir — A KABUL · B bekledi true → M2013 Aynı istek kimliği farklı içerikle geldi (es-5666-1086) — kayıt yapılmadı 
+✓ K-5c aynı fişin eşzamanlı ikinci geri alınması bekler, reddedilir; tek etki — A KABUL · B bekledi true → M2072 Fiş zaten geri alınmış: GIR-261213000024 M 0
 ✓ K-6 çiftlerden sonra denetim temiz — []
 ✓ K-6.8 ters yön TRF çifti aynı anda 100 kez: hepsi kesinleşir, kilitlenme 0 — {"KABUL":200}
-✓ K-6.9 4 bağlantı × 150 karışık işlem (iki satırlı ters TRF dahil): yalnız beklenen sonuçlar, kilitlenme 0 — {"KABUL":514,"M2060":19,"M2074":45,"M2072":22}
+✓ K-6.9 4 bağlantı × 150 karışık işlem (iki satırlı ters TRF dahil): yalnız beklenen sonuçlar, kilitlenme 0 — {"KABUL":512,"M2060":21,"M2072":18,"M2074":49}
 ✓ K-6 yükten sonra denetim temiz, eksi yok — []
 ✓ Değişmezlik: K-6'dan sonra dokunulmaz tablolar aynı
 
@@ -173,8 +173,8 @@ A0 + A1 kabul sınaması · şablon den210 · M1 c14c16343dc7 · geri al 5cf66ea
 
 ── ERİŞİM — dönem açma ve iç işlevler uygulama rollerine kapalı; görünüm / tablo / sıra yazılamaz
 ✓ E-1 dönem açma (stk2_donem_ac) anon / authenticated / service_role tarafından çağrılamaz
-✓ E-2 [A2 + A3 kurulu] authenticated'ın çağırabildiği stk2 işlevleri TAM OLARAK A1'in 14 + A2'nin 12 + A3'ün 10 kullanıcı işlevi (36) — fazla [] eksik []
-✓ E-2b [A2 + A3 kurulu] iç işlevlerin hepsi kapalı: anon / authenticated / service_role / PUBLIC çağıramaz, varsayılan (PUBLIC'e açık) hak taşıyan yok — iç işlev 68 · açık 0 · varsayılan haklı 0
+✓ E-2 [A2 + A3 kurulu] authenticated'ın çağırabildiği stk2 işlevleri TAM OLARAK A1'in 14 + A2'nin 12 + A3'ün 25 kullanıcı işlevi (51) — fazla [] eksik []
+✓ E-2b [A2 + A3 kurulu] iç işlevlerin hepsi kapalı: anon / authenticated / service_role / PUBLIC çağıramaz, varsayılan (PUBLIC'e açık) hak taşıyan yok — iç işlev 86 · açık 0 · varsayılan haklı 0
 ✓ E-3 anon ve service_role hiçbir stk2 işlevini çağıramaz — anon [] service_role []
 ✓ E-4 yeni tablo ve görünümlerde hiçbir uygulama rolünün yazma hakkı yok; okuma yalnız authenticated — yazma [] okuma []
 ✓ E-5 fiş numarası sırası uygulama rollerine kapalı
@@ -193,7 +193,7 @@ A0 + A1 kabul sınaması · şablon den210 · M1 c14c16343dc7 · geri al 5cf66ea
 ✓ EK-8 satırdaki ürün kimliği varyantın ürünüyle uyuşmazsa M2040, hiçbir şey yazılmaz; ileti ürün / varyant adını söyler — Satır 1: varyant «İnceleme Bot / 1054 - Siyah/Vizon Yılan / 40» seçilen ürüne ait değil («Ekran Bot») — kayıt yapılmadı
 ✓ EK-9 iletilerde ad, kod aynı: pasif birim M2053 «Koli», ana birim M2049 «Koli», neden M2016 «Hatalı kayıt»; kimlik görünmez — M2053 Birim pasif ya da yok: «Koli» | M2049 Ana birim pasif ya da yok: «Koli» | M2016 Neden bu fiş türü için geçerli değil: «Hatalı kayıt»
 ✓ EK-9b taba varyantı da Kesimhane'ye girer (ürün ayarı aynı ürün) — ileti sınamasının yan etkisi değil — KABUL
-✓ EK-10 kullanım görünümü geri almanın M2074'te sayacağı fişleri önceden gösterir (aynı fiş no) — [{"kullanan_fis_no":"CIK-261212000005","m":"5"}] · Fiş GIR-261212000001 geri alınamaz: girişi şu fişlerde kullanıldı: CIK-261212000005 — önce onları geri alın
+✓ EK-10 kullanım görünümü geri almanın M2074'te sayacağı fişleri önceden gösterir (aynı fiş no) — [{"kullanan_fis_no":"CIK-261213000005","m":"5"}] · Fiş GIR-261213000001 geri alınamaz: girişi şu fişlerde kullanıldı: CIK-261213000005 — önce onları geri alın
 ✓ EK-11 görünüm satır sayıları tablolarla aynı (birleşim satır düşürmez) — {"a":true,"b":true,"c":true}
 ✓ EK-12 denetim temiz — []
 
@@ -213,4 +213,4 @@ A0 + A1 kabul sınaması · şablon den210 · M1 c14c16343dc7 · geri al 5cf66ea
 ✓ Y3 M1-temel-geri-al.sql: mevcut tablolara INSERT / UPDATE / DELETE yok
 ✓ Y3 M1-temel-geri-al.sql: dolar işareti yalnız düz $$ çiftlerinde — 8 / 8
 
-SONUÇ 184 ✓ / 0 ✗ / 2 ⚠ · 30 sn
+SONUÇ 184 ✓ / 0 ✗ / 2 ⚠ · 31 sn

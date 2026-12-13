@@ -45,6 +45,8 @@ async function kur() {
   F.A = await d1("select stk2_depo_ekle('Depo A')");
   F.B = await d1("select stk2_depo_ekle('Depo B')");
   F.cf = await d1("select stk2_birim_ekle('Çift', 'cf')");
+  // 15. tur: fire satırı Tanımlar'daki FIRE türlü nedenle (kimlikle) seçilir — M2285.
+  F.ff = await d1("select stk2_neden_ekle('Kesim firesi', '{FIRE}')");
   await q("select stk2_urun_stok_ayar($1, $2, $3, 0, null)", [UE, F.cf, F.A]);
   const kul = (id, ad, yetkiler) => ({ id, ad, kullaniciAdi: ad, rol: "Kullanıcı", eposta: `${ad.toLowerCase()}@atolye.local`, yetkiler });
   await q(`update tanimlar set veri = jsonb_set(jsonb_set(veri, '{kullanicilar}', (veri -> 'kullanicilar') || $1::jsonb), '{prosesler}',
@@ -239,6 +241,8 @@ async function e() {
     const srnKonum = await sorunlar(s);
     await sec(s, "[data-stk2-teslim-hurda-konum]", F.B);
     await doldur(s, `[data-stk2-teslim-fire="${F[u].i1}"]`, 1);
+    const srnNeden = await sorunlar(s);
+    await sec(s, `[data-stk2-fire-neden="${F[u].i1}"]`, F.ff);
     await s.locator("[data-stk2-teslim-iade-geldi]").check(); await bekle(s, 400);
     const srnIade = await sorunlar(s);
     await doldur(s, `[data-stk2-teslim-iade-miktar="${F[u].i1}"]`, 5);
@@ -255,11 +259,11 @@ async function e() {
     const hb = (await q("select olcu_id o, varyant_id v, adet::int a from stk2_uretim_hurda_beden where islem_id = $1", [isl3])).map((r) => `${r.o}:${r.v}:${r.a}`);
     ok("E3 hurda formu: kimlikli tek aday (Siyah-40) KENDİLİĞİNDEN seçili; gerekçe / durum zorunlu (sorun yazılı); konum isteyen durumda konum zorunlu; «fiziksel olarak geri geldi» işaretlenince iade miktarı + depo + hedef açıkça istenir; tüketim 9 (sağlam 2 + hurda 1 = 3 × 3)",
       tk3 === "9" && vOto === V.S40 && vNot === "kendiliginden" && /gerekçe/.test(srnHurda) && /akıbet durumu/.test(srnHurda) && /konum deposu/.test(srnKonum)
-      && /en az bir iade/.test(srnIade) && /iade deposu/.test(srnIade2) && /hedefi/.test(srnIade2) && kl3 === "3" && !acik3,
+      && /fire nedeni seçilmeli/.test(srnNeden) && !/fire nedeni/.test(srnIade) && /en az bir iade/.test(srnIade) && /iade deposu/.test(srnIade2) && /hedefi/.test(srnIade2) && kl3 === "3" && !acik3,
       `${tk3} ${vOto} ${vNot} · ${srnHurda} · ${srnKonum} · ${srnIade2} · kalacak ${kl3}`);
     ok("E4 TEK işlem, BAĞLI belgeler: yük {adet 2, hurda 1 + gerekçe + durum + konum + hurda_bedenler [40 Siyah-40], tüketim «9» + fire «1», iade_geldi true + iade_satirlar [5, Depo A, ihtiyac]}; sunucuda TÜK + İAD fişi aynı işleme bağlı; hurda kaydı (durum / konum kimlikle); iş 6 / 1 / 0; usta 18 − 9 − 1 − 5 = 3; Depo A +5 ve aynı işe yeniden ayrıldı (+5); ileti iki belge no",
       p3 && p3.adet === 2 && p3.hurda_adet === 1 && p3.hurda_durum_id === F.hdKonum && p3.hurda_konum_depo_id === F.B && esit(p3.hurda_bedenler, [{ olcu_id: B40, varyant_id: V.S40, adet: 1 }])
-      && esit(p3.satirlar, [{ ihtiyac_id: F[u].i1, tur: "tuketim", girilen_miktar: "9" }, { ihtiyac_id: F[u].i1, tur: "fire", girilen_miktar: "1" }])
+      && esit(p3.satirlar, [{ ihtiyac_id: F[u].i1, tur: "tuketim", girilen_miktar: "9" }, { ihtiyac_id: F[u].i1, tur: "fire", girilen_miktar: "1", neden_id: F.ff }])
       && p3.iade_geldi === true && esit(p3.iade_satirlar, [{ ihtiyac_id: F[u].i1, girilen_miktar: "5", depo_id: F.A, hedef: "ihtiyac" }])
       && esit((await islemFisleri(isl3)).map((z) => z.split(":")[0]), ["TUK", "IAD"]) && Number(hk.adet) === 1 && hk.durum_id === F.hdKonum && hk.konum_depo_id === F.B && esit(hb, [`${B40}:${V.S40}:1`])
       && (await atamaDurum(F[u].k1)) === "6/1/0/verildi" && (await ustaKalan(F[u].k1, F[u].i1)) === "3"
@@ -369,12 +373,13 @@ async function t() {
     const fk4 = kisa(await s.locator(`[data-stk2-teslim-fark="${F[u].i1}"]`).innerText(), 120);
     await doldur(s, `[data-stk2-teslim-fark-gerekce="${F[u].i1}"]`, "desen eşleştirme");
     await doldur(s, `[data-stk2-teslim-fire="${F[u].i1}"]`, 1);
+    await sec(s, `[data-stk2-fire-neden="${F[u].i1}"]`, F.ff); await doldur(s, `[data-stk2-fire-aciklama="${F[u].i1}"]`, "pastal kayması");
     const kl4 = await kalacakHucre(s, V.S40);
     govdeler.length = 0;
     await tikla(s, '[data-stk2="teslim-gonder"]', 3500);
     const p4 = sonTeslimGovde(); const isl4 = await sonIslem();
     ok("T4 öneriden FAZLA (3 → 4, «fazla tüketim — fire sayılmaz») gerekçeli + AYRI fire 1: yük tüketim «4» + fire «1» + gerekçe; kayıt öneri 3 / fiilî 4 / fire 1; usta 25 − 5 = 20",
-      /\+1/.test(fk4) && /fire sayılmaz/.test(fk4) && kl4 === "20" && p4 && esit(p4.satirlar, [{ ihtiyac_id: F[u].i1, tur: "tuketim", girilen_miktar: "4" }, { ihtiyac_id: F[u].i1, tur: "fire", girilen_miktar: "1" }])
+      /\+1/.test(fk4) && /fire sayılmaz/.test(fk4) && kl4 === "20" && p4 && esit(p4.satirlar, [{ ihtiyac_id: F[u].i1, tur: "tuketim", girilen_miktar: "4" }, { ihtiyac_id: F[u].i1, tur: "fire", girilen_miktar: "1", neden_id: F.ff, aciklama: "pastal kayması" }])
       && esit(await kayit(isl4), [{ o: "3", t: "4", f: "1", g: "desen eşleştirme" }]) && (await ustaKalan(F[u].k1, F[u].i1)) === "20",
       `${fk4} · ${kl4} · ${JSON.stringify(p4).slice(0, 260)} · ${JSON.stringify(await kayit(isl4))}`);
     // T5 — fiilî = öneri: tuketim_farklari GÖNDERİLMEZ.

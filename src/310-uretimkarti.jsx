@@ -523,7 +523,7 @@ function UretimSiparisKarti({ order: o, onTamEkran, baslangicAcik, acikDisaridan
             <b>{o.model}</b>
             <span>{olcuGoster(o.renk) || ""}</span>
             <b className="mono">{o.adet} çift</b>
-            <span style={{ fontSize: 11, fontWeight: 700, color: renkKartCizgi }}>{tamamlandi ? (o.stogaEklendiMi ? "Tamamlandı · stokta" : "Tamamlandı") : (guncelAsama || "—")}</span>
+            <span style={{ fontSize: 11, fontWeight: 700, color: renkKartCizgi }}>{uretimEksikleKapandiMi(o) ? URETIM_EKSIKLE_KAPANDI : tamamlandi ? (o.stogaEklendiMi ? "Tamamlandı · stokta" : "Tamamlandı") : (guncelAsama || "—")}</span>
           </div>
         )}
         {acik && <div style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>

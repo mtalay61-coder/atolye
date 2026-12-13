@@ -218,7 +218,7 @@ function BarkodAtolyeEkrani({ cariler, uretim, stok, onProsesVer, onProsesTamaml
   const planlananlar = [];
   if (personel) {
     (uretim || []).forEach((u) => {
-      if (u.iptal || u.asama === "Tamamlandı") return;
+      if (u.iptal || uretimKapaliMi(u)) return;   // «Eksikle kapandı» da planlanan iş göstermez
       Object.entries(u.prosesPlani || {}).forEach(([proses, plan]) => {
         if (!plan || plan.personelId !== personel.id) return;
         const d = prosesAdimDurumu(u, proses);

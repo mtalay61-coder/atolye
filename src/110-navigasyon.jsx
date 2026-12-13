@@ -830,7 +830,8 @@ function AnasayfaGostergesi({ cariler, siparisler, uretim, muhasebe, onNavigate,
     .filter((x) => x.kalan > 0)
     .sort((a, b) => String(a.s.teslimTarihi || "9999").localeCompare(String(b.s.teslimTarihi || "9999")));
   // (6) Üretim: aktif üretimlerde aşama başına bekleyen adet.
-  const aktifUretimler = (uretim || []).filter((o) => o.asama !== "Tamamlandı" && !o.stogaEklendiMi);
+  // «Eksikle kapandı» aktif değil (stoga_eklendi_mi false olsa da) — uretimKapaliMi.
+  const aktifUretimler = (uretim || []).filter((o) => !uretimKapaliMi(o) && !o.stogaEklendiMi);
   const asamalar = {};
   aktifUretimler.forEach((o) => {
     try { uretimAsamaDagilimi(o).forEach((r) => { if (/Üretildi|Hurda/.test(r.asama)) return; asamalar[r.asama] = (asamalar[r.asama] || 0) + r.miktar; }); } catch (e) { /* eksik kayıt: atla */ }

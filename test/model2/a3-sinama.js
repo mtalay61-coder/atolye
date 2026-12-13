@@ -18,7 +18,7 @@ const M3 = path.join(KOK, "stok-v2/model2/M3-uretim.sql");
 const M3G = path.join(KOK, "stok-v2/model2/M3-uretim-geri-al.sql");
 const SABLON = process.env.M2_SABLON || "den210";
 const ONEK = `a3s${process.pid}`;
-const SECIM = (process.argv[2] || "S,A,B,F,E,G,T,U,R,Z,H,D,C,P,Q,L,W,X,N,V,I,Y,K").split(",");
+const SECIM = (process.argv[2] || "S,A,B,F,E,G,T,U,R,Z,H,D,C,P,Q,L,W,X,N,V,J,I,Y,K").split(",");
 const A2_IZ = "45454d8e00c4ac6aaea1ad75eb87d886";
 
 let gec = 0, kal = 0, risk = 0;
@@ -109,7 +109,11 @@ const BAS = (uretim, { adimlar, ihtiyaclar, ayirma, ...ek } = {}) => ({ __bas: t
   ...(ayirma ? { ayirma } : {}), ...ek });
 const VER = (adim, personel, adet, satirlar, ek = {}) => ({ istek: ist("ver"), adim_id: adim, personel_id: personel, adet, ...(satirlar ? { satirlar } : {}), ...ek });
 const VER_EK = (atama, satirlar, ek = {}) => ({ istek: ist("vek"), atama_id: atama, satirlar, ...ek });
-const TES = (atama, adet, satirlar, ek = {}) => ({ istek: ist("tes"), atama_id: atama, adet, ...(satirlar ? { satirlar } : {}), ...ek });
+// A3 15. tur: fire satırı kimlikli neden (Tanımlar'da FIRE türlü) ister (M2280). Fikstürün fire satırları sınadıkları konu neden olmadığı
+// için ortak «Kesim firesi» nedenini alır — yalnız satırda neden_id ANAHTARI hiç yoksa. J grubu nedensizi `neden_id: undefined` ile sınar
+// (anahtar var, JSON'a yazılmaz → sunucu nedensiz görür).
+const fireN = (satirlar) => Array.isArray(satirlar) ? satirlar.map((s) => (s && s.tur === "fire" && !("neden_id" in s) && FX && FX.N.ff) ? { ...s, neden_id: FX.N.ff } : s) : satirlar;
+const TES = (atama, adet, satirlar, ek = {}) => ({ istek: ist("tes"), atama_id: atama, adet, ...(satirlar ? { satirlar: fireN(satirlar) } : {}), ...ek });
 const IAD = (atama, satirlar) => ({ istek: ist("iad"), atama_id: atama, satirlar });
 // A3-R2 ek malzeme: ayrılan varsa ondan (gerekçesiz), yoksa fazla serbest stoktan gerekçeyle (M2210 kuralı).
 async function ekMalzeme(c, at, ih, m, depo = FX.D.A) {
@@ -145,7 +149,7 @@ async function malzemeVer(c, at, n) {
   }
 }
 const AKT = (k, h, satirlar) => ({ istek: ist("akt"), kaynak_atama_id: k, hedef_atama_id: h, satirlar });
-const KAP = (duzey, id, ek = {}) => ({ istek: ist("kap"), duzey, id, ...ek });
+const KAP = (duzey, id, ek = {}) => ({ istek: ist("kap"), duzey, id, ...ek, ...(ek.satirlar ? { satirlar: fireN(ek.satirlar) } : {}) });
 const GERI = (islem) => ({ istek: ist("ugr"), islem_id: islem });
 const GIR = (varyant, depo, m) => ({ istek: ist("gir"), tur: "GIR", satirlar: [{ varyant_id: varyant, depo_id: depo, girilen_miktar: m }] });
 const CIK = (varyant, depo, m, neden) => ({ istek: ist("cik"), tur: "CIK", neden_id: neden, satirlar: [{ varyant_id: varyant, depo_id: depo, girilen_miktar: m }] });
@@ -209,6 +213,7 @@ async function fikstur(c) {
   await c.query("select stk2_urun_stok_ayar($1, $2, $3, 2, null)", [UI, B.m, D.A]);
   N.fire = await deger(c, "select stk2_neden_ekle('Fire', '{CIK}')");
   N.devir = await deger(c, "select stk2_neden_ekle('Öncelik değişti', '{DEV}')");
+  N.ff = await deger(c, "select stk2_neden_ekle('Kesim firesi', '{FIRE}')"); // A3 15. tur: fire satırının kimlikli nedeni
   await c.query(`insert into cariler (id, unvan, tip) values ('${PER.u1}', 'Sınama usta 1', 'Personel'), ('${PER.u2}', 'Sınama usta 2', 'Personel'),
     ('${PER.pasif}', 'Sınama usta P', 'Personel'), ('${PER.tedarikci}', 'Sınama tedarikçi', 'Tedarikçi')`);
   await c.query(`update cariler set pasif = true where id = '${PER.pasif}'`);
@@ -324,10 +329,10 @@ async function grupS() {
   // istemcide BULUNMALI. 13. tur (13 Aralık): A3-E4 Teslim Al ekranı (stk2_teslim_al + salt okur önizleme stk2_teslim_tuketim + mamul
   // aday görünümü) yazıldı — bunlar da BULUNMALI. 14. tur (13 Aralık): A3-E5 «Malzeme hesabı» ekranı (bağımsız İade al, Aktar, malzeme
   // hesabını Kapat, Eksikle kapat) ve İşi Ver'i geri al (stk2_uretim_geri_al; engeller stk2_uretim_geri_v görünümünden) yazıldı — bunlar
-  // da BULUNMALI. Ekranı HÂLÂ yazılmamış olanlar çağrılmamalı: telafi açma (stk2_uretim_telafi) ve hurda akıbet hareketi (stk2_hurda_akibet).
-  ok("A3-Ş4 istemci (src) A3-E2 / A3-R / A3-E3 (+ iş verme iptali, üretim tanımları), A3-E4 Teslim Al ve A3-E5 (İade al, Aktar, Kapat, Eksikle kapat, İşi Ver'i geri al) işlevlerini çağırır; telafi açma ve hurda akıbet hareketi çağrılmaz",
-    !/"stk2_(uretim_telafi|hurda_akibet)"/.test(src) &&
-    ["stk2_is_ver", "stk2_is_iptal", "stk2_hurda_durum_kaydet", "stk2_usta_fason_ilk_esleme", "stk2_usta_fason_kaydet", "stk2_teslim_al", "stk2_teslim_tuketim",
+  // da BULUNMALI. 15. tur (13 Aralık): telafi açma (stk2_uretim_telafi) ve hurda akıbet hareketi (stk2_hurda_akibet) «Malzeme hesabı › Hurda /
+  // telafi» bölümünde yazıldı — artık bunlar da BULUNMALI.
+  ok("A3-Ş4 istemci (src) A3-E2 / A3-R / A3-E3 (+ iş verme iptali, üretim tanımları), A3-E4 Teslim Al ve A3-E5 (İade al, Aktar, Kapat, Eksikle kapat, İşi Ver'i geri al) işlevlerini çağırır; 15. turdan beri telafi açma ve hurda akıbet hareketi de ekrandan çağrılır",
+    ["stk2_uretim_telafi", "stk2_hurda_akibet", "stk2_is_ver", "stk2_is_iptal", "stk2_hurda_durum_kaydet", "stk2_usta_fason_ilk_esleme", "stk2_usta_fason_kaydet", "stk2_teslim_al", "stk2_teslim_tuketim",
       "stk2_iade_al", "stk2_aktar", "stk2_malzeme_kapat", "stk2_uretim_eksikle_kapat", "stk2_uretim_geri_al"].every((f) => src.includes(`"${f}"`))
     && src.includes("stk2_uretim_mamul_aday_v?") && src.includes("stk2_uretim_geri_v?"));
 }
@@ -2303,13 +2308,94 @@ async function grupV() {
   } finally { await c.end(); }
 }
 
+// ════════════════ J — A3 15. tur: fire nedeni Tanımlar'dan KİMLİKLE (FIRE türlü neden), ek açıklama serbest ════════════════
+// Kullanıcı (15. tur): "Fire nedenlerini Tanımlar'dan kimlikle seçtir; ek açıklama serbest kalsın." Fire satırı neden kimliği taşır (M2285),
+// kayıt stk2_uretim_fire'a (işlem / iş / ihtiyaç / ana miktar / neden / açıklama) yazılır; U22 kaydı usta hareketiyle eşler.
+async function grupJ() {
+  yaz("\n── J — fire nedeni kimlikle (Tanımlar FIRE türü), açıklama serbest; kayıt + denetim U22 + görünüm + geri alma");
+  const { c } = await kopya("j");
+  const { D, N } = FX;
+  const kayit = async (isl) => (await c.query("select trim_scale(miktar)::text m, neden_id n, neden_ad a, aciklama x, islem_tur t, gecerli g from stk2_uretim_fire_v where islem_id = $1 order by id", [isl])).rows;
+  try {
+    await F_.bas(c, BAS("ur-1", { ayirma: [{ ihtiyac_sira: 1, depo_id: D.A, girilen_miktar: 30 }] }));
+    const [I1] = await ihler(c, "ur-1");
+    const [A1] = await adimlar(c, "ur-1");
+    const v = await F_.ver(c, VER(A1, PER.u1, 10, [{ ihtiyac_id: I1, depo_id: D.A, girilen_miktar: 35 }], { gerekce: "kesim payı" }));
+    const at = await deger(c, "select atama_id from stk2_uretim_islem where id = $1", [v.s.islem_id]);
+    const ih0 = await ih(c, I1);
+    const T = (fire) => TES(at, 1, [{ ihtiyac_id: I1, tur: "tuketim", girilen_miktar: 2 }, { ihtiyac_id: I1, tur: "fire", girilen_miktar: 1, ...fire }]);
+    const r1 = await F_.tes(c, T({ neden_id: undefined }));
+    ok("A3-J1 fire satırı nedensiz → M2285 «fire nedeni zorunlu … kimlikle seçilir» + ihtiyaç adı; hiçbir şey yazılmaz",
+      kodu(r1) === "M2285" && /fire nedeni zorunlu/.test(r1.ileti) && (await ih(c, I1)) === ih0, kisa(r1.ileti, 220));
+    const r2 = await F_.tes(c, T({ neden_id: N.fire }));
+    ok("A3-J2 fire türlü OLMAYAN neden (CIK «Fire») → M2285, ileti adı + kimliği taşır «Fire» (id)",
+      kodu(r2) === "M2285" && r2.ileti.includes(`«Fire» (${N.fire})`) && (await ih(c, I1)) === ih0, kisa(r2.ileti, 220));
+    const pas = await deger(c, "select stk2_neden_ekle('Eski fire', '{FIRE}')");
+    await c.query("update stk2_neden set aktif = false where id = $1", [pas]);
+    const r3 = await F_.tes(c, T({ neden_id: pas }));
+    const r3b = await F_.tes(c, T({ neden_id: "yok-boyle-neden" }));
+    ok("A3-J3 PASİF fire nedeni ve var olmayan kimlik → M2285 (ad ile seçim yok, kimlik zorunlu)",
+      kodu(r3) === "M2285" && r3.ileti.includes("«Eski fire»") && kodu(r3b) === "M2285" && (await ih(c, I1)) === ih0, `${kisa(r3.ileti, 160)} / ${kisa(r3b.ileti, 120)}`);
+    const r4 = await F_.tes(c, TES(at, 1, [{ ihtiyac_id: I1, tur: "tuketim", girilen_miktar: 2, neden_id: N.ff }]));
+    const r4b = await F_.tes(c, T({ aciklama: 12 }));
+    ok("A3-J4 tüketim satırında neden → M2012 «yalnız fire satırında»; fire açıklaması metin değilse M2012",
+      kodu(r4) === "M2012" && /yalnız fire satırında/.test(r4.ileti) && kodu(r4b) === "M2012", `${kisa(r4.ileti, 140)} / ${kisa(r4b.ileti, 100)}`);
+    const t1 = await F_.tes(c, T({ aciklama: "  kalıp kenarı yırtıldı  " }));
+    const t2 = await F_.tes(c, T({}));
+    ok("A3-J5 Teslim Al: fire neden kimliğiyle KABUL; kayıt ana birimde (1), neden adı JOIN'le, açıklama kırpılır; açıklamasız fire de KABUL (açıklama isteğe bağlı)",
+      t1.ok && t2.ok && esit(await kayit(t1.s.islem_id), [{ m: "1", n: N.ff, a: "Kesim firesi", x: "kalıp kenarı yırtıldı", t: "teslim_al", g: true }])
+      && esit(await kayit(t2.s.islem_id), [{ m: "1", n: N.ff, a: "Kesim firesi", x: null, t: "teslim_al", g: true }]),
+      `${t1.ok ? "" : kodu(t1) + " " + kisa(t1.ileti)} ${t2.ok ? "" : kodu(t2) + " " + kisa(t2.ileti)} ${JSON.stringify(t1.ok && await kayit(t1.s.islem_id))}`);
+    const u0 = Number(await usta(c, at));
+    const k1 = await F_.kap(c, KAP("atama", at, { aciklama: "kalan kesim artığı", satirlar: [{ atama_id: at, ihtiyac_id: I1, tur: "fire", girilen_miktar: 2, aciklama: "kullanılamaz parça" },
+      { atama_id: at, ihtiyac_id: I1, tur: "iade", girilen_miktar: u0 - 2, depo_id: D.A, hedef: "serbest", geldi: true }] }));
+    ok("A3-J6 iş düzeyinde Kapat'taki fire de neden kimliğiyle kayda girer (işlem türü kapat, iş bağı satırdan)",
+      k1.ok && esit((await kayit(k1.s.islem_id)).map((x) => [x.m, x.n, x.x, x.t]), [["2", N.ff, "kullanılamaz parça", "kapat"]])
+      && (await deger(c, "select atama_id from stk2_uretim_fire where islem_id = $1", [k1.s.islem_id])) === at,
+      `${k1.ok ? "" : kodu(k1) + " " + kisa(k1.ileti, 200)}`);
+    const gr = await rolle(c, KUL.gor, "select count(*)::int n, bool_and(neden_ad is not null and urun_ad is not null) a from stk2_uretim_fire_v where uretim_id = 'ur-1'");
+    const yz = await rolle(c, KUL.urt, "update stk2_uretim_fire set aciklama = 'x' where uretim_id = 'ur-1'");
+    const ek = await rolle(c, KUL.urt, "insert into stk2_uretim_fire (islem_id, donem_id, uretim_id, ihtiyac_id, miktar, neden_id) select islem_id, donem_id, uretim_id, ihtiyac_id, 1, neden_id from stk2_uretim_fire limit 1");
+    const alan = (await c.query("select string_agg(column_name, ',' order by ordinal_position) s from information_schema.columns where table_name = 'stk2_uretim_fire_v'")).rows[0].s;
+    ok("A3-J7 stk2_uretim_fire_v uygulama rolüyle (stok görüntüleme) okunur (3 kayıt, adlar dolu); tablo uygulama rolüne yazılamaz (güncelleme / ekleme ret); kişi / mali alan yok",
+      gr.ok && gr.rows[0].n === 3 && gr.rows[0].a && !yz.ok && !ek.ok && !/ucret|maliyet|tutar|fiyat|eposta|olusturan|kullanici/.test(alan),
+      `${gr.ok ? JSON.stringify(gr.rows[0]) : gr.kod} ${yz.ok ? "GÜNCELLEDİ" : yz.kod} ${ek.ok ? "EKLEDİ" : ek.kod} ${alan}`);
+    const tz = await temizMi(c);
+    await c.query("begin");
+    await c.query("set local session_replication_role = replica"); // defter koruma tetikleyicisi yalnız bu deneme işleminde devre dışı
+    const boz = await deneTx(c, "update stk2_uretim_fire set miktar = miktar + 1 where islem_id = $1", [t1.s.islem_id]);
+    const u22 = boz.ok ? await deger(c, "select sayi::int from stk2_a3_denetim_v where kod = 'U22'") : null;
+    await c.query("rollback");
+    await c.query("begin");
+    await c.query("set local session_replication_role = replica");
+    const boz2 = await deneTx(c, "update stk2_uretim_fire set neden_id = $2 where islem_id = $1", [t2.s.islem_id, N.fire]);
+    const u22b = boz2.ok ? await deger(c, "select sayi::int from stk2_a3_denetim_v where kod = 'U22'") : null;
+    await c.query("rollback");
+    const yasak = await dene(c, "update stk2_uretim_fire set aciklama = 'x' where islem_id = $1", [t1.s.islem_id]);
+    ok("A3-J8 denetim temiz; kaydı usta hareketinden ayıran miktar bozması ve fire olmayan neden bozması U22'ye düşer; defter koruması güncellemeyi reddeder",
+      tz.temiz && u22 === 1 && u22b === 1 && !yasak.ok, `${tz.d} U22 ${u22}/${u22b} koruma ${yasak.ok ? "GEÇTİ" : yasak.kod}`);
+    const g = await F_.geri(c, GERI(k1.s.islem_id));
+    const g2 = await F_.geri(c, GERI(t2.s.islem_id));
+    ok("A3-J9 Kapat ve Teslim Al geri alınınca fire kaydı SİLİNMEZ, geçersiz görünür (gecerli = false); denetim temiz",
+      g.ok && g2.ok && (await kayit(k1.s.islem_id))[0].g === false && (await kayit(t2.s.islem_id))[0].g === false && (await kayit(t1.s.islem_id))[0].g === true && (await temizMi(c)).temiz,
+      `${g.ok ? "" : g.kod + " " + kisa(g.ileti)} ${g2.ok ? "" : g2.kod + " " + kisa(g2.ileti)}`);
+  } finally { await c.end(); }
+  // M3 geri alma: FIRE türlü neden A3 tanımıdır; varken geri al durur (neden kısıtı A2 hâline dönemez), şema değişmez.
+  const db = yeniDb("j2", KURULU);
+  psql(db, ["-c", "select stk2_neden_ekle('Kesim firesi', '{FIRE}')"]);
+  const sh = semaOzet(db).ozet;
+  const t = psqlDene(db, ["-f", M3G]);
+  ok("A3-J10 FIRE türlü neden varken M3 geri al YAPILMAZ («stk2_neden FIRE türlü 1 neden»), şema aynı; boş kurulumda geri al neden kısıtını A2 listesine döndürür (Ş2a)",
+    !t.ok && /stk2_neden FIRE türlü 1 neden/.test(t.hata) && semaOzet(db).ozet === sh, kisa(t.hata, 200));
+}
+
 // ════════════════ ANA ════════════════
 (async () => {
   const bas = Date.now();
   yaz(`A3 sınaması — şablon ${SABLON}, gruplar ${SECIM.join(",")}`);
   try {
     await hazirla();
-    const G = { S: grupS, A: grupA, B: grupB, F: grupF, E: grupE, G: grupG, I: grupI, Y: grupY, K: grupK, T: grupT, U: grupU, R: grupR, Z: grupZ, H: grupH, D: grupD, C: grupC, P: grupP, Q: grupQ, L: grupL, W: grupW, X: grupX, N: grupN, V: grupV };
+    const G = { S: grupS, A: grupA, B: grupB, F: grupF, E: grupE, G: grupG, I: grupI, Y: grupY, K: grupK, T: grupT, U: grupU, R: grupR, Z: grupZ, H: grupH, D: grupD, C: grupC, P: grupP, Q: grupQ, L: grupL, W: grupW, X: grupX, N: grupN, V: grupV, J: grupJ };
     for (const g of SECIM) if (G[g]) await G[g]();
   } catch (e) {
     kal++; kalanlar.push("BEKLENMEYEN HATA");

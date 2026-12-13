@@ -120,6 +120,11 @@ alter table public.stk2_istek add constraint stk2_istek_islem_check
   check (islem in ('fis', 'geri_al', 'tahsis', 'tahsis_transfer', 'yolda', 'esleme', 'kabul', 'kabul_tartim', 'kabul_sayim', 'kabul_onay',
                    'uretim_baslat', 'is_ver', 'teslim_al', 'iade_al', 'aktar', 'malzeme_kapat', 'is_iptal', 'uretim_geri_al', 'eksikle_kapat',
                    'yolda_bayat_coz', 'recete_dogrula', 'hurda_telafi', 'hurda_akibet', 'hurda_durum', 'usta_fason'));
+-- A3 15. tur: fire nedeni Tanımlar'dan KİMLİKLE seçilir (220 §1588) — neden türlerine FIRE eklenir (A2'nin DEV eklemesiyle aynı düzen;
+-- geri alma A2 tanımına döner, FIRE türlü neden varsa geri alma durur).
+alter table public.stk2_neden drop constraint stk2_neden_turler_check;
+alter table public.stk2_neden add constraint stk2_neden_turler_check
+  check (cardinality(turler) > 0 and turler <@ array['CIK', 'SAY', 'ACD', 'GERI', 'DEV', 'FIRE']);
 -- Çok fişli işlem: A1'in istek başına (ve geri alma isteği başına) TEK fiş kısıtı, istek + TÜR başına tek fişe genişler. A1 / A2 yazıcıları
 -- işlem başına yine tek fiş yazar (davranış aynı); yalnız A3 işlemleri bir istekte farklı türden birden çok bağlı fiş yazar / geri alır.
 alter table public.stk2_fis drop constraint stk2_fis_istek_key;
@@ -1167,7 +1172,7 @@ end $$;
 -- Kodlar: M2275 eşleme / hesap hatası (başlatma durur) · M2276 reçetenin bu sürümü doğrulanmamış · M2277 ekranın gördüğü hesap değişti ·
 --   M2278 teslimde tüketim sabit reçeteyle uyuşmuyor · M2279 teslim beden dağılımı · M2280 doğrulamada kalan hata · M2281 doğrulama ataması
 --   (var olan kimliğin üstüne yazılmaz / geçersiz) · M2282 reçete doğrulama ekranından sonra değişti · M2283 eski istemciyle reçete
---   düzenleme · M2284 yeni istemcide değişen / yeni satırın proses kimliği eksik ya da adıyla çelişkili, yazılmış birim kimliği adıyla
+--   düzenleme · M2285 fire satırında kimlikli fire nedeni yok / geçersiz (A3 15. tur) · M2284 yeni istemcide değişen / yeni satırın proses kimliği eksik ya da adıyla çelişkili, yazılmış birim kimliği adıyla
 --   çelişkili ya da etkin değil (eksik birim kimliği ret DEĞİL: satır doğrulanmamış kalır, M2276), hammaddesiz prosesin kimliği yok.
 
 -- Doğrulanmış reçete sürümü. ozet = reçetenin model 2'yi ilgilendiren alanlarının (kimlikler, kapsam, birim + dönüşüm katsayısı, katsayı,
@@ -1275,6 +1280,24 @@ create table public.stk2_uretim_tuketim (
 );
 create index stk2_uretim_tuketim_atama on public.stk2_uretim_tuketim (atama_id);
 create trigger stk2_a2_defter_koru before insert or update or delete on public.stk2_uretim_tuketim
+  for each row execute function public.stk2_a2_defter_koru('');
+
+-- A3 15. tur: FİRE KAYDI — her fire satırının nedeni (Tanımlar, FIRE türlü etkin neden, KİMLİKLE) ve serbest ek açıklaması. Fire satırı
+-- yazan iki yol (Teslim Al'ın TÜK'ü, malzeme hesabını kapat'ın KAP'ı) aynı işlemde yazar; miktar ana birimde, usta defterindeki fire
+-- satırının mutlak değeri (denetim U26). Defter: güncelleme / silme yok; geçerlilik bağlı işlemin geçerliliği.
+create table public.stk2_uretim_fire (
+  id bigint generated always as identity primary key,
+  islem_id text not null references public.stk2_uretim_islem (id),
+  donem_id text not null references public.stk2_donem (id),
+  uretim_id text not null,
+  atama_id text not null references public.stk2_atama (id),
+  ihtiyac_id text not null references public.stk2_ihtiyac (id),
+  miktar numeric not null check (miktar > 0),
+  neden_id text not null references public.stk2_neden (id),
+  aciklama text check (aciklama is null or btrim(aciklama) <> '')
+);
+create index stk2_uretim_fire_islem on public.stk2_uretim_fire (islem_id);
+create trigger stk2_a2_defter_koru before insert or update or delete on public.stk2_uretim_fire
   for each row execute function public.stk2_a2_defter_koru('');
 
 -- Reçete satırında prosesId / birimId yazan istemcinin en düşük sürümü (eski istemci reddi, karar 2).
@@ -3108,13 +3131,33 @@ declare
 begin
   for s in select value from jsonb_array_elements(p_satirlar) loop
     v_i := v_i + 1;
-    perform public.stk2_a3_alanlar(s, v_i, array['ihtiyac_id', 'tur', 'girilen_miktar', 'birim_id', 'ana_miktar', 'katsayi', 'depo_id', 'hedef', 'geldi', 'atama_id']);
+    perform public.stk2_a3_alanlar(s, v_i, array['ihtiyac_id', 'tur', 'girilen_miktar', 'birim_id', 'ana_miktar', 'katsayi', 'depo_id', 'hedef', 'geldi', 'atama_id',
+      'neden_id', 'aciklama']);
     v_tur := coalesce(s ->> 'tur', case when p_izinli_tur = array['iade'] then 'iade' end);
     if v_tur is null or not (v_tur = any (p_izinli_tur)) then
       raise exception 'Satır %: tür % olmalı (gelen: %)', v_i, array_to_string(p_izinli_tur, ' / '), coalesce(s ->> 'tur', '(boş)') using errcode = 'M2012';
     end if;
     select * into i from public.stk2_ihtiyac where id = s ->> 'ihtiyac_id';
     if not found then raise exception 'Satır %: ihtiyaç bulunamadı: %', v_i, coalesce(s ->> 'ihtiyac_id', '(boş)') using errcode = 'M2100'; end if;
+    -- A3 15. tur: fire satırı nedenini Tanımlar'dan KİMLİKLE taşır (FIRE türlü, etkin); açıklama serbest ve isteğe bağlı. Neden satırı
+    -- PAYLAŞIMLI kilitlenir (denetim ile kaydın yazılması arasında pasifleşemez). Başka satır türünde neden / açıklama yazılmaz.
+    if v_tur = 'fire' then
+      if nullif(btrim(coalesce(s ->> 'neden_id', '')), '') is null then
+        raise exception 'Satır %: fire nedeni zorunlu — Tanımlar''daki fire nedenlerinden kimlikle seçilir (%)', v_i, public.stk2_a2_ihtiyac_ad(i.id)
+          using errcode = 'M2285';
+      end if;
+      perform 1 from public.stk2_neden where id = s ->> 'neden_id' and aktif and 'FIRE' = any (turler) for share;
+      if not found then
+        raise exception 'Satır %: fire nedeni geçerli değil (yok, pasif ya da fire nedeni değil): % — %', v_i,
+          coalesce((select format('«%s» (%s)', ad, id) from public.stk2_neden where id = s ->> 'neden_id'), s ->> 'neden_id'), public.stk2_a2_ihtiyac_ad(i.id)
+          using errcode = 'M2285';
+      end if;
+      if s ? 'aciklama' and jsonb_typeof(s -> 'aciklama') <> 'string' then
+        raise exception 'Satır %: fire açıklaması metin olmalı', v_i using errcode = 'M2012';
+      end if;
+    elsif s ? 'neden_id' or s ? 'aciklama' then
+      raise exception 'Satır %: neden / açıklama yalnız fire satırında yazılır', v_i using errcode = 'M2012';
+    end if;
     if v_tur = 'iade' then
       if coalesce(s -> 'geldi', 'null'::jsonb) <> 'true'::jsonb then
         raise exception 'Satır %: iade yalnız fiilen gelen malzeme için yazılır — "geldi" işaretlenmeden iade kaydı yapılmaz (%)', v_i,
@@ -3159,7 +3202,8 @@ begin
     v_atama := coalesce(nullif(s ->> 'atama_id', ''), p_atama);
     select * into i from public.stk2_ihtiyac where id = s ->> 'ihtiyac_id';
     v_tur := coalesce(s ->> 'tur', 'iade');
-    select * into m from public.stk2_a2_miktar(s - 'ihtiyac_id' - 'tur' - 'depo_id' - 'hedef' - 'geldi' - 'atama_id', i.urun_id, 'uretim', v_i);
+    select * into m from public.stk2_a2_miktar(s - 'ihtiyac_id' - 'tur' - 'depo_id' - 'hedef' - 'geldi' - 'atama_id' - 'neden_id' - 'aciklama',
+      i.urun_id, 'uretim', v_i);
     insert into pg_temp.stk2_a3_satir (sira, defter, ihtiyac_id, atama_id, varyant_id, urun_id, satir_turu, iade_depo_id, iade_hedef, girilen, birim_id, katsayi, ana, grup)
       values (v_taban + v_i, 'ust', i.id, v_atama, i.varyant_id, i.urun_id, v_tur, case when v_tur = 'iade' then s ->> 'depo_id' end,
         case when v_tur = 'iade' then s ->> 'hedef' end, m.girilen, m.birim_id, m.katsayi, -m.ana, p_grup);
@@ -3171,6 +3215,28 @@ begin
           values (v_taban + v_i, 'tah', i.id, i.varyant_id, i.urun_id, s ->> 'depo_id', 'iade', m.girilen, m.birim_id, m.katsayi, m.ana, p_grup);
       end if;
     end if;
+  end loop;
+end $$;
+
+-- A3 15. tur: fire satırlarının neden kaydı (stk2_uretim_fire). Satırlar stk2_a3_usta_satirlari'ndan geçmiş olmalı (neden denetimi orada);
+-- miktar aynı dönüşümle (stk2_a2_miktar) ana birime çevrilir. p_atama boşsa satırın atama_id'si (malzeme hesabını kapat).
+create function public.stk2_a3_fire_yaz(p_satirlar jsonb, p_atama text, p_islem text, p_donem text, p_uretim text) returns void
+language plpgsql volatile security definer set search_path = public, pg_temp as $$
+declare
+  s jsonb;
+  v_i int := 0;
+  i public.stk2_ihtiyac;
+  m record;
+begin
+  for s in select value from jsonb_array_elements(p_satirlar) loop
+    v_i := v_i + 1;
+    continue when coalesce(s ->> 'tur', '') <> 'fire';
+    select * into i from public.stk2_ihtiyac where id = s ->> 'ihtiyac_id';
+    select * into m from public.stk2_a2_miktar(s - 'ihtiyac_id' - 'tur' - 'depo_id' - 'hedef' - 'geldi' - 'atama_id' - 'neden_id' - 'aciklama',
+      i.urun_id, 'uretim', v_i);
+    insert into public.stk2_uretim_fire (islem_id, donem_id, uretim_id, atama_id, ihtiyac_id, miktar, neden_id, aciklama)
+      values (p_islem, p_donem, p_uretim, coalesce(nullif(s ->> 'atama_id', ''), p_atama), i.id, m.ana, s ->> 'neden_id',
+        nullif(btrim(coalesce(s ->> 'aciklama', '')), ''));
   end loop;
 end $$;
 
@@ -3559,6 +3625,7 @@ begin
   insert into public.stk2_uretim_tuketim (islem_id, donem_id, uretim_id, atama_id, adim_id, ihtiyac_id, oneri, tuketim, fire, gerekce)
     select v_islem, v_donem, v_uretim, a.id, a.adim_id, x ->> 'ihtiyac_id', (x ->> 'oneri')::numeric, (x ->> 'tuketim')::numeric,
       (x ->> 'fire')::numeric, x ->> 'gerekce' from jsonb_array_elements(v_tuk) x;
+  perform public.stk2_a3_fire_yaz(v_satirlar, a.id, v_islem, v_donem, v_uretim);
   perform public.stk2_a3_durum_yaz(v_uretim);
   v_sonuc := jsonb_build_object('islem_id', v_islem, 'uretim_id', v_uretim, 'fis_id', v_fisler[1], 'no', v_fis_liste -> 0 ->> 'no',
     'tur', v_fis_liste -> 0 ->> 'tur', 'fisler', v_fis_liste, 'istek', v_istek);
@@ -4359,6 +4426,7 @@ begin
     values (v_donem, v_istek, 'kapat', v_uretim, case when v_duzey = 'atama' then v_id end, f.id, v_atamalar, v_adimlar, v_duzey = 'uretim')
     returning id into v_islem;
   perform public.stk2_a3_islem_fis(v_islem, v_donem, array[f.id]);
+  perform public.stk2_a3_fire_yaz(v_satirlar, null, v_islem, v_donem, v_uretim);
   v_sonuc := jsonb_build_object('islem_id', v_islem, 'uretim_id', v_uretim, 'fis_id', f.id, 'no', f.no, 'tur', f.tur, 'istek', v_istek);
   update public.stk2_istek set sonuc = v_sonuc where istek = v_istek;
   return v_sonuc;
@@ -5461,7 +5529,22 @@ create view public.stk2_a3_denetim_v as
     union all select x.id::text from public.stk2_usta_hareket x join public.stk2_uretim_islem_fis f on f.fis_id = x.fis_id
       join public.stk2_fis ff on ff.id = x.fis_id and ff.tur = 'TUK' join public.stk2_uretim_islem e on e.id = f.islem_id and e.tur = 'teslim_al'
       join public.stk2_atama a on a.id = e.atama_id and a.tur = 'normal'
-      where x.satir_turu in ('tuketim', 'fire') and not exists (select 1 from public.stk2_uretim_tuketim t where t.islem_id = e.id and t.ihtiyac_id = x.ihtiyac_id)) z;
+      where x.satir_turu in ('tuketim', 'fire') and not exists (select 1 from public.stk2_uretim_tuketim t where t.islem_id = e.id and t.ihtiyac_id = x.ihtiyac_id)) z
+  union all
+  -- A3 15. tur: her fire usta satırının neden kaydı var — işlem + iş + ihtiyaç başına usta defterindeki fire toplamı = fire kaydı toplamı;
+  -- kayıt yalnız Teslim Al / malzeme kapat işleminde; nedeni FIRE türlü (kayıt anında etkin olduğu yazma işlevinde denetlenir).
+  select 'U22', 'fire nedeni: usta defterindeki fire ile fire kaydı (neden) uyuşmuyor, kayıt Teslim Al / Kapat dışı ya da neden fire nedeni değil',
+    count(*) from (
+    select f.islem_id || '|' || f.atama_id || '|' || f.ihtiyac_id from public.stk2_uretim_fire f join public.stk2_uretim_islem e on e.id = f.islem_id
+      join public.stk2_neden n on n.id = f.neden_id
+      where e.tur not in ('teslim_al', 'kapat') or e.uretim_id <> f.uretim_id or not ('FIRE' = any (n.turler))
+    union all
+    select coalesce(a.k, b.k) from (
+      select f.islem_id || '|' || f.atama_id || '|' || f.ihtiyac_id k, sum(f.miktar) m from public.stk2_uretim_fire f group by 1) a
+      full join (
+      select fi.islem_id || '|' || x.atama_id || '|' || x.ihtiyac_id k, sum(-x.miktar) m from public.stk2_usta_hareket x
+        join public.stk2_uretim_islem_fis fi on fi.fis_id = x.fis_id where x.satir_turu = 'fire' group by 1) b on b.k = a.k
+      where a.m is distinct from b.m) z;
 
 -- A3 14. tur: teslim tüketimi (öneri / fiilî / fire / gerekçe) — salt okur, mali alan yok, kişi adı yok. Ad alanları kimlikten JOIN ile
 -- kurulur (stk2_ad iç işlevine okuyucu hakkı açılmaz). Geçerlilik bağlı işlemin geçerliliğidir (gecerli = işlem geri alınmamış).
@@ -5471,6 +5554,19 @@ create view public.stk2_uretim_tuketim_v as
   from public.stk2_uretim_tuketim t
   join public.stk2_uretim_islem e on e.id = t.islem_id
   join public.stk2_ihtiyac i on i.id = t.ihtiyac_id
+  left join public.stk_varyant v on v.id = i.varyant_id
+  left join public.urunler u on u.id = i.urun_id
+  left join public.stk_renk vr on vr.id = v.renk_id
+  left join public.stk_olcu vo on vo.id = v.olcu_id;
+
+-- A3 15. tur: fire kayıtları (neden kimliği + adı, serbest açıklama) — salt okur; mali alan, kişi adı yok; adlar JOIN ile.
+create view public.stk2_uretim_fire_v as
+  select f.id, f.islem_id, e.tur as islem_tur, f.uretim_id, f.atama_id, f.ihtiyac_id, i.varyant_id, u.ad as urun_ad, coalesce(vr.ad, 'renksiz') as renk_ad,
+    coalesce(vo.ad, 'ölçüsüz') as olcu_ad, f.miktar, f.neden_id, n.ad as neden_ad, f.aciklama, not e.iptal as gecerli, e.olusturma
+  from public.stk2_uretim_fire f
+  join public.stk2_uretim_islem e on e.id = f.islem_id
+  join public.stk2_neden n on n.id = f.neden_id
+  join public.stk2_ihtiyac i on i.id = f.ihtiyac_id
   left join public.stk_varyant v on v.id = i.varyant_id
   left join public.urunler u on u.id = i.urun_id
   left join public.stk_renk vr on vr.id = v.renk_id
@@ -5510,7 +5606,7 @@ begin
                            'stk2_uretim_islem','stk2_uretim_islem_fis','stk2_uretim_hurda','stk2_uretim_kapanis','stk2_yolda_coz_belge',
                            'stk2_recete_dogrulama','stk2_uretim_recete','stk2_uretim_recete_satir','stk2_uretim_teslim_beden',
                            'stk2_hurda_durum','stk2_hurda_durum_gecmis','stk2_hurda_hareket','stk2_uretim_telafi',
-                           'stk2_uretim_hurda_beden','stk2_usta_fason','stk2_usta_fason_gecmis','stk2_uretim_tuketim'] loop
+                           'stk2_uretim_hurda_beden','stk2_usta_fason','stk2_usta_fason_gecmis','stk2_uretim_tuketim','stk2_uretim_fire'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('revoke all on public.%I from public', t);
     foreach r in array roller loop execute format('revoke all on public.%I from %I', t, r); end loop;
@@ -5529,7 +5625,8 @@ begin
   foreach t in array array['stk2_uretim_ihtiyac_v','stk2_usta_v','stk2_atama_v','stk2_uretim_v','stk2_uretim_adim_v','stk2_uretim_islem_v',
                            'stk2_ayirma_oneri_v','stk2_uretim_islem_fis_v','stk2_uretim_geri_v','stk2_ihtiyac_fis_v',
                            'stk2_uretim_liste_v','stk2_uretim_recete_v','stk2_usta_aday_v','stk2_hurda_v','stk2_hurda_hareket_v','stk2_uretim_telafi_v',
-                           'stk2_usta_fason_v','stk2_usta_fason_gecmis_v','stk2_hurda_beden_v','stk2_uretim_mamul_aday_v','stk2_uretim_tuketim_v'] loop
+                           'stk2_usta_fason_v','stk2_usta_fason_gecmis_v','stk2_hurda_beden_v','stk2_uretim_mamul_aday_v','stk2_uretim_tuketim_v',
+                           'stk2_uretim_fire_v'] loop
     execute format('revoke all on public.%I from public', t);
     foreach r in array roller loop execute format('revoke all on public.%I from %I', t, r); end loop;
     if 'authenticated' = any (roller) then execute format('grant select on public.%I to authenticated', t); end if;
@@ -5569,7 +5666,7 @@ begin
   end if;
   foreach t in array array['stk2_usta_hareket_id_seq', 'stk2_usta_kaynak_bag_id_seq', 'stk2_uretim_recete_satir_id_seq',
                            'stk2_uretim_teslim_beden_id_seq', 'stk2_hurda_durum_gecmis_id_seq', 'stk2_uretim_hurda_beden_id_seq',
-                           'stk2_usta_fason_gecmis_id_seq', 'stk2_uretim_tuketim_id_seq'] loop
+                           'stk2_usta_fason_gecmis_id_seq', 'stk2_uretim_tuketim_id_seq', 'stk2_uretim_fire_id_seq'] loop
     execute format('revoke all on sequence public.%I from public', t);
     foreach r in array roller loop execute format('revoke all on sequence public.%I from %I', t, r); end loop;
   end loop;

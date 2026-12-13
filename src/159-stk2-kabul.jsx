@@ -662,9 +662,11 @@ const STK2_YETKI_ANAHTARLARI = [
 // A3-R (yalnız yerel dal): "Reçete doğrulama" anahtarı `kullanicilar[].yetkiler.uretim.recete_dogrula` (sunucu stk2_yetki aynı yerden
 // okur). Yalnız A3 kurulu veritabanında (stk2_uretim_v okunabiliyorsa) görünür. A3-E3 (13 Aralık) "malzeme_ver" (İşi Ver)
 // anahtarını ekledi: "yalnız gerekli yetkiyi taşıyan kullanıcıyla sınansın" isteği için. A3-E4 (A3 13. tur) "teslim_al" (Teslim Al) anahtarını
-// ekledi (dar yetki ölçümü). A3 14. tur eksikle_kapat'ı ekledi. uretim_baslat bu düzenleyicide henüz YOK — bugün yalnız Yönetici'de
-// (ya da tanımlar elle); bu açık nokta bu turun kapsamı dışında.
+// ekledi (dar yetki ölçümü). A3 14. tur eksikle_kapat'ı ekledi. A3 15. tur (kullanıcı: "Üretime başlatma yetkisini yetki düzenleyicisine
+// ekle") uretim_baslat'ı ekledi — sunucu stk2_uretim_baslat ve başlatmanın geri alınması aynı anahtarı okur; ayırma da yapılacaksa
+// Stok · Ayırma ayrıca gerekir (sunucu ikisini ayrı denetler, bu anahtar ayırmayı SAĞLAMAZ).
 const STK2_URETIM_YETKI_ANAHTARLARI = [
+  { key: "uretim_baslat", ad: "Üretime başlat (yeni model)", aciklama: "Doğrulanmış sabit reçeteyle üretimi yeni modelde başlatma (adımlar + ihtiyaçlar). Başlatırken stok ayırmak için ayrıca Stok · Ayırma; başlatmayı geri almak için ayrıca Stok · Silme." },
   { key: "recete_dogrula", ad: "Reçete doğrulama", aciklama: "Yeni modelde reçete sürümünü doğrulama: boş proses / birim / renk / ölçü kimliklerini seçip yazma. Reçetenin kendisini düzenlemek için ürün kartı yetkisi ayrıca gerekir." },
   { key: "malzeme_ver", ad: "İşi Ver (yeni model)", aciklama: "Yeni modelde ustaya iş verme ve ayrılmış malzemeyi UST fişiyle verme; fazla malzeme yalnız aynı deponun serbest stoğundan, gerekçeyle. Başka işin ayrılmışını kullanamaz." },
   { key: "teslim_al", ad: "Teslim Al (yeni model)", aciklama: "Yeni modelde ustadan teslim alma: sağlam / hurda adedi, sabit reçeteden tüketim, fire, açıkça onaylanan fiziksel iade ve son adımda mamul girişi tek işlemde. İşi Ver yetkisi bunu sağlamaz." },

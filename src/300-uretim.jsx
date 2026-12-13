@@ -346,6 +346,8 @@ function UretimModule({ panelKipi, orders, cop, onAtamaPersonelVer, onSave, show
       ) : (() => {
         // Bir siparişin "mevcut aşaması": ilk tamamlanmamış proses adımının adı, hepsi tamamlandıysa "Tamamlandı".
         function mevcutAsama(o) {
+          // «Eksikle kapandı» (A3 15. tur): kendi sekmesi; ne «Tamamlandı» ne süren bir proses adımı.
+          if (uretimEksikleKapandiMi(o)) return URETIM_EKSIKLE_KAPANDI;
           const pi = o.prosesIlerleme || [];
           if (pi.length === 0) return "Tamamlandı";
           const ilkTamamlanmamis = pi.find((p) => !p.tamamlandiMi);
@@ -413,8 +415,9 @@ function UretimModule({ panelKipi, orders, cop, onAtamaPersonelVer, onSave, show
         const prosesSiraMap = {};
         (tanimlar.prosesler || []).forEach((p) => { prosesSiraMap[p.ad] = p.sira ?? 999; });
         const asamalar = Object.keys(asamaSayaci)
-          .filter((a) => a !== "Tamamlandı")
+          .filter((a) => a !== "Tamamlandı" && a !== URETIM_EKSIKLE_KAPANDI)
           .sort((a, b) => (prosesSiraMap[a] ?? 999) - (prosesSiraMap[b] ?? 999));
+        if (asamaSayaci[URETIM_EKSIKLE_KAPANDI]) asamalar.push(URETIM_EKSIKLE_KAPANDI);
         if (asamaSayaci["Tamamlandı"]) asamalar.push("Tamamlandı");
 
         // uretimSekmeFiltre artık VAR OLMAYAN bir aşamada (örn. tüm siparişler bitip o aşama hiç
@@ -437,9 +440,10 @@ function UretimModule({ panelKipi, orders, cop, onAtamaPersonelVer, onSave, show
         // Tamamlanan ve Devam Eden toplamlarını ayrı ayrı hesapla — ARTIK BİRİM (adet) bazında,
         // aynı siparişin içindeki kısmen tamamlanmış kısmı da "Tamamlanan"a dahil ederek.
         const tamamlananToplam = filtreliOrders.reduce((s, o) => s + siparisTamamlananAdet(o), 0);
-        const devamEdenToplam = filtreliOrders.reduce((s, o) => s + Math.max(0, (o.adet || 0) - siparisTamamlananAdet(o)), 0);
+        // Eksikle kapanan üretimin kalanı «devam eden» değil (üretilmeyecek); tamamlanana da eklenmez.
+        const devamEdenToplam = filtreliOrders.reduce((s, o) => s + (uretimEksikleKapandiMi(o) ? 0 : Math.max(0, (o.adet || 0) - siparisTamamlananAdet(o))), 0);
         const tamamlananSiparisSayisi = filtreliOrders.filter((o) => mevcutAsama(o) === "Tamamlandı").length;
-        const devamEdenSiparisSayisi = filtreliOrders.filter((o) => mevcutAsama(o) !== "Tamamlandı").length;
+        const devamEdenSiparisSayisi = filtreliOrders.filter((o) => !uretimKapaliMi(o) && mevcutAsama(o) !== "Tamamlandı").length;
 
         return (
           <>

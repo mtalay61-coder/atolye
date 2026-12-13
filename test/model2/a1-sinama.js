@@ -92,7 +92,10 @@ const M2G = A2 ? process.env.M2_EK.replace(/\.sql$/, "-geri-al.sql") : null;
 // aşağıda AÇIK listedir; A1 davranış sınamaları aynı kalmalı.
 const A3 = A2 && !!process.env.M3_EK;
 const M3G = A3 ? process.env.M3_EK.replace(/\.sql$/, "-geri-al.sql") : null;
-const A3_MEVCUT_TET = ["uretim.a1_stk2_a3_eski_uretim_koru:O:stk2_a3_eski_uretim_koru", "uretim_atamalari.a1_stk2_a3_eski_uretim_koru:O:stk2_a3_eski_uretim_koru"];
+const A3_MEVCUT_TET = ["uretim.a1_stk2_a3_eski_uretim_koru:O:stk2_a3_eski_uretim_koru", "uretim_atamalari.a1_stk2_a3_eski_uretim_koru:O:stk2_a3_eski_uretim_koru",
+  // A3-R (reçete kimlik koruması, M3-uretim.sql): urunler üzerinde reçete satırı kimlik/doğrulama sürümü koruması. Bu beklenti A3-R'den beri
+  // güncellenmemişti (a3 kurulu regresyon o turlarda koşulmadı); 15. turdaki tam regresyonda yakalandı.
+  "urunler.a1_stk2_a3r_recete_koru:O:stk2_a3r_recete_koru"];
 const A3_A1_TET = ["stk2_fis.stk2_a3_fis_koru:O:stk2_a3_fis_koru"];
 // A3 3. tur (beş açık): + stk2_is_iptal (iş verme iptali) ve stk2_uretim_geri_engel (salt okur, security invoker — engel görünümüyle aynı).
 const A3_KULLANICI = ["stk2_aktar", "stk2_iade_al", "stk2_is_iptal", "stk2_is_ver", "stk2_malzeme_kapat", "stk2_teslim_al", "stk2_uretim_baslat",
@@ -101,7 +104,10 @@ const A3_KULLANICI = ["stk2_aktar", "stk2_iade_al", "stk2_is_iptal", "stk2_is_ve
   // usta rolü kural işlevi (saf; stk2_usta_aday_v okuyucusu için). Bu liste yalnız son akış kabulündeki tam regresyonda koşulur.
   "stk2_hurda_akibet", "stk2_hurda_durum_kaydet", "stk2_uretim_telafi", "stk2_usta_rol",
   // A3 12. tur: fason rol kaydı (cari düzenleme yetkisi) + görünümlerin okuyucu haklarıyla çağırdığı saf (invoker) okuma yardımcıları.
-  "stk2_usta_fason_ilk_esleme", "stk2_usta_fason_kaydet", "stk2_a3_uretim_sayim", "stk2_a3_telafi_kapasite", "stk2_a3_fason_esleme_bekliyor"];
+  "stk2_usta_fason_ilk_esleme", "stk2_usta_fason_kaydet", "stk2_a3_uretim_sayim", "stk2_a3_telafi_kapasite", "stk2_a3_fason_esleme_bekliyor",
+  // A3-R / YCZ / 14. tur: ekranların doğrudan çağırdığı işlevler (src/055-recete, 158-stk2-ekran, 159-stk2-recete/uretim/teslim/ihtiyac,
+  // 160-urunkarti, 390-modelhane). M3-uretim.sql bunları authenticated'a bilerek açar; liste o turlarda güncellenmemişti (15. tur tam regresyonu).
+  "stk2_recete_dogrula", "stk2_recete_durum", "stk2_recete_ihtiyac", "stk2_recete_on_denetim", "stk2_teslim_tuketim", "stk2_yolda_bayat_coz"];
 // A3 5. tur (hurda / eksikle kapat): + stk2_uretim_eksikle_kapat (ayrı yetki uretim.eksikle_kapat; teslim_al bunu sağlamaz).
 const EK = A3 ? " [A2 + A3 kurulu]" : " [A2 kurulu]";
 // A2'nin mevcut (A1 öncesi) tablolara eklediği tetikleyiciler: tablo.ad:etkinlik(O = her zaman):işlev.
@@ -150,7 +156,7 @@ async function grupA0() {
   const eklenen = t1.filter((x) => !t0.includes(x)), silinen = t0.filter((x) => !t1.includes(x));
   const A1_MEVCUT_TET = ["car_hareket", "siparis_kalemleri", "stk_fis", "stk_hareket", "stok_rezervasyonlari"].map((t) => `${t}.aa_stk2_eski_yol_koru:O:stk2_eski_yol_koru`);
   const bekTet = [...A1_MEVCUT_TET, ...(A2 ? A2_MEVCUT_TET : []), ...(A3 ? A3_MEVCUT_TET : [])].sort();
-  ok(A2 ? (A3 ? "Ö-7b [A2 + A3 kurulu] mevcut tablolara tam olarak beş A1 yol koruma + iki A2 + iki A3 tetikleyicisi (uretim / uretim_atamalari eski yol koruması); hepsi etkin (O), beklenen işleve bağlı; mevcut tetikleyici silinmedi" : "Ö-7b [A2 kurulu] mevcut tablolara tam olarak beş A1 yol koruma + iki A2 tetikleyicisi eklendi (kalem eşleme silme koruması, üretim rezervasyon bağı); hepsi etkin (O), beklenen işleve bağlı; mevcut tetikleyici silinmedi")
+  ok(A2 ? (A3 ? "Ö-7b [A2 + A3 kurulu] mevcut tablolara tam olarak beş A1 yol koruma + iki A2 + üç A3 tetikleyicisi (uretim / uretim_atamalari eski yol koruması, urunler reçete kimlik koruması); hepsi etkin (O), beklenen işleve bağlı; mevcut tetikleyici silinmedi" : "Ö-7b [A2 kurulu] mevcut tablolara tam olarak beş A1 yol koruma + iki A2 tetikleyicisi eklendi (kalem eşleme silme koruması, üretim rezervasyon bağı); hepsi etkin (O), beklenen işleve bağlı; mevcut tetikleyici silinmedi")
       : "Ö-7b [yalnız A1] mevcut tablolara tam olarak beş yol koruma tetikleyicisi eklendi (stk_fis, stk_hareket, stok_rezervasyonlari, car_hareket, siparis_kalemleri); hepsi etkin (O), stk2_eski_yol_koru'ya bağlı; mevcut tetikleyici silinmedi",
     silinen.length === 0 && esit(eklenen.sort(), bekTet), `eklenen ${eklenen.join(", ")}${silinen.length ? " · SİLİNEN " + silinen.join(", ") : ""}`);
   ok("Ö-7c kurulumdan sonra mevcut tabloların içeriği aynı", farklar(TABAN_DEG, degismezlik(KURULU, DOKUNULMAZ)).length === 0);

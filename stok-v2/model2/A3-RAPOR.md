@@ -1149,3 +1149,124 @@ sanıyordu; sunucu doğru olarak M2250 kaynak bağlarını da listeliyor — bek
 **A3 TAMAMLANMADI.** A3-E1..E5 kabul edilmedi; R1–R6 kapanmış sayılmaz; REZ SINIR D1 açık; 228 yalnız belge; S-3 A4 ölçütü; G-1 geçiş
 önkoşulu. Sırada: uçtan uca akış kabulü ve tam regresyon. **Koşulmayan (bilerek; son akış kabulünde):** `test/kosu.sh`, A1-E / A2-E
 ekran, A1 / A2 sunucu sınamaları (`a1-sinama` dahil). Canlı, main, `surum.json`, yayın: dokunulmadı.
+
+
+## 20. 15. tur — açık listedeki zorunlu kullanıcı yolları, «Eksikle kapandı» uyumu ve UÇTAN UCA KABUL KOŞUSU (13 Aralık, istemci 1.744.910; YALNIZ YEREL)
+
+Kullanıcı (15. tur): "Önce mevcut kapsamın kalanlarını tamamla … Ara proses tamiri ile stoktaki mamul tamirini ayrı tut. Desteklenmeyen
+yollar açıkça reddedilsin; tamamlandı sayılmasın. Stoktaki mamul tamirini bu turda genişletme. Sonra tek bir uçtan uca kabul koşusu yap …
+Ardından tam regresyonu çalıştır. Yalnız yerelde çalış; canlı, main ve yayın kapsam dışında. Kapanıştaki kullanıcı kimliği tek başına
+güvenlik açığı değildir. Okuma yetkisi ve gerekliliği değerlendirilsin; bunun için gereksiz yeni bir geliştirme kolu açılmasın."
+
+### 20.1 §19.6 açık listesinin durumu (madde madde)
+
+| # | Madde | Bu turda | Nerede ölçüldü |
+|---|---|---|---|
+| 1 | İşi Ver tamir işi | **Yapıldı** — iş türü seçimi normal / telafi / **ara proses tamiri**; kaynak iş seçenekleri «son adım» işaretli. Kaynak SON adımsa (teslim stoğa girdi = stoktaki mamul) ekran M2221 satırını gösterir, sorun «DESTEKLENMİYOR … stoktaki mamul tamiri», düğme kapalı. Ara proses kaynağında üst sınır «teslim alınan − verilmiş tamir»; sonraki adımlardan geçip stoğa girmiş adedi sunucu ayrıca düşer, aşan istek M2221 ile reddedilir (ekran bu payı önceden hesaplamaz — bilerek: tek hesap sunucuda) | `a3e6` V2–V4 |
+| 2 | Tamir teslimi | **Yapıldı** — tamir işinde yalnız sağlam adet; beden / hurda / mamul yok; MAM yazılmaz; tamir işi üretim adedine sayılmaz | `a3e6` R1 |
+| 3 | Telafi açma + telafi işi | **Yapıldı** — Malzeme hesabı › Hurda / telafi: hurda kaydı seçilir, beden + başlangıç adımı + adet (≤ hurda) + gerekçe; İşi Ver «telafi» türünde telafi kaydı kimlikle, kapasite telafi aralığında (aralık dışı adım «yok») | `a3e6` H3, V1 |
+| 4 | Hurda akıbet hareketi | **Yapıldı** — güncel akıbet + hareket geçmişi; yeni durum (Tanımlar) + gerekirse konum + açıklama; yük önceki hareket kimliğini taşır (bayat cihaz M2229) | `a3e6` H1–H2 |
+| 5 | Geri alma: başlat / Teslim Al / iş verme iptali / telafi / akıbet | **Yapıldı** — «Geri al» bölümü bu türleri de listeler; her satır bağlı belgeleri (AYR, TUK, MAM, UST, …), engeli ve EKSİK YETKİYİ adıyla gösterir (ör. «yetki yok: üretim · uretim_baslat, stok · ayirma»); geri alma bütün bağlı fişleri birlikte iptal eder; sıra bağımlılıktan (en yeni üstte, sonraki işlem duruyorsa engel) | `a3e6` D1/D3, G1–G3; kabul K8 |
+| 6 | Fire nedeni Tanımlar'dan | **Yapıldı** — sunucu: neden türlerine FIRE, `stk2_uretim_fire` (neden kimliği + serbest açıklama), M2285, denetim U22; ekran: Tanımlar'da «Üretim firesi» kutusu; Teslim Al ve malzeme kapat'ta fire > 0 iken neden seçilmeden gönderilmez; açıklama serbest | `a3-sinama` J; `a3e6` T1, F1–F3; `a3e4` E3/T4; `a3e5` E4/K5/K6/İ3 |
+| 7 | `uretim_baslat` yetki düzenleyicisinde | **Yapıldı** — «Üretime başlat (yeni model)» kutusu; Yönetici ekrandan verdi, dar kullanıcıda başlatma geri alma satırının eksik yetkisi buna göre değişti | `a3e6` T2, D3 |
+| 8 | M2243 → İhtiyaçlar | **Yapıldı** — üretim düzeyinde kapanışı durduran yolda bağı kutusu (M2243) her ihtiyaç için «İhtiyaçlar'da aç»; İhtiyaçlar sekmesi yalnız o üretimin ihtiyaçlarıyla, ilgili ihtiyaç kimlikle seçili açılır | `a3e6` M1 |
+| 9 | `stk2_uretim_kapanis.olusturan` okunabilirliği | **Değerlendirildi, geliştirme kolu açılmadı** (§20.4) | — |
+| 10 | Stoktaki mamulün tamiri | **Genişletilmedi** (kullanıcı) — ekranda ve sunucuda M2221 ile AÇIK RET; tamamlandı sayılmaz | `a3e6` V2; `a3-sinama` |
+
+### 20.2 «Eksikle kapandı» — eski ekranlar (226 §10.2 / §11 madde 15)
+
+Sunucu sürüm 2 eksikle kapatmada eski satıra `uretim.asama = 'Eksikle kapandı'`, `stoga_eklendi_mi = false` yazar. Eski ekranlar bu değeri
+tanımıyordu (226 §10.2 tablosu: açık / devam ediyor sayılıyordu). Ortak yardımcılar (`src/050`): `URETIM_EKSIKLE_KAPANDI`,
+`uretimEksikleKapandiMi`, `uretimKapaliMi` (Tamamlandı ya da Eksikle kapandı). Değişen yerler: üretim listesi (`300`: kendi sekmesi
+Tamamlandı'dan önce, devam eden sayaç / sipariş sayısı dışı, devam eden toplam 0), aktif üretimler (`110`), Proses Planlama kuyruğu (`274`),
+Atölye (`280`), Barkod atölye (`285`), üretim raporu açık / bitti (`276`), finans WIP (`248:206`), üretim kartı etiketi (`310`), dışa aktarım
+aşaması (`093`). **Bilerek değişmeyen:** finans maliyet «yalnız tamamlanan» (`248` ~646 — eksikle kapanan maliyete tamamlanmış gibi
+girmez); sipariş özeti / planlama / paketleme / mamul depo `stogaEklendiMi` okur ve doğru (karşılanmayan miktar açık kalır); `079`
+(sürüm 1 teslim aşamayı yeniden hesaplar — sürüm 2 üretim eski teslim yolunda zaten durdurulur). Birim sınaması `birim-eksikle-kapandi`
+(E1 yardımcılar, E2 kuyruk + sürüm 1 aynı, E3 rapor, E4 10 yerin durağan denetimi + maliyet denetimi değişmedi) `kosu.sh`'a eklendi.
+
+**Dürüst sapma kaydı (226 §10.2):** 226 «uyumluluk görünümü `stk2_uretim_liste_v` … Bu yapılmadan eksikle kapatma düğmesi ekrana konmaz»
+diyordu. 14. turda «Eksikle kapat» düğmesi (A3-E5) bu uyumdan ÖNCE kondu — kural çiğnendi; yalnız yerel olduğundan kullanıcıya ulaşmadı.
+Bu turda uyum yapıldı, ancak 226'nın öngördüğü yolla DEĞİL: eski ekranlar `stk2_uretim_liste_v`'yi okumuyor; sunucunun eski satıra
+yazdığı `asama` değerini ortak yardımcıyla tanıyor. Gerekçe: sunucu sürüm 2 için eski satırın aşamasını (proses adı / Tamamlandı /
+Eksikle kapandı) zaten yazıyor (kabul koşusunda K4 «KB kesim», K6 «Tamamlandı» ölçüldü); ek görünüm okuması her eski ekrana yeni ağ
+okuması ve sürüm 1 / 2 dalı getirirdi. Sonuç: madde 15 «eksikle kapandı» için karşılandı; **sürüm 2'nin öteki alanlarının (planlanan /
+hurda / üretilmeyen) eski listelerde gösterimi yapılmadı** — eski listeler yalnız durumu doğru sınıflar.
+
+### 20.3 UÇTAN UCA KABUL KOŞUSU `a3-kabul-ekran` (gerçek PG + Chromium; tek üretim, tek tarayıcı oturumu, her adım ekrandan, Yönetici)
+
+Fikstür yalnız ana veriyi kurar; reçetenin 2. satırının proses kimliği bilerek boş. Emir 10 adet (beden 40): kesim Siyah-40 3/adet = 30,
+saya Taba-41 0,4/adet = 4.
+
+| Adım | Ekrandan | Ölçülen |
+|---|---|---|
+| K1 reçete doğrulama | emir önizlemesi «sorunlu» → doğrulama ekranı, boş proses kimliği seçilir → doğrula | tek RPC; durum «dogrulandi», 1 kayıt |
+| K2 başlat / ayır | önizleme «hazir»; A'dan 30 / 4 ayır → başlat | AYR; ayrılan 30 / 4; stok değişmez |
+| K3 ustaya ver | kesim Bir 6 adet / 20, kesim İki 4 adet / 10, saya Bir 10 adet / 4 | 3 UST; ayrılan 0; ustalarda 20 / 10 / 4 |
+| K4 kısmi teslim | kesim Bir 6 sağlam (öneri 18) | TÜK; Bir'de 2 kalır; üretim açık |
+| K5 iade / aktarım | Bir 1 iade (serbest, «geldi»); Bir 1 → İki aktar | İAD (Depo A +1), AKT; Bir 0, İki 11 |
+| K6 son teslim + mamul | kesim İki 4 (öneri 12, fiilî 11 gerekçeli); saya 10 + mamul Siyah-40 → Depo A | öneri / fiilî / gerekçe ayrı; TÜK + MAM tek işlem; A +10; üretim «Tamamlandı» |
+| K7 malzeme hesabını kapat | üretim düzeyi (kalan 0, ayrılan 0) | kapanış işlemi (fişsiz); durum «tamamlandı» / malzeme hesabı «kapali» ayrı; denetim temiz |
+| K8 bağımlılık sırasıyla geri alma | «Geri al» listesinde hep en üstteki satır | sıra kapat → saya teslim → kesim İki teslim → aktar → iade → kesim Bir teslim → 3 İşi Ver → başlatma (başlatma önce ENGELLİ); 10'u da ok, bütün bağlı fişleri iptal; stok / ayrılan / usta başlangıca döndü, üretim «Planlandı», stoğa eklenmedi; denetim temiz |
+
+Sonuç: **13 ✓ / 0 ✗** (ilk koşuda; `test/model2/cikti/a3-kabul-ekran.txt`). Bu koşu ekranlarda tek akışın çalıştığını gösterir; A3-E1..E5
+KABULÜ kullanıcınındır — bu rapor kabul VERMEZ.
+
+### 20.4 Kapanıştaki kullanıcı kimliği (`olusturan`) — okuma değerlendirmesi
+
+- Ne: `stk2_uretim_kapanis.olusturan uuid default auth.uid()` (aynı desen `stk2_uretim_islem`, hurda hareketi, telafi, fason geçmişi ve
+  A1 `stk2_fis.olusturan`'da). Oturum kimliğinin UUID'si; e-posta ya da ad DEĞİL.
+- Kim okur: M3 hak bloğu tabloyu `authenticated` rolüne `select` + `using (true)` ilkesiyle açar → uygulama rolü sütunu okuyabilir.
+  Ekran okumaz (`159-stk2-malzeme.jsx` kapanış okuması sütunları tek tek seçer; `olusturan` yok; görünümlerde kişi sütunu yok).
+- UUID'den kişiye ulaşılabilir mi: yeni modelde (stk2) UUID ↔ kişi eşleyen tablo yok ve uygulama rolünün `auth.users`'a hakkı yok.
+  **Ancak** depodaki `silinen_arsiv.sql` (eski şema; canlıda kurulu olup olmadığı bu turda salt okur doğrulanmadı) `silinen_arsiv`'i
+  `authenticated`'a okumaya açıyor ve satırda hem `silen uuid default auth.uid()` hem `silen_eposta` var. Bu tablo kuruluysa ve kişi
+  daha önce silme yapmışsa, kapanıştaki UUID o yoldan e-postaya eşlenebilir. Yani kapanışın «kim» bilgisi uygulama rolüne fiilen
+  kapalı DEĞİL; ekranda gösterilmiyor. (İlk taslağımda «kim olduğu öğrenilemez» yazmıştım — yanlıştı, kodu okuyunca düzelttim.)
+- Gereklilik: denetim izi için sunucuda kalmalı (Q-E5: «kullanıcı, sunucu zamanı ve miktarlar kaydedilsin»). Ekranın okuması GEREKMİYOR
+  (karar: oturum e-postası gösterilmez).
+- Sonuç: kullanıcının değerlendirmesiyle uyumlu — **tek başına güvenlik açığı değil** (aynı uygulama zaten silme arşivinde silen
+  kullanıcıyı gösteriyor; kapanış kaydı yalnız yazma işleviyle yazılır, değiştirilemez). Ekranların okuması gerekmiyor. Yeni geliştirme
+  kolu açılmadı. Daraltma istenirse en dar yol M3 hak bloğunda sütun düzeyi hak (`olusturan` hariç `select`; aynı desen öteki A3
+  tablolarında da) — bu turda YAPILMADI, karar kullanıcının.
+
+### 20.5 Sınama sonuçları (13 Aralık, son kodla, sırayla)
+
+| Sınama | Kurulum | Sonuç | Not |
+|---|---|---|---|
+| `yap.sh` | — | bütün denetimler TEMİZ, 1.744.910 | — |
+| `a3-kabul-ekran` (uçtan uca kabul) | A1 + A2 + A3 | 13 ✓ / 0 ✗ | §20.3 |
+| `a3e6-ekran` (15. tur ekranları) | A1 + A2 + A3 | 28 ✓ / 0 ✗ | yeni |
+| `a3e5-ekran` | A1 + A2 + A3 | 38 ✓ / 0 ✗ | fire nedeni seçimi eklendi |
+| `a3e4-ekran` | A1 + A2 + A3 | 34 ✓ / 0 ✗ | fire nedeni seçimi eklendi |
+| `a3e3`, `a3e2`, `a3e`, `a3r2`, `a3r2-kutu` ekran | A1 + A2 + A3 | 43 / 37 / 33 / 23 / 4 ✓, 0 ✗ | — |
+| `a3-sinama` (sunucu) | A1 + A2 + A3 | 260 ✓ / 0 ✗ / 0 ⚠ | J grubu (fire nedeni) |
+| `recete-sinama`, `ycz-sinama` | A1 + A2 + A3 | 111 ✓ / 0 ✗; 45 ✓ / 0 ✗ | — |
+| `a1-sinama` | yalnız A1 | 182 ✓ / 0 ✗ / 2 ⚠ | ⚠: S-3, REZ SINIR (önceki turlarla aynı) |
+| `a1-sinama` | A1 + A2 + A3 | ilk koşu 181 ✓ / **3 ✗**; düzeltmeden sonra **184 ✓ / 0 ✗ / 2 ⚠** | bayat beklenti, aşağıda |
+| `a2-sinama` | A1 + A2 | 108 ✓ / 0 ✗ / 1 ⚠ | — |
+| `a2-sinama` (A,Y,T,G,R,K,I,V; Ş grubu A3 kuruluyken seçilmez) | A1 + A2 + A3 | 88 ✓ / 0 ✗ / 1 ⚠ | ilk koşuda grup seçimi yanlış verildi (benim hatam), yeniden koşuldu |
+| `a1e-ekran` | A1 + A2 + A3 | 53 ✓ / 0 ✗ | — |
+| `a2e-ekran` | A1 + A2 + A3 | ilk koşu 40 ✓ / **1 ✗**; düzeltmeden sonra **41 ✓ / 0 ✗** | bayat beklenti, aşağıda |
+| M3 kur / geri al döngüsü ×2 (A2 kurulu den210 kopyası) | — | her kurulumda 205 ilişki / 137 işlev; her geri almada 87 / 74 ve şema özeti (md5) önceyle AYNI; kalan A3 nesnesi yok | `dongu15` |
+| `test/kosu.sh` (birim + 285 senaryo, KOSU_IS=4) | — | birim testleri geçti (`birim-eksikle-kapandi` dahil); 284 AYNI / **1 FARKLI** (`bos-recete-proses`); senaryo düzeltildikten sonra tek başına **AYNI** | bayat beklenti, aşağıda |
+
+**Kırmızıların nedeni — üçü de ürün hatası değil, güncellenmemiş sınama beklentisi** (A3 kurulu regresyon 12.–14. turlarda koşulmamıştı;
+bu, §19'da «koşulmayan» diye yazılıydı). Her biri düzeltilmeden önce kaynağıyla doğrulandı:
+
+- `a1-sinama` Ö-7b: A3-R'nin `urunler.a1_stk2_a3r_recete_koru` tetikleyicisi (M3-uretim.sql, geri al dosyası siler) beklenen listede yoktu → `A3_MEVCUT_TET`'e eklendi.
+- `a1-sinama` E-2 / E-2b: `stk2_recete_dogrula`, `stk2_recete_durum`, `stk2_recete_ihtiyac`, `stk2_recete_on_denetim`, `stk2_teslim_tuketim`,
+  `stk2_yolda_bayat_coz` — altısı da `src/` ekranlarından çağrılıyor ve M3 bunları `authenticated`'a bilerek açıyor → `A3_KULLANICI`'ya eklendi
+  (A3 kullanıcı işlevi 19 → 25). Başka açık iç işlev yok (E-2b: açık 0).
+- `a2e-ekran` Y2: yetki düzenleyicisindeki kutular sayılırken A3 kuruluyken çıkan 6 «Üretim (yeni model)» kutusu da sayılıyordu (4 + 6 = 10);
+  sınama artık yalnız dört STOK anahtarını sayıyor (`uretim.*` hariç). Üretim kutuları `a3e6` T2'de ayrıca sınanıyor.
+- `senaryo-bos-recete-proses`: A3-R2'de (12. tur) «Hammaddesiz proses ekle» seçicisinin değeri ad yerine proses KİMLİĞİ oldu; senaryo
+  seçilen değeri adla karşılaştırıyordu. 14. tur commit'inde (1a3d12c) de aynı FARKLI ölçüldü → bu turun değişikliği değil. Senaryo artık
+  seçeneğin kimliğiyle seçiyor, kayıtta adı VE `receteEkProsesKimlik[ad] === kimlik`'i doğruluyor; altın dosyası değişmedi.
+
+Tam `kosu.sh` bu dört sınama düzeltmesinden sonra baştan yeniden koşulmadı; düzeltilen sınamalar tek tek yeniden koşuldu (değişiklikler
+yalnız sınama dosyalarında, ürün kodunda değil).
+
+**A3 TAMAMLANMADI.** A3-E1..E5 kabul edilmedi; R1–R6 kapanmış sayılmaz; REZ SINIR D1 açık; 228 yalnız belge; S-3 A4 ölçütü; G-1 geçiş
+önkoşulu; stoktaki mamulün tamiri desteklenmiyor (açık ret); 226 §10.2'nin öngördüğü uyumluluk görünümü yolu izlenmedi (§20.2).
+Canlı, main, `surum.json`, yayın: dokunulmadı.

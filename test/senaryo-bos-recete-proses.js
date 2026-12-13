@@ -31,11 +31,14 @@ async function calistir() {
     const r = [...document.querySelectorAll("[data-recete-bos-proses]")].find((x) => x.getBoundingClientRect().height > 0);
     if (!r) return null;
     const sec = r.querySelector("[data-recete-bos-proses-sec]");
-    return { adaySayisi: Number(r.getAttribute("data-recete-bos-proses")), secenekler: sec ? [...sec.options].map((o) => o.value).filter(Boolean) : [] };
+    // A3-R2 (yerel stok modeli dalı): seçenek DEĞERİ proses kimliği, METNİ proses adı. Ürün kaydı adı (receteEkProsesler) ve
+    // kimliği (receteEkProsesKimlik[ad]) ayrı tutar; sınama ikisini de doğrular. (Eski hâli değeri ad sanıyordu → FARKLI; 15. tur.)
+    return { adaySayisi: Number(r.getAttribute("data-recete-bos-proses")), secenekler: sec ? [...sec.options].filter((o) => o.value).map((o) => ({ id: o.value, ad: o.textContent.trim() })) : [] };
   });
   const once = await satir();
-  const secilen = once && once.secenekler[0];
-  if (secilen) await sayfa.locator("[data-recete-bos-proses-sec]:visible").first().selectOption(secilen);
+  const secenek = once && once.secenekler[0];
+  const secilen = secenek && secenek.ad;
+  if (secenek) await sayfa.locator("[data-recete-bos-proses-sec]:visible").first().selectOption(secenek.id);
   await sayfa.waitForTimeout(900);
   const kayit = ((await depoOku(sayfa, "stok:items")) || []).find((u) => u.id === "u3") || {};
   const sonra = await satir();
@@ -46,7 +49,7 @@ async function calistir() {
     hatalar,
     bosReceteSatirGorunur: !!once,
     adayVar: !!(once && once.adaySayisi > 0),
-    eklenenKayitta: (kayit.receteEkProsesler || []).includes(secilen),
+    eklenenKayitta: (kayit.receteEkProsesler || []).includes(secilen) && (kayit.receteEkProsesKimlik || {})[secilen] === secenek.id,
     receteSatiriYok: (kayit.recete || []).length === 0,
     grupGorunur,
     adayBirAzaldi: !!(once && sonra && sonra.adaySayisi === once.adaySayisi - 1),

@@ -27,6 +27,18 @@
 // (kalan_adet); sunucu iş satırını kilitleyip güncel kalanla karşılaştırır — arada teslim / iptal olduysa bayat ret (M2266), ekran
 // yenilenir. Gerekçe zorunlu. İptal fiş yazmaz ve ustadaki malzemeyi depoya DÖNDÜRMEZ: malzeme ustada kalır, dönüş ayrı İade işlemidir.
 
+// İŞ TÜRÜ (A3 15. tur, kullanıcı: "Telafi açma/verme … ilgili geri alma yollarıyla tamamla. Ara proses tamiri ile stoktaki mamul tamirini
+// ayrı tut. Desteklenmeyen yollar açıkça reddedilsin"). Üç tür, üçü de AYNI sunucu işlevi (stk2_is_ver) — kurallar sunucuda:
+//   * normal  — planlanan kova: Σ(adet − iptal) ≤ üretim adedi (M2217);
+//   * telafi  — hurdanın yerine yeniden üretim: geçerli bir telafinin KİMLİĞİ (telafi_islem_id) gider; adım telafinin başlangıç adımı ile
+//               hurda adımı arasında olmalı; kapasite başlangıç adımında telafi adedi, sonraki adımda önceki adımda bu telafiyle SAĞLAM
+//               teslim alınan (stk2_a3_telafi_kapasite; ekran aynı hesabı ön bilgi olarak gösterir, aşımı sunucu M2217 / M2224 ile reddeder);
+//   * tamir   — ARA PROSES tamiri: kaynak iş (bu üretimin geçerli normal işi) kimlikle seçilir; tamir adımı kaynağın adımında ya da öncesinde;
+//               tamir adedi ≤ kaynağın teslim alınan − verilmiş tamir (M2218). Kaynak SON adımdaysa teslim alınan adet stoğa girmiş mamuldür:
+//               STOKTAKİ MAMUL TAMİRİ bu turda YOK (bağlı çıkış / dönüş belgesi yolu yok) — ekran o kaynağı seçtirmez, açık ret iletisi gösterir;
+//               sunucu da M2221 ile reddeder (ekran atlanırsa bile). Tamir işi tamamlanmış sayılmaz; teslimi Teslim Al'da yalnız sağlam adetle.
+const STK2_IS_TURU_AD = { normal: "Normal iş", telafi: "Telafi işi (hurdanın yerine)", tamir: "Ara proses tamiri" };
+
 const STK2_ISVER_SATIR_TUR = { ust: "ayrılandan verildi", ust_fazla: "FAZLA (serbestten)", akt_giris: "aktarımla geldi", tuketim: "tüketim", fire: "fire", iade: "iade", akt_cikis: "aktarımla gitti" };
 
 function Stk2IsVer({ urunler, tanimlar, depolar, birimler, yetkili, yazilabilir, formSifir, gonder, setIleti, yenile, setYenile }) {
@@ -53,6 +65,10 @@ function Stk2IsVer({ urunler, tanimlar, depolar, birimler, yetkili, yazilabilir,
   const [belgeDetay, setBelgeDetay] = useState(null);   // {fis_id, depo: [...], usta: [...]}
   const [iptalIs, setIptalIs] = useState(null);         // {atama_id, kalan} — ekranın iptal formunu açtığı andaki kalan (sunucuya bu gider)
   const [iptalGerekce, setIptalGerekce] = useState("");
+  const [isTuru, setIsTuru] = useState("normal");       // normal | telafi | tamir (A3 15. tur)
+  const [telafiId, setTelafiId] = useState("");         // telafi işi: telafi işlem kimliği
+  const [kaynakIs, setKaynakIs] = useState("");         // ara proses tamiri: kaynak iş (atama) kimliği
+  const [telafiler, setTelafiler] = useState([]);       // stk2_uretim_telafi_v (bu üretim, geçerli)
 
   const tumProsesler = [...(((tanimlar && tanimlar.prosesler) || [])), ...(((tanimlar && tanimlar.araProsesler) || []))];
   const prosesAd = (id) => (tumProsesler.find((p) => p && p.id === id) || {}).ad || id;
@@ -88,14 +104,15 @@ function Stk2IsVer({ urunler, tanimlar, depolar, birimler, yetkili, yazilabilir,
 
   // ── Seçili üretim: adımlar, işler, İşi Ver işlemleri ──
   const uretimOku = useCallback(async (id) => {
-    if (!id) { setAdimlar([]); setAtamalar([]); setIslemler([]); return; }
+    if (!id) { setAdimlar([]); setAtamalar([]); setIslemler([]); setTelafiler([]); return; }
     try {
-      const [a, t, e] = await Promise.all([
+      const [a, t, e, tf] = await Promise.all([
         stk2Oku(`stk2_uretim_adim_v?uretim_id=eq.${stk2Q(id)}&select=adim_id,sira,proses_id,ara_proses,malzemesiz,malzemesiz_neden,uretim_adedi,verilen,verilebilir,teslim_alinan,acik_kalan,malzeme_hesabi&order=sira`),
-        stk2Oku(`stk2_atama_v?uretim_id=eq.${stk2Q(id)}&select=atama_id,adim_id,adim_sira,proses_id,personel_id,usta_rol,tur,adet,teslim_adet,iptal_adet,hurda_adet,acik_kalan,durum,malzeme_hesabi,olusturma&order=olusturma`),
+        stk2Oku(`stk2_atama_v?uretim_id=eq.${stk2Q(id)}&select=atama_id,adim_id,adim_sira,proses_id,personel_id,usta_rol,tur,kaynak_atama_id,telafi_islem_id,adet,teslim_adet,iptal_adet,hurda_adet,acik_kalan,durum,malzeme_hesabi,olusturma&order=olusturma`),
         stk2Oku(`stk2_uretim_islem_v?uretim_id=eq.${stk2Q(id)}&tur=eq.is_ver&select=islem_id,atama_id,fis_id,fis_no,fis_tur,iptal,olusturma&order=olusturma`),
+        stk2Oku(`stk2_uretim_telafi_v?uretim_id=eq.${stk2Q(id)}&gecerli=is.true&select=telafi_islem_id,hurda_islem_id,hurda_adim_id,hurda_adim_sira,baslangic_adim_id,baslangic_adim_sira,olcu_ad,varyant_ad,adet,verilen,tamamlanan&order=olusturma`),
       ]);
-      setAdimlar(a); setAtamalar(t); setIslemler(e);
+      setAdimlar(a); setAtamalar(t); setIslemler(e); setTelafiler(tf);
     } catch (x) { setIleti({ tur: "ret", metin: `Üretim okunamadı: ${String(x.message || x).slice(0, 160)}` }); }
   }, []); // eslint-disable-line
   useEffect(() => { uretimOku(secili); }, [secili, yenile]); // eslint-disable-line
@@ -121,7 +138,7 @@ function Stk2IsVer({ urunler, tanimlar, depolar, birimler, yetkili, yazilabilir,
   const etkinAdim = mevcutAtama ? ((atamalar.find((x) => x.atama_id === mevcutAtama) || {}).adim_id || "") : adimId;
   useEffect(() => { adimOku(etkinAdim); }, [etkinAdim, yenile]); // eslint-disable-line
 
-  const formuSifirla = () => { setMiktar({}); setGerekce(""); setAdet(""); setUsta(""); setMevcutAtama(""); };
+  const formuSifirla = () => { setMiktar({}); setGerekce(""); setAdet(""); setUsta(""); setMevcutAtama(""); setIsTuru("normal"); setTelafiId(""); setKaynakIs(""); };
   useEffect(() => { setAdimId(""); formuSifirla(); setAcikBelge(""); setBelgeDetay(null); setIptalIs(null); setIptalGerekce(""); }, [secili]);
   useEffect(() => { setMiktar({}); setGerekce(""); }, [adimId, mevcutAtama]);
   useEffect(() => { if (formSifir) formuSifirla(); }, [formSifir]);
@@ -145,6 +162,26 @@ function Stk2IsVer({ urunler, tanimlar, depolar, birimler, yetkili, yazilabilir,
   const satirlar = ihtiyaclar.flatMap((x) => depoSatirlari(x).filter((s) => s.gs > 0).map((s) => ({ x, s })));
   const fazlaVar = satirlar.some(({ s }) => s.fazla > 0);
   const dagitilabilir = adim ? sayi(adim.verilebilir) : 0;
+  // Telafi / tamir ön bilgisi (sunucu hesabının aynısı; son karar sunucuda).
+  const sonSira = adimlar.length ? Math.max(...adimlar.map((a) => a.sira)) : null;
+  const telafi = telafiId ? telafiler.find((t) => t.telafi_islem_id === telafiId) || null : null;
+  const telafiKapasite = (() => {
+    if (!telafi || !adim) return null;
+    if (adim.sira < telafi.baslangic_adim_sira || adim.sira > telafi.hurda_adim_sira) return null;   // bu adım telafiden iş alamaz
+    let kap;
+    if (adim.sira === telafi.baslangic_adim_sira) kap = sayi(telafi.adet);
+    else {
+      const onceki = adimlar.filter((a) => a.sira < adim.sira).sort((a, b) => b.sira - a.sira)[0];
+      kap = atamalar.filter((a) => onceki && a.adim_id === onceki.adim_id && a.telafi_islem_id === telafiId && a.tur === "normal" && a.durum !== "iptal").reduce((t, a) => t + sayi(a.teslim_adet), 0);
+    }
+    const verilen = atamalar.filter((a) => a.adim_id === adim.adim_id && a.telafi_islem_id === telafiId && a.tur === "normal" && a.durum !== "iptal").reduce((t, a) => t + sayi(a.adet) - sayi(a.iptal_adet), 0);
+    return { kap, verilen, kalan: Math.max(kap - verilen, 0) };
+  })();
+  const kaynak = kaynakIs ? atamalar.find((a) => a.atama_id === kaynakIs) || null : null;
+  const kaynakSonAdim = !!(kaynak && sonSira != null && kaynak.adim_sira === sonSira);
+  const tamirKalan = kaynak ? Math.max(sayi(kaynak.teslim_adet) - atamalar.filter((a) => a.kaynak_atama_id === kaynak.atama_id && a.durum !== "iptal").reduce((t, a) => t + sayi(a.adet) - sayi(a.iptal_adet), 0), 0) : 0;
+  // Tamir kaynağı adayları: bu üretimin geçerli normal işleri, teslim alınmış adedi olan; adım seçiliyse kaynak adımı ≥ seçilen adım.
+  const kaynakAdaylari = atamalar.filter((a) => a.tur === "normal" && a.durum !== "iptal" && sayi(a.teslim_adet) > 0 && (!adim || a.adim_sira >= adim.sira));
   const sorunlar = [];
   if (!yetkili) sorunlar.push("İşi Ver yetkisi yok (üretim · malzeme_ver)");
   if (!mevcutAtama) {
@@ -152,7 +189,18 @@ function Stk2IsVer({ urunler, tanimlar, depolar, birimler, yetkili, yazilabilir,
     else if (adim.malzeme_hesabi === "kapali") sorunlar.push("adımın malzeme hesabı kapalı — yeni iş verilemez");
     if (!usta) sorunlar.push("usta seçilmedi");
     if (!(sayi(adet) > 0)) sorunlar.push("iş adedi > 0 olmalı");
-    else if (adim && sayi(adet) > dagitilabilir) sorunlar.push(`iş adedi dağıtılabilir adedi (${stk2Sayi(dagitilabilir)}) aşıyor`);
+    else if (isTuru === "normal" && adim && sayi(adet) > dagitilabilir) sorunlar.push(`iş adedi dağıtılabilir adedi (${stk2Sayi(dagitilabilir)}) aşıyor`);
+    if (isTuru === "telafi") {
+      if (!telafi) sorunlar.push("telafi seçilmedi (Hurda / telafi bölümünde açılmış geçerli telafi)");
+      else if (adim && !telafiKapasite) sorunlar.push(`bu adım (${adim.sira}) telafiden iş alamaz — telafi adım ${telafi.baslangic_adim_sira} ile adım ${telafi.hurda_adim_sira} arasında`);
+      else if (telafiKapasite && sayi(adet) > telafiKapasite.kalan) sorunlar.push(`telafi işi adedi bu adımın telafi kalanını (${stk2Sayi(telafiKapasite.kalan)}) aşıyor`);
+    }
+    if (isTuru === "tamir") {
+      if (!kaynak) sorunlar.push("tamir kaynağı (teslim alınmış normal iş) seçilmedi");
+      else if (kaynakSonAdim) sorunlar.push("DESTEKLENMİYOR: kaynak iş son adımda — teslim alınan adet stoğa girmiş mamuldür; stoktaki mamul tamiri bu ekranda yok (bağlı çıkış / dönüş belgesi yolu yok). Ara proses tamiri yalnız son adımdan önceki bir işten");
+      else if (adim && adim.sira > kaynak.adim_sira) sorunlar.push("tamir yalnız kaynak işin adımında ya da önceki bir adımda yapılır");
+      else if (sayi(adet) > tamirKalan) sorunlar.push(`tamir adedi kaynağın teslim alınan − verilmiş tamir kalanını (${stk2Sayi(tamirKalan)}) aşıyor`);
+    }
   } else {
     if (!atama || atama.durum !== "verildi") sorunlar.push("seçilen iş açık değil (ek malzeme yalnız açık işe)");
     if (!satirlar.length) sorunlar.push("ek malzeme satırı girilmedi");
@@ -170,7 +218,8 @@ function Stk2IsVer({ urunler, tanimlar, depolar, birimler, yetkili, yazilabilir,
     setCalisiyor(true);
     try {
       const istek = uid("stk2v");
-      const p = { istek, ...(mevcutAtama ? { atama_id: mevcutAtama } : { adim_id: adim.adim_id, personel_id: usta, adet: String(adet).replace(",", ".") }) };
+      const p = { istek, ...(mevcutAtama ? { atama_id: mevcutAtama } : { adim_id: adim.adim_id, personel_id: usta, adet: String(adet).replace(",", "."),
+        ...(isTuru === "telafi" ? { telafi_islem_id: telafiId } : isTuru === "tamir" ? { tamir_kaynak_atama_id: kaynakIs } : {}) }) };
       const ss = satirlar.map(({ x, s }) => ({ ihtiyac_id: x.ihtiyac_id, depo_id: s.depo_id, girilen_miktar: String(s.girilen).replace(",", ".") }));
       if (ss.length) p.satirlar = ss;
       if (fazlaVar) p.gerekce = gerekce.trim();
@@ -294,6 +343,27 @@ function Stk2IsVer({ urunler, tanimlar, depolar, birimler, yetkili, yazilabilir,
             </div>
           ) : (
             <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "flex-end", marginBottom: 8 }}>
+              <label style={{ display: "grid", gap: 2 }}>İş türü
+                <select data-stk2-isver-tur="1" value={isTuru} onChange={(e) => { setIsTuru(e.target.value); setTelafiId(""); setKaynakIs(""); }} style={{ padding: 4 }}>
+                  {Object.entries(STK2_IS_TURU_AD).map(([k, ad]) => <option key={k} value={k}>{ad}</option>)}
+                </select>
+              </label>
+              {isTuru === "telafi" && (
+                <label style={{ display: "grid", gap: 2 }}>Telafi
+                  <select data-stk2-isver-telafi="1" value={telafiId} onChange={(e) => setTelafiId(e.target.value)} style={{ padding: 4 }}>
+                    <option value="">{telafiler.length ? "Seçin…" : "geçerli telafi yok"}</option>
+                    {telafiler.map((t) => <option key={t.telafi_islem_id} value={t.telafi_islem_id}>{t.varyant_ad || t.olcu_ad} · {stk2Sayi(t.adet)} adet · adım {t.baslangic_adim_sira}→{t.hurda_adim_sira} · hurda {t.hurda_islem_id}</option>)}
+                  </select>
+                </label>
+              )}
+              {isTuru === "tamir" && (
+                <label style={{ display: "grid", gap: 2 }}>Tamir kaynağı (teslim alınmış iş)
+                  <select data-stk2-isver-kaynak="1" value={kaynakIs} onChange={(e) => setKaynakIs(e.target.value)} style={{ padding: 4 }}>
+                    <option value="">{kaynakAdaylari.length ? "Seçin…" : "teslim alınmış normal iş yok"}</option>
+                    {kaynakAdaylari.map((a) => <option key={a.atama_id} value={a.atama_id} data-stk2-isver-kaynak-son={String(a.adim_sira === sonSira)}>{a.adim_sira}. {prosesAd(a.proses_id)} · {ustaEtiket(a.personel_id)} · teslim {stk2Sayi(a.teslim_adet)}{a.adim_sira === sonSira ? " — son adım: stoktaki mamul, tamir YOK" : ""}</option>)}
+                  </select>
+                </label>
+              )}
               <label style={{ display: "grid", gap: 2 }}>Proses (adım)
                 <select data-stk2-isver-adim="1" value={adimId} onChange={(e) => setAdimId(e.target.value)} style={{ padding: 4 }}>
                   <option value="">Seçin…</option>
@@ -309,7 +379,13 @@ function Stk2IsVer({ urunler, tanimlar, depolar, birimler, yetkili, yazilabilir,
               <label style={{ display: "grid", gap: 2 }}>İş adedi
                 <input data-stk2-isver-adet="1" inputMode="decimal" value={adet} onChange={(e) => setAdet(e.target.value)} style={{ width: 90, padding: 4 }} />
               </label>
-              {adim && <div data-stk2-isver-dagitilabilir={String(adim.verilebilir)} style={{ fontSize: 12 }}>Dağıtılabilir: <b>{stk2Sayi(adim.verilebilir)}</b> (üretim adedi {stk2Sayi(adim.uretim_adedi)} − verilen {stk2Sayi(adim.verilen)})</div>}
+              {adim && isTuru === "normal" && <div data-stk2-isver-dagitilabilir={String(adim.verilebilir)} style={{ fontSize: 12 }}>Dağıtılabilir: <b>{stk2Sayi(adim.verilebilir)}</b> (üretim adedi {stk2Sayi(adim.uretim_adedi)} − verilen {stk2Sayi(adim.verilen)})</div>}
+              {adim && isTuru === "telafi" && telafi && (telafiKapasite
+                ? <div data-stk2-isver-telafi-kalan={String(telafiKapasite.kalan)} style={{ fontSize: 12 }}>Telafi kalanı bu adımda: <b>{stk2Sayi(telafiKapasite.kalan)}</b> (kapasite {stk2Sayi(telafiKapasite.kap)}{adim.sira === telafi.baslangic_adim_sira ? " = telafi adedi" : " = önceki adımda bu telafiyle sağlam teslim"} − verilen {stk2Sayi(telafiKapasite.verilen)}) · planlanan kovadan düşmez</div>
+                : <div data-stk2-isver-telafi-kalan="yok" style={{ fontSize: 12, color: "var(--erp-void)" }}>Bu adım telafiden iş alamaz (adım {telafi.baslangic_adim_sira}–{telafi.hurda_adim_sira}).</div>)}
+              {isTuru === "tamir" && kaynak && (kaynakSonAdim
+                ? <div data-stk2-isver-tamir-ret="M2221" style={{ fontSize: 12, color: "var(--erp-void)" }}>Stoktaki mamul tamiri desteklenmiyor: kaynak iş son adımda, teslim alınanı stoğa girdi. Bu iş verilmez.</div>
+                : <div data-stk2-isver-tamir-kalan={String(tamirKalan)} style={{ fontSize: 12 }}>Ara proses tamiri · üst sınır: <b>{stk2Sayi(tamirKalan)}</b> (kaynağın teslim alınan {stk2Sayi(kaynak.teslim_adet)} − verilmiş tamir) · sonraki adımlardan geçip STOĞA GİRMİŞ adet bu sınırdan sunucuda ayrıca düşülür; aşan istek M2221 ile reddedilir · tamir işi üretim adedine sayılmaz</div>)}
             </div>
           )}
 
@@ -389,7 +465,7 @@ function Stk2IsVer({ urunler, tanimlar, depolar, birimler, yetkili, yazilabilir,
                   const bel = islemler.filter((e) => e.atama_id === a.atama_id);
                   return (
                     <tr key={a.atama_id} data-stk2-isver-is={a.atama_id} style={{ background: mevcutAtama === a.atama_id ? "var(--erp-info-tint)" : undefined }}>
-                      <td style={H}>{a.adim_sira}. {prosesAd(a.proses_id)}{a.tur === "tamir" ? " (tamir)" : ""}</td>
+                      <td style={H}>{a.adim_sira}. {prosesAd(a.proses_id)}{a.tur === "tamir" ? " (ara proses tamiri)" : a.telafi_islem_id ? " (telafi işi)" : ""}</td>
                       <td style={H} data-stk2-isver-is-usta="1">{ustaEtiket(a.personel_id)}{a.usta_rol === "fason" ? <span data-stk2-isver-is-fason="1" style={{ marginLeft: 4, fontSize: 11, padding: "0 4px", border: "1px solid var(--border, #ccc)", borderRadius: 4 }}>{rolEtiket(a.usta_rol)}</span> : null}</td>
                       <td style={H}>{stk2Sayi(a.adet)}</td>
                       <td style={H}>{stk2Sayi(a.teslim_adet)} / {stk2Sayi(a.hurda_adet)} / {stk2Sayi(a.iptal_adet)}</td>

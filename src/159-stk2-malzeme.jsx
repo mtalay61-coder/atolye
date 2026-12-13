@@ -23,7 +23,19 @@
 //                  ÖNCEDEN `stk2_uretim_geri_v`'den (çağıranın haklarıyla; geri alma işleviyle aynı hesap) kod + belge + açıklamayla
 //                  listelenir; engel varken düğme kapalı. Görünüm bayat olabilir — sunucu düğmede yine aynı hesapla denetler.
 //                  Yetki (226 madde 21): stok · silme + işlemin kendi anahtarı (İşi Ver / iade / aktar / kapat: malzeme_ver; eksikle kapat:
-//                  eksikle_kapat). Başlatma, Teslim Al, iş verme iptali, telafi ve hurda akıbeti geri alma BU EKRANDA YOK (açık kapsam).
+//                  eksikle_kapat). A3 15. tur (kullanıcı: "Başlatma, Teslim Al ve iş verme iptali için bağlı belgeleri birlikte ele alan
+//                  geri alma ekranlarını tamamla … telafi açma/verme ve hurda akıbet hareketi ekranlarını, ilgili geri alma yollarıyla
+//                  tamamla") — artık ÜRETİMİN BÜTÜN İŞLEM TÜRLERİ burada: başlatma (uretim_baslat; ayırma fişi bağlıysa ayrıca
+//                  stok · ayirma), Teslim Al (teslim_al), iş verme iptali (malzeme_ver), telafi (hurda_telafi), hurda akıbet hareketi
+//                  (teslim_al). Her işlemin BAĞLI BELGELERİ (stk2_uretim_islem_fis_v: TÜK / İAD / MAM / AYR / KAP …) birlikte listelenir ve
+//                  birlikte geri alınır; işlemler en yeniden eskiye sıralanır (bağımlılık: sonraki işlem önce geri alınır — engel sunucudan).
+//   * Hurda / telafi (A3 15. tur) — hurda kayıtları (stk2_hurda_v: adet, gerekçe, güncel akıbet durumu / konumu, telafi edilen / kalan),
+//                  akıbet geçmişi (stk2_hurda_hareket_v), AKIBET HAREKETİ (`stk2_hurda_akibet`, yetki teslim_al: ekranın gördüğü SON
+//                  hareketin kimliği gider — arada başka hareket yazıldıysa sunucu bayat ret M2229), TELAFİ AÇ (`stk2_uretim_telafi`, ayrı
+//                  yetki hurda_telafi: hurda + beden (kimlik) + tek başlangıç adımı + adet ≤ bedenin telafi edilmemişi + gerekçe) ve telafi
+//                  listesi (verilen / tamamlanan). Telafi İŞİ İşi Ver'de «Telafi işi» türüyle verilir. Geri alma «İşlem geri al»da.
+//   * M2243 (A3 15. tur): kapanışı durduran YOLDA bağı bu ekranda çözülmez; her ihtiyaç için «İhtiyaçlar'da aç» o ihtiyacın yolda bağları
+//                  paneline götürür (YOL çözme / bayat kalem YCZ orada).
 // YANIT KAYBI: modülün ortak `gonder`i (istek kimliği + gövde ÖNCE tarayıcıya yazılır); belirsiz sonuçta üstte "Durumu doğrula / Aynı
 // işlemi yeniden gönder" (aynı kimlik — ikinci fiş açılmaz). Belirsiz çözülene kadar yeni işlem yapılamaz (yazilabilir = false).
 // İKİ CİHAZ: ekrandaki kalanlar ön bilgidir; sunucu kilit altında yeniden ölçer (ustada yetmeyen M2220, kapalı hesap M2240 / M2244, bayat
@@ -35,9 +47,11 @@ const STK2_URETIM_DURUM_AD = { suruyor: "Sürüyor", tamamlandi: "Tamamlandı", 
 const STK2_ISLEM_TUR_AD = { baslat: "Üretime başlat", is_ver: "İşi Ver", teslim_al: "Teslim Al", iade_al: "İade al", aktar: "Aktar",
   kapat: "Malzeme hesabı kapat", is_iptal: "İş verme iptali", eksikle_kapat: "Eksikle kapat", telafi: "Hurda telafisi", hurda_akibet: "Hurda akıbeti" };
 // Bu ekranda geri alınabilen işlem türleri ve işlemin kendi yetki anahtarı (sunucu stk2_uretim_geri_al ile aynı eşleme).
-const STK2_GERI_TUR_YETKI = { is_ver: "malzeme_ver", iade_al: "malzeme_ver", aktar: "malzeme_ver", kapat: "malzeme_ver", eksikle_kapat: "eksikle_kapat" };
+const STK2_GERI_TUR_YETKI = { baslat: "uretim_baslat", is_ver: "malzeme_ver", teslim_al: "teslim_al", iade_al: "malzeme_ver", aktar: "malzeme_ver", kapat: "malzeme_ver",
+  is_iptal: "malzeme_ver", eksikle_kapat: "eksikle_kapat", telafi: "hurda_telafi", hurda_akibet: "teslim_al" };
 
-function Stk2MalzemeHesabi({ depolar, tanimlar, nedenler, yetkiMalzeme, yetkiAyirma, yetkiEksikle, yetkiSilme, yazilabilir, formSifir, gonder, setIleti, yenile, setYenile }) {
+function Stk2MalzemeHesabi({ depolar, tanimlar, nedenler, yetkiMalzeme, yetkiAyirma, yetkiEksikle, yetkiSilme, yetkiBaslat, yetkiTeslim, yetkiTelafi, ihtiyacAc,
+  yazilabilir, formSifir, gonder, setIleti, yenile, setYenile }) {
   const [liste, setListe] = useState(null);
   const [cariAd, setCariAd] = useState({});
   const [secili, setSecili] = useState("");
@@ -54,11 +68,16 @@ function Stk2MalzemeHesabi({ depolar, tanimlar, nedenler, yetkiMalzeme, yetkiAyi
   const [akt, setAkt] = useState({});               // ihtiyac_id → {m, hedefIh}
   const [kDuzey, setKDuzey] = useState("atama");
   const [kId, setKId] = useState("");
-  const [kSatir, setKSatir] = useState({});         // atama|ihtiyac → {fire, iade, depo, geldi}
+  const [kSatir, setKSatir] = useState({});         // atama|ihtiyac → {fire, neden, fireAcik, iade, depo, geldi}
+  const fireNedenler = useStk2FireNedenler(yenile);  // A3 15. tur: fire nedeni kimlikle (Tanımlar FIRE türü; 159-stk2-teslim)
   const [kCoz, setKCoz] = useState(false);
   const [eGerekce, setEGerekce] = useState("");
   const [geriNeden, setGeriNeden] = useState({});   // islem_id → neden_id
   const [aciklama, setAciklama] = useState("");
+  // Hurda / telafi (A3 15. tur)
+  const [hSec, setHSec] = useState("");             // seçili hurda işlem kimliği
+  const [akb, setAkb] = useState({ durum: "", konum: "", aciklama: "" });
+  const [tlf, setTlf] = useState({ olcu: "", adim: "", adet: "", gerekce: "" });
 
   const tumProsesler = [...(((tanimlar && tanimlar.prosesler) || [])), ...(((tanimlar && tanimlar.araProsesler) || []))];
   const prosesAd = (id) => (tumProsesler.find((p) => p && p.id === id) || {}).ad || id;
@@ -97,7 +116,7 @@ function Stk2MalzemeHesabi({ depolar, tanimlar, nedenler, yetkiMalzeme, yetkiAyi
     if (!id) { setVeri(null); return; }
     try {
       const q = stk2Q(id);
-      const [adimlar, atamalar, usta, ihtiyaclar, islemler, geri, tuketim, kapanis] = await Promise.all([
+      const [adimlar, atamalar, usta, ihtiyaclar, islemler, geri, tuketim, kapanis, islemFis, hurdalar, hareketler, hBeden, telafiler, durumlar] = await Promise.all([
         stk2Oku(`stk2_uretim_adim_v?uretim_id=eq.${q}&select=adim_id,sira,proses_id,malzeme_hesabi,acik_kalan,tamamlanma&order=sira`),
         stk2Oku(`stk2_atama_v?uretim_id=eq.${q}&select=atama_id,adim_id,adim_sira,proses_id,personel_id,tur,adet,teslim_adet,iptal_adet,hurda_adet,acik_kalan,durum,malzeme_hesabi,olusturma&order=olusturma`),
         stk2Oku(`stk2_usta_v?uretim_id=eq.${q}&select=atama_id,adim_id,ihtiyac_id,varyant_id,alinan,fazla_alinan,aktarim_giris,tuketim,fire,iade,aktarim_cikis,kalan,malzeme_hesabi`),
@@ -106,8 +125,14 @@ function Stk2MalzemeHesabi({ depolar, tanimlar, nedenler, yetkiMalzeme, yetkiAyi
         stk2Oku(`stk2_uretim_geri_v?uretim_id=eq.${q}&select=islem_id,geri_alinabilir,engeller`),
         stk2Oku(`stk2_uretim_tuketim_v?uretim_id=eq.${q}&select=islem_id,atama_id,ihtiyac_id,urun_ad,renk_ad,olcu_ad,oneri,tuketim,fire,fark,gerekce,gecerli,olusturma&order=olusturma`),
         stk2Oku(`stk2_uretim_kapanis?uretim_id=eq.${q}&select=islem_id,planlanan,saglam,hurda,telafi_bekleyen,uretilmeyen,gerekce,olusturma&order=olusturma`),
+        stk2Oku(`stk2_uretim_islem_fis_v?uretim_id=eq.${q}&select=islem_id,sira,fis_id,fis_no,fis_tur,fis_iptal&order=islem_id,sira`),
+        stk2Oku(`stk2_hurda_v?uretim_id=eq.${q}&select=hurda_islem_id,atama_id,adim_id,adim_sira,adet,gerekce,olusturma,gecerli,son_hareket_id,durum_id,durum_ad,konum_ad,son_aciklama,hareket_sayisi,telafi_edilen,telafi_kalan&order=olusturma`),
+        stk2Oku(`stk2_hurda_hareket_v?uretim_id=eq.${q}&select=hareket_id,hurda_islem_id,islem_id,islem_tur,onceki_hareket_id,durum_ad,konum_ad,aciklama,olusturma,gecerli&order=olusturma`),
+        stk2Oku(`stk2_hurda_beden_v?uretim_id=eq.${q}&gecerli=is.true&select=hurda_islem_id,olcu_id,olcu_ad,varyant_ad,adet,telafi_edilen`),
+        stk2Oku(`stk2_uretim_telafi_v?uretim_id=eq.${q}&select=telafi_islem_id,hurda_islem_id,baslangic_adim_sira,hurda_adim_sira,olcu_ad,varyant_ad,adet,gerekce,olusturma,gecerli,verilen,tamamlanan,telafide_hurda&order=olusturma`),
+        stk2Oku("stk2_hurda_durum?aktif=is.true&select=id,ad,konum_gerekli&order=sira"),
       ]);
-      setVeri({ uretim_id: id, adimlar, atamalar, usta, ihtiyaclar, islemler, geri, tuketim, kapanis });
+      setVeri({ uretim_id: id, adimlar, atamalar, usta, ihtiyaclar, islemler, geri, tuketim, kapanis, islemFis, hurdalar, hareketler, hBeden, telafiler, durumlar });
     } catch (x) { setVeri(null); setIleti({ tur: "ret", metin: `Üretimin malzeme hesabı okunamadı: ${String(x.message || x).slice(0, 160)}` }); }
   }, []); // eslint-disable-line
   useEffect(() => { uretimOku(secili); }, [secili, yenile]); // eslint-disable-line
@@ -115,6 +140,7 @@ function Stk2MalzemeHesabi({ depolar, tanimlar, nedenler, yetkiMalzeme, yetkiAyi
   const formlariSifirla = () => {
     setIadeIs(""); setIade({}); setAktKaynak(""); setAktHedefUretim(""); setAktHedef(""); setAktHedefVeri(null); setAkt({});
     setKDuzey("atama"); setKId(""); setKSatir({}); setKCoz(false); setEGerekce(""); setGeriNeden({}); setAciklama("");
+    setHSec(""); setAkb({ durum: "", konum: "", aciklama: "" }); setTlf({ olcu: "", adim: "", adet: "", gerekce: "" });
   };
   useEffect(() => { formlariSifirla(); }, [secili]);
   useEffect(() => { if (formSifir) formlariSifirla(); }, [formSifir]);
@@ -255,6 +281,7 @@ function Stk2MalzemeHesabi({ depolar, tanimlar, nedenler, yetkiMalzeme, yetkiAyi
     kSatirlar.forEach((s) => {
       const ad = `${atamaEtiket(s.a)} · ${ihAd(s.b.ihtiyac_id)}`;
       if (s.fr && !pozitif(s.fr)) kSorun.push(`${ad}: fire > 0 olmalı`);
+      if (s.fr && pozitif(s.fr) && !(s.o.neden && (fireNedenler || []).some((n) => n.id === s.o.neden))) kSorun.push(stk2FireNedenSorunu(ad, fireNedenler));
       if (s.ia && !pozitif(s.ia)) kSorun.push(`${ad}: iade > 0 olmalı`);
       if (!stk2EsitSayi(s.kapanan, s.b.kalan)) kSorun.push(`${ad}: ustada ${stk2Sayi(s.b.kalan)} kalan — fire + iade (${stk2Sayi(s.kapanan)}) kalana eşit olmalı (aktarılacaksa önce Aktar)`);
       if (s.ia && pozitif(s.ia)) {
@@ -264,7 +291,7 @@ function Stk2MalzemeHesabi({ depolar, tanimlar, nedenler, yetkiMalzeme, yetkiAyi
     });
     if (kAyrilan.length && !kCoz) kSorun.push(`ayrılmış malzeme var (${kAyrilan.map((i) => `${ihAd(i.ihtiyac_id)} ${stk2Sayi(i.ayrilan)}`).join("; ")}) — «ayırmayı çöz» seçilmeli`);
     if (kCoz && !yetkiAyirma) kSorun.push("ayırmayı çözmek için stok · ayirma yetkisi gerekir");
-    if (kYolda.length) kSorun.push(`yolda bağı var (${kYolda.map((i) => `${ihAd(i.ihtiyac_id)} ${stk2Sayi(i.yolda)}`).join("; ")}) — bu ekranda çözülmez (alış ekranı, YOL)`);
+    if (kYolda.length) kSorun.push(`yolda bağı var (${kYolda.map((i) => `${ihAd(i.ihtiyac_id)} ${stk2Sayi(i.yolda)}`).join("; ")}) — bu ekranda çözülmez: aşağıdaki «İhtiyaçlar'da aç» ile o ihtiyacın yolda bağlarını çözün (YOL)`);
     if (eksikleKapandi && kSatirlar.some((s) => s.fr && pozitif(s.fr)) && !aciklama.trim()) kSorun.push("üretim eksikle kapandı: fire ile kapanış açıklama (gerekçe) ister");
   }
   const kGonder = async () => {
@@ -272,7 +299,8 @@ function Stk2MalzemeHesabi({ depolar, tanimlar, nedenler, yetkiMalzeme, yetkiAyi
     const p = { istek: uid("stk2k"), duzey: kDuzey, id: kId };
     const st = [];
     kSatirlar.forEach((s) => {
-      if (s.fr && pozitif(s.fr)) st.push({ atama_id: s.a.atama_id, ihtiyac_id: s.b.ihtiyac_id, tur: "fire", girilen_miktar: s.fr });
+      if (s.fr && pozitif(s.fr)) st.push({ atama_id: s.a.atama_id, ihtiyac_id: s.b.ihtiyac_id, tur: "fire", girilen_miktar: s.fr, neden_id: s.o.neden,
+        ...((s.o.fireAcik || "").trim() ? { aciklama: s.o.fireAcik.trim() } : {}) });
       if (s.ia && pozitif(s.ia)) st.push({ atama_id: s.a.atama_id, ihtiyac_id: s.b.ihtiyac_id, tur: "iade", girilen_miktar: s.ia, depo_id: s.o.depo, hedef: "serbest", geldi: true });
     });
     if (st.length) p.satirlar = st;
@@ -300,22 +328,70 @@ function Stk2MalzemeHesabi({ depolar, tanimlar, nedenler, yetkiMalzeme, yetkiAyi
   };
 
   // ══════════ GERİ AL ══════════
-  const geriListe = V ? V.islemler.filter((e) => !e.iptal && STK2_GERI_TUR_YETKI[e.tur]).map((e) => ({ e, g: V.geri.find((x) => x.islem_id === e.islem_id) || null })) : [];
-  const geriYetkiEksik = (tur) => {
+  // En yeni işlem önce (bağımlılık sırası: sonraki işlem geri alınmadan öncekinin geri alınmasını sunucu engelle durdurur).
+  const geriListe = V ? V.islemler.filter((e) => !e.iptal && STK2_GERI_TUR_YETKI[e.tur]).slice().reverse()
+    .map((e) => ({ e, g: V.geri.find((x) => x.islem_id === e.islem_id) || null, belgeler: V.islemFis.filter((f) => f.islem_id === e.islem_id) })) : [];
+  const YETKI_VAR = { uretim_baslat: yetkiBaslat, malzeme_ver: yetkiMalzeme, teslim_al: yetkiTeslim, eksikle_kapat: yetkiEksikle, hurda_telafi: yetkiTelafi };
+  const geriYetkiEksik = (tur, belgeler) => {
     const l = [];
     if (!yetkiSilme) l.push("stok · silme");
-    if (STK2_GERI_TUR_YETKI[tur] === "malzeme_ver" && !yetkiMalzeme) l.push("üretim · malzeme_ver");
-    if (STK2_GERI_TUR_YETKI[tur] === "eksikle_kapat" && !yetkiEksikle) l.push("üretim · eksikle_kapat");
+    const k = STK2_GERI_TUR_YETKI[tur];
+    if (k && !YETKI_VAR[k]) l.push(`üretim · ${k}`);
+    // Başlatmanın ayırma fişi (AYR) geri alınırken ayırma çözülür: sunucu ayrıca stok · ayirma ister (kapanıştaki «çöz» de — sunucu denetler).
+    if (tur === "baslat" && (belgeler || []).some((f) => f.fis_tur === "AYR") && !yetkiAyirma) l.push("stok · ayirma (başlatmanın ayırma fişi)");
     return l;
   };
   const geriGonder = async (e) => {
     const g = V.geri.find((x) => x.islem_id === e.islem_id);
-    if (kilit || !g || !g.geri_alinabilir || geriYetkiEksik(e.tur).length) return;
+    if (kilit || !g || !g.geri_alinabilir || geriYetkiEksik(e.tur, V.islemFis.filter((f) => f.islem_id === e.islem_id)).length) return;
     const p = { istek: uid("stk2g"), islem_id: e.islem_id };
     if (geriNeden[e.islem_id]) p.neden_id = geriNeden[e.islem_id];
     if (aciklama.trim()) p.aciklama = aciklama.trim();
     const et = `${STK2_ISLEM_TUR_AD[e.tur] || e.tur}${e.fis_no ? ` ${e.fis_no}` : ""}${e.atama_id ? ` · ${atamaEtiket(atamaBul(e.atama_id))}` : ""}`;
     await gonderIslem("uretim_geri_al", p, `${uretimEtiket(u)} · ${et}`, `Geri alındı: ${et} (bütün bağlı fişleriyle)`);
+  };
+
+  // ══════════ HURDA / TELAFİ (A3 15. tur) ══════════
+  const hurda = V && hSec ? V.hurdalar.find((h) => h.hurda_islem_id === hSec) || null : null;
+  const hBedenleri = hurda ? V.hBeden.filter((b) => b.hurda_islem_id === hSec) : [];
+  const akbDurum = V ? V.durumlar.find((d) => d.id === akb.durum) || null : null;
+  const akbSorun = [];
+  if (!yetkiTeslim) akbSorun.push("Akıbet hareketi yetkisi yok (üretim · teslim_al)");
+  if (!hurda) akbSorun.push("hurda seçilmedi");
+  else {
+    if (!hurda.gecerli) akbSorun.push("hurda kaydı geçersiz (teslimi geri alınmış)");
+    if (!akb.durum) akbSorun.push("yeni akıbet durumu seçilmeli");
+    else if (akb.durum === hurda.durum_id && !akb.konum && !akb.aciklama.trim()) akbSorun.push("durum aynı — değişiklik yok (konum ya da açıklama girin, ya da başka durum seçin)");
+    if (akbDurum && akbDurum.konum_gerekli && !akb.konum) akbSorun.push(`«${akbDurum.ad}» konum ister — konum deposu seçilmeli`);
+  }
+  const akbGonder = async () => {
+    if (kilit || akbSorun.length) return;
+    // Ekranın gördüğü SON hareket gider: arada başka cihaz hareket yazdıysa sunucu bayat ret verir (M2229), ekran yenilenir.
+    const p = { istek: uid("stk2h"), hurda_islem_id: hurda.hurda_islem_id, onceki_hareket_id: hurda.son_hareket_id, durum_id: akb.durum };
+    if (akb.konum) p.konum_depo_id = akb.konum;
+    if (akb.aciklama.trim()) p.aciklama = akb.aciklama.trim();
+    await gonderIslem("hurda_akibet", p, `${uretimEtiket(u)} · hurda ${hurda.hurda_islem_id}`, `Hurda akıbeti kaydedildi: ${akbDurum ? akbDurum.ad : ""}`);
+  };
+  const tlfBeden = hBedenleri.find((b) => (b.olcu_id || "") === tlf.olcu) || (hBedenleri.length === 1 ? hBedenleri[0] : null);
+  const tlfKalan = tlfBeden ? Math.max(Number(tlfBeden.adet) - Number(tlfBeden.telafi_edilen || 0), 0) : 0;
+  const tlfAdimlar = hurda ? V.adimlar.filter((d) => d.sira <= hurda.adim_sira) : [];
+  const tlfSorun = [];
+  if (!yetkiTelafi) tlfSorun.push("Telafi açma yetkisi yok (üretim · hurda_telafi)");
+  if (!hurda) tlfSorun.push("hurda seçilmedi");
+  else {
+    if (!hurda.gecerli) tlfSorun.push("hurda kaydı geçersiz");
+    if (!tlfBeden) tlfSorun.push("telafi edilecek beden seçilmeli");
+    if (!tlf.adim) tlfSorun.push("başlangıç adımı seçilmeli (hurdanın adımı ya da önceki bir adım)");
+    if (!/^\d+$/.test(String(tlf.adet).trim()) || !(Number(tlf.adet) > 0)) tlfSorun.push("telafi adedi pozitif tam sayı olmalı");
+    else if (tlfBeden && Number(tlf.adet) > tlfKalan) tlfSorun.push(`telafi adedi bu bedenin telafi edilmemiş hurdasını (${tlfKalan}) aşıyor`);
+    if (!tlf.gerekce.trim()) tlfSorun.push("telafi gerekçesi yazılmalı");
+  }
+  const tlfGonder = async () => {
+    if (kilit || tlfSorun.length) return;
+    const p = { istek: uid("stk2f"), hurda_islem_id: hurda.hurda_islem_id, baslangic_adim_id: tlf.adim, adet: Number(tlf.adet), gerekce: tlf.gerekce.trim() };
+    if (tlfBeden && tlfBeden.olcu_id) p.olcu_id = tlfBeden.olcu_id;
+    if (aciklama.trim()) p.aciklama = aciklama.trim();
+    await gonderIslem("uretim_telafi", p, `${uretimEtiket(u)} · hurda ${hurda.hurda_islem_id}`, `Telafi açıldı (${p.adet} adet) — telafi işi İşi Ver'de «Telafi işi» türüyle verilir`);
   };
 
   // ══════════ ÇİZİM ══════════
@@ -327,7 +403,7 @@ function Stk2MalzemeHesabi({ depolar, tanimlar, nedenler, yetkiMalzeme, yetkiAyi
       <option value="">depo seçin</option>{(depolar || []).filter((d) => d.aktif !== false).map((d) => <option key={d.id} value={d.id}>{d.ad}</option>)}
     </select>
   );
-  const bolumler = [["durum", "Durum"], ["iade", "İade al"], ["aktar", "Aktar"], ["kapat", "Malzeme hesabını kapat"], ["eksikle", "Eksikle kapat"], ["geri", "İşlem geri al"]];
+  const bolumler = [["durum", "Durum"], ["iade", "İade al"], ["aktar", "Aktar"], ["kapat", "Malzeme hesabını kapat"], ["eksikle", "Eksikle kapat"], ["hurda", "Hurda / telafi"], ["geri", "İşlem geri al"]];
 
   return (
     <div data-stk2-malzeme="1">
@@ -482,7 +558,9 @@ function Stk2MalzemeHesabi({ depolar, tanimlar, nedenler, yetkiMalzeme, yetkiAyi
                   return (
                     <tr key={s.k} data-stk2-mh-kapat-satir={s.k}>
                       <td style={stk2Hucre}>{atamaEtiket(s.a)}</td><td style={stk2Hucre}>{ihAd(s.b.ihtiyac_id)}</td><td style={stk2Hucre}>{stk2Sayi(s.b.kalan)}</td>
-                      <td style={stk2Hucre}><input data-stk2-mh-kapat-fire={s.k} value={s.o.fire || ""} onChange={(e) => yaz("fire", e.target.value)} style={{ ...stk2Girdi, width: 70 }} /></td>
+                      <td style={stk2Hucre}><input data-stk2-mh-kapat-fire={s.k} value={s.o.fire || ""} onChange={(e) => yaz("fire", e.target.value)} style={{ ...stk2Girdi, width: 70 }} />
+                        {s.fr && pozitif(s.fr) && <Stk2FireNedenSec anahtar={s.k} nedenler={fireNedenler} deger={s.o.neden} aciklama={s.o.fireAcik}
+                          setDeger={(v) => yaz("neden", v)} setAciklama={(v) => yaz("fireAcik", v)} />}</td>
                       <td style={stk2Hucre}><input data-stk2-mh-kapat-iade={s.k} value={s.o.iade || ""} onChange={(e) => yaz("iade", e.target.value)} style={{ ...stk2Girdi, width: 70 }} /></td>
                       <td style={stk2Hucre}><input type="checkbox" data-stk2-mh-kapat-geldi={s.k} checked={!!s.o.geldi} onChange={(e) => yaz("geldi", e.target.checked)} /></td>
                       <td style={stk2Hucre}>{depoSec(s.o.depo, (d) => yaz("depo", d), { "data-stk2-mh-kapat-depo": s.k })}</td></tr>);
@@ -494,6 +572,16 @@ function Stk2MalzemeHesabi({ depolar, tanimlar, nedenler, yetkiMalzeme, yetkiAyi
           </>)}
           <div style={{ marginTop: 8 }}><label>Açıklama: <input data-stk2-mh-aciklama="kapat" value={aciklama} onChange={(e) => setAciklama(e.target.value)} style={{ ...stk2Girdi, width: 320 }} /></label></div>
           {sorunKutusu(kSorun, "kapat")}
+          {kId && kYolda.length > 0 && (
+            <div data-stk2-mh-yolda="1" style={{ fontSize: 12, margin: "4px 0" }}>
+              <b>Kapanışı durduran yolda bağları (M2243)</b> — alış siparişine bağlı, henüz gelmemiş malzeme. Çözmek için:
+              {kYolda.map((i) => (
+                <div key={i.ihtiyac_id} style={{ marginTop: 2 }}>{ihAd(i.ihtiyac_id)} · yolda {stk2Sayi(i.yolda)}{" "}
+                  <button type="button" data-stk2-mh-yolda-ac={i.ihtiyac_id} style={stk2Dugme(false, !ihtiyacAc)} disabled={!ihtiyacAc}
+                    onClick={() => ihtiyacAc && ihtiyacAc(secili, i.ihtiyac_id)}>İhtiyaçlar'da aç (yolda bağları)</button></div>
+              ))}
+            </div>
+          )}
           <button type="button" data-stk2-mh="kapat-gonder" disabled={kilit || kSorun.length > 0} style={stk2Dugme(true, kilit || kSorun.length > 0)} onClick={kGonder}>Malzeme hesabını kapat</button>
         </div>
       )}
@@ -509,20 +597,70 @@ function Stk2MalzemeHesabi({ depolar, tanimlar, nedenler, yetkiMalzeme, yetkiAyi
         </div>
       )}
 
+      {u && V && bolum === "hurda" && (
+        <div style={stk2Kutu} data-stk2-mh-hurda="1">
+          <div style={{ marginBottom: 6 }}>Hurda Teslim Al'da kaydedilir (sağlamdan ayrı; stoğa girmez). Burada akıbeti izlenir / değiştirilir ve yerine yeniden üretim için telafi açılır. Telafi işi İşi Ver'de «Telafi işi» türüyle verilir; geri alma «İşlem geri al»da.</div>
+          {!V.hurdalar.length ? <div data-stk2-mh-hurda-yok="1">Bu üretimde hurda kaydı yok.</div> : (
+            <table style={{ borderCollapse: "collapse", width: "100%", fontSize: 13 }}><thead><tr>
+              <th style={stk2Hucre}>Hurda</th><th style={stk2Hucre}>Adet</th><th style={stk2Hucre}>Gerekçe</th><th style={stk2Hucre}>Güncel akıbet</th><th style={stk2Hucre}>Telafi edilen / kalan</th><th style={stk2Hucre}></th></tr></thead>
+              <tbody>{V.hurdalar.map((h) => (
+                <tr key={h.hurda_islem_id} data-stk2-mh-hurda-satir={h.hurda_islem_id}>
+                  <td style={stk2Hucre}>{h.adim_sira}. adım · {atamaEtiket(atamaBul(h.atama_id))}<div style={{ fontSize: 11, color: "var(--erp-text-2)" }}>{new Date(h.olusturma).toLocaleString("tr-TR")} · işlem {h.hurda_islem_id}{h.gecerli ? "" : " · GEÇERSİZ (teslim geri alındı)"}</div></td>
+                  <td style={stk2Hucre}>{stk2Sayi(h.adet)}</td><td style={stk2Hucre}>{h.gerekce}</td>
+                  <td style={stk2Hucre} data-stk2-mh-hurda-durum={h.durum_ad}>{h.durum_ad}{h.konum_ad ? ` · ${h.konum_ad}` : ""}{h.son_aciklama ? ` · ${h.son_aciklama}` : ""}<div style={{ fontSize: 11 }}>{h.hareket_sayisi} hareket</div></td>
+                  <td style={stk2Hucre}>{stk2Sayi(h.telafi_edilen)} / {stk2Sayi(h.telafi_kalan)}</td>
+                  <td style={stk2Hucre}><button type="button" data-stk2-mh-hurda-sec={h.hurda_islem_id} style={stk2Dugme(hSec === h.hurda_islem_id, false)}
+                    onClick={() => { setHSec(hSec === h.hurda_islem_id ? "" : h.hurda_islem_id); setAkb({ durum: "", konum: "", aciklama: "" }); setTlf({ olcu: "", adim: "", adet: "", gerekce: "" }); }}>{hSec === h.hurda_islem_id ? "Kapat" : "Seç"}</button></td>
+                </tr>))}</tbody></table>
+          )}
+          {hurda && (
+            <div style={{ marginTop: 10 }}>
+              <div style={{ fontWeight: 700 }}>Akıbet geçmişi</div>
+              {V.hareketler.filter((x) => x.hurda_islem_id === hSec).map((x) => (
+                <div key={x.hareket_id} data-stk2-mh-hareket={x.hareket_id} style={{ fontSize: 12 }}>{new Date(x.olusturma).toLocaleString("tr-TR")} · {x.durum_ad}{x.konum_ad ? ` · ${x.konum_ad}` : ""}{x.aciklama ? ` · ${x.aciklama}` : ""} · {x.islem_tur === "teslim_al" ? "Teslim Al" : "akıbet hareketi"}{x.gecerli ? "" : " (geri alındı)"}{x.hareket_id === hurda.son_hareket_id ? " · SON" : ""}</div>
+              ))}
+              <div style={{ fontWeight: 700, marginTop: 8 }}>Akıbet hareketi (yeni durum)</div>
+              <select data-stk2-mh-akibet-durum="1" value={akb.durum} onChange={(e) => setAkb({ ...akb, durum: e.target.value })} style={stk2Girdi}>
+                <option value="">durum seçin</option>{V.durumlar.map((d) => <option key={d.id} value={d.id}>{d.ad}{d.konum_gerekli ? " (konum ister)" : ""}</option>)}</select>{" "}
+              {depoSec(akb.konum, (d) => setAkb({ ...akb, konum: d }), { "data-stk2-mh-akibet-konum": "1" })}{" "}
+              <input data-stk2-mh-akibet-aciklama="1" placeholder="Açıklama (isteğe bağlı)" value={akb.aciklama} onChange={(e) => setAkb({ ...akb, aciklama: e.target.value })} style={{ ...stk2Girdi, width: 220 }} />
+              {sorunKutusu(akbSorun, "akibet")}
+              <button type="button" data-stk2-mh-akibet-gonder="1" disabled={kilit || akbSorun.length > 0} style={stk2Dugme(true, kilit || akbSorun.length > 0)} onClick={akbGonder}>Akıbeti kaydet</button>
+
+              <div style={{ fontWeight: 700, marginTop: 12 }}>Telafi aç (hurdanın yerine yeniden üretim kapasitesi)</div>
+              <select data-stk2-mh-telafi-beden="1" value={tlf.olcu} onChange={(e) => setTlf({ ...tlf, olcu: e.target.value })} style={stk2Girdi}>
+                <option value="">{hBedenleri.length === 1 ? "tek beden" : "beden seçin"}</option>
+                {hBedenleri.map((b) => <option key={b.olcu_id || "-"} value={b.olcu_id || ""}>{b.varyant_ad || b.olcu_ad} · hurda {stk2Sayi(b.adet)} · telafi edilen {stk2Sayi(b.telafi_edilen)}</option>)}</select>{" "}
+              <select data-stk2-mh-telafi-adim="1" value={tlf.adim} onChange={(e) => setTlf({ ...tlf, adim: e.target.value })} style={stk2Girdi}>
+                <option value="">başlangıç adımı</option>{tlfAdimlar.map((d) => <option key={d.adim_id} value={d.adim_id}>{d.sira}. {prosesAd(d.proses_id)}</option>)}</select>{" "}
+              <input data-stk2-mh-telafi-adet="1" inputMode="numeric" placeholder={`adet (≤ ${tlfKalan})`} value={tlf.adet} onChange={(e) => setTlf({ ...tlf, adet: e.target.value })} style={{ ...stk2Girdi, width: 90 }} />{" "}
+              <input data-stk2-mh-telafi-gerekce="1" placeholder="Gerekçe (zorunlu)" value={tlf.gerekce} onChange={(e) => setTlf({ ...tlf, gerekce: e.target.value })} style={{ ...stk2Girdi, width: 220 }} />
+              {sorunKutusu(tlfSorun, "telafi")}
+              <button type="button" data-stk2-mh-telafi-gonder="1" disabled={kilit || tlfSorun.length > 0} style={stk2Dugme(true, kilit || tlfSorun.length > 0)} onClick={tlfGonder}>Telafi aç</button>
+            </div>
+          )}
+          <div style={{ fontWeight: 700, marginTop: 12 }}>Telafiler</div>
+          {!V.telafiler.length ? <div style={{ fontSize: 12 }}>Telafi yok.</div> : V.telafiler.map((t) => (
+            <div key={t.telafi_islem_id} data-stk2-mh-telafi={t.telafi_islem_id} style={{ fontSize: 12 }}>{t.varyant_ad || t.olcu_ad} · {stk2Sayi(t.adet)} adet · adım {t.baslangic_adim_sira}→{t.hurda_adim_sira} · verilen {stk2Sayi(t.verilen)} · tamamlanan {stk2Sayi(t.tamamlanan)}{Number(t.telafide_hurda) ? ` · telafide hurda ${stk2Sayi(t.telafide_hurda)}` : ""} · {t.gerekce}{t.gecerli ? "" : " (geri alındı)"} · işlem {t.telafi_islem_id}</div>
+          ))}
+        </div>
+      )}
+
       {u && V && bolum === "geri" && (
         <div style={stk2Kutu} data-stk2-mh-geri="1">
-          <div style={{ marginBottom: 6 }}>İşi Ver ve malzeme hesabı işlemlerini bütün bağlı fişleriyle geri alır. Engeller önceden listelenir; sunucu düğmede yeniden denetler. (Başlatma, Teslim Al, iş verme iptali, telafi ve hurda akıbeti bu ekranda geri alınmaz.)</div>
+          <div style={{ marginBottom: 6 }}>Üretimin işlemlerini (başlatma, İşi Ver, Teslim Al, iade, aktarım, kapanış, iş verme iptali, eksikle kapatma, telafi, hurda akıbeti) BÜTÜN BAĞLI BELGELERİYLE birlikte geri alır. En yeni işlem üstte: bağımlı işlem önce geri alınır — engeller önceden listelenir, sunucu düğmede yeniden denetler.</div>
           {!geriListe.length ? <div>Geri alınabilecek işlem yok.</div> : (
             <table style={{ borderCollapse: "collapse", width: "100%", fontSize: 13 }}><thead><tr>
               <th style={stk2Hucre}>İşlem</th><th style={stk2Hucre}>Belgeler</th><th style={stk2Hucre}>Engeller</th><th style={stk2Hucre}>Neden</th><th style={stk2Hucre}></th></tr></thead>
-              <tbody>{geriListe.map(({ e, g }) => {
-                const eksik = geriYetkiEksik(e.tur);
+              <tbody>{geriListe.map(({ e, g, belgeler }) => {
+                const eksik = geriYetkiEksik(e.tur, belgeler);
                 const engeller = (g && g.engeller) || [];
                 const pasif = kilit || !g || !g.geri_alinabilir || eksik.length > 0;
                 return (
                   <tr key={e.islem_id} data-stk2-mh-geri-islem={e.islem_id} data-stk2-mh-geri-tur={e.tur} data-stk2-mh-geri-alinabilir={g ? String(g.geri_alinabilir) : "bilinmiyor"}>
                     <td style={stk2Hucre}>{STK2_ISLEM_TUR_AD[e.tur] || e.tur}{e.atama_id ? ` · ${atamaEtiket(atamaBul(e.atama_id))}` : ""}<div style={{ fontSize: 11, color: "var(--erp-text-2)" }}>{new Date(e.olusturma).toLocaleString("tr-TR")} · işlem {e.islem_id}</div></td>
-                    <td style={stk2Hucre}>{e.fis_no ? `${e.fis_no}${Number(e.fis_sayisi) > 1 ? ` (+${Number(e.fis_sayisi) - 1})` : ""}` : "fiş yok"}</td>
+                    <td style={stk2Hucre} data-stk2-mh-geri-belgeler={belgeler.map((f) => f.fis_tur).join(",")}>{belgeler.length ? belgeler.map((f) => <div key={f.fis_id}>{f.fis_no} · {f.fis_tur}{f.fis_iptal ? " (geri alınmış)" : ""}</div>) : "fiş yok"}
+                      {e.tur === "hurda_akibet" && <div style={{ fontSize: 11 }}>akıbet hareketi (fiş yok; yalnız son hareket geri alınır)</div>}</td>
                     <td style={stk2Hucre}>{!g ? "okunamadı" : !engeller.length ? <span data-stk2-mh-geri-engel-yok="1">yok</span>
                       : engeller.map((x, i) => <div key={i} data-stk2-mh-geri-engel={x.kod} style={{ color: "var(--erp-void)" }}>{x.kod} · {x.belge}: {x.aciklama}</div>)}
                       {eksik.length > 0 && <div style={{ color: "var(--erp-void)" }}>yetki yok: {eksik.join(", ")}</div>}</td>

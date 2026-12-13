@@ -1,0 +1,31 @@
+
+── K1 — reçete doğrulama
+✓ K1 reçete doğrulama: emir önizlemesi önce «sorunlu», Üretime başlat kapalı; doğrulama ekranında 2. satırın prosesi BOŞ gelir, kimlikle seçilir; TEK stk2_recete_dogrula; durum «dogrulandi», 1 doğrulama kaydı — sorunlu · dogrulandi · «Ekran Bot» reçetesi doğrulandı (sürüm rdg-9131670d2f0946b1bd7aa7651fbd4eec). Bu sürüm sonraki üretimlerde yeniden onay istemez.
+
+── K2 — Üretime başlat + ayır
+✓ K2 önizleme «hazir» (doğrulanmış sürüm); başlatma: AYR fişi, ayrılan kesim 30 / saya 4, stok değişmez (ayırma yalnız tahsis) — hazir · Üretim SNM-KB-1 yeni modelde başlatıldı: işlem uis-c3b7ade4bcd44d0dabbae2e7d22d04ba · AYR fişi AYR-261213000003 · 2 ihtiyaç açıldı (reçete sürümü rdg-9131670d2f0946b1bd7aa7651fbd4eec sabitlendi). · 30/4
+
+── K3 — İşi Ver: kesim Bir 6 / İki 4, saya Bir 10
+✓ K3 üç İşi Ver (UST): kesim Bir 6 adet / 20, kesim İki 4 adet / 10, saya Bir 10 adet / 4; ayrılan 0'a iner, ustalarda 20 / 10 / 4; fazla yok (gerekçe istenmedi) — ok İş verildi: KB usta Bir · 1. KB kesim · 6 adet · işlem uis-c4db1d5ca6424424b5a83340f4a1bc16 · UST fişi UST-261213000004. | ok İş verildi: KB usta İki · 1. KB kesim · 4 adet · işlem uis-d61db1cfe4a74426a83167f04b24270c · UST fişi UST-261213000005. | ok İş verildi: KB usta Bir · 2. KB saya · 10 adet · işlem uis-77d898989bcf4a54a6b1e5f226dae441 · UST fişi UST-261213000006.
+
+── K4 — kısmi teslim: kesim Bir 6
+✓ K4 kısmi teslim kesim Bir 6: tüketim önerisi 18 (6 × 3) alanı doldurur; TÜK fişi; Bir'de 20 − 18 = 2 kalır; üretim kapanmadı (aşama Tamamlandı / Eksikle kapandı değil) — 18 · Teslim alındı: KB usta Bir · 1. KB kesim · sağlam 6 · işlem uis-6880c94c044442d4a9a76a148991a8a0 · bağlı belgeler TUK-261213000007. Kalan malzeme ustada kaldı. · {"asama":"KB kesim","s":false}
+
+── K5 — iade (Bir 1, serbest, geldi) + aktar (Bir 1 → İki)
+✓ K5 iade: İAD fişi, Depo A Siyah-40 +1, Bir 2 → 1; aktar: AKT fişi, Bir 1 → 0, İki 10 → 11 (depo değişmez) — ok · Aktarıldı: 1. KB kesim · KB usta Bir · iş 6 → 1. KB kesim · KB usta İki · belge AKT-261213000009 · işlem uis-bdfb541c9bf241269076d43873f4520a.
+
+── K6 — son teslim: kesim İki 4 (fiilî 11, gerekçeli), saya 10 + MAM 10
+✓ K6a kesim İki 4: öneri 12, fiilî 11 gerekçeyle (öneri / fiilî / gerekçe ayrı kayıt); İki'de 0 kalır — 12 · {"o":"12","t":"11","g":"aktarılan dahil eldeki malzeme yetti"}
+✓ K6b son adım saya 10: tüketim önerisi 4; mamul varyantı kimlikle (Siyah-40), depo açıkça A; TÜK + MAM tek işlemde; Depo A Siyah-40 +10; saya ustada 0; üretim «Tamamlandı», stoğa eklendi — 4 · · ["TUK","MAM"] · {"asama":"Tamamlandı","s":true} · Teslim alındı: KB usta Bir · 2. KB saya · sağlam 10 · işlem uis-021a94b0ce844b1b8f74f8442dc9f9f5 · bağlı belgeler TUK-261213000011, MAM-261213000012.
+
+── K7 — malzeme hesabını kapat (üretim)
+✓ K7 üretim düzeyinde kapat (ustalarda kalan 0, ayrılan 0 → sorun yok): kapanış işlemi yazıldı; durum ekranında üretim «tamamlandı», malzeme hesabı «kapali» ayrı —  · tamamlandi/kapali · Malzeme hesabı kapandı (üretim) · işlem uis-8941dfdafd3f4b64981f08499eb79485. · fişler []
+✓ K7b denetim temiz (A1/A2/A3)
+
+── K8 — geri alma: en üstteki engelsiz satırdan başlayarak tamamı
+✓ K8a geri alma listesi en yeni üstte, bağımlılık sırasında: kapat → saya teslim → kesim İki teslim → aktar → iade → kesim Bir teslim → 3 İşi Ver → başlatma; başlatma önce ENGELLİ — ["kapat","teslim_al","teslim_al","aktar","iade_al","teslim_al","is_ver","is_ver","is_ver","baslat"] · başlat false
+✓ K8b hepsi sırayla geri alındı (her biri ok, işlem iptal, bütün bağlı fişleri iptal) — kapat:ok:true: | teslim_al:ok:true:TUK(iptal)+MAM(iptal) | teslim_al:ok:true:TUK(iptal) | aktar:ok:true:AKT(iptal) | iade_al:ok:true:IAD(iptal) | teslim_al:ok:true:TUK(iptal) | is_ver:ok:true:UST(iptal) | is_ver:ok:true:UST(iptal) | is_ver:ok:true:UST(iptal) | baslat:ok:true:AYR(iptal)
+✓ K8c başlangıca dönüş: geçerli işlem 0; Depo A Siyah-40 ve Taba-41 başlangıçtaki gibi; ayrılan 0, ustalar 0; üretim yeniden «Planlandı» ve stoğa eklenmedi; denetim temiz — {"asama":"Planlandı","s":false} · S40 100/100 · T41 50/50 · 
+✓ K9 zincir boyunca sayfa hatası yok
+
+SONUÇ: 13 ✓ / 0 ✗

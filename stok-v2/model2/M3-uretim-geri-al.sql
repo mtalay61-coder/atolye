@@ -25,7 +25,7 @@ begin
                            'stk2_uretim_islem','stk2_uretim_islem_fis','stk2_uretim_hurda','stk2_uretim_kapanis','stk2_yolda_coz_belge',
                            'stk2_recete_dogrulama','stk2_uretim_recete','stk2_uretim_recete_satir','stk2_uretim_teslim_beden',
                            'stk2_hurda_hareket','stk2_uretim_telafi','stk2_hurda_durum','stk2_hurda_durum_gecmis',
-                           'stk2_uretim_hurda_beden','stk2_usta_fason','stk2_usta_fason_gecmis','stk2_uretim_tuketim'] loop
+                           'stk2_uretim_hurda_beden','stk2_usta_fason','stk2_usta_fason_gecmis','stk2_uretim_tuketim','stk2_uretim_fire'] loop
     execute format('select count(*) from public.%I', t) into v_sayi;
     if v_sayi > 0 then v_liste := v_liste || format('%s %s satır', t, v_sayi); end if;
   end loop;
@@ -33,6 +33,9 @@ begin
   if v_sayi > 0 then v_liste := v_liste || format('stk2_fis A3 türünde %s fiş', v_sayi); end if;
   select count(*) into v_sayi from public.stk2_istek where islem in ('uretim_baslat', 'is_ver', 'teslim_al', 'iade_al', 'aktar', 'malzeme_kapat', 'is_iptal', 'uretim_geri_al', 'eksikle_kapat', 'yolda_bayat_coz', 'recete_dogrula', 'hurda_telafi', 'hurda_akibet', 'hurda_durum', 'usta_fason');
   if v_sayi > 0 then v_liste := v_liste || format('stk2_istek A3 işleminde %s kayıt', v_sayi); end if;
+  -- A3 15. tur: FIRE türlü neden A3 tanımıdır (neden türü A2 tanımına dönerken kalamaz) — sayılır, onaysız silinmez / değiştirilmez.
+  select count(*) into v_sayi from public.stk2_neden where 'FIRE' = any (turler);
+  if v_sayi > 0 then v_liste := v_liste || format('stk2_neden FIRE türlü %s neden', v_sayi); end if;
   if cardinality(v_liste) > 0 then
     raise exception 'GERİ ALMA YAPILMADI — A3 kayıtları var: %. A3 bu kayıtlarla geri alınamaz (A1 / A2 defterlerine işlendi); yerel kopyayı yeniden açın.',
       array_to_string(v_liste, '; ');
@@ -64,6 +67,7 @@ drop trigger if exists stk2_a3_fis_koru on public.stk2_fis;
 -- doğrulama kaydı varsa dosya yukarıda zaten durur.
 drop trigger if exists a1_stk2_a3r_recete_koru on public.urunler;
 
+drop view if exists public.stk2_uretim_fire_v;
 drop view if exists public.stk2_uretim_tuketim_v;
 drop view if exists public.stk2_uretim_mamul_aday_v;
 drop view if exists public.stk2_hurda_beden_v;
@@ -114,6 +118,7 @@ begin
   end loop;
 end $$;
 
+drop table if exists public.stk2_uretim_fire;
 drop table if exists public.stk2_uretim_tuketim;
 drop table if exists public.stk2_uretim_teslim_beden;
 drop table if exists public.stk2_uretim_recete_satir;
@@ -150,6 +155,9 @@ begin
 end $$;
 
 -- A1 denetimleri A2 hâline (M2-ayirma.sql ile aynı tanım).
+alter table public.stk2_neden drop constraint stk2_neden_turler_check;
+alter table public.stk2_neden add constraint stk2_neden_turler_check
+  check (cardinality(turler) > 0 and turler <@ array['CIK', 'SAY', 'ACD', 'GERI', 'DEV']);
 alter table public.stk2_fis drop constraint stk2_fis_tur_check;
 alter table public.stk2_fis add constraint stk2_fis_tur_check
   check (tur in ('GIR', 'CIK', 'TRF', 'SAY', 'ACL', 'ACD', 'AYR', 'COZ', 'DEV', 'YOL', 'ALG'));

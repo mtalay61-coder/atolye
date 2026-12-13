@@ -44,6 +44,8 @@ function Stk2Ihtiyaclar({ depolar, nedenler, ayirmaYetkili, devirYetkili, yoldaY
   const depoAd = (id) => (depolar.find((d) => d.id === id) || {}).ad || id;
   // Süzgeç dizeyle taşınır: gömülü kullanımda `odak` her çizimde yeni nesne — nesneye bağlı okuma sonsuz yeniden okumaya girerdi.
   const odakKalem = (odak && odak.kalem_id) || "", odakUretim = (odak && odak.uretim_id) || "";
+  // A3 15. tur (M2243): malzeme kapanışından «İhtiyaçlar'da aç» — o ihtiyaç kimlikle seçili açılır (yolda bağları paneli).
+  const odakIhtiyac = (odak && odak.ihtiyac_id) || "";
 
   const oku = useCallback(async () => {
     try {
@@ -64,6 +66,7 @@ function Stk2Ihtiyaclar({ depolar, nedenler, ayirmaYetkili, devirYetkili, yoldaY
   }, [odakKalem, odakUretim]); // eslint-disable-line
   useEffect(() => { oku(); }, [oku, yenile]);
 
+  useEffect(() => { if (odakIhtiyac && liste && liste.some((x) => x.id === odakIhtiyac)) setSecili(odakIhtiyac); }, [odakIhtiyac, liste]);
   const ih = liste && secili ? liste.find((x) => x.id === secili) : null;
   const panelOku = useCallback(async (x) => {
     if (!x) { setPanel(null); return; }

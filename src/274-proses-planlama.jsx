@@ -100,7 +100,7 @@ function prosesAdimDurumu(o, proses) {
 // Bu prosesin kuyruğu: [{ o, hazir, plan, ...kalan bilgisi }] — iptal/tamamlanmış üretimler hariç.
 function prosesKuyrugu(uretim, proses) {
   return (uretim || [])
-    .filter((o) => !o.iptal && o.asama !== "Tamamlandı")
+    .filter((o) => !o.iptal && !uretimKapaliMi(o))   // «Eksikle kapandı» da kuyruğa girmez
     .map((o) => { const d = prosesAdimDurumu(o, proses); return d ? { ...d, o, plan: ((o.prosesPlani || {})[proses]) || null } : null; })
     .filter(Boolean);
 }
