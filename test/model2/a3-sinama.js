@@ -16,6 +16,10 @@ const M1 = path.join(KOK, "stok-v2/model2/M1-temel.sql");
 const M2 = path.join(KOK, "stok-v2/model2/M2-ayirma.sql");
 const M3 = path.join(KOK, "stok-v2/model2/M3-uretim.sql");
 const M3G = path.join(KOK, "stok-v2/model2/M3-uretim-geri-al.sql");
+// A4 dilim 1: A3_M4=1 ile fikstür (D1 açıldıktan SONRA) M4-mali.sql'i de kurar — A3 regresyonunun M4 kuruluyken aynı kalıp kalmadığını
+// görmek ve a4-sinama.js'in A3 fikstürünü kullanabilmesi için. (M4'ün D1 geçiş önkoşulu fikstürün açık eski üretimleri yüzünden D1'den
+// ÖNCE kurulumda dönem açmayı durdururdu; S-3 sınamaları D1'de açık eski üretim ister.)
+const M4 = path.join(KOK, "stok-v2/model2/M4-mali.sql");
 const SABLON = process.env.M2_SABLON || "den210";
 const ONEK = `a3s${process.pid}`;
 const SECIM = (process.argv[2] || "S,A,B,F,E,G,T,U,R,Z,H,D,C,P,Q,L,W,X,N,V,J,I,Y,K").split(",");
@@ -282,6 +286,7 @@ async function hazirla() {
   FIKS = yeniDb("fiks", KURULU);
   const c = await baglan(FIKS);
   try { FX = await fikstur(c); } finally { await c.end(); }
+  if (process.env.A3_M4) psql(FIKS, ["-f", M4]);
 }
 async function kopya(ad) { const db = yeniDb(ad, FIKS); return { db, c: await baglan(db) }; }
 
@@ -2390,7 +2395,12 @@ async function grupJ() {
 }
 
 // ════════════════ ANA ════════════════
-(async () => {
+// A4 dilim 1: dosya modül olarak da yüklenir (a4-sinama.js fikstürü ve yardımcıları paylaşır); doğrudan çalıştırılınca davranış aynı.
+module.exports = { hazirla, kopya, yeniDb, temizle: () => { for (const db of olusan.reverse()) { try { dbSil(db); } catch (e) { /* yok */ } } olusan.length = 0; },
+  get FX() { return FX; }, get KURULU() { return KURULU; }, get FIKS() { return FIKS; },
+  F_, BAS, VER, VER_EK, TES, GERI, HURDA, TLF, malzemeVer, oturumla, rolle, cagir, cagirTx, deger, tek, kodu, ist, adimlar, ihler, temizMi,
+  PER, KUL, PR, V, UE, subOf };
+if (require.main === module) (async () => {
   const bas = Date.now();
   yaz(`A3 sınaması — şablon ${SABLON}, gruplar ${SECIM.join(",")}`);
   try {
