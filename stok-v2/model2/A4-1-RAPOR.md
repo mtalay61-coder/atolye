@@ -1,4 +1,13 @@
-# A4 dilim 1 — yerel uygulama raporu (3. tur: ücret çakışması + sunucu kapsamı kabul kaydına)
+# A4 dilim 1 — yerel uygulama raporu (kabul turu: SUNUCU KAPSAMI YERELDE KABUL EDİLDİ)
+
+> **KABUL KAYDI (kullanıcı kararı, 13 Aralık 2026).** Kullanıcı: "A4/1 sunucu kapsamı kabul edilebilir noktada. Çakışmalı ücretin fiziksel
+> teslimi durdurmaması ve hakedişi engellemesi doğru." Koşul: "Son kabul öncesi yalnız iki kişinin aynı çakışmayı eşzamanlı çözmesini sına" —
+> ölçüldü, GEÇTİ (§2.6a, grup R 6/6). Talimat: "Ölçüm geçerse A4/1'in sunucu kapsamını yerelde kabul edilmiş olarak kaydet." Bu kayıt
+> **yalnız 1. dilimin SUNUCU işini** kapsar (M4-mali.sql + geri al, yerel, den210_208); **A4'ün tamamını DEĞİL** (kullanıcı: "bu kabul yalnız
+> 1. dilimin sunucu işini kapsar, A4'ün tamamını değil"). Kapsam dışı ve AÇIK: 1-E ekranları (kapsam belgesi 230, `claude/485-gecis-plani` dalında), ücret taşıma (51 aday
+> onaylanmadı), canlı kurulum / main / yayın (kapı U / C), dilim 2–7. **Dilim 2 zorunlu ölçütü:** hakediş taslağı yalnız
+> `stk2_a4_hakedise_uygun` (iptalsiz + `sabit`) kayıtları alır; çakışmalı / tanımsız / ücretsiz / iptal kayıt hakedişe giremez — dilim 2'de
+> sınanmadan dilim 2 kabul edilmez.
 
 13 Aralık 2026. Kapsam: `stok-v2/tasarim/229-A4-MALI-AYRIM-KAPSAMI.md` §8 dilim 1, kullanıcının 1. tur talimatı ve 2. tur koşulları.
 
@@ -29,7 +38,7 @@ Sunucu kapsamı **kabul kaydına sunuluyor (§8)**; ekranlar ve ücret taşıma 
 
 | Dosya | Ne | SHA-256 |
 |---|---|---|
-| `stok-v2/model2/M4-mali.sql` | Tek işlem. Önkoşul: M1–M3 kurulu ve değişmemiş (stk2 işlev parmak izi `0e67d43b…`), A4 nesnesi yok. 2. turda (§2.7–2.9), 3. turda (§2.6 çakışma) değişti. | `e08187bb7245315172bc0859a03f5bba5c6768fddefdd880b882742708f88d77` |
+| `stok-v2/model2/M4-mali.sql` | Tek işlem. Önkoşul: M1–M3 kurulu ve değişmemiş (stk2 işlev parmak izi `0e67d43b…`), A4 nesnesi yok. 2. turda (§2.7–2.9), 3. turda ve kabul turunda (§2.6 çakışma, §2.6a) değişti. | `9d08d62764907ab53d89f87d94ee919042ee5a6623fbc2659c380d6506bdc8e3` |
 | `stok-v2/model2/M4-mali-geri-al.sql` | A4 tablolarında satır varsa reddeder; yoksa her şeyi kaldırır, parmak izinin M3 hâline döndüğünü denetler. 3. turda iki işlev eklendi. | `d597afc5e4faff4782a79dacdff9cb17a7328b790244be20ad36537ad14204c7` |
 | `stok-v2/model2/G2-eski-uretim-onkosul.sql` | Canlı için **salt okur**: açık eski üretim listesi (değişmedi). | `5dd6ef4bfa7d1ba1c4cba1c00b762aad0780387f165e1077ed68a49ae77f40d8` |
 | `stok-v2/model2/A4-1-canli-govde-salt-okur.sql` | **YENİ — canlı için salt okur** (yalnız `pg_catalog`): 15 işlevin satır sonu / kod özeti, `rez%` tetikleyicileri, iki işlevin satır özetleri (§5). | `5614eb50c8e396764516bff3b1a6d92488d5d87feefdf0d4b0a8b246c8b55fc9` |
@@ -70,6 +79,13 @@ de açık sayılır). Canlıda aynı liste `G2-eski-uretim-onkosul.sql` ile (A4-
 Kullanıcı (2. tur): "Aynı öncelikte birden fazla geçerli tanım varsa sessiz seçim yapılmasın." Kullanıcı (3. tur): "fiziksel teslimi durdurma.
 Teslim ve stok işlemleri kaydedilsin; ücret 'çakışmalı' olarak işaretlensin, tutar seçilmesin ve hakedişe alınamasın. Yetkili çözüm, gerekçe
 ve eski/yeni değer geçmişiyle yapılsın."
+Kullanıcı (kabul turu) — çözüm kuralları: "Ücretli aday için tamamlama, ücretsiz aday için ücretsiz doğrulama yetkisi gerekir. Bu ekranda ayrıca
+ücret görme yetkisi gerekir; kullanıcı görmediği adayı onaylamasın. Yalnız teslim anındaki adaylardan seçim yapılır. Sonradan pasife alınmış
+aday, teslim anındaki sabitlenmiş değerleriyle değerlendirilebilir; güncel tanım değişiklikleri eski tutarı değiştirmesin. Yeni ücret
+gerekiyorsa mevcut aday sessizce değiştirilmesin; ayrı, yetkili düzeltme yolu kullanılsın." Uygulama: çözüm `ucret.gor` da ister (A4-S8);
+aday değerleri teslimde kayda sabitlenir (`cakisma_degerler`, değişmez; A4-S5) ve çözüm ücreti buradan okur — sonradan geçersiz kılınmış aday
+teslim anındaki 10 ile seçilir, güncel 12 yankısı M2422, yeni tanım aday değil M2420 (A4-S9b, S10); çözülmüş kaydın tutarı sonraki tanım
+değişikliğinden etkilenmez (A4-S16b). Elle / yeni ücret yolu YOK; yeni ücret gerekiyorsa ayrı yetkili düzeltme yolu — bu dilimde yok, dilim 4.
 - **Birinci savunma (değişmedi):** tekil dizin `stk2_ucret_tanim_tek` — NULL ürün / kişi aynı anahtar; ikinci geçerli genel kişisiz tanım
   sahibi tarafından bayrakla bile yazılamaz (A4-S1: 23505). Çakışma bu yüzden yalnız bozulmuş veride (dizin kaldırılmış / atlanmış) doğar.
 - **Arama:** `stk2_a4_ucret_bul` her basamakta sayar; ilk dolu basamakta 1'den fazla geçerli tanım varsa hata VERMEZ, `durum = 'cakisma'`,
@@ -98,6 +114,22 @@ ve eski/yeni değer geçmişiyle yapılsın."
   çözülemez, hakedişe uygun değildir (A4-S14).
 - **Yazma koruması:** bayraksız doğrudan çözüm M2425; bayrakla bile çözülmüş kaydın tanımı / durumu değiştirilemez (geçiş yalnız
   `tanimsiz` / `cakismali` → `sabit` / `ucretsiz` ya da iptal; tanım yalnız `cakismali`'dan değişir) (A4-S15).
+
+### 2.6a Aynı çakışmanın eşzamanlı çözümü (kabul turu; grup R, iki oturum)
+Yöntem: oturum A çözer ve işlemini açık tutar; oturum B (başka kişi) aynı kayda çözüm gönderir; B'nin `pg_stat_activity`'de kilit beklediği
+her senaryoda DOĞRULANDI (gerçekten eşzamanlı); A kesinleşir ya da geri sarılır; B'nin sonucu ve kalıcı durum ölçülür.
+
+| # | Senaryo | Sonuç |
+|---|---|---|
+| R1 | İki tamamlayıcı (ikisi de görme yetkili), AYNI ücretli aday | A sabit (20); B **M2423 "zaten çözülmüş … ekranı yenileyin"**, ücret yok; tek iz, tek istek kaydı ✓ |
+| R2 | FARKLI aday: A ücretli, B ücretsiz | A'nın seçimi kalır; B M2423; tek iz ✓ |
+| R3 | Ters sıra: önce ücretsiz, sonra ücretli | İlk gelenin seçimi (ucretsiz) kalır; ikinci M2423; tek iz ✓ |
+| R4 | İlk işlem kesinleşmeden düşer (geri sarılır) | Bekleyen ikinci geçer; A'dan iz / istek kalmaz; tek iz ✓ |
+| R5 | Aynı istek (yanıt kaybında yeniden gönderim) ilki sürerken | İkinci, istek danışma kilidini bekler ve İLK SONUCU alır (hata değil); tek iz ✓ |
+| R6 | Sonrasında A1–A3 denetimi, kalan çakışmalı kayıt | temiz, 0 ✓ |
+
+Mekanizma (değişmedi, ölçüldü): kayıt satırı `for update`; bekleyen işlem kilidi aldığında kaydı güncel hâliyle okur → artık `cakismali`
+değilse M2423. Aynı istek kimliği `pg_advisory_xact_lock` ile sıralanır.
 
 ### 2.7 Ara proses — uçtan uca sunucu sınaması (2. tur, yeni; grup A)
 Kullanıcı: "kişiye bağlı ücret seçimi, teslimde sabitleme, tanım sonradan değişince eski teslimin korunması ve teslim geri alma."
@@ -169,7 +201,7 @@ mi, kişiye bağlı mı) gördükten sonra tek tek onaylanır. "Tek aday" ne tut
 
 | Koşu | Taban | Sonuç | Çıktı |
 |---|---|---|---|
-| `a4-sinama` (11 grup) | **den210_208** (doğrulanmış taban, §5.1) | **91 ✓ / 0 ✗** | `cikti/a4-sinama-hiza208.txt` |
+| `a4-sinama` (12 grup) | **den210_208** (doğrulanmış taban, §5.1) | **99 ✓ / 0 ✗** | `cikti/a4-sinama-hiza208.txt` |
 | `A3_M4=1 a3-sinama` | den210_208 | 260 ✓ / 0 ✗ / 0 ⚠ | `cikti/a3-sinama-m4-hiza208.txt` |
 | `a3-sinama` (M4'süz) | den210_208 | 260 ✓ / 0 ✗ / 0 ⚠ | `cikti/a3-sinama-hiza208.txt` |
 | `a2-sinama` | den210_208 | 108 ✓ / 0 ✗ / 1 ⚠ (önceki ⚠ ile aynı: A2-R5 güvence sınırı) | `cikti/a2-sinama-hiza208.txt` |
@@ -198,13 +230,15 @@ gösterir. Temsil iddiası §5'teki canlı sorgu sonucuna bağlı.
 8. **(yeni)** Öneri: `tek_aday_bicim` bu dilimde onaylanamaz; 0 değer önerilmez ("ücretsiz" kararı ayrı yetkiyle `stk2_ucret_tanimla`
    üzerinden); onay yalnız ücretli + kişisiz tanım yazar — kişiye özel ya da ücretsiz tanım öneriden doğmaz.
 9. ~~M2427 teslimi durdurur~~ → **kullanıcı talimatına aykırıydı (3. tur); kaldırıldı.** Çakışma davranışı kullanıcı kararı (§2.6). Bu
-   davranışın içindeki benim seçimlerim:
-   a. Çözüm yetkisi bölündü: ücretli aday `ucret.tamamla`, ücretsiz aday `ucret.ucretsiz_dogrula` (mevcut iki yetkinin anlamıyla aynı).
-   b. Çözüm yalnız aday SEÇER; elle yeni ücret girilmez (yeni ücret gerekiyorsa önce tanım düzeltilir, sonra seçilir).
-   c. Teslimden sonra geçersiz kılınmış aday da seçilebilir (teslim anındaki adaylar kayıtta sabit; seçim teslim anını çözer).
-   d. Hakedişe uygunluk yalnız iptal olmamış `sabit` (`ucretsiz` kayıt da hakediş satırı üretmez).
-   e. Ücret görme yetkisi olmayan çözücü (tamamlayıcı) listede adayları görmez; aday kimliklerini ve ücretlerini gösterecek ekran görme
-      yetkisi ister — ekran tasarımında karar gerekir (§8 açık).
+   davranışın içindeki seçimler (kabul turunda kullanıcı kuralıyla değiştirildi / doğrulandı):
+   a. ~~Seçimim~~ → **kullanıcı kuralı:** ücretli aday `ucret.tamamla`, ücretsiz aday `ucret.ucretsiz_dogrula`.
+   b. ~~"önce tanım düzeltilir, sonra seçilir"~~ — YANLIŞTI (yeni tanım teslim anındaki aday değildir). **Kullanıcı kuralı:** yeni ücret
+      gerekiyorsa mevcut aday sessizce değiştirilmez; ayrı, yetkili düzeltme yolu (bu dilimde yok).
+   c. ~~Seçimim~~ → **kullanıcı kuralı:** sonradan pasife alınmış aday teslim anındaki SABİTLENMİŞ değerleriyle seçilebilir; değerler artık
+      kayıtta (`cakisma_degerler`), tanım tablosundan okunmaz.
+   d. Hakedişe uygunluk yalnız iptal olmamış `sabit` — kullanıcı "hakedişi engellemesi doğru" dedi; `ucretsiz` kaydın da hakediş satırı
+      üretmemesi K-A4-8 ile aynı (benim okumam; dilim 2'de ölçülür).
+   e. ~~Görme yetkisiz çözücü~~ → **kullanıcı kuralı:** çözüm ayrıca `ucret.gor` ister; görme yetkisiz kullanıcı çözemez (A4-S8).
 
 ## 5. Canlıdaki iki işlev gövdesi (`fis_iptal`, `fis_kes_rez`) — 1. tur bulgusu DÜZELTİLDİ
 
@@ -279,8 +313,11 @@ CSV olarak indirmek. Yerelde: `node test/model2/govde-karsilastir.js <csv> den21
 
 ## 7. Yapılmayanlar / sınananlar dışı
 
-- **Ücret çakışması (3. tur):** iki çözücünün aynı kayda EŞZAMANLI çözümü ölçülmedi (kod `for update` ile kilitler; sınama yok). Çakışmalı
-  kaydın hakediş dışında kalması yalnız `stk2_a4_hakedise_uygun` düzeyinde; hakediş taslağı dilim 2'de yazılınca orada da sınanmalı.
+- **Ücret çakışması:** eşzamanlı çözüm ölçüldü (§2.6a). Çakışmalı kaydın hakediş dışında kalması bu dilimde yalnız `stk2_a4_hakedise_uygun`
+  düzeyinde; hakediş taslağında uygulanması **dilim 2'nin zorunlu ölçütü** (kullanıcı kararı).
+- Yeni ücret gerektiren çakışmalı kayıt için ayrı yetkili düzeltme yolu — bu dilimde YOK (kullanıcı: aday sessizce değiştirilmez); dilim 4.
+- Fikstür notu: dizini bilerek bozulmuş kopyada aynı anahtarda iki geçerli tanım varken `stk2_ucret_tanimla` ile ikinci bir değişiklik bayat
+  sayılıp reddedildi (M2422, yazma yok — güvenli yön). Normal veride tekil dizin bu durumu oluşturmaz; ölçüm amacıyla kaydedildi.
 
 - Canlı gövde: sorgu kapsamında kapandı (§5.1); kapsam dışı nesneler ölçülmedi.
 - Ücret taşıma — yapılmadı; öneri + doğrulama var, canlıda hiçbir öneri onaylanmadı. Biçim eşlemesi (seçim 8) için karar gerekirse ayrıca.
@@ -290,9 +327,10 @@ CSV olarak indirmek. Yerelde: `node test/model2/govde-karsilastir.js <csv> den21
 - Cari, hakediş, mali fiş (dilim 2–3); `olusturan` kuralı (dilim 6); ücret kopyalarının gizlenmesi (A4-8 / 7a–7c).
 - Sınama düzeni notu: A3 fikstüründe M4, D1 açıldıktan SONRA kurulur; canlı sırası tersi (önce M4, sonra D1) G ve B gruplarında sınandı.
 
-## 8. A4/1 sunucu kapsamı — kabul kaydına sunulan özet (3. tur)
+## 8. A4/1 sunucu kapsamı — KABUL KAYDI (yerel; kullanıcı kararı, 13 Aralık 2026)
 
-Bu bölüm kabul İDDİASI değildir; kullanıcının kabul kaydına sunulur. Kapsam yalnız SUNUCU (M4-mali.sql + geri al); yerel, den210_208.
+Kullanıcı kararıyla yerelde kabul edildi (başlıktaki kayıt). Kapsam yalnız 1. dilimin SUNUCU işi (M4-mali.sql + geri al); yerel, den210_208.
+A4'ün tamamı, ekranlar, ücret taşıma, canlı / main / yayın bu kabulün DIŞINDA.
 
 | # | Ölçüt (229 dilim 1 + kullanıcı turları) | Kanıt | Sonuç |
 |---|---|---|---|
@@ -301,7 +339,8 @@ Bu bölüm kabul İDDİASI değildir; kullanıcının kabul kaydına sunulur. Ka
 | 3 | Ücret tanımı: kimlikli, öncelik sırası, geçmiş, kaldırma, ara proses | a4 T, A | 26 ✓ / 0 ✗ |
 | 4 | Teslimde aynı işlemde sabitleme; kaydedilen tanım + basamak izlenir; önceki kayıt tanım değişince değişmez | a4 T, A | (3 ile) |
 | 5 | Üç ayrı yazma yetkisi + görme yetkisi; dönüş ve iletiler tutar taşımaz; yanıt kaybı | a4 Y, D | 10 ✓ / 0 ✗ |
-| 6 | Aynı basamakta iki tanım: teslim durmaz, `cakismali`, tutar yok, hakedişe giremez, yetkili gerekçeli çözüm + eski/yeni iz; dar yetkili teslim, yanıt kaybı, yeniden deneme | a4 S (17) | 17 ✓ / 0 ✗ |
+| 6 | Aynı basamakta iki tanım: teslim durmaz, `cakismali`, tutar yok, hakedişe giremez, yetkili gerekçeli çözüm (+ görme yetkisi, teslim anı değerleri) + eski/yeni iz; dar yetkili teslim, yanıt kaybı, yeniden deneme | a4 S | 19 ✓ / 0 ✗ |
+| 6a | Aynı çakışmanın eşzamanlı çözümü: aynı / farklı aday, ters sıra, ilk düşer, aynı istek | a4 R | 6 ✓ / 0 ✗ |
 | 7 | D1'de eski mali kayıt iptali topluca kilitli değil, dar | a4 B | 7 ✓ / 0 ✗ |
 | 8 | Eski ücretlerden öneri salt okur, tek tek onay; toplu / sessiz taşıma yok | a4 N | 7 ✓ / 0 ✗ |
 | 9 | Kurulum önkoşulu, geri alma gidiş-dönüşü (parmak izi M3'e döner), veri varken geri alma yok, iç işlevler kapalı | a4 K | 5 ✓ / 0 ✗ |

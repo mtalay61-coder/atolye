@@ -1,4 +1,4 @@
-A0 + A1 kabul sınaması · şablon den210_208 · M1 c14c16343dc7 · geri al 5cf66eaa9a50 · 2026-12-13T19:56:29.415Z
+A0 + A1 kabul sınaması · şablon den210_208 · M1 c14c16343dc7 · geri al 5cf66eaa9a50 · 2026-12-13T20:04:55.209Z
 
 ── A0 — yerel taban ve araçlar
 ✓ A0-1 taban şeması şablonla aynı — den210_208 c24ec5c6ca65 · taban c24ec5c6ca65 · dokunulmaz tablo sayısı 50
@@ -29,9 +29,9 @@ A0 + A1 kabul sınaması · şablon den210_208 · M1 c14c16343dc7 · geri al 5cf
 ✓ K-5a çıkışın geri alınması bağını çözer (silmez), bakiye geri gelir — S40|K|0|D1 ; S40|T|300|D1 ; T40|K|40|D1 ; T41|M|0|D1
 ✓ K-5b aynı fişin ikinci kez geri alınması (başka istek) reddedilir — Fiş zaten geri alınmış: CIK-261213000004
 ✓ F-2 geri alma: aynı istek + aynı içerik → kayıtlı sonuç aynen, ikinci etki yok
-✓ F-2 geri alma: aynı istek + farklı içerik → ret — Aynı istek kimliği farklı içerikle geldi (g-27404-10) — kayıt yapılmadı
+✓ F-2 geri alma: aynı istek + farklı içerik → ret — Aynı istek kimliği farklı içerikle geldi (g-30643-10) — kayıt yapılmadı
 ✓ F-2a aynı istek + aynı içerik → ilk sonuç aynen, yeni kayıt yok
-✓ F-2b aynı istek + farklı içerik → ret, kayıt yok — Aynı istek kimliği farklı içerikle geldi (i-27404-12) — kayıt yapılmadı
+✓ F-2b aynı istek + farklı içerik → ret, kayıt yok — Aynı istek kimliği farklı içerikle geldi (i-30643-12) — kayıt yapılmadı
 ✓ F-2c başarısız (geri alınmış) istek aynı kimlikle yeniden denenebilir — M2060 → KABUL
 ✓ F-4a yetmeyen depo reddedilir; diğer depo yoksa 'yok' — Satır 1: Kesimhane deposunda yeterli stok yok (var 10, gereken 50). Diğer depolarda: yok — başka depodan düşülmez
 ✓ F-4b ileti diğer depodaki miktarı gösterir, o depo değişmez — Satır 1: Kesimhane deposunda yeterli stok yok (var 10, gereken 25). Diğer depolarda: Mamul 20 — başka depodan düşülmez
@@ -120,11 +120,11 @@ A0 + A1 kabul sınaması · şablon den210_208 · M1 c14c16343dc7 · geri al 5cf
 ✓ K-6.7a katsayı değişirken eski katsayıyı bilen fiş bekler → bayat katsayı reddi — A KABUL · B bekledi true → M2055 Satır 1: katsayı değişmiş (ekranda 10, sunucuda 11) — ekranı yenileyip yeniden deneyin 
 ✓ K-6.7b fiş önce, katsayı değişikliği bekler; fiş satırı eski katsayıyı (11) korur — A KABUL · B bekledi true → KABUL  satır katsayısı 11
 ✓ F-2d eşzamanlı aynı istek + aynı içerik: ikincisi bekler, aynı sonucu alır, tek fiş — fiş 1
-✓ F-2e eşzamanlı aynı istek + farklı içerik: ikincisi bekler, reddedilir — A KABUL · B bekledi true → M2013 Aynı istek kimliği farklı içerikle geldi (es-27404-1086) — kayıt yapılmadı 
+✓ F-2e eşzamanlı aynı istek + farklı içerik: ikincisi bekler, reddedilir — A KABUL · B bekledi true → M2013 Aynı istek kimliği farklı içerikle geldi (es-30643-1086) — kayıt yapılmadı 
 ✓ K-5c aynı fişin eşzamanlı ikinci geri alınması bekler, reddedilir; tek etki — A KABUL · B bekledi true → M2072 Fiş zaten geri alınmış: GIR-261213000024 M 0
 ✓ K-6 çiftlerden sonra denetim temiz — []
 ✓ K-6.8 ters yön TRF çifti aynı anda 100 kez: hepsi kesinleşir, kilitlenme 0 — {"KABUL":200}
-✓ K-6.9 4 bağlantı × 150 karışık işlem (iki satırlı ters TRF dahil): yalnız beklenen sonuçlar, kilitlenme 0 — {"M2060":18,"KABUL":510,"M2074":55,"M2072":17}
+✓ K-6.9 4 bağlantı × 150 karışık işlem (iki satırlı ters TRF dahil): yalnız beklenen sonuçlar, kilitlenme 0 — {"KABUL":519,"M2060":14,"M2072":15,"M2074":52}
 ✓ K-6 yükten sonra denetim temiz, eksi yok — []
 ✓ Değişmezlik: K-6'dan sonra dokunulmaz tablolar aynı
 
@@ -211,4 +211,4 @@ A0 + A1 kabul sınaması · şablon den210_208 · M1 c14c16343dc7 · geri al 5cf
 ✓ Y3 M1-temel-geri-al.sql: mevcut tablolara INSERT / UPDATE / DELETE yok
 ✓ Y3 M1-temel-geri-al.sql: dolar işareti yalnız düz $$ çiftlerinde — 8 / 8
 
-SONUÇ 182 ✓ / 0 ✗ / 2 ⚠ · 22 sn
+SONUÇ 182 ✓ / 0 ✗ / 2 ⚠ · 24 sn
