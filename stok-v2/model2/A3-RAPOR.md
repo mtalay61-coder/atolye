@@ -1230,7 +1230,10 @@ KABULÜ kullanıcınındır — bu rapor kabul VERMEZ.
   kolu açılmadı. Daraltma istenirse en dar yol M3 hak bloğunda sütun düzeyi hak (`olusturan` hariç `select`; aynı desen öteki A3
   tablolarında da) — bu turda YAPILMADI, karar kullanıcının.
 
-### 20.5 Sınama sonuçları (13 Aralık, son kodla, sırayla)
+### 20.5 Sınama sonuçları (13 Aralık) — İLK TAM KOŞU + DÜZELTİLEN SINAMALARIN TEKİL TEKRARLARI
+
+Bu tablo son baştan alınmış temiz bir tam koşu DEĞİLDİR: ilk tam koşunun sonuçları ve ilk koşuda kırmızı çıkan sınamaların, sınama
+düzeltmesinden sonraki tek tek tekrarlarıdır. Ürün kodu ilk tam koşudan sonra değişmedi; yalnız sınama dosyaları değişti.
 
 | Sınama | Kurulum | Sonuç | Not |
 |---|---|---|---|
@@ -1270,3 +1273,54 @@ yalnız sınama dosyalarında, ürün kodunda değil).
 **A3 TAMAMLANMADI.** A3-E1..E5 kabul edilmedi; R1–R6 kapanmış sayılmaz; REZ SINIR D1 açık; 228 yalnız belge; S-3 A4 ölçütü; G-1 geçiş
 önkoşulu; stoktaki mamulün tamiri desteklenmiyor (açık ret); 226 §10.2'nin öngördüğü uyumluluk görünümü yolu izlenmedi (§20.2).
 Canlı, main, `surum.json`, yayın: dokunulmadı.
+
+## 21. A3-E1–E5 YEREL KABULÜ ve kabul kaydı (13 Aralık; belge, kod yok)
+
+Kullanıcı (13 Aralık): "A3-E1–E5'i raporlanan kapsam ve sınırlarla yerelde kabul ediyoruz." Gerekçesi: ana malzeme zinciri ekrandan
+çalıştı, bağlı işlemler geri alındı, stok başlangıca döndü (§20.3). **Bu kabul canlıya geçiş onayı DEĞİLDİR.** Canlı SQL, main, sürüm
+kapısı, `surum.json` ve yayın için onay yok.
+
+Kabulle birlikte kayda geçen dört nokta (kullanıcı):
+
+### 21.1 R1–R6 — madde madde (227 §3; "topluca açık" bırakılmaz)
+
+| Madde | Durum | Kanıt | Kalan somut eksik |
+|---|---|---|---|
+| R1 bir defalık doğrulama | **KAPANDI (yerel)** | `stk2_recete_durum` / `stk2_recete_dogrula`, M2280–M2282; tek aday yalnız öneri, çok aday durur, mevcut kimlik ezilmez, aynı sürüm yeniden kayıt açmaz, birim katsayısı değişince sürüm bayatlar (`recete-sinama` D1–D13, 111 ✓ / 0 ✗); ekrandan doğrulama (`a3-kabul-ekran` K1; `a3e2-ekran`) | Yok (R1 için). Canlıdaki eski reçetelerden kaçının doğrulama bekleyeceği bilinmiyor: `227-recete-kimlik-sayim-salt-okur.sql` çalıştırılmadı — bu bir **geçiş** kalemidir, R1 eksiği değil. |
+| R2 yeni reçeteler kimlikle | **AÇIK — kalan eksikler sağda** | Kimlikle kaydedenler: ürün kartı yeni satır ve proses grubu seçicisi, Modelhane elle satır, «Hammaddesiz proses ekle»; kayıt sınırında addan kimlik türetme yok (`a3r2-ekran` U1–U9 / M1–M5, `birim-recete-damga`, `a3e2-ekran` K1–K4). Kimliksiz satır `taslak` sayılır ve başlatma M2275 / M2276 ile durur (`recete-sinama` E5c, N1) — eksik yol veriyi bozmaz, üretimi durdurur. | Kod taraması (15. tur sonrası, `src/`): (a) **şablon yolları kimliksiz satır üretir** — reçete şablonları (`receteSablonlari`) proses / birim kimliği hiç tutmaz (`055` `recetedenSablonSatirlari`, `130` şablon düzenleyici); ürün kartı «Şablondan reçete» (`055` `sablonuUruneUygula`), Modelhane şablon seçimi (`390` ~546–552; koleksiyona alınca `100` ~2652 ile ürüne aynen geçer) ve şablondan gelen bekleyen eşleştirme kartları (`055` `receteOrnekSatirlari` / `receteBekleyenRenkSatirlari`) satırı yalnız adla açar. (b) **Hammaddesiz proses kimliği iki yolda düşer:** şablon uygulamada ve «Başka stoktan reçete çek»te `receteEkProsesler` adla eklenir, `receteEkProsesKimlik` taşınmaz (`055` ~756 / ~1117 / ~1466). (c) **Hammadde değişimi** (`055` `stokDegisimSatirlari`) satırın birim adını yeni hammaddeninkiyle değiştirir, eski `birimId` kalabilir; sunucu çelişen birimi M2284 ile reddeder (sessiz bozulma yok), ancak bu yol ekranla sınanmadı. Kopya yolları (renk ekleme, stoktan kopya, çöpten / yedekten geri yükleme) kaynakta ne varsa onu taşır. |
+| R3 sunucu hesabı | **KAPANDI (yerel)** | `stk2_recete_ihtiyac` tek çekirdek; Tüm Bedenler / beden, kullanılmaz, ambalaj, birim çevirme, sessiz yuvarlama yok (`recete-sinama` H0–H8); teslim denetimi aynı sabit hesaptan (T2, T9); ekranda 3 × 10 = 30 / 0,4 × 10 = 4 (`a3-kabul-ekran` K2) | Yok |
+| R4 başlatma kapısı | **KAPANDI (yerel)** | M2275 hesap hatası, M2276 doğrulanmamış, M2277 hesap değişti; elle adım / ihtiyaç yükü reddi (`recete-sinama` B3); doğrulama öncesi «sorunlu» ve başlat kapalı, sonra «hazir» (`a3-kabul-ekran` K1–K2) | Yok |
+| R5 sabitleme | **KAPANDI (model 2, yerel)** | `stk2_uretim_recete` + `_satir` değiştirilemez (G4 M2010); geri almada silinmez, `geri_alindi` + zaman + istek (G1–G5); Teslim Al sabit kopyadan okur, canlı reçete değişse de (T2); U17 / U18 denetimleri; başlatmanın ekrandan geri alınması (`a3-kabul-ekran` K8) | Model 1 teslimi sabit kopyayı OKUMAZ — 227 §5 karar 3 ile bilinçli (iki yol ayrı); R5 eksiği değil. |
+| R6 A3-E2 ekranı | **KAPANDI (yerel)** | Elle adım / varyant / miktar yok; yalnız sunucu önizlemesi + depo ayırması; hata varsa başlat kapalı ve «Reçete doğrulamaya git» (`a3e2-ekran` 37 ✓; `a3-kabul-ekran` K1–K2) | Yok |
+
+Sonuç: R1, R3, R4, R5, R6 yerelde kapandı. **R2 açık** — kalan iş: şablonların proses / birim (ve hammaddesiz proses) kimliğini
+taşıması ya da şablon / kopya ile açılan satırın kayıttan önce seçiciyle kimliğe bağlanması; stoktan kopyada `receteEkProsesKimlik`'in
+taşınması; hammadde değişiminde birim kimliğinin yeni hammaddeye göre seçilmesi + ekran sınaması. Bu iş yapılmadı (bu tur yalnız belge).
+
+### 21.2 «Eksikle kapandı» — GEREKÇELİ TASARIM DEĞİŞİKLİĞİ (TD-A3-1; 226 §10.2'nin yerine)
+
+- **Eski tasarım (226 §10.2):** eski ekranlar uyumluluk görünümü `stk2_uretim_liste_v`'yi okuyacak; o yapılmadan «Eksikle kapat» düğmesi
+  konmayacaktı.
+- **Yeni tasarım (kullanıcı kabulüyle kayda geçti):** sunucunun sürüm 2 üretimde eski satıra zaten yazdığı durum alanı
+  (`uretim.asama` = proses adı / «Tamamlandı» / «Eksikle kapandı»; `stoga_eklendi_mi`) eski ekranların tek kaynağıdır; ortak yardımcı
+  `uretimKapaliMi` / `uretimEksikleKapandiMi` (`src/050`). Uyumluluk görünümü yapılmaz.
+- **Gerekçe:** durum zaten sunucuda tek yerde yazılıyor (ölçüldü: K4 «KB kesim», K6 «Tamamlandı»); görünüm okuması her eski ekrana ek
+  ağ okuması ve sürüm 1 / 2 dalı getirirdi; aynı bilgi iki kaynaktan okunmamış olur.
+- **Açık arayüz sınırı (kalır):** sürüm 2'nin ayrıntılı adetleri (planlanan / sağlam / hurda / üretilmeyen) eski listelerde
+  GÖSTERİLMEZ; eski listeler yalnız durumu doğru sınıflar. Ayrıntı yeni model ekranlarındadır.
+- Tarihçe olarak §20.2'deki kayıt durur: 14. turda düğme uyumdan önce konmuştu (yalnız yerel).
+
+### 21.3 Regresyon kaydının ifadesi
+
+15. tur regresyonu **«ilk tam koşu + düzeltilen sınamaların tekil tekrarları»**dır (§20.5); son baştan alınmış temiz tam koşu olarak
+sunulmaz. Kullanıcı: yalnız sınama değişiklikleri için yeniden tam koşu gerekmiyor.
+
+### 21.4 Açık kalanlar (kabulden sonra da)
+
+- Stoktaki mamul tamiri desteklenmiyor (M2221 açık ret).
+- REZ SINIR D1 kullanım kısıtı.
+- 228 (alış kalanı devri) yalnız belge.
+- A4-S3 (S-3'ün tam mali bütünlüğü) — A4 ölçütü.
+- Geçiş önkoşulları (G-1 ve 184 / 254 planı); canlı reçete kimlik sayımı.
+- R2 (§21.1).
+- `olusturan` okuma daraltması — ayrı iş açılmadı; A4'te mali okuma yetkileriyle birlikte değerlendirilecek (kullanıcı).
