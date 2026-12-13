@@ -5,9 +5,9 @@
 **Kabul durumu.** Kullanıcı (2. tur): "A4/1'in ölçülen kısmı olumlu; iki konu kapanmadan tam kabul vermeyelim: ara prosesin gerçek
 teslim akışı ve canlıdaki iki farklı işlev gövdesi." Bu turda:
 - ara proses teslim akışı yerelde uçtan uca sınandı (§2.7);
-- canlı gövde konusu YEREL ÇIKARIMLA açıklandı ve salt okur doğrulama sorgusu hazırlandı (§5); canlıda doğrulanmadı — kullanıcı sorguyu
-  çalıştırıp sonuç karşılaştırılınca kapanır.
-Bu rapor dilim 1 için **tam kabul iddia etmez.**
+- canlı gövde konusu: kullanıcı salt okur sorguyu çalıştırdı; sonuç karşılaştırıldı — **kod farkı 0** (§5.1). Aday taban `den210_208`
+  sorgunun kapsadığı 18 öğede canlıyla birebir; A1–A4 bu tabanda yeniden koşuldu (§3).
+Tam kabul kararı kullanıcınındır; bu rapor tam kabul iddia etmez.
 
 **Sınırlar.**
 - Yalnız yerel: `claude/model2-yerel`, yerel PostgreSQL 16 kopyaları. **Canlıya bağlanılmadı, canlı SQL çalıştırılmadı.**
@@ -146,7 +146,9 @@ mi, kişiye bağlı mı) gördükten sonra tek tek onaylanır. "Tek aday" ne tut
 | `a3-sinama` (M4'süz) | den210_208 | 260 ✓ / 0 ✗ / 0 ⚠ | `cikti/a3-sinama-hiza208.txt` |
 | `a2-sinama` | den210_208 | 108 ✓ / 0 ✗ / 1 ⚠ (önceki ⚠ ile aynı: A2-R5 güvence sınırı) | `cikti/a2-sinama-hiza208.txt` |
 | `a1-sinama` | den210_208 | 182 ✓ / 0 ✗ / 2 ⚠ (önceki ⚠ ile aynı: S-3 SINIR, REZ SINIR) | `cikti/a1-sinama-hiza208.txt` |
-| `govde-karsilastir` | §5 tablosu | beklenen sınıflar | — |
+| `govde-karsilastir` | canlı sonucu ↔ den210 / den210_208 | §5.1 | `cikti/govde-karsilastir-canli.txt` |
+
+den210_208 satırları, `rez_tuketim_tamamla` CRLF'ye çevrildikten sonra (son hâl) yeniden koşuldu; sayılar aynı (a4 77/0, a1 182/0/2⚠, a2 108/0/1⚠, a3 260/0/0, a3+M4 260/0/0).
 
 `a4-sinama` grupları dar yetkili **gerçek oturumlarla** (`authenticated` rolü + jwt + sürüm başlığı) koşuldu; 1. tur grupları (K, G, E, T,
 Y, O, D) önceki raporla aynı kapsamda, B / A / S / N yeni (§2.6–2.9). D grubu M4'teki 57 ileti argümanını tarar: ücret / tutar sızan yok.
@@ -177,7 +179,7 @@ yalnız LF satır sonlarıyla yapılmıştı.
 (`md5(pg_get_functiondef)`) karşılaştırıldı:
 - canlı `fis_iptal` `c203cec5…` = `stok-v2/guvenlik/208-uretim-silme-kilit-sirasi-uygula.sql` (commit `e095afa4`) gövdesinin **CRLF** hâli;
 - canlı `fis_kes_rez` `f8f1a94b…` = `stok-v2/guvenlik/210-rez-sunucu-hesap-uygula.sql` (commit `d5835784`) gövdesinin **CRLF** hâli.
-- Depodaki iki dosya LF (CR 0). **Yerel çıkarım — canlıda DOĞRULANMADI:** canlıda 208 ve 210 kurulu ve SQL Editor'den CRLF satır
+- Depodaki iki dosya LF (CR 0). **Yerel çıkarım (sonradan canlıda doğrulandı, §5.1):** canlıda 208 ve 210 kurulu ve SQL Editor'den CRLF satır
   sonlarıyla yapıştırılmış.
 - Yerel tabanlar: `den_canli485` — 208 ve 210 yok; `den210` (model 2 sınamalarının şablonu) — 210 var ama LF, 208 yok. (a1-sinama'daki
   "den210 canlıya hizalı" açıklaması bu bakımdan eksik.)
@@ -212,6 +214,23 @@ canlı sorgu sonucuyla doğrulanacak.
 **Kullanıcının yapacağı (isteğe bağlı, salt okur):** `A4-1-canli-govde-salt-okur.sql`'in tamamını SQL Editor'de bir kez çalıştırıp sonucu
 CSV olarak indirmek. Yerelde: `node test/model2/govde-karsilastir.js <csv> den210_208`.
 
+### 5.1 Canlı sonuç (kullanıcı çalıştırdı, 13 Aralık) — `test/model2/cikti/canli-govde-A4-1.txt`, karşılaştırma `cikti/govde-karsilastir-canli.txt`
+
+| Karşılaştırma | Sonuç (18 öğe) |
+|---|---|
+| canlı ↔ `den210` (model 2 şablonu) | 5 AYNI · 8 YALNIZ_SATIR_SONU · **5 KOD_FARKI** (208'in beş işlevi; `fis_iptal` yalnız canlıda satır 30–35) |
+| canlı ↔ `den210_208` (ilk hâli) | 17 AYNI · 1 YALNIZ_SATIR_SONU (`rez_tuketim_tamamla`: canlıda CR 50, yerelde 0) · **kod farkı 0** |
+| canlı ↔ `den210_208` (son hâli) | **18 AYNI** |
+
+- Yerel çıkarım canlıda doğrulandı: `fis_iptal` = 208, `fis_kes_rez` = 210, ikisi CRLF. Canlıda depoda olmayan kod yok (sorgunun kapsadığı
+  18 öğede).
+- Simüle edilen çıktıdan tek sapma `rez_tuketim_tamamla`'nın satır sonuydu (kod aynı). Yerel `den210_208`'de bu işlevin gövdesi CRLF'ye
+  çevrildi (yalnız satır sonu; benim seçimim — dize sabitleri dahil gövde canlıyla birebir olsun diye); md5 `14537861…` canlıyla aynı.
+- `den210_208` tarifi: `den210` + `210-rez-sunucu-hesap-uygula.sql` (CRLF) + `208-uretim-silme-kilit-sirasi-uygula.sql` (CRLF) +
+  `rez_tuketim_tamamla` gövdesi CRLF.
+- **Sınır:** hizalama yalnız sorgunun kapsadığı 15 işlev + 3 tetikleyici için kanıtlıdır; 3–4. dilimin dokunacağı başka canlı nesneler
+  çıkarsa aynı yöntemle ayrıca ölçülmelidir. Bundan sonra 3–4. dilim sınamaları `den210_208` (ya da onun üstüne kurulan) tabanda koşulacak.
+
 ## 6. Canlı salt okur sorgusunun (A4-0-salt-okur.sql) yorumu — 1. turdan, S1 ve S7 düzeltildi
 
 - **S0 / S1:** 81 ürün, 6 proses tanımı, 2 ara proses tanımı. `proses_ucretleri`'ndeki 51 ad anahtarının 51'i tek adaylı tam eşleşme (12
@@ -224,7 +243,7 @@ CSV olarak indirmek. Yerelde: `node test/model2/govde-karsilastir.js <csv> den21
 
 ## 7. Yapılmayanlar / sınananlar dışı
 
-- Canlı gövde doğrulaması (§5) — kullanıcının salt okur sorgusunu bekliyor.
+- Canlı gövde: sorgu kapsamında kapandı (§5.1); kapsam dışı nesneler ölçülmedi.
 - Ücret taşıma — yapılmadı; öneri + doğrulama var, canlıda hiçbir öneri onaylanmadı. Biçim eşlemesi (seçim 8) için karar gerekirse ayrıca.
 - Geçmiş mali kayıtların düzeltme yolu ve mal taşıyan geçmiş satırın iptali — dilim 4 (kullanıcı kararı); S-3 gevşetilmedi.
 - 1-E ekranları (ücret tanımı, öneri doğrulama, ücretsiz doğrulama, "ücreti tamamlanacak teslimler", G2 listesi); 485 istemcisinin D1

@@ -1,0 +1,43 @@
+# Canlı A4-1-canli-govde-salt-okur.sql sonucu (kullanıcı çalıştırdı, 13 Aralık) ↔ yerel tabanlar
+=== den210
+KOD_FARKI          fis_bag_coz  CR 107↔105
+KOD_FARKI          fis_iptal  CR 78↔144  yalnız canlıda satır [30,31,32,33,34,35] / yalnız yerelde []
+YALNIZ_SATIR_SONU  fis_iptal_rez  CR 37↔0
+KOD_FARKI          fis_iptal_toplu  CR 39↔68
+AYNI               fis_kes
+YALNIZ_SATIR_SONU  fis_kes_rez  CR 28↔0
+AYNI               fis_tek_kes
+YALNIZ_SATIR_SONU  rez_fis_iptal_tetik  CR 27↔0
+YALNIZ_SATIR_SONU  rez_sunucu_hesap  CR 184↔0
+YALNIZ_SATIR_SONU  rez_sunucu_kilit  CR 9↔0
+YALNIZ_SATIR_SONU  rez_sunucu_tetik  CR 14↔0
+YALNIZ_SATIR_SONU  rez_tuketim_tamamla  CR 50↔0
+YALNIZ_SATIR_SONU  rez_tuketim_uygula  CR 150↔0
+KOD_FARKI          uretim_plan_geri_al  CR 191↔0
+KOD_FARKI          uretim_sil  CR 78↔0
+AYNI               tetik:rez_fis_iptal
+AYNI               tetik:rez_sunucu_hesap
+AYNI               tetik:rez_sunucu_kilit
+
+ÖZET: 18 öğe — AYNI 5, YALNIZ_SATIR_SONU 8, kod / varlık farkı 5
+=== den210_208
+AYNI               fis_bag_coz
+AYNI               fis_iptal
+AYNI               fis_iptal_rez
+AYNI               fis_iptal_toplu
+AYNI               fis_kes
+AYNI               fis_kes_rez
+AYNI               fis_tek_kes
+AYNI               rez_fis_iptal_tetik
+AYNI               rez_sunucu_hesap
+AYNI               rez_sunucu_kilit
+AYNI               rez_sunucu_tetik
+AYNI               rez_tuketim_tamamla
+AYNI               rez_tuketim_uygula
+AYNI               uretim_plan_geri_al
+AYNI               uretim_sil
+AYNI               tetik:rez_fis_iptal
+AYNI               tetik:rez_sunucu_hesap
+AYNI               tetik:rez_sunucu_kilit
+
+ÖZET: 18 öğe — AYNI 18, YALNIZ_SATIR_SONU 0, kod / varlık farkı 0
