@@ -266,3 +266,5 @@ Kullanıcı: "R1–R6'yı artık topluca açık bırakma: her maddeyi kanıtıyl
 - **R3, R4, R6 kapandı (yerel).**
 - **R5 kapandı (model 2, yerel).** Model 1 teslimi sabit kopyayı okumaz — §5 karar 3 ile bilinçli.
 
+- **R2 kalanı ayrı, sınırlı iş: R2-K** (kullanıcı, 13 Aralık: "A4 içine gizlice katma"). Kapsamı yukarıdaki (a)–(c); A4 dilimlerine
+  girmez, A4 kabulü R2 için bir şey iddia etmez; ayrı onayla yapılır (229 §6a).

@@ -1,4 +1,10 @@
-# 229 — A4 Mali ayrım: kapsam ve kabul ölçütleri (1. sürüm, 13 Aralık 2026; BELGE — kod yok)
+# 229 — A4 Mali ayrım: kapsam ve kabul ölçütleri (2. sürüm, 13 Aralık 2026; BELGE — kod yok)
+
+**2. sürüm (13 Aralık, kullanıcı kararları):** §7'deki K-A4-1…7'yi kullanıcı yanıtladı; kararlar §7'de karar metniyle, ilgili kapsam
+maddelerinde uygulanmış hâliyle duruyor. Yeni: "ücret tanımsız" ile bilinçli "ücretsiz iş" ayrımı (§3 A4-3a), sonradan ücret
+tamamlama (A4-3b), `fis_kes` bağlantısının teknik önerisi (§3 A4-1a), A4'ün küçük uygulama dilimleri (§8; ilk dilim: ücret kimlikleri,
+yetkiler, teslimde ücret sabitleme). Kullanıcı: "Henüz A4 koduna başlama. Canlı, main ve yayın kapsam dışında." R2'nin şablon /
+kopyalama eksikleri A4'e KATILMAZ; ayrı, sınırlı iş olarak §6a'da korunur.
 
 Kullanıcı (13 Aralık): "Sonraki adım olarak yalnız A4 mali ayrım kapsamını ve kabul ölçütlerini hazırla; kod yazma. Teslimde cari kaydı
 oluşmaması, hakedişin onayda kesinleşmesi, mali bilgilerin sunucuda korunması ve stok–mali işlem bütünlüğü esas olsun." Ayrıca:
@@ -18,8 +24,9 @@ yalnız yerelde (`claude/model2-yerel`) yapılacaktır.
   tahakkuk, hakediş ya da `car_hareket` geçen hiçbir satır yok. Sonuç: **model 2 üretimde işçilik bugün hiçbir yerde kaydedilmiyor.**
   Model 1'in teslim yolu (`-İşçilik` fişi) model 2 üretimde çalışmaz: eski yol sürüm 2 üretimin aşamasını / adedini / ilerlemesini
   değiştiremez (`a3-sinama` A3-E9, M2201). Eski istemcinin işçilik fişini üretimden bağımsız olarak ayrıca yazıp yazamayacağı
-  ölçülmedi — A4'ün ilk salt okur incelemesinde ölçülecek (§8 adım 1). Bu, A3'ün bilinçli kapsam dışıdır;
-  ama bir sonucu var: **model 2 üretim teslimi A4'ün ücret dondurma kısmı bitmeden canlıya alınamaz** (öneri: geçiş önkoşulu G-A4-1).
+  ölçülmedi — A4'ün ilk salt okur incelemesinde ölçülecek (§8 dilim 0). Bu, A3'ün bilinçli kapsam dışıdır;
+  ama bir sonucu var: **model 2 üretim teslimi ücretin teslimde sabitlenmesi ve hakediş onayı bitmeden canlıya alınamaz** (G-A4-1,
+  kullanıcı onayladı).
 - A3 tablolarında `olusturan uuid default auth.uid()` var; M3 hak bloğu bu tabloları `authenticated`'a `select using (true)` ile açar.
   Ekran okumaz. `silinen_arsiv` canlıda kuruluysa UUID oradan e-postaya eşlenebilir (A3-RAPOR §20.4).
 
@@ -37,7 +44,7 @@ yalnız yerelde (`claude/model2-yerel`) yapılacaktır.
 - Önceki ayrı bir çalışmada ücret onayı / tamir ücreti onayı üzerine sunucu ve istemci işi yapılmıştı; hangi dalda durduğu ve canlıda
   olup olmadığı bu belgede **doğrulanmadı**. A4 başlamadan salt okur olarak kontrol edilecek (tahmin edilmedi).
 
-## 2. A4 ile A6'nın sınırı — KARAR GEREKİR (K-A4-1)
+## 2. A4 ile A6'nın sınırı — KARAR VERİLDİ (K-A4-1)
 
 221 §4: A4 = "mali ayrım: mali fiş ↔ stok fişi bağı, S1 muhasebe onayı, M3 sunucu koruması, fiyat / fatura durumu, maliyet (3.8), M4
 belgeleri"; A6 = "fason ve dönem hakedişi … teslimde cari yok; hakediş S1 onayıyla cariye; aynı iş miktarı iki hakedişe girmez; mahsup
@@ -47,10 +54,13 @@ toplamı ≤ ödeme". Kullanıcının bu turdaki yönergesi "teslimde cari yok" 
 olmalı. A4'e girsin: teslim satırında ücret dondurma ve "hakediş bekliyor" defteri; hakediş belgesinin çekirdeği (taslak → S1 onay →
 aynı işlemde mali fiş + cari alacak, çift hakediş engeli, red / silme serbest bırakır); teslim geri almanın hakedişle bütünlüğü (düzeltme
 belgesi dahil). A6'da kalsın: ek bedel / kesinti nedenleri (S8), avans ve ödeme mahsubu, fason belge adları ve irsaliye bilgileri,
-dönem ekranının zenginlikleri (proses ara toplamları, ücret–cari para birimi farkında kur satırı). Kullanıcı başka bir sınır isterse bu
-bölüm ona göre değişir.
+dönem ekranının zenginlikleri (proses ara toplamları, ücret–cari para birimi farkında kur satırı).
 
-## 3. Kapsam (A4'e girenler; K-A4-1 önerisine göre)
+**Karar (kullanıcı, 13 Aralık):** hakediş çekirdeği A4'te — teslim kaydı, ücretin sabitlenmesi, dönem hakedişi ve onayda cari kayıt.
+**A6'daki kesinti / mahsup tamamlanmadan bütün hakediş sistemi "bitti" sayılmaz.** A4 kabulü yalnız çekirdeği kabul eder; raporlarda
+"hakediş tamamlandı" denmez, "hakediş çekirdeği (A4)" denir.
+
+## 3. Kapsam (A4'e girenler; K-A4-1 kararına göre)
 
 ### A4-1 Mali fiş ailesi ve stok fişine bağ (karar M, M4)
 - Yeni mali başlık + satır (220 §3.6 adlarıyla `mal_fis` / `mal_fis_satir`; yeni modelde `stk2_` önekiyle): tür, cari kimliği, para
@@ -59,7 +69,32 @@ bölüm ona göre değişir.
 - Kesin `car_hareket` **yalnız kesin mali fişten** doğar; bekleyen / reddedilen talep cariye satır yazmaz (220 kural 11).
 - AYR / ÇÖZ / DEV / YOL / UST / AKT / TRF / TÜK / İAD fişine mali fiş bağlanamaz (220 kural 11).
 - Bugünkü `fis_kes` kuralları (numarayı sunucu verir, istek kimliğiyle ikinci yazma yok, fiş silinmez, KDV / yuvarlama, defter)
-  yeni mali yazıcıda aynen geçerlidir. Yeni mali yazıcının `fis_kes`'i mi çağıracağı, yanında mı duracağı → K-A4-6.
+  yeni mali yazıcıda aynen geçerlidir.
+
+### A4-1a `fis_kes` bağlantısı — teknik öneri (K-A4-6: kullanıcı "Claude önersin" dedi; zorunlu koşullar: aynı olay için ikinci cari kayıt
+oluşmaz, stok–mali işlem bütünlüğü)
+Okunan yapı (yerel kaynak `stok-v2/guvenlik/27-b4-kaynak/canli-fis_kes.sql`, `fis-defteri.sql`; canlı eşitliği dilim 0'da md5 ile
+doğrulanacak): `fis_kes(p)` istek kimliğini zorunlu tutar, istek anahtarıyla danışma kilidi alır, `stk_fis.istek` üzerinde tekil dizin
+vardır (aynı istek ikinci fiş yazamaz), asıl yazmayı iç işlev `fis_tek_kes(fis, stok, cari, kasa, istek[, bagli])` yapar. Cari
+satırlarının içeriğini bugün **istemci** gönderir.
+
+Öneri:
+1. **Numara / defter / KDV / yuvarlama tek yerde kalır:** hakediş onay işlevi (ve sonraki A4 mali yazıcıları) ayrı bir fiş yazıcısı
+   yazmaz; aynı işlem içinde iç işlevi (`fis_tek_kes` ya da dilim 0 incelemesinin gösterdiği eşdeğeri) çağırır. Public `fis_kes`
+   RPC'si A4 yazıcılarınca istemci gibi çağrılmaz.
+2. **Cari yükünü sunucu üretir:** tutar, cari kimliği, para birimi hakediş satırlarından ve sabitlenmiş ücretten hesaplanır; istemci
+   tutar / cari satırı göndermez (gönderirse tanınmayan alan reddi).
+3. **Olay anahtarı = belirleyici istek kimliği:** hakediş onayı `hakedis:<hakediş kimliği>`, düzeltme belgesi
+   `hakedis-duzeltme:<belge kimliği>` gibi istemciden bağımsız bir anahtarla yazılır. `stk_fis.istek` tekil dizini aynı olayın ikinci
+   kez fiş / cari doğurmasını veritabanı düzeyinde engeller (yeniden deneme, iki oturum, yanıt kaybı dahil). Ek olarak mali fiş
+   tablosunda (kaynak türü, kaynak kimliği) için kesin durumda tekil kısıt.
+4. **Eski yoldan model 2 işçiliği yazılamaz:** public `fis_kes`, sürüm 2 üretime bağlı (ya da model 2 iş / atama kimliği taşıyan)
+   `İşçilik` cari satırını reddeder (ad + kod). Bugün bu yolun açık olup olmadığı ölçülmedi (§1.1); dilim 1'de önce ölçülür, açıksa
+   kapatılır. Böylece "teslimde cari yok" kuralını eski istemci delemez.
+5. **Tek işlem:** hakediş durumu, mali fiş, `stk_fis` + `car_hareket` aynı veritabanı işleminde; biri düşerse hiçbiri yazılmaz (A4-G4).
+   Kilit sırası A3 / 208 düzeniyle belgelenir (hakediş → teslim kayıtları kimlik sırasıyla → fiş).
+Alternatif (önermiyorum): yeni mali tabloya ayrı numara / defter. Gerekçe: iki defter, çift numara serisi ve gün sonu / cari raporlarının
+iki kaynaktan okunması gerekir; 220 §3.7 tek defter kuralına aykırı.
 
 ### A4-2 Muhasebe onayı (S1)
 - Yeni yetki: muhasebe onayı (sunucuda; ekran yalnız yansıtır). İzinli kişi kendi hazırladığını tek adımda kesinleştirir; izinsizin
@@ -79,13 +114,36 @@ bölüm ona göre değişir.
 - **Cariye hiçbir şey yazılmaz** — fasoncu, parça başı personel, bölüme bağlı proses için de (bölümde bugünkü gibi cari etkisiz bölüm
   tahakkuku; hakedişe girmez).
 - Ücret sunucunun kayıtlı ücret tanımından okunur; istemci ücret göndermez, teslim alan kişi ücreti ne girer ne görür.
-- **Ücret tanımı proses kimliğiyle** tutulur (bugünkü ad anahtarı yerine). Mevcut ad anahtarlı ücretlerin taşınması → K-A4-3.
-- Ücret tanımı yoksa ne olur → K-A4-4 (öneri: teslim durmaz, satır "ücret tanımsız" işaretiyle hakedişe giremez ve muhasebe listesinde
-  görünür; "0 ücret" ile karışmaz).
-- Tamir ücretini girmek ayrı bir mali yetkidir (220 §3.7).
+- **Ücret tanımı proses kimliğiyle** tutulur (bugünkü ad anahtarı yerine). Mevcut ad anahtarlı ücretler K-A4-3 kararıyla taşınır: tek aday yalnız öneri, kullanıcı doğrular; belirsiz eşleme durur.
+- **Ücret durumu üç değerli** ve teslim anında sabitlenir: `sabit` (tutar + para birimi), `tanimsiz`, `ucretsiz`. Teslim kaydı sonradan
+  ancak A4-3b yoluyla değişir.
+- Teslimde geçerli ücret sabitlenir: ücret tanımının **teslim işleminin sunucu zamanındaki** değeri; ücret tanımı değişiklikleri
+  geçmişiyle tutulur (tartım tanımı geçmişi kalıbı), geçmiş tanımlar silinmez.
+
+### A4-3a Ücret tanımsız ≠ ücretsiz iş (K-A4-4 kararı + kullanıcı ek talimatı)
+- **Ücret tanımsız:** fiziksel teslim DURMAZ; kayıt `tanimsiz` işaretlenir; **sıfır ücret sayılmaz**, hakedişe alınamaz (sunucu ret,
+  ad + kod), muhasebe / ücret yetkilisinin "ücreti tamamlanacak teslimler" listesinde görünür. Maliyet hesabında "ücret eksik" diye
+  ayrı gösterilir, 0 ile toplanmaz.
+- **Ücretsiz iş:** yalnız açık tanımla olur — ücret tanımında `ucretsiz` türü (ürün + proses kimliği için), **ücretsiz doğrulama
+  yetkisi** olan kişinin onayıyla, gerekçe zorunlu, iz (hazırlayan, doğrulayan, zaman). Yetkisiz kişinin girdiği ücretsiz tanımı
+  doğrulanana kadar geçersizdir; o sırada yapılan teslim `tanimsiz` olur (ücretsize kaymaz). Boş, 0 ya da silinmiş tutar hiçbir
+  zaman ücretsiz sayılmaz.
+- Ücretsiz satırın hakedişteki yeri → K-A4-8 (öneri: hakediş gerektirmez, "ücretsiz — kapandı" olarak listelenir, cariye 0 satır
+  yazılmaz).
+
+### A4-3b Ücretin sonradan tamamlanması (K-A4-4 kararı)
+- `tanimsiz` teslim kaydına ücret ya da ücretsiz işareti yalnız **ücret tamamlama yetkisiyle**, sunucu işleviyle verilir; gerekçe
+  zorunlu; iz: kim, ne zaman, önceki durum, yeni değer, gerekçe, istek kimliği. Değişiklik ayrı geçmiş tablosuna eklenir (üstüne
+  yazılmaz).
+- Ekran o anki ücret tanımını **öneri** olarak gösterir; tanım sonradan eklense bile eski `tanimsiz` kayıtlara **kendiliğinden
+  yayılmaz** (otomatik düzeltme yok).
+- Tamamlanan ücret o andan itibaren sabittir (MB-5). `sabit` ya da `ucretsiz` bir kaydı değiştirmek tamamlama değildir: hakedişe
+  girmemişse aynı yetki + gerekçeyle düzeltme kaydı, kesin hakedişteyse yalnız düzeltme belgesiyle (A4-5).
+
+- Tamir ücretini girmek ayrı bir mali yetkidir (220 §3.7); girilmemiş tamir ücreti de `tanimsiz` olur.
 - Model 1 üretimin teslimi (eski yol, `-İşçilik` fişi) DEĞİŞMEZ; iki model karışmaz.
 
-### A4-4 Hakediş çekirdeği: taslak → onay (S1, S7, 3.10)
+### A4-4 Hakediş çekirdeği: dönem hakedişi, taslak → onay (S1, S7, 3.10)
 - Yetkili kişi çalışanı (fasoncu ya da parça başı personel) ve dönemi seçer; o çalışanın **bekleyen** işçilik teslim kayıtları belge
   belge listelenir: teslim / hesaba alınan / taslakta / bekleyen. Satır ya da satırın bir kısmı alınabilir.
 - Satır tutarı = alınan miktar × dondurulmuş birim ücret. (Ek bedel / kesinti / mahsup A6'da — K-A4-1.)
@@ -94,7 +152,7 @@ bölüm ona göre değişir.
   alacak (net tutar). Satırlar "hesaba alındı".
 - Red ya da taslak silme ayrılan miktarları serbest bırakır.
 - **Çift hakediş engeli (sunucu):** Σ (taslak + kesin hakediş miktarı) ≤ hakedişe esas miktar; teslim kayıtları kilitlenerek denetlenir;
-  aşan ret (ad + kod). Malzeme verme / iade satırı hakedişe seçilemez.
+  aşan ret (ad + kod). Malzeme verme / iade satırı hakedişe seçilemez. `tanimsiz` kayıt seçilemez.
 - Hakediş ≠ ödeme: hakediş yalnız alacak doğurur; ödeme ayrı kasa / banka belgesidir.
 
 ### A4-5 Geri alma ↔ hakediş bütünlüğü (220 §3.10 "Geri alma", M2)
@@ -103,8 +161,10 @@ bölüm ona göre değişir.
 - Kesin hakedişteki teslim: kesin hakediş değişmez. Mali izinli kişi geri almayı **hakediş düzeltme belgesiyle tek işlemde** yapar
   (aynı teslim kaydına bağlı eksi satır; cariyi aynı tutarda geri alır). İzinsiz kişinin isteği muhasebeye iptal talebidir; o zamana
   kadar hiçbir şey değişmez. A3 "Geri al" ekranı bu engeli adıyla ve bağlı mali belgeyle gösterir (tutar yalnız görme iznine).
-- Eksikle kapat, telafi ve tamir yolları: hurdaya ücret yok; tamir işinin ücreti tamir ücretinden; telafi işi normal proses ücretiyle
-  (220'de ayrıca yazılmadı → K-A4-7).
+- Eksikle kapat, telafi ve tamir yolları: hurdaya ücret yazılmaz; tamir işinin ücreti tamir ücretinden; **telafi işi normal proses
+  ücretiyle, telafi tesliminde geçerli ücret sabitlenerek** (K-A4-7 kararı).
+- **Kesinleşmiş hakediş sessizce değişmez** (K-A4-7 kararı, genel kural): hurda / telafi / akıbet sonradan değişse de kesin hakediş
+  aynı kalır; gereken fark ayrı **düzeltme belgesiyle** (yukarıdaki kalıp) yazılır.
 
 ### A4-6 S-3: stok satırı içeren grubun mali yarısı ayrıca yazılamaz (A4-S3, zorunlu)
 221'deki (a)–(d) aynen: (a) her mali yazıcı stoklu grupta `stk2_mali_grup_kapi`'yı aynı işlemde çağırır, çağırmayan yazma yolu kalmaz
@@ -112,12 +172,12 @@ bölüm ona göre değişir.
 ya da geri alınınca grubun mali yarısı yazılmamış / birlikte geri alınmış olur; (d) bağımsız mali işlemler (tahsilat, ödeme, virman,
 ürünsüz alış / satış) sürer ve eski yoldaki ürünsüz satır belirsizliği (A1-RAPOR §0.1) yeni modelde kapanır.
 
-### A4-7 Mal kabulünde fiyat / fatura durumu ve fatura eşleştirme (S3, M4) — kapsam önerisi: A4'ün SON adımı
+### A4-7 Mal kabulünde fiyat / fatura durumu ve fatura eşleştirme (S3, M4) — A4'ün son dilimi (K-A4-2 kararı)
 - Kabul anında cari ve mali belge yok (A2'de zaten böyle). Fiyat ekseni (bekliyor / biliniyor) ve fatura ekseni (bekliyor / kısmi /
   tamamlandı) ayrı; fiyat yalnız alış fiyatı görme iznine.
 - Alış faturası satırları kabul satırlarına kimlikle bağlanır; **eşleştirme ikinci stok girişi oluşturmaz**; Σ faturalanan (kesin +
   bekleyen) ≤ kabul miktarı (satır kilitli); fazla "mal gelmedi" olarak ayrı kalır.
-- Kapsamın büyüklüğü nedeniyle A4-7'nin A4'te mi, ayrı bir alt aşamada mı yapılacağı → K-A4-2'nin parçası.
+- K-A4-2 kararı: A4 içinde, son dilim (§8 dilim 8).
 
 ### A4-8 Mali bilgilerin sunucuda korunması (M3, A4-O) ve okuma yetkileri
 - Yeni mali tablolar (A4-1…A4-5'in hepsi) **`authenticated`'a toptan okunmaz**: okuma görme iznine göre RLS ya da yetkili işlevle;
@@ -126,10 +186,16 @@ ya da geri alınınca grubun mali yarısı yazılmamış / birlikte geri alınm�
   görme iznini kendiliğinden getirmez.
 - Üretim / teslim ekranlarının okuduğu görünüm ve işlevlerde ücret / tutar sütunu YOK (S4) — şemadan ölçülür.
 - Ücret tanımı (`prosesUcretleri`'nin yerini alan kimlikli tablo) personel ücreti görme iznine.
-- **`olusturan` ve iz sütunları (kullanıcı: A4'te birlikte değerlendirilecek):** mali tablolardaki hazırlayan / onaylayan izleri yalnız
-  mali görme iznine; A3 tablolarındaki `olusturan` için seçenekler (sütun düzeyi hak / iz sütunsuz görünüm / bugünkü gibi) → K-A4-5.
-- **Eski gömülü mali alanlar** (`car_hareket` okuması, ürün fiyatları, sipariş kalem fiyatları, `maas` …) A4'te ayrıştırılacak mı →
-  K-A4-2. Ayrıştırılmazsa A4 kabulü bu alanlar için koruma İDDİA ETMEZ; açık liste olarak kalır.
+- **`olusturan` ve iz sütunları (K-A4-5 kararı):** yalnız numara (UUID) olduğu gerekçesiyle **topluca kaldırılmaz**. Belgeyi
+  hazırlayan / onaylayan bilgisi, **o belgeyi ve işlem geçmişini görme yetkisine** göre açılır: belgeyi göremeyen izi de göremez;
+  belgeyi görüp işlem geçmişini görme yetkisi olmayan kişi izi görmez. Kimliğin kişi adına çevrilmesi yalnız yetkiyi denetleyen
+  sunucu işleviyle (oturum e-postası gösterilmez). A3 tablolarındaki `olusturan` da aynı kurala bağlanır (dilim 6).
+- **Eski gömülü mali alanlar (K-A4-2 kararı):** A4'te **ayrı alt aşamalarla** ayrıştırılır (§8 dilim 7a–7c); fatura eşleştirme son adım
+  olabilir. **İlk kullanılabilir sürümde sunucu tarafı gizlilik zorunlu.** Bu belgedeki okuma (onayına sunulur, §7 K-A4-2 notu): A4'ün
+  yeni mali tabloları ilk dilimden itibaren gizli doğar; ayrıca A4 "kullanılabilir" diye sunulmadan önce **A4'ün yeni sakladığı bilginin
+  aynısını açık eden eski kanallar** sunucuda kapanmış olmalı — en az `urunler.prosesUcretleri` (yeni ücret tanımının eski kopyası),
+  `uretim` içindeki `tamirUcret` / `bolumTahakkuklari` ve `car_hareket` / `stk_fis` tutar okuması (onaylanan hakediş cariye oraya
+  düşer). Aksi hâlde yeni tablodaki gizlilik eski alandan delinir.
 
 ### A4-9 Maliyet (3.8) — kapsam önerisi: yalnız işçilik tarafı
 - Mamul maliyetinde işçilik: kesin hakediş tutarı; hakediş öncesi dondurulmuş ücret "tahmini". Malzeme maliyeti yöntemi (son 3 ay
@@ -163,7 +229,11 @@ Her ret iletisi ad + kod taşır.
 | A4-T1 | Model 2 Teslim Al cariye yazmaz: teslimden önce / sonra `car_hareket` satır sayısı ve ilgili carinin bakiyesi aynı — fasoncu, parça başı personel, bölüme bağlı proses için ayrı ayrı. Kısmi teslim, son teslim + mamul girişi, hurdalı teslim, tamir teslimi dahil. |
 | A4-T2 | Teslim anındaki ücret işçilik teslim kaydına yazılır; sonra ücret tanımı değişir → eski kayıt değişmez, yeni teslim yeni ücretle (220 §3.10 örneği: 12 → 13). Kayıt doğrudan değiştirilemez. |
 | A4-T3 | Ücret proses kimliğiyle bağlı: proses adı Tanımlar'da değiştirilince sonraki teslim aynı ücreti bulur. |
-| A4-T4 | Hurdaya ücret yok; tamir işinde tamir ücreti; ücret tanımı yoksa K-A4-4'te seçilen davranış (sessiz 0 yok). |
+| A4-T4 | Hurdaya ücret yok; tamir işinde tamir ücreti; telafi işinde telafi tesliminde geçerli proses ücreti. |
+| A4-T4a | Ücret tanımı yok → teslim YAPILIR (stok / adet A3 ile aynı), kayıt `tanimsiz`; tutar alanı boş (0 değil); hakedişe alma reddi (ad + kod); "ücreti tamamlanacak" listesinde görünür. |
+| A4-T4b | Ücretsiz iş: doğrulanmış `ucretsiz` tanımı → kayıt `ucretsiz`. Doğrulanmamış ücretsiz tanımı, 0 tutar, boş tutar, silinmiş tanım → kayıt `tanimsiz` (her biri ayrı sınama). Yetkisiz kişi ücretsiz tanımını doğrulayamaz; doğrulama gerekçesiz reddedilir. |
+| A4-T4c | Sonradan tamamlama: yetkisiz → ret, hiçbir şey değişmez; yetkili + gerekçe → tek geçmiş satırı (önceki / yeni / kim / ne zaman / gerekçe); aynı istek kimliğiyle tekrar → önceki sonuç; tanım sonradan eklenince eski `tanimsiz` kayıtlar kendiliğinden değişmez. |
+| A4-T4d | Eski yol: public `fis_kes` ile sürüm 2 üretime bağlı `İşçilik` cari satırı → ret (önce ölçülür; açıksa önce / sonra kanıtı). |
 | A4-T5 | İstemci yükünde ücret alanı kabul edilmez (tanınmayan alan reddi). Teslim ekranlarının okuduğu görünüm / işlevlerde ücret alanı yok (MB-9); üretim yetkili rol işçilik kayıt tablosundan satır alamaz. |
 | A4-T6 | Model 1 üretimin teslimi değişmedi (eski `-İşçilik` yolu aynı sonuç; önce / sonra). |
 
@@ -172,9 +242,10 @@ Her ret iletisi ad + kod taşır.
 |---|---|
 | A4-H1 | Taslak cariye yazmaz; kesin bakiyeye girmez; "Onay bekleyen" toplamında yalnız görme izni olana görünür. |
 | A4-H2 | Onay muhasebe onayı yetkisiyle, tek işlemde: hakediş kesin + mali fiş kesin + tek cari alacak satırı (net). Yetkisiz kişi onaylayamaz (ret, hiçbir şey değişmez); yetkili kendi taslağını tek adımda kesinleştirir ve iz bunu gösterir. |
+| A4-H3a | `tanimsiz` kayıt hakedişe alınamaz; `ucretsiz` kayıt K-A4-8'de seçilen biçimde. |
 | A4-H3 | Çift hakediş: aynı miktarı ikinci taslağa ya da kesine alma → ret; iki oturumdan eşzamanlı iki taslak aynı satırı aşarsa biri ret (kilit sırası belgeli). |
 | A4-H4 | Red ve taslak silme ayrılan miktarı serbest bırakır; bekleyen miktar geri gelir. |
-| A4-H5 | Aynı istek kimliğiyle tekrar → önceki sonuç; farklı içerik → ret (F-2 kalıbı); yanıt kaybında çift kayıt yok. |
+| A4-H5 | Aynı istek kimliğiyle tekrar → önceki sonuç; farklı içerik → ret (F-2 kalıbı); yanıt kaybında çift kayıt yok. Aynı hakediş iki oturumdan / iki istek kimliğiyle onaylanırsa ikinci onay ret ve ikinci `stk_fis` / `car_hareket` YOK (olay anahtarı, A4-1a). |
 | A4-H6 | Hakediş ≠ ödeme: ödeme belgesi hakedişi değiştirmez. |
 
 **Geri alma bütünlüğü (A4-5)**
@@ -182,6 +253,7 @@ Her ret iletisi ad + kod taşır.
 |---|---|
 | A4-G1 | Hakedişsiz teslimin geri alınması işçilik teslim kaydını aynı işlemde iptal eder; cari değişmez. |
 | A4-G2 | Taslaktaki teslim geri alınınca taslak satırı düşer, hakediş "değişti" işareti alır. |
+| A4-G3a | Kesin hakediş, bağlı teslim / telafi / akıbet sonradan değişse de aynı kalır; fark yalnız düzeltme belgesiyle (önce / sonra hakediş satırları birebir aynı). |
 | A4-G3 | Kesin hakedişteki teslim: izinsiz kişide hiçbir şey değişmez, iptal talebi yazılır; izinli kişide teslim geri alma + düzeltme belgesi tek işlemde, cari aynı tutarda geri. Geri alma ekranı engeli ve bağlı belgeyi adıyla gösterir (tutar yalnız görme iznine). |
 | A4-G4 | Yarıda kesilen işlem (bir adım başarısız) hiçbir şey yazmaz: stok, işçilik kaydı, hakediş, mali fiş, cari birlikte ya da hiç. |
 
@@ -199,8 +271,8 @@ Her ret iletisi ad + kod taşır.
 | A4-O1 | Rol rol: üretim / teslim yetkili, mali görme izni olmayan rol yeni mali tablolardan ve görünümlerden **satır da sayı da** alamaz (doğrudan `select`, `count`, görünüm, RPC). Görme izni olan rol yalnız kendi iznindeki türü alır. |
 | A4-O2 | Yeni mali tablolara doğrudan yazma 42501. Yalnız sunucu işlevleri yazar; iç işlevlere toptan hak yok. |
 | A4-O3 | `authenticated`'a `using (true)` ile açılan yeni mali tablo / görünüm sıfır (şema taraması). |
-| A4-O4 | İz sütunları (hazırlayan / onaylayan / `olusturan`) K-A4-5'te seçilen kurala uyar; ölçülür. |
-| A4-O5 | (K-A4-2'ye göre) eski gömülü alanlardan A4'e alınanlar için aynı rol sınaması; alınmayanlar açık listede adıyla. |
+| A4-O4 | İz sütunları (hazırlayan / onaylayan / `olusturan`) topluca silinmemiş; belgeyi görmeyen rol izi alamaz; belgeyi görüp işlem geçmişi yetkisi olmayan rol izi alamaz; ikisi de olan rol alır; kişi adına çeviri yalnız yetkili işlevle (rol rol). |
+| A4-O5 | Eski gömülü alanlar: her ayrıştırma dilimi kendi alanları için aynı rol sınaması; "ilk kullanılabilir sürüm" kapısında (§8) ücret / tamir ücreti / bölüm tahakkuku / cari tutarı eski kanallardan yetkisiz rol okuyamaz. Henüz ayrıştırılmamış alanlar adıyla açık listede. |
 
 **Uçtan uca ve regresyon**
 | # | Ölçüt |
@@ -215,26 +287,62 @@ Her ret iletisi ad + kod taşır.
 - Canlı kurulum, geçiş, eski kayıtların taşınması (yalnız taşıma KURALI tasarlanır: K-A4-3).
 - Maaş tahakkuku düzeni (değişmez).
 - A3'ün açık kalanları: stoktaki mamul tamiri, REZ SINIR D1, 228, R2 (A3-RAPOR §21).
+- A6: ek bedel / kesinti nedenleri (S8), avans ve ödeme mahsubu, fason belge adları; bunlar bitmeden hakediş sistemi bütünüyle bitmiş
+  sayılmaz (§2).
 
-## 7. Senden beklenen kararlar (işi değiştiren)
+### 6a. R2 kalanı — AYRI, SINIRLI İŞ (A4'e katılmaz)
+Kullanıcı: "R2'deki şablon / kopyalama eksiklerini ayrı, sınırlı iş olarak koru; A4 içine gizlice katma." A4'ün hiçbir dilimi bu
+yollara dokunmaz; A4 kabulü R2 için bir şey iddia etmez. İş adı **R2-K** (kapsamı A3-RAPOR §21.1 R2 satırı ve 227 §9):
+(a) ürün kartı "Şablondan reçete", Modelhane şablon seçimi → koleksiyona alma, şablondan gelen bekleyen kartlar kimliksiz taslak satır
+üretiyor; (b) şablon uygulama ve stoktan kopya `receteEkProsesler`'i yalnız adla, `receteEkProsesKimlik`'siz ekliyor;
+(c) `stokDegisimSatirlari` bayat `birimId` bırakabilir (sunucu M2284 reddeder; ekranda sınanmadı). R2-K ayrı onayla, ayrı dalda ya da
+ayrı commit dizisiyle yapılır; A4 dilimleriyle aynı commit'e girmez. Sırası kullanıcının kararıdır (A4 dilim 1'den bağımsız).
 
+## 7. Kararlar (kullanıcı, 13 Aralık) ve açık kalan sorular
+
+| # | Konu | Karar | Belgedeki yeri |
+|---|---|---|---|
+| K-A4-1 | Hakediş çekirdeği | A4'te: teslim kaydı, ücretin sabitlenmesi, dönem hakedişi, onayda cari kayıt. A6'daki kesinti / mahsup tamamlanmadan bütün hakediş sistemi bitti sayılmaz. | §2, A4-3, A4-4 |
+| K-A4-2 | Mali alanların ayrılması | A4'te ayrı alt aşamalarla; fatura eşleştirme son adım olabilir. İlk kullanılabilir sürümde sunucu tarafı gizlilik zorunlu. | A4-8, §8 dilim 7, kapı U |
+| K-A4-3 | Eski ücretlerin kimliğe bağlanması | Tek aday önerilir, kullanıcı doğrular; belirsiz eşleme durdurulur. | §8 dilim 1 |
+| K-A4-4 | Ücret tanımsız teslim | Fiziksel teslim durmaz; "ücret tanımsız" işaretlenir; sıfır ücret sayılmaz, hakedişe alınamaz. Sonradan tamamlama yetkili, gerekçeli, izlenebilir. Ek: ücretsiz iş ayrı — açıkça tanımlanmış ve yetkili tarafından doğrulanmış olmalı. | A4-3a, A4-3b |
+| K-A4-5 | Kullanıcı kimlikleri | Yalnız numara olması nedeniyle topluca kaldırılmaz; hazırlayan / onaylayan bilgisi ilgili belgeyi ve işlem geçmişini görme yetkisine göre açılır. | A4-8, A4-O4 |
+| K-A4-6 | `fis_kes` bağlantısı | Teknik çözümü Claude önerir; aynı olay için ikinci cari kayıt oluşmaması ve stok–mali işlem bütünlüğü zorunlu. | A4-1a (öneri, onayına) |
+| K-A4-7 | Telafi ücreti | Normal proses ücreti önerilebilir; teslimde geçerli ücret sabitlenir; hurdaya ücret yazılmaz; kesinleşmiş eski hakediş sessizce değiştirilmez, gerekiyorsa ayrı düzeltme belgesi. | A4-5, A4-G3a |
+| G-A4-1 | Geçiş önkoşulu | Ücretin teslimde sabitlenmesi ve hakediş onayı tamamlanmadan model 2 teslimi canlıya alınmaz (kullanıcı: "en önemli koşul"). | §1.1, §8 |
+
+**Açık kalan sorular (kod öncesi yanıt gerekmez; ilgili dilimden önce sorulur):**
 | # | Soru | Önerim |
 |---|---|---|
-| K-A4-1 | A4 / A6 sınırı: hakediş çekirdeği A4'te mi? | Evet (§2): ücret dondurma + hakediş taslak / onay / çift engel / geri alma bütünlüğü A4'te; S8, mahsup, fason belge adları A6'da. |
-| K-A4-2 | Eski gömülü mali alanlar (`car_hareket` okuması, ürün / sipariş fiyatları, `maas` …) A4'te ayrıştırılsın mı? A4-7 (fatura eşleştirme) A4'te mi? | A4: yeni mali tablolar + ücret tanımı (teslim onu okuduğu için). Eski alanların ayrıştırılması ayrı alt aşama (açılıştaki "bütün tabloları oku" düzenini ve eski istemciyi etkiler); A4 kabulü bunlar için koruma iddia etmez. A4-7 A4'ün son adımı. |
-| K-A4-3 | Ad anahtarlı `prosesUcretleri`'nin kimlikli ücret tanımına taşınması: tek aday adlar kendiliğinden mi, her biri onayla mı? | Reçete doğrulamasıyla aynı kalıp: tek aday yalnız öneri, kullanıcı onaylar; belirsiz ad durur; otomatik eşleme yok. |
-| K-A4-4 | Ücret tanımı olmayan proseste teslim. | Teslim durmaz; kayıt "ücret tanımsız" işaretli, hakedişe giremez, muhasebe listesinde görünür. Alternatif: teslim ret. |
-| K-A4-5 | `olusturan` / iz sütunlarının okunması (A3 tabloları dahil). | Mali tablolarda yalnız mali görme iznine. A3 tablolarında `olusturan`'ı sütun düzeyi hakla `authenticated`'dan çıkarmak (ekran okumuyor). |
-| K-A4-6 | Yeni mali yazıcı ile `fis_kes`'in ilişkisi. | Tek defter kuralı korunur (220 §3.7): yeni mali fiş de deftere numarayla girer; teknik biçim (fis_kes'i iç çağrı olarak kullanmak ya da aynı numara / defter kurallarını yeni işlevde uygulamak) A4 sunucu incelemesinde karşılaştırılıp önerilir. |
-| K-A4-7 | Telafi işinin ücreti (220'de yazılmadı). | Normal proses ücreti (telafi yeni iştir); hurda edilen ilk işe ücret yok — bu bugünkü kuraldan çıkarım, onayınla kesinleşir. |
-| G-A4-1 | Geçiş önkoşulu önerisi | Model 2 üretim teslimi, A4-3 (ücret dondurma) ve A4-4 (hakediş onayı) yerelde kabul edilmeden canlıya alınmaz (aksi halde işçilik hiçbir yerde kaydedilmez). |
+| K-A4-2 notu | "İlk kullanılabilir sürüm"ü bu belge şöyle okudu: A4 kullanıma sunulmadan önce yeni sakladığı bilginin eski kopyaları (proses ücretleri, tamir ücreti, bölüm tahakkuku, cari / fiş tutarları) sunucuda kapanır (kapı U). Doğru mu? | Evet; yoksa yeni tablodaki gizlilik eski alandan delinir. |
+| K-A4-6 onayı | A4-1a önerisi (iç `fis_tek_kes` çağrısı, sunucunun ürettiği cari yükü, belirleyici olay anahtarı, eski yolda model 2 işçilik reddi). | Dilim 3'ten önce onay. |
+| K-A4-8 | Ücretsiz iş hakedişte nasıl görünsün? | Hakediş gerektirmez; "ücretsiz — kapandı" olarak listelenir; cariye 0 satır yazılmaz. Dilim 2'den önce. |
+| K-A4-9 | Ücret tanımının anahtarı: bugünkü gibi ürün + proses mi, yoksa ek olarak fasoncu / personel ayrımı mı? | Dilim 0 bugünkü fason ücret kaynağını ölçer; ölçülmeden öneri verilmez. |
+| K-A4-10 | Ücret tanımlama, ücretsiz doğrulama ve ücret tamamlama aynı yetki mi, üç ayrı yetki mi? | Üç ayrı yetki anahtarı, Yönetici şablonunda üçü birden; personel ücreti görme izni ayrı. Dilim 1'den önce. |
 
-## 8. Önerilen iş sırası (kod onayından sonra; her adım ayrı rapor)
-1. Salt okur inceleme: önceki ücret onayı çalışmasının yeri, `fis_kes` iç yapısı, bütün mali yazıcıların listesi (A4-S3a'nın tabanı).
-2. Ücret tanımı kimlikle + Teslim Al'da ücret dondurma + işçilik teslim kaydı (A4-3, A4-T*).
-3. Hakediş çekirdeği + S1 onay + mali fiş + cari (A4-1, A4-2, A4-4, A4-H*).
-4. Geri alma bütünlüğü (A4-5, A4-G*) — A3 geri alma ekranı engel iletileriyle.
-5. S-3 tam bütünlüğü (A4-6).
-6. Okuma yetkileri / RLS ve iz sütunları (A4-8, A4-O*).
-7. (K-A4-2'ye göre) A4-7 fatura eşleştirme.
-8. A4-E ekran kapsamı ayrı belge (226 kalıbında); sonra ekranlar ve A4-K1.
+## 8. Uygulama dilimleri (kod onayından sonra; her dilim ayrı rapor, ayrı yerel kabul)
+
+Kural: her dilim kendi sunucu işi + sınaması + (gerekiyorsa) ekranıyla biter; yeni mali tablo **doğduğu dilimde** gizli doğar (A4-O1–O3
+o dilimin tablolarına uygulanır); bir dilim sonrakinin işini peşinen yapmaz; R2-K hiçbir dilime girmez (§6a). Canlı / main / yayın hiçbir
+dilimde yok.
+
+| Dilim | İçerik | Kabul ölçütleri | Bağımlı |
+|---|---|---|---|
+| 0 — salt okur inceleme (kod yok) | Önceki ücret onayı çalışmasının dalı / durumu; `fis_kes` / `fis_tek_kes` canlı eşitliği (md5); bütün mali yazıcıların listesi (A4-S3a tabanı); eski istemcinin model 2 üretim için `İşçilik` yazıp yazamadığı (ölçüm, yazmadan); fason ücretinin bugünkü kaynağı (K-A4-9); `prosesUcretleri` ad anahtarlarının yerel kopyada tek aday / belirsiz dağılımı. | Rapor; tahmin yok. | — |
+| **1 — ücret kimlikleri, yetkiler, teslimde ücret sabitleme** | 1-S sunucu: kimlikli ücret tanımı (ürün + proses kimliği; tür `ucretli` / `ucretsiz`; geçmişli); ücretsiz doğrulama; ad anahtarlı ücretlerin taşınması için **öneri** işlevi (tek aday → öneri, kullanıcı doğrular; belirsiz / adaysız → durur, eşleme yazılmaz); yetkiler (K-A4-10); Teslim Al aynı işlemde işçilik teslim kaydı + ücret durumu (`sabit` / `tanimsiz` / `ucretsiz`); tamir ve telafi ücreti; hakedişsiz teslimin geri alınması kaydı aynı işlemde iptal eder; sonradan tamamlama (A4-3b); eski yolda model 2 `İşçilik` reddi (açıksa); yeni tabloların gizliliği. 1-E ekran: ücret tanımı (kimlikli seçim), taşıma önerisi doğrulama, ücretsiz doğrulama, "ücreti tamamlanacak teslimler" listesi. **Cari, hakediş, mali fiş YOK.** | A4-T1–T6, T4a–T4d, A4-G1, A4-O1–O3 (bu dilimin tabloları), MB-2, MB-5, MB-9; A3 kabul zinciri + A1–A3 regresyonu AYNI. | 0 |
+| 2 — hakediş taslağı | Dönem hakedişi taslağı, miktar ayırma, çift hakediş engeli, red / silme serbest bırakır, `tanimsiz` reddi, K-A4-8. Cari yok. | A4-H1, H3, H3a, H4, H5 (taslak), MB-3 | 1 |
+| 3 — onay → mali fiş + cari | S1 muhasebe onayı yetkisi, mali fiş ailesi (A4-1), A4-1a `fis_kes` bağlantısı, olay anahtarı, tek işlem. | A4-H2, H5, H6, A4-G4, MB-1, MB-4, MB-6 | 2, K-A4-6 onayı |
+| 4 — geri alma bütünlüğü + düzeltme belgesi | Taslak / kesin hakedişteki teslimin geri alınması, iptal talebi, düzeltme belgesi; A3 Geri al ekranında engel iletileri. | A4-G2, G3, G3a | 3 |
+| 5 — S-3 tam bütünlüğü | A4-6 (a)–(d). | A4-S3a–d, MB-7 | 3 |
+| 6 — iz sütunları ve işlem geçmişi yetkisi | K-A4-5 kuralı: yeni mali tablolar + A3 tablolarındaki `olusturan`; kişi adına çeviren yetkili işlev. | A4-O4 | 1 (mali tablolar için 3) |
+| 7a — eski ücret kanalları | `urunler.prosesUcretleri`, `uretim.tamirUcret` / `bolumTahakkuklari`, `cariler.maas`: sunucu tarafı okuma ayrımı; model 1 istemcisinin teslim / maaş yollarının etkisi önce ölçülür. | A4-O5 (bu alanlar) | 1 |
+| 7b — cari / fiş tutarı okuması | `car_hareket`, `stk_fis`, `stk_hareket` tutarlarının `using (true)` okumasından çıkarılması; açılıştaki toplu okuma ve eski istemci etkisi. | A4-O5 (bu alanlar) | 3 |
+| 7c — ürün / sipariş / teklif fiyatları | Alış / satış fiyatı, fiyat kuralları, kalem fiyatları. | A4-O5 (bu alanlar) | — |
+| 8 — fatura eşleştirme (son adım) | A4-7. | MB-8 | 3, 5 |
+| 9 — maliyette işçilik | A4-9. | — | 3 |
+| 10 — A4-E ekran kapsamı + uçtan uca | Ayrı ekran kapsam belgesi (226 kalıbı); A4-K1, A4-K2. | A4-K1, K2 | 1–4, 6, 7a, 7b |
+
+**Kapı U — "A4 ilk kullanılabilir sürüm":** dilim 1, 2, 3, 4, 6, 7a, 7b yerelde kabul edilmeden A4 kullanılabilir diye sunulmaz (K-A4-2
+"ilk kullanılabilir sürümde sunucu tarafı gizlilik zorunlu" + yukarıdaki not). **G-A4-1:** model 2 üretim teslimi en az dilim 1 + 2 + 3
+(ücret sabitleme + hakediş onayı) yerelde kabul edilmeden canlıya alınmaz; canlıya alma ayrıca kapı U'ya ve geçiş önkoşullarına bağlıdır.
+Dilim 7c, 8, 9, 5'in kapı U'ya girip girmeyeceği kullanıcının kararıdır (önerim: 5 girsin — S-3 221'de zorunlu).
