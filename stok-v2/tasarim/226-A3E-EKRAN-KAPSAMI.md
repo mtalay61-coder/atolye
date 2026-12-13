@@ -132,7 +132,8 @@ Gösterilen: ihtiyaç / ayrılan / yolda / ustada / tüketilen / fire / eksik (g
 - Sonuç: işlem no + AYR fiş no; bağlı fişler paneli.
 
 ### A3-E3 — İşi Ver
-- Adım ve usta (cari kimliği, yalnız aktif personel) seçilir, iş adedi girilir.
+- Adım ve usta (cari kimliği; **etkin Personel ya da Fason** — A3 11. tur kullanıcı kuralı, müşteri / tedarikçi / Her İkisi tek başına
+  yetmez; liste `stk2_usta_aday_v`, fason etiketli) seçilir, iş adedi girilir.
 - İhtiyaç başına tablo, **ayrı sütunlar**: reçete ihtiyacı · bu işe ayrılmış (seçilen depoda) · verilecek · **ayrılmıştan verilen** ·
   **serbestten fazla verilen** · deponun serbesti · **ustada kalan (işlemden sonra)**.
 - Fazla > 0 ise gerekçe alanı zorunlu ve görünür; fazla 0 iken gerekçe alanı yok (sunucu M2012). Fazla yalnız seçilen deponun serbestinden;
@@ -375,6 +376,9 @@ Kullanıcının yazdığı kural → bugünkü sunucu → yapılacak. "Uyar" = s
 
 **(a) Hurda telafisi.** *Kural:* hurda normal iş kapasitesini kendiliğinden açmaz; hurdanın yerine yeniden üretilecek miktar, kaynak
 hurda kaydına bağlı **açık bir telafi işlemi** gerektirir.
+- **11. turda sunucuda uygulandı (yalnız yerel; A3-RAPOR §16.2)** — aşağıdaki öneriden farklar: hurda kimliği = hurdayı yazan Teslim Al
+  işlemi; yetki ayrı `uretim.hurda_telafi`; telafi hurda adımı ve önceki adımlarda kapasite açar (iki kova); beden tavanı telafi kadar
+  genişler (telafi bedensiz — sınır); `uretilmeyen = greatest(eksik − (hurda − telafi), 0)`. Seçimler onay bekler.
 - Bugün: hurda kapasite açmaz (D4) — **uyar**. Telafi işlemi **yok**: bugün hurdanın yerini doldurmanın tek yolu yok (iş adedi = planlanan).
 - **Yeni iş (öneri; ayrıntı onay bekler):** `stk2_uretim_telafi` — girdi: hurda kaydı kimliği (`stk2_uretim_hurda.id`), adet, gerekçe; yetki
   ayrı ya da `uretim.malzeme_ver` (karar). Sınır: Σ geçerli telafi ≤ o hurda kaydının adedi; adımın iş sınırı = planlanan + geçerli
@@ -390,7 +394,9 @@ olarak kaydedilmesin.
 
 **(c) Hurda akıbeti.** *Kural:* yalnız serbest metin olmasın; Tanımlar'dan yönetilen durum ("hurda alanında tutuluyor / geri dönüşüme
 verildi / imha edildi" gibi) + ek açıklama; fiziksel konumu ve hareketi izlenebilsin.
-- Bugün: `hurda_akibet` serbest metin — **uymuyor**.
+- ~~Bugün: `hurda_akibet` serbest metin — uymuyor.~~ **11. turda sunucuda uygulandı (yalnız yerel; A3-RAPOR §16.3):** serbest metin
+  kaldırıldı; durum tanımı (geçmişli, öntanımlı durum yok), konum = depo kimliği (durum gerektiriyorsa zorunlu, değilse yasak), eklenen
+  hareket zinciri (bayat ekran M2229), yalnız son hareket geri alınır. Durum Tanımlar EKRANI yazılmadı (A3-E4 ile).
 - **Yeni iş (öneri; ayrıntı onay bekler):** Tanımlar'da hurda durumları (kimlik, ad, aktif, sıra; ad değişikliği geçmişli, kayıt kimlikle);
   hurda kaydında `durum_id` + açıklama; konum Tanımlar'dan (hurda alanı / depo kimliği); her durum / konum değişikliği **eklenen**
   bir hurda hareket satırı (önceki → yeni durum ve konum, açıklama, oturum kimliği, sunucu zamanı; eski satır değişmez). Hurda stok
@@ -441,10 +447,29 @@ yolu ve engelleri açık tanımlı.
 | 14 | **Eksikle kapat ekranı** (§5.15f) | Sunucu ✓ (C1..C13) · Ekran | Ekran yapılmadı |
 | 15 | **Eski liste uyumluluğu:** §10.2 tablosundaki süzgeç yerleri sürüm 2 için `stk2_uretim_liste_v`'den okur; sürüm 1 önce / sonra aynı (§5.15g) | Sunucu ✓ (görünüm, C6) · Ekran | **İstemci değişikliği yapılmadı** — eksikle kapat düğmesinden ÖNCE |
 | 16 | Usta adı görünür; ücret / mali alan / oturum e-postası DOM'da yok (§1.5, §5.16) | Ekran | Yapılmadı |
-| 18 | **Hurda telafi işlemi** — hurda kaydı kimliğine bağlı, açık işlem; kapasiteyi yalnız o açar (§10.4-a) | Sunucu | **Yapılmadı** — A3-E4 hurda ekranından ÖNCE |
-| 19 | **Hurda akıbeti** — Tanımlar'dan durum + açıklama, fiziksel konum ve hareket izi (§10.4-c) | Sunucu + Tanımlar ekranı | **Yapılmadı** — A3-E4 hurda ekranından ÖNCE; bugünkü serbest metin yetersiz |
+| 18 | **Hurda telafi işlemi** — hurda kaydı kimliğine bağlı, açık işlem; kapasiteyi yalnız o açar (§10.4-a) | Sunucu ✓ · Ekran | **Sunucu yerelde yapıldı ve sınandı** (13 Aralık, a3-sinama L1–L11; A3-RAPOR §16.2). Telafi ekranı A3-E4 ile; seçimler onay bekler |
+| 19 | **Hurda akıbeti** — Tanımlar'dan durum + açıklama, fiziksel konum ve hareket izi (§10.4-c) | Sunucu ✓ · Tanımlar ekranı | **Sunucu yerelde yapıldı ve sınandı** (13 Aralık, a3-sinama N1–N10, D1–D8; A3-RAPOR §16.3). Durum Tanımlar ekranı ve hurda hareket ekranı A3-E4 ile |
 | 20 | Kapanış geri alma yolu ve engelleri ekranda (§10.4-e) | Sunucu ✓ (C10, C11, C13) · Ekran | Ekran yapılmadı |
 | 17 | Regresyon: A1 / A2 / A3 sunucu, A1-E / A2-E ekran, `test/kosu.sh` (§5.17) | Sunucu + ekran | Sunucu ve A1-E / A2-E bu turda temiz; `kosu.sh` A3-E istemcisiyle koşulacak |
+| 21 | **İş verme iptali ekranı** (kullanıcı, 13 Aralık: son akış kabulünden ÖNCE zorunlu; unutulmuş kapsam olarak kalmasın) — ölçütler aşağıda | Sunucu (kısmen) · Ekran | **Yapılmadı.** Sunucuda `stk2_is_iptal` (kalan iptali) ve `stk2_uretim_geri_al` (İşi Ver'in geri alınması) var; aşağıdaki iki sunucu eksiği ekrandan önce kapanmalı |
+| 22 | **Usta uygunluğu** — etkin Personel + Fason iş alır; müşteri / tedarikçi / Her İkisi tek başına almaz; rol kimlikle (cari tipi + fason etiketi), işe yazılır | Sunucu ✓ · Ekran ✓ | **Yerelde yapıldı ve sınandı** (13 Aralık, a3-sinama P1–P7, a3e3-ekran E1 / B5b; A3-RAPOR §16.1). Sınır: fason etiket adıyla tanınır (model 1 ile aynı) |
+
+**Madde 21 — iş verme iptali ekranı kabul ölçütleri (öneri; ayrıntı onay bekler).** Kullanıcı yanlış verdiği ya da kalanını iptal etmek
+istediği işi güvenli biçimde sonuçlandırabilmeli:
+1. İki ayrı yol, ekranda ayrı düğme ve açıklamayla: **(a) "İşi Ver'i geri al"** — iş hiç teslim alınmamışsa İşi Ver işlemini (UST fişiyle
+   birlikte) geri alır, malzeme depoya / ayrılmışa döner (`stk2_uretim_geri_al`); engeller görünümden (`stk2_uretim_geri_v`) önceden ve
+   gerekçesiyle gösterilir (sonraki işlem, kapanış, telafi bağı…); **(b) "Kalanı iptal et"** — kısmen teslim alınmış işin açık kalanı
+   (`stk2_is_iptal`); teslim alınan ve hurda değişmez, kapasite plan / telafi kovasına döner.
+2. Onay penceresi işin kimliği, ustası (ad), adımı ve sayıları (iş / teslim / hurda / iptal edilecek kalan) ile; ustadaki malzeme
+   iptalle DÖNMEZ — ayrı listelenir ve İade al / Aktar / Kapat'a (A3-E5) yönlendirilir (sessizce ustada kalmasın).
+3. **Sunucu eksiği 1 — bayat ekran:** `stk2_is_iptal` bugün sunucudaki o anki kalanı iptal eder; ekranın gördüğü kalanı almaz. Arada
+   teslim olduysa daha az iptal edilir ve kullanıcıya söylenmez. Ekrandan önce: yük ekranın gördüğü kalanı taşısın, farklıysa ret.
+4. **Sunucu eksiği 2 — gerekçe:** `aciklama` bugün isteğe bağlı; iptal gerekçesi zorunlu olsun mu — karar.
+5. Yetki: bugün `uretim.malzeme_ver` (İşi Ver ile aynı); geri alma yolu ayrıca `stok.silme` ister — ekranda yetkisiz kullanıcıya düğme
+   yok, sunucu 42501 aynen.
+6. Belirsiz sonuç (aynı istekle doğrulama), iki cihaz (ikisi aynı işi iptal / biri teslim biri iptal), yenileme sonrası ekran = görünüm;
+   iptal edilen işin geri alınması (iptal işleminin geri alınması) ve kapanış dururken M2258 ekranda aynen.
+
 
 A3-E dışında kalan, geçiş için ayrı önkoşullar (bu listeye girmez, unutulmasın): b3a dar istisnası canlı işlevi değiştirir — **ayrı onay**;
 G-1 geçiş önkoşulu; A3-R zorunlu; S-3 A4 ölçütü (tamamlanmadı); stoktaki mamulün tamir yolu (§10.3) karar bekliyor.
