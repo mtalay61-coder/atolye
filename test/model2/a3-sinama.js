@@ -52,6 +52,7 @@ const KUL = {
   kgs: "m3kapatgeri@atolye.local", // uretim: eksikle_kapat + stok: silme (kapanışın geri alınması: geri almanın genel stok.silme şartı + ayrı yetki)
   htf: "m3telafi@atolye.local", // uretim: YALNIZ hurda_telafi ("Hurda telafisi aç") — başka hiçbir yazma yok
   car: "m3cari@atolye.local", // cari: YALNIZ duzenleme (A3 12. tur: fason rol kaydı cari düzenleme yetkisiyle) — üretim / stok yetkisi yok
+  stk: "m3stok@atolye.local", // stok: goruntuleme + duzenleme — tanımlar yetkisi YOK (A3 13. tur: hurda durumu yönetemez)
 };
 
 let istekNo = 0;
@@ -183,6 +184,7 @@ async function kullanicilar(c) {
     { id: "m3-kg", kullaniciAdi: "m3kapatgeri", eposta: KUL.kgs, rol: "Personel", yetkiler: { uretim: { eksikle_kapat: true }, stok: { silme: true } } },
     { id: "m3-h", kullaniciAdi: "m3telafi", eposta: KUL.htf, rol: "Personel", yetkiler: { uretim: { hurda_telafi: true } } },
     { id: "m3-c", kullaniciAdi: "m3cari", eposta: KUL.car, rol: "Personel", yetkiler: { cari: { duzenleme: true } } },
+    { id: "m3-s", kullaniciAdi: "m3stok", eposta: KUL.stk, rol: "Personel", yetkiler: { stok: { goruntuleme: true, duzenleme: true } } },
   ];
   await c.query(`update tanimlar set veri = jsonb_set(jsonb_set(jsonb_set(coalesce(veri, '{}'::jsonb), '{kullanicilar}', $1::jsonb), '{girisAktifMi}', 'true'),
     '{prosesler}', $2::jsonb) where id = 'tekil'`,
@@ -314,15 +316,17 @@ async function grupS() {
     ok("A3-Ş3 A3 kaydı varken geri al YAPILMAZ (kayıtları sayar, onay yolu yok), şema aynı", r.ok && !t6.ok && /A3 kayıtları var/.test(t6.hata) &&
       /stk2_uretim 1 satır/.test(t6.hata) && semaOzet(db).ozet === sh, kisa(t6.hata, 160));
   } finally { await c.end(); }
-  // Ş4: istemci kaynağında yeni işlev yok (A3-E yapılmadı) — yalnız sunucu.
+  // Ş4: istemcinin çağırdığı A3 yazma işlevleri yalnız yazılmış ekranlarınki.
   const src = fs.readdirSync(path.join(KOK, "src")).filter((f) => f.endsWith(".jsx")).map((f) => fs.readFileSync(path.join(KOK, "src", f), "utf8")).join("\n");
   // A3-E2 "Üretime başlat", A3-R reçete doğrulama ve A3-E3 "İşi Ver" (stk2_is_ver, 13 Aralık) ekranları yazıldı; Teslim Al / İade / Aktar /
   // Kapat / geri alma ekranları (A3-E4..E5) yazılmadı — istemci bu işlevleri çağırmamalı. 11. tur (13 Aralık): kullanıcı kararıyla iş verme
   // iptali (stk2_is_iptal, A3-E3'ün parçası) ile "Üretim tanımları" (hurda durumu + fason kimlik eşlemesi) ekranları eklendi — bunlar artık
-  // istemcide BULUNMALI; Teslim Al / İade / Aktar / Kapat / geri alma hâlâ yok.
-  ok("A3-Ş4 istemci (src) yalnız A3-E2 / A3-R / A3-E3 (+ iş verme iptali, üretim tanımları) işlevlerini çağırır; Teslim Al, İade, Aktar, Kapat, geri alma (A3-E4..E5) yok",
-    !/stk2_(teslim_al|iade_al|aktar|malzeme_kapat|uretim_geri_al|uretim_geri_engel)\b/.test(src) &&
-    ["stk2_is_ver", "stk2_is_iptal", "stk2_hurda_durum_kaydet", "stk2_usta_fason_ilk_esleme", "stk2_usta_fason_kaydet"].every((f) => src.includes(`"${f}"`)));
+  // istemcide BULUNMALI. 13. tur (13 Aralık): A3-E4 Teslim Al ekranı (stk2_teslim_al + salt okur önizleme stk2_teslim_tuketim + mamul
+  // aday görünümü) yazıldı — bunlar da BULUNMALI; bağımsız İade al / Aktar / Kapat / geri alma (İşi Ver'i geri al dahil) hâlâ YOK.
+  ok("A3-Ş4 istemci (src) A3-E2 / A3-R / A3-E3 (+ iş verme iptali, üretim tanımları) ve A3-E4 Teslim Al işlevlerini çağırır; bağımsız İade al, Aktar, Kapat, geri alma (A3-E5 / İşi Ver'i geri al) yok",
+    !/stk2_(iade_al|aktar|malzeme_kapat|uretim_geri_al|uretim_geri_engel)\b/.test(src) &&
+    ["stk2_is_ver", "stk2_is_iptal", "stk2_hurda_durum_kaydet", "stk2_usta_fason_ilk_esleme", "stk2_usta_fason_kaydet", "stk2_teslim_al", "stk2_teslim_tuketim"].every((f) => src.includes(`"${f}"`))
+    && src.includes("stk2_uretim_mamul_aday_v?"));
 }
 
 // ════════════════ A — uçtan uca akış ════════════════
@@ -1488,6 +1492,45 @@ async function grupU() {
       && vw.length === 3 && vw.every((x) => /security_invoker=true/.test(x.o || ""))
       && okY.length === OKUMA.length && okY.every((x) => x.d === false && x.v === "s"),
       `${kodu(oku)} ${anon.map(kodu).join(",")} ${fn.d}/${fn.v} ${JSON.stringify(vw)}`);
+    // A3 13. tur: stk2_a3_denetim_v İÇ DENETİMDİR (hiçbir ekran okumaz) — uygulama rollerine hak yok; yönetici bağlantısı okur.
+    const dn1 = await rolle(c, KUL.yon, "select count(*) from stk2_a3_denetim_v");
+    const dn2 = await rolle(c, KUL.gor, "select count(*) from stk2_a3_denetim_v");
+    const dn3 = await (async () => { await c.query("begin"); await c.query("set local role anon"); const r = await deneTx(c, "select count(*) from stk2_a3_denetim_v"); await c.query("rollback"); return r; })();
+    const dnHak = await tek(c, "select has_table_privilege('authenticated', 'public.stk2_a3_denetim_v', 'select') a, has_table_privilege('anon', 'public.stk2_a3_denetim_v', 'select') n");
+    const dn4 = await tek(c, "select count(*)::int n from stk2_a3_denetim_v");
+    ok("A3-U25 A3 denetim görünümü iç denetim: uygulama rolleri (Yönetici dahil) ve anon okuyamaz (42501, hak yok); yönetici (veritabanı) bağlantısı okur; hiçbir ekran okumaz (istemci kaynağında yok)",
+      kodu(dn1) === "42501" && kodu(dn2) === "42501" && kodu(dn3) === "42501" && dnHak.a === false && dnHak.n === false && dn4.n > 0
+      && !fs.readdirSync(path.join(KOK, "src")).filter((f) => f.endsWith(".jsx")).some((f) => fs.readFileSync(path.join(KOK, "src", f), "utf8").includes("stk2_a3_denetim_v")),
+      `${[dn1, dn2, dn3].map(kodu).join(",")} ${JSON.stringify(dnHak)} ${dn4.n}`);
+    // A3-E4 (13. tur): Teslim Al ekranının mamul varyant adayları — kural stk2_a3_hurda_bedenleri ile AYNI (ürün + beden ölçüsü + emrin renk
+    // KİMLİĞİ; emir renksizse renk süzülmez). Görünüm emrin ek alanını vermez; okuyucu (stok görüntüleyen) okur, anon okuyamaz.
+    const mu = await tek(c, "select uretim_id u from stk2_uretim_recete where durum = 'gecerli' order by uretim_id limit 1");
+    const beklenenAday = async () => (await c.query(`select coalesce(json_agg(json_build_object('o', nullif(b ->> 'olcu_id', ''), 'v', v.id, 'k', (r.rid is not null or r.rad is null))
+        order by nullif(b ->> 'olcu_id', ''), v.id), '[]')::text j
+      from stk2_uretim_recete k cross join lateral jsonb_array_elements(k.bedenler) b
+      cross join lateral (select x.urun_id, nullif(btrim(coalesce(x.ek ->> 'renkId', '')), '') rid, nullif(btrim(coalesce(x.renk, '')), '') rad from uretim x where x.id = k.uretim_id) r
+      join stk_varyant v on v.urun_id = r.urun_id and (nullif(b ->> 'olcu_id', '') is null or v.olcu_id = nullif(b ->> 'olcu_id', '')) and (r.rid is null or v.renk_id = r.rid)
+      where k.uretim_id = $1 and k.durum = 'gecerli'`, [mu.u])).rows[0].j;
+    const gorAday = async () => (await c.query(`select coalesce(json_agg(json_build_object('o', olcu_id, 'v', varyant_id, 'k', kimlikli) order by olcu_id, varyant_id), '[]')::text j
+      from stk2_uretim_mamul_aday_v where uretim_id = $1`, [mu.u])).rows[0].j;
+    const ma1 = { b: await beklenenAday(), g: await gorAday() };
+    const maKol = (await c.query("select attname from pg_attribute where attrelid = 'public.stk2_uretim_mamul_aday_v'::regclass and attnum > 0 order by attnum")).rows.map((x) => x.attname);
+    // Okur rolüyle AD sütunu da okunur (13. tur ekran sınamasında yakalanan hata: görünümdeki stk2_ad çağrısının EXECUTE hakkı çağırana
+    // bakılır → 42501). Ad, stk2_ad('varyant') biçimiyle aynı olmalı.
+    const maOku = await rolle(c, KUL.gor, "select count(*)::int n, bool_and(varyant_ad is not null) a from stk2_uretim_mamul_aday_v where uretim_id = $1", [mu.u]);
+    const maAd = await tek(c, "select bool_and(varyant_ad = stk2_ad('varyant', varyant_id)) e from stk2_uretim_mamul_aday_v where uretim_id = $1", [mu.u]);
+    const maAnon = await (async () => { await c.query("begin"); await c.query("set local role anon"); const r = await deneTx(c, "select count(*) from stk2_uretim_mamul_aday_v"); await c.query("rollback"); return r; })();
+    // Rengi yalnız ADLA yazılmış emir (kimliksiz): adaylar kimlikli = false (ekran kendiliğinden seçmez).
+    await c.query("begin");
+    await c.query(`update uretim set renk = 'Kayıtsız renk', ek = coalesce(ek, '{}'::jsonb) - 'renkId' where id = $1`, [mu.u]);
+    const ma2 = { b: await beklenenAday(), g: await gorAday() };
+    await c.query("rollback");
+    ok("A3-U24 mamul varyant aday görünümü (Teslim Al ekranı) sunucu hurda kuralıyla aynı kapsam: renk kimlikli emirde kimlikli adaylar, rengi yalnız adla yazılı emirde kimlikli = false; emrin ek alanı / mali alan yok; stok görüntüleyen ADLARIYLA okur (ad stk2_ad biçiminde), anon okuyamaz",
+      ma1.b === ma1.g && JSON.parse(ma1.g).length > 0 && JSON.parse(ma1.g).every((x) => x.k === true)
+      && ma2.b === ma2.g && JSON.parse(ma2.g).length > 0 && JSON.parse(ma2.g).every((x) => x.k === false)
+      && esit(maKol, ["uretim_id", "olcu_id", "olcu_ad", "varyant_id", "varyant_ad", "aktif", "kimlikli"])
+      && maOku.ok && maOku.rows[0].n > 0 && maOku.rows[0].a === true && maAd.e === true && kodu(maAnon) === "42501",
+      `${mu.u} ${ma1.g.slice(0, 160)} · ${ma2.g.slice(0, 120)} · ${maKol.join(",")} · ${maOku.ok ? maOku.rows[0].n : kodu(maOku)} ${kodu(maAnon)}`);
 
     // ── yetki ayrımı + canlı korumalar uygulama rolünde: b3a dar izni (yalnız durum yazımı) ve istemci sürüm kapısı
     await F_.bas(c, BAS("ur-2"));
@@ -1825,16 +1868,20 @@ async function grupQ() {
       kodu(k1) === "M2267" && kodu(k2) === "M2267" && kodu(k3) === "M2268" && kodu(k4) === "M2268" && k5.ok && f5.fason === false && f5.kaynak === "elle"
       && kodu(r5) === "M2206" && (await gsay(FY)) === 2 && adliMi(k1, "Sınama fason yeni"),
       `${[k1, k2, k3, k4, k5, r5].map(kodu).join(" ")} ${JSON.stringify(f5)} | ${kisa(k1.ileti, 140)}`);
-    // Elle ekleme: Personel-temelli etiketsiz cari fason yapılır; Müşteri / pasif cari reddedilir.
+    // Elle ekleme: Personel-temelli etiketsiz cari fason yapılır; pasif cari reddedilir. A3 13. tur (kullanıcı): Müşteri temel tipi tek
+    // başına engel değil — açıkça verilen fason rolü esas; cari kartı (tip / etiket) değişmez, müşteri rolü korunur.
+    const mk0 = JSON.stringify((await c.query("select tip, ek from cariler where id = $1", [PER.musteri])).rows[0]);
     const k6 = await oturumla(c, KUL.car, "stk2_usta_fason_kaydet", kay(PER.u2, true, null));
     const k7 = await oturumla(c, KUL.car, "stk2_usta_fason_kaydet", kay(PER.musteri, true, null));
     const k8 = await oturumla(c, KUL.car, "stk2_usta_fason_kaydet", kay(PER.pasif, true, null));
     const k9 = await oturumla(c, KUL.car, "stk2_usta_fason_kaydet", kay(FY, true, false));
     const r6 = await oturumla(c, KUL.ver, "stk2_is_ver", VER(A1, PER.u2, 1));
     const r7 = await oturumla(c, KUL.ver, "stk2_is_ver", VER(A1, FY, 1));
-    ok("A3-Q6 elle ekleme: etiketsiz Personel cari fason yapılır (iş rolü fason); Müşteri ve pasif cari M2268; çıkarılmış fason yeniden eklenir (önceki false) ve iş alır",
-      k6.ok && kodu(k7) === "M2268" && kodu(k8) === "M2268" && k9.ok && r6.ok && (await rol(await atm(r6))) === "fason" && r7.ok,
-      [k6, k7, k8, k9, r6, r7].map(kodu).join(" "));
+    const rm = await oturumla(c, KUL.ver, "stk2_is_ver", VER(A1, PER.musteri, 1));
+    const mk1 = JSON.stringify((await c.query("select tip, ek from cariler where id = $1", [PER.musteri])).rows[0]);
+    ok("A3-Q6 elle ekleme: etiketsiz Personel cari fason yapılır (iş rolü fason); Müşteri temel tipli cari AÇIKÇA fason yapılır (A3 13. tur) ve fason rolüyle iş alır, cari kartı aynen (müşteri rolü korunur); pasif cari M2268; çıkarılmış fason yeniden eklenir (önceki false) ve iş alır",
+      k6.ok && k7.ok && kodu(k8) === "M2268" && k9.ok && r6.ok && (await rol(await atm(r6))) === "fason" && r7.ok && rm.ok && (await rol(await atm(rm))) === "fason" && mk0 === mk1 && /Müşteri/.test(mk1),
+      [k6, k7, k8, k9, r6, r7, rm].map(kodu).join(" ") + " " + mk1);
     // Eşzamanlı iki ekran aynı önceki durumla: ikincisi bekler ve bayat (M2267) — sessiz üzerine yazma yok.
     const yar = await ikili(db, "select stk2_usta_fason_kaydet($1::jsonb) r", [JSON.stringify(kay(PER.u2, false, true))],
       "select stk2_usta_fason_kaydet($1::jsonb) r", [JSON.stringify(kay(PER.u2, false, true))]);
@@ -1894,13 +1941,19 @@ async function grupW() {
     const h0b = await F_.tes(c, TES(d1, 17, null, { ...MAM(9, 8), ...HB() }));
     const h0c = await F_.tes(c, TES(d1, 17, null, { bedenler: [{ olcu_id: B40, adet: 9 }, { olcu_id: B41, adet: 11 }], ...MAM(9, 8), ...HB({ hurda_bedenler: [{ olcu_id: B41, adet: 3 }] }) }));
     const h0d = await F_.tes(c, TES(d1, 17, null, { bedenler: BED, ...MAM(9, 8), ...HB({ hurda_bedenler: [{ olcu_id: B40, varyant_id: "vry-ekr-Taba-40", adet: 3 }] }) }));
+    // A3 13. tur: emrin rengi yalnız ADLA yazılıysa (renkId yok) kendiliğinden varyant seçilmez — ad eşleşmesine dayanılmaz (M2279).
+    // (Model 1 kaydı renk ADINDAN kimliği kendiliğinden damgalar; kimliksiz durum, kaydı olmayan bir renk adıyla oluşur.)
+    await c.query(`update uretim set renk = 'Kayıtsız renk', ek = ek - 'renkId' where id = 'ur-5'`);
+    const ekK = await tek(c, "select renk, ek ->> 'renkId' r from uretim where id = 'ur-5'");
+    const h0e = await F_.tes(c, TES(d1, 17, null, { bedenler: BED, ...MAM(9, 8), ...HB() }));
+    await c.query(`update uretim set renk = 'Siyah', ek = ek || '{"renkId": "r-siyah"}'::jsonb where id = 'ur-5'`);
     const x0 = await depoC(), s40 = await bak(V.S40), s41 = await bak(V.S41);
     const h1 = await F_.tes(c, TES(d1, 16, null, { bedenler: [{ olcu_id: B40, adet: 12 }, { olcu_id: B41, adet: 7 }], ...MAM(9, 7), ...HB() }));
     const H = h1.ok ? h1.s.islem_id : null;
     const hb = await tek(c, "select olcu_id o, varyant_id v, trim_scale(adet)::text n from stk2_hurda_beden_v where hurda_islem_id = $1", [H]);
-    ok("A3-W1 çok bedenli emirde hurda: beden verilmezse M2279 (tahmin yok), teslimin işlenen beden dağılımı verilmezse M2279, bedende işlenenden fazla hurda (41'de 3 > 0) M2279, başka renk varyantı M2279; doğru kayıtta hurda 40 bedenine ve mamul varyantına (Siyah 40, kimlikle tek aday) bağlanır",
-      b0.ok && kt.ok && [h0, h0b, h0c, h0d].every((r) => kodu(r) === "M2279") && h1.ok && hb && hb.o === B40 && hb.v === V.S40 && hb.n === "3",
-      `${kodu(b0)} ${kodu(kt)} ${[h0, h0b, h0c, h0d].map(kodu).join(" ")} ${kodu(h1)} ${JSON.stringify(hb)} | ${kisa(h0.ileti, 100)} | ${kisa(h0c.ileti, 100)}`);
+    ok("A3-W1 çok bedenli emirde hurda: beden verilmezse M2279 (tahmin yok), teslimin işlenen beden dağılımı verilmezse M2279, bedende işlenenden fazla hurda (41'de 3 > 0) M2279, başka renk varyantı M2279; emrin rengi yalnız adla yazılıysa (renk kimliği yok) varyant kendiliğinden SEÇİLMEZ — M2279 «kimliksiz» (ad eşleşmesine dayanılmaz, A3 13. tur); doğru kayıtta hurda 40 bedenine ve mamul varyantına (Siyah 40, kimlikli kapsamdan kesin tek aday) bağlanır",
+      b0.ok && kt.ok && [h0, h0b, h0c, h0d, h0e].every((r) => kodu(r) === "M2279") && ekK.r === null && /kimliksiz/.test(h0e.ileti || "") && h1.ok && hb && hb.o === B40 && hb.v === V.S40 && hb.n === "3",
+      `${kodu(b0)} ${kodu(kt)} ${[h0, h0b, h0c, h0d, h0e].map(kodu).join(" ")} ${JSON.stringify(ekK)} ${kodu(h1)} ${JSON.stringify(hb)} | ${kisa(h0.ileti, 100)} | ${kisa(h0c.ileti, 100)}`);
     const s40b = await bak(V.S40), s41b = await bak(V.S41);
     ok("A3-W2 hurda konumu (Depo C) yalnız yer bilgisi: hurdalı teslim Depo C'ye hareket yazmaz, Depo C bakiyesi ve serbest stoğu (ayırma önerisi) değişmez; mamul stoğu yalnız SAĞLAM kadar artar (Siyah 40 +9, Siyah 41 +7 — 3 hurda serbest / satılabilir stoğa girmez)",
       (await depoC()) === x0 && Number(s40b) - Number(s40) === 9 && Number(s41b) - Number(s41) === 7, `${x0} S40 ${s40}→${s40b} S41 ${s41}→${s41b}`);
@@ -2054,6 +2107,7 @@ async function grupN() {
   try {
     const d1 = await kaydet(KUL.gor, { ad: "Tamire gönderildi", konum_gerekli: true });
     const d2 = await kaydet(KUL.tes, { ad: "Tamire gönderildi", konum_gerekli: true });
+    const d2s = await kaydet(KUL.stk, { ad: "Tamire gönderildi", konum_gerekli: true }); // A3 13. tur: stok düzenleme tek başına yetmez
     const d3 = await kaydet(KUL.yon, { ad: "Tamire gönderildi" });
     const d4 = await kaydet(KUL.yon, { ad: "  ayrıldı, DEPODA bekliyor ", konum_gerekli: false });
     const d5 = await kaydet(KUL.yon, { id: HD.imha, ad: "İmha edildi", konum_gerekli: false, sira: 2 });
@@ -2065,11 +2119,11 @@ async function grupN() {
     const w2 = await dene(c, "update stk2_hurda_durum set ad = 'x' where id = $1", [HD.imha]);
     const w3 = await dene(c, "delete from stk2_hurda_durum where id = $1", [HD.imha]);
     const w4 = await dene(c, "update stk2_hurda_durum_gecmis set yeni = 'x'");
-    ok("A3-N1 hurda durum tanımı: okuma / teslim al yetkisi tanım yazamaz (42501); «konum gerekir mi» açık seçilmezse M2265; etkin durumlar arasında aynı ad (büyük-küçük / boşluk farkıyla) M2265; değişiklik yoksa M2265; pasif durumun adı yeniden kullanılabilir, ama pasif olan o adla etkinleşemez (M2265); ad değişikliği geçmişe eski / yeni + oturum kimliğiyle eklenir; doğrudan yazma / silme / geçmiş değiştirme reddedilir",
-      kodu(d1) === "42501" && kodu(d2) === "42501" && kodu(d3) === "M2265" && kodu(d4) === "M2265" && kodu(d5) === "M2265" && d6.ok && kodu(d7) === "M2265" && d8.ok
+    ok("A3-N1 hurda durum tanımı: okuma / teslim al / STOK DÜZENLEME yetkisi tanım yazamaz (42501 — yalnız Tanımlar düzenleme, A3 13. tur); «konum gerekir mi» açık seçilmezse M2265; etkin durumlar arasında aynı ad (büyük-küçük / boşluk farkıyla) M2265; değişiklik yoksa M2265; pasif durumun adı yeniden kullanılabilir, ama pasif olan o adla etkinleşemez (M2265); ad değişikliği geçmişe eski / yeni + oturum kimliğiyle eklenir; doğrudan yazma / silme / geçmiş değiştirme reddedilir",
+      kodu(d1) === "42501" && kodu(d2) === "42501" && kodu(d2s) === "42501" && kodu(d3) === "M2265" && kodu(d4) === "M2265" && kodu(d5) === "M2265" && d6.ok && kodu(d7) === "M2265" && d8.ok
       && esit(gc.map((x) => x.alan), ["olusturma", "ad"]) && gc[1].eski === "İmha edildi" && gc[1].yeni === "İmha edildi (yakıldı)" && gc[1].o === subOf(KUL.yon)
       && kodu(w1) === "42501" && kodu(w2) === "M2010" && kodu(w3) === "M2010" && kodu(w4) === "M2010",
-      [d1, d2, d3, d4, d5, d6, d7, d8, w1, w2, w3, w4].map(kodu).join(" ") + " " + JSON.stringify(gc.map((x) => x.alan)));
+      [d1, d2, d2s, d3, d4, d5, d6, d7, d8, w1, w2, w3, w4].map(kodu).join(" ") + " " + JSON.stringify(gc.map((x) => x.alan)));
     await F_.bas(c, BAS("ur-1", { ayirma: [{ ihtiyac_sira: 1, depo_id: D.A, girilen_miktar: 40 }] }));
     const [I1] = await ihler(c, "ur-1");
     const [A1] = await adimlar(c, "ur-1");

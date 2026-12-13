@@ -5,13 +5,13 @@
 // "Stok (yeni model) › Üretim tanımları › Hurda durumları / Fason ustalar".
 //
 // TEK YAZMA YOLLARI (M3; ekran yalnız yük kurar, kurallar sunucuda):
-//   * stk2_hurda_durum_kaydet {istek, id?, ad, konum_gerekli, aktif?, sira?} — yetki tanımlar ya da stok DÜZENLEME. Silme yok (pasif);
+//   * stk2_hurda_durum_kaydet {istek, id?, ad, konum_gerekli, aktif?, sira?} — yetki tanımlar DÜZENLEME (A3 13. tur: stok düzenleme tek başına yetmez). Silme yok (pasif);
 //     etkin durumlar arasında ad tekil; her değişen alan geçmişe eklenir (eski / yeni, sunucu zamanı). "Konum gerekir mi" açıkça seçilir.
 //   * stk2_usta_fason_ilk_esleme {istek, cari_ids[]} — yetki cari DÜZENLEME. Yalnız «Fasoncu» etiketli ve fason kaydı OLMAYAN cariler;
 //     karışık listede biri uygun değilse HİÇBİRİ eşlenmez (M2268).
 //   * stk2_usta_fason_kaydet {istek, cari_id, fason, onceki} — yetki cari DÜZENLEME. "onceki" ekranın gördüğü durumdur (null = kayıt yok,
-//     true / false); sunucu satır kilidi altında karşılaştırır, farklıysa bayat ret (M2267) ve ekran yenilenir. Müşteri / pasif cari fason
-//     yapılmaz (M2268).
+//     true / false); sunucu satır kilidi altında karşılaştırır, farklıysa bayat ret (M2267) ve ekran yenilenir. Pasif cari fason
+//     yapılmaz (M2268); temel tip (Müşteri dahil) engel değil (A3 13. tur).
 // Hurda konumu depo KİMLİĞİDİR ama yalnız yer bilgisidir: hurda hiçbir depo bakiyesine / serbest stoğa yazılmaz (sunucu stok satırı açmaz).
 //
 // GİZLİLİK: geçmişte yazan oturum kimliği / kişi okunmaz ve gösterilmez; carinin yalnız ünvanı, tipi ve etiketi okunur (mali alan yok).
@@ -79,8 +79,9 @@ function Stk2UretimTanimlari({ durumYetkili, fasonYetkili, yazilabilir, gonder, 
   const bekleyen = fl.filter((x) => x.esleme_bekliyor);
   const kayitli = fl.filter((x) => x.fason === true);
   const kaldirilmis = fl.filter((x) => x.fason === false);
-  // Elle ekleme adayları: fason kaydı etkin olmayan, pasif olmayan, Müşteri temel tipli olmayan cariler (sunucu da aynı kuralla reddeder).
-  const elleAday = fl.filter((x) => x.fason !== true && !x.cari_pasif && x.tip !== "Müşteri");
+  // Elle ekleme adayları: fason kaydı etkin olmayan, pasif olmayan cariler. Temel tip (Müşteri dahil) engel değil (A3 13. tur, kullanıcı):
+  // açıkça verilen fason rolü esastır; carinin müşteri rolü (cari kartı) değişmez — rol yalnız kimlikli fason kaydında tutulur.
+  const elleAday = fl.filter((x) => x.fason !== true && !x.cari_pasif);
   const cariEt = (x) => `${x.unvan}${fl.filter((y) => y.unvan === x.unvan).length > 1 ? ` (kayıt ${x.cari_id})` : ""}`;
   const esIds = Object.keys(esSec).filter((k) => esSec[k] && bekleyen.some((x) => x.cari_id === k));
   const ilkEsle = () => {
@@ -103,7 +104,7 @@ function Stk2UretimTanimlari({ durumYetkili, fasonYetkili, yazilabilir, gonder, 
       <div style={stk2Kutu} data-stk2-hurda-durumlar="1">
         <div style={{ fontWeight: 700, marginBottom: 6 }}>Hurda durumları</div>
         <div style={{ fontSize: 12, color: "var(--erp-idle)", marginBottom: 6 }}>Teslim Al'da hurdanın akıbeti bu listeden seçilir. Konum gereken durumda konum bir depo kimliğidir — yalnız yer bilgisi; hurda depo bakiyesine ya da serbest / satılabilir stoğa GİRMEZ. Silme yok: kullanılmayacak durum pasif yapılır.</div>
-        {!durumYetkili && <div data-stk2-hurda-durum-yetki="yok" style={{ fontSize: 12, color: "var(--erp-wait)", marginBottom: 6 }}>Hurda durumu tanımlama yetkiniz yok (tanımlar ya da stok · düzenleme) — yalnız görüntüleme. Etkin durum yoksa bu yetkiye sahip bir kullanıcıdan tanımlamasını isteyin.</div>}
+        {!durumYetkili && <div data-stk2-hurda-durum-yetki="yok" style={{ fontSize: 12, color: "var(--erp-wait)", marginBottom: 6 }}>Hurda durumu tanımlama yetkiniz yok (tanımlar · düzenleme) — yalnız görüntüleme. Etkin durum yoksa bu yetkiye sahip bir kullanıcıdan tanımlamasını isteyin.</div>}
         {durumlar && !durumlar.some((d) => d.aktif) && <div data-stk2-hurda-durum-bos="1" style={{ fontSize: 12, color: "var(--erp-danger)", marginBottom: 6 }}>Etkin hurda durumu yok: hurdalı teslim alınamaz (M2227). Aşağıdan bir durum ekleyin.</div>}
         {durumlar && durumlar.length > 0 && (
           <table style={{ borderCollapse: "collapse", width: "100%" }}>

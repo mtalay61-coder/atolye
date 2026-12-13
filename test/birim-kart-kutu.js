@@ -37,8 +37,17 @@ const u3 = { id: "u3", ad: "U3", kategori: "Mamul", variants: renkler(["Siyah", 
 bekle("B1 kutu kartı artık muaf değil: Beyaz'da kutu yok → eksik (kutu işaretli)", receteRenkKapsamEksikleri(u3, stok).map((e) => [e.kutu, e.eksikRenkler]), [[true, ["Beyaz"]]]);
 const u3t = { ...u3, recete: [...u3.recete, kutuS("k2", "Beyaz", { eklemeId: "k" })] };
 const emir = (amb) => ({ id: "o1", urunId: "u3", renk: "Beyaz", ...(amb ? { ambalaj: amb } : {}) });
-bekle("B2 seçilmemiş kutu: Kesim adımında seçim GEREKMEZ (önceki adım durmaz), Paket adımında gerekir — seçenekler kutunun renkleri",
-  [uretimKutuSecimiGerekli(emir(null), u3t, "Kesim", stok), uretimKutuSecimiGerekli(emir(null), u3t, "Paket", stok)], [null, { hammaddeler: [{ id: "kutu", ad: "KUTU", renkler: ["NEW DIAMOND", "Kraft"] }] }]);
+// A3-R2 (fdb59ac, 12 Aralık) dönüşe kimlikli seçici seçeneklerini (`secenekler`) ekledi; beklenti 13 Aralık'ta (A3 13. tur, kullanıcı) yeni
+// alanı da doğrulayacak biçimde güncellendi. "Seçim gerekir mi" kararı (Kesim'de null, Paket'te gerekli) ve kutunun renk listesi AYNEN denetlenir.
+bekle("B2 seçilmemiş kutu: Kesim adımında seçim GEREKMEZ (önceki adım durmaz), Paket adımında gerekir — seçenekler kutunun renkleri; kimliksiz renk kaydı seçicide «(kimliksiz)» işaretli, değeri adla işaretlenmiş (__ad__) — kimlik uydurulmaz",
+  [uretimKutuSecimiGerekli(emir(null), u3t, "Kesim", stok), uretimKutuSecimiGerekli(emir(null), u3t, "Paket", stok)], [null, { hammaddeler: [{ id: "kutu", ad: "KUTU", renkler: ["NEW DIAMOND", "Kraft"] }],
+    secenekler: [{ deger: "__ad__NEW DIAMOND", renkId: null, ad: "NEW DIAMOND", etiket: "NEW DIAMOND (kimliksiz)" }, { deger: "__ad__Kraft", renkId: null, ad: "Kraft", etiket: "Kraft (kimliksiz)" }] }]);
+// Kimlikli kutu renkleri: seçenek değeri renk KİMLİĞİ; aynı ad iki kayıtta kimliğiyle ayrılır; karar (Kesim null / Paket gerekli) aynı.
+const stokK = stok.map((x) => (x.id !== "kutu" ? x : { ...x, variants: [{ renk: "NEW DIAMOND", renkId: "r-nd" }, { renk: "Kraft", renkId: "r-kr1" }, { renk: "Kraft", renkId: "r-kr2" }] }));
+bekle("B2b kimlikli kutu renkleri: seçenek değeri kimlik, tek adlı kayıt adıyla, aynı adlı iki kayıt «(kayıt kimlik)» ile ayrılır; Kesim'de seçim gerekmez, Paket'te gerekir",
+  [uretimKutuSecimiGerekli(emir(null), u3t, "Kesim", stokK), uretimKutuSecimiGerekli(emir(null), u3t, "Paket", stokK)], [null, { hammaddeler: [{ id: "kutu", ad: "KUTU", renkler: ["NEW DIAMOND", "Kraft"] }],
+    secenekler: [{ deger: "r-nd", renkId: "r-nd", ad: "NEW DIAMOND", etiket: "NEW DIAMOND" }, { deger: "r-kr1", renkId: "r-kr1", ad: "Kraft", etiket: "Kraft (kayıt r-kr1)" },
+      { deger: "r-kr2", renkId: "r-kr2", ad: "Kraft", etiket: "Kraft (kayıt r-kr2)" }] }]);
 bekle("B3 kutu rengi ya da bilinçli kutusuz seçilmişse gerekmez", [uretimKutuSecimiGerekli(emir({ renk: "Kraft" }), u3t, "Paket", stok), uretimKutuSecimiGerekli(emir({ kutusuz: true }), u3t, "Paket", stok)], [null, null]);
 bekle("B4 kullanılmaz kutu hücresi (kutusuz satılan renk) seçim istemez", uretimKutuSecimiGerekli(emir(null), { ...u3, recete: [...u3.recete, { ...kutuS("k3", "Beyaz", { eklemeId: "k" }), renk: "", miktar: 0, kullanilmaz: true }] }, "Paket", stok), null);
 bekle("B5 kutusuz emirde değişken kutu satırı atlanır; sabit ambalaj ve öteki satırlar atlanmaz",

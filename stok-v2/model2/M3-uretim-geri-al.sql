@@ -64,6 +64,7 @@ drop trigger if exists stk2_a3_fis_koru on public.stk2_fis;
 -- doğrulama kaydı varsa dosya yukarıda zaten durur.
 drop trigger if exists a1_stk2_a3r_recete_koru on public.urunler;
 
+drop view if exists public.stk2_uretim_mamul_aday_v;
 drop view if exists public.stk2_hurda_beden_v;
 drop view if exists public.stk2_usta_fason_gecmis_v;
 drop view if exists public.stk2_usta_fason_v;

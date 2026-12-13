@@ -1,0 +1,556 @@
+// ═══════════════ 159 (teslim) — A3-E4: TESLİM AL (YALNIZ YEREL DAL) ═══════════════
+// Kullanıcı (13 Aralık, A3 13. tur): "Yalnız A3-E4 Teslim Al ekranını uygula ve sına: sağlam/hurda adetleri, tüketim/fire, açık onaylı fiziksel
+// iade ve son adımda mamul girişi bağlı belgelerle tek işlem olsun. Kısmi teslim ustada kalan malzemeyi korusun. Dar yetki, yanıt kaybı,
+// yenileme ve iki cihaz durumlarını ölç." İşi Ver'i geri alma, bağımsız İade al, Aktar, Malzeme kapat ve A3-E5 BURADA YOK.
+//
+// TEK YAZMA YOLU: sunucu `stk2_teslim_al(p)` (M3) — tek veritabanı işlemi; biri reddedilirse hiçbir fiş / sayı kalmaz. Ekran yük kurar:
+//   * adet = Σ beden sağlamı (KABUL edilen), hurda_adet = Σ beden hurdası; bedenler = beden başına işlenen (sağlam + hurda) — sunucu emrin
+//     bedenleriyle ve beden tavanıyla denetler (M2279). Telafi işinde yalnız telafinin bedeni gösterilir.
+//   * satirlar: TÜKETİM miktarını kullanıcı GİRMEZ — sunucunun salt okur önizlemesi `stk2_teslim_tuketim` (teslimin sabit reçete hesabıyla
+//     AYNI formül) işlenen dağılımından hesaplar; ekran dönen sayıyı AYNEN (dize) gönderir, sunucu teslimde yeniden hesaplayıp eşitliği
+//     ister (M2278). Fazlası FİRE satırıyla, kullanıcının girdiği miktarla.
+//   * iade: varsayılan YOK. "Malzeme fiziksel olarak geri geldi" kutusu AÇIKÇA işaretlenince iade satırları (miktar + depo + hedef, hepsi
+//     açık seçim) girilir → iade_geldi: true + iade_satirlar → ayrı İAD fişi (M2212 / M2015 sunucuda da).
+//   * mamul: yalnız SON adımın NORMAL işinde, sağlam > 0 iken: beden başına mamul varyantı KİMLİKLE ve depo AÇIKÇA seçilir (depo önerilmez,
+//     varsayılan yalnız etiketle belirtilir). Varyant kendiliğinden yalnız sunucu görünümü `stk2_uretim_mamul_aday_v` kimlikli kapsamdan
+//     (ürün + beden ölçüsü + emrin renk KİMLİĞİ) TEK aday verdiğinde seçilir; emrin rengi yalnız adla yazılıysa (kimliksiz) tek aday görünse
+//     de seçilmez — A3 13. tur kuralı, ad eşleşmesine dayanılmaz. Hurda bedenleri aynı beden varyantına bağlanır.
+//   * hurda > 0: gerekçe + Tanımlar'daki etkin durum (kimlik) zorunlu; durum konum istiyorsa konum deposu (kimlik), istemiyorsa konum yazılmaz.
+// KISMİ TESLİM: yalnız bu teslimin işlenen adedinin tüketimi düşer; ustadaki kalan malzeme USTADA KALIR (iade kutusu işaretlenmedikçe
+// depoya dönüş yazılmaz). Ekran "teslimden sonra ustada kalacak"ı satır satır gösterir.
+// Ekrandaki sayılar ÖN BİLGİDİR: iki cihaz aynı işin aynı kalanını teslim almak isterse ikincisi açık kalanı aşarsa sunucuda reddedilir
+// (M2213) ve ekran yenilenir; ustada yetmeyen malzeme sunucuda reddedilir.
+// YANIT KAYBI: modülün ortak `gonder`i (istek kimliği + gövde ÖNCE tarayıcıya yazılır); belirsiz sonuçta üstte "Durumu doğrula / Aynı işlemi
+// yeniden gönder" (aynı kimlik — ikinci teslim / fiş açılmaz). Belirsiz çözülene kadar yeni işlem yapılamaz (yazilabilir = false).
+// YETKİ: yalnız `uretim.teslim_al` (sunucu da aynı); İşi Ver yetkisi (malzeme_ver) yetmez ve gerekmez.
+// GİZLİLİK: ücret / tutar / maliyet okunmaz ve gösterilmez; usta yalnız adıyla (cari ünvanı).
+
+const STK2_TESLIM_SATIR_TUR = { ust: "ayrılandan verildi", ust_fazla: "FAZLA (serbestten)", akt_giris: "aktarımla geldi", tuketim: "tüketim", fire: "fire", iade: "iade", akt_cikis: "aktarımla gitti" };
+const STK2_TESLIM_FIS_AD = { TUK: "Tüketim (TÜK)", IAD: "İade (İAD)", MAM: "Mamul girişi (MAM)" };
+
+function Stk2TeslimAl({ urunler, tanimlar, depolar, birimler, yetkili, yazilabilir, formSifir, gonder, setIleti, yenile, setYenile }) {
+  const [liste, setListe] = useState(null);
+  const [cariAd, setCariAd] = useState({});
+  const [secili, setSecili] = useState("");
+  const [adimlar, setAdimlar] = useState([]);
+  const [atamalar, setAtamalar] = useState([]);
+  const [islemler, setIslemler] = useState([]);       // stk2_uretim_islem_v (teslim_al)
+  const [islemFis, setIslemFis] = useState([]);       // stk2_uretim_islem_fis_v (bu üretim)
+  const [bedenler, setBedenler] = useState([]);       // sabit kopyanın bedenleri [{olcu_id, adet}]
+  const [adaylar, setAdaylar] = useState([]);         // stk2_uretim_mamul_aday_v
+  const [telafiler, setTelafiler] = useState([]);     // stk2_uretim_telafi_v (telafi işinin bedeni)
+  const [durumlar, setDurumlar] = useState([]);       // etkin hurda durumları
+  const [mamulAyar, setMamulAyar] = useState(null);   // {ana_birim_id, varsayilan_depo_id} (mamul ürünü)
+  const [atamaId, setAtamaId] = useState("");
+  const [ihtiyaclar, setIhtiyaclar] = useState([]);
+  const [ustaBak, setUstaBak] = useState([]);
+  const [anaBirim, setAnaBirim] = useState({});
+  // Form
+  const [saglam, setSaglam] = useState({});           // beden anahtarı → sağlam
+  const [hurda, setHurda] = useState({});             // beden anahtarı → hurda
+  const [varyant, setVaryant] = useState({});         // beden anahtarı → mamul varyant kimliği
+  const [mDepo, setMDepo] = useState({});             // beden anahtarı → mamul deposu
+  const [fire, setFire] = useState({});               // ihtiyac_id → fire
+  const [iadeGeldi, setIadeGeldi] = useState(false);
+  const [iade, setIade] = useState({});               // ihtiyac_id → {m, depo, hedef}
+  const [hGerekce, setHGerekce] = useState("");
+  const [hDurum, setHDurum] = useState("");
+  const [hKonum, setHKonum] = useState("");
+  const [hAciklama, setHAciklama] = useState("");
+  const [aciklama, setAciklama] = useState("");
+  const [onizleme, setOnizleme] = useState(null);     // {anahtar, satirlar} | {anahtar, hata}
+  const [calisiyor, setCalisiyor] = useState(false);
+  const [sonBelgeler, setSonBelgeler] = useState(null);
+  const [acikBelge, setAcikBelge] = useState("");
+  const [belgeDetay, setBelgeDetay] = useState(null);
+
+  const tumProsesler = [...(((tanimlar && tanimlar.prosesler) || [])), ...(((tanimlar && tanimlar.araProsesler) || []))];
+  const prosesAd = (id) => (tumProsesler.find((p) => p && p.id === id) || {}).ad || id;
+  const urunAd = (id) => ((urunler || []).find((u) => u.id === id) || {}).ad || id;
+  const birimAd = (id) => { const b = (birimler || []).find((x) => x.id === id); return b ? (b.ad || b.kisa) : ""; };
+  const depoAd = (id) => ((depolar || []).find((d) => d.id === id) || {}).ad || id;
+  const ustaEtiket = (id) => {
+    const ad = cariAd[id];
+    if (!ad) return id ? `kayıt ${id}` : "—";
+    return Object.keys(cariAd).filter((k) => cariAd[k] === ad).length > 1 ? `${ad} (kayıt ${id})` : ad;
+  };
+  // Sayılar dize olarak taşınır (sunucu trim_scale ile döner); karşılaştırma ve fark stk2Topla ile (kayan nokta yok).
+  const nrm = (v) => String(v == null ? "" : v).trim().replace(",", ".");
+  const ters = (x) => { const s = nrm(x); return s.startsWith("-") ? s.slice(1) : `-${s}`; };
+  const fark = (a, b) => stk2Topla(nrm(a || "0"), ters(b || "0"));
+  const sifirdanBuyuk = (x) => { const s = nrm(x); return /^\d+(\.\d+)?$/.test(s) && !/^0+(\.0+)?$/.test(s); };
+  const negatif = (x) => String(x || "").startsWith("-");
+  const tamSayi = (v) => /^\d+$/.test(nrm(v));
+  const bAnahtar = (olcu) => (olcu == null || olcu === "" ? "-" : olcu);
+  const bOlcu = (k) => (k === "-" ? null : k);
+
+  // ── Başlatılmış üretimler ──
+  const oku = useCallback(async () => {
+    try {
+      const [v, ad] = await Promise.all([
+        stk2Oku("stk2_uretim_v?select=uretim_id,uretim_durumu,malzeme_hesabi,uretim_adedi,saglam,hurda,olusturma&order=olusturma.desc"),
+        stk2Oku("cariler?select=id,unvan&order=unvan"),
+      ]);
+      const ids = v.map((x) => x.uretim_id);
+      const u = ids.length ? await stk2Oku(`uretim?id=in.(${ids.map(stk2Q).join(",")})&select=id,siparis_no,urun_id,renk,adet`) : [];
+      setListe(v.map((x) => ({ ...x, ...(u.find((y) => y.id === x.uretim_id) || {}) })));
+      setCariAd(Object.fromEntries(ad.map((x) => [x.id, x.unvan])));
+    } catch (e) { setListe([]); setIleti({ tur: "ret", metin: `Üretimler okunamadı: ${String(e.message || e).slice(0, 160)}` }); }
+  }, []); // eslint-disable-line
+  useEffect(() => { oku(); }, [oku, yenile]);
+  const u = liste && secili ? liste.find((x) => x.uretim_id === secili) : null;
+
+  // ── Seçili üretim ──
+  const uretimOku = useCallback(async (id, urunId) => {
+    if (!id) { setAdimlar([]); setAtamalar([]); setIslemler([]); setIslemFis([]); setBedenler([]); setAdaylar([]); setTelafiler([]); return; }
+    try {
+      const [a, t, e, f, r, ad, tl, hd, ma] = await Promise.all([
+        stk2Oku(`stk2_uretim_adim_v?uretim_id=eq.${stk2Q(id)}&select=adim_id,sira,proses_id,ara_proses,malzemesiz,uretim_adedi,verilen,teslim_alinan,hurda,acik_kalan&order=sira`),
+        stk2Oku(`stk2_atama_v?uretim_id=eq.${stk2Q(id)}&select=atama_id,adim_id,adim_sira,proses_id,personel_id,usta_rol,tur,telafi_islem_id,adet,teslim_adet,iptal_adet,hurda_adet,acik_kalan,durum,olusturma&order=olusturma`),
+        stk2Oku(`stk2_uretim_islem_v?uretim_id=eq.${stk2Q(id)}&tur=eq.teslim_al&select=islem_id,atama_id,fis_id,fis_no,adet,hurda_adet,iptal,olusturma&order=olusturma`),
+        stk2Oku(`stk2_uretim_islem_fis_v?uretim_id=eq.${stk2Q(id)}&select=islem_id,sira,fis_id,fis_no,fis_tur,fis_iptal&order=sira`),
+        stk2Oku(`stk2_uretim_recete_v?uretim_id=eq.${stk2Q(id)}&durum=eq.gecerli&select=bedenler&limit=1`),
+        stk2Oku(`stk2_uretim_mamul_aday_v?uretim_id=eq.${stk2Q(id)}&select=olcu_id,olcu_ad,varyant_id,varyant_ad,aktif,kimlikli&order=varyant_ad`),
+        stk2Oku(`stk2_uretim_telafi_v?uretim_id=eq.${stk2Q(id)}&select=telafi_islem_id,olcu_id,olcu_ad,varyant_id`),
+        stk2Oku("stk2_hurda_durum?aktif=is.true&select=id,ad,konum_gerekli&order=sira,ad"),
+        urunId ? stk2Oku(`urun_stok_ayar?urun_id=eq.${stk2Q(urunId)}&select=ana_birim_id,varsayilan_depo_id`) : Promise.resolve([]),
+      ]);
+      setAdimlar(a); setAtamalar(t); setIslemler(e); setIslemFis(f); setBedenler((r[0] && r[0].bedenler) || []); setAdaylar(ad); setTelafiler(tl);
+      setDurumlar(hd); setMamulAyar(ma[0] || null);
+    } catch (x) { setIleti({ tur: "ret", metin: `Üretim okunamadı: ${String(x.message || x).slice(0, 160)}` }); }
+  }, []); // eslint-disable-line
+  useEffect(() => { uretimOku(secili, u && u.urun_id); }, [secili, u && u.urun_id, yenile]); // eslint-disable-line
+
+  const atama = atamaId ? atamalar.find((x) => x.atama_id === atamaId) || null : null;
+  const adim = atama ? adimlar.find((x) => x.adim_id === atama.adim_id) || null : null;
+  const sonAdim = !!(adim && adimlar.length && adim.sira === Math.max(...adimlar.map((x) => x.sira)));
+  const telafi = atama && atama.telafi_islem_id ? telafiler.find((x) => x.telafi_islem_id === atama.telafi_islem_id) || null : null;
+
+  // ── Seçili iş: ihtiyaçlar ve ustadaki malzeme ──
+  const atamaOku = useCallback(async (aid, adimId) => {
+    if (!aid) { setIhtiyaclar([]); setUstaBak([]); return; }
+    try {
+      const [ih, ub] = await Promise.all([
+        stk2Oku(`stk2_uretim_ihtiyac_v?adim_id=eq.${stk2Q(adimId)}&select=ihtiyac_id,varyant_id,urun_id,urun_ad,renk_ad,olcu_ad,ihtiyac,iptal&order=ihtiyac_id`),
+        stk2Oku(`stk2_usta_v?atama_id=eq.${stk2Q(aid)}&select=ihtiyac_id,alinan,fazla_alinan,aktarim_giris,tuketim,fire,iade,aktarim_cikis,kalan`),
+      ]);
+      const uIds = [...new Set(ih.map((x) => x.urun_id))];
+      const ab = uIds.length ? await stk2Oku(`urun_stok_ayar?urun_id=in.(${uIds.map(stk2Q).join(",")})&select=urun_id,ana_birim_id`) : [];
+      setIhtiyaclar(ih); setUstaBak(ub); setAnaBirim(Object.fromEntries(ab.map((x) => [x.urun_id, x.ana_birim_id])));
+    } catch (x) { setIleti({ tur: "ret", metin: `İşin malzeme durumu okunamadı: ${String(x.message || x).slice(0, 160)}` }); }
+  }, []); // eslint-disable-line
+  useEffect(() => { atamaOku(atamaId, atama && atama.adim_id); }, [atamaId, atama && atama.adim_id, yenile]); // eslint-disable-line
+
+  const formuSifirla = () => {
+    setSaglam({}); setHurda({}); setVaryant({}); setMDepo({}); setFire({}); setIadeGeldi(false); setIade({});
+    setHGerekce(""); setHDurum(""); setHKonum(""); setHAciklama(""); setAciklama(""); setOnizleme(null);
+  };
+  useEffect(() => { setAtamaId(""); formuSifirla(); setAcikBelge(""); setBelgeDetay(null); setSonBelgeler(null); }, [secili]);
+  useEffect(() => { formuSifirla(); }, [atamaId]);
+  useEffect(() => { if (formSifir) formuSifirla(); }, [formSifir]);
+
+  // Bu işin bedenleri: telafi işi yalnız telafinin bedeni; normal iş emrin (sabit kopyanın) bedenleri.
+  const isBedenleri = !atama ? [] : telafi ? [{ olcu_id: telafi.olcu_id, olcu_ad: telafi.olcu_ad, kilitliVaryant: telafi.varyant_id }]
+    : bedenler.map((b) => ({ olcu_id: b.olcu_id || null, olcu_ad: ((adaylar.find((x) => x.olcu_id === b.olcu_id) || {}).olcu_ad) || (b.olcu_id ? b.olcu_id : "Ölçüsüz"), emir: b.adet }));
+  const bedenAdaylari = (olcu) => adaylar.filter((x) => (x.olcu_id || null) === (olcu || null));
+  // Kendiliğinden seçim: yalnız kimlikli kapsamdan KESİN TEK aday (telafi işinde telafinin varyantı). Aksi hâlde kullanıcı seçer.
+  const kendiliginden = (b) => {
+    if (b.kilitliVaryant) return b.kilitliVaryant;
+    const l = bedenAdaylari(b.olcu_id);
+    return l.length === 1 && l[0].kimlikli ? l[0].varyant_id : "";
+  };
+  const seciliVaryant = (b) => varyant[bAnahtar(b.olcu_id)] || kendiliginden(b);
+  const renkKimliksiz = adaylar.some((x) => !x.kimlikli);
+
+  const sg = (b) => nrm(saglam[bAnahtar(b.olcu_id)] || "0") || "0";
+  const hr = (b) => nrm(hurda[bAnahtar(b.olcu_id)] || "0") || "0";
+  const toplamSaglam = isBedenleri.reduce((t, b) => (tamSayi(sg(b)) ? t + Number(sg(b)) : t), 0);
+  const toplamHurda = isBedenleri.reduce((t, b) => (tamSayi(hr(b)) ? t + Number(hr(b)) : t), 0);
+  const islenenDag = isBedenleri.map((b) => ({ olcu_id: b.olcu_id || null, adet: (tamSayi(sg(b)) ? Number(sg(b)) : 0) + (tamSayi(hr(b)) ? Number(hr(b)) : 0) })).filter((x) => x.adet > 0);
+  const islenen = toplamSaglam + toplamHurda;
+  const normalIs = !!(atama && atama.tur === "normal");
+
+  // ── Tüketim önizlemesi (sunucu, salt okur; teslimin AYNI formülü) ──
+  // Bağımlılıklar kararlı değerler: iş kimliği, işlenen (sayı) ve dağılımın JSON dizesi (dizi her çizimde yenidir; doğrudan bağımlılık
+  // sonsuz okuma döngüsü yapardı). Etki içinde dağılım dizeden çözülür — bayat dağılım taşınmaz.
+  const dagJson = JSON.stringify(islenenDag);
+  const onizIs = atama && normalIs ? atama.atama_id : "";
+  const onizAnahtar = atama ? `${atama.atama_id}|${islenen}|${dagJson}` : "";
+  useEffect(() => {
+    const k = onizIs ? `${onizIs}|${islenen}|${dagJson}` : "";
+    if (!onizIs) { setOnizleme(null); return undefined; }
+    if (!(islenen > 0)) { setOnizleme({ anahtar: k, satirlar: [] }); return undefined; }
+    let iptal = false;
+    (async () => {
+      try {
+        const r = await stk2Rpc("stk2_teslim_tuketim", { p_atama: onizIs, p_islenen: islenen, p_bedenler: JSON.parse(dagJson) });
+        if (!iptal) setOnizleme(r && r.hata ? { anahtar: k, hata: r.hata } : { anahtar: k, satirlar: (r && r.satirlar) || [] });
+      } catch (e) { if (!iptal) setOnizleme({ anahtar: k, hata: String(e.message || e).slice(0, 160) }); }
+    })();
+    return () => { iptal = true; };
+  }, [onizIs, islenen, dagJson]);
+  const onizGuncel = !!(onizleme && onizleme.anahtar === onizAnahtar && !onizleme.hata);
+  const beklenen = (ihId) => { if (!onizGuncel) return "0"; const s = onizleme.satirlar.find((x) => x.ihtiyac_id === ihId); return s ? String(s.beklenen) : "0"; };
+  const ustada = (ihId) => { const b = ustaBak.find((x) => x.ihtiyac_id === ihId); return b ? String(b.kalan) : "0"; };
+
+  // ── Satır hesabı (ön bilgi) ──
+  const satirlar = ihtiyaclar.map((x) => {
+    const tk = normalIs ? beklenen(x.ihtiyac_id) : "0";
+    const fr = nrm(fire[x.ihtiyac_id] || "");
+    const io = iade[x.ihtiyac_id] || {};
+    const im = iadeGeldi ? nrm(io.m || "") : "";
+    const dusen = stk2Topla(stk2Topla(tk, fr && sifirdanBuyuk(fr) ? fr : "0") || "0", im && sifirdanBuyuk(im) ? im : "0") || "0";
+    const kalacak = fark(ustada(x.ihtiyac_id), dusen);
+    return { x, tk, fr, im, io, dusen, kalacak, yetmez: kalacak == null || negatif(kalacak) };
+  });
+
+  const sorunlar = [];
+  if (!yetkili) sorunlar.push("Teslim Al yetkisi yok (üretim · teslim_al)");
+  if (!atama) sorunlar.push("iş seçilmedi");
+  else {
+    if (atama.durum !== "verildi" || !(Number(atama.acik_kalan) > 0)) sorunlar.push("seçilen işin açık kalanı yok");
+    if (atama.tur !== "normal") sorunlar.push("tamir işinin teslimi bu ekranda yok (A3-E4 kapsamı normal iş)");
+    isBedenleri.forEach((b) => {
+      if (!tamSayi(sg(b))) sorunlar.push(`${b.olcu_ad}: sağlam adedi tam sayı olmalı`);
+      if (!tamSayi(hr(b))) sorunlar.push(`${b.olcu_ad}: hurda adedi tam sayı olmalı`);
+    });
+    if (islenen > Number(atama.acik_kalan)) sorunlar.push(`sağlam + hurda (${islenen}) işin açık kalanını (${stk2Sayi(atama.acik_kalan)}) aşıyor`);
+    const fireVar = satirlar.some((s) => s.fr && sifirdanBuyuk(s.fr));
+    if (!(islenen > 0) && !fireVar && !(iadeGeldi && satirlar.some((s) => s.im && sifirdanBuyuk(s.im)))) sorunlar.push("sağlam / hurda adedi, fire ya da iade girilmeli");
+    if (normalIs && islenen > 0) {
+      if (!onizleme || onizleme.anahtar !== onizAnahtar) sorunlar.push("tüketim hesaplanıyor…");
+      else if (onizleme.hata) sorunlar.push(`tüketim hesaplanamadı: ${onizleme.hata}`);
+    }
+    satirlar.forEach((s) => {
+      if (s.fr && !sifirdanBuyuk(s.fr)) sorunlar.push(`${s.x.urun_ad}: fire > 0 olmalı`);
+      if (s.im && !sifirdanBuyuk(s.im)) sorunlar.push(`${s.x.urun_ad}: iade > 0 olmalı`);
+      if (iadeGeldi && s.im && sifirdanBuyuk(s.im)) {
+        if (!s.io.depo) sorunlar.push(`${s.x.urun_ad}: iade deposu seçilmeli`);
+        if (!s.io.hedef) sorunlar.push(`${s.x.urun_ad}: iadenin hedefi seçilmeli (aynı işe yeniden ayrılır / serbest stok)`);
+      }
+      if (s.yetmez) sorunlar.push(`${s.x.urun_ad}: ustada ${stk2Sayi(ustada(s.x.ihtiyac_id))} var, bu teslimde ${stk2Sayi(s.dusen)} düşülüyor — eksik malzeme önce İşi Ver › Ek malzeme ile verilir`);
+    });
+    if (iadeGeldi && !satirlar.some((s) => s.im && sifirdanBuyuk(s.im))) sorunlar.push("«fiziksel olarak geri geldi» işaretli: en az bir iade miktarı girilmeli (gelmediyse işareti kaldırın)");
+    if (toplamHurda > 0) {
+      if (!hGerekce.trim()) sorunlar.push("hurda gerekçesi (neden bozuldu) yazılmalı");
+      if (!hDurum) sorunlar.push("hurdanın akıbet durumu seçilmeli");
+      const d = durumlar.find((x) => x.id === hDurum);
+      if (d && d.konum_gerekli && !hKonum) sorunlar.push(`«${d.ad}» durumu konum ister — konum deposu seçilmeli`);
+      if (!durumlar.length) sorunlar.push("etkin hurda durumu yok (Üretim tanımları › Hurda durumları)");
+    }
+    isBedenleri.forEach((b) => {
+      const ihtiyacVar = (Number(hr(b)) > 0) || (sonAdim && normalIs && Number(sg(b)) > 0);
+      if (ihtiyacVar && !seciliVaryant(b)) sorunlar.push(`${b.olcu_ad}: mamul varyantı kimlikle seçilmeli${renkKimliksiz ? " (emrin rengi kimliksiz — kendiliğinden seçilmez)" : ""}`);
+      if (sonAdim && normalIs && Number(sg(b)) > 0 && !mDepo[bAnahtar(b.olcu_id)]) sorunlar.push(`${b.olcu_ad}: mamulün gireceği depo seçilmeli`);
+    });
+  }
+  const kapali = calisiyor || !yazilabilir || !yetkili || !u;
+
+  const gonderTeslim = async () => {
+    if (kapali || sorunlar.length || !atama) return;
+    setCalisiyor(true);
+    try {
+      const istek = uid("stk2t");
+      const p = { istek, atama_id: atama.atama_id, adet: toplamSaglam };
+      if (aciklama.trim()) p.aciklama = aciklama.trim();
+      const ts = [];
+      satirlar.forEach((s) => {
+        if (sifirdanBuyuk(s.tk)) ts.push({ ihtiyac_id: s.x.ihtiyac_id, tur: "tuketim", girilen_miktar: s.tk });
+        if (s.fr && sifirdanBuyuk(s.fr)) ts.push({ ihtiyac_id: s.x.ihtiyac_id, tur: "fire", girilen_miktar: s.fr });
+      });
+      if (ts.length) p.satirlar = ts;
+      if (iadeGeldi) {
+        p.iade_geldi = true;
+        p.iade_satirlar = satirlar.filter((s) => s.im && sifirdanBuyuk(s.im)).map((s) => ({ ihtiyac_id: s.x.ihtiyac_id, girilen_miktar: s.im, depo_id: s.io.depo, hedef: s.io.hedef }));
+      }
+      if (normalIs && islenen > 0) p.bedenler = islenenDag;
+      if (toplamHurda > 0) {
+        p.hurda_adet = toplamHurda; p.hurda_gerekce = hGerekce.trim(); p.hurda_durum_id = hDurum;
+        const d = durumlar.find((x) => x.id === hDurum);
+        if (d && d.konum_gerekli) p.hurda_konum_depo_id = hKonum;
+        if (hAciklama.trim()) p.hurda_aciklama = hAciklama.trim();
+        p.hurda_bedenler = isBedenleri.filter((b) => Number(hr(b)) > 0).map((b) => ({ olcu_id: b.olcu_id || null, varyant_id: seciliVaryant(b), adet: Number(hr(b)) }));
+      }
+      if (sonAdim && normalIs && toplamSaglam > 0) {
+        const m = {};
+        isBedenleri.filter((b) => Number(sg(b)) > 0).forEach((b) => {
+          const k = `${seciliVaryant(b)}|${mDepo[bAnahtar(b.olcu_id)]}`;
+          m[k] = (m[k] || 0) + Number(sg(b));
+        });
+        p.mamul = Object.entries(m).map(([k, n]) => { const [v, d] = k.split("|"); return { varyant_id: v, depo_id: d, girilen_miktar: String(n) }; });
+      }
+      const kim = ustaEtiket(atama.personel_id), adimEt = `${atama.adim_sira}. ${prosesAd(atama.proses_id)}`;
+      const s = await gonder({ tur: "teslim_al", istek, govde: JSON.stringify({ p }), etiket: `${u.siparis_no || u.uretim_id} · ${adimEt} · ${kim}`, zaman: new Date().toISOString() });
+      if (s.ok) {
+        const r = s.r || {};
+        const fl = Array.isArray(r.fisler) ? r.fisler : [];
+        setSonBelgeler({ islem_id: r.islem_id, fisler: fl });
+        const kalanUsta = satirlar.filter((x) => !negatif(x.kalacak) && x.kalacak !== "0").length;
+        setIleti({ tur: "ok", metin: `Teslim alındı: ${kim} · ${adimEt} · sağlam ${toplamSaglam}${toplamHurda ? ` · hurda ${toplamHurda}` : ""} · işlem ${r.islem_id || "—"} · `
+          + `${fl.length ? `bağlı belgeler ${fl.map((f) => f.no).join(", ")}` : "fiş yazılmadı (malzemesiz / tüketimsiz)"}.`
+          + `${kalanUsta ? " Kalan malzeme ustada kaldı." : ""}` });
+        formuSifirla();
+        if (r.fis_id) { setAcikBelge(r.fis_id); belgeAc(r.fis_id); }
+        setYenile((n) => n + 1);
+      } else if (!s.belirsiz) {
+        // Kesin ret (bayat açık kalan, ustada yetmeyen malzeme…): girilenler korunur, sayılar yenilenir.
+        setYenile((n) => n + 1);
+      }
+    } finally { setCalisiyor(false); }
+  };
+
+  // ── Bağlı belgeler ve hareketleri ──
+  const belgeAc = async (fisId) => {
+    if (!fisId) return;
+    try {
+      const [dh, uh] = await Promise.all([
+        stk2Oku(`stk2_hareket_v?fis_id=eq.${stk2Q(fisId)}&select=satir_no,urun_ad,renk_ad,olcu_ad,depo_ad,girilen_miktar,miktar,ana_birim_ad,iptal&order=satir_no`),
+        stk2Oku(`stk2_usta_hareket?fis_id=eq.${stk2Q(fisId)}&select=satir_no,atama_id,ihtiyac_id,urun_id,satir_turu,iade_depo_id,iade_hedef,miktar,iptal&order=satir_no`),
+      ]);
+      setBelgeDetay({ fis_id: fisId, depo: dh, usta: uh });
+    } catch (e) { setBelgeDetay({ fis_id: fisId, hata: String(e.message || e).slice(0, 160) }); }
+  };
+
+  const H = stk2Hucre;
+  const ihAd = (x) => `${x.urun_ad} / ${x.renk_ad || "Renksiz"}${x.olcu_ad ? ` / ${x.olcu_ad}` : ""}`;
+  const bAd = (x) => birimAd(anaBirim[x.urun_id]);
+  const acikIsler = atamalar.filter((a) => a.durum === "verildi" && Number(a.acik_kalan) > 0);
+  const secHurdaDurum = durumlar.find((x) => x.id === hDurum) || null;
+
+  return (
+    <div data-stk2-teslim="1">
+      {!yetkili && <div style={{ ...stk2Kutu, borderColor: "var(--erp-wait)" }} data-stk2-teslim-yetki="yok">Teslim Al yetkiniz yok (üretim · teslim_al) — yalnız görüntüleme.</div>}
+      <div style={stk2Kutu}>
+        <div style={{ fontWeight: 700, marginBottom: 6 }}>Yeni modelde başlatılmış üretimler</div>
+        {liste && !liste.length && <div style={{ color: "var(--erp-idle)" }}>Yeni modelde başlatılmış üretim yok.</div>}
+        {liste && liste.length > 0 && (
+          <table style={{ borderCollapse: "collapse", width: "100%" }}>
+            <thead><tr><th style={H}>Üretim</th><th style={H}>Ürün / renk</th><th style={H}>Adet</th><th style={H}>Sağlam / hurda</th><th style={H}>Durum</th><th style={H}></th></tr></thead>
+            <tbody>
+              {liste.map((x) => (
+                <tr key={x.uretim_id} data-stk2-teslim-uretim={x.uretim_id} style={{ background: secili === x.uretim_id ? "var(--erp-info-tint)" : undefined }}>
+                  <td style={H}>{x.siparis_no || x.uretim_id}</td>
+                  <td style={H}>{urunAd(x.urun_id)}{x.renk ? ` / ${x.renk}` : ""}</td>
+                  <td style={H}>{stk2Sayi(x.uretim_adedi != null ? x.uretim_adedi : x.adet)}</td>
+                  <td style={H}>{stk2Sayi(x.saglam)} / {stk2Sayi(x.hurda)}</td>
+                  <td style={H}>{x.uretim_durumu === "suruyor" ? "sürüyor" : x.uretim_durumu}</td>
+                  <td style={H}><button type="button" data-stk2="teslim-uretim-sec" style={stk2Dugme(secili === x.uretim_id, false)} onClick={() => setSecili(secili === x.uretim_id ? "" : x.uretim_id)}>{secili === x.uretim_id ? "Kapat" : "Aç"}</button></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+
+      {u && (
+        <div style={stk2Kutu} data-stk2-teslim-isler={u.uretim_id}>
+          <div style={{ fontWeight: 700, marginBottom: 6 }}>Üretim {u.siparis_no || u.uretim_id} — işler ve teslim belgeleri</div>
+          {!atamalar.length && <div style={{ color: "var(--erp-idle)" }}>Henüz iş verilmedi.</div>}
+          {atamalar.length > 0 && (
+            <table style={{ borderCollapse: "collapse", width: "100%" }}>
+              <thead><tr><th style={H}>Adım</th><th style={H}>Usta</th><th style={H}>İş</th><th style={H}>Teslim / hurda / iptal</th><th style={H}>Açık</th><th style={H}>Teslim belgeleri</th><th style={H}></th></tr></thead>
+              <tbody>
+                {atamalar.map((a) => {
+                  const tes = islemler.filter((e) => e.atama_id === a.atama_id);
+                  return (
+                    <tr key={a.atama_id} data-stk2-teslim-is={a.atama_id} style={{ background: atamaId === a.atama_id ? "var(--erp-info-tint)" : undefined }}>
+                      <td style={H}>{a.adim_sira}. {prosesAd(a.proses_id)}{a.tur === "tamir" ? " (tamir)" : ""}{a.telafi_islem_id ? " (telafi)" : ""}</td>
+                      <td style={H}>{ustaEtiket(a.personel_id)}{a.usta_rol === "fason" ? " · fason" : ""}</td>
+                      <td style={H}>{stk2Sayi(a.adet)}</td>
+                      <td style={H} data-stk2-teslim-is-sayilar={`${a.teslim_adet}/${a.hurda_adet}/${a.iptal_adet}`}>{stk2Sayi(a.teslim_adet)} / {stk2Sayi(a.hurda_adet)} / {stk2Sayi(a.iptal_adet)}</td>
+                      <td style={H} data-stk2-teslim-is-acik={String(a.acik_kalan)}>{stk2Sayi(a.acik_kalan)} · {a.durum}</td>
+                      <td style={H}>{tes.map((e) => {
+                        const fl = islemFis.filter((f) => f.islem_id === e.islem_id);
+                        return (
+                          <div key={e.islem_id} data-stk2-teslim-islem={e.islem_id} style={{ fontSize: 12 }}>
+                            {stk2Sayi(e.adet)} sağlam{Number(e.hurda_adet) ? ` + ${stk2Sayi(e.hurda_adet)} hurda` : ""}{e.iptal ? " (geri alındı)" : ""}:{" "}
+                            {fl.length ? fl.map((f) => (
+                              <button key={f.fis_id} type="button" data-stk2="teslim-belge" data-stk2-teslim-belge={f.fis_no} style={{ ...stk2Dugme(acikBelge === f.fis_id, false), padding: "2px 6px", marginRight: 4 }}
+                                onClick={() => { if (acikBelge === f.fis_id) { setAcikBelge(""); setBelgeDetay(null); } else { setAcikBelge(f.fis_id); belgeAc(f.fis_id); } }}>
+                                {f.fis_no}{f.fis_iptal ? " (geri alındı)" : ""}</button>
+                            )) : <span data-stk2-teslim-belgesiz={e.islem_id}>fişsiz</span>}
+                          </div>
+                        );
+                      })}</td>
+                      <td style={H}>{a.durum === "verildi" && Number(a.acik_kalan) > 0 && a.tur === "normal" && (
+                        <button type="button" data-stk2="teslim-is-sec" style={stk2Dugme(atamaId === a.atama_id, false)} onClick={() => setAtamaId(atamaId === a.atama_id ? "" : a.atama_id)}>
+                          {atamaId === a.atama_id ? "Formu kapat" : "Teslim al"}</button>
+                      )}{a.tur === "tamir" && a.durum === "verildi" && <span style={{ fontSize: 11, color: "var(--erp-idle)" }}>tamir teslimi bu ekranda yok</span>}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
+          {!acikIsler.length && atamalar.length > 0 && <div style={{ fontSize: 12, color: "var(--erp-idle)", marginTop: 4 }}>Açık iş yok.</div>}
+          {sonBelgeler && sonBelgeler.fisler.length > 0 && (
+            <div data-stk2-teslim-son={sonBelgeler.islem_id} style={{ marginTop: 8, fontSize: 12 }}>
+              Son teslimin bağlı belgeleri (tek işlem {sonBelgeler.islem_id}): {sonBelgeler.fisler.map((f) => `${STK2_TESLIM_FIS_AD[f.tur] || f.tur} ${f.no}`).join(" · ")}
+            </div>
+          )}
+          {belgeDetay && acikBelge === belgeDetay.fis_id && (
+            <div data-stk2-teslim-belge-detay={belgeDetay.fis_id} style={{ marginTop: 8, fontSize: 12 }}>
+              {belgeDetay.hata && <div style={{ color: "var(--erp-danger)" }}>Belge okunamadı: {belgeDetay.hata}</div>}
+              {!belgeDetay.hata && (
+                <div>
+                  <div style={{ fontWeight: 700 }}>Depo hareketleri</div>
+                  {!belgeDetay.depo.length && <div style={{ color: "var(--erp-idle)" }}>Depo hareketi yok (tüketim / fire yalnız usta defterinde).</div>}
+                  <table style={{ borderCollapse: "collapse", width: "100%", marginBottom: 6 }}>
+                    <tbody>{belgeDetay.depo.map((h, i) => (
+                      <tr key={i} data-stk2-teslim-hareket="depo">
+                        <td style={H}>{h.satir_no}</td><td style={H}>{h.urun_ad} / {h.renk_ad || "Renksiz"}{h.olcu_ad ? ` / ${h.olcu_ad}` : ""}</td>
+                        <td style={H}>{h.depo_ad}</td><td style={H} data-stk2-teslim-hareket-miktar={String(h.miktar)}>{stk2Sayi(h.miktar)} {h.ana_birim_ad || ""}</td><td style={H}>{h.iptal ? "geri alındı" : ""}</td>
+                      </tr>
+                    ))}</tbody>
+                  </table>
+                  <div style={{ fontWeight: 700 }}>Usta defteri</div>
+                  {!belgeDetay.usta.length && <div style={{ color: "var(--erp-idle)" }}>Usta defteri satırı yok.</div>}
+                  <table style={{ borderCollapse: "collapse", width: "100%" }}>
+                    <tbody>{belgeDetay.usta.map((h, i) => (
+                      <tr key={i} data-stk2-teslim-hareket={h.satir_turu}>
+                        <td style={H}>{h.satir_no}</td><td style={H}>{ustaEtiket((atamalar.find((a) => a.atama_id === h.atama_id) || {}).personel_id)}</td>
+                        <td style={H}>{urunAd(h.urun_id)}</td>
+                        <td style={H}>{STK2_TESLIM_SATIR_TUR[h.satir_turu] || h.satir_turu}{h.iade_depo_id ? ` · ${depoAd(h.iade_depo_id)} · ${h.iade_hedef === "ihtiyac" ? "işe yeniden ayrıldı" : "serbest stoğa"}` : ""}</td>
+                        <td style={H}>{stk2Sayi(h.miktar)}{h.iptal ? " · geri alındı" : ""}</td>
+                      </tr>
+                    ))}</tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      {u && atama && (
+        <div style={stk2Kutu} data-stk2-teslim-form={atama.atama_id}>
+          <div style={{ fontWeight: 700, marginBottom: 6 }}>Teslim Al — {ustaEtiket(atama.personel_id)} · {atama.adim_sira}. {adim ? prosesAd(adim.proses_id) : ""}{sonAdim ? " (son adım: sağlam mamul stoğa girer)" : ""}</div>
+          <div style={{ fontSize: 12, marginBottom: 8 }} data-stk2-teslim-acik={String(atama.acik_kalan)}>
+            İş {stk2Sayi(atama.adet)} adet · önce teslim {stk2Sayi(atama.teslim_adet)} · hurda {stk2Sayi(atama.hurda_adet)} · iptal {stk2Sayi(atama.iptal_adet)} → <b>açık kalan {stk2Sayi(atama.acik_kalan)}</b>
+            {telafi ? ` · telafi işi: yalnız ${telafi.olcu_ad || "telafinin bedeni"}` : ""}
+          </div>
+
+          <div style={{ fontWeight: 700, margin: "4px 0" }}>Adetler (beden beden)</div>
+          <table style={{ borderCollapse: "collapse", width: "100%", marginBottom: 8 }}>
+            <thead><tr><th style={H}>Beden</th><th style={H}>Emir</th><th style={H}>Sağlam (kabul)</th><th style={H}>Hurda</th><th style={H}>Mamul varyantı</th>{sonAdim && <th style={H}>Mamul deposu</th>}</tr></thead>
+            <tbody>
+              {isBedenleri.map((b) => {
+                const k = bAnahtar(b.olcu_id);
+                const l = b.kilitliVaryant ? [] : bedenAdaylari(b.olcu_id);
+                const oto = kendiliginden(b);
+                return (
+                  <tr key={k} data-stk2-teslim-beden={k}>
+                    <td style={H}>{b.olcu_ad || "Ölçüsüz"}</td>
+                    <td style={H}>{b.emir != null ? stk2Sayi(b.emir) : "—"}</td>
+                    <td style={H}><input data-stk2-teslim-saglam={k} inputMode="numeric" value={saglam[k] || ""} style={{ width: 70, padding: 3 }} onChange={(e) => setSaglam((m) => ({ ...m, [k]: e.target.value }))} /></td>
+                    <td style={H}><input data-stk2-teslim-hurda={k} inputMode="numeric" value={hurda[k] || ""} style={{ width: 70, padding: 3 }} onChange={(e) => setHurda((m) => ({ ...m, [k]: e.target.value }))} /></td>
+                    <td style={H}>
+                      {b.kilitliVaryant ? <span data-stk2-teslim-varyant-kilit={b.kilitliVaryant}>telafinin varyantı (kayıt {b.kilitliVaryant})</span> : (
+                        <select data-stk2-teslim-varyant={k} value={varyant[k] || oto} onChange={(e) => setVaryant((m) => ({ ...m, [k]: e.target.value }))} style={{ padding: 3 }}>
+                          <option value="">Seçin…</option>
+                          {l.map((x) => <option key={x.varyant_id} value={x.varyant_id}>{x.varyant_ad} (kayıt {x.varyant_id}){x.aktif === false ? " — pasif" : ""}</option>)}
+                        </select>
+                      )}
+                      {!b.kilitliVaryant && <span data-stk2-teslim-varyant-not={oto ? "kendiliginden" : l.length ? "secilmeli" : "aday-yok"} style={{ fontSize: 11, marginLeft: 4, color: "var(--erp-idle)" }}>
+                        {oto ? "kimlikli tek aday" : !l.length ? "aday yok" : l.some((x) => !x.kimlikli) ? "emrin rengi kimliksiz — kimlikle seçin" : `${l.length} aday — kimlikle seçin`}</span>}
+                    </td>
+                    {sonAdim && (
+                      <td style={H}>
+                        <select data-stk2-teslim-mamul-depo={k} value={mDepo[k] || ""} onChange={(e) => setMDepo((m) => ({ ...m, [k]: e.target.value }))} style={{ padding: 3 }}>
+                          <option value="">Seçin…</option>
+                          {(depolar || []).filter((d) => d.aktif !== false).map((d) => <option key={d.id} value={d.id}>{d.ad}{mamulAyar && mamulAyar.varsayilan_depo_id === d.id ? " (ürünün varsayılan deposu)" : ""}</option>)}
+                        </select>
+                      </td>
+                    )}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+          {!isBedenleri.length && <div style={{ fontSize: 12, color: "var(--erp-danger)" }} data-stk2-teslim-bedensiz="1">Üretimin sabit kopyasında beden yok — teslim yapılamaz (denetim çalıştırın).</div>}
+          <div style={{ fontSize: 12, marginBottom: 8 }} data-stk2-teslim-toplam={`${toplamSaglam}+${toplamHurda}`}>Bu teslim: sağlam {toplamSaglam} + hurda {toplamHurda} = işlenen {islenen}; açık kalan {stk2Sayi(atama.acik_kalan)} → teslimden sonra {Math.max(Number(atama.acik_kalan) - islenen, 0)}.</div>
+
+          {toplamHurda > 0 && (
+            <div data-stk2-teslim-hurda-form="1" style={{ marginBottom: 8, padding: 8, border: "1px solid var(--erp-wait)", borderRadius: "var(--erp-r-md)" }}>
+              <div style={{ fontWeight: 700 }}>Hurda ({toplamHurda}) — sağlamdan ayrı; stoğa girmez, kapasite açmaz</div>
+              <label style={{ display: "grid", gap: 2, marginTop: 4 }}>Gerekçe (neden bozuldu, zorunlu)
+                <input data-stk2-teslim-hurda-gerekce="1" value={hGerekce} onChange={(e) => setHGerekce(e.target.value)} style={{ padding: 4 }} />
+              </label>
+              <label style={{ display: "grid", gap: 2, marginTop: 4 }}>Akıbet durumu (Tanımlar)
+                <select data-stk2-teslim-hurda-durum="1" value={hDurum} onChange={(e) => { setHDurum(e.target.value); setHKonum(""); }} style={{ padding: 4 }}>
+                  <option value="">Seçin…</option>
+                  {durumlar.map((d) => <option key={d.id} value={d.id}>{d.ad}{d.konum_gerekli ? " (konum ister)" : ""}</option>)}
+                </select>
+              </label>
+              {secHurdaDurum && secHurdaDurum.konum_gerekli && (
+                <label style={{ display: "grid", gap: 2, marginTop: 4 }}>Konum (yalnız yer bilgisi — stoğa karışmaz)
+                  <select data-stk2-teslim-hurda-konum="1" value={hKonum} onChange={(e) => setHKonum(e.target.value)} style={{ padding: 4 }}>
+                    <option value="">Seçin…</option>
+                    {(depolar || []).filter((d) => d.aktif !== false).map((d) => <option key={d.id} value={d.id}>{d.ad}</option>)}
+                  </select>
+                </label>
+              )}
+              <label style={{ display: "grid", gap: 2, marginTop: 4 }}>Açıklama (isteğe bağlı)
+                <input data-stk2-teslim-hurda-aciklama="1" value={hAciklama} onChange={(e) => setHAciklama(e.target.value)} style={{ padding: 4 }} />
+              </label>
+            </div>
+          )}
+
+          {adim && adim.malzemesiz && <div data-stk2-teslim-malzemesiz="1" style={{ fontSize: 12, marginBottom: 6 }}>Bu adım malzemesiz: tüketim satırı yok.</div>}
+          {ihtiyaclar.length > 0 && (
+            <div>
+              <div style={{ fontWeight: 700, margin: "4px 0" }}>Malzeme (ana birimde) — tüketim sabit reçeteden hesaplanır</div>
+              <table style={{ borderCollapse: "collapse", width: "100%", marginBottom: 6 }}>
+                <thead><tr><th style={H}>Malzeme</th><th style={H}>Ustada (şimdi)</th><th style={H}>Tüketim (bu teslim)</th><th style={H}>Fire</th>{iadeGeldi && <th style={H}>İade (geri gelen)</th>}<th style={H}>Teslimden sonra ustada kalacak</th></tr></thead>
+                <tbody>
+                  {satirlar.map((s) => (
+                    <tr key={s.x.ihtiyac_id} data-stk2-teslim-ihtiyac={s.x.varyant_id}>
+                      <td style={H}>{ihAd(s.x)}{s.x.iptal ? " (ihtiyaç iptal)" : ""}</td>
+                      <td style={H} data-stk2-teslim-ustada="1">{stk2Sayi(ustada(s.x.ihtiyac_id))} {bAd(s.x)}</td>
+                      <td style={H} data-stk2-teslim-tuketim={s.tk}>{stk2Sayi(s.tk)} {bAd(s.x)}</td>
+                      <td style={H}><input data-stk2-teslim-fire={s.x.ihtiyac_id} inputMode="decimal" value={fire[s.x.ihtiyac_id] || ""} style={{ width: 70, padding: 3 }}
+                        onChange={(e) => setFire((m) => ({ ...m, [s.x.ihtiyac_id]: e.target.value }))} /></td>
+                      {iadeGeldi && (
+                        <td style={H} data-stk2-teslim-iade-satir={s.x.ihtiyac_id}>
+                          <input data-stk2-teslim-iade-miktar={s.x.ihtiyac_id} inputMode="decimal" value={s.io.m || ""} style={{ width: 70, padding: 3 }}
+                            onChange={(e) => setIade((m) => ({ ...m, [s.x.ihtiyac_id]: { ...(m[s.x.ihtiyac_id] || {}), m: e.target.value } }))} />{" "}
+                          <select data-stk2-teslim-iade-depo={s.x.ihtiyac_id} value={s.io.depo || ""} style={{ padding: 3 }}
+                            onChange={(e) => setIade((m) => ({ ...m, [s.x.ihtiyac_id]: { ...(m[s.x.ihtiyac_id] || {}), depo: e.target.value } }))}>
+                            <option value="">Depo…</option>
+                            {(depolar || []).filter((d) => d.aktif !== false).map((d) => <option key={d.id} value={d.id}>{d.ad}</option>)}
+                          </select>{" "}
+                          <select data-stk2-teslim-iade-hedef={s.x.ihtiyac_id} value={s.io.hedef || ""} style={{ padding: 3 }}
+                            onChange={(e) => setIade((m) => ({ ...m, [s.x.ihtiyac_id]: { ...(m[s.x.ihtiyac_id] || {}), hedef: e.target.value } }))}>
+                            <option value="">Hedef…</option>
+                            {!s.x.iptal && <option value="ihtiyac">aynı işe yeniden ayrılır</option>}
+                            <option value="serbest">serbest stoğa</option>
+                          </select>
+                        </td>
+                      )}
+                      <td style={{ ...H, color: s.yetmez ? "var(--erp-danger)" : undefined, fontWeight: 600 }} data-stk2-teslim-kalacak={s.kalacak == null ? "" : s.kalacak}>{s.kalacak == null ? "?" : stk2Sayi(s.kalacak)} {bAd(s.x)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          <label style={{ display: "flex", gap: 6, alignItems: "center", margin: "6px 0" }}>
+            <input type="checkbox" data-stk2-teslim-iade-geldi="1" checked={iadeGeldi} onChange={(e) => setIadeGeldi(e.target.checked)} />
+            Malzeme fiziksel olarak geri geldi (işaretlenmezse iade yazılmaz; kalan malzeme ustada kalır)
+          </label>
+          <div style={{ color: "var(--erp-idle)", fontSize: 12, marginBottom: 6 }} data-stk2-teslim-kismi-not="1">
+            Kısmi teslimde yalnız bu teslimin işlenen adedinin tüketimi düşer; ustadaki kalan malzeme ustada kalır. Depoya dönüş yalnız «fiziksel olarak geri geldi» işaretlenip miktar, depo ve hedef açıkça girilirse (ayrı İAD fişi).
+            Tüketim / fire / iade / mamul ve hurda TEK işlemde yazılır: biri reddedilirse hiçbiri kalmaz. Sayılar ön bilgidir, son kararı sunucu verir.
+          </div>
+          <label style={{ display: "grid", gap: 2, marginBottom: 6 }}>Açıklama (isteğe bağlı)
+            <input data-stk2-teslim-aciklama="1" value={aciklama} onChange={(e) => setAciklama(e.target.value)} style={{ padding: 4 }} />
+          </label>
+          {sorunlar.length > 0 && <ul data-stk2-teslim-sorun={sorunlar.length} style={{ color: "var(--erp-danger)", fontSize: 12, margin: "6px 0", paddingLeft: 18 }}>{sorunlar.map((s, i) => <li key={i}>{s}</li>)}</ul>}
+          <button type="button" data-stk2="teslim-gonder" disabled={kapali || sorunlar.length > 0} style={stk2Dugme(true, kapali || sorunlar.length > 0)} onClick={gonderTeslim}>
+            {calisiyor ? "Gönderiliyor…" : "Teslim al"}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}

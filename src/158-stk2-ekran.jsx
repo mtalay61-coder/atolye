@@ -44,7 +44,10 @@ const STK2_A2_ISLEM = {
   // A3 12. tur (159 işi ver): açık işin KALANININ iptali. Yük: atama_id + ekranın gördüğü kalan (kalan_adet, sunucu kilit altında
   // karşılaştırır; bayatsa M2266) + zorunlu gerekçe. Fiş yazmaz; ustadaki malzeme ustada kalır (dönüş ayrı İade işlemiyle).
   is_iptal: { ad: "İş verme iptali (kalan)", rpc: "stk2_is_iptal" },
-  // A3 12. tur (159 üretim tanımları): hurda durum tanımı (tanımlar / stok düzenleme) ve fason usta kaydı (cari düzenleme). Fiş yazmaz.
+  // A3-E4 (159 teslim): sağlam / hurda + tüketim / fire + açık onaylı iade + son adımda mamul TEK işlem; bağlı fişler (TÜK / İAD / MAM)
+  // sonuçta `fisler` dizisinde (no = ilk fiş). Yük: bkz. 159-stk2-teslim.jsx.
+  teslim_al: { ad: "Teslim Al", rpc: "stk2_teslim_al", noAd: "fiş" },
+  // A3 12. tur (159 üretim tanımları): hurda durum tanımı (tanımlar düzenleme; 13. tur) ve fason usta kaydı (cari düzenleme). Fiş yazmaz.
   hurda_durum: { ad: "Hurda durumu tanımı", rpc: "stk2_hurda_durum_kaydet" },
   fason_esleme: { ad: "Fason ilk eşleme", rpc: "stk2_usta_fason_ilk_esleme" },
   fason_kaydet: { ad: "Fason usta kaydı", rpc: "stk2_usta_fason_kaydet" },
@@ -306,7 +309,7 @@ function Stk2Modulu({ urunler, tanimlar, kullaniciYetkisiVar, showToast }) {
           setBelirsiz(null);
           setFormSifir((n) => n + 1);
           const so = r.sonuc || {};
-          setIleti({ tur: "ok", metin: `Doğrulandı: ${a2i.ad} sunucuda İŞLENMİŞ (işlem kimliği ${x.istek})${so.no ? ` · ${a2i.noAd || "kabul"} ${so.no}` : ""}${so.alg_no ? ` · ALG fişi ${so.alg_no}` : ""}${so.durum ? ` · durum ${so.durum}` : ""}. Yeniden girmeyin.` });
+          setIleti({ tur: "ok", metin: `Doğrulandı: ${a2i.ad} sunucuda İŞLENMİŞ (işlem kimliği ${x.istek})${so.no ? ` · ${a2i.noAd || "kabul"} ${so.no}` : ""}${Array.isArray(so.fisler) && so.fisler.length > 1 ? ` · bağlı fişler ${so.fisler.map((f) => f.no).join(", ")}` : ""}${so.alg_no ? ` · ALG fişi ${so.alg_no}` : ""}${so.durum ? ` · durum ${so.durum}` : ""}. Yeniden girmeyin.` });
           setYenile((n) => n + 1);
         } else {
           setIleti({ tur: "belirsiz", metin: `Sunucuda bu işlem kimliğiyle (${x.istek}) işlenmiş istek şu an görünmüyor: istek ulaşmamış ya da hâlâ işleniyor olabilir. `
@@ -361,7 +364,7 @@ function Stk2Modulu({ urunler, tanimlar, kullaniciYetkisiVar, showToast }) {
       if (x.tur === "fis" || STK2_A2_ISLEM[x.tur]) setFormSifir((n) => n + 1);
       const r = s.r || {};
       setIleti({ tur: "ok", metin: STK2_A2_ISLEM[x.tur]
-        ? `${STK2_A2_ISLEM[x.tur].ad} kesinleşti${r.no ? `: ${STK2_A2_ISLEM[x.tur].noAd || "kabul"} ${r.no}` : ""}${r.alg_no ? ` · ALG fişi ${r.alg_no}` : ""}${r.durum ? ` · durum ${r.durum}` : ""} (aynı işlem kimliği ${x.istek}).`
+        ? `${STK2_A2_ISLEM[x.tur].ad} kesinleşti${r.no ? `: ${STK2_A2_ISLEM[x.tur].noAd || "kabul"} ${r.no}` : ""}${Array.isArray(r.fisler) && r.fisler.length > 1 ? ` · bağlı fişler ${r.fisler.map((f) => f.no).join(", ")}` : ""}${r.alg_no ? ` · ALG fişi ${r.alg_no}` : ""}${r.durum ? ` · durum ${r.durum}` : ""} (aynı işlem kimliği ${x.istek}).`
         : `${x.tur === "geri" ? "Geri alma" : "Fiş"} kesinleşti: ${r.no || ""} (aynı işlem kimliği ${x.istek}).` });
       setYenile((n) => n + 1);
     }
@@ -449,7 +452,7 @@ function Stk2Modulu({ urunler, tanimlar, kullaniciYetkisiVar, showToast }) {
     return <div style={{ padding: 16 }} data-stk2-durum="kurulu-degil"><div style={stk2Kutu}>Yeni stok modeli bu veritabanında kurulu değil.</div></div>;
   }
   const sekmeler = a2
-    ? [["fis", "Yeni fiş"], ["kabul", "Mal kabul"], ["bekleyen", "Bekleyenler"], ["ihtiyac", "İhtiyaçlar (ayırma)"], ...(a3 ? [["recete", "Reçete doğrulama"], ["uretim", "Üretime başlat"], ["isver", "İşi Ver"], ["utanim", "Üretim tanımları"]] : []), ["fisler", "Fişler"], ["bakiye", "Depo durumu"], ["tanim", "Tanımlar"]]
+    ? [["fis", "Yeni fiş"], ["kabul", "Mal kabul"], ["bekleyen", "Bekleyenler"], ["ihtiyac", "İhtiyaçlar (ayırma)"], ...(a3 ? [["recete", "Reçete doğrulama"], ["uretim", "Üretime başlat"], ["isver", "İşi Ver"], ["teslim", "Teslim Al"], ["utanim", "Üretim tanımları"]] : []), ["fisler", "Fişler"], ["bakiye", "Depo durumu"], ["tanim", "Tanımlar"]]
     : [["fis", "Yeni fiş"], ["fisler", "Fişler"], ["bakiye", "Depo bakiyesi"], ["tanim", "Tanımlar"]];
   const geriYetkili = (tur) => yetki("stok", "silme") && (!STK2_GERI_EK_YETKI[tur] || yetki("stok", STK2_GERI_EK_YETKI[tur]));
   // A3-E1 ihtiyaç bileşeninin ortak girdileri: sekmede ve eşleme adımının içinde (M2113 sonrası, aynı formun altında) aynı nesne.
@@ -511,8 +514,14 @@ function Stk2Modulu({ urunler, tanimlar, kullaniciYetkisiVar, showToast }) {
         <Stk2IsVer urunler={urunler} tanimlar={tanimlar} depolar={depolar} birimler={birimler} yetkili={yetki("uretim", "malzeme_ver")} yazilabilir={fisYazilabilir}
           formSifir={formSifir} gonder={gonder} setIleti={setIleti} yenile={yenile} setYenile={setYenile} />
       )}
+      {/* A3-E4: Teslim Al yalnız uretim.teslim_al ile (İşi Ver yetkisi yetmez, gerekmez — sunucu da aynı). */}
+      {sekme === "teslim" && a2 && a3 && (
+        <Stk2TeslimAl urunler={urunler} tanimlar={tanimlar} depolar={depolar} birimler={birimler} yetkili={yetki("uretim", "teslim_al")} yazilabilir={fisYazilabilir}
+          formSifir={formSifir} gonder={gonder} setIleti={setIleti} yenile={yenile} setYenile={setYenile} />
+      )}
+      {/* A3 13. tur: hurda durumları yalnız Tanımlar düzenleme yetkisiyle (stok düzenleme yetmez — sunucu da aynı). */}
       {sekme === "utanim" && a2 && a3 && (
-        <Stk2UretimTanimlari durumYetkili={tanimYetki} fasonYetkili={yetki("cari", "duzenleme")} yazilabilir={fisYazilabilir}
+        <Stk2UretimTanimlari durumYetkili={yetki("tanimlar", "duzenleme")} fasonYetkili={yetki("cari", "duzenleme")} yazilabilir={fisYazilabilir}
           gonder={gonder} setIleti={setIleti} yenile={yenile} setYenile={setYenile} />
       )}
       {sekme === "recete" && a2 && a3 && (

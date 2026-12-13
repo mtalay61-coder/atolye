@@ -193,7 +193,8 @@ function Stk2IsVer({ urunler, tanimlar, depolar, birimler, yetkili, yazilabilir,
     } finally { setCalisiyor(false); }
   };
 
-  // ── Kalanı iptal et: ekranın gördüğü kalan + zorunlu gerekçe (sunucu kilit altında doğrular) ──
+  // ── Kalanı iptal et: ekranın gördüğü kalan + zorunlu gerekçe (sunucu kilit altında doğrular). Kısmi iptal YOK — açık kalanın tamamı
+  //    (A3 13. tur, kullanıcı: düğme ve onay metni bunu açıkça söyler). ──
   const iptalAc = (a) => { if (iptalIs && iptalIs.atama_id === a.atama_id) { setIptalIs(null); setIptalGerekce(""); return; } setIptalIs({ atama_id: a.atama_id, kalan: a.acik_kalan }); setIptalGerekce(""); };
   const iptalAtama = iptalIs ? atamalar.find((x) => x.atama_id === iptalIs.atama_id) : null;
   // Form açıkken liste yenilendi ve kalan değiştiyse: kullanıcı GÜNCEL kalanı görmeden gönderemez (eski sayı sunucuda zaten reddedilir).
@@ -403,7 +404,7 @@ function Stk2IsVer({ urunler, tanimlar, depolar, birimler, yetkili, yazilabilir,
                       <td style={H}>{a.durum === "verildi" && yetkili && (
                         <button type="button" data-stk2="isver-ek-malzeme" style={stk2Dugme(mevcutAtama === a.atama_id, false)} onClick={() => setMevcutAtama(mevcutAtama === a.atama_id ? "" : a.atama_id)}>Ek malzeme</button>
                       )}{a.durum === "verildi" && yetkili && sayi(a.acik_kalan) > 0 && (
-                        <button type="button" data-stk2="isver-iptal-ac" style={{ ...stk2Dugme(!!(iptalIs && iptalIs.atama_id === a.atama_id), false), marginLeft: 4 }} onClick={() => iptalAc(a)}>Kalanı iptal et</button>
+                        <button type="button" data-stk2="isver-iptal-ac" style={{ ...stk2Dugme(!!(iptalIs && iptalIs.atama_id === a.atama_id), false), marginLeft: 4 }} onClick={() => iptalAc(a)}>Kalanın tamamını iptal et</button>
                       )}</td>
                     </tr>
                   );
@@ -413,10 +414,11 @@ function Stk2IsVer({ urunler, tanimlar, depolar, birimler, yetkili, yazilabilir,
           )}
           {iptalIs && iptalAtama && (
             <div data-stk2-isver-iptal={iptalIs.atama_id} style={{ marginTop: 8, padding: 8, border: "1px solid var(--erp-wait)", borderRadius: "var(--erp-r-md)" }}>
-              <div style={{ fontWeight: 700 }}>Kalanı iptal et — {ustaEtiket(iptalAtama.personel_id)} · {iptalAtama.adim_sira}. {prosesAd(iptalAtama.proses_id)}</div>
+              <div style={{ fontWeight: 700 }}>Açık kalanın TAMAMINI iptal et — {ustaEtiket(iptalAtama.personel_id)} · {iptalAtama.adim_sira}. {prosesAd(iptalAtama.proses_id)}</div>
               <div style={{ fontSize: 12, margin: "4px 0" }} data-stk2-isver-iptal-kalan={String(iptalIs.kalan)}>
                 İş {stk2Sayi(iptalAtama.adet)} adet · teslim {stk2Sayi(iptalAtama.teslim_adet)} · hurda {stk2Sayi(iptalAtama.hurda_adet)} · önceki iptal {stk2Sayi(iptalAtama.iptal_adet)} →
-                <b> iptal edilecek kalan {stk2Sayi(iptalIs.kalan)}</b> (sunucu bu sayıyı güncel kalanla karşılaştırır; arada teslim olduysa reddeder).
+                <b> iptal edilecek kalan {stk2Sayi(iptalIs.kalan)}</b> — kısmi iptal yok: açık kalanın tamamı iptal edilir, teslim alınan ve hurda değişmez
+                (sunucu bu sayıyı güncel kalanla karşılaştırır; arada teslim olduysa reddeder).
               </div>
               <div style={{ fontSize: 12, marginBottom: 4 }} data-stk2-isver-iptal-malzeme="1">Ustadaki malzeme ustada KALIR — iptal depoya iade yazmaz; dönüş ayrı İade işlemiyle yapılır.</div>
               <label style={{ display: "grid", gap: 2, marginBottom: 4 }}>İptal gerekçesi (zorunlu)
@@ -424,7 +426,7 @@ function Stk2IsVer({ urunler, tanimlar, depolar, birimler, yetkili, yazilabilir,
               </label>
               {iptalSorun && <div data-stk2-isver-iptal-sorun="1" style={{ color: "var(--erp-danger)", fontSize: 12 }}>{iptalSorun}</div>}
               <button type="button" data-stk2="isver-iptal-gonder" disabled={!!iptalSorun || calisiyor || !yazilabilir} style={stk2Dugme(true, !!iptalSorun || calisiyor || !yazilabilir)} onClick={gonderIptal}>
-                {calisiyor ? "Gönderiliyor…" : `Kalan ${stk2Sayi(iptalIs.kalan)} adedi iptal et`}</button>{" "}
+                {calisiyor ? "Gönderiliyor…" : `Açık kalanın tamamını (${stk2Sayi(iptalIs.kalan)} adet) iptal et`}</button>{" "}
               <button type="button" data-stk2="isver-iptal-kapat" style={stk2Dugme(false, false)} onClick={() => { setIptalIs(null); setIptalGerekce(""); }}>Vazgeç</button>
             </div>
           )}

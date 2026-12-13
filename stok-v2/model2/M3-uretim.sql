@@ -3132,7 +3132,7 @@ begin
   if not found or not r.aktif then
     -- A3 12. tur (kullanıcı kuralı: durum tanımlama ekranı ve yetkisi olmadan kullanıcı çıkmazda bırakılmaz): ileti nereden ve hangi
     -- yetkiyle tanımlanacağını söyler.
-    raise exception 'Hurda durumu yok ya da pasif: % — yalnız etkin durum seçilir (etkin durum: %). Durumlar Stok (yeni model) › Üretim tanımları › Hurda durumları''ndan tanımlanır / etkinleştirilir (yetki: Tanımlar ya da Stok düzenleme)',
+    raise exception 'Hurda durumu yok ya da pasif: % — yalnız etkin durum seçilir (etkin durum: %). Durumlar Stok (yeni model) › Üretim tanımları › Hurda durumları''ndan tanımlanır / etkinleştirilir (yetki: Tanımlar düzenleme)',
       coalesce(r.ad || ' (' || p_durum || ')', p_durum),
       coalesce((select string_agg(format('«%s» (%s)', ad, id), ', ' order by sira, ad) from public.stk2_hurda_durum where aktif), 'tanımlı değil')
       using errcode = 'M2227';
@@ -3155,8 +3155,9 @@ end $$;
 --   * telafi işinde hurda telafinin bedeni / varyantıdır (yük verilirse onunla aynı olmalı);
 --   * tek bedenli emirde hurda_bedenler verilmezse o beden; çok bedenli emirde hurdanın bedeni AÇIKÇA girilir (tahmin edilmez) ve
 --     işlenen dağılımı da (bedenler) bulunmalıdır; her bedenin hurdası o bedenin işleneninden büyük olamaz;
---   * varyant = mamul ürünün varyantı, beden (ölçü) kimliği aynı, emrin renk kimliği yazılıysa rengi aynı. Tek aday varsa o; birden çok
---     aday varsa varyant kimlikle seçilir (mamul girişindeki gibi). Toplam = hurda adedi.
+--   * varyant = mamul ürünün varyantı, beden (ölçü) kimliği aynı, emrin renk kimliği yazılıysa rengi aynı. Kendiliğinden seçim yalnız
+--     kimlikli kapsamdan (ürün + ölçü + emrin renk kimliği; emir renksizse ürün + ölçü) KESİN tek aday çıkınca; emrin rengi yalnız adla
+--     yazılıysa ya da birden çok aday varsa varyant kimlikle seçilir (mamul girişindeki gibi). Toplam = hurda adedi.
 create function public.stk2_a3_hurda_bedenleri(a public.stk2_atama, p_hurda numeric, p_hb jsonb, p_dag jsonb) returns jsonb
 language plpgsql stable security definer set search_path = public, pg_temp as $$
 declare
@@ -3226,6 +3227,12 @@ begin
       where v.urun_id = u.urun_id and (v_oid is null or v.olcu_id = v_oid) and (v_rid is null or v.renk_id = v_rid);
     v_vid := nullif(e ->> 'varyant_id', '');
     if v_vid is null then
+      -- A3 13. tur (kullanıcı): kendiliğinden seçim yalnız KİMLİKLİ kapsamdan kesin tek aday çıkınca. Emrin rengi yalnız ADLA yazılıysa
+      -- (renk var, renk kimliği yok) kapsam kimlikli değildir — tek aday görünse de ad eşleşmesine dayanılmaz, varyant açıkça seçilir.
+      if v_rid is null and nullif(btrim(coalesce(u.renk, '')), '') is not null then
+        raise exception 'Hurda bedeni %: emrin rengi («%») kimliksiz — % için mamul varyantı kimlikle seçilir, adla eşlenmez. Kayıt yapılmadı',
+          v_i, u.renk, public.stk2_a3_olcu_ad(v_oid) using errcode = 'M2279';
+      end if;
       if v_aday <> 1 then
         raise exception 'Hurda bedeni %: % için mamul varyantı kimlikle seçilir (% aday) — hurda mamul varyantına bağlanır, tahmin edilmez',
           v_i, public.stk2_a3_olcu_ad(v_oid), v_aday using errcode = 'M2279';
@@ -3852,7 +3859,7 @@ begin
 end $$;
 
 -- ───────────────────────────── 4e. HURDA DURUM TANIMI (Tanımlar) ─────────────────────────────
--- Yük: {istek, id? (boşsa yeni), ad, konum_gerekli, aktif?, sira?}. Yetki: tanımlar / stok düzenleme (A1 depo tanımı kalıbı). Dönem
+-- Yük: {istek, id? (boşsa yeni), ad, konum_gerekli, aktif?, sira?}. Yetki: tanımlar düzenleme (A3 13. tur; stok düzenleme tek başına yetmez). Dönem
 -- kapısı YOK (tanım dönemsiz). Etkin durumlar arasında ad tekil (M2265). Her değişen alan geçmişe EKLENİR (eski / yeni, oturum kimliği,
 -- sunucu zamanı); silme yok (pasif). Değişiklik yoksa ret (M2265). Kilit: istek → durum satırı.
 create function public.stk2_hurda_durum_kaydet(p jsonb) returns jsonb
@@ -3871,7 +3878,8 @@ declare
 begin
   v_onceki := public.stk2_a2_istek(p, 'hurda_durum', array['id', 'ad', 'konum_gerekli', 'aktif', 'sira']);
   if v_onceki is not null then return v_onceki; end if;
-  perform public.stk2_yetki(array['tanimlar', 'stok'], 'duzenleme');
+  -- A3 13. tur (kullanıcı): hurda durumlarını yönetmek Tanımlar düzenleme yetkisi ister; stok düzenleme tek başına yetmez.
+  perform public.stk2_yetki(array['tanimlar'], 'duzenleme');
   v_id := nullif(btrim(coalesce(p ->> 'id', '')), '');
   v_ad := nullif(btrim(coalesce(p ->> 'ad', '')), '');
   if v_ad is null then raise exception 'Hurda durumu adı boş olamaz' using errcode = 'M2265'; end if;
@@ -3969,7 +3977,7 @@ end $$;
 -- stk2_usta_fason_kaydet — Yük: {istek, cari_id, fason: true|false, onceki: null|true|false}
 --   Elle ekle / çıkar / "fason değil" kararı. onceki = ekranın GÖRDÜĞÜ durum (null: kayıt yok) ve zorunludur: kilit altındaki gerçek
 --   durumla aynı değilse BAYAT — reddedilir (M2267), ekran yenilenir. fason=true için cari etkin olmalı (pasif cariye iş hakkı açılmaz);
---   Müşteri temel tipli cari fason yapılmaz. Rol değişikliği açık işleri etkilemez (iş verme anındaki rolle açıldılar); yeni iş verme yeni
+--   temel tip (Müşteri dahil) engel değildir, cari kartı değişmez (A3 13. tur). Rol değişikliği açık işleri etkilemez (iş verme anındaki rolle açıldılar); yeni iş verme yeni
 --   rolü okur.
 create function public.stk2_usta_fason_kaydet(p jsonb) returns jsonb
 language plpgsql security definer set search_path = public, pg_temp as $$
@@ -4010,9 +4018,8 @@ begin
   if v_yeni and c.pasif then
     raise exception 'Fason kaydı: % (%) pasif cari — fason yapılmaz', c.unvan, coalesce(c.kod::text, v_id) using errcode = 'M2268';
   end if;
-  if v_yeni and c.tip = 'Müşteri' then
-    raise exception 'Fason kaydı: % (%) Müşteri temel tipli — fason usta yapılmaz', c.unvan, coalesce(c.kod::text, v_id) using errcode = 'M2268';
-  end if;
+  -- A3 13. tur (kullanıcı): temel tip (Müşteri dahil) tek başına engel DEĞİL — açıkça verilen fason rolü esastır. Cari kaydına (tip, ek)
+  -- dokunulmaz: carinin müşteri rolü olduğu gibi korunur, fason rolü yalnız bu kimlikli kayıtta tutulur.
   v_istek := public.stk2_a2_istek_ac(p, 'usta_fason');
   perform set_config('stk2.yaz', '1', true);
   if f.cari_id is null then
@@ -4996,7 +5003,8 @@ create view public.stk2_usta_aday_v as
   where not coalesce(c.pasif, false) and public.stk2_usta_rol(c.tip, coalesce(f.aktif, false)) is not null
     and not public.stk2_a3_fason_esleme_bekliyor(c.ek, f.cari_id is not null);
 
--- FASON USTALAR (Üretim tanımları ekranı): Müşteri dışındaki bütün cariler (pasifler dahil, gösterim için) + kimlikli fason kaydı +
+-- FASON USTALAR (Üretim tanımları ekranı): bütün cariler (Müşteri dahil — A3 13. tur: temel tip fason rolüne engel değil; pasifler dahil,
+-- gösterim için) + kimlikli fason kaydı +
 -- eşleme bekleyen işareti (kartında bugün «Fasoncu» etiketi olan, kaydı hiç olmayan — kontrollü ilk eşlemenin adayı). etiket = cari tipi
 -- etiketi (yalnız GÖSTERİM ve ilk eşleme adayı; karar vermez). Kişisel / mali alan YOK.
 create view public.stk2_usta_fason_v as
@@ -5004,8 +5012,7 @@ create view public.stk2_usta_fason_v as
     f.aktif as fason, f.kaynak, f.guncelleme,
     public.stk2_a3_fason_esleme_bekliyor(c.ek, f.cari_id is not null) as esleme_bekliyor,
     public.stk2_usta_rol(c.tip, coalesce(f.aktif, false)) as rol
-  from public.cariler c left join public.stk2_usta_fason f on f.cari_id = c.id
-  where c.tip is distinct from 'Müşteri' or f.cari_id is not null;
+  from public.cariler c left join public.stk2_usta_fason f on f.cari_id = c.id;
 create view public.stk2_usta_fason_gecmis_v as
   select g.id, g.cari_id, g.eski, g.yeni, g.kaynak, g.etiket, g.olusturma from public.stk2_usta_fason_gecmis g;
 
@@ -5060,6 +5067,31 @@ create view public.stk2_hurda_beden_v as
               where t.hurda_islem_id = hb.islem_id and t.olcu_id is not distinct from hb.olcu_id and not k.iptal), 0) as telafi_edilen
   from public.stk2_uretim_hurda_beden hb join public.stk2_uretim_hurda h on h.islem_id = hb.islem_id
   join public.stk2_uretim_islem e on e.id = hb.islem_id left join public.stk_olcu o on o.id = hb.olcu_id;
+
+-- MAMUL VARYANT ADAYLARI (A3-E4 Teslim Al ekranı, A3 13. tur): üretimin sabit kopyasındaki her beden için ürünün varyantları. KURAL
+-- stk2_a3_hurda_bedenleri ile AYNI: aday = ürün + bedenin ölçü kimliği + emrin renk KİMLİĞİ (emir renksizse renk süzülmez). kimlikli =
+-- kapsam kimlikle kurulmuş (emrin renk kimliği var ya da emir renksiz); emrin rengi yalnız ADLA yazılıysa false — o zaman aday listesi
+-- ürün + beden kapsamıdır ve ekran TEK aday görse de kendiliğinden seçmez (kullanıcı kimlikle seçer; ad eşleşmesine dayanılmaz).
+-- Ekran kendiliğinden seçimi yalnız kimlikli = true ve aday sayısı = 1 iken yapar (sunucu hurda için aynı sayımı yapar). Emrin ek alanı
+-- dışarı VERİLMEZ (yalnız türetilmiş kimlikler); mali alan / kişi adı yok.
+-- varyant_ad stk2_ad('varyant') ile AYNI biçimde ama BİRLEŞTİRMEYLE kurulur: görünümdeki işlev çağrısının EXECUTE hakkı ÇAĞIRANA bakılır
+-- ve uygulama rollerinin stk2_ad'a hakkı yok — sütun seçilince okuma 42501 ile düşüyordu (A3-E4 ekran sınamasında yakalandı).
+create view public.stk2_uretim_mamul_aday_v as
+  select k.uretim_id, nullif(b ->> 'olcu_id', '') as olcu_id, o.ad as olcu_ad, v.id as varyant_id,
+    '«' || coalesce(u.ad, v.urun_id) || ' / ' || coalesce(vr.ad, 'renksiz') || ' / ' || coalesce(vo.ad, 'ölçüsüz') || '»' as varyant_ad,
+    v.aktif, (r.renk_id is not null or r.renk_ad is null) as kimlikli
+  from public.stk2_uretim_recete k
+  cross join lateral jsonb_array_elements(k.bedenler) b
+  cross join lateral (select x.urun_id, nullif(btrim(coalesce(case when jsonb_typeof(x.ek) = 'object' then x.ek ->> 'renkId' end, '')), '') as renk_id,
+                        nullif(btrim(coalesce(x.renk, '')), '') as renk_ad
+                      from public.uretim x where x.id = k.uretim_id) r
+  left join public.stk_olcu o on o.id = nullif(b ->> 'olcu_id', '')
+  join public.stk_varyant v on v.urun_id = r.urun_id and (nullif(b ->> 'olcu_id', '') is null or v.olcu_id = nullif(b ->> 'olcu_id', ''))
+    and (r.renk_id is null or v.renk_id = r.renk_id)
+  left join public.urunler u on u.id = v.urun_id
+  left join public.stk_renk vr on vr.id = v.renk_id
+  left join public.stk_olcu vo on vo.id = v.olcu_id
+  where k.durum = 'gecerli';
 
 -- İşlem listesi (geri alma ekranı): ana fiş numarası ve türüyle + bağlı fiş sayısı. Kişi (olusturan) sütunu yok.
 create view public.stk2_uretim_islem_v as
@@ -5345,13 +5377,18 @@ begin
     foreach r in array roller loop execute format('revoke all on public.%I from %I', t, r); end loop;
   end loop;
   foreach t in array array['stk2_uretim_ihtiyac_v','stk2_usta_v','stk2_atama_v','stk2_uretim_v','stk2_uretim_adim_v','stk2_uretim_islem_v',
-                           'stk2_ayirma_oneri_v','stk2_a3_denetim_v','stk2_uretim_islem_fis_v','stk2_uretim_geri_v','stk2_ihtiyac_fis_v',
+                           'stk2_ayirma_oneri_v','stk2_uretim_islem_fis_v','stk2_uretim_geri_v','stk2_ihtiyac_fis_v',
                            'stk2_uretim_liste_v','stk2_uretim_recete_v','stk2_usta_aday_v','stk2_hurda_v','stk2_hurda_hareket_v','stk2_uretim_telafi_v',
-                           'stk2_usta_fason_v','stk2_usta_fason_gecmis_v','stk2_hurda_beden_v'] loop
+                           'stk2_usta_fason_v','stk2_usta_fason_gecmis_v','stk2_hurda_beden_v','stk2_uretim_mamul_aday_v'] loop
     execute format('revoke all on public.%I from public', t);
     foreach r in array roller loop execute format('revoke all on public.%I from %I', t, r); end loop;
     if 'authenticated' = any (roller) then execute format('grant select on public.%I to authenticated', t); end if;
   end loop;
+  -- A3 13. tur: stk2_a3_denetim_v İÇ DENETİMDİR (sınamalar ve yönetici bağlantısı okur; hiçbir ekran okumaz) — uygulama rollerine
+  -- HİÇBİR hak yok. (Önceden authenticated'a okuma verilmişti ama iç yardımcı stk2_a3_durum_hesap'a hakkı olmadığından okuma yetki
+  -- hatasıyla düşüyordu.) Kullanıcı ekranı gerekirse mali alansız, kendi yetkisiyle çalışan ayrı bir okuma yolu açılır.
+  revoke all on public.stk2_a3_denetim_v from public;
+  foreach r in array roller loop execute format('revoke all on public.stk2_a3_denetim_v from %I', r); end loop;
   for t in select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
            where n.nspname = 'public' and (p.proname like 'stk2_a3%' or p.proname in ('stk2_uretim_baslat','stk2_is_ver','stk2_teslim_al',
              'stk2_iade_al','stk2_aktar','stk2_malzeme_kapat','stk2_is_iptal','stk2_uretim_geri_al','stk2_uretim_geri_engel','stk2_uretim_eksikle_kapat',

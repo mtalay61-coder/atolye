@@ -3,28 +3,28 @@
 ✓ C1 ÖNCE (çıkmaz): bayat kalemde olağan 'Bağı çöz' M2114, yeniden eşleme M2113 (açık bağ, bağ fişi adıyla) — M2114 · M2113 Kalem «AS-Y-1 / Ekran Bot» (kalem sk-a) eşlemesi değiştirilemez: açık yolda bağı var (bağ fişleri: YOL-261213000001) — önce bağları çözün ya da bu fişleri geri 
 ✓ C2 ret: taze kalem (sk-b, eşleme güncel) → M2271 — M2271 Kalem «AS-Y-1 / Ekran Bot» (kalem sk-b) eşlemesi güncel (bayat değil) — bağı olağan "Bağı çöz" ile çözün (bu yol yalnız bayat kalem içindir)
 ✓ C2 ret: gerekçe yok → M2270 — M2270 Bayat kalemde bağ çözmede gerekçe zorunlu (neden çözülüyor) — kayıt yapılmadı
-✓ C2 ret: beklenen ≠ sunucu (5 ≠ 6) → M2273 — M2273 Kalem «AS-Y-1 / Ekran Bot» (kalem sk-a) ile «Ekran Bot / Siyah / 40» ihtiyacı ihy-7c918b2da76e4d1b98f3f41c02a66934 (üretim ur-y1) arasındaki bağ kalanı değişmiş (ekranda 5, sunucuda 6) — ekranı yenile
-✓ C2 ret: beklenen fazla (7) → M2273 — M2273 Kalem «AS-Y-1 / Ekran Bot» (kalem sk-a) ile «Ekran Bot / Siyah / 40» ihtiyacı ihy-7c918b2da76e4d1b98f3f41c02a66934 (üretim ur-y1) arasındaki bağ kalanı değişmiş (ekranda 7, sunucuda 6) — ekranı yenile
-✓ C2 ret: bağı olmayan ihtiyaç (sk-a × I3) → M2272 — M2272 Kalem «AS-Y-1 / Ekran Bot» (kalem sk-a) ile «Ekran Bot / Siyah / 40» ihtiyacı ihy-8c232f346585487481416de04f31c562 (üretim ur-y3) arasında çözülecek açık yolda bağı yok (kabul edilmiş ya da zaten çözü
+✓ C2 ret: beklenen ≠ sunucu (5 ≠ 6) → M2273 — M2273 Kalem «AS-Y-1 / Ekran Bot» (kalem sk-a) ile «Ekran Bot / Siyah / 40» ihtiyacı ihy-2217a1cd61eb45f481f101b99f4956e1 (üretim ur-y1) arasındaki bağ kalanı değişmiş (ekranda 5, sunucuda 6) — ekranı yenile
+✓ C2 ret: beklenen fazla (7) → M2273 — M2273 Kalem «AS-Y-1 / Ekran Bot» (kalem sk-a) ile «Ekran Bot / Siyah / 40» ihtiyacı ihy-2217a1cd61eb45f481f101b99f4956e1 (üretim ur-y1) arasındaki bağ kalanı değişmiş (ekranda 7, sunucuda 6) — ekranı yenile
+✓ C2 ret: bağı olmayan ihtiyaç (sk-a × I3) → M2272 — M2272 Kalem «AS-Y-1 / Ekran Bot» (kalem sk-a) ile «Ekran Bot / Siyah / 40» ihtiyacı ihy-ed106f8ddb234039a0d0d34e758955ed (üretim ur-y3) arasında çözülecek açık yolda bağı yok (kabul edilmiş ya da zaten çözü
 ✓ C2 ret: eşlemesi olmayan kalem (sk-c) → M2271 — M2271 Kalem «AS-Y-1 / Ekran Bot» (kalem sk-c) için geçerli eşleme yok — yolda bağı da olamaz; bu yol yalnız bayat eşlemeli kalem içindir
 ✓ C2 ret: tanınmayan alan (yon) → M2012 — M2012 Tanınmayan alan: yon — istek reddedildi (sessizce yok sayılmaz)
 ✓ C2 ret: dönem istemciden → M2011 — M2011 Dönem istemciden gönderilmez; sunucu açık dönemi yazar — istek reddedildi
 ✓ C2 ret: olmayan ihtiyaç → M2100 — M2100 İhtiyaç bulunamadı: ih-yok
 ✓ C2 ret: beklenen sayı değil → M2270 — M2270 Beklenen miktar sayı değil: altı
-✓ C3 retlerde hiçbir şey yazılmadı: YCZ fişi 0, istek kaydı 0, yolda bakiyeleri ve dokunulmaz defterler aynı — 0 · 0 · {"sk-a×ihy-7c918b2da76e4d1b98f3f41c02a66934":"6","sk-a×ihy-87a070450eab4872a3d43154c7774000":"5","sk-b×ihy-8c232f346585487481416de04f31c562":"4"}
+✓ C3 retlerde hiçbir şey yazılmadı: YCZ fişi 0, istek kaydı 0, yolda bakiyeleri ve dokunulmaz defterler aynı — 0 · 0 · {"sk-a×ihy-2217a1cd61eb45f481f101b99f4956e1":"6","sk-a×ihy-d2998007053f40a7b85d015e83af166a":"5","sk-b×ihy-ed106f8ddb234039a0d0d34e758955ed":"4"}
 
 ── Ç — çok ihtiyaçlı YOL fişinde yalnız seçilen bağ
-✓ Ç1 YCZ (sk-a × I1, 6): KABUL; tür YCZ; yalnız bu bağ 0 oldu — sk-a × I2 5 ve sk-b × I3 4 AYNEN — KABUL · önce {"sk-a×ihy-7c918b2da76e4d1b98f3f41c02a66934":"6","sk-a×ihy-87a070450eab4872a3d43154c7774000":"5","sk-b×ihy-8c232f346585487481416de04f31c562":"4"} · sonra {"sk-a×ihy-87a070450eab4872a3d43154c7774000":"5","sk-b×ihy-8c232f346585487481416de04f31c562":"4"}
+✓ Ç1 YCZ (sk-a × I1, 6): KABUL; tür YCZ; yalnız bu bağ 0 oldu — sk-a × I2 5 ve sk-b × I3 4 AYNEN — KABUL · önce {"sk-a×ihy-2217a1cd61eb45f481f101b99f4956e1":"6","sk-a×ihy-d2998007053f40a7b85d015e83af166a":"5","sk-b×ihy-ed106f8ddb234039a0d0d34e758955ed":"4"} · sonra {"sk-a×ihy-d2998007053f40a7b85d015e83af166a":"5","sk-b×ihy-ed106f8ddb234039a0d0d34e758955ed":"4"}
 ✓ Ç2 fiziksel stok, hareket, tahsis, kabul satırları, eşleme ve sipariş kalemi DEĞİŞMEDİ (yeni kabul / ayırma yok)
-✓ Ç3 belge: YCZ fişinde TEK yolda satırı (−6, sk-a × I1, eski eşleme); kaynak bağı yalnız YOL fişinin sk-a × I1 satırına (6) — [{"satir_no":1,"alis_kalem_id":"sk-a","ihtiyac_id":"ihy-7c918b2da76e4d1b98f3f41c02a66934","m":"-6","esleme_id":"1"}] · [{"artiran_id":"1","m":"6","fis_id":"f2-33fa66b758884090baaac24e474141e8","ihtiyac_id":"ihy-7c918b2da76e4d1b98f3f41c02a66934"}]
-✓ Ç4 ayrı çözme belgesi: kalem, ihtiyaç, eşleme, eşlemenin izi ≠ kalemin o anki izi (bayatlık kanıtı), miktar 6, gerekçe (fiş açıklamasında da) — {"fis_id":"f2-94d04f9749014cec8070a8f9292e2020","donem_id":"D1","alis_kalem_id":"sk-a","ihtiyac_id":"ihy-7c918b2da76e4d1b98f3f41c02a66934","esleme_id":"1","esleme_iz":"ef7b8a52bd2fe49557db660ee81db9de","kalem_iz":"e8f03a19315704e886afc40ec3bca790","miktar":"6","gerekce":"tedarikçi kalemi değiştirdi, bu ihtiyaç başka yerden karşılanacak","olusturan":null}
+✓ Ç3 belge: YCZ fişinde TEK yolda satırı (−6, sk-a × I1, eski eşleme); kaynak bağı yalnız YOL fişinin sk-a × I1 satırına (6) — [{"satir_no":1,"alis_kalem_id":"sk-a","ihtiyac_id":"ihy-2217a1cd61eb45f481f101b99f4956e1","m":"-6","esleme_id":"1"}] · [{"artiran_id":"1","m":"6","fis_id":"f2-a4f60288a31e446a929170b5c7c43d81","ihtiyac_id":"ihy-2217a1cd61eb45f481f101b99f4956e1"}]
+✓ Ç4 ayrı çözme belgesi: kalem, ihtiyaç, eşleme, eşlemenin izi ≠ kalemin o anki izi (bayatlık kanıtı), miktar 6, gerekçe (fiş açıklamasında da) — {"fis_id":"f2-62360dde18534b9c8906778417bc01ea","donem_id":"D1","alis_kalem_id":"sk-a","ihtiyac_id":"ihy-2217a1cd61eb45f481f101b99f4956e1","esleme_id":"1","esleme_iz":"ef7b8a52bd2fe49557db660ee81db9de","kalem_iz":"e8f03a19315704e886afc40ec3bca790","miktar":"6","gerekce":"tedarikçi kalemi değiştirdi, bu ihtiyaç başka yerden karşılanacak","olusturan":null}
 ✓ Ç5 ihtiyaç I1: yolda 0, eksik 40 (yeniden karşılanabilir); bağlı fişlerde YOL +6 ve YCZ −6 görünür — {"y":"0","e":"40"} · [{"fis_tur":"YOL","m":"6"},{"fis_tur":"YCZ","m":"-6"}]
 ✓ Ç6 denetimler temiz (A1 / A2 / A3, U16 dahil)
 
 ── T — yanıt kaybı / aynı istek
-✓ T1 ilk gönderim KABUL; istek sonucu (yanıt kaybında doğrulama) islem yolda_bayat_coz + fiş no / tür YCZ; aynı istek AYNI içerikle yeniden → aynı sonuç, ikinci fiş YOK — {"islem":"yolda_bayat_coz","sonuc":{"no":"YCZ-261213000003","tur":"YCZ","istek":"ycz-9075-20","fis_id":"f2-fb6632b8211a49b1a82b591b0afed7bf","kalem_id":"sk-a"},"zaman":"2026-12-13T12:14:47.446622+00:00"} · {"no":"YCZ-261213000003","tur":"YCZ","istek":"ycz-9075-20","fis_id":"f2-fb6632b8211a49b1a82b591b0afed7bf","donem_id":"D1","kalem_id":"sk-a"}
+✓ T1 ilk gönderim KABUL; istek sonucu (yanıt kaybında doğrulama) islem yolda_bayat_coz + fiş no / tür YCZ; aynı istek AYNI içerikle yeniden → aynı sonuç, ikinci fiş YOK — {"islem":"yolda_bayat_coz","sonuc":{"no":"YCZ-261213000003","tur":"YCZ","istek":"ycz-9713-20","fis_id":"f2-9ff6bd3c3b4b4cd89eb463c0113e9301","kalem_id":"sk-a"},"zaman":"2026-12-13T14:13:32.082693+00:00"} · {"no":"YCZ-261213000003","tur":"YCZ","istek":"ycz-9713-20","fis_id":"f2-9ff6bd3c3b4b4cd89eb463c0113e9301","donem_id":"D1","kalem_id":"sk-a"}
 ✓ T2 aynı istek FARKLI içerikle → M2013, yazma yok — M2013
-✓ T3 yeni istekle aynı bağ yeniden → M2272 (çözülecek bağ kalmadı); ikinci çözme yok — M2272 Kalem «AS-Y-1 / Ekran Bot» (kalem sk-a) ile «Ekran Bot / Siyah / 40» ihtiyacı ihy-87a070450eab4872a3d43154c7774000 (üretim ur-y2) arasında çözülecek açık yolda bağı yok (kabul edilmiş ya da zaten çözülmüş olabilir) — ekranı yenileyin
+✓ T3 yeni istekle aynı bağ yeniden → M2272 (çözülecek bağ kalmadı); ikinci çözme yok — M2272 Kalem «AS-Y-1 / Ekran Bot» (kalem sk-a) ile «Ekran Bot / Siyah / 40» ihtiyacı ihy-d2998007053f40a7b85d015e83af166a (üretim ur-y2) arasında çözülecek açık yolda bağı yok (kabul edilmiş ya da zaten çözülmüş olabilir) — ekranı yenileyin
 ✓ T4 bağlantı commit'ten önce koptu: işlem geri döndü (istek sonucu yok, bağ 4 duruyor); aynı istek yeniden → KABUL, tek fiş — KABUL · null · KABUL
 ✓ T5 denetimler temiz
 
@@ -37,11 +37,11 @@
 ✓ G6 yeni eşlemeyle olağan alışa bağlama yeniden çalışır (sk-a × I1 3); denetim temiz — KABUL · 
 
 ── K — kısmi kabul sonrası bayat kalem
-✓ K0 hazırlık: YOL (I1 4, I4 3) + kısmi kabul 5 → en eski bağ tamamen (ALG tahsisi 3, yolda 0), öteki kısmen (ALG tahsisi 2, yolda 2) — KABUL KABUL · ALG tahsis {"ihy-25c4fa8c135e41fabddf61f8894d525d":"3","ihy-7c918b2da76e4d1b98f3f41c02a66934":"2"}
+✓ K0 hazırlık: YOL (I1 4, I4 3) + kısmi kabul 5 → en eski bağ tamamen (ALG tahsisi 4, yolda 0), öteki kısmen (ALG tahsisi 1, yolda 2) — KABUL KABUL · ALG tahsis {"ihy-2217a1cd61eb45f481f101b99f4956e1":"4","ihy-8834c1a11eb840a5b90555490b0f1dc9":"1"}
 ✓ K1 bayat kalemde kalan kabul de duruyor (M2114) — çıkmazın kabul tarafı — M2114
-✓ K2 ekran kabulden önceki bağı (4) gösteriyorsa → M2273 (sunucuda 2), yazma yok — M2273 Kalem «AS-Y-1 / Ekran Bot» (kalem sk-c) ile «Ekran Bot / Siyah / 40» ihtiyacı ihy-7c918b2da76e4d1b98f3f41c02a66934 (üretim ur-y1) arasındaki bağ kalanı değişmiş (ekranda 4, sunucuda 2) — ekranı yenileyip yeniden deneyin
-✓ K3 doğru kalanla (2) KABUL: yalnız kısmi bağ yolda 0; kabul edilmiş 5 AYNEN, ALG tahsisleri AYNEN, fiziksel stok / tahsis defteri AYNEN — KABUL · kesin 5 · {"ihy-25c4fa8c135e41fabddf61f8894d525d":"3","ihy-7c918b2da76e4d1b98f3f41c02a66934":"2"} · fark 
-✓ K4 tamamen kabul edilmiş bağ çözülemez → M2272 (kabul edilen miktar geri çevrilmez) — M2272 Kalem «AS-Y-1 / Ekran Bot» (kalem sk-c) ile «Ekran Bot / Siyah / 40» ihtiyacı ihy-25c4fa8c135e41fabddf61f8894d525d (üretim ur-y4) arasında çözülecek açık yolda bağı yok (kabul edilmiş ya da zaten çözülmüş olabilir) — ekranı yenileyin
+✓ K2 ekran kabulden önceki bağı (3) gösteriyorsa → M2273 (sunucuda 2), yazma yok — M2273 Kalem «AS-Y-1 / Ekran Bot» (kalem sk-c) ile «Ekran Bot / Siyah / 40» ihtiyacı ihy-8834c1a11eb840a5b90555490b0f1dc9 (üretim ur-y4) arasındaki bağ kalanı değişmiş (ekranda 3, sunucuda 2) — ekranı yenileyip yeniden deneyin
+✓ K3 doğru kalanla (2) KABUL: yalnız kısmi bağ yolda 0; kabul edilmiş 5 AYNEN, ALG tahsisleri AYNEN, fiziksel stok / tahsis defteri AYNEN — KABUL · kesin 5 · {"ihy-2217a1cd61eb45f481f101b99f4956e1":"4","ihy-8834c1a11eb840a5b90555490b0f1dc9":"1"} · fark 
+✓ K4 tamamen kabul edilmiş bağ çözülemez → M2272 (kabul edilen miktar geri çevrilmez) — M2272 Kalem «AS-Y-1 / Ekran Bot» (kalem sk-c) ile «Ekran Bot / Siyah / 40» ihtiyacı ihy-2217a1cd61eb45f481f101b99f4956e1 (üretim ur-y1) arasında çözülecek açık yolda bağı yok (kabul edilmiş ya da zaten çözülmüş olabilir) — ekranı yenileyin
 ✓ K5 AÇIK KALAN (bulgu, bu işin kapsamı dışı): kabul görmüş bayat kalem yeniden eşlenemez (M2113 'ilk kabulden sonra eşleme sabit'); kalan 5 çift bu kalemle kabul edilemez — M2113 Kalem «AS-Y-1 / Ekran Bot» (kalem sk-c) eşlemesi değiştirilemez: ilk kabulden sonra eşleme sabittir. Bağlı kabul fişleri: ALG-261213000009 — düzeltme için önce 
 ✓ K6 denetimler temiz
 
@@ -54,7 +54,7 @@
 
 ── Y — yetki ve erişim
 ✓ Y1 yalnız görüntüleme / yalnız silme yetkisi → ret (stok.mal_kabul gerekir) — 42501 · 42501
-✓ Y2 mal kabul yetkilisi KABUL; kendi isteğinin sonucunu doğrulayabilir (dar alanlar: fiş no / tür / kalem, miktar yok) — KABUL · {"r":{"islem":"yolda_bayat_coz","sonuc":{"no":"YCZ-261213000016","tur":"YCZ","istek":"ycz-9075-49","fis_id":"f2-b6ead530fad84bf4ac203bf986eb0906","kalem_id":"sk-a"},"zaman":"2026-12-13T12:14:48.282193+00:00"}}
+✓ Y2 mal kabul yetkilisi KABUL; kendi isteğinin sonucunu doğrulayabilir (dar alanlar: fiş no / tür / kalem, miktar yok) — KABUL · {"r":{"islem":"yolda_bayat_coz","sonuc":{"no":"YCZ-261213000016","tur":"YCZ","istek":"ycz-9713-49","fis_id":"f2-ffc40dcdabc64e4da81917d9d68d6835","kalem_id":"sk-a"},"zaman":"2026-12-13T14:13:32.953502+00:00"}}
 ✓ Y3 belge tablosu oturumlu kullanıcıya yalnız okunur (doğrudan yazma ret); anonim işlevi çağıramaz — 42501 · KABUL · 42501
 ✓ Y4 denetimler temiz
 

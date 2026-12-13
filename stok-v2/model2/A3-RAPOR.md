@@ -942,3 +942,92 @@ iletiler "kayıt yok (b-41)" diyordu → A3'e özel `stk2_a3_olcu_ad` (A1 parmak
 açık; R1–R6 kapanmış sayılmaz; 228 yalnız belge. Canlı, main, `surum.json`, yayın: dokunulmadı. **Koşulmayan (bilerek; son akış
 kabulünde):** `test/kosu.sh`, A1-E / A2-E ekran, A1 / A2 sunucu sınamaları (`a1-sinama`'nın A3 işlev listesi 19'a çıktı — koşulmadı;
 m3dene'de uygulama rolünün çalıştırabildiği A3 işlevlerinin bu listeyle birebir aynı olduğu doğrudan sorguyla görüldü).
+
+## 18. 13. tur — netlikler ve A3-E4 "Teslim Al" ekranı (13 Aralık; yalnız yerel, istemci 1.744.908)
+
+Kullanıcı (12. turun onay bekleyen seçimlerine yanıt, yeni karar döngüsü açmadan): fason rolünü değiştirmek cari düzenleme yetkisiyle;
+"Müşteri" ana tipi tek başına engel olmasın, açıkça verilmiş fason rolü esas, mevcut müşteri rolü korunur; "fason değil" kararı geçmişiyle
+tutulabilir; "Kalanı iptal et" açık kalanın TAMAMINI iptal eder, düğme ve onay metni bunu açık söylesin; tek varyant ancak KİMLİKLİ kapsamdan
+kesin tek aday çıkıyorsa seçilebilir, ad eşleşmesine dayanmasın; hurda durumlarını yönetmek Tanımlar düzenleme yetkisi ister, stok
+düzenleme tek başına yetmez, sekmenin yeri yerelde kalabilir; `birim-kart-kutu` B2 beklentisi yeni kimlik alanlarını doğrulayacak
+şekilde güncellensin, eski kutu kararı denetimleri korunsun; `stk2_a3_denetim_v`'nin amacı netleşsin. Ardından YALNIZ A3-E4 Teslim Al
+ekranı; İşi Ver'i geri alma ekranı son kabul öncesi zorunlu listede kalır; A3-E5, canlı, main, yayın yok. "232/0 sunucu sonucu A3'ün
+tamamlandığı anlamına gelmiyor."
+
+### 18.1 Netlikler (uygulandı)
+
+- **Fason / Müşteri:** `stk2_usta_fason_kaydet` Müşteri temel tipli cariyi artık reddetmiyor (yalnız pasif cari M2268); carinin kendi
+  tipi / alt tipi DEĞİŞMEZ (müşteri rolü korunur; Q6 sunucu, a3e3 U8 ekran — cari kartı önce / sonra aynı). "Fason değil" kararı kayıt +
+  geçmişle tutuluyor (değişmedi). Üretim tanımları › Fason ustalar elle eklemede Müşteri carileri de listelenir. Yetki cari düzenleme.
+- **Kalanı iptal et:** düğme «Kalanın tamamını iptal et», form başlığı ve onay metni "açık kalanın TAMAMI … kısmi iptal yok" der (P1).
+- **Kimlikli tek varyant:** `stk2_a3_hurda_bedenleri` emrin rengi yalnız ADLA yazılıysa (renk kimliği yok) tek aday görünse de seçmez —
+  M2279 "varyant kimlikle seçilmeli" (N1 d2s). Teslim Al ekranı aynı kuralı izler (§18.2).
+- **Hurda durumu yetkisi:** `stk2_hurda_durum_kaydet` yalnız `tanimlar.duzenleme`; stok düzenleme tek başına 42501 (W1 h0e; a3e3 U9
+  ekranda salt okur + not). M2227 iletisi "yetki: Tanımlar düzenleme" der. Sekme yeri değişmedi.
+- **`birim-kart-kutu` B2:** beklenen değer `secenekler` (kimlikli kutu rengi seçenekleri: renk kimliği / ad / kaynak) alanını da
+  doğrular; B2b yeni alanın kimlik içeriğini ayrıca denetler; B1, B3–B11 (eski kutu seçimi kararları) aynen korunur. Sınama geçiyor.
+- **`stk2_a3_denetim_v` = İÇ DENETİM:** hiçbir ekran okumuyor; uygulama rollerine (anon, authenticated) HİÇBİR hak yok — yönetici
+  (veritabanı) bağlantısı ve sınamalar okur (U25). Kullanıcı ekranı gerekirse mali alansız, kendi yetkisiyle çalışan ayrı okuma yolu açılır;
+  bu turda açılmadı.
+
+### 18.2 A3-E4 Teslim Al ekranı (`src/159-stk2-teslim.jsx`, sekme «Teslim Al»)
+
+- Üretim seç → işler tablosu (verilen / teslim / hurda / iptal / açık kalan, ustası adıyla; ücret / mali alan / e-posta yok) → iş seç.
+- **Beden beden sağlam / hurda** tam sayı; Σ işlenen ≤ açık kalan (ekranda da sunucuda da, M2213).
+- **Tüketim elle girilmez:** sunucu önizlemesi `stk2_teslim_tuketim(atama, işlenen, bedenler)` sabit reçeteden beklenen tüketimi verir;
+  satırda ustada / tüketim / fire / iade / kalacak ayrı görünür. Fazlası **fire** satırıyla.
+- **Fiziksel iade AÇIK onayla:** «Malzeme fiziksel olarak geri geldi» işaretlenmeden iade alanı yok; işaretlenince miktar + depo + hedef
+  (aynı işe yeniden ayrılır / serbest stok) zorunlu. Onaysız iade satırı sunucuda M2212.
+- **Hurda:** gerekçe + Tanımlar'daki etkin durum zorunlu; durum konum istiyorsa konum deposu. Varyant: kimlikli kapsamdan TEK aday varsa
+  kendiliğinden, değilse kimlikle seçilir (emrin rengi kimliksizse "emrin rengi kimliksiz — kimlikle seçin").
+- **Son adım mamul girişi:** beden başına mamul varyantı (aynı kimlik kuralı; telafi işinde telafinin varyantına kilitli) ve mamul deposu —
+  depo ÖNERİLMEZ, açıkça seçilir (ürünün varsayılan deposu yalnız etikette).
+- **Tek işlem:** her şey TEK `stk2_teslim_al` çağrısı; sunucuda TÜK + (İAD) + (MAM) fişleri aynı üretim işlemine bağlı; ileti bütün
+  belge numaralarını listeler; işler tablosunda her teslim işleminin belgeleri, tıklanınca depo hareketleri.
+- **Kısmi teslim:** iade işaretlenmezse kalan malzeme USTADA KALIR ("Kalan malzeme ustada kaldı").
+- Belirsiz sonuç / doğrula / aynı işlemi yeniden gönder ortak yoldan (`STK2_A2_ISLEM.teslim_al`); doğrulama iletisi bağlı fişleri de yazar.
+- Yetki `uretim.teslim_al` (yetki düzenleyicisinde «Teslim Al (yeni model)»); yetkisiz kullanıcı ekranı salt okur görür + not.
+- **Kapsam dışı (açık):** tamir işinin teslimi bu ekranda yok (not gösterir); telafi açma, hurda akıbet hareketi ekranı, İşi Ver'i geri al
+  ekranı (zorunlu liste madde 21) yapılmadı.
+- **Yeni sunucu görünümü** `stk2_uretim_mamul_aday_v` (salt okur, mali alan / emrin ek alanı yok): üretimin sabit kopyasındaki her beden
+  için aday mamul varyantları + `kimlikli` — kural `stk2_a3_hurda_bedenleri` ile aynı (U24 doğrudan kural sorgusuyla eşitliği ölçer).
+  Geri al betiğine eklendi.
+
+### 18.3 Ekran sınaması `a3e4-ekran` (gerçek PG + Chromium; yalnız gerekli anahtarlı "Teslimci")
+
+| Bölüm | Ölçülen |
+|---|---|
+| Y dar yetki | Okur ve yalnız İşi Ver (malzeme_ver) yetkili kullanıcı: yetki notu, gönder kapalı, doğrudan çağrı 42501, yazma yok; Teslimci anahtarsız 42501; Yönetici anahtarı ekrandaki düzenleyiciden verir (yalnız teslim_al + görüntüleme) |
+| E akış | E1–E2 kısmi teslim (4 sağlam): tüketim önizlemeden 12, iade yok → usta 30 → 18, depo / ayrılan aynı, TEK işlem + TEK TÜK. E3–E4 hurda + fire + onaylı iade TEK işlemde TÜK + İAD bağlı; kimlikli varyant kendiliğinden; hurda durumu / konumu kimlikle; usta 3; Depo A +5 ve aynı işe yeniden ayrıldı. E5 onaysız iade M2212. E6–E7 son adım: varyant kendiliğinden, depo boş başlar, TÜK + MAM bağlı, mamul stoğa girdi. E8 yenileme sonrası beş belge + MAM hareketleri, mali alan yok. E9 emrin rengi kimliksiz → kendiliğinden seçilmez, gönder kapalı |
+| B yanıt kaybı | sunucu işledi / yanıt kayboldu → belirsiz, yenilemede kendiliğinden doğrulandı, teslim bir kez; istek ulaşmadı → doğrula "görünmüyor", aynı gövdeyle yeniden gönder TEK teslim; aynı gövde tekrarında saklı sonuç |
+| İ iki cihaz | iki cihaz açık kalanı 10 gördü; biri 8 teslim aldı, diğerinin bayat 4'ü M2213 — hiçbir şey yazılmadı, ekran yenilendi. Malzeme yarışı: son adım formu (mamul + tüketim + iade) hazırken başka cihaz iade aldı → bayat gönderim M2220, TÜK / İAD / MAM hiçbiri yazılmadı (tek işlem bütünlüğü); ekran yenilendi ve "ustada 1 var" der |
+
+Her bölüm sonunda A1 / A2 / A3 denetim görünümleri temiz, sayfa hatası yok.
+
+**Sınamada yakalanan ve düzeltilen:** yeni aday görünümü adı `stk2_ad('varyant')` ile kuruyordu; görünümdeki işlev çağrısının EXECUTE
+hakkı ÇAĞIRANA bakılır ve uygulama rollerinin `stk2_ad`'a hakkı yok → ekran okuması 42501 ("Üretim okunamadı"). Görünüm adı aynı
+biçimde birleştirmeyle kuruyor; U24 okur rolüyle ad sütununu okuyup `stk2_ad` biçimiyle eşitliğini ölçüyor.
+**Ayrı bulgu (düzeltilmedi, kapsam dışı):** `stk2_uretim_telafi_v`, `stk2_hurda_beden_v`, `stk2_uretim_recete_v` da `varyant_ad`'ı
+`stk2_ad` ile veriyor — uygulama rolü o sütunu SEÇERSE aynı 42501. Bugün hiçbir ekran bu sütunu seçmiyor (Teslim Al ekranı yalnız kimlik
+sütunlarını okuyor); telafi / hurda ekranı yazılmadan önce düzeltilmeli.
+
+**İki cihaz gözlemi:** açık kalan içinde kalan ikinci teslim (ör. 10'dan önce 4 sonra 3) iki ayrı meşru teslim olarak kabul edilir —
+sunucu kalan ve ustadaki malzemeyi kilit altında yeniden doğrular; yalnız aşan / yetmeyen gönderim reddedilir.
+
+### 18.4 Sınama sonuçları (13 Aralık, son kodla, sırayla)
+
+| Sınama | Sonuç | Çıktı |
+|---|---|---|
+| `a3e4-ekran` (YENİ: Y dar yetki, E akış, B yanıt kaybı, İ iki cihaz) | 27 ✓ / 0 ✗ | `test/model2/cikti/a3e4-ekran.txt` |
+| `a3-sinama` (N1 d2s, Q6, W1 h0e, YENİ U24 aday görünümü, U25 denetim görünümü iç; Ş4 teslim_al ekrana açık) | 234 ✓ / 0 ✗ / 0 ⚠ | `cikti/a3-sinama.txt` |
+| `a3e3-ekran` (P1 iptal metni, U8 Müşteri + fason, U9 durum yetkisi) | 43 ✓ / 0 ✗ | `cikti/a3e3-ekran.txt` |
+| `a3e2-ekran` / `a3e-ekran` / `a3r2-ekran` / `a3r2-kutu-ekran` | 37 / 33 / 23 / 4 ✓, 0 ✗ | `cikti/` |
+| `recete-sinama` / `ycz-sinama` | 111 / 45 ✓, 0 ✗ | `cikti/` |
+| `birim-kart-kutu` (B2 güncellendi, B2b yeni; B1, B3–B11 korunur) | 0 ✗ | — |
+| M3 kur → geri al → kur → geri al (boş kopya) | temiz, A3 nesnesi kalmadı | — |
+| `yap.sh` | bütün denetimler TEMİZ, 1.744.908 | — |
+
+**A3 TAMAMLANMADI.** A3-E1 / E2 / E3 / E4 kabul edilmedi; A3-E5 yazılmadı; İşi Ver'i geri al ekranı (madde 21-a) son kabulden önce
+ZORUNLU; telafi / hurda akıbet ekranları ve tamir teslimi açık; REZ SINIR D1 açık; R1–R6 kapanmış sayılmaz; 228 yalnız belge. Canlı,
+main, `surum.json`, yayın: dokunulmadı. **Koşulmayan (bilerek; son akış kabulünde):** `test/kosu.sh`, A1-E / A2-E ekran, A1 / A2
+sunucu sınamaları (`a1-sinama` dahil).

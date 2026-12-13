@@ -16,7 +16,7 @@ const KOK = path.join(__dirname, "../..");
 const SABLON = process.env.M2_SABLON || "den210";
 const DB = `m3e3_${process.pid}`;
 const SECIM = (process.argv[2] || "Y,E,B,I,P,U").split(",");
-const SURUM = "1.744.907";
+const SURUM = "1.744.908";
 let gec = 0, kal = 0; const kalanlar = [];
 const ok = (kod, kosul, ayrinti = "") => { if (kosul) gec++; else { kal++; kalanlar.push(kod); } console.log(`${kosul ? "✓" : "✗"} ${kod}${ayrinti ? " — " + kisa(ayrinti, 400) : ""}`); };
 const esit = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -49,6 +49,8 @@ async function kur() {
     kul("u-okur3", "Okur", { stok: { goruntuleme: true }, uretim: { goruntuleme: true } }),
     // Verici: yalnız görüntüleme; malzeme_ver'i Y bölümünde Yönetici ekrandan verir.
     kul("u-verici", "Verici", { stok: { goruntuleme: true }, uretim: { goruntuleme: true } }),
+    // Stokçu: stok DÜZENLEME var, tanımlar düzenleme YOK — A3 13. tur: hurda durumlarını yönetemez.
+    kul("u-stokcu3", "Stokcu", { stok: { goruntuleme: true, duzenleme: true }, uretim: { goruntuleme: true } }),
   ]), JSON.stringify([{ id: PR.kesim, ad: "E3 kesim", sira: 1 }, { id: PR.saya, ad: "E3 saya", sira: 2 }])]);
   // Ustalar: iki usta AYNI adla (kimlikle ayrılmalı) — biri Personel, öbürü Tedarikçi-temelli FASON (A3 11. tur: fason iş alır); pasif usta,
   // fason etiketsiz tedarikçi, Her İkisi ve Müşteri listede olmamalı.
@@ -397,8 +399,13 @@ async function p() {
     const not = await s.locator("[data-stk2-isver-iptal-malzeme]").innerText();
     const kapali0 = await s.locator('[data-stk2="isver-iptal-gonder"]').isDisabled();
     const sorun0 = await s.locator("[data-stk2-isver-iptal-sorun]").innerText();
-    ok("P1 açık işte «Kalanı iptal et»: form ekranın gördüğü kalanı (4) gösterir, «malzeme ustada kalır» notu var; gerekçe yazılmadan gönder kapalı (neden yazılı); okur kullanıcıda düğme YOK",
-      kalan0 === "4" && /ustada KALIR/.test(not) && kapali0 && /gerekçesi yazılmalı/.test(sorun0) && okurDugme === 0, `kalan ${kalan0} · ${sorun0} · okur ${okurDugme}`);
+    const acMetin = await s.locator(`[data-stk2-isver-is="${at}"] [data-stk2="isver-iptal-ac"]`).innerText();
+    const formMetin = await s.locator(`[data-stk2-isver-iptal="${at}"]`).innerText();
+    const gonderMetin = await s.locator('[data-stk2="isver-iptal-gonder"]').innerText();
+    ok("P1 açık işte «Kalanın tamamını iptal et»: düğme, başlık ve gönder metni AÇIK KALANIN TAMAMINI söyler (kısmi iptal yok); form ekranın gördüğü kalanı (4) gösterir, «malzeme ustada kalır» notu var; gerekçe yazılmadan gönder kapalı (neden yazılı); okur kullanıcıda düğme YOK",
+      kalan0 === "4" && /ustada KALIR/.test(not) && kapali0 && /gerekçesi yazılmalı/.test(sorun0) && okurDugme === 0
+      && /tamamını/.test(acMetin) && /TAMAMINI/.test(formMetin) && /kısmi iptal yok/.test(formMetin) && /tamamını \(4 adet\)/.test(gonderMetin),
+      `kalan ${kalan0} · ${sorun0} · okur ${okurDugme} · ${acMetin} · ${gonderMetin}`);
     // Bayat: form açıkken başka cihazda 1 teslim (tüketimle) — ekran hâlâ 4 görüyor.
     const tk = await d1("select public.stk2_teslim_tuketim($1, 1, null) j", [at]);
     await rpc("stk2_teslim_al", { atama_id: at, adet: 1, satirlar: tk.satirlar.filter((y) => Number(y.beklenen) > 0).map((y) => ({ ihtiyac_id: y.ihtiyac_id, tur: "tuketim", girilen_miktar: Number(y.beklenen) })) });
@@ -488,8 +495,34 @@ async function u() {
     const r6 = await cagir(s, "stk2_is_ver", VER_YUK("ur-5", 1, null, { personel_id: PER.fy }));
     ok("U6 elle yeniden ekleme: yük {cari_id, fason true, onceki false} (ekranın gördüğü); kayıt aktif / elle; kart etiketinin adı «Dış atölye» olunca da İşi Ver kabul (rol kimlikle)",
       gk && JSON.parse(gk.govde).p.onceki === false && JSON.parse(gk.govde).p.fason === true && f2.aktif === true && f2.kaynak === "elle" && r6.durum === 200, `${JSON.stringify(f2)} · ${kisa(r6.govde, 120)}`);
+    // A3 13. tur: Müşteri temel tipli cari açıkça fason yapılabilir; cari kartı (tip / etiket) DEĞİŞMEZ, müşteri rolü korunur.
+    const muListede = await s.locator(`[data-stk2-fason-elle-cari] option[value="${PER.mu}"]`).count();
+    const muAday0 = await say("stk2_usta_aday_v", `id = '${PER.mu}'`);
+    const kart0 = (await q("select tip, ek from cariler where id = $1", [PER.mu]))[0];
+    await s.locator("[data-stk2-fason-elle-cari]").selectOption(PER.mu); await bekle(s, 200);
+    govdeler.length = 0;
+    await tikla(s, '[data-stk2="fason-elle-ekle"]', 2500);
+    const fm = (await q("select aktif, kaynak from stk2_usta_fason where cari_id = $1", [PER.mu]))[0] || {};
+    const kart = (await q("select tip, ek from cariler where id = $1", [PER.mu]))[0];
+    const muRol = await d1("select rol from stk2_usta_aday_v where id = $1", [PER.mu]);
+    const r8 = await cagir(s, "stk2_is_ver", VER_YUK("ur-5", 1, null, { personel_id: PER.mu }));
+    const r8rol = await d1("select usta_rol from stk2_atama where personel_id = $1 order by olusturma desc limit 1", [PER.mu]);
+    ok("U8 Müşteri temel tipli cari elle ekleme listesinde; ekrandan açıkça fason yapılır (önce iş alamıyordu) — kayıt aktif / elle; cari kartı aynen (tip «Müşteri», etiket yok: müşteri rolü korunur); İşi Ver kabul, işe rol «fason» yazılır",
+      muListede === 1 && muAday0 === 0 && fm.aktif === true && fm.kaynak === "elle" && kart.tip === "Müşteri" && JSON.stringify(kart) === JSON.stringify(kart0) && !((kart.ek || {}).altTip) && muRol === "fason" && r8.durum === 200 && r8rol === "fason",
+      `${muListede}/${muAday0} · ${JSON.stringify(fm)} · ${JSON.stringify(kart)} · ${muRol} · ${r8.durum} ${r8rol} ${kisa(r8.govde, 100)}`);
     ok("U7 denetim temiz; sayfa hatası yok", (await denetim()).length === 0 && x.hatalar.length === 0 && xo.hatalar.length === 0, `${(await denetim()).join(",")} ${x.hatalar.join(" | ")} ${xo.hatalar.join(" | ")}`);
   } finally { await x.tarayici.close(); await x.k.kapat(); await xo.tarayici.close(); await xo.k.kapat(); }
+  // A3 13. tur: stok düzenleme yetkisi hurda durumu yönetmeye YETMEZ (yalnız Tanımlar düzenleme).
+  const xs = await ekranAc(DB, { kullanici: "Stokcu", adres: O.TEST_KOK + "test.html" });
+  try {
+    await modulAc(xs.sayfa); await sekme(xs.sayfa, "utanim");
+    const not = await xs.sayfa.locator('[data-stk2-hurda-durum-yetki="yok"]').count();
+    const dug = await xs.sayfa.locator('[data-stk2="hurda-durum-yeni"], [data-stk2="hurda-durum-duzenle"], [data-stk2="hurda-durum-aktif"]').count();
+    const n0 = await say("stk2_hurda_durum");
+    const r9 = await cagir(xs.sayfa, "stk2_hurda_durum_kaydet", { p: { istek: `e3k-stokcu-${process.pid}`, ad: "Stokçu durumu", konum_gerekli: false } });
+    ok("U9 stok DÜZENLEME yetkili ama Tanımlar düzenlemesi olmayan kullanıcı: hurda durumlarında yetki notu, yazma düğmesi yok; doğrudan çağrı sunucuda 42501, hiçbir şey yazılmadı",
+      not === 1 && dug === 0 && r9.durum >= 400 && /42501/.test(r9.govde) && (await say("stk2_hurda_durum")) === n0 && xs.hatalar.length === 0, `${not}/${dug} · ${r9.durum} ${kisa(r9.govde, 140)}`);
+  } finally { await xs.tarayici.close(); await xs.k.kapat(); }
 }
 
 (async () => {
