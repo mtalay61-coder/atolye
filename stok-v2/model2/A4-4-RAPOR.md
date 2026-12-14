@@ -129,7 +129,12 @@ ve dokunulmaz tabloların içeriği aynı. Koşular (`den210_208`, tek tek, rc=0
 | A2 + A3 + M4 + M4-2 | 184 / 0 / 2⚠ | `a1-a4l-m4-2.txt` |
 | A2 + A3 + M4 … M4-4 | **184 / 0 / 2⚠** | `a1-a4l-m44-kurulu.txt` |
 
-2 ⚠ önceden kayıtlı S-3 SINIR / REZ SINIR notlarıdır (A4 ile değişmedi). M4 + M4-2 + M4-3 (M4-4'süz) ara durumu ayrıca koşulmadı.
+2 ⚠ önceden kayıtlı S-3 SINIR / REZ SINIR notlarıdır (A4 ile değişmedi). M4 + M4-2 + M4-3 (M4-4'süz) ara durumu koşulmadı ve
+kullanıcı kararıyla (14 Aralık) yalnız tabloyu doldurmak için koşulmayacak; sınır açık kalır.
+
+**Kabul kanıtındaki yeri (kullanıcı değerlendirmesi, 14 Aralık):** bu tablo A4 kuruluyken A1'in **yapısal uyumunu** (tetikleyici, açık /
+kapalı işlev, geri alma sırası) ve A1 davranış sınamalarının değişmediğini gösterir. 4. dilimin **mali düzeltme davranışını göstermez**;
+onun kanıtı yukarıdaki a4d tablosudur. 184 / 0 tek başına "mali düzeltme tamamlandı" anlamına gelmez.
 
 ## 4. İlk koşular (dürüst kayıt)
 
