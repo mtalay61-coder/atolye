@@ -1,0 +1,11 @@
+
+── Z — «Doğrulanamadı»: ilk onay yazıldı, yanıt kayboldu, yetki sonradan kaldırıldı (Dogrucu)
+✓ Z1 ilk onay sunucuda YAZILDI, yanıt kayboldu: «belirsiz», istek + gövde saklı; bu istek kimliğiyle TEK tanım, istek defterinde TEK kayıt — Sonuç belirsiz: sunucu yanıtı gelmedi, tanım kaydedilmiş OLABİLİR. Yeniden onaylamayın — "Sonucu doğrula" aynı işlem kimliğini (stk2u-mxnc8law-tw0l) ve aynı içeriği gönderir; ikinci tanım oluşmaz. · uct-44a62b4dd61743b2b524f4fa49166ecb
+✓ Z2 yetki kaldırıldıktan sonra «Sonucu doğrula»: AYNI istek + AYNI gövde gitti; ileti «Doğrulanamadı … KORUNUYOR», «kaydedilmedi» YOK; saklı kayıt aynen; şerit duruyor; onay / «Doğrula» düğmeleri kilitli; tanım ve istek sayısı değişmedi — Doğrulanamadı — bu işlemin sonucunu görmek için şu an yetkiniz yok (yetki sonradan değişmiş olabilir). İşlem yapılmış OLABİLİR: saklı kayıt (işlem kimliği stk2u-mxnc8law-tw0l) KORUNUYOR, yeni kimlikle yeniden gönderilmedi. Yetki geri verilince "Sonucu doğrula" yeniden denenebilir. Bu işlem için yetkiniz yok (gereken: ucret modüllerinden birinde tanimla) [42501]
+✓ Z3 sayfa yenilendi (tanımlama yetkisi hâlâ yok): saklı kayıt aynen, şerit duruyor; kendiliğinden gönderim YOK — gönderim 5 → 5
+✓ Z4 bütün ücret yetkileri kaldırıldı, yenilendi: «Ücret önerileri» sekmesi yok; saklı kayıt tarayıcıda AYNEN (sessizce silinmedi); gönderim yok; tanım / istek sayısı aynı — sekme false
+✓ Z5 yetki geri verildi: «Sonucu doğrula» AYNI istek + gövde → ilk sonuç (aynı tanım kimliği); ara-e10 için TEK tanım, istek kimliği saklı kimlik; istek defterinde yeni kayıt yok; belirsiz temizlendi — stk2u-mxnc8law-tw0l · Ücret tanımı kaydedildi (tanım uct-44a62b4dd61743b2b524f4fa49166ecb · işlem kimliği stk2u-mxnc8law-tw0l). Yalnız sonraki teslimlere uygulanır; geçmiş teslimler ve eski kaynak alan değişmedi. Liste sunucudan yeniden okunuyor.
+✓ Z6 sayfa hatası yok
+✓ SON eski kaynak alanlar yerinde (yalnız sınamanın kendi değişiklikleri: ara-e2 4,5); işçilik kaydı yazılmadı — ara-e1:3,ara-e2:4,ara-e3:5,ara-e4:6,ara-e5:7,ara-e6:8,ara-e7:9,ara-e8:10,ara-e9:11,ara-e10:12 · {" E1 Dikim ":7}
+
+SONUÇ: 7 ✓ / 0 ✗

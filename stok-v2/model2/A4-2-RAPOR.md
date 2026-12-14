@@ -1,4 +1,4 @@
-# A4 dilim 2 — hakediş taslağı: sunucu + ekranlar, 5. tur — kabul öncesi (14 Aralık 2026; YALNIZ YEREL)
+# A4 dilim 2 — hakediş taslağı: sunucu + ekranlar — YEREL KABUL KAYDI + 6. tur (14 Aralık 2026; YALNIZ YEREL)
 
 Kapsam belgesi: `stok-v2/tasarim/231-A4-2-HAKEDIS-TASLAGI-KAPSAMI.md` (dal `claude/485-gecis-plani`; 4. sürüm bu turda).
 Ekran kapsamı (YALNIZ BELGE, kod yok): `stok-v2/tasarim/232-A4-2E-HAKEDIS-EKRAN-KAPSAMI.md` (aynı dal, bu turda).
@@ -50,6 +50,91 @@ taşıma YOK, canlı SQL / main / surum.json / yayın YOK. **Dilim 2 kabul edilm
 Ölçümler ölçülen akışları destekler; parça başı hakedişin bütün kapsamının tamamlandığı anlamına gelmez, A4'ün tamamı bitmiş sayılmaz.
 Ölçülmeyen ekran ölçütleri §00.5'te ayrıca listelendi.
 
+## 0000. YEREL KABUL KAYDI (14 Aralık) ve 6. tur — ücret ekranlarında «Doğrulanamadı», paylaşılan cihaz açık işi
+
+### 0000.1 Kabul kaydı
+
+Kullanıcı (14 Aralık, aynen): "Evet, raporlanan kapsam ve açık sınırlarla 2. dilimin yerel kabulü uygun. Bu kabul yalnız hakediş taslağı ve
+ücretlendirme sınıflarını kapsar; kesin borç, ödeme veya canlı kullanım onayı değildir."
+
+**2. dilim YEREL OLARAK KABUL EDİLDİ** — kapsam §000.6'daki "Sunulan" ile aynı: hakediş taslağı sunucusu (M4-2: taslak aç / satır ekle /
+çıkar / gözden geçir / iptal, önizleme, ücretlendirme sınıfı ve bölüm–proses bağı, teslim eki, açık doğrulama, istek defteri + yetki +
+sahiplik) ve iki ekran («Hakediş taslağı», «Ücretlendirme sınıfları»), istemci 1.744.916 YALNIZ YEREL.
+
+**Kabul DEĞİLDİR:** kesin borç (hakedişin onaylanıp cariye dönüşmesi — 3. dilim; kapsamı `stok-v2/tasarim/233-…` belge, kod yok), ödeme,
+canlı kullanım, canlı SQL, `main`, `surum.json`, yayın. Ücret taşıma (51 aday) yapılmadı.
+**Açık listede kalır (kabul edilmiş SAYILMAZ):** aday listesinde sayfalama / canlı hacim sınırı; doğrulanmış kaydın gerekçeli düzeltme yolu
+(tanımlı değil); §000.5'teki diğer belirsiz işlem yolları (satır 2–5) ve paylaşılan cihaz (satır 6, §0000.3).
+
+### 0000.2 Ücret ekranlarında «Doğrulanamadı» — hedefli ekran sınaması (önceki turda ölçülmemişti, §000.2)
+
+Kullanıcı: "ilk işlem yazılmışken yetki kaldırıldığında saklı kayıt korunsun, «kaydedilmedi» denmesin ve yeni kimlikle tekrar oluşturulmasın."
+Kod değişmedi (1.744.916); yalnız sınama eklendi. Yetki, Tanımlar kaydından yönetim bağlantısıyla değiştirildi (sunucu her çağrıda güncel
+kaydı okur); ekran yenilenmeden önce istemci eski yetkiyle düğmeyi gösterir — sınanan tam bu durumdur.
+
+**a4e1 grup Z** (Ücret önerileri; kullanıcı Dogrucu, yalnız `ucret.tanimla` + `ucret.gor`; yeni ara proses `ara-e10`) — `cikti/a4e1-z.txt`, **7 ✓ / 0 ✗**:
+
+| Ölçüt | Ölçülen |
+|---|---|
+| Z1 | Öneri onayı sunucuda YAZILDI, yanıt kayboldu → «belirsiz», istek + gövde saklı; bu istekle tek tanım, istek defterinde tek kayıt |
+| Z2 | `tanimla` kaldırıldı (ekran yenilenmedi) → «Sonucu doğrula» AYNI istek + gövde; sunucu 42501; ileti «Doğrulanamadı … KORUNUYOR», «kaydedilmedi» YOK, işlem kimliğini söyler; saklı kayıt aynen; şerit duruyor; düğmeler kilitli; tanım ve istek sayısı değişmedi |
+| Z3 | Yenileme: kayıt aynen, şerit duruyor, kendiliğinden gönderim yok |
+| Z4 | Bütün ücret yetkileri kaldırıldı + yenileme: «Ücret önerileri» sekmesi yok; saklı kayıt tarayıcıda AYNEN (sessizce silinmedi); gönderim yok |
+| Z5 | Yetki geri: «Sonucu doğrula» AYNI istek + gövde → ilk sonuç (aynı tanım kimliği); `ara-e10` için TEK tanım, istek kimliği saklı kimlik; istek defterinde yeni kayıt yok; kayıt temizlendi |
+| Z6, SON | Sayfa hatası yok; eski kaynak alanlar yerinde, işçilik kaydı yazılmadı |
+
+**a4e2 grup Z** (Ücret tanımları + Ücreti açık teslimler; kullanıcı Dogyon, `ucret.{gor, tanimla, tamamla}` + Üretim / Cari / Tanımlar
+görüntüleme) — `cikti/a4e2-z.txt`, **9 ✓ / 0 ✗**. Uygulamanın iki ayrı çağrı yeri (`159-stk2-ucret-yonetim.jsx` tanım paneli ve açık teslim
+paneli) ayrı ayrı:
+
+| Ölçüt | Ölçülen |
+|---|---|
+| Z1 | Tanım değişikliği (5 → 6) sunucuda YAZILDI, yanıt kayboldu → «belirsiz»; tek yeni tanım, istek kimliği saklı kimlik; istek defterinde tek kayıt |
+| Z2 | `tanimla` kaldırıldı → «Sonucu doğrula» AYNI istek + gövde; «Doğrulanamadı … KORUNUYOR», «kaydedilmedi» YOK; saklı kayıt aynen; şerit; yazma düğmeleri kilitli; yeni tanım / istek yok |
+| Z3 | Yenileme (yetki hâlâ yok): kayıt aynen, kendiliğinden gönderim yok |
+| Z4 | Yetki geri → ok; anahtarda TEK geçerli tanım (6), istek kimliği saklı kimlik; istek defterinde yeni kayıt yok |
+| Z5 | Açık teslimi tamamlama (9) sunucuda YAZILDI, yanıt kayboldu → «belirsiz»; kayıt sabit 9, iz 1 |
+| Z6 | `tamamla` kaldırıldı → «Doğrulanamadı … KORUNUYOR», «kaydedilmedi» YOK; saklı kayıt aynen; tamamlama düğmeleri kilitli; iz hâlâ 1, yeni istek yok |
+| Z7 | Yetki geri → ok; kayıt sabit 9, TEK iz ve onun istek kimliği saklı kimlik; yeni istek yok |
+| Z8, SON | Sayfa hatası yok; A1–A3 denetimleri temiz, cari hareketi yazılmadı |
+
+Z fikstürü (a4e2): grup en sonda koşar; kesim tanımlarını kaldırıp yeni bir TANIMSIZ teslim üretir (kendini doğrular; önceki grupların
+fikstürüne dokunmaz). a4e1'in SON ölçütü artık seçilen gruplara göre beklenir (ara-e2'yi yalnız D grubu değiştirir) — tek başına Z koşusunda
+yanlış ✗ veriyordu; düzeltildi.
+
+**Koşular (bu tur; tam regresyon YENİDEN KOŞULMADI — kullanıcı talimatı):**
+
+| Koşu | Sonuç | Çıktı |
+|---|---|---|
+| a4e1 yalnız Z | **7 ✓ / 0 ✗**, rc=0 (ilk koşuda SON ölçütü yanlış ✗ — yukarıdaki not; düzeltilip yeniden koşuldu) | `cikti/a4e1-z.txt` |
+| a4e2 yalnız Z | **9 ✓ / 0 ✗**, rc=0 (ilk koşu) | `cikti/a4e2-z.txt` |
+| a4e1 tam (Y,G,D,B,I,P,C,Z; den210_208, 1.744.916) | **47 ✓ / 0 ✗**, rc=0 (önceki 41 + Z'nin 6 yeni ölçütü; diğer gruplar yeni kullanıcı / ara-e10 fikstürüyle aynı) | `cikti/a4e1-ekran.txt` |
+| a4e2 tam (Y,E,T,B,I,C,S,Z; den210_208, 1.744.916) | **55 ✓ / 0 ✗**, rc=0 (önceki 47 + Z'nin 8 ölçütü) | `cikti/a4e2-ekran.txt` |
+
+Son tam regresyon (`./test/kosu.sh`) 1.744.916 ile §000.4'tedir; bu turda kod değişmedi, yalnız `test/model2/a4e1-ekran.js` ve `a4e2-ekran.js`.
+
+### 0000.3 Paylaşılan cihazda kullanıcı değişimi — AÇIK İŞ (bu turda değiştirilmedi)
+
+Kullanıcı: "Ortak cihazdaki kullanıcı değişimini açık iş olarak koru. Başka kullanıcıya ait belirsiz işlemin içeriği gösterilmesin; kayıt
+sessizce silinmesin. Ölçülmeyen yollar için «veri kaybı veya çift kayıt yok» yerine «ölçülmedi» yaz."
+
+**Bugünkü durum (koddan okundu; ÖLÇÜLMEDİ):** belirsiz işlem kayıtları (`stk2:belirsiz`, `stk2:tanim-belirsiz`, `stk2:ucret-belirsiz`,
+`stk2:ucret-yonetim-belirsiz`, hakediş taslak / sınıf anahtarları) kullanıcıya göre anahtarlanmıyor ve kaydı yazan kullanıcıyı taşımıyor.
+Şerit, kaydın `etiket` alanını (ör. ürün ve proses adı) ve işlem kimliğini gösterir — yani aynı cihazda oturum açan BAŞKA kullanıcı bugün
+bu içeriği GÖRÜR. Oturum kapatmada bu anahtarları silen bir kod bulunamadı (arama: `localStorage.clear` / anahtar silme). Başka kullanıcının
+«Sonucu doğrula»sı M2426 alır ve kayıt korunur (1.744.916; sunucu kuralı ölçüldü: a4 P2, a4h H-P17) — ama bu ekran akışı, iki kullanıcıyla
+aynı cihazda ÖLÇÜLMEDİ.
+Firma değişiminde (`032-firma.jsx` `FIRMAYA_OZEL_ANAHTARLAR`) bu `stk2:` anahtarları listede YOK: firmayla saklanmıyor, firma değişince
+cihazda kalıyor (koddan okundu; ÖLÇÜLMEDİ). Öteki firmanın oturumunda şerit görünür mü / gönderilir mi — ölçülmedi.
+
+**Açık işin gereksinimleri (gelecek düzeltme için; uygulanmadı):**
+1. Kayıt, yazan kullanıcının kimliğini taşır.
+2. Başka kullanıcı oturum açtığında içerik (etiket, gövde, tutar, kişi / ürün adı) GÖSTERİLMEZ; yalnız "bu cihazda başka bir kullanıcıya ait,
+   sonucu belirsiz bir işlem var — o kullanıcı oturum açıp doğrulamalı" denir. İşlem kimliği gösterilip gösterilmeyeceği ayrı karar.
+3. Kayıt sessizce SİLİNMEZ (oturum kapatma, kullanıcı değişimi, açılış dahil); yalnız sahibi aynı kimlikle sonuçlandırınca temizlenir.
+4. Başka kullanıcının yazmaları bu kayıt yüzünden kilitlenip kilitlenmeyeceği ayrı karar (bugün kilitlenir).
+5. Ölçüm: iki kullanıcı, aynı tarayıcı profili; içerik görünmez, kayıt korunur, sahibi dönünce tek işlem.
+
 ## 000. 5. tur (kabul öncesi, 14 Aralık) — yetki sırası, eksik ekran ölçümleri, yerel kabul sunumu
 
 **Talimat (kullanıcı, aynen):** "2. dilimin ölçülen taslak akışı olumlu; tam yerel kabulden önce iki sınırlı işi kapatalım." ·
@@ -91,7 +176,7 @@ KORUNUYOR, yeni kimlikle yeniden gönderilmedi"; yetki geri verilince aynı kiml
 `stk2DogrulamaKesinDegilMetni` (`src/159-stk2-hakedis.jsx`); hakediş, ücret önerileri (`159-stk2-ucret.jsx`) ve ücret tanımı / açık teslimler
 (`159-stk2-ucret-yonetim.jsx`) kullanır. İlk gönderimde bu iki ret kesindir (yeni kimlik) — davranış değişmedi.
 **Ölçüm:** hakediş ekranında H2E-E7 (sınıf doğrulama) ve H2E-E11 (taslak satır ekle). Ücret önerileri / ücret yönetimi ekranlarında bu
-yol EKRANDAN ölçülmedi (kod aynı ortak işlevi çağırıyor; bu çıkarımdır); dilim 1 ekran sınamaları (a4e1, a4e2) regresyon olarak koşuldu (§000.4).
+yol EKRANDAN ölçülmedi (kod aynı ortak işlevi çağırıyor; bu çıkarımdır); dilim 1 ekran sınamaları (a4e1, a4e2) regresyon olarak koşuldu (§000.4). **6. turda ekrandan ölçüldü: §0000.2** (a4e1 Z, a4e2 Z).
 
 ### 000.3 Eksik ekran ölçümleri — `a4h-ekran.js` grup E (yeni kullanıcı Hkek: hazırla + sınıf yönetimi + ücret görme)
 
@@ -142,7 +227,7 @@ asıl soru, aynı işlemin FARKLI istek kimliğiyle ikinci kez gönderildiğinde
 | 3 | A1 tanım işlemleri — `stk2:tanim-belirsiz` | 158 `stk2TanimBelirsizOku/Yaz` | Tanım oluşturma ad tekilliğiyle sınırlı ("aynı adla kayıt var") — kod okuması, yarış ölçülmedi | AÇIK (düşük) |
 | 4 | Ücret önerileri (dilim 1 E1) — `stk2:ucret-belirsiz` | kendi `stk2UcretBelirsizOku/Yaz` | Öneri onayı: tanım anahtarı kilidi + M2422 — iki kişinin aynı anda onayı sunucu düzeyinde ölçülü (A4-N10: tek tanım, ikinci açık ret) | AÇIK (düşük): yardımcı ortak değil |
 | 5 | Ücret tanımı / açık teslimler / işçilik (E2–E4) — `stk2:ucret-yonetim-belirsiz` | kendi `stk2UcretYonBelirsizAl/Birak` (göndermeden hemen önce yeniden okur) | Çakışma çözümü aynı anda: tek çözüm, ikinci M2423 (A4-R1/R2, sunucu düzeyinde ölçülü). Tanımla (anahtar kilidi + M2422), kaldır (M2421), tamamla / ücretsiz doğrula (yalnız tanımsız kayıtta, M2423): durum denetimi — kod okuması, iki sekme yarışı olarak ölçülmedi | AÇIK (düşük): yardımcı ortak değil |
-| 6 | Bütün belirsiz kayıtlar | — | Kayıt **kullanıcıya göre anahtarlanmamış**: aynı cihazda başka kullanıcı oturum açarsa saklı kaydı görür; "Sonucu doğrula" sahiplik M2426 alır, kayıt KORUNUR (1.744.916), ekran o kullanıcı için kilitli kalır ("o kullanıcı bu cihazda doğrulamalı"). Veri kaybı / çift kayıt yok; kullanım engeli var. | AÇIK — paylaşılan cihaz kullanımı varsa kullanıcıya göre anahtar (ayrı iş) |
+| 6 | Bütün belirsiz kayıtlar | — | Kayıt **kullanıcıya göre anahtarlanmamış**: aynı cihazda başka kullanıcı oturum açarsa saklı kaydı ve içeriğini (etiket) görür; "Sonucu doğrula" sahiplik M2426 alır, kayıt KORUNUR (1.744.916, sunucu kuralı ölçüldü), ekran o kullanıcı için kilitli kalır. Veri kaybı / çift kayıt: **ÖLÇÜLMEDİ** (iki kullanıcıyla aynı cihazda ekran akışı koşulmadı). Kullanım engeli ve içerik görünürlüğü var (koddan). | AÇIK — gereksinimler §0000.3 (içerik gösterilmez, kayıt sessizce silinmez) |
 
 ### 000.6 Yerel kabule sunulan kapsam (karar kullanıcıda)
 

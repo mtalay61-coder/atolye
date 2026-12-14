@@ -13,7 +13,7 @@ const M = require("./ortak.js");
 const KOK = path.join(__dirname, "../..");
 const SABLON = process.env.M2_SABLON || "den210";
 const DB = `m4e1_${process.pid}`;
-const SECIM = (process.argv[2] || "Y,G,D,B,I,P,C").split(",");
+const SECIM = (process.argv[2] || "Y,G,D,B,I,P,C,Z").split(",");
 const SURUM = "1.744.916";
 let gec = 0, kal = 0; const kalanlar = [];
 const kisa = (s, n = 200) => String(s == null ? "" : s).replace(/\s+/g, " ").slice(0, n);
@@ -34,6 +34,7 @@ const ARA = [
   { id: "ara-e7", ad: "E1 etiket", ucret: 9 },    // Y — yetkisiz denemeler
   { id: "ara-e8", ad: "E1 dolgu", ucret: 10 },    // B — istek ulaşmadı, arada başkası onayladı → doğrulama M2422, çift yok
   { id: "ara-e9", ad: "E1 kesim", ucret: 11 },    // C — çevrimdışı: gönderim yok; belirsiz kayıt korunur; dönüşte aynı istek
+  { id: "ara-e10", ad: "E1 yıkama", ucret: 12 },  // Z — ilk onay yazıldı, yanıt kayboldu, yetki sonradan kaldırıldı → «Doğrulanamadı», kayıt korunur
 ];
 const UE = "ekr-bot", UI = "inc-bot", PRS = "prs-e1-dikim";
 const kul = (id, ad, ucret) => ({ id, ad, kullaniciAdi: ad, rol: "Kullanıcı", eposta: `${ad.toLowerCase()}@atolye.local`,
@@ -55,6 +56,7 @@ async function kur() {
       kul("u-e1-uc2", "Ucretcik", { tanimla: true, gor: true }),
       kul("u-e1-yeni", "Yeniucret", null),   // P — ücret anahtarları yalnız yetki düzenleyicisinden verilir
       kul("u-e1-cev", "Cevrimdisi", { tanimla: true, gor: true }),   // C — çevrimdışı davranışı
+      kul("u-e1-dg", "Dogrucu", { tanimla: true, gor: true }),     // Z — yetkisi sınama içinde kaldırılıp geri verilir
     ]), JSON.stringify(ARA), JSON.stringify([{ id: PRS, ad: "E1 dikim", sira: 1 }])]);
   // Ürün kartı alanları: ekr-bot'ta ara-e2 için ürüne özel ücret (birim değişikliği bayatlığı); inc-bot'ta yalnız biçim farkıyla eşleşen proses adı (Q3).
   await q(`update urunler set ek = coalesce(ek, '{}'::jsonb) || '{"araProsesUcretleri": {"ara-e2": 2.5}}'::jsonb where id = $1`, [UE]);
@@ -537,6 +539,72 @@ async function cev() {
   } finally { kip = null; try { await ctx.setOffline(false); } catch (e) { /* */ } await x.tarayici.close(); await x.k.kapat(); }
 }
 
+// ════════ Z — «DOĞRULANAMADI» (1.744.916): ilk onay sunucuda yazıldı, yanıt kayboldu; yetki SONRADAN kaldırıldı ════════
+// Kullanıcı (5. tur kabulü sonrası): "ilk işlem yazılmışken yetki kaldırıldığında saklı kayıt korunsun, «kaydedilmedi» denmesin ve yeni kimlikle
+// tekrar oluşturulmasın." Yetki Tanımlar kaydından (tanimlar.kullanicilar[].yetkiler.ucret) yönetim bağlantısıyla değiştirilir; sunucu her
+// çağrıda güncel kaydı okur. Ekran yenilenmeden önce istemci hâlâ eski yetkiyle düğmeyi gösterir — sınanan tam da bu durumdur.
+const ucretAyarla = (id, u) => q(`update tanimlar set veri = jsonb_set(veri, '{kullanicilar}', (select jsonb_agg(case when e ->> 'id' = $1
+  then jsonb_set(e, '{yetkiler,ucret}', $2::jsonb) else e end) from jsonb_array_elements(veri -> 'kullanicilar') e)) where id = 'tekil'`, [id, JSON.stringify(u)]);
+async function z() {
+  console.log("\n── Z — «Doğrulanamadı»: ilk onay yazıldı, yanıt kayboldu, yetki sonradan kaldırıldı (Dogrucu)");
+  let kip = null; const giden = [];
+  const mudahale = async (s, k) => {
+    await s.route(/\/rest\/v1\/rpc\/stk2_ucret_oneri_onayla/, async (r) => {
+      giden.push(r.request().postData());
+      if (kip === "kayip") { await k.__yanitla(r.request()); return r.abort("connectionreset"); }
+      return r.fallback();
+    });
+  };
+  const x = await ekranAc(DB, { kullanici: "Dogrucu", mudahale, adres: O.TEST_KOK + "test.html" }); const s = x.sayfa;
+  const istekTop = async () => Number(await d1("select count(*)::int from stk2_ucret_istek"));
+  try {
+    await modulAc(s); await ucretSekme(s);
+    const o = await araOneri("ara-e10");
+    await panelAc(s, o.oneri_anahtari); await doldur(s);
+    const t0 = await tanimSay(), i0 = await istekTop();
+    kip = "kayip"; giden.length = 0;
+    await onayla(s);
+    kip = null;
+    const b1 = await belirsizKayit(s);
+    const id1 = b1 && b1.istek ? await d1("select id from stk2_ucret_tanim where istek = $1", [b1.istek]) : null;
+    ok("Z1 ilk onay sunucuda YAZILDI, yanıt kayboldu: «belirsiz», istek + gövde saklı; bu istek kimliğiyle TEK tanım, istek defterinde TEK kayıt",
+      (await iletiTur(s)) === "belirsiz" && b1 && b1.istek && !!id1 && (await tanimSay()) === t0 + 1 && (await istekVar(b1.istek)) === 1 && (await istekTop()) === i0 + 1, `${await ileti(s)} · ${id1}`);
+    // Z2 — tanımlama yetkisi kaldırıldı (görme kaldı: sekme açık kalır). Ekran yenilenmedi.
+    await ucretAyarla("u-e1-dg", { gor: true });
+    const g1 = giden.length;
+    await coz(s);
+    const m2 = await ileti(s), b2 = await belirsizKayit(s);
+    ok("Z2 yetki kaldırıldıktan sonra «Sonucu doğrula»: AYNI istek + AYNI gövde gitti; ileti «Doğrulanamadı … KORUNUYOR», «kaydedilmedi» YOK; saklı kayıt aynen; şerit duruyor; onay / «Doğrula» düğmeleri kilitli; tanım ve istek sayısı değişmedi",
+      giden.length > g1 && giden.every((v) => v === b1.govde) && /^Doğrulanamadı/.test(m2) && /KORUNUYOR/.test(m2) && !/kaydedilmedi/i.test(m2) && m2.includes(b1.istek)
+      && b2 && b2.istek === b1.istek && b2.govde === b1.govde && (await s.locator(`[data-stk2-ucret-belirsiz="${b1.istek}"]`).count()) === 1
+      && (await Promise.all((await s.locator('[data-stk2="ucret-oneri-ac"]').all()).map((v) => v.isDisabled()))).every(Boolean)
+      && (await tanimSay()) === t0 + 1 && (await istekTop()) === i0 + 1, m2);
+    // Z3 — yenileme: kayıt aynen, kendiliğinden gönderim yok.
+    const g3 = giden.length;
+    await yenile(s); await modulAc(s); await ucretSekme(s);
+    const b3 = await belirsizKayit(s);
+    ok("Z3 sayfa yenilendi (tanımlama yetkisi hâlâ yok): saklı kayıt aynen, şerit duruyor; kendiliğinden gönderim YOK",
+      b3 && b3.istek === b1.istek && b3.govde === b1.govde && giden.length === g3 && (await s.locator(`[data-stk2-ucret-belirsiz="${b1.istek}"]`).count()) === 1, `gönderim ${g3} → ${giden.length}`);
+    // Z4 — bütün ücret yetkileri kaldırıldı + yenileme: sekme görünmez; kayıt SESSİZCE SİLİNMEDİ.
+    await ucretAyarla("u-e1-dg", {});
+    await yenile(s); await modulAc(s);
+    const sekme4 = await sekmeVar(s, "ucret"), b4 = await belirsizKayit(s);
+    ok("Z4 bütün ücret yetkileri kaldırıldı, yenilendi: «Ücret önerileri» sekmesi yok; saklı kayıt tarayıcıda AYNEN (sessizce silinmedi); gönderim yok; tanım / istek sayısı aynı",
+      !sekme4 && b4 && b4.istek === b1.istek && b4.govde === b1.govde && giden.length === g3 && (await tanimSay()) === t0 + 1 && (await istekTop()) === i0 + 1, `sekme ${sekme4}`);
+    // Z5 — yetki geri: aynı kimlikle doğrulanır; tek tanım; yeni kimlik yok.
+    await ucretAyarla("u-e1-dg", { tanimla: true, gor: true });
+    await yenile(s); await modulAc(s); await ucretSekme(s);
+    const g5 = giden.length;
+    await coz(s);
+    const m5 = await ileti(s);
+    const istekler = (await q("select istek from stk2_ucret_tanim where proses_id = 'ara-e10'")).map((v) => v.istek);
+    ok("Z5 yetki geri verildi: «Sonucu doğrula» AYNI istek + gövde → ilk sonuç (aynı tanım kimliği); ara-e10 için TEK tanım, istek kimliği saklı kimlik; istek defterinde yeni kayıt yok; belirsiz temizlendi",
+      giden.length > g5 && giden.every((v) => v === b1.govde) && (await iletiTur(s)) === "ok" && m5.includes(id1) && istekler.length === 1 && istekler[0] === b1.istek
+      && (await tanimSay()) === t0 + 1 && (await istekTop()) === i0 + 1 && !(await belirsizKayit(s)), `${istekler.join(",")} · ${m5}`);
+    ok("Z6 sayfa hatası yok", x.hatalar.length === 0, x.hatalar.join(" | "));
+  } finally { kip = null; await x.tarayici.close(); await x.k.kapat(); }
+}
+
 (async () => {
   try {
     await kur();
@@ -547,10 +615,11 @@ async function cev() {
     if (SECIM.includes("I")) await i();
     if (SECIM.includes("P")) await p();
     if (SECIM.includes("C")) await cev();
+    if (SECIM.includes("Z")) await z();
     // Kapanış: öneri onayı eski kaynak alanları değiştirmedi; işçilik / cari / stok tablolarına yazmadı.
     const ara = (await q("select veri -> 'araProsesler' a from tanimlar where id = 'tekil'"))[0].a.filter((z) => /^ara-e/.test(z.id)).map((z) => `${z.id}:${z.ucret}`).join(",");
     const ui = (await q("select proses_ucretleri p from urunler where id = $1", [UI]))[0].p;
-    ok("SON eski kaynak alanlar yerinde (yalnız sınamanın kendi değişiklikleri: ara-e2 4,5); işçilik kaydı yazılmadı", /ara-e1:3,ara-e2:4.5,ara-e3:5/.test(ara) && esitJ(ui, { " E1  Dikim ": 7 })
+    ok("SON eski kaynak alanlar yerinde (yalnız sınamanın kendi değişiklikleri: ara-e2 4,5); işçilik kaydı yazılmadı", (SECIM.includes("D") ? /ara-e1:3,ara-e2:4.5,ara-e3:5/ : /ara-e1:3,ara-e2:4,ara-e3:5/).test(ara)   /* ara-e2 değişikliğini yalnız D grubu yapar */ && esitJ(ui, { " E1  Dikim ": 7 })
       && Number(await d1("select count(*)::int from stk2_iscilik_kayit")) === 0, `${ara} · ${JSON.stringify(ui)}`);
   } catch (z) { kal++; kalanlar.push("ÇÖKME"); console.log("✗ ÇÖKME —", z && z.stack ? z.stack.split("\n").slice(0, 4).join(" | ") : z); }
   finally { if (c) await c.end(); if (!process.env.A4E_TUT) M.dbSil(DB); }
