@@ -630,6 +630,13 @@ begin
   perform pg_advisory_xact_lock(hashtextextended('stk2a4:' || v_istek, 0));
   select * into v_var from public.stk2_ucret_istek where istek = v_istek;
   if found then
+    -- SAHİPLİK (A4/2 kabul öncesi tur, kullanıcı: "Kayıtlı istek sonucu döndürülmeden önce güncel yetki, işlem türü ve gerekiyorsa sahiplik
+    -- denetlensin"). Kayıtlı sonuç yalnız isteği yazan kullanıcıya yeniden döner; başkasının istek kimliğini bilen (aynı gövdeyle bile) sonucu
+    -- alamaz, yeni kayıt da oluşmaz. Oturumsuz çağrı (sınama / bakım; auth.uid() boş) bu denetimden muaf — yetki kuralıyla aynı (stk2_a4_izin).
+    -- Güncel yetki ÇAĞIRAN uçta, bu işlevden ÖNCE denetlenir (yetkisi kaldırılmış kullanıcı kendi eski sonucunu da alamaz).
+    if auth.uid() is not null and v_var.kullanici is distinct from auth.uid() then
+      raise exception 'Bu istek kimliği başka bir kullanıcıya ait (%) — sonuç döndürülmedi, kayıt yapılmadı', v_istek using errcode = 'M2426';
+    end if;
     if v_var.islem = p_islem and v_var.ozet = md5((p - 'istek')::text) then return v_var.sonuc; end if;
     raise exception 'Aynı istek kimliği farklı içerikle geldi (%) — kayıt yapılmadı', v_istek using errcode = 'M2426';
   end if;
@@ -674,9 +681,8 @@ declare
   v_gerekce text := nullif(btrim(coalesce(p ->> 'gerekce', '')), '');
   v_id text;
 begin
-  v_onceki := public.stk2_a4_istek(p, 'ucret_tanimla',
-    array['kapsam', 'urun_id', 'adim_turu', 'proses_id', 'cari_id', 'durum', 'birim_ucret', 'onceki_id', 'gerekce']);
-  if v_onceki is not null then return v_onceki; end if;
+  -- YETKİ İSTEK DEFTERİNDEN ÖNCE (A4/2 kabul öncesi tur): kayıtlı sonuç da güncel yetkiyle döner. Durum yükten okunur (yeniden gönderimde
+  -- yük aynıdır; farklıysa defter M2426 verir), yani tekrar da ilk işlemin istediği yetkiyi ister.
   if v_durum = 'ucretsiz' then
     perform public.stk2_yetki(array['ucret'], 'ucretsiz_dogrula');
   else
@@ -685,6 +691,16 @@ begin
   -- Kullanıcı kararı Q2 (1-E turu): tanım yazma / değiştirme kendi yazma yetkisine EK olarak ücret görme ister — değiştirmek için mevcut
   -- tanımı (onceki_id, değeri) görmek gerekir; görmediği ücreti yazan / değiştiren olmasın.
   perform public.stk2_yetki(array['ucret'], 'gor');
+  v_onceki := public.stk2_a4_istek(p, 'ucret_tanimla',
+    array['kapsam', 'urun_id', 'adim_turu', 'proses_id', 'cari_id', 'durum', 'birim_ucret', 'onceki_id', 'gerekce']);
+  if v_onceki is not null then
+    -- Değiştirme tekrarı: eski tanımın türünün kaldırma yetkisi de güncel olmalı (ilk işlemdeki E2–E4 kuralı).
+    if nullif(p ->> 'onceki_id', '') is not null then
+      perform public.stk2_yetki(array['ucret'], case when (select x.durum from public.stk2_ucret_tanim x where x.id = p ->> 'onceki_id') = 'ucretsiz'
+        then 'ucretsiz_dogrula' else 'tanimla' end);
+    end if;
+    return v_onceki;
+  end if;
   if v_kapsam is null or v_kapsam not in ('genel', 'urun') then raise exception 'Kapsam genel ya da urun olmalı' using errcode = 'M2420'; end if;
   if (v_kapsam = 'urun') <> (v_urun is not null) then
     raise exception 'Ürüne özel tanımda ürün zorunlu, genel tanımda ürün verilmez' using errcode = 'M2420';
@@ -765,12 +781,17 @@ declare
   t public.stk2_ucret_tanim;
   v_gerekce text;
 begin
-  v_onceki := public.stk2_a4_istek(p, 'ucret_kaldir', array['tanim_id', 'gerekce']);
-  if v_onceki is not null then return v_onceki; end if;
   if not (public.stk2_a4_izin('tanimla') or public.stk2_a4_izin('ucretsiz_dogrula')) then
     perform public.stk2_yetki(array['ucret'], 'tanimla');
   end if;
   perform public.stk2_yetki(array['ucret'], 'gor');   -- Q2: görmediği tanımı kaldıran olmasın
+  -- Yetki defterden önce (A4/2 kabul öncesi tur). Tekrar, kaldırılan tanımın TÜRÜNE göre güncel yetkiyi de ister (ilk işlemdeki gibi).
+  v_onceki := public.stk2_a4_istek(p, 'ucret_kaldir', array['tanim_id', 'gerekce']);
+  if v_onceki is not null then
+    perform public.stk2_yetki(array['ucret'], case when (select x.durum from public.stk2_ucret_tanim x where x.id = v_onceki ->> 'id') = 'ucretsiz'
+      then 'ucretsiz_dogrula' else 'tanimla' end);
+    return v_onceki;
+  end if;
   select * into t from public.stk2_ucret_tanim where id = p ->> 'tanim_id' for update;
   if not found then raise exception 'Ücret tanımı bulunamadı: %', coalesce(p ->> 'tanim_id', '(boş)') using errcode = 'M2421'; end if;
   perform public.stk2_yetki(array['ucret'], case when t.durum = 'ucretsiz' then 'ucretsiz_dogrula' else 'tanimla' end);
@@ -791,10 +812,10 @@ declare
   v_ucret numeric;
   v_gerekce text;
 begin
+  perform public.stk2_yetki(array['ucret'], 'tamamla');   -- yetki + belge defterden önce (A4/2 kabul öncesi tur)
+  perform public.stk2_a4_iscilik_belge();
   v_onceki := public.stk2_a4_istek(p, 'iscilik_tamamla', array['kayit_id', 'birim_ucret', 'gerekce']);
   if v_onceki is not null then return v_onceki; end if;
-  perform public.stk2_yetki(array['ucret'], 'tamamla');
-  perform public.stk2_a4_iscilik_belge();
   v_gerekce := public.stk2_a4_gerekce(p);
   begin
     v_ucret := (p ->> 'birim_ucret')::numeric;
@@ -830,10 +851,10 @@ declare
   k public.stk2_iscilik_kayit;
   v_gerekce text;
 begin
+  perform public.stk2_yetki(array['ucret'], 'ucretsiz_dogrula');   -- yetki + belge defterden önce (A4/2 kabul öncesi tur)
+  perform public.stk2_a4_iscilik_belge();
   v_onceki := public.stk2_a4_istek(p, 'iscilik_ucretsiz', array['kayit_id', 'gerekce']);
   if v_onceki is not null then return v_onceki; end if;
-  perform public.stk2_yetki(array['ucret'], 'ucretsiz_dogrula');
-  perform public.stk2_a4_iscilik_belge();
   v_gerekce := public.stk2_a4_gerekce(p);
   select * into k from public.stk2_iscilik_kayit where id = p ->> 'kayit_id' for update;
   if not found then raise exception 'İşçilik kaydı bulunamadı: %', coalesce(p ->> 'kayit_id', '(boş)') using errcode = 'M2423'; end if;
@@ -878,13 +899,17 @@ declare
   v_eski jsonb;
   v_yeni jsonb;
 begin
-  v_onceki := public.stk2_a4_istek(p, 'iscilik_cakisma_coz', array['kayit_id', 'tanim_id', 'birim_ucret', 'gerekce']);
-  if v_onceki is not null then return v_onceki; end if;
   if not (public.stk2_a4_izin('tamamla') or public.stk2_a4_izin('ucretsiz_dogrula')) then
     perform public.stk2_yetki(array['ucret'], 'tamamla');
   end if;
   perform public.stk2_yetki(array['ucret'], 'gor');   -- görmediği adayı onaylamasın (kullanıcı, kabul turu)
   perform public.stk2_a4_iscilik_belge();
+  -- Yetki + belge defterden önce (A4/2 kabul öncesi tur). Tekrar, ilk çözümün sonucuna (sabit / ucretsiz) göre güncel yetkiyi de ister.
+  v_onceki := public.stk2_a4_istek(p, 'iscilik_cakisma_coz', array['kayit_id', 'tanim_id', 'birim_ucret', 'gerekce']);
+  if v_onceki is not null then
+    perform public.stk2_yetki(array['ucret'], case when v_onceki ->> 'durum' = 'ucretsiz' then 'ucretsiz_dogrula' else 'tamamla' end);
+    return v_onceki;
+  end if;
   v_gerekce := public.stk2_a4_gerekce(p);
   select * into k from public.stk2_iscilik_kayit where id = p ->> 'kayit_id' for update;
   if not found then raise exception 'İşçilik kaydı bulunamadı: %', coalesce(p ->> 'kayit_id', '(boş)') using errcode = 'M2423'; end if;
@@ -1068,10 +1093,10 @@ declare
   v_bicim boolean;
   v_id text;
 begin
+  perform public.stk2_yetki(array['ucret'], 'tanimla');   -- yetki defterden önce (A4/2 kabul öncesi tur)
+  perform public.stk2_yetki(array['ucret'], 'gor');
   v_onceki := public.stk2_a4_istek(p, 'ucret_oneri_onay', array['oneri_anahtari', 'gorulen', 'bicim_farki_onay', 'gerekce']);
   if v_onceki is not null then return v_onceki; end if;
-  perform public.stk2_yetki(array['ucret'], 'tanimla');
-  perform public.stk2_yetki(array['ucret'], 'gor');
   v_gerekce := public.stk2_a4_gerekce(p);
   if jsonb_typeof(p -> 'gorulen') is distinct from 'object' then
     raise exception 'Ekranda görülen öneri içeriği (gorulen) zorunlu — onay görülen kayıtla sunucuda karşılaştırılır; kayıt yapılmadı' using errcode = 'M2420';

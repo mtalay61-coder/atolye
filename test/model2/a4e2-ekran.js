@@ -13,7 +13,7 @@ const { ekranAc, yenile, O } = require("../ekran/ortak-ekran.js");
 const A3 = require("./a3-sinama");
 const { F_, BAS, VER, TES, GERI, HURDA, TLF, malzemeVer, adimlar, PER, UE } = A3;
 const SECIM = (process.argv[2] || "Y,E,T,B,I,C,S").split(",");
-const SURUM = "1.744.914";
+const SURUM = "1.744.916";
 let gec = 0, kal = 0; const kalanlar = [];
 const kisa = (s, n = 200) => String(s == null ? "" : s).replace(/\s+/g, " ").slice(0, n);
 const ok = (kod, kosul, ayrinti = "") => { if (kosul) gec++; else { kal++; kalanlar.push(kod); } console.log(`${kosul ? "✓" : "✗"} ${kod}${ayrinti ? " — " + kisa(ayrinti, 400) : ""}`); };

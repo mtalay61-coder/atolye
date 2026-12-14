@@ -5,7 +5,7 @@
 -- birim / adım sonradan yeniden üretilemez (ürün ayarı ve sınıf değişmiş olabilir) — bu yüzden M4-2 kurulduktan sonra teslim yapılmışsa geri
 -- alınamaz. Onayla silme yolu YOKTUR; yol: yerel veritabanı kopyasını yeniden açmak.
 -- M4-2 mevcut hiçbir işlevin gövdesini değiştirmez; yalnız stk2_iscilik_kayit'e iki tetikleyici ekler (iptal → taslaktan düşme; teslim eki). Sonunda A1–A4 işlevlerinin parmak izi
--- M4 kurulumundakiyle aynı olmalı (8ecb384d…); değilse tüm dosya geri döner.
+-- M4 kurulumundakiyle aynı olmalı (b47eb0e7…); değilse tüm dosya geri döner.
 -- SIRA: M4-2 geri alınmadan M4 geri alınamaz (M4-2'nin yabancı anahtarı ve tetikleyicisi M4'ün tablosuna bağlı; M4 geri alması hata verir).
 
 begin;
@@ -59,7 +59,7 @@ begin
   end if;
   select md5(string_agg(pg_get_functiondef(p.oid), chr(10) order by p.oid::regprocedure::text)) into v_iz
     from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname like 'stk2%';
-  if v_iz is distinct from '8ecb384dd5231fd3850b8acb455aa541' then
+  if v_iz is distinct from 'b47eb0e74834f78293c1cc3339f23236' then
     raise exception 'M4-2 geri alma: işlev parmak izi M4 hâline dönmedi (%) — hiçbir şey değişmedi', v_iz;
   end if;
 end $$;

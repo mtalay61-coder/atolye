@@ -22,7 +22,7 @@ const M42 = process.env.M42_YOL || path.join(KOK, "stok-v2/model2/M4-2-hakedis-t
 const M42G = path.join(KOK, "stok-v2/model2/M4-2-hakedis-taslak-geri-al.sql");
 const M4G = path.join(KOK, "stok-v2/model2/M4-mali-geri-al.sql");
 const SECIM = (process.argv[2] || "K,U,M,S,R,E,G,O,D,Y,P").split(",");
-const M4_IZ = "8ecb384dd5231fd3850b8acb455aa541";
+const M4_IZ = "b47eb0e74834f78293c1cc3339f23236";
 const IZ_SQL = "select md5(string_agg(pg_get_functiondef(p.oid), chr(10) order by p.oid::regprocedure::text)) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname like 'stk2%'";
 
 let gec = 0, kal = 0;
@@ -155,7 +155,7 @@ async function grupK() {
   const iz0 = psql(d1, ["-At", "-c", IZ_SQL]).trim();
   const t1 = psqlDene(d1, ["-f", M42]);
   const t2 = psqlDene(d1, ["-f", M42]);
-  ok("H-K2 önkoşul parmak izi M4 hâli (8ecb384d…); kurulum geçer; ikinci kurulum reddedilir", iz0 === M4_IZ && t1.ok && !t2.ok && /zaten var/.test(t2.hata),
+  ok("H-K2 önkoşul parmak izi M4 hâli (b47eb0e7…); kurulum geçer; ikinci kurulum reddedilir", iz0 === M4_IZ && t1.ok && !t2.ok && /zaten var/.test(t2.hata),
     `iz ${iz0} ${kisa(t1.hata || t2.hata, 120)}`);
   const g = psqlDene(d1, ["-f", M42G]);
   const iz = psql(d1, ["-At", "-c", IZ_SQL]).trim();
@@ -1036,10 +1036,44 @@ async function grupP() {
         greatest(strpos(pg_get_functiondef(p.oid), 'perform public.stk2_a4h_yetki()'), strpos(pg_get_functiondef(p.oid), 'perform public.stk2_a4h_sinif_yetki()')) y
       from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.prokind = 'f' and p.proname like 'stk2%' and pg_get_functiondef(p.oid) like '%stk2_a4h_istek(p%'
         and p.proname <> 'stk2_a4h_istek' order by 1`)).rows;
-    ok("H-P16 yetki istek defterinden ÖNCE: 10 yazma ucunun hepsinde yetki çağrısı defter okumasından önce; başkasının istek kimliğini aynı içerikle tekrarlayan yetkisiz kullanıcı (taslakta sınıf yöneticisi / ücret görücü / ücret görmeyen hazırlayıcı; sınıfta hazırlayıcı / ücret görücü / belgesiz sınıf yöneticisi) 42501 alır, sonuç dönmez; aynı yetkili ikinci hazırlayıcı ilk sonucu alır (yeni kayıt yok); istek sonucu ucu sınıf işlemini hazırlayıcıya döndürmez (null), taslak işlemini döndürür",
+    ok("H-P16 yetki istek defterinden ÖNCE: 10 yazma ucunun hepsinde yetki çağrısı defter okumasından önce; başkasının istek kimliğini aynı içerikle tekrarlayan yetkisiz kullanıcı (taslakta sınıf yöneticisi / ücret görücü / ücret görmeyen hazırlayıcı; sınıfta hazırlayıcı / ücret görücü / belgesiz sınıf yöneticisi) 42501 alır, sonuç dönmez; aynı yetkili ikinci hazırlayıcı da sonucu ALAMAZ — kabul öncesi turdan beri sahiplik: M2426 (yeni kayıt yok); istek sonucu ucu sınıf işlemini hazırlayıcıya döndürmez (null), taslak işlemini döndürür",
       iT.ok && iS.ok && sira.length === 10 && sira.every((x) => x.y > 0 && x.y < x.i) && tekrarT.every((r) => kodu(r) === "42501") && tekrarS.every((r) => kodu(r) === "42501")
-      && ayniYetki.ok && ayniYetki.s.hakedis_id === iT.s.hakedis_id && say0 === say1 && sonucS.ok && sonucS.rows[0].r === null && sonucT.ok && sonucT.rows[0].r && sonucT.rows[0].r.islem === "hakedis_ac",
+      && kodu(ayniYetki) === "M2426" && say0 === say1 && sonucS.ok && sonucS.rows[0].r === null && sonucT.ok && sonucT.rows[0].r && sonucT.rows[0].r.islem === "hakedis_ac",
       `${kodu(iT)} ${kodu(iS)} | sıra ${JSON.stringify(sira.filter((x) => !(x.y > 0 && x.y < x.i)).map((x) => x.proname))} (${sira.length}) | ${tekrarT.map(kodu).join(" ")} | ${tekrarS.map(kodu).join(" ")} | ${say0}→${say1}`);
+    // P17 — kabul öncesi tur: SAHİPLİK + yetkisi sonradan kaldırılan kullanıcı. Kayıtlı sonuç yalnız isteği yazana, güncel yetkiyle döner.
+    {
+      const yetki = (id, y) => c.query(`update tanimlar set veri = jsonb_set(veri, '{kullanicilar}', (select jsonb_agg(case when e ->> 'id' = $1
+        then jsonb_set(e, '{yetkiler}', $2::jsonb) else e end) from jsonb_array_elements(veri -> 'kullanicilar') e)) where id = 'tekil'`, [id, JSON.stringify(y)]);
+      const sonuc = (e, istek) => oturumSql(c, e, "select stk2_hakedis_istek_sonuc($1) r", [istek]);
+      const sayP = () => deger(c, "select (select count(*) from stk2_hakedis)::text || '/' || (select count(*) from stk2_hakedis_istek)::text || '/' || (select count(*) from stk2_bolum_proses)::text");
+      const s0 = await sayP();
+      // Başka hazırlayıcı (aynı tam yetki): sonuç ucu "işlenmedi" (null) görür — sonuç sızmaz; aynı istek + gövdeyle yeniden gönderim M2426.
+      const bSon = await sonuc(K.hz2, pT.istek), bTek = await fn(c, K.hz2, "stk2_hakedis_taslak_ac", pT);
+      // Sahibi, yetkisi yerindeyken: ilk sonuç (sonuç ucu ve yeniden gönderim).
+      const aSon = await sonuc(K.hz, pT.istek), aTek = await fn(c, K.hz, "stk2_hakedis_taslak_ac", pT);
+      // Sahibinin ücret görmesi kaldırılır → 42501 (sonuç ucu ve yeniden gönderim); hazırlaması kaldırılır → 42501; sınıf yöneticisinin
+      // sınıf yetkisi kaldırılır → kendi bağ isteğinin tekrarı 42501. Yetkiler geri verilince yine ilk sonuç.
+      await yetki("m42-h", { hakedis: { hazirla: true }, ...ISC });
+      const gSon = await sonuc(K.hz, pT.istek), gTek = await fn(c, K.hz, "stk2_hakedis_taslak_ac", pT);
+      await yetki("m42-h", { ucret: { gor: true }, ...ISC });
+      const hSon = await sonuc(K.hz, pT.istek), hTek = await fn(c, K.hz, "stk2_hakedis_taslak_ac", pT);
+      await yetki("m42-h", { hakedis: { hazirla: true }, ucret: { gor: true } });
+      const bgSon = await sonuc(K.hz, pT.istek);
+      await yetki("m42-s", ISC);
+      const sTek = await fn(c, K.sy, "stk2_bolum_proses_bagla", pS);
+      await yetki("m42-h", { hakedis: { hazirla: true }, ucret: { gor: true }, ...ISC });
+      await yetki("m42-s", { hakedis: { sinif_yonet: true }, ...ISC });
+      const rSon = await sonuc(K.hz, pT.istek), rTek = await fn(c, K.hz, "stk2_hakedis_taslak_ac", pT), rS = await fn(c, K.sy, "stk2_bolum_proses_bagla", pS);
+      const s1 = await sayP();
+      ok("H-P17 sahiplik + sonradan kaldırılan yetki: başka hazırlayıcı (aynı yetki) sonuç ucunda null görür, yeniden gönderimde M2426; sahibi ilk sonucu alır; "
+        + "sahibinin ücret görmesi / hazırlaması / belge yetkisi kaldırılınca sonuç ucu ve tekrar 42501; sınıf yetkisi kaldırılan sınıf yöneticisinin tekrarı 42501; "
+        + "yetkiler geri verilince yine ilk sonuç; hiçbir denemede yeni kayıt yok",
+        bSon.ok && bSon.rows[0].r === null && kodu(bTek) === "M2426" && /başka bir kullanıcıya ait/.test(bTek.ileti || "")
+        && aSon.ok && aSon.rows[0].r && aSon.rows[0].r.sonuc.hakedis_id === iT.s.hakedis_id && aTek.ok && aTek.s.hakedis_id === iT.s.hakedis_id
+        && [gSon, gTek, hSon, hTek, bgSon, sTek].every((r) => kodu(r) === "42501")
+        && rSon.ok && rSon.rows[0].r && rTek.ok && rTek.s.hakedis_id === iT.s.hakedis_id && rS.ok && esit(rS.s, iS.s) && s0 === s1,
+        `${bSon.ok ? JSON.stringify(bSon.rows[0].r) : kodu(bSon)} ${kodu(bTek)} | ${kodu(aSon)} ${kodu(aTek)} | ${[gSon, gTek, hSon, hTek, bgSon, sTek].map(kodu).join(" ")} | ${kodu(rSon)} ${kodu(rTek)} ${kodu(rS)} | ${s0} → ${s1}`);
+    }
     await son(X, "H-P15");
   } finally { await c2.end().catch(() => {}); await g.end().catch(() => {}); await c.end(); }
 }

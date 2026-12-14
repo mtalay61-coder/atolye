@@ -550,3 +550,21 @@ commit'lenmedi) 98de158761b82015….
 
 Durum: E2–E4 ölçülen kapsamıyla YEREL KABUL; 12.5'tekiler açık. 51 aday taşınmadı; dilim 2 yalnız belge (231); canlı SQL, `main`,
 `surum.json`, yayın YOK.
+
+## 13. Dilim 2 kabul öncesi turda dilim 1 değişikliği — yetki sırası + sahiplik (14 Aralık 2026; YEREL, istemci 1.744.916)
+
+Kullanıcı (aynen): "1. dilimin yazma ve sonuç okuma uçlarını da incele. Kayıtlı istek sonucu döndürülmeden önce güncel yetki, işlem türü
+ve gerekiyorsa sahiplik denetlensin. Başkasının istek kimliğini bilen ve yetkisi sonradan kaldırılmış kullanıcılarla sına."
+
+- **Bulgu:** altı yazma ucu (`stk2_ucret_tanimla`, `stk2_ucret_tanim_kaldir`, `stk2_iscilik_tamamla`, `stk2_iscilik_ucretsiz_dogrula`,
+  `stk2_iscilik_cakisma_coz`, `stk2_ucret_oneri_onayla`) istek defterini (`stk2_a4_istek`) yetkiden ÖNCE okuyordu; kayıtlı istekte ilk sonuç
+  yetki ve sahiplik denetlenmeden 200 dönüyordu. Eski paketle P grubu **2 ✓ / 7 ✗** (BEKLENEN önce kanıtı, `test/model2/cikti/a4-p-once.txt`).
+  Tablolar iki pakette de değişmedi (P8): bilgi sızıntısı + yanıltıcı başarı; çift kayıt değil.
+- **Düzeltme (`M4-mali.sql`, sha256 ilk 16 `e271ce4b6216cbe2`):** yetki (işlem türüne göre; tekrar yolunda eski tanımın / kaydın türüne
+  göre) ve işçilik belge kuralı defterden önce; `stk2_a4_istek` başka kullanıcının isteğinde **M2426**. İşlem türü / özet denetimi (aynı istek
+  başka içerikle M2426) değişmedi. Dilim 1'in ayrı sonuç okuma ucu yok; "Sonucu doğrula" yazma ucuna aynı gövdeyi gönderir.
+- **Sonra:** P grubu **9 ✓ / 0 ✗**; tam a4 **124 ✓ / 0 ✗** (M4-2 kurulu ve kurulu değil). M4 işlev parmak izi `8ecb384d…` → **`b47eb0e74834f78293c1cc3339f23236`**.
+- **İstemci (1.744.916):** "Sonucu doğrula"da 42501 / sahiplik M2426 artık saklı kaydı silmez ("Doğrulanamadı — işlem yapılmış olabilir,
+  kayıt korunuyor"); ücret önerileri ve ücret yönetimi ekranları ortak `stk2DogrulamaKesinDegilMi` kullanır. Bu yol yalnız hakediş ekranında
+  ekrandan ölçüldü (A4-2-RAPOR §000.3 H2E-E7 / E11); dilim 1 ekranlarında EKRANDAN ölçülmedi — a4e1 / a4e2 regresyon olarak koşuldu.
+- Ayrıntı ve açık iş listesi (belirsiz kayıt deposu, kullanıcıya göre anahtar): A4-2-RAPOR §000.

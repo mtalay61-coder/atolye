@@ -1,4 +1,4 @@
-Derlendi: test/erp.cjs  (7667 KB)
+Derlendi: test/erp.cjs  (7671 KB)
 Paketlendi: test.html  (8.5 MB)
   ✓ eşik 20
   ✓ 19 silme (hepsi) geçer — küçük tablo
@@ -76,7 +76,7 @@ birim-yazma-dayaniklilik: tamam
   ✓ taban = bu cihazın gönderdiği hâl
   ✓ ikinci yazma: ekranda olmayan B yine korunur
 Supabase yazma hatası: teklifler Error: Failed to fetch — GET teklifler · gövde 0 KB · adres 33 karakter
-    at supabaseIstek (/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:6548:26)
+    at supabaseIstek (/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:6549:26)
     at process.processTicksAndRejections (node:internal/process/task_queues:103:5) {
   agHatasi: true
 }
@@ -659,7 +659,7 @@ birim-on-kayit: tamam
   ✓ 500 (işlev hatası, işlem geri alındı) ret sayılır
   ✓ emir numarası yer tutucu (numarayı sunucu verir)
   ✓ emir yalnız planlanan 3 çift — 3
-  ✓ kısmi planlama kalemi böler: 3 planlı + 5 kuyrukta — [["k1",3,"«URT1»"],["kalem-mxn8cvz2-3oow",5,null]]
+  ✓ kısmi planlama kalemi böler: 3 planlı + 5 kuyrukta — [["k1",3,"«URT1»"],["kalem-mxna48fw-en73",5,null]]
   ✓ referanslar yer tutucuyu gösterir
   ✓ bölünen kalemin kaynağı bildirilir (sunucu plan dışı alanları oradan kurar)
 ── plan kaydı birim: temiz ──
@@ -965,9 +965,9 @@ BİRİM TÜKETİM HASSASİYETİ: TEMİZ
   ✓ aynı hâl yeniden → istek yok
 3) Düşen yazma
 Supabase yazma hatası: muhasebe Error: Failed to fetch — POST rpc/kas_yaz · gövde 0 KB · adres 11 karakter
-    at supabaseIstek (/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:6548:26)
+    at supabaseIstek (/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:6549:26)
     at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
-    at async v2KopruGonder (/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:9081:26) {
+    at async v2KopruGonder (/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:9082:26) {
   agHatasi: true
 }
   ✓ bekleyen defterde
@@ -980,10 +980,10 @@ Supabase yazma hatası: muhasebe Error: Failed to fetch — POST rpc/kas_yaz · 
   ✓ zarftan sonra taban ilerledi
    zarf düşerse ikisi de bekleyende
 Supabase yazma hatası: muhasebe Error: Failed to fetch — POST rpc/fis_yaz · gövde 1 KB · adres 11 karakter
-    at supabaseIstek (/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:6548:26)
+    at supabaseIstek (/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:6549:26)
     at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
-    at async v2KopruGonder (/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:9033:17)
-    at async _zarfUygula (/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:9863:13) {
+    at async v2KopruGonder (/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:9034:17)
+    at async _zarfUygula (/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:9864:13) {
   agHatasi: true
 }
   ✓ cari reddedildi, kasa bekleyende, taban yerinde
@@ -997,16 +997,16 @@ Supabase yazma hatası: muhasebe Error: Failed to fetch — POST rpc/fis_yaz · 
   ✓ üç kas_yaz isteği
 6) Toplu iptal kilidi
 Supabase yazma hatası: muhasebe Error: Toplu silme engellendi: Kasa & Banka'da 30 hareket (eldeki 30 kayıttan) tek yazmada kaldırılacaktı; bu bir hata belirtisidir, buluta DOKUNULMADI. Sayfayı yenileyip buluttaki hâli yükleyin.
-    at kasaV2YukHazirla (/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:8809:19)
-    at kasaIsi (/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:7170:21)
+    at kasaV2YukHazirla (/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:8810:19)
+    at kasaIsi (/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:7171:21)
     at process.processTicksAndRejections (node:internal/process/task_queues:103:5) {
   topluSilmeEngeli: true
 }
   ✓ 30 hareketin hepsi iptal olacaktı → sunucuya istek yok, bekleyen defterde değil
   ✓ günlüğe TOPLU SİLME ENGELLENDİ düştü
 Supabase yazma hatası: muhasebe Error: Toplu silme engellendi: Kasa & Banka'da 30 hareket (eldeki 30 kayıttan) tek yazmada kaldırılacaktı; bu bir hata belirtisidir, buluta DOKUNULMADI. Sayfayı yenileyip buluttaki hâli yükleyin.
-    at kasaV2YukHazirla (/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:8809:19)
-    at kasaIsi (/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:7170:21)
+    at kasaV2YukHazirla (/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:8810:19)
+    at kasaIsi (/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:7171:21)
     at process.processTicksAndRejections (node:internal/process/task_queues:103:5) {
   topluSilmeEngeli: true
 }
@@ -1014,11 +1014,11 @@ Supabase yazma hatası: muhasebe Error: Toplu silme engellendi: Kasa & Banka'da 
   ✓ tek hareket silmek serbest
   ✓ yedekten geri yükleme (izinli) geçer
 Supabase yazma hatası: muhasebe Error: Toplu silme engellendi: Kasa & Banka'da 30 hareket (eldeki 30 kayıttan) tek yazmada kaldırılacaktı; bu bir hata belirtisidir, buluta DOKUNULMADI. Sayfayı yenileyip buluttaki hâli yükleyin.
-    at kasaV2YukHazirla (/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:8809:19)
-    at /tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:9816:46
+    at kasaV2YukHazirla (/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:8810:19)
+    at /tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:9817:46
     at Array.map (<anonymous>)
-    at _zarfUygula (/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:9816:14)
-    at /tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:9890:53
+    at _zarfUygula (/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:9817:14)
+    at /tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:9891:53
     at process.processTicksAndRejections (node:internal/process/task_queues:103:5) {
   topluSilmeEngeli: true
 }
@@ -1048,16 +1048,16 @@ TAMAM
   ✓ koliler: belge POST'u, lst_yaz yok
 4) Düşen yazma ve toplu iptal kilidi
 Supabase yazma hatası: teklifler Error: Failed to fetch — POST rpc/lst_yaz · gövde 0 KB · adres 11 karakter
-    at supabaseIstek (/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:6548:26)
+    at supabaseIstek (/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:6549:26)
     at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
-    at async listeV2Gonder (/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:8931:17) {
+    at async listeV2Gonder (/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:8932:17) {
   agHatasi: true
 }
   ✓ bekleyen defterde, taban yerinde
   ✓ sonraki yazma düşen farkı da taşır
 Supabase yazma hatası: faturalar Error: Toplu silme engellendi: faturalar listesinden 30 kayıt (eldeki 30 kayıttan) tek yazmada kaldırılacaktı; bu bir hata belirtisidir, buluta DOKUNULMADI. Sayfayı yenileyip buluttaki hâli yükleyin.
-    at listeV2YukHazirla (/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:8919:19)
-    at listeIsi (/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:7177:21)
+    at listeV2YukHazirla (/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:8920:19)
+    at listeIsi (/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:7178:21)
     at process.processTicksAndRejections (node:internal/process/task_queues:103:5) {
   topluSilmeEngeli: true
 }
@@ -1068,27 +1068,27 @@ Supabase yazma hatası: faturalar Error: Toplu silme engellendi: faturalar liste
 TAMAM
 1) Taban yokken yazılmaz
 Supabase yazma hatası: muhasebe Error: Kasa & Banka: buluttaki hâl bu açılışta okunamadı — yazma bekletildi (sayfayı yenileyin; kayıt kaybolmaz)
-    at v2TabanYokHatasi (/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:8799:12)
-    at kasaV2YukHazirla (/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:8804:15)
-    at kasaIsi (/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:7170:21)
+    at v2TabanYokHatasi (/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:8800:12)
+    at kasaV2YukHazirla (/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:8805:15)
+    at kasaIsi (/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:7171:21)
     at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
 Supabase yazma hatası: teklifler Error: teklifler: buluttaki hâl bu açılışta okunamadı — yazma bekletildi (sayfayı yenileyin; kayıt kaybolmaz)
-    at v2TabanYokHatasi (/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:8799:12)
-    at listeV2YukHazirla (/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:8915:15)
-    at listeIsi (/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:7177:21)
+    at v2TabanYokHatasi (/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:8800:12)
+    at listeV2YukHazirla (/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:8916:15)
+    at listeIsi (/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:7178:21)
     at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
   ✓ kasa / liste: sunucuya istek yok
   ✓ ikisi de bekleyende
 2) Sunucu ayarı okunamadıysa bekletilir
 Supabase yazma hatası: cariler Error: Sunucu ayarı (v2 geçişi) henüz okunamadı — cariler yazması bekletildi, bağlantı gelince gönderilir
-    at v2AyarYazmaEngeli (/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:10287:12)
-    at _tabloEsitleUygula (/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:9770:70)
-    at /tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:9245:42
+    at v2AyarYazmaEngeli (/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:10288:12)
+    at _tabloEsitleUygula (/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:9771:70)
+    at /tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:9246:42
     at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
   ✓ cari yazması: istek yok, sonuç başarısız, bekleyende
 Supabase yazma hatası: muhasebe Error: Sunucu ayarı (v2 geçişi) henüz okunamadı — muhasebe yazması bekletildi, bağlantı gelince gönderilir
-    at v2AyarYazmaEngeli (/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:10287:12)
-    at tekilYaz (/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:7181:66)
+    at v2AyarYazmaEngeli (/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:10288:12)
+    at tekilYaz (/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:7182:66)
     at /tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/birim-v2-koruma.js:46:9
     at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
   ✓ kasa yazması da bekletildi
@@ -2416,8 +2416,8 @@ birim-bekleyen-kayit: tamam
   ✓ kilitliyken fiş kesme (RPC) de gitmez
 3) Oturum kapalıyken tanım yazması
 Supabase yazma hatası: tanimlar Error: Oturum kapalı — sunucuya yazılmadı (giriş yapınca gönderilir) — POST tanimlar
-    at supabaseIstek (/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:6510:23)
-    at tanimSurumlu (/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:7118:23)
+    at supabaseIstek (/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:6511:23)
+    at tanimSurumlu (/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:7119:23)
     at process.processTicksAndRejections (node:internal/process/task_queues:103:5) {
   yazmaKapisi: 'oturum-kapali'
 }
@@ -2425,15 +2425,15 @@ Supabase yazma hatası: tanimlar Error: Oturum kapalı — sunucuya yazılmadı 
   ✓ bekleyen defterde (giriş yapınca gönderilir)
 4) Gönderim sırasında çıkış (kuyrukta beklerken)
 Supabase yazma hatası: tanimlar Error: Oturum kapalı — sunucuya yazılmadı (giriş yapınca gönderilir) — POST tanimlar
-    at supabaseIstek (/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:6510:23)
-    at tanimSurumlu (/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:7118:23) {
+    at supabaseIstek (/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:6511:23)
+    at tanimSurumlu (/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:7119:23) {
   yazmaKapisi: 'oturum-kapali'
 }
   ✓ birleştirme okuması bitti ama POST gitmedi
   ✓ kayıt defterde kaldı (kaybolmadı)
 5) Tanımlar sunucudan okunamazsa yazılmaz
 Supabase yazma hatası: tanimlar Error: Tanımlar sunucudan okunamadı — eski kopya gönderilmedi (Failed to fetch — GET tanimlar · gövde 0 KB · adres 38 karakter)
-    at tanimSurumlu (/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:7065:27)
+    at tanimSurumlu (/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:7066:27)
   ✓ POST yok (eski kopya bütünüyle gönderilmedi)
   ✓ defterde, sebep okunamadı
 6) Uzlaştırma — başka cihazın eklediği ve değiştirdiği korunur
@@ -2451,8 +2451,8 @@ Tanımlar bulutla birleştirildi (sınama): başka cihazdan 1 öğe korundu (ren
   ✓ okundu → taze
   ✓ bağlantı geri geldi → bayat
 Tanımlar sunucudan tazelenemedi — otomatik tanım yazması yapılmadı: Error: Failed to fetch — GET tanimlar · gövde 0 KB · adres 32 karakter
-    at supabaseIstek (/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:6548:26)
-    at async tanimlariSunucudanTazele (/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:29235:19)
+    at supabaseIstek (/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:6549:26)
+    at async tanimlariSunucudanTazele (/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:29236:19)
     at async /tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/birim-yazma-kapisi.js:131:54 {
   agHatasi: true
 }
@@ -2462,8 +2462,8 @@ Tanımlar sunucudan tazelenemedi — otomatik tanım yazması yapılmadı: Error
   ✓ tazeleme hiçbir şey YAZMADI
 8) Sayfa yenilense de bekleyen tanım kaydının tabanı korunur
 Supabase yazma hatası: tanimlar Error: Oturum kapalı — sunucuya yazılmadı (giriş yapınca gönderilir) — POST tanimlar
-    at supabaseIstek (/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:6510:23)
-    at tanimSurumlu (/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:7118:23) {
+    at supabaseIstek (/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:6511:23)
+    at tanimSurumlu (/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/erp.cjs:7119:23) {
   yazmaKapisi: 'oturum-kapali'
 }
   ✓ düşen tanım yazmasının tabanı saklandı
@@ -2495,13 +2495,13 @@ Supabase yazma hatası: tanimlar Error: Oturum kapalı — sunucuya yazılmadı 
     konu: Site talebi: Magaza A +1 - Talay Ayakkabi
     | Web sitesinden 1 yeni sipariş talebi, 1 yeni müşteri kaydı.
     | 
-    | SİPARİŞ TALEBİ — Mağaza A · 14.12.2026 15:07
+    | SİPARİŞ TALEBİ — Mağaza A · 14.12.2026 15:56
     |   Toplam 34 çift · 3 satır · Ödeme: Çek, 90 gün vade
     |   - Bot · Siyah: 40×12, 41×10 (22 çift)
     |   - Çizme · Taba: 38×12 (12 çift)
     |   Not: Acil
     | 
-    | MÜŞTERİ KAYDI — Mağaza B · 14.12.2026 15:09
+    | MÜŞTERİ KAYDI — Mağaza B · 14.12.2026 15:58
     |   Yetkili: Ali · Tel: 0555 · İzmir
     | 
     | ERP'de: sipariş talepleri Siparişler › Satış ekranının üstünde; müşteri kayıtları Cari ekranında onay bekler.
@@ -3859,4 +3859,3 @@ birim-teslim-rezervasyon: tamam
   senaryo rezervasyonsuz-alim ................. AYNI
   senaryo belirsiz-koli ................. AYNI
 ── tarayıcı testleri temiz ──
-rc=0

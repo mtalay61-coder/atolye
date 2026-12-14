@@ -139,13 +139,31 @@ function stk2HkRetMetni(r) {
   }
 }
 
-async function stk2HkGonder(depo, kayit) {
+// DOĞRULAMADA KESİN OLMAYAN RET (A4/2 kabul öncesi tur). Sunucu kayıtlı sonucu döndürmeden önce GÜNCEL yetkiyi ve SAHİPLİĞİ denetler
+// (M4-mali / M4-2 stk2_a4_istek, stk2_a4h_istek). "Sonucu doğrula"da (aynı istek + aynı gövde) gelen 42501 ya da sahiplik M2426'sı
+// "sunucu yazmadı" DEMEK DEĞİLDİR: ilk gönderim işlenmiş olabilir, yalnız bu kullanıcı şu an sonucu göremez. Saklı kayıt KORUNUR (silinirse
+// ekran yanlışlıkla "kaydedilmedi" der ve kullanıcı aynı işi yeni kimlikle yeniden yapabilir). Üç ekran ortak kullanır: hakediş (bu dosya),
+// ücret önerileri (159-stk2-ucret), ücret tanımı / açık teslimler (159-stk2-ucret-yonetim). İlk gönderimde bu iki ret kesindir (yeni kimlik).
+function stk2DogrulamaKesinDegilMi(e) {
+  const kod = e && e.kod;
+  return kod === "42501" || (kod === "M2426" && /başka bir kullanıcıya ait/.test(String((e && e.message) || e)));
+}
+function stk2DogrulamaKesinDegilMetni(kod, istek, metin) {
+  return (kod === "42501"
+    ? `Doğrulanamadı — bu işlemin sonucunu görmek için şu an yetkiniz yok (yetki sonradan değişmiş olabilir). İşlem yapılmış OLABİLİR: saklı kayıt `
+      + `(işlem kimliği ${istek}) KORUNUYOR, yeni kimlikle yeniden gönderilmedi. Yetki geri verilince "Sonucu doğrula" yeniden denenebilir.`
+    : `Doğrulanamadı — saklı işlem (${istek}) başka bir kullanıcıya ait; sonucunu yalnız o kullanıcı görebilir. Saklı kayıt KORUNUYOR, yeni kimlikle `
+      + `yeniden gönderilmedi; o kullanıcı bu cihazda "Sonucu doğrula"yı kullanmalı.`) + `\n${metin || ""}`;
+}
+
+async function stk2HkGonder(depo, kayit, dogrulama = false) {
   try {
     const r = await stk2Rpc(kayit.rpc, kayit.govde);
     await depo.birak(kayit.istek);
     return { durum: "ok", sonuc: r };
   } catch (e) {
     if (stk2SonucBelirsizMi(e)) return { durum: "belirsiz" };
+    if (dogrulama && stk2DogrulamaKesinDegilMi(e)) return { durum: "dogrulanamadi", kod: e.kod, metin: String(e.message || e) };   // kayıt KORUNUR
     if (e && e.kod === "M2426") return { durum: "bozuk", kod: e.kod, metin: String(e.message || e) };   // kayıt KORUNUR
     await depo.birak(kayit.istek);
     return { durum: "ret", kod: e && e.kod, metin: String((e && e.message) || e) };
@@ -162,6 +180,10 @@ function useStk2HkYazma(depo, sonra, sonucOku) {
   const isle = async (r, kayit) => {
     if (r.durum === "belirsiz") {
       setIleti({ tur: "belirsiz", metin: `Sonuç belirsiz: sunucu yanıtı gelmedi, işlem yapılmış OLABİLİR. Yeniden göndermeyin — "Sonucu doğrula" aynı işlem kimliğini (${kayit.istek}) ve aynı içeriği kullanır.` });
+      return r;
+    }
+    if (r.durum === "dogrulanamadi") {
+      setIleti({ tur: "ret", metin: stk2DogrulamaKesinDegilMetni(r.kod, kayit.istek, r.metin), kod: r.kod });
       return r;
     }
     if (r.durum === "bozuk") {
@@ -205,7 +227,7 @@ function useStk2HkYazma(depo, sonra, sonucOku) {
         }
         if (s) { await depo.birak(k.istek); await isle({ durum: "ok", sonuc: s.sonuc }, kk); return; }
       }
-      await isle(await stk2HkGonder(depo, k), kk);
+      await isle(await stk2HkGonder(depo, k, true), kk);
     } finally { setGonderiliyor(false); }
   };
   return { belirsiz, cevrimici, gonderiliyor, kilitli, ileti, setIleti, gonder, coz };

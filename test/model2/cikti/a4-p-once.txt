@@ -1,0 +1,15 @@
+A4 dilim 1 sınaması — gruplar P (A3 fikstürü + M4)
+
+── P — altı yazma ucu: güncel yetki ve sahiplik kayıtlı sonuçtan önce; başkasının istek kimliği; yetkisi sonradan (kısmen / tamamen) kaldırılan kullanıcı
+✓ A4-P1 sahibi, yetkisi yerindeyken aynı istek + gövdeyi yeniden gönderince altı uçta da İLK sonucu alır (yeni kayıt yok) — tanimla:KABUL kaldir:KABUL tamamla:KABUL ucretsiz:KABUL cakisma:KABUL oneri:KABUL
+✗ A4-P2 başkasının istek kimliği (aynı tam yetki, aynı gövde): altı uçta da M2426 «başka bir kullanıcıya ait», sonuç dönmez — tanimla:KABUL kaldir:KABUL tamamla:KABUL ucretsiz:KABUL cakisma:KABUL oneri:KABUL
+✗ A4-P3 ücret yetkisi olmayan kullanıcı başkasının istek kimliğiyle: altı uçta da 42501 (defter okunmadan) — tanimla:KABUL kaldir:KABUL tamamla:KABUL ucretsiz:KABUL cakisma:KABUL oneri:KABUL
+✗ A4-P4 sahibinin yetkisi kısmen kaldırıldı (yalnız tanimla + gor): tamamla / ücretsiz / çözüm tekrarı 42501; tanımla, kaldır (ücretli tanım), öneri onayı ilk sonucu alır — tanimla:KABUL kaldir:KABUL tamamla:KABUL ucretsiz:KABUL cakisma:KABUL oneri:KABUL
+✗ A4-P5 ücret görme kaldırıldı: görme şartı olan uçlar (tanımla, kaldır, çözüm, öneri) 42501; tamamla / ücretsiz (görme istemez) ilk sonucu alır — tanimla:KABUL kaldir:KABUL tamamla:KABUL ucretsiz:KABUL cakisma:KABUL oneri:KABUL
+✗ A4-P6 ücret yetkileri tamamen kaldırıldı: altı uçta 42501 — eski sonucunu da alamaz — tanimla:KABUL kaldir:KABUL tamamla:KABUL ucretsiz:KABUL cakisma:KABUL oneri:KABUL
+✗ A4-P7 Üretim / Cari görüntüleme kaldırıldı (ücret tam): işçilik uçları 42501, tanım uçları ilk sonucu alır; yetki geri verilince altı uç yine ilk sonucu alır — tanimla:KABUL kaldir:KABUL tamamla:KABUL ucretsiz:KABUL cakisma:KABUL oneri:KABUL | geri: tanimla:KABUL kaldir:KABUL tamamla:KABUL ucretsiz:KABUL cakisma:KABUL oneri:KABUL
+✓ A4-P8 bütün tekrar / ret denemelerinden sonra tanım, istek defteri, işçilik izi ve kayıt içeriği AYNI (hiçbir denemede yeni kayıt yok) — 4/7/3/5a7aaf2270d9c48c2480d449471e059d | 4/7/3/5a7aaf2270d9c48c2480d449471e059d | 4/7/3/5a7aaf2270d9c48c2480d449471e059d
+✗ A4-P9 gövde sırası: altı yazma ucunun hepsinde ilk yetki çağrısı istek defteri okumasından önce — [{"proname":"stk2_iscilik_cakisma_coz","i":378,"y":634},{"proname":"stk2_iscilik_tamamla","i":291,"y":439},{"proname":"stk2_iscilik_ucretsiz_dogrula","i":281,"y":415},{"proname":"stk2_ucret_oneri_onayla","i":288,"y":459},{"proname":"stk2_ucret_tanim_kaldir","i":273,"y":495},{"proname":"stk2_ucret_tanimla","i":666,"y":917}]
+
+SONUÇ: 2 ✓ / 7 ✗ (6 sn)
+Kalanlar: A4-P2, A4-P3, A4-P4, A4-P5, A4-P6, A4-P7, A4-P9

@@ -89,13 +89,15 @@ function useStk2Cevrimici() {
 }
 
 // Tek yazma: kayıt ÖNCE yazılır, sonra gönderilir. Döner { durum: "ok" | "ret" | "belirsiz", sonuc?, kod?, metin? }.
-async function stk2UcretYonGonder(kayit) {
+async function stk2UcretYonGonder(kayit, dogrulama = false) {
   try {
     const r = await stk2Rpc(kayit.rpc, kayit.govde);
     stk2UcretYonBelirsizBirak(kayit.istek);
     return { durum: "ok", sonuc: r };
   } catch (e) {
     if (stk2SonucBelirsizMi(e)) return { durum: "belirsiz" };
+    // "Sonucu doğrula"da 42501 / sahiplik M2426 kesin değildir (stk2DogrulamaKesinDegilMi, 159-stk2-hakedis): kayıt KORUNUR.
+    if (dogrulama && stk2DogrulamaKesinDegilMi(e)) return { durum: "dogrulanamadi", kod: e.kod, metin: String(e.message || e) };
     stk2UcretYonBelirsizBirak(kayit.istek);   // kodlu yanıt: sunucu işlemi geri aldı ya da bu kimlikle hiç yazmadı — kesin sonuç
     return { durum: "ret", kod: e && e.kod, metin: String((e && e.message) || e) };
   }
@@ -234,6 +236,7 @@ function Stk2UcretTanimlari({ urunler, tanimlar, tanimlaYetkili, ucretsizYetkili
     && t.adim_turu === f.adim_turu && t.proses_id === f.proses_id && (t.cari_id || "") === (f.cari_id || "")) || null;
 
   const sonucIsle = async (r, kayit, okMetni) => {
+    if (r.durum === "dogrulanamadi") { setIleti({ tur: "ret", metin: stk2DogrulamaKesinDegilMetni(r.kod, kayit.istek, r.metin) }); return; }
     if (r.durum === "belirsiz") {
       setIleti({ tur: "belirsiz", metin: `Sonuç belirsiz: sunucu yanıtı gelmedi, işlem yapılmış OLABİLİR. Yeniden göndermeyin — "Sonucu doğrula" aynı işlem kimliğini (${kayit.istek}) ve aynı içeriği gönderir.` });
       return;
@@ -257,7 +260,7 @@ function Stk2UcretTanimlari({ urunler, tanimlar, tanimlaYetkili, ucretsizYetkili
     if (!k || gonderiliyor) return;
     if (!stk2CevrimiciMi()) { setCevrimici(false); return; }
     setGonderiliyor(true);
-    try { await sonucIsle(await stk2UcretYonGonder(k), k, k.ok || "İşlem sonucu doğrulandı"); } finally { setGonderiliyor(false); }
+    try { await sonucIsle(await stk2UcretYonGonder(k, true), k, k.ok || "İşlem sonucu doğrulandı"); } finally { setGonderiliyor(false); }
   };
 
   const formGonder = () => {
@@ -456,6 +459,7 @@ function Stk2UcretAcikTeslimler({ gorYetkili, tamamlaYetkili, ucretsizYetkili })
   useEffect(() => { oku(bolum); }, [bolum, oku]);
 
   const sonucIsle = async (r, kayit) => {
+    if (r.durum === "dogrulanamadi") { setIleti({ tur: "ret", metin: stk2DogrulamaKesinDegilMetni(r.kod, kayit.istek, r.metin) }); return; }
     if (r.durum === "belirsiz") {
       setIleti({ tur: "belirsiz", metin: `Sonuç belirsiz: sunucu yanıtı gelmedi, işlem yapılmış OLABİLİR. Yeniden göndermeyin — "Sonucu doğrula" aynı işlem kimliğini (${kayit.istek}) ve aynı içeriği gönderir.` });
       return;
@@ -479,7 +483,7 @@ function Stk2UcretAcikTeslimler({ gorYetkili, tamamlaYetkili, ucretsizYetkili })
     if (!k || gonderiliyor) return;
     if (!stk2CevrimiciMi()) { setCevrimici(false); return; }
     setGonderiliyor(true);
-    try { await sonucIsle(await stk2UcretYonGonder(k), { ...k, ok: k.ok || "İşlem sonucu doğrulandı" }); } finally { setGonderiliyor(false); }
+    try { await sonucIsle(await stk2UcretYonGonder(k, true), { ...k, ok: k.ok || "İşlem sonucu doğrulandı" }); } finally { setGonderiliyor(false); }
   };
 
   const kaydet = () => {

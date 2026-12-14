@@ -1,6 +1,6 @@
 -- M4-2 — A4 DİLİM 2: HAKEDİŞ TASLAĞI (sunucu) — YALNIZ YEREL. Canlıya / deneme projesine kurulmaz.
 -- Kapsam ve kabul ölçütleri: stok-v2/tasarim/231-A4-2-HAKEDIS-TASLAGI-KAPSAMI.md (2. sürüm: kullanıcı kararları K-H1–K-H8 + Ö-1 ölçümü).
--- Önkoşul: M1–M4 kurulu ve DEĞİŞMEMİŞ (stk2 işlev parmak izi 8ecb384d…). Hata kodları M2430–M2439 (dilim 1 M2420–M2427).
+-- Önkoşul: M1–M4 kurulu ve DEĞİŞMEMİŞ (stk2 işlev parmak izi b47eb0e7…). Hata kodları M2430–M2439 (dilim 1 M2420–M2427).
 -- Dosya tek işlemdir; önkoşul tutmazsa hiçbir şey değişmez. Geri alma: M4-2-hakedis-taslak-geri-al.sql.
 --
 -- NE YAPAR: dönem hakedişi TASLAĞI — işçilik kayıtlarından miktar AYIRIR. Cari, mali fiş, stok YAZILMAZ; onay / red / kesin hakediş YOK
@@ -98,7 +98,7 @@ begin
   end loop;
   select md5(string_agg(pg_get_functiondef(p.oid), chr(10) order by p.oid::regprocedure::text)) into v_iz
     from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname like 'stk2%';
-  if v_iz is distinct from '8ecb384dd5231fd3850b8acb455aa541' then
+  if v_iz is distinct from 'b47eb0e74834f78293c1cc3339f23236' then
     raise exception 'M4-2 önkoşulu: A1–A4 işlevleri beklenen sürümde değil (parmak izi %) — kurulum yapılmadı', v_iz;
   end if;
 end $$;
@@ -371,6 +371,10 @@ begin
   perform pg_advisory_xact_lock(hashtextextended('stk2a4h:' || v_istek, 0));
   select * into v_var from public.stk2_hakedis_istek where istek = v_istek;
   if found then
+    -- SAHİPLİK (kabul öncesi tur): kayıtlı sonuç yalnız isteği yazan kullanıcıya döner (dilim 1 stk2_a4_istek ile aynı kural).
+    if auth.uid() is not null and v_var.kullanici is distinct from auth.uid() then
+      raise exception 'Bu istek kimliği başka bir kullanıcıya ait (%) — sonuç döndürülmedi, kayıt yapılmadı', v_istek using errcode = 'M2426';
+    end if;
     if v_var.islem = p_islem and v_var.ozet = md5((p - 'istek')::text) then return v_var.sonuc; end if;
     raise exception 'Aynı istek kimliği farklı içerikle geldi (%) — kayıt yapılmadı', v_istek using errcode = 'M2426';
   end if;
@@ -899,7 +903,10 @@ begin
   -- Yalnız taslak işlemleri (hakedis_*): sınıf işlemlerinin sonucu hazırlayıcıya dönmez (iki yetki birbirini vermez; sınıf ekranı
   -- "Sonucu doğrula"da aynı istek + gövdeyi yeniden gönderir, bu ucu kullanmaz). 4. tur ekran sınamasında bulundu (H2E-Y).
   return (select jsonb_build_object('islem', i.islem, 'sonuc', i.sonuc) from public.stk2_hakedis_istek i
-           where i.istek = btrim(coalesce(p_istek, '')) and i.islem like 'hakedis\_%');
+           where i.istek = btrim(coalesce(p_istek, '')) and i.islem like 'hakedis\_%'
+             -- Sahiplik (kabul öncesi tur): başkasının isteği "işlenmedi" (null) gibi görünür; sonucu sızmaz. İstemci null'da AYNI istek +
+             -- gövdeyi yeniden gönderir; o da stk2_a4h_istek'te sahiplik ile reddedilir (yeni kayıt oluşmaz).
+             and (auth.uid() is null or i.kullanici is not distinct from auth.uid()));
 end $$;
 
 -- ───────────────────────────── 5b. ÜCRETLENDİRME SINIFI, BÖLÜM–PROSES BAĞI, TESLİM EKİ (Ö-1 kararı + K-H5 2. tur) ─────────────────────────────

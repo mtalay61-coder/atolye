@@ -98,7 +98,7 @@ function Stk2UcretOnerileri({ gorYetkili, tanimlaYetkili }) {
   const ac = (anahtar) => { setAcik((x) => (x === anahtar ? null : anahtar)); panelSifirla(); setIleti(null); };
 
   // Kesin sonucu işler (ilk gönderim ve "Sonucu doğrula" ortak). Döner: "ok" | "ret" | "belirsiz".
-  const sonucIsle = async (kayit, gonderim) => {
+  const sonucIsle = async (kayit, gonderim, dogrulama = false) => {
     try {
       const r = await gonderim;
       setBelirsiz(null);
@@ -113,6 +113,11 @@ function Stk2UcretOnerileri({ gorYetkili, tanimlaYetkili }) {
         setIleti({ tur: "belirsiz", metin: `Sonuç belirsiz: sunucu yanıtı gelmedi, tanım kaydedilmiş OLABİLİR. Yeniden onaylamayın — "Sonucu doğrula" aynı işlem `
           + `kimliğini (${kayit.istek}) ve aynı içeriği gönderir; ikinci tanım oluşmaz.` });
         return "belirsiz";
+      }
+      // "Sonucu doğrula"da 42501 / sahiplik M2426 kesin DEĞİL (stk2DogrulamaKesinDegilMi, 159-stk2-hakedis): belirsiz kayıt korunur.
+      if (dogrulama && stk2DogrulamaKesinDegilMi(e)) {
+        setIleti({ tur: "ret", metin: stk2DogrulamaKesinDegilMetni(e.kod, kayit.istek, String(e.message || e)) });
+        return "dogrulanamadi";
       }
       // Kodlu yanıt: sunucu işlemi geri aldı (ya da bu kimlikle hiç yazmadı) — kesin sonuç.
       setBelirsiz(null);
@@ -153,7 +158,7 @@ function Stk2UcretOnerileri({ gorYetkili, tanimlaYetkili }) {
     if (!k || gonderiliyor) return;
     if (!cevrimiciMi()) { setCevrimici(false); return; }   // belirsiz kayıt olduğu gibi kalır
     setGonderiliyor(true);
-    try { await sonucIsle(k, stk2Rpc("stk2_ucret_oneri_onayla", k.govde)); } finally { setGonderiliyor(false); }
+    try { await sonucIsle(k, stk2Rpc("stk2_ucret_oneri_onayla", k.govde), true); } finally { setGonderiliyor(false); }
   };
 
   if (!gorYetkili) {

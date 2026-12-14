@@ -16,10 +16,10 @@ const { F_, BAS, VER, TES, GERI, HURDA, TLF, malzemeVer, cagir, deger, tek, kodu
 const UI = "inc-bot";
 
 const KOK = path.join(__dirname, "../..");
-const M4 = path.join(KOK, "stok-v2/model2/M4-mali.sql");
+const M4 = process.env.M4_YOL || path.join(KOK, "stok-v2/model2/M4-mali.sql"); // M4_YOL: önce kanıtı (eski paket) için
 const M4G = path.join(KOK, "stok-v2/model2/M4-mali-geri-al.sql");
 const G2 = path.join(KOK, "stok-v2/model2/G2-eski-uretim-onkosul.sql");
-const SECIM = (process.argv[2] || "K,G,E,B,T,A,S,R,Y,O,N,D").split(",");
+const SECIM = (process.argv[2] || "K,G,E,B,T,A,S,R,Y,O,N,P,D").split(",");
 const M3_IZ = "0e67d43b6730eeedcaf36f4b3140d31d";
 
 let gec = 0, kal = 0;
@@ -1207,6 +1207,112 @@ async function grupN() {
 }
 
 // ════════════════ D — iletiler: tutar sızdırmaz ════════════════
+// ════════════════ P — yetki istek defterinden ÖNCE + sahiplik (A4/2 kabul öncesi tur) ════════════════
+// Kullanıcı: "1. dilimin yazma ve sonuç okuma uçlarını da incele. Kayıtlı istek sonucu döndürülmeden önce güncel yetki, işlem türü ve gerekiyorsa
+// sahiplik denetlensin. Başkasının istek kimliğini bilen ve yetkisi sonradan kaldırılmış kullanıcılarla sına." Dilim 1'in ayrı bir sonuç okuma
+// ucu yoktur: "Sonucu doğrula" aynı istek + aynı gövdeyi yazma ucuna yeniden gönderir; yani sonuç okuma = yazma ucunun tekrar yolu.
+async function grupP() {
+  yaz("\n── P — altı yazma ucu: güncel yetki ve sahiplik kayıtlı sonuçtan önce; başkasının istek kimliği; yetkisi sonradan (kısmen / tamamen) kaldırılan kullanıcı");
+  const { c } = await kopya4("p");
+  try {
+    const TAM = { ucret: { tanimla: true, ucretsiz_dogrula: true, tamamla: true, gor: true }, ...GOR(["tanimlar", "stok", "uretim", "cari"]) };
+    const PA = "m4pa@atolye.local", PB = "m4pb@atolye.local";
+    await c.query("update tanimlar set veri = jsonb_set(veri, '{kullanicilar}', (veri -> 'kullanicilar') || $1::jsonb) where id = 'tekil'",
+      [JSON.stringify([{ id: "m4-pa", kullaniciAdi: "m4pa", eposta: PA, rol: "Personel", yetkiler: TAM },
+        { id: "m4-pb", kullaniciAdi: "m4pb", eposta: PB, rol: "Personel", yetkiler: TAM }])]);
+    const yetki = (id, y) => c.query(`update tanimlar set veri = jsonb_set(veri, '{kullanicilar}', (select jsonb_agg(case when e ->> 'id' = $1
+      then jsonb_set(e, '{yetkiler}', $2::jsonb) else e end) from jsonb_array_elements(veri -> 'kullanicilar') e)) where id = 'tekil'`, [id, JSON.stringify(y)]);
+    // Tek adaylı eski ücret (öneri onayı için).
+    await c.query(`update tanimlar set veri = jsonb_set(veri, '{araProsesler}', '[{"id":"ara-p1","ad":"Sınama baskı P","ucret":3}]') where id = 'tekil'`);
+    const b = await F_.bas(c, BAS("ur-1"));
+    if (!b.ok) throw new Error("ur-1 başlatılamadı: " + b.ileti);
+    const [A1] = await adimlar(c, "ur-1");
+    const at = await atm(c, await F_.ver(c, VER(A1, PER.u1, 9))); await malzemeVer(c, at, 9);
+    const tes = async () => {
+      const t = await A3.oturumla(c, KUL.tes, "stk2_teslim_al", TES(at, 1));
+      if (!t.ok) throw new Error("teslim: " + t.ileti);
+      return deger(c, "select id from stk2_iscilik_kayit where islem_id = $1", [t.s.islem_id]);
+    };
+    const kT = await tes(), kZ = await tes();   // kesim adımında tanım yok → tanımsız
+    const islem = {};
+    const yap = async (ad, uc, yuk) => {
+      const r = await fn(c, PA, uc, yuk);
+      if (!r.ok) throw new Error(`${ad}: ${kodu(r)} ${r.ileti}`);
+      islem[ad] = { uc, yuk, s: r.s };
+      return r.s;
+    };
+    const tn = await yap("tanimla", "stk2_ucret_tanimla", { istek: ist("ptn"), kapsam: "genel", adim_turu: "proses", proses_id: "prs-a3-dikim", durum: "ucretli", birim_ucret: 7 });
+    await yap("kaldir", "stk2_ucret_tanim_kaldir", { istek: ist("pkd"), tanim_id: tn.id, gerekce: "kabul öncesi yetki sınaması" });
+    await yap("tamamla", "stk2_iscilik_tamamla", { istek: ist("ptm"), kayit_id: kT, birim_ucret: 5, gerekce: "kabul öncesi yetki sınaması" });
+    await yap("ucretsiz", "stk2_iscilik_ucretsiz_dogrula", { istek: ist("puz"), kayit_id: kZ, gerekce: "kabul öncesi yetki sınaması" });
+    // Çakışmalı kayıt (bozuk veri: tekil dizin kaldırılıp aynı anahtara ikinci tanım).
+    const g1 = await fn(c, PA, "stk2_ucret_tanimla", { istek: ist("pg1"), kapsam: "genel", adim_turu: "proses", proses_id: "prs-a3-kesim", durum: "ucretli", birim_ucret: 10 });
+    await c.query("drop index stk2_ucret_tanim_tek");
+    await c.query("begin"); await c.query("select set_config('stk2.a4', '1', true)");
+    await c.query("insert into stk2_ucret_tanim (istek, kapsam, adim_turu, proses_id, durum, gerekce) values ('p-cift', 'genel', 'proses', 'prs-a3-kesim', 'ucretsiz', 'bozuk veri sınaması')");
+    await c.query("commit");
+    const kC = await tes();
+    if ((await deger(c, "select durum from stk2_iscilik_kayit where id = $1", [kC])) !== "cakismali") throw new Error("çakışmalı kayıt doğmadı");
+    await yap("cakisma", "stk2_iscilik_cakisma_coz", { istek: ist("pcz"), kayit_id: kC, tanim_id: g1.s.id, birim_ucret: 10, gerekce: "kabul öncesi yetki sınaması" });
+    const L = await oturumSql(c, PA, "select * from stk2_ucret_tasima_onerileri()", [], { kesinlestir: false });
+    const o = L.ok && L.rows.find((x) => x.kaynak === "tanimlar.araProsesler.ucret" && x.kaynak_anahtar === "ara-p1" && x.onaylanabilir);
+    if (!o) throw new Error("öneri bulunamadı: " + kodu(L));
+    await yap("oneri", "stk2_ucret_oneri_onayla", { istek: ist("pon"), oneri_anahtari: o.oneri_anahtari, gorulen: o.icerik, gerekce: "kabul öncesi yetki sınaması" });
+    const AD = Object.keys(islem);
+    const tekrar = async (e) => { const o2 = {}; for (const ad of AD) o2[ad] = await fn(c, e, islem[ad].uc, islem[ad].yuk); return o2; };
+    const durum = () => deger(c, `select (select count(*) from stk2_ucret_tanim)::text || '/' || (select count(*) from stk2_ucret_istek)::text || '/' ||
+      (select count(*) from stk2_iscilik_iz)::text || '/' || (select md5(string_agg(k::text, ',' order by k.id)) from stk2_iscilik_kayit k)`);
+    const kodlar = (o2) => AD.map((ad) => `${ad}:${kodu(o2[ad])}`).join(" ");
+    const hepsi = (o2, f) => AD.every((ad) => f(o2[ad], ad));
+    const d0 = await durum();
+    // P1 — sahibi, yetkisi yerindeyken aynı sonucu alır (ilk sonuç; yeni kayıt yok).
+    const rA = await tekrar(PA);
+    // P2 — başkası (aynı tam yetkiyle) aynı istek + aynı gövde: sonuç dönmez, M2426, kayıt yok.
+    const rB = await tekrar(PB);
+    // P3 — ücret yetkisi olmayan kullanıcı (bütün belgeleri görür): yetki defterden önce → 42501.
+    const rC = await tekrar(K4.belge);
+    const d1 = await durum();
+    ok("A4-P1 sahibi, yetkisi yerindeyken aynı istek + gövdeyi yeniden gönderince altı uçta da İLK sonucu alır (yeni kayıt yok)",
+      hepsi(rA, (r, ad) => r.ok && esitJ(r.s, islem[ad].s)), kodlar(rA));
+    ok("A4-P2 başkasının istek kimliği (aynı tam yetki, aynı gövde): altı uçta da M2426 «başka bir kullanıcıya ait», sonuç dönmez",
+      hepsi(rB, (r) => kodu(r) === "M2426" && /başka bir kullanıcıya ait/.test(r.ileti || "") && !r.s), kodlar(rB));
+    ok("A4-P3 ücret yetkisi olmayan kullanıcı başkasının istek kimliğiyle: altı uçta da 42501 (defter okunmadan)", hepsi(rC, (r) => kodu(r) === "42501"), kodlar(rC));
+    // P4 — sahibinin yetkisi KISMEN kaldırılır (yalnız tanimla + gor): tamamla / ücretsiz / çözüm (sonucu sabit → tamamla) tekrarı 42501;
+    // tanımla, kaldır (ücretli tanım → tanimla), öneri onayı hâlâ ilk sonucu alır.
+    await yetki("m4-pa", { ucret: { tanimla: true, gor: true }, ...GOR(["tanimlar", "stok", "uretim", "cari"]) });
+    const rK = await tekrar(PA);
+    // P5 — ücret görme kaldırılır (tanimla, tamamla, ucretsiz_dogrula kalır): görme şartı olan uçlar 42501.
+    await yetki("m4-pa", { ucret: { tanimla: true, ucretsiz_dogrula: true, tamamla: true }, ...GOR(["tanimlar", "stok", "uretim", "cari"]) });
+    const rG = await tekrar(PA);
+    // P6 — ücret yetkileri tamamen kaldırılır: altı uçta 42501.
+    await yetki("m4-pa", GOR(["tanimlar", "stok", "uretim", "cari"]));
+    const rS = await tekrar(PA);
+    // P7 — belge (Üretim / Cari görüntüleme) kaldırılır, ücret yetkileri tam: işçilik uçları (tamamla / ücretsiz / çözüm) 42501.
+    await yetki("m4-pa", { ucret: TAM.ucret });
+    const rBl = await tekrar(PA);
+    await yetki("m4-pa", TAM);
+    const rGeri = await tekrar(PA);
+    const d2 = await durum();
+    const bekK = { tanimla: "ok", kaldir: "ok", tamamla: "42501", ucretsiz: "42501", cakisma: "42501", oneri: "ok" };
+    const bekG = { tanimla: "42501", kaldir: "42501", tamamla: "ok", ucretsiz: "ok", cakisma: "42501", oneri: "42501" };
+    const bekB = { tanimla: "ok", kaldir: "ok", tamamla: "42501", ucretsiz: "42501", cakisma: "42501", oneri: "ok" };
+    const uy = (o2, bek) => hepsi(o2, (r, ad) => (bek[ad] === "ok" ? r.ok && esitJ(r.s, islem[ad].s) : kodu(r) === bek[ad]));
+    ok("A4-P4 sahibinin yetkisi kısmen kaldırıldı (yalnız tanimla + gor): tamamla / ücretsiz / çözüm tekrarı 42501; tanımla, kaldır (ücretli tanım), öneri onayı ilk sonucu alır",
+      uy(rK, bekK), kodlar(rK));
+    ok("A4-P5 ücret görme kaldırıldı: görme şartı olan uçlar (tanımla, kaldır, çözüm, öneri) 42501; tamamla / ücretsiz (görme istemez) ilk sonucu alır", uy(rG, bekG), kodlar(rG));
+    ok("A4-P6 ücret yetkileri tamamen kaldırıldı: altı uçta 42501 — eski sonucunu da alamaz", hepsi(rS, (r) => kodu(r) === "42501"), kodlar(rS));
+    ok("A4-P7 Üretim / Cari görüntüleme kaldırıldı (ücret tam): işçilik uçları 42501, tanım uçları ilk sonucu alır; yetki geri verilince altı uç yine ilk sonucu alır",
+      uy(rBl, bekB) && hepsi(rGeri, (r, ad) => r.ok && esitJ(r.s, islem[ad].s)), `${kodlar(rBl)} | geri: ${kodlar(rGeri)}`);
+    ok("A4-P8 bütün tekrar / ret denemelerinden sonra tanım, istek defteri, işçilik izi ve kayıt içeriği AYNI (hiçbir denemede yeni kayıt yok)", d0 === d1 && d1 === d2, `${d0} | ${d1} | ${d2}`);
+    // P9 — gövde sırası: altı yazma ucunda her yetki çağrısı defter okumasından önce (pg_get_functiondef).
+    const sira = (await c.query(`select p.proname, strpos(pg_get_functiondef(p.oid), 'stk2_a4_istek(p') i, strpos(pg_get_functiondef(p.oid), 'public.stk2_yetki(') y
+      from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.prokind = 'f'
+        and pg_get_functiondef(p.oid) like '%stk2_a4_istek(p%' and p.proname <> 'stk2_a4_istek' order by 1`)).rows;
+    ok("A4-P9 gövde sırası: altı yazma ucunun hepsinde ilk yetki çağrısı istek defteri okumasından önce", sira.length === 6 && sira.every((x) => x.y > 0 && x.y < x.i),
+      JSON.stringify(sira));
+  } finally { await c.end(); }
+}
+
 async function grupD() {
   yaz("\n── D — A4 hata iletileri ücret / tutar taşımaz (kaynak taraması)");
   const sql = fs.readFileSync(M4, "utf8");
@@ -1223,7 +1329,7 @@ async function grupD() {
     await A3.hazirla();
     // A4 dilim 2 regresyonu: A4_M42=1 ile fikstüre M4-2 (hakediş taslağı) de kurulur — dilim 1 davranışı M4-2 kuruluyken aynı mı.
     if (process.env.A4_M42) psql(A3.FIKS, ["-f", path.join(KOK, "stok-v2/model2/M4-2-hakedis-taslak.sql")]);
-    const G = { K: grupK, G: grupG, E: grupE, B: grupB, T: grupT, A: grupA, S: grupS, R: grupR, Y: grupY, O: grupO, N: grupN, D: grupD };
+    const G = { K: grupK, G: grupG, E: grupE, B: grupB, T: grupT, A: grupA, S: grupS, R: grupR, Y: grupY, O: grupO, N: grupN, P: grupP, D: grupD };
     for (const g of SECIM) if (G[g]) await G[g]();
   } catch (e) {
     kal++; kalanlar.push("BEKLENMEYEN HATA");
