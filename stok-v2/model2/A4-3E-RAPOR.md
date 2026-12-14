@@ -120,3 +120,9 @@ kullanmıyor). Kayıt: **284 AYNI + onaylı davranış farkı (`defter-secimi`, 
 Kullanıcının koşulu ("Bunlar geçerse 3. dilimin onay/red ekranlarını yerelde kabul edilmiş kaydet") karşılandı: **A4 dilim 3 onay / red
 ekranları YEREL KABUL** (14 Aralık 2026, 1.744.920 + M4-3 `ef53cf86…`). Bu kabul hakedişin bütününün, ödemenin, canlı kullanımın ya da
 yayının kabulü DEĞİLDİR. 4. dilim (geri alma / mali düzeltme) yalnız kapsam belgesi olarak hazırlandı (wplan `235`).
+
+## 7. 12. tur — dağıtım dosyası düzeltmesi (kod değişikliği yok)
+
+- `atolye-erp-v1.744.919.html` (55eb9f90) ve `atolye-erp-v1.744.920.html` (6595d37a) commit'e girmişti. İkisi de model 2 **yerel test paketidir**, yayın / geri dönüş adayı değildir; `surum.json` 1.744.485'te kaldı.
+- Dağıtıma karışmasın diye `git rm --cached` ile izlemeden çıkarıldı; dosyalar yerelde duruyor, eski commit'lerde geçmiş olarak kalır. `.gitignore`'a dokunulmadı (main'e karışmasın).
+- Kural: model 2 dalında bundan sonra yerel derleme HTML'i commit'lenmez. Gerçek aday ayrılırsa sürüm planına açıkça yazılır.
