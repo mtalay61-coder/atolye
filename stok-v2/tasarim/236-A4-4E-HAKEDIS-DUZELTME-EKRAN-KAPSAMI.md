@@ -4,7 +4,8 @@
 > `stok-v2/model2/M4-4-hakedis-duzeltme.sql` (14 Aralık bakiye netleştirmesi; md5 `01986e74…`, kurulu iz `695d6f77…`), ölçümü
 > `stok-v2/model2/A4-4-RAPOR.md` (a4d 91 ✓ / 0 ✗, iki şablon). Sunucu ölçümü bu belgedeki ekran akışının çalıştığını GÖSTERMEZ; ekran
 > kabulü ayrı ölçülecek (§9). 4. dilimin sunucu kapsamı kullanıcının yerel kabul kararına SUNULDU (A4-4-RAPOR §7); karar verilmeden ekran
-> turuna geçilmez. Bu belge "mali düzeltme tamamlandı" ya da "hakediş tamamlandı" demez.
+> turuna geçilmez. **14 Aralık: sunucu kapsamı YERELDE KABUL EDİLDİ; §8.1 liste ucu uygulandı (md5 `dccc56db…`, iz `08042739…`, a4d 95 / 0);
+> kullanıcı ekranların yalnız yerelde uygulanmasını istedi (yeni kapsam yok; canlı / main / yayın / ücret taşıma kapsam dışı).** Bu belge "mali düzeltme tamamlandı" ya da "hakediş tamamlandı" demez.
 
 Kullanıcı (14 Aralık, aynen): "Geçerse 4. dilimin ölçülen sunucu kapsamını yerelde kabul kaydına sun ve düzeltme/talep ekranlarının kapsam
 belgesini hazırla. Henüz ekran koduna, ücret taşımaya, canlıya, main'e veya yayına geçme. … kalan hedef, mali düzeltmeyi kullanıcı
@@ -173,6 +174,9 @@ Bayat: herhangi bir anda M2451 → önizleme yenilenir; kalem bayatsa taslak ipt
    kaynak hakedişin kimliğini hiçbir uçtan alamaz. Öneri: M4-4'e okur yetkisiyle (`stk2_a4d_okur_yetki`) salt okur
    `stk2_hakedis_duzeltme_kaynaklari(p_personel)` — kesin hakedişler: kimlik, çalışan, dönem, defter, satır sayısı, net toplam. Yazma yok;
    ayrı sunucu değişikliği, a4d'ye yetki + içerik sınaması, kurulu iz değişir. Kullanıcı onayıyla yapılır.
+   **UYGULANDI (14 Aralık, kullanıcı onayıyla):** yetki öneriden DARALTILDI — kullanıcı "Onay yetkisi zorunlu olmasın … düzeltme yetkisi tek
+   başına mali belge görme hakkı vermesin" dedi; uç `stk2_a4d_yetki` (duzelt + ücret + Üretim / Cari) ister, okur yetkisi değil (onaylayıcı
+   bu ucu çağıramaz; kendi listesi var). 13 alan (A4-4-RAPOR §8). Sınama D-Y13…Y16.
 2. **Teslim seçimi:** `stk2_hakedis_duzeltme_kaynak` satır başına `islem_id` döndürmüyor (kayıt kimliği var). Öneri: teslim türü yalnız
    talep satırından ve A3 Teslim geri al ekranından başlatılsın (işlem kimliği oralarda var) — yeni alan GEREKMEZ. Kaynak ekranından da
    başlatmak istenirse kaynak ucuna `islem_id` eklenmesi küçük bir sunucu değişikliğidir (ayrı kayıt, ayrı ölçüm).

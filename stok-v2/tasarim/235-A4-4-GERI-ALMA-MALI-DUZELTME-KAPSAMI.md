@@ -4,6 +4,10 @@
 sınamaları §10'da (`M4-4-hakedis-duzeltme.sql` + geri al, `test/model2/a4d-sinama.js`). Ekran, ücret taşıma, canlı SQL, `main`,
 `surum.json` ve yayın YOK.
 
+> **YEREL KABUL (14 Aralık, kullanıcı):** 4. dilimin SUNUCU kapsamı yerelde kabul edildi (koşul: §10.5 bakiye yönü + defter / para birimi
+> düzeltmeleri ve ilgili sınamalar — sağlandı). Aynı turda kesin hakediş liste ucu eklendi (§10.8; 236 §8.1). Yalnız yerel sunucu katmanı;
+> canlı / `main` / yayın / ücret taşıma yok; "mali düzeltme tamamlandı" değildir — ekranlar 236'da ayrı tur.
+
 Kullanıcı (14 Aralık, aynen): "Ardından yalnız 4. dilim geri alma ve mali düzeltme kapsamını belge olarak hazırla. Kesin hakediş, ödeme/mahsup
 bağı ve fiziksel stok iadesini ayrı ele al; eski kesin kayıtları sessizce değiştirme. 4. dilim koduna, ücret taşımaya, canlıya, main'e ve
 yayına geçme."
@@ -335,6 +339,10 @@ denetim · M2457 ayrılmış düzeltme fişi / cari satırı · M2458 talep · M
   bu turda koşulmadı.
 - Parmak izi: önkoşul M4-3 `a6861695…`; M4-4 kurulu `695d6f77…` (bakiye netleştirmesinden sonra; önceki `11b5c447…` geçersiz); geri al
   sonrası M4-3 hâline döner (D-K3). Netleştirmeden sonra yeniden koşulan regresyon: a4h 95 / 0, a1 184 / 0 / 2⚠; a4o / a4 önceki hâlle.
+- **Kesin hakediş liste ucu (14 Aralık, kullanıcı onayıyla; 236 §8.1):** `stk2_hakedis_duzeltme_kaynaklari(p_personel)` salt okur; yetki
+  `hakedis.duzelt` + `ucret.gor` + Üretim / Cari görüntüleme (`stk2_a4d_yetki`), onay aranmaz; yalnız kesin hakedişler ve 13 alan (kişi / iç fiş
+  kimliği yok). md5 `dccc56db…` (1156 satır), kurulu iz `08042739…` (`695d6f77…` artık geçersiz), geri al → `a6861695…`. a4d **95 ✓ / 0 ✗**
+  (iki şablon; D-Y13…Y16, D-K6 12 uç), a4h 95 / 0, a1 184 / 0 / 2⚠ (rc=0). A4-4-RAPOR §8.
 
 Ölçülmedi: ekran (yok; kapsamı 236), canlı veri ve canlı şema (bakiye kuralı istemci koduyla ve yerel yapay satırlarla ölçüldü), uzun süreli yük
 ve performans, kaynak defter ayarının hakediş onayından sonra değiştiği eski kayıtlar dışındaki defter durumları.
