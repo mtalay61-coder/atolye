@@ -1,0 +1,87 @@
+A4 dilim 2 (hakediş taslağı) sınaması — gruplar K,U,M,S,R,E,G,O,D (A3 fikstürü + M4 + M4-2)
+
+── K — kurulum önkoşulu, geri alma gidiş-dönüşü, veri varken geri alma, M4 sırası, erişim
+✓ H-K1 M4 (dilim 1) kurulu değilken M4-2 kurulmaz — ERROR: M4-2 önkoşulu: A4 dilim 1 (M4-mali.sql) kurulu değil — kurulum yapılmadı CONTEXT: PL/pgSQL function inline_code_b
+✓ H-K2 önkoşul parmak izi M4 hâli (8ecb384d…); kurulum geçer; ikinci kurulum reddedilir — iz 8ecb384dd5231fd3850b8acb455aa541 ERROR: M4-2 önkoşulu: stk2_hakedis zaten var — kurulum yapılmadı (önce geri al dosyasını çalıştırın ya da durumu inceley
+✓ H-K3 boş kurulumda geri al: şema dökümü M4-2 öncesiyle birebir aynı (sahiplik / yetki dahil), parmak izi M4 hâlinde —  iz 8ecb384dd5231fd3850b8acb455aa541
+✓ H-K4 dilim 1 işlevi değiştirilmişse (uygunluk işlevi her şeye 'evet' diyor) M4-2 kurulmaz (parmak izi) — ERROR: M4-2 önkoşulu: A1–A4 işlevleri beklenen sürümde değil (parmak izi 5c3fe0379336a7b132e08da935bbd73a) — kurulum yapılmadı CONTEXT: PL/p
+✓ H-K5 taslak kaydı varken M4-2 geri al YAPILMAZ (stk2_hakedis 1 satır); M4 geri alması da durur (M4-2 bağımlılığı); şema aynı — ERROR: M4-2 geri alınamaz: hakediş taslağı kayıtları var (stk2_hakedis 1 satır) — hiçbir şey değişmedi CONTEXT: PL/pgSQL | ERROR: cannot drop table stk2_iscilik_kayit because other objects depend on it DETAIL: constraint stk2_hakedis_satir_kay
+✓ H-K6 Yönetici oturumu hakediş tablolarını / denetim görünümünü / iç işlevleri doğrudan okuyamaz, yazamaz (42501); authenticated'a yalnız 10 uç işlev açık, anon'a hiçbiri — 42501 42501 42501 42501 42501 42501 42501 42501 42501 | açık: stk2_hakedis_adaylari,stk2_hakedis_ayrinti,stk2_hakedis_gozden_gecir,stk2_hakedis_istek_sonuc,stk2_hakedis_onizle,stk2_hakedis_satir_cikar,stk2_hakedis_satir_ekle,stk2_hakedis_taslak_ac,stk2_hakedis_taslak_iptal,stk2_hakedis_taslaklari
+
+── U — uygunluk: tanımsız / çakışmalı / ücretsiz / iptal ret, çözülünce kabul; personel (Ö-1) ret; başka çalışan; istemci tutarı
+✓ H-U1 taslak açılır: dönüş {hakedis_id, surum 1, istek}, tutar yok; cari / mali kayıt yok — {"istek":"hac-10979-16","surum":1,"hakedis_id":"hkd-05fe473f943f4b07ae357659eaa933f0"}
+✓ H-U2 tanımsız kayıt taslağa ALINMAZ: M2430 «ücret tanımsız» — M2430 İşçilik kaydı isk-96cf8537027d496b94e317f1fd04ea9b hakedişe alınamaz: ücret tanımsız — önce E3'te tamamlanmalı — kayıt yapılmadı
+✓ H-U3 tanımsız kayıt E2'de tamamlanınca (sabit 12) alınır — KABUL KABUL 
+✓ H-U4 sabit, fason kayıt alınır; dönüş {hakedis_id, satir_id, surum, istek} — tutar yok — {"istek":"hse-10979-20","surum":3,"satir_id":"hks-0965a6310e75403fac0e5f3893a6953b","hakedis_id":"hkd-05fe473f943f4b07ae357659eaa933f0"}
+✓ H-U5 teslimi geri alınmış (iptal) kayıt alınamaz: M2430 «teslim geri alınmış» — M2430 İşçilik kaydı isk-1a14c225c7774a92ba7900d38001d289 hakedişe alınamaz: teslim geri alınmış — kayıt yapılmadı
+✓ H-U6 (Ö-1) personel işi — kayıt SABİT olsa da — alınmaz: M2431 «çalışan türü belirsiz»; aday listesinde alinabilir=false, neden calisan_belirsiz (tahminle dahil edilmez) — {"durum":"sabit","usta_rol":"personel"} M2431 İşçilik kaydı isk-acf9f029f23549b99abc3f60090894be hakedişe alınamaz: çalışan türü belirsiz: personel işinde maaşlı bölü
+✓ H-U7 başka çalışanın kaydı o çalışanın taslağına giremez: M2433 — M2433 İşçilik kaydı isk-99f44b70c63941c3b3f03f73914f4e63 bu taslağın çalışanına ait değil — kayıt yapılmadı
+✓ H-U8 istemci tutar / birim ücret / uygunluk gönderemez: tanınmayan alan M2420 (sessizce yok sayılmaz) — M2420 M2420 M2420
+✓ H-U9 çakışmalı kayıt alınamaz (M2430 «çakışmalı»); çakışma ücretliye çözülünce alınır; ücretsize çözülen alınamaz (M2430 «ücretsiz») — cakismali,cakismali M2430 KABUL KABUL KABUL M2430 İşçilik kaydı isk-f8672965aeab4a06a7fc69a41dee1d9d hakedişe alınamaz: ücretsiz —
+✓ H-U10 aday listesi: dönem içindeki her iptalsiz kayıt — alınabilirlik + neden (ücretsiz), taslakta / bekleyen; iptal kayıt listede yok — {"isk-96cf8537027d496b94e317f1fd04ea9b":"false::2/0","isk-99f44b70c63941c3b3f03f73914f4e63":"false::2/0","isk-9fd07c35515c46f0b5059a52f4e5295c":"false::2/0","isk-f8672965aeab4a06a7fc69a41dee1d9d":"false:ucretsiz:0/2"}
+✓ H-U11 hakediş denetim görünümü 0 satır; A1–A3 denetimleri temiz — [] 
+
+── M — kısmi ayırma (4 + 6 / +1 ret), hassasiyet, son parçada kuruş, Σ ≤ kaynak, dönem dışı açık seçim, önizleme
+✓ H-M1 (K-H3) aynı kişiye birden çok taslak; 10 adetlik kayıttan 4 + 6 ayrılır, +1 reddedilir (M2432 bekleyen 0) — sayı taslağa değil miktara bakar — KABUL KABUL M2432 Miktar bekleyeni aşıyor (istenen 1, bekleyen 0; kayıt isk-25519548d48c42059abc3966563a200f) — kayıt  {"m":"10","t":"33.33","n":2}
+✓ H-M2 (K-H5) kaynak 10 × 3,3333 = 33,33: ara parça aşağı kesilir (4 → 13,33), tamamlayan parça kalanı alır (6 → 20,00, son_parca); Σ = kaynak tutar — {"t10":"33.33","t3":"10"} [{"durum":"gecerli","m":"4","t":"13.33","son_parca":false,"donem_disi":false,"cikis_gerekce":null},{"durum":"gecerli","m":"6","t":"20","son_parca":true,"donem_disi":false,"cikis_gerekce":null}]
+✓ H-M3 aynı taslağa aynı kayıt ikinci kez eklenemez (M2432 «zaten var» — miktar değişikliği çıkar + yeniden ekle) — M2432 İşçilik kaydı isk-25519548d48c42059abc3966563a200f bu taslakta zaten var — miktarı değiştirmek için 
+✓ H-M4 miktar: kaynak tam sayı iken 1,5 → M2436 (yuvarlanmaz); 0 ve eksi → M2432; metin → M2420; adedi aşan 4 → M2432 — M2436 M2432 M2432 M2420 M2432
+✓ H-M5 (K-H5) kaynak 3 × 3,3333 = 10,00, üç taslağa birer: 3,33 + 3,33 + 3,34 (kuruş son parçada); Σ = 10,00 — ["3.33","3.33","3.34"] Σ 10
+✓ H-M6 (K-H8) önizleme kaydetmeden aynı hesabı verir: ilk 1 → 3,33 (son değil), son 1 → 3,34 son_parca, bekleyen_sonra 0; dolunca alinabilir=false; yazmaz — [{"tutar":3.33,"miktar":1,"kayit_id":"isk-c02ab9c3713b49eab8240a803f88af4d","son_parca":false,"alinabilir":true,"birim_ucret":3.3333,"para_birimi":"TRY","bekleyen_once":3,"bekleyen_sonra":2},{"tutar":3.34,"miktar":1,"kayit_id":"isk-c02ab9c3713b49eab8240a803f88af4d","son_parca":true,"alinabilir":true
+✓ H-M7 (K-H2) dönem dışı teslim gerekçesiz alınmaz (M2435), boş gerekçe de; gerekçeyle alınır ve satırda donem_disi işaretli; listede dönem dışı satır sayısı ayrı; dönem içine gerekçe gönderilmez (M2435) — M2435 M2435 KABUL M2435 {"durum":"gecerli","m":"2","t":"6.66","son_parca":false,"donem_disi":true,"cikis_gerekce":null} 1
+✓ H-M8 geçmiş dönem aday listesi: dönem içinde kayıt yok; dönem dışından yalnız bekleyeni olan (k5, 3 bekleyen, donem_ici=false); dolu kayıtlar (k10, k3) yok — ["k5:false:3"]
+✓ H-M9 ayrıntı: başlık toplamları (yalnız geçerli satırlar), satırlar teslim zamanı / adım ile; iz olayları; yapan kimliği DÖNMEZ (yapan_ben) — {"id":"hkd-c261b549381a46b0bcd237599ff2b493","durum":"taslak","surum":3,"degisti":false,"donem_bas":"2026-12-14","donem_bit":"2026-12-14","olusturma":"2026-12-14T10:04:53.917019+00:00","para_birimi":"
+✓ H-M10 hakediş denetim görünümü 0 satır; A1–A3 denetimleri temiz — [] 
+
+── S — çıkarma / iptal miktarı serbest bırakır, gerekçe zorunlu, fiziksel silme yok, iptal başlığı değişmez; cari / fiş / stok yazılmaz
+✓ H-S1 dolu kayıt başka taslağa giremez (M2432); çıkarma gerekçesiz M2424; gerekçeyle satır 'cikarildi' olur (silinmez, gerekçe saklı) ve 5 adet serbest kalır → diğer taslağa 5 girer — M2432 M2424 KABUL {"durum":"cikarildi","m":"5","t":"50","son_parca":true,"donem_disi":false,"cikis_gerekce":"yanlış kayıt seçildi"} KABUL
+✓ H-S2 çıkarılmış satır yeniden çıkarılamaz (M2433) — M2433
+✓ H-S3 (K-H4) iptal: gerekçesiz M2424, bayat sürüm M2434; gerekçeyle başlık 'iptal' (gerekçe saklı), satır 'taslak_iptal', pay serbest (taslakta 0) → ilk taslağa yeniden 5 girer — M2424 M2434 KABUL {"durum":"iptal","degisti":false,"degisti_neden":null,"surum":3,"iptal_gerekce":"taslak yeniden hazırlanacak"} taslak_iptal 0 KABUL
+✓ H-S4 iptal edilmiş taslağa ekleme / çıkarma / yeniden iptal / gözden geçirme yapılamaz (M2433) — M2433 M2433 M2433 M2433
+✓ H-S5 fiziksel silme yok: 2 başlık, 3 satır (çıkarılmış + taslak iptal + geçerli) kalır; iz tam sırayla — {"h":2,"s":3,"iz":"ac,ac,satir_ekle,satir_cikar,satir_ekle,iptal,satir_ekle"}
+✓ H-S6 taslak listesi iptalleri varsayılan olarak göstermez; istenirse gerekçesiyle gösterir — 1 2
+✓ H-C1 taslak aç / satır ekle / çıkar / iptal boyunca hakediş dışındaki HİÇBİR tablo değişmedi (cariler, car_hareket, stk_fis, stk2_* fiş / hareket / işçilik kaydı, tanimlar …) — cari ya da mali fiş yok — 65 tablo; değişen: 
+✓ H-S7 hakediş denetim görünümü 0 satır; A1–A3 denetimleri temiz — [] 
+
+── R — aynı istek aynı sonuç, farklı içerik ret, bayat sürüm, yanıt kaybı (işlendi / işlenmedi)
+✓ H-R1 aynı istek + aynı içerik → ilk sonuç (tek taslak); aynı istek farklı içerik → M2426 — KABUL KABUL M2426
+✓ H-R2 satır ekleme yeniden gönderilince (sürüm artık 2 olsa da) ilk sonuç döner, ikinci satır / ikinci ayırma yok; farklı miktarla aynı istek M2426 — KABUL M2426 pay 2
+✓ H-R3 bayat sürümle (ekran 1, güncel 2) yeni istek: M2434 «listeyi yenileyin», yazma yok — M2434 Taslak başka bir işlemle değişti (ekranın sürümü 1, güncel 2) — listeyi yenileyin, kayıt yapılmadı
+✓ H-R4 yanıt kaybı (işlendi): sonuç sorgusu {islem, sonuc} ilk sonucu verir; aynı istekle yeniden gönderim ikinci kez çıkarmaz, ilk sonucu döner — {"r":{"islem":"hakedis_satir_cikar","sonuc":{"istek":"hsc-10979-101","surum":3,"satir_id":"hks-6fc145de0c0048789528c404f727025c","hakedis_id":"hkd-db9f1669753d4bbfa1b1fe2b6b44ef00"}}}
+✓ H-R5 yanıt kaybı (işlenmedi — işlem geri sarıldı): sonuç sorgusu null; aynı istekle yeniden gönderim işlenir (pay 4) — KABUL {"r":null} KABUL
+✓ H-R6 sonuç sorgusu hazırlama yetkisi ister (ücret gören ama hazırlamayan: 42501) — 42501
+✓ H-R7 hakediş denetim görünümü 0 satır; A1–A3 denetimleri temiz — [] 
+
+── E — iki oturum: son miktar, aynı taslak, ilk işlem düşerse, aynı istek, teslim geri alma ↔ ekleme (iki sıra), taslak iptali ↔ ekleme
+✓ H-E1 iki kişi aynı kaydın son 2 adedini iki taslağa aynı anda ister: B kayıt kilidinde bekler; A alır; B M2432 (bekleyen 0); Σ = 3 = adet (çift ayırma yok) — A KABUL  · B M2432 Miktar bekleyeni aşıyor (istenen 2, bekleyen 0; kayıt isk-edf9dfc1c4aa4a998dadde33a4fdd1b7 · bekledi true pay 3
+✓ H-E2 aynı taslağa aynı sürümle iki ekleme (farklı kayıtlar): B taslak kilidinde bekler; A yazar; B M2434 (bayat ekran) — kaybolan güncelleme yok — A KABUL  · B M2434 Taslak başka bir işlemle değişti (ekranın sürümü 1, güncel 2) — listeyi yenileyin, kayıt y · bekledi true
+✓ H-E3 ilk işlem kesinleşmeden düşerse bekleyen ikinci geçer: yalnız B'nin satırı var (2); A'dan iz / istek kalmaz — A KABUL  · B KABUL  · bekledi true {"h":"hkd-26144b84eace45a4920b9df3b7e4bc9b","m":"2"}
+✓ H-E4 aynı istek ilki sürerken yeniden gelir: ikinci bekler ve İLK SONUCU alır (hata değil); tek satır, tek istek kaydı — A KABUL  · B KABUL  · bekledi true
+✓ H-E5 ekleme işlemi açıkken teslim geri alınır: geri alma kayıt kilidinde bekler; ekleme kesinleşince geri alma geçer ve pay aynı işlemde DÜŞER ('dustu'), taslak «değişti» — A KABUL  · B KABUL  · bekledi true {"durum":"dustu"} {"durum":"taslak","degisti":true,"degisti_neden":"Teslim geri alındı (işçilik kaydı isk-795254376a90457ba368b88ac8411295) — pay taslaktan düştü; yeniden kontrol gerekli","surum":3,"iptal_gerekce":null}
+✓ H-E6 ters sıra: geri alma açıkken ekleme gelir → bekler; geri alma kesinleşince ekleme M2430 «teslim geri alınmış» — iptal kayda pay yazılmaz — A KABUL  · B M2430 İşçilik kaydı isk-aeda0de3e0c3467eb08f5a538d76028d hakedişe alınamaz: teslim geri alınmış  · bekledi true
+✓ H-E7 taslak iptali açıkken aynı taslağa ekleme: ekleme bekler; iptal kesinleşince ekleme M2433 (taslak iptal) — iptal taslağa satır girmez, kayıtlar serbest — A KABUL  · B M2433 Hakediş taslağı iptal edilmiş: hkd-520b67ca04f044c5b016c675ceeb2d12 — kayıt yapılmadı · bekledi true
+✓ H-E8 çıkarma açıkken başka taslak aynı kaydı ister: bekler; çıkarma kesinleşince serbest kalan 2 adet alınır (Σ = 2) — A KABUL  · B KABUL  · bekledi true
+✓ H-E9 hakediş denetim görünümü 0 satır; A1–A3 denetimleri temiz — [] 
+
+── G — teslim geri alınınca pay aynı işlemde düşer, taslak «değişti», geçmiş saklı; kısmi; iptal taslak; hakedişsiz geri alma
+✓ H-G1 (K-H6) taslaktaki teslim geri alınınca aynı işlemde: satır 'dustu' (silinmez, miktar / tutar saklı), diğer satır geçerli; başlık «değişti — yeniden kontrol gerekli», sürüm +1; iz 'satir_dustu' gerekçeli — [{"durum":"dustu","m":"5","t":"50","son_parca":true,"donem_disi":false,"cikis_gerekce":null},{"durum":"gecerli","m":"3","t":"30","son_parca":true,"donem_disi":false,"cikis_gerekce":null}] {"durum":"taslak","degisti":true,"degisti_neden":"Teslim geri alındı (işçilik kaydı isk-62f9094aea8a4b0694f4e2a120eb44b8) — pay taslaktan düştü; yeniden kontrol gerekli","surum":4,"iptal_gerekce":null} {"olay":"satir_dustu","gerekce":"Teslim geri alındı (işçilik kaydı isk-62f9094aea8a4b0694f4e2a120eb44b8) — pay taslaktan düştü; yeniden kontrol gerekli","eski":{"tutar":50,"miktar":5,"kayit_id":"isk-62f9094aea8a4b0694f4e2a120eb44b8"}}
+✓ H-G2 taslak listesinde «değişti» işareti + toplam yalnız geçerli satır (3 adet) — {"id":"hkd-175cf45bc61e43b081e3d15a3a3b8d12","personel_id":"per-a3-fp","personel_ad":"Sınama fason P","donem_bas":"2026-12-14T00:00:00.000Z","donem_bit":"2026-12-14T00:00:00.000Z","durum":"taslak","de
+✓ H-G3 gözden geçirme: bayat sürümle M2434; güncel sürümle işaret kalkar (iz 'gozden_gecir'); işaret yokken ikinci kez M2433 — M2434 KABUL M2433 {"durum":"taslak","degisti":false,"degisti_neden":null,"surum":5,"iptal_gerekce":null}
+✓ H-G4 kısmi: iki taslağa bölünmüş kaydın teslimi geri alınınca iki pay da düşer, iki taslak «değişti»; iptal edilmiş taslaktaki eski satır ve başlığı DEĞİŞMEZ — dustu dustu taslak_iptal true true {"durum":"iptal","degisti":false,"degisti_neden":null,"surum":3,"iptal_gerekce":"taslak yeniden hazırlanacak"}
+✓ H-G5 hiçbir taslakta olmayan teslimin geri alınması değişmedi (kayıt iptal; hakediş tablolarına dokunulmaz) — KABUL [{"n":4,"s":14},{"n":4,"s":14}]
+✓ H-G6 geri alınan kayıtlar aday listesinde yok; kalan satırın kaydı (k2) dolu görünür — ["isk-d6bba2ecc88042a6a0b60a0ca3789869"]
+✓ H-G7 hakediş denetim görünümü 0 satır; A1–A3 denetimleri temiz — [] 
+
+── O — K-H1 yetki matrisi, hazırlama başka yetki vermez, doğrudan yazma, ileti / dönüş tutarsız
+✓ H-O1 (K-H1) hazırla + ücret görme + Üretim / Cari görüntüleme birlikte gerekir: yalnız hazırla, belgesiz hazırla, hazırlamasız görücü, üretim / stok kullanıcıları — 8 ucun hepsinde 42501, satır / sayı dönmez — {"yalniz_hazirla":["42501","42501","42501","42501","42501","42501","42501","42501"],"belgesiz":["42501","42501","42501","42501","42501","42501","42501","42501"],"gor_belge":["42501","42501","42501","42501","42501","42501","42501","42501"],"uretim":["42501","42501","42501","42501","42501","42501","42501","42501"],"stok_gor":["42501","42501","42501","42501","42501","42501","42501","42501"]}
+✓ H-O2 Yönetici her şeye sahip (yetki_var_mi): aday listesi okunur — KABUL
+✓ H-O3 hazırlama yetkisi başka yetki VERMEZ: ücret tanımlama / tamamlama / ücretsiz doğrulama 42501; tabloya doğrudan yazma 42501 (onay / ödeme ucu bu dilimde yok) — 42501 42501 42501 42501
+✓ H-O4 doğrudan yazma: bayraksız her yazma M2425; bayrakla bile satır miktarı / tutarı, başlığın kişisi, sürümsüz başlık değişikliği, silme, iz değişikliği M2425 — M2425 M2425 M2425 | M2425 M2425 M2425 M2425 M2425 M2425
+✓ H-O5 M4-2 hata iletilerinin hiçbir argümanı ücret / tutar değildir; 5 yazma ucunun dönüşü tutar / ücret anahtarı taşımaz — 50 ileti, 5 dönüş; sızan []
+✓ H-O6 hakediş denetim görünümü 0 satır; A1–A3 denetimleri temiz — [] 
+
+── D — denetim görünümü bozuk veride satır verir; taslak dışı başlıktaki etkin pay teslim geri almayı durdurur (kesin hakediş yolu kapalı)
+✓ H-D1 denetim görünümü temizken 0 satır; bozuk veride MB-3 (ayrılan > adet), tutar > kaynak, iptal taslakta etkin satır satırları verir — ["MB-3 ayrılan > hakedişe esas","iptal taslakta etkin satır","parça tutarları > kaynak tutar"]
+✓ H-D2 (K-H6 sınırı) taslak olmayan başlıkta etkin pay varken teslim geri alma durur (M2437 «düzeltme belgesi gerekir») ve hiçbir şey değişmez — kesinleşmiş hakediş bu yolla değişmeyecek — M2437 Teslim (işçilik kaydı isk-acf6ea2fdbf04a8490b966f2c5780296) taslak dışındaki bir hakedişte — bu yolla geri alınamaz (düzeltme belgesi gereki
+
+SONUÇ: 66 ✓ / 0 ✗ (10 sn)

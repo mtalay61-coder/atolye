@@ -1221,6 +1221,8 @@ async function grupD() {
   yaz(`A4 dilim 1 sınaması — gruplar ${SECIM.join(",")} (A3 fikstürü + M4)`);
   try {
     await A3.hazirla();
+    // A4 dilim 2 regresyonu: A4_M42=1 ile fikstüre M4-2 (hakediş taslağı) de kurulur — dilim 1 davranışı M4-2 kuruluyken aynı mı.
+    if (process.env.A4_M42) psql(A3.FIKS, ["-f", path.join(KOK, "stok-v2/model2/M4-2-hakedis-taslak.sql")]);
     const G = { K: grupK, G: grupG, E: grupE, B: grupB, T: grupT, A: grupA, S: grupS, R: grupR, Y: grupY, O: grupO, N: grupN, D: grupD };
     for (const g of SECIM) if (G[g]) await G[g]();
   } catch (e) {

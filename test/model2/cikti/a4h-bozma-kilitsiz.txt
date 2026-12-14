@@ -1,0 +1,15 @@
+A4 dilim 2 (hakediş taslağı) sınaması — gruplar E (A3 fikstürü + M4 + M4-2)
+
+── E — iki oturum: son miktar, aynı taslak, ilk işlem düşerse, aynı istek, teslim geri alma ↔ ekleme (iki sıra), taslak iptali ↔ ekleme
+✗ H-E1 iki kişi aynı kaydın son 2 adedini iki taslağa aynı anda ister: B kayıt kilidinde bekler; A alır; B M2432 (bekleyen 0); Σ = 3 = adet (çift ayırma yok) — A KABUL  · B KABUL  · bekledi false pay 5
+✓ H-E2 aynı taslağa aynı sürümle iki ekleme (farklı kayıtlar): B taslak kilidinde bekler; A yazar; B M2434 (bayat ekran) — kaybolan güncelleme yok — A KABUL  · B M2434 Taslak başka bir işlemle değişti (ekranın sürümü 1, güncel 2) — listeyi yenileyin, kayıt y · bekledi true
+✗ H-E3 ilk işlem kesinleşmeden düşerse bekleyen ikinci geçer: yalnız B'nin satırı var (2); A'dan iz / istek kalmaz — A KABUL  · B KABUL  · bekledi false {"h":"hkd-ddf0f1a6654e49ffa15d0e47803b6c1f","m":"2"}
+✓ H-E4 aynı istek ilki sürerken yeniden gelir: ikinci bekler ve İLK SONUCU alır (hata değil); tek satır, tek istek kaydı — A KABUL  · B KABUL  · bekledi true
+✓ H-E5 ekleme işlemi açıkken teslim geri alınır: geri alma kayıt kilidinde bekler; ekleme kesinleşince geri alma geçer ve pay aynı işlemde DÜŞER ('dustu'), taslak «değişti» — A KABUL  · B KABUL  · bekledi true {"durum":"dustu"} {"durum":"taslak","degisti":true,"degisti_neden":"Teslim geri alındı (işçilik kaydı isk-58b146b9543c4821a2e4b70bd856a7ae) — pay taslaktan düştü; yeniden kontrol gerekli","surum":3,"iptal_gerekce":null}
+✗ H-E6 ters sıra: geri alma açıkken ekleme gelir → bekler; geri alma kesinleşince ekleme M2430 «teslim geri alınmış» — iptal kayda pay yazılmaz — A KABUL  · B KABUL  · bekledi true
+✓ H-E7 taslak iptali açıkken aynı taslağa ekleme: ekleme bekler; iptal kesinleşince ekleme M2433 (taslak iptal) — iptal taslağa satır girmez, kayıtlar serbest — A KABUL  · B M2433 Hakediş taslağı iptal edilmiş: hkd-a1ccae107cbb4856a8540955606c4e47 — kayıt yapılmadı · bekledi true
+✗ H-E8 çıkarma açıkken başka taslak aynı kaydı ister: bekler; çıkarma kesinleşince serbest kalan 2 adet alınır (Σ = 2) — A KABUL  · B M2432 Miktar bekleyeni aşıyor (istenen 2, bekleyen 0; kayıt isk-df5a1144d4474861b63cfc0d326e260b · bekledi false
+✗ H-E9 hakediş denetim görünümü 0 satır; A1–A3 denetimleri temiz — [{"kural":"MB-3 ayrılan > hakedişe esas","kimlik":"isk-3284ecaff0084183b89bce1fbb53aa0c","ayrinti":"ayrılan 5, adet 3"},{"kural":"parça tutarları > kaynak tutar","kimlik":"isk-3284ecaff0084183b89bce1f 
+
+SONUÇ: 4 ✓ / 5 ✗ (9 sn)
+Kalanlar: H-E1, H-E3, H-E6, H-E8, H-E9
