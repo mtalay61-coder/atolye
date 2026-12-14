@@ -348,6 +348,7 @@ sınamada `maliOzet()` (dilim 2'deki; `car_`, `kas_`, `fis_`, `cek`, `muhasebe`,
 
 ## 9. Bu belgenin durumu
 
+11. tur, 14 Aralık 2026: onay / red ekranları YEREL KABUL (1.744.920; önizlemeye birim alanları, M4-3 md5 `ef53cf86…`). 4. dilim (geri alma / mali düzeltme) kapsamı: `235-A4-4-GERI-ALMA-MALI-DUZELTME-KAPSAMI.md` (yalnız belge).
 10. tur, 14 Aralık 2026: M4-3 sunucu kapsamı YEREL KABUL edildi (kullanıcı: "Bu, hakedişin tamamının veya canlıya geçişin kabulü değil."); ekranlar 234'e göre.
 10. tur sonu: onay / red ekranları YEREL uygulandı (1.744.919); a4o-ekran 61 ✓ / 0 ✗; ölçüt karşılaştırması A4-3E-RAPOR §3 (model2 dalı). Kullanıcı kabulü bekleniyor.
 9. tur, 14 Aralık 2026 (kullanıcı: üç nokta): (1) eksik / tanınmayan işçilik defteri ayarı artık "Genel" SAYILMAZ — önizleme engeli ve onay

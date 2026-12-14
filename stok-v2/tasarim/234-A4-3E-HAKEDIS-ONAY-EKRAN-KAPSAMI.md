@@ -197,3 +197,5 @@ Hayır (bu belgenin gerektirdiği her alan sunucuda VAR: liste `grup`, önizleme
 
 1. sürüm, 14 Aralık 2026 (9. tur). Yalnız belge; ekran kodu yok. Sunucu dayanağı `M4-3-hakedis-onay.sql` 9. tur hâli (yerel kabul
 kullanıcıda). Ekran turuna geçiş kullanıcı onayıyla.
+
+11. tur, 14 Aralık 2026: önizlemeye teslimde sabitlenen birim (kimlik + ad) ve birim başına miktar toplamı eklendi (M4-3 md5 `ef53cf86…`; tek fark `stk2_hakedis_onay_onizle`); ekran miktarı birimiyle gösterir, farklı birimleri tek toplamda birleştirmez (istemci 1.744.920). Kalan ölçümler (sekme kapat / aç, bu ekranda firma değişimi, belirsiz kayıt yokken çevrimdışı Reddet, cari tarihi, liste = sunucu) geçti: a4o-ekran 80 ✓ / 0 ✗. **Onay / red ekranları YEREL KABUL** (kullanıcının koşullu kararıyla). Ayrıntı: model2 dalı `stok-v2/model2/A4-3E-RAPOR.md` §6. Hakedişin bütünü, ödeme, canlı, main, yayın kabul edilmedi.
