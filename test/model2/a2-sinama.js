@@ -160,6 +160,8 @@ function hazirla() {
   // Regresyon (A3 sonrası): M3_EK verilirse A3 paketi M2'nin üstüne kurulur; A2 davranış grupları (Ş dışında) aynı sonucu vermeli.
   // Ş grubu M2'nin kendi kurulum / geri alma ölçümüdür (A3 kuruluyken M2 tek başına geri alınamaz) — M3_EK ile seçilmez.
   if (process.env.M3_EK) psql(KURULU, ["-f", process.env.M3_EK]);
+  // A4 regresyonu: M4_EK (boşlukla ayrılmış dosya listesi) M3_EK'in üstüne kurulur.
+  if (process.env.M3_EK && process.env.M4_EK) for (const f of process.env.M4_EK.split(" ").filter(Boolean)) psql(KURULU, ["-f", f]);
 }
 
 // ════════════════ Ş — şema ve kurulum ════════════════

@@ -127,6 +127,8 @@ function hazirla() {
   if (A2) {
     psql(KURULU, ["-f", process.env.M2_EK]);
     if (A3) psql(KURULU, ["-f", process.env.M3_EK]);
+    // A4 regresyonu: M4_EK (boşlukla ayrılmış dosya listesi, sırayla) A3'ün üstüne kurulur — A1 davranışı A4 paketleri kuruluyken aynı mı.
+    if (A3 && process.env.M4_EK) for (const f of process.env.M4_EK.split(" ").filter(Boolean)) psql(KURULU, ["-f", f]);
     YALIN = yeniDb("yalin", TABAN); psql(YALIN, ["-f", M1]); // A1'in kendi tablolarındaki tetikleyicilerin A2'siz hâli (Ö-7d karşılaştırması)
   }
 }

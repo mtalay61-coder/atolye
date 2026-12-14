@@ -84,8 +84,29 @@ Regresyon (M4-4 kuruluyken ve kurulu değilken, `den210_208`; çıktılar `test/
 | a4h (dilim 2) | 95 ✓ / 0 ✗, rc=0 (ilk koşu 93 / 2 ✗, §4) | 95 ✓ / 0 ✗, rc=0 |
 | a4 (dilim 1) | 124 ✓ / 0 ✗, rc=0 | 124 ✓ / 0 ✗, rc=0 |
 
-Hepsi önceki turlardaki sayılarla aynı. a3 / a2 / a1 bu turda yeniden koşulmadı (M4-4 bu dilimlerin işlevine dokunmuyor; dokunduğu dilim 2 / 3
-gövdeleri yukarıda ölçüldü) — **ölçülmedi**.
+Hepsi önceki turlardaki sayılarla aynı.
+
+**a3 / a2 / a1 (14. tur ek koşusu, `den210_208`).** Bu sınamalarda M4 kancası yoktu (a3'te yalnız `A3_M4`); eklendi: a3 `A3_M44=1`
+(A3_M4 ile birlikte M4-2 + M4-3 + M4-4), a1 / a2 `M4_EK` (boşlukla ayrılmış dosya listesi, A3'ün üstüne sırayla). M4-4'ün kendi katkısını
+ayırmak için her biri üç durumda koşuldu: A4 paketi yok / yalnız M4 (dilim 1) / M4 + M4-2 + M4-3 + M4-4. Çıktılar `cikti/a{1,2,3}-*.txt`.
+
+| Sınama | A4 yok | yalnız M4 | M4 … M4-4 |
+|---|---|---|---|
+| a3 (bütün gruplar) | 260 / 0 / 0⚠ | 260 / 0 / 0⚠ | **260 / 0 / 0⚠** |
+| a2 (A3 kurulu; Ş hariç, R dahil) | 88 / 0 / 1⚠ | 59 / 1 ✗ (çöküş) | 59 / 1 ✗ (çöküş) |
+| a2 (A3 kurulu; Ş ve R hariç) | 79 / 0 / 0⚠ | 79 / 0 / 0⚠ | **79 / 0 / 0⚠** |
+| a1 (A2 + A3 kurulu) | 184 / 0 / 2⚠ | 179 / 5 ✗ / 2⚠ | 179 / 5 ✗ / 2⚠ |
+| a1 (yalnız A1) | 182 / 0 / 2⚠ | — | — |
+
+- **a2 R grubu:** fikstür D0'da eski modelde iki açık üretim (SNM-R0 / R1) yaratıp D1'e geçmeye çalışıyor; M4 (dilim 1) kuruluyken D1 geçiş
+  önkoşulu bunu tasarım gereği durduruyor («D1'e geçilemez: 2 açık eski üretim var»). Aynı çöküş yalnız M4 ile de var — M4-4 kaynaklı
+  değil. a3 bu yüzden M4'ü D1 açıldıktan SONRA kurar; a2'nin R fikstüründe böyle bir düzen yok. R grubu M4 kuruluyken **ölçülmedi**.
+- **a1'in 5 ✗'i yapısal ve yalnız M4 ile de birebir aynı** (kontrol adları ve sonuçları `diff` ile aynı): Ö-7b / Ö-7d tetikleyici listeleri ve
+  E-2 / E-2b açık işlev listesi yalnız A1–A3'ü tanıyor; Y2d' A3 → A2 → A1 geri alma sırası, A4 paketleri önce geri alınmadığı için A3 geri
+  alında duruyor. M4 … M4-4 kuruluyken açık fazladan 45 işlevin hepsi bilinen A4 uçları (dilim 1: 10, M4-2: 19, M4-3: 5, M4-4: 11);
+  `stk2_a4*` önekli iç işlevlerden hiçbiri açık değil. A1'in davranış kontrolleri değişmedi; ⚠'lar önceden kayıtlı S-3 / REZ SINIR notları.
+- Sonuç: M4-4 a1 / a2 / a3'te **yeni bir fark yaratmıyor**; görülen farklar M4 dilim 1'in kurulu olmasından. a1 beklenen listelerinin A4
+  sürümü yazılmadı (yapısal ✗'ler kırmızı kalıyor, "temiz" değil).
 
 ## 4. İlk koşular (dürüst kayıt)
 
@@ -124,4 +145,5 @@ gövdeleri yukarıda ölçüldü) — **ölçülmedi**.
 ## 6. Ölçülmeyenler
 
 Ekran (yok), ücret taşıma, canlı veri ve canlı şema, `resmiTutar` taşıyan cari satırlarıyla bakiye, çok para birimli cari, uzun süreli
-yük ve performans, ödeme–hakediş eşleştirmesi (bu dilimde yapılmadı), fason fatura dilimiyle etkileşim (dilim yok).
+yük ve performans, ödeme–hakediş eşleştirmesi (bu dilimde yapılmadı), fason fatura dilimiyle etkileşim (dilim yok), a2 R grubu M4 kuruluyken
+(D1 önkoşulu fikstürü durduruyor), a1 yapısal kontrollerinin A4 beklenen listeleri.
