@@ -373,3 +373,21 @@ Ayrıntı: `stok-v2/model2/A4-2-RAPOR.md` §0, §5, §6. **Ekran kapsamı: 232**
 
 **Ayrı tutulan iki liste:** (1) yerel sunucu kabulü için kalan sınırlar → A4-2-RAPOR §6; (2) ekran akışı ve kabul ölçütleri → 232 §9.
 Sunucu ölçümü ekran akışını kanıtlamaz; A4'ün tamamı ve dilim 2 kabul edilmedi.
+
+## 14. 4. tur (14 Aralık) — kullanıcı kararları, sunucu ekleri, ekranlar (YALNIZ YEREL)
+
+Kullanıcı kararları (aynen özet): parça başı çalışan bağlı proseste de parça başı; teslimde sabitlenen sınıf esas. Doğrulama ekranı teslim
+anındaki sınıfı ve bölüm–proses bağlarını gösterir, güncel bilgi ayrı ve yalnız bilgi amaçlı. Maaşlı doğrulamada bölüm normalde teslim
+bağlamından; bağlam eksik / yanlışsa yalnız sınıf yönetimi yetkisiyle, zorunlu gerekçe ve ayrı izle; eski anlık kayıt değişmez. Taslak ve
+sınıf için ayrı belirsiz anahtarlar; gerçek iki sekme sınansın. Yetkiler birbirini vermesin. Taslak cari / mali fiş oluşturmasın.
+
+Uygulama ve ölçümler: `stok-v2/model2/A4-2-RAPOR.md` §00 (dal `claude/model2-yerel`). Özet:
+- Sunucu: teslim anı / bugün ayrı okuma (bekleyenler + yeni ayrıntı ucu), bağlam dışı bölüm + ayrı iz tablosu. **Güvenlik düzeltmesi:**
+  10 yazma ucunda yetki istek defterinden önce (yetkisiz tekrar ilk sonucu alıyordu; önce kanıtı H-P16 17/1). a4h 94/0 (iki taban), a4 115/0.
+- Ekranlar (istemci 1.744.915): «Hakediş taslağı» ve «Ücretlendirme sınıfları» ayrı sekmeler; ekran sınaması 42/0 (yetki, kısmi pay, son
+  parça, kuruş kalanı, teslim geri alma → değişti, iptal, çevrimdışı, yanıt kaybı, iki sekme; cari / mali içerik değişmedi).
+- **İstemci bulgusu:** belirsiz kaydın localStorage + kilitle alınması sekmeler arasında tek sıra vermiyordu (deney 200'de 19); asıl kayıt
+  IndexedDB'ye alındı (0).
+- Ekrandan ölçülmeyen 232 §9 ölçütleri A4-2-RAPOR §00.5'te listeli; kapanmış gösterilmez.
+
+Durum: dilim 2'nin son kabulü kullanıcıda (ekran akışıyla birlikte). Dilim 3, ücret taşıma (51 aday), canlı, main, yayın YOK.

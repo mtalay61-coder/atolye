@@ -237,16 +237,22 @@ Kodlu ret belirsiz kaydı temizler; kodsuz hata / zaman aşımı temizlemez.
 | H2E-K1 | Ekran yolları boyunca `stk2_a4h_denetim_v` 0 satır; cari / mali fiş / stok değişmez. |
 | H2E-K2 | `./yap.sh` denetimleri temiz, `./test/kosu.sh` senaryoları AYNI; a4h 89/0 ve a4 115/0 yeniden. |
 
-## 10. Açık noktalar (ekran turundan önce)
+## 10. Açık noktalar (ekran turundan önce) — 4. turda (14 Aralık) durumları
 
-- S3'te teslim anındaki iş bağlamı (`proses_bolumleri`) ve teslim eki ayrıntısı için okuma ucu yok (bekleyenler yalnız "bugünkü"
-  bağlamı döndürüyor). Önerim: bekleyenlere `teslim_proses_bolumleri` sütunu eklemek (küçük sunucu eki; ekran turunda).
-- Belirsiz işlem anahtarları (K-H7): önerim iki ayrı anahtar (§3 B).
-- Aday listesinde sayfalama: çalışan + dönem süzgeci yeterli varsayıldı; canlı hacim ölçülmedi.
-- Maaşlı doğrulamada seçilen bölümün iş bağlamında olması şart değil (sunucu kuralı yok); ekran bağlamı gösterir, uyarı verir mi —
-  kullanıcı kararı.
+- ~~S3'te teslim anındaki iş bağlamı için okuma ucu yok.~~ **Kapandı (sunucu `b560e806`):** bekleyenler `teslim_proses_bolumleri`,
+  `teslim_calisan_sinif`, `teslim_calisan_bolum_id` döndürür; yeni `stk2_iscilik_sinif_ayrinti` (teslim / bugün ayrı; tutar yok). Ekranda
+  TESLİM ANI ve ayrı "BUGÜN — YALNIZ BİLGİ" kutuları (H2E-S2, S4).
+- ~~Belirsiz işlem anahtarları.~~ **Kapandı (kullanıcı kararı: iki ayrı anahtar):** taslak / sınıf ayrı (H2E-K5). Asıl kayıt IndexedDB'de
+  (localStorage sekmeler arası tek sıra vermiyor — ölçüm: 200'de 19 çift alma; IndexedDB 0). Uygulama raporu A4-2-RAPOR §00.2.
+- Aday listesinde sayfalama: **AÇIK** (canlı hacim ölçülmedi).
+- ~~Maaşlı doğrulamada bölümün bağlamda olması şart değil.~~ **Kapandı (kullanıcı kararı):** normalde yalnız teslim bağlamından; bağlam
+  eksik / yanlışsa yalnız sınıf yönetimi yetkisiyle, ayrı zorunlu gerekçe ve ayrı ekleme-yalnız izle (`stk2_iscilik_sinif_istisna`);
+  teslim anlık kaydı değişmez (H-P13, H-P14, H2E-S5–S7).
 
 ## 11. Bu belgenin durumu
 
-1. sürüm, yalnız belge. Kod yok; ekran kabulü ölçülmedi. Sunucu tarafı (89/0) ile bu ekran akışı ayrı tutulur: sunucu ölçümü ekran
-akışının doğruluğunu kanıtlamaz; ekran ölçütleri (§9) ayrı koşulacak. A4'ün tamamı ve dilim 2 kabul edilmedi — karar kullanıcıda.
+1. sürüm belge; **4. turda (14 Aralık) ekranlar yalnız yerelde uygulandı** (dal `claude/model2-yerel`, istemci 1.744.915,
+`src/159-stk2-hakedis.jsx`). Ekran sınaması `test/model2/a4h-ekran.js` 42/0; ölçüt eşlemesi ve **ekrandan ölçülmeyen §9 ölçütleri**
+(sınıf tanımla/değiştir ekrandan, M2436 iletisi, çıkar → yeniden ekle, her yazma türünde yanıt kaybı, M2439 ekran iletisi) A4-2-RAPOR §00.5'te.
+Sunucu ölçümü (94/0) ile ekran ölçümü ayrı tutulur. A4'ün tamamı ve dilim 2 kabul edilmedi — son kabul kullanıcıda, ekran akışıyla birlikte.
+Dilim 3, ücret taşıma, canlı, main, yayın YOK.
