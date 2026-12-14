@@ -1,23 +1,28 @@
 -- M4-3 — A4 DİLİM 3: HAKEDİŞ ONAYI, RED, MALİ FİŞ (sunucu) — YALNIZ YEREL. Canlıya / deneme projesine kurulmaz.
 -- Kapsam ve kabul ölçütleri: stok-v2/tasarim/233-A4-3-HAKEDIS-ONAY-MALI-FIS-KAPSAMI.md (K3-1–K3-7) + A4-3-ON-RAPOR.md (Ö-3a ölçümü,
 -- seçenek B kararı) + KD-1–KD-4 (kullanıcı, 14 Aralık 8. tur).
--- Önkoşul: M1–M4 + M4-2 kurulu ve DEĞİŞMEMİŞ (stk2 işlev parmak izi d79af3fb…). Hata kodları M2440–M2447 (dilim 1 M2420–M2427, dilim 2
+-- Önkoşul: M1–M4 + M4-2 kurulu ve DEĞİŞMEMİŞ (stk2 işlev parmak izi d79af3fb…). Hata kodları M2440–M2448 (dilim 1 M2420–M2427, dilim 2
 -- M2430–M2439). Dosya tek işlemdir; önkoşul tutmazsa hiçbir şey değişmez. Geri alma: M4-3-hakedis-onay-geri-al.sql.
 --
 -- NE YAPAR: gözden geçirilmiş hakediş taslağını TEK İŞLEMDE kesinleştirir: başlık 'kesin' + mali fiş (stk2_mali_fis, kesin) + 'İŞ' para fişi
--- (fis_tek_kes, iç çağrı) + çalışanın carisine TEK alacak satırı + bağlar + iz + istek defteri. Biri düşerse HİÇBİRİ yazılmaz (PostgreSQL
+-- (stk2_a4o_fis_yaz, dar iç yazıcı) + çalışanın carisine TEK alacak satırı + bağlar + iz + istek defteri. Biri düşerse HİÇBİRİ yazılmaz (PostgreSQL
 -- işlemi; sınamada her adım ayrı ayrı bozularak ölçülür). Red: gerekçeli, paylar serbest, cari / mali yazma yok.
 --
 -- KULLANICI KARARLARI:
 --   B (8. tur) "hakediş, ödeme veya fatura yerine geçen bir belge değil, ayrı bir işçilik tahakkuku olsun."
 --   KD-1 "Defteri sunucu Tanımlar'dan okusun. Onay önizlemesinde gösterilsin; onaya kadar ayar değişirse işlem "bayat" diye reddedilsin.
 --        Başlık ve cari satırı aynı defteri kullansın, kesinleşince değişmesin."
---        → stk2_a4o_defter(): tanimlar.veri.firmaBilgileri.iscilikDefteri; 'Resmi' / 'Muhasebe' dışındaki her değer 'Genel' (istemcinin
---          077 iscilikDefteri kuralıyla BİREBİR aynı — önizleme ile ekranın gösterdiği ayrışmasın). Önizleme defteri döndürür; onay yükü
---          ekranın gördüğü defteri taşır (defter); sunucunun onay anında okuduğu değer farklıysa M2441 "bayat". Değer, onay işleminin
---          okuduğu andaki değerdir (Tanımlar satırı kilitlenmez — BENİM SEÇİMİM: Tanımlar sık yazılan tek satır; onay ile Tanımlar kaydı
---          arasında sıra yoktur, ikisi de kendi anındaki değerle tutarlıdır). Başlık ve cari satırı aynı değişkenden yazılır; kesilmiş fiş ve
---          satırı fis_baslik_koru / fis_satir_koru + bu dosyanın hakediş fişi koruması (M2447) ile değişmez.
+--        → stk2_a4o_defter(): tanimlar.veri.firmaBilgileri.iscilikDefteri; YALNIZ tam 'Genel' / 'Resmi' / 'Muhasebe' geçerli. Eksik ya da
+--          tanınmayan değer "Genel" SAYILMAZ (kullanıcı, 9. tur madde 1): null döner; önizlemede engel M2448, onay M2448 ile durur, hiçbir
+--          kayıt yazılmaz. (İstemcinin eski 077 iscilikDefteri kuralı tanınmayanı Genel sayıyordu; hakediş onay ekranı defteri istemciden
+--          değil sunucu önizlemesinden gösterir — ekran kapsam belgesi.) Önizleme defteri döndürür; onay yükü ekranın gördüğü defteri taşır
+--          (defter); onayın kilit altında okuduğu değer farklıysa M2441 "bayat".
+--          YARIŞ (kullanıcı, 9. tur madde 3): onay, ilk yetki denetiminden hemen sonra — istek defterinden ve her yazmadan ÖNCE — Tanımlar
+--          satırını FOR SHARE kilitler ve işlem sonuna dek tutar. Açık bir Tanımlar yazması varsa onay onun kesinleşmesini bekler ve yeni
+--          değeri okur (değiştiyse M2441); onay açıkken gelen Tanımlar yazması onayın kesinleşmesini bekler. Böylece onayın okuduğu defter
+--          (ve yetki) onay kesinleşene dek değişemez. Önizleme ve red kilit almaz (yazmaz / cari yazmaz).
+--          Başlık ve cari satırı aynı değişkenden yazılır; kesilmiş fiş ve satırı fis_baslik_koru / fis_satir_koru + bu dosyanın hakediş fişi
+--          koruması (M2447) ile değişmez.
 --   KD-2 "Fason faturası ayrı dilimde kalsın. Bu dilimde hakediş KDV hesaplamasın; sonradan fatura bağlandığında aynı işçilik bedeli ikinci
 --        kez borç yazılmasın. Fatura farkları ve vergiler ayrı ele alınsın. "KDV hesaplanmıyor" ile "KDV oranı sıfır" aynı sayılmasın."
 --        → stk_fis.kdv BOŞ (null, 0 değil); cari satırının ek'inde kdvOrani / kdvTutari / matrah YOK; mali fişte kdv_durumu = 'hesaplanmadi'
@@ -26,7 +31,7 @@
 --   KD-3 "Ödeme şekli boş kalsın. Hakediş onayı kasa/banka hareketi veya ödeme oluşturmasın." → odeme_sekli null; kasa yükü gönderilmez;
 --        denetim görünümü hakediş fişine bağlı kas_hareket'i ve dolu ödeme şeklini satır olarak gösterir.
 --   KD-4 "Eski teslim fişindeki defter ayrışması açık bulgu olarak kalsın; bu çalışmayı genişletme. Yeni hakediş yolunda ayrışma sunucuda
---        engellensin." → fis_tek_kes'ten SONRA aynı işlemde: fişin cari satırları başlığın defterinde değilse M2446 (işlem geri döner);
+--        engellensin." → fiş yazıldıktan SONRA aynı işlemde: fişin cari satırları başlığın defterinde değilse M2446 (işlem geri döner);
 --        denetim görünümü de ayrışmayı satır olarak gösterir. Eski ÜRT / İŞ yolu DEĞİŞMEZ.
 --   K3-1 hakedis.onayla ayrı yetki (alış faturası onayını vermez). K3-2 hazırlayan, onay yetkisi varsa kendi taslağını onaylar; iz ayrı
 --   olay ('onay'). K3-3 taslak değişirse yeniden gözden geçirme zorunlu (son_gozden_gecirme_surum = surum). K3-4 red gerekçeli, paylar
@@ -63,9 +68,10 @@ begin
   if v_iz is distinct from 'd79af3fb0829ff5f2d0bcd8f53c28c3c' then
     raise exception 'M4-3 önkoşulu: A1–A4 + M4-2 işlevleri beklenen sürümde değil (parmak izi %) — kurulum yapılmadı', v_iz;
   end if;
-  if to_regprocedure('public.fis_tek_kes(jsonb,jsonb,jsonb,jsonb,text,text)') is null or to_regclass('public.stk_fis_istek') is null
+  if to_regprocedure('public.fis_no_al(text)') is null or to_regprocedure('public.v2_yazma_acik(text)') is null
+     or to_regprocedure('public.fis_kapi_acik()') is null or to_regclass('public.stk_fis_istek') is null
      or to_regclass('public.car_hareket') is null or to_regclass('public.kas_hareket') is null then
-    raise exception 'M4-3 önkoşulu: fis_tek_kes / stk_fis_istek dizini / car_hareket / kas_hareket bulunamadı — kurulum yapılmadı';
+    raise exception 'M4-3 önkoşulu: fis_no_al / v2_yazma_acik / fis_kapi_acik / stk_fis_istek dizini / car_hareket / kas_hareket bulunamadı — kurulum yapılmadı';
   end if;
 end $$;
 
@@ -348,7 +354,10 @@ begin
 end $$;
 
 -- ───────────────────────────── 4. YARDIMCILAR ─────────────────────────────
--- Yetki (K3-1): onayla → ücret görme (görmediği tutarı onaylamasın) → işçilik belgesi (Üretim + Cari görüntüleme). Okuma ve red bu kadar.
+-- Yetki (K3-1): onayla → ücret görme (görmediği tutarı onaylamasın) → işçilik belgesi (Üretim + Cari görüntüleme). Okuma, red VE ONAY bu kadar
+-- (kullanıcı, 9. tur madde 2: "hakedis.onayla ve gereken görüntüleme hakları esas olsun; herhangi bir modülde kaydetme gibi ilgisiz bir ek koşul
+-- kullanma"). Önceki sürümdeki stk2_a4o_yaz_yetki (car_yaz'ın 7 modülden birinde kaydetme kuralı) KALDIRILDI; onay cari satırını car_yaz /
+-- fis_tek_kes ile değil aşağıdaki dar iç yazıcıyla yazar. car_yaz / fis_tek_kes ve onların genel yetki kuralı DEĞİŞMEDİ, gevşetilmedi.
 create function public.stk2_a4o_yetki() returns void
 language plpgsql stable security definer set search_path = public, pg_temp as $$
 begin
@@ -356,22 +365,61 @@ begin
   perform public.stk2_yetki(array['ucret'], 'gor');
   perform public.stk2_a4_iscilik_belge();
 end $$;
--- Onay cari satırı yazar: car_yaz'ın BUGÜNKÜ kuralı (cari / fişler / muhasebe / sipariş / üretim / stok / tanımlar modüllerinden birinde
--- kaydetme) DEĞİŞMEDİ ve gevşetilmedi; burada istek defterinden ÖNCE açıkça denetlenir ki işlem yarıda 42501 ile düşmesin ve yetkisi
--- kaldırılan kişi önceki sonucu alamasın.
-create function public.stk2_a4o_yaz_yetki() returns void
-language plpgsql stable security definer set search_path = public, pg_temp as $$
-begin
-  perform public.stk2_a4o_yetki();
-  perform public.stk2_yetki(array['cari', 'fisler', 'muhasebe', 'siparis', 'uretim', 'stok', 'tanimlar'], 'kaydetme');
-end $$;
 
--- KD-1: işçilik defteri (Tanımlar › Firma). İstemci 077 iscilikDefteri ile aynı kural.
+-- KD-1 + 9. tur madde 1: işçilik defteri (Tanımlar › Firma). YALNIZ tam 'Genel' / 'Resmi' / 'Muhasebe'; eksik, boş, metin olmayan ya da
+-- tanınmayan değer → null (Genel SAYILMAZ). null: önizlemede engel M2448, onayda M2448 (hiçbir kayıt yazılmaz). Büyük-küçük harf / boşluk
+-- düzeltmesi YAPILMAZ (BENİM SEÇİMİM: Tanımlar ekranı bu üç değerden birini seçtirir; başka bir yazım ayarın bozulduğunu gösterir, tahmin
+-- edilmez).
 create function public.stk2_a4o_defter() returns text
 language sql stable security definer set search_path = public, pg_temp as $$
-  select case when x in ('Resmi', 'Muhasebe') then x else 'Genel' end
-    from (select (select t.veri -> 'firmaBilgileri' ->> 'iscilikDefteri' from public.tanimlar t where t.id = 'tekil') x) q
+  select case when jsonb_typeof(x) = 'string' and x #>> '{}' in ('Genel', 'Resmi', 'Muhasebe') then x #>> '{}' end
+    from (select (select t.veri -> 'firmaBilgileri' -> 'iscilikDefteri' from public.tanimlar t where t.id = 'tekil') x) q
 $$;
+-- Ayarın ham hâli (ileti için; tutar / kişi bilgisi içermez).
+create function public.stk2_a4o_defter_ham() returns text
+language sql stable security definer set search_path = public, pg_temp as $$
+  select coalesce(left((select t.veri -> 'firmaBilgileri' -> 'iscilikDefteri' from public.tanimlar t where t.id = 'tekil')::text, 40), 'yok')
+$$;
+
+-- DAR İÇ YAZICI (9. tur madde 2: "ortak yazıcı bunu gerektiriyorsa genel yetkiyi gevşetmeden dar bir iç yol kur"). Hakediş onayının 'İŞ'
+-- para fişini ve TEK cari satırını yazar; fis_tek_kes + car_yaz'ın bu yük için yaptığının AYNISI (fiş no, fiş kapısı, aynı sütunlar,
+-- olusturan = oturum e-postası, v2_yazma_acik('cari') geri dönüş kapısı), YALNIZ car_yaz'ın "7 modülden birinde kaydetme" denetimi yok —
+-- o denetimin yerini çağıranın (stk2_hakedis_onayla) hakedis.onayla + ücret görme + belge yetkisi alır.
+-- Kim çağırabilir: uygulama rollerinden (public / anon / authenticated) EXECUTE kaldırılır (doğrudan çağrı 42501). İçeriden de yalnız onay
+-- bayrağı (stk2.a4o = '1', onay işlevi koyar) ve 'hakedis-onay:' istek anahtarıyla çalışır; başka işlev / anahtar ile M2447.
+-- Tablo tetikleyicileri (fis_baslik_koru, fis_satir_koru, stk_istemci_koru, b2_fis_tur_yetki, car_tutar_denetle, degisiklik_izle, bu
+-- dosyanın hakediş fişi koruması) olduğu gibi çalışır; hiçbiri atlanmaz. Defter üç değerden biri değilse M2448 (onay zaten önce durur).
+create function public.stk2_a4o_fis_yaz(p_fis jsonb, p_car jsonb, p_istek text) returns text
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  fid text;
+begin
+  if coalesce(current_setting('stk2.a4o', true), '') <> '1' or p_istek is null or p_istek not like 'hakedis-onay:%' then
+    raise exception 'Hakediş fişi yalnız hakediş onayıyla yazılır — kayıt yapılmadı' using errcode = 'M2447';
+  end if;
+  perform public.v2_yazma_acik('cari');
+  if (p_fis ->> 'defter') is null or (p_fis ->> 'defter') not in ('Genel', 'Resmi', 'Muhasebe')
+     or (p_car ->> 'defter') is distinct from (p_fis ->> 'defter') then
+    raise exception 'İşçilik defteri geçersiz ya da başlık / cari satırı ayrışıyor — kayıt yapılmadı' using errcode = 'M2448';
+  end if;
+  fid := public.fis_no_al('İŞ');
+  perform set_config('fis.kapi', 'acik', true);
+  perform set_config('fis.aktif', fid, true);
+  insert into public.stk_fis (id, aile, onek, istek, tur, kaynak, tarih, cari_id, siparis_id, siparis_no, uretim_id, aciklama,
+                              kullanici, olusturan, ek, defter, kasa_hesap_id, para_birimi, kur, tutar, kdv, kalemler)
+  values (fid, 'para', 'İŞ', p_istek, 'İşçilik', 'hakedis', now(), p_fis ->> 'cariId', null, null, null, p_fis ->> 'aciklama',
+          null, lower(auth.jwt() ->> 'email'), p_fis -> 'ek', p_fis ->> 'defter', null, 'TRY', null, (p_fis ->> 'tutar')::numeric, null, '[]'::jsonb);
+  insert into public.car_hareket (id, cari_id, tarih, zaman, yon, tutar, para_birimi, odeme_sekli, vade, defter, fis_no,
+                                  siparis_no, uretim_id, urun_ad, renk, aciklama, ek, olusturan)
+  values (p_car ->> 'id', p_car ->> 'cari_id', p_car ->> 'tarih', p_car ->> 'zaman', 'Alacak', (p_car ->> 'tutar')::numeric, 'TRY', null, null,
+          p_car ->> 'defter', fid, null, null, null, null, p_car ->> 'aciklama', p_car -> 'ek', lower(auth.jwt() ->> 'email'));
+  if not exists (select 1 from public.car_hareket where fis_id = fid) then
+    raise exception 'Para fişinde cari satırı yok (İşçilik)' using errcode = '23514';
+  end if;
+  perform set_config('fis.aktif', '', true);
+  perform set_config('fis.kapi', '', true);
+  return fid;
+end $$;
 
 -- İstanbul günü (K3-5) ve ISO zaman (cari satırı biçimi: 'YYYY-AA-GGTSS:DD:ss.sssZ', UTC).
 create function public.stk2_a4o_zaman(p timestamptz) returns text
@@ -430,6 +478,11 @@ begin
   if not exists (select 1 from public.cariler c where c.id = h.personel_id) then
     kod := 'M2444'; tur := 'diger'; neden := format('Çalışanın cari kaydı bulunamadı: %s', h.personel_id); return next;
   end if;
+  if public.stk2_a4o_defter() is null then
+    kod := 'M2448'; tur := 'diger';
+    neden := format('İşçilik defteri ayarı eksik ya da geçersiz (%s): Tanımlar › Firma''da Genel / Resmi / Muhasebe seçilmeli', public.stk2_a4o_defter_ham());
+    return next;
+  end if;
 end $$;
 
 -- Ekranın gördüğü içerik ({satirlar: [[satir_id, kayit_id, miktar, tutar], …], toplam}) sunucunun güncel hesabıyla BİREBİR mi (sayılar sayı
@@ -459,8 +512,11 @@ end $$;
 -- ───────────────────────────── 5. ONAY ─────────────────────────────
 -- Yük: {istek, hakedis_id, surum, defter, gorulen: {satirlar: [[satir_id, kayit_id, miktar, tutar], …], toplam}}. İstemci tutar / cari /
 -- birim ücret / tarih / KDV / ödeme şekli GÖNDERMEZ (tanınmayan alan M2420). Dönüş: {hakedis_id, durum, surum, istek, mali_fis_id, fis_no}.
--- SIRA: yetki → istek defteri → kilitler (etkin satırların kayıtları kimlik sırasıyla → başlık; teslim geri alma ile aynı sıra) → durum →
--- sürüm → engeller (gözden geçirme, kayıt uygunluğu, ücret, Σ pay, sıfır, cari) → defter (KD-1) → görülen içerik → yazma.
+-- SIRA: yetki → Tanımlar satırı FOR SHARE (9. tur madde 3) → yetki yeniden (kilit altında) → istek defteri → kilitler (etkin satırların
+-- kayıtları kimlik sırasıyla → başlık; teslim geri alma ile aynı sıra) → durum → sürüm → engeller (gözden geçirme, kayıt uygunluğu, ücret,
+-- Σ pay, sıfır, cari, defter ayarı M2448) → defter (KD-1, kilit altında) → görülen içerik → yazma (dar iç yazıcı).
+-- KİLİT SIRASI: Tanımlar yazıcısı tanimlar → (degisiklik_izle) sayaç; onay tanimlar (paylaşımlı) → … → sayaç. İkisi de önce tanimlar'ı
+-- aldığından döngü yok. Onay, Tanımlar'ı DEĞİŞTİRMEZ; yalnız onay sürerken değişmesini engeller (paylaşımlı: iki onay birbirini beklemez).
 create function public.stk2_hakedis_onayla(p jsonb) returns jsonb
 language plpgsql security definer set search_path = public, pg_temp as $$
 declare
@@ -481,7 +537,11 @@ declare
   v_fis text;
   v_n int;
 begin
-  perform public.stk2_a4o_yaz_yetki();
+  perform public.stk2_a4o_yetki();
+  -- 9. tur madde 3: önizlemede görülen defter onay boyunca geçerli kalsın. Satır kilidi işlem sonuna dek tutulur; açık bir Tanımlar yazması
+  -- varsa burada onun bitmesi beklenir ve aşağıdaki okumalar (yetki, defter) yeni değeri görür.
+  perform 1 from public.tanimlar where id = 'tekil' for share;
+  perform public.stk2_a4o_yetki(); -- kilit altında: beklerken kaldırılmış yetki burada düşer (istek defterine yazılmadan)
   v_onceki := public.stk2_a4h_istek(p, 'onay_hakedis', array['hakedis_id', 'surum', 'defter', 'gorulen']);
   if v_onceki is not null then return v_onceki; end if;
   v_surum := public.stk2_a4h_surum(p);
@@ -502,6 +562,10 @@ begin
   select * into e from public.stk2_a4o_engeller(h.id) limit 1;
   if found then raise exception '% — onaylanmadı, kayıt yapılmadı', e.neden using errcode = e.kod; end if;
   v_defter := public.stk2_a4o_defter();
+  if v_defter is null then -- engeller zaten yakalar; savunma (kilit altında okunan değer)
+    raise exception 'İşçilik defteri ayarı eksik ya da geçersiz (%): Genel / Resmi / Muhasebe seçilmeli — onaylanmadı, kayıt yapılmadı',
+      public.stk2_a4o_defter_ham() using errcode = 'M2448';
+  end if;
   if (p ->> 'defter') is distinct from v_defter or jsonb_typeof(p -> 'defter') is distinct from 'string' then
     raise exception 'İşçilik defteri ayarı önizlemeden sonra değişti (ekran %, güncel %) — bayat önizleme; yeniden okuyun, kayıt yapılmadı',
       coalesce(p ->> 'defter', '(boş)'), v_defter using errcode = 'M2441';
@@ -521,16 +585,11 @@ begin
   v_aciklama := format('İşçilik hakedişi %s (dönem %s – %s)', h.id, h.donem_bas, h.donem_bit);
   v_ek := jsonb_build_object('islemTipi', 'İşçilik', 'hakedisId', h.id, 'maliFisId', v_mf, 'donemBas', h.donem_bas, 'donemSon', h.donem_bit,
     'kdvDurumu', 'hesaplanmadi');
-  v_fis := public.fis_tek_kes(
-    jsonb_build_object('aile', 'para', 'onek', 'İŞ', 'tur', 'İşçilik', 'kaynak', 'hakedis', 'cariId', h.personel_id, 'aciklama', v_aciklama,
-      'defter', v_defter, 'paraBirimi', 'TRY', 'tutar', v_top, 'ek', v_ek),
-    null,
-    jsonb_build_object('satirlar', jsonb_build_array(jsonb_build_object('id', v_car, 'cari_id', h.personel_id, 'tarih', v_gun::text,
-      'zaman', public.stk2_a4o_zaman(v_simdi), 'yon', 'Alacak', 'tutar', v_top, 'para_birimi', 'TRY', 'odeme_sekli', null::text, 'vade', null::text,
-      'defter', v_defter, 'aciklama', v_aciklama, 'ek', v_ek))),
-    null,
+  v_fis := public.stk2_a4o_fis_yaz(
+    jsonb_build_object('cariId', h.personel_id, 'aciklama', v_aciklama, 'defter', v_defter, 'tutar', v_top, 'ek', v_ek),
+    jsonb_build_object('id', v_car, 'cari_id', h.personel_id, 'tarih', v_gun::text, 'zaman', public.stk2_a4o_zaman(v_simdi), 'tutar', v_top,
+      'defter', v_defter, 'aciklama', v_aciklama, 'ek', v_ek),
     v_olay);
-  perform set_config('fis.kapi', '', true);
   -- KD-4 / D3-3 iç denetimi (aynı işlem): tek cari satırı, başlığın defterinde, tutar = başlık; kasa hareketi yok; KDV boş.
   select count(*) into v_n from public.car_hareket where fis_id = v_fis;
   if v_n <> 1 or exists (select 1 from public.car_hareket c join public.stk_fis f on f.id = c.fis_id
@@ -552,10 +611,9 @@ begin
     values (h.id, btrim(p ->> 'istek'), 'onay', jsonb_build_object('mali_fis_id', v_mf, 'stk_fis_id', v_fis, 'car_hareket_id', v_car, 'tutar', v_top,
       'defter', v_defter, 'kdv_durumu', 'hesaplanmadi', 'cari_tarih', v_gun, 'surum', h.surum + 1,
       'hazirlayan_ayni', h.olusturan is not null and h.olusturan is not distinct from auth.uid()));
-  -- SON YETKİ DENETİMİ (yeni anlık görüntü): işlem bir kilitte beklerken (ör. aynı anda Tanımlar'a yazan yetki kaldırma işlemi) yetki
-  -- kaldırılıp kesinleştiyse onay burada 42501 ile düşer ve HİÇBİR ŞEY yazılmamış olur. Bu denetimden sonra kesinleşen bir kaldırma,
-  -- sıralamada onaydan sonra gelmiş sayılır.
-  perform public.stk2_a4o_yaz_yetki();
+  -- SON YETKİ DENETİMİ: Tanımlar satırı baştan beri paylaşımlı kilitli olduğundan yetki onay sürerken değişemez; bu denetim savunmadır
+  -- (yetki Tanımlar dışında bir yerden okunmaya başlarsa da düşsün). Düşerse HİÇBİR ŞEY yazılmamış olur.
+  perform public.stk2_a4o_yetki();
   return public.stk2_a4h_istek_kapat(p, 'onay_hakedis', jsonb_build_object('hakedis_id', h.id, 'durum', 'kesin', 'surum', h.surum + 1,
     'istek', btrim(p ->> 'istek'), 'mali_fis_id', v_mf, 'fis_no', v_fis));
 end $$;

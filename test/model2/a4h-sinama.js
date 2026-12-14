@@ -630,9 +630,17 @@ async function grupO() {
     const sql = fs.readFileSync(M42, "utf8");
     const iletiler = [...sql.matchAll(/raise exception '([^']*(?:''[^']*)*)'([^;]*);/g)].map((m) => ({ metin: m[1], arg: m[2] }));
     const sizan = iletiler.filter((x) => /birim_ucret|tutar|ucret/.test(x.arg.replace(/using errcode[^;]*/, "")));
-    const donus = [...sql.matchAll(/istek_kapat\(p, '[a-z_]+',\s*(?:\n\s*)?jsonb_build_object\(([^;]*)\)\);/g)].map((m) => m[1]);
-    ok("H-O5 M4-2 hata iletilerinin hiçbir argümanı ücret / tutar değildir; 10 yazma ucunun (5 taslak + 5 sınıf) dönüşü tutar / ücret anahtarı taşımaz",
-      iletiler.length > 25 && sizan.length === 0 && donus.length === 10 && donus.every((d) => !/tutar|ucret/.test(d)), `${iletiler.length} ileti, ${donus.length} dönüş; sızan ${JSON.stringify(sizan).slice(0, 160)}`);
+    // Dönüşler İŞLEM ADIYLA denetlenir (yalnız sayı değil). Beklenen liste: M4-2'nin 10 yazma ucu; M42_YOL M4-2 + M4-3 birleşik dosyaysa
+    // (9. tur) ek olarak M4-3'ün yeniden tanımladığı gözden geçirme gövdesi + onay + red. Başka her dönüş ya da eksik ad başarısızlıktır.
+    const donus = [...sql.matchAll(/istek_kapat\(p, '([a-z_]+)',\s*(?:\n\s*)?jsonb_build_object\(([^;]*)\)\);/g)].map((m) => ({ islem: m[1], govde: m[2] }));
+    const M43_DOSYADA = /create function public\.stk2_hakedis_onayla\(/.test(sql);
+    const DONUS_BEK = ["bolum_proses_bagla", "bolum_proses_kaldir", "calisan_sinif_kaldir", "calisan_sinif_tanimla", "hakedis_ac", "hakedis_gozden_gecir",
+      "hakedis_iptal", "hakedis_satir_cikar", "hakedis_satir_ekle", "iscilik_sinif_dogrula", ...(M43_DOSYADA ? ["hakedis_gozden_gecir", "onay_hakedis", "red_hakedis"] : [])].sort();
+    const donusAd = donus.map((d) => d.islem).sort();
+    const donusSizan = donus.filter((d) => /tutar|ucret/.test(d.govde)).map((d) => d.islem);
+    ok(`H-O5 ${M43_DOSYADA ? "M4-2 + M4-3" : "M4-2"} hata iletilerinin hiçbir argümanı ücret / tutar değildir; yazma uçlarının dönüşleri işlem adıyla beklenen listeye birebir eşit (${M43_DOSYADA ? "10 dilim 2 ucu + M4-3 gözden geçirme gövdesi + onay + red" : "5 taslak + 5 sınıf"}) ve hiçbiri tutar / ücret anahtarı taşımaz`,
+      iletiler.length > 25 && sizan.length === 0 && esit(donusAd, DONUS_BEK) && donusSizan.length === 0,
+      `${iletiler.length} ileti; dönüş ${donusAd.join(",")}${esit(donusAd, DONUS_BEK) ? "" : " ≠ beklenen " + DONUS_BEK.join(",")}; sızan ileti ${JSON.stringify(sizan).slice(0, 160)}; tutarlı dönüş ${donusSizan.join(",") || "yok"}`);
     await son(X, "H-O6");
   } finally { await c.end(); }
 }
@@ -1033,13 +1041,21 @@ async function grupP() {
     const sonucS = await oturumSql(c, K.hz, "select stk2_hakedis_istek_sonuc($1) r", [pS.istek]), sonucT = await oturumSql(c, K.hz, "select stk2_hakedis_istek_sonuc($1) r", [pT.istek]);
     const say1 = await deger(c, "select (select count(*) from stk2_hakedis)::text || '/' || (select count(*) from stk2_bolum_proses)::text");
     const sira = (await c.query(`select p.proname, strpos(pg_get_functiondef(p.oid), 'stk2_a4h_istek(p') i,
-        greatest(strpos(pg_get_functiondef(p.oid), 'perform public.stk2_a4h_yetki()'), strpos(pg_get_functiondef(p.oid), 'perform public.stk2_a4h_sinif_yetki()')) y
+        greatest(strpos(pg_get_functiondef(p.oid), 'perform public.stk2_a4h_yetki()'), strpos(pg_get_functiondef(p.oid), 'perform public.stk2_a4h_sinif_yetki()'),
+          strpos(pg_get_functiondef(p.oid), 'perform public.stk2_a4o_yetki()')) y
       from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.prokind = 'f' and p.proname like 'stk2%' and pg_get_functiondef(p.oid) like '%stk2_a4h_istek(p%'
         and p.proname <> 'stk2_a4h_istek' order by 1`)).rows;
-    ok("H-P16 yetki istek defterinden ÖNCE: 10 yazma ucunun hepsinde yetki çağrısı defter okumasından önce; başkasının istek kimliğini aynı içerikle tekrarlayan yetkisiz kullanıcı (taslakta sınıf yöneticisi / ücret görücü / ücret görmeyen hazırlayıcı; sınıfta hazırlayıcı / ücret görücü / belgesiz sınıf yöneticisi) 42501 alır, sonuç dönmez; aynı yetkili ikinci hazırlayıcı da sonucu ALAMAZ — kabul öncesi turdan beri sahiplik: M2426 (yeni kayıt yok); istek sonucu ucu sınıf işlemini hazırlayıcıya döndürmez (null), taslak işlemini döndürür",
-      iT.ok && iS.ok && sira.length === 10 && sira.every((x) => x.y > 0 && x.y < x.i) && tekrarT.every((r) => kodu(r) === "42501") && tekrarS.every((r) => kodu(r) === "42501")
+    // İstek defterini okuyan uçlar ADIYLA beklenen listeye eşit olmalı (9. tur: M4-3 kuruluyken onay + red de bu listededir ve yetkileri
+    // stk2_a4o_yetki ile denetlenir); yalnız sayıyı artırmak yetmez.
+    const M43_KURULU = (await deger(c, "select to_regprocedure('public.stk2_hakedis_onayla(jsonb)') is not null")) === true;
+    const SIRA_BEK = ["stk2_bolum_proses_bagla", "stk2_bolum_proses_kaldir", "stk2_calisan_sinif_kaldir", "stk2_calisan_sinif_tanimla", "stk2_hakedis_gozden_gecir",
+      "stk2_hakedis_satir_cikar", "stk2_hakedis_satir_ekle", "stk2_hakedis_taslak_ac", "stk2_hakedis_taslak_iptal", "stk2_iscilik_sinif_dogrula",
+      ...(M43_KURULU ? ["stk2_hakedis_onayla", "stk2_hakedis_reddet"] : [])].sort();
+    const siraAd = sira.map((x) => x.proname).sort();
+    ok(`H-P16 yetki istek defterinden ÖNCE: istek defterini okuyan uçlar adıyla beklenen listeye eşit (${M43_KURULU ? "10 dilim 2 ucu + M4-3 onay + red" : "10 yazma ucu"}) ve hepsinde yetki çağrısı defter okumasından önce; başkasının istek kimliğini aynı içerikle tekrarlayan yetkisiz kullanıcı (taslakta sınıf yöneticisi / ücret görücü / ücret görmeyen hazırlayıcı; sınıfta hazırlayıcı / ücret görücü / belgesiz sınıf yöneticisi) 42501 alır, sonuç dönmez; aynı yetkili ikinci hazırlayıcı da sonucu ALAMAZ — kabul öncesi turdan beri sahiplik: M2426 (yeni kayıt yok); istek sonucu ucu sınıf işlemini hazırlayıcıya döndürmez (null), taslak işlemini döndürür`,
+      iT.ok && iS.ok && esit(siraAd, SIRA_BEK) && sira.every((x) => x.y > 0 && x.y < x.i) && tekrarT.every((r) => kodu(r) === "42501") && tekrarS.every((r) => kodu(r) === "42501")
       && kodu(ayniYetki) === "M2426" && say0 === say1 && sonucS.ok && sonucS.rows[0].r === null && sonucT.ok && sonucT.rows[0].r && sonucT.rows[0].r.islem === "hakedis_ac",
-      `${kodu(iT)} ${kodu(iS)} | sıra ${JSON.stringify(sira.filter((x) => !(x.y > 0 && x.y < x.i)).map((x) => x.proname))} (${sira.length}) | ${tekrarT.map(kodu).join(" ")} | ${tekrarS.map(kodu).join(" ")} | ${say0}→${say1}`);
+      `${kodu(iT)} ${kodu(iS)} | uçlar ${siraAd.length}${esit(siraAd, SIRA_BEK) ? "" : " ≠ beklenen: fazla " + siraAd.filter((a) => !SIRA_BEK.includes(a)).join(",") + " eksik " + SIRA_BEK.filter((a) => !siraAd.includes(a)).join(",")} | sırası bozuk ${JSON.stringify(sira.filter((x) => !(x.y > 0 && x.y < x.i)).map((x) => x.proname))} | ${tekrarT.map(kodu).join(" ")} | ${tekrarS.map(kodu).join(" ")} | ${say0}→${say1}`);
     // P17 — kabul öncesi tur: SAHİPLİK + yetkisi sonradan kaldırılan kullanıcı. Kayıtlı sonuç yalnız isteği yazana, güncel yetkiyle döner.
     {
       const yetki = (id, y) => c.query(`update tanimlar set veri = jsonb_set(veri, '{kullanicilar}', (select jsonb_agg(case when e ->> 'id' = $1

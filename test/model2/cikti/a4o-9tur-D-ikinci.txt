@@ -1,0 +1,14 @@
+A4 dilim 3 (hakediş onayı + işçilik tahakkuku) sınaması — gruplar D (A3 fikstürü + M4 + M4-2 + M4-3; şablon den210_208)
+
+── D — Tanımlar defter ayarı ↔ onay yarışı (iki sıra, geçersiz ayar), karşı deney (kilitsiz gövde)
+✓ O-D1 yarış (a): Tanımlar defter değişikliği (Genel→Resmi) açıkken gelen onay Tanımlar kilidinde BEKLER; değişiklik kesinleşince onay yeni değeri okur → M2441 «defter … bayat»; fiş / cari / mali / hakediş yazılmaz — ekran Genel · bekledi true · M2441 «İşçilik defteri ayarı önizlemeden sonra değişti (ekran Genel, güncel Resmi) — bayat önizleme; yeniden okuyun, » · yazılan yok
+✓ O-D2 yeniden önizleme Resmi gösterir; onay fiş + cari + mali kaydı Resmi yazar — KABUL Resmi
+✓ O-D3 yarış (b): onay açıkken gelen Tanımlar defter değişikliği onayın kesinleşmesini BEKLER; onay ekranın gördüğü defterle (Resmi) kesinleşir, ayar ardından Muhasebe olur; kesin fiş Resmi kalır — onay KABUL · bekledi true · fiş Resmi · ayar Muhasebe
+✓ O-D4 yarış (a) geçersiz ayarla: ayar 'Kara' yapılırken gelen onay bekler; kesinleşince M2448 (eksik / geçersiz), hiçbir şey yazılmaz; ayar düzelince onay geçer — bekledi true · M2448 «İşçilik defteri ayarı eksik ya da geçersiz ("Kara"): Tanımlar › Firma'da Genel / Resmi / Muhasebe seçilmeli — » · yazılan yok · sonra KABUL
+✓ O-D5 Tanımlar kilidi paylaşımlı: Tanımlar satırını FOR SHARE tutan açık işlem varken onay BEKLEMEDEN geçer; farklı hakedişlerin iki onayı aynı anda ikisi de kesinleşir (ikincinin beklemesi Tanımlar satırında değil) — paylaşımlı tutucu varken KABUL bekledi false · iki onay KABUL / KABUL · ikinci bekledi true (transactionid)
+✓ O-D6 KARŞI DENEY (değişiklik sayacı etkisiz): KİLİTSİZ gövdede onay açıkken Tanımlar defteri Genel→Resmi BEKLEMEDEN kesinleşir, ardından onay eski defterle (Genel) kesinleşir — ayar Resmi iken Genel fiş yazılmış olur (anomali) — bekledi false · ayar önce kesinleşti true · fiş Genel · ayar Resmi
+✓ O-D7 aynı koşulda ASIL gövde: Tanımlar değişikliği onayın kesinleşmesini bekler (anomali yok: Genel fiş, Resmi ayardan ÖNCE kesinleşir); gövde ve sayaç işlevi eski hâline döndü — bekledi true (transactionid satır:tanimlar) · fiş Genel · ayar Resmi · gövde geri true
+✓ O-D8 D yarışlarında kilitlenme (40P01) sayısı 0 — 40P01: 0 / 13
+✓ O-D9 hakediş + mali denetim görünümleri 0 satır; A1–A3 denetimleri temiz — [] [] 
+
+SONUÇ: 9 ✓ / 0 ✗ (11 sn)

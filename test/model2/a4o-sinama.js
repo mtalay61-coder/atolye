@@ -19,7 +19,7 @@ const M42 = path.join(KOK, "stok-v2/model2/M4-2-hakedis-taslak.sql");
 const M42G = path.join(KOK, "stok-v2/model2/M4-2-hakedis-taslak-geri-al.sql");
 const M43 = path.join(KOK, "stok-v2/model2/M4-3-hakedis-onay.sql");
 const M43G = path.join(KOK, "stok-v2/model2/M4-3-hakedis-onay-geri-al.sql");
-const SECIM = (process.argv[2] || "K,O,T,Y,B,G,R,E,P").split(",");
+const SECIM = (process.argv[2] || "K,O,T,Y,B,G,R,E,D,P").split(",");
 const M42_IZ = "d79af3fb0829ff5f2d0bcd8f53c28c3c";
 const IZ_SQL = "select md5(string_agg(pg_get_functiondef(p.oid), chr(10) order by p.oid::regprocedure::text)) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname like 'stk2%'";
 
@@ -34,20 +34,23 @@ const kisa = (s, n = 200) => String(s == null ? "" : s).replace(/psql:[^ ]*: /g,
 const esit = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const kd = (r) => `${kodu(r)}${r.ok ? "" : " «" + kisa(r.ileti, 110) + "»"}`;
 
-// Kullanıcılar (Tanımlar). ISC = işçilik belgesi (Üretim + Cari görüntüleme). KAY = cari satırı yazma kuralı (car_yaz: 7 modülden birinde kaydetme).
+// Kullanıcılar (Tanımlar). ISC = işçilik belgesi (Üretim + Cari görüntüleme). 9. tur madde 2: onay için hakedis.onayla + ücret görme + belge
+// YETER; hiçbir modülde kaydetme gerekmez (önceki sürümdeki KAY = car_yaz'ın 7 modül kuralı kaldırıldı). Onaylayıcılara kaydetme VERİLMEZ ki
+// sınamalar kaydetmesiz onayı ölçsün.
 const ISC = { uretim: { goruntuleme: true }, cari: { goruntuleme: true } };
-const KAY = { cari: { goruntuleme: true, kaydetme: true } };
 const K = { hz: "m43hazirla@atolye.local", on: "m43onay@atolye.local", on2: "m43onay2@atolye.local", hzon: "m43hzon@atolye.local",
   onG: "m43onayg@atolye.local", onB: "m43onayb@atolye.local", onK: "m43onayk@atolye.local", tum: "m43tum@atolye.local" };
 const YT = {
   hz: { hakedis: { hazirla: true }, ucret: { gor: true }, ...ISC },
-  on: { hakedis: { onayla: true }, ucret: { gor: true }, ...ISC, ...KAY },
-  on2: { hakedis: { onayla: true }, ucret: { gor: true }, ...ISC, ...KAY },
-  hzon: { hakedis: { hazirla: true, onayla: true }, ucret: { gor: true }, ...ISC, ...KAY },
-  onG: { hakedis: { onayla: true }, ...ISC, ...KAY }, // ücret görmez
+  on: { hakedis: { onayla: true }, ucret: { gor: true }, ...ISC },
+  on2: { hakedis: { onayla: true }, ucret: { gor: true }, ...ISC },
+  hzon: { hakedis: { hazirla: true, onayla: true }, ucret: { gor: true }, ...ISC },
+  onG: { hakedis: { onayla: true }, ...ISC }, // ücret görmez
   onB: { hakedis: { onayla: true }, ucret: { gor: true }, cari: { goruntuleme: true, kaydetme: true } }, // Üretim görüntüleme yok → belge yok
-  onK: { hakedis: { onayla: true }, ucret: { gor: true }, ...ISC }, // hiçbir modülde kaydetme yok → cari satırı yazamaz
-  tum: { hakedis: { hazirla: true, sinif_yonet: true }, ucret: { gor: true, tanimla: true, onayla: true, kaldir: true }, ...ISC, ...KAY }, // onay YOK
+  // onK: onay + ücret + belge VE 7 modülün HEPSİNDE kaydetme açıkça false → yine onaylar (9. tur madde 2).
+  onK: { hakedis: { onayla: true }, ucret: { gor: true }, uretim: { goruntuleme: true, kaydetme: false }, cari: { goruntuleme: true, kaydetme: false },
+    fisler: { kaydetme: false }, muhasebe: { kaydetme: false }, siparis: { kaydetme: false }, stok: { kaydetme: false }, tanimlar: { kaydetme: false } },
+  tum: { hakedis: { hazirla: true, sinif_yonet: true }, ucret: { gor: true, tanimla: true, onayla: true, kaldir: true }, ...ISC, cari: { goruntuleme: true, kaydetme: true } }, // onay YOK (kaydetme VAR — onay vermez)
 };
 const ID = { hz: "m43-h", on: "m43-o", on2: "m43-o2", hzon: "m43-ho", onG: "m43-og", onB: "m43-ob", onK: "m43-ok", tum: "m43-t" };
 async function kullanicilar(c) {
@@ -81,6 +84,7 @@ async function kopyaH(ad, { birim = 12.5 } = {}) {
   const k = await A3.kopya(ad);
   const c = k.c;
   await kullanicilar(c);
+  await defterAyari(c, "Genel"); // 9. tur madde 1: eksik ayar Genel SAYILMAZ; fikstür ayarı açıkça koyar (eksik / tanınmayan hâl O-B8'de)
   const b = await F_.bas(c, BAS("ur-1"));
   if (!b.ok) throw new Error("ur-1 başlatılamadı: " + b.ileti);
   const [A1] = await adimlar(c, "ur-1");
@@ -179,14 +183,15 @@ async function grupK() {
     // Erişim: Yönetici oturumu bile yeni tabloları / görünümü / iç işlevleri doğrudan kullanamaz.
     const rr = [];
     for (const sql of ["select * from stk2_mali_fis", "select * from stk2_mali_fis_satir", "select * from stk2_a4o_yedek", "select * from stk2_mali_denetim_v",
-      "select * from stk2_a4o_engeller('x')", "select stk2_a4o_defter()", "select stk2_a4o_yaz_yetki()", "select * from stk2_a4o_satirlar('x')",
+      "select * from stk2_a4o_engeller('x')", "select stk2_a4o_defter()", "select stk2_a4o_defter_ham()", "select * from stk2_a4o_satirlar('x')",
+      `select stk2_a4o_fis_yaz('{"defter":"Genel"}'::jsonb, '{"defter":"Genel"}'::jsonb, 'hakedis-onay:x')`,
       "insert into stk2_mali_fis_satir (mali_fis_id, hakedis_satir_id, kayit_id, miktar, birim_ucret, tutar) values ('x','x','x',1,1,1)",
       `select fis_tek_kes('{}'::jsonb, null, null, null, 'hakedis-onay:x', null)`]) rr.push(await oturumSql(X.c, KUL.yon, sql, [], { kesinlestir: false }));
     const uc = (await X.c.query(`select p.proname, has_function_privilege('authenticated', p.oid, 'execute') a, has_function_privilege('anon', p.oid, 'execute') n
       from pg_proc p join pg_namespace s on s.oid = p.pronamespace where s.nspname = 'public' and (p.proname like 'stk2_a4o%' or p.proname in
       ('stk2_hakedis_onayla', 'stk2_hakedis_reddet', 'stk2_hakedis_onay_onizle', 'stk2_hakedis_onay_listesi', 'stk2_hakedis_onay_sonuc')) order by 1`)).rows;
     const acik = uc.filter((x) => x.a).map((x) => x.proname);
-    ok("O-K6 Yönetici oturumu mali tabloları / yedeği / mali denetim görünümünü / iç işlevleri / fis_tek_kes'i doğrudan kullanamaz (42501); authenticated'a yalnız 5 uç açık, anon'a hiçbiri",
+    ok("O-K6 Yönetici oturumu mali tabloları / yedeği / mali denetim görünümünü / iç işlevleri (dar iç yazıcı stk2_a4o_fis_yaz dahil) / fis_tek_kes'i doğrudan kullanamaz (42501); authenticated'a yalnız 5 uç açık, anon'a hiçbiri",
       rr.every((x) => kodu(x) === "42501") && esit(acik, ["stk2_hakedis_onay_listesi", "stk2_hakedis_onay_onizle", "stk2_hakedis_onay_sonuc", "stk2_hakedis_onayla", "stk2_hakedis_reddet"])
       && uc.every((x) => !x.n), `${rr.map(kodu).join(" ")} | açık: ${acik.join(",")}`);
   } finally { await X.c.end(); }
@@ -205,7 +210,7 @@ async function grupO() {
     const r = await X.onayla(H.h);
     const fark = O.farklar(a0, X.oz()).sort();
     const BEK = ["car_hareket", "degisiklik", "fis_sayac", "stk2_hakedis", "stk2_hakedis_istek", "stk2_hakedis_iz", "stk2_mali_fis", "stk2_mali_fis_satir", "stk_fis"];
-    ok("O-O1 önizleme: onaylanabilir, engel yok, defter Genel (Tanımlar'da ayar yok), KDV 'hesaplanmadi', ödeme şekli boş, tek cari satırı (Alacak), cari tarihi bugün",
+    ok("O-O1 önizleme: onaylanabilir, engel yok, defter Genel (Tanımlar ayarı Genel), KDV 'hesaplanmadi', ödeme şekli boş, tek cari satırı (Alacak), cari tarihi bugün",
       o.ok && o.s.onaylanabilir === true && o.s.engeller.length === 0 && o.s.defter === "Genel" && o.s.kdv_durumu === "hesaplanmadi" && o.s.odeme_sekli === null
       && o.s.cari_satir_sayisi === 1 && o.s.cari_yon === "Alacak" && o.s.cari_tarih === X.bugun && o.s.gozden_gecirildi === true, JSON.stringify(o.s || o).slice(0, 300));
     ok("O-O2 onay kabul; değişen tablolar YALNIZ beklenenler (başlık, iz, istek, mali fiş + satır, stk_fis, car_hareket, fiş sayacı, değişiklik sayacı) — stok / kasa / ödeme / ücret tablosu değişmez",
@@ -338,26 +343,40 @@ async function grupY() {
     const H = await X.hazir(2);
     const y = await X.yuk(H.h);
     const den = [];
-    for (const e of [K.hz, K.onG, K.onB, K.onK, K.tum]) den.push(await yarimsiz(X, () => fn(c, e, "stk2_hakedis_onayla", { ...y, istek: ist("hon") })));
+    for (const e of [K.hz, K.onG, K.onB, K.tum]) den.push(await yarimsiz(X, () => fn(c, e, "stk2_hakedis_onayla", { ...y, istek: ist("hon") })));
     const okuma = [await X.onizle(H.h, K.hz), await X.onizle(H.h, K.onG), await X.onizle(H.h, K.onB), await X.onizle(H.h, K.tum), await X.liste(false, K.hz)];
     const okK = await X.onizle(H.h, K.onK);
     const redK = await yarimsiz(X, () => X.reddet(H.h, K.hz));
-    ok("O-Y1 onay yetkisi olmayan (hazırlayıcı, tüm ücret yetkileri), ücret görmeyen, belge göremeyen, hiçbir modülde kaydetmesi olmayan onaylayamaz (42501), yarım kayıt yok; önizleme / liste / red de onay + ücret + belge ister; kaydetmesiz onaylayıcı önizleyebilir",
+    ok("O-Y1 onay yetkisi olmayan (hazırlayıcı; tüm ücret yetkileri + cari kaydetme olan), ücret görmeyen, belge göremeyen onaylayamaz (42501), yarım kayıt yok; önizleme / liste / red de onay + ücret + belge ister; kaydetmesiz onaylayıcı önizleyebilir",
       den.every((x) => kodu(x) === "42501" && x.ayni) && okuma.every((x) => kodu(x) === "42501") && okK.ok && kodu(redK) === "42501" && redK.ayni,
       `${den.map(kodu).join(" ")} | okuma ${okuma.map(kodu).join(" ")} | onK önizleme ${kodu(okK)} | red ${kodu(redK)}`);
+    // 9. tur madde 2: 7 modülün hiçbirinde kaydetmesi olmayan (hepsi açıkça false) onaylayıcı ONAYLAR; fiş + cari satırı yazılır, olusturan = e-postası.
+    const HK = await X.hazir(1);
+    const rK = await X.onayla(HK.h, K.onK);
+    const mK = rK.ok ? await X.mali(HK.h) : null;
+    const kayYok = await deger(c, `select count(*)::int from tanimlar t, jsonb_array_elements(t.veri -> 'kullanicilar') e, jsonb_each(e -> 'yetkiler') m
+      where e ->> 'id' = $1 and coalesce((m.value ->> 'kaydetme')::boolean, false)`, [ID.onK]);
+    ok("O-Y1b yetki = hakedis.onayla + ücret görme + belge (Üretim + Cari görüntüleme): HİÇBİR modülde kaydetmesi olmayan onaylayıcı onaylar; fiş / cari satırı / mali fiş yazılır, cari satırını yazan oturum onaylayan",
+      kayYok === 0 && rK.ok && mK && mK.car_n === 1 && mK.car.olusturan === K.onK && mK.fis.olusturan === K.onK && (await X.baslik(HK.h)).onaylayan === subOf(K.onK),
+      `kaydetme açık modül ${kayYok} | ${kd(rK)} ${mK ? mK.car.olusturan + " / " + mK.fis.olusturan : ""}`);
+    // Ortak yazıcının genel kuralı gevşemedi: aynı kaydetmesiz kullanıcı car_yaz / fis_tek_kes / dar iç yazıcıyı doğrudan çağıramaz.
+    const gen = [await oturumSql(c, K.onK, `select car_yaz('{"satirlar":[]}'::jsonb)`, [], { kesinlestir: false }),
+      await oturumSql(c, K.onK, `select fis_tek_kes('{"aile":"para","tur":"Tahsilat","onek":"TH"}'::jsonb, null, null, null, 'x-${Date.now()}', null)`, [], { kesinlestir: false }),
+      await oturumSql(c, K.onK, `select stk2_a4o_fis_yaz('{}'::jsonb, '{}'::jsonb, 'hakedis-onay:x')`, [], { kesinlestir: false })];
+    ok("O-Y1c genel yetki GEVŞEMEDİ: kaydetmesiz onaylayıcının car_yaz / fis_tek_kes çağrısı 42501 (car_yaz'ın 7 modül kuralı), dar iç yazıcı doğrudan çağrıda 42501 (uygulama rolüne kapalı)",
+      gen.every((x) => kodu(x) === "42501"), gen.map(kd).join(" | "));
     // Sonradan kaldırılan yetki: sonuç ucu ve yeniden gönderim 42501; geri verilince ilk sonuç.
     const r1 = await fn(c, K.on, "stk2_hakedis_onayla", y);
     const kal1 = [];
-    for (const yt of [{ ...YT.on, hakedis: {} }, { ...YT.on, ucret: {} }, { hakedis: { onayla: true }, ucret: { gor: true }, cari: { goruntuleme: true, kaydetme: true } }, { ...YT.onK }]) {
+    for (const yt of [{ ...YT.on, hakedis: {} }, { ...YT.on, ucret: {} }, { hakedis: { onayla: true }, ucret: { gor: true }, cari: { goruntuleme: true, kaydetme: true } }]) {
       await yetkiVer(c, "on", yt);
       kal1.push(await X.sonuc(y.istek), await fn(c, K.on, "stk2_hakedis_onayla", y));
     }
     await yetkiVer(c, "on", YT.on);
     const g1 = await X.sonuc(y.istek), g2 = await fn(c, K.on, "stk2_hakedis_onayla", y);
-    // (Kaydetmesi kaldırılan onaylayıcı sonuç ucunu okuyabilir — okuma kaydetme istemez; yeniden gönderim 42501.)
     const kodlar = kal1.map(kodu);
-    ok("O-Y2 onay yetkisi / ücret görme / belge / kaydetme sonradan kaldırılınca yeniden gönderim 42501 (sonuç ucu onay, ücret, belge kaldırılınca 42501); yetkiler geri verilince yine ilk sonuç",
-      r1.ok && esit(kodlar, ["42501", "42501", "42501", "42501", "42501", "42501", "KABUL", "42501"]) && g1.ok && esit(g1.s.sonuc, r1.s) && g2.ok && esit(g2.s, r1.s), `${kd(r1)} | ${kodlar.join(" ")} | ${kodu(g1)} ${kodu(g2)}`);
+    ok("O-Y2 onay yetkisi / ücret görme / belge (Üretim görüntüleme; yerine cari kaydetme verilse de) sonradan kaldırılınca sonuç ucu ve yeniden gönderim 42501; yetkiler geri verilince yine ilk sonuç",
+      r1.ok && esit(kodlar, ["42501", "42501", "42501", "42501", "42501", "42501"]) && g1.ok && esit(g1.s.sonuc, r1.s) && g2.ok && esit(g2.s, r1.s), `${kd(r1)} | ${kodlar.join(" ")} | ${kodu(g1)} ${kodu(g2)}`);
     // K3-2: hazırlayan + onaylayan aynı kişi → kendi taslağını onaylayabilir; izde görünür.
     const t = await X.tes(1);
     const h2 = await X.ac(K.hzon); await X.ekle(h2, t.kayit, 1, K.hzon); await X.gozden(h2, K.hzon);
@@ -383,7 +402,7 @@ async function grupY() {
     const rb = await pb; await cb.query(rb.ok ? "commit" : "rollback"); await cb.end();
     const farkA = O.farklar(a3, X.oz());
     const yaA = !farkA.some((t) => /^(stk2_hakedis|stk2_mali|stk_fis|car_hareket|kas_hareket|fis_sayac)/.test(t));
-    ok("O-Y4 yarış (a): yetki kaldırma işlemi açıkken gelen onay değişiklik sayacında bekler; kaldırma kesinleşince SON YETKİ DENETİMİ 42501 verir — fiş / cari / mali / hakediş yazılmaz (yalnız Tanımlar ve sayaç değişti)",
+    ok("O-Y4 yarış (a): yetki kaldırma işlemi açıkken gelen onay Tanımlar satır kilidinde (FOR SHARE) bekler; kaldırma kesinleşince kilit altındaki yetki denetimi 42501 verir — fiş / cari / mali / hakediş yazılmaz (yalnız Tanımlar ve sayaç değişti)",
       bek && kodu(rb) === "42501" && yaA, `bekledi ${bek} ${kd(rb)} değişen: ${farkA.join(",")}`);
     await yetkiVer(c, "on", YT.on);
     // (b) onay açıkken yetki kaldırma → kaldırma bekler (değişiklik sayacı), onay kesinleşir; sıralamada onay önce. Kaldırma sonrası sonuç / tekrar 42501.
@@ -398,13 +417,17 @@ async function grupY() {
     await ca.query(ra.ok ? "commit" : "rollback"); await ca.end();
     const rk2 = await pk; await c2.query(rk2.ok ? "commit" : "rollback");
     const tek4 = await fn(c, K.on, "stk2_hakedis_onayla", y4);
-    ok("O-Y5 yarış (b): onay açıkken gelen yetki kaldırma değişiklik sayacında bekler; onay kesinleşir (sıralamada önce), kaldırma ardından kesinleşir; onaylayanın yeniden gönderimi artık 42501",
+    ok("O-Y5 yarış (b): onay açıkken gelen yetki kaldırma Tanımlar satır kilidinde bekler; onay kesinleşir (sıralamada önce), kaldırma ardından kesinleşir; onaylayanın yeniden gönderimi artık 42501",
       ra.ok && bek2 && rk2.ok && kodu(tek4) === "42501" && (await X.baslik(H3.h)).durum === "kesin", `${kd(ra)} bekledi ${bek2} ${kd(rk2)} | tekrar ${kodu(tek4)}`);
     await yetkiVer(c, "on", YT.on);
     // Denetim sırası: yetki istek defterinden ÖNCE (pg_proc gövdesinde).
-    const sira = (await c.query(`select p.proname, position('stk2_a4o_y' in pg_get_functiondef(p.oid)) y, position('stk2_a4h_istek(' in pg_get_functiondef(p.oid)) i
-      from pg_proc p where p.proname in ('stk2_hakedis_onayla', 'stk2_hakedis_reddet') order by 1`)).rows;
-    ok("O-Y6 onay ve red uçlarında yetki denetimi istek defterinden önce", sira.length === 2 && sira.every((x) => x.y > 0 && x.y < x.i), JSON.stringify(sira));
+    const sira = (await c.query(`select p.proname, position('stk2_a4o_yetki()' in d) y, position('stk2_a4h_istek(' in d) i,
+      position('from public.tanimlar where id = ''tekil'' for share' in d) k, position('stk2_a4o_yetki()' in substr(d, position('for share' in d))) y2,
+      position('stk2_a4o_yaz_yetki' in d) eski, position('fis_tek_kes' in d) ft, position('car_yaz' in d) cy
+      from pg_proc p, pg_get_functiondef(p.oid) d where p.proname in ('stk2_hakedis_onayla', 'stk2_hakedis_reddet') order by 1`)).rows;
+    const [so, sr] = sira;
+    ok("O-Y6 gövde sırası: onay ve red uçlarında yetki denetimi istek defterinden önce; onayda Tanımlar FOR SHARE istek defterinden önce ve ardından yetki yeniden; eski kaydetme denetimi / fis_tek_kes / car_yaz çağrısı yok; red kilit almaz",
+      sira.length === 2 && sira.every((x) => x.y > 0 && x.y < x.i && !x.eski && !x.ft && !x.cy) && so.k > so.y && so.k < so.i && so.y2 > 0 && sr.k === 0, JSON.stringify(sira));
     await son(X, "O-Y7");
   } finally { await c2.end().catch(() => {}); await c.end(); }
 }
@@ -472,11 +495,24 @@ async function grupB() {
       `${kd(b6)} | ${yR.defter} ${kd(r6)} ${m6 && [m6.defter, m6.fis.defter, m6.car.defter].join("/")}`);
     ok("O-B7 KD-1: ayar sonradan Genel'e dönünce kesin fişin başlığı, cari satırı ve mali kaydı DEĞİŞMEZ (Resmi); önizleme fişteki defteri gösterir",
       m6b.defter === "Resmi" && m6b.fis.defter === "Resmi" && m6b.car.defter === "Resmi" && o6.ok && o6.s.defter === "Resmi", `${m6b.defter}/${m6b.fis.defter}/${m6b.car.defter} önizleme ${o6.s && o6.s.defter}`);
-    // Tanımlar'da tanınmayan defter değeri → Genel (istemci 077 kuralı).
-    await defterAyari(c, "Kara");
-    const o7 = await X.onizle((await X.hazir(1)).h);
+    // 9. tur madde 1: tanınmayan / eksik / boş / metin olmayan / küçük harfli defter ayarı Genel SAYILMAZ → önizleme engeli M2448 + onay M2448, yarım kayıt yok.
+    const H8 = await X.hazir(1);
+    const yG8 = await X.yuk(H8.h);
+    const b8 = [];
+    for (const [ad, sql] of [["Kara", `'"Kara"'`], ["genel", `'"genel"'`], ["boş", `'""'`], ["sayı", "'1'"], ["null", "'null'"], ["yok", null]]) {
+      await c.query(sql == null ? "update tanimlar set veri = veri #- '{firmaBilgileri,iscilikDefteri}' where id = 'tekil'"
+        : `update tanimlar set veri = jsonb_set(veri, '{firmaBilgileri,iscilikDefteri}', ${sql}::jsonb) where id = 'tekil'`);
+      const o8 = await X.onizle(H8.h);
+      const rG = await yarimsiz(X, () => fn(c, K.on, "stk2_hakedis_onayla", { ...yG8, istek: ist("hon") })); // önizlemede Genel görmüş ekran
+      const rN = await yarimsiz(X, () => fn(c, K.on, "stk2_hakedis_onayla", { ...yG8, istek: ist("hon"), defter: o8.ok ? o8.s.defter : null })); // yeni önizlemenin defteri (null)
+      b8.push({ ad, on: o8.ok && o8.s.onaylanabilir === false && o8.s.defter === null && o8.s.engeller.some((e) => e.kod === "M2448" && /Genel \/ Resmi \/ Muhasebe/.test(e.neden)),
+        kG: kodu(rG), kN: kodu(rN), ayni: rG.ayni && rN.ayni, ileti: rG.ileti });
+    }
     await defterAyari(c, "Genel");
-    ok("O-B8 tanınmayan defter ayarı (istemci 077 kuralı gibi) Genel sayılır", o7.ok && o7.s.defter === "Genel", o7.s && o7.s.defter);
+    const r8 = await X.onayla(H8.h);
+    ok("O-B8 eksik / tanınmayan defter ayarı ('Kara', 'genel', boş, sayı, null, anahtar yok) Genel SAYILMAZ: önizleme defter=null + engel M2448 «Genel / Resmi / Muhasebe seçilmeli», onaylanabilir=false; önizlemede Genel görmüş ekranın onayı da yeni önizlemenin (null) onayı da M2448, yarım kayıt yok; ayar düzelince onay geçer",
+      b8.every((x) => x.on && x.kG === "M2448" && x.kN === "M2448" && x.ayni) && /eksik ya da geçersiz/.test(b8[0].ileti) && r8.ok,
+      b8.map((x) => `${x.ad}:${x.on ? "önz✓" : "önz✗"} ${x.kG}/${x.kN}${x.ayni ? "" : "≠"}`).join(" ") + ` | düzelince ${kd(r8)} | «${kisa(b8[0].ileti, 120)}»`);
     await son(X, "O-B9");
   } finally { await c.end(); }
 }
@@ -719,6 +755,143 @@ async function grupP() {
   } finally { await c.end(); }
 }
 
+// ════════════════ D — defter ayarı yarışı (9. tur madde 3) ════════════════
+// "Son yetki kontrolü, defterin değişmediğini kanıtlamaz. Önizlemede görülen defterin onay boyunca geçerliliğini kilit veya sürüm denetimiyle
+// güvenceye al." Onay Tanımlar satırını FOR SHARE kilitler. D4 karşı deneyi: değişiklik sayacı tetiği kapatılınca (kilit sırasının yan etkisi
+// olarak koruma vermesin diye) kilitsiz gövde anomali üretir, kilitli gövde üretmez.
+async function grupD() {
+  yaz("\n── D — Tanımlar defter ayarı ↔ onay yarışı (iki sıra, geçersiz ayar), karşı deney (kilitsiz gövde)");
+  const X = await kopyaH("od");
+  const c = X.c;
+  const c1 = await baglan(X.db), c2 = await baglan(X.db);
+  const tum = [];
+  try {
+    const ac = async (cl, e) => { await cl.query("begin"); await cl.query("set local lock_timeout = '15s'"); if (e) await oturumAc(cl, e); };
+    const bekliyorMu = async (cl) => { for (let i = 0; i < 60; i++) { if ((await deger(c, "select wait_event_type from pg_stat_activity where pid = $1", [cl.processID])) === "Lock") return true; await O.uyu(50); } return false; };
+    // Bekleyen oturumun beklediği kilit: tablo adı (satır kilidinde tuple / transactionid → hangi tablo satırı, pg_locks'tan çıkarılır).
+    // Teşhis: bekleyen oturumun beklediği kilit türü + (satır kilidiyse) beklenen satırın tablosu, beklenen oturumun son sorgusu.
+    // (Satır beklemesinde bekleyen, satırın tuple kilidini tutar ve transactionid'de bekler; tablo tuple kilidinden okunur.)
+    const neBekliyor = async (cl) => (await c.query(`select l.locktype || coalesce(':' || l.relation::regclass::text, '') ||
+        coalesce(' satır:' || (select string_agg(t.relation::regclass::text, ',') from pg_locks t where t.pid = $1 and t.locktype = 'tuple'), '') w
+        from pg_locks l where l.pid = $1 and not l.granted`, [cl.processID])).rows.map((x) => x.w).join(";");
+    const ayarSql = (d) => [`update tanimlar set veri = jsonb_set(veri, '{firmaBilgileri,iscilikDefteri}', $1::jsonb) where id = 'tekil'`, [JSON.stringify(d)]];
+    const onayTx = (cl, y) => deneTx(cl, "select stk2_hakedis_onayla($1::jsonb) r", [JSON.stringify(y)]).then((r) => { if (r.ok) r.s = r.rows[0].r; return r; });
+    const yaziliMi = (a) => O.farklar(a, X.oz()).filter((t) => /^(stk2_hakedis|stk2_mali|stk_fis|car_hareket|kas_hareket|fis_sayac)/.test(t));
+    // (a) ayar değişikliği açıkken onay gelir.
+    async function ayarOnce(yeni, H) {
+      const y = await X.yuk(H.h); const a = X.oz();
+      await ac(c2, null); const ra = await deneTx(c2, ...ayarSql(yeni));
+      await ac(c1, K.on); const pb = onayTx(c1, y);
+      const bekledi = await bekliyorMu(c1);
+      await c2.query(ra.ok ? "commit" : "rollback");
+      const rb = await pb; await c1.query(rb.ok ? "commit" : "rollback");
+      tum.push(ra, rb);
+      return { y, ra, rb, bekledi, yazilan: yaziliMi(a) };
+    }
+    // (b) onay açıkken ayar değişikliği gelir.
+    async function onayOnce(yeni, H) {
+      const y = await X.yuk(H.h);
+      await ac(c1, K.on); const ra = await onayTx(c1, y);
+      await ac(c2, null); const pb = deneTx(c2, ...ayarSql(yeni));
+      const bekledi = await bekliyorMu(c2);
+      const ne = bekledi ? await neBekliyor(c2) : "";
+      // c2 beklemiyorsa (kilitsiz gövde) Tanımlar değişikliği ONAY KESİNLEŞMEDEN kesinleşir.
+      let ayarOnceKesin = false;
+      if (!bekledi) { const rb0 = await pb; await c2.query(rb0.ok ? "commit" : "rollback"); ayarOnceKesin = rb0.ok; }
+      await c1.query(ra.ok ? "commit" : "rollback");
+      const rb = bekledi ? await pb : { ok: ayarOnceKesin, kod: "KABUL" };
+      if (bekledi) await c2.query(rb.ok ? "commit" : "rollback");
+      tum.push(ra, rb);
+      return { y, ra, rb, bekledi, ayarOnceKesin, ne };
+    }
+    const oz = (r) => `onay ${kd(r.ra.s ? r.ra : r.rb)} · bekledi ${r.bekledi}`;
+
+    // D1: Genel → Resmi değişikliği açıkken onay (ekran Genel görmüş) → bekler → M2441 bayat (defter), hiçbir şey yazılmaz.
+    let H = await X.hazir(1);
+    const d1 = await ayarOnce("Resmi", H);
+    ok("O-D1 yarış (a): Tanımlar defter değişikliği (Genel→Resmi) açıkken gelen onay Tanımlar kilidinde BEKLER; değişiklik kesinleşince onay yeni değeri okur → M2441 «defter … bayat»; fiş / cari / mali / hakediş yazılmaz",
+      d1.y.defter === "Genel" && d1.ra.ok && d1.bekledi && kodu(d1.rb) === "M2441" && /defter/.test(d1.rb.ileti) && d1.yazilan.length === 0 && (await X.baslik(H.h)).durum === "taslak",
+      `ekran ${d1.y.defter} · bekledi ${d1.bekledi} · ${kd(d1.rb)} · yazılan ${d1.yazilan.join(",") || "yok"}`);
+    // D2: aynı taslak yeniden önizlenir (Resmi) → onay Resmi yazar.
+    const r2 = await X.onayla(H.h); const m2 = await X.mali(H.h);
+    ok("O-D2 yeniden önizleme Resmi gösterir; onay fiş + cari + mali kaydı Resmi yazar", r2.ok && m2.defter === "Resmi" && m2.fis.defter === "Resmi" && m2.car.defter === "Resmi", `${kd(r2)} ${m2 && m2.defter}`);
+    // D3: onay açıkken ayar Resmi→Muhasebe → ayar BEKLER; onay Resmi ile kesinleşir; ardından ayar Muhasebe; fiş Resmi kalır.
+    H = await X.hazir(1);
+    const d3 = await onayOnce("Muhasebe", H);
+    const m3 = await X.mali(H.h);
+    const ayar3 = await deger(c, "select veri -> 'firmaBilgileri' ->> 'iscilikDefteri' from tanimlar where id = 'tekil'");
+    ok("O-D3 yarış (b): onay açıkken gelen Tanımlar defter değişikliği onayın kesinleşmesini BEKLER; onay ekranın gördüğü defterle (Resmi) kesinleşir, ayar ardından Muhasebe olur; kesin fiş Resmi kalır",
+      d3.y.defter === "Resmi" && d3.ra.ok && d3.bekledi && d3.rb.ok && m3.defter === "Resmi" && m3.fis.defter === "Resmi" && m3.car.defter === "Resmi" && ayar3 === "Muhasebe",
+      `${oz(d3)} · fiş ${m3 && m3.fis.defter} · ayar ${ayar3}`);
+    // D4: geçersiz ayar ('Kara') açıkken onay → bekler → M2448; ayar düzelince (Muhasebe) yeniden önizleme + onay geçer.
+    await X.c.query(...ayarSql("Muhasebe"));
+    H = await X.hazir(1);
+    const d4 = await ayarOnce("Kara", H);
+    await X.c.query(...ayarSql("Muhasebe"));
+    const r4 = await X.onayla(H.h);
+    ok("O-D4 yarış (a) geçersiz ayarla: ayar 'Kara' yapılırken gelen onay bekler; kesinleşince M2448 (eksik / geçersiz), hiçbir şey yazılmaz; ayar düzelince onay geçer",
+      d4.bekledi && kodu(d4.rb) === "M2448" && d4.yazilan.length === 0 && r4.ok, `bekledi ${d4.bekledi} · ${kd(d4.rb)} · yazılan ${d4.yazilan.join(",") || "yok"} · sonra ${kd(r4)}`);
+    // D5: Tanımlar kilidi PAYLAŞIMLI: Tanımlar satırını FOR SHARE tutan başka bir işlem (ör. başka bir onay) açıkken onay beklemeden geçer.
+    H = await X.hazir(1); const y5 = await X.yuk(H.h);
+    await ac(c2, null); await c2.query("select 1 from tanimlar where id = 'tekil' for share");
+    await ac(c1, K.on); const p5 = onayTx(c1, y5);
+    const bek5 = await bekliyorMu(c1);
+    const r5 = await p5; await c1.query(r5.ok ? "commit" : "rollback"); await c2.query("commit");
+    tum.push(r5);
+    // İki gerçek onay (farklı hakediş) aynı anda: ikisi de kesinleşir; ikincinin beklemesi (varsa) Tanımlar'da DEĞİL — bilgi olarak yazılır.
+    const Ha = await X.hazir(1), Hb = await X.hazir(1);
+    const ya = await X.yuk(Ha.h), yb = await X.yuk(Hb.h);
+    await ac(c1, K.on); const r5a = await onayTx(c1, ya);
+    await ac(c2, K.on2); const p5b = onayTx(c2, yb);
+    const bek5b = await bekliyorMu(c2);
+    const ne5 = bek5b ? await neBekliyor(c2) : "";
+    await c1.query(r5a.ok ? "commit" : "rollback");
+    const r5b = await p5b; await c2.query(r5b.ok ? "commit" : "rollback");
+    tum.push(r5a, r5b);
+    ok("O-D5 Tanımlar kilidi paylaşımlı: Tanımlar satırını FOR SHARE tutan açık işlem varken onay BEKLEMEDEN geçer; farklı hakedişlerin iki onayı aynı anda ikisi de kesinleşir (ikincinin beklemesi Tanımlar satırında değil)",
+      r5.ok && !bek5 && r5a.ok && r5b.ok && !/tanimlar/.test(ne5), `paylaşımlı tutucu varken ${kd(r5)} bekledi ${bek5} · iki onay ${kodu(r5a)} / ${kodu(r5b)} · ikinci bekledi ${bek5b}${ne5 ? " (" + ne5 + ")" : ""}`);
+
+    // KARŞI DENEY. Değişiklik sayacı (degisiklik_bump: Tanımlar'ın kendi tetiği VE Tanımlar aynası stk_tanim_aynasi üzerinden, onayda da
+    // stk_fis / car_hareket tetikleri) Tanımlar yazmasını onayla aynı sayaç satırında sıraya sokar; bu yan etki koruma gibi görünmesin diye
+    // kopyada sayaç İŞLEVİ etkisizleştirilir (ilk denemede yalnız Tanımlar tetiğini kapatmak yetmedi: ayar yazması aynadan sayaca ulaştı).
+    // Önce kilitsiz gövde (FOR SHARE satırı çıkarılmış), sonra asıl gövde, aynı (b) senaryosu. Sonunda işlev ve gövde eski hâline döner.
+    const asil = await deger(c, "select pg_get_functiondef('public.stk2_hakedis_onayla(jsonb)'::regprocedure)");
+    const KILIT = "perform 1 from public.tanimlar where id = 'tekil' for share;";
+    const kilitsiz = asil.replace(KILIT, "null; -- KARŞI DENEY: kilit çıkarıldı");
+    const sayac = await deger(c, "select pg_get_functiondef('public.degisiklik_bump()'::regprocedure)");
+    const tg = sayac.includes("update public.degisiklik") ? 1 : 0;
+    await c.query("create or replace function public.degisiklik_bump() returns trigger language plpgsql security definer set search_path = public as $$ begin return null; end $$");
+    await X.c.query(...ayarSql("Genel"));
+    let k1, k2, mk1, mk2, ayK1, ayK2;
+    try {
+      await c.query(kilitsiz);
+      H = await X.hazir(1);
+      k1 = await onayOnce("Resmi", H); mk1 = await X.mali(H.h);
+      ayK1 = await deger(c, "select veri -> 'firmaBilgileri' ->> 'iscilikDefteri' from tanimlar where id = 'tekil'");
+      await c.query(asil);
+      await X.c.query(...ayarSql("Genel"));
+      H = await X.hazir(1);
+      k2 = await onayOnce("Resmi", H); mk2 = await X.mali(H.h);
+      ayK2 = await deger(c, "select veri -> 'firmaBilgileri' ->> 'iscilikDefteri' from tanimlar where id = 'tekil'");
+    } finally {
+      await c.query(asil);
+      await c.query(sayac);
+    }
+    const govdeGeri = (await deger(c, "select pg_get_functiondef('public.stk2_hakedis_onayla(jsonb)'::regprocedure)")) === asil
+      && (await deger(c, "select pg_get_functiondef('public.degisiklik_bump()'::regprocedure)")) === sayac;
+    ok("O-D6 KARŞI DENEY (değişiklik sayacı etkisiz): KİLİTSİZ gövdede onay açıkken Tanımlar defteri Genel→Resmi BEKLEMEDEN kesinleşir, ardından onay eski defterle (Genel) kesinleşir — ayar Resmi iken Genel fiş yazılmış olur (anomali)",
+      tg === 1 && kilitsiz !== asil && k1.ra.ok && !k1.bekledi && k1.ayarOnceKesin && mk1.fis.defter === "Genel" && ayK1 === "Resmi",
+      `bekledi ${k1.bekledi}${k1.ne ? " (" + k1.ne + ")" : ""} · ayar önce kesinleşti ${k1.ayarOnceKesin} · fiş ${mk1 && mk1.fis.defter} · ayar ${ayK1}`);
+    ok("O-D7 aynı koşulda ASIL gövde: Tanımlar değişikliği onayın kesinleşmesini bekler (anomali yok: Genel fiş, Resmi ayardan ÖNCE kesinleşir); gövde ve sayaç işlevi eski hâline döndü",
+      k2.ra.ok && k2.bekledi && !k2.ayarOnceKesin && k2.rb.ok && mk2.fis.defter === "Genel" && ayK2 === "Resmi" && govdeGeri,
+      `bekledi ${k2.bekledi}${k2.ne ? " (" + k2.ne + ")" : ""} · fiş ${mk2 && mk2.fis.defter} · ayar ${ayK2} · gövde geri ${govdeGeri}`);
+    const kil = tum.filter((r) => kodu(r) === "40P01").length;
+    ok("O-D8 D yarışlarında kilitlenme (40P01) sayısı 0", kil === 0, `40P01: ${kil} / ${tum.length}`);
+    await X.c.query(...ayarSql("Genel"));
+    await son(X, "O-D9");
+  } finally { await c1.end().catch(() => {}); await c2.end().catch(() => {}); await c.end(); }
+}
+
 (async () => {
   const bas = Date.now();
   yaz(`A4 dilim 3 (hakediş onayı + işçilik tahakkuku) sınaması — gruplar ${SECIM.join(",")} (A3 fikstürü + M4 + M4-2 + M4-3; şablon ${process.env.M2_SABLON || "den210"})`);
@@ -728,7 +901,7 @@ async function grupP() {
     psql(A3.FIKS, ["-f", M42]);
     KC = A3.yeniDb("kc", A3.FIKS);
     psql(A3.FIKS, ["-f", M43]);
-    const G = { K: grupK, O: grupO, T: grupT, Y: grupY, B: grupB, G: grupG, R: grupR, E: grupE, P: grupP };
+    const G = { K: grupK, O: grupO, T: grupT, Y: grupY, B: grupB, G: grupG, R: grupR, E: grupE, D: grupD, P: grupP };
     for (const g of SECIM) if (G[g]) await G[g]();
   } catch (e) {
     kal++; kalanlar.push("BEKLENMEYEN HATA");
