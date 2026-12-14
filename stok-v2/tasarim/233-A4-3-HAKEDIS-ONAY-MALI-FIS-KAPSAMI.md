@@ -203,6 +203,9 @@ Hepsinde hiçbir şey yazılmaz; ekran taslağı sunucudan yeniden okur, kendili
 
 ## 5. Ekran kapsamı (A4-3E; ayrıntısı kod turundan önce 232 kalıbında kısa ek)
 
+> **9. tur (14 Aralık):** ayrıntılı ekran kapsamı ve kabul ölçütleri ayrı belgede: **234-A4-3E-HAKEDIS-ONAY-EKRAN-KAPSAMI.md** (yalnız belge).
+> Aşağıdaki özet onun girdisidir; çelişirse 234 geçerlidir.
+
 - "Hakediş onayı" sekmesi: yalnız `hakedis.onayla` + `ucret.gor` + Üretim / Cari görüntüleme. **Karar K3-7:** ayrı "onaya sunuldu"
   durumu YOK; onaylayanın listesi gözden geçirilmiş ve güncel sürümü gözden geçirilmiş sürüme eşit taslakları "onay bekleyen" olarak
   bulur (süzgeç; gözden geçirilmemiş / sonradan değişmiş taslaklar ayrı grupta, onay düğmesiz);
@@ -318,6 +321,10 @@ sınamada `maliOzet()` (dilim 2'deki; `car_`, `kas_`, `fis_`, `cek`, `muhasebe`,
 | KD-4 | "Eski teslim fişindeki defter ayrışması açık bulgu olarak kalsın; bu çalışmayı genişletme. Yeni hakediş yolunda ayrışma sunucuda engellensin." | O-O9, O-P3 (eski yol açık bulgu) |
 | K3-7 | "Ayrı "onaya sunuldu" durumu şart değil; gözden geçirilmiş ve onay bekleyen taslaklar onaylayanın listesinde bulunabilsin." | §5, H3-R3 |
 | 3.5 | "Kesin hakedişe bağlı teslimin geri alınmasını engelleme kuralı uygun: fiziksel/mali düzeltme yolu 4. dilimde ayrıca tamamlanmalı." | §3.5 |
+| 9-1 | "Tanınmayan defteri "Genel" sayma. Eksik/geçersiz ayarda onay açık hata ile dursun; hiçbir kayıt yazılmasın." | M2448; A4-3-RAPOR O-B8, O-D4; ekran 234 §4 |
+| 9-2 | "Yetkiyi açık tanımla: hakediş onayı için hakedis.onayla ve gereken görüntüleme hakları esas olsun. "Herhangi bir modülde kaydetme" gibi ilgisiz bir ek koşul kullanma. Ortak yazıcı bunu gerektiriyorsa genel yetkiyi gevşetmeden dar bir iç yol kur." | `stk2_a4o_fis_yaz`; O-Y1, O-Y1b, O-Y1c, O-K6 |
+| 9-3 | "Defter ayarı değişikliği yarışını ayrıca doğrula. Son yetki kontrolü, defterin değişmediğini kanıtlamaz. Önizlemede görülen defterin onay boyunca geçerliliğini kilit veya sürüm denetimiyle güvenceye al." | Tanımlar FOR SHARE; O-D1–O-D8 (karşı deney O-D6) |
+| 9-4 | ""Değişti" taslağın gerekçeyle reddedilebilmesi uygun; onaylanması için yeniden gözden geçirme zorunlu kalmalı." | O-R5, O-B2, O-B4; ekran 234 O6 |
 
 ---|---|---|
 | K3-1 | Yetki anahtarının adı ve yeri | `hakedis.onayla` ("Hakediş onayı (muhasebe)"). Alış faturası onayı (A4-7) gelince ayrı anahtar; tek "muhasebe onayı" anahtarı belge türlerini birbirine bağlar. |
@@ -341,6 +348,11 @@ sınamada `maliOzet()` (dilim 2'deki; `car_`, `kas_`, `fis_`, `cek`, `muhasebe`,
 
 ## 9. Bu belgenin durumu
 
+9. tur, 14 Aralık 2026 (kullanıcı: üç nokta): (1) eksik / tanınmayan işçilik defteri ayarı artık "Genel" SAYILMAZ — önizleme engeli ve onay
+M2448, hiçbir kayıt yazılmaz; (2) onay yetkisi = `hakedis.onayla` + ücret görme + Üretim / Cari görüntüleme; "7 modülden birinde kaydetme"
+şartı kaldırıldı, cari satırı genel `car_yaz` / `fis_tek_kes` yerine uygulama rollerine kapalı dar iç yazıcıyla (`stk2_a4o_fis_yaz`) yazılır,
+genel yetki gevşetilmedi; (3) onay Tanımlar satırını işlem boyunca FOR SHARE kilitler — önizlenen defter onay kesinleşene dek değişemez
+(karşı deneyle ölçüldü). `a4o-sinama.js` 85 ✓ / 0 ✗ (iki şablon); a4h H-O5 / H-P16 işlev adı listesiyle (M4-3 kurulu 88 ✓ / 0 ✗). Kabul sunumu: A4-3-RAPOR §8 (wm2 `167bcd95`). Ekran kapsamı: 234. Yerel kabul kararı kullanıcıda.
 3. sürüm, 14 Aralık 2026: K3-6 için karar B ve KD-1–KD-4 işlendi. Ardından YALNIZ YEREL sunucu uygulaması yazıldı ve sınandı:
 `M4-3-hakedis-onay.sql` + geri al, `a4o-sinama.js` 74 ✓ / 0 ✗ (iki şablon) — ayrıntı ve ölçülmeyenler `stok-v2/model2/A4-3-RAPOR.md`
 (dal `claude/model2-yerel`). Ekran (A4-3E), ücret taşıma, canlı, main, yayın YOK.
