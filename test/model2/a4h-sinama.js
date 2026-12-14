@@ -34,6 +34,8 @@ function ok(kod, kosul, ayrinti = "") {
 }
 const kisa = (s, n = 200) => String(s == null ? "" : s).replace(/psql:[^ ]*: /g, "").replace(/\s+/g, " ").slice(0, n);
 const esit = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+// Ayrıntı yanıtı iç içe: hiçbir düzeyde ücret / tutar anahtarı olmamalı (birim kimliği burada serbest — miktar birimi, ücret değil).
+const derinTutarYok = (s) => s != null && !/"[^"]*(ucret|tutar)[^"]*":/i.test(JSON.stringify(s));
 const tutarYok = (s) => s && typeof s === "object" && !Object.keys(s).some((k) => /ucret|tutar|birim/i.test(k));
 
 // Kullanıcılar. Hazırlayıcı (K-H1): hakedis.hazirla + ucret.gor + Üretim ve Cari görüntüleme. Diğerleri birer eksikle.
@@ -121,6 +123,7 @@ async function kopyaH(ad, { birim = 10 } = {}) {
     bagKaldir: (id, ek = {}, e = K.sy) => fn(c, e, "stk2_bolum_proses_kaldir", { istek: ist("bpk"), bag_id: id, gerekce: "bölüm kapandı", ...ek }),
     dogrula: (kayit, ek = {}, e = K.sy) => fn(c, e, "stk2_iscilik_sinif_dogrula", { istek: ist("isd"), kayit_id: kayit, gerekce: "usta ile konuşuldu", ...ek }),
     bekleyenler: (kisi = null, e = K.sy) => oturumSql(c, e, "select * from stk2_iscilik_sinif_bekleyenler($1)", [kisi]),
+    ayr: (kayit, e = K.sy) => oturumSql(c, e, "select stk2_iscilik_sinif_ayrinti($1) r", [kayit]).then((r) => { if (r.ok) r.s = r.rows[0].r; return r; }),
     ek: (kayit) => tek(c, "select sinif, sinif_kaynak, belirsiz_neden, bolum_id, array_to_string(proses_bolumleri, ',') bolumler, bolum_proses_id, birim_id, trim_scale(miktar_adim)::text adim, teslimde, dogrulama_zamani is not null dogrulandi from stk2_iscilik_sinif where kayit_id = $1", [kayit]),
     engel: (kayit) => deger(c, "select stk2_a4h_engel($1)", [kayit]),
   };
@@ -188,8 +191,8 @@ async function grupK() {
     const UC18 = ["stk2_bolum_proses_bagla", "stk2_bolum_proses_kaldir", "stk2_bolum_prosesleri", "stk2_calisan_sinif_kaldir", "stk2_calisan_sinif_tanimla",
       "stk2_calisan_siniflari", "stk2_hakedis_adaylari", "stk2_hakedis_ayrinti", "stk2_hakedis_gozden_gecir", "stk2_hakedis_istek_sonuc", "stk2_hakedis_onizle",
       "stk2_hakedis_satir_cikar", "stk2_hakedis_satir_ekle", "stk2_hakedis_taslak_ac", "stk2_hakedis_taslak_iptal", "stk2_hakedis_taslaklari",
-      "stk2_iscilik_sinif_bekleyenler", "stk2_iscilik_sinif_dogrula"];
-    ok("H-K6 Yönetici oturumu hakediş / sınıf tablolarını, denetim görünümünü, iç işlevleri doğrudan okuyamaz, yazamaz (42501); authenticated'a yalnız 18 uç işlev (10 taslak + 8 sınıf) açık, anon'a hiçbiri",
+      "stk2_iscilik_sinif_ayrinti", "stk2_iscilik_sinif_bekleyenler", "stk2_iscilik_sinif_dogrula"];
+    ok("H-K6 Yönetici oturumu hakediş / sınıf tablolarını, denetim görünümünü, iç işlevleri doğrudan okuyamaz, yazamaz (42501); authenticated'a yalnız 19 uç işlev (10 taslak + 9 sınıf) açık, anon'a hiçbiri",
       r.every((x) => kodu(x) === "42501") && esit(acik, UC18) && uc.every((x) => !x.n),
       `${r.map(kodu).join(" ")} | açık: ${acik.join(",")}`);
     // 2. tur: teslim eki de veridir (teslimde sabitlenen sınıf / birim / adım yeniden üretilemez) → taslak yokken bile geri al durur.
@@ -940,6 +943,85 @@ async function grupP() {
     ok("H-P10 doğrudan yazma: bayrakla bile ekin dolu sınıfı / adımı değişmez, ek silinmez, sınıf satırının içeriği değişmez (M2425); bayraksız M2425",
       bz.every((r) => kodu(r) === "M2425") && kodu(bz0) === "M2425", `${bz.map(kodu).join(" ")} ${kodu(bz0)}`);
     await son(X, "H-P11");
+    // ── 4. tur: teslim anı bilgisi ≠ bugünkü bilgi; bağlam dışı bölüm yalnız açık işaret + ayrı gerekçe + iz satırıyla.
+    // P12 — teslim anı alanları (bekleyenler + ayrıntı ucu). kU1b: maaşlı s1 çalışan, proses o an HİÇBİR bölüme bağlı değildi (bağlam boş).
+    const bekA = await X.bekleyenler();
+    const kTb = (bekA.rows || []).find((x) => x.kayit_id === kU1b.kayit);
+    const ay0 = await X.ayr(kU1b.kayit);
+    const ayYet = [await X.ayr(kU1b.kayit, K.hz), await X.ayr(kU1b.kayit, K.gor), await X.ayr(kU1b.kayit, K.syB)];
+    // Bağlam YANLIŞ durumu: s1 bağı kalkar → proses yalnız s2'de; u1 (maaşlı s1) teslim eder → çelişki, teslim bağlamı «bol-s2».
+    const kb1 = await X.bagKaldir(b2.s.bag_id);
+    const atU1c = await X.ver(PER.u1, 2);
+    const kY = await X.tes(atU1c, 1);
+    const eY = await X.ek(kY.kayit);
+    const b3 = await X.bagla("bol-s1", PRK);   // bugün yeniden iki bölüme bağlı — teslim anı bilgisi değişmemeli
+    const bekB = await X.bekleyenler();
+    const bY = (bekB.rows || []).find((x) => x.kayit_id === kY.kayit);
+    const ayY0 = await X.ayr(kY.kayit);
+    ok("H-P12 teslim anı bilgisi bugünkü bilgiden AYRI döner: bağlamı boş kayıt (teslim bağlamı [], teslimdeki sınıf maaşlı s1; bugün [s1,s2]) ve çelişkili kayıt (teslim bağlamı [s2], bugün yeniden [s1,s2]) — bekleyenler teslim_* / bugunku_* alanları ve ayrıntı ucu (teslim · bugun_bilgi ayrı nesne, tutar / ücret anahtarı yok); ayrıntı yalnız sınıf yöneticisine (hazırlayıcı / ücret görücü / belgesiz 42501)",
+      bekA.ok && kTb && esit(kTb.teslim_proses_bolumleri, []) && kTb.teslim_calisan_sinif === "maasli_bolum" && kTb.teslim_calisan_bolum_id === "bol-s1"
+      && esit(kTb.bugunku_proses_bolumleri, ["bol-s1", "bol-s2"])
+      && ay0.ok && derinTutarYok(ay0.s) && ay0.s.bekleyen === true && ay0.s.neden === "bolum_proses_tanimsiz" && esit(ay0.s.teslim.proses_bolumleri, [])
+      && ay0.s.teslim.calisan_sinif && ay0.s.teslim.calisan_sinif.sinif === "maasli_bolum" && ay0.s.teslim.calisan_sinif.bolum_id === "bol-s1"
+      && esit(ay0.s.bugun_bilgi.proses_bolumleri.map((x) => x.id), ["bol-s1", "bol-s2"]) && ay0.s.baglam_disi === null && ay0.s.kayit.proses_ad
+      && ayYet.every((r) => kodu(r) === "42501")
+      && kb1.ok && eY.sinif === null && eY.belirsiz_neden === "celiski_bolum_proses" && eY.bolumler === "bol-s2" && b3.ok
+      && bY && esit(bY.teslim_proses_bolumleri, ["bol-s2"]) && esit(bY.bugunku_proses_bolumleri, ["bol-s1", "bol-s2"]) && bY.teslim_calisan_bolum_id === "bol-s1"
+      && ayY0.ok && esit(ayY0.s.teslim.proses_bolumleri.map((x) => x.id), ["bol-s2"]) && ayY0.s.teslim.proses_bolumleri[0].ad === "Sınama bölümü 2",
+      `${JSON.stringify(kTb).slice(0, 200)} | ${JSON.stringify(ay0.s).slice(0, 260)} | ${ayYet.map(kodu).join(" ")} | ${JSON.stringify(eY)} | ${JSON.stringify(bY).slice(0, 160)}`);
+    // P13 — bağlam dışı bölüm seçimi.
+    const MB = { sinif: "maasli_bolum" };
+    const dd = [
+      await X.dogrula(kY.kayit, { ...MB, bolum_id: "bol-s1" }),
+      await X.dogrula(kY.kayit, { ...MB, bolum_id: "bol-s2", baglam_disi_bolum: true, baglam_disi_gerekce: "gereksiz" }),
+      await X.dogrula(kY.kayit, { ...MB, bolum_id: "bol-s1", baglam_disi_bolum: true }),
+      await X.dogrula(kY.kayit, { ...MB, bolum_id: "bol-s1", baglam_disi_bolum: true, baglam_disi_gerekce: "   " }),
+      await X.dogrula(kY.kayit, { ...MB, bolum_id: "bol-s1", baglam_disi_bolum: "evet", baglam_disi_gerekce: "x" }),
+      await X.dogrula(kY.kayit, { ...MB, bolum_id: "bol-s1", baglam_disi_gerekce: "işaretsiz gerekçe" }),
+      await X.dogrula(kU1b.kayit, { sinif: "parca_basi", baglam_disi_bolum: true, baglam_disi_gerekce: "x" }),
+      await X.dogrula(kU1b.kayit, { ...MB, bolum_id: "bol-s1" })];
+    const yukOk = { ...MB, bolum_id: "bol-s1", baglam_disi_bolum: true, baglam_disi_gerekce: "teslimdeki bağ yanlıştı: iş s1'de yapıldı (ustabaşı teyidi)" };
+    const ddYet = [await X.dogrula(kY.kayit, yukOk, K.hz), await X.dogrula(kY.kayit, yukOk, K.gor), await X.dogrula(kY.kayit, yukOk, K.syB)];
+    const n0 = await deger(c, "select count(*)::int from stk2_iscilik_sinif_istisna");
+    const yY = { istek: ist("isd"), kayit_id: kY.kayit, gerekce: "usta ile konuşuldu", ...yukOk };
+    const dY = await fn(c, K.sy, "stk2_iscilik_sinif_dogrula", yY);
+    const dYt = await fn(c, K.sy, "stk2_iscilik_sinif_dogrula", yY);   // aynı istek yeniden (yanıt kaybı) → aynı sonuç, ikinci iz yok
+    const dT = await X.dogrula(kU1b.kayit, { ...MB, bolum_id: "bol-s1", baglam_disi_bolum: true, baglam_disi_gerekce: "proses o gün hiçbir bölüme bağlı değildi" });
+    const dY2 = await X.dogrula(kY.kayit, yukOk);
+    const [eY2, eT2] = [await X.ek(kY.kayit), await X.ek(kU1b.kayit)];
+    const izler = (await c.query("select kayit_id, bolum_id, array_to_string(teslim_proses_bolumleri, ',') b, gerekce, yapan is not null yapan from stk2_iscilik_sinif_istisna order by zaman, id")).rows;
+    const ayY = await X.ayr(kY.kayit);
+    const rY = await X.ekle(hU1, kY.kayit, 1);
+    ok("H-P13 bağlam dışı bölüm: bağlamda olmayan bölüm işaretsiz M2438 «iş bağlamında değil (bağlam: bol-s2)»; bağlamdaki bölüme işaret M2420; ayrı gerekçesiz / boş gerekçe / true-false olmayan işaret / işaretsiz gerekçe / maaşlı olmayan sınıfta işaret M2420; bağlamı boş kayıtta işaretsiz M2438 «bağlam: yok»; hazırlayıcı / ücret görücü / belgesiz 42501; doğrusu kabul — ekin teslim bağlamı DEĞİŞMEZ, iz satırı teslim bağlamının kopyası + gerekçeyle yazılır; aynı istek yeniden aynı sonuç ve tek iz; ikinci doğrulama M2439; maaşlı → hakedişe girmez",
+      kodu(dd[0]) === "M2438" && /iş bağlamında değil/.test(dd[0].ileti) && /bol-s2/.test(dd[0].ileti) && dd.slice(1, 7).every((r) => kodu(r) === "M2420")
+      && kodu(dd[7]) === "M2438" && /bağlam: yok/.test(dd[7].ileti) && ddYet.every((r) => kodu(r) === "42501") && n0 === 0
+      && dY.ok && tutarYok(dY.s) && dYt.ok && esit(dYt.s, dY.s) && dT.ok && kodu(dY2) === "M2439"
+      && eY2.sinif === "maasli_bolum" && eY2.bolum_id === "bol-s1" && eY2.sinif_kaynak === "dogrulama" && eY2.bolumler === "bol-s2" && eY2.belirsiz_neden === "celiski_bolum_proses"
+      && eT2.sinif === "maasli_bolum" && eT2.bolumler === "" && eT2.bolum_proses_id === null
+      && izler.length === 2 && izler[0].kayit_id === kY.kayit && izler[0].bolum_id === "bol-s1" && izler[0].b === "bol-s2" && /yanlıştı/.test(izler[0].gerekce)
+      && izler[1].kayit_id === kU1b.kayit && izler[1].b === "" && izler.every((x) => x.yapan)
+      && ayY.ok && derinTutarYok(ayY.s) && ayY.s.bekleyen === false && ayY.s.baglam_disi && ayY.s.baglam_disi.bolum_id === "bol-s1" && esit(ayY.s.baglam_disi.teslim_proses_bolumleri, ["bol-s2"])
+      && ayY.s.baglam_disi.yapan_ben === true && ayY.s.teslim.dogrulayan_ben === true && kodu(rY) === "M2431",
+      `${dd.map(kodu).join(" ")} ${kisa(dd[0].ileti, 140)} | ${ddYet.map(kodu).join(" ")} | ${kodu(dY)} ${kodu(dYt)} ${kodu(dT)} ${kodu(dY2)} | ${JSON.stringify(eY2)} | ${JSON.stringify(izler).slice(0, 220)} | ${kodu(rY)}`);
+    // P14 — iz tablosu yalnız eklenir; denetim izsiz / uyuşmayan bağlam dışı doğrulamayı yakalar (bozma işlem içinde, geri alınır).
+    await c.query("begin"); await c.query("select set_config('stk2.a4h', '1', true)");
+    const iz2 = [];
+    for (const sql of ["update stk2_iscilik_sinif_istisna set gerekce = 'x' where kayit_id = $1", "delete from stk2_iscilik_sinif_istisna where kayit_id = $1"]) {
+      await c.query("savepoint s"); iz2.push(await dene(c, sql, [kY.kayit])); await c.query("rollback to savepoint s");
+    }
+    await c.query("rollback");
+    const iz0 = await dene(c, "insert into stk2_iscilik_sinif_istisna (istek, kayit_id, bolum_id, teslim_proses_bolumleri, gerekce) values ('x', $1, 'bol-s3', '{}', 'x')", [kA.kayit]);
+    await c.query("begin"); await c.query("set local session_replication_role = replica");
+    await c.query("delete from stk2_iscilik_sinif_istisna where kayit_id = $1", [kY.kayit]);
+    await c.query("update stk2_iscilik_sinif_istisna set bolum_id = 'bol-s3' where kayit_id = $1", [kU1b.kayit]);
+    const bozDen = (await c.query("select kural, kimlik from stk2_a4h_denetim_v order by 1")).rows;
+    await c.query("rollback");
+    ok("H-P14 bağlam dışı izi değişmez / silinmez (bayrakla bile M2425), bayraksız eklenemez (M2425); denetim, izi silinmiş bağlam dışı doğrulamayı («izsiz») ve ekle uyuşmayan izi («uyuşmuyor») yakalar",
+      iz2.every((r) => kodu(r) === "M2425") && kodu(iz0) === "M2425"
+      && bozDen.some((x) => x.kural === "bağlam dışı maaşlı doğrulama izsiz" && x.kimlik === kY.kayit)
+      && bozDen.some((x) => x.kural === "bağlam dışı izi ekle uyuşmuyor" && x.kimlik === kU1b.kayit),
+      `${iz2.map(kodu).join(" ")} ${kodu(iz0)} | ${JSON.stringify(bozDen)}`);
+    await son(X, "H-P15");
   } finally { await c2.end().catch(() => {}); await g.end().catch(() => {}); await c.end(); }
 }
 
