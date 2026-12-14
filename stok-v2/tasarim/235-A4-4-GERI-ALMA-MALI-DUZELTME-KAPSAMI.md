@@ -239,7 +239,7 @@ yedekten dilim 2 / 3 gövdelerini aynen yazar, sonunda parmak izi M4-3 hâline d
 |---|---|---|
 | `stk2_hakedis_duzeltme` (`hkz-`) | Tek tür, tek çalışan belge: `teslim_geri_alma` / `miktar_eksi` / `fiyat_eksi` / `fiyat_arti` (S-5: miktar ve fiyat ayrı tür); gerekçe zorunlu; durum taslak → kesin / reddedildi / iptal; `olusturan`, `onaylayan` ayrı | Taslak içeriği değişmez (değişiklik = iptal + yeni taslak — **benim seçimim**); yalnız tek durum geçişi; silme yok |
 | `stk2_hakedis_duzeltme_kalem` | Kaynak **kesin** hakediş satırına bağlı kalem: hazırlama anındaki net (miktar / tutar / geçerli birim ücret), düşülen miktar, yeni birim ücret, `tutar_fark` | Hiç değişmez; `miktar ≤ net`, `net_tutar + fark ≥ 0` kısıtı |
-| `stk2_mali_duzeltme_fis` (`mdf-`) | Kesinleştirmede kaynak hakediş başına tek: İŞ fişi + tek cari satırı; yön (Borç = eksi, Alacak = artı); **defter = kaynak mali fişin defteri** (S-3); cari tarihi = kesinleştirme günü (S-3, kendi onay tarihi); `bakiye_once` / `bakiye_sonra` | Hiç değişmez; fiş ve cari satırı hiçbir yoldan (fiş iptali dahil) değiştirilemez (M2457) — karşı düzeltme yeni belgedir |
+| `stk2_mali_duzeltme_fis` (`mdf-`) | Kesinleştirmede kaynak hakediş başına tek: İŞ fişi + tek cari satırı; yön (Borç = eksi, Alacak = artı); **defter = kaynak mali fişin defteri** (S-3); cari tarihi = kesinleştirme günü (S-3, kendi onay tarihi); `bakiye` jsonb: bakış başına önce / sonra ya da "hesaplanamiyor" (§10.5) | Hiç değişmez; fiş ve cari satırı hiçbir yoldan (fiş iptali dahil) değiştirilemez (M2457) — karşı düzeltme yeni belgedir |
 | `stk2_hakedis_duzeltme_talep` (`hdt-`) | S-7 iptal talebi: teslim işlemi, gerekçe, açılıştaki kesin hakedişler (bilgi); durum acik → karsilandi / reddedildi | Aynı teslimde en çok bir açık talep; yalnız tek kapanış geçişi |
 
 **Kaynak belge değişmez (S-3):** kesin hakediş başlığı, satırları, kaynak mali fiş ve satırları, kaynak İŞ fişi ve cari satırı bayt bayt aynı
@@ -292,13 +292,23 @@ düşürebiliyordu. İkisi düzeltildi: kayıt kilidi eklendi; `bakiye_sonra = b
 kesin satır kaydı bağlamaz; kesin satır hiç değişmez). Dilim 2 denetim görünümünün iki kuralı (iptal / uygun olmayan kayda etkin pay)
 net payı 0 olan kesin satırı saymaz. Kesin paylı teslimin düz A3 geri alması yine M2437 (ileti düzeltme yolunu adlandırır).
 
-### 10.5 S-4 gösterimi
+### 10.5 S-4 gösterimi (14 Aralık netleştirmesi; önceki metnin yerine)
 
-Bakiye (**benim seçimim**, istemcinin `cariBakiyeleri` + `defterKapsar` kuralıyla): TRY, iptal olmayan satırlar, Σ Borç − Σ Alacak;
-Genel → Genel + Muhasebe + boş defter; Resmi → Resmi + Muhasebe; Muhasebe → hepsi. `resmiTutar` ayrımı yok (hakediş satırları bu alanı
-taşımaz; başka satırlarda farklı olabilir — **ölçülmedi**). Önizleme metni: sonrası > 0 → "Cari bakiyeye göre çalışandan alacak: X TRY";
-< 0 → "Cari bakiyeye göre çalışana borç: X TRY"; 0 → "Cari bakiye sıfır". "Ödendi" / "fazla ödeme" yok; ödeme notu: "Ödeme / kasa / banka
-hareketi değişmez; ödeme–hakediş eşleştirmesi yoktur (bakiye esaslı)." Ödeme–hakediş eşleştirmesi yapılmadı.
+**Yön** (istemcinin `cariBakiyeleri` kuralı): bakiye = Σ Borç − Σ Alacak. > 0 → "Cari bakiyeye göre çalışandan alacak: X TRY" (çalışan bize
+borçlu); < 0 → "Cari bakiyeye göre çalışana borç: X TRY"; 0 → "Cari bakiye sıfır". Hakediş onayı Alacak, ödeme Borç, eksi düzeltme Borç,
+artı fiyat farkı Alacak. Örnek (D-B1): açılış çalışana borç 100 → hakediş 50 → −150 → ödeme 120 → −30 → eksi düzeltme 25 → **−5** "çalışana
+borç: 5 TRY". D-M1: 0 → eksi 25 → **25** "çalışandan alacak: 25 TRY". D-M7: 10 → artı 20 → **−10** "çalışana borç: 10 TRY".
+
+**Kapsam** (istemcinin `defterKapsar` + `hareketDefterde` kuralı): kaynak defter Genel → Genel bakışı (Genel / boş + Muhasebe asıl tutar);
+Resmi → Resmi bakışı (Resmi + Muhasebe; `resmiTutar` / `resmiPB` varsa onlar); Muhasebe → iki bakış ayrı ayrı (**seçim**: ikisi de
+gösterilir). İptal satırı girmez. Para birimi başına hesaplanır.
+
+**Hesaplanamıyor:** bakışta TRY dışı sıfır olmayan bakiye (kur çevrimi yok, TRY ile toplanmaz) ya da okunamayan `resmiTutar` → o bakış
+`durum: hesaplanamiyor` + `neden`; sayı yok; metin "Bu kapsamda bakiye hesaplanamıyor: <neden>". Ölçütler **seçim**.
+
+**Düzeltmeden bağımsız:** bakiye yalnız gösterimdir; düzeltmenin tutarı, yönü, defteri ve kesinleşmesi değişmez — hesaplanamasa da
+kesinleşir (D-B6). Önizleme `bakiye_notu` bunu yazar. Ödeme notu: "Ödeme / kasa / banka hareketi değişmez; ödeme–hakediş eşleştirmesi
+yoktur (bakiye esaslı)." "Ödendi" / "fazla ödeme" yok. Ölçüm ayrıntısı `stok-v2/model2/A4-4-RAPOR.md` §2a.
 
 ### 10.6 Talep (S-7)
 
@@ -314,15 +324,17 @@ denetim · M2457 ayrılmış düzeltme fişi / cari satırı · M2458 talep · M
 
 ### 10.8 Ölçümler (yerel, `test/model2/a4d-sinama.js`; çıktılar `test/model2/cikti/`)
 
-- a4d-sinama: `den210_208` **81 ✓ / 0 ✗, rc=0**; `den210` **81 ✓ / 0 ✗, rc=0** (ilk koşu 80 / 1 ✗ — sınama aracının anahtar sırası
-  duyarlılığı, davranış değil; A4-4-RAPOR §4). Gruplar: K 8, Y 12, S 7, D 8, M 11, G 8, T 7, I 7, E 13.
+- a4d-sinama (14 Aralık bakiye netleştirmesinden sonra): `den210_208` **91 ✓ / 0 ✗, rc=0**; `den210` **91 ✓ / 0 ✗, rc=0** (önceki hâl
+  81 / 0; ondan önceki ilk koşu 80 / 1 ✗ — sınama aracının anahtar sırası duyarlılığı, davranış değil; A4-4-RAPOR §4). Gruplar: K 8, Y 12,
+  S 7, D 8, M 11, G 8, T 7, I 7, E 13, B 10.
 - Yetki (Y), çift düzeltme (D, E1, E2, E10), kaynak sınırı (S), eşzamanlılık (E; kilitlenme 0), yanıt kaybı (I), yarım kayıt (her ret
   dalında bütün public tablolar; M ve G'de hata enjeksiyonu) ölçüldü — ayrıntı `stok-v2/model2/A4-4-RAPOR.md` §3.
 - Gerçek bulgu D-E6 (yukarıda §10.4) düzeltildi; D-E6b eklendi.
 - Regresyon, M4-4 kurulu / kurulu değil: a4o 85 / 0 ve 85 / 0; a4h 95 / 0 ve 95 / 0 (M4-4 kuruluyken ilk koşu 93 / 2 ✗: sabit uç ad
   listeleri M4-3 / M4-4 uçlarını tanımıyordu; adıyla genişletildi, sıra ölçütü gerçekten sağlanıyor); a4 124 / 0 ve 124 / 0. a3 / a2 / a1
   bu turda koşulmadı.
-- Parmak izi: önkoşul M4-3 `a6861695…`; M4-4 kurulu `11b5c447…`; geri al sonrası M4-3 hâline döner (D-K3).
+- Parmak izi: önkoşul M4-3 `a6861695…`; M4-4 kurulu `695d6f77…` (bakiye netleştirmesinden sonra; önceki `11b5c447…` geçersiz); geri al
+  sonrası M4-3 hâline döner (D-K3). Netleştirmeden sonra yeniden koşulan regresyon: a4h 95 / 0, a1 184 / 0 / 2⚠; a4o / a4 önceki hâlle.
 
-Ölçülmedi: ekran (yok), canlı veri ve canlı şema, `resmiTutar` taşıyan cari satırlarıyla bakiye, çok para birimli cari, uzun süreli yük
+Ölçülmedi: ekran (yok; kapsamı 236), canlı veri ve canlı şema (bakiye kuralı istemci koduyla ve yerel yapay satırlarla ölçüldü), uzun süreli yük
 ve performans, kaynak defter ayarının hakediş onayından sonra değiştiği eski kayıtlar dışındaki defter durumları.
